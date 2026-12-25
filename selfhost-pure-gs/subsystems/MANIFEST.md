@@ -31,6 +31,7 @@ Compiled with `selfhost-pure-gs/bin/gs_launcher_p2.elf` + `selfhost-pure-gs/gen`
 | `utf8-gap` | `src/selfhost/utf8.gs` (`11,293 B` gap block #11, 3 ELF64 cores) | `32,340 B` (3 ELFs) | `utf8_source_frame`: `278360d0987e2072...` (see `utf8-gap/SHA256SUMS`) | **VERIFIED** (12/12 WASM parity + round-trip + 4/4 neg wire guards, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`) |
 | `binary` | `src/selfhost/binary.gs` (`3,735 B`, 5 ELF64 cores, unmodified) | `32,808 B` (5 ELFs) | `binary_physical_bytes`: `1ffe27e51ac52fab...` (see `binary/SHA256SUMS`) | **VERIFIED** (`39/39` parity incl. `1 GiB` boundary + `5/5` neg empty-stdin guards, `5/5` DET, `p50=0.427ms`, `INTERP=0 DYN_SEC=0 NEEDED=0`) |
 | `raster-pixels` | `src/selfhost/raster-pixels.gs` (`19,903 B` gap block #12, 9 ELF64 cores) | `69,038 B` (9 ELFs) | `rp_tile`: `84c70811f53b683c...` (see `raster-pixels/SHA256SUMS`) | **VERIFIED** (14/14 WASM parity across all 9 entrypoints + 4/4 neg wire guards, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`) |
+| `x86-crypto` | `src/selfhost/x86-crypto.gs` (`20,539 B`, 6 ELF64 region emitters, unmodified) | `76,164 B` (6 ELFs) | `xc_sha_range_guard`: `9b4dc7701888ccdb...` (see `x86-crypto/SHA256SUMS`) | **VERIFIED** (`9/9` parity incl. `xc_sha_range_guard` 2×2 flag matrix + `6/6` neg empty-stdin guards, `6/6` DET, `p50=0.491ms`, `INTERP=0 DYN_SEC=0 NEEDED=0`) |
 
 ## Compiled Deterministically (Pending Harness / Entrypoint Selection)
 
@@ -38,7 +39,6 @@ Compiled with `selfhost-pure-gs/bin/gs_launcher_p2.elf` + `selfhost-pure-gs/gen`
 |---|---|---:|---|---|
 | `unicode-nfc` | `src/selfhost/unicode-nfc.gs` (`118,248 B`, 95 fns) | `341,984 B` | `89deed88f0be990e3b1405369809b6bc9a8bb475b0fab013cbff02b3a8c6f2cd` | `DET=true`, `interp=0`, `dyn=0`, `needed=0` (`unicode_nfc` returns `rc=3` at runtime due to dynamic `ints_concat`) |
 | `symbols` | `module-index.gs` + `symbols.gs` (`11,885 B`, 41 fns) | `1,764 B` | `1ff1c6a82dd942accaee95cc45a4a6e840f0cfaaa3271073583790d2c96def83` | `DET=true`; `--ordinal -1` selected `si_output_words(n:int)->int` (standalone `symbols.gs` ord 11/14 fails `ERR S1`) |
-| `x86-crypto` | `src/selfhost/x86-crypto.gs` (`20,539 B`, 55 fns) | `1,696 B` | `75899d725c76dea4fa254f7acafc841119ec38e4e37066b77b6ef215809afd36` | `DET=true`; `crypto_sha_range_guard` returns empty region with `--regions 0` |
 
 ## Remaining S1/S2 Compiler Chain Limits
 
