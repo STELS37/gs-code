@@ -2609,11 +2609,71 @@ static void ef_emit_bpf_info(i32 mask) {
  *   0 if no `effect(...)` annotations found (and no violations)
  *   1 if `effect(...)` annotations were stripped into g_rv_out_buf (*out_len set)
  */
+/* Returns 1 if token matches an S1-S5 native syscall effect name. */
+static int ef_is_s1_native_name(const u8 *s, u64 len) {
+    static const char *const k_names[] = {
+        "openat", "read", "write", "close",
+        "socket", "connect", "mmap", "clock_gettime", "exit_group"
+    };
+    for (u64 k = 0; k < sizeof(k_names) / sizeof(k_names[0]); k++) {
+        const char *n = k_names[k];
+        u64 j = 0;
+        while (j < len && n[j] != '\0' && s[j] == (u8)n[j]) j++;
+        if (j == len && n[j] == '\0') return 1;
+    }
+    return 0;
+}
+
+/* Detects a file-level S1-S5 native `effect(openat, ...)` header so that
+ * gs_driver_p3 delegates verification, lowering, and seccomp-BPF emission
+ * directly to the self-hosted S1-S5 pipeline. */
+static int ef_has_s1_native_header(const u8 *in, u64 in_len) {
+    u64 i = 0;
+    while (i < in_len) {
+        while (i < in_len && (in[i] == ' ' || in[i] == '\t' || in[i] == '\r' || in[i] == '\n')) i++;
+        if (i + 1 < in_len && in[i] == '/' && in[i + 1] == '/') {
+            while (i < in_len && in[i] != '\n') i++;
+            continue;
+        }
+        if (i + 6 < in_len &&
+            in[i] == 'e' && in[i + 1] == 'f' && in[i + 2] == 'f' &&
+            in[i + 3] == 'e' && in[i + 4] == 'c' && in[i + 5] == 't') {
+            u64 j = i + 6;
+            while (j < in_len && (in[j] == ' ' || in[j] == '\t')) j++;
+            if (j < in_len && in[j] == '(') {
+                j++;
+                int saw_native = 0;
+                int all_native = 1;
+                while (j < in_len) {
+                    while (j < in_len && (in[j] == ' ' || in[j] == '\t' || in[j] == '\r' || in[j] == '\n')) j++;
+                    if (j < in_len && in[j] == ')') break;
+                    u64 tstart = j;
+                    while (j < in_len && ((in[j] >= 'a' && in[j] <= 'z') || (in[j] >= 'A' && in[j] <= 'Z') ||
+                                          (in[j] >= '0' && in[j] <= '9') || in[j] == '_')) j++;
+                    u64 tlen = j - tstart;
+                    if (tlen == 0) { all_native = 0; break; }
+                    if (!ef_is_s1_native_name(in + tstart, tlen)) { all_native = 0; break; }
+                    saw_native = 1;
+                    while (j < in_len && (in[j] == ' ' || in[j] == '\t' || in[j] == '\r' || in[j] == '\n')) j++;
+                    if (j < in_len && in[j] == ',') { j++; continue; }
+                    if (j < in_len && in[j] == ')') break;
+                    all_native = 0;
+                    break;
+                }
+                if (saw_native && all_native && j < in_len && in[j] == ')') return 1;
+            }
+        }
+        break;
+    }
+    return 0;
+}
+
 static int ef_check_and_lower_source(const u8 *in, u64 in_len, u64 *out_len,
                                      const char *src_path, i32 *out_mask) {
     g_ef_fn_cnt = 0;
     *out_mask = 0;
     *out_len = 0;
+    if (ef_has_s1_native_header(in, in_len)) return 0;
 
     u64 opos = 0;
     int stripped_any = 0;
