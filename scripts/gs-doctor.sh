@@ -990,6 +990,13 @@ if [ -x "$ZLG_DIR/gs_verify_http_wire.elf" ]; then
     echo "GS_HTTP_WIRE=FAIL"
   fi
 fi
+if [ -x "$ZLG_DIR/gs_verify_native_json.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_native_json.elf" --root "$ROOT" >/dev/null 2>&1; then
+    echo "GS_NATIVE_JSON=PASS"
+  else
+    echo "GS_NATIVE_JSON=FAIL"
+  fi
+fi
 
 # 4. Zero-libc native-* contract gates (SHA256SUMS + direct ELF64 exec, 0 runtime interpreters)
 NC_FAIL=0
