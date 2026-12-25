@@ -354,11 +354,11 @@ src/zero-dep-mcp-client.mjs	state_journal_memory_fs	selfhost-pure-gs/src-cluster
 src/zero-dep-mcp.mjs	state_journal_memory_fs	selfhost-pure-gs/src-clusters/runtime-io-journal/gs_runtime_io_journal.elf	test/*.test.mjs
 src/zero-dep-schema.mjs	language_proof_records_other	selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records.elf	test/*.test.mjs
 src/zero-dep-ts-cjs.mjs	language_proof_records_other	selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records.elf	integration/http
-src/stdlib/authentication-modules.mjs	stdlib_targets_5	integration/src-adapters-stdlib-zero-libc/stdlib_targets_gate.elf	src/selfhost/modules.mjs,test/*.test.mjs
-src/stdlib/compression-targets.mjs	stdlib_targets_5	integration/src-adapters-stdlib-zero-libc/stdlib_targets_gate.elf	src/selfhost/modules.mjs,src/selfhost/bootstrap-targets.mjs,test/*.test.mjs
-src/stdlib/png-decode-targets.mjs	stdlib_targets_5	integration/src-adapters-stdlib-zero-libc/stdlib_targets_gate.elf	src/selfhost/modules.mjs,src/selfhost/bootstrap-targets.mjs,test/*.test.mjs
-src/stdlib/raster-image-targets.mjs	stdlib_targets_5	integration/src-adapters-stdlib-zero-libc/stdlib_targets_gate.elf	src/selfhost/modules.mjs,src/selfhost/bootstrap-targets.mjs,test/*.test.mjs
-src/stdlib/wire-targets.mjs	stdlib_targets_5	integration/src-adapters-stdlib-zero-libc/stdlib_targets_gate.elf	src/selfhost/modules.mjs,src/selfhost/bootstrap-targets.mjs,test/*.test.mjs
+src/stdlib/authentication-modules.mjs	stdlib_targets_5	integration/src-adapters-stdlib-zero-libc/stdlib_targets_gate.elf	test/*.test.mjs
+src/stdlib/compression-targets.mjs	stdlib_targets_5	integration/src-adapters-stdlib-zero-libc/stdlib_targets_gate.elf	test/*.test.mjs
+src/stdlib/png-decode-targets.mjs	stdlib_targets_5	integration/src-adapters-stdlib-zero-libc/stdlib_targets_gate.elf	test/*.test.mjs
+src/stdlib/raster-image-targets.mjs	stdlib_targets_5	integration/src-adapters-stdlib-zero-libc/stdlib_targets_gate.elf	test/*.test.mjs
+src/stdlib/wire-targets.mjs	stdlib_targets_5	integration/src-adapters-stdlib-zero-libc/stdlib_targets_gate.elf	test/*.test.mjs
 src/adapters/python-migration.mjs	adapters_pure_logic_14	integration/src-adapters-stdlib-zero-libc/adapters_pure_logic_gate.elf	src/*.mjs
 src/adapters/python.mjs	adapters_pure_logic_14	integration/src-adapters-stdlib-zero-libc/adapters_pure_logic_gate.elf	src/*.mjs
 src/adapters/typescript-cache.mjs	adapters_pure_logic_14	integration/src-adapters-stdlib-zero-libc/adapters_pure_logic_gate.elf	src/adapters/*.mjs
