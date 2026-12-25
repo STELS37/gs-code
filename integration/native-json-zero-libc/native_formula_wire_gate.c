@@ -335,6 +335,15 @@ static int validate_responses(const uint8_t *buf, uint64_t byte_len) {
 
 int gs_main(int argc, char **argv) {
     int mode_responses = 0;
+    if (argc == 2 && cstr_eq(argv[1], "--selftest")) {
+        static const uint8_t bad_short[4] = { 0, 1, 2, 3 };
+        static const uint8_t bad_hdr[16] = { 'X','X','X','X', 0,0,0,0, 0,0,0,0, 0,0,0,0 };
+        if (validate_formula_frame(bad_short, sizeof(bad_short)) == 0) return 1;
+        if (validate_formula_frame(bad_hdr, sizeof(bad_hdr)) == 0) return 1;
+        if (validate_responses(bad_short, sizeof(bad_short)) == 0) return 1;
+        write_cstr(1, "NATIVE_FORMULA_WIRE_SELFTEST=PASS neg=3/3\n");
+        return 0;
+    }
     if (argc == 1) {
         mode_responses = 0;
     } else if (argc == 2 && cstr_eq(argv[1], "--parse-responses")) {

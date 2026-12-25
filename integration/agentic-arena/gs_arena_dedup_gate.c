@@ -296,6 +296,21 @@ static i64 cmd_hash_file(const char *path) {
 i64 gs_main(i64 argc, char **argv) {
     if (argc < 2) return fail("USAGE", 2);
     const char *mode = argv[1];
+    if (cstr_eq(mode, "--selftest") && argc == 2) {
+        static const u8 abc[3] = { 'a', 'b', 'c' };
+        static const u8 exp[32] = {
+            0xba,0x78,0x16,0xbf,0x8f,0x01,0xcf,0xea,0x41,0x41,0x40,0xde,0x5d,0xae,0x22,0x23,
+            0xb0,0x03,0x61,0xa3,0x96,0x17,0x7a,0x9c,0xb4,0x10,0xff,0x61,0xf2,0x00,0x15,0xad
+        };
+        u8 sha[32];
+        gs_sha256(abc, 3, sha);
+        for (i64 i = 0; i < 32; i++) {
+            if (sha[i] != exp[i]) return fail("SELFTEST_SHA", 1);
+        }
+        if (cmd_verify_scorecard("/nonexistent_gs_scorecard_xyz") == 0) return fail("SELFTEST_NEG", 1);
+        out_str(1, "GS_ARENA_DEDUP_SELFTEST=PASS sha256=1 neg_missing=1\n");
+        return 0;
+    }
     if (cstr_eq(mode, "verify-scorecard") && argc == 3) {
         return cmd_verify_scorecard(argv[2]);
     }

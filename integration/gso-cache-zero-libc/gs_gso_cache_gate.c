@@ -303,6 +303,19 @@ static i64 cstr_eq(const char *a, const char *b) {
 }
 
 i64 gso_main(i64 argc, char **argv) {
+    if (argc == 2 && cstr_eq(argv[1], "--selftest") == 1) {
+        static const u8 exp_empty[32] = {
+            0xe3,0xb0,0xc4,0x42,0x98,0xfc,0x1c,0x14,0x9a,0xfb,0xf4,0xc8,0x99,0x6f,0xb9,0x24,
+            0x27,0xae,0x41,0xe4,0x64,0x9b,0x93,0x4c,0xa4,0x95,0x99,0x1b,0x78,0x52,0xb8,0x55
+        };
+        u8 sha[32];
+        u8 empty_b = 0;
+        gs_sha256(&empty_b, 0, sha);
+        if (gs_mem_eq(sha, exp_empty, 32) != 1) return fail("SELFTEST_SHA", 1);
+        if (cmd_verify("/nonexistent_gso_dir_xyz", "nonexistent_key") == 0) return fail("SELFTEST_NEG", 1);
+        (void)gs_sys_write_all(1, (const u8 *)"GS_GSO_CACHE_SELFTEST=PASS sha256=1 neg_missing=1\n", 50);
+        return 0;
+    }
     if (argc != 4) {
         return fail("USAGE_ARGC", 2);
     }

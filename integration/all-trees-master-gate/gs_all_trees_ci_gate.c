@@ -236,7 +236,10 @@ static const struct stage STAGES[] = {
     { "src-zero-ts-10",             "integration/src-zero-ts-gate",     "./src_zero_ts_gate.elf",                                   "--selftest", NULL },
     { "vscode-translation-10",      "integration/vscode-zero-libc",     "./gs_vscode_translation_gate.elf",                         "--selftest", NULL },
     { "adapters-pure-logic-14",     "integration/src-adapters-stdlib-zero-libc", "./adapters_pure_logic_gate.elf",                  "--selftest", NULL },
-    { "stdlib-targets-29",          "integration/src-adapters-stdlib-zero-libc", "./stdlib_targets_gate.elf",                       "--selftest", NULL }
+    { "stdlib-targets-29",          "integration/src-adapters-stdlib-zero-libc", "./stdlib_targets_gate.elf",                       "--selftest", NULL },
+    { "native-formula-wire-3",      "integration/native-json-zero-libc", "./native_formula_wire_gate.elf",                          "--selftest", NULL },
+    { "arena-dedup-selftest",       "integration/agentic-arena",         "./gs_arena_dedup_gate.elf",                               "--selftest", NULL },
+    { "gso-cache-selftest",         "integration/gso-cache-zero-libc",   "./gs_gso_cache_gate.elf",                                 "--selftest", NULL }
 };
 #define NUM_STAGES (sizeof(STAGES) / sizeof(STAGES[0]))
 
