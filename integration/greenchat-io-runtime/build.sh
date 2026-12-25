@@ -6,21 +6,21 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
 PRIOR_ELFS=(
-  ../greenchat-io-wave1/gc_io_storage_quota_core.elf
+  ../greenchat-io-wave1/gc_io_storage_quota_core_gs.elf
   ../greenchat-io-wave1/gc_io_freeze_marker_core.elf
   ../greenchat-io-wave1/gc_io_blob_path_hash_core.elf
-  ../greenchat-io-wave1/gc_io_chunk_frame_core.elf
-  ../greenchat-io-wave1/gc_io_gc_sweep_filter_core.elf
-  ../greenchat-io-wave1/gc_io_wal_checkpoint_policy_core.elf
+  ../greenchat-io-wave1/gc_io_chunk_frame_core_gs.elf
+  ../greenchat-io-wave1/gc_io_gc_sweep_filter_core_gs.elf
+  ../greenchat-io-wave1/gc_io_wal_checkpoint_policy_core_gs.elf
   ../greenchat-io-wave1/gc_io_buffered_jsonl_batch_core.elf
-  ../greenchat-io-wave2/gc_io2_freeze_statx_cache_core.elf
-  ../greenchat-io-wave2/gc_io2_wal_pragma_advisor_core.elf
+  ../greenchat-io-wave2/gc_io2_freeze_statx_cache_core_gs.elf
+  ../greenchat-io-wave2/gc_io2_wal_pragma_advisor_core_gs.elf
   ../greenchat-io-wave2/gc_io2_session_token_hash_core.elf
-  ../greenchat-io-wave2/gc_io2_attachment_mime_allow_core.elf
-  ../greenchat-io-wave2/gc_io2_msg_envelope_validate_core.elf
+  ../greenchat-io-wave2/gc_io2_attachment_mime_allow_core_gs.elf
+  ../greenchat-io-wave2/gc_io2_msg_envelope_validate_core_gs.elf
   ../greenchat-io-wave2/gc_io2_search_tok_norm_core.elf
-  ../greenchat-io-wave2/gc_io2_lru_cache_evict_core.elf
-  ../greenchat-io-wave2/gc_io2_fsync_coalesce_core.elf
+  ../greenchat-io-wave2/gc_io2_lru_cache_evict_core_gs.elf
+  ../greenchat-io-wave2/gc_io2_fsync_coalesce_core_gs.elf
   ../greenchat-io-wave3/gc_io3_auth_expiry_core.elf
   ../greenchat-io-wave3/gc_io3_member_role_perm_core.elf
   ../greenchat-io-wave3/gc_io3_channel_unread_delta_core.elf
