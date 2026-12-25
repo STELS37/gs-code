@@ -1,0 +1,3 @@
+gate	path	bytes	sha256	interp	dynamic	needed	geo_words	stdin_bytes	stdout_bytes	magic	codes	role
+p5_law_patch_query_gate	selfhost-pure-gs/integrations/p5-law-patch-pure-gs/p5_law_patch_query_gate.elf	24058	8a5402a62ab34c61860e0e2729cbaae4fa7a734fa48a2875d61def81f27ccdb5	0	0	0	16	72	64	55025	5001-5405	unified_law_witness_query_patch_gate
+p5_law_witness_gate_ref	selfhost-pure-gs/gates/pillar5-zero-md/p5_law_witness_gate.elf	10058	1c5bbbec60f08f945b5c974e8997a72900ebf0a515128f4d9912b24d1e248250	0	0	0	16	72	64	55005	5001-5301	df6b5650_reference_parity_target
