@@ -568,28 +568,44 @@ function expand_matches(text,    out, prefix, rest, depth, i, ch, scr, after_scr
         }
       }
       if (missing != "") {
-        die("non-exhaustive match on enum " match_enum " (missing: " missing ")")
+        die("ERR_NON_EXHAUSTIVE_MATCH enum=" match_enum " missing=[" missing "]")
       }
     }
     if (match_enum == "" && !has_wild) {
-      die("non-exhaustive integer match on (" scr ") without wildcard _")
+      die("ERR_NON_EXHAUSTIVE_MATCH enum=<int> missing=[_] scr=(" scr ")")
     }
 
-    match_id++
-    mvar = "__m" match_id
-    if (has_wild) {
-      res = "(" wild_expr ")"
-      for (k = acnt; k >= 1; k--) {
-        res = "(" mvar " == " p_arms[k] " ? (" e_arms[k] ") : " res ")"
+    if (scr ~ /^[A-Za-z_][A-Za-z0-9_]*$/) {
+      mvar = scr
+      if (has_wild) {
+        res = "(" wild_expr ")"
+        for (k = acnt; k >= 1; k--) {
+          res = "(" mvar " == " p_arms[k] " ? (" e_arms[k] ") : " res ")"
+        }
+      } else {
+        # Exhaustive enum match: last arm becomes default branch (+0 B overhead)
+        res = "(" e_arms[acnt] ")"
+        for (k = acnt - 1; k >= 1; k--) {
+          res = "(" mvar " == " p_arms[k] " ? (" e_arms[k] ") : " res ")"
+        }
       }
     } else {
-      # Exhaustive enum match: last arm becomes default branch (+0 B overhead)
-      res = "(" e_arms[acnt] ")"
-      for (k = acnt - 1; k >= 1; k--) {
-        res = "(" mvar " == " p_arms[k] " ? (" e_arms[k] ") : " res ")"
+      match_id++
+      mvar = "__m" match_id
+      if (has_wild) {
+        res = "(" wild_expr ")"
+        for (k = acnt; k >= 1; k--) {
+          res = "(" mvar " == " p_arms[k] " ? (" e_arms[k] ") : " res ")"
+        }
+      } else {
+        # Exhaustive enum match: last arm becomes default branch (+0 B overhead)
+        res = "(" e_arms[acnt] ")"
+        for (k = acnt - 1; k >= 1; k--) {
+          res = "(" mvar " == " p_arms[k] " ? (" e_arms[k] ") : " res ")"
+        }
       }
+      res = "(let " mvar " = (" scr ") in " res ")"
     }
-    res = "(let " mvar " = (" scr ") in " res ")"
     out = prefix res rest
   }
   return out
@@ -637,10 +653,10 @@ BEGIN {
   verify_machines()
   verify_topology()
 
-  # Join primary source for multi-line match(...) lowering, preserving comments stripped only inside match
+  # Join primary source for multi-line match(...) lowering, stripping line comments so prose never triggers match()/enum parsing
   full = ""
   for (i = 1; i <= src_n; i++) {
-    full = full src_lines[i] "\n"
+    full = full strip_comment(src_lines[i]) "\n"
   }
   full = expand_machine_calls(full)
   full = expand_matches(full)
