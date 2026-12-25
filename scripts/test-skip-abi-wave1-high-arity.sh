@@ -152,7 +152,7 @@ compile_real() {
 }
 
 compile_real "tf_tok4"           "src/selfhost/record-projector.gs"          25 1 16 "32,0,0,0,0,0,0,0"  "--region-result" ""
-compile_real "rs_span_end_ne_go" "src/selfhost/record-emitter.gs"            20 2 14 "32,32,0,0,0,0,0,0" "--region-result" ""
+compile_real "rs_span_end_ne_go" "src/selfhost/record-emitter.gs"            22 2 14 "32,32,0,0,0,0,0,0" "--region-result" ""
 compile_real "dc_regular_go"     "src/selfhost/source-inventory-resolver.gs" 20 2 11 "32,32,0,0,0,0,0,0" "--region-result" ""
 compile_real "lf_admit_node"     "src/selfhost/linear-formula.gs"            28 2  7 "32,32,0,0,0,0,0,0" "--region-result" "src/selfhost/linear-refutation.gs"
 compile_real "sl_collect_done"   "src/selfhost/source-link.gs"               16 3  5 "32,32,32,0,0,0,0,0" "--region-result" ""
