@@ -37,10 +37,11 @@ check_det_and_zero_libc() {
   echo "BIN=$name DET=true sha256=${h1:0:16} size=$sz INTERP=$interp DYN_SEC=$dyn NEEDED=$needed"
 }
 
-# 1. Build & audit all 3 positive probes (double-compile DET=true + zero-libc ELF)
+# 1. Build & audit all 4 positive probes (double-compile DET=true + zero-libc ELF)
 check_det_and_zero_libc "$DIR/abiv2_openat_fstat_probe.gs" "openat_fstat" --cli --regions 0 --scalars 1 --scalar-result
 check_det_and_zero_libc "$DIR/abiv2_write_byte_i64_probe.gs" "write_byte_i64" --cli --regions 0 --scalars 1 --scalar-result
 check_det_and_zero_libc "$DIR/abiv2_seccomp_allowlist_probe.gs" "seccomp_allowlist" --cli --regions 0 --scalars 1 --scalar-result
+check_det_and_zero_libc "$DIR/abiv2_w17_rodata_slice_probe.gs" "w17_rodata_slice" --cli --regions 0 --scalars 1 --scalar-result
 
 # 2. Verify O_NOFOLLOW|O_CLOEXEC (0xA0000) instruction bytes in openat_fstat.elf
 python3 - "$WORK/openat_fstat.elf" << 'PY'
@@ -80,7 +81,13 @@ OUT_WRITE="$(env -i PATH="" "$WORK/write_byte_i64.elf" < /dev/null)"
 [ "$OUT_WRITE" = "$EXP_WRITE" ] || { echo "WRITE_BYTE_I64_FAIL got=[$OUT_WRITE]" >&2; exit 1; }
 echo "WRITE_BYTE_I64_RUNTIME=PASS lines=7 exact=true"
 
-# 5. Seccomp-BPF runtime verification via strace + env -i PATH=""
+# 5. Runtime test for W17 .rodata let-bound text literal, prefix slice, and sys_openat("/etc/hostname\0") under env -i PATH=""
+EXP_RODATA="$(printf 'W17_LET_OK\nPRE\nRODATA_PASS')"
+OUT_RODATA="$(env -i PATH="" "$WORK/w17_rodata_slice.elf" < /dev/null)"
+[ "$OUT_RODATA" = "$EXP_RODATA" ] || { echo "W17_RODATA_FAIL got=[$OUT_RODATA]" >&2; exit 1; }
+echo "W17_RODATA_SLICE_RUNTIME=PASS let_text=1 prefix_slice=1 openat_hostname=1 miss_enoent=1 exact=true"
+
+# 6. Seccomp-BPF runtime verification via strace + env -i PATH=""
 OUT_SEC="$(env -i PATH="" "$WORK/seccomp_allowlist.elf" < /dev/null)"
 [ "$OUT_SEC" = "OK" ] || { echo "SECCOMP_OUT_FAIL out=$OUT_SEC" >&2; exit 1; }
 strace -f -o "$WORK/seccomp.strace" env -i PATH="" "$WORK/seccomp_allowlist.elf" < /dev/null >/dev/null
@@ -92,7 +99,7 @@ if sed -n '/^seccomp(/,$ { /^seccomp(/d; p; }' "$WORK/seccomp.strace" | grep -qE
 fi
 echo "SECCOMP_BPF_RUNTIME=PASS pr_set_no_new_privs=1 seccomp_installed=1 forbidden_after=0"
 
-# 6. Negative fail-closed compile-time tests (effect / allowlist gating)
+# 7. Negative fail-closed compile-time tests (effect / allowlist gating)
 set +e
 "$C" "$DIR/abiv2_neg_no_openat_effect.gs" "$WORK/n1.elf" --cli --regions 0 --scalars 1 --scalar-result 2>"$WORK/n1.err"
 RC_N1=$?
@@ -102,17 +109,19 @@ RC_N2=$?
 RC_N3=$?
 "$C" "$DIR/abiv2_neg_fsdir_no_effect.gs" "$WORK/n4.elf" --cli --sys-fs-dir --regions 0 --scalars 1 --scalar-result 2>"$WORK/n4.err"
 RC_N4=$?
+"$C" "$DIR/abiv2_neg_rodata_no_effect.gs" "$WORK/n5.elf" --cli --regions 0 --scalars 1 --scalar-result 2>"$WORK/n5.err"
+RC_N5=$?
 set -e
-[ "$RC_N1" -ne 0 ] && [ "$RC_N2" -ne 0 ] && [ "$RC_N3" -ne 0 ] && [ "$RC_N4" -eq 51 ] || {
-  echo "NEG_FAIL n1=$RC_N1 n2=$RC_N2 n3=$RC_N3 n4=$RC_N4" >&2
+[ "$RC_N1" -ne 0 ] && [ "$RC_N2" -ne 0 ] && [ "$RC_N3" -ne 0 ] && [ "$RC_N4" -eq 51 ] && [ "$RC_N5" -ne 0 ] || {
+  echo "NEG_FAIL n1=$RC_N1 n2=$RC_N2 n3=$RC_N3 n4=$RC_N4 n5=$RC_N5" >&2
   exit 1
 }
-echo "FAIL_CLOSED_EFFECT_GATES=PASS openat=rc$RC_N1 fstat=rc$RC_N2 write_i64=rc$RC_N3 fsdir=rc$RC_N4"
+echo "FAIL_CLOSED_EFFECT_GATES=PASS openat=rc$RC_N1 fstat=rc$RC_N2 write_i64=rc$RC_N3 fsdir=rc$RC_N4 rodata_write=rc$RC_N5"
 
-# 7. Verify SHA256SUMS if present
+# 8. Verify SHA256SUMS if present
 if [ -f "$DIR/SHA256SUMS" ]; then
   (cd "$DIR" && sha256sum -c SHA256SUMS)
   echo "SHA256SUMS_CHECK=PASS"
 fi
 
-echo "ABI_V2_REAL_E2E=PASS bins=3/3 det=true zero_libc=true openat_eloop=rc$RC_SYM fstat_ok=true write_exact=true seccomp=true neg_gates=4/4 env=empty"
+echo "ABI_V2_REAL_E2E=PASS bins=4/4 det=true zero_libc=true openat_eloop=rc$RC_SYM fstat_ok=true write_exact=true w17_rodata=true seccomp=true neg_gates=5/5 env=empty"
