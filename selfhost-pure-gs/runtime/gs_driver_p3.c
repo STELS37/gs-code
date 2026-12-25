@@ -2615,6 +2615,9 @@ static i32 ef_intrinsic_req(const u8 *buf, u64 pos, u64 len) {
     if (ef_span_eq(buf, pos, len, "sys_getdents64"))    return EF_FS_RO | EF_FS_RW;
     if (ef_span_eq(buf, pos, len, "sys_openat"))        return EF_FS_RO | EF_FS_RW;
     if (ef_span_eq(buf, pos, len, "sys_openat_rw"))     return EF_FS_RW;
+    if (ef_span_eq(buf, pos, len, "sys_fsync"))         return EF_FS_RW;
+    if (ef_span_eq(buf, pos, len, "sys_lseek"))         return EF_FS_RO | EF_FS_RW;
+    if (ef_span_eq(buf, pos, len, "sys_flock"))         return EF_FS_RO | EF_FS_RW;
     if (ef_span_eq(buf, pos, len, "sys_read"))          return EF_FS_RO | EF_FS_RW | EF_NET_TCP;
     if (ef_span_eq(buf, pos, len, "sys_write"))         return EF_FS_RW | EF_NET_TCP;
     if (ef_span_eq(buf, pos, len, "sys_close"))         return EF_FS_RO | EF_FS_RW | EF_NET_TCP;
@@ -2622,10 +2625,15 @@ static i32 ef_intrinsic_req(const u8 *buf, u64 pos, u64 len) {
     if (ef_span_eq(buf, pos, len, "sys_epoll_wait"))    return EF_NET_TCP;
     if (ef_span_eq(buf, pos, len, "sys_mmap"))          return EF_MEM;
     if (ef_span_eq(buf, pos, len, "sys_munmap"))        return EF_MEM;
+    if (ef_span_eq(buf, pos, len, "sys_brk"))           return EF_MEM;
     if (ef_span_eq(buf, pos, len, "sys_pipe2"))         return EF_PROC;
+    if (ef_span_eq(buf, pos, len, "sys_fork"))          return EF_PROC;
     if (ef_span_eq(buf, pos, len, "sys_vfork"))         return EF_PROC;
     if (ef_span_eq(buf, pos, len, "sys_execve"))        return EF_PROC;
     if (ef_span_eq(buf, pos, len, "sys_wait4"))         return EF_PROC;
+    if (ef_span_eq(buf, pos, len, "sys_dup2"))          return EF_PROC;
+    if (ef_span_eq(buf, pos, len, "sys_poll"))          return EF_PROC;
+    if (ef_span_eq(buf, pos, len, "sys_chdir"))         return EF_PROC;
     return 0;
 }
 
@@ -2648,7 +2656,7 @@ static int ef_bpf_insns_for_mask(i32 mask) {
     int any_rd = (ro || rw || nt) ? 1 : 0;
     int any_wr = (rw || nt) ? 1 : 0;
     int any_fs = (ro || rw) ? 1 : 0;
-    return 57 + 2 * any_rd - 3 * any_wr + 9 * t + 6 * any_fs + 8 * nt + 2 * mm + 12 * pr;
+    return 57 + 2 * any_rd - 3 * any_wr + 9 * t + 14 * any_fs + 8 * rw + 8 * nt + 4 * mm + 20 * pr;
 }
 
 static void ef_emit_bpf_info(i32 mask) {
