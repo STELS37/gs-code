@@ -668,5 +668,17 @@ assert_bin "cuelw30_1706" "$CUEL_W30_ELF" 1706 0 0 4 8 0 0 1 0 0 0 0 48 433 0 0 
 assert_bin "cuelw30_1707" "$CUEL_W30_ELF" 1707 0 0 4 8 0 0 0 0 1 0 0 48 433 0 0 0
 assert_bin "cuelw30_1708" "$CUEL_W30_ELF" 1708 0 0 4 8 0 0 0 0 0 0 0 47 433 0 0 0
 
+# 48. gs_coreutils_elim_w31.elf (16q: 9 tests, 0 + 1721..1728)
+CUEL_W31_ELF="$BIN_DIR/gs_coreutils_elim_w31.elf"
+assert_bin "cuelw31_pass" "$CUEL_W31_ELF" 0    0 0 0 8 0 0 0 0 0 0 0 49 442 0 0 0
+assert_bin "cuelw31_1721" "$CUEL_W31_ELF" 1721 1 0 0 8 0 0 0 0 0 0 0 49 442 0 0 0
+assert_bin "cuelw31_1722" "$CUEL_W31_ELF" 1722 0 1 0 8 0 0 0 0 0 0 0 49 442 0 0 0
+assert_bin "cuelw31_1723" "$CUEL_W31_ELF" 1723 0 0 1 8 0 0 0 0 0 0 0 49 442 0 0 0
+assert_bin "cuelw31_1724" "$CUEL_W31_ELF" 1724 0 0 0 7 0 0 0 0 0 0 0 49 442 0 0 0
+assert_bin "cuelw31_1725" "$CUEL_W31_ELF" 1725 0 0 0 8 1 0 0 0 0 0 0 49 442 0 0 0
+assert_bin "cuelw31_1726" "$CUEL_W31_ELF" 1726 0 0 0 8 0 0 1 0 0 0 0 49 442 0 0 0
+assert_bin "cuelw31_1727" "$CUEL_W31_ELF" 1727 0 0 0 8 0 0 0 0 1 0 0 49 442 0 0 0
+assert_bin "cuelw31_1728" "$CUEL_W31_ELF" 1728 0 0 0 8 0 0 0 0 0 0 0 48 442 0 0 0
+
 printf 'GS_NATIVE_SELF_TEST=%s/%s_PASS (fail=%s)\n' "$PASS" "$((PASS + FAIL))" "$FAIL"
 [ "$FAIL" = "0" ] || exit 1

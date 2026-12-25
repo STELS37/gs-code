@@ -74,9 +74,35 @@ if [ "$DO_SYNC" = "1" ]; then
       selfhost-pure-gs/gen/native-record-emitter-linux.elf \
       selfhost-pure-gs/gen/native-record-elf-linker-linux.elf)
   fi
+  list_dirs_vr() {
+    _ld_max="$1"; shift
+    _ld_seen=""
+    _ld_n=0
+    while [ "$_ld_n" -lt "$_ld_max" ]; do
+      _ld_best=""; _ld_bv=-1
+      for _ld_d in "$@"; do
+        [ -d "$_ld_d" ] || continue
+        case "
+$_ld_seen
+" in *"
+$_ld_d
+"*) continue ;; esac
+        _ld_b="${_ld_d##*/}"; _ld_b="${_ld_b%-rc}"; _ld_b="${_ld_b##*[!0-9]}"
+        case "$_ld_b" in ''|*[!0-9]*) _ld_v=0 ;; *) _ld_v=$((_ld_b)) ;; esac
+        if [ -z "$_ld_best" ] || [ "$_ld_v" -gt "$_ld_bv" ] || { [ "$_ld_v" -eq "$_ld_bv" ] && [ "$_ld_d" \> "$_ld_best" ]; }; then
+          _ld_best="$_ld_d"; _ld_bv="$_ld_v"
+        fi
+      done
+      [ -n "$_ld_best" ] || break
+      printf '%s\n' "$_ld_best"
+      _ld_seen="$_ld_seen
+$_ld_best"
+      _ld_n=$((_ld_n + 1))
+    done
+  }
   STACK_DIR=""
   _li=0
-  for d in $(ls -d "$REV_ROOT"/stack*-rc 2>/dev/null | sort -V -r 2>/dev/null); do
+  for d in $(list_dirs_vr 12 "$REV_ROOT"/stack*-rc); do
     _li=$((_li + 1)); [ "$_li" -gt 12 ] && break
     if [ -f "$d/SHA256SUMS" ] && (cd "$d" && sha256sum -c --quiet SHA256SUMS >/dev/null 2>&1) && [ -f "$d/gen4/native-source-inventory-builder-linux.elf" ]; then
       cand_sz=$(sum_sizes \
@@ -118,7 +144,7 @@ if [ "$DO_SYNC" = "1" ]; then
     name="$1"; dpat="$2"; fpat="$3"
     dst="apps/pure-gs/$name/main.gs"
     _li=0
-    for d in $(ls -d "$REV_ROOT"/$dpat 2>/dev/null | sort -V -r 2>/dev/null); do
+    for d in $(list_dirs_vr 12 "$REV_ROOT"/$dpat); do
       _li=$((_li + 1)); [ "$_li" -gt 12 ] && break
       f=''; _fn=-1
       for _cf in "$d"/$fpat "$d"/*/$fpat; do

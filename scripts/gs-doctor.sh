@@ -105,8 +105,34 @@ S1_S5_CUR=$(sum_sizes \
   "$GEN_DIR/native-record-elf-linker-linux.elf")
 echo "STACK_CURRENT s1_s5=${S1_S5_CUR}B"
 NEW_STACK_ACTION=""
+list_dirs_vr() {
+  _ld_max="$1"; shift
+  _ld_seen=""
+  _ld_n=0
+  while [ "$_ld_n" -lt "$_ld_max" ]; do
+    _ld_best=""; _ld_bv=-1
+    for _ld_d in "$@"; do
+      [ -d "$_ld_d" ] || continue
+      case "
+$_ld_seen
+" in *"
+$_ld_d
+"*) continue ;; esac
+      _ld_b="${_ld_d##*/}"; _ld_b="${_ld_b%-rc}"; _ld_b="${_ld_b##*[!0-9]}"
+      case "$_ld_b" in ''|*[!0-9]*) _ld_v=0 ;; *) _ld_v=$((_ld_b)) ;; esac
+      if [ -z "$_ld_best" ] || [ "$_ld_v" -gt "$_ld_bv" ] || { [ "$_ld_v" -eq "$_ld_bv" ] && [ "$_ld_d" \> "$_ld_best" ]; }; then
+        _ld_best="$_ld_d"; _ld_bv="$_ld_v"
+      fi
+    done
+    [ -n "$_ld_best" ] || break
+    printf '%s\n' "$_ld_best"
+    _ld_seen="$_ld_seen
+$_ld_best"
+    _ld_n=$((_ld_n + 1))
+  done
+}
 _di=0
-for d in $(ls -d "$REV_ROOT"/stack*-rc 2>/dev/null | sort -V -r 2>/dev/null); do
+for d in $(list_dirs_vr 6 "$REV_ROOT"/stack*-rc); do
   _di=$((_di + 1)); [ "$_di" -gt 6 ] && break
   name=${d##*/}
   if [ -f "$d/SHA256SUMS" ] && [ -f "$d/gen4/native-source-inventory-builder-linux.elf" ]; then
@@ -135,7 +161,7 @@ check_app_gap() {
   [ -f "$dst" ] && cur_sz=$(file_size "$dst")
   best_dir=""; best_file=""
   _di=0
-  for d in $(ls -d "$REV_ROOT"/$dpat 2>/dev/null | sort -V -r 2>/dev/null); do
+  for d in $(list_dirs_vr 8 "$REV_ROOT"/$dpat); do
     _di=$((_di + 1)); [ "$_di" -gt 8 ] && break
     f=''; _fn=-1
     for _cf in "$d"/$fpat "$d"/*/$fpat; do
