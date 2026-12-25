@@ -4300,6 +4300,109 @@ static int64_t bgp_validate(int64_t marker_all_ff, int64_t msg_len, int64_t msg_
   return 0;
 }
 
+
+/* 144. std/idl_emitter.gs return-handle contract */
+static int64_t idl_emit_header_sim(int64_t out[8], int64_t service_id, int64_t ops_count,
+                                   int64_t target_mask, int64_t cap_mask,
+                                   int64_t max_req, int64_t max_resp, int64_t timeout_ms) {
+  if (service_id <= 0 || ops_count <= 0 || max_req <= 0 || max_resp <= 0 || timeout_ms <= 0) {
+    out[0] = -1;
+    return -1;
+  }
+  if (target_mask < 1 || (target_mask & 15) != target_mask) {
+    out[0] = -8;
+    return -8;
+  }
+  out[0] = 1229212721; /* "IDL1" */
+  out[1] = 1;
+  out[2] = service_id;
+  out[3] = ops_count;
+  out[4] = target_mask;
+  out[5] = cap_mask;
+  out[6] = max_req + 16;
+  out[7] = (service_id * 31 + ops_count) ^ (target_mask * 53);
+  return 0;
+}
+
+/* 145. std/ntp_pkt_hdr.gs */
+static int64_t ntp_validate(int64_t li_vn_mode, int64_t stratum, int64_t avail) {
+  if (avail < 48) return -1;
+  int64_t vn = (li_vn_mode >> 3) & 7;
+  int64_t mode = li_vn_mode & 7;
+  if (vn < 3 || vn > 4) return -2;
+  if (mode < 1 || mode > 6) return -3;
+  if (stratum < 0 || stratum > 16) return -4;
+  return 0;
+}
+
+/* 146. std/tar_ustar_hdr.gs */
+static int64_t tar_ustar_validate(int64_t magic_ok, int64_t ver_ok, int64_t typeflag, int64_t sz, int64_t avail) {
+  if (avail < 512) return -1;
+  if (magic_ok != 1) return -2;
+  if (ver_ok != 1) return -3;
+  if (sz < 0) return -4;
+  if (typeflag != 0 && (typeflag < 48 || typeflag > 55)) return -5;
+  return 0;
+}
+
+/* 147. std/zip_lfh_hdr.gs */
+static int64_t zip_lfh_validate(int64_t sig, int64_t ver, int64_t method, int64_t nlen, int64_t elen, int64_t avail) {
+  if (sig != 67324752) return -1;
+  if (ver < 10 || ver > 63) return -2;
+  if (method != 0 && method != 8) return -3;
+  if (nlen < 0 || elen < 0 || avail < 30 + nlen + elen) return -4;
+  return 0;
+}
+
+/* 148. std/gzip_hdr_parse.gs */
+static int64_t gzip_hdr_validate(int64_t id1, int64_t id2, int64_t cm, int64_t flags, int64_t avail) {
+  if (avail < 10) return -1;
+  if (id1 != 31 || id2 != 139) return -2;
+  if (cm != 8) return -3;
+  if ((flags & 224) != 0) return -4;
+  return 0;
+}
+
+/* 149. std/wireguard_msg_hdr.gs */
+static int64_t wg_validate(int64_t msg_type, int64_t rsv_zero, int64_t avail) {
+  int64_t need = (msg_type == 1) ? 148 : (msg_type == 2) ? 92 : (msg_type == 3) ? 64 : (msg_type == 4) ? 32 : -1;
+  if (need < 0) return -1;
+  if (rsv_zero != 1) return -2;
+  if (avail < need) return -3;
+  return 0;
+}
+
+/* 150. std/rtp_hdr.gs */
+static int64_t rtp_validate(int64_t b0, int64_t pt, int64_t avail) {
+  if (((b0 >> 6) & 3) != 2) return -1;
+  if (pt < 0 || pt > 127) return -2;
+  if (avail < 12 + ((b0 & 15) * 4)) return -3;
+  return 0;
+}
+
+/* 151. std/rtcp_hdr.gs */
+static int64_t rtcp_validate(int64_t b0, int64_t pt, int64_t len_words, int64_t avail) {
+  if (((b0 >> 6) & 3) != 2) return -1;
+  if (pt < 200 || pt > 204) return -2;
+  if (len_words < 0 || avail < (len_words + 1) * 4) return -3;
+  return 0;
+}
+
+/* 152. std/mqtt_fixed_hdr.gs */
+static int64_t mqtt_flags_ok(int64_t ptype, int64_t flags) {
+  if (ptype == 3) return 1;
+  if (ptype == 6 || ptype == 8 || ptype == 10) return flags == 2;
+  return flags == 0;
+}
+static int64_t mqtt_validate(int64_t b0, int64_t rem_len, int64_t avail) {
+  int64_t ptype = (b0 >> 4) & 15;
+  int64_t flags = b0 & 15;
+  if (ptype < 1 || ptype > 14) return -1;
+  if (!mqtt_flags_ok(ptype, flags)) return -2;
+  if (rem_len < 0 || rem_len > 268435455 || avail < 2 + rem_len) return -3;
+  return 0;
+}
+
 static void run_selftest(void) {
   /* 1. std/fmt checks */
   check(std_fmt_hex_nibble(0) == '0', "fmt_hex_nibble_0");
@@ -6195,6 +6298,118 @@ static void run_selftest(void) {
   check(bgp_validate(1, 18, 2, 64) == -2, "bgp_len_too_small");
   check(bgp_validate(1, 4097, 2, 5000) == -2, "bgp_len_gt_max");
   check(bgp_validate(1, 20, 4, 20) == -2, "bgp_keepalive_bad_len");
+
+
+  /* 144. std/idl_emitter.gs handle return & non-zero buf[0] */
+  {
+    int64_t ibuf[8] = {0};
+    check(idl_emit_header_sim(ibuf, 7, 4, 15, 3, 256, 512, 1000) == 0, "idl_emit_ok");
+    check(ibuf[0] == 1229212721, "idl_emit_buf0_magic");
+    check(ibuf[2] == 7, "idl_emit_buf2_svcid");
+    check(ibuf[4] == 15, "idl_emit_buf4_tmask");
+    check(ibuf[7] != 0, "idl_emit_buf7_fp");
+    int64_t ebuf[8] = {0};
+    check(idl_emit_header_sim(ebuf, 7, 4, 16, 3, 256, 512, 1000) == -8, "idl_emit_bad_tmask");
+    check(ebuf[0] == -8, "idl_emit_bad_tmask_buf0");
+    check(idl_emit_header_sim(ebuf, 0, 4, 1, 3, 256, 512, 1000) == -1, "idl_emit_bad_svcid");
+    check(ebuf[0] == -1, "idl_emit_bad_svcid_buf0");
+  }
+
+  /* 145. std/ntp_pkt_hdr.gs */
+  check(ntp_validate(0x1B, 1, 48) == 0, "ntp_v3_client_ok");
+  check(ntp_validate(0x23, 2, 48) == 0, "ntp_v4_client_ok");
+  check(ntp_validate(0x24, 0, 64) == 0, "ntp_v4_kod_ok");
+  check(ntp_validate(0x24, 16, 48) == 0, "ntp_v4_unsync_ok");
+  check(ntp_validate(0x23, 1, 47) == -1, "ntp_short");
+  check(ntp_validate(0x13, 1, 48) == -2, "ntp_bad_ver_2");
+  check(ntp_validate(0x2B, 1, 48) == -2, "ntp_bad_ver_5");
+  check(ntp_validate(0x20, 1, 48) == -3, "ntp_bad_mode_0");
+  check(ntp_validate(0x27, 1, 48) == -3, "ntp_bad_mode_7");
+  check(ntp_validate(0x23, 17, 48) == -4, "ntp_bad_stratum");
+
+  /* 146. std/tar_ustar_hdr.gs */
+  check(tar_ustar_validate(1, 1, '0', 1024, 512) == 0, "tar_regfile_ok");
+  check(tar_ustar_validate(1, 1, '5', 0, 512) == 0, "tar_dir_ok");
+  check(tar_ustar_validate(1, 1, 0, 0, 1024) == 0, "tar_nul_type_ok");
+  check(tar_ustar_validate(1, 1, '7', 512, 512) == 0, "tar_contig_ok");
+  check(tar_ustar_validate(1, 1, '0', 0, 511) == -1, "tar_short");
+  check(tar_ustar_validate(0, 1, '0', 0, 512) == -2, "tar_bad_magic");
+  check(tar_ustar_validate(1, 0, '0', 0, 512) == -3, "tar_bad_ver");
+  check(tar_ustar_validate(1, 1, '0', -1, 512) == -4, "tar_neg_size");
+  check(tar_ustar_validate(1, 1, '8', 0, 512) == -5, "tar_bad_type_8");
+  check(tar_ustar_validate(1, 1, 'x', 0, 512) == -5, "tar_bad_type_x");
+
+  /* 147. std/zip_lfh_hdr.gs */
+  check(zip_lfh_validate(0x04034B50, 20, 0, 8, 4, 42) == 0, "zip_store_ok");
+  check(zip_lfh_validate(0x04034B50, 45, 8, 10, 0, 40) == 0, "zip_deflate_ok");
+  check(zip_lfh_validate(0x04034B50, 10, 0, 0, 0, 30) == 0, "zip_min_ok");
+  check(zip_lfh_validate(0x04034B51, 20, 8, 1, 0, 64) == -1, "zip_bad_sig");
+  check(zip_lfh_validate(0x04034B50, 9, 8, 1, 0, 64) == -2, "zip_ver_low");
+  check(zip_lfh_validate(0x04034B50, 64, 8, 1, 0, 64) == -2, "zip_ver_high");
+  check(zip_lfh_validate(0x04034B50, 20, 12, 1, 0, 64) == -3, "zip_bad_method");
+  check(zip_lfh_validate(0x04034B50, 20, 8, 10, 5, 44) == -4, "zip_short");
+  check(zip_lfh_validate(0x04034B50, 20, 8, -1, 0, 64) == -4, "zip_neg_nlen");
+  check(zip_lfh_validate(0x04034B50, 20, 8, 0, -1, 64) == -4, "zip_neg_elen");
+
+  /* 148. std/gzip_hdr_parse.gs */
+  check(gzip_hdr_validate(0x1F, 0x8B, 8, 0x00, 10) == 0, "gzip_min_ok");
+  check(gzip_hdr_validate(0x1F, 0x8B, 8, 0x1F, 64) == 0, "gzip_all_valid_flags_ok");
+  check(gzip_hdr_validate(0x1F, 0x8B, 8, 0x08, 20) == 0, "gzip_fname_ok");
+  check(gzip_hdr_validate(0x1F, 0x8B, 8, 0x00, 9) == -1, "gzip_short");
+  check(gzip_hdr_validate(0x1E, 0x8B, 8, 0x00, 10) == -2, "gzip_bad_id1");
+  check(gzip_hdr_validate(0x1F, 0x8A, 8, 0x00, 10) == -2, "gzip_bad_id2");
+  check(gzip_hdr_validate(0x1F, 0x8B, 9, 0x00, 10) == -3, "gzip_bad_cm");
+  check(gzip_hdr_validate(0x1F, 0x8B, 0, 0x00, 10) == -3, "gzip_zero_cm");
+  check(gzip_hdr_validate(0x1F, 0x8B, 8, 0x20, 10) == -4, "gzip_rsv_bit5");
+  check(gzip_hdr_validate(0x1F, 0x8B, 8, 0x80, 10) == -4, "gzip_rsv_bit7");
+
+  /* 149. std/wireguard_msg_hdr.gs */
+  check(wg_validate(1, 1, 148) == 0, "wg_init_ok");
+  check(wg_validate(2, 1, 92) == 0, "wg_resp_ok");
+  check(wg_validate(3, 1, 64) == 0, "wg_cookie_ok");
+  check(wg_validate(4, 1, 32) == 0, "wg_transport_ok");
+  check(wg_validate(0, 1, 200) == -1, "wg_type_0");
+  check(wg_validate(5, 1, 200) == -1, "wg_type_5");
+  check(wg_validate(1, 0, 148) == -2, "wg_rsv_nonzero");
+  check(wg_validate(1, 1, 147) == -3, "wg_init_short");
+  check(wg_validate(2, 1, 91) == -3, "wg_resp_short");
+  check(wg_validate(4, 1, 31) == -3, "wg_transport_short");
+
+  /* 150. std/rtp_hdr.gs */
+  check(rtp_validate(0x80, 0, 12) == 0, "rtp_pcmu_ok");
+  check(rtp_validate(0x82, 96, 20) == 0, "rtp_csrc2_ok");
+  check(rtp_validate(0x8F, 127, 72) == 0, "rtp_csrc15_max_ok");
+  check(rtp_validate(0x40, 0, 12) == -1, "rtp_bad_ver_1");
+  check(rtp_validate(0xC0, 0, 12) == -1, "rtp_bad_ver_3");
+  check(rtp_validate(0x80, -1, 12) == -2, "rtp_pt_neg");
+  check(rtp_validate(0x80, 128, 12) == -2, "rtp_pt_overflow");
+  check(rtp_validate(0x80, 0, 11) == -3, "rtp_short_base");
+  check(rtp_validate(0x82, 0, 19) == -3, "rtp_short_csrc");
+  check(rtp_validate(0x8F, 0, 71) == -3, "rtp_short_csrc15");
+
+  /* 151. std/rtcp_hdr.gs */
+  check(rtcp_validate(0x80, 200, 6, 28) == 0, "rtcp_sr_ok");
+  check(rtcp_validate(0x81, 201, 7, 32) == 0, "rtcp_rr_ok");
+  check(rtcp_validate(0x80, 202, 0, 4) == 0, "rtcp_sdes_min_ok");
+  check(rtcp_validate(0x80, 204, 2, 12) == 0, "rtcp_app_ok");
+  check(rtcp_validate(0x40, 200, 6, 28) == -1, "rtcp_bad_ver");
+  check(rtcp_validate(0x80, 199, 6, 28) == -2, "rtcp_pt_low");
+  check(rtcp_validate(0x80, 205, 6, 28) == -2, "rtcp_pt_high");
+  check(rtcp_validate(0x80, 200, -1, 28) == -3, "rtcp_neg_words");
+  check(rtcp_validate(0x80, 200, 6, 27) == -3, "rtcp_short");
+  check(rtcp_validate(0x80, 203, 1, 7) == -3, "rtcp_bye_short");
+
+  /* 152. std/mqtt_fixed_hdr.gs */
+  check(mqtt_validate(0x10, 10, 12) == 0, "mqtt_connect_ok");
+  check(mqtt_validate(0x3D, 20, 22) == 0, "mqtt_publish_qos_ok");
+  check(mqtt_validate(0x62, 2, 4) == 0, "mqtt_pubrel_ok");
+  check(mqtt_validate(0x82, 5, 7) == 0, "mqtt_subscribe_ok");
+  check(mqtt_validate(0xC0, 0, 2) == 0, "mqtt_pingreq_ok");
+  check(mqtt_validate(0x00, 0, 2) == -1, "mqtt_type_0");
+  check(mqtt_validate(0xF0, 0, 2) == -1, "mqtt_type_15");
+  check(mqtt_validate(0x60, 2, 4) == -2, "mqtt_pubrel_bad_flags");
+  check(mqtt_validate(0xC1, 0, 2) == -2, "mqtt_pingreq_bad_flags");
+  check(mqtt_validate(0x10, 10, 11) == -3, "mqtt_short");
 
   /* Verify O_NOFOLLOW constant */
   check(GS_O_NOFOLLOW == 0400000, "o_nofollow_flag");

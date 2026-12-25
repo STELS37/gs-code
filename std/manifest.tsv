@@ -190,3 +190,11 @@ std/gtpv1_hdr	std/gtpv1_hdr.gs	net	1	-	3GPP TS 29.281 GTPv1-U 8/12-byte header v
 std/geneve_hdr	std/geneve_hdr.gs	net	1	-	RFC 8926 Geneve header version, option length, reserved bits & 24-bit VNI validator
 std/ospf_hdr	std/ospf_hdr.gs	net	1	-	RFC 2328 OSPFv2 24-byte common header version, type (1..5), length & AuType validator
 std/bgp_msg_hdr	std/bgp_msg_hdr.gs	net	1	-	RFC 4271 BGP-4 19-byte marker, length (19..4096) & message type (1..4) validator
+std/ntp_pkt_hdr	std/ntp_pkt_hdr.gs	net	1	-	RFC 5905 NTPv3/v4 48-byte packet header version, mode & stratum validator
+std/tar_ustar_hdr	std/tar_ustar_hdr.gs	io	1	-	POSIX.1-1988 USTAR 512-byte header magic, version, size & typeflag validator
+std/zip_lfh_hdr	std/zip_lfh_hdr.gs	io	1	-	PKZIP local file header signature, version, method & variable-field bounds validator
+std/gzip_hdr_parse	std/gzip_hdr_parse.gs	encoding	1	-	RFC 1952 GZIP 10-byte member header magic, deflate method & reserved-flag validator
+std/wireguard_msg_hdr	std/wireguard_msg_hdr.gs	crypto	1	-	WireGuard message type (1..4), reserved-zero & exact minimum-length validator
+std/rtp_hdr	std/rtp_hdr.gs	net	1	-	RFC 3550 RTP 12-byte fixed header version, PT (0..127) & CSRC-list bounds validator
+std/rtcp_hdr	std/rtcp_hdr.gs	net	1	-	RFC 3550 RTCP common header version, PT (200..204) & word-length bounds validator
+std/mqtt_fixed_hdr	std/mqtt_fixed_hdr.gs	net	1	-	MQTT 3.1.1/5.0 fixed header type (1..14), control flags & remaining-length validator

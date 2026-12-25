@@ -15,13 +15,14 @@ fn idl_target_mask_ok(mask: int) -> int =
   mask >= 1 && (mask & idl_target_mask_all()) == mask ? 1 : 0;
 
 // Emit deterministic 8-word IDL summary header into caller-provided `out` region
+// Returns updated `ints` handle (`out[0]=-err` on validation failure):
 // [0]=magic, [1]=version, [2]=service_id, [3]=ops_count,
 // [4]=target_mask, [5]=cap_mask, [6]=wire_budget_bytes, [7]=fingerprint
 fn idl_emit_header(out: ints, service_id: int, ops_count: int, target_mask: int,
-                   cap_mask: int, max_req: int, max_resp: int, timeout_ms: int, err_mask: int) -> int =
+                   cap_mask: int, max_req: int, max_resp: int, timeout_ms: int, err_mask: int) -> ints =
   let rc = sdesc_validate(service_id, ops_count, cap_mask, max_req, max_resp, timeout_ms, err_mask) in
-  rc != 0 ? rc :
-  (idl_target_mask_ok(target_mask) == 0 ? 8 :
+  rc != 0 ? ints_set(out, 0, -rc) :
+  (idl_target_mask_ok(target_mask) == 0 ? ints_set(out, 0, -8) :
   let wb = fschema_wire_bytes(max_req, fschema_auth_min_words()) in
   let fp = sdesc_fingerprint(service_id, ops_count, cap_mask, max_req, max_resp, timeout_ms, err_mask) ^ (target_mask * 53) in
   let r0 = ints_set(out, 0, idl_magic()) in
@@ -31,7 +32,7 @@ fn idl_emit_header(out: ints, service_id: int, ops_count: int, target_mask: int,
   let r4 = ints_set(r3, 4, target_mask) in
   let r5 = ints_set(r4, 5, cap_mask) in
   let r6 = ints_set(r5, 6, wb) in
-  let _r7 = ints_set(r6, 7, fp) in 0);
+  ints_set(r6, 7, fp));
 
 // Compute maximum wire byte budget across all enabled targets in `target_mask`
 fn idl_max_budget_bytes(target_mask: int, max_req: int) -> int =
