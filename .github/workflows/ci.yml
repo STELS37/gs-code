@@ -557,6 +557,38 @@ jobs:
         run: |
           (cd selfhost-pure-gs/integrations/wg-handshake-pure-gs && sha256sum -c SHA256SUMS)
           python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','./selfhost-pure-gs/integrations/wg-handshake-pure-gs/wg_handshake_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('WG_HANDSHAKE_PURE_GS_GATE=PASS' if v=='1 38 38 0 1 1 1 1464290889' else f'WG_HANDSHAKE_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 38 38 0 1 1 1 1464290889' else 1)"
+      - name: Verify pure-GS unified diff parser & applier gate (36/36, zero-libc)
+        run: |
+          (cd selfhost-pure-gs/integrations/unified-diff-pure-gs && sha256sum -c SHA256SUMS)
+          python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','./selfhost-pure-gs/integrations/unified-diff-pure-gs/unified_diff_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('UNIFIED_DIFF_PURE_GS_GATE=PASS' if v=='1 36 36 0 1 1 1 1430538566' else f'UNIFIED_DIFF_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 36 36 0 1 1 1 1430538566' else 1)"
+      - name: Verify pure-GS Thompson NFA regex engine gate (36/36, zero-libc)
+        run: |
+          (cd selfhost-pure-gs/integrations/regex-nfa-pure-gs && sha256sum -c SHA256SUMS)
+          python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','./selfhost-pure-gs/integrations/regex-nfa-pure-gs/regex_nfa_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('REGEX_NFA_PURE_GS_GATE=PASS' if v=='0 36 36 0 226 1 1380271960 1' else f'REGEX_NFA_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='0 36 36 0 226 1 1380271960 1' else 1)"
+      - name: Verify pure-GS WebAuthn/FIDO2 & HOTP/TOTP gate (38/38, zero-libc)
+        run: |
+          (cd selfhost-pure-gs/integrations/webauthn-totp-pure-gs && sha256sum -c SHA256SUMS)
+          python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','./selfhost-pure-gs/integrations/webauthn-totp-pure-gs/webauthn_totp_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('WEBAUTHN_TOTP_PURE_GS_GATE=PASS' if v=='1 38 38 0 1 1 1 1463894338' else f'WEBAUTHN_TOTP_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 38 38 0 1 1 1 1463894338' else 1)"
+      - name: Verify pure-GS Parquet Thrift footer verifier gate (42/42, zero-libc)
+        run: |
+          (cd selfhost-pure-gs/integrations/parquet-footer-pure-gs && sha256sum -c SHA256SUMS)
+          python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','./selfhost-pure-gs/integrations/parquet-footer-pure-gs/parquet_footer_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('PARQUET_FOOTER_PURE_GS_GATE=PASS' if v=='1 42 42 0 1 1 1 1347441201' else f'PARQUET_FOOTER_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 42 42 0 1 1 1 1347441201' else 1)"
+      - name: Verify pure-GS RFC 4514/4515 LDAP DN & filter guard gate (38/38, zero-libc)
+        run: |
+          (cd selfhost-pure-gs/integrations/ldap-filter-pure-gs && sha256sum -c SHA256SUMS)
+          python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','./selfhost-pure-gs/integrations/ldap-filter-pure-gs/ldap_filter_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('LDAP_FILTER_PURE_GS_GATE=PASS' if v=='1 38 38 0 1 1 1 1279541584' else f'LDAP_FILTER_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 38 38 0 1 1 1 1279541584' else 1)"
+      - name: Verify pure-GS RFC 5321 SMTP envelope & DMARC guard gate (40/40, zero-libc)
+        run: |
+          (cd selfhost-pure-gs/integrations/smtp-envelope-pure-gs && sha256sum -c SHA256SUMS)
+          python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','./selfhost-pure-gs/integrations/smtp-envelope-pure-gs/smtp_envelope_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('SMTP_ENVELOPE_PURE_GS_GATE=PASS' if v=='1 40 40 0 1 1 1 1397576784' else f'SMTP_ENVELOPE_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 40 40 0 1 1 1 1397576784' else 1)"
+      - name: Verify pure-GS SAML 2.0 XML & XXE/XSW guard gate (40/40, zero-libc)
+        run: |
+          (cd selfhost-pure-gs/integrations/saml-xml-pure-gs && sha256sum -c SHA256SUMS)
+          python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','./selfhost-pure-gs/integrations/saml-xml-pure-gs/saml_xml_pure_gs_gate.elf'],input=struct.pack('<Q', 16384) + bytes(65536),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,64000)); print('SAML_XML_PURE_GS_GATE=PASS' if v=='1 40 40 0 1 1 1 1396788556' else f'SAML_XML_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 40 40 0 1 1 1 1396788556' else 1)"
+      - name: Verify pure-GS RFC 6962/9162 CT SCT & Merkle proof gate (40/40, zero-libc)
+        run: |
+          (cd selfhost-pure-gs/integrations/ct-sct-pure-gs && sha256sum -c SHA256SUMS)
+          python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','./selfhost-pure-gs/integrations/ct-sct-pure-gs/ct_sct_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('CT_SCT_PURE_GS_GATE=PASS' if v=='1 40 40 0 1 1 1 1129599811' else f'CT_SCT_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 40 40 0 1 1 1 1129599811' else 1)"
       - name: Run zero-Node pure-GS all-trees CI gate
         run: env -i PATH="" ./integration/all-trees-master-gate/gs_all_trees_ci_gate.elf .
   docs:

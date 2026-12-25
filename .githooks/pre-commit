@@ -455,6 +455,27 @@ if [ -x "$ROOT/selfhost-pure-gs/integrations/wg-handshake-pure-gs/wg_handshake_p
   _gp11=$({ _p64 8192; _z 32768; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/wg-handshake-pure-gs/wg_handshake_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
   [ "$_gp11" = "1 38 38 0 1 1 1 1464290889" ] && echo "WG_HANDSHAKE_PURE_GS_GATE=PASS" || { echo "WG_HANDSHAKE_PURE_GS_GATE=FAIL ($_gp11)"; exit 1; }
 fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/unified-diff-pure-gs/unified_diff_pure_gs_gate.elf" ]; then
+  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/unified-diff-pure-gs/unified_diff_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('UNIFIED_DIFF_PURE_GS_GATE=PASS' if v=='1 36 36 0 1 1 1 1430538566' else f'UNIFIED_DIFF_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 36 36 0 1 1 1 1430538566' else 1)"
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/regex-nfa-pure-gs/regex_nfa_pure_gs_gate.elf" ]; then
+  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/regex-nfa-pure-gs/regex_nfa_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('REGEX_NFA_PURE_GS_GATE=PASS' if v=='0 36 36 0 226 1 1380271960 1' else f'REGEX_NFA_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='0 36 36 0 226 1 1380271960 1' else 1)"
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/parquet-footer-pure-gs/parquet_footer_pure_gs_gate.elf" ]; then
+  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/parquet-footer-pure-gs/parquet_footer_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('PARQUET_FOOTER_PURE_GS_GATE=PASS' if v=='1 42 42 0 1 1 1 1347441201' else f'PARQUET_FOOTER_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 42 42 0 1 1 1 1347441201' else 1)"
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/ldap-filter-pure-gs/ldap_filter_pure_gs_gate.elf" ]; then
+  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/ldap-filter-pure-gs/ldap_filter_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('LDAP_FILTER_PURE_GS_GATE=PASS' if v=='1 38 38 0 1 1 1 1279541584' else f'LDAP_FILTER_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 38 38 0 1 1 1 1279541584' else 1)"
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/smtp-envelope-pure-gs/smtp_envelope_pure_gs_gate.elf" ]; then
+  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/smtp-envelope-pure-gs/smtp_envelope_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('SMTP_ENVELOPE_PURE_GS_GATE=PASS' if v=='1 40 40 0 1 1 1 1397576784' else f'SMTP_ENVELOPE_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 40 40 0 1 1 1 1397576784' else 1)"
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/saml-xml-pure-gs/saml_xml_pure_gs_gate.elf" ]; then
+  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/saml-xml-pure-gs/saml_xml_pure_gs_gate.elf'],input=struct.pack('<Q', 16384) + bytes(65536),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,64000)); print('SAML_XML_PURE_GS_GATE=PASS' if v=='1 40 40 0 1 1 1 1396788556' else f'SAML_XML_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 40 40 0 1 1 1 1396788556' else 1)"
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/ct-sct-pure-gs/ct_sct_pure_gs_gate.elf" ]; then
+  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/ct-sct-pure-gs/ct_sct_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('CT_SCT_PURE_GS_GATE=PASS' if v=='1 40 40 0 1 1 1 1129599811' else f'CT_SCT_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 40 40 0 1 1 1 1129599811' else 1)"
+fi
 if [ -x "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" ]; then
   env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" --selftest
 fi
