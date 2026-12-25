@@ -225,7 +225,21 @@ IR_WORDS=$(( 4 + 5 * S3_N ))
 "$CORE_UTIL" dd if="$WORK/s3.out" of="$WORK/ir.s32" bs=4 skip=11004 count="$IR_WORDS" status=none
 
 # Stage 4: native-record-emitter-linux.elf
-"$CORE_UTIL" cat "$WORK/ir.s32" "$ATLAS" > "$WORK/loan.s32"
+S2_N="$(read_i32 "$WORK/s2.out" 2049)"
+S2_F="$(read_i32 "$WORK/s2.out" 2050)"
+S2_MODE="$(read_i32 "$WORK/s2.out" 2052)"
+S2_EXT=0
+if [ "$S2_MODE" -lt -3 ] && [ "$S2_MODE" -gt -1000 ]; then
+  S2_EXT=5
+fi
+S2_LN=$(( 9 + 26 * S2_N + 44 * S2_F + S2_EXT ))
+S2_PL=$(( S2_LEN - S2_LN ))
+if [ "$S2_PL" -gt 0 ]; then
+  "$CORE_UTIL" dd if="$WORK/s2.out" of="$WORK/pool.s32" bs=4 skip=$(( 2048 + S2_LN )) count="$S2_PL" status=none
+  "$CORE_UTIL" cat "$WORK/ir.s32" "$ATLAS" "$WORK/pool.s32" > "$WORK/loan.s32"
+else
+  "$CORE_UTIL" cat "$WORK/ir.s32" "$ATLAS" > "$WORK/loan.s32"
+fi
 LOAN_BYTES="$(file_size "$WORK/loan.s32")"
 LOAN_WORDS=$(( LOAN_BYTES / 4 ))
 {

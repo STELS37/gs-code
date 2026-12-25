@@ -308,8 +308,9 @@ fn tf_expr_go(s:ints,g:ints,id:int,op:int,ty:int,a:int,b:int,c:int,n:int) -> int
    (op==12 || op==21) && n__97049==1 ? tf_node(op==12?tf_p0(tf_t0(s,66),125):tf_p0(s,69),a) :
    (let n__97052=tf_n(g,id,5) in
    op==28 && ty==5 && n__97052==2 ? tf_bin(s,28,a,b) :
-   op==29 && ty==5 && n__97052==3 ? tf_node(tf_node(tf_p0(s,125),c),b) :
-   (op==44 || op==36) && n__97052==1 ? tf_node(s,a) :
+   op==29 && ty==5 && n__97052==3 ? tf_node(tf_node(tf_node(tf_p0(s,24),c),b),a) :
+   op==44 && n__97052==1 ? tf_node(tf_p0(s,25),a) :
+  op==36 && n__97052==1 ? tf_node(s,a) :
    op==30 && ty==6 ? tf_p1(s,66,tf_n(g,id,3)) :
    (op==37 || op==45) && n__97052==3 ? tf_node(s,c) :
    (op==42 && ty==3 && ((tf_n(g,id,3)>=0-1 && tf_n(g,id,3)<=4) || tf_g(g,4)==-1) ? tf_op42(s,g,id,b,c) :
@@ -449,8 +450,9 @@ ensures ints_len(result)==ints_len(s)
   tf_label_now(tp_bool_arm(tf_label_now(tf_tok(tp_bool_arm(tf_tok(tf_t1(ints_set(s,4,z),32,a),4,0,0,l__97040),b,k==19,1),5,0,0,z),l__97040),b,k!=19,0),z)) :
   k==21 ? tf_t0(tf_t1(s,32,a),69) :
   k==28 || (k>=13&&k<=14 && tf_n(g,tf_n(g,id,6),1)==5) ? tp_tk4_end(tf_tk4(s,32,a,32,a+1,32,b,32,b+1),k) :
-  k==29 ? tf_t0(tf_t1(tf_t1(s,32,c),32,b),125) :
-  (k==44 || k==36 ? tf_t1(s,32,a) :
+  k==29 ? tf_t0(tf_t1(tf_t1(tf_ld2(s,a),32,b),32,c),24) :
+  (k==44 ? tf_t0(tf_ld2(s,a),25) :
+  k==36 ? tf_t1(s,32,a) :
   k==37 || k==45 || k==30 ? tf_t1(s,k==30?66:32,k==30?tf_n(g,id,3):c) :
   k==12 ? tf_t0(tf_t1(tf_t0(s,66),32,a),125) :
   k==3 ? tp_op_call(s,g,id,np) :
