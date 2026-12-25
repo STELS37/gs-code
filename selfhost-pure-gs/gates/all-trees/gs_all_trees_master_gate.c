@@ -141,8 +141,11 @@ static u64 app_main(i64 argc, char **argv) {
     run_gate("legacy_convergence", root,
              "selfhost-pure-gs/gates/legacy-convergence/legacy_convergence_master_gate.elf",
              "selfhost-pure-gs/legacy-convergence");
+    run_gate("test_suites", root,
+             "selfhost-pure-gs/gates/test-suites/test_suites_master_gate.elf",
+             "test/zero-libc-core-suites");
 
-    write_s(1, "ALL_TREES_MASTER_GATE=PASS gates=4/4 subsystems=PASS integration=PASS native_app=PASS legacy_convergence=PASS zero_libc=PASS\n");
+    write_s(1, "ALL_TREES_MASTER_GATE=PASS gates=5/5 subsystems=PASS integration=PASS native_app=PASS legacy_convergence=PASS test_suites=PASS zero_libc=PASS\n");
     return 0;
 }
 
