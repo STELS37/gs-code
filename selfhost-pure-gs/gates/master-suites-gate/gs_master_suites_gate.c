@@ -1,6 +1,6 @@
 /*
  * gs_master_suites_gate.c — Master Zero-Libc ELF64 Meta-Acceptance Gate
- * Orchestrates ALL 11/11 top-level unified zero-libc suite gates across gs-code:
+ * Orchestrates ALL 13/13 top-level unified zero-libc suite gates across gs-code:
  *   1. greenchat_suite_gate.elf             (20/20)
  *   2. http_suite_gate.elf                  (16/16)
  *   3. native_checkers_suite_gate.elf       (7/7, 28 sha entries)
@@ -12,6 +12,8 @@
  *   9. bundles_110_suite_gate.elf           (110/110, 884 files, 332 ELFs)
  *  10. subsystems_suite_gate.elf            (75/75, 24 subsystems)
  *  11. core_tests_suite_gate.elf            (29/29)
+ *  12. om_integration_suite_gate.elf        (13/13)
+ *  13. myvpn_integration_suite_gate.elf     (5/5)
  *
  * Checks per suite gate binary:
  *   1. openat(AT_FDCWD, path, O_RDONLY | O_NOFOLLOW) — rejects symlinks & missing files
@@ -60,7 +62,7 @@ static i64 sys_chdir(const char *path) {
 #define O_NOFOLLOW 0400000
 #define MAX_ELF_SZ 65536UL
 #define DEFAULT_ROOT "/srv/projects/gs-code"
-#define NUM_GATES 11
+#define NUM_GATES 13
 #define MAX_ARGS 4
 
 typedef struct {
@@ -107,6 +109,12 @@ static const GateSpec g_gates[NUM_GATES] = {
     {"core_tests", "test/zero-libc-core-suites/gate/core_tests_suite_gate.elf",
         18440, "fcd04e48b44f676e0288d31daa5afdff702f0e899d57a6521607dab00fd9c8e2",
         0, {"--verify-all", "$ARG", 0}, "test/zero-libc-core-suites"},
+    {"om_integration", "integration/office-managers/gate/om_integration_suite_gate.elf",
+        15856, "8833306c9b5376ae5bb8cd10510e8e9f79e897757ffff1a49c99e18442c5503c",
+        0, {"--root", "$ARG", 0}, "integration/office-managers"},
+    {"myvpn_integration", "integration/myvpn/gate/myvpn_integration_suite_gate.elf",
+        14768, "ef0f507b9661c33129887540183152f315e175519604ca913b50eead040536be",
+        0, {"--root", "$ARG", 0}, "integration/myvpn"},
 };
 
 static u8 g_file_buf[MAX_ELF_SZ];
