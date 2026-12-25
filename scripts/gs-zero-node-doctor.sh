@@ -11,7 +11,17 @@ if [ -x "$DOCTOR_ELF" ] && \
    [ "${GS_SKIP_UNIFIED_GATE:-0}" != "1" ] && \
    [ "${GS_SKIP_VERIFY_CORE:-0}" != "1" ] && \
    [ "${GS_SKIP_TEST_CORPUS_GATE:-0}" != "1" ]; then
-  exec env -i PATH="" "$DOCTOR_ELF" "$ROOT"
+  env -i PATH="" "$DOCTOR_ELF" "$ROOT"
+  if [ "${GS_SKIP_TEST_MJS_CORE_GATE:-0}" != "1" ] && [ -x "$ROOT/integration/test-mjs-core-gate/gs_test_mjs_core_gate.elf" ]; then
+    if MCG_OUT="$(env -i PATH="" "$ROOT/integration/test-mjs-core-gate/gs_test_mjs_core_gate.elf" verify-all "$ROOT")"; then
+      printf '%s\n' "$MCG_OUT" | tail -n 1
+    else
+      printf '%s\n' "$MCG_OUT" | tail -n 5 >&2
+      echo "GS_TEST_MJS_CORE_GATE=FAIL" >&2
+      exit 1
+    fi
+  fi
+  exit 0
 fi
 
 if [ -x "$DOCTOR_ELF" ]; then
@@ -82,6 +92,16 @@ if [ "${GS_SKIP_NOFOLLOW_AUDIT:-0}" != "1" ] && [ -x "$ROOT/integration/nofollow
   else
     printf '%s\n' "$NFA_OUT" | tail -n 5 >&2
     echo "GS_NOFOLLOW_AUDIT=FAIL" >&2
+    exit 1
+  fi
+fi
+
+if [ "${GS_SKIP_TEST_MJS_CORE_GATE:-0}" != "1" ] && [ -x "$ROOT/integration/test-mjs-core-gate/gs_test_mjs_core_gate.elf" ]; then
+  if MCG_OUT="$(env -i PATH="" "$ROOT/integration/test-mjs-core-gate/gs_test_mjs_core_gate.elf" verify-all "$ROOT")"; then
+    printf '%s\n' "$MCG_OUT" | tail -n 1
+  else
+    printf '%s\n' "$MCG_OUT" | tail -n 5 >&2
+    echo "GS_TEST_MJS_CORE_GATE=FAIL" >&2
     exit 1
   fi
 fi

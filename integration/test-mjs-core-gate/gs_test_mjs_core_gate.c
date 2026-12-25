@@ -62,6 +62,8 @@ extern i64  gs_b64_decode(const u8 *src, u64 len, u8 *dst);
 extern i64 gs_json_validate_strict(const u8 *buf, u64 len, Arena *scratch);
 extern i64 gs_json_escape_str(Arena *a, const u8 *s, u64 len);
 extern i64 gs_json_unescape_str(const u8 *src, u64 src_len, Arena *out);
+extern i64 gs_json_parse_i64(const u8 *buf, u64 len, i64 *out);
+extern i64 gs_json_skip_value(const u8 *buf, u64 len, u64 *pos_io);
 extern i64 gs_fmt_rfc3339_utc(i64 epoch_sec, u8 *out, u64 cap);
 extern i64 gs_parse_rfc3339_utc(const u8 *s, u64 len, i64 *out_epoch_sec);
 
@@ -70,6 +72,8 @@ extern i64 gs_http_build_request(Arena *req, const char *method, const char *hos
                                  const char *path, i64 content_len);
 extern i64 gs_url_encode(const u8 *src, u64 src_len, Arena *out);
 extern i64 gs_url_decode(const u8 *src, u64 src_len, Arena *out);
+extern i64 gs_http_parse_query_param(const u8 *q, u64 qlen, const char *key,
+                                     const u8 **val_out, u64 *vlen_out);
 
 #define AT_FDCWD         (-100L)
 #define O_RDONLY         0L
@@ -111,6 +115,26 @@ static const char *const CORE_MJS_FILES[] = {
     "test/zero-dep-ts-frontend.test.mjs",
     "test/zero-dep-ts-migration-smoke.test.mjs",
     "test/fixtures/native-http-date.mjs",
+    /* 19 evolution-*.test.mjs (100% of evolution tests under test/) */
+    "test/evolution-agenda.test.mjs",
+    "test/evolution-algorithm.test.mjs",
+    "test/evolution-chain.test.mjs",
+    "test/evolution-component.test.mjs",
+    "test/evolution-composition.test.mjs",
+    "test/evolution-economy.test.mjs",
+    "test/evolution-exchange.test.mjs",
+    "test/evolution-friction.test.mjs",
+    "test/evolution-generalize-structural.test.mjs",
+    "test/evolution-generalize.test.mjs",
+    "test/evolution-intent.test.mjs",
+    "test/evolution-knowledge-exchange.test.mjs",
+    "test/evolution-learned.test.mjs",
+    "test/evolution-parametric.test.mjs",
+    "test/evolution-quality.test.mjs",
+    "test/evolution-retention.test.mjs",
+    "test/evolution-reuse.test.mjs",
+    "test/evolution-rewrite.test.mjs",
+    "test/evolution.test.mjs",
 };
 #define NUM_CORE_MJS (sizeof(CORE_MJS_FILES) / sizeof(CORE_MJS_FILES[0]))
 
@@ -326,6 +350,22 @@ static int test_json_contracts(u64 *passed) {
     if (sc.pos != 7 || !gs_mem_eq(sc.base, orig, 7)) return -1;
     (*passed)++;
 
+    /* native-json-integer: gs_json_parse_i64 positive, negative, malformed */
+    i64 iv = 0;
+    if (gs_json_parse_i64((const u8 *)"42", 2, &iv) != 0 || iv != 42) return -1;
+    if (gs_json_parse_i64((const u8 *)"-9001", 5, &iv) != 0 || iv != -9001) return -1;
+    if (gs_json_parse_i64((const u8 *)"12x", 3, &iv) == 0) return -1;
+    (*passed)++;
+
+    /* native-json-query: gs_json_skip_value nested object + malformed reject */
+    const char *nested = "{\"a\":[1,{\"b\":true}],\"c\":2},9";
+    u64 pos = 0;
+    if (gs_json_skip_value((const u8 *)nested, gs_cstr_len(nested), &pos) != 0) return -1;
+    if (nested[pos] != ',') return -1;
+    pos = 0;
+    if (gs_json_skip_value((const u8 *)"{\"unclosed\":1", 13, &pos) == 0) return -1;
+    (*passed)++;
+
     return 0;
 }
 
@@ -360,6 +400,15 @@ static int test_http_contracts(u64 *passed) {
     gs_arena_reset(&b);
     if (gs_url_decode(a.base, a.pos, &b) != 0) return -1;
     if (b.pos != gs_cstr_len(u) || !gs_mem_eq(b.base, (const u8 *)u, b.pos)) return -1;
+    (*passed)++;
+
+    /* query param parser: extract existing key + missing key reject */
+    const char *qs = "mode=fast&gen=4&flag=1";
+    const u8 *vp = (const u8 *)0;
+    u64 vl = 0;
+    if (gs_http_parse_query_param((const u8 *)qs, gs_cstr_len(qs), "gen", &vp, &vl) != 1) return -1;
+    if (vl != 1 || vp[0] != '4') return -1;
+    if (gs_http_parse_query_param((const u8 *)qs, gs_cstr_len(qs), "absent", &vp, &vl) != 0) return -1;
     (*passed)++;
 
     return 0;
