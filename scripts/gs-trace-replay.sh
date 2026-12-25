@@ -51,8 +51,10 @@ while IFS= read -r _line || [ -n "$_line" ]; do
     ''|'#'*) continue ;;
   esac
   IDX=$((IDX + 1))
-  _in_csv=$(printf '%s' "$_line" | awk -F'\t' '{print $1}')
-  _exp_csv=$(printf '%s' "$_line" | awk -F'\t' '{print $2}')
+  _tab=$(printf '\t')
+  _in_csv="${_line%%"$_tab"*}"
+  _rest="${_line#*"$_tab"}"
+  _exp_csv="${_rest%%"$_tab"*}"
 
   if [ "$ABI_FLAG" = "--region" ]; then
     {

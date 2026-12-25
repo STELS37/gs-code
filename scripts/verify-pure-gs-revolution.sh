@@ -220,7 +220,7 @@ count_forbidden_dir "$PURE_DIR"
 count_forbidden_dir "$APPS_DIR"
 FORBIDDEN_TOOLS=0
 _ft_oifs=$IFS; IFS=$(printf ' \t|;&()'); set -f
-for _fs in "$ROOT/scripts/verify-pure-gs-revolution.sh" "$ROOT/scripts/gs-run.sh" "$ROOT/scripts/gs-land.sh" "$ROOT/scripts/gs-self-test.sh" "$ROOT/scripts/gs-doctor.sh" "$ROOT/scripts/build-pure-gs.sh" "$ROOT/.githooks/pre-commit"; do
+for _fs in "$ROOT/scripts/verify-pure-gs-revolution.sh" "$ROOT/scripts/gs-run.sh" "$ROOT/scripts/gs-land.sh" "$ROOT/scripts/gs-self-test.sh" "$ROOT/scripts/gs-doctor.sh" "$ROOT/scripts/build-pure-gs.sh" "$ROOT/scripts/gs-trace-replay.sh" "$ROOT/.githooks/pre-commit"; do
   [ -f "$_fs" ] || continue
   while IFS= read -r _fl || [ -n "$_fl" ]; do
     _fl_t=${_fl#"${_fl%%[![:space:]]*}"}
@@ -541,8 +541,40 @@ for r in "$TMP_DIR"/app_*.res; do
 done
 
 # 5b. Pillar 5 fleet-wide executable law & witness verification (fail-closed)
+SEM_LAW_FAILED=0
 if [ -f "$ROOT/scripts/gs-law-verify.sh" ]; then
-  sh "$ROOT/scripts/gs-law-verify.sh" --dir "$APPS_DIR" || { echo "ERR: Pillar 5 fleet law-verify failed" >&2; exit 1; }
+  if ! sh "$ROOT/scripts/gs-law-verify.sh" --dir "$APPS_DIR"; then
+    SEM_LAW_FAILED=1
+    echo "ERR: Pillar 5 fleet law-verify failed" >&2
+    exit 1
+  fi
+fi
+
+# 5c. Pillar 5 pure-GS zero-libc semantic policy gate (10-scalar ELF64, fail-closed)
+SEM_GATE_ELF="$PURE_DIR/gates/zero-md-semantic/semantic_policy_gate.elf"
+if [ -x "$SEM_GATE_ELF" ] && [ -f "$ROOT/scripts/gs-xray.sh" ]; then
+  check_zero_libc_elf64 "$SEM_GATE_ELF" || { echo "ERR: semantic_policy_gate.elf invalid ELF64" >&2; exit 1; }
+  SEM_LINE=$(sh "$ROOT/scripts/gs-xray.sh" audit "$APPS_DIR")
+  printf '%s\n' "$SEM_LINE"
+  SEM_SUMMARY=$(printf '%s\n' "$SEM_LINE" | tail -n 1)
+  SG_FILES=0; SG_SEM=0; SG_TOPO=0; SG_MACH=0; SG_LAWS=0; SG_WIT=0; SG_FNS=0; SG_ACOV=0; SG_VIOL=0
+  for _stok in $SEM_SUMMARY; do
+    case "$_stok" in
+      files=*) SG_FILES=$(printf '%s' "$_stok" | cut -d= -f2) ;;
+      semantic_files=*) SG_SEM=$(printf '%s' "$_stok" | cut -d= -f2 | cut -d/ -f1) ;;
+      topologies=*) SG_TOPO=$(printf '%s' "$_stok" | cut -d= -f2) ;;
+      machines=*) SG_MACH=$(printf '%s' "$_stok" | cut -d= -f2) ;;
+      laws=*) SG_LAWS=$(printf '%s' "$_stok" | cut -d= -f2) ;;
+      witnesses=*) SG_WIT=$(printf '%s' "$_stok" | cut -d= -f2) ;;
+      functions=*) SG_FNS=$(printf '%s' "$_stok" | cut -d= -f2) ;;
+      auto_covered=*) SG_ACOV=$(printf '%s' "$_stok" | cut -d= -f2 | cut -d/ -f1) ;;
+      transitive_forbid_violations=*) SG_VIOL=$(printf '%s' "$_stok" | cut -d= -f2) ;;
+    esac
+  done
+  pack_i64 "$SG_FILES" "$SG_SEM" "$SG_TOPO" "$SG_MACH" "$SG_LAWS" "$SG_WIT" "$SG_FNS" "$SG_ACOV" "$SG_VIOL" "$SEM_LAW_FAILED" > "$TMP_DIR/sem_gate.in"
+  SEM_GATE_RC=$("$ENV_EXEC" "$SEM_GATE_ELF" < "$TMP_DIR/sem_gate.in" | unpack_i64)
+  printf 'GS_SEMANTIC_GATE_RESULT=%s (files=%s/%s topologies=%s machines=%s laws=%s witnesses=%s auto_cov=%s/%s violations=%s law_failed=%s)\n' "$SEM_GATE_RC" "$SG_SEM" "$SG_FILES" "$SG_TOPO" "$SG_MACH" "$SG_LAWS" "$SG_WIT" "$SG_ACOV" "$SG_FNS" "$SG_VIOL" "$SEM_LAW_FAILED"
+  [ "$SEM_GATE_RC" = "0" ] || exit 1
 fi
 
 # 6. Final certification by PURE-GS 10-SCALAR COMPILED ELF64 GATE (zero Python, zero Node, zero awk!)
