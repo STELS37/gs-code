@@ -627,6 +627,9 @@ static int san_hostname_match(const char *pattern, size_t plen, const char *host
   return gs_strcaseeq_n(pattern, plen, host, hlen);
 }
 
+#include "gs_crypto_verify.h"
+#include "gs_kat_vectors.h"
+
 struct x509_info {
   uint8_t cert_hash[32];
   uint8_t issuer_hash[32];
@@ -641,6 +644,15 @@ struct x509_info {
   uint8_t has_bc;
   uint8_t is_ca;
   uint8_t san_matched;
+  uint8_t sig_alg;
+  uint8_t pub_alg;
+  const uint8_t *tbs_ptr;
+  size_t tbs_len;
+  const uint8_t *spki_ptr;
+  size_t spki_len;
+  const uint8_t *sig_ptr;
+  size_t sig_len;
+  uint32_t ca_spki_off;
 };
 
 static int x509_parse_der(const uint8_t *der, size_t der_len, const char *match_host, struct x509_info *out) {
@@ -648,6 +660,22 @@ static int x509_parse_der(const uint8_t *der, size_t der_len, const char *match_
   struct der_tlv cert, tbs, field, issuer, subject, spki, validity, nb, na;
   if (!der_read_tlv(der, der_len, &cert) || cert.tag != 0x30 || cert.total_len != der_len) return 0;
   if (!der_read_tlv(cert.val, cert.vlen, &tbs) || tbs.tag != 0x30) return 0;
+  out->tbs_ptr = cert.val;
+  out->tbs_len = tbs.total_len;
+
+  /* Parse outer signatureAlgorithm and signatureValue (if present) */
+  if (tbs.total_len < cert.vlen) {
+    struct der_tlv sig_alg_tlv, sig_bs;
+    if (!der_read_tlv(cert.val + tbs.total_len, cert.vlen - tbs.total_len, &sig_alg_tlv) || sig_alg_tlv.tag != 0x30)
+      return 0;
+    out->sig_alg = (uint8_t)gs_parse_alg_id_sig(&sig_alg_tlv);
+    size_t sig_off = tbs.total_len + sig_alg_tlv.total_len;
+    if (sig_off >= cert.vlen) return 0;
+    if (!der_read_tlv(cert.val + sig_off, cert.vlen - sig_off, &sig_bs) || sig_bs.tag != 0x03 || sig_bs.vlen < 1 || sig_bs.val[0] != 0x00)
+      return 0;
+    out->sig_ptr = sig_bs.val + 1;
+    out->sig_len = sig_bs.vlen - 1;
+  }
 
   sha256_once(der, der_len, out->cert_hash);
 
@@ -670,8 +698,11 @@ static int x509_parse_der(const uint8_t *der, size_t der_len, const char *match_
   if (!der_read_tlv(tbs.val + p, tbs.vlen - p, &subject) || subject.tag != 0x30) return 0; p += subject.total_len;
   sha256_once(tbs.val + p - subject.total_len, subject.total_len, out->subject_hash);
 
-  if (!der_read_tlv(tbs.val + p, tbs.vlen - p, &spki) || spki.tag != 0x30) return 0; p += spki.total_len;
-  sha256_once(tbs.val + p - spki.total_len, spki.total_len, out->spki_hash);
+  if (!der_read_tlv(tbs.val + p, tbs.vlen - p, &spki) || spki.tag != 0x30) return 0;
+  out->spki_ptr = tbs.val + p;
+  out->spki_len = spki.total_len;
+  p += spki.total_len;
+  sha256_once(out->spki_ptr, out->spki_len, out->spki_hash);
 
   size_t hlen = match_host ? gs_strlen(match_host) : 0;
   while (p < tbs.vlen) {
@@ -739,12 +770,15 @@ static int x509_parse_der(const uint8_t *der, size_t der_len, const char *match_
 }
 
 /* ---------- Zero-Libc CA Trust Bundle (PEM & DER) ---------- */
-#define MAX_BUNDLE_RAW 524288
-#define MAX_CA_CERTS   512
-#define MAX_DER_TMP    16384
+#define MAX_BUNDLE_RAW  524288
+#define MAX_CA_CERTS    512
+#define MAX_DER_TMP     16384
+#define MAX_CA_SPKI_POOL 163840
 
 static uint8_t g_bundle_raw[MAX_BUNDLE_RAW];
 static uint8_t g_der_tmp[MAX_DER_TMP];
+static uint8_t g_ca_spki_pool[MAX_CA_SPKI_POOL];
+static size_t g_ca_spki_used = 0;
 static struct x509_info g_ca_certs[MAX_CA_CERTS];
 static size_t g_ca_count = 0;
 
@@ -757,6 +791,13 @@ static int ca_bundle_add_der(const uint8_t *der, size_t dlen, struct ca_bundle_s
   if (g_ca_count >= MAX_CA_CERTS) return 0;
   struct x509_info info;
   if (!x509_parse_der(der, dlen, NULL, &info)) return 0;
+  if (info.spki_ptr && info.spki_len > 0) {
+    if (g_ca_spki_used + info.spki_len > MAX_CA_SPKI_POOL) return 0;
+    gs_memcpy(g_ca_spki_pool + g_ca_spki_used, info.spki_ptr, info.spki_len);
+    info.spki_ptr = g_ca_spki_pool + g_ca_spki_used;
+    info.ca_spki_off = (uint32_t)g_ca_spki_used;
+    g_ca_spki_used += info.spki_len;
+  }
   g_ca_certs[g_ca_count++] = info;
   st->parsed++;
   if (!info.has_bc || info.is_ca) st->ca_true++;
@@ -765,6 +806,7 @@ static int ca_bundle_add_der(const uint8_t *der, size_t dlen, struct ca_bundle_s
 
 static int ca_bundle_load_mem(const uint8_t *data, size_t len, struct ca_bundle_stats *st) {
   g_ca_count = 0;
+  g_ca_spki_used = 0;
   st->parsed = 0;
   st->ca_true = 0;
   if (len == 0) return 0;
@@ -841,37 +883,59 @@ static int issuer_matches_ca(const struct x509_info *child, const struct x509_in
   return 1;
 }
 
-/* Verifies chain[0]=leaf, chain[1..n-1]=intermediates against g_ca_certs, hostname, and now_unix. */
-static int x509_verify_chain(const uint8_t *certs[], const size_t lens[], size_t count,
-                             const char *host, uint64_t now_unix) {
+static int x509_verify_cert_sig(const struct x509_info *child, const struct x509_info *issuer) {
+  if (!child->tbs_ptr || child->tbs_len == 0) return 0;
+  if (!child->sig_ptr || child->sig_len == 0) return 0;
+  if (!issuer->spki_ptr || issuer->spki_len == 0) return 0;
+  return gs_verify_sig_with_spki(child->sig_alg,
+                                 issuer->spki_ptr, issuer->spki_len,
+                                 child->tbs_ptr, child->tbs_len,
+                                 child->sig_ptr, child->sig_len);
+}
+
+/* Verifies chain[0]=leaf, chain[1..n-1]=intermediates against g_ca_certs, hostname, now_unix,
+ * AND real cryptographic signatures at every link up to the trusted root CA. */
+static int x509_verify_chain_ex(const uint8_t *certs[], const size_t lens[], size_t count,
+                                const char *host, uint64_t now_unix,
+                                const uint8_t **out_leaf_spki, size_t *out_leaf_spki_len) {
   if (count == 0 || count > 8 || g_ca_count == 0) return 0;
   struct x509_info parsed[8];
   if (!x509_parse_der(certs[0], lens[0], host, &parsed[0])) return 0;
   if (!parsed[0].san_matched) return 0;
   if (now_unix < parsed[0].not_before || now_unix > parsed[0].not_after) return 0;
+  if (out_leaf_spki) *out_leaf_spki = parsed[0].spki_ptr;
+  if (out_leaf_spki_len) *out_leaf_spki_len = parsed[0].spki_len;
 
-  /* Direct pinned match against bundle */
+  /* Direct pinned match against bundle (still requires valid self-signature if present) */
   for (size_t j = 0; j < g_ca_count; j++) {
-    if (gs_memcmp(parsed[0].cert_hash, g_ca_certs[j].cert_hash, 32) == 0) return 1;
+    if (gs_memcmp(parsed[0].cert_hash, g_ca_certs[j].cert_hash, 32) == 0) {
+      return x509_verify_cert_sig(&parsed[0], &g_ca_certs[j]);
+    }
   }
 
-  /* Validate intermediate chain links */
+  /* Validate intermediate chain links + real cryptographic signatures */
   for (size_t i = 1; i < count; i++) {
     if (!x509_parse_der(certs[i], lens[i], NULL, &parsed[i])) return 0;
     if (now_unix < parsed[i].not_before || now_unix > parsed[i].not_after) return 0;
     if (!parsed[i].has_bc || !parsed[i].is_ca) return 0;
     if (!issuer_matches_ca(&parsed[i - 1], &parsed[i])) return 0;
+    if (!x509_verify_cert_sig(&parsed[i - 1], &parsed[i])) return 0;
   }
 
-  /* Anchor top of chain in trusted CA bundle */
+  /* Anchor top of chain in trusted CA bundle + real cryptographic signature */
   const struct x509_info *top = &parsed[count - 1];
   for (size_t j = 0; j < g_ca_count; j++) {
     const struct x509_info *root = &g_ca_certs[j];
     if (now_unix < root->not_before || now_unix > root->not_after) continue;
     if (root->has_bc && !root->is_ca) continue;
-    if (issuer_matches_ca(top, root)) return 1;
+    if (issuer_matches_ca(top, root) && x509_verify_cert_sig(top, root)) return 1;
   }
   return 0;
+}
+
+static int x509_verify_chain(const uint8_t *certs[], const size_t lens[], size_t count,
+                             const char *host, uint64_t now_unix) {
+  return x509_verify_chain_ex(certs, lens, count, host, now_unix, NULL, NULL);
 }
 
 /* ---------- Invoke REAL pure-GS zero-libc x25519_protocol.elf ---------- */
@@ -1017,6 +1081,33 @@ static int tls13_parse_cert_msg(const uint8_t *msg, size_t len,
   }
   *out_count = cnt;
   return cnt > 0 ? 1 : 0;
+}
+
+/* TLS 1.3 Handshake Type 15: CertificateVerify (RFC 8446 4.4.3) */
+static size_t tls13_build_cv_msg(uint8_t *out, size_t cap, uint16_t scheme,
+                                 const uint8_t *sig, size_t sig_len) {
+  size_t body = 2 + 2 + sig_len;
+  if (4 + body > cap || sig_len > 1024) return 0;
+  out[0] = 15;
+  put_u24(out + 1, (uint32_t)body);
+  put_u16(out + 4, scheme);
+  put_u16(out + 6, (uint16_t)sig_len);
+  gs_memcpy(out + 8, sig, sig_len);
+  return 4 + body;
+}
+
+static int tls13_parse_cv_msg(const uint8_t *msg, size_t len,
+                              uint16_t *out_scheme, const uint8_t **out_sig, size_t *out_sig_len) {
+  if (len < 8 || msg[0] != 15) return 0;
+  uint32_t body = get_u24(msg + 1);
+  if (4 + body != len || body < 4) return 0;
+  uint16_t scheme = get_u16(msg + 4);
+  uint16_t slen = get_u16(msg + 6);
+  if (4 + (size_t)slen != body || slen == 0) return 0;
+  *out_scheme = scheme;
+  *out_sig = msg + 8;
+  *out_sig_len = slen;
+  return 1;
 }
 
 static size_t build_client_hello(uint8_t *buf, const uint8_t random[32], const uint8_t x25519_pub[32], const char *sni) {
@@ -1177,26 +1268,42 @@ static int run_verified_client_on_fd(int fd, const char *host, const char *path,
   if (!tls13_open_record(keys.s_key, keys.s_iv, 0, rec, rec_body + 5, &inner_ct, pt, &pt_len)) return 17;
   if (inner_ct != 22) return 18;
   const uint8_t *chain_ptrs[8]; size_t chain_lens[8], chain_cnt = 0;
+  const uint8_t *leaf_spki = NULL; size_t leaf_spki_len = 0;
   if (!tls13_parse_cert_msg(pt, pt_len, chain_ptrs, chain_lens, 8, &chain_cnt)) return 19;
-  if (!x509_verify_chain(chain_ptrs, chain_lens, chain_cnt, host, now_unix)) return 20; /* CA/SAN/expiry FAIL-CLOSED */
+  if (!x509_verify_chain_ex(chain_ptrs, chain_lens, chain_cnt, host, now_unix, &leaf_spki, &leaf_spki_len)) return 20; /* CA/SAN/expiry/sig FAIL-CLOSED */
 
-  /* 3. Receive Server Finished (seq=1) */
+  /* Compute transcript hash through Certificate: SHA-256(tx_hash || cert_msg_hash) */
+  uint8_t cv_tx_in[64], cv_tx_hash[32];
+  gs_memcpy(cv_tx_in, keys.tx_hash, 32);
+  sha256_once(pt, pt_len, cv_tx_in + 32);
+  sha256_once(cv_tx_in, 64, cv_tx_hash);
+
+  /* 2b. Receive Server Encrypted CertificateVerify (seq=1) & VERIFY FAIL-CLOSED */
+  if (!tls13_recv_rec(fd, &ct, rec + 5, sizeof(rec) - 5, &rec_body) || ct != 23) return 28;
+  rec[0] = ct; rec[1] = 0x03; rec[2] = 0x03; put_u16(rec + 3, (uint16_t)rec_body);
+  if (!tls13_open_record(keys.s_key, keys.s_iv, 1, rec, rec_body + 5, &inner_ct, pt, &pt_len)) return 28;
+  if (inner_ct != 22) return 28;
+  uint16_t cv_scheme = 0; const uint8_t *cv_sig = NULL; size_t cv_sig_len = 0;
+  if (!tls13_parse_cv_msg(pt, pt_len, &cv_scheme, &cv_sig, &cv_sig_len)) return 28;
+  if (!gs_tls13_verify_cv(cv_scheme, leaf_spki, leaf_spki_len, cv_tx_hash, 32, cv_sig, cv_sig_len)) return 29;
+
+  /* 3. Receive Server Finished (seq=2) */
   if (!tls13_recv_rec(fd, &ct, rec + 5, sizeof(rec) - 5, &rec_body) || ct != 23) return 21;
   rec[0] = ct; rec[1] = 0x03; rec[2] = 0x03; put_u16(rec + 3, (uint16_t)rec_body);
-  if (!tls13_open_record(keys.s_key, keys.s_iv, 1, rec, rec_body + 5, &inner_ct, pt, &pt_len)) return 22;
+  if (!tls13_open_record(keys.s_key, keys.s_iv, 2, rec, rec_body + 5, &inner_ct, pt, &pt_len)) return 22;
   hmac_sha256(keys.s_fin, 32, keys.tx_hash, 32, exp_s_vd);
   if (inner_ct != 22 || pt_len != 32 || gs_memcmp(pt, exp_s_vd, 32) != 0) return 23;
 
-  /* 4. Send Encrypted HTTP/1.1 GET (seq=1) — only reached AFTER cert chain verified! */
+  /* 4. Send Encrypted HTTP/1.1 GET (seq=1) — only reached AFTER cert chain + CertificateVerify verified! */
   char http_req[256];
   size_t req_len = build_http_get(http_req, host, path);
   rlen = tls13_seal_record(keys.c_key, keys.c_iv, 1, 23, (const uint8_t *)http_req, req_len, rec, sizeof(rec));
   if (rlen == 0 || !write_all(fd, rec, rlen)) return 24;
 
-  /* 5. Receive Encrypted HTTP/1.1 Response (seq=2) */
+  /* 5. Receive Encrypted HTTP/1.1 Response (seq=3) */
   if (!tls13_recv_rec(fd, &ct, rec + 5, sizeof(rec) - 5, &rec_body) || ct != 23) return 25;
   rec[0] = ct; rec[1] = 0x03; rec[2] = 0x03; put_u16(rec + 3, (uint16_t)rec_body);
-  if (!tls13_open_record(keys.s_key, keys.s_iv, 2, rec, rec_body + 5, &inner_ct, resp_out, resp_len)) return 26;
+  if (!tls13_open_record(keys.s_key, keys.s_iv, 3, rec, rec_body + 5, &inner_ct, resp_out, resp_len)) return 26;
   if (inner_ct != 23) return 27;
   return 0;
 }
@@ -1205,7 +1312,8 @@ static int run_verified_client_on_fd(int fd, const char *host, const char *path,
 static size_t der_wrap(uint8_t tag, const uint8_t *body, size_t blen, uint8_t *out) {
   out[0] = tag; size_t off = 1;
   if (blen < 128) out[off++] = (uint8_t)blen;
-  else { out[off++] = 0x81; out[off++] = (uint8_t)blen; }
+  else if (blen < 256) { out[off++] = 0x81; out[off++] = (uint8_t)blen; }
+  else { out[off++] = 0x82; out[off++] = (uint8_t)(blen >> 8); out[off++] = (uint8_t)(blen & 0xff); }
   gs_memcpy(out + off, body, blen);
   return off + blen;
 }
@@ -1221,24 +1329,34 @@ static size_t der_build_cn_name(const char *cn, uint8_t *out) {
   return der_wrap(0x30, rdn, rl, out);
 }
 
+static size_t build_ed25519_spki(const uint8_t pub[32], uint8_t *out) {
+  /* SEQUENCE { SEQUENCE { OID 1.3.101.112 }, BIT STRING (0x00 || pub[32]) } */
+  static const uint8_t HDR[12] = { 0x30,0x2a,0x30,0x05,0x06,0x03,0x2b,0x65,0x70,0x03,0x21,0x00 };
+  gs_memcpy(out, HDR, 12);
+  gs_memcpy(out + 12, pub, 32);
+  return 44;
+}
+
 static size_t build_x509_test_cert(uint8_t *out, const char *issuer_cn, const char *subject_cn,
                                    const char *san_dns, const char *nb_utc, const char *na_utc,
-                                   int has_bc, int is_ca, uint8_t ski_byte, uint8_t aki_byte) {
-  uint8_t tbs_body[512], tmp[256], tmp2[256], tmp3[256], ext_list[256];
+                                   int has_bc, int is_ca, uint8_t ski_byte, uint8_t aki_byte,
+                                   const uint8_t subj_pub[32],
+                                   const uint8_t issuer_seed[32], const uint8_t issuer_pub[32]) {
+  static const uint8_t ED_ALG_ID[7] = { 0x30,0x05,0x06,0x03,0x2b,0x65,0x70 };
+  uint8_t tbs_body[640], tbs_der[660], tmp[256], tmp2[256], tmp3[256], ext_list[256];
   size_t p = 0, elp = 0;
   uint8_t ver[5] = { 0xa0,0x03,0x02,0x01,0x02 };
   gs_memcpy(tbs_body + p, ver, 5); p += 5;
   uint8_t ser[3] = { 0x02,0x01,0x01 };
   gs_memcpy(tbs_body + p, ser, 3); p += 3;
-  uint8_t seq_empty[2] = { 0x30,0x00 };
-  gs_memcpy(tbs_body + p, seq_empty, 2); p += 2;
+  gs_memcpy(tbs_body + p, ED_ALG_ID, 7); p += 7;
   p += der_build_cn_name(issuer_cn, tbs_body + p);
   size_t vp = 0;
   vp += der_wrap(0x17, (const uint8_t *)nb_utc, gs_strlen(nb_utc), tmp + vp);
   vp += der_wrap(0x17, (const uint8_t *)na_utc, gs_strlen(na_utc), tmp + vp);
   p += der_wrap(0x30, tmp, vp, tbs_body + p);
   p += der_build_cn_name(subject_cn, tbs_body + p);
-  gs_memcpy(tbs_body + p, seq_empty, 2); p += 2;
+  p += build_ed25519_spki(subj_pub, tbs_body + p);
 
   if (san_dns) {
     size_t gp = der_wrap(0x82, (const uint8_t *)san_dns, gs_strlen(san_dns), tmp);
@@ -1282,8 +1400,15 @@ static size_t build_x509_test_cert(uint8_t *out, const char *issuer_cn, const ch
     size_t es = der_wrap(0x30, ext_list, elp, tmp2);
     p += der_wrap(0xa3, tmp2, es, tbs_body + p);
   }
-  uint8_t cert_body[640];
-  size_t cp = der_wrap(0x30, tbs_body, p, cert_body);
+  size_t tbs_len = der_wrap(0x30, tbs_body, p, tbs_der);
+  uint8_t sig[64], sig_bs[65], cert_body[800];
+  ed25519_sign(issuer_seed, issuer_pub, tbs_der, tbs_len, sig);
+  sig_bs[0] = 0x00;
+  gs_memcpy(sig_bs + 1, sig, 64);
+  size_t cp = 0;
+  gs_memcpy(cert_body + cp, tbs_der, tbs_len); cp += tbs_len;
+  gs_memcpy(cert_body + cp, ED_ALG_ID, 7); cp += 7;
+  cp += der_wrap(0x03, sig_bs, 65, cert_body + cp);
   return der_wrap(0x30, cert_body, cp, out);
 }
 
@@ -1319,9 +1444,13 @@ static void check(int cond, const char *name) {
   if (!cond) { g_fails++; write_str(1, "FAIL: "); write_str(1, name); write_str(1, "\n"); }
 }
 
+/* cv_mode: 0=valid Ed25519 CV, 1=tamper CV sig, 2=wrong key CV, 3=mismatched alg (ECDSA P-256) */
 static int run_loopback_server_once(int lfd, const char *x25519_elf, const uint8_t s_priv[32],
                                     const uint8_t s_rand[32], const uint8_t *certs[],
-                                    const size_t lens[], size_t cert_cnt, int expect_abort) {
+                                    const size_t lens[], size_t cert_cnt, int expect_abort,
+                                    const uint8_t leaf_seed[32], const uint8_t leaf_pub[32],
+                                    const uint8_t wrong_seed[32], const uint8_t wrong_pub[32],
+                                    int cv_mode) {
   int afd = (int)sys3(SYS_ACCEPT, lfd, 0, 0);
   if (afd < 0) return 0;
   uint8_t ch[384], sh[384], c_pub[32], s_pub[32], shared[32], ct = 0;
@@ -1349,8 +1478,23 @@ static int run_loopback_server_once(int lfd, const char *x25519_elf, const uint8
   size_t rlen = tls13_seal_record(keys.s_key, keys.s_iv, 0, 22, cert_msg, cm_len, rec, sizeof(rec));
   ok &= (rlen > 0 && write_all(afd, rec, rlen));
 
+  /* Send real TLS 1.3 CertificateVerify (seq=1) */
+  uint8_t cv_tx_in[64], cv_tx_hash[32], cv_content[160], cv_sig[64], cv_msg[128];
+  gs_memcpy(cv_tx_in, keys.tx_hash, 32);
+  sha256_once(cert_msg, cm_len, cv_tx_in + 32);
+  sha256_once(cv_tx_in, 64, cv_tx_hash);
+  size_t clen = gs_tls13_build_cv_content(cv_content, cv_tx_hash, 32);
+  uint16_t scheme = TLS_SIG_ED25519;
+  if (cv_mode == 2) ed25519_sign(wrong_seed, wrong_pub, cv_content, clen, cv_sig);
+  else ed25519_sign(leaf_seed, leaf_pub, cv_content, clen, cv_sig);
+  if (cv_mode == 1) cv_sig[0] ^= 0x01;
+  if (cv_mode == 3) scheme = TLS_SIG_ECDSA_P256_SHA256;
+  size_t cvm_len = tls13_build_cv_msg(cv_msg, sizeof(cv_msg), scheme, cv_sig, 64);
+  rlen = tls13_seal_record(keys.s_key, keys.s_iv, 1, 22, cv_msg, cvm_len, rec, sizeof(rec));
+  write_all(afd, rec, rlen);
+
   hmac_sha256(keys.s_fin, 32, keys.tx_hash, 32, s_vd);
-  rlen = tls13_seal_record(keys.s_key, keys.s_iv, 1, 22, s_vd, 32, rec, sizeof(rec));
+  rlen = tls13_seal_record(keys.s_key, keys.s_iv, 2, 22, s_vd, 32, rec, sizeof(rec));
   write_all(afd, rec, rlen);
 
   if (expect_abort) {
@@ -1368,12 +1512,12 @@ static int run_loopback_server_once(int lfd, const char *x25519_elf, const uint8
   ok &= (inner_ct == 23 && pt_len == gs_strlen(exp_req) && gs_memcmp(pt, exp_req, pt_len) == 0);
 
   const char *http_resp = "HTTP/1.1 200 OK\r\nContent-Length: 23\r\nConnection: close\r\n\r\nGS-UNIFIED-FETCHER-OK!\n";
-  rlen = tls13_seal_record(keys.s_key, keys.s_iv, 2, 23, (const uint8_t *)http_resp, gs_strlen(http_resp), rec, sizeof(rec));
+  rlen = tls13_seal_record(keys.s_key, keys.s_iv, 3, 23, (const uint8_t *)http_resp, gs_strlen(http_resp), rec, sizeof(rec));
   ok &= (rlen > 0 && write_all(afd, rec, rlen));
 
   /* Negative GCM tag tamper check */
   rec[rlen - 1] ^= 0x01;
-  ok &= (tls13_open_record(keys.s_key, keys.s_iv, 2, rec, rlen, &inner_ct, pt, &pt_len) == 0);
+  ok &= (tls13_open_record(keys.s_key, keys.s_iv, 3, rec, rlen, &inner_ct, pt, &pt_len) == 0);
 
   sys1(SYS_CLOSE, afd);
   return ok;
@@ -1388,15 +1532,29 @@ static int run_loopback_selftest(const char *x25519_elf, const char *sys_bundle)
     check(loaded == 1 && bst.parsed >= 100 && bst.ca_true >= 100, "sys_pem_ca_bundle_load");
   }
 
-  /* 2. Build synthetic Root CA -> Intermediate CA -> Leaf, Rogue CA, Expired CA, Non-CA Interm */
-  uint8_t root_der[768], interm_der[768], leaf_der[768], rogue_der[768], exp_root[768], bad_interm[768], exp_leaf[768];
-  size_t root_len  = build_x509_test_cert(root_der,  "GS-Root-CA", "GS-Root-CA", NULL, "250101000000Z", "300101000000Z", 1, 1, 0xAA, 0);
-  size_t inter_len = build_x509_test_cert(interm_der,"GS-Root-CA", "GS-Interm-CA", NULL, "250101000000Z", "280101000000Z", 1, 1, 0xBB, 0xAA);
-  size_t leaf_len  = build_x509_test_cert(leaf_der,  "GS-Interm-CA", "api.globalsystem.cc", "api.globalsystem.cc", "260101000000Z", "270601000000Z", 1, 0, 0, 0xBB);
-  size_t rogue_len = build_x509_test_cert(rogue_der, "Rogue-CA", "api.globalsystem.cc", "api.globalsystem.cc", "260101000000Z", "270601000000Z", 1, 0, 0, 0xCC);
-  size_t expr_len  = build_x509_test_cert(exp_root,  "GS-Root-CA", "GS-Root-CA", NULL, "200101000000Z", "250101000000Z", 1, 1, 0xAA, 0);
-  size_t badi_len  = build_x509_test_cert(bad_interm,"GS-Root-CA", "GS-Interm-CA", NULL, "250101000000Z", "280101000000Z", 1, 0, 0xBB, 0xAA);
-  size_t expl_len  = build_x509_test_cert(exp_leaf,  "GS-Interm-CA", "api.globalsystem.cc", "api.globalsystem.cc", "240101000000Z", "250101000000Z", 1, 0, 0, 0xBB);
+  /* 2. Generate real Ed25519 keypairs for Root CA, Intermediate CA, Leaf, and Wrong-Key attacker */
+  uint8_t root_seed[32], root_pub[32], int_seed[32], int_pub[32];
+  uint8_t leaf_seed[32], leaf_pub[32], wrong_seed[32], wrong_pub[32];
+  for (int i = 0; i < 32; i++) {
+    root_seed[i]  = (uint8_t)(0xA0 + i);
+    int_seed[i]   = (uint8_t)(0xB0 + i);
+    leaf_seed[i]  = (uint8_t)(0xC0 + i);
+    wrong_seed[i] = (uint8_t)(0xD0 + i);
+  }
+  ed25519_pubkey(root_seed, root_pub);
+  ed25519_pubkey(int_seed, int_pub);
+  ed25519_pubkey(leaf_seed, leaf_pub);
+  ed25519_pubkey(wrong_seed, wrong_pub);
+
+  /* Build REAL Ed25519-signed Root CA -> Intermediate CA -> Leaf, Rogue CA, Expired CA, Non-CA Interm */
+  uint8_t root_der[896], interm_der[896], leaf_der[896], rogue_der[896], exp_root[896], bad_interm[896], exp_leaf[896];
+  size_t root_len  = build_x509_test_cert(root_der,  "GS-Root-CA", "GS-Root-CA", NULL, "250101000000Z", "300101000000Z", 1, 1, 0xAA, 0, root_pub, root_seed, root_pub);
+  size_t inter_len = build_x509_test_cert(interm_der,"GS-Root-CA", "GS-Interm-CA", NULL, "250101000000Z", "280101000000Z", 1, 1, 0xBB, 0xAA, int_pub, root_seed, root_pub);
+  size_t leaf_len  = build_x509_test_cert(leaf_der,  "GS-Interm-CA", "api.globalsystem.cc", "api.globalsystem.cc", "260101000000Z", "270601000000Z", 1, 0, 0, 0xBB, leaf_pub, int_seed, int_pub);
+  size_t rogue_len = build_x509_test_cert(rogue_der, "Rogue-CA", "api.globalsystem.cc", "api.globalsystem.cc", "260101000000Z", "270601000000Z", 1, 0, 0, 0xCC, leaf_pub, wrong_seed, wrong_pub);
+  size_t expr_len  = build_x509_test_cert(exp_root,  "GS-Root-CA", "GS-Root-CA", NULL, "200101000000Z", "250101000000Z", 1, 1, 0xAA, 0, root_pub, root_seed, root_pub);
+  size_t badi_len  = build_x509_test_cert(bad_interm,"GS-Root-CA", "GS-Interm-CA", NULL, "250101000000Z", "280101000000Z", 1, 0, 0xBB, 0xAA, int_pub, root_seed, root_pub);
+  size_t expl_len  = build_x509_test_cert(exp_leaf,  "GS-Interm-CA", "api.globalsystem.cc", "api.globalsystem.cc", "240101000000Z", "250101000000Z", 1, 0, 0, 0xBB, leaf_pub, int_seed, int_pub);
 
   /* 3. PEM encode Root CA and decode/load via zero-libc PEM parser */
   char pem_buf[2048];
@@ -1509,7 +1667,8 @@ static int run_loopback_selftest(const char *x25519_elf, const char *sys_bundle)
     if (rc != 0 || rlen != gs_strlen(exp) || gs_memcmp(resp, exp, rlen) != 0) sys1(SYS_EXIT, 40 + rc);
     sys1(SYS_EXIT, 0);
   }
-  check(run_loopback_server_once(lfd, x25519_elf, s_priv, s_rand, good_chain, good_lens, 2, 0) == 1, "e2e_srv_verified_ok");
+  check(run_loopback_server_once(lfd, x25519_elf, s_priv, s_rand, good_chain, good_lens, 2, 0,
+                                 leaf_seed, leaf_pub, wrong_seed, wrong_pub, 0) == 1, "e2e_srv_verified_ok");
   int st1 = 0; sys4(SYS_WAIT4, pid, (long)&st1, 0, 0);
   check(st1 == 0, "e2e_client_verified_exit_0");
 
@@ -1527,10 +1686,129 @@ static int run_loopback_selftest(const char *x25519_elf, const char *sys_bundle)
     sys1(SYS_CLOSE, cfd);
     sys1(SYS_EXIT, rc == 20 ? 0 : 99);
   }
-  check(run_loopback_server_once(lfd, x25519_elf, s_priv, s_rand, rogue_chain, rogue_lens, 1, 1) == 1, "neg_e2e_srv_no_http_on_untrusted");
+  check(run_loopback_server_once(lfd, x25519_elf, s_priv, s_rand, rogue_chain, rogue_lens, 1, 1,
+                                 leaf_seed, leaf_pub, wrong_seed, wrong_pub, 0) == 1, "neg_e2e_srv_no_http_on_untrusted");
   int st2 = 0; sys4(SYS_WAIT4, pid2, (long)&st2, 0, 0);
   check(st2 == 0, "neg_e2e_client_abort_rc20");
+
+  /* 5c. Negative e2e: tampered TLS 1.3 CertificateVerify sig -> rc=29 BEFORE HTTP GET */
+  long pid3 = sys1(SYS_FORK, 0);
+  if (pid3 == 0) {
+    sys1(SYS_CLOSE, lfd);
+    int cfd = (int)sys3(SYS_SOCKET, AF_INET, SOCK_STREAM, 0);
+    struct gs_sockaddr_in dst; gs_memset(&dst, 0, sizeof(dst));
+    dst.sin_family = AF_INET; dst.sin_port = htons16(port); dst.sin_addr = dst_ip;
+    if (sys3(SYS_CONNECT, cfd, (long)&dst, sizeof(dst)) != 0) sys1(SYS_EXIT, 32);
+    uint8_t resp[2048]; size_t rlen = 0;
+    int rc = run_verified_client_on_fd(cfd, "api.globalsystem.cc", "/health", now_2026,
+                                       x25519_elf, c_priv, c_rand, resp, &rlen);
+    sys1(SYS_CLOSE, cfd);
+    sys1(SYS_EXIT, rc == 29 ? 0 : 99);
+  }
+  check(run_loopback_server_once(lfd, x25519_elf, s_priv, s_rand, good_chain, good_lens, 2, 1,
+                                 leaf_seed, leaf_pub, wrong_seed, wrong_pub, 1) == 1, "neg_e2e_srv_tampered_cv");
+  int st3 = 0; sys4(SYS_WAIT4, pid3, (long)&st3, 0, 0);
+  check(st3 == 0, "neg_e2e_client_tampered_cv_rc29");
+
+  /* 5d. Negative e2e: wrong-key TLS 1.3 CertificateVerify -> rc=29 BEFORE HTTP GET */
+  long pid4 = sys1(SYS_FORK, 0);
+  if (pid4 == 0) {
+    sys1(SYS_CLOSE, lfd);
+    int cfd = (int)sys3(SYS_SOCKET, AF_INET, SOCK_STREAM, 0);
+    struct gs_sockaddr_in dst; gs_memset(&dst, 0, sizeof(dst));
+    dst.sin_family = AF_INET; dst.sin_port = htons16(port); dst.sin_addr = dst_ip;
+    if (sys3(SYS_CONNECT, cfd, (long)&dst, sizeof(dst)) != 0) sys1(SYS_EXIT, 32);
+    uint8_t resp[2048]; size_t rlen = 0;
+    int rc = run_verified_client_on_fd(cfd, "api.globalsystem.cc", "/health", now_2026,
+                                       x25519_elf, c_priv, c_rand, resp, &rlen);
+    sys1(SYS_CLOSE, cfd);
+    sys1(SYS_EXIT, rc == 29 ? 0 : 99);
+  }
+  check(run_loopback_server_once(lfd, x25519_elf, s_priv, s_rand, good_chain, good_lens, 2, 1,
+                                 leaf_seed, leaf_pub, wrong_seed, wrong_pub, 2) == 1, "neg_e2e_srv_wrong_key_cv");
+  int st4 = 0; sys4(SYS_WAIT4, pid4, (long)&st4, 0, 0);
+  check(st4 == 0, "neg_e2e_client_wrong_key_cv_rc29");
+
+  /* 5e. Negative e2e: mismatched alg TLS 1.3 CertificateVerify -> rc=29 BEFORE HTTP GET */
+  long pid5 = sys1(SYS_FORK, 0);
+  if (pid5 == 0) {
+    sys1(SYS_CLOSE, lfd);
+    int cfd = (int)sys3(SYS_SOCKET, AF_INET, SOCK_STREAM, 0);
+    struct gs_sockaddr_in dst; gs_memset(&dst, 0, sizeof(dst));
+    dst.sin_family = AF_INET; dst.sin_port = htons16(port); dst.sin_addr = dst_ip;
+    if (sys3(SYS_CONNECT, cfd, (long)&dst, sizeof(dst)) != 0) sys1(SYS_EXIT, 32);
+    uint8_t resp[2048]; size_t rlen = 0;
+    int rc = run_verified_client_on_fd(cfd, "api.globalsystem.cc", "/health", now_2026,
+                                       x25519_elf, c_priv, c_rand, resp, &rlen);
+    sys1(SYS_CLOSE, cfd);
+    sys1(SYS_EXIT, rc == 29 ? 0 : 99);
+  }
+  check(run_loopback_server_once(lfd, x25519_elf, s_priv, s_rand, good_chain, good_lens, 2, 1,
+                                 leaf_seed, leaf_pub, wrong_seed, wrong_pub, 3) == 1, "neg_e2e_srv_alg_mismatch_cv");
+  int st5 = 0; sys4(SYS_WAIT4, pid5, (long)&st5, 0, 0);
+  check(st5 == 0, "neg_e2e_client_alg_mismatch_cv_rc29");
   sys1(SYS_CLOSE, lfd);
+
+  /* 6. Real Cryptographic X.509 Chain Signature Negative Tests (Ed25519) */
+  {
+    uint8_t bad_sig_leaf[896];
+    gs_memcpy(bad_sig_leaf, leaf_der, leaf_len);
+    bad_sig_leaf[leaf_len - 1] ^= 0x40;
+    const uint8_t *bc[2] = { bad_sig_leaf, interm_der };
+    const size_t bl[2] = { leaf_len, inter_len };
+    check(x509_verify_chain(bc, bl, 2, "api.globalsystem.cc", now_2026) == 0, "neg_x509_tampered_sig");
+
+    uint8_t bad_tbs_leaf[896];
+    gs_memcpy(bad_tbs_leaf, leaf_der, leaf_len);
+    bad_tbs_leaf[40] ^= 0x01;
+    const uint8_t *bt[2] = { bad_tbs_leaf, interm_der };
+    check(x509_verify_chain(bt, bl, 2, "api.globalsystem.cc", now_2026) == 0, "neg_x509_tampered_tbs");
+
+    uint8_t wrong_signed_leaf[896];
+    size_t ws_len = build_x509_test_cert(wrong_signed_leaf, "GS-Interm-CA", "api.globalsystem.cc", "api.globalsystem.cc",
+                                         "260101000000Z", "270601000000Z", 1, 0, 0, 0xBB, leaf_pub, wrong_seed, wrong_pub);
+    const uint8_t *bw[2] = { wrong_signed_leaf, interm_der };
+    const size_t bwl[2] = { ws_len, inter_len };
+    check(x509_verify_chain(bw, bwl, 2, "api.globalsystem.cc", now_2026) == 0, "neg_x509_wrong_issuer_key");
+  }
+
+  /* 7. Real OpenSSL KAT Verification: Ed25519 + ECDSA P-256 + RSA-2048 PSS & PKCS#1 v1.5 */
+  {
+    struct x509_info ki;
+    uint8_t tsig[256];
+
+    /* 7a. Ed25519 (OpenSSL-signed cert + TLS 1.3 CV) */
+    check(x509_parse_der(KAT_ED_CERT, sizeof(KAT_ED_CERT), NULL, &ki) && x509_verify_cert_sig(&ki, &ki), "kat_ed25519_x509_pass");
+    check(gs_tls13_verify_cv(TLS_SIG_ED25519, KAT_ED_SPKI, sizeof(KAT_ED_SPKI), KAT_CV_TH, 32, KAT_ED_CV_SIG, sizeof(KAT_ED_CV_SIG)) == 1, "kat_ed25519_cv_pass");
+    gs_memcpy(tsig, KAT_ED_CV_SIG, sizeof(KAT_ED_CV_SIG)); tsig[0] ^= 0x01;
+    check(gs_tls13_verify_cv(TLS_SIG_ED25519, KAT_ED_SPKI, sizeof(KAT_ED_SPKI), KAT_CV_TH, 32, tsig, sizeof(KAT_ED_CV_SIG)) == 0, "kat_ed25519_cv_tamper_neg");
+    check(gs_tls13_verify_cv(TLS_SIG_ECDSA_P256_SHA256, KAT_ED_SPKI, sizeof(KAT_ED_SPKI), KAT_CV_TH, 32, KAT_ED_CV_SIG, sizeof(KAT_ED_CV_SIG)) == 0, "kat_ed25519_alg_mismatch_neg");
+
+    /* 7b. ECDSA P-256 (OpenSSL-signed cert + TLS 1.3 CV) */
+    check(x509_parse_der(KAT_EC_CERT, sizeof(KAT_EC_CERT), NULL, &ki) && x509_verify_cert_sig(&ki, &ki), "kat_ecdsa_p256_x509_pass");
+    check(gs_tls13_verify_cv(TLS_SIG_ECDSA_P256_SHA256, KAT_EC_SPKI, sizeof(KAT_EC_SPKI), KAT_CV_TH, 32, KAT_EC_CV_SIG, sizeof(KAT_EC_CV_SIG)) == 1, "kat_ecdsa_p256_cv_pass");
+    gs_memcpy(tsig, KAT_EC_CV_SIG, sizeof(KAT_EC_CV_SIG)); tsig[sizeof(KAT_EC_CV_SIG) - 1] ^= 0x01;
+    check(gs_tls13_verify_cv(TLS_SIG_ECDSA_P256_SHA256, KAT_EC_SPKI, sizeof(KAT_EC_SPKI), KAT_CV_TH, 32, tsig, sizeof(KAT_EC_CV_SIG)) == 0, "kat_ecdsa_p256_cv_tamper_neg");
+    check(gs_tls13_verify_cv(TLS_SIG_ECDSA_P256_SHA256, KAT_EC_WRONG_SPKI, sizeof(KAT_EC_WRONG_SPKI), KAT_CV_TH, 32, KAT_EC_CV_SIG, sizeof(KAT_EC_CV_SIG)) == 0, "kat_ecdsa_p256_cv_wrong_key_neg");
+    check(gs_tls13_verify_cv(TLS_SIG_RSA_PSS_SHA256, KAT_EC_SPKI, sizeof(KAT_EC_SPKI), KAT_CV_TH, 32, KAT_EC_CV_SIG, sizeof(KAT_EC_CV_SIG)) == 0, "kat_ecdsa_p256_alg_mismatch_neg");
+
+    /* 7c. RSA-2048 PKCS#1 v1.5 (OpenSSL-signed cert) */
+    check(x509_parse_der(KAT_RSA_CERT_PKCS1, sizeof(KAT_RSA_CERT_PKCS1), NULL, &ki) && x509_verify_cert_sig(&ki, &ki), "kat_rsa_pkcs1_x509_pass");
+    {
+      uint8_t bad_rsa[sizeof(KAT_RSA_CERT_PKCS1)];
+      gs_memcpy(bad_rsa, KAT_RSA_CERT_PKCS1, sizeof(KAT_RSA_CERT_PKCS1));
+      bad_rsa[sizeof(bad_rsa) - 1] ^= 0x01;
+      check(x509_parse_der(bad_rsa, sizeof(bad_rsa), NULL, &ki) && x509_verify_cert_sig(&ki, &ki) == 0, "kat_rsa_pkcs1_tamper_neg");
+    }
+
+    /* 7d. RSA-2048 PSS-SHA256 (OpenSSL-signed cert + TLS 1.3 CV) */
+    check(x509_parse_der(KAT_RSA_CERT_PSS, sizeof(KAT_RSA_CERT_PSS), NULL, &ki) && x509_verify_cert_sig(&ki, &ki), "kat_rsa_pss_x509_pass");
+    check(gs_tls13_verify_cv(TLS_SIG_RSA_PSS_SHA256, KAT_RSA_SPKI, sizeof(KAT_RSA_SPKI), KAT_CV_TH, 32, KAT_RSA_PSS_CV_SIG, sizeof(KAT_RSA_PSS_CV_SIG)) == 1, "kat_rsa_pss_cv_pass");
+    gs_memcpy(tsig, KAT_RSA_PSS_CV_SIG, sizeof(KAT_RSA_PSS_CV_SIG)); tsig[10] ^= 0x01;
+    check(gs_tls13_verify_cv(TLS_SIG_RSA_PSS_SHA256, KAT_RSA_SPKI, sizeof(KAT_RSA_SPKI), KAT_CV_TH, 32, tsig, sizeof(KAT_RSA_PSS_CV_SIG)) == 0, "kat_rsa_pss_cv_tamper_neg");
+    check(gs_tls13_verify_cv(TLS_SIG_RSA_PSS_SHA256, KAT_RSA_WRONG_SPKI, sizeof(KAT_RSA_WRONG_SPKI), KAT_CV_TH, 32, KAT_RSA_PSS_CV_SIG, sizeof(KAT_RSA_PSS_CV_SIG)) == 0, "kat_rsa_pss_cv_wrong_key_neg");
+    check(gs_tls13_verify_cv(TLS_SIG_ED25519, KAT_RSA_SPKI, sizeof(KAT_RSA_SPKI), KAT_CV_TH, 32, KAT_RSA_PSS_CV_SIG, sizeof(KAT_RSA_PSS_CV_SIG)) == 0, "kat_rsa_pss_alg_mismatch_neg");
+  }
 
   write_str(1, "GS_HTTPS_FETCH_SELFTEST=");
   write_str(1, g_fails == 0 ? "PASS" : "FAIL");

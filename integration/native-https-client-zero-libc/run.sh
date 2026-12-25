@@ -1,5 +1,5 @@
 #!/bin/sh
-# Standalone zero-libc Unified HTTPS Fetcher + TLS 1.3 + DNS A-record + X.509 CA-bundle gate.
+# Standalone zero-libc Unified HTTPS Fetcher + TLS 1.3 CertificateVerify + DNS A-record + X.509 CA-bundle gate.
 # Pure-POSIX driver; zero Python/Node/OpenSSL in runtime execution.
 set -eu
 
@@ -8,7 +8,11 @@ ROOT=$(CDPATH= cd -- "$DIR/../.." && pwd)
 BIN="$DIR/gs_https_client.elf"
 DNS_X509="$DIR/gs_dns_x509.elf"
 FETCH="$DIR/gs_https_fetch.elf"
+CV_GS="$DIR/gs_tls13_cv.elf"
 X25519="$ROOT/selfhost-pure-gs/subsystems/x25519/bin/x25519_protocol.elf"
+PACK="$ROOT/selfhost-pure-gs/bin/gs_pack_le.elf"
+OD="$ROOT/selfhost-pure-gs/bin/gs_od_read.elf"
+ENV_EXEC="$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf"
 SYS_CA="/etc/ssl/certs/ca-certificates.crt"
 
 # 1. Build standalone binaries if missing
@@ -19,11 +23,11 @@ if [ ! -x "$DNS_X509" ]; then
   gcc -nostdlib -ffreestanding -O2 -static -fno-stack-protector -o "$DNS_X509" "$DIR/gs_dns_x509.c"
 fi
 if [ ! -x "$FETCH" ]; then
-  gcc -nostdlib -ffreestanding -O2 -static -fno-stack-protector -o "$FETCH" "$DIR/gs_https_fetch.c"
+  gcc -nostdlib -ffreestanding -O2 -static -fno-stack-protector -fno-builtin -o "$FETCH" "$DIR/gs_https_fetch.c"
 fi
 
 # 2. Verify zero-libc ELF64 invariants on all binaries
-for b in "$BIN" "$DNS_X509" "$FETCH" "$X25519"; do
+for b in "$BIN" "$DNS_X509" "$FETCH" "$CV_GS" "$X25519"; do
   [ -x "$b" ] || { echo "MISSING_ELF=$b" >&2; exit 2; }
   i=$(readelf -l "$b" | grep -c 'INTERP' || true)
   d=$(readelf -l "$b" | grep -c 'DYNAMIC' || true)
@@ -48,7 +52,7 @@ env -i PATH="" "$BIN" --loopback-selftest "$X25519"
 # 5. Run live UDP loopback DNS A-record + DER/X.509 SAN/expiry selftest
 env -i PATH="" "$DNS_X509" --selftest
 
-# 6. Run unified zero-libc HTTPS fetcher (DNS + TLS 1.3 + CA bundle + chain/SAN/expiry + HTTP/1.1) selftest
+# 6. Run unified zero-libc HTTPS fetcher (DNS + TLS 1.3 + CA bundle + real X.509 sigs + CertificateVerify) selftest
 if [ -r "$SYS_CA" ]; then
   env -i PATH="" "$FETCH" --verify-bundle "$SYS_CA"
   env -i PATH="" "$FETCH" --loopback-selftest "$X25519" "$SYS_CA"
@@ -56,7 +60,12 @@ else
   env -i PATH="" "$FETCH" --loopback-selftest "$X25519"
 fi
 
-# 7. Fail-closed negative check: connect to closed port returns ERR_CONNECT (rc=4)
+# 7. Run pure-GS zero-libc TLS 1.3 CertificateVerify policy verifier selftest (expected 10/10)
+CV_RES=$("$PACK" u64 0 | "$ENV_EXEC" "$CV_GS" | "$OD" i64 | awk '{print $1}')
+[ "$CV_RES" -eq 10 ] || { echo "GS_TLS13_CV_SELFTEST=FAIL got=$CV_RES expected=10" >&2; exit 1; }
+echo "GS_TLS13_CV_SELFTEST=PASS checks=10/10"
+
+# 8. Fail-closed negative check: connect to closed port returns ERR_CONNECT (rc=4)
 if env -i PATH="" "$BIN" --connect 127.0.0.1 1 localhost /health "$X25519" >/dev/null 2>&1; then
   echo "NEG_CONN_REFUSED_FAIL" >&2
   exit 1
