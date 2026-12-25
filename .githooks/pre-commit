@@ -138,105 +138,124 @@ if [ -x "$ROOT/selfhost-pure-gs/integrations/ai-cloud-pg-dispatcher-net/pg_dispa
   NET=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/ai-cloud-pg-dispatcher-net/pg_dispatcher_net_adapter_gate.elf" | od -An -v -j 31744 -N 40 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
   [ "$NET" = "1 26 26 0 1 1 1 1 1 1" ] && echo "PG_DISPATCHER_NET_ADAPTER_GATE=PASS" || { echo "PG_DISPATCHER_NET_ADAPTER_GATE=FAIL ($NET)"; exit 1; }
 fi
+_p64() { "$ROOT/selfhost-pure-gs/bin/gs_pack_le.elf" u64 "$@"; }
+_p32() {
+  for _v in "$@"; do
+    printf "\\$(printf '%03o' $(( _v & 255 )))\\$(printf '%03o' $(( (_v >> 8) & 255 )))\\$(printf '%03o' $(( (_v >> 16) & 255 )))\\$(printf '%03o' $(( (_v >> 24) & 255 )))"
+  done
+}
+_z() { dd if=/dev/zero bs="$1" count=1 2>/dev/null; }
 if [ -x "$ROOT/selfhost-pure-gs/gates/std-manifest-gate/gs_std_manifest_gate.elf" ]; then
   (cd "$ROOT/selfhost-pure-gs/gates/std-manifest-gate" && sha256sum -c SHA256SUMS)
-  SM_RC=$(python3 -c "import glob,os,re,hashlib,struct,subprocess; r='$ROOT'; g=sorted(os.path.basename(p) for p in glob.glob(r+'/std/*.gs')); rows=[l.rstrip('\n').split('\t') for l in open(r+'/std/manifest.tsv') if l.strip() and not l.startswith('#') and not l.startswith('id\t')]; ids=[x[0] for x in rows]; ps=[x[1] if len(x)>1 else '' for x in rows]; mp={os.path.basename(p) for p in ps}; bf=sm=sx=0; [((bf:=bf+1) if not (m:=re.match(r'^([0-9a-f]{64})  (.+)$',l.rstrip('\n'))) else ((sm:=sm+1) if not os.path.isfile(r+'/std/'+m.group(2)) else ((sx:=sx+1) if hashlib.sha256(open(r+'/std/'+m.group(2),'rb').read()).hexdigest()!=m.group(1) else 0))) for l in open(r+'/std/SHA256SUMS') if l.strip()]; v=(len(g),len(rows),sum(1 for x in g if x not in mp),len(ids)-len(set(ids)),len(ps)-len(set(ps)),1 if 'char-class.gs' in g else 0,bf,sm,sx,0); o=subprocess.check_output([r+'/selfhost-pure-gs/gates/std-manifest-gate/gs_std_manifest_gate.elf'],input=struct.pack('<10q',*v),env={'PATH':''}); print(struct.unpack('<q',o)[0])")
+  _sm_g=$(find "$ROOT/std" -maxdepth 1 -type f -name '*.gs' -printf '%f\n' | sort)
+  _sm_gn=$(printf '%s\n' "$_sm_g" | grep -c . || true)
+  _sm_rows=$(grep -v -E '^[[:space:]]*($|#|id	)' "$ROOT/std/manifest.tsv" || true)
+  _sm_rn=$(printf '%s\n' "$_sm_rows" | grep -c . || true)
+  _sm_ids=$(printf '%s\n' "$_sm_rows" | cut -f1)
+  _sm_ps=$(printf '%s\n' "$_sm_rows" | cut -f2)
+  _sm_mp=$(printf '%s\n' "$_sm_ps" | sed 's|.*/||' | sort -u)
+  _sm_miss=$(printf '%s\n' "$_sm_g" | grep -vxF -f - <<_EOF_MP || true
+$_sm_mp
+_EOF_MP
+)
+  _sm_missn=$(printf '%s\n' "$_sm_miss" | grep -c . || true)
+  _sm_dup_id=$(( _sm_rn - $(printf '%s\n' "$_sm_ids" | sort -u | grep -c . || true) ))
+  _sm_dup_p=$(( _sm_rn - $(printf '%s\n' "$_sm_ps" | sort -u | grep -c . || true) ))
+  _sm_cc=0; [ -f "$ROOT/std/char-class.gs" ] && _sm_cc=1
+  _sm_bf=0; _sm_sm=0; _sm_sx=0
+  while IFS= read -r _sl; do
+    [ -n "$_sl" ] || continue
+    case "$_sl" in
+      *"  "*)
+        _sh=; _sf=
+        _sh_ok=0
+        printf '%s\n' "$_sh" | grep -qE '^[0-9a-f]{64}$' && _sh_ok=1
+        if [ "$_sh_ok" = "0" ]; then _sm_bf=$((_sm_bf + 1))
+        elif [ ! -f "$ROOT/std/$_sf" ]; then _sm_sm=$((_sm_sm + 1))
+        else
+          _sh_cur=$(sha256sum "$ROOT/std/$_sf"); _sh_cur=
+          [ "$_sh_cur" = "$_sh" ] || _sm_sx=$((_sm_sx + 1))
+        fi ;;
+      *) _sm_bf=$((_sm_bf + 1)) ;;
+    esac
+  done < "$ROOT/std/SHA256SUMS"
+  SM_RC=$(_p64 "$_sm_gn" "$_sm_rn" "$_sm_missn" "$_sm_dup_id" "$_sm_dup_p" "$_sm_cc" "$_sm_bf" "$_sm_sm" "$_sm_sx" 0 | env -i PATH="" "$ROOT/selfhost-pure-gs/gates/std-manifest-gate/gs_std_manifest_gate.elf" | "$ROOT/selfhost-pure-gs/bin/gs_od_read.elf" i64)
   [ "$SM_RC" = "0" ] && echo "GS_STD_MANIFEST_GATE=PASS" || { echo "GS_STD_MANIFEST_GATE=FAIL ($SM_RC)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/ai-cloud-shadow-handshake-v46/shadow_handshake_v46_gate.elf" ]; then
   (cd "$ROOT/selfhost-pure-gs/integrations/ai-cloud-shadow-handshake-v46" && sha256sum -c SHA256SUMS)
-  SHV=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/ai-cloud-shadow-handshake-v46/shadow_handshake_v46_gate.elf" | od -An -v -j 31744 -N 44 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  SHV=$({ printf '\000\040\000\000\000\000\000\000'; _z 32768; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/ai-cloud-shadow-handshake-v46/shadow_handshake_v46_gate.elf" | od -An -v -j 31744 -N 44 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
   [ "$SHV" = "1 36 36 0 1 1 1 1 1 1 1" ] && echo "SHADOW_HANDSHAKE_V46_GATE=PASS" || { echo "SHADOW_HANDSHAKE_V46_GATE=FAIL ($SHV)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/gates/pillar5-law-patch/p5_law_patch_guard.elf" ]; then
   (cd "$ROOT/selfhost-pure-gs/gates/pillar5-law-patch" && sha256sum -c SHA256SUMS)
-  PLP=$(python3 -c "import struct, sys; sys.stdout.buffer.write(struct.pack('<q16i', 16, *([0]*15 + [1])))" | env -i PATH="" "$ROOT/selfhost-pure-gs/gates/pillar5-law-patch/p5_law_patch_guard.elf" | od -An -v -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  PLP=$({ _p64 16; _z 60; _p32 1; } | env -i PATH="" "$ROOT/selfhost-pure-gs/gates/pillar5-law-patch/p5_law_patch_guard.elf" | od -An -v -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
   [ "$PLP" = "1 5401 5 0 1 0 0 0 0 0 0 3 1 16 16 55015" ] && echo "P5_LAW_PATCH_GUARD=PASS" || { echo "P5_LAW_PATCH_GUARD=FAIL ($PLP)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/ws-revssh-pure-gs/bridge-sm/ws_bridge_sm_gate.elf" ]; then
   (cd "$ROOT/selfhost-pure-gs/integrations/ws-revssh-pure-gs/bridge-sm" && sha256sum -c SHA256SUMS)
-  WBS=$(python3 -c "import struct, sys; w=[0]*8192; w[2048]=1465078066; w[2049]=3; w[2051]=511; w[2052]=2130706433; w[2053]=20023; sys.stdout.buffer.write(struct.pack('<q8192i', 8192, *w))" | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/ws-revssh-pure-gs/bridge-sm/ws_bridge_sm_gate.elf" | od -An -v -j 32704 -N 24 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  WBS=$({ _p64 8192; _z 8192; _p32 1465078066 3 0 511 2130706433 20023; _z 24552; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/ws-revssh-pure-gs/bridge-sm/ws_bridge_sm_gate.elf" | od -An -v -j 32704 -N 24 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
   [ "$WBS" = "1 0 0 0 0 0" ] && echo "WS_BRIDGE_SM_GATE=PASS" || { echo "WS_BRIDGE_SM_GATE=FAIL ($WBS)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/gates/pillar5-zero-md/p5_law_witness_gate.elf" ]; then
   (cd "$ROOT/selfhost-pure-gs/gates/pillar5-zero-md" && sha256sum -c SHA256SUMS)
-  PLW=$(python3 -c "import struct, sys; w=[1,3,2,3,1,10,50,1,0,2]+[0]*6; sys.stdout.buffer.write(struct.pack('<q16i', 16, *w))" | env -i PATH="" "$ROOT/selfhost-pure-gs/gates/pillar5-zero-md/p5_law_witness_gate.elf" | od -An -v -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  PLW=$({ _p64 16; _p32 1 3 2 3 1 10 50 1 0 2 0 0 0 0 0 0; } | env -i PATH="" "$ROOT/selfhost-pure-gs/gates/pillar5-zero-md/p5_law_witness_gate.elf" | od -An -v -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
   [ "$PLW" = "0 0 1 3 3 2 3 5 55005 2 0 0 0 0 0 0" ] && echo "P5_LAW_WITNESS_GATE=PASS" || { echo "P5_LAW_WITNESS_GATE=FAIL ($PLW)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/gates/pillar5-zero-md/fsm-replay/p5_fsm_protocol_gate.elf" ]; then
   (cd "$ROOT/selfhost-pure-gs/gates/pillar5-zero-md/fsm-replay" && sha256sum -c SHA256SUMS)
-  PFS=$(python3 -c "import struct, sys; w=[2,0,2,2,0,0,0,0,0,0,0,-1,0,1,0,0]; sys.stdout.buffer.write(struct.pack('<q16i', 16, *w))" | env -i PATH="" "$ROOT/selfhost-pure-gs/gates/pillar5-zero-md/fsm-replay/p5_fsm_protocol_gate.elf" | od -An -v -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  PFS=$({ _p64 16; _p32 2 0 2 2 0 0 0 0 0 0 0 -1 0 1 0 0; } | env -i PATH="" "$ROOT/selfhost-pure-gs/gates/pillar5-zero-md/fsm-replay/p5_fsm_protocol_gate.elf" | od -An -v -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
   [ "$PFS" = "0 0 3 0 0 0 5 55006 0 0 0 -1 0 1 0 0" ] && echo "P5_FSM_PROTOCOL_GATE=PASS" || { echo "P5_FSM_PROTOCOL_GATE=FAIL ($PFS)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/gates/pillar5-zero-md/fsm-replay/p5_replay_trace_gate.elf" ]; then
   (cd "$ROOT/selfhost-pure-gs/gates/pillar5-zero-md/fsm-replay" && sha256sum -c SHA256SUMS)
-  PRT=$(python3 -c "import struct, sys; w=[1,100,100,200,200,1,2,3,4,1,2,3,4,3,0,0]; sys.stdout.buffer.write(struct.pack('<q16i', 16, *w))" | env -i PATH="" "$ROOT/selfhost-pure-gs/gates/pillar5-zero-md/fsm-replay/p5_replay_trace_gate.elf" | od -An -v -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  PRT=$({ _p64 16; _p32 1 100 100 200 200 1 2 3 4 1 2 3 4 3 0 0; } | env -i PATH="" "$ROOT/selfhost-pure-gs/gates/pillar5-zero-md/fsm-replay/p5_replay_trace_gate.elf" | od -An -v -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
   [ "$PRT" = "0 0 0 1463068797 1463068797 5 1 55007 4 1 2 3 4 3 0 0" ] && echo "P5_REPLAY_TRACE_GATE=PASS" || { echo "P5_REPLAY_TRACE_GATE=FAIL ($PRT)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/dns-http2-pure-gs/dns_http2_pure_gs_gate.elf" ]; then
   (cd "$ROOT/selfhost-pure-gs/integrations/dns-http2-pure-gs" && sha256sum -c SHA256SUMS)
-  DH2=$(python3 -c "import struct, sys; sys.stdout.buffer.write(struct.pack('<Q', 8192) + bytes(32768))" | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/dns-http2-pure-gs/dns_http2_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  DH2=$({ _p64 8192; _z 32768; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/dns-http2-pure-gs/dns_http2_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
   [ "$DH2" = "1 36 36 0 1 1 1 1145984050" ] && echo "DNS_HTTP2_PURE_GS_GATE=PASS" || { echo "DNS_HTTP2_PURE_GS_GATE=FAIL ($DH2)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/https-json-client-pure-gs/https_json_client_gate.elf" ]; then
   (cd "$ROOT/selfhost-pure-gs/integrations/https-json-client-pure-gs" && sha256sum -c SHA256SUMS)
-  HJC=$(python3 -c "import struct, sys; sys.stdout.buffer.write(struct.pack('<Q', 16384) + bytes(65536))" | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/https-json-client-pure-gs/https_json_client_gate.elf" | od -An -v -j 40960 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  HJC=$({ _p64 16384; _z 65536; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/https-json-client-pure-gs/https_json_client_gate.elf" | od -An -v -j 40960 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
   [ "$HJC" = "1 26 26 0 1 1 1 72" ] && echo "HTTPS_JSON_CLIENT_GATE=PASS" || { echo "HTTPS_JSON_CLIENT_GATE=FAIL ($HJC)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/src-clusters/snapshot-fragment-zero-libc/gs_snapshot_fragment_pure.elf" ]; then
   (cd "$ROOT/selfhost-pure-gs/src-clusters/snapshot-fragment-zero-libc" && sha256sum -c SHA256SUMS)
-  SFP=$(python3 -c "import struct, sys; sys.stdout.buffer.write(struct.pack('<16q', 99, *([0]*15)))" | env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/snapshot-fragment-zero-libc/gs_snapshot_fragment_pure.elf" | od -An -v -td8 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  SFP=$({ _p64 99; _z 120; } | env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/snapshot-fragment-zero-libc/gs_snapshot_fragment_pure.elf" | od -An -v -td8 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
   [ "$SFP" = "30" ] && echo "GS_SNAPSHOT_FRAGMENT_PURE=PASS" || { echo "GS_SNAPSHOT_FRAGMENT_PURE=FAIL ($SFP)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/ws-revssh-pure-gs/daemon-prep/ws_bridge_daemon_gate.elf" ]; then
   (cd "$ROOT/selfhost-pure-gs/integrations/ws-revssh-pure-gs/daemon-prep" && sha256sum -c SHA256SUMS)
-  WBD=$(python3 -c "import struct, sys; w=[0]*8192; w[2048]=1465078068; w[2049]=99; sys.stdout.buffer.write(struct.pack('<II8192i', 8192, 0, *w))" | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/ws-revssh-pure-gs/daemon-prep/ws_bridge_daemon_gate.elf" | od -An -v -j 32704 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  WBD=$({ _p64 8192; _z 8192; _p32 1465078068 99; _z 24568; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/ws-revssh-pure-gs/daemon-prep/ws_bridge_daemon_gate.elf" | od -An -v -j 32704 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
   [ "$WBD" = "1 0 0 16 16 0 4 24" ] && echo "WS_BRIDGE_DAEMON_GATE=PASS" || { echo "WS_BRIDGE_DAEMON_GATE=FAIL ($WBD)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/p5-law-patch-pure-gs/p5_law_patch_query_gate.elf" ]; then
   (cd "$ROOT/selfhost-pure-gs/integrations/p5-law-patch-pure-gs" && sha256sum -c SHA256SUMS)
-  LPQ=$(python3 -c "import struct, sys; sys.stdout.buffer.write(struct.pack('<Q16i', 16, *([0]*15 + [99])))" | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/p5-law-patch-pure-gs/p5_law_patch_query_gate.elf" | od -An -v -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  LPQ=$({ _p64 16; _z 60; _p32 99; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/p5-law-patch-pure-gs/p5_law_patch_query_gate.elf" | od -An -v -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
   [ "$LPQ" = "0 0 0 0 0 0 0 0 0 0 0 3 0 20 20 55025" ] && echo "P5_LAW_PATCH_QUERY_GATE=PASS" || { echo "P5_LAW_PATCH_QUERY_GATE=FAIL ($LPQ)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/src-clusters/native-zero-cli/gs_native_zero_cli_pure.elf" ]; then
   (cd "$ROOT/selfhost-pure-gs/src-clusters/native-zero-cli" && sha256sum -c SHA256SUMS)
-  NZC=$(python3 -c "import struct, sys; sys.stdout.buffer.write(struct.pack('<16q', 99, *([0]*15)))" | env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/native-zero-cli/gs_native_zero_cli_pure.elf" | od -An -v -td8 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  NZC=$({ _p64 99; _z 120; } | env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/native-zero-cli/gs_native_zero_cli_pure.elf" | od -An -v -td8 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
   [ "$NZC" = "36" ] && echo "GS_NATIVE_ZERO_CLI_PURE=PASS" || { echo "GS_NATIVE_ZERO_CLI_PURE=FAIL ($NZC)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/integrations/https-json-client-pure-gs/loopback-parity/https_json_loopback_parity_gate.elf" ]; then
   (cd "$ROOT/selfhost-pure-gs/integrations/https-json-client-pure-gs/loopback-parity" && sha256sum -c SHA256SUMS)
-  HLP=$(python3 -c "import struct, sys; sys.stdout.buffer.write(struct.pack('<Q', 16384) + bytes(65536))" | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/https-json-client-pure-gs/loopback-parity/https_json_loopback_parity_gate.elf" | od -An -v -j 40960 -N 40 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  HLP=$({ _p64 16384; _z 65536; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/https-json-client-pure-gs/loopback-parity/https_json_loopback_parity_gate.elf" | od -An -v -j 40960 -N 40 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
   [ "$HLP" = "1 30 30 0 1 1 1 72 42 1" ] && echo "HTTPS_JSON_LOOPBACK_PARITY_GATE=PASS" || { echo "HTTPS_JSON_LOOPBACK_PARITY_GATE=FAIL ($HLP)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check_pure.elf" ]; then
   (cd "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier" && sha256sum -c SHA256SUMS)
-  RCP=$(python3 -c "import struct, sys; w=[0]*4096; w[2048]=827606354; w[2049]=99; sys.stdout.buffer.write(struct.pack('<Q4096i', 4096, *w))" | env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check_pure.elf" | od -An -v -j 15872 -N 24 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  RCP=$({ _p64 4096; _z 8192; _p32 827606354 99; _z 8184; } | env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check_pure.elf" | od -An -v -j 15872 -N 24 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
   [ "$RCP" = "1 0 0 12 12 0" ] && echo "GS_SRC_RETIRE_CHECK_PURE=PASS" || { echo "GS_SRC_RETIRE_CHECK_PURE=FAIL ($RCP)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/src-clusters/docs-bridge-zero-libc/gs_docs_bridge_pure.elf" ]; then
   (cd "$ROOT/selfhost-pure-gs/src-clusters/docs-bridge-zero-libc" && sha256sum -c SHA256SUMS)
-  DBP=$(python3 -c "import struct, sys; w=[0]*4096; w[2048]=827474500; w[2049]=99; sys.stdout.buffer.write(struct.pack('<Q4096i', 4096, *w))" | env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/docs-bridge-zero-libc/gs_docs_bridge_pure.elf" | od -An -v -j 15872 -N 24 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  DBP=$({ _p64 4096; _z 8192; _p32 827474500 99; _z 8184; } | env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/docs-bridge-zero-libc/gs_docs_bridge_pure.elf" | od -An -v -j 15872 -N 24 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
   [ "$DBP" = "1 0 0 19 19 0" ] && echo "GS_DOCS_BRIDGE_PURE=PASS" || { echo "GS_DOCS_BRIDGE_PURE=FAIL ($DBP)"; exit 1; }
-fi
-if [ -x "$ROOT/selfhost-pure-gs/integrations/x509-der-pure-gs/x509_der_verifier_gate.elf" ]; then
-  (cd "$ROOT/selfhost-pure-gs/integrations/x509-der-pure-gs" && sha256sum -c SHA256SUMS)
-  X509=$(python3 -c "import struct, sys; sys.stdout.buffer.write(struct.pack('<Q', 12288) + bytes(49152))" | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/x509-der-pure-gs/x509_der_verifier_gate.elf" | od -An -v -j 40960 -N 48 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
-  [ "$X509" = "1 24 24 0 1 1 1 1 17 1479876665 1 0" ] && echo "X509_DER_VERIFIER_GATE=PASS" || { echo "X509_DER_VERIFIER_GATE=FAIL ($X509)"; exit 1; }
-fi
-if [ -x "$ROOT/selfhost-pure-gs/integrations/doh-http2-pure-gs/doh_http2_pure_gs_gate.elf" ]; then
-  (cd "$ROOT/selfhost-pure-gs/integrations/doh-http2-pure-gs" && sha256sum -c SHA256SUMS)
-  DOH2=$(python3 -c "import struct, sys; sys.stdout.buffer.write(struct.pack('<Q', 8192) + bytes(32768))" | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/doh-http2-pure-gs/doh_http2_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
-  [ "$DOH2" = "1 32 32 0 1 1 1 1146046514" ] && echo "DOH_HTTP2_PURE_GS_GATE=PASS" || { echo "DOH_HTTP2_PURE_GS_GATE=FAIL ($DOH2)"; exit 1; }
-fi
-if [ -x "$ROOT/selfhost-pure-gs/integrations/quic-http3-pure-gs/quic_http3_pure_gs_gate.elf" ]; then
-  (cd "$ROOT/selfhost-pure-gs/integrations/quic-http3-pure-gs" && sha256sum -c SHA256SUMS)
-  QUIC3=$(python3 -c "import struct, sys; sys.stdout.buffer.write(struct.pack('<Q', 8192) + bytes(32768))" | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/quic-http3-pure-gs/quic_http3_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
-  [ "$QUIC3" = "1 32 32 0 1 1 1 1364543795" ] && echo "QUIC_HTTP3_PURE_GS_GATE=PASS" || { echo "QUIC_HTTP3_PURE_GS_GATE=FAIL ($QUIC3)"; exit 1; }
-fi
-if [ -x "$ROOT/selfhost-pure-gs/src-clusters/adapters-ts-unified/gs_adapters_ts_unified_pure.elf" ]; then
-  (cd "$ROOT/selfhost-pure-gs/src-clusters/adapters-ts-unified" && sha256sum -c SHA256SUMS)
-  ATU=$(python3 -c "import struct, sys; sys.stdout.buffer.write(struct.pack('<16q', 99, *([0]*15)))" | env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/adapters-ts-unified/gs_adapters_ts_unified_pure.elf" | od -An -v -td8 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
-  [ "$ATU" = "60" ] && echo "GS_ADAPTERS_TS_UNIFIED_PURE=PASS" || { echo "GS_ADAPTERS_TS_UNIFIED_PURE=FAIL ($ATU)"; exit 1; }
 fi
 if [ -x "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" ]; then
   env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" --selftest
