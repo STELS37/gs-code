@@ -81,8 +81,10 @@ PROJECTOR="$GEN_DIR/native-record-projector-linux.elf"
 EMITTER="$GEN_DIR/native-record-emitter-linux.elf"
 LINKER="$GEN_DIR/native-record-elf-linker-linux.elf"
 ATLAS="$GEN_DIR/native-record-instruction-atlas.s32"
+U8_TO_I32="$SCRIPT_DIR/../selfhost-pure-gs/bin/gs_u8_to_i32le.elf"
+U32_TO_U8="$SCRIPT_DIR/../selfhost-pure-gs/bin/gs_u32le_to_u8.elf"
 
-for f in "$BUILDER" "$RESOLVER" "$PROJECTOR" "$EMITTER" "$LINKER" "$ATLAS" "$SRC"; do
+for f in "$BUILDER" "$RESOLVER" "$PROJECTOR" "$EMITTER" "$LINKER" "$ATLAS" "$U8_TO_I32" "$U32_TO_U8" "$SRC"; do
   if [ ! -f "$f" ]; then
     echo "Missing required file: $f" >&2
     exit 1
@@ -135,7 +137,7 @@ SRC_LEN="$(file_size "$SRC")"
   u64le "$SRC_LEN"
   u64le "$SRC_LEN"
   u64le "$ORDINAL"
-  od_read -v -tu1 "$SRC" | LC_ALL=C awk '{for(i=1;i<=NF;i++) printf "%c%c%c%c", $i, 0, 0, 0}'
+  env -i PATH="" "$U8_TO_I32" < "$SRC"
 } > "$WORK/s1.in"
 
 env -i "$BUILDER" < "$WORK/s1.in" > "$WORK/s1.out"
@@ -234,6 +236,6 @@ if [ "$S5_STATUS" != "1" ] || [ "$S5_ELFLEN" -le 176 ]; then
   exit 1
 fi
 
-od_read -v -tu4 -j 256 -N $(( S5_ELFLEN * 4 )) "$WORK/s5.out" \
-  | LC_ALL=C awk '{for(i=1;i<=NF;i++) printf "%c", $i}' > "$OUT"
+dd if="$WORK/s5.out" bs=1 skip=256 count=$(( S5_ELFLEN * 4 )) status=none \
+  | env -i PATH="" "$U32_TO_U8" > "$OUT"
 chmod 700 "$OUT"
