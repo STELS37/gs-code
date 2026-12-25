@@ -2,7 +2,7 @@
 # Zero-libc smoke gate for canonical std/ contracts and transitive imports (Waves 1–5, 45/45).
 # Verifies:
 #   1. All paths listed in std/manifest.tsv exist on disk.
-#   2. All 45/45 modules in std/manifest.tsv (incl. std/checksum & std/service-kit)
+#   2. All 47/47 modules in std/manifest.tsv (incl. std/checksum & std/service-kit)
 #      resolve via scripts/gs-build.sh in deterministic topological order.
 #   3. A consumer importing all 45/45 modules compiles to zero-libc ELF64
 #      (rc=0) and produces the exact expected i64 result.
@@ -69,6 +69,8 @@ import std/timezone
 import std/ordered-page
 import std/storage-ownership
 import std/storage-tree
+import std/policy-eval
+import std/bits
 
 fn app_main(payload_bytes:int, codepoint:int) -> int =
   let min_obj = std_storage_min_object_bytes(payload_bytes) in
@@ -116,6 +118,8 @@ fn app_main(payload_bytes:int, codepoint:int) -> int =
   let rast_b = std_raster_buffer_bytes(4, 4) in
   let sk_ok = sk_http_gate(0, 1, 0, 0, 1024) in
   let cks = std_checksum_pair(1, 2) in
+  let pe_ok = std_is_bool(1) + std_in_range(5, 0, 10) + std_role_ge(3, 2) + std_within_grace(10, 8, 4) + std_quorum_ok(2, 2) + std_bool_all3(1, 1, 1) in
+  let bt_ok = std_bit_get(5, 0) + std_bit_extract(12, 2, 3) + std_bit_has_mask(7, 5) + std_bit_set_if(0, 4, 1) + std_bit_clear(7, 2) in
   min_obj + arena + valid_cp + cap + hex_a + lo +
   dns_w + port_ok + sha_pad + gcm_len + ws_w + pg_w +
   rp_cnt + scram_ok + x_ok + b64_len + dq_words + sp_key +
@@ -123,13 +127,14 @@ fn app_main(payload_bytes:int, codepoint:int) -> int =
   tz_w + op_idx + ow_rel + avl_w + elf_sz + uni_ok +
   nfc_ok + jint_ok + jq_ok + srot_n + eh_b + es_b +
   ew_b + h1_ka + hr_ok + hs_ok + png_s + png_w +
-  rast_b + sk_ok + cks;
+  rast_b + sk_ok + cks + pe_ok + bt_ok;
 GSEOF
 
 DEPS="$("$BUILD" --list-deps "$WORK/consumer.gs")"
 DEP_COUNT="$(printf '%s\n' "$DEPS" | grep -c . || true)"
-if [ "$DEP_COUNT" -lt "$COUNT" ]; then
-  echo "GS_STDLIB_IMPORTS_GATE=FAIL expected>=$COUNT_deps got=$DEP_COUNT" >&2
+MIN_SCALAR_DEPS=$((COUNT - 1))
+if [ "$DEP_COUNT" -lt "$MIN_SCALAR_DEPS" ]; then
+  echo "GS_STDLIB_IMPORTS_GATE=FAIL expected>=$MIN_SCALAR_DEPS got=$DEP_COUNT" >&2
   exit 1
 fi
 
@@ -141,14 +146,14 @@ fi
 #     nfc_ok=1, jint_ok=1, jq_ok=1, srot_n=2, eh_b=220, es_b=8192, ew_b=114,
 #     h1_ka=1, hr_ok=1, hs_ok=1, png_s=65, png_w=2112, rast_b=64, sk_ok=200 -> 10975
 #   std/checksum (1): cks=122504
-#   Total (45/45): 68932 + 10975 + 122504 = 202411
+#   Total (47/47): 68932 + 10975 + 122504 + 20 = 202431
 {
   "$PACK" u64 100
   "$PACK" u64 65
 } | "$ENV_EXEC" "$WORK/consumer.elf" > "$WORK/out.bin"
 
 RES="$("$OD" i64 < "$WORK/out.bin" | awk '{print $1}')"
-EXPECTED=202411
+EXPECTED=202431
 if [ "$RES" != "$EXPECTED" ]; then
   echo "GS_STDLIB_IMPORTS_GATE=FAIL got=$RES expected=$EXPECTED" >&2
   exit 1

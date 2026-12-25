@@ -1,84 +1,80 @@
-fn om_is_bool(x:int) -> int = x == 0 || x == 1 ? 1 : 0;
-fn om_gov_bad6(a0:int,a1:int,a2:int,a3:int,a4:int,a5:int)->int=(a0<0||a0>120||a1<0||a1>100||a2<0||a2>30||a3<0||a3>100||om_is_bool(a4)==0||om_is_bool(a5)==0)?1:0;
+import std/policy-eval
+fn om_gov_bad6(a0:int,a1:int,a2:int,a3:int,a4:int,a5:int)->int=(a0<0||a0>120||a1<0||a1>100||a2<0||a2>30||a3<0||a3>100||std_is_bool(a4)==0||std_is_bool(a5)==0)?1:0;
 fn om_gov_eval(a0:int,a1:int,a2:int,a3:int,a4:int,a5:int,e0:int,e3:int,d0:int,d1:int,r0:int,r1:int,r2:int,r3:int)->int=om_gov_bad6(a0,a1,a2,a3,a4,a5)==1?-1:(a5==1||a0>=e0||a3>=e3?4:(a0>=d0||a1>=d1?2:(a0>=r0||a1>=r1||a2>=r2||a3>=r3||a4==0?1:0)));
 fn om_gov_b701_e(b:int,t:int,a0:int,a1:int,a2:int,a3:int,a4:int,a5:int)->int=om_gov_eval(a0,a1,a2,a3,a4,a5,91+t,86+b+t,61+b+t,76+b+t,31+b+t,46+b+t,11+b+t,36+b+2*t);
 fn om_gov_b701(d:int,a0:int,a1:int,a2:int,a3:int,a4:int,a5:int)->int=let o=d>=901?d-901:(d>=801?d-801:d-701) in let bo=d>=901?9:0 in let r=o%12 in ((o&3)==3?om_gov_eval(a0,a1,a2,a3,a4,a5,90,85,60,75,30,45,10,35):om_gov_b701_e(bo+o/12,r-(r>>2),a0,a1,a2,a3,a4,a5));
-fn om_in_range(x:int, lo:int, hi:int) -> int = x >= lo && x <= hi ? 1 : 0;
 fn om_host_is_de3(host_code:int) -> int = host_code == 1 ? 1 : 0;
-fn om_role_can_act(role_id:int, required_level:int) -> int = role_id >= required_level ? 1 : 0;
 fn om_is_terminal_state(state:int) -> int = state == 4 || state == 5 || state == 6 ? 1 : 0;
-fn om_within_grace(elapsed_min:int, breach_min:int, grace_min:int) -> int =
-elapsed_min <= breach_min + grace_min ? 1 : 0;
 fn om_sec_fences_clear(live_opt_touch:int, secret_leak:int, path_traversal:int) -> int =
 live_opt_touch == 0 && secret_leak == 0 && path_traversal == 0 ? 1 : 0;
 fn om_gov_role_auth(role_id:int, required_level:int, active:int, attested:int, delegated:int, suspended:int) -> int =
-om_in_range(role_id, 0, 10) == 0 || om_in_range(required_level, 0, 10) == 0 || om_is_bool(active) == 0 || om_is_bool(attested) == 0 || om_is_bool(delegated) == 0 || om_is_bool(suspended) == 0 ? -1 :
+std_in_range(role_id, 0, 10) == 0 || std_in_range(required_level, 0, 10) == 0 || std_is_bool(active) == 0 || std_is_bool(attested) == 0 || std_is_bool(delegated) == 0 || std_is_bool(suspended) == 0 ? -1 :
 (suspended == 1 ? 0 :
 (active == 0 ? 1 :
 (attested == 0 && required_level >= 3 ? 2 :
-(om_role_can_act(role_id, required_level) == 0 && delegated == 0 ? 3 : 4))));
+(std_role_ge(role_id, required_level) == 0 && delegated == 0 ? 3 : 4))));
 fn om_gov_host_placement(host_code:int, root_ok:int, machine_ok:int, readonly_mode:int, target_locked:int, force_override:int) -> int =
-om_in_range(host_code, 0, 3) == 0 || om_is_bool(root_ok) == 0 || om_is_bool(machine_ok) == 0 || om_is_bool(readonly_mode) == 0 || om_is_bool(target_locked) == 0 || om_is_bool(force_override) == 0 ? -1 :
+std_in_range(host_code, 0, 3) == 0 || std_is_bool(root_ok) == 0 || std_is_bool(machine_ok) == 0 || std_is_bool(readonly_mode) == 0 || std_is_bool(target_locked) == 0 || std_is_bool(force_override) == 0 ? -1 :
 (host_code == 2 ? 0 :
 (om_host_is_de3(host_code) == 0 || machine_ok == 0 ? 1 :
 (root_ok == 0 ? 2 :
 (readonly_mode == 1 || (target_locked == 1 && force_override == 0) ? 3 : 4))));
 fn om_gov_request_limits(payload_bytes:int, max_bytes:int, body_chars:int, max_body:int, token_chars:int, schema_ok:int) -> int =
-payload_bytes < 0 || max_bytes <= 0 || body_chars < 0 || max_body <= 0 || token_chars < 0 || om_is_bool(schema_ok) == 0 ? -1 :
+payload_bytes < 0 || max_bytes <= 0 || body_chars < 0 || max_body <= 0 || token_chars < 0 || std_is_bool(schema_ok) == 0 ? -1 :
 (schema_ok == 0 ? 0 :
 (payload_bytes > max_bytes ? 1 :
 (body_chars > max_body ? 2 :
 (token_chars > 256 ? 3 : 4))));
 fn om_gov_outreach_limits(sent_hour:int, hour_cap:int, sent_day:int, day_cap:int, cooldown_ok:int, opt_out:int) -> int =
-sent_hour < 0 || hour_cap <= 0 || sent_day < 0 || day_cap <= 0 || om_is_bool(cooldown_ok) == 0 || om_is_bool(opt_out) == 0 ? -1 :
+sent_hour < 0 || hour_cap <= 0 || sent_day < 0 || day_cap <= 0 || std_is_bool(cooldown_ok) == 0 || std_is_bool(opt_out) == 0 ? -1 :
 (opt_out == 1 ? 0 :
 (sent_day >= day_cap ? 1 :
 (sent_hour >= hour_cap ? 2 :
 (cooldown_ok == 0 ? 3 : 4))));
 fn om_gov_escalation_routing(severity:int, retries:int, max_retries:int, security_flag:int, finance_flag:int, owner_online:int) -> int =
-om_in_range(severity, 0, 3) == 0 || retries < 0 || max_retries < 0 || om_is_bool(security_flag) == 0 || om_is_bool(finance_flag) == 0 || om_is_bool(owner_online) == 0 ? -1 :
+std_in_range(severity, 0, 3) == 0 || retries < 0 || max_retries < 0 || std_is_bool(security_flag) == 0 || std_is_bool(finance_flag) == 0 || std_is_bool(owner_online) == 0 ? -1 :
 (security_flag == 1 || severity == 3 ? 0 :
 (finance_flag == 1 && severity >= 2 ? 1 :
 (retries >= max_retries && max_retries > 0 ? 2 :
 (owner_online == 0 ? 3 : 4))));
 fn om_gov_cross_role_handoff(src_role:int, dst_role:int, signed:int, payload_ok:int, ack_pending:int, emergency_lane:int) -> int =
-om_in_range(src_role, 0, 15) == 0 || om_in_range(dst_role, 0, 15) == 0 || om_is_bool(signed) == 0 || om_is_bool(payload_ok) == 0 || om_is_bool(ack_pending) == 0 || om_is_bool(emergency_lane) == 0 ? -1 :
+std_in_range(src_role, 0, 15) == 0 || std_in_range(dst_role, 0, 15) == 0 || std_is_bool(signed) == 0 || std_is_bool(payload_ok) == 0 || std_is_bool(ack_pending) == 0 || std_is_bool(emergency_lane) == 0 ? -1 :
 (signed == 0 && emergency_lane == 0 ? 0 :
 (payload_ok == 0 ? 1 :
 (src_role == dst_role ? 2 :
 (ack_pending == 1 && emergency_lane == 0 ? 3 : 4))));
 fn om_gov_task_transition(cur_state:int, next_state:int, lock_owned:int, retries:int, max_retries:int, cancel_req:int) -> int =
-om_in_range(cur_state, 0, 7) == 0 || om_in_range(next_state, 0, 7) == 0 || om_is_bool(lock_owned) == 0 || retries < 0 || max_retries < 0 || om_is_bool(cancel_req) == 0 ? -1 :
+std_in_range(cur_state, 0, 7) == 0 || std_in_range(next_state, 0, 7) == 0 || std_is_bool(lock_owned) == 0 || retries < 0 || max_retries < 0 || std_is_bool(cancel_req) == 0 ? -1 :
 (om_is_terminal_state(cur_state) == 1 ? 0 :
 (cancel_req == 1 && next_state == 6 ? 2 :
 (cur_state == 2 && lock_owned == 0 ? 1 :
 (next_state == 2 && retries > max_retries ? 3 : 4))));
 fn om_gov_approval_gate(risk_level:int, amount_k:int, auto_limit_k:int, approved:int, dual_signed:int, expired:int) -> int =
-om_in_range(risk_level, 0, 3) == 0 || amount_k < 0 || auto_limit_k < 0 || om_is_bool(approved) == 0 || om_is_bool(dual_signed) == 0 || om_is_bool(expired) == 0 ? -1 :
+std_in_range(risk_level, 0, 3) == 0 || amount_k < 0 || auto_limit_k < 0 || std_is_bool(approved) == 0 || std_is_bool(dual_signed) == 0 || std_is_bool(expired) == 0 ? -1 :
 (expired == 1 ? 0 :
 (risk_level >= 3 && dual_signed == 0 ? 1 :
 (approved == 1 ? 4 :
 (amount_k > auto_limit_k || risk_level >= 2 ? 2 : 3))));
 fn om_gov_sla_budget(elapsed_min:int, warn_min:int, breach_min:int, paused:int, critical:int, grace_min:int) -> int =
-elapsed_min < 0 || warn_min < 0 || breach_min <= 0 || warn_min > breach_min || grace_min < 0 || om_is_bool(paused) == 0 || om_is_bool(critical) == 0 ? -1 :
+elapsed_min < 0 || warn_min < 0 || breach_min <= 0 || warn_min > breach_min || grace_min < 0 || std_is_bool(paused) == 0 || std_is_bool(critical) == 0 ? -1 :
 (paused == 1 && critical == 0 ? 3 :
 (elapsed_min > breach_min && critical == 1 ? 0 :
-(om_within_grace(elapsed_min, breach_min, grace_min) == 0 ? 1 :
+(std_within_grace(elapsed_min, breach_min, grace_min) == 0 ? 1 :
 (elapsed_min >= warn_min ? 2 : 4))));
 fn om_gov_maintenance_window(in_window:int, approved_change:int, freeze_active:int, critical_job:int, backup_ok:int, dry_run:int) -> int =
-om_is_bool(in_window) == 0 || om_is_bool(approved_change) == 0 || om_is_bool(freeze_active) == 0 || om_is_bool(critical_job) == 0 || om_is_bool(backup_ok) == 0 || om_is_bool(dry_run) == 0 ? -1 :
+std_is_bool(in_window) == 0 || std_is_bool(approved_change) == 0 || std_is_bool(freeze_active) == 0 || std_is_bool(critical_job) == 0 || std_is_bool(backup_ok) == 0 || std_is_bool(dry_run) == 0 ? -1 :
 (dry_run == 1 ? 3 :
 (freeze_active == 1 && critical_job == 0 ? 0 :
 (backup_ok == 0 ? 1 :
 (in_window == 0 || approved_change == 0 ? 2 : 4))));
 fn om_gov_error_policy(err_kind:int, attempt:int, max_attempts:int, idempotent:int, dep_down:int, fatal_flag:int) -> int =
-om_in_range(err_kind, 0, 4) == 0 || attempt < 0 || max_attempts < 0 || om_is_bool(idempotent) == 0 || om_is_bool(dep_down) == 0 || om_is_bool(fatal_flag) == 0 ? -1 :
+std_in_range(err_kind, 0, 4) == 0 || attempt < 0 || max_attempts < 0 || std_is_bool(idempotent) == 0 || std_is_bool(dep_down) == 0 || std_is_bool(fatal_flag) == 0 ? -1 :
 (fatal_flag == 1 || err_kind == 4 ? 0 :
 (err_kind == 0 || err_kind == 1 ? 1 :
 (attempt >= max_attempts ? 2 :
 ((err_kind == 2 || err_kind == 3 || dep_down == 1) && idempotent == 1 ? 3 : 2))));
 fn om_gov_circuit_breaker(state:int, failures:int, open_threshold:int, half_open_ok:int, cooldown_done:int, manual_reset:int) -> int =
-om_in_range(state, 0, 2) == 0 || failures < 0 || open_threshold <= 0 || om_is_bool(half_open_ok) == 0 || om_is_bool(cooldown_done) == 0 || om_is_bool(manual_reset) == 0 ? -1 :
+std_in_range(state, 0, 2) == 0 || failures < 0 || open_threshold <= 0 || std_is_bool(half_open_ok) == 0 || std_is_bool(cooldown_done) == 0 || std_is_bool(manual_reset) == 0 ? -1 :
 (manual_reset == 1 ? 3 :
 (state == 1 && cooldown_done == 1 ? 2 :
 (state == 1 ? 1 :
@@ -86,49 +82,49 @@ om_in_range(state, 0, 2) == 0 || failures < 0 || open_threshold <= 0 || om_is_bo
 (state == 2 && half_open_ok == 0 ? 0 :
 (failures >= open_threshold ? 0 : 4))))));
 fn om_gov_security_boundary(live_opt_touch:int, secret_leak:int, path_traversal:int, inside_root:int, chattr_touch:int, isolated_tmp:int) -> int =
-om_is_bool(live_opt_touch) == 0 || om_is_bool(secret_leak) == 0 || om_is_bool(path_traversal) == 0 || om_is_bool(inside_root) == 0 || om_is_bool(chattr_touch) == 0 || om_is_bool(isolated_tmp) == 0 ? -1 :
+std_is_bool(live_opt_touch) == 0 || std_is_bool(secret_leak) == 0 || std_is_bool(path_traversal) == 0 || std_is_bool(inside_root) == 0 || std_is_bool(chattr_touch) == 0 || std_is_bool(isolated_tmp) == 0 ? -1 :
 (live_opt_touch == 1 || chattr_touch == 1 ? 0 :
 (secret_leak == 1 ? 1 :
 (path_traversal == 1 ? 2 :
 (om_sec_fences_clear(live_opt_touch, secret_leak, path_traversal) == 1 && inside_root == 0 && isolated_tmp == 0 ? 3 : 4))));
 fn om_gov_release_guard(digest_ok:int, attested:int, clean_tree:int, rollback_ready:int, smoke_ok:int, canary_mode:int) -> int =
-om_is_bool(digest_ok) == 0 || om_is_bool(attested) == 0 || om_is_bool(clean_tree) == 0 || om_is_bool(rollback_ready) == 0 || om_is_bool(smoke_ok) == 0 || om_is_bool(canary_mode) == 0 ? -1 :
+std_is_bool(digest_ok) == 0 || std_is_bool(attested) == 0 || std_is_bool(clean_tree) == 0 || std_is_bool(rollback_ready) == 0 || std_is_bool(smoke_ok) == 0 || std_is_bool(canary_mode) == 0 ? -1 :
 (digest_ok == 0 ? 0 :
 (attested == 0 ? 1 :
 (clean_tree == 0 && canary_mode == 0 ? 2 :
 (rollback_ready == 0 || smoke_ok == 0 ? 3 : 4))));
 fn om_gov_role_budget_window(role_id:int, spent_units:int, soft_cap:int, hard_cap:int, window_active:int, override_ok:int) -> int =
-om_in_range(role_id, 0, 15) == 0 || spent_units < 0 || soft_cap < 0 || hard_cap <= 0 || soft_cap > hard_cap || om_is_bool(window_active) == 0 || om_is_bool(override_ok) == 0 ? -1 :
+std_in_range(role_id, 0, 15) == 0 || spent_units < 0 || soft_cap < 0 || hard_cap <= 0 || soft_cap > hard_cap || std_is_bool(window_active) == 0 || std_is_bool(override_ok) == 0 ? -1 :
 (spent_units >= hard_cap && override_ok == 0 ? 0 :
 (window_active == 0 && override_ok == 0 ? 1 :
 (spent_units >= hard_cap && override_ok == 1 ? 2 :
 (spent_units >= soft_cap ? 3 : 4))));
 fn om_gov_resource_quota(active_jobs:int, max_jobs:int, mem_mb:int, max_mem_mb:int, api_calls_min:int, priority_bypass:int) -> int =
-active_jobs < 0 || max_jobs <= 0 || mem_mb < 0 || max_mem_mb <= 0 || api_calls_min < 0 || om_is_bool(priority_bypass) == 0 ? -1 :
+active_jobs < 0 || max_jobs <= 0 || mem_mb < 0 || max_mem_mb <= 0 || api_calls_min < 0 || std_is_bool(priority_bypass) == 0 ? -1 :
 (active_jobs >= max_jobs && priority_bypass == 0 ? 0 :
 (mem_mb > max_mem_mb ? 1 :
 (api_calls_min > 120 && priority_bypass == 0 ? 2 :
 (priority_bypass == 1 && (active_jobs >= max_jobs || api_calls_min > 120) ? 3 : 4))));
 fn om_gov_lock_arbitration(holder_prio:int, req_prio:int, lock_mode:int, lease_expired:int, owner_same:int, preempt_allowed:int) -> int =
-om_in_range(holder_prio, 0, 10) == 0 || om_in_range(req_prio, 0, 10) == 0 || om_is_bool(lock_mode) == 0 || om_is_bool(lease_expired) == 0 || om_is_bool(owner_same) == 0 || om_is_bool(preempt_allowed) == 0 ? -1 :
+std_in_range(holder_prio, 0, 10) == 0 || std_in_range(req_prio, 0, 10) == 0 || std_is_bool(lock_mode) == 0 || std_is_bool(lease_expired) == 0 || std_is_bool(owner_same) == 0 || std_is_bool(preempt_allowed) == 0 ? -1 :
 (owner_same == 1 ? (lock_mode == 0 ? 3 : 4) :
 (lease_expired == 1 ? 2 :
 (lock_mode == 0 ? 3 :
 (preempt_allowed == 1 && req_prio > holder_prio ? 1 : 0))));
 fn om_gov_cross_domain_conflict(dom_a:int, dom_b:int, code_a:int, code_b:int, freeze_active:int, quorum_ok:int) -> int =
-om_in_range(dom_a, 1, 14) == 0 || om_in_range(dom_b, 1, 14) == 0 || om_in_range(code_a, 0, 4) == 0 || om_in_range(code_b, 0, 4) == 0 || om_is_bool(freeze_active) == 0 || om_is_bool(quorum_ok) == 0 ? -1 :
+std_in_range(dom_a, 1, 14) == 0 || std_in_range(dom_b, 1, 14) == 0 || std_in_range(code_a, 0, 4) == 0 || std_in_range(code_b, 0, 4) == 0 || std_is_bool(freeze_active) == 0 || std_is_bool(quorum_ok) == 0 ? -1 :
 (((dom_a == 2 || dom_a == 13 || dom_a == 14) && code_a <= 2) || ((dom_b == 2 || dom_b == 13 || dom_b == 14) && code_b <= 2) ? 0 :
 (freeze_active == 1 && (code_a == 4 || code_b == 4) ? 1 :
 (code_a == code_b && quorum_ok == 0 ? 2 :
 (dom_a >= dom_b ? 3 : 4))));
 fn om_gov_queue_priority(severity:int, sla_left_min:int, wait_min:int, role_tier:int, queue_pct:int, starvation_boost:int) -> int =
-om_in_range(severity, 0, 3) == 0 || sla_left_min < 0 || wait_min < 0 || om_in_range(role_tier, 0, 5) == 0 || om_in_range(queue_pct, 0, 100) == 0 || om_is_bool(starvation_boost) == 0 ? -1 :
+std_in_range(severity, 0, 3) == 0 || sla_left_min < 0 || wait_min < 0 || std_in_range(role_tier, 0, 5) == 0 || std_in_range(queue_pct, 0, 100) == 0 || std_is_bool(starvation_boost) == 0 ? -1 :
 (severity == 3 || sla_left_min <= 5 ? 0 :
 (starvation_boost == 1 || wait_min >= 60 || (severity == 2 && role_tier >= 3) ? 1 :
 (queue_pct >= 95 && severity == 0 ? 4 :
 (severity == 2 || sla_left_min <= 30 || role_tier >= 4 ? 2 : 3))));
 fn om_gov_dispatch_admission(queue_depth:int, max_depth:int, role_in_flight:int, role_cap:int, maint_hold:int, critical_lane:int) -> int =
-queue_depth < 0 || max_depth <= 0 || role_in_flight < 0 || role_cap <= 0 || om_is_bool(maint_hold) == 0 || om_is_bool(critical_lane) == 0 ? -1 :
+queue_depth < 0 || max_depth <= 0 || role_in_flight < 0 || role_cap <= 0 || std_is_bool(maint_hold) == 0 || std_is_bool(critical_lane) == 0 ? -1 :
 (critical_lane == 1 ? 3 :
 (maint_hold == 1 ? 1 :
 (queue_depth >= max_depth ? 0 :
@@ -143,20 +139,20 @@ om_audit_tier(dom_eff) * 100000 + dom_eff * 1000 + raw_code * 10 + (raw_code == 
 fn om_audit_emergency_seal(dom_eff:int) -> int =
 990000 + dom_eff;
 fn om_gov_quota_fallback(provider_status:int, quota_pct:int, fallback_ready:int, critical_biz:int, degrade_level:int, allow_cached:int) -> int =
-om_in_range(provider_status, 0, 2) == 0 || om_in_range(quota_pct, 0, 100) == 0 || om_is_bool(fallback_ready) == 0 || om_is_bool(critical_biz) == 0 || om_in_range(degrade_level, 0, 3) == 0 || om_is_bool(allow_cached) == 0 ? -1 :
+std_in_range(provider_status, 0, 2) == 0 || std_in_range(quota_pct, 0, 100) == 0 || std_is_bool(fallback_ready) == 0 || std_is_bool(critical_biz) == 0 || std_in_range(degrade_level, 0, 3) == 0 || std_is_bool(allow_cached) == 0 ? -1 :
 (provider_status == 2 && quota_pct > 10 && degrade_level == 0 ? 4 :
 (fallback_ready == 1 && (provider_status <= 1 || quota_pct <= 10) ? 1 :
 (critical_biz == 1 && provider_status == 1 && degrade_level <= 2 ? 3 :
 (allow_cached == 1 && (provider_status == 0 || quota_pct <= 5) ? 2 :
 (provider_status == 2 && quota_pct > 0 ? 4 : 0)))));
 fn om_gov_worker_circuit_breaker(worker_state:int, consec_fails:int, fail_thresh:int, healthy_peers:int, probe_ok:int, biz_critical:int) -> int =
-om_in_range(worker_state, 0, 2) == 0 || consec_fails < 0 || fail_thresh <= 0 || healthy_peers < 0 || om_is_bool(probe_ok) == 0 || om_is_bool(biz_critical) == 0 ? -1 :
+std_in_range(worker_state, 0, 2) == 0 || consec_fails < 0 || fail_thresh <= 0 || healthy_peers < 0 || std_is_bool(probe_ok) == 0 || std_is_bool(biz_critical) == 0 ? -1 :
 (worker_state == 2 && probe_ok == 1 ? 2 :
 ((worker_state == 2 || consec_fails >= fail_thresh) && healthy_peers > 0 ? 3 :
 (worker_state == 2 || consec_fails >= fail_thresh ? 0 :
 (worker_state == 1 && biz_critical == 0 ? 1 : 4))));
 fn om_gov_safe_rollback(err_rate_pct:int, rollback_thresh_pct:int, canary_only:int, prev_good_ready:int, state_migrated:int, manual_hold:int) -> int =
-om_in_range(err_rate_pct, 0, 100) == 0 || om_in_range(rollback_thresh_pct, 1, 100) == 0 || om_is_bool(canary_only) == 0 || om_is_bool(prev_good_ready) == 0 || om_is_bool(state_migrated) == 0 || om_is_bool(manual_hold) == 0 ? -1 :
+std_in_range(err_rate_pct, 0, 100) == 0 || std_in_range(rollback_thresh_pct, 1, 100) == 0 || std_is_bool(canary_only) == 0 || std_is_bool(prev_good_ready) == 0 || std_is_bool(state_migrated) == 0 || std_is_bool(manual_hold) == 0 ? -1 :
 (manual_hold == 1 ? 0 :
 (err_rate_pct >= rollback_thresh_pct ?
 (state_migrated == 1 ? 2 :
@@ -164,39 +160,39 @@ om_in_range(err_rate_pct, 0, 100) == 0 || om_in_range(rollback_thresh_pct, 1, 10
 (canary_only == 1 ? 3 : 0))) :
 4));
 fn om_gov_critical_priority_guard(degrade_tier:int, biz_tier:int, revenue_impact:int, sec_override:int, sla_breach_risk:int, budget_left_ok:int) -> int =
-om_in_range(degrade_tier, 0, 3) == 0 || om_in_range(biz_tier, 0, 3) == 0 || om_is_bool(revenue_impact) == 0 || om_is_bool(sec_override) == 0 || om_is_bool(sla_breach_risk) == 0 || om_is_bool(budget_left_ok) == 0 ? -1 :
+std_in_range(degrade_tier, 0, 3) == 0 || std_in_range(biz_tier, 0, 3) == 0 || std_is_bool(revenue_impact) == 0 || std_is_bool(sec_override) == 0 || std_is_bool(sla_breach_risk) == 0 || std_is_bool(budget_left_ok) == 0 ? -1 :
 (sec_override == 1 ? 0 :
 (degrade_tier == 0 && budget_left_ok == 1 ? 4 :
 (biz_tier == 3 || (revenue_impact == 1 && sla_breach_risk == 1) ? 1 :
 (biz_tier == 2 && degrade_tier <= 2 ? 2 : 3))));
 fn om_gov_adaptive_sla_extend(elapsed_min:int, sla_min:int, ext_used:int, ext_max:int, dep_incident:int, critical_biz:int) -> int =
-elapsed_min < 0 || sla_min <= 0 || ext_used < 0 || ext_max < 0 || om_is_bool(dep_incident) == 0 || om_is_bool(critical_biz) == 0 ? -1 :
+elapsed_min < 0 || sla_min <= 0 || ext_used < 0 || ext_max < 0 || std_is_bool(dep_incident) == 0 || std_is_bool(critical_biz) == 0 ? -1 :
 (elapsed_min <= sla_min ? 4 :
 (dep_incident == 1 && ext_used < ext_max ? 2 :
 (critical_biz == 1 && ext_used < ext_max ? 3 :
 (ext_used >= ext_max && ext_max > 0 ? 1 : 0))));
 fn om_gov_release_window_freeze(in_crit_window:int, sec_hotfix:int, biz_peak_pct:int, freeze_override:int, rollback_verified:int, change_approved:int) -> int =
-om_is_bool(in_crit_window) == 0 || om_is_bool(sec_hotfix) == 0 || om_in_range(biz_peak_pct, 0, 100) == 0 || om_is_bool(freeze_override) == 0 || om_is_bool(rollback_verified) == 0 || om_is_bool(change_approved) == 0 ? -1 :
+std_is_bool(in_crit_window) == 0 || std_is_bool(sec_hotfix) == 0 || std_in_range(biz_peak_pct, 0, 100) == 0 || std_is_bool(freeze_override) == 0 || std_is_bool(rollback_verified) == 0 || std_is_bool(change_approved) == 0 ? -1 :
 (sec_hotfix == 1 ?
 (rollback_verified == 1 ? 3 : 1) :
 (in_crit_window == 1 && freeze_override == 0 ? 0 :
 (biz_peak_pct >= 80 && freeze_override == 0 ? 0 :
 (change_approved == 0 ? 2 : 4))));
 fn om_gov_worker_pool_balance(pool_a_pct:int, pool_b_pct:int, max_pct:int, affinity_a:int, pool_b_healthy:int, spill_allowed:int) -> int =
-om_in_range(pool_a_pct, 0, 100) == 0 || om_in_range(pool_b_pct, 0, 100) == 0 || om_in_range(max_pct, 1, 100) == 0 || om_is_bool(affinity_a) == 0 || om_is_bool(pool_b_healthy) == 0 || om_is_bool(spill_allowed) == 0 ? -1 :
+std_in_range(pool_a_pct, 0, 100) == 0 || std_in_range(pool_b_pct, 0, 100) == 0 || std_in_range(max_pct, 1, 100) == 0 || std_is_bool(affinity_a) == 0 || std_is_bool(pool_b_healthy) == 0 || std_is_bool(spill_allowed) == 0 ? -1 :
 (pool_a_pct >= max_pct && (pool_b_healthy == 0 || pool_b_pct >= max_pct || spill_allowed == 0) ?
 (affinity_a == 1 && spill_allowed == 0 ? 2 : 0) :
 (pool_a_pct >= max_pct && pool_b_healthy == 1 && spill_allowed == 1 ? 1 :
 (affinity_a == 1 ? 4 :
 (pool_b_healthy == 1 && pool_b_pct < pool_a_pct ? 3 : 4))));
 fn om_gov_p0_p1_preemption(req_prio:int, bg_running:int, headroom_pct:int, can_preempt_bg:int, starve_bg_flag:int, queue_crit:int) -> int =
-om_in_range(req_prio, 0, 3) == 0 || bg_running < 0 || om_in_range(headroom_pct, 0, 100) == 0 || om_is_bool(can_preempt_bg) == 0 || om_is_bool(starve_bg_flag) == 0 || om_is_bool(queue_crit) == 0 ? -1 :
+std_in_range(req_prio, 0, 3) == 0 || bg_running < 0 || std_in_range(headroom_pct, 0, 100) == 0 || std_is_bool(can_preempt_bg) == 0 || std_is_bool(starve_bg_flag) == 0 || std_is_bool(queue_crit) == 0 ? -1 :
 (req_prio == 0 && headroom_pct < 15 && bg_running > 0 && can_preempt_bg == 1 ? 1 :
 (req_prio == 1 && headroom_pct < 15 && bg_running > 0 && can_preempt_bg == 1 && starve_bg_flag == 0 ? 2 :
 (req_prio >= 2 && queue_crit == 1 ? 3 :
 (headroom_pct == 0 ? 0 : 4))));
 fn om_gov_tenant_isolation_quota(tenant_tier:int, tenant_used_pct:int, cross_tenant_req:int, noisy_neighbor:int, isolated_ns_ok:int, burst_credit:int) -> int =
-om_in_range(tenant_tier, 0, 3) == 0 || om_in_range(tenant_used_pct, 0, 100) == 0 || om_is_bool(cross_tenant_req) == 0 || om_is_bool(noisy_neighbor) == 0 || om_is_bool(isolated_ns_ok) == 0 || om_is_bool(burst_credit) == 0 ? -1 :
+std_in_range(tenant_tier, 0, 3) == 0 || std_in_range(tenant_used_pct, 0, 100) == 0 || std_is_bool(cross_tenant_req) == 0 || std_is_bool(noisy_neighbor) == 0 || std_is_bool(isolated_ns_ok) == 0 || std_is_bool(burst_credit) == 0 ? -1 :
 (cross_tenant_req == 1 && tenant_tier < 3 ? 0 :
 (isolated_ns_ok == 0 ? 1 :
 (noisy_neighbor == 1 && tenant_tier < 2 ? 2 :
@@ -204,173 +200,173 @@ om_in_range(tenant_tier, 0, 3) == 0 || om_in_range(tenant_used_pct, 0, 100) == 0
 (burst_credit == 1 ? 3 : 2) :
 4))));
 fn om_gov_burst_rate_shed(rps_pct:int, burst_pct:int, req_class:int, shed_active:int, queue_wait_ms:int, allow_grace:int) -> int =
-om_in_range(rps_pct, 0, 150) == 0 || om_in_range(burst_pct, 0, 150) == 0 || om_in_range(req_class, 0, 3) == 0 || om_is_bool(shed_active) == 0 || queue_wait_ms < 0 || om_is_bool(allow_grace) == 0 ? -1 :
+std_in_range(rps_pct, 0, 150) == 0 || std_in_range(burst_pct, 0, 150) == 0 || std_in_range(req_class, 0, 3) == 0 || std_is_bool(shed_active) == 0 || queue_wait_ms < 0 || std_is_bool(allow_grace) == 0 ? -1 :
 (req_class == 3 ? (rps_pct > 130 && allow_grace == 0 ? 1 : 4) :
 (shed_active == 1 && req_class == 0 ? 0 :
 (burst_pct > 100 && allow_grace == 1 && req_class >= 1 ? 3 :
 (rps_pct >= 100 ? (req_class == 1 ? 2 : (req_class == 0 ? 0 : 1)) :
 (queue_wait_ms > 500 && req_class == 0 ? 1 : 4)))));
 fn om_gov_incident_escalation(sev:int, age_min:int, ack_done:int, oncall_online:int, repeat_count:int, auto_remed_ok:int) -> int =
-om_in_range(sev, 0, 3) == 0 || age_min < 0 || om_is_bool(ack_done) == 0 || om_is_bool(oncall_online) == 0 || repeat_count < 0 || om_is_bool(auto_remed_ok) == 0 ? -1 :
+std_in_range(sev, 0, 3) == 0 || age_min < 0 || std_is_bool(ack_done) == 0 || std_is_bool(oncall_online) == 0 || repeat_count < 0 || std_is_bool(auto_remed_ok) == 0 ? -1 :
 (sev == 3 && (ack_done == 0 || age_min >= 10 || repeat_count >= 3) ? 0 :
 (auto_remed_ok == 1 && sev <= 1 ? 1 :
 (oncall_online == 0 ? 2 :
 (ack_done == 0 && (age_min >= 15 || repeat_count >= 2) ? 3 : 4))));
 fn om_gov_dlq_recovery(dlq_attempts:int, max_dlq_attempts:int, poison_msg:int, schema_valid:int, idempotent:int, dep_healthy:int) -> int =
-dlq_attempts < 0 || max_dlq_attempts <= 0 || om_is_bool(poison_msg) == 0 || om_is_bool(schema_valid) == 0 || om_is_bool(idempotent) == 0 || om_is_bool(dep_healthy) == 0 ? -1 :
+dlq_attempts < 0 || max_dlq_attempts <= 0 || std_is_bool(poison_msg) == 0 || std_is_bool(schema_valid) == 0 || std_is_bool(idempotent) == 0 || std_is_bool(dep_healthy) == 0 ? -1 :
 (poison_msg == 1 ? 0 :
 (schema_valid == 0 ? 1 :
 (dlq_attempts >= max_dlq_attempts ? 2 :
 (dep_healthy == 0 ? 4 :
 (idempotent == 1 ? 3 : 0)))));
 fn om_gov_pool_autoscale(cpu_pct:int, mem_pct:int, cur_nodes:int, max_nodes:int, cooldown_active:int, scale_down_ok:int) -> int =
-om_in_range(cpu_pct, 0, 100) == 0 || om_in_range(mem_pct, 0, 100) == 0 ||
+std_in_range(cpu_pct, 0, 100) == 0 || std_in_range(mem_pct, 0, 100) == 0 ||
 cur_nodes < 1 || max_nodes < 1 || cur_nodes > max_nodes ||
-om_is_bool(cooldown_active) == 0 || om_is_bool(scale_down_ok) == 0 ? -1 :
+std_is_bool(cooldown_active) == 0 || std_is_bool(scale_down_ok) == 0 ? -1 :
 ((cpu_pct >= 90 || mem_pct >= 92) ?
 (cur_nodes >= max_nodes ? 1 : (cooldown_active == 0 ? 0 : 2)) :
 ((cpu_pct >= 75 || mem_pct >= 80) ?
 (cooldown_active == 0 && cur_nodes < max_nodes ? 3 : 2) :
 (cpu_pct <= 25 && mem_pct <= 35 && cur_nodes > 1 && scale_down_ok == 1 ? 3 : 4)));
 fn om_gov_canary_gate(err_rate_bp:int, p95_ratio_pct:int, traffic_pct:int, min_bake_ok:int, rollback_ready:int, freeze_active:int) -> int =
-om_in_range(err_rate_bp, 0, 10000) == 0 || om_in_range(p95_ratio_pct, 50, 500) == 0 ||
-om_in_range(traffic_pct, 1, 100) == 0 || om_is_bool(min_bake_ok) == 0 ||
-om_is_bool(rollback_ready) == 0 || om_is_bool(freeze_active) == 0 ? -1 :
+std_in_range(err_rate_bp, 0, 10000) == 0 || std_in_range(p95_ratio_pct, 50, 500) == 0 ||
+std_in_range(traffic_pct, 1, 100) == 0 || std_is_bool(min_bake_ok) == 0 ||
+std_is_bool(rollback_ready) == 0 || std_is_bool(freeze_active) == 0 ? -1 :
 (err_rate_bp >= 200 || p95_ratio_pct >= 180 ? 0 :
 (freeze_active == 1 || rollback_ready == 0 ? 1 :
 (min_bake_ok == 0 ? 2 :
 (err_rate_bp >= 50 || p95_ratio_pct >= 130 ? 3 : 4))));
 fn om_gov_backup_rpo(age_min:int, max_rpo_min:int, checksum_ok:int, offhost_synced:int, restore_tested:int, critical_db:int) -> int =
-age_min < 0 || max_rpo_min <= 0 || om_is_bool(checksum_ok) == 0 ||
-om_is_bool(offhost_synced) == 0 || om_is_bool(restore_tested) == 0 || om_is_bool(critical_db) == 0 ? -1 :
+age_min < 0 || max_rpo_min <= 0 || std_is_bool(checksum_ok) == 0 ||
+std_is_bool(offhost_synced) == 0 || std_is_bool(restore_tested) == 0 || std_is_bool(critical_db) == 0 ? -1 :
 (checksum_ok == 0 || (critical_db == 1 && age_min > max_rpo_min) ? 0 :
 (age_min > max_rpo_min ? 1 :
 (offhost_synced == 0 ? 2 :
 (restore_tested == 0 && critical_db == 1 ? 3 : 4))));
 fn om_gov_storage_retention(used_pct:int, age_days:int, min_ret_days:int, legal_hold:int, archive_ready:int, compress_ok:int) -> int =
-om_in_range(used_pct, 0, 100) == 0 || age_days < 0 || min_ret_days < 0 ||
-om_is_bool(legal_hold) == 0 || om_is_bool(archive_ready) == 0 || om_is_bool(compress_ok) == 0 ? -1 :
+std_in_range(used_pct, 0, 100) == 0 || age_days < 0 || min_ret_days < 0 ||
+std_is_bool(legal_hold) == 0 || std_is_bool(archive_ready) == 0 || std_is_bool(compress_ok) == 0 ? -1 :
 (legal_hold == 1 ? 0 :
 (used_pct >= 95 && age_days < min_ret_days ? 1 :
 (used_pct >= 85 && age_days >= min_ret_days && archive_ready == 1 ? 2 :
 (used_pct >= 85 && compress_ok == 0 ? 3 : 4))));
 fn om_gov_secret_ttl_rotate(age_hours:int, max_ttl_hours:int, compromised:int, dual_key_ready:int, grace_active:int, crit_service:int) -> int =
-age_hours < 0 || max_ttl_hours <= 0 || om_is_bool(compromised) == 0 ||
-om_is_bool(dual_key_ready) == 0 || om_is_bool(grace_active) == 0 || om_is_bool(crit_service) == 0 ? -1 :
+age_hours < 0 || max_ttl_hours <= 0 || std_is_bool(compromised) == 0 ||
+std_is_bool(dual_key_ready) == 0 || std_is_bool(grace_active) == 0 || std_is_bool(crit_service) == 0 ? -1 :
 (compromised == 1 || (age_hours > max_ttl_hours && dual_key_ready == 0) ? 0 :
 (age_hours >= max_ttl_hours ? 1 :
 (age_hours * 4 >= max_ttl_hours * 3 && dual_key_ready == 0 ? 2 :
 (age_hours * 4 >= max_ttl_hours * 3 || (grace_active == 1 && crit_service == 1) ? 3 : 4))));
 fn om_gov_slo_burn_rate(short_burn_x10:int, long_burn_x10:int, budget_rem_pct:int, crit_tier:int, freeze_ok:int, auto_page_ok:int) -> int =
-short_burn_x10 < 0 || long_burn_x10 < 0 || om_in_range(budget_rem_pct, 0, 100) == 0 ||
-om_is_bool(crit_tier) == 0 || om_is_bool(freeze_ok) == 0 || om_is_bool(auto_page_ok) == 0 ? -1 :
+short_burn_x10 < 0 || long_burn_x10 < 0 || std_in_range(budget_rem_pct, 0, 100) == 0 ||
+std_is_bool(crit_tier) == 0 || std_is_bool(freeze_ok) == 0 || std_is_bool(auto_page_ok) == 0 ? -1 :
 (budget_rem_pct == 0 || (short_burn_x10 >= 144 && long_burn_x10 >= 60) ? 0 :
 (short_burn_x10 >= 60 && long_burn_x10 >= 30 && (crit_tier == 1 || auto_page_ok == 1) ? 1 :
 (budget_rem_pct <= 15 && freeze_ok == 1 ? 2 :
 (long_burn_x10 >= 10 || budget_rem_pct <= 30 ? 3 : 4))));
 fn om_gov_ext_dep_breaker(err_pct:int, p99_ms:int, timeout_ms:int, consec_fail:int, fallback_ready:int, hard_dep:int) -> int =
-om_in_range(err_pct, 0, 100) == 0 || p99_ms < 0 || timeout_ms <= 0 || consec_fail < 0 ||
-om_is_bool(fallback_ready) == 0 || om_is_bool(hard_dep) == 0 ? -1 :
+std_in_range(err_pct, 0, 100) == 0 || p99_ms < 0 || timeout_ms <= 0 || consec_fail < 0 ||
+std_is_bool(fallback_ready) == 0 || std_is_bool(hard_dep) == 0 ? -1 :
 (hard_dep == 1 && fallback_ready == 0 && (err_pct >= 50 || consec_fail >= 5) ? 0 :
 (fallback_ready == 1 && (err_pct >= 40 || consec_fail >= 4 || p99_ms >= timeout_ms) ? 1 :
 (consec_fail >= 2 || err_pct >= 20 ? 2 :
 (p99_ms * 2 >= timeout_ms ? 3 : 4))));
 fn om_gov_config_drift_audit(hash_match:int, drift_keys:int, sig_valid:int, prod_env:int, auto_reconcile:int, freeze_override:int) -> int =
-om_is_bool(hash_match) == 0 || drift_keys < 0 || om_is_bool(sig_valid) == 0 ||
-om_is_bool(prod_env) == 0 || om_is_bool(auto_reconcile) == 0 || om_is_bool(freeze_override) == 0 ? -1 :
+std_is_bool(hash_match) == 0 || drift_keys < 0 || std_is_bool(sig_valid) == 0 ||
+std_is_bool(prod_env) == 0 || std_is_bool(auto_reconcile) == 0 || std_is_bool(freeze_override) == 0 ? -1 :
 (sig_valid == 0 || (prod_env == 1 && hash_match == 0 && drift_keys >= 5) ? 0 :
 (prod_env == 1 && hash_match == 0 && auto_reconcile == 0 ? 1 :
 (hash_match == 0 && auto_reconcile == 1 && freeze_override == 0 ? 2 :
 (drift_keys > 0 || freeze_override == 1 ? 3 : 4))));
 fn om_gov_maint_freeze(in_window:int, change_risk:int, emergency_fix:int, approval_ok:int, quorum_ok:int, rollback_ok:int) -> int =
-om_is_bool(in_window) == 0 || om_in_range(change_risk, 0, 3) == 0 ||
-om_is_bool(emergency_fix) == 0 || om_is_bool(approval_ok) == 0 ||
-om_is_bool(quorum_ok) == 0 || om_is_bool(rollback_ok) == 0 ? -1 :
+std_is_bool(in_window) == 0 || std_in_range(change_risk, 0, 3) == 0 ||
+std_is_bool(emergency_fix) == 0 || std_is_bool(approval_ok) == 0 ||
+std_is_bool(quorum_ok) == 0 || std_is_bool(rollback_ok) == 0 ? -1 :
 (in_window == 1 && emergency_fix == 0 && change_risk >= 2 ? 0 :
 (change_risk >= 2 && (rollback_ok == 0 || quorum_ok == 0) ? 1 :
 (in_window == 1 && approval_ok == 0 ? 2 :
 (emergency_fix == 1 || change_risk == 1 ? 3 : 4))));
 fn om_gov_queue_backpressure(depth:int, max_depth:int, producer_prio:int, drop_ok:int, lag_ms:int, max_lag_ms:int) -> int =
-depth < 0 || max_depth <= 0 || om_in_range(producer_prio, 0, 3) == 0 ||
-om_is_bool(drop_ok) == 0 || lag_ms < 0 || max_lag_ms <= 0 ? -1 :
+depth < 0 || max_depth <= 0 || std_in_range(producer_prio, 0, 3) == 0 ||
+std_is_bool(drop_ok) == 0 || lag_ms < 0 || max_lag_ms <= 0 ? -1 :
 (depth >= max_depth && producer_prio <= 1 && drop_ok == 1 ? 0 :
 (depth >= max_depth || (lag_ms > max_lag_ms && producer_prio == 0) ? 1 :
 (depth * 4 >= max_depth * 3 || lag_ms >= max_lag_ms ? 2 :
 (depth * 2 >= max_depth ? 3 : 4))));
 fn om_gov_artifact_provenance(sig_ok:int, sbom_ok:int, det_match:int, slsa_level:int, revoked:int, prod_target:int) -> int =
-om_is_bool(sig_ok) == 0 || om_is_bool(sbom_ok) == 0 || om_is_bool(det_match) == 0 ||
-om_in_range(slsa_level, 0, 4) == 0 || om_is_bool(revoked) == 0 || om_is_bool(prod_target) == 0 ? -1 :
+std_is_bool(sig_ok) == 0 || std_is_bool(sbom_ok) == 0 || std_is_bool(det_match) == 0 ||
+std_in_range(slsa_level, 0, 4) == 0 || std_is_bool(revoked) == 0 || std_is_bool(prod_target) == 0 ? -1 :
 (revoked == 1 || sig_ok == 0 ? 0 :
 (prod_target == 1 && (det_match == 0 || sbom_ok == 0) ? 1 :
 (prod_target == 1 && slsa_level < 2 ? 2 :
 (sbom_ok == 0 || det_match == 0 || slsa_level < 2 ? 3 : 4))));
 fn om_gov_auto_rollback_trigger(err_spike_bp:int, crash_loop:int, soak_min:int, min_soak_min:int, prev_ver_ok:int, manual_hold:int) -> int =
-om_in_range(err_spike_bp, 0, 10000) == 0 || crash_loop < 0 || soak_min < 0 ||
-min_soak_min <= 0 || om_is_bool(prev_ver_ok) == 0 || om_is_bool(manual_hold) == 0 ? -1 :
+std_in_range(err_spike_bp, 0, 10000) == 0 || crash_loop < 0 || soak_min < 0 ||
+min_soak_min <= 0 || std_is_bool(prev_ver_ok) == 0 || std_is_bool(manual_hold) == 0 ? -1 :
 (manual_hold == 0 && prev_ver_ok == 1 && (crash_loop >= 3 || err_spike_bp >= 300) ? 0 :
 (crash_loop >= 3 || err_spike_bp >= 300 ? 1 :
 (soak_min < min_soak_min && err_spike_bp >= 100 ? 2 :
 (err_spike_bp >= 50 || crash_loop >= 1 ? 3 : 4))));
 fn om_gov_op_fin_limit(op_cost:int, spent:int, cap:int, approval_ok:int, critical_op:int, override_ok:int) -> int =
-op_cost < 0 || spent < 0 || cap <= 0 || om_is_bool(approval_ok) == 0 ||
-om_is_bool(critical_op) == 0 || om_is_bool(override_ok) == 0 ? -1 :
+op_cost < 0 || spent < 0 || cap <= 0 || std_is_bool(approval_ok) == 0 ||
+std_is_bool(critical_op) == 0 || std_is_bool(override_ok) == 0 ? -1 :
 (spent + op_cost > cap && override_ok == 0 ? 0 :
 (spent + op_cost > cap || (op_cost * 5 > cap && approval_ok == 0) ? 1 :
 (spent * 10 >= cap * 9 && critical_op == 0 ? 2 :
 (spent * 4 >= cap * 3 || override_ok == 1 ? 3 : 4))));
 fn om_gov_retry_storm_guard(retry_pct:int, fanout:int, idempotent:int, jitter_ok:int, budget_pct:int, circuit_open:int) -> int =
-om_in_range(retry_pct, 0, 100) == 0 || fanout < 1 || om_is_bool(idempotent) == 0 ||
-om_is_bool(jitter_ok) == 0 || om_in_range(budget_pct, 0, 100) == 0 || om_is_bool(circuit_open) == 0 ? -1 :
+std_in_range(retry_pct, 0, 100) == 0 || fanout < 1 || std_is_bool(idempotent) == 0 ||
+std_is_bool(jitter_ok) == 0 || std_in_range(budget_pct, 0, 100) == 0 || std_is_bool(circuit_open) == 0 ? -1 :
 (circuit_open == 1 || (idempotent == 0 && retry_pct >= 10) ? 0 :
 (retry_pct >= 40 || (fanout >= 5 && jitter_ok == 0) ? 1 :
 (retry_pct >= 20 || budget_pct >= 80 ? 2 :
 (jitter_ok == 0 || fanout >= 3 ? 3 : 4))));
 fn om_gov_rbac_scope(role_lvl:int, req_lvl:int, scope_match:int, mfa_ok:int, prod_write:int, breakglass:int) -> int =
-om_in_range(role_lvl, 0, 4) == 0 || om_in_range(req_lvl, 0, 4) == 0 ||
-om_is_bool(scope_match) == 0 || om_is_bool(mfa_ok) == 0 ||
-om_is_bool(prod_write) == 0 || om_is_bool(breakglass) == 0 ? -1 :
+std_in_range(role_lvl, 0, 4) == 0 || std_in_range(req_lvl, 0, 4) == 0 ||
+std_is_bool(scope_match) == 0 || std_is_bool(mfa_ok) == 0 ||
+std_is_bool(prod_write) == 0 || std_is_bool(breakglass) == 0 ? -1 :
 (scope_match == 0 || (prod_write == 1 && mfa_ok == 0) ? 0 :
 (role_lvl < req_lvl && breakglass == 0 ? 1 :
 (role_lvl < req_lvl && breakglass == 1 ? 2 :
 (prod_write == 1 || breakglass == 1 ? 3 : 4))));
 fn om_gov_sla_window_audit(elapsed_min:int, target_min:int, breach_count:int, waiver_ok:int, crit_cust:int, escalated:int) -> int =
 elapsed_min < 0 || target_min <= 0 || breach_count < 0 ||
-om_is_bool(waiver_ok) == 0 || om_is_bool(crit_cust) == 0 || om_is_bool(escalated) == 0 ? -1 :
+std_is_bool(waiver_ok) == 0 || std_is_bool(crit_cust) == 0 || std_is_bool(escalated) == 0 ? -1 :
 (elapsed_min > target_min && crit_cust == 1 && escalated == 0 ? 0 :
 (elapsed_min > target_min && waiver_ok == 0 ? 1 :
 (breach_count >= 3 || (elapsed_min > target_min && waiver_ok == 1) ? 2 :
 (elapsed_min * 5 >= target_min * 4 || breach_count >= 1 ? 3 : 4))));
 fn om_gov_idemp_dedup(key_seen:int, payload_match:int, age_sec:int, ttl_sec:int, in_flight:int, force_replay:int) -> int =
-om_is_bool(key_seen) == 0 || om_is_bool(payload_match) == 0 || age_sec < 0 ||
-ttl_sec <= 0 || om_is_bool(in_flight) == 0 || om_is_bool(force_replay) == 0 ? -1 :
+std_is_bool(key_seen) == 0 || std_is_bool(payload_match) == 0 || age_sec < 0 ||
+ttl_sec <= 0 || std_is_bool(in_flight) == 0 || std_is_bool(force_replay) == 0 ? -1 :
 (key_seen == 1 && payload_match == 0 && age_sec <= ttl_sec ? 0 :
 (key_seen == 1 && in_flight == 1 ? 1 :
 (key_seen == 1 && payload_match == 1 && age_sec <= ttl_sec && force_replay == 0 ? 2 :
 (key_seen == 1 ? 3 : 4))));
 fn om_gov_saga_compensate(step_idx:int, failed_step:int, comp_ready:int, retries_left:int, irreversible:int, audit_ok:int) -> int =
-step_idx < 0 || failed_step < 0 || om_is_bool(comp_ready) == 0 ||
-retries_left < 0 || om_is_bool(irreversible) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+step_idx < 0 || failed_step < 0 || std_is_bool(comp_ready) == 0 ||
+retries_left < 0 || std_is_bool(irreversible) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (failed_step > 0 && (irreversible == 1 || comp_ready == 0) ? 0 :
 (failed_step > 0 && retries_left == 0 ? 1 :
 (failed_step > 0 && retries_left > 0 ? 2 :
 (audit_ok == 0 || step_idx > 0 ? 3 : 4))));
 fn om_gov_quorum_confirm(acks:int, needed:int, total:int, self_approved:int, veto_cast:int, crit_op:int) -> int =
-acks < 0 || needed < 1 || total < 1 || om_is_bool(self_approved) == 0 ||
-om_is_bool(veto_cast) == 0 || om_is_bool(crit_op) == 0 ? -1 :
+acks < 0 || needed < 1 || total < 1 || std_is_bool(self_approved) == 0 ||
+std_is_bool(veto_cast) == 0 || std_is_bool(crit_op) == 0 ? -1 :
 (veto_cast == 1 || (crit_op == 1 && self_approved == 1) ? 0 :
 (acks < needed && total < needed ? 1 :
 (acks < needed ? 2 :
 (self_approved == 1 ? 3 : 4))));
 fn om_gov_adaptive_timeout(elapsed_ms:int, budget_ms:int, hops_left:int, p95_ms:int, deadline_strict:int, reserve_ok:int) -> int =
 elapsed_ms < 0 || budget_ms <= 0 || hops_left < 0 || p95_ms < 0 ||
-om_is_bool(deadline_strict) == 0 || om_is_bool(reserve_ok) == 0 ? -1 :
+std_is_bool(deadline_strict) == 0 || std_is_bool(reserve_ok) == 0 ? -1 :
 (elapsed_ms >= budget_ms ? 0 :
 (deadline_strict == 1 && elapsed_ms + hops_left * p95_ms > budget_ms ? 1 :
 (elapsed_ms * 4 >= budget_ms * 3 && reserve_ok == 0 ? 2 :
 (elapsed_ms * 4 >= budget_ms * 3 || hops_left * p95_ms >= budget_ms ? 3 : 4))));
 fn om_gov_cache_tier_policy(hit_pct:int, hot_used_pct:int, age_sec:int, access_cnt:int, ttl_sec:int, pinned:int) -> int =
 hit_pct < 0 || hit_pct > 100 || hot_used_pct < 0 || hot_used_pct > 100 ||
-age_sec < 0 || access_cnt < 0 || ttl_sec <= 0 || om_is_bool(pinned) == 0 ? -1 :
+age_sec < 0 || access_cnt < 0 || ttl_sec <= 0 || std_is_bool(pinned) == 0 ? -1 :
 (pinned == 1 ? 4 :
 (age_sec >= ttl_sec ? 0 :
 (hot_used_pct >= 90 && access_cnt < 3 ? 1 :
@@ -379,7 +375,7 @@ age_sec < 0 || access_cnt < 0 || ttl_sec <= 0 || om_is_bool(pinned) == 0 ? -1 :
 (age_sec * 2 >= ttl_sec ? 3 : 4))))));
 fn om_gov_priority_evict(queue_pct:int, task_prio:int, wait_sec:int, retries:int, is_preemptible:int, active_p0:int) -> int =
 queue_pct < 0 || queue_pct > 100 || task_prio < 0 || task_prio > 3 ||
-wait_sec < 0 || retries < 0 || om_is_bool(is_preemptible) == 0 || active_p0 < 0 ? -1 :
+wait_sec < 0 || retries < 0 || std_is_bool(is_preemptible) == 0 || active_p0 < 0 ? -1 :
 (task_prio == 0 && is_preemptible == 0 ? 4 :
 (queue_pct >= 95 && task_prio >= 2 && is_preemptible == 1 ? 0 :
 (active_p0 > 0 && task_prio == 3 && is_preemptible == 1 ? 1 :
@@ -387,7 +383,7 @@ wait_sec < 0 || retries < 0 || om_is_bool(is_preemptible) == 0 || active_p0 < 0 
 (queue_pct >= 80 && wait_sec >= 300 && task_prio >= 2 ? 3 : 4)))));
 fn om_gov_clock_skew_guard(skew_ms:int, max_skew_ms:int, drift_rate_ppm:int, quorum_synced:int, lease_rem_ms:int, write_critical:int) -> int =
 skew_ms < 0 || max_skew_ms <= 0 || drift_rate_ppm < 0 ||
-om_is_bool(quorum_synced) == 0 || lease_rem_ms < 0 || om_is_bool(write_critical) == 0 ? -1 :
+std_is_bool(quorum_synced) == 0 || lease_rem_ms < 0 || std_is_bool(write_critical) == 0 ? -1 :
 (quorum_synced == 0 && write_critical == 1 ? 0 :
 (skew_ms >= max_skew_ms * 2 ? 0 :
 (skew_ms >= max_skew_ms ? 1 :
@@ -395,7 +391,7 @@ om_is_bool(quorum_synced) == 0 || lease_rem_ms < 0 || om_is_bool(write_critical)
 (drift_rate_ppm >= 500 ? 2 :
 (skew_ms * 4 >= max_skew_ms * 3 ? 3 : 4))))));
 fn om_gov_artifact_checkpoint_audit(hash_ok:int, sig_ok:int, det_ok:int, size_delta_pct:int, age_sec:int, max_age_sec:int) -> int =
-om_is_bool(hash_ok) == 0 || om_is_bool(sig_ok) == 0 || om_is_bool(det_ok) == 0 ||
+std_is_bool(hash_ok) == 0 || std_is_bool(sig_ok) == 0 || std_is_bool(det_ok) == 0 ||
 size_delta_pct < 0 || size_delta_pct > 1000 || age_sec < 0 || max_age_sec <= 0 ? -1 :
 (hash_ok == 0 || sig_ok == 0 ? 0 :
 (det_ok == 0 ? 1 :
@@ -403,7 +399,7 @@ size_delta_pct < 0 || size_delta_pct > 1000 || age_sec < 0 || max_age_sec <= 0 ?
 (size_delta_pct > 25 ? 3 : 4))));
 fn om_gov_notify_channel_quota(sent_cnt:int, quota_limit:int, severity:int, channel_healthy:int, burst_window_sec:int, override_p0:int) -> int =
 sent_cnt < 0 || quota_limit <= 0 || severity < 0 || severity > 3 ||
-om_is_bool(channel_healthy) == 0 || burst_window_sec < 0 || om_is_bool(override_p0) == 0 ? -1 :
+std_is_bool(channel_healthy) == 0 || burst_window_sec < 0 || std_is_bool(override_p0) == 0 ? -1 :
 (channel_healthy == 0 && severity > 0 ? 0 :
 (override_p0 == 1 && severity == 0 ? 4 :
 (sent_cnt >= quota_limit && severity >= 2 ? 0 :
@@ -411,7 +407,7 @@ om_is_bool(channel_healthy) == 0 || burst_window_sec < 0 || om_is_bool(override_
 (sent_cnt * 10 >= quota_limit * 9 && burst_window_sec < 60 ? 2 :
 (sent_cnt * 5 >= quota_limit * 4 ? 3 : 4))))));
 fn om_gov_event_fingerprint_dedup(fp_match:int, age_sec:int, dedup_ttl_sec:int, repeat_cnt:int, max_repeats:int, severity:int) -> int =
-om_is_bool(fp_match) == 0 || age_sec < 0 || dedup_ttl_sec <= 0 ||
+std_is_bool(fp_match) == 0 || age_sec < 0 || dedup_ttl_sec <= 0 ||
 repeat_cnt < 0 || max_repeats <= 0 || severity < 0 || severity > 3 ? -1 :
 (fp_match == 0 ? 4 :
 (age_sec > dedup_ttl_sec ? 4 :
@@ -420,7 +416,7 @@ repeat_cnt < 0 || max_repeats <= 0 || severity < 0 || severity > 3 ? -1 :
 (age_sec * 4 <= dedup_ttl_sec ? 1 : 2)))));
 fn om_gov_queue_graceful_degrade(depth_pct:int, err_pct:int, lag_sec:int, max_lag_sec:int, has_fallback:int, is_critical:int) -> int =
 depth_pct < 0 || depth_pct > 100 || err_pct < 0 || err_pct > 100 ||
-lag_sec < 0 || max_lag_sec <= 0 || om_is_bool(has_fallback) == 0 || om_is_bool(is_critical) == 0 ? -1 :
+lag_sec < 0 || max_lag_sec <= 0 || std_is_bool(has_fallback) == 0 || std_is_bool(is_critical) == 0 ? -1 :
 (depth_pct >= 95 && is_critical == 0 ? 0 :
 (err_pct >= 50 && has_fallback == 1 ? 1 :
 (err_pct >= 50 && is_critical == 0 ? 0 :
@@ -428,8 +424,8 @@ lag_sec < 0 || max_lag_sec <= 0 || om_is_bool(has_fallback) == 0 || om_is_bool(i
 (depth_pct >= 80 || lag_sec >= max_lag_sec ? 2 :
 (depth_pct >= 65 || err_pct >= 15 ? 3 : 4))))));
 fn om_gov_backup_window_audit(in_window:int, last_ok_age_min:int, rpo_min:int, verify_ok:int, size_ok:int, locked_ok:int) -> int =
-om_is_bool(in_window) == 0 || last_ok_age_min < 0 || rpo_min <= 0 ||
-om_is_bool(verify_ok) == 0 || om_is_bool(size_ok) == 0 || om_is_bool(locked_ok) == 0 ? -1 :
+std_is_bool(in_window) == 0 || last_ok_age_min < 0 || rpo_min <= 0 ||
+std_is_bool(verify_ok) == 0 || std_is_bool(size_ok) == 0 || std_is_bool(locked_ok) == 0 ? -1 :
 (verify_ok == 0 || size_ok == 0 ? 0 :
 (locked_ok == 0 ? 1 :
 (last_ok_age_min > rpo_min * 2 ? 1 :
@@ -437,16 +433,16 @@ om_is_bool(verify_ok) == 0 || om_is_bool(size_ok) == 0 || om_is_bool(locked_ok) 
 (in_window == 0 ? 3 : 4)))));
 fn om_gov_task_recursion_limit(depth:int, max_depth:int, fanout:int, max_fanout:int, cycle_detected:int, is_critical:int) -> int =
 depth < 0 || max_depth <= 0 || fanout < 0 || max_fanout <= 0 ||
-om_is_bool(cycle_detected) == 0 || om_is_bool(is_critical) == 0 ? -1 :
+std_is_bool(cycle_detected) == 0 || std_is_bool(is_critical) == 0 ? -1 :
 (cycle_detected == 1 ? 0 :
 (depth > max_depth ? 0 :
 (depth == max_depth && is_critical == 0 ? 1 :
 (fanout > max_fanout ? 2 :
 (depth * 5 >= max_depth * 4 ? 3 : 4)))));
 fn om_gov_safe_export_mask(has_secret:int, pii_level:int, mask_applied:int, dest_external:int, approval_ok:int, size_mb:int) -> int =
-om_is_bool(has_secret) == 0 || pii_level < 0 || pii_level > 3 ||
-om_is_bool(mask_applied) == 0 || om_is_bool(dest_external) == 0 ||
-om_is_bool(approval_ok) == 0 || size_mb < 0 ? -1 :
+std_is_bool(has_secret) == 0 || pii_level < 0 || pii_level > 3 ||
+std_is_bool(mask_applied) == 0 || std_is_bool(dest_external) == 0 ||
+std_is_bool(approval_ok) == 0 || size_mb < 0 ? -1 :
 (has_secret == 1 ? 0 :
 (pii_level == 3 && dest_external == 1 && mask_applied == 0 ? 0 :
 (pii_level >= 2 && mask_applied == 0 ? 1 :
@@ -455,14 +451,14 @@ om_is_bool(approval_ok) == 0 || size_mb < 0 ? -1 :
 (dest_external == 1 && pii_level >= 1 ? 3 : 4))))));
 fn om_gov_role_quorum_rotate(approvals:int, required:int, active_sessions:int, target_priv_level:int, overlap_sec:int, revoked_old:int) -> int =
 approvals < 0 || required <= 0 || active_sessions < 0 ||
-target_priv_level < 0 || target_priv_level > 3 || overlap_sec < 0 || om_is_bool(revoked_old) == 0 ? -1 :
+target_priv_level < 0 || target_priv_level > 3 || overlap_sec < 0 || std_is_bool(revoked_old) == 0 ? -1 :
 (approvals < required ? 0 :
 (target_priv_level == 3 && active_sessions > 0 && overlap_sec == 0 ? 1 :
 (revoked_old == 0 && overlap_sec > 3600 ? 2 :
 (revoked_old == 0 ? 3 : 4))));
 fn om_gov_log_integrity_audit(chain_ok:int, seq_gap:int, clock_mono_ok:int, sig_ok:int, age_min:int, max_age_min:int) -> int =
-om_is_bool(chain_ok) == 0 || seq_gap < 0 || om_is_bool(clock_mono_ok) == 0 ||
-om_is_bool(sig_ok) == 0 || age_min < 0 || max_age_min <= 0 ? -1 :
+std_is_bool(chain_ok) == 0 || seq_gap < 0 || std_is_bool(clock_mono_ok) == 0 ||
+std_is_bool(sig_ok) == 0 || age_min < 0 || max_age_min <= 0 ? -1 :
 (chain_ok == 0 || sig_ok == 0 ? 0 :
 (seq_gap > 0 ? 1 :
 (clock_mono_ok == 0 ? 1 :
@@ -470,7 +466,7 @@ om_is_bool(sig_ok) == 0 || age_min < 0 || max_age_min <= 0 ? -1 :
 (age_min > max_age_min ? 3 : 4)))));
 fn om_gov_nested_tx_rollback(tx_depth:int, max_tx_depth:int, savepoints:int, rollback_req:int, lock_wait_ms:int, max_lock_ms:int) -> int =
 tx_depth < 0 || max_tx_depth <= 0 || savepoints < 0 ||
-om_is_bool(rollback_req) == 0 || lock_wait_ms < 0 || max_lock_ms <= 0 ? -1 :
+std_is_bool(rollback_req) == 0 || lock_wait_ms < 0 || max_lock_ms <= 0 ? -1 :
 (tx_depth > max_tx_depth ? 0 :
 (rollback_req == 1 && savepoints == 0 ? 0 :
 (rollback_req == 1 && savepoints > 0 ? 1 :
@@ -478,17 +474,17 @@ om_is_bool(rollback_req) == 0 || lock_wait_ms < 0 || max_lock_ms <= 0 ? -1 :
 (lock_wait_ms >= max_lock_ms ? 2 :
 (tx_depth * 5 >= max_tx_depth * 4 ? 3 : 4))))));
 fn om_gov_maint_freeze_v2(in_freeze:int, op_class:int, has_breakglass:int, quorum_ok:int, remaining_min:int, rollback_ready:int) -> int =
-om_is_bool(in_freeze) == 0 || op_class < 0 || op_class > 3 ||
-om_is_bool(has_breakglass) == 0 || om_is_bool(quorum_ok) == 0 ||
-remaining_min < 0 || om_is_bool(rollback_ready) == 0 ? -1 :
+std_is_bool(in_freeze) == 0 || op_class < 0 || op_class > 3 ||
+std_is_bool(has_breakglass) == 0 || std_is_bool(quorum_ok) == 0 ||
+remaining_min < 0 || std_is_bool(rollback_ready) == 0 ? -1 :
 (in_freeze == 0 ? 4 :
 (op_class == 0 && has_breakglass == 1 && quorum_ok == 1 && rollback_ready == 1 ? 3 :
 (op_class >= 2 ? 0 :
 (rollback_ready == 0 ? 0 :
 (has_breakglass == 1 && quorum_ok == 0 ? 1 : 2)))));
 fn om_gov_access_policy_sig(sig_valid:int, key_revoked:int, policy_age_min:int, max_age_min:int, epoch_match:int, quorum_signed:int) -> int =
-om_is_bool(sig_valid) == 0 || om_is_bool(key_revoked) == 0 ||
-policy_age_min < 0 || max_age_min <= 0 || om_is_bool(epoch_match) == 0 || om_is_bool(quorum_signed) == 0 ? -1 :
+std_is_bool(sig_valid) == 0 || std_is_bool(key_revoked) == 0 ||
+policy_age_min < 0 || max_age_min <= 0 || std_is_bool(epoch_match) == 0 || std_is_bool(quorum_signed) == 0 ? -1 :
 (sig_valid == 0 || key_revoked == 1 ? 0 :
 (epoch_match == 0 ? 1 :
 (policy_age_min > max_age_min * 2 ? 1 :
@@ -504,7 +500,7 @@ max_err_pct < 0 || max_err_pct > 100 || timeout_cnt < 0 || sample_cnt <= 0 ? -1 
 (p95_ms * 5 >= sla_ms * 4 ? 3 : 4)))));
 fn om_gov_worker_parallel_quota(active_cnt:int, max_workers:int, tenant_cnt:int, tenant_cap:int, prio:int, burst_ok:int) -> int =
 active_cnt < 0 || max_workers <= 0 || tenant_cnt < 0 || tenant_cap <= 0 ||
-prio < 0 || prio > 3 || om_is_bool(burst_ok) == 0 ? -1 :
+prio < 0 || prio > 3 || std_is_bool(burst_ok) == 0 ? -1 :
 (active_cnt >= max_workers && prio > 0 ? 0 :
 (active_cnt >= max_workers && burst_ok == 0 ? 0 :
 (tenant_cnt >= tenant_cap && prio >= 2 ? 0 :
@@ -512,16 +508,16 @@ prio < 0 || prio > 3 || om_is_bool(burst_ok) == 0 ? -1 :
 (active_cnt * 10 >= max_workers * 9 ? 2 :
 (active_cnt * 5 >= max_workers * 4 ? 3 : 4))))));
 fn om_gov_task_dep_cycle_guard(has_self_loop:int, back_edge_cnt:int, visited_pct:int, dag_depth:int, max_depth:int, override_ok:int) -> int =
-om_is_bool(has_self_loop) == 0 || back_edge_cnt < 0 || visited_pct < 0 || visited_pct > 100 ||
-dag_depth < 0 || max_depth <= 0 || om_is_bool(override_ok) == 0 ? -1 :
+std_is_bool(has_self_loop) == 0 || back_edge_cnt < 0 || visited_pct < 0 || visited_pct > 100 ||
+dag_depth < 0 || max_depth <= 0 || std_is_bool(override_ok) == 0 ? -1 :
 (has_self_loop == 1 ? 0 :
 (back_edge_cnt > 0 ? 0 :
 (visited_pct < 100 && override_ok == 0 ? 1 :
 (dag_depth > max_depth ? 2 :
 (dag_depth * 5 >= max_depth * 4 ? 3 : 4)))));
 fn om_gov_artifact_ttl_policy(age_days:int, ttl_days:int, pinned:int, legal_hold:int, size_gb:int, max_gb:int) -> int =
-age_days < 0 || ttl_days <= 0 || om_is_bool(pinned) == 0 ||
-om_is_bool(legal_hold) == 0 || size_gb < 0 || max_gb <= 0 ? -1 :
+age_days < 0 || ttl_days <= 0 || std_is_bool(pinned) == 0 ||
+std_is_bool(legal_hold) == 0 || size_gb < 0 || max_gb <= 0 ? -1 :
 (legal_hold == 1 ? 4 :
 (pinned == 1 ? 4 :
 (age_days >= ttl_days ? 0 :
@@ -529,15 +525,15 @@ om_is_bool(legal_hold) == 0 || size_gb < 0 || max_gb <= 0 ? -1 :
 (size_gb > max_gb ? 2 :
 (age_days * 5 >= ttl_days * 4 ? 3 : 4))))));
 fn om_gov_decision_trace_audit(has_parent:int, has_actor:int, has_reason:int, has_ts:int, clock_ok:int, sig_ok:int) -> int =
-om_is_bool(has_parent) == 0 || om_is_bool(has_actor) == 0 || om_is_bool(has_reason) == 0 ||
-om_is_bool(has_ts) == 0 || om_is_bool(clock_ok) == 0 || om_is_bool(sig_ok) == 0 ? -1 :
+std_is_bool(has_parent) == 0 || std_is_bool(has_actor) == 0 || std_is_bool(has_reason) == 0 ||
+std_is_bool(has_ts) == 0 || std_is_bool(clock_ok) == 0 || std_is_bool(sig_ok) == 0 ? -1 :
 (has_actor == 0 || sig_ok == 0 ? 0 :
 (has_reason == 0 || has_ts == 0 ? 1 :
 (clock_ok == 0 ? 2 :
 (has_parent == 0 ? 3 : 4))));
 fn om_gov_cascade_retry_guard(retry_pct:int, hop_depth:int, max_hops:int, err_pct:int, breaker_open:int, jitter_ok:int) -> int =
 retry_pct < 0 || retry_pct > 100 || hop_depth < 0 || max_hops <= 0 ||
-err_pct < 0 || err_pct > 100 || om_is_bool(breaker_open) == 0 || om_is_bool(jitter_ok) == 0 ? -1 :
+err_pct < 0 || err_pct > 100 || std_is_bool(breaker_open) == 0 || std_is_bool(jitter_ok) == 0 ? -1 :
 (breaker_open == 1 ? 0 :
 (hop_depth > max_hops ? 0 :
 (retry_pct >= 50 && err_pct >= 30 ? 0 :
@@ -546,7 +542,7 @@ err_pct < 0 || err_pct > 100 || om_is_bool(breaker_open) == 0 || om_is_bool(jitt
 (retry_pct >= 15 ? 3 : 4))))));
 fn om_gov_api_budget_window(used_calls:int, budget_limit:int, elapsed_pct:int, prio:int, burst_ok:int, cached_avail:int) -> int =
 used_calls < 0 || budget_limit <= 0 || elapsed_pct < 0 || elapsed_pct > 100 ||
-prio < 0 || prio > 3 || om_is_bool(burst_ok) == 0 || om_is_bool(cached_avail) == 0 ? -1 :
+prio < 0 || prio > 3 || std_is_bool(burst_ok) == 0 || std_is_bool(cached_avail) == 0 ? -1 :
 (used_calls >= budget_limit && prio >= 2 ? 0 :
 (used_calls >= budget_limit && cached_avail == 1 ? 1 :
 (used_calls >= budget_limit && burst_ok == 0 ? 0 :
@@ -554,8 +550,8 @@ prio < 0 || prio > 3 || om_is_bool(burst_ok) == 0 || om_is_bool(cached_avail) ==
 (used_calls * 10 >= budget_limit * 9 ? 2 :
 (used_calls * 5 >= budget_limit * 4 ? 3 : 4))))));
 fn om_gov_state_snapshot_audit(checksum_ok:int, version_match:int, age_min:int, max_age_min:int, wal_gap:int, replicas_ok:int) -> int =
-om_is_bool(checksum_ok) == 0 || om_is_bool(version_match) == 0 ||
-age_min < 0 || max_age_min <= 0 || wal_gap < 0 || om_is_bool(replicas_ok) == 0 ? -1 :
+std_is_bool(checksum_ok) == 0 || std_is_bool(version_match) == 0 ||
+age_min < 0 || max_age_min <= 0 || wal_gap < 0 || std_is_bool(replicas_ok) == 0 ? -1 :
 (checksum_ok == 0 ? 0 :
 (version_match == 0 ? 0 :
 (wal_gap > 0 ? 1 :
@@ -572,8 +568,8 @@ inversion_cnt < 0 || starved_cnt < 0 ? -1 :
 (starved_cnt > 0 ? 3 : 4)))));
 fn om_gov_policy_drift_guard(hash_match:int, drift_count:int, max_drift:int, age_min:int, max_age_min:int, auto_heal:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(hash_match) == 0 || drift_count < 0 || max_drift <= 0 ||
-age_min < 0 || max_age_min <= 0 || om_is_bool(auto_heal) == 0 ? -1 :
+std_is_bool(hash_match) == 0 || drift_count < 0 || max_drift <= 0 ||
+age_min < 0 || max_age_min <= 0 || std_is_bool(auto_heal) == 0 ? -1 :
 (hash_match == 0 && auto_heal == 0 ? 0 :
 (drift_count > max_drift ? 0 :
 (hash_match == 0 && auto_heal == 1 ? 1 :
@@ -583,7 +579,7 @@ age_min < 0 || max_age_min <= 0 || om_is_bool(auto_heal) == 0 ? -1 :
 fn om_gov_webhook_rate_guard(sent_rpm:int, limit_rpm:int, err_pct:int, prio:int, endpoint_ok:int, burst_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 sent_rpm < 0 || limit_rpm <= 0 || err_pct < 0 || err_pct > 100 ||
-prio < 0 || prio > 3 || om_is_bool(endpoint_ok) == 0 || om_is_bool(burst_ok) == 0 ? -1 :
+prio < 0 || prio > 3 || std_is_bool(endpoint_ok) == 0 || std_is_bool(burst_ok) == 0 ? -1 :
 (endpoint_ok == 0 && prio > 0 ? 0 :
 (sent_rpm >= limit_rpm && prio >= 2 ? 0 :
 (sent_rpm >= limit_rpm && burst_ok == 0 ? 1 :
@@ -593,7 +589,7 @@ prio < 0 || prio > 3 || om_is_bool(endpoint_ok) == 0 || om_is_bool(burst_ok) == 
 fn om_gov_worker_quorum_drain(healthy_cnt:int, min_quorum:int, inflight_cnt:int, drain_req:int, max_wait_s:int, elapsed_s:int) -> int
 ensures (result >= -1 && result <= 4) =
 healthy_cnt < 0 || min_quorum <= 0 || inflight_cnt < 0 ||
-om_is_bool(drain_req) == 0 || max_wait_s <= 0 || elapsed_s < 0 ? -1 :
+std_is_bool(drain_req) == 0 || max_wait_s <= 0 || elapsed_s < 0 ? -1 :
 (drain_req == 0 ? 4 :
 (healthy_cnt <= min_quorum ? 0 :
 (inflight_cnt > 0 && elapsed_s < max_wait_s ? 1 :
@@ -601,8 +597,8 @@ om_is_bool(drain_req) == 0 || max_wait_s <= 0 || elapsed_s < 0 ? -1 :
 (healthy_cnt == min_quorum + 1 ? 3 : 4)))));
 fn om_gov_signing_key_freshness_audit(age_days:int, max_days:int, revoked:int, alg_ok:int, backup_ready:int, overlap_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
-age_days < 0 || max_days <= 0 || om_is_bool(revoked) == 0 ||
-om_is_bool(alg_ok) == 0 || om_is_bool(backup_ready) == 0 || om_is_bool(overlap_ok) == 0 ? -1 :
+age_days < 0 || max_days <= 0 || std_is_bool(revoked) == 0 ||
+std_is_bool(alg_ok) == 0 || std_is_bool(backup_ready) == 0 || std_is_bool(overlap_ok) == 0 ? -1 :
 (revoked == 1 || alg_ok == 0 ? 0 :
 (age_days > max_days ? 0 :
 (backup_ready == 0 ? 1 :
@@ -612,7 +608,7 @@ om_is_bool(alg_ok) == 0 || om_is_bool(backup_ready) == 0 || om_is_bool(overlap_o
 fn om_gov_tenant_quota_burst(used_pct:int, burst_pct:int, grace_ok:int, tenant_prio:int, queue_depth:int, max_queue:int) -> int
 ensures (result >= -1 && result <= 4) =
 used_pct < 0 || used_pct > 200 || burst_pct <= 0 || burst_pct > 200 ||
-om_is_bool(grace_ok) == 0 || tenant_prio < 0 || tenant_prio > 3 ||
+std_is_bool(grace_ok) == 0 || tenant_prio < 0 || tenant_prio > 3 ||
 queue_depth < 0 || max_queue <= 0 ? -1 :
 (used_pct > burst_pct && grace_ok == 0 ? 0 :
 (queue_depth > max_queue && tenant_prio >= 2 ? 0 :
@@ -623,7 +619,7 @@ queue_depth < 0 || max_queue <= 0 ? -1 :
 fn om_gov_artifact_compaction_guard(frag_cnt:int, max_frag:int, dead_pct:int, free_pct:int, io_busy:int, window_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 frag_cnt < 0 || max_frag <= 0 || dead_pct < 0 || dead_pct > 100 ||
-free_pct < 0 || free_pct > 100 || om_is_bool(io_busy) == 0 || om_is_bool(window_ok) == 0 ? -1 :
+free_pct < 0 || free_pct > 100 || std_is_bool(io_busy) == 0 || std_is_bool(window_ok) == 0 ? -1 :
 (free_pct < 10 && io_busy == 1 ? 0 :
 (frag_cnt > max_frag && dead_pct >= 50 ? 1 :
 (free_pct < 20 && window_ok == 1 ? 1 :
@@ -632,7 +628,7 @@ free_pct < 0 || free_pct > 100 || om_is_bool(io_busy) == 0 || om_is_bool(window_
 fn om_gov_incident_escalation_gate(sev:int, ack_min:int, sla_min:int, responders:int, min_resp:int, auto_page:int) -> int
 ensures (result >= -1 && result <= 4) =
 sev < 1 || sev > 4 || ack_min < 0 || sla_min <= 0 ||
-responders < 0 || min_resp <= 0 || om_is_bool(auto_page) == 0 ? -1 :
+responders < 0 || min_resp <= 0 || std_is_bool(auto_page) == 0 ? -1 :
 (sev == 1 && ack_min > sla_min ? 0 :
 (sev == 1 && responders < min_resp ? 0 :
 (sev <= 2 && ack_min > sla_min && auto_page == 1 ? 1 :
@@ -641,8 +637,8 @@ responders < 0 || min_resp <= 0 || om_is_bool(auto_page) == 0 ? -1 :
 (ack_min * 5 >= sla_min * 4 ? 3 : 4))))));
 fn om_gov_config_rollback_audit(chk_ok:int, canary_ok:int, revert_depth:int, max_depth:int, approvals:int, freeze_on:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(chk_ok) == 0 || om_is_bool(canary_ok) == 0 || revert_depth < 0 ||
-max_depth <= 0 || approvals < 0 || om_is_bool(freeze_on) == 0 ? -1 :
+std_is_bool(chk_ok) == 0 || std_is_bool(canary_ok) == 0 || revert_depth < 0 ||
+max_depth <= 0 || approvals < 0 || std_is_bool(freeze_on) == 0 ? -1 :
 (chk_ok == 0 || canary_ok == 0 ? 0 :
 (revert_depth > max_depth ? 0 :
 (freeze_on == 1 && approvals < 2 ? 1 :
@@ -652,7 +648,7 @@ max_depth <= 0 || approvals < 0 || om_is_bool(freeze_on) == 0 ? -1 :
 fn om_gov_secret_lease_ttl(ttl_min:int, max_ttl:int, renew_fails:int, scope_ok:int, lease_cnt:int, revoked:int) -> int
 ensures (result >= -1 && result <= 4) =
 ttl_min < 0 || max_ttl <= 0 || renew_fails < 0 ||
-om_is_bool(scope_ok) == 0 || lease_cnt < 0 || om_is_bool(revoked) == 0 ? -1 :
+std_is_bool(scope_ok) == 0 || lease_cnt < 0 || std_is_bool(revoked) == 0 ? -1 :
 (revoked == 1 || scope_ok == 0 ? 0 :
 (ttl_min > max_ttl ? 0 :
 (renew_fails >= 3 ? 1 :
@@ -662,7 +658,7 @@ om_is_bool(scope_ok) == 0 || lease_cnt < 0 || om_is_bool(revoked) == 0 ? -1 :
 fn om_gov_canary_traffic_gate(err_pct:int, max_err:int, lat_ms:int, sla_ms:int, samples:int, auto_promote:int) -> int
 ensures (result >= -1 && result <= 4) =
 err_pct < 0 || err_pct > 100 || max_err <= 0 || max_err > 100 ||
-lat_ms < 0 || sla_ms <= 0 || samples < 0 || om_is_bool(auto_promote) == 0 ? -1 :
+lat_ms < 0 || sla_ms <= 0 || samples < 0 || std_is_bool(auto_promote) == 0 ? -1 :
 (err_pct > max_err * 2 ? 0 :
 (lat_ms > sla_ms * 2 && samples >= 20 ? 0 :
 (err_pct > max_err ? 1 :
@@ -672,7 +668,7 @@ lat_ms < 0 || sla_ms <= 0 || samples < 0 || om_is_bool(auto_promote) == 0 ? -1 :
 fn om_gov_queue_dlq_replay_guard(dlq_cnt:int, max_dlq:int, retry_cnt:int, lag_pct:int, poison_flag:int, window_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 dlq_cnt < 0 || max_dlq <= 0 || retry_cnt < 0 || lag_pct < 0 || lag_pct > 100 ||
-om_is_bool(poison_flag) == 0 || om_is_bool(window_ok) == 0 ? -1 :
+std_is_bool(poison_flag) == 0 || std_is_bool(window_ok) == 0 ? -1 :
 (poison_flag == 1 ? 0 :
 (dlq_cnt > max_dlq && retry_cnt >= 5 ? 0 :
 (window_ok == 0 && dlq_cnt > 0 ? 1 :
@@ -681,8 +677,8 @@ om_is_bool(poison_flag) == 0 || om_is_bool(window_ok) == 0 ? -1 :
 (lag_pct >= 50 ? 3 : 4))))));
 fn om_gov_audit_chain_seal_check(prev_ok:int, seq_gap:int, drift_s:int, max_drift_s:int, sig_cnt:int, archived:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(prev_ok) == 0 || seq_gap < 0 || drift_s < 0 ||
-max_drift_s <= 0 || sig_cnt < 0 || om_is_bool(archived) == 0 ? -1 :
+std_is_bool(prev_ok) == 0 || seq_gap < 0 || drift_s < 0 ||
+max_drift_s <= 0 || sig_cnt < 0 || std_is_bool(archived) == 0 ? -1 :
 (prev_ok == 0 ? 0 :
 (seq_gap > 1 ? 0 :
 (drift_s > max_drift_s && archived == 0 ? 1 :
@@ -691,7 +687,7 @@ max_drift_s <= 0 || sig_cnt < 0 || om_is_bool(archived) == 0 ? -1 :
 (drift_s * 5 >= max_drift_s * 4 || sig_cnt < 2 ? 3 : 4))))));
 fn om_gov_node_drain_cordoning(healthy:int, min_healthy:int, pdb_ok:int, stateful_cnt:int, drain_s:int, max_drain_s:int) -> int
 ensures (result >= -1 && result <= 4) =
-healthy < 0 || min_healthy <= 0 || om_is_bool(pdb_ok) == 0 ||
+healthy < 0 || min_healthy <= 0 || std_is_bool(pdb_ok) == 0 ||
 stateful_cnt < 0 || drain_s < 0 || max_drain_s <= 0 ? -1 :
 (healthy <= min_healthy || pdb_ok == 0 ? 0 :
 (drain_s > max_drain_s && stateful_cnt > 0 ? 1 :
@@ -701,7 +697,7 @@ stateful_cnt < 0 || drain_s < 0 || max_drain_s <= 0 ? -1 :
 fn om_gov_feature_flag_killswitch(err_delta:int, max_delta:int, rollout_pct:int, approved:int, is_canary:int, freeze_on:int) -> int
 ensures (result >= -1 && result <= 4) =
 err_delta < 0 || max_delta <= 0 || rollout_pct < 0 || rollout_pct > 100 ||
-om_is_bool(approved) == 0 || om_is_bool(is_canary) == 0 || om_is_bool(freeze_on) == 0 ? -1 :
+std_is_bool(approved) == 0 || std_is_bool(is_canary) == 0 || std_is_bool(freeze_on) == 0 ? -1 :
 (err_delta > max_delta * 2 ? 0 :
 (approved == 0 && rollout_pct >= 50 ? 0 :
 (freeze_on == 1 && is_canary == 0 ? 1 :
@@ -710,8 +706,8 @@ om_is_bool(approved) == 0 || om_is_bool(is_canary) == 0 || om_is_bool(freeze_on)
 (err_delta * 5 >= max_delta * 4 ? 3 : 4))))));
 fn om_gov_backup_restore_drill(chk_ok:int, rto_min:int, max_rto:int, rpo_min:int, max_rpo:int, enc_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(chk_ok) == 0 || rto_min < 0 || max_rto <= 0 ||
-rpo_min < 0 || max_rpo <= 0 || om_is_bool(enc_ok) == 0 ? -1 :
+std_is_bool(chk_ok) == 0 || rto_min < 0 || max_rto <= 0 ||
+rpo_min < 0 || max_rpo <= 0 || std_is_bool(enc_ok) == 0 ? -1 :
 (chk_ok == 0 || enc_ok == 0 ? 0 :
 (rto_min > max_rto * 2 || rpo_min > max_rpo * 2 ? 0 :
 (rto_min > max_rto || rpo_min > max_rpo ? 1 :
@@ -720,7 +716,7 @@ rpo_min < 0 || max_rpo <= 0 || om_is_bool(enc_ok) == 0 ? -1 :
 fn om_gov_rate_burst_fairness(top_share_pct:int, max_share_pct:int, global_pct:int, starved_cnt:int, burst_ok:int, prio:int) -> int
 ensures (result >= -1 && result <= 4) =
 top_share_pct < 0 || top_share_pct > 100 || max_share_pct <= 0 || max_share_pct > 100 ||
-global_pct < 0 || global_pct > 100 || starved_cnt < 0 || om_is_bool(burst_ok) == 0 ||
+global_pct < 0 || global_pct > 100 || starved_cnt < 0 || std_is_bool(burst_ok) == 0 ||
 prio < 0 || prio > 3 ? -1 :
 (starved_cnt >= 3 && global_pct >= 90 ? 0 :
 (top_share_pct > max_share_pct && burst_ok == 0 ? 0 :
@@ -730,8 +726,8 @@ prio < 0 || prio > 3 ? -1 :
 (top_share_pct * 5 >= max_share_pct * 4 ? 3 : 4))))));
 fn om_gov_schema_migration_lock(lock_wait_s:int, max_wait_s:int, backward_ok:int, lag_s:int, backup_ok:int, window_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
-lock_wait_s < 0 || max_wait_s <= 0 || om_is_bool(backward_ok) == 0 ||
-lag_s < 0 || om_is_bool(backup_ok) == 0 || om_is_bool(window_ok) == 0 ? -1 :
+lock_wait_s < 0 || max_wait_s <= 0 || std_is_bool(backward_ok) == 0 ||
+lag_s < 0 || std_is_bool(backup_ok) == 0 || std_is_bool(window_ok) == 0 ? -1 :
 (backup_ok == 0 || backward_ok == 0 ? 0 :
 (lock_wait_s > max_wait_s ? 1 :
 (window_ok == 0 ? 1 :
@@ -739,8 +735,8 @@ lag_s < 0 || om_is_bool(backup_ok) == 0 || om_is_bool(window_ok) == 0 ? -1 :
 (lock_wait_s * 5 >= max_wait_s * 4 ? 3 : 4)))));
 fn om_gov_cert_rotation_quorum(days_left:int, min_days:int, stage_ok:int, approvals:int, rollback_ok:int, is_wildcard:int) -> int
 ensures (result >= -1 && result <= 4) =
-days_left < 0 || min_days <= 0 || om_is_bool(stage_ok) == 0 ||
-approvals < 0 || om_is_bool(rollback_ok) == 0 || om_is_bool(is_wildcard) == 0 ? -1 :
+days_left < 0 || min_days <= 0 || std_is_bool(stage_ok) == 0 ||
+approvals < 0 || std_is_bool(rollback_ok) == 0 || std_is_bool(is_wildcard) == 0 ? -1 :
 (days_left == 0 || rollback_ok == 0 ? 0 :
 (stage_ok == 0 ? 0 :
 (days_left <= min_days ? 1 :
@@ -749,8 +745,8 @@ approvals < 0 || om_is_bool(rollback_ok) == 0 || om_is_bool(is_wildcard) == 0 ? 
 (days_left <= min_days * 2 ? 3 : 4))))));
 fn om_gov_egress_firewall_audit(unknown_dst:int, port_blocked:int, rate_mbps:int, max_mbps:int, tls_ok:int, allowlisted:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(unknown_dst) == 0 || om_is_bool(port_blocked) == 0 || rate_mbps < 0 ||
-max_mbps <= 0 || om_is_bool(tls_ok) == 0 || om_is_bool(allowlisted) == 0 ? -1 :
+std_is_bool(unknown_dst) == 0 || std_is_bool(port_blocked) == 0 || rate_mbps < 0 ||
+max_mbps <= 0 || std_is_bool(tls_ok) == 0 || std_is_bool(allowlisted) == 0 ? -1 :
 (port_blocked == 1 ? 0 :
 (unknown_dst == 1 && allowlisted == 0 ? 0 :
 (tls_ok == 0 ? 1 :
@@ -760,7 +756,7 @@ max_mbps <= 0 || om_is_bool(tls_ok) == 0 || om_is_bool(allowlisted) == 0 ? -1 :
 fn om_gov_worker_memory_pressure(rss_pct:int, swap_pct:int, oom_cnt:int, gc_ms:int, max_gc_ms:int, spill_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 rss_pct < 0 || rss_pct > 100 || swap_pct < 0 || swap_pct > 100 ||
-oom_cnt < 0 || gc_ms < 0 || max_gc_ms <= 0 || om_is_bool(spill_ok) == 0 ? -1 :
+oom_cnt < 0 || gc_ms < 0 || max_gc_ms <= 0 || std_is_bool(spill_ok) == 0 ? -1 :
 (oom_cnt > 0 || rss_pct >= 95 ? 0 :
 (rss_pct >= 85 && spill_ok == 0 ? 1 :
 (swap_pct >= 50 ? 1 :
@@ -768,8 +764,8 @@ oom_cnt < 0 || gc_ms < 0 || max_gc_ms <= 0 || om_is_bool(spill_ok) == 0 ? -1 :
 (rss_pct >= 75 ? 3 : 4)))));
 fn om_gov_replica_split_brain_guard(votes:int, quorum:int, epoch_lag:int, lease_ok:int, fenced:int, partitioned:int) -> int
 ensures (result >= -1 && result <= 4) =
-votes < 0 || quorum <= 0 || epoch_lag < 0 || om_is_bool(lease_ok) == 0 ||
-om_is_bool(fenced) == 0 || om_is_bool(partitioned) == 0 ? -1 :
+votes < 0 || quorum <= 0 || epoch_lag < 0 || std_is_bool(lease_ok) == 0 ||
+std_is_bool(fenced) == 0 || std_is_bool(partitioned) == 0 ? -1 :
 (fenced == 1 || lease_ok == 0 ? 0 :
 (votes < quorum ? 0 :
 (partitioned == 1 && epoch_lag > 0 ? 1 :
@@ -778,7 +774,7 @@ om_is_bool(fenced) == 0 || om_is_bool(partitioned) == 0 ? -1 :
 fn om_gov_sla_error_budget_gate(budget_used_pct:int, burn_rate:int, max_burn:int, inc_cnt:int, freeze_on:int, override_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 budget_used_pct < 0 || budget_used_pct > 100 || burn_rate < 0 || max_burn <= 0 ||
-inc_cnt < 0 || om_is_bool(freeze_on) == 0 || om_is_bool(override_ok) == 0 ? -1 :
+inc_cnt < 0 || std_is_bool(freeze_on) == 0 || std_is_bool(override_ok) == 0 ? -1 :
 (budget_used_pct >= 100 && override_ok == 0 ? 0 :
 (burn_rate > max_burn * 2 && override_ok == 0 ? 0 :
 (freeze_on == 1 && override_ok == 0 ? 1 :
@@ -787,8 +783,8 @@ inc_cnt < 0 || om_is_bool(freeze_on) == 0 || om_is_bool(override_ok) == 0 ? -1 :
 (budget_used_pct >= 60 || inc_cnt > 0 ? 3 : 4))))));
 fn om_gov_cold_archive_retention(age_days:int, min_days:int, legal_hold:int, chk_ok:int, replicated:int, tier_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
-age_days < 0 || min_days <= 0 || om_is_bool(legal_hold) == 0 ||
-om_is_bool(chk_ok) == 0 || om_is_bool(replicated) == 0 || om_is_bool(tier_ok) == 0 ? -1 :
+age_days < 0 || min_days <= 0 || std_is_bool(legal_hold) == 0 ||
+std_is_bool(chk_ok) == 0 || std_is_bool(replicated) == 0 || std_is_bool(tier_ok) == 0 ? -1 :
 (legal_hold == 1 || chk_ok == 0 ? 0 :
 (age_days < min_days ? 0 :
 (replicated == 0 ? 1 :
@@ -796,8 +792,8 @@ om_is_bool(chk_ok) == 0 || om_is_bool(replicated) == 0 || om_is_bool(tier_ok) ==
 (age_days < min_days * 2 ? 3 : 4)))));
 fn om_gov_release_cutover_century_gate(smoke_ok:int, canary_ok:int, rollback_ok:int, approvals:int, freeze_on:int, seal_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(smoke_ok) == 0 || om_is_bool(canary_ok) == 0 || om_is_bool(rollback_ok) == 0 ||
-approvals < 0 || om_is_bool(freeze_on) == 0 || om_is_bool(seal_ok) == 0 ? -1 :
+std_is_bool(smoke_ok) == 0 || std_is_bool(canary_ok) == 0 || std_is_bool(rollback_ok) == 0 ||
+approvals < 0 || std_is_bool(freeze_on) == 0 || std_is_bool(seal_ok) == 0 ? -1 :
 (seal_ok == 0 || rollback_ok == 0 ? 0 :
 (smoke_ok == 0 || canary_ok == 0 ? 0 :
 (freeze_on == 1 ? 1 :
@@ -806,8 +802,8 @@ approvals < 0 || om_is_bool(freeze_on) == 0 || om_is_bool(seal_ok) == 0 ? -1 :
 (approvals == 2 ? 3 : 4))))));
 fn om_gov_multi_region_failover(pri_ok:int, sec_ok:int, lag_s:int, max_lag_s:int, quorum_ok:int, auto_fo:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(pri_ok) == 0 || om_is_bool(sec_ok) == 0 || lag_s < 0 ||
-max_lag_s <= 0 || om_is_bool(quorum_ok) == 0 || om_is_bool(auto_fo) == 0 ? -1 :
+std_is_bool(pri_ok) == 0 || std_is_bool(sec_ok) == 0 || lag_s < 0 ||
+max_lag_s <= 0 || std_is_bool(quorum_ok) == 0 || std_is_bool(auto_fo) == 0 ? -1 :
 (sec_ok == 0 || quorum_ok == 0 ? 0 :
 (pri_ok == 0 && auto_fo == 0 ? 1 :
 (lag_s > max_lag_s ? 1 :
@@ -815,8 +811,8 @@ max_lag_s <= 0 || om_is_bool(quorum_ok) == 0 || om_is_bool(auto_fo) == 0 ? -1 :
 (lag_s * 5 >= max_lag_s * 4 ? 3 : 4)))));
 fn om_gov_secret_escrow_quorum(shares:int, threshold:int, hsm_ok:int, audit_ok:int, expired:int, emerg_flag:int) -> int
 ensures (result >= -1 && result <= 4) =
-shares < 0 || threshold <= 0 || om_is_bool(hsm_ok) == 0 ||
-om_is_bool(audit_ok) == 0 || om_is_bool(expired) == 0 || om_is_bool(emerg_flag) == 0 ? -1 :
+shares < 0 || threshold <= 0 || std_is_bool(hsm_ok) == 0 ||
+std_is_bool(audit_ok) == 0 || std_is_bool(expired) == 0 || std_is_bool(emerg_flag) == 0 ? -1 :
 (expired == 1 || hsm_ok == 0 ? 0 :
 (shares < threshold ? 0 :
 (audit_ok == 0 ? 1 :
@@ -825,7 +821,7 @@ om_is_bool(audit_ok) == 0 || om_is_bool(expired) == 0 || om_is_bool(emerg_flag) 
 fn om_gov_telemetry_cardinality_cap(series_k:int, max_series_k:int, drop_pct:int, buf_pct:int, hiprio:int, sampling_on:int) -> int
 ensures (result >= -1 && result <= 4) =
 series_k < 0 || max_series_k <= 0 || drop_pct < 0 || drop_pct > 100 ||
-buf_pct < 0 || buf_pct > 100 || om_is_bool(hiprio) == 0 || om_is_bool(sampling_on) == 0 ? -1 :
+buf_pct < 0 || buf_pct > 100 || std_is_bool(hiprio) == 0 || std_is_bool(sampling_on) == 0 ? -1 :
 (series_k > max_series_k && hiprio == 0 ? 0 :
 (drop_pct >= 25 ? 0 :
 (series_k > max_series_k && sampling_on == 0 ? 1 :
@@ -834,8 +830,8 @@ buf_pct < 0 || buf_pct > 100 || om_is_bool(hiprio) == 0 || om_is_bool(sampling_o
 (series_k * 5 >= max_series_k * 4 || drop_pct >= 10 ? 3 : 4))))));
 fn om_gov_compliance_evidence_seal(signed_cnt:int, min_signed:int, hash_ok:int, time_ok:int, ret_ok:int, auditor_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
-signed_cnt < 0 || min_signed <= 0 || om_is_bool(hash_ok) == 0 ||
-om_is_bool(time_ok) == 0 || om_is_bool(ret_ok) == 0 || om_is_bool(auditor_ok) == 0 ? -1 :
+signed_cnt < 0 || min_signed <= 0 || std_is_bool(hash_ok) == 0 ||
+std_is_bool(time_ok) == 0 || std_is_bool(ret_ok) == 0 || std_is_bool(auditor_ok) == 0 ? -1 :
 (hash_ok == 0 || ret_ok == 0 ? 0 :
 (signed_cnt < min_signed ? 0 :
 (time_ok == 0 ? 1 :
@@ -843,48 +839,48 @@ om_is_bool(time_ok) == 0 || om_is_bool(ret_ok) == 0 || om_is_bool(auditor_ok) ==
 (signed_cnt == min_signed ? 3 : 4)))));
 fn om_gov_audit_ledger_anchor(anchored:int, lag_s:int, max_lag_s:int, sig_ok:int, drift:int, force_seal:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(anchored) == 0 || lag_s < 0 || max_lag_s <= 0 ||
-om_is_bool(sig_ok) == 0 || drift < 0 || om_is_bool(force_seal) == 0 ? -1 :
+std_is_bool(anchored) == 0 || lag_s < 0 || max_lag_s <= 0 ||
+std_is_bool(sig_ok) == 0 || drift < 0 || std_is_bool(force_seal) == 0 ? -1 :
 (sig_ok == 0 || anchored == 0 ? 0 :
 (lag_s > max_lag_s || drift > 0 ? 1 :
 (force_seal == 1 ? 2 :
 (lag_s * 5 >= max_lag_s * 4 ? 3 : 4))));
 fn om_gov_tenant_sandbox_escape_guard(confined:int, syscall_ok:int, violations:int, max_viol:int, net_iso:int, quarantine:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(confined) == 0 || om_is_bool(syscall_ok) == 0 || violations < 0 ||
-max_viol <= 0 || om_is_bool(net_iso) == 0 || om_is_bool(quarantine) == 0 ? -1 :
+std_is_bool(confined) == 0 || std_is_bool(syscall_ok) == 0 || violations < 0 ||
+max_viol <= 0 || std_is_bool(net_iso) == 0 || std_is_bool(quarantine) == 0 ? -1 :
 (confined == 0 || syscall_ok == 0 || violations > max_viol ? 0 :
 (quarantine == 1 ? 1 :
 (net_iso == 0 ? 2 :
 (violations == max_viol ? 3 : 4))));
 fn om_gov_webhook_replay_dedup(sig_ok:int, age_s:int, max_age_s:int, seen_dup:int, nonce_ok:int, strict_mode:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(sig_ok) == 0 || age_s < 0 || max_age_s <= 0 ||
-om_is_bool(seen_dup) == 0 || om_is_bool(nonce_ok) == 0 || om_is_bool(strict_mode) == 0 ? -1 :
+std_is_bool(sig_ok) == 0 || age_s < 0 || max_age_s <= 0 ||
+std_is_bool(seen_dup) == 0 || std_is_bool(nonce_ok) == 0 || std_is_bool(strict_mode) == 0 ? -1 :
 (sig_ok == 0 || seen_dup == 1 || nonce_ok == 0 ? 0 :
 (age_s > max_age_s ? 1 :
 (strict_mode == 1 && age_s * 2 > max_age_s ? 2 :
 (age_s * 5 >= max_age_s * 4 ? 3 : 4))));
 fn om_gov_db_schema_canary_gate(mig_ok:int, locks_held:int, max_locks:int, backup_ok:int, rollback_ready:int, bypass_req:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(mig_ok) == 0 || locks_held < 0 || max_locks <= 0 ||
-om_is_bool(backup_ok) == 0 || om_is_bool(rollback_ready) == 0 || om_is_bool(bypass_req) == 0 ? -1 :
+std_is_bool(mig_ok) == 0 || locks_held < 0 || max_locks <= 0 ||
+std_is_bool(backup_ok) == 0 || std_is_bool(rollback_ready) == 0 || std_is_bool(bypass_req) == 0 ? -1 :
 (mig_ok == 0 || backup_ok == 0 || locks_held > max_locks ? 0 :
 (rollback_ready == 0 ? 1 :
 (bypass_req == 1 ? 2 :
 (locks_held * 5 >= max_locks * 4 ? 3 : 4))));
 fn om_gov_dns_failover_ttl_guard(dns_ok:int, ttl_s:int, max_ttl_s:int, health_ok:int, flap_cnt:int, pin_override:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(dns_ok) == 0 || ttl_s <= 0 || max_ttl_s <= 0 ||
-om_is_bool(health_ok) == 0 || flap_cnt < 0 || om_is_bool(pin_override) == 0 ? -1 :
+std_is_bool(dns_ok) == 0 || ttl_s <= 0 || max_ttl_s <= 0 ||
+std_is_bool(health_ok) == 0 || flap_cnt < 0 || std_is_bool(pin_override) == 0 ? -1 :
 (dns_ok == 0 || health_ok == 0 ? 0 :
 (ttl_s > max_ttl_s || flap_cnt >= 3 ? 1 :
 (pin_override == 1 ? 2 :
 (ttl_s * 5 >= max_ttl_s * 4 || flap_cnt > 0 ? 3 : 4))));
 fn om_gov_api_tenant_quota_seal(used:int, limit:int, burst_ok:int, bill_ok:int, soft_only:int, emerg_throttle:int) -> int
 ensures (result >= -1 && result <= 4) =
-used < 0 || limit <= 0 || om_is_bool(burst_ok) == 0 ||
-om_is_bool(bill_ok) == 0 || om_is_bool(soft_only) == 0 || om_is_bool(emerg_throttle) == 0 ? -1 :
+used < 0 || limit <= 0 || std_is_bool(burst_ok) == 0 ||
+std_is_bool(bill_ok) == 0 || std_is_bool(soft_only) == 0 || std_is_bool(emerg_throttle) == 0 ? -1 :
 (bill_ok == 0 ? 0 :
 (used > limit && burst_ok == 0 && soft_only == 0 ? 0 :
 (emerg_throttle == 1 ? 1 :
@@ -892,8 +888,8 @@ om_is_bool(bill_ok) == 0 || om_is_bool(soft_only) == 0 || om_is_bool(emerg_throt
 (used * 5 >= limit * 4 ? 3 : 4)))));
 fn om_gov_tls_cipher_downgrade_guard(tls_min:int, req_min:int, pfs_ok:int, ocsp_ok:int, legacy_exc:int, hsts_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
-tls_min < 0 || req_min <= 0 || om_is_bool(pfs_ok) == 0 ||
-om_is_bool(ocsp_ok) == 0 || om_is_bool(legacy_exc) == 0 || om_is_bool(hsts_ok) == 0 ? -1 :
+tls_min < 0 || req_min <= 0 || std_is_bool(pfs_ok) == 0 ||
+std_is_bool(ocsp_ok) == 0 || std_is_bool(legacy_exc) == 0 || std_is_bool(hsts_ok) == 0 ? -1 :
 (pfs_ok == 0 ? 0 :
 (tls_min < req_min && legacy_exc == 0 ? 0 :
 (ocsp_ok == 0 ? 1 :
@@ -901,16 +897,16 @@ om_is_bool(ocsp_ok) == 0 || om_is_bool(legacy_exc) == 0 || om_is_bool(hsts_ok) =
 (hsts_ok == 0 ? 3 : 4)))));
 fn om_gov_queue_partition_rebalance_gate(balanced:int, lag:int, max_lag:int, quorum_ok:int, freeze_flag:int, auto_rebal:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(balanced) == 0 || lag < 0 || max_lag <= 0 ||
-om_is_bool(quorum_ok) == 0 || om_is_bool(freeze_flag) == 0 || om_is_bool(auto_rebal) == 0 ? -1 :
+std_is_bool(balanced) == 0 || lag < 0 || max_lag <= 0 ||
+std_is_bool(quorum_ok) == 0 || std_is_bool(freeze_flag) == 0 || std_is_bool(auto_rebal) == 0 ? -1 :
 (quorum_ok == 0 ? 0 :
 (freeze_flag == 1 || lag > max_lag ? 1 :
 (balanced == 0 && auto_rebal == 1 ? 2 :
 (balanced == 0 || lag * 5 >= max_lag * 4 ? 3 : 4))));
 fn om_gov_kms_key_rotation_window(key_age:int, max_age:int, dual_read:int, hsm_ok:int, freeze_rot:int, emerg_rot:int) -> int
 ensures (result >= -1 && result <= 4) =
-key_age < 0 || max_age <= 0 || om_is_bool(dual_read) == 0 ||
-om_is_bool(hsm_ok) == 0 || om_is_bool(freeze_rot) == 0 || om_is_bool(emerg_rot) == 0 ? -1 :
+key_age < 0 || max_age <= 0 || std_is_bool(dual_read) == 0 ||
+std_is_bool(hsm_ok) == 0 || std_is_bool(freeze_rot) == 0 || std_is_bool(emerg_rot) == 0 ? -1 :
 (hsm_ok == 0 ? 0 :
 (dual_read == 0 && key_age > max_age ? 0 :
 (freeze_rot == 1 || key_age > max_age ? 1 :
@@ -918,32 +914,32 @@ om_is_bool(hsm_ok) == 0 || om_is_bool(freeze_rot) == 0 || om_is_bool(emerg_rot) 
 (key_age * 5 >= max_age * 4 ? 3 : 4)))));
 fn om_gov_audit_stream_backpressure(queued:int, cap:int, sink_ok:int, drop_mode:int, seal_ok:int, flush_req:int) -> int
 ensures (result >= -1 && result <= 4) =
-queued < 0 || cap <= 0 || om_is_bool(sink_ok) == 0 ||
-om_is_bool(drop_mode) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(flush_req) == 0 ? -1 :
+queued < 0 || cap <= 0 || std_is_bool(sink_ok) == 0 ||
+std_is_bool(drop_mode) == 0 || std_is_bool(seal_ok) == 0 || std_is_bool(flush_req) == 0 ? -1 :
 (sink_ok == 0 || seal_ok == 0 || drop_mode == 1 ? 0 :
 (queued > cap ? 1 :
 (flush_req == 1 ? 2 :
 (queued * 5 >= cap * 4 ? 3 : 4))));
 fn om_gov_iam_session_revocation_sync(synced:int, lag_s:int, max_lag_s:int, revoked_cnt:int, strict_ok:int, manual_ovr:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(synced) == 0 || lag_s < 0 || max_lag_s <= 0 ||
-revoked_cnt < 0 || om_is_bool(strict_ok) == 0 || om_is_bool(manual_ovr) == 0 ? -1 :
+std_is_bool(synced) == 0 || lag_s < 0 || max_lag_s <= 0 ||
+revoked_cnt < 0 || std_is_bool(strict_ok) == 0 || std_is_bool(manual_ovr) == 0 ? -1 :
 (synced == 0 && strict_ok == 1 ? 0 :
 (lag_s > max_lag_s ? 1 :
 (manual_ovr == 1 ? 2 :
 (synced == 0 || lag_s * 5 >= max_lag_s * 4 ? 3 : 4))));
 fn om_gov_cache_poison_integrity_guard(sig_ok:int, ttl_ok:int, hit_rate:int, min_hit:int, purge_req:int, bypass_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(sig_ok) == 0 || om_is_bool(ttl_ok) == 0 || hit_rate < 0 ||
-min_hit < 0 || om_is_bool(purge_req) == 0 || om_is_bool(bypass_ok) == 0 ? -1 :
+std_is_bool(sig_ok) == 0 || std_is_bool(ttl_ok) == 0 || hit_rate < 0 ||
+min_hit < 0 || std_is_bool(purge_req) == 0 || std_is_bool(bypass_ok) == 0 ? -1 :
 (sig_ok == 0 || ttl_ok == 0 ? 0 :
 (purge_req == 1 ? 1 :
 (bypass_ok == 1 ? 2 :
 (hit_rate < min_hit ? 3 : 4))));
 fn om_gov_service_mesh_mtls_strict(mtls_on:int, cert_days:int, min_days:int, peer_ok:int, allow_plain:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(mtls_on) == 0 || cert_days < 0 || min_days <= 0 ||
-om_is_bool(peer_ok) == 0 || om_is_bool(allow_plain) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(mtls_on) == 0 || cert_days < 0 || min_days <= 0 ||
+std_is_bool(peer_ok) == 0 || std_is_bool(allow_plain) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (peer_ok == 0 || audit_ok == 0 ? 0 :
 (mtls_on == 0 && allow_plain == 0 ? 0 :
 (cert_days == 0 ? 1 :
@@ -951,32 +947,32 @@ om_is_bool(peer_ok) == 0 || om_is_bool(allow_plain) == 0 || om_is_bool(audit_ok)
 (cert_days < min_days ? 3 : 4)))));
 fn om_gov_config_drift_reconcile_gate(in_sync:int, drift_cnt:int, max_drift:int, auto_heal:int, freeze_flag:int, sign_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(in_sync) == 0 || drift_cnt < 0 || max_drift <= 0 ||
-om_is_bool(auto_heal) == 0 || om_is_bool(freeze_flag) == 0 || om_is_bool(sign_ok) == 0 ? -1 :
+std_is_bool(in_sync) == 0 || drift_cnt < 0 || max_drift <= 0 ||
+std_is_bool(auto_heal) == 0 || std_is_bool(freeze_flag) == 0 || std_is_bool(sign_ok) == 0 ? -1 :
 (sign_ok == 0 || drift_cnt > max_drift ? 0 :
 (freeze_flag == 1 ? 1 :
 (in_sync == 0 && auto_heal == 1 ? 2 :
 (in_sync == 0 || drift_cnt > 0 ? 3 : 4))));
 fn om_gov_billing_meter_watermark_guard(lag_s:int, max_lag_s:int, checksum_ok:int, backlog:int, cap:int, seal_req:int) -> int
 ensures (result >= -1 && result <= 4) =
-lag_s < 0 || max_lag_s <= 0 || om_is_bool(checksum_ok) == 0 ||
-backlog < 0 || cap <= 0 || om_is_bool(seal_req) == 0 ? -1 :
+lag_s < 0 || max_lag_s <= 0 || std_is_bool(checksum_ok) == 0 ||
+backlog < 0 || cap <= 0 || std_is_bool(seal_req) == 0 ? -1 :
 (checksum_ok == 0 || backlog > cap ? 0 :
 (lag_s > max_lag_s ? 1 :
 (seal_req == 1 ? 2 :
 (lag_s * 5 >= max_lag_s * 4 || backlog * 5 >= cap * 4 ? 3 : 4))));
 fn om_gov_governance_milestone_120_gate(tiers_ok:int, err_cnt:int, max_err:int, quorum_ok:int, rollback_ok:int, canary_mode:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
-om_is_bool(quorum_ok) == 0 || om_is_bool(rollback_ok) == 0 || om_is_bool(canary_mode) == 0 ? -1 :
+std_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
+std_is_bool(quorum_ok) == 0 || std_is_bool(rollback_ok) == 0 || std_is_bool(canary_mode) == 0 ? -1 :
 (tiers_ok == 0 || quorum_ok == 0 || err_cnt > max_err ? 0 :
 (rollback_ok == 0 ? 1 :
 (canary_mode == 1 ? 2 :
 (err_cnt > 0 ? 3 : 4))));
 fn om_gov_artifact_sbom_attest_gate(sbom_ok:int, sig_ok:int, crit_cve:int, max_cve:int, wave_exc:int, freeze_rel:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(sbom_ok) == 0 || om_is_bool(sig_ok) == 0 || crit_cve < 0 ||
-max_cve < 0 || om_is_bool(wave_exc) == 0 || om_is_bool(freeze_rel) == 0 ? -1 :
+std_is_bool(sbom_ok) == 0 || std_is_bool(sig_ok) == 0 || crit_cve < 0 ||
+max_cve < 0 || std_is_bool(wave_exc) == 0 || std_is_bool(freeze_rel) == 0 ? -1 :
 (sbom_ok == 0 || sig_ok == 0 ? 0 :
 (crit_cve > max_cve && wave_exc == 0 ? 0 :
 (freeze_rel == 1 ? 1 :
@@ -984,24 +980,24 @@ max_cve < 0 || om_is_bool(wave_exc) == 0 || om_is_bool(freeze_rel) == 0 ? -1 :
 (crit_cve > 0 ? 3 : 4)))));
 fn om_gov_egress_dlp_token_guard(dlp_ok:int, leak_score:int, max_score:int, masked_ok:int, override_ok:int, emerg_block:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(dlp_ok) == 0 || leak_score < 0 || max_score <= 0 ||
-om_is_bool(masked_ok) == 0 || om_is_bool(override_ok) == 0 || om_is_bool(emerg_block) == 0 ? -1 :
+std_is_bool(dlp_ok) == 0 || leak_score < 0 || max_score <= 0 ||
+std_is_bool(masked_ok) == 0 || std_is_bool(override_ok) == 0 || std_is_bool(emerg_block) == 0 ? -1 :
 (dlp_ok == 0 || emerg_block == 1 || masked_ok == 0 ? 0 :
 (leak_score > max_score && override_ok == 0 ? 0 :
 (leak_score > max_score && override_ok == 1 ? 2 :
 (leak_score * 5 >= max_score * 4 ? 3 : 4))));
 fn om_gov_chaos_fault_budget_gate(slo_ok:int, active_exp:int, max_exp:int, abort_ready:int, freeze_flag:int, canary_only:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(slo_ok) == 0 || active_exp < 0 || max_exp <= 0 ||
-om_is_bool(abort_ready) == 0 || om_is_bool(freeze_flag) == 0 || om_is_bool(canary_only) == 0 ? -1 :
+std_is_bool(slo_ok) == 0 || active_exp < 0 || max_exp <= 0 ||
+std_is_bool(abort_ready) == 0 || std_is_bool(freeze_flag) == 0 || std_is_bool(canary_only) == 0 ? -1 :
 (slo_ok == 0 || abort_ready == 0 || active_exp > max_exp ? 0 :
 (freeze_flag == 1 ? 1 :
 (canary_only == 1 ? 2 :
 (active_exp == max_exp ? 3 : 4))));
 fn om_gov_finops_anomaly_cap_guard(spend:int, budget:int, spike_ok:int, ack_flag:int, hard_cap:int, freeze_flag:int) -> int
 ensures (result >= -1 && result <= 4) =
-spend < 0 || budget <= 0 || om_is_bool(spike_ok) == 0 ||
-om_is_bool(ack_flag) == 0 || om_is_bool(hard_cap) == 0 || om_is_bool(freeze_flag) == 0 ? -1 :
+spend < 0 || budget <= 0 || std_is_bool(spike_ok) == 0 ||
+std_is_bool(ack_flag) == 0 || std_is_bool(hard_cap) == 0 || std_is_bool(freeze_flag) == 0 ? -1 :
 (spend > budget && hard_cap == 1 ? 0 :
 (freeze_flag == 1 ? 1 :
 (spend > budget && ack_flag == 0 ? 1 :
@@ -1009,8 +1005,8 @@ om_is_bool(ack_flag) == 0 || om_is_bool(hard_cap) == 0 || om_is_bool(freeze_flag
 (spend * 5 >= budget * 4 ? 3 : 4)))));
 fn om_gov_waf_bot_challenge_gate(bot_score:int, max_score:int, chall_ok:int, allow_list:int, panic_mode:int, log_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
-bot_score < 0 || max_score <= 0 || om_is_bool(chall_ok) == 0 ||
-om_is_bool(allow_list) == 0 || om_is_bool(panic_mode) == 0 || om_is_bool(log_ok) == 0 ? -1 :
+bot_score < 0 || max_score <= 0 || std_is_bool(chall_ok) == 0 ||
+std_is_bool(allow_list) == 0 || std_is_bool(panic_mode) == 0 || std_is_bool(log_ok) == 0 ? -1 :
 (log_ok == 0 || panic_mode == 1 ? 0 :
 (bot_score > max_score && allow_list == 0 ? 0 :
 (chall_ok == 0 ? 1 :
@@ -1018,8 +1014,8 @@ om_is_bool(allow_list) == 0 || om_is_bool(panic_mode) == 0 || om_is_bool(log_ok)
 (bot_score * 5 >= max_score * 4 ? 3 : 4)))));
 fn om_gov_dr_runbook_freshness_gate(age_days:int, max_days:int, drill_ok:int, owner_ok:int, waive_flag:int, freeze_rel:int) -> int
 ensures (result >= -1 && result <= 4) =
-age_days < 0 || max_days <= 0 || om_is_bool(drill_ok) == 0 ||
-om_is_bool(owner_ok) == 0 || om_is_bool(waive_flag) == 0 || om_is_bool(freeze_rel) == 0 ? -1 :
+age_days < 0 || max_days <= 0 || std_is_bool(drill_ok) == 0 ||
+std_is_bool(owner_ok) == 0 || std_is_bool(waive_flag) == 0 || std_is_bool(freeze_rel) == 0 ? -1 :
 (owner_ok == 0 ? 0 :
 (drill_ok == 0 && waive_flag == 0 ? 0 :
 (freeze_rel == 1 || age_days > max_days ? 1 :
@@ -1027,8 +1023,8 @@ om_is_bool(owner_ok) == 0 || om_is_bool(waive_flag) == 0 || om_is_bool(freeze_re
 (age_days * 5 >= max_days * 4 ? 3 : 4)))));
 fn om_gov_event_bus_schema_compat_gate(compat_ok:int, break_cnt:int, max_break:int, dual_write:int, force_push:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(compat_ok) == 0 || break_cnt < 0 || max_break < 0 ||
-om_is_bool(dual_write) == 0 || om_is_bool(force_push) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(compat_ok) == 0 || break_cnt < 0 || max_break < 0 ||
+std_is_bool(dual_write) == 0 || std_is_bool(force_push) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 ? 0 :
 (compat_ok == 0 && dual_write == 0 ? 0 :
 (break_cnt > max_break ? 0 :
@@ -1037,8 +1033,8 @@ om_is_bool(dual_write) == 0 || om_is_bool(force_push) == 0 || om_is_bool(audit_o
 (break_cnt > 0 ? 3 : 4))))));
 fn om_gov_governance_milestone_128_gate(tiers_ok:int, err_cnt:int, max_err:int, quorum_ok:int, seal_ok:int, canary_mode:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
-om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode) == 0 ? -1 :
+std_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
+std_is_bool(quorum_ok) == 0 || std_is_bool(seal_ok) == 0 || std_is_bool(canary_mode) == 0 ? -1 :
 (tiers_ok == 0 || quorum_ok == 0 || err_cnt > max_err ? 0 :
 (seal_ok == 0 ? 1 :
 (canary_mode == 1 ? 2 :
@@ -1046,8 +1042,8 @@ om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode
 fn om_gov_slo_burn_rate_alert_gate(burn_x10:int, max_burn:int, err_budget_ok:int, multi_window_ok:int, page_muted:int, maint_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 burn_x10 < 0 || max_burn < 0 ||
-om_is_bool(err_budget_ok) == 0 || om_is_bool(multi_window_ok) == 0 ||
-om_is_bool(page_muted) == 0 || om_is_bool(maint_ok) == 0 ? -1 :
+std_is_bool(err_budget_ok) == 0 || std_is_bool(multi_window_ok) == 0 ||
+std_is_bool(page_muted) == 0 || std_is_bool(maint_ok) == 0 ? -1 :
 (err_budget_ok == 0 ? 0 :
 (burn_x10 > max_burn ? 0 :
 (multi_window_ok == 0 ? 1 :
@@ -1058,7 +1054,7 @@ fn om_gov_cold_start_warmup_gate(warm_pct:int, min_warm:int, p99_ms:int, max_p99
 ensures (result >= -1 && result <= 4) =
 warm_pct < 0 || warm_pct > 100 || min_warm < 0 || min_warm > 100 ||
 p99_ms < 0 || max_p99 < 0 ||
-om_is_bool(prewarm_ok) == 0 || om_is_bool(bypass_ok) == 0 ? -1 :
+std_is_bool(prewarm_ok) == 0 || std_is_bool(bypass_ok) == 0 ? -1 :
 (warm_pct < min_warm && bypass_ok == 0 ? 0 :
 (p99_ms > max_p99 ? 0 :
 (prewarm_ok == 0 ? 1 :
@@ -1066,8 +1062,8 @@ om_is_bool(prewarm_ok) == 0 || om_is_bool(bypass_ok) == 0 ? -1 :
 (p99_ms > 0 ? 3 : 4)))));
 fn om_gov_rbac_abac_conflict_guard(policy_ok:int, conflict_cnt:int, max_conflict:int, deny_wins_ok:int, break_glass:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(policy_ok) == 0 || conflict_cnt < 0 || max_conflict < 0 ||
-om_is_bool(deny_wins_ok) == 0 || om_is_bool(break_glass) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(policy_ok) == 0 || conflict_cnt < 0 || max_conflict < 0 ||
+std_is_bool(deny_wins_ok) == 0 || std_is_bool(break_glass) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 ? 0 :
 (policy_ok == 0 || deny_wins_ok == 0 ? 0 :
 (conflict_cnt > max_conflict ? 0 :
@@ -1075,8 +1071,8 @@ om_is_bool(deny_wins_ok) == 0 || om_is_bool(break_glass) == 0 || om_is_bool(audi
 (conflict_cnt > 0 ? 2 : 4)))));
 fn om_gov_cross_cluster_sync_gate(lag_ms:int, max_lag:int, quorum_ok:int, drift_cnt:int, max_drift:int, fence_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
-lag_ms < 0 || max_lag < 0 || om_is_bool(quorum_ok) == 0 ||
-drift_cnt < 0 || max_drift < 0 || om_is_bool(fence_ok) == 0 ? -1 :
+lag_ms < 0 || max_lag < 0 || std_is_bool(quorum_ok) == 0 ||
+drift_cnt < 0 || max_drift < 0 || std_is_bool(fence_ok) == 0 ? -1 :
 (quorum_ok == 0 || fence_ok == 0 ? 0 :
 (lag_ms > max_lag || drift_cnt > max_drift ? 0 :
 (drift_cnt > 0 ? 2 :
@@ -1084,7 +1080,7 @@ drift_cnt < 0 || max_drift < 0 || om_is_bool(fence_ok) == 0 ? -1 :
 fn om_gov_canary_rollback_score_gate(err_rate:int, max_err:int, p99_ms:int, max_p99:int, auto_rb_ok:int, hold_flag:int) -> int
 ensures (result >= -1 && result <= 4) =
 err_rate < 0 || max_err < 0 || p99_ms < 0 || max_p99 < 0 ||
-om_is_bool(auto_rb_ok) == 0 || om_is_bool(hold_flag) == 0 ? -1 :
+std_is_bool(auto_rb_ok) == 0 || std_is_bool(hold_flag) == 0 ? -1 :
 (auto_rb_ok == 0 ? 0 :
 (err_rate > max_err || p99_ms > max_p99 ? 0 :
 (hold_flag == 1 ? 1 :
@@ -1093,8 +1089,8 @@ om_is_bool(auto_rb_ok) == 0 || om_is_bool(hold_flag) == 0 ? -1 :
 fn om_gov_egress_cost_spike_guard(spend_x10:int, max_spend:int, cap_ok:int, burst_ok:int, waiver_ok:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 spend_x10 < 0 || max_spend < 0 ||
-om_is_bool(cap_ok) == 0 || om_is_bool(burst_ok) == 0 ||
-om_is_bool(waiver_ok) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(cap_ok) == 0 || std_is_bool(burst_ok) == 0 ||
+std_is_bool(waiver_ok) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || cap_ok == 0 ? 0 :
 (spend_x10 > max_spend && waiver_ok == 0 ? 0 :
 (spend_x10 > max_spend && waiver_ok == 1 ? 2 :
@@ -1103,8 +1099,8 @@ om_is_bool(waiver_ok) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_build_provenance_slsa_gate(slsa_lvl:int, min_lvl:int, sig_ok:int, repro_ok:int, exempt_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 slsa_lvl < 0 || slsa_lvl > 4 || min_lvl < 0 || min_lvl > 4 ||
-om_is_bool(sig_ok) == 0 || om_is_bool(repro_ok) == 0 ||
-om_is_bool(exempt_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(sig_ok) == 0 || std_is_bool(repro_ok) == 0 ||
+std_is_bool(exempt_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || sig_ok == 0 ? 0 :
 (slsa_lvl < min_lvl && exempt_flag == 0 ? 0 :
 (repro_ok == 0 ? 1 :
@@ -1113,8 +1109,8 @@ om_is_bool(exempt_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_runtime_heap_limit_guard(heap_pct:int, max_heap:int, gc_ok:int, oom_cnt:int, drain_ok:int, force_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 heap_pct < 0 || heap_pct > 100 || max_heap < 0 || max_heap > 100 ||
-om_is_bool(gc_ok) == 0 || oom_cnt < 0 ||
-om_is_bool(drain_ok) == 0 || om_is_bool(force_ok) == 0 ? -1 :
+std_is_bool(gc_ok) == 0 || oom_cnt < 0 ||
+std_is_bool(drain_ok) == 0 || std_is_bool(force_ok) == 0 ? -1 :
 (oom_cnt > 0 && force_ok == 0 ? 0 :
 (heap_pct > max_heap && drain_ok == 0 ? 0 :
 (gc_ok == 0 ? 1 :
@@ -1124,8 +1120,8 @@ om_is_bool(drain_ok) == 0 || om_is_bool(force_ok) == 0 ? -1 :
 fn om_gov_dnssec_expiry_gate(days_left:int, min_days:int, ds_sync_ok:int, rollover_ok:int, grace_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 days_left < 0 || min_days < 0 ||
-om_is_bool(ds_sync_ok) == 0 || om_is_bool(rollover_ok) == 0 ||
-om_is_bool(grace_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(ds_sync_ok) == 0 || std_is_bool(rollover_ok) == 0 ||
+std_is_bool(grace_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || ds_sync_ok == 0 ? 0 :
 (days_left < min_days && grace_flag == 0 ? 0 :
 (rollover_ok == 0 ? 1 :
@@ -1134,8 +1130,8 @@ om_is_bool(grace_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_queue_lag_autoscale_guard(lag_sec:int, max_lag:int, scale_ok:int, max_rep_hit:int, cooldown_ok:int, bypass_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 lag_sec < 0 || max_lag < 0 ||
-om_is_bool(scale_ok) == 0 || om_is_bool(max_rep_hit) == 0 ||
-om_is_bool(cooldown_ok) == 0 || om_is_bool(bypass_ok) == 0 ? -1 :
+std_is_bool(scale_ok) == 0 || std_is_bool(max_rep_hit) == 0 ||
+std_is_bool(cooldown_ok) == 0 || std_is_bool(bypass_ok) == 0 ? -1 :
 (scale_ok == 0 && bypass_ok == 0 ? 0 :
 (lag_sec > max_lag && max_rep_hit == 1 ? 0 :
 (cooldown_ok == 0 ? 1 :
@@ -1143,16 +1139,16 @@ om_is_bool(cooldown_ok) == 0 || om_is_bool(bypass_ok) == 0 ? -1 :
 (lag_sec > 0 ? 3 : 4)))));
 fn om_gov_log_retention_worm_gate(worm_ok:int, age_days:int, min_days:int, legal_hold:int, tamper_cnt:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(worm_ok) == 0 || age_days < 0 || min_days < 0 ||
-om_is_bool(legal_hold) == 0 || tamper_cnt < 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(worm_ok) == 0 || age_days < 0 || min_days < 0 ||
+std_is_bool(legal_hold) == 0 || tamper_cnt < 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || worm_ok == 0 || tamper_cnt > 0 ? 0 :
 (legal_hold == 1 ? 1 :
 (age_days < min_days ? 2 :
 (age_days == min_days ? 3 : 4))));
 fn om_gov_governance_milestone_140_gate(tiers_ok:int, err_cnt:int, max_err:int, quorum_ok:int, seal_ok:int, canary_mode:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
-om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode) == 0 ? -1 :
+std_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
+std_is_bool(quorum_ok) == 0 || std_is_bool(seal_ok) == 0 || std_is_bool(canary_mode) == 0 ? -1 :
 (tiers_ok == 0 || quorum_ok == 0 || err_cnt > max_err ? 0 :
 (seal_ok == 0 ? 1 :
 (canary_mode == 1 ? 2 :
@@ -1160,8 +1156,8 @@ om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode
 fn om_gov_ingress_rate_burst_gate(rps:int, max_rps:int, burst_ok:int, ddos_flag:int, allow_list:int, log_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 rps < 0 || max_rps <= 0 ||
-om_is_bool(burst_ok) == 0 || om_is_bool(ddos_flag) == 0 ||
-om_is_bool(allow_list) == 0 || om_is_bool(log_ok) == 0 ? -1 :
+std_is_bool(burst_ok) == 0 || std_is_bool(ddos_flag) == 0 ||
+std_is_bool(allow_list) == 0 || std_is_bool(log_ok) == 0 ? -1 :
 (log_ok == 0 || ddos_flag == 1 ? 0 :
 (rps > max_rps && allow_list == 0 ? 0 :
 (burst_ok == 0 ? 1 :
@@ -1170,7 +1166,7 @@ om_is_bool(allow_list) == 0 || om_is_bool(log_ok) == 0 ? -1 :
 fn om_gov_secret_drift_rotation_gate(age_hrs:int, max_hrs:int, drift_cnt:int, dual_key_ok:int, force_rot:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 age_hrs < 0 || max_hrs <= 0 || drift_cnt < 0 ||
-om_is_bool(dual_key_ok) == 0 || om_is_bool(force_rot) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(dual_key_ok) == 0 || std_is_bool(force_rot) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 ? 0 :
 (drift_cnt > 0 && dual_key_ok == 0 ? 0 :
 (force_rot == 1 || age_hrs > max_hrs ? 1 :
@@ -1179,8 +1175,8 @@ om_is_bool(dual_key_ok) == 0 || om_is_bool(force_rot) == 0 || om_is_bool(audit_o
 fn om_gov_db_conn_pool_saturation_guard(used_pct:int, max_pct:int, queue_cnt:int, replica_ok:int, drain_ok:int, bypass_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 used_pct < 0 || used_pct > 100 || max_pct < 0 || max_pct > 100 ||
-queue_cnt < 0 || om_is_bool(replica_ok) == 0 ||
-om_is_bool(drain_ok) == 0 || om_is_bool(bypass_ok) == 0 ? -1 :
+queue_cnt < 0 || std_is_bool(replica_ok) == 0 ||
+std_is_bool(drain_ok) == 0 || std_is_bool(bypass_ok) == 0 ? -1 :
 (replica_ok == 0 && bypass_ok == 0 ? 0 :
 (used_pct > max_pct && drain_ok == 0 ? 0 :
 (queue_cnt > 0 ? 1 :
@@ -1190,7 +1186,7 @@ fn om_gov_telemetry_sampling_budget_gate(sample_pct:int, min_pct:int, drop_cnt:i
 ensures (result >= -1 && result <= 4) =
 sample_pct < 0 || sample_pct > 100 || min_pct < 0 || min_pct > 100 ||
 drop_cnt < 0 || max_drop < 0 ||
-om_is_bool(cost_ok) == 0 || om_is_bool(force_full) == 0 ? -1 :
+std_is_bool(cost_ok) == 0 || std_is_bool(force_full) == 0 ? -1 :
 (cost_ok == 0 && force_full == 0 ? 0 :
 (drop_cnt > max_drop ? 0 :
 (force_full == 1 ? 1 :
@@ -1199,8 +1195,8 @@ om_is_bool(cost_ok) == 0 || om_is_bool(force_full) == 0 ? -1 :
 fn om_gov_edge_cache_invalidation_gate(stale_cnt:int, max_stale:int, purge_ok:int, origin_ok:int, force_purge:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 stale_cnt < 0 || max_stale < 0 ||
-om_is_bool(purge_ok) == 0 || om_is_bool(origin_ok) == 0 ||
-om_is_bool(force_purge) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(purge_ok) == 0 || std_is_bool(origin_ok) == 0 ||
+std_is_bool(force_purge) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || origin_ok == 0 ? 0 :
 (stale_cnt > max_stale && force_purge == 0 ? 0 :
 (purge_ok == 0 ? 1 :
@@ -1209,8 +1205,8 @@ om_is_bool(force_purge) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_replica_read_lag_guard(lag_ms:int, max_lag:int, quorum_ok:int, fallback_ok:int, read_only:int, bypass_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 lag_ms < 0 || max_lag < 0 ||
-om_is_bool(quorum_ok) == 0 || om_is_bool(fallback_ok) == 0 ||
-om_is_bool(read_only) == 0 || om_is_bool(bypass_ok) == 0 ? -1 :
+std_is_bool(quorum_ok) == 0 || std_is_bool(fallback_ok) == 0 ||
+std_is_bool(read_only) == 0 || std_is_bool(bypass_ok) == 0 ? -1 :
 (quorum_ok == 0 && bypass_ok == 0 ? 0 :
 (lag_ms > max_lag && fallback_ok == 0 ? 0 :
 (read_only == 1 ? 1 :
@@ -1218,16 +1214,16 @@ om_is_bool(read_only) == 0 || om_is_bool(bypass_ok) == 0 ? -1 :
 (lag_ms > 0 ? 3 : 4)))));
 fn om_gov_audit_export_encryption_gate(enc_ok:int, kms_ok:int, sig_ok:int, dlp_cnt:int, exempt_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(enc_ok) == 0 || om_is_bool(kms_ok) == 0 || om_is_bool(sig_ok) == 0 ||
-dlp_cnt < 0 || om_is_bool(exempt_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(enc_ok) == 0 || std_is_bool(kms_ok) == 0 || std_is_bool(sig_ok) == 0 ||
+dlp_cnt < 0 || std_is_bool(exempt_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || enc_ok == 0 || kms_ok == 0 ? 0 :
 (dlp_cnt > 0 && exempt_flag == 0 ? 0 :
 (sig_ok == 0 ? 1 :
 (dlp_cnt > 0 && exempt_flag == 1 ? 2 : 4))));
 fn om_gov_governance_milestone_148_gate(tiers_ok:int, err_cnt:int, max_err:int, quorum_ok:int, seal_ok:int, canary_mode:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
-om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode) == 0 ? -1 :
+std_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
+std_is_bool(quorum_ok) == 0 || std_is_bool(seal_ok) == 0 || std_is_bool(canary_mode) == 0 ? -1 :
 (tiers_ok == 0 || quorum_ok == 0 || err_cnt > max_err ? 0 :
 (seal_ok == 0 ? 1 :
 (canary_mode == 1 ? 2 :
@@ -1235,8 +1231,8 @@ om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode
 fn om_gov_webhook_sig_skew_guard(skew_sec:int, max_skew:int, sig_ok:int, replay_ok:int, grace_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 skew_sec < 0 || max_skew < 0 ||
-om_is_bool(sig_ok) == 0 || om_is_bool(replay_ok) == 0 ||
-om_is_bool(grace_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(sig_ok) == 0 || std_is_bool(replay_ok) == 0 ||
+std_is_bool(grace_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || sig_ok == 0 || replay_ok == 0 ? 0 :
 (skew_sec > max_skew && grace_flag == 0 ? 0 :
 (skew_sec > max_skew && grace_flag == 1 ? 2 :
@@ -1244,8 +1240,8 @@ om_is_bool(grace_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_api_deprecated_version_gate(ver_num:int, min_ver:int, sunset_hit:int, allow_legacy:int, warn_sent:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 ver_num < 0 || min_ver < 0 ||
-om_is_bool(sunset_hit) == 0 || om_is_bool(allow_legacy) == 0 ||
-om_is_bool(warn_sent) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(sunset_hit) == 0 || std_is_bool(allow_legacy) == 0 ||
+std_is_bool(warn_sent) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 ? 0 :
 (ver_num < min_ver && allow_legacy == 0 ? 0 :
 (sunset_hit == 1 && allow_legacy == 0 ? 0 :
@@ -1255,8 +1251,8 @@ om_is_bool(warn_sent) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_gpu_spot_eviction_guard(spot_pct:int, max_spot:int, fallback_ok:int, drain_ok:int, force_spot:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 spot_pct < 0 || spot_pct > 100 || max_spot < 0 || max_spot > 100 ||
-om_is_bool(fallback_ok) == 0 || om_is_bool(drain_ok) == 0 ||
-om_is_bool(force_spot) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(fallback_ok) == 0 || std_is_bool(drain_ok) == 0 ||
+std_is_bool(force_spot) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 ? 0 :
 (spot_pct > max_spot && fallback_ok == 0 ? 0 :
 (drain_ok == 0 ? 1 :
@@ -1264,8 +1260,8 @@ om_is_bool(force_spot) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 (spot_pct > 0 ? 3 : 4)))));
 fn om_gov_governance_milestone_152_gate(tiers_ok:int, err_cnt:int, max_err:int, quorum_ok:int, seal_ok:int, canary_mode:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
-om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode) == 0 ? -1 :
+std_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
+std_is_bool(quorum_ok) == 0 || std_is_bool(seal_ok) == 0 || std_is_bool(canary_mode) == 0 ? -1 :
 (tiers_ok == 0 || quorum_ok == 0 || err_cnt > max_err ? 0 :
 (seal_ok == 0 ? 1 :
 (canary_mode == 1 ? 2 :
@@ -1273,8 +1269,8 @@ om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode
 fn om_gov_tls_ocsp_staple_guard(age_hrs:int, max_age:int, staple_ok:int, fallback_ok:int, grace_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 age_hrs < 0 || max_age < 0 ||
-om_is_bool(staple_ok) == 0 || om_is_bool(fallback_ok) == 0 ||
-om_is_bool(grace_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(staple_ok) == 0 || std_is_bool(fallback_ok) == 0 ||
+std_is_bool(grace_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 ? 0 :
 (staple_ok == 0 && fallback_ok == 0 ? 0 :
 (age_hrs > max_age && grace_flag == 0 ? 0 :
@@ -1284,8 +1280,8 @@ om_is_bool(grace_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_ingress_waf_rule_sync_gate(lag_sec:int, max_lag:int, sig_ok:int, quorum_ok:int, allow_stale:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 lag_sec < 0 || max_lag < 0 ||
-om_is_bool(sig_ok) == 0 || om_is_bool(quorum_ok) == 0 ||
-om_is_bool(allow_stale) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(sig_ok) == 0 || std_is_bool(quorum_ok) == 0 ||
+std_is_bool(allow_stale) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || sig_ok == 0 || quorum_ok == 0 ? 0 :
 (lag_sec > max_lag && allow_stale == 0 ? 0 :
 (lag_sec > max_lag && allow_stale == 1 ? 2 :
@@ -1293,8 +1289,8 @@ om_is_bool(allow_stale) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_backup_verify_restore_gate(rpo_min:int, max_rpo:int, hash_ok:int, drill_ok:int, exempt_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 rpo_min < 0 || max_rpo < 0 ||
-om_is_bool(hash_ok) == 0 || om_is_bool(drill_ok) == 0 ||
-om_is_bool(exempt_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(hash_ok) == 0 || std_is_bool(drill_ok) == 0 ||
+std_is_bool(exempt_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || hash_ok == 0 ? 0 :
 (rpo_min > max_rpo && exempt_flag == 0 ? 0 :
 (drill_ok == 0 ? 1 :
@@ -1302,8 +1298,8 @@ om_is_bool(exempt_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 (rpo_min > 0 ? 3 : 4)))));
 fn om_gov_governance_milestone_156_gate(tiers_ok:int, err_cnt:int, max_err:int, quorum_ok:int, seal_ok:int, canary_mode:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
-om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode) == 0 ? -1 :
+std_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
+std_is_bool(quorum_ok) == 0 || std_is_bool(seal_ok) == 0 || std_is_bool(canary_mode) == 0 ? -1 :
 (tiers_ok == 0 || quorum_ok == 0 || err_cnt > max_err ? 0 :
 (seal_ok == 0 ? 1 :
 (canary_mode == 1 ? 2 :
@@ -1311,8 +1307,8 @@ om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode
 fn om_gov_cdn_origin_shield_guard(err_rate_bp:int, max_bp:int, shield_ok:int, origin_ok:int, fallback_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 err_rate_bp < 0 || max_bp < 0 ||
-om_is_bool(shield_ok) == 0 || om_is_bool(origin_ok) == 0 ||
-om_is_bool(fallback_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(shield_ok) == 0 || std_is_bool(origin_ok) == 0 ||
+std_is_bool(fallback_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || (shield_ok == 0 && origin_ok == 0) ? 0 :
 (err_rate_bp > max_bp && fallback_flag == 0 ? 0 :
 (shield_ok == 0 || origin_ok == 0 ? 1 :
@@ -1321,8 +1317,8 @@ om_is_bool(fallback_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_cert_pin_rotation_gate(skew_hrs:int, max_skew:int, pin_valid:int, dual_pin:int, grace_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 skew_hrs < 0 || max_skew < 0 ||
-om_is_bool(pin_valid) == 0 || om_is_bool(dual_pin) == 0 ||
-om_is_bool(grace_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(pin_valid) == 0 || std_is_bool(dual_pin) == 0 ||
+std_is_bool(grace_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || pin_valid == 0 ? 0 :
 (skew_hrs > max_skew && grace_flag == 0 ? 0 :
 (dual_pin == 0 ? 1 :
@@ -1331,8 +1327,8 @@ om_is_bool(grace_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_log_integrity_merkle_guard(lag_sec:int, max_lag:int, root_ok:int, quorum_ok:int, replay_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 lag_sec < 0 || max_lag < 0 ||
-om_is_bool(root_ok) == 0 || om_is_bool(quorum_ok) == 0 ||
-om_is_bool(replay_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(root_ok) == 0 || std_is_bool(quorum_ok) == 0 ||
+std_is_bool(replay_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || root_ok == 0 ? 0 :
 (lag_sec > max_lag && replay_flag == 0 ? 0 :
 (quorum_ok == 0 ? 1 :
@@ -1340,8 +1336,8 @@ om_is_bool(replay_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 (lag_sec > 0 ? 3 : 4)))));
 fn om_gov_governance_milestone_160_gate(tiers_ok:int, err_cnt:int, max_err:int, quorum_ok:int, seal_ok:int, canary_mode:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
-om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode) == 0 ? -1 :
+std_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
+std_is_bool(quorum_ok) == 0 || std_is_bool(seal_ok) == 0 || std_is_bool(canary_mode) == 0 ? -1 :
 (tiers_ok == 0 || quorum_ok == 0 || err_cnt > max_err ? 0 :
 (seal_ok == 0 ? 1 :
 (canary_mode == 1 ? 2 :
@@ -1349,8 +1345,8 @@ om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode
 fn om_gov_rate_limit_adaptive_guard(rps_pct:int, max_pct:int, burst_ok:int, ddosed_flag:int, grace_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 rps_pct < 0 || max_pct < 0 ||
-om_is_bool(burst_ok) == 0 || om_is_bool(ddosed_flag) == 0 ||
-om_is_bool(grace_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(burst_ok) == 0 || std_is_bool(ddosed_flag) == 0 ||
+std_is_bool(grace_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || ddosed_flag == 1 ? 0 :
 (rps_pct > max_pct && grace_flag == 0 ? 0 :
 (burst_ok == 0 ? 1 :
@@ -1359,8 +1355,8 @@ om_is_bool(grace_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_oidc_jwks_rotation_gate(age_hrs:int, max_age:int, jwks_ok:int, dual_key:int, allow_stale:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 age_hrs < 0 || max_age < 0 ||
-om_is_bool(jwks_ok) == 0 || om_is_bool(dual_key) == 0 ||
-om_is_bool(allow_stale) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(jwks_ok) == 0 || std_is_bool(dual_key) == 0 ||
+std_is_bool(allow_stale) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || jwks_ok == 0 ? 0 :
 (age_hrs > max_age && allow_stale == 0 ? 0 :
 (dual_key == 0 ? 1 :
@@ -1369,8 +1365,8 @@ om_is_bool(allow_stale) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_object_worm_lock_guard(drift_sec:int, max_drift:int, lock_ok:int, quorum_ok:int, exempt_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 drift_sec < 0 || max_drift < 0 ||
-om_is_bool(lock_ok) == 0 || om_is_bool(quorum_ok) == 0 ||
-om_is_bool(exempt_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(lock_ok) == 0 || std_is_bool(quorum_ok) == 0 ||
+std_is_bool(exempt_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || lock_ok == 0 ? 0 :
 (drift_sec > max_drift && exempt_flag == 0 ? 0 :
 (quorum_ok == 0 ? 1 :
@@ -1378,8 +1374,8 @@ om_is_bool(exempt_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 (drift_sec > 0 ? 3 : 4)))));
 fn om_gov_governance_milestone_164_gate(tiers_ok:int, err_cnt:int, max_err:int, quorum_ok:int, seal_ok:int, canary_mode:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
-om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode) == 0 ? -1 :
+std_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
+std_is_bool(quorum_ok) == 0 || std_is_bool(seal_ok) == 0 || std_is_bool(canary_mode) == 0 ? -1 :
 (tiers_ok == 0 || quorum_ok == 0 || err_cnt > max_err ? 0 :
 (seal_ok == 0 ? 1 :
 (canary_mode == 1 ? 2 :
@@ -1387,8 +1383,8 @@ om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode
 fn om_gov_egress_mtls_pin_guard(age_hrs:int, max_age:int, pin_ok:int, quorum_ok:int, grace_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 age_hrs < 0 || max_age < 0 ||
-om_is_bool(pin_ok) == 0 || om_is_bool(quorum_ok) == 0 ||
-om_is_bool(grace_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(pin_ok) == 0 || std_is_bool(quorum_ok) == 0 ||
+std_is_bool(grace_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || pin_ok == 0 ? 0 :
 (age_hrs > max_age && grace_flag == 0 ? 0 :
 (quorum_ok == 0 ? 1 :
@@ -1397,8 +1393,8 @@ om_is_bool(grace_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_tenant_cpu_throttle_gate(util_pct:int, max_pct:int, burst_ok:int, noisy_flag:int, exempt_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 util_pct < 0 || max_pct < 0 ||
-om_is_bool(burst_ok) == 0 || om_is_bool(noisy_flag) == 0 ||
-om_is_bool(exempt_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(burst_ok) == 0 || std_is_bool(noisy_flag) == 0 ||
+std_is_bool(exempt_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || noisy_flag == 1 ? 0 :
 (util_pct > max_pct && exempt_flag == 0 ? 0 :
 (burst_ok == 0 ? 1 :
@@ -1407,8 +1403,8 @@ om_is_bool(exempt_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_siem_pipeline_lag_guard(lag_sec:int, max_lag:int, schema_ok:int, replay_ok:int, allow_stale:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 lag_sec < 0 || max_lag < 0 ||
-om_is_bool(schema_ok) == 0 || om_is_bool(replay_ok) == 0 ||
-om_is_bool(allow_stale) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(schema_ok) == 0 || std_is_bool(replay_ok) == 0 ||
+std_is_bool(allow_stale) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || schema_ok == 0 ? 0 :
 (lag_sec > max_lag && allow_stale == 0 ? 0 :
 (replay_ok == 0 ? 1 :
@@ -1416,8 +1412,8 @@ om_is_bool(allow_stale) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 (lag_sec > 0 ? 3 : 4)))));
 fn om_gov_governance_milestone_168_gate(tiers_ok:int, err_cnt:int, max_err:int, quorum_ok:int, seal_ok:int, canary_mode:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
-om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode) == 0 ? -1 :
+std_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
+std_is_bool(quorum_ok) == 0 || std_is_bool(seal_ok) == 0 || std_is_bool(canary_mode) == 0 ? -1 :
 (tiers_ok == 0 || quorum_ok == 0 || err_cnt > max_err ? 0 :
 (seal_ok == 0 ? 1 :
 (canary_mode == 1 ? 2 :
@@ -1425,8 +1421,8 @@ om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode
 fn om_gov_bgp_anycast_flap_guard(flaps_min:int, max_flaps:int, route_ok:int, quorum_ok:int, dampen_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 flaps_min < 0 || max_flaps < 0 ||
-om_is_bool(route_ok) == 0 || om_is_bool(quorum_ok) == 0 ||
-om_is_bool(dampen_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(route_ok) == 0 || std_is_bool(quorum_ok) == 0 ||
+std_is_bool(dampen_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || route_ok == 0 ? 0 :
 (flaps_min > max_flaps && dampen_flag == 0 ? 0 :
 (quorum_ok == 0 ? 1 :
@@ -1435,8 +1431,8 @@ om_is_bool(dampen_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_scim_sync_drift_gate(drift_cnt:int, max_drift:int, schema_ok:int, lock_ok:int, grace_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 drift_cnt < 0 || max_drift < 0 ||
-om_is_bool(schema_ok) == 0 || om_is_bool(lock_ok) == 0 ||
-om_is_bool(grace_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(schema_ok) == 0 || std_is_bool(lock_ok) == 0 ||
+std_is_bool(grace_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || schema_ok == 0 ? 0 :
 (drift_cnt > max_drift && grace_flag == 0 ? 0 :
 (lock_ok == 0 ? 1 :
@@ -1445,8 +1441,8 @@ om_is_bool(grace_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_hsm_slot_health_guard(err_cnt:int, max_err:int, slot_ok:int, backup_ok:int, bypass_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 err_cnt < 0 || max_err < 0 ||
-om_is_bool(slot_ok) == 0 || om_is_bool(backup_ok) == 0 ||
-om_is_bool(bypass_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(slot_ok) == 0 || std_is_bool(backup_ok) == 0 ||
+std_is_bool(bypass_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || slot_ok == 0 ? 0 :
 (err_cnt > max_err && bypass_flag == 0 ? 0 :
 (backup_ok == 0 ? 1 :
@@ -1454,8 +1450,8 @@ om_is_bool(bypass_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 (err_cnt > 0 ? 3 : 4)))));
 fn om_gov_governance_milestone_172_gate(tiers_ok:int, err_cnt:int, max_err:int, quorum_ok:int, seal_ok:int, canary_mode:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
-om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode) == 0 ? -1 :
+std_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
+std_is_bool(quorum_ok) == 0 || std_is_bool(seal_ok) == 0 || std_is_bool(canary_mode) == 0 ? -1 :
 (tiers_ok == 0 || quorum_ok == 0 || err_cnt > max_err ? 0 :
 (seal_ok == 0 ? 1 :
 (canary_mode == 1 ? 2 :
@@ -1463,8 +1459,8 @@ om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode
 fn om_gov_zero_trust_session_guard(risk_score:int, max_risk:int, mfa_ok:int, device_ok:int, stepup_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 risk_score < 0 || max_risk < 0 ||
-om_is_bool(mfa_ok) == 0 || om_is_bool(device_ok) == 0 ||
-om_is_bool(stepup_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(mfa_ok) == 0 || std_is_bool(device_ok) == 0 ||
+std_is_bool(stepup_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || mfa_ok == 0 ? 0 :
 (risk_score > max_risk && stepup_flag == 0 ? 0 :
 (device_ok == 0 ? 1 :
@@ -1473,8 +1469,8 @@ om_is_bool(stepup_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_secrets_lease_ttl_gate(age_sec:int, max_age:int, lease_ok:int, revok_ok:int, grace_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 age_sec < 0 || max_age < 0 ||
-om_is_bool(lease_ok) == 0 || om_is_bool(revok_ok) == 0 ||
-om_is_bool(grace_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(lease_ok) == 0 || std_is_bool(revok_ok) == 0 ||
+std_is_bool(grace_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || lease_ok == 0 ? 0 :
 (age_sec > max_age && grace_flag == 0 ? 0 :
 (revok_ok == 0 ? 1 :
@@ -1483,8 +1479,8 @@ om_is_bool(grace_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_dr_region_failover_guard(rpo_lag:int, max_rpo:int, quorum_ok:int, dns_ok:int, drill_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 rpo_lag < 0 || max_rpo < 0 ||
-om_is_bool(quorum_ok) == 0 || om_is_bool(dns_ok) == 0 ||
-om_is_bool(drill_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(quorum_ok) == 0 || std_is_bool(dns_ok) == 0 ||
+std_is_bool(drill_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || quorum_ok == 0 ? 0 :
 (rpo_lag > max_rpo && drill_flag == 0 ? 0 :
 (dns_ok == 0 ? 1 :
@@ -1492,8 +1488,8 @@ om_is_bool(drill_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 (rpo_lag > 0 ? 3 : 4)))));
 fn om_gov_governance_milestone_176_gate(tiers_ok:int, err_cnt:int, max_err:int, quorum_ok:int, seal_ok:int, canary_mode:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
-om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode) == 0 ? -1 :
+std_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
+std_is_bool(quorum_ok) == 0 || std_is_bool(seal_ok) == 0 || std_is_bool(canary_mode) == 0 ? -1 :
 (tiers_ok == 0 || quorum_ok == 0 || err_cnt > max_err ? 0 :
 (seal_ok == 0 ? 1 :
 (canary_mode == 1 ? 2 :
@@ -1501,8 +1497,8 @@ om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode
 fn om_gov_spiffe_svid_expiry_guard(age_min:int, max_age:int, trust_ok:int, chain_ok:int, grace_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 age_min < 0 || max_age < 0 ||
-om_is_bool(trust_ok) == 0 || om_is_bool(chain_ok) == 0 ||
-om_is_bool(grace_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(trust_ok) == 0 || std_is_bool(chain_ok) == 0 ||
+std_is_bool(grace_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || trust_ok == 0 ? 0 :
 (age_min > max_age && grace_flag == 0 ? 0 :
 (chain_ok == 0 ? 1 :
@@ -1511,8 +1507,8 @@ om_is_bool(grace_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_mesh_retry_budget_gate(retry_pct:int, max_pct:int, circuit_ok:int, quorum_ok:int, burst_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 retry_pct < 0 || max_pct < 0 ||
-om_is_bool(circuit_ok) == 0 || om_is_bool(quorum_ok) == 0 ||
-om_is_bool(burst_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(circuit_ok) == 0 || std_is_bool(quorum_ok) == 0 ||
+std_is_bool(burst_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || circuit_ok == 0 ? 0 :
 (retry_pct > max_pct && burst_flag == 0 ? 0 :
 (quorum_ok == 0 ? 1 :
@@ -1521,8 +1517,8 @@ om_is_bool(burst_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_kms_dek_rotation_guard(days_old:int, max_days:int, key_ok:int, hsm_ok:int, defer_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 days_old < 0 || max_days < 0 ||
-om_is_bool(key_ok) == 0 || om_is_bool(hsm_ok) == 0 ||
-om_is_bool(defer_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(key_ok) == 0 || std_is_bool(hsm_ok) == 0 ||
+std_is_bool(defer_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || key_ok == 0 ? 0 :
 (days_old > max_days && defer_flag == 0 ? 0 :
 (hsm_ok == 0 ? 1 :
@@ -1530,8 +1526,8 @@ om_is_bool(defer_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 (days_old > 0 ? 3 : 4)))));
 fn om_gov_governance_milestone_180_gate(tiers_ok:int, err_cnt:int, max_err:int, quorum_ok:int, seal_ok:int, canary_mode:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
-om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode) == 0 ? -1 :
+std_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
+std_is_bool(quorum_ok) == 0 || std_is_bool(seal_ok) == 0 || std_is_bool(canary_mode) == 0 ? -1 :
 (tiers_ok == 0 || quorum_ok == 0 || err_cnt > max_err ? 0 :
 (seal_ok == 0 ? 1 :
 (canary_mode == 1 ? 2 :
@@ -1539,8 +1535,8 @@ om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode
 fn om_gov_sbom_signature_guard(unsigned_cnt:int, max_unsigned:int, sig_ok:int, prov_ok:int, waiver_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 unsigned_cnt < 0 || max_unsigned < 0 ||
-om_is_bool(sig_ok) == 0 || om_is_bool(prov_ok) == 0 ||
-om_is_bool(waiver_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(sig_ok) == 0 || std_is_bool(prov_ok) == 0 ||
+std_is_bool(waiver_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || sig_ok == 0 ? 0 :
 (unsigned_cnt > max_unsigned && waiver_flag == 0 ? 0 :
 (prov_ok == 0 ? 1 :
@@ -1549,8 +1545,8 @@ om_is_bool(waiver_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_dnssec_ds_rollover_gate(ttl_skew:int, max_skew:int, chain_ok:int, quorum_ok:int, grace_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 ttl_skew < 0 || max_skew < 0 ||
-om_is_bool(chain_ok) == 0 || om_is_bool(quorum_ok) == 0 ||
-om_is_bool(grace_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(chain_ok) == 0 || std_is_bool(quorum_ok) == 0 ||
+std_is_bool(grace_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || chain_ok == 0 ? 0 :
 (ttl_skew > max_skew && grace_flag == 0 ? 0 :
 (quorum_ok == 0 ? 1 :
@@ -1559,8 +1555,8 @@ om_is_bool(grace_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_otel_drop_rate_guard(drop_pct:int, max_drop:int, sink_ok:int, buffer_ok:int, sample_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 drop_pct < 0 || max_drop < 0 ||
-om_is_bool(sink_ok) == 0 || om_is_bool(buffer_ok) == 0 ||
-om_is_bool(sample_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(sink_ok) == 0 || std_is_bool(buffer_ok) == 0 ||
+std_is_bool(sample_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || sink_ok == 0 ? 0 :
 (drop_pct > max_drop && sample_flag == 0 ? 0 :
 (buffer_ok == 0 ? 1 :
@@ -1568,8 +1564,8 @@ om_is_bool(sample_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 (drop_pct > 0 ? 3 : 4)))));
 fn om_gov_governance_milestone_184_gate(tiers_ok:int, err_cnt:int, max_err:int, quorum_ok:int, seal_ok:int, canary_mode:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
-om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode) == 0 ? -1 :
+std_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
+std_is_bool(quorum_ok) == 0 || std_is_bool(seal_ok) == 0 || std_is_bool(canary_mode) == 0 ? -1 :
 (tiers_ok == 0 || quorum_ok == 0 || err_cnt > max_err ? 0 :
 (seal_ok == 0 ? 1 :
 (canary_mode == 1 ? 2 :
@@ -1577,8 +1573,8 @@ om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode
 fn om_gov_pod_seccomp_guard(unconfined_cnt:int, max_unconfined:int, profile_ok:int, adm_ok:int, waiver_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 unconfined_cnt < 0 || max_unconfined < 0 ||
-om_is_bool(profile_ok) == 0 || om_is_bool(adm_ok) == 0 ||
-om_is_bool(waiver_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(profile_ok) == 0 || std_is_bool(adm_ok) == 0 ||
+std_is_bool(waiver_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || profile_ok == 0 ? 0 :
 (unconfined_cnt > max_unconfined && waiver_flag == 0 ? 0 :
 (adm_ok == 0 ? 1 :
@@ -1587,8 +1583,8 @@ om_is_bool(waiver_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_api_rate_burst_gate(burst_pct:int, max_burst:int, quota_ok:int, edge_ok:int, grace_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 burst_pct < 0 || max_burst < 0 ||
-om_is_bool(quota_ok) == 0 || om_is_bool(edge_ok) == 0 ||
-om_is_bool(grace_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(quota_ok) == 0 || std_is_bool(edge_ok) == 0 ||
+std_is_bool(grace_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || quota_ok == 0 ? 0 :
 (burst_pct > max_burst && grace_flag == 0 ? 0 :
 (edge_ok == 0 ? 1 :
@@ -1597,8 +1593,8 @@ om_is_bool(grace_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_snapshot_chain_guard(gap_cnt:int, max_gap:int, hash_ok:int, replica_ok:int, defer_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 gap_cnt < 0 || max_gap < 0 ||
-om_is_bool(hash_ok) == 0 || om_is_bool(replica_ok) == 0 ||
-om_is_bool(defer_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(hash_ok) == 0 || std_is_bool(replica_ok) == 0 ||
+std_is_bool(defer_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || hash_ok == 0 ? 0 :
 (gap_cnt > max_gap && defer_flag == 0 ? 0 :
 (replica_ok == 0 ? 1 :
@@ -1606,8 +1602,8 @@ om_is_bool(defer_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 (gap_cnt > 0 ? 3 : 4)))));
 fn om_gov_governance_milestone_188_gate(tiers_ok:int, err_cnt:int, max_err:int, quorum_ok:int, seal_ok:int, canary_mode:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
-om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode) == 0 ? -1 :
+std_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
+std_is_bool(quorum_ok) == 0 || std_is_bool(seal_ok) == 0 || std_is_bool(canary_mode) == 0 ? -1 :
 (tiers_ok == 0 || quorum_ok == 0 || err_cnt > max_err ? 0 :
 (seal_ok == 0 ? 1 :
 (canary_mode == 1 ? 2 :
@@ -1615,8 +1611,8 @@ om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode
 fn om_gov_tls_cipher_floor_guard(weak_cnt:int, max_weak:int, suite_ok:int, hsts_ok:int, legacy_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 weak_cnt < 0 || max_weak < 0 ||
-om_is_bool(suite_ok) == 0 || om_is_bool(hsts_ok) == 0 ||
-om_is_bool(legacy_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(suite_ok) == 0 || std_is_bool(hsts_ok) == 0 ||
+std_is_bool(legacy_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || suite_ok == 0 ? 0 :
 (weak_cnt > max_weak && legacy_flag == 0 ? 0 :
 (hsts_ok == 0 ? 1 :
@@ -1625,8 +1621,8 @@ om_is_bool(legacy_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_rbac_wildcard_role_gate(wild_cnt:int, max_wild:int, scope_ok:int, approver_ok:int, waiver_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 wild_cnt < 0 || max_wild < 0 ||
-om_is_bool(scope_ok) == 0 || om_is_bool(approver_ok) == 0 ||
-om_is_bool(waiver_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(scope_ok) == 0 || std_is_bool(approver_ok) == 0 ||
+std_is_bool(waiver_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || scope_ok == 0 ? 0 :
 (wild_cnt > max_wild && waiver_flag == 0 ? 0 :
 (approver_ok == 0 ? 1 :
@@ -1635,8 +1631,8 @@ om_is_bool(waiver_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_wal_fsync_lag_guard(lag_ms:int, max_lag:int, disk_ok:int, mirror_ok:int, grace_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 lag_ms < 0 || max_lag < 0 ||
-om_is_bool(disk_ok) == 0 || om_is_bool(mirror_ok) == 0 ||
-om_is_bool(grace_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(disk_ok) == 0 || std_is_bool(mirror_ok) == 0 ||
+std_is_bool(grace_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || disk_ok == 0 ? 0 :
 (lag_ms > max_lag && grace_flag == 0 ? 0 :
 (mirror_ok == 0 ? 1 :
@@ -1644,8 +1640,8 @@ om_is_bool(grace_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 (lag_ms > 0 ? 3 : 4)))));
 fn om_gov_governance_milestone_192_gate(tiers_ok:int, err_cnt:int, max_err:int, quorum_ok:int, seal_ok:int, canary_mode:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
-om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode) == 0 ? -1 :
+std_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
+std_is_bool(quorum_ok) == 0 || std_is_bool(seal_ok) == 0 || std_is_bool(canary_mode) == 0 ? -1 :
 (tiers_ok == 0 || quorum_ok == 0 || err_cnt > max_err ? 0 :
 (seal_ok == 0 ? 1 :
 (canary_mode == 1 ? 2 :
@@ -1653,8 +1649,8 @@ om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode
 fn om_gov_ci_provenance_guard(unsigned_jobs:int, max_unsigned:int, att_ok:int, slsa_ok:int, waiver_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 unsigned_jobs < 0 || max_unsigned < 0 ||
-om_is_bool(att_ok) == 0 || om_is_bool(slsa_ok) == 0 ||
-om_is_bool(waiver_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(att_ok) == 0 || std_is_bool(slsa_ok) == 0 ||
+std_is_bool(waiver_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || att_ok == 0 ? 0 :
 (unsigned_jobs > max_unsigned && waiver_flag == 0 ? 0 :
 (slsa_ok == 0 ? 1 :
@@ -1663,8 +1659,8 @@ om_is_bool(waiver_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_sso_saml_skew_gate(skew_sec:int, max_skew:int, idp_ok:int, cert_ok:int, grace_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 skew_sec < 0 || max_skew < 0 ||
-om_is_bool(idp_ok) == 0 || om_is_bool(cert_ok) == 0 ||
-om_is_bool(grace_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(idp_ok) == 0 || std_is_bool(cert_ok) == 0 ||
+std_is_bool(grace_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || idp_ok == 0 ? 0 :
 (skew_sec > max_skew && grace_flag == 0 ? 0 :
 (cert_ok == 0 ? 1 :
@@ -1673,8 +1669,8 @@ om_is_bool(grace_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_egress_nat_pool_guard(used_pct:int, max_used:int, pool_ok:int, route_ok:int, burst_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 used_pct < 0 || max_used < 0 ||
-om_is_bool(pool_ok) == 0 || om_is_bool(route_ok) == 0 ||
-om_is_bool(burst_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(pool_ok) == 0 || std_is_bool(route_ok) == 0 ||
+std_is_bool(burst_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || pool_ok == 0 ? 0 :
 (used_pct > max_used && burst_flag == 0 ? 0 :
 (route_ok == 0 ? 1 :
@@ -1682,8 +1678,8 @@ om_is_bool(burst_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 (used_pct > 0 ? 3 : 4)))));
 fn om_gov_governance_milestone_196_gate(tiers_ok:int, err_cnt:int, max_err:int, quorum_ok:int, seal_ok:int, canary_mode:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
-om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode) == 0 ? -1 :
+std_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
+std_is_bool(quorum_ok) == 0 || std_is_bool(seal_ok) == 0 || std_is_bool(canary_mode) == 0 ? -1 :
 (tiers_ok == 0 || quorum_ok == 0 || err_cnt > max_err ? 0 :
 (seal_ok == 0 ? 1 :
 (canary_mode == 1 ? 2 :
@@ -1691,8 +1687,8 @@ om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode
 fn om_gov_k8s_pdb_breach_guard(disrupted_pods:int, max_disrupted:int, pdb_ok:int, quorum_ok:int, maint_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 disrupted_pods < 0 || max_disrupted < 0 ||
-om_is_bool(pdb_ok) == 0 || om_is_bool(quorum_ok) == 0 ||
-om_is_bool(maint_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(pdb_ok) == 0 || std_is_bool(quorum_ok) == 0 ||
+std_is_bool(maint_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || pdb_ok == 0 ? 0 :
 (disrupted_pods > max_disrupted && maint_flag == 0 ? 0 :
 (quorum_ok == 0 ? 1 :
@@ -1701,8 +1697,8 @@ om_is_bool(maint_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_dns_anycast_jitter_gate(jitter_ms:int, max_jitter:int, ns_ok:int, glue_ok:int, surge_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 jitter_ms < 0 || max_jitter < 0 ||
-om_is_bool(ns_ok) == 0 || om_is_bool(glue_ok) == 0 ||
-om_is_bool(surge_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(ns_ok) == 0 || std_is_bool(glue_ok) == 0 ||
+std_is_bool(surge_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || ns_ok == 0 ? 0 :
 (jitter_ms > max_jitter && surge_flag == 0 ? 0 :
 (glue_ok == 0 ? 1 :
@@ -1711,8 +1707,8 @@ om_is_bool(surge_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_finops_burst_cap_guard(overage_pct:int, max_overage:int, budget_ok:int, tag_ok:int, waiver_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 overage_pct < 0 || max_overage < 0 ||
-om_is_bool(budget_ok) == 0 || om_is_bool(tag_ok) == 0 ||
-om_is_bool(waiver_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(budget_ok) == 0 || std_is_bool(tag_ok) == 0 ||
+std_is_bool(waiver_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || budget_ok == 0 ? 0 :
 (overage_pct > max_overage && waiver_flag == 0 ? 0 :
 (tag_ok == 0 ? 1 :
@@ -1720,8 +1716,8 @@ om_is_bool(waiver_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 (overage_pct > 0 ? 3 : 4)))));
 fn om_gov_governance_milestone_200_gate(tiers_ok:int, err_cnt:int, max_err:int, quorum_ok:int, seal_ok:int, canary_mode:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
-om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode) == 0 ? -1 :
+std_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
+std_is_bool(quorum_ok) == 0 || std_is_bool(seal_ok) == 0 || std_is_bool(canary_mode) == 0 ? -1 :
 (tiers_ok == 0 || quorum_ok == 0 || err_cnt > max_err ? 0 :
 (seal_ok == 0 ? 1 :
 (canary_mode == 1 ? 2 :
@@ -1729,8 +1725,8 @@ om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode
 fn om_gov_mtls_crl_lag_guard(lag_min:int, max_lag:int, crl_ok:int, ocsp_ok:int, grace_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 lag_min < 0 || max_lag < 0 ||
-om_is_bool(crl_ok) == 0 || om_is_bool(ocsp_ok) == 0 ||
-om_is_bool(grace_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(crl_ok) == 0 || std_is_bool(ocsp_ok) == 0 ||
+std_is_bool(grace_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || crl_ok == 0 ? 0 :
 (lag_min > max_lag && grace_flag == 0 ? 0 :
 (ocsp_ok == 0 ? 1 :
@@ -1739,8 +1735,8 @@ om_is_bool(grace_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_api_schema_break_gate(breaking_cnt:int, max_breaking:int, compat_ok:int, deprec_ok:int, waiver_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 breaking_cnt < 0 || max_breaking < 0 ||
-om_is_bool(compat_ok) == 0 || om_is_bool(deprec_ok) == 0 ||
-om_is_bool(waiver_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(compat_ok) == 0 || std_is_bool(deprec_ok) == 0 ||
+std_is_bool(waiver_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || compat_ok == 0 ? 0 :
 (breaking_cnt > max_breaking && waiver_flag == 0 ? 0 :
 (deprec_ok == 0 ? 1 :
@@ -1749,8 +1745,8 @@ om_is_bool(waiver_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_object_bitrot_scrub_guard(corrupt_cnt:int, max_corrupt:int, scrub_ok:int, replica_ok:int, maint_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 corrupt_cnt < 0 || max_corrupt < 0 ||
-om_is_bool(scrub_ok) == 0 || om_is_bool(replica_ok) == 0 ||
-om_is_bool(maint_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(scrub_ok) == 0 || std_is_bool(replica_ok) == 0 ||
+std_is_bool(maint_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || scrub_ok == 0 ? 0 :
 (corrupt_cnt > max_corrupt && maint_flag == 0 ? 0 :
 (replica_ok == 0 ? 1 :
@@ -1758,8 +1754,8 @@ om_is_bool(maint_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 (corrupt_cnt > 0 ? 3 : 4)))));
 fn om_gov_governance_milestone_204_gate(tiers_ok:int, err_cnt:int, max_err:int, quorum_ok:int, seal_ok:int, canary_mode:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
-om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode) == 0 ? -1 :
+std_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
+std_is_bool(quorum_ok) == 0 || std_is_bool(seal_ok) == 0 || std_is_bool(canary_mode) == 0 ? -1 :
 (tiers_ok == 0 || quorum_ok == 0 || err_cnt > max_err ? 0 :
 (seal_ok == 0 ? 1 :
 (canary_mode == 1 ? 2 :
@@ -1767,8 +1763,8 @@ om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode
 fn om_gov_mesh_egress_quota_guard(used_pct:int, max_used:int, quota_ok:int, route_ok:int, burst_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 used_pct < 0 || max_used < 0 ||
-om_is_bool(quota_ok) == 0 || om_is_bool(route_ok) == 0 ||
-om_is_bool(burst_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(quota_ok) == 0 || std_is_bool(route_ok) == 0 ||
+std_is_bool(burst_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || quota_ok == 0 ? 0 :
 (used_pct > max_used && burst_flag == 0 ? 0 :
 (route_ok == 0 ? 1 :
@@ -1777,8 +1773,8 @@ om_is_bool(burst_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_token_replay_skew_gate(skew_sec:int, max_skew:int, jti_ok:int, sig_ok:int, grace_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 skew_sec < 0 || max_skew < 0 ||
-om_is_bool(jti_ok) == 0 || om_is_bool(sig_ok) == 0 ||
-om_is_bool(grace_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(jti_ok) == 0 || std_is_bool(sig_ok) == 0 ||
+std_is_bool(grace_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || jti_ok == 0 ? 0 :
 (skew_sec > max_skew && grace_flag == 0 ? 0 :
 (sig_ok == 0 ? 1 :
@@ -1787,8 +1783,8 @@ om_is_bool(grace_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_dr_snapshot_age_guard(age_min:int, max_age:int, snap_ok:int, copy_ok:int, maint_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 age_min < 0 || max_age < 0 ||
-om_is_bool(snap_ok) == 0 || om_is_bool(copy_ok) == 0 ||
-om_is_bool(maint_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(snap_ok) == 0 || std_is_bool(copy_ok) == 0 ||
+std_is_bool(maint_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || snap_ok == 0 ? 0 :
 (age_min > max_age && maint_flag == 0 ? 0 :
 (copy_ok == 0 ? 1 :
@@ -1796,8 +1792,8 @@ om_is_bool(maint_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 (age_min > 0 ? 3 : 4)))));
 fn om_gov_governance_milestone_208_gate(tiers_ok:int, err_cnt:int, max_err:int, quorum_ok:int, seal_ok:int, canary_mode:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
-om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode) == 0 ? -1 :
+std_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
+std_is_bool(quorum_ok) == 0 || std_is_bool(seal_ok) == 0 || std_is_bool(canary_mode) == 0 ? -1 :
 (tiers_ok == 0 || quorum_ok == 0 || err_cnt > max_err ? 0 :
 (seal_ok == 0 ? 1 :
 (canary_mode == 1 ? 2 :
@@ -1805,8 +1801,8 @@ om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode
 fn om_gov_tls_session_ticket_guard(age_hrs:int, max_age:int, key_ok:int, rot_ok:int, grace_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 age_hrs < 0 || max_age < 0 ||
-om_is_bool(key_ok) == 0 || om_is_bool(rot_ok) == 0 ||
-om_is_bool(grace_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(key_ok) == 0 || std_is_bool(rot_ok) == 0 ||
+std_is_bool(grace_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || key_ok == 0 ? 0 :
 (age_hrs > max_age && grace_flag == 0 ? 0 :
 (rot_ok == 0 ? 1 :
@@ -1815,8 +1811,8 @@ om_is_bool(grace_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_ci_cache_poison_gate(miss_cnt:int, max_miss:int, digest_ok:int, lock_ok:int, waiver_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 miss_cnt < 0 || max_miss < 0 ||
-om_is_bool(digest_ok) == 0 || om_is_bool(lock_ok) == 0 ||
-om_is_bool(waiver_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(digest_ok) == 0 || std_is_bool(lock_ok) == 0 ||
+std_is_bool(waiver_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || digest_ok == 0 ? 0 :
 (miss_cnt > max_miss && waiver_flag == 0 ? 0 :
 (lock_ok == 0 ? 1 :
@@ -1825,8 +1821,8 @@ om_is_bool(waiver_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_etcd_compaction_lag_guard(lag_sec:int, max_lag:int, compact_ok:int, quota_ok:int, maint_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 lag_sec < 0 || max_lag < 0 ||
-om_is_bool(compact_ok) == 0 || om_is_bool(quota_ok) == 0 ||
-om_is_bool(maint_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(compact_ok) == 0 || std_is_bool(quota_ok) == 0 ||
+std_is_bool(maint_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || compact_ok == 0 ? 0 :
 (lag_sec > max_lag && maint_flag == 0 ? 0 :
 (quota_ok == 0 ? 1 :
@@ -1834,8 +1830,8 @@ om_is_bool(maint_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 (lag_sec > 0 ? 3 : 4)))));
 fn om_gov_governance_milestone_212_gate(tiers_ok:int, err_cnt:int, max_err:int, quorum_ok:int, seal_ok:int, canary_mode:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
-om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode) == 0 ? -1 :
+std_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
+std_is_bool(quorum_ok) == 0 || std_is_bool(seal_ok) == 0 || std_is_bool(canary_mode) == 0 ? -1 :
 (tiers_ok == 0 || quorum_ok == 0 || err_cnt > max_err ? 0 :
 (seal_ok == 0 ? 1 :
 (canary_mode == 1 ? 2 :
@@ -1843,8 +1839,8 @@ om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode
 fn om_gov_container_image_cosign_guard(stale_hrs:int, max_stale:int, sig_ok:int, sbom_ok:int, exc_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 stale_hrs < 0 || max_stale < 0 ||
-om_is_bool(sig_ok) == 0 || om_is_bool(sbom_ok) == 0 ||
-om_is_bool(exc_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(sig_ok) == 0 || std_is_bool(sbom_ok) == 0 ||
+std_is_bool(exc_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || sig_ok == 0 ? 0 :
 (stale_hrs > max_stale && exc_flag == 0 ? 0 :
 (sbom_ok == 0 ? 1 :
@@ -1853,8 +1849,8 @@ om_is_bool(exc_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_iam_key_age_gate(age_days:int, max_days:int, mfa_ok:int, rot_ok:int, waiver_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 age_days < 0 || max_days < 0 ||
-om_is_bool(mfa_ok) == 0 || om_is_bool(rot_ok) == 0 ||
-om_is_bool(waiver_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(mfa_ok) == 0 || std_is_bool(rot_ok) == 0 ||
+std_is_bool(waiver_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || mfa_ok == 0 ? 0 :
 (age_days > max_days && waiver_flag == 0 ? 0 :
 (rot_ok == 0 ? 1 :
@@ -1863,8 +1859,8 @@ om_is_bool(waiver_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_bgp_rpki_rov_guard(invalid_cnt:int, max_invalid:int, roa_ok:int, peer_ok:int, grace_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 invalid_cnt < 0 || max_invalid < 0 ||
-om_is_bool(roa_ok) == 0 || om_is_bool(peer_ok) == 0 ||
-om_is_bool(grace_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(roa_ok) == 0 || std_is_bool(peer_ok) == 0 ||
+std_is_bool(grace_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || roa_ok == 0 ? 0 :
 (invalid_cnt > max_invalid && grace_flag == 0 ? 0 :
 (peer_ok == 0 ? 1 :
@@ -1872,8 +1868,8 @@ om_is_bool(grace_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 (invalid_cnt > 0 ? 3 : 4)))));
 fn om_gov_governance_milestone_216_gate(tiers_ok:int, err_cnt:int, max_err:int, quorum_ok:int, seal_ok:int, canary_mode:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
-om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode) == 0 ? -1 :
+std_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
+std_is_bool(quorum_ok) == 0 || std_is_bool(seal_ok) == 0 || std_is_bool(canary_mode) == 0 ? -1 :
 (tiers_ok == 0 || quorum_ok == 0 || err_cnt > max_err ? 0 :
 (seal_ok == 0 ? 1 :
 (canary_mode == 1 ? 2 :
@@ -1881,8 +1877,8 @@ om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode
 fn om_gov_envoy_outlier_eject_guard(eject_cnt:int, max_eject:int, health_ok:int, lb_ok:int, grace_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 eject_cnt < 0 || max_eject < 0 ||
-om_is_bool(health_ok) == 0 || om_is_bool(lb_ok) == 0 ||
-om_is_bool(grace_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(health_ok) == 0 || std_is_bool(lb_ok) == 0 ||
+std_is_bool(grace_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || health_ok == 0 ? 0 :
 (eject_cnt > max_eject && grace_flag == 0 ? 0 :
 (lb_ok == 0 ? 1 :
@@ -1891,8 +1887,8 @@ om_is_bool(grace_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_ssh_ca_cert_ttl_gate(ttl_mins:int, max_ttl:int, ca_ok:int, revok_ok:int, waiver_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 ttl_mins < 0 || max_ttl < 0 ||
-om_is_bool(ca_ok) == 0 || om_is_bool(revok_ok) == 0 ||
-om_is_bool(waiver_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(ca_ok) == 0 || std_is_bool(revok_ok) == 0 ||
+std_is_bool(waiver_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || ca_ok == 0 ? 0 :
 (ttl_mins > max_ttl && waiver_flag == 0 ? 0 :
 (revok_ok == 0 ? 1 :
@@ -1901,8 +1897,8 @@ om_is_bool(waiver_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_kafka_isr_shrink_guard(lag_sec:int, max_lag:int, isr_ok:int, broker_ok:int, maint_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 lag_sec < 0 || max_lag < 0 ||
-om_is_bool(isr_ok) == 0 || om_is_bool(broker_ok) == 0 ||
-om_is_bool(maint_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(isr_ok) == 0 || std_is_bool(broker_ok) == 0 ||
+std_is_bool(maint_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || isr_ok == 0 ? 0 :
 (lag_sec > max_lag && maint_flag == 0 ? 0 :
 (broker_ok == 0 ? 1 :
@@ -1910,8 +1906,8 @@ om_is_bool(maint_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 (lag_sec > 0 ? 3 : 4)))));
 fn om_gov_governance_milestone_220_gate(tiers_ok:int, err_cnt:int, max_err:int, quorum_ok:int, seal_ok:int, canary_mode:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
-om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode) == 0 ? -1 :
+std_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
+std_is_bool(quorum_ok) == 0 || std_is_bool(seal_ok) == 0 || std_is_bool(canary_mode) == 0 ? -1 :
 (tiers_ok == 0 || quorum_ok == 0 || err_cnt > max_err ? 0 :
 (seal_ok == 0 ? 1 :
 (canary_mode == 1 ? 2 :
@@ -1919,8 +1915,8 @@ om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode
 fn om_gov_dns_ttl_drift_guard(drift_sec:int, max_drift:int, zone_ok:int, dnssec_ok:int, grace_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 drift_sec < 0 || max_drift < 0 ||
-om_is_bool(zone_ok) == 0 || om_is_bool(dnssec_ok) == 0 ||
-om_is_bool(grace_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(zone_ok) == 0 || std_is_bool(dnssec_ok) == 0 ||
+std_is_bool(grace_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || zone_ok == 0 ? 0 :
 (drift_sec > max_drift && grace_flag == 0 ? 0 :
 (dnssec_ok == 0 ? 1 :
@@ -1929,8 +1925,8 @@ om_is_bool(grace_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_vault_unseal_quorum_gate(lag_sec:int, max_lag:int, shares_ok:int, hsm_ok:int, waiver_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 lag_sec < 0 || max_lag < 0 ||
-om_is_bool(shares_ok) == 0 || om_is_bool(hsm_ok) == 0 ||
-om_is_bool(waiver_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(shares_ok) == 0 || std_is_bool(hsm_ok) == 0 ||
+std_is_bool(waiver_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || shares_ok == 0 ? 0 :
 (lag_sec > max_lag && waiver_flag == 0 ? 0 :
 (hsm_ok == 0 ? 1 :
@@ -1939,8 +1935,8 @@ om_is_bool(waiver_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_pg_replica_lag_guard(lag_sec:int, max_lag:int, wal_ok:int, slot_ok:int, maint_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 lag_sec < 0 || max_lag < 0 ||
-om_is_bool(wal_ok) == 0 || om_is_bool(slot_ok) == 0 ||
-om_is_bool(maint_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(wal_ok) == 0 || std_is_bool(slot_ok) == 0 ||
+std_is_bool(maint_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || wal_ok == 0 ? 0 :
 (lag_sec > max_lag && maint_flag == 0 ? 0 :
 (slot_ok == 0 ? 1 :
@@ -1948,8 +1944,8 @@ om_is_bool(maint_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 (lag_sec > 0 ? 3 : 4)))));
 fn om_gov_governance_milestone_224_gate(tiers_ok:int, err_cnt:int, max_err:int, quorum_ok:int, seal_ok:int, canary_mode:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
-om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode) == 0 ? -1 :
+std_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
+std_is_bool(quorum_ok) == 0 || std_is_bool(seal_ok) == 0 || std_is_bool(canary_mode) == 0 ? -1 :
 (tiers_ok == 0 || quorum_ok == 0 || err_cnt > max_err ? 0 :
 (seal_ok == 0 ? 1 :
 (canary_mode == 1 ? 2 :
@@ -1957,8 +1953,8 @@ om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode
 fn om_gov_tls_mtls_pin_guard(age_hrs:int, max_age:int, pin_ok:int, ca_ok:int, grace_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 age_hrs < 0 || max_age < 0 ||
-om_is_bool(pin_ok) == 0 || om_is_bool(ca_ok) == 0 ||
-om_is_bool(grace_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(pin_ok) == 0 || std_is_bool(ca_ok) == 0 ||
+std_is_bool(grace_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || pin_ok == 0 ? 0 :
 (age_hrs > max_age && grace_flag == 0 ? 0 :
 (ca_ok == 0 ? 1 :
@@ -1967,8 +1963,8 @@ om_is_bool(grace_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_prom_scrape_staleness_gate(lag_sec:int, max_lag:int, target_ok:int, rule_ok:int, waiver_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 lag_sec < 0 || max_lag < 0 ||
-om_is_bool(target_ok) == 0 || om_is_bool(rule_ok) == 0 ||
-om_is_bool(waiver_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(target_ok) == 0 || std_is_bool(rule_ok) == 0 ||
+std_is_bool(waiver_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || target_ok == 0 ? 0 :
 (lag_sec > max_lag && waiver_flag == 0 ? 0 :
 (rule_ok == 0 ? 1 :
@@ -1977,8 +1973,8 @@ om_is_bool(waiver_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_redis_aof_rewrite_guard(lag_sec:int, max_lag:int, aof_ok:int, mem_ok:int, maint_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 lag_sec < 0 || max_lag < 0 ||
-om_is_bool(aof_ok) == 0 || om_is_bool(mem_ok) == 0 ||
-om_is_bool(maint_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(aof_ok) == 0 || std_is_bool(mem_ok) == 0 ||
+std_is_bool(maint_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || aof_ok == 0 ? 0 :
 (lag_sec > max_lag && maint_flag == 0 ? 0 :
 (mem_ok == 0 ? 1 :
@@ -1986,8 +1982,8 @@ om_is_bool(maint_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 (lag_sec > 0 ? 3 : 4)))));
 fn om_gov_governance_milestone_228_gate(tiers_ok:int, err_cnt:int, max_err:int, quorum_ok:int, seal_ok:int, canary_mode:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
-om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode) == 0 ? -1 :
+std_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
+std_is_bool(quorum_ok) == 0 || std_is_bool(seal_ok) == 0 || std_is_bool(canary_mode) == 0 ? -1 :
 (tiers_ok == 0 || quorum_ok == 0 || err_cnt > max_err ? 0 :
 (seal_ok == 0 ? 1 :
 (canary_mode == 1 ? 2 :
@@ -1995,8 +1991,8 @@ om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode
 fn om_gov_k8s_netpol_drift_guard(drift_cnt:int, max_drift:int, pol_ok:int, cni_ok:int, grace_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 drift_cnt < 0 || max_drift < 0 ||
-om_is_bool(pol_ok) == 0 || om_is_bool(cni_ok) == 0 ||
-om_is_bool(grace_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(pol_ok) == 0 || std_is_bool(cni_ok) == 0 ||
+std_is_bool(grace_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || pol_ok == 0 ? 0 :
 (drift_cnt > max_drift && grace_flag == 0 ? 0 :
 (cni_ok == 0 ? 1 :
@@ -2005,8 +2001,8 @@ om_is_bool(grace_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_oauth_pkce_downgrade_gate(err_cnt:int, max_err:int, pkce_ok:int, state_ok:int, waiver_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 err_cnt < 0 || max_err < 0 ||
-om_is_bool(pkce_ok) == 0 || om_is_bool(state_ok) == 0 ||
-om_is_bool(waiver_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(pkce_ok) == 0 || std_is_bool(state_ok) == 0 ||
+std_is_bool(waiver_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || pkce_ok == 0 ? 0 :
 (err_cnt > max_err && waiver_flag == 0 ? 0 :
 (state_ok == 0 ? 1 :
@@ -2015,8 +2011,8 @@ om_is_bool(waiver_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_s3_replication_lag_guard(lag_sec:int, max_lag:int, repl_ok:int, kms_ok:int, maint_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 lag_sec < 0 || max_lag < 0 ||
-om_is_bool(repl_ok) == 0 || om_is_bool(kms_ok) == 0 ||
-om_is_bool(maint_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(repl_ok) == 0 || std_is_bool(kms_ok) == 0 ||
+std_is_bool(maint_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || repl_ok == 0 ? 0 :
 (lag_sec > max_lag && maint_flag == 0 ? 0 :
 (kms_ok == 0 ? 1 :
@@ -2024,8 +2020,8 @@ om_is_bool(maint_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 (lag_sec > 0 ? 3 : 4)))));
 fn om_gov_governance_milestone_232_gate(tiers_ok:int, err_cnt:int, max_err:int, quorum_ok:int, seal_ok:int, canary_mode:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
-om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode) == 0 ? -1 :
+std_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
+std_is_bool(quorum_ok) == 0 || std_is_bool(seal_ok) == 0 || std_is_bool(canary_mode) == 0 ? -1 :
 (tiers_ok == 0 || quorum_ok == 0 || err_cnt > max_err ? 0 :
 (seal_ok == 0 ? 1 :
 (canary_mode == 1 ? 2 :
@@ -2033,8 +2029,8 @@ om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode
 fn om_gov_tls_alpn_downgrade_guard(drop_cnt:int, max_drop:int, alpn_ok:int, h2_ok:int, grace_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 drop_cnt < 0 || max_drop < 0 ||
-om_is_bool(alpn_ok) == 0 || om_is_bool(h2_ok) == 0 ||
-om_is_bool(grace_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(alpn_ok) == 0 || std_is_bool(h2_ok) == 0 ||
+std_is_bool(grace_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || alpn_ok == 0 ? 0 :
 (drop_cnt > max_drop && grace_flag == 0 ? 0 :
 (h2_ok == 0 ? 1 :
@@ -2043,8 +2039,8 @@ om_is_bool(grace_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_jwt_alg_confusion_gate(bad_cnt:int, max_bad:int, alg_ok:int, kid_ok:int, waiver_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 bad_cnt < 0 || max_bad < 0 ||
-om_is_bool(alg_ok) == 0 || om_is_bool(kid_ok) == 0 ||
-om_is_bool(waiver_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(alg_ok) == 0 || std_is_bool(kid_ok) == 0 ||
+std_is_bool(waiver_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || alg_ok == 0 ? 0 :
 (bad_cnt > max_bad && waiver_flag == 0 ? 0 :
 (kid_ok == 0 ? 1 :
@@ -2053,8 +2049,8 @@ om_is_bool(waiver_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 fn om_gov_pg_wal_archive_lag_guard(lag_sec:int, max_lag:int, arch_ok:int, disk_ok:int, maint_flag:int, audit_ok:int) -> int
 ensures (result >= -1 && result <= 4) =
 lag_sec < 0 || max_lag < 0 ||
-om_is_bool(arch_ok) == 0 || om_is_bool(disk_ok) == 0 ||
-om_is_bool(maint_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
+std_is_bool(arch_ok) == 0 || std_is_bool(disk_ok) == 0 ||
+std_is_bool(maint_flag) == 0 || std_is_bool(audit_ok) == 0 ? -1 :
 (audit_ok == 0 || arch_ok == 0 ? 0 :
 (lag_sec > max_lag && maint_flag == 0 ? 0 :
 (disk_ok == 0 ? 1 :
@@ -2062,8 +2058,8 @@ om_is_bool(maint_flag) == 0 || om_is_bool(audit_ok) == 0 ? -1 :
 (lag_sec > 0 ? 3 : 4)))));
 fn om_gov_governance_milestone_236_gate(tiers_ok:int, err_cnt:int, max_err:int, quorum_ok:int, seal_ok:int, canary_mode:int) -> int
 ensures (result >= -1 && result <= 4) =
-om_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
-om_is_bool(quorum_ok) == 0 || om_is_bool(seal_ok) == 0 || om_is_bool(canary_mode) == 0 ? -1 :
+std_is_bool(tiers_ok) == 0 || err_cnt < 0 || max_err < 0 ||
+std_is_bool(quorum_ok) == 0 || std_is_bool(seal_ok) == 0 || std_is_bool(canary_mode) == 0 ? -1 :
 (tiers_ok == 0 || quorum_ok == 0 || err_cnt > max_err ? 0 :
 (seal_ok == 0 ? 1 :
 (canary_mode == 1 ? 2 :
@@ -2517,7 +2513,7 @@ d <= 100 ? 0 :
 (d <= 1400 ? 1 :
 (d <= 1772 ? 0 : 1))))))))))));
 fn om_gs_governance_v113(domain_id:int, global_emergency:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-om_is_bool(global_emergency) == 0 || domain_id < 1 || domain_id > 1872 ? -1 :
+std_is_bool(global_emergency) == 0 || domain_id < 1 || domain_id > 1872 ? -1 :
 (global_emergency == 1 ?
 (om_gov_audit_mode_v113(domain_id) == 1 ? om_audit_emergency_seal(om_gov_dom_eff_v113(domain_id)) : 9000 + om_gov_dom_eff_v113(domain_id)) :
 om_gov_encode_v108(om_gov_dom_eff_v113(domain_id), om_gov_audit_mode_v113(domain_id),

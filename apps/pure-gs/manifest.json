@@ -23,8 +23,8 @@
       "entry_fn": "om_gs_governance_v113",
       "scalars": 8,
       "source": "office-managers-os/main.gs",
-      "source_bytes": 162479,
-      "source_sha256": "2709cce5410df69812b625639b0c2730e2a6013ae521d39f115d7b3d2ef86bbe",
+      "source_bytes": 163008,
+      "source_sha256": "9b719611c82cf516576553ce88bfd9d25344675c723bf509de9f7943c0044765",
       "scope": "Multi-domain governance engine (auto-ABI raw i64)"
     },
     {

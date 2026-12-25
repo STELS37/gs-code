@@ -45,3 +45,5 @@ std/base64-url	std/base64-url.gs	encoding	1	std/binary	RFC 4648 Base64/Base64URL
 std/durable-queue	std/durable-queue.gs	storage	1	std/storage	Universal lease & backoff queue facade (backing: selfhost-pure-gs/subsystems/durable-queue/durable_queue.gs)
 std/sha256-protocol	std/sha256-protocol.gs	crypto	1	std/sha256	HMAC/HKDF SHA-256 protocol facade (backing: selfhost-pure-gs/subsystems/sha256-protocol/sha256_protocol_i32.gs)
 std/frame-abi	std/frame-abi.gs	encoding	1	-	Zero-Copy Frame/Slice ABI v1 bounded framing and multi-slice reducers (--regions 1 --scalars 0)
+std/policy-eval	std/policy-eval.gs	core	1	-	Pure scalar policy, range, boolean predicate, and quorum primitives
+std/bits	std/bits.gs	core	1	-	Safe pure scalar bit-field extraction and mask primitives
