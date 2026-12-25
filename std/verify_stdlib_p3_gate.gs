@@ -1,49 +1,16 @@
-// std/verify_stdlib_p3_gate.gs — Pure-GS Zero-Libc Gate for std/ sections 162–169 (8 modules)
-// Replaces C-driver coverage for sections 162–169 directly on gs_driver_p3.elf (--det-compile).
+import std/radius_hdr
+import std/ldap_ber_hdr
+import std/snmp_pdu_hdr
+import std/stun_hdr
+import std/sip_req_line
+import std/rtsp_status
+import std/smb2_hdr
+import std/nfs_rpc_hdr
+// std/verify_stdlib_p3_gate.gs — Pure-GS Zero-Libc Gate for std/ sections 162-169 (8 modules)
+// Imports canonical std/*.gs validators directly (0 inlined duplicates).
 // Contract: exits 0 iff all 56 checks pass; returns number of failed checks (1..56) otherwise.
 
 effect(exit_group)
-
-fn radius_validate(code:int, plen:int, avail:int) -> int =
-  let ok = (code >= 1 && code <= 5) || (code >= 11 && code <= 13) in
-  !ok ? -1 : ((plen < 20 || plen > 4096 || plen > avail) ? -2 : 0);
-
-fn ldap_validate(tag:int, mid:int, blen:int, avail:int) -> int =
-  tag != 48 ? -1 :
-  ((mid < 0 || mid > 2147483647) ? -2 :
-  ((blen < 3 || avail < 2 + blen) ? -3 : 0));
-
-fn snmp_validate(ver:int, pdu:int, blen:int, avail:int) -> int =
-  (ver != 0 && ver != 1 && ver != 3) ? -1 :
-  ((pdu < 160 || pdu > 168) ? -2 :
-  ((blen < 4 || avail < 2 + blen) ? -3 : 0));
-
-fn stun_validate(mtype:int, mlen:int, cookie:int, avail:int) -> int =
-  (mtype < 0 || (mtype & 49152) != 0) ? -1 :
-  (cookie != 554869826 ? -2 :
-  ((mlen < 0 || (mlen & 3) != 0 || avail < 20 + mlen) ? -3 : 0));
-
-fn sip_validate_req(mid:int, ver:int, ulen:int, avail:int) -> int =
-  (mid < 1 || mid > 6) ? -1 :
-  (ver != 20 ? -2 :
-  ((ulen < 1 || ulen > 2048) ? -3 :
-  (avail < ulen + 10 ? -4 : 0)));
-
-fn rtsp_status_validate(ver:int, code:int, cseq:int) -> int =
-  (ver != 10 && ver != 20) ? -1 :
-  ((code < 100 || code > 599) ? -2 :
-  (cseq < 0 ? -3 : 0));
-
-fn smb2_validate(magic:int, ssz:int, cmd:int, avail:int) -> int =
-  avail < 64 ? -4 :
-  (magic != 4266872130 ? -1 :
-  (ssz != 64 ? -2 :
-  ((cmd < 0 || cmd > 18) ? -3 : 0)));
-
-fn nfs_rpc_validate(mtype:int, ver:int, avail:int) -> int =
-  (mtype != 0 && mtype != 1) ? -1 :
-  ((mtype == 0 && ver != 2) ? -2 :
-  (avail < (mtype == 0 ? 24 : 16) ? -3 : 0));
 
 fn run_p3_a() -> int =
   let c1 = (radius_validate(1, 20, 20) == 0 ? 1 : 0) + (radius_validate(13, 4096, 4096) == 0 ? 1 : 0) +

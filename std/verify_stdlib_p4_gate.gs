@@ -1,116 +1,24 @@
-// std/verify_stdlib_p4_gate.gs — Pure-GS Zero-Libc Gate for std/ sections 170–185 (16 modules)
-// Replaces C-driver coverage for sections 170–185 directly on gs_driver_p3.elf (--det-compile).
-// Contract: exits 0 iff all 176 checks pass; returns number of failed checks (1..176) otherwise.
+import std/dns_hdr_flags
+import std/pptp_ctl_hdr
+import std/l2tp_hdr
+import std/esp_hdr
+import std/ah_hdr
+import std/ikev2_hdr
+import std/sctp_common_hdr
+import std/dccp_hdr
+import std/nvme_sqe_hdr
+import std/scsi_cdb_hdr
+import std/ext4_superblock
+import std/elf64_ehdr_check
+import std/macho64_hdr
+import std/btrfs_sb_hdr
+import std/zfs_uber_hdr
+import std/gpt_hdr_check
+// std/verify_stdlib_p4_gate.gs — Pure-GS Zero-Libc Gate for std/ sections 170-185 (16 modules)
+// Imports canonical std/*.gs validators directly (0 inlined duplicates).
+// Contract: exits 0 iff all 99 checks pass; returns number of failed checks (1..99) otherwise.
 
 effect(exit_group)
-
-fn dns_flags_validate(flags:int, avail:int) -> int =
-  let op = (flags >> 11) & 15 in
-  let z = (flags >> 4) & 7 in
-  avail < 12 ? -1 :
-  ((op != 0 && op != 1 && op != 2 && op != 4 && op != 5) ? -2 :
-  (z != 0 ? -3 : 0));
-
-fn pptp_validate(plen:int, mtype:int, magic:int, ctype:int, avail:int) -> int =
-  (plen < 12 || plen > avail) ? -1 :
-  (mtype != 1 ? -2 :
-  (magic != 439041101 ? -3 :
-  ((ctype < 1 || ctype > 15) ? -4 : 0)));
-
-fn l2tp_min_len(f:int) -> int =
-  6 + ((f & 16384) != 0 ? 2 : 0) + ((f & 2048) != 0 ? 4 : 0) + ((f & 512) != 0 ? 2 : 0);
-
-fn l2tp_validate(f:int, avail:int) -> int =
-  (f & 15) != 2 ? -1 :
-  ((f & 13552) != 0 ? -2 :
-  (avail < l2tp_min_len(f) ? -3 : 0));
-
-fn esp_validate(spi:int, iv:int, icv:int, avail:int) -> int =
-  (spi < 256 || spi > 4294967295) ? -1 :
-  ((iv < 0 || iv > 32 || icv < 0 || icv > 32 || avail < 8 + iv + icv) ? -2 : 0);
-
-fn ah_validate(plen:int, rsv:int, spi:int, avail:int) -> int =
-  rsv != 0 ? -1 :
-  ((spi < 256 || spi > 4294967295) ? -2 :
-  ((plen < 1 || avail < (plen + 2) * 4) ? -3 : 0));
-
-fn ikev2_validate(ver:int, exch:int, mlen:int, avail:int) -> int =
-  ver != 32 ? -1 :
-  ((exch < 34 || exch > 37) ? -2 :
-  ((mlen < 28 || mlen > avail) ? -3 : 0));
-
-fn sctp_common_validate(sp:int, dp:int, crc_ok:int, avail:int) -> int =
-  avail < 12 ? -2 :
-  ((sp <= 0 || sp > 65535 || dp <= 0 || dp > 65535) ? -1 :
-  (crc_ok != 1 ? -3 : 0));
-
-fn dccp_validate(sp:int, dp:int, doff:int, ptype:int, avail:int) -> int =
-  (sp <= 0 || sp > 65535 || dp <= 0 || dp > 65535) ? -1 :
-  (doff < 3 ? -2 :
-  ((ptype < 0 || ptype > 9) ? -3 :
-  (avail < doff * 4 ? -4 : 0)));
-
-fn nvme_sqe_validate(op:int, fuse:int, psdt:int, cid:int, avail:int) -> int =
-  avail < 64 ? -1 :
-  ((op < 0 || op > 255) ? -2 :
-  ((fuse < 0 || fuse > 2) ? -3 :
-  ((psdt < 0 || psdt > 2) ? -4 :
-  ((cid < 0 || cid > 65535) ? -5 : 0))));
-
-fn scsi_cdb_len(op:int) -> int =
-  (op < 0 || op > 255) ? -1 :
-  (((op >> 5) == 0) ? 6 :
-  (((op >> 5) == 1 || (op >> 5) == 2) ? 10 :
-  (((op >> 5) == 4) ? 16 :
-  (((op >> 5) == 5) ? 12 : -1))));
-
-fn scsi_cdb_validate(op:int, avail:int) -> int =
-  (op < 0 || op > 255) ? -1 :
-  (scsi_cdb_len(op) < 0 ? -2 :
-  (avail < scsi_cdb_len(op) ? -3 : 0));
-
-fn ext4_block_size(log_bs:int) -> int =
-  (log_bs < 0 || log_bs > 6) ? -1 : (1024 << log_bs);
-
-fn ext4_sb_validate(magic:int, log_bs:int, avail:int) -> int =
-  avail < 1024 ? -1 :
-  (magic != 61267 ? -2 :
-  ((log_bs < 0 || log_bs > 6) ? -3 : 0));
-
-fn elf64_ehdr_validate(magic:int, cls:int, data:int, ehsize:int, avail:int) -> int =
-  avail < 64 ? -1 :
-  (magic != 2135247942 ? -2 :
-  (cls != 2 ? -3 :
-  ((data != 1 && data != 2) ? -4 :
-  (ehsize != 64 ? -5 : 0))));
-
-fn macho64_validate(magic:int, cpu:int, ftype:int, szcmds:int, avail:int) -> int =
-  avail < 32 ? -1 :
-  (magic != 4277009103 ? -2 :
-  ((cpu != 16777223 && cpu != 16777228) ? -3 :
-  ((ftype < 1 || ftype > 11) ? -4 :
-  ((szcmds < 0 || avail < 32 + szcmds) ? -5 : 0))));
-
-fn btrfs_is_pow2(x:int) -> int = (x > 0 && (x & (x - 1)) == 0) ? 1 : 0;
-
-fn btrfs_sb_validate(mlo:int, mhi:int, ssz:int, nsz:int, avail:int) -> int =
-  avail < 4096 ? -1 :
-  ((mlo != 1380467295 || mhi != 1298092902) ? -2 :
-  ((ssz < 4096 || ssz > 65536 || btrfs_is_pow2(ssz) == 0) ? -3 :
-  ((nsz < ssz || nsz > 65536 || btrfs_is_pow2(nsz) == 0) ? -4 : 0)));
-
-fn zfs_uber_validate(magic:int, ver:int, txg:int, avail:int) -> int =
-  avail < 128 ? -1 :
-  (magic != 12235020 ? -2 :
-  ((ver < 1 || ver > 5000) ? -3 :
-  (txg < 1 ? -4 : 0)));
-
-fn gpt_hdr_validate(slo:int, shi:int, rev:int, hsz:int, blk:int, avail:int) -> int =
-  (blk != 512 && blk != 4096) ? -1 :
-  (avail < 92 ? -2 :
-  ((slo != 541673029 || shi != 1414676816) ? -3 :
-  (rev != 65536 ? -4 :
-  ((hsz < 92 || hsz > blk) ? -5 : 0))));
 
 fn run_p4_a() -> int =
   let c1 = (dns_flags_validate(256, 12) == 0 ? 1 : 0) + (dns_flags_validate(256, 11) == -1 ? 1 : 0) +
