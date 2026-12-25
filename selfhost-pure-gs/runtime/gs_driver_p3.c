@@ -35,6 +35,7 @@ typedef struct {
 /* Runtime imports: gs_rt_fs.s */
 extern i64 gs_sys_openat(i64 dirfd, const char *path, i64 flags, i64 mode);
 extern i64 gs_sys_openat_ro_nofollow(i64 dirfd, const char *path);
+extern i64 gs_sys_openat_safe_create(i64 dirfd, const char *path, i64 mode);
 extern i64 gs_sys_read(i64 fd, void *buf, u64 count);
 extern i64 gs_sys_read_all(i64 fd, void *buf, u64 count);
 extern i64 gs_sys_write_all(i64 fd, const void *buf, u64 count);
@@ -47,10 +48,19 @@ extern i64 gs_sys_mkdir(const char *path, i64 mode);
 
 /* Runtime imports: gs_rt_proc.s */
 extern i64 gs_sys_fork(void);
+extern i64 gs_sys_pipe2(i32 fds[2], i64 flags);
+extern i64 gs_sys_dup2(i64 oldfd, i64 newfd);
 extern i64 gs_sys_execve(const char *path, char *const argv[], char *const envp[]);
 extern i64 gs_sys_wait4(i64 pid, i32 *wstatus, i64 options, void *rusage);
+extern i64 gs_sys_getpid(void);
 extern i64 gs_sys_clock_gettime(i64 clk_id, TimeSpec *tp);
 extern void gs_sys_exit_group(i64 status) __attribute__((noreturn));
+
+static i64 sys_rmdir(const char *path) {
+    i64 ret;
+    __asm__ volatile("syscall" : "=a"(ret) : "a"(84), "D"(path) : "rcx", "r11", "memory");
+    return ret;
+}
 
 /* Runtime imports: gs_rt_arena.s */
 extern void gs_arena_init(Arena *a, u8 *base, u64 cap);
@@ -549,7 +559,410 @@ static void cmd_check_elf64(const char *path) {
     flush_stdout(0, ok ? 0 : 1);
 }
 
-void gs_driver_main(int argc, char **argv) {
+static const char *env_find(char **envp, const char *key) {
+    if (!envp || !key) return 0;
+    u64 klen = gs_cstr_len(key);
+    for (int i = 0; envp[i]; i++) {
+        const char *e = envp[i];
+        u64 elen = gs_cstr_len(e);
+        if (elen > klen && e[klen] == '=' && gs_mem_eq((const u8 *)e, (const u8 *)key, klen)) {
+            return e + klen + 1;
+        }
+    }
+    return 0;
+}
+
+static int env_is_one(char **envp, const char *key) {
+    const char *v = env_find(envp, key);
+    return (v && v[0] == '1' && v[1] == 0);
+}
+
+static i64 copy_file_nofollow(const char *src, const char *dst, i64 mode) {
+    i64 in_fd = gs_sys_openat_ro_nofollow(AT_FDCWD, src);
+    if (in_fd < 0) return in_fd;
+    i64 sr = gs_sys_fstat(in_fd, g_stat);
+    if (sr < 0) { gs_sys_close(in_fd); return sr; }
+    u64 sz = rd_u64(g_stat + STAT_SIZE_OFF);
+    if (sz > MAX_FILE_BYTES) { gs_sys_close(in_fd); return -2002; }
+    i64 got = gs_sys_read_all(in_fd, g_file_buf, sz);
+    gs_sys_close(in_fd);
+    if (got < 0) return got;
+    if ((u64)got != sz) return -2003;
+    gs_sys_unlink(dst);
+    i64 out_fd = gs_sys_openat_safe_create(AT_FDCWD, dst, mode);
+    if (out_fd < 0) return out_fd;
+    i64 wr = gs_sys_write_all(out_fd, g_file_buf, sz);
+    gs_sys_close(out_fd);
+    return (wr < 0) ? wr : 0;
+}
+
+static int file_exists_nofollow(const char *path) {
+    i64 fd = gs_sys_openat_ro_nofollow(AT_FDCWD, path);
+    if (fd < 0) return 0;
+    gs_sys_close(fd);
+    return 1;
+}
+
+static void print_last_n_lines(const u8 *buf, u64 len, int n_lines) {
+    if (len == 0) return;
+    u64 end = len;
+    while (end > 0 && (buf[end - 1] == '\n' || buf[end - 1] == '\r')) end--;
+    if (end == 0) return;
+    u64 pos = end;
+    int seen = 0;
+    while (pos > 0) {
+        if (buf[pos - 1] == '\n') {
+            seen++;
+            if (seen >= n_lines) break;
+        }
+        pos--;
+    }
+    gs_sys_write_all(1, buf + pos, end - pos);
+    gs_sys_write_all(1, "\n", 1);
+}
+
+static int run_exec_passthrough(const char *path, char *const argv[]) {
+    char *empty_env[2];
+    empty_env[0] = (char *)ENV_PATH;
+    empty_env[1] = 0;
+    i64 pid = gs_sys_fork();
+    if (pid == 0) {
+        gs_sys_execve(path, argv, empty_env);
+        gs_sys_exit_group(127);
+    }
+    return wait_exit_ok(pid);
+}
+
+static int run_gate_tail(const char *path, char *const argv[], const char *fail_label) {
+    i32 pfds[2] = { -1, -1 };
+    if (gs_sys_pipe2(pfds, O_CLOEXEC) < 0) return 0;
+    char *empty_env[2];
+    empty_env[0] = (char *)ENV_PATH;
+    empty_env[1] = 0;
+    i64 pid = gs_sys_fork();
+    if (pid == 0) {
+        gs_sys_close(pfds[0]);
+        gs_sys_dup2(pfds[1], 1);
+        gs_sys_close(pfds[1]);
+        gs_sys_execve(path, argv, empty_env);
+        gs_sys_exit_group(127);
+    }
+    gs_sys_close(pfds[1]);
+    u64 total = 0;
+    while (total < MAX_FILE_BYTES) {
+        i64 n = gs_sys_read(pfds[0], g_file_buf + total, MAX_FILE_BYTES - total);
+        if (n <= 0) break;
+        total += (u64)n;
+    }
+    gs_sys_close(pfds[0]);
+    int ok = wait_exit_ok(pid);
+    if (ok) {
+        print_last_n_lines(g_file_buf, total, 1);
+        return 1;
+    }
+    if (total > 0) {
+        u64 end = total;
+        while (end > 0 && (g_file_buf[end - 1] == '\n' || g_file_buf[end - 1] == '\r')) end--;
+        u64 pos = end;
+        int seen = 0;
+        while (pos > 0) {
+            if (g_file_buf[pos - 1] == '\n') {
+                seen++;
+                if (seen >= 5) break;
+            }
+            pos--;
+        }
+        gs_sys_write_all(2, g_file_buf + pos, end - pos);
+        gs_sys_write_all(2, "\n", 1);
+    }
+    gs_sys_write_all(2, fail_label, gs_cstr_len(fail_label));
+    gs_sys_write_all(2, "=FAIL\n", 6);
+    return 0;
+}
+
+static void cmd_doctor(const char *root, char **envp) {
+    char p_doc[256], p_mcg[256], p_umg[256], p_ivc[256], p_tcg[256], p_nfa[256], p_sec[256], p_dpg[256];
+    join_path(p_doc, sizeof(p_doc), root, "integration/zero-node-doctor-gs/gs_zero_node_doctor.elf");
+    join_path(p_mcg, sizeof(p_mcg), root, "integration/test-mjs-core-gate/gs_test_mjs_core_gate.elf");
+    join_path(p_umg, sizeof(p_umg), root, "integration/unified-master-gate/gs_unified_master_gate.elf");
+    join_path(p_ivc, sizeof(p_ivc), root, "integration/verify-py-closure/gs_integration_verify_core.elf");
+    join_path(p_tcg, sizeof(p_tcg), root, "integration/test-corpus-gate/gs_test_corpus_gate.elf");
+    join_path(p_nfa, sizeof(p_nfa), root, "integration/nofollow-audit/gs_nofollow_audit.elf");
+    join_path(p_sec, sizeof(p_sec), root, "integration/security-audit-gate/gs_zero_libc_sec_gate.elf");
+    join_path(p_dpg, sizeof(p_dpg), root, "integration/docs-parity-gate/gs_docs_parity_gate.elf");
+
+    int skip_umg = env_is_one(envp, "GS_SKIP_UNIFIED_GATE");
+    int skip_ivc = env_is_one(envp, "GS_SKIP_VERIFY_CORE");
+    int skip_tcg = env_is_one(envp, "GS_SKIP_TEST_CORPUS_GATE");
+    int skip_nfa = env_is_one(envp, "GS_SKIP_NOFOLLOW_AUDIT");
+    int skip_sec = env_is_one(envp, "GS_SKIP_ZERO_LIBC_SEC_GATE");
+    int skip_dpg = env_is_one(envp, "GS_SKIP_DOCS_PARITY_GATE");
+    int skip_mcg = env_is_one(envp, "GS_SKIP_TEST_MJS_CORE_GATE");
+
+    if (!file_exists_nofollow(p_doc)) {
+        gs_sys_write_all(2, "ERR[doctor]: missing gs_zero_node_doctor.elf\n", 45);
+        gs_sys_exit_group(1);
+    }
+
+    if (!skip_umg && !skip_ivc && !skip_tcg) {
+        char *av_doc[3] = { p_doc, (char *)root, 0 };
+        if (!run_exec_passthrough(p_doc, av_doc)) gs_sys_exit_group(1);
+        if (!skip_mcg && file_exists_nofollow(p_mcg)) {
+            char *av_mcg[4] = { p_mcg, (char *)"verify-all", (char *)root, 0 };
+            if (!run_gate_tail(p_mcg, av_mcg, "GS_TEST_MJS_CORE_GATE")) gs_sys_exit_group(1);
+        }
+        gs_sys_exit_group(0);
+    }
+
+    char *av_doc[4] = { p_doc, (char *)"--counts-only", (char *)root, 0 };
+    if (!run_exec_passthrough(p_doc, av_doc)) gs_sys_exit_group(1);
+
+    if (!skip_umg && file_exists_nofollow(p_umg)) {
+        char *av[3] = { p_umg, (char *)root, 0 };
+        if (!run_gate_tail(p_umg, av, "GS_UNIFIED_MASTER_GATE")) gs_sys_exit_group(1);
+    }
+    if (!skip_ivc && file_exists_nofollow(p_ivc)) {
+        char *av[4] = { p_ivc, (char *)"verify-all", (char *)root, 0 };
+        if (!run_gate_tail(p_ivc, av, "GS_INTEGRATION_VERIFY_ALL")) gs_sys_exit_group(1);
+    }
+    if (!skip_tcg && file_exists_nofollow(p_tcg)) {
+        char *av[4] = { p_tcg, (char *)"verify-all", (char *)root, 0 };
+        if (!run_gate_tail(p_tcg, av, "GS_TEST_CORPUS_GATE")) gs_sys_exit_group(1);
+    }
+    if (!skip_nfa && file_exists_nofollow(p_nfa)) {
+        char *av[3] = { p_nfa, (char *)root, 0 };
+        if (!run_gate_tail(p_nfa, av, "GS_NOFOLLOW_AUDIT")) gs_sys_exit_group(1);
+    }
+    if (!skip_sec && file_exists_nofollow(p_sec)) {
+        char *av[3] = { p_sec, (char *)root, 0 };
+        if (!run_gate_tail(p_sec, av, "GS_ZERO_LIBC_SEC_GATE")) gs_sys_exit_group(1);
+    }
+    if (!skip_dpg && file_exists_nofollow(p_dpg)) {
+        char *av[3] = { p_dpg, (char *)root, 0 };
+        if (!run_gate_tail(p_dpg, av, "GS_DOCS_PARITY_GATE")) gs_sys_exit_group(1);
+    }
+    if (!skip_mcg && file_exists_nofollow(p_mcg)) {
+        char *av[4] = { p_mcg, (char *)"verify-all", (char *)root, 0 };
+        if (!run_gate_tail(p_mcg, av, "GS_TEST_MJS_CORE_GATE")) gs_sys_exit_group(1);
+    }
+    gs_sys_exit_group(0);
+}
+
+static i64 spawn_launcher_env(const char *gen_dir, char *const argv[]) {
+    char env_gen_buf[300];
+    static const char pfx[] = "GS_SELFHOST_GEN_DIR=";
+    u64 pl = gs_cstr_len(pfx);
+    u64 gl = gs_cstr_len(gen_dir);
+    if (pl + gl + 1 > sizeof(env_gen_buf)) return -1;
+    gs_mem_copy((u8 *)env_gen_buf, (const u8 *)pfx, pl);
+    gs_mem_copy((u8 *)(env_gen_buf + pl), (const u8 *)gen_dir, gl);
+    env_gen_buf[pl + gl] = 0;
+
+    char *envp[3];
+    envp[0] = (char *)ENV_PATH;
+    envp[1] = env_gen_buf;
+    envp[2] = 0;
+    i64 pid = gs_sys_fork();
+    if (pid == 0) {
+        gs_sys_execve(LAUNCHER_PATH, argv, envp);
+        gs_sys_exit_group(127);
+    }
+    return pid;
+}
+
+static int build_gen_parallel(const char *in_gen_dir, const char *out_gen_dir, const char *label) {
+    i64 mk = gs_sys_mkdir(out_gen_dir, 0700);
+    if (mk < 0 && mk != -17) return 0;
+
+    char src_atlas[256], dst_atlas[256];
+    join_path(src_atlas, sizeof(src_atlas), in_gen_dir, "native-record-instruction-atlas.s32");
+    join_path(dst_atlas, sizeof(dst_atlas), out_gen_dir, "native-record-instruction-atlas.s32");
+    if (copy_file_nofollow(src_atlas, dst_atlas, 0600) < 0) return 0;
+
+    char out_paths[5][256];
+    i64 pids[5];
+    for (int i = 0; i < 5; i++) {
+        join_path(out_paths[i], sizeof(out_paths[i]), out_gen_dir, STAGES[i].bin);
+        gs_sys_unlink(out_paths[i]);
+        char *argv[14];
+        argv[0]  = (char *)LAUNCHER_PATH;
+        argv[1]  = (char *)STAGES[i].src;
+        argv[2]  = out_paths[i];
+        argv[3]  = (char *)"--ordinal";
+        argv[4]  = (char *)"-1";
+        argv[5]  = (char *)"--regions";
+        argv[6]  = (char *)"2";
+        argv[7]  = (char *)"--scalars";
+        argv[8]  = (char *)STAGES[i].scalars;
+        argv[9]  = (char *)"--geo";
+        argv[10] = (char *)STAGES[i].geo;
+        argv[11] = (char *)"--region-result";
+        argv[12] = (char *)"--zero-owned";
+        argv[13] = 0;
+        pids[i] = spawn_launcher_env(in_gen_dir, argv);
+    }
+    int ok = 1;
+    for (int i = 0; i < 5; i++) {
+        if (!wait_exit_ok(pids[i])) ok = 0;
+    }
+    if (ok) {
+        gs_arena_init(&g_out, g_out_buf, sizeof(g_out_buf));
+        gs_arena_append_u8(&g_out, '[');
+        gs_arena_append_cstr(&g_out, label);
+        gs_arena_append_cstr(&g_out, "] built 5/5 native ELFs\n");
+        gs_sys_write_all(1, g_out.base, g_out.pos);
+    }
+    return ok;
+}
+
+static void cleanup_gen_dir(const char *dir) {
+    char pbuf[256];
+    for (int i = 0; i < 5; i++) {
+        join_path(pbuf, sizeof(pbuf), dir, STAGES[i].bin);
+        gs_sys_unlink(pbuf);
+    }
+    join_path(pbuf, sizeof(pbuf), dir, "native-record-instruction-atlas.s32");
+    gs_sys_unlink(pbuf);
+    sys_rmdir(dir);
+}
+
+static void cmd_bootstrap(const char *seed_dir) {
+    u8 work_b[128];
+    Arena wa;
+    gs_arena_init(&wa, work_b, sizeof(work_b));
+    gs_arena_append_cstr(&wa, "/tmp/gs-zero-dep-bootstrap-");
+    gs_arena_append_i64_dec(&wa, gs_sys_getpid());
+    gs_arena_append_u8(&wa, 0);
+    const char *work = (const char *)work_b;
+
+    char gen1[256], gen2[256];
+    join_path(gen1, sizeof(gen1), work, "gen1");
+    join_path(gen2, sizeof(gen2), work, "gen2");
+
+    i64 mk = gs_sys_mkdir(work, 0700);
+    if (mk < 0 && mk != -17) {
+        report_io_err("bootstrap", work, mk);
+        gs_sys_exit_group(1);
+    }
+
+    int ok = build_gen_parallel(seed_dir, gen1, "gen1");
+    if (ok) ok = build_gen_parallel(gen1, gen2, "gen2");
+
+    if (ok) {
+        char p1[256], p2[256];
+        u64 s1 = 0, s2 = 0;
+        u8 d1[32], d2[32];
+        char h1[65], h2[65];
+        for (int i = 0; i < 5; i++) {
+            join_path(p1, sizeof(p1), gen1, STAGES[i].bin);
+            join_path(p2, sizeof(p2), gen2, STAGES[i].bin);
+            if (read_file_and_hash(p1, g_file_buf, MAX_FILE_BYTES, &s1, d1, h1) < 0 ||
+                read_file_and_hash(p2, g_file_buf2, MAX_FILE_BYTES, &s2, d2, h2) < 0 ||
+                s1 != s2 || !gs_mem_eq(d1, d2, 32) ||
+                !verify_elf64_zero_libc(g_file_buf2, s2)) {
+                gs_arena_init(&g_out, g_out_buf, sizeof(g_out_buf));
+                gs_arena_append_cstr(&g_out, "FIXED-POINT MISMATCH for ");
+                gs_arena_append_cstr(&g_out, STAGES[i].bin);
+                gs_arena_append_u8(&g_out, '\n');
+                gs_sys_write_all(2, g_out.base, g_out.pos);
+                ok = 0;
+                break;
+            }
+            gs_arena_init(&g_out, g_out_buf, sizeof(g_out_buf));
+            gs_arena_append_cstr(&g_out, "FIXED_POINT_OK ");
+            gs_arena_append_cstr(&g_out, STAGES[i].bin);
+            gs_arena_append_u8(&g_out, ' ');
+            gs_arena_append_i64_dec(&g_out, (i64)s2);
+            gs_arena_append_cstr(&g_out, "B sha256=");
+            gs_arena_append_bytes(&g_out, (const u8 *)h2, 64);
+            gs_arena_append_u8(&g_out, '\n');
+            gs_sys_write_all(1, g_out.base, g_out.pos);
+        }
+    }
+
+    cleanup_gen_dir(gen2);
+    cleanup_gen_dir(gen1);
+    sys_rmdir(work);
+
+    if (!ok) gs_sys_exit_group(1);
+    static const char done[] = "ZERO_DEPENDENCY_SELFHOST_BOOTSTRAP_OK 5/5\n";
+    gs_sys_write_all(1, done, sizeof(done) - 1);
+    gs_sys_exit_group(0);
+}
+
+static void cmd_compile(int argc, char **argv, char **envp) {
+    if (argc < 4) {
+        static const char u[] = "Usage: gs_driver_p3.elf --compile <src.gs> <out.elf> [flags...]\n";
+        gs_sys_write_all(2, u, sizeof(u) - 1);
+        gs_sys_exit_group(2);
+    }
+    const char *src = argv[2];
+    const char *out = argv[3];
+    const char *ordinal = "-1";
+    const char *regions = "1";
+    const char *scalars = "0";
+    const char *bool_mask = "0";
+    const char *geo = "32,0,0";
+    int result_scalar = 1;
+    int zero_owned = 0;
+    int isolate = 1;
+    const char *gen_dir = env_find(envp, "GS_SELFHOST_GEN_DIR");
+    if (!gen_dir || !gen_dir[0]) gen_dir = GEN_DIR;
+
+    for (int i = 4; i < argc; i++) {
+        if (str_eq(argv[i], "--ordinal") && i + 1 < argc) { ordinal = argv[++i]; }
+        else if (str_eq(argv[i], "--regions") && i + 1 < argc) { regions = argv[++i]; }
+        else if (str_eq(argv[i], "--scalars") && i + 1 < argc) { scalars = argv[++i]; }
+        else if (str_eq(argv[i], "--bool-mask") && i + 1 < argc) { bool_mask = argv[++i]; }
+        else if (str_eq(argv[i], "--geo") && i + 1 < argc) { geo = argv[++i]; }
+        else if (str_eq(argv[i], "--scalar-result")) { result_scalar = 1; }
+        else if (str_eq(argv[i], "--region-result")) { result_scalar = 0; }
+        else if (str_eq(argv[i], "--zero-owned")) { zero_owned = 1; }
+        else if (str_eq(argv[i], "--no-isolate")) { isolate = 0; }
+        else if (str_eq(argv[i], "--gen-dir") && i + 1 < argc) { gen_dir = argv[++i]; }
+        else if (str_eq(argv[i], "--legacy-gen")) { gen_dir = "src/generated"; }
+        else if (str_eq(argv[i], "--dep")) { gs_sys_exit_group(42); }
+        else { gs_sys_exit_group(42); }
+    }
+    if (!result_scalar || env_is_one(envp, "GS_NO_FAST_LAUNCHER")) {
+        gs_sys_exit_group(42);
+    }
+
+    char *av[20];
+    int n = 0;
+    av[n++] = (char *)LAUNCHER_PATH;
+    av[n++] = (char *)src;
+    av[n++] = (char *)out;
+    av[n++] = (char *)"--ordinal";
+    av[n++] = (char *)ordinal;
+    av[n++] = (char *)"--regions";
+    av[n++] = (char *)regions;
+    av[n++] = (char *)"--scalars";
+    av[n++] = (char *)scalars;
+    av[n++] = (char *)"--bool-mask";
+    av[n++] = (char *)bool_mask;
+    av[n++] = (char *)"--geo";
+    av[n++] = (char *)geo;
+    av[n++] = (char *)"--scalar-result";
+    if (zero_owned) av[n++] = (char *)"--zero-owned";
+    if (!isolate) av[n++] = (char *)"--no-isolate";
+    av[n] = 0;
+
+    char env_gen_buf[300];
+    static const char pfx[] = "GS_SELFHOST_GEN_DIR=";
+    u64 pl = gs_cstr_len(pfx);
+    u64 gl = gs_cstr_len(gen_dir);
+    if (pl + gl + 1 > sizeof(env_gen_buf)) gs_sys_exit_group(1);
+    gs_mem_copy((u8 *)env_gen_buf, (const u8 *)pfx, pl);
+    gs_mem_copy((u8 *)(env_gen_buf + pl), (const u8 *)gen_dir, gl);
+    env_gen_buf[pl + gl] = 0;
+
+    char *ep[3] = { (char *)ENV_PATH, env_gen_buf, 0 };
+    gs_sys_execve(LAUNCHER_PATH, av, ep);
+    gs_sys_exit_group(127);
+}
+
+void gs_driver_main(int argc, char **argv, char **envp) {
     gs_arena_init(&g_out, g_out_buf, sizeof(g_out_buf));
     int json_mode = 0;
     for (int i = 1; i < argc; i++) {
@@ -559,6 +972,14 @@ void gs_driver_main(int argc, char **argv) {
         cmd_verify_stack(json_mode);
     } else if (str_eq(argv[1], "--fixed-point")) {
         cmd_fixed_point(json_mode);
+    } else if (str_eq(argv[1], "--doctor")) {
+        const char *root = (argc >= 3) ? argv[2] : ".";
+        cmd_doctor(root, envp);
+    } else if (str_eq(argv[1], "--bootstrap")) {
+        const char *seed = (argc >= 3) ? argv[2] : GEN_DIR;
+        cmd_bootstrap(seed);
+    } else if (str_eq(argv[1], "--compile")) {
+        cmd_compile(argc, argv, envp);
     } else if (str_eq(argv[1], "--det-compile")) {
         cmd_det_compile(argc, argv);
     } else if (str_eq(argv[1], "--sha256")) {
@@ -576,12 +997,15 @@ void gs_driver_main(int argc, char **argv) {
         }
         cmd_check_elf64(argv[2]);
     } else if (str_eq(argv[1], "--version") || str_eq(argv[1], "-V")) {
-        static const char v[] = "gs_driver_p3 v4 (zero-libc pure-gs)\n";
+        static const char v[] = "gs_driver_p3 v5 (zero-libc pure-gs)\n";
         gs_sys_write_all(1, v, sizeof(v) - 1);
         gs_sys_exit_group(0);
     } else if (str_eq(argv[1], "--help") || str_eq(argv[1], "-h")) {
         static const char u[] =
             "Usage: gs_driver_p3.elf [--verify-stack|--fixed-point] [--json]\n"
+            "       gs_driver_p3.elf --doctor [root]\n"
+            "       gs_driver_p3.elf --bootstrap [seed_gen_dir]\n"
+            "       gs_driver_p3.elf --compile <src.gs> <out.elf> [flags...]\n"
             "       gs_driver_p3.elf --det-compile <src.gs> <out.elf> [flags...]\n"
             "       gs_driver_p3.elf --sha256 <file>\n"
             "       gs_driver_p3.elf --check-elf64 <file>\n"
@@ -606,6 +1030,7 @@ __asm__(
     "_start:\n"
     "  mov (%rsp), %edi\n"
     "  lea 8(%rsp), %rsi\n"
+    "  lea 16(%rsp,%rdi,8), %rdx\n"
     "  and $-16, %rsp\n"
     "  call gs_driver_main\n"
     "  mov $231, %eax\n"

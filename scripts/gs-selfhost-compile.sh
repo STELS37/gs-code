@@ -99,7 +99,15 @@ else
 fi
 
 LAUNCHER_P2="$SCRIPT_DIR/../selfhost-pure-gs/bin/gs_launcher_p2.elf"
-# gs_launcher_p2.elf forwards Stage 2 pool.s32 (.rodata) into Stage 4; use fast-path for scalar-result compiles.
+DRIVER_P3="$SCRIPT_DIR/../selfhost-pure-gs/bin/gs_driver_p3.elf"
+# Route scalar-result zero-dep compiles through zero-libc gs_driver_p3.elf --compile (direct SYS_execve, empty envp).
+if [ -z "$DEPS" ] && [ "$RESULT_SCALAR" = "1" ] && [ "${GS_NO_FAST_LAUNCHER:-0}" != "1" ] && [ -x "$DRIVER_P3" ]; then
+  set -- "$SRC" "$OUT" --ordinal "$ORDINAL" --regions "$REGIONS" --scalars "$SCALARS" \
+    --bool-mask "$BOOL_MASK" --geo "$GEO0,$GEO1,$GEO2,$GEO3,$GEO4,$GEO5,$GEO6,$GEO7" --scalar-result
+  if [ "$ZERO_OWNED" = "1" ]; then set -- "$@" --zero-owned; fi
+  if [ "$ISOLATE" = "0" ]; then set -- "$@" --no-isolate; fi
+  GS_SELFHOST_GEN_DIR="$GEN_DIR" exec "$DRIVER_P3" --compile "$@"
+fi
 if [ -z "$DEPS" ] && [ "$RESULT_SCALAR" = "1" ] && [ "${GS_NO_FAST_LAUNCHER:-0}" != "1" ] && [ -x "$LAUNCHER_P2" ]; then
   set -- "$SRC" "$OUT" --ordinal "$ORDINAL" --regions "$REGIONS" --scalars "$SCALARS" \
     --bool-mask "$BOOL_MASK" --geo "$GEO0,$GEO1,$GEO2,$GEO3,$GEO4,$GEO5,$GEO6,$GEO7"
