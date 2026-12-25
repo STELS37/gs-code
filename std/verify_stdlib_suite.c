@@ -2512,6 +2512,139 @@ static int pem_validate_strict(const char *buf, size_t len, size_t *out_body_cha
   return 0;
 }
 
+/* 42. std/asn1_der (X.690 DER strict definite-length TLV validator) */
+static int asn1_der_validate_item(const uint8_t *buf, size_t len, size_t *pos, int depth) {
+  if (depth > 16 || *pos >= len) return 1;
+  uint8_t tag = buf[(*pos)++];
+  if ((tag & 0x1f) == 0x1f) return 4; /* high-tag-number unsupported in bounded DER core */
+  if (*pos >= len) return 1;
+  uint8_t lb = buf[(*pos)++];
+  if (lb == 0x80) return 2; /* indefinite length forbidden in DER */
+  size_t vlen = 0;
+  if (lb < 0x80) {
+    vlen = (size_t)lb;
+  } else {
+    int nbytes = lb & 0x7f;
+    if (nbytes == 0 || nbytes > 4 || *pos + (size_t)nbytes > len) return 1;
+    if (buf[*pos] == 0) return 5; /* non-minimal long form */
+    for (int i = 0; i < nbytes; i++) vlen = (vlen << 8) | buf[(*pos)++];
+    if (vlen < 128) return 5; /* long form used for short length */
+  }
+  if (*pos + vlen > len) return 1;
+  size_t end = *pos + vlen;
+  if (tag & 0x20) { /* constructed */
+    while (*pos < end) { int rc = asn1_der_validate_item(buf, end, pos, depth + 1); if (rc) return rc; }
+  } else {
+    *pos = end;
+  }
+  return 0;
+}
+static int asn1_der_validate_exact(const uint8_t *buf, size_t len) {
+  size_t pos = 0;
+  int rc = asn1_der_validate_item(buf, len, &pos, 0);
+  if (rc) return rc;
+  return pos == len ? 0 : 3;
+}
+
+/* 43. std/json_pointer (RFC 6901 JSON Pointer validator & unescaper) */
+static int json_pointer_validate_and_unescape(const char *s, size_t len, int *out_tokens, char *out_first, size_t cap) {
+  if (len == 0) { if (out_tokens) *out_tokens = 0; if (out_first && cap) out_first[0] = 0; return 0; }
+  if (s[0] != '/') return 1;
+  int tokens = 0;
+  size_t fp = 0;
+  size_t p = 0;
+  while (p < len) {
+    if (s[p] != '/') return 1;
+    p++; tokens++;
+    while (p < len && s[p] != '/') {
+      unsigned char c = (unsigned char)s[p++];
+      if (c < 0x20) return 2; /* ctrl/NUL reject */
+      char ch = (char)c;
+      if (c == '~') {
+        if (p >= len) return 3; /* lone trailing ~ */
+        char n = s[p++];
+        if (n == '0') ch = '~';
+        else if (n == '1') ch = '/';
+        else return 3; /* invalid escape */
+      }
+      if (tokens == 1 && out_first && fp + 1 < cap) out_first[fp++] = ch;
+    }
+  }
+  if (out_first && cap) out_first[fp] = 0;
+  if (out_tokens) *out_tokens = tokens;
+  return 0;
+}
+
+/* 44. std/hmac_sha512 (RFC 4231 / RFC 2104 reusing sha512_once) */
+static void hmac_sha512(const uint8_t *key, size_t klen, const uint8_t *msg, size_t mlen, uint8_t out[64]) {
+  uint8_t k0[128]; gs_memset(k0, 0, 128);
+  if (klen > 128) sha512_once(key, klen, k0);
+  else for (size_t i = 0; i < klen; i++) k0[i] = key[i];
+  uint8_t buf_in[128 + 256];
+  if (mlen > 256) mlen = 256;
+  for (int i = 0; i < 128; i++) buf_in[i] = (uint8_t)(k0[i] ^ 0x36);
+  for (size_t i = 0; i < mlen; i++) buf_in[128 + i] = msg[i];
+  uint8_t inner[64];
+  sha512_once(buf_in, 128 + mlen, inner);
+  uint8_t buf_out[128 + 64];
+  for (int i = 0; i < 128; i++) buf_out[i] = (uint8_t)(k0[i] ^ 0x5c);
+  for (int i = 0; i < 64; i++) buf_out[128 + i] = inner[i];
+  sha512_once(buf_out, 192, out);
+}
+
+/* 45. std/hkdf_sha512 (RFC 5869 HKDF-SHA512 reusing hmac_sha512) */
+static void hkdf_sha512_extract(const uint8_t *salt, size_t slen, const uint8_t *ikm, size_t ilen, uint8_t prk[64]) {
+  uint8_t zero_salt[64]; gs_memset(zero_salt, 0, 64);
+  if (!salt || slen == 0) hmac_sha512(zero_salt, 64, ikm, ilen, prk);
+  else hmac_sha512(salt, slen, ikm, ilen, prk);
+}
+static int hkdf_sha512_expand(const uint8_t prk[64], const uint8_t *info, size_t ilen,
+                              uint8_t *okm, size_t olen) {
+  if (olen == 0 || olen > 16320 || ilen > 128) return 0;
+  uint8_t t[64], buf[64 + 128 + 1];
+  size_t tlen = 0, out_pos = 0;
+  uint8_t ctr = 1;
+  while (out_pos < olen) {
+    size_t p = 0;
+    for (size_t i = 0; i < tlen; i++) buf[p++] = t[i];
+    for (size_t i = 0; i < ilen; i++) buf[p++] = info[i];
+    buf[p++] = ctr++;
+    hmac_sha512(prk, 64, buf, p, t);
+    tlen = 64;
+    size_t take = olen - out_pos; if (take > 64) take = 64;
+    for (size_t i = 0; i < take; i++) okm[out_pos++] = t[i];
+  }
+  return 1;
+}
+
+/* 46. std/adler32 (RFC 1950 Adler-32 checksum) */
+static uint32_t adler32_compute(const uint8_t *data, size_t len) {
+  uint32_t a = 1, b = 0;
+  for (size_t i = 0; i < len; i++) {
+    a = (a + data[i]) % 65521U;
+    b = (b + a) % 65521U;
+  }
+  return (b << 16) | a;
+}
+
+/* 47. std/netstring (djb Netstrings strict canonical framing) */
+static int netstring_validate_exact(const char *s, size_t len, const char **out_payload, size_t *out_n) {
+  if (len < 3 || s[0] < '0' || s[0] > '9') return 1;
+  if (s[0] == '0' && s[1] != ':') return 2; /* leading zero reject */
+  size_t p = 0, n = 0;
+  while (p < len && s[p] >= '0' && s[p] <= '9') {
+    n = n * 10 + (size_t)(s[p++] - '0');
+    if (n > 65536) return 4;
+  }
+  if (p >= len || s[p++] != ':') return 1;
+  if (p + n >= len) return 1;
+  if (s[p + n] != ',') return 3;
+  if (p + n + 1 != len) return 5; /* trailing bytes */
+  if (out_payload) *out_payload = s + p;
+  if (out_n) *out_n = n;
+  return 0;
+}
+
 static void run_selftest(void) {
   /* 1. std/fmt checks */
   check(std_fmt_hex_nibble(0) == '0', "fmt_hex_nibble_0");
@@ -3160,6 +3293,85 @@ static void run_selftest(void) {
   check(pem_validate_strict(pem_bad_pad, 44, &pem_bn) == 6, "pem_reject_non_mult4");
   const char pem_nul[] = "-----BEGIN TEST-----\nQU\0D\n-----END TEST-----\n";
   check(pem_validate_strict(pem_nul, 45, &pem_bn) == 2, "pem_reject_nul");
+
+  /* 42. std/asn1_der (X.690 DER strict definite-length TLV validator) */
+  const uint8_t der_ok_seq[] = {0x30, 0x06, 0x02, 0x01, 0x05, 0x02, 0x01, 0x07}; /* SEQ { INT 5, INT 7 } */
+  check(asn1_der_validate_exact(der_ok_seq, sizeof(der_ok_seq)) == 0, "asn1_der_valid_seq");
+  const uint8_t der_ok_null[] = {0x05, 0x00};
+  check(asn1_der_validate_exact(der_ok_null, sizeof(der_ok_null)) == 0, "asn1_der_valid_null");
+  const uint8_t der_ok_oct[] = {0x04, 0x03, 0xaa, 0xbb, 0xcc};
+  check(asn1_der_validate_exact(der_ok_oct, sizeof(der_ok_oct)) == 0, "asn1_der_valid_octet_str");
+  const uint8_t der_indef[] = {0x30, 0x80, 0x00, 0x00};
+  check(asn1_der_validate_exact(der_indef, sizeof(der_indef)) == 2, "asn1_der_reject_indefinite");
+  const uint8_t der_nonmin[] = {0x04, 0x81, 0x01, 0xaa};
+  check(asn1_der_validate_exact(der_nonmin, sizeof(der_nonmin)) == 5, "asn1_der_reject_nonmin_len");
+  const uint8_t der_trunc[] = {0x04, 0x05, 0x01, 0x02};
+  check(asn1_der_validate_exact(der_trunc, sizeof(der_trunc)) == 1, "asn1_der_reject_truncated");
+  const uint8_t der_trail[] = {0x05, 0x00, 0x00};
+  check(asn1_der_validate_exact(der_trail, sizeof(der_trail)) == 3, "asn1_der_reject_trailing");
+  const uint8_t der_hightag[] = {0x1f, 0x20, 0x00};
+  check(asn1_der_validate_exact(der_hightag, sizeof(der_hightag)) == 4, "asn1_der_reject_high_tag");
+  const uint8_t der_bad_nested[] = {0x30, 0x03, 0x04, 0x05, 0x01};
+  check(asn1_der_validate_exact(der_bad_nested, sizeof(der_bad_nested)) == 1, "asn1_der_reject_nested_oob");
+
+  /* 43. std/json_pointer (RFC 6901 JSON Pointer validator & ~0/~1 unescaper) */
+  int jp_tok = 0; char jp_first[32];
+  check(json_pointer_validate_and_unescape("", 0, &jp_tok, jp_first, sizeof(jp_first)) == 0 && jp_tok == 0, "jp_empty_root");
+  check(json_pointer_validate_and_unescape("/foo/bar", 8, &jp_tok, jp_first, sizeof(jp_first)) == 0 &&
+        jp_tok == 2 && gs_streq(jp_first, "foo"), "jp_valid_two_tokens");
+  check(json_pointer_validate_and_unescape("/a~1b/c", 7, &jp_tok, jp_first, sizeof(jp_first)) == 0 &&
+        jp_tok == 2 && gs_streq(jp_first, "a/b"), "jp_unescape_slash");
+  check(json_pointer_validate_and_unescape("/m~0n", 5, &jp_tok, jp_first, sizeof(jp_first)) == 0 &&
+        jp_tok == 1 && gs_streq(jp_first, "m~n"), "jp_unescape_tilde");
+  check(json_pointer_validate_and_unescape("/~01", 4, &jp_tok, jp_first, sizeof(jp_first)) == 0 &&
+        jp_tok == 1 && gs_streq(jp_first, "~1"), "jp_unescape_order");
+  check(json_pointer_validate_and_unescape("foo", 3, &jp_tok, jp_first, sizeof(jp_first)) == 1, "jp_reject_no_leading_slash");
+  check(json_pointer_validate_and_unescape("/a~", 3, &jp_tok, jp_first, sizeof(jp_first)) == 3, "jp_reject_trailing_tilde");
+  check(json_pointer_validate_and_unescape("/a~2b", 5, &jp_tok, jp_first, sizeof(jp_first)) == 3, "jp_reject_bad_escape");
+  const char jp_nul[] = {'/', 'a', '\0', 'b'};
+  check(json_pointer_validate_and_unescape(jp_nul, 4, &jp_tok, jp_first, sizeof(jp_first)) == 2, "jp_reject_nul");
+
+  /* 44. std/hmac_sha512 (RFC 4231 Test Case 2 exact 64B KAT) */
+  uint8_t hm512_out[64], hm512_exp[64];
+  hmac_sha512((const uint8_t *)"Jefe", 4, (const uint8_t *)"what do ya want for nothing?", 28, hm512_out);
+  hex_decode32("164b7a7bfcf819e2e395fbe73b56e0a387bd64222e831fd610270cd7ea250554", hm512_exp);
+  hex_decode32("9758bf75c05a994a6d034f65f8f0e6fdcaeab1a34d4a6b4b636e070a38bce737", hm512_exp + 32);
+  check(gs_memcmp(hm512_out, hm512_exp, 32) == 0, "hmac_sha512_rfc4231_tc2_head");
+  check(gs_memcmp(hm512_out + 32, hm512_exp + 32, 32) == 0, "hmac_sha512_rfc4231_tc2_tail");
+  uint8_t hm512_alt[64];
+  hmac_sha512((const uint8_t *)"Jeff", 4, (const uint8_t *)"what do ya want for nothing?", 28, hm512_alt);
+  check(gs_memcmp(hm512_out, hm512_alt, 64) != 0, "hmac_sha512_key_diff");
+
+  /* 45. std/hkdf_sha512 (RFC 5869 HKDF-SHA512 Extract+Expand reusing hmac_sha512) */
+  uint8_t hk512_prk[64], hk512_prk2[64], hk512_okm[100], hk512_okm2[100];
+  hkdf_sha512_extract((const uint8_t *)"salt1234", 8, (const uint8_t *)"ikm_material", 12, hk512_prk);
+  hkdf_sha512_extract((const uint8_t *)"salt1234", 8, (const uint8_t *)"ikm_material", 12, hk512_prk2);
+  check(gs_memcmp(hk512_prk, hk512_prk2, 64) == 0, "hkdf_sha512_extract_det");
+  check(hkdf_sha512_expand(hk512_prk, (const uint8_t *)"info", 4, hk512_okm, 100) == 1, "hkdf_sha512_expand_ok");
+  check(hkdf_sha512_expand(hk512_prk, (const uint8_t *)"info", 4, hk512_okm2, 100) == 1 &&
+        gs_memcmp(hk512_okm, hk512_okm2, 100) == 0, "hkdf_sha512_expand_det");
+  check(hkdf_sha512_expand(hk512_prk, (const uint8_t *)"infp", 4, hk512_okm2, 100) == 1 &&
+        gs_memcmp(hk512_okm, hk512_okm2, 100) != 0, "hkdf_sha512_info_sep");
+  check(hkdf_sha512_expand(hk512_prk, (const uint8_t *)"info", 4, hk512_okm, 0) == 0, "hkdf_sha512_reject_zero_len");
+  check(hkdf_sha512_expand(hk512_prk, (const uint8_t *)"info", 4, hk512_okm, 16321) == 0, "hkdf_sha512_reject_over_max");
+
+  /* 46. std/adler32 (RFC 1950 Adler-32 KATs) */
+  check(adler32_compute((const uint8_t *)"", 0) == 1U, "adler32_empty_one");
+  check(adler32_compute((const uint8_t *)"Wikipedia", 9) == 0x11E60398U, "adler32_kat_wikipedia");
+  check(adler32_compute((const uint8_t *)"123456789", 9) == 0x091E01DEU, "adler32_kat_123456789");
+  check(adler32_compute((const uint8_t *)"Wikipedib", 9) != 0x11E60398U, "adler32_bitflip_diff");
+
+  /* 47. std/netstring (djb Netstrings strict canonical framing) */
+  const char *ns_p = NULL; size_t ns_n = 0;
+  check(netstring_validate_exact("0:,", 3, &ns_p, &ns_n) == 0 && ns_n == 0, "netstring_empty");
+  check(netstring_validate_exact("12:hello world!,", 16, &ns_p, &ns_n) == 0 &&
+        ns_n == 12 && gs_memcmp(ns_p, "hello world!", 12) == 0, "netstring_hello_world");
+  check(netstring_validate_exact("03:abc,", 7, &ns_p, &ns_n) == 2, "netstring_reject_leading_zero");
+  check(netstring_validate_exact("3:abc", 5, &ns_p, &ns_n) == 1, "netstring_reject_missing_comma");
+  check(netstring_validate_exact("3:abc;", 6, &ns_p, &ns_n) == 3, "netstring_reject_wrong_term");
+  check(netstring_validate_exact("3:abc,x", 7, &ns_p, &ns_n) == 5, "netstring_reject_trailing");
+  check(netstring_validate_exact("5:ab,", 5, &ns_p, &ns_n) == 1, "netstring_reject_truncated");
+  check(netstring_validate_exact("65537:a,", 8, &ns_p, &ns_n) == 4, "netstring_reject_oversize");
 
   /* Verify O_NOFOLLOW constant */
   check(GS_O_NOFOLLOW == 0400000, "o_nofollow_flag");
