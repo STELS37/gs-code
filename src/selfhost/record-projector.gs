@@ -539,7 +539,10 @@ fn tf_fix_b(s:ints,p:int,op:int,b:int,c:int) -> ints
      ints_set(s,p+3,tf_g(s,1011008+c)) : s;
 fn tf_fix(s:ints,i:int) -> ints
  ensures ints_len(result)==ints_len(s)
- = let p=(11008+5*i) in tf_fix_b(s,p,tf_g(s,p),tf_g(s,p+2),tf_g(s,p+3));
+ = let p=(11008+5*i),op=tf_g(s,p) in
+   (op>13 ? (op!=40 && op!=54 && op!=303) : (op!=4 && op!=5 && op!=0 && op!=12 && op!=13)) ? s :
+   (op==4 || op==5 || op==12 || op==13) ? ints_set(s,p+3,tf_g(s,1011008+tf_g(s,p+3))) :
+   ints_set(op==303 ? ints_set(s,p+3,tf_g(s,1011008+tf_g(s,p+3))) : s,p+2,tf_g(s,1011008+tf_g(s,p+2)));
 fn tf_finish(s:ints,entry:int,n:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = let count=tf_g(s,2),start=tf_g(s,(1011008+entry)) in

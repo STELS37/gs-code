@@ -41,7 +41,7 @@ fn rs_br_wl_add(s:ints,i:int) -> ints
     bc<65536 ? rs_set2(s,1250000+bc,i,1249999,bc+1) : ints_set(s,1249999,65537);
 fn rs_mark_tgt(s:ints,i:int,g:ints) -> ints ensures ints_len(result)==ints_len(s) =
  let ib=4+5*i,op=rs_get(g,ib) in
- (op>54 ? op!=303 : op!=0 && op!=4 && op!=5 && op!=12 && op!=13 && op!=40 && op!=54) ? s :
+ (op>13 ? (op!=40 && op!=54 && op!=303) : (op!=4 && op!=5 && op!=0 && op!=12 && op!=13)) ? s :
  let count=rs_get(g,1),ref=rs_get(g,ib+3),trap=rs_get(g,ib+2),tb=(4+5*count)+4*op,tref=(op>=4 && op<=5 ? rs_tref(g,i,op,ref,count) : ref) in
  let s1=rs_set_if(rs_set_if(s,(op!=5 || rs_is_and5(g,i,op,ref,count)==0) && rs_get(g,tb+2)>=0 && tref>=0 && tref<count,262144+tref,1),rs_get(g,tb+3)>=0 && trap>=0 && trap<count,262144+trap,1) in
  let s2=(op==4 || op==5 || op==12 || op==13 || op==303 ? rs_br_wl_add(s1,i) : s1) in
@@ -356,12 +356,19 @@ fn rs_write_3233_fast(s:ints,op:int,x:int,p:int) -> ints
 fn rs_write_66_fast(s:ints,a:int,dr:int,p:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let o=262144+p in rs_dr_set(rs_b2(s,o,106,a),o,dr,2,2,89);
+fn rs_write_125_fast(s:ints,dr:int,p:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = dr==0 ? rs_w1b(s,262144+p,204032089,36) :
+    ints_set(rs_w1b(s,262144+p,692607065,200),262144+p+5,80);
 fn rs_write(s:ints,i:int,g:ints) -> ints
   ensures ints_len(result)==ints_len(s)
   = rs_get(s,0)!=1 ? s :
     let raw=rs_rw(s,i),ib=4+5*i,op=rs_get(g,ib),p=(raw & 2097151),sk=((raw >> 21) & 1),dr=((raw >> 22) & 3) in
+    op==66 ? (((raw >> 25) & 1)==1 ? s :
+      sk==0 && rs_get(g,ib+2)==0 && rs_get(g,ib+1)>=0 && rs_get(g,ib+1)<=127 && (dr==0 || (dr==2 && rs_get(g,ib+1)>=1)) ? rs_write_66_fast(s,rs_get(g,ib+1),dr,p) :
+      rs_write_go(s,i,g,op,rs_get(g,ib+1),rs_get(g,ib+2),rs_get(g,ib+3),raw,p,sk,dr)) :
     (op==32 || op==33) && sk==0 ? rs_write_3233_fast(s,op,rs_get(g,ib+1),p) :
-    op==66 && sk==0 && ((raw >> 25) & 1)==0 && rs_get(g,ib+2)==0 && rs_get(g,ib+1)>=0 && rs_get(g,ib+1)<=127 && (dr==0 || (dr==2 && rs_get(g,ib+1)>=1)) ? rs_write_66_fast(s,rs_get(g,ib+1),dr,p) :
+    op==125 && sk==0 && (i==0 || ((rs_rw(s,i-1) >> 25) & 1)==0) ? rs_write_125_fast(s,dr,p) :
     rs_write_go(s,i,g,op,rs_get(g,ib+1),rs_get(g,ib+2),rs_get(g,ib+3),raw,p,sk,dr);
 
 fn rs_publish_go(s:ints,entry:int,g:ints,pfrom:int,plen:int,rbase:int) -> ints
@@ -407,12 +414,11 @@ fn rs_mark_short(s:ints,i:int,g:ints) -> ints
 fn rs_reoff(s:ints,i:int,g:ints) -> ints
   ensures ints_len(result)==ints_len(s)
   = let raw=rs_rw(s,i),d=rs_get(s,1) in
-    raw>=67108864 && raw<134217728 ?
+    raw<67108864 || raw>=134217728 ? (d==0 ? s : ints_set(s,16+i,raw-d)) :
       (let op=rs_tok(g,i,0) in
        op==5 || op==12 ? rs_set2(s,16+i,(raw-d)+67108864,1,d+3) :
        op==4 || op==13 || op==303 ? rs_set2(s,16+i,(raw-d)+67108864,1,d+4) :
-       (d==0 ? s : ints_set(s,16+i,raw-d))) :
-    d==0 ? s : ints_set(s,16+i,raw-d);
+       (d==0 ? s : ints_set(s,16+i,raw-d)));
 fn rs_reoff_fix(s:ints) -> ints
   ensures ints_len(result)==ints_len(s)
   = let oe=rs_get(s,15),dd=rs_get(s,1) in ints_set(s,1,oe-dd);
