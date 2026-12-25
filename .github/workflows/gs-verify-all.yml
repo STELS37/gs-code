@@ -38,3 +38,6 @@ jobs:
 
       - name: Verify aggregate release checksum seal (S1-S5, benches, contracts, subsystems)
         run: sh scripts/gs-release-check.sh
+
+      - name: Run zero-Node pure-GS all-trees master CI gate (41/41 + evolution 6/6 + arena + fuzz-repro)
+        run: env -i PATH="" ./integration/all-trees-master-gate/gs_all_trees_ci_gate.elf .
