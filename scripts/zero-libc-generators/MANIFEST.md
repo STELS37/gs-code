@@ -4,5 +4,6 @@ Standalone static zero-libc x86-64 ELF64 replacements in `scripts/zero-libc-gene
 
 - **`gs_audit_zero_deps.elf`** — replaces `scripts/audit-zero-deps.mjs` (`[--root <dir>]`, `--check-elf64`, `--sha256`).
 - **`gs_verify_zero_deps.elf`** — replaces `scripts/verify-zero-deps.mjs` (`[--root <dir>]`, `--check-elf64`, `--sha256`).
+- **`gs_verify_release_gate.elf`** — replaces pure-logic release-gate & generated-doc drift checks from `scripts/verify-zero-dependency-pipeline.mjs` and `scripts/generate-docs.mjs` (`[--root <dir>]`, `--check-elf64`, `--sha256`).
 - Invariants: `DET=true`, `INTERP=0`, `DYN_SEC=0`, `NEEDED=0`, `env -i PATH=""`, zero `.js`/`.mjs`/`.py`/`.mcpbackup` files in this directory.
 - Rebuild & verify: `sh scripts/zero-libc-generators/build_and_test.sh`.
