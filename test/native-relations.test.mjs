@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {Client} from "../src/zero-dep-mcp-client.mjs";
-import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
+import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 import {fileURLToPath} from "node:url";
 import {compileNativeRelations,createNativeRelations} from "../src/native-relations.mjs";
 

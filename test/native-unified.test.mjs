@@ -5,7 +5,7 @@ import {execFileSync} from "node:child_process";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {Client} from "../src/zero-dep-mcp-client.mjs";
-import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
+import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 import {autoFixNativeSource} from "../src/native-diagnostics.mjs";
 import {
   detectNativeSublanguage,

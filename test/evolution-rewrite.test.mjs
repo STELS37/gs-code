@@ -6,7 +6,7 @@ import {tmpdir} from "node:os";
 import {fileURLToPath} from "node:url";
 import {spawnSync} from "node:child_process";
 import {Client} from "../src/zero-dep-mcp-client.mjs";
-import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
+import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {nativeGraphSchema,exportNativeProgramGraph} from "../src/native-program-codec.mjs";
 import {compileNativeModule,compileNativeBundle,describeNativeOptimization} from "../src/native-codegen.mjs";

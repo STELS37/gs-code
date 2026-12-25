@@ -80,7 +80,7 @@ test("CLI shares the same explicitly configured journal and can review a transla
 
 test("standard MCP shares and reviews the same local label journal without changing revision",async t=>{
   const {Client}=await import("../src/zero-dep-mcp-client.mjs");
-  const {StdioClientTransport}=await import("../scripts/stdio-fixture.mjs");
+  const {StdioClientTransport}=await import("../scripts/dev-js-tests/stdio-fixture.mjs");
   const {fileURLToPath}=await import("node:url");
   const dir=directory(t),file=join(dir,"sample.gs");
   writeFileSync(file,source);

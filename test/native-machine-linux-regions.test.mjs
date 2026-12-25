@@ -243,7 +243,7 @@ test("unified CLI reproduces collection executables and publishes explicit repre
 }));
 test("MCP executable export carries text and collection regions without new tool or source projection",async()=>{
   const {Client}=await import("../src/zero-dep-mcp-client.mjs");
-  const {StdioClientTransport}=await import("../scripts/stdio-fixture.mjs");
+  const {StdioClientTransport}=await import("../scripts/dev-js-tests/stdio-fixture.mjs");
   const dir=mkdtempSync(join(tmpdir(),"gs-linux-region-mcp-")),client=new Client({name:"gs-region-test",version:"1"});
   const source="fn f(a:ints,i:int)->int=ints_get(a,i,-1);",file=join(dir,"source.gs");
   writeFileSync(file,source);

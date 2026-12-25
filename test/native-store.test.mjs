@@ -6,7 +6,7 @@ import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {DatabaseSync} from "node:sqlite";
 import {Client} from "../src/zero-dep-mcp-client.mjs";
-import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
+import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 import {compileNative,compileNativeDelta,runNativeProgram} from "../src/native-language.mjs";
 import {nativeGraphSchema,exportNativeProgramGraph,importNativeProgramGraph} from "../src/native-program-codec.mjs";
 import {openNativeStore} from "../src/native-store.mjs";

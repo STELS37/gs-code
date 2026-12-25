@@ -16,7 +16,7 @@ import {nextGeneration,lockApplicationGeneration,bindApplicationGeneration} from
 import {hashObject} from "../src/snapshot.mjs";
 import {validateNativeStateEvolutionOrigin} from "../src/native-state.mjs";
 import {Client} from "../src/zero-dep-mcp-client.mjs";
-import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
+import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 const workspace=t=>{const dir=mkdtempSync(path.join(tmpdir(),"gs-versioned-app-"));t.after(()=>rmSync(dir,{recursive:true,force:true}));return dir;};
 const source="state count:int=0; state history:ints; invariant before.count>=0; "+
   "view doubled:int=state.count*2; op add(n:int) requires arg.n>=0 set count=before.count+arg.n;";

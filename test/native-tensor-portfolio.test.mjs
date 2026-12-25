@@ -159,7 +159,7 @@ test("optional tuning defers under CPU or useful-memory pressure and never leaks
   assert.equal(pool.stats().estimatedBytes,0);
 });
 test("CLI and native tensor MCP share the same batch evidence and execution entry point",async t=>{
-  const {Client}=await import("../src/zero-dep-mcp-client.mjs"),{StdioClientTransport}=await import("../scripts/stdio-fixture.mjs");
+  const {Client}=await import("../src/zero-dep-mcp-client.mjs"),{StdioClientTransport}=await import("../scripts/dev-js-tests/stdio-fixture.mjs");
   const dir=fixture(t),file=join(dir,"model.gs"),requestFile=join(dir,"request.json"),research=join(dir,"research"),
     root=fileURLToPath(new URL("../",import.meta.url)),cli=join(root,"src/cli.mjs"),source="input x:f32(4);output y=relu(x);",
     cases=[{x:[1,-2,3,-4]},{x:[1,-2,3,-4]}],validationCases=[{x:[-1,2,-3,4]},{x:[-1,2,-3,4]}],

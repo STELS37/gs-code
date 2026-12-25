@@ -10,7 +10,7 @@ import {compileNative} from "../src/native-language.mjs";
 import {openNativeStore,migrateNativeStore} from "../src/native-store.mjs";
 import {createNativeEditSession} from "../src/native-edit-session.mjs";
 import {Client} from "../src/zero-dep-mcp-client.mjs";
-import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
+import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 
 const worker=fileURLToPath(new URL("../integration/native-autonomous-convergence/worker.mjs",import.meta.url));
 const cli=fileURLToPath(new URL("../src/cli.mjs",import.meta.url));

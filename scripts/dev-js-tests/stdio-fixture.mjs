@@ -1,6 +1,6 @@
 // Isolate every test worker's default research directory. Test processes
 // exercise the actual default connection path without changing user data.
-import {StdioClientTransport as Transport,getDefaultEnvironment} from "../src/zero-dep-mcp-client.mjs";
+import {StdioClientTransport as Transport,getDefaultEnvironment} from "../../src/zero-dep-mcp-client.mjs";
 import {mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";

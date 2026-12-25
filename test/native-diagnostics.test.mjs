@@ -7,7 +7,7 @@ import {readFileSync} from "node:fs";
 import {compileNative,runNative} from "../src/native-language.mjs";
 import {createNativeEditSession} from "../src/native-edit-session.mjs";
 import {Client} from "../src/zero-dep-mcp-client.mjs";
-import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
+import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 
 const cliPath=fileURLToPath(new URL("../src/cli.mjs",import.meta.url));
 const mcpEntry=fileURLToPath(new URL("../src/mcp-stdio.mjs",import.meta.url));

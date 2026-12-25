@@ -6,7 +6,7 @@ import {join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {spawnSync} from "node:child_process";
 
-const runner=fileURLToPath(new URL("../scripts/run-tests.mjs",import.meta.url));
+const runner=fileURLToPath(new URL("../scripts/dev-js-tests/run-tests.mjs",import.meta.url));
 function fixture(fn){const dir=mkdtempSync(join(tmpdir(),"gs-test-runner-"));try{
   mkdirSync(join(dir,"test","nested"),{recursive:true});mkdirSync(join(dir,"integration","vscode"),{recursive:true});
   writeFileSync(join(dir,"integration","vscode","test-host.cjs"),"throw Error('editor host must not be loaded by Node discovery');\n");
@@ -33,5 +33,5 @@ test("Node runner preserves native empty-selection behavior and failing test exi
   const invalid=run(dir,["--gs-invalid-test-option"]);assert.notEqual(invalid.status,0);assert.match(invalid.stderr,/bad option/);
 }));
 test("package test task uses the same transparent native runner entry",()=>{
-  const pkg=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8"));assert.equal(pkg.scripts.test,"node scripts/run-tests.mjs");
+  const pkg=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8"));assert.equal(pkg.scripts.test,"node scripts/dev-js-tests/run-tests.mjs");
 });

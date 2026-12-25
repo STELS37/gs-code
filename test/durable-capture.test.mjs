@@ -11,7 +11,7 @@ import {digest} from "../src/snapshot.mjs";
 import {recordObservations,observationsMatch,portableObservations,restoreObservations} from "../src/observations.mjs";
 import {openSnapshotStore} from "../src/snapshot-store.mjs";
 import {Client} from "../src/zero-dep-mcp-client.mjs";
-import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
+import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 
 const wallet=fileURLToPath(new URL("../examples/wallet/",import.meta.url));
 const workspace=fileURLToPath(new URL("../examples/http-wallet/",import.meta.url));

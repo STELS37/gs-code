@@ -9,7 +9,7 @@
     "gs-code-mcp": "src/mcp-stdio.mjs"
   },
   "scripts": {
-    "test": "node scripts/run-tests.mjs",
+    "test": "node scripts/dev-js-tests/run-tests.mjs",
     "docs": "node scripts/generate-docs.mjs",
     "analyze": "node src/cli.mjs analyze",
     "impact": "node src/cli.mjs impact",

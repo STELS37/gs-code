@@ -6,7 +6,7 @@ import path from "node:path";
 import {execFileSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
 import {Client} from "../src/zero-dep-mcp-client.mjs";
-import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
+import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 import {hashObject} from "../src/snapshot.mjs";
 import {compileNativeTask} from "../src/native-proof.mjs";
 import {compileNative} from "../src/native-language.mjs";

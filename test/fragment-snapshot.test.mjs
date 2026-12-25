@@ -13,7 +13,7 @@ import {fragmentIdentity,fragmentCollections,partitionFragmentGraph,fragmentBind
 import {openSnapshotStore} from "../src/snapshot-store.mjs";
 import {collectionAt,snapshotLookupFields,recordKeys} from "../src/snapshot-access.mjs";
 import {Client} from "../src/zero-dep-mcp-client.mjs";
-import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
+import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 const wallet=fileURLToPath(new URL("../examples/wallet/",import.meta.url));
 const entry=fileURLToPath(new URL("../src/mcp-stdio.mjs",import.meta.url));
 const plain=x=>JSON.parse(JSON.stringify(canonical(x)));

@@ -6,7 +6,7 @@ import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {execFileSync} from "node:child_process";
 import {Client} from "../src/zero-dep-mcp-client.mjs";
-import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
+import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 import {readNativeApplicationSource} from "../src/native-application-source.mjs";
 import {nativeApplicationCompositionSchema} from "../src/native-application-composition.mjs";
 import {compileNativeApplicationModel} from "../src/native-projection.mjs";

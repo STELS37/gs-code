@@ -16,7 +16,7 @@ import {spawn} from "node:child_process";
 import {once} from "node:events";
 import {captureKey} from "../src/capture-receipt.mjs";
 import {Client} from "../src/zero-dep-mcp-client.mjs";
-import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
+import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 const entry=fileURLToPath(new URL("../src/mcp-stdio.mjs",import.meta.url));
 const wallet=fileURLToPath(new URL("../examples/wallet/",import.meta.url));
 function fixture(t,files){

@@ -6,7 +6,7 @@ import path from "node:path";
 import {spawn} from "node:child_process";
 import {DatabaseSync} from "node:sqlite";
 import {Client} from "../src/zero-dep-mcp-client.mjs";
-import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
+import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 import {fileURLToPath} from "node:url";
 import {createNativeRelations,compileNativeRelations} from "../src/native-relations.mjs";
 import {openNativeRelationsStore} from "../src/native-relations-store.mjs";

@@ -10,7 +10,7 @@ import {compileNativeModule,describeNativeOptimization} from "../src/native-code
 import {nativeComputationIndex,nativeImplementationPlan,runNativeBatch,createNativeRevisionDemand} from "../src/native-computation.mjs";
 import {createNativeResourcePool} from "../src/native-resources.mjs";
 import {Client} from "../src/zero-dep-mcp-client.mjs";
-import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
+import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 import {createNativeVerifier,verifyNativeRelationCertificate} from "../src/native-proof.mjs";
 import {createNativeEditSession} from "../src/native-edit-session.mjs";
 import {openNativeStore} from "../src/native-store.mjs";

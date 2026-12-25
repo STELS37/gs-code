@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {fileURLToPath} from "node:url";
 import {Client} from "../src/zero-dep-mcp-client.mjs";
-import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
+import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 import {compileNative,compileNativeDelta,validateNativeProgram,runNativeProgram,nativeValidationStats} from "../src/native-language.mjs";
 import {createNativeEditSession,nativeEditDelta,applyNativeEdits} from "../src/native-edit-session.mjs";
 import {nativeGraphSchema} from "../src/native-program-codec.mjs";

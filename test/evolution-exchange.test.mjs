@@ -5,7 +5,7 @@ import {tmpdir} from "node:os";
 import path from "node:path";
 import {once} from "node:events";
 import {Client} from "../src/zero-dep-mcp-client.mjs";
-import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
+import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 import {hashObject} from "../src/snapshot.mjs";
 import {openEvolutionStore,recordSchema,bundleSchema,writeEvolutionCatalog,readEvolutionCatalog} from "../src/evolution.mjs";
 import {createEvolutionInventory,verifyInventoryNode} from "../src/evolution-inventory.mjs";

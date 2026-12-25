@@ -103,7 +103,7 @@ test("eager admission and shape-dependent prefix remain exact",async()=>{
 test("existing CLI and MCP execute vector fold workers with unchanged program identity",async()=>{
   const {mkdtempSync,writeFileSync,rmSync}=await import("node:fs"),{tmpdir}=await import("node:os"),
     {join}=await import("node:path"),{fileURLToPath}=await import("node:url"),{execFileSync}=await import("node:child_process"),
-    {Client}=await import("../src/zero-dep-mcp-client.mjs"),{StdioClientTransport}=await import("../scripts/stdio-fixture.mjs");
+    {Client}=await import("../src/zero-dep-mcp-client.mjs"),{StdioClientTransport}=await import("../scripts/dev-js-tests/stdio-fixture.mjs");
   const root=fileURLToPath(new URL("../",import.meta.url)),file=join(root,"examples/native-vector-fold.gs"),dir=mkdtempSync(join(tmpdir(),"gs-vector-api-")),args=join(dir,"args.json"),
     client=new Client({name:"gs-vector-test",version:"1.0.0"}),input={x:seeded(33).map(String),s:["3","5"],k:"2"};
   try{

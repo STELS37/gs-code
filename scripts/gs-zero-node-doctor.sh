@@ -1,11 +1,12 @@
 #!/bin/sh
-# Pure-POSIX Zero-Node Doctor (Wave D)
+# Pure-POSIX Zero-Node Doctor (Wave D / Final Closure)
 # Verifies 0 live `node` invocations across hot-path shell entrypoints and
-# reports exact counts of remaining .mjs files (scripts/, archive/, src/, src/generated/).
+# reports exact counts of remaining .mjs files (scripts/, dev-js-tests/, archive/, src/, src/generated/).
 set -eu
 
 ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 ACTIVE_SCRIPTS_MJS="$(find "$ROOT/scripts" -maxdepth 1 -type f -name '*.mjs' | wc -l | tr -d ' ')"
+DEV_JS_TESTS_MJS="$(find "$ROOT/scripts/dev-js-tests" -maxdepth 1 -type f -name '*.mjs' 2>/dev/null | wc -l | tr -d ' ')"
 ARCHIVED_SCRIPTS_MJS="$(find "$ROOT/scripts/legacy-archive" -maxdepth 1 -type f -name '*.mjs' 2>/dev/null | wc -l | tr -d ' ')"
 SRC_ALL_MJS="$(find "$ROOT/src" -type f -name '*.mjs' | wc -l | tr -d ' ')"
 SRC_GEN_MJS="$(find "$ROOT/src/generated" -maxdepth 1 -type f -name '*.mjs' 2>/dev/null | wc -l | tr -d ' ')"
@@ -30,4 +31,4 @@ if [ "$HOT_FAILED" -ne 0 ]; then
   exit 1
 fi
 
-echo "GS_ZERO_NODE_DOCTOR=PASS (hot_node_calls=0 active_scripts_mjs=$ACTIVE_SCRIPTS_MJS archived_scripts_mjs=$ARCHIVED_SCRIPTS_MJS src_mjs=$SRC_ALL_MJS src_generated_mjs=$SRC_GEN_MJS src_legacy_bridge_mjs=$SRC_LEGACY_BRIDGE_MJS)"
+echo "GS_ZERO_NODE_DOCTOR=PASS (hot_node_calls=0 active_scripts_mjs=$ACTIVE_SCRIPTS_MJS dev_js_tests_mjs=$DEV_JS_TESTS_MJS archived_scripts_mjs=$ARCHIVED_SCRIPTS_MJS src_mjs=$SRC_ALL_MJS src_generated_mjs=$SRC_GEN_MJS src_legacy_bridge_mjs=$SRC_LEGACY_BRIDGE_MJS)"

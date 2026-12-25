@@ -8,7 +8,7 @@ import {execFileSync} from "node:child_process";
 import {nativeGraphSchema,importNativeProgramGraph} from "../src/native-program-codec.mjs";
 import {readRegisteredNativeSource} from "../src/selfhost/modules.mjs";
 import {Client} from "../src/zero-dep-mcp-client.mjs";
-import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
+import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 import {compileNative} from "../src/native-language.mjs";
 import {openNativeStore,migrateNativeStore} from "../src/native-store.mjs";
 import {createNativeEditSession,nativeEditDelta,nativeNode,applyNativeEdits} from "../src/native-edit-session.mjs";
