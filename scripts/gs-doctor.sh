@@ -745,4 +745,18 @@ if [ -x "$ZLG_DIR/gs_verify_unicode_nfc.elf" ]; then
     echo "GS_UNICODE_NFC_VERIFY=FAIL"
   fi
 fi
+if [ -x "$ZLG_DIR/gs_pure_compile.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_pure_compile.elf" --check-elf64 "$ZLG_DIR/gs_pure_compile.elf" >/dev/null 2>&1; then
+    echo "GS_PURE_COMPILE_BIN=PASS"
+  else
+    echo "GS_PURE_COMPILE_BIN=FAIL"
+  fi
+fi
+if [ -x "$ZLG_DIR/gs_audit_all_bins.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_audit_all_bins.elf" --root "$ROOT" >/dev/null 2>&1; then
+    echo "GS_ALL_BINS_AUDIT=PASS"
+  else
+    echo "GS_ALL_BINS_AUDIT=FAIL"
+  fi
+fi
 echo "=== READ AGENTS.md FOR FULL CONTEXT & SAFETY FENCES ==="

@@ -1,7 +1,8 @@
 #!/bin/sh
 # Deterministic zero-libc build & verification for zero-libc-generators suite:
 #   gs_audit_zero_deps.elf, gs_verify_zero_deps.elf, gs_verify_release_gate.elf,
-#   gs_verify_selfhost_smoke.elf, gs_verify_unicode_nfc.elf, gs_pure_compile.elf.
+#   gs_verify_selfhost_smoke.elf, gs_verify_unicode_nfc.elf, gs_pure_compile.elf,
+#   gs_audit_all_bins.elf.
 # Links /srv/projects/gs-code/selfhost-pure-gs/runtime/gs_rt_*.s (no libc, no Node, no Python).
 set -eu
 
@@ -50,12 +51,14 @@ build_one gs_verify_release_gate
 build_one gs_verify_selfhost_smoke
 build_one gs_verify_unicode_nfc
 build_one gs_pure_compile
+build_one gs_audit_all_bins
 
 env -i PATH="" "$DIR/gs_audit_zero_deps.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_zero_deps.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_release_gate.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_selfhost_smoke.elf" --root "$REPO_ROOT"
 env -i PATH="" "$DIR/gs_verify_unicode_nfc.elf" --root "$REPO_ROOT"
+env -i PATH="" "$DIR/gs_audit_all_bins.elf" --root "$REPO_ROOT"
 
 # Positive test for gs_pure_compile.elf
 printf 'fn add1(x:int)->int = x+1;\n' > "$WORK/add1.gs"
@@ -134,5 +137,17 @@ if env -i PATH="" "$DIR/gs_pure_compile.elf" "$WORK/add1.gs" --entry missing_fn 
 fi
 echo "NEG_PURE_COMPILE_FAIL_CLOSED=2/2_PASS"
 
-(cd "$DIR" && sha256sum gs_audit_zero_deps.c gs_verify_zero_deps.c gs_verify_release_gate.c gs_verify_selfhost_smoke.c gs_verify_unicode_nfc.c gs_pure_compile.c build_and_test.sh MANIFEST.md gs_audit_zero_deps.elf gs_verify_zero_deps.elf gs_verify_release_gate.elf gs_verify_selfhost_smoke.elf gs_verify_unicode_nfc.elf gs_pure_compile.elf > SHA256SUMS && chmod 0644 SHA256SUMS && sha256sum -c SHA256SUMS)
+# Negative fail-closed tests for gs_audit_all_bins.elf
+mkdir -p "$WORK/neg_bins_empty"
+if env -i PATH="" "$DIR/gs_audit_all_bins.elf" --dir "$WORK/neg_bins_empty" > "$WORK/neg_bins_empty.out"; then
+  echo "ERR: gs_audit_all_bins expected exit 1 on empty dir" >&2; exit 1
+fi
+mkdir -p "$WORK/neg_bins_bad"
+cp /bin/sh "$WORK/neg_bins_bad/bad.elf"
+if env -i PATH="" "$DIR/gs_audit_all_bins.elf" --dir "$WORK/neg_bins_bad" > "$WORK/neg_bins_bad.out"; then
+  echo "ERR: gs_audit_all_bins expected exit 1 on dynamic ELF" >&2; exit 1
+fi
+echo "NEG_ALL_BINS_FAIL_CLOSED=2/2_PASS"
+
+(cd "$DIR" && sha256sum gs_audit_zero_deps.c gs_verify_zero_deps.c gs_verify_release_gate.c gs_verify_selfhost_smoke.c gs_verify_unicode_nfc.c gs_pure_compile.c gs_audit_all_bins.c build_and_test.sh MANIFEST.md gs_audit_zero_deps.elf gs_verify_zero_deps.elf gs_verify_release_gate.elf gs_verify_selfhost_smoke.elf gs_verify_unicode_nfc.elf gs_pure_compile.elf gs_audit_all_bins.elf > SHA256SUMS && chmod 0644 SHA256SUMS && sha256sum -c SHA256SUMS)
 echo "GS_ZERO_LIBC_GENERATORS_BUILD_AND_TEST=PASS"
