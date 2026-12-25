@@ -720,5 +720,17 @@ assert_bin "cuelw34_1786" "$CUEL_W34_ELF" 1786 6 10 2 0 8 1 0 0 0 0 0 0 52 469 0
 assert_bin "cuelw34_1787" "$CUEL_W34_ELF" 1787 6 10 2 0 8 0 0 1 0 0 0 0 52 469 0 0
 assert_bin "cuelw34_1788" "$CUEL_W34_ELF" 1788 6 10 2 0 8 0 0 0 0 0 0 0 51 469 0 0
 
+# 52. gs_coreutils_elim_w35.elf (16q: 9 tests, 0 + 1801..1808)
+CUEL_W35_ELF="$BIN_DIR/gs_coreutils_elim_w35.elf"
+assert_bin "cuelw35_pass" "$CUEL_W35_ELF" 0    7 6 2 0 8 0 0 0 0 0 0 0 53 478 0 0
+assert_bin "cuelw35_1801" "$CUEL_W35_ELF" 1801 8 6 2 0 8 0 0 0 0 0 0 0 53 478 0 0
+assert_bin "cuelw35_1802" "$CUEL_W35_ELF" 1802 7 7 2 0 8 0 0 0 0 0 0 0 53 478 0 0
+assert_bin "cuelw35_1803" "$CUEL_W35_ELF" 1803 7 6 3 0 8 0 0 0 0 0 0 0 53 478 0 0
+assert_bin "cuelw35_1804" "$CUEL_W35_ELF" 1804 7 6 2 1 8 0 0 0 0 0 0 0 53 478 0 0
+assert_bin "cuelw35_1805" "$CUEL_W35_ELF" 1805 7 6 2 0 7 0 0 0 0 0 0 0 53 478 0 0
+assert_bin "cuelw35_1806" "$CUEL_W35_ELF" 1806 7 6 2 0 8 1 0 0 0 0 0 0 53 478 0 0
+assert_bin "cuelw35_1807" "$CUEL_W35_ELF" 1807 7 6 2 0 8 0 0 1 0 0 0 0 53 478 0 0
+assert_bin "cuelw35_1808" "$CUEL_W35_ELF" 1808 7 6 2 0 8 0 0 0 0 0 0 0 52 478 0 0
+
 printf 'GS_NATIVE_SELF_TEST=%s/%s_PASS (fail=%s)\n' "$PASS" "$((PASS + FAIL))" "$FAIL"
 [ "$FAIL" = "0" ] || exit 1
