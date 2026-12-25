@@ -35,6 +35,7 @@ Commands:
   cap          Capability manifest verify, static effect check & scoped token CLI (tools/gs-cap-runtime/gs-cap.sh)
   arena        Agentic Arena 30-task benchmark & evolution regression gate (tools/gs-arena/gs-arena.sh)
   dedup        Check .gs functions against evolution/std-semantic-index.tsv (scripts/gs-std-dedup-check.sh)
+  anticopy     Enforce single-source-of-truth & zero stray copies (scripts/gs-anticopy-gate.sh)
   run-sandboxed Run a zero-libc ELF64 under seccomp-BPF (gs_cap_bpf_run.elf)
 EOF
 }
@@ -157,6 +158,9 @@ case "$CMD" in
     fi
     echo "GS_UNIFIED_CLI: 'build' is not installed yet (expected scripts/gs-build.sh from GS-UNIVERSAL-STDLIB-AND-IMPORT-ARCH)." >&2
     exit 2
+    ;;
+  anticopy)
+    exec_target "$SCRIPTS_DIR/gs-anticopy-gate.sh" "$@"
     ;;
   run-sandboxed)
     if [ "$#" -lt 1 ]; then

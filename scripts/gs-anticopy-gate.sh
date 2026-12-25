@@ -1,0 +1,84 @@
+#!/bin/sh
+# Pure-POSIX anti-copy & single-source-of-truth gate for GS Code.
+# (0 Node, 0 Python, 0 awk, 0 perl, 0 ruby, 0 libc)
+set -eu
+
+case "$0" in */*) _sd=${0%/*};; *) _sd=.;; esac
+ROOT=$(CDPATH= cd -- "$_sd/.." && pwd)
+cd "$ROOT"
+
+# 1. Stray backup/copy artifacts outside .git/
+STRAY="$(find . \( -name '*.bak' -o -name '*.bak-*' -o -name '*.tmp' -o -name '*.orig' -o -name '*.copy' -o -name '*~' \) -not -path './.git/*' | sort)"
+if [ -n "$STRAY" ]; then
+  echo "GS_ANTICOPY_GATE=FAIL reason=stray_copies" >&2
+  echo "$STRAY" >&2
+  exit 1
+fi
+
+# 2. Zero active .mjs in scripts/ or scripts/dev-js-tests/ (legacy-archive excluded)
+SCRIPTS_MJS="$(find scripts -maxdepth 2 -name '*.mjs' -not -path 'scripts/legacy-archive/*' | sort)"
+if [ -n "$SCRIPTS_MJS" ]; then
+  echo "GS_ANTICOPY_GATE=FAIL reason=scripts_mjs_present" >&2
+  echo "$SCRIPTS_MJS" >&2
+  exit 1
+fi
+
+# 3. Zero duplicate .gs file hashes within canonical source trees
+#    (selfhost-pure-gs/src/<f> <-> src/selfhost/<f> allowed only when byte-identical)
+TMPD="$(mktemp -d "${TMPDIR:-/tmp}/gs-anticopy.XXXXXX")"
+trap 'rm -rf "$TMPD"' EXIT HUP INT TERM
+
+DUP_COUNT=0
+for tree in apps/pure-gs tools selfhost-pure-gs/src src/selfhost; do
+  if [ -d "$tree" ]; then
+    find "$tree" -name '*.gs' -type f | sort | while IFS= read -r f; do
+      sha256sum "$f"
+    done > "$TMPD/hashes.txt"
+    DUPS="$(sort "$TMPD/hashes.txt" | uniq -d -w 64)"
+    if [ -n "$DUPS" ]; then
+      echo "GS_ANTICOPY_GATE=FAIL reason=dup_gs_in_tree tree=$tree" >&2
+      echo "$DUPS" >&2
+      exit 1
+    fi
+  fi
+done
+
+# 4. Canonical mirror parity: selfhost-pure-gs/src/*.gs <-> src/selfhost/*.gs
+MIRROR_DRIFT=0
+if [ -d selfhost-pure-gs/src ] && [ -d src/selfhost ]; then
+  for f in selfhost-pure-gs/src/*.gs; do
+    [ -f "$f" ] || continue
+    bn="${f##*/}"
+    if [ -f "src/selfhost/$bn" ]; then
+      h1="$(sha256sum "$f" | cut -d' ' -f1)"
+      h2="$(sha256sum "src/selfhost/$bn" | cut -d' ' -f1)"
+      if [ "$h1" != "$h2" ]; then
+        echo "GS_ANTICOPY_GATE=FAIL reason=mirror_drift file=$bn selfhost=$h1 src=$h2" >&2
+        MIRROR_DRIFT=$((MIRROR_DRIFT + 1))
+      fi
+    fi
+  done
+  [ "$MIRROR_DRIFT" -eq 0 ] || exit 1
+fi
+
+# 5. Core SHA256SUMS integrity
+SUMS_OK=0
+for pair in \
+  "tools/gs-symbol-store:SHA256SUMS" \
+  "tools/gs-arena:SHA256SUMS" \
+  "evolution/reports:arena-latest.SHA256SUMS"
+do
+  d="${pair%%:*}"
+  sf="${pair#*:}"
+  if [ ! -f "$d/$sf" ]; then
+    echo "GS_ANTICOPY_GATE=FAIL reason=missing_sums file=$d/$sf" >&2
+    exit 1
+  fi
+  if ! (cd "$d" && sha256sum -c "$sf" >/dev/null 2>&1); then
+    echo "GS_ANTICOPY_GATE=FAIL reason=sums_mismatch file=$d/$sf" >&2
+    exit 1
+  fi
+  SUMS_OK=$((SUMS_OK + 1))
+done
+
+echo "GS_ANTICOPY_GATE=PASS stray=0 scripts_mjs=0 dup_gs=0 mirror_drift=0 sums=${SUMS_OK}/3"

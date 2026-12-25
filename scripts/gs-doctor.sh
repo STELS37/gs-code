@@ -1893,4 +1893,17 @@ else
   echo "GS_REBUILD_KERNELS=FAIL (missing scripts/gs-rebuild-kernels.sh)"
   exit 1
 fi
+if [ -x "$ROOT/scripts/gs-anticopy-gate.sh" ]; then
+  if _ac_out="$("$ROOT/scripts/gs-anticopy-gate.sh" 2>&1)"; then
+    case "$_ac_out" in
+      *"GS_ANTICOPY_GATE=PASS"*) echo "$_ac_out" | tail -n 1 ;;
+      *) echo "$_ac_out"; echo "GS_ANTICOPY_GATE=FAIL"; exit 1 ;;
+    esac
+  else
+    echo "$_ac_out"; echo "GS_ANTICOPY_GATE=FAIL"; exit 1
+  fi
+else
+  echo "GS_ANTICOPY_GATE=FAIL (missing scripts/gs-anticopy-gate.sh)"
+  exit 1
+fi
 echo "=== READ AGENTS.md FOR FULL CONTEXT & SAFETY FENCES ==="

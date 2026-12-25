@@ -131,6 +131,7 @@ ENV_EXEC="$SCRIPT_DIR/../selfhost-pure-gs/bin/gs_env_exec.elf"
 
 for f in "$BUILDER" "$RESOLVER" "$PROJECTOR" "$EMITTER" "$LINKER" "$ATLAS" "$U8_TO_I32" "$U32_TO_U8" "$OD_READ" "$PACK_LE" "$ENV_EXEC" "$SRC"; do
   if [ ! -f "$f" ]; then
+    echo "GS_ERR|E_MISSING_FILE|$f|check_path_or_run_bootstrap" >&2
     echo "Missing required file: $f" >&2
     exit 1
   fi
@@ -142,6 +143,7 @@ if [ -n "$DEPS" ]; then
   for dep in $DEPS; do
     if [ ! -f "$dep" ]; then
       IFS="$old_ifs"
+      echo "GS_ERR|E_MISSING_DEP|$dep|verify_dep_path_or_gs_build" >&2
       echo "Missing required dependency file: $dep" >&2
       exit 1
     fi
@@ -197,6 +199,7 @@ SRC_LEN="$(file_size "$S1_SRC")"
 S1_STATUS="$(read_i32 "$WORK/s1.out" 0)"
 S1_LEN="$(read_i32 "$WORK/s1.out" 1)"
 if [ "$S1_STATUS" != "1" ] || [ "$S1_LEN" -le 0 ]; then
+  echo "GS_ERR|E_S1_PARSE|$SRC|check_syntax_or_strip_imports_via_gs_build" >&2
   echo "Stage 1 (builder) failed: status=$S1_STATUS len=$S1_LEN" >&2
   exit 1
 fi
@@ -221,6 +224,7 @@ fi
 S2_STATUS="$(read_i32 "$WORK/s2.out" 0)"
 S2_LEN="$(read_i32 "$WORK/s2.out" 1)"
 if [ "$S2_STATUS" != "1" ] || [ "$S2_LEN" -le 0 ] || [ "$S2_LEN" -gt 760000 ]; then
+  echo "GS_ERR|E_S2_RESOLVE|$SRC|check_undefined_symbols_or_geo_args" >&2
   echo "Stage 2 (resolver) failed: status=$S2_STATUS len=$S2_LEN" >&2
   exit 1
 fi
@@ -237,6 +241,7 @@ fi
 S3_MAGIC="$(read_i32 "$WORK/s3.out" 11004)"
 S3_N="$(read_i32 "$WORK/s3.out" 11005)"
 if [ "$S3_MAGIC" != "91001" ] || [ "$S3_N" -le 0 ]; then
+  echo "GS_ERR|E_S3_PROJECT|$SRC|check_ast_span_or_ir_capacity" >&2
   echo "Stage 3 (projector) failed: magic=$S3_MAGIC n=$S3_N" >&2
   exit 1
 fi
