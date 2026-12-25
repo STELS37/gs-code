@@ -54,150 +54,18 @@ if [ "$MODE" = "audit" ]; then
   else
     FILES_AUDIT="$ENTRY"
   fi
-  awk -v files_list="$FILES_AUDIT" -v want_json="$JSON" '
-  function jesc(s,   r) { r=s; gsub(/\\/, "\\\\", r); gsub(/"/, "\\\"", r); return r }
-  function find_body_eq(s,   p, prev, nextc) {
-    for (p=1; p<=length(s); p++) {
-      if (substr(s,p,1) == "=") {
-        prev=(p>1 ? substr(s,p-1,1) : "")
-        nextc=(p<length(s) ? substr(s,p+1,1) : "")
-        if (prev != "<" && prev != ">" && prev != "=" && prev != "!" && nextc != "=") return p
-      }
-    }
-    return 0
-  }
-  BEGIN {
-    nf = split(files_list, fa, "\n")
-    tot_files=0; cov_files=0; tot_top=0; tot_en=0; tot_mc=0; tot_lw=0; tot_wt=0; tot_fn=0; tot_nd=0; tot_auto=0; tot_tforb=0; tot_uncov=0
-    if (want_json) printf "{\"files\":["
-    else printf "%-42s %4s %4s %4s %4s %4s %5s %5s %8s\n", "FILE", "TOPO", "ENUM", "MACH", "LAWS", "WITN", "FNS", "EXPLI", "AUTO_COV"
-    first = 1
-    for (i=1; i<=nf; i++) {
-      f = fa[i]; if (f == "") continue
-      tp=0; en=0; mc=0; lw=0; wt=0; fn=0; nd=0; in_law=0; in_topo=0; pnode=""; cur_fn=""
-      delete fdef; delete fnode; delete fbody; delete fcal; delete fforb; delete fedge; delete fowner
-      while ((getline line < f) > 0) {
-        sub(/\/\/.*$/, "", line)
-        gsub(/^[ \t]+|[ \t]+$/, "", line)
-        if (line == "") continue
-        if (in_topo) {
-          if (line ~ /\}/) { in_topo=0 }
-          else if (line ~ /^forbid[ \t]+/) {
-            r=line; sub(/^forbid[ \t]+/, "", r); sub(/;.*$/, "", r)
-            ap=index(r, "->"); if (ap>0) {
-              l=substr(r,1,ap-1); gsub(/[ \t]+/,"",l)
-              ri=substr(r,ap+2); gsub(/[ \t]+/,"",ri)
-              fforb[l "->" ri]=1
-            }
-          } else if (line ~ /^edge[ \t]+/) {
-            r=line; sub(/^edge[ \t]+/, "", r); sub(/;.*$/, "", r)
-            ap=index(r, "->"); if (ap>0) {
-              l=substr(r,1,ap-1); gsub(/[ \t]+/,"",l)
-              ri=substr(r,ap+2); gsub(/[ \t]+/,"",ri)
-              fedge[l "->" ri]=1
-            }
-          }
-          continue
-        }
-        if (line ~ /^topology[ \t]+/) { tp++; if (line !~ /\}/) in_topo=1 }
-        else if (line ~ /^enum[ \t]+/) en++
-        else if (line ~ /^machine[ \t]+/) mc++
-        else if (line ~ /^law[ \t]+/) { lw++; in_law=1 }
-        else if (in_law && line ~ /^witness[ \t]*:/) wt++
-        else if (in_law && line ~ /^\}/) in_law=0
-        else if (line ~ /^node[ \t]*\([ \t]*[A-Za-z_][A-Za-z0-9_]*[ \t]*\)[ \t]*$/) {
-          nd++; pnode=line; sub(/^node[ \t]*\([ \t]*/, "", pnode); sub(/[ \t]*\)[ \t]*$/, "", pnode)
-        } else if (line ~ /^node[ \t]*\([ \t]*[A-Za-z_][A-Za-z0-9_]*[ \t]*\)[ \t]+/) {
-          nd++; pnode=line; sub(/^node[ \t]*\([ \t]*/, "", pnode); sub(/[ \t]*\).*$/, "", pnode)
-          sub(/^node[ \t]*\([^)]*\)[ \t]+/, "", line)
-        }
-        if (line ~ /^(effect[ \t]*\([^)]*\)[ \t]+)?fn[ \t]+[A-Za-z_][A-Za-z0-9_]*[ \t]*\(/) {
-          fn++
-          nm=line; sub(/^(effect[ \t]*\([^)]*\)[ \t]+)?fn[ \t]+/, "", nm); sub(/[ \t]*\(.*$/, "", nm)
-          cur_fn=nm; fdef[nm]=1; fbody[nm]=line
-          if (pnode != "") { fnode[nm]=pnode; pnode="" }
-        } else if (cur_fn != "") {
-          fbody[cur_fn] = fbody[cur_fn] " " line
-        }
-      }
-      close(f)
-      # Build call graph & propagate automatic node ownership from explicit boundaries
-      delete seen_e
-      for (nm in fdef) {
-        b=fbody[nm]; p=find_body_eq(b); if (p==0) continue
-        r=substr(b, p+1)
-        while (match(r, /[A-Za-z_][A-Za-z0-9_]*[ \t]*\(/)) {
-          id=substr(r, RSTART, RLENGTH); sub(/[ \t]*\($/, "", id)
-          if ((id in fdef) && id != nm && !((nm SUBSEP id) in seen_e)) {
-            seen_e[nm SUBSEP id]=1
-            fcal[nm] = (fcal[nm] == "" ? id : fcal[nm] "," id)
-          }
-          r=substr(r, RSTART+RLENGTH)
-        }
-        r=substr(b, p+1)
-        while (match(r, /(iterate|fold|map|filter|reduce)[ \t]*\([ \t]*[A-Za-z_][A-Za-z0-9_]*[ \t]*,/)) {
-          id=substr(r, RSTART, RLENGTH); sub(/^[^\(]*\([ \t]*/, "", id); sub(/[ \t]*,$/, "", id)
-          if ((id in fdef) && id != nm && !((nm SUBSEP id) in seen_e)) {
-            seen_e[nm SUBSEP id]=1
-            fcal[nm] = (fcal[nm] == "" ? id : fcal[nm] "," id)
-          }
-          r=substr(r, RSTART+RLENGTH)
-        }
-      }
-      tforb=0
-      for (nm in fnode) {
-        n1=fnode[nm]; delete vis; delete q; qh=1; qt=0; vis[nm]=1; fowner[nm]=n1
-        if (fcal[nm] != "") {
-          cn=split(fcal[nm], ca, ",")
-          for (ci=1; ci<=cn; ci++) { if (!(ca[ci] in vis)) { vis[ca[ci]]=1; q[++qt]=ca[ci] } }
-        }
-        while (qh <= qt) {
-          c=q[qh++]
-          if (c in fnode) {
-            n2=fnode[c]
-            if (n1 != n2 && ((n1 "->" n2) in fforb)) tforb++
-            continue
-          }
-          if (!(c in fowner)) fowner[c]=n1
-          else if (fowner[c] != n1) fowner[c]="Shared"
-          if (fcal[c] != "") {
-            cn=split(fcal[c], ca, ",")
-            for (ci=1; ci<=cn; ci++) { if (!(ca[ci] in vis)) { vis[ca[ci]]=1; q[++qt]=ca[ci] } }
-          }
-        }
-      }
-      auto_cnt=0; uncov_cnt=0; uncov_csv=""; uncov_json=""
-      for (nm in fdef) {
-        if (nm in fowner) auto_cnt++
-        else {
-          uncov_cnt++
-          uncov_csv = (uncov_csv == "" ? nm : uncov_csv "," nm)
-          uncov_json = (uncov_json == "" ? "\"" jesc(nm) "\"" : uncov_json ",\"" jesc(nm) "\"")
-        }
-      }
-      auto_pct=(fn > 0 ? int((auto_cnt * 100) / fn) : 100)
-      tot_files++
-      if (tp > 0 || en > 0 || mc > 0 || lw > 0) cov_files++
-      tot_top += tp; tot_en += en; tot_mc += mc; tot_lw += lw; tot_wt += wt; tot_fn += fn; tot_nd += nd; tot_auto += auto_cnt; tot_tforb += tforb; tot_uncov += uncov_cnt
-      if (want_json) {
-        if (!first) printf ","
-        first = 0
-        printf "{\"file\":\"%s\",\"topologies\":%d,\"enums\":%d,\"machines\":%d,\"laws\":%d,\"witnesses\":%d,\"functions\":%d,\"node_annotated\":%d,\"auto_covered\":%d,\"auto_pct\":%d,\"transitive_forbid_violations\":%d,\"uncovered_fns\":[%s]}", jesc(f), tp, en, mc, lw, wt, fn, nd, auto_cnt, auto_pct, tforb, uncov_json
-      } else {
-        printf "%-42s %4d %4d %4d %4d %4d %5d %5d %4d/%-3d\n", f, tp, en, mc, lw, wt, fn, nd, auto_cnt, fn
-        if (uncov_cnt > 0) printf "  UNCOVERED(%d): %s\n", uncov_cnt, uncov_csv
-      }
-    }
-    tot_pct=(tot_fn > 0 ? int((tot_auto * 100) / tot_fn) : 100)
-    audit_ok=(tot_tforb == 0 ? 1 : 0)
-    if (want_json) {
-      printf "],\"ok\":%s,\"summary\":{\"files\":%d,\"semantic_files\":%d,\"topologies\":%d,\"enums\":%d,\"machines\":%d,\"laws\":%d,\"witnesses\":%d,\"functions\":%d,\"node_annotated\":%d,\"auto_covered\":%d,\"auto_pct\":%d,\"uncovered_count\":%d,\"transitive_forbid_violations\":%d}}\n", (audit_ok ? "true" : "false"), tot_files, cov_files, tot_top, tot_en, tot_mc, tot_lw, tot_wt, tot_fn, tot_nd, tot_auto, tot_pct, tot_uncov, tot_tforb
-    } else {
-      printf "GS_SEMANTIC_AUDIT=%s files=%d semantic_files=%d/%d topologies=%d enums=%d machines=%d laws=%d witnesses=%d functions=%d node_annotated=%d auto_covered=%d/%d(%d%%) transitive_forbid_violations=%d\n", (audit_ok ? "PASS" : "FAIL"), tot_files, cov_files, tot_files, tot_top, tot_en, tot_mc, tot_lw, tot_wt, tot_fn, tot_nd, tot_auto, tot_fn, tot_pct, tot_tforb
-    }
-    if (!audit_ok) exit 1
-  }'
-  exit 0
+  SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+  XRAY_AUDIT_ELF="$SCRIPT_DIR/pure-gs/gs_xray_audit.elf"
+  [ -x "$XRAY_AUDIT_ELF" ] || { echo "GS_XRAY_ERROR: missing $XRAY_AUDIT_ELF" >&2; exit 1; }
+  _old_ifs=$IFS
+  IFS='
+'
+  set -f
+  # shellcheck disable=SC2086
+  set -- $FILES_AUDIT
+  set +f
+  IFS=$_old_ifs
+  exec "$XRAY_AUDIT_ELF" "$JSON" "$@"
 fi
 
 [ -f "$ENTRY" ] || { echo "GS_XRAY_ERROR: missing file: $ENTRY" >&2; exit 1; }
