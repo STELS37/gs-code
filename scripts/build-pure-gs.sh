@@ -17,4 +17,4 @@ INPUT="$1"
 OUTPUT="$2"
 shift 2
 
-exec "$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" -e GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$INPUT" "$OUTPUT" "$@"
+exec "$REPO_DIR/selfhost-pure-gs/bin/gs_env_exec.elf" -e GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$INPUT" "$OUTPUT" "$@"
