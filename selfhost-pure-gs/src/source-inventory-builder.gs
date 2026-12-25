@@ -58,7 +58,7 @@ fn ib_st(s:ints,v:int) -> ints = ints_set(s,20,v);
 fn ib_set2(s:ints,a:int,b:int,c:int,d:int) -> ints = ints_set(ints_set(s,a,b),c,d);
 fn ib_lex_start(s:ints,i:int,c:int) -> ints =
   c==32||c==9||c==10||c==13 ? ints_set(s,4,0) :
-  ((c>=65&&c<=90)||(c>=97&&c<=122)||c==95)||(c>=48&&c<=57) ? (ib_set2(s,4,(c>=48&&c<=57?2:1),19,i)) :
+  ((c>=97&&c<=122)||(c>=65&&c<=90)||c==95)||(c>=48&&c<=57) ? (ib_set2(s,4,(c>=48&&c<=57?2:1),19,i)) :
   c==47 ? ints_set(s,4,4) :
   c==34||c==45||c>=60&&c<=62||c==33||c==124||c==38 ? (ib_set2(s,4,(c==34?6:5),19,(c==34?i:c))) :
   let op=c>=40&&c<=41 ? c-20 : c==44 ? 22 : c>=58&&c<=59 ? c-35 : c==63 ? 27 : c==43 ? 36 : c==42 ? 38 : 0 in
@@ -73,7 +73,7 @@ fn ib_lex_byte_go(s:ints,src:ints,i:int,st:int,c:int,p:int) -> ints =
   st==4 ? (c==47 ? ints_set(s,4,3) : ib_fail(s)) :
   st==6 ? (c==92 ? ints_set(s,4,7) : c==34 ? ib_tok0(s,3,p,i-p+1) : s) :
   st==7 ? ints_set(s,4,6) :
-  st>=1&&st<=2 ? ((st==1 ? ((c>=65&&c<=90)||(c>=97&&c<=122)||c==95||(c>=48&&c<=57)) : c>=48&&c<=57) ? s :
+  st>=1&&st<=2 ? ((st==1 ? ((c>=97&&c<=122)||(c>=65&&c<=90)||c==95||(c>=48&&c<=57)) : c>=48&&c<=57) ? s :
   ib_lex_start(ib_tok0(s,st==1 ? (ib_kw_go(src,p,(i-p),ib_p3(src,p),ib_p2(src,p))) : 2,p,i-p),i,c)) :
   st==5 ? ib_lex_flush_op(s,i,c,p) :
   ib_lex_start(s,i,c);
@@ -181,7 +181,7 @@ fn ib_row_alloc(s:ints,t:int,w1:int,w2:int,w3:int,w4:int) -> ints =
   let nr=ib_g(s,17),oc=ib_g(s,8) in
   ib_g(s,0)!=1||nr>=4096||oc+11>315000 ? ib_fail(s) :
   ib_vpush(ints_set(ib_set2(
-    iterate(ib_zero_at,6,ib_s5(s,oc,t,w1,w2,w3,w4),oc+5),
+    ib_s4(ib_s2(ib_s5(s,oc,t,w1,w2,w3,w4),oc+5,0,0),oc+7,0,0,0,0),
     17,nr+1,9,ib_g(s,9)+1),8,oc+11),nr+1);
 fn ib_rap(s:ints,v:int,t:int,w1:int,w2:int) -> ints = (ib_row_alloc((ib_vp(s,v,2)),t,w1,w2,0,0));
 fn ib_rapk(s:ints,v:int,k:int,t:int,w1:int,w2:int) -> ints = (ib_row_alloc((ib_vp(s,v,k)),t,w1,w2,0,0));
@@ -216,10 +216,16 @@ fn ib_reduce_go(s:ints,min_prec:int,osp:int,vsp:int,tag:int,a1:int,a2:int) -> in
   b6 ? ib_row_alloc(ib_vpop(ib_opop(s,osp),vsp),16,a1,a2,ib_vt(s,vsp),0) :
   tag==8&&min_prec==0 ? ints_set(ib_opop(s,osp),16,a1) : s;
 
+fn ib_can_reduce(s:ints,min_prec:int) -> int =
+  let osp=ib_g(s,15),at=335000+4*(osp-1) in
+  ib_g(s,0)==1&&osp>0&&((ib_g(s,at)==1&&ib_g(s,at+2)>=min_prec)||ib_g(s,at)==2||((ib_g(s,at)==6||ib_g(s,at)==8)&&min_prec==0)) ? 1 : 0;
 fn ib_reduce_step(s:ints,k:int,min_prec:int) -> ints = (let osp=ib_g(s,15),at=335000+4*(osp-1) in
   ib_g(s,0)!=1||osp<=0 ? s :
   ib_reduce_go(s,min_prec,osp,ib_g(s,14),ib_g(s,at),ib_g(s,at+1),ib_g(s,at+2)));
-fn ib_reduce(s:ints,min_prec:int) -> ints = iterate(ib_reduce_step,64,s,min_prec);
+fn ib_reduce_tail(s:ints,min_prec:int) -> ints =
+  ib_can_reduce(s,min_prec)==1 ? iterate(ib_reduce_step,60,s,min_prec) : s;
+fn ib_reduce(s:ints,min_prec:int) -> ints =
+  ib_reduce_tail(iterate(ib_reduce_step,4,s,min_prec),min_prec);
 
 // Call emission on ')'
 fn ib_copy_arg(s:ints,k:int,base:int,vbase:int) -> ints =
