@@ -52,3 +52,13 @@ if [ "${GS_SKIP_VERIFY_CORE:-0}" != "1" ] && [ -x "$ROOT/integration/verify-py-c
     exit 1
   fi
 fi
+
+if [ "${GS_SKIP_TEST_CORPUS_GATE:-0}" != "1" ] && [ -x "$ROOT/integration/test-corpus-gate/gs_test_corpus_gate.elf" ]; then
+  if TCG_OUT="$(env -i PATH="" "$ROOT/integration/test-corpus-gate/gs_test_corpus_gate.elf" verify-all "$ROOT")"; then
+    printf '%s\n' "$TCG_OUT" | tail -n 1
+  else
+    printf '%s\n' "$TCG_OUT" | tail -n 5 >&2
+    echo "GS_TEST_CORPUS_GATE=FAIL" >&2
+    exit 1
+  fi
+fi
