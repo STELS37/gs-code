@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# E2E test for transactional --replay <elf> <traces.tsv> rollback in scripts/gs-patch.sh
+# Proves:
+#   (a) patch passing myvpn_session_machine.elf + myvpn_session_traces.tsv persists cleanly
+#   (b) patch paired with a mutated/failing trace rolls back byte-for-byte with FIRST_DIVERGENCE printed
+#   (c) combining --law + --replay works atomically (both pass persists; either fail rolls back)
+set -euo pipefail
+
+SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+ROOT="$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)"
+PATCH="$SCRIPT_DIR/gs-patch.sh"
+ELF="$ROOT/selfhost-pure-gs/gates/pillar5-machine-replay/myvpn_session_machine.elf"
+TSV="$ROOT/selfhost-pure-gs/gates/pillar5-machine-replay/myvpn_session_traces.tsv"
+PASS_LAW="$ROOT/selfhost-pure-gs/gates/pillar5-law-gate/fixtures/pass_core.law"
+FAIL_LAW="$ROOT/selfhost-pure-gs/gates/pillar5-law-gate/fixtures/fail_law_counterexample.law"
+
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+TARGET="$TMP/sample.gs"
+REPL="$TMP/repl.gs"
+MUT_TSV="$TMP/mutated_traces.tsv"
+awk -F'\t' 'BEGIN{done=0} !done && $0 !~ /^#/ && NF>=3 { $2="deadbeef00000000"; done=1 } { print }' OFS='\t' "$TSV" > "$MUT_TSV"
+
+printf '%s\n' 'fn policy_route(r: int, dpi: int, loss: int) -> int = 3;' > "$TARGET"
+printf '%s\n' 'fn policy_route(r: int, dpi: int, loss: int) -> int = (r == 0 && dpi == 1 && loss >= 15) ? 3 : 0;' > "$REPL"
+
+# (a) Positive --replay case: passes and persists on disk
+"$PATCH" "$TARGET" policy_route "$REPL" --replay "$ELF" "$TSV" > "$TMP/pos_replay.out" 2>&1
+grep -q 'GS_REPLAY=PASS' "$TMP/pos_replay.out"
+grep -q 'loss >= 15' "$TARGET"
+
+# (b) Negative --replay case: mutated trace -> rolls back byte-for-byte with FIRST_DIVERGENCE
+PRE_SHA="$(sha256sum "$TARGET" | awk '{print $1}')"
+printf '%s\n' 'fn policy_route(r: int, dpi: int, loss: int) -> int = 0;' > "$REPL"
+
+set +e
+"$PATCH" "$TARGET" policy_route "$REPL" --replay "$ELF" "$MUT_TSV" > "$TMP/neg_replay.out" 2>&1
+RC=$?
+set -e
+
+POST_SHA="$(sha256sum "$TARGET" | awk '{print $1}')"
+if [ "$RC" -eq 0 ]; then
+  echo "FAIL: expected non-zero exit code on diverging --replay trace" >&2
+  exit 1
+fi
+if [ "$PRE_SHA" != "$POST_SHA" ]; then
+  echo "FAIL: target file not rolled back byte-for-byte on --replay ($PRE_SHA != $POST_SHA)" >&2
+  exit 1
+fi
+grep -q 'FIRST_DIVERGENCE' "$TMP/neg_replay.out"
+grep -q 'GS_PATCH=ROLLBACK reason=replay' "$TMP/neg_replay.out"
+
+# (c1) Combined --law (PASS) + --replay (PASS): persists
+printf '%s\n' 'fn policy_route(r: int, dpi: int, loss: int) -> int = (r == 0 && dpi == 1 && loss >= 12) ? 3 : 0;' > "$REPL"
+"$PATCH" "$TARGET" policy_route "$REPL" --law "$PASS_LAW" --replay "$ELF" "$TSV" > "$TMP/combo_pos.out" 2>&1
+grep -q 'GS_LAW_CHECK=PASS' "$TMP/combo_pos.out"
+grep -q 'GS_REPLAY=PASS' "$TMP/combo_pos.out"
+grep -q 'loss >= 12' "$TARGET"
+
+# (c2) Combined --law (FAIL) + --replay (PASS): rolls back byte-for-byte
+COMBO_SHA1="$(sha256sum "$TARGET" | awk '{print $1}')"
+printf '%s\n' 'fn policy_route(r: int, dpi: int, loss: int) -> int = 1;' > "$REPL"
+set +e
+"$PATCH" "$TARGET" policy_route "$REPL" --law "$FAIL_LAW" --replay "$ELF" "$TSV" > "$TMP/combo_law_fail.out" 2>&1
+RC_LAW=$?
+set -e
+COMBO_SHA2="$(sha256sum "$TARGET" | awk '{print $1}')"
+if [ "$RC_LAW" -eq 0 ] || [ "$COMBO_SHA1" != "$COMBO_SHA2" ]; then
+  echo "FAIL: combo --law fail did not roll back byte-for-byte" >&2
+  exit 1
+fi
+grep -q 'VIOLATION law:ru_dpi_bypass_mandatory' "$TMP/combo_law_fail.out"
+grep -q 'GS_PATCH=ROLLBACK reason=law_manifest' "$TMP/combo_law_fail.out"
+
+# (c3) Combined --law (PASS) + --replay (FAIL): rolls back byte-for-byte
+set +e
+"$PATCH" "$TARGET" policy_route "$REPL" --law "$PASS_LAW" --replay "$ELF" "$MUT_TSV" > "$TMP/combo_replay_fail.out" 2>&1
+RC_REP=$?
+set -e
+COMBO_SHA3="$(sha256sum "$TARGET" | awk '{print $1}')"
+if [ "$RC_REP" -eq 0 ] || [ "$COMBO_SHA1" != "$COMBO_SHA3" ]; then
+  echo "FAIL: combo --replay fail did not roll back byte-for-byte" >&2
+  exit 1
+fi
+grep -q 'FIRST_DIVERGENCE' "$TMP/combo_replay_fail.out"
+grep -q 'GS_PATCH=ROLLBACK reason=replay' "$TMP/combo_replay_fail.out"
+
+echo "TEST_GS_PATCH_REPLAY_ROLLBACK=PASS pos=persisted neg=rollback_byte_exact combo=3/3 sha256=$COMBO_SHA3"

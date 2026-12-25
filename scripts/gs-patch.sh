@@ -3,8 +3,8 @@
 # (0 Node, 0 Python, 0 awk, 0 perl, 0 ruby, 0 libc)
 # Backed by tools/gs-symbol-store/gs-symbol-store.sh with transactional
 # SHA-256 verification (--expect-sha256 / --expect-file-sha256).
-# Optional workflow flags: --dedup, --dedup-strict, --effect-check, --law <manifest.law|dir>, --rebuild <out.elf>
-# Transactional rollback: if --dedup-strict, --effect-check, --law, or --rebuild fails,
+# Optional workflow flags: --dedup, --dedup-strict, --effect-check, --law <manifest.law|dir>, --replay <elf> <traces.tsv>, --rebuild <out.elf>
+# Transactional rollback: if --dedup-strict, --effect-check, --law, --replay, or --rebuild fails,
 # TARGET_FILE is restored byte-for-byte from .gs-cache/ (0 /tmp usage).
 set -eu
 
@@ -17,6 +17,8 @@ DEDUP_STRICT=0
 RUN_EFFECT=0
 RUN_LAW=0
 LAW_MANIFEST=""
+REPLAY_ELF=""
+REPLAY_TSV=""
 RUN_TOPO=0
 RUN_SEM=0
 REBUILD_OUT=""
@@ -25,7 +27,7 @@ TARGET_FILE=""
 HAS_EXTRA=0
 for _a in "$@"; do
   case "$_a" in
-    --dedup|--dedup-strict|--effect-check|--law|--law-check|--topology-check|--semantic-check|--rebuild) HAS_EXTRA=1 ;;
+    --dedup|--dedup-strict|--effect-check|--law|--law-check|--replay|--topology-check|--semantic-check|--rebuild) HAS_EXTRA=1 ;;
   esac
 done
 if [ "$HAS_EXTRA" -eq 0 ]; then
@@ -41,8 +43,20 @@ while [ "$1" != "__GS_PATCH_END__" ]; do
     --effect-check) RUN_EFFECT=1; shift ;;
     --law)
       LAW_MANIFEST="${2:-}"
-      [ -n "$LAW_MANIFEST" ] || { echo "GS_PATCH=FAIL missing_law_manifest" >&2; exit 2; }
+      if [ -z "$LAW_MANIFEST" ] || [ "$LAW_MANIFEST" = "__GS_PATCH_END__" ]; then
+        echo "GS_PATCH=FAIL missing_law_manifest" >&2
+        exit 2
+      fi
       shift 2
+      ;;
+    --replay)
+      REPLAY_ELF="${2:-}"
+      REPLAY_TSV="${3:-}"
+      if [ -z "$REPLAY_ELF" ] || [ -z "$REPLAY_TSV" ] || [ "$REPLAY_ELF" = "__GS_PATCH_END__" ] || [ "$REPLAY_TSV" = "__GS_PATCH_END__" ]; then
+        echo "GS_PATCH=FAIL missing_replay_args" >&2
+        exit 2
+      fi
+      shift 3
       ;;
     --law-check) RUN_LAW=1; shift ;;
     --topology-check) RUN_TOPO=1; shift ;;
@@ -122,6 +136,10 @@ fi
 
 if [ -n "$LAW_MANIFEST" ]; then
   "$SCRIPT_DIR/gs-law-check.sh" "$LAW_MANIFEST" || rollback_and_fail $? "law_manifest"
+fi
+
+if [ -n "$REPLAY_ELF" ] && [ -n "$REPLAY_TSV" ]; then
+  "$SCRIPT_DIR/gs-replay.sh" "$REPLAY_ELF" "$REPLAY_TSV" || rollback_and_fail $? "replay"
 fi
 
 if [ -n "$REBUILD_OUT" ] && [ -n "$TARGET_FILE" ]; then
