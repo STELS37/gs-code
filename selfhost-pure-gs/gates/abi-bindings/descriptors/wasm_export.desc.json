@@ -1,0 +1,1 @@
+{"target":"wasm_export","id":410644,"export":"fenv_dispatch_envelope","magic":1196639540,"version":1,"memory_regions":[64,16,64,16],"header_words":8,"max_req_words":64,"auth_words":[5,16],"flags_mask":15}
