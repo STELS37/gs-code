@@ -5,7 +5,7 @@ import {tmpdir} from "node:os";
 import path from "node:path";
 import {DatabaseSync} from "node:sqlite";
 import {openNativeStateStore} from "../src/native-state-store.mjs";
-import {readNativeStateCheckpointRange} from "../src/native-state-journal.mjs";
+import {readNativeStateCheckpointRange} from "../src/native-state-store.mjs";
 import {nativeStatePageSize,nativeStatePageMagic} from "../src/native-state-pages.mjs";
 import {openNativeJournal} from "../src/native-journal.mjs";
 import {establishNativeState,compileNativeState} from "../src/native-state.mjs";

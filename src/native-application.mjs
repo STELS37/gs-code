@@ -1,6 +1,6 @@
 import path from "node:path";
 import { compileVerifiedNativeState, describeNativeState, compileNativeStateAuthority, projectNativeStateReceipt, nativeStateInitial, NativeStateConflictError } from './native-state.mjs';
-import { NativeEffectAuthorityError } from './native-effect-schedule.mjs';
+import { NativeEffectAuthorityError } from './native-state.mjs';
 import { NativeArgumentError, nativeArguments } from './native-language.mjs';
 import { openNativeStateStore } from './native-state-store.mjs';
 import { hashObject } from './snapshot.mjs';
@@ -11,7 +11,7 @@ import { nativeSequenceElementType, encodeNativeValue, nativeGenericSequenceType
 import { compileNativeApplicationModel, createNativeProjection, createNativeProjectionReader } from './native-projection.mjs';
 import { encodeNativeTreeReceipt } from './native-state-tree.mjs';
 import { readdirSync, statSync } from 'node:fs';
-import { openNativeStateCheckpoint } from './native-state-journal.mjs';
+import { openNativeStateCheckpoint } from './native-state-store.mjs';
 import { createNativeResidentMembership } from './native-chunk-membership.mjs';
 
 // A single application boundary derived from the compiler-owned state model.

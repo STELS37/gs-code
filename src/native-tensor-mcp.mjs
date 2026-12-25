@@ -4,7 +4,7 @@ import { serveZeroDepCompatStdio as serveStdio, createGuidedMcpServer, registerE
 import { compileNativeTensor, describeNativeTensor, runNativeTensor, compareNativeTensor, serializeNativeTensorResult, createNativeTensorMemo, planNativeTensorDevices, planNativeTensorLocalPlacement, runNativeTensorLocalPlacement, calibrateNativeTensorLocalPlacement } from './native-tensor.mjs';
 import { tensorBackendNames, isTensorLinearBackend } from './native-tensor-backend.mjs';
 import { runNativeTensorBatchRequest } from './native-tensor-portfolio.mjs';
-import { configuredNativeExecutionKnowledge } from './native-execution-knowledge.mjs';
+import { configuredNativeExecutionKnowledge } from './native-tensor.mjs';
 import { packNativeTensorWeights, exportNativeTensorWeights, packedTensorFormats, validateNativeTensorErrorBudget } from './native-tensor-packed.mjs';
 import { createNativeTensorKVCache, describeNativeTensorKVCaches, serializeNativeTensorKVResult, nativeTensorKVCapabilities } from './native-tensor-kv.mjs';
 import { compileNativeTensorDecoder, createNativeTensorDecoderSession, describeNativeTensorDecoderSessions, serializeNativeTensorDecoderStep, nativeTensorDecoderParameterShapes } from './native-tensor-decoder.mjs';

@@ -4,7 +4,7 @@ import {mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {openEvolutionStore} from "../src/evolution.mjs";
-import {buildCommunityAgenda} from "../src/evolution-agenda.mjs";
+import {buildCommunityAgenda} from "../src/evolution.mjs";
 import {defaultEvolutionDirectory} from "../src/mcp-stdio.mjs";
 
 function workspace(t){

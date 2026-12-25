@@ -6,7 +6,7 @@ import path from "node:path";
 import {createNativeApplication} from "../src/native-application.mjs";
 import {createNativeAppReplica} from "../src/native-app-client.mjs";
 import {createNativeHttpServer} from "../src/native-http.mjs";
-import {createNativeViewportIndex,createNativeDemandProjection,validateNativeCollectionWindow} from "../src/native-viewport.mjs";
+import {createNativeViewportIndex,createNativeDemandProjection,validateNativeCollectionWindow} from "../src/native-app-ui.mjs";
 import {compileNativeApplicationModel,createNativeProjection} from "../src/native-projection.mjs";
 const model=[
   "state keys:ints; state total:int; state chosen:int;",

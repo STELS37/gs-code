@@ -5,11 +5,11 @@ import {tmpdir} from "node:os";
 import path from "node:path";
 import {spawn} from "node:child_process";
 import {DatabaseSync} from "node:sqlite";
-import {Client} from "./helpers/mcp-elf-client.mjs";
-import {StdioClientTransport} from "./helpers/mcp-elf-client.mjs";
+import {Client} from "../src/zero-dep-mcp-client.mjs";
+import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 import {fileURLToPath} from "node:url";
 import {createNativeRelations,compileNativeRelations} from "../src/native-relations.mjs";
-import {openNativeRelationsStore} from "../src/native-relations-store.mjs";
+import {openNativeRelationsStore} from "../src/native-relations.mjs";
 
 const source=`relation cases(id:text,status:text) key(id);
 relation jobs(id:text,case_id:text,status:text,owner:text) key(id);
@@ -112,7 +112,7 @@ test("concurrent guarded native store agents merge independent writes and reject
   const dir=dirFor(t);
   const model='relation jobs(id:text,owner:text) key(id);';
   const store=openNativeRelationsStore(dir,model,{initial:{jobs:[]}});
-  const url=new URL("../src/native-relations-store.mjs",import.meta.url).href;
+  const url=new URL("../src/native-relations.mjs",import.meta.url).href;
   const code="import {openNativeRelationsStore} from "+JSON.stringify(url)+";\n"+
     'const [dir,model,id,owner]=process.argv.slice(1);const e=openNativeRelationsStore(dir,model);console.log("ready");process.stdin.once("data",()=>{try{const r=e.apply({guards:[{relation:"jobs",key:{id},row:null}],changes:[{relation:"jobs",op:"upsert",row:{id,owner}}]});console.log(JSON.stringify({accepted:true,rebases:r.rebases}));}catch(err){console.log(JSON.stringify({accepted:false,error:err.message}));}process.stdin.pause();});';
   function worker(id,owner){
@@ -293,7 +293,7 @@ test("named native actions recover exact receipts across process reopen and fail
 test("independent processes execute named actions against current facts rather than stale plans",async t=>{
   const dir=dirFor(t),store=openNativeRelationsStore(dir,actionSource,{initial:{jobs:[],receipts:[]}});
   for(const id of ["a","b","shared"])store.apply(action("create",{id}));
-  const url=new URL("../src/native-relations-store.mjs",import.meta.url).href;
+  const url=new URL("../src/native-relations.mjs",import.meta.url).href;
   const code="import {openNativeRelationsStore} from "+JSON.stringify(url)+";\n"+
     'const [dir,source,id,actor]=process.argv.slice(1);const e=openNativeRelationsStore(dir,source);console.log("ready");process.stdin.once("data",()=>{try{const r=e.apply({operation:"claim",arguments:{id,actor},limit:0});console.log(JSON.stringify({accepted:true,version:r.result.version,rebases:r.rebases}));}catch(err){console.log(JSON.stringify({accepted:false,error:err.message}));}process.stdin.pause();});';
   function worker(id,actor){
@@ -434,7 +434,7 @@ test("native choice validates scope, scalar ranks and absent selected mutation",
 
 test("concurrent native choice claims different available rows without stale queue decisions",async t=>{
   const dir=dirFor(t),store=openNativeRelationsStore(dir,choiceSource,{initial:choiceInitial});
-  const url=new URL("../src/native-relations-store.mjs",import.meta.url).href;
+  const url=new URL("../src/native-relations.mjs",import.meta.url).href;
   const code="import {openNativeRelationsStore} from "+JSON.stringify(url)+";\n"+
     'const [dir,source]=process.argv.slice(1);const e=openNativeRelationsStore(dir,source);console.log("ready");process.stdin.once("data",()=>{try{const r=e.apply({operation:"next",arguments:{id:"",workspace:"w",actor:"one"},limit:0});console.log(JSON.stringify({accepted:true,id:r.result.id}));}catch(err){console.log(JSON.stringify({accepted:false,error:err.message}));}process.stdin.pause();});';
   function worker(){

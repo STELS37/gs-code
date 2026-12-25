@@ -117,7 +117,7 @@ test("unrelated runtime edits preserve persisted evidence across processes; proo
   const first=run();
   assert.equal(first.reused,false);assert.equal(first.scope.mode,"module-closure");
   assert.ok(!first.scope.files.includes("evolution-agenda.mjs"));
-  appendFileSync(join(copy,"src/evolution-agenda.mjs"),"\nexport const independentResearchFeature=1;\n");
+  appendFileSync(join(copy,"src/evolution.mjs"),"\nexport const independentResearchFeature=1;\n");
   const unrelated=run();
   assert.equal(unrelated.scope.identity,first.scope.identity);
   assert.equal(unrelated.record,first.record);assert.equal(unrelated.reused,true);

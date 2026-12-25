@@ -3,7 +3,7 @@
 import {spawn} from "node:child_process";
 import {createInterface} from "node:readline";
 import {fileURLToPath} from "node:url";
-import {createNativeLocalAppSession} from "./native-app-session.mjs";
+import {createNativeLocalAppSession} from "./native-app-ui.mjs";
 import {classifyNativeApplicationError} from "./native-application.mjs";
 import {createNativeRasterBridge} from "./native-raster-bridge.mjs";
 const schema="gs-code/native-renderer-v1";

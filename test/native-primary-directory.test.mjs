@@ -6,7 +6,7 @@ import {join} from "node:path";
 import {spawnSync} from "node:child_process";
 import {createNativeIntegerDirectory,createNativeTupleDirectory,createNativeSlotOrder,nativePrimaryKeyFingerprint} from "../src/native-primary-directory.mjs";
 import {createNativeRelations} from "../src/native-relations.mjs";
-import {openNativeRelationsStore} from "../src/native-relations-store.mjs";
+import {openNativeRelationsStore} from "../src/native-relations.mjs";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {compileNativeLinuxExecutable} from "../src/native-machine-linux.mjs";
 import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";

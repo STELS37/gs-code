@@ -10,7 +10,7 @@ import {createNativeRasterSurface,rasterKernelHash} from "../src/native-raster.m
 import {createNativeRasterScene,createNativeRasterPresentation} from "../src/native-raster-bridge.mjs";
 import {encodeNativeRasterPNG} from "../src/native-raster-bridge.mjs";
 import {createNativeApplication} from "../src/native-application.mjs";
-import {createNativeLocalAppSession} from "../src/native-app-session.mjs";
+import {createNativeLocalAppSession} from "../src/native-app-ui.mjs";
 
 const pixel=(surface,x,y)=>Array.from(surface.pixels().subarray((y*surface.width+x)*4,(y*surface.width+x)*4+4));
 const rect=(coords,color,extra={})=>({kind:"rect",coords,color,visible:true,...extra});

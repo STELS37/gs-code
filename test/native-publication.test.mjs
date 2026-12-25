@@ -8,7 +8,7 @@ import {compileNative} from "../src/native-language.mjs";
 import {bootstrapTargets,emitBootstrapTarget} from "../src/selfhost/bootstrap-targets.mjs";
 import {compileNativeLinuxPublication,verifyNativeLinuxPublication} from "../src/native-machine-linux-publication.mjs";
 import {createNativeLinuxPublisher} from "../src/native-publication.mjs";
-import {openNativeRelationsStore} from "../src/native-relations-store.mjs";
+import {openNativeRelationsStore} from "../src/native-relations.mjs";
 import {createNativeRelations,compileNativeRelations} from "../src/native-relations.mjs";
 const linux=process.platform==="linux"&&process.arch==="x64";
 const setup=t=>{
@@ -109,7 +109,7 @@ test("native and hosted publishers share one durable revision chain across compe
   assert.deepEqual(a.apply(req(1,2,10,1)).result,{sum:"10000",count:"2"});
   assert.deepEqual(b.apply(req(1,2,10,2)).result,{sum:"10000",count:"2"});
   const worker=`
-    import {openNativeRelationsStore} from "./src/native-relations-store.mjs";
+    import {openNativeRelationsStore} from "./src/native-relations.mjs";
     import {createNativeLinuxPublisher} from "./src/native-publication.mjs";
     const [state,file,source,raw,useNative]=process.argv.slice(1);
     const s=openNativeRelationsStore(state,source,{resources:false,...(useNative==="1"?{publisher:createNativeLinuxPublisher(file),computation:"machine"}:{})});

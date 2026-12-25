@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {fitNativePhysicalCost,nativeTensorCostFootprint} from "../src/native-physical-cost.mjs";
+import {fitNativePhysicalCost,nativeTensorCostFootprint} from "../src/native-device-placement.mjs";
 import {createTensorDispatchProfile,createTensorDispatchPolicy,tensorDispatchKey,planTensorForecastTrials,assessTensorForecastTrials,rankTensorDispatchCohorts} from "../src/native-tensor-dispatch.mjs";
 import {planNativeDevicePlacement,verifyNativeDevicePlacement} from "../src/native-device-placement.mjs";
 const close=(a,b)=>assert.ok(Math.abs(a-b)<Math.max(1e-6,b*1e-8),String(a)+" != "+String(b));
@@ -110,7 +110,7 @@ test("expansion reuses independent cohorts rather than replaying their measured 
 
 test("passive physical evidence is bounded, rejects unstable samples and prefers only supported gains",async()=>{
   const {recordNativePhysicalCostFeedback:record,forecastNativePhysicalCostFeedback:forecast,
-    nativePhysicalCostFeedbackBytes:bytes,chooseNativePhysicalCostFeedback:choose}=await import("../src/native-physical-cost.mjs");
+    nativePhysicalCostFeedbackBytes:bytes,chooseNativePhysicalCostFeedback:choose}=await import("../src/native-device-placement.mjs");
   const shape={shape:[8192,2,1,17],work:278528,bytes:425984};
   let p;
   for(const t of [1000,1050,1100])p=record(p,shape,t,2048);
@@ -134,7 +134,7 @@ test("passive physical evidence is bounded, rejects unstable samples and prefers
 });
 
 test("passive measurements reuse the canonical physical interpolation law and do not extrapolate",async()=>{
-  const {recordNativePhysicalCostFeedback:record,forecastNativePhysicalCostFeedback:forecast}=await import("../src/native-physical-cost.mjs");
+  const {recordNativePhysicalCostFeedback:record,forecastNativePhysicalCostFeedback:forecast}=await import("../src/native-device-placement.mjs");
   let p;
   for(const s of points){
     const r=footprint(s);

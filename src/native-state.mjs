@@ -3,13 +3,11 @@ import { isNativeType, encodeNativeValue, nativeEqual, nativeRecordType, nativeV
 import { persistentNativeSequence, isNativePersistentSequence } from './native-persistent-sequence.mjs';
 import { parseNativeStateSource, parseNativeExpression, validateNativeProgram, validateNativeExpression, nativeIntegerResultBound, nativeArguments, evaluateNative } from './native-language.mjs';
 import { nativeConstructiveResults } from './native-constructive.mjs';
-import { mapNativeExpressionGraph, nativeExpressionObjectHash, createNativeBoundGraphEvaluator } from './native-expression-graph.mjs';
+import { mapNativeExpressionGraph, nativeExpressionObjectHash, createNativeBoundGraphEvaluator, shareNativeExpressionRoots, encodeNativeExpressionGraph, nativeExpressionGraphStats } from './native-expression-graph.mjs';
 import { decideNativeExecution } from './native-verification-economy.mjs';
 import { createNativeVerifier, normalizeNativeTotalObservation, defaultProofValue } from './native-proof.mjs';
-import { compileNativeStateProofScopes, compileNativeEvolutionProofScopes, stateExpressionInvokes } from './native-state-proof-plan.mjs';
 import { hashObject, createCanonicalFragmentCache } from './snapshot.mjs';
 import { isDeepStrictEqual } from 'node:util';
-import { planEffectWaves, compileEffectAuthority } from './native-effect-schedule.mjs';
 import { readFileSync, existsSync } from 'node:fs';
 import { createGuidedMcpServer, registerEvolutionTools, openConfiguredEvolution, serveZeroDepCompatStdio as serveStdio } from './mcp-stdio.mjs';
 import { z } from './zero-dep-schema.mjs';
@@ -1227,4 +1225,344 @@ export async function serveNativeState({modelPath,storePath,stateBackend,proofCa
   process.stdin.once("end",close);
   process.stdin.once("close",close);
   return serveStdio(()=>createNativeStateMcpServer(model,store,{proofCacheDir,execution,research,composition,withState:follower?.withState}));
+}
+
+// --- Merged from src/native-state.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R12) ---
+// Ordered resource effects are shared by physical invocations and state
+// transactions. Only exact resource identities enter this kernel; a caller
+// with uncertain aliasing must conservatively supply a common identity.
+const _r12g1_fail=reason=>{throw new Error("GS effect schedule: "+reason);};
+function normalize(effects){
+  if(!Array.isArray(effects))_r12g1_fail("expected effect sequence");
+  return Array.from(effects,e=>{
+    if(!e||!Array.isArray(e.reads)||!Array.isArray(e.writes))_r12g1_fail("invalid resource effects");
+    const keys=xs=>[...new Set(Array.from(xs,x=>{
+      if(typeof x!=="string"||!x.length)_r12g1_fail("invalid resource identity");
+      return x;
+    }))].sort();
+    return {reads:keys(e.reads),writes:keys(e.writes)};
+  });
+}
+// Authority and ordering consume the same exact compiler-derived resources.
+export class NativeEffectAuthorityError extends Error {
+  constructor(){super("Operation or observation is outside the supplied authority");this.code="access-denied";}
+}
+export function compileEffectAuthority(resources,actions,grant){
+  if(!grant||typeof grant!=="object"||Array.isArray(grant)||
+    Object.keys(grant).some(k=>!["read","write","operations"].includes(k)))_r12g1_fail("invalid authority grant");
+  if(!Array.isArray(resources)||Array.from(resources).some(k=>typeof k!=="string"||!k)||
+    !Array.isArray(actions))_r12g1_fail("invalid authority resources");
+  const universe=new Set(resources);
+  if(universe.size!==resources.length)_r12g1_fail("duplicate authority resource");
+  const names=new Set(Array.from(actions,a=>a?.name));
+  if(names.size!==actions.length||[...names].some(k=>typeof k!=="string"||!k))_r12g1_fail("invalid authority actions");
+  function select(value,domain,label){
+    if(value==="*")return new Set(domain);
+    if(!Array.isArray(value)||Array.from(value).some(k=>!domain.has(k)))_r12g1_fail("invalid "+label+" authority");
+    return new Set(value);
+  }
+  const choice=(name,fallback)=>Object.hasOwn(grant,name)?grant[name]:fallback;
+  const reads=select(choice("read",[]),universe,"read"),writes=select(choice("write",[]),universe,"write");
+  const requested=select(choice("operations","*"),names,"operation"),allowed=new Set();
+  const effects=normalize(actions.map(a=>a.effects));
+  for(let i=0;i<actions.length;i++){
+    const {reads:r,writes:w}=effects[i];
+    if([...r,...w].some(k=>!universe.has(k)))_r12g1_fail("unknown action resource");
+    if(requested.has(actions[i].name)&&r.every(k=>reads.has(k))&&w.every(k=>writes.has(k)))allowed.add(actions[i].name);
+  }
+  const descriptor=Object.freeze({read:Object.freeze([...universe].filter(k=>reads.has(k))),
+    write:Object.freeze([...universe].filter(k=>writes.has(k))),operations:Object.freeze([...allowed]),
+    fullRead:reads.size===universe.size});
+  return Object.freeze({descriptor,canRead:key=>reads.has(key),
+    admit(operations){if(!Array.isArray(operations)||Array.from(operations).some(name=>!allowed.has(name)))throw new NativeEffectAuthorityError();}});
+}
+
+export function verifyEffectWaves(input,waves){
+  const effects=normalize(input),assigned=Array(effects.length).fill(-1);
+  if(!Array.isArray(waves))_r12g1_fail("invalid waves");
+  for(let w=0;w<waves.length;w++){
+    const wave=waves[w];
+    if(!Array.isArray(wave)||!wave.length)_r12g1_fail("empty execution wave");
+    for(const id of wave){
+      if(!Number.isSafeInteger(id)||id<1||id>effects.length||assigned[id-1]!==-1)_r12g1_fail("invocation coverage");
+      assigned[id-1]=w;
+    }
+  }
+  if(assigned.some(w=>w<0))_r12g1_fail("invocation coverage");
+  // Check the claimed order independently by inspecting each resource's
+  // preceding frontier. A read/read pair has no ordering obligation.
+  const frontier=new Map();let checks=0;
+  effects.forEach((e,i)=>{
+    const w=assigned[i];
+    for(const key of e.reads){
+      const old=frontier.get(key);if(old){checks++;if(old.write>=w)_r12g1_fail("read follows unordered write to "+key);}
+    }
+    for(const key of e.writes){
+      const old=frontier.get(key);if(old){checks++;if(Math.max(old.write,old.read)>=w)_r12g1_fail("write follows unordered access to "+key);}
+    }
+    for(const key of e.reads){
+      const old=frontier.get(key)??{write:-1,read:-1};old.read=Math.max(old.read,w);frontier.set(key,old);
+    }
+    for(const key of e.writes){
+      const old=frontier.get(key)??{write:-1,read:-1};old.write=Math.max(old.write,w);frontier.set(key,old);
+    }
+  });
+  return {status:"verified",proof:"ordered-resource-hazards-v1",invocations:effects.length,resources:frontier.size,
+    frontierChecks:checks,dependencyDepth:waves.length,maxWidth:waves.reduce((n,w)=>Math.max(n,w.length),0),
+    scheduleHash:hashObject({effects,waves})};
+}
+export function planEffectWaves(input){
+  const effects=normalize(input),lastWriter=new Map(),lastReader=new Map(),waves=[];
+  effects.forEach((e,i)=>{
+    let w=0;
+    for(const key of e.reads)w=Math.max(w,(lastWriter.get(key)??-1)+1);
+    for(const key of e.writes)w=Math.max(w,(lastWriter.get(key)??-1)+1,(lastReader.get(key)??-1)+1);
+    for(const key of e.reads)lastReader.set(key,Math.max(lastReader.get(key)??-1,w));
+    for(const key of e.writes)lastWriter.set(key,w);
+    (waves[w]??=[]).push(i+1);
+  });
+  return {waves,evidence:verifyEffectWaves(effects,waves)};
+}
+
+// Connected components of the conflict graph can execute without a
+// barrier between successive calls. Read-only resources do not connect
+// invocations; a resource with any writer connects all its users.
+export function verifyEffectComponents(input,components){
+  const effects=normalize(input),owner=Array(effects.length).fill(-1);
+  if(!Array.isArray(components))_r12g1_fail("invalid components");
+  for(let g=0;g<components.length;g++){
+    const c=components[g];
+    if(!Array.isArray(c)||!c.length)_r12g1_fail("empty component");
+    let previous=0;
+    for(const id of c){
+      if(!Number.isSafeInteger(id)||id<=previous||id>effects.length||owner[id-1]!==-1)_r12g1_fail("component coverage or order");
+      owner[id-1]=g;previous=id;
+    }
+  }
+  if(owner.some(g=>g<0))_r12g1_fail("component coverage");
+  const written=new Set(effects.flatMap(e=>e.writes)),resourceOwner=new Map();
+  effects.forEach((e,i)=>{
+    for(const key of [...e.reads,...e.writes])if(written.has(key)){
+      if(resourceOwner.has(key)&&resourceOwner.get(key)!==owner[i])_r12g1_fail("conflicting components share "+key);
+      resourceOwner.set(key,owner[i]);
+    }
+  });
+  return {status:"verified",proof:"disjoint-conflict-components-v1",components:components.length,
+    largestComponent:components.reduce((n,c)=>Math.max(n,c.length),0),resources:resourceOwner.size,
+    componentHash:hashObject({effects,components})};
+}
+export function planEffectComponents(input){
+  const effects=normalize(input),parent=effects.map((_,i)=>i),size=effects.map(()=>1),representative=new Map();
+  const written=new Set(effects.flatMap(e=>e.writes));
+  function root(x){while(parent[x]!==x){parent[x]=parent[parent[x]];x=parent[x];}return x;}
+  function union(a,b){
+    a=root(a);b=root(b);if(a===b)return;
+    if(size[a]<size[b])[a,b]=[b,a];parent[b]=a;size[a]+=size[b];
+  }
+  effects.forEach((e,i)=>{
+    for(const key of [...e.reads,...e.writes])if(written.has(key)){
+      if(representative.has(key))union(i,representative.get(key));
+      else representative.set(key,i);
+    }
+  });
+  const groups=new Map();
+  effects.forEach((_,i)=>{const r=root(i);if(!groups.has(r))groups.set(r,[]);groups.get(r).push(i+1);});
+  const components=[...groups.values()];
+  return {components,componentEvidence:verifyEffectComponents(effects,components)};
+}
+
+// --- Merged from src/native-state.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R12) ---
+// Independent state proof domains are a derived view of the existing
+// deterministic relation. Coordinate incidence is exact, not a heuristic
+// based on field names, runtime access statistics or authored modules.
+
+const _r12g2_schema="gs-code/native-v0",_r12g2_truth={op:"literal",value:true};
+const fn=(name,parameters,requires,ensures)=>({name,parameters,resultType:"bool",requires,ensures,body:_r12g2_truth});
+const _r12g2_variable=name=>({op:"var",name}),_r12g2_equal=(a,b)=>({op:"eq",args:[a,b]});
+const compare=(a,b)=>a<b?-1:a>b?1:0;
+const _r12g2_params=(items,prefix)=>items.map((f,i)=>({name:prefix+i,type:f.type}));
+const slotParams=(fields,slots,prefix)=>slots.map(i=>({name:prefix+i,type:fields[i].type}));
+function rewrite(roots,bindings){
+  return shareNativeExpressionRoots(mapNativeExpressionGraph(roots,(e,args)=>{
+    if(e.op==="var")return bindings.get(e.name)??e;
+    return args===undefined?e:{...e,args};
+  }));
+}
+function coordinates(roots){
+  const slots=new Set();
+  mapNativeExpressionGraph(roots,e=>{
+    if(e.op==="var"&&/^[sn][0-9]+$/.test(e.name))slots.add(Number(e.name.slice(1)));
+  });
+  return slots;
+}
+function conjunction(terms){
+  let level=terms.length?terms:[_r12g2_truth];
+  while(level.length>1){
+    const next=[];
+    for(let i=0;i<level.length;i+=2)next.push(i+1<level.length?{op:"and",args:[level[i],level[i+1]]}:level[i]);
+    level=next;
+  }
+  return level[0];
+}
+export function stateExpressionInvokes(root){
+  let invokes=false;
+  mapNativeExpressionGraph([root],node=>{if(isNativeInvocation(node))invokes=true;});
+  return invokes;
+}
+// Expose demanded scalar recurrence observations to the existing solver
+// when the exact deterministic projection is economical. Only the chosen
+// old-state coordinates are substituted; their original slot names remain
+// available for witness reconstruction.
+function deterministicProof(op,fields,slots,invariants){
+  if(!op.locals?.some(l=>stateExpressionInvokes(l.expression))||!invariants.length&&!op.ensures.length)return;
+  const values=new Map(),economical=roots=>{
+    const s=nativeExpressionGraphStats(encodeNativeExpressionGraph(roots));
+    return s.depth<=96&&s.expandedBytes<=131072;
+  };
+  for(const local of op.locals){
+    const value=rewrite([local.expression],values)[0];
+    if(!economical([value]))return;
+    values.set(local.name,value);
+  }
+  const guards=rewrite(op.requires,values),updates=new Map(op.updates.map(u=>[u.field,u.expression])),
+    postBindings=new Map(values),invariantBindings=new Map();
+  for(const i of slots){
+    const expression=rewrite([updates.get(fields[i].name)??{op:"var",name:"s"+i,type:fields[i].type}],values)[0];
+    postBindings.set("n"+i,expression);invariantBindings.set("s"+i,expression);
+  }
+  const post=[...rewrite(invariants,invariantBindings),...rewrite(op.ensures,postBindings)],
+    admitted=guards.length?conjunction(guards):{...truth,type:"bool"};
+  const obligations=guards.length?post.map(e=>({op:"or",type:"bool",args:[{op:"not",type:"bool",args:[admitted]},e]})):post;
+  if(!economical(obligations))return;
+  return fn(op.proofName,[...slotParams(fields,slots,"s"),...params(op.parameters,"a")],invariants,obligations);
+}
+function transitionProof(op,fields,slots,invariants,hasGlobalInvariants){
+  const direct=deterministicProof(op,fields,slots,invariants);
+  if(direct)return {function:direct,deterministic:true};
+  const afterBindings=new Map(slots.map(i=>["s"+i,{op:"var",name:"n"+i,type:fields[i].type}])),
+    updates=new Map(op.updates.map(u=>[u.field,u.expression])),
+    locals=op.locals??[],pure=[],computed=[];
+  for(const l of locals)(stateExpressionInvokes(l.expression)?computed:pure).push(_r12g2_equal(_r12g2_variable(l.name),l.expression));
+  const relation=slots.map(i=>_r12g2_equal(_r12g2_variable("n"+i),updates.get(fields[i].name)??_r12g2_variable("s"+i))),
+    post=[...rewrite(invariants,afterBindings),...op.ensures],
+    definition=computed.length?conjunction(computed):undefined;
+  // Every omitted invariant has an unchanged frame. That is a genuine
+  // preservation obligation even when no local predicate remains.
+  if(!post.length&&hasGlobalInvariants)post.push(_r12g2_truth);
+  const parameters=[...slotParams(fields,slots,"s"),...params(op.parameters,"a"),
+    ...slotParams(fields,slots,"n"),...locals.map(l=>({name:l.name,type:l.type}))];
+  return {function:fn(op.proofName,parameters,[...invariants,...pure,...op.requires,...relation],
+    definition?post.map(e=>({op:"or",args:[{op:"not",args:[definition]},e]})):post),deterministic:false};
+}
+// The same invariant product serves ordinary transitions and evolution.
+// Slot ordering is independent of declaration order in either model.
+export function compileNativeInvariantDomains(fields,invariants,used=new Set()){
+  const ordered=[...fields.keys()].sort((a,b)=>compare(fields[a].name,fields[b].name)),
+    order=new Map(ordered.map((f,i)=>[f,i])),sort=indices=>[...indices].sort((a,b)=>order.get(a)-order.get(b)),
+    incidence=invariants.map(e=>coordinates([e]));
+  // Reuse the verified resource-component graph on invariant incidence.
+  // These edges describe shared mathematical variables, not runtime writes.
+  const groups=planEffectComponents(incidence.map(refs=>({reads:[],writes:[...refs].map(String)}))).components,
+    domainOf=new Map(),domains=[];
+  for(const group of groups){
+    const indices=group.map(i=>i-1),slots=sort(new Set(indices.flatMap(i=>[...incidence[i]]))),
+      names=new Map(slots.map((s,i)=>["s"+s,"s"+i]));
+    const canonical=mapNativeExpressionGraph(indices.map(i=>invariants[i]),(e,args)=>{
+      if(e.op==="var")return {...e,name:names.get(e.name)};
+      return args===undefined?e:{...e,args};
+    });
+    const terms=indices.map((i,j)=>({i,key:nativeExpressionObjectHash(canonical[j])}))
+      .sort((a,b)=>compare(a.key,b.key)||a.i-b.i).map(t=>t.i);
+    domains.push({slots,terms,key:JSON.stringify(slots.map(i=>fields[i].name))});
+  }
+  // An empty conjunction is inhabited by the unique empty product.
+  if(!domains.length)domains.push({slots:[],terms:[],key:"[]"});
+  domains.sort((a,b)=>compare(a.key,b.key));
+  const domainFunctions=domains.map((d,i)=>{
+    let name="state_domain_"+i;
+    while(used.has(name))name+="_";
+    used.add(name);d.name=name;
+    for(const slot of d.slots)domainOf.set(slot,i);
+    return fn(name,slotParams(fields,d.slots,"s"),d.terms.map(j=>invariants[j]),[_r12g2_truth]);
+  });
+  function close(slots){
+    const touched=new Set();
+    // Close through the entire connected invariant component. A chain
+    // of overlapping invariants cannot be split by a local write set.
+    for(const slot of slots){const domain=domainOf.get(slot);if(domain!==undefined)touched.add(domain);}
+    for(const domain of touched)for(const slot of domains[domain].slots)slots.add(slot);
+    const selected=sort(slots),selectedDomains=[...touched].sort((a,b)=>a-b);
+    return {slots:selected,domains:selectedDomains,terms:selectedDomains.flatMap(d=>domains[d].terms)};
+  }
+  return {domains,domainFunctions,close};
+}
+export function compileNativeStateProofScopes(fields,invariants,operations,helpers){
+  const positions=new Map(fields.map((f,i)=>[f.name,i])),
+    {domains,domainFunctions,close}=compileNativeInvariantDomains(fields,invariants,
+      new Set(["state_space",...operations.map(o=>o.proofName),...helpers.map(f=>f.name)]));
+  const scopes=operations.map(op=>{
+    const slots=coordinates([...op.requires,...op.ensures,...op.updates.map(u=>u.expression),...(op.locals??[]).map(l=>l.expression)]);
+    for(const update of op.updates)slots.add(positions.get(update.field));
+    const {slots:selected,domains:selectedDomains,terms}=close(slots),
+      postIndices=[...terms.map(j=>j+1),...op.ensures.map((_,j)=>invariants.length+j+1)],
+      proof=transitionProof(op,fields,selected,terms.map(j=>invariants[j]),invariants.length>0);
+    if(!postIndices.length&&invariants.length)postIndices.push(0);
+    return {name:op.name,slots:selected,domains:selectedDomains,terms,postIndices,...proof,
+      fullParameters:(proof.deterministic?fields.length:2*fields.length+(op.locals?.length??0))+op.parameters.length,
+      parameters:proof.function.parameters.length};
+  });
+  const program=validateNativeProgram({_r12g2_schema,functions:[...domainFunctions,...scopes.map(s=>s.function),...helpers]}),
+    projected=new Set(scopes.filter(s=>s.deterministic).map(s=>s.name));
+  return {program,domains,scopes,projected,summary:{
+    strategy:"independent-invariant-domains-v1",domainCount:domains.length,stateFields:fields.length,
+    // Reference parameter count for the same relation representations
+    // without independent coordinates removed. No dense program exists
+    // unless a fallback actually asks for it.
+    fullParameters:fields.length+scopes.reduce((n,s)=>n+s.fullParameters,0),
+    scopedParameters:program.functions.slice(0,domains.length+operations.length).reduce((n,f)=>n+f.parameters.length,0)},
+    full(){
+      // The rare fallback is disposable verification work, not resident
+      // metadata for every compiled state or retained application version.
+      const slots=[...fields.keys()],transitions=operations.map(op=>transitionProof(op,fields,slots,invariants,invariants.length>0));
+      return {program:validateNativeProgram({_r12g2_schema,functions:[
+        fn("state_space",slotParams(fields,slots,"s"),invariants,[_r12g2_truth]),...transitions.map(t=>t.function),...helpers]}),
+        projected:new Set(operations.filter((_,i)=>transitions[i].deterministic).map(o=>o.name))};
+    }};
+}
+
+// A schema transformation is a simultaneous total substitution. An
+// identical pulled-back target invariant is a source fact, not a new
+// solver obligation. Otherwise prove only the source coordinates that
+// its target fields actually observe, including connected invariants.
+export function compileNativeEvolutionProofScopes(from,to,updates){
+  const {domains,domainFunctions,close}=compileNativeInvariantDomains(from.fields,from.invariants),
+    sourceFacts=new Map(),next=updates.map(u=>u.expression),
+    values=new Map(next.map((e,i)=>["s"+i,e])),
+    targetSlots=[...to.fields.keys()].sort((a,b)=>compare(to.fields[a].name,to.fields[b].name)),
+    targetOrder=new Map(targetSlots.map((s,i)=>[s,i]));
+  from.invariants.forEach((e,i)=>{
+    const key=nativeExpressionObjectHash(e);
+    if(!sourceFacts.has(key))sourceFacts.set(key,i);
+  });
+  const targets=to.invariants.map((predicate,index)=>{
+    const fields=[...coordinates([predicate])].sort((a,b)=>targetOrder.get(a)-targetOrder.get(b)),
+      expressions=fields.map(i=>next[i]),scope=close(coordinates(expressions)),
+      [pulled]=rewrite([predicate],values),inherited=sourceFacts.get(nativeExpressionObjectHash(pulled));
+    if(inherited!==undefined)return {index,fields,...scope,inherited};
+    const name="evolution_invariant_"+index,
+      afterBindings=new Map(fields.map(i=>["s"+i,{op:"var",name:"n"+i,type:to.fields[i].type}])),
+      conclusion=rewrite([predicate],afterBindings)[0],
+      parameters=[...slotParams(from.fields,scope.slots,"s"),...slotParams(to.fields,fields,"n")],
+      relation=fields.map(i=>_r12g2_equal(_r12g2_variable("n"+i),next[i]));
+    return {index,fields,...scope,name,function:fn(name,parameters,
+      [...scope.terms.map(i=>from.invariants[i]),...relation],[conclusion])};
+  });
+  const obligations=targets.filter(t=>t.function),
+    program=validateNativeProgram({_r12g2_schema,functions:[...domainFunctions,...obligations.map(t=>t.function)]});
+  return {program,domains,targets,obligations,summary:{
+    strategy:"independent-evolution-domains-v1",sourceFields:from.fields.length,targetFields:to.fields.length,
+    sourceDomains:domains.length,targetInvariants:targets.length,inheritedInvariants:targets.length-obligations.length,
+    transitionObligations:obligations.length,
+    fullParameters:2*from.fields.length+to.fields.length,
+    scopedParameters:program.functions.reduce((n,f)=>n+f.parameters.length,0)}};
 }

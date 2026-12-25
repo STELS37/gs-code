@@ -12,7 +12,7 @@ import {
 } from "../src/adapters/typescript-migration-proof.mjs";
 import {compileNative} from "../src/native-language.mjs";
 import {nativeGraphSchema} from "../src/native-program-codec.mjs";
-import {inlineNativeTotalEntry} from "../src/native-link.mjs";
+import {inlineNativeTotalEntry} from "../src/native-codegen.mjs";
 
 const sampleSource = `
 export function remaining(cap: bigint, exposure: bigint): bigint {

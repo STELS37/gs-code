@@ -9,7 +9,7 @@ import {curveKernelHash,flattenNativeCubic,projectNativeCurve} from "../src/nati
 import {createNativeRasterSurface} from "../src/native-raster.mjs";
 import {createNativeRasterScene,needsNativeRasterScene} from "../src/native-raster-bridge.mjs";
 import {createNativeApplication} from "../src/native-application.mjs";
-import {createNativeLocalAppSession} from "../src/native-app-session.mjs";
+import {createNativeLocalAppSession} from "../src/native-app-ui.mjs";
 import {createNativeRendererProtocol} from "../src/native-app-desktop.mjs";
 const source=readFileSync(new URL("../examples/native-curve-app.gs",import.meta.url),"utf8");
 const gs=readFileSync(new URL("../src/selfhost/curve.gs",import.meta.url),"utf8");

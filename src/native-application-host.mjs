@@ -2,7 +2,7 @@ import path from "node:path";
 import { existsSync, readdirSync, rmSync, realpathSync, readFileSync } from 'node:fs';
 import { hashObject } from './snapshot.mjs';
 import { openNativeJournal, ensureDirectory, publishFile, syncDirectory } from './native-journal.mjs';
-import { acquireNativeStateIntent } from './native-state-intent.mjs';
+import { acquireNativeStateIntent } from './native-state-tree.mjs';
 import { prepareNativeApplication } from './native-application.mjs';
 import { prepareNativeStateStoreEvolution } from './native-state-store.mjs';
 import { NativeStateConflictError, validateNativeStateEvolutionOrigin } from './native-state.mjs';

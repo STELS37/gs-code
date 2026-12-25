@@ -5,7 +5,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {spawnSync} from "node:child_process";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
-import {composeNativeTotalCalls,inlineNativeTotalEntry} from "../src/native-link.mjs";
+import {composeNativeTotalCalls,inlineNativeTotalEntry} from "../src/native-codegen.mjs";
 import {composeNativeAdmittedCalls} from "../src/native-machine-domain.mjs";
 import {machineFunction,admitNativeMachineArguments} from "../src/native-machine-domain.mjs";
 import {compileNativeMachine} from "../src/native-machine.mjs";

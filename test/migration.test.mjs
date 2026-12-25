@@ -5,8 +5,8 @@ import {tmpdir} from "node:os";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {execFileSync} from "node:child_process";
-import {Client} from "./helpers/mcp-elf-client.mjs";
-import {StdioClientTransport} from "./helpers/mcp-elf-client.mjs";
+import {Client} from "../src/zero-dep-mcp-client.mjs";
+import {StdioClientTransport} from "../src/zero-dep-mcp-client.mjs";
 import {inspectTypeScriptMigration,verifyTypeScriptMigration,planMigration,createMigrationWorkspace,previewPinnedMigration} from "../src/migration.mjs";
 import {createAgentSession} from "../src/agent-session.mjs";
 import {engine} from "../src/graph.mjs";
@@ -14,7 +14,7 @@ import {hashObject} from "../src/snapshot.mjs";
 import {compileNative,nativeProgramGraphStats} from "../src/native-language.mjs";
 import {nativeGraphSchema} from "../src/native-program-codec.mjs";
 import {proveTypeScriptSourceReference} from "../src/adapters/typescript-migration-proof.mjs";
-import {inlineNativeTotalEntry} from "../src/native-link.mjs";
+import {inlineNativeTotalEntry} from "../src/native-codegen.mjs";
 
 const source=`export function remaining(cap:bigint, exposure:bigint):bigint {
   if(cap <= exposure) return 0n;

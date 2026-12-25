@@ -1,6 +1,5 @@
 import { createNativeAppReplica } from '/app-client.mjs';
 import { createNativeKeyedProjection, nativeBoundArguments } from '/native-keyed-presentation.mjs';
-import { createNativeDemandProjection, planNativeScrollSegment, checkedNativeDemandWindows } from '/native-viewport.mjs';
 import { createNativeGridLayout, layoutKernelHash } from '/native-layout.mjs';
 import { resolveNativeComposition } from '/native-visual-composition.mjs';
 import { createNativeVectorShape, vectorKernelHash } from '/native-vector.mjs';
@@ -9,10 +8,12 @@ import { createNativeAffineShape, affineSlots, affineKernelHash } from '/native-
 import { createNativeRasterScene, rasterKernelHash, curveKernelHash, pathKernelHash, needsNativeRasterScene } from '/native-raster-scene.mjs';
 import { materialKernelHash } from '/native-material.mjs';
 import { planNativeRasterResolution, interactiveRasterMemoryBudget } from '/native-raster-resolution.mjs';
-import { createNativeLocalAppSession } from './native-app-session.mjs';
 import { createNativeAffineMatrix } from './native-affine.mjs';
 import { createNativeMaterial, hasNativeMaterial } from './native-material.mjs';
 import { createInterface } from 'node:readline';
+import { nativeCollectionKeys, validNativeKey, nativePresentationDemandPlan, nativeOccurrenceSlots } from './native-app-client.mjs';
+import { nativeSequenceElementType, nativeRecordFields, nativeChoiceCases, nativeCaseType } from './native-values.mjs';
+import { immutableNativeWire } from './native-sequence-delta.mjs';
 
 // Browser target for the portable GS presentation graph. Business semantics
 // and argument types are supplied by the application contract.
@@ -843,4 +844,400 @@ export async function runNativeTerminal(app,{input=process.stdin,output=process.
       if(input.isTTY)lines.prompt();
     }
   }finally{lines.close();}
+}
+
+// --- Merged from src/native-app-ui.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R12) ---
+// Ordered semantic membership and sparse measured viewport geometry.
+// No occurrence is materialized by this index. Default row extent is an
+// estimate; exact measured deviations are kept in a bounded sparse Fenwick
+// tree, so a seek never walks the preceding items.
+const fail=m=>{throw new Error("GS viewport "+m);};
+const integer=n=>Number.isSafeInteger(n)&&n>=0;
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+export const nativeViewportEstimate=128;
+// A remote membership window has the same ordinal geometry as a complete
+// local index. Locations are exact keys tracked across a revision change.
+export function validateNativeCollectionWindow(w){
+  if(!w||typeof w.id!=="string"||!integer(w.length)||w.length>4294967295||!integer(w.start)||
+    w.start>w.length||!Array.isArray(w.keys)||w.keys.length>w.length-w.start||
+    !Array.isArray(w.locations))fail("invalid membership window");
+  const keys=new Set(),ordinals=new Map();
+  for(let i=0;i<w.keys.length;i++){
+    const k=w.keys[i];if(!validNativeKey(k)||keys.has(k))fail("invalid window key");
+    keys.add(k);ordinals.set(k,w.start+i);
+  }
+  const tracked=new Set(),positions=new Map([...ordinals].map(([k,i])=>[i,k]));
+  for(const entry of w.locations){
+    if(!Array.isArray(entry)||entry.length!==2)fail("invalid tracked key");
+    const [k,i]=entry;
+    if(!validNativeKey(k)||tracked.has(k)||i!==null&&(!integer(i)||i>=w.length)||
+      ordinals.has(k)&&ordinals.get(k)!==i||
+      i!==null&&positions.has(i)&&positions.get(i)!==k)fail("inconsistent tracked key");
+    tracked.add(k);if(i!==null)positions.set(i,k);
+  }
+  return w;
+}
+// All presentation transports validate the same revision-bound window
+// directory before publishing any collection or ordinary slot.
+export function checkedNativeDemandWindows(snapshot,contract,requested){
+  if(snapshot?.schema!=="gs-code/native-application-demand-v1"||
+    snapshot.contractHash!==contract.contractHash||snapshot.modelHash!==contract.modelHash||
+    !Array.isArray(snapshot.windows))fail("invalid demand snapshot");
+  const remote=nativePresentationDemandPlan(contract).remote,
+    expected=requested===undefined?new Set(remote.keys()):new Set(requested),windows=new Map();
+  for(const w of snapshot.windows){
+    validateNativeCollectionWindow(w);
+    if(!remote.has(w.id)||!expected.has(w.id)||windows.has(w.id))fail("invalid demand collection identity");
+    windows.set(w.id,w);
+  }
+  if(windows.size!==expected.size)fail("incomplete demand snapshot");
+  return windows;
+}
+export function createNativeViewportIndex({estimate=nativeViewportEstimate,gap=0,measurements=4096,sparse=false}={}){
+  if(!integer(estimate)||!estimate||!integer(gap)||!integer(measurements))fail("invalid geometry");
+  const stride=estimate+gap;
+  if(!Number.isSafeInteger(stride))fail("invalid geometry");
+  let keys=[],size=0,windowStart=0,positions=new Map(),heights=new Map(),tree=new Map();
+  const at=i=>keys[i-windowStart],covers=(start,end)=>start>=windowStart&&end<=windowStart+keys.length||start===end;
+  const slice=(start,end)=>{if(!covers(start,end))fail("unavailable membership window");return keys.slice(start-windowStart,end-windowStart);};
+  const checked=n=>{if(!Number.isSafeInteger(n)||n<0)fail("logical extent exceeds exact coordinate range");return n;};
+  // JS arrays have a 32-bit length; avoid signed 32-bit coercion of
+  // Fenwick indices beyond 2^31.
+  const lowbit=i=>i===2147483648?2147483648:(i&-i)>>>0;
+  function delta(i,d){
+    for(let j=i+1;j<=size;j+=lowbit(j)){
+      const v=(tree.get(j)??0)+d;
+      if(v)tree.set(j,v);else tree.delete(j);
+    }
+  }
+  function offset(i){
+    if(!integer(i)||i>size)fail("invalid ordinal");
+    let v=i*stride;
+    for(let j=i;j>0;j-=lowbit(j))v+=tree.get(j)??0;
+    return checked(v);
+  }
+  const total=()=>size?offset(size)-gap:0;
+  function locate(y){
+    if(!size)return -1;
+    if(!Number.isFinite(y))fail("invalid logical position");
+    y=clamp(y,0,Math.max(0,total()-1));
+    let i=0,sum=0,step=2**Math.floor(Math.log2(size));
+    while(step>=1){
+      const j=i+step;
+      if(j<=size){
+        const v=sum+step*stride+(tree.get(j)??0);
+        if(v<=y){i=j;sum=v;}
+      }
+      step/=2;
+    }
+    return Math.min(i,size-1);
+  }
+  function anchor(y){
+    const i=locate(y);return i<0?null:{key:at(i),index:i,within:Math.max(0,Math.floor(y)-offset(i))};
+  }
+  function anchored(a){
+    if(!a||!size)return 0;
+    const i=positions.get(a.key)??clamp(a.index,0,size-1);
+    const extent=(heights.get(a.key??at(i))??estimate)+gap;
+    return offset(i)+clamp(a.within,0,extent-1);
+  }
+  function replace(values){
+    if(sparse)fail("expected sparse window");
+    const next=nativeCollectionKeys(values);checked(next.length*stride);
+    const pos=new Map();for(let i=0;i<next.length;i++)pos.set(next[i],i);
+    const retired=keys.filter(k=>!pos.has(k));
+    const retained=new Map();
+    for(const [key,height] of heights)if(pos.has(key))retained.set(key,height);
+    keys=next;size=keys.length;windowStart=0;positions=pos;heights=retained;tree=new Map();
+    for(const [key,height] of heights)delta(positions.get(key),height-estimate);
+    return {count:size,retired};
+  }
+  function replaceWindow(window,{reset=false}={}){
+    if(!sparse)fail("expected complete membership");
+    const w=validateNativeCollectionWindow(window);checked(w.length*stride);
+    if(!reset&&size!==w.length&&size!==0)fail("membership length changed without a revision");
+    const next=new Map(w.keys.map((key,i)=>[key,w.start+i]));
+    for(const [key,i] of w.locations)if(i!==null)next.set(key,i);
+    if(!reset){
+      const start=Math.max(windowStart,w.start),end=Math.min(windowStart+keys.length,w.start+w.keys.length);
+      for(let i=start;i<end;i++)if(at(i)!==w.keys[i-w.start])fail("overlapping membership changed without a revision");
+      for(const [key,i] of w.locations)if(positions.has(key)&&positions.get(key)!==i)fail("tracked membership changed without a revision");
+    }
+    if(reset){heights.clear();tree.clear();}
+    else for(const key of heights.keys()){
+      const i=positions.get(key);
+      if(next.has(key)&&next.get(key)!==i)fail("membership moved without a revision");
+      if(i!==undefined)next.set(key,i);
+    }
+    size=w.length;keys=w.keys.slice();windowStart=w.start;positions=next;
+    return {count:size,retired:w.locations.filter(([,i])=>i===null).map(([key])=>key)};
+  }
+  function measure(key,height){
+    if(!integer(height)||height<1)fail("invalid measured height");
+    const i=positions.get(key);
+    if(i===undefined)return false;
+    const old=heights.get(key)??estimate;
+    if(old===height)return false;
+    checked(total()+height-old);
+    if(heights.has(key))heights.delete(key);
+    if(height!==estimate&&measurements){
+      heights.set(key,height);delta(i,height-old);
+    }else if(old!==estimate)delta(i,estimate-old);
+    while(heights.size>measurements){
+      const [retired,h]=heights.entries().next().value;
+      heights.delete(retired);delta(positions.get(retired),estimate-h);
+    }
+    return measurements>0;
+  }
+  function range(top,extent,overscan=extent){
+    if(![top,extent,overscan].every(Number.isFinite)||extent<0||overscan<0)fail("invalid demand geometry");
+    if(!size||!extent)return {start:0,end:0,keys:[]};
+    top=clamp(top,0,Math.max(0,total()-extent));
+    const start=locate(Math.max(0,top-overscan)),end=Math.min(size,locate(Math.max(0,top+extent+overscan-1))+1);
+    return {start,end,keys:covers(start,end)?slice(start,end):[]};
+  }
+  return Object.freeze({
+    replace,replaceWindow,covers,measure,offset,locate,anchor,anchored,range,total,
+    available:()=>({start:windowStart,end:windowStart+keys.length}),
+    clearMeasurements(){if(!heights.size)return false;heights.clear();tree.clear();return true;},
+    count:()=>size,indexOf:key=>positions.get(key),has:key=>positions.has(key),at,slice,
+    stats:()=>({keys:size,...(sparse?{residentKeys:keys.length,trackedKeys:positions.size}:{}),measured:heights.size,corrections:tree.size})
+  });
+}
+// A physical scroll segment stays small even when the logical extent is
+// hundreds of millions of pixels. Rebase away from segment edges while
+// preserving the same logical coordinate. Global seeks address ordinals.
+export function planNativeScrollSegment({total,extent,top,origin=0,capacity=1048576}){
+  if(![total,extent,capacity].every(integer)||!extent||capacity<extent||!Number.isFinite(top)||!integer(origin))fail("invalid scroll segment");
+  const height=Math.min(total,capacity),maxOrigin=Math.max(0,total-height);
+  top=clamp(Math.floor(top),0,Math.max(0,total-extent));
+  origin=clamp(origin,0,maxOrigin);
+  const slack=Math.max(0,height-extent),margin=Math.floor(slack/4),local=top-origin;
+  if(local<0||local>slack||(origin>0&&local<margin)||(origin<maxOrigin&&local>slack-margin))
+    origin=clamp(top-Math.floor(slack/2),0,maxOrigin);
+  return {origin,height,top,scrollTop:top-origin};
+}
+// Same materialization mechanism for scrolling and ordinal demand.
+// Logical membership and currently mounted lifetimes are separate.
+export function createNativeDemandProjection(template,{sparse=false}={}){
+  const index=createNativeViewportIndex({estimate:template.estimate??nativeViewportEstimate,gap:template.gap??0,sparse});
+  const mounted=createNativeKeyedProjection(template);
+  return Object.freeze({
+    index,
+    replace:values=>index.replace(values),
+    replaceWindow:(window,options)=>index.replaceWindow(window,options),
+    demand(start,end){
+      if(!integer(start)||!integer(end)||start>end||end>index.count())fail("invalid ordinal range");
+      return mounted.reconcile(index.slice(start,end));
+    },
+    keys:mounted.keys,get:mounted.get,instances:mounted.instances
+  });
+}
+
+// --- Merged from src/native-app-ui.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R12) ---
+// In-process presentation session shared by local renderer targets.
+// Visibility is indexed from the compiler-owned tree; it is a UI property,
+// not a substitute for the runtime's operation contracts.
+export function createNativeLocalAppSession(app){
+  const {contract}=app,collections=new Map(),plan=nativePresentationDemandPlan(contract),
+    sparse=contract.transaction.presentationDemand===true&&typeof app.demand==="function";
+  const windowSize=node=>Math.max(1,Math.ceil(node.viewport/(node.estimate+node.gap)));
+  const initial=sparse?app.demand({contractHash:contract.contractHash,presentation:true,
+    windows:[...plan.remote.values()].map(node=>({id:node.id,start:0,count:windowSize(node)}))}):app.snapshot(),
+    initialWindows=sparse?checkedNativeDemandWindows(initial,contract):undefined;
+  const replica=createNativeAppReplica(contract,initial,{presentationDemand:sparse,demand:id=>collections.get(id)?.projection.keys()??[]});
+  const types={state:new Map(contract.fields.map(f=>[f.name,f.type])),view:new Map(contract.views.map(v=>[v.name,v.type]))};
+  // A user may explicitly demand a non-presented value. Prefer an
+  // exact pinned range over a whole snapshot for collection accesses.
+  // Never silently join values from different committed revisions.
+  function read(binding,path=[]){
+    if(!Array.isArray(path))throw new Error("Invalid native presentation value path");
+    if(!sparse||binding.startsWith("item."))return replica.value(binding,path);
+    const [scope,key]=binding.split("."),type=types[scope]?.get(key);
+    if(type===undefined||plan.fields[scope].has(key))return replica.value(binding,path);
+    const base=replica.identity();
+    function range(start,count){
+      const reply=app.demand({...base,ranges:[{binding,start,count}]});
+      if(reply.revision!==base.expectedRevision||reply.stateHash!==base.expectedStateHash||
+        reply.contractHash!==base.contractHash||reply.ranges?.length!==1||reply.ranges[0].binding!==binding)
+        throw new Error("Native presentation value revision mismatch");
+      return reply.ranges[0];
+    }
+    let value,t=type,parts=path;
+    const element=nativeSequenceElementType(type);
+    if(element){
+      if(path.length){
+        const at=path[0];
+        if(!Number.isSafeInteger(at)||at<0)return;
+        const length=range(0,0).length;
+        if(at>=length)return;
+        value=range(at,1).values[0];t=element;parts=path.slice(1);
+      }else{
+        const length=range(0,0).length;
+        return immutableNativeWire(range(0,length).values);
+      }
+    }else{
+      const snapshot=app.snapshot();
+      if(snapshot.revision!==base.expectedRevision||snapshot.stateHash!==base.expectedStateHash)
+        throw new Error("Stale native presentation value; refresh the session");
+      value=(scope==="state"?snapshot.state:snapshot.views)?.[key];
+    }
+    for(const part of parts){
+      if(value===undefined)return;
+      const element=nativeSequenceElementType(t),fields=nativeRecordFields(t);
+      if(element&&Number.isSafeInteger(part)&&part>=0&&part<value.length){value=value[part];t=element;}
+      else if(fields&&fields.some(f=>f.name===part)){value=value[part];t=fields.find(f=>f.name===part).type;}
+      else if(nativeChoiceCases(t)&&part==="value"){t=nativeCaseType(t,value.tag);value=value.value;}
+      else if(nativeChoiceCases(t)&&part==="tag"){value=value.tag;t="text";}
+      else return;
+    }
+    return immutableNativeWire(value);
+  }
+  const operations=new Map(contract.operations.map(o=>[o.name,o]));
+  const actions=new Map(),nodes=new Map();
+  function visit(node,ancestors){
+    const conditions=node.when===undefined?ancestors:[...ancestors,node.when];
+    nodes.set(node.id,{node,conditions});
+    if(node.kind==="action")actions.set(node.id,{node,operation:operations.get(node.operation),conditions});
+    if(node.kind==="repeat"){
+      const projection=node.viewport?createNativeDemandProjection(node,{sparse}):createNativeKeyedProjection(node),group={projection,conditions,node};
+      collections.set(node.id,group);
+      if(node.viewport){
+        group.size=windowSize(node);
+        group.start=0;
+        if(sparse)projection.replaceWindow(initialWindows.get(node.id),{reset:true});
+        else projection.replace(replica.value(node.binding));
+        projection.demand(0,Math.min(group.size,projection.index.count()));
+      }else projection.reconcile(replica.value(node.binding));
+      for(const instance of projection.instances())for(const child of instance.children)visit(child,conditions);
+    }else for(const child of node.children??[])visit(child,conditions);
+  }
+  for(const node of contract.presentation.children)visit(node,[]);
+  const visible=conditions=>conditions.every(binding=>replica.value(binding)===true);
+  const proven=new Set(contract.optimization.provenOperations);
+  function describeInstance(instance){return {...instance,slots:nativeOccurrenceSlots(instance,replica.value)};}
+  function remove(node){
+    nodes.delete(node.id);actions.delete(node.id);
+    for(const child of node.children??[])remove(child);
+  }
+  const windowInfo=g=>({start:g.start,size:g.size,count:g.projection.index.count()});
+  function changeGroup(id,group,old,change,retired=[]){
+    const {projection,conditions}=group;
+    for(const key of change.removed)for(const child of old.get(key).children)remove(child);
+    for(const key of change.added)for(const child of projection.get(key).children)visit(child,conditions);
+    return {id,keys:change.keys,removed:change.removed,placements:change.placements,
+      added:change.added.map(key=>describeInstance(projection.get(key))),
+      ...(group.node.viewport?{window:windowInfo(group),retired}:{})};
+  }
+  function pinnedWindow(id,start,count,track=[]){
+    const base=replica.identity(),reply=app.demand({...base,windows:[{id,start,count,track}]});
+    if(reply.revision!==base.expectedRevision||reply.stateHash!==base.expectedStateHash)
+      throw new Error("Native collection window revision mismatch");
+    return checkedNativeDemandWindows(reply,contract,[id]).get(id);
+  }
+  function windowRequests(){
+    return [...collections.values()].filter(g=>g.node.viewport).map(g=>{
+      const anchor=g.projection.index.at(g.start);
+      return {id:g.node.id,start:g.start,count:g.size,track:g.projection.keys(),
+        ...(anchor===undefined?{}:{anchor:{key:anchor,offset:0}})};
+    });
+  }
+  function demandWindow(id,start){
+    const group=collections.get(id);
+    if(!group?.node.viewport||!Number.isSafeInteger(start)||start<0)throw new Error("Invalid collection window");
+    const {projection}=group,index=projection.index;
+    const old=new Map(projection.instances().map(i=>[i.key,i]));
+    const nextStart=Math.min(start,Math.max(0,index.count()-group.size));
+    if(sparse)projection.replaceWindow(pinnedWindow(id,nextStart,group.size,projection.keys()));
+    group.start=nextStart;
+    return changeGroup(id,group,old,projection.demand(group.start,Math.min(index.count(),group.start+group.size)));
+  }
+  function updateCollections(updates){
+    const changes=[];
+    for(const {id,slot,value} of updates){
+      if(slot!=="items")continue;
+      const group=collections.get(id),{projection}=group,old=new Map(projection.instances().map(i=>[i.key,i]));
+      let change,retired=[];
+      if(group.node.viewport){
+        const key=projection.index.at(group.start);
+        ({retired}=projection.replace(value));
+        group.start=Math.min(projection.index.indexOf(key)??group.start,Math.max(0,projection.index.count()-group.size));
+        change=projection.demand(group.start,Math.min(projection.index.count(),group.start+group.size));
+      }else change=projection.reconcile(value);
+      changes.push(changeGroup(id,group,old,change,retired));
+    }
+    return changes;
+  }
+  function replaceDemand(snapshot){
+    const windows=checkedNativeDemandWindows(snapshot,contract),base=replica.identity(),
+      changedRevision=snapshot.revision!==base.expectedRevision||snapshot.stateHash!==base.expectedStateHash;
+    // Validate and clamp all windows before publishing a new replica.
+    // A retained anchor near a shortened tail needs a preceding range.
+    for(const [id,w] of windows){
+      const group=collections.get(id),start=Math.min(w.start,Math.max(0,w.length-group.size));
+      if(start!==w.start){
+        const reply=app.demand({contractHash:contract.contractHash,expectedRevision:snapshot.revision,
+          expectedStateHash:snapshot.stateHash,windows:[{id,start,count:group.size,track:group.projection.keys()}]});
+        if(reply.revision!==snapshot.revision||reply.stateHash!==snapshot.stateHash)throw new Error("Native collection window revision mismatch");
+        windows.set(id,checkedNativeDemandWindows(reply,contract,[id]).get(id));
+      }
+    }
+    const updates=replica.replace(snapshot),changes=updateCollections(updates);
+    for(const [id,w] of windows){
+      const group=collections.get(id),{projection}=group,old=new Map(projection.instances().map(i=>[i.key,i])),
+        previousCount=projection.index.count(),previousStart=group.start;
+      const {retired}=projection.replaceWindow(w,{reset:changedRevision});
+      group.start=w.start;
+      const change=projection.demand(group.start,Math.min(w.length,group.start+group.size));
+      if(change.removed.length||change.added.length||change.placements.length||retired.length||
+        previousCount!==w.length||previousStart!==group.start)changes.push(changeGroup(id,group,old,change,retired));
+    }
+    return {updates,collections:changes};
+  }
+  // Virtual membership arrays stay host-side. The native transport sends
+  // just materialized instances, ordered window metadata and ordinary slots.
+  function rendererUpdates(updates){
+    return updates.filter(u=>!(u.slot==="items"&&collections.get(u.id)?.node.viewport)&&
+      (u.slot==="items"||nodes.has(u.id)));
+  }
+  return Object.freeze({
+    revision:replica.revision,
+    value:read,
+    collectionInstances:id=>collections.get(id)?.projection.instances()??[],
+    collectionWindow:id=>collections.get(id)?.node.viewport?windowInfo(collections.get(id)):undefined,
+    demandWindow,
+    visible:id=>nodes.has(id)&&visible(nodes.get(id).conditions),
+    actionVisible:id=>actions.has(id)&&visible(actions.get(id).conditions),
+    describe(){
+      return {presentation:contract.presentation,revision:replica.revision(),contractHash:contract.contractHash,
+        operations:contract.operations.map(o=>({name:o.name,parameters:o.parameters,proven:proven.has(o.name)})),
+        slots:contract.presentation.bindings.flatMap(({binding,targets})=>targets.filter(t=>!t.repeat&&!(t.slot==="items"&&collections.get(t.id)?.node.viewport)).map(target=>({...target,value:replica.value(binding)}))),
+        ...(collections.size?{collections:[...collections].map(([id,g])=>({id,instances:g.projection.instances().map(describeInstance),...(g.node.viewport?{window:windowInfo(g)}:{})}))}:{})};
+    },
+    refresh(){
+      const result=sparse?replaceDemand(app.demand({contractHash:contract.contractHash,presentation:true,windows:windowRequests()})):
+        (()=>{const updates=replica.replace(app.snapshot());return {updates,collections:updateCollections(updates)};})();
+      return {revision:replica.revision(),updates:rendererUpdates(result.updates),collections:result.collections};
+    },
+    invoke(mode,id,args){
+      if(!["preview","apply"].includes(mode))throw new Error("Unknown presentation operation mode");
+      const action=actions.get(id);
+      if(!action||!visible(action.conditions))throw new Error("Unknown or currently hidden action "+String(id));
+      const request=replica.request(action.operation.name,nativeBoundArguments(action.node,args,replica.value),mode);
+      if(sparse)Object.assign(request,{response:"presentation",windows:windowRequests()});
+      const result=app.invoke(mode,request);
+      let updates=[],collections=[];
+      if(mode==="apply"&&result.status==="applied"){
+        if(sparse){
+          if(result.baseRevision!==request.expectedRevision||result.baseStateHash!==request.expectedStateHash||
+            result.revision!==request.expectedRevision+1||result.snapshot?.revision!==result.revision||result.snapshot.stateHash!==result.stateHash)
+            throw new Error("Native presentation response base mismatch");
+          ({updates,collections}=replaceDemand(result.snapshot));
+        }else{updates=replica.applyDelta(result);collections=updateCollections(updates);}
+      }
+      const preview=mode==="preview"&&result.status==="ok"?
+        replica.previewPatch(Object.fromEntries(result.changed.filter(c=>Object.hasOwn(c,"after")).map(c=>[c.field,c.after])),result.viewChanges??{}):[];
+      return {result,updates:rendererUpdates(updates),preview:rendererUpdates(preview),collections,revision:replica.revision()};
+    }
+  });
 }

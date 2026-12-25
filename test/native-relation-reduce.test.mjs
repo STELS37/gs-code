@@ -5,7 +5,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {spawnSync} from "node:child_process";
 import {createNativeRelations,compileNativeRelations} from "../src/native-relations.mjs";
-import {nativeRelationReductionPlan} from "../src/native-relation-reduce.mjs";
+import {nativeRelationReductionPlan} from "../src/native-relations.mjs";
 import {compileNativeLinuxExecutable} from "../src/native-machine-linux.mjs";
 import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
 import {runNativeProgram} from "../src/native-language.mjs";

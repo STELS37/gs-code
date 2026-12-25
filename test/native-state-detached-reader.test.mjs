@@ -4,7 +4,7 @@ import {mkdtempSync,rmSync,readdirSync,readFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {openNativeStateTree} from "../src/native-state-tree.mjs";
-import {acquireNativeStateIntent} from "../src/native-state-intent.mjs";
+import {acquireNativeStateIntent} from "../src/native-state-tree.mjs";
 import {nativeSequenceAt} from "../src/native-persistent-sequence.mjs";
 const fixture=t=>{
   const directory=mkdtempSync(path.join(tmpdir(),"gs-detached-reader-"));

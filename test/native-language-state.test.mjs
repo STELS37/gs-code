@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {createNativeLanguageStateGraph} from "../src/native-language-state.mjs";
+import {createNativeLanguageStateGraph} from "../src/native-tensor-qwen4.mjs";
 import {equalNativeTensorBits} from "../src/native-language-model.mjs";
 
 const same=(a,b)=>a.length===b.length&&a.every((x,i)=>equalNativeTensorBits(x,b[i]));

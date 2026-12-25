@@ -8,8 +8,10 @@ import { machineControlPlan, machineControlPlanAlternatives } from './native-mac
 import { expandMachineObservations, machineObservationScope } from './native-machine-observation.mjs';
 import { verifyMachineControl } from './native-machine-control-verify.mjs';
 import { machineScale, machineQuotientRange } from './native-machine-control-codegen.mjs';
-import { createMachineStackState } from './native-machine-memory.mjs';
-import { machineArguments, machineRegisters, machineFunction, machineDomain, machinePolynomial, polynomialIdentity, machineResultRange, machineResultFits, machineTarget, MachineLoweringUnsupported } from './native-machine-domain.mjs';
+import { machineArguments, machineRegisters, machineFunction, machineDomain, machinePolynomial, polynomialIdentity, machineResultRange, machineResultFits, machineTarget, MachineLoweringUnsupported, admitNativeMachineArguments } from './native-machine-domain.mjs';
+import { validateNativeProgram } from './native-language.mjs';
+import { NativeEffectAuthorityError } from './native-state.mjs';
+import { hashObject } from './snapshot.mjs';
 
 // Independent decoder for the emitted x86-64 integer subset. Verification
 // derives the expression from actual bytes, not the emitter's instruction log.
@@ -880,3 +882,355 @@ export function decodeThumb(bytes,fn,{physical,guardPrefix=false,observationRegi
   }
   fail("missing return");
 }
+
+// --- Merged from src/native-machine-verify.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R12) ---
+// Verify the actual reset image, not the emitter's effect log. The small
+// board-protocol grammar checks vector entries, constants, call relocations,
+// every RAM/MMIO access, UART polling branches and kernel coverage.
+const _r12g1_fail=reason=>{throw new Error("Invalid GS firmware: "+reason);};
+const digest=bytes=>createHash("sha256").update(bytes).digest("hex");
+export function verifyNativeFirmware(input,invocations,image,{kernels,testExit=false,proofCacheDir}={}){
+  const program=validateNativeProgram(input),memory=board.memory;
+  if(!(image instanceof Uint8Array)||image.length<=board.vectorBytes||image.length%2||
+     !Array.isArray(invocations)||!invocations.length||!Array.isArray(kernels)||typeof testExit!=="boolean")_r12g1_fail("image or invocation shape");
+  const data=Buffer.from(image),resultBytes=invocations.length*4,resultEnd=board.resultBase+resultBytes;
+  const resultRegion=memory.range(board.resultBase,resultBytes+(testExit?8:0),"w",4);
+  memory.range(board.stackTop-board.stackBytes,board.stackBytes,"w",8);
+  memory.range(board.vectorBase,data.length,"x",2);
+  if(resultEnd+(testExit?8:0)>board.stackTop-board.stackBytes)_r12g1_fail("results overlap stack");
+  if(data.readUInt32LE(0)!==board.stackTop||data.readUInt32LE(4)!==(board.vectorBytes|1))_r12g1_fail("reset vector");
+  const calls=invocations.map(c=>{
+    if(!c||typeof c.function!=="string")_r12g1_fail("invalid invocation");
+    return {function:c.function,args:admitNativeMachineArguments(program,c.function,c.arguments,{target:board.target})};
+  });
+  const names=[...new Set(calls.map(c=>c.function))],entries=new Map();
+  if(kernels.length!==names.length)_r12g1_fail("kernel count");
+  for(let i=0;i<kernels.length;i++){
+    const k=kernels[i];
+    if(!k||k.function!==names[i]||!Number.isSafeInteger(k.offset)||k.offset<board.vectorBytes||k.offset%2||
+      !Number.isSafeInteger(k.bytes)||k.bytes<=0||k.bytes%2||k.offset+k.bytes>data.length||
+      !["signed","unsigned"].includes(k.interpretation))_r12g1_fail("kernel layout");
+    entries.set(k.function,k);
+  }
+  let pc=board.vectorBytes;
+  const peek=()=>{if(pc+2>data.length)_r12g1_fail("truncated wrapper");return data.readUInt16LE(pc);};
+  const read=()=>{const h=peek();pc+=2;return h;};
+  const expect=(h,label)=>{const address=pc;if(read()!==h)_r12g1_fail(label+" at "+address);};
+  function constant(r,expected){
+    let h=read(),value;
+    if((h&0xf800)===0x2000&&(h>>8&7)===r)value=h&255;
+    else if((h&0xfbf0)===0xf240){
+      let l=read();
+      if(l&0x8000||(l>>8&15)!==r)_r12g1_fail("constant register");
+      value=((h&15)<<12)|((h>>10&1)<<11)|((l>>12&7)<<8)|(l&255);
+      if((peek()&0xfbf0)===0xf2c0){
+        h=read();l=read();
+        if(l&0x8000||(l>>8&15)!==r)_r12g1_fail("constant high register");
+        value=(value+((((h&15)<<12)|((h>>10&1)<<11)|((l>>12&7)<<8)|(l&255))*65536))>>>0;
+      }
+    }else _r12g1_fail("constant instruction");
+    if(BigInt(value)!==BigInt.asUintN(32,BigInt(expected)))_r12g1_fail("constant value");
+    return value;
+  }
+  function branchLink(){
+    const address=pc,h=read(),l=read();
+    if((h&0xf800)!==0xf000||(l&0xd000)!==0xd000)_r12g1_fail("call opcode");
+    const S=h>>10&1,I1=1^((l>>13&1)^S),I2=1^((l>>11&1)^S);
+    let delta=(S<<24)|(I1<<23)|(I2<<22)|((h&1023)<<12)|((l&2047)<<1);
+    if(S)delta-=1<<25;
+    const target=address+4+delta;
+    if(target<board.vectorBytes||target>=data.length)_r12g1_fail("call target");
+    return target;
+  }
+  function access(mode,reg,baseReg,baseAddress,expectedAddress){
+    const h=read();
+    if((h&0xf800)!==(mode==="r"?0x6800:0x6000)||(h&7)!==reg||(h>>3&7)!==baseReg)_r12g1_fail("memory instruction");
+    const address=baseAddress+((h>>6&31)*4);
+    if(address!==expectedAddress)_r12g1_fail("physical address");
+    return memory.access(address,4,mode);
+  }
+  const uart=memory.device("uart0.data","w").address,
+    ctrl=memory.device("uart0.control","w").address,baud=memory.device("uart0.bauddiv","w").address,
+    state=memory.device("uart0.state","r").address;
+  function poll(){
+    const start=pc,accessed=access("r",3,1,uart,state);
+    expect(0x4213,"UART status mask");
+    const address=pc,h=read(),delta=(h&128?(h&255)-256:h&255)*2;
+    if((h&0xff00)!==0xd100||address+4+delta!==start)_r12g1_fail("UART polling loop");
+    return {...accessed,repeat:"until TXFULL clear"};
+  }
+  const effects=[],uartCalls=[];
+  let resultLoads=0,forwardedLoads=0;
+  constant(1,uart);constant(0,16);effects.push({...access("w",0,1,uart,baud),value:"16"});
+  constant(0,1);effects.push({...access("w",0,1,uart,ctrl),value:"1"});
+  constant(4,board.resultBase);
+  for(let index=0;index<calls.length;index++){
+    const call=calls[index],address=board.resultBase+4*index;
+    call.args.forEach((v,r)=>constant(r,v));
+    if(branchLink()!==entries.get(call.function).offset)_r12g1_fail("kernel call relocation");
+    effects.push({...access("w",0,4,address,address),result:index});
+    // Independently decode the two equivalent result-delivery forms.
+    // STR does not change r0, the exact matching LDR would recover that
+    // same word, and ADD r4,#4 leaves r0 intact. No intervening operation
+    // or volatile access is permitted by this reset protocol.
+    if((peek()&0xf800)===0x6800){
+      effects.push({...access("r",0,4,address,address),result:index});resultLoads++;
+    }else forwardedLoads++;
+    expect(0x3404,"result pointer increment");uartCalls.push(branchLink());
+    effects.push({uartResult:index});
+  }
+  constant(1,uart);constant(2,1);effects.push(poll());
+  if(testExit){
+    constant(0,0x20026);effects.push({...access("w",0,4,resultEnd,resultEnd),value:"131110"});
+    constant(0,0);effects.push({...access("w",0,4,resultEnd,resultEnd+4),value:"0"});
+    expect(0x4621,"semihosting argument");constant(0,0x20);expect(0xbeab,"semihosting trap");
+  }
+  expect(0xbf30,"halt WFI");expect(0xe7fd,"halt branch");
+  const fault=pc;expect(0xe7fe,"fault branch");
+  for(let i=2;i<48;i++)if(data.readUInt32LE(i*4)!==([7,8,9,10,13].includes(i)?0:fault|1))_r12g1_fail("interrupt vector "+i);
+  for(let i=48*4;i<board.vectorBytes;i++)if(data[i]!==0)_r12g1_fail("vector padding");
+  if(uartCalls.some(t=>t!==pc))_r12g1_fail("UART call relocation");
+  constant(1,uart);constant(2,1);
+  const uartSteps=[];
+  for(let i=0;i<4;i++){
+    uartSteps.push(poll());expect(0xb2c3,"UART byte extraction");
+    uartSteps.push(access("w",3,1,uart,uart));
+    if(i!==3)expect(0x0a00,"UART byte shift");
+  }
+  expect(0x4770,"UART return");
+  const verified=[];
+  for(const k of kernels){
+    if(k.offset!==pc)_r12g1_fail("unverified gap or overlapping kernel");
+    const raw=data.subarray(pc,pc+k.bytes);
+    const evidence=verifyNativeMachine(program,k.function,raw,{target:board.target,width:32,interpretation:k.interpretation,proofCacheDir});
+    if(evidence.stackBytes>board.stackBytes)_r12g1_fail("kernel stack exceeds reserved board frame");
+    if(evidence.stackBytes){
+      memory.range(board.stackTop-evidence.stackBytes,evidence.stackBytes,"w",8);
+      memory.range(board.stackTop-evidence.stackBytes,evidence.stackBytes,"r",8);
+    }
+    verified.push({function:k.function,offset:pc,bytes:k.bytes,interpretation:k.interpretation,codeHash:evidence.codeHash,evidence});pc+=k.bytes;
+  }
+  if(pc!==data.length)_r12g1_fail("unverified trailing bytes");
+  const byName=new Map(verified.map(k=>[k.function,k.evidence]));
+  return {imageHash:digest(data),imageBytes:data.length,reset:board.vectorBytes,stackTop:board.stackTop,
+    stackBytes:board.stackBytes,maxKernelStackBytes:verified.reduce((max,k)=>Math.max(max,k.evidence.stackBytes),0),
+    kernelStackReads:calls.reduce((n,c)=>n+byName.get(c.function).stackReads,0),
+    kernelStackWrites:calls.reduce((n,c)=>n+byName.get(c.function).stackWrites,0),
+    ...(verified.some(k=>k.evidence.control)?{kernelStackTraffic:"conservative per-call upper bound for conditional kernels"}:{}),
+    vectorBytes:board.vectorBytes,resultRegion:resultRegion.name,resultBase:board.resultBase,resultBytes,
+    resultMemory:{writes:calls.length,reads:resultLoads,forwardedLoads},
+    output:"UART0 little-endian 32-bit result words",testExit,
+    invocations:calls.map(c=>({function:c.function,arguments:c.args.map(String),interpretation:entries.get(c.function).interpretation})),
+    kernels:verified,effects:effects.map(e=>Object.hasOwn(e,"uartResult")?{result:e.uartResult,order:"least-significant-byte first",steps:"uartWord"}:e),
+    uartWord:uartSteps,verification:"verified-reset-protocol-and-scalar-kernel-refinement-v1",
+    scope:"Decoded reset/control flow, declared physical accesses, private stack bounds and restoration, stored results, ordered volatile UART protocol and kernel refinement. Assumes the AN385 memory map, exclusive allocated data and stack, Cortex-M3 instruction semantics and device readiness; asynchronous hardware behavior is not proved."};
+}
+
+// --- Merged from src/native-machine-verify.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R12) ---
+// Physical address-space declarations are separate from arithmetic semantics.
+// Explicit device registers retain ordered, volatile access identities.
+const memoryAuthorities=new WeakMap();
+export function createMachineMemory({addressBits=32,regions,registers=[]}){
+  if(!Number.isSafeInteger(addressBits)||addressBits<1||addressBits>53)throw new Error("Invalid physical address width");
+  const limit=2**addressBits,integer=x=>Number.isSafeInteger(x)&&x>=0;
+  const names=new Set();
+  const rs=regions.map(r=>{
+    if(typeof r.name!=="string"||!r.name||names.has(r.name)||!integer(r.base)||!integer(r.size)||!r.size||
+      r.size>limit-r.base||!["ram","rom","device"].includes(r.kind)||typeof r.permissions!=="string"||!/^[rwx]+$/.test(r.permissions))
+      throw new Error("Invalid physical region");
+    names.add(r.name);return Object.freeze({...r,end:r.base+r.size});
+  }).sort((a,b)=>a.base-b.base);
+  if(rs.some((r,i)=>i&&r.base<rs[i-1].end))throw new Error("Overlapping physical regions");
+  const regs=new Map(),regAddresses=new Map();
+  for(const r of registers){
+    if(typeof r.name!=="string"||!r.name||regs.has(r.name)||!integer(r.address)||![1,2,4,8].includes(r.bytes)||
+      r.address%r.bytes||!["r","w","rw"].includes(r.permissions)||r.volatile!==true)
+      throw new Error("Invalid device register");
+    const region=rs.find(v=>r.address>=v.base&&r.bytes<=v.end-r.address);
+    if(region?.kind!=="device"||[...r.permissions].some(p=>!region.permissions.includes(p))||
+      [...regAddresses.values()].some(v=>r.address<v.address+v.bytes&&v.address<r.address+r.bytes))
+      throw new Error("Invalid or overlapping device register");
+    const register=Object.freeze({...r,region:region.name});regs.set(r.name,register);regAddresses.set(r.address,register);
+  }
+  function range(address,bytes,permission,alignment=1){
+    if(!integer(address)||!integer(bytes)||!bytes||!integer(alignment)||!alignment||address%alignment||
+      !["r","w","x"].includes(permission)||bytes>limit-address)
+      throw new Error("Invalid physical access range");
+    const region=rs.find(r=>address>=r.base&&bytes<=r.end-address);
+    if(!region||!region.permissions.includes(permission))throw new Error("Unmapped or unauthorized physical access");
+    return region;
+  }
+  function access(address,bytes,permission){
+    if(![1,2,4,8].includes(bytes)||!["r","w"].includes(permission))throw new Error("Invalid physical access width or mode");
+    const region=range(address,bytes,permission,bytes);
+    if(region.kind==="device"){
+      const register=regAddresses.get(address);
+      if(!register||register.bytes!==bytes||!register.permissions.includes(permission))throw new Error("Invalid device register access");
+      return Object.freeze({region:region.name,register:register.name,address,bytes,permission,volatile:true});
+    }
+    return Object.freeze({region:region.name,address,bytes,permission,volatile:false});
+  }
+  function device(name,permission){
+    const r=regs.get(name);if(!r)throw new Error("Unknown device register "+name);
+    return access(r.address,r.bytes,permission);
+  }
+  return Object.freeze({addressBits,regions:Object.freeze(rs),registers:Object.freeze([...regs.values()]),range,access,device});
+}
+// Owner-supplied byte ranges refine the hardware memory map. Normalize
+// adjacent and overlapping ranges once; membership is logarithmic and
+// independent of the number of addressable words. The actual memory map
+// continues to define mapping, alignment and device permissions.
+export function compileMachineMemoryAuthority(memory,grant){
+  if(!grant||typeof grant!=="object"||Array.isArray(grant)||
+     Object.keys(grant).some(k=>k!=="read"&&k!=="write"))
+    throw new Error("Invalid physical memory authority");
+  const limit=2**memory.addressBits;
+  function ranges(name){
+    const value=Object.hasOwn(grant,name)?grant[name]:[];
+    if(value==="*")return Object.freeze([Object.freeze({address:0,end:limit})]);
+    if(!Array.isArray(value))throw new Error("Expected physical authority ranges");
+    const sorted=Array.from(value,r=>{
+      if(!r||typeof r!=="object"||Object.keys(r).length!==2||
+         !Object.hasOwn(r,"address")||!Object.hasOwn(r,"bytes"))
+        throw new Error("Invalid physical authority range");
+      const {address,bytes}=r;
+      if(!Number.isSafeInteger(address)||address<0||!Number.isSafeInteger(bytes)||bytes<1||
+         bytes>limit-address)throw new Error("Invalid physical authority extent");
+      return {address,end:address+bytes};
+    }).sort((a,b)=>a.address-b.address||a.end-b.end);
+    const merged=[];
+    for(const r of sorted){
+      const previous=merged.at(-1);
+      if(previous&&r.address<=previous.end)previous.end=Math.max(previous.end,r.end);
+      else merged.push(r);
+    }
+    return Object.freeze(merged.map(Object.freeze));
+  }
+  const read=ranges("read"),write=ranges("write");
+  const descriptor=Object.freeze({read,write});
+  const authority=Object.freeze({descriptor,authorityHash:hashObject({
+    memory:{addressBits:memory.addressBits,regions:memory.regions,registers:memory.registers},...descriptor})});
+  memoryAuthorities.set(authority,{memory,read,write,limit});
+  return authority;
+}
+export function machineMemoryAuthorityHash(memory,authority){
+  const plan=memoryAuthorities.get(authority);
+  if(!plan||plan.memory!==memory)throw new NativeEffectAuthorityError();
+  return authority.authorityHash;
+}
+export function machineMemoryAuthorityCovers(memory,authority,address,bytes,permission){
+  const plan=memoryAuthorities.get(authority);
+  if(!plan||plan.memory!==memory)throw new NativeEffectAuthorityError();
+  if(!Number.isSafeInteger(address)||address<0||!Number.isSafeInteger(bytes)||bytes<1||
+     bytes>plan.limit-address||!["r","w"].includes(permission))return false;
+  const ranges=permission==="r"?plan.read:plan.write;
+  let lo=0,hi=ranges.length;
+  while(lo<hi){const mid=Math.floor((lo+hi)/2);if(ranges[mid].address<=address)lo=mid+1;else hi=mid;}
+  return lo>0&&address+bytes<=ranges[lo-1].end;
+}
+
+// Ordered, byte-addressed value provenance for ordinary exclusive memory.
+// Values are symbolic SSA identities, not sampled machine values. The
+// retained access list preserves the actual volatile operations. Only a
+// read whose complete byte sequence is already represented by the same
+// value can be replaced. Overlaps, barriers and device accesses break the
+// appropriate knowledge; no writes are removed by this pass.
+export function planMachineMemoryFlow(memory,operations,{exclusive=[]}={}){
+  const privateRanges=exclusive.map(({address,bytes})=>{
+    const region=memory.range(address,bytes,"r");
+    if(region.kind!=="ram")throw new Error("Expected exclusive RAM range");
+    memory.range(address,bytes,"w");
+    return {address,end:address+bytes};
+  });
+  const known=new Map(),nodes=[],retained=[],forwarded=[];
+  const owned=(address,bytes)=>privateRanges.some(r=>address>=r.address&&address+bytes<=r.end);
+  function remember(address,bytes,source,value){
+    for(let i=0;i<bytes;i++)known.set(address+i,{source,value,bytes,index:i});
+  }
+  for(let index=0;index<operations.length;index++){
+    const op=operations[index];
+    if(op?.kind==="barrier"){
+      known.clear();nodes.push({index,kind:"barrier"});retained.push(index);continue;
+    }
+    if(!op||!["read","write"].includes(op.kind))throw new Error("Invalid memory effect operation");
+    const {address,bytes}=op,mode=op.kind==="read"?"r":"w",access=memory.access(address,bytes,mode);
+    if(op.kind==="write"&&(typeof op.value!=="string"||!op.value))throw new Error("Expected symbolic memory value identity");
+    const value=op.kind==="write"?{kind:"input",id:op.value}:{kind:"read",index};
+    const node={index,kind:op.kind,...access,value};
+    if(access.volatile){
+      known.clear();nodes.push(node);retained.push(index);continue;
+    }
+    if(!owned(address,bytes)){
+      // An access crossing a declared exclusive boundary is conservatively
+      // treated as unknown, including any bytes overlapping known memory.
+      for(let i=0;i<bytes;i++)known.delete(address+i);
+      nodes.push(node);retained.push(index);continue;
+    }
+    if(op.kind==="write"){
+      remember(address,bytes,index,value);
+    }else{
+      const first=known.get(address);
+      if(first&&first.bytes===bytes&&Array.from({length:bytes},(_,i)=>{
+        const fragment=known.get(address+i);
+        return fragment?.source===first.source&&fragment.index===i;
+      }).every(Boolean)){
+        node.value=first.value;node.valueFrom=first.source;
+        forwarded.push(index);nodes.push(node);continue;
+      }
+      remember(address,bytes,index,value);
+    }
+    nodes.push(node);retained.push(index);
+  }
+  return {nodes,retained,forwarded};
+}
+
+// Independent symbolic semantics of a function-private stack frame.
+// Decoders supply actual decoded SP adjustments and word access offsets,
+// never allocator locations or asserted contents.
+export function createMachineStackState({wordBytes,alignment,maxBytes,reject}){
+  const fail=reject??(reason=>{throw new Error("Invalid machine stack: "+reason);});
+  const values=new Map();
+  let stackBytes=0,released=0,stackReads=0,stackWrites=0,phase="prologue";
+  const validAmount=n=>Number.isSafeInteger(n)&&n>0&&n%alignment===0;
+  function access(offset){
+    if(phase!=="body"||!Number.isSafeInteger(offset)||offset<0||offset%wordBytes||
+      offset+wordBytes>stackBytes)fail("stack access outside aligned private frame");
+  }
+  return Object.freeze({
+    allocate(amount){
+      if(phase!=="prologue")fail("stack allocation after prologue");
+      if(!validAmount(amount)||stackBytes+amount>maxBytes)fail("stack allocation size or alignment");
+      stackBytes+=amount;
+    },
+    beginBody(){if(phase==="epilogue")fail("operation after stack release");phase="body";},
+    release(amount){
+      if(!validAmount(amount)||released+amount>stackBytes)fail("stack release size or alignment");
+      phase="epilogue";released+=amount;
+    },
+    read(offset){
+      access(offset);
+      if(!values.has(offset))fail("uninitialized stack read");
+      stackReads++;return values.get(offset);
+    },
+    write(offset,value){access(offset);values.set(offset,value);stackWrites++;},
+    finish(){
+      if(released!==stackBytes)fail("unbalanced stack frame");
+      return {stackBytes,stackReads,stackWrites};
+    }
+  });
+}
+
+// AN385 board memory model. Use the documented, implemented SRAM subset,
+// not its larger alias/reserved windows. Firmware image starts at reset 0.
+export const mps2An385=Object.freeze({id:"mps2-an385",target:"armv7m-thumb",vectorBase:0,vectorBytes:256,
+  stackTop:0x20010000,stackBytes:4096,resultBase:0x20000000,
+  memory:createMachineMemory({regions:[
+    {name:"boot-sram",base:0,size:0x400000,kind:"ram",permissions:"rwx"},
+    {name:"data-sram",base:0x20000000,size:0x400000,kind:"ram",permissions:"rw"},
+    {name:"uart0",base:0x40004000,size:0x1000,kind:"device",permissions:"rw"}
+  ],registers:[
+    {name:"uart0.data",address:0x40004000,bytes:4,permissions:"rw",volatile:true},
+    {name:"uart0.state",address:0x40004004,bytes:4,permissions:"r",volatile:true},
+    {name:"uart0.control",address:0x40004008,bytes:4,permissions:"rw",volatile:true},
+    {name:"uart0.bauddiv",address:0x40004010,bytes:4,permissions:"rw",volatile:true}
+  ]})});

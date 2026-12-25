@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { checkNativeLinuxElfHeader, checkNativeLinuxEffectBoundary } from './native-machine-linux-verify.mjs';
-import { linuxFrontendPlan, nativeFrontendProgram } from './native-machine-linux-frontend-plan.mjs';
+import { linuxFrontendPlan, nativeFrontendProgram } from './native-machine-linux-frontend.mjs';
 
 // Independent decoder of the native frontend's entry protocol. This
 // module deliberately does not import the GS instruction templates or

@@ -1,19 +1,21 @@
-import {createHash} from "node:crypto";
-import {endianness} from "node:os";
-import {lexNative,lexNativeRevision} from "./native-lexer.mjs";
-import {encodeNativeExpressionGraph,nativeExpressionGraphStats,nativeExpressionGraphEncodingStats} from "./native-expression-graph.mjs";
-import {hashObject,createCanonicalFragmentCache} from "./snapshot.mjs";
-import {createTensorBackend,tensorBackendCapabilities,selectTensorExecutionBackend,isTensorLinearBackend,nativeTensorThreadBudget} from "./native-tensor-backend.mjs";
-import {planNativeTensorSimdArena} from "./native-tensor-simd.mjs";
-import {compileNativeTensorWasmProgram} from "./native-tensor-wasm-program.mjs";
-import {planNativeDevicePlacement,traceNativeDevicePlacement} from "./native-device-placement.mjs";
-import {tensorDispatchHost} from "./native-tensor-dispatch.mjs";
-import {nativeExecutionEnvironment} from "./native-execution-knowledge.mjs";
-import {beginNativeTensorMemoRun} from "./native-tensor-memo.mjs";
-import {createStorageArena,verifyStorageLifetimes} from "./native-storage-lifetime.mjs";
-import {nativeResources,nativeResourceClient,reserveNativeWorkspace,quoteNativeWorkspace} from "./native-resources.mjs";
-import {resolveNativeTensorWeight,decodeNativeTensorWeights,packedNativeTensorMatmul,readNativeTensorGGMLColumn} from "./native-tensor-packed.mjs";
-import {decodeTensorNumber as decodeNumber,encodeTensorNumber as encodeNumber,softmaxTensorRow as softmaxRow,orderedTensorScores,accumulateTensorWeightedRows} from "./native-language-model.mjs";
+import path from "node:path";
+import { createHash } from 'node:crypto';
+import { endianness, hostname } from 'node:os';
+import { lexNative, lexNativeRevision } from './native-lexer.mjs';
+import { encodeNativeExpressionGraph, nativeExpressionGraphStats, nativeExpressionGraphEncodingStats } from './native-expression-graph.mjs';
+import { hashObject, createCanonicalFragmentCache, digest } from './snapshot.mjs';
+import { createTensorBackend, tensorBackendCapabilities, selectTensorExecutionBackend, isTensorLinearBackend, nativeTensorThreadBudget, planNativeTensorSimdArena } from './native-tensor-backend.mjs';
+import { planNativeDevicePlacement, traceNativeDevicePlacement } from './native-device-placement.mjs';
+import { tensorDispatchHost, tensorExecutionCaseId, tensorExecutionFamilyId, replayTensorExecutionEvidence } from './native-tensor-dispatch.mjs';
+import { beginNativeTensorMemoRun } from './native-tensor-memo.mjs';
+import { createStorageArena, verifyStorageLifetimes } from './native-storage-lifetime.mjs';
+import { nativeResources, nativeResourceClient, reserveNativeWorkspace, quoteNativeWorkspace } from './native-resources.mjs';
+import { resolveNativeTensorWeight, decodeNativeTensorWeights, packedNativeTensorMatmul, readNativeTensorGGMLColumn } from './native-tensor-packed.mjs';
+import { decodeTensorNumber as decodeNumber, encodeTensorNumber as encodeNumber, softmaxTensorRow as softmaxRow, orderedTensorScores, accumulateTensorWeightedRows } from './native-language-model.mjs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { defaultEvolutionDirectory } from './mcp-stdio.mjs';
+import { openNativeJournal, NativeJournalConflict } from './native-journal.mjs';
+
 // Tensor numerical semantics on the existing canonical GS expression DAG.
 // f32 operations round after every primitive; reductions use increasing index
 // order and matmul does not contract multiply/add into FMA. Host exp is rounded
@@ -1593,4 +1595,321 @@ export function executeTensorRowReuse(a,out,m,k,n,execute,metrics){
   metrics.verifiedWords=(metrics.verifiedWords??0)+evidence.verifiedWords;
   metrics.kernelRuns=(metrics.kernelRuns??0)+plan.runs;
   metrics.scalarProductsEliminated=(metrics.scalarProductsEliminated??0)+evidence.reusedRows*k*n;
+}
+
+// --- Merged from src/native-tensor.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R12) ---
+// Private measured execution evidence. Use the same native immutable journal
+// as Evolution, with a separate local timing domain so opening an inference
+// runtime does not load unrelated research programs or portable evidence.
+const _r12g1_schema="gs-code/native-execution-knowledge-v1";
+const identity=hashObject(_r12g1_schema);
+const _r12g1_fail=m=>{throw Error("GS execution knowledge: "+m);};
+const validTime=n=>Number.isSafeInteger(n)&&n>=0;
+const validId=x=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x);
+const copy=x=>structuredClone(x);
+let environment;
+// Conservative cost invalidation: the runtime ABI and its relevant source
+// families, the host and local numerical kernel build belong in the key.
+// This identity is not a mathematical proof or a weight content hash.
+export function nativeExecutionEnvironment(){
+  if(environment)return environment;
+  const files=readdirSync(new URL("./",import.meta.url)).filter(f=>
+    /^native-(tensor(?:-|\.)|language(?:-|\.)|matrix-prefetch\.|layer-pipeline\.|pipeline-feedback\.|physical-cost\.|device-placement\.|execution-knowledge\.|work\.|resources\.|storage-lifetime\.)/.test(f)&&/\.(mjs|c)$/.test(f)).sort();
+  return environment=hashObject(["gs-code/execution-environment-v1",hostname(),process.platform,process.arch,
+    process.versions.node,process.versions.v8,process.env.UV_THREADPOOL_SIZE??null,
+    files.map(f=>[f,digest(readFileSync(new URL(f,import.meta.url)))])]);
+}
+// Keep only the ranking premises. A selected route is a derived view,
+// not a second mutable authority or a duplicate persistent payload.
+function normalizeEvidence(input){
+  replayTensorExecutionEvidence(input);
+  const {key,choices,objective,samples,validationSamples,minGainBps,family,subject}=input.context,
+    context={key,choices:[...choices],objective,samples,validationSamples,minGainBps,...(family===undefined?{}:{family,subject})};
+  const receipt=r=>({wallNs:r.wallNs,cpuNs:r.cpuNs,...(r.work===undefined?{}:{work:r.work})}),
+    rows=a=>a.map(row=>row.map(receipt));
+  return {context,measurements:input.measurements===null?null:rows(input.measurements),validation:input.validation===null?null:
+    {route:input.validation.route,samples:rows(input.validation.samples)},
+    ...(input.guidance?{guidance:{route:input.guidance.route,sources:[...input.guidance.sources],samples:rows(input.guidance.samples)}}:{})};
+}
+function validate(record){
+  if(!record||typeof record!=="object"||!validId(record.id)||!record.body||
+    record.body.schema!==_r12g1_schema||!validTime(record.body.recordedAtMs)||record.id!==hashObject(record.body))_r12g1_fail("invalid timing record");
+  const b=record.body,evidence=normalizeEvidence(b),decision=replayTensorExecutionEvidence(evidence);
+  if(b.key!==tensorExecutionCaseId(evidence.context)||b.previous!==null&&!validId(b.previous)||
+    hashObject(b)!==hashObject({_r12g1_schema,key:b.key,...evidence,recordedAtMs:b.recordedAtMs,previous:b.previous}))
+    _r12g1_fail("noncanonical timing record");
+  return {id:record.id,body:b,decision};
+}
+export function openNativeExecutionKnowledge(directory,{maxAgeMs=24*60*60*1000,now=Date.now}={}){
+  if(!validTime(maxAgeMs)||typeof now!=="function")_r12g1_fail("invalid observation lifetime");
+  const journal=openNativeJournal(directory,{kind:"execution-knowledge",identity,initial:{_r12g1_schema},autoCompact:true});
+  journal.takeGenesisPayload();
+  let head=journal.genesis;
+  const latest=new Map(),families=new Map();
+  // A small recent frontier per family, derived from the same journal.
+  // Only independently explored cases can nominate a related route.
+  // Guided results never recursively amplify their donor's evidence.
+  const maxFamilyCases=64;
+  const expired=r=>{const age=now()-r.recordedAtMs;return age<0||age>=maxAgeMs;};
+  function index(key,r){
+    if(!r.family)return;
+    let entries=families.get(r.family);
+    if(entries)entries.delete(key);
+    if(r.independent){
+      if(!entries){entries=new Set();families.set(r.family,entries);}
+      entries.add(key);
+      if(entries.size>maxFamilyCases)entries.delete(entries.values().next().value);
+    }
+    if(entries&&!entries.size)families.delete(r.family);
+  }
+  function ingest(entry){
+    const r=validate(entry.payload),b=r.body,previous=latest.get(b.key);
+    if((previous?.id??null)!==b.previous)_r12g1_fail("timing history successor mismatch");
+    const value={id:r.id,revision:entry.revision,recordedAtMs:b.recordedAtMs,decision:r.decision,
+      family:tensorExecutionFamilyId(b.context),subject:b.context.subject,independent:b.measurements!==null};
+    latest.set(b.key,value);index(b.key,value);
+    head=journal.cursor(entry);
+  }
+  function refresh(){
+    let changed=false;
+    for(let e=journal.next(head);e;e=journal.next(head)){ingest(e);changed=true;}
+    if(changed)journal.sync();
+  }
+  function lookupCurrent(context){
+    const r=latest.get(tensorExecutionCaseId(context));
+    if(!r)return undefined;
+    // Preserve the predecessor identity even if measurements have aged
+    // out. A new calibration can replace that observation by CAS.
+    return {id:r.id,revision:r.revision,recordedAtMs:r.recordedAtMs,decision:copy(r.decision),expired:expired(r)};
+  }
+  function lookup(context){refresh();return lookupCurrent(context);}
+  function lookupMany(contexts){
+    if(!Array.isArray(contexts))_r12g1_fail("expected execution contexts");
+    refresh();return contexts.map(lookupCurrent);
+  }
+  function related(context){
+    refresh();
+    const family=tensorExecutionFamilyId(context),key=tensorExecutionCaseId(context),entries=families.get(family);
+    if(!entries)return undefined;
+    const bySubject=new Map();
+    for(const k of [...entries].reverse()){
+      if(k===key)continue;
+      const r=latest.get(k);
+      if(!r?.independent||expired(r)||bySubject.has(r.subject))continue;
+      bySubject.set(r.subject,r);
+    }
+    const donors=[...bySubject.values()];
+    if(!donors.length)return undefined;
+    const route=donors[0].decision.selected;
+    // Contradictory measurements are a reason to explore locally,
+    // not a reason to cherry-pick a favorable donor.
+    if(route===context.choices[0]||!context.choices.includes(route)||donors.some(r=>r.decision.selected!==route))return undefined;
+    return {route,sources:donors.slice(0,8).map(r=>r.id),relatedSubjects:donors.length};
+  }
+  function record(evidence,expectedId){
+    const data=normalizeEvidence(evidence),key=tensorExecutionCaseId(data.context),decision=replayTensorExecutionEvidence(data);
+    const recordedAtMs=now();if(!validTime(recordedAtMs))_r12g1_fail("invalid observation time");
+    for(let attempt=0;attempt<8;attempt++){
+      refresh();const prior=latest.get(key);
+      if((prior?.id??null)!==(expectedId??null))return {status:"conflict",...(prior?{id:prior.id,revision:prior.revision}:{})};
+      const body={_r12g1_schema,key,...data,recordedAtMs,previous:prior?.id??null};
+      const r={id:hashObject(body),body};
+      let entry;
+      try{entry=journal.append(head,r);}
+      catch(error){if(error instanceof NativeJournalConflict)continue;throw error;}
+      ingest(entry);return {status:"stored",id:r.id,revision:entry.revision,decision:copy(decision)};
+    }
+    return {status:"conflict"};
+  }
+  refresh();
+  return Object.freeze({lookup,lookupMany,related,record,describe(){refresh();return {_r12g1_schema,revision:head.revision,cases:latest.size,families:families.size,...journal.storage(head.revision)};}});
+}
+// The default store is opened on the first measured request, never on a
+// normal model open. It holds cost receipts only, not inputs or logits.
+const configured=new Map();
+export function configuredNativeExecutionKnowledge(directory=defaultEvolutionDirectory()){
+  const root=path.resolve(directory,"execution-timing");
+  let value=configured.get(root);
+  if(!value){
+    let store;
+    const open=()=>store??=openNativeExecutionKnowledge(root);
+    value=Object.freeze({lookup:context=>open().lookup(context),lookupMany:contexts=>open().lookupMany(contexts),related:context=>open().related(context),record:(body,prior)=>open().record(body,prior),describe:()=>open().describe()});
+    configured.set(root,value);
+  }
+  return value;
+}
+
+// --- Merged from src/native-tensor.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R12) ---
+// Native code lowering for the verified prepared tensor schedule.
+// The generated WASM function shares the existing SIMD arena and kernels.
+// Loads and unsupported operators are explicit host boundaries, at their
+// original lifetime positions. No new numerical policy is introduced.
+const _r12g2_fail=m=>{throw Error("GS WASM program: "+m);};
+const uleb=n=>{
+  if(!Number.isSafeInteger(n)||n<0)_r12g2_fail("invalid unsigned immediate");
+  const a=[];do{const b=n%128;n=Math.floor(n/128);a.push(b+(n?128:0));}while(n);return a;
+};
+const sleb=n=>{
+  if(!Number.isSafeInteger(n)||n< -2147483648||n>4294967295)_r12g2_fail("invalid i32 immediate");
+  n=n|0;const a=[];
+  for(;;){const b=n&127;n>>=7;const done=(n===0&&!(b&64))||(n===-1&&(b&64));a.push(b|(done?0:128));if(done)return a;}
+};
+const vec=xs=>[...uleb(xs.length),...xs.flat()];
+const str=s=>vec([...Buffer.from(s,"utf8")].map(x=>[x]));
+const sec=(id,body)=>[id,...uleb(body.length),...body];
+const ic=n=>[0x41,...sleb(n)],fc=n=>{const b=Buffer.alloc(4);b.writeFloatLE(n);return [0x43,...b];};
+const localGet=i=>[0x20,...uleb(i)],localSet=i=>[0x21,...uleb(i)],call=i=>[0x10,...uleb(i)];
+const plus=(a,b)=>[...a,...b,0x6a],times=(a,b)=>[...a,...b,0x6c],div=(a,b)=>[...a,...b,0x6e],rem=(a,b)=>[...a,...b,0x70];
+const baseCode=base=>Array.isArray(base)?base:ic(base);
+const addr=(base,index)=>plus(baseCode(base),times(index,ic(4)));
+const read=(base,index)=>[...addr(base,index),0x2a,2,0];
+const write=(base,index,value)=>[...addr(base,index),...value,0x38,2,0];
+const scalar=base=>read(base,ic(0));
+const I=0,J=1,P=2,R=3,A=4,B=5,C=6,S=7,M=8;
+const fa=0x92,fs=0x93,fm=0x94,fd=0x95;
+const size=s=>s.reduce((a,b)=>a*b,1);
+const bin=Object.freeze({add:fa,sub:fs,mul:fm,div:fd}),vbin=Object.freeze({add:228,sub:229,mul:230,div:231});
+const simd=(op,...args)=>[0xfd,...uleb(op),...args];
+const eq=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
+const supported=new Set([...Object.keys(bin),"relu","silu","matmul","matmul_rows","rmsnorm","rmsnorm_heads","rotary","rotary_interleaved","transpose","sum","softmax"]);
+function broadcastIndex(shape,result,get){
+  if(eq(shape,result))return get(I);
+  if(size(shape)===1)return ic(0);
+  let sourceStride=1,resultStride=1,index=ic(0);
+  for(let i=result.length-1,j=shape.length-1;i>=0;i--,j--){
+    if(j>=0&&shape[j]!==1){
+      const coord=rem(div(get(I),ic(resultStride)),ic(result[i]));
+      index=plus(index,times(coord,ic(sourceStride)));
+    }
+    if(j>=0)sourceStride*=shape[j];resultStride*=result[i];
+  }
+  return index;
+}
+const exp=value=>[...value,0xbb,...call(3),0xb6]; // exact host Math.exp, then f32
+function emitKernel(node,shapes,offsets,out,index,metrics,pointerCount){
+  const get=i=>localGet(i+pointerCount),set=i=>localSet(i+pointerCount);
+  const loopFrom=(local,start,n,body,step=1)=>[...ic(start),...set(local),0x02,0x40,0x03,0x40,...get(local),...ic(n),0x4f,0x0d,1,
+    ...body,...get(local),...ic(step),0x6a,...set(local),0x0c,0,0x0b,0x0b];
+  const loop=(local,n,body)=>loopFrom(local,0,n,body);
+  const vread=base=>[...addr(base,get(I)),...simd(0,2,0)];
+  const vwrite=(base,value)=>[...addr(base,get(I)),...value,...simd(11,2,0)];
+  const rowIndex=width=>plus(times(get(I),ic(width)),get(J));
+  const {op,shape}=node,n=size(shape),[a,b,c]=offsets;
+  if(Object.hasOwn(bin,op)||op==="relu"){
+    const unary=op==="relu",scalarBody=write(out,get(I),unary?[...read(a,get(I)),...fc(0),0x97]:
+      [...read(a,broadcastIndex(shapes[0],shape,get)),...read(b,broadcastIndex(shapes[1],shape,get)),bin[op]]);
+    const bulk=n-n%4,vectorizable=bulk>0&&shapes.every(s=>eq(s,shape)||size(s)===1);
+    if(!vectorizable){metrics.scalarElementwiseElements+=n;return loop(I,n,scalarBody);}
+    const operand=(base,s)=>size(s)===1?[...scalar(base),...simd(19)]:vread(base);
+    const value=unary?[...vread(a),...fc(0),...simd(19),...simd(233)]:
+      [...operand(a,shapes[0]),...operand(b,shapes[1]),...simd(vbin[op])];
+    metrics.simdElementwiseCalls++;metrics.simdElementwiseElements+=bulk;metrics.scalarElementwiseElements+=n-bulk;
+    return [...loopFrom(I,0,bulk,vwrite(out,value),4),...loopFrom(I,bulk,n,scalarBody)];
+  }
+  if(op==="silu"){
+    metrics.hostExpCalls+=n;
+    return loop(I,n,[...read(a,get(I)),...set(A),...write(out,get(I),[...get(A),...fc(1),...exp([...get(A),0x8c]),fa,fd])]);
+  }
+  if(op==="matmul"){
+    const [m,k]=shapes[0],cols=shape[1];
+    metrics.matmulCalls++;metrics.vectorProducts+=m*k*(cols-cols%4);metrics.scalarProducts+=m*k*(cols%4);
+    return [...baseCode(a),...baseCode(b),...ic(out),...ic(m),...ic(k),...ic(cols),...call(0)];
+  }
+  if(op==="matmul_rows"){
+    const [m,k]=shapes[0],cols=shape[1];
+    metrics.scoreCalls+=m;metrics.scoreVectorProducts+=m*cols*(k-k%4);metrics.scoreScalarProducts+=m*cols*(k%4);
+    return loop(I,m,[...addr(a,times(get(I),ic(k))),...baseCode(b),...addr(out,times(get(I),ic(cols))),...ic(k),...ic(cols),...ic(cols),...fc(1),...call(1)]);
+  }
+  if(op==="rmsnorm"||op==="rmsnorm_heads"){
+    const width=size(shapes[1]),at=rowIndex(width);
+    // Match the reference's double division by integer width and sqrt,
+    // rounded once at each declared binary32 boundary.
+    const body=loop(I,n/width,[
+      ...fc(0),...set(S),
+      ...loop(J,width,[...read(a,at),...set(A),...get(S),...get(A),...get(A),fm,fa,...set(S)]),
+      ...get(S),0xbb,...ic(width),0xb8,0xa3,0xb6,...scalar(c),fa,0xbb,0x9f,0xb6,...set(B),
+      ...loop(J,width,write(out,at,[...read(a,at),...get(B),fd,...read(b,get(J)),fm]))
+    ]);
+    // Delegate invalid epsilon to the original checked host operation.
+    return [...scalar(c),...fc(0),0x5e,...scalar(c),...fc(Infinity),0x5d,0x71,0x04,0x40,...body,0x05,...ic(index),...call(2),0x0b];
+  }
+  if(op==="rotary"||op==="rotary_interleaved"){
+    const [rows,width]=shape,half=shapes[1][1],interleaved=op==="rotary_interleaved";
+    const pair=plus(times(get(I),ic(width)),plus(times(div(get(J),ic(half)),ic(2*half)),
+      times(rem(get(J),ic(half)),ic(interleaved?2:1))));
+    const other=plus(get(P),ic(interleaved?1:half)),table=plus(times(get(I),ic(half)),rem(get(J),ic(half)));
+    return loop(I,rows,loop(J,width/2,[
+      ...pair,...set(P),...other,...set(R),
+      ...read(a,get(P)),...set(A),...read(a,get(R)),...set(B),
+      ...read(b,table),...set(C),...read(c,table),...set(S),
+      ...write(out,get(P),[...get(A),...get(C),fm,...get(B),...get(S),fm,fs]),
+      ...write(out,get(R),[...get(B),...get(C),fm,...get(A),...get(S),fm,fa])
+    ]));
+  }
+  if(op==="transpose"){
+    const [m,k]=shapes[0];
+    return loop(I,m,loop(J,k,write(out,plus(times(get(J),ic(m)),get(I)),read(a,rowIndex(k)))));
+  }
+  if(op==="sum"){
+    const width=shapes[0].at(-1);
+    return loop(I,n,[...fc(0),...set(S),...loop(J,width,[...get(S),...read(a,rowIndex(width)),fa,...set(S)]),...write(out,get(I),get(S))]);
+  }
+  if(op==="softmax"){
+    const width=shape.at(-1),at=rowIndex(width);metrics.hostExpCalls+=n;
+    return loop(I,n/width,[
+      ...fc(-Infinity),...set(M),...fc(0),...set(S),
+      ...loop(J,width,[...get(M),...read(a,at),0x97,...set(M)]),
+      ...loop(J,width,[...exp([...read(a,at),...get(M),fs]),...set(A),...write(out,at,get(A)),...get(S),...get(A),fa,...set(S)]),
+      ...loop(J,width,write(out,at,[...read(out,at),...get(S),fd]))
+    ]);
+  }
+  _r12g2_fail("unsupported native kernel "+op);
+}
+export function compileNativeTensorWasmProgram(nodes,plan,layout,operations,{memo=false}={}){
+  const pointers=new Map((layout.residentIds??[]).map((id,index)=>[id,index]));
+  const byId=new Map(operations.map(op=>[op.id,op])),metrics={residentInputs:pointers.size,nativeOperations:0,hostOperations:0,inputLoads:0,hostExpCalls:0,
+    matmulCalls:0,vectorProducts:0,scalarProducts:0,scoreCalls:0,scoreVectorProducts:0,scoreScalarProducts:0,
+    simdElementwiseCalls:0,simdElementwiseElements:0,scalarElementwiseElements:0};
+  function checkedOffset(id){
+    if(pointers.has(id))return localGet(pointers.get(id));
+    const offset=layout.offsets.get(id),bytes=size(nodes[id].shape)*4;
+    if(!Number.isSafeInteger(offset)||offset<(layout.residentBase??0)||offset%4||!Number.isSafeInteger(bytes)||bytes<4||offset+bytes>layout.byteLength)_r12g2_fail("invalid physical extent");
+    return offset;
+  }
+  const code=[];
+  for(let index=0;index<plan.order.length;index++){
+    const id=plan.order[index],node=nodes[id],op=byId.get(id);
+    if(!op){if(!pointers.has(id)){metrics.inputLoads++;code.push(...ic(index),...call(2));}continue;}
+    if(op.fusion||op.packed||op.gather||!supported.has(node.op)||op.args.some(a=>!layout.offsets.has(a)&&!pointers.has(a))){
+      metrics.hostOperations++;code.push(...ic(index),...call(2));continue;
+    }
+    const offsets=op.args.map(checkedOffset),out=checkedOffset(id);
+    // The independently checked lifetime layout permits only exact in-place
+    // ownership transfers. Reject any unexpected partial alias here as well.
+    for(let i=0;i<offsets.length;i++){
+      if(pointers.has(op.args[i]))continue;
+      const a=offsets[i],b=a+size(op.shapes[i])*4,end=out+size(node.shape)*4;
+      if(a<end&&out<b&&(op.clear||a!==out||b!==end))_r12g2_fail("unsafe native output alias");
+    }
+    metrics.nativeOperations++;
+    const kernel=emitKernel(node,op.shapes,offsets,out,index,metrics,pointers.size);
+    // A hit restores the complete output before the original kernel runs.
+    // Misses execute identical instructions and then publish the result.
+    if(memo)code.push(...ic(index),...call(4),0x45,0x04,0x40,...kernel,...ic(index),...call(5),0x0b);
+    else code.push(...kernel);
+  }
+  if(!metrics.nativeOperations)return undefined;
+  const i32=0x7f,f32=0x7d,f64=0x7c;
+  const type=(params,results=[])=>[0x60,...vec(params.map(x=>[x])),...vec(results.map(x=>[x]))];
+  const imp=(name,t)=>[...str("gs"),...str(name),0,...uleb(t)];
+  const body=[...vec([[4,i32],[5,f32]]),...code,0x0b];
+  const binary=Uint8Array.from([0,97,115,109,1,0,0,0,
+    ...sec(1,vec([type(Array(6).fill(i32)),type([...Array(6).fill(i32),f32]),type([i32]),type([f64],[f64]),type(Array(pointers.size).fill(i32)),...(memo?[type([i32],[i32])]:[])])),
+    ...sec(2,vec([[...str("gs"),...str("memory"),2,0,0],imp("matmul",0),imp("scores",1),imp("host",2),imp("exp",3),
+      ...(memo?[imp("memoBefore",5),imp("memoAfter",2)]:[])])),
+    ...sec(3,vec([[4]])),...sec(7,vec([[...str("run"),0,memo?6:4]])),
+    ...sec(10,vec([[...uleb(body.length),...body]]))
+  ]);
+  const module=new WebAssembly.Module(binary);
+  return {module,metrics:Object.freeze({...metrics,...(memo?{guardedMemo:true}:{}),moduleBytes:binary.length,moduleHash:createHash("sha256").update(binary).digest("hex")})};
 }

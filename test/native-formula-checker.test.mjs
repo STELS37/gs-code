@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {createNativeFormulaChecker,packLinearFormula} from "../src/native-formula-checker.mjs";
-import {checkLinearRefutation,linearRefutationSchema} from "../src/native-linear-certificate.mjs";
+import {checkLinearRefutation,linearRefutationSchema} from "../src/native-condition-opt.mjs";
 import {bool,variable,not,and,or,le,parametersFor,emptyCertificate,certifiedCase,splitCase,unitCase,orderingCase,
   generatedFormulaCases,randomStream,evaluateFormula} from "../integration/native-formula-checker/cases.mjs";
 const checker=createNativeFormulaChecker();

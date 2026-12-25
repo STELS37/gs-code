@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {createNativeLanguageDispatcher,planNativeLanguageSharedPrefixes} from "../src/native-language-dispatch.mjs";
+import {createNativeLanguageDispatcher,planNativeLanguageSharedPrefixes} from "../src/native-tensor-qwen4.mjs";
 
 function fixture(options={}){
   const config={vocabSize:8,maxSequenceLength:64},state=new WeakMap(),calls=[];

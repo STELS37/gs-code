@@ -4,8 +4,8 @@
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {compileNative,validateNativeProgram,runNativeProgram} from './native-language.mjs';
-import {linuxRegionPlan} from './native-machine-linux-regions-domain.mjs';
-import {buildNativeLinuxElf,createLinuxTemplateLinker} from './native-machine-linux-container.mjs';
+import {linuxRegionPlan} from './native-machine-linux-regions.mjs';
+import {buildNativeLinuxElf,createLinuxTemplateLinker} from './native-machine-linux.mjs';
 import {checkNativeLinuxElfHeader} from './native-machine-linux-verify.mjs';
 import {nativeFunctions as record} from '../scripts/legacy-archive/generated/native-elf-record.mjs';
 import {nativeFunctions as elf} from '../scripts/legacy-archive/generated/native-elf.mjs';

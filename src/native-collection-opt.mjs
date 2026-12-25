@@ -8,9 +8,9 @@ import {countedRecurrence,countedFoldRecurrence} from "./native-recurrence-state
 import {synthesizeAffineFold} from "./native-fold-synthesis.mjs";
 import {synthesizeVectorFold} from "./native-vector-fold.mjs";
 
-import {nativeSequenceBuilderPlan} from "./native-append.mjs";
+import {nativeSequenceBuilderPlan} from "./native-owned-sequence.mjs";
 import {nativeExpressionObjectHash,mapNativeExpressionGraph,nativeExpressionReferenceStats} from "./native-expression-graph.mjs";
-import {composeNativeTotalCalls} from "./native-link.mjs";
+import {composeNativeTotalCalls} from "./native-codegen.mjs";
 import {nativeComponentIndex} from "./native-components.mjs";
 import {nativeFoldAbsorption} from "./native-semantics.mjs";
 

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { compileNative } from "./native-language.mjs";
 import { compileNativeRecordBuffer } from "./native-record-buffer.mjs";
-import { linearRefutationSchema } from "./native-linear-certificate.mjs";
+import { linearRefutationSchema } from "./native-condition-opt.mjs";
 
 // Optional transport/packing bridge. Boolean decomposition and arithmetic verdicts
 // execute in GS; neither packing nor this wrapper is source/formula authentication.

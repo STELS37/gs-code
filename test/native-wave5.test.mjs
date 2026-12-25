@@ -4,7 +4,7 @@ import {readFileSync} from "node:fs";
 import {execFileSync} from "node:child_process";
 import {diagnoseAnyNativeSource,sliceNativeSource} from "../src/native-unified.mjs";
 import {verifyNative} from "../src/native-proof.mjs";
-import {buildModuleSymbolIndex} from "../src/native-module-resolver.mjs";
+import {buildModuleSymbolIndex} from "../src/native-unified.mjs";
 
 test("WP auto-repair synthesizes missing preconditions for broken state ops and proves repaired model natively",async()=>{
   const broken=`

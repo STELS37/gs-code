@@ -5,10 +5,10 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {execFileSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
-import {Client} from "./helpers/mcp-elf-client.mjs";
-import {StdioClientTransport} from "./helpers/mcp-elf-client.mjs";
+import {Client} from "../src/zero-dep-mcp-client.mjs";
+import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 import {openEvolutionStore} from "../src/evolution.mjs";
-import {buildCommunityAssessment} from "../src/evolution-agenda.mjs";
+import {buildCommunityAssessment} from "../src/evolution.mjs";
 import {observationMeasurement,selectKnowledgeQuality} from "../src/evolution.mjs";
 
 function workspace(t){

@@ -9,7 +9,7 @@ import {verifyNativeLinuxRegions} from "./native-machine-linux-regions-verify.mj
 import {typedRecordCoordinate} from "./native-exact-layout.mjs";
 import {hasFixedCoordinates as fixedCoordinates,coordinates,projection,pathKey,projectFixedNativeNode,NativeFixedProjectionUnsupported} from "./native-fixed-projection.mjs";
 import {nativeRecordFields,nativeChoiceCases,nativeRecordType} from "./native-values.mjs";
-import {nativeSequenceBuilderPlan,nativeConcatBuilderPlan} from "./native-append.mjs";
+import {nativeSequenceBuilderPlan,nativeConcatBuilderPlan} from "./native-owned-sequence.mjs";
 import {exactValueType as collectionValue,exactSequenceElement as sequenceElement,fixedExactShape,magnitudeBits as bitLength,exactLimbCount as limbCount,exactArgumentShape,exactSequenceShape,exactRecordShape,exactChoiceShape,emptyExactShape,mergeExactShapes,exactValueCapacities,exactCompactPlan,compactExactInputType,compactAggregateCount,packExactValue,unpackExactValue,physicalExtent,own,ExactArenaCapacityError} from "./native-exact-layout.mjs";
 import {machineValueArena} from "./native-machine-storage.mjs";
 import {machineDemandSchedule} from "./native-machine-schedule.mjs";

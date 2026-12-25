@@ -8,7 +8,7 @@ import {createHash} from "node:crypto";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {exportNativeProgramGraph} from "../src/native-program-codec.mjs";
 import {createNativeContextQuery} from "../src/native-context.mjs";
-import {verifyNativeContextMembership,nativeContextMembershipSchema} from "../src/native-context-membership.mjs";
+import {verifyNativeContextMembership,nativeContextMembershipSchema} from "../src/native-context.mjs";
 import {encodeNativeContextMembershipInput,nativeContextMembershipExecutableInput,createNativeContextMembershipRunner} from "../src/native-context-membership-machine.mjs";
 import {readContextMembershipProgram,compileContextMembershipWasm,compileContextMembershipExecutable} from "../scripts/build-native-context-membership.mjs";
 import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";

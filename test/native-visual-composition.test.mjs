@@ -8,7 +8,7 @@ import {parseNativeStateSource} from "../src/native-language.mjs";
 import {compileNativeApplicationModel} from "../src/native-projection.mjs";
 import {resolveNativeComposition} from "../src/native-visual-composition.mjs";
 import {createNativeApplication} from "../src/native-application.mjs";
-import {createNativeLocalAppSession} from "../src/native-app-session.mjs";
+import {createNativeLocalAppSession} from "../src/native-app-ui.mjs";
 import {createNativeTerminalSession} from "../src/native-app-ui.mjs";
 const classic=readFileSync(new URL("../examples/native-ledger-app.gs",import.meta.url),"utf8");
 const flow=readFileSync(new URL("../examples/native-ledger-flow.gs",import.meta.url),"utf8");

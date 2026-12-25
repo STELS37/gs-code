@@ -7,7 +7,7 @@ import {compileNativeTensor,createNativeTensorDenseAdmission,
   planNativeTensorLocalPlacement,prepareNativeTensorLocalPlacement,createNativeTensorMemo,serializeNativeTensorResult} from "./native-tensor.mjs";
 import {tensorBackendCapabilities,nativeTensorThreadBudget} from "./native-tensor-backend.mjs";
 import {tensorDispatchHost,configuredTensorDispatchPolicy,rankTensorDispatchTrials,replayTensorExecutionEvidence,tensorExecutionCaseId} from "./native-tensor-dispatch.mjs";
-import {configuredNativeExecutionKnowledge,nativeExecutionEnvironment} from "./native-execution-knowledge.mjs";
+import {configuredNativeExecutionKnowledge,nativeExecutionEnvironment} from "./native-tensor.mjs";
 import {nativeResources,createNativeResourcePool,quoteNativeWorkspace,reserveNativeWorkspace} from "./native-resources.mjs";
 import {createNativeWorkCoordinator} from "./native-work.mjs";
 

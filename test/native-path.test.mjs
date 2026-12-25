@@ -10,7 +10,7 @@ import {nativeFunctions as k,semanticHash} from "../scripts/legacy-archive/gener
 import {createNativeRasterSurface} from "../src/native-raster.mjs";
 import {createNativeRasterScene} from "../src/native-raster-bridge.mjs";
 import {createNativeApplication} from "../src/native-application.mjs";
-import {createNativeLocalAppSession} from "../src/native-app-session.mjs";
+import {createNativeLocalAppSession} from "../src/native-app-ui.mjs";
 import {createNativeTerminalSession} from "../src/native-app-ui.mjs";
 import {createNativeRendererProtocol} from "../src/native-app-desktop.mjs";
 const source=readFileSync(new URL("../examples/native-path-app.gs",import.meta.url),"utf8");

@@ -11,7 +11,7 @@ import {nativeExpressionTokenBuffer} from "./native-parser-graph.mjs";
 import {compileNativeLinuxFrontend} from "./native-machine-linux-frontend.mjs";
 import {verifyNativeLinuxFrontend} from "./native-machine-linux-frontend-verify.mjs";
 import {linuxExecutableDomain,lowerLinuxBoolReturn} from "./native-machine-linux.mjs";
-import {withCheckedNativeImageFile,withNativeImageDescriptor} from "./native-resident.mjs";
+import {withCheckedNativeImageFile,withNativeImageDescriptor} from "./native-deployment.mjs";
 import {nativeSourceCompilerModule,readSelfhostSource} from "./selfhost/modules.mjs";
 import {manifest as scalarLinkReceipt} from "../scripts/legacy-archive/generated/native-elf-scalar-link-linux.mjs";
 import {verifyNativeLinuxExecutable} from "./native-machine-linux-verify.mjs";

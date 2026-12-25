@@ -1,11 +1,9 @@
 import { openNativeGGUF, createNativeGGUFMatrixCache } from './native-tensor-gguf.mjs';
 import { bindNativeGGUFQwen4Wide } from './native-tensor-qwen4-wide.mjs';
-import { joinNativeTensorRows as joinRows, generateNativeLanguageSessionTokens, generateNativeLanguageSessionTokensAsync } from './native-language-model.mjs';
-import { createNativeLanguageDispatcher, planNativeLanguageSharedPrefixes } from './native-language-dispatch.mjs';
-import { createNativeLanguageStateGraph } from './native-language-state.mjs';
+import { joinNativeTensorRows as joinRows, generateNativeLanguageSessionTokens, generateNativeLanguageSessionTokensAsync, equalNativeTensorBits } from './native-language-model.mjs';
 import { tensorBackendCapabilities, nativeTensorThreadBudget, withNativeTensorThreadBudget } from './native-tensor-backend.mjs';
 import { configuredTensorDispatchPolicy, createTensorExecutionFeedback, tensorDispatchHost } from './native-tensor-dispatch.mjs';
-import { configuredNativeExecutionKnowledge, nativeExecutionEnvironment } from './native-execution-knowledge.mjs';
+import { configuredNativeExecutionKnowledge, nativeExecutionEnvironment } from './native-tensor.mjs';
 import { hashObject } from './snapshot.mjs';
 import { createNativeWorkCoordinator } from './native-work.mjs';
 import { compileNativeTensorRecurrent, createNativeTensorRecurrentSession, describeNativeTensorRecurrentSessions, stepNativeTensorRecurrentBatch, equalNativeTensorRecurrentStates } from './native-tensor-recurrent.mjs';
@@ -13,6 +11,7 @@ import { nativeResourceClient, nativeResources } from './native-resources.mjs';
 import { compileNativeTensorMoE, runNativeTensorMoE, evaluateNativeTensorMoERouter } from './native-tensor-moe.mjs';
 import { compileNativeTensorQSA, createNativeTensorQSASession, describeNativeTensorQSASessions, stepNativeTensorQSABatch, equalNativeTensorQSAStates } from './native-tensor-qsa.mjs';
 import { availableParallelism } from 'node:os';
+import { createHash } from 'node:crypto';
 
 // One file set and one content-addressed matrix cache for the Qwen4
 // components. Recurrent sessions own state, never resident model weights.
@@ -1009,4 +1008,425 @@ export function createNativePipelineFeedback({resources=nativeResources,feedback
     }finally{leave();}
   }
   return Object.freeze({run,runExact,enter,leave,invalidate,describe:()=>({...feedback.describe(),discarded,active,coordination:work.stats()})});
+}
+
+// --- Merged from src/native-tensor-qwen4.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R12) ---
+// One asynchronous admission queue over an existing transactional batch
+// executor. Neither batching nor transport changes the numeric contract.
+const _r12g1_fail=m=>{throw Error("GS language dispatch: "+m);};
+const _r12g1_size=n=>Number.isSafeInteger(n)&&n>=0,_r12g1_positive=n=>_r12g1_size(n)&&n>0;
+const abortError=()=>Object.assign(Error("GS language dispatch: request cancelled"),{name:"AbortError",code:"GS_REQUEST_CANCELLED"});
+// Compress common causal paths into maximal runs between branches and
+// endpoints. The root is an opaque, engine-proven state identity, not a
+// token hash or a context length. Never join equal suffixes of different
+// histories. Work is linear in the submitted token rows.
+export function planNativeLanguageSharedPrefixes(requests){
+  if(!Array.isArray(requests)||!requests.length)_r12g1_fail("invalid prefix requests");
+  const roots=new Map(),segments=[],paths=requests.map(()=>[]),terminal=new Set();
+  let logicalRows=0,evaluatedRows=0;
+  for(const [i,r] of requests.entries()){
+    if(r.root===undefined||!_r12g1_positive(r.tokens?.length))_r12g1_fail("invalid prefix request");
+    logicalRows+=r.tokens.length;
+    let group=roots.get(r.root);if(!group){group=[];roots.set(r.root,group);}
+    group.push(i);
+  }
+  const tasks=[];
+  function split(members,offset,parent){
+    const groups=new Map();
+    for(const i of members){
+      const tokens=requests[i].tokens;
+      if(offset===tokens.length){terminal.add(parent);continue;}
+      const token=tokens[offset];let group=groups.get(token);
+      if(!group){group=[];groups.set(token,group);}group.push(i);
+    }
+    for(const group of groups.values())tasks.push({members:group,offset,parent});
+  }
+  for(const members of roots.values())split(members,0,null);
+  for(let at=0;at<tasks.length;at++){
+    const {members,offset,parent}=tasks[at],rootIndex=members[0],first=requests[rootIndex].tokens;
+    let end=first.length;
+    for(let j=1;j<members.length;j++){
+      const tokens=requests[members[j]].tokens,limit=Math.min(end,tokens.length);
+      let p=offset+1;while(p<limit&&tokens[p]===first[p])p++;end=p;
+    }
+    const index=segments.length,tokens=first.slice(offset,end);
+    segments.push({rootIndex,parent,tokens,offset:evaluatedRows});
+    evaluatedRows+=tokens.length;
+    for(const i of members)paths[i].push(index);
+    split(members,end,index);
+  }
+  return {segments,paths,terminal,logicalRows,evaluatedRows,eliminatedRows:logicalRows-evaluatedRows,rootGroups:roots.size};
+}
+
+export function createNativeLanguageDispatcher({openSession,stepBatch,config,stopTokens=[],checkpointCache},{
+  maxBatchRequests=8,maxBatchTokens=128,maxOutputBytes=32*1024*1024,maxWaitMs=2,
+  maxQueuedRequests=256,maxQueuedTokens=config?.maxSequenceLength,reuseTransitions=false
+}={}){
+  if(typeof openSession!=="function"||typeof stepBatch!=="function"||!_r12g1_positive(config?.vocabSize)||!_r12g1_positive(config?.maxSequenceLength)||
+    ![maxBatchRequests,maxBatchTokens,maxOutputBytes,maxQueuedRequests,maxQueuedTokens].every(_r12g1_positive)||
+    !Number.isFinite(maxWaitMs)||maxWaitMs<0||maxWaitMs>2147483647||typeof reuseTransitions!=="boolean")_r12g1_fail("invalid configuration");
+  const c=Object.freeze({...config}),stops=[...stopTokens],owned=new WeakSet(),pending=new WeakMap();
+  let queue=[],queuedTokens=0,timer,immediate,closed=false,running=false,serial=0,
+    submitted=0,completed=0,failed=0,cancelled=0,waves=0,sharedWaves=0,sharedRequests=0,
+    totalRows=0,evaluatedRows=0,eliminatedRows=0,eliminatedLayerRows=0,evaluatedOutputRows=0,prefixSharedWaves=0,
+    transitionHits=0,transitionReusedRows=0,transitionOnlyWaves=0,
+    outputBytes=0,peakQueued=0,peakWaveRows=0,peakWaveRequests=0,peakWaveOutputBytes=0,
+    totalQueueMs=0,totalExecutionMs=0,sourceReadBytes=0,oversizedWaves=0;
+  const limits=Object.freeze({maxBatchRequests,maxBatchTokens,maxOutputBytes,maxWaitMs,maxQueuedRequests,maxQueuedTokens});
+  const now=()=>performance.now();
+  function describe(){return {schema:"gs-code/native-language-dispatch-v1",limits,closed,running,queuedRequests:queue.length,queuedTokens,
+    submitted,completed,failed,cancelled,waves,sharedWaves,sharedRequests,totalRows,evaluatedRows,eliminatedRows,
+    eliminatedLayerRows,evaluatedOutputRows,prefixSharedWaves,transitionHits,transitionReusedRows,transitionOnlyWaves,outputBytes,peakQueued,
+    peakWaveRows,peakWaveRequests,peakWaveOutputBytes,totalQueueMs,totalExecutionMs,sourceReadBytes,oversizedWaves,
+    accounting:"Wave output and row targets; excludes persistent model state, kernel workspace and OS cache. Oversized individual steps run alone."};}
+  function checkOwned(session){if(closed)_r12g1_fail("closed dispatcher");if(!owned.has(session))_r12g1_fail("unknown session");}
+  function open(){if(closed)_r12g1_fail("closed dispatcher");const s=openSession();owned.add(s);return s;}
+  function fork(session,options){checkOwned(session);if(pending.has(session))_r12g1_fail("session has a pending step");const s=session.fork(options);owned.add(s);return s;}
+  function clearTimer(){
+    if(timer!==undefined){clearTimeout(timer);timer=undefined;}
+    if(immediate!==undefined){clearImmediate(immediate);immediate=undefined;}
+  }
+  function settle(job,error,result){
+    if(job.done)return;
+    job.done=true;pending.delete(job.session);job.signal?.removeEventListener("abort",job.abort);
+    if(error){if(error.code==="GS_REQUEST_CANCELLED")cancelled++;else failed++;job.reject(error);}
+    else{completed++;job.resolve(result);}
+  }
+  function remove(job){
+    const i=queue.indexOf(job);
+    if(i<0)return false;
+    queue.splice(i,1);queuedTokens-=job.tokens.length;return true;
+  }
+  function selection(){
+    if(!queue.length)return [];
+    const first=queue[0],group=[first];let rows=first.tokens.length,bytes=first.bytes;
+    if(rows>maxBatchTokens||bytes>maxOutputBytes)return group;
+    for(let i=1;i<queue.length&&group.length<maxBatchRequests;i++){
+      const j=queue[i];if(j.key!==first.key)continue;
+      if(rows+j.tokens.length>maxBatchTokens||bytes+j.bytes>maxOutputBytes)break;
+      rows+=j.tokens.length;bytes+=j.bytes;group.push(j);
+    }
+    return group;
+  }
+  function schedule(){
+    if(running||closed||!queue.length){if(!queue.length||closed)clearTimer();return;}
+    const group=selection(),rows=group.reduce((n,j)=>n+j.tokens.length,0),bytes=group.reduce((n,j)=>n+j.bytes,0),
+      delay=Math.max(0,queue[0].queuedAt+maxWaitMs-now());
+    if(group.length>=maxBatchRequests||rows>=maxBatchTokens||bytes>=maxOutputBytes||delay===0){
+      if(immediate===undefined){clearTimer();immediate=setImmediate(()=>{immediate=undefined;drain();});}
+    }else if(timer===undefined&&immediate===undefined)timer=setTimeout(()=>{timer=undefined;drain();},Math.ceil(delay));
+  }
+  function drain(){
+    if(closed||running||!queue.length)return;
+    clearTimer();running=true;
+    const group=selection(),started=now(),valid=[];
+    for(const job of group){
+      remove(job);
+      try{
+        if(job.signal?.aborted)throw abortError();
+        const state=job.session.describe();
+        if(state.revision!==job.revision)_r12g1_fail("stale revision");
+        if(state.length+job.tokens.length>c.maxSequenceLength)_r12g1_fail("context length exceeded");
+        valid.push(job);
+      }catch(error){settle(job,error);}
+    }
+    try{
+      if(valid.length){
+        const wave=++serial,rows=valid.reduce((n,j)=>n+j.tokens.length,0),bytes=valid.reduce((n,j)=>n+j.bytes,0);
+        waves++;if(valid.length>1){sharedWaves++;sharedRequests+=valid.length;}
+        if(rows>maxBatchTokens||bytes>maxOutputBytes)oversizedWaves++;
+        peakWaveRows=Math.max(peakWaveRows,rows);peakWaveRequests=Math.max(peakWaveRequests,valid.length);
+        peakWaveOutputBytes=Math.max(peakWaveOutputBytes,bytes);
+        const begin=now(),batch=stepBatch(valid.map(j=>({session:j.session,tokens:j.tokens,expectedRevision:j.revision})),valid[0].options),
+          elapsed=now()-begin;
+        if(!Array.isArray(batch.results)||batch.results.length!==valid.length)_r12g1_fail("invalid batch result coverage");
+        const sharing=batch.metrics?.prefixSharing,transition=batch.metrics?.transitionReuse,physicalRows=sharing?.evaluatedRows??rows,
+          physicalOutputs=sharing?.evaluatedOutputRows??bytes/(c.vocabSize*4);
+        totalExecutionMs+=elapsed;totalRows+=rows;evaluatedRows+=physicalRows;eliminatedRows+=rows-physicalRows;
+        eliminatedLayerRows+=sharing?.eliminatedLayerRows??0;evaluatedOutputRows+=physicalOutputs;
+        if((sharing?.eliminatedRows??0)>(transition?.reusedTokens??0))prefixSharedWaves++;
+        transitionHits+=transition?.hits??0;transitionReusedRows+=transition?.reusedTokens??0;
+        if(transition?.hits&&!physicalRows)transitionOnlyWaves++;
+        outputBytes+=bytes;sourceReadBytes+=batch.metrics?.placement?.readBytes??0;
+        for(const [i,job] of valid.entries()){
+          const result=batch.results[i],queueMs=Math.max(0,started-job.queuedAt);
+          totalQueueMs+=queueMs;
+          // Shared wave costs are reported once by the dispatcher. A
+          // member receipt does not pretend that all weight reads belong
+          // to that member; wave ID identifies the common execution.
+          settle(job,null,{...result,metrics:{...result.metrics,dispatch:{wave,requests:valid.length,rows,evaluatedRows:physicalRows,eliminatedRows:rows-physicalRows,
+            evaluatedOutputRows:physicalOutputs,outputBytes:bytes,queueMs,executionMs:elapsed,...(sharing?{prefixSharing:structuredClone(sharing)}:{}),
+            ...(transition?{transitionReuse:structuredClone(transition)}:{})}}});
+        }
+      }
+    }catch(error){for(const job of valid)settle(job,error);}
+    finally{running=false;schedule();}
+  }
+  function step(session,tokens,{backend="auto",groupTokens=true,logits="last",tileColumns=8192,expectedRevision,reuseTransitions:reuse=reuseTransitions,signal}={}){
+    return new Promise((resolve,reject)=>{
+      checkOwned(session);
+      if(pending.has(session))_r12g1_fail("session has a pending step");
+      if(signal?.aborted)throw abortError();
+      if(signal!==undefined&&(typeof signal.addEventListener!=="function"||typeof signal.removeEventListener!=="function"))_r12g1_fail("invalid cancellation signal");
+      if(!(Array.isArray(tokens)||tokens instanceof Uint32Array)||!tokens.length)_r12g1_fail("invalid token IDs");
+      const ids=Array.from(tokens);
+      if(!ids.every(t=>_r12g1_size(t)&&t<c.vocabSize))_r12g1_fail("invalid token IDs");
+      const state=session.describe(),revision=expectedRevision??state.revision;
+      if(!_r12g1_size(revision)||revision!==state.revision)_r12g1_fail("stale revision");
+      if(state.length+tokens.length>c.maxSequenceLength)_r12g1_fail("context length exceeded");
+      if(typeof backend!=="string"||typeof groupTokens!=="boolean"||!["last","all"].includes(logits)||!_r12g1_positive(tileColumns)||typeof reuse!=="boolean")_r12g1_fail("invalid step options");
+      const bytes=(logits==="last"?1:tokens.length)*c.vocabSize*4;
+      if(!_r12g1_positive(bytes)||queue.length>=maxQueuedRequests||queuedTokens+tokens.length>maxQueuedTokens)_r12g1_fail("queue capacity exceeded");
+      const options={backend,groupTokens,logits,tileColumns,reuseTransitions:reuse},key=JSON.stringify(options),job={session,tokens:Uint32Array.from(ids),revision,
+        signal,options,key,bytes,queuedAt:now(),resolve,reject,done:false};
+      job.abort=()=>{if(remove(job)){settle(job,abortError());schedule();}};
+      signal?.addEventListener("abort",job.abort,{once:true});
+      pending.set(session,job);queue.push(job);queuedTokens+=job.tokens.length;
+      submitted++;peakQueued=Math.max(peakQueued,queue.length);
+      schedule();
+    });
+  }
+  function release(session){
+    checkOwned(session);const job=pending.get(session);
+    if(job&&remove(job))settle(job,abortError());
+    owned.delete(session);schedule();
+  }
+  async function generate(prompt,{maxNewTokens=32,stopTokens=stops,backend="auto",groupTokens=true,tileColumns=8192,reusePrefix=false,reuseTransitions:reuse=reusePrefix&&reuseTransitions,signal}={}){
+    if(signal?.aborted)throw abortError();
+    const session=open(),dispatch={waves:0,sharedWaves:0,queueMs:0,executionMs:0,transitionHits:0,transitionReusedRows:0};
+    const facade={describe:()=>session.describe(),
+      fork:()=>session.fork(),
+      restore:saved=>{checkOwned(session);if(signal?.aborted)throw abortError();return session.restore(saved);},
+      stepAsync:async(tokens,options)=>{
+      const result=await step(session,tokens,{...options,reuseTransitions:reuse,signal}),d=result.metrics.dispatch;
+      dispatch.waves++;if(d.requests>1)dispatch.sharedWaves++;
+      dispatch.queueMs+=d.queueMs;dispatch.executionMs+=d.executionMs;
+      if(result.metrics.transitionReuse){dispatch.transitionHits++;dispatch.transitionReusedRows+=result.metrics.transitionReuse.reusedTokens;}
+      return result;
+    }};
+    try{
+      const result=await generateNativeLanguageSessionTokensAsync(facade,c,prompt,{maxNewTokens,stopTokens,
+        ...(reusePrefix&&checkpointCache?{checkpointCache}:{}),stepOptions:{backend,groupTokens,tileColumns}});
+      if(signal?.aborted)throw abortError();
+      return {...result,metrics:{...result.metrics,dispatch}};
+    }finally{if(!closed)release(session);}
+  }
+  function close(){
+    if(closed)return;
+    closed=true;clearTimer();
+    for(const j of queue)settle(j,abortError());
+    queue=[];queuedTokens=0;
+  }
+  return Object.freeze({open,fork,step,generate,release,describe,close});
+}
+
+// --- Merged from src/native-tensor-qwen4.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R12) ---
+// Model-local canonical causal addresses and weak materializations.
+// A history is a persistent sequence of compact token runs. Incremental
+// digests only locate candidates; exact token comparison proves equality.
+// Different numerical states at the same address remain distinct.
+const _r12g2_fail=m=>{throw Error("GS language state graph: "+m);};
+export function createNativeLanguageStateGraph({empty,equivalent,resources=nativeResources,transitionCapacityBytes=16*1024*1024}){
+  if(!Array.isArray(empty)||typeof equivalent!=="function"||!Number.isSafeInteger(transitionCapacityBytes)||transitionCapacityBytes<0)
+    _r12g2_fail("invalid state graph");
+  const histories=new Map(),materializations=new WeakMap(),owned=new WeakSet(),pathData=new WeakMap(),advances=new WeakMap();
+  let pathsCreated=1,pathsUnified=0,pathComparisons=0,pathComparisonNs=0,
+    materializationsCreated=1,unified=0,comparisons=0,comparisonNs=0,distinctVariants=0,
+    pathEntries=0,stateEntries=0,tokenBytes=0;
+  // Weak indexes never keep tensor payloads alive. Finalizers remove
+  // only their own entry, even if a replacement has since been installed.
+  function remove({map,key,ref,kind,bucket,bytes}){
+    if(map.get(key)!==ref)return;
+    map.delete(key);
+    if(kind==="path"){
+      pathEntries--;tokenBytes-=bytes;
+      if(!map.size&&histories.get(bucket)===map)histories.delete(bucket);
+    }else stateEntries--;
+  }
+  const cleanup=new FinalizationRegistry(remove);
+  function track(map,key,value,kind,bucket,bytes=0){
+    const ref=new WeakRef(value);
+    map.set(key,ref);
+    if(kind==="path"){pathEntries++;tokenBytes+=bytes;}else stateEntries++;
+    cleanup.register(value,{map,key,ref,kind,bucket,bytes},ref);
+  }
+  function node(path,payload,id){
+    const result=Object.freeze({id,path,length:path.length,states:Object.freeze(payload)});
+    owned.add(result);return result;
+  }
+  const emptyPath=Object.freeze({length:0});
+  pathData.set(emptyPath,{id:0,hash:createHash("sha256").update("GS language causal tokens v1\0")});
+  const root=node(emptyPath,empty,0);
+  // Compare backward across different run boundaries. A shared ancestor
+  // proves the entire remaining prefix in constant time.
+  function samePath(a,b){
+    if(a.length!==b.length)return false;
+    let x=pathData.get(a),y=pathData.get(b),ai=x.segment?.length??0,bi=y.segment?.length??0;
+    while(a.length&&b.length){
+      if(a===b&&ai===bi)return true;
+      const n=Math.min(ai,bi);
+      if(!equalNativeTensorBits(x.segment,y.segment,ai-n,bi-n,n))return false;
+      ai-=n;bi-=n;
+      if(!ai){a=x.parent;x=pathData.get(a);ai=x.segment?.length??0;}
+      if(!bi){b=y.parent;y=pathData.get(b);bi=y.segment?.length??0;}
+    }
+    return a===emptyPath&&b===emptyPath;
+  }
+  function certifyAdvance(parent,path){
+    let destinations=advances.get(parent);
+    if(!destinations){destinations=new WeakSet();advances.set(parent,destinations);}
+    destinations.add(path);return path;
+  }
+  function advance(parent,tokens){
+    if(!owned.has(parent)||!tokens?.length||!Number.isSafeInteger(parent.length+tokens.length))_r12g2_fail("invalid causal transition");
+    const segment=Uint32Array.from(tokens,t=>{
+      if(!Number.isSafeInteger(t)||t<0||t>0xffffffff)_r12g2_fail("invalid token edge");
+      return t;
+    }),hash=pathData.get(parent.path).hash.copy();
+    // Process-local lookup; the exact u32 comparison is independent
+    // of the digest and of how callers partition the token stream.
+    hash.update(Buffer.from(segment.buffer,segment.byteOffset,segment.byteLength));
+    const length=parent.length+segment.length,key=length+":"+hash.copy().digest("hex"),
+      proposed=Object.freeze({length});
+    pathData.set(proposed,{id:pathsCreated,parent:parent.path,segment,hash});
+    let map=histories.get(key);
+    if(map){
+      for(const [id,ref] of map){
+        const candidate=ref.deref();
+        if(!candidate)continue; // finalizer owns metadata reclamation
+        const started=performance.now();pathComparisons++;
+        const equal=samePath(proposed,candidate);
+        pathComparisonNs+=(performance.now()-started)*1e6;
+        if(equal){pathsUnified++;return certifyAdvance(parent,candidate);}
+      }
+    }else{map=new Map();histories.set(key,map);}
+    track(map,pathsCreated++,proposed,"path",key,segment.byteLength);return certifyAdvance(parent,proposed);
+  }
+  function intern(path,states){
+    if(!pathData.has(path)||!Array.isArray(states)||states.length!==root.states.length)_r12g2_fail("invalid materialization");
+    if(path===emptyPath){
+      if(states===root.states||equivalent(states,root.states))return root;
+      _r12g2_fail("inconsistent empty materialization");
+    }
+    let map=materializations.get(path);if(!map){map=new Map();materializations.set(path,map);}
+    let variants=0;
+    for(const [key,ref] of map){
+      const candidate=ref.deref();
+      if(!candidate){
+        cleanup.unregister(ref);remove({map,key,ref,kind:"state"});continue;
+      }
+      variants++;
+      const started=performance.now();comparisons++;
+      const equal=states===candidate.states||equivalent(states,candidate.states);
+      comparisonNs+=(performance.now()-started)*1e6;
+      if(equal){unified++;return candidate;}
+    }
+    if(variants)distinctVariants++;
+    const result=node(path,states,materializationsCreated++);
+    track(map,result.id,result,"state");return result;
+  }
+  // Transition receipts own only detached output payload. Their endpoints
+  // are weak: the graph never becomes a second cache of model state.
+  const transitions=new Map(),conflicted=new WeakMap();
+  function conflicts(parent,path){
+    let paths=conflicted.get(parent);if(!paths){paths=new WeakMap();conflicted.set(parent,paths);}
+    let scopes=paths.get(path);if(!scopes){scopes=new Set();paths.set(path,scopes);}
+    return scopes;
+  }
+  let transitionClient,transitionBytes=0,transitionHits=0,transitionMisses=0,transitionStores=0,
+    transitionEvictions=0,transitionReclaimedBytes=0,transitionConflictCount=0,closed=false;
+  const edgeCleanup=new FinalizationRegistry(({key,record})=>{
+    if(transitions.get(key)!==record)return;
+    removeTransition(key);transitionClient?.update(transitionBytes);
+  });
+  function removeTransition(key){
+    const r=transitions.get(key);if(!r)return;
+    transitions.delete(key);edgeCleanup.unregister(r.sourceToken);edgeCleanup.unregister(r.targetToken);
+    transitionBytes-=r.bytes;transitionEvictions++;
+  }
+  function reclaimTransitions(target){
+    const before=transitionBytes;
+    while(transitionBytes>target&&transitions.size)removeTransition(transitions.keys().next().value);
+    transitionReclaimedBytes+=before-transitionBytes;return transitionBytes;
+  }
+  function edgeKey(parent,path,scope){
+    if(!owned.has(parent)||!advances.get(parent)?.has(path)||typeof scope!=="string")_r12g2_fail("invalid transition identity");
+    return JSON.stringify([parent.id,pathData.get(path).id,scope]);
+  }
+  function findTransition(parent,path,scope,rows){
+    if(rows!==1&&rows!==path.length-parent.length)_r12g2_fail("invalid transition output demand");
+    const key=edgeKey(parent,path,scope),r=transitions.get(key),target=r?.target.deref();
+    if(closed||!transitionCapacityBytes||conflicted.get(parent)?.get(path)?.has(scope)){transitionMisses++;return;}
+    if(r&&(!target||r.source.deref()!==parent)){
+      removeTransition(key);transitionClient?.update(transitionBytes);
+    }
+    if(!target||r.source.deref()!==parent||r.rows<rows){transitionMisses++;return;}
+    const started=performance.now(),data=r.data.slice((r.rows-rows)*r.vocab),routing=r.routing.map(l=>({
+      layer:l.layer,routing:{ids:l.routing.ids.slice(),weights:l.routing.weights.slice(),shape:l.routing.shape.slice()},
+      metrics:{reused:true,tokens:0}}));
+    transitions.delete(key);transitions.set(key,r);transitionHits++;
+    transitionClient.run(()=>transitionClient.observe(Math.max(0,r.computeNs-(performance.now()-started)*1e6)));
+    return {node:target,data,shape:[rows,r.vocab],perLayer:routing};
+  }
+  function rememberTransition(parent,path,scope,target,result,{computeNs=0}={}){
+    const key=edgeKey(parent,path,scope);
+    if(closed||!transitionCapacityBytes||conflicted.get(parent)?.get(path)?.has(scope))return false;
+    if(!owned.has(target)||target.path!==path||target.length<=parent.length)_r12g2_fail("invalid transition target");
+    const rows=result.shape?.[0],vocab=result.shape?.[1],data=result.data,
+      routing=result.metrics?.perLayer??[];
+    if(!Number.isSafeInteger(rows)||rows<1||!Number.isSafeInteger(vocab)||vocab<1||
+      !(data instanceof Float32Array)||data.length!==rows*vocab||!Number.isFinite(computeNs)||computeNs<0||
+      !Array.isArray(routing)||routing.some(l=>!ArrayBuffer.isView(l.routing?.ids)||!(l.routing?.weights instanceof Float32Array)||!Array.isArray(l.routing?.shape)))
+      _r12g2_fail("invalid transition receipt");
+    if(rows!==1&&rows!==target.length-parent.length)_r12g2_fail("invalid transition output extent");
+    // A route's finite ordered contractions are replayable independently
+    // of batch composition. Do not move exceptional outputs into that
+    // equivalence class.
+    const prior=transitions.get(key),previousTarget=prior?.target.deref();
+    if(!data.every(Number.isFinite)||routing.some(l=>!l.routing.weights.every(Number.isFinite))){
+      if(previousTarget){conflicts(parent,path).add(scope);removeTransition(key);transitionClient?.update(transitionBytes);transitionConflictCount++;}
+      return false;
+    }
+    if(prior&&previousTarget){
+      const n=Math.min(rows,prior.rows)*vocab;
+      if(previousTarget!==target||prior.vocab!==vocab||
+        !equalNativeTensorBits(prior.data,data,prior.data.length-n,data.length-n,n)||
+        prior.routing.length!==routing.length||routing.some((l,i)=>{
+          const p=prior.routing[i];return p.layer!==l.layer||p.routing.shape.length!==l.routing.shape.length||
+            p.routing.shape.some((n,j)=>n!==l.routing.shape[j])||!equalNativeTensorBits(p.routing.ids,l.routing.ids)||
+            !equalNativeTensorBits(p.routing.weights,l.routing.weights);
+        })){
+        conflicts(parent,path).add(scope);removeTransition(key);transitionClient?.update(transitionBytes);transitionConflictCount++;return false;
+      }
+      if(prior.rows>=rows)return true;
+    }
+    const bytes=data.byteLength+routing.reduce((n,l)=>n+l.routing.ids.byteLength+l.routing.weights.byteLength+128,0)+256+key.length*2,
+      budget=resources===false?transitionCapacityBytes:Math.min(transitionCapacityBytes,resources.budget());
+    if(bytes>budget)return false;
+    transitionClient??=nativeResourceClient(resources,"language-transitions",reclaimTransitions);
+    const record={source:new WeakRef(parent),target:new WeakRef(target),sourceToken:{},targetToken:{},rows,vocab,bytes,computeNs,
+      data:data.slice(),routing:routing.map(l=>({layer:l.layer,routing:{ids:l.routing.ids.slice(),weights:l.routing.weights.slice(),shape:l.routing.shape.slice()}}))};
+    transitionClient.run(()=>{
+      if(prior)removeTransition(key);
+      reclaimTransitions(budget-bytes);
+      transitions.set(key,record);transitionBytes+=bytes;transitionStores++;
+      edgeCleanup.register(parent,{key,record},record.sourceToken);
+      edgeCleanup.register(target,{key,record},record.targetToken);
+      transitionClient.update(transitionBytes);transitionClient.observe(computeNs);
+    });
+    return transitions.get(key)===record;
+  }
+  function close(){
+    if(closed)return;closed=true;reclaimTransitions(0);transitionClient?.close();
+  }
+  function describe(){
+    return {schema:"gs-code/native-language-state-graph-v1",pathsCreated,pathsUnified,pathComparisons,pathComparisonNs,
+      materializationsCreated,unifiedMaterializations:unified,distinctVariants,comparisons,comparisonNs,
+      weakPathEntries:pathEntries,weakStateEntries:stateEntries,historyTokenBytes:tokenBytes,
+      transitions:{entries:transitions.size,estimatedBytes:transitionBytes,capacityBytes:transitionCapacityBytes,
+        hits:transitionHits,misses:transitionMisses,stores:transitionStores,evictions:transitionEvictions,
+        reclaimedBytes:transitionReclaimedBytes,conflicts:transitionConflictCount,retainedStateBytes:0},
+      accounting:"Weak index entries and compact history runs may include dead objects until collection; state payload is owned by live cursors or retained checkpoints. JS/hash metadata is not included in token bytes."};
+  }
+  return Object.freeze({root,advance,intern,findTransition,rememberTransition,describe,close});
 }

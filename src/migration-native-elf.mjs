@@ -10,7 +10,7 @@ import { mapNativeExpressionGraph } from "./native-expression-graph.mjs";
 import { createNativeEditSession } from "./native-edit-session.mjs";
 import { compileNativeLinuxExecutable } from "./native-machine-linux.mjs";
 import { verifyNativeLinuxExecutable } from "./native-machine-linux-verify.mjs";
-import { openCheckedResident } from "./native-resident.mjs";
+import { openCheckedResident } from "./native-deployment.mjs";
 import { isMigrationPythonFile, lowerPythonMigration } from "./adapters/python-migration.mjs";
 import { isMigrationTypeScriptFile, parseTypeScriptMigration, typeScriptMigrationFunctions, createTypeScriptMigrationWorkspace, lowerTypeScriptClosure, renderTypeScriptClosure, transpileTypeScriptClosure, typeScriptVersion } from "./adapters/typescript-migration.mjs";
 import { lowerZeroTsFunction, parseZeroTs, transpileZeroTs } from "./adapters/typescript-zero-frontend.mjs";

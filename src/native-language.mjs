@@ -8,7 +8,7 @@ import { countedRecurrence, countedFoldRecurrence, executeStateRecurrence } from
 import { nativePolynomialDemandPlan, createNativePolynomialAdmission, admitNativePolynomialOperand, executeNativePolynomialDemand } from './native-polynomial-demand.mjs';
 import { recurrencePolynomialTerms, termExpression } from './native-recurrence.mjs';
 import { nativeConstructiveResults, nativeDefaultExpression, nativePointwiseEquation } from './native-constructive.mjs';
-import { nativeSequenceBuilderPlan, executeNativeAppend } from './native-append.mjs';
+import { nativeSequenceBuilderPlan, executeNativeAppend } from './native-owned-sequence.mjs';
 import { tryNativeOwnedRegion } from './native-owned-sequence.mjs';
 import { lexNative, lexNativeRevision } from './native-lexer.mjs';
 import { createNativeExpressionParser } from './native-parser.mjs';

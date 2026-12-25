@@ -1,5 +1,5 @@
 import { createNativeIntegerBasis, isNativeArithmeticRegion } from './native-polynomial.mjs';
-import { integerSquareRoot } from './native-quadratic.mjs';
+import { integerSquareRoot } from './native-polynomial.mjs';
 import { nativeDependencies } from './native-language.mjs';
 import { mapNativeExpressionGraph, encodeNativeExpressionGraph, shareNativeExpressionRoots, nativeExpressionObjectHash } from './native-expression-graph.mjs';
 import { nativeArithmeticCostModel } from './native-arithmetic-cost.mjs';

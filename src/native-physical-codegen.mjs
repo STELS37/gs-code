@@ -1,19 +1,19 @@
 import { createHash } from 'node:crypto';
 import { compileNativePhysical, executePhysical, createPhysicalState, physicalDependencies, physicalMemory, physicalArguments, physicalWord, runNativePhysical, physicalEffectsAuthorized } from './native-physical.mjs';
-import { addressExpression, physicalCellExtent, addressKey, addressRelation, addressDependencies, physicalAddressCell, addressBounds, physicalValueKey, createPhysicalAddressResolver, evaluateAddress } from './native-physical-address.mjs';
+import { addressExpression, physicalCellExtent, addressKey, addressRelation, addressDependencies, physicalAddressCell, addressBounds, physicalValueKey, createPhysicalAddressResolver, evaluateAddress } from './native-physical.mjs';
 import { planNativeArithmetic } from './native-arithmetic-opt.mjs';
 import { machineTarget, MachineLoweringUnsupported, machinePolynomial, polynomialIdentity } from './native-machine-domain.mjs';
 import { machineStorage } from './native-machine-storage.mjs';
 import { thumbConstant, thumbMove, prepareThumbArithmetic, emitThumbArithmetic, emitThumbStackAccess, finishThumbFrame, createRiscvEmitter, prepareRiscvArithmetic, createX86Emitter, prepareX86Arithmetic } from './native-machine-selfhost.mjs';
 import { decodeRiscv, decodeThumb, decodeNativeMachine } from './native-machine-verify.mjs';
 import { machineAssembly } from './native-machine-control-codegen.mjs';
-import { mps2An385, machineMemoryAuthorityHash, machineMemoryAuthorityCovers } from './native-machine-memory.mjs';
+import { mps2An385, machineMemoryAuthorityHash, machineMemoryAuthorityCovers } from './native-machine-verify.mjs';
 import { hashObject } from './snapshot.mjs';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { verifyEffectComponents, planEffectWaves, verifyEffectWaves, planEffectComponents, NativeEffectAuthorityError } from './native-effect-schedule.mjs';
+import { verifyEffectComponents, planEffectWaves, verifyEffectWaves, planEffectComponents, NativeEffectAuthorityError } from './native-state.mjs';
 
 // Target extraction from the physical SSA graph. Hardware-specific encoders
 // share the same graph, liveness allocator and semantic effect checker.

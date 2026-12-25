@@ -6,7 +6,7 @@ import {join} from "node:path";
 import {spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
 import {createNativeFormulaChecker,packLinearFormula,encodeFormulaCheckerRequest,formulaCheckerProgram,compileFormulaCheckerWasm} from "../src/native-formula-checker.mjs";
-import {checkLinearRefutation} from "../src/native-linear-certificate.mjs";
+import {checkLinearRefutation} from "../src/native-condition-opt.mjs";
 import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
 import {buildFormulaCheckerArtifacts,formulaCheckerLinuxOptions} from "../scripts/build-native-formula-checker.mjs";
 import {generatedFormulaCases,splitCase,unitCase,orderingCase,randomStream} from "../integration/native-formula-checker/cases.mjs";

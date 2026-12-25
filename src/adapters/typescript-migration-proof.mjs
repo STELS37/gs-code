@@ -6,7 +6,7 @@
 // or its return analysis, and requires ZERO external npm packages.
 import {validateNativeProgram,nativeFunctionTotal} from "../native-language.mjs";
 import {createNativeVerifier} from "../native-proof.mjs";
-import {inlineNativeTotalEntry} from "../native-link.mjs";
+import {inlineNativeTotalEntry} from "../native-codegen.mjs";
 import {nativeGraphSchema} from "../native-program-codec.mjs";
 import {mapNativeExpressionGraph} from "../native-expression-graph.mjs";
 

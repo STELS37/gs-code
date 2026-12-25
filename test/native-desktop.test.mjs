@@ -5,7 +5,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {createNativeApplication} from "../src/native-application.mjs";
 import {createNativeRendererProtocol} from "../src/native-app-desktop.mjs";
-import {createNativeLocalAppSession} from "../src/native-app-session.mjs";
+import {createNativeLocalAppSession} from "../src/native-app-ui.mjs";
 
 const model=readFileSync(new URL("../examples/native-ledger-app.gs",import.meta.url),"utf8");
 const initial={balance:"120000",savings:"80000",frozen:false};

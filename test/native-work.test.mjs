@@ -396,7 +396,7 @@ test("waiting on a formula claim refreshes evidence, but cannot turn invalid evi
   const {createNativeVerifier,verifyNativeCertificate}=await import(proofURL);
   const {createLinearAlgebra}=await import("../src/native-linear.mjs");
   const {nativeFormulaKey,nativeKnowledgeSchema}=await import("../src/native-knowledge.mjs");
-  const {linearRefutationSchema}=await import("../src/native-linear-certificate.mjs");
+  const {linearRefutationSchema}=await import("../src/native-condition-opt.mjs");
   const params=Array.from({length:width},(_,i)=>({name:"$"+i,type:"int"})),a=createLinearAlgebra(params);
   const xs=params.map(p=>a.variable(p.type,p.name)),limit=a.constant("int",10n);
   const pre=a.and(...xs.slice(1).map((x,i)=>a.binary("lte",xs[i],x)),a.binary("lte",xs.at(-1),limit));

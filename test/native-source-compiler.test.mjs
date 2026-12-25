@@ -14,7 +14,7 @@ import {linuxExecutableDomain} from "../src/native-machine-linux.mjs";
 import {packNativeMachineArguments,nativeMachineOutputLayout} from "../src/native-machine-domain.mjs";
 import {typedRecordCoordinate} from "../src/native-exact-layout.mjs";
 import {parseNativeExpressionGraph} from "../src/native-parser-graph.mjs";
-import {linkNativeLinuxScalar} from "../src/native-machine-linux-container.mjs";
+import {linkNativeLinuxScalar} from "../src/native-machine-linux.mjs";
 import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
 import {selfhostModules,readSelfhostSource,nativeSourceCommandModule} from "../src/selfhost/modules.mjs";
 import {compileNativeLinuxSourceScalar,NativeSourceProjectionUnsupported,compileNativeSourceInventory,decodeNativeSourceInventory} from "../src/native-machine-linux-source.mjs";

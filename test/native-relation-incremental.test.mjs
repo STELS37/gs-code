@@ -4,7 +4,7 @@ import {readFileSync,mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {createNativeRelations} from "../src/native-relations.mjs";
-import {openNativeRelationsStore} from "../src/native-relations-store.mjs";
+import {openNativeRelationsStore} from "../src/native-relations.mjs";
 const model=readFileSync(new URL("../examples/native-logistics-relations.gs",import.meta.url),"utf8");
 const initial={orders:[{id:1,customer:"A",revenue:100,completed:true},{id:2,customer:"B",revenue:80,completed:true}],
   expenses:[{id:11,order_id:1,amount:30},{id:22,order_id:2,amount:5}]};

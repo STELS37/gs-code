@@ -59,7 +59,7 @@ export async function openNativeMappedIndexSearch({fileDescriptor,offset,rows,en
   try{
     const actual=fstatSync(lease,{bigint:true});
     if(actual.dev!==st.dev||actual.ino!==st.ino)throw new Error("GS mapped index descriptor changed");
-    mappedRuntime??=Promise.all([import("../scripts/legacy-archive/generated/native-index-search-linux.mjs"),import("./native-resident.mjs")])
+    mappedRuntime??=Promise.all([import("../scripts/legacy-archive/generated/native-index-search-linux.mjs"),import("./native-deployment.mjs")])
       .then(([{manifest},{openCheckedResident}])=>{
         if(manifest.semanticHash!==semanticHash||manifest.function!=="index_lookup_ordinal_compact"||
           manifest.input.fileRegion?.dynamic!==true||manifest.runtime.isolation?.kind!=="linux-seccomp-bpf")

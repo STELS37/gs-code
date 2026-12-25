@@ -1,12 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {createNativeViewportIndex,planNativeScrollSegment,createNativeDemandProjection} from "../src/native-viewport.mjs";
+import {createNativeViewportIndex,planNativeScrollSegment,createNativeDemandProjection} from "../src/native-app-ui.mjs";
 import {compileNativeApplicationModel} from "../src/native-projection.mjs";
 import {createNativeApplication} from "../src/native-application.mjs";
-import {createNativeLocalAppSession} from "../src/native-app-session.mjs";
+import {createNativeLocalAppSession} from "../src/native-app-ui.mjs";
 import {createNativeRendererProtocol} from "../src/native-app-desktop.mjs";
-import {expectedNativeVisual,assessNativeVisualObservation} from "../src/native-visual-review.mjs";
+import {expectedNativeVisual,assessNativeVisualObservation} from "../src/native-visual-revision.mjs";
 import {createNativeTerminalSession} from "../src/native-app-ui.mjs";
 const model=readFileSync(new URL("../examples/native-keyed-app.gs",import.meta.url),"utf8")
   .replace("view.entities gap 12;","view.entities gap 12 viewport 480 estimate 220;");

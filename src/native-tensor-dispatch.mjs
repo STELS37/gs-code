@@ -4,7 +4,7 @@
 import {availableParallelism,cpus} from "node:os";
 import {readFileSync,statSync} from "node:fs";
 import {hashObject} from "./snapshot.mjs";
-import {fitNativePhysicalCost,nativeTensorCostFootprint} from "./native-physical-cost.mjs";
+import {fitNativePhysicalCost,nativeTensorCostFootprint} from "./native-device-placement.mjs";
 
 export const tensorDispatchSchema="gs-code/native-tensor-dispatch-v1";
 const cpuModes=Object.freeze(["cpu-scalar","cpu-avx2","cpu-avx512"]);

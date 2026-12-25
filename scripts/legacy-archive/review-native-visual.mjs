@@ -8,7 +8,7 @@ import {pathToFileURL} from "node:url";
 import {createHash} from "node:crypto";
 import {createNativeHttpServer} from "../../src/native-http.mjs";
 import {hashObject} from "../../src/snapshot.mjs";
-import {prepareNativeVisualReview,nativeVisualSource,expectedNativeVisual,assessNativeVisualObservation,recommendNativeVisualCandidate} from "../../src/native-visual-review.mjs";
+import {prepareNativeVisualReview,nativeVisualSource,expectedNativeVisual,assessNativeVisualObservation,recommendNativeVisualCandidate} from "../../src/native-visual-revision.mjs";
 import {createChromiumSession} from "../../integration/native-app/chromium.mjs";
 import {observeNativeVisual} from "../../integration/native-app/visual-observation.mjs";
 const hash=bytes=>createHash("sha256").update(bytes).digest("hex");

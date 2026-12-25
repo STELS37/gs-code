@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {createNativeLinearChecker,packLinearBranch} from "../src/native-linear-checker.mjs";
-import {checkLinearBranchRefutation} from "../src/native-linear-certificate.mjs";
+import {checkLinearBranchRefutation} from "../src/native-condition-opt.mjs";
 import {parametersFor,randomStream} from "../integration/native-linear-checker/cases.mjs";
 const checker=createNativeLinearChecker();
 const base={parameters:parametersFor(1),rows:[{a:[1n],b:0n},{a:[-1n],b:-1n}],proof:{steps:[["e",0,1,0]],contradiction:2}};

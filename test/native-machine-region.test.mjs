@@ -7,7 +7,7 @@ import {spawnSync} from "node:child_process";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {compileNativeLinuxFrontend} from "../src/native-machine-linux-frontend.mjs";
 import {verifyNativeLinuxFrontend} from "../src/native-machine-linux-frontend-verify.mjs";
-import {verifyNativeRegionMachine} from "../src/native-machine-region-verify.mjs";
+import {verifyNativeRegionMachine} from "../src/native-machine-linux-regions-verify.mjs";
 import {withNativeSourceCompiler} from "../src/native-machine-linux-source.mjs";
 const linux=process.platform==="linux"&&process.arch==="x64";
 const temp=fn=>{const dir=mkdtempSync(join(tmpdir(),"gs-region-native-"));try{return fn(dir)}finally{rmSync(dir,{recursive:true,force:true})}};

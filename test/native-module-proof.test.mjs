@@ -10,7 +10,7 @@ import {openNativeProgramJournal} from "../src/native-program-journal.mjs";
 import {createNativeEditSession} from "../src/native-edit-session.mjs";
 import {compileNativeModules} from "../src/native-source.mjs";
 import {nativeGraphSchema} from "../src/native-program-codec.mjs";
-import {prepareNativeModuleCohort} from "../src/native-module-cohort.mjs";
+import {prepareNativeModuleCohort} from "../src/native-edit-session.mjs";
 import {verifyNativeModuleProofReceipt} from "../src/native-program-journal.mjs";
 import {migrateNativeStore} from "../src/native-store.mjs";
 import {hashObject} from "../src/snapshot.mjs";

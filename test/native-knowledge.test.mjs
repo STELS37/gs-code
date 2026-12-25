@@ -14,7 +14,7 @@ import {nativeProofSpaceDirectory} from "../src/native-proof.mjs";
 import {nativeFormulaKey,nativeFormulaIdentity,nativeFormulaEvidence,reuseNativeFormula,nativeCanonicalFormulaEvidence,reuseNativeCanonicalFormula,nativeTheoremCore,nativeTheoremAnchors,transferNativeTheorem,createNativeBranchCandidates,nativeKnowledgeSchema} from "../src/native-knowledge.mjs";
 import {canonicalNativeComponents,canonicalNativeEmbedding} from "../src/native-proof-cache.mjs";
 import {createLinearAlgebra} from "../src/native-linear.mjs";
-import {linearRefutationSchema,checkLinearRefutation} from "../src/native-linear-certificate.mjs";
+import {linearRefutationSchema,checkLinearRefutation} from "../src/native-condition-opt.mjs";
 
 const fixture=t=>{const dir=mkdtempSync(path.join(tmpdir(),"gs-knowledge-"));t.after(()=>rmSync(dir,{recursive:true,force:true}));return dir;};
 const names=Array.from({length:32},(_,i)=>"x"+i),parameters=names.map(n=>n+":int").join(",");

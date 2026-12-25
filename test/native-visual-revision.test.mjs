@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {hashObject} from "../src/snapshot.mjs";
-import {nativeVisualSource} from "../src/native-visual-review.mjs";
+import {nativeVisualSource} from "../src/native-visual-revision.mjs";
 import {compileNativeApplicationModel} from "../src/native-projection.mjs";
 import {describeNativeVisualRevision,applyNativeVisualProposal,proposeNativeVisualRepairs,compareNativeVisualRevisions,recommendNativeVisualRevision} from "../src/native-visual-revision.mjs";
 const source=readFileSync(new URL("../examples/native-visual-repair.gs",import.meta.url),"utf8");

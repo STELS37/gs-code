@@ -3,7 +3,7 @@
 // expressions become physical stages; every remaining operation keeps
 // the ordinary evaluator when the projection cannot establish ownership.
 import {nativeDependencies,nativeFunctionTotal,evaluateNative,validateNativeProgram} from "./native-language.mjs";
-import {nativeSequenceBuilderPlan} from "./native-append.mjs";
+import {nativeSequenceBuilderPlan} from "./native-owned-sequence.mjs";
 import {shareNativeExpressionRoots,mapNativeExpressionGraph} from "./native-expression-graph.mjs";
 import {nativeScalarProductType,nativeSequenceElementType} from "./native-values.mjs";
 

@@ -3,7 +3,7 @@
 // projections below execute the same ordered SSA effects, with uint32
 // arithmetic and caller-owned memory; they are not independent algorithms.
 import {compileNativePhysical} from "./native-physical.mjs";
-import {physicalAddressCell} from "./native-physical-address.mjs";
+import {physicalAddressCell} from "./native-physical.mjs";
 
 const fail=reason=>{throw new Error("GS physical buffer: "+reason);};
 function uleb(n){

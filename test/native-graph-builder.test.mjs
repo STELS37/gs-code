@@ -4,7 +4,7 @@ import {readFileSync} from "node:fs";
 import {compileNative,runNativeProgram,validateNativeProgram} from "../src/native-language.mjs";
 import {compileNativeModule,emitNativeModule} from "../src/native-codegen.mjs";
 import {nativeGraphSchema} from "../src/native-program-codec.mjs";
-import {nativeAppendPlan} from "../src/native-append.mjs";
+import {nativeAppendPlan} from "../src/native-owned-sequence.mjs";
 import {prepareNativeExpressionGraph,evaluateNativeGraph,shareNativeExpressionRoots} from "../src/native-expression-graph.mjs";
 import {nativeFunctions as graph} from "../scripts/legacy-archive/generated/native-graph.mjs";
 import {createNativeVerifier} from "../src/native-proof.mjs";

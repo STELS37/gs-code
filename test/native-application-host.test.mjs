@@ -11,7 +11,7 @@ import {createNativeApplicationHost} from "../src/native-application-host.mjs";
 import {createNativeHttpServer} from "../src/native-http.mjs";
 import {openNativeStateStore,evolveNativeStateStore,prepareNativeStateStoreEvolution} from "../src/native-state-store.mjs";
 import {compileNativeApplicationModel} from "../src/native-projection.mjs";
-import {acquireNativeStateIntent} from "../src/native-state-intent.mjs";
+import {acquireNativeStateIntent} from "../src/native-state-tree.mjs";
 import {nextGeneration,lockApplicationGeneration,bindApplicationGeneration} from "../src/native-application-host.mjs";
 import {hashObject} from "../src/snapshot.mjs";
 import {validateNativeStateEvolutionOrigin} from "../src/native-state.mjs";

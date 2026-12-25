@@ -8,7 +8,7 @@ import {compileNative} from "../../src/native-language.mjs";
 import {compileNativeRecordBuffer} from "../../src/native-record-buffer.mjs";
 import {compileNativeLinuxExecutable} from "../../src/native-machine-linux.mjs";
 import {verifyNativeLinuxExecutable} from "../../src/native-machine-linux-verify.mjs";
-import {compileNativeLinuxWebSocket,verifyNativeLinuxWebSocket} from "../../src/native-machine-linux-websocket.mjs";
+import {compileNativeLinuxWebSocket,verifyNativeLinuxWebSocket} from "../../src/native-machine-linux-http.mjs";
 const root=fileURLToPath(new URL("../../",import.meta.url)),hash=bytes=>createHash("sha256").update(bytes).digest("hex");
 export const websocketSourcePaths=Object.freeze(["src/stdlib/websocket.gs","examples/native-websocket.gs"]);
 export const websocketPortableEntries=Object.freeze(["ws_receive","ws_frame","ws_frame_range","ws_send","ws_send_range",

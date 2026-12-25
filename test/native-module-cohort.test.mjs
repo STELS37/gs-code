@@ -7,7 +7,7 @@ import {openNativeProgramJournal} from '../src/native-program-journal.mjs';
 import {nativeGraphSchema} from '../src/native-program-codec.mjs';
 import {compileNativeDelta,runNativeProgram} from '../src/native-language.mjs';
 import {compileNativeModules,selectNativeModuleProgram} from '../src/native-source.mjs';
-import {prepareNativeModuleCohort,publishNativeModuleCohort,compareNativeCohortGraphs,reconstructNativeCohortSnapshot} from '../src/native-module-cohort.mjs';
+import {prepareNativeModuleCohort,publishNativeModuleCohort,compareNativeCohortGraphs,reconstructNativeCohortSnapshot} from '../src/native-edit-session.mjs';
 
 const m=(path,source,dependsOn=[])=>({path,source,dependsOn});
 const fixture=(t,seed)=>{

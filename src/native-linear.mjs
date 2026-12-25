@@ -1,7 +1,7 @@
 import { requireNumericTheory } from "./native-values.mjs";
 import { createPolynomialKernel } from "./native-polynomial.mjs";
-import { quadraticIntegerInterval } from "./native-quadratic.mjs";
-import { linearBranches, compactLinearTrace, linearRefutationSchema, checkLinearBranchRefutation } from "./native-linear-certificate.mjs";
+import { quadraticIntegerInterval } from "./native-polynomial.mjs";
+import { linearBranches, compactLinearTrace, linearRefutationSchema, checkLinearBranchRefutation } from "./native-condition-opt.mjs";
 import { nativeFunctions as scalarKernel } from "../scripts/legacy-archive/generated/native-linear.mjs";
 
 // Independent exact arithmetic kernel for the linear integer/boolean fragment.

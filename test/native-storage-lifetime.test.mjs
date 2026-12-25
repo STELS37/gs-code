@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {createStorageArena,planStorageLifetimes,verifyStorageLifetimes,planStorageTransfers,storageBranchRequirement} from "../src/native-storage-lifetime.mjs";
 import {compileNativePhysical,runNativePhysical,describeNativePhysical} from "../src/native-physical.mjs";
-import {verifyPhysicalObjectLayout} from "../src/native-physical-address.mjs";
+import {verifyPhysicalObjectLayout} from "../src/native-physical.mjs";
 import {compileNativePhysicalCode,verifyNativePhysicalCode} from "../src/native-physical-codegen.mjs";
 import {planNativePhysical} from "../src/native-physical-codegen.mjs";
 import {parseNativePhysicalSource} from "../src/native-language.mjs";
