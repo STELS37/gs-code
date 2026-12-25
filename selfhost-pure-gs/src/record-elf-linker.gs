@@ -125,8 +125,11 @@ fn el_patch_one(s:ints,i:int) -> ints =
  el_w32_at(s,pos,target-pos-4);
 
 
+fn el_trim_z(s:ints) -> ints =
+ el_b2(el_b5(el_b5(el_b4(el_b5(el_b5(el_b4(s,72,129,250,0),0,1,0,118,21),72,131,124,22,248),0,117,13,72),131,234,8,72,129),250,0,0,1,0),119,235);
+
 fn el_emit_mid3(s:ints,resSca:int) -> ints =
- el_exit(el_mark(el_exit(el_mark(el_exit(el_mark(el_exit(el_transfer(resSca==1?el_u32(el_b4(el_b4(s,72,137,4,36),72,137,230,186),8):el_b3(el_b3(s,76,137,238),76,137,242),1,resSca==1?0:1),0),0),2),1),3),2),4);
+ el_exit(el_mark(el_exit(el_mark(el_exit(el_mark(el_exit(el_transfer(resSca==1?el_u32(el_b4(el_b4(s,72,137,4,36),72,137,230,186),8):el_trim_z(el_b3(el_b3(s,76,137,238),76,137,242)),1,resSca==1?0:1),0),0),2),1),3),2),4);
 
 
 fn el_b3_3(s:ints,b:int) -> ints = el_b3(el_b3(el_b3(s,77,b,244),77,b,244),77,b,244);
