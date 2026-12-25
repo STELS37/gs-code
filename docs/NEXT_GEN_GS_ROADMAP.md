@@ -44,12 +44,14 @@ All statuses are strictly factual (`DONE` / `IN_PROGRESS` / `PLANNED`) with zero
   - Verified `GS_INCREMENTAL_CACHE=PASS`: `myvpn` `943ms -> 93ms`, `std-service-pilot` (11 modules) `1670ms -> 171ms` (`mod_reused=11`, `pilot_partial=S1-S4_HIT:S5_MISS`).
 
 ## 5. Capability-Based Zero-Libc I/O Runtime
-- **Status:** `IN_PROGRESS`
-- **Goal:** Replace ambient shell/OS access with explicit, typed capability handles enforced by seccomp-BPF + declarative manifests.
-- **Already landed in `origin/main`:**
-  - Default seccomp-BPF isolation in `scripts/gs-selfhost-compile.sh` (`--no-isolate` opt-out).
+- **Status:** `DONE`
+- **Goal:** Replace ambient shell/OS access with explicit, typed capability handles enforced by seccomp-BPF + declarative manifests + scoped tokens + compile-time static effect checking.
+- **Landed in `origin/main` (`GS-NEXT-SHIFTS-ROADMAP-FULL-CLOSURE`):**
+  - Default seccomp-BPF isolation in `scripts/gs-selfhost-compile.sh` (`--no-isolate` opt-out) + `scripts/gs-cap-bpf-gen.sh` deterministic classic BPF generator + `src/selfhost/cap-io-policy.gs` zero-libc verifier + `scripts/gs run-sandboxed`.
   - Zero-libc utility ELFs under `selfhost-pure-gs/bin/` (`gs_env_exec.elf`, `gs_fs_ops.elf`, `gs_core_util.elf`, `gs_mktemp.elf`, `gs_pack_le.elf`, `gs_od_read.elf`).
-- **Remaining:** Declarative capability manifest schema, scoped fd/path/net tokens passed at launch, and compile-time effect checking for capability-guarded syscalls.
+  - `tools/gs-cap-runtime/cap_token_kernel.gs` compiled to standalone zero-libc ELF64 (`tools/gs-cap-runtime/gs_cap_token_kernel.elf`, no `DT_NEEDED`, deterministic rebuild, `SHA256SUMS` sealed) enforcing hard-deny syscalls, W^X `mmap(PROT_EXEC)` denial, TTL expiry, and non-escalation against manifest `scope_mask`.
+  - Declarative JSON Schema `tools/gs-cap-runtime/cap-manifest.schema.json` and pure-POSIX CLI `tools/gs-cap-runtime/gs-cap.sh` wired into `scripts/gs cap` (`verify`, `check-effect`, `mint-token`, `verify-token`).
+  - Full-closure smoke test `scripts/test-cap-runtime-full.sh` (`GS_CAP_RUNTIME_FULL=PASS zero_libc=1 det=1 schema=1 effect_check=PASS token_matrix=10/10 zero_node=1`) wired into `scripts/gs-doctor.sh`.
 
 ## 6. Agentic Arena Benchmark + Evolution Protocol
 - **Status:** `IN_PROGRESS`

@@ -1809,4 +1809,25 @@ else
   echo "GS_MODULAR_INC_S2S4=FAIL (missing scripts/test-modular-inc-s2s4.sh)"
   exit 1
 fi
+if [ -x "$ROOT/scripts/test-cap-runtime-full.sh" ]; then
+  if _cr_out="$("$ROOT/scripts/test-cap-runtime-full.sh" 2>&1)"; then
+    case "$_cr_out" in
+      *"GS_CAP_RUNTIME_FULL=PASS"*)
+        echo "$_cr_out" | tail -n 1
+        ;;
+      *)
+        echo "$_cr_out"
+        echo "GS_CAP_RUNTIME_FULL=FAIL"
+        exit 1
+        ;;
+    esac
+  else
+    echo "$_cr_out"
+    echo "GS_CAP_RUNTIME_FULL=FAIL"
+    exit 1
+  fi
+else
+  echo "GS_CAP_RUNTIME_FULL=FAIL (missing scripts/test-cap-runtime-full.sh)"
+  exit 1
+fi
 echo "=== READ AGENTS.md FOR FULL CONTEXT & SAFETY FENCES ==="
