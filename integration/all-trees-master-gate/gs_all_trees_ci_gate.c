@@ -5,6 +5,7 @@
 #define SYS_write         1
 #define SYS_open          2
 #define SYS_close         3
+#define SYS_pipe          22
 #define SYS_dup2          33
 #define SYS_fork          57
 #define SYS_execve        59
@@ -289,6 +290,167 @@ static int run_stage(const char *root, const struct stage *s, uint64_t *elapsed_
     return (status >> 8) & 0xff;
 }
 
+static int run_scalar16_case(const char *bin_path, const int64_t args[16], int64_t *out_val) {
+    int probe = (int)sc3(SYS_open, (long)bin_path, O_RDONLY | O_NOFOLLOW, 0);
+    if (probe < 0) return -1;
+    (void)sc1(SYS_close, probe);
+
+    int in_p[2] = { -1, -1 };
+    int out_p[2] = { -1, -1 };
+    if (sc1(SYS_pipe, (long)in_p) != 0) return -2;
+    if (sc1(SYS_pipe, (long)out_p) != 0) {
+        (void)sc1(SYS_close, in_p[0]);
+        (void)sc1(SYS_close, in_p[1]);
+        return -2;
+    }
+
+    long pid = sc1(SYS_fork, 0);
+    if (pid < 0) {
+        (void)sc1(SYS_close, in_p[0]); (void)sc1(SYS_close, in_p[1]);
+        (void)sc1(SYS_close, out_p[0]); (void)sc1(SYS_close, out_p[1]);
+        return -3;
+    }
+    if (pid == 0) {
+        (void)sc2(SYS_dup2, in_p[0], 0);
+        (void)sc2(SYS_dup2, out_p[1], 1);
+        int devnull = (int)sc3(SYS_open, (long)"/dev/null", O_WRONLY, 0);
+        if (devnull >= 0) { (void)sc2(SYS_dup2, devnull, 2); (void)sc1(SYS_close, devnull); }
+        (void)sc1(SYS_close, in_p[0]); (void)sc1(SYS_close, in_p[1]);
+        (void)sc1(SYS_close, out_p[0]); (void)sc1(SYS_close, out_p[1]);
+        char *av[2] = { (char *)bin_path, NULL };
+        char *envp[1] = { NULL };
+        (void)sc3(SYS_execve, (long)bin_path, (long)av, (long)envp);
+        (void)sc1(SYS_exit, 124);
+    }
+
+    (void)sc1(SYS_close, in_p[0]);
+    (void)sc1(SYS_close, out_p[1]);
+
+    const uint8_t *wbuf = (const uint8_t *)args;
+    size_t woff = 0, wlen = 16 * 8;
+    while (woff < wlen) {
+        long w = sc3(SYS_write, in_p[1], (long)(wbuf + woff), (long)(wlen - woff));
+        if (w <= 0) break;
+        woff += (size_t)w;
+    }
+    (void)sc1(SYS_close, in_p[1]);
+
+    uint8_t rbuf[8];
+    size_t roff = 0;
+    while (roff < 8) {
+        long r = sc3(SYS_read, out_p[0], (long)(rbuf + roff), (long)(8 - roff));
+        if (r <= 0) break;
+        roff += (size_t)r;
+    }
+    (void)sc1(SYS_close, out_p[0]);
+
+    int status = 0;
+    long wr = sc4(SYS_wait4, pid, (long)&status, 0, 0);
+    if (wr < 0 || (status & 0x7f) != 0) return -4;
+    int rc = (status >> 8) & 0xff;
+    if (rc != 0 || roff != 8) return -5;
+
+    uint64_t u = 0;
+    for (int i = 0; i < 8; i++) u |= ((uint64_t)rbuf[i]) << (i * 8);
+    *out_val = (int64_t)u;
+    return 0;
+}
+
+static int run_argv_rc(const char *bin_path, char *const av[]) {
+    int probe = (int)sc3(SYS_open, (long)bin_path, O_RDONLY | O_NOFOLLOW, 0);
+    if (probe < 0) return 126;
+    (void)sc1(SYS_close, probe);
+    long pid = sc1(SYS_fork, 0);
+    if (pid < 0) return 127;
+    if (pid == 0) {
+        int devnull = (int)sc3(SYS_open, (long)"/dev/null", O_WRONLY, 0);
+        if (devnull >= 0) {
+            (void)sc2(SYS_dup2, devnull, 1);
+            (void)sc2(SYS_dup2, devnull, 2);
+            (void)sc1(SYS_close, devnull);
+        }
+        char *envp[1] = { NULL };
+        (void)sc3(SYS_execve, (long)bin_path, (long)av, (long)envp);
+        (void)sc1(SYS_exit, 124);
+    }
+    int status = 0;
+    long wr = sc4(SYS_wait4, pid, (long)&status, 0, 0);
+    if (wr < 0) return 123;
+    if ((status & 0x7f) != 0) return 128 + (status & 0x7f);
+    return (status >> 8) & 0xff;
+}
+
+static int stage_http_ipv6_ws_contract(const char *root, uint64_t *elapsed_ms) {
+    char bin[512];
+    join_path(bin, sizeof(bin), root, "integration/native-http-ipv6-zero-libc/gs_http_ipv6_ws_contract_gate.elf");
+    static const struct { int64_t v[16]; int64_t want; } CASES[] = {
+        { { 2,16,256,8080,1,128,1,200,1,1,1,0,0,0,0,0 }, 0 },
+        { { 10,28,256,443,1,128,1,101,1,1,1,1,24,1,1,64 }, 0 },
+        { { 99,16,256,8080,1,128,1,200,1,1,1,0,0,0,0,0 }, 1201 },
+        { { 10,28,128,443,1,128,1,101,1,1,1,1,24,1,1,64 }, 1202 },
+        { { 2,16,256,0,1,128,1,200,1,1,1,0,0,0,0,0 }, 1203 },
+        { { 2,16,256,8080,1,128,1,404,1,1,1,0,0,0,0,0 }, 1204 },
+        { { 2,16,256,8080,1,128,1,200,0,1,1,0,0,0,0,0 }, 1205 },
+        { { 2,16,256,8080,1,128,1,200,1,1,2,0,0,0,0,0 }, 1206 },
+        { { 10,28,256,443,1,128,1,101,1,1,1,1,12,1,1,64 }, 1207 },
+        { { 10,28,256,443,1,128,1,101,1,1,1,1,24,7,1,64 }, 1208 }
+    };
+    uint64_t t0 = now_us();
+    int fail = 0;
+    for (size_t i = 0; i < sizeof(CASES) / sizeof(CASES[0]); i++) {
+        int64_t got = -1;
+        if (run_scalar16_case(bin, CASES[i].v, &got) != 0 || got != CASES[i].want) { fail = 1; break; }
+    }
+    uint64_t t1 = now_us();
+    *elapsed_ms = (t1 >= t0) ? ((t1 - t0) / 1000ULL) : 0ULL;
+    return fail;
+}
+
+static int stage_verify_suite_contract(const char *root, uint64_t *elapsed_ms) {
+    char bin[512];
+    join_path(bin, sizeof(bin), root, "integration/native-verify-suite-zero-libc/gs_verify_suite_contract_gate.elf");
+    static const struct { int64_t v[16]; int64_t want; } CASES[] = {
+        { { 5,200000,0,0,0,1000,25,25000,50,0,100,50,10,4,6,1 }, 0 },
+        { { 5,200000,0,0,0,0,25,0,-10,0,100,0,4,10,6,1 }, 0 },
+        { { 5,200000,0,0,0,-5,10,0,150,0,100,100,-3,7,10,1 }, 0 },
+        { { 4,200000,0,0,0,1000,25,25000,50,0,100,50,10,4,6,1 }, 1301 },
+        { { 5,200000,1,0,0,1000,25,25000,50,0,100,50,10,4,6,1 }, 1302 },
+        { { 5,200000,0,0,0,1000,25,999,50,0,100,50,10,4,6,1 }, 1303 },
+        { { 5,200000,0,0,0,1000,25,25000,50,0,100,99,10,4,6,1 }, 1304 },
+        { { 5,200000,0,0,0,1000,25,25000,50,0,100,50,10,4,99,1 }, 1305 },
+        { { 5,200000,0,0,0,1000,25,25000,50,0,100,50,10,4,6,0 }, 1308 }
+    };
+    uint64_t t0 = now_us();
+    int fail = 0;
+    for (size_t i = 0; i < sizeof(CASES) / sizeof(CASES[0]); i++) {
+        int64_t got = -1;
+        if (run_scalar16_case(bin, CASES[i].v, &got) != 0 || got != CASES[i].want) { fail = 1; break; }
+    }
+    uint64_t t1 = now_us();
+    *elapsed_ms = (t1 >= t0) ? ((t1 - t0) / 1000ULL) : 0ULL;
+    return fail;
+}
+
+static int stage_v7_harness_contract(const char *root, uint64_t *elapsed_ms) {
+    char hbin[512], v7bin[512], miss[512];
+    join_path(hbin, sizeof(hbin), root, "integration/all-trees-master-gate/gs_v7_test_harness.elf");
+    join_path(v7bin, sizeof(v7bin), root, "integration/all-trees-master-gate/gs_all_trees_master_gate_v7.elf");
+    join_path(miss, sizeof(miss), root, "integration/does-not-exist-stage");
+    uint64_t t0 = now_us();
+    char *av_usage[2] = { hbin, NULL };
+    int rc_usage = run_argv_rc(hbin, av_usage);
+    char *av_miss[4] = { hbin, v7bin, miss, NULL };
+    int rc_miss = run_argv_rc(hbin, av_miss);
+    char *av_pin[4] = { v7bin, "verify-pinned", (char *)root, NULL };
+    int rc_pin = run_argv_rc(v7bin, av_pin);
+    uint64_t t1 = now_us();
+    *elapsed_ms = (t1 >= t0) ? ((t1 - t0) / 1000ULL) : 0ULL;
+    if (rc_usage != 2) return 1;
+    if (rc_miss != 3) return 2;
+    if (rc_pin != 10 && rc_pin != 20) return 3;
+    return 0;
+}
+
 int main(int argc, char **argv) {
     if (argc >= 3 && s_eq(argv[1], "--verify-manifest")) {
         return verify_manifest_dir(argv[2]);
@@ -307,6 +469,23 @@ int main(int argc, char **argv) {
         put_s(" ms="); put_u64(ms); put_s("\n");
     }
 
+    {
+        static const struct { const char *name; int (*fn)(const char *, uint64_t *); } EXTRA[] = {
+            { "http-ipv6-ws-contract-10", stage_http_ipv6_ws_contract },
+            { "verify-suite-contract-9",  stage_verify_suite_contract },
+            { "v7-harness-cli-contract",  stage_v7_harness_contract }
+        };
+        for (size_t i = 0; i < 3; i++) {
+            uint64_t ms = 0;
+            int rc = EXTRA[i].fn(root, &ms);
+            if (rc == 0) { pass++; put_s("PASS "); }
+            else { fail++; put_s("FAIL "); }
+            put_s(EXTRA[i].name);
+            put_s(" rc="); put_u64((uint64_t)rc);
+            put_s(" ms="); put_u64(ms); put_s("\n");
+        }
+    }
+
     char self_dir[512];
     join_path(self_dir, sizeof(self_dir), root, "integration/all-trees-master-gate");
     int mrc = verify_manifest_dir(self_dir);
@@ -314,7 +493,7 @@ int main(int argc, char **argv) {
     uint64_t wall_ms = (now_us() >= t0) ? ((now_us() - t0) / 1000ULL) : 0ULL;
     put_s("GS_ALL_TREES_CI_GATE pass="); put_u64(pass);
     put_s(" fail="); put_u64(fail);
-    put_s(" total="); put_u64((uint64_t)NUM_STAGES);
+    put_s(" total="); put_u64((uint64_t)(NUM_STAGES + 3));
     put_s(" manifest_rc="); put_u64((uint64_t)mrc);
     put_s(" wall_ms="); put_u64(wall_ms);
     put_s(" env=empty o_nofollow=0400000\n");
