@@ -235,5 +235,41 @@ assert_bin "clow3_946"  "$CLO_W3_ELF" 946 1 1 5 2 2 16 0  1 0  0 0 1 3904 128 60
 assert_bin "clow3_947"  "$CLO_W3_ELF" 947 1 1 5 2 2 16 0  1 32 1 0 1 3904 128 60000 1
 assert_bin "clow3_948"  "$CLO_W3_ELF" 948 1 1 5 2 2 16 0  1 32 0 0 0 3904 128 60000 1
 
+# 12. gs_bootstrap_gate_w5.elf (16q: 9 tests, 0 + 1001..1008)
+BOOT_W5_ELF="$BIN_DIR/gs_bootstrap_gate_w5.elf"
+assert_bin "bootw5_pass" "$BOOT_W5_ELF" 0    1 1 5 5 1 1 1 1 1 54750 37166 54574 54318 24782 225590 225590
+assert_bin "bootw5_1001" "$BOOT_W5_ELF" 1001 0 1 5 5 1 1 1 1 1 54750 37166 54574 54318 24782 225590 225590
+assert_bin "bootw5_1002" "$BOOT_W5_ELF" 1002 1 1 4 5 1 1 1 1 1 54750 37166 54574 54318 24782 225590 225590
+assert_bin "bootw5_1003" "$BOOT_W5_ELF" 1003 1 1 5 5 1 1 0 1 1 54750 37166 54574 54318 24782 225590 225590
+assert_bin "bootw5_1004" "$BOOT_W5_ELF" 1004 1 1 5 5 1 1 1 1 1 0     37166 54574 54318 24782 225590 225590
+assert_bin "bootw5_1005" "$BOOT_W5_ELF" 1005 1 1 5 5 1 1 1 1 1 54750 37166 54574 54318 24782 300000 300000
+assert_bin "bootw5_1006" "$BOOT_W5_ELF" 1006 1 1 5 5 1 1 1 1 1 54750 37166 54574 54318 24782 225591 225591
+assert_bin "bootw5_1007" "$BOOT_W5_ELF" 1007 1 1 5 5 1 1 1 1 1 54750 37166 54574 54318 24782 225590 225000
+assert_bin "bootw5_1008" "$BOOT_W5_ELF" 1008 1 0 5 5 1 1 1 1 1 54750 37166 54574 54318 24782 225590 225590
+
+# 13. gs_compile_stage_gate_w5.elf (16q: 9 tests, 0 + 1021..1028)
+CMP_W5_ELF="$BIN_DIR/gs_compile_stage_gate_w5.elf"
+assert_bin "cmpw5_pass" "$CMP_W5_ELF" 0    1 2231 1 500 1 1200 91001 64 1 1 300 6 0 16 3904 1
+assert_bin "cmpw5_1021" "$CMP_W5_ELF" 1021 0 2231 1 500 1 1200 91001 64 1 1 300 6 0 16 3904 1
+assert_bin "cmpw5_1022" "$CMP_W5_ELF" 1022 1 2231 0 500 1 1200 91001 64 1 1 300 6 0 16 3904 1
+assert_bin "cmpw5_1023" "$CMP_W5_ELF" 1023 1 2231 1 500 1 0    91001 64 1 1 300 6 0 16 3904 1
+assert_bin "cmpw5_1024" "$CMP_W5_ELF" 1024 1 2231 1 500 1 1200 91000 64 1 1 300 6 0 16 3904 1
+assert_bin "cmpw5_1025" "$CMP_W5_ELF" 1025 1 2231 1 500 1 1200 91001 64 1 0 300 6 0 16 3904 1
+assert_bin "cmpw5_1026" "$CMP_W5_ELF" 1026 1 2231 1 500 1 1200 91001 64 1 1 300 8 0 16 3904 1
+assert_bin "cmpw5_1027" "$CMP_W5_ELF" 1027 1 2231 1 500 1 1200 91001 64 1 1 300 6 0 17 3904 1
+assert_bin "cmpw5_1028" "$CMP_W5_ELF" 1028 1 2231 1 500 1 1200 91001 64 1 1 300 6 0 16 0    1
+
+# 14. gs_run_land_gate_w5.elf (16q: 9 tests, 0 + 1041..1048)
+RL_W5_ELF="$BIN_DIR/gs_run_land_gate_w5.elf"
+assert_bin "rlw5_pass" "$RL_W5_ELF" 0    1 1 1 1 0 1 225590 225590 1 1 1 1 1 0 1 1
+assert_bin "rlw5_1041" "$RL_W5_ELF" 1041 0 1 1 1 0 1 225590 225590 1 1 1 1 1 0 1 1
+assert_bin "rlw5_1042" "$RL_W5_ELF" 1042 1 0 1 1 0 1 225590 225590 1 1 1 1 1 0 1 1
+assert_bin "rlw5_1043" "$RL_W5_ELF" 1043 1 1 0 1 0 1 225590 225590 1 1 1 1 1 0 1 1
+assert_bin "rlw5_1044" "$RL_W5_ELF" 1044 1 1 1 1 1 1 225590 225590 1 1 1 1 1 0 1 1
+assert_bin "rlw5_1045" "$RL_W5_ELF" 1045 1 1 1 1 0 1 225590 226000 1 1 1 1 1 0 1 1
+assert_bin "rlw5_1046" "$RL_W5_ELF" 1046 1 1 1 1 0 1 225590 225590 0 1 1 1 1 0 1 1
+assert_bin "rlw5_1047" "$RL_W5_ELF" 1047 1 1 1 1 0 1 225590 225590 1 1 1 4 0 0 1 1
+assert_bin "rlw5_1048" "$RL_W5_ELF" 1048 1 1 1 1 0 1 225590 225590 1 2 1 1 1 0 1 1
+
 printf 'GS_NATIVE_SELF_TEST=%s/%s_PASS (fail=%s)\n' "$PASS" "$((PASS + FAIL))" "$FAIL"
 [ "$FAIL" = "0" ] || exit 1
