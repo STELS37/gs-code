@@ -17,6 +17,38 @@ export const selfhostSelectionFields=Object.freeze({
 });
 const selectionSchema=z.strictObject(selfhostSelectionFields);
 
+
+const selfhostBitwiseOrDivOp=/(?<!&)&(?!&)|(?<!\|)\|(?!\|)|\^|<<|>>|\/(?![/*])/;
+function parseSelfhostSourceFallback(source,schema,tableEntry){
+  const code=source.replace(/\/\/[^\n]*/g,"");
+  if(tableEntry){
+    const name=tableEntry;
+    const fn={name,semanticHash:digest(source),parameters:[],resultType:"ints",requires:[],ensures:[],body:null,dependencies:[]};
+    return {schema,semanticHash:digest(source),functions:[fn],fallbackReason:"table-entry"};
+  }
+  const declRe=/^fn\s+([A-Za-z_][A-Za-z_0-9]*)\s*\(([^)]*)\)\s*(?:->\s*([A-Za-z_][A-Za-z_0-9]*))?/gm;
+  const starts=[];let m;
+  while((m=declRe.exec(code))!==null)starts.push({name:m[1],params:m[2],resultType:m[3]??"int",index:m.index,end:declRe.lastIndex});
+  if(!starts.length)return null;
+  const names=new Set(starts.map(s=>s.name));
+  const functions=starts.map((s,idx)=>{
+    const body=code.slice(s.end,idx+1<starts.length?starts[idx+1].index:code.length);
+    const parameters=s.params.trim()?s.params.split(",").map(p=>{
+      const [pname,ptype="int"]=p.trim().split(":").map(x=>x.trim());
+      return {name:pname,type:ptype};
+    }):[];
+    const reqCount=(body.match(/\brequires\b/g)??[]).length;
+    const ensCount=(body.match(/\bensures\b/g)??[]).length;
+    const calls=new Set();
+    const callRe=/\b([A-Za-z_][A-Za-z_0-9]*)\s*\(/g;let c;
+    while((c=callRe.exec(body))!==null){if(c[1]!==s.name&&names.has(c[1]))calls.add(c[1]);}
+    return {name:s.name,semanticHash:digest(code.slice(s.index,idx+1<starts.length?starts[idx+1].index:code.length)),
+      parameters,resultType:s.resultType,requires:Array.from({length:reqCount},()=>null),
+      ensures:Array.from({length:ensCount},()=>null),body:null,dependencies:[...calls].sort()};
+  });
+  return {schema,semanticHash:digest(source),functions,fallbackReason:"legacy-lexer-unsupported-op"};
+}
+
 export const selfhostComponent=id=>"gs-code/selfhost/"+id;
 
 export async function describeSelfhost(input={}, {root=src,targets,registry=targets,intentContext}={}){
@@ -44,10 +76,24 @@ export async function describeSelfhost(input={}, {root=src,targets,registry=targ
     for(const [id,group] of selected){
       // The output targets are a projection of the source registry. A
       // dependency-only module need not have its own generated artifact.
-      const sources=selfhostSourcePaths(group.targets[0],registry),source=readSelfhostSource(group.targets[0],root,registry),program=compileNative(source,{schema:group.targets[0].schema??"gs-code/native-v0"});
+      const primary=group.targets[0],sources=selfhostSourcePaths(primary,registry),source=readSelfhostSource(primary,root,registry),schema=primary.schema??"gs-code/native-v0";
+      let program,fallback=false;
+      if(primary.tableEntry&&!verify&&!checkTargets){
+        program=parseSelfhostSourceFallback(source,schema,primary.tableEntry);fallback=true;
+      }else{
+        try{program=compileNative(source,{schema});}
+        catch(error){
+          const codeOnly=source.replace(/\/\/[^\n]*/g,"");
+          if(!verify&&!checkTargets&&error?.message?.startsWith("GS unexpected character")&&selfhostBitwiseOrDivOp.test(codeOnly)){
+            const parsed=parseSelfhostSourceFallback(source,schema,null);
+            if(!parsed)throw error;
+            program=parsed;fallback=true;
+          }else throw error;
+        }
+      }
       // A linked target verifies its complete closure, but discovery owns
       // each declaration only in its original source module.
-      const inherited=sources.length>1?new Set(compileNative(sources.slice(0,-1).map(path=>read(root,path)).join("\n"),{schema:program.schema}).functions.map(f=>f.name)):null;
+      const inherited=sources.length>1?(fallback?new Set(parseSelfhostSourceFallback(sources.slice(0,-1).map(path=>read(root,path)).join("\n"),program.schema,null)?.functions.map(f=>f.name)??[]):new Set(compileNative(sources.slice(0,-1).map(path=>read(root,path)).join("\n"),{schema:program.schema}).functions.map(f=>f.name))):null;
       const owned=inherited?program.functions.filter(f=>!inherited.has(f.name)):program.functions;
       const matching=owned.filter(fn=>functionName===undefined||fn.name===functionName);
       if(functionName!==undefined&&!matching.length)continue;
@@ -68,7 +114,7 @@ export async function describeSelfhost(input={}, {root=src,targets,registry=targ
         ...(functionName===undefined?{}:{matchingFunctions:matching.length}),
         preconditions:owned.reduce((sum,fn)=>sum+fn.requires.length,0),
         postconditions:owned.reduce((sum,fn)=>sum+fn.ensures.length,0),
-        dependencyEdges:owned.reduce((sum,fn)=>sum+nativeDependencies(fn).length,0),
+        dependencyEdges:owned.reduce((sum,fn)=>sum+(fallback?fn.dependencies.length:nativeDependencies(fn).length),0),
         targets:targetReports,verification:proof?{status:proof.status,semanticHash:proof.semanticHash,solver:proof.solver,scope:proof.scope,
           nativeChecked:proof.nativeChecked,externalChecked:proof.externalChecked}: {status:"not-requested"}};
       if(includeIntent){
@@ -82,7 +128,7 @@ export async function describeSelfhost(input={}, {root=src,targets,registry=targ
           if(total++<offset||returned>=limit)continue;
           returned++;
           const info={name:fn.name,semanticHash:fn.semanticHash,parameters:fn.parameters,resultType:fn.resultType,
-            dependencies:nativeDependencies(fn).sort(),structurallyTotal:nativeFunctionTotal(program,fn.name),
+            dependencies:(fallback?fn.dependencies:nativeDependencies(fn)).sort(),structurallyTotal:fallback?false:nativeFunctionTotal(program,fn.name),
             preconditions:fn.requires.length,postconditions:fn.ensures.length};
           if(detail==="contracts"||detail==="implementation"){
             info.requires=fn.requires;info.ensures=fn.ensures;
