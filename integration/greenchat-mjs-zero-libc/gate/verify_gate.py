@@ -19,7 +19,7 @@ def main():
     r = run("--verify")
     assert r.returncode == 0, r.stdout + r.stderr
     j = json.loads(r.stdout.strip().splitlines()[-1])
-    assert j == {"status": "PASS", "passed": 44, "total": 44, "sha_entries": 176, "interp": 0, "dyn_sec": 0}, j
+    assert j == {"status": "PASS", "passed": 55, "total": 55, "sha_entries": 220, "interp": 0, "dyn_sec": 0}, j
     passed += 1
 
     # 3. missing args
@@ -31,7 +31,7 @@ def main():
 
     # 6. missing SHA256SUMS fail-closed
     with tempfile.TemporaryDirectory() as td:
-        for i in range(1, 45):
+        for i in range(1, 56):
             shutil.copytree(os.path.join(ROOT, f"batch{i:02d}"), os.path.join(td, f"batch{i:02d}"))
         os.remove(os.path.join(td, "batch01", "SHA256SUMS"))
         r = run("--verify", "--root", td)
