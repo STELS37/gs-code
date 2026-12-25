@@ -332,4 +332,22 @@ set -e
 [ "$RC_W28_BAD" -ne 0 ]
 grep -q 'E_EFFECT_UNKNOWN' "$T/w28_bad.err"
 
-echo "ABI_V2_LIVE_E2E=PASS checks=23/23 cli_b=$SZ_CLI fsdir_delta=16B crypto_delta=0B s8=[1,2,3,4] w1_out=HELLO w1_err=ERR w2_b=$W2_SZ w2_fips=2/2 w15_b=$W15_SZ w15_failclosed=rc$RC_W15_BAD w16_b=$W16_SZ w16_sym_eloop=rc$RC_SYM w16_failclosed=rc$RC_W16_BAD w17_b=$W17_SZ w17_det=true w17_failclosed=rc$RC_W17_BAD w18_b=$W18_SZ w18_det=true w18_failclosed=rc$RC_W18_BAD w20_b=$W20_SZ w20_det=true w20_failclosed=rc$RC_W20_BAD w22_b=$W22_SZ w22_det=true w22_mmap=1 w22_openat=1 w22_read=1 w22_close=1 w22_failclosed=rc$RC_W22_BAD w23_b=$W23_SZ w23_det=true w23_ord=$W23_ORD w23_failclosed=rc${RC_W23_BAD1},rc${RC_W23_BAD2} w24_big_b=$W24_BIG_SZ w24_seccomp=0 w24_ord=$W24_ORD w25_b=$W25_SZ w25_det=true w25_fips=7/7 w26_b=$W26_SZ w26_det=true w26_seccomp=0 w27_b=$W27_SZ w27_det=true w27_seccomp=0 w28_b=$W28_SZ w28_det=true w28_seccomp=0 w28_bad=rc$RC_W28_BAD env=empty"
+# 24. W29 S1 munmap effect parity (bit 64 == EF_MEM, S5 nr=11) + DET + seccomp=0 + fail-closed + zero-libc
+"$C" "$DIR/w29_munmap_effect_parity.gs" "$T/w29_a.elf" --cli --regions 0 --scalars 1 --scalar-result
+"$C" "$DIR/w29_munmap_effect_parity.gs" "$T/w29_b.elf" --cli --regions 0 --scalars 1 --scalar-result
+cmp -s "$T/w29_a.elf" "$T/w29_b.elf"
+env -i PATH="" "$T/w29_a.elf" < /dev/null >/dev/null
+W29_SZ=$(stat -c%s "$T/w29_a.elf")
+readelf -l "$T/w29_a.elf" | grep -q INTERP && exit 1 || true
+readelf -d "$T/w29_a.elf" | grep -q NEEDED && exit 1 || true
+strace -e trace=seccomp,mmap,munmap "$T/w29_a.elf" < /dev/null >/dev/null 2>"$T/w29.st"
+grep -q 'seccomp(SECCOMP_SET_MODE_FILTER, 0, .* = 0' "$T/w29.st"
+! grep -q 'SIGSYS' "$T/w29.st"
+printf 'effect(exit_group)\nfn main(x:int) -> int = let b = sys_mmap_rw(4096) in sys_exit(b > 0 ? 0 : 1);\n' > "$T/w29_bad.gs"
+set +e
+"$C" "$T/w29_bad.gs" "$T/w29_bad.elf" --cli --regions 0 --scalars 1 --scalar-result 2>"$T/w29_bad.err"
+RC_W29_BAD=$?
+set -e
+[ "$RC_W29_BAD" -ne 0 ]
+
+echo "ABI_V2_LIVE_E2E=PASS checks=24/24 cli_b=$SZ_CLI fsdir_delta=16B crypto_delta=0B s8=[1,2,3,4] w1_out=HELLO w1_err=ERR w2_b=$W2_SZ w2_fips=2/2 w15_b=$W15_SZ w15_failclosed=rc$RC_W15_BAD w16_b=$W16_SZ w16_sym_eloop=rc$RC_SYM w16_failclosed=rc$RC_W16_BAD w17_b=$W17_SZ w17_det=true w17_failclosed=rc$RC_W17_BAD w18_b=$W18_SZ w18_det=true w18_failclosed=rc$RC_W18_BAD w20_b=$W20_SZ w20_det=true w20_failclosed=rc$RC_W20_BAD w22_b=$W22_SZ w22_det=true w22_mmap=1 w22_openat=1 w22_read=1 w22_close=1 w22_failclosed=rc$RC_W22_BAD w23_b=$W23_SZ w23_det=true w23_ord=$W23_ORD w23_failclosed=rc${RC_W23_BAD1},rc${RC_W23_BAD2} w24_big_b=$W24_BIG_SZ w24_seccomp=0 w24_ord=$W24_ORD w25_b=$W25_SZ w25_det=true w25_fips=7/7 w26_b=$W26_SZ w26_det=true w26_seccomp=0 w27_b=$W27_SZ w27_det=true w27_seccomp=0 w28_b=$W28_SZ w28_det=true w28_seccomp=0 w28_bad=rc$RC_W28_BAD w29_b=$W29_SZ w29_det=true w29_seccomp=0 w29_failclosed=rc$RC_W29_BAD env=empty"
