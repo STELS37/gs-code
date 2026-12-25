@@ -6,7 +6,9 @@
  */
 #include <stdint.h>
 
-extern long gs_sys_write(int fd, const void *buf, uint64_t len);
+#define GS_CORE_RUNTIME_NO_U128_DIV
+#define GS_CORE_P44_HELPERS
+#include "../../../selfhost-pure-gs/runtime/gs_core_runtime.h"
 
 __asm__(
     ".text\n"
@@ -24,25 +26,7 @@ __asm__(
     "  hlt\n"
 );
 
-static uint64_t str_len(const char *s) {
-    uint64_t n = 0;
-    while (s[n]) n++;
-    return n;
-}
-
-static int str_eq(const char *a, const char *b) {
-    while (*a && *b) {
-        if (*a != *b) return 0;
-        a++; b++;
-    }
-    return *a == *b;
-}
-
-static void write_str(const char *s) {
-    (void)gs_sys_write(1, s, str_len(s));
-}
-
-static int parse_u64(const char *s, uint64_t *out) {
+static int parse_u64_hex(const char *s, uint64_t *out) {
     uint64_t v = 0;
     if (!s || !*s) return 0;
     while (*s) {
@@ -54,16 +38,6 @@ static int parse_u64(const char *s, uint64_t *out) {
     }
     *out = v;
     return 1;
-}
-
-static void write_u64(uint64_t v) {
-    char buf[32];
-    int i = 0;
-    if (v == 0) buf[i++] = '0';
-    else while (v > 0) { buf[i++] = (char)('0' + (v % 10ULL)); v /= 10ULL; }
-    char rev[32];
-    for (int j = 0; j < i; j++) rev[j] = buf[i - 1 - j];
-    (void)gs_sys_write(1, rev, (uint64_t)i);
 }
 
 /* Upgrade admission check:
@@ -131,9 +105,9 @@ int gs_main(int argc, char **argv) {
     }
     if (argc == 8 && str_eq(argv[1], "admit")) {
         uint64_t is_get=0, is_h11=0, req_ok=0, ver=0, hdr=0, max_hdr=0;
-        if (!parse_u64(argv[2], &is_get) || !parse_u64(argv[3], &is_h11) ||
-            !parse_u64(argv[4], &req_ok) || !parse_u64(argv[5], &ver) ||
-            !parse_u64(argv[6], &hdr) || !parse_u64(argv[7], &max_hdr)) {
+        if (!parse_u64_hex(argv[2], &is_get) || !parse_u64_hex(argv[3], &is_h11) ||
+            !parse_u64_hex(argv[4], &req_ok) || !parse_u64_hex(argv[5], &ver) ||
+            !parse_u64_hex(argv[6], &hdr) || !parse_u64_hex(argv[7], &max_hdr)) {
             write_str("ERR\n");
             return 2;
         }
@@ -144,9 +118,9 @@ int gs_main(int argc, char **argv) {
     }
     if (argc == 8 && str_eq(argv[1], "frame")) {
         uint64_t op=0, fin=0, masked=0, plen=0, max_msg=0, in_frag=0;
-        if (!parse_u64(argv[2], &op) || !parse_u64(argv[3], &fin) ||
-            !parse_u64(argv[4], &masked) || !parse_u64(argv[5], &plen) ||
-            !parse_u64(argv[6], &max_msg) || !parse_u64(argv[7], &in_frag)) {
+        if (!parse_u64_hex(argv[2], &op) || !parse_u64_hex(argv[3], &fin) ||
+            !parse_u64_hex(argv[4], &masked) || !parse_u64_hex(argv[5], &plen) ||
+            !parse_u64_hex(argv[6], &max_msg) || !parse_u64_hex(argv[7], &in_frag)) {
             write_str("ERR\n");
             return 2;
         }

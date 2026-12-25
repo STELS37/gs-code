@@ -6,7 +6,9 @@
  */
 #include <stdint.h>
 
-extern long gs_sys_write(int fd, const void *buf, uint64_t len);
+#define GS_CORE_RUNTIME_NO_U128_DIV
+#define GS_CORE_P44_HELPERS
+#include "../../../selfhost-pure-gs/runtime/gs_core_runtime.h"
 
 __asm__(
     ".text\n"
@@ -23,24 +25,6 @@ __asm__(
     "  syscall\n"
     "  hlt\n"
 );
-
-static uint64_t str_len(const char *s) {
-    uint64_t n = 0;
-    while (s[n]) n++;
-    return n;
-}
-
-static int str_eq(const char *a, const char *b) {
-    while (*a && *b) {
-        if (*a != *b) return 0;
-        a++; b++;
-    }
-    return *a == *b;
-}
-
-static void write_str(const char *s) {
-    (void)gs_sys_write(1, s, str_len(s));
-}
 
 static int parse_i64(const char *s, int64_t *out) {
     if (!s || !*s) return 0;
@@ -68,29 +52,6 @@ static int parse_i64(const char *s, int64_t *out) {
         *out = (int64_t)v;
     }
     return 1;
-}
-
-static void write_i64(int64_t v) {
-    char buf[32];
-    int i = 0;
-    uint64_t u;
-    if (v < 0) {
-        write_str("-");
-        u = (uint64_t)(-(v + 1)) + 1ULL;
-    } else {
-        u = (uint64_t)v;
-    }
-    if (u == 0) {
-        buf[i++] = '0';
-    } else {
-        while (u > 0) {
-            buf[i++] = (char)('0' + (u % 10ULL));
-            u /= 10ULL;
-        }
-    }
-    char rev[32];
-    for (int j = 0; j < i; j++) rev[j] = buf[i - 1 - j];
-    (void)gs_sys_write(1, rev, (uint64_t)i);
 }
 
 typedef struct {

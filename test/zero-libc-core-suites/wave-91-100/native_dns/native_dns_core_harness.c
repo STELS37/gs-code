@@ -1,33 +1,10 @@
 /* Wave 91-100 zero-libc ELF64 core harness for test/native-dns.test.mjs */
 #include <stdint.h>
 
-extern long gs_sys_write(int fd, const void *buf, uint64_t len);
-__asm__(".text\n.globl _start\n.type _start, @function\n_start:\n"
-        " xor %rbp, %rbp\n mov (%rsp), %rdi\n lea 8(%rsp), %rsi\n"
-        " and $-16, %rsp\n call gs_main\n mov %rax, %rdi\n"
-        " mov $231, %rax\n syscall\n hlt\n");
-
-static uint64_t slen(const char *s) { uint64_t n = 0; while (s[n]) n++; return n; }
-static int seq(const char *a, const char *b) { while (*a && *b) { if (*a != *b) return 0; a++; b++; } return *a == *b; }
-static void wstr(const char *s) { (void)gs_sys_write(1, s, slen(s)); }
-static void wu64(uint64_t v) {
-    char b[32], t[32]; int i = 0, j = 0;
-    if (!v) b[i++] = '0';
-    else { while (v) { t[j++] = (char)('0' + v % 10ULL); v /= 10ULL; } while (j) b[i++] = t[--j]; }
-    (void)gs_sys_write(1, b, (uint64_t)i);
-}
-static int pu64(const char *s, uint64_t *o) {
-    if (!s || !*s) return 0;
-    uint64_t v = 0;
-    for (uint64_t i = 0; s[i]; i++) {
-        if (s[i] < '0' || s[i] > '9') return 0;
-        uint64_t d = (uint64_t)(s[i] - '0');
-        if (v > (UINT64_MAX - d) / 10ULL) return 0;
-        v = v * 10ULL + d;
-    }
-    *o = v;
-    return 1;
-}
+#define GS_CORE_RUNTIME_NO_U128_DIV
+#define GS_CORE_P44_HELPERS
+#define GS_CORE_WAVE_ALIASES
+#include "../../../../selfhost-pure-gs/runtime/gs_core_runtime.h"
 
 static int is_ldh(char c) {
     return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-';

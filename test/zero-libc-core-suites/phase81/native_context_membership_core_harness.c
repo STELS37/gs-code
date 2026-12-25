@@ -6,7 +6,9 @@
  */
 #include <stdint.h>
 
-extern long gs_sys_write(int fd, const void *buf, uint64_t len);
+#define GS_CORE_RUNTIME_NO_U128_DIV
+#define GS_CORE_P44_HELPERS
+#include "../../../selfhost-pure-gs/runtime/gs_core_runtime.h"
 
 __asm__(
     ".text\n"
@@ -24,25 +26,7 @@ __asm__(
     "  hlt\n"
 );
 
-static uint64_t str_len(const char *s) {
-    uint64_t n = 0;
-    while (s[n]) n++;
-    return n;
-}
-
-static int str_eq(const char *a, const char *b) {
-    while (*a && *b) {
-        if (*a != *b) return 0;
-        a++; b++;
-    }
-    return *a == *b;
-}
-
-static void write_str(const char *s) {
-    (void)gs_sys_write(1, s, str_len(s));
-}
-
-static int parse_u64(const char *s, uint64_t *out) {
+static int parse_u64_hex(const char *s, uint64_t *out) {
     uint64_t v = 0;
     if (!s || !*s) return 0;
     while (*s) {
@@ -54,16 +38,6 @@ static int parse_u64(const char *s, uint64_t *out) {
     }
     *out = v;
     return 1;
-}
-
-static void write_u64(uint64_t v) {
-    char buf[32];
-    int i = 0;
-    if (v == 0) buf[i++] = '0';
-    else while (v > 0) { buf[i++] = (char)('0' + (v % 10ULL)); v /= 10ULL; }
-    char rev[32];
-    for (int j = 0; j < i; j++) rev[j] = buf[i - 1 - j];
-    (void)gs_sys_write(1, rev, (uint64_t)i);
 }
 
 static uint64_t fnv1a_u64(uint64_t a, uint64_t b) {
@@ -134,7 +108,7 @@ int gs_main(int argc, char **argv) {
     }
     if (argc == 4 && str_eq(argv[1], "path")) {
         uint64_t count = 0, ordinal = 0;
-        if (!parse_u64(argv[2], &count) || !parse_u64(argv[3], &ordinal) ||
+        if (!parse_u64_hex(argv[2], &count) || !parse_u64_hex(argv[3], &ordinal) ||
             (count > 0 && ordinal >= count) || (count == 0 && ordinal != 0)) {
             write_str("ERR\n");
             return 2;
@@ -168,7 +142,7 @@ int gs_main(int argc, char **argv) {
     }
     if (argc == 3 && str_eq(argv[1], "depth")) {
         uint64_t count = 0;
-        if (!parse_u64(argv[2], &count)) { write_str("ERR\n"); return 2; }
+        if (!parse_u64_hex(argv[2], &count)) { write_str("ERR\n"); return 2; }
         write_str("count="); write_u64(count);
         write_str(" depth="); write_u64(tree_depth(count));
         write_str("\n");

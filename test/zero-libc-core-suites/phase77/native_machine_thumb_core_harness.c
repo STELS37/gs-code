@@ -7,7 +7,9 @@
  */
 #include <stdint.h>
 
-extern long gs_sys_write(int fd, const void *buf, uint64_t len);
+#define GS_CORE_RUNTIME_NO_U128_DIV
+#define GS_CORE_P44_HELPERS
+#include "../../../selfhost-pure-gs/runtime/gs_core_runtime.h"
 
 __asm__(
     ".text\n"
@@ -25,25 +27,7 @@ __asm__(
     "  hlt\n"
 );
 
-static uint64_t str_len(const char *s) {
-    uint64_t n = 0;
-    while (s[n]) n++;
-    return n;
-}
-
-static int str_eq(const char *a, const char *b) {
-    while (*a && *b) {
-        if (*a != *b) return 0;
-        a++; b++;
-    }
-    return *a == *b;
-}
-
-static void write_str(const char *s) {
-    (void)gs_sys_write(1, s, str_len(s));
-}
-
-static int parse_u64(const char *s, uint64_t *out) {
+static int parse_u64_hex(const char *s, uint64_t *out) {
     uint64_t v = 0;
     if (!s || !*s) return 0;
     if (s[0] == '0' && (s[1] == 'x' || s[1] == 'X')) {
@@ -71,22 +55,6 @@ static int parse_u64(const char *s, uint64_t *out) {
     }
     *out = v;
     return 1;
-}
-
-static void write_u64(uint64_t v) {
-    char buf[32];
-    int i = 0;
-    if (v == 0) {
-        buf[i++] = '0';
-    } else {
-        while (v > 0) {
-            buf[i++] = (char)('0' + (v % 10ULL));
-            v /= 10ULL;
-        }
-    }
-    char rev[32];
-    for (int j = 0; j < i; j++) rev[j] = buf[i - 1 - j];
-    (void)gs_sys_write(1, rev, (uint64_t)i);
 }
 
 static uint64_t fnv1a_3(uint64_t a, uint64_t b, uint64_t c) {
@@ -181,7 +149,7 @@ int gs_main(int argc, char **argv) {
     }
     if (argc == 5 && str_eq(argv[1], "addr")) {
         uint64_t addr = 0, bytes = 0;
-        if (!parse_u64(argv[2], &addr) || !parse_u64(argv[3], &bytes) || str_len(argv[4]) != 1) {
+        if (!parse_u64_hex(argv[2], &addr) || !parse_u64_hex(argv[3], &bytes) || str_len(argv[4]) != 1) {
             write_str("ERR\n");
             return 2;
         }
@@ -201,8 +169,8 @@ int gs_main(int argc, char **argv) {
     }
     if (argc == 7 && str_eq(argv[1], "frame")) {
         uint64_t push = 0, pop = 0, max_off = 0, w = 0, r = 0;
-        if (!parse_u64(argv[2], &push) || !parse_u64(argv[3], &pop) ||
-            !parse_u64(argv[4], &max_off) || !parse_u64(argv[5], &w) || !parse_u64(argv[6], &r)) {
+        if (!parse_u64_hex(argv[2], &push) || !parse_u64_hex(argv[3], &pop) ||
+            !parse_u64_hex(argv[4], &max_off) || !parse_u64_hex(argv[5], &w) || !parse_u64_hex(argv[6], &r)) {
             write_str("ERR\n");
             return 2;
         }
@@ -217,9 +185,9 @@ int gs_main(int argc, char **argv) {
     }
     if (argc == 8 && str_eq(argv[1], "flow")) {
         uint64_t wo = 0, wl = 0, ro = 0, rl = 0, bar = 0, vol = 0;
-        if (!parse_u64(argv[2], &wo) || !parse_u64(argv[3], &wl) ||
-            !parse_u64(argv[4], &ro) || !parse_u64(argv[5], &rl) ||
-            !parse_u64(argv[6], &bar) || !parse_u64(argv[7], &vol) ||
+        if (!parse_u64_hex(argv[2], &wo) || !parse_u64_hex(argv[3], &wl) ||
+            !parse_u64_hex(argv[4], &ro) || !parse_u64_hex(argv[5], &rl) ||
+            !parse_u64_hex(argv[6], &bar) || !parse_u64_hex(argv[7], &vol) ||
             (bar > 1) || (vol > 1)) {
             write_str("ERR\n");
             return 2;
@@ -234,7 +202,7 @@ int gs_main(int argc, char **argv) {
     }
     if (argc == 5 && str_eq(argv[1], "cache")) {
         uint64_t tid = 0, bits = 0, ch = 0;
-        if (!parse_u64(argv[2], &tid) || !parse_u64(argv[3], &bits) || !parse_u64(argv[4], &ch) ||
+        if (!parse_u64_hex(argv[2], &tid) || !parse_u64_hex(argv[3], &bits) || !parse_u64_hex(argv[4], &ch) ||
             (bits != 32 && bits != 64)) {
             write_str("ERR\n");
             return 2;

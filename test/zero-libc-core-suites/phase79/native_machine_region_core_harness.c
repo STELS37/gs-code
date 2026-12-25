@@ -6,7 +6,9 @@
  */
 #include <stdint.h>
 
-extern long gs_sys_write(int fd, const void *buf, uint64_t len);
+#define GS_CORE_RUNTIME_NO_U128_DIV
+#define GS_CORE_P44_HELPERS
+#include "../../../selfhost-pure-gs/runtime/gs_core_runtime.h"
 
 __asm__(
     ".text\n"
@@ -24,25 +26,7 @@ __asm__(
     "  hlt\n"
 );
 
-static uint64_t str_len(const char *s) {
-    uint64_t n = 0;
-    while (s[n]) n++;
-    return n;
-}
-
-static int str_eq(const char *a, const char *b) {
-    while (*a && *b) {
-        if (*a != *b) return 0;
-        a++; b++;
-    }
-    return *a == *b;
-}
-
-static void write_str(const char *s) {
-    (void)gs_sys_write(1, s, str_len(s));
-}
-
-static int parse_u64(const char *s, uint64_t *out) {
+static int parse_u64_hex(const char *s, uint64_t *out) {
     uint64_t v = 0;
     if (!s || !*s) return 0;
     while (*s) {
@@ -62,31 +46,12 @@ static int parse_i64(const char *s, int64_t *out) {
     if (*s == '-') { neg = 1; s++; }
     else if (*s == '+') { s++; }
     uint64_t u = 0;
-    if (!parse_u64(s, &u)) return 0;
+    if (!parse_u64_hex(s, &u)) return 0;
     uint64_t limit = neg ? (1ULL << 63) : ((1ULL << 63) - 1ULL);
     if (u > limit) return 0;
     if (neg) *out = (u == (1ULL << 63)) ? (-9223372036854775807LL - 1LL) : -(int64_t)u;
     else *out = (int64_t)u;
     return 1;
-}
-
-static void write_u64(uint64_t v) {
-    char buf[32];
-    int i = 0;
-    if (v == 0) buf[i++] = '0';
-    else while (v > 0) { buf[i++] = (char)('0' + (v % 10ULL)); v /= 10ULL; }
-    char rev[32];
-    for (int j = 0; j < i; j++) rev[j] = buf[i - 1 - j];
-    (void)gs_sys_write(1, rev, (uint64_t)i);
-}
-
-static void write_i64(int64_t v) {
-    if (v < 0) {
-        write_str("-");
-        write_u64((uint64_t)(-(v + 1)) + 1ULL);
-    } else {
-        write_u64((uint64_t)v);
-    }
 }
 
 static uint64_t align_page(uint64_t bytes) {
@@ -153,7 +118,7 @@ int gs_main(int argc, char **argv) {
     if (argc == 4 && str_eq(argv[1], "layout")) {
         char kind = argv[2][0];
         uint64_t len = 0;
-        if (str_len(argv[2]) != 1 || (kind != 'I' && kind != 'T') || !parse_u64(argv[3], &len) || len > 1000000ULL) {
+        if (str_len(argv[2]) != 1 || (kind != 'I' && kind != 'T') || !parse_u64_hex(argv[3], &len) || len > 1000000ULL) {
             write_str("ERR\n");
             return 2;
         }
@@ -183,7 +148,7 @@ int gs_main(int argc, char **argv) {
     if (argc == 5 && str_eq(argv[1], "bounds")) {
         uint64_t len = 0;
         int64_t idx = 0, fallback = 0;
-        if (!parse_u64(argv[2], &len) || !parse_i64(argv[3], &idx) || !parse_i64(argv[4], &fallback)) {
+        if (!parse_u64_hex(argv[2], &len) || !parse_i64(argv[3], &idx) || !parse_i64(argv[4], &fallback)) {
             write_str("ERR\n");
             return 2;
         }

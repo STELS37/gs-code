@@ -6,7 +6,9 @@
  */
 #include <stdint.h>
 
-extern long gs_sys_write(int fd, const void *buf, uint64_t len);
+#define GS_CORE_RUNTIME_NO_U128_DIV
+#define GS_CORE_P44_HELPERS
+#include "../../../selfhost-pure-gs/runtime/gs_core_runtime.h"
 
 __asm__(
     ".text\n"
@@ -24,25 +26,7 @@ __asm__(
     "  hlt\n"
 );
 
-static uint64_t str_len(const char *s) {
-    uint64_t n = 0;
-    while (s[n]) n++;
-    return n;
-}
-
-static int str_eq(const char *a, const char *b) {
-    while (*a && *b) {
-        if (*a != *b) return 0;
-        a++; b++;
-    }
-    return *a == *b;
-}
-
-static void write_str(const char *s) {
-    (void)gs_sys_write(1, s, str_len(s));
-}
-
-static int parse_u64(const char *s, uint64_t *out) {
+static int parse_u64_hex(const char *s, uint64_t *out) {
     uint64_t v = 0;
     if (!s || !*s) return 0;
     while (*s) {
@@ -54,16 +38,6 @@ static int parse_u64(const char *s, uint64_t *out) {
     }
     *out = v;
     return 1;
-}
-
-static void write_u64(uint64_t v) {
-    char buf[32];
-    int i = 0;
-    if (v == 0) buf[i++] = '0';
-    else while (v > 0) { buf[i++] = (char)('0' + (v % 10ULL)); v /= 10ULL; }
-    char rev[32];
-    for (int j = 0; j < i; j++) rev[j] = buf[i - 1 - j];
-    (void)gs_sys_write(1, rev, (uint64_t)i);
 }
 
 static uint64_t ceil_div(uint64_t a, uint64_t b) {
@@ -152,7 +126,7 @@ int gs_main(int argc, char **argv) {
     }
     if (argc == 5 && str_eq(argv[1], "match")) {
         uint64_t clen = 0, qlen = 0, matched = 0;
-        if (!parse_u64(argv[2], &clen) || !parse_u64(argv[3], &qlen) || !parse_u64(argv[4], &matched) ||
+        if (!parse_u64_hex(argv[2], &clen) || !parse_u64_hex(argv[3], &qlen) || !parse_u64_hex(argv[4], &matched) ||
             matched > clen || matched > qlen) {
             write_str("ERR\n");
             return 2;
@@ -167,8 +141,8 @@ int gs_main(int argc, char **argv) {
     }
     if (argc == 6 && str_eq(argv[1], "pages")) {
         uint64_t clen = 0, qlen = 0, matched = 0, pt = 0;
-        if (!parse_u64(argv[2], &clen) || !parse_u64(argv[3], &qlen) ||
-            !parse_u64(argv[4], &matched) || !parse_u64(argv[5], &pt) ||
+        if (!parse_u64_hex(argv[2], &clen) || !parse_u64_hex(argv[3], &qlen) ||
+            !parse_u64_hex(argv[4], &matched) || !parse_u64_hex(argv[5], &pt) ||
             pt == 0 || matched > clen || matched > qlen) {
             write_str("ERR\n");
             return 2;
@@ -187,7 +161,7 @@ int gs_main(int argc, char **argv) {
     }
     if (argc == 5 && str_eq(argv[1], "budget")) {
         uint64_t cap = 0, used = 0, add = 0;
-        if (!parse_u64(argv[2], &cap) || !parse_u64(argv[3], &used) || !parse_u64(argv[4], &add)) {
+        if (!parse_u64_hex(argv[2], &cap) || !parse_u64_hex(argv[3], &used) || !parse_u64_hex(argv[4], &add)) {
             write_str("ERR\n");
             return 2;
         }

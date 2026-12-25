@@ -138,4 +138,104 @@ static inline void store_u64_le(uint8_t *p, uint64_t v) {
 }
 #endif /* GS_CORE_HARNESS_HELPERS */
 
+#ifdef GS_CORE_P44_HELPERS
+#include <stdint.h>
+
+extern void gs_sys_exit_group(int code);
+extern long gs_sys_write(int fd, const void *buf, uint64_t len);
+
+static inline uint64_t str_len(const char *s) {
+    uint64_t n = 0;
+    while (s[n]) n++;
+    return n;
+}
+
+static inline int str_eq(const char *a, const char *b) {
+    while (*a && *b) {
+        if (*a != *b) return 0;
+        a++;
+        b++;
+    }
+    return *a == *b;
+}
+
+static inline void write_str(const char *s) {
+    (void)gs_sys_write(1, s, str_len(s));
+}
+
+static inline void write_u64(uint64_t v) {
+    char buf[32];
+    int i = 0;
+    if (v == 0) {
+        buf[i++] = '0';
+    } else {
+        char tmp[32];
+        int j = 0;
+        while (v > 0) {
+            tmp[j++] = (char)('0' + (v % 10ULL));
+            v /= 10ULL;
+        }
+        while (j > 0) buf[i++] = tmp[--j];
+    }
+    (void)gs_sys_write(1, buf, (uint64_t)i);
+}
+
+static inline void write_i64(int64_t v) {
+    if (v < 0) {
+        write_str("-");
+        uint64_t u = (uint64_t)(-(v + 1)) + 1ULL;
+        write_u64(u);
+    } else {
+        write_u64((uint64_t)v);
+    }
+}
+
+static inline int gs_p44_parse_i64_dec(const char *s, int64_t *out) {
+    if (!s || !*s) return 0;
+    int neg = 0;
+    if (*s == '-') { neg = 1; s++; }
+    if (!*s) return 0;
+    uint64_t acc = 0;
+    while (*s) {
+        if (*s < '0' || *s > '9') return 0;
+        uint64_t d = (uint64_t)(*s - '0');
+        if (acc > (0x7FFFFFFFFFFFFFFFULL + (uint64_t)neg - d) / 10ULL) return 0;
+        acc = acc * 10ULL + d;
+        s++;
+    }
+    *out = neg ? -(int64_t)acc : (int64_t)acc;
+    return 1;
+}
+
+static inline int gs_p44_parse_u64_strict(const char *s, uint64_t *out) {
+    uint64_t v = 0;
+    if (!s || !*s) return 0;
+    while (*s) {
+        if (*s < '0' || *s > '9') return 0;
+        uint64_t d = (uint64_t)(*s - '0');
+        if (v > (0xFFFFFFFFFFFFFFFFULL - d) / 10ULL) return 0;
+        v = v * 10ULL + d;
+        s++;
+    }
+    *out = v;
+    return 1;
+}
+#endif /* GS_CORE_P44_HELPERS */
+
+#ifdef GS_CORE_WAVE_ALIASES
+#include <stdint.h>
+
+extern long gs_sys_write(int fd, const void *buf, uint64_t len);
+__asm__(".text\n.globl _start\n.type _start, @function\n_start:\n"
+        " xor %rbp, %rbp\n mov (%rsp), %rdi\n lea 8(%rsp), %rsi\n"
+        " and $-16, %rsp\n call gs_main\n mov %rax, %rdi\n"
+        " mov $231, %rax\n syscall\n hlt\n");
+
+static inline uint64_t slen(const char *s) { return str_len(s); }
+static inline int seq(const char *a, const char *b) { return str_eq(a, b); }
+static inline void wstr(const char *s) { write_str(s); }
+static inline void wu64(uint64_t v) { write_u64(v); }
+static inline int pu64(const char *s, uint64_t *o) { return gs_p44_parse_u64_strict(s, o); }
+#endif /* GS_CORE_WAVE_ALIASES */
+
 #endif /* GS_CORE_RUNTIME_H */
