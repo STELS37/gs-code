@@ -1032,5 +1032,17 @@ assert_bin "cuelw60_2246" "$CUEL_W60_ELF" 2246 5 6 2 0 8 1 0 0 0 0 0 0 78 703 0 
 assert_bin "cuelw60_2247" "$CUEL_W60_ELF" 2247 5 6 2 0 8 0 0 1 0 0 0 0 78 703 0 0
 assert_bin "cuelw60_2248" "$CUEL_W60_ELF" 2248 5 6 2 0 8 0 0 0 0 0 0 0 77 703 0 0
 
+# 78. gs_coreutils_elim_w61.elf (16q: 9 tests, 0 + 2249..2256; 79-ELF / 721-test, section 78)
+CUEL_W61_ELF="$BIN_DIR/gs_coreutils_elim_w61.elf"
+assert_bin "cuelw61_pass" "$CUEL_W61_ELF" 0    5 6 2 0 8 0 0 0 0 0 0 0 79 712 0 0
+assert_bin "cuelw61_2249" "$CUEL_W61_ELF" 2249 6 6 2 0 8 0 0 0 0 0 0 0 79 712 0 0
+assert_bin "cuelw61_2250" "$CUEL_W61_ELF" 2250 5 7 2 0 8 0 0 0 0 0 0 0 79 712 0 0
+assert_bin "cuelw61_2251" "$CUEL_W61_ELF" 2251 5 6 3 0 8 0 0 0 0 0 0 0 79 712 0 0
+assert_bin "cuelw61_2252" "$CUEL_W61_ELF" 2252 5 6 2 1 8 0 0 0 0 0 0 0 79 712 0 0
+assert_bin "cuelw61_2253" "$CUEL_W61_ELF" 2253 5 6 2 0 7 0 0 0 0 0 0 0 79 712 0 0
+assert_bin "cuelw61_2254" "$CUEL_W61_ELF" 2254 5 6 2 0 8 1 0 0 0 0 0 0 79 712 0 0
+assert_bin "cuelw61_2255" "$CUEL_W61_ELF" 2255 5 6 2 0 8 0 0 1 0 0 0 0 79 712 0 0
+assert_bin "cuelw61_2256" "$CUEL_W61_ELF" 2256 5 6 2 0 8 0 0 0 0 0 0 0 78 712 0 0
+
 printf 'GS_NATIVE_SELF_TEST=%s/%s_PASS (fail=%s)\n' "$PASS" "$((PASS + FAIL))" "$FAIL"
 [ "$FAIL" = "0" ] || exit 1
