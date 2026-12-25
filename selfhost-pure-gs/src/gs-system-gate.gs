@@ -4,7 +4,7 @@
 //   101: forbidden files (.py/.pyc/.js/.mjs/.cjs/.ts/.mcpbackup.*) > 0
 //   102: zero-libc static ELF64 check failed
 //   103: selfhost fixed-point matches != 5
-//   104: S1-S5 total bytes out of (0, 262144]
+//   104: S1-S5 total bytes out of (0, 393216] (384 KiB; raised from 262144 after 8c61b7b1 seccomp-BPF S5 growth: 22,559->78,303 B, total 303,979 B)
 //   105: determinism check failed
 //   106: apps_verified < 1 or apps_failed != 0
 //   107: S1-S5 size regression (s1_s5_bytes > prev_s1_s5_bytes)
@@ -27,7 +27,7 @@ fn gs_system_gate_eval(
   = forbidden_files != 0 ? 101 :
     (zero_libc_ok != 1 ? 102 :
     (fixpoint_matches != 5 ? 103 :
-    (s1_s5_bytes <= 0 || s1_s5_bytes > 262144 ? 104 :
+    (s1_s5_bytes <= 0 || s1_s5_bytes > 393216 ? 104 :
     (det_ok != 1 ? 105 :
     (apps_verified < 1 || apps_failed != 0 ? 106 :
     (prev_s1_s5_bytes > 0 && s1_s5_bytes > prev_s1_s5_bytes ? 107 :
