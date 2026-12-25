@@ -123,3 +123,7 @@ std/bindgen_http_json	std/bindgen_http_json.gs	net	1	std/frame_envelope_schema	P
 std/bindgen_unix_sock	std/bindgen_unix_sock.gs	net	1	std/frame_envelope_schema	Pure-GS AF_UNIX stream socket thin binding contract (sun_path<=107, O_NOFOLLOW=0400000)
 std/bindgen_c_ffi	std/bindgen_c_ffi.gs	core	1	std/frame_envelope_schema	Pure-GS zero-libc SysV64 C FFI thin binding contract (4x(ptr,cap), negative POSIX errno map)
 std/bindgen_wasm	std/bindgen_wasm.gs	core	1	std/frame_envelope_schema	Pure-GS WebAssembly linear-memory ABI binding contract (64KiB page-bounded GSE4 offsets)
+std/service_descriptor	std/service_descriptor.gs	encoding	1	std/frame_envelope_schema	Canonical GSE4 service descriptor validator, op bounds & deterministic fingerprint
+std/idl_emitter	std/idl_emitter.gs	encoding	1	std/service_descriptor,std/bindgen_http_json,std/bindgen_unix_sock,std/bindgen_c_ffi,std/bindgen_wasm	Deterministic multi-target wire/IDL descriptor emitter for HTTP/JSON, AF_UNIX, C-FFI & Wasm
+std/bindgen_emit_http	std/bindgen_emit_http.gs	net	1	std/service_descriptor,std/bindgen_http_json	Pure-GS deterministic HTTP/JSON client stub descriptor & status-table emitter
+std/bindgen_emit_ipc	std/bindgen_emit_ipc.gs	net	1	std/service_descriptor,std/bindgen_unix_sock,std/bindgen_c_ffi,std/bindgen_wasm	Pure-GS deterministic AF_UNIX, C-FFI errno-table & Wasm layout descriptor emitter

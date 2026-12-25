@@ -1,0 +1,45 @@
+import std/service_descriptor
+import std/bindgen_http_json
+import std/bindgen_unix_sock
+import std/bindgen_c_ffi
+import std/bindgen_wasm
+// std/idl_emitter.gs — Deterministic Multi-Target Wire/IDL Emitter Contract (Pure-GS, Zero-Libc)
+// Composes `std/service_descriptor` and all 4 binding targets (HTTP/JSON, AF_UNIX, C-FFI, Wasm)
+// to emit canonical deterministic descriptor records with zero heap allocation.
+
+fn idl_magic() -> int = 1229212721; // "IDL1"
+fn idl_target_mask_all() -> int = 15; // bit0=HTTP, bit1=UNIX, bit2=CFFI, bit3=WASM
+
+// Validate target bitmask covers at least one valid binding target (1..15)
+fn idl_target_mask_ok(mask: int) -> int =
+  mask >= 1 && (mask & idl_target_mask_all()) == mask ? 1 : 0;
+
+// Emit deterministic 8-word IDL summary header into caller-provided `out` region
+// [0]=magic, [1]=version, [2]=service_id, [3]=ops_count,
+// [4]=target_mask, [5]=cap_mask, [6]=wire_budget_bytes, [7]=fingerprint
+fn idl_emit_header(out: ints, service_id: int, ops_count: int, target_mask: int,
+                   cap_mask: int, max_req: int, max_resp: int, timeout_ms: int, err_mask: int) -> int =
+  let rc = sdesc_validate(service_id, ops_count, cap_mask, max_req, max_resp, timeout_ms, err_mask) in
+  rc != 0 ? rc :
+  (idl_target_mask_ok(target_mask) == 0 ? 8 :
+  let wb = fschema_wire_bytes(max_req, fschema_auth_min_words()) in
+  let fp = sdesc_fingerprint(service_id, ops_count, cap_mask, max_req, max_resp, timeout_ms, err_mask) ^ (target_mask * 53) in
+  let r0 = ints_set(out, 0, idl_magic()) in
+  let r1 = ints_set(r0, 1, sdesc_version()) in
+  let r2 = ints_set(r1, 2, service_id) in
+  let r3 = ints_set(r2, 3, ops_count) in
+  let r4 = ints_set(r3, 4, target_mask) in
+  let r5 = ints_set(r4, 5, cap_mask) in
+  let r6 = ints_set(r5, 6, wb) in
+  let _r7 = ints_set(r6, 7, fp) in 0);
+
+// Compute maximum wire byte budget across all enabled targets in `target_mask`
+fn idl_max_budget_bytes(target_mask: int, max_req: int) -> int =
+  let auth_min = fschema_auth_min_words() in
+  let h = (target_mask & 1) != 0 ? bhttp_json_budget_bytes(max_req, auth_min) : 0 in
+  let u = (target_mask & 2) != 0 ? busock_frame_bytes(max_req, auth_min) : 0 in
+  let c = (target_mask & 4) != 0 ? fschema_wire_bytes(max_req, auth_min) : 0 in
+  let w = (target_mask & 8) != 0 ? bwasm_total_bytes() : 0 in
+  let m1 = h > u ? h : u in
+  let m2 = c > w ? c : w in
+  m1 > m2 ? m1 : m2;

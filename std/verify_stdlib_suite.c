@@ -3472,6 +3472,102 @@ static int gs_bwasm_offset_ok(int off, int words, int mem_bytes) {
   return (off >= 0 && (off & 3) == 0 && words >= 0 && off + words * 4 <= mem_bytes) ? 1 : 0;
 }
 
+/* 77. std/service_descriptor (GSD4 validator & fingerprint) */
+static int gs_sdesc_validate(int service_id, int ops_count, int cap_mask,
+                             int max_req, int max_resp, int timeout_ms, int err_mask) {
+  if (service_id <= 0) return 1;
+  if (ops_count < 1 || ops_count > 64) return 2;
+  if (cap_mask < 0 || (cap_mask & 31) != cap_mask) return 3;
+  if (max_req < 0 || max_req > 64 || max_resp < 0 || max_resp > 64) return 4;
+  if (timeout_ms < 1 || timeout_ms > 60000) return 5;
+  if (err_mask < 0 || (err_mask & 255) != err_mask) return 6;
+  return 0;
+}
+
+static int32_t gs_sdesc_fingerprint(int service_id, int ops_count, int cap_mask,
+                                    int max_req, int max_resp, int timeout_ms, int err_mask) {
+  return 1196639044 ^ (1 * 31) ^ (service_id * 131) ^ (ops_count * 17) ^
+         (cap_mask * 29) ^ (max_req * 37) ^ (max_resp * 41) ^
+         (timeout_ms * 43) ^ (err_mask * 47);
+}
+
+static int gs_sdesc_op_ok(int op_id, int req_cap, int svc_cap, int op_req, int max_req,
+                          int op_resp, int max_resp, int op_to, int svc_to) {
+  return (op_id > 0 && req_cap >= 0 && (svc_cap & req_cap) == req_cap &&
+          op_req >= 0 && op_req <= max_req &&
+          op_resp >= 0 && op_resp <= max_resp &&
+          op_to >= 1 && op_to <= svc_to) ? 1 : 0;
+}
+
+/* 78. std/idl_emitter (multi-target IDL1 emitter) */
+static int gs_idl_emit_header(int32_t out[8], int service_id, int ops_count, int target_mask,
+                              int cap_mask, int max_req, int max_resp, int timeout_ms, int err_mask) {
+  int rc = gs_sdesc_validate(service_id, ops_count, cap_mask, max_req, max_resp, timeout_ms, err_mask);
+  if (rc != 0) return rc;
+  if (target_mask < 1 || (target_mask & 15) != target_mask) return 8;
+  int wb = gs_fschema_wire_bytes(max_req, 5);
+  int32_t fp = gs_sdesc_fingerprint(service_id, ops_count, cap_mask, max_req, max_resp, timeout_ms, err_mask) ^ (target_mask * 53);
+  out[0] = 1229212721; /* IDL1 */
+  out[1] = 1;
+  out[2] = service_id;
+  out[3] = ops_count;
+  out[4] = target_mask;
+  out[5] = cap_mask;
+  out[6] = wb;
+  out[7] = fp;
+  return 0;
+}
+
+static int gs_idl_max_budget(int target_mask, int max_req) {
+  int h = (target_mask & 1) ? gs_bhttp_json_budget(max_req, 5) : 0;
+  int u = (target_mask & 2) ? gs_busock_frame_bytes(max_req, 5) : 0;
+  int c = (target_mask & 4) ? gs_fschema_wire_bytes(max_req, 5) : 0;
+  int w = (target_mask & 8) ? 640 : 0;
+  int m1 = h > u ? h : u;
+  int m2 = c > w ? c : w;
+  return m1 > m2 ? m1 : m2;
+}
+
+/* 79. std/bindgen_emit_http */
+static int gs_bemit_http_op(int32_t out[6], int service_id, int op_id, int method_code,
+                            int op_req, int auth_len, int timeout_ms) {
+  if (service_id <= 0 || op_id <= 0) return 1;
+  if (method_code != 1 && method_code != 2) return 2;
+  int budget = gs_bhttp_json_budget(op_req, auth_len);
+  if (budget < 0 || budget > 65536) return 3;
+  if (timeout_ms < 1 || timeout_ms > 60000) return 4;
+  out[0] = 1213486160; /* HTTP */
+  out[1] = service_id;
+  out[2] = op_id;
+  out[3] = method_code;
+  out[4] = budget;
+  out[5] = timeout_ms;
+  return 0;
+}
+
+/* 80. std/bindgen_emit_ipc */
+static int gs_bemit_unix_op(int32_t out[6], int service_id, int op_id, int path_len,
+                            int op_req, int auth_len, int open_flags) {
+  if (service_id <= 0 || op_id <= 0) return 1;
+  if (path_len < 1 || path_len > 107) return 2;
+  if ((open_flags & 0400000) == 0) return 3;
+  int fb = gs_busock_frame_bytes(op_req, auth_len);
+  if (fb < 0) return 4;
+  out[0] = 1229996849; /* IPC1 */
+  out[1] = service_id;
+  out[2] = op_id;
+  out[3] = path_len;
+  out[4] = fb;
+  out[5] = 0400000;
+  return 0;
+}
+
+static int gs_bemit_wasm_layout(int32_t out[5], int mem_bytes) {
+  if (!gs_bwasm_mem_ok(mem_bytes)) return 1;
+  out[0] = 0; out[1] = 256; out[2] = 320; out[3] = 576; out[4] = 640;
+  return 0;
+}
+
 static void run_selftest(void) {
   /* 1. std/fmt checks */
   check(std_fmt_hex_nibble(0) == '0', "fmt_hex_nibble_0");
@@ -4590,6 +4686,62 @@ static void run_selftest(void) {
     check(gs_bwasm_mem_ok(640) == 0 && gs_bwasm_mem_ok(32768) == 0, "bwasm_mem_reject_unaligned");
     check(gs_bwasm_offset_ok(0, 64, 65536) == 1 && gs_bwasm_offset_ok(576, 16, 65536) == 1, "bwasm_offset_ok");
     check(gs_bwasm_offset_ok(2, 16, 65536) == 0 && gs_bwasm_offset_ok(65500, 16, 65536) == 0, "bwasm_offset_reject_oob_align");
+  }
+
+  /* 77. std/service_descriptor (GSD4 validator & fingerprint) */
+  {
+    check(gs_sdesc_validate(101, 4, 7, 16, 32, 5000, 255) == 0, "sdesc_valid_ok");
+    check(gs_sdesc_validate(0, 4, 7, 16, 32, 5000, 255) == 1, "sdesc_reject_bad_svc_id");
+    check(gs_sdesc_validate(101, 0, 7, 16, 32, 5000, 255) == 2, "sdesc_reject_zero_ops");
+    check(gs_sdesc_validate(101, 65, 7, 16, 32, 5000, 255) == 2, "sdesc_reject_oob_ops");
+    check(gs_sdesc_validate(101, 4, 32, 16, 32, 5000, 255) == 3, "sdesc_reject_bad_cap_mask");
+    check(gs_sdesc_validate(101, 4, 7, 65, 32, 5000, 255) == 4, "sdesc_reject_oob_req");
+    check(gs_sdesc_validate(101, 4, 7, 16, 65, 5000, 255) == 4, "sdesc_reject_oob_resp");
+    check(gs_sdesc_validate(101, 4, 7, 16, 32, 0, 255) == 5, "sdesc_reject_zero_timeout");
+    check(gs_sdesc_validate(101, 4, 7, 16, 32, 60001, 255) == 5, "sdesc_reject_oob_timeout");
+    check(gs_sdesc_validate(101, 4, 7, 16, 32, 5000, 256) == 6, "sdesc_reject_bad_err_mask");
+    int32_t fp1 = gs_sdesc_fingerprint(101, 4, 7, 16, 32, 5000, 255);
+    int32_t fp2 = gs_sdesc_fingerprint(101, 4, 7, 16, 32, 5000, 255);
+    int32_t fp3 = gs_sdesc_fingerprint(102, 4, 7, 16, 32, 5000, 255);
+    check(fp1 == fp2 && fp1 != fp3, "sdesc_fingerprint_det_distinct");
+    check(gs_sdesc_op_ok(1, 3, 7, 8, 16, 16, 32, 1000, 5000) == 1, "sdesc_op_valid_ok");
+    check(gs_sdesc_op_ok(1, 8, 7, 8, 16, 16, 32, 1000, 5000) == 0, "sdesc_op_reject_cap_escalation");
+  }
+
+  /* 78. std/idl_emitter (multi-target IDL1 emitter) */
+  {
+    int32_t hdr[8] = {0}, hdr2[8] = {0};
+    check(gs_idl_emit_header(hdr, 101, 4, 15, 7, 16, 32, 5000, 255) == 0, "idl_emit_all_targets_ok");
+    check(gs_idl_emit_header(hdr2, 101, 4, 15, 7, 16, 32, 5000, 255) == 0, "idl_emit_repeat_ok");
+    int eq = 1;
+    for (int i = 0; i < 8; i++) if (hdr[i] != hdr2[i]) eq = 0;
+    check(eq == 1 && hdr[0] == 1229212721 && hdr[6] == (8 + 16 + 5) * 4, "idl_emit_det_layout");
+    check(gs_idl_emit_header(hdr, 101, 4, 0, 7, 16, 32, 5000, 255) == 8, "idl_reject_zero_target_mask");
+    check(gs_idl_emit_header(hdr, 101, 4, 16, 7, 16, 32, 5000, 255) == 8, "idl_reject_oob_target_mask");
+    check(gs_idl_max_budget(15, 16) == 640, "idl_max_budget_wasm_dominates");
+    check(gs_idl_max_budget(1, 16) == 128 + 116 * 4, "idl_max_budget_http_only");
+  }
+
+  /* 79. std/bindgen_emit_http */
+  {
+    int32_t out[6] = {0};
+    check(gs_bemit_http_op(out, 101, 1, 1, 16, 5, 5000) == 0 && out[0] == 1213486160 && out[4] == 128 + 116 * 4, "bemit_http_op_post_ok");
+    check(gs_bemit_http_op(out, 101, 2, 2, 0, 5, 1000) == 0 && out[3] == 2, "bemit_http_op_get_ok");
+    check(gs_bemit_http_op(out, 0, 1, 1, 16, 5, 5000) == 1, "bemit_http_reject_bad_svc");
+    check(gs_bemit_http_op(out, 101, 1, 9, 16, 5, 5000) == 2, "bemit_http_reject_bad_method");
+    check(gs_bemit_http_op(out, 101, 1, 1, 65, 5, 5000) == 3, "bemit_http_reject_oob_req");
+    check(gs_bemit_http_op(out, 101, 1, 1, 16, 5, 0) == 4, "bemit_http_reject_bad_timeout");
+  }
+
+  /* 80. std/bindgen_emit_ipc */
+  {
+    int32_t out[6] = {0}, wout[5] = {0};
+    check(gs_bemit_unix_op(out, 101, 1, 24, 16, 5, 0400000) == 0 && out[0] == 1229996849 && out[4] == 120 && out[5] == 0400000, "bemit_unix_op_ok");
+    check(gs_bemit_unix_op(out, 101, 1, 108, 16, 5, 0400000) == 2, "bemit_unix_reject_long_path");
+    check(gs_bemit_unix_op(out, 101, 1, 24, 16, 5, 0) == 3, "bemit_unix_reject_no_nofollow");
+    check(gs_bemit_unix_op(out, 101, 1, 24, 65, 5, 0400000) == 4, "bemit_unix_reject_oob_req");
+    check(gs_bemit_wasm_layout(wout, 65536) == 0 && wout[0] == 0 && wout[1] == 256 && wout[2] == 320 && wout[3] == 576 && wout[4] == 640, "bemit_wasm_layout_ok");
+    check(gs_bemit_wasm_layout(wout, 32768) == 1, "bemit_wasm_reject_unaligned_mem");
   }
 
   /* Verify O_NOFOLLOW constant */
