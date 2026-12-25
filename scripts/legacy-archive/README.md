@@ -11,3 +11,9 @@ Archived by `GS-LEGACY-MJS-RETIRE-WAVE1` after verifying zero live code callers 
 
 All 91 `scripts/benchmark-native-*.mjs` remain covered 100% by `integration/native-bench-zero-libc/` (`scripts/gs bench`, 96 harnesses).
 Active scripts with live references (`live_ref_keep`, `napi_addon_or_tensor`, and `test/`-referenced `build-native-*.mjs`) were NOT moved.
+
+## Wave 2 (`GS-LEGACY-MJS-RETIRE-WAVE2`)
+- `verify-selfhost-merged-smoke.mjs` -> replaced by `scripts/zero-libc-generators/gs_verify_selfhost_smoke.c` (`GS_SELFHOST_SMOKE_BIN=PASS`)
+- `verify-zero-dependency-pipeline.mjs` -> replaced by `scripts/zero-libc-generators/gs_verify_release_gate.c` + `integration/native-verify-suite-zero-libc/gs_verify_suite_contract_gate.gs`
+
+Remaining non-benchmark `scripts/*.mjs` all have active live callers (`test/*.test.mjs`, `integration/native-app/`, `src/agent-guide.mjs`, `gs-agent.json`, `package.json`, or `scripts/benchmark-native-arithmetic-*.mjs`).

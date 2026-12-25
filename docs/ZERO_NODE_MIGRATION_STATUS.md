@@ -6,16 +6,16 @@ Audit baseline: `origin/main` (`064f08bc`)
 
 | Metric | Count |
 | --- | ---: |
-| Total active `scripts/*.mjs` + `scripts/*.js` | **107** |
-| Active `.mjs` files | 107 |
-| Archived deprecated `.mjs` (`scripts/legacy-archive/`) | **13** |
+| Total active `scripts/*.mjs` + `scripts/*.js` | **105** |
+| Active `.mjs` files | 105 |
+| Archived deprecated `.mjs` (`scripts/legacy-archive/`) | **15** |
 | `.js` files | 0 |
 | `integration/native-bench-zero-libc/` harnesses (`manifest.tsv`) | **96** |
 | `scripts/benchmark-native-*.mjs` covered by pure-GS ELF64 | **91 / 91 (100%)** |
 | Covered by `integration/native-crypto-zero-libc/` | 0 |
 | Covered by `scripts/*.sh` or `scripts/zero-libc-generators/` (active, `test/`-referenced) | 5 |
 | C N-API / `tensor-cpu` addon or runtime bridges | 1 |
-| Tooling / unique scripts (`.mjs`/`.js` outside bench, active) | 10 |
+| Tooling / unique scripts (`.mjs`/`.js` outside bench, active) | 8 |
 | Files referenced by `package.json` | 3 |
 | Files referenced by `test/` | 10 |
 | Files referenced by `.github/` | 1 |
@@ -29,7 +29,7 @@ Audit baseline: `origin/main` (`064f08bc`)
 | `crypto_zero_libc_covered` | 0 | Covered by `integration/native-crypto-zero-libc/`. Keep until `test/`/`package.json` stop invoking them. |
 | `posix_or_zlg_covered` | 5 | Shadowed by pure-POSIX `.sh` wrappers or `scripts/zero-libc-generators/`. Safe to retire once zero callers remain. |
 | `napi_addon_or_tensor` | 1 | Tied to C N-API `tensor-cpu` / native tensor addon; keep while N-API bridge is active. |
-| `tooling_unique_or_ref` | 2 | Build/verify/check scripts with unique logic or remaining shell/CI hooks; migrate incrementally to pure-GS ELF64 or `scripts/gs`. |
+| `tooling_unique_or_ref` | 0 | Build/verify/check scripts with unique logic or remaining shell/CI hooks; migrate incrementally to pure-GS ELF64 or `scripts/gs`. |
 | `live_ref_keep` | 5 | Actively referenced by `test/`, `package.json`, or `.github/`; **do not delete** until callers migrate. |
 | `unique_legacy` | 3 | Unreferenced or script-internal helpers holding unique logic; review individually before archiving. |
 
@@ -37,7 +37,7 @@ Audit baseline: `origin/main` (`064f08bc`)
 
 1. **Stage 1 (Done):** 100% of `scripts/benchmark-native-*.mjs` (`91/91`) are backed by deterministic pure-GS zero-libc ELF64 harnesses in `integration/native-bench-zero-libc/` (`96` harnesses, `195/195 SHA256SUMS`, `scripts/gs bench` PASS).
 2. **Stage 2 (Wave 1 done — 13 archived):** 13 zero-caller scripts moved to `scripts/legacy-archive/`. Remaining safe archival targets are unreferenced `bench_covered` and `posix_or_zlg_covered` scripts to `archive/legacy-scripts/` only after verifying `package.json`, `test/`, and `.github/` have zero live references.
-3. **Stage 3 (Tooling/verifier migration):** Replace remaining `tooling_unique_or_ref` and `unique_legacy` scripts with `scripts/gs` subcommands and `scripts/zero-libc-generators/` ELF64 verifiers.
+3. **Stage 3 (Wave 2 done — `tooling_unique_or_ref=0`):** Both `tooling_unique_or_ref` verifiers archived (`verify-selfhost-merged-smoke.mjs`, `verify-zero-dependency-pipeline.mjs`). Remaining `unique_legacy` scripts with `scripts/gs` subcommands and `scripts/zero-libc-generators/` ELF64 verifiers.
 4. **Stage 4 (Test & N-API decoupling):** Port remaining `test/*.test.mjs` callers and `tensor-cpu` N-API harnesses so Node.js is only retained where explicitly required for C N-API compatibility.
 
 ## Non-Benchmark Scripts Inventory
@@ -58,5 +58,3 @@ Audit baseline: `origin/main` (`064f08bc`)
 | `scripts/revise-native-visual.mjs` | 6890 | `unique_legacy` | 0/N/0/0/3 |
 | `scripts/run-tests.mjs` | 802 | `live_ref_keep` | 1/Y/0/0/0 |
 | `scripts/stdio-fixture.mjs` | 935 | `live_ref_keep` | 72/N/0/1/0 |
-| `scripts/verify-selfhost-merged-smoke.mjs` | 5177 | `tooling_unique_or_ref` | 0/N/0/3/0 |
-| `scripts/verify-zero-dependency-pipeline.mjs` | 6062 | `tooling_unique_or_ref` | 0/N/0/2/1 |
