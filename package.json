@@ -21,7 +21,15 @@
     "nr:list": "./integration/native-runtime-dispatch/gs_nr_dispatch.elf --list",
     "nr:selftest": "./integration/native-runtime-dispatch/gs_nr_dispatch.elf --selftest",
     "nr:dispatch": "./integration/native-runtime-dispatch/gs_nr_dispatch.elf",
-    "nr:audit": "./integration/live-node-audit/gs_live_node_audit.elf summary"
+    "nr:audit": "./integration/live-node-audit/gs_live_node_audit.elf summary",
+    "gs:test": "./integration/pkg-cli-gs/gs_pkg_cli.elf test --exec",
+    "gs:docs": "./integration/pkg-cli-gs/gs_pkg_cli.elf docs examples",
+    "gs:analyze": "./integration/pkg-cli-gs/gs_pkg_cli.elf analyze",
+    "gs:impact": "./integration/pkg-cli-gs/gs_pkg_cli.elf impact",
+    "gs:demo": "./integration/pkg-cli-gs/gs_pkg_cli.elf demo examples/wallet/ledger.ts",
+    "gs:test:http": "./integration/pkg-cli-gs/gs_pkg_cli.elf test:http examples/http-wallet",
+    "gs:bootstrap": "./integration/pkg-cli-gs/gs_pkg_cli.elf bootstrap",
+    "gs:bootstrap:check": "./integration/pkg-cli-gs/gs_pkg_cli.elf bootstrap:check"
   },
   "engines": {
     "node": ">=22"

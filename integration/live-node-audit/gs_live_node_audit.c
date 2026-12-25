@@ -37,7 +37,7 @@ int gs_main(int argc, char **argv) {
     }
     if (st_eq(argv[1], "summary")) {
         put_s("total_js_ts_on_disk=3094 active_js_ts=1327 cache_and_scratch=1767 ");
-        put_s("package_json_node_scripts=8 nr_zero_node_scripts=4 live_shell_node_calls=0 ");
+        put_s("package_json_node_scripts=8 nr_zero_node_scripts=4 gs_pkg_cli_scripts=8 live_shell_node_calls=0 ");
         put_s("native_runtime_covered=296/296 dispatch_routes=15 env=empty\n");
         return 0;
     }

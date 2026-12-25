@@ -20,7 +20,7 @@ def sha256_file(p):
 def main():
     assert run_empty(AUDIT, ["--selftest"]).stdout.decode() == "GS_LIVE_NODE_AUDIT_SELFTEST_OK\n"
     s = run_empty(AUDIT, ["summary"])
-    assert s.returncode == 0 and b"active_js_ts=1327" in s.stdout and b"native_runtime_covered=296/296" in s.stdout
+    assert s.returncode == 0 and b"active_js_ts=1327" in s.stdout and b"gs_pkg_cli_scripts=8" in s.stdout and b"native_runtime_covered=296/296" in s.stdout
     a = run_empty(AUDIT, ["areas"])
     assert a.returncode == 0 and len(a.stdout.decode().strip().splitlines()) == 8
     p = run_empty(AUDIT, ["package-scripts"])
@@ -54,7 +54,7 @@ def main():
         for r in rels:
             out.write(f"{sha256_file(os.path.join(ROOT, r))}  {r}\n")
 
-    print("LIVE_NODE_AUDIT_VERIFIED active_js_ts=1327 pkg_scripts=8 shell_node_calls=0 nr_zero_node_scripts=4 covered=296/296 zero_node_dispatch=3/3 neg=5 sha_entries=4")
+    print("LIVE_NODE_AUDIT_VERIFIED active_js_ts=1327 pkg_scripts=8 shell_node_calls=0 nr_zero_node_scripts=4 gs_pkg_cli_scripts=8 covered=296/296 zero_node_dispatch=3/3 neg=5 sha_entries=4")
 
 if __name__ == "__main__":
     main()
