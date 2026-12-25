@@ -1353,13 +1353,13 @@ fi
 BENCH_DIR="$ROOT/integration/native-bench-zero-libc"
 if [ -x "$BENCH_DIR/run.sh" ] && verify_sha256sums "$BENCH_DIR"; then
   _bcnt=0
-  for _be in bench_machine bench_record_machine bench_storage bench_store bench_linear bench_proof bench_validation bench_crypto bench_http bench_dns bench_json bench_utf8 bench_tensor bench_raster bench_affine bench_vector bench_curve bench_graph bench_path bench_layout bench_motion bench_datetime bench_projection bench_relations bench_theorems bench_synthesis bench_repair bench_renderer; do
+  for _be in bench_machine bench_record_machine bench_storage bench_store bench_linear bench_proof bench_validation bench_crypto bench_http bench_dns bench_json bench_utf8 bench_tensor bench_raster bench_affine bench_vector bench_curve bench_graph bench_path bench_layout bench_motion bench_datetime bench_projection bench_relations bench_theorems bench_synthesis bench_repair bench_renderer bench_arithmetic_opt bench_arithmetic_cost bench_arithmetic_economy bench_arithmetic_feedback bench_affine_fold bench_vector_fold bench_collection_opt bench_condition_opt bench_shared_expressions bench_memory_expressions bench_memory_fragments bench_journal_packing bench_object_pages bench_owned_sequence bench_persistent_sequence bench_proof_cache; do
     [ -x "$BENCH_DIR/$_be.elf" ] && _bcnt=$((_bcnt + 1))
   done
-  if [ "$_bcnt" -eq 28 ]; then
+  if [ "$_bcnt" -eq 44 ]; then
     echo "GS_NATIVE_BENCH_ZERO_LIBC=PASS (benches=$_bcnt sha256=OK)"
   else
-    echo "GS_NATIVE_BENCH_ZERO_LIBC=FAIL (benches=$_bcnt expected=28)"
+    echo "GS_NATIVE_BENCH_ZERO_LIBC=FAIL (benches=$_bcnt expected=44)"
     exit 1
   fi
 else
