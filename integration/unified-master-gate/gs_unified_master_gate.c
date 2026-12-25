@@ -5,6 +5,7 @@
 #define SYS_write         1
 #define SYS_open          2
 #define SYS_close         3
+#define SYS_fstat         5
 #define SYS_dup2          33
 #define SYS_fork          57
 #define SYS_execve        59
@@ -16,6 +17,8 @@
 #define O_RDONLY   0
 #define O_WRONLY   1
 #define O_NOFOLLOW 0400000
+#define S_IFMT     0170000
+#define S_IFREG    0100000
 #define CLOCK_MONOTONIC 1
 
 struct timespec_k {
@@ -344,9 +347,23 @@ static int run_suite(const char *root, const struct suite_entry *s, uint64_t *el
     join_path(dir, sizeof(dir), root, s->cwd_rel);
     join_path(bin_path, sizeof(bin_path), dir, s->bin + 2);
 
-    /* Fail closed on symlink or missing target binary */
+    /* Fail closed on symlink, non-regular file, or missing target binary */
     int probe = (int)sc3(SYS_open, (long)bin_path, O_RDONLY | O_NOFOLLOW, 0);
     if (probe < 0) {
+        *elapsed_ms = 0;
+        return 126;
+    }
+    uint8_t stbuf[144];
+    for (int i = 0; i < 144; i++) stbuf[i] = 0;
+    if (sc2(SYS_fstat, probe, (long)stbuf) < 0) {
+        (void)sc1(SYS_close, probe);
+        *elapsed_ms = 0;
+        return 126;
+    }
+    uint32_t st_mode = (uint32_t)stbuf[24] | ((uint32_t)stbuf[25] << 8) |
+                       ((uint32_t)stbuf[26] << 16) | ((uint32_t)stbuf[27] << 24);
+    if ((st_mode & S_IFMT) != S_IFREG) {
+        (void)sc1(SYS_close, probe);
         *elapsed_ms = 0;
         return 126;
     }
@@ -391,11 +408,30 @@ static int run_suite(const char *root, const struct suite_entry *s, uint64_t *el
     return (status >> 8) & 0xff;
 }
 
+static int has_dotdot_segment(const char *p) {
+    if (!p || !p[0]) return 1;
+    for (size_t i = 0; p[i]; i++) {
+        if ((i == 0 || p[i - 1] == '/') && p[i] == '.' && p[i + 1] == '.' &&
+            (p[i + 2] == '/' || p[i + 2] == '\0')) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 int main(int argc, char **argv) {
     if (argc >= 3 && s_eq(argv[1], "--verify-manifest")) {
+        if (has_dotdot_segment(argv[2])) {
+            put_s("ERR_ROOT_TRAVERSAL\n");
+            return 2;
+        }
         return verify_manifest_dir(argv[2], NULL, NULL);
     }
     const char *root = (argc >= 2) ? argv[1] : ".";
+    if (has_dotdot_segment(root)) {
+        put_s("ERR_ROOT_TRAVERSAL\n");
+        return 2;
+    }
     uint64_t total_t0 = now_us();
     uint64_t pass = 0, fail = 0;
 

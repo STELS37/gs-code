@@ -1,11 +1,16 @@
 #include <stdint.h>
 #include <stddef.h>
 
-#define SYS_read  0
-#define SYS_write 1
-#define SYS_open  2
-#define SYS_close 3
-#define O_RDONLY  0
+#define SYS_read   0
+#define SYS_write  1
+#define SYS_open   2
+#define SYS_close  3
+#define SYS_fstat  5
+#define O_RDONLY   0
+#define O_NOFOLLOW 0400000
+#define O_CLOEXEC  02000000
+#define S_IFMT     0170000
+#define S_IFREG    0100000
 
 static long sc3(long n, long a1, long a2, long a3) {
     long r;
@@ -63,8 +68,13 @@ static uint64_t rd64(const uint8_t *p) {
 }
 
 static int validate_elf_file(const char *path) {
-    long fd = sc3(SYS_open, (long)path, O_RDONLY, 0);
+    long fd = sc3(SYS_open, (long)path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC, 0);
     if (fd < 0) { put_e("ERR_OPEN\n"); return 3; }
+    uint8_t stbuf[144];
+    for (int i = 0; i < 144; i++) stbuf[i] = 0;
+    if (sc3(SYS_fstat, fd, (long)stbuf, 0) < 0) { sc3(SYS_close, fd, 0, 0); put_e("ERR_FSTAT\n"); return 3; }
+    uint32_t st_mode = rd32(stbuf + 24);
+    if ((st_mode & S_IFMT) != S_IFREG) { sc3(SYS_close, fd, 0, 0); put_e("ERR_NOT_REG\n"); return 3; }
     uint8_t buf[2048];
     long n = sc3(SYS_read, fd, (long)buf, (long)sizeof(buf));
     sc3(SYS_close, fd, 0, 0);

@@ -11,6 +11,8 @@
 #define O_WRONLY   1
 #define O_CREAT    0100
 #define O_EXCL     0200
+#define O_NOFOLLOW 0400000
+#define O_CLOEXEC  02000000
 
 static long sc3(long n, long a1, long a2, long a3) {
     long r;
@@ -118,7 +120,7 @@ int gs_main(int argc, char **argv) {
             put_e("ERR_CAS_LINK\n");
             return 3;
         }
-        long dfd = sc3(SYS_open, (long)dir, O_RDONLY, 0);
+        long dfd = sc3(SYS_open, (long)dir, O_RDONLY | O_NOFOLLOW | O_CLOEXEC, 0);
         if (dfd >= 0) {
             sc1(SYS_fsync, dfd);
             sc1(SYS_close, dfd);

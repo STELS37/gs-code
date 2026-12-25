@@ -4,6 +4,7 @@
 #define SYS_read       0
 #define SYS_write      1
 #define SYS_close      3
+#define SYS_fstat      5
 #define SYS_execve     59
 #define SYS_getdents64 217
 #define SYS_openat     257
@@ -12,6 +13,8 @@
 #define O_RDONLY     0
 #define O_DIRECTORY  0200000
 #define O_NOFOLLOW   0400000
+#define S_IFMT       0170000
+#define S_IFREG      0100000
 
 #define FILE_BUF_CAP 65536
 #define DENT_BUF_CAP 16384
@@ -412,6 +415,12 @@ static int cmd_test(int argc, char **argv) {
     if (has_dotdot(disp)) { put_e("ERR_PATH_TRAVERSAL\n"); return 3; }
     long fd = sc4(SYS_openat, AT_FDCWD, (long)disp, O_RDONLY | O_NOFOLLOW, 0);
     if (fd < 0) { put_e("ERR_OPEN_DISPATCH\n"); return 3; }
+    uint8_t stbuf[144];
+    for (int i = 0; i < 144; i++) stbuf[i] = 0;
+    if (sc3(SYS_fstat, fd, (long)stbuf, 0) < 0) { sc3(SYS_close, fd, 0, 0); put_e("ERR_FSTAT_DISPATCH\n"); return 3; }
+    uint32_t st_mode = (uint32_t)stbuf[24] | ((uint32_t)stbuf[25] << 8) |
+                       ((uint32_t)stbuf[26] << 16) | ((uint32_t)stbuf[27] << 24);
+    if ((st_mode & S_IFMT) != S_IFREG) { sc3(SYS_close, fd, 0, 0); put_e("ERR_NOT_REG_DISPATCH\n"); return 3; }
     uint8_t mag[4] = {0,0,0,0};
     long r = sc3(SYS_read, fd, (long)mag, 4);
     sc3(SYS_close, fd, 0, 0);

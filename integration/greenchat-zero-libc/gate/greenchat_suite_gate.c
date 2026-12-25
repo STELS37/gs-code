@@ -30,8 +30,20 @@
 #define AT_FDCWD    (-100)
 #define O_RDONLY    0
 #define O_WRONLY    1
+#define O_NOFOLLOW  0400000
 #define SEEK_SET    0
 #define SEEK_END    2
+
+static int has_dotdot_segment(const char *p) {
+    if (!p || !p[0]) return 1;
+    for (size_t i = 0; p[i]; i++) {
+        if ((i == 0 || p[i - 1] == '/') && p[i] == '.' && p[i + 1] == '.' &&
+            (p[i + 2] == '/' || p[i + 2] == '\0')) {
+            return 1;
+        }
+    }
+    return 0;
+}
 
 #define DEFAULT_ROOT "/srv/projects/gs-code/integration/greenchat-zero-libc"
 
@@ -234,7 +246,7 @@ static void sha256_final_hex(struct Sha256Ctx *ctx, char out[65]) {
 }
 
 static int sha256_file_hex(const char *path, char out[65]) {
-    long fd = sc4(SYS_openat, AT_FDCWD, (long)path, O_RDONLY, 0);
+    long fd = sc4(SYS_openat, AT_FDCWD, (long)path, O_RDONLY | O_NOFOLLOW, 0);
     if (fd < 0) return 0;
     struct Sha256Ctx ctx;
     sha256_init(&ctx);
@@ -560,6 +572,10 @@ int gs_main(int argc, char **argv) {
         const char *root = DEFAULT_ROOT;
         if (argc == 4 && my_streq(argv[2], "--root")) {
             root = argv[3];
+            if (has_dotdot_segment(root)) {
+                write_str(2, "ERR_ROOT_TRAVERSAL\n");
+                return 2;
+            }
         } else if (argc != 2) {
             write_str(2, "invalid arguments\n");
             return 2;
