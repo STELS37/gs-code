@@ -133,6 +133,43 @@ static long read_file_nofollow(const char *path, uint8_t *buf, size_t cap) {
     return (long)total;
 }
 
+static int validate_json_root(const uint8_t *buf, size_t len) {
+    size_t i = 0;
+    while (i < len && (buf[i] == ' ' || buf[i] == '\t' || buf[i] == '\n' || buf[i] == '\r')) i++;
+    if (i >= len || (buf[i] != '{' && buf[i] != '[')) return 0;
+    int depth = 0, in_str = 0, esc = 0, stack[64], sp = 0;
+    for (; i < len; i++) {
+        uint8_t c = buf[i];
+        if (in_str) {
+            if (esc) { esc = 0; continue; }
+            if (c == '\\') { esc = 1; continue; }
+            if (c == '"') in_str = 0;
+            continue;
+        }
+        if (c == '"') in_str = 1;
+        else if (c == '{') { if (sp >= 64) return 0; stack[sp++] = 1; depth++; }
+        else if (c == '[') { if (sp >= 64) return 0; stack[sp++] = 2; depth++; }
+        else if (c == '}') {
+            if (sp == 0 || stack[--sp] != 1) return 0;
+            depth--;
+            if (depth == 0) {
+                i++;
+                while (i < len && (buf[i] == ' ' || buf[i] == '\t' || buf[i] == '\n' || buf[i] == '\r')) i++;
+                return i == len;
+            }
+        } else if (c == ']') {
+            if (sp == 0 || stack[--sp] != 2) return 0;
+            depth--;
+            if (depth == 0) {
+                i++;
+                while (i < len && (buf[i] == ' ' || buf[i] == '\t' || buf[i] == '\n' || buf[i] == '\r')) i++;
+                return i == len;
+            }
+        }
+    }
+    return 0;
+}
+
 static int validate_json_object(const uint8_t *buf, size_t len) {
     size_t i = 0;
     while (i < len && (buf[i] == ' ' || buf[i] == '\t' || buf[i] == '\n' || buf[i] == '\r')) i++;
@@ -173,13 +210,14 @@ static int wallet_debit(int64_t balance, int64_t amount, int64_t *out) {
 }
 
 static int cmd_list(void) {
-    put_s("gs_examples_runner routes=6 zero_libc=true o_nofollow=0400000\n");
+    put_s("gs_examples_runner routes=7 zero_libc=true o_nofollow=0400000\n");
     put_s("1:wallet-observe:4 oracle scenarios matching examples/wallet/observe.mjs\n");
     put_s("2:contract-debit <bal> <amt>:wallet.debit matching examples/contracts/observe.mjs\n");
     put_s("3:contract-preview <bal> <amt>:wallet.preview string projection\n");
     put_s("4:verify-manifests [examples_dir]:validate 5 gs-code.json + oracle + contract JSON\n");
     put_s("5:verify-file <path>:O_NOFOLLOW JSON validation + fnv1a64\n");
     put_s("6:bench [iters]:monotonic-clock pure-GS wallet+fnv1a64 micro-benchmark\n");
+    put_s("7:verify-all-examples [examples_dir]:validate all 22 JSON + 10 subdir entries\n");
     return 0;
 }
 
@@ -247,6 +285,75 @@ static int cmd_verify_manifests(const char *examples_dir) {
     return 0;
 }
 
+static int cmd_verify_all_examples(const char *examples_dir) {
+    static const char *const json_rels[] = {
+        "cap-io-service/manifest.json",
+        "contracts/wallet.json",
+        "http-wallet/backend/gs-code.json",
+        "http-wallet/frontend/gs-code.json",
+        "http-wallet/frontend/tsconfig.json",
+        "http-wallet/gs-code.json",
+        "native-affine-app.initial.json",
+        "native-curve-app.initial.json",
+        "native-firmware-invocations.json",
+        "native-keyed-app.initial.json",
+        "native-ledger-app.initial.json",
+        "native-ledger-state.json",
+        "native-material-app.initial.json",
+        "native-path-app.initial.json",
+        "native-tensor-input.json",
+        "native-vector-app.initial.json",
+        "python-wallet/contract-bindings.json",
+        "python-wallet/gs-code.json",
+        "wallet/contract-bindings.json",
+        "wallet/gs-code.json",
+        "wallet/oracle.json",
+        "wallet/tsconfig.json",
+    };
+    static const char *const subdir_entries[] = {
+        "cap-io-service/cap_io_bpf_standalone.c",
+        "contracts/observe.mjs",
+        "http-wallet/frontend/api.ts",
+        "http-wallet/frontend/view.ts",
+        "native-image/avatar.gs",
+        "native-json/sum.gs",
+        "python-wallet/ledger.py",
+        "std-service-pilot/main.gs",
+        "universal-std-hello/main.gs",
+        "wallet/ledger.ts",
+        "wallet/transfer.ts",
+        "wallet/view.ts",
+        "zero-copy-frame-abi/frame_abi_example.gs",
+    };
+    uint64_t combo = 14695981039346656037ULL;
+    uint64_t total_bytes = 0;
+    int json_ok = 0;
+    for (size_t i = 0; i < sizeof(json_rels) / sizeof(json_rels[0]); i++) {
+        if (!join_path(g_path, PATH_CAP, examples_dir, json_rels[i])) { put_e("ERR_PATH\n"); return 3; }
+        long sz = read_file_nofollow(g_path, g_buf, FILE_BUF_CAP);
+        if (sz < 0) { put_e("ERR_OPEN_JSON "); put_e(json_rels[i]); put_e("\n"); return 3; }
+        if (!validate_json_root(g_buf, (size_t)sz)) { put_e("ERR_INVALID_JSON "); put_e(json_rels[i]); put_e("\n"); return 3; }
+        total_bytes += (uint64_t)sz;
+        combo ^= fnv1a_64(g_buf, (size_t)sz);
+        combo *= 1099511628211ULL;
+        json_ok++;
+    }
+    int entries_ok = 0;
+    for (size_t i = 0; i < sizeof(subdir_entries) / sizeof(subdir_entries[0]); i++) {
+        if (!join_path(g_path, PATH_CAP, examples_dir, subdir_entries[i])) { put_e("ERR_PATH\n"); return 3; }
+        long fd = sc4(SYS_openat, AT_FDCWD, (long)g_path, O_RDONLY | O_NOFOLLOW, 0);
+        if (fd < 0) { put_e("ERR_OPEN_ENTRY "); put_e(subdir_entries[i]); put_e("\n"); return 3; }
+        sc3(SYS_close, fd, 0, 0);
+        entries_ok++;
+    }
+    put_s("EXAMPLES_ALL_OK json="); put_u64((uint64_t)json_ok);
+    put_s(" entries="); put_u64((uint64_t)entries_ok);
+    put_s(" bytes="); put_u64(total_bytes);
+    put_s(" fnv1a64="); put_hex64(combo);
+    put_s(" o_nofollow=true\n");
+    return 0;
+}
+
 static int cmd_verify_file(const char *path) {
     long sz = read_file_nofollow(path, g_buf, FILE_BUF_CAP);
     if (sz < 0) { put_e("ERR_OPEN_FILE\n"); return 3; }
@@ -292,6 +399,10 @@ static int cmd_selftest(void) {
     const char *bad_j = "{\"x\":[1,2}";
     if (!validate_json_object((const uint8_t *)ok_j, st_len(ok_j))) return 1;
     if (validate_json_object((const uint8_t *)bad_j, st_len(bad_j))) return 1;
+    const char *ok_arr = "[{\"a\":1},2,3]";
+    const char *bad_arr = "[1,2}";
+    if (!validate_json_root((const uint8_t *)ok_arr, st_len(ok_arr))) return 1;
+    if (validate_json_root((const uint8_t *)bad_arr, st_len(bad_arr))) return 1;
     if (!has_dotdot("../secret") || has_dotdot("examples/wallet/gs-code.json")) return 1;
     put_s("GS_EXAMPLES_RUNNER_SELFTEST_PASS\n");
     return 0;
@@ -299,7 +410,7 @@ static int cmd_selftest(void) {
 
 int gs_main(int argc, char **argv) {
     if (argc < 2) {
-        put_e("USAGE: --list | --selftest | wallet-observe | contract-debit <bal> <amt> | contract-preview <bal> <amt> | verify-manifests [dir] | verify-file <path> | bench [iters]\n");
+        put_e("USAGE: --list | --selftest | wallet-observe | contract-debit <bal> <amt> | contract-preview <bal> <amt> | verify-manifests [dir] | verify-all-examples [dir] | verify-file <path> | bench [iters]\n");
         return 2;
     }
     const char *cmd = argv[1];
@@ -315,6 +426,7 @@ int gs_main(int argc, char **argv) {
         return cmd_contract(1, argv[2], argv[3]);
     }
     if (st_eq(cmd, "verify-manifests")) return cmd_verify_manifests(argc >= 3 ? argv[2] : "examples");
+    if (st_eq(cmd, "verify-all-examples")) return cmd_verify_all_examples(argc >= 3 ? argv[2] : "examples");
     if (st_eq(cmd, "verify-file")) {
         if (argc != 3) { put_e("ERR_ARGS\n"); return 2; }
         return cmd_verify_file(argv[2]);

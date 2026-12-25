@@ -40,7 +40,7 @@ def main():
     # 1. Selftest & list (env -i PATH="")
     assert run_bin(["--selftest"]).returncode == 0
     ls = run_bin(["--list"])
-    assert ls.returncode == 0 and "routes=6" in ls.stdout
+    assert ls.returncode == 0 and "routes=7" in ls.stdout
 
     # 2. Differential parity vs Node examples/wallet/observe.mjs
     wo_elf = run_bin(["wallet-observe"])
