@@ -122,8 +122,7 @@ fn dc_one(s:ints,q:int,g:ints) -> ints = dc_g(s,5)!=1||dc_g(s,971024+q)==1?s:
 fn dc_pass(s:ints,k:int,g:ints) -> ints = let n=dc_g(g,2) in dc_g(s,5)!=1||dc_g(s,3)==n?s:iterate(dc_one,n,s,g);
 fn dc_copy(s:ints,i:int,to:int) -> ints = ints_set(s,to+i,dc_g(s,920000+i));
 fn dc_region_count(acc:int,k:int,g:ints,p:int) -> int = let t=dc_form(g,p,k) in t==3 ? (acc<8?acc+1:9) : t!=0?acc:9;
-fn dc_dbl(a:int,i:int) -> int = a+a;
-fn dc_reg_mask(a:int,k:int,g:ints,p:int) -> int = dc_form(g,p,k)==3 ? a+iterate(dc_dbl,k,1) : a;
+fn dc_reg_mask(a:int,k:int,g:ints,p:int) -> int = dc_form(g,p,k)==3 ? a+(k==0?1:k==1?2:k==2?4:k==3?8:k==4?16:k==5?32:k==6?64:128) : a;
 fn dc_copy_pool(s:ints,i:int,g:ints,from:int,to:int) -> ints = ints_set(s,to+i,dc_g(g,from+i));
 fn dc_pub_mode(s:ints,g:ints,p:int,a:int,regions:int,nreg:int) -> int =
  let rt=dc_type(dc_g(g,p+8)),f0=dc_form(g,p,0),rop=dc_g(s,(2057+26*((dc_g(s,880000+dc_g(g,p+6)))-1))) in
