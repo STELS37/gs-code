@@ -53,3 +53,6 @@ Active scripts with live references (`live_ref_keep`, `napi_addon_or_tensor`, an
 - Repointed `package.json` `bootstrap` -> `sh scripts/gs bootstrap` and `bootstrap:check` -> `sh scripts/gs doctor`.
 - Repointed `test/native-bootstrap-module-admission.test.mjs` and `test/native-computation.test.mjs` to `../scripts/legacy-archive/bootstrap-native.mjs`.
 - **Milestone:** `ACTIVE_MJS=2` (only dev runners `run-tests.mjs` and `stdio-fixture.mjs`), `ARCHIVED_MJS=118`.
+## Generated Modules Archive (`GS-STDLIB-GATE-DECOUPLE-12-GEN-MJS`)
+- Repointed 12 `linux-receipt` entries in `integration/src-adapters-stdlib-zero-libc/stdlib_targets_gate.c` to `../scripts/legacy-archive/generated/` and rebuilt `stdlib_targets_gate.elf` deterministically (`SHA256SUMS` updated).
+- Moved the **12** modules from `src/generated/` into `scripts/legacy-archive/generated/` (`src_generated_mjs`: `88` → `76`).

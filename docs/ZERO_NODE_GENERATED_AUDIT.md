@@ -1,6 +1,6 @@
 # Zero-Node Wave D Audit: `src/generated/*.mjs` & Hot-Path Verification
 
-- Total `src/generated/*.mjs`: **88** (`used=76` JS/SH/TS + `12` referenced by C zero-libc gate `integration/src-adapters-stdlib-zero-libc/stdlib_targets_gate.c:138-167`, `0` truly unreferenced)
+- Total `src/generated/*.mjs`: **76** (`used=76` active, **`12` decoupled & archived** to `scripts/legacy-archive/generated/` (`stdlib_targets_gate.c` repointed & rebuilt))
 - `src/legacy-bridge/*.mjs`: **0**
 - Hot-path `node` calls (`scripts/gs`, `scripts/gs-doctor.sh`, `scripts/gs-arena-bench.sh`, `scripts/verify-visual-zero-libc.sh`): **0**
 - Automated check: `sh scripts/gs-zero-node-doctor.sh`
@@ -27,7 +27,7 @@
 | `native-aes-gcm.mjs` | 14517 | 3 | `aes-gcm` | `keep_referenced` |
 | `native-affine.mjs` | 1018 | 10 | `-` | `keep_referenced` |
 | `native-binary-geometry.mjs` | 4363 | 3 | `-` | `keep_referenced` |
-| `native-compression-linux.mjs` | 2974 | 0 | `compression` | `keep_referenced_c_gate` |
+| `native-compression-linux.mjs` | 2974 | 0 | `compression` | `archived_generated` |
 | `native-curve.mjs` | 1168 | 8 | `-` | `keep_referenced` |
 | `native-elf-command.mjs` | 4667 | 2 | `-` | `keep_referenced` |
 | `native-elf-publication.mjs` | 7159 | 1 | `-` | `keep_referenced` |
@@ -37,12 +37,12 @@
 | `native-emitter.mjs` | 4539 | 5 | `-` | `keep_referenced` |
 | `native-frontend.mjs` | 31392 | 1 | `-` | `keep_referenced` |
 | `native-graph.mjs` | 1838 | 6 | `-` | `keep_referenced` |
-| `native-http-body-linux.mjs` | 2704 | 0 | `-` | `keep_referenced_c_gate` |
-| `native-http-feed-linux.mjs` | 2698 | 0 | `-` | `keep_referenced_c_gate` |
-| `native-http-request-linux.mjs` | 2771 | 0 | `-` | `keep_referenced_c_gate` |
-| `native-image-composite-linux.mjs` | 3473 | 0 | `-` | `keep_referenced_c_gate` |
-| `native-image-resize-linux.mjs` | 3273 | 0 | `-` | `keep_referenced_c_gate` |
-| `native-image-transform-linux.mjs` | 2743 | 0 | `-` | `keep_referenced_c_gate` |
+| `native-http-body-linux.mjs` | 2704 | 0 | `-` | `archived_generated` |
+| `native-http-feed-linux.mjs` | 2698 | 0 | `-` | `archived_generated` |
+| `native-http-request-linux.mjs` | 2771 | 0 | `-` | `archived_generated` |
+| `native-image-composite-linux.mjs` | 3473 | 0 | `-` | `archived_generated` |
+| `native-image-resize-linux.mjs` | 3273 | 0 | `-` | `archived_generated` |
+| `native-image-transform-linux.mjs` | 2743 | 0 | `-` | `archived_generated` |
 | `native-index-search-linux.mjs` | 3751 | 2 | `-` | `keep_referenced` |
 | `native-index-search.mjs` | 4575 | 5 | `-` | `keep_referenced` |
 | `native-keccak.mjs` | 10266 | 3 | `keccak` | `keep_referenced` |
@@ -63,11 +63,11 @@
 | `native-parser.mjs` | 1348 | 6 | `-` | `keep_referenced` |
 | `native-path.mjs` | 1208 | 11 | `path` | `keep_referenced` |
 | `native-png-decode.mjs` | 95647 | 2 | `png-decode` | `keep_referenced` |
-| `native-png-extract-linux.mjs` | 2578 | 0 | `-` | `keep_referenced_c_gate` |
-| `native-png-finish-linux.mjs` | 2819 | 0 | `-` | `keep_referenced_c_gate` |
-| `native-png-inspect-linux.mjs` | 2578 | 0 | `-` | `keep_referenced_c_gate` |
+| `native-png-extract-linux.mjs` | 2578 | 0 | `-` | `archived_generated` |
+| `native-png-finish-linux.mjs` | 2819 | 0 | `-` | `archived_generated` |
+| `native-png-inspect-linux.mjs` | 2578 | 0 | `-` | `archived_generated` |
 | `native-png-linux.mjs` | 2875 | 1 | `png` | `keep_referenced` |
-| `native-png-plan-linux.mjs` | 2573 | 0 | `-` | `keep_referenced_c_gate` |
+| `native-png-plan-linux.mjs` | 2573 | 0 | `-` | `archived_generated` |
 | `native-png.mjs` | 32789 | 3 | `png` | `keep_referenced` |
 | `native-primary-directory-resident.mjs` | 1725 | 3 | `-` | `keep_referenced` |
 | `native-primary-directory.mjs` | 4303 | 5 | `-` | `keep_referenced` |
@@ -106,7 +106,7 @@
 | `native-utf8-source-linux.mjs` | 2876 | 2 | `-` | `keep_referenced` |
 | `native-utf8.mjs` | 11293 | 1 | `utf8` | `keep_referenced` |
 | `native-vector.mjs` | 831 | 12 | `-` | `keep_referenced` |
-| `native-wire-linux.mjs` | 2945 | 0 | `wire` | `keep_referenced_c_gate` |
+| `native-wire-linux.mjs` | 2945 | 0 | `wire` | `archived_generated` |
 | `native-word-polynomial.mjs` | 6937 | 5 | `-` | `keep_referenced` |
 | `native-x86-codegen.mjs` | 39769 | 2 | `-` | `keep_referenced` |
 | `native-x86-control.mjs` | 53790 | 2 | `-` | `keep_referenced` |
