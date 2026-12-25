@@ -16,6 +16,7 @@
 #   --region-result      Entry returns region buffer
 #   --zero-owned         Zero-initialize owned output region
 #   --no-isolate         Disable seccomp-BPF isolation
+#   --dep <file.gs>      Prepend dependency module before <source.gs> (repeatable)
 #   --gen-dir <dir>      Override compiler stage directory (default: selfhost-pure-gs/gen)
 #   --legacy-gen         Use legacy src/generated/ stages (backward compatibility only)
 
@@ -55,6 +56,9 @@ RESULT_SCALAR=1
 ZERO_OWNED=0
 ISOLATE=1
 GEN_DIR_ARG=""
+DEPS=""
+NL="
+"
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
@@ -70,6 +74,14 @@ while [ "$#" -gt 0 ]; do
     --region-result) RESULT_SCALAR=0; shift ;;
     --zero-owned) ZERO_OWNED=1; shift ;;
     --no-isolate) ISOLATE=0; shift ;;
+    --dep)
+      if [ -n "$DEPS" ]; then
+        DEPS="${DEPS}${NL}$2"
+      else
+        DEPS="$2"
+      fi
+      shift 2
+      ;;
     --gen-dir) GEN_DIR_ARG="$2"; shift 2 ;;
     --legacy-gen) GEN_DIR_ARG="__LEGACY__"; shift ;;
     *) echo "Unknown option: $1" >&2; exit 2 ;;
@@ -105,6 +117,19 @@ for f in "$BUILDER" "$RESOLVER" "$PROJECTOR" "$EMITTER" "$LINKER" "$ATLAS" "$U8_
   fi
 done
 
+if [ -n "$DEPS" ]; then
+  old_ifs="$IFS"
+  IFS="$NL"
+  for dep in $DEPS; do
+    if [ ! -f "$dep" ]; then
+      IFS="$old_ifs"
+      echo "Missing required dependency file: $dep" >&2
+      exit 1
+    fi
+  done
+  IFS="$old_ifs"
+fi
+
 FS_OPS="$SCRIPT_DIR/../selfhost-pure-gs/bin/gs_fs_ops.elf"
 MKTEMP="$SCRIPT_DIR/../selfhost-pure-gs/bin/gs_mktemp.elf"
 CORE_UTIL="$SCRIPT_DIR/../selfhost-pure-gs/bin/gs_core_util.elf"
@@ -127,13 +152,26 @@ read_i32() {
 }
 
 # Stage 1: native-source-inventory-builder-linux.elf
-SRC_LEN="$(file_size "$SRC")"
+S1_SRC="$SRC"
+if [ -n "$DEPS" ]; then
+  S1_SRC="$WORK/bundle.gs"
+  : > "$S1_SRC"
+  old_ifs="$IFS"
+  IFS="$NL"
+  for dep in $DEPS; do
+    "$CORE_UTIL" cat "$dep" >> "$S1_SRC"
+    printf '\n' >> "$S1_SRC"
+  done
+  IFS="$old_ifs"
+  "$CORE_UTIL" cat "$SRC" >> "$S1_SRC"
+fi
+SRC_LEN="$(file_size "$S1_SRC")"
 {
   u64le 1048576
   u64le "$SRC_LEN"
   u64le "$SRC_LEN"
   u64le "$ORDINAL"
-  "$ENV_EXEC" "$U8_TO_I32" < "$SRC"
+  "$ENV_EXEC" "$U8_TO_I32" < "$S1_SRC"
 } > "$WORK/s1.in"
 
 "$ENV_EXEC" "$BUILDER" < "$WORK/s1.in" > "$WORK/s1.out"
