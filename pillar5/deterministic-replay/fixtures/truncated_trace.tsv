@@ -1,0 +1,3 @@
+# seq	op	state_in	event	state_out	digest
+1	INIT	0	boot	1	0x10a1
+2	AUTH	1	verify_key	2	0x20b2

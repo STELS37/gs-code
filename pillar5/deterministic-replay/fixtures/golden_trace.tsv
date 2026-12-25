@@ -1,0 +1,5 @@
+# seq	op	state_in	event	state_out	digest
+1	INIT	0	boot	1	0x10a1
+2	AUTH	1	verify_key	2	0x20b2
+3	ROUTE	2	dpi_detect	3	0x30c3
+4	COMMIT	3	tx_seal	4	0x40d4
