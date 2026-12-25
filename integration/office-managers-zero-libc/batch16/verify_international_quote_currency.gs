@@ -1,236 +1,231 @@
-effect(write)
-fn put_u56(fd:int, p:int, n:int) -> int =
-  let w0 = n >= 1 ? sys_write_byte(fd, p & 255) : 0 in
-  let w1 = n >= 2 ? sys_write_byte(fd, (p >> 8) & 255) : 0 in
-  let w2 = n >= 3 ? sys_write_byte(fd, (p >> 16) & 255) : 0 in
-  let w3 = n >= 4 ? sys_write_byte(fd, (p >> 24) & 255) : 0 in
-  let w4 = n >= 5 ? sys_write_byte(fd, (p >> 32) & 255) : 0 in
-  let w5 = n >= 6 ? sys_write_byte(fd, (p >> 40) & 255) : 0 in
-  let w6 = n >= 7 ? sys_write_byte(fd, (p >> 48) & 255) : 0 in
-  w0 + w1 + w2 + w3 + w4 + w5 + w6;
+// Pure-GS zero-libc replacement for integration/office-managers-zero-libc/batch16/verify_international_quote_currency.c
+// suite_sha256("international-quote-currency-v1") = 56fd978656875bbc4d9decfd1769fc8a167ef83d07d403f0c7a90df71889d2d2
 
-fn eq_u56(ai:int, pos:int, p:int, n:int) -> int =
-  (n < 1 || cli_argv_byte(ai, pos) == (p & 255)) &&
-  (n < 2 || cli_argv_byte(ai, pos + 1) == ((p >> 8) & 255)) &&
-  (n < 3 || cli_argv_byte(ai, pos + 2) == ((p >> 16) & 255)) &&
-  (n < 4 || cli_argv_byte(ai, pos + 3) == ((p >> 24) & 255)) &&
-  (n < 5 || cli_argv_byte(ai, pos + 4) == ((p >> 32) & 255)) &&
-  (n < 6 || cli_argv_byte(ai, pos + 5) == ((p >> 40) & 255)) &&
-  (n < 7 || cli_argv_byte(ai, pos + 6) == ((p >> 48) & 255)) ? 1 : 0;
+fn eq_b(ai:int, i:int, b:int) -> int = cli_argv_byte(ai, i) == b ? 1 : 0;
+fn is_dig(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 
-fn d1_ok(ai:int, pos:int) -> int =
-  let c = cli_argv_byte(ai, pos) in
-  c == 0 ? 1 : ((c >= 48 && c <= 57) ? 2 : 0);
+fn len_step(st:int, i:int) -> int =
+  (st & 1) != 0 ? st :
+  let ai = (st >> 1) & 31 in
+  cli_argv_byte(ai, i) == 0 ? ((i << 6) | (ai << 1) | 1) : st;
 
-fn d5_ok(ai:int, pos:int) -> int =
-  let r0 = d1_ok(ai, pos) in r0 != 2 ? r0 :
-  (let r1 = d1_ok(ai, pos + 1) in r1 != 2 ? r1 :
-   (let r2 = d1_ok(ai, pos + 2) in r2 != 2 ? r2 :
-    (let r3 = d1_ok(ai, pos + 3) in r3 != 2 ? r3 :
-     d1_ok(ai, pos + 4))));
+fn arg_len(ai:int) -> int =
+  let r = iterate(len_step, 256, ai << 1) in
+  (r & 1) != 0 ? (r >> 6) : 256;
 
-fn d20_ok(ai:int, pos:int) -> int =
-  let r0 = d5_ok(ai, pos) in r0 != 2 ? r0 :
-  (let r1 = d5_ok(ai, pos + 5) in r1 != 2 ? r1 :
-   (let r2 = d5_ok(ai, pos + 10) in r2 != 2 ? r2 :
-    (let r3 = d5_ok(ai, pos + 15) in r3 == 1 ? 1 :
-     (r3 == 2 && cli_argv_byte(ai, pos + 20) == 0 ? 1 : 0))));
+fn p_ok_step(st:int, i:int) -> int =
+  let ok = st & 1 in
+  let done = (st >> 1) & 1 in
+  (ok == 0 || done != 0) ? st :
+  let ai = (st >> 2) & 31 in
+  let n = (st >> 8) & 127 in
+  let start = (st >> 15) & 1 in
+  let pos = start + i in
+  pos >= n ? (st | 2) :
+  is_dig(cli_argv_byte(ai, pos)) == 0 ? 0 : st;
 
-fn parse_i64_ok(ai:int) -> int =
-  let c0 = cli_argv_byte(ai, 0) in
-  c0 == 0 ? 0 :
-  (c0 == 45 ? (cli_argv_byte(ai, 1) == 0 ? 0 : d20_ok(ai, 1)) : d20_ok(ai, 0));
+fn d_acc(val:int, ai:int, pos:int, n:int) -> int =
+  pos >= n ? val : val * 10 + (cli_argv_byte(ai, pos) - 48);
 
-fn d5_acc(ai:int, pos:int, acc:int) -> int =
-  let c0 = cli_argv_byte(ai, pos) in c0 == 0 ? acc :
-  (let a0 = acc * 10 + (c0 - 48) in
-   let c1 = cli_argv_byte(ai, pos + 1) in c1 == 0 ? a0 :
-   (let a1 = a0 * 10 + (c1 - 48) in
-    let c2 = cli_argv_byte(ai, pos + 2) in c2 == 0 ? a1 :
-    (let a2 = a1 * 10 + (c2 - 48) in
-     let c3 = cli_argv_byte(ai, pos + 3) in c3 == 0 ? a2 :
-     (let a3 = a2 * 10 + (c3 - 48) in
-      let c4 = cli_argv_byte(ai, pos + 4) in c4 == 0 ? a3 :
-      a3 * 10 + (c4 - 48)))));
+fn p_om_val_s(ai:int, start:int, n:int) -> int =
+  let v0 = d_acc(0, ai, start, n) in
+  let v1 = d_acc(v0, ai, start + 1, n) in
+  let v2 = d_acc(v1, ai, start + 2, n) in
+  let v3 = d_acc(v2, ai, start + 3, n) in
+  let v4 = d_acc(v3, ai, start + 4, n) in
+  let v5 = d_acc(v4, ai, start + 5, n) in
+  let v6 = d_acc(v5, ai, start + 6, n) in
+  let v7 = d_acc(v6, ai, start + 7, n) in
+  let v8 = d_acc(v7, ai, start + 8, n) in
+  let v9 = d_acc(v8, ai, start + 9, n) in
+  let v10 = d_acc(v9, ai, start + 10, n) in
+  let v11 = d_acc(v10, ai, start + 11, n) in
+  let v12 = d_acc(v11, ai, start + 12, n) in
+  let v13 = d_acc(v12, ai, start + 13, n) in
+  let v14 = d_acc(v13, ai, start + 14, n) in
+  let v15 = d_acc(v14, ai, start + 15, n) in
+  let v16 = d_acc(v15, ai, start + 16, n) in
+  d_acc(v16, ai, start + 17, n);
 
-fn d20_acc(ai:int, pos:int) -> int =
-  let a0 = d5_acc(ai, pos, 0) in
-  d5_ok(ai, pos) == 1 ? a0 :
-  (let a1 = d5_acc(ai, pos + 5, a0) in
-   d5_ok(ai, pos + 5) == 1 ? a1 :
-   (let a2 = d5_acc(ai, pos + 10, a1) in
-    d5_ok(ai, pos + 10) == 1 ? a2 :
-    d5_acc(ai, pos + 15, a2)));
+fn parse_om_ok(ai:int) -> int =
+  let n = arg_len(ai) in
+  (n <= 0 || n >= 120) ? 0 :
+  let neg = cli_argv_byte(ai, 0) == 45 ? 1 : 0 in
+  let start = neg in
+  let dlen = n - start in
+  (dlen <= 0 || dlen > 18) ? 0 :
+  let base = (start << 15) | (n << 8) | (neg << 7) | (ai << 2) | 1 in
+  (iterate(p_ok_step, 19, base) & 1) == 0 ? 0 :
+  dlen < 18 ? 1 :
+  (p_om_val_s(ai, start, n) <= 900000000000000000 ? 1 : 0);
 
-fn parse_i64_val(ai:int) -> int =
-  cli_argv_byte(ai, 0) == 45 ? (0 - d20_acc(ai, 1)) : d20_acc(ai, 0);
+fn parse_om_val(ai:int) -> int =
+  let n = arg_len(ai) in
+  let neg = cli_argv_byte(ai, 0) == 45 ? 1 : 0 in
+  let v = p_om_val_s(ai, neg, n) in
+  neg == 1 ? (0 - v) : v;
 
-
-effect(write)
-fn put_u_d1(fd:int, v:int, p:int) -> int =
-  v >= p ? sys_write_byte(fd, 48 + ((v / p) % 10)) : 0;
-
-effect(write)
-fn put_u_pos(fd:int, v:int) -> int =
-  let w0 = put_u_d1(fd, v, 100000000000000000) in
-  let w1 = put_u_d1(fd, v, 10000000000000000) in
-  let w2 = put_u_d1(fd, v, 1000000000000000) in
-  let w3 = put_u_d1(fd, v, 100000000000000) in
-  let w4 = put_u_d1(fd, v, 10000000000000) in
-  let w5 = put_u_d1(fd, v, 1000000000000) in
-  let w6 = put_u_d1(fd, v, 100000000000) in
-  let w7 = put_u_d1(fd, v, 10000000000) in
-  let w8 = put_u_d1(fd, v, 1000000000) in
-  let w9 = put_u_d1(fd, v, 100000000) in
-  let w10 = put_u_d1(fd, v, 10000000) in
-  let w11 = put_u_d1(fd, v, 1000000) in
-  let w12 = put_u_d1(fd, v, 100000) in
-  let w13 = put_u_d1(fd, v, 10000) in
-  let w14 = put_u_d1(fd, v, 1000) in
-  let w15 = put_u_d1(fd, v, 100) in
-  let w16 = put_u_d1(fd, v, 10) in
-  let w17 = sys_write_byte(fd, 48 + (v % 10)) in
-  w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17;
+effect(write) fn wb(c:int) -> int = sys_write_byte(1, c);
+effect(write) fn eb(c:int) -> int = sys_write_byte(2, c);
+effect(write) fn wi(v:int) -> int = sys_write_i64(1, v);
 
 effect(write)
-fn put_i64_raw(fd:int, v:int) -> int =
-  v == 0 ? sys_write_byte(fd, 48) :
-  (v < 0 ? (let a = sys_write_byte(fd, 45) in let b = put_u_pos(fd, 0 - v) in a + b) :
-   put_u_pos(fd, v));
+fn print_i64_nl(v:int) -> int = (wi(v) + wb(10)) >= 0 ? 0 : 0;
 
 effect(write)
-fn put_i64_ln(fd:int, v:int) -> int =
-  let w0 = put_i64_raw(fd, v) in
-  let w1 = sys_write_byte(fd, 10) in
-  w0 + w1;
+fn print_err_parse(u:int) -> int =
+  (eb(69)+eb(82)+eb(82)+eb(95)+eb(80)+eb(65)+eb(82)+eb(83)+eb(69)+eb(10)) >= 0 ? 2 : 2;
 
 effect(write)
-fn put_pass(d:int) -> int =
-  let w0 = put_u56(1, 20638131055185231, 7) in
-  let w1 = put_u56(1, 19514468608203078, 7) in
-  let w2 = put_u56(1, 22042224548204114, 7) in
-  let w3 = put_u56(1, 23731125899709505, 7) in
-  let w4 = put_u56(1, 19512286964309829, 7) in
-  let w5 = put_u56(1, 23434235462894414, 7) in
-  let w6 = put_u56(1, 32767037280362579, 7) in
-  let w7 = put_u56(1, 14690777597820281, 7) in
-  let w8 = put_u56(1, 32480064745858848, 7) in
-  let w9 = put_u56(1, 9063485593039165, 7) in
-  let w10 = put_u56(1, 14141284536315764, 7) in
-  let w11 = put_u56(1, 28548172509225015, 7) in
-  let w12 = put_u56(1, 170933604, 4) in
-  w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12;
+fn print_err_mode(u:int) -> int =
+  let z0 = eb(69)+eb(82)+eb(82)+eb(95)+eb(69)+eb(86)+eb(65)+eb(76)+eb(95) in
+  let z1 = eb(77)+eb(79)+eb(68)+eb(69)+eb(10) in
+  (z0 + z1) >= 0 ? 2 : 2;
 
-effect(write)
-fn put_neg(d:int) -> int =
-  let w0 = put_u56(1, 24287474218386766, 7) in
-  let w1 = put_u56(1, 19230738973417285, 7) in
-  let w2 = put_u56(1, 28555912040947795, 7) in
-  let w3 = put_u56(1, 43808537956, 5) in
-  w0 + w1 + w2 + w3;
+// Domain logic
+fn is_b(x:int) -> int = (x == 0 || x == 1) ? 1 : 0;
 
-effect(write)
-fn put_json(d:int) -> int =
-  let w0 = put_u56(1, 30528371711353467, 7) in
-  let w1 = put_u56(1, 32772495123292773, 7) in
-  let w2 = put_u56(1, 31359670986633829, 7) in
-  let w3 = put_u56(1, 31372851368714606, 7) in
-  let w4 = put_u56(1, 32213995845674356, 7) in
-  let w5 = put_u56(1, 9618675785231973, 7) in
-  let w6 = put_u56(1, 9697097509074035, 7) in
-  let w7 = put_u56(1, 9661766251323962, 7) in
-  let w8 = put_u56(1, 32767037280363052, 7) in
-  let w9 = put_u56(1, 28555912040963961, 7) in
-  let w10 = put_u56(1, 9618751883977316, 7) in
-  let w11 = put_u56(1, 26866998040425831, 7) in
-  let w12 = put_u56(1, 9680536099578224, 7) in
-  let w13 = put_u56(1, 31371412534145338, 7) in
-  let w14 = put_u56(1, 32476757586895220, 7) in
-  let w15 = put_u56(1, 15536348985582963, 7) in
-  let w16 = put_u56(1, 28548172509225516, 7) in
-  let w17 = put_u56(1, 32407195504747108, 7) in
-  let w18 = put_u56(1, 29400251139123573, 7) in
-  let w19 = put_u56(1, 9634067820917345, 7) in
-  let w20 = put_u56(1, 15823318332880437, 7) in
-  let w21 = put_u56(1, 27643059000194358, 7) in
-  let w22 = put_u56(1, 28539170304844642, 7) in
-  let w23 = put_u56(1, 16103684352271971, 7) in
-  let w24 = put_u56(1, 15540709431468902, 7) in
-  let w25 = put_u56(1, 15534330633283173, 7) in
-  let w26 = put_u56(1, 27919238197949540, 7) in
-  let w27 = put_u56(1, 15593704210915639, 7) in
-  let w28 = put_u56(1, 28202903709169713, 7) in
-  let w29 = put_u56(1, 175972914, 4) in
-  w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29;
-
-effect(write)
-fn put_err_parse(d:int) -> int =
-  let w0 = put_u56(2, 23152761542693445, 7) in
-  let w1 = put_u56(2, 673107, 3) in
-  w0 + w1;
-
-effect(write)
-fn put_err_mode(d:int) -> int =
-  let w0 = put_u56(2, 18390729438155333, 7) in
-  let w1 = put_u56(2, 2890909457669964, 7) in
-  w0 + w1;
-
-fn is_eval(ai:int) -> int =
-  ((eq_u56(ai, 0, 119165853969709, 6) == 1) && (cli_argv_byte(ai, 6) == 0)) ? 1 : 0;
-
-fn is_json(ai:int) -> int =
-  ((eq_u56(ai, 0, 121424956763437, 6) == 1) && (cli_argv_byte(ai, 6) == 0)) ? 1 : 0;
-
-fn is_neg(ai:int) -> int =
-  ((eq_u56(ai, 0, 12778989696527661, 7) == 1) && (eq_u56(ai, 7, 28550114154079604, 7) == 1) && (eq_u56(ai, 14, 111559249781095, 6) == 1) && (cli_argv_byte(ai, 20) == 0)) ? 1 : 0;
-
-fn is_reason(ai:int) -> int =
-  ((eq_u56(ai, 0, 121424956188018, 6) == 1) && (cli_argv_byte(ai, 6) == 0)) ? 1 : 0;
-
-fn is_intl(ai:int) -> int =
-  ((eq_u56(ai, 0, 1819569769, 4) == 1) && (cli_argv_byte(ai, 4) == 0)) ? 1 : 0;
-
-fn is_ccy(ai:int) -> int =
-  ((eq_u56(ai, 0, 7955299, 3) == 1) && (cli_argv_byte(ai, 3) == 0)) ? 1 : 0;
-fn is_bin(v:int) -> int = (v == 0 || v == 1) ? 1 : 0;
 fn valid_intl(v0:int, v1:int, v2:int, v3:int, v4:int, v5:int, v6:int, v7:int) -> int =
-  (is_bin(v0) == 0 || is_bin(v1) == 0 || is_bin(v2) == 0 || v3 < 0 || v3 > 64 ||
-   is_bin(v4) == 0 || is_bin(v5) == 0 || is_bin(v6) == 0 || is_bin(v7) == 0) ? 0 :
-  (v0 == 0 ? ((v1 == 0 && v2 == 0 && v3 == 0) ? 1 : 0) :
-   ((v3 >= 1 && (v1 == 1 || v2 == 1)) ? 1 : 0));
+  (is_b(v0) & is_b(v1) & is_b(v2) & is_b(v4) & is_b(v5) & is_b(v6) & is_b(v7)) == 0 ? 0 :
+  (v3 < 0 || v3 > 64) ? 0 :
+  v0 == 0 ? ((v1 == 0 && v2 == 0 && v3 == 0) ? 1 : 0) :
+  ((v3 >= 1 && (v1 == 1 || v2 == 1)) ? 1 : 0);
 
-fn intl_reason(v0:int, v1:int, v2:int, v3:int, v4:int, v5:int, v6:int, v7:int) -> int =
-  valid_intl(v0, v1, v2, v3, v4, v5, v6, v7) == 0 ? (0 - 1) :
-  ((v0 == 1 && v1 == 1 && (v2 == 1 || v3 > 1)) ? 1 :
-   (v4 == 1 ? 2 :
-    (v5 == 1 ? 3 :
-     ((v6 == 1 && v7 == 0) ? 4 : 0))));
+fn iq_reason(v0:int, v1:int, v2:int, v3:int, v4:int, v5:int, v6:int, v7:int) -> int =
+  valid_intl(v0,v1,v2,v3,v4,v5,v6,v7) == 0 ? (0 - 1) :
+  (v0 == 1 && v1 == 1 && (v2 == 1 || v3 > 1)) ? 1 :
+  v4 == 1 ? 2 :
+  v5 == 1 ? 3 :
+  (v6 == 1 && v7 == 0) ? 4 : 0;
 
-fn intl_is(v0:int, v1:int, v2:int, v3:int, v4:int, v5:int, v6:int, v7:int) -> int =
-  let r = intl_reason(v0, v1, v2, v3, v4, v5, v6, v7) in
+fn iq_bool(v0:int, v1:int, v2:int, v3:int, v4:int, v5:int, v6:int, v7:int) -> int =
+  let r = iq_reason(v0,v1,v2,v3,v4,v5,v6,v7) in
   r < 0 ? (0 - 1) : (r > 0 ? 1 : 0);
 
-effect(write, exit_group)
-fn do_eval(d:int) -> int =
-  let argc = cli_argc() in
+// Arg matchers
+fn is_flag_eval(ai:int) -> int =
+  arg_len(ai) != 6 ? 0 :
+  eq_b(ai,0,45)&eq_b(ai,1,45)&eq_b(ai,2,101)&eq_b(ai,3,118)&eq_b(ai,4,97)&eq_b(ai,5,108);
+
+fn is_flag_json(ai:int) -> int =
+  arg_len(ai) != 6 ? 0 :
+  eq_b(ai,0,45)&eq_b(ai,1,45)&eq_b(ai,2,106)&eq_b(ai,3,115)&eq_b(ai,4,111)&eq_b(ai,5,110);
+
+fn is_flag_neg(ai:int) -> int =
+  arg_len(ai) != 20 ? 0 :
+  let a = eq_b(ai,0,45)&eq_b(ai,1,45)&eq_b(ai,2,115)&eq_b(ai,3,101)&eq_b(ai,4,108)&eq_b(ai,5,102)&eq_b(ai,6,45)&eq_b(ai,7,116)&eq_b(ai,8,101)&eq_b(ai,9,115) in
+  let b = eq_b(ai,10,116)&eq_b(ai,11,45)&eq_b(ai,12,110)&eq_b(ai,13,101)&eq_b(ai,14,103)&eq_b(ai,15,97)&eq_b(ai,16,116)&eq_b(ai,17,105)&eq_b(ai,18,118)&eq_b(ai,19,101) in
+  a & b;
+
+fn is_m_reason(ai:int) -> int =
+  arg_len(ai) != 6 ? 0 :
+  eq_b(ai,0,114)&eq_b(ai,1,101)&eq_b(ai,2,97)&eq_b(ai,3,115)&eq_b(ai,4,111)&eq_b(ai,5,110);
+
+fn is_m_intl(ai:int) -> int =
+  arg_len(ai) != 4 ? 0 :
+  eq_b(ai,0,105)&eq_b(ai,1,110)&eq_b(ai,2,116)&eq_b(ai,3,108);
+
+fn is_m_ccy(ai:int) -> int =
+  arg_len(ai) != 3 ? 0 :
+  eq_b(ai,0,99)&eq_b(ai,1,99)&eq_b(ai,2,121);
+
+fn run_parity(u:int) -> int =
+  (iq_reason(0,0,0,0,0,0,0,0) == 0 ? 1 : 0) +
+  (iq_bool(0,0,0,0,0,0,0,0) == 0 ? 1 : 0) +
+  (iq_reason(1,1,1,1,0,0,0,0) == 1 ? 1 : 0) +
+  (iq_bool(1,1,1,1,0,0,0,0) == 1 ? 1 : 0) +
+  (iq_reason(1,1,0,2,0,0,0,0) == 1 ? 1 : 0) +
+  (iq_reason(1,1,0,1,0,0,0,0) == 0 ? 1 : 0) +
+  (iq_reason(0,0,0,0,1,0,0,0) == 2 ? 1 : 0) +
+  (iq_reason(0,0,0,0,0,1,0,0) == 3 ? 1 : 0) +
+  (iq_reason(0,0,0,0,0,0,1,0) == 4 ? 1 : 0) +
+  (iq_reason(0,0,0,0,0,0,1,1) == 0 ? 1 : 0) +
+  (iq_reason(1,0,1,1,1,1,1,0) == 2 ? 1 : 0) +
+  (iq_reason(1,1,1,1,1,1,1,0) == 1 ? 1 : 0) +
+  (iq_bool(0,0,0,0,0,1,0,0) == 1 ? 1 : 0) +
+  (iq_bool(0,0,0,0,0,0,1,1) == 0 ? 1 : 0);
+
+fn run_guards(u:int) -> int =
+  (iq_reason(2,0,0,0,0,0,0,0) == (0-1) ? 1 : 0) +
+  (iq_reason(0,1,0,0,0,0,0,0) == (0-1) ? 1 : 0) +
+  (iq_reason(0,0,1,0,0,0,0,0) == (0-1) ? 1 : 0) +
+  (iq_reason(0,0,0,1,0,0,0,0) == (0-1) ? 1 : 0) +
+  (iq_reason(1,0,0,1,0,0,0,0) == (0-1) ? 1 : 0) +
+  (iq_reason(1,1,0,0,0,0,0,0) == (0-1) ? 1 : 0) +
+  (iq_reason(1,1,0,65,0,0,0,0) == (0-1) ? 1 : 0) +
+  (iq_reason(0,0,0,0,0-1,0,0,0) == (0-1) ? 1 : 0) +
+  (iq_reason(0,0,0,0,0,2,0,0) == (0-1) ? 1 : 0) +
+  (iq_reason(0,0,0,0,0,0,2,0) == (0-1) ? 1 : 0) +
+  (iq_reason(0,0,0,0,0,0,0,2) == (0-1) ? 1 : 0) +
+  (iq_bool(0,1,0,0,0,0,0,0) == (0-1) ? 1 : 0) +
+  (iq_bool(1,0,0,1,0,0,0,0) == (0-1) ? 1 : 0);
+
+effect(write)
+fn print_neg(g:int) -> int =
+  let z0 = wb(78)+wb(69)+wb(71)+wb(65)+wb(84)+wb(73)+wb(86)+wb(69)+wb(95)+wb(71)+wb(85)+wb(65)+wb(82)+wb(68)+wb(83)+wb(32) in
+  let z1 = wb(112)+wb(97)+wb(115)+wb(115)+wb(101)+wb(100)+wb(61)+wi(g)+wb(10) in
+  let _ = z0 + z1 in (g == 13 ? 0 : 1);
+
+effect(write)
+fn print_sha256(u:int) -> int =
+  // 56fd978656875bbc4d9decfd1769fc8a167ef83d07d403f0c7a90df71889d2d2
+  let z0 = wb(53)+wb(54)+wb(102)+wb(100)+wb(57)+wb(55)+wb(56)+wb(54)+wb(53)+wb(54)+wb(56)+wb(55)+wb(53)+wb(98)+wb(98)+wb(99) in
+  let z1 = wb(52)+wb(100)+wb(57)+wb(100)+wb(101)+wb(99)+wb(102)+wb(100)+wb(49)+wb(55)+wb(54)+wb(57)+wb(102)+wb(99)+wb(56)+wb(97) in
+  let z2 = wb(49)+wb(54)+wb(55)+wb(101)+wb(102)+wb(56)+wb(51)+wb(100)+wb(48)+wb(55)+wb(100)+wb(52)+wb(48)+wb(51)+wb(102)+wb(48) in
+  let z3 = wb(99)+wb(55)+wb(97)+wb(57)+wb(48)+wb(100)+wb(102)+wb(55)+wb(49)+wb(56)+wb(56)+wb(57)+wb(100)+wb(50)+wb(100)+wb(50) in
+  (z0 + z1 + z2 + z3) >= 0 ? 0 : 0;
+
+effect(write)
+fn print_json(p:int, g:int) -> int =
+  let ok = (p == 14 && g == 13) ? 1 : 0 in
+  let tot = p + g in
+  let fail = 27 - tot in
+  let z0 = wb(123)+wb(34)+wb(109)+wb(111)+wb(100)+wb(117)+wb(108)+wb(101)+wb(34)+wb(58)+wb(34)+wb(105)+wb(110)+wb(116)+wb(101)+wb(114)+wb(110)+wb(97)+wb(116)+wb(105)+wb(111)+wb(110)+wb(97)+wb(108)+wb(45)+wb(113)+wb(117)+wb(111)+wb(116)+wb(101)+wb(45)+wb(99)+wb(117)+wb(114)+wb(114)+wb(101)+wb(110)+wb(99)+wb(121)+wb(34) in
+  let z1 = wb(44)+wb(34)+wb(115)+wb(116)+wb(97)+wb(116)+wb(117)+wb(115)+wb(34)+wb(58)+wb(34)+(ok==1?(wb(80)+wb(65)+wb(83)+wb(83)):(wb(70)+wb(65)+wb(73)+wb(76)))+wb(34) in
+  let z2 = wb(44)+wb(34)+wb(112)+wb(97)+wb(114)+wb(105)+wb(116)+wb(121)+wb(95)+wb(112)+wb(97)+wb(115)+wb(115)+wb(101)+wb(100)+wb(34)+wb(58)+wi(p) in
+  let z3 = wb(44)+wb(34)+wb(103)+wb(117)+wb(97)+wb(114)+wb(100)+wb(115)+wb(95)+wb(112)+wb(97)+wb(115)+wb(115)+wb(101)+wb(100)+wb(34)+wb(58)+wi(g) in
+  let z4 = wb(44)+wb(34)+wb(116)+wb(111)+wb(116)+wb(97)+wb(108)+wb(95)+wb(112)+wb(97)+wb(115)+wb(115)+wb(101)+wb(100)+wb(34)+wb(58)+wi(tot) in
+  let z5 = wb(44)+wb(34)+wb(102)+wb(97)+wb(105)+wb(108)+wb(101)+wb(100)+wb(34)+wb(58)+wi(fail) in
+  let z6 = wb(44)+wb(34)+wb(115)+wb(117)+wb(105)+wb(116)+wb(101)+wb(95)+wb(115)+wb(104)+wb(97)+wb(50)+wb(53)+wb(54)+wb(34)+wb(58)+wb(34)+print_sha256(0)+wb(34)+wb(125)+wb(10) in
+  let _ = z0 + z1 + z2 + z3 + z4 + z5 + z6 in (ok == 1 ? 0 : 1);
+
+effect(write)
+fn print_default(p:int, g:int) -> int =
+  let ok = (p == 14 && g == 13) ? 1 : 0 in
+  let tot = p + g in
+  let fail = 27 - tot in
+  let z0 = wb(79)+wb(77)+wb(95)+wb(86)+wb(69)+wb(82)+wb(73)+wb(70)+wb(89)+wb(95)+wb(73)+wb(78)+wb(84)+wb(69)+wb(82)+wb(78)+wb(65)+wb(84)+wb(73)+wb(79)+wb(78)+wb(65)+wb(76)+wb(95)+wb(81)+wb(85)+wb(79)+wb(84)+wb(69)+wb(95)+wb(67)+wb(85)+wb(82)+wb(82)+wb(69)+wb(78)+wb(67)+wb(89)+wb(32) in
+  let z1 = (ok==1?(wb(80)+wb(65)+wb(83)+wb(83)):(wb(70)+wb(65)+wb(73)+wb(76))) in
+  let z2 = wb(32)+wb(112)+wb(97)+wb(114)+wb(105)+wb(116)+wb(121)+wb(61)+wi(p)+wb(47)+wi(14) in
+  let z3 = wb(32)+wb(103)+wb(117)+wb(97)+wb(114)+wb(100)+wb(115)+wb(61)+wi(g)+wb(47)+wi(13) in
+  let z4 = wb(32)+wb(116)+wb(111)+wb(116)+wb(97)+wb(108)+wb(61)+wi(tot) in
+  let z5 = wb(32)+wb(102)+wb(97)+wb(105)+wb(108)+wb(101)+wb(100)+wb(61)+wi(fail)+wb(10) in
+  let _ = z0 + z1 + z2 + z3 + z4 + z5 in (ok == 1 ? 0 : 1);
+
+fn check_n_ok(n:int) -> int =
+  (n >= 1 && parse_om_ok(3) == 0) || (n >= 2 && parse_om_ok(4) == 0) ||
+  (n >= 3 && parse_om_ok(5) == 0) || (n >= 4 && parse_om_ok(6) == 0) ||
+  (n >= 5 && parse_om_ok(7) == 0) || (n >= 6 && parse_om_ok(8) == 0) ||
+  (n >= 7 && parse_om_ok(9) == 0) || (n >= 8 && parse_om_ok(10) == 0) ? 0 : 1;
+
+effect(write)
+fn do_eval(argc:int) -> int =
   let n = argc - 3 in
-  let lim = n > 8 ? 8 : n in
-  let okp = (lim < 1 || parse_i64_ok(3) == 1) && (lim < 2 || parse_i64_ok(4) == 1) &&
-            (lim < 3 || parse_i64_ok(5) == 1) && (lim < 4 || parse_i64_ok(6) == 1) &&
-            (lim < 5 || parse_i64_ok(7) == 1) && (lim < 6 || parse_i64_ok(8) == 1) &&
-            (lim < 7 || parse_i64_ok(9) == 1) && (lim < 8 || parse_i64_ok(10) == 1) in
-  okp == false ? (let w = put_err_parse(0) in sys_exit(w < (0 - 1000000) ? 99 : 2)) :
-  (n < 8 ? (let w = put_i64_ln(1, 0 - 1) in sys_exit(w < (0 - 1000000) ? 99 : 0)) :
-   (let v0 = parse_i64_val(3) in let v1 = parse_i64_val(4) in let v2 = parse_i64_val(5) in let v3 = parse_i64_val(6) in
-    let v4 = parse_i64_val(7) in let v5 = parse_i64_val(8) in let v6 = parse_i64_val(9) in let v7 = parse_i64_val(10) in
-    is_reason(2) == 1 ? (let w = put_i64_ln(1, intl_reason(v0, v1, v2, v3, v4, v5, v6, v7)) in sys_exit(w < (0 - 1000000) ? 99 : 0)) :
-    ((is_intl(2) == 1 || is_ccy(2) == 1) ? (let w = put_i64_ln(1, intl_is(v0, v1, v2, v3, v4, v5, v6, v7)) in sys_exit(w < (0 - 1000000) ? 99 : 0)) :
-     (let w = put_err_mode(0) in sys_exit(w < (0 - 1000000) ? 99 : 2)))));
+  check_n_ok(n) == 0 ? print_err_parse(0) :
+  n < 8 ? print_i64_nl(0 - 1) :
+  let v0 = parse_om_val(3) in let v1 = parse_om_val(4) in
+  let v2 = parse_om_val(5) in let v3 = parse_om_val(6) in
+  let v4 = parse_om_val(7) in let v5 = parse_om_val(8) in
+  let v6 = parse_om_val(9) in let v7 = parse_om_val(10) in
+  is_m_reason(2) == 1 ? print_i64_nl(iq_reason(v0,v1,v2,v3,v4,v5,v6,v7)) :
+  is_m_intl(2) == 1 ? print_i64_nl(iq_bool(v0,v1,v2,v3,v4,v5,v6,v7)) :
+  is_m_ccy(2) == 1 ? print_i64_nl(iq_bool(v0,v1,v2,v3,v4,v5,v6,v7)) :
+  print_err_mode(0);
 
 effect(write, exit_group)
-fn iqc_main(d:int) -> int =
+fn main(u:int) -> int =
   let argc = cli_argc() in
-  (argc >= 3 && is_eval(1) == 1) ? do_eval(0) :
-  ((argc == 2 && is_neg(1) == 1) ? (let w = put_neg(0) in sys_exit(w < (0 - 1000000) ? 99 : 0)) :
-   ((argc == 2 && is_json(1) == 1) ? (let w = put_json(0) in sys_exit(w < (0 - 1000000) ? 99 : 0)) :
-    (let w = put_pass(0) in sys_exit(w < (0 - 1000000) ? 99 : 0))));
+  argc >= 3 && is_flag_eval(1) == 1 ? do_eval(argc) :
+  argc == 2 && is_flag_neg(1) == 1 ? print_neg(run_guards(0)) :
+  argc == 2 && is_flag_json(1) == 1 ? print_json(run_parity(0), run_guards(0)) :
+  print_default(run_parity(0), run_guards(0));

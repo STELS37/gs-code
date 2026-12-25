@@ -14,6 +14,11 @@ build_target() {
   name="$1"
   out_dir="$2"
   mkdir -p "$out_dir"
+  if [ -f "$DIR/$name.gs" ]; then
+    "$DIR/../../../scripts/gs-selfhost-compile.sh" "$DIR/$name.gs" "$out_dir/$name.elf" --cli --regions 0 --scalars 1 --scalar-result >/dev/null
+    chmod 0755 "$out_dir/$name.elf"
+    return 0
+  fi
   for mod in gs_rt_fs gs_rt_proc gs_rt_arena gs_rt_json gs_rt_crypto; do
     as --64 "$RT_DIR/$mod.s" -o "$out_dir/$mod.o"
   done
@@ -61,9 +66,9 @@ echo "JS_MJS_COUNT=$js_cnt MCPBACKUP_COUNT=$mcpb_cnt"
 [ "$js_cnt" = "0" ] && [ "$mcpb_cnt" = "0" ]
 
 sha256sum \
-  verify_outreach_copy_audit.c verify_outreach_copy_audit.elf \
+  verify_outreach_copy_audit.gs verify_outreach_copy_audit.elf \
   verify_rail_pricing.c verify_rail_pricing.elf \
-  verify_resource_index.c verify_resource_index.elf \
+  verify_resource_index.gs verify_resource_index.elf \
   verify_all.sh MANIFEST.md > SHA256SUMS
 chmod 0644 SHA256SUMS
 sha256sum -c SHA256SUMS
