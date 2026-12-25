@@ -46,6 +46,7 @@ extern void gs_hex_encode(const u8 *src, u64 len, u8 *dst);
 #define AT_FDCWD        (-100)
 #define O_RDONLY        0
 #define O_CLOEXEC       0x80000
+#define O_NOFOLLOW        0x20000
 #define S_IFMT          0170000
 #define S_IFREG         0100000
 #define STAT_MODE_OFF   24
@@ -111,7 +112,7 @@ static int join_path(char *dst, u64 cap, const char *dir, const char *name) {
 }
 
 static int check_elf64_meta(const char *path, u32 *mode_out, u64 *sz_out) {
-    i64 fd = gs_sys_openat(AT_FDCWD, path, O_RDONLY | O_CLOEXEC, 0);
+    i64 fd = gs_sys_openat(AT_FDCWD, path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC, 0);
     if (fd < 0) return 0;
     if (gs_sys_fstat(fd, g_stat) != 0) { gs_sys_close(fd); return 0; }
     u32 mode = rd_u32(g_stat + STAT_MODE_OFF);
@@ -146,9 +147,9 @@ static int check_elf64_meta(const char *path, u32 *mode_out, u64 *sz_out) {
 }
 
 static int sha256_file_cmd(const char *path) {
-    i64 fd = gs_sys_openat(AT_FDCWD, path, O_RDONLY | O_CLOEXEC, 0);
+    i64 fd = gs_sys_openat(AT_FDCWD, path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC, 0);
     if (fd < 0) return 1;
-    if (gs_sys_fstat(fd, g_stat) != 0) { gs_sys_close(fd); return 1; }
+    if (gs_sys_fstat(fd, g_stat) != 0 || (rd_u32(g_stat + STAT_MODE_OFF) & S_IFMT) != S_IFREG) { gs_sys_close(fd); return 1; }
     u64 sz = rd_u64(g_stat + STAT_SIZE_OFF);
     if (sz >= MAX_FILE_BYTES) { gs_sys_close(fd); return 1; }
     u64 got = 0;

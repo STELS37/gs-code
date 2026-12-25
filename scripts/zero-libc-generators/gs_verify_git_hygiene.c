@@ -49,6 +49,7 @@ extern void gs_hex_encode(const u8 *src, u64 len, u8 *dst);
 #define O_RDONLY        0
 #define O_DIRECTORY     0200000
 #define O_CLOEXEC       0x80000
+#define O_NOFOLLOW        0x20000
 #define S_IFMT          0170000
 #define S_IFREG         0100000
 #define STAT_MODE_OFF   24
@@ -137,7 +138,7 @@ static int is_forbidden_pure_name(const char *name) {
 
 static void scan_pure_dir(const char *dir, int depth) {
     if (depth >= MAX_DEPTH) return;
-    i64 fd = gs_sys_openat(AT_FDCWD, dir, O_RDONLY | O_DIRECTORY | O_CLOEXEC, 0);
+    i64 fd = gs_sys_openat(AT_FDCWD, dir, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC, 0);
     if (fd < 0) return; /* optional tree absent is allowed */
     for (;;) {
         i64 nread = gs_sys_getdents64(fd, g_dent[depth], sizeof(g_dent[depth]));
@@ -169,7 +170,7 @@ static void scan_pure_dir(const char *dir, int depth) {
 }
 
 static void scan_cache_dir(const char *dir) {
-    i64 fd = gs_sys_openat(AT_FDCWD, dir, O_RDONLY | O_DIRECTORY | O_CLOEXEC, 0);
+    i64 fd = gs_sys_openat(AT_FDCWD, dir, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC, 0);
     if (fd < 0) return;
     for (;;) {
         i64 nread = gs_sys_getdents64(fd, g_dent[0], sizeof(g_dent[0]));
@@ -191,7 +192,7 @@ static void scan_cache_dir(const char *dir) {
 }
 
 static int check_elf64_file(const char *path, u64 *out_size, u32 *out_pt_load, u32 *out_interp, u32 *out_dyn) {
-    i64 fd = gs_sys_openat(AT_FDCWD, path, O_RDONLY | O_CLOEXEC, 0);
+    i64 fd = gs_sys_openat(AT_FDCWD, path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC, 0);
     if (fd < 0) return -1;
     if (gs_sys_fstat(fd, g_stat) != 0) {
         gs_sys_close(fd);
@@ -237,9 +238,9 @@ static int check_elf64_file(const char *path, u64 *out_size, u32 *out_pt_load, u
 
 static int do_sha256(const char *path) {
     static u8 fbuf[MAX_FILE_BYTES];
-    i64 fd = gs_sys_openat(AT_FDCWD, path, O_RDONLY | O_CLOEXEC, 0);
+    i64 fd = gs_sys_openat(AT_FDCWD, path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC, 0);
     if (fd < 0) return 1;
-    if (gs_sys_fstat(fd, g_stat) != 0) {
+    if (gs_sys_fstat(fd, g_stat) != 0 || (rd_u32(g_stat + STAT_MODE_OFF) & S_IFMT) != S_IFREG) {
         gs_sys_close(fd);
         return 1;
     }

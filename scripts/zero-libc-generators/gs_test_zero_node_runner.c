@@ -349,7 +349,7 @@ static i32 start_step(i32 idx, char **envp) {
             argv[2] = 0;
         }
         /* Sanity-check target script exists without following symlinks */
-        i64 chk = sc4(SYS_openat, AT_FDCWD, (i64)STEPS[idx].script, O_RDONLY | O_CLOEXEC | O_NOFOLLOW, 0);
+        i64 chk = sc4(SYS_openat, AT_FDCWD, (i64)STEPS[idx].script, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NOFOLLOW, 0);
         if (chk < 0) {
             w_str(2, "MISSING_OR_SYMLINK_SCRIPT=");
             w_str(2, STEPS[idx].script);

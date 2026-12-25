@@ -49,6 +49,7 @@ extern void gs_hex_encode(const u8 *src, u64 len, u8 *dst);
 #define O_RDONLY        0
 #define O_DIRECTORY     0200000
 #define O_CLOEXEC       0x80000
+#define O_NOFOLLOW        0x20000
 #define S_IFMT          0170000
 #define S_IFREG         0100000
 #define STAT_MODE_OFF   24
@@ -129,7 +130,7 @@ static int join_path(char *dst, u64 cap, const char *dir, const char *name) {
 }
 
 static i64 read_file_exact(const char *path, u8 *buf, u64 max_len) {
-    i64 fd = gs_sys_openat(AT_FDCWD, path, O_RDONLY | O_CLOEXEC, 0);
+    i64 fd = gs_sys_openat(AT_FDCWD, path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC, 0);
     if (fd < 0) return -1;
     if (gs_sys_fstat(fd, g_stat) != 0) {
         gs_sys_close(fd);
@@ -223,7 +224,7 @@ static void verify_manifest(const char *dir, const char *manifest_path) {
 
 static void scan_dir(const char *dir, int depth) {
     if (depth >= MAX_DEPTH) return;
-    i64 fd = gs_sys_openat(AT_FDCWD, dir, O_RDONLY | O_DIRECTORY | O_CLOEXEC, 0);
+    i64 fd = gs_sys_openat(AT_FDCWD, dir, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC, 0);
     if (fd < 0) {
         g_failed++;
         return;
@@ -252,7 +253,7 @@ static void scan_dir(const char *dir, int depth) {
 }
 
 static int check_elf64_file(const char *path, u64 *out_size, u32 *out_pt_load, u32 *out_interp, u32 *out_dyn) {
-    i64 fd = gs_sys_openat(AT_FDCWD, path, O_RDONLY | O_CLOEXEC, 0);
+    i64 fd = gs_sys_openat(AT_FDCWD, path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC, 0);
     if (fd < 0) return -1;
     if (gs_sys_fstat(fd, g_stat) != 0) {
         gs_sys_close(fd);

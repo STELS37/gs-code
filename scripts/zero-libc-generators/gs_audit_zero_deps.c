@@ -51,6 +51,7 @@ extern void gs_hex_encode(const u8 *src, u64 len, u8 *dst);
 #define O_RDONLY       0
 #define O_DIRECTORY    0x10000
 #define O_CLOEXEC      0x80000
+#define O_NOFOLLOW        0x20000
 #define S_IFMT         0170000
 #define S_IFDIR        0040000
 #define S_IFREG        0100000
@@ -144,9 +145,9 @@ static int line_has_quoted_pkg(const u8 *line, u64 len, const char *pkg) {
 }
 
 static void scan_file(const char *path, int dir_idx) {
-    i64 fd = gs_sys_openat(AT_FDCWD, path, O_RDONLY | O_CLOEXEC, 0);
+    i64 fd = gs_sys_openat(AT_FDCWD, path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC, 0);
     if (fd < 0) return;
-    if (gs_sys_fstat(fd, g_stat) < 0) {
+    if (gs_sys_fstat(fd, g_stat) < 0 || (rd_u32(g_stat + STAT_MODE_OFF) & S_IFMT) != S_IFREG) {
         gs_sys_close(fd);
         return;
     }
@@ -193,7 +194,7 @@ static int join_path(char *dst, u64 cap, const char *a, const char *b) {
 
 static void walk_dir(const char *dir_path, int dir_idx, int depth) {
     if (depth >= MAX_DEPTH) return;
-    i64 fd = gs_sys_openat(AT_FDCWD, dir_path, O_RDONLY | O_DIRECTORY | O_CLOEXEC, 0);
+    i64 fd = gs_sys_openat(AT_FDCWD, dir_path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC, 0);
     if (fd < 0) return;
 
     u8 *dbuf = g_dent[depth];
@@ -247,9 +248,9 @@ static int verify_elf64_zero_libc(const u8 *buf, u64 len) {
 }
 
 static int read_file_and_hash(const char *path, u64 *out_sz, char hex[65]) {
-    i64 fd = gs_sys_openat(AT_FDCWD, path, O_RDONLY | O_CLOEXEC, 0);
+    i64 fd = gs_sys_openat(AT_FDCWD, path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC, 0);
     if (fd < 0) return -1;
-    if (gs_sys_fstat(fd, g_stat) < 0) {
+    if (gs_sys_fstat(fd, g_stat) < 0 || (rd_u32(g_stat + STAT_MODE_OFF) & S_IFMT) != S_IFREG) {
         gs_sys_close(fd);
         return -1;
     }

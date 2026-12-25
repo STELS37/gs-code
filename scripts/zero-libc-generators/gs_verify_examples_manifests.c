@@ -55,6 +55,7 @@ extern void gs_hex_encode(const u8 *src, u64 len, u8 *dst);
 #define O_RDONLY        0
 #define O_DIRECTORY     0200000
 #define O_CLOEXEC       0x80000
+#define O_NOFOLLOW        0x20000
 #define S_IFMT          0170000
 #define S_IFREG         0100000
 #define STAT_MODE_OFF   24
@@ -119,14 +120,16 @@ static int join_path(char *dst, u64 cap, const char *dir, const char *name) {
 }
 
 static int path_exists(const char *path) {
-    i64 fd = gs_sys_openat(AT_FDCWD, path, O_RDONLY | O_CLOEXEC, 0);
+    i64 fd = gs_sys_openat(AT_FDCWD, path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC, 0);
     if (fd < 0) return 0;
+    u32 mt = (gs_sys_fstat(fd, g_stat) == 0) ? (rd_u32(g_stat + STAT_MODE_OFF) & S_IFMT) : 0;
+    int ok = (mt == S_IFREG || mt == 0040000U);
     gs_sys_close(fd);
-    return 1;
+    return ok;
 }
 
 static i64 read_file(const char *path, u8 *buf, u64 max_len) {
-    i64 fd = gs_sys_openat(AT_FDCWD, path, O_RDONLY | O_CLOEXEC, 0);
+    i64 fd = gs_sys_openat(AT_FDCWD, path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC, 0);
     if (fd < 0) return -1;
     if (gs_sys_fstat(fd, g_stat) != 0) {
         gs_sys_close(fd);
@@ -153,7 +156,7 @@ static i64 read_file(const char *path, u8 *buf, u64 max_len) {
 }
 
 static int check_elf64_file(const char *path) {
-    i64 fd = gs_sys_openat(AT_FDCWD, path, O_RDONLY | O_CLOEXEC, 0);
+    i64 fd = gs_sys_openat(AT_FDCWD, path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC, 0);
     if (fd < 0) return 0;
     if (gs_sys_fstat(fd, g_stat) != 0) { gs_sys_close(fd); return 0; }
     u32 mode = rd_u32(g_stat + STAT_MODE_OFF);
@@ -525,7 +528,7 @@ static void scan_examples(const char *root) {
         g_failed++;
         return;
     }
-    i64 dfd = gs_sys_openat(AT_FDCWD, ex_root, O_RDONLY | O_DIRECTORY | O_CLOEXEC, 0);
+    i64 dfd = gs_sys_openat(AT_FDCWD, ex_root, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC, 0);
     if (dfd < 0) {
         g_failed++;
         gs_arena_append_cstr(&g_out, "FAIL examples: missing directory\n");
