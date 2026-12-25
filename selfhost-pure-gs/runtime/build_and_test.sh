@@ -1,41 +1,55 @@
 #!/bin/sh
-# Build & verify reusable zero-libc pure-GS x86-64 Linux runtime modules.
-# Zero Python, zero Node, zero libc.
+# Build & verify reusable zero-libc pure-GS x86-64 Linux runtime modules (Phase 1 + Phase 2)
+# and standalone gs_doctor.elf. Zero Python, zero Node, zero libc.
 set -eu
 
 DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+REPO_ROOT=$(CDPATH= cd -- "$DIR/../.." && pwd)
 cd "$DIR"
 
 # 1. Assemble all modules into reusable SysV AMD64 .o objects
-for mod in gs_rt_fs gs_rt_proc gs_rt_arena gs_rt_json test_gs_rt; do
+for mod in gs_rt_fs gs_rt_proc gs_rt_arena gs_rt_json gs_rt_net gs_rt_crypto test_gs_rt test_gs_rt_p2 gs_doctor; do
   as --64 "$mod.s" -o "$mod.o"
 done
 
-# 2. Link standalone static zero-libc test ELF64
+# 2. Link standalone static zero-libc ELF64 binaries
 ld -static --no-dynamic-linker -s \
   test_gs_rt.o gs_rt_fs.o gs_rt_proc.o gs_rt_arena.o gs_rt_json.o \
   -o test_gs_rt.elf
-chmod 0755 test_gs_rt.elf
+ld -static --no-dynamic-linker -s \
+  test_gs_rt_p2.o gs_rt_net.o gs_rt_crypto.o gs_rt_proc.o gs_rt_fs.o gs_rt_arena.o \
+  -o test_gs_rt_p2.elf
+ld -static --no-dynamic-linker -s \
+  gs_doctor.o gs_rt_fs.o gs_rt_proc.o gs_rt_arena.o gs_rt_json.o \
+  -o gs_doctor.elf
+chmod 0755 test_gs_rt.elf test_gs_rt_p2.elf gs_doctor.elf
 
-# 3. Verify zero-libc ELF64 invariants (INTERP=0, DYN_SEC=0, NEEDED=0)
-readelf_out=$(readelf -l -d test_gs_rt.elf 2>&1)
-interp_cnt=$(printf '%s\n' "$readelf_out" | grep -c 'INTERP' || true)
-dyn_cnt=$(printf '%s\n' "$readelf_out" | grep -c 'DYNAMIC' || true)
-needed_cnt=$(printf '%s\n' "$readelf_out" | grep -c '(NEEDED)' || true)
-echo "ELF64_CHECK INTERP=$interp_cnt DYN_SEC=$dyn_cnt NEEDED=$needed_cnt"
-[ "$interp_cnt" = "0" ] && [ "$dyn_cnt" = "0" ] && [ "$needed_cnt" = "0" ]
+# 3. Verify zero-libc ELF64 invariants (INTERP=0, DYN_SEC=0, NEEDED=0) on every binary
+for bin in test_gs_rt.elf test_gs_rt_p2.elf gs_doctor.elf; do
+  readelf_out=$(readelf -l -d "$bin" 2>&1)
+  interp_cnt=$(printf '%s\n' "$readelf_out" | grep -c 'INTERP' || true)
+  dyn_cnt=$(printf '%s\n' "$readelf_out" | grep -c 'DYNAMIC' || true)
+  needed_cnt=$(printf '%s\n' "$readelf_out" | grep -c '(NEEDED)' || true)
+  echo "ELF64_CHECK $bin INTERP=$interp_cnt DYN_SEC=$dyn_cnt NEEDED=$needed_cnt"
+  [ "$interp_cnt" = "0" ] && [ "$dyn_cnt" = "0" ] && [ "$needed_cnt" = "0" ]
+done
 
-# 4. Run standalone test binary in empty environment
+# 4. Run standalone test suites in empty environment
 env -i PATH="" ./test_gs_rt.elf
+env -i PATH="" ./test_gs_rt_p2.elf
 
-# 5. Cleanup temporary test dir created by test_gs_rt.elf
+# 5. Run standalone gs_doctor.elf (text + strict JSON) against repo root
+(cd "$REPO_ROOT" && env -i PATH="" "$DIR/gs_doctor.elf")
+(cd "$REPO_ROOT" && env -i PATH="" "$DIR/gs_doctor.elf" --json)
+
+# 6. Cleanup temporary test dir created by test_gs_rt.elf
 rmdir /tmp/gs_rt_test_dir 2>/dev/null || true
 
-# 6. Checksum all runtime artifacts
+# 7. Checksum all runtime artifacts
 sha256sum \
-  gs_rt_fs.s gs_rt_proc.s gs_rt_arena.s gs_rt_json.s \
-  test_gs_rt.s build_and_test.sh MANIFEST.md \
-  test_gs_rt.elf > SHA256SUMS
+  gs_rt_fs.s gs_rt_proc.s gs_rt_arena.s gs_rt_json.s gs_rt_net.s gs_rt_crypto.s \
+  test_gs_rt.s test_gs_rt_p2.s gs_doctor.s build_and_test.sh MANIFEST.md \
+  test_gs_rt.elf test_gs_rt_p2.elf gs_doctor.elf > SHA256SUMS
 chmod 0644 SHA256SUMS
 sha256sum -c SHA256SUMS
 echo "GS_RT_BUILD_AND_TEST=PASS"
