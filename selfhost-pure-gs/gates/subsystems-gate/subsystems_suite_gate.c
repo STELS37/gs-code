@@ -3,15 +3,8 @@
  * Covers ALL 75/75 = 100% pure-GS subsystem ELFs across all 24 subsystems in:
  *   selfhost-pure-gs/subsystems/<name>/bin/<target>.elf
  *
- * Checks per binary:
- *   1. openat(AT_FDCWD, path, O_RDONLY | O_NOFOLLOW) — rejects symlinks & missing files
- *   2. fstat — S_ISREG, exec bit (0111), exact file size match (<= 1048576 B)
- *   3. ELF64 header — \x7fELF, ELFCLASS64, ELFDATA2LSB, EM_X86_64,
- *      PT_INTERP=0, PT_DYNAMIC=0, SHT_DYNAMIC=0
- *   4. FIPS 180-4 SHA-256 (gs_sha256) exact 64-hex match
- *
- * Links only read-only selfhost-pure-gs/runtime/gs_rt_{fs,arena,json,crypto}.s
- * (zero libc, zero dynamic linker, deterministic static ELF64).
+ * Verifies every binary against its authoritative <name>/SHA256SUMS manifest
+ * (single source of truth; zero duplicate hardcoded SHA-256 pin tables).
  */
 typedef unsigned char  u8;
 typedef unsigned short u16;
@@ -42,11 +35,13 @@ extern void gs_hex_encode(const u8 *src, u64 len, u8 *dst);
 #define O_RDONLY   0
 #define O_NOFOLLOW 0400000
 #define MAX_ELF_SZ 1048576UL
+#define MAX_MBUF_SZ 65536UL
 #define DEFAULT_ROOT "/srv/projects/gs-code/selfhost-pure-gs/subsystems"
 
 #include "subsystems_targets.h"
 
 static u8 g_file_buf[MAX_ELF_SZ];
+static u8 g_mbuf[MAX_MBUF_SZ];
 static u8 g_out_buf[4096];
 static u8 g_jscratch_buf[1024];
 static char g_path_buf[512];
@@ -78,6 +73,10 @@ static u16 rd16(const u8 *p) { return (u16)p[0] | ((u16)p[1] << 8); }
 static u32 rd32(const u8 *p) { return (u32)p[0] | ((u32)p[1] << 8) | ((u32)p[2] << 16) | ((u32)p[3] << 24); }
 static u64 rd64(const u8 *p) { return (u64)rd32(p) | ((u64)rd32(p + 4) << 32); }
 
+static int is_hex_lower(u8 c) {
+    return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f');
+}
+
 static int check_elf64_zero_libc(const u8 *buf, u64 len) {
     if (len < 64) return -10;
     if (buf[0] != 0x7f || buf[1] != 'E' || buf[2] != 'L' || buf[3] != 'F') return -11;
@@ -105,7 +104,84 @@ static int check_elf64_zero_libc(const u8 *buf, u64 len) {
     return 0;
 }
 
-static int verify_one(const char *full_path, u64 exp_size, const char *exp_sha) {
+static int verify_subsys_manifest(const char *root, const char *rel, const u8 *fbuf, u64 flen) {
+    u64 rlen = gs_cstr_len(rel);
+    u64 slash = 0;
+    for (u64 i = 0; i < rlen; i++) {
+        if (rel[i] == '/') { slash = i; break; }
+    }
+    if (slash == 0 || slash + 1 >= rlen) return -24;
+
+    const char *entry = rel + slash + 1; /* e.g. "bin/aes256_block.elf" */
+    u64 elen = gs_cstr_len(entry);
+    u64 rootl = gs_cstr_len(root);
+    if (rootl + 1 + slash + 1 + 10 + 1 > 512) return -24;
+
+    char mpath[512];
+    u64 pos = 0;
+    for (u64 i = 0; i < rootl; i++) mpath[pos++] = root[i];
+    if (pos > 0 && mpath[pos - 1] != '/') mpath[pos++] = '/';
+    for (u64 i = 0; i < slash; i++) mpath[pos++] = rel[i];
+    mpath[pos++] = '/';
+    static const char k_sums[] = "SHA256SUMS";
+    for (u64 i = 0; i < 10; i++) mpath[pos++] = k_sums[i];
+    mpath[pos] = 0;
+
+    i64 fd = gs_sys_openat(AT_FDCWD, mpath, O_RDONLY | O_NOFOLLOW, 0);
+    if (fd < 0) return -21;
+
+    u8 st[144];
+    if (gs_sys_fstat(fd, st) < 0) { (void)gs_sys_close(fd); return -22; }
+    u32 st_mode = rd32(st + 24);
+    i64 st_size = (i64)rd64(st + 48);
+    if ((st_mode & 0170000U) != 0100000U) { (void)gs_sys_close(fd); return -21; }
+    if (st_size <= 0 || (u64)st_size >= MAX_MBUF_SZ) { (void)gs_sys_close(fd); return -22; }
+
+    u64 got = 0;
+    while (got < (u64)st_size) {
+        i64 n = gs_sys_read(fd, g_mbuf + got, (u64)st_size - got);
+        if (n <= 0) break;
+        got += (u64)n;
+    }
+    (void)gs_sys_close(fd);
+    if (got != (u64)st_size) return -22;
+
+    char exp_hex[65];
+    int found = 0;
+    u64 i = 0;
+    while (i < got) {
+        u64 nl = i;
+        while (nl < got && g_mbuf[nl] != '\n') nl++;
+        u64 ll = nl - i;
+        if (ll > 0 && g_mbuf[i + ll - 1] == '\r') ll--;
+        if (ll > 66 && g_mbuf[i + 64] == ' ' && (g_mbuf[i + 65] == ' ' || g_mbuf[i + 65] == '*')) {
+            int hex_ok = 1;
+            for (u64 k = 0; k < 64; k++) {
+                if (!is_hex_lower(g_mbuf[i + k])) { hex_ok = 0; break; }
+            }
+            if (hex_ok) {
+                const u8 *name = g_mbuf + i + 66;
+                u64 nlen = ll - 66;
+                if (nlen >= 2 && name[0] == '.' && name[1] == '/') { name += 2; nlen -= 2; }
+                if (nlen == elen && gs_mem_eq(name, (const u8 *)entry, elen)) {
+                    for (u64 k = 0; k < 64; k++) exp_hex[k] = (char)g_mbuf[i + k];
+                    exp_hex[64] = 0;
+                    found++;
+                }
+            }
+        }
+        i = nl + 1;
+    }
+    if (found != 1) return -23;
+
+    u8 digest[32], got_hex[65];
+    gs_sha256(fbuf, flen, digest);
+    gs_hex_encode(digest, 32, got_hex);
+    got_hex[64] = 0;
+    return gs_mem_eq(got_hex, (const u8 *)exp_hex, 64) ? 0 : -20;
+}
+
+static int verify_one(const char *full_path, u64 exp_size, const char *exp_sha, const char *manifest_root, const char *manifest_rel) {
     i64 fd = gs_sys_openat(AT_FDCWD, full_path, O_RDONLY | O_NOFOLLOW, 0);
     if (fd < 0) return -1;
     u8 st[144];
@@ -135,6 +211,8 @@ static int verify_one(const char *full_path, u64 exp_size, const char *exp_sha) 
         gs_hex_encode(digest, 32, hex);
         hex[64] = 0;
         if (!gs_mem_eq(hex, (const u8 *)exp_sha, 64)) return -20;
+    } else if (manifest_root && manifest_rel) {
+        return verify_subsys_manifest(manifest_root, manifest_rel, g_file_buf, got);
     }
     return 0;
 }
@@ -156,7 +234,7 @@ static int run_negative_self_tests(i64 *gp, i64 *gf) {
     if (check_elf64_zero_libc(elf_interp, 120) == -15) (*gp)++; else (*gf)++;
     elf_interp[64]=2;
     if (check_elf64_zero_libc(elf_interp, 120) == -16) (*gp)++; else (*gf)++;
-    if (verify_one("/nonexistent/subsystems_gate_missing.elf", 0, 0) == -1) (*gp)++; else (*gf)++;
+    if (verify_one("/nonexistent/subsystems_gate_missing.elf", 0, 0, 0, 0) == -1) (*gp)++; else (*gf)++;
     u8 d[32], h[65];
     gs_sha256((const u8 *)"", 0, d);
     gs_hex_encode(d, 32, h); h[64] = 0;
@@ -184,14 +262,14 @@ i64 gs_main(i64 argc, char **argv) {
     if (argc == 4 && str_eq(argv[1], "--check-file")) {
         u64 esz = 0;
         if (!parse_u64(argv[3], &esz)) return 2;
-        int rc = verify_one(argv[2], esz, 0);
+        int rc = verify_one(argv[2], esz, 0, 0, 0);
         write_cstr(1, "CHECK_FILE_RC="); write_i64_line(1, rc);
         return (rc == 0) ? 0 : 1;
     }
     if (argc == 5 && str_eq(argv[1], "--check-file")) {
         u64 esz = 0;
         if (!parse_u64(argv[3], &esz)) return 2;
-        int rc = verify_one(argv[2], esz, argv[4]);
+        int rc = verify_one(argv[2], esz, argv[4], 0, 0);
         write_cstr(1, "CHECK_FILE_RC="); write_i64_line(1, rc);
         return (rc == 0) ? 0 : 1;
     }
@@ -209,7 +287,7 @@ i64 gs_main(i64 argc, char **argv) {
     const char *first_fail = "";
     for (int i = 0; i < NUM_TARGETS; i++) {
         build_path(root, g_targets[i].rel);
-        int rc = verify_one(g_path_buf, g_targets[i].size, g_targets[i].sha256);
+        int rc = verify_one(g_path_buf, 0, 0, root, g_targets[i].rel);
         if (rc == 0) passed++;
         else {
             failed++;

@@ -3,15 +3,8 @@
  * Covers all 5/5 tracked zero-libc core ELFs in:
  *   integration/myvpn/
  *
- * Checks per binary:
- *   1. openat(AT_FDCWD, path, O_RDONLY | O_NOFOLLOW) — rejects symlinks & missing files
- *   2. fstat — S_ISREG, exec bit (0111), exact file size match (<= 1048576 B)
- *   3. ELF64 header — \x7fELF, ELFCLASS64, ELFDATA2LSB, EM_X86_64,
- *      PT_INTERP=0, PT_DYNAMIC=0, SHT_DYNAMIC=0
- *   4. FIPS 180-4 SHA-256 (gs_sha256) exact 64-hex match
- *
- * Links only read-only selfhost-pure-gs/runtime/gs_rt_{fs,proc,arena,json,crypto}.s
- * (zero libc, zero dynamic linker, deterministic static ELF64).
+ * Verifies digests against <dir>/SHA256SUMS via gs_manifest_check.h
+ * (single source of truth; zero duplicate hardcoded SHA-256 pin tables).
  */
 typedef unsigned char  u8;
 typedef unsigned short u16;
@@ -38,28 +31,30 @@ extern i64  gs_json_emit_kv_i64(Arena *a, const u8 *k, u64 klen, i64 val);
 extern void gs_sha256(const u8 *data, u64 len, u8 out[32]);
 extern void gs_hex_encode(const u8 *src, u64 len, u8 *dst);
 
+#include "../../../selfhost-pure-gs/gates/gs_manifest_check.h"
+
 #define AT_FDCWD   (-100)
 #define O_RDONLY   0
 #define O_NOFOLLOW 0400000
 #define MAX_ELF_SZ 1048576UL
+#define MAX_MBUF_SZ 65536UL
 #define DEFAULT_ROOT "/srv/projects/gs-code/integration/myvpn"
 #define NUM_TARGETS 5
 
 typedef struct {
     const char *rel;
-    u64 size;
-    const char *sha256;
 } Target;
 
 static const Target g_targets[NUM_TARGETS] = {
-    { "myvpn_kernelsu_module_update_policy_core.elf", 4784UL, "7ed2166ce1b721a6cc4e1c268aced97828d8a56c67bee8867935e419021e30ab" },
-    { "myvpn_path_selector_core.elf", 8048UL, "a6522f0bbe396e181c50ae9e79822424fc571b7899268a17a5e1043086acd060" },
-    { "myvpn_personal_agent_authority_core.elf", 5056UL, "673f8b518d7f824bdeba947f826f61d36b848cf224335ec08e2b25c5c72c1a48" },
-    { "myvpn_provider_warp_policy_core.elf", 4256UL, "3dbc01b0ecdc70fdd5c0129284975922bdc6124efad94c4e4030af8982edc60d" },
-    { "myvpn_release_targets_core.elf", 5408UL, "c34f26c509d7c1a98ede9edb18a419a347720c3d61f1289456c2473f4285a046" }
+    { "myvpn_kernelsu_module_update_policy_core.elf" },
+    { "myvpn_path_selector_core.elf" },
+    { "myvpn_personal_agent_authority_core.elf" },
+    { "myvpn_provider_warp_policy_core.elf" },
+    { "myvpn_release_targets_core.elf" }
 };
 
 static u8 g_file_buf[MAX_ELF_SZ];
+static u8 g_mbuf[MAX_MBUF_SZ];
 static u8 g_out_buf[4096];
 static u8 g_jscratch_buf[1024];
 static char g_path_buf[512];
@@ -118,7 +113,7 @@ static int check_elf64_zero_libc(const u8 *buf, u64 len) {
     return 0;
 }
 
-static int verify_one(const char *full_path, u64 exp_size, const char *exp_sha) {
+static int verify_one(const char *full_path, u64 exp_size, const char *exp_sha, int use_manifest) {
     i64 fd = gs_sys_openat(AT_FDCWD, full_path, O_RDONLY | O_NOFOLLOW, 0);
     if (fd < 0) return -1;
     u8 st[144];
@@ -148,6 +143,9 @@ static int verify_one(const char *full_path, u64 exp_size, const char *exp_sha) 
         gs_hex_encode(digest, 32, hex);
         hex[64] = 0;
         if (!gs_mem_eq(hex, (const u8 *)exp_sha, 64)) return -20;
+    } else if (use_manifest) {
+        int mrc = gs_manifest_verify_file(full_path, g_file_buf, got, g_mbuf, sizeof(g_mbuf));
+        if (mrc != 0) return mrc;
     }
     return 0;
 }
@@ -169,7 +167,7 @@ static int run_negative_self_tests(i64 *gp, i64 *gf) {
     if (check_elf64_zero_libc(elf_interp, 120) == -15) (*gp)++; else (*gf)++;
     elf_interp[64]=2;
     if (check_elf64_zero_libc(elf_interp, 120) == -16) (*gp)++; else (*gf)++;
-    if (verify_one("/nonexistent/myvpn_integration_gate_missing.elf", 0, 0) == -1) (*gp)++; else (*gf)++;
+    if (verify_one("/nonexistent/myvpn_integration_gate_missing.elf", 0, 0, 0) == -1) (*gp)++; else (*gf)++;
     u8 d[32], h[65];
     gs_sha256((const u8 *)"", 0, d);
     gs_hex_encode(d, 32, h); h[64] = 0;
@@ -197,14 +195,14 @@ i64 gs_main(i64 argc, char **argv) {
     if (argc == 4 && str_eq(argv[1], "--check-file")) {
         u64 esz = 0;
         if (!parse_u64(argv[3], &esz)) return 2;
-        int rc = verify_one(argv[2], esz, 0);
+        int rc = verify_one(argv[2], esz, 0, 0);
         write_cstr(1, "CHECK_FILE_RC="); write_i64_line(1, rc);
         return (rc == 0) ? 0 : 1;
     }
     if (argc == 5 && str_eq(argv[1], "--check-file")) {
         u64 esz = 0;
         if (!parse_u64(argv[3], &esz)) return 2;
-        int rc = verify_one(argv[2], esz, argv[4]);
+        int rc = verify_one(argv[2], esz, argv[4], 0);
         write_cstr(1, "CHECK_FILE_RC="); write_i64_line(1, rc);
         return (rc == 0) ? 0 : 1;
     }
@@ -222,7 +220,7 @@ i64 gs_main(i64 argc, char **argv) {
     const char *first_fail = "";
     for (int i = 0; i < NUM_TARGETS; i++) {
         build_path(root, g_targets[i].rel);
-        int rc = verify_one(g_path_buf, g_targets[i].size, g_targets[i].sha256);
+        int rc = verify_one(g_path_buf, 0, 0, 1);
         if (rc == 0) passed++;
         else {
             failed++;
