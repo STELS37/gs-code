@@ -1,0 +1,1 @@
+{"mode":"full","zero_libc_hot_path":true,"total":3063,"pass":3063,"fail":0,"bl018_total":1767,"bl018_pass":1767,"r0_total":1296,"r0_pass":1296,"zero_libc_ok":3063,"elapsed_ms":74365,"jobs":16}
