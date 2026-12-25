@@ -90,6 +90,23 @@ sh scripts/gs verify-all
 
 1. `sh scripts/gs-doctor.sh` — must pass `GS_SUBSYSTEMS_SHA256`, `GS_MANIFEST_ABI_SYNC`, `GS_UNIVERSAL_PLATFORM_GATE`, and `GS_DOCTOR_GATE_RC=0`.
 2. `sh scripts/gs contracts` — pure-POSIX runner for `SHA256SUMS` + all 10 zero-libc contract gates (including `native-crypto-zero-libc --selftest` 18/18).
-3. `sh scripts/gs verify-all` — unified one-shot acceptance pipeline (`commands=15`): `bootstrap` → `test` → `contracts` → `bench` → `apps` → `verify-std-imports` → `doctor` (`GS_VERIFY_ALL=PASS`).
-2. Any new universal subsystem under `selfhost-pure-gs/subsystems/<name>/` must include `bin/*.elf` (`chmod 755`, `DET=true`, `ZERO_LIBC=true`), `MANIFEST.md`, and `SHA256SUMS`.
-3. Never use `ints_set` result aliases twice in the same `let` scope (linear region updates must be consumed once); never use self-recursion in S2-targeted subsystems (use `iterate(...)` or unrolled helpers).
+3. `sh scripts/gs verify-all` — unified one-shot acceptance pipeline (`commands=16`): `bootstrap` → `test` → `contracts` → `bench` → `apps` → `verify-std-imports` → `doctor` (`GS_VERIFY_ALL=PASS`).
+4. Any new universal subsystem under `selfhost-pure-gs/subsystems/<name>/` must include `bin/*.elf` (`chmod 755`, `DET=true`, `ZERO_LIBC=true`), `MANIFEST.md`, and `SHA256SUMS`.
+5. Never use `ints_set` result aliases twice in the same `let` scope (linear region updates must be consumed once); never use self-recursion in S2-targeted subsystems (use `iterate(...)` or unrolled helpers).
+
+---
+
+## 6. Verified Release Seal Snapshot (`1417296b`)
+
+- **Compiler & Fixpoint:** `SELFHOST_FIXED_POINT=5/5_PASS` (`246,997 B`, zero-libc ELF64, `launcher=9,776 B`, `drift=0`), `GS_NATIVE_SELF_TEST=1270/1270_PASS`.
+- **Apps:** `6/6` `apps/pure-gs/*` (`greenchat`, `ledger`, `myvpn`, `office-managers-os`, `slteshka`, `tender`), `GS_SYSTEM_GATE_RESULT=0`.
+- **Standard Library & Examples:** `GS_STDLIB_IMPORTS_GATE=PASS` (`45/45` `std/` modules, `18,979 B`, `cycle_guard=OK`), `GS_EXAMPLES_STD_SMOKE=PASS`.
+- **Unified CLI & Release Pipeline:** `GS_UNIFIED_CLI=PASS` (`scripts/gs`, `commands=16`), `GS_VERIFY_ALL=PASS steps=7/7`, `GS_DOCTOR_GATE_RC=0`.
+- **Release Checksum Seal:** `GS_RELEASE_SEAL=PASS s1_s5=5 benches=96 contracts=10 subsystems=48 files=383 digest=b08e2ee5bd5173492347c49951526ce6516d0ed13e155b9410174690c683f905`.
+- **`skip_abi` Coverage Gates (in `scripts/gs-doctor.sh`):**
+  - `GS_SKIP_ABI_WAVE1_HIGH_ARITY=PASS` (`149/149` high-arity unblocked, native `argc <= 18` callee / `19+` direct entrypoint)
+  - `GS_SKIP_ABI_WAVE2_NINTS=PASS` (`41/41` multi-region unblocked, native `n_ints <= 8`)
+  - `GS_SKIP_ABI_WAVE3_TEXT_RET=PASS` (`47/48` `ret=text` + `1/1` `ret=seq(text)` native via `(ptr, len)` ABI)
+  - `authoring-kernel-dispatch.gs:is_verifiable_sublanguage_int`: verified **non-recursive** (`code <= 3 ? 1 : 0`), S1-S5 compile `PASS` (`ord=4`).
+  - Only remaining non-compiling `ret=text` declaration: `src/selfhost/unicode.gs:unicode_identifier_key_step` (`ensures`-only declaration without body).
+- **Legacy JS Retirement:** `ACTIVE_MJS=20`, `ARCHIVED_MJS=100` (down from `120`).

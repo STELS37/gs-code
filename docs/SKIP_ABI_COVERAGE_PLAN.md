@@ -87,3 +87,8 @@ Re-auditing all **3224** `fn` definitions in `src/selfhost/*.gs` with exact retu
   - `GS_SKIP_ABI_WAVE1_HIGH_ARITY=PASS` (`scripts/test-skip-abi-wave1-high-arity.sh`)
   - `GS_SKIP_ABI_WAVE2_NINTS=PASS` (`scripts/test-skip-abi-wave2-nints.sh`)
   - `GS_SKIP_ABI_WAVE3_TEXT_RET=PASS` (`scripts/test-skip-abi-wave3-text-ret.sh`)
+
+## Final Recursion Audit (`authoring-kernel-dispatch.gs`)
+
+- `src/selfhost/authoring-kernel-dispatch.gs:is_verifiable_sublanguage_int(code:int)->int` (`code <= 3 ? 1 : 0`) is **not self-recursive** (the initial audit regex matched the call inside `dispatch` below it). Verified live S1-S5 compile: **`PASS`** (`ord=4`, zero-libc).
+- Only remaining non-compiling declaration across the `skip_abi` audit is `src/selfhost/unicode.gs:unicode_identifier_key_step` (`ensures`-only declaration with no body).
