@@ -215,4 +215,32 @@ set -e
 [ "$RC_W23_BAD1" -ne 0 ]
 [ "$RC_W23_BAD2" -ne 0 ]
 
-echo "ABI_V2_LIVE_E2E=PASS checks=17/17 cli_b=$SZ_CLI fsdir_delta=16B crypto_delta=0B s8=[1,2,3,4] w1_out=HELLO w1_err=ERR w2_b=$W2_SZ w2_fips=2/2 w15_b=$W15_SZ w15_failclosed=rc$RC_W15_BAD w16_b=$W16_SZ w16_sym_eloop=rc$RC_SYM w16_failclosed=rc$RC_W16_BAD w17_b=$W17_SZ w17_det=true w17_failclosed=rc$RC_W17_BAD w18_b=$W18_SZ w18_det=true w18_failclosed=rc$RC_W18_BAD w20_b=$W20_SZ w20_det=true w20_failclosed=rc$RC_W20_BAD w22_b=$W22_SZ w22_det=true w22_mmap=1 w22_openat=1 w22_read=1 w22_close=1 w22_failclosed=rc$RC_W22_BAD w23_b=$W23_SZ w23_det=true w23_ord=$W23_ORD w23_failclosed=rc${RC_W23_BAD1},rc${RC_W23_BAD2} env=empty"
+# 18. W24 >64 KiB ABI v2 ELF seccomp-BPF regression (~191 KiB, 200 live fns)
+python3 -c '
+import sys
+p = sys.argv[1]
+lines = ["effect(write, exit_group)"]
+for i in range(200):
+    body = " + ".join(f"(x + {k})" for k in range(1, 20))
+    lines.append(f"fn pad_{i}(x:int) -> int = {body};")
+call_sum = " + ".join(f"pad_{i}(x)" for i in range(200))
+lines.append(f"effect(openat, read, write, close, mmap, exit_group)\nfn w24_big(x:int) -> int =\n  let v = {call_sum} in\n  let w = sys_write_i64(1, v) in\n  let nl = sys_write_byte(1, 10) in\n  sys_exit((w >= 0 && nl >= 0) ? 0 : 1);")
+open(p, "w").write("\n".join(lines) + "\n")
+' "$T/w24_big.gs"
+"$C" "$T/w24_big.gs" "$T/w24_big.elf" --cli --sys-fs-dir --regions 0 --scalars 1 --scalar-result
+W24_BIG_SZ=$(stat -c%s "$T/w24_big.elf")
+[ "$W24_BIG_SZ" -gt 65536 ]
+W24_BIG_OUT="$(env -i PATH="" "$T/w24_big.elf" < /dev/null)"
+[ "$W24_BIG_OUT" = "38000" ]
+strace -e trace=seccomp "$T/w24_big.elf" < /dev/null >/dev/null 2>"$T/w24_big.st"
+grep -q 'seccomp(SECCOMP_SET_MODE_FILTER, 0, .* = 0' "$T/w24_big.st"
+
+# 19. W24 sys_close ordering without buf_set_byte (mmap -> openat -> read -> iterate -> close)
+"$C" "$DIR/w24_close_order_no_set.gs" "$T/w24_ord.elf" --cli --regions 0 --scalars 1 --scalar-result
+W24_ORD_OUT="$(env -i PATH="" "$T/w24_ord.elf" "$T/w23_in.bin" < /dev/null)"
+[ "$W24_ORD_OUT" = "0" ]
+strace -e trace=mmap,openat,read,close "$T/w24_ord.elf" "$T/w23_in.bin" < /dev/null >/dev/null 2>"$T/w24_ord.st"
+W24_ORD="$(grep -E '^(openat|read|close)\(' "$T/w24_ord.st" | sed 's/(.*//' | tr '\n' ',' | sed 's/,$//')"
+[ "$W24_ORD" = "openat,read,close" ]
+
+echo "ABI_V2_LIVE_E2E=PASS checks=19/19 cli_b=$SZ_CLI fsdir_delta=16B crypto_delta=0B s8=[1,2,3,4] w1_out=HELLO w1_err=ERR w2_b=$W2_SZ w2_fips=2/2 w15_b=$W15_SZ w15_failclosed=rc$RC_W15_BAD w16_b=$W16_SZ w16_sym_eloop=rc$RC_SYM w16_failclosed=rc$RC_W16_BAD w17_b=$W17_SZ w17_det=true w17_failclosed=rc$RC_W17_BAD w18_b=$W18_SZ w18_det=true w18_failclosed=rc$RC_W18_BAD w20_b=$W20_SZ w20_det=true w20_failclosed=rc$RC_W20_BAD w22_b=$W22_SZ w22_det=true w22_mmap=1 w22_openat=1 w22_read=1 w22_close=1 w22_failclosed=rc$RC_W22_BAD w23_b=$W23_SZ w23_det=true w23_ord=$W23_ORD w23_failclosed=rc${RC_W23_BAD1},rc${RC_W23_BAD2} w24_big_b=$W24_BIG_SZ w24_seccomp=0 w24_ord=$W24_ORD env=empty"
