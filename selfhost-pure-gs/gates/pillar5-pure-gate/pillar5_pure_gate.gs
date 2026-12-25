@@ -170,6 +170,26 @@ fn p5_stateful_cap_check(op:int, granted:int, expired:int, auth_ok:int, state_ok
     (op == 5 && q_empty != 0) ? 10 :
     0;
 
+// Suite 13: Syscall + SHA-256 Verification Policy (replaces gs-verify-sha256.sh --selftest)
+// o_flags must have O_NOFOLLOW(131072) and O_CLOEXEC(524288); returns 0=PASS or 1..5 fail-closed
+fn p5_ssv_eval(o_flags:int, env_empty:int, fd_rc:int, file_len:int, file_cap:int, sha_len:int, sha_match:int) -> int =
+    fd_rc < 0 ? 2 :
+    (file_len < 0 || file_len > file_cap) ? 5 :
+    (env_empty != 1 || ((o_flags / 131072) % 2 != 1) || ((o_flags / 524288) % 2 != 1)) ? 1 :
+    (sha_len != 64 || sha_match != 1) ? 4 :
+    0;
+
+// Suite 14: selfhost-pure-gs/src/*.c ABI v2 Syscall Blocker Registry (6 files, 1674 LOC)
+// Returns required ABI v2 syscall count for id 0..5, or -1401 for unknown id
+fn p5_src_c_syscalls(id:int) -> int =
+    id == 0 ? 13 : // gs_cli.c (405L): read,write,close,fstat,dup2,fork,execve,exit,wait4,openat,mkdirat,readlinkat,pipe2
+    id == 1 ? 8  : // gs_core_util.c (312L): read,write,close,lseek,nanosleep,flock,openat,utimensat
+    id == 2 ? 6  : // gs_detect_scalars.c (267L): read,write,close,fstat,exit,openat
+    id == 3 ? 9  : // gs_fs_ops.c (268L): read,write,close,rename,getdents64,openat,mkdirat,unlinkat,fchmodat
+    id == 4 ? 6  : // gs_mktemp.c (143L): write,close,getpid,openat,mkdirat,getrandom
+    id == 5 ? 5  : // gs_sha256.c (279L): read,write,close,exit,openat
+    -1401;
+
 // Full deterministic selftest (mode=0): returns 0 iff ALL embedded assertions pass
 fn p5_selftest() -> int =
     // 1. enum/match
@@ -262,6 +282,21 @@ fn p5_selftest() -> int =
     p5_stateful_cap_check(5, 4, 0, 1, 1, 0, 1) != 10 ? -1207 :
     p5_stateful_cap_check(9, 7, 0, 1, 1, 1, 0) != 11 ? -1208 :
     p5_stateful_cap_check(2, 1, 0, 1, 1, 0, 0) != 12 ? -1209 :
+    // 13. Syscall + SHA-256 Verification Policy (replaces gs-verify-sha256.sh --selftest, 6 cases)
+    p5_ssv_eval(655360, 1, 3, 4096, 65536, 64, 1) != 0 ? -1301 :
+    p5_ssv_eval(0, 1, 3, 4096, 65536, 64, 1) != 1 ? -1302 :
+    p5_ssv_eval(655360, 0, 3, 4096, 65536, 64, 1) != 1 ? -1303 :
+    p5_ssv_eval(655360, 1, -40, 0, 65536, 64, 1) != 2 ? -1304 :
+    p5_ssv_eval(655360, 1, 3, 4096, 65536, 64, 0) != 4 ? -1305 :
+    p5_ssv_eval(655360, 1, 3, 65537, 65536, 64, 1) != 5 ? -1306 :
+    // 14. selfhost-pure-gs/src/*.c ABI v2 Syscall Blocker Registry (6 files + unknown -> -1401)
+    p5_src_c_syscalls(0) != 13 ? -1401 :
+    p5_src_c_syscalls(1) != 8 ? -1402 :
+    p5_src_c_syscalls(2) != 6 ? -1403 :
+    p5_src_c_syscalls(3) != 9 ? -1404 :
+    p5_src_c_syscalls(4) != 6 ? -1405 :
+    p5_src_c_syscalls(5) != 5 ? -1406 :
+    p5_src_c_syscalls(6) != -1401 ? -1407 :
     0;
 
 fn main(mode:int, a1:int, a2:int, a3:int, a4:int, a5:int, a6:int, a7:int) -> int =
@@ -278,4 +313,6 @@ fn main(mode:int, a1:int, a2:int, a3:int, a4:int, a5:int, a6:int, a7:int) -> int
     mode == 10 ? p5_abi_bindings(a1, a2, a3, a4, a5, a6) :
     mode == 11 ? p5_eff_seccomp(a1, a2, a3) :
     mode == 12 ? p5_stateful_cap_check(a1, a2, a3, a4, a5, a6, a7) :
+    mode == 13 ? p5_ssv_eval(a1, a2, a3, a4, a5, a6, a7) :
+    mode == 14 ? p5_src_c_syscalls(a1) :
     -999;

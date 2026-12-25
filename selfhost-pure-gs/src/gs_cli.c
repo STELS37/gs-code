@@ -371,7 +371,7 @@ int gs_main(int argc, char **argv, char **envp) {
     else if (seq(cmd, "verify-deps")) rel = "/scripts/verify-zero-deps.sh";
     else if (seq(cmd, "bootstrap")) rel = "/scripts/gs-selfhost-bootstrap.sh";
     else if (seq(cmd, "compile")) rel = "/scripts/gs-selfhost-compile.sh";
-    else if (seq(cmd, "parity")) rel = "/selfhost-pure-gs/gates/parity-3775/run_parity_3775.sh";
+    else if (seq(cmd, "parity")) rel = "/selfhost-pure-gs/gates/parity-3775/parity_3775_runner.elf";
     else if (seq(cmd, "apps")) rel = "/scripts/verify-pure-gs-revolution.sh";
     else if (seq(cmd, "init")) rel = "/scripts/gs-init.sh";
     else if (seq(cmd, "build")) rel = "/scripts/gs-build.sh";
