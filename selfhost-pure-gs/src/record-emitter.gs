@@ -337,14 +337,14 @@ fn rs_write_go(s:ints,i:int,g:ints,op:int,x:int,y:int,ref:int,raw:int,p:int,sk:i
         frame=op==302 || op==307,tot=x+y<4 ? 4 : x+y,
         a=frame ? 8*tot : op==303 ? 8*x : op>=32 && op<=34 ? -8*(x+1) : x,
         b=frame ? tot : y,
-        tref=rs_tref(g,i,op,ref,rs_get(g,1)),
+        tref=op>=4 && op<=5 ? rs_tref(g,i,op,ref,rs_get(g,1)) : ref,
         p814=rs_p814(s,g,i,op),
         i32e=rs_is_i32e(s,g,i,op),
-        jt=op==300 ? 16384 : op==301 ? 17408 : rs_off(rs_rw(s,tref)),
+        jt=op==300 ? 16384 : op==301 ? 17408 : (rs_tbl(g,op,2)>=0 || op==303 || i32e==1 ? rs_off(rs_rw(s,tref)) : 0),
         f124=rs_f124(raw)>0,
         sh=(op>=4 && op<=5 || op==12 || p814==1 || i32e==1) && f124 ? 1 : 0,
         j=jt-p-(i32e==1?(sh==1?9:13):op==303?(sh==1?6:10):sh==1?(op==4 && p814==0?5:2):(p814==1?6:rs_tbl(g,op,2)-sk+4)),
-        t=rs_off(rs_rw(s,y))-p-(op==303?(x<=15?21:24)+(f124?0:4):rs_tbl(g,op,3)-sk+4)
+        t=(rs_tbl(g,op,3)>=0 || op==303 || op==40 || op==54 ? rs_off(rs_rw(s,y)) : 0)-p-(op==303?(x<=15?21:24)+(f124?0:4):rs_tbl(g,op,3)-sk+4)
     in rs_write_op(rs_s3(rs_s4(s,4,at,p,a,b),8,x,j,t),i,g,op,raw,n,sk,dr);
 fn rs_write(s:ints,i:int,g:ints) -> ints
   ensures ints_len(result)==ints_len(s)
