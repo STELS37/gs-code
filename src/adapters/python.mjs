@@ -2,7 +2,7 @@ import {spawnSync} from "node:child_process";
 import {readFileSync,realpathSync} from "node:fs";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
-import {interfaceFacts} from "../interfaces.mjs";
+import {interfaceFacts} from "../snapshot.mjs";
 
 // Capture bytes in the parent and hand those exact bytes to the parser, so a
 // concurrently modified file cannot produce a mismatched cached fingerprint.

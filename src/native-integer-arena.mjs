@@ -4,15 +4,15 @@
 import {compileNative,validateNativeProgram,nativeFunctionTotal,nativeArguments} from "./native-language.mjs";
 import {mapNativeExpressionGraph,shareNativeExpressionRoots} from "./native-expression-graph.mjs";
 import {compileNativeRecordBuffer} from "./native-record-buffer.mjs";
-import {compileNativeLinuxRegions} from "./native-machine-linux-regions.mjs";
-import {verifyNativeLinuxRegions} from "./native-machine-linux-regions-verify.mjs";
-import {typedRecordCoordinate} from "./native-exact-layout.mjs";
-import {hasFixedCoordinates as fixedCoordinates,coordinates,projection,pathKey,projectFixedNativeNode,NativeFixedProjectionUnsupported} from "./native-fixed-projection.mjs";
+import {compileNativeLinuxRegions} from "./native-machine-linux.mjs";
+import {verifyNativeLinuxRegions} from "./native-machine-linux-verify.mjs";
+import {typedRecordCoordinate} from "./native-record-buffer.mjs";
+import {hasFixedCoordinates as fixedCoordinates,coordinates,projection,pathKey,projectFixedNativeNode,NativeFixedProjectionUnsupported} from "./native-machine-domain.mjs";
 import {nativeRecordFields,nativeChoiceCases,nativeRecordType} from "./native-values.mjs";
 import {nativeSequenceBuilderPlan,nativeConcatBuilderPlan} from "./native-owned-sequence.mjs";
-import {exactValueType as collectionValue,exactSequenceElement as sequenceElement,fixedExactShape,magnitudeBits as bitLength,exactLimbCount as limbCount,exactArgumentShape,exactSequenceShape,exactRecordShape,exactChoiceShape,emptyExactShape,mergeExactShapes,exactValueCapacities,exactCompactPlan,compactExactInputType,compactAggregateCount,packExactValue,unpackExactValue,physicalExtent,own,ExactArenaCapacityError} from "./native-exact-layout.mjs";
-import {machineValueArena} from "./native-machine-storage.mjs";
-import {machineDemandSchedule} from "./native-machine-schedule.mjs";
+import {exactValueType as collectionValue,exactSequenceElement as sequenceElement,fixedExactShape,magnitudeBits as bitLength,exactLimbCount as limbCount,exactArgumentShape,exactSequenceShape,exactRecordShape,exactChoiceShape,emptyExactShape,mergeExactShapes,exactValueCapacities,exactCompactPlan,compactExactInputType,compactAggregateCount,packExactValue,unpackExactValue,physicalExtent,own,ExactArenaCapacityError} from "./native-record-buffer.mjs";
+import {machineValueArena} from "./native-machine.mjs";
+import {machineDemandSchedule} from "./native-machine.mjs";
 import {readSelfhostSource,integerArenaModule} from "./selfhost/modules.mjs";
 import {hashObject} from "./snapshot.mjs";
 

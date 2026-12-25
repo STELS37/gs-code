@@ -5,7 +5,7 @@ import { createNativeSharedMemoryIndexCodec, createNativeProgramLocations, nativ
 import { hashObject } from './snapshot.mjs';
 import { openNativeJournal, NativeJournalConflict } from './native-journal.mjs';
 import { createNativeMemoryFragments, createMemoryReplayCache } from './native-memory-fragments.mjs';
-import { nativeObjectPageSize, nativeObjectRecordStream } from './native-journal-object-pages.mjs';
+import { nativeObjectPageSize, nativeObjectRecordStream } from './native-journal.mjs';
 import { nativeResourceClient } from './native-resources.mjs';
 import { createHash } from 'node:crypto';
 

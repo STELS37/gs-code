@@ -2,7 +2,7 @@ import path from "node:path";
 import { readFileSync, realpathSync } from "node:fs";
 import { createSnapshot, createSnapshotArena, digest, hashObject } from "./snapshot.mjs";
 import { fragmentHeader } from "./snapshot.mjs";
-import { interfaceFacts, resolveHttpInterfaces, responseChecks } from "./interfaces.mjs";
+import { interfaceFacts, resolveHttpInterfaces, responseChecks } from "./snapshot.mjs";
 import {snapshotCollectionPaths, snapshotRecordBlocks} from "./snapshot.mjs";
 
 // Consolidated zero-libc ELF64 (snapshot-fragment-zero-libc/gs_snapshot_fragment.elf) replaces capture-receipt.mjs and workspace.mjs.

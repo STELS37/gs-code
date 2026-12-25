@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {compileNativeRelations,createNativeRelations} from "../src/native-relations.mjs";
-import {nativeRelationActionBlocks} from "../src/native-relation-compute.mjs";
+import {nativeRelationActionBlocks} from "../src/native-relations.mjs";
 import {compileNativeLinuxExecutable} from "../src/native-machine-linux.mjs";
 import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
 import {mkdtempSync,writeFileSync,rmSync} from "node:fs";

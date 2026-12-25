@@ -13,7 +13,7 @@ import { createNativeContextQuery } from './native-context.mjs';
 import { createNativeActiveGoalIndex, nativeActiveGoalFingerprint } from './native-edit-session.mjs';
 import { compileNativeTask, nativeTaskGoalViews, verifyNativeRelationCertificate } from './native-proof.mjs';
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
-import { nativeJournalPackSize, createNativeJournalFingerprintCache } from './native-journal-pack.mjs';
+import { nativeJournalPackSize, createNativeJournalFingerprintCache } from './native-journal.mjs';
 
 // Native program store: immutable content-addressed objects published in
 // revision packs by the shared filesystem journal. No SQLite dependency.

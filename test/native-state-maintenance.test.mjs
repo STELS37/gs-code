@@ -6,9 +6,9 @@ import path from "node:path";
 import {spawn} from "node:child_process";
 import {once} from "node:events";
 import {createInterface} from "node:readline";
-import {openNativeStateStore} from "../src/native-state-store.mjs";
+import {openNativeStateStore} from "../src/native-state.mjs";
 import {openNativeStateBlocks} from "../src/native-state-blocks.mjs";
-import {readNativeStateBlockFile} from "../src/native-state-block-pack.mjs";
+import {readNativeStateBlockFile} from "../src/native-state-blocks.mjs";
 import {nativeSequenceAt,persistentNativeSequence} from "../src/native-persistent-sequence.mjs";
 
 const model="state keys:ints; state total:int; invariant before.total >= 0; "+
@@ -115,7 +115,7 @@ test("partial pack replacement resumes without duplicate data; a damaged frame f
   }finally{writer.close();}
 });
 const intentUrl=new URL("../src/native-state-tree.mjs",import.meta.url).href;
-const storeUrl=new URL("../src/native-state-store.mjs",import.meta.url).href;
+const storeUrl=new URL("../src/native-state.mjs",import.meta.url).href;
 function worker(code,args){
   const child=spawn(process.execPath,["--input-type=module","-e",code,...args],{stdio:["pipe","pipe","pipe"]});
   let stderr="";

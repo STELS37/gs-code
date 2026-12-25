@@ -10,7 +10,7 @@ import {compileNativeLinuxExecutable} from "../src/native-machine-linux.mjs";
 import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
 import {verifyNativeMachine} from "../src/native-machine-verify.mjs";
 import {prepareNativeX86,decodeNativeX86Control,runNativeX86Compiler,nativeX86CompilerImage,
-  packNativeX86Input,compileNativeSelfhostMachine} from "../src/native-machine-selfhost.mjs";
+  packNativeX86Input,compileNativeSelfhostMachine} from "../src/native-machine.mjs";
 const linux=process.platform==="linux"&&process.arch==="x64";
 function temp(fn){const dir=mkdtempSync(join(tmpdir(),"gs-native-control-"));try{return fn(dir);}finally{rmSync(dir,{recursive:true,force:true});}}
 function exec(dir,image,values){

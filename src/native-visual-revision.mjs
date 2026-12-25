@@ -1,7 +1,7 @@
 import { compileNativeApplicationModel } from './native-projection.mjs';
 import { hashObject } from './snapshot.mjs';
 import { parseNativeStateSource } from './native-language.mjs';
-import { nativeItemValue, nativeCollectionKeys, materializeNativeOccurrence } from './native-app-client.mjs';
+import { nativeItemValue, nativeCollectionKeys, materializeNativeOccurrence } from './native-http.mjs';
 
 // Addressed semantic proposals and counterexample-guided visual repair.
 // Only the authored preference layer is changed by this experiment;

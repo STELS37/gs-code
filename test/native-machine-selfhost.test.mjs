@@ -8,12 +8,12 @@ import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {compileNativeMachine} from "../src/native-machine.mjs";
 import {compileNativeLinuxExecutable} from "../src/native-machine-linux.mjs";
 import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
-import {compileNativeLinuxRegions} from "../src/native-machine-linux-regions.mjs";
-import {verifyNativeLinuxRegions} from "../src/native-machine-linux-regions-verify.mjs";
+import {compileNativeLinuxRegions} from "../src/native-machine-linux.mjs";
+import {verifyNativeLinuxRegions} from "../src/native-machine-linux-verify.mjs";
 import {linkNativeLinuxScalar} from "../src/native-machine-linux.mjs";
 import {verifyNativeMachine} from "../src/native-machine-verify.mjs";
 import {prepareNativeX86Codegen,decodeNativeX86Codegen,runNativeX86Compiler,
-  nativeX86CompilerImage,packNativeX86Input,compileNativeSelfhostMachine} from "../src/native-machine-selfhost.mjs";
+  nativeX86CompilerImage,packNativeX86Input,compileNativeSelfhostMachine} from "../src/native-machine.mjs";
 
 const native=process.platform==="linux"&&process.arch==="x64";
 function temporary(run){

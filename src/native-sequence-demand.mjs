@@ -1,31 +1,24 @@
+import { validateNativeProgram, nativeFunctionTotal, nativeArguments, nativeOrdinalPredicatePlan, evaluateNativeOrdinalPredicate, intersectNativeOrdinalIntervals, nativeOrdinalIntervalContains, evaluateNative, evaluateNativeEntry, evaluateNativeFunctionBody, evaluateNativeCountedRecurrence } from './native-language.mjs';
+import { createNativeDemandScope } from './native-computation.mjs';
+import { countedFoldRecurrence, evaluateExactMatrixRows, identityExactMatrix, multiplyExactMatrices } from './native-recurrence-state.mjs';
+import { recurrencePolynomialTerms } from './native-recurrence-scaled.mjs';
+import { specializeNativeMoments, specializeNativeOrdinalStream, addNativeMomentPoint as addMomentPoint, mapNativeExpressionGraph, nativeExpressionObjectHash, evaluateNativeGraph, shareNativeExpressionRoots } from './native-expression-graph.mjs';
+import { tryNativeResidentAlgebraicGraph, nativeJointMomentCandidate, nativeScalarRegionTerm } from './native-dense-fusion.mjs';
+import { synthesizeAffineFold, synthesizeObservedAffineFold, synthesizeObservedAdditiveBasis, synthesizeObservedMomentSpan, observedMomentRowCost, synthesizeAffineIndexPlan, translateNativeMoments, translateAffinePolynomial, affineFoldFactor, summarizeAffineFold, composeAffineTransfers, applyAffineTransfer, nativeCollectionPlans, nativeResidentStreamShape, nativeEqualityFoldPlan } from './native-collection-opt.mjs';
+import { synthesizeVectorFold, summarizeVectorFold, applyVectorFold } from './native-vector-fold.mjs';
+import { recordNativePhysicalCostFeedback, forecastNativePhysicalCostFeedback, nativePhysicalCostFeedbackBytes, chooseNativePhysicalCostFeedback } from './native-tensor-dispatch.mjs';
+import { isNativeInvocation, encodeNativeValue, nativeRecordFields, nativeScalarProductType, nativeFieldName, nativeSequenceElementType, nativeGenericSequenceType, persistentNativeSequenceValue, nativeCollectionStorage, nativeCollectionLength, nativeCollectionAt, nativeChoiceCases, nativeCaseType, variant, decodeNativeValue } from './native-values.mjs';
+import { nativeEqual, planNativeKeyedChange, validNativeKey, nativeStructuralFlatEqual } from './native-http.mjs';
+import { nativeFoldAbsorption } from './native-semantics.mjs';
+import { nativeRegionScalarExpression, nativeRecordReadPaths, nativeRecordVariablePaths } from './native-owned-sequence.mjs';
+import { createNativeSequenceObservations, mergeNativeObservationCoverage, nativeObservationImpact, nativeObservationDifferences, packNativeObservation, packNativeObservationRows, unpackNativeObservationRows, mergeNativePackedObservation, nativePackedObservationInfo, nativePackedObservationEntries, nativePackedObservationIntersects, validNativePackedObservation, stripNativeObservationIncidence, repairNativePackedObservation, compileNativeObservedTerm, createNativeObservedReadLaws } from './native-read-observation.mjs';
+import { nativeSequenceAt, nativeSequenceValues, nativeSequenceLeafReferences, nativeSequenceSplices, reduceNativeSequenceBlocks, reduceNativeAlignedSequenceBlocks, projectNativeSequenceBlocks, scanNativeSequenceBlocks, isNativePersistentSequence, aliasNativeSequence, aliasNativeStorage, isNativePersistentStorage, nativeTypedStorageSplices, nativeSequenceWeakWitness, restoreNativeSequenceWeakWitness, nativeSequenceSameRoot, nativeProjectionNodeValues, createNativeSequenceReader, knownNativeSequence, isNativeSequence, nativeSequenceCommonEdge, visitNativeSequenceDifferences } from './native-persistent-sequence.mjs';
+import { nativeFunctions as geometry } from '../scripts/legacy-archive/generated/native-state-directory.mjs';
+
 // Incremental evaluation of immutable sequence revisions through the
 // ordinary interpreter. Use the existing affine certificate to select
 // either the additive delta law or ordered composition on shared storage
 // blocks. The latter is associative, not necessarily commutative.
-import {validateNativeProgram,nativeFunctionTotal,nativeArguments,nativeOrdinalPredicatePlan,evaluateNativeOrdinalPredicate,intersectNativeOrdinalIntervals,nativeOrdinalIntervalContains,evaluateNative,evaluateNativeEntry,evaluateNativeFunctionBody,evaluateNativeCountedRecurrence} from "./native-language.mjs";
-import {createNativeDemandScope} from "./native-computation.mjs";
-import {countedFoldRecurrence} from "./native-recurrence-state.mjs";
-import {recurrencePolynomialTerms} from "./native-recurrence.mjs";
-import {specializeNativeMoments,specializeNativeOrdinalStream,addNativeMomentPoint as addMomentPoint} from "./native-polynomial-demand.mjs";
-import {tryNativeResidentAlgebraicGraph,nativeJointMomentCandidate} from "./native-dense-fusion.mjs";
-import {synthesizeAffineFold,synthesizeObservedAffineFold,synthesizeObservedAdditiveBasis,synthesizeObservedMomentSpan,observedMomentRowCost,synthesizeAffineIndexPlan,translateNativeMoments,translateAffinePolynomial,affineFoldFactor,summarizeAffineFold,composeAffineTransfers,applyAffineTransfer} from "./native-fold-synthesis.mjs";
-import {synthesizeVectorFold,summarizeVectorFold,applyVectorFold} from "./native-vector-fold.mjs";
-import {evaluateExactMatrixRows,identityExactMatrix,multiplyExactMatrices} from "./native-recurrence-state.mjs";
-import {recordNativePhysicalCostFeedback,forecastNativePhysicalCostFeedback,nativePhysicalCostFeedbackBytes,chooseNativePhysicalCostFeedback} from "./native-device-placement.mjs";
-import {mapNativeExpressionGraph,nativeExpressionObjectHash,evaluateNativeGraph,shareNativeExpressionRoots} from "./native-expression-graph.mjs";
-import {validateNativeSequenceDelta,validateNativeEditCoordinates,applyNativeValueDelta} from "./native-sequence-delta.mjs";
-import {isNativeInvocation,encodeNativeValue,nativeRecordFields,nativeScalarProductType,nativeFieldName,nativeSequenceElementType,nativeGenericSequenceType,persistentNativeSequenceValue,nativeCollectionStorage,nativeCollectionLength,nativeCollectionAt} from "./native-values.mjs";
-import {nativeEqual} from "./native-app-client.mjs";
-import {nativeFoldAbsorption} from "./native-semantics.mjs";
-import {nativeCollectionPlans,nativeResidentStreamShape,nativeEqualityFoldPlan} from "./native-collection-opt.mjs";
-import {createNativeChunkMembership} from "./native-chunk-membership.mjs";
-import {nativeScalarRegionTerm} from "./native-dense-fusion.mjs";
-import {nativeRegionScalarExpression,nativeRecordReadPaths,nativeRecordVariablePaths} from "./native-owned-graph.mjs";
-import {createNativeSequenceObservations,mergeNativeObservationCoverage,nativeObservationImpact,nativeObservationDifferences,
-  packNativeObservation,packNativeObservationRows,unpackNativeObservationRows,mergeNativePackedObservation,
-  nativePackedObservationInfo,nativePackedObservationEntries,nativePackedObservationIntersects,
-  validNativePackedObservation,stripNativeObservationIncidence,repairNativePackedObservation,compileNativeObservedTerm,createNativeObservedReadLaws} from "./native-read-observation.mjs";
-import {nativeSequenceAt,nativeSequenceValues,nativeSequenceLeafReferences,nativeSequenceSplices,reduceNativeSequenceBlocks,reduceNativeAlignedSequenceBlocks,projectNativeSequenceBlocks,scanNativeSequenceBlocks,isNativePersistentSequence,aliasNativeSequence,aliasNativeStorage,isNativePersistentStorage,nativeTypedStorageSplices,nativeSequenceWeakWitness,restoreNativeSequenceWeakWitness,nativeSequenceSameRoot,nativeProjectionNodeValues,createNativeSequenceReader} from "./native-persistent-sequence.mjs";
 
 const fail=message=>{throw new Error("GS sequence demand: "+message);};
 const has=(o,k)=>Object.hasOwn(o,k);
@@ -3636,4 +3629,568 @@ export function runNativeSequenceDemand(input,requests,request,options={}){
   const execution=createNativeSequenceExecution(scope,options);
   try{return execution.run(program,requests,request);}
   finally{execution.close();scope.close();}
+}
+
+// --- Merged from src/native-sequence-demand.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R13) ---
+// Exact first-occurrence index of immutable integer blocks. Block identity
+// is content identity; occurrence identity is local to this index because
+// a sequence can contain the same block more than once.
+const _r13g1_fail=m=>{throw new Error("GS chunk membership: "+m);};
+class IndexAdmission extends Error {}
+export function createNativeChunkMembership({raw=false,keyValid=validNativeKey}={}){
+  let chunks=[],ends=[],rawEnds=[],ranks=new Map(),size=0,nextId=0n,bytes=0;
+  const entries=new Map();
+  const stats={revisions:0,loadedBlocks:0,loadedCells:0,affectedKeys:0,rebuiltChunks:0,retainedChunks:0};
+  function replace(refs,read,{maxBytes=Infinity,trackChanges=false}={}){
+    // Plan and authenticate all new block bodies before altering any
+    // existing membership. An unsuccessful read leaves the old index intact.
+    const queues=new Map(),bodies=new Map(),cursors=new Map();
+    for(const chunk of chunks){
+      if(!queues.has(chunk.hash))queues.set(chunk.hash,[]);
+      queues.get(chunk.hash).push(chunk);bodies.set(chunk.hash,{items:chunk.items,length:chunk.length,raw:chunk.raw,bytes:chunk.bytes});
+    }
+    let loadedBlocks=0,loadedCells=0,upperBytes=256,next;
+    const admit=chunk=>{
+      if(raw&&(upperBytes+=chunk.bytes+192+128*chunk.items.length)>maxBytes)throw new IndexAdmission();
+      return chunk;
+    };
+    try{next=refs.map(ref=>{
+      const queue=queues.get(ref.hash),at=cursors.get(ref.hash)??0;
+      cursors.set(ref.hash,at+1);
+      if(queue?.[at]){
+        const chunk=queue[at];
+        if(chunk.length!==ref.length)_r13g1_fail("inconsistent block reference");
+        return admit(chunk);
+      }
+      let body=bodies.get(ref.hash);
+      if(body&&body.length!==ref.length)_r13g1_fail("inconsistent block body");
+      if(!body){
+        const values=read(ref);
+        if(raw){
+          // Consume the typed key projection directly. No array of
+          // duplicated keys is required, even for a flat source.
+          if(!values?.[Symbol.iterator])_r13g1_fail("invalid key block");
+          const positions=new Map();let count=0,bodyBytes=256;
+          for(const key of values){
+            if(count>=ref.length||!keyValid(key))_r13g1_fail("invalid key block");
+            const entry=positions.get(key);
+            if(entry)entry.count++;
+            else{
+              bodyBytes+=192+2*key.length;
+              if(upperBytes+bodyBytes+192+128*(positions.size+1)>maxBytes)throw new IndexAdmission();
+              positions.set(key,{first:count,count:1});
+            }
+            count++;
+          }
+          if(count!==ref.length)_r13g1_fail("invalid key block");
+          body={items:Object.freeze([...positions.keys()]),length:ref.length,raw:positions,bytes:bodyBytes};
+        }else{
+          if(!Array.isArray(values)||values.length!==ref.length||values.some(v=>!keyValid(v)))_r13g1_fail("invalid integer block");
+          body={items:Object.freeze([...new Set(values)]),length:ref.length,bytes:0};
+        }
+        bodies.set(ref.hash,body);loadedBlocks++;loadedCells+=ref.length;
+      }
+      return admit({id:String(nextId++),hash:ref.hash,length:ref.length,items:body.items,raw:body.raw,bytes:body.bytes,firsts:new Set(),keys:[],local:new Map()});
+    });}catch(e){if(e instanceof IndexAdmission)return {admitted:false};throw e;}
+    const byId=new Map([...chunks,...next].map(c=>[c.id,c]));
+    const plan=planNativeKeyedChange(chunks.map(c=>c.id),next.map(c=>c.id));
+    const moved=plan.placements.filter(p=>p.kind==="move").map(p=>p.key);
+    const removed=[...plan.removed,...moved].map(id=>byId.get(id)),
+      added=[...plan.added,...moved].map(id=>byId.get(id));
+    const affected=new Set(),dirty=new Set(added),order=new Map(next.map((c,i)=>[c,i]));
+    function add(chunk,key){
+      affected.add(key);
+      let entry=entries.get(key);
+      if(!entry){entries.set(key,{first:undefined,at:chunk,...(raw?{count:chunk.raw.get(key).count}:{})});return;}
+      if(raw)entry.count+=chunk.raw.get(key).count;
+      if(entry.at===undefined)entry.at=chunk;
+      else if(entry.at instanceof Set)entry.at.add(chunk);
+      else if(entry.at!==chunk)entry.at=new Set([entry.at,chunk]);
+    }
+    function remove(chunk,key){
+      affected.add(key);
+      const entry=entries.get(key);
+      if(!entry)_r13g1_fail("missing indexed occurrence");
+      if(raw)entry.count-=chunk.raw.get(key).count;
+      if(entry.at instanceof Set){
+        if(!entry.at.delete(chunk))_r13g1_fail("missing indexed block");
+        if(entry.at.size===1)entry.at=entry.at.values().next().value;
+        else if(!entry.at.size)entry.at=undefined;
+      }else{
+        if(entry.at!==chunk)_r13g1_fail("inconsistent indexed occurrence");
+        entry.at=undefined;
+      }
+    }
+    // Capture only the coordinates that may change. A shifted retained
+    // block can alter the absolute first ordinal of additional keys,
+    // without changing their multiplicities.
+    let previous,shifted=false;
+    if(raw&&trackChanges){
+      previous=new Map();
+      for(const c of [...removed,...added])for(const k of c.items)
+        if(!previous.has(k))previous.set(k,observe(k));
+      let start=0;
+      for(const c of next){
+        const rank=ranks.get(c);
+        if(rank!==undefined&&start!==(rank?rawEnds[rank-1]:0))shifted=true;
+        start+=c.length;
+      }
+    }
+    for(const chunk of removed)for(const key of chunk.items)remove(chunk,key);
+    for(const chunk of added)for(const key of chunk.items)add(chunk,key);
+    // Retained chunks preserve relative order. Only keys in inserted,
+    // deleted or moved chunks can acquire a different first occurrence.
+    for(const key of affected){
+      const entry=entries.get(key),previous=entry.first;
+      let first=entry.at;
+      if(first instanceof Set){
+        let best,rank=Infinity;
+        for(const candidate of first){
+          const at=order.get(candidate);
+          if(at===undefined)_r13g1_fail("unplaced indexed occurrence");
+          if(at<rank){rank=at;best=candidate;}
+        }
+        first=best;
+      }
+      if(previous!==first){
+        if(previous){previous.firsts.delete(key);if(order.has(previous))dirty.add(previous);}
+        if(first){first.firsts.add(key);dirty.add(first);}
+        entry.first=first;
+      }
+      if(!first)entries.delete(key);
+    }
+    for(const chunk of dirty){
+      chunk.keys=chunk.items.filter(key=>chunk.firsts.has(key));
+      chunk.local=new Map(chunk.keys.map((key,i)=>[key,i]));
+    }
+    chunks=next;ranks=order;size=0;
+    ends=chunks.map(chunk=>size+=chunk.keys.length);
+    if(raw){
+      let length=0;rawEnds=chunks.map(chunk=>length+=chunk.length);
+      // Conservative logical accounting includes each occurrence body,
+      // posting entry, prefix directory and distinct projection metadata.
+      bytes=256+chunks.reduce((n,c)=>n+c.bytes+192,0)+entries.size*128;
+    }
+    stats.revisions++;stats.loadedBlocks+=loadedBlocks;stats.loadedCells+=loadedCells;
+    stats.affectedKeys+=affected.size;stats.rebuiltChunks+=dirty.size;stats.retainedChunks+=chunks.length-added.length;
+    const changes=previous?{first:[],count:[],shifted}:undefined;
+    if(previous)for(const [key,before] of previous){
+      const after=observe(key);
+      if(before.first!==after.first)changes.first.push(key);
+      if(before.count!==after.count)changes.count.push(key);
+    }
+    return {loadedBlocks,loadedCells,affectedKeys:affected.size,rebuiltChunks:dirty.size,retainedChunks:chunks.length-added.length,
+      ...(changes?{changes}:{})};
+  }
+  function select(rank){
+    let lo=0,hi=ends.length;
+    while(lo<hi){
+      const mid=Math.floor((lo+hi)/2),skip=ends[mid]<=rank;
+      const a=BigInt(lo),b=BigInt(mid),c=BigInt(hi);
+      lo=Number(geometry.state_rank_lo(a,b,c,skip));hi=Number(geometry.state_rank_hi(a,b,c,skip));
+    }
+    return lo;
+  }
+  function slice(start,end){
+    if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||end<start||end>size)_r13g1_fail("invalid membership range");
+    const values=[];
+    if(start===end)return values;
+    let i=select(start),base=i?ends[i-1]:0;
+    while(i<chunks.length&&base<end){
+      const keys=chunks[i].keys,to=Math.min(keys.length,end-base);
+      for(let j=Math.max(0,start-base);j<to;j++)values.push(keys[j]);
+      base=ends[i++];
+    }
+    return values;
+  }
+  function locate(key){
+    const chunk=entries.get(key)?.first;
+    if(!chunk)return undefined;
+    const i=ranks.get(chunk),local=chunk.local.get(key);
+    if(i===undefined||local===undefined)_r13g1_fail("invalid first occurrence");
+    return (i?ends[i-1]:0)+local;
+  }
+  function observe(key){
+    const entry=entries.get(key);
+    if(!entry)return {first:-1,count:0};
+    const chunk=entry.first,i=ranks.get(chunk),local=chunk.raw.get(key);
+    if(i===undefined||!local)_r13g1_fail("invalid raw occurrence");
+    return {first:(i?rawEnds[i-1]:0)+local.first,count:entry.count};
+  }
+  return Object.freeze({replace,keys:Object.freeze({get length(){return size;},slice}),
+    positions:Object.freeze({get:locate}),...(raw?{observe,retainedBytes:()=>bytes}:{}),
+    metrics:()=>({...stats,keys:size,chunks:chunks.length})});
+}
+
+// The disk and resident paths use the same exact first-occurrence index.
+// Orderedness is an associative certificate over the existing immutable
+// storage nodes; a sparse edit need only inspect new physical leaves.
+export function createNativeResidentMembership(){
+  const facts=new WeakMap(),indexes=new WeakSet();
+  function order(value){
+    const storage=knownNativeSequence(value)??value;
+    if(!Object.isFrozen(storage))return;
+    const fact=reduceNativeSequenceBlocks(storage,{
+      empty:()=>({order:"ascending"}),
+      block(values){
+        const first=BigInt(values[0]),last=BigInt(values[values.length-1]);
+        let asc=true,desc=true,prev=first;
+        for(let i=1;i<values.length&&(asc||desc);i++){
+          const v=BigInt(values[i]);asc&&=prev<v;desc&&=prev>v;prev=v;
+        }
+        return {first,last,order:asc?"ascending":desc?"descending":"unordered",length:values.length};
+      },
+      combine(a,b){
+        const asc=(a.length===1||a.order==="ascending")&&(b.length===1||b.order==="ascending")&&a.last<b.first,
+          desc=(a.length===1||a.order==="descending")&&(b.length===1||b.order==="descending")&&a.last>b.first;
+        return {first:a.first,last:b.last,order:asc?"ascending":desc?"descending":"unordered",length:a.length+b.length};
+      },
+      read:node=>facts.get(node),write:(node,_at,result)=>facts.set(node,result)
+    });
+    return fact.order;
+  }
+  function indexed(value,previous){
+    const storage=knownNativeSequence(value)??value;
+    if(!Object.isFrozen(storage))return;
+    const index=indexes.has(previous)?previous:createNativeChunkMembership();
+    index.replace(nativeSequenceLeafReferences(storage),ref=>Array.from(ref.read(),String));
+    indexes.add(index);return index;
+  }
+  return Object.freeze({order,indexed});
+}
+
+// --- Merged from src/native-sequence-demand.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R13) ---
+// Exact edit encoding for recursively typed native sequence values.
+// Offsets refer to the original sequence, not the progressively edited one.
+// A compact representation is chosen by actual JSON value length; recovery
+// is independent of the planning heuristic and of the original operation.
+const _r13g2_fail=m=>{throw new Error("GS sequence delta: "+m);};
+const integer=n=>Number.isSafeInteger(n)&&n>=0;
+const decimal=x=>typeof x==="string"&&/^(0|-?[1-9][0-9]*)$/.test(x);
+const exact=(x,keys)=>x!==null&&typeof x==="object"&&!Array.isArray(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
+const encoded=x=>typeof x==="bigint"?x.toString():x;
+// Shared canonical wire admission, usable by the browser, durable
+// stores and the sequence codec. Decimal-looking text stays text.
+export function validNativeWireValue(type,value){
+  if(type==="int")return decimal(value);
+  if(type==="bool")return typeof value==="boolean";
+  if(type==="text")return typeof value==="string";
+  const element=nativeSequenceElementType(type);
+  if(element)return Array.isArray(value)&&Array.from(value).every(v=>validNativeWireValue(element,v));
+  const fields=nativeRecordFields(type);
+  if(fields)return exact(value,fields.map(f=>f.name))&&fields.every(f=>validNativeWireValue(f.type,value[f.name]));
+  if(nativeChoiceCases(type)){
+    if(!exact(value,["tag","value"]))return false;
+    const selected=nativeCaseType(type,value.tag);
+    return selected!==undefined&&validNativeWireValue(selected,value.value);
+  }
+  return false;
+}
+function codec(type,typed=false){
+  if(type==="ints")return {encode:encoded,equal:(a,b)=>a===b,min:3};
+  if(!nativeSequenceElementType(type))_r13g2_fail("expected sequence type");
+  return {encode:typed?encodeNativeValue:v=>v,equal:typed?nativeEqual:nativeStructuralFlatEqual,min:2};
+}
+function arrayBytes(values,start,end,c,limit=Infinity){
+  let bytes=2+Math.max(0,end-start-1);
+  for(const value of nativeSequenceValues(values,start,end)){
+    const wire=c.encode(value);
+    bytes+=c.min===3?wire.length+2:JSON.stringify(wire).length;
+    if(bytes>=limit)return bytes;
+  }
+  return bytes;
+}
+// Descriptor [original start, remove count, new start, new end].
+const rangeBytes=(after,r,c,limit)=>4+String(r[0]).length+String(r[1]).length+arrayBytes(after,r[2],r[3],c,limit);
+const patchBytes=(before,ranges,after,c)=>22+String(before.length).length+
+  Math.max(0,ranges.length-1)+ranges.reduce((n,r)=>n+rangeBytes(after,r,c),0);
+function differenceRanges(before,after,lo,hi,equal){
+  const result=[];
+  visitNativeSequenceDifferences(before,after,lo,hi,equal,i=>{
+    const last=result.at(-1);
+    if(last&&last[3]===i){last[1]++;last[3]++;}
+    else result.push([i,1,i,i+1]);
+  });
+  return result;
+}
+// Original coordinates and exact structural equality, independent of
+// the physical sequence geometry. For sparse equal-length mutations,
+// shared immutable intervals are skipped before costing a wire payload.
+export function planNativeSequenceDelta(before,after,{journal=false,type=nativeGenericSequenceType(before)??nativeGenericSequenceType(after)??"ints"}={}){
+  const ta=nativeGenericSequenceType(before),tb=nativeGenericSequenceType(after);
+  if(ta!==tb||ta&&ta!==type)_r13g2_fail("sequence type mismatch");
+  if(!ta&&(!isNativeSequence(before)||!isNativeSequence(after)))_r13g2_fail("expected sequences");
+  if(before===after)return null;
+  const c=codec(type,Boolean(ta));
+  if(ta){before=nativeCollectionStorage(before);after=nativeCollectionStorage(after);}
+  else if(type==="ints"){
+    const x=knownNativeSequence(before),y=knownNativeSequence(after);
+    if(x&&y){before=x;after=y;}
+  }
+  let a=before.length,b=after.length;
+  const lo=nativeSequenceCommonEdge(before,after,false,Math.min(a,b),c.equal);
+  if(lo===a&&lo===b)return null;
+  const suffix=nativeSequenceCommonEdge(before,after,true,Math.min(a,b)-lo,c.equal);
+  a-=suffix;b-=suffix;
+  const one=[lo,a-lo,lo,b];
+  let ranges=[one];
+  if(a===b&&a>lo){
+    const sparse=differenceRanges(before,after,lo,a,c.equal);
+    if(sparse.length>1){
+      const sparseBytes=Math.max(0,sparse.length-1)+sparse.reduce((n,r)=>n+rangeBytes(after,r,c),0);
+      // If the contiguous envelope is provably larger, never encode
+      // or even visit its unchanged cells to estimate a size.
+      const lower=4+String(lo).length+String(a-lo).length+2+Math.max(0,b-lo-1)+(b-lo)*c.min;
+      if(sparseBytes<lower||sparseBytes<rangeBytes(after,one,c,sparseBytes+1))ranges=sparse;
+    }
+  }
+  const cost=patchBytes(before,ranges,after,c)+(journal?0:40);
+  const lower=n=>n?(c.min+1)*n+1:2;
+  const minimum=lower(after.length)+(journal?lower(before.length)+7:0);
+  if(cost>=minimum){
+    const full=arrayBytes(after,0,after.length,c,cost)+(journal?arrayBytes(before,0,before.length,c,cost)+7:0);
+    if(cost>=full)return null;
+  }
+  return {length:before.length,edits:ranges.map(([at,remove,start,end])=>
+    [at,remove,Array.from(nativeSequenceValues(after,start,end),c.encode)])};
+}
+export function validateNativeSequenceDelta(before,patch){
+  if(!isNativeSequence(before))_r13g2_fail("base length or patch shape mismatch");
+  return validateNativeEditCoordinates(before.length,patch,(at,remove,insert)=>{
+    for(const value of insert)if(!decimal(value))_r13g2_fail("invalid inserted integer");
+    return remove===insert.length&&insert.every((x,i)=>x===encoded(nativeSequenceAt(before,at+i)));
+  });
+}
+// A single coordinate and shape law for every sequence type. The caller
+// admits inserted typed values and checks semantic equality at that type.
+export function validateNativeEditCoordinates(baseLength,patch,empty){
+  if(!exact(patch,["length","edits"])||patch.length!==baseLength||
+    !Array.isArray(patch.edits)||!patch.edits.length)_r13g2_fail("base length or patch shape mismatch");
+  let end=0,produced=0,first=true;
+  for(const edit of patch.edits){
+    if(!Array.isArray(edit)||edit.length!==3)_r13g2_fail("invalid edit");
+    const [at,remove,insert]=edit;
+    if(!integer(at)||!integer(remove)||at>baseLength||remove>baseLength-at||
+      !first&&at<=end||!Array.isArray(insert)||!remove&&!insert.length)_r13g2_fail("unordered or out-of-range edit");
+    if(empty(at,remove,insert))_r13g2_fail("empty semantic edit");
+    produced+=at-end+insert.length;end=at+remove;first=false;
+    if(!integer(produced)||produced>4294967295)_r13g2_fail("result length is not representable");
+  }
+  const length=produced+baseLength-end;
+  if(!integer(length)||length>4294967295)_r13g2_fail("result length is not representable");
+  return length;
+}
+export function applyNativeSequenceDelta(before,patch,type="ints"){
+  // The wire ABI is flat at the outer sequence, not at nested elements.
+  // Insertions are admitted recursively before publishing any part.
+  if(!Array.isArray(before))_r13g2_fail("expected flat wire sequence");
+  const element=nativeSequenceElementType(type);
+  if(!element)_r13g2_fail("expected sequence type");
+  const length=type==="ints"?validateNativeSequenceDelta(before,patch):validateNativeEditCoordinates(before.length,patch,(at,remove,insert)=>{
+    if(!Array.from(insert).every(v=>validNativeWireValue(element,v)))_r13g2_fail("invalid inserted typed value");
+    return remove===insert.length&&insert.every((v,i)=>nativeStructuralFlatEqual(v,before[at+i]));
+  }),next=new Array(length);
+  let read=0,write=0;
+  for(const [at,remove,insert] of patch.edits){
+    while(read<at)next[write++]=before[read++];
+    for(const value of insert)next[write++]=value;
+    read=at+remove;
+  }
+  while(read<before.length)next[write++]=before[read++];
+  if(write!==length)_r13g2_fail("result length mismatch");
+  return next;
+}
+
+// One recursive patch algebra over the existing GS type grammar. A patch
+// has one constructor; child edits use the original value's coordinates.
+// The sequence splice ABI remains unchanged and is a leaf of this algebra.
+export const nativeRecursiveDeltaType=type=>Boolean(nativeRecordFields(type)||nativeChoiceCases(type)||
+  nativeSequenceElementType(type)&&type!=="ints");
+const jsonSize=value=>JSON.stringify(value).length;
+const wireValue=(value,typed)=>typed?encodeNativeValue(value):value;
+function minimumWireSize(type){
+  if(type==="text"||nativeSequenceElementType(type))return 2;
+  if(type==="int")return 3;
+  if(type==="bool")return 4;
+  const fields=nativeRecordFields(type);
+  if(fields)return 2+Math.max(0,fields.length-1)+fields.reduce((n,f)=>n+jsonSize(f.name)+1+minimumWireSize(f.type),0);
+  const cases=nativeChoiceCases(type);
+  if(cases)return Math.min(...cases.map(c=>17+jsonSize(c.name)+minimumWireSize(c.type)));
+  return 0;
+}
+// Capped measurement avoids serializing large unchanged children merely
+// to decide that a few bytes of patch are cheaper than their full value.
+function measureWire(type,value,typed,limit){
+  const element=nativeSequenceElementType(type);
+  if(element){
+    const storage=nativeCollectionStorage(value),n=storage.length;
+    let size=2+Math.max(0,n-1);
+    if(size+n*minimumWireSize(element)>=limit)return size+n*minimumWireSize(element);
+    for(const item of nativeSequenceValues(storage)){
+      size+=measureWire(element,item,typed,limit-size);
+      if(size>=limit)break;
+    }
+    return size;
+  }
+  const fields=nativeRecordFields(type);
+  if(fields){
+    let size=2+Math.max(0,fields.length-1)+fields.reduce((n,f)=>n+jsonSize(f.name)+1,0);
+    for(const f of fields){
+      size+=measureWire(f.type,value[f.name],typed,limit-size);
+      if(size>=limit)break;
+    }
+    return size;
+  }
+  if(nativeChoiceCases(type)){
+    const size=17+jsonSize(value.tag);
+    return size+measureWire(nativeCaseType(type,value.tag),value.value,typed,limit-size);
+  }
+  return jsonSize(wireValue(value,typed));
+}
+export function planNativeValueDelta(before,after,{type,typed=false,journal=false}={}){
+  const equal=typed?nativeEqual:nativeStructuralFlatEqual;
+  function choose(type,b,patch){
+    // A replacement is always available. Do not construct it if its
+    // measured size already exceeds the candidate's encoded size.
+    if(patch){
+      const cost=jsonSize(patch);
+      if(measureWire(type,b,typed,cost)>=cost)return patch;
+    }
+    return {value:wireValue(b,typed)};
+  }
+  function plan(type,a,b){
+    if(a===b)return;
+    const element=nativeSequenceElementType(type);
+    if(element){
+      let left=nativeCollectionStorage(a),right=nativeCollectionStorage(b);
+      if(type==="ints"&&!typed){
+        const x=knownNativeSequence(left),y=knownNativeSequence(right);
+        if(x&&y){left=x;right=y;}
+      }
+      const lo=nativeSequenceCommonEdge(left,right,false,Math.min(left.length,right.length),equal);
+      if(lo===left.length&&lo===right.length)return;
+      if(left.length===right.length&&nativeRecursiveDeltaType(element)){
+        const suffix=nativeSequenceCommonEdge(left,right,true,left.length-lo,equal),edits=[];
+        visitNativeSequenceDifferences(left,right,lo,left.length-suffix,equal,(i,x,y)=>{
+          const change=plan(element,x,y);
+          if(change)edits.push([i,change]);
+        });
+        if(!edits.length)return;
+        return choose(type,b,{items:{length:left.length,edits}});
+      }
+      const splice=planNativeSequenceDelta(a,b,{type,journal:true});
+      return choose(type,b,splice?{splice}:undefined);
+    }
+    const fields=nativeRecordFields(type);
+    if(fields){
+      const changes=[];
+      for(const f of fields){
+        const patch=plan(f.type,a[f.name],b[f.name]);
+        if(patch)changes.push([f.name,patch]);
+      }
+      if(!changes.length)return;
+      return choose(type,b,{fields:Object.fromEntries(changes)});
+    }
+    if(nativeChoiceCases(type)&&a.tag===b.tag){
+      const change=plan(nativeCaseType(type,b.tag),a.value,b.value);
+      if(!change)return;
+      return choose(type,b,{case:{tag:b.tag,patch:change}});
+    }
+    return equal(a,b)?undefined:{value:wireValue(b,typed)};
+  }
+  if(!nativeRecursiveDeltaType(type)&&type!=="ints")return null;
+  const result=plan(type,before,after);
+  if(!result||Object.hasOwn(result,"value"))return null;
+  const cost=jsonSize(result)+(journal?0:36);
+  if(measureWire(type,after,typed,cost)+(journal?measureWire(type,before,typed,cost):0)<=cost)return null;
+  return result;
+}
+// Wire values are recursively immutable at publication. Unchanged
+// descendants already belong to the admitted base and retain identity.
+export function immutableNativeWire(value){
+  if(Array.isArray(value))return Object.freeze(value.map(immutableNativeWire));
+  if(value&&typeof value==="object")return Object.freeze(Object.fromEntries(Object.entries(value).map(([k,v])=>[k,immutableNativeWire(v)])));
+  return value;
+}
+// The same canonical wire admission and recursive patch grammar serve
+// browser replicas and the interpreter. Typed mode edits immutable GS
+// storage directly; the legacy flat result remains available.
+export function admitNativeWireValue(type,value,invalid=()=>_r13g2_fail("invalid typed wire value")){
+  if(!validNativeWireValue(type,value))return invalid();
+  return decodeAdmittedWire(type,value);
+}
+const decodeAdmittedWire=(type,value)=>decodeNativeValue(type,value,{persistentSequences:true});
+export function applyNativeValueDelta(before,patch,type,{typed=false,metrics,onRootEdits}={}){
+  const invalid=message=>_r13g2_fail("invalid value delta: "+message),equal=typed?nativeEqual:nativeStructuralFlatEqual;
+  const admit=(t,v)=>typed?decodeAdmittedWire(t,v):immutableNativeWire(v);
+  function splice(a,t,edits,root){
+    if(metrics)metrics.patchedSequenceCells=(metrics.patchedSequenceCells??0)+edits.reduce((n,e)=>n+e.remove+e.insert.length,0);
+    let result;
+    if(typed){
+      const storage=nativeCollectionStorage(a),next=t==="ints"?nativeSequenceSplices(storage,edits,metrics):nativeTypedStorageSplices(storage,edits,metrics);
+      result=t==="ints"?next:persistentNativeSequenceValue(t,next);
+    }else{
+      result=new Array(a.length+edits.reduce((n,e)=>n+e.insert.length-e.remove,0));
+      let read=0,write=0;
+      for(const {at,remove,insert} of edits){
+        for(;read<at;read++)result[write++]=a[read];
+        for(const value of insert)result[write++]=value;
+        read=at+remove;
+      }
+      for(;read<a.length;read++)result[write++]=a[read];
+      Object.freeze(result);
+    }
+    if(root&&onRootEdits)onRootEdits(edits);
+    return result;
+  }
+  function apply(a,p,t,root=false){
+    if(exact(p,["value"])){
+      if(!validNativeWireValue(t,p.value))invalid("replacement");
+      const value=admit(t,p.value);
+      if(equal(a,value))invalid("replacement");
+      return value;
+    }
+    const element=nativeSequenceElementType(t),fields=nativeRecordFields(t);
+    if(element&&exact(p,["splice"])){
+      const storage=nativeCollectionStorage(a),edits=[];
+      validateNativeEditCoordinates(storage.length,p.splice,(at,remove,insert)=>{
+        if(!Array.from(insert).every(v=>validNativeWireValue(element,v)))_r13g2_fail(t==="ints"?"invalid inserted integer":"invalid inserted typed value");
+        const values=Array.from(insert,v=>admit(element,v));
+        if(remove===values.length&&values.every((v,i)=>equal(v,nativeSequenceAt(storage,at+i))))return true;
+        edits.push({at,remove,insert:values});return false;
+      });
+      return splice(a,t,edits,root);
+    }
+    if(element&&exact(p,["items"])){
+      const storage=nativeCollectionStorage(a),items=p.items;
+      if(!exact(items,["length","edits"])||items.length!==storage.length||!Array.isArray(items.edits)||!items.edits.length)
+        invalid("item base");
+      let previous=-1;
+      const edits=[];
+      for(const edit of items.edits){
+        if(!Array.isArray(edit)||edit.length!==2||!integer(edit[0])||edit[0]<=previous||edit[0]>=storage.length)invalid("item coordinate");
+        previous=edit[0];
+        edits.push({at:previous,remove:1,insert:[apply(nativeSequenceAt(storage,previous),edit[1],element)]});
+      }
+      return splice(a,t,edits,root);
+    }
+    if(fields&&exact(p,["fields"])){
+      const edits=p.fields;
+      if(!edits||typeof edits!=="object"||Array.isArray(edits)||!Object.keys(edits).length)invalid("record fields");
+      const types=new Map(fields.map(f=>[f.name,f.type])),changed=new Map();
+      for(const [name,change] of Object.entries(edits)){
+        if(!types.has(name))invalid("record field");
+        changed.set(name,apply(a[name],change,types.get(name)));
+      }
+      return Object.freeze(Object.fromEntries(fields.map(f=>[f.name,changed.has(f.name)?changed.get(f.name):a[f.name]])));
+    }
+    if(nativeChoiceCases(t)&&exact(p,["case"])){
+      const choice=p.case,selected=nativeCaseType(t,choice?.tag);
+      if(!exact(choice,["tag","patch"])||selected===undefined||a.tag!==choice.tag)invalid("choice tag");
+      const value=apply(a.value,choice.patch,selected);
+      return typed?variant(t,a.tag,value):Object.freeze({tag:a.tag,value});
+    }
+    invalid("constructor or type");
+  }
+  return apply(before,patch,type,true);
 }

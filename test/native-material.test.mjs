@@ -9,7 +9,7 @@ import {emitNativeModule} from "../src/native-codegen.mjs";
 import {createNativeMaterial,createNativeGradientRamp,createNativeGradientAxis,materialKernelHash,
   nativeTransferRange,createNativePhaseTransfer} from "../src/native-material.mjs";
 import {createNativeRasterSurface} from "../src/native-raster.mjs";
-import {createNativeRasterPresentation} from "../src/native-raster-bridge.mjs";
+import {createNativeRasterPresentation} from "../src/native-raster.mjs";
 import {createNativeApplication} from "../src/native-application.mjs";
 import {createNativeLocalAppSession} from "../src/native-app-ui.mjs";
 import {createNativeRendererProtocol} from "../src/native-app-desktop.mjs";

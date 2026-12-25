@@ -7,7 +7,7 @@ import {fileURLToPath} from "node:url";
 import {execFileSync} from "node:child_process";
 import {Client} from "../src/zero-dep-mcp-client.mjs";
 import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
-import {calibrateNativeTensorWeights,measureNativeTensorOutputError} from "../src/native-tensor-mcp.mjs";
+import {calibrateNativeTensorWeights,measureNativeTensorOutputError} from "../src/mcp-stdio.mjs";
 import {runNativeTensor} from "../src/native-tensor.mjs";
 import {exportNativeTensorWeights} from "../src/native-tensor-packed.mjs";
 const root=fileURLToPath(new URL("../",import.meta.url));

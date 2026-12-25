@@ -12,7 +12,7 @@ import {compileNativePhysicalCode,verifyNativePhysicalCode,checkNativePhysicalPl
 import {verifyNativeMachine} from "../src/native-machine-verify.mjs";
 import {machineWord} from "../src/native-physical.mjs";
 import {createMachineMemory,mps2An385 as board} from "../src/native-machine-verify.mjs";
-import {thumbConstant,thumbHalfwords} from "../src/native-machine-selfhost.mjs";
+import {thumbConstant,thumbHalfwords} from "../src/native-machine.mjs";
 import {addressRelation,addressKey,physicalCellExtent} from "../src/native-physical.mjs";
 const source=readFileSync(new URL("../examples/native-physical.gs",import.meta.url),"utf8");
 const model=compileNativePhysical(source),base=board.resultBase,uart=0x40004000;

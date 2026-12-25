@@ -8,7 +8,7 @@ import {emitNativeModule} from "../src/native-codegen.mjs";
 import {nativePathTopology} from "../src/native-path.mjs";
 import {nativeFunctions as k,semanticHash} from "../scripts/legacy-archive/generated/native-path.mjs";
 import {createNativeRasterSurface} from "../src/native-raster.mjs";
-import {createNativeRasterScene} from "../src/native-raster-bridge.mjs";
+import {createNativeRasterScene} from "../src/native-raster.mjs";
 import {createNativeApplication} from "../src/native-application.mjs";
 import {createNativeLocalAppSession} from "../src/native-app-ui.mjs";
 import {createNativeTerminalSession} from "../src/native-app-ui.mjs";

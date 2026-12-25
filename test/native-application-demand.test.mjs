@@ -4,7 +4,7 @@ import {mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {createNativeApplication} from "../src/native-application.mjs";
-import {createNativeAppReplica} from "../src/native-app-client.mjs";
+import {createNativeAppReplica} from "../src/native-http.mjs";
 import {createNativeHttpServer} from "../src/native-http.mjs";
 import {createNativeViewportIndex,createNativeDemandProjection,validateNativeCollectionWindow} from "../src/native-app-ui.mjs";
 import {compileNativeApplicationModel,createNativeProjection} from "../src/native-projection.mjs";

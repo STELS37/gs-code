@@ -8,7 +8,7 @@ import {spawn,spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {linuxFrontendPlan,nativeFrontendProgram} from "../src/native-machine-linux-frontend.mjs";
-import {checkLinuxFrontendImage} from "../src/native-machine-linux-frontend-verify.mjs";
+import {checkLinuxFrontendImage} from "../src/native-machine-linux-frontend.mjs";
 import {compileNativeLinuxFrontend} from "../src/native-machine-linux-frontend.mjs";
 import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
 import {nativeSourceCommandModule,readSelfhostSource,selfhostModules} from "../src/selfhost/modules.mjs";

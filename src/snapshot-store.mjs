@@ -67,9 +67,9 @@ export function residentSnapshotAccess(graph,sources){
 import {fragmentIdentity,fragmentDirectorySchema,fragmentCollections,fragmentRoot,fragmentBindingHash,
   fragmentRecordKey,mergeFragmentRuns,partitionFragmentGraph,fragmentBindings,lexicalPort} from "./snapshot.mjs";
 import {assertFlow,flowChangesFromRecords} from "./snapshot.mjs";
-import {createImpactIndex} from "./contracts.mjs";
+import {createImpactIndex} from "./snapshot.mjs";
 import {compareAccess} from "./change.mjs";
-import {assertInterfaces} from "./interfaces.mjs";
+import {assertInterfaces} from "./snapshot.mjs";
 import {nativeResourceClient,nativeResources} from "./native-resources.mjs";
 
 // Consolidated zero-libc ELF64 replacing fragment-impact.mjs, fragment-routing.mjs, snapshot-review.mjs.

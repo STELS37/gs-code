@@ -4,7 +4,7 @@ import {mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {hashObject} from "../src/snapshot.mjs";
-import {createNativeChunkMembership} from "../src/native-chunk-membership.mjs";
+import {createNativeChunkMembership} from "../src/native-sequence-demand.mjs";
 import {nativeFunctions as geometry} from "../scripts/legacy-archive/generated/native-state-directory.mjs";
 import {createNativeApplication} from "../src/native-application.mjs";
 

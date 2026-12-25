@@ -11,7 +11,7 @@ import {nativeRecordFields,nativeValueType,nativeEqual,encodeNativeValue,decodeN
 import {createNativeVerifier,createNativeCertificate,verifyNativeCertificate,verifyNativeRelationCertificate} from "../src/native-proof.mjs";
 import {createNativeEditSession} from "../src/native-edit-session.mjs";
 import {compileVerifiedNativeState} from "../src/native-state.mjs";
-import {openNativeStateStore} from "../src/native-state-store.mjs";
+import {openNativeStateStore} from "../src/native-state.mjs";
 import {compileNativeApplicationModel} from "../src/native-projection.mjs";
 
 const schemas=["gs-code/native-v0",nativeGraphSchema];

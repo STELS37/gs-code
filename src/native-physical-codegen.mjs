@@ -3,10 +3,10 @@ import { compileNativePhysical, executePhysical, createPhysicalState, physicalDe
 import { addressExpression, physicalCellExtent, addressKey, addressRelation, addressDependencies, physicalAddressCell, addressBounds, physicalValueKey, createPhysicalAddressResolver, evaluateAddress } from './native-physical.mjs';
 import { planNativeArithmetic } from './native-arithmetic-opt.mjs';
 import { machineTarget, MachineLoweringUnsupported, machinePolynomial, polynomialIdentity } from './native-machine-domain.mjs';
-import { machineStorage } from './native-machine-storage.mjs';
-import { thumbConstant, thumbMove, prepareThumbArithmetic, emitThumbArithmetic, emitThumbStackAccess, finishThumbFrame, createRiscvEmitter, prepareRiscvArithmetic, createX86Emitter, prepareX86Arithmetic } from './native-machine-selfhost.mjs';
+import { machineStorage } from './native-machine.mjs';
+import { thumbConstant, thumbMove, prepareThumbArithmetic, emitThumbArithmetic, emitThumbStackAccess, finishThumbFrame, createRiscvEmitter, prepareRiscvArithmetic, createX86Emitter, prepareX86Arithmetic } from './native-machine.mjs';
 import { decodeRiscv, decodeThumb, decodeNativeMachine } from './native-machine-verify.mjs';
-import { machineAssembly } from './native-machine-control-codegen.mjs';
+import { machineAssembly } from './native-machine-control.mjs';
 import { mps2An385, machineMemoryAuthorityHash, machineMemoryAuthorityCovers } from './native-machine-verify.mjs';
 import { hashObject } from './snapshot.mjs';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';

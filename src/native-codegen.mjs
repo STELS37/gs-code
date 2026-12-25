@@ -2,7 +2,7 @@ import { nativeImplementationPlan, nativeCallSharing } from './native-computatio
 import { nativeDependencies, validateNativeProgram, nativeFunctionTotal } from './native-language.mjs';
 import { nativeConditionalProgram } from './native-condition-opt.mjs';
 import { nativeCollectionPlans, renderNativeCollection } from './native-collection-opt.mjs';
-import { affineFoldRuntime } from './native-fold-synthesis.mjs';
+import { affineFoldRuntime } from './native-collection-opt.mjs';
 import { exactMatrixRuntime, executeStateRecurrence } from './native-recurrence-state.mjs';
 import { vectorFoldRuntime } from './native-vector-fold.mjs';
 import { executeEventRecurrence, eventAffineFlip } from './native-recurrence-event.mjs';
@@ -10,7 +10,7 @@ import { nativeProgramArithmeticPlans, nativeFunctionArithmeticPlan, renderNativ
 import { normalizeArithmeticProfile } from './native-arithmetic-cost.mjs';
 import { applyArithmeticFeedback } from './native-arithmetic-feedback.mjs';
 import { nativePrimitives, iterationPrimitives, isNativeInvocation, isNativeIteration, isNativeRecordType, isNativeGenericSequenceType, nativeSequenceElementType, nativeRecordFields, nativeSequenceValue, nativeChoiceCases, isNativeChoiceType } from './native-values.mjs';
-import { nativeFlatEqual as nativeEqual, nativeStructuralFlatEqual } from './native-app-client.mjs';
+import { nativeFlatEqual as nativeEqual, nativeStructuralFlatEqual } from './native-http.mjs';
 import { nativeFunctions as emitter } from '../scripts/legacy-archive/generated/native-emitter.mjs';
 import { nativeOperatorSyntax } from './native-syntax.mjs';
 import { mapNativeExpressionGraph, shareNativeExpressionRoots, nativeExpressionObjectHash } from './native-expression-graph.mjs';

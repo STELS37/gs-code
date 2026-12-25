@@ -20,7 +20,7 @@ import { createNativeContextQuery } from './native-context.mjs';
 import { declarationOperation, decodeNativeDeclaration, linkNativeComponent, exportNativeComponent } from './native-components.mjs';
 import { Worker } from 'node:worker_threads';
 import { availableParallelism } from 'node:os';
-import { synthesizeAffineFold, affineFoldFactor, summarizeAffineFold, composeAffineTransfers, applyAffineTransfer, executeAffineFold } from './native-fold-synthesis.mjs';
+import { synthesizeAffineFold, affineFoldFactor, summarizeAffineFold, composeAffineTransfers, applyAffineTransfer, executeAffineFold } from './native-collection-opt.mjs';
 import { synthesizeVectorFold, summarizeVectorFold, applyVectorFold, executeVectorFold } from './native-vector-fold.mjs';
 import { exactMatrixRuntime, multiplyExactMatrices } from './native-recurrence-state.mjs';
 import { readFileSync } from 'node:fs';

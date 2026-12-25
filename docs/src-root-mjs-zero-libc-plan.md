@@ -1,6 +1,6 @@
 # `src/*.mjs` Complete Zero-Libc Replacement & Atomic Retirement Plan
 
-- Scope: **197 remaining** `.mjs` files under `src/` (`183` root `src/*.mjs` + `0` `src/stdlib/*.mjs` + `14` `src/adapters/*.mjs`, down from `374` after retiring **all 5/5** `src/stdlib/*.mjs`, `src/documentation.mjs`, R2–R11, and R12 (45 files, 8,083 LOC merged into 39 hosts, 130 callers updated)), excluding `src/selfhost/`.
+- Scope: **149 remaining** `.mjs` files under `src/` (`135` root `src/*.mjs` + `0` `src/stdlib/*.mjs` + `14` `src/adapters/*.mjs`, down from `374` after retiring **all 5/5** `src/stdlib/*.mjs`, `src/documentation.mjs`, R2–R12, and R13 (48 files, 18,693 LOC merged into 36 hosts, 139 callers updated)), excluding `src/selfhost/`.
 - Machine-verifiable map: `selfhost-pure-gs/src-clusters/cutover-verifier/src_mjs_cutover_map.tsv`
 - Standalone zero-libc verifier: `selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf` (`15,608 B`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, `O_NOFOLLOW=0400000`, `env -i PATH=""`, direct `getdents64` orphan check).
 

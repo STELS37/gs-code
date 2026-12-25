@@ -14,9 +14,9 @@ import {openNativeResidentExecution,openNativeResidentAes256Gcm,openNativeReside
 import {hashObject} from "../src/snapshot.mjs";
 import {wordClockMoment,wordAffineMatrixPower,wordBinomialMoment,wordPolynomialDimension,
   composeWordPolynomialFunctions,powerWordPolynomialFunction,evaluateWordPolynomialFunction,
-  applyWordPolynomialFunction,wordPolynomialSemanticHash} from "../src/native-word-recurrence.mjs";
+  applyWordPolynomialFunction,wordPolynomialSemanticHash} from "../src/native-record-vector-machine.mjs";
 import {kernelHex as wordPolynomialHex,initialWords as wordPolynomialWords} from "../scripts/legacy-archive/generated/native-word-polynomial.mjs";
-import {lexNative,decodeNativeLexicalTrace} from "../src/native-lexer.mjs";
+import {lexNative,decodeNativeLexicalTrace} from "../src/native-parser-graph.mjs";
 
 const linux=process.platform==="linux"&&process.arch==="x64";
 const widths={u8:1,u16:2,s32:4,u32:4};
@@ -242,8 +242,8 @@ test("unified CLI reproduces collection executables and publishes explicit repre
   assert.equal(scalar(spawnSync(target,[],{input:input("u8",[[42,99]],[1]),env:{PATH:""}})),99n);
 }));
 test("MCP executable export carries text and collection regions without new tool or source projection",async()=>{
-  const {Client}=await import("./helpers/mcp-elf-client.mjs");
-  const {StdioClientTransport}=await import("./helpers/mcp-elf-client.mjs");
+  const {Client}=await import("../src/zero-dep-mcp-client.mjs");
+  const {StdioClientTransport}=await import("../scripts/dev-js-tests/stdio-fixture.mjs");
   const dir=mkdtempSync(join(tmpdir(),"gs-linux-region-mcp-")),client=new Client({name:"gs-region-test",version:"1"});
   const source="fn f(a:ints,i:int)->int=ints_get(a,i,-1);",file=join(dir,"source.gs");
   writeFileSync(file,source);

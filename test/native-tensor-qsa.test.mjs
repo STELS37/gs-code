@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {compileNativeTensorQSA,createNativeTensorQSASession,describeNativeTensorQSASessions,stepNativeTensorQSABatch} from "../src/native-tensor-qsa.mjs";
+import {compileNativeTensorQSA,createNativeTensorQSASession,describeNativeTensorQSASessions,stepNativeTensorQSABatch} from "../src/native-tensor-qwen4.mjs";
 import {createNativeTensorKVCache,nativeTensorKVCapabilities} from "../src/native-tensor-kv.mjs";
 import {tensorBackendCapabilities} from "../src/native-tensor-backend.mjs";
 const f=Math.fround;

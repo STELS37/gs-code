@@ -7,7 +7,7 @@ import {createNativeWorkCoordinator} from "./native-work.mjs";
 import {nativeResources,quoteNativeWorkspace,reserveNativeWorkspace} from "./native-resources.mjs";
 import {compileNative,validateNativeProgram,nativeArguments,evaluateNative,runNativeProgram} from "./native-language.mjs";
 import {compileNativeModule} from "./native-codegen.mjs";
-import {synthesizeAffineFold,affineFoldFactor,summarizeAffineFold,composeAffineTransfers,applyAffineTransfer,executeAffineFold} from "./native-fold-synthesis.mjs";
+import {synthesizeAffineFold,affineFoldFactor,summarizeAffineFold,composeAffineTransfers,applyAffineTransfer,executeAffineFold} from "./native-collection-opt.mjs";
 import {synthesizeVectorFold,summarizeVectorFold,applyVectorFold,executeVectorFold} from "./native-vector-fold.mjs";
 import {exactMatrixRuntime,multiplyExactMatrices} from "./native-recurrence-state.mjs";
 

@@ -1,6 +1,6 @@
 import { isNativeArithmeticRegion, createNativeIntegerBasis } from './native-polynomial.mjs';
 import { mapNativeExpressionGraph, shareNativeExpressionRoots } from './native-expression-graph.mjs';
-import { sameTerms, termExpression } from './native-recurrence.mjs';
+import { sameTerms, termExpression } from './native-recurrence-scaled.mjs';
 import { hashObject } from './snapshot.mjs';
 
 // Event-directed execution of pure conditional state transitions.

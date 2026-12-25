@@ -3,7 +3,7 @@
 // inline occurrence in an earlier immutable record, never to another ref.
 import {hashObject} from "./snapshot.mjs";
 import {deflateRawSync} from "node:zlib";
-import {nativeObjectPageSize} from "./native-journal-object-pages.mjs";
+import {nativeObjectPageSize} from "./native-journal.mjs";
 import {createNativeHashTupleIndex} from "./native-program-index.mjs";
 import {createNativeMemoryExpressions,memoryExpressionSchema,memorySharedExpressionSchema,isPackedMemoryFragment} from "./native-memory-expressions.mjs";
 

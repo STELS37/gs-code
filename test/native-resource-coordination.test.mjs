@@ -7,7 +7,7 @@ import {setTimeout as delay} from "node:timers/promises";
 import {createNativeResourcePool} from "../src/native-resources.mjs";
 import {createNativeWorkCoordinator} from "../src/native-work.mjs";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
-import {runNativeAffineFold} from "../src/native-fold-parallel.mjs";
+import {runNativeAffineFold} from "../src/native-edit-session.mjs";
 import {openEvolutionStore} from "../src/evolution.mjs";
 import {selectOptimizationPortfolio,forecastArithmeticTuning,arithmeticTimingWorkspace} from "../src/native-arithmetic-economy.mjs";
 import {prepareArithmeticTiming} from "../src/native-arithmetic-feedback.mjs";

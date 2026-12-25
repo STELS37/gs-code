@@ -1,4 +1,4 @@
-import { lexNative, lexNativeRevision, nativeUnicodeIdentifierClass, nativeUnicodeIdentifier, nativeUnicodeIdentifierKey } from './native-lexer.mjs';
+import { lexNative, lexNativeRevision, nativeUnicodeIdentifierClass, nativeUnicodeIdentifier, nativeUnicodeIdentifierKey } from './native-parser-graph.mjs';
 import { compileNative, traceNativeSourceBindings, parseNativeStateSource, parseNativeRelationsSource, parseNativePhysicalSource, createNativeModelExpressionAnalysis, createNativeModelSourceTrace } from './native-language.mjs';
 import { mapNativeExpressionGraph } from './native-expression-graph.mjs';
 import { nativeRecordFields, nativeChoiceCases, nativeSequenceElementType, nativeSequenceValue } from './native-values.mjs';
@@ -17,7 +17,7 @@ import { hashObject } from './snapshot.mjs';
 // It does not introduce another expression grammar or runtime semantics.
 // The existing GS lexer decides token boundaries, including dotted names,
 // comments and literals, directly on the original UTF-16 source.
-export {nativeUnicodeIdentifierClass} from "./native-lexer.mjs";
+export {nativeUnicodeIdentifierClass} from "./native-parser-graph.mjs";
 
 const canonicalName=/^[A-Za-z_][A-Za-z_0-9]*$/;
 const identifier=nativeUnicodeIdentifier;

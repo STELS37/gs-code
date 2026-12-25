@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {mkdtempSync,rmSync,readdirSync,readFileSync,writeFileSync,statSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";
-import {openNativeStateStore} from "../src/native-state-store.mjs";
+import {openNativeStateStore} from "../src/native-state.mjs";
 import {compileNativeState,prepareNativeTypedStateRequest,establishNativeTypedState,prepareNativeStateRequest} from "../src/native-state.mjs";
 import {nativeSequenceAt,nativeSequenceEqualRange,lazyNativeSequence,nativeSequenceSet,nativeSequenceValues,persistentNativeSequence,nativeSequenceConcat} from "../src/native-persistent-sequence.mjs";
 import {encodeNativeValue} from "../src/native-values.mjs";
@@ -21,7 +21,7 @@ const open=dir=>openNativeStateStore(dir,model,{backend:"tree",treeLayout:"ordin
 const request=(head,operation,args)=>({expectedRevision:head.revision,expectedStateHash:head.stateHash,operation,arguments:args});
 test("verified durable integer pages feed exact machine regions without a flat input snapshot",async t=>{
   const {openNativeStateBlocks}=await import("../src/native-state-blocks.mjs"),
-    {maintainNativeStateBlockFiles}=await import("../src/native-state-block-pack.mjs"),
+    {maintainNativeStateBlockFiles}=await import("../src/native-state-blocks.mjs"),
     {copyNativeSequenceWords}=await import("../src/native-persistent-sequence.mjs"),
     {compileNative,nativeArguments,runNativeProgram}=await import("../src/native-language.mjs"),
     {tryNativeOwnedRegion}=await import("../src/native-owned-sequence.mjs"),
@@ -334,7 +334,7 @@ test("explicit migration preserves source values and revision while changing ide
   const dir=fixture(t),source=path.join(dir,"legacy.sqlite"),target=path.join(dir,"tree");
   const a=openNativeStateStore(source,model);a.initialize({keys:["7","9"],total:"0"});
   a.apply({expectedRevision:0,operation:"set_total",arguments:{n:"8"}});a.close();
-  return import("../src/native-state-store.mjs").then(({migrateNativeStateStore})=>{
+  return import("../src/native-state.mjs").then(({migrateNativeStateStore})=>{
     const migrated=migrateNativeStateStore(source,target,model,{backend:"tree"});
     assert.equal(migrated.revision,1);assert.deepEqual(migrated.state,{keys:["7","9"],total:"8"});
     assert.notEqual(migrated.sourceStateHash,migrated.stateHash);

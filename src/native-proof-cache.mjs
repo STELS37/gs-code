@@ -1,5 +1,5 @@
 import path from "node:path";
-import { machineTargets } from './native-machine-control-codegen.mjs';
+import { machineTargets } from './native-machine-control.mjs';
 import { nativeKnowledgeSchema, nativeTheoremSchema, sparseTheoremRow } from './native-knowledge.mjs';
 import { linearRefutationSchema } from './native-condition-opt.mjs';
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';

@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import {readFileSync,mkdtempSync,rmSync} from "node:fs";
 import path from "node:path";
 import {tmpdir} from "node:os";
-import {planNativeSequenceDelta,applyNativeSequenceDelta} from "../src/native-sequence-delta.mjs";
+import {planNativeSequenceDelta,applyNativeSequenceDelta} from "../src/native-sequence-demand.mjs";
 import {createNativeHttpServer} from "../src/native-http.mjs";
 import {openNativeJournal} from "../src/native-journal.mjs";
 import {hashObject} from "../src/snapshot.mjs";
 import {createNativeApplication} from "../src/native-application.mjs";
-import {createNativeAppReplica} from "../src/native-app-client.mjs";
+import {createNativeAppReplica} from "../src/native-http.mjs";
 import {compileNativeApplicationModel} from "../src/native-projection.mjs";
-import {openNativeStateStore} from "../src/native-state-store.mjs";
+import {openNativeStateStore} from "../src/native-state.mjs";
 const large=Array.from({length:10000},(_,i)=>String(i));
 const model=[
   "state keys:ints;",
@@ -256,7 +256,7 @@ test("typed application compact receipts reconstruct independent replica state a
 });
 
 test("recursive value patches retain nested collection identity without reading unrelated lazy values",async t=>{
-  const {planNativeValueDelta,applyNativeValueDelta,immutableNativeWire}=await import("../src/native-sequence-delta.mjs"),
+  const {planNativeValueDelta,applyNativeValueDelta,immutableNativeWire}=await import("../src/native-sequence-demand.mjs"),
     {lazyNativeSequence,nativeSequenceSet,nativeTypedStorageSet}=await import("../src/native-persistent-sequence.mjs"),
     {persistentNativeSequenceValue,nativeCollectionStorage,variant,encodeNativeValue}=await import("../src/native-values.mjs");
   const n=65536,choice="choice(empty:record(),ready:record(samples:ints,title:text))",
@@ -299,7 +299,7 @@ test("recursive value patches retain nested collection identity without reading 
 });
 
 test("recursive patches preserve exact wire semantics across random nested edits and shape changes",async()=>{
-  const {planNativeValueDelta,applyNativeValueDelta}=await import("../src/native-sequence-delta.mjs");
+  const {planNativeValueDelta,applyNativeValueDelta}=await import("../src/native-sequence-demand.mjs");
   const type="record(data:seq(choice(row:record(labels:seq(text),values:ints),scalar:int)),revision:int)",
     row=i=>({tag:"row",value:{labels:["000","text"+i],values:Array.from({length:80},(_,j)=>String(i*100+j))}});
   let previous={data:Array.from({length:30},(_,i)=>row(i)),revision:"0"},seed=771;

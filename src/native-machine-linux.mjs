@@ -1,15 +1,21 @@
-import { compileNativeMachine } from './native-machine.mjs';
-import { verifyNativeLinuxExecutable, sourceRegionResult, linuxBorrowedRegionPlan } from './native-machine-linux-verify.mjs';
-import { compileNativeSelfhostImage } from './native-machine-selfhost.mjs';
-import { validateNativeProgram, compileNative, runNativeProgram } from './native-language.mjs';
-import { linuxUsesRegions, linuxUsesDivRem, compileNativeLinuxRegions, linkLinuxRegionPlan } from './native-machine-linux-regions.mjs';
-import { compileNativeLinuxSourceScalar, NativeSourceProjectionUnsupported, nativeSourceTransport, withNativeSourceCompiler } from './native-machine-linux-source.mjs';
+import { compileNativeMachine, compileNativeSelfhostImage } from './native-machine.mjs';
+import { verifyNativeLinuxExecutable, sourceRegionResult, linuxBorrowedRegionPlan, checkLinuxRegionImage } from './native-machine-linux-verify.mjs';
+import { validateNativeProgram, compileNative, runNativeProgram, nativeDependencies } from './native-language.mjs';
 import { machineFunction, isMachineControlRegion, MachineLoweringUnsupported } from './native-machine-domain.mjs';
-import { renderNativeDeclaration } from './native-source.mjs';
-import { checkLinuxRegionImage } from './native-machine-linux-regions-verify.mjs';
+import { renderNativeDeclaration, renderNativeSource } from './native-source.mjs';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { nativeFunctions as elf } from '../scripts/legacy-archive/generated/native-elf.mjs';
+import { spawnSync } from 'node:child_process';
+import { indexNativeModule } from './native-module-index.mjs';
+import { nativeExpressionTokenBuffer } from './native-parser-graph.mjs';
+import { compileNativeLinuxFrontend, verifyNativeLinuxFrontend } from './native-machine-linux-frontend.mjs';
+import { withCheckedNativeImageFile, withNativeImageDescriptor } from './native-deployment.mjs';
+import { nativeSourceCompilerModule, readSelfhostSource } from './selfhost/modules.mjs';
+import { manifest as scalarLinkReceipt } from '../scripts/legacy-archive/generated/native-elf-scalar-link-linux.mjs';
+import { nativeFunctions as gs } from '../scripts/legacy-archive/generated/native-elf-record.mjs';
+import { mapNativeExpressionGraph } from './native-expression-graph.mjs';
+import { compileNativeRecordBuffer, projectNativeRecordCrypto } from './native-record-buffer.mjs';
 
 // Link verified GS kernels into an ELF64 image. All executable container
 // fields and entry fragments come from the self-host GS module.
@@ -375,4 +381,591 @@ export function linkNativeLinuxScalar(arity,computation,admission,{isolate=false
   if(admission){link.mark(-2);link.append(admission);}
   link.mark(-3);link.append(computation);
   return buildNativeLinuxElf(link.finish(),{isolate,read:arity>0});
+}
+
+// --- Merged from src/native-machine-linux.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R13) ---
+// Shared transport for the freestanding GS source compiler. The host
+// conveys original source bytes or exact UTF-16 coordinates and links
+// independently checked bytes.
+
+export class NativeSourceProjectionUnsupported extends Error {}
+const _r13g1_fail=message=>{throw new Error("GS source Linux compiler: "+message);};
+const unsupported=message=>{throw new NativeSourceProjectionUnsupported("GS source Linux compiler: "+message);};
+const seedFile=new URL("./generated/native-source-compiler-linux.elf",import.meta.url),
+  seedReceipt=new URL("./generated/native-source-compiler-linux.json",import.meta.url),
+  unifiedMode="compiler-unified";
+let liveCompiler;
+const _r13g1_digest=value=>createHash("sha256").update(value).digest("hex");
+const hash=value=>typeof value==="string"&&/^[0-9a-f]{64}$/.test(value);
+
+// The installed image is the common source compiler, not a per-request
+// host-generated frontend. In a live development tree a changed GS
+// source closure is rebuilt by the existing stage-0 bootstrap until its
+// new seed is published. A malformed receipt or image is never a reason
+// to substitute another executable.
+function withUnifiedCompiler(consume){
+  const source=readSelfhostSource(nativeSourceCompilerModule),sourceHash=_r13g1_digest(source);
+  let receipt;
+  try{receipt=JSON.parse(readFileSync(seedReceipt,"utf8"));}
+  catch(error){if(error.code!=="ENOENT")throw error;}
+  if(receipt!==undefined){
+    const {manifest:m}=receipt??{};
+    if(!hash(receipt?.sourceHash)||m?.schema!=="gs-code/native-linux-frontend-v1"||m.status!=="reproduced"||
+      m.target!=="linux-x86_64-elf"||m.options?.mode!==unifiedMode||!hash(m.imageHash)||!hash(m.semanticHash)||
+      !Number.isSafeInteger(m.bytes)||m.bytes<=0||!Number.isSafeInteger(m.input?.maximumUnits)||m.input.maximumUnits<0)
+      _r13g1_fail("invalid source compiler bootstrap receipt");
+    if(receipt.sourceHash===sourceHash){
+      return withCheckedNativeImageFile(seedFile,m.imageHash,m.bytes,fd=>consume(fd,m,true));
+    }
+  }
+  if(liveCompiler?.sourceHash!==sourceHash){
+    const artifact=compileNativeLinuxFrontend(compileNative(source),{mode:unifiedMode,isolate:true});
+    liveCompiler={sourceHash,artifact};
+  }
+  const {image,manifest}=liveCompiler.artifact;
+  return withNativeImageDescriptor(image,fd=>consume(fd,manifest,true));
+}
+
+export function nativeSourceTransport(input,source,{explicitResultTypes=false}={}){
+  const program=typeof input==="string"?compileNative(input):validateNativeProgram(input);
+  let text=source??(typeof input==="string"?input:renderNativeSource(program));
+  if(typeof text!=="string"||compileNative(text,{schema:program.schema}).semanticHash!==program.semanticHash)
+    _r13g1_fail("source transport differs from the original program");
+  const tokens=nativeExpressionTokenBuffer(text);
+  let index=indexNativeModule(text,tokens);
+  // The source compiler's observation ABI needs the logical result type
+  // before lowering the demanded coordinate. Fill only omitted signatures
+  // from the already validated program, preserving every authored body.
+  if(explicitResultTypes&&index.declarations.some(d=>!d.resultType)){
+    const byName=new Map(program.functions.map(f=>[f.name,f]));
+    for(const declaration of index.declarations.slice().reverse()){
+      if(declaration.resultType)continue;
+      const resultType=byName.get(declaration.name)?.resultType;
+      const at=Number(tokens[8+7*(declaration.signatureEnd-1)+6]);
+      if(!resultType||!Number.isSafeInteger(at)||at<1||text[at-1]!==")")
+        _r13g1_fail("cannot restore the inferred source result type");
+      text=text.slice(0,at)+" -> "+resultType+text.slice(at);
+    }
+    if(compileNative(text,{schema:program.schema}).semanticHash!==program.semanticHash)
+      _r13g1_fail("explicit source result types differ from the original program");
+    index=indexNativeModule(text);
+  }
+  return {program,source:text,index};
+}
+
+export function withNativeSourceCompiler(mode,compilerImage,consume){
+  if(!["compiler","compiler-observe","compiler-region","compiler-inventory"].includes(mode))_r13g1_fail("invalid source compiler mode");
+  const observe=mode==="compiler-observe",inventory=mode==="compiler-inventory";
+  function execute(fd,manifest,unified){
+    const maximum=manifest.input.maximumUnits;
+    return consume((text,ordinal,observation,{executable=false,isolate=false}={})=>{
+      if(typeof executable!=="boolean"||typeof isolate!=="boolean"||executable&&(!unified||mode==="compiler-region"||inventory)||isolate&&!executable)
+        _r13g1_fail("invalid source compiler output selection");
+      if(typeof text!=="string"||!Number.isSafeInteger(ordinal)||ordinal<0||
+        (observe?(!Number.isSafeInteger(observation)||observation<0):observation!==undefined))
+        _r13g1_fail("invalid source compiler request");
+      if(text.length>maximum||ordinal>maximum||(observe&&observation>maximum))
+        unsupported("source exceeds compiler geometry");
+      // Ordinary source files take the native UTF-8 decoder. Exact
+      // UTF-16 is retained for authored isolated code units or a source
+      // whose UTF-8 byte count exceeds the admitted arena geometry.
+      const utf8=unified&&text.isWellFormed()&&Buffer.byteLength(text,"utf8")<=maximum?Buffer.from(text,"utf8"):null;
+      const header=unified?32:observe?24:16,input=Buffer.alloc(header+(utf8?utf8.length:4*text.length));
+      input.writeBigUInt64LE(BigInt(utf8?utf8.length:text.length));input.writeBigUInt64LE(BigInt(ordinal),8);
+      if(unified){
+        input.writeBigInt64LE(observe?BigInt(observation):mode==="compiler-region"?-2n:-1n,16);
+        input.writeBigUInt64LE(BigInt((utf8?1:0)+(inventory?6:executable?(isolate?4:2):0)),24);
+      }else if(observe)input.writeBigUInt64LE(BigInt(observation),16);
+      if(utf8)utf8.copy(input,header);else for(let i=0;i<text.length;i++)input.writeInt32LE(text.charCodeAt(i),header+4*i);
+      const result=spawnSync("/proc/self/fd/3",[],{input,stdio:["pipe","pipe","pipe",fd],env:{PATH:""},timeout:30000,maxBuffer:inventory?4*(38+37*text.length):executable?69632:65536});
+      // Exit 3 is the compiler's explicit semantic/geometry rejection.
+      // I/O, signals, timeouts, malformed output and failed independent
+      // verification are not interchangeable with unsupported projection.
+      if(!result.error&&result.status===3&&result.stdout.length===0)
+        unsupported("native compiler rejected declaration "+ordinal+" (status 3)");
+      if(result.error||result.status!==0)_r13g1_fail("native compiler rejected declaration "+ordinal+
+        " (status "+result.status+", "+(result.error?.message??result.signal??"no diagnostic")+")");
+      return result.stdout;
+    });
+  }
+  if(compilerImage===undefined)return withUnifiedCompiler(execute);
+  // Explicit historical compiler images keep their independently decoded
+  // mode-specific wire contracts for reproducible existing callers.
+  const image=Buffer.from(compilerImage),manifest=verifyNativeLinuxFrontend(undefined,image,{mode:inventory?"compiler-unified":mode,isolate:inventory?true:undefined});
+  return withNativeImageDescriptor(image,fd=>execute(fd,manifest,inventory));
+}
+
+// Read the compact native inventory without compiling the authored source
+// on the host. This validates the transport and closed named edges, not
+// the complete source contracts or the eventual machine projection.
+export function decodeNativeSourceInventory(bytes,{sourceUnits}={}){
+  const b=Buffer.isBuffer(bytes)?bytes:Buffer.from(bytes);
+  if(b.length<32||b.length%4!==0)_r13g1_fail("invalid inventory extent");
+  const get=i=>b.readInt32LE(4*i);
+  const definitions=get(2),rows=get(3),root=get(4),words=get(5),units=get(6);
+  if(get(0)!==61423||get(1)!==1||get(7)!==0||words!==b.length/4||
+    units<1||sourceUnits!==undefined&&units!==sourceUnits||
+    definitions<1||definitions>units+2||rows<1||rows>2*units||
+    root<2||root>units+1||words!==8+15*definitions+11*rows)
+    _r13g1_fail("invalid inventory header");
+  const bySymbol=new Map(),edges=[];
+  let cursor=8,total=0;
+  for(let i=0;i<definitions;i++){
+    if(cursor+15>words)_r13g1_fail("truncated inventory declaration");
+    const symbol=get(cursor),start=get(cursor+1),end=get(cursor+2),count=get(cursor+5),
+      localRoot=get(cursor+6),arity=get(cursor+7),resultType=get(cursor+8),at=cursor+15;
+    if(symbol<2||symbol>units+1||bySymbol.has(symbol)||get(cursor+3)!==2||
+      start<1||end<start||end>2*units||get(cursor+4)!==at||
+      count<1||localRoot<1||localRoot>count||arity<0||arity>6||
+      resultType<0||resultType>6||at+11*count>words||
+      Array.from({length:arity},(_,j)=>get(cursor+9+j)).some(t=>t<1||t>6))
+      _r13g1_fail("invalid inventory declaration");
+    bySymbol.set(symbol,{symbol,start,end,count,root:localRoot,arity,resultType,at});
+    for(let j=0;j<count;j++){
+      const offset=at+11*j,op=get(offset);
+      if(op===60)_r13g1_fail("unresolved inventory iteration reference");
+      if(op!==19&&op!==61)continue;
+      const callee=get(offset+1),argc=get(offset+2);
+      if(argc<0||argc>6||op===61&&argc<2)_r13g1_fail("invalid inventory call arity");
+      for(let k=0;k<argc;k++){
+        const arg=get(offset+3+k);
+        if(arg<1||arg>j||get(at+11*(arg-1))===0)_r13g1_fail("invalid inventory call operand");
+      }
+      edges.push({from:symbol,to:callee,arity:argc,iteration:op===61});
+    }
+    cursor=at+11*count;total+=count;
+  }
+  if(cursor!==words||total!==rows||!bySymbol.has(root)||
+    edges.some(e=>bySymbol.get(e.to)?.arity!==e.arity))_r13g1_fail("unclosed inventory");
+  return {schema:"gs-code/native-source-inventory-v1",sourceUnits:units,definitions,rows,root,words,
+    declarations:[...bySymbol.values()],edges};
+}
+
+export function compileNativeSourceInventory(source,ordinal,{compilerImage}={}){
+  return withNativeSourceCompiler("compiler-inventory",compilerImage,run=>{
+    const bytes=run(source,ordinal);
+    const inventory=decodeNativeSourceInventory(bytes,{sourceUnits:source.length});
+    return {bytes,inventory};
+  });
+}
+
+// The host only transmits the kernel regions and their extents. All ELF
+// fields, instruction templates, relocations and final byte packing are
+// executed by the checked GS bootstrap image.
+function linkNativeSourceScalar(arity,computation,admission,isolate){
+  const code=Buffer.from(computation),guard=Buffer.from(admission??[]),
+    codeWords=Math.ceil(code.length/4),guardWords=Math.ceil(guard.length/4),
+    capacity=10+Math.ceil((code.length+guard.length+4096)/4),
+    input=Buffer.alloc(56+4*(codeWords+guardWords));
+  [capacity,codeWords,guardWords,arity,code.length,guard.length,isolate?1:0]
+    .forEach((n,i)=>input.writeBigUInt64LE(BigInt(n),8*i));
+  code.copy(input,56);guard.copy(input,56+4*codeWords);
+  const file=new URL("./generated/native-elf-scalar-link-linux.elf",import.meta.url),
+    result=withCheckedNativeImageFile(file,scalarLinkReceipt.imageHash,scalarLinkReceipt.bytes,
+      fd=>spawnSync("/proc/self/fd/3",[],{input,stdio:["pipe","pipe","pipe",fd],env:{PATH:""},
+        timeout:30000,maxBuffer:4*capacity}));
+  if(result.error||result.status!==0)_r13g1_fail("native scalar linker failed (status "+result.status+", "+
+    (result.error?.message??result.signal??"no diagnostic")+")");
+  return result.stdout;
+}
+
+// The computation and admission both originate in the source compiler.
+// The canonical verifier decodes the final ELF and checks its semantics;
+// a successful native compilation alone is not evidence of correctness.
+export function compileNativeLinuxSourceScalar(input,name,{source:originalSource,compilerImage,proofCacheDir,isolate=false,observation}={}){
+  if(typeof isolate!=="boolean")_r13g1_fail("invalid isolation option");
+  const {program:lowered,entryName,boolReturn}=observation===undefined?lowerLinuxBoolReturn(input,name):{program:input,entryName:name,boolReturn:false};
+  const {program,source,index}=nativeSourceTransport(lowered,boolReturn?undefined:originalSource,{explicitResultTypes:observation!==undefined});
+  const {fn,guard}=linuxExecutableDomain(program,entryName,{observation});
+  const ordinal=index.declarations.findIndex(d=>d.name===entryName);
+  if(ordinal<0)_r13g1_fail("missing source declaration "+entryName);
+  const guardSource=guard?renderNativeDeclaration(guard.functions[0],{bindings:true,inferReturn:false}):null;
+  if(guard&&compileNative(guardSource,{schema:guard.schema}).semanticHash!==guard.semanticHash)
+    _r13g1_fail("source admission differs from the canonical typed guard");
+  const mode=observation===undefined?"compiler":"compiler-observe";
+  // The original scalar signature establishes the exact native entry ABI.
+  // For other signatures the existing admitted-kernel linker still owns
+  // input projection and checks. Both paths retain independent verification.
+  const original=program.functions.find(f=>f.name===entryName);
+  const direct=compilerImage===undefined&&!guard&&!original.requires.length&&original.parameters.every(p=>p.type==="int");
+  return withNativeSourceCompiler(mode,compilerImage,run=>{
+    const admission=guard?run(guardSource,0,observation===undefined?undefined:0):null,
+      image=direct?run(source,ordinal,observation,{executable:true,isolate}):
+        linkNativeSourceScalar(fn.parameters.length,run(source,ordinal,observation),admission,isolate),
+      manifest=verifyNativeLinuxExecutable(boolReturn?input:program,name,image,{proofCacheDir,isolate,observation});
+    if(guard&&manifest.admission?.evidence.status!=="verified")_r13g1_fail("admission was not verified");
+    return {image,manifest};
+  });
+}
+
+// --- Merged from src/native-machine-linux.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R13) ---
+// Standalone dynamic collection/text deployment using the canonical
+// record compiler and the GS-owned entry protocol. No native toolchain.
+
+export function compileNativeLinuxRegions(input,name,options={}){
+  const plan=linuxRegionPlan(input,name,options),image=linkLinuxRegionPlan(plan,options);
+  return {image,manifest:checkLinuxRegionImage(plan,image,{isolate:options.isolate})};
+}
+
+// One physical transport and memory owner for both machine projections.
+export function linkLinuxRegionPlan(plan,options={}){
+  const {fn,guardName,regions,scalars,width,kernel,headerBytes,frameBytes,borrowed,outputSlice,outputSpan,zeroOwned,resident,responseOffset,mapped}=plan;
+  const link=createLinuxTemplateLinker(),{emit,mark}=link;
+  const reject="reject",ioFailure="io",allocationFailure="allocation",next="next",clean="clean",
+    frameReject=resident?"frameReject":reject;
+  function transfer(fd,dynamic){
+    const loop=Symbol(),done=Symbol();
+    if(dynamic)emit(gs.record_empty(),done);
+    emit(gs.record_fd(),fd);mark(loop);
+    emit(gs.record_io(),fd,loop,ioFailure,loop);
+    if(dynamic)mark(done);
+  }
+  function reply(status,scalar=false,span=false){
+    if(!resident){transfer(1,!scalar);return;}
+    if(span)emit(gs.record_span_save());
+    emit(gs.record_resident_reply(),responseOffset,status,responseOffset+8,responseOffset);
+    transfer(1,false);
+    if(status===0){emit(span?gs.record_span_payload():gs.record_resident_payload(scalar));transfer(1,true);}
+  }
+  function wipe(){emit(gs.record_resident_wipe(),mapped?.dynamic?responseOffset+16:frameBytes,next);}
+  const stream=borrowed?.output;
+  function invoke(label,element=false){
+    if(borrowed){
+      for(const lane of borrowed.lanes)
+        emit(gs.record_register_lane(BigInt(lane.register),lane.pointer),lane.offset);
+      if(element)emit(gs.record_register_lane(BigInt(stream.indexRegister),false),stream.indexOffset);
+      emit(gs.record_register_call(),label);
+    }else if(mapped?.dynamic)emit(gs.record_dynamic_file_call(),mapped.arenaAt,headerBytes,label,frameReject);
+    else if(mapped)emit(gs.record_file_call(),mapped.arenaBytes,headerBytes,label,frameReject);
+    else emit(gs.record_call(),headerBytes,label,frameReject);
+  }
+  function streamResult(){
+    if(stream.kind==="spans"){
+      emit(gs.record_store(),stream.countOffset);
+      emit(gs.record_stream_zero(),stream.usedOffset);
+      for(const span of stream.spans){
+        const region=regions[span.region],count=borrowed.lanes.find(l=>l.parameter===region.name&&l.kind==="count");
+        invoke(span.startName);emit(gs.record_store(),span.startOffset);
+        if(span.countName){invoke(span.countName);emit(gs.record_store(),span.lengthOffset);}
+        emit(gs.record_register_lane(0n,false),span.startOffset);
+        emit(gs.record_register_lane(2n,false),count.offset);
+        emit(gs.record_stream_span_check(),frameReject,span.lengthOffset,frameReject,stream.usedOffset);
+      }
+      emit(gs.record_stream_span_total(),stream.countOffset,stream.usedOffset,frameReject);
+    }
+    emit(gs.record_stream_header(),frameReject,stream.countOffset,stream.countOffset);
+    transfer(1,false);
+    if(stream.kind==="spans"){
+      for(const span of stream.spans){
+        const region=regions[span.region],ptr=borrowed.lanes.find(l=>l.parameter===region.name&&l.pointer);
+        emit(gs.record_register_lane(6n,true),ptr.offset);
+        emit(gs.record_register_lane(0n,false),span.startOffset);
+        emit(gs.record_register_lane(2n,false),span.lengthOffset);
+        emit(gs.record_stream_span_address(BigInt(stream.width)));
+        emit(gs.record_stream_direct(BigInt(stream.width)));transfer(1,true);
+      }
+      return;
+    }
+    if(stream.kind!=="stream"){
+      for(const seg of stream.segments){
+        if(typeof seg==="number"){
+          const region=regions[seg],ptr=borrowed.lanes.find(l=>l.parameter===region.name&&l.pointer),
+            count=borrowed.lanes.find(l=>l.parameter===region.name&&l.kind==="count");
+          emit(gs.record_register_lane(6n,true),ptr.offset);
+          emit(gs.record_register_lane(2n,false),count.offset);
+          emit(gs.record_stream_direct(BigInt(stream.width)));transfer(1,true);
+        }else{
+          emit([0x48n,0x8dn,0x35n,-2n,0xban,-1n],seg.label,seg.bytes.length);
+          transfer(1,false);
+        }
+      }
+      return;
+    }
+    emit(gs.record_stream_zero(),stream.indexOffset);emit(gs.record_stream_zero(),stream.usedOffset);
+    const loop=Symbol(),tail=Symbol();
+    mark(loop);emit(gs.record_stream_cursor(),stream.indexOffset,stream.countOffset,tail);
+    invoke("element",true);
+    emit(gs.record_stream_cell(BigInt(stream.width)),...(stream.width===2?[frameReject]:[]),
+      stream.usedOffset,stream.bufferOffset);
+    emit(gs.record_stream_advance(BigInt(stream.width)),stream.indexOffset,stream.usedOffset,stream.bufferBytes,loop);
+    emit(gs.record_stream_flush(),stream.bufferOffset,stream.usedOffset);transfer(1,true);
+    emit(gs.record_stream_zero(),stream.usedOffset);emit(gs.record_jump(),loop);
+    mark(tail);emit(gs.record_stream_flush(),stream.bufferOffset,stream.usedOffset);transfer(1,true);
+  }
+  const stages=[
+    ()=>{
+      emit(gs.record_frame(),frameBytes);
+      if(resident){
+        if(mapped?.dynamic){
+          const stat=Symbol();
+          emit(gs.record_dynamic_file_boot(),mapped.bootOffset,mapped.bootBytes);transfer(0,false);
+          emit(gs.record_dynamic_file_geometry(),mapped.recordsAt,reject,Math.floor(0xffffffff/width),reject,
+            Math.log2(width),mapped.bootOffset,reject,mapped.endAt,mapped.bootOffset,mapped.mapOffsetAt,mapped.bootOffset,
+            mapped.mapBytesAt,mapped.ownedPages,mapped.baseAt,mapped.ownedPages,reject,mapped.arenaAt);
+          mark(stat);emit(gs.record_dynamic_file_stat(),mapped.statOffset,stat,reject,mapped.statOffset+24,
+            reject,mapped.endAt,mapped.statOffset+48,reject);
+          emit(gs.record_dynamic_file_allocate(),mapped.arenaAt);emit(gs.record_map(),allocationFailure);
+          emit(gs.record_dynamic_file_map(),mapped.ownedPages,mapped.mapBytesAt,mapped.mapOffsetAt,allocationFailure,allocationFailure);
+        }else if(mapped){
+          const words=value=>[value%4294967296,Math.floor(value/4294967296)],stat=Symbol();
+          mark(stat);emit(gs.record_file_stat(),mapped.statOffset,stat,reject,mapped.statOffset+24,
+            reject,...words(mapped.end),mapped.statOffset+48,reject);
+          emit(gs.record_resident_allocate(),mapped.arenaBytes);emit(gs.record_map(),allocationFailure);
+          emit(gs.record_file_map(),mapped.ownedPages,mapped.mapBytes,...words(mapped.mapOffset),
+            allocationFailure,allocationFailure);
+        }else{
+          emit(gs.record_resident_allocate(),resident.capacityBytes);emit(gs.record_map(),allocationFailure);
+        }
+        mark(next);emit(gs.record_header(),headerBytes);
+        const loop=Symbol(),advance=Symbol();emit(gs.record_fd(),0);mark(loop);
+        emit(gs.record_resident_read(),loop,ioFailure,advance,headerBytes,clean,ioFailure);
+        mark(advance);emit(gs.record_resident_advance(),loop);
+      }else if(headerBytes){emit(gs.record_header(),headerBytes);transfer(0,false);}
+    },
+    ()=>{
+      emit(gs.record_init());
+      for(let i=0;i<regions.length;i++){
+        emit(gs.record_load(),i*8);
+        if(mapped&&i===regions.length-1){
+          if(mapped.dynamic){
+            emit(gs.record_dynamic_file_count(),mapped.recordsAt,reject);
+            emit(gs.record_store(),headerBytes+i*16);
+            emit(gs.record_load(),mapped.baseAt);
+          }else{
+            emit(gs.record_extent(),mapped.records,reject);
+            emit(gs.record_store(),headerBytes+i*16);
+            emit(gs.record_file_offset(),mapped.base);
+          }
+          emit(gs.record_store(),headerBytes+i*16+8);
+          continue;
+        }
+        if(plan.recordExtent!==undefined)emit(gs.record_extent(),plan.recordExtent,reject);
+        emit(gs.record_region(),reject,headerBytes+i*16,headerBytes+i*16+8,Math.log2(borrowed?regions[i].width:width),reject);
+        if(!i)emit(gs.record_first());
+      }
+      for(let i=0;i<scalars.length;i++){
+        emit(gs.record_load(),(regions.length+i)*8);
+        if(scalars[i].type==="bool")emit(gs.record_bool(),reject);
+        emit(gs.record_store(),headerBytes+regions.length*16+i*8);
+      }
+    },
+    ()=>{if(!borrowed||regions.length){if(resident)emit(gs.record_resident_capacity(),resident.capacityBytes,reject);else emit(gs.record_map(),allocationFailure);}},
+    ()=>{if(!borrowed||regions.length){emit(zeroOwned?gs.record_read_tail():gs.record_payload(false));transfer(0,true);}},
+    ()=>{
+      if(plan.kind==="safe64"){
+        const loop=Symbol(),done=Symbol();
+        emit(gs.record_safe64_begin(),done);mark(loop);
+        emit(gs.record_safe64_next(),frameReject,frameReject,loop);mark(done);
+      }
+      if(guardName){invoke("guard");emit(gs.record_admit(),frameReject);}
+      invoke("kernel");
+    },
+    ()=>{
+      if(stream){streamResult();}
+      else if(outputSlice){
+        const {minimumBytes,statusWord,successValue,startWord,lengthWord}=outputSlice,loop=Symbol(),done=Symbol();
+        emit(gs.record_slice_bounds(),minimumBytes,frameReject,4*statusWord,successValue,frameReject,
+          4*startWord,4*lengthWord,frameReject,frameReject,done);
+        mark(loop);emit(gs.record_slice_byte(),frameReject,loop);mark(done);emit(gs.record_slice_end());
+        reply(0);
+      }else if(outputSpan){
+        const {minimumBytes,statusWord,successValue,startWord,lengthWord}=outputSpan;
+        emit(gs.record_span_bounds(),minimumBytes,frameReject,4*statusWord,successValue,frameReject,
+          4*startWord,4*lengthWord,frameReject,frameReject);
+        reply(0,false,true);
+      }else if(fn.resultType==="ints"){emit(gs.record_payload(true));reply(0);}
+      else{emit(gs.record_result());emit(gs.record_header(),8);reply(0,true);}
+    },
+    ()=>{if(resident){wipe();mark(clean);}emit(elf.elf_exit(0n));},
+    ()=>{mark(ioFailure);emit(elf.elf_exit(2n));},
+    ()=>{mark(reject);emit(elf.elf_exit(3n));},
+    ()=>{mark(allocationFailure);emit(elf.elf_exit(4n));}
+  ];
+  for(const op of gs.record_plan()){
+    const stage=stages[Number(op)];
+    if(!stage)throw new Error("Unknown GS record entry operation");
+    stage();
+  }
+  if(resident){mark(frameReject);emit(gs.record_resident_no_payload());reply(3);wipe();}
+  if(stream?.literals?.length){
+    for(const lit of stream.literals){mark(lit.label);link.append(lit.bytes);}
+  }
+  if(guardName)mark("guard",kernel.entrypoints[guardName]);
+  mark("kernel",kernel.entrypoints[fn.name]);
+  if(stream?.kind==="stream")mark("element",kernel.entrypoints[stream.elementName]);
+  if(stream?.kind==="spans")for(const demand of stream.demandNames.slice(1))mark(demand,kernel.entrypoints[demand]);
+  link.append(kernel.bytes);
+  const effectWords=mapped?[
+    ...elf.elf_effect_filter(true,false).slice(0,-12),
+    ...(mapped.dynamic?gs.record_dynamic_file_effect_rules():
+      gs.record_file_effect_rules(BigInt(mapped.mapBytes),BigInt(mapped.mapOffset%4294967296),BigInt(Math.floor(mapped.mapOffset/4294967296)))),
+    ...elf.elf_effect_filter(true,false).slice(-12)]:undefined;
+  return buildNativeLinuxElf(link.finish(),{isolate:options.isolate,memory:true,effectWords});
+}
+
+// --- Merged from src/native-machine-linux.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R12) ---
+// Text-only region programs retain their canonical GS text type through
+// the record compiler. Its counted UTF-16 operations compare independent
+// dynamic regions and compose slices/concatenations without host strings.
+
+const _r13g2_fail=m=>{throw new Error("GS Linux regions: "+m);};
+const formats=Object.freeze({u8:1,u16:2,s32:4,u32:4,safe64:8});
+const scalar=new Set(["int","bool"]);
+const collection=t=>t==="ints"||t==="text";
+const projectType=t=>t==="text"?"ints":t;
+export function linuxUsesRegions(program,name){
+  return !!program.functions.find(f=>f.name===name)?.parameters.some(p=>collection(p.type));
+}
+export function linuxUsesDivRem(program,name){
+  const byName=new Map(program.functions.map(f=>[f.name,f])),seen=new Set(),todo=[name];
+  while(todo.length){
+    const id=todo.pop();if(seen.has(id))continue;seen.add(id);
+    const f=byName.get(id);if(!f)continue;
+    const stack=[f.body,...(f.requires??[])];
+    while(stack.length){
+      const e=stack.pop();if(!e||typeof e!=="object")continue;
+      if(e.op==="int_div"||e.op==="int_rem")return true;
+      if(Array.isArray(e.args))stack.push(...e.args);
+    }
+    todo.push(...nativeDependencies(f));
+  }
+  return false;
+}
+
+export function linuxRegionPlan(input,name,{kind,entryDomains,registerAllocation=true,outputSlice,outputSpan,zeroOwned=false,recordExtent,minimumRecords=0,cryptoAcceleration="auto",resident,fileRegion,memoryChecks="checked",vectorization="scalar",loopFusion=true,preciseDomains=false,allowScalar=false}={}){
+  const program=validateNativeProgram(input),fn=program.functions.find(f=>f.name===name);
+  if(!fn)_r13g2_fail("unknown function "+name);
+  if(!allowScalar&&!fn.parameters.some(p=>collection(p.type)))_r13g2_fail("expected a collection or text parameter");
+  if(!["int","bool","ints"].includes(fn.resultType))_r13g2_fail("result is not a scalar or an owned integer collection");
+  if(fn.resultType==="ints"&&fn.parameters.find(p=>collection(p.type)).type!=="ints")
+    _r13g2_fail("the first region must be the owned integer result");
+  const byName=new Map(program.functions.map(f=>[f.name,f])),reachable=new Set(),todo=[name];
+  let text=false;
+  while(todo.length){
+    const id=todo.pop();if(reachable.has(id))continue;
+    const f=byName.get(id);reachable.add(id);
+    if(f!==fn&&f.requires.length)_r13g2_fail("callee preconditions need a checked physical call");
+    if(f.resultType==="text"||!["int","bool","ints"].includes(f.resultType))_r13g2_fail("unsupported physical result type");
+    text||=f.parameters.some(p=>p.type==="text");
+    todo.push(...nativeDependencies(f));
+  }
+  kind??=text?"u16":"s32";
+  if(!Object.hasOwn(formats,kind))_r13g2_fail("unknown region representation");
+  if(text&&kind!=="u16")_r13g2_fail("UTF-16 text views require u16 representation");
+  if(entryDomains!==undefined&&(entryDomains===null||typeof entryDomains!=="object"||Array.isArray(entryDomains)))
+    _r13g2_fail("expected scalar entry domains");
+  if(typeof preciseDomains!=="boolean")_r13g2_fail("invalid precise domain selection");
+  if(typeof registerAllocation!=="boolean")_r13g2_fail("invalid register allocation selection");
+  if(cryptoAcceleration!=="auto"&&cryptoAcceleration!=="scalar")_r13g2_fail("invalid crypto acceleration selection");
+  const width=formats[kind];
+  if(resident!==undefined){
+    if(!resident||typeof resident!=="object"||Object.keys(resident).join(",")!=="capacityBytes"||
+       !Number.isSafeInteger(resident.capacityBytes)||resident.capacityBytes<0||resident.capacityBytes>0xffffffff)
+      _r13g2_fail("invalid resident arena capacity");
+    resident={capacityBytes:resident.capacityBytes};
+  }
+  if(recordExtent!==undefined&&(!Number.isSafeInteger(recordExtent)||recordExtent<0||recordExtent>Math.floor(0xffffffff/width)))
+    _r13g2_fail("invalid fixed record extent");
+  if(!Number.isSafeInteger(minimumRecords)||minimumRecords<0||minimumRecords>Math.floor(0xffffffff/width)||
+    recordExtent!==undefined&&minimumRecords>recordExtent)_r13g2_fail("invalid minimum record count");
+  if(typeof zeroOwned!=="boolean"||zeroOwned&&fn.resultType!=="ints")_r13g2_fail("invalid zero-owned region projection");
+  if(outputSlice!==undefined){
+    if(kind!=="s32"||fn.resultType!=="ints"||!outputSlice||typeof outputSlice!=="object"||
+      Object.keys(outputSlice).sort().join(",")!=="lengthWord,startWord,statusWord,successValue"||
+      [outputSlice.statusWord,outputSlice.startWord,outputSlice.lengthWord].some(v=>!Number.isInteger(v)||v<0||v>0x1ffffffd)||
+      new Set([outputSlice.statusWord,outputSlice.startWord,outputSlice.lengthWord]).size!==3||
+      !Number.isInteger(outputSlice.successValue)||outputSlice.successValue<0||outputSlice.successValue>0x7fffffff)
+      _r13g2_fail("invalid compact byte projection");
+    outputSlice={...outputSlice,minimumBytes:4*(1+Math.max(outputSlice.statusWord,outputSlice.startWord,outputSlice.lengthWord))};
+  }
+  if(outputSpan!==undefined){
+    if(outputSlice!==undefined||kind!=="u32"||fn.resultType!=="ints"||!outputSpan||typeof outputSpan!=="object"||
+      Object.keys(outputSpan).sort().join(",")!=="lengthWord,startWord,statusWord,successValue"||
+      [outputSpan.statusWord,outputSpan.startWord,outputSpan.lengthWord].some(v=>!Number.isInteger(v)||v<0||v>0x1ffffffd)||
+      new Set([outputSpan.statusWord,outputSpan.startWord,outputSpan.lengthWord]).size!==3||
+      !Number.isInteger(outputSpan.successValue)||outputSpan.successValue<0||outputSpan.successValue>0xffffffff)
+      _r13g2_fail("invalid packed byte span projection");
+    outputSpan={...outputSpan,minimumBytes:4*(1+Math.max(outputSpan.statusWord,outputSpan.startWord,outputSpan.lengthWord))};
+  }
+  const regionParameters=program.functions.filter(f=>reachable.has(f.name)).flatMap(f=>f.parameters).filter(p=>collection(p.type));
+  const textRegions=regionParameters.length>0&&regionParameters.every(p=>p.type==="text");
+  const literal=n=>({op:"literal",type:"int",value:String(n)});
+  function project(roots){
+    // The GS record compiler already has native UTF-16 region operations,
+    // including counted equality, concatenation and slices. Preserve the
+    // canonical text type for text-only region programs instead of
+    // translating every expression into a second integer-sequence dialect.
+    if(textRegions)return roots;
+    return mapNativeExpressionGraph(roots,(e,args)=>{
+      if(e.op==="text_len")return {op:"ints_len",type:"int",args};
+      if(e.op==="text_at")return {op:"ints_get",type:"int",args:[...args,literal(-1)]};
+      if(e.type==="text"&&e.op!=="var")_r13g2_fail("text construction requires a variable-length region");
+      if(e.op==="fold"&&e.args[0]?.type==="text")_r13g2_fail("text fold needs an explicit counted region projection");
+      return {...e,type:projectType(e.type),...(args?{args}:{})};
+    });
+  }
+  const declarations=program.functions.filter(f=>reachable.has(f.name)).map(f=>({
+    name:f.name,parameters:f.parameters.map(p=>({name:p.name,type:textRegions?p.type:projectType(p.type)})),
+    resultType:f.resultType,requires:[],ensures:[],body:project([f.body])[0]
+  }));
+  let guardName;
+  if(fn.requires.length){
+    guardName="gs_region_admission";while(byName.has(guardName))guardName+="_";
+    const predicate=project(fn.requires).reduce((a,b)=>({op:"and",type:"bool",args:[a,b]}));
+    declarations.push({name:guardName,parameters:declarations.find(f=>f.name===name).parameters,
+      resultType:"bool",requires:[],ensures:[],body:predicate});
+  }
+  const projected=validateNativeProgram({schema:program.schema,functions:declarations});
+  const regions=fn.parameters.filter(p=>collection(p.type)),scalars=fn.parameters.filter(p=>scalar.has(p.type));
+  const domains=Object.fromEntries(scalars.filter(p=>p.type==="int").map(p=>[p.name,
+    entryDomains?.[p.name]??[-9007199254740991,9007199254740991]]));
+  for(const key of Object.keys(entryDomains??{}))if(!Object.hasOwn(domains,key))_r13g2_fail("unknown scalar domain "+key);
+  // Normalize domain endpoints into decimal strings; both compiler and
+  // replay receive precisely the same admitted mathematical interval.
+  for(const [key,value] of Object.entries(domains)){
+    if(!Array.isArray(value)||value.length!==2)_r13g2_fail("invalid domain for "+key);
+    domains[key]=value.map(v=>{
+      if(typeof v==="number"&&!Number.isSafeInteger(v)||typeof v!=="number"&&typeof v!=="bigint"&&(typeof v!=="string"||!/^[-+]?\\d+$/.test(v)))_r13g2_fail("invalid exact domain endpoint for "+key);
+      return String(BigInt(v));
+    });
+  }
+  const options={fields:[{base:0,stride:width,offset:0,kind}],entries:[...(guardName?[guardName]:[]),name],
+    relocatable:true,multiRegion:true,entryDomains:{[name]:domains,...(guardName?{[guardName]:domains}:{})},registerAllocation,cryptoAcceleration,memoryChecks,vectorization,loopFusion,minimumRecords,...(preciseDomains?{preciseDomains:true}:{}),
+    ...(recordExtent===undefined?{}:{minimumRecords:recordExtent,maximumRecords:recordExtent})};
+  const scalarKernel=compileNativeRecordBuffer(projected,{...options,target:"x86_64-sysv"}),
+    kernel=projectNativeRecordCrypto(program,fn,scalarKernel,{kind,recordExtent,cryptoAcceleration,domains});
+  const headerBytes=(regions.length+scalars.length)*8,vectorBytes=(regions.length*2+scalars.length)*8;
+  const responseOffset=Math.ceil((headerBytes+vectorBytes)/16)*16;
+  // The last, immutable input may be a borrowed file region. The
+  // private arena owns all earlier regions; the file replaces only the
+  // page-aligned suffix of that reserved address range.
+  let mapped;
+  if(fileRegion!==undefined){
+    if(!resident||regions.length<2||kind==="safe64"||!fileRegion||typeof fileRegion!=="object")
+      _r13g2_fail("invalid borrowed file region");
+    const ownedPages=Math.ceil(resident.capacityBytes/4096)*4096;
+    if(fileRegion.dynamic===true&&Object.keys(fileRegion).length===1){
+      if(recordExtent!==undefined||ownedPages>=0xffffffff-4096)
+        _r13g2_fail("invalid dynamic file region capacity");
+      const boot=responseOffset+16;
+      mapped={dynamic:true,ownedPages,bootBytes:16,bootOffset:boot,recordsAt:boot+8,mapOffsetAt:boot+16,
+        mapBytesAt:boot+24,baseAt:boot+32,arenaAt:boot+40,endAt:boot+48,statOffset:boot+56};
+    }else{
+    if(Object.keys(fileRegion).sort().join(",")!=="offset,records"||
+      !Number.isSafeInteger(fileRegion.offset)||fileRegion.offset<0||
+      !Number.isSafeInteger(fileRegion.records)||fileRegion.records<1||
+      fileRegion.records>Math.floor(0xffffffff/width))
+      _r13g2_fail("invalid borrowed file region");
+    const {offset,records}=fileRegion,mapOffset=Math.floor(offset/4096)*4096,delta=offset-mapOffset,
+      mapBytes=delta+records*width,
+      base=ownedPages+delta,arenaBytes=ownedPages+mapBytes,end=offset+records*width;
+    if(!Number.isSafeInteger(end)||arenaBytes>0xffffffff||
+      recordExtent!==undefined&&recordExtent!==records)
+      _r13g2_fail("borrowed file region exceeds address domain");
+    mapped={offset,records,mapOffset,mapBytes,ownedPages,base,arenaBytes,end,statOffset:responseOffset+16};
+    }
+  }
+  const frameBytes=responseOffset+(resident===undefined?0:16)+(mapped?(mapped.dynamic?208:144):0);
+  if(!Number.isSafeInteger(frameBytes)||frameBytes>0x7ffffff0)_r13g2_fail("entry frame exceeds machine displacement");
+  return {program,fn,projected,guardName,regions,scalars,kind,width,domains,options,kernel,headerBytes,vectorBytes,frameBytes,outputSlice,outputSpan,zeroOwned,recordExtent,cryptoAcceleration,resident,responseOffset,mapped};
 }

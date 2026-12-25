@@ -10,10 +10,10 @@ import {deflateRawSync,inflateRawSync} from "node:zlib";
 import {hashObject} from "./snapshot.mjs";
 import {emptyNativePostingGroup,createNativeMemoryPostings,nativeMemorySelectionDomains,
   nativeMemorySelectionKeys,nativeMemorySelectionKey,validateNativeMemorySummary} from "./native-agent-memory.mjs";
-import {nativeVerifiedBlockBytes,readNativeVerifiedBlock} from "./native-journal-pack.mjs";
+import {nativeVerifiedBlockBytes,readNativeVerifiedBlock} from "./native-journal.mjs";
 import {createNativeIndexSearchWindow,openNativeMappedIndexSearch} from "./native-index-search.mjs";
 import {nativeObjectPageSize,nativeObjectRecordStream,writeNativeObjectRecordStream,readNativeObjectRecordStream,
-  readVerifiedNativeObjectPage,openNativeObjectPageDirectory} from "./native-journal-object-pages.mjs";
+  readVerifiedNativeObjectPage,openNativeObjectPageDirectory} from "./native-journal.mjs";
 
 const hash=value=>typeof value==="string"&&/^[a-f0-9]{64}$/.test(value);
 const natural=value=>Number.isSafeInteger(value)&&value>=0;

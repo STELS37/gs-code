@@ -9,7 +9,7 @@ import {
   verifyNativeProject
 } from "../src/native-unified.mjs";
 import {UnifiedProofCache} from "../src/native-unified.mjs";
-import {repairNativeComposeSource} from "../src/native-compose-repair.mjs";
+import {repairNativeComposeSource} from "../src/native-unified.mjs";
 
 const EXAMPLES=path.resolve(process.cwd(),"examples");
 

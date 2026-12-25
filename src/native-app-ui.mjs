@@ -11,9 +11,9 @@ import { planNativeRasterResolution, interactiveRasterMemoryBudget } from '/nati
 import { createNativeAffineMatrix } from './native-affine.mjs';
 import { createNativeMaterial, hasNativeMaterial } from './native-material.mjs';
 import { createInterface } from 'node:readline';
-import { nativeCollectionKeys, validNativeKey, nativePresentationDemandPlan, nativeOccurrenceSlots } from './native-app-client.mjs';
+import { nativeCollectionKeys, validNativeKey, nativePresentationDemandPlan, nativeOccurrenceSlots } from './native-http.mjs';
 import { nativeSequenceElementType, nativeRecordFields, nativeChoiceCases, nativeCaseType } from './native-values.mjs';
-import { immutableNativeWire } from './native-sequence-delta.mjs';
+import { immutableNativeWire } from './native-sequence-demand.mjs';
 
 // Browser target for the portable GS presentation graph. Business semantics
 // and argument types are supplied by the application contract.

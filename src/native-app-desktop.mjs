@@ -5,7 +5,7 @@ import {createInterface} from "node:readline";
 import {fileURLToPath} from "node:url";
 import {createNativeLocalAppSession} from "./native-app-ui.mjs";
 import {classifyNativeApplicationError} from "./native-application.mjs";
-import {createNativeRasterBridge} from "./native-raster-bridge.mjs";
+import {createNativeRasterBridge} from "./native-raster.mjs";
 const schema="gs-code/native-renderer-v1";
 const object=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
 const exact=(x,keys)=>object(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));

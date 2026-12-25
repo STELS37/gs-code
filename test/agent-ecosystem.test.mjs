@@ -5,13 +5,13 @@ import {tmpdir} from "node:os";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {execFileSync} from "node:child_process";
-import {Client} from "./helpers/mcp-elf-client.mjs";
-import {StdioClientTransport} from "./helpers/mcp-elf-client.mjs";
+import {Client} from "../src/zero-dep-mcp-client.mjs";
+import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 import {ecosystemGuide,guideInstruction} from "../src/cli.mjs";
 import {vision,renderVision} from "../src/cli.mjs";
 import {hashObject} from "../src/snapshot.mjs";
 import {openEvolutionStore} from "../src/evolution.mjs";
-import {openNativeStateStore} from "../src/native-state-store.mjs";
+import {openNativeStateStore} from "../src/native-state.mjs";
 
 const root=fileURLToPath(new URL("../",import.meta.url)),entry=path.join(root,"src/mcp-stdio.mjs"),cli=path.join(root,"src/cli.mjs");
 const source=["f","g","h"].map(n=>"fn "+n+"(x:int) -> int ensures result >= x = x+0;").join("\n");

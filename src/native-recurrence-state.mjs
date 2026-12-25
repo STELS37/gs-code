@@ -1,6 +1,6 @@
 import { createNativeIntegerBasis, isNativeArithmeticRegion } from './native-polynomial.mjs';
 import { mapNativeExpressionGraph, shareNativeExpressionRoots } from './native-expression-graph.mjs';
-import { sameTerms, termExpression, reduceRecurrenceScale, additivePolynomialRecurrence, recurrencePolynomialTerms } from './native-recurrence.mjs';
+import { sameTerms, termExpression, reduceRecurrenceScale, additivePolynomialRecurrence, recurrencePolynomialTerms } from './native-recurrence-scaled.mjs';
 import { hashObject } from './snapshot.mjs';
 import { extractEventRecurrence, executeEventRecurrence } from './native-recurrence-event.mjs';
 

@@ -8,7 +8,7 @@ import {createNativeApplication} from "../src/native-application.mjs";
 import {createNativeHttpServer} from "../src/native-http.mjs";
 import {compileNativeState,compileVerifiedNativeState,describeNativeState,nativeStateInitial} from "../src/native-state.mjs";
 import {parseNativeStateSource} from "../src/native-language.mjs";
-import {openNativeStateStore} from "../src/native-state-store.mjs";
+import {openNativeStateStore} from "../src/native-state.mjs";
 import {execFile,execFileSync} from "node:child_process";
 import {promisify} from "node:util";
 import {fileURLToPath} from "node:url";

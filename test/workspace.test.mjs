@@ -8,7 +8,7 @@ import {analyze,impact} from "../src/graph.mjs";
 import {compare,context} from "../src/change.mjs";
 import {traceFlow} from "../src/change.mjs";
 import {assertSnapshot,hashObject} from "../src/snapshot.mjs";
-import {interfaceFindings,resolveHttpInterfaces} from "../src/interfaces.mjs";
+import {interfaceFindings,resolveHttpInterfaces} from "../src/snapshot.mjs";
 
 const example=fileURLToPath(new URL("../examples/http-wallet/",import.meta.url));
 const json=f=>JSON.parse(readFileSync(f,"utf8"));

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync,readdirSync} from "node:fs";
-import {lexNative} from "../src/native-lexer.mjs";
+import {lexNative} from "../src/native-parser-graph.mjs";
 
 // Independent specification of the existing lexical language. This is a test
 // oracle, not a second implementation used by the compiler.
@@ -78,7 +78,7 @@ test("Unicode source views tokenize original scalars and preserve literal data a
 });
 
 test("GS scalar identifier predicate agrees with independent XID admission",async()=>{
-  const {nativeUnicodeIdentifier,nativeUnicodeIdentifierClass}=await import("../src/native-lexer.mjs");
+  const {nativeUnicodeIdentifier,nativeUnicodeIdentifierClass}=await import("../src/native-parser-graph.mjs");
   const {nativeFunctions:kernel}=await import("../scripts/legacy-archive/generated/native-unicode.mjs");
   const reference=value=>{
     let first=true;
@@ -106,7 +106,7 @@ test("GS scalar identifier predicate agrees with independent XID admission",asyn
 
 test("GS Unicode canonical key encoder preserves the portable historical ABI",async()=>{
   const {nativeFunctions:kernel}=await import("../scripts/legacy-archive/generated/native-unicode.mjs");
-  const {nativeUnicodeIdentifierKey}=await import("../src/native-lexer.mjs");
+  const {nativeUnicodeIdentifierKey}=await import("../src/native-parser-graph.mjs");
   const points=[0,1,15,16,127,128,255,256,4095,4096,65535,65536,0x10ffff];
   let seed=20261215;
   for(let i=0;i<10000;i++){
@@ -119,7 +119,7 @@ test("GS Unicode canonical key encoder preserves the portable historical ABI",as
 });
 
 test("incremental lexical observations preserve exact tokens and first diagnostics across edits",async()=>{
-  const {lexNative,lexNativeRevision}=await import("../src/native-lexer.mjs");
+  const {lexNative,lexNativeRevision}=await import("../src/native-parser-graph.mjs");
   const base='// header 😀\nfn f(x:int)->text="hello;𐐀"; fn g(x:int)->int=x+1;\nfn h(x:int)->int=x+2; // tail';
   const samples=["","a","1",";","//","\"","\\","\\\"","\n"," ","𐐀","中","😀","\ud800",".","-","->","=","==","&&","/*"];
   let seed=20261215;

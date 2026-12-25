@@ -3,9 +3,9 @@
 // the publication journal can recover it without consulting those files.
 import {readFileSync,realpathSync} from "node:fs";
 import path from "node:path";
-import {lexNative} from "./native-lexer.mjs";
+import {lexNative} from "./native-parser-graph.mjs";
 import {parseNativeCompositionSource} from "./native-language.mjs";
-import {linkNativeApplicationComposition} from "./native-application-composition.mjs";
+import {linkNativeApplicationComposition} from "./native-projection.mjs";
 
 export function readNativeApplicationSource(file){
   const active=new Set(),captured=new Map();

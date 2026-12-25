@@ -3,7 +3,7 @@
 // recurrences; the last coordinate is the constant 1, not mutable state.
 import {normalizeStateCoordinates} from "./native-recurrence-state.mjs";
 import {isNativeArithmeticRegion} from "./native-polynomial.mjs";
-import {sameTerms} from "./native-recurrence.mjs";
+import {sameTerms} from "./native-recurrence-scaled.mjs";
 import {hashObject} from "./snapshot.mjs";
 import {evaluateExactMatrixRows,applyExactMatrix,multiplyExactMatrices,identityExactMatrix,powerExactMatrix} from "./native-recurrence-state.mjs";
 

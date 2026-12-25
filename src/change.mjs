@@ -1,7 +1,7 @@
 import path from "node:path";
 import { assertSnapshot, flowChanges, flowChangesFromRecords } from './snapshot.mjs';
-import { traverse, affectedNodes, createImpactIndex } from './contracts.mjs';
-import { interfaceContext, interfaceChanges } from './interfaces.mjs';
+import { traverse, affectedNodes, createImpactIndex } from './snapshot.mjs';
+import { interfaceContext, interfaceChanges } from './snapshot.mjs';
 
 // Versioned semantic snapshot comparison. Graph observations are not proofs.
 

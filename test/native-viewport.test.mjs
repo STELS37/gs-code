@@ -117,7 +117,7 @@ test("visual review verifies the demanded keys from the typed snapshot without e
 });
 
 test("resident membership shares exact leaf facts and preserves first occurrences across sparse revisions",async()=>{
-  const {createNativeResidentMembership}=await import("../src/native-chunk-membership.mjs");
+  const {createNativeResidentMembership}=await import("../src/native-sequence-demand.mjs");
   const {persistentNativeSequence,nativeSequenceSplices}=await import("../src/native-persistent-sequence.mjs");
   const n=32768,resident=createNativeResidentMembership(),flat=Array.from({length:n},(_,i)=>BigInt(i));
   const sorted=persistentNativeSequence(flat);
@@ -194,7 +194,7 @@ test("cold native renderer uses pinned bounded windows, not full snapshots, acro
 });
 
 test("full browser replicas expose bounded windows without materializing complete membership",async()=>{
-  const {createNativeAppReplica}=await import("../src/native-app-client.mjs");
+  const {createNativeAppReplica}=await import("../src/native-http.mjs");
   const n=32768,values=Array.from({length:n},(_,i)=>String(i)),app=await createNativeApplication({
     model,storePath:":memory:",initialState:init(values),solver:"native"
   });

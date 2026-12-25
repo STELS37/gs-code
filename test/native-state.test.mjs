@@ -9,7 +9,7 @@ import {DatabaseSync} from "node:sqlite";
 import {Client} from "../src/zero-dep-mcp-client.mjs";
 import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 import {compileNativeState,compileVerifiedNativeState,verifyNativeState,stepNativeState,batchNativeState,planNativeStateBatch,createNativeStateSession} from "../src/native-state.mjs";
-import {openNativeStateStore} from "../src/native-state-store.mjs";
+import {openNativeStateStore} from "../src/native-state.mjs";
 
 const fixture=fileURLToPath(new URL("../examples/native-ledger-state.json",import.meta.url));
 const entry=fileURLToPath(new URL("../src/mcp-stdio.mjs",import.meta.url));
@@ -620,7 +620,7 @@ test("MCP scoped state access shares the compiler authority and receipt boundary
     'import {readFileSync} from "node:fs";',
     'import {serveZeroDepCompatStdio as serveStdio} from '+JSON.stringify(new URL("../src/mcp-stdio.mjs",import.meta.url).href)+';',
     'import {compileNativeState} from '+JSON.stringify(new URL("../src/native-state.mjs",import.meta.url).href)+';',
-    'import {openNativeStateStore} from '+JSON.stringify(new URL("../src/native-state-store.mjs",import.meta.url).href)+';',
+    'import {openNativeStateStore} from '+JSON.stringify(new URL("../src/native-state.mjs",import.meta.url).href)+';',
     'import {createNativeStateMcpServer} from '+JSON.stringify(new URL("../src/native-state.mjs",import.meta.url).href)+';',
     'const model=compileNativeState(readFileSync('+JSON.stringify(fixture)+',"utf8"));',
     'const store=openNativeStateStore('+JSON.stringify(file)+',model);',

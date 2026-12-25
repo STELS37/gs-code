@@ -10,9 +10,9 @@ import {createSnapshot,createSnapshotArena,assertSnapshot,snapshotBlockDirectory
 import {snapshotMerkleIdentity,snapshotMerkleDirectory,verifySnapshotMerkleBlock,snapshotMerkleSchema} from "../src/engine.mjs";
 import {openSnapshotStore} from "../src/snapshot-store.mjs";
 import {engine} from "../src/graph.mjs";
-import {createAgentSession} from "../src/agent-session.mjs";
-import {Client} from "./helpers/mcp-elf-client.mjs";
-import {StdioClientTransport} from "./helpers/mcp-elf-client.mjs";
+import {createAgentSession} from "../src/cli.mjs";
+import {Client} from "../src/zero-dep-mcp-client.mjs";
+import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 const body=(count=12000)=>({schema:"gs-code/graph-v1",producer:{id:"fixture",version:"1"},
   capabilities:[],inputs:[],nodes:Array.from({length:count},(_,i)=>({id:"n"+String(i).padStart(8,"0"),category:"function",
     name:"f"+i,file:"fixture.ts",start:i,end:i+1,range:{start:i,end:i+1}})),

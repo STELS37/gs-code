@@ -5,7 +5,7 @@ import {createEngine} from "./engine.mjs";
 import {typescriptProvider} from "./adapters/typescript.mjs";
 import {pythonProvider} from "./adapters/python.mjs";
 import {assertSnapshot} from "./snapshot.mjs";
-import {affectedNodes} from "./contracts.mjs";
+import {affectedNodes} from "./snapshot.mjs";
 import {flowImpact} from "./snapshot.mjs";
 const sorted=xs=>[...new Set(xs)].sort();
 // Consolidated zero-libc ELF64 (snapshot-fragment-zero-libc/gs_snapshot_fragment.elf) replaces src/impact.mjs.

@@ -12,7 +12,7 @@ import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mj
 import {bootstrapTargets,emitBootstrapTarget} from "../src/selfhost/bootstrap-targets.mjs";
 import {kernelHex} from "../scripts/legacy-archive/generated/native-aes-gcm.mjs";
 import {nativeAes256GcmSeal as seal,nativeAes256GcmOpen as open} from "../src/native-crypto.mjs";
-import {openNativeBinaryStore} from "../src/native-binary-store.mjs";
+import {openNativeBinaryStore} from "../src/native-deployment.mjs";
 
 const source=readFileSync(new URL("../src/selfhost/aes-gcm.gs",import.meta.url),"utf8");
 const native=process.platform==="linux"&&process.arch==="x64";

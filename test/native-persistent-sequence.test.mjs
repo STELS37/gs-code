@@ -4,7 +4,7 @@ import {persistentNativeSequence,isNativePersistentSequence,nativeSequenceSet,na
 import {nativeEqual,encodeNativeValue} from "../src/native-values.mjs";
 import {nativeArguments,runNativeProgram,compileNative,evaluateNative} from "../src/native-language.mjs";
 import {emitNativeModule} from "../src/native-codegen.mjs";
-import {planNativeSequenceDelta,applyNativeSequenceDelta} from "../src/native-sequence-delta.mjs";
+import {planNativeSequenceDelta,applyNativeSequenceDelta} from "../src/native-sequence-demand.mjs";
 import {compileNativeApplicationModel,createNativeProjection} from "../src/native-projection.mjs";
 import {batchNativeState,establishNativeState,prepareNativeStateRequest} from "../src/native-state.mjs";
 const initial=Array.from({length:10000},(_,i)=>BigInt(i));
@@ -188,7 +188,7 @@ test("multi-splice copies each surviving flat cell at most once and preserves or
 
 test("maximum-length immutable sequences admit valid simultaneous insertion and removal without transient overflow",async()=>{
   const {lazyNativeSequence,nativeSequenceSplices}=await import("../src/native-persistent-sequence.mjs");
-  const {validateNativeSequenceDelta}=await import("../src/native-sequence-delta.mjs");
+  const {validateNativeSequenceDelta}=await import("../src/native-sequence-demand.mjs");
   const n=4294967295;let read=0;
   const base=lazyNativeSequence(n,(start,length)=>{read+=length;return Array.from({length},(_,i)=>BigInt(start+i));});
   for(const edits of [[[0,0,["-9"]],[n-1,1,[]]],[[0,1,[]],[n,0,["-7"]]]]){

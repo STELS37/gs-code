@@ -7,7 +7,7 @@ import {createNativeTensorGGMLWeights,packedNativeTensorMatmul} from "../src/nat
 import {createNativeResourcePool} from "../src/native-resources.mjs";
 import {availableParallelism} from "node:os";
 import {createNativeWorkCoordinator} from "../src/native-work.mjs";
-import {createNativeMatrixPrefetch} from "../src/native-tensor-gguf.mjs";
+import {createNativeMatrixPrefetch} from "../src/native-tensor-qwen4.mjs";
 test("lookahead schedules only future stages, awaits their data and drains all batches",async()=>{
   const events=[],open=new Set();
   function* program(){try{for(let i=0;i<4;i++){yield i;events.push("run"+i);}return 42;}finally{events.push("return");}}

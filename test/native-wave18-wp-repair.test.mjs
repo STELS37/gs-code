@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { compileNative } from "../src/native-language.mjs";
 import { createNativeVerifier } from "../src/native-proof.mjs";
-import { repairNativePurePreconditions } from "../src/native-pure-repair.mjs";
-import { repairNativeStateSource } from "../src/native-state-repair.mjs";
+import { repairNativePurePreconditions } from "../src/native-diagnostics.mjs";
+import { repairNativeStateSource } from "../src/native-unified.mjs";
 import { diagnoseAnyNativeSource } from "../src/native-unified.mjs";
 
 test("wave18: 3-hop bottom-up call-chain propagation with linear shift simplification", async () => {

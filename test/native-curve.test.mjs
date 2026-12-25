@@ -7,7 +7,7 @@ import {createNativeVerifier} from "../src/native-proof.mjs";
 import {emitNativeModule} from "../src/native-codegen.mjs";
 import {curveKernelHash,flattenNativeCubic,projectNativeCurve} from "../src/native-curve.mjs";
 import {createNativeRasterSurface} from "../src/native-raster.mjs";
-import {createNativeRasterScene,needsNativeRasterScene} from "../src/native-raster-bridge.mjs";
+import {createNativeRasterScene,needsNativeRasterScene} from "../src/native-raster.mjs";
 import {createNativeApplication} from "../src/native-application.mjs";
 import {createNativeLocalAppSession} from "../src/native-app-ui.mjs";
 import {createNativeRendererProtocol} from "../src/native-app-desktop.mjs";

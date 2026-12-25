@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {prioritizeTests} from "../src/agent-session.mjs";
+import {prioritizeTests} from "../src/cli.mjs";
 
 const graph=(hash,nodes)=>({snapshotHash:hash,nodes,inputs:[...new Set(nodes.map(n=>n.file))].map(file=>({kind:"source",file}))});
 const node=(id,file,name,ordinal=0)=>({id,file,name,ordinal,category:"function"});

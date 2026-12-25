@@ -7,8 +7,8 @@ import {compileNative,runNativeProgram,nativeIntegerResultBound,evaluateNative,v
 import {renderNativeDeclaration} from "../src/native-source.mjs";
 import {emitNativeModule} from "../src/native-codegen.mjs";
 import {encodeNativeExpressionGraph,nativeExpressionGraphStats} from "../src/native-expression-graph.mjs";
-import {Client} from "./helpers/mcp-elf-client.mjs";
-import {StdioClientTransport} from "./helpers/mcp-elf-client.mjs";
+import {Client} from "../src/zero-dep-mcp-client.mjs";
+import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 import {fileURLToPath} from "node:url";
 import {mkdtempSync,writeFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";

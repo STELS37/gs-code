@@ -8,7 +8,7 @@ import net from "node:net";
 import {once} from "node:events";
 import {setTimeout as delay} from "node:timers/promises";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
-import {compileNativeLinuxRegions} from "../src/native-machine-linux-regions.mjs";
+import {compileNativeLinuxRegions} from "../src/native-machine-linux.mjs";
 import {compileNativeLinuxHttp,verifyNativeLinuxHttp,nativeHttpRuntimeSource} from "../src/native-machine-linux-http.mjs";
 
 const linux=process.platform==="linux"&&process.arch==="x64";

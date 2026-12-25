@@ -1,17 +1,17 @@
 import { validateNativeProgram, nativeFunctionTotal, nativeArguments, evaluateNative, nativeDependencies } from './native-language.mjs';
 import { nativeRecordFields, nativeSequenceElementType, isNativeGenericSequenceType, nativeWordPrimitives, nativeChoiceCases, nativeCollectionStorage, nativeSequenceValue, variant } from './native-values.mjs';
 import { nativeDefaultExpression } from './native-constructive.mjs';
-import { typedRecordCoordinate, typedRecordCoordinates } from './native-exact-layout.mjs';
 import { nativeSequenceBuilderPlan } from './native-owned-sequence.mjs';
 import { canonical } from './snapshot.mjs';
 import { shareNativeExpressionRoots, mapNativeExpressionGraph, nativeExpressionObjectHash } from './native-expression-graph.mjs';
 import { nativeLazyOperators } from './native-semantics.mjs';
-import { compileRecordMachine } from './native-record-machine.mjs';
-import { projectNativeRecordInternalVector } from './native-record-vector-machine.mjs';
+import { projectNativeRecordInternalVector, nativeVectorContextProbe } from './native-record-vector-machine.mjs';
 import { nativeFunctions as storageLaws } from '../scripts/legacy-archive/generated/native-storage.mjs';
 import { createHash } from 'node:crypto';
 import { nativeFunctions as gs, semanticHash as templateHash } from '../scripts/legacy-archive/generated/native-x86-crypto.mjs';
 import { createLinuxTemplateLinker } from './native-machine-linux.mjs';
+import { hasFixedCoordinates, coordinates, pathKey } from './native-machine-domain.mjs';
+import { x86Immediate as imm, machineControlStorage, machineParallelMoves } from './native-machine.mjs';
 
 // Exact integer GS over a uniquely owned, packed record region.
 // Scalar reads see the original immutable value. For a state-producing
@@ -256,7 +256,6 @@ export function nativeOwnedScalarCut(fn){return nativeOwnedVersionCut(fn);}
 // observations use the same exact guarded captures as scalar consumers.
 export function nativeOwnedStateCut(fn){return nativeOwnedVersionCut(fn,true);}
 // Preserve the record compiler API while all physical projections share the same coordinates.
-export {typedRecordCoordinate,typedRecordCoordinates};
 function defaultTypedLayout(coordinates){
   let offset=0,alignment=1;
   const fields=coordinates.map(({type,maxTag,codeUnit,spanRole,padding})=>{
@@ -2729,4 +2728,837 @@ export function projectNativeRecordInternalCrypto(program,fn,argumentReps){
     identity:{function:fn.name,algorithm:"sha256",
     closureHash:gs.crypto_sha_range_identity(),features:["ssse3","sha"],argumentReps:reps,
     dispatch:"cpuid-with-canonical-scalar-fallback",bytes:bytes.length}};
+}
+
+// --- Merged from src/native-record-buffer.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R13) ---
+// One recursive physical layout for exact native values. Fixed products
+// retain the canonical coordinate ABI; variable children add counted
+// regions, not a second language type or an encoded text representation.
+
+const _r13g1_fail=m=>{throw Error("GS exact layout: "+m);};
+// A physical capacity miss is not a mathematical admission failure.
+// The resident executor may safely choose another admitted layout.
+export class ExactArenaCapacityError extends RangeError {
+  constructor(message){super(message);this.name="ExactArenaCapacityError";}
+}
+const scalar=t=>t==="int"||t==="bool";
+export const magnitudeBits=n=>{n=BigInt(n??0);return n===0n?0:(n<0n?-n:n).toString(2).length;};
+export const exactLimbCount=bits=>Math.max(1,Math.ceil(bits/16));
+export const own=(v,k)=>v&&Object.hasOwn(v,k)?v[k]:undefined;
+export function physicalExtent(n){
+  if(!Number.isSafeInteger(n)||n<0||n>2147483648)_r13g1_fail("collection exceeds the packed byte address domain");
+  return n;
+}
+export function exactValueType(type){
+  if(hasFixedCoordinates(type)||type==="text")return true;
+  const element=nativeSequenceElementType(type);
+  if(element)return exactValueType(element);
+  const fields=nativeRecordFields(type)??nativeChoiceCases(type);
+  return !!fields&&fields.every(f=>exactValueType(f.type));
+}
+export function exactSequenceElement(type){
+  const e=type==="text"?"int":nativeSequenceElementType(type);
+  return e&&exactValueType(e)?e:undefined;
+}
+export function fixedExactShape(type,widths){
+  let words=0;
+  const rows=coordinates(type).map((c,i)=>{
+    const bits=c.maxTag!==undefined?magnitudeBits(c.maxTag):c.type==="bool"?1:widths[i];
+    if(!Number.isSafeInteger(bits)||bits<0)_r13g1_fail("invalid coordinate bit capacity");
+    const limbs=exactLimbCount(bits),v={...c,bits,limbs,words:limbs+1,offset:words};
+    words=physicalExtent(words+v.words);return v;
+  });
+  return {type,coordinates:rows,words:Math.max(1,words)};
+}
+// A relative directory composes recursively with all existing value
+// layouts. Fixed coordinates still use their original inline ABI.
+export function compactExactInputType(type){
+  const row=nativeSequenceElementType(type);
+  return !!row&&exactValueType(row)&&!hasFixedCoordinates(row);
+}
+export function exactSequenceShape(type,element,maxCount,payloadWords,variableHeader=false){
+  if(type==="text"){
+    // UTF-16 is already a canonical unsigned 16-bit coordinate. Do
+    // not allocate a sign lane for every character in a text span.
+    element={type:"int",coordinates:[{path:[],type:"int",bits:16,limbs:1,words:1,offset:0,codeUnit:true}],words:1};
+  }
+  physicalExtent(maxCount);
+  if(payloadWords!==undefined){
+    if(!compactExactInputType(type))_r13g1_fail("compact input requires variable-coordinate elements");
+    const directoryWords=physicalExtent(2+2*(maxCount+1));
+    return {type,kind:"sequence",element,maxCount,
+      compact:{directoryWords,payloadWords:physicalExtent(payloadWords),...(variableHeader?{variableHeader:true}:{})},
+      words:physicalExtent(directoryWords+payloadWords)};
+  }
+  return {type,kind:"sequence",element,maxCount,words:physicalExtent(2+maxCount*element.words)};
+}
+// Tight upper bound on the aggregate number of elements in a
+// compact directory: every occupied row needs a two-word count.
+// Binary search solves the monotone integer capacity inequality
+// without multiplying independent maxima into a rectangular area.
+export function compactAggregateCount(shape){
+  if(!shape.compact||shape.element.kind!=="sequence"||!shape.element.element.coordinates)return;
+  const width=BigInt(shape.element.element.words),length=BigInt(shape.element.maxCount),
+    rows=BigInt(shape.maxCount),budget=BigInt(shape.compact.payloadWords);
+  if(!length||!rows)return 0;
+  let lo=0n,hi=rows*length;
+  if(hi>budget/width)hi=budget/width;
+  while(lo<hi){
+    const mid=(lo+hi+1n)/2n,headers=(mid+length-1n)/length;
+    if(mid*width+2n*headers<=budget)lo=mid;
+    else hi=mid-1n;
+  }
+  return Number(lo);
+}
+export function exactRecordShape(type,children){
+  let words=0;
+  const fields=nativeRecordFields(type).map((f,i)=>{
+    const shape=children[i],field={name:f.name,shape,offset:words};words=physicalExtent(words+shape.words);return field;
+  });
+  return {type,kind:"record",fields,words:Math.max(1,words)};
+}
+export function exactChoiceShape(type,children){
+  const cases=nativeChoiceCases(type),tag=fixedExactShape("int",[magnitudeBits(cases.length-1)]).coordinates[0],
+    tagSlot={...tag,maxTag:cases.length-1};
+  // Inactive alternatives have no mathematical storage lifetime. All
+  // alternatives borrow the same payload extent behind the exact tag.
+  return {type,kind:"choice",tag:tagSlot,cases:cases.map((c,i)=>({name:c.name,shape:children[i],offset:tag.words})),
+    words:physicalExtent(tag.words+children.reduce((n,s)=>Math.max(n,s.words),0))};
+}
+function checkSpec(spec,label){
+  if(spec!==undefined&&typeof spec!=="number"&&(!spec||typeof spec!=="object"||Array.isArray(spec)))_r13g1_fail("invalid "+label+" capacity");
+  if(typeof spec==="number"&&(!Number.isSafeInteger(spec)||spec<0))_r13g1_fail("invalid "+label+" capacity");
+}
+function shapeBuilder(type,bitSpec,countSpec,{defaultBits=64,defaultCount=64,rootSequenceBits=true,payloadWords,observed,selected}={}){
+  checkSpec(bitSpec,"bit");checkSpec(countSpec,"length");checkSpec(payloadWords,"compact payload");
+  const usedBits=new Set(),usedCounts=new Set(),usedPayloads=new Set(),
+    pathMap=payloadWords&&typeof payloadWords==="object";
+  const observeItems=(t,v)=>v===undefined?[]:t==="text"?v:nativeCollectionStorage(v);
+  function setting(spec,path,used,otherwise){
+    const key=path.join(".");used.add(key);
+    return (typeof spec==="number"?spec:own(spec,key))??otherwise;
+  }
+  function walk(t,bp,cp,root=false,values){
+    if(hasFixedCoordinates(t)){
+      return fixedExactShape(t,coordinates(t).map(c=>setting(bitSpec,[...bp,...c.path],usedBits,defaultBits)));
+    }
+    const element=exactSequenceElement(t);
+    if(element){
+      const n=setting(countSpec,cp,usedCounts,defaultCount);
+      const children=values&&function*(){for(const v of values())yield* observeItems(t,v);},
+        child=t==="text"?fixedExactShape("int",[16]):walk(element,root&&rootSequenceBits?bp:[...bp,"$item"],[...cp,"$item"],false,children),
+        key=cp.join(".");
+      let budget=pathMap?own(payloadWords,key):root?payloadWords:undefined,variableHeader=!!pathMap;
+      if(budget!==undefined)usedPayloads.add(key);
+      if(values&&compactExactInputType(t)){
+        let maxPayload=0;
+        for(const v of values()){
+          let sum=0;
+          for(const item of observeItems(t,v))sum=physicalExtent(sum+exactValueExtent(child,item));
+          maxPayload=Math.max(maxPayload,sum);
+        }
+        const directory=4+2*n,padded=2n+BigInt(n)*BigInt(child.words);
+        // Charge the full directory maximum when comparing shapes.
+        // A compact nested row uses only its actual directory words.
+        if(directory+maxPayload<=2147483648&&(padded>2147483648n||
+          4n*BigInt(directory+maxPayload)<=3n*padded)){
+          budget=maxPayload;variableHeader=true;selected[key]=budget;
+        }
+      }
+      return exactSequenceShape(t,child,n,budget,variableHeader);
+    }
+    const fields=nativeRecordFields(t);
+    if(fields)return exactRecordShape(t,fields.map(f=>walk(f.type,[...bp,f.name],[...cp,f.name],false,
+      values&&function*(){for(const v of values())yield v?.[f.name];})));
+    const cases=nativeChoiceCases(t);
+    if(cases){usedBits.add([...bp,"$tag"].join("."));return exactChoiceShape(t,cases.map(c=>walk(c.type,[...bp,"$case",c.name],[...cp,"$case",c.name],false,
+      values&&function*(){for(const v of values())yield v?.tag===c.name?v.value:undefined;})));}
+    _r13g1_fail("unsupported exact value "+t);
+  }
+  const result=walk(type,[],[],true,observed);
+  for(const [spec,used,label] of [[bitSpec,usedBits,"bit"],[countSpec,usedCounts,"length"],[payloadWords,usedPayloads,"compact payload"]])
+    if(spec&&typeof spec==="object"&&Object.keys(spec).some(k=>!used.has(k)))_r13g1_fail("unknown "+label+" capacity coordinate");
+  return result;
+}
+export const exactArgumentShape=(type,bits,lengths,payloadWords)=>{
+  if(typeof payloadWords==="number"&&!compactExactInputType(type))_r13g1_fail("unsupported compact input type");
+  return shapeBuilder(type,bits,lengths,{payloadWords});
+};
+// Observe the complete hierarchy bottom-up. At each sequence path the
+// maximum applies to that value, while the parent charges actual extents.
+export function exactCompactPlan(type,bits,lengths,value){
+  const selected=Object.create(null);
+  const shape=shapeBuilder(type,bits,lengths,{observed:()=>[value],selected});
+  const keys=Object.keys(selected);
+  // Preserve the published v3 descriptor for simple one-level inputs.
+  const legacy=keys.length===1&&keys[0]===""&&shape.element.kind==="sequence"&&shape.element.element.coordinates;
+  return {shape,capacity:keys.length?(legacy?selected[""]:selected):undefined};
+}
+export function exactDirectoryWords(shape,count){
+  return shape.compact.variableHeader?4+2*count:shape.compact.directoryWords;
+}
+export function exactValueExtent(shape,value){
+  if(shape.kind!=="sequence")return shape.words;
+  const items=value===undefined?[]:shape.type==="text"?value:nativeCollectionStorage(value);
+  if(!shape.compact)return physicalExtent(2+items.length*shape.element.words);
+  let words=exactDirectoryWords(shape,items.length);
+  for(const item of items)words=physicalExtent(words+exactValueExtent(shape.element,item));
+  return words;
+}
+// Observe aggregate actual payload independently of the rectangular
+// upper bound. This also works when the padded product cannot fit
+// the physical address domain at all.
+export function exactCompactPayload(type,bits,lengths,value){
+  if(!compactExactInputType(type))return;
+  const shape=exactArgumentShape(type,bits,lengths,0),row=shape.element;
+  let words=0;
+  for(const item of nativeCollectionStorage(value)){
+    words=physicalExtent(words+exactValueExtent(row,item));
+  }
+  return {words,directoryWords:shape.compact.directoryWords,
+    paddedWords:2n+BigInt(shape.maxCount)*BigInt(row.words)};
+}
+export const emptyExactShape=type=>shapeBuilder(type,0,0,{defaultBits:0,defaultCount:0});
+export function mergeExactShapes(type,shapes){
+  if(!shapes.length)return emptyExactShape(type);
+  if(shapes.some(s=>s.type!==type))_r13g1_fail("incompatible exact value shapes");
+  const first=JSON.stringify(shapes[0]);
+  if(shapes.every(s=>JSON.stringify(s)===first))return shapes[0];
+  if(hasFixedCoordinates(type))return fixedExactShape(type,coordinates(type).map((c,i)=>shapes.reduce((b,s)=>Math.max(b,s.coordinates[i].bits),0)));
+  if(exactSequenceElement(type))return exactSequenceShape(type,mergeExactShapes(exactSequenceElement(type),shapes.map(s=>s.element)),shapes.reduce((n,s)=>Math.max(n,s.maxCount),0));
+  if(nativeRecordFields(type))return exactRecordShape(type,nativeRecordFields(type).map((f,i)=>mergeExactShapes(f.type,shapes.map(s=>s.fields[i].shape))));
+  return exactChoiceShape(type,nativeChoiceCases(type).map((c,i)=>mergeExactShapes(c.type,shapes.map(s=>s.cases[i].shape))));
+}
+export function exactValueCapacities(type,value){
+  const bits=Object.create(null),lengths=Object.create(null),max=(map,path,n)=>{
+    const k=path.join(".");map[k]=Math.max(map[k]??0,n);
+  };
+  function visit(t,v,bp,cp,root=false){
+    if(hasFixedCoordinates(t)){
+      for(const c of coordinates(t))if(c.type==="int"&&c.maxTag===undefined)
+        max(bits,[...bp,...c.path],magnitudeBits(v===undefined?0:typedRecordCoordinate(v,t,c.path)));
+      return;
+    }
+    const element=exactSequenceElement(t);
+    if(element){
+      const n=v===undefined?0:t==="text"?v.length:nativeCollectionStorage(v).length;
+      max(lengths,cp,n);
+      if(t!=="text"){
+        const b=root?bp:[...bp,"$item"],c=[...cp,"$item"];
+        // Observe the empty type once so unselected shapes have zero
+        // capacities rather than inheriting arbitrary defaults.
+        if(!n)visit(element,undefined,b,c);
+        else for(const x of nativeCollectionStorage(v))visit(element,x,b,c);
+      }
+      return;
+    }
+    const fields=nativeRecordFields(t);
+    if(fields){for(const f of fields)visit(f.type,v?.[f.name],[...bp,f.name],[...cp,f.name]);return;}
+    for(const c of nativeChoiceCases(t))visit(c.type,v?.tag===c.name?v.value:undefined,[...bp,"$case",c.name],[...cp,"$case",c.name]);
+  }
+  visit(type,value,[],[],true);
+  return {bits:scalar(type)?bits[""]??0:bits,lengths};
+}
+export function packExactValue(shape,value,offset,writeSlot,writeCount,name){
+  if(shape.coordinates){
+    for(const c of shape.coordinates)writeSlot(c,offset+c.offset,typedRecordCoordinate(value,shape.type,c.path),name+"."+c.path.join("."));
+  }else if(shape.kind==="sequence"){
+    const items=shape.type==="text"?value:nativeCollectionStorage(value);
+    if(items.length>shape.maxCount)throw new ExactArenaCapacityError("GS exact layout: argument exceeds physical collection capacity: "+name);
+    writeCount(offset,items.length);
+    if(shape.compact){
+      const directoryWords=exactDirectoryWords(shape,items.length),{payloadWords}=shape.compact,row=shape.element;
+      let used=0,i=0;
+      writeCount(offset+2,0);
+      for(const item of items){
+        const extent=exactValueExtent(row,item);
+        if(used+extent>payloadWords)throw new ExactArenaCapacityError("GS exact layout: argument exceeds compact payload capacity: "+name);
+        packExactValue(row,item,offset+directoryWords+used,writeSlot,writeCount,name);
+        used+=extent;writeCount(offset+2+2*++i,used);
+      }
+      return;
+    }
+    if(shape.type==="text"){
+      for(let i=0;i<items.length;i++)packExactValue(shape.element,BigInt(items.charCodeAt(i)),offset+2+i*shape.element.words,writeSlot,writeCount,name);
+    }else{
+      let i=0;for(const item of items)packExactValue(shape.element,item,offset+2+i++*shape.element.words,writeSlot,writeCount,name);
+    }
+  }else if(shape.kind==="record"){
+    for(const f of shape.fields)packExactValue(f.shape,value[f.name],offset+f.offset,writeSlot,writeCount,name+"."+f.name);
+  }else{
+    const i=shape.cases.findIndex(c=>c.name===value.tag),c=shape.cases[i];
+    if(!c)_r13g1_fail("invalid choice value");
+    writeSlot(shape.tag,offset,BigInt(i),name+".$tag");
+    packExactValue(c.shape,value.value,offset+c.offset,writeSlot,writeCount,name+"."+c.name);
+  }
+}
+export function unpackExactValue(shape,offset,readSlot,readCount,available=shape.words,exact=false){
+  function span(words){
+    if(words>available||exact&&words!==available)_r13g1_fail("invalid compact result row extent");
+  }
+  if(shape.coordinates){
+    if(available!==undefined)span(shape.words);
+    const rows=new Map(shape.coordinates.map(c=>[pathKey(c.path),c]));
+    const read=path=>{const c=rows.get(pathKey(path));return readSlot({...c,offset:offset+c.offset});};
+    function construct(type,path){
+      if(scalar(type))return read(path);
+      const fields=nativeRecordFields(type);
+      if(fields)return Object.freeze(Object.fromEntries(fields.map(f=>[f.name,construct(f.type,[...path,f.name])])));
+      const tag=read([...path,"$tag"]),c=nativeChoiceCases(type)?.[Number(tag)];
+      if(tag<0n||!c)_r13g1_fail("invalid packed choice result tag");
+      return variant(type,c.name,construct(c.type,[...path,"$case",c.name]));
+    }
+    return construct(shape.type,[]);
+  }
+  if(shape.kind==="sequence"){
+    if(available<2)_r13g1_fail("invalid compact result row extent");
+    const n=readCount(offset);
+    if(n>shape.maxCount)_r13g1_fail("invalid packed result count");
+    let values;
+    if(shape.compact){
+      const directoryWords=exactDirectoryWords(shape,n),{payloadWords}=shape.compact,row=shape.element;
+      if(directoryWords>available)_r13g1_fail("invalid compact result directory");
+      let start=readCount(offset+2);if(start!==0)_r13g1_fail("invalid compact result directory");
+      const final=readCount(offset+2+2*n);
+      if(final>payloadWords)_r13g1_fail("invalid compact result span");
+      span(directoryWords+final);
+      values=[];
+      for(let i=0;i<n;i++){
+        const end=readCount(offset+2+2*(i+1)),a=offset+directoryWords+start;
+        if(end<start||end>final)_r13g1_fail("invalid compact result span");
+        values.push(unpackExactValue(row,a,readSlot,readCount,end-start,true));start=end;
+      }
+    }else{
+      span(2+n*shape.element.words);
+      values=Array.from({length:n},(_,i)=>unpackExactValue(shape.element,offset+2+i*shape.element.words,readSlot,readCount));
+    }
+    if(shape.type==="text"){
+      const chunks=[];for(let i=0;i<n;i+=4096)chunks.push(String.fromCharCode(...values.slice(i,i+4096).map(Number)));
+      return chunks.join("");
+    }
+    return nativeSequenceValue(shape.type,values);
+  }
+  span(shape.words);
+  if(shape.kind==="record")return Object.freeze(Object.fromEntries(shape.fields.map(f=>[f.name,unpackExactValue(f.shape,offset+f.offset,readSlot,readCount)])));
+  const tag=readSlot({...shape.tag,offset}),c=shape.cases[Number(tag)];
+  if(tag<0n||!c)_r13g1_fail("invalid packed choice result tag");
+  return variant(shape.type,c.name,unpackExactValue(c.shape,offset+c.offset,readSlot,readCount));
+}
+
+// --- merged from src/native-value-coordinates.mjs (R10) ---
+const _vcFail=m=>{throw new Error("GS record buffer: "+m);};
+
+// Physical coordinates are derived from the canonical named product.
+// The existing layout remains the sole authority for storage widths.
+export function typedRecordCoordinate(value,type,path){
+  let at=0;
+  while(at<path.length){
+    const key=path[at++];
+    if(key==="$tag")return BigInt(nativeChoiceCases(type).findIndex(f=>f.name===value.tag));
+    if(key==="$case"){
+      const tag=path[at++],payload=nativeChoiceCases(type).find(f=>f.name===tag);
+      if(value.tag!==tag)return undefined;
+      type=payload.type;value=value.value;continue;
+    }
+    if(key==="$offset"||key==="$length")return value;
+    const field=nativeRecordFields(type)?.find(f=>f.name===key);
+    if(!field)_vcFail("invalid packed field path");
+    value=value[key];type=field.type;
+  }
+  return value;
+}
+export function typedRecordCoordinates(type,path=[]){
+  if(type==="int"||type==="bool")return [{path,type}];
+  if(type==="text"||nativeSequenceElementType(type))return [
+    {path:[...path,"$offset"],type:"int",spanType:type,spanRole:"offset"},
+    {path:[...path,"$length"],type:"int",spanType:type,spanRole:"length"}
+  ];
+  const cases=nativeChoiceCases(type);
+  if(cases){
+    const rows=cases.map(f=>typedRecordCoordinates(f.type,[...path,"$case",f.name]));
+    if(rows.every(Boolean))return [{path:[...path,"$tag"],type:"int",maxTag:cases.length-1},...rows.flat()];
+    return;
+  }
+  const fields=nativeRecordFields(type);
+  if(!fields)return;
+  const rows=fields.map(f=>typedRecordCoordinates(f.type,[...path,f.name]));
+  if(rows.every(Boolean))return rows.flat();
+}
+
+// --- Merged from src/native-record-buffer.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R13) ---
+// Direct SysV x86-64 projection of the typed record instruction plan.
+// No WASM module or external compiler is involved in instruction selection.
+// The private ABI is (region pointer, byte length, uint64 argument vector)
+// -> {uint64 value, uint64 status}, returned in RAX/RDX.
+const _r13g2_I32=0x7f,_r13g2_I64=0x7e,F64=0x7c,_r13g2_VOID=0x40,_r13g2_SAFE=9007199254740991n;
+const _r13g2_fail=m=>{throw Error("GS record machine: "+m);};
+function reader(bytes){
+  let at=0;
+  const take=()=>{if(at>=bytes.length)_r13g2_fail("truncated instruction plan");return bytes[at++];};
+  function number(signed=false,bits=32){
+    let value=0n,shift=0n,b;
+    do{
+      b=take();if(!Number.isInteger(b)||b<0||b>255||shift>=BigInt(bits+7))_r13g2_fail("invalid immediate");
+      value|=BigInt(b&127)<<shift;shift+=7n;
+    }while(b&128);
+    if(signed&&(b&64))value-=1n<<shift;
+    if(signed)return BigInt.asIntN(bits,value);
+    if(value>0xffffffffn)_r13g2_fail("unsigned immediate overflow");return Number(value);
+  }
+  return {take,u:()=>number(),s:bits=>number(true,bits),done:()=>at===bytes.length};
+}
+function signature(bytes){
+  const r=reader(bytes);
+  if(r.take()!==0x60)_r13g2_fail("invalid function type");
+  const args=Array.from({length:r.u()},()=>r.take()),count=r.u(),result=r.take();
+  if(count!==1||!r.done()||![...args,result].every(t=>t===_r13g2_I32||t===_r13g2_I64))_r13g2_fail("unsupported function type");
+  return {args,result};
+}
+function assembler(){
+  const bytes=[],labels=new Map(),fixups=[];
+  const emit=(...xs)=>bytes.push(...xs);
+  const label=()=>Symbol();
+  function mark(id){if(labels.has(id))_r13g2_fail("duplicate machine label");labels.set(id,bytes.length);}
+  function relative(prefix,id){emit(...prefix);fixups.push({at:bytes.length,id});emit(0,0,0,0);}
+  function patch32(at,n){
+    if(!Number.isSafeInteger(n)||n< -2147483648||n>2147483647)_r13g2_fail("machine displacement overflow");
+    bytes.splice(at,4,...imm(n,4));
+  }
+  function finish(){
+    for(const f of fixups){if(!labels.has(f.id))_r13g2_fail("unresolved machine label");patch32(f.at,labels.get(f.id)-f.at-4);}
+    return Uint8Array.from(bytes);
+  }
+  return {bytes,emit,label,mark,patch32,relative,finish,offset:id=>labels.get(id)};
+}
+// RAX/RCX/RDX are scratch; RDI and RSI keep the caller-owned region.
+// All frame slots are eight-byte words, including normalized i32 values.
+function memoryOperand(reg,base,displacement,index){
+  if(displacement<0||displacement>2147483647)_r13g2_fail("invalid frame displacement");
+  const sib=base===4||index!==undefined,mode=displacement===0&&base!==5?0:displacement<=127?1:2;
+  return [(mode<<6)|((reg&7)<<3)|(sib?4:base),...(sib?[(index===undefined?4:index)<<3|base]:[]),
+    ...imm(displacement,mode===0?0:mode===1?1:4)];
+}
+const compareCodes=[0x94,0x95,0x9c,0x92,0x9f,0x97,0x9e,0x96,0x9d,0x93];
+
+export function compileRecordMachine(functions,entrypoints,{registerAllocation=true,admittedFields}={}){
+  const sig=functions.map(f=>signature(f.type)),a=assembler(),
+    {emit:output,label,mark:bindLabel,relative:link}=a;
+  const starts=functions.map(()=>label()),frames=[],calls=functions.map(()=>new Set()),
+    exported=new Set(entrypoints.map(e=>e.index)),argumentRegisters=[2,1,8,9,10,11],
+    sharedProjections=new Map(),vectorContext=functions.some(f=>f.projection?.context==="vector-lanes-v1"),
+    vectorProbe=vectorContext?nativeVectorContextProbe():undefined;
+  // The external vector ABI stays stable. Closed internal calls use
+  // machine registers when their entire argument tuple fits.
+  const registerABI=sig.map((s,i)=>registerAllocation&&!exported.has(i)&&!functions[i].projection&&s.args.length<=argumentRegisters.length);
+  let checkedAccesses=0,admittedAccesses=0,branches=0;
+  const traffic={logicalSlots:0,registerSlots:0,spilledSlots:0,peakRegisters:0,
+    stackReads:0,stackWrites:0,registerMoves:0,elidedStores:0,forwardedReads:0,argumentCopies:0,
+    registerCalls:0,vectorCalls:0,parallelCycles:0};
+  function move(dst,src){
+    if(dst===src)return;
+    output(0x48|(src>=8?4:0)|(dst>=8?1:0),0x89,0xc0|((src&7)<<3)|(dst&7));
+    traffic.registerMoves++;
+  }
+  const physicalRead=(reg,slot)=>{output(0x48|(reg>=8?4:0),0x8b,...memoryOperand(reg,4,slot*8));traffic.stackReads++;};
+  const physicalWrite=(reg,slot)=>{output(0x48|(reg>=8?4:0),0x89,...memoryOperand(reg,4,slot*8));traffic.stackWrites++;};
+  const physicalLea=(reg,slot)=>output(0x48|(reg>=8?4:0),0x8d,...memoryOperand(reg,4,slot*8));
+  for(let fi=0;fi<functions.length;fi++){
+    const r=reader(functions[fi].body),s=sig[fi],locals=s.args.slice(),stack=[],control=[],actions=[];
+    for(let count=r.u();count;count--){
+      const n=r.u(),type=r.take();
+      if(type!==_r13g2_I32&&type!==_r13g2_I64||n>1000000)_r13g2_fail("invalid local declaration");
+      for(let i=0;i<n;i++)locals.push(type);
+    }
+    // Record the target's control-flow and logical storage effects
+    // before deciding physical locations. The same actions preserve the
+    // baseline stack-only projection when allocation is disabled.
+    const weight=()=>Math.min(64,8**control.filter(f=>f.kind==="loop").length);
+    const emit=(...bytes)=>actions.push({kind:"raw",bytes});
+    const mark=id=>actions.push({kind:"label",id});
+    const jmp=id=>{actions.push({kind:"jump",id,prefix:[0xe9]});branches++;};
+    const jcc=(cc,id)=>{actions.push({kind:"jump",id,prefix:[0x0f,cc],conditional:true});branches++;};
+    const mov=(dst,src)=>emit(0x48,0x89,0xc0|(src<<3)|dst);
+    const constant=(n,w=64,reg=0)=>emit(...(w===64?[0x48]:[]),0xb8+reg,...imm(n,w/8));
+    const readSlot=(reg,slot)=>actions.push({kind:"read",reg,slot,reads:[slot],weight:weight()});
+    const writeSlot=(reg,slot)=>actions.push({kind:"write",reg,slot,writes:[slot],weight:weight()});
+    const test=()=>emit(0x85,0xc0);
+    const setcc=cc=>emit(0x0f,cc,0xc0,0x0f,0xb6,0xc0);
+    const trap=label(),exit=label();let high=0,finished=false;
+    // All incoming arguments are simultaneous definitions. Their
+    // physical transfer is generated after the interference analysis.
+    actions.push({kind:"arguments",writes:s.args.map((_,i)=>i)});
+    if(locals.length>s.args.length){emit(0x31,0xc0);for(let i=s.args.length;i<locals.length;i++)writeSlot(0,i);}
+    const slot=i=>locals.length+i;
+    function push(type){writeSlot(0,slot(stack.length));stack.push(type);high=Math.max(high,stack.length);}
+    function pop(type,reg=0){
+      const got=stack.pop();
+      if(got===undefined||type!==undefined&&type!==got)_r13g2_fail("typed operand stack mismatch");
+      readSlot(reg,slot(stack.length));return got;
+    }
+    function expect(frame){
+      const wanted=frame.result===_r13g2_VOID?frame.input:[...frame.input,frame.result];
+      if(stack.length!==wanted.length||stack.some((t,i)=>t!==wanted[i]))_r13g2_fail("control result stack mismatch");
+    }
+    function destination(depth){
+      const f=control[control.length-1-depth];
+      if(!f||f.result!==_r13g2_VOID||stack.length!==f.input.length||stack.some((t,i)=>t!==f.input[i]))
+        _r13g2_fail("invalid typed branch target");
+      return f.kind==="loop"?f.start:f.end;
+    }
+    function boundAddress(offset,bytes,admitted){
+      // Even the direct machine projection checks the effective byte
+      // extent against the supplied region. The shared layout proof
+      // ensures this is redundant for admitted mathematical values.
+      if(offset){constant(offset,32,2);emit(0x48,0x01,0xd0);}
+      if(admitted){admittedAccesses++;return;}
+      mov(2,0);emit(0x48,0x83,0xc2,bytes,0x48,0x39,0xf2);jcc(0x87,trap);checkedAccesses++;
+    }
+    while(!r.done()){
+      let op=r.take(),admitted;
+      if(op&&typeof op==="object"&&op.admittedField){
+        admitted=op.admittedField;
+        if(!admittedFields?.some(f=>f.offset===admitted.offset&&f.bytes===admitted.bytes))
+          _r13g2_fail("missing field address evidence");
+        op=r.take();
+        if(![0x2d,0x2f,0x28,0x29,0x2b,0x3a,0x3b,0x36,0x37,0x39].includes(op))
+          _r13g2_fail("field admission does not precede a memory operation");
+      }
+      if(op&&typeof op==="object"){
+        if(op.regionBytes===true){mov(0,6);push(_r13g2_I64);continue;}
+        const target=op.target,callee=sig[target],n=callee?.args.length;
+        if(!callee||target>=fi||stack.length<n||callee.args.some((t,i)=>t!==stack[stack.length-n+i]))
+          _r13g2_fail("invalid call dependency or signature");
+        calls[fi].add(target);stack.length-=n;
+        actions.push({kind:"call",target,reads:Array.from({length:n},(_,i)=>slot(stack.length+i)),
+          call:true,weight:weight()});
+        emit(0x48,0x85,0xd2);jcc(0x85,trap);push(callee.result);continue;
+      }
+      if(op===0x20||op===0x21||op===0x22){
+        const i=r.u(),t=locals[i];if(t===undefined)_r13g2_fail("invalid local");
+        if(op===0x20){readSlot(0,i);push(t);}
+        else{pop(t);writeSlot(0,i);if(op===0x22)push(t);}
+        continue;
+      }
+      if(op===0x41||op===0x42){constant(r.s(op===0x41?32:64),op===0x41?32:64);push(op===0x41?I32:_r13g2_I64);continue;}
+      if(op===0x1a){pop();continue;}
+      if(op===0x02||op===0x03||op===0x04){
+        const result=r.take();if(![_r13g2_VOID,_r13g2_I32,_r13g2_I64].includes(result)||op!==0x04&&result!==_r13g2_VOID)_r13g2_fail("unsupported control type");
+        const kind=op===0x02?"block":op===0x03?"loop":"if",f={kind,result,end:label(),start:label()};
+        if(kind==="if"){pop(_r13g2_I32);test();jcc(0x84,f.start);}
+        f.input=stack.slice();control.push(f);if(kind==="loop")mark(f.start);continue;
+      }
+      if(op===0x05){
+        const f=control.at(-1);if(!f||f.kind!=="if"||f.elseSeen)_r13g2_fail("unexpected else");
+        expect(f);jmp(f.end);mark(f.start);stack.splice(0,stack.length,...f.input);f.elseSeen=true;continue;
+      }
+      if(op===0x0b){
+        if(control.length){
+          const f=control.pop();expect(f);
+          if(f.kind==="if"&&!f.elseSeen){if(f.result!==_r13g2_VOID)_r13g2_fail("missing result branch");mark(f.start);}
+          mark(f.end);continue;
+        }
+        if(stack.length!==1||stack[0]!==s.result||!r.done())_r13g2_fail("invalid function result");
+        pop(s.result);emit(0x31,0xd2);jmp(exit);finished=true;break;
+      }
+      if(op===0x0c||op===0x0d){
+        const depth=r.u();
+        if(op===0x0d){pop(_r13g2_I32);test();jcc(0x85,destination(depth));}
+        else jmp(destination(depth));continue;
+      }
+      if(op===0x00){jmp(trap);continue;}
+      if([0x2d,0x2f,0x28,0x29,0x2b,0x3a,0x3b,0x36,0x37,0x39].includes(op)){
+        const alignment=r.u(),offset=r.u(),store=op>=0x36,
+          width=op===0x2d||op===0x3a?1:op===0x2f||op===0x3b?2:op===0x28||op===0x36?4:8,
+          type=op===0x29||op===0x37?I64:width===8?F64:_r13g2_I32;
+        if(alignment>Math.log2(width))_r13g2_fail("invalid physical alignment");
+        if(store)pop(type,1);
+        if(admitted&&(admitted.offset!==offset||admitted.bytes!==width))_r13g2_fail("field admission extent mismatch");
+        pop(_r13g2_I32);boundAddress(offset,width,admitted);
+        const mem=memoryOperand(store?1:0,7,0,0);
+        if(store)emit(...(width===8?[0x48]:width===2?[0x66]:[]),width===1?0x88:0x89,...mem);
+        else{emit(...(width===8?[0x48]:width<=2?[0x0f]:[]),width===1?0xb6:width===2?0xb7:0x8b,...mem);push(type);}
+        continue;
+      }
+      if(op===0x45){pop(_r13g2_I32);test();setcc(0x94);push(_r13g2_I32);continue;}
+      if(op===0x50){pop(_r13g2_I64);emit(0x48,0x85,0xc0);setcc(0x94);push(_r13g2_I32);continue;}
+      if(op>=0x46&&op<=0x4f||op>=0x51&&op<=0x5a){
+        const wide=op>=0x51,t=wide?I64:_r13g2_I32;pop(t,1);pop(t);
+        emit(...(wide?[0x48]:[]),0x39,0xc8);setcc(compareCodes[op-(wide?0x51:0x46)]);push(_r13g2_I32);continue;
+      }
+      if([0x73,0x74,0x76,0x77,0x78].includes(op)){
+        pop(_r13g2_I32,1);pop(_r13g2_I32);
+        // EAX is the word, CL the count (x86 masks it to five bits).
+        if(op===0x73)emit(0x31,0xc8);
+        else emit(0xd3,{0x74:0xe0,0x76:0xe8,0x77:0xc0,0x78:0xc8}[op]);
+        push(_r13g2_I32);continue;
+      }
+      if([0x73,0x74,0x76,0x77,0x78].includes(op)){
+        pop(_r13g2_I32,1);pop(_r13g2_I32);
+        // EAX is the word, CL the count (x86 masks it to five bits).
+        if(op===0x73)emit(0x31,0xc8);
+        else emit(0xd3,{0x74:0xe0,0x76:0xe8,0x77:0xc0,0x78:0xc8}[op]);
+        push(_r13g2_I32);continue;
+      }
+      if([0x6a,0x6b,0x6c,0x71,0x72,0x7c,0x7d,0x7e].includes(op)){
+        const wide=op>=0x7c,t=wide?I64:_r13g2_I32;pop(t,1);pop(t);
+        emit(...(wide?[0x48]:[]),...([0x6c,0x7e].includes(op)?[0x0f,0xaf,0xc1]:
+          [[0x6a,0x7c].includes(op)?0x01:[0x6b,0x7d].includes(op)?0x29:op===0x71?0x21:0x09,0xc8]));
+        push(t);continue;
+      }
+      if([0x6d,0x6f,0x7f,0x81].includes(op)){
+        const wide=op>=0x7f,t=wide?I64:_r13g2_I32;pop(t,1);pop(t);
+        emit(...(wide?[0x48]:[]),0x85,0xc9);jcc(0x84,trap);
+        emit(...(wide?[0x48]:[]),0x99,...(wide?[0x48]:[]),0xf7,0xf9);
+        if(op===0x6f||op===0x81)emit(...(wide?[0x48]:[]),0x89,0xd0);
+        push(t);continue;
+      }
+      if(op===0x1b){
+        pop(_r13g2_I32,1);const t=stack[stack.length-1];
+        if(t!==_r13g2_I32&&t!==_r13g2_I64)_r13g2_fail("unsupported select type "+t);
+        pop(t,2);pop(t,0);
+        emit(0x85,0xc9,...(t===_r13g2_I64?[0x48]:[]),0x0f,0x44,0xc2);
+        push(t);continue;
+      }
+      if([0x83,0x84,0x86,0x88,0x89].includes(op)){
+        pop(_r13g2_I64,1);pop(_r13g2_I64);
+        if(op===0x83)emit(0x48,0x21,0xc8);
+        else if(op===0x84)emit(0x48,0x09,0xc8);
+        else emit(0x48,0xd3,{0x86:0xe0,0x88:0xe8,0x89:0xc0}[op]);
+        push(_r13g2_I64);continue;
+      }
+      if(op===0xa7||op===0xac||op===0xad){
+        pop(op===0xa7?I64:_r13g2_I32);
+        emit(...(op===0xac?[0x48,0x63,0xc0]:[0x89,0xc0]));push(op===0xa7?I32:_r13g2_I64);continue;
+      }
+      if(op===0xb1){
+        pop(F64);
+        // Exact nonnegative binary64 field values are part of the
+        // admitted representation; reject negative/overflowing words.
+        emit(0x66,0x48,0x0f,0x6e,0xc0,0xf2,0x48,0x0f,0x2c,0xc0);
+        constant(_r13g2_SAFE,64,1);emit(0x48,0x39,0xc8);jcc(0x87,trap);push(_r13g2_I64);continue;
+      }
+      if(op===0xb8||op===0xba){
+        pop(op===0xb8?I32:_r13g2_I64);
+        emit(0xf2,0x48,0x0f,0x2a,0xc0,0x66,0x48,0x0f,0x7e,0xc0);push(F64);continue;
+      }
+      if(op===0xc2||op===0xc3){
+        // Exact signed i128 fused multiply-add/sub with checked i64 narrowing.
+        // Inputs on stack: a, b, c, d (d on top).
+        const sD=slot(stack.length-1),tD=stack.pop();if(tD!==_r13g2_I64)_r13g2_fail("typed operand stack mismatch");
+        const sC=slot(stack.length-1),tC=stack.pop();if(tC!==_r13g2_I64)_r13g2_fail("typed operand stack mismatch");
+        const sB=slot(stack.length-1),tB=stack.pop();if(tB!==_r13g2_I64)_r13g2_fail("typed operand stack mismatch");
+        const sA=slot(stack.length-1),tA=stack.pop();if(tA!==_r13g2_I64)_r13g2_fail("typed operand stack mismatch");
+        actions.push({kind:"mul128_pair",mode:op===0xc2?"add":"sub",reads:[sA,sB,sC,sD],trap});
+        push(_r13g2_I64);continue;
+      }
+      if(op===0xc4){
+        // Exact signed i128 (a*b) / c with zero-divisor->0 and checked i64 narrowing.
+        // Inputs on stack: a, b, c (c on top).
+        const sC=slot(stack.length-1),tC=stack.pop();if(tC!==_r13g2_I64)_r13g2_fail("typed operand stack mismatch");
+        const sB=slot(stack.length-1),tB=stack.pop();if(tB!==_r13g2_I64)_r13g2_fail("typed operand stack mismatch");
+        const sA=slot(stack.length-1),tA=stack.pop();if(tA!==_r13g2_I64)_r13g2_fail("typed operand stack mismatch");
+        actions.push({kind:"mul128_div",reads:[sA,sB,sC],trap});
+        push(_r13g2_I64);continue;
+      }
+      if(op===0xc5){
+        // Exact signed i128 (a*b + c) / d with zero-divisor->0 and checked i64 narrowing.
+        // Inputs on stack: a, b, c, d (d on top).
+        const sD=slot(stack.length-1),tD=stack.pop();if(tD!==_r13g2_I64)_r13g2_fail("typed operand stack mismatch");
+        const sC=slot(stack.length-1),tC=stack.pop();if(tC!==_r13g2_I64)_r13g2_fail("typed operand stack mismatch");
+        const sB=slot(stack.length-1),tB=stack.pop();if(tB!==_r13g2_I64)_r13g2_fail("typed operand stack mismatch");
+        const sA=slot(stack.length-1),tA=stack.pop();if(tA!==_r13g2_I64)_r13g2_fail("typed operand stack mismatch");
+        actions.push({kind:"mul128_add_div",reads:[sA,sB,sC,sD],trap});
+        push(_r13g2_I64);continue;
+      }
+      if(op===0xc6||op===0xc7){
+        // Checked signed i64 add/sub trapping cleanly on overflow.
+        const sB=slot(stack.length-1),tB=stack.pop();if(tB!==_r13g2_I64)_r13g2_fail("typed operand stack mismatch");
+        const sA=slot(stack.length-1),tA=stack.pop();if(tA!==_r13g2_I64)_r13g2_fail("typed operand stack mismatch");
+        actions.push({kind:op===0xc6?"checked_add_i64":"checked_sub_i64",reads:[sA,sB],trap});
+        push(_r13g2_I64);continue;
+      }
+      _r13g2_fail("unsupported typed instruction "+op);
+    }
+    if(!finished||control.length)_r13g2_fail("unterminated function");
+    mark(trap);emit(0x31,0xc0,0xba,1,0,0,0);mark(exit);
+    const labels=new Map(actions.flatMap((e,i)=>e.kind==="label"?[[e.id,i]]:[]));
+    for(let i=0;i<actions.length;i++){
+      const e=actions[i];
+      if(e.kind==="jump")e.successors=e.conditional?[labels.get(e.id),i+1]:[labels.get(e.id)];
+    }
+    const slots=locals.length+high,allocation=machineControlStorage(actions,slots,{
+      volatile:[8,9,10,11],preserved:vectorContext?[3,12,13,14]:[3,12,13,14,15],optimize:registerAllocation
+    }),{locations,liveOut,bit,memorySlots,deadWrites}=allocation,
+      entryContext=vectorContext&&exported.has(fi),saved=entryContext?[...allocation.saved,15]:allocation.saved;
+    traffic.logicalSlots+=slots;traffic.registerSlots+=allocation.registerSlots;
+    traffic.spilledSlots+=allocation.spilledSlots;
+    traffic.peakRegisters=Math.max(traffic.peakRegisters,allocation.usedRegisters);
+    let outgoing=0;
+    for(const e of actions){
+      if(e.kind==="mul128_pair")outgoing=Math.max(outgoing,2);
+      if(e.kind==="mul128_div")outgoing=Math.max(outgoing,3);
+      if(e.kind==="mul128_add_div")outgoing=Math.max(outgoing,3);
+      if(e.kind==="call"&&!registerABI[e.target]){
+        const args=e.reads.map(i=>locations[i]),first=args[0]?.slot;
+        if(first!==undefined&&args.every((loc,i)=>loc.slot===first+i))e.vector=first;
+        else outgoing=Math.max(outgoing,args.length);
+      }
+    }
+    const saveBase=memorySlots,outBase=saveBase+saved.length;
+    const frame=Math.ceil((8*(outBase+outgoing)+8)/16)*16-8;
+    if(frame>2147483647)_r13g2_fail("machine frame overflow");
+    const projection=functions[fi].projection;
+    frames.push(Math.max(frame+(entryContext?16:0),projection?8+projection.stackBytes:0));
+    bindLabel(starts[fi]);
+    if(projection){
+      if(s.args.length!==projection.parameterTypes.length||
+        s.args.some((t,i)=>t!==projection.parameterTypes[i])||s.result!==projection.resultType||registerABI[fi]||
+        projection.context==="vector-lanes-v1"&&exported.has(fi))
+        _r13g2_fail("internal machine projection signature mismatch");
+      const key=Buffer.from(projection.bytes).toString("hex");
+      let shared=sharedProjections.get(key);
+      if(!shared){shared={label:label(),bytes:projection.bytes,identity:projection.identity,uses:0,signatures:new Map()};sharedProjections.set(key,shared);}
+      shared.uses++;shared.signatures.set(JSON.stringify(projection.identity.argumentReps),projection.identity.argumentReps);
+      const scalar=label();
+      link([0xe8],shared.label);output(0x48,0x85,0xd2);
+      link([0x0f,0x85],scalar);output(0xc3);bindLabel(scalar);
+    }
+    output(0x48,0x81,0xec,...imm(frame,4));
+    saved.forEach((reg,i)=>physicalWrite(reg,saveBase+i));
+    if(entryContext)output(...vectorProbe);
+    function fromLocation(reg,loc){
+      if(!loc)_r13g2_fail("missing live location");
+      if(loc.register!==undefined)move(reg,loc.register);else physicalRead(reg,loc.slot);
+    }
+    function load(reg,slot){fromLocation(reg,locations[slot]);}
+    function transfer(pairs){
+      traffic.parallelCycles+=machineParallelMoves(pairs,0,fromLocation);
+    }
+    function store(reg,slot){
+      const loc=locations[slot];if(!loc)_r13g2_fail("missing written location");
+      if(loc.register!==undefined)move(loc.register,reg);else physicalWrite(reg,loc.slot);
+    }
+    for(let i=0;i<actions.length;i++){
+      const e=actions[i],next=actions[i+1];
+      if(e.kind==="raw"){output(...e.bytes);continue;}
+      if(e.kind==="label"){bindLabel(e.id);continue;}
+      if(e.kind==="jump"){link(e.prefix,e.id);continue;}
+      if(e.kind==="arguments"){
+        const pairs=[];
+        for(let j=0;j<s.args.length;j++){
+          if(deadWrites[i]&bit(j)){traffic.elidedStores++;continue;}
+          const loc=locations[j];
+          if(registerABI[fi]){
+            const src=argumentRegisters[j];
+            // Spill destinations before touching any incoming register.
+            if(loc.register===undefined)physicalWrite(src,loc.slot);
+            else pairs.push({dst:loc.register,src:{register:src}});
+          }else{
+            const dst=loc.register??0,wide=s.args[j]===_r13g2_I64,
+              prefix=(wide?8:0)|(dst>=8?4:0);
+            output(...(prefix?[0x40|prefix]:[]),0x8b,...memoryOperand(dst,2,8*j));
+            if(loc.register===undefined)physicalWrite(dst,loc.slot);
+          }
+        }
+        transfer(pairs);continue;
+      }
+      if(e.kind==="read"){load(e.reg,e.slot);continue;}
+      if(e.kind==="mul128_pair"){
+        const [sA,sB,sC,sD]=e.reads;
+        load(0,sA);load(1,sB);output(0x48,0xf7,0xe9);
+        physicalWrite(0,outBase);physicalWrite(2,outBase+1);
+        load(0,sC);load(1,sD);output(0x48,0xf7,0xe9);
+        if(e.mode==="add"){
+          output(0x48,0x03,...memoryOperand(0,4,outBase*8));
+          output(0x48,0x13,...memoryOperand(2,4,(outBase+1)*8));
+        }else{
+          output(0x48,0x29,...memoryOperand(0,4,outBase*8));
+          output(0x48,0x19,...memoryOperand(2,4,(outBase+1)*8));
+          physicalRead(0,outBase);physicalRead(2,outBase+1);
+        }
+        output(0x48,0x89,0xc1,0x48,0xc1,0xf9,0x3f,0x48,0x39,0xca);
+        link([0x0f,0x85],e.trap);
+        continue;
+      }
+      if(e.kind==="mul128_div"||e.kind==="mul128_add_div"){
+        const isAdd=e.kind==="mul128_add_div";
+        const sA=e.reads[0],sB=e.reads[1],sC=isAdd?e.reads[2]:undefined,sD=isAdd?e.reads[3]:e.reads[2];
+        const zeroDone=label(),nonzero=label();
+        load(1,sD);
+        output(0x48,0x85,0xc9);
+        link([0x0f,0x85],nonzero);
+        output(0x31,0xc0);
+        link([0xe9],zeroDone);
+        bindLabel(nonzero);
+        physicalWrite(1,outBase+2);
+        load(0,sA);load(1,sB);output(0x48,0xf7,0xe9);
+        physicalWrite(0,outBase);physicalWrite(2,outBase+1);
+        if(isAdd){
+          load(0,sC);
+          output(0x48,0x99);
+          output(0x48,0x03,...memoryOperand(0,4,outBase*8));
+          output(0x48,0x13,...memoryOperand(2,4,(outBase+1)*8));
+          physicalWrite(0,outBase);physicalWrite(2,outBase+1);
+        }
+        output(0x48,0x85,0xd2,0x79,0x0a,0x48,0xf7,0xd8,0x48,0x83,0xd2,0x00,0x48,0xf7,0xda);
+        output(0x48,0x0f,0xac,0xd0,0x3f,0x48,0xc1,0xea,0x3e,0x48,0x85,0xd2);
+        link([0x0f,0x85],e.trap);
+        physicalRead(1,outBase+2);
+        output(0x48,0x85,0xc9,0x79,0x03,0x48,0xf7,0xd9,0x48,0x39,0xc8);
+        link([0x0f,0x83],e.trap);
+        physicalRead(0,outBase);physicalRead(2,outBase+1);physicalRead(1,outBase+2);
+        output(0x48,0xf7,0xf9);
+        bindLabel(zeroDone);
+        continue;
+      }
+      if(e.kind==="checked_add_i64"||e.kind==="checked_sub_i64"){
+        const [sA,sB]=e.reads;
+        load(0,sA);load(1,sB);
+        output(0x48,e.kind==="checked_add_i64"?0x01:0x29,0xc8);
+        link([0x0f,0x80],e.trap);
+        continue;
+      }
+      if(e.kind==="write"){
+        if(registerAllocation&&next?.kind==="read"&&next.slot===e.slot){
+          // The producer register still holds exactly the written value.
+          // No intervening branch or effect can observe the virtual slot.
+          if(liveOut[i+1]&bit(e.slot))store(e.reg,e.slot);else traffic.elidedStores++;
+          move(next.reg,e.reg);traffic.forwardedReads++;i++;continue;
+        }
+        if(deadWrites[i]&bit(e.slot)){traffic.elidedStores++;continue;}
+        store(e.reg,e.slot);continue;
+      }
+      if(e.kind==="call"){
+        if(registerABI[e.target]){
+          transfer(e.reads.map((slot,j)=>({dst:argumentRegisters[j],src:locations[slot]})));
+          traffic.registerCalls++;
+        }else{
+          // A contiguous resident vector needs no copies. Otherwise use
+          // a separate outgoing area so copying cannot clobber an arg.
+          if(e.vector===undefined)for(let j=0;j<e.reads.length;j++){
+            load(0,e.reads[j]);physicalWrite(0,outBase+j);traffic.argumentCopies++;
+          }
+          physicalLea(2,e.vector??outBase);traffic.vectorCalls++;
+        }
+        link([0xe8],starts[e.target]);continue;
+      }
+      _r13g2_fail("unknown machine storage action");
+    }
+    saved.forEach((reg,i)=>physicalRead(reg,saveBase+i));
+    output(0x48,0x81,0xc4,...imm(frame,4),0xc3);
+  }
+  for(const projection of sharedProjections.values()){
+    bindLabel(projection.label);output(...projection.bytes);
+  }
+  const bytes=a.finish(),stack=[];
+  for(let i=0;i<functions.length;i++)stack.push(frames[i]+8+Math.max(0,...[...calls[i]].map(n=>stack[n])));
+  return {bytes,entrypoints:Object.fromEntries(entrypoints.map(e=>[e.name,a.offset(starts[e.index])])),
+    abi:"sysv-amd64-record-vector-v1",machine:{functions:functions.length,frameBytes:Math.max(0,...frames),
+      stackBytes:Math.max(0,...entrypoints.map(e=>stack[e.index])),checkedAccesses,branches,
+      registerAllocation,...traffic,
+      ...(admittedFields?{admittedAccesses,memoryChecks:"admitted-flat-region"}:{}),
+      ...(vectorContext?{vectorContext:"entry-probe-r15",vectorProbeBytes:vectorProbe.length}:{}),
+      ...(sharedProjections.size?{internalProjections:[...sharedProjections.values()].map(p=>({...p.identity,uses:p.uses,
+        specializations:[...p.signatures.values()]})),
+        internalProjectionBytes:[...sharedProjections.values()].reduce((n,p)=>n+p.bytes.length,0)}:{})}};
 }

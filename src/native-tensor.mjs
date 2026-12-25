@@ -1,13 +1,13 @@
 import path from "node:path";
 import { createHash } from 'node:crypto';
 import { endianness, hostname } from 'node:os';
-import { lexNative, lexNativeRevision } from './native-lexer.mjs';
+import { lexNative, lexNativeRevision } from './native-parser-graph.mjs';
 import { encodeNativeExpressionGraph, nativeExpressionGraphStats, nativeExpressionGraphEncodingStats } from './native-expression-graph.mjs';
 import { hashObject, createCanonicalFragmentCache, digest } from './snapshot.mjs';
 import { createTensorBackend, tensorBackendCapabilities, selectTensorExecutionBackend, isTensorLinearBackend, nativeTensorThreadBudget, planNativeTensorSimdArena } from './native-tensor-backend.mjs';
-import { planNativeDevicePlacement, traceNativeDevicePlacement } from './native-device-placement.mjs';
+import { planNativeDevicePlacement, traceNativeDevicePlacement } from './native-tensor-dispatch.mjs';
 import { tensorDispatchHost, tensorExecutionCaseId, tensorExecutionFamilyId, replayTensorExecutionEvidence } from './native-tensor-dispatch.mjs';
-import { beginNativeTensorMemoRun } from './native-tensor-memo.mjs';
+import { beginNativeTensorMemoRun } from './native-tensor-decoder.mjs';
 import { createStorageArena, verifyStorageLifetimes } from './native-storage-lifetime.mjs';
 import { nativeResources, nativeResourceClient, reserveNativeWorkspace, quoteNativeWorkspace } from './native-resources.mjs';
 import { resolveNativeTensorWeight, decodeNativeTensorWeights, packedNativeTensorMatmul, readNativeTensorGGMLColumn } from './native-tensor-packed.mjs';
@@ -20,7 +20,7 @@ import { openNativeJournal, NativeJournalConflict } from './native-journal.mjs';
 // f32 operations round after every primitive; reductions use increasing index
 // order and matmul does not contract multiply/add into FMA. Host exp is rounded
 // to f32 but is not asserted to be bit-identical across different math libraries.
-export {createNativeTensorMemo} from "./native-tensor-memo.mjs";
+export {createNativeTensorMemo} from "./native-tensor-decoder.mjs";
 
 const schema="gs-code/native-tensor-v1",numericPolicy="f32-rne-ordered-no-fma-host-exp-v1";
 const owned=new WeakSet(),residentParameters=new WeakMap(),f=Math.fround;

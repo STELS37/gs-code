@@ -4,7 +4,7 @@ import { hashObject } from './snapshot.mjs';
 import { tensorBackendCapabilities, tensorBackendNames, isTensorLinearBackend } from './native-tensor-backend.mjs';
 import { createTensorExecutionFeedback, tensorDispatchHost, configuredTensorDispatchPolicy } from './native-tensor-dispatch.mjs';
 import { nativeResources } from './native-resources.mjs';
-import { describeNativeTensorMemo, summarizeNativeTensorMemo, createNativeTensorMemo } from './native-tensor-memo.mjs';
+import { describeNativeTensorMemo, summarizeNativeTensorMemo, createNativeTensorMemo } from './native-tensor-decoder.mjs';
 import { readFileSync } from 'node:fs';
 import { z } from './zero-dep-schema.mjs';
 import { serveZeroDepCompatStdio as serveStdio, createGuidedMcpServer, registerEvolutionTools, openConfiguredEvolution } from './mcp-stdio.mjs';

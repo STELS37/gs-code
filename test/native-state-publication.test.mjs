@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {mkdtempSync,rmSync,writeFileSync,readFileSync,readdirSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";
-import {openNativeStateStore} from "../src/native-state-store.mjs";
+import {openNativeStateStore} from "../src/native-state.mjs";
 import {compileNativeLinuxPublication} from "../src/native-machine-linux-publication.mjs";
 import {createNativeLinuxPublisher} from "../src/native-publication.mjs";
 import {nativeSequenceAt} from "../src/native-persistent-sequence.mjs";

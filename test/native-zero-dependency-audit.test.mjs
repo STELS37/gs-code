@@ -48,7 +48,7 @@ test("native compiler core, record-buffer, record-machine, and native prover hav
     "src/native-language.mjs",
     "src/native-values.mjs",
     "src/native-record-buffer.mjs",
-    "src/native-record-machine.mjs",
+    "src/native-record-buffer.mjs",
     "src/native-proof.mjs",
   ];
   const coreAudit = collectStaticImportClosure(zeroNpmCore);

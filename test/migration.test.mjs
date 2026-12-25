@@ -8,7 +8,7 @@ import {execFileSync} from "node:child_process";
 import {Client} from "../src/zero-dep-mcp-client.mjs";
 import {StdioClientTransport} from "../src/zero-dep-mcp-client.mjs";
 import {inspectTypeScriptMigration,verifyTypeScriptMigration,planMigration,createMigrationWorkspace,previewPinnedMigration} from "../src/migration.mjs";
-import {createAgentSession} from "../src/agent-session.mjs";
+import {createAgentSession} from "../src/cli.mjs";
 import {engine} from "../src/graph.mjs";
 import {hashObject} from "../src/snapshot.mjs";
 import {compileNative,nativeProgramGraphStats} from "../src/native-language.mjs";

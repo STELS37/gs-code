@@ -5,7 +5,7 @@ import {tmpdir} from "node:os";
 import path from "node:path";
 import {createHash} from "node:crypto";
 import {hashObject} from "../src/snapshot.mjs";
-import {maintainNativeStateBlockFiles,readNativeStateBlockFile} from "../src/native-state-block-pack.mjs";
+import {maintainNativeStateBlockFiles,readNativeStateBlockFile} from "../src/native-state-blocks.mjs";
 
 function fixture(t){
   const root=mkdtempSync(path.join(tmpdir(),"gs-state-pack-reclaim-"));

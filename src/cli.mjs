@@ -1,16 +1,21 @@
 #!/usr/bin/env node
-import { nativeValueType, encodeNativeValue } from "./native-values.mjs";
-import { readFileSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
-import { fileURLToPath } from "node:url";
-import { hashObject } from "./snapshot.mjs";
-import { compileNative } from "./native-language.mjs";
-import { compileNativeTask } from "./native-proof.mjs";
-import { createNativeEditSession } from "./native-edit-session.mjs";
-import { renderNativeSource, renderNativeDeclaration } from "./native-source.mjs";
-import { openNativeGGUF } from "./native-tensor-gguf.mjs";
-import { nativeTensorDecoderParameterShapes } from "./native-tensor-decoder.mjs";
-import { compileNativeLanguageModel } from "./native-language-model.mjs";
+import path from "node:path";
+import { nativeValueType, encodeNativeValue } from './native-values.mjs';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { hashObject, digest, createTraversalIndex, assertSnapshot, verifyBehavior, compileContract, contractRequest, verifyContract } from './snapshot.mjs';
+import { compileNative } from './native-language.mjs';
+import { compileNativeTask } from './native-proof.mjs';
+import { createNativeEditSession } from './native-edit-session.mjs';
+import { renderNativeSource, renderNativeDeclaration } from './native-source.mjs';
+import { openNativeGGUF } from './native-tensor-qwen4.mjs';
+import { nativeTensorDecoderParameterShapes } from './native-tensor-decoder.mjs';
+import { compileNativeLanguageModel } from './native-language-model.mjs';
+import { sourceFocus as _r6SrcFocus, compare, compareAccess, sourceFocus } from './change.mjs';
+import { residentSnapshotAccess } from './snapshot-store.mjs';
+import { planMigration, previewPinnedMigration, createMigrationWorkspace } from './migration.mjs';
+import { performance } from 'node:perf_hooks';
 
 const [operation,input,...args]=process.argv.slice(2);
 const command=operation==="init"?"native-store-init":operation;
@@ -238,7 +243,7 @@ try {
     const {compileNativeRelations}=await import("./native-relations.mjs");
     result=compileNativeRelations(readFileSync(input,"utf8"));
   }else if((command==="native-relations-init"&&args.length===2)||(command==="native-relations-checkpoint"&&args.length===1)){
-    const {openNativeRelationsStore}=await import("./native-relations-store.mjs");
+    const {openNativeRelationsStore}=await import("./native-relations.mjs");
     const store=openNativeRelationsStore(args[0],readFileSync(input,"utf8"),
       {initial:command==="native-relations-init"?json(args[1]):undefined});
     result=command==="native-relations-init"?store.describe({includeModel:false}):store.checkpoint();
@@ -261,9 +266,9 @@ try {
     try{result=await runNativeDesktop(app);}finally{app.close();}
   }else if(command==="native-app-raster"&&args.length>=3){
     const {createNativeApplication}=await import("./native-application.mjs");
-    const {createNativeLocalAppSession}=await import("./native-app-session.mjs");
-    const {createNativeRasterPresentation,rasterKernelHash}=await import("./native-raster-bridge.mjs");
-    const {encodeNativeRasterPNG}=await import("./native-raster-bridge.mjs");
+    const {createNativeLocalAppSession}=await import("./native-app-ui.mjs");
+    const {createNativeRasterPresentation,rasterKernelHash}=await import("./native-raster.mjs");
+    const {encodeNativeRasterPNG}=await import("./native-raster.mjs");
     const options={},proof=[];
     for(let i=3;i<args.length;i+=2){
       const flag=args[i],value=args[i+1],key={"--width":"width","--height":"height","--background":"background"}[flag];
@@ -284,7 +289,7 @@ try {
     }finally{app.close();}
   }else if(command==="native-app-checkpoint"&&(args.length===1||args.length===3&&args[1]==="--state-backend")){
     const {compileNativeApplicationModel}=await import("./native-projection.mjs");
-    const {openNativeStateStore}=await import("./native-state-store.mjs");
+    const {openNativeStateStore}=await import("./native-state.mjs");
     const compiled=compileNativeApplicationModel(await applicationSource(input));
     const store=openNativeStateStore(args[0],compiled.state,{backend:args[2]??"native"});
     try{result=store.checkpoint();}finally{store.close();}
@@ -348,7 +353,7 @@ try {
     result=stepNativeState(await stateModel(input),json(args[0]),args[1],json(args[2]));
     if(result.status!=="ok")process.exitCode=3;
   } else if(command==="native-state-evolve"&&args.length>=3){
-    const {evolveNativeStateStore}=await import("./native-state-store.mjs");
+    const {evolveNativeStateStore}=await import("./native-state.mjs");
     const [sourceModel,sourceStore,destination,...flags]=args,options={},proofFlags=[];
     for(let i=0;i<flags.length;){
       const flag=flags[i++];
@@ -370,22 +375,22 @@ try {
     result=await evolveNativeStateStore(sourceStore,destination,await applicationSource(sourceModel),await applicationSource(input),
       {...proofOptions(proofFlags),...options});
   } else if(command==="native-state-migrate"&&(args.length===2||args.length===4&&args[2]==="--state-backend")){
-    const {migrateNativeStateStore}=await import("./native-state-store.mjs");
+    const {migrateNativeStateStore}=await import("./native-state.mjs");
     result=migrateNativeStateStore(args[0],args[1],await stateModel(input),{backend:args[3]});
   } else if(command==="native-state-prune"&&args.length===2){
-    const {openNativeStateStore}=await import("./native-state-store.mjs");
+    const {openNativeStateStore}=await import("./native-state.mjs");
     if(!/^(0|[1-9][0-9]*)$/.test(args[1]))throw new Error("Expected an exact nonnegative retention revision");
     const store=openNativeStateStore(args[0],await stateModel(input),{backend:"tree"});
     try{result=store.prune(Number(args[1]));}finally{store.close();}
   } else if(command==="native-state-checkpoint"&&(args.length===1||args.length===3&&args[1]==="--state-backend")){
-    const {openNativeStateStore}=await import("./native-state-store.mjs");
+    const {openNativeStateStore}=await import("./native-state.mjs");
     const store=openNativeStateStore(args[0],await stateModel(input),{backend:args[2]??"native"});
     try{result=store.checkpoint();}finally{store.close();}
   } else if(["native-state-init","native-state-preview","native-state-apply","native-state-status"].includes(command)){
     const init=command==="native-state-init";
     const count=command==="native-state-status"||init&&(args[1]===undefined||args[1]==="--state-backend")?1:2;
     if(args.length!==count&&(args.length!==count+2||args[count]!=="--state-backend"))throw new Error(usage);
-    const {openNativeStateStore}=await import("./native-state-store.mjs");
+    const {openNativeStateStore}=await import("./native-state.mjs");
     const {nativeStateInitial}=await import("./native-state.mjs");
     const model=await stateModel(input);
     const store=openNativeStateStore(args[0],model,{backend:args[count+1]});
@@ -571,7 +576,7 @@ try {
       result={model:model.describe(),...serializeNativeTensorMoEResult(current),runs};
     }finally{await close();}
   } else if(["native-gguf-info","native-gguf-project","native-gguf-generate"].includes(command)){
-    const {openNativeGGUF}=await import("./native-tensor-gguf.mjs");
+    const {openNativeGGUF}=await import("./native-tensor-qwen4.mjs");
     if(command==="native-gguf-info"){
       if(args.length>1||args.length&&args[0]!=="--tensors")throw Error("Expected optional --tensors");
       const model=openNativeGGUF(input);
@@ -636,7 +641,7 @@ try {
   } else if(command==="native-tensor-batch"){
     if(!args[0]||args.length!==1&&(args.length!==3||args[1]!=="--evolution-store"||!args[2]))throw Error("Expected tensor batch request JSON and optional --evolution-store");
     const {runNativeTensorBatchRequest}=await import("./native-tensor-portfolio.mjs");
-    const {configuredNativeExecutionKnowledge}=await import("./native-execution-knowledge.mjs");
+    const {configuredNativeExecutionKnowledge}=await import("./native-tensor.mjs");
     result=await runNativeTensorBatchRequest(readFileSync(input,"utf8"),json(args[0]),
       {knowledge:configuredNativeExecutionKnowledge(args[2])});
   } else if(["native-tensor-ir","native-tensor-run","native-tensor-compare","native-tensor-pack","native-tensor-calibrate","native-tensor-placement-profile"].includes(command)){
@@ -668,7 +673,7 @@ try {
       result={binding,output,weights};
     }else if(command==="native-tensor-calibrate"){
       if(!args[0]||args.length!==1&&(args.length!==3||args[1]!=="--output"||!args[2]))throw new Error("Expected calibration JSON and optional --output path");
-      const {calibrateNativeTensorWeights}=await import("./native-tensor-mcp.mjs");
+      const {calibrateNativeTensorWeights}=await import("./mcp-stdio.mjs");
       const {exportNativeTensorWeights}=await import("./native-tensor-packed.mjs");
       const {packed,...report}=calibrateNativeTensorWeights(model,json(args[0]));
       if(packed&&args[2])writeFileSync(args[2],JSON.stringify({[report.binding]:exportNativeTensorWeights(packed)})+"\n",{flag:"wx"});
@@ -710,7 +715,7 @@ try {
   } else if(["native-physical-batch-plan","native-physical-batch-check","native-physical-batch-run"].includes(command)){
     if(args.length!==1)throw new Error(usage);
     const source=readFileSync(input,"utf8"),request=json(args[0]),{calls,target,placement,optimize,hex}=request;
-    const {createMachineMemory}=await import("./native-machine-memory.mjs");
+    const {createMachineMemory}=await import("./native-machine-verify.mjs");
     const {planNativePhysicalBatch,verifyNativePhysicalBatch,runNativePhysicalBatch}=await import("./native-physical-codegen.mjs");
     const options={target,placement,optimize,...(request.memory?{memory:createMachineMemory(request.memory)}:{}),...(hex!==undefined?{report:{hex}}:{})};
     if(command==="native-physical-batch-plan")result=planNativePhysicalBatch(source,calls,options);
@@ -723,7 +728,7 @@ try {
       result=runNativePhysicalBatch(source,calls,{...options,initial:request.initial,waves:request.waves});
     }
   } else if(["native-physical-ir","native-physical","native-physical-emit","native-physical-check","native-physical-run"].includes(command)){
-    const {createMachineMemory}=await import("./native-machine-memory.mjs");
+    const {createMachineMemory}=await import("./native-machine-verify.mjs");
     const {compileNativePhysical,describeNativePhysical,runNativePhysical}=await import("./native-physical.mjs");
     const {compileNativePhysicalCode,verifyNativePhysicalCode}=await import("./native-physical-codegen.mjs");
     const positional=["native-physical-emit","native-physical-check","native-physical-run"].includes(command)?1:0;
@@ -793,7 +798,7 @@ try {
     if(command!=="native-machine"){result=report.assembly;raw=true;}else result=report;
   } else if(command==="native-machine-region-check"&&args.length===2){
     const {compileNative}=await import("./native-language.mjs");
-    const {verifyNativeRegionMachine}=await import("./native-machine-region-verify.mjs");
+    const {verifyNativeRegionMachine}=await import("./native-machine-linux-verify.mjs");
     result=verifyNativeRegionMachine(compileNative(readFileSync(input,"utf8")),args[0],readFileSync(args[1]));
   } else if(command==="native-machine-check"&&args.length>=4){
     const {compileNative}=await import("./native-language.mjs");
@@ -801,7 +806,7 @@ try {
     result=verifyNativeMachine(compileNative(readFileSync(input,"utf8")),args[0],readFileSync(args[1]),
       {width:Number(args[2]),interpretation:args[3],...machineOptions(args.slice(4),{allowTarget:true,allowObservation:true})});
   } else if(["native-linux-frontend","native-linux-frontend-check"].includes(command)&&args.every(a=>["--module","--compiler","--observe","--region","--unified","--command","--isolate"].includes(a))&&new Set(args).size===args.length&&args.filter(a=>a!=="--isolate").length<=1){
-    const {nativeFrontendProgram}=await import("./native-machine-linux-frontend-plan.mjs");
+    const {nativeFrontendProgram}=await import("./native-machine-linux-frontend.mjs");
     const mode=args.includes("--command")?"compiler-command":args.includes("--unified")?"compiler-unified":args.includes("--region")?"compiler-region":args.includes("--observe")?"compiler-observe":args.includes("--compiler")?"compiler":args.includes("--module")?"module":"expression",program=nativeFrontendProgram(mode);
     if(command==="native-linux-frontend"){
       const {compileNativeLinuxFrontend}=await import("./native-machine-linux-frontend.mjs");
@@ -811,7 +816,7 @@ try {
       chmodSync(input,0o755);
       result=artifact.manifest;
     }else{
-      const {verifyNativeLinuxFrontend}=await import("./native-machine-linux-frontend-verify.mjs");
+      const {verifyNativeLinuxFrontend}=await import("./native-machine-linux-frontend.mjs");
       result=verifyNativeLinuxFrontend(program,readFileSync(input),{mode,isolate:args.includes("--isolate")});
     }
   } else if(command==="native-deployment"&&args.length>=2&&args.length<=3){
@@ -946,7 +951,7 @@ try {
     }
   } else if(command==="native-firmware"&&args.length>=2){
     const {compileNative}=await import("./native-language.mjs");
-    const {compileNativeFirmware}=await import("./native-machine-selfhost.mjs");
+    const {compileNativeFirmware}=await import("./native-machine.mjs");
     const research=await compilationResearch(args.slice(2));
     const firmware=compileNativeFirmware(compileNative(readFileSync(input,"utf8")),json(args[0]),
       {...machineOptions(research.args,{allowTestExit:true}),...research.options});
@@ -954,7 +959,7 @@ try {
     result=firmware.manifest;
   } else if(command==="native-firmware-check"&&args.length>=3){
     const {compileNative}=await import("./native-language.mjs");
-    const {verifyNativeFirmware}=await import("./native-machine-firmware-verify.mjs");
+    const {verifyNativeFirmware}=await import("./native-machine-verify.mjs");
     const manifest=json(args[2]);
     result=verifyNativeFirmware(compileNative(readFileSync(input,"utf8")),json(args[0]),readFileSync(args[1]),
       {kernels:manifest.kernels,testExit:manifest.testExit,...machineOptions(args.slice(3))});
@@ -1085,7 +1090,7 @@ try {
   } else if(command==="native-run"&&(args.length===2||args.length===4&&args[2]==="--workers")) {
     const source=readFileSync(input,"utf8"),values=json(args[1]);
     if(args.length===4){
-      const {runNativeAffineFold}=await import("./native-fold-parallel.mjs");
+      const {runNativeAffineFold}=await import("./native-edit-session.mjs");
       const workers=args[3]==="auto"?"auto":Number(args[3]),{result:value,...report}=await runNativeAffineFold(source,args[0],values,{workers});
       result={type:nativeValueType(value),value:encodeNativeValue(value),...report};
     }else{
@@ -1094,30 +1099,30 @@ try {
       result={type:nativeValueType(value),value:encodeNativeValue(value)};
     }
   } else if(["plan","request"].includes(command)&&args.length===0) {
-    const {compileContract,contractRequest}=await import("./contracts.mjs");
+    const {compileContract,contractRequest}=await import("./snapshot.mjs");
     const plan=compileContract(json(input));
     result=command==="plan"?plan:contractRequest(plan);
   } else if(command==="assess-contract"&&(args.length===5||args.length===6)) {
-    const {assessContractChange}=await import("./contracts.mjs");
+    const {assessContractChange}=await import("./snapshot.mjs");
     result=assessContractChange(json(input),...args.map(json));
     if(result.status!=="passed") process.exitCode=3;
   } else if(command==="verify-contract"&&args.length===4) {
-    const {verifyContract}=await import("./contracts.mjs");
+    const {verifyContract}=await import("./snapshot.mjs");
     result=verifyContract(json(input),...args.map(json));
     if(result.status!=="passed") process.exitCode=3;
   } else if(command==="verify"&&args.length===4) {
-    const {verifyBehavior}=await import("./contracts.mjs");
+    const {verifyBehavior}=await import("./snapshot.mjs");
     result=verifyBehavior(json(input),...args.map(json));
     if(result.status!=="passed") process.exitCode=3;
   } else if((command==="flow"&&args.length===2)||(command==="trace-flow"&&(args.length===1||args.length===2))) {
-    const [{analyze},{selectFlow,traceFlow}]=await Promise.all([import("./graph.mjs"),import("./flow.mjs")]);
+    const [{analyze},{selectFlow,traceFlow}]=await Promise.all([import("./graph.mjs"),import("./change.mjs")]);
     const graph=analyze(input);diagnostics=graph.diagnostics;
     result=command==="flow"?selectFlow(graph,...args):traceFlow(graph,...args);
   } else if(command==="test-catalog"&&args.length===1) {
-    const {catalogFromCoverage}=await import("./agent-session.mjs");
+    const {catalogFromCoverage}=await import("./cli.mjs");
     result=catalogFromCoverage(json(input),json(args[0]));
   } else if(command==="test-plan"&&(args.length===2||args.length===3)) {
-    const [{compare},{prioritizeTests}]=await Promise.all([import("./change.mjs"),import("./agent-session.mjs")]);
+    const [{compare},{prioritizeTests}]=await Promise.all([import("./change.mjs"),import("./cli.mjs")]);
     const before=json(input),after=json(args[0]),delta=compare(before,after);
     result=prioritizeTests(before,after,delta,json(args[1]),args.length===3?json(args[2]):undefined);
     diagnostics=delta.candidateErrors;
@@ -1247,7 +1252,7 @@ const portability={
     compile:["node","src/cli.mjs","native-linux","examples/native-machine.gs","cross","program"],
     verify:["node","src/cli.mjs","native-linux-check","examples/native-machine.gs","cross","program"],
     export:{tool:"gs_native_export",format:"linux-executable",function:"cross"},
-    selfhost:{source:"src/selfhost/x86-codegen.gs",adapter:"src/native-machine-selfhost.mjs",
+    selfhost:{source:"src/selfhost/x86-codegen.gs",adapter:"src/native-machine.mjs",
       cli:"--selfhost",exportOption:{selfhost:true},
       execution:"Native x86-64 arithmetic and decision DAG instruction selection, last-use registers, reusable private stack, compact branches, exact quotient/residue tails, admission and ELF assembly",
       evidence:"Independent scalar machine and ELF verification",
@@ -1274,7 +1279,7 @@ const portability={
         context:"Pure ML-DSA, optional byte context up to 255 bytes; default signing uses host entropy.",
         evidence:"Byte-exact OpenSSL public keys and deterministic signatures for all profiles, both verification directions; GS arithmetic and SHAKE; host protocol composition and sampling."},
       fieldDot:{entries:["mlkem_dot","mldsa_dot"],evidence:"One owned packed row per call; shared host ABI and no intermediate product transport."},
-      hardware:{source:"src/selfhost/x86-crypto.gs",adapter:"src/native-record-crypto-machine.mjs",
+      hardware:{source:"src/selfhost/x86-crypto.gs",adapter:"src/native-record-buffer.mjs",
         entries:[{source:"src/selfhost/sha256.gs",function:"sha256_chain",headerWords:96,blockWords:16,instructions:["SHA256RNDS2","SHA256MSG1","SHA256MSG2"]},
           {source:"src/selfhost/aes-gcm.gs",function:"aes256_ctr_expanded",headerWords:104,blockWords:4,instructions:["AESENC","AESENCLAST"]},
           {source:"src/selfhost/aes-gcm.gs",functions:["aes256_gcm_seal","aes256_gcm_open","aes256_gcm_record"],headerWords:104,blockWords:4,
@@ -1318,7 +1323,7 @@ const portability={
       vectorization:{source:"src/selfhost/x86-vector.gs",compiler:"src/native-record-vector-machine.mjs",
         options:{memoryChecks:"admitted",vectorization:"auto",minimumRecords:0,loopFusion:true},modes:["scalar","avx2","auto"],
         evidence:"Closed word and Boolean graph; normalized affine span and dependence proofs; masked tails and shared entry CPU capability. Whole-graph version forwarding, final-only stores, register-carried round clocks, last-round elimination and exact modular translation folding. Finite-word affine binary power, certified clock-polynomial sums, shared/static coupled matrix power, finite polynomial-function composition and universal period certificates, lifted binomial closure, independent bitwise truth tables; original ordered fallback for other shapes.",
-        recurrence:"src/native-word-recurrence.mjs",
+        recurrence:"src/native-record-vector-machine.mjs",
         portablePolynomial:{source:"src/selfhost/word-polynomial.gs",seed:"scripts/legacy-archive/generated/native-word-polynomial.mjs",
           entry:"wp_transform",bulk:"applyWordPolynomialFunction",
           evidence:"GS-owned finite differences, canonical quotient, exact composition and power, shared operator applied to lane regions; portable WASM and isolated native Linux parity."},
@@ -1475,21 +1480,21 @@ const portability={
             docs:"docs/ARCHITECTURE.md#portable-visual-knowledge"}}},
       test:["node","--test","test/native-visual-composition.test.mjs"],benchmark:["sh","scripts/gs","bench"],
       docs:"docs/ARCHITECTURE.md#free-visual-composition"},
-    keyed:{source:"src/native-app-client.mjs",example:"examples/native-keyed-app.gs",
+    keyed:{source:"src/native-http.mjs",example:"examples/native-keyed-app.gs",
       initialState:"examples/native-keyed-app.initial.json",syntax:"repeat id label state-or-view.ints; ... item.key ... action id label operation bind parameter item.key; end;",
       targets:["browser","native-tk","terminal"],test:["node","--test","test/native-keyed-presentation.test.mjs"],
       integration:["xvfb-run","-a","node","integration/native-app/keyed.mjs"],docs:"docs/ARCHITECTURE.md#dynamic-keyed-presentation",
-      viewport:{source:"src/native-viewport.mjs",syntax:"repeat id label binding viewport 480 estimate 220;",
+      viewport:{source:"src/native-app-ui.mjs",syntax:"repeat id label binding viewport 480 estimate 220;",
         test:["node","--test","test/native-viewport.test.mjs"],integration:["xvfb-run","-a","node","integration/native-app/viewport.mjs"],
         docs:"docs/ARCHITECTURE.md#virtualized-keyed-presentation"},
-      sequenceDelta:{source:"src/native-sequence-delta.mjs",response:"sequence-delta",
+      sequenceDelta:{source:"src/native-sequence-demand.mjs",response:"sequence-delta",
         valueResponse:"value-delta",values:"Recursive typed record, choice, item and sequence patches through the same codec.",
         test:["node","--test","test/native-sequence-delta.test.mjs"],docs:"docs/ARCHITECTURE.md#compact-sequence-transitions"},
       persistentSequence:{source:"src/native-persistent-sequence.mjs",
         test:["node","--test","test/native-persistent-sequence.test.mjs"],
         benchmark:["sh","scripts/gs","bench"],
         docs:"docs/ARCHITECTURE.md#persistent-sequence-values"},
-      pagedState:{source:"src/native-state-pages.mjs",range:"readNativeStateCheckpointRange",
+      pagedState:{source:"src/native-journal.mjs",range:"readNativeStateCheckpointRange",
         test:["node","--test","test/native-state-pages.test.mjs"],docs:"docs/ARCHITECTURE.md#paged-runtime-snapshots"},
       demand:{source:"src/native-application.mjs",endpoint:"POST /api/demand",response:"presentation",
         test:["node","--test","test/native-application-demand.test.mjs"],
@@ -1504,9 +1509,9 @@ const portability={
         backend:"tree",applicationOption:"stateBackend",cliOption:"--state-backend tree",
         values:"Canonical content-anchored typed collection blocks, lazy bounded ranges and historical ordinal roots; new trees use v2, existing journals retain their identity.",
         test:["node","--test","test/native-state-tree.test.mjs","test/native-state-maintenance.test.mjs","test/native-chunk-membership.test.mjs"],
-        membership:{source:"src/native-chunk-membership.mjs",geometry:"src/selfhost/state-directory.gs",docs:"docs/ARCHITECTURE.md#incremental-membership"},
+        membership:{source:"src/native-sequence-demand.mjs",geometry:"src/selfhost/state-directory.gs",docs:"docs/ARCHITECTURE.md#incremental-membership"},
         integration:["xvfb-run","-a","node","integration/native-app/viewport.mjs","--tree"],
-        maintenance:{source:"src/native-state-block-pack.mjs",method:"maintain",checkpoint:"automatic",
+        maintenance:{source:"src/native-state-blocks.mjs",method:"maintain",checkpoint:"automatic",
           docs:"docs/ARCHITECTURE.md#durable-tree-maintenance"},
         docs:"docs/ARCHITECTURE.md#durable-tree-state"}},
     docs:"docs/ARCHITECTURE.md#portable-semantic-presentation"},
@@ -1700,3 +1705,521 @@ export function importNativeGGUFLanguageModel(path,{pageTokens=64,executionKnowl
       declaredBosToken:meta["tokenizer.ggml.bos_token_id"]??null,tokenizerModel:meta["tokenizer.ggml.model"]??null}};
   }finally{source.close();}
 }
+
+// --- Merged from src/cli.mjs (GS-CODE-RETIRE-ROOT-MJS-MASS-CLUSTER-R13) ---
+// Stateful, transport-independent agent API. Baseline and candidate are
+// immutable analyzed versions; advancing the baseline is an explicit action.
+// Consolidated zero-libc ELF64 (snapshot-fragment-zero-libc/gs_snapshot_fragment.elf) replaces coverage-catalog.mjs and verification-priority.mjs.
+const _r4Cmp=(a,b)=>a<b?-1:a>b?1:0;
+const _r4Obj=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
+const _r4Valid=(v,keys)=>_r4Obj(v)&&Object.keys(v).every(k=>keys.includes(k));
+const _r4Nonempty=v=>typeof v==="string"&&v.length>0;
+const _r4Priorities=["direct","unresolved","file-impact","remaining"];
+export function catalogFromCoverage(graph,receipt) {
+  assertSnapshot(graph);
+  if(!_r4Valid(receipt,["schema","snapshotHash","tests"])||
+     receipt.schema!=="gs-code/test-coverage-v1"||receipt.snapshotHash!==graph.snapshotHash||
+     !Array.isArray(receipt.tests))throw new Error("Coverage does not match the analyzed snapshot");
+  const sources=new Map(graph.inputs.filter(i=>i.kind==="source").map(i=>[i.file,i.hash]));
+  const byFile=new Map(),ends=new Map(),memo=new Map();
+  for(const node of graph.nodes) {
+    if(!byFile.has(node.file))byFile.set(node.file,[]);
+    byFile.get(node.file).push(node);
+    if(node.category==="file")ends.set(node.file,node.endLine);
+  }
+  const ids=new Set(),tests=[];
+  for(const test of receipt.tests) {
+    if(!_r4Valid(test,["id","files"])||!_r4Nonempty(test.id)||ids.has(test.id)||!Array.isArray(test.files))
+      throw new Error("Invalid or duplicate coverage test");
+    ids.add(test.id);
+    const files=new Set(),targets=new Map();
+    for(const f of test.files) {
+      if(!_r4Valid(f,["file","hash","lines"])||!_r4Nonempty(f.file)||files.has(f.file)||
+         !sources.has(f.file)||sources.get(f.file)!==f.hash||!Array.isArray(f.lines))
+        throw new Error("Coverage source does not match analyzed input: "+f?.file);
+      files.add(f.file);
+      const nodes=byFile.get(f.file)??[],last=ends.get(f.file);
+      for(const line of new Set(f.lines)) {
+        if(!Number.isSafeInteger(line)||line<1||last===undefined||line>last)
+          throw new Error("Coverage line outside analyzed source: "+f.file);
+        const key=JSON.stringify([f.file,line]);
+        if(!memo.has(key)) {
+          const focus=sourceFocus(nodes,line);
+          memo.set(key,focus.length?focus.map(n=>n.category==="file"?{file:f.file}:{
+            file:f.file,name:n.name,category:n.category,...(n.ordinal===undefined?{}:{ordinal:n.ordinal})
+          }):[{file:f.file}]);
+        }
+        for(const target of memo.get(key))targets.set(hashObject(target),target);
+      }
+    }
+    tests.push({id:test.id,targets:[...targets.entries()].sort(([a],[b])=>_r4Cmp(a,b)).map(([,t])=>t)});
+  }
+  return {schema:"gs-code/test-catalog-v1",tests:tests.sort((a,b)=>_r4Cmp(a.id,b.id))};
+}
+function _r4ReadCatalog(catalog) {
+  if(!_r4Valid(catalog,["schema","tests"])||catalog.schema!=="gs-code/test-catalog-v1"||
+     !Array.isArray(catalog.tests))throw new Error("Expected gs-code/test-catalog-v1");
+  const tests=new Map();
+  for(const test of catalog.tests) {
+    if(!_r4Valid(test,["id","targets"])||!_r4Nonempty(test.id)||tests.has(test.id)||
+       !Array.isArray(test.targets))throw new Error("Invalid or duplicate test identifier");
+    const seen=new Set();
+    for(const t of test.targets) {
+      if(!_r4Valid(t,["file","name","category","ordinal"])||!_r4Nonempty(t.file)||
+         (t.name!==undefined&&!_r4Nonempty(t.name))||
+         (t.category!==undefined&&(!_r4Nonempty(t.category)||t.name===undefined))||
+         (t.ordinal!==undefined&&(!Number.isSafeInteger(t.ordinal)||t.ordinal<0||t.name===undefined)))
+        throw new Error("Invalid test target for "+test.id);
+      const key=hashObject(t);
+      if(seen.has(key))throw new Error("Duplicate test target for "+test.id);
+      seen.add(key);
+    }
+    tests.set(test.id,{...test,targetHash:hashObject([...seen].sort(_r4Cmp))});
+  }
+  return tests;
+}
+function _r4IndexGraph(graph,witnesses) {
+  const files=new Set(graph.inputs.filter(i=>i.kind==="source").map(i=>i.file));
+  const nodes=new Map();
+  for(const n of graph.nodes) {
+    const key=JSON.stringify([n.file,n.name]);
+    if(!nodes.has(key))nodes.set(key,[]);
+    nodes.get(key).push(n);
+  }
+  return {files,nodes,witnesses:new Set(witnesses.map(w=>w.id))};
+}
+function _r4Classify(test,index,affectedFiles) {
+  let direct=false,unresolved=false,fileImpact=false;
+  if(!test||!test.targets.length)return {direct,unresolved:true,fileImpact};
+  for(const target of test.targets) {
+    if(!index.files.has(target.file)){unresolved=true;continue;}
+    if(affectedFiles.has(target.file))fileImpact=true;
+    if(target.name===undefined)continue;
+    const nodes=(index.nodes.get(JSON.stringify([target.file,target.name]))??[])
+      .filter(n=>(target.category===undefined||n.category===target.category)&&
+                 (target.ordinal===undefined||n.ordinal===target.ordinal));
+    if(nodes.length!==1)unresolved=true;
+    if(nodes.some(n=>index.witnesses.has(n.id)))direct=true;
+  }
+  return {direct,unresolved,fileImpact};
+}
+export function prioritizeTests(before,after,delta,catalog,baselineCatalog=catalog) {
+  if(delta.before!==before.snapshotHash||delta.after!==after.snapshotHash)
+    throw new Error("Test plan does not match retained snapshot pair");
+  const old=_r4ReadCatalog(baselineCatalog),current=_r4ReadCatalog(catalog);
+  const beforeIndex=_r4IndexGraph(before,delta.declarationImpact.before);
+  const afterIndex=_r4IndexGraph(after,delta.declarationImpact.after);
+  const affectedFiles=new Set([...delta.changedFiles,...delta.graphAffectedFiles,
+    ...(delta.valueFlow.affectedFiles??[])]);
+  const items=[];
+  const counts=Object.fromEntries(_r4Priorities.map(p=>[p,0]));
+  for(const [id,test] of current) {
+    const previous=old.get(id);
+    const a=_r4Classify(previous,beforeIndex,affectedFiles),b=_r4Classify(test,afterIndex,affectedFiles);
+    const reasons=[];
+    if(!previous)reasons.push("new-test");
+    else if(previous.targetHash!==test.targetHash)reasons.push("test-targets-changed");
+    if(a.direct)reasons.push("baseline-declaration-impact");
+    if(b.direct)reasons.push("candidate-declaration-impact");
+    if(a.unresolved)reasons.push("baseline-target-unresolved");
+    if(b.unresolved)reasons.push("candidate-target-unresolved");
+    if(a.fileImpact||b.fileImpact)reasons.push("affected-source-file");
+    const priority=!previous||previous.targetHash!==test.targetHash||a.direct||b.direct?"direct":
+      a.unresolved||b.unresolved?"unresolved":a.fileImpact||b.fileImpact?"file-impact":"remaining";
+    counts[priority]++;
+    items.push({id,priority,reasons});
+  }
+  items.sort((a,b)=>_r4Priorities.indexOf(a.priority)-_r4Priorities.indexOf(b.priority)||_r4Cmp(a.id,b.id));
+  const removed=[...old.keys()].filter(id=>!current.has(id)).sort(_r4Cmp);
+  return {schema:"gs-code/test-priority-v1",baseline:delta.before,current:delta.after,
+    catalogHash:hashObject(catalog),baselineCatalogHash:hashObject(baselineCatalog),
+    verificationScope:delta.verificationScope,scopeReasons:delta.reasons,
+    counts,items,removed,scope:"Prioritization only; run the remaining tests for complete catalog execution. No test execution or coverage proof is implied."};
+}
+
+const clone=x=>structuredClone(x);
+const summarizeGraph=index=>index.summary;
+const compactChangedEdge=e=>({from:e.from,to:e.to,kind:e.kind,certainty:e.certainty,
+  evidence:e.evidence.slice(0,2),evidenceCount:e.evidence.length});
+const compactImpact=({node,...witness})=>({...witness,node:compactNode(node)});
+// Section schema is shared by the in-process API and MCP. Compact only the
+// requested page instead of mapping every declaration and edge per request.
+const sections=Object.freeze({
+  "changed-files":[d=>d.changedFiles],
+  "source-changed-files":[d=>d.declarationImpact.sourceChangedFiles],
+  "verification-files":[d=>d.verificationFiles],
+  "graph-affected-files":[d=>d.graphAffectedFiles],
+  "flow-affected-files":[d=>d.valueFlow.affectedFiles??[]],
+  "declaration-impact-before":[d=>d.declarationImpact.before,compactImpact],
+  "declaration-impact-after":[d=>d.declarationImpact.after,compactImpact],
+  "added-nodes":[d=>d.addedNodes,compactNode],
+  "removed-nodes":[d=>d.removedNodes,compactNode],
+  "modified-nodes":[d=>d.modifiedNodes,n=>({before:compactNode(n.before),after:compactNode(n.after)})],
+  "added-edges":[d=>d.addedEdges,compactChangedEdge],
+  "removed-edges":[d=>d.removedEdges,compactChangedEdge],
+  "introduced-findings":[d=>d.interfaces?.findings?.introduced??[]],
+  "resolved-findings":[d=>d.interfaces?.findings?.resolved??[]],
+  "persisting-findings":[d=>d.interfaces?.findings?.persisting??[]],
+  "candidate-errors":[d=>d.candidateErrors],
+  "baseline-errors":[d=>d.baselineErrors]
+});
+export const changeSections=Object.freeze(Object.keys(sections));
+export function createAgentSession({engine,manifest,snapshotStore,resumeSnapshot,identity,captureSession}) {
+  if(typeof engine?.captureManifest!=="function"||typeof manifest!=="string"||!manifest)
+    throw new Error("Expected analysis engine and project manifest");
+  const filename=path.resolve(manifest);
+  if(resumeSnapshot!==undefined&&!snapshotStore)throw new Error("Resume requires a snapshot store");
+  // A resumed root fixes the identity scheme for subsequent refreshes.
+  // Merkle sessions retain the incremental compiler cache so their sealed
+  // semantic blocks can be published without rereading unchanged payloads.
+  const resumed=resumeSnapshot===undefined?undefined:snapshotStore.open(resumeSnapshot);
+  if(identity!==undefined&&resumed&&identity!==resumed.identity)
+    throw new Error("Resume snapshot identity mode mismatch");
+  identity??=resumed?.identity??"legacy";
+  if(!["legacy","merkle","fragment"].includes(identity))throw new Error("Unknown snapshot identity mode");
+  const retain=!snapshotStore||identity!=="legacy";
+  const analyzer=captureSession??(retain?engine.createCaptureSession?.({immutableSnapshots:true,identity,
+    ...(snapshotStore&&identity!=="legacy"?{snapshotStore}:{})})??engine:engine);
+  let baseline,current,review,testPlanCache,scans=0,lastAnalysisMs=0,lastAnalysis;
+  function capture() {
+    const started=performance.now();
+    if(snapshotStore&&analyzer.captureAccess){
+      const captured=analyzer.captureAccess(filename);
+      lastAnalysis=captured.analysis;
+      if(!captured.analysis.persistentCapture?.hit)scans++;
+      lastAnalysisMs=Math.round((performance.now()-started)*100)/100;
+      return createAgentIndex({access:captured.access});
+    }
+    const captured=analyzer.captureManifest(filename,{identity,immutableSnapshots:identity==="merkle"});
+    let index;
+    if(snapshotStore){
+      const storage=snapshotStore.save(captured);
+      lastAnalysis={...(captured.analysis??{}),persistentSnapshot:storage};
+      index=createAgentIndex({access:snapshotStore.open(storage.snapshot)});
+    }else{
+      lastAnalysis=captured.analysis??null;
+      index=createAgentIndex(captured);
+    }
+    scans++;
+    lastAnalysisMs=Math.round((performance.now()-started)*100)/100;
+    return index;
+  }
+  function ensure() {
+    if(!current)baseline=current=resumed===undefined?capture():createAgentIndex({access:resumed});
+  }
+  function pinned(snapshot) {
+    ensure();
+    if(snapshot===current.snapshotHash)return current;
+    if(snapshot===baseline.snapshotHash)return baseline;
+    throw new Error("Snapshot is not retained; obtain the current status before querying");
+  }
+  function expectCurrent(expected) {
+    ensure();
+    if(expected!==current.snapshotHash)throw new Error("Current snapshot changed; refresh status");
+  }
+  function getReview() {
+    ensure();
+    // A resource-managed shared store owns the ordered-pair report.
+    // Do not retain a second session-local reference after eviction.
+    if(snapshotStore?.review)return snapshotStore.review(baseline.access,current.access);
+    if(!review)review=current.access.reviewDomains&&current.access.canCompare?.(baseline.access)?
+      compareAccess(baseline.access,current.access):compare(baseline.graph,current.graph);
+    return review;
+  }
+  function reviewSummary() {
+    const d=getReview();
+    const counts={
+      changedFiles:d.changedFiles.length,verificationFiles:d.verificationFiles.length,
+      graphAffectedFiles:d.graphAffectedFiles.length,flowAffectedFiles:d.valueFlow.affectedFiles?.length??0,
+      declarationImpactBefore:d.declarationImpact.before.length,declarationImpactAfter:d.declarationImpact.after.length,
+      addedNodes:d.addedNodes.length,removedNodes:d.removedNodes.length,modifiedNodes:d.modifiedNodes.length,
+      addedEdges:d.addedEdges.length,removedEdges:d.removedEdges.length,
+      introducedFindings:d.interfaces?.findings?.introduced.length??0,
+      resolvedFindings:d.interfaces?.findings?.resolved.length??0,
+      persistingFindings:d.interfaces?.findings?.persisting.length??0,
+      candidateErrors:d.candidateErrors.length,baselineErrors:d.baselineErrors.length
+    };
+    return {baseline:d.before,current:d.after,changed:d.before!==d.after,counts,
+      declarationImpact:{status:d.declarationImpact.status,scope:d.declarationImpact.scope,
+        sourceChangedFileCount:d.declarationImpact.sourceChangedFiles.length},
+      verificationScope:d.verificationScope,reasons:d.reasons,
+      interfaceStatus:d.interfaces?.findings?.status??"unavailable",
+      verificationStatus:d.verificationStatus,scope:d.completeness};
+  }
+  function status() {
+    ensure();
+    return {schema:"gs-code/agent-session-v1",current:summarizeGraph(current),
+      baseline:summarizeGraph(baseline),analysisRuns:scans,lastAnalysisMs,lastAnalysis,
+      ...(snapshotStore?{storage:{mode:"persistent",...(resumeSnapshot!==undefined?{resumedFrom:resumeSnapshot}:{})}}:{}),
+      freshness:"Pinned source version. Refresh after edits before reviewing or verifying."};
+  }
+  const api={
+    status,
+    find({snapshot,...args}={}){ensure();return pinned(snapshot??current.snapshotHash).find(args);},
+    context({snapshot,...args}){return pinned(snapshot).context(args);},
+    source({snapshot,...args}){return pinned(snapshot).readSource(args);},
+    trace({snapshot,...args}){return pinned(snapshot).trace(args);},
+    migrationPlan({snapshot,...args}){return pinned(snapshot).migrationPlan(args);},
+    migrationPreview({snapshot,...args}){return pinned(snapshot).migrationPreview(args);},
+    refresh({expectedCurrent,review:includeReview=true}) {
+      expectCurrent(expectedCurrent);
+      // Failed analysis leaves both existing indices intact. An analysis
+      // containing compiler diagnostics is retained as evidence, not accepted.
+      const next=capture();
+      const hash=next.snapshotHash;
+      if(hash!==current.snapshotHash) {
+        current=hash===baseline.snapshotHash?baseline:next;
+        review=undefined;testPlanCache=undefined;
+      }
+      return {...status(),review:includeReview?reviewSummary():{
+        baseline:baseline.snapshotHash,current:current.snapshotHash,changed:baseline.snapshotHash!==current.snapshotHash,status:"deferred"}};
+    },
+    review({expectedCurrent,expectedBaseline}) {
+      expectCurrent(expectedCurrent);
+      if(expectedBaseline!==baseline.snapshotHash)throw new Error("Baseline changed; refresh status");
+      return reviewSummary();
+    },
+    changes({expectedCurrent,expectedBaseline,section,offset=0,limit=20,context:contextOptions}) {
+      expectCurrent(expectedCurrent);
+      if(expectedBaseline!==baseline.snapshotHash)throw new Error("Baseline changed; refresh status");
+      const d=getReview();
+      if(!Object.hasOwn(sections,section))throw new Error("Unknown change section");
+      const [select,compact]=sections[section],result=page(select(d),offset,limit);
+      if(compact)result.items=result.items.map(compact);
+      if(contextOptions!==undefined) {
+        const selected=section==="declaration-impact-before"?baseline:
+          section==="declaration-impact-after"?current:null;
+        if(!selected)throw new Error("Context bundling expects a declaration-impact section");
+        Object.assign(result,bundleContexts(result.items,contextOptions,selected.context));
+      }
+      return {baseline:d.before,current:d.after,section,...result};
+    },
+    testPlan({expectedCurrent,expectedBaseline,catalog,coverage,baselineCatalog,baselineCoverage,offset=0,removedOffset=0,limit=20}) {
+      expectCurrent(expectedCurrent);
+      if(expectedBaseline!==baseline.snapshotHash)throw new Error("Baseline changed; refresh status");
+      if((catalog===undefined)===(coverage===undefined))throw new Error("Supply exactly one catalog or coverage receipt");
+      if(baselineCatalog!==undefined&&baselineCoverage!==undefined)throw new Error("Supply at most one baseline catalog or coverage receipt");
+      const key=hashObject({expectedCurrent,expectedBaseline,catalog,coverage,baselineCatalog,baselineCoverage});
+      if(testPlanCache?.key!==key) {
+        const effective=catalog!==undefined?catalog:catalogFromCoverage(pinned(coverage?.snapshotHash).graph,coverage);
+        const previous=baselineCatalog!==undefined?baselineCatalog:
+          baselineCoverage===undefined?effective:catalogFromCoverage(baseline.graph,baselineCoverage);
+        const value=prioritizeTests(baseline.graph,current.graph,getReview(),effective,previous);
+        if(coverage!==undefined)value.coverageEvidence={snapshot:coverage.snapshotHash,receiptHash:hashObject(coverage)};
+        if(baselineCoverage!==undefined)value.baselineCoverageEvidence={snapshot:baselineCoverage.snapshotHash,receiptHash:hashObject(baselineCoverage)};
+        testPlanCache={key,value};
+      }
+      const {items,removed,...result}=testPlanCache.value;
+      return {...result,...page(items,offset,limit),removedTests:page(removed,removedOffset,limit)};
+    },
+    checkpoint({expectedCurrent,expectedBaseline}) {
+      expectCurrent(expectedCurrent);
+      if(expectedBaseline!==baseline.snapshotHash)throw new Error("Baseline changed; refresh status");
+      baseline=current;review=undefined;testPlanCache=undefined;
+      return status();
+    },
+    plan({contract,offset=0,limit=20,maxCases=100000}) {
+      const p=compileContract(contract,{maxCases});
+      const request=contractRequest(p);
+      return {schema:request.schema,contractHash:p.contractHash,planHash:p.planHash,...page(request.cases,offset,limit)};
+    },
+    verify({expectedCurrent,expectedBaseline,oracle,contract,baselineReceipt,candidateReceipt,offset=0,limit=20}) {
+      expectCurrent(expectedCurrent);
+      if(expectedBaseline!==baseline.snapshotHash)throw new Error("Baseline changed; refresh status");
+      if((oracle===undefined)===(contract===undefined))throw new Error("Supply exactly one oracle or contract");
+      const report=contract===undefined?
+        verifyBehavior(baseline.graph,current.graph,oracle,baselineReceipt,candidateReceipt):
+        verifyContract(baseline.graph,current.graph,contract,baselineReceipt,candidateReceipt);
+      const failing=report.cases.filter(c=>c.baselineStatus!=="passed"||c.candidateStatus!=="passed");
+      return {schema:report.schema,baseline:report.before,current:report.after,status:report.status,
+        caseCount:report.cases.length,failureCount:report.failures.length,missingCount:report.missing.length,
+        problems:page(failing,offset,limit),compilerErrors:page(report.compilerErrors,0,limit),
+        ...(report.planHash?{planHash:report.planHash}:{}),scope:report.scope};
+    }
+  };
+  // Do not let in-process consumers mutate a retained snapshot through a
+  // returned diagnostics array, source fact or comparison result.
+  return Object.freeze(Object.fromEntries(Object.entries(api).map(([name,fn])=>
+    [name,(...args)=>{
+      const result=fn(...args);
+      return result instanceof Promise?result.then(clone):clone(result);
+    }])));
+}
+
+// Consolidated R6: agent-index.mjs
+// Immutable source and semantic index for a single analyzed version.
+// The resident agent session owns this index; it does not re-read mutable
+// source files when serving evidence from a pinned snapshot.
+
+const cmp=(a,b)=>a<b?-1:a>b?1:0;
+const clip=(s,n=320)=>typeof s==="string"&&s.length>n?s.slice(0,n)+"…":s;
+export function page(items,offset=0,limit=20) {
+  if(!Number.isSafeInteger(offset)||offset<0||!Number.isSafeInteger(limit)||limit<1||limit>100)
+    throw new Error("Invalid page; limit must be 1..100");
+  return {total:items.length,offset,items:items.slice(offset,offset+limit),
+    nextOffset:offset+limit<items.length?offset+limit:null};
+}
+export function compactNode(n) {
+  return {id:n.id,name:clip(n.name),category:n.category,file:n.file,line:n.line,column:n.column,
+    start:n.start,end:n.end,...(n.owner===undefined?{}:{owner:n.owner}),
+    ...(n.component===undefined?{}:{component:n.component}),...(n.type===undefined?{}:{type:clip(n.type)})};
+}
+const position=e=>({file:e.file,line:e.line,column:e.column,start:e.start,end:e.end});
+function compactEdge(e) {
+  return {kind:e.kind,certainty:e.certainty,evidence:e.evidence.slice(0,2).map(position),
+    evidenceCount:e.evidence.length};
+}
+const observed=e=>({owner:e.owner,kind:e.kind,detail:clip(e.detail),...position(e)});
+const portInfo=p=>({id:p.id,owner:p.owner,kind:p.kind,name:clip(p.name),...position(p)});
+const nodeSort=(a,b)=>cmp(a.file,b.file)||a.start-b.start||cmp(a.id,b.id);
+function budget(depth,limit) {
+  if(!Number.isSafeInteger(depth)||depth<0||depth>8||!Number.isSafeInteger(limit)||limit<1||limit>100)
+    throw new Error("Invalid context budget; depth must be 0..8 and limit 1..100");
+}
+// One context budget and response shape for search and change evidence.
+export function bundleContexts(items,options,describe) {
+  if(!options||typeof options!=="object"||Array.isArray(options)||
+     Object.keys(options).some(k=>!["count","depth","limit","sourceChars"].includes(k)))
+    throw new Error("Invalid context options");
+  const {count=1,depth=2,limit=12,sourceChars=1500}=options;
+  if(!Number.isSafeInteger(count)||count<1||count>5)
+    throw new Error("Invalid context count; expected 1..5");
+  budget(depth,limit);
+  if(!Number.isSafeInteger(sourceChars)||sourceChars<0||sourceChars>16000)
+    throw new Error("Invalid source character budget");
+  const contexts=items.slice(0,count).map(n=>describe({id:n.id,depth,limit,sourceChars}));
+  return {contexts,contextRemaining:items.length-contexts.length};
+}
+export function createAgentIndex({graph,sources=new Map(),access}){
+  if(!access){
+    assertSnapshot(graph);
+    const hashes=new Map(graph.inputs.filter(i=>i.kind==="source").map(i=>[i.file,i.hash]));
+    const texts=new Map();
+    for(const [file,text] of sources){
+      if(typeof text!=="string"||hashes.get(file)!==digest(text))
+        throw new Error("Invalid captured source: "+file);
+      texts.set(file,text);
+    }
+    access=residentSnapshotAccess(graph,texts);
+  }
+  const {snapshotHash,relations,hasFlow,summary}=access;
+  const select=(collection,field,key)=>access.select(collection,field,key);
+  const graphIndex=createTraversalIndex(null,{select:(field,key)=>select("edges",field,key)});
+  const flowIndex=hasFlow?createTraversalIndex(null,{select:(field,key)=>select("flow.edges",field,key)}):null;
+  const node=id=>{
+    const found=select("nodes","id",id)[0];
+    if(!found)throw new Error("Node absent from pinned snapshot: "+id);
+    return found;
+  };
+  const owned=(collection,id)=>select(collection,"owner",id);
+  const children=id=>owned("nodes",id).slice().sort(nodeSort);
+  let ordered,materialized,sourceTexts;
+  const fullGraph=()=>materialized??=access.materialize();
+  const fullSources=()=>sourceTexts??=access.sources();
+  function readSource({file,start=0,end,maxChars=4000}) {
+    if(!access.hasSource(file))throw new Error("Source text unavailable in pinned snapshot: "+file);
+    const text=access.source(file);
+    if(!Number.isSafeInteger(start)||start<0||start>text.length||
+      (end!==undefined&&(!Number.isSafeInteger(end)||end<start||end>text.length))||
+      !Number.isSafeInteger(maxChars)||maxChars<1||maxChars>16000)throw new Error("Invalid source range");
+    const requestedEnd=end??text.length;
+    let stop=Math.min(requestedEnd,start+maxChars);
+    // Do not split a UTF-16 surrogate pair at a page boundary.
+    if(stop<requestedEnd&&stop>start&&/[\uD800-\uDBFF]/.test(text[stop-1])&&
+      /[\uDC00-\uDFFF]/.test(text[stop])) {
+      if(stop-start===1)stop++;
+      else stop--;
+    }
+    return {snapshot:snapshotHash,file,hash:access.sourceHash(file),start,end:stop,
+      requestedEnd,length:text.length,text:text.slice(start,stop),nextStart:stop<requestedEnd?stop:null};
+  }
+  function find({query="",file,line,column,category,match="exact",offset=0,limit=20,context:contextOptions}) {
+    if(typeof query!=="string"||!["exact","prefix","contains"].includes(match))
+      throw new Error("Invalid symbol query");
+    let candidates=file!==undefined?select("nodes","file",file).slice().sort(nodeSort):
+      query&&match==="exact"?select("nodes","name",query).slice().sort(nodeSort):
+      (ordered??=access.all("nodes").slice().sort(nodeSort));
+    if(line!==undefined||column!==undefined) {
+      if(typeof file!=="string"||!file)throw new Error("Source position requires a file");
+      candidates=_r6SrcFocus(candidates,line,column);
+    }
+    if(query)candidates=candidates.filter(n=>match==="exact"?n.name===query:
+      match==="prefix"?n.name.startsWith(query):n.name.includes(query));
+    if(category!==undefined)candidates=candidates.filter(n=>n.category===category);
+    const result=page(candidates,offset,limit);
+    const items=result.items.map(compactNode);
+    const response={snapshot:snapshotHash,query,file,line,column,match,...result,items};
+    if(contextOptions!==undefined)Object.assign(response,bundleContexts(items,contextOptions,context));
+    return response;
+  }
+  function context({id,depth=2,limit=20,sourceChars=2400}) {
+    budget(depth,limit);
+    if(!Number.isSafeInteger(sourceChars)||sourceChars<0||sourceChars>16000)
+      throw new Error("Invalid source character budget");
+    const focus=node(id);
+    // Expand lexical children to include local declarations and their effects.
+    // Traverse semantic edges separately so reaching a parent file does not
+    // silently widen the entire query to every unrelated sibling declaration.
+    const scope=graphIndex.walk([id],"dependencies",{kinds:["contains"],maxNodes:limit+1});
+    const seeds=[...scope.reached.keys()];
+    const describe=direction=>{
+      const result=graphIndex.walk(seeds,direction,{maxDepth:depth,maxNodes:seeds.length+limit,kinds:relations});
+      return {truncated:result.truncated,items:[...result.reached.values()].filter(r=>r.distance>0)
+        .map(r=>({node:compactNode(node(r.id)),distance:r.distance,via:r.via,edge:compactEdge(r.edge)}))};
+    };
+    const relatedFacts=[...new Map(seeds.flatMap(id=>owned("interfaces.facts",id)).map(f=>[f.id,f])).values()];
+    const links=[...new Map(relatedFacts.flatMap(f=>select("interfaces.links","endpoint",f.id)).map(l=>[l.consumer,l])).values()];
+    const checks=[...new Map(relatedFacts.flatMap(f=>select("interfaces.checks","endpoint",f.id)).map(c=>[c.consumer+":"+c.provider,c])).values()];
+    const selectedPorts=seeds.flatMap(id=>owned("flow.ports",id)),lexicalChildren=children(id);
+    return {snapshot:snapshotHash,focus:compactNode(focus),scopeTruncated:scope.truncated,
+      children:page(lexicalChildren,0,limit).items.map(compactNode),
+      childCount:lexicalChildren.length,dependencies:describe("dependencies"),dependents:describe("dependents"),
+      effects:page(seeds.flatMap(id=>owned("effects",id)).map(observed),0,limit),
+      boundaries:page(seeds.flatMap(id=>[...owned("boundaries",id),...owned("flow.boundaries",id)]).map(observed),0,limit),
+      valuePorts:page(selectedPorts.map(portInfo),0,limit),
+      interfaces:{facts:page(relatedFacts.map(f=>({id:f.id,role:f.role,protocol:f.protocol,
+        method:f.method,address:clip(f.address),...position(f)})),0,limit),
+        links:page(links.map(l=>({consumer:l.consumer,status:l.status,target:l.target,
+          providerCount:l.providers.length,providers:l.providers.slice(0,limit)})),0,limit),
+        checks:page(checks.map(c=>({consumer:c.consumer,provider:c.provider,status:c.status,
+          issueCount:c.issues.length,issues:c.issues.slice(0,limit)})),0,limit)},
+      ...(sourceChars&&access.hasSource(focus.file)?{source:readSource({
+        file:focus.file,start:focus.start,end:focus.end,maxChars:sourceChars})}:{}),
+      scope:"Pinned static observations; bounded results and unresolved behavior are not proof of independence."};
+  }
+  function trace({port,direction="forward",depth=4,limit=30}) {
+    budget(depth,limit);
+    if(!flowIndex||!select("flow.ports","id",port).length)throw new Error("Value-flow port absent from pinned snapshot");
+    if(!["forward","backward"].includes(direction))throw new Error("Invalid flow direction");
+    const result=flowIndex.walk([port],direction==="forward"?"dependencies":"dependents",
+      {maxDepth:depth,maxNodes:limit});
+    return {snapshot:snapshotHash,status:"candidate",direction,truncated:result.truncated,
+      items:[...result.reached.values()].map(r=>{
+        const p=select("flow.ports","id",r.id)[0];
+        return {port:portInfo(p),owner:compactNode(node(p.owner)),distance:r.distance,
+          ...(r.edge?{via:r.via,edge:compactEdge(r.edge)}:{})};
+      }),projectBoundaryCount:summary.flowBoundaries};
+  }
+  // The migration frontend shares this exact captured source version.
+  // Cache the complete inventory at most once per snapshot; file-scoped
+  // inventories are built on demand rather than retaining duplicate graphs.
+  let migrationInventory;
+  let migrationWorkspace;
+  const pinnedMigration=()=>migrationWorkspace??=createMigrationWorkspace({graph:fullGraph(),sources:fullSources()});
+  function migrationPlan({file,offset=0,limit=20}={}){
+    const workspace=pinnedMigration();
+    const report=file===undefined?(migrationInventory??=planMigration({graph:fullGraph(),sources:fullSources()},{migrationWorkspace:workspace})):
+      planMigration({graph:fullGraph(),sources:fullSources()},{file,migrationWorkspace:workspace});
+    const {entries,unavailable,receiptHash,...summary}=report;
+    return {...summary,planHash:receiptHash,...page(entries,offset,limit),
+      unavailable:page(unavailable,offset,limit)};
+  }
+  function migrationPreview({id,cases}){
+    const n=node(id);
+    return previewPinnedMigration({node:n,source:access.source(n.file),
+      sourceHash:access.sourceHash(n.file),snapshot:snapshotHash,migrationWorkspace:pinnedMigration()},{cases});
+  }
+  return Object.freeze({get graph(){return fullGraph();},access,snapshotHash,summary,
+    find,context,trace,readSource,migrationPlan,migrationPreview,sourceCount:summary.capturedSources});
+}
+

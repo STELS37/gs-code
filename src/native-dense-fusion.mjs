@@ -1,10 +1,10 @@
-import { nativeRegionScalarBinding, nativeRegionScalarExpression, prepareNativeMultiGraph } from './native-owned-graph.mjs';
+import { nativeRegionScalarBinding, nativeRegionScalarExpression, prepareNativeMultiGraph } from './native-owned-sequence.mjs';
 import { isNativePersistentSequence, nativeSequenceAt } from './native-persistent-sequence.mjs';
 import { validateNativeProgram, nativeFunctionTotal, evaluateNative, evaluateNativeCountedRecurrence, isAdmittedNativeSequence, nativeDependencies } from './native-language.mjs';
 import { countedRecurrence, countedFoldRecurrence } from './native-recurrence-state.mjs';
-import { specializeNativeJointMoments, evaluateNativeMomentBatch } from './native-polynomial-demand.mjs';
+import { specializeNativeJointMoments, evaluateNativeMomentBatch } from './native-expression-graph.mjs';
 import { mapNativeExpressionGraph, encodeNativeExpressionGraph, shareNativeExpressionRoots, nativeExpressionGraphStats } from './native-expression-graph.mjs';
-import { recurrencePolynomialTerms, termExpression } from './native-recurrence.mjs';
+import { recurrencePolynomialTerms, termExpression } from './native-recurrence-scaled.mjs';
 import { hashObject } from './snapshot.mjs';
 import { nativeFunctions as laws } from '../scripts/legacy-archive/generated/native-storage.mjs';
 

@@ -3,7 +3,7 @@ let _ts;
 const _tsRequire=createRequire(import.meta.url);
 function _loadTs(){if(!_ts)_ts=_tsRequire("typescript");return _ts;}
 const ts=new Proxy({},{get(_t,p){const m=_loadTs(),v=m[p];return typeof v==="function"?v.bind(m):v;},has(_t,p){return p in _loadTs();},ownKeys(){return Reflect.ownKeys(_loadTs());},getOwnPropertyDescriptor(_t,p){return Object.getOwnPropertyDescriptor(_loadTs(),p);}});
-import {interfaceFacts} from "../interfaces.mjs";
+import {interfaceFacts} from "../snapshot.mjs";
 
 const methods=new Set(["GET","HEAD","POST","PUT","PATCH","DELETE","OPTIONS","TRACE","CONNECT"]);
 const text=n=>n&&ts.isStringLiteralLike(n)?n.text:null;

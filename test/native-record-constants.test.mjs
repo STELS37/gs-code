@@ -7,7 +7,7 @@ import {spawnSync} from "node:child_process";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {specializeNativeRecordConstants} from "../src/native-record-buffer.mjs";
 import {compileNativeRecordBuffer} from "../src/native-record-buffer.mjs";
-import {compileNativeLinuxRegions} from "../src/native-machine-linux-regions.mjs";
+import {compileNativeLinuxRegions} from "../src/native-machine-linux.mjs";
 
 const text=`
 fn lookup(a:ints,i:int)->int=ints_get(a,i,97);

@@ -8,7 +8,7 @@ import {performance} from "node:perf_hooks";
 import {compileNative} from "../src/native-language.mjs";
 import {compileNativeMachine} from "../src/native-machine.mjs";
 import {verifyNativeMachine} from "../src/native-machine-verify.mjs";
-import {machineTimingContextFor,machineTimingBody,benchmarkMachine,selectConfirmedMachineTiming,createMachineEconomyIndex,guideMachineNominees} from "../src/native-machine-feedback.mjs";
+import {machineTimingContextFor,machineTimingBody,benchmarkMachine,selectConfirmedMachineTiming,createMachineEconomyIndex,guideMachineNominees} from "../src/native-machine.mjs";
 import {openEvolutionStore,portableEvolutionKind,writeEvolutionCatalog} from "../src/evolution.mjs";
 import {digest,hashObject} from "../src/snapshot.mjs";
 

@@ -4,7 +4,7 @@ import {cpSync,mkdtempSync,readFileSync,writeFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
-import {compileContract,contractRequest,contractReceipt,verifyContract,assessContractChange,resolveBindings} from "../src/contracts.mjs";
+import {compileContract,contractRequest,contractReceipt,verifyContract,assessContractChange,resolveBindings} from "../src/snapshot.mjs";
 import {observeContractWallet} from "../examples/contracts/observe.mjs";
 import {compare} from "../src/change.mjs";
 

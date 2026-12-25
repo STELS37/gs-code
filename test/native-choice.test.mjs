@@ -9,7 +9,7 @@ import {renderNativeSource} from "../src/native-source.mjs";
 import {compileNativeModule} from "../src/native-codegen.mjs";
 import {nativeValueType,nativeEqual,encodeNativeValue,decodeNativeValue,isNativeType} from "../src/native-values.mjs";
 import {createNativeVerifier,createNativeCertificate,verifyNativeCertificate} from "../src/native-proof.mjs";
-import {openNativeStateStore} from "../src/native-state-store.mjs";
+import {openNativeStateStore} from "../src/native-state.mjs";
 import {compileVerifiedNativeState} from "../src/native-state.mjs";
 import {createNativeEditSession} from "../src/native-edit-session.mjs";
 

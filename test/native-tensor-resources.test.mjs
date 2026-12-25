@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {createNativeResourcePool,nativeResources} from "../src/native-resources.mjs";
 import {compileNativeTensor,createNativeTensorParameter,prepareNativeTensorExecution,describeNativeTensorPreparedExecutions,createNativeTensorWasmResidency,describeNativeTensorParameterStorage} from "../src/native-tensor.mjs";
-import {createNativeTensorMemo} from "../src/native-tensor-memo.mjs";
+import {createNativeTensorMemo} from "../src/native-tensor-decoder.mjs";
 import {tensorBackendCapabilities} from "../src/native-tensor-backend.mjs";
 import {compileNativeLanguageModel,createNativeLanguageModelSession,describeNativeLanguageModelParameterStorage} from "../src/native-language-model.mjs";
 import {nativeTensorDecoderParameterShapes} from "../src/native-tensor-decoder.mjs";
