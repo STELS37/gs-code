@@ -23,8 +23,8 @@
       "entry_fn": "om_gs_governance_v113",
       "scalars": 8,
       "source": "office-managers-os/main.gs",
-      "source_bytes": 163008,
-      "source_sha256": "9b719611c82cf516576553ce88bfd9d25344675c723bf509de9f7943c0044765",
+      "source_bytes": 142819,
+      "source_sha256": "9864a304f8754cf62997394d9e9c1f7eb9378072f02ad6fa55de68099421eede",
       "scope": "Multi-domain governance engine (auto-ABI raw i64)"
     },
     {
@@ -56,8 +56,8 @@
       "entry_fn": "verify_ledger_record_v74",
       "scalars": 15,
       "source": "ledger/main.gs",
-      "source_bytes": 126570,
-      "source_sha256": "0a9ab8db06df266ff1289aa94e4e1192d66cfc34c82b24809a0d3cf4bbfa425f",
+      "source_bytes": 74774,
+      "source_sha256": "ea27ed07ba078c1862aabc6675193122bce79937cccec56147efbb664a1ecf5c",
       "scope": "Ledger/DAG invariant & protocol verifier (auto-ABI raw i64)"
     },
     {

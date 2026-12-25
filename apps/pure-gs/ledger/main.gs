@@ -2,6 +2,13 @@ import std/math
 fn f_hi3(x:int, s:int, c1:int, c2:int, c3:int) -> int =
   let d = x / s in
   x < 0 ? 0 : (x >= s * 7 ? c1 : ((d & 1) != 0 ? c1 : ((d & 2) != 0 ? c2 : ((d & 4) != 0 ? c3 : 0))));
+
+fn proto_chk_tpl(rt_e:int, c1:int, d:int, rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
+  rt == rt_e ? (st != rt_e - 2 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? c1 : (rent_amount_and_epochs_bad(d, p7, p8, p9, p10) == 1 ? c1 + 1 : 0)) : (st == rt_e - 2 ? c1 : 0);
+
+fn proto_fhi_tpl(rt_e:int, base:int, s:int, c1:int, rt:int, p14:int) -> int =
+  rt != rt_e || p14 < base ? 0 : f_hi3(p14 - base, s, c1, c1 + 1, c1 + 2);
+
 fn f_strip(x:int, bit:int) -> int =
 x >= bit ? x - bit : x;
 fn f_has(x:int, bit:int) -> int =
@@ -528,138 +535,16 @@ rt == 37 ?
 (st != 35 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 188 :
 (p7 < 10 || p8 < 1 || p8 > p7 || p9 < 60 || p9 > 100 || p8 * 100 < p9 * p7 || p10 < 1 || p10 > 365 ? 189 : 0)) :
 (st == 35 ? 188 : 0);
-fn proto74_flag_hi_code(rt:int, p14:int) -> int =
-rt != 38 || p14 < 4398046511104000000 ? 0 :
-let x = p14 - 4398046511104000000 in
-x >= 7000000 ? 190 :
-let d = x / 1000000 in
-((d & 1) != 0 ? 190 : ((d & 2) != 0 ? 191 : ((d & 4) != 0 ? 192 : 0)));
 fn proto74_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
 rt == 38 ?
 (st != 36 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 193 :
 (p7 < 10 || p8 < 1 || p8 > p7 || p9 < 67 || p9 > 100 || p8 * 100 < p9 * p7 || p10 < 1 || p10 > 365 ? 194 : 0)) :
 (st == 36 ? 193 : 0);
-fn proto75_flag_hi_code(rt:int, p14:int) -> int =
-rt != 39 || p14 < 4398046511104000000 ? 0 :
-let x = p14 - 4398046511104000000 in
-x >= 56000000 ? 195 :
-let d = x / 8000000 in
-((d & 1) != 0 ? 195 : ((d & 2) != 0 ? 196 : ((d & 4) != 0 ? 197 : 0)));
 fn proto75_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
 rt == 39 ?
 (st != 37 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 198 :
 (p7 < 10 || p8 < 1 || p8 > p7 || p9 < 75 || p9 > 100 || p8 * 100 < p9 * p7 || p10 < 1 || p10 > 365 ? 199 : 0)) :
 (st == 37 ? 198 : 0);
-fn proto76_flag_hi_code(rt:int, p14:int) -> int =
-rt != 40 || p14 < 4398046511104000000 ? 0 :
-let x = p14 - 4398046511104000000 in
-x >= 448000000 ? 200 :
-let d = x / 64000000 in
-((d & 1) != 0 ? 200 : ((d & 2) != 0 ? 201 : ((d & 4) != 0 ? 202 : 0)));
-fn proto76_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 40 ?
-(st != 38 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 203 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 204 : 0)) :
-(st == 38 ? 203 : 0);
-fn proto77_flag_hi_code(rt:int, p14:int) -> int =
-rt != 41 || p14 < 4398046511104000000 ? 0 :
-let x = p14 - 4398046511104000000 in
-x >= 3584000000 ? 205 :
-let d = x / 512000000 in
-((d & 1) != 0 ? 205 : ((d & 2) != 0 ? 206 : ((d & 4) != 0 ? 207 : 0)));
-fn proto77_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 41 ?
-(st != 39 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 208 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 209 : 0)) :
-(st == 39 ? 208 : 0);
-fn proto78_flag_hi_code(rt:int, p14:int) -> int =
-rt != 42 || p14 < 4398046511104000000 ? 0 :
-let x = p14 - 4398046511104000000 in
-x >= 28672000000 ? 210 :
-let d = x / 4096000000 in
-((d & 1) != 0 ? 210 : ((d & 2) != 0 ? 211 : ((d & 4) != 0 ? 212 : 0)));
-fn proto78_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 42 ?
-(st != 40 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 213 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 214 : 0)) :
-(st == 40 ? 213 : 0);
-fn proto79_flag_hi_code(rt:int, p14:int) -> int =
-rt != 43 || p14 < 4398046511104000000 ? 0 :
-let x = p14 - 4398046511104000000 in
-x >= 229376000000 ? 215 :
-let d = x / 32768000000 in
-((d & 1) != 0 ? 215 : ((d & 2) != 0 ? 216 : ((d & 4) != 0 ? 217 : 0)));
-fn proto79_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 43 ?
-(st != 41 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 218 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 219 : 0)) :
-(st == 41 ? 218 : 0);
-fn proto80_flag_hi_code(rt:int, p14:int) -> int =
-rt != 44 || p14 < 4398046511104000000 ? 0 :
-let x = p14 - 4398046511104000000 in
-x >= 1835008000000 ? 220 :
-let d = x / 262144000000 in
-((d & 1) != 0 ? 220 : ((d & 2) != 0 ? 221 : ((d & 4) != 0 ? 222 : 0)));
-fn proto80_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 44 ?
-(st != 42 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 223 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 224 : 0)) :
-(st == 42 ? 223 : 0);
-fn proto81_flag_hi_code(rt:int, p14:int) -> int =
-rt != 45 || p14 < 4398046511104000000 ? 0 :
-let x = p14 - 4398046511104000000 in
-x >= 14680064000000 ? 225 :
-let d = x / 2097152000000 in
-((d & 1) != 0 ? 225 : ((d & 2) != 0 ? 226 : ((d & 4) != 0 ? 227 : 0)));
-fn proto81_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 45 ?
-(st != 43 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 228 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 229 : 0)) :
-(st == 43 ? 228 : 0);
-fn proto82_flag_hi_code(rt:int, p14:int) -> int =
-rt != 46 || p14 < 4398046511104000000 ? 0 :
-let x = p14 - 4398046511104000000 in
-x >= 117440512000000 ? 230 :
-let d = x / 16777216000000 in
-((d & 1) != 0 ? 230 : ((d & 2) != 0 ? 231 : ((d & 4) != 0 ? 232 : 0)));
-fn proto82_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 46 ?
-(st != 44 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 233 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 234 : 0)) :
-(st == 44 ? 233 : 0);
-fn proto83_flag_hi_code(rt:int, p14:int) -> int =
-rt != 47 || p14 < 4398046511104000000 ? 0 :
-let x = p14 - 4398046511104000000 in
-x >= 939524096000000 ? 235 :
-let d = x / 134217728000000 in
-((d & 1) != 0 ? 235 : ((d & 2) != 0 ? 236 : ((d & 4) != 0 ? 237 : 0)));
-fn proto83_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 47 ?
-(st != 45 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 238 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 239 : 0)) :
-(st == 45 ? 238 : 0);
-fn proto84_flag_hi_code(rt:int, p14:int) -> int =
-rt != 48 || p14 < 4398046511104000000 ? 0 :
-let x = p14 - 4398046511104000000 in
-x >= 7516192768000000 ? 240 :
-let d = x / 1073741824000000 in
-((d & 1) != 0 ? 240 : ((d & 2) != 0 ? 241 : ((d & 4) != 0 ? 242 : 0)));
-fn proto84_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 48 ?
-(st != 46 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 243 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 244 : 0)) :
-(st == 46 ? 243 : 0);
-fn proto85_flag_hi_code(rt:int, p14:int) -> int =
-rt != 49 || p14 < 4398046511104000000 ? 0 :
-let x = p14 - 4398046511104000000 in
-x >= 60129542144000000 ? 245 :
-let d = x / 8589934592000000 in
-((d & 1) != 0 ? 245 : ((d & 2) != 0 ? 246 : ((d & 4) != 0 ? 247 : 0)));
-fn proto85_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 49 ?
-(st != 47 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 248 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 249 : 0)) :
-(st == 47 ? 248 : 0);
 fn hi_rem_after_536870912m(x:int) -> int = f_strip(x, 536870912000000);
 fn hi_rem_after_268435456m(x:int) -> int = f_strip(hi_rem_after_536870912m(x), 268435456000000);
 fn flag_claim_evidence_invalid(p14:int) -> int = f_has(hi_rem_after_268435456m(p14), 134217728000000);
@@ -685,1062 +570,6 @@ rt == 34 ? (st != 32 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 1 : 0) :
 fn backstop_ratio_and_epochs_bad(rt:int, p7:int, p8:int, p9:int, p10:int) -> int =
 rt != 34 ? 0 :
 (p7 < 10 || p8 < 1 || p8 > p7 || p9 < 50 || p9 > 100 || p8 * 100 < p9 * p7 || p10 < 1 || p10 > 365 ? 1 : 0);
-fn proto86_flag_hi_code(rt:int, p14:int) -> int =
-rt != 50 || p14 < 4398046511104000000 ? 0 :
-let x = p14 - 4398046511104000000 in
-x >= 481036337152000000 ? 250 :
-let d = x / 68719476736000000 in
-((d & 1) != 0 ? 250 : ((d & 2) != 0 ? 251 : ((d & 4) != 0 ? 252 : 0)));
-fn proto86_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 50 ?
-(st != 48 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 253 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 254 : 0)) :
-(st == 48 ? 253 : 0);
-fn proto87_flag_hi_code(rt:int, p14:int) -> int =
-rt != 51 || p14 < 4398046511104000000 ? 0 :
-let x = p14 - 4398046511104000000 in
-x >= 3848290697216000000 ? 255 :
-let d = x / 549755813888000000 in
-((d & 1) != 0 ? 255 : ((d & 2) != 0 ? 256 : ((d & 4) != 0 ? 257 : 0)));
-fn proto87_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 51 ?
-(st != 49 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 258 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 259 : 0)) :
-(st == 49 ? 258 : 0);
-fn proto88_flag_hi_code(rt:int, p14:int) -> int =
-rt != 52 || p14 < 4398046511104000000 ? 0 :
-let x = p14 - 4398046511104000000 in
-x >= 7000000 ? 260 :
-let d = x / 1000000 in
-((d & 1) != 0 ? 260 : ((d & 2) != 0 ? 261 : ((d & 4) != 0 ? 262 : 0)));
-fn proto88_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 52 ?
-(st != 50 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 263 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 264 : 0)) :
-(st == 50 ? 263 : 0);
-fn proto89_flag_hi_code(rt:int, p14:int) -> int =
-rt != 53 || p14 < 4398046511104000000 ? 0 :
-let x = p14 - 4398046511104000000 in
-x >= 56000000 ? 265 :
-let d = x / 8000000 in
-((d & 1) != 0 ? 265 : ((d & 2) != 0 ? 266 : ((d & 4) != 0 ? 267 : 0)));
-fn proto89_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 53 ?
-(st != 51 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 268 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 269 : 0)) :
-(st == 51 ? 268 : 0);
-fn proto90_flag_hi_code(rt:int, p14:int) -> int =
-rt != 54 || p14 < 4398046511104000000 ? 0 :
-let x = p14 - 4398046511104000000 in
-x >= 448000000 ? 270 :
-let d = x / 64000000 in
-((d & 1) != 0 ? 270 : ((d & 2) != 0 ? 271 : ((d & 4) != 0 ? 272 : 0)));
-fn proto90_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 54 ?
-(st != 52 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 273 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 274 : 0)) :
-(st == 52 ? 273 : 0);
-fn proto91_flag_hi_code(rt:int, p14:int) -> int =
-rt != 55 || p14 < 4398046511104000000 ? 0 :
-let x = p14 - 4398046511104000000 in
-x >= 3584000000 ? 275 :
-let d = x / 512000000 in
-((d & 1) != 0 ? 275 : ((d & 2) != 0 ? 276 : ((d & 4) != 0 ? 277 : 0)));
-fn proto91_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 55 ?
-(st != 53 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 278 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 279 : 0)) :
-(st == 53 ? 278 : 0);
-fn proto92_flag_hi_code(rt:int, p14:int) -> int =
-rt != 56 || p14 < 4398046511104000000 ? 0 :
-let x = p14 - 4398046511104000000 in
-x >= 28672000000 ? 280 :
-let d = x / 4096000000 in
-((d & 1) != 0 ? 280 : ((d & 2) != 0 ? 281 : ((d & 4) != 0 ? 282 : 0)));
-fn proto92_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 56 ?
-(st != 54 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 283 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 284 : 0)) :
-(st == 54 ? 283 : 0);
-fn proto93_flag_hi_code(rt:int, p14:int) -> int =
-rt != 57 || p14 < 4398046511104000000 ? 0 :
-let x = p14 - 4398046511104000000 in
-x >= 229376000000 ? 285 :
-let d = x / 32768000000 in
-((d & 1) != 0 ? 285 : ((d & 2) != 0 ? 286 : ((d & 4) != 0 ? 287 : 0)));
-fn proto93_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 57 ?
-(st != 55 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 288 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 289 : 0)) :
-(st == 55 ? 288 : 0);
-fn proto94_flag_hi_code(rt:int, p14:int) -> int =
-rt != 58 || p14 < 4398046511104000000 ? 0 :
-let x = p14 - 4398046511104000000 in
-x >= 1835008000000 ? 290 :
-let d = x / 262144000000 in
-((d & 1) != 0 ? 290 : ((d & 2) != 0 ? 291 : ((d & 4) != 0 ? 292 : 0)));
-fn proto94_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 58 ?
-(st != 56 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 293 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 294 : 0)) :
-(st == 56 ? 293 : 0);
-fn proto95_flag_hi_code(rt:int, p14:int) -> int =
-rt != 59 || p14 < 4398046511104000000 ? 0 :
-let x = p14 - 4398046511104000000 in
-x >= 14680064000000 ? 295 :
-let d = x / 2097152000000 in
-((d & 1) != 0 ? 295 : ((d & 2) != 0 ? 296 : ((d & 4) != 0 ? 297 : 0)));
-fn proto95_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 59 ?
-(st != 57 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 298 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 299 : 0)) :
-(st == 57 ? 298 : 0);
-fn proto96_flag_hi_code(rt:int, p14:int) -> int =
-rt != 60 || p14 < 4398046511104000000 ? 0 :
-let x = p14 - 4398046511104000000 in
-x >= 117440512000000 ? 300 :
-let d = x / 16777216000000 in
-((d & 1) != 0 ? 300 : ((d & 2) != 0 ? 301 : ((d & 4) != 0 ? 302 : 0)));
-fn proto96_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 60 ?
-(st != 58 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 303 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 304 : 0)) :
-(st == 58 ? 303 : 0);
-fn proto97_flag_hi_code(rt:int, p14:int) -> int =
-rt != 61 || p14 < 4398046511104000000 ? 0 :
-let x = p14 - 4398046511104000000 in
-x >= 939524096000000 ? 305 :
-let d = x / 134217728000000 in
-((d & 1) != 0 ? 305 : ((d & 2) != 0 ? 306 : ((d & 4) != 0 ? 307 : 0)));
-fn proto97_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 61 ?
-(st != 59 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 308 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 309 : 0)) :
-(st == 59 ? 308 : 0);
-fn proto98_flag_hi_code(rt:int, p14:int) -> int =
-rt != 62 || p14 < 4398046511104000000 ? 0 :
-let x = p14 - 4398046511104000000 in
-x >= 7516192768000000 ? 310 :
-let d = x / 1073741824000000 in
-((d & 1) != 0 ? 310 : ((d & 2) != 0 ? 311 : ((d & 4) != 0 ? 312 : 0)));
-fn proto98_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 62 ?
-(st != 60 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 313 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 314 : 0)) :
-(st == 60 ? 313 : 0);
-fn proto99_flag_hi_code(rt:int, p14:int) -> int =
-rt != 63 || p14 < 4398046511104000000 ? 0 :
-let x = p14 - 4398046511104000000 in
-x >= 60129542144000000 ? 315 :
-let d = x / 8589934592000000 in
-((d & 1) != 0 ? 315 : ((d & 2) != 0 ? 316 : ((d & 4) != 0 ? 317 : 0)));
-fn proto99_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 63 ?
-(st != 61 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 318 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 319 : 0)) :
-(st == 61 ? 318 : 0);
-fn proto100_flag_hi_code(rt:int, p14:int) -> int =
-rt != 64 || p14 < 4398046511104000000 ? 0 :
-let x = p14 - 4398046511104000000 in
-x >= 481036337152000000 ? 320 :
-let d = x / 68719476736000000 in
-((d & 1) != 0 ? 320 : ((d & 2) != 0 ? 321 : ((d & 4) != 0 ? 322 : 0)));
-fn proto100_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 64 ?
-(st != 62 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 323 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 324 : 0)) :
-(st == 62 ? 323 : 0);
-fn proto101_flag_hi_code(rt:int, p14:int) -> int =
-rt != 65 || p14 < 4398046511104000000 ? 0 :
-let x = p14 - 4398046511104000000 in
-x >= 3848290697216000000 ? 325 :
-let d = x / 549755813888000000 in
-((d & 1) != 0 ? 325 : ((d & 2) != 0 ? 326 : ((d & 4) != 0 ? 327 : 0)));
-fn proto101_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 65 ?
-(st != 63 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 328 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 329 : 0)) :
-(st == 63 ? 328 : 0);
-fn proto102_flag_hi_code(rt:int, p14:int) -> int =
-rt != 66 || p14 < 8246337208320000000 ? 0 :
-let x = p14 - 8246337208320000000 in
-x >= 7000000000000 ? 330 :
-let d = x / 1000000000000 in
-((d & 1) != 0 ? 330 : ((d & 2) != 0 ? 331 : ((d & 4) != 0 ? 332 : 0)));
-fn proto102_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 66 ?
-(st != 64 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 333 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 334 : 0)) :
-(st == 64 ? 333 : 0);
-fn proto103_flag_hi_code(rt:int, p14:int) -> int =
-rt != 67 || p14 < 8246337208320000000 ? 0 :
-let x = p14 - 8246337208320000000 in
-x >= 56000000000000 ? 335 :
-let d = x / 8000000000000 in
-((d & 1) != 0 ? 335 : ((d & 2) != 0 ? 336 : ((d & 4) != 0 ? 337 : 0)));
-fn proto103_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 67 ?
-(st != 65 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 338 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 339 : 0)) :
-(st == 65 ? 338 : 0);
-fn proto104_flag_hi_code(rt:int, p14:int) -> int =
-rt != 68 || p14 < 8246337208320000000 ? 0 :
-let x = p14 - 8246337208320000000 in
-x >= 448000000000000 ? 340 :
-let d = x / 64000000000000 in
-((d & 1) != 0 ? 340 : ((d & 2) != 0 ? 341 : ((d & 4) != 0 ? 342 : 0)));
-fn proto104_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 68 ?
-(st != 66 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 343 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 344 : 0)) :
-(st == 66 ? 343 : 0);
-fn proto105_flag_hi_code(rt:int, p14:int) -> int =
-rt != 69 || p14 < 8246337208320000000 ? 0 :
-let x = p14 - 8246337208320000000 in
-x >= 3584000000000000 ? 345 :
-let d = x / 512000000000000 in
-((d & 1) != 0 ? 345 : ((d & 2) != 0 ? 346 : ((d & 4) != 0 ? 347 : 0)));
-fn proto105_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 69 ?
-(st != 67 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 348 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 349 : 0)) :
-(st == 67 ? 348 : 0);
-fn proto106_flag_hi_code(rt:int, p14:int) -> int =
-rt != 70 || p14 < 8246337208320000000 ? 0 :
-let x = p14 - 8246337208320000000 in
-x >= 28672000000000000 ? 350 :
-let d = x / 4096000000000000 in
-((d & 1) != 0 ? 350 : ((d & 2) != 0 ? 351 : ((d & 4) != 0 ? 352 : 0)));
-fn proto106_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 70 ?
-(st != 68 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 353 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 354 : 0)) :
-(st == 68 ? 353 : 0);
-fn proto107_flag_hi_code(rt:int, p14:int) -> int =
-rt != 71 || p14 < 8246337208320000000 ? 0 :
-let x = p14 - 8246337208320000000 in
-x >= 229376000000000000 ? 355 :
-let d = x / 32768000000000000 in
-((d & 1) != 0 ? 355 : ((d & 2) != 0 ? 356 : ((d & 4) != 0 ? 357 : 0)));
-fn proto107_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 71 ?
-(st != 69 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 358 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 359 : 0)) :
-(st == 69 ? 358 : 0);
-fn proto108_flag_hi_code(rt:int, p14:int) -> int =
-rt != 72 || p14 < 8475713208320000000 ? 0 :
-let x = p14 - 8475713208320000000 in
-x >= 7000000000000 ? 360 :
-let d = x / 1000000000000 in
-((d & 1) != 0 ? 360 : ((d & 2) != 0 ? 361 : ((d & 4) != 0 ? 362 : 0)));
-fn proto108_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 72 ?
-(st != 70 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 363 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 364 : 0)) :
-(st == 70 ? 363 : 0);
-fn proto109_flag_hi_code(rt:int, p14:int) -> int =
-rt != 73 || p14 < 8475713208320000000 ? 0 :
-let x = p14 - 8475713208320000000 in
-x >= 56000000000000 ? 365 :
-let d = x / 8000000000000 in
-((d & 1) != 0 ? 365 : ((d & 2) != 0 ? 366 : ((d & 4) != 0 ? 367 : 0)));
-fn proto109_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 73 ?
-(st != 71 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 368 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 369 : 0)) :
-(st == 71 ? 368 : 0);
-fn proto110_flag_hi_code(rt:int, p14:int) -> int =
-rt != 74 || p14 < 8475713208320000000 ? 0 :
-let x = p14 - 8475713208320000000 in
-x >= 448000000000000 ? 370 :
-let d = x / 64000000000000 in
-((d & 1) != 0 ? 370 : ((d & 2) != 0 ? 371 : ((d & 4) != 0 ? 372 : 0)));
-fn proto110_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 74 ?
-(st != 72 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 373 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 374 : 0)) :
-(st == 72 ? 373 : 0);
-fn proto111_flag_hi_code(rt:int, p14:int) -> int =
-rt != 75 || p14 < 8475713208320000000 ? 0 :
-let x = p14 - 8475713208320000000 in
-x >= 3584000000000000 ? 375 :
-let d = x / 512000000000000 in
-((d & 1) != 0 ? 375 : ((d & 2) != 0 ? 376 : ((d & 4) != 0 ? 377 : 0)));
-fn proto111_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 75 ?
-(st != 73 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 378 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 379 : 0)) :
-(st == 73 ? 378 : 0);
-fn proto112_flag_hi_code(rt:int, p14:int) -> int =
-rt != 76 || p14 < 8475713208320000000 ? 0 :
-let x = p14 - 8475713208320000000 in
-x >= 28672000000000000 ? 380 :
-let d = x / 4096000000000000 in
-((d & 1) != 0 ? 380 : ((d & 2) != 0 ? 381 : ((d & 4) != 0 ? 382 : 0)));
-fn proto112_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 76 ?
-(st != 74 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 383 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 384 : 0)) :
-(st == 74 ? 383 : 0);
-fn proto113_flag_hi_code(rt:int, p14:int) -> int =
-rt != 77 || p14 < 8475713208320000000 ? 0 :
-let x = p14 - 8475713208320000000 in
-x >= 229376000000000000 ? 385 :
-let d = x / 32768000000000000 in
-((d & 1) != 0 ? 385 : ((d & 2) != 0 ? 386 : ((d & 4) != 0 ? 387 : 0)));
-fn proto113_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 77 ?
-(st != 75 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 388 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 389 : 0)) :
-(st == 75 ? 388 : 0);
-fn proto114_flag_hi_code(rt:int, p14:int) -> int =
-rt != 78 || p14 < 8737857208320000000 ? 0 :
-let x = p14 - 8737857208320000000 in
-x >= 7000000000000 ? 390 :
-let d = x / 1000000000000 in
-((d & 1) != 0 ? 390 : ((d & 2) != 0 ? 391 : ((d & 4) != 0 ? 392 : 0)));
-fn proto114_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 78 ?
-(st != 76 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 393 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 394 : 0)) :
-(st == 76 ? 393 : 0);
-fn proto115_flag_hi_code(rt:int, p14:int) -> int =
-rt != 79 || p14 < 8737857208320000000 ? 0 :
-let x = p14 - 8737857208320000000 in
-x >= 56000000000000 ? 395 :
-let d = x / 8000000000000 in
-((d & 1) != 0 ? 395 : ((d & 2) != 0 ? 396 : ((d & 4) != 0 ? 397 : 0)));
-fn proto115_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 79 ?
-(st != 77 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 398 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 399 : 0)) :
-(st == 77 ? 398 : 0);
-fn proto116_flag_hi_code(rt:int, p14:int) -> int =
-rt != 80 || p14 < 8737857208320000000 ? 0 :
-let x = p14 - 8737857208320000000 in
-x >= 448000000000000 ? 400 :
-let d = x / 64000000000000 in
-((d & 1) != 0 ? 400 : ((d & 2) != 0 ? 401 : ((d & 4) != 0 ? 402 : 0)));
-fn proto116_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 80 ?
-(st != 78 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 403 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 404 : 0)) :
-(st == 78 ? 403 : 0);
-fn proto117_flag_hi_code(rt:int, p14:int) -> int =
-rt != 81 || p14 < 8737857208320000000 ? 0 :
-let x = p14 - 8737857208320000000 in
-x >= 3584000000000000 ? 405 :
-let d = x / 512000000000000 in
-((d & 1) != 0 ? 405 : ((d & 2) != 0 ? 406 : ((d & 4) != 0 ? 407 : 0)));
-fn proto117_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 81 ?
-(st != 79 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 408 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 409 : 0)) :
-(st == 79 ? 408 : 0);
-fn proto118_flag_hi_code(rt:int, p14:int) -> int =
-rt != 82 || p14 < 8737857208320000000 ? 0 :
-let x = p14 - 8737857208320000000 in
-x >= 28672000000000000 ? 410 :
-let d = x / 4096000000000000 in
-((d & 1) != 0 ? 410 : ((d & 2) != 0 ? 411 : ((d & 4) != 0 ? 412 : 0)));
-fn proto118_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 82 ?
-(st != 80 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 413 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 414 : 0)) :
-(st == 80 ? 413 : 0);
-fn proto119_flag_hi_code(rt:int, p14:int) -> int =
-rt != 83 || p14 < 8737857208320000000 ? 0 :
-let x = p14 - 8737857208320000000 in
-x >= 229376000000000000 ? 415 :
-let d = x / 32768000000000000 in
-((d & 1) != 0 ? 415 : ((d & 2) != 0 ? 416 : ((d & 4) != 0 ? 417 : 0)));
-fn proto119_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 83 ?
-(st != 81 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 418 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 419 : 0)) :
-(st == 81 ? 418 : 0);
-fn proto120_flag_hi_code(rt:int, p14:int) -> int =
-rt != 84 || p14 < 9000001208320000000 ? 0 :
-let x = p14 - 9000001208320000000 in
-x >= 7000000000000 ? 420 :
-let d = x / 1000000000000 in
-((d & 1) != 0 ? 420 : ((d & 2) != 0 ? 421 : ((d & 4) != 0 ? 422 : 0)));
-fn proto120_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 84 ?
-(st != 82 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 423 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 424 : 0)) :
-(st == 82 ? 423 : 0);
-fn proto121_flag_hi_code(rt:int, p14:int) -> int =
-rt != 85 || p14 < 9000001208320000000 ? 0 :
-let x = p14 - 9000001208320000000 in
-x >= 56000000000000 ? 425 :
-let d = x / 8000000000000 in
-((d & 1) != 0 ? 425 : ((d & 2) != 0 ? 426 : ((d & 4) != 0 ? 427 : 0)));
-fn proto121_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 85 ?
-(st != 83 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 428 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 429 : 0)) :
-(st == 83 ? 428 : 0);
-fn proto122_flag_hi_code(rt:int, p14:int) -> int =
-rt != 86 || p14 < 9000001208320000000 ? 0 :
-let x = p14 - 9000001208320000000 in
-x >= 448000000000000 ? 430 :
-let d = x / 64000000000000 in
-((d & 1) != 0 ? 430 : ((d & 2) != 0 ? 431 : ((d & 4) != 0 ? 432 : 0)));
-fn proto122_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 86 ?
-(st != 84 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 433 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 434 : 0)) :
-(st == 84 ? 433 : 0);
-fn proto123_flag_hi_code(rt:int, p14:int) -> int =
-rt != 87 || p14 < 9000001208320000000 ? 0 :
-let x = p14 - 9000001208320000000 in
-x >= 3584000000000000 ? 435 :
-let d = x / 512000000000000 in
-((d & 1) != 0 ? 435 : ((d & 2) != 0 ? 436 : ((d & 4) != 0 ? 437 : 0)));
-fn proto123_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 87 ?
-(st != 85 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 438 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 439 : 0)) :
-(st == 85 ? 438 : 0);
-fn proto124_flag_hi_code(rt:int, p14:int) -> int =
-rt != 88 || p14 < 9000001208320000000 ? 0 :
-let x = p14 - 9000001208320000000 in
-x >= 28672000000000000 ? 440 :
-let d = x / 4096000000000000 in
-((d & 1) != 0 ? 440 : ((d & 2) != 0 ? 441 : ((d & 4) != 0 ? 442 : 0)));
-fn proto124_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 88 ?
-(st != 86 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 443 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 444 : 0)) :
-(st == 86 ? 443 : 0);
-fn proto125_flag_hi_code(rt:int, p14:int) -> int =
-rt != 89 || p14 < 9030000000000000000 ? 0 :
-let x = p14 - 9030000000000000000 in
-x >= 7000000000000 ? 445 :
-let d = x / 1000000000000 in
-((d & 1) != 0 ? 445 : ((d & 2) != 0 ? 446 : ((d & 4) != 0 ? 447 : 0)));
-fn proto125_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 89 ?
-(st != 87 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 448 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 449 : 0)) :
-(st == 87 ? 448 : 0);
-fn proto126_flag_hi_code(rt:int, p14:int) -> int =
-rt != 90 || p14 < 9030000000000000000 ? 0 :
-let x = p14 - 9030000000000000000 in
-x >= 56000000000000 ? 450 :
-let d = x / 8000000000000 in
-((d & 1) != 0 ? 450 : ((d & 2) != 0 ? 451 : ((d & 4) != 0 ? 452 : 0)));
-fn proto126_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 90 ?
-(st != 88 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 453 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 454 : 0)) :
-(st == 88 ? 453 : 0);
-fn proto127_flag_hi_code(rt:int, p14:int) -> int =
-rt != 91 || p14 < 9030000000000000000 ? 0 :
-let x = p14 - 9030000000000000000 in
-x >= 448000000000000 ? 455 :
-let d = x / 64000000000000 in
-((d & 1) != 0 ? 455 : ((d & 2) != 0 ? 456 : ((d & 4) != 0 ? 457 : 0)));
-fn proto127_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 91 ?
-(st != 89 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 458 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 459 : 0)) :
-(st == 89 ? 458 : 0);
-fn proto128_flag_hi_code(rt:int, p14:int) -> int =
-rt != 92 || p14 < 9030000000000000000 ? 0 :
-let x = p14 - 9030000000000000000 in
-x >= 3584000000000000 ? 460 :
-let d = x / 512000000000000 in
-((d & 1) != 0 ? 460 : ((d & 2) != 0 ? 461 : ((d & 4) != 0 ? 462 : 0)));
-fn proto128_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 92 ?
-(st != 90 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 463 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 464 : 0)) :
-(st == 90 ? 463 : 0);
-fn proto129_flag_hi_code(rt:int, p14:int) -> int =
-rt != 93 || p14 < 9030000000000000000 ? 0 :
-let x = p14 - 9030000000000000000 in
-x >= 28672000000000000 ? 465 :
-let d = x / 4096000000000000 in
-((d & 1) != 0 ? 465 : ((d & 2) != 0 ? 466 : ((d & 4) != 0 ? 467 : 0)));
-fn proto129_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 93 ?
-(st != 91 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 468 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 469 : 0)) :
-(st == 91 ? 468 : 0);
-fn proto130_flag_hi_code(rt:int, p14:int) -> int =
-rt != 94 || p14 < 9060000000000000000 ? 0 :
-let x = p14 - 9060000000000000000 in
-x >= 7000000000000 ? 470 :
-let d = x / 1000000000000 in
-((d & 1) != 0 ? 470 : ((d & 2) != 0 ? 471 : ((d & 4) != 0 ? 472 : 0)));
-fn proto130_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 94 ?
-(st != 92 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 473 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 474 : 0)) :
-(st == 92 ? 473 : 0);
-fn proto131_flag_hi_code(rt:int, p14:int) -> int =
-rt != 95 || p14 < 9060000000000000000 ? 0 :
-let x = p14 - 9060000000000000000 in
-x >= 56000000000000 ? 475 :
-let d = x / 8000000000000 in
-((d & 1) != 0 ? 475 : ((d & 2) != 0 ? 476 : ((d & 4) != 0 ? 477 : 0)));
-fn proto131_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 95 ?
-(st != 93 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 478 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 479 : 0)) :
-(st == 93 ? 478 : 0);
-fn proto132_flag_hi_code(rt:int, p14:int) -> int =
-rt != 96 || p14 < 9060000000000000000 ? 0 :
-let x = p14 - 9060000000000000000 in
-x >= 448000000000000 ? 480 :
-let d = x / 64000000000000 in
-((d & 1) != 0 ? 480 : ((d & 2) != 0 ? 481 : ((d & 4) != 0 ? 482 : 0)));
-fn proto132_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 96 ?
-(st != 94 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 483 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 484 : 0)) :
-(st == 94 ? 483 : 0);
-fn proto133_flag_hi_code(rt:int, p14:int) -> int =
-rt != 97 || p14 < 9060000000000000000 ? 0 :
-let x = p14 - 9060000000000000000 in
-x >= 3584000000000000 ? 485 :
-let d = x / 512000000000000 in
-((d & 1) != 0 ? 485 : ((d & 2) != 0 ? 486 : ((d & 4) != 0 ? 487 : 0)));
-fn proto133_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 97 ?
-(st != 95 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 488 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 489 : 0)) :
-(st == 95 ? 488 : 0);
-fn proto134_flag_hi_code(rt:int, p14:int) -> int =
-rt != 98 || p14 < 9060000000000000000 ? 0 :
-let x = p14 - 9060000000000000000 in
-x >= 28672000000000000 ? 490 :
-let d = x / 4096000000000000 in
-((d & 1) != 0 ? 490 : ((d & 2) != 0 ? 491 : ((d & 4) != 0 ? 492 : 0)));
-fn proto134_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 98 ?
-(st != 96 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 493 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 494 : 0)) :
-(st == 96 ? 493 : 0);
-fn proto135_flag_hi_code(rt:int, p14:int) -> int =
-rt != 99 || p14 < 9090000000000000000 ? 0 :
-let x = p14 - 9090000000000000000 in
-x >= 7000000000000 ? 495 :
-let d = x / 1000000000000 in
-((d & 1) != 0 ? 495 : ((d & 2) != 0 ? 496 : ((d & 4) != 0 ? 497 : 0)));
-fn proto135_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 99 ?
-(st != 97 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 498 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 499 : 0)) :
-(st == 97 ? 498 : 0);
-fn proto136_flag_hi_code(rt:int, p14:int) -> int =
-rt != 100 || p14 < 9090000000000000000 ? 0 :
-let x = p14 - 9090000000000000000 in
-x >= 56000000000000 ? 500 :
-let d = x / 8000000000000 in
-((d & 1) != 0 ? 500 : ((d & 2) != 0 ? 501 : ((d & 4) != 0 ? 502 : 0)));
-fn proto136_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 100 ?
-(st != 98 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 503 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 504 : 0)) :
-(st == 98 ? 503 : 0);
-fn proto137_flag_hi_code(rt:int, p14:int) -> int =
-rt != 101 || p14 < 9090000000000000000 ? 0 :
-let x = p14 - 9090000000000000000 in
-x >= 448000000000000 ? 505 :
-let d = x / 64000000000000 in
-((d & 1) != 0 ? 505 : ((d & 2) != 0 ? 506 : ((d & 4) != 0 ? 507 : 0)));
-fn proto137_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 101 ?
-(st != 99 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 508 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 509 : 0)) :
-(st == 99 ? 508 : 0);
-fn proto138_flag_hi_code(rt:int, p14:int) -> int =
-rt != 102 || p14 < 9090000000000000000 ? 0 :
-let x = p14 - 9090000000000000000 in
-x >= 3584000000000000 ? 510 :
-let d = x / 512000000000000 in
-((d & 1) != 0 ? 510 : ((d & 2) != 0 ? 511 : ((d & 4) != 0 ? 512 : 0)));
-fn proto138_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 102 ?
-(st != 100 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 513 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 514 : 0)) :
-(st == 100 ? 513 : 0);
-fn proto139_flag_hi_code(rt:int, p14:int) -> int =
-rt != 103 || p14 < 9090000000000000000 ? 0 :
-let x = p14 - 9090000000000000000 in
-x >= 28672000000000000 ? 515 :
-let d = x / 4096000000000000 in
-((d & 1) != 0 ? 515 : ((d & 2) != 0 ? 516 : ((d & 4) != 0 ? 517 : 0)));
-fn proto139_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 103 ?
-(st != 101 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 518 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 519 : 0)) :
-(st == 101 ? 518 : 0);
-fn proto140_flag_hi_code(rt:int, p14:int) -> int =
-rt != 104 || p14 < 9120000000000000000 ? 0 :
-let x = p14 - 9120000000000000000 in
-x >= 7000000000000 ? 520 :
-let d = x / 1000000000000 in
-((d & 1) != 0 ? 520 : ((d & 2) != 0 ? 521 : ((d & 4) != 0 ? 522 : 0)));
-fn proto140_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 104 ?
-(st != 102 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 523 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 524 : 0)) :
-(st == 102 ? 523 : 0);
-fn proto141_flag_hi_code(rt:int, p14:int) -> int =
-rt != 105 || p14 < 9120000000000000000 ? 0 :
-let x = p14 - 9120000000000000000 in
-x >= 56000000000000 ? 525 :
-let d = x / 8000000000000 in
-((d & 1) != 0 ? 525 : ((d & 2) != 0 ? 526 : ((d & 4) != 0 ? 527 : 0)));
-fn proto141_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 105 ?
-(st != 103 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 528 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 529 : 0)) :
-(st == 103 ? 528 : 0);
-fn proto142_flag_hi_code(rt:int, p14:int) -> int =
-rt != 106 || p14 < 9120000000000000000 ? 0 :
-let x = p14 - 9120000000000000000 in
-x >= 448000000000000 ? 530 :
-let d = x / 64000000000000 in
-((d & 1) != 0 ? 530 : ((d & 2) != 0 ? 531 : ((d & 4) != 0 ? 532 : 0)));
-fn proto142_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 106 ?
-(st != 104 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 533 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 534 : 0)) :
-(st == 104 ? 533 : 0);
-fn proto143_flag_hi_code(rt:int, p14:int) -> int =
-rt != 107 || p14 < 9120000000000000000 ? 0 :
-let x = p14 - 9120000000000000000 in
-x >= 3584000000000000 ? 535 :
-let d = x / 512000000000000 in
-((d & 1) != 0 ? 535 : ((d & 2) != 0 ? 536 : ((d & 4) != 0 ? 537 : 0)));
-fn proto143_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 107 ?
-(st != 105 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 538 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 539 : 0)) :
-(st == 105 ? 538 : 0);
-fn proto144_flag_hi_code(rt:int, p14:int) -> int =
-rt != 108 || p14 < 9120000000000000000 ? 0 :
-let x = p14 - 9120000000000000000 in
-x >= 28672000000000000 ? 540 :
-let d = x / 4096000000000000 in
-((d & 1) != 0 ? 540 : ((d & 2) != 0 ? 541 : ((d & 4) != 0 ? 542 : 0)));
-fn proto144_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 108 ?
-(st != 106 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 543 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 544 : 0)) :
-(st == 106 ? 543 : 0);
-fn proto145_flag_hi_code(rt:int, p14:int) -> int =
-rt != 109 || p14 < 9150000000000000000 ? 0 :
-let x = p14 - 9150000000000000000 in
-x >= 7000000000000 ? 545 :
-let d = x / 1000000000000 in
-((d & 1) != 0 ? 545 : ((d & 2) != 0 ? 546 : ((d & 4) != 0 ? 547 : 0)));
-fn proto145_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 109 ?
-(st != 107 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 548 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 549 : 0)) :
-(st == 107 ? 548 : 0);
-fn proto146_flag_hi_code(rt:int, p14:int) -> int =
-rt != 110 || p14 < 9150000000000000000 ? 0 :
-let x = p14 - 9150000000000000000 in
-x >= 56000000000000 ? 550 :
-let d = x / 8000000000000 in
-((d & 1) != 0 ? 550 : ((d & 2) != 0 ? 551 : ((d & 4) != 0 ? 552 : 0)));
-fn proto146_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 110 ?
-(st != 108 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 553 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 554 : 0)) :
-(st == 108 ? 553 : 0);
-fn proto147_flag_hi_code(rt:int, p14:int) -> int =
-rt != 111 || p14 < 9150000000000000000 ? 0 :
-let x = p14 - 9150000000000000000 in
-x >= 448000000000000 ? 555 :
-let d = x / 64000000000000 in
-((d & 1) != 0 ? 555 : ((d & 2) != 0 ? 556 : ((d & 4) != 0 ? 557 : 0)));
-fn proto147_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 111 ?
-(st != 109 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 558 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 559 : 0)) :
-(st == 109 ? 558 : 0);
-fn proto148_flag_hi_code(rt:int, p14:int) -> int =
-rt != 112 || p14 < 9150000000000000000 ? 0 :
-let x = p14 - 9150000000000000000 in
-x >= 3584000000000000 ? 560 :
-let d = x / 512000000000000 in
-((d & 1) != 0 ? 560 : ((d & 2) != 0 ? 561 : ((d & 4) != 0 ? 562 : 0)));
-fn proto148_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 112 ?
-(st != 110 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 563 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 564 : 0)) :
-(st == 110 ? 563 : 0);
-fn proto149_flag_hi_code(rt:int, p14:int) -> int =
-rt != 113 || p14 < 9150000000000000000 ? 0 :
-let x = p14 - 9150000000000000000 in
-x >= 28672000000000000 ? 565 :
-let d = x / 4096000000000000 in
-((d & 1) != 0 ? 565 : ((d & 2) != 0 ? 566 : ((d & 4) != 0 ? 567 : 0)));
-fn proto149_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 113 ?
-(st != 111 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 568 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 569 : 0)) :
-(st == 111 ? 568 : 0);
-fn proto150_flag_hi_code(rt:int, p14:int) -> int =
-rt != 114 || p14 < 9180000000000000000 ? 0 :
-let x = p14 - 9180000000000000000 in
-x >= 7000000000000 ? 570 :
-let d = x / 1000000000000 in
-((d & 1) != 0 ? 570 : ((d & 2) != 0 ? 571 : ((d & 4) != 0 ? 572 : 0)));
-fn proto150_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 114 ?
-(st != 112 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 573 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 574 : 0)) :
-(st == 112 ? 573 : 0);
-fn proto151_flag_hi_code(rt:int, p14:int) -> int =
-rt != 115 || p14 < 9180000000000000000 ? 0 :
-let x = p14 - 9180000000000000000 in
-x >= 56000000000000 ? 575 :
-let d = x / 8000000000000 in
-((d & 1) != 0 ? 575 : ((d & 2) != 0 ? 576 : ((d & 4) != 0 ? 577 : 0)));
-fn proto151_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 115 ?
-(st != 113 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 578 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 579 : 0)) :
-(st == 113 ? 578 : 0);
-fn proto152_flag_hi_code(rt:int, p14:int) -> int =
-rt != 116 || p14 < 9180000000000000000 ? 0 :
-let x = p14 - 9180000000000000000 in
-x >= 448000000000000 ? 580 :
-let d = x / 64000000000000 in
-((d & 1) != 0 ? 580 : ((d & 2) != 0 ? 581 : ((d & 4) != 0 ? 582 : 0)));
-fn proto152_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 116 ?
-(st != 114 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 583 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 584 : 0)) :
-(st == 114 ? 583 : 0);
-fn proto153_flag_hi_code(rt:int, p14:int) -> int =
-rt != 117 || p14 < 9180000000000000000 ? 0 :
-let x = p14 - 9180000000000000000 in
-x >= 3584000000000000 ? 585 :
-let d = x / 512000000000000 in
-((d & 1) != 0 ? 585 : ((d & 2) != 0 ? 586 : ((d & 4) != 0 ? 587 : 0)));
-fn proto153_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 117 ?
-(st != 115 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 588 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 589 : 0)) :
-(st == 115 ? 588 : 0);
-fn proto154_flag_hi_code(rt:int, p14:int) -> int =
-rt != 118 || p14 < 9180000000000000000 ? 0 :
-let x = p14 - 9180000000000000000 in
-x >= 28672000000000000 ? 590 :
-let d = x / 4096000000000000 in
-((d & 1) != 0 ? 590 : ((d & 2) != 0 ? 591 : ((d & 4) != 0 ? 592 : 0)));
-fn proto154_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 118 ?
-(st != 116 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 593 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 594 : 0)) :
-(st == 116 ? 593 : 0);
-fn proto155_flag_hi_code(rt:int, p14:int) -> int =
-rt != 119 || p14 < 9210000000000000000 ? 0 :
-let x = p14 - 9210000000000000000 in
-x >= 7000000000000 ? 595 :
-let d = x / 1000000000000 in
-((d & 1) != 0 ? 595 : ((d & 2) != 0 ? 596 : ((d & 4) != 0 ? 597 : 0)));
-fn proto155_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 119 ?
-(st != 117 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 598 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 599 : 0)) :
-(st == 117 ? 598 : 0);
-fn proto156_flag_hi_code(rt:int, p14:int) -> int =
-rt != 120 || p14 < 9210000000000000000 ? 0 :
-let x = p14 - 9210000000000000000 in
-x >= 56000000000000 ? 600 :
-let d = x / 8000000000000 in
-((d & 1) != 0 ? 600 : ((d & 2) != 0 ? 601 : ((d & 4) != 0 ? 602 : 0)));
-fn proto156_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 120 ?
-(st != 118 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 603 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 604 : 0)) :
-(st == 118 ? 603 : 0);
-fn proto157_flag_hi_code(rt:int, p14:int) -> int =
-rt != 121 || p14 < 9210000000000000000 ? 0 :
-let x = p14 - 9210000000000000000 in
-x >= 448000000000000 ? 605 :
-let d = x / 64000000000000 in
-((d & 1) != 0 ? 605 : ((d & 2) != 0 ? 606 : ((d & 4) != 0 ? 607 : 0)));
-fn proto157_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 121 ?
-(st != 119 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 608 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 609 : 0)) :
-(st == 119 ? 608 : 0);
-fn proto158_flag_hi_code(rt:int, p14:int) -> int =
-rt != 122 || p14 < 9210000000000000000 ? 0 :
-let x = p14 - 9210000000000000000 in
-x >= 3584000000000000 ? 610 :
-let d = x / 512000000000000 in
-((d & 1) != 0 ? 610 : ((d & 2) != 0 ? 611 : ((d & 4) != 0 ? 612 : 0)));
-fn proto158_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 122 ?
-(st != 120 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 613 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 614 : 0)) :
-(st == 120 ? 613 : 0);
-fn proto159_flag_hi_code(rt:int, p14:int) -> int =
-rt != 123 || p14 < 9215000000000000000 ? 0 :
-let x = p14 - 9215000000000000000 in
-x >= 7000000000000 ? 615 :
-let d = x / 1000000000000 in
-((d & 1) != 0 ? 615 : ((d & 2) != 0 ? 616 : ((d & 4) != 0 ? 617 : 0)));
-fn proto159_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 123 ?
-(st != 121 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 618 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 619 : 0)) :
-(st == 121 ? 618 : 0);
-fn proto160_flag_hi_code(rt:int, p14:int) -> int =
-rt != 124 || p14 < 9215000000000000000 ? 0 :
-let x = p14 - 9215000000000000000 in
-x >= 56000000000000 ? 620 :
-let d = x / 8000000000000 in
-((d & 1) != 0 ? 620 : ((d & 2) != 0 ? 621 : ((d & 4) != 0 ? 622 : 0)));
-fn proto160_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 124 ?
-(st != 122 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 623 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 624 : 0)) :
-(st == 122 ? 623 : 0);
-fn proto161_flag_hi_code(rt:int, p14:int) -> int =
-rt != 125 || p14 < 9215000000000000000 ? 0 :
-let x = p14 - 9215000000000000000 in
-x >= 448000000000000 ? 625 :
-let d = x / 64000000000000 in
-((d & 1) != 0 ? 625 : ((d & 2) != 0 ? 626 : ((d & 4) != 0 ? 627 : 0)));
-fn proto161_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 125 ?
-(st != 123 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 628 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 629 : 0)) :
-(st == 123 ? 628 : 0);
-fn proto162_flag_hi_code(rt:int, p14:int) -> int =
-rt != 126 || p14 < 9215000000000000000 ? 0 :
-let x = p14 - 9215000000000000000 in
-x >= 3584000000000000 ? 630 :
-let d = x / 512000000000000 in
-((d & 1) != 0 ? 630 : ((d & 2) != 0 ? 631 : ((d & 4) != 0 ? 632 : 0)));
-fn proto162_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 126 ?
-(st != 124 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 633 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 634 : 0)) :
-(st == 124 ? 633 : 0);
-fn proto163_flag_hi_code(rt:int, p14:int) -> int =
-rt != 127 || p14 < 9219000000000000000 ? 0 :
-let x = p14 - 9219000000000000000 in
-x >= 7000000000000 ? 635 :
-let d = x / 1000000000000 in
-((d & 1) != 0 ? 635 : ((d & 2) != 0 ? 636 : ((d & 4) != 0 ? 637 : 0)));
-fn proto163_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 127 ?
-(st != 125 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 638 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 639 : 0)) :
-(st == 125 ? 638 : 0);
-fn proto164_flag_hi_code(rt:int, p14:int) -> int =
-rt != 128 || p14 < 9219000000000000000 ? 0 :
-let x = p14 - 9219000000000000000 in
-x >= 56000000000000 ? 640 :
-let d = x / 8000000000000 in
-((d & 1) != 0 ? 640 : ((d & 2) != 0 ? 641 : ((d & 4) != 0 ? 642 : 0)));
-fn proto164_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 128 ?
-(st != 126 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 643 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 644 : 0)) :
-(st == 126 ? 643 : 0);
-fn proto165_flag_hi_code(rt:int, p14:int) -> int =
-rt != 129 || p14 < 9219000000000000000 ? 0 :
-let x = p14 - 9219000000000000000 in
-x >= 448000000000000 ? 645 :
-let d = x / 64000000000000 in
-((d & 1) != 0 ? 645 : ((d & 2) != 0 ? 646 : ((d & 4) != 0 ? 647 : 0)));
-fn proto165_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 129 ?
-(st != 127 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 648 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 649 : 0)) :
-(st == 127 ? 648 : 0);
-fn proto166_flag_hi_code(rt:int, p14:int) -> int =
-rt != 130 || p14 < 9219000000000000000 ? 0 :
-let x = p14 - 9219000000000000000 in
-x >= 3584000000000000 ? 650 :
-let d = x / 512000000000000 in
-((d & 1) != 0 ? 650 : ((d & 2) != 0 ? 651 : ((d & 4) != 0 ? 652 : 0)));
-fn proto166_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 130 ?
-(st != 128 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 653 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 654 : 0)) :
-(st == 128 ? 653 : 0);
-fn proto167_flag_hi_code(rt:int, p14:int) -> int =
-rt != 131 || p14 < 1000000000000000000 ? 0 :
-let x = p14 - 1000000000000000000 in
-x >= 7000000000000 ? 655 :
-let d = x / 1000000000000 in
-((d & 1) != 0 ? 655 : ((d & 2) != 0 ? 656 : ((d & 4) != 0 ? 657 : 0)));
-fn proto167_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 131 ?
-(st != 129 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 658 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 659 : 0)) :
-(st == 129 ? 658 : 0);
-fn proto168_flag_hi_code(rt:int, p14:int) -> int =
-rt != 132 || p14 < 1000000000000000000 ? 0 :
-let x = p14 - 1000000000000000000 in
-x >= 56000000000000 ? 660 :
-let d = x / 8000000000000 in
-((d & 1) != 0 ? 660 : ((d & 2) != 0 ? 661 : ((d & 4) != 0 ? 662 : 0)));
-fn proto168_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 132 ?
-(st != 130 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 663 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 664 : 0)) :
-(st == 130 ? 663 : 0);
-fn proto169_flag_hi_code(rt:int, p14:int) -> int =
-rt != 133 || p14 < 1000000000000000000 ? 0 :
-let x = p14 - 1000000000000000000 in
-x >= 448000000000000 ? 665 :
-let d = x / 64000000000000 in
-((d & 1) != 0 ? 665 : ((d & 2) != 0 ? 666 : ((d & 4) != 0 ? 667 : 0)));
-fn proto169_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 133 ?
-(st != 131 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 668 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 669 : 0)) :
-(st == 131 ? 668 : 0);
-fn proto170_flag_hi_code(rt:int, p14:int) -> int =
-rt != 134 || p14 < 1000000000000000000 ? 0 :
-let x = p14 - 1000000000000000000 in
-x >= 3584000000000000 ? 670 :
-let d = x / 512000000000000 in
-((d & 1) != 0 ? 670 : ((d & 2) != 0 ? 671 : ((d & 4) != 0 ? 672 : 0)));
-fn proto170_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 134 ?
-(st != 132 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 673 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 674 : 0)) :
-(st == 132 ? 673 : 0);
-fn proto171_flag_hi_code(rt:int, p14:int) -> int =
-rt != 135 || p14 < 1004000000000000000 ? 0 :
-let x = p14 - 1004000000000000000 in
-x >= 7000000000000 ? 675 :
-let d = x / 1000000000000 in
-((d & 1) != 0 ? 675 : ((d & 2) != 0 ? 676 : ((d & 4) != 0 ? 677 : 0)));
-fn proto171_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 135 ?
-(st != 133 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 678 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 679 : 0)) :
-(st == 133 ? 678 : 0);
-fn proto172_flag_hi_code(rt:int, p14:int) -> int =
-rt != 136 || p14 < 1004000000000000000 ? 0 :
-let x = p14 - 1004000000000000000 in
-x >= 56000000000000 ? 680 :
-let d = x / 8000000000000 in
-((d & 1) != 0 ? 680 : ((d & 2) != 0 ? 681 : ((d & 4) != 0 ? 682 : 0)));
-fn proto172_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 136 ?
-(st != 134 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 683 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 684 : 0)) :
-(st == 134 ? 683 : 0);
-fn proto173_flag_hi_code(rt:int, p14:int) -> int =
-rt != 137 || p14 < 1004000000000000000 ? 0 :
-let x = p14 - 1004000000000000000 in
-x >= 448000000000000 ? 685 :
-let d = x / 64000000000000 in
-((d & 1) != 0 ? 685 : ((d & 2) != 0 ? 686 : ((d & 4) != 0 ? 687 : 0)));
-fn proto173_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 137 ?
-(st != 135 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 688 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 689 : 0)) :
-(st == 135 ? 688 : 0);
-fn proto174_flag_hi_code(rt:int, p14:int) -> int =
-rt != 138 || p14 < 1004000000000000000 ? 0 :
-let x = p14 - 1004000000000000000 in
-x >= 3584000000000000 ? 690 :
-let d = x / 512000000000000 in
-((d & 1) != 0 ? 690 : ((d & 2) != 0 ? 691 : ((d & 4) != 0 ? 692 : 0)));
-fn proto174_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 138 ?
-(st != 136 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 693 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 694 : 0)) :
-(st == 136 ? 693 : 0);
-fn proto175_flag_hi_code(rt:int, p14:int) -> int =
-rt != 139 || p14 < 1008000000000000000 ? 0 :
-let x = p14 - 1008000000000000000 in
-x >= 7000000000000 ? 695 :
-let d = x / 1000000000000 in
-((d & 1) != 0 ? 695 : ((d & 2) != 0 ? 696 : ((d & 4) != 0 ? 697 : 0)));
-fn proto175_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 139 ?
-(st != 137 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 698 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 699 : 0)) :
-(st == 137 ? 698 : 0);
-fn proto176_flag_hi_code(rt:int, p14:int) -> int =
-rt != 140 || p14 < 1008000000000000000 ? 0 :
-let x = p14 - 1008000000000000000 in
-x >= 56000000000000 ? 700 :
-let d = x / 8000000000000 in
-((d & 1) != 0 ? 700 : ((d & 2) != 0 ? 701 : ((d & 4) != 0 ? 702 : 0)));
-fn proto176_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 140 ?
-(st != 138 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 703 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 704 : 0)) :
-(st == 138 ? 703 : 0);
-fn proto177_flag_hi_code(rt:int, p14:int) -> int =
-rt != 141 || p14 < 1008000000000000000 ? 0 :
-let x = p14 - 1008000000000000000 in
-x >= 448000000000000 ? 705 :
-let d = x / 64000000000000 in
-((d & 1) != 0 ? 705 : ((d & 2) != 0 ? 706 : ((d & 4) != 0 ? 707 : 0)));
-fn proto177_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 141 ?
-(st != 139 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 708 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 709 : 0)) :
-(st == 139 ? 708 : 0);
-fn proto178_flag_hi_code(rt:int, p14:int) -> int =
-rt != 142 || p14 < 1008000000000000000 ? 0 :
-let x = p14 - 1008000000000000000 in
-x >= 3584000000000000 ? 710 :
-let d = x / 512000000000000 in
-((d & 1) != 0 ? 710 : ((d & 2) != 0 ? 711 : ((d & 4) != 0 ? 712 : 0)));
-fn proto178_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 142 ?
-(st != 140 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 713 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 714 : 0)) :
-(st == 140 ? 713 : 0);
-fn proto179_flag_hi_code(rt:int, p14:int) -> int =
-rt != 143 || p14 < 1012000000000000000 ? 0 :
-let x = p14 - 1012000000000000000 in
-x >= 7000000000000 ? 715 :
-let d = x / 1000000000000 in
-((d & 1) != 0 ? 715 : ((d & 2) != 0 ? 716 : ((d & 4) != 0 ? 717 : 0)));
-fn proto179_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 143 ?
-(st != 141 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 718 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 719 : 0)) :
-(st == 141 ? 718 : 0);
-fn proto180_flag_hi_code(rt:int, p14:int) -> int =
-rt != 144 || p14 < 1012000000000000000 ? 0 :
-let x = p14 - 1012000000000000000 in
-x >= 56000000000000 ? 720 :
-let d = x / 8000000000000 in
-((d & 1) != 0 ? 720 : ((d & 2) != 0 ? 721 : ((d & 4) != 0 ? 722 : 0)));
-fn proto180_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 144 ?
-(st != 142 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 723 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 724 : 0)) :
-(st == 142 ? 723 : 0);
-fn proto181_flag_hi_code(rt:int, p14:int) -> int =
-rt != 145 || p14 < 1012000000000000000 ? 0 :
-let x = p14 - 1012000000000000000 in
-x >= 448000000000000 ? 725 :
-let d = x / 64000000000000 in
-((d & 1) != 0 ? 725 : ((d & 2) != 0 ? 726 : ((d & 4) != 0 ? 727 : 0)));
-fn proto181_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 145 ?
-(st != 143 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 728 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 729 : 0)) :
-(st == 143 ? 728 : 0);
 fn p_flag_s(rt:int) -> int =
   let r4 = (rt - 147) & 3 in
   r4 == 0 ? 1000000000000 : (r4 == 1 ? 8000000000000 : (r4 == 2 ? 64000000000000 : 512000000000000));
@@ -1753,11 +582,6 @@ fn proto182_flag_hi_code(rt:int, p14:int) -> int =
   ((rt >= 264 && rt <= 330) || rt == 146 ?
     let base = 1012000000000000000 + ((rt - 143) / 4) * 4000000000000000 in
     p14 < base ? 0 : f_hi3(p14 - base, p_flag_s(rt), rt * 5, rt * 5 + 1, rt * 5 + 2) : 0);
-fn proto182_check(rt:int, st:int, pf:int, ef:int, anc:int, seq:int, p7:int, p8:int, p9:int, p10:int) -> int =
-rt == 146 ?
-(st != 144 || pf != 0 || ef != 0 || anc < 1 || seq <= 0 ? 733 :
-(rent_amount_and_epochs_bad(31, p7, p8, p9, p10) == 1 ? 734 : 0)) :
-(st == 144 ? 733 : 0);
 fn proto183_flag_hi_code(rt:int, p14:int) -> int =
   rt >= 147 && rt <= 263 ?
     let base = 1016000000000000000 + ((rt - 147) / 4) * 4000000000000000 in
@@ -1778,27 +602,27 @@ claim_contract_bad(record_type, status, proof_failed, elf_flags, ancestor_count,
 (let _r2 = proto73_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r2 != 0 ? _r2 :
 (let _r3 = proto74_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r3 != 0 ? _r3 :
 (let _r4 = proto75_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r4 != 0 ? _r4 :
-(let _r5 = proto76_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r5 != 0 ? _r5 :
-(let _r6 = proto77_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r6 != 0 ? _r6 :
-(let _r7 = proto78_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r7 != 0 ? _r7 :
-(let _r8 = proto79_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r8 != 0 ? _r8 :
-(let _r9 = proto80_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r9 != 0 ? _r9 :
-(let _r10 = proto81_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r10 != 0 ? _r10 :
-(let _r11 = proto82_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r11 != 0 ? _r11 :
-(let _r12 = proto83_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r12 != 0 ? _r12 :
-(let _r13 = proto84_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r13 != 0 ? _r13 :
-(let _r14 = proto85_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r14 != 0 ? _r14 :
-(let _r15 = proto86_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r15 != 0 ? _r15 :
-(let _r16 = proto87_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r16 != 0 ? _r16 :
-(let _r17 = proto88_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r17 != 0 ? _r17 :
-(let _r18 = proto89_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r18 != 0 ? _r18 :
-(let _r19 = proto90_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r19 != 0 ? _r19 :
-(let _r20 = proto91_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r20 != 0 ? _r20 :
-(let _r21 = proto92_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r21 != 0 ? _r21 :
-(let _r22 = proto93_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r22 != 0 ? _r22 :
-(let _r23 = proto94_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r23 != 0 ? _r23 :
-(let _r24 = proto95_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r24 != 0 ? _r24 :
-(let _r301 = proto96_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r301 != 0 ? _r301 : (let _r302 = proto97_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r302 != 0 ? _r302 : (let _r303 = proto98_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r303 != 0 ? _r303 : (let _r304 = proto99_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r304 != 0 ? _r304 : (let _r305 = proto100_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r305 != 0 ? _r305 : (let _r306 = proto101_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r306 != 0 ? _r306 : (let _r307 = proto102_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r307 != 0 ? _r307 : (let _r308 = proto103_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r308 != 0 ? _r308 : (let _r309 = proto104_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r309 != 0 ? _r309 : (let _r310 = proto105_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r310 != 0 ? _r310 : (let _r311 = proto106_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r311 != 0 ? _r311 : (let _r312 = proto107_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r312 != 0 ? _r312 : (let _r313 = proto108_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r313 != 0 ? _r313 : (let _r314 = proto109_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r314 != 0 ? _r314 : (let _r315 = proto110_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r315 != 0 ? _r315 : (let _r316 = proto111_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r316 != 0 ? _r316 : (let _r317 = proto112_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r317 != 0 ? _r317 : (let _r318 = proto113_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r318 != 0 ? _r318 : (let _r319 = proto114_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r319 != 0 ? _r319 : (let _r320 = proto115_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r320 != 0 ? _r320 : (let _r321 = proto116_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r321 != 0 ? _r321 : (let _r322 = proto117_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r322 != 0 ? _r322 : (let _r323 = proto118_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r323 != 0 ? _r323 : (let _r324 = proto119_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r324 != 0 ? _r324 : (let _r325 = proto120_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r325 != 0 ? _r325 : (let _r326 = proto121_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r326 != 0 ? _r326 : (let _r327 = proto122_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r327 != 0 ? _r327 : (let _r328 = proto123_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r328 != 0 ? _r328 : (let _r329 = proto124_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r329 != 0 ? _r329 : (let _r330 = proto125_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r330 != 0 ? _r330 : (let _r331 = proto126_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r331 != 0 ? _r331 : (let _r332 = proto127_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r332 != 0 ? _r332 : (let _r333 = proto128_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r333 != 0 ? _r333 : (let _r334 = proto129_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r334 != 0 ? _r334 : (let _r335 = proto130_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r335 != 0 ? _r335 : (let _r336 = proto131_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r336 != 0 ? _r336 : (let _r337 = proto132_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r337 != 0 ? _r337 : (let _r338 = proto133_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r338 != 0 ? _r338 : (let _r339 = proto134_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r339 != 0 ? _r339 : (let _r340 = proto135_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r340 != 0 ? _r340 : (let _r341 = proto136_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r341 != 0 ? _r341 : (let _r342 = proto137_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r342 != 0 ? _r342 : (let _r343 = proto138_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r343 != 0 ? _r343 : (let _r344 = proto139_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r344 != 0 ? _r344 : (let _r345 = proto140_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r345 != 0 ? _r345 : (let _r346 = proto141_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r346 != 0 ? _r346 : (let _r347 = proto142_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r347 != 0 ? _r347 : (let _r348 = proto143_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r348 != 0 ? _r348 : (let _r25 = proto144_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r25 != 0 ? _r25 : (let _r26 = proto145_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r26 != 0 ? _r26 : (let _r27 = proto146_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r27 != 0 ? _r27 : (let _r28 = proto147_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r28 != 0 ? _r28 : (let _r29 = proto148_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r29 != 0 ? _r29 : (let _r30 = proto149_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r30 != 0 ? _r30 : (let _r31 = proto150_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r31 != 0 ? _r31 : (let _r32 = proto151_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r32 != 0 ? _r32 : (let _r33 = proto152_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r33 != 0 ? _r33 : (let _r34 = proto153_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r34 != 0 ? _r34 : (let _r35 = proto154_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r35 != 0 ? _r35 : (let _r36 = proto155_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r36 != 0 ? _r36 : (let _r37 = proto156_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r37 != 0 ? _r37 : (let _r38 = proto157_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r38 != 0 ? _r38 : (let _r39 = proto158_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r39 != 0 ? _r39 : (let _r40 = proto159_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r40 != 0 ? _r40 : (let _r41 = proto160_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r41 != 0 ? _r41 : (let _r42 = proto161_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r42 != 0 ? _r42 : (let _r43 = proto162_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r43 != 0 ? _r43 : (let _r44 = proto163_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r44 != 0 ? _r44 : (let _r45 = proto164_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r45 != 0 ? _r45 : (let _r46 = proto165_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r46 != 0 ? _r46 : (let _r47 = proto166_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r47 != 0 ? _r47 : (let _r48 = proto167_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r48 != 0 ? _r48 : (let _r49 = proto168_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r49 != 0 ? _r49 : (let _r50 = proto169_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r50 != 0 ? _r50 : (let _r51 = proto170_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r51 != 0 ? _r51 : (let _r52 = proto171_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r52 != 0 ? _r52 : (let _r53 = proto172_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r53 != 0 ? _r53 : (let _r54 = proto173_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r54 != 0 ? _r54 : (let _r55 = proto174_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r55 != 0 ? _r55 : (let _r56 = proto175_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r56 != 0 ? _r56 : (let _r57 = proto176_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r57 != 0 ? _r57 : (let _r58 = proto177_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r58 != 0 ? _r58 : (let _r59 = proto178_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r59 != 0 ? _r59 : (let _r60 = proto179_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r60 != 0 ? _r60 : (let _r61 = proto180_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r61 != 0 ? _r61 : (let _r62 = proto181_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r62 != 0 ? _r62 : (let _r63 = proto182_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r63 != 0 ? _r63 : proto183_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+(let _r5 = proto_chk_tpl(40, 203, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r5 != 0 ? _r5 :
+(let _r6 = proto_chk_tpl(41, 208, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r6 != 0 ? _r6 :
+(let _r7 = proto_chk_tpl(42, 213, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r7 != 0 ? _r7 :
+(let _r8 = proto_chk_tpl(43, 218, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r8 != 0 ? _r8 :
+(let _r9 = proto_chk_tpl(44, 223, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r9 != 0 ? _r9 :
+(let _r10 = proto_chk_tpl(45, 228, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r10 != 0 ? _r10 :
+(let _r11 = proto_chk_tpl(46, 233, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r11 != 0 ? _r11 :
+(let _r12 = proto_chk_tpl(47, 238, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r12 != 0 ? _r12 :
+(let _r13 = proto_chk_tpl(48, 243, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r13 != 0 ? _r13 :
+(let _r14 = proto_chk_tpl(49, 248, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r14 != 0 ? _r14 :
+(let _r15 = proto_chk_tpl(50, 253, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r15 != 0 ? _r15 :
+(let _r16 = proto_chk_tpl(51, 258, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r16 != 0 ? _r16 :
+(let _r17 = proto_chk_tpl(52, 263, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r17 != 0 ? _r17 :
+(let _r18 = proto_chk_tpl(53, 268, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r18 != 0 ? _r18 :
+(let _r19 = proto_chk_tpl(54, 273, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r19 != 0 ? _r19 :
+(let _r20 = proto_chk_tpl(55, 278, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r20 != 0 ? _r20 :
+(let _r21 = proto_chk_tpl(56, 283, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r21 != 0 ? _r21 :
+(let _r22 = proto_chk_tpl(57, 288, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r22 != 0 ? _r22 :
+(let _r23 = proto_chk_tpl(58, 293, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r23 != 0 ? _r23 :
+(let _r24 = proto_chk_tpl(59, 298, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r24 != 0 ? _r24 :
+(let _r301 = proto_chk_tpl(60, 303, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r301 != 0 ? _r301 : (let _r302 = proto_chk_tpl(61, 308, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r302 != 0 ? _r302 : (let _r303 = proto_chk_tpl(62, 313, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r303 != 0 ? _r303 : (let _r304 = proto_chk_tpl(63, 318, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r304 != 0 ? _r304 : (let _r305 = proto_chk_tpl(64, 323, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r305 != 0 ? _r305 : (let _r306 = proto_chk_tpl(65, 328, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r306 != 0 ? _r306 : (let _r307 = proto_chk_tpl(66, 333, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r307 != 0 ? _r307 : (let _r308 = proto_chk_tpl(67, 338, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r308 != 0 ? _r308 : (let _r309 = proto_chk_tpl(68, 343, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r309 != 0 ? _r309 : (let _r310 = proto_chk_tpl(69, 348, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r310 != 0 ? _r310 : (let _r311 = proto_chk_tpl(70, 353, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r311 != 0 ? _r311 : (let _r312 = proto_chk_tpl(71, 358, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r312 != 0 ? _r312 : (let _r313 = proto_chk_tpl(72, 363, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r313 != 0 ? _r313 : (let _r314 = proto_chk_tpl(73, 368, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r314 != 0 ? _r314 : (let _r315 = proto_chk_tpl(74, 373, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r315 != 0 ? _r315 : (let _r316 = proto_chk_tpl(75, 378, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r316 != 0 ? _r316 : (let _r317 = proto_chk_tpl(76, 383, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r317 != 0 ? _r317 : (let _r318 = proto_chk_tpl(77, 388, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r318 != 0 ? _r318 : (let _r319 = proto_chk_tpl(78, 393, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r319 != 0 ? _r319 : (let _r320 = proto_chk_tpl(79, 398, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r320 != 0 ? _r320 : (let _r321 = proto_chk_tpl(80, 403, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r321 != 0 ? _r321 : (let _r322 = proto_chk_tpl(81, 408, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r322 != 0 ? _r322 : (let _r323 = proto_chk_tpl(82, 413, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r323 != 0 ? _r323 : (let _r324 = proto_chk_tpl(83, 418, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r324 != 0 ? _r324 : (let _r325 = proto_chk_tpl(84, 423, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r325 != 0 ? _r325 : (let _r326 = proto_chk_tpl(85, 428, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r326 != 0 ? _r326 : (let _r327 = proto_chk_tpl(86, 433, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r327 != 0 ? _r327 : (let _r328 = proto_chk_tpl(87, 438, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r328 != 0 ? _r328 : (let _r329 = proto_chk_tpl(88, 443, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r329 != 0 ? _r329 : (let _r330 = proto_chk_tpl(89, 448, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r330 != 0 ? _r330 : (let _r331 = proto_chk_tpl(90, 453, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r331 != 0 ? _r331 : (let _r332 = proto_chk_tpl(91, 458, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r332 != 0 ? _r332 : (let _r333 = proto_chk_tpl(92, 463, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r333 != 0 ? _r333 : (let _r334 = proto_chk_tpl(93, 468, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r334 != 0 ? _r334 : (let _r335 = proto_chk_tpl(94, 473, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r335 != 0 ? _r335 : (let _r336 = proto_chk_tpl(95, 478, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r336 != 0 ? _r336 : (let _r337 = proto_chk_tpl(96, 483, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r337 != 0 ? _r337 : (let _r338 = proto_chk_tpl(97, 488, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r338 != 0 ? _r338 : (let _r339 = proto_chk_tpl(98, 493, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r339 != 0 ? _r339 : (let _r340 = proto_chk_tpl(99, 498, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r340 != 0 ? _r340 : (let _r341 = proto_chk_tpl(100, 503, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r341 != 0 ? _r341 : (let _r342 = proto_chk_tpl(101, 508, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r342 != 0 ? _r342 : (let _r343 = proto_chk_tpl(102, 513, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r343 != 0 ? _r343 : (let _r344 = proto_chk_tpl(103, 518, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r344 != 0 ? _r344 : (let _r345 = proto_chk_tpl(104, 523, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r345 != 0 ? _r345 : (let _r346 = proto_chk_tpl(105, 528, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r346 != 0 ? _r346 : (let _r347 = proto_chk_tpl(106, 533, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r347 != 0 ? _r347 : (let _r348 = proto_chk_tpl(107, 538, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r348 != 0 ? _r348 : (let _r25 = proto_chk_tpl(108, 543, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r25 != 0 ? _r25 : (let _r26 = proto_chk_tpl(109, 548, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r26 != 0 ? _r26 : (let _r27 = proto_chk_tpl(110, 553, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r27 != 0 ? _r27 : (let _r28 = proto_chk_tpl(111, 558, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r28 != 0 ? _r28 : (let _r29 = proto_chk_tpl(112, 563, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r29 != 0 ? _r29 : (let _r30 = proto_chk_tpl(113, 568, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r30 != 0 ? _r30 : (let _r31 = proto_chk_tpl(114, 573, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r31 != 0 ? _r31 : (let _r32 = proto_chk_tpl(115, 578, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r32 != 0 ? _r32 : (let _r33 = proto_chk_tpl(116, 583, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r33 != 0 ? _r33 : (let _r34 = proto_chk_tpl(117, 588, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r34 != 0 ? _r34 : (let _r35 = proto_chk_tpl(118, 593, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r35 != 0 ? _r35 : (let _r36 = proto_chk_tpl(119, 598, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r36 != 0 ? _r36 : (let _r37 = proto_chk_tpl(120, 603, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r37 != 0 ? _r37 : (let _r38 = proto_chk_tpl(121, 608, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r38 != 0 ? _r38 : (let _r39 = proto_chk_tpl(122, 613, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r39 != 0 ? _r39 : (let _r40 = proto_chk_tpl(123, 618, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r40 != 0 ? _r40 : (let _r41 = proto_chk_tpl(124, 623, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r41 != 0 ? _r41 : (let _r42 = proto_chk_tpl(125, 628, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r42 != 0 ? _r42 : (let _r43 = proto_chk_tpl(126, 633, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r43 != 0 ? _r43 : (let _r44 = proto_chk_tpl(127, 638, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r44 != 0 ? _r44 : (let _r45 = proto_chk_tpl(128, 643, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r45 != 0 ? _r45 : (let _r46 = proto_chk_tpl(129, 648, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r46 != 0 ? _r46 : (let _r47 = proto_chk_tpl(130, 653, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r47 != 0 ? _r47 : (let _r48 = proto_chk_tpl(131, 658, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r48 != 0 ? _r48 : (let _r49 = proto_chk_tpl(132, 663, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r49 != 0 ? _r49 : (let _r50 = proto_chk_tpl(133, 668, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r50 != 0 ? _r50 : (let _r51 = proto_chk_tpl(134, 673, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r51 != 0 ? _r51 : (let _r52 = proto_chk_tpl(135, 678, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r52 != 0 ? _r52 : (let _r53 = proto_chk_tpl(136, 683, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r53 != 0 ? _r53 : (let _r54 = proto_chk_tpl(137, 688, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r54 != 0 ? _r54 : (let _r55 = proto_chk_tpl(138, 693, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r55 != 0 ? _r55 : (let _r56 = proto_chk_tpl(139, 698, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r56 != 0 ? _r56 : (let _r57 = proto_chk_tpl(140, 703, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r57 != 0 ? _r57 : (let _r58 = proto_chk_tpl(141, 708, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r58 != 0 ? _r58 : (let _r59 = proto_chk_tpl(142, 713, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r59 != 0 ? _r59 : (let _r60 = proto_chk_tpl(143, 718, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r60 != 0 ? _r60 : (let _r61 = proto_chk_tpl(144, 723, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r61 != 0 ? _r61 : (let _r62 = proto_chk_tpl(145, 728, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r62 != 0 ? _r62 : (let _r63 = proto_chk_tpl(146, 733, 31, record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r63 != 0 ? _r63 : proto183_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
 fn verify_ledger_record_v74(
 record_type:int,
 seq:int,
@@ -1855,116 +679,116 @@ record_type_valid(record_type) == 0 ? 10 :
 (let _r95 = proto71_flag_hi_code(record_type, p14) in _r95 != 0 ? _r95 :
 (let _r96 = proto72_flag_hi_code(record_type, p14) in _r96 != 0 ? _r96 :
 (let _r97 = proto73_flag_hi_code(record_type, p14) in _r97 != 0 ? _r97 :
-(let _r98 = proto74_flag_hi_code(record_type, p14) in _r98 != 0 ? _r98 :
-(let _r99 = proto75_flag_hi_code(record_type, p14) in _r99 != 0 ? _r99 :
-(let _r100 = proto76_flag_hi_code(record_type, p14) in _r100 != 0 ? _r100 :
-(let _r101 = proto77_flag_hi_code(record_type, p14) in _r101 != 0 ? _r101 :
-(let _r102 = proto78_flag_hi_code(record_type, p14) in _r102 != 0 ? _r102 :
-(let _r103 = proto79_flag_hi_code(record_type, p14) in _r103 != 0 ? _r103 :
-(let _r104 = proto80_flag_hi_code(record_type, p14) in _r104 != 0 ? _r104 :
-(let _r105 = proto81_flag_hi_code(record_type, p14) in _r105 != 0 ? _r105 :
-(let _r106 = proto82_flag_hi_code(record_type, p14) in _r106 != 0 ? _r106 :
-(let _r107 = proto83_flag_hi_code(record_type, p14) in _r107 != 0 ? _r107 :
-(let _r108 = proto84_flag_hi_code(record_type, p14) in _r108 != 0 ? _r108 :
-(let _r109 = proto85_flag_hi_code(record_type, p14) in _r109 != 0 ? _r109 :
-(let _r110 = proto86_flag_hi_code(record_type, p14) in _r110 != 0 ? _r110 :
-(let _r111 = proto87_flag_hi_code(record_type, p14) in _r111 != 0 ? _r111 :
-(let _r112 = proto88_flag_hi_code(record_type, p14) in _r112 != 0 ? _r112 :
-(let _r113 = proto89_flag_hi_code(record_type, p14) in _r113 != 0 ? _r113 :
-(let _r114 = proto90_flag_hi_code(record_type, p14) in _r114 != 0 ? _r114 :
-(let _r115 = proto91_flag_hi_code(record_type, p14) in _r115 != 0 ? _r115 :
-(let _r116 = proto92_flag_hi_code(record_type, p14) in _r116 != 0 ? _r116 :
-(let _r117 = proto93_flag_hi_code(record_type, p14) in _r117 != 0 ? _r117 :
-(let _r118 = proto94_flag_hi_code(record_type, p14) in _r118 != 0 ? _r118 :
-(let _r119 = proto95_flag_hi_code(record_type, p14) in _r119 != 0 ? _r119 :
-(let _r120 = proto96_flag_hi_code(record_type, p14) in _r120 != 0 ? _r120 :
-(let _r121 = proto97_flag_hi_code(record_type, p14) in _r121 != 0 ? _r121 :
-(let _r122 = proto98_flag_hi_code(record_type, p14) in _r122 != 0 ? _r122 :
-(let _r123 = proto99_flag_hi_code(record_type, p14) in _r123 != 0 ? _r123 :
-(let _r124 = proto100_flag_hi_code(record_type, p14) in _r124 != 0 ? _r124 :
-(let _r125 = proto101_flag_hi_code(record_type, p14) in _r125 != 0 ? _r125 :
-(let _r126 = proto102_flag_hi_code(record_type, p14) in _r126 != 0 ? _r126 :
-(let _r127 = proto103_flag_hi_code(record_type, p14) in _r127 != 0 ? _r127 :
-(let _r128 = proto104_flag_hi_code(record_type, p14) in _r128 != 0 ? _r128 :
-(let _r129 = proto105_flag_hi_code(record_type, p14) in _r129 != 0 ? _r129 :
-(let _r130 = proto106_flag_hi_code(record_type, p14) in _r130 != 0 ? _r130 :
-(let _r131 = proto107_flag_hi_code(record_type, p14) in _r131 != 0 ? _r131 :
-(let _r132 = proto108_flag_hi_code(record_type, p14) in _r132 != 0 ? _r132 :
-(let _r133 = proto109_flag_hi_code(record_type, p14) in _r133 != 0 ? _r133 :
-(let _r134 = proto110_flag_hi_code(record_type, p14) in _r134 != 0 ? _r134 :
-(let _r135 = proto111_flag_hi_code(record_type, p14) in _r135 != 0 ? _r135 :
-(let _r136 = proto112_flag_hi_code(record_type, p14) in _r136 != 0 ? _r136 :
-(let _r137 = proto113_flag_hi_code(record_type, p14) in _r137 != 0 ? _r137 :
-(let _r138 = proto114_flag_hi_code(record_type, p14) in _r138 != 0 ? _r138 :
-(let _r139 = proto115_flag_hi_code(record_type, p14) in _r139 != 0 ? _r139 :
-(let _r140 = proto116_flag_hi_code(record_type, p14) in _r140 != 0 ? _r140 :
-(let _r141 = proto117_flag_hi_code(record_type, p14) in _r141 != 0 ? _r141 :
-(let _r142 = proto118_flag_hi_code(record_type, p14) in _r142 != 0 ? _r142 :
-(let _r143 = proto119_flag_hi_code(record_type, p14) in _r143 != 0 ? _r143 :
-(let _r144 = proto120_flag_hi_code(record_type, p14) in _r144 != 0 ? _r144 :
-(let _r145 = proto121_flag_hi_code(record_type, p14) in _r145 != 0 ? _r145 :
-(let _r146 = proto122_flag_hi_code(record_type, p14) in _r146 != 0 ? _r146 :
-(let _r147 = proto123_flag_hi_code(record_type, p14) in _r147 != 0 ? _r147 :
-(let _r148 = proto124_flag_hi_code(record_type, p14) in _r148 != 0 ? _r148 :
-(let _r149 = proto125_flag_hi_code(record_type, p14) in _r149 != 0 ? _r149 :
-(let _r150 = proto126_flag_hi_code(record_type, p14) in _r150 != 0 ? _r150 :
-(let _r151 = proto127_flag_hi_code(record_type, p14) in _r151 != 0 ? _r151 :
-(let _r152 = proto128_flag_hi_code(record_type, p14) in _r152 != 0 ? _r152 :
-(let _r153 = proto129_flag_hi_code(record_type, p14) in _r153 != 0 ? _r153 :
-(let _r154 = proto130_flag_hi_code(record_type, p14) in _r154 != 0 ? _r154 :
-(let _r155 = proto131_flag_hi_code(record_type, p14) in _r155 != 0 ? _r155 :
-(let _r156 = proto132_flag_hi_code(record_type, p14) in _r156 != 0 ? _r156 :
-(let _r157 = proto133_flag_hi_code(record_type, p14) in _r157 != 0 ? _r157 :
-(let _r158 = proto134_flag_hi_code(record_type, p14) in _r158 != 0 ? _r158 :
-(let _r159 = proto135_flag_hi_code(record_type, p14) in _r159 != 0 ? _r159 :
-(let _r160 = proto136_flag_hi_code(record_type, p14) in _r160 != 0 ? _r160 :
-(let _r161 = proto137_flag_hi_code(record_type, p14) in _r161 != 0 ? _r161 :
-(let _r162 = proto138_flag_hi_code(record_type, p14) in _r162 != 0 ? _r162 :
-(let _r163 = proto139_flag_hi_code(record_type, p14) in _r163 != 0 ? _r163 :
-(let _r164 = proto140_flag_hi_code(record_type, p14) in _r164 != 0 ? _r164 :
-(let _r165 = proto141_flag_hi_code(record_type, p14) in _r165 != 0 ? _r165 :
-(let _r166 = proto142_flag_hi_code(record_type, p14) in _r166 != 0 ? _r166 :
-(let _r167 = proto143_flag_hi_code(record_type, p14) in _r167 != 0 ? _r167 :
-(let _r168 = proto144_flag_hi_code(record_type, p14) in _r168 != 0 ? _r168 :
-(let _r169 = proto145_flag_hi_code(record_type, p14) in _r169 != 0 ? _r169 :
-(let _r170 = proto146_flag_hi_code(record_type, p14) in _r170 != 0 ? _r170 :
-(let _r171 = proto147_flag_hi_code(record_type, p14) in _r171 != 0 ? _r171 :
-(let _r172 = proto148_flag_hi_code(record_type, p14) in _r172 != 0 ? _r172 :
-(let _r173 = proto149_flag_hi_code(record_type, p14) in _r173 != 0 ? _r173 :
-(let _r174 = proto150_flag_hi_code(record_type, p14) in _r174 != 0 ? _r174 :
-(let _r175 = proto151_flag_hi_code(record_type, p14) in _r175 != 0 ? _r175 :
-(let _r176 = proto152_flag_hi_code(record_type, p14) in _r176 != 0 ? _r176 :
-(let _r177 = proto153_flag_hi_code(record_type, p14) in _r177 != 0 ? _r177 :
-(let _r178 = proto154_flag_hi_code(record_type, p14) in _r178 != 0 ? _r178 :
-(let _r179 = proto155_flag_hi_code(record_type, p14) in _r179 != 0 ? _r179 :
-(let _r180 = proto156_flag_hi_code(record_type, p14) in _r180 != 0 ? _r180 :
-(let _r181 = proto157_flag_hi_code(record_type, p14) in _r181 != 0 ? _r181 :
-(let _r182 = proto158_flag_hi_code(record_type, p14) in _r182 != 0 ? _r182 :
-(let _r183 = proto159_flag_hi_code(record_type, p14) in _r183 != 0 ? _r183 :
-(let _r184 = proto160_flag_hi_code(record_type, p14) in _r184 != 0 ? _r184 :
-(let _r185 = proto161_flag_hi_code(record_type, p14) in _r185 != 0 ? _r185 :
-(let _r186 = proto162_flag_hi_code(record_type, p14) in _r186 != 0 ? _r186 :
-(let _r187 = proto163_flag_hi_code(record_type, p14) in _r187 != 0 ? _r187 :
-(let _r188 = proto164_flag_hi_code(record_type, p14) in _r188 != 0 ? _r188 :
-(let _r189 = proto165_flag_hi_code(record_type, p14) in _r189 != 0 ? _r189 :
-(let _r190 = proto166_flag_hi_code(record_type, p14) in _r190 != 0 ? _r190 :
-(let _r191 = proto167_flag_hi_code(record_type, p14) in _r191 != 0 ? _r191 :
-(let _r192 = proto168_flag_hi_code(record_type, p14) in _r192 != 0 ? _r192 :
-(let _r193 = proto169_flag_hi_code(record_type, p14) in _r193 != 0 ? _r193 :
-(let _r194 = proto170_flag_hi_code(record_type, p14) in _r194 != 0 ? _r194 :
-(let _r195 = proto171_flag_hi_code(record_type, p14) in _r195 != 0 ? _r195 :
-(let _r196 = proto172_flag_hi_code(record_type, p14) in _r196 != 0 ? _r196 :
-(let _r197 = proto173_flag_hi_code(record_type, p14) in _r197 != 0 ? _r197 :
-(let _r198 = proto174_flag_hi_code(record_type, p14) in _r198 != 0 ? _r198 :
-(let _r199 = proto175_flag_hi_code(record_type, p14) in _r199 != 0 ? _r199 :
+(let _r98 = proto_fhi_tpl(38, 4398046511104000000, 1000000, 190, record_type, p14) in _r98 != 0 ? _r98 :
+(let _r99 = proto_fhi_tpl(39, 4398046511104000000, 8000000, 195, record_type, p14) in _r99 != 0 ? _r99 :
+(let _r100 = proto_fhi_tpl(40, 4398046511104000000, 64000000, 200, record_type, p14) in _r100 != 0 ? _r100 :
+(let _r101 = proto_fhi_tpl(41, 4398046511104000000, 512000000, 205, record_type, p14) in _r101 != 0 ? _r101 :
+(let _r102 = proto_fhi_tpl(42, 4398046511104000000, 4096000000, 210, record_type, p14) in _r102 != 0 ? _r102 :
+(let _r103 = proto_fhi_tpl(43, 4398046511104000000, 32768000000, 215, record_type, p14) in _r103 != 0 ? _r103 :
+(let _r104 = proto_fhi_tpl(44, 4398046511104000000, 262144000000, 220, record_type, p14) in _r104 != 0 ? _r104 :
+(let _r105 = proto_fhi_tpl(45, 4398046511104000000, 2097152000000, 225, record_type, p14) in _r105 != 0 ? _r105 :
+(let _r106 = proto_fhi_tpl(46, 4398046511104000000, 16777216000000, 230, record_type, p14) in _r106 != 0 ? _r106 :
+(let _r107 = proto_fhi_tpl(47, 4398046511104000000, 134217728000000, 235, record_type, p14) in _r107 != 0 ? _r107 :
+(let _r108 = proto_fhi_tpl(48, 4398046511104000000, 1073741824000000, 240, record_type, p14) in _r108 != 0 ? _r108 :
+(let _r109 = proto_fhi_tpl(49, 4398046511104000000, 8589934592000000, 245, record_type, p14) in _r109 != 0 ? _r109 :
+(let _r110 = proto_fhi_tpl(50, 4398046511104000000, 68719476736000000, 250, record_type, p14) in _r110 != 0 ? _r110 :
+(let _r111 = proto_fhi_tpl(51, 4398046511104000000, 549755813888000000, 255, record_type, p14) in _r111 != 0 ? _r111 :
+(let _r112 = proto_fhi_tpl(52, 4398046511104000000, 1000000, 260, record_type, p14) in _r112 != 0 ? _r112 :
+(let _r113 = proto_fhi_tpl(53, 4398046511104000000, 8000000, 265, record_type, p14) in _r113 != 0 ? _r113 :
+(let _r114 = proto_fhi_tpl(54, 4398046511104000000, 64000000, 270, record_type, p14) in _r114 != 0 ? _r114 :
+(let _r115 = proto_fhi_tpl(55, 4398046511104000000, 512000000, 275, record_type, p14) in _r115 != 0 ? _r115 :
+(let _r116 = proto_fhi_tpl(56, 4398046511104000000, 4096000000, 280, record_type, p14) in _r116 != 0 ? _r116 :
+(let _r117 = proto_fhi_tpl(57, 4398046511104000000, 32768000000, 285, record_type, p14) in _r117 != 0 ? _r117 :
+(let _r118 = proto_fhi_tpl(58, 4398046511104000000, 262144000000, 290, record_type, p14) in _r118 != 0 ? _r118 :
+(let _r119 = proto_fhi_tpl(59, 4398046511104000000, 2097152000000, 295, record_type, p14) in _r119 != 0 ? _r119 :
+(let _r120 = proto_fhi_tpl(60, 4398046511104000000, 16777216000000, 300, record_type, p14) in _r120 != 0 ? _r120 :
+(let _r121 = proto_fhi_tpl(61, 4398046511104000000, 134217728000000, 305, record_type, p14) in _r121 != 0 ? _r121 :
+(let _r122 = proto_fhi_tpl(62, 4398046511104000000, 1073741824000000, 310, record_type, p14) in _r122 != 0 ? _r122 :
+(let _r123 = proto_fhi_tpl(63, 4398046511104000000, 8589934592000000, 315, record_type, p14) in _r123 != 0 ? _r123 :
+(let _r124 = proto_fhi_tpl(64, 4398046511104000000, 68719476736000000, 320, record_type, p14) in _r124 != 0 ? _r124 :
+(let _r125 = proto_fhi_tpl(65, 4398046511104000000, 549755813888000000, 325, record_type, p14) in _r125 != 0 ? _r125 :
+(let _r126 = proto_fhi_tpl(66, 8246337208320000000, 1000000000000, 330, record_type, p14) in _r126 != 0 ? _r126 :
+(let _r127 = proto_fhi_tpl(67, 8246337208320000000, 8000000000000, 335, record_type, p14) in _r127 != 0 ? _r127 :
+(let _r128 = proto_fhi_tpl(68, 8246337208320000000, 64000000000000, 340, record_type, p14) in _r128 != 0 ? _r128 :
+(let _r129 = proto_fhi_tpl(69, 8246337208320000000, 512000000000000, 345, record_type, p14) in _r129 != 0 ? _r129 :
+(let _r130 = proto_fhi_tpl(70, 8246337208320000000, 4096000000000000, 350, record_type, p14) in _r130 != 0 ? _r130 :
+(let _r131 = proto_fhi_tpl(71, 8246337208320000000, 32768000000000000, 355, record_type, p14) in _r131 != 0 ? _r131 :
+(let _r132 = proto_fhi_tpl(72, 8475713208320000000, 1000000000000, 360, record_type, p14) in _r132 != 0 ? _r132 :
+(let _r133 = proto_fhi_tpl(73, 8475713208320000000, 8000000000000, 365, record_type, p14) in _r133 != 0 ? _r133 :
+(let _r134 = proto_fhi_tpl(74, 8475713208320000000, 64000000000000, 370, record_type, p14) in _r134 != 0 ? _r134 :
+(let _r135 = proto_fhi_tpl(75, 8475713208320000000, 512000000000000, 375, record_type, p14) in _r135 != 0 ? _r135 :
+(let _r136 = proto_fhi_tpl(76, 8475713208320000000, 4096000000000000, 380, record_type, p14) in _r136 != 0 ? _r136 :
+(let _r137 = proto_fhi_tpl(77, 8475713208320000000, 32768000000000000, 385, record_type, p14) in _r137 != 0 ? _r137 :
+(let _r138 = proto_fhi_tpl(78, 8737857208320000000, 1000000000000, 390, record_type, p14) in _r138 != 0 ? _r138 :
+(let _r139 = proto_fhi_tpl(79, 8737857208320000000, 8000000000000, 395, record_type, p14) in _r139 != 0 ? _r139 :
+(let _r140 = proto_fhi_tpl(80, 8737857208320000000, 64000000000000, 400, record_type, p14) in _r140 != 0 ? _r140 :
+(let _r141 = proto_fhi_tpl(81, 8737857208320000000, 512000000000000, 405, record_type, p14) in _r141 != 0 ? _r141 :
+(let _r142 = proto_fhi_tpl(82, 8737857208320000000, 4096000000000000, 410, record_type, p14) in _r142 != 0 ? _r142 :
+(let _r143 = proto_fhi_tpl(83, 8737857208320000000, 32768000000000000, 415, record_type, p14) in _r143 != 0 ? _r143 :
+(let _r144 = proto_fhi_tpl(84, 9000001208320000000, 1000000000000, 420, record_type, p14) in _r144 != 0 ? _r144 :
+(let _r145 = proto_fhi_tpl(85, 9000001208320000000, 8000000000000, 425, record_type, p14) in _r145 != 0 ? _r145 :
+(let _r146 = proto_fhi_tpl(86, 9000001208320000000, 64000000000000, 430, record_type, p14) in _r146 != 0 ? _r146 :
+(let _r147 = proto_fhi_tpl(87, 9000001208320000000, 512000000000000, 435, record_type, p14) in _r147 != 0 ? _r147 :
+(let _r148 = proto_fhi_tpl(88, 9000001208320000000, 4096000000000000, 440, record_type, p14) in _r148 != 0 ? _r148 :
+(let _r149 = proto_fhi_tpl(89, 9030000000000000000, 1000000000000, 445, record_type, p14) in _r149 != 0 ? _r149 :
+(let _r150 = proto_fhi_tpl(90, 9030000000000000000, 8000000000000, 450, record_type, p14) in _r150 != 0 ? _r150 :
+(let _r151 = proto_fhi_tpl(91, 9030000000000000000, 64000000000000, 455, record_type, p14) in _r151 != 0 ? _r151 :
+(let _r152 = proto_fhi_tpl(92, 9030000000000000000, 512000000000000, 460, record_type, p14) in _r152 != 0 ? _r152 :
+(let _r153 = proto_fhi_tpl(93, 9030000000000000000, 4096000000000000, 465, record_type, p14) in _r153 != 0 ? _r153 :
+(let _r154 = proto_fhi_tpl(94, 9060000000000000000, 1000000000000, 470, record_type, p14) in _r154 != 0 ? _r154 :
+(let _r155 = proto_fhi_tpl(95, 9060000000000000000, 8000000000000, 475, record_type, p14) in _r155 != 0 ? _r155 :
+(let _r156 = proto_fhi_tpl(96, 9060000000000000000, 64000000000000, 480, record_type, p14) in _r156 != 0 ? _r156 :
+(let _r157 = proto_fhi_tpl(97, 9060000000000000000, 512000000000000, 485, record_type, p14) in _r157 != 0 ? _r157 :
+(let _r158 = proto_fhi_tpl(98, 9060000000000000000, 4096000000000000, 490, record_type, p14) in _r158 != 0 ? _r158 :
+(let _r159 = proto_fhi_tpl(99, 9090000000000000000, 1000000000000, 495, record_type, p14) in _r159 != 0 ? _r159 :
+(let _r160 = proto_fhi_tpl(100, 9090000000000000000, 8000000000000, 500, record_type, p14) in _r160 != 0 ? _r160 :
+(let _r161 = proto_fhi_tpl(101, 9090000000000000000, 64000000000000, 505, record_type, p14) in _r161 != 0 ? _r161 :
+(let _r162 = proto_fhi_tpl(102, 9090000000000000000, 512000000000000, 510, record_type, p14) in _r162 != 0 ? _r162 :
+(let _r163 = proto_fhi_tpl(103, 9090000000000000000, 4096000000000000, 515, record_type, p14) in _r163 != 0 ? _r163 :
+(let _r164 = proto_fhi_tpl(104, 9120000000000000000, 1000000000000, 520, record_type, p14) in _r164 != 0 ? _r164 :
+(let _r165 = proto_fhi_tpl(105, 9120000000000000000, 8000000000000, 525, record_type, p14) in _r165 != 0 ? _r165 :
+(let _r166 = proto_fhi_tpl(106, 9120000000000000000, 64000000000000, 530, record_type, p14) in _r166 != 0 ? _r166 :
+(let _r167 = proto_fhi_tpl(107, 9120000000000000000, 512000000000000, 535, record_type, p14) in _r167 != 0 ? _r167 :
+(let _r168 = proto_fhi_tpl(108, 9120000000000000000, 4096000000000000, 540, record_type, p14) in _r168 != 0 ? _r168 :
+(let _r169 = proto_fhi_tpl(109, 9150000000000000000, 1000000000000, 545, record_type, p14) in _r169 != 0 ? _r169 :
+(let _r170 = proto_fhi_tpl(110, 9150000000000000000, 8000000000000, 550, record_type, p14) in _r170 != 0 ? _r170 :
+(let _r171 = proto_fhi_tpl(111, 9150000000000000000, 64000000000000, 555, record_type, p14) in _r171 != 0 ? _r171 :
+(let _r172 = proto_fhi_tpl(112, 9150000000000000000, 512000000000000, 560, record_type, p14) in _r172 != 0 ? _r172 :
+(let _r173 = proto_fhi_tpl(113, 9150000000000000000, 4096000000000000, 565, record_type, p14) in _r173 != 0 ? _r173 :
+(let _r174 = proto_fhi_tpl(114, 9180000000000000000, 1000000000000, 570, record_type, p14) in _r174 != 0 ? _r174 :
+(let _r175 = proto_fhi_tpl(115, 9180000000000000000, 8000000000000, 575, record_type, p14) in _r175 != 0 ? _r175 :
+(let _r176 = proto_fhi_tpl(116, 9180000000000000000, 64000000000000, 580, record_type, p14) in _r176 != 0 ? _r176 :
+(let _r177 = proto_fhi_tpl(117, 9180000000000000000, 512000000000000, 585, record_type, p14) in _r177 != 0 ? _r177 :
+(let _r178 = proto_fhi_tpl(118, 9180000000000000000, 4096000000000000, 590, record_type, p14) in _r178 != 0 ? _r178 :
+(let _r179 = proto_fhi_tpl(119, 9210000000000000000, 1000000000000, 595, record_type, p14) in _r179 != 0 ? _r179 :
+(let _r180 = proto_fhi_tpl(120, 9210000000000000000, 8000000000000, 600, record_type, p14) in _r180 != 0 ? _r180 :
+(let _r181 = proto_fhi_tpl(121, 9210000000000000000, 64000000000000, 605, record_type, p14) in _r181 != 0 ? _r181 :
+(let _r182 = proto_fhi_tpl(122, 9210000000000000000, 512000000000000, 610, record_type, p14) in _r182 != 0 ? _r182 :
+(let _r183 = proto_fhi_tpl(123, 9215000000000000000, 1000000000000, 615, record_type, p14) in _r183 != 0 ? _r183 :
+(let _r184 = proto_fhi_tpl(124, 9215000000000000000, 8000000000000, 620, record_type, p14) in _r184 != 0 ? _r184 :
+(let _r185 = proto_fhi_tpl(125, 9215000000000000000, 64000000000000, 625, record_type, p14) in _r185 != 0 ? _r185 :
+(let _r186 = proto_fhi_tpl(126, 9215000000000000000, 512000000000000, 630, record_type, p14) in _r186 != 0 ? _r186 :
+(let _r187 = proto_fhi_tpl(127, 9219000000000000000, 1000000000000, 635, record_type, p14) in _r187 != 0 ? _r187 :
+(let _r188 = proto_fhi_tpl(128, 9219000000000000000, 8000000000000, 640, record_type, p14) in _r188 != 0 ? _r188 :
+(let _r189 = proto_fhi_tpl(129, 9219000000000000000, 64000000000000, 645, record_type, p14) in _r189 != 0 ? _r189 :
+(let _r190 = proto_fhi_tpl(130, 9219000000000000000, 512000000000000, 650, record_type, p14) in _r190 != 0 ? _r190 :
+(let _r191 = proto_fhi_tpl(131, 1000000000000000000, 1000000000000, 655, record_type, p14) in _r191 != 0 ? _r191 :
+(let _r192 = proto_fhi_tpl(132, 1000000000000000000, 8000000000000, 660, record_type, p14) in _r192 != 0 ? _r192 :
+(let _r193 = proto_fhi_tpl(133, 1000000000000000000, 64000000000000, 665, record_type, p14) in _r193 != 0 ? _r193 :
+(let _r194 = proto_fhi_tpl(134, 1000000000000000000, 512000000000000, 670, record_type, p14) in _r194 != 0 ? _r194 :
+(let _r195 = proto_fhi_tpl(135, 1004000000000000000, 1000000000000, 675, record_type, p14) in _r195 != 0 ? _r195 :
+(let _r196 = proto_fhi_tpl(136, 1004000000000000000, 8000000000000, 680, record_type, p14) in _r196 != 0 ? _r196 :
+(let _r197 = proto_fhi_tpl(137, 1004000000000000000, 64000000000000, 685, record_type, p14) in _r197 != 0 ? _r197 :
+(let _r198 = proto_fhi_tpl(138, 1004000000000000000, 512000000000000, 690, record_type, p14) in _r198 != 0 ? _r198 :
+(let _r199 = proto_fhi_tpl(139, 1008000000000000000, 1000000000000, 695, record_type, p14) in _r199 != 0 ? _r199 :
 (let _r200 = proto183_flag_hi_code(record_type, p14) in _r200 != 0 ? _r200 :
 (let _r201 = proto182_flag_hi_code(record_type, p14) in _r201 != 0 ? _r201 :
-(let _r202 = proto181_flag_hi_code(record_type, p14) in _r202 != 0 ? _r202 :
-(let _r203 = proto180_flag_hi_code(record_type, p14) in _r203 != 0 ? _r203 :
-(let _r204 = proto179_flag_hi_code(record_type, p14) in _r204 != 0 ? _r204 :
-(let _r205 = proto178_flag_hi_code(record_type, p14) in _r205 != 0 ? _r205 :
-(let _r206 = proto177_flag_hi_code(record_type, p14) in _r206 != 0 ? _r206 :
-(let _r207 = proto176_flag_hi_code(record_type, p14) in _r207 != 0 ? _r207 :
+(let _r202 = proto_fhi_tpl(145, 1012000000000000000, 64000000000000, 725, record_type, p14) in _r202 != 0 ? _r202 :
+(let _r203 = proto_fhi_tpl(144, 1012000000000000000, 8000000000000, 720, record_type, p14) in _r203 != 0 ? _r203 :
+(let _r204 = proto_fhi_tpl(143, 1012000000000000000, 1000000000000, 715, record_type, p14) in _r204 != 0 ? _r204 :
+(let _r205 = proto_fhi_tpl(142, 1008000000000000000, 512000000000000, 710, record_type, p14) in _r205 != 0 ? _r205 :
+(let _r206 = proto_fhi_tpl(141, 1008000000000000000, 64000000000000, 705, record_type, p14) in _r206 != 0 ? _r206 :
+(let _r207 = proto_fhi_tpl(140, 1008000000000000000, 8000000000000, 700, record_type, p14) in _r207 != 0 ? _r207 :
 (genesis_invalid(record_type, seq, parent_seq) == 1 ? 19 :
 (seq_non_monotonic(record_type, seq, parent_seq) == 1 ? 20 :
 (elf_tampered(elf_flags) == 1 ? 21 :
