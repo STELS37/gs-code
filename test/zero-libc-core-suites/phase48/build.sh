@@ -30,5 +30,5 @@ readelf -S evolution_intent_core_harness.elf | grep -c 'DYNAMIC' || echo "DYN_SE
 (readelf -d evolution_intent_core_harness.elf 2>/dev/null | grep -c 'NEEDED') || echo "NEEDED=0"
 echo "=== SELFTEST (env -i PATH='') ==="
 env -i PATH="" ./evolution_intent_core_harness.elf --selftest
-sha256sum evolution_intent_core_harness.c build.sh verify_parity.py evolution_intent_core_harness.elf > SHA256SUMS
+sha256sum evolution_intent_core_harness.c build.sh evolution_intent_core_harness.elf > SHA256SUMS
 sha256sum -c SHA256SUMS

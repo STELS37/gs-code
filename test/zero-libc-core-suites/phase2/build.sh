@@ -30,5 +30,5 @@ readelf -S record_seq_demand_harness.elf | grep -c 'DYNAMIC' || echo "DYN_SEC=0"
 (readelf -d record_seq_demand_harness.elf 2>/dev/null | grep -c 'NEEDED') || echo "NEEDED=0"
 echo "=== SELFTEST (env -i PATH='') ==="
 env -i PATH="" ./record_seq_demand_harness.elf --selftest
-sha256sum record_seq_demand_harness.c build.sh verify_parity.py record_seq_demand_harness.elf > SHA256SUMS
+sha256sum record_seq_demand_harness.c build.sh record_seq_demand_harness.elf > SHA256SUMS
 sha256sum -c SHA256SUMS

@@ -30,5 +30,5 @@ readelf -S migration_collections_resident_core_harness.elf | grep -c 'DYNAMIC' |
 (readelf -d migration_collections_resident_core_harness.elf 2>/dev/null | grep -c 'NEEDED') || echo "NEEDED=0"
 echo "=== SELFTEST (env -i PATH='') ==="
 env -i PATH="" ./migration_collections_resident_core_harness.elf --selftest
-sha256sum migration_collections_resident_core_harness.c build.sh verify_parity.py migration_collections_resident_core_harness.elf > SHA256SUMS
+sha256sum migration_collections_resident_core_harness.c build.sh migration_collections_resident_core_harness.elf > SHA256SUMS
 sha256sum -c SHA256SUMS

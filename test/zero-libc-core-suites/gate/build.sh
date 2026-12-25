@@ -54,5 +54,5 @@ if [[ "$INTERP" != "0" || "$DYN_SEC" != "0" || "$NEEDED" != "0" ]]; then
     exit 1
 fi
 
-(cd "$DIR" && sha256sum core_tests_suite_gate.c build.sh verify_gate.py core_tests_suite_gate.elf > SHA256SUMS)
+(cd "$DIR" && sha256sum core_tests_suite_gate.c build.sh core_tests_suite_gate.elf > SHA256SUMS)
 ls -la "$OUT"

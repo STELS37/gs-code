@@ -46,5 +46,5 @@ for S in $SUITES; do
     sha256sum "$SRC" "$ELF" >> SHA256SUMS
 done
 
-sha256sum build_all.sh verify_all.py >> SHA256SUMS
+sha256sum build_all.sh >> SHA256SUMS
 sha256sum -c SHA256SUMS

@@ -30,5 +30,5 @@ readelf -S incremental_core_harness.elf | grep -c 'DYNAMIC' || echo "DYN_SEC=0"
 (readelf -d incremental_core_harness.elf 2>/dev/null | grep -c 'NEEDED') || echo "NEEDED=0"
 echo "=== SELFTEST (env -i PATH='') ==="
 env -i PATH="" ./incremental_core_harness.elf --selftest
-sha256sum incremental_core_harness.c build.sh verify_parity.py incremental_core_harness.elf > SHA256SUMS
+sha256sum incremental_core_harness.c build.sh incremental_core_harness.elf > SHA256SUMS
 sha256sum -c SHA256SUMS

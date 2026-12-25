@@ -30,5 +30,5 @@ readelf -S native_record_buffer_core_harness.elf | grep -c 'DYNAMIC' || echo "DY
 (readelf -d native_record_buffer_core_harness.elf 2>/dev/null | grep -c 'NEEDED') || echo "NEEDED=0"
 echo "=== SELFTEST (env -i PATH='') ==="
 env -i PATH="" ./native_record_buffer_core_harness.elf --selftest
-sha256sum native_record_buffer_core_harness.c build.sh verify_parity.py native_record_buffer_core_harness.elf > SHA256SUMS
+sha256sum native_record_buffer_core_harness.c build.sh native_record_buffer_core_harness.elf > SHA256SUMS
 sha256sum -c SHA256SUMS

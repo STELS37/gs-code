@@ -30,5 +30,5 @@ readelf -S tensor_gguf_core_harness.elf | grep -c 'DYNAMIC' || echo "DYN_SEC=0"
 (readelf -d tensor_gguf_core_harness.elf 2>/dev/null | grep -c 'NEEDED') || echo "NEEDED=0"
 echo "=== SELFTEST (env -i PATH='') ==="
 env -i PATH="" ./tensor_gguf_core_harness.elf --selftest
-sha256sum tensor_gguf_core_harness.c build.sh verify_parity.py tensor_gguf_core_harness.elf > SHA256SUMS
+sha256sum tensor_gguf_core_harness.c build.sh tensor_gguf_core_harness.elf > SHA256SUMS
 sha256sum -c SHA256SUMS

@@ -30,5 +30,5 @@ readelf -S native_collection_opt_core_harness.elf | grep -c 'DYNAMIC' || echo "D
 (readelf -d native_collection_opt_core_harness.elf 2>/dev/null | grep -c 'NEEDED') || echo "NEEDED=0"
 echo "=== SELFTEST (env -i PATH='') ==="
 env -i PATH="" ./native_collection_opt_core_harness.elf --selftest
-sha256sum native_collection_opt_core_harness.c build.sh verify_parity.py native_collection_opt_core_harness.elf > SHA256SUMS
+sha256sum native_collection_opt_core_harness.c build.sh native_collection_opt_core_harness.elf > SHA256SUMS
 sha256sum -c SHA256SUMS

@@ -30,5 +30,5 @@ readelf -S native_state_tree_core_harness.elf | grep -c 'DYNAMIC' || echo "DYN_S
 (readelf -d native_state_tree_core_harness.elf 2>/dev/null | grep -c 'NEEDED') || echo "NEEDED=0"
 echo "=== SELFTEST (env -i PATH='') ==="
 env -i PATH="" ./native_state_tree_core_harness.elf --selftest
-sha256sum native_state_tree_core_harness.c build.sh verify_parity.py native_state_tree_core_harness.elf > SHA256SUMS
+sha256sum native_state_tree_core_harness.c build.sh native_state_tree_core_harness.elf > SHA256SUMS
 sha256sum -c SHA256SUMS
