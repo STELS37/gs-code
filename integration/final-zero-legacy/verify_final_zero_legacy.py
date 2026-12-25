@@ -38,10 +38,10 @@ def main():
     assert os.path.isfile(BIN)
     assert run_bin(["--selftest"]).returncode == 0
     ls = run_bin(["--list"])
-    assert ls.returncode == 0 and "tasks=16" in ls.stdout
+    assert ls.returncode == 0 and "tasks=30" in ls.stdout
 
     ra = run_bin(["run-all", "benchmarks/agentic-arena/tasks.tsv"])
-    assert ra.returncode == 0 and "AGENTIC_ARENA_ALL_PASS passed=16/16" in ra.stdout, (ra.stdout, ra.stderr)
+    assert ra.returncode == 0 and "AGENTIC_ARENA_ALL_PASS passed=30/30" in ra.stdout, (ra.stdout, ra.stderr)
 
     rows = []
     with open(TSV) as f:
@@ -51,7 +51,7 @@ def main():
                 continue
             tid, dom, a, b, exp = line.split("\t")
             rows.append((tid, a, b, exp))
-    assert len(rows) == 16
+    assert len(rows) == 30
 
     # Differential parity vs Python on all 16 tasks (canonical + edge cases)
     parity = 0

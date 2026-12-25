@@ -204,10 +204,93 @@ static int eval_task(const char *id, int64_t a, int64_t b, int64_t *out) {
         *out = ((b & 5LL) == 5LL) ? cl : 0;
         return 1;
     }
+    if (st_eq(id, "17_http_header_budget")) {
+        int64_t cap = a < 32 ? 0 : (a - 32);
+        int64_t lo = (b >= 65 && b <= 90) ? (b + 32) : b;
+        int64_t vc = (b == 9 || (b >= 32 && b <= 255 && b != 127)) ? 1 : 0;
+        *out = vc == 1 ? (cap * 100LL + lo) : 0;
+        return 1;
+    }
+    if (st_eq(id, "18_dns_packet_budget")) {
+        int64_t w = 48LL + 2LL * (a > 0 ? a : 0);
+        *out = w <= b ? w : 3LL;
+        return 1;
+    }
+    if (st_eq(id, "19_datetime_leap_days")) {
+        int64_t leap = ((a % 4 == 0 && a % 100 != 0) || (a % 400 == 0)) ? 1 : 0;
+        int64_t days = 365LL + leap + (b > 0 ? b : 0);
+        *out = days * 86400LL;
+        return 1;
+    }
+    if (st_eq(id, "20_storage_slice_fit")) {
+        int fits = (a >= 0 && b >= 0 && b <= 4096LL - a);
+        int64_t rem = (4096LL - a) - b;
+        if (rem < 0) rem = 0;
+        *out = fits ? rem : -1LL;
+        return 1;
+    }
+    if (st_eq(id, "21_json_hex_arena")) {
+        int64_t hv = (b >= 48 && b <= 57) ? (b - 48) :
+                     ((b >= 65 && b <= 70) ? (b - 55) :
+                     ((b >= 97 && b <= 102) ? (b - 87) : -1));
+        int64_t w = 16LL + (a > 0 ? a : 0) * 10LL;
+        *out = hv >= 0 ? (w * 16LL + hv) : -1LL;
+        return 1;
+    }
+    if (st_eq(id, "22_net_endpoint_check")) {
+        int ok = (a >= 0 && a <= 255) && (b >= 1 && b <= 65535);
+        *out = ok ? (a * 65536LL + b) : 0LL;
+        return 1;
+    }
+    if (st_eq(id, "23_wire_frame_words")) {
+        int64_t w = 8LL + (((a > 0 ? a : 0) + 3LL) / 4LL);
+        *out = w <= b ? w : -3LL;
+        return 1;
+    }
+    if (st_eq(id, "24_http_route_backlog")) {
+        int ok = (a >= 0 && a < 64);
+        int64_t cl = clamp_i64(b, 0, 128);
+        *out = ok ? ((a + 1LL) * 1000LL + cl) : 0LL;
+        return 1;
+    }
+    if (st_eq(id, "25_ws_frame_arena")) {
+        int64_t w = 64LL + (((a > 0 ? a : 0) + 3LL) / 4LL);
+        *out = (b == 1 || b == 2) ? w : 1002LL;
+        return 1;
+    }
+    if (st_eq(id, "26_pg_query_arena")) {
+        int64_t w = 32LL + (a > 0 ? a : 0) * 10LL;
+        *out = w <= b ? w : -2LL;
+        return 1;
+    }
+    if (st_eq(id, "27_b64_token_len")) {
+        int64_t cl = clamp_i64(a, 0, 1024);
+        *out = (b != 0) ? ((cl * 4LL + 2LL) / 3LL) : (((cl + 2LL) / 3LL) * 4LL);
+        return 1;
+    }
+    if (st_eq(id, "28_utf8_scalar_ws")) {
+        int ok = (a >= 0 && a <= 1114111 && (a < 55296 || a > 57343));
+        int64_t w = 6LL + (b > 0 ? b : 0);
+        *out = ok ? w : -2LL;
+        return 1;
+    }
+    if (st_eq(id, "29_sha256_pad_blocks")) {
+        int64_t padded = (((a > 0 ? a : 0) + 72LL) / 64LL) * 64LL;
+        *out = padded / 64LL + (b > 0 ? b : 0);
+        return 1;
+    }
+    if (st_eq(id, "30_dq_slot_capacity")) {
+        int64_t free_s = 128LL - (a > 0 ? a : 0);
+        if (free_s < 0) free_s = 0;
+        int64_t req = b > 0 ? b : 0;
+        int64_t admit = req < free_s ? req : free_s;
+        *out = admit * 12LL + (1536LL - free_s * 12LL);
+        return 1;
+    }
     return 0;
 }
 
-static const char *const ALL_IDS[16] = {
+static const char *const ALL_IDS[30] = {
     "01_myvpn_handoff_score",
     "02_myvpn_mtu_clamp",
     "03_greenchat_escrow_fee",
@@ -224,11 +307,25 @@ static const char *const ALL_IDS[16] = {
     "14_ledger_audit_tag",
     "15_office_grace_gate",
     "16_greenchat_tier_mask",
+    "17_http_header_budget",
+    "18_dns_packet_budget",
+    "19_datetime_leap_days",
+    "20_storage_slice_fit",
+    "21_json_hex_arena",
+    "22_net_endpoint_check",
+    "23_wire_frame_words",
+    "24_http_route_backlog",
+    "25_ws_frame_arena",
+    "26_pg_query_arena",
+    "27_b64_token_len",
+    "28_utf8_scalar_ws",
+    "29_sha256_pad_blocks",
+    "30_dq_slot_capacity",
 };
 
 static int cmd_list(void) {
-    put_s("gs_agentic_arena tasks=16 zero_libc=true o_nofollow=0400000\n");
-    for (int i = 0; i < 16; i++) {
+    put_s("gs_agentic_arena tasks=30 zero_libc=true o_nofollow=0400000\n");
+    for (int i = 0; i < 30; i++) {
         put_s(ALL_IDS[i]);
         put_s("\n");
     }
@@ -291,7 +388,7 @@ static int cmd_bench(const char *siters) {
     sc2(SYS_clock_gettime, CLOCK_MONOTONIC, (long)&t0);
     int64_t acc = 0, v = 0;
     for (int64_t i = 0; i < iters; i++) {
-        for (int t = 0; t < 16; t++) {
+        for (int t = 0; t < 30; t++) {
             eval_task(ALL_IDS[t], 100 + (i & 31), 20 + (t & 7), &v);
             acc ^= v;
         }
@@ -300,7 +397,7 @@ static int cmd_bench(const char *siters) {
     int64_t ns = (t1.tv_sec - t0.tv_sec) * 1000000000LL + (t1.tv_nsec - t0.tv_nsec);
     if (ns < 0) ns = 0;
     put_s("ARENA_BENCH_OK iters="); put_i64(iters);
-    put_s(" ops="); put_i64(iters * 16LL);
+    put_s(" ops="); put_i64(iters * 30LL);
     put_s(" ns="); put_i64(ns);
     put_s(" checksum="); put_i64(acc);
     put_s("\n");
@@ -314,7 +411,9 @@ static int cmd_selftest(void) {
     if (!eval_task("06_ledger_checksum_pair", 12345, 67890, &v) || v != 1807456) return 1;
     if (!eval_task("13_tender_art94_range", 2, 14, &v) || v != 100142) return 1;
     if (!eval_task("16_greenchat_tier_mask", 450, 7, &v) || v != 300) return 1;
-    put_s("GS_AGENTIC_ARENA_SELFTEST_PASS tasks=16\n");
+    if (!eval_task("22_net_endpoint_check", 192, 443, &v) || v != 12583355) return 1;
+    if (!eval_task("30_dq_slot_capacity", 90, 12, &v) || v != 1224) return 1;
+    put_s("GS_AGENTIC_ARENA_SELFTEST_PASS tasks=30\n");
     return 0;
 }
 
