@@ -362,7 +362,7 @@ fn rs_mark_sh(s:ints,i:int,raw:int,jt:int,p:int,end_off:int,ok:int) -> ints
 fn rs_mark_short(s:ints,i:int,g:ints) -> ints
   ensures ints_len(result)==ints_len(s)
   = let op=rs_tok(g,i,0) in
-    rs_get(s,0)!=1 || (op!=4 && op!=5 && op!=12 && op!=13 && op!=303) ? s :
+    (op>13 && op!=303) || (op!=4 && op!=5 && op!=12 && op!=13 && op!=303) ? s :
     let raw=rs_rw(s,i),p=(raw & 2097151),count=rs_get(g,1) in
     raw>=67108864 ? s :
     op==303 ? (let y=rs_tok(g,i,2),x=rs_tok(g,i,1) in y<0 || y>=count || y==rs_get(s,13) || y==rs_get(s,14) ? s : rs_mark_sh(s,i,raw,(rs_rw(s,y) & 2097151),p,x<=15?25:28,1)) :
@@ -371,21 +371,22 @@ fn rs_mark_short(s:ints,i:int,g:ints) -> ints
     rs_mark_sh(s,i,raw,(rs_rw(s,rs_tref(g,i,op,ref,count)) & 2097151),p,op==4||op==13?(p814==1?6:i32e==1?13:9):5,op==5||op==12||p814==1||i32e==1||((raw >> 21) & 1)==0?1:0);
 fn rs_reoff(s:ints,i:int,g:ints) -> ints
   ensures ints_len(result)==ints_len(s)
-  = rs_get(s,0)!=1 ? s :
-    let count=rs_get(g,1),raw=rs_rw(s,i),old_p=(raw & 2097151),
-        op=rs_tok(g,i,0),
-        nxt_p=i+1<count ? (rs_rw(s,i+1) & 2097151) : rs_get(s,15),
-        old_len=nxt_p-old_p,
-        sh=(op>=4 && op<=5 || op>=12 && op<=13 || op==303) && (raw >> 26)==1 ? 1 : 0,
-        new_len=old_len-(sh==1 ? (op==5 || op==12 ? 3 : 4) : 0),
-        new_p=rs_get(s,1)
-    in rs_set2(s,16+i,(raw-old_p)+new_p+(sh==1?67108864:0),1,new_p+new_len);
+  = let raw=rs_rw(s,i),d=rs_get(s,1) in
+    raw>=67108864 && raw<134217728 ?
+      (let op=rs_tok(g,i,0) in
+       op==5 || op==12 ? rs_set2(s,16+i,(raw-d)+67108864,1,d+3) :
+       op==4 || op==13 || op==303 ? rs_set2(s,16+i,(raw-d)+67108864,1,d+4) :
+       (d==0 ? s : ints_set(s,16+i,raw-d))) :
+    d==0 ? s : ints_set(s,16+i,raw-d);
+fn rs_reoff_fix(s:ints) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let oe=rs_get(s,15),dd=rs_get(s,1) in ints_set(s,1,oe-dd);
 fn rs_sh_pass(s:ints,count:int,g:ints) -> ints
   ensures ints_len(result)==ints_len(s)
   = rs_get(s,0)!=1 || rs_get(s,15)==0 ? s :
     let s_m=iterate(rs_mark_short,count,ints_set(s,15,0),g) in
     rs_get(s_m,15)==0 ? s_m :
-    iterate(rs_reoff,count,rs_set2(s_m,15,rs_get(s_m,1),1,0),g);
+    rs_reoff_fix(iterate(rs_reoff,count,rs_set2(s_m,15,rs_get(s_m,1),1,0),g));
 fn rs_run_passes(s:ints,count:int,entry:int,g:ints) -> ints
   ensures ints_len(result)==ints_len(s)
   = let s0=iterate(rs_span,count,ints_set(iterate(rs_mark_tgt,count,iterate(rs_trap_best0,count,iterate(rs_trap_cnt,count,rs_s4(ints_set(rs_b2(s,0,1,0),3,0),12,0,-1,-1,0),g)),g),15,0),g)
