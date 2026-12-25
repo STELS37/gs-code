@@ -40,16 +40,20 @@ OUT=$(cd "$ROOT" && "$BIN" << 'REQ'
 {"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"gs_arena_bench","arguments":{}}}
 {"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"gs_std_dedup_index","arguments":{}}}
 {"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"gs_zero_node_status","arguments":{}}}
-{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"gs_list_apps","arguments":"bad"}}
-{"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"does_not_exist"}}
-{"jsonrpc":"2.0","id":10,"method":"bogus/method"}
+{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"gs_query_symbol","arguments":{"file":"std/math.gs","symbol":"std_abs"}}}
+{"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"gs_query_symbol","arguments":{"file":"std/../etc/passwd","symbol":"main"}}}
+{"jsonrpc":"2.0","id":10,"method":"tools/call","params":{"name":"gs_query_symbol","arguments":{"file":"/etc/passwd","symbol":"main"}}}
+{"jsonrpc":"2.0","id":11,"method":"tools/call","params":{"name":"gs_query_symbol","arguments":{"file":"std/math.gs","symbol":"foo;id"}}}
+{"jsonrpc":"2.0","id":12,"method":"tools/call","params":{"name":"gs_list_apps","arguments":"bad"}}
+{"jsonrpc":"2.0","id":13,"method":"tools/call","params":{"name":"does_not_exist"}}
+{"jsonrpc":"2.0","id":14,"method":"bogus/method"}
 {bad
 REQ
 )
 
 LINES=$(printf '%s\n' "$OUT" | wc -l)
-if [ "$LINES" != "11" ]; then
-  echo "GS_MCP_STDIO_ZERO_LIBC=FAIL (expected 11 responses, got $LINES)" >&2
+if [ "$LINES" != "15" ]; then
+  echo "GS_MCP_STDIO_ZERO_LIBC=FAIL (expected 15 responses, got $LINES)" >&2
   printf '%s\n' "$OUT" >&2
   exit 1
 fi
@@ -80,10 +84,16 @@ check_match '"id":5,"result":{"content":[{"type":"text","text":' "tools/call gs_
 check_match 'std_semantic_index: total=' "tools/call gs_std_dedup_index"
 check_match 'zero_node_status: active_scripts_mjs=' "tools/call gs_zero_node_status"
 check_match 's1_s5_found=5/5' "zero_node_status s1_s5_found=5/5"
-check_match '"id":8,"error":{"code":-32602,"message":"Invalid params"}' "bad args fail-closed"
-check_match '"id":9,"error":{"code":-32602,"message":"Unknown tool"}' "unknown tool fail-closed"
-check_match '"id":10,"error":{"code":-32601,"message":"Method not found"}' "unknown method fail-closed"
+check_match '"name":"gs_query_symbol"' "tools/list gs_query_symbol"
+check_match '"id":8,"result":{"content":[{"type":"text","text":"' "tools/call gs_query_symbol positive"
+check_match 'fn std_abs' "gs_query_symbol body"
+check_match '"id":9,"error":{"code":-32602,"message":"Invalid file path"}' "path traversal .. fail-closed"
+check_match '"id":10,"error":{"code":-32602,"message":"Invalid file path"}' "leading slash fail-closed"
+check_match '"id":11,"error":{"code":-32602,"message":"Invalid symbol name"}' "invalid symbol fail-closed"
+check_match '"id":12,"error":{"code":-32602,"message":"Invalid params"}' "bad args fail-closed"
+check_match '"id":13,"error":{"code":-32602,"message":"Unknown tool"}' "unknown tool fail-closed"
+check_match '"id":14,"error":{"code":-32601,"message":"Method not found"}' "unknown method fail-closed"
 check_match '"code":-32700,"message":"Parse error"' "parse error fail-closed"
 
 ELF_BYTES=$(stat -c%s "$BIN")
-echo "GS_MCP_STDIO_ZERO_LIBC=PASS (elf=$ELF_BYTES bytes, tools=6, methods=5, zero_libc=1, det=1)"
+echo "GS_MCP_STDIO_ZERO_LIBC=PASS (elf=$ELF_BYTES bytes, tools=7, methods=5, zero_libc=1, det=1)"

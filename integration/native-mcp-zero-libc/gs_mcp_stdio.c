@@ -124,6 +124,36 @@ static int s_eq(const char *a, const char *b) {
   }
   return a[i] == b[i];
 }
+static int s_starts_with(const char *s, const char *pre) {
+  usize i = 0;
+  while (pre[i]) {
+    if (s[i] != pre[i]) return 0;
+    i++;
+  }
+  return 1;
+}
+static int is_alnum_u(char c) {
+  return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_';
+}
+static int is_valid_symbol(const char *s) {
+  if (!s || !s[0]) return 0;
+  for (usize i = 0; s[i]; i++) {
+    if (!is_alnum_u(s[i])) return 0;
+  }
+  return 1;
+}
+static int is_valid_query_file(const char *s) {
+  if (!s || !s[0] || s[0] == '/') return 0;
+  if (!s_starts_with(s, "apps/pure-gs/") && !s_starts_with(s, "std/") && !s_starts_with(s, "examples/")) {
+    return 0;
+  }
+  for (usize i = 0; s[i]; i++) {
+    char c = s[i];
+    if (c == '.' && s[i + 1] == '.') return 0;
+    if (!(is_alnum_u(c) || c == '/' || c == '.' || c == '-')) return 0;
+  }
+  return 1;
+}
 static int s_ends_with(const char *s, const char *suf) {
   usize sl = s_len(s), fl = s_len(suf);
   if (fl > sl) return 0;
@@ -355,6 +385,50 @@ static int run_sh_capture(const char *script_path, char *out, usize cap, usize *
   return (status >> 8) & 0xff;
 }
 
+static int run_sh_capture_args(const char *script_path, const char *a1, const char *a2, char *out, usize cap, usize *out_len) {
+  int fds[2];
+  if (sys_pipe2(fds, O_CLOEXEC) < 0) return -1;
+  long pid = sys_fork();
+  if (pid < 0) {
+    sys_close(fds[0]);
+    sys_close(fds[1]);
+    return -1;
+  }
+  if (pid == 0) {
+    sys_close(fds[0]);
+    sys_dup2(fds[1], 1);
+    sys_dup2(fds[1], 2);
+    sys_close(fds[1]);
+    char *argv[5];
+    argv[0] = "/bin/sh";
+    argv[1] = (char *)script_path;
+    argv[2] = (char *)a1;
+    argv[3] = (char *)a2;
+    argv[4] = 0;
+    sys_execve("/bin/sh", argv, g_envp);
+    sys_exit_group(127);
+  }
+  sys_close(fds[1]);
+  usize total = 0;
+  for (;;) {
+    if (total + 1 >= cap) {
+      char sink[512];
+      isize d = sys_read(fds[0], sink, sizeof(sink));
+      if (d <= 0) break;
+      continue;
+    }
+    isize r = sys_read(fds[0], out + total, cap - 1 - total);
+    if (r <= 0) break;
+    total += (usize)r;
+  }
+  out[total] = '\0';
+  sys_close(fds[0]);
+  int status = 0;
+  sys_wait4(pid, &status, 0);
+  *out_len = total;
+  return (status >> 8) & 0xff;
+}
+
 static int read_file_rel(const char *rel, const char *alt, char *out, usize cap, usize *out_len) {
   int fd = sys_openat(AT_FDCWD, rel, O_RDONLY, 0);
   if (fd < 0 && alt) fd = sys_openat(AT_FDCWD, alt, O_RDONLY, 0);
@@ -542,7 +616,7 @@ static void handle_line(const char *line, usize len) {
   if (s_eq(method, "initialize")) {
     write_str("{\"jsonrpc\":\"2.0\",\"id\":");
     write_str(id_raw);
-    write_str(",\"result\":{\"protocolVersion\":\"2024-11-05\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"gs-code-mcp-zero-libc\",\"version\":\"0.2.0\"}}}\n");
+    write_str(",\"result\":{\"protocolVersion\":\"2024-11-05\",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"gs-code-mcp-zero-libc\",\"version\":\"0.3.0\"}}}\n");
     return;
   }
 
@@ -562,7 +636,8 @@ static void handle_line(const char *line, usize len) {
     write_str("{\"name\":\"gs_list_apps\",\"description\":\"Read canonical pure-GS apps manifest (apps/pure-gs/manifest.json) via direct syscall\",\"inputSchema\":{\"type\":\"object\",\"properties\":{}}},");
     write_str("{\"name\":\"gs_arena_bench\",\"description\":\"Read agentic arena benchmark results (docs/AGENTIC_ARENA_RESULTS.md) via direct syscall\",\"inputSchema\":{\"type\":\"object\",\"properties\":{}}},");
     write_str("{\"name\":\"gs_std_dedup_index\",\"description\":\"Aggregate evolution/std-semantic-index.tsv (total/unique/duplicates) via direct syscall\",\"inputSchema\":{\"type\":\"object\",\"properties\":{}}},");
-    write_str("{\"name\":\"gs_zero_node_status\",\"description\":\"Report live active scripts/*.mjs, src/**/*.mjs counts, and S1-S5 ELF byte total via direct syscalls\",\"inputSchema\":{\"type\":\"object\",\"properties\":{}}}");
+    write_str("{\"name\":\"gs_zero_node_status\",\"description\":\"Report live active scripts/*.mjs, src/**/*.mjs counts, and S1-S5 ELF byte total via direct syscalls\",\"inputSchema\":{\"type\":\"object\",\"properties\":{}}},");
+    write_str("{\"name\":\"gs_query_symbol\",\"description\":\"Extract a top-level .gs function via scripts/gs-query.sh (restricted to apps/pure-gs/, std/, examples/)\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"file\":{\"type\":\"string\"},\"symbol\":{\"type\":\"string\"}},\"required\":[\"file\",\"symbol\"]}}");
     write_str("]}}\n");
     return;
   }
@@ -571,6 +646,8 @@ static void handle_line(const char *line, usize len) {
     const char *params_val = find_key_at_depth1(line, len, "params");
     char tool_name[128];
     tool_name[0] = '\0';
+    const char *args_val = 0;
+    usize args_len = 0;
     if (params_val && *params_val == '{') {
       usize plen = len - (usize)(params_val - line);
       const char *name_val = find_key_at_depth1(params_val, plen, "name");
@@ -578,11 +655,12 @@ static void handle_line(const char *line, usize len) {
         send_error(id_raw, 1, "-32602", "Invalid params");
         return;
       }
-      const char *args_val = find_key_at_depth1(params_val, plen, "arguments");
+      args_val = find_key_at_depth1(params_val, plen, "arguments");
       if (args_val && *args_val != '{') {
         send_error(id_raw, 1, "-32602", "Invalid params");
         return;
       }
+      args_len = args_val ? (len - (usize)(args_val - line)) : 0;
     } else {
       send_error(id_raw, 1, "-32602", "Invalid params");
       return;
@@ -638,6 +716,34 @@ static void handle_line(const char *line, usize len) {
     if (s_eq(tool_name, "gs_verify")) {
       usize olen = 0;
       int rc = run_sh_capture("scripts/gs-release-check.sh", g_cmd_out, sizeof(g_cmd_out), &olen);
+      send_tool_text(id_raw, g_cmd_out, olen, rc != 0);
+      return;
+    }
+
+    if (s_eq(tool_name, "gs_query_symbol")) {
+      if (!args_val || *args_val != '{') {
+        send_error(id_raw, 1, "-32602", "Invalid params");
+        return;
+      }
+      const char *f_val = find_key_at_depth1(args_val, args_len, "file");
+      const char *sym_val = find_key_at_depth1(args_val, args_len, "symbol");
+      char file_arg[256];
+      char sym_arg[128];
+      if (!f_val || !extract_json_string(f_val, file_arg, sizeof(file_arg)) ||
+          !sym_val || !extract_json_string(sym_val, sym_arg, sizeof(sym_arg))) {
+        send_error(id_raw, 1, "-32602", "Invalid params");
+        return;
+      }
+      if (!is_valid_query_file(file_arg)) {
+        send_error(id_raw, 1, "-32602", "Invalid file path");
+        return;
+      }
+      if (!is_valid_symbol(sym_arg)) {
+        send_error(id_raw, 1, "-32602", "Invalid symbol name");
+        return;
+      }
+      usize olen = 0;
+      int rc = run_sh_capture_args("scripts/gs-query.sh", file_arg, sym_arg, g_cmd_out, sizeof(g_cmd_out), &olen);
       send_tool_text(id_raw, g_cmd_out, olen, rc != 0);
       return;
     }
