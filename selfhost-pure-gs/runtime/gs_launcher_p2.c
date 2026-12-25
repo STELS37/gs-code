@@ -263,6 +263,7 @@ i32 gs_main(i32 argc, char **argv, char **envp) {
     i32 result_scalar = 1;
     i32 zero_owned = 0;
     i32 isolate = 1;
+    i32 effect_mask = 0;
     u64 geo[8] = { 32, 0, 0, 0, 0, 0, 0, 0 };
 
     for (i32 i = 3; i < argc; i++) {
@@ -302,6 +303,9 @@ i32 gs_main(i32 argc, char **argv, char **envp) {
             zero_owned = 1;
         } else if (s_eq(a, "--no-isolate")) {
             isolate = 0;
+        } else if (s_eq(a, "--effect-mask")) {
+            if (i + 1 >= argc) die("Missing value for --effect-mask", 1);
+            effect_mask = (i32)parse_i64(argv[++i]);
         } else {
             die("Unknown option", 2);
         }
@@ -411,7 +415,7 @@ i32 gs_main(i32 argc, char **argv, char **envp) {
 
     /* Stage 5 */
     i32 s5_fd = -1;
-    i32 s5_flags = zero_owned + 2 * result_scalar + 4 * isolate;
+    i32 s5_flags = zero_owned + 2 * result_scalar + 4 * isolate + (effect_mask & 0xF8);
     u64 s5_in_len = 48UL + (u64)s4_words * 4UL;
     u8 *s5_in = x_memfd_buf(s5_in_len, &s5_fd);
     u8 *s5_out = 0;

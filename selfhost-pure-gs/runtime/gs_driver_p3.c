@@ -2473,6 +2473,371 @@ static int rv_lower_source(const u8 *buf, u64 len, u64 *out_len, const char *src
     return 1;
 }
 
+
+/* ============================================================================
+ * Typed effect(...) syscall intrinsics & fail-closed call-graph verifier
+ * Matches S5 record-elf-linker.gs flags bits 3..7:
+ *   bit 3 (8)   : time    (clock_gettime)
+ *   bit 4 (16)  : fs_ro   (openat O_NOFOLLOW|O_RDONLY, read, close)
+ *   bit 5 (32)  : fs_rw   (openat O_NOFOLLOW, read, write, close)
+ *   bit 6 (64)  : net_tcp (socket AF_INET/AF_INET6, epoll_wait, read, write, close)
+ *   bit 7 (128) : mem     (mmap anon RW, munmap)
+ * ============================================================================ */
+#define EF_TIME     8
+#define EF_FS_RO    16
+#define EF_FS_RW    32
+#define EF_NET_TCP  64
+#define EF_MEM      128
+#define EF_MAX_FNS  512
+
+typedef struct {
+    const char *name;
+    u64 nlen;
+    u32 line;
+    i32 decl_mask;
+    u64 body_start;
+    u64 body_end;
+} EfFn;
+
+static EfFn g_ef_fns[EF_MAX_FNS];
+static int  g_ef_fn_cnt = 0;
+
+static int ef_is_ident_ch(u8 c) {
+    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+           (c >= '0' && c <= '9') || c == '_';
+}
+
+static int ef_span_eq(const u8 *buf, u64 pos, u64 len, const char *lit) {
+    u64 ll = gs_cstr_len(lit);
+    if (len != ll) return 0;
+    for (u64 i = 0; i < ll; i++) {
+        if (buf[pos + i] != (u8)lit[i]) return 0;
+    }
+    return 1;
+}
+
+static i32 ef_name_to_bit(const u8 *buf, u64 pos, u64 len) {
+    if (ef_span_eq(buf, pos, len, "time"))    return EF_TIME;
+    if (ef_span_eq(buf, pos, len, "fs_ro"))   return EF_FS_RO;
+    if (ef_span_eq(buf, pos, len, "fs_rw"))   return EF_FS_RW;
+    if (ef_span_eq(buf, pos, len, "net_tcp")) return EF_NET_TCP;
+    if (ef_span_eq(buf, pos, len, "mem"))     return EF_MEM;
+    return -1;
+}
+
+static const char *ef_bit_name(i32 mask) {
+    if (mask & EF_TIME)    return "time";
+    if (mask & EF_FS_RO)   return "fs_ro";
+    if (mask & EF_FS_RW)   return "fs_rw";
+    if (mask & EF_NET_TCP) return "net_tcp";
+    if (mask & EF_MEM)     return "mem";
+    return "unknown";
+}
+
+/* Returns allowed mask (any single bit satisfies the intrinsic), or 0 if not an intrinsic. */
+static i32 ef_intrinsic_req(const u8 *buf, u64 pos, u64 len) {
+    if (ef_span_eq(buf, pos, len, "sys_clock_gettime")) return EF_TIME;
+    if (ef_span_eq(buf, pos, len, "sys_openat_ro"))     return EF_FS_RO | EF_FS_RW;
+    if (ef_span_eq(buf, pos, len, "sys_openat"))        return EF_FS_RO | EF_FS_RW;
+    if (ef_span_eq(buf, pos, len, "sys_openat_rw"))     return EF_FS_RW;
+    if (ef_span_eq(buf, pos, len, "sys_read"))          return EF_FS_RO | EF_FS_RW | EF_NET_TCP;
+    if (ef_span_eq(buf, pos, len, "sys_write"))         return EF_FS_RW | EF_NET_TCP;
+    if (ef_span_eq(buf, pos, len, "sys_close"))         return EF_FS_RO | EF_FS_RW | EF_NET_TCP;
+    if (ef_span_eq(buf, pos, len, "sys_socket"))        return EF_NET_TCP;
+    if (ef_span_eq(buf, pos, len, "sys_epoll_wait"))    return EF_NET_TCP;
+    if (ef_span_eq(buf, pos, len, "sys_mmap"))          return EF_MEM;
+    if (ef_span_eq(buf, pos, len, "sys_munmap"))        return EF_MEM;
+    return 0;
+}
+
+static int ef_find_fn(const u8 *buf, u64 pos, u64 len) {
+    for (int i = 0; i < g_ef_fn_cnt; i++) {
+        if (g_ef_fns[i].nlen == len && gs_mem_eq((const u8 *)g_ef_fns[i].name, buf + pos, len)) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+static int ef_bpf_insns_for_mask(i32 mask) {
+    int t  = (mask & EF_TIME)    ? 1 : 0;
+    int ro = (mask & EF_FS_RO)   ? 1 : 0;
+    int rw = (mask & EF_FS_RW)   ? 1 : 0;
+    int nt = (mask & EF_NET_TCP) ? 1 : 0;
+    int mm = (mask & EF_MEM)     ? 1 : 0;
+    int any_rd = (ro || rw || nt) ? 1 : 0;
+    int any_wr = (rw || nt) ? 1 : 0;
+    int any_fs = (ro || rw) ? 1 : 0;
+    return 57 + 2 * any_rd - 3 * any_wr + 9 * t + 6 * any_fs + 8 * nt + 2 * mm;
+}
+
+static void ef_emit_bpf_info(i32 mask) {
+    char buf[256];
+    Arena a;
+    gs_arena_init(&a, (u8 *)buf, sizeof(buf) - 1);
+    int insns = ef_bpf_insns_for_mask(mask);
+    gs_arena_append_cstr(&a, "EFFECT_MASK=");
+    gs_arena_append_i64_dec(&a, (i64)mask);
+    gs_arena_append_cstr(&a, " BPF_INSNS=");
+    gs_arena_append_i64_dec(&a, (i64)insns);
+    gs_arena_append_cstr(&a, " BPF_BYTES=");
+    gs_arena_append_i64_dec(&a, (i64)(insns * 8));
+    gs_arena_append_cstr(&a, " EFFECTS=");
+    int any = 0;
+    if (mask & EF_TIME)    { if (any) gs_arena_append_u8(&a, ','); gs_arena_append_cstr(&a, "time"); any = 1; }
+    if (mask & EF_FS_RO)   { if (any) gs_arena_append_u8(&a, ','); gs_arena_append_cstr(&a, "fs_ro"); any = 1; }
+    if (mask & EF_FS_RW)   { if (any) gs_arena_append_u8(&a, ','); gs_arena_append_cstr(&a, "fs_rw"); any = 1; }
+    if (mask & EF_NET_TCP) { if (any) gs_arena_append_u8(&a, ','); gs_arena_append_cstr(&a, "net_tcp"); any = 1; }
+    if (mask & EF_MEM)     { if (any) gs_arena_append_u8(&a, ','); gs_arena_append_cstr(&a, "mem"); any = 1; }
+    if (!any) gs_arena_append_cstr(&a, "none");
+    gs_arena_append_u8(&a, '\n');
+    gs_sys_write_all(1, a.base, a.pos);
+}
+
+/* Scans source for `effect(...)` declarations and `sys_*` intrinsics.
+ * Returns:
+ *  -1 on fail-closed E_EFFECT_VIOLATION / E_EFFECT_UNKNOWN (already printed)
+ *   0 if no `effect(...)` annotations found (and no violations)
+ *   1 if `effect(...)` annotations were stripped into g_rv_out_buf (*out_len set)
+ */
+static int ef_check_and_lower_source(const u8 *in, u64 in_len, u64 *out_len,
+                                     const char *src_path, i32 *out_mask) {
+    g_ef_fn_cnt = 0;
+    *out_mask = 0;
+    *out_len = 0;
+
+    u64 opos = 0;
+    int stripped_any = 0;
+    u32 line = 1;
+    u64 i = 0;
+
+    while (i < in_len) {
+        /* Copy comments verbatim */
+        if (in[i] == '/' && i + 1 < in_len && in[i + 1] == '/') {
+            while (i < in_len && in[i] != '\n') {
+                if (opos < IMP_BUNDLE_CAP) g_rv_out_buf[opos++] = in[i];
+                i++;
+            }
+            continue;
+        }
+        /* Copy strings verbatim */
+        if (in[i] == '"') {
+            if (opos < IMP_BUNDLE_CAP) g_rv_out_buf[opos++] = in[i++];
+            while (i < in_len) {
+                if (in[i] == '\n') line++;
+                if (in[i] == '\\' && i + 1 < in_len) {
+                    if (opos < IMP_BUNDLE_CAP) g_rv_out_buf[opos++] = in[i++];
+                    if (opos < IMP_BUNDLE_CAP) g_rv_out_buf[opos++] = in[i++];
+                    continue;
+                }
+                u8 c = in[i++];
+                if (opos < IMP_BUNDLE_CAP) g_rv_out_buf[opos++] = c;
+                if (c == '"') break;
+            }
+            continue;
+        }
+        if (in[i] == '\n') line++;
+
+        /* Detect top-level `fn <name>(...) [effect(...)] -> ...` */
+        if (in[i] == 'f' && i + 2 < in_len && in[i + 1] == 'n' &&
+            (in[i + 2] == ' ' || in[i + 2] == '\t') &&
+            (i == 0 || !ef_is_ident_ch(in[i - 1]))) {
+            u32 fn_line = line;
+            if (opos + 2 <= IMP_BUNDLE_CAP) { g_rv_out_buf[opos++] = 'f'; g_rv_out_buf[opos++] = 'n'; }
+            i += 2;
+            while (i < in_len && (in[i] == ' ' || in[i] == '\t')) {
+                if (opos < IMP_BUNDLE_CAP) g_rv_out_buf[opos++] = in[i];
+                i++;
+            }
+            u64 ns = i;
+            while (i < in_len && ef_is_ident_ch(in[i])) {
+                if (opos < IMP_BUNDLE_CAP) g_rv_out_buf[opos++] = in[i];
+                i++;
+            }
+            u64 ne = i;
+            /* Skip balanced (...) params */
+            while (i < in_len && in[i] != '(' && in[i] != '\n' && in[i] != ';') {
+                if (opos < IMP_BUNDLE_CAP) g_rv_out_buf[opos++] = in[i];
+                i++;
+            }
+            if (i < in_len && in[i] == '(') {
+                int pd = 0;
+                while (i < in_len) {
+                    u8 c = in[i++];
+                    if (c == '\n') line++;
+                    if (opos < IMP_BUNDLE_CAP) g_rv_out_buf[opos++] = c;
+                    if (c == '(') pd++;
+                    else if (c == ')') { pd--; if (pd == 0) break; }
+                }
+            }
+            /* Skip whitespace before optional `effect(...)` */
+            u64 ws_start = i;
+            while (i < in_len && (in[i] == ' ' || in[i] == '\t')) i++;
+            i32 decl_mask = 0;
+            if (i + 6 < in_len && ef_span_eq(in, i, 6, "effect")) {
+                u64 j = i + 6;
+                while (j < in_len && (in[j] == ' ' || in[j] == '\t')) j++;
+                if (j < in_len && in[j] == '(') {
+                    j++;
+                    while (j < in_len && in[j] != ')') {
+                        while (j < in_len && (in[j] == ' ' || in[j] == '\t' || in[j] == ',' || in[j] == '\r' || in[j] == '\n')) {
+                            if (in[j] == '\n') line++;
+                            j++;
+                        }
+                        if (j >= in_len || in[j] == ')') break;
+                        u64 es = j;
+                        while (j < in_len && ef_is_ident_ch(in[j])) j++;
+                        u64 ee = j;
+                        i32 bit = ef_name_to_bit(in, es, ee - es);
+                        if (bit < 0) {
+                            char hint[96];
+                            Arena ha;
+                            gs_arena_init(&ha, (u8 *)hint, sizeof(hint) - 1);
+                            gs_arena_append_cstr(&ha, "unknown_effect_");
+                            for (u64 k = es; k < ee && ha.pos + 1 < sizeof(hint); k++) gs_arena_append_u8(&ha, in[k]);
+                            hint[ha.pos] = 0;
+                            emit_gs_err("E_EFFECT_UNKNOWN", src_path, fn_line, 1, hint);
+                            return -1;
+                        }
+                        decl_mask |= bit;
+                    }
+                    if (j < in_len && in[j] == ')') j++;
+                    i = j;
+                    stripped_any = 1;
+                    /* Emit a single space so `)->` stays valid */
+                    if (opos < IMP_BUNDLE_CAP) g_rv_out_buf[opos++] = ' ';
+                } else {
+                    for (u64 k = ws_start; k < i; k++) if (opos < IMP_BUNDLE_CAP) g_rv_out_buf[opos++] = in[k];
+                }
+            } else {
+                for (u64 k = ws_start; k < i; k++) if (opos < IMP_BUNDLE_CAP) g_rv_out_buf[opos++] = in[k];
+            }
+
+            /* Advance to `=` and then `;` to capture body span */
+            u64 bstart = i;
+            while (i < in_len && in[i] != '=' && in[i] != ';') {
+                if (in[i] == '\n') line++;
+                if (opos < IMP_BUNDLE_CAP) g_rv_out_buf[opos++] = in[i];
+                i++;
+            }
+            if (i < in_len && in[i] == '=') {
+                if (opos < IMP_BUNDLE_CAP) g_rv_out_buf[opos++] = in[i++];
+                bstart = i;
+                int str_in = 0;
+                while (i < in_len) {
+                    u8 c = in[i];
+                    if (c == '\n') line++;
+                    if (!str_in && c == '/' && i + 1 < in_len && in[i + 1] == '/') {
+                        while (i < in_len && in[i] != '\n') {
+                            if (opos < IMP_BUNDLE_CAP) g_rv_out_buf[opos++] = in[i++];
+                        }
+                        continue;
+                    }
+                    if (c == '"' && (i == 0 || in[i - 1] != '\\')) str_in = !str_in;
+                    if (opos < IMP_BUNDLE_CAP) g_rv_out_buf[opos++] = in[i++];
+                    if (!str_in && c == ';') break;
+                }
+            }
+            u64 bend = i;
+            if (ne > ns && g_ef_fn_cnt < EF_MAX_FNS) {
+                g_ef_fns[g_ef_fn_cnt].name = (const char *)(in + ns);
+                g_ef_fns[g_ef_fn_cnt].nlen = ne - ns;
+                g_ef_fns[g_ef_fn_cnt].line = fn_line;
+                g_ef_fns[g_ef_fn_cnt].decl_mask = decl_mask;
+                g_ef_fns[g_ef_fn_cnt].body_start = bstart;
+                g_ef_fns[g_ef_fn_cnt].body_end = bend;
+                g_ef_fn_cnt++;
+            }
+            continue;
+        }
+
+        if (opos < IMP_BUNDLE_CAP) g_rv_out_buf[opos++] = in[i];
+        i++;
+    }
+
+    /* Fail-closed call-graph & intrinsic effect verification */
+    i32 total_mask = 0;
+    for (int f = 0; f < g_ef_fn_cnt; f++) {
+        i32 dm = g_ef_fns[f].decl_mask;
+        total_mask |= dm;
+        u64 p = g_ef_fns[f].body_start;
+        u64 end = g_ef_fns[f].body_end;
+        u32 cur_line = g_ef_fns[f].line;
+        while (p < end) {
+            if (in[p] == '\n') { cur_line++; p++; continue; }
+            if (in[p] == '/' && p + 1 < end && in[p + 1] == '/') {
+                while (p < end && in[p] != '\n') p++;
+                continue;
+            }
+            if (in[p] == '"') {
+                p++;
+                while (p < end && in[p] != '"') {
+                    if (in[p] == '\\' && p + 1 < end) p++;
+                    if (in[p] == '\n') cur_line++;
+                    p++;
+                }
+                if (p < end) p++;
+                continue;
+            }
+            if ((in[p] >= 'a' && in[p] <= 'z') || (in[p] >= 'A' && in[p] <= 'Z') || in[p] == '_') {
+                u64 id_s = p;
+                while (p < end && ef_is_ident_ch(in[p])) p++;
+                u64 id_e = p;
+                u64 q = p;
+                while (q < end && (in[q] == ' ' || in[q] == '\t')) q++;
+                if (q < end && in[q] == '(') {
+                    i32 req_any = ef_intrinsic_req(in, id_s, id_e - id_s);
+                    if (req_any != 0) {
+                        if ((dm & req_any) == 0) {
+                            char hint[128];
+                            Arena ha;
+                            gs_arena_init(&ha, (u8 *)hint, sizeof(hint) - 1);
+                            gs_arena_append_cstr(&ha, "fn_");
+                            for (u64 k = 0; k < g_ef_fns[f].nlen && ha.pos + 24 < sizeof(hint); k++)
+                                gs_arena_append_u8(&ha, (u8)g_ef_fns[f].name[k]);
+                            gs_arena_append_cstr(&ha, "_missing_");
+                            gs_arena_append_cstr(&ha, ef_bit_name(req_any));
+                            hint[ha.pos] = 0;
+                            emit_gs_err("E_EFFECT_VIOLATION", src_path, cur_line, 1, hint);
+                            return -1;
+                        }
+                    } else {
+                        int ci = ef_find_fn(in, id_s, id_e - id_s);
+                        if (ci >= 0 && ci != f) {
+                            i32 missing = g_ef_fns[ci].decl_mask & ~dm;
+                            if (missing != 0) {
+                                char hint[128];
+                                Arena ha;
+                                gs_arena_init(&ha, (u8 *)hint, sizeof(hint) - 1);
+                                gs_arena_append_cstr(&ha, "fn_");
+                                for (u64 k = 0; k < g_ef_fns[f].nlen && ha.pos + 40 < sizeof(hint); k++)
+                                    gs_arena_append_u8(&ha, (u8)g_ef_fns[f].name[k]);
+                                gs_arena_append_cstr(&ha, "_calls_");
+                                for (u64 k = 0; k < g_ef_fns[ci].nlen && ha.pos + 24 < sizeof(hint); k++)
+                                    gs_arena_append_u8(&ha, (u8)g_ef_fns[ci].name[k]);
+                                gs_arena_append_cstr(&ha, "_missing_");
+                                gs_arena_append_cstr(&ha, ef_bit_name(missing));
+                                hint[ha.pos] = 0;
+                                emit_gs_err("E_EFFECT_VIOLATION", src_path, cur_line, 1, hint);
+                                return -1;
+                            }
+                        }
+                    }
+                }
+                continue;
+            }
+            p++;
+        }
+    }
+
+    *out_mask = total_mask;
+    if (stripped_any) {
+        *out_len = opos;
+        return 1;
+    }
+    return 0;
+}
+
 static void cmd_compile(int argc, char **argv, char **envp) {
     if (argc < 4) {
         static const char u[] = "Usage: gs_driver_p3.elf --compile <src.gs> <out.elf> [flags...]\n";
@@ -2490,6 +2855,8 @@ static void cmd_compile(int argc, char **argv, char **envp) {
     int zero_owned = 0;
     int isolate = 1;
     int resolve_imports = 1;
+    int emit_bpf_info = 0;
+    i32 effect_mask = 0;
     const char *deps[256];
     int dep_cnt = 0;
     const char *gen_dir = env_find(envp, "GS_SELFHOST_GEN_DIR");
@@ -2505,6 +2872,7 @@ static void cmd_compile(int argc, char **argv, char **envp) {
         else if (str_eq(argv[i], "--region-result")) { result_scalar = 0; }
         else if (str_eq(argv[i], "--zero-owned")) { zero_owned = 1; }
         else if (str_eq(argv[i], "--no-isolate")) { isolate = 0; }
+        else if (str_eq(argv[i], "--emit-bpf-info")) { emit_bpf_info = 1; }
         else if (str_eq(argv[i], "--no-imports")) { resolve_imports = 0; }
         else if (str_eq(argv[i], "--gen-dir") && i + 1 < argc) { gen_dir = argv[++i]; }
         else if (str_eq(argv[i], "--legacy-gen")) { gen_dir = "src/generated"; }
@@ -2655,7 +3023,67 @@ static void cmd_compile(int argc, char **argv, char **envp) {
         }
     }
 
-    char *av[20];
+    /* Typed effect(...) check + call-graph BPF mask derivation */
+    {
+        const u8 *ef_in = 0;
+        u64 ef_in_len = 0;
+        if (has_temp) {
+            ef_in = g_bundle_buf;
+            ef_in_len = g_bundle_len;
+        } else if (read_file_raw(src, g_bundle_buf, IMP_BUNDLE_CAP, &ef_in_len) == 0) {
+            ef_in = g_bundle_buf;
+        }
+        if (ef_in && ef_in_len > 0) {
+            u64 ef_out_len = 0;
+            int ef_rc = ef_check_and_lower_source(ef_in, ef_in_len, &ef_out_len, src, &effect_mask);
+            if (ef_rc < 0) {
+                if (has_temp) gs_sys_unlink(bundle_path);
+                gs_sys_exit_group(1);
+            }
+            if (ef_rc == 1) {
+                if (!has_temp) {
+                    i64 pid = gs_sys_getpid();
+                    Arena pa;
+                    gs_arena_init(&pa, (u8 *)bundle_path, sizeof(bundle_path) - 1);
+                    i64 mk = gs_sys_mkdir(CACHE_DIR, 0700);
+                    if (mk == 0 || mk == -17) {
+                        gs_arena_append_cstr(&pa, ".gs-cache/.driver_ef_");
+                    } else {
+                        gs_arena_append_cstr(&pa, "/tmp/.gs_driver_ef_");
+                    }
+                    gs_arena_append_i64_dec(&pa, pid);
+                    gs_arena_append_cstr(&pa, ".gs");
+                    bundle_path[pa.pos] = 0;
+                }
+                gs_sys_unlink(bundle_path);
+                i64 bfd = gs_sys_openat_safe_create(AT_FDCWD, bundle_path, 0600);
+                if (bfd < 0) {
+                    emit_gs_err("E_IO_WRITE", bundle_path, 1, 1, "check_cache_dir_permissions");
+                    gs_sys_exit_group(1);
+                }
+                i64 wr = gs_sys_write_all(bfd, g_rv_out_buf, ef_out_len);
+                gs_sys_close(bfd);
+                if (wr < 0) {
+                    gs_sys_unlink(bundle_path);
+                    emit_gs_err("E_IO_WRITE", bundle_path, 1, 1, "check_disk_space");
+                    gs_sys_exit_group(1);
+                }
+                gs_mem_copy(g_bundle_buf, g_rv_out_buf, ef_out_len);
+                g_bundle_len = ef_out_len;
+                compile_src = bundle_path;
+                has_temp = 1;
+            }
+        }
+    }
+    char effect_mask_str[16];
+    {
+        Arena ma;
+        gs_arena_init(&ma, (u8 *)effect_mask_str, sizeof(effect_mask_str) - 1);
+        gs_arena_append_i64_dec(&ma, (i64)effect_mask);
+        effect_mask_str[ma.pos] = 0;
+    }
+
+    char *av[24];
     int n = 0;
     av[n++] = (char *)LAUNCHER_PATH;
     av[n++] = (char *)compile_src;
@@ -2673,6 +3101,7 @@ static void cmd_compile(int argc, char **argv, char **envp) {
     av[n++] = (char *)(result_scalar ? "--scalar-result" : "--region-result");
     if (zero_owned) av[n++] = (char *)"--zero-owned";
     if (!isolate) av[n++] = (char *)"--no-isolate";
+    if (effect_mask != 0) { av[n++] = (char *)"--effect-mask"; av[n++] = effect_mask_str; }
     av[n] = 0;
 
     char env_gen_buf[300];
@@ -2703,6 +3132,7 @@ static void cmd_compile(int argc, char **argv, char **envp) {
         }
         gs_sys_exit_group(1);
     }
+    if (emit_bpf_info && isolate) ef_emit_bpf_info(effect_mask);
     gs_sys_exit_group(0);
 }
 

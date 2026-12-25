@@ -58,26 +58,38 @@ fn el_bpf_check(s:ints,off:int,val:int) -> ints =
  el_bpf_ret(el_bpf(el_bpf(s,32,0,0,off),21,1,0,val),0);
 fn el_bpf_check_neg1(s:ints,off:int) -> ints =
  el_bpf_ret(el_b4(el_b4(el_bpf(s,32,0,0,off),21,0,1,0),255,255,255,255),0);
+fn el_bpf_and_eq(s:ints,off:int,mask:int,want:int) -> ints =
+ el_bpf_ret(el_bpf_ret(el_bpf(el_bpf(el_bpf(s,32,0,0,off),84,0,0,mask),21,1,0,want),0),1);
+fn el_bpf_any_fd(s:ints,nr:int) -> ints =
+ el_bpf_ret(el_bpf_check(el_bpf(s,21,0,4,nr),20,0),1);
+fn el_bpf_fixed_fd(s:ints,nr:int,fd:int) -> ints =
+ el_bpf_ret(el_bpf_check(el_bpf_check(el_bpf(s,21,0,7,nr),16,fd),20,0),1);
 
-
-fn el_seccomp_filter_caps(s:ints,allow_clock:int,allow_file_ro:int) -> ints =
- let s1=el_bpf(el_bpf_ret(el_b4(el_b4(el_bpf(s,32,0,0,4),21,0,1,0),62,0,0,192),0),32,0,0,0),
-     s2=allow_file_ro==1?
-       el_bpf_ret(el_bpf_check(el_bpf(s1,21,0,4,0),20,0),1):
-       el_bpf_ret(el_bpf_check(el_bpf_check(el_bpf(s1,21,0,7,0),16,0),20,0),1),
-     s3=el_bpf_ret(el_bpf_check(el_bpf_check(el_bpf(s2,21,0,7,1),16,1),20,0),1),
+fn el_seccomp_filter_caps(s:ints,allow_time:int,allow_fs_ro:int,allow_fs_rw:int,allow_net_tcp:int,allow_mem:int) -> ints =
+ let any_rd=(allow_fs_ro==1||allow_fs_rw==1||allow_net_tcp==1)?1:0,
+     any_wr=(allow_fs_rw==1||allow_net_tcp==1)?1:0,
+     s1=el_bpf(el_bpf_ret(el_b4(el_b4(el_bpf(s,32,0,0,4),21,0,1,0),62,0,0,192),0),32,0,0,0),
+     s2=any_rd==1?el_bpf_any_fd(s1,0):el_bpf_fixed_fd(s1,0,0),
+     s3=any_wr==1?el_bpf_any_fd(s2,1):el_bpf_fixed_fd(s2,1,1),
      s4=el_bpf_check(el_bpf_check(el_bpf_check(el_bpf_check(el_bpf(s3,21,0,31,9),16,0),20,0),32,3),36,0),
      s5=el_bpf_check_neg1(el_bpf_check_neg1(el_bpf_check(el_bpf_check(s4,40,34),44,0),48),52),
      s6=el_bpf_ret(el_bpf_check(el_bpf_check(s5,56,0),60,0),1),
-     s7=allow_clock==1?
+     s7=allow_time==1?
        el_bpf_ret(el_bpf_check(el_bpf_ret(el_bpf(el_bpf(el_bpf(el_bpf(s6,21,0,8,228),32,0,0,16),21,2,0,0),21,1,0,1),0),20,0),1):
        s6,
-     s7b=allow_file_ro==1?
-       el_bpf_ret(el_bpf_ret(el_bpf(el_bpf(el_bpf(el_bpf(
-         el_bpf_ret(el_bpf_check(el_bpf(s7,21,0,4,3),20,0),1),
-         21,0,5,257),32,0,0,32),84,0,0,579),21,1,0,0),0),1):
-       s7 in
- el_bpf_ret(el_bpf_ret(el_bpf(s7b,21,0,1,60),1),0);
+     s8=any_rd==1?el_bpf_any_fd(s7,3):s7,
+     s9=allow_fs_rw==1?
+       el_bpf_and_eq(el_bpf(s8,21,0,5,257),32,131072,131072):
+       allow_fs_ro==1?
+       el_bpf_and_eq(el_bpf(s8,21,0,5,257),32,131075,131072):
+       s8,
+     s10=allow_net_tcp==1?
+       el_bpf_ret(el_bpf(el_bpf_ret(el_bpf_ret(el_bpf(el_bpf(el_bpf(el_bpf(s9,21,0,5,41),32,0,0,16),21,2,0,2),21,1,0,10),0),1),21,0,1,232),1):
+       s9,
+     s11=allow_mem==1?
+       el_bpf_ret(el_bpf(s10,21,0,1,11),1):
+       s10 in
+ el_bpf_ret(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(s11,21,0,1,60),1),21,0,1,231),1),0);
 
 
 
@@ -167,14 +179,14 @@ fn el_link_go(s:ints,g:ints,m:int,nb:int,eoff:int,reg:int,sca:int,bmask:int,flag
  el_92002_go(s,g,klen,ecnt,slen,glen,tlen,slen+klen+glen+tlen)):
  m!=92001||nb<1||8+nb>ints_len(g)||nb>1835008||
  eoff<0||eoff>=nb||reg<0||reg>8||sca<0||sca>20||
- bmask<0||bmask>1048575||flags<0||flags>31||arena_get(g,7)!=0 ?
+ bmask<0||bmask>1048575||flags<0||flags>255||arena_get(g,7)!=0 ?
  ints_set(s,0,0) :
- el_emit_tail(el_emit_mid((let __ia1004_3=((flags >> 3) & 1), __ia1004_4=((flags >> 4) & 1) in let __lv1004_0=arena_get(g,3),__lv1004_1=arena_get(g,4),
+ el_emit_tail(el_emit_mid((let __ia_t=((flags >> 3) & 1), __ia_ro=((flags >> 4) & 1), __ia_rw=((flags >> 5) & 1), __ia_nt=((flags >> 6) & 1), __ia_mm=((flags >> 7) & 1), __any_rd=((__ia_ro==1||__ia_rw==1||__ia_nt==1)?1:0), __any_wr=((__ia_rw==1||__ia_nt==1)?1:0), __any_fs=((__ia_ro==1||__ia_rw==1)?1:0) in let __lv1004_0=arena_get(g,3),__lv1004_1=arena_get(g,4),
      __lv1004_2=(__lv1004_0+__lv1004_1)*8,__lv1004_3=__lv1004_2+(__lv1004_0*2+__lv1004_1)*8+((__lv1004_0 & 1)*8) in
  (iterate(el_scalar_one,__lv1004_1,
   iterate(el_region_one,__lv1004_0,
-   el_b3(el_b4(el_b4(el_transfer(el_u32(el_b4(el_u32(el_b3(((((flags >> 2) & 1))==1?(el_seccomp_filter_caps((let __lv1004_4=55+__ia1004_3*9+__ia1004_4*8,
-     __lv1004_5=454+__ia1004_3*72+__ia1004_4*64,
+   el_b3(el_b4(el_b4(el_transfer(el_u32(el_b4(el_u32(el_b3(((((flags >> 2) & 1))==1?(el_seccomp_filter_caps((let __lv1004_4=57+2*__any_rd-3*__any_wr+9*__ia_t+6*__any_fs+8*__ia_nt+2*__ia_mm,
+     __lv1004_5=14+__lv1004_4*8,
      __lv1004_6=el_b5(el_b5(el_b5(((el_header(s))),184,157,0,0,0),191,38,0,0,0),190,1,0,0,0),
      __lv1004_7=el_b5(el_b5(__lv1004_6,49,210,69,49,210),69,49,192,15,5),
      __lv1004_8=el_u32(el_b5(__lv1004_7,72,133,192,15,133),57),
@@ -184,7 +196,7 @@ fn el_link_go(s:ints,g:ints,m:int,nb:int,eoff:int,reg:int,sca:int,bmask:int,flag
      __lv1004_12=el_b5(el_b5(__lv1004_11,49,246,72,137,226),15,5,72,133,192),
      __lv1004_13=el_u32(el_b2(__lv1004_12,15,133),9),
      __lv1004_14=el_u32(el_b5(__lv1004_13,72,131,196,16,233),__lv1004_5) in
- el_exit(__lv1004_14,5)),__ia1004_3,__ia1004_4)):el_header(s)),72,129,236),__lv1004_3),72,137,230,186),__lv1004_2),0,1),69,49,228,69),49,246,185,255),255,255,255),
+ el_exit(__lv1004_14,5)),__ia_t,__ia_ro,__ia_rw,__ia_nt,__ia_mm)):el_header(s)),72,129,236),__lv1004_3),72,137,230,186),__lv1004_2),0,1),69,49,228,69),49,246,185,255),255,255,255),
    __lv1004_2),
   g))),(reg+sca)*8,(flags & 1),((flags >> 1) & 1)),g,nb,eoff);
 
