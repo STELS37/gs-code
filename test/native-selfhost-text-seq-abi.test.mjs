@@ -58,9 +58,9 @@ test('chained text_concat (8 ops) succeeds inside default zero-libc arena', () =
   assert.equal(out.readBigInt64LE(0), 17n);
 });
 
-test('zero-libc text_concat scratch arena supports 121/512/2048/4088 B and 65528 B, trapping at 65529 B', () => {
-  // Default --regions 0 maps 65536 B in el_map and passes esi=65536 from el_emit_mid (aligned with tf_gate_b).
-  // After the 8 B bump cursor at [rdi], 65528 B are usable; 65529 B traps cleanly with rc=3.
+test('zero-libc text_concat scratch arena supports 121/512/2048/4088/65528/65529 B and 131064 B, trapping at 131065 B', () => {
+  // Default --regions 0 maps 131072 B in el_map and passes esi=131072 from el_emit_mid (aligned with tf_gate_b).
+  // After the 8 B bump cursor at [rdi], 131064 B are usable; 131065 B traps cleanly with rc=3.
   for (const total of [121, 512, 2048, 4088, 4089]) {
     const a = Math.floor(total / 2);
     const b = total - a;
@@ -79,10 +79,25 @@ test('zero-libc text_concat scratch arena supports 121/512/2048/4088 B and 65528
     `  text_concat(c16, "${'b'.repeat(tailLen)}");`,
     'fn main() -> int = text_len(build_64k());',
   ].join('\n');
-  const okRes = compileAndRun(make64kChain(19528), { regions: 0, scalars: 0, scalarResult: true });
-  assert.equal(okRes.out.readBigInt64LE(0), 35528n);
+  assert.equal(compileAndRun(make64kChain(19528), { regions: 0, scalars: 0, scalarResult: true }).out.readBigInt64LE(0), 35528n);
+  assert.equal(compileAndRun(make64kChain(19529), { regions: 0, scalars: 0, scalarResult: true }).out.readBigInt64LE(0), 35529n);
+
+  // Exact 128 KiB boundary: c2=4000, c4=8000 (12000), c8=16000 (28000), c16=32000 (60000).
+  // Final concat allocates 32000 + tailLen -> 60000 + 32000 + 39064 = 131064 B (rc=0), 39065 -> 131065 B (rc=3).
+  const make128kChain = (tailLen) => [
+    'fn build_128k() -> text =',
+    `  let c1 = "${'a'.repeat(2000)}" in`,
+    '  let c2 = text_concat(c1, c1) in',
+    '  let c4 = text_concat(c2, c2) in',
+    '  let c8 = text_concat(c4, c4) in',
+    '  let c16 = text_concat(c8, c8) in',
+    `  text_concat(c16, "${'b'.repeat(tailLen)}");`,
+    'fn main() -> int = text_len(build_128k());',
+  ].join('\n');
+  const okRes = compileAndRun(make128kChain(39064), { regions: 0, scalars: 0, scalarResult: true });
+  assert.equal(okRes.out.readBigInt64LE(0), 71064n);
   assert.throws(
-    () => compileAndRun(make64kChain(19529), { regions: 0, scalars: 0, scalarResult: true }),
+    () => compileAndRun(make128kChain(39065), { regions: 0, scalars: 0, scalarResult: true }),
     (err) => err && err.status === 3,
   );
 });

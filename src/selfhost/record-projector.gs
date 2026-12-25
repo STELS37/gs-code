@@ -52,9 +52,7 @@ fn tf_t1(s:ints,op:int,a:int) -> ints
  = tf_tok(s,op,a,0,0);
 fn tf_tok4(s:ints,o0:int,a0:int,b0:int,c0:int,o1:int,a1:int,b1:int,c1:int,o2:int,a2:int,b2:int,c2:int,o3:int,a3:int,b3:int,c3:int) -> ints
  ensures ints_len(result)==ints_len(s)
- = let i=tf_g(s,2),f=tf_g(s,3) in
-   i<0 || i+3>=200000 || f<1 || f>1024 ? tf_bad(s) :
-   tf_tok(tf_tok(tf_tok(tf_tok(s,o0,a0,b0,c0),o1,a1,b1,c1),o2,a2,b2,c2),o3,a3,b3,c3);
+ = tf_tok(tf_tok(tf_tok(tf_tok(s,o0,a0,b0,c0),o1,a1,b1,c1),o2,a2,b2,c2),o3,a3,b3,c3);
 fn tf_job(s:ints,k:int,a:int,b:int,c:int,d:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = let z=tf_g(s,1),p=1038336+5*z in z<0 || z>=2048 ? tf_bad(s) :
@@ -333,7 +331,7 @@ ensures ints_len(result)==ints_len(s)
 fn tf_gate_b(s:ints,f:int,g:ints,owner:int,a:int,b:int,c:int,d:int,e:int,f2:int,g2:int,extent:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = owner<1 || owner>2097152 || a<0 || a>2097152 || (b<0 || b>524288) || (c<0 || c>524288) || (d<0 || d>524288) || (e<0 || e>524288) || (f2<0 || f2>524288) || (g2<0 || g2>524288) || extent!=4*(owner+a+b+c+d+e+f2+g2) ? tf_bad(s) :
-  tf_tok4(iterate(tf_gate_loan,tf_f(g,f,2),s,g,f),304,0,0,0,66,extent==4*owner ? (tf_f(g,f,3)==3 && extent>16384 ? 4*extent : extent<65536 ? 65536 : extent) : extent,0,0,85,0,0,0,13,0,0,320+f);
+  tf_tok4(iterate(tf_gate_loan,tf_f(g,f,2),s,g,f),304,0,0,0,66,extent==4*owner ? (tf_f(g,f,3)==3 && extent>32768 ? 4*extent : extent<131072 ? 131072 : extent) : extent,0,0,85,0,0,0,13,0,0,320+f);
 // Public record vectors group region descriptors before scalar parameters.
 // Normalize them into the internal logical order once, at the root entry.
 fn tf_public_save(s:ints,i:int,np:int) -> ints

@@ -156,7 +156,7 @@ fn rs_w2(s:ints,o:int,a:int,b:int) -> ints
   = rs_put_i32(rs_put_i32(s,o,a),o+4,b);
 fn rs_w3(s:ints,o:int,a:int,b:int,c:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = rs_put_i32(rs_put_i32(rs_put_i32(s,o,a),o+4,b),o+8,c);
+  = rs_put_i32(rs_w2(s,o,a,b),o+8,c);
 fn rs_w4(s:ints,o:int,a:int,b:int,c:int,d:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = rs_w2(rs_w2(s,o,a,b),o+8,c,d);
