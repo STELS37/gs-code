@@ -54,3 +54,18 @@ Audit baseline: `origin/main` (`064f08bc`)
 | `scripts/run-tests.mjs` | 802 | `live_ref_keep` | 1/Y/0/0/0 |
 | `scripts/stdio-fixture.mjs` | 935 | `live_ref_keep` | 72/N/0/1/0 |
 5. **Stage 5 (Waves 5–6 done — `BENCH_LEFT=0`):** Wave 5 archived 75 unreferenced `benchmark-native-*.mjs`. Wave 6 repointed `.github/workflows/ci.yml` and all 11 entries in `src/agent-guide.mjs` to `sh scripts/gs bench` and archived the final 12 `benchmark-native-*.mjs` (`ACTIVE_MJS=8`, `ARCHIVED_MJS=112`, `BENCH_LEFT=0`).
+
+## Remaining 8 Active `scripts/*.mjs` Audit (Stage 6 Readiness)
+
+Audited after Wave 6 (`BENCH_LEFT=0`, `ACTIVE_MJS=8`, `ARCHIVED_MJS=112`):
+
+| Script | Live Callers (excl. `legacy-archive/`) | Replacement Readiness |
+| --- | --- | --- |
+| `scripts/benchmark-gs-multiregion-e2e.mjs` | 1 (`test/gs-multiregion-e2e-bench.test.mjs`) | **Ready next wave** (replace test hook with pure-GS harness & archive). |
+| `scripts/build-native-tensor-cpu.mjs` | 0 (optional C N-API `tensor-cpu` addon) | **Ready to archive** if N-API `tensor-cpu` bridge is retired; otherwise keep. |
+| `scripts/bootstrap-native.mjs` | 4 (`package.json` `bootstrap`/`bootstrap:check`, 2 `test/*.test.mjs`) | **Medium** (requires repointing `package.json` + 2 tests to `scripts/gs` zero-libc bootstrap). |
+| `scripts/generate-docs.mjs` | `package.json` `docs`, CI `npm run docs`; validation already covered by `gs_verify_release_gate.elf` + `gs_verify_examples_manifests.elf` | **Partially replaced** (needs pure-GS doc emitter to replace `npm run docs`). |
+| `scripts/review-native-visual.mjs` | 3 (`integration/native-app/visual-review.mjs`, `scripts/revise-native-visual.mjs`, `src/agent-guide.mjs`) | **Coupled visual pipeline** (retire together with `revise-native-visual.mjs` + `integration/native-app/visual-*.mjs`). |
+| `scripts/revise-native-visual.mjs` | 3 (`integration/native-app/visual-knowledge.mjs`, `integration/native-app/visual-revision.mjs`, `src/agent-guide.mjs`) | **Coupled visual pipeline** (retire together with `review-native-visual.mjs`). |
+| `scripts/run-tests.mjs` | `package.json` `test`, `test/test-runner.test.mjs` (exact string assert) | **Keep** while `npm test` executes Node.js test suites. |
+| `scripts/stdio-fixture.mjs` | 73 (`test/*.test.mjs` importing `StdioClientTransport`) | **Keep** while `node --test` suites remain active. |
