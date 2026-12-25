@@ -3,7 +3,7 @@ std/math	std/math.gs	core	1	-	Pure scalar integer helpers (abs, min, max, clamp,
 std/checksum	std/checksum.gs	core	1	std/math	Deterministic scalar checksum helper built on std/math
 std/binary	std/binary.gs	encoding	1	std/math	Canonical binary object geometry facade (backing: src/selfhost/binary.gs)
 std/utf8	std/utf8.gs	encoding	1	std/math	Strict RFC 3629 UTF-8 validation, sequence-length, overlong & surrogate rejection primitives (backing: src/selfhost/utf8.gs)
-std/base64	std/base64.gs	encoding	1	std/binary	RFC 4648 standard & URL-safe Base64 encoding/decoding with strict canonical padding checks
+std/base64	std/base64.gs	encoding	1	std/binary	RFC 4648 standard & URL-safe Base64 byte-stream engine with strict canonical padding checks
 std/cli	std/cli.gs	core	1	std/math	Zero-alloc deterministic CLI flag/option/arg parsing contracts (--key=val, --flag, -- terminator, dup/unknown/overflow)
 std/unicode	std/unicode.gs	encoding	1	std/utf8	Unicode scalar classification facade (backing: src/selfhost/unicode.gs)
 std/unicode-nfc	std/unicode-nfc.gs	encoding	1	std/unicode	Unicode NFC normalization
@@ -15,7 +15,7 @@ std/path	std/path.gs	core	1	std/math	Path crossing contract facade (backing: src
 std/csv	std/csv.gs	data	1	std/math	Zero-alloc RFC 4180 CSV field scanner contracts (quoted fields, escaped "", CRLF/LF)
 std/hex	std/hex.gs	encoding	1	std/math	Constant-time lower/upper hex encode/decode contracts with strict rejection
 std/time	std/time.gs	time	1	std/datetime	RFC 3339 civil/epoch integer math contracts (leap-year aware, zero libc)
-std/sha256	std/sha256.gs	crypto	1	std/binary	FIPS 180-4 SHA-256 contract facade (backing: src/selfhost/sha256.gs)
+std/sha256	std/sha256.gs	crypto	1	std/binary	FIPS 180-4 SHA-256 scalar facade + full multi-block byte-stream digest engine
 std/keccak	std/keccak.gs	crypto	1	std/sha256	Keccak state contract facade (backing: src/selfhost/keccak.gs)
 std/aes-gcm	std/aes-gcm.gs	crypto	1	std/sha256	AES-GCM authenticated encryption facade (backing: src/selfhost/aes-gcm.gs)
 std/row-page	std/row-page.gs	storage	1	std/storage	Fixed-layout row page contract facade (backing: src/selfhost/row-page.gs)
@@ -113,7 +113,7 @@ std/tlv_ber	std/tlv_ber.gs	encoding	1	std/math,std/asn1_der	ITU-T X.690 BER/TLV 
 std/crc8	std/crc8.gs	encoding	1	std/math	CRC-8/SMBUS checksum contract (poly=0x07, init=0x00, KAT 0xF4)
 std/fletcher32	std/fletcher32.gs	encoding	1	std/math	Fletcher-32 checksum contract (mod 65535, KATs 0xF04FC729/0x56502D2A/0xEBE19591)
 std/zigzag	std/zigzag.gs	encoding	1	std/math,std/varint	Signed integer ZigZag 32/64-bit bijective codec for protobuf/varint
-std/utf16	std/utf16.gs	encoding	1	std/math	RFC 2781 UTF-16 surrogate pair codec & validator (rejects lone surrogates)
+std/utf16	std/utf16.gs	encoding	1	std/math	RFC 2781 UTF-16LE/BE surrogate pair & byte-stream codec (rejects lone surrogates)
 std/hamming74	std/hamming74.gs	encoding	1	std/math	Hamming(7,4) single-error-correcting code contract (corrects any 1-bit flip)
 std/quoted_printable	std/quoted_printable.gs	encoding	1	std/math	RFC 2045 Quoted-Printable strict validator & decoder (=XX hex, soft line break)
 std/ulid	std/ulid.gs	core	1	std/math,std/base32_crockford	ULID 128-bit sortable identifier contract (26-char Crockford Base32, overflow guard)
