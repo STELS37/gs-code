@@ -33,4 +33,3 @@ f1d39450093f36e38554d1e7d4aac546f7cdfc63383ce2baa285a2e781eaba5e  ../greenchat-i
 8958ef4ff692cf8045dde7a3ec6626280d26605dfa3fd4408bbb34d47341b4a5  ../greenchat-io-wave2/gc_io2_lru_cache_evict_core.elf
 5a951b5d0af4c0fff1f2eb73172f1d9c81ec192f1defdfca6b2e248ff263cb75  ../greenchat-io-wave2/gc_io2_fsync_coalesce_core.elf
 91b18c208bcac9822ca10ea8328fb3105c43bdeabdd04a47cf912ed8e26e058a  build.sh
-c4c1ce0429752ab061feb9493c7e7e8a4aeee514c7fe2944d8eaafcc34ea984f  verify_wave3.py
