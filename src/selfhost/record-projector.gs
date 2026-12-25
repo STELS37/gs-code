@@ -236,6 +236,15 @@ fn tf_op4_46_go(s:ints,g:ints,id:int,f:int,ty:int,a:int,b:int,n:int,f46:int) -> 
    tf_n(g,a,1)!=1+2*f46 || n<2 || n>20-f46 || tf_f(g,f,2)!=n+f46 || tf_np(g,f)>24 ? tf_bad(s) :
    tf_46_end(tf_node(tf_node((iterate(tf_stage_cap,n-2,tf_job(s,6+f46,f,id,0,0),g,id,n-2,f,2+f46)),b),a),g,f46,tf_g(s,3),f);
 
+fn tf_reg_len(s:ints,g:ints,fnm:int,x:int) -> ints
+ensures ints_len(result)==ints_len(s)
+= let rx=tf_region(g,fnm,x) in
+  rx>=0 ? tf_t1(s,32,rx) :
+  tf_n(g,x,0)==42 && tf_n(g,x,1)==3 ? tf_t1(s,66,tf_n(g,x,3)) :
+  tf_bad(s);
+fn tf_op6_47(s:ints,g:ints,fnm:int,a:int) -> ints
+ensures ints_len(result)==ints_len(s)
+= tf_t0(tf_reg_len(tf_reg_len(s,g,fnm,tf_n(g,a,6)),g,fnm,tf_n(g,a,7)),124);
 fn tf_expr_go(s:ints,g:ints,id:int,op:int,ty:int,a:int,b:int,c:int,n:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = op==1 ? tf_var(s,g,id) : op==2 ? tf_lit(s,g,id) :
@@ -246,7 +255,8 @@ fn tf_expr_go(s:ints,g:ints,id:int,op:int,ty:int,a:int,b:int,c:int,n:int) -> int
    op==6 ? ((let __ia1072_3=tf_region(g,tf_g(s,3),a) in let __lv1072_0=tf_g(s,3) in
    __ia1072_3==0 && tf_f(g,__lv1072_0,3)==3 && tf_g(s,8)==1 ? tf_t0(tf_tok(tf_ld4(s),40,0,320+__lv1072_0,0),172) :
    __ia1072_3>=0 || (tf_n(g,a,0)==42 && tf_n(g,a,1)==3) ? tf_t1(s,__ia1072_3>=0?32:66,__ia1072_3>=0?__ia1072_3:tf_n(g,a,3)) :
-   tf_n(g,a,1)!=3 || tf_f(g,__lv1072_0,3)!=3 ? tf_bad(s) : tf_node(tf_p0(s,32),a))) :
+   tf_n(g,a,0)==47 && tf_n(g,a,1)==3 ? tf_op6_47(s,g,__lv1072_0,a) :
+  tf_n(g,a,1)!=3 || tf_f(g,__lv1072_0,3)!=3 ? tf_bad(s) : tf_node(tf_p0(s,32),a))) :
    op==7 && tf_n(g,c,1)==1 ? (let l__97020__97049=tf_g(s,4)+1 in
    (let __i155_5=tf_region(g,tf_g(s,3),a), __i155_7=l__97020__97049+1 in __i155_5<0 && (tf_n(g,a,1)!=3 || tf_f(g,tf_g(s,3),3)!=3) ? tf_bad(s) :
    tf_op7_end(tf_node(tf_job(tf_node(tf_tag(ints_set(s,4,__i155_7),__i155_7),c),4,l__97020__97049,__i155_5>=0?__i155_5:0,__i155_7,0),b),__i155_5,a))) :
