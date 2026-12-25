@@ -2188,6 +2188,18 @@ static int rv_emit_ints_get(Arena *out, const RvView *vw, const RvField *fld,
     return 0;
 }
 
+static int rv_is_decl_context(const u8 *buf, u64 len, u64 ist, u64 after_pos) {
+    u64 p = ist;
+    while (p > 0 && buf[p - 1] != '\n') {
+        p--;
+        if (buf[p] != ' ' && buf[p] != '\t' && buf[p] != '\r') return 0;
+    }
+    u64 q = after_pos;
+    while (q < len && (buf[q] == ' ' || buf[q] == '\t' || buf[q] == '\r')) q++;
+    if (q < len && (buf[q] == '=' || buf[q] == ',' || buf[q] == ')' || buf[q] == ']' || buf[q] == ';' || buf[q] == '.')) return 0;
+    return 1;
+}
+
 static int rv_lower_expr_range(const u8 *buf, u64 len, u64 *pos, u64 *line, u64 *col,
                                Arena *out, int stop_on_rhs, const char *src_path, int is_bundled);
 
@@ -2419,13 +2431,13 @@ static int rv_lower_expr_range(const u8 *buf, u64 len, u64 *pos, u64 *line, u64 
             u64 ist = *pos, iln = *line, ico = *col;
             while (*pos < len && rv_is_ident_ch(buf[*pos])) { (*pos)++; (*col)++; }
             u64 ilen = *pos - ist;
-            if (!stop_on_rhs && pdepth == 0 && ilen == 6 && rv_slice_eq_cstr(buf + ist, ilen, "record")) {
+            if (!stop_on_rhs && pdepth == 0 && ilen == 6 && rv_slice_eq_cstr(buf + ist, ilen, "record") && rv_is_decl_context(buf, len, ist, *pos)) {
                 u64 dln0 = iln;
                 if (rv_parse_record_decl(buf, len, pos, line, col, src_path, is_bundled) != 0) return -1;
                 if (rv_emit_newlines(out, *line - dln0) != 0) return -1;
                 continue;
             }
-            if (!stop_on_rhs && pdepth == 0 && ilen == 4 && rv_slice_eq_cstr(buf + ist, ilen, "view")) {
+            if (!stop_on_rhs && pdepth == 0 && ilen == 4 && rv_slice_eq_cstr(buf + ist, ilen, "view") && rv_is_decl_context(buf, len, ist, *pos)) {
                 u64 dln0 = iln;
                 if (rv_parse_view_decl(buf, len, pos, line, col, src_path, is_bundled) != 0) return -1;
                 if (rv_emit_newlines(out, *line - dln0) != 0) return -1;
@@ -2517,11 +2529,12 @@ static int ef_span_eq(const u8 *buf, u64 pos, u64 len, const char *lit) {
 }
 
 static i32 ef_name_to_bit(const u8 *buf, u64 pos, u64 len) {
-    if (ef_span_eq(buf, pos, len, "time"))    return EF_TIME;
-    if (ef_span_eq(buf, pos, len, "fs_ro"))   return EF_FS_RO;
-    if (ef_span_eq(buf, pos, len, "fs_rw"))   return EF_FS_RW;
-    if (ef_span_eq(buf, pos, len, "net_tcp")) return EF_NET_TCP;
-    if (ef_span_eq(buf, pos, len, "mem"))     return EF_MEM;
+    if (ef_span_eq(buf, pos, len, "time") || ef_span_eq(buf, pos, len, "clock") || ef_span_eq(buf, pos, len, "clock_gettime")) return EF_TIME;
+    if (ef_span_eq(buf, pos, len, "fs_ro") || ef_span_eq(buf, pos, len, "fs_read") || ef_span_eq(buf, pos, len, "stdin") || ef_span_eq(buf, pos, len, "read") || ef_span_eq(buf, pos, len, "close") || ef_span_eq(buf, pos, len, "fstat") || ef_span_eq(buf, pos, len, "lseek")) return EF_FS_RO;
+    if (ef_span_eq(buf, pos, len, "fs_rw") || ef_span_eq(buf, pos, len, "fs_write") || ef_span_eq(buf, pos, len, "openat") || ef_span_eq(buf, pos, len, "write") || ef_span_eq(buf, pos, len, "stdout") || ef_span_eq(buf, pos, len, "fsync")) return EF_FS_RW;
+    if (ef_span_eq(buf, pos, len, "net_tcp") || ef_span_eq(buf, pos, len, "net_unix") || ef_span_eq(buf, pos, len, "socket") || ef_span_eq(buf, pos, len, "connect") || ef_span_eq(buf, pos, len, "sendto") || ef_span_eq(buf, pos, len, "recvfrom")) return EF_NET_TCP;
+    if (ef_span_eq(buf, pos, len, "mem") || ef_span_eq(buf, pos, len, "mmap") || ef_span_eq(buf, pos, len, "munmap") || ef_span_eq(buf, pos, len, "brk")) return EF_MEM;
+    if (ef_span_eq(buf, pos, len, "pure") || ef_span_eq(buf, pos, len, "exit") || ef_span_eq(buf, pos, len, "exit_group")) return 0;
     return -1;
 }
 
@@ -2608,6 +2621,7 @@ static int ef_check_and_lower_source(const u8 *in, u64 in_len, u64 *out_len,
 
     u64 opos = 0;
     int stripped_any = 0;
+    i32 pending_mask = 0;
     u32 line = 1;
     u64 i = 0;
 
@@ -2638,6 +2652,37 @@ static int ef_check_and_lower_source(const u8 *in, u64 in_len, u64 *out_len,
         }
         if (in[i] == '\n') line++;
 
+        /* Detect leading `effect(...)` before `fn` (same line or preceding line) */
+        if (i + 6 < in_len && ef_span_eq(in, i, 6, "effect") &&
+            (i == 0 || !ef_is_ident_ch(in[i - 1]))) {
+            u64 j = i + 6;
+            while (j < in_len && (in[j] == ' ' || in[j] == '\t')) j++;
+            if (j < in_len && in[j] == '(') {
+                j++;
+                while (j < in_len && in[j] != ')') {
+                    while (j < in_len && (in[j] == ' ' || in[j] == '\t' || in[j] == ',' || in[j] == '\r' || in[j] == '\n')) {
+                        if (in[j] == '\n') line++;
+                        j++;
+                    }
+                    if (j >= in_len || in[j] == ')') break;
+                    u64 es = j;
+                    while (j < in_len && ef_is_ident_ch(in[j])) j++;
+                    i32 bit = ef_name_to_bit(in, es, j - es);
+                    if (bit < 0) {
+                        emit_gs_err("E_EFFECT_UNKNOWN", src_path, line, 1, "unknown_effect");
+                        return -1;
+                    }
+                    pending_mask |= bit;
+                }
+                if (j < in_len && in[j] == ')') j++;
+                while (j < in_len && (in[j] == ' ' || in[j] == '\t' || in[j] == '\r')) j++;
+                if (j < in_len && in[j] == '\n') { line++; j++; }
+                for (u64 k = i; k < j; k++) if (opos < IMP_BUNDLE_CAP) g_rv_out_buf[opos++] = in[k];
+                i = j;
+                stripped_any = 1;
+                continue;
+            }
+        }
         /* Detect top-level `fn <name>(...) [effect(...)] -> ...` */
         if (in[i] == 'f' && i + 2 < in_len && in[i + 1] == 'n' &&
             (in[i + 2] == ' ' || in[i + 2] == '\t') &&
@@ -2673,7 +2718,8 @@ static int ef_check_and_lower_source(const u8 *in, u64 in_len, u64 *out_len,
             /* Skip whitespace before optional `effect(...)` */
             u64 ws_start = i;
             while (i < in_len && (in[i] == ' ' || in[i] == '\t')) i++;
-            i32 decl_mask = 0;
+            i32 decl_mask = pending_mask;
+            pending_mask = 0;
             if (i + 6 < in_len && ef_span_eq(in, i, 6, "effect")) {
                 u64 j = i + 6;
                 while (j < in_len && (in[j] == ' ' || in[j] == '\t')) j++;

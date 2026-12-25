@@ -70,6 +70,7 @@ if [ "$MODE" = "--strip" ]; then
   fi
   awk '{
     line = $0
+    if (line ~ /^[ \t]*effect[ \t]*\([^)]*\)[ \t]*$/) next
     sub(/^[ \t]*effect[ \t]*\([^)]*\)[ \t]+fn[ \t]+/, "fn ", line)
     print line
   }' "$SRC" > "$OUT"
@@ -90,6 +91,9 @@ function trim(s) {
 }
 function canon_effect(eff) {
   if (eff == "fs_ro") return "fs_read"
+  if (eff == "fs_rw") return "fs_write"
+  if (eff == "time") return "clock"
+  if (eff == "net_tcp") return "net_unix"
   return eff
 }
 function is_raw_syscall(eff) {
