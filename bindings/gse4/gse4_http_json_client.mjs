@@ -12,9 +12,9 @@ export const GSE4_HTTP_MAX_BODY_BYTES = 65536;
 export const GSE4_CAP = Object.freeze({ READ: 1, WRITE: 2, EXEC: 4, ADMIN: 8, NET: 16, ALL: 31 });
 export const GSE4_HTTP_STATUS = Object.freeze({ 0: 200, 1: 400, 2: 400, 3: 413, 4: 400, 5: 403, 6: 408, 7: 401 });
 export function gse4HttpStatus(s) { return Object.prototype.hasOwnProperty.call(GSE4_HTTP_STATUS, s) ? GSE4_HTTP_STATUS[s] : 500; }
-export function gse4SliceChecksum(req) { let a = 0; for (let i = 0; i < req.length; i++) a = (a + (req[i] | 0) * (i + 1)) | 0; return a; }
+export function gse4SliceChecksum(req) { if (!req || req.length <= 0) return 0; let a = 17; for (let i = 0; i < req.length; i++) a = (a + (req[i] | 0) * (i + 3) + (i + 1)) | 0; return a; }
 export function gse4ExpectedTag({ opcode, nonce, req, principalId, roleLevel, grantedCapMask }) {
-  return 131 + principalId * 17 + roleLevel * 29 + grantedCapMask * 7 + nonce * 13 + opcode * 19 + gse4SliceChecksum(req);
+  return (131 + principalId * 17 + roleLevel * 29 + grantedCapMask * 7 + nonce * 13 + opcode * 19 + gse4SliceChecksum(req)) | 0;
 }
 export function gse4WireBytes(reqLen, authLen) {
   if (reqLen < 0 || reqLen > GSE4_REQ_CAP || authLen < GSE4_AUTH_MIN_WORDS || authLen > GSE4_AUTH_CAP) return -1;

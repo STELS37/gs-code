@@ -37,7 +37,7 @@ export function gse4UnixCall(sockPath, params, { timeoutMs = 5000 } = {}) {
       const raw = Buffer.concat(chunks);
       if (raw.length < GSE4_UNIX_PREFIX_BYTES) return reject(new Error("GSE4_UNIX_SHORT_FRAME"));
       const plen = raw.readUInt32LE(0);
-      if (plen > GSE4_UNIX_MAX_FRAME_BYTES || raw.length < GSE4_UNIX_PREFIX_BYTES + plen) return reject(new Error("GSE4_UNIX_BAD_FRAME_LEN"));
+      if (plen < 4 * GSE4_WORD_BYTES || plen > GSE4_UNIX_MAX_FRAME_BYTES || (plen % GSE4_WORD_BYTES) !== 0 || raw.length !== GSE4_UNIX_PREFIX_BYTES + plen) return reject(new Error("GSE4_UNIX_BAD_FRAME_LEN"));
       const words = new Int32Array(plen / GSE4_WORD_BYTES);
       for (let i = 0; i < words.length; i++) words[i] = raw.readInt32LE(GSE4_UNIX_PREFIX_BYTES + i * GSE4_WORD_BYTES);
       resolve(words);
