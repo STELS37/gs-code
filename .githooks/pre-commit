@@ -257,6 +257,26 @@ if [ -x "$ROOT/selfhost-pure-gs/src-clusters/docs-bridge-zero-libc/gs_docs_bridg
   DBP=$({ _p64 4096; _z 8192; _p32 827474500 99; _z 8184; } | env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/docs-bridge-zero-libc/gs_docs_bridge_pure.elf" | od -An -v -j 15872 -N 24 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
   [ "$DBP" = "1 0 0 19 19 0" ] && echo "GS_DOCS_BRIDGE_PURE=PASS" || { echo "GS_DOCS_BRIDGE_PURE=FAIL ($DBP)"; exit 1; }
 fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/mail-proto-pure-gs/mail_proto_pure_gs_gate.elf" ]; then
+  (cd "$ROOT/selfhost-pure-gs/integrations/mail-proto-pure-gs" && sha256sum -c SHA256SUMS)
+  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/mail-proto-pure-gs/mail_proto_pure_gs_gate.elf'],input=struct.pack('<Q', 16384) + bytes(65536),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,40960)); print('MAIL_PROTO_PURE_GS_GATE=PASS' if v=='1 36 36 0 1 1 1 1' else f'MAIL_PROTO_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 36 36 0 1 1 1 1' else 1)"
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/redis-resp3-pure-gs/redis_resp3_pure_gs_gate.elf" ]; then
+  (cd "$ROOT/selfhost-pure-gs/integrations/redis-resp3-pure-gs" && sha256sum -c SHA256SUMS)
+  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/redis-resp3-pure-gs/redis_resp3_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('REDIS_RESP3_PURE_GS_GATE=PASS' if v=='1 32 32 0 1 1 1 1' else f'REDIS_RESP3_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 32 32 0 1 1 1 1' else 1)"
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/quic-http3-pure-gs/qpack-client/qpack_h3_client_gate.elf" ]; then
+  (cd "$ROOT/selfhost-pure-gs/integrations/quic-http3-pure-gs/qpack-client" && sha256sum -c SHA256SUMS)
+  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/quic-http3-pure-gs/qpack-client/qpack_h3_client_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('QPACK_H3_CLIENT_GATE=PASS' if v=='1 36 36 0 1 1 1 1364210512' else f'QPACK_H3_CLIENT_GATE=FAIL ({v})'); sys.exit(0 if v=='1 36 36 0 1 1 1 1364210512' else 1)"
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/cbor-msgpack-pure-gs/cbor_msgpack_pure_gs_gate.elf" ]; then
+  (cd "$ROOT/selfhost-pure-gs/integrations/cbor-msgpack-pure-gs" && sha256sum -c SHA256SUMS)
+  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/cbor-msgpack-pure-gs/cbor_msgpack_pure_gs_gate.elf'],input=struct.pack('<Q', 8192) + bytes(32768),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<8i',p.stdout,31744)); print('CBOR_MSGPACK_PURE_GS_GATE=PASS' if v=='1 32 32 0 1 1 1 1128419152' else f'CBOR_MSGPACK_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 32 32 0 1 1 1 1128419152' else 1)"
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/ssh2-pure-gs/ssh2_pure_gs_gate.elf" ]; then
+  (cd "$ROOT/selfhost-pure-gs/integrations/ssh2-pure-gs" && sha256sum -c SHA256SUMS)
+  python3 -c "import struct, subprocess, sys; p=subprocess.run(['env','-i','PATH=','$ROOT/selfhost-pure-gs/integrations/ssh2-pure-gs/ssh2_pure_gs_gate.elf'],input=struct.pack('<Q', 12288) + bytes(49152),capture_output=True,check=True); v=' '.join(str(x) for x in struct.unpack_from('<9i',p.stdout,40960)); print('SSH2_PURE_GS_GATE=PASS' if v=='1 20 20 0 0 72 1 1 1' else f'SSH2_PURE_GS_GATE=FAIL ({v})'); sys.exit(0 if v=='1 20 20 0 0 72 1 1 1' else 1)"
+fi
 if [ -x "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" ]; then
   env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" --selftest
 fi
