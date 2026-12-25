@@ -30,7 +30,7 @@ import {enumerateTypeScriptLexical,typeScriptSourceHash} from "./typescript-lexi
 import {captureTypeScriptDiagnostics} from "./typescript-diagnostics.mjs";
 import {performance} from "node:perf_hooks";
 import {installSyntaxCache,planSemanticReuse,exportTypeScriptDomain,restoreTypeScriptDomain} from "./typescript-cache.mjs";
-import {mergeOrderedRecordRuns} from "../ordered-records.mjs";
+import {mergeOrderedRecordRuns} from "../engine.mjs";
 import {createTypeDisplayCache} from "./typescript-types.mjs";
 import {fragmentRecords,fragmentBindingHash,lexicalPort} from "../fragment-snapshot.mjs";
 

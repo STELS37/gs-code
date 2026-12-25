@@ -8,7 +8,7 @@ import {isNativeType,isNativeInvocation,nativeRecordFields} from "./native-value
 import {nativeGraphSchema} from "./native-program-codec.mjs";
 import {mapNativeExpressionGraph,encodeNativeExpressionGraph,decodeNativeExpressionGraph,
   shareEncodedNativeExpressionGraph,shareNativeExpressionRoots,nativeExpressionObjectHash,nativeExpressionTransport,nativeExpressionGraphStats} from "./native-expression-graph.mjs";
-import {transitionSignature,isRingTransition} from "./evolution-chain.mjs";
+import {transitionSignature,isRingTransition} from "./evolution.mjs";
 import {createNativeVerifier,reuseEstablishedNativeContracts,verifyNativeRelationCertificate,interfaceConjuncts,normalizeNativeTotalObservation,semanticInterfaceView} from "./native-proof.mjs";
 import {nativeConstructiveResults} from "./native-constructive.mjs";
 

@@ -9,7 +9,7 @@ import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
 import {hashObject} from "../src/snapshot.mjs";
 import {openEvolutionStore,recordSchema,bundleSchema,writeEvolutionCatalog,readEvolutionCatalog} from "../src/evolution.mjs";
 import {createEvolutionInventory,verifyInventoryNode} from "../src/evolution.mjs";
-import {createCatalogPeer,createEvolutionPeerServer,pullEvolution,EvolutionSnapshotChanged} from "../src/evolution-exchange.mjs";
+import {createCatalogPeer,createEvolutionPeerServer,pullEvolution,EvolutionSnapshotChanged} from "../src/evolution.mjs";
 
 const entry=new URL("../src/mcp-stdio.mjs",import.meta.url).pathname;
 function workspace(t){

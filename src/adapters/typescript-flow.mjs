@@ -5,7 +5,7 @@ function _loadTs(){if(!_ts)_ts=_tsRequire("typescript");return _ts;}
 const ts=new Proxy({},{get(_t,p){const m=_loadTs(),v=m[p];return typeof v==="function"?v.bind(m):v;},has(_t,p){return p in _loadTs();},ownKeys(){return Reflect.ownKeys(_loadTs());},getOwnPropertyDescriptor(_t,p){return Object.getOwnPropertyDescriptor(_loadTs(),p);}});
 import {createFlowBuilder,flowPortId} from "../flow-model.mjs";
 import {digest} from "../snapshot.mjs";
-import {mergeOrderedRecordRuns} from "../ordered-records.mjs";
+import {mergeOrderedRecordRuns} from "../engine.mjs";
 
 // The same lexical port-layout rule is used for extraction and durable
 // rebinding; no checker or expression traversal is needed for the latter.

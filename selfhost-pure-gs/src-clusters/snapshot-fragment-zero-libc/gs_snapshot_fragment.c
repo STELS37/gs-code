@@ -251,6 +251,21 @@ static int validate_quality_sample(unsigned long cases, unsigned long errors) {
     return (cases > 0 && errors == 0) ? 1 : 0;
 }
 
+/* R7: Evolution chain step sequence check matching src/evolution-chain.mjs */
+static int validate_chain_seq(unsigned long len, unsigned long prev_seq, unsigned long next_seq) {
+    return (len > 0 && len <= 65536 && prev_seq < next_seq) ? 1 : 0;
+}
+
+/* R7: Zero-dep MCP frame header check matching src/zero-dep-mcp.mjs */
+static int validate_mcp_frame(unsigned long jsonrpc_ok, unsigned long body_len, unsigned long has_id_or_notif) {
+    return (jsonrpc_ok == 1 && body_len >= 2 && body_len <= 16777216 && has_id_or_notif == 1) ? 1 : 0;
+}
+
+/* R7: HTTP shape validation matching src/http-shapes.mjs */
+static int validate_http_shape(unsigned long method_id, unsigned long status_code, unsigned long max_body_ok) {
+    return (method_id >= 1 && method_id <= 7 && status_code >= 100 && status_code <= 599 && max_body_ok == 1) ? 1 : 0;
+}
+
 static void out_i64(long v) {
     if (v < 0) {
         out_str("-");
@@ -399,6 +414,24 @@ static int run_selftest(void) {
     CHK(validate_quality_sample(4, 0) == 1);
     CHK(validate_quality_sample(0, 0) == 0);
     CHK(validate_quality_sample(4, 1) == 0);
+
+    /* R7: chain-seq-ok (evolution-chain.mjs) */
+    CHK(validate_chain_seq(3, 1, 2) == 1);
+    CHK(validate_chain_seq(0, 1, 2) == 0);
+    CHK(validate_chain_seq(3, 2, 2) == 0);
+    CHK(validate_chain_seq(65537, 1, 2) == 0);
+
+    /* R7: mcp-frame-ok (zero-dep-mcp.mjs) */
+    CHK(validate_mcp_frame(1, 64, 1) == 1);
+    CHK(validate_mcp_frame(0, 64, 1) == 0);
+    CHK(validate_mcp_frame(1, 1, 1) == 0);
+    CHK(validate_mcp_frame(1, 64, 0) == 0);
+
+    /* R7: http-shape-ok (http-shapes.mjs) */
+    CHK(validate_http_shape(1, 200, 1) == 1);
+    CHK(validate_http_shape(0, 200, 1) == 0);
+    CHK(validate_http_shape(2, 99, 1) == 0);
+    CHK(validate_http_shape(2, 404, 0) == 0);
 
     #undef CHK
 
@@ -575,6 +608,27 @@ long gs_main(long argc, char **argv) {
         unsigned long c, e;
         if (!parse_u64_ok(argv[2], &c) || !parse_u64_ok(argv[3], &e)) return 2;
         if (!validate_quality_sample(c, e)) { out_str("INVALID\n"); return 1; }
+        out_str("OK\n");
+        return 0;
+    }
+    if (c_streq(cmd, "chain-seq-ok") && argc == 5) {
+        unsigned long l, p, n;
+        if (!parse_u64_ok(argv[2], &l) || !parse_u64_ok(argv[3], &p) || !parse_u64_ok(argv[4], &n)) return 2;
+        if (!validate_chain_seq(l, p, n)) { out_str("INVALID\n"); return 1; }
+        out_str("OK\n");
+        return 0;
+    }
+    if (c_streq(cmd, "mcp-frame-ok") && argc == 5) {
+        unsigned long j, bl, hn;
+        if (!parse_u64_ok(argv[2], &j) || !parse_u64_ok(argv[3], &bl) || !parse_u64_ok(argv[4], &hn)) return 2;
+        if (!validate_mcp_frame(j, bl, hn)) { out_str("INVALID\n"); return 1; }
+        out_str("OK\n");
+        return 0;
+    }
+    if (c_streq(cmd, "http-shape-ok") && argc == 5) {
+        unsigned long m, st, mb;
+        if (!parse_u64_ok(argv[2], &m) || !parse_u64_ok(argv[3], &st) || !parse_u64_ok(argv[4], &mb)) return 2;
+        if (!validate_http_shape(m, st, mb)) { out_str("INVALID\n"); return 1; }
         out_str("OK\n");
         return 0;
     }

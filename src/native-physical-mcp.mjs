@@ -1,9 +1,9 @@
 // Agent transport over the same physical effect graph and byte verifier.
 import {readFileSync} from "node:fs";
 import {z} from "./zero-dep-schema.mjs";
-import {serveZeroDepCompatStdio as serveStdio} from "./zero-dep-mcp.mjs";
-import {createGuidedMcpServer} from "./guided-mcp.mjs";
-import {registerEvolutionTools,openConfiguredEvolution} from "./evolution-mcp.mjs";
+import {serveZeroDepCompatStdio as serveStdio} from "./mcp-stdio.mjs";
+import {createGuidedMcpServer} from "./mcp-stdio.mjs";
+import {registerEvolutionTools,openConfiguredEvolution} from "./mcp-stdio.mjs";
 import {createMachineMemory,compileMachineMemoryAuthority,mps2An385} from "./native-machine-memory.mjs";
 import {machineTargets} from "./native-machine-domain.mjs";
 import {compileNativePhysical,describeNativePhysical,runNativePhysical} from "./native-physical.mjs";

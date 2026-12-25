@@ -1,9 +1,9 @@
 // Standard MCP transport for the native semantic edit session.
 import {readFileSync} from "node:fs";
-import {createGuidedMcpServer} from "./guided-mcp.mjs";
-import {registerEvolutionTools,openConfiguredEvolution} from "./evolution-mcp.mjs";
+import {createGuidedMcpServer} from "./mcp-stdio.mjs";
+import {registerEvolutionTools,openConfiguredEvolution} from "./mcp-stdio.mjs";
 import {contributionProposal,trialSelectionFields} from "./evolution.mjs";
-import {serveZeroDepCompatStdio as serveStdio} from "./zero-dep-mcp.mjs";
+import {serveZeroDepCompatStdio as serveStdio} from "./mcp-stdio.mjs";
 import {z} from "./zero-dep-schema.mjs";
 import {arithmeticProfileFields} from "./native-arithmetic-cost.mjs";
 import {createNativeEditSession} from "./native-edit-session.mjs";

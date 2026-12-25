@@ -11,7 +11,7 @@ import {compileNativeTask} from "../src/native-proof.mjs";
 import {nativeGraphSchema,exportNativeProgramGraph} from "../src/native-program-codec.mjs";
 import {nativeExpressionObjectHash,nativeExpressionGraphStats,encodeNativeExpressionGraph,
   shareEncodedNativeExpressionGraph} from "../src/native-expression-graph.mjs";
-import {relativeGoalTransitions,matchTransition,factorTransitions,transitionDepth} from "../src/evolution-chain.mjs";
+import {relativeGoalTransitions,matchTransition,factorTransitions,transitionDepth} from "../src/evolution.mjs";
 import {openEvolutionStore,writeEvolutionCatalog} from "../src/evolution.mjs";
 import {createNativeEditSession} from "../src/native-edit-session.mjs";
 

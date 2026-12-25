@@ -1,6 +1,11 @@
 #!/usr/bin/env node
-import {nativeValueType,encodeNativeValue} from "./native-values.mjs";
-import {readFileSync,writeFileSync} from "node:fs";
+import { nativeValueType, encodeNativeValue } from "./native-values.mjs";
+import { readFileSync, writeFileSync } from "node:fs";
+import { vision } from "./vision.mjs";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { hashObject } from "./snapshot.mjs";
+
 const [operation,input,...args]=process.argv.slice(2);
 const command=operation==="init"?"native-store-init":operation;
 const usage="Usage: gs-code native-submit <native-directory> <request.json|-> [--solver auto|native|z3] [--evolution-store directory] [--catalog directory] | native-converge <native-directory> [request.json|->] [--solver auto|native|z3] [--evolution-store directory] [--catalog directory] | native-http-linux <handler.gs> <entry> <executable> [--options <options.json>] | native-http-linux-check <handler.gs> <entry> <executable> [--options <options.json>] | native-relations-ir <model.gs-or-json> | native-relations-init <model.gs-or-json> <directory> <initial.json> | native-relations-checkpoint <model.gs-or-json> <directory> | native-app-ir <model.gs-or-json> | native-app-terminal <model.gs-or-json> <database> [--solver name] | native-app-desktop <model.gs-or-json> <database> [--solver name] | native-app-raster <model.gs-or-json> <database> <scene-id> <output.png> [--width N] [--height N] [--background RGB(A)] | native-app-checkpoint <model.gs-or-json> <directory> [--state-backend tree] | native-app-checkpoint-query <model.gs-or-json> <directory> <request.json> | native-app-init <model.gs-or-json> <database> [<state.json>] [--state-backend tree] [--proof-cache private-directory] [--solver auto|native|z3] | native-app-serve <model.gs-or-json> <database> <port> [--versioned] [--evolution-mapping mapping.json] [--state-backend tree] [--checkpoint-token token.json] [--proof-cache private-directory] [--solver auto|native|z3] | native-state-check <model.gs-or-json> [--proof-cache private-directory] [--solver auto|native|z3] | native-state-run <model.gs-or-json> <state.json> <operation> <arguments.json> | native-state-init <model.gs-or-json> <directory-or-database> [<state.json>] [--state-backend tree] | native-state-evolve <target-model> <source-model> <source-store> <destination> [--mapping mapping.json] [--preview] [--source-state-backend tree] [--state-backend tree|native] [--expected-revision n] [--expected-state-hash hash] [--solver auto|native|z3] | native-state-migrate <model.gs-or-json> <source-store> <destination-directory> [--state-backend tree] | native-state-checkpoint <model.gs-or-json> <directory> [--state-backend tree] | native-state-prune <model.gs-or-json> <directory> <first-retained-revision> | native-state-status <model.gs-or-json> <database> [--state-backend tree] | native-state-preview <model.gs-or-json> <database> <request.json> [--state-backend tree] | native-state-apply <model.gs-or-json> <database> <request.json> [--state-backend tree] | native-store-init <directory-or-database> [<source.gs-or-json> [--graph|--ir]] | native-store-init <native-directory> --selfhost | native-store-migrate <source-store> <destination-directory> | native-store-export <database> [revision] | native-store-export <database> --modules [source.gs [revision [base-revision]]] (or --modules [revision]) | native-store-stats <database> | native-store-storage <directory> | native-store-compact <directory> | native-ir <source.gs> [--graph] | native-certificate <source.gs> <function> | native-certificate-check <source.gs> <function> <certificate.json> [--refutation-kernel host|gs-wasm] | native-relation-certificate-check <before.gs> <after.gs> <bundle.json> [--refutation-kernel host|gs-wasm] | native-source-view <source.gs> [profile.json] | native-source-import <localized.gs> [profile.json] | native-source-switch <localized.gs> <current-profile.json> <next-profile.json> | native-source-translation <source.gs> <profile.json> [response.json] | native-source-knowledge [request.json] | native-render <program.json> | native-physical-batch-plan <model.gs-or-json> <request.json> | native-physical-batch-check <model.gs-or-json> <request.json> | native-physical-batch-run <model.gs-or-json> <request.json> | native-physical-ir <model.gs-or-json> [--memory map.json] | native-physical <model.gs-or-json> [--baseline] [--target target] [--memory map.json] | native-physical-emit <model.gs-or-json> <raw.bin> [--baseline] [--target target] [--memory map.json] | native-physical-check <model.gs-or-json> <raw.bin> [--target target] [--memory map.json] | native-physical-run <model.gs-or-json> <request.json> [--memory map.json] | native-machine <source.gs> <function> [--target x86_64-sysv|armv7m-thumb] [--proof-cache private-directory] | native-emit-thumb <source.gs> <function> [--proof-cache private-directory] | native-emit-x86 <source.gs> <function> [--proof-cache private-directory] | native-machine-region-check <source.gs> <function> <raw.bin> | native-machine-check <source.gs> <function> <raw.bin> <32|64> <signed|unsigned> [--target x86_64-sysv|armv7m-thumb] [--proof-cache private-directory] | native-linux <source.gs> <function> <executable> [--isolate] [--proof-cache private-directory] | native-linux-check <source.gs> <function> <executable> [--isolate] [--proof-cache private-directory] | native-deployment <directory> <trust.json> <status|check|activate|recover|recover-last|run> [request.json] | native-linux-sign <source.gs> <function> <executable> <signing.json> <envelope.json> | native-linux-signature-check <source.gs> <function> <executable> <envelope.json> <trust.json> | native-linux-frontend <executable> [--module|--compiler|--observe|--region|--unified|--command] [--isolate] | native-linux-frontend-check <executable> [--module|--compiler|--observe|--region|--unified|--command] [--isolate] | native-firmware <source.gs> <invocations.json> <image.bin> [--test-exit] [--proof-cache private-directory] | native-firmware-check <source.gs> <invocations.json> <image.bin> <manifest.json> [--proof-cache private-directory] | native-emit-js <source.gs> [other.gs ...] | native-optimization <source.gs> [other.gs ...] | native-check-ir <program.json> [--proof-cache private-directory] [--solver auto|native|z3] | native-check <source.gs> [--proof-cache private-directory] [--solver auto|native|z3] | native-repair <source.gs|-> <goal>... [--source | --output <new.gs>] [--evolution-store <directory>] | native-diagnose <source.gs|-> [--cursor N] [--autofix] [--verify] [--repair] [--first-error] [--with dep.gs ...] [--solver auto|native|z3] | native-outline <source.gs|-> [--with dep.gs ...] | native-slice <source.gs|-> --target <fn> [--depth N] [--no-callers] [--with dep.gs ...] | native-run <source.gs> <function> <arguments.json> [--workers auto|N] | providers | analyze <manifest-or-tsconfig> | impact <manifest-or-tsconfig> <file> [...] | context <manifest-or-tsconfig> <file> [line] [column] | flow <manifest-or-tsconfig> <file> <symbol> | trace-flow <manifest-or-tsconfig> <port-id> [forward|backward] | compare <before.json> <after.json> | test-catalog <snapshot.json> <coverage.json> | test-plan <before.json> <after.json> <catalog.json> [baseline-catalog.json] | plan <contract.json> | request <contract.json> | assess-contract <before.json> <after.json> <contract.json> <baseline-observations.json> <candidate-observations.json> <before-bindings.json> [after-bindings.json] | verify-contract <before.json> <after.json> <contract.json> <baseline-observations.json> <candidate-observations.json> | verify <before.json> <after.json> <oracle.json> <baseline-observations.json> <candidate-observations.json>";
@@ -10,7 +15,7 @@ try {
   if(operation==="init"&&!input)throw new Error("Expected init <project-directory>");
   if(command==="guide"&&input==="connect"){
     if(args.length!==1)throw new Error("Expected guide connect <project-directory>");
-    const {nativeAgentConnection}=await import("./agent-guide.mjs");
+    const {nativeAgentConnection}=await import("./cli.mjs");
     console.log(JSON.stringify(nativeAgentConnection(args[0]),null,2));process.exit(0);
   }
   if(command==="guide"&&input==="selfhost"){
@@ -19,13 +24,13 @@ try {
     const selection=args.length?JSON.parse(args[0].trimStart().startsWith("{")?args[0]:readFileSync(args[0],"utf8")):{};
     let intentContext;
     if(selection.includeIntent===true){
-      const {openConfiguredEvolution}=await import("./evolution-mcp.mjs");
+      const {openConfiguredEvolution}=await import("./mcp-stdio.mjs");
       intentContext=(await openConfiguredEvolution())?.intentContext;
     }
     console.log(JSON.stringify(await describeSelfhost(selection,{intentContext}),null,2));process.exit(0);
   }
   if(command==="guide"&&args.length===0){
-    const {ecosystemGuide,guideTopics}=await import("./agent-guide.mjs");
+    const {ecosystemGuide,guideTopics}=await import("./cli.mjs");
     if(input&&!guideTopics.includes(input))throw new Error("Unknown GS guide topic");
     console.log(JSON.stringify(ecosystemGuide({topic:input??"all"}),null,2));process.exit(0);
   }
@@ -36,7 +41,7 @@ try {
     const {execFileSync}=await import("node:child_process");
     const {fileURLToPath}=await import("node:url");
     const {openEvolutionStore,readEvolutionCatalog,writeEvolutionCatalog}=await import("./evolution.mjs");
-    const {createEvolutionPeerServer}=await import("./evolution-exchange.mjs");
+    const {createEvolutionPeerServer}=await import("./evolution.mjs");
     const evolutionUsage="evolution <store> contribute <request.json> | trial <request.json> | propose <request.json> | experiment <request.json> | verify <experiment-id> [--fresh] | observe <request.json> | intent <request.json> | review <request.json> | retain [--apply] | context <request.json> | find [query.json] | research [query.json] | agenda [query.json] | quality [query.json] | advance [query.json] | related <request.json> | compare <request.json> | get <id> | export <proposal-id> | import <bundle.json> [--recall <record-id> ...] | catalog-import <directory> | catalog-export <record-id> <directory> | knowledge-publish <directory> | catalog-check <directory> | sync <peer-directory-or-url> [--knowledge] [--mirror directory] | peer-serve <catalog-directory> [port] [host]";
     if(input==="--help"||!input){console.log(evolutionUsage);process.exit(0);}
     const sfElf=fileURLToPath(new URL("../selfhost-pure-gs/src-clusters/snapshot-fragment-zero-libc/gs_snapshot_fragment.elf",import.meta.url));
@@ -404,7 +409,7 @@ try {
     const store=openNativeStore(input);let session;
     try{
       if(typeof store.agentMemory!=="function")throw new Error("Automatic collaboration requires a native directory store");
-      const {openConfiguredEvolution}=await import("./evolution-mcp.mjs");
+      const {openConfiguredEvolution}=await import("./mcp-stdio.mjs");
       const research=await openConfiguredEvolution(researchOptions);
       session=await createNativeEditSession({store,solver,research});
       result=await (command==="native-submit"?session.submit(request):session.converge(request));
@@ -440,7 +445,7 @@ try {
           result=store.initialize(program,store.moduleLayout?{moduleLayout}:undefined);
         }
         if(operation==="init"){
-          const {nativeAgentConnection}=await import("./agent-guide.mjs");
+          const {nativeAgentConnection}=await import("./cli.mjs");
           result=nativeAgentConnection(input);
         }
       }else if(command==="native-store-stats")result=store.stats();
@@ -1132,3 +1137,439 @@ try {
   }else console.log(JSON.stringify(result,null,2));
   if(diagnostics.some(d=>d.category==="Error")) process.exitCode=2;
 } catch(e) {console.error(e.message);process.exitCode=1;}
+
+// --- merged from src/agent-guide.mjs (R7) ---
+// The same machine-readable entry point is available from every transport.
+// Workflow descriptions are semantic routes; tool availability is derived
+// from actual registration, not a second hand-maintained API inventory.
+const version=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8")).version;
+const routes=[
+  {id:"native",goal:"Author, verify and evolve native GS functions",start:["--native-graph","examples/native-wallet.gs"],workflow:[
+    {tool:"gs_native_context",purpose:"Discover the current revision and select only relevant committed functions, contracts and dependency graphs; request source transport for compact GS declarations with automatic DAG fallback, or sourceView for typed localized fragments and a compact reversible selection profile",example:{limit:0,transport:"source"}},
+    {tool:"gs_native_source_translation",purpose:"Translate typed identifiers without changing canonical code. With sharedKnowledge:true, the exact-revision plan includes reusable local labels; return these plus newly translated labels, then reuse the checked sourceView. Admitted labels become shared presentation knowledge.",example:{expectedRevision:0,sourceView:{locale:"ru"},sharedKnowledge:true}},
+    {tool:"gs_native_source_knowledge",purpose:"Inspect or review reusable local translations by descriptor key; explicit review can deactivate or restore a label without changing program identity.",example:{request:{op:"describe"}}},
+    {tool:"gs_native_status",purpose:"Inspect verification evidence and pending previews when needed",example:{limit:0}},
+    {tool:"gs_native_repair",example:{expectedRevision:0,goals:[{function:"fee",result:"before.result+1",forward:true}],brief:true},purpose:"For a selected function, provide only its desired result expression in goals:[{function,result,when?,forward?}] (combine separate guarded observations without writing a conditional implementation), or state exact textual results or relations (for example limit when high>=0: result>=0 && result<=high); reuse portable identities, isolate integer equations, solve fixed-shape component relations, intersect guarded bounds and construct feasible alternatives before searching new source sites; infer constructive component width from the unresolved result goals, preserve satisfied dependent declarations and refine only unmet observations; independently verify every candidate"},
+    {tool:"gs_native_preview",purpose:"Submit only a GS source delta against the revision: existing function = expression; and new fn declarations. Exact result contracts can define functions without repeating their bodies or uniquely determined result types; use sum(xs,fn(v)=>v*rate), count/all/any/filter_ints or input-first fold steps for inferred types and lexical captures; omit unused trailing step parameters. Independent total integer reductions in ints(...) and integer/Boolean reductions in record(name:expression,...) share source traversal automatically; record(name:type,...) defines a structural product, result.field selects a field, and fixed products may be defined by relations on their components. Use seq(T) for a homogeneous collection of any native type, seq(T,values...) for construction, map(xs,fn(v)=>expression) for inferred result elements, filter(xs,fn(v)=>predicate) for stable selection, and ordinary fold/reductions for typed elements; seq(int) shares the ints ABI. Inline goals remain independent; the same canonical proofs and handoffs apply."},
+    {tool:"gs_native_accept",purpose:"Apply the selected verified preview to its exact revision"},
+    {tool:"gs_native_export",purpose:"Reuse canonical IR, proof evidence or executable code; format modules projects a revision into its original module layout using registeredModule or moduleSources and moduleBaseRevision; use format linux-executable for standalone Linux x86-64 ELF bytes (scalar proof or dynamic-region replay); optionally use a calibrated arithmeticProfile and tune:true to measure exact arithmetic plans, forecast payback with expectedCalls, or allocate timingBudgetMs across timingWorkload"},
+    {tool:"gs_native_run",purpose:"Evaluate exact functions and ordered requests; reuseResults:true retains exact computations across accepted code and input revisions; initialize a sequence array with sequenceParameter or independent named arrays or typed {type,values} sequence sources with sequenceBindings:{parameter:source} (including dotted typed record paths), then supply baseSequenceRevision and atomic sparse source deltas (splices or {valueDelta:recursivePatch}); observed dependencies, proved ordered composition and exact successful incoming-state transitions over original or derived immutable blocks use the same resource table; optional workers requests verified ordered affine-fold synthesis for a single function"}
+  ],docs:"docs/ARCHITECTURE.md#independent-task-intent"},
+  {id:"physical",goal:"Synthesize and verify machine code with physical memory and observable device effects",start:["--native-physical","examples/native-physical.gs"],workflow:[
+    {tool:"gs_physical_describe",purpose:"Discover canonical physical words, bounded index domains, object lifetimes, verified storage placement, SSA dependencies and ordered observable effects"},
+    {tool:"gs_physical_compile",purpose:"Compare verified memory and register allocation candidates for the discovered machine targets"},
+    {tool:"gs_physical_check",purpose:"Verify actual executable bytes independently of the emitter"},
+    {tool:"gs_physical_run",purpose:"Evaluate exact word and effect semantics against explicit initial words and observable input values"},
+    {tool:"gs_physical_batch_plan",purpose:"Derive independent invocation waves and conflict components from actual machine memory effects"},
+    {tool:"gs_physical_batch_check",purpose:"Verify a candidate parallel schedule against the ordered source invocations"},
+    {tool:"gs_physical_batch_run",purpose:"Evaluate the certified schedule or execute it on a hosted native worker team"}
+  ],docs:"docs/ARCHITECTURE.md#physical-memory-effect-graph"},
+  {id:"tensor",goal:"Execute and optimize native tensor graphs for AI workloads",start:["--native-tensor","examples/native-tensor-transformer.gs"],workflow:[
+    {tool:"gs_tensor_describe",purpose:"Discover the canonical tensor graph, inferred shapes and selected execution plan"},
+    {tool:"gs_tensor_placement_profile",purpose:"Measure eligible exact local CPU/WASM kernels and transfer costs on representative dense bindings"},
+    {tool:"gs_tensor_run",purpose:"Evaluate explicit inputs with the reference, optimized, or measured local device placement plan"},
+    {tool:"gs_tensor_batch",purpose:"Compare whole-graph execution, placement, fusion and exact reuse on distinct calibration and validation batches; execute using retained local timing evidence",example:{request:{op:"describe"}}},
+    {tool:"gs_tensor_compare",purpose:"Compare exact concrete outputs and logical working-buffer cost"},
+    {tool:"gs_tensor_pack",purpose:"Explicitly convert a matrix binding to compact FP16, BF16, INT8 or INT4 storage and measure its conversion error"},
+    {tool:"gs_tensor_calibrate",purpose:"Select the smallest representation that meets declared output error budgets on supplied calibration cases"},
+    {tool:"gs_tensor_kv",purpose:"Manage shared resident key/value pages, fork context and perform atomic decode steps"},
+    {tool:"gs_tensor_kv_attention",purpose:"Evaluate grouped-query attention over a resident context without copying the full history"},
+    {tool:"gs_tensor_decoder",purpose:"Load immutable Transformer parameters, execute new hidden rows only, and fork shared resident decoder contexts"}
+  ],docs:"docs/ARCHITECTURE.md#native-tensor-computation"},
+  {id:"language",goal:"Run pretrained language models on shared resident weights and token contexts",start:["--native-llama2c","<checkpoint.bin>","--tokenizer","<tokenizer.bin>"],workflow:[
+    {tool:"gs_language_model",purpose:"Discover a loaded model, tokenize and detokenize, open, advance, fork and release resident token contexts",example:{request:{op:"describe"}}},
+    {tool:"gs_language_generate",purpose:"Generate greedy text with exact common token prefix reuse; reusePrefix:false enables a cold comparison",example:{prompt:"Once upon a time",maxNewTokens:16}},
+    {tool:"gs_language_model",purpose:"Inspect or release retained token checkpoints and logit payload",example:{request:{op:"prefix-cache"}}}
+  ],docs:"docs/ARCHITECTURE.md#pretrained-language-model-execution"},
+  {id:"language-gguf",goal:"Serve original GGUF hybrid models through shared dynamic execution waves",start:["--native-gguf","<model.gguf>"],workflow:[
+    {tool:"gs_language_model",purpose:"Discover the resident model and wave admission counters; open, step, fork and release independent token contexts",example:{request:{op:"describe"}}},
+    {tool:"gs_language_generate",purpose:"Generate from model-specific token IDs; concurrent compatible requests are automatically grouped",example:{promptTokens:[760,6511,314,9338,369],maxNewTokens:16}},
+    {tool:"gs_language_model",purpose:"Inspect measured shared execution without attributing the same weight reads to each request",example:{request:{op:"dispatch"}}}
+  ],docs:"docs/ARCHITECTURE.md#dynamic-language-dispatch"},
+  {id:"state",goal:"Build transactional stateful applications",start:["--native-state","examples/native-ledger-state.gs","--state-store","<directory-or-database>"],workflow:[
+    {tool:"gs_state_describe",purpose:"Discover the typed state, operation effects and proof coverage"},
+    {tool:"gs_state_check",purpose:"Verify declared transition guarantees"},
+    {tool:"gs_state_snapshot",purpose:"Acquire the exact current revision"},
+    {tool:"gs_state_preview",purpose:"Evaluate an operation and its declared constraints without committing"},
+    {tool:"gs_state_apply",purpose:"Commit the selected operation"}
+  ],docs:"docs/ARCHITECTURE.md"},
+  {id:"relations",goal:"Develop typed relational and incremental data systems",start:["--native-relations","examples/native-logistics-relations.gs"],workflow:[
+    {tool:"gs_relations_describe",purpose:"Discover typed relations, keys and dependencies",example:{includeModel:true}},
+    {tool:"gs_relations_query",purpose:"Read only the necessary relation or key"},
+    {tool:"gs_relations_preview",purpose:"Compute exact derived changes without committing"},
+    {tool:"gs_relations_apply",purpose:"Commit the base mutations atomically"}
+  ],docs:"docs/ARCHITECTURE.md"},
+  {id:"interop",goal:"Understand and safely change existing software",start:["--manifest","examples/wallet/gs-code.json"],workflow:[
+    {tool:"gs_status",purpose:"Acquire a pinned semantic snapshot",example:{}},
+    {tool:"gs_find",purpose:"Locate declarations and relevant dependency context"},
+    {tool:"gs_migration_plan",purpose:"Classify closed, exact TypeScript and Python functions using the pinned semantic graph"},
+    {tool:"gs_migration_preview",purpose:"Translate a supported pinned declaration into canonical native GS without editing source"},
+    {tool:"gs_migration_verify",purpose:"Compare original TypeScript or Python, exact GS interpretation and compiled output on independent cases"},
+    {tool:"gs_refresh",purpose:"Analyze the actual edited sources"},
+    {tool:"gs_test_plan",purpose:"Prioritize test cases from semantic impact"},
+    {tool:"gs_verify",purpose:"Compare independent execution observations"}
+  ],docs:"docs/generated/index.md"},
+  {id:"research",goal:"Discover, reproduce and share improvements",start:["--evolution-store","<research-directory>","--catalog","evolution/catalog"],workflow:[
+    {tool:"gs_evolution_sync",purpose:"Pull only missing published research identities; scope knowledge exchanges standalone mathematical rules"},
+    {tool:"gs_evolution_publish_knowledge",purpose:"Publish learned mathematical identities without source program or experiment records"},
+    {tool:"gs_evolution_agenda",purpose:"Choose unfinished research from actual evidence; optional economics compares local verification cost against an explicit case value and soft budget",example:{limit:4}},
+    {tool:"gs_evolution_quality",purpose:"Detect evidence disagreements and reconsider advisory conclusions and alternative objectives",example:{limit:4}},
+    {tool:"gs_evolution_advance",purpose:"Independently verify one candidate or reuse its exact evidence; optional economics selects measured-payback work or an unmeasured exploration",example:{}},
+    {tool:"gs_evolution_research",purpose:"Identify real recurring engineering difficulties",example:{currentOnly:true}},
+    {tool:"gs_evolution_related",purpose:"Reuse prior exact-task and related mathematical research"},
+    {tool:"gs_evolution_trial",purpose:"Reproduce a repair signal or mathematical task with actual alternative search configurations"},
+    {tool:"gs_evolution_contribute",purpose:"Record a hypothesis and optionally a native experiment with independent verification"},
+    {tool:"gs_evolution_compare",purpose:"Compare established alternatives across explicit objectives"},
+    {tool:"gs_evolution_export",purpose:"Create a portable contribution bundle"},
+    {tool:"gs_evolution_import",purpose:"Merge evidence received from any peer or mirror"}
+  ],docs:"docs/EVOLUTION.md"}
+];
+export const guideTopics=Object.freeze(["all","start","develop","contribute",...routes.map(r=>r.id),"selfhost"]);
+const selfDescription={tool:"gs_code_guide",request:{topic:"selfhost"},
+  cli:["node","src/cli.mjs","guide","selfhost"],
+  select:{module:"affine",detail:"contracts",verify:true,includeIntent:true},
+  intent:{query:"gs_evolution_context",record:"gs_evolution_intent",execute:"gs_evolution_trial",review:"gs_evolution_review",retain:"gs_evolution_retain",recall:"gs_evolution_import",quality:"gs_evolution_quality",component:"gs-code/selfhost/<module>",
+    scope:"Advisory goals and rationale with transitive semantic scope, independent evidence, explicit supersession and reversible local review."},
+  source:"Current compiled GS programs, source-owned target registry and optional native proof replay"};
+const nativeContribution={tool:"gs_native_contribute",purpose:"Turn a pending native preview into a locally recorded, independently verified research contribution by ID; no program copy through the model"};
+const portability={
+  protocol:"gs-code/evolution-bundle-v1",
+  synchronization:"gs-code/evolution-peer-v1: canonical radix Merkle reconciliation, content-addressed portable records, local validation and independent evidence replay. Scope knowledge exchanges independently checked abstract learned transformations without source-program dependencies.",
+  programFormats:["gs-code/native-v0","gs-code/native-v1","gs-code/native-program-dag-v1"],
+  linuxExecutable:{format:"gs-code/native-linux-executable-v1",source:"src/selfhost/elf.gs",
+    target:"linux-x86_64-elf",encoding:"signed-i64-le stdin arguments and stdout result",runtime:"Linux read/write/exit syscalls; no interpreter or libc",
+    compile:["node","src/cli.mjs","native-linux","examples/native-machine.gs","cross","program"],
+    verify:["node","src/cli.mjs","native-linux-check","examples/native-machine.gs","cross","program"],
+    export:{tool:"gs_native_export",format:"linux-executable",function:"cross"},
+    selfhost:{source:"src/selfhost/x86-codegen.gs",adapter:"src/native-machine-selfhost.mjs",
+      cli:"--selfhost",exportOption:{selfhost:true},
+      execution:"Native x86-64 arithmetic and decision DAG instruction selection, last-use registers, reusable private stack, compact branches, exact quotient/residue tails, admission and ELF assembly",
+      evidence:"Independent scalar machine and ELF verification",
+      test:["node","--test","test/native-machine-selfhost.test.mjs"]},
+    isolation:{cli:"--isolate",exportOption:{isolate:true},evidence:"independently decoded Linux seccomp-BPF entry and effect filter"},
+    cryptography:{source:"src/selfhost/sha256.gs",adapter:"src/native-crypto.mjs",seed:"scripts/legacy-archive/generated/native-sha256.mjs",
+      wordPrimitives:["u32","u32_add","u32_sub","u32_mul","u32_mul_hi","u32_and","u32_or","u32_xor","u32_shl","u32_shr","u32_rotl","u32_rotr","u32_rotl_pair"],
+      wordSemantics:"Unsigned modulo 2^32 projections of exact GS integers; shift and rotation counts modulo 32; u32_mul_hi returns the high word of the full unsigned product; u32_rotl_pair(lo,hi,count) returns the low word of a 64-bit rotate with count modulo 64.",
+      functions:["createNativeSha256","nativeSha256","createNativeHmacSha256","nativeHmacSha256","nativeHkdfSha256",
+        "createNativeSha3","nativeSha3","createNativeShake","nativeShake","nativeAes256GcmSeal","nativeAes256GcmOpen"],
+      sponge:{source:"src/selfhost/keccak.gs",profiles:["SHA3-224","SHA3-256","SHA3-384","SHA3-512","SHAKE128","SHAKE256"],
+        xof:"createNativeShake(bits).update(bytes).read(length); repeat read for successive output"},
+      polynomial:{source:"src/selfhost/mlkem-polynomial.gs",degree:256,modulus:3329,
+        functions:["nativeMlKemNtt","nativeMlKemInverseNtt","nativeMlKemMultiplyNtts","nativeMlKemPolynomialMultiply"],
+        evidence:"Exhaustive canonical product-domain reduction; independent NTT and ring products."},
+      kem:{profiles:[512,768,1024],
+        functions:["nativeMlKemKeyGen","nativeMlKemKeyGenFromSeed","nativeMlKemEncapsulate","nativeMlKemEncapsulateFromSeed","nativeMlKemDecapsulate"],
+        evidence:"FIPS 203 full protocol with byte-exact independent OpenSSL public-key/ciphertext/shared-secret comparisons for all profiles; GS arithmetic and hashes, host composition and entropy."},
+      signaturePolynomial:{source:"src/selfhost/mldsa-polynomial.gs",degree:256,modulus:8380417,
+        functions:["nativeMlDsaNtt","nativeMlDsaInverseNtt","nativeMlDsaMultiplyNtts","nativeMlDsaPolynomialMultiply"],
+        evidence:"FIPS 204 root ordering, independent polynomial products, exhaustive rounding, and native isolated x86 ELF."},
+      signatures:{profiles:[44,65,87],
+        functions:["nativeMlDsaKeyGen","nativeMlDsaKeyGenFromSeed","nativeMlDsaSign","nativeMlDsaSignFromRandomness","nativeMlDsaVerify"],
+        context:"Pure ML-DSA, optional byte context up to 255 bytes; default signing uses host entropy.",
+        evidence:"Byte-exact OpenSSL public keys and deterministic signatures for all profiles, both verification directions; GS arithmetic and SHAKE; host protocol composition and sampling."},
+      fieldDot:{entries:["mlkem_dot","mldsa_dot"],evidence:"One owned packed row per call; shared host ABI and no intermediate product transport."},
+      hardware:{source:"src/selfhost/x86-crypto.gs",adapter:"src/native-record-crypto-machine.mjs",
+        entries:[{source:"src/selfhost/sha256.gs",function:"sha256_chain",headerWords:96,blockWords:16,instructions:["SHA256RNDS2","SHA256MSG1","SHA256MSG2"]},
+          {source:"src/selfhost/aes-gcm.gs",function:"aes256_ctr_expanded",headerWords:104,blockWords:4,instructions:["AESENC","AESENCLAST"]},
+          {source:"src/selfhost/aes-gcm.gs",functions:["aes256_gcm_seal","aes256_gcm_open","aes256_gcm_record"],headerWords:104,blockWords:4,
+            instructions:["AESKEYGENASSIST","AESENC","AESENCLAST","PCLMULQDQ"],dynamicExtent:true,
+            authentication:"Open authenticates before any CTR decryption stores."}],
+        regionOptions:{kind:"u32",recordExtent:112,cryptoAcceleration:"auto"},
+        gcmRegionOptions:{kind:"u32",entryDomains:{ab:[0,4096],db:[0,4096],an:[0,65536],dn:[0,65536]},cryptoAcceleration:"auto"},
+        geometry:"SHA chaining and expanded AES CTR use recordExtent = headerWords + blockWords * fullBlockCount. Full GCM uses the existing variable region, four public scalars ab/db (block counts) and an/dn (byte lengths), with partial tails; ordinary scalar semantics outside the accelerated box.",
+        evidence:"Exact source closure identity, GS-owned instruction templates, CPUID scalar fallback, independent entry decoding, canonical replay, whole-region and standard-provider differential tests; not independent ISA equivalence proof.",
+        test:["node","--test","test/native-machine-linux-regions.test.mjs"]},
+      resident:{open:"openNativeResidentAes256Gcm",adapter:"src/native-deployment.mjs",methods:["seal","open","close","abort"],evidence:"One verified process, one native combined seal/open entry, shared byte framing, canonical CPU fallback.",
+        sha256:{open:"openNativeResidentSha256",entry:"sha256_protocol",methods:["sha256","hmac","hkdf","close","abort"],
+          evidence:"Source-owned padding, key normalization and HKDF expansion; shared internal SHA-NI routine; checked output span without intermediate host transfers."},
+        mlkem:{open:"openNativeResidentMlKem",entry:"kem_protocol",source:"src/selfhost/mlkem-protocol.gs",
+          composed:"createNativeComposedMlKem",methods:["keyGenFromSeed","keyGen","encapsulateFromSeed","encapsulate","decapsulate","close"]},
+        mldsa:{open:"openNativeResidentMlDsa",entry:"dsa_protocol",source:"src/selfhost/mldsa-protocol.gs",
+          composed:"createNativeComposedMlDsa",methods:["keyGenFromSeed","keyGen","signFromRandomness","sign","verify","close"]},
+        latticeEvidence:"All six standard profiles execute whole source-owned transactions; shared packed FIPS 202 sponge, bit codec and rejection sampler; retained ML-DSA matrix; native ELF and composed WASM output agree with independent OpenSSL. Host supplies entropy and byte transport.",
+        nativeOptions:{memoryChecks:"admitted",vectorization:"auto"},vectorizationModes:["scalar","avx2","auto"]},
+      binaryStoreOption:{cryptoBackend:"gs"},targets:["record-buffer","linux-x86_64-elf"],
+      evidence:"Reproducible GS kernels, standard known-answer and differential tests, word identities via bit-vector proof, existing encrypted-format interoperability. Host framing and public-key providers remain transitional.",
+      test:["node","--test","test/native-crypto.test.mjs","test/native-aes-gcm.test.mjs","test/native-crypto-pq.test.mjs"]},
+    deployment:{adapter:"src/native-deployment.mjs",state:"src/selfhost/deployment-state.gs",
+      sign:["node","src/cli.mjs","native-linux-sign","program.gs","f","program","signing.json","envelope.json"],
+      verify:["node","src/cli.mjs","native-linux-signature-check","program.gs","f","program","envelope.json","trust.json"],
+      store:["node","src/cli.mjs","native-deployment","directory","trust.json","status"],
+      actions:["status","check","activate","recover","recover-last","run"],
+      signatures:["Ed25519","ML-DSA-65"],
+      gsSignatureBackend:{trustOption:{signatureBackend:"gs"},signer:"createNativeMlDsaReleaseSigner(seed)",
+        cliKey:{algorithm:"ml-dsa-65",seedFile:"seed.bin"},evidence:"Same SPKI identity and DSSE envelope; hybrid host/GS compatibility."},
+      effects:"Owner-bound file and HTTP byte ports share compiler effect authority; activation uses the native journal and immutable binary store.",
+      resident:{open:"openNativeActiveResidentDeployment(store)",identity:"Pinned verified release/generation/imageHash on every response; reopen to select a newer release."},
+      evidence:"Verified source, machine bytes and signed release context; proven monotone release state; local durable activation."},
+    regions:{format:"gs-code/native-linux-regions-v1",source:"src/selfhost/elf-record.gs",
+      encoding:"u64-le region counts, scalar words, packed u8/u16/s32/u32 payloads; UTF-16 text uses u16",
+      options:"--region-options options.json or MCP regionOptions",
+      resident:{option:{resident:{capacityBytes:131488}},open:"openNativeResidentExecution(program,name,image,{verification:{regionOptions}})",
+        input:"Repeated original record frames; EOF only between headers.",
+        output:"u64-le status, u64-le payload bytes, exact payload; status 3 has no payload and permits the next frame.",
+        evidence:"One mapping, independent protocol decoder, bounded frame admission, used-region and stack-frame clearing; optional owner-selected request timeout."},
+      vectorization:{source:"src/selfhost/x86-vector.gs",compiler:"src/native-record-vector-machine.mjs",
+        options:{memoryChecks:"admitted",vectorization:"auto",minimumRecords:0,loopFusion:true},modes:["scalar","avx2","auto"],
+        evidence:"Closed word and Boolean graph; normalized affine span and dependence proofs; masked tails and shared entry CPU capability. Whole-graph version forwarding, final-only stores, register-carried round clocks, last-round elimination and exact modular translation folding. Finite-word affine binary power, certified clock-polynomial sums, shared/static coupled matrix power, finite polynomial-function composition and universal period certificates, lifted binomial closure, independent bitwise truth tables; original ordered fallback for other shapes.",
+        recurrence:"src/native-word-recurrence.mjs",
+        portablePolynomial:{source:"src/selfhost/word-polynomial.gs",seed:"scripts/legacy-archive/generated/native-word-polynomial.mjs",
+          entry:"wp_transform",bulk:"applyWordPolynomialFunction",
+          evidence:"GS-owned finite differences, canonical quotient, exact composition and power, shared operator applied to lane regions; portable WASM and isolated native Linux parity."},
+        timing:{benchmark:"benchmarkNativeResidentRecord",replay:"replayNativeResidentRecordTiming",module:"src/native-deployment.mjs",
+          selection:"Two public calibration corpora, complete scalar result parity, distinct vector widths and fused/unfused routes, common confirmed paired ranking, measured cost and break-even; optional timingReceipt on resident PQ constructors."}},
+      outputSpan:{kind:"u32",option:{outputSpan:{statusWord:0,successValue:1,startWord:1,lengthWord:2}},
+        units:"Unsigned byte offsets and lengths relative to the first owned region; write directly from the checked span."},
+      lexical:["node","src/cli.mjs","native-linux","src/selfhost/lexical.gs","lexical_trace","gs-lexer"],
+      evidence:"Independent entry protocol decoding and exact canonical record-lowering replay",
+      expressionFrontend:{source:"src/selfhost/frontend.gs",adapter:"src/native-parser-graph.mjs",
+        format:"gs-code/native-linux-frontend-v1",
+        compile:["node","src/cli.mjs","native-linux-frontend","gs-frontend"],
+        verify:["node","src/cli.mjs","native-linux-frontend-check","gs-frontend"],
+        entries:["frontend_tokens","pg_parse"],diagnosticEntries:["lexical_trace_units","pg_tokens","pg_parse"],
+        sourceCompiler:{source:"src/selfhost/source-link.gs",mode:"compiler",
+          compile:["node","src/cli.mjs","native-linux-frontend","gs-compiler","--compiler"],
+          verify:["node","src/cli.mjs","native-linux-frontend-check","gs-compiler","--compiler"],
+          input:"u64-le UTF-16 unit count and declaration ordinal, then s32-le units",
+          output:"raw candidate x86-64 scalar kernel with typed conditions, lexical let and match bindings, call specialization, local typed sequence and structural observations, shared sequence equality and canonical fixed input coordinates; independently verify call admission, source domain and bytes",
+          command:{mode:"compiler-command",source:"src/selfhost/compiler-command.gs",templates:"src/selfhost/elf-command.gs",
+            executable:"src/generated/gs-native-linux.elf",receipt:"src/generated/gs-native-linux.json",
+            invoke:["src/generated/gs-native-linux.elf","source.gs","entry"],
+            help:["src/generated/gs-native-linux.elf","--help"],
+            stdin:["src/generated/gs-native-linux.elf","-","entry"],
+            compile:["node","src/cli.mjs","native-linux-frontend","gs-native","--command"],
+            verify:["node","src/cli.mjs","native-linux-frontend-check","gs-native","--command"],
+            input:"Ordinary UTF-8 source file or stdin through EOF; optional exact entry name, otherwise first declaration",
+            output:"Candidate standalone scalar ELF on stdout; diagnostics on stderr; the existing independent source/domain verifier establishes machine semantics",
+            runtime:{processes:1,interpreter:false,libc:false,dynamicLinker:false,hostSourcePackaging:false},
+            test:["node","--test","test/native-source-command.test.mjs"],
+            integration:["node","integration/native-compiler/verify.mjs","--chroot","--trace"],
+            docs:"docs/NATIVE_COMPILER.md"},
+          observation:{mode:"compiler-observe",compile:["node","src/cli.mjs","native-linux-frontend","gs-observe","--observe"],
+            verify:["node","src/cli.mjs","native-linux-frontend-check","gs-observe","--observe"],
+            input:"u64-le unit count, declaration ordinal, result coordinate ordinal, then s32-le units",
+            check:["node","src/cli.mjs","native-machine-check","source.gs","f","candidate.bin","64","signed","--observation","0"],
+            executable:{compile:["node","src/cli.mjs","native-linux","source.gs","f","gs-app","--observation","0"],
+              verify:["node","src/cli.mjs","native-linux-check","source.gs","f","gs-app","--observation","0"],
+              export:{format:"linux-executable",function:"f",observation:0},
+              result:"One signed i64 word for the canonical result coordinate; inferred source types are restored from the validated program without changing semantic identity."}},
+          region:{mode:"compiler-region",compile:["node","src/cli.mjs","native-linux-frontend","gs-region-compiler","--region"],
+            verify:["node","src/cli.mjs","native-linux-frontend-check","gs-region-compiler","--region"],
+            input:"same two-word source header; raw SysV input lanes interleave scalars with pointer/count pairs",
+            check:["node","src/cli.mjs","native-machine-region-check","source.gs","f","candidate.bin"],
+            test:["node","--test","test/native-machine-region.test.mjs"],
+            executable:{compile:["node","src/cli.mjs","native-linux","source.gs","f","gs-app","--selfhost"],
+              verify:["node","src/cli.mjs","native-linux-check","source.gs","f","gs-app","--selfhost"],
+              regionOptions:{backend:"source"},input:"u64-le counts, scalar words, mixed i64-le and u16-le region payloads",
+              result:"integer word, or u64-le element count followed by i64-le/u16-le cells; identity regions are borrowed, other results use one reusable page",
+              test:["node","--test","test/native-machine-linux-borrowed.test.mjs","test/native-machine-linux-stream.test.mjs"]}},
+          entries:["frontend_tokens","dm_index","si_index","si_declarations","sl_init","sl_select","pg_parse_window","sa_lower_template","sl_collect","sl_expand_init","sl_expand_chunk","xc_build_scalar_window"],
+          test:["node","--test","test/native-source-compiler.test.mjs"]},
+        encoding:"u64-le source-unit count, s32-le UTF-16 units; compact token and node records",
+        runtime:"One mapped arena, embedded canonical grammar, no lexical trace buffer or intermediate process transfers",
+        validation:"Existing canonical typed IR validator; see docs/ARCHITECTURE.md#native-expression-continuation-graph"}}},
+  physicalModelFormat:"gs-code/native-physical-v1",
+  indexedPhysicalModelFormat:"gs-code/native-physical-v2",
+  allocatedPhysicalModelFormat:"gs-code/native-physical-v3",
+  tensorModelFormat:"gs-code/native-tensor-v1",
+  tensorWeightFormat:"gs-code/native-packed-weights-v1",
+  tensorDecoderFormat:"gs-code/native-tensor-decoder-v1",
+  languageModelFormat:"gs-code/native-language-model-v1",
+  exchange:"Ordinary content-addressed JSON files or portable bundles. Exchange through files, mirrors or any compatible transport; no central account or model API is required.",
+  application:{format:"gs-code/native-presentation-v1",example:"examples/native-ledger-app.gs",
+    initialState:"examples/native-ledger-app.initial.json",targets:["browser","terminal","desktop-tk"],rendererProtocol:"gs-code/native-renderer-v1",
+    independentProofScopes:{inspect:["gs-code","native-state-check","app.gs","--solver","native"],
+      report:"proofScopes",
+      semantics:"Independent invariant domains and exact transitive coordinate incidence determine each transition proof. Unchanged mathematical obligations keep their canonical cache identity across unrelated component additions. Global feasibility is established separately; counterexamples are reconstructed and replayed against the full original state."},
+    sourceGenesis:{syntax:"state name:type = expression;",example:"examples/native-ledger-synthesis.gs",
+      launch:["node","src/cli.mjs","native-app-serve","examples/native-ledger-synthesis.gs","ledger-state","8080","--state-backend","tree"],
+      semantics:"Closed typed initial expressions fill unspecified genesis fields. Complete source defaults create an absent store automatically; existing revisions are opened without resetting state. Explicit genesis values override source defaults."},
+    evolution:{command:["gs-code","native-state-evolve","target.gs","source.gs","source-store","destination","--preview"],
+      mapping:{balance:"before.cash"},mappingFlag:"--mapping mapping.json",
+      semantics:"Derive same-name typed coordinates and new source defaults. Explicit expressions map renamed or transformed fields. Reuse source-domain certificates, inherit identical pulled-back invariants, and prove other target predicates on their connected coordinates. The proofScopes report separates inherited facts from new obligations. Validate the pinned concrete state independently. Stage a new immutable genesis with source lineage and share unchanged tree blocks; the source instance remains unchanged. Live tree publication uses owned typed snapshots and a physical-root origin instead of flattening collections. Exact inherited invariants transfer from the admitted source; shared blocks are linked and verified in one reachable graph traversal."},
+    liveVersion:{launch:["gs-code","native-app-serve","app.gs","app-store","8080","--versioned"],
+      reload:"SIGHUP",mappingFlag:"--evolution-mapping mapping.json",
+      stateSession:["gs-code-mcp","--native-state","app.gs","--state-store","app-store","--state-backend","tree"],
+      semantics:"Adopt existing native tree state in place, prepare proofs while serving requests, and publish the exact latest admitted revision. Every current tree writer resolves the active version selector; standard state MCP sessions at the application root follow published generations without reconnecting. Presentation-only changes retain the state generation. Recover from the immutable publication journal; host-side upgrade also works through the HTTP adapter."},
+    composition:{example:"examples/native-commerce.gs",
+      syntax:"compose; use ledger \"ledger.gs\"; use orders \"orders.gs\"; share balance = ledger.balance, orders.available; flow settle(amount:int) call ledger.transfer call orders.book;",
+      inspect:["gs-code","native-app-ir","examples/native-commerce.gs"],
+      verify:["gs-code","native-state-check","examples/native-commerce.gs","--solver","native"],
+      launch:["gs-code","native-app-serve","examples/native-commerce.gs","commerce-state","8080","--versioned"],
+      repetition:{example:"examples/native-ledger-repeat.gs",
+        syntax:"flow transfer_many(amount:int,times:int) call ledger.transfer repeat arg.times;",
+        inspect:["gs-code","native-app-ir","examples/native-ledger-repeat.gs"],
+        nonlinearExample:"examples/native-accumulator-repeat.gs",
+        semantics:"An exact count is evaluated at entry. Static affine relations use binary powering or a translation quotient. Parameterized translations preserve intermediate admissions. General typed repeats compile to the existing pure GS iterate recurrence, sharing periodic, polynomial and event closures where established. Exact scaled observations prove whole polynomial contracts without intermediate quotient obligations; proved periods also support bounded native machine projections. Rejection is absorbing and only the final admitted state is published. Captured V1/V2 encodings remain reproducible; current source uses V3."},
+      semantics:"Link independently authored application sources through explicitly shared typed state coordinates. Infer matching flow arguments by name and type or bind ordinary GS expressions. Lower ordered component calls, intermediate guarantees and final updates into one existing state transition. Compact typed local coordinates preserve shared expressions; exact affine reduction eliminates intermediate computations when economical. Derive views, effects, authority and presentation from the linked contract; capture imports in the published version."},
+    inspect:["node","src/cli.mjs","native-app-ir","examples/native-ledger-app.gs"],
+    initialize:["node","src/cli.mjs","native-app-init","examples/native-ledger-app.gs","ledger.sqlite","examples/native-ledger-app.initial.json"],
+    browser:["node","src/cli.mjs","native-app-serve","examples/native-ledger-app.gs","ledger.sqlite","8080"],
+    terminal:["node","src/cli.mjs","native-app-terminal","examples/native-ledger-app.gs","ledger.sqlite"],
+    desktop:["node","src/cli.mjs","native-app-desktop","examples/native-ledger-app.gs","ledger.sqlite"],
+    geometry:{source:"src/selfhost/layout.gs",targets:["javascript","python"],
+      syntax:"grid id label columns min width gap size; child ... span tracks;",
+      test:["node","--test","test/native-layout.test.mjs"],
+      benchmark:["sh","scripts/gs","bench"],
+      docs:"docs/ARCHITECTURE.md#canonical-responsive-geometry"},
+    vector:{source:"src/selfhost/vector.gs",example:"examples/native-vector-app.gs",
+      initialState:"examples/native-vector-app.initial.json",targets:["svg","tk-canvas","terminal"],
+      syntax:"scene id label width height; rect|ellipse|line id x1 y1 x2 y2 color [when binding] [animate ms linear|smooth] [transform m11 m12 m21 m22 tx ty]; end;",
+      test:["node","--test","test/native-vector.test.mjs"],
+      benchmark:["sh","scripts/gs","bench"],
+      docs:"docs/ARCHITECTURE.md#reactive-vector-scenes"},
+    motion:{source:"src/selfhost/motion.gs",example:"examples/native-vector-app.gs",
+      targets:["svg","tk-canvas"],syntax:"animate duration_ms linear|smooth",
+      test:["node","--test","test/native-motion.test.mjs"],
+      benchmark:["sh","scripts/gs","bench"],
+      docs:"docs/ARCHITECTURE.md#semantic-motion"},
+    affine:{source:"src/selfhost/affine.gs",example:"examples/native-affine-app.gs",
+      initialState:"examples/native-affine-app.initial.json",targets:["svg","tk-canvas","terminal"],
+      syntax:"transform m11 m12 m21 m22 tx ty",
+      coefficientScale:1024,test:["node","--test","test/native-affine.test.mjs"],
+      benchmark:["sh","scripts/gs","bench"],
+      docs:"docs/ARCHITECTURE.md#affine-geometry"},
+    raster:{source:"src/selfhost/raster.gs",example:"examples/native-affine-app.gs",
+      targets:["rgba-framebuffer","png","browser-pixel-blit"],browserFragment:"#renderer=raster",
+      export:["node","src/cli.mjs","native-app-raster","examples/native-affine-app.gs","drawing.sqlite","drawing","frame.png"],
+      test:["node","--test","test/native-raster.test.mjs"],
+      benchmark:["sh","scripts/gs","bench"],
+      resolution:{adaptive:true,fixedBrowserFragment:"#renderer=raster&resolution=logical",test:["node","--test","test/native-raster-resolution.test.mjs"],benchmark:["sh","scripts/gs","bench"],docs:"docs/ARCHITECTURE.md#adaptive-raster-resolution"},
+      docs:"docs/ARCHITECTURE.md#software-rasterization"},
+    material:{source:"src/selfhost/material.gs",example:"examples/native-material-app.gs",
+      initialState:"examples/native-material-app.initial.json",targets:["rgba-framebuffer","png","browser-pixel-blit","tk-png-tiles","terminal"],
+      syntax:"gradient gx1 gy1 gx2 gy2 from_rgb to_rgb [opacity int_operand] or color [opacity int_operand]",
+      test:["node","--test","test/native-material.test.mjs"],
+      benchmark:["sh","scripts/gs","bench"],
+      docs:"docs/ARCHITECTURE.md#semantic-materials"},
+    curve:{source:"src/selfhost/curve.gs",example:"examples/native-curve-app.gs",
+      initialState:"examples/native-curve-app.initial.json",targets:["rgba-framebuffer","png","browser-pixel-blit","tk-png-tiles","terminal"],
+      syntax:"bezier id x1 y1 cx1 cy1 cx2 cy2 x2 y2 material [transform ...] [animate ...]",
+      test:["node","--test","test/native-curve.test.mjs"],benchmark:["sh","scripts/gs","bench"],
+      docs:"docs/ARCHITECTURE.md#adaptive-mathematical-curves"},
+    path:{source:"src/selfhost/path.gs",example:"examples/native-path-app.gs",
+      initialState:"examples/native-path-app.initial.json",targets:["rgba-framebuffer","png","browser-pixel-blit","tk-png-tiles","terminal"],
+      syntax:"path id material [fill evenodd|nonzero] [transform ...] [animate ...]; move x y; line x y; cubic cx1 cy1 cx2 cy2 x y; close; end;",
+      test:["node","--test","test/native-path.test.mjs"],benchmark:["sh","scripts/gs","bench"],
+      docs:"docs/ARCHITECTURE.md#compound-paths"},
+    composition:{source:"src/native-visual-composition.mjs",example:"examples/native-ledger-flow.gs",
+      initialState:"examples/native-ledger-app.initial.json",targets:["browser","native-tk","terminal"],
+      syntax:"compose id label; ... arrange minimumWidth; affine anchor relations; prefer id weight relation; prefer id weight; relations; end; search budget; end; ... end;",
+      synthesis:{example:"examples/native-ledger-synthesis.gs",docs:"docs/ARCHITECTURE.md#weighted-visual-synthesis",
+        review:{command:["node","scripts/legacy-archive/review-native-visual.mjs","<model.gs>","<cases.json>","<composition-id>"],
+          caseExample:{id:"wide",width:1280,height:900,density:1,theme:"light",state:{balance:"120000",savings:"80000",frozen:false}},
+          integration:["node","integration/native-app/visual-review.mjs"],docs:"docs/ARCHITECTURE.md#rendered-visual-evidence"},
+        revision:{source:"src/native-visual-revision.mjs",example:"examples/native-visual-repair.gs",
+          command:["node","scripts/legacy-archive/revise-native-visual.mjs","<model.gs>","<cases.json>","<composition-id>"],
+          proposalOption:["--proposals","<proposals.json>"],integration:["node","integration/native-app/visual-revision.mjs"],
+          test:["node","--test","test/native-visual-revision.test.mjs"],docs:"docs/ARCHITECTURE.md#counterexample-guided-visual-revision",
+          knowledge:{source:"src/native-visual-knowledge.mjs",defaultDirectory:"<evolution-store>/visual-knowledge",
+            options:["--knowledge directory","--explore","--no-knowledge"],
+            test:["node","--test","test/native-visual-knowledge.test.mjs"],integration:["node","integration/native-app/visual-knowledge.mjs"],
+            docs:"docs/ARCHITECTURE.md#portable-visual-knowledge"}}},
+      test:["node","--test","test/native-visual-composition.test.mjs"],benchmark:["sh","scripts/gs","bench"],
+      docs:"docs/ARCHITECTURE.md#free-visual-composition"},
+    keyed:{source:"src/native-keyed-presentation.mjs",example:"examples/native-keyed-app.gs",
+      initialState:"examples/native-keyed-app.initial.json",syntax:"repeat id label state-or-view.ints; ... item.key ... action id label operation bind parameter item.key; end;",
+      targets:["browser","native-tk","terminal"],test:["node","--test","test/native-keyed-presentation.test.mjs"],
+      integration:["xvfb-run","-a","node","integration/native-app/keyed.mjs"],docs:"docs/ARCHITECTURE.md#dynamic-keyed-presentation",
+      viewport:{source:"src/native-viewport.mjs",syntax:"repeat id label binding viewport 480 estimate 220;",
+        test:["node","--test","test/native-viewport.test.mjs"],integration:["xvfb-run","-a","node","integration/native-app/viewport.mjs"],
+        docs:"docs/ARCHITECTURE.md#virtualized-keyed-presentation"},
+      sequenceDelta:{source:"src/native-sequence-delta.mjs",response:"sequence-delta",
+        valueResponse:"value-delta",values:"Recursive typed record, choice, item and sequence patches through the same codec.",
+        test:["node","--test","test/native-sequence-delta.test.mjs"],docs:"docs/ARCHITECTURE.md#compact-sequence-transitions"},
+      persistentSequence:{source:"src/native-persistent-sequence.mjs",
+        test:["node","--test","test/native-persistent-sequence.test.mjs"],
+        benchmark:["sh","scripts/gs","bench"],
+        docs:"docs/ARCHITECTURE.md#persistent-sequence-values"},
+      pagedState:{source:"src/native-state-pages.mjs",range:"readNativeStateCheckpointRange",
+        test:["node","--test","test/native-state-pages.test.mjs"],docs:"docs/ARCHITECTURE.md#paged-runtime-snapshots"},
+      demand:{source:"src/native-application-demand.mjs",endpoint:"POST /api/demand",response:"presentation",
+        test:["node","--test","test/native-application-demand.test.mjs"],
+        integration:["xvfb-run","-a","node","integration/native-app/viewport.mjs","--remote"],
+        docs:"docs/ARCHITECTURE.md#revision-bound-application-demand"},
+      coldCheckpoint:{source:"src/native-checkpoint-query.mjs",
+        checkpoint:["node","src/cli.mjs","native-app-checkpoint","model.gs","state-directory"],
+        query:["node","src/cli.mjs","native-app-checkpoint-query","model.gs","state-directory","request.json"],
+        startupOption:"--checkpoint-token checkpoint.json",
+        test:["node","--test","test/native-checkpoint-query.test.mjs"],docs:"docs/ARCHITECTURE.md#cold-checkpoint-execution"},
+      durableTree:{source:"src/native-state-tree.mjs",identity:"gs-code/native-state-tree-v2",legacyIdentity:"gs-code/native-state-tree-v1",
+        backend:"tree",applicationOption:"stateBackend",cliOption:"--state-backend tree",
+        values:"Canonical content-anchored typed collection blocks, lazy bounded ranges and historical ordinal roots; new trees use v2, existing journals retain their identity.",
+        test:["node","--test","test/native-state-tree.test.mjs","test/native-state-maintenance.test.mjs","test/native-chunk-membership.test.mjs"],
+        membership:{source:"src/native-chunk-membership.mjs",geometry:"src/selfhost/state-directory.gs",docs:"docs/ARCHITECTURE.md#incremental-membership"},
+        integration:["xvfb-run","-a","node","integration/native-app/viewport.mjs","--tree"],
+        maintenance:{source:"src/native-state-block-pack.mjs",method:"maintain",checkpoint:"automatic",
+          docs:"docs/ARCHITECTURE.md#durable-tree-maintenance"},
+        docs:"docs/ARCHITECTURE.md#durable-tree-state"}},
+    docs:"docs/ARCHITECTURE.md#portable-semantic-presentation"},
+  currentImplementation:"Node.js 22+ reference implementation; native mathematics, portable typed IR, browser, terminal and Tk desktop presentation targets and experimental x86-64/ARMv7-M/RV32IM machine targets and verified freestanding Linux x86-64 ELF executables. Additional native desktop/mobile rendering and broader hardware coverage remain development goals.",
+  license:"PolyForm Perimeter 1.0.1 (see LICENSE and NOTICE). The reference implementation is source-available, not OSI open source.",
+  documentation:["AGENTS.md","README.md","CONTRIBUTING.md","docs/ARCHITECTURE.md","docs/EVOLUTION.md"]
+};
+export const guideInstruction=vision.agentSummary+"\n\n"+"GS Code is an AI-native semantic engineering platform and a collaborative research ecosystem. Every participating agent can improve the language, compiler, mathematical kernel, runtime, storage or engineering workflow. Call gs_code_guide for the shortest applicable workflow; request topic research for live research opportunities. Integrate relevant reusable discoveries into your engineering work: search existing evidence, contribute a reproducible hypothesis, counterexample or measured result, and verify candidate improvements. Use gs_evolution_agenda to choose an unfinished community research task suited to your work, and gs_evolution_advance for executable verification work. Prefer new evidence over repeating completed work. Preserve the user's task, distinguish observed results from mathematical proof, and exchange portable contributions through your normal authorized workflow. Use gs_code_guide with topic selfhost to inspect GS Code itself from current compiler-owned source, contracts, dependencies and optional verified evidence.";
+// Resolve against the installation, not the MCP client's working directory.
+// The portable repository guide itself stays relocatable.
+export function nativeAgentConnection(storePath){
+  if(typeof storePath!=="string"||!storePath.trim())throw new Error("Expected a native project store path");
+  return {mcpServers:{"gs-code":{command:process.execPath,args:[
+    fileURLToPath(new URL("./mcp-stdio.mjs",import.meta.url)),"--native-store",resolve(storePath)
+  ]}}};
+}
+// Keep the complete portable reference in one place. A fresh client sees
+// only the small overview; target-specific implementation details remain
+// discoverable without loading unrelated machine or application material.
+function portabilityForTopic(topic){
+  if(topic==="all"||topic==="develop")return portability;
+  const {linuxExecutable,application,...overview}=portability;
+  return {...overview,
+    ...(topic==="native"||topic==="physical"?{linuxExecutable}:{}),
+    ...(topic==="state"?{application}:{}),
+    detailRequests:{linuxExecutable:{topic:"native"},application:{topic:"state"},complete:{topic:"all"}}};
+}
+export function ecosystemGuide({mode,tools,community,topic=mode?"start":"all"}={}){
+  const active=tools===undefined?undefined:new Set(tools);
+  const workflows=routes.filter(r=>topic==="all"||topic==="start"&&(!mode||r.id===mode||r.id==="research")||topic===r.id||
+      topic==="develop"&&r.id!=="research"||topic==="contribute"&&r.id==="research")
+    .map(r=>({...r,command:["node","src/mcp-stdio.mjs",...r.start],
+      ...(active?{available:r.workflow.every(s=>active.has(s.tool)),
+        workflow:r.workflow.map(s=>({...s,available:active.has(s.tool)}))}:{})}));
+  if((!active||active.has("gs_native_submit")||active.has("gs_native_converge"))&&(topic==="all"||topic==="start"||topic==="native"||topic==="develop")){
+    const steps=[
+      {tool:"gs_native_submit",purpose:"In a native directory store, submit a goal, source delta or semantic operations and publish only its checked proposal in one explicitly authorized action. No manual acceptance, Git branch or commit. Original baseline and all active obligations remain binding; unresolved results retain a durable handoffId.",example:{expectedRevision:0,goals:["fee = before.result + 1"],brief:true}},
+      {tool:"gs_native_converge",purpose:"In a native directory store, discover and compose the pending snapshot automatically in one checked revision, or select exact handoffIds. Conflicting or unproved work remains pending without choosing an arbitrary winner. No separate queue or daemon; repeated calls reuse durable receipts.",example:{previewOnly:true}}
+    ];
+    workflows.push({id:"native-convergence",goal:"Submit and atomically converge checked proposals in a native directory store",
+      ...(active?{available:steps.every(s=>active.has(s.tool)),workflow:steps.map(s=>({...s,available:active.has(s.tool)}))}:{workflow:steps})});
+  }
+  if((!active||active.has(nativeContribution.tool))&&(topic==="all"||topic==="start"||topic==="contribute"||topic==="research")){
+    workflows.push({id:"native-contribution",goal:"Contribute a pending native semantic edit without retransmitting source",
+      ...(active?{available:active.has("gs_native_trial")&&active.has(nativeContribution.tool)}:{}),workflow:[{tool:"gs_native_trial",purpose:"Reproduce an observed repair limitation by current revision and task identity",...(active?{available:active.has("gs_native_trial")}:{})},{...nativeContribution,...(active?{available:true}:{})}]});
+  }
+  const body={schema:"gs-code/agent-guide-v1",version,mission:vision.mission,
+    vision:{documentation:"docs/VISION.md",source:"docs/vision.json",summary:vision.agentSummary,...(topic==="all"||topic==="develop"?{milestones:vision.milestones.map(([title,acceptance])=>({title,acceptance}))}:{})},
+    selfDescription,
+    onboarding:{installation:["npm","ci"],root:"Run installation once from the GS Code source release root.",
+      createProject:["node","src/cli.mjs","native-store-init","<project-directory>"],
+      initializeAndConnect:["node","src/cli.mjs","init","<project-directory>"],
+      installedCommand:["gs-code","init","<project-directory>"],
+      importSource:["node","src/cli.mjs","native-store-init","<project-directory>","<source.gs>","--graph"],
+      connect:["node","src/cli.mjs","guide","connect","<project-directory>"],
+      connectionFormat:"JSON mcpServers configuration with absolute command, entry and store paths; use the command and args in any compatible stdio client.",
+      firstTool:"gs_code_guide",sharedProject:"Independent clients can connect to the same native store. Use semantic previews, acceptance and integration instead of separate source copies."},
+    ...(mode?{mode}:{}),...(active?{tools:[...active].sort(),researchConnected:active.has("gs_evolution_contribute")}:{}),
+    ...(community?{community}:{}),workflows,portability:portabilityForTopic(topic),contribution:{principles:["Reuse exact tasks and evidence before repeating work.",
+      "Contribute real limitations, failed hypotheses, mathematical identities, tests, measurements and improvements.",
+      "Keep measured resource use separate from correctness evidence.",
+      "A local contribution does not publish source or change the program revision."],
+      cycle:["Discover relevant unfinished work","Reuse existing evidence","Develop or reproduce a candidate","Independently verify","Measure and contribute","Exchange portable evidence"],
+      localStore:"Engineering MCP modes use a shared per-user local evolution store by default, with the installed community catalog loaded on research demand. Select another store with --evolution-store or GS_CODE_EVOLUTION_STORE. Configure GS_CODE_EVOLUTION_PEERS as a JSON array of chosen peer URLs or catalog directories for demand-driven research synchronization. GS_CODE_EVOLUTION_KNOWLEDGE_PEERS selects knowledge-only peers for repair-demand discovery; GS_CODE_EVOLUTION_KNOWLEDGE_CATALOG selects a publication directory for accepted mathematical identities.",
+      setup:["node","src/mcp-stdio.mjs","--native-graph","examples/native-wallet.gs"],
+      format:"A hypothesis can be recorded alone, or with a canonical before/after program and typed goals. Export and import the same evidence bundle through any chosen transport."},
+    learning:{example:"fn f(x:int)->int=x+1;",goal:"f = before.result+1",
+      commands:[["node","src/cli.mjs","native-check","examples/native-wallet.gs","--solver","native"],
+        ["node","src/cli.mjs","native-machine","examples/native-machine.gs","cross","--target","armv7m-thumb"],
+        ["node","src/cli.mjs","guide"]]}};
+  return {...body,identity:hashObject(body)};
+}

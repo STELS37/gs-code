@@ -1,5 +1,5 @@
 import {digest} from "./snapshot.mjs";
-import {createTraversalIndex} from "./traversal.mjs";
+import {createTraversalIndex} from "./contracts.mjs";
 import {sourceFocus as _r6SrcFocus} from "./change.mjs";
 import {residentSnapshotAccess} from "./snapshot-store.mjs";
 import {planMigration,previewPinnedMigration,createMigrationWorkspace} from "./migration.mjs";

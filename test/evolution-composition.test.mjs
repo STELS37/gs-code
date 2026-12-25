@@ -8,7 +8,7 @@ import {nativeGraphSchema} from "../src/native-program-codec.mjs";
 import {compileNativeTask,createNativeVerifier} from "../src/native-proof.mjs";
 import {createNativeEditSession} from "../src/native-edit-session.mjs";
 import {openEvolutionStore} from "../src/evolution.mjs";
-import {relativeGoalTransitions} from "../src/evolution-chain.mjs";
+import {relativeGoalTransitions} from "../src/evolution.mjs";
 import {shareEncodedNativeExpressionGraph,nativeExpressionGraphStats} from "../src/native-expression-graph.mjs";
 import {composePortableRecipes,portablePatternRoot} from "../src/evolution.mjs";
 

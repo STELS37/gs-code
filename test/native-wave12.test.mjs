@@ -7,7 +7,7 @@ import path from "node:path";
 import { compileNative } from "../src/native-language.mjs";
 import { verifyNative } from "../src/native-proof.mjs";
 import { runZeroCli, packZeroDepDistribution } from "../src/native-zero-cli.mjs";
-import { DEFAULT_PURE_GS_COMPILER } from "../src/migration-pure-gs-backend.mjs";
+import { DEFAULT_PURE_GS_COMPILER } from "../src/migration-native-elf.mjs";
 
 const ROOT = process.cwd();
 const DISPATCH_GS = path.join(ROOT, "src/selfhost/authoring-kernel-dispatch.gs");

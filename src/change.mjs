@@ -1,7 +1,7 @@
 // Versioned semantic snapshot comparison. Graph observations are not proofs.
 import path from "node:path";
 import {assertSnapshot} from "./snapshot.mjs";
-import {traverse,affectedNodes,createImpactIndex} from "./traversal.mjs";
+import {traverse,affectedNodes,createImpactIndex} from "./contracts.mjs";
 import {flowChanges,flowChangesFromRecords} from "./flow-model.mjs";
 import {flowContext} from "./flow.mjs";
 import {interfaceContext,interfaceChanges} from "./interfaces.mjs";

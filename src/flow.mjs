@@ -1,6 +1,6 @@
 import path from "node:path";
 import {assertSnapshot} from "./snapshot.mjs";
-import {traverse} from "./traversal.mjs";
+import {traverse} from "./contracts.mjs";
 
 export function flowContext(graph,ownerIds) {
   assertSnapshot(graph);

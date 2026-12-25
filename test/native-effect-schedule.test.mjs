@@ -234,7 +234,7 @@ test("physical MCP host grant covers both direct and batch execution routes",asy
   const root=fileURLToPath(new URL("../",import.meta.url)),modelPath=join(root,"examples/native-physical-batch.gs");
   const script=[
     'import {readFileSync} from "node:fs";',
-    'import {serveZeroDepCompatStdio as serveStdio} from '+JSON.stringify(new URL("../src/zero-dep-mcp.mjs",import.meta.url).href)+';',
+    'import {serveZeroDepCompatStdio as serveStdio} from '+JSON.stringify(new URL("../src/mcp-stdio.mjs",import.meta.url).href)+';',
     'import {createNativePhysicalMcpServer} from '+JSON.stringify(new URL("../src/native-physical-mcp.mjs",import.meta.url).href)+';',
     'const input=readFileSync('+JSON.stringify(modelPath)+',"utf8");',
     'const range=[{address:'+base+',bytes:4}];',

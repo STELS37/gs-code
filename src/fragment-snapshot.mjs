@@ -1,7 +1,7 @@
 // Canonical file-owned semantic runs. Global ordering is a logical view,
 // not a constraint on physical block placement.
 import {hashObject,snapshotRecordBlocks} from "./snapshot.mjs";
-import {mergeOrderedRecordRuns} from "./ordered-records.mjs";
+import {mergeOrderedRecordRuns} from "./engine.mjs";
 export const fragmentIdentity="gs-code/snapshot-fragments-v1";
 export const fragmentDirectorySchema="gs-code/snapshot-fragment-directory-v1";
 export const fragmentCollections=Object.freeze(["nodes","edges","effects","boundaries","flow.ports","flow.edges","flow.boundaries"]);

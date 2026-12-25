@@ -39,3 +39,9 @@ Sole callers migrated: `src/snapshot-store.mjs`, `src/evolution.mjs`, `src/cli.m
 - Compiled with `-O2 -Wall -Wextra -Werror -ffreestanding -fno-builtin -fno-stack-protector -fno-pie -fno-asynchronous-unwind-tables -fno-ident`.
 - Linked with `-static -nostdlib -z max-page-size=4096 --build-id=none -Ttext=0x400000`.
 - Verified `INTERP=0 DYN_SEC=0 NEEDED=0 DET=true`, `O_NOFOLLOW=0400000`, `env -i PATH=""`.
+
+## R7 Extension (C-FREEZE: 0 new `.c` files)
+- Added `chain-seq-ok` (`src/evolution-chain.mjs`)
+- Added `mcp-frame-ok` (`src/zero-dep-mcp.mjs`, `src/guided-mcp.mjs`, `src/evolution-mcp.mjs`)
+- Added `http-shape-ok` (`src/http-shapes.mjs`)
+- Covers R7 retirement of 12 root `src/*.mjs` files (`339 -> 327`, `root 325 -> 313`, `2,747 LOC`).

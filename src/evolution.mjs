@@ -1,43 +1,39 @@
-import {nativeFunctionTotal,nativeNodeIdentity} from "./native-language.mjs";
-import {isNativeInvocation,isNativeType} from "./native-values.mjs";
-import {nativeComponentIndex,exportNativeComponent,linkNativeComponent,declarationOperation} from "./native-components.mjs";
-import {algorithmGoalTransitions} from "./evolution-algorithm.mjs";
-import {isRingTransition,transitionSignature,transitionRoot,transitionBase,relativeGoalTransitions} from "./evolution-chain.mjs";
-import {decodeNativeExpressionGraph,encodeNativeExpressionGraph,mapNativeExpressionGraph,nativeExpressionGraphHash,shareNativeExpressionRoots,shareEncodedNativeExpressionGraph,verifyNativeExpressionGraphHash} from "./native-expression-graph.mjs";
-import {createNativeVerifier,verifyNativeRelationCertificate} from "./native-proof.mjs";
-import {evolutionTaskKey} from "./evolution-analysis.mjs";
-import {createNativeIntegerBasis} from "./native-polynomial.mjs";
-import {createNativeUtilityQueue} from "./native-resources.mjs";
-import {hostname,cpus} from "node:os";
+import path from "node:path";
+import { nativeFunctionTotal, nativeNodeIdentity, compileNative, validateNativeProgram, nativeDependencies, nativeExactGoalResults } from "./native-language.mjs";
+import { isNativeInvocation, isNativeType } from "./native-values.mjs";
+import { nativeComponentIndex, exportNativeComponent, linkNativeComponent, declarationOperation } from "./native-components.mjs";
+import { algorithmGoalTransitions, algorithmSchema, acceptedAlgorithmAlternatives, verifyAlgorithmRecipe, restorationSchema, acceptedRestorationTargets, restorationAlternatives, verifyRestorationRecipe, restorationClauseKeys, matchesAcceptedRestoration, restorationCoordinateIndex, restorationSemanticIndex } from "./evolution-algorithm.mjs";
+import { decodeNativeExpressionGraph, encodeNativeExpressionGraph, mapNativeExpressionGraph, nativeExpressionGraphHash, shareNativeExpressionRoots, shareEncodedNativeExpressionGraph, verifyNativeExpressionGraphHash, nativeExpressionObjectHash } from "./native-expression-graph.mjs";
+import { createNativeVerifier, verifyNativeRelationCertificate, compileNativeTask, nativeTaskGoalViews } from "./native-proof.mjs";
+import { createNativeIntegerBasis } from "./native-polynomial.mjs";
+import { createNativeUtilityQueue, nativeResources, quoteNativeWorkspace, reserveNativeWorkspace } from "./native-resources.mjs";
+import { hostname, cpus } from "node:os";
+import { canonical, hashObject } from "./snapshot.mjs";
+import { openNativeJournal, NativeJournalConflict, ensureDirectory, publishFile } from "./native-journal.mjs";
+import { nativeObjectPageSize } from "./native-journal-object-pages.mjs";
+import { createNativeWorkCoordinator } from "./native-work.mjs";
+import { nativeGraphSchema, exportNativeProgramGraph, nativeFunctionObject } from "./native-program-codec.mjs";
+import { nativeArithmeticTuningTarget, nativeArithmeticTuningTargets } from "./native-codegen.mjs";
+import { assertProgram, evaluateEvolutionExperiment, evolutionEvidenceBody, evolutionMetric as metric } from "./evolution-evaluator.mjs";
+import { evaluatorIdentity, evaluatorScope } from "./evolution-evaluator-identity.mjs";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { createEvolutionRepairLookup, proofLead } from "./evolution-reuse.mjs";
+import { certifyNativeRewrite, createNativeRewriteSet } from "./native-rewrite.mjs";
+import { createNativeEditSession } from "./native-edit-session.mjs";
+import { arithmeticTimingBody, arithmeticTimingContext, prepareArithmeticTiming, benchmarkArithmetic, reusableArithmeticTiming } from "./native-arithmetic-feedback.mjs";
+import { machineTimingBody, machineTimingContextFor, benchmarkMachine, applyMachineTimingFeedback, createMachineEconomyIndex } from "./native-machine-feedback.mjs";
+import { machineFunction } from "./native-machine-domain.mjs";
+import { createArithmeticEconomyIndex, forecastArithmeticTuning, selectOptimizationPortfolio, arithmeticTimingWorkspace } from "./native-arithmetic-economy.mjs";
+import { normalizeArithmeticProfile } from "./native-arithmetic-cost.mjs";
+import { buildCommunityAssessment, selectCommunityAgenda, advanceFields, researchAreas } from "./evolution-agenda.mjs";
+import { readFileSync, readdirSync, existsSync } from "node:fs";
+import { z } from "./zero-dep-schema.mjs";
+import { nativeComputationIndex } from "./native-computation.mjs";
+import { createServer } from "node:http";
+
 // A portable evidence graph for collaborative research. Immutable facts share
 // content identities; native experiments are re-derived, not trusted receipts.
-import {canonical,hashObject} from "./snapshot.mjs";
-import {openNativeJournal,NativeJournalConflict,ensureDirectory,publishFile} from "./native-journal.mjs";
-import {nativeObjectPageSize} from "./native-journal-object-pages.mjs";
-import {createNativeWorkCoordinator} from "./native-work.mjs";
-import {nativeResources,quoteNativeWorkspace,reserveNativeWorkspace} from "./native-resources.mjs";
-import {compileNative,validateNativeProgram,nativeDependencies} from "./native-language.mjs";
-import {nativeGraphSchema,exportNativeProgramGraph,nativeFunctionObject} from "./native-program-codec.mjs";
-import {compileNativeTask,nativeTaskGoalViews} from "./native-proof.mjs";
-import {nativeArithmeticTuningTarget,nativeArithmeticTuningTargets} from "./native-codegen.mjs";
-import {assertProgram,evaluateEvolutionExperiment,evolutionEvidenceBody,evolutionMetric as metric} from "./evolution-evaluator.mjs";
-import {evaluatorIdentity,evaluatorScope} from "./evolution-evaluator-identity.mjs";
-import {createEvolutionAnalysis} from "./evolution-analysis.mjs";
-import {execFileSync} from "node:child_process";
-import {fileURLToPath} from "node:url";
-import {createEvolutionRepairLookup,proofLead} from "./evolution-reuse.mjs";
-import {certifyNativeRewrite,createNativeRewriteSet} from "./native-rewrite.mjs";
-import {createNativeEditSession} from "./native-edit-session.mjs";
-import {algorithmSchema,acceptedAlgorithmAlternatives,verifyAlgorithmRecipe,restorationSchema,acceptedRestorationTargets,restorationAlternatives,verifyRestorationRecipe,restorationClauseKeys,matchesAcceptedRestoration,restorationCoordinateIndex,restorationSemanticIndex} from "./evolution-algorithm.mjs";
-import {arithmeticTimingBody,arithmeticTimingContext,prepareArithmeticTiming,benchmarkArithmetic,reusableArithmeticTiming} from "./native-arithmetic-feedback.mjs";
-import {machineTimingBody,machineTimingContextFor,benchmarkMachine,applyMachineTimingFeedback,createMachineEconomyIndex} from "./native-machine-feedback.mjs";
-import {machineFunction} from "./native-machine-domain.mjs";
-import {createArithmeticEconomyIndex,forecastArithmeticTuning,selectOptimizationPortfolio,arithmeticTimingWorkspace} from "./native-arithmetic-economy.mjs";
-import {normalizeArithmeticProfile} from "./native-arithmetic-cost.mjs";
-import {buildCommunityAssessment,selectCommunityAgenda,advanceFields,researchAreas} from "./evolution-agenda.mjs";
-import {readFileSync,readdirSync} from "node:fs";
-import path from "node:path";
-import {z} from "./zero-dep-schema.mjs";
 
 const evZeroLibcElf=fileURLToPath(new URL("../selfhost-pure-gs/src-clusters/snapshot-fragment-zero-libc/gs_snapshot_fragment.elf",import.meta.url));
 export function createEvolutionRewriteLookup({experiments,summary,read,readProgram,evidenceFor,evaluatorIdentity}){
@@ -1045,7 +1041,7 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
       ...(work?{work}:{}),...(busy?{busy}:{}),...(resolved?{resolvedByPeers:resolved}:{}),...(next?{next:structuredClone(next)}:{})};
   }
   async function sync(input){
-    const {syncFields,pullEvolution}=await import("./evolution-exchange.mjs");
+    const {syncFields,pullEvolution}=await import("./evolution.mjs");
     const {peer,mirror,scope="research"}=z.strictObject(syncFields).parse(input);
     // Serialize pulls from the same source in a shared local journal.
     // Other peers may still progress concurrently; the journal deduplicates.
@@ -2013,7 +2009,7 @@ export function summarizeResearch(records,evaluator,request={}){
 
 const _r6_3_schema="gs-code/evolution-parametric-transition-v1",prefix="$parameter";
 const exhausted=Symbol("parametric polynomial work");
-const compare=(a,b)=>a<b?-1:a>b?1:0;
+// compare reused from host module
 const _r6_3_identityOf=({signature,pattern,template})=>hashObject([schema,signature,pattern,template]);
 
 // The proof concerns the abstract return computation, for every integer
@@ -2568,3 +2564,779 @@ export function materializePortableComponents(program,fragments,readRecipe,reser
   return [...additions,...operations];
 }
 
+
+// --- merged from src/evolution-chain.mjs (R7) ---
+// Factor an exact result relation by learned, typed one-hole transitions.
+// The relation graph is a search key; the implementation comes from the
+// source experiment's body recipe and is verified in the receiving program.
+
+export const transitionBase="$base";
+export const transitionSignature=fn=>hashObject([fn.parameters.map(p=>p.type),fn.resultType]);
+const isBase=e=>e.op==="var"&&e.name===transitionBase;
+export const transitionRoot=e=>e.op+":"+e.type+":"+(e.args?.length??0);
+function exactRoots(goals){
+  const out=[];
+  for(const goal of goals){
+    if(goal.domain!=="baseline")continue;
+    const [guard,...post]=goal.graph?shareEncodedNativeExpressionGraph(goal.graph):[goal.when,...goal.ensures];
+    if(guard.op!=="literal"||guard.value!==true)continue;
+    for(const predicate of post)out.push(...nativeExactGoalResults(predicate));
+  }
+  return out;
+}
+function containsBefore(root){
+  return mapNativeExpressionGraph([root],(e,children)=>
+    e.op==="var"&&e.name==="before.result"||Boolean(children?.some(Boolean)))[0];
+}
+export function transitionFamilies(goals){
+  const roots=exactRoots(goals).filter(e=>e.args?.length&&containsBefore(e));
+  const keys=new Set(roots.map(transitionRoot));
+  if(roots.some(isRingTransition))keys.add("integer-ring");
+  return [...keys].sort();
+}
+export function relativeGoalTransitions(goals,fn){
+  const names=new Map(fn.parameters.map((p,i)=>["arg."+p.name,"$"+i]));
+  names.set("before.result",transitionBase);
+  const result=new Map();
+  for(const root of exactRoots(goals)){
+    if(root.type!==fn.resultType||!root.args?.length||!containsBefore(root))continue;
+    const [normalized]=mapNativeExpressionGraph([root],(e,args)=>{
+      if(e.op==="var")return {...e,name:names.get(e.name)??e.name};
+      return args===undefined?e:{...e,args};
+    });
+    const graph=encodeNativeExpressionGraph([normalized]),identity=hashObject(graph);
+    result.set(identity,{identity,root:transitionRoot(normalized),graph});
+  }
+  return [...result.values()].sort((a,b)=>a.identity.localeCompare(b.identity));
+}
+// Longest path from the distinguished input. A real chain of two or more
+// non-identity transitions cannot have a shorter path.
+function depthIndex(root){
+  const depths=new Map();
+  mapNativeExpressionGraph([root],(e,args)=>{
+    const depth=isBase(e)?0:(args??[]).reduce((d,n)=>n<0?d:Math.max(d,n+1),-1);
+    depths.set(e,depth);return depth;
+  });
+  return depths;
+}
+export const transitionDepth=root=>depthIndex(root).get(root);
+function sameFields(a,b){
+  const {args:aa,...af}=a,{args:ba,...bf}=b;
+  return (aa?.length??0)===(ba?.length??0)&&hashObject(af)===hashObject(bf);
+}
+// Structural matching over graph vertices, not expanded occurrences.
+// Multiple references to the hole must bind to the same typed subgraph.
+export function matchTransition(pattern,target,step=()=>true){
+  if(isBase(pattern))return;
+  const pairs=[[pattern,target]],seen=new Map();let binding,bindingHash;
+  while(pairs.length){
+    const [a,b]=pairs.pop();
+    if(!step())return;
+    if(a.type!==b.type)return;
+    if(isBase(a)){
+      const hash=nativeExpressionObjectHash(b);
+      if(binding!==undefined&&hash!==bindingHash)return;
+      binding=b;bindingHash=hash;continue;
+    }
+    let targets=seen.get(a);
+    if(!targets)seen.set(a,targets=new Set());
+    if(targets.has(b))continue;
+    targets.add(b);
+    if(!sameFields(a,b))return;
+    for(let i=0;i<(a.args?.length??0);i++)pairs.push([a.args[i],b.args[i]]);
+  }
+  return binding;
+}
+// Each backward edge strictly reduces the goal graph to an existing
+// descendant. Enumerate shortest chains first, sharing edge discovery
+// across repeated subgoals, without generating forward permutations.
+export function* factorTransitions(root,available,{step=()=>true,maxIterations=12}={}){
+  if(maxIterations<2)return;
+  const depths=depthIndex(root);
+  if(depths.get(root)<2)return;
+  const edges=new Map(),queue=[{root,depth:0,next:null}];
+  for(let i=0;i<queue.length;i++){
+    if(!step())return;
+    const state=queue[i];
+    if(isBase(state.root)){
+      if(state.depth<2)continue;
+      const chain=[];
+      for(let p=state;p.next;p=p.next)chain.push(p.rule);
+      yield chain;continue;
+    }
+    if(state.depth>=maxIterations)continue;
+    const key=nativeExpressionObjectHash(state.root);
+    let incoming=edges.get(key);
+    if(!incoming){
+      incoming=[];
+      for(const rule of available(transitionRoot(state.root))){
+        if(!step())return;
+        const prefix=matchTransition(rule.pattern,state.root,step);
+        if(prefix&&depths.get(prefix)>=0)incoming.push({prefix,rule});
+      }
+      edges.set(key,incoming);
+    }
+    for(const {prefix,rule} of incoming){
+      if(!step())return;
+      queue.push({root:prefix,depth:state.depth+1,next:state,rule});
+    }
+  }
+}
+
+// The same integer polynomial kernel used by the native compiler
+// establishes equality of relative recipes for arbitrary base results and
+// positional integer arguments. Unlike a source-specific proof, this
+// identity is independent of the original function's contracts or body.
+const ringOps=new Set(["neg","add","sub","mul"]);
+export function isRingTransition(root){
+  return mapNativeExpressionGraph([root],(e,args)=>e.type==="int"&&(
+    e.op==="var"||e.op==="literal"||ringOps.has(e.op)&&args.every(Boolean)))[0];
+}
+const termKey=powers=>powers.join(",");
+const compare=(a,b)=>a<b?-1:a>b?1:0;
+function affine(scale,offset){
+  const ordered=offset.filter(t=>t.coefficient!==0n).sort((a,b)=>compare(termKey(a.powers),termKey(b.powers)));
+  return {scale,offset:ordered,key:scale+";"+ordered.map(t=>termKey(t.powers)+"="+t.coefficient).join(";")};
+}
+const identityAffine=affine(1n,[]);
+export function affineTransition(root,fn,step=()=>true){
+  if(!isRingTransition(root))return;
+  const names=[transitionBase,...fn.parameters.map((p,i)=>"$"+i)];
+  const allowed=new Set([transitionBase,...fn.parameters.flatMap((p,i)=>p.type==="int"?["$"+i]:[])]);
+  let valid=true;
+  mapNativeExpressionGraph([root],e=>{if(e.op==="var"&&!allowed.has(e.name))valid=false;});
+  if(!valid)return;
+  const tick=(n=1)=>{if(!step(n))throw exhausted;};
+  try{
+    const basis=createNativeIntegerBasis(names,tick),terms=basis.terms(basis.normalForm(root));
+    let scale=0n;const offset=[];
+    for(const term of terms){
+      tick();
+      if(term.powers[0]===0){
+        if(term.powers.length!==2||term.powers[1]!==1)return;
+        scale=term.coefficient;
+      }else offset.push(term);
+    }
+    if(scale===0n)return; // no inverse in the integer-affine monoid
+    const result=affine(scale,offset);
+    return result;
+  }catch(error){
+    if(error===exhausted||error instanceof RangeError)return;
+    throw error;
+  }
+}
+function coefficientWork(n){return 1+Math.ceil((n<0n?-n:n).toString(2).length/64);}
+// Find P such that suffix(P(B)) equals the requested map, using exact
+// coefficient division. No rounding, sampling or rational approximation.
+function affinePrefix(goal,suffix,step){
+  const a=suffix.scale;
+  if(!step(coefficientWork(goal.scale)+coefficientWork(a))||goal.scale%a!==0n)return;
+  const terms=new Map();
+  for(const [sign,offset] of [[1n,goal.offset],[-1n,suffix.offset]])for(const {powers,coefficient} of offset){
+    if(!step(powers.length+coefficientWork(coefficient)))return;
+    const key=termKey(powers),old=terms.get(key);
+    terms.set(key,{powers,coefficient:(old?.coefficient??0n)+sign*coefficient});
+  }
+  const offset=[];
+  for(const term of terms.values()){
+    if(!step(coefficientWork(term.coefficient)+coefficientWork(a))||term.coefficient%a!==0n)return;
+    offset.push({powers:term.powers,coefficient:term.coefficient/a});
+  }
+  return affine(goal.scale/a,offset);
+}
+// Backward factorization over canonical affine relations. Reuse an
+// inversion result for a repeated state, keep ordered alternative
+// implementations, and avoid cycles along each path. The existing
+// topology/iteration budgets bound exploration of the infinite monoid.
+export function* factorAffineTransitions(goal,rules,{step=()=>true,maxIterations=12}={}){
+  if(!goal||goal.key===identityAffine.key)return;
+  const edges=new Map(),queue=[{goal,depth:0,next:null}];
+  for(let i=0;i<queue.length;i++){
+    if(!step())return;
+    const state=queue[i];
+    if(state.goal.key===identityAffine.key){
+      const chain=[];
+      for(let p=state;p.next;p=p.next)chain.push(p.rule);
+      yield chain;continue;
+    }
+    if(state.depth>=maxIterations)continue;
+    let incoming=edges.get(state.goal.key);
+    if(!incoming){
+      incoming=[];
+      for(const rule of rules){
+        const prefix=affinePrefix(state.goal,rule.affine,step);
+        if(prefix&&prefix.key!==state.goal.key)incoming.push({prefix,rule});
+      }
+      edges.set(state.goal.key,incoming);
+    }
+    for(const {prefix,rule} of incoming){
+      if(!step())return;
+      let cycle=false;
+      for(let p=state;p;p=p.next)if(p.goal.key===prefix.key){cycle=true;break;}
+      if(!cycle)queue.push({goal:prefix,depth:state.depth+1,next:state,rule});
+    }
+  }
+}
+
+// --- merged from src/evolution-analysis.mjs (R7) ---
+// Derived research indexes. No new durable records or text embeddings are
+// needed: semantic lookup uses the compiler's existing computation identities.
+
+const r7_anaId=z.string().regex(/^[a-f0-9]{64}$/),r7_anaText=z.string().trim().min(1);
+const queryFields={
+  experiment:r7_anaId.optional(),
+  baseline:z.union([r7_anaText,z.looseObject({})]).optional(),
+  goals:z.array(z.json()).optional()
+};
+const page={offset:z.number().int().nonnegative().optional(),limit:z.number().int().nonnegative().optional()};
+const objective=z.strictObject({
+  name:r7_anaText,unit:r7_anaText,direction:z.enum(["min","max"]),
+  source:z.enum(["native","reported"]).default("native"),
+  scale:z.enum(["ratio","absolute"]).default("ratio")
+});
+export const relatedFields={...queryFields,...page};
+export const compareFields={...queryFields,...page,
+  objectives:z.array(objective).min(1),
+  measurement:z.strictObject({context:r7_anaText,reproduction:r7_anaText}).optional()
+};
+const relatedSchema=z.strictObject(relatedFields),compareSchema=z.strictObject(compareFields);
+const r7_anaFail=message=>{throw new Error("GS evolution analysis: "+message);};
+const sorted=values=>[...values].sort();
+// unique reused from host module
+const add=(map,key,value)=>{
+  if(key===undefined)return;
+  if(!map.has(key))map.set(key,new Set());
+  map.get(key).add(value);
+};
+// A task is a conjunction of typed goal obligations. Normalize the order
+// and duplicates both between goals and inside each goal. Use the compiler's
+// graph hash so compact and historical tree encodings share identities.
+// Do not split goals: their collective definedness conditions may differ.
+function goalKey(goal){
+  const [when,...ensures]=goal.graph?shareEncodedNativeExpressionGraph(goal.graph):[goal.when,...goal.ensures];
+  return hashObject([goal.function,goal.domain,nativeExpressionGraphHash([when]),
+    unique(ensures.map(e=>nativeExpressionGraphHash([e])))]);
+}
+export const evolutionTaskKey=(baseline,goals)=>hashObject([
+  "gs-code/evolution-task-v1",baseline,unique((goals??[]).map(goalKey))
+]);
+function profile(program){
+  const computations=nativeComputationIndex(program),keys=[];
+  for(const fn of program.functions){
+    const value=computations.get(fn.name);
+    if(value?.key)keys.push(value.key);
+  }
+  const complete=keys.length>0&&keys.length===program.functions.length;
+  // This multiset describes return computation only, independent of names.
+  // It is a search relation, not equality of contracts, interfaces or costs.
+  return {keys:unique(keys),covered:keys.length,functions:program.functions.length,
+    family:complete?hashObject(["gs-code/evolution-computation-family-v1",sorted(keys)]):undefined};
+}
+function paginate(items,{offset=0,limit=32}){
+  const page=items.slice(offset,offset+limit);
+  return {items:page,total:items.length,offset,remaining:Math.max(0,items.length-offset-page.length)};
+}
+function relationStatus(evidence,evaluator){
+  const current=evidence.filter(e=>e.evaluator===evaluator);
+  const conclusive=new Set(current.map(e=>e.verdict).filter(v=>v!=="inconclusive"));
+  const status=conclusive.size>1?"conflicting":conclusive.size===1?[...conclusive][0]:
+    current.length?"inconclusive":evidence.length?"historical":"unverified";
+  return {status,current:current.length,historical:evidence.length-current.length};
+}
+function metricValue(metric,scale){
+  if(scale==="absolute")return Number.isFinite(metric.candidate)?metric.candidate:undefined;
+  if(metric.baseline<=0||metric.candidate<0)return undefined;
+  const ratio=metric.candidate/metric.baseline;
+  return Number.isFinite(ratio)?ratio:undefined;
+}
+function interval(objective,samples){
+  if(!samples.length)return {objective,status:"missing",samples:0};
+  let low=Infinity,high=-Infinity,baseLow=Infinity,baseHigh=-Infinity;
+  for(const {metric} of samples){
+    const value=metricValue(metric,objective.scale);
+    if(value===undefined)return {objective,status:"invalid-scale",samples:samples.length};
+    low=Math.min(low,value);high=Math.max(high,value);
+    const base=objective.scale==="ratio"?1:metric.baseline;
+    baseLow=Math.min(baseLow,base);baseHigh=Math.max(baseHigh,base);
+  }
+  return {objective,status:"measured",range:[low,high],baselineRange:[baseLow,baseHigh],
+    samples:samples.length,records:unique(samples.map(s=>s.id))};
+}
+function costRange(range,direction){
+  return direction==="min"?range:[-range[1],-range[0]];
+}
+// Strong (interval) Pareto dominance: even the worst measured value of A
+// is no worse than the best of B in all objectives, and strictly better in
+// at least one. Overlapping ranges do not justify a dominance claim.
+function dominates(a,b){
+  let strict=false;
+  for(let i=0;i<a.length;i++){
+    const x=costRange(a[i].range,a[i].objective.direction),y=costRange(b[i].range,b[i].objective.direction);
+    if(x[1]>y[0])return false;
+    if(x[1]<y[0])strict=true;
+  }
+  return strict;
+}
+function compareBaseline(metrics){
+  const baseline=metrics.map(m=>({...m,range:m.baselineRange}));
+  if(dominates(metrics,baseline))return "improves";
+  if(dominates(baseline,metrics))return "worse";
+  if(metrics.every((m,i)=>m.range[0]===m.range[1]&&m.range[0]===baseline[i].range[0]&&
+    baseline[i].range[0]===baseline[i].range[1]))return "equal";
+  let better=false,worse=false;
+  for(const m of metrics){
+    const x=costRange(m.range,m.objective.direction),b=costRange(m.baselineRange,m.objective.direction);
+    if(x[1]<b[0])better=true;
+    if(x[0]>b[1])worse=true;
+  }
+  return better&&worse?"tradeoff":"uncertain";
+}
+export function createEvolutionAnalysis({read,experiments,linksFor,evidenceFor,observationsFor,evaluatorIdentity,prepare,isActiveExperiment=()=>true,readProgram=r=>r.body.program}){
+  const cases=new Map(),profiles=new Map(),byTask=new Map(),byBaseline=new Map(),byFamily=new Map(),byComputation=new Map();
+  let cursor=0;
+  function storedProfile(key,batches){
+    if(!profiles.has(key))profiles.set(key,profile(readProgram(read(key,batches))));
+    return profiles.get(key);
+  }
+  function synchronize(){
+    // experiments is append-only. Index only newly committed experiments,
+    // and compute each baseline's semantic profile once per open store.
+    const batches=new Map();
+    while(cursor<experiments.length){
+      const key=experiments[cursor],record=read(key,batches),{baseline,candidate,goals}=record.body;
+      const p=storedProfile(baseline,batches),task=evolutionTaskKey(baseline,goals);
+      const alternative=hashObject(["gs-code/evolution-alternative-v1",task,candidate]);
+      cases.set(key,{id:key,baseline,candidate,task,alternative,profile:p});
+      add(byTask,task,key);add(byBaseline,baseline,key);add(byFamily,p.family,key);
+      for(const computation of p.keys)add(byComputation,computation,key);
+      cursor++;
+    }
+  }
+  function resolve(input){
+    if((input.experiment===undefined)===(input.baseline===undefined)||input.experiment&&input.goals!==undefined)
+      r7_anaFail("supply exactly one experiment or a baseline with optional goals");
+    synchronize();
+    if(input.experiment){
+      const c=cases.get(input.experiment);
+      if(!c)r7_anaFail("unknown experiment "+input.experiment);
+      return {...c};
+    }
+    const {baseline,program,goals}=prepare(input.baseline,input.goals);
+    const task=evolutionTaskKey(baseline,goals);
+    return {baseline,task,profile:profiles.get(baseline)??profile(program)};
+  }
+  function evidenceState(key){
+    return relationStatus(evidenceFor(key),evaluatorIdentity());
+  }
+  function describe(c){
+    return {experiment:c.id,baseline:c.baseline,candidate:c.candidate,task:c.task,alternative:c.alternative,
+      proposals:unique(linksFor(c.id)),evidence:evidenceState(c.id)};
+  }
+  function related(raw){
+    const input=relatedSchema.parse(raw),query=resolve(input),found=new Set();
+    for(const set of [byTask.get(query.task),byBaseline.get(query.baseline),byFamily.get(query.profile.family),
+      ...query.profile.keys.map(k=>byComputation.get(k))]){
+      for(const key of set??[])found.add(key);
+    }
+    const qkeys=new Set(query.profile.keys),items=[];
+    const ranks={"exact-task":0,"same-baseline":1,"computation-family":2,"shared-computation":3};
+    for(const key of found){
+      if(!isActiveExperiment(key))continue;
+      const c=cases.get(key);
+      const shared=c.profile.keys.filter(k=>qkeys.has(k)).length;
+      const relation=c.task===query.task?"exact-task":c.baseline===query.baseline?"same-baseline":
+        query.profile.family&&c.profile.family===query.profile.family?"computation-family":"shared-computation";
+      items.push({...describe(c),relation,sharedComputations:shared,
+        baselineFunctions:c.profile.functions,knownComputations:c.profile.covered});
+    }
+    items.sort((a,b)=>ranks[a.relation]-ranks[b.relation]||b.sharedComputations-a.sharedComputations||
+      a.experiment.localeCompare(b.experiment));
+    return {task:query.task,baseline:query.baseline,baselineFunctions:query.profile.functions,
+      knownComputations:query.profile.covered,...paginate(items,input),
+      scope:"Exact tasks share one canonical baseline and conjunction of typed goals. Computation matches are search evidence only, not transferable proof or performance equivalence."};
+  }
+  function compare(raw){
+    const input=compareSchema.parse(raw),query=resolve(input);
+    const objectiveKeys=input.objectives.map(o=>hashObject([o.source,o.name,o.unit]));
+    if(new Set(objectiveKeys).size!==objectiveKeys.length)r7_anaFail("duplicate objective");
+    if(input.objectives.some(o=>o.source==="reported")&&!input.measurement)
+      r7_anaFail("reported metrics require an exact measurement context and reproduction");
+    const evaluator=evaluatorIdentity(),items=[],groups=new Map(),batches=new Map();
+    for(const key of byTask.get(query.task)??[]){
+      if(!isActiveExperiment(key))continue;
+      const c=cases.get(key);
+      if(!groups.has(c.alternative))groups.set(c.alternative,[]);
+      groups.get(c.alternative).push(key);
+    }
+    for(const keys of groups.values()){
+      const members=sorted(keys),c=cases.get(members[0]);
+      const evidence=members.flatMap(evidenceFor),observations=members.flatMap(observationsFor);
+      const item={...describe(c),experiments:members,proposals:unique(members.flatMap(linksFor)),
+        evidence:relationStatus(evidence,evaluator)};
+      if(item.evidence.status!=="positive"){
+        items.push({...item,assessment:"not-semantically-established"});continue;
+      }
+      const native=evidence.filter(e=>e.evaluator===evaluator&&e.verdict==="positive")
+        .map(e=>({id:e.id,metrics:read(e.id,batches).body.report.metrics}));
+      const reported=input.objectives.some(o=>o.source==="reported")?observations.map(e=>read(e.id,batches))
+        .filter(r=>r.body.context===input.measurement.context&&r.body.reproduction===input.measurement.reproduction)
+        .map(r=>({id:r.id,metrics:r.body.metrics})):[];
+      const metrics=input.objectives.map(o=>{
+        const samples=[];
+        for(const entry of o.source==="native"?native:reported)
+          for(const metric of entry.metrics)if(metric.name===o.name&&metric.unit===o.unit)samples.push({id:entry.id,metric});
+        return interval(o,samples);
+      });
+      const complete=metrics.every(m=>m.status==="measured");
+      items.push({...item,assessment:complete?"comparable":"incomplete-metrics",metrics,
+        ...(complete?{baselineRelation:compareBaseline(metrics)}:{})});
+    }
+    const comparable=items.filter(i=>i.assessment==="comparable");
+    // A dominator's worst-cost vector is lexicographically earlier than
+    // its target's (with at least one strict component). Dominance is
+    // transitive, so compare only against the preceding nondominated set.
+    // This avoids a full pairwise matrix on catalogs with a small frontier.
+    const ranked=comparable.map(item=>({item,worst:item.metrics.map(m=>costRange(m.range,m.objective.direction)[1])}));
+    ranked.sort((a,b)=>{
+      for(let i=0;i<a.worst.length;i++){
+        if(a.worst[i]!==b.worst[i])return a.worst[i]<b.worst[i]?-1:1;
+      }
+      return a.item.alternative.localeCompare(b.item.alternative);
+    });
+    const frontier=[];
+    for(const {item:a} of ranked){
+      const dominator=frontier.find(b=>dominates(b.metrics,a.metrics));
+      a.pareto=dominator?"dominated":"frontier";
+      if(dominator)a.dominatedBy=dominator.alternative;
+      else frontier.push(a);
+    }
+    const order={comparable:0,"incomplete-metrics":1,"not-semantically-established":2};
+    items.sort((a,b)=>order[a.assessment]-order[b.assessment]||
+      Number(b.pareto==="frontier")-Number(a.pareto==="frontier")||a.experiment.localeCompare(b.experiment));
+    return {task:query.task,baseline:query.baseline,objectives:input.objectives,
+      ...(input.measurement?{measurement:input.measurement}:{}),comparable:comparable.length,
+      experiments:[...groups.values()].reduce((n,keys)=>n+keys.length,0),
+      paretoFrontier:sorted(frontier.map(i=>i.alternative)),...paginate(items,input),
+      scope:"Exact task and current semantic-positive evidence only. Native metrics are derived; reported metrics are attributed claims matched by context and reproduction. Dominance is conservative over recorded ranges, not statistical confidence or automatic selection."};
+  }
+  return Object.freeze({related,compare});
+}
+
+// --- merged from src/evolution-exchange.mjs (R7) ---
+// Transport-independent, selective, pull-only replication of published
+// evidence. The private evolution journal is never exposed as a peer.
+
+export const evolutionPeerSchema="gs-code/evolution-peer-v1";
+const version=evolutionPeerSchema,batchSize=64,pinnedRoots=8;
+// Select a cold bulk scan only for a small enough working set. Larger
+// catalogs continue through bounded dependency-closed Merkle batches.
+const scanRecords=2048,scanBytes=16*1024*1024;
+const maxMessageBytes=64*1024*1024;
+const r7_exId=z.string().regex(/^[0-9a-f]{64}$/),r7_exPrefix=z.string().regex(/^[0-9a-f]{0,64}$/);
+const batch=z.strictObject({root:r7_exId,ids:z.array(r7_exId).min(1).max(batchSize)});
+const scanInput=z.strictObject({root:r7_exId,after:r7_exId.optional()});
+const nodeInput=z.strictObject({root:r7_exId,r7_exPrefix});
+export const syncFields={peer:z.string().min(1),mirror:z.string().min(1).optional(),scope:z.enum(["research","knowledge"]).optional()};
+const bytes=value=>Buffer.byteLength(JSON.stringify(canonical(value)));
+const error=message=>{throw new Error("GS evolution exchange: "+message);};
+export class EvolutionSnapshotChanged extends Error{
+  constructor(){super("GS evolution exchange: catalog snapshot changed; retry pull");this.name="EvolutionSnapshotChanged";}
+}
+function identities(directory){
+  if(!existsSync(directory))return [];
+  return readdirSync(directory,{withFileTypes:true}).filter(e=>e.name.endsWith(".json")).map(e=>{
+    if(!e.isFile()||! /^[0-9a-f]{64}\.json$/.test(e.name))error("invalid catalog filename");
+    return e.name.slice(0,-5);
+  }).sort();
+}
+export function createCatalogPeer(directory){
+  directory=path.resolve(directory);
+  if(!existsSync(directory))error("catalog directory does not exist");
+  let inventory,keys=[];
+  const snapshots=new Map();
+  function root(){
+    const next=identities(directory);
+    // Most synchronizations are append-only. Reuse cached subtree hashes.
+    if(!inventory)inventory=createEvolutionInventory(next);
+    else{
+      const set=new Set(next);
+      if(keys.some(k=>!set.has(k)))inventory=createEvolutionInventory(next);
+      else for(const k of next)if(!inventory.has(k))inventory.add(k);
+    }
+    keys=next;
+    const node=inventory.summary(),hash=node.hash;
+    // Recent immutable roots remain readable during concurrent publication.
+    snapshots.delete(hash);snapshots.set(hash,{inventory:inventory.snapshot(),keys:next});
+    while(snapshots.size>pinnedRoots)snapshots.delete(snapshots.keys().next().value);
+    return {schema:version,inventory:inventorySchema,root:node};
+  }
+  function pinned(hash){
+    const snapshot=snapshots.get(hash);
+    if(!snapshot)throw new EvolutionSnapshotChanged();
+    return snapshot;
+  }
+  function recordsFor(known,ids){
+    return {schema:bundleSchema,records:ids.map(r7_exId=>{
+        if(!known.has(r7_exId))error("record absent from pinned catalog");
+        let raw;
+        try{raw=readFileSync(path.join(directory,r7_exId+".json"),"utf8");}
+        catch(e){if(e.code==="ENOENT")throw new EvolutionSnapshotChanged();throw e;}
+        const r=validateEvolutionRecord(JSON.parse(raw));
+        if(r.id!==id||!portableEvolutionKind(r.kind))error("invalid portable catalog record");
+        return r;
+      })};
+  }
+  return Object.freeze({
+    root,
+    node(input){const {root,r7_exPrefix}=nodeInput.parse(input);return pinned(root).inventory.node(r7_exPrefix);},
+    records(input){
+      const {root,ids}=batch.parse(input),known=pinned(root).inventory;
+      if(new Set(ids).size!==ids.length)error("duplicate requested record");
+      return recordsFor(known,ids);
+    },
+    scan(input){
+      const {root,after}=scanInput.parse(input),snapshot=pinned(root),keys=snapshot.keys;
+      let lo=0,hi=keys.length;
+      if(after!==undefined)while(lo<hi){
+        const mid=Math.floor((lo+hi)/2);
+        if(keys[mid]<=after)lo=mid+1;else hi=mid;
+      }
+      const page=keys.slice(lo,lo+batchSize);
+      return recordsFor(snapshot.inventory,page);
+    }
+  });
+}
+async function readBody(stream){
+  const chunks=[];let total=0;
+  for await(const chunk of stream){
+    const buffer=Buffer.from(chunk);
+    total+=buffer.length;
+    if(total>maxMessageBytes)error("peer message exceeds transport capacity");
+    chunks.push(buffer);
+  }
+  return JSON.parse(Buffer.concat(chunks,total).toString("utf8"));
+}
+// Serves only a selected catalog, never source directories, arbitrary files
+// or the local journal. No remote write/execute endpoint is exposed.
+export function createEvolutionPeerServer(directory){
+  const peer=createCatalogPeer(directory);
+  return createServer(async(req,res)=>{
+    function send(status,value){
+      const data=JSON.stringify(value);
+      res.writeHead(status,{"content-type":"application/json; charset=utf-8","content-length":Buffer.byteLength(data),
+        "cache-control":"no-store"});
+      res.end(data);
+    }
+    try{
+      const url=new URL(req.url,"http://localhost");
+      if(req.method==="GET"&&url.pathname==="/v1/root")send(200,peer.root());
+      else if(req.method==="GET"&&url.pathname==="/v1/node")
+        send(200,peer.node({root:url.searchParams.get("root"),prefix:url.searchParams.get("r7_exPrefix")}));
+      else if(req.method==="POST"&&url.pathname==="/v1/records")
+        send(200,peer.records(await readBody(req)));
+      else if(req.method==="GET"&&url.pathname==="/v1/scan")
+        send(200,peer.scan({root:url.searchParams.get("root"),...(url.searchParams.has("after")?{after:url.searchParams.get("after")}:{})}));
+      else send(404,{error:"Unknown GS exchange operation"});
+    }catch(e){send(e instanceof EvolutionSnapshotChanged?409:400,{error:String(e.message)});}
+  });
+}
+export function openEvolutionPeer(address){
+  if(!/^https?:\/\//i.test(address))return createCatalogPeer(address);
+  const url=new URL(address);
+  if(url.username||url.password||url.search||url.hash)error("use a peer base URL");
+  url.pathname=url.pathname.replace(/\/+$/,"")+"/";
+  async function request(endpoint,body){
+    const target=new URL(endpoint,url);
+    const reply=await fetch(target,{method:body===undefined?"GET":"POST",redirect:"error",
+      ...(body===undefined?{}:{headers:{"content-type":"application/json"},body:JSON.stringify(body)}),
+      signal:AbortSignal.timeout(30000)});
+    if(!reply.ok){
+      await reply.body?.cancel();
+      if(reply.status===409)throw new EvolutionSnapshotChanged();
+      error("peer returned HTTP "+reply.status);
+    }
+    return readBody(reply.body);
+  }
+  return {root:()=>request("v1/root"),
+    node:({root,r7_exPrefix})=>request("v1/node?"+new URLSearchParams({root,r7_exPrefix})),
+    records:input=>request("v1/records",input),
+    scan:({root,after})=>request("v1/scan?"+new URLSearchParams({root,...(after?{after}:{})}))};
+}
+function validateBatch(value,ids,scope){
+  if(value?.schema!==bundleSchema||!Array.isArray(value.records)||value.records.length!==ids.length)
+    error("invalid peer record batch");
+  const expected=new Set(ids),result=[];
+  for(const item of value.records){
+    const record=validateEvolutionRecord(item);
+    if(!exchangeEvolutionKind(record.kind,scope)||!expected.delete(record.id))error("unexpected peer record");
+    result.push(record);
+  }
+  if(expected.size)error("missing peer record");
+  return result;
+}
+// The store supplies a local-only membership index. Only the source's
+// published prefixes and identities are sent to the peer. Local knowledge
+// never appears in requests. Missing dependency closures are fetched in
+// bounded batches and verified by the existing import transaction.
+export async function pullEvolution({peer,knowledge,importBundle,read,mirror,coveredRoots,scope="research"}){
+  const source=typeof peer==="string"?openEvolutionPeer(peer):peer;
+  // A preexisting mirror is not evidence that the private store has
+  // imported it. Compare only identities present in both places.
+  const mirrorIndex=mirror===undefined?undefined:createEvolutionInventory(
+    identities(path.resolve(mirror)).filter(r7_exId=>knowledge.has(r7_exId)));
+  const advertised=await source.root();
+  if(advertised?.schema!==version||advertised.inventory!==inventorySchema)error("unsupported exchange protocol");
+  const root=verifyInventorySummary(advertised.root,{prefix:""});
+  const view=mirrorIndex??knowledge;
+  const stats={root:root.hash,sourceRecords:root.count,nodesReceived:0,recordsReceived:0,
+    reusedLocal:0,inserted:0,skippedForgotten:0,mirrored:0,receiptsCompared:0,divergentReceipts:0,knowledgeChecked:0,batches:0,
+    descriptorBytes:bytes(advertised),recordBytes:0,requestBodyBytes:0,requests:1,skippedSubtrees:0};
+  const pending=new Set(),descriptors=new Map();
+  const result=()=>({schema:"gs-code/evolution-sync-result-v1",...stats,
+    ...(scope==="knowledge"?{selection:"knowledge"}:{}),
+    scope:"Reconciled a selected published catalog. Warm Merkle pulls transfer missing identities; a near-empty receiver can use a verified bulk scan. Native evidence is independently checked; reported measurements remain observations. Byte counters cover JSON response bodies and record-request JSON, excluding HTTP headers. Optional mirror contains selected published records, not the private journal."});
+  function covered(){
+    const h=view.summary();
+    return h.hash===root.hash&&h.count===root.count||!mirrorIndex&&coveredRoots?.get(root.hash)===root.count;
+  }
+  if(covered()){stats.skippedSubtrees++;return {...result(),strategy:"covered"};}
+  // For a near-empty receiver, a sequential page scan avoids transferring
+  // Merkle leaf identities twice. A complete scan is verified against the
+  // advertised root before any of its records become durable.
+  if(source.scan&&root.count>=batchSize&&root.count<=scanRecords&&knowledge.size<=root.count/16&&(!mirrorIndex||mirrorIndex.size<=root.count/16)){
+    const received=new Map(),scanInventory=createEvolutionInventory();
+    let after,tooLarge=false;
+    while(received.size<root.count){
+      const reply=await source.scan({root:root.hash,...(after===undefined?{}:{after})});
+      stats.requests++;stats.recordBytes+=bytes(reply);
+      if(reply?.schema!==bundleSchema||!Array.isArray(reply.records)||!reply.records.length||reply.records.length>batchSize)
+        error("invalid peer scan page");
+      for(const raw of reply.records){
+        const record=validateEvolutionRecord(raw);
+        if(!exchangeEvolutionKind(record.kind,scope)||after!==undefined&&record.id<=after)
+          error("invalid or unordered peer scan record");
+        after=record.id;scanInventory.add(record.id);received.set(record.id,record);
+      }
+      stats.recordsReceived+=reply.records.length;
+      if(received.size>root.count)error("peer scan exceeds advertised count");
+      if(stats.recordBytes>scanBytes){tooLarge=true;break;}
+    }
+    if(!tooLarge){
+      const summary=scanInventory.summary();
+      if(summary.hash!==root.hash||summary.count!==root.count)error("peer scan did not match advertised root");
+      // A selected mirror must contain a closed published graph, not
+      // implicitly acquire dependencies from unrelated local knowledge.
+      if(mirrorIndex)for(const r of received.values())for(const [dep] of evolutionReferences(r))
+        if(!received.has(dep)&&!mirrorIndex.has(dep))error("dependency absent from advertised catalog");
+      const missing=[...received.values()].filter(r=>!knowledge.has(r.id));
+      if(missing.length){
+        const receipt=await importBundle({schema:bundleSchema,records:missing});
+        stats.batches++;stats.inserted+=receipt.inserted;stats.skippedForgotten+=receipt.skippedForgotten??0;stats.receiptsCompared+=receipt.reproductions.length;
+        stats.divergentReceipts+=receipt.reproductions.filter(r=>!r.matched).length;
+        stats.knowledgeChecked+=receipt.knowledgeChecked??0;
+      }
+      if(mirrorIndex){
+        const publication={schema:bundleSchema,records:[...received.values()]};
+        const saved=writeEvolutionCatalog(mirror,publication);stats.mirrored=saved.inserted;
+      }
+      rememberRoot();
+      return {...result(),strategy:"scan"};
+    }
+    stats.scanFallback=true;
+  }
+  async function getNode(expected){
+    const known=descriptors.get(expected.prefix);
+    if(known)return verifyInventoryNode(known,expected);
+    const received=await source.node({root:root.hash,prefix:expected.prefix});
+    const child=verifyInventoryNode(received,expected);
+    descriptors.set(child.prefix,child);
+    stats.nodesReceived++;stats.requests++;stats.descriptorBytes+=bytes(received);
+    return child;
+  }
+  async function ensurePublished(key){
+    let node=await getNode(root);
+    while(!node.ids){
+      const next=node.children.find(c=>key.startsWith(c.prefix));
+      if(!next)error("dependency absent from advertised catalog");
+      node=await getNode(next);
+    }
+    if(!node.ids.includes(key))error("dependency absent from advertised catalog");
+  }
+  async function importMissing(wanted){
+    const all=new Map(),todo=new Set(wanted);
+    // Retrieve each reachable record at most once in this batch. The
+    // dependency graph is validated by importBundle, including record kind.
+    while(todo.size){
+      const fetchIds=[];
+      for(const key of todo){
+        todo.delete(key);
+        if(all.has(key)||mirrorIndex?.has(key)&&knowledge.has(key))continue;
+        if(!knowledge.has(key)||mirrorIndex)await ensurePublished(key);
+        if(knowledge.has(key)){
+          if(!mirrorIndex)continue;
+          const record=read(key);
+          if(record?.id!==key||!exchangeEvolutionKind(record.kind,scope))error("invalid local portable record");
+          all.set(key,record);stats.reusedLocal++;
+          for(const [dep] of evolutionReferences(record))if(!mirrorIndex.has(dep))todo.add(dep);
+        }else{
+          fetchIds.push(key);
+          if(fetchIds.length===batchSize)break;
+        }
+      }
+      if(!fetchIds.length)continue;
+      const request={root:root.hash,ids:fetchIds};
+      const reply=await source.records(request);
+      stats.requests++;stats.requestBodyBytes+=bytes(request);
+      const records=validateBatch(reply,fetchIds,scope);
+      stats.recordsReceived+=records.length;stats.recordBytes+=bytes(reply);
+      for(const record of records){
+        all.set(record.id,record);
+        for(const [dep] of evolutionReferences(record))
+          if(!all.has(dep)&&(!knowledge.has(dep)||mirrorIndex&&!mirrorIndex.has(dep)))todo.add(dep);
+      }
+    }
+    if(!all.size)return;
+    const bundle={schema:bundleSchema,records:[...all.values()]};
+    const receipt=await importBundle(bundle);
+    stats.batches++;stats.inserted+=receipt.inserted;stats.skippedForgotten+=receipt.skippedForgotten??0;
+    stats.receiptsCompared+=receipt.reproductions.length;
+    stats.divergentReceipts+=receipt.reproductions.filter(r=>!r.matched).length;
+    stats.knowledgeChecked+=receipt.knowledgeChecked??0;
+    if(mirrorIndex){
+      const result=writeEvolutionCatalog(mirror,bundle);
+      stats.mirrored+=result.inserted;
+      for(const r of all.values())mirrorIndex.add(r.id);
+    }
+  }
+  async function flush(){
+    if(!pending.size)return;
+    const wanted=[...pending].filter(r7_exId=>!view.has(r7_exId));
+    pending.clear();
+    if(wanted.length)await importMissing(wanted);
+  }
+  async function visit(node){
+    const local=view.summary(node.prefix);
+    if(local.hash===node.hash&&local.count===node.count){stats.skippedSubtrees++;return;}
+    if(node.ids){
+      for(const id of node.ids)if(!view.has(r7_exId)){
+        pending.add(inventoryIdentity(r7_exId));
+        if(pending.size>=batchSize)await flush();
+      }
+    }else for(const expected of node.children){
+      const local=view.summary(expected.prefix);
+      if(local.hash===expected.hash&&local.count===expected.count){stats.skippedSubtrees++;continue;}
+      await visit(await getNode(expected));
+    }
+  }
+  await visit(await getNode(root));await flush();
+  rememberRoot();
+  return {...result(),strategy:"merkle"};
+  // Only a completely reconciled root can be cached as covered. Local
+  // knowledge grows monotonically; mirrors may be changed independently.
+  function rememberRoot(){
+    if(coveredRoots){
+      coveredRoots.delete(root.hash);coveredRoots.set(root.hash,root.count);
+      while(coveredRoots.size>256)coveredRoots.delete(coveredRoots.keys().next().value);
+    }
+  }
+}

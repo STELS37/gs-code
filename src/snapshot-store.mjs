@@ -67,7 +67,7 @@ export function residentSnapshotAccess(graph,sources){
 import {fragmentIdentity,fragmentDirectorySchema,fragmentCollections,fragmentRoot,fragmentBindingHash,
   fragmentRecordKey,mergeFragmentRuns,partitionFragmentGraph,fragmentBindings,lexicalPort} from "./fragment-snapshot.mjs";
 import {assertFlow,flowChangesFromRecords} from "./flow-model.mjs";
-import {createImpactIndex} from "./traversal.mjs";
+import {createImpactIndex} from "./contracts.mjs";
 import {compareAccess} from "./change.mjs";
 import {assertInterfaces} from "./interfaces.mjs";
 import {nativeResourceClient,nativeResources} from "./native-resources.mjs";

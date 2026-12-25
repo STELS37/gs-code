@@ -1,9 +1,9 @@
 // MCP is a transport adapter over the same verified state transition engine.
 import {readFileSync,existsSync} from "node:fs";
 import path from "node:path";
-import {createGuidedMcpServer} from "./guided-mcp.mjs";
-import {registerEvolutionTools,openConfiguredEvolution} from "./evolution-mcp.mjs";
-import {serveZeroDepCompatStdio as serveStdio} from "./zero-dep-mcp.mjs";
+import {createGuidedMcpServer} from "./mcp-stdio.mjs";
+import {registerEvolutionTools,openConfiguredEvolution} from "./mcp-stdio.mjs";
+import {serveZeroDepCompatStdio as serveStdio} from "./mcp-stdio.mjs";
 import {z} from "./zero-dep-schema.mjs";
 import {compileVerifiedNativeState,verifyNativeState,planNativeStateBatch,nativeStateExecutionInfo,describeNativeState,compileNativeStateAuthority,projectNativeStateReceipt,nativeStateInitial} from "./native-state.mjs";
 import {openNativeStateStore} from "./native-state-store.mjs";

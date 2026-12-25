@@ -618,7 +618,7 @@ test("MCP scoped state access shares the compiler authority and receipt boundary
   const client=new Client({name:"native-scoped-state-client",version:"1.0.0"});
   const child=[
     'import {readFileSync} from "node:fs";',
-    'import {serveZeroDepCompatStdio as serveStdio} from '+JSON.stringify(new URL("../src/zero-dep-mcp.mjs",import.meta.url).href)+';',
+    'import {serveZeroDepCompatStdio as serveStdio} from '+JSON.stringify(new URL("../src/mcp-stdio.mjs",import.meta.url).href)+';',
     'import {compileNativeState} from '+JSON.stringify(new URL("../src/native-state.mjs",import.meta.url).href)+';',
     'import {openNativeStateStore} from '+JSON.stringify(new URL("../src/native-state-store.mjs",import.meta.url).href)+';',
     'import {createNativeStateMcpServer} from '+JSON.stringify(new URL("../src/native-state-mcp.mjs",import.meta.url).href)+';',

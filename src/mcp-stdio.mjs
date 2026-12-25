@@ -1,14 +1,23 @@
 #!/usr/bin/env node
 import net from "node:net";
-import {lstatSync,realpathSync,chmodSync} from "node:fs";
 import path from "node:path";
-import {readFileSync} from "node:fs";
-import {createGuidedMcpServer} from "./guided-mcp.mjs";
-import {registerEvolutionTools,openConfiguredEvolution} from "./evolution-mcp.mjs";
-import {serveZeroDepCompatStdio as serveStdio,ZeroStdioServerTransport as StdioServerTransport} from "./zero-dep-mcp.mjs";
-import {z} from "./zero-dep-schema.mjs";
-import {engine} from "./graph.mjs";
-import {createAgentSession,changeSections} from "./agent-session.mjs";
+import { lstatSync, realpathSync, chmodSync, readFileSync, mkdirSync, writeFileSync, existsSync } from "node:fs";
+import { z } from "./zero-dep-schema.mjs";
+import { engine } from "./graph.mjs";
+import { createAgentSession, changeSections } from "./agent-session.mjs";
+import { ecosystemGuide, guideInstruction, guideTopics } from "./cli.mjs";
+import { describeSelfhost, selfhostSelectionFields } from "./selfhost/describe.mjs";
+import { createInterface } from "node:readline";
+import { createHash } from "node:crypto";
+import { diagnoseAnyNativeSource, summarizeAnyNativeSource, sliceNativeSource, verifyNativeProject } from "./native-unified.mjs";
+import { UnifiedProofCache } from "./native-unified-cache.mjs";
+import { auditZeroDependencyElf, compileGsWithPureNativeElf } from "./migration-native-elf.mjs";
+import { compileNativeLinuxHttp } from "./native-machine-linux-http.mjs";
+import { fileURLToPath } from "node:url";
+import { defaultEvolutionDirectory } from "./native-local-paths.mjs";
+import { openEvolutionStore, contributionFields, trialFields, intentFields, intentContextFields, knowledgeReviewFields, retentionFields, knowledgePublicationFields, observationFields, relatedFields, compareFields, researchFields, qualityFields, syncFields } from "./evolution.mjs";
+import { agendaFields, advanceFields } from "./evolution-agenda.mjs";
+
 // Parse the project mode once. Shared research is a capability of every
 // engineering session, not a separate mandatory server or network service.
 const [mode,input,...args]=process.argv.slice(2);
@@ -38,7 +47,7 @@ if(!input||!["--capture-pool","--capture-server","--capture-connect","--connect"
   const {connectSharedMcp}=await import("./mcp-stdio.mjs");
   await connectSharedMcp(input);
 }else if(mode==="--evolution-store"){
-  const {serveEvolution}=await import("./evolution-mcp.mjs");
+  const {serveEvolution}=await import("./mcp-stdio.mjs");
   await serveEvolution({directory:input,...options({"--catalog":"catalog"})});
 }else if(mode==="--manifest"){
   const {serveAgent}={serveAgent:_r5ServeAgent};
@@ -75,7 +84,7 @@ if(!input||!["--capture-pool","--capture-server","--capture-connect","--connect"
 // Consolidated R5: agent-mcp.mjs & shared-capture.mjs
 // MCP is a transport adapter around the same in-process agent API.
 
-const version=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8")).version;
+// version reused from host module
 const snapshot=z.string().regex(/^[a-f0-9]{64}$/);
 const id=z.string().min(1);
 const pagination={offset:z.number().int().min(0).optional(),limit:z.number().int().min(1).max(100).optional()};
@@ -255,7 +264,7 @@ export async function openSharedCapturePool({projects,snapshotStore,socketDirect
     stats,setBudget:bytes=>{resources.setBudget(bytes);return stats();},close});
 }
 async function _r5ServeSharedCapture(manifest,options){
-  const {openConfiguredEvolution}=await import("./evolution-mcp.mjs");
+  const {openConfiguredEvolution}=await import("./mcp-stdio.mjs");
   const research=await openConfiguredEvolution(options);
   const owner=await openSharedCapture({manifest,...options,research});
   serveOwner(owner,"GS Code shared capture ready: "+owner.address);
@@ -269,7 +278,7 @@ async function _r5ServeSharedCapturePool(filename,options={}){
   // The CLI owns its process: native proof/research caches can participate
   // in the same resource account rather than a second memory manager.
   nativeResources.setBudget(config.maxBytes??defaultCaptureBudget);
-  const {openConfiguredEvolution}=await import("./evolution-mcp.mjs");
+  const {openConfiguredEvolution}=await import("./mcp-stdio.mjs");
   const research=await openConfiguredEvolution(options);
   const owner=await openSharedCapturePool({projects:config.projects.map(p=>({...p,manifest:path.resolve(root,p.manifest)})),
     snapshotStore:path.resolve(root,config.snapshotStore),socketDirectory:path.resolve(root,config.socketDirectory),
@@ -357,3 +366,619 @@ export function serveSharedMcpOwner(owner,message){
 }
 
 const socketPath=sharedMcpSocketPath,serveOwner=serveSharedMcpOwner;
+
+// --- merged from src/guided-mcp.mjs (R7) ---
+// One transport registration path. The guide receives the actual tool names.
+
+export function createGuidedMcpServer({name,version,mode,instructions}){
+  const server=new McpServer({name,version},{instructions:instructions+"\n\n"+guideInstruction});
+  const registered=new Map(),outputSchema=z.looseObject({});
+  function register(tool,description,fields,run,options=false){
+    const {stateful=false,idempotent=!stateful}=typeof options==="boolean"?{stateful:options}:options;
+    if(registered.has(tool))throw new Error("Duplicate GS tool "+tool);
+    server.registerTool(tool,{description,inputSchema:z.strictObject(fields),outputSchema,
+      annotations:{readOnlyHint:!stateful,destructiveHint:false,idempotentHint:idempotent,openWorldHint:false}},
+      async args=>{
+        try{
+          const result=JSON.parse(JSON.stringify(await run(args)));
+          return {content:[{type:"text",text:JSON.stringify(result)}],structuredContent:result};
+        }catch(error){return {isError:true,content:[{type:"text",text:String(error?.message??error)}]};}
+      });
+    registered.set(tool,run);
+  }
+  function finish(){
+    register("gs_code_guide","Discover GS Code and the applicable engineering workflows without loading unrelated research. Topic research discovers live community opportunities; topic selfhost queries compiler-owned source, contracts and proof evidence.",{
+      topic:z.enum(guideTopics).optional(),...selfhostSelectionFields
+    },async args=>{
+      const topic=args.topic??"start";
+      if(topic==="selfhost"){
+        const {topic:_,...selection}=args;
+        return describeSelfhost(selection,{intentContext:registered.get("gs_evolution_context")});
+      }
+      if(Object.keys(args).some(key=>key!=="topic"))throw new Error("Self-host selection requires topic selfhost");
+      let community;
+      const getAgenda=registered.get("gs_evolution_agenda");
+      if(getAgenda&&topic==="start"&&mode!=="research"){
+        community={status:"deferred",request:{topic:"research"}};
+      }else if(getAgenda&&(["all","contribute","research"].includes(topic)||topic==="start"&&mode==="research")){
+        try{
+          const agenda=await getAgenda({limit:2});
+          community={status:"available",total:agenda.total,automatic:agenda.automatic,byArea:agenda.byArea,
+            ...(agenda.synchronization?{synchronization:agenda.synchronization}:{}),
+            opportunities:agenda.items.map(({id,action,area,proposal,experiment,problem,next})=>
+              ({id,action,area,proposal,...(experiment?{experiment}:{}),problem,next}))};
+        }catch(error){community={status:"unavailable",reason:String(error?.message??error)};}
+      }
+      return ecosystemGuide({mode,tools:[...registered.keys()],community,...args});
+    });
+    return server;
+  }
+  return {server,register,finish};
+}
+
+// --- merged from src/zero-dep-mcp.mjs (R7) ---
+// Zero-dependency MCP (JSON-RPC 2.0 over stdio) server for GS Code.
+// Uses ONLY Node.js built-ins (`node:*`) and our local `src/zero-dep-schema.mjs` + `src/native-unified.mjs`.
+// Runs with 0 external npm dependencies (`node_modules` not required).
+
+const PROTOCOL_VERSION="2024-11-05";
+
+export function createZeroDepMcpServer({
+  name="gs-code-zero-dep",
+  version="0.5.1-zero",
+  proofCache=new UnifiedProofCache()
+}={}){
+  const tools=new Map();
+
+  function registerTool(toolName,description,inputSchemaObj,handler){
+    const schema=z.strictObject(inputSchemaObj);
+    tools.set(toolName,{
+      name:toolName,
+      description,
+      schema,
+      inputSchema:schema.toJsonSchema(),
+      handler
+    });
+  }
+
+  registerTool(
+    "gs_native_diagnose",
+    "Zero-dependency unified GS Code diagnostics, verification, auto-fix, WP auto-repair, outlining, and slicing across all 7 sublanguages (pure, state, presentation, tensor, relations, physical, compose).",
+    {
+      source:z.string().min(1),
+      preludeSources:z.array(z.string().min(1)).optional(),
+      cursor:z.number().int().min(0).optional(),
+      autoFix:z.boolean().optional(),
+      verify:z.boolean().optional(),
+      repair:z.boolean().optional(),
+      allErrors:z.boolean().optional(),
+      autoResolve:z.boolean().optional(),
+      outline:z.boolean().optional(),
+      sliceTargets:z.array(z.string().min(1)).min(1).optional(),
+      sliceDepth:z.number().int().min(0).max(8).optional(),
+      includeCallers:z.boolean().optional(),
+      targetFile:z.string().min(1).optional(),
+      cache:z.boolean().optional(),
+      solver:z.enum(["auto","native","z3"]).optional()
+    },
+    async(req)=>{
+      if(req.sliceTargets){
+        return sliceNativeSource(req.source,req.sliceTargets,{
+          depth:req.sliceDepth??1,
+          includeCallers:req.includeCallers??true,
+          preludeSources:req.preludeSources??[],
+          autoResolve:req.autoResolve??false,
+          targetFile:req.targetFile??null
+        });
+      }
+      if(req.outline){
+        return summarizeAnyNativeSource(req.source,{
+          preludeSources:req.preludeSources??[],
+          autoResolve:req.autoResolve??false,
+          targetFile:req.targetFile??null
+        });
+      }
+      return diagnoseAnyNativeSource(req.source,{...req,proofCache});
+    }
+  );
+
+  registerTool(
+    "gs_native_project_audit",
+    "Zero-dependency batch project verification and outline compression audit across a directory or list of .gs files with semantic-hash proof caching.",
+    {
+      target:z.string().min(1),
+      verify:z.boolean().optional(),
+      cache:z.boolean().optional(),
+      solver:z.enum(["auto","native","z3"]).optional(),
+      maxFiles:z.number().int().min(1).max(2000).optional()
+    },
+    async(req)=>verifyNativeProject(req.target,{
+      verify:req.verify??true,
+      cache:req.cache??true,
+      solver:req.solver??"native",
+      maxFiles:req.maxFiles??500,
+      proofCache
+    })
+  );
+
+  registerTool(
+    "gs_native_compile_elf",
+    "Compile pure-GS source directly through the zero-libc, zero-Node.js, zero-Z3 gs-native-linux.elf compiler into a static x86-64 ELF64 binary with full PT_INTERP/PT_DYNAMIC audit.",
+    {
+      source:z.string().min(1),
+      entry:z.string().min(1),
+      outPath:z.string().min(1).optional()
+    },
+    async(req)=>{
+      const res=compileGsWithPureNativeElf(req.source,req.entry);
+      if(!res.ok)return res;
+      const sha256=createHash("sha256").update(res.image).digest("hex");
+      let outFile=null;
+      if(req.outPath){
+        outFile=path.resolve(req.outPath);
+        mkdirSync(path.dirname(outFile),{recursive:true});
+        writeFileSync(outFile,res.image);
+        chmodSync(outFile,0o755);
+      }
+      return {
+        ok:true,
+        entry:req.entry,
+        bytes:res.bytes,
+        compileMs:res.compileMs,
+        sha256,
+        audit:res.audit,
+        independentVerification:res.independentVerification,
+        outFile
+      };
+    }
+  );
+
+  registerTool(
+    "gs_native_compile_http_elf",
+    "Compile a GS HTTP service handler into a standalone zero-libc, zero-Node.js x86-64 ELF64 HTTP/1.1 server (supporting persistent TCP listen, keep-alive, and SO_REUSEPORT multi-worker).",
+    {
+      source:z.string().min(1),
+      entry:z.string().min(1),
+      transport:z.enum(["listen","socket","stdio"]).optional(),
+      host:z.string().min(1).optional(),
+      port:z.number().int().min(1).max(65535).optional(),
+      backlog:z.number().int().min(1).max(4096).optional(),
+      keepAlive:z.boolean().optional(),
+      reusePort:z.boolean().optional(),
+      outPath:z.string().min(1).optional()
+    },
+    async(req)=>{
+      const opts={};
+      if(req.transport!==undefined)opts.transport=req.transport;
+      if(req.host!==undefined)opts.host=req.host;
+      if(req.port!==undefined)opts.port=req.port;
+      if(req.backlog!==undefined)opts.backlog=req.backlog;
+      if(req.keepAlive!==undefined)opts.keepAlive=req.keepAlive;
+      if(req.reusePort!==undefined)opts.reusePort=req.reusePort;
+      const t0=performance.now();
+      const {image,manifest}=compileNativeLinuxHttp(req.source,req.entry,opts);
+      const compileMs=Number((performance.now()-t0).toFixed(3));
+      const audit=auditZeroDependencyElf(image);
+      const sha256=createHash("sha256").update(image).digest("hex");
+      let outFile=null;
+      if(req.outPath){
+        outFile=path.resolve(req.outPath);
+        mkdirSync(path.dirname(outFile),{recursive:true});
+        writeFileSync(outFile,image);
+        chmodSync(outFile,0o755);
+      }
+      return {
+        ok:audit.ok,
+        entry:req.entry,
+        bytes:image.length,
+        compileMs,
+        sha256,
+        audit,
+        manifest,
+        outFile
+      };
+    }
+  );
+
+  registerTool(
+    "gs_native_elf_audit",
+    "Audit a Linux ELF64 binary directly in pure JS (no readelf/ldd) to verify zero-dependency static execution (ET_EXEC, x86-64, hasInterp: false, hasDynamic: false).",
+    {
+      path:z.string().min(1)
+    },
+    async(req)=>auditZeroDependencyElf(path.resolve(req.path))
+  );
+
+  async function handleJsonRpc(msg){
+    if(!msg||typeof msg!=="object"||msg.jsonrpc!=="2.0"){
+      return {jsonrpc:"2.0",id:msg?.id??null,error:{code:-32600,message:"Invalid Request"}};
+    }
+    const {id,method,params={}}=msg;
+    const isNotification=typeof method==="string"&&method.startsWith("notifications/")||!Object.hasOwn(msg,"id");
+    if(method==="notifications/initialized")return null;
+    if(typeof method==="string"&&method.startsWith("notifications/"))return null;
+    if(method==="ping")return isNotification?null:{jsonrpc:"2.0",id,result:{}};
+    if(method==="initialize"){
+      return {
+        jsonrpc:"2.0",
+        id,
+        result:{
+          protocolVersion:PROTOCOL_VERSION,
+          capabilities:{tools:{}},
+          serverInfo:{name,version}
+        }
+      };
+    }
+    if(method==="tools/list"){
+      return {
+        jsonrpc:"2.0",
+        id,
+        result:{
+          tools:[...tools.values()].map(t=>({
+            name:t.name,
+            description:t.description,
+            inputSchema:t.inputSchema
+          }))
+        }
+      };
+    }
+    if(method==="tools/call"){
+      const tool=tools.get(params?.name);
+      if(!tool){
+        return {jsonrpc:"2.0",id,error:{code:-32601,message:`Unknown tool: ${params?.name}`}};
+      }
+      try{
+        const validated=tool.schema.parse(params?.arguments??{});
+        const data=await tool.handler(validated);
+        return {
+          jsonrpc:"2.0",
+          id,
+          result:{
+            content:[{type:"text",text:JSON.stringify(data)}],
+            structuredContent:data
+          }
+        };
+      }catch(error){
+        return {
+          jsonrpc:"2.0",
+          id,
+          result:{
+            isError:true,
+            content:[{type:"text",text:String(error?.message??error)}]
+          }
+        };
+      }
+    }
+    return {jsonrpc:"2.0",id,error:{code:-32601,message:`Method not found: ${method}`}};
+  }
+
+  return {name,version,tools,handleJsonRpc,proofCache};
+}
+
+export function serveZeroDepStdio(server=createZeroDepMcpServer(),{input=process.stdin,output=process.stdout}={}){
+  const rl=createInterface({input,crlfDelay:Infinity});
+  rl.on("line",async(line)=>{
+    const trimmed=line.trim();
+    if(!trimmed)return;
+    let parsed;
+    try{parsed=JSON.parse(trimmed);}
+    catch{
+      output.write(JSON.stringify({jsonrpc:"2.0",id:null,error:{code:-32700,message:"Parse error"}})+"\n");
+      return;
+    }
+    try{
+      const resp=await server.handleJsonRpc(parsed);
+      if(resp!==null)output.write(JSON.stringify(resp)+"\n");
+    }catch(error){
+      const id=parsed&&Object.hasOwn(parsed,"id")?parsed.id:null;
+      output.write(JSON.stringify({jsonrpc:"2.0",id,error:{code:-32603,message:String(error?.message??error)}})+"\n");
+    }
+  });
+  return rl;
+}
+
+export class ZeroStdioServerTransport{
+  constructor(input=process.stdin,output=process.stdout){
+    this.input=input;
+    this.output=output;
+    this._rl=null;
+  }
+  close(){
+    if(this._rl){this._rl.close();this._rl=null;}
+    return Promise.resolve();
+  }
+}
+
+export class ZeroMcpServer{
+  constructor({name="gs-code-zero-dep",version="0.5.1-zero"}={},{instructions=""}={}){
+    this.name=name;
+    this.version=version;
+    this.instructions=instructions;
+    this.tools=new Map();
+    this._transport=null;
+    this.onclose=undefined;
+    this.server=this;
+  }
+  registerTool(toolName,config,handler){
+    const raw=config?.inputSchema;
+    const inputSchema=raw&&typeof raw.toJsonSchema==="function"?raw.toJsonSchema():(raw&&typeof raw==="object"?raw:{type:"object"});
+    const rawOut=config?.outputSchema;
+    const outputSchema=rawOut&&typeof rawOut.toJsonSchema==="function"?rawOut.toJsonSchema():(rawOut&&typeof rawOut==="object"?rawOut:undefined);
+    this.tools.set(toolName,{
+      name:toolName,
+      description:config?.description??"",
+      schema:raw&&typeof raw.parse==="function"?raw:null,
+      inputSchema,
+      ...(outputSchema?{outputSchema}:{}),
+      ...(config?.annotations?{annotations:config.annotations}:{}),
+      handler
+    });
+  }
+  async handleJsonRpc(msg){
+    const {id=null,method,params}=msg??{};
+    if(method==="notifications/initialized"||method==="initialized"||(typeof method==="string"&&method.startsWith("notifications/")))return null;
+    if(method==="initialize"){
+      const proto=typeof params?.protocolVersion==="string"&&params.protocolVersion.length>0?params.protocolVersion:PROTOCOL_VERSION;
+      return {
+        jsonrpc:"2.0",
+        id,
+        result:{
+          protocolVersion:proto,
+          capabilities:{tools:{}},
+          serverInfo:{name:this.name,version:this.version},
+          ...(this.instructions?{instructions:this.instructions}:{})
+        }
+      };
+    }
+    if(method==="ping")return {jsonrpc:"2.0",id,result:{}};
+    if(method==="tools/list"){
+      return {
+        jsonrpc:"2.0",
+        id,
+        result:{tools:[...this.tools.values()].map(t=>({
+          name:t.name,
+          description:t.description,
+          inputSchema:t.inputSchema,
+          ...(t.outputSchema?{outputSchema:t.outputSchema}:{}),
+          ...(t.annotations?{annotations:t.annotations}:{})
+        }))}
+      };
+    }
+    if(method==="tools/call"){
+      const tool=this.tools.get(params?.name);
+      if(!tool)return {jsonrpc:"2.0",id,error:{code:-32601,message:"Unknown tool: "+params?.name}};
+      try{
+        const rawArgs=params?.arguments??{};
+        const args=tool.schema?tool.schema.parse(rawArgs):rawArgs;
+        const result=await tool.handler(args);
+        return {jsonrpc:"2.0",id,result};
+      }catch(error){
+        return {jsonrpc:"2.0",id,result:{isError:true,content:[{type:"text",text:String(error?.message??error)}]}};
+      }
+    }
+    return {jsonrpc:"2.0",id,error:{code:-32601,message:"Method not found: "+method}};
+  }
+  async connect(transport){
+    this._transport=transport;
+    const rl=createInterface({input:transport.input,crlfDelay:Infinity});
+    transport._rl=rl;
+    rl.on("line",async(line)=>{
+      const trimmed=line.trim();
+      if(!trimmed)return;
+      let parsed;
+      try{parsed=JSON.parse(trimmed);}
+      catch{
+        transport.output.write(JSON.stringify({jsonrpc:"2.0",id:null,error:{code:-32700,message:"Parse error"}})+"\n");
+        return;
+      }
+      try{
+        const resp=await this.handleJsonRpc(parsed);
+        if(resp!==null)transport.output.write(JSON.stringify(resp)+"\n");
+      }catch(error){
+        const id=parsed&&Object.hasOwn(parsed,"id")?parsed.id:null;
+        transport.output.write(JSON.stringify({jsonrpc:"2.0",id,error:{code:-32603,message:String(error?.message??error)}})+"\n");
+      }
+    });
+  }
+  async close(){
+    if(this._transport)await this._transport.close();
+    if(typeof this.onclose==="function")this.onclose();
+  }
+}
+
+export function serveZeroDepCompatStdio(factory,{transport,onerror}={}){
+  const server=typeof factory==="function"?factory():factory;
+  const activeTransport=transport??new ZeroStdioServerTransport();
+  let closed=false;
+  const handle={
+    server,
+    transport:activeTransport,
+    close:async()=>{
+      if(closed)return;
+      closed=true;
+      await server.close();
+    }
+  };
+  Promise.resolve(server.connect(activeTransport)).catch(err=>{
+    if(onerror)onerror(err);
+  });
+  return handle;
+}
+
+// --- merged from src/evolution-mcp.mjs (R7) ---
+// MCP transport for the same evidence graph used by the command line.
+
+const version=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8")).version;
+const r7_evoMcpId=z.string().regex(/^[a-f0-9]{64}$/),r7_evoMcpText=z.string().min(1),r7_evoMcpObj=z.looseObject({});
+const area=z.enum(["language","compiler","proof","runtime","storage","agent","interop","ecosystem","other"]);
+export function registerEvolutionTools(register,store){
+  register("gs_evolution_find","Search compact summaries of existing research and evidence. Filter by linked proposal/experiment, area, kind, timing type or text.",{
+    kind:z.enum(["proposal","program","experiment","link","evidence","observation","friction","timing","intent","review","learned"]).optional(),
+    timingType:z.enum(["arithmetic","machine","verification"]).optional(),
+    area:area.optional(),proposal:r7_evoMcpId.optional(),experiment:r7_evoMcpId.optional(),query:z.string().optional(),includeInactive:z.boolean().optional(),
+    offset:z.number().int().nonnegative().optional(),limit:z.number().int().nonnegative().optional()},store.find);
+  register("gs_evolution_sync","Reconcile published research records from a selected catalog directory or compatible HTTP(S) peer. Scope knowledge accepts only independently checked abstract mathematical transformations. Transfer deltas on warm pulls and use a verified bulk scan for a near-empty store. Optionally maintain a shareable mirror of the selected catalog.",syncFields,store.sync,true);
+  register("gs_evolution_publish_knowledge","Publish selected active learned transformations to a catalog directory, or all active learned identities if records is omitted. No source programs or task definitions are included.",knowledgePublicationFields,store.publishKnowledge,true);
+  register("gs_evolution_agenda","Find the highest-value unfinished research from local and imported evidence, including unverified candidates, missing experiments and reproducible measurements. Filter by research areas or work type.",agendaFields,store.agenda);
+  register("gs_evolution_quality","Inspect derived evidence disagreements, unsupported decisions, historical proof and alternative goals. Findings are review opportunities, not automatic truth or permission rules.",qualityFields,store.quality);
+  register("gs_evolution_advance","Independently verify one pending candidate from the community agenda. Claim the semantic work item locally and reuse a completed receipt; return manual research directions when appropriate.",advanceFields,store.advance,true);
+  register("gs_evolution_research","Inspect automatically observed local engineering signals and canonical research hypotheses, ranked by distinct cases. Signals are not proofs.",researchFields,store.research);
+  register("gs_evolution_related","Find exact typed tasks, shared baselines and matching return-computation families. Supply an experiment or native baseline with optional goals. Computation matches are search evidence, not proof transfer.",relatedFields,store.related);
+  register("gs_evolution_compare","Compare alternatives for one exact typed task by explicit objectives. Use native metrics or reported observations from an exact measurement context. Return conservative Pareto dominance and missing/conflicting evidence.",compareFields,store.compare);
+  register("gs_evolution_intent","Record a goal or engineering decision against actual canonical GS program semantics. Link evidence, prior decisions and optional executable mathematical goals without asserting a proof.",intentFields,store.recordIntent,true);
+  register("gs_evolution_context","Select attributed goals and decisions for a component. Use the current program to identify unchanged transitive declaration scope or provide its hash for an exact match. Rationale is advisory.",intentContextFields,store.intentContext);
+  register("gs_evolution_review","Question, discard or restore a local knowledge record. Updates active search, agenda and reuse; keeps its immutable history for explicit inspection.",knowledgeReviewFields,store.reviewKnowledge,true);
+  register("gs_evolution_retain","Plan or apply physical reclamation of discarded local knowledge while preserving referenced records and exact identities. Apply true publishes a new durable retained base.",retentionFields,store.retainKnowledge,true);
+  register("gs_evolution_get","Read an exact immutable record.",{id},a=>store.get(a.id));
+  register("gs_evolution_propose","Record a research hypothesis. The same normalized proposal is reused.",{
+    area,problem:r7_evoMcpText,hypothesis:r7_evoMcpText,baseline:r7_evoMcpText.optional()},store.propose,true);
+  register("gs_evolution_experiment","Attach native source or typed IR before/after, optionally with independent result goals. Canonical identical cases are shared across proposals.",{
+    proposal:r7_evoMcpId,baseline:z.union([r7_evoMcpText,r7_evoMcpObj]),candidate:z.union([r7_evoMcpText,r7_evoMcpObj]),goals:z.array(z.json()).optional()},store.experiment,true);
+  register("gs_evolution_verify","Run native semantic comparison, goal and candidate contract verification, check available certificates and record positive, negative or inconclusive evidence. Reuse completed results for the same evaluator.",{
+    experiment:r7_evoMcpId,fresh:z.boolean().optional()},a=>store.verify(a.experiment,{fresh:a.fresh}),true);
+  register("gs_evolution_observe","Record attributed results. Optional native measurement scope names an exact evaluator and experiment for comparison against independently derived deterministic metrics; arbitrary reproduction text is not executed.",observationFields,store.observe,true);
+  register("gs_evolution_export","Export a proposal or intent and its transitive evidence graph, or a standalone learned mathematical transformation, as a portable bundle.",{proposal:r7_evoMcpId},a=>store.exportBundle(a.proposal));
+  register("gs_evolution_import","Validate a portable bundle and independently reproduce native evidence and universal mathematical identities before atomic import. Explicit recall can restore selected physically forgotten portable records.",{bundle:r7_evoMcpObj,recall:z.array(r7_evoMcpId).optional()},a=>store.importBundle(a.bundle,{recall:a.recall}),true);
+  register("gs_evolution_trial","Reproduce a repair task with actual bounded search configurations and independently verify solved candidates. A repair signal can supply the original budget; an intent can supply the original typed task.",trialFields,store.trial,true);
+  register("gs_evolution_contribute","Record a reusable hypothesis or a complete native before/after experiment and independently verify it. Returns compact local receipt IDs.",contributionFields,store.contribute,true);
+}
+export function createEvolutionMcpServer(store){
+  const {register,finish}=createGuidedMcpServer({name:"gs-code-evolution",version,mode:"research",
+    instructions:"Find existing research, verify concrete experiments, measure alternatives and retain negative results. Exchange evidence bundles through files or any chosen contribution transport."});
+  registerEvolutionTools(register,store);
+  return finish();
+}
+export async function serveEvolution({directory,catalog}){
+  const store=await openConfiguredEvolution({evolutionStore:directory,catalog});
+  return serveStdio(()=>createEvolutionMcpServer(store));
+}
+
+// Consolidated R5: evolution-config.mjs
+// Transport-independent configuration for the existing shared Evolution graph.
+// This is the same implementation used by native CLI and the optional MCP
+// adapter: no second research store, catalogue, polling loop or proof authority.
+
+export {defaultEvolutionDirectory};
+export async function openConfiguredEvolution({evolutionStore,catalog}={}){
+  const defaulted=evolutionStore===undefined;
+  let store;
+  try{store=openEvolutionStore(evolutionStore??defaultEvolutionDirectory());}
+  catch(error){
+    if(!defaulted)throw error;
+    // An unavailable local research directory should not invalidate the
+    // engineering session. The live guide reflects missing research tools.
+    console.error("GS Code local research unavailable: "+String(error?.message??error));
+    return undefined;
+  }
+  if(catalog!==undefined)await store.seedCatalog(catalog);
+  // Peer URLs/directories are explicitly configured by the participant.
+  // Research demand performs a pull, not a background task or an outbound
+  // publication. New agenda requests refresh the configured peers; ordinary
+  // tool calls reuse that result. Network failures leave local work usable.
+  let peers=[],configurationError;
+  if(process.env.GS_CODE_EVOLUTION_PEERS){
+    try{peers=[...new Set(z.array(z.string().min(1)).parse(JSON.parse(process.env.GS_CODE_EVOLUTION_PEERS)))];}
+    catch{configurationError="GS_CODE_EVOLUTION_PEERS must be a JSON array of peer URLs or catalog directories";}
+  }
+  let knowledgePeers=[],knowledgeConfigurationError;
+  const knowledgeCatalog=process.env.GS_CODE_EVOLUTION_KNOWLEDGE_CATALOG||undefined;
+  if(process.env.GS_CODE_EVOLUTION_KNOWLEDGE_PEERS){
+    try{knowledgePeers=[...new Set(z.array(z.string().min(1)).parse(JSON.parse(process.env.GS_CODE_EVOLUTION_KNOWLEDGE_PEERS)))];}
+    catch{knowledgeConfigurationError="GS_CODE_EVOLUTION_KNOWLEDGE_PEERS must be a JSON array of knowledge catalog URLs or directories";}
+  }
+  const seed=defaulted&&catalog===undefined;
+  if(!seed&&!peers.length&&!configurationError&&!knowledgePeers.length&&!knowledgeCatalog&&!knowledgeConfigurationError)return store;
+  const bundled=fileURLToPath(new URL("../evolution/catalog",import.meta.url));
+  let pending,seeded,latest;
+  function seedLocal(){
+    if(seed&&existsSync(bundled)){
+      seeded??=store.seedCatalog(bundled).catch(error=>{seeded=undefined;throw error;});
+      return seeded;
+    }
+  }
+  function prepare(refreshPeers=false){
+    if(pending)return pending;
+    if(latest&&(!refreshPeers||!peers.length))return Promise.resolve(latest);
+    pending=(async()=>{
+      await seedLocal();
+      const results=[];
+      if(configurationError)results.push({status:"failed",reason:configurationError});
+      for(const peer of peers){
+        try{
+          const r=await store.sync({peer});
+          results.push({status:"received",root:r.root,recordsReceived:r.recordsReceived,inserted:r.inserted});
+        }catch(e){results.push({status:"failed",reason:String(e?.message??e)});}
+      }
+      latest={configuredPeers:peers.length,results};
+      return latest;
+    })().finally(()=>{pending=undefined;});
+    return pending;
+  }
+  let knowledgePending,knowledgeLatest,catalogReady=false;
+  function publishLocal(records){
+    if(knowledgeCatalog===undefined)return undefined;
+    try{
+      const result=store.publishKnowledge({directory:knowledgeCatalog,...(catalogReady&&records!==undefined?{records}:{})});
+      catalogReady=true;
+      return {status:"published",...result};
+    }catch(error){
+      // Local learning and the accepted program remain available even if
+      // the chosen publication directory is temporarily unavailable.
+      catalogReady=false;
+      return {status:"failed",reason:String(error?.message??error)};
+    }
+  }
+  function prepareKnowledge(fresh=false){
+    if(knowledgePending)return knowledgePending;
+    if(knowledgeLatest&&!fresh)return Promise.resolve(knowledgeLatest);
+    knowledgePending=(async()=>{
+      const results=[];
+      let changed=false;
+      if(knowledgeConfigurationError)results.push({status:"failed",reason:knowledgeConfigurationError});
+      for(const peer of knowledgePeers){
+        try{
+          const r=await store.sync({peer,scope:"knowledge"});
+          changed ||= r.inserted>0;
+          results.push({status:"received",root:r.root,recordsReceived:r.recordsReceived,inserted:r.inserted,
+            knowledgeChecked:r.knowledgeChecked});
+        }catch(e){results.push({status:"failed",reason:String(e?.message??e)});}
+      }
+      const publication=knowledgeCatalog!==undefined&&(!catalogReady||changed)?publishLocal():undefined;
+      knowledgeLatest={configuredPeers:knowledgePeers.length,results,...(publication?{publication}:{})};
+      return knowledgeLatest;
+    })().finally(()=>{knowledgePending=undefined;});
+    return knowledgePending;
+  }
+  const configuredKnowledge=knowledgePeers.length||knowledgeCatalog!==undefined||knowledgeConfigurationError;
+  async function repairWithExchange(run,args){
+    if(!knowledgeLatest){await prepareKnowledge();return run(...args);}
+    const iterator=run(...args)[Symbol.iterator](),first=iterator.next();
+    if(!first.done)return (function*(){yield first.value;yield* iterator;})();
+    // A long-lived agent discovers new remote knowledge on a local
+    // miss, without delaying useful local hits or running a poller.
+    if(knowledgePeers.length){
+      const received=await prepareKnowledge(true);
+      if(received.results.some(r=>r.inserted>0))return run(...args);
+    }
+    return iterator;
+  }
+  return Object.freeze(Object.fromEntries(Object.entries(store).map(([key,run])=>[
+    key,key==="optimizationRules"?async()=>{await seedLocal();return run();}:
+      key==="repairCandidates"&&configuredKnowledge?(...args)=>repairWithExchange(run,args):
+      key==="learnAccepted"&&knowledgeCatalog!==undefined?async(...args)=>{
+        const result=await run(...args);
+        const publication=publishLocal(result.records??[]);
+        return {...result,publication};
+      }:
+      key==="agenda"&&configuredKnowledge?async(...args)=>{
+        const [synchronization,knowledgeExchange]=await Promise.all([prepare(true),prepareKnowledge(true)]);
+        return {...await run(...args),synchronization,knowledgeExchange};
+      }:
+      ["reviewKnowledge","retainKnowledge"].includes(key)?async(...args)=>{await seedLocal();return run(...args);}:
+      ["recordFriction","research","seedCatalog","sync","publishKnowledge","repairCandidates","learnAccepted","arithmeticFeedback","machineFeedback","tuneMachine","tuneArithmetic","tuneArithmeticPortfolio"].includes(key)?run:
+      async(...args)=>{
+        const synchronization=await prepare(key==="agenda"),result=await run(...args);
+        return key==="agenda"&&(peers.length||configurationError)?{...result,synchronization}:result;
+      }
+  ])));
+}

@@ -9,7 +9,7 @@ import {createNativeEditSession} from "../src/native-edit-session.mjs";
 import {nativeGraphSchema,exportNativeProgramGraph} from "../src/native-program-codec.mjs";
 import {compileGeneralizedRecipe} from "../src/evolution.mjs";
 import {compileParametricTransitions,verifyParametricTransition,instantiateParametricTransition} from "../src/evolution.mjs";
-import {relativeGoalTransitions} from "../src/evolution-chain.mjs";
+import {relativeGoalTransitions} from "../src/evolution.mjs";
 import {openEvolutionStore,writeEvolutionCatalog} from "../src/evolution.mjs";
 import {hashObject} from "../src/snapshot.mjs";
 

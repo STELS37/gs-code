@@ -3,7 +3,7 @@
 // No second queue, database, external coordinator or per-agent log.
 import {z} from "./zero-dep-schema.mjs";
 import {hashObject} from "./snapshot.mjs";
-import {evolutionTaskKey} from "./evolution-analysis.mjs";
+import {evolutionTaskKey} from "./evolution.mjs";
 import {economicRequest} from "./evolution.mjs";
 import {assessSemanticEvidence,measurementDisagreements,nativeMeasurementDisagreements,qualityFinding} from "./evolution.mjs";
 

@@ -11,7 +11,7 @@ import {hashObject} from "../src/snapshot.mjs";
 import {compileNativeTask} from "../src/native-proof.mjs";
 import {compileNative} from "../src/native-language.mjs";
 import {encodeNativeExpressionGraph} from "../src/native-expression-graph.mjs";
-import {evolutionTaskKey} from "../src/evolution-analysis.mjs";
+import {evolutionTaskKey} from "../src/evolution.mjs";
 import {openEvolutionStore,readEvolutionCatalog,writeEvolutionCatalog} from "../src/evolution.mjs";
 
 const p={area:"compiler",problem:"Repeated arithmetic",hypothesis:"Factor equivalent expressions"};

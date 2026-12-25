@@ -5,7 +5,7 @@ import {tmpdir} from "node:os";
 import path from "node:path";
 import {parseZeroTs,lowerZeroTsFunction,transpileZeroTs,zeroTsFrontendVersion} from "../src/adapters/typescript-zero-frontend.mjs";
 import {compileMigratedToLinuxElf} from "../src/migration-native-elf.mjs";
-import {scanRepositoryForZeroRewrite} from "../src/migration-elf-scanner.mjs";
+import {scanRepositoryForZeroRewrite} from "../src/migration.mjs";
 import {auditZeroDepBoundary} from "../src/native-zero-cli.mjs";
 import {z} from "../src/zero-dep-schema.mjs";
 

@@ -75,7 +75,7 @@ assert_bin "gate_pass" "$GATE_ELF" 0   0 226006 226006 5 1 6 0 1 1 526240
 assert_bin "gate_101"  "$GATE_ELF" 101 1 226006 226006 5 1 6 0 1 1 526240
 assert_bin "gate_102"  "$GATE_ELF" 102 0 226006 226006 5 0 6 0 1 1 526240
 assert_bin "gate_103"  "$GATE_ELF" 103 0 226006 226006 4 1 6 0 1 1 526240
-assert_bin "gate_104"  "$GATE_ELF" 104 0 300000 300000 5 1 6 0 1 1 526240
+assert_bin "gate_104"  "$GATE_ELF" 104 0 400000 400000 5 1 6 0 1 1 526240
 assert_bin "gate_105"  "$GATE_ELF" 105 0 226006 226006 5 1 6 0 0 1 526240
 assert_bin "gate_106"  "$GATE_ELF" 106 0 226006 226006 5 1 6 1 1 1 526240
 assert_bin "gate_107"  "$GATE_ELF" 107 0 227000 226006 5 1 6 0 1 1 526240

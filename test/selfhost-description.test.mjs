@@ -6,7 +6,7 @@ import {pathToFileURL,fileURLToPath} from "node:url";
 import {execFileSync} from "node:child_process";
 import {Client} from "../src/zero-dep-mcp-client.mjs";
 import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
-import {ecosystemGuide} from "../src/agent-guide.mjs";
+import {ecosystemGuide} from "../src/cli.mjs";
 import {describeSelfhost} from "../src/selfhost/describe.mjs";
 import {bootstrapTargets,emitBootstrapTarget} from "../src/selfhost/bootstrap-targets.mjs";
 import {compileNative} from "../src/native-language.mjs";

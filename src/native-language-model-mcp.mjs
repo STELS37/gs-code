@@ -3,9 +3,9 @@
 // and model handles rather than retransmitting weight arrays.
 import {readFileSync} from "node:fs";
 import {z} from "./zero-dep-schema.mjs";
-import {serveZeroDepCompatStdio as serveStdio} from "./zero-dep-mcp.mjs";
-import {createGuidedMcpServer} from "./guided-mcp.mjs";
-import {registerEvolutionTools,openConfiguredEvolution} from "./evolution-mcp.mjs";
+import {serveZeroDepCompatStdio as serveStdio} from "./mcp-stdio.mjs";
+import {createGuidedMcpServer} from "./mcp-stdio.mjs";
+import {registerEvolutionTools,openConfiguredEvolution} from "./mcp-stdio.mjs";
 import {tensorBackendNames,isTensorLinearBackend} from "./native-tensor-backend.mjs";
 import {createNativeTensorMemo} from "./native-tensor-memo.mjs";
 import {nativeResources} from "./native-resources.mjs";

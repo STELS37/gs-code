@@ -10,7 +10,7 @@ import {compileNative} from "../src/native-language.mjs";
 import {nativeGraphSchema} from "../src/native-program-codec.mjs";
 import {createNativeEditSession} from "../src/native-edit-session.mjs";
 import {openEvolutionStore,readEvolutionCatalog,writeEvolutionCatalog,bundleSchema} from "../src/evolution.mjs";
-import {createEvolutionPeerServer} from "../src/evolution-exchange.mjs";
+import {createEvolutionPeerServer} from "../src/evolution.mjs";
 import {hashObject} from "../src/snapshot.mjs";
 
 const graph=s=>compileNative(s,{schema:nativeGraphSchema});

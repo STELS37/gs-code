@@ -7,7 +7,7 @@ import {fileURLToPath} from "node:url";
 import {execFileSync} from "node:child_process";
 import {Client} from "../src/zero-dep-mcp-client.mjs";
 import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
-import {ecosystemGuide,guideInstruction} from "../src/agent-guide.mjs";
+import {ecosystemGuide,guideInstruction} from "../src/cli.mjs";
 import {vision,renderVision} from "../src/vision.mjs";
 import {hashObject} from "../src/snapshot.mjs";
 import {openEvolutionStore} from "../src/evolution.mjs";

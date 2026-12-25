@@ -1,9 +1,9 @@
 // The standard MCP transport exposes the same declarative runtime, without
 // adding a second implementation of query or mutation semantics.
 import {readFileSync} from "node:fs";
-import {createGuidedMcpServer} from "./guided-mcp.mjs";
-import {registerEvolutionTools,openConfiguredEvolution} from "./evolution-mcp.mjs";
-import {serveZeroDepCompatStdio as serveStdio} from "./zero-dep-mcp.mjs";
+import {createGuidedMcpServer} from "./mcp-stdio.mjs";
+import {registerEvolutionTools,openConfiguredEvolution} from "./mcp-stdio.mjs";
+import {serveZeroDepCompatStdio as serveStdio} from "./mcp-stdio.mjs";
 import {z} from "./zero-dep-schema.mjs";
 import {createNativeRelations} from "./native-relations.mjs";
 import {openNativeRelationsStore} from "./native-relations-store.mjs";

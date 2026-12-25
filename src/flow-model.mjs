@@ -1,7 +1,7 @@
 // Language-neutral, source-provenanced candidate value/control dependence graph.
 // Direction is producer -> consumer (opposite of declaration dependency edges).
 import {createHash} from "node:crypto";
-import {traverse} from "./traversal.mjs";
+import {traverse} from "./contracts.mjs";
 export const flowPortId=(owner,kind,identity)=>"flow:"+createHash("sha256").update(JSON.stringify([owner,kind,identity])).digest("hex");
 const kinds=new Set(["parameter","return","storage","expression","call-result","throw"]);
 const edgeKinds=new Set(["value","argument","result","write","read","control","opaque"]);
