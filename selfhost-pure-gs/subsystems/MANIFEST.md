@@ -15,15 +15,18 @@ Compiled with `selfhost-pure-gs/bin/gs_launcher_p2.elf` + `selfhost-pure-gs/gen`
 | `mldsa-protocol` | `{keccak,pq-packed,mldsa-polynomial,mldsa-protocol}.gs` (`38,380 B`, 204 fns + `pq_i32`) | `130,525 B` | `f2403c57e68c72874a4c707dcb7da6fa6548ed76426d55e29460c04950cfbdca` | **VERIFIED** (**12/12** FIPS 204 ELF64 KAT vs WASM bit-exact, `p50=190.24ms`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`) |
 | `row-page` | `src/selfhost/row-page.gs` (`25,560 B`, 94 fns) | `25,256 B` | `8b1d368e889844bfcd74376df5a79cfcacb3f351f107fd04b5c47ad7a324d277` | **VERIFIED** (`16/16` parity vs `native-row-page.mjs` WASM: `14/14` bit-exact + `2/2` guards, `p50=1.71ms`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`) |
 | `storage-tree` | `src/selfhost/storage-tree.gs` (`9,631 B`, 59 fns) | `24,730 B` | `f5c02c646d1d51256f6689d3f9b4dea619e0cb3938c691889774ccc62352fdb9` | **VERIFIED** (`12/12` AVL region parity: find/revise/rekey/6 guards, `p50=1.33ms`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`) |
+| `unicode` | `src/selfhost/unicode.gs` (`35,104 B`, 40 fns) | `149,028 B` | `f1cb3475d08acdc10e44b06ddbda8eeaadbd55863091301442234dd80b674479` | **VERIFIED** (`20/20` parity vs `native-unicode.mjs`, `unicode_identifier_valid`, `p50=1.316ms`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`) |
+| `elf` | `src/selfhost/elf.gs` (`6,946 B`, 36 fns) | `6,848 B` | `3965828e04fab0a52ac73930ca542e201fa9b424aaa6bd8de147763a7947f4e7` | **VERIFIED** (`81/81` parity vs `native-elf.mjs`: `80/80` bit-exact + `1/1` neg-index guard `rc=3`, `p50=1.217ms`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`) |
+| `storage` | `src/selfhost/storage.gs` (`12,023 B`, 38 fns) | `1,776 B` | `45bef42131cd81e4102f198b969eb815677ead845a58476efdb2e10ccda5cf62` | **VERIFIED** (`9/9` parity vs `native-storage.mjs`: `8/8` valid domain bit-exact + `1/1` neg-lanes guard `rc=3`, `p50=1.512ms`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`) |
 
 ## Compiled Deterministically (Pending Harness / Entrypoint Selection)
 
 | Subsystem | Source | ELF64 Size | SHA-256 | Note |
 |---|---|---:|---|---|
-| `unicode` | `src/selfhost/unicode.gs` (`35,104 B`, 40 fns) | `4,704 B` | `651a909ef4eb4963d66e765e6c26a53ef68d7014672c42ac556f634d2d9faa39` | `DET=true`, `interp=0`, `dyn=0`, `needed=0` (`unicode_identifier_key` returns `text`) |
-| `unicode-nfc` | `src/selfhost/unicode-nfc.gs` (`143,255 B`, 90 fns) | `799,920 B` | `ad92946ef8a20e9b99b0480c4f5bfdf5ef4c85838edc91ecc6001e7105d3090b` | `DET=true`, `interp=0`, `dyn=0`, `needed=0` (`unicode_nfc` uses dynamic `ints_concat`) |
-| `symbols` | `module-index.gs` + `symbols.gs` (`11,885 B`, 41 fns) | `1,764 B` | `1ff1c6a82dd942accaee95cc45a4a6e840f0cfaaa3271073583790d2c96def83` | `DET=true`; `--ordinal -1` selected `si_output_words(n:int)->int` |
-| `x86-crypto` | `src/selfhost/x86-crypto.gs` (`20,539 B`, 55 fns) | `1,748 B` | `6324b536d6b6ea896edd53aede729c25e239c574b29dd8c69dd02dd455baac20` | `DET=true`; `--ordinal -1` selected `crypto_internal_return()->ints` |
+| `unicode-nfc` | `src/selfhost/unicode-nfc.gs` (`118,248 B`, 95 fns) | `341,984 B` | `89deed88f0be990e3b1405369809b6bc9a8bb475b0fab013cbff02b3a8c6f2cd` | `DET=true`, `interp=0`, `dyn=0`, `needed=0` (`unicode_nfc` returns `rc=3` at runtime due to dynamic `ints_concat`) |
+| `keccak` | `src/selfhost/keccak.gs` (`4,883 B`, 21 fns) | `23,488 B` | `ef6338de14e155b17b3da19da3d5837780b2a1b15e73fb3ad5740b86dd3f3236` | `DET=true`, `interp=0`, `dyn=0`, `needed=0` (`keccak_permute` hits `rc=3` on unsigned `>=2^31` `initialWords` vs signed `i32` check) |
+| `symbols` | `module-index.gs` + `symbols.gs` (`11,885 B`, 41 fns) | `1,764 B` | `1ff1c6a82dd942accaee95cc45a4a6e840f0cfaaa3271073583790d2c96def83` | `DET=true`; `--ordinal -1` selected `si_output_words(n:int)->int` (standalone `symbols.gs` ord 11/14 fails `ERR S1`) |
+| `x86-crypto` | `src/selfhost/x86-crypto.gs` (`20,539 B`, 55 fns) | `1,696 B` | `75899d725c76dea4fa254f7acafc841119ec38e4e37066b77b6ef215809afd36` | `DET=true`; `crypto_sha_range_guard` returns empty region with `--regions 0` |
 
 ## Remaining S1/S2 Compiler Chain Limits
 
