@@ -88,3 +88,12 @@ Deep whole-repo `git grep` verification (excluding `.md`, `.tsv`, `docs/`, `evol
   - **3 free hubs:** `src/cli.mjs`, `src/mcp-stdio.mjs`, `src/evolution.mjs`.
   - **1 unified adapter:** `src/adapters/typescript.mjs`.
 - **Unlock requirement to hit `<=4`:** once `c_ca188e3d2c37aa33` migrates or updates the `test/*.mjs` imports onto the 3 hubs / zero-libc gates, all 30 non-hub root files can be folded into `cli.mjs`/`mcp-stdio.mjs`/`evolution.mjs` (along with updating the 10 direct `IMP`s in `src/selfhost/{bootstrap-targets,describe}.mjs`).
+
+## R18 10 Direct `IMP` Decouple Audit & `src/cli.mjs` Import Fix
+- **Fixed 8 broken absolute imports in `src/cli.mjs:17-24`** (regression from R16 adapter merge): `"/native-layout.mjs"` → `"./native-layout.mjs"`, `"/native-visual-composition.mjs"` → `"./native-language.mjs"`, `"/native-vector.mjs"` → `"./native-vector.mjs"`, `"/native-motion.mjs"` → `"./native-motion.mjs"`, `"/native-affine.mjs"` → `"./native-affine.mjs"`, `"/native-raster-scene.mjs"` → `"./native-raster.mjs"` + `"./native-curve.mjs"` + `"../scripts/legacy-archive/generated/native-path.mjs"`, `"/native-material.mjs"` → `"./native-material.mjs"`, `"/native-raster-resolution.mjs"` → `"./native-raster.mjs"`.
+- **`src/selfhost/*.mjs` count:** `3 -> 3` (`bootstrap-targets.mjs` 262 LOC `test=15`, `describe.mjs` 154 LOC `test=1`, `modules.mjs` 139 LOC `test=17` — 0 unblocked without touching fenced `test/*.mjs`).
+- **Exact blockers on decoupling the 10 direct `IMP`s in `src/selfhost/{bootstrap-targets,describe}.mjs` (`0/10` safely decouplable right now):**
+  1. Routing through `src/evolution.mjs` triggers top-level CLI Usage exit side effects from `src/mcp-stdio.mjs` / `src/cli.mjs` (which `evolution.mjs` imports).
+  2. Live Node ESM import check also uncovered pre-existing circular TDZ in `src/native-language.mjs:23` (`ReferenceError: Cannot access 'nativePrimitives' before initialization`, from R15 merging into `evolution.mjs`).
+  3. All 10 leaf modules remain directly imported by fenced `test/*.mjs` (`c_ca188e3d2c37aa33`, `1` to `137` test files each).
+- **Recommended next step:** break the `evolution.mjs` ↔ `mcp-stdio.mjs`/`cli.mjs`/`native-language.mjs` circular TDZ by extracting pure ESM entrypoints or replacing `describeSelfhost`/`bootstrapTargets` consumers with pure-GS zero-libc cores (C-FREEZE: pure `.gs`, zero new `.c`), then delete all 30 non-hub root `.mjs` files + 3 `src/selfhost/*.mjs` once `c_ca188e3d2c37aa33` migrates `test/*.mjs`.
