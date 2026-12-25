@@ -1,6 +1,6 @@
 # Zero-Copy Frame / Slice ABI Specification (v1)
 
-**Status:** Prototype & Verified Zero-Libc Example (`examples/zero-copy-frame-abi/`)  
+**Status:** Phase 3 Implemented & Runtime-Verified (`std/frame-abi.gs`, `selfhost-pure-gs/gates/frame-abi/`, `42/42` live assertions in `env -i PATH=""`, `DET=true`, `zero_libc=1`)  
 **Scope:** Removes the `--scalars 15` input arity ceiling for large pure-GS services (`myvpn`, `greenchat`, `ledger`, `office-managers-os`, `slteshka`, `tender`) without modifying the S1–S5 compiler bootstrap ABI or adding libc/heap dependencies.
 
 ## 1. Problem Statement
@@ -84,6 +84,6 @@ scripts/gs-selfhost-compile.sh \
 
 ## 6. Migration Path for `apps/pure-gs/*`
 
-1. **Phase 1 (Current):** Reference spec + verified zero-libc test harness (`examples/zero-copy-frame-abi/test.sh`).
+1. **Phase 1 (Done):** Reference spec + compile-verified zero-libc example (`examples/zero-copy-frame-abi/test.sh`).
 2. **Phase 2 (Dual-Mode Adapters):** Add thin `*_frame_entry(frame: ints) -> ints` wrappers alongside existing scalar entry points for `myvpn`, `greenchat`, and `ledger` using `scripts/gs-patch.sh`.
-3. **Phase 3 (Native Dispatcher):** Introduce typed slice structs/helpers in `std/` so services can pass multi-slice envelopes (`hdr`, `req`, `resp`, `auth`) across the `--regions 1..8` boundary with zero bit-packing.
+3. **Phase 3 (Done — Native Reusable Library & Live Gate):** Landed `std/frame-abi.gs` (registered in `std/manifest.tsv`) with bounded slice accessors, fail-closed header validation, deterministic rolling checksum, and `iterate(...)`-based multi-slice reducers, backed by standalone pure-POSIX zero-libc gate `selfhost-pure-gs/gates/frame-abi/build_and_test.sh` (`gs_frame_abi_region.elf` 7,932 B, `gs_frame_abi_scalar.elf` 4,455 B, `42/42` live binary assertions across 24 unpacked fields and all 4 error codes `1..4`, `DET=true`, `SHA256SUMS` verified).
