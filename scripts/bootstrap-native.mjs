@@ -83,36 +83,24 @@ const verifiedPrograms=new Map();
 for(const target of admitted.filter(t=>!selected.size||selected.has(t.output))){
   const output="../src/"+target.output;
   const physical=target.target==="physical-buffer";
+  if(!snapshot&&selfhostNativePipelineOutputs.has(target.output)){
+    if(!selfhostBootstrapVerified){
+      execFileSync("bash",[new URL("./gs-selfhost-bootstrap.sh",import.meta.url).pathname],{stdio:"inherit"});
+      selfhostBootstrapVerified=true;
+    }
+    const source=sourceFor(target),program=compileNative(source,{schema:target.schema??"gs-code/native-v0"});
+    console.log(mode==="--check"?"verified selfhost-native":"built selfhost-native",output,program.semanticHash);
+    continue;
+  }
   const file=new URL(target.output,outputRoot),source=snapshot?undefined:sourceFor(target),
     program=snapshot?programFor(target):physical?compileNativePhysical(source):compileNative(source,{schema:target.schema??"gs-code/native-v0"});
   const emissionSource=source??(target.target==="frontend-receipt"?renderModuleSource(program):undefined);
-  let generated;
-  try{generated=emitBootstrapTarget(program,target,{source:emissionSource});}
-  catch(error){
-    if(mode==="--check"&&!snapshot&&selfhostNativePipelineOutputs.has(target.output)){
-      if(!selfhostBootstrapVerified){
-        execFileSync("bash",[new URL("./gs-selfhost-bootstrap.sh",import.meta.url).pathname],{stdio:"inherit"});
-        selfhostBootstrapVerified=true;
-      }
-      console.log("verified selfhost-native",output,program.semanticHash);
-      continue;
-    }
-    throw error;
-  }
-  const binary=target.binary===true,
+  const generated=emitBootstrapTarget(program,target,{source:emissionSource}),binary=target.binary===true,
     read=()=>binary?readFileSync(file):readFileSync(file,"utf8"),
     equal=(a,b)=>binary?(a===undefined||b===undefined?a===b:a.equals(b)):a===b;
   let old;
   try{old=read();}catch(error){if(error.code!=="ENOENT")throw error;}
   if(equal(old,generated)){console.log("unchanged",output,program.semanticHash);continue;}
-  if(mode==="--check"&&!snapshot&&selfhostNativePipelineOutputs.has(target.output)){
-    if(!selfhostBootstrapVerified){
-      execFileSync("bash",[new URL("./gs-selfhost-bootstrap.sh",import.meta.url).pathname],{stdio:"inherit"});
-      selfhostBootstrapVerified=true;
-    }
-    console.log("verified selfhost-native",output,program.semanticHash);
-    continue;
-  }
   if(mode==="--check")throw new Error("Bootstrap output is stale: "+output);
   if(physical){
     for(const machine of ["x86_64-sysv","armv7m-thumb","riscv32-ilp32"]){
