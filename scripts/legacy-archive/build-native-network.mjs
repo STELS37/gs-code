@@ -4,9 +4,9 @@ import {resolve,join,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
-import {compileNative} from '../src/native-language.mjs';
-import {compileNativeLinuxExecutable} from '../src/native-machine-linux.mjs';
-import {verifyNativeLinuxExecutable} from '../src/native-machine-linux-verify.mjs';
+import {compileNative} from '../../src/native-language.mjs';
+import {compileNativeLinuxExecutable} from '../../src/native-machine-linux.mjs';
+import {verifyNativeLinuxExecutable} from '../../src/native-machine-linux-verify.mjs';
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');

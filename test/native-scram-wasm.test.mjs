@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {pbkdf2Sync,createHmac,createHash} from "node:crypto";
 import {runNativeProgram} from "../src/native-language.mjs";
-import {readScramExampleProgram,compileScramWasm,scramDomains} from "../scripts/build-native-scram.mjs";
+import {readScramExampleProgram,compileScramWasm,scramDomains} from "../scripts/legacy-archive/build-native-scram.mjs";
 
 const program=readScramExampleProgram(),artifact=compileScramWasm(program),module=new WebAssembly.Module(artifact.bytes);
 const pattern=n=>Buffer.from(Array.from({length:n},(_,i)=>(i*137+n*19+43)&255));

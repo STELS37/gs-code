@@ -9,7 +9,7 @@ import {join} from "node:path";
 import {spawnSync} from "node:child_process";
 import {createConnection} from "node:net";
 import {once} from "node:events";
-import {buildNativePostgres} from "../scripts/build-native-postgres.mjs";
+import {buildNativePostgres} from "../scripts/legacy-archive/build-native-postgres.mjs";
 
 const linux=process.platform==="linux"&&process.arch==="x64";
 const detected=spawnSync("pg_config",["--bindir"],{encoding:"utf8"});
@@ -190,7 +190,7 @@ test("GS native PostgreSQL messages interoperate with an isolated real database"
       assert.deepEqual(textRows(await fixture.query("SELECT 13")),[["13"]]);
     }finally{fixture.calls+=monitor.calls;fixture.received+=monitor.received;monitor.close();}
 
-    const scramBuilder=new URL("../scripts/build-native-scram.mjs",import.meta.url);
+    const scramBuilder=new URL("../scripts/legacy-archive/build-native-scram.mjs",import.meta.url);
     await t.test("native SCRAM authenticates, verifies the server and rejects an incorrect password",{skip:!existsSync(scramBuilder)},async()=>{
       const {buildNativeScram}=await import(scramBuilder.href);buildNativeScram(binaries);
       const created=await fixture.query("SET password_encryption='scram-sha-256'; CREATE ROLE gs_scram LOGIN PASSWORD 'synthetic-test-password'");

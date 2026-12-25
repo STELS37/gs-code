@@ -7,8 +7,8 @@ import {spawnSync} from "node:child_process";
 import {createHash,createHmac,pbkdf2Sync} from "node:crypto";
 import {runNativeProgram} from "../src/native-language.mjs";
 import {createNativeVerifier} from "../src/native-proof.mjs";
-import {readPostgresScramProgram,readScramExampleProgram,compileScramEntry} from "../scripts/build-native-scram.mjs";
-import {compilePostgresTarget} from "../scripts/build-native-postgres.mjs";
+import {readPostgresScramProgram,readScramExampleProgram,compileScramEntry} from "../scripts/legacy-archive/build-native-scram.mjs";
+import {compilePostgresTarget} from "../scripts/legacy-archive/build-native-postgres.mjs";
 
 const linux=process.platform==="linux"&&process.arch==="x64",program=readPostgresScramProgram();
 let directory;const binaries=new Map();after(()=>{if(directory)rmSync(directory,{recursive:true,force:true});});

@@ -8,7 +8,7 @@ import {createSocket} from 'node:dgram';
 import {createServer,createConnection} from 'node:net';
 import {once} from 'node:events';
 import {createHash} from 'node:crypto';
-import {buildNativeNetwork} from '../scripts/build-native-network.mjs';
+import {buildNativeNetwork} from '../scripts/legacy-archive/build-native-network.mjs';
 import {compileNative} from '../src/native-language.mjs';
 import {compileNativeLinuxExecutable} from '../src/native-machine-linux.mjs';
 import {createNativeVerifier} from '../src/native-proof.mjs';

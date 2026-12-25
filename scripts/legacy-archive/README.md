@@ -18,6 +18,11 @@ Active scripts with live references (`live_ref_keep`, `napi_addon_or_tensor`, an
 
 ## Wave 3 (`GS-LEGACY-MJS-RETIRE-WAVE3`)
 - `calibrate-native-arithmetic.mjs` -> archived together with its only 3 callers (`benchmark-native-arithmetic-cost.mjs`, `benchmark-native-arithmetic-economy.mjs`, `benchmark-native-arithmetic-feedback.mjs`), preserving relative imports inside `scripts/legacy-archive/`. All 3 benchmarks are already covered by `integration/native-bench-zero-libc/` (`bench_arithmetic_cost`, `bench_arithmetic_economy`, `bench_arithmetic_feedback`).
-- Verified retained (`test/`-referenced): all 5 `build-native-*.mjs` (`datetime`: 4 tests, `network`: 1 test, `postgres`: 3 tests, `scram`: 6 tests, `websocket`: 1 test) remain active until Stage 4 test decoupling.
+- Wave 3 retained all 5 `build-native-*.mjs` temporarily; Wave 4 decoupled and archived them below.
 
-Remaining non-benchmark `scripts/*.mjs` (13) all have active live callers (`test/*.test.mjs`, `integration/native-app/`, `src/agent-guide.mjs`, `gs-agent.json`, or `package.json`) or are tied to the C N-API `tensor-cpu` addon (`build-native-tensor-cpu.mjs`).
+## Wave 4 (`GS-LEGACY-MJS-RETIRE-WAVE4-TEST-DECOUPLE`)
+- Moved all 5 ESM builder/helper libraries `build-native-{datetime,network,postgres,scram,websocket}.mjs` plus `benchmark-native-datetime.mjs` (already covered by `bench_datetime` in `integration/native-bench-zero-libc/`) into `scripts/legacy-archive/`.
+- Updated internal relative paths (`../` -> `../../`) inside the 5 archived `.mjs` libraries and updated all 15 live imports across 13 `test/*.test.mjs` files to point to `../scripts/legacy-archive/` so 100% of JS/WASM test exports remain intact while clearing `scripts/`.
+- Note: pure-POSIX `scripts/build-native-*.sh` wrappers handle ELF64 CLI builds (`scripts/gs build`) and do not expose JS/WASM in-memory compiler APIs required by those unit tests.
+
+Remaining non-benchmark `scripts/*.mjs` (8): `build-native-tensor-cpu.mjs` (`napi_addon_or_tensor`), 5 `live_ref_keep`, and 2 visual helpers (`review-native-visual.mjs`, `revise-native-visual.mjs`).

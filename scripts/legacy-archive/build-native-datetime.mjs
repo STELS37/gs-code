@@ -4,14 +4,14 @@ import {readFileSync,mkdirSync,writeFileSync,renameSync,rmSync} from "node:fs";
 import {resolve,join} from "node:path";
 import {fileURLToPath,pathToFileURL} from "node:url";
 import {createHash} from "node:crypto";
-import {compileNative} from "../src/native-language.mjs";
-import {compileNativeRecordBuffer} from "../src/native-record-buffer.mjs";
-import {compileNativeLinuxExecutable} from "../src/native-machine-linux.mjs";
-import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
-import {compileNativeLinuxClockExecutable,verifyNativeLinuxClockExecutable} from "../src/native-machine-linux-clock.mjs";
+import {compileNative} from "../../src/native-language.mjs";
+import {compileNativeRecordBuffer} from "../../src/native-record-buffer.mjs";
+import {compileNativeLinuxExecutable} from "../../src/native-machine-linux.mjs";
+import {verifyNativeLinuxExecutable} from "../../src/native-machine-linux-verify.mjs";
+import {compileNativeLinuxClockExecutable,verifyNativeLinuxClockExecutable} from "../../src/native-machine-linux-clock.mjs";
 export const datetimeClockOperations=Object.freeze(["snapshot","sleep-monotonic","sleep-boottime","calendar-input"]);
 
-const root=fileURLToPath(new URL("../",import.meta.url));
+const root=fileURLToPath(new URL("../../",import.meta.url));
 const sourcePaths=["src/stdlib/datetime.gs","examples/native-deadline.gs"];
 const safe=9007199254740991;
 export const datetimeTargets=Object.freeze([

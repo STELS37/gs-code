@@ -3,13 +3,13 @@ import {readFileSync,writeFileSync,mkdirSync} from "node:fs";
 import {resolve,join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {createHash} from "node:crypto";
-import {compileNative} from "../src/native-language.mjs";
-import {compileNativeLinuxExecutable} from "../src/native-machine-linux.mjs";
-import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
+import {compileNative} from "../../src/native-language.mjs";
+import {compileNativeLinuxExecutable} from "../../src/native-machine-linux.mjs";
+import {verifyNativeLinuxExecutable} from "../../src/native-machine-linux-verify.mjs";
 
-export const postgresSource=readFileSync(new URL("../src/stdlib/postgres.gs",import.meta.url),"utf8");
+export const postgresSource=readFileSync(new URL("../../src/stdlib/postgres.gs",import.meta.url),"utf8");
 export const postgresProgram=compileNative(postgresSource);
-export const postgresExampleSource=readFileSync(new URL("../examples/native-postgres.gs",import.meta.url),"utf8");
+export const postgresExampleSource=readFileSync(new URL("../../examples/native-postgres.gs",import.meta.url),"utf8");
 export const postgresExampleProgram=compileNative(postgresSource+"\n"+postgresExampleSource);
 export const postgresTargets=Object.freeze({
   encode:{name:"pg_encode",options:{kind:"u32",zeroOwned:true,

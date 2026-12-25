@@ -9,7 +9,7 @@ import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {compileNativeLinuxExecutable} from "../src/native-machine-linux.mjs";
 import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
 import {openNativeResidentExecution} from "../src/native-deployment.mjs";
-import {websocketSource,buildWebSocketArtifacts} from "../scripts/build-native-websocket.mjs";
+import {websocketSource,buildWebSocketArtifacts} from "../scripts/legacy-archive/build-native-websocket.mjs";
 const program=compileNative(websocketSource()),linux=process.platform==="linux"&&process.arch==="x64";
 const packed=bytes=>{const b=Buffer.alloc(Math.ceil(bytes.length/4)*4);Buffer.from(bytes).copy(b);return Array.from({length:b.length/4},(_,i)=>b.readUInt32LE(4*i));};
 const bytes=values=>{const b=Buffer.alloc(4*values.length);values.forEach((v,i)=>b.writeUInt32LE(Number(v),4*i));return b;};

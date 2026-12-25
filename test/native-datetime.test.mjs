@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {emitNativeModule} from "../src/native-codegen.mjs";
-import {datetimeSource} from "../scripts/build-native-datetime.mjs";
+import {datetimeSource} from "../scripts/legacy-archive/build-native-datetime.mjs";
 import {httpDates,httpNow,httpInvalid,httpRetryCases,httpYearBoundaryCases} from "./fixtures/native-http-date.mjs";
 
 const program=compileNative(datetimeSource());

@@ -9,7 +9,7 @@ import {compileNative} from "../src/native-language.mjs";
 import {emitNativeModule} from "../src/native-codegen.mjs";
 import {compileNativeLinuxExecutable} from "../src/native-machine-linux.mjs";
 import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
-import {datetimeSource,datetimeTargets,datetimeCompileOptions,buildDatetimeArtifacts} from "../scripts/build-native-datetime.mjs";
+import {datetimeSource,datetimeTargets,datetimeCompileOptions,buildDatetimeArtifacts} from "../scripts/legacy-archive/build-native-datetime.mjs";
 import {httpDates,httpNow,httpInvalid,httpRetryCases,httpYearBoundaryCases} from "./fixtures/native-http-date.mjs";
 
 const linux=process.platform==="linux"&&process.arch==="x64";

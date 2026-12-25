@@ -7,7 +7,7 @@ import {spawnSync} from "node:child_process";
 import {runNativeProgram} from "../src/native-language.mjs";
 import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
 import {createNativeVerifier} from "../src/native-proof.mjs";
-import {postgresProgram as program,postgresExampleProgram,postgresTargets,compilePostgresTarget} from "../scripts/build-native-postgres.mjs";
+import {postgresProgram as program,postgresExampleProgram,postgresTargets,compilePostgresTarget} from "../scripts/legacy-archive/build-native-postgres.mjs";
 
 const linux=process.platform==="linux"&&process.arch==="x64";
 const u16=v=>{const b=Buffer.alloc(2);b.writeUInt16BE(v);return b;};

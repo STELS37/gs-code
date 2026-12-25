@@ -6,7 +6,7 @@ import {join} from "node:path";
 import {spawn,spawnSync} from "node:child_process";
 import {once} from "node:events";
 import {compileNativeLinuxClockExecutable,verifyNativeLinuxClockExecutable} from "../src/native-machine-linux-clock.mjs";
-import {buildDatetimeArtifacts,datetimeClockOperations} from "../scripts/build-native-datetime.mjs";
+import {buildDatetimeArtifacts,datetimeClockOperations} from "../scripts/legacy-archive/build-native-datetime.mjs";
 
 const linux=process.platform==="linux"&&process.arch==="x64";
 let directory,manifest;

@@ -5,12 +5,12 @@ import {resolve,join} from "node:path";
 import {pathToFileURL} from "node:url";
 import {tmpdir} from "node:os";
 import {createHash} from "node:crypto";
-import {compileNativeRecordBuffer} from "../src/native-record-buffer.mjs";
-import {compileNative} from "../src/native-language.mjs";
-import {selfhostSourcePaths,readSelfhostSource} from "../src/selfhost/modules.mjs";
-import {scramModule,postgresScramModule,nativeScramExampleModule} from "../src/stdlib/authentication-modules.mjs";
-import {compileNativeLinuxExecutable} from "../src/native-machine-linux.mjs";
-import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
+import {compileNativeRecordBuffer} from "../../src/native-record-buffer.mjs";
+import {compileNative} from "../../src/native-language.mjs";
+import {selfhostSourcePaths,readSelfhostSource} from "../../src/selfhost/modules.mjs";
+import {scramModule,postgresScramModule,nativeScramExampleModule} from "../../src/stdlib/authentication-modules.mjs";
+import {compileNativeLinuxExecutable} from "../../src/native-machine-linux.mjs";
+import {verifyNativeLinuxExecutable} from "../../src/native-machine-linux-verify.mjs";
 
 export const scramSources=Object.freeze(selfhostSourcePaths(scramModule).map(path=>"src/"+path));
 export const postgresScramSources=Object.freeze(selfhostSourcePaths(postgresScramModule).map(path=>"src/"+path));

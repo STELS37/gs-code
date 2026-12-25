@@ -7,7 +7,7 @@ import {spawnSync} from "node:child_process";
 import {createHash,createHmac,pbkdf2Sync} from "node:crypto";
 import {runNativeProgram} from "../src/native-language.mjs";
 import {createNativeVerifier} from "../src/native-proof.mjs";
-import {readScramProgram,compileScramEntry} from "../scripts/build-native-scram.mjs";
+import {readScramProgram,compileScramEntry} from "../scripts/legacy-archive/build-native-scram.mjs";
 
 const linux=process.platform==="linux"&&process.arch==="x64",program=readScramProgram();
 const pattern=n=>Buffer.from(Array.from({length:n},(_,i)=>(i*131+n*17+91)&255));

@@ -8,7 +8,7 @@ import net from "node:net";
 import tls from "node:tls";
 import {once} from "node:events";
 import {createHash,randomBytes} from "node:crypto";
-import {readPostgresScramProgram,compileScramEntry} from "../scripts/build-native-scram.mjs";
+import {readPostgresScramProgram,compileScramEntry} from "../scripts/legacy-archive/build-native-scram.mjs";
 
 // This fixture owns a new disposable PostgreSQL cluster. No credentials,
 // data directories, ports or configuration from an existing cluster are read.

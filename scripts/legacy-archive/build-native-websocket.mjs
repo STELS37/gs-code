@@ -4,12 +4,12 @@ import {readFileSync,mkdirSync,writeFileSync,renameSync,rmSync} from "node:fs";
 import {resolve,join} from "node:path";
 import {fileURLToPath,pathToFileURL} from "node:url";
 import {createHash} from "node:crypto";
-import {compileNative} from "../src/native-language.mjs";
-import {compileNativeRecordBuffer} from "../src/native-record-buffer.mjs";
-import {compileNativeLinuxExecutable} from "../src/native-machine-linux.mjs";
-import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
-import {compileNativeLinuxWebSocket,verifyNativeLinuxWebSocket} from "../src/native-machine-linux-websocket.mjs";
-const root=fileURLToPath(new URL("../",import.meta.url)),hash=bytes=>createHash("sha256").update(bytes).digest("hex");
+import {compileNative} from "../../src/native-language.mjs";
+import {compileNativeRecordBuffer} from "../../src/native-record-buffer.mjs";
+import {compileNativeLinuxExecutable} from "../../src/native-machine-linux.mjs";
+import {verifyNativeLinuxExecutable} from "../../src/native-machine-linux-verify.mjs";
+import {compileNativeLinuxWebSocket,verifyNativeLinuxWebSocket} from "../../src/native-machine-linux-websocket.mjs";
+const root=fileURLToPath(new URL("../../",import.meta.url)),hash=bytes=>createHash("sha256").update(bytes).digest("hex");
 export const websocketSourcePaths=Object.freeze(["src/stdlib/websocket.gs","examples/native-websocket.gs"]);
 export const websocketPortableEntries=Object.freeze(["ws_receive","ws_frame","ws_frame_range","ws_send","ws_send_range",
   "ws_accept","ws_accept_range","ws_upgrade","ws_upgrade_range","websocket_reply","websocket_endpoint"]);
