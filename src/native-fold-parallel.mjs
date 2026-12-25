@@ -45,7 +45,8 @@ function compiledStep(program,step){
     // that canonical declaration, not the user's whole program per worker.
     const unit=validateNativeProgram({schema:program.schema,functions:[step]});
     const source=compileNativeModule(unit,{collections:false}).source;
-    moduleCache.set(step,{source,module:import("data:text/javascript,"+encodeURIComponent(source))});
+    const module=Promise.resolve(new Function(source.replace(/\bexport const nativeFunctions=/,"const nativeFunctions=")+"\nreturn {nativeFunctions};")());
+    moduleCache.set(step,{source,module});
   }
   return moduleCache.get(step);
 }
@@ -59,10 +60,10 @@ function workerEntry(source,step,vector){
     "const summary="+(vector?"summarizeVectorFold":"summarizeAffineFold")+"(nativeFunctions["+JSON.stringify(step)+"],values,captures,"+
     (vector?"plan,indexBase,0,metrics":"config,flags,indexBase,metrics")+");\n"+
     "parentPort.postMessage({summary,metrics});";
-  return new URL("data:text/javascript,"+encodeURIComponent(code));
+  return code;
 }
 function launch(entry,data){
-  const worker=new Worker(entry,{
+  const worker=new Worker(entry,{eval:true,
     workerData:data,execArgv:process.execArgv.filter(s=>!s.startsWith("--input-type"))
   });
   const promise=new Promise((resolve,reject)=>{
