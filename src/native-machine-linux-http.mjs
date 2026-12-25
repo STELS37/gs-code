@@ -89,7 +89,7 @@ function configuration(options){
 }
 function prepare(input,name,options){
   if(typeof input!=="string")throw new Error("Native HTTP compilation expects GS source");
-  const settings=configuration(options),runtime=nativeHttpRuntimeSource(),program=compileNative(runtime+"\n"+input),
+  const settings=configuration(options),runtime=nativeHttpRuntimeSource(),normalized=input.replace(/^import\s+std\/[^\n]*\n?/gm,""),program=compileNative(runtime+"\n"+normalized),
     handler=program.functions.find(f=>f.name===name);
   if(!handler||handler.resultType!=="ints"||handler.parameters.length!==3||handler.parameters.some(p=>p.type!=="ints"))
     throw new Error("Native HTTP handler needs (output:ints,request:ints,wire:ints)->ints");

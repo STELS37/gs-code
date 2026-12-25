@@ -15,7 +15,7 @@ const linux=process.platform==="linux"&&process.arch==="x64";
 const activation="/usr/bin/systemd-socket-activate";
 const example=readFileSync(new URL("../examples/native-http-service.gs",import.meta.url),"utf8");
 const parser=compileNative(nativeHttpRuntimeSource());
-const app=compileNative(nativeHttpRuntimeSource()+"\n"+example);
+const app=compileNative(nativeHttpRuntimeSource()+"\n"+example.replace(/^import\s+std\/[^\n]*\n?/gm,""));
 const words=bytes=>{const b=Buffer.alloc(Math.ceil(bytes.length/4)*4);Buffer.from(bytes).copy(b);return Array.from({length:b.length/4},(_,i)=>BigInt(b.readUInt32LE(i*4)));};
 const bytes=values=>{const b=Buffer.alloc(values.length*4);values.forEach((v,i)=>b.writeUInt32LE(Number(v),i*4));return b;};
 const zero=n=>Array(n).fill(0n);
