@@ -143,7 +143,7 @@ test("output projection and immutable dense parameter handles preserve input/out
   assert.equal(r.outputs.c.data[0],"-0");assert.equal(r.outputs.c.data[1],"NaN");
 });
 test("CLI and existing tensor MCP expose measured profiles and execute selected local schedules",async()=>{
-  const {Client}=await import("../src/zero-dep-mcp-client.mjs"),{StdioClientTransport}=await import("../scripts/dev-js-tests/stdio-fixture.mjs");
+  const {Client}=await import("./helpers/mcp-elf-client.mjs"),{StdioClientTransport}=await import("./helpers/mcp-elf-client.mjs");
   const dir=mkdtempSync(join(tmpdir(),"gs-local-placement-")),file=join(dir,"model.gs"),input=join(dir,"input.json"),profilePath=join(dir,"profile.json"),
     root=fileURLToPath(new URL("../",import.meta.url)),cli=join(root,"src/cli.mjs"),
     source="input x:f32(4,4);input w:f32(4,4);output y=relu(matmul(x,w));",

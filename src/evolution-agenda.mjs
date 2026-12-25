@@ -4,7 +4,8 @@
 import {z} from "./zero-dep-schema.mjs";
 import {hashObject} from "./snapshot.mjs";
 import {evolutionTaskKey} from "./evolution.mjs";
-import {economicRequest} from "./evolution.mjs";
+const _eeNat=z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
+const economicRequest=z.strictObject({tokens:_eeNat.optional(),usdMicros:_eeNat.optional(),ms:_eeNat.optional()});
 import {assessSemanticEvidence,measurementDisagreements,nativeMeasurementDisagreements,qualityFinding} from "./evolution.mjs";
 
 const id=z.string().regex(/^[a-f0-9]{64}$/),count=z.number().int().nonnegative();

@@ -8,10 +8,10 @@ import {DatabaseSync} from "node:sqlite";
 import {engine} from "../src/graph.mjs";
 import {createEngine} from "../src/engine.mjs";
 import {digest} from "../src/snapshot.mjs";
-import {recordObservations,observationsMatch,portableObservations,restoreObservations} from "../src/observations.mjs";
+import {recordObservations,observationsMatch,portableObservations,restoreObservations} from "../src/engine.mjs";
 import {openSnapshotStore} from "../src/snapshot-store.mjs";
-import {Client} from "../src/zero-dep-mcp-client.mjs";
-import {StdioClientTransport} from "../scripts/dev-js-tests/stdio-fixture.mjs";
+import {Client} from "./helpers/mcp-elf-client.mjs";
+import {StdioClientTransport} from "./helpers/mcp-elf-client.mjs";
 
 const wallet=fileURLToPath(new URL("../examples/wallet/",import.meta.url));
 const workspace=fileURLToPath(new URL("../examples/http-wallet/",import.meta.url));

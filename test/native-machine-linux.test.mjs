@@ -143,8 +143,8 @@ test("CLI exports and independently checks a demanded coordinate of an inferred 
 }));
 
 test("MCP exports an exact inferred result coordinate without changing the program revision",{skip:!native},async()=>{
-  const {Client}=await import("../src/zero-dep-mcp-client.mjs");
-  const {StdioClientTransport}=await import("../scripts/dev-js-tests/stdio-fixture.mjs");
+  const {Client}=await import("./helpers/mcp-elf-client.mjs");
+  const {StdioClientTransport}=await import("./helpers/mcp-elf-client.mjs");
   const dir=mkdtempSync(join(tmpdir(),"gs-linux-observation-"));
   const client=new Client({name:"gs-linux-observation-test",version:"1"});
   const source="fn neg(x:int)=x<0; fn f(x:int,y:int)=record(a:neg(x),b:y*y);",file=join(dir,"f.gs");
@@ -174,8 +174,8 @@ test("MCP exports an exact inferred result coordinate without changing the progr
 });
 
 test("accepted and pending revisions export executable bytes through the actual MCP API",async()=>{
-  const {Client}=await import("../src/zero-dep-mcp-client.mjs");
-  const {StdioClientTransport}=await import("../scripts/dev-js-tests/stdio-fixture.mjs");
+  const {Client}=await import("./helpers/mcp-elf-client.mjs");
+  const {StdioClientTransport}=await import("./helpers/mcp-elf-client.mjs");
   const dir=mkdtempSync(join(tmpdir(),"gs-linux-mcp-"));
   const client=new Client({name:"gs-linux-executable-test",version:"1"});
   const source="fn f(x:int)->int requires x>=0 && x<=100 ensures result>=0=x+1;";
