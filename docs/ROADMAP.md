@@ -2,7 +2,7 @@
 
 ## Canonical 4-Pillar Course & C-Layer Freeze (Approved 2026-12-25 ~21:31 MSK)
 
-**Hard Stop-Debt Rule (ACTIVE)**: The C layer is **FROZEN**. No new `.c` utilities, gates, or tests may be added. Legacy `src/*.mjs` (371 → 0) and `test/*.py` (80 → 0) are retired by whole clusters in the same commit as their native replacement.
+**Hard Stop-Debt Rule (ACTIVE)**: The C layer is **FROZEN**. No new `.c` utilities, gates, or tests may be added. Legacy progress at `origin/main` `0e6e349` (2026-12-25): `test/*.test.mjs = 0` (`7769f165`), `test/*.py = 0`, `src/*.mjs = 32` root (`36` total including `src/adapters/` & `src/selfhost/`), `*.c = 383`, `*.py = 16`, `*.sh = 672`.
 
 ### The 4 Pillars
 
@@ -407,6 +407,56 @@ Execute the following phases in priority order; every phase is gated by reproduc
 - **Target & gate:** statistically verified net win in total tokens and escaped regressions on unchanged frontier models against TypeScript/Python baselines.
 
 ### Verified Execution Status Snapshot (2026-12-25)
+
+### Live Milestone Sync — `test/*.test.mjs = 0`, S1–S5 Unification & Pure-GS Subsystems (`origin/main` `0e6e349`, 2026-12-25)
+
+Snapshot verified directly on `STELS37/gs-code` `origin/main` (`0e6e349970ef41b95673485708b6abcf215a761d`), covering `7769f165` (`test/*.test.mjs = 0`), `69d12dbe` (`S1–S5` unification), `e38877f` (`CORE_MJS_HYGIENE` retirement allowance), `e85d7af` (`ai-cloud-orders-shadow`), `bb2b767` (Pillar 5 higher-order callbacks), and `0e6e349` (W22 `.rodata` multi-chunk boundary gate).
+
+| Live Metric | Value (`0e6e349`) | Notes |
+| --- | --- | --- |
+| `test/*.test.mjs` | **0** | Retired in `7769f165` (`3 -> 0`); cut over `gs_closure_table.h` rows 135/136/218 to `final_3_tests_gate.elf` |
+| `test/*.mjs` (total) | **3** | Non-test helpers/fixtures only: `test/fixtures/native-http-date.mjs`, `test/helpers/mcp-elf-client.mjs`, `test/helpers/raster-png-decode-elf.mjs` |
+| `test/*.py` | **0** | Fully retired |
+| `src/*.mjs` (root / total) | **32 / 36** | `32` `src/`, `1` `src/adapters/`, `3` `src/selfhost/` |
+| `src/selfhost/*.gs` | **97** | Pure-GS selfhost compiler sources |
+| `std/*.gs` / `std/` files | **232 / 241** | Includes `std/sha1.gs` & `std/hmac_sha1.gs` (`2/2` present); `std/manifest.tsv` `234` rows; `std/SHA256SUMS` `OK(232)` |
+| `evolution/std-semantic-index.tsv` | **1,151 rows / 909 modules** | Live header-excluded counts |
+| `benchmarks/agentic-arena/tasks-v2.tsv` | **810 tasks** | Header-excluded count (`919441a`) |
+| `*.c` / `*.py` / `*.sh` (repo-wide) | **383 / 16 / 672** | Live `find` counts on `0e6e349` |
+| `selfhost-pure-gs/integrations/` | **9 dirs / 38 files** | All `9/9` `SHA256SUMS` `OK` |
+| `selfhost-pure-gs/gates/` | **48 dirs / 336 files** | `100` `.gs`, `97` `.elf`; root `SHA256SUMS` `OK(8)`, `final-3-tests/SHA256SUMS` `OK(3)` |
+| `selfhost-pure-gs/gen/*.elf` (`S1–S5`) | **5 ELFs / 518,891 B** | Unified in `69d12dbe` (`EF_PROC` `49..53` + `W1.5`/`W16`/`W18`/`W19`/`W20`) |
+
+#### `selfhost-pure-gs/gen/*.elf` Exact Live Hashes (`518,891 B` total)
+
+| Binary | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `selfhost-pure-gs/gen/native-record-elf-linker-linux.elf` | 266,831 | `85627185765161ebfc28f051666d70288748116c7105890759ad536dd1745cc9` |
+| `selfhost-pure-gs/gen/native-source-inventory-builder-linux.elf` | 77,135 | `852c626ac52eb6cdef733209359becd0d3f1d028bda8b165b9decf44e3c6760d` |
+| `selfhost-pure-gs/gen/native-record-projector-linux.elf` | 72,159 | `5ff1647fcb059c70b164f7b4c04cc431a89dd643efb7980c1fa1c33a08ec61bd` |
+| `selfhost-pure-gs/gen/native-record-emitter-linux.elf` | 69,583 | `a764831343544c875a97aef7a0906a094615534d376fd201b576081184c8b1d9` |
+| `selfhost-pure-gs/gen/native-source-inventory-resolver-linux.elf` | 33,183 | `c37743553b626d6b4f57e37acfdc3fe6dc663b3760ca87dc12efdad602cdd8e0` |
+
+#### Verified Pure-GS Subsystems, Integrations & Gates (`SHA256SUMS OK`)
+
+| Subsystem / Gate | ELF64 Binary | Bytes | SHA-256 (prefix16) | `SHA256SUMS` |
+| --- | --- | ---: | --- | --- |
+| `final-3-tests` | `selfhost-pure-gs/gates/final-3-tests/final_3_tests_gate.elf` | 12,906 | `abde0bd4ee5bd1f5` | `OK(3)` |
+| `ai-cloud-orders-shadow` | `selfhost-pure-gs/integrations/ai-cloud-orders-shadow/ai_cloud_orders_shadow_contract_gate.elf` | 20,650 | `31ff6adb86ffbb78` | `OK(3)` |
+| `ai-cloud-pg-dispatcher` | `selfhost-pure-gs/integrations/ai-cloud-pg-dispatcher/pg_boss_pg_wire_dispatcher.elf` | 125,018 | `d4ca5f4067f5309e` | `OK(3)` |
+| `http-json-rest-pure-gs` | `selfhost-pure-gs/integrations/http-json-rest-pure-gs/http_json_rest_gate.elf` | 96,378 | `fe429f2ef86cfc5d` | `OK(3)` |
+| `myvpn-google-egress-pure-gs` | `selfhost-pure-gs/integrations/myvpn-google-egress-pure-gs/myvpn_google_egress_pure_gate.elf` | 380,762 | `0412e54d68381174` | `OK(2)` |
+| `pg-boss-pure-gs` | `selfhost-pure-gs/integrations/pg-boss-pure-gs/pg_boss_pure_gs_gate.elf` | 27,146 | `7c53ecfa735e5a34` | `OK(2)` |
+| `pg-wire-pure-gs` | `selfhost-pure-gs/integrations/pg-wire-pure-gs/pg_wire_pure_gs_gate.elf` | 103,738 | `98bee382606fd124` | `OK(4)` |
+| `timer-loop-pure-gs` | `selfhost-pure-gs/integrations/timer-loop-pure-gs/timer_loop_pure_gs_gate.elf` | 23,194 | `0a94971e02fc67d5` | `OK(2)` |
+| `tls13-pure-gs` | `selfhost-pure-gs/integrations/tls13-pure-gs/tls13_pure_gs_gate.elf` | 219,498 | `0d94fbbf30595587` | `OK(5)` |
+| `ws-revssh-pure-gs` | `selfhost-pure-gs/integrations/ws-revssh-pure-gs/ws_revssh_codec_gate.elf` | 408,106 | `bb542a8b5a40c8f0` | `OK(2)` |
+| `ws-bridge-sm` | `selfhost-pure-gs/integrations/ws-revssh-pure-gs/bridge-sm/ws_bridge_sm_gate.elf` | 22,970 | `17cf91384fa4dc5d` | under `ws-revssh-pure-gs` |
+| `migration-elf-scanner` | `selfhost-pure-gs/src-clusters/migration-elf-scanner/gs_migration_elf_scanner.elf` / `_pure.elf` | 16,832 / 58,026 | `3cbc6ea90275f73f` / `7e957330227f08aa` | `OK(7)` |
+| `raster-png-decode` | `selfhost-pure-gs/src-clusters/raster-png-decode/gs_raster_png_decode.elf` / `_pure.elf` | 26,712 / 47,882 | `9a18ca746505338d` / `77dc08121624eec9` | `OK(7)` |
+| `doc-generator` | `selfhost-pure-gs/src-clusters/doc-generator/gs_doc_generator.elf` / `_pure.elf` | 22,520 / 43,066 | `62a8c6d1101b2a30` / `9d895022405f8be9` | `OK(7)` |
+
+Key anchor commits: `7769f165` (`test/*.test.mjs = 0`, `FINAL_3_TESTS_GATE=PASS 29/29`), `69d12dbe` (S1–S5 unification, `fixed-point 5/5`, `518,891 B`), `f0d5a1c` (`gs-verify-all.sh` `15/16 PASS`), `e38877f` (`CORE_MJS_HYGIENE` updated to allow retired `0..3` `test/*.test.mjs`), `72e74df` (`ai-cloud-pg-dispatcher`), `a3bdf40` + `0e6e349` (W22 `.rodata` interner & multi-chunk boundary gate), `bb2b767` (Pillar 5 higher-order callback tracking `500/501`), `e85d7af` (`ai-cloud-orders-shadow`).
 
 | Phase | Current Status (`origin/main`) | Verified Evidence | Remaining Open Targets |
 | --- | --- | --- | --- |
