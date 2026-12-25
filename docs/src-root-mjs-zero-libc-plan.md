@@ -1,6 +1,6 @@
 # `src/*.mjs` Complete Zero-Libc Replacement & Atomic Retirement Plan
 
-- Scope: **370 remaining** `.mjs` files under `src/` (`355` root `src/*.mjs` + `1` `src/stdlib/authentication-modules.mjs` + `14` `src/adapters/*.mjs`, down from `374` after retiring 4/5 `src/stdlib/*.mjs`), excluding `src/selfhost/`.
+- Scope: **369 remaining** `.mjs` files under `src/` (`355` root `src/*.mjs` + `0` `src/stdlib/*.mjs` + `14` `src/adapters/*.mjs`, down from `374` after retiring **all 5/5** `src/stdlib/*.mjs`), excluding `src/selfhost/`.
 - Machine-verifiable map: `selfhost-pure-gs/src-clusters/cutover-verifier/src_mjs_cutover_map.tsv`
 - Standalone zero-libc verifier: `selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf` (`15,608 B`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, `O_NOFOLLOW=0400000`, `env -i PATH=""`, direct `getdents64` orphan check).
 
@@ -33,16 +33,26 @@ Deep whole-repo `git grep` verification (excluding `.md`, `.tsv`, `docs/`, `evol
    - All 5 `src/stdlib/*.mjs` rows in `src_mjs_cutover_map.tsv` now have **zero non-test blockers** (only `test/*.test.mjs`).
    - Remaining work: route the 7 compiler `.mjs` imports (`native-machine-linux-frontend.mjs`, `native-codegen.mjs`, `native-python-codegen.mjs`, `native-physical-buffer.mjs`, `native-record-buffer.mjs`, `native-machine-linux.mjs`, `native-language.mjs`) and `scripts/legacy-archive/generated/native-storage.mjs` through `gs_compiler_codegen.elf`.
 
-## Retired `src/stdlib/*.mjs` (`4/5` Deleted, `1` Fenced)
-- All 7 `test/*.test.mjs` callers (`native-authentication-modules`, `native-http-codec`, `native-png-decode`, `native-png`, `native-raster-image`, `native-wire-bootstrap`, `native-wire`) decoupled onto `src/selfhost/modules.mjs` (backed by deep-frozen `src/selfhost/stdlib-targets-manifest.json`, 29 keys).
-- **Deleted (0 callers):** `src/stdlib/compression-targets.mjs`, `src/stdlib/png-decode-targets.mjs`, `src/stdlib/raster-image-targets.mjs`, `src/stdlib/wire-targets.mjs`.
-- **Remaining (1 fenced caller):** `src/stdlib/authentication-modules.mjs` is still imported by `scripts/legacy-archive/build-native-scram.mjs:11` (under fenced `scripts/`).
+## Retired `src/stdlib/*.mjs` (**5/5 Deleted — `stdlib=0`!**)
+- All 7 `test/*.test.mjs` callers (`native-authentication-modules`, `native-http-codec`, `native-png-decode`, `native-png`, `native-raster-image`, `native-wire-bootstrap`, `native-wire`) and `scripts/legacy-archive/build-native-scram.mjs:11` decoupled onto `src/selfhost/modules.mjs` (backed by deep-frozen `src/selfhost/stdlib-targets-manifest.json`, 29 keys).
+- **Deleted (0 callers):** `src/stdlib/compression-targets.mjs`, `src/stdlib/png-decode-targets.mjs`, `src/stdlib/raster-image-targets.mjs`, `src/stdlib/wire-targets.mjs`, and `src/stdlib/authentication-modules.mjs`.
+- `src/stdlib/` now contains **0 `.mjs` files** (100% pure `.gs`).
 
-## Next Cleanest Cluster Audit: `src/adapters/*.mjs` (`14` files)
+## Next Cleanest Cluster Audit: `src/adapters/*.mjs` (`14` files, `13,765` lines)
 - Zero test-only blockers; the entire `src/adapters/` subtree funnels through **4 root hubs**:
-  - `src/adapters/typescript-cache.mjs`, `typescript-diagnostics.mjs`, `typescript-flow.mjs`, `typescript-fragments.mjs`, `typescript-http.mjs`, `typescript-zero-provider.mjs` → **`src/adapters/typescript.mjs`** (plus `typescript-lexical.mjs` / `typescript-cache.mjs`).
-  - `src/adapters/python-migration.mjs` & `typescript-migration.mjs` → **`src/migration.mjs`**, `src/migration-elf-scanner.mjs`, `src/migration-native-elf.mjs`.
-  - `src/adapters/python.mjs` → **`src/graph.mjs`**.
+  - **Hub 1 — `src/adapters/typescript.mjs` (`454` lines, self-hashes 8 adapter files at line `434`):**
+    - `typescript-fragments.mjs` (`54` lines) — imported by `typescript.mjs`, `typescript-cache.mjs`
+    - `typescript-diagnostics.mjs` (`62` lines) — imported by `typescript.mjs`
+    - `typescript-http.mjs` (`138` lines) — imported by `typescript.mjs`, `typescript-lexical.mjs`
+    - `typescript-lexical.mjs` (`163` lines) — imported by `typescript.mjs`, `typescript-cache.mjs`, `src/shared-capture.mjs`
+    - `typescript-flow.mjs` (`283` lines) — imported by `typescript.mjs`
+    - `typescript-cache.mjs` (`300` lines) — imported by `typescript.mjs`
+    - `typescript-types.mjs` (`347` lines) — imported by `typescript.mjs`, `test/incremental.test.mjs`
+    - `typescript-zero-provider.mjs` (`770` lines) — imported by `typescript.mjs`
+  - **Hub 2 — `src/migration.mjs` / `src/migration-elf-scanner.mjs` / `src/migration-native-elf.mjs`:**
+    - `python-migration.mjs` (`83` lines), `typescript-migration-proof.mjs` (`628` lines), `typescript-zero-frontend.mjs` (`2,061` lines), `typescript-migration.mjs` (`8,352` lines).
+  - **Hub 3 — `src/graph.mjs`:** `python.mjs` (`70` lines, `162` repo refs).
+- **Decoupling constraint discovered:** `src/adapters/typescript.mjs:434` computes its cache fingerprint over `const files=["typescript.mjs","typescript-cache.mjs","typescript-flow.mjs","typescript-http.mjs","typescript-diagnostics.mjs","typescript-types.mjs","typescript-fragments.mjs","typescript-lexical.mjs"]`, so those 8 files should be retired together with the zero-libc replacement of `src/adapters/typescript.mjs` rather than piecemeal inlined.
 
 ## Atomic Cutover Sequence
 1. **Unpin gate tables:** Update `integration/native-runtime-closure/src/gs_nr_table.h` (290 refs) and `integration/core-tests-final-closure/src/gs_closure_table.h` once owning integration siblings complete parity switchover.

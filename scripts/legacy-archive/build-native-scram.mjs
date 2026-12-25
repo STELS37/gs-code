@@ -7,8 +7,7 @@ import {tmpdir} from "node:os";
 import {createHash} from "node:crypto";
 import {compileNativeRecordBuffer} from "../../src/native-record-buffer.mjs";
 import {compileNative} from "../../src/native-language.mjs";
-import {selfhostSourcePaths,readSelfhostSource} from "../../src/selfhost/modules.mjs";
-import {scramModule,postgresScramModule,nativeScramExampleModule} from "../../src/stdlib/authentication-modules.mjs";
+import {selfhostSourcePaths,readSelfhostSource,scramModule,postgresScramModule,nativeScramExampleModule} from "../../src/selfhost/modules.mjs";
 import {compileNativeLinuxExecutable} from "../../src/native-machine-linux.mjs";
 import {verifyNativeLinuxExecutable} from "../../src/native-machine-linux-verify.mjs";
 
