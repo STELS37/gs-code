@@ -82,7 +82,28 @@ detect_scalars() {
 resolve_app_elf() {
   gs_src="$1"
   snap=$("$MKTEMP" "$TMP_DIR/snap.XXXXXX")
-  "$FS_OPS" cp -f "$gs_src" "$snap"
+  _has_imp=0
+  while IFS= read -r _il || [ -n "$_il" ]; do
+    _ilt=${_il#"${_il%%[![:space:]]*}"}
+    case "$_ilt" in 'import '*) _has_imp=1; break ;; esac
+  done < "$gs_src"
+  if [ "$_has_imp" = "1" ]; then
+    : > "$snap"
+    _dep_file=$("$MKTEMP" "$TMP_DIR/deps.XXXXXX")
+    "$ROOT/scripts/gs-build.sh" --list-deps "$gs_src" > "$_dep_file" || { "$FS_OPS" rm -f "$_dep_file" "$snap"; echo "ERR: import resolution failed" >&2; return 1; }
+    printf '%s\n' "$gs_src" >> "$_dep_file"
+    while IFS= read -r _df || [ -n "$_df" ]; do
+      [ -n "$_df" ] || continue
+      while IFS= read -r _dl || [ -n "$_dl" ]; do
+        _dlt=${_dl#"${_dl%%[![:space:]]*}"}
+        case "$_dlt" in 'import '*) continue ;; esac
+        printf '%s\n' "$_dl" >> "$snap"
+      done < "$_df"
+    done < "$_dep_file"
+    "$FS_OPS" rm -f "$_dep_file"
+  else
+    "$FS_OPS" cp -f "$gs_src" "$snap"
+  fi
   src_h=$(sha256_file "$snap")
   abi_cache="$CACHE_DIR/sh_abi_$src_h.txt"
   if [ -f "$abi_cache" ]; then

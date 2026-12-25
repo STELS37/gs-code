@@ -37,8 +37,30 @@ TMP_DIR=$("$MKTEMP" -d "$CACHE_DIR/.cas_heal_test.XXXXXX")
 trap '"$FS_OPS" rm -rf "$TMP_DIR"' EXIT
 
 TC_FP=$("$SHA256_ELF" "$LAUNCHER" "$GEN_DIR"/*.elf "$GEN_DIR"/native-record-instruction-atlas.s32 | sha256_stdin)
-SRC_H=$(sha256_file "$GS_FILE")
-SCALARS=$("$DETECT_ELF" "$GS_FILE")
+SNAP_GS="$TMP_DIR/$APP.snap.gs"
+_has_imp=0
+while IFS= read -r _il || [ -n "$_il" ]; do
+  _ilt=${_il#"${_il%%[![:space:]]*}"}
+  case "$_ilt" in 'import '*) _has_imp=1; break ;; esac
+done < "$GS_FILE"
+if [ "$_has_imp" = "1" ]; then
+  : > "$SNAP_GS"
+  _dep_file="$TMP_DIR/$APP.deps.txt"
+  "$ROOT/scripts/gs-build.sh" --list-deps "$GS_FILE" > "$_dep_file" || { echo "ERR: import resolution failed" >&2; exit 1; }
+  printf '%s\n' "$GS_FILE" >> "$_dep_file"
+  while IFS= read -r _df || [ -n "$_df" ]; do
+    [ -n "$_df" ] || continue
+    while IFS= read -r _dl || [ -n "$_dl" ]; do
+      _dlt=${_dl#"${_dl%%[![:space:]]*}"}
+      case "$_dlt" in 'import '*) continue ;; esac
+      printf '%s\n' "$_dl" >> "$SNAP_GS"
+    done < "$_df"
+  done < "$_dep_file"
+else
+  "$FS_OPS" cp -f "$GS_FILE" "$SNAP_GS"
+fi
+SRC_H=$(sha256_file "$SNAP_GS")
+SCALARS=$("$DETECT_ELF" "$SNAP_GS")
 CAS_KEY=$(printf '%s|%s|%s' "$TC_FP" "$SRC_H" "$SCALARS" | sha256_stdin)
 CAS_ELF="$CACHE_DIR/sh_app_$CAS_KEY.elf"
 
