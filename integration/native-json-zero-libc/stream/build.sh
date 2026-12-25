@@ -48,6 +48,6 @@ fi
 
 (
   cd "$DIR"
-  sha256sum build.sh native_json_stream.c native_json_stream.elf verify_parity.py > SHA256SUMS
+  sha256sum build.sh native_json_stream.c native_json_stream.elf verify_parity.sh > SHA256SUMS
 )
 echo "BUILD_OK size=$(stat -c%s "$OUT")"

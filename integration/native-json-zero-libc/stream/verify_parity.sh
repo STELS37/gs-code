@@ -1,0 +1,125 @@
+#!/bin/sh
+# Pure-POSIX parity verifier for integration/native-json-zero-libc/stream/native_json_stream.elf
+# Replaces legacy verify_parity.py (0 Python, 0 Node, 0 JS/MJS).
+set -eu
+
+HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+ELF="$HERE/native_json_stream.elf"
+
+[ -x "$ELF" ] || { echo "FAIL missing executable: $ELF" >&2; exit 1; }
+
+TMP=$(mktemp -d /tmp/gs-json-stream-parity.XXXXXX)
+trap 'rm -rf "$TMP"' EXIT
+
+pos_ok=0
+neg_ok=0
+nd_ok=0
+
+check_valid() {
+  name="$1"
+  doc="$2"
+  printf '%s' "$doc" > "$TMP/in.bin"
+  len=$(wc -c < "$TMP/in.bin" | tr -d ' ')
+  rc=0
+  env -i PATH= "$ELF" < "$TMP/in.bin" > "$TMP/out.txt" 2> "$TMP/err.txt" || rc=$?
+  if [ "$rc" -ne 0 ]; then
+    echo "FAIL valid=$name rc=$rc err=$(cat "$TMP/err.txt")" >&2
+    exit 1
+  fi
+  exp="{\"ok\":true,\"bytes\":${len},\"status\":0}"
+  got=$(cat "$TMP/out.txt")
+  if [ "$got" != "$exp" ]; then
+    echo "FAIL valid_out=$name got=$got exp=$exp" >&2
+    exit 1
+  fi
+  pos_ok=$((pos_ok + 1))
+}
+
+check_valid "empty_obj" "{}"
+check_valid "empty_arr" "[]"
+check_valid "null" "null"
+check_valid "true" "true"
+check_valid "false" "false"
+check_valid "int" "42"
+check_valid "float_exp" "-123.45e+6"
+check_valid "escaped_str" '"hello\nworld\"\\"'
+check_valid "nested_ws" ' { "a" : 1 , "b" : [ true , false , null , { "nested" : "ok" } ] } 
+'
+check_valid "multi_keys" '{"k1":1,"k2":2,"k3":[1,2,3]}'
+
+check_neg() {
+  name="$1"
+  exp_rc="$2"
+  file="$3"
+  rc=0
+  env -i PATH= "$ELF" < "$file" > "$TMP/out.txt" 2> "$TMP/err.txt" || rc=$?
+  if [ "$rc" -ne "$exp_rc" ] || [ -s "$TMP/out.txt" ]; then
+    echo "FAIL neg=$name rc=$rc (exp=$exp_rc) err=$(cat "$TMP/err.txt")" >&2
+    exit 1
+  fi
+  err=$(cat "$TMP/err.txt")
+  case "$err" in
+    '{"ok":false,"error_code":'-"${exp_rc}"',"'*) ;;
+    *) echo "FAIL neg_json=$name err=$err" >&2; exit 1 ;;
+  esac
+  neg_ok=$((neg_ok + 1))
+}
+
+: > "$TMP/neg_empty"; check_neg "empty" 1 "$TMP/neg_empty"
+printf '{' > "$TMP/neg_trunc"; check_neg "truncated_obj" 1 "$TMP/neg_trunc"
+printf 'tru' > "$TMP/neg_lit"; check_neg "bad_literal" 1 "$TMP/neg_lit"
+printf '{"a":1,"a":2}' > "$TMP/neg_dup"; check_neg "duplicate_key" 2 "$TMP/neg_dup"
+printf '{"x":{"k":1,"k":2}}' > "$TMP/neg_ndup"; check_neg "nested_dup_key" 2 "$TMP/neg_ndup"
+printf '[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]' > "$TMP/neg_depth"
+# Exact 34 nested arrays
+awk 'BEGIN{for(i=0;i<34;i++)printf "[";for(i=0;i<34;i++)printf "]"}' > "$TMP/neg_depth"
+check_neg "depth_exceeded" 3 "$TMP/neg_depth"
+printf '"hello\007world"' > "$TMP/neg_ctrl"; check_neg "unescaped_ctrl" 4 "$TMP/neg_ctrl"
+printf '"bad\\q"' > "$TMP/neg_esc"; check_neg "bad_escape" 4 "$TMP/neg_esc"
+printf '{} extra' > "$TMP/neg_trail"; check_neg "trailing_garbage" 5 "$TMP/neg_trail"
+printf 'true 1' > "$TMP/neg_tnum"; check_neg "trailing_number" 5 "$TMP/neg_tnum"
+awk 'BEGIN{printf "{";for(i=0;i<65;i++){if(i>0)printf ",";printf "\"k%d\":%d",i,i}printf "}"}' > "$TMP/neg_keys"
+check_neg "max_keys_exceeded" 7 "$TMP/neg_keys"
+
+# NDJSON streaming tests
+printf '{"id":1}\n\n  {"id":2,"arr":[true,false,null]}\n"str"\n' > "$TMP/nd_ok"
+nd_len=$(wc -c < "$TMP/nd_ok" | tr -d ' ')
+rc=0
+env -i PATH= "$ELF" --ndjson < "$TMP/nd_ok" > "$TMP/out.txt" 2> "$TMP/err.txt" || rc=$?
+exp="{\"ok\":true,\"lines\":3,\"bytes\":${nd_len}}"
+got=$(cat "$TMP/out.txt")
+if [ "$rc" -ne 0 ] || [ "$got" != "$exp" ]; then
+  echo "FAIL ndjson_ok rc=$rc got=$got exp=$exp err=$(cat "$TMP/err.txt")" >&2
+  exit 1
+fi
+nd_ok=$((nd_ok + 1))
+
+printf '{"id":1}\n{"a":1,"a":2}\n' > "$TMP/nd_dup"
+rc=0
+env -i PATH= "$ELF" --ndjson < "$TMP/nd_dup" > "$TMP/out.txt" 2> "$TMP/err.txt" || rc=$?
+err=$(cat "$TMP/err.txt")
+case "$err" in
+  '{"ok":false,"error_code":-2,"reason":"duplicate_key","line":2,'*) ;;
+  *) echo "FAIL ndjson_dup_meta rc=$rc err=$err" >&2; exit 1 ;;
+esac
+[ "$rc" -eq 2 ] || { echo "FAIL ndjson_dup rc=$rc" >&2; exit 1; }
+nd_ok=$((nd_ok + 1))
+
+printf '\n  \n\t\n' > "$TMP/nd_empty"
+rc=0
+env -i PATH= "$ELF" --ndjson < "$TMP/nd_empty" > "$TMP/out.txt" 2> "$TMP/err.txt" || rc=$?
+[ "$rc" -eq 1 ] || { echo "FAIL ndjson_empty rc=$rc" >&2; exit 1; }
+nd_ok=$((nd_ok + 1))
+
+# Forbidden files check
+for f in "$HERE"/*; do
+  base=$(basename "$f")
+  case "$base" in
+    *.py|*.js|*.mjs|*mcpbackup*|*.bak-*)
+      echo "FAIL forbidden file: $base" >&2
+      exit 1
+      ;;
+  esac
+done
+
+echo "POS_OK=${pos_ok}/10 NEG_OK=${neg_ok}/11 NDJSON_OK=${nd_ok}/3 FORBIDDEN_FILES=0"

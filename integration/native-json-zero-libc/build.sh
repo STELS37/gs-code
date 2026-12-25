@@ -47,6 +47,6 @@ fi
 
 (
   cd "$DIR"
-  sha256sum build.sh native_formula_wire_gate.c native_formula_wire_gate.elf verify_parity.py > SHA256SUMS
+  sha256sum build.sh native_formula_wire_gate.c native_formula_wire_gate.elf > SHA256SUMS
 )
 echo "BUILD_OK size=$(stat -c%s "$OUT")"
