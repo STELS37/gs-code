@@ -4613,7 +4613,11 @@ fn gc148_prev_core_v148(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_f
     p147)));
 
 fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int, ext9_flags:int, ext10_flags:int) -> int =
-  let x1 = ext10_flags >= 134217728 ? ext10_flags - 134217728 : ext10_flags in
+  let y1 = ext10_flags >= 2147483648 ? ext10_flags - 2147483648 : ext10_flags in
+  let y2 = y1 >= 1073741824 ? y1 - 1073741824 : y1 in
+  let y3 = y2 >= 536870912 ? y2 - 536870912 : y2 in
+  let y4 = y3 >= 268435456 ? y3 - 268435456 : y3 in
+  let x1 = y4 >= 134217728 ? y4 - 134217728 : y4 in
   let x2 = x1 >= 67108864 ? x1 - 67108864 : x1 in
   let x3 = x2 >= 33554432 ? x2 - 33554432 : x2 in
   let x4 = x3 >= 16777216 ? x3 - 16777216 : x3 in
@@ -4679,9 +4683,15 @@ fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext
     (w1 >= 4194304 && (ns - wts) > 60000 ? 90603 :
     (x4 >= 8388608 && diff > 3774873600 ? 90604 :
       p153)))) in
-  ext10_flags < 16777216 || (p154 >= 90001 && p154 <= 90604) ? p154 :
-  (x3 >= 16777216 ? 90605 :
-  (x2 >= 33554432 ? 90606 :
-  (x1 >= 67108864 && (ns - wts) > 60000 ? 90607 :
-  (ext10_flags >= 134217728 && diff > 3774873600 ? 90608 :
-    p154))));
+  let p155 = y4 < 16777216 || (p154 >= 90001 && p154 <= 90604) ? p154 :
+    (x3 >= 16777216 ? 90605 :
+    (x2 >= 33554432 ? 90606 :
+    (x1 >= 67108864 && (ns - wts) > 60000 ? 90607 :
+    (y4 >= 134217728 && diff > 3774873600 ? 90608 :
+      p154)))) in
+  ext10_flags < 268435456 || (p155 >= 90001 && p155 <= 90608) ? p155 :
+  (y3 >= 268435456 ? 90609 :
+  (y2 >= 536870912 ? 90610 :
+  (y1 >= 1073741824 && (ns - wts) > 60000 ? 90611 :
+  (ext10_flags >= 2147483648 && diff > 3774873600 ? 90612 :
+    p155))));
