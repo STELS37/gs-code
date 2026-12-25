@@ -9,3 +9,4 @@ coverage/
 .gs-cache/
 __pycache__/
 *.pyc
+selfhost-pure-gs/runtime/*.o

@@ -14,10 +14,10 @@
 | Provenance receipts (zero-Python) | `./selfhost-pure-gs/provenance/verify_provenance.sh` | `GS_PROVENANCE_RECEIPTS=PASS:9 FAIL:0` (exit `0`) |
 | Native self-test suite | `./scripts/gs-self-test.sh` | `GS_NATIVE_SELF_TEST=1270/1270_PASS (fail=0)` (exit `0`) |
 | Zero-libc doctor ELF | `env -i PATH="" ./selfhost-pure-gs/bin/gs_doctor.elf --json` | `{"guard_ok":6,"guard_miss":0,"s1_s5_bytes":230934,"tmp_residue":1}` (exit `0`) |
-| Doctor wrapper | `./scripts/gs-doctor.sh` | `tools=0 backups=0 files=2` (`GS_DOCTOR_ELF=OK guard_ok=6 guard_miss=0 s1_s5_bytes=230934`) |
+| Doctor wrapper | `./scripts/gs-doctor.sh` | `ZERO_DEP_STATUS forbidden_files=0 forbidden_tools=0 tracked_mcpbackup=0` (`GS_DOCTOR_ELF=OK guard_ok=6 guard_miss=0 s1_s5_bytes=230934`) |
 | `gs-doctor.sh` zero-tool grep | `sha256sum` / `env -i` | Only internal `verify_sha256sums()` (lines `25`, `196`); no external `sha256sum` or `env -i` calls |
 | Protected file integrity | `src/selfhost/sha256.gs` | `d941f3f09fbba0a23e0d0d429082652816ad06e0c83822c47032afb24a218f69` (intact, read-only) |
-| Repo hygiene | `*.mcpbackup.*` / `*.s` / `*.o` | `mcpbackup=0`; `17/17` `*.s` files tracked; `6` untracked `*.o` build artifacts in `selfhost-pure-gs/runtime/` (`gs_driver_p3.o`, `gs_rt_{arena,crypto,fs,json,proc}.o`) |
+| Repo hygiene | `*.mcpbackup.*` / `*.s` / `*.o` | `mcpbackup=0`; `17/17` `*.s` files tracked; `0` `*.o` artifacts in `selfhost-pure-gs/runtime/` (ignored via `.gitignore`) |
 | Cold export (`GS-REL-055-CLOSURE`) | `git archive 555025c` | `verify-zero-deps.mjs` `ok: true`, `zeroDeps: true`, `46/46 PASS` (`0` fail, `0` skipped) |
 
 ## 2. Semantic Assembler Seed Provenance (`23,239 B`)
@@ -51,7 +51,7 @@ Source inputs verified in `selfhost-pure-gs/provenance/SHA256SUMS`:
 ### IN_FLIGHT (Active Work Outside This Verdict Commit)
 - **Sibling `c_0bd0c44753529f77`:** Lifting the 3 remaining S1/S2 compiler limits (active edits observed in `src/selfhost/{record-emitter,record-projector,source-inventory-builder,source-inventory-resolver}.gs` and `selfhost-pure-gs/{src,gen}/...`; untouched by this commit).
 - **Standalone runtime / driver work:** `gs_driver_p3.o` (`selfhost-pure-gs/runtime/`) and remaining PNG/crypto subsystems.
-- **Uncommitted build residue:** 6 untracked `*.o` files in `selfhost-pure-gs/runtime/` and `files=2` reported by `scripts/gs-doctor.sh` (`docs/provenance/{cold.py,verify.py}` historical replay scripts).
+- **Historical replay helpers (`docs/provenance/{cold.py,verify.py}`):** Outside `gs-doctor.sh`'s `PURE_DIR`/`APPS_DIR` scan (`forbidden_files=0`); kept intact because both files are checksummed in `selfhost-pure-gs/provenance/RECEIPTS_SHA256SUMS` (`PASS:9 FAIL:0`). Prior `files=2` in `gs-doctor.sh` was transient sibling residue cleared before `292b6bf`/`88152cc`, and `selfhost-pure-gs/runtime/*.o` is now clean and ignored via `.gitignore`.
 
 ### TRUE HISTORICAL GENESIS BOUNDARY (Explicitly Acknowledged)
 - **5 static S1–S5 ELF seeds** (`stack95`: `229,958 B`, `stack99`: `225,590 B`) used to bootstrap the initial stage lineage.
