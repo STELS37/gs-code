@@ -7,7 +7,8 @@
 
 set -eu
 
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+case "$0" in */*) _sd=${0%/*};; *) _sd=.;; esac
+SCRIPT_DIR="$(cd "$_sd" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 COMPILE="$SCRIPT_DIR/gs-selfhost-compile.sh"
 SELFHOST_DIR="$ROOT_DIR/src/selfhost"

@@ -7,7 +7,8 @@
 #   - Prints concrete, prioritized NEXT_ACTION lines for immediate execution
 set -eu
 
-ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+case "$0" in */*) _sd=${0%/*};; *) _sd=.;; esac
+ROOT=$(CDPATH= cd -- "$_sd/.." && pwd)
 cd "$ROOT"
 PURE_DIR="$ROOT/selfhost-pure-gs"
 APPS_DIR="$ROOT/apps/pure-gs"

@@ -3,7 +3,8 @@
 # Uses ONLY native S1-S5 ELF64 binaries + gs_launcher_p2.elf under `env -i PATH=""`
 # (zero Node.js, zero Python, zero libc, zero host compiler dependencies).
 set -eu
-REPO_DIR="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+case "$0" in */*) _sd=${0%/*};; *) _sd=.;; esac
+REPO_DIR="$(CDPATH= cd -- "$_sd/.." && pwd)"
 GEN_DIR="${GS_SELFHOST_GEN_DIR:-$REPO_DIR/selfhost-pure-gs/gen}"
 LAUNCHER="${GS_LAUNCHER:-$REPO_DIR/selfhost-pure-gs/bin/gs_launcher_p2.elf}"
 

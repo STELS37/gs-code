@@ -9,7 +9,8 @@
 #   5. gs_cas_guard.elf   (8q)  : KEEP(0) + EVICT(1) + codes 501..506 (8 tests)
 set -eu
 
-ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+case "$0" in */*) _sd=${0%/*};; *) _sd=.;; esac
+ROOT=$(CDPATH= cd -- "$_sd/.." && pwd)
 BIN_DIR="$ROOT/selfhost-pure-gs/bin"
 GATE_ELF="$BIN_DIR/gs_system_gate.elf"
 GUARD_ELF="$BIN_DIR/gs_elf64_guard.elf"
@@ -522,6 +523,18 @@ assert_bin "cuelw18_1465" "$CUEL_W18_ELF" 1465 0 0 0 0 0 0 8 1 0 0 0 0 0 0 36 32
 assert_bin "cuelw18_1466" "$CUEL_W18_ELF" 1466 0 0 0 0 0 0 8 0 0 1 0 0 0 0 36 325
 assert_bin "cuelw18_1467" "$CUEL_W18_ELF" 1467 0 0 0 0 0 0 8 0 0 0 0 1 0 0 36 325
 assert_bin "cuelw18_1468" "$CUEL_W18_ELF" 1468 0 0 0 0 0 0 8 0 0 0 0 0 0 0 35 325
+
+# 36. gs_coreutils_elim_w19.elf (16q: 9 tests, 0 + 1481..1488)
+CUEL_W19_ELF="$BIN_DIR/gs_coreutils_elim_w19.elf"
+assert_bin "cuelw19_pass" "$CUEL_W19_ELF" 0    0 0 0 0 0 0 8 0 0 0 0 0 0 0 37 334
+assert_bin "cuelw19_1481" "$CUEL_W19_ELF" 1481 1 0 0 0 0 0 8 0 0 0 0 0 0 0 37 334
+assert_bin "cuelw19_1482" "$CUEL_W19_ELF" 1482 0 0 1 0 0 0 8 0 0 0 0 0 0 0 37 334
+assert_bin "cuelw19_1483" "$CUEL_W19_ELF" 1483 0 0 0 0 1 0 8 0 0 0 0 0 0 0 37 334
+assert_bin "cuelw19_1484" "$CUEL_W19_ELF" 1484 0 0 0 0 0 0 7 0 0 0 0 0 0 0 37 334
+assert_bin "cuelw19_1485" "$CUEL_W19_ELF" 1485 0 0 0 0 0 0 8 1 0 0 0 0 0 0 37 334
+assert_bin "cuelw19_1486" "$CUEL_W19_ELF" 1486 0 0 0 0 0 0 8 0 0 1 0 0 0 0 37 334
+assert_bin "cuelw19_1487" "$CUEL_W19_ELF" 1487 0 0 0 0 0 0 8 0 0 0 0 1 0 0 37 334
+assert_bin "cuelw19_1488" "$CUEL_W19_ELF" 1488 0 0 0 0 0 0 8 0 0 0 0 0 0 0 36 334
 
 printf 'GS_NATIVE_SELF_TEST=%s/%s_PASS (fail=%s)\n' "$PASS" "$((PASS + FAIL))" "$FAIL"
 [ "$FAIL" = "0" ] || exit 1

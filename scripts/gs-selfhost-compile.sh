@@ -71,7 +71,8 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+case "$0" in */*) _sd=${0%/*};; *) _sd=.;; esac
+SCRIPT_DIR="$(cd "$_sd" && pwd)"
 GEN_DIR="${GS_SELFHOST_GEN_DIR:-$SCRIPT_DIR/../src/generated}"
 
 BUILDER="$GEN_DIR/native-source-inventory-builder-linux.elf"
