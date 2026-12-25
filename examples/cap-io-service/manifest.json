@@ -1,0 +1,22 @@
+{
+  "name": "cap-io-service",
+  "version": "v1",
+  "entry": "main.gs",
+  "abi": {
+    "regions": 0,
+    "scalars": 3,
+    "result": "scalar"
+  },
+  "caps": [
+    "cap:event-loop",
+    "cap:net-tcp",
+    "cap:http1",
+    "cap:mmap-kv"
+  ],
+  "limits": {
+    "max_fds": 64,
+    "max_mmap_bytes": 4096,
+    "max_body_bytes": 4096,
+    "socket_domains": ["AF_INET", "AF_INET6"]
+  }
+}
