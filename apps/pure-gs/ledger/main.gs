@@ -1,3 +1,4 @@
+import std/math
 fn f_hi3(x:int, s:int, c1:int, c2:int, c3:int) -> int =
   let d = x / s in
   x < 0 ? 0 : (x >= s * 7 ? c1 : ((d & 1) != 0 ? c1 : ((d & 2) != 0 ? c2 : ((d & 4) != 0 ? c3 : 0))));
@@ -191,10 +192,9 @@ record_type == 3 || record_type >= 6 ? 0 :
 (elf_candidates == 0 ? 0 :
 (verified_elf_count < 0 || verified_elf_count > elf_candidates || min_quota_pct < 0 || min_quota_pct > 100 ? 1 :
 (verified_elf_count * 100 < min_quota_pct * elf_candidates ? 1 : 0))));
-fn abs_diff(a:int, b:int) -> int = a >= b ? a - b : b - a;
 fn macro_ratio_ok(baseline_bytes:int, macro_bytes:int, ratio_x100:int) -> int =
 ratio_x100 == 0 ? 1 :
-(abs_diff(ratio_x100 * macro_bytes, baseline_bytes * 100) <= 5 * macro_bytes ? 1 : 0);
+(std_abs(ratio_x100 * macro_bytes - baseline_bytes * 100) <= 5 * macro_bytes ? 1 : 0);
 fn macro_math_bad(record_type:int, baseline_bytes:int, macro_bytes:int, size_saved_bytes:int, ratio_x100:int) -> int =
 record_type != 3 ? 0 :
 (baseline_bytes <= 0 || macro_bytes <= 0 || baseline_bytes < macro_bytes ? 1 :

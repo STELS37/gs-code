@@ -12,8 +12,8 @@
       "entry_fn": "gc26_unified_core_step",
       "scalars": 16,
       "source": "greenchat/main.gs",
-      "source_bytes": 237110,
-      "source_sha256": "264b22ff4b04cc26cb35df500d5ecb67ea7cd8892f0b954a3b16dff28fd4b492",
+      "source_bytes": 235910,
+      "source_sha256": "4bf12dbcf8c746e91f53addc6906492dc3530da420a5b080ce302f5ec6244356",
       "scope": "Unified messaging & governance core (auto-ABI raw i64)"
     },
     {
@@ -56,8 +56,8 @@
       "entry_fn": "verify_ledger_record_v74",
       "scalars": 15,
       "source": "ledger/main.gs",
-      "source_bytes": 154573,
-      "source_sha256": "65cbb55cba0f93d189c6f57a7721cf3b307175f076e4d14d3fdcefa8997c91c5",
+      "source_bytes": 154530,
+      "source_sha256": "9098246258d70773df83908f7d14af895ffe460376f4bf0f289d6bf643044fee",
       "scope": "Ledger/DAG invariant & protocol verifier (auto-ABI raw i64)"
     },
     {
