@@ -194,6 +194,12 @@ case "$CMD" in
   semantic-suite)
     exec_target "$SCRIPTS_DIR/gs-semantic-suite.sh" "$@"
     ;;
+  semantic-diff)
+    exec_target "$SCRIPTS_DIR/gs-semantic-diff.sh" "$@"
+    ;;
+  semantic-export)
+    exec_target "$SCRIPTS_DIR/gs-semantic-export.sh" "$@"
+    ;;
   law-check)
     exec_target "$SCRIPTS_DIR/gs-law-check.sh" "$@"
     ;;

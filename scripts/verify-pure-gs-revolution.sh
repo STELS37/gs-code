@@ -220,7 +220,7 @@ count_forbidden_dir "$PURE_DIR"
 count_forbidden_dir "$APPS_DIR"
 FORBIDDEN_TOOLS=0
 _ft_oifs=$IFS; IFS=$(printf ' \t|;&()'); set -f
-for _fs in "$ROOT/scripts/verify-pure-gs-revolution.sh" "$ROOT/scripts/gs-run.sh" "$ROOT/scripts/gs-land.sh" "$ROOT/scripts/gs-self-test.sh" "$ROOT/scripts/gs-doctor.sh" "$ROOT/scripts/build-pure-gs.sh" "$ROOT/scripts/gs-trace-replay.sh" "$ROOT/.githooks/pre-commit"; do
+for _fs in "$ROOT/scripts/verify-pure-gs-revolution.sh" "$ROOT/scripts/gs-run.sh" "$ROOT/scripts/gs-land.sh" "$ROOT/scripts/gs-self-test.sh" "$ROOT/scripts/gs-doctor.sh" "$ROOT/scripts/build-pure-gs.sh" "$ROOT/scripts/gs-trace-replay.sh" "$ROOT/scripts/gs-semantic-suite.sh" "$ROOT/scripts/gs-semantic-diff.sh" "$ROOT/scripts/gs-semantic-export.sh" "$ROOT/.githooks/pre-commit"; do
   [ -f "$_fs" ] || continue
   while IFS= read -r _fl || [ -n "$_fl" ]; do
     _fl_t=${_fl#"${_fl%%[![:space:]]*}"}
@@ -589,6 +589,19 @@ FSM_ELF="$PURE_DIR/gates/zero-md-semantic/machine_reachability_verifier.elf"
 if [ -x "$FSM_ELF" ] && [ -x "$ROOT/scripts/gs-machine-prove.sh" ]; then
   check_zero_libc_elf64 "$FSM_ELF" || { echo "ERR: machine_reachability_verifier.elf invalid ELF64" >&2; exit 1; }
   sh "$ROOT/scripts/gs-machine-prove.sh" --dir "$APPS_DIR" || { echo "ERR: Pillar 5 FSM proof failed" >&2; exit 1; }
+fi
+
+# 5f. Pillar 5 unified 6-layer semantic suite + law_coverage/semantic_diff ELF64 verification (fail-closed)
+LAW_COV_ELF="$PURE_DIR/gates/zero-md-semantic/law_coverage_verifier.elf"
+SEM_DIFF_ELF="$PURE_DIR/gates/zero-md-semantic/semantic_diff_gate.elf"
+if [ -x "$LAW_COV_ELF" ]; then
+  check_zero_libc_elf64 "$LAW_COV_ELF" || { echo "ERR: law_coverage_verifier.elf invalid ELF64" >&2; exit 1; }
+fi
+if [ -x "$SEM_DIFF_ELF" ]; then
+  check_zero_libc_elf64 "$SEM_DIFF_ELF" || { echo "ERR: semantic_diff_gate.elf invalid ELF64" >&2; exit 1; }
+fi
+if [ -x "$ROOT/scripts/gs-semantic-suite.sh" ]; then
+  sh "$ROOT/scripts/gs-semantic-suite.sh" "$APPS_DIR" || { echo "ERR: Pillar 5 6-layer semantic suite failed" >&2; exit 1; }
 fi
 
 # 6. Final certification by PURE-GS 10-SCALAR COMPILED ELF64 GATE (zero Python, zero Node, zero awk!)
