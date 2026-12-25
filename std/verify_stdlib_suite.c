@@ -4541,6 +4541,80 @@ static int64_t nfs_rpc_validate(int64_t mtype, int64_t ver, int64_t avail) {
   return 0;
 }
 
+/* 170. std/dns_hdr_flags.gs */
+static int64_t dns_flags_validate(int64_t flags, int64_t avail) {
+  int64_t op = (flags >> 11) & 15;
+  int64_t z = (flags >> 4) & 7;
+  if (avail < 12) return -1;
+  if (op != 0 && op != 1 && op != 2 && op != 4 && op != 5) return -2;
+  if (z != 0) return -3;
+  return 0;
+}
+
+/* 171. std/pptp_ctl_hdr.gs */
+static int64_t pptp_validate(int64_t plen, int64_t mtype, int64_t magic, int64_t ctype, int64_t avail) {
+  if (plen < 12 || plen > avail) return -1;
+  if (mtype != 1) return -2;
+  if (magic != 439041101) return -3;
+  if (ctype < 1 || ctype > 15) return -4;
+  return 0;
+}
+
+/* 172. std/l2tp_hdr.gs */
+static int64_t l2tp_min_len(int64_t f) {
+  int64_t n = 6;
+  if (f & 16384) n += 2;
+  if (f & 2048) n += 4;
+  if (f & 512) n += 2;
+  return n;
+}
+static int64_t l2tp_validate(int64_t f, int64_t avail) {
+  if ((f & 15) != 2) return -1;
+  if ((f & 13552) != 0) return -2;
+  if (avail < l2tp_min_len(f)) return -3;
+  return 0;
+}
+
+/* 173. std/esp_hdr.gs */
+static int64_t esp_validate(int64_t spi, int64_t iv, int64_t icv, int64_t avail) {
+  if (spi < 256 || spi > 4294967295LL) return -1;
+  if (iv < 0 || iv > 32 || icv < 0 || icv > 32 || avail < 8 + iv + icv) return -2;
+  return 0;
+}
+
+/* 174. std/ah_hdr.gs */
+static int64_t ah_validate(int64_t plen, int64_t rsv, int64_t spi, int64_t avail) {
+  if (rsv != 0) return -1;
+  if (spi < 256 || spi > 4294967295LL) return -2;
+  if (plen < 1 || avail < (plen + 2) * 4) return -3;
+  return 0;
+}
+
+/* 175. std/ikev2_hdr.gs */
+static int64_t ikev2_validate(int64_t ver, int64_t exch, int64_t mlen, int64_t avail) {
+  if (ver != 32) return -1;
+  if (exch < 34 || exch > 37) return -2;
+  if (mlen < 28 || mlen > avail) return -3;
+  return 0;
+}
+
+/* 176. std/sctp_common_hdr.gs */
+static int64_t sctp_common_validate(int64_t sp, int64_t dp, int64_t crc_ok, int64_t avail) {
+  if (avail < 12) return -2;
+  if (sp <= 0 || sp > 65535 || dp <= 0 || dp > 65535) return -1;
+  if (crc_ok != 1) return -3;
+  return 0;
+}
+
+/* 177. std/dccp_hdr.gs */
+static int64_t dccp_validate(int64_t sp, int64_t dp, int64_t doff, int64_t ptype, int64_t avail) {
+  if (sp <= 0 || sp > 65535 || dp <= 0 || dp > 65535) return -1;
+  if (doff < 3) return -2;
+  if (ptype < 0 || ptype > 9) return -3;
+  if (avail < doff * 4) return -4;
+  return 0;
+}
+
 static void run_selftest(void) {
   /* 1. std/fmt checks */
   check(std_fmt_hex_nibble(0) == '0', "fmt_hex_nibble_0");
@@ -6832,6 +6906,110 @@ static void run_selftest(void) {
   check(nfs_rpc_validate(0, 2, 23) == -3, "nfs_call_short");
   check(nfs_rpc_validate(1, 0, 15) == -3, "nfs_reply_short");
   check(nfs_rpc_validate(0, 2, 0) == -3, "nfs_call_zero_avail");
+
+  /* 170. std/dns_hdr_flags.gs */
+  check(dns_flags_validate(0x0100, 12) == 0, "dns_std_query_ok");
+  check(dns_flags_validate(0x8180, 64) == 0, "dns_std_resp_ok");
+  check(dns_flags_validate(0x2800, 12) == 0, "dns_update_ok");
+  check(dns_flags_validate(0x2000, 12) == 0, "dns_notify_ok");
+  check(dns_flags_validate(0x1000, 12) == 0, "dns_status_ok");
+  check(dns_flags_validate(0x0100, 11) == -1, "dns_short");
+  check(dns_flags_validate(0x1800, 12) == -2, "dns_opcode3_bad");
+  check(dns_flags_validate(0x3000, 12) == -2, "dns_opcode6_bad");
+  check(dns_flags_validate(0x0010, 12) == -3, "dns_z_bit4_bad");
+  check(dns_flags_validate(0x0040, 12) == -3, "dns_z_bit6_bad");
+  check(dns_flags_validate(0x818F, 12) == 0, "dns_rcode15_ok");
+
+  /* 171. std/pptp_ctl_hdr.gs */
+  check(pptp_validate(12, 1, 0x1A2B3C4D, 1, 12) == 0, "pptp_sccrq_min_ok");
+  check(pptp_validate(156, 1, 0x1A2B3C4D, 15, 156) == 0, "pptp_max_ctl_ok");
+  check(pptp_validate(11, 1, 0x1A2B3C4D, 1, 64) == -1, "pptp_len_11_bad");
+  check(pptp_validate(20, 1, 0x1A2B3C4D, 1, 19) == -1, "pptp_short");
+  check(pptp_validate(12, 2, 0x1A2B3C4D, 1, 12) == -2, "pptp_mgmt_type_bad");
+  check(pptp_validate(12, 0, 0x1A2B3C4D, 1, 12) == -2, "pptp_zero_type_bad");
+  check(pptp_validate(12, 1, 0x1A2B3C4E, 1, 12) == -3, "pptp_bad_magic");
+  check(pptp_validate(12, 1, 0, 1, 12) == -3, "pptp_zero_magic");
+  check(pptp_validate(12, 1, 0x1A2B3C4D, 0, 12) == -4, "pptp_ctl_0_bad");
+  check(pptp_validate(12, 1, 0x1A2B3C4D, 16, 12) == -4, "pptp_ctl_16_bad");
+  check(pptp_validate(32, 1, 0x1A2B3C4D, 5, 64) == 0, "pptp_echo_ok");
+
+  /* 172. std/l2tp_hdr.gs */
+  check(l2tp_min_len(0x0002) == 6, "l2tp_min_data");
+  check(l2tp_min_len(0x4002) == 8, "l2tp_min_L");
+  check(l2tp_min_len(0x4802) == 12, "l2tp_min_LS");
+  check(l2tp_min_len(0x4A02) == 14, "l2tp_min_LSO");
+  check(l2tp_validate(0x0002, 6) == 0, "l2tp_data_ok");
+  check(l2tp_validate(0xC802, 12) == 0, "l2tp_ctl_ok");
+  check(l2tp_validate(0x0003, 16) == -1, "l2tp_ver3_bad");
+  check(l2tp_validate(0x0000, 16) == -1, "l2tp_ver0_bad");
+  check(l2tp_validate(0x0012, 16) == -2, "l2tp_rsv_bit4_bad");
+  check(l2tp_validate(0x0802, 9) == -3, "l2tp_S_short");
+  check(l2tp_validate(0x4A02, 13) == -3, "l2tp_LSO_short");
+
+  /* 173. std/esp_hdr.gs */
+  check(esp_validate(256, 0, 0, 8) == 0, "esp_min_spi256_ok");
+  check(esp_validate(0xFFFFFFFFULL, 16, 16, 40) == 0, "esp_max_spi_ok");
+  check(esp_validate(255, 8, 16, 64) == -1, "esp_spi_reserved_255");
+  check(esp_validate(0, 8, 16, 64) == -1, "esp_spi_zero");
+  check(esp_validate(0x100000000ULL, 8, 16, 64) == -1, "esp_spi_overflow");
+  check(esp_validate(256, -1, 16, 64) == -2, "esp_iv_neg");
+  check(esp_validate(256, 33, 16, 64) == -2, "esp_iv_33_bad");
+  check(esp_validate(256, 16, -1, 64) == -2, "esp_icv_neg");
+  check(esp_validate(256, 16, 33, 64) == -2, "esp_icv_33_bad");
+  check(esp_validate(256, 16, 16, 39) == -2, "esp_short");
+  check(esp_validate(1000, 8, 12, 28) == 0, "esp_gcm_ok");
+
+  /* 174. std/ah_hdr.gs */
+  check(ah_validate(1, 0, 256, 12) == 0, "ah_min_ok");
+  check(ah_validate(4, 0, 0xFFFFFFFFULL, 24) == 0, "ah_sha1_24b_ok");
+  check(ah_validate(1, 1, 256, 64) == -1, "ah_rsv_nonzero");
+  check(ah_validate(1, -1, 256, 64) == -1, "ah_rsv_neg");
+  check(ah_validate(1, 0, 255, 64) == -2, "ah_spi_255_bad");
+  check(ah_validate(1, 0, 0, 64) == -2, "ah_spi_zero");
+  check(ah_validate(0, 0, 256, 64) == -3, "ah_plen_0_bad");
+  check(ah_validate(-1, 0, 256, 64) == -3, "ah_plen_neg");
+  check(ah_validate(1, 0, 256, 11) == -3, "ah_short_1");
+  check(ah_validate(4, 0, 256, 23) == -3, "ah_short_23");
+  check(ah_validate(7, 0, 512, 36) == 0, "ah_sha256_36b_ok");
+
+  /* 175. std/ikev2_hdr.gs */
+  check(ikev2_validate(0x20, 34, 28, 28) == 0, "ikev2_sa_init_ok");
+  check(ikev2_validate(0x20, 35, 64, 128) == 0, "ikev2_auth_ok");
+  check(ikev2_validate(0x20, 36, 28, 28) == 0, "ikev2_child_ok");
+  check(ikev2_validate(0x20, 37, 28, 28) == 0, "ikev2_info_ok");
+  check(ikev2_validate(0x10, 34, 28, 28) == -1, "ikev2_ver10_bad");
+  check(ikev2_validate(0x21, 34, 28, 28) == -1, "ikev2_ver21_bad");
+  check(ikev2_validate(0x20, 33, 28, 28) == -2, "ikev2_exch_33_bad");
+  check(ikev2_validate(0x20, 38, 28, 28) == -2, "ikev2_exch_38_bad");
+  check(ikev2_validate(0x20, 34, 27, 64) == -3, "ikev2_len_27_bad");
+  check(ikev2_validate(0x20, 34, 64, 63) == -3, "ikev2_short");
+  check(ikev2_validate(0x20, 34, 1200, 1200) == 0, "ikev2_1200_ok");
+
+  /* 176. std/sctp_common_hdr.gs */
+  check(sctp_common_validate(1, 1, 1, 12) == 0, "sctp_c_min_ok");
+  check(sctp_common_validate(65535, 65535, 1, 64) == 0, "sctp_c_max_ok");
+  check(sctp_common_validate(1000, 2000, 1, 11) == -2, "sctp_c_short");
+  check(sctp_common_validate(0, 2000, 1, 12) == -1, "sctp_c_sport0");
+  check(sctp_common_validate(65536, 2000, 1, 12) == -1, "sctp_c_sport_hi");
+  check(sctp_common_validate(1000, 0, 1, 12) == -1, "sctp_c_dport0");
+  check(sctp_common_validate(1000, 65536, 1, 12) == -1, "sctp_c_dport_hi");
+  check(sctp_common_validate(1000, 2000, 0, 12) == -3, "sctp_c_bad_crc0");
+  check(sctp_common_validate(1000, 2000, -1, 12) == -3, "sctp_c_bad_crc_neg");
+  check(sctp_common_validate(1000, 2000, 2, 12) == -3, "sctp_c_bad_crc2");
+  check(sctp_common_validate(80, 443, 1, 12) == 0, "sctp_c_80_443_ok");
+
+  /* 177. std/dccp_hdr.gs */
+  check(dccp_validate(1, 1, 3, 0, 12) == 0, "dccp_req_min_ok");
+  check(dccp_validate(65535, 65535, 4, 9, 16) == 0, "dccp_syncack_ok");
+  check(dccp_validate(0, 100, 3, 0, 12) == -1, "dccp_sport0");
+  check(dccp_validate(65536, 100, 3, 0, 12) == -1, "dccp_sport_hi");
+  check(dccp_validate(100, 0, 3, 0, 12) == -1, "dccp_dport0");
+  check(dccp_validate(100, 65536, 3, 0, 12) == -1, "dccp_dport_hi");
+  check(dccp_validate(100, 200, 2, 0, 16) == -2, "dccp_doff2_bad");
+  check(dccp_validate(100, 200, 3, -1, 16) == -3, "dccp_type_neg");
+  check(dccp_validate(100, 200, 3, 10, 16) == -3, "dccp_type_10_bad");
+  check(dccp_validate(100, 200, 3, 0, 11) == -4, "dccp_short_11");
+  check(dccp_validate(100, 200, 5, 2, 20) == 0, "dccp_data_doff5_ok");
 
   /* Verify O_NOFOLLOW constant */
   check(GS_O_NOFOLLOW == 0400000, "o_nofollow_flag");

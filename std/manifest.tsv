@@ -1,5 +1,4 @@
 # module_id	source_path	category	abi_version	deps	description
-std/char-class	std/char-class.gs	core	1	none	ASCII/UTF-8 character classification helpers
 std/math	std/math.gs	core	1	-	Pure scalar integer helpers (abs, min, max, clamp, mix_hash)
 std/checksum	std/checksum.gs	core	1	std/math	Deterministic scalar checksum helper built on std/math
 std/binary	std/binary.gs	encoding	1	std/math	Canonical binary object geometry facade (backing: src/selfhost/binary.gs)
@@ -215,3 +214,11 @@ std/sip_req_line	std/sip_req_line.gs	net	1	-	RFC 3261 SIP/2.0 request-line metho
 std/rtsp_status	std/rtsp_status.gs	net	1	-	RFC 2326/7826 RTSP status-line version, status code (100..599) & CSeq validator
 std/smb2_hdr	std/smb2_hdr.gs	io	1	-	MS-SMB2 64-byte header magic (0xFE534D42), struct-size & command (0..18) validator
 std/nfs_rpc_hdr	std/nfs_rpc_hdr.gs	io	1	-	RFC 5531 ONC-RPC record header CALL/REPLY type, version & minimum-length validator
+std/dns_hdr_flags	std/dns_hdr_flags.gs	net	1	-	RFC 1035/6891 DNS 12-byte header opcode, Z-reserved bits & RCODE validator
+std/pptp_ctl_hdr	std/pptp_ctl_hdr.gs	net	1	-	RFC 2637 PPTP 12-byte control header magic-cookie (0x1A2B3C4D) & type validator
+std/l2tp_hdr	std/l2tp_hdr.gs	net	1	-	RFC 2661 L2TPv2 header version, reserved bits & L/S/O minimum-length calculator
+std/esp_hdr	std/esp_hdr.gs	crypto	1	-	RFC 4303 IPsec ESP 8-byte header SPI (>=256), IV & ICV length validator
+std/ah_hdr	std/ah_hdr.gs	crypto	1	-	RFC 4302 IPsec AH header reserved-zero, SPI (>=256) & payload-len validator
+std/ikev2_hdr	std/ikev2_hdr.gs	crypto	1	-	RFC 7296 IKEv2 28-byte header version (0x20), exchange type (34..37) & length guard
+std/sctp_common_hdr	std/sctp_common_hdr.gs	net	1	-	RFC 9260 SCTP 12-byte common header port range, CRC32C flag & length validator
+std/dccp_hdr	std/dccp_hdr.gs	net	1	-	RFC 4340 DCCP header port range, data offset (>=3), packet type (0..9) & bounds guard
