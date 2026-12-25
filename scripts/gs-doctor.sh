@@ -1004,6 +1004,13 @@ if [ -x "$ZLG_DIR/gs_verify_http_wallet.elf" ]; then
     echo "GS_HTTP_WALLET=FAIL"
   fi
 fi
+if [ -x "$ZLG_DIR/gs_verify_om_policy.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_om_policy.elf" --root "$ROOT" >/dev/null 2>&1; then
+    echo "GS_OM_POLICY=PASS"
+  else
+    echo "GS_OM_POLICY=FAIL"
+  fi
+fi
 
 # 4. Zero-libc native-* contract gates (SHA256SUMS + direct ELF64 exec, 0 runtime interpreters)
 NC_FAIL=0
