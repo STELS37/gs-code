@@ -1590,6 +1590,17 @@ cdb1652ade6d75e2	std/varint	std_varint_payload7	int	-	varint.gs
 835258416bfeeb49	std/varint	std_varint_err_truncated	int	adler32.gs:std_adler32_init	varint.gs
 9b6d4defad30c1a9	std/varint	std_varint_err_overflow	int	base64-url.gs:std_b64_mode_std_dec	varint.gs
 ee649ea2ceb1883a	std/varint	std_varint_err_noncanonical	int	base64-url.gs:std_b64_mode_url_dec	varint.gs
+4de002de98cb8636	std/verify_stdlib_p3_gate	radius_validate	int	-	verify_stdlib_p3_gate.gs
+72940054090466d6	std/verify_stdlib_p3_gate	ldap_validate	int	-	verify_stdlib_p3_gate.gs
+cb0bacbd54018d61	std/verify_stdlib_p3_gate	snmp_validate	int	-	verify_stdlib_p3_gate.gs
+4665ee137d86f1e5	std/verify_stdlib_p3_gate	stun_validate	int	-	verify_stdlib_p3_gate.gs
+28898f18ceec9582	std/verify_stdlib_p3_gate	sip_validate_req	int	-	verify_stdlib_p3_gate.gs
+876c4dbf14664420	std/verify_stdlib_p3_gate	rtsp_status_validate	int	-	verify_stdlib_p3_gate.gs
+205366207128a1b9	std/verify_stdlib_p3_gate	smb2_validate	int	-	verify_stdlib_p3_gate.gs
+2500d70952c91d4d	std/verify_stdlib_p3_gate	nfs_rpc_validate	int	-	verify_stdlib_p3_gate.gs
+973bcada9ff69f8f	std/verify_stdlib_p3_gate	run_p3_a	int	-	verify_stdlib_p3_gate.gs
+6360628e6187b48f	std/verify_stdlib_p3_gate	run_p3_b	int	-	verify_stdlib_p3_gate.gs
+b0ba426a705d03ba	std/verify_stdlib_p3_gate	main_p3_gate	int	-	verify_stdlib_p3_gate.gs
 dd4dcc367dfa2807	std/verify_stdlib_p4_gate	dns_flags_validate	int	-	verify_stdlib_p4_gate.gs
 9b6241951ee5d7ce	std/verify_stdlib_p4_gate	pptp_validate	int	-	verify_stdlib_p4_gate.gs
 b789bbfa888971ce	std/verify_stdlib_p4_gate	l2tp_min_len	int	-	verify_stdlib_p4_gate.gs
