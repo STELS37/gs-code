@@ -301,9 +301,9 @@ fn tf_expr_go(s:ints,g:ints,id:int,op:int,ty:int,a:int,b:int,c:int,n:int) -> int
   op==54 && n==2 ? tf_node(tf_node(tf_p0(s,309),b),a) :
   op==55 && n==1 ? tf_node(tf_p0(s,310),a) :
   op==56 && n==1 ? tf_node(tf_p0(s,311),a) :
-  op==57 && n==3 ? tf_node(tf_node(tf_node(tf_p0(s,312),c),b),a) :
-  op==58 && n==3 ? tf_node(tf_node(tf_node(tf_p0(s,313),c),b),a) :
-  op==59 && n==4 ? tf_node(tf_node(tf_node(tf_node(tf_p0(s,314),tf_n(g,id,9)),c),b),a) :
+  op==57 && n==3 ? tf_node(tf_node(tf_n(g,b,1)==5?tf_p0(tf_node(tf_p0(s,312),c),319):tf_node(tf_p0(s,312),c),b),a) :
+  op==58 && n==3 ? tf_node(tf_node(tf_n(g,b,1)==5?tf_p0(tf_node(tf_p0(s,313),c),319):tf_node(tf_p0(s,313),c),b),a) :
+  op==59 && n==4 ? tf_node(tf_node(tf_n(g,b,1)==5?tf_p0(tf_node(tf_node(tf_p0(s,314),tf_n(g,id,9)),c),319):tf_node(tf_node(tf_p0(s,314),tf_n(g,id,9)),c),b),a) :
   op==60 && n==1 ? tf_node(tf_p0(s,315),a) :
   op==61 && n==2 ? tf_node(tf_node(tf_p0(s,316),b),a) :
   op==62 && n==2 ? tf_node(tf_node(tf_p0(s,317),b),a) :

@@ -120,4 +120,20 @@ RC_W16_BAD=$?
 set -e
 [ "$RC_W16_BAD" -ne 0 ]
 
-echo "ABI_V2_LIVE_E2E=PASS checks=12/12 cli_b=$SZ_CLI fsdir_delta=16B crypto_delta=0B s8=[1,2,3,4] w1_out=HELLO w1_err=ERR w2_b=$W2_SZ w2_fips=2/2 w15_b=$W15_SZ w15_failclosed=rc$RC_W15_BAD w16_b=$W16_SZ w16_sym_eloop=rc$RC_SYM w16_failclosed=rc$RC_W16_BAD env=empty"
+# 13. W17 .rodata literal pool + text-slice pointer drop (sys_write literal/let/prefix + sys_openat null-term path) + DET + zero-libc + fail-closed
+"$C" "$DIR/w17_rodata_literal_emit.gs" "$T/w17_a.elf" --cli --regions 0 --scalars 1 --scalar-result
+"$C" "$DIR/w17_rodata_literal_emit.gs" "$T/w17_b.elf" --cli --regions 0 --scalars 1 --scalar-result
+cmp -s "$T/w17_a.elf" "$T/w17_b.elf"
+W17_OUT="$(env -i PATH="" "$T/w17_a.elf" < /dev/null)"
+W17_EXP="$(printf 'W17_OK\nW17_LET\nPRE')"
+[ "$W17_OUT" = "$W17_EXP" ]
+W17_SZ=$(stat -c%s "$T/w17_a.elf")
+readelf -l "$T/w17_a.elf" | grep -q INTERP && exit 1 || true
+readelf -d "$T/w17_a.elf" | grep -q NEEDED && exit 1 || true
+set +e
+"$C" "$DIR/w17_rodata_no_effect_fail.gs" "$T/w17_bad.elf" --cli --regions 0 --scalars 1 --scalar-result 2>"$T/w17_bad.err"
+RC_W17_BAD=$?
+set -e
+[ "$RC_W17_BAD" -ne 0 ]
+
+echo "ABI_V2_LIVE_E2E=PASS checks=13/13 cli_b=$SZ_CLI fsdir_delta=16B crypto_delta=0B s8=[1,2,3,4] w1_out=HELLO w1_err=ERR w2_b=$W2_SZ w2_fips=2/2 w15_b=$W15_SZ w15_failclosed=rc$RC_W15_BAD w16_b=$W16_SZ w16_sym_eloop=rc$RC_SYM w16_failclosed=rc$RC_W16_BAD w17_b=$W17_SZ w17_det=true w17_failclosed=rc$RC_W17_BAD env=empty"
