@@ -4700,8 +4700,16 @@ fn gc166_guard_ext_v166(prev:int, ma:int, pc:int) -> int =
   (pc > 10000 ? 90647 :
     prev))));
 
+fn gc167_guard_ext_v167(prev:int, lt:int, rt:int, ns:int, wts:int) -> int =
+  prev >= 90581 && prev <= 90647 ? prev :
+  ((ns - wts) > 86400000 ? 90651 :
+    prev);
+
 fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int, ext9_flags:int, ext10_flags:int) -> int =
-  let h14 = ext10_flags >= 4611686018427387904 ? ext10_flags - 4611686018427387904 : ext10_flags in
+  lt < 0 ? 90648 :
+  (rt < 0 ? 90649 :
+  (ns < 0 ? 90650 :
+  (let h14 = ext10_flags >= 4611686018427387904 ? ext10_flags - 4611686018427387904 : ext10_flags in
   let l15 = h14 >= 2305843009213693952 ? (h14 >= 3458764513820540928 ? h14 - 3458764513820540928 : h14 - 2305843009213693952) : (h14 >= 1152921504606846976 ? h14 - 1152921504606846976 : h14) in
   let p163 = gc163_prev_v163(lt, rt, ns, ma, pc, flags, ext_flags, ext2_flags, ext3_flags, ext4_flags, ext5_flags, ext6_flags, ext7_flags, ext8_flags, ext9_flags, l15) in
   let wts = lt >= rt ? lt : rt in
@@ -4710,4 +4718,5 @@ fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext
     (h14 >= 2305843009213693952 ? 90642 :
     (ext10_flags >= 4611686018427387904 && (ns - wts) > 60000 ? 90643 :
       p163))) in
-  gc166_guard_ext_v166(p164, ma, pc);
+  let p166 = gc166_guard_ext_v166(p164, ma, pc) in
+  gc167_guard_ext_v167(p166, lt, rt, ns, wts))));
