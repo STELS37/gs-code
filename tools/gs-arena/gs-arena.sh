@@ -27,8 +27,8 @@ TASKS_FILE="$ROOT_DIR/benchmarks/agentic-arena/tasks.tsv"
 OUT_FILE=""
 RECORD_EVO=0
 CHECK_REG=0
-BASELINE_FILE="$ROOT_DIR/evolution/reports/arena-shift6-latest.tsv"
-BASELINE_SUMS="$ROOT_DIR/evolution/reports/arena-shift6-latest.SHA256SUMS"
+BASELINE_FILE="$ROOT_DIR/evolution/reports/arena-latest.tsv"
+BASELINE_SUMS="$ROOT_DIR/evolution/reports/arena-latest.SHA256SUMS"
 CANDIDATE_FILE=""
 MAX_BYTES_PCT=0
 MAX_SCORE_DROP=0
@@ -313,10 +313,10 @@ fi
 if [ "$RECORD_EVO" -eq 1 ]; then
   _evo_dir="$ROOT_DIR/evolution/reports"
   mkdir -p "$_evo_dir"
-  _evo_tsv="$_evo_dir/arena-shift6-latest.tsv"
-  _evo_sum="$_evo_dir/arena-shift6-latest.SHA256SUMS"
+  _evo_tsv="$_evo_dir/arena-latest.tsv"
+  _evo_sum="$_evo_dir/arena-latest.SHA256SUMS"
   cp -f "$REPORT_TMP" "$_evo_tsv"
-  (cd "$_evo_dir" && sha256sum "arena-shift6-latest.tsv" > "$_evo_sum")
+  (cd "$_evo_dir" && sha256sum "arena-latest.tsv" > "$_evo_sum")
 fi
 
 if [ "$TOTAL" -eq 0 ] || [ "$DIRECT_PASS" -ne "$TOTAL" ] || [ "$AUTOFIX_PASS" -ne "$TOTAL" ] || [ "$DET_MATCH" -ne "$TOTAL" ]; then
