@@ -38,7 +38,7 @@ if ! flock -w 90 9; then
 fi
 
 sha256_file() {
-  set -- $(sha256sum "$1")
+  set -- $("$ROOT/selfhost-pure-gs/bin/gs_sha256.elf" "$1")
   printf '%s\n' "$1"
 }
 
@@ -104,7 +104,7 @@ $_ld_best"
   _li=0
   for d in $(list_dirs_vr 12 "$REV_ROOT"/stack*-rc); do
     _li=$((_li + 1)); [ "$_li" -gt 12 ] && break
-    if [ -f "$d/SHA256SUMS" ] && (cd "$d" && sha256sum -c --quiet SHA256SUMS >/dev/null 2>&1) && [ -f "$d/gen4/native-source-inventory-builder-linux.elf" ]; then
+    if [ -f "$d/SHA256SUMS" ] && (cd "$d" && "$ROOT/selfhost-pure-gs/bin/gs_sha256.elf" -c --quiet SHA256SUMS >/dev/null 2>&1) && [ -f "$d/gen4/native-source-inventory-builder-linux.elf" ]; then
       cand_sz=$(sum_sizes \
         "$d"/gen4/native-source-inventory-builder-linux.elf \
         "$d"/gen4/native-source-inventory-resolver-linux.elf \
@@ -156,7 +156,7 @@ $_ld_best"
         fi
       done
       [ -n "$f" ] || continue
-      if [ -f "$d/SHA256SUMS" ] && ! (cd "$d" && sha256sum -c --quiet SHA256SUMS >/dev/null 2>&1); then
+      if [ -f "$d/SHA256SUMS" ] && ! (cd "$d" && "$ROOT/selfhost-pure-gs/bin/gs_sha256.elf" -c --quiet SHA256SUMS >/dev/null 2>&1); then
         continue
       fi
       # Never downgrade a newer Direct-to-Main apps/pure-gs/<app>/main.gs

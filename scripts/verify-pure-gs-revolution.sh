@@ -49,12 +49,12 @@ TMP_DIR=$(mktemp -d "$CACHE_DIR/.verify.XXXXXX")
 trap 'rm -rf "$TMP_DIR"' EXIT
 
 sha256_file() {
-  set -- $(sha256sum "$1")
+  set -- $("$ROOT/selfhost-pure-gs/bin/gs_sha256.elf" "$1")
   printf '%s\n' "$1"
 }
 
 sha256_stdin() {
-  set -- $(sha256sum)
+  set -- $("$ROOT/selfhost-pure-gs/bin/gs_sha256.elf")
   printf '%s\n' "$1"
 }
 
@@ -275,7 +275,7 @@ for b in \
   sz=$(file_size "$GEN_DIR/$b")
   S1_S5_TOTAL=$((S1_S5_TOTAL + sz))
 done
-TC_FP=$(sha256sum "$LAUNCHER" "$GEN_DIR"/*.elf "$GEN_DIR"/native-record-instruction-atlas.s32 | sha256_stdin)
+TC_FP=$("$ROOT/selfhost-pure-gs/bin/gs_sha256.elf" "$LAUNCHER" "$GEN_DIR"/*.elf "$GEN_DIR"/native-record-instruction-atlas.s32 | sha256_stdin)
 printf 'ZERO_LIBC_ELF64=PASS launcher=%sB s1_s5_total=%sB tc=%.12s\n' "$LAUNCHER_SZ" "$S1_S5_TOTAL" "$TC_FP"
 
 # Helper: build/verify/CAS a native Pure-GS control-plane binary (2x parallel deterministic)
@@ -328,7 +328,7 @@ ensure_native_bin "PURE_GS_ABI_GUARD" "$ABI_SRC" "$ABI_ELF" 10 "sh_abi_guard"
 ensure_native_bin "PURE_GS_CAS_GUARD" "$CAS_SRC" "$CAS_ELF" 8 "sh_cas_guard"
 
 # 4. STRICT fail-closed 5/5 Self-hosting fixed-point (parallel)
-SRC_FP=$(sha256sum "$SRC_DIR/source-inventory-builder.gs" "$SRC_DIR/source-inventory-resolver.gs" "$SRC_DIR/record-projector.gs" "$SRC_DIR/record-emitter.gs" "$SRC_DIR/record-elf-linker.gs" | sha256_stdin)
+SRC_FP=$("$ROOT/selfhost-pure-gs/bin/gs_sha256.elf" "$SRC_DIR/source-inventory-builder.gs" "$SRC_DIR/source-inventory-resolver.gs" "$SRC_DIR/record-projector.gs" "$SRC_DIR/record-emitter.gs" "$SRC_DIR/record-elf-linker.gs" | sha256_stdin)
 FP_MARK="$CACHE_DIR/sh_fixpoint_${TC_FP}_${SRC_FP}.ok"
 FP_MATCHES=0
 if [ "$USE_CAS" = "1" ] && [ "$FORCE_COLD_FP" = "0" ] && [ -f "$FP_MARK" ]; then

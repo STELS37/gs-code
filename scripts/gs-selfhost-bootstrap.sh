@@ -58,9 +58,9 @@ build_generation "gen2" "$WORK/gen1" "$WORK/gen2"
 STAGES="native-source-inventory-builder-linux.elf native-source-inventory-resolver-linux.elf native-record-projector-linux.elf native-record-emitter-linux.elf native-record-elf-linker-linux.elf"
 
 for bin in $STAGES; do
-  h1="$(sha256sum "$WORK/gen1/$bin")"
+  h1="$("$ROOT_DIR/selfhost-pure-gs/bin/gs_sha256.elf" "$WORK/gen1/$bin")"
   h1="${h1%% *}"
-  h2="$(sha256sum "$WORK/gen2/$bin")"
+  h2="$("$ROOT_DIR/selfhost-pure-gs/bin/gs_sha256.elf" "$WORK/gen2/$bin")"
   h2="${h2%% *}"
   set -- $(ls -dn "$WORK/gen2/$bin"); sz="$5"
   if [ "$h1" != "$h2" ]; then

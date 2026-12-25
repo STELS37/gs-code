@@ -22,12 +22,12 @@ TMP_DIR=$(mktemp -d "$CACHE_DIR/.run.XXXXXX")
 trap 'rm -rf "$TMP_DIR"' EXIT
 
 sha256_file() {
-  set -- $(sha256sum "$1")
+  set -- $("$ROOT/selfhost-pure-gs/bin/gs_sha256.elf" "$1")
   printf '%s\n' "$1"
 }
 
 sha256_stdin() {
-  set -- $(sha256sum)
+  set -- $("$ROOT/selfhost-pure-gs/bin/gs_sha256.elf")
   printf '%s\n' "$1"
 }
 
@@ -146,7 +146,7 @@ if [ $# -lt 1 ]; then
   exit 2
 fi
 
-TC_FP=$(sha256sum "$LAUNCHER" "$GEN_DIR"/*.elf "$GEN_DIR"/native-record-instruction-atlas.s32 | sha256_stdin)
+TC_FP=$("$ROOT/selfhost-pure-gs/bin/gs_sha256.elf" "$LAUNCHER" "$GEN_DIR"/*.elf "$GEN_DIR"/native-record-instruction-atlas.s32 | sha256_stdin)
 
 if [ "$1" = "--list" ]; then
   for d in "$APPS_DIR"/*; do
