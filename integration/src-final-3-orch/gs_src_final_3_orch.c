@@ -389,6 +389,88 @@ static int tokenize_zero_ts(const char *src, char *out, u64 cap, u64 *count_out)
     return 0;
 }
 
+static int validate_utf8(const char *s, u64 len) {
+    u64 i = 0;
+    while (i < len) {
+        u8 b0 = (u8)s[i];
+        if (b0 < 0x80) { i++; continue; }
+        if (b0 >= 0xC2 && b0 <= 0xDF) {
+            if (i + 1 >= len) return 0;
+            u8 b1 = (u8)s[i + 1];
+            if ((b1 & 0xC0) != 0x80) return 0;
+            i += 2;
+            continue;
+        }
+        if (b0 >= 0xE0 && b0 <= 0xEF) {
+            if (i + 2 >= len) return 0;
+            u8 b1 = (u8)s[i + 1], b2 = (u8)s[i + 2];
+            if ((b1 & 0xC0) != 0x80 || (b2 & 0xC0) != 0x80) return 0;
+            if (b0 == 0xE0 && b1 < 0xA0) return 0; /* overlong */
+            if (b0 == 0xED && b1 >= 0xA0) return 0; /* surrogate */
+            i += 3;
+            continue;
+        }
+        if (b0 >= 0xF0 && b0 <= 0xF4) {
+            if (i + 3 >= len) return 0;
+            u8 b1 = (u8)s[i + 1], b2 = (u8)s[i + 2], b3 = (u8)s[i + 3];
+            if ((b1 & 0xC0) != 0x80 || (b2 & 0xC0) != 0x80 || (b3 & 0xC0) != 0x80) return 0;
+            if (b0 == 0xF0 && b1 < 0x90) return 0; /* overlong */
+            if (b0 == 0xF4 && b1 >= 0x90) return 0; /* > U+10FFFF */
+            i += 4;
+            continue;
+        }
+        return 0;
+    }
+    return 1;
+}
+
+static int strip_jsonc_strict(const char *src, char *out, u64 cap) {
+    u64 i = 0, len = gc_strlen(src);
+    int in_str = 0, esc = 0;
+    char quote = 0;
+    while (i < len) {
+        char ch = src[i];
+        char nx = (i + 1 < len) ? src[i + 1] : 0;
+        if (in_str) {
+            if (esc) esc = 0;
+            else if (ch == '\\') esc = 1;
+            else if (ch == quote) in_str = 0;
+            else if (ch == '\n' || ch == '\r') return -1;
+            i++;
+            continue;
+        }
+        if (ch == '"' || ch == '\'') {
+            in_str = 1;
+            quote = ch;
+            i++;
+            continue;
+        }
+        if (ch == '/' && nx == '/') {
+            while (i < len && src[i] != '\n') i++;
+            continue;
+        }
+        if (ch == '/' && nx == '*') {
+            i += 2;
+            int closed = 0;
+            while (i + 1 < len) {
+                if (src[i] == '*' && src[i + 1] == '/') { i += 2; closed = 1; break; }
+                i++;
+            }
+            if (!closed) return -1;
+            continue;
+        }
+        if (ch == ',') {
+            u64 m = i + 1;
+            while (m < len && is_ws(src[m])) m++;
+            if (m < len && (src[m] == '}' || src[m] == ']')) return -1;
+        }
+        i++;
+    }
+    if (in_str) return -1;
+    strip_jsonc(src, out, cap);
+    return 0;
+}
+
 static int word_eq(const char *s, u64 len, const char *w) {
     return gc_strlen(w) == len && ({
         int ok = 1;
@@ -447,6 +529,10 @@ int gc_main(int argc, char **argv) {
     if (gc_streq(cmd, "ts-parse-check") && argc == 3) {
         const char *s = argv[2];
         u64 len = gc_strlen(s), fn_count = 0, i = 0;
+        if (!validate_utf8(s, len)) {
+            gc_puts(1, "REJECT invalid utf8\n");
+            return 1;
+        }
         int brace = 0, paren = 0, brack = 0;
         int tpl_stack[64];
         int tpl_top = 0;
@@ -701,6 +787,15 @@ int gc_main(int argc, char **argv) {
     /* ===== 2. typescript-zero-provider.mjs ===== */
     if (gc_streq(cmd, "prov-descriptor") && argc == 2) {
         gc_puts(1, "{\"id\":\"typescript\",\"version\":\"4-zero\",\"capabilities\":[\"source-graph\",\"imports\",\"calls\",\"effects\",\"value-flow\",\"http-client\"]}\n");
+        return 0;
+    }
+    if (gc_streq(cmd, "prov-strip-jsonc") && argc == 4 && gc_streq(argv[3], "--strict")) {
+        if (strip_jsonc_strict(argv[2], g_out, sizeof(g_out)) != 0) {
+            gc_puts(1, "REJECT strict json\n");
+            return 1;
+        }
+        gc_puts(1, g_out);
+        gc_puts(1, "\n");
         return 0;
     }
     if (gc_streq(cmd, "prov-strip-jsonc") && argc == 3) {
