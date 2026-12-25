@@ -94,19 +94,29 @@ static void write_u64(int fd, u64 v) {
     gs_sys_write_all(fd, buf, (u64)i);
 }
 
-static int window_has_any_guard(const char *buf, u64 len) {
+static int window_has_read_guard(const char *buf, u64 len) {
     if (contains_n(buf, len, "O_NOFOLLOW")) return 1;
     if (contains_n(buf, len, "0400000"))    return 1;
     if (contains_n(buf, len, "0x20000"))    return 1;
     if (contains_n(buf, len, "0xB0000"))    return 1;
     if (contains_n(buf, len, "0xb0000"))    return 1;
     if (contains_n(buf, len, "O_DIR_CLO"))  return 1;
+    if (contains_n(buf, len, "O_EXCL"))     return 1;
     if (contains_n(buf, len, "/dev/null"))  return 1;
     if (contains_n(buf, len, "O_WRONLY"))   return 1;
-    if (contains_n(buf, len, "O_CREAT"))    return 1;
     if (contains_n(buf, len, "O_TRUNC"))    return 1;
     if (contains_n(buf, len, "openat_safe_create")) return 1;
     if (contains_n(buf, len, "DENY=OPENAT_EPERM")) return 1;
+    return 0;
+}
+
+static int window_has_creat_guard(const char *buf, u64 len) {
+    if (contains_n(buf, len, "O_NOFOLLOW")) return 1;
+    if (contains_n(buf, len, "0400000"))    return 1;
+    if (contains_n(buf, len, "0x20000"))    return 1;
+    if (contains_n(buf, len, "O_EXCL"))     return 1;
+    if (contains_n(buf, len, "0x80"))       return 1;
+    if (contains_n(buf, len, "openat_safe_create")) return 1;
     return 0;
 }
 
@@ -199,8 +209,12 @@ static void check_file(const char *path) {
 
         int has_call = contains_n(line, llen, "openat(") ||
                        contains_n(line, llen, "SYS_openat") ||
-                       contains_n(line, llen, "__NR_openat");
-        if (!has_call) continue;
+                       contains_n(line, llen, "__NR_openat") ||
+                       contains_n(line, llen, "SYS_open,") ||
+                       contains_n(line, llen, "SYS_open)") ||
+                       contains_n(line, llen, "__NR_open,");
+        int has_creat = contains_n(line, llen, "O_CREAT");
+        if (!has_call && !has_creat) continue;
 
         /* Skip literal string checks like contains_n(line, llen, "openat(") */
         if (contains_n(line, llen, "contains_n(")) continue;
@@ -215,9 +229,16 @@ static void check_file(const char *path) {
         const char *win = (const char *)(g_file_buf + lstart);
         u64 wlen = wend - lstart;
 
-        if (!window_has_any_guard(win, wlen)) {
+        if (has_call && !window_has_read_guard(win, wlen)) {
             g_violations++;
-            write_str(2, "VIOLATION ");
+            write_str(2, "VIOLATION_READ ");
+            write_str(2, path);
+            write_str(2, ":");
+            write_u64(2, line_no);
+            write_str(2, "\n");
+        } else if (has_creat && !window_has_creat_guard(win, wlen)) {
+            g_violations++;
+            write_str(2, "VIOLATION_CREAT ");
             write_str(2, path);
             write_str(2, ":");
             write_u64(2, line_no);

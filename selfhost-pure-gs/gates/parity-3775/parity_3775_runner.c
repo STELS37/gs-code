@@ -149,7 +149,7 @@ static i64 read_file_into(const char *path, u8 *buf, usize cap) {
 }
 
 static int write_all_to_file(const char *path, const void *buf, usize len, i64 mode) {
-    i64 fd = gs_sys_openat(AT_FDCWD, path, O_WRONLY | O_CREAT | O_TRUNC, mode);
+    i64 fd = gs_sys_openat(AT_FDCWD, path, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW, mode);
     if (fd < 0) return -1;
     i64 w = gs_sys_write_all(fd, buf, len);
     gs_sys_close(fd);
@@ -162,7 +162,7 @@ static int run_elf_files(const char *exe, const char *in_path, const char *out_p
     if (pid == 0) {
         i64 in_fd = gs_sys_openat(AT_FDCWD, in_path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC, 0);
         if (in_fd < 0) gs_sys_exit_group(126);
-        i64 out_fd = gs_sys_openat(AT_FDCWD, out_path, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+        i64 out_fd = gs_sys_openat(AT_FDCWD, out_path, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW, 0600);
         if (out_fd < 0) gs_sys_exit_group(126);
         i64 devnull = gs_sys_openat(AT_FDCWD, "/dev/null", O_WRONLY, 0);
         sys_dup2(in_fd, 0);
@@ -367,7 +367,7 @@ static int run_one(const char *root, const struct Entry *e,
     if (s2_st != 1 || s2_len <= 0 || s2_len > 760000 || (i64)8192 + (i64)s2_len * 4 > o2) return -3;
 
     /* Stage 3: projector */
-    i64 s3_fd = gs_sys_openat(AT_FDCWD, in_p, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+    i64 s3_fd = gs_sys_openat(AT_FDCWD, in_p, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW, 0600);
     if (s3_fd < 0) return -4;
     u64 h3[2] = { 1048576ULL, 760000ULL };
     gs_sys_write_all(s3_fd, h3, 16);

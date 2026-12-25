@@ -183,7 +183,7 @@ static int do_dd(int argc, char **argv, int start) {
 
     int out_fd = 1, close_out = 0;
     if (out_path) {
-        i64 fd = sys_openat(AT_FDCWD, out_path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+        i64 fd = sys_openat(AT_FDCWD, out_path, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW, 0644);
         if (fd < 0) { if (close_in) sys_close(in_fd); return 1; }
         out_fd = (int)fd;
         close_out = 1;
@@ -239,7 +239,7 @@ static int do_touch(int argc, char **argv, int start) {
     int rc = 0;
     for (int i = start; i < argc; i++) {
         if (sys_utimensat(AT_FDCWD, argv[i], ts, 0) == 0) continue;
-        i64 fd = sys_openat(AT_FDCWD, argv[i], O_WRONLY | O_CREAT, 0644);
+        i64 fd = sys_openat(AT_FDCWD, argv[i], O_WRONLY | O_CREAT | O_NOFOLLOW, 0644);
         if (fd < 0) { rc = 1; continue; }
         sys_close((int)fd);
         if (sys_utimensat(AT_FDCWD, argv[i], ts, 0) != 0) rc = 1;

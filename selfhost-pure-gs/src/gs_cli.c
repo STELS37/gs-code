@@ -295,7 +295,7 @@ static int cmd_new_service(const char *root, const char *name, const char *tdir,
     if (join2(out_elf_ext, sizeof(out_elf_ext), out_elf, ".elf") < 0) return 1;
 
     mkdir_p(bin_dir);
-    i64 fd = sys_openat(main_gs, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    i64 fd = sys_openat(main_gs, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW, 0644);
     if (fd < 0) { w_str(2, "GS_NEW_SERVICE=FAIL write_main_gs\n"); return 1; }
     w_str((int)fd, MAIN_GS_TEMPLATE);
     sys_close((int)fd);

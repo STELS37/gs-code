@@ -574,7 +574,7 @@ static int cmd_index(int argc, char **argv) {
         }
     }
     if (out_path) {
-        int64_t fd = gs_sys_openat(AT_FDCWD, out_path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
+        int64_t fd = gs_sys_openat(AT_FDCWD, out_path, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW | O_CLOEXEC, 0644);
         if (fd < 0) { e_str("GS_SYMBOL_STORE=FAIL (cannot write index)\n"); return 1; }
         o_flush((int)fd);
         gs_sys_fsync(fd);
@@ -950,7 +950,7 @@ static int cmd_patch(int argc, char **argv) {
         if (fl + 5 < sizeof(bak_path)) {
             scopy(bak_path, file, sizeof(bak_path));
             bak_path[fl]='.'; bak_path[fl+1]='b'; bak_path[fl+2]='a'; bak_path[fl+3]='k'; bak_path[fl+4]=0;
-            int64_t bfd = gs_sys_openat(AT_FDCWD, bak_path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
+            int64_t bfd = gs_sys_openat(AT_FDCWD, bak_path, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW | O_CLOEXEC, 0644);
             if (bfd >= 0) {
                 (void)gs_sys_write_all(bfd, g_fbuf, (uint64_t)fn);
                 gs_sys_fsync(bfd);

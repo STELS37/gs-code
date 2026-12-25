@@ -93,10 +93,10 @@ static int do_cp(const char *src, const char *dst, int force) {
     struct kstat_x86_64 st;
     int mode = 0644;
     if (sys_fstat((int)in_fd, &st) == 0) mode = (int)(st.st_mode & 0777);
-    i64 out_fd = sys_openat(AT_FDCWD, dst, O_WRONLY | O_CREAT | O_TRUNC, mode);
+    i64 out_fd = sys_openat(AT_FDCWD, dst, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW, mode);
     if (out_fd < 0 && force) {
         sys_unlinkat(AT_FDCWD, dst, 0);
-        out_fd = sys_openat(AT_FDCWD, dst, O_WRONLY | O_CREAT | O_TRUNC, mode);
+        out_fd = sys_openat(AT_FDCWD, dst, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW, mode);
     }
     if (out_fd < 0) { sys_close((int)in_fd); return 1; }
     int rc = 0;

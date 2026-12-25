@@ -67,6 +67,34 @@ case "$SYM_OUT" in
   *) echo "NEG2_FAIL: unexpected symlink handling ($SYM_OUT)" >&2; exit 1 ;;
 esac
 
+# Negative test 3: legacy SYS_open without O_NOFOLLOW MUST fail closed
+rm -f "$NEG/link.c"
+cat > "$NEG/bad_sys_open.c" << 'EOF'
+int f(const char *p) {
+    long fd = sc3(SYS_open, (long)p, O_RDONLY, 0);
+    return (int)fd;
+}
+EOF
+if env -i PATH="" "$DIR/gs_nofollow_audit.elf" --dir "$NEG" >/dev/null 2>&1; then
+  echo "NEG3_FAIL: unguarded SYS_open was not rejected!" >&2
+  exit 1
+fi
+echo "NEG3_PASS: unguarded SYS_open rejected"
+
+# Negative test 4: raw O_CREAT without O_NOFOLLOW or O_EXCL MUST fail closed
+rm -f "$NEG/bad_sys_open.c"
+cat > "$NEG/bad_creat.c" << 'EOF'
+int f(const char *p) {
+    long fd = gs_sys_openat(AT_FDCWD, p, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    return (int)fd;
+}
+EOF
+if env -i PATH="" "$DIR/gs_nofollow_audit.elf" --dir "$NEG" >/dev/null 2>&1; then
+  echo "NEG4_FAIL: unguarded O_CREAT was not rejected!" >&2
+  exit 1
+fi
+echo "NEG4_PASS: unguarded O_CREAT rejected"
+
 # Full repo scan
 env -i PATH="" "$DIR/gs_nofollow_audit.elf" "$ROOT"
 
