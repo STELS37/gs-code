@@ -1,0 +1,6 @@
+gate	path	bytes	sha256	interp	dynamic	needed	geo_words	stdin_bytes	stdout_bytes	magic	codes	role
+p5_law_witness_gate	selfhost-pure-gs/gates/pillar5-zero-md/p5_law_witness_gate.elf	10058	1c5bbbec60f08f945b5c974e8997a72900ebf0a515128f4d9912b24d1e248250	0	0	0	16	72	64	55005	5001-5301	law+witness+topology
+p5_law_patch_guard	selfhost-pure-gs/gates/pillar5-law-patch/p5_law_patch_guard.elf	19082	835f0f213606e70338e341e0b7fb643c6a451b0a4ecb0b627baad4b8920f53ff	0	0	0	16	72	64	55015	5001-5405	law+patch_clauses+rollback
+p5_fsm_protocol_gate	selfhost-pure-gs/gates/pillar5-zero-md/fsm-replay/p5_fsm_protocol_gate.elf	101850	1c286685972dcc49dea3c3f0f580d88c1f87cfef667b773a25e653c982c7a175	0	0	0	16	72	64	55006	6001-6005	fsm_protocol_static
+p5_replay_trace_gate	selfhost-pure-gs/gates/pillar5-zero-md/fsm-replay/p5_replay_trace_gate.elf	9834	48a7c68ff88349b2657b97886d98efb26dcf6916c0a869a1054f6d7631d1a888	0	0	0	16	72	64	55007	7001-7005	replay_golden_trace
+p5_tx_pipeline	selfhost-pure-gs/gates/pillar5-unified/p5_tx_pipeline.elf	200522	62fd72724c6353bbc19311f670cdc2bb1ba8ed234bc2487f5d2477d7aeb12fc7	0	0	0	48	200	192	55050	5001-7005	unified_tx_orchestrator
