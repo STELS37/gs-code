@@ -180,14 +180,83 @@ static int parse_u64_arg(const char *s, uint64_t *out) {
 static int is_const_literal_fn(const char *lp, const char *rp, const char *b_start, const char *b_end) {
     (void)lp;
     (void)rp;
-    const char *q = b_start;
-    if (q >= b_end) return 0;
-    if (*q == '-' && q + 1 < b_end) q++;
+    const char *s = b_start;
+    const char *e = b_end;
+    while (s + 1 < e && *s == '(' && *(e - 1) == ')') {
+        int depth = 0, wraps = 1;
+        for (const char *k = s; k < e - 1; k++) {
+            if (*k == '(') depth++;
+            else if (*k == ')') { depth--; if (depth == 0) { wraps = 0; break; } }
+        }
+        if (!wraps) break;
+        s++; e--;
+        while (s < e && *s == ' ') s++;
+        while (e > s && *(e - 1) == ' ') e--;
+    }
+    if (s >= e) return 0;
+    if ((e - s) == 4 && c_memeq(s, "true", 4)) return 1;
+    if ((e - s) == 5 && c_memeq(s, "false", 5)) return 1;
+    const char *q = s;
+    if (*q == '-' && q + 1 < e) q++;
+    if (q + 2 < e && q[0] == '0' && (q[1] == 'x' || q[1] == 'X')) {
+        q += 2;
+        int hx = 0;
+        while (q < e && ((*q >= '0' && *q <= '9') || (*q >= 'a' && *q <= 'f') || (*q >= 'A' && *q <= 'F'))) { hx++; q++; }
+        if (hx > 0 && q == e) return 1;
+        return 0;
+    }
+    if (q + 2 < e && q[0] == '0' && (q[1] == 'b' || q[1] == 'B')) {
+        q += 2;
+        int bn = 0;
+        while (q < e && (*q == '0' || *q == '1')) { bn++; q++; }
+        if (bn > 0 && q == e) return 1;
+        return 0;
+    }
     int digits = 0;
-    while (q < b_end && *q >= '0' && *q <= '9') { digits++; q++; }
-    if (digits > 0 && q == b_end) return 1;
-    if ((b_end - b_start) == 4 && c_memeq(b_start, "true", 4)) return 1;
-    if ((b_end - b_start) == 5 && c_memeq(b_start, "false", 5)) return 1;
+    while (q < e && *q >= '0' && *q <= '9') { digits++; q++; }
+    if (digits > 0 && q == e) return 1;
+    return 0;
+}
+
+static int is_trivial_scalar_fn(const char *b_start, const char *b_end) {
+    size_t blen = (size_t)(b_end - b_start);
+    if (blen == 0 || blen > 72) return 0;
+    if (blen >= 14 && c_memeq(b_start, "ints_get(", 9) && *(b_end - 1) == ')') {
+        const char *p = b_start + 9;
+        const char *e = b_end - 1;
+        while (p < e && *p == ' ') p++;
+        const char *id0 = p;
+        while (p < e && is_ident_char(*p)) p++;
+        if (p > id0) {
+            int commas = 0, bad = 0;
+            while (p < e) {
+                while (p < e && *p == ' ') p++;
+                if (p >= e) break;
+                if (*p != ',') { bad = 1; break; }
+                commas++; p++;
+                while (p < e && *p == ' ') p++;
+                if (p < e && *p == '-') p++;
+                int d = 0;
+                while (p < e && *p >= '0' && *p <= '9') { d++; p++; }
+                if (d == 0) { bad = 1; break; }
+            }
+            if (!bad && commas == 2) return 1;
+        }
+    }
+    for (const char *k = b_start; k < b_end; k++) {
+        if (*k == '(' && k > b_start && is_ident_char(*(k - 1))) return 0;
+    }
+    int has_q = 0;
+    for (const char *k = b_start; k < b_end; k++) {
+        if (*k == '?') has_q++;
+    }
+    if (has_q == 1 && blen >= 5) {
+        const char *t = b_end;
+        while (t > b_start && *(t - 1) == ' ') t--;
+        if ((t - b_start) >= 5 && (c_memeq(t - 5, "1 : 0", 5) || c_memeq(t - 5, "0 : 1", 5))) return 1;
+        if ((t - b_start) >= 3 && (c_memeq(t - 3, "1:0", 3) || c_memeq(t - 3, "0:1", 3))) return 1;
+    }
+    if (blen <= 40 && has_q <= 1) return 1;
     return 0;
 }
 
@@ -201,8 +270,8 @@ static const char *find_body_eq(const char *s, size_t n) {
     return NULL;
 }
 
-static int alpha_check_file(const char *path, int quiet, int skip_const,
-                            uint64_t *fns_total, uint64_t *const_skipped,
+static int alpha_check_file(const char *path, int quiet, int skip_const, int skip_trivial,
+                            uint64_t *fns_total, uint64_t *const_skipped, uint64_t *trivial_skipped,
                             uint64_t *dup_groups, uint64_t *dup_count, uint64_t *printed) {
     long sz = read_entire_file(path, g_src_buf, MAX_SRC_BYTES);
     if (sz < 0) return -1;
@@ -253,6 +322,10 @@ static int alpha_check_file(const char *path, int quiet, int skip_const,
             (*const_skipped)++;
             continue;
         }
+        if (skip_trivial && is_trivial_scalar_fn(b_start, b_end)) {
+            (*trivial_skipped)++;
+            continue;
+        }
 
         size_t sig_len = build_alpha_sig(lp, rp, arrow, eq, b_start, b_end, g_sig_buf, MAX_SIG_BYTES);
         if (sig_len == 0) continue;
@@ -291,15 +364,16 @@ static int alpha_check_file(const char *path, int quiet, int skip_const,
     return 0;
 }
 
-static int run_alpha_dups_mode(const char **files, int nfiles, int quiet, int skip_const,
+static int run_alpha_dups_mode(const char **files, int nfiles, int quiet, int skip_const, int skip_trivial,
                                int strict, int has_max_dups, uint64_t max_dups) {
     uint64_t fns_total = 0;
     uint64_t const_skipped = 0;
+    uint64_t trivial_skipped = 0;
     uint64_t dup_groups = 0;
     uint64_t dup_count = 0;
     uint64_t printed = 0;
     for (int i = 0; i < nfiles; i++) {
-        if (alpha_check_file(files[i], quiet, skip_const, &fns_total, &const_skipped,
+        if (alpha_check_file(files[i], quiet, skip_const, skip_trivial, &fns_total, &const_skipped, &trivial_skipped,
                              &dup_groups, &dup_count, &printed) != 0) {
             write_str(2, "GS_SEMANTIC_DEDUP=FAIL missing_target=");
             write_str(2, files[i]);
@@ -340,6 +414,10 @@ static int run_alpha_dups_mode(const char **files, int nfiles, int quiet, int sk
     if (skip_const) {
         write_str(1, " const_skipped=");
         write_u64(1, const_skipped);
+    }
+    if (skip_trivial) {
+        write_str(1, " trivial_skipped=");
+        write_u64(1, trivial_skipped);
     }
     write_str(1, " zero_libc=1\n");
     return 0;

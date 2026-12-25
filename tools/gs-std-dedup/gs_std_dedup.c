@@ -648,7 +648,7 @@ typedef struct {
 
 static autofix_edit_t g_af_edits[MAX_AUTOFIX_FIXES];
 
-static int autofix_file(const char *path, int dry_run, uint64_t *checked_out, uint64_t *fixed_out, uint64_t *imports_out) {
+static int autofix_file(const char *path, int dry_run, int skip_const, uint64_t *checked_out, uint64_t *fixed_out, uint64_t *imports_out, uint64_t *const_skipped_out) {
     long sz = read_entire_file(path, g_src_buf, MAX_SRC_BYTES);
     if (sz < 0) return -1;
     size_t n = (size_t)sz;
@@ -719,6 +719,10 @@ static int autofix_file(const char *path, int dry_run, uint64_t *checked_out, ui
             while (b_end > b_start && *(b_end - 1) == ' ') b_end--;
             if (fn_nl == 0 || r_start >= r_end || b_start >= b_end) continue;
 
+            if (skip_const && is_const_literal_fn(lp, rp, b_start, b_end)) {
+                (*const_skipped_out)++;
+                continue;
+            }
             (*checked_out)++;
 
             /* Build canonical signature `(<norm_params>)-><ret>=<body>` */
@@ -867,6 +871,7 @@ static int main_c(int argc, char **argv) {
     int alpha_dups = 0;
 
     int skip_const = 0;
+    int skip_trivial = 0;
     int quiet = 0;
     int has_max_dups = 0;
     uint64_t max_dups = 0;
@@ -889,6 +894,8 @@ static int main_c(int argc, char **argv) {
 
         } else if (c_streq(a, "--skip-const")) {
             skip_const = 1;
+        } else if (c_streq(a, "--skip-trivial")) {
+            skip_trivial = 1;
         } else if (c_streq(a, "--quiet")) {
             quiet = 1;
         } else if (c_streq(a, "--max-dups")) {
@@ -904,7 +911,7 @@ static int main_c(int argc, char **argv) {
             }
             index_path = argv[++i];
         } else if (c_streq(a, "-h") || c_streq(a, "--help")) {
-            write_str(1, "Usage: gs_std_dedup.elf <file.gs> [file2.gs ...] [--strict] [--index <tsv>] [--json] [--emit-index] [--autofix [--dry-run]] [--alpha-dups [--skip-const] [--quiet] [--max-dups N]]\n");
+            write_str(1, "Usage: gs_std_dedup.elf <file.gs> [file2.gs ...] [--strict] [--index <tsv>] [--json] [--emit-index] [--autofix [--dry-run] [--skip-const]] [--alpha-dups [--skip-const] [--skip-trivial] [--quiet] [--max-dups N]]\n");
             return 0;
         } else if (a[0] == '-') {
             write_str(2, "GS_STD_DEDUP_CHECK=FAIL unknown_flag=");
@@ -922,7 +929,7 @@ static int main_c(int argc, char **argv) {
     }
 
     if (alpha_dups) {
-        return run_alpha_dups_mode(files, nfiles, quiet, skip_const, strict, has_max_dups, max_dups);
+        return run_alpha_dups_mode(files, nfiles, quiet, skip_const, skip_trivial, strict, has_max_dups, max_dups);
     }
     if (emit_index) {
         write_str(1, "# canonical_sha256_16\tmodule\tfunction\treturn_type\tdup_of\tfile\n");
@@ -944,9 +951,9 @@ static int main_c(int argc, char **argv) {
             write_str(2, "\n");
             return 2;
         }
-        uint64_t af_checked = 0, af_fixed = 0, af_imports = 0;
+        uint64_t af_checked = 0, af_fixed = 0, af_imports = 0, af_const_skipped = 0;
         for (int i = 0; i < nfiles; i++) {
-            if (autofix_file(files[i], dry_run, &af_checked, &af_fixed, &af_imports) != 0) {
+            if (autofix_file(files[i], dry_run, skip_const, &af_checked, &af_fixed, &af_imports, &af_const_skipped) != 0) {
                 write_str(2, "GS_STD_DEDUP_AUTOFIX=FAIL target=");
                 write_str(2, files[i]);
                 write_str(2, "\n");
@@ -963,6 +970,10 @@ static int main_c(int argc, char **argv) {
         write_u64(1, af_imports);
         write_str(1, " dry_run=");
         write_u64(1, (uint64_t)dry_run);
+        if (skip_const) {
+            write_str(1, " const_skipped=");
+            write_u64(1, af_const_skipped);
+        }
         write_str(1, " zero_libc=1\n");
         return 0;
     }
