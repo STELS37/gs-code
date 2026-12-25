@@ -166,4 +166,11 @@ std/smtp_line_parse	std/smtp_line_parse.gs	net	1	-	RFC 5321 SMTP line bounds, re
 std/imap_tag_parse	std/imap_tag_parse.gs	net	1	-	RFC 9051 IMAP4rev2 command tag syntax & literal-size bounds validator
 std/toml_key_scan	std/toml_key_scan.gs	data	1	std/toml_lite	TOML v1.0 bare-key character class, length & dotted nesting depth validator
 std/pe_coff_hdr	std/pe_coff_hdr.gs	compiler	1	-	PE/COFF MZ+PE header magic, e_lfanew bounds, machine & section-count validator
-std/char-class	std/char-class.gs	core	1	-	Shared pure-integer ASCII character-class and byte predicates (zero-libc)
+std/dns_rr_parse	std/dns_rr_parse.gs	net	1	std/dns_wire	RFC 1035 DNS resource-record fixed-tail class/TTL/rdlength validator
+std/ipv4_hdr	std/ipv4_hdr.gs	net	1	std/ip	RFC 791 IPv4 header version, IHL (5..15) & total-length bounds validator
+std/tcp_hdr	std/tcp_hdr.gs	net	1	-	RFC 9293 TCP header port, data-offset & illegal flag-combination validator
+std/udp_hdr	std/udp_hdr.gs	net	1	-	RFC 768 UDP 8-byte header port, length & truncation validator
+std/icmpv4_hdr	std/icmpv4_hdr.gs	net	1	-	RFC 792 ICMPv4 header min-length, echo code & frag-needed MTU validator
+std/ext4_superblock	std/ext4_superblock.gs	storage	1	-	Linux ext4 superblock magic (0xEF53), block-size & inode-size validator
+std/zstd_frame_hdr	std/zstd_frame_hdr.gs	encoding	1	-	RFC 8878 Zstandard frame magic, skippable range & window-log validator
+std/hmac_tag_cmp	std/hmac_tag_cmp.gs	crypto	1	std/sha256-protocol	Constant-time MAC tag comparison & standard tag-length (16..64B) validator

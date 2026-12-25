@@ -4070,6 +4070,77 @@ static int gs_pe_validate(int64_t mz, int64_t lfanew, int64_t sig, int64_t mach,
   return 0;
 }
 
+
+/* 120. std/dns_rr_parse.gs */
+static int gs_dnsrr_validate(int64_t rt, int64_t rc, int64_t ttl, int64_t rdlen, int64_t avail) {
+  if (rc != 1 && rc != 3 && rc != 255) return -1;
+  if (ttl < 0 || ttl > 604800) return -2;
+  if (rdlen < 0 || avail < 10 + rdlen) return -4;
+  if (rt == 1 && rdlen != 4) return -3;
+  if (rt == 28 && rdlen != 16) return -3;
+  return 0;
+}
+
+/* 121. std/ipv4_hdr.gs */
+static int gs_ip4_validate(int64_t ver_ihl, int64_t tlen, int64_t avail) {
+  if (((ver_ihl >> 4) & 15) != 4) return -1;
+  int64_t ihl = ver_ihl & 15;
+  if (ihl < 5 || ihl > 15) return -2;
+  if (tlen < ihl * 4) return -3;
+  if (avail < tlen) return -4;
+  return 0;
+}
+
+/* 122. std/tcp_hdr.gs */
+static int gs_tcp_validate(int64_t sp, int64_t dp, int64_t doff, int64_t flags, int64_t avail) {
+  if (sp <= 0 || sp > 65535 || dp <= 0 || dp > 65535) return -1;
+  if (doff < 5 || doff > 15) return -2;
+  if (avail < doff * 4) return -4;
+  if (((flags & 3) == 3) || ((flags & 6) == 6)) return -3;
+  return 0;
+}
+
+/* 123. std/udp_hdr.gs */
+static int gs_udp_validate(int64_t sp, int64_t dp, int64_t ulen, int64_t avail) {
+  if (sp <= 0 || sp > 65535 || dp <= 0 || dp > 65535) return -1;
+  if (ulen < 8 || ulen > 65535) return -2;
+  if (avail < ulen) return -3;
+  return 0;
+}
+
+/* 124. std/icmpv4_hdr.gs */
+static int gs_icmp4_validate(int64_t it, int64_t code, int64_t plen, int64_t mtu) {
+  if (plen < 8) return -1;
+  if ((it == 0 || it == 8) && code != 0) return -2;
+  if (it == 3 && code == 4 && (mtu < 68 || mtu > 65535)) return -3;
+  return 0;
+}
+
+/* 125. std/ext4_superblock.gs */
+static int gs_ext4_validate(int64_t magic, int64_t lbn, int64_t isz, int64_t bc, int64_t ic) {
+  if (magic != 0xEF53) return -1;
+  if (lbn < 0 || lbn > 6) return -2;
+  if (!(isz > 0 && (isz & (isz - 1)) == 0) || isz < 128 || isz > 4096) return -3;
+  if (bc <= 0 || ic <= 0) return -4;
+  return 0;
+}
+
+/* 126. std/zstd_frame_hdr.gs */
+static int gs_zstd_validate(uint64_t magic, int fhd_rsv, int wlog) {
+  int skip = (magic >= 0x184D2A50ULL && magic <= 0x184D2A5FULL);
+  if (magic != 0xFD2FB528ULL && !skip) return -1;
+  if (skip) return 0;
+  if (fhd_rsv != 0) return -3;
+  if (wlog < 10 || wlog > 31) return -2;
+  return 0;
+}
+
+/* 127. std/hmac_tag_cmp.gs */
+static int gs_hmt_cmp(uint64_t a0, uint64_t a1, uint64_t b0, uint64_t b1, int tlen) {
+  if (tlen != 16 && tlen != 20 && tlen != 32 && tlen != 48 && tlen != 64) return -1;
+  return (((a0 ^ b0) | (a1 ^ b1)) == 0) ? 0 : -2;
+}
+
 static void run_selftest(void) {
   /* 1. std/fmt checks */
   check(std_fmt_hex_nibble(0) == '0', "fmt_hex_nibble_0");
@@ -5682,6 +5753,100 @@ static void run_selftest(void) {
   check(gs_smtp_reply(599, ' ', 10) == 0, "smtp_reply_599_ok");
   check(gs_smtp_reply(600, ' ', 10) == -2, "smtp_reply_reject_600");
   check(gs_tomlk_validate(128, 16, 1) == 0, "tomlk_valid_max_exact");
+
+
+  /* 120. std/dns_rr_parse.gs */
+  check(gs_dnsrr_validate(1, 1, 300, 4, 14) == 0, "dnsrr_valid_a");
+  check(gs_dnsrr_validate(28, 1, 300, 16, 26) == 0, "dnsrr_valid_aaaa");
+  check(gs_dnsrr_validate(16, 1, 604800, 20, 30) == 0, "dnsrr_valid_txt_max_ttl");
+  check(gs_dnsrr_validate(1, 2, 300, 4, 14) == -1, "dnsrr_reject_class");
+  check(gs_dnsrr_validate(1, 1, 604801, 4, 14) == -2, "dnsrr_reject_ttl");
+  check(gs_dnsrr_validate(1, 1, 300, 5, 20) == -3, "dnsrr_reject_a_rdlen");
+  check(gs_dnsrr_validate(28, 1, 300, 4, 20) == -3, "dnsrr_reject_aaaa_rdlen");
+  check(gs_dnsrr_validate(1, 1, 300, 4, 13) == -4, "dnsrr_reject_trunc");
+
+  /* 121. std/ipv4_hdr.gs */
+  check(gs_ip4_validate(0x45, 20, 20) == 0, "ip4_valid_min");
+  check(gs_ip4_validate(0x4f, 60, 128) == 0, "ip4_valid_max_ihl");
+  check(gs_ip4_validate(0x65, 20, 20) == -1, "ip4_reject_v6");
+  check(gs_ip4_validate(0x44, 20, 20) == -2, "ip4_reject_ihl4");
+  check(gs_ip4_validate(0x45, 19, 20) == -3, "ip4_reject_tlen");
+  check(gs_ip4_validate(0x45, 40, 39) == -4, "ip4_reject_trunc");
+
+  /* 122. std/tcp_hdr.gs */
+  check(gs_tcp_validate(443, 51234, 5, 0x02, 20) == 0, "tcp_valid_syn");
+  check(gs_tcp_validate(443, 51234, 5, 0x12, 20) == 0, "tcp_valid_synack");
+  check(gs_tcp_validate(0, 80, 5, 0x02, 20) == -1, "tcp_reject_port0");
+  check(gs_tcp_validate(80, 65536, 5, 0x02, 20) == -1, "tcp_reject_port_oob");
+  check(gs_tcp_validate(80, 443, 4, 0x02, 20) == -2, "tcp_reject_doff4");
+  check(gs_tcp_validate(80, 443, 16, 0x02, 64) == -2, "tcp_reject_doff16");
+  check(gs_tcp_validate(80, 443, 5, 0x02, 19) == -4, "tcp_reject_trunc");
+  check(gs_tcp_validate(80, 443, 5, 0x03, 20) == -3, "tcp_reject_syn_fin");
+  check(gs_tcp_validate(80, 443, 5, 0x06, 20) == -3, "tcp_reject_syn_rst");
+
+  /* 123. std/udp_hdr.gs */
+  check(gs_udp_validate(53, 50000, 8, 8) == 0, "udp_valid_min");
+  check(gs_udp_validate(53, 50000, 512, 1024) == 0, "udp_valid_512");
+  check(gs_udp_validate(0, 53, 8, 8) == -1, "udp_reject_port0");
+  check(gs_udp_validate(53, 50000, 7, 8) == -2, "udp_reject_len7");
+  check(gs_udp_validate(53, 50000, 65536, 70000) == -2, "udp_reject_len_oob");
+  check(gs_udp_validate(53, 50000, 20, 19) == -3, "udp_reject_trunc");
+
+  /* 124. std/icmpv4_hdr.gs */
+  check(gs_icmp4_validate(8, 0, 8, 0) == 0, "icmp4_valid_echo_req");
+  check(gs_icmp4_validate(0, 0, 64, 0) == 0, "icmp4_valid_echo_rep");
+  check(gs_icmp4_validate(3, 4, 36, 1500) == 0, "icmp4_valid_frag_needed");
+  check(gs_icmp4_validate(8, 0, 7, 0) == -1, "icmp4_reject_short");
+  check(gs_icmp4_validate(8, 1, 64, 0) == -2, "icmp4_reject_echo_code");
+  check(gs_icmp4_validate(3, 4, 36, 67) == -3, "icmp4_reject_low_mtu");
+  check(gs_icmp4_validate(3, 4, 36, 65536) == -3, "icmp4_reject_high_mtu");
+
+  /* 125. std/ext4_superblock.gs */
+  check(gs_ext4_validate(0xEF53, 2, 256, 102400, 25600) == 0, "ext4_valid_4k");
+  check(gs_ext4_validate(0xEF53, 0, 128, 1024, 256) == 0, "ext4_valid_1k");
+  check(gs_ext4_validate(0xEF53, 6, 4096, 1024, 256) == 0, "ext4_valid_64k");
+  check(gs_ext4_validate(0xEF54, 2, 256, 1024, 256) == -1, "ext4_reject_magic");
+  check(gs_ext4_validate(0xEF53, 7, 256, 1024, 256) == -2, "ext4_reject_bsize7");
+  check(gs_ext4_validate(0xEF53, 2, 192, 1024, 256) == -3, "ext4_reject_nonpow2_inode");
+  check(gs_ext4_validate(0xEF53, 2, 64, 1024, 256) == -3, "ext4_reject_inode64");
+  check(gs_ext4_validate(0xEF53, 2, 256, 0, 256) == -4, "ext4_reject_zero_blocks");
+  check(gs_ext4_validate(0xEF53, 2, 256, 1024, 0) == -4, "ext4_reject_zero_inodes");
+
+  /* 126. std/zstd_frame_hdr.gs */
+  check(gs_zstd_validate(0xFD2FB528ULL, 0, 10) == 0, "zstd_valid_min_win");
+  check(gs_zstd_validate(0xFD2FB528ULL, 0, 31) == 0, "zstd_valid_max_win");
+  check(gs_zstd_validate(0x184D2A50ULL, 1, 0) == 0, "zstd_valid_skip_min");
+  check(gs_zstd_validate(0x184D2A5FULL, 1, 0) == 0, "zstd_valid_skip_max");
+  check(gs_zstd_validate(0x12345678ULL, 0, 20) == -1, "zstd_reject_magic");
+  check(gs_zstd_validate(0xFD2FB528ULL, 1, 20) == -3, "zstd_reject_reserved");
+  check(gs_zstd_validate(0xFD2FB528ULL, 0, 9) == -2, "zstd_reject_win9");
+  check(gs_zstd_validate(0xFD2FB528ULL, 0, 32) == -2, "zstd_reject_win32");
+
+  /* 127. std/hmac_tag_cmp.gs */
+  check(gs_hmt_cmp(0x1111ULL, 0x2222ULL, 0x1111ULL, 0x2222ULL, 16) == 0, "hmt_eq_16_ok");
+  check(gs_hmt_cmp(0x1111ULL, 0x2222ULL, 0x1111ULL, 0x2222ULL, 32) == 0, "hmt_eq_32_ok");
+  check(gs_hmt_cmp(0x1111ULL, 0x2222ULL, 0x1111ULL, 0x2222ULL, 64) == 0, "hmt_eq_64_ok");
+  check(gs_hmt_cmp(0x1111ULL, 0x2222ULL, 0x1111ULL, 0x2223ULL, 32) == -2, "hmt_reject_mismatch");
+  check(gs_hmt_cmp(0x1111ULL, 0x2222ULL, 0x1111ULL, 0x2222ULL, 12) == -1, "hmt_reject_short_len");
+  check(gs_hmt_cmp(0x1111ULL, 0x2222ULL, 0x1111ULL, 0x2222ULL, 24) == -1, "hmt_reject_odd_len");
+  check(gs_hmt_cmp(0x1111ULL, 0x2222ULL, 0x1111ULL, 0x2222ULL, 20) == 0, "hmt_eq_20_ok");
+  check(gs_hmt_cmp(0x1111ULL, 0x2222ULL, 0x1111ULL, 0x2222ULL, 48) == 0, "hmt_eq_48_ok");
+  check(gs_hmt_cmp(0x1111ULL, 0x2222ULL, 0x1110ULL, 0x2222ULL, 32) == -2, "hmt_reject_hi_flip");
+
+  /* Extra STD950 boundary checks */
+  check(gs_ip4_validate(0x45, 65535, 65535) == 0, "ip4_valid_65535");
+  check(gs_tcp_validate(1, 1, 15, 0x18, 60) == 0, "tcp_valid_max_doff");
+  check(gs_udp_validate(65535, 65535, 65535, 65535) == 0, "udp_valid_max_all");
+  check(gs_icmp4_validate(3, 4, 8, 68) == 0, "icmp4_valid_min_mtu");
+  check(gs_dnsrr_validate(1, 3, 0, 4, 14) == 0, "dnsrr_valid_ch_ttl0");
+  check(gs_dnsrr_validate(1, 255, 10, 4, 14) == 0, "dnsrr_valid_any");
+  check(gs_ext4_validate(0xEF53, 1, 512, 100, 100) == 0, "ext4_valid_2k_512");
+  check(gs_zstd_validate(0xFD2FB528ULL, 0, 20) == 0, "zstd_valid_win20");
+  check(gs_hmt_cmp(0ULL, 0ULL, 0ULL, 0ULL, 32) == 0, "hmt_eq_zero_32");
+  check(gs_hmt_cmp(0ULL, 0ULL, 0ULL, 1ULL, 64) == -2, "hmt_reject_lsb_64");
+  check(gs_tcp_validate(80, 443, 5, 0x00, 20) == 0, "tcp_valid_null_flags");
+  check(gs_ip4_validate(0x46, 24, 24) == 0, "ip4_valid_ihl6");
+  check(gs_icmp4_validate(11, 0, 36, 0) == 0, "icmp4_valid_time_exceeded");
 
   /* Verify O_NOFOLLOW constant */
   check(GS_O_NOFOLLOW == 0400000, "o_nofollow_flag");
