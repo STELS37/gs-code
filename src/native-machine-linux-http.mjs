@@ -22,6 +22,45 @@ function parseIpv4Le(host){
   const nums=parts.map(p=>{if(!/^(0|[1-9][0-9]{0,2})$/.test(p))throw new Error("Invalid native HTTP host: "+host);const n=Number(p);if(n<0||n>255)throw new Error("Invalid native HTTP host: "+host);return n;});
   return ((nums[0]|(nums[1]<<8)|(nums[2]<<16)|(nums[3]<<24))>>>0);
 }
+function parseIpv6Words(host){
+  if(typeof host!=="string"||!host.includes(":")||host.includes("%")||host.includes("[")||host.includes("]"))
+    throw new Error("Invalid native HTTP host: "+host);
+  if(host.includes(":::"))throw new Error("Invalid native HTTP host: "+host);
+  const halves=host.split("::");
+  if(halves.length>2)throw new Error("Invalid native HTTP host: "+host);
+  const parseGroup=g=>{
+    if(!/^[0-9a-fA-F]{1,4}$/.test(g))throw new Error("Invalid native HTTP host: "+host);
+    return parseInt(g,16);
+  };
+  const parseSide=side=>{
+    if(side==="")return [];
+    const parts=side.split(":");
+    if(parts.some(p=>p===""))throw new Error("Invalid native HTTP host: "+host);
+    return parts;
+  };
+  const leftParts=parseSide(halves[0]);
+  const rightParts=halves.length===2?parseSide(halves[1]):[];
+  let rightNums=[];
+  const tail=rightParts.length?rightParts[rightParts.length-1]:(halves.length===1&&leftParts.length?leftParts[leftParts.length-1]:"");
+  if(tail.includes(".")){
+    const ip4=parseIpv4Le(tail);
+    const a=(((ip4&0xff)<<8)|((ip4>>>8)&0xff))>>>0;
+    const b=((((ip4>>>16)&0xff)<<8)|((ip4>>>24)&0xff))>>>0;
+    if(rightParts.length){rightParts.pop();rightNums=[a,b];}
+    else{leftParts.pop();rightNums=[a,b];}
+  }
+  const left=leftParts.map(parseGroup);
+  const right=(halves.length===2?rightParts.map(parseGroup):[]).concat(rightNums);
+  if(halves.length===1){
+    const all=left.concat(right);
+    if(all.length!==8)throw new Error("Invalid native HTTP host: "+host);
+    return [0,2,4,6].map(i=>(((all[i]>>>8)&0xff)|((all[i]&0xff)<<8)|(((all[i+1]>>>8)&0xff)<<16)|((all[i+1]&0xff)<<24))>>>0);
+  }
+  const missing=8-left.length-right.length;
+  if(missing<1)throw new Error("Invalid native HTTP host: "+host);
+  const all=left.concat(new Array(missing).fill(0),right);
+  return [0,2,4,6].map(i=>(((all[i]>>>8)&0xff)|((all[i]&0xff)<<8)|(((all[i+1]>>>8)&0xff)<<16)|((all[i+1]&0xff)<<24))>>>0);
+}
 function configuration(options){
   const {transport="socket",requestBytes=1048576,bodyBytes=requestBytes,
     responseBytes=bodyBytes+4096,timeoutMs=30000,drainTimeoutMs=1000,
@@ -36,7 +75,8 @@ function configuration(options){
     if(!Number.isSafeInteger(backlog)||backlog<1||backlog>4096)throw new Error("Invalid native HTTP backlog");
     if(typeof reusePort!=="boolean")throw new Error("Invalid native HTTP reusePort");
     if(typeof keepAlive!=="boolean")throw new Error("Invalid native HTTP keepAlive");
-    parseIpv4Le(host);
+    if(typeof host==="string"&&host.includes(":"))parseIpv6Words(host);
+    else parseIpv4Le(host);
   }
   const align=n=>Math.ceil(n/4)*4;
   // A four-byte field line is the densest descriptor source (20 bytes).
@@ -87,10 +127,17 @@ function materialize(plan){
   [stateBytes/4,stateOffset,wireBytes/4,wireOffset,settings.bodyBytes].forEach((v,i)=>slot(144+i*8,v));
   if(isListen){
     const htons=((settings.port&0xff)<<8)|(settings.port>>8);
-    const sockaddrLo=(((htons<<16)|2)>>>0);
-    emit(gs.http_listen_socket(),"setupFail","setupFail","setupFail");
-    if(settings.reusePort)emit(gs.http_listen_reuseport(),"setupFail");
-    emit(gs.http_listen_bind(),sockaddrLo,parseIpv4Le(settings.host),"setupFail",settings.backlog,"setupFail");
+    if(settings.host.includes(":")){
+      const sockaddrLo=(((htons<<16)|10)>>>0);
+      emit(gs.http_listen_socket6(),"setupFail","setupFail","setupFail");
+      if(settings.reusePort)emit(gs.http_listen_reuseport(),"setupFail");
+      emit(gs.http_listen_bind6(),sockaddrLo,...parseIpv6Words(settings.host),"setupFail",settings.backlog,"setupFail");
+    }else{
+      const sockaddrLo=(((htons<<16)|2)>>>0);
+      emit(gs.http_listen_socket(),"setupFail","setupFail","setupFail");
+      if(settings.reusePort)emit(gs.http_listen_reuseport(),"setupFail");
+      emit(gs.http_listen_bind(),sockaddrLo,parseIpv4Le(settings.host),"setupFail",settings.backlog,"setupFail");
+    }
     mark("accept");
     emit(gs.http_state_word(),stateOffset+120,0);
     emit(gs.http_state_word(),0,0);

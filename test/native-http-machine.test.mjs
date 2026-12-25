@@ -330,3 +330,28 @@ test("HTTP/1.1 keep-alive reuses a single TCP connection across requests and hon
     assert.equal(response(await send(request("Connection: close\r\n","","GET /health HTTP/1.1"))).status,200);
   }finally{child.kill("SIGTERM");await once(child,"exit");}
 }));
+
+test("standalone native GS HTTP listener supports IPv6 loopback (::1) and rejects invalid IPv6 hosts",{skip:!linux},()=>temporary(async dir=>{
+  for(const bad of ["::1%eth0","[::1]",":::","1::2::3","1:2:3:4:5:6:7:8::","gggg::","::ffff:999.0.0.1"])
+    assert.throws(()=>compileNativeLinuxHttp(example,"native_http_service",{transport:"listen",host:bad}),/Invalid native HTTP host/);
+  const freePort6=()=>new Promise((res,rej)=>{const s=net.createServer();s.once("error",rej);s.listen(0,"::1",()=>{const p=s.address().port;s.close(()=>res(p));});});
+  let port;
+  try{port=await freePort6();}catch{return;}
+  const file=join(dir,"listen6.elf");
+  const opts={transport:"listen",host:"::1",port,backlog:64,keepAlive:true,requestBytes:8192,bodyBytes:4096,responseBytes:8192,drainTimeoutMs:50};
+  const built=compileNativeLinuxHttp(example,"native_http_service",opts);
+  writeFileSync(file,built.image,{mode:0o755});
+  verifyNativeLinuxHttp(example,"native_http_service",built.image,opts);
+  const child=spawn(file,[],{env:{PATH:""},stdio:["ignore","pipe","pipe"]});
+  try{
+    for(let i=0;i<50;i++){try{await new Promise((res,rej)=>{const s=net.connect({port,host:"::1"},()=>{s.end();res();});s.once("error",rej);});break;}catch{await delay(20);}}
+    const send=raw=>new Promise((res,rej)=>{const chunks=[];const s=net.connect({port,host:"::1"},()=>s.write(raw));s.on("data",c=>chunks.push(c));s.on("end",()=>res(Buffer.concat(chunks)));s.on("error",rej);});
+    const r=response(await send(request("Content-Length: 7\r\nConnection: close\r\n","ipv6-ok","POST /echo HTTP/1.1")));
+    assert.equal(r.status,200);
+    assert.equal(r.body.toString(),"ipv6-ok");
+    const bad=response(await send(Buffer.from("BAD\r\n\r\n")));
+    assert.equal(bad.status,400);
+    const after=response(await send(request("Connection: close\r\n","","GET /health HTTP/1.1")));
+    assert.equal(after.status,200);
+  }finally{child.kill("SIGTERM");await once(child,"exit");}
+}));
