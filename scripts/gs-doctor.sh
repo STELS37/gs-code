@@ -1382,25 +1382,26 @@ for _drv in "$ROOT/scripts/gs-selfhost-compile.sh" "$ROOT/scripts/gs-selfhost-bo
   fi
 done
 SMOKE_DEFAULT_OK=0
-SMOKE_MJS="$ROOT/scripts/verify-selfhost-merged-smoke.mjs"
-if [ ! -f "$SMOKE_MJS" ] && [ -f "$ROOT/scripts/legacy-archive/verify-selfhost-merged-smoke.mjs" ]; then
-  SMOKE_MJS="$ROOT/scripts/legacy-archive/verify-selfhost-merged-smoke.mjs"
-fi
-if [ -f "$SMOKE_MJS" ]; then
+SMOKE_SRC="$ROOT/scripts/zero-libc-generators/gs_verify_selfhost_smoke.c"
+SMOKE_ELF="$ROOT/scripts/zero-libc-generators/gs_verify_selfhost_smoke.elf"
+if [ -f "$SMOKE_SRC" ] && [ -x "$SMOKE_ELF" ]; then
   _sm_canon=0
   _sm_legacy=0
   while IFS= read -r _sl || [ -n "$_sl" ]; do
     case "$_sl" in
-      *'const GEN_DIR ='*"'selfhost-pure-gs'"*"'gen'"*) _sm_canon=1 ;;
-      *'const GEN_DIR ='*'src/generated'*) _sm_legacy=1 ;;
+      *'"selfhost-pure-gs/gen"'*) _sm_canon=1 ;;
+      *'src/generated'*) _sm_legacy=1 ;;
     esac
-  done < "$SMOKE_MJS"
-  if [ "$_sm_canon" -eq 1 ] && [ "$_sm_legacy" -eq 0 ]; then
+  done < "$SMOKE_SRC"
+  if [ "$_sm_canon" -eq 1 ] && [ "$_sm_legacy" -eq 0 ] && "$ENV_EXEC" "$SMOKE_ELF" --check-elf64 "$SMOKE_ELF" >/dev/null 2>&1; then
     SMOKE_DEFAULT_OK=1
   else
-    echo "DRIVER_DRIFT file=$SMOKE_MJS reason=non_canonical_default"
+    echo "DRIVER_DRIFT file=$SMOKE_SRC reason=non_canonical_default"
     DRIVER_DRIFT=$((DRIVER_DRIFT + 1))
   fi
+else
+  echo "DRIVER_DRIFT file=$SMOKE_SRC reason=missing_zero_libc_smoke"
+  DRIVER_DRIFT=$((DRIVER_DRIFT + 1))
 fi
 for _req in native-source-inventory-builder-linux.elf native-source-inventory-resolver-linux.elf native-record-projector-linux.elf native-record-emitter-linux.elf native-record-elf-linker-linux.elf native-record-instruction-atlas.s32; do
   if [ ! -f "$GEN_DIR/$_req" ]; then
