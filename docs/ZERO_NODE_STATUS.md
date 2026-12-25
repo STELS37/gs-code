@@ -1,6 +1,6 @@
 # Zero-Node & Zero-Libc Status
 
-Verified live at `origin/main` (`f5913df8`, 2026-12-25). All listed commands execute with `env -i PATH=""`, `O_NOFOLLOW=0400000`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`.
+Verified live at `origin/main` (`6b31cf2f`, 2026-12-25). All listed commands execute with `env -i PATH=""`, `O_NOFOLLOW=0400000`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`.
 
 ## Verified Surface
 
@@ -8,23 +8,36 @@ Verified live at `origin/main` (`f5913df8`, 2026-12-25). All listed commands exe
 | --- | --- | --- |
 | `package.json` | Zero-Node | `zero_node_total_scripts=21`, `package_json_node_scripts=0`, `legacy_fallback_scripts=0` |
 | `.github/workflows/*.yml` | Zero-Node / Zero-Python | `ci.yml`, `gs-verify-all.yml`, `pure-gs-revolution.yml` — `0` actual `node`/`npm`/`npx`/`python`/`pip` executions |
-| `scripts/` hot paths | Zero-Node | `hot_node_calls=0`, `active_scripts_mjs=0`, `dev_js_tests_mjs=2` (ported by `gs_dev_test_runner.elf`, `352==352` parity), `archived_scripts_mjs=118` |
+| `scripts/` hot paths | Zero-Node | `hot_node_calls=0`, `active_scripts_mjs=0`, `dev_js_tests_mjs=2` (ported by `integration/dev-js-tests-gs/gs_dev_test_runner.elf`, `352==352` parity), `archived_scripts_mjs=118` |
 | `src/` reference JS/MJS | Reference only | `src_mjs=377`, `src_generated_mjs=0`, `src_legacy_bridge_mjs=0` |
 | Native runtime dispatch | Zero-Libc | `native_runtime_covered=296/296`, `dispatch_routes=15` |
+| Zero-Node doctor ELF | PASS | `GS_ZERO_NODE_DOCTOR=PASS` (`integration/zero-node-doctor-gs/gs_zero_node_doctor.elf`) |
 | Unified master gate | PASS | `suites_pass=43 suites_fail=0 total=43 manifests_pass=19 manifests_fail=0 files_ok=271 files_fail=0` |
 | Integration verify core | PASS | `dirs=32/32 entries=414 elfs=180 probes=9 zero_libc=1 zero_py=1` |
 | Test corpus gate | PASS | `elfs=111/111 selftests=111 gate_checks=9 lr_parity=41 zero_libc=1 zero_py=1` |
+| Test `.mjs` core gate | PASS | `crypto=15 merkle=2 json=6 http=5 time=4 zero_libc=1` |
+| Examples runner | PASS | `EXAMPLES_ALL_OK json=22 entries=13 bytes=13664 fnv1a64=53ddb8ba4ba38c26` (`369.5x` vs Node) |
+| Frontend 3-orch parser gate | PASS | `MASTER_GATE_PASS 4/4 SHA256SUMS_OK=5 PARSER_CASES=34` |
 | Hermetic end-to-end proof | PASS | `passed=18/18 failed=0 zero_node=true zero_python=true` |
-| All-trees CI gate | PASS | `pass=12 fail=0 total=12 manifest_rc=0` |
+| All-trees CI gate | PASS | `pass=14 fail=0 total=14 manifest_rc=0 wall_ms=1257` |
 
 ## Verification Commands
 
 ```sh
-# Full pure-POSIX zero-Node doctor (unified master gate + integration verify + test corpus gate)
-sh scripts/gs-zero-node-doctor.sh
+# Zero-libc Zero-Node doctor (unified master gate + integration verify + test corpus gate)
+env -i PATH="" ./integration/zero-node-doctor-gs/gs_zero_node_doctor.elf .
 
-# All-trees CI gate (12/12 zero-libc ELF64 suites + SHA256SUMS manifest)
+# All-trees CI gate (14/14 zero-libc ELF64 suites + SHA256SUMS manifest)
 env -i PATH="" ./integration/all-trees-master-gate/gs_all_trees_ci_gate.elf .
+
+# Test .mjs core gate selftest
+env -i PATH="" ./integration/test-mjs-core-gate/gs_test_mjs_core_gate.elf --selftest
+
+# Full examples audit (22/22 JSON + 13 subdir entries under O_NOFOLLOW=0400000)
+env -i PATH="" ./integration/bench-examples-gs/gs_examples_runner.elf verify-all-examples examples
+
+# Frontend 3-orch parser & JSONC regression gate (34 pure-GS cases)
+env -i PATH="" ./integration/src-final-3-orch/src_final_3_orch_gate.elf ./integration/src-final-3-orch
 
 # Hermetic end-to-end proof (10 core ELFs + 8 promoted package.json commands)
 env -i PATH="" ./integration/zero-node-hermetic-proof/gs_hermetic_proof.elf --run
