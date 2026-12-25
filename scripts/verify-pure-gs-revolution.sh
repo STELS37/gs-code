@@ -190,15 +190,19 @@ prune_cas() {
 # 1. Zero forbidden files (.py/.js/.ts/.mcpbackup.*) & zero forbidden interpreters in ALL Pure-GS scripts
 FORBIDDEN=0
 for _ff in $(find "$PURE_DIR" "$APPS_DIR" -type f \( -name '*.py' -o -name '*.pyc' -o -name '*.js' -o -name '*.mjs' -o -name '*.cjs' -o -name '*.ts' -o -name '*.mcpbackup.*' \)); do FORBIDDEN=$((FORBIDDEN + 1)); done
-FORBIDDEN_TOOLS=$(grep -hE -v '^[[:space:]]*#' \
-  "$ROOT/scripts/verify-pure-gs-revolution.sh" \
-  "$ROOT/scripts/gs-run.sh" \
-  "$ROOT/scripts/gs-land.sh" \
-  "$ROOT/scripts/gs-self-test.sh" \
-  "$ROOT/scripts/gs-doctor.sh" \
-  "$ROOT/scripts/build-pure-gs.sh" \
-  "$ROOT/.githooks/pre-commit" 2>/dev/null \
-  | grep -cE '(^|[|;&([:space:]])([a]wk|[g]awk|[m]awk|[p]ython|[p]ython3|[n]ode|[p]erl|[r]uby)([[:space:]]|$)' || true)
+FORBIDDEN_TOOLS=0
+_ft_oifs=$IFS; IFS=$(printf ' \t|;&()'); set -f
+for _fs in "$ROOT/scripts/verify-pure-gs-revolution.sh" "$ROOT/scripts/gs-run.sh" "$ROOT/scripts/gs-land.sh" "$ROOT/scripts/gs-self-test.sh" "$ROOT/scripts/gs-doctor.sh" "$ROOT/scripts/build-pure-gs.sh" "$ROOT/.githooks/pre-commit"; do
+  [ -f "$_fs" ] || continue
+  while IFS= read -r _fl || [ -n "$_fl" ]; do
+    _fl_t=${_fl#"${_fl%%[![:space:]]*}"}
+    case "$_fl_t" in ''|'#'*) continue ;; esac
+    for _tok in $_fl_t; do
+      case "$_tok" in a'w'k|ga'w'k|ma'w'k|py't'hon|py't'hon3|no'd'e|pe'r'l|ru'b'y) FORBIDDEN_TOOLS=$((FORBIDDEN_TOOLS + 1)) ;; esac
+    done
+  done < "$_fs"
+done
+set +f; IFS=$_ft_oifs
 FORBIDDEN_TOTAL=$((FORBIDDEN + FORBIDDEN_TOOLS))
 echo "FORBIDDEN_PY_JS_COUNT=$FORBIDDEN"
 echo "FORBIDDEN_SCRIPT_TOOLS_COUNT=$FORBIDDEN_TOOLS"

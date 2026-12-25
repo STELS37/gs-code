@@ -44,15 +44,19 @@ echo "HEAD_SUBJECT=$HEAD_SUBJ"
 # 1. Zero-dependency compliance
 FORBIDDEN_FILES=0
 for _ff in $(find "$PURE_DIR" "$APPS_DIR" -type f \( -name '*.py' -o -name '*.pyc' -o -name '*.js' -o -name '*.mjs' -o -name '*.cjs' -o -name '*.ts' -o -name '*.mcpbackup.*' \)); do FORBIDDEN_FILES=$((FORBIDDEN_FILES + 1)); done
-FORBIDDEN_TOOLS=$(grep -hE -v '^[[:space:]]*#' \
-  scripts/verify-pure-gs-revolution.sh \
-  scripts/gs-run.sh \
-  scripts/gs-land.sh \
-  scripts/gs-self-test.sh \
-  scripts/gs-doctor.sh \
-  scripts/build-pure-gs.sh \
-  .githooks/pre-commit 2>/dev/null \
-  | grep -cE '(^|[|;&([:space:]])([a]wk|[g]awk|[m]awk|[p]ython|[p]ython3|[n]ode|[p]erl|[r]uby)([[:space:]]|$)' || true)
+FORBIDDEN_TOOLS=0
+_ft_oifs=$IFS; IFS=$(printf ' \t|;&()'); set -f
+for _fs in scripts/verify-pure-gs-revolution.sh scripts/gs-run.sh scripts/gs-land.sh scripts/gs-self-test.sh scripts/gs-doctor.sh scripts/build-pure-gs.sh .githooks/pre-commit; do
+  [ -f "$_fs" ] || continue
+  while IFS= read -r _fl || [ -n "$_fl" ]; do
+    _fl_t=${_fl#"${_fl%%[![:space:]]*}"}
+    case "$_fl_t" in ''|'#'*) continue ;; esac
+    for _tok in $_fl_t; do
+      case "$_tok" in a'w'k|ga'w'k|ma'w'k|py't'hon|py't'hon3|no'd'e|pe'r'l|ru'b'y) FORBIDDEN_TOOLS=$((FORBIDDEN_TOOLS + 1)) ;; esac
+    done
+  done < "$_fs"
+done
+set +f; IFS=$_ft_oifs
 TRACKED_BACKUP=0
 for _tb in $(git ls-files '*.mcpbackup.*' 2>/dev/null); do TRACKED_BACKUP=$((TRACKED_BACKUP + 1)); done
 TMP_RESIDUE=0
