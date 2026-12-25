@@ -73,7 +73,7 @@ done
 
 case "$0" in */*) _sd=${0%/*};; *) _sd=.;; esac
 SCRIPT_DIR="$(cd "$_sd" && pwd)"
-GEN_DIR="${GS_SELFHOST_GEN_DIR:-$SCRIPT_DIR/../src/generated}"
+GEN_DIR="${GS_SELFHOST_GEN_DIR:-$SCRIPT_DIR/../selfhost-pure-gs/gen}"
 
 BUILDER="$GEN_DIR/native-source-inventory-builder-linux.elf"
 RESOLVER="$GEN_DIR/native-source-inventory-resolver-linux.elf"
