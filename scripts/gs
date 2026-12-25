@@ -33,7 +33,8 @@ Commands:
   query        Extract one symbol + direct dep signatures from .gs file (scripts/gs-query.sh)
   patch        Atomically patch one symbol in a monolithic .gs file (scripts/gs-patch.sh)
   cap          Capability manifest verify, static effect check & scoped token CLI (tools/gs-cap-runtime/gs-cap.sh)
-  arena        Agentic Arena 16-task benchmark & evolution regression gate (tools/gs-arena/gs-arena.sh)
+  arena        Agentic Arena 30-task benchmark & evolution regression gate (tools/gs-arena/gs-arena.sh)
+  dedup        Check .gs functions against evolution/std-semantic-index.tsv (scripts/gs-std-dedup-check.sh)
   run-sandboxed Run a zero-libc ELF64 under seccomp-BPF (gs_cap_bpf_run.elf)
 EOF
 }
@@ -117,6 +118,9 @@ case "$CMD" in
     ;;
   arena)
     exec_target "$ROOT/tools/gs-arena/gs-arena.sh" "$@"
+    ;;
+  dedup)
+    exec_target "$SCRIPTS_DIR/gs-std-dedup-check.sh" "$@"
     ;;
   rebuild-kernels)
     exec_target "$SCRIPTS_DIR/gs-rebuild-kernels.sh" "$@"
