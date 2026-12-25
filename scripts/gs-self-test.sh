@@ -379,5 +379,41 @@ assert_bin "visdw8_1226" "$VISD_W8_ELF" 1226 1024 0 0 0 1 0 1 1 1 1 1 2 1 0 1 1
 assert_bin "visdw8_1227" "$VISD_W8_ELF" 1227 1024 0 0 0 1 1 1 0 1 1 1 2 1 0 1 1
 assert_bin "visdw8_1228" "$VISD_W8_ELF" 1228 1024 0 0 0 1 1 1 1 1 1 1 2 1 1 1 1
 
+# 24. gs_tz_mig_gate_w9.elf (16q: 9 tests, 0 + 1241..1248)
+TZMIG_W9_ELF="$BIN_DIR/gs_tz_mig_gate_w9.elf"
+assert_bin "tzmigw9_pass" "$TZMIG_W9_ELF" 0    1 1 16 1 1 0 1 1 1 1 1 1 1 8 1 1
+assert_bin "tzmigw9_1241" "$TZMIG_W9_ELF" 1241 0 1 16 1 1 0 1 1 1 1 1 1 1 8 1 1
+assert_bin "tzmigw9_1242" "$TZMIG_W9_ELF" 1242 1 0 16 1 1 0 1 1 1 1 1 1 1 8 1 1
+assert_bin "tzmigw9_1243" "$TZMIG_W9_ELF" 1243 1 1 16 0 1 0 1 1 1 1 1 1 1 8 1 1
+assert_bin "tzmigw9_1244" "$TZMIG_W9_ELF" 1244 1 1 16 1 0 0 1 1 1 1 1 1 1 8 1 1
+assert_bin "tzmigw9_1245" "$TZMIG_W9_ELF" 1245 1 1 16 1 1 1 1 1 1 1 1 1 1 8 1 1
+assert_bin "tzmigw9_1246" "$TZMIG_W9_ELF" 1246 1 1 16 1 1 0 0 1 1 1 1 1 1 8 1 1
+assert_bin "tzmigw9_1247" "$TZMIG_W9_ELF" 1247 1 1 16 1 1 0 1 0 1 1 1 1 1 8 1 1
+assert_bin "tzmigw9_1248" "$TZMIG_W9_ELF" 1248 1 1 16 1 1 0 1 1 0 1 1 1 1 8 1 1
+
+# 25. gs_vscode_billing_gate_w9.elf (16q: 9 tests, 0 + 1261..1268)
+VSBIL_W9_ELF="$BIN_DIR/gs_vscode_billing_gate_w9.elf"
+assert_bin "vsbilw9_pass" "$VSBIL_W9_ELF" 0    1 1 1 1 1 1000 100 2000 900 0 1 1 1 1 1 1
+assert_bin "vsbilw9_1261" "$VSBIL_W9_ELF" 1261 0 1 1 1 1 1000 100 2000 900 0 1 1 1 1 1 1
+assert_bin "vsbilw9_1262" "$VSBIL_W9_ELF" 1262 1 1 0 1 1 1000 100 2000 900 0 1 1 1 1 1 1
+assert_bin "vsbilw9_1263" "$VSBIL_W9_ELF" 1263 1 1 1 1 0 1000 100 2000 900 0 1 1 1 1 1 1
+assert_bin "vsbilw9_1264" "$VSBIL_W9_ELF" 1264 1 1 1 1 1 100000001 100 2000 900 0 1 1 1 1 1 1
+assert_bin "vsbilw9_1265" "$VSBIL_W9_ELF" 1265 1 1 1 1 1 1000 10000001 2000 900 0 1 1 1 1 1 1
+assert_bin "vsbilw9_1266" "$VSBIL_W9_ELF" 1266 1 1 1 1 1 1000 100 10000001 900 0 1 1 1 1 1 1
+assert_bin "vsbilw9_1267" "$VSBIL_W9_ELF" 1267 1 1 1 1 1 50   100 2000 900 0 1 1 1 1 1 1
+assert_bin "vsbilw9_1268" "$VSBIL_W9_ELF" 1268 1 1 1 1 1 1000 100 2000 899 0 1 1 1 1 1 1
+
+# 26. gs_reuse_om_bridge_gate_w9.elf (16q: 9 tests, 0 + 1281..1288)
+REOM_W9_ELF="$BIN_DIR/gs_reuse_om_bridge_gate_w9.elf"
+assert_bin "reomw9_pass" "$REOM_W9_ELF" 0    1 8 1 1 1 1 1 1 1 1 1 1 1 1 8 16
+assert_bin "reomw9_1281" "$REOM_W9_ELF" 1281 0 8 1 1 1 1 1 1 1 1 1 1 1 1 8 16
+assert_bin "reomw9_1282" "$REOM_W9_ELF" 1282 1 4 1 1 1 1 1 1 1 1 1 1 1 1 8 16
+assert_bin "reomw9_1283" "$REOM_W9_ELF" 1283 1 8 0 1 1 1 1 1 1 1 1 1 1 1 8 16
+assert_bin "reomw9_1284" "$REOM_W9_ELF" 1284 1 8 1 0 1 1 1 1 1 1 1 1 1 1 8 16
+assert_bin "reomw9_1285" "$REOM_W9_ELF" 1285 1 8 1 1 1 0 1 1 1 1 1 1 1 1 8 16
+assert_bin "reomw9_1286" "$REOM_W9_ELF" 1286 1 8 1 1 1 1 0 1 1 1 1 1 1 1 8 16
+assert_bin "reomw9_1287" "$REOM_W9_ELF" 1287 1 8 1 1 1 1 1 1 0 1 1 1 1 1 8 16
+assert_bin "reomw9_1288" "$REOM_W9_ELF" 1288 1 8 1 1 1 1 1 1 1 1 1 0 1 1 8 16
+
 printf 'GS_NATIVE_SELF_TEST=%s/%s_PASS (fail=%s)\n' "$PASS" "$((PASS + FAIL))" "$FAIL"
 [ "$FAIL" = "0" ] || exit 1

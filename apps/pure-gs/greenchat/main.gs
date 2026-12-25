@@ -1,40 +1,15 @@
 
-fn gc26_conflict_winner(local_ts:int, remote_ts:int) -> int
-  ensures result >= 1 && result <= 2
-  = local_ts >= remote_ts ? 1 : 2;
-
 fn gc26_metric_ok(metric_a:int, is_pro:int, is_voice_memo:int) -> int
   ensures result >= 0 && result <= 1
   = is_voice_memo == 1 ?
       (let vcap = is_pro == 1 ? 300 : 60 in metric_a > 0 && metric_a <= vcap ? 1 : 0) :
       (let pcap = is_pro == 1 ? 8192 : 4096 in metric_a > 0 && metric_a <= pcap ? 1 : 0);
 
-fn gc26_ttl_ok(now_sec:int, winner_ts:int, is_pinned:int) -> int
-  ensures result >= 0 && result <= 1
-  = is_pinned == 1 ? 1 :
-    (now_sec >= winner_ts && (now_sec - winner_ts) <= 86400 ? 1 : 0);
-
 fn gc26_sync_batch(pending_cnt:int, on_wifi:int, low_battery:int) -> int =
   low_battery == 1 ? (pending_cnt > 0 ? 1 : 0) :
     (on_wifi == 1 ?
       (pending_cnt < 15 ? pending_cnt : 15) :
       (pending_cnt < 5 ? pending_cnt : 5));
-
-fn gc26_restore_mode(has_reply:int, has_media:int, is_same_dev:int) -> int
-  ensures result >= 1 && result <= 3
-  = is_same_dev == 1 && has_media == 1 ? 3 :
-    (has_reply == 1 ? 2 : 1);
-
-fn gc26_dispatch_state(has_net:int, is_muted:int) -> int
-  ensures result >= 1 && result <= 3
-  = has_net == 0 ? 1 :
-    (is_muted == 1 ? 2 : 3);
-
-fn gc26_presence_bucket(idle_sec:int, hide_exact:int, is_contact:int) -> int
-  ensures result >= 1 && result <= 3
-  = hide_exact == 1 && is_contact == 0 ? 1 :
-    (idle_sec <= 60 ? 3 :
-    (idle_sec <= 3600 ? 2 : 1));
 
 fn gc26_media_mode(is_voice_memo:int, is_media_file:int, on_wifi:int, is_roaming:int) -> int
   ensures result >= 0 && result <= 3
@@ -169,7 +144,7 @@ fn gc26_prev_core(
   let is_pinned = f17 >= 2 ? 1 : 0 in
   let f18 = is_pinned == 1 ? f17 - 2 : f17 in
   let is_pro = f18 >= 1 ? 1 : 0 in
-  let winner = gc26_conflict_winner(local_ts, remote_ts) in
+  let winner = ((local_ts) >= (remote_ts) ? 1 : 2) in
   let winner_ts = winner == 1 ? local_ts : remote_ts in
   is_cancelled == 1 ? 90001 :
   (now_sec < local_ts || now_sec < remote_ts ? 90002 :
@@ -179,13 +154,13 @@ fn gc26_prev_core(
   (is_media_file == 1 && is_roaming == 1 ? 90010 :
   (metric_a == 0 ? 90003 :
   (gc26_metric_ok(metric_a, is_pro, is_voice_memo) == 0 ? 90004 :
-  (gc26_ttl_ok(now_sec, winner_ts, is_pinned) == 0 ? 90005 :
+  (((is_pinned) == 1 ? 1 : ((now_sec) >= (winner_ts) && ((now_sec) - (winner_ts)) <= 86400 ? 1 : 0)) == 0 ? 90005 :
   (folder_full == 1 && is_pinned == 0 ? 90006 :
     let idle_sec = now_sec - winner_ts in
     let batch = gc26_sync_batch(pending_cnt, on_wifi, low_battery) in
-    let restore = gc26_restore_mode(has_reply, has_media, is_same_dev) in
-    let dispatch = gc26_dispatch_state(has_net, is_muted) in
-    let presence = gc26_presence_bucket(idle_sec, hide_exact, is_contact) in
+    let restore = ((is_same_dev) == 1 && (has_media) == 1 ? 3 : ((has_reply) == 1 ? 2 : 1)) in
+    let dispatch = ((has_net) == 0 ? 1 : ((is_muted) == 1 ? 2 : 3)) in
+    let presence = ((hide_exact) == 1 && (is_contact) == 0 ? 1 : ((idle_sec) <= 60 ? 3 : ((idle_sec) <= 3600 ? 2 : 1))) in
     let receipt = hide_exact == 1 && is_contact == 0 ? 0 : 1 in
     let mmode = gc26_media_mode(is_voice_memo, is_media_file, on_wifi, is_roaming) in
     let v2_out = 200000000 + mmode * 10000000 + receipt * 1000000 + presence * 100000
@@ -204,14 +179,6 @@ fn gc26_prev_core(
           let e2ee_act = gc26_e2ee_action(e2ee_enabled, e2ee_rekey_required, e2ee_epoch_stale, is_same_dev) in
           let evict = gc26_evict_policy(ephemeral_room, archive_exempt, is_pinned, idle_sec) in
           10000000000 + e2ee_act * 1000000000000 + evict * 100000000000 + base_out)))))))))));
-
-fn gc26_v5_drop(c:int, p:int, pin:int, hm:int, vm:int) -> int
-  ensures result >= 0 && result <= 3
-  = p == 0 && c == 0 ? 0 : (pin == 1 ? 3 : (hm == 1 && vm == 0 ? 1 : 2));
-
-fn gc26_v5_qst(mq:int, su:int, mf:int, vm:int, ct:int, md:int) -> int
-  ensures result >= 0 && result <= 2
-  = md == 1 ? 0 : (mq == 1 && (mf == 1 || vm == 1) ? 2 : (su == 1 && ct == 0 ? 1 : 0));
 
 fn gc26_v5_wrap(prev:int, flags:int) -> int =
   let mq = flags >= 8589934592 ? 1 : 0 in
@@ -259,8 +226,8 @@ fn gc26_v5_wrap(prev:int, flags:int) -> int =
   let pin = f17 >= 2 ? 1 : 0 in
   cr == 1 && pin == 0 && md == 0 && net == 0 ? 90016 :
   (mq == 1 && su == 1 && ct == 0 && md == 0 && (mf == 1 || vm == 1) ? 90017 :
-    10000000000000 + gc26_v5_drop(cr, pr, pin, hm, vm) * 1000000000000000
-    + gc26_v5_qst(mq, su, mf, vm, ct, md) * 100000000000000 + prev);
+    10000000000000 + ((pr) == 0 && (cr) == 0 ? 0 : ((pin) == 1 ? 3 : ((hm) == 1 && (vm) == 0 ? 1 : 2))) * 1000000000000000
+    + ((md) == 1 ? 0 : ((mq) == 1 && ((mf) == 1 || (vm) == 1) ? 2 : ((su) == 1 && (ct) == 0 ? 1 : 0))) * 100000000000000 + prev);
 
 fn gc26_prev_core_v5(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int) -> int =
   let qm = flags >= 8589934592 ? flags - 8589934592 : flags in
@@ -311,14 +278,6 @@ fn gc26_prev_core_v6(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int) -> int =
   let prev = gc26_prev_core_v5(lt, rt, ns, ma, pc, r4) in
   flags < 17179869184 || prev <= 90017 ? prev : gc26_v6_wrap(prev, flags);
 
-fn gc26_spam_shield_err(spam_win:int, pending_cnt:int) -> int
-  ensures result >= 0 && result <= 1
-  = spam_win == 1 && pending_cnt > 10 ? 1 : 0;
-
-fn gc26_frame_pad_err(pad_flag:int, metric_a:int) -> int
-  ensures result >= 0 && result <= 1
-  = pad_flag == 1 && (metric_a < 16 || metric_a > 4096) ? 1 : 0;
-
 fn gc26_v7_wrap(prev:int, ma:int, pc:int, flags:int) -> int =
   let pad_flag = flags >= 2199023255552 ? 1 : 0 in
   let t1 = pad_flag == 1 ? flags - 2199023255552 : flags in
@@ -327,10 +286,10 @@ fn gc26_v7_wrap(prev:int, ma:int, pc:int, flags:int) -> int =
   let rcpt_bad = t2 >= 549755813888 ? 1 : 0 in
   let t3 = rcpt_bad == 1 ? t2 - 549755813888 : t2 in
   let spam_win = t3 >= 274877906944 ? 1 : 0 in
-  gc26_spam_shield_err(spam_win, pc) == 1 ? 90020 :
+  ((spam_win) == 1 && (pc) > 10 ? 1 : 0) == 1 ? 90020 :
   (rcpt_bad == 1 ? 90021 :
   (c_down == 1 ? 90022 :
-  (gc26_frame_pad_err(pad_flag, ma) == 1 ? 90023 :
+  (((pad_flag) == 1 && ((ma) < 16 || (ma) > 4096) ? 1 : 0) == 1 ? 90023 :
     2000000000000000000 + prev)));
 
 fn gc26_prev_core_v7(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int) -> int =
@@ -341,14 +300,6 @@ fn gc26_prev_core_v7(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int) -> int =
   let prev = gc26_prev_core_v6(lt, rt, ns, ma, pc, t4) in
   flags < 274877906944 || prev <= 90019 ? prev : gc26_v7_wrap(prev, ma, pc, flags);
 
-fn gc26_seq_window_err(seq_win:int, pending_cnt:int) -> int
-  ensures result >= 0 && result <= 1
-  = seq_win == 1 && pending_cnt > 8 ? 1 : 0;
-
-fn gc26_attach_limit_err(att_lim:int, metric_a:int, pending_cnt:int) -> int
-  ensures result >= 0 && result <= 1
-  = att_lim == 1 && (metric_a > 2048 || pending_cnt > 12) ? 1 : 0;
-
 fn gc26_v8_wrap(prev:int, ma:int, pc:int, flags:int) -> int =
   let att_lim = flags >= 35184372088832 ? 1 : 0 in
   let u1 = att_lim == 1 ? flags - 35184372088832 : flags in
@@ -358,9 +309,9 @@ fn gc26_v8_wrap(prev:int, ma:int, pc:int, flags:int) -> int =
   let u3 = seq_win == 1 ? u2 - 8796093022208 : u2 in
   let dev_rev = u3 >= 4398046511104 ? 1 : 0 in
   dev_rev == 1 ? 90024 :
-  (gc26_seq_window_err(seq_win, pc) == 1 ? 90025 :
+  (((seq_win) == 1 && (pc) > 8 ? 1 : 0) == 1 ? 90025 :
   (ch_froz == 1 ? 90026 :
-  (gc26_attach_limit_err(att_lim, ma, pc) == 1 ? 90027 :
+  (((att_lim) == 1 && ((ma) > 2048 || (pc) > 12) ? 1 : 0) == 1 ? 90027 :
     4000000000000000000 + prev)));
 
 fn gc26_prev_core_v8(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int) -> int =
@@ -371,14 +322,6 @@ fn gc26_prev_core_v8(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int) -> int =
   let prev = gc26_prev_core_v7(lt, rt, ns, ma, pc, u4) in
   flags < 4398046511104 || prev <= 90023 ? prev : gc26_v8_wrap(prev, ma, pc, flags);
 
-fn gc26_react_rate_err(react_rate:int, pending_cnt:int) -> int
-  ensures result >= 0 && result <= 1
-  = react_rate == 1 && pending_cnt > 6 ? 1 : 0;
-
-fn gc26_thread_depth_err(thread_dep:int, metric_a:int, pending_cnt:int) -> int
-  ensures result >= 0 && result <= 1
-  = thread_dep == 1 && (metric_a > 1024 || pending_cnt > 10) ? 1 : 0;
-
 fn gc26_v9_wrap(prev:int, ma:int, pc:int, flags:int) -> int =
   let key_ex = flags >= 562949953421312 ? 1 : 0 in
   let v1 = key_ex == 1 ? flags - 562949953421312 : flags in
@@ -387,9 +330,9 @@ fn gc26_v9_wrap(prev:int, ma:int, pc:int, flags:int) -> int =
   let poll_vc = v2 >= 140737488355328 ? 1 : 0 in
   let v3 = poll_vc == 1 ? v2 - 140737488355328 : v2 in
   let react_rate = v3 >= 70368744177664 ? 1 : 0 in
-  gc26_react_rate_err(react_rate, pc) == 1 ? 90028 :
+  ((react_rate) == 1 && (pc) > 6 ? 1 : 0) == 1 ? 90028 :
   (poll_vc == 1 ? 90029 :
-  (gc26_thread_depth_err(thread_dep, ma, pc) == 1 ? 90030 :
+  (((thread_dep) == 1 && ((ma) > 1024 || (pc) > 10) ? 1 : 0) == 1 ? 90030 :
   (key_ex == 1 ? 90031 :
     0 - prev)));
 
