@@ -21,8 +21,9 @@ Commands:
   bootstrap    Run 5/5 bit-exact fixpoint bootstrap (scripts/gs-selfhost-bootstrap.sh)
   compile      Compile .gs -> zero-libc ELF64 (scripts/gs-selfhost-compile.sh)
   parity       Run parity-3775 zero-libc suite (selfhost-pure-gs/gates/parity-3775/run_parity_3775.sh)
-  init         Proxy to scripts/gs-init.sh (when available)
-  build        Proxy to scripts/gs-build.sh (when available)
+  apps         Verify 6/6 canonical apps/pure-gs/* (scripts/verify-pure-gs-revolution.sh)
+  init         Scaffold a pure-GS zero-libc project (scripts/gs-init.sh)
+  build        Build a pure-GS project with std/ & imports (scripts/gs-build.sh)
 EOF
 }
 
@@ -72,6 +73,9 @@ case "$CMD" in
     ;;
   parity)
     exec_target "$ROOT/selfhost-pure-gs/gates/parity-3775/run_parity_3775.sh" "$@"
+    ;;
+  apps)
+    exec_target "$SCRIPTS_DIR/verify-pure-gs-revolution.sh" "$@"
     ;;
   init)
     if [ -x "$SCRIPTS_DIR/gs-init.sh" ]; then
