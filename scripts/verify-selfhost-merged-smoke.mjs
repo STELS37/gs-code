@@ -3,7 +3,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = process.cwd();
-const GEN_DIR = process.env.GS_SELFHOST_GEN_DIR || path.join(ROOT, 'src/generated');
+const GEN_DIR = process.env.GS_SELFHOST_GEN_DIR || path.join(ROOT, 'selfhost-pure-gs', 'gen');
 const BUILDER = path.join(GEN_DIR, 'native-source-inventory-builder-linux.elf');
 const RESOLVER = path.join(GEN_DIR, 'native-source-inventory-resolver-linux.elf');
 

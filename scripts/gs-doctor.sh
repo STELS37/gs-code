@@ -1160,4 +1160,68 @@ else
   echo "GS_MANIFEST_ABI_SYNC=FAIL (missing manifest.json or gs_detect_scalars.elf)"
   exit 1
 fi
+
+# Pure-POSIX compiler driver <-> selfhost-pure-gs/gen/ drift check (0 Python/Node/awk/tmp)
+DRIVER_DRIFT=0
+DRIVER_OK=0
+for _drv in "$ROOT/scripts/gs-selfhost-compile.sh" "$ROOT/scripts/gs-selfhost-bootstrap.sh" "$ROOT/scripts/build-pure-gs.sh"; do
+  if [ ! -x "$_drv" ]; then
+    echo "DRIVER_DRIFT file=$_drv reason=missing_or_not_exec"
+    DRIVER_DRIFT=$((DRIVER_DRIFT + 1))
+    continue
+  fi
+  _has_canon=0
+  _has_legacy_default=0
+  while IFS= read -r _dl || [ -n "$_dl" ]; do
+    case "$_dl" in
+      '#'*) continue ;;
+      *'selfhost-pure-gs/gen'*) _has_canon=1 ;;
+    esac
+    case "$_dl" in
+      '#'*) continue ;;
+      *'GS_SELFHOST_GEN_DIR:-'*'src/generated'*|*'GS_SELFHOST_SEED_DIR:-'*'src/generated'*)
+        _has_legacy_default=1
+        ;;
+    esac
+  done < "$_drv"
+  if [ "$_has_canon" -ne 1 ]; then
+    echo "DRIVER_DRIFT file=$_drv reason=missing_canonical_gen_ref"
+    DRIVER_DRIFT=$((DRIVER_DRIFT + 1))
+  elif [ "$_has_legacy_default" -ne 0 ]; then
+    echo "DRIVER_DRIFT file=$_drv reason=legacy_default_gen_ref"
+    DRIVER_DRIFT=$((DRIVER_DRIFT + 1))
+  else
+    DRIVER_OK=$((DRIVER_OK + 1))
+  fi
+done
+SMOKE_DEFAULT_OK=0
+SMOKE_MJS="$ROOT/scripts/verify-selfhost-merged-smoke.mjs"
+if [ -f "$SMOKE_MJS" ]; then
+  _sm_canon=0
+  _sm_legacy=0
+  while IFS= read -r _sl || [ -n "$_sl" ]; do
+    case "$_sl" in
+      *'const GEN_DIR ='*"'selfhost-pure-gs'"*"'gen'"*) _sm_canon=1 ;;
+      *'const GEN_DIR ='*'src/generated'*) _sm_legacy=1 ;;
+    esac
+  done < "$SMOKE_MJS"
+  if [ "$_sm_canon" -eq 1 ] && [ "$_sm_legacy" -eq 0 ]; then
+    SMOKE_DEFAULT_OK=1
+  else
+    echo "DRIVER_DRIFT file=$SMOKE_MJS reason=non_canonical_default"
+    DRIVER_DRIFT=$((DRIVER_DRIFT + 1))
+  fi
+fi
+for _req in native-source-inventory-builder-linux.elf native-source-inventory-resolver-linux.elf native-record-projector-linux.elf native-record-emitter-linux.elf native-record-elf-linker-linux.elf native-record-instruction-atlas.s32; do
+  if [ ! -f "$GEN_DIR/$_req" ]; then
+    echo "DRIVER_DRIFT file=$GEN_DIR/$_req reason=missing_stage_artifact"
+    DRIVER_DRIFT=$((DRIVER_DRIFT + 1))
+  fi
+done
+if [ "$DRIVER_DRIFT" -eq 0 ] && [ "$DRIVER_OK" -eq 3 ] && [ "$SMOKE_DEFAULT_OK" -eq 1 ]; then
+  echo "GS_COMPILER_DRIVER_SYNC=PASS (drivers=$DRIVER_OK smoke_default=canonical s1_s5=${S1_S5_CUR}B drift=0)"
+else
+  echo "GS_COMPILER_DRIVER_SYNC=FAIL (drivers=$DRIVER_OK smoke_default=$SMOKE_DEFAULT_OK drift=$DRIVER_DRIFT)"
+  exit 1
+fi
 echo "=== READ AGENTS.md FOR FULL CONTEXT & SAFETY FENCES ==="

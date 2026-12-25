@@ -16,6 +16,8 @@
 #   --region-result      Entry returns region buffer
 #   --zero-owned         Zero-initialize owned output region
 #   --no-isolate         Disable seccomp-BPF isolation
+#   --gen-dir <dir>      Override compiler stage directory (default: selfhost-pure-gs/gen)
+#   --legacy-gen         Use legacy src/generated/ stages (backward compatibility only)
 
 set -eu
 
@@ -52,6 +54,7 @@ GEO7=0
 RESULT_SCALAR=1
 ZERO_OWNED=0
 ISOLATE=1
+GEN_DIR_ARG=""
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
@@ -67,13 +70,21 @@ while [ "$#" -gt 0 ]; do
     --region-result) RESULT_SCALAR=0; shift ;;
     --zero-owned) ZERO_OWNED=1; shift ;;
     --no-isolate) ISOLATE=0; shift ;;
+    --gen-dir) GEN_DIR_ARG="$2"; shift 2 ;;
+    --legacy-gen) GEN_DIR_ARG="__LEGACY__"; shift ;;
     *) echo "Unknown option: $1" >&2; exit 2 ;;
   esac
 done
 
 case "$0" in */*) _sd=${0%/*};; *) _sd=.;; esac
 SCRIPT_DIR="$(cd "$_sd" && pwd)"
-GEN_DIR="${GS_SELFHOST_GEN_DIR:-$SCRIPT_DIR/../selfhost-pure-gs/gen}"
+if [ "$GEN_DIR_ARG" = "__LEGACY__" ]; then
+  GEN_DIR="$SCRIPT_DIR/../src/generated"
+elif [ -n "$GEN_DIR_ARG" ]; then
+  GEN_DIR="$GEN_DIR_ARG"
+else
+  GEN_DIR="${GS_SELFHOST_GEN_DIR:-$SCRIPT_DIR/../selfhost-pure-gs/gen}"
+fi
 
 BUILDER="$GEN_DIR/native-source-inventory-builder-linux.elf"
 RESOLVER="$GEN_DIR/native-source-inventory-resolver-linux.elf"
