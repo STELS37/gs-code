@@ -127,6 +127,41 @@ test('two-word (ptr, len) ABI preserves text length across user calls and return
   assert.equal(wrapped.out.readBigInt64LE(0), 7n);
 });
 
+test('4088 B zero-libc arena stress: multi-chunk text_concat chain fills arena exactly and traps on +1 B', () => {
+  // 8 chunks of 511 B = 4088 B cumulative? Wait: each intermediate concat allocates inside the bump arena!
+  // So build a single helper that concats two 1022 B halves -> 2044 B, Wait: 1022+1022=2044, total bump = 2044,
+  // then two 511 B halves + 2044 B would overflow. Instead verify exact bump-arena accounting:
+  // 16 x 120 B? 128+128+... -> use 4 exact chunks (100+200+500+1244 = 2044 B) + 2044 B = 4088 B via flat binary tree:
+  // First verify binary-free exact chain summing to 4088 B of allocated bytes across 4 steps:
+  // s1 = a(200)+b(200) -> 400 B allocated
+  // s2 = s1+c(400)     -> 800 B allocated (cum 1200 B)
+  // s3 = s2+d(200)     -> 1000 B allocated (cum 2200 B)
+  // s4 = s3+e(888)     -> 1888 B allocated (cum 4088 B) -> EXACT HIT!
+  const okChain = [
+    'fn build_chain() -> text =',
+    `  let s1 = text_concat("${'a'.repeat(200)}", "${'b'.repeat(200)}") in`,
+    `  let s2 = text_concat(s1, "${'c'.repeat(400)}") in`,
+    `  let s3 = text_concat(s2, "${'d'.repeat(200)}") in`,
+    `  text_concat(s3, "${'e'.repeat(888)}");`,
+    'fn main() -> int = text_len(build_chain());',
+  ].join('\n');
+  const okRes = compileAndRun(okChain, { regions: 0, scalars: 0, scalarResult: true });
+  assert.equal(okRes.out.readBigInt64LE(0), 1888n);
+
+  const overSrc = [
+    'fn build_chain() -> text =',
+    `  let s1 = text_concat("${'a'.repeat(200)}", "${'b'.repeat(200)}") in`,
+    `  let s2 = text_concat(s1, "${'c'.repeat(400)}") in`,
+    `  let s3 = text_concat(s2, "${'d'.repeat(200)}") in`,
+    `  text_concat(s3, "${'e'.repeat(889)}");`,
+    'fn main() -> int = text_len(build_chain());',
+  ].join('\n');
+  assert.throws(
+    () => compileAndRun(overSrc, { regions: 0, scalars: 0, scalarResult: true }),
+    (err) => err && err.status === 3,
+  );
+});
+
 test('all 4 previously failing unicode.gs text functions compile cleanly', () => {
   const dir = mkdtempSync(join(tmpdir(), 'gs-unicode-4-'));
   try {
