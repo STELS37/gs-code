@@ -8,7 +8,7 @@
 ## Verified Replacement ELFs (6/6)
 - `selfhost-pure-gs/src-clusters/compiler-codegen/gs_compiler_codegen.elf`
 - `selfhost-pure-gs/src-clusters/tensor-visual/gs_tensor_visual_core.elf`
-- `selfhost-pure-gs/src-clusters/state-journal-io/gs_runtime_io_journal.elf`
+- `selfhost-pure-gs/src-clusters/runtime-io-journal/gs_runtime_io_journal.elf`
 - `selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records.elf`
 - `integration/src-adapters-stdlib-zero-libc/stdlib_targets_gate.elf`
 - `integration/src-adapters-stdlib-zero-libc/adapters_pure_logic_gate.elf`

@@ -1,7 +1,7 @@
 #pragma once
 #include <stdint.h>
 #define NR_MODULE_COUNT 286
-#define NR_TOTAL_BYTES  5556270ULL
+#define NR_TOTAL_BYTES  5555835ULL
 #define NR_DOMAIN_COUNT 10
 #define NR_TOTAL_EXPORTS 1420
 #define NR_TOTAL_IMPORTS 1451
@@ -147,7 +147,7 @@ static const gs_nr_entry_t GS_NR_MODULES[NR_MODULE_COUNT] = {
     {"native-machine.mjs", "machine", 34163u, 512u, 1u, 18u, "e92747f8554c48dd"},
     {"native-material.mjs", "other", 6360u, 133u, 11u, 3u, "8574b9a0e7436819"},
     {"native-matrix-prefetch.mjs", "other", 7017u, 139u, 1u, 2u, "bb3a39f7313b1ec2"},
-    {"native-mcp.mjs", "other", 37944u, 225u, 2u, 10u, "98f2a9c8b3aaf7b5"},
+    {"native-mcp.mjs", "other", 37509u, 220u, 2u, 10u, "3e751eb416488c16"},
     {"native-memo.mjs", "other", 8625u, 172u, 2u, 4u, "7e09bb2cfcf9d0a9"},
     {"native-memory-expressions.mjs", "app_runtime", 18754u, 357u, 4u, 3u, "1054fa6495118b2a"},
     {"native-memory-fragments.mjs", "app_runtime", 13861u, 239u, 2u, 5u, "d83ed3ee4b67c049"},

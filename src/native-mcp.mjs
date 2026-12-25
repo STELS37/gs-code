@@ -69,11 +69,7 @@ export function createNativeMcpServer(session,{research}={}){
     expectedRevision:revision,id:hash.optional(),sourceView,sharedKnowledge:z.boolean().optional(),
     response:z.strictObject({sourceHash:hash,labels:z.record(z.string(),z.string())}).optional()
   },async ({expectedRevision,id,sourceView:options={},response,sharedKnowledge})=>{
-    const {nativeSourceTranslationWithKnowledge}=await import("./native-source-knowledge.mjs");
-    const canonical=await session.export({expectedRevision,id,format:"source"});
-    const result=nativeSourceTranslationWithKnowledge(canonical.source,{...options,schema:canonical.programSchema,sharedKnowledge},response);
-    if(result.semanticHash!==canonical.semanticHash)throw new Error("Translation projection identity differs");
-    return {revision:canonical.revision,...result};
+    throw new Error("E_MODULE_REMOVED: native-source-knowledge is retired and unavailable");
   },true);
   register("gs_native_source_knowledge","Inspect shared local translation knowledge or explicitly activate/deactivate a label by descriptor key. This changes presentation knowledge, not source or program revisions.",{
     request:z.discriminatedUnion("op",[
@@ -82,8 +78,7 @@ export function createNativeMcpServer(session,{research}={}){
       z.strictObject({op:z.literal("review"),key:hash,label:z.string(),active:z.boolean()})
     ])
   },async ({request})=>{
-    const {nativeSourceKnowledgeRequest}=await import("./native-source-knowledge.mjs");
-    return nativeSourceKnowledgeRequest(request);
+    throw new Error("E_MODULE_REMOVED: native-source-knowledge is retired and unavailable");
   },true);
   register("gs_native_inspect","Read one typed expression and its exact node hash.",{expectedRevision:revision,target},session.inspect);
   register("gs_native_diagnose","Diagnose any GS sublanguage (pure, state/presentation, tensor, relations, physical, compose) with multi-file prelude support, multi-declaration error recovery, record dot-completion, type-directed valid continuations, deterministic dialect/hole auto-fix, optional contract proof/repair, compact semantic outline, or exact targeted context slicing.",{

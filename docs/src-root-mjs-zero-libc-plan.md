@@ -10,7 +10,7 @@
 | --- | ---: | --- |
 | `compiler_codegen_machine` | 56 | `selfhost-pure-gs/src-clusters/compiler-codegen/gs_compiler_codegen.elf` |
 | `tensor_math_raster_visual` | 49 | `selfhost-pure-gs/src-clusters/tensor-visual/gs_tensor_visual_core.elf` |
-| `state_journal_memory_fs` | 126 | `selfhost-pure-gs/src-clusters/state-journal-io/gs_runtime_io_journal.elf` |
+| `state_journal_memory_fs` | 126 | `selfhost-pure-gs/src-clusters/runtime-io-journal/gs_runtime_io_journal.elf` |
 | `language_proof_records_other` | 124 | `selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records.elf` |
 | `stdlib_targets_5` | 5 | `integration/src-adapters-stdlib-zero-libc/stdlib_targets_gate.elf` |
 | `adapters_pure_logic_14` | 14 | `integration/src-adapters-stdlib-zero-libc/adapters_pure_logic_gate.elf` |

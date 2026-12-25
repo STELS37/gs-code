@@ -348,8 +348,7 @@ try {
       throw error;
     }finally{if(session)await session.close();else store.close();}
   } else if(command==="native-store-admit"||command==="native-store-export"&&args[0]==="--module"){
-    const {runNativeModuleCli}=await import("./native-store-module-cli.mjs");
-    result=await runNativeModuleCli(command,input,args);
+    throw new Error("E_MODULE_REMOVED: native-store-module-cli is retired and unavailable");
   } else if(command==="native-store-migrate"&&args.length===1){
     const {migrateNativeStore}=await import("./native-store.mjs");
     result=migrateNativeStore(input,args[0]);
@@ -393,8 +392,7 @@ try {
             (args[2]===undefined?store.head():store.checkout(revision(args[2])));
           if(!selected)throw new Error("Native store not initialized");
           if(stored){
-            const {exportPinnedNativeModules}=await import("./native-store-module-cli.mjs");
-            result=exportPinnedNativeModules(store,selected);
+            throw new Error("E_MODULE_REMOVED: native-store-module-cli is retired and unavailable");
           }else{
             const base=store.checkout(args[3]===undefined?0:revision(args[3]));
             if(!base)throw new Error("Native store not initialized");
@@ -418,12 +416,9 @@ try {
     const program=compileNative(readRegisteredNativeSource(input).replace(/^import\s+std\/[^\n]*\n?/gm,""),args.length?{schema:nativeGraphSchema}:undefined);
     result=args.length?exportNativeProgramGraph(program):program;
   } else if(command==="native-source-translation"&&[1,2].includes(args.length)){
-    const {nativeSourceTranslationWithKnowledge}=await import("./native-source-knowledge.mjs");
-    const source=readFileSync(input,"utf8"),options=json(args[0]);
-    result=nativeSourceTranslationWithKnowledge(source,options,args.length===2?json(args[1]):undefined);
+    throw new Error("E_MODULE_REMOVED: native-source-knowledge is retired and unavailable");
   } else if(command==="native-source-knowledge"&&args.length===0){
-    const {nativeSourceKnowledgeRequest}=await import("./native-source-knowledge.mjs");
-    result=nativeSourceKnowledgeRequest(input?json(input):{});
+    throw new Error("E_MODULE_REMOVED: native-source-knowledge is retired and unavailable");
   } else if(command==="native-source-switch"&&args.length===2){
     const {switchNativeSourceView}=await import("./native-source-view.mjs");
     result=switchNativeSourceView(readFileSync(input,"utf8"),json(args[0]),json(args[1]));
