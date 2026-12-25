@@ -183,16 +183,10 @@ fn ib_row_alloc(s:ints,t:int,w1:int,w2:int,w3:int,w4:int) -> ints =
 fn ib_rap(s:ints,v:int,t:int,w1:int,w2:int) -> ints = (ib_row_alloc((ib_vp(s,v,2)),t,w1,w2,0,0));
 fn ib_rapk(s:ints,v:int,k:int,t:int,w1:int,w2:int) -> ints = (ib_row_alloc((ib_vp(s,v,k)),t,w1,w2,0,0));
 fn ib_rap3w(s:ints,v:int,t:int,w1:int,w2:int,w3:int) -> ints = ib_row_alloc(ib_vp(s,v,3),t,w1,w2,w3,0);
-// Decimal literal -> 8 little-endian bytes at row+3..row+10 (no / or %)
-fn ib_q256(v:int) -> int =
-  let q3=v>=2048 ? 8 : 0,r3=v-256*q3,
-      q2=r3>=1024 ? 4 : 0,r2=r3-256*q2,
-      q1=r2>=512 ? 2 : 0,r1=r2-256*q1,
-      q0=r1>=256 ? 1 : 0 in q3+q2+q1+q0;
-
+// Decimal literal -> 8 little-endian bytes at row+3..row+10 (native & and >>)
 fn ib_dec_carry(s:ints,k:int,base:int) -> ints =
-  let v=10*ib_g(s,base+k)+ib_g(s,24),q=ib_q256(v) in
-  ib_set2(s,base+k,v-256*q,24,q);
+  let v=10*ib_g(s,base+k)+ib_g(s,24) in
+  ib_set2(s,base+k,v&255,24,v>>8);
 
 fn ib_dec_digit(s:ints,i:int,src:ints,start:int) -> ints =
   let d=ints_get(src,start+i,48)-48,base=ib_g(s,25) in
@@ -299,8 +293,8 @@ fn ib_emit_u16m(s:ints) -> ints =
   ib_s2((ib_row_alloc(s,2,0,0,0,0)),oc+3,255,255);
 
 fn ib_emit_u12(s:ints,v:int) -> ints =
-  let q=ib_q256(v),r=v-256*q,oc=ib_g(s,8) in
-  ib_s2((ib_row_alloc(s,2,0,0,0,0)),oc+3,r,q);
+  let oc=ib_g(s,8) in
+  ib_s2((ib_row_alloc(s,2,0,0,0,0)),oc+3,v&255,v>>8);
 
 fn ib_ints_is_zero(s:ints,r:int) -> bool =
   let o=ib_g(s,8)-11 in

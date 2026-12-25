@@ -37,21 +37,8 @@ fn el_b3(s:ints,a:int,b:int,c:int) -> ints = let p=el_g(s,4) in ints_set(ints_se
 fn el_b4(s:ints,a:int,b:int,c:int,d:int) -> ints = let p=el_g(s,4) in ints_set(ints_set(ints_set(ints_set(ints_set(s,64+p,a),65+p,b),66+p,c),67+p,d),4,p+4);
 fn el_b5(s:ints,a:int,b:int,c:int,d:int,e:int) -> ints = let p=el_g(s,4) in ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,64+p,a),65+p,b),66+p,c),67+p,d),68+p,e),4,p+5);
 
-fn el_q4(r:int,s:int) -> int =
- let a=r>=2048*s?8:0,r1=r-256*s*a,
-     b=r1>=1024*s?4:0,r2=r1-256*s*b,
-     c=r2>=512*s?2:0,r3=r2-256*s*c,
-     d=r3>=256*s?1:0 in
- a+b+c+d;
-
-fn el_w32_b(s:ints,pos:int,u:int,b3:int) -> ints =
- let n5=el_q4(u,4096),r5=u-1048576*n5,
-     n4=el_q4(r5,256),r4=r5-65536*n4,
-     n3=el_q4(r4,16),r3=r4-4096*n3,
-     n2=el_q4(r3,1) in
- ints_set(ints_set(ints_set(ints_set(s,64+pos,r3-256*n2),65+pos,16*n3+n2),66+pos,16*n5+n4),67+pos,b3);
 fn el_w32_at(s:ints,pos:int,v:int) -> ints =
- v<0?el_w32_b(s,pos,v+16777216,255):el_w32_b(s,pos,v,0);
+ ints_set(ints_set(ints_set(ints_set(s,64+pos,v&255),65+pos,(v>>8)&255),66+pos,(v>>16)&255),67+pos,(v>>24)&255);
 
 fn el_u32(s:ints,v:int) -> ints = let p=el_g(s,4) in ints_set(el_w32_at(s,p,v),4,p+4);
 fn el_rel(s:ints,lbl:int) -> ints =
@@ -127,8 +114,6 @@ fn el_region_one_b(s:ints,i:int,hdr:int) -> ints =
 
 fn el_region_one(s:ints,i:int,hdr:int) -> ints =
  el_region_one_b(el_u32(el_b4(el_rel(el_b5(el_u32(el_b4(s,72,139,132,36),i*8),72,57,200,15,135),1),72,137,132,36),hdr+i*16),i,hdr);
-
-fn el_bit4(m:int,i:int) -> int = (m >> i) & 1;
 
 fn el_bit(m:int,i:int) -> int = (m >> i) & 1;
 fn el_scalar_one(s:ints,i:int,g:ints) -> ints =

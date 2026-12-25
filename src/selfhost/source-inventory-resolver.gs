@@ -6,7 +6,7 @@ fn dc_type(t:int) -> int = t==4 ? 3 : (t>=1&&t<=2)||(t>=5&&t<=6) ? t : 0;
 fn dc_form(g:ints,p:int,k:int) -> int =
  let w=dc_g(g,p+9+(k<6?k:k<12?k-6:k<18?k-12:k-18)),
      sh=k<6?0:k<12?3:k<18?6:9 in
- w<0?0:dc_type(u32_and(u32_shr(w,sh),7));
+ w<0?0:dc_type((w>>sh)&7);
 fn dc_typeof(s:ints,n:int) -> int = n>0&&n<=dc_g(s,4) ? dc_g(s,(2057+26*(n-1))+1) : 0;
 fn dc_zero(s:ints,i:int) -> ints = dc_set2(dc_set2(s,i,0,i+262144,0),i+524288,0,i+786432,0);
 fn dc_find_step(old:int,i:int,s:ints,g:ints,id:int) -> int =
@@ -109,9 +109,8 @@ fn dc_row_go(s:ints,g:ints,p:int,row:int,loc:int,t:int,op:int,n:int) -> ints =
 fn dc_row(s:ints,j:int,g:ints,p:int) -> ints = dc_g(s,5)!=1?s:
  let row=p+15+11*j,t=dc_g(g,row) in
  dc_row_go(s,g,p,row,j+1,t,(t==1 ? 1 : t==2||t==17||t==18||t==40 ? 2 : t==19 ? 3 : t==61 ? 4 : t==16 ? 5 : t==25 ? 6 : t==26 ? 7 : t==23 ? 8 : t==27 ? 22 : t>=47&&t<=48 ? t-24 : (t>=28&&t<=30)||t==41||(t>=44&&t<=46) ? t : t==31||t==32 ? t+5 : t>=35&&t<=39 ? t-4 : t==42||t==43 ? 42 : t>=3&&t<=6||t>=13&&t<=15 ? t+6 : t>=7&&t<=10 ? t+8 : t>=11&&t<=12 ? t+2 : 0),dc_g(s,4)+1);
-fn dc_dup(a:int,k:int,g:ints,p:int,id:int) -> int = (k+1)==id ? 1 : a;
 fn dc_signature(s:ints,k:int,g:ints,p:int,at:int) -> ints = dc_g(s,5)!=1?s:let id=(k+1),ty=dc_form(g,p,k) in
- id<1||id>20||ty==0||iterate(dc_dup,k,0,g,p,id)!=0?dc_bad(s):dc_set2(s,at+4+k,id,at+24+k,ty);
+ id<1||id>20||ty==0?dc_bad(s):dc_set2(s,at+4+k,id,at+24+k,ty);
 fn dc_close(s:ints,q:int,p:int,g:ints) -> ints = dc_g(s,5)!=1?s:
  let n=dc_g(s,3),top=dc_g(s,880000+dc_g(g,p+6)),rt=dc_type(dc_g(g,p+8)),at=920000+44*n,a=dc_g(g,p+7) in
  top<1||rt!=dc_typeof(s,top)?dc_bad(s):
