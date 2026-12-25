@@ -161,6 +161,28 @@ test('4088/4089 B multi-chunk text_concat chain succeeds under 64 KiB arena', ()
   assert.equal(over4kRes.out.readBigInt64LE(0), 1889n);
 });
 
+test('S1 string pool supports >32 KiB literals up to 131072 B and rejects 131073 B fail-closed', () => {
+  // S1 stores raw string literals in s[917504..1048575] (131072 B) with cursor at s[917503].
+  // Verify >32 KiB (40000 B) and exact 131072 B pass, while 131073 B fails closed in compiler.
+  const mid = compileAndRun(`fn main() -> int = text_len("${'x'.repeat(40000)}");`);
+  assert.equal(mid.out.readBigInt64LE(0), 40000n);
+
+  const exact = compileAndRun(`fn main() -> int = text_len("${'a'.repeat(65536)}${'b'.repeat(0)}");`);
+  assert.equal(exact.out.readBigInt64LE(0), 65536n);
+
+  const fullPool = compileAndRun(
+    `fn main() -> int = text_len("${'a'.repeat(65536)}") + text_len("${'b'.repeat(65536)}");`
+  );
+  assert.equal(fullPool.out.readBigInt64LE(0), 131072n);
+
+  assert.throws(
+    () => compileAndRun(
+      `fn main() -> int = text_len("${'a'.repeat(65536)}") + text_len("${'b'.repeat(65537)}");`
+    ),
+    (err) => err && err.status !== 0,
+  );
+});
+
 test('all 4 previously failing unicode.gs text functions compile cleanly', () => {
   const dir = mkdtempSync(join(tmpdir(), 'gs-unicode-4-'));
   try {

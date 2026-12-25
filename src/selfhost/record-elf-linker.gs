@@ -32,10 +32,10 @@
 
 fn el_g(a:ints,i:int) -> int = ints_get(a,i,0);
 fn el_b1(s:ints,a:int) -> ints = let p=el_g(s,4) in ints_set(ints_set(s,64+p,a),4,p+1);
-fn el_b2(s:ints,a:int,b:int) -> ints = let p=el_g(s,4) in ints_set(ints_set(ints_set(s,64+p,a),65+p,b),4,p+2);
-fn el_b3(s:ints,a:int,b:int,c:int) -> ints = let p=el_g(s,4) in ints_set(ints_set(ints_set(ints_set(s,64+p,a),65+p,b),66+p,c),4,p+3);
-fn el_b4(s:ints,a:int,b:int,c:int,d:int) -> ints = let p=el_g(s,4) in ints_set(ints_set(ints_set(ints_set(ints_set(s,64+p,a),65+p,b),66+p,c),67+p,d),4,p+4);
-fn el_b5(s:ints,a:int,b:int,c:int,d:int,e:int) -> ints = let p=el_g(s,4) in ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,64+p,a),65+p,b),66+p,c),67+p,d),68+p,e),4,p+5);
+fn el_b2(s:ints,a:int,b:int) -> ints = el_b1(el_b1(s,a),b);
+fn el_b3(s:ints,a:int,b:int,c:int) -> ints = el_b1(el_b2(s,a,b),c);
+fn el_b4(s:ints,a:int,b:int,c:int,d:int) -> ints = el_b2(el_b2(s,a,b),c,d);
+fn el_b5(s:ints,a:int,b:int,c:int,d:int,e:int) -> ints = el_b1(el_b4(s,a,b,c,d),e);
 
 fn el_w32_at(s:ints,pos:int,v:int) -> ints =
  ints_set(ints_set(ints_set(ints_set(s,64+pos,v&255),65+pos,(v>>8)&255),66+pos,(v>>16)&255),67+pos,(v>>24)&255);
@@ -154,9 +154,10 @@ fn el_emit_mid3(s:ints,resSca:int) -> ints =
  el_exit(el_mark(el_exit(el_mark(el_exit(el_mark(el_exit(el_transfer(resSca==1?el_u32(el_b4(el_b4(s,72,137,4,36),72,137,230,186),8):el_b3(el_b3(s,76,137,238),76,137,242),1,resSca==1?0:1),0),0),2),1),3),2),4);
 
 
+fn el_b3_3(s:ints,b:int) -> ints = el_b3(el_b3(el_b3(s,77,b,244),77,b,244),77,b,244);
 fn el_emit_mid(s:ints,hdr:int,zo:int,resSca:int) -> ints =
- let s8=el_map(zo==0&&resSca==0?el_b3(el_b3(el_b3(s,77,1,244),77,1,244),77,1,244):s),
-     s9=zo==0&&resSca==0?el_b3(el_b3(el_b3(s8,77,41,244),77,41,244),77,41,244):s8 in
+ let s8=el_map(zo==0&&resSca==0?el_b3_3(s,1):s),
+     s9=zo==0&&resSca==0?el_b3_3(s8,41):s8 in
  (el_emit_mid3(el_rel(el_b5(el_b4(el_b3(el_rel(el_b1(el_u32(el_b5(el_b5(el_b5(el_b5(el_b4(el_b3(el_transfer((zo==1?el_b4(el_b4(el_b4(s9,76,137,238,76),1,246,76,137),226,76,41,242):
                     el_b3(el_b3(s9,76,137,238),76,137,226)),0,1),83,65,84),65,85,65,86),76,137,239,76,137),230,72,133,246,117),5,190,0,0,1),0,72,141,148,36),hdr+32),232),3),65,94,65),93,65,92,91),72,133,210,15,133),1),resSca));
 fn el_emit_tail3(s:ints,koff:int,tot:int) -> ints =

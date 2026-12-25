@@ -43,7 +43,7 @@ fn ib_builtin(src:ints,p:int,l:int) -> int =
     (l==3 ? 15 : l==7&&ib_c(src,p+3)==95 ? (let t=ib_p3(src,p+4) in t==1815276?16:t==1913575?17:1) : 1) : 1;
 fn ib_tok(s:ints,k:int,p:int,l:int) -> ints =
   let tc=ib_g(s,2),at=520000+3*tc in
-  ib_g(s,0)!=1||tc>=176000 ? ib_fail(s) :
+  ib_g(s,0)!=1||tc>=131000 ? ib_fail(s) :
   ints_set(ib_s3(s,at,k,p,l),2,tc+1);
 
 fn ib_tok0(s:ints,k:int,p:int,l:int) -> ints = ib_tok(ints_set(s,4,0),k,p,l);
@@ -370,9 +370,9 @@ fn ib_copy_lit(s:ints,k:int,src:ints,sp:int,dp:int) -> ints =
   ints_set(s,dp+k,ints_get(src,sp+k,0));
 
 fn ib_emit_text(s:ints,src:ints,tp:int,tl:int) -> ints =
-  let raw_len=tl>=2 ? tl-2 : 0, lcur=ib_g(s,479999) in
-  lcur<0||lcur+raw_len>32768 ? ib_fail(s) :
-  (ib_row_alloc((ints_set(iterate(ib_copy_lit,raw_len,s,src,tp+1,480000+lcur),479999,lcur+raw_len)),40,lcur,raw_len,0,0));
+  let raw_len=tl>=2 ? tl-2 : 0, lcur=ib_g(s,917503) in
+  lcur<0||lcur+raw_len>131072 ? ib_fail(s) :
+  (ib_row_alloc((ints_set(iterate(ib_copy_lit,raw_len,s,src,tp+1,917504+lcur),917503,lcur+raw_len)),40,lcur,raw_len,0,0));
 
 fn ib_pfx_17_go(s:ints,ti:int,osp:int,at:int,base:int) -> ints =
   ti+1>=ib_g(s,12)||ib_tk(s,ti+1,0)!=20 ? ib_fail(s) :
@@ -471,14 +471,14 @@ fn ib_compile_fn(s:ints,q:int,src:ints) -> ints =
   hdr+15>315000||ar<0||ar>20||b0<=0||b1<b0 ? ib_fail(s) :
   ib_compile_fn_run(s,src,fi,fb,hdr,ar,b0,b1);
 fn ib_copy_pool_out(s:ints,k:int,oc:int) -> ints =
-  ints_set(s,oc+k,ib_g(s,480000+k));
+  ints_set(s,oc+k,ib_g(s,917504+k));
 
 fn ib_finish(s:ints) -> ints =
   ib_g(s,0)!=1 ? s :
   let qc=ib_g(s,6),tr=ib_g(s,9),oc=ib_g(s,8),ln=oc-2048,
-      pl=ib_g(s,479999),tot=ln+pl,
+      pl=ib_g(s,917503),tot=ln+pl,
       tfi=ib_g(s,21),esym=ib_g(s,380000+48*tfi+7) in
-  qc<1||tr<1||tr>28200||pl<0||pl>32768||8+15*qc+11*tr!=ln||oc+pl>340000 ? ib_fail(s) :
+  qc<1||tr<1||tr>28200||pl<0||pl>131072||8+15*qc+11*tr!=ln||oc+pl>340000 ? ib_fail(s) :
   let s1=iterate(ib_copy_pool_out,pl,s,oc) in
   ints_set(ib_s4(ib_s4(s1,2048,61423,1,qc,tr),2052,esym,tot,ib_g(s,5)+2,pl),1,tot);
 
@@ -495,4 +495,4 @@ fn ib_lex_finish(s0:ints,src:ints,n:int,ordinal:int) -> ints =
 
 fn gs_source_inventory_build(s:ints,src:ints,n:int,ordinal:int) -> ints =
   ints_len(s)!=1048576||n<1||n>ints_len(src)||n>262144 ? ints_set(s,0,0) :
-  ib_lex_finish(iterate(ib_lex_byte,n,ints_set(ib_st(ib_set2(ib_set2(s,0,1,2,0),4,0,5,0),0),479999,0),src),src,n,ordinal);
+  ib_lex_finish(iterate(ib_lex_byte,n,ints_set(ib_st(ib_set2(ib_set2(s,0,1,2,0),4,0,5,0),0),917503,0),src),src,n,ordinal);

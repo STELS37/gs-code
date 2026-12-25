@@ -4,8 +4,7 @@ fn dc_g(g:ints,i:int) -> int = ints_get(g,i,-1);
 fn dc_bad(s:ints) -> ints = ints_set(s,5,0);
 fn dc_type(t:int) -> int = t==4 ? 3 : (t>=1&&t<=2)||(t>=5&&t<=6) ? t : 0;
 fn dc_form(g:ints,p:int,k:int) -> int =
- let w=dc_g(g,p+9+(k<6?k:k<12?k-6:k<18?k-12:k-18)),
-     sh=k<6?0:k<12?3:k<18?6:9 in
+ let w=dc_g(g,p+9+(k%6)),sh=3*(k/6) in
  w<0?0:dc_type((w>>sh)&7);
 fn dc_typeof(s:ints,n:int) -> int = n>0&&n<=dc_g(s,4) ? dc_g(s,(2057+26*(n-1))+1) : 0;
 fn dc_zero(s:ints,i:int) -> ints = dc_set2(dc_set2(s,i,0,i+262144,0),i+524288,0,i+786432,0);
@@ -122,7 +121,7 @@ fn dc_one(s:ints,q:int,g:ints) -> ints = dc_g(s,5)!=1||dc_g(s,971024+q)==1?s:
 fn dc_pass(s:ints,k:int,g:ints) -> ints = let n=dc_g(g,2) in dc_g(s,5)!=1||dc_g(s,3)==n?s:iterate(dc_one,n,s,g);
 fn dc_copy(s:ints,i:int,to:int) -> ints = ints_set(s,to+i,dc_g(s,920000+i));
 fn dc_region_count(acc:int,k:int,g:ints,p:int) -> int = let t=dc_form(g,p,k) in t==3 ? (acc<8?acc+1:9) : t!=0?acc:9;
-fn dc_reg_mask(a:int,k:int,g:ints,p:int) -> int = dc_form(g,p,k)==3 ? a+(k==0?1:k==1?2:k==2?4:k==3?8:k==4?16:k==5?32:k==6?64:128) : a;
+fn dc_reg_mask(a:int,k:int,g:ints,p:int) -> int = dc_form(g,p,k)==3 ? a+(1<<k) : a;
 fn dc_copy_pool(s:ints,i:int,g:ints,from:int,to:int) -> ints = ints_set(s,to+i,dc_g(g,from+i));
 fn dc_pub_mode(s:ints,g:ints,p:int,a:int,regions:int,nreg:int) -> int =
  let rt=dc_type(dc_g(g,p+8)),f0=dc_form(g,p,0),rop=dc_g(s,(2057+26*((dc_g(s,880000+dc_g(g,p+6)))-1))) in
@@ -151,6 +150,6 @@ fn gs_source_inventory_typed(s:ints,g:ints,owner:int,loanA:int,loanB:int,loanC:i
  let f=dc_g(g,2),n=dc_g(g,3),pl=dc_g(g,7) in
  ints_len(s)!=1048576||ints_len(g)<34||ints_len(g)>393216||
  dc_g(g,0)!=61423||dc_g(g,1)!=1||dc_g(g,5)!=ints_len(g)||dc_g(g,6)<1||
- pl<0||pl>32768||f<1||f>1024||n<1||n>28500||8+15*f+11*n+pl!=ints_len(g)?
+ pl<0||pl>131072||f<1||f>1024||n<1||n>28500||8+15*f+11*n+pl!=ints_len(g)?
  ints_set(s,0,0):
  dc_schedule(iterate(dc_index,f,dc_set2(iterate(dc_zero,262144,s),2,8,5,1),g),g,owner,loanA,loanB,loanC,loanD,loanE,loanF,loanG);
