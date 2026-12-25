@@ -22,7 +22,7 @@ extern void gs_hex_encode(const u8 *src, u64 len, u8 *dst);
 #define MAX_FILE      (1024 * 1024)
 #define MAX_FNS       1024
 #define MAX_NAME      96
-#define MAX_DEPS      32
+#define MAX_DEPS      256
 
 struct linux_stat_x86_64 { u8 raw[144]; };
 
