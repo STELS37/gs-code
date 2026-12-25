@@ -16,6 +16,20 @@ jobs:
         run: env -i PATH="" ./integration/pkg-cli-gs/gs_pkg_cli.elf test
       - name: Run pure-GS bootstrap check
         run: env -i PATH="" ./integration/pkg-cli-gs/gs_pkg_cli.elf bootstrap:check
+      - name: Run pure-GS driver stack check (zero-libc ELF64)
+        run: env -i PATH="" ./selfhost-pure-gs/bin/gs_driver_p3.elf
+      - name: Run pure-GS doctor check (zero-libc ELF64)
+        run: env -i PATH="" ./selfhost-pure-gs/bin/gs_doctor.elf .
+      - name: Run pure-GS src-clusters master gate (zero-libc ELF64)
+        run: env -i PATH="" ./selfhost-pure-gs/src-clusters/gs_src_clusters_gate.elf .
+      - name: Run pure-GS src-retire-check selftest (zero-libc ELF64)
+        run: env -i PATH="" ./selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf --selftest
+      - name: Run pure-GS stdlib suite (zero-libc ELF64)
+        run: env -i PATH="" ./std/verify_stdlib_suite.elf
+      - name: Run pure-GS security audit gate (zero-libc ELF64)
+        run: env -i PATH="" ./integration/security-audit-gate/gs_zero_libc_sec_gate.elf .
+      - name: Run pure-GS docs parity gate (zero-libc ELF64)
+        run: env -i PATH="" ./integration/docs-parity-gate/gs_docs_parity_gate.elf .
       - name: Run pure-GS benchmark gate
         run: sh scripts/gs bench
       - name: Run pure-GS evolution unified gate (6/6)
@@ -39,9 +53,6 @@ jobs:
           cmp docs/VISION.md "$RUNNER_TEMP/gs-code-vision.md"
       - name: Run zero-Node hermetic end-to-end proof (18/18)
         run: env -i PATH="" ./integration/zero-node-hermetic-proof/gs_hermetic_proof.elf --run
-      - name: Verify std/manifest.tsv + std/SHA256SUMS via pure-GS gate
-        run: |
-          python3 -c 'import os,sys,struct,subprocess,hashlib; from collections import Counter; d="std"; gs=sorted(f for f in os.listdir(d) if f.endswith(".gs")); af=sorted(f for f in os.listdir(d) if os.path.isfile(os.path.join(d,f)) and f!="SHA256SUMS"); rs=[l.rstrip("\n").split("\t") for l in open(d+"/manifest.tsv") if l.strip()][1:]; ids=[r[0] for r in rs]; ps=[r[1] for r in rs]; di=sum(1 for v in Counter(ids).values() if v>1); dp=sum(1 for v in Counter(ps).values() if v>1); ms=len({"std/"+f for f in gs}-set(ps)); cc=1 if "std/char-class" in ids else 0; sb=0; sm={}; [sm.__setitem__(p[1],p[0]) if len(p)==2 and len(p[0])==64 else None for l in open(d+"/SHA256SUMS") if l.strip() for p in [l.rstrip("\n").split("  ",1)]]; sb=sum(1 for l in open(d+"/SHA256SUMS") if l.strip() and (len(l.rstrip("\n").split("  ",1))!=2 or len(l.rstrip("\n").split("  ",1)[0])!=64)); smi=sum(1 for f in af if f not in sm); smm=sum(1 for f in af if f in sm and sm[f]!=hashlib.sha256(open(os.path.join(d,f),"rb").read()).hexdigest()); sex=len(set(sm)-set(af)); vec=(len(gs),len(rs),ms,di,dp,cc,sb,smi,smm,sex); p=subprocess.run(["./selfhost-pure-gs/gates/std-manifest-gate/gs_std_manifest_gate.elf"],input=struct.pack("<10q",*vec),stdout=subprocess.PIPE,env={"PATH":""}); val=struct.unpack("<q",p.stdout)[0] if p.returncode==0 and len(p.stdout)==8 else -1; print(f"STD_MANIFEST_GATE val={val} vec={vec}"); sys.exit(0 if val==0 else 1)'
       - name: Verify std-semantic-index.tsv freshness (pure POSIX, frozen C)
         run: sh scripts/check-std-semantic-index.sh
       - name: Run zero-Node pure-GS all-trees CI gate

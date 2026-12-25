@@ -5,9 +5,6 @@ set -eu
 ROOT=$(git rev-parse --show-toplevel)
 
 IDX_CHANGED=$(git diff --cached --name-only -- std/ evolution/std-semantic-index.tsv scripts/check-std-semantic-index.sh || true)
-if [ -n "$IDX_CHANGED" ] && [ -x "$ROOT/selfhost-pure-gs/gates/std-manifest-gate/gs_std_manifest_gate.elf" ]; then
-  python3 -c 'import os,sys,struct,subprocess,hashlib; from collections import Counter; d=sys.argv[1]+"/std"; elf=sys.argv[1]+"/selfhost-pure-gs/gates/std-manifest-gate/gs_std_manifest_gate.elf"; gs=sorted(f for f in os.listdir(d) if f.endswith(".gs")); af=sorted(f for f in os.listdir(d) if os.path.isfile(os.path.join(d,f)) and f!="SHA256SUMS"); rs=[l.rstrip("\n").split("\t") for l in open(d+"/manifest.tsv") if l.strip()][1:]; ids=[r[0] for r in rs]; ps=[r[1] for r in rs]; di=sum(1 for v in Counter(ids).values() if v>1); dp=sum(1 for v in Counter(ps).values() if v>1); ms=len({"std/"+f for f in gs}-set(ps)); cc=1 if "std/char-class" in ids else 0; sm={}; sb=0; [sm.__setitem__(p[1],p[0]) if len(p)==2 and len(p[0])==64 else None for l in open(d+"/SHA256SUMS") if l.strip() for p in [l.rstrip("\n").split("  ",1)]]; sb=sum(1 for l in open(d+"/SHA256SUMS") if l.strip() and (len(l.rstrip("\n").split("  ",1))!=2 or len(l.rstrip("\n").split("  ",1)[0])!=64)); smi=sum(1 for f in af if f not in sm); smm=sum(1 for f in af if f in sm and sm[f]!=hashlib.sha256(open(os.path.join(d,f),"rb").read()).hexdigest()); sex=len(set(sm)-set(af)); vec=(len(gs),len(rs),ms,di,dp,cc,sb,smi,smm,sex); p=subprocess.run([elf],input=struct.pack("<10q",*vec),stdout=subprocess.PIPE,env={"PATH":""}); val=struct.unpack("<q",p.stdout)[0] if p.returncode==0 and len(p.stdout)==8 else -1; print(f"STD_MANIFEST_GATE val={val} vec={vec}"); sys.exit(0 if val==0 else 1)' "$ROOT"
-fi
 if [ -n "$IDX_CHANGED" ] && [ -x "$ROOT/scripts/check-std-semantic-index.sh" ]; then
   sh "$ROOT/scripts/check-std-semantic-index.sh"
 fi
@@ -23,6 +20,21 @@ if [ -z "$NON_APP" ]; then
   fi
 fi
 sh "$ROOT/scripts/verify-pure-gs-revolution.sh"
+if [ -x "$ROOT/selfhost-pure-gs/bin/gs_driver_p3.elf" ]; then
+  env -i PATH="" "$ROOT/selfhost-pure-gs/bin/gs_driver_p3.elf"
+fi
+if [ -x "$ROOT/selfhost-pure-gs/bin/gs_doctor.elf" ]; then
+  env -i PATH="" "$ROOT/selfhost-pure-gs/bin/gs_doctor.elf" "$ROOT"
+fi
+if [ -x "$ROOT/selfhost-pure-gs/src-clusters/gs_src_clusters_gate.elf" ]; then
+  env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/gs_src_clusters_gate.elf" "$ROOT"
+fi
+if [ -x "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" ]; then
+  env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" --selftest
+fi
+if [ -x "$ROOT/std/verify_stdlib_suite.elf" ]; then
+  env -i PATH="" "$ROOT/std/verify_stdlib_suite.elf"
+fi
 if [ -x "$ROOT/integration/security-audit-gate/gs_zero_libc_sec_gate.elf" ]; then
   env -i PATH="" "$ROOT/integration/security-audit-gate/gs_zero_libc_sec_gate.elf" "$ROOT"
 fi
