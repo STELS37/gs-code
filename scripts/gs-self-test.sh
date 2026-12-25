@@ -804,5 +804,17 @@ assert_bin "cuelw41_1926" "$CUEL_W41_ELF" 1926 5 6 2 0 8 1 0 0 0 0 0 0 59 532 0 
 assert_bin "cuelw41_1927" "$CUEL_W41_ELF" 1927 5 6 2 0 8 0 0 1 0 0 0 0 59 532 0 0
 assert_bin "cuelw41_1928" "$CUEL_W41_ELF" 1928 5 6 2 0 8 0 0 0 0 0 0 0 58 532 0 0
 
+# 59. gs_coreutils_elim_w42.elf (16q: 9 tests, 0 + 1941..1948; 60-ELF / 550-test milestone)
+CUEL_W42_ELF="$BIN_DIR/gs_coreutils_elim_w42.elf"
+assert_bin "cuelw42_pass" "$CUEL_W42_ELF" 0    5 6 2 0 8 0 0 0 0 0 0 0 60 541 0 0
+assert_bin "cuelw42_1941" "$CUEL_W42_ELF" 1941 6 6 2 0 8 0 0 0 0 0 0 0 60 541 0 0
+assert_bin "cuelw42_1942" "$CUEL_W42_ELF" 1942 5 7 2 0 8 0 0 0 0 0 0 0 60 541 0 0
+assert_bin "cuelw42_1943" "$CUEL_W42_ELF" 1943 5 6 3 0 8 0 0 0 0 0 0 0 60 541 0 0
+assert_bin "cuelw42_1944" "$CUEL_W42_ELF" 1944 5 6 2 1 8 0 0 0 0 0 0 0 60 541 0 0
+assert_bin "cuelw42_1945" "$CUEL_W42_ELF" 1945 5 6 2 0 7 0 0 0 0 0 0 0 60 541 0 0
+assert_bin "cuelw42_1946" "$CUEL_W42_ELF" 1946 5 6 2 0 8 1 0 0 0 0 0 0 60 541 0 0
+assert_bin "cuelw42_1947" "$CUEL_W42_ELF" 1947 5 6 2 0 8 0 0 1 0 0 0 0 60 541 0 0
+assert_bin "cuelw42_1948" "$CUEL_W42_ELF" 1948 5 6 2 0 8 0 0 0 0 0 0 0 59 541 0 0
+
 printf 'GS_NATIVE_SELF_TEST=%s/%s_PASS (fail=%s)\n' "$PASS" "$((PASS + FAIL))" "$FAIL"
 [ "$FAIL" = "0" ] || exit 1
