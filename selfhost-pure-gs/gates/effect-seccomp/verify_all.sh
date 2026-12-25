@@ -1,5 +1,6 @@
 #!/bin/sh
-# Unified pure-GS Pillar 1 suite gate: effect plan + seccomp-BPF emitter + native CLI ABI + profile bridge + golden corpus.
+# Unified pure-GS Pillar 1 suite gate:
+# effect plan + seccomp-BPF emitter + native CLI ABI + profile bridge + golden corpus + frame-envelope binding policies.
 # Zero C files, zero-libc ELF64, DET=true, env -i PATH="".
 set -eu
 
@@ -19,6 +20,9 @@ BRIDGE_ELF="$GATE_DIR/cli_profile_bridge.elf"
 GOLDEN_SRC="$GATE_DIR/golden_bpf_corpus.gs"
 GOLDEN_ELF="$GATE_DIR/golden_bpf_corpus.elf"
 GOLDEN_TSV="$GATE_DIR/golden_manifest.tsv"
+BPOL_SRC="$GATE_DIR/binding_seccomp_policy.gs"
+BPOL_ELF="$GATE_DIR/binding_seccomp_policy.elf"
+BPOL_TSV="$GATE_DIR/binding_policies.tsv"
 CLI_ELF="$GATE_DIR/native_cli_abi_plan.elf"
 EMIT_ELF="$GATE_DIR/seccomp_bpf_emit.elf"
 FIX_BPF="$GATE_DIR/effect_kernel.bpf"
@@ -38,16 +42,18 @@ check_zero_libc() {
   }
 }
 
-# 2. Build cli_profile_bridge.elf and golden_bpf_corpus.elf twice (DET=true, zero-libc)
-sh "$BUILD" "$BRIDGE_SRC" "$BRIDGE_ELF" --ordinal -1 --regions 1 --scalars 0 --geo 8,0,0,0,0,0,0,0 --region-result >/dev/null
-sh "$BUILD" "$BRIDGE_SRC" "$WORK/bridge2.elf" --ordinal -1 --regions 1 --scalars 0 --geo 8,0,0,0,0,0,0,0 --region-result >/dev/null
-cmp -s "$BRIDGE_ELF" "$WORK/bridge2.elf" || { echo "FAIL: non-deterministic bridge ELF build" >&2; exit 1; }
-check_zero_libc "$BRIDGE_ELF"
+build_det() {
+  _src="$1"; _elf="$2"; _geo="$3"; _tmp="$WORK/$(basename "$_elf").b2"
+  sh "$BUILD" "$_src" "$_elf" --ordinal -1 --regions 1 --scalars 0 --geo "$_geo" --region-result >/dev/null
+  sh "$BUILD" "$_src" "$_tmp" --ordinal -1 --regions 1 --scalars 0 --geo "$_geo" --region-result >/dev/null
+  cmp -s "$_elf" "$_tmp" || { echo "FAIL: non-deterministic ELF build: $_elf" >&2; exit 1; }
+  check_zero_libc "$_elf"
+}
 
-sh "$BUILD" "$GOLDEN_SRC" "$GOLDEN_ELF" --ordinal -1 --regions 1 --scalars 0 --geo 16,0,0,0,0,0,0,0 --region-result >/dev/null
-sh "$BUILD" "$GOLDEN_SRC" "$WORK/golden2.elf" --ordinal -1 --regions 1 --scalars 0 --geo 16,0,0,0,0,0,0,0 --region-result >/dev/null
-cmp -s "$GOLDEN_ELF" "$WORK/golden2.elf" || { echo "FAIL: non-deterministic golden ELF build" >&2; exit 1; }
-check_zero_libc "$GOLDEN_ELF"
+# 2. Build bridge, golden verifier, and binding policy ELFs deterministically (zero-libc)
+build_det "$BRIDGE_SRC" "$BRIDGE_ELF" "8,0,0,0,0,0,0,0"
+build_det "$GOLDEN_SRC" "$GOLDEN_ELF" "16,0,0,0,0,0,0,0"
+build_det "$BPOL_SRC"   "$BPOL_ELF"   "16,0,0,0,0,0,0,0"
 
 emit_byte() { printf "\\$(printf '%03o' "$1")"; }
 emit_i32_le() {
@@ -78,7 +84,6 @@ printf "profile\teffect_mask\tinsns\tbytes\tsha256\n" > "$MANIFEST_TMP"
 
 run_bridge_pipeline() {
   _name="$1"; _pid="$2"; _oflags="$3"; _exp_mask="$4"; _exp_insns="$5"; _cli_op="$6"; _cli_a2="$7"; _cli_a3="$8"
-  # Step A: Bridge profile -> (cli_abi_flags, effect_mask, expected_bpf_insns)
   pack_region 8 "$_pid" "$_oflags" > "$WORK/b_in.bin"
   "$ENV_EXEC" "$BRIDGE_ELF" < "$WORK/b_in.bin" > "$WORK/b_out.bin"
   _bh=0; [ "$(wc -c < "$WORK/b_out.bin" | tr -d ' ')" = "40" ] && _bh=8
@@ -87,34 +92,27 @@ run_bridge_pipeline() {
   _binsns="$(read_i32_le "$WORK/b_out.bin" 3 "$_bh")"
   _bbytes="$(read_i32_le "$WORK/b_out.bin" 4 "$_bh")"
   [ "$_bst" = "0" ] && [ "$_bmask" = "$_exp_mask" ] && [ "$_binsns" = "$_exp_insns" ] && [ "$_bbytes" = "$((_exp_insns * 8))" ] || {
-    echo "FAIL bridge=$_name st=$_bst mask=$_bmask/$_exp_mask insns=$_binsns/$_exp_insns" >&2
-    exit 1
+    echo "FAIL bridge=$_name st=$_bst mask=$_bmask/$_exp_mask insns=$_binsns/$_exp_insns" >&2; exit 1;
   }
 
-  # Step B: Validate representative CLI ABI syscall against bridged effect_mask
   pack_region 16 "$_cli_op" "$_bmask" "$_cli_a2" "$_cli_a3" "$_oflags" -100 > "$WORK/c_in.bin"
   "$ENV_EXEC" "$CLI_ELF" < "$WORK/c_in.bin" > "$WORK/c_out.bin"
   _ch=0; [ "$(wc -c < "$WORK/c_out.bin" | tr -d ' ')" = "72" ] && _ch=8
-  _cst="$(read_i32_le "$WORK/c_out.bin" 0 "$_ch")"
-  [ "$_cst" = "0" ] || { echo "FAIL cli_abi=$_name st=$_cst" >&2; exit 1; }
+  [ "$(read_i32_le "$WORK/c_out.bin" 0 "$_ch")" = "0" ] || { echo "FAIL cli_abi=$_name" >&2; exit 1; }
 
-  # Step C: Emit exact seccomp-BPF bytecode for bridged effect_mask
   pack_region 64 "$_bmask" "$_oflags" > "$WORK/e_in.bin"
   "$ENV_EXEC" "$EMIT_ELF" < "$WORK/e_in.bin" > "$WORK/e_out.bin"
   _eh=0; [ "$(wc -c < "$WORK/e_out.bin" | tr -d ' ')" = "264" ] && _eh=8
   _einsns="$(read_i32_le "$WORK/e_out.bin" 0 "$_eh")"
   _ebytes="$(read_i32_le "$WORK/e_out.bin" 1 "$_eh")"
   [ "$_einsns" = "$_exp_insns" ] && [ "$_ebytes" = "$((_exp_insns * 8))" ] || {
-    echo "FAIL emit=$_name insns=$_einsns/$_exp_insns bytes=$_ebytes" >&2
-    exit 1
+    echo "FAIL emit=$_name insns=$_einsns/$_exp_insns bytes=$_ebytes" >&2; exit 1;
   }
 
-  # Step D: Golden corpus check via golden_bpf_corpus.elf
   pack_region 16 "$_pid" "$_einsns" "$_ebytes" > "$WORK/g_in.bin"
   "$ENV_EXEC" "$GOLDEN_ELF" < "$WORK/g_in.bin" > "$WORK/g_out.bin"
   _gh=0; [ "$(wc -c < "$WORK/g_out.bin" | tr -d ' ')" = "72" ] && _gh=8
-  _gst="$(read_i32_le "$WORK/g_out.bin" 0 "$_gh")"
-  [ "$_gst" = "0" ] || { echo "FAIL golden=$_name st=$_gst" >&2; exit 1; }
+  [ "$(read_i32_le "$WORK/g_out.bin" 0 "$_gh")" = "0" ] || { echo "FAIL golden=$_name" >&2; exit 1; }
 
   dd if="$WORK/e_out.bin" of="$WORK/${_name}.bpf" bs=1 skip=$((_eh + 8)) count="$_ebytes" status=none
   _bpf_sha="$(sha256sum "$WORK/${_name}.bpf" | cut -d' ' -f1)"
@@ -132,17 +130,56 @@ run_bridge_pipeline "ro_file_cli" 2 131072 6   14 2 0 32
 run_bridge_pipeline "rw_file_cli" 3 131072 14  15 2 0 32
 run_bridge_pipeline "net_cli"     4 0      194 15 4 3 0
 
-# Verify golden_manifest.tsv matches deterministically if already present, else pin it
 if [ -f "$GOLDEN_TSV" ]; then
-  cmp -s "$MANIFEST_TMP" "$GOLDEN_TSV" || {
-    echo "FAIL: golden_manifest.tsv drift detected!" >&2
-    exit 1
-  }
+  cmp -s "$MANIFEST_TMP" "$GOLDEN_TSV" || { echo "FAIL: golden_manifest.tsv drift detected!" >&2; exit 1; }
 else
   cp "$MANIFEST_TMP" "$GOLDEN_TSV"
 fi
 
-# 4. Fail-closed negatives (bridge + golden edge masks + emit)
+# 4. Pillar 4 frame-envelope binding target policies (http_json, unix_sock, c_ffi, wasm)
+BPOL_TMP="$WORK/binding_policies.tsv"
+printf "target\teffect_mask\tinsns\tbytes\trequires_nofollow\tdenied_mask\tsha256\n" > "$BPOL_TMP"
+
+run_binding_policy() {
+  _tname="$1"; _tid="$2"; _exp_mask="$3"; _exp_insns="$4"; _exp_nf="$5"; _exp_denied="$6"
+  pack_region 16 "$_tid" "$_exp_mask" 0 > "$WORK/bp_in.bin"
+  "$ENV_EXEC" "$BPOL_ELF" < "$WORK/bp_in.bin" > "$WORK/bp_out.bin"
+  _bph=0; [ "$(wc -c < "$WORK/bp_out.bin" | tr -d ' ')" = "72" ] && _bph=8
+  _bst="$(read_i32_le "$WORK/bp_out.bin" 0 "$_bph")"
+  _bmask="$(read_i32_le "$WORK/bp_out.bin" 1 "$_bph")"
+  _binsns="$(read_i32_le "$WORK/bp_out.bin" 2 "$_bph")"
+  _bnf="$(read_i32_le "$WORK/bp_out.bin" 3 "$_bph")"
+  _bden="$(read_i32_le "$WORK/bp_out.bin" 4 "$_bph")"
+  [ "$_bst" = "0" ] && [ "$_bmask" = "$_exp_mask" ] && [ "$_binsns" = "$_exp_insns" ] && [ "$_bnf" = "$_exp_nf" ] && [ "$_bden" = "$_exp_denied" ] || {
+    echo "FAIL bpol=$_tname st=$_bst mask=$_bmask/$_exp_mask insns=$_binsns/$_exp_insns nf=$_bnf/$_exp_nf den=$_bden/$_exp_denied" >&2
+    exit 1
+  }
+
+  pack_region 64 "$_bmask" 0 > "$WORK/be_in.bin"
+  "$ENV_EXEC" "$EMIT_ELF" < "$WORK/be_in.bin" > "$WORK/be_out.bin"
+  _beh=0; [ "$(wc -c < "$WORK/be_out.bin" | tr -d ' ')" = "264" ] && _beh=8
+  _einsns="$(read_i32_le "$WORK/be_out.bin" 0 "$_beh")"
+  _ebytes="$(read_i32_le "$WORK/be_out.bin" 1 "$_beh")"
+  [ "$_einsns" = "$_exp_insns" ] && [ "$_ebytes" = "$((_exp_insns * 8))" ] || {
+    echo "FAIL bpol_emit=$_tname insns=$_einsns/$_exp_insns" >&2; exit 1;
+  }
+  dd if="$WORK/be_out.bin" of="$WORK/bind_${_tname}.bpf" bs=1 skip=$((_beh + 8)) count="$_ebytes" status=none
+  _bsha="$(sha256sum "$WORK/bind_${_tname}.bpf" | cut -d' ' -f1)"
+  printf "%s\t%s\t%s\t%s\t%s\t%s\t%s\n" "$_tname" "$_bmask" "$_einsns" "$_ebytes" "$_bnf" "$_bden" "$_bsha" >> "$BPOL_TMP"
+}
+
+run_binding_policy "http_json" 0 195 16 0 60
+run_binding_policy "unix_sock" 1 67  15 0 188
+run_binding_policy "c_ffi"     2 32  11 0 223
+run_binding_policy "wasm"      3 0   8  0 255
+
+if [ -f "$BPOL_TSV" ]; then
+  cmp -s "$BPOL_TMP" "$BPOL_TSV" || { echo "FAIL: binding_policies.tsv drift detected!" >&2; exit 1; }
+else
+  cp "$BPOL_TMP" "$BPOL_TSV"
+fi
+
+# 5. Fail-closed negatives (bridge + golden edge masks + binding policy escalations)
 run_neg_bridge() {
   _name="$1"; _pid="$2"; _oflags="$3"; _exp_st="$4"
   pack_region 8 "$_pid" "$_oflags" > "$WORK/n_in.bin"
@@ -166,14 +203,27 @@ run_golden_edge() {
   pack_region 16 "$_cid" "$_ui" "$_ub" > "$WORK/ge_in.bin"
   "$ENV_EXEC" "$GOLDEN_ELF" < "$WORK/ge_in.bin" > "$WORK/ge_out.bin"
   _geh=0; [ "$(wc -c < "$WORK/ge_out.bin" | tr -d ' ')" = "72" ] && _geh=8
-  _gest="$(read_i32_le "$WORK/ge_out.bin" 0 "$_geh")"
-  [ "$_gest" = "0" ] || { echo "FAIL golden_edge=$_name emit=$_ui/$_ub st=$_gest" >&2; exit 1; }
+  [ "$(read_i32_le "$WORK/ge_out.bin" 0 "$_geh")" = "0" ] || { echo "FAIL golden_edge=$_name" >&2; exit 1; }
 }
-run_golden_edge "edge_mask_256"       5 256 0
-run_golden_edge "edge_mask_512"       6 512 0
-run_golden_edge "edge_openat_no_nf"   7 4   0
+run_golden_edge "edge_mask_256"     5 256 0
+run_golden_edge "edge_mask_512"     6 512 0
+run_golden_edge "edge_openat_no_nf" 7 4   0
 
-# 5. Refresh SHA256SUMS across entire gate suite (18 files)
+run_neg_bpol() {
+  _name="$1"; _tid="$2"; _req="$3"; _oflags="$4"; _exp_st="$5"
+  pack_region 16 "$_tid" "$_req" "$_oflags" > "$WORK/bn_in.bin"
+  "$ENV_EXEC" "$BPOL_ELF" < "$WORK/bn_in.bin" > "$WORK/bn_out.bin"
+  _bnh=0; [ "$(wc -c < "$WORK/bn_out.bin" | tr -d ' ')" = "72" ] && _bnh=8
+  _bst="$(read_i32_le "$WORK/bn_out.bin" 0 "$_bnh")"
+  [ "$_bst" = "$_exp_st" ] || { echo "FAIL neg_bpol=$_name st=$_bst exp=$_exp_st" >&2; exit 1; }
+}
+run_neg_bpol "bpol_unknown_target" 4 0   0      -501
+run_neg_bpol "bpol_wasm_escalate"  3 64  0      -502
+run_neg_bpol "bpol_cff_escalate"   2 16  0      -502
+run_neg_bpol "bpol_http_fs_no_nf"  0 4   0      -102
+run_neg_bpol "bpol_unix_fs_nf"     1 4   131072 -502
+
+# 6. Refresh SHA256SUMS across entire gate suite (21 files)
 (cd "$GATE_DIR" && sha256sum \
   effect_kernel.gs effect_kernel.elf effect_kernel.bpf \
   effect_seccomp_plan.gs effect_seccomp_plan.elf verify_plan.sh \
@@ -181,10 +231,10 @@ run_golden_edge "edge_openat_no_nf"   7 4   0
   native_cli_abi_plan.gs native_cli_abi_plan.elf verify_cli_abi.sh \
   cli_profile_bridge.gs cli_profile_bridge.elf \
   golden_bpf_corpus.gs golden_bpf_corpus.elf golden_manifest.tsv \
+  binding_seccomp_policy.gs binding_seccomp_policy.elf binding_policies.tsv \
   verify_all.sh \
   > SHA256SUMS && sha256sum -c SHA256SUMS >/dev/null)
 
-BR_SZ="$(wc -c < "$BRIDGE_ELF" | tr -d ' ')"
-GD_SZ="$(wc -c < "$GOLDEN_ELF" | tr -d ' ')"
-GD_SHA="$(sha256sum "$GOLDEN_ELF" | cut -d' ' -f1)"
-echo "GS_UNIFIED_CLI_SECCOMP_SUITE=PASS profiles=5/5 edges=3/3 neg=4/4 bridge_bytes=$BR_SZ golden_bytes=$GD_SZ det=true sha256sum=18/18 env=empty zero_libc=1 golden_sha=$GD_SHA"
+BP_SZ="$(wc -c < "$BPOL_ELF" | tr -d ' ')"
+BP_SHA="$(sha256sum "$BPOL_ELF" | cut -d' ' -f1)"
+echo "GS_UNIFIED_CLI_SECCOMP_SUITE=PASS profiles=5/5 bindings=4/4 edges=3/3 neg=9/9 bpol_bytes=$BP_SZ det=true sha256sum=21/21 env=empty zero_libc=1 bpol_sha=$BP_SHA"
