@@ -3,20 +3,21 @@
 Verified live on `de3:/srv/projects/gs-code/scripts/` (`2026-12-25`).  
 Directive: do **not** patch `.sh` wrappers — delete obsolete `.sh` and replace directly with deterministic pure `.gs` zero-libc ELF64 binaries once required `ABI v2` syscalls or fenced-caller flips land.
 
-## Summary Counts (`68 -> 66`, `2` deleted, `15,766 LOC`)
+## Summary Counts (`68 -> 65`, `3` deleted, `15,609 LOC`)
 
 | Category | Count | Status |
 |---|---:|---|
-| `gs-*.sh` (core builders, runners, CLI tools) | 36 | Live — blocked on `ABI v2` (`fork`/`execve`/`wait4`/`openat`/`flock`) |
+| `gs-*.sh` (core builders, runners, CLI tools) | 35 | Live — `1` deleted (`gs-legacy-decouple-audit.sh` 157 LOC -> `gs_legacy_decouple_audit.elf`) |
 | `test-*.sh` (E2E & regression tests) | 21 | Live — `2` deleted (`test-zero-node-all.sh` 15 LOC, `test-symbol-edit-rebuild.sh` 76 LOC) |
 | `verify-/check-*.sh` (gates & index checks) | 5 | Live — migrate with `gs-verify-all` ELF |
 | `other` (`build-pure-gs.sh`, `bench-mcp-zero-libc.sh`, `generate-docs.sh`, etc.) | 4 | Live — 2–9 callers each |
-| **Total `scripts/*.sh`** | **66** | **`LIVE=61`, `ZERO_CODE_CALLER=5` (`15,766 LOC`)** |
+| **Total `scripts/*.sh`** | **65** | **`LIVE=61`, `ZERO_CODE_CALLER=4` (`15,609 LOC`)** |
 
-## Retired / Deleted (`2` — `91 LOC` eliminated)
+## Retired / Deleted (`3` — `248 LOC` eliminated)
 
 1. **`scripts/test-zero-node-all.sh`** (`15 LOC`, `e8e31d4b`) — **DELETED**. Direct replacement: `./scripts/zero-libc-generators/gs_test_zero_node_runner.elf --root .`.
 2. **`scripts/test-symbol-edit-rebuild.sh`** (`76 LOC`) — **DELETED**. Zero live code callers (1 doc ref: `docs/FRAME_ABI_MYVPN_PARITY.md:66`). Contract absorbed into `selfhost-pure-gs/gates/sh-retired/symbol_edit_rebuild_gate.elf`.
+3. **`scripts/gs-legacy-decouple-audit.sh`** (`157 LOC`) — **DELETED** (W18/W19 cutover). Zero live code callers. Direct pure-GS zero-libc replacement: `./selfhost-pure-gs/gates/sh-retired/gs_legacy_decouple_audit.elf <archive_dir> <archive_sub_dir> <src_dir> <test_dir>` (`11,600 B`, `sha256=be320d5174bc7cfe97eafd4532a7fec1bc03851b849c539e8973e79a5ccdc10f`, `sys_mmap_rw`/`sys_openat`/`sys_getdents64`/`buf_byte`/`buf_set_byte`).
 
 ## Remaining Thin Shims (`3` — Blocked on Fenced Callers)
 
