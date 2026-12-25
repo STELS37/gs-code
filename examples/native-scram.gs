@@ -6,6 +6,8 @@
 // connection. The static packed literal is the PostgreSQL binding name
 // "tls-server-end-point", not a credential or a fixed connection value.
 // State phase 5 means the server signature and AuthenticationOk both passed.
+import std/scram
+
 fn native_scram_login(s:ints,frame:ints,base:int,n:int,user:ints,userBytes:int,password:ints,passwordBytes:int,
   nonce:ints,nonceBytes:int,binding:ints,bindingBytes:int,maxIterations:int,bindingMode:int)->ints
   ensures ints_len(result)==ints_len(s)

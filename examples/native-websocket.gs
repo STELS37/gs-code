@@ -5,6 +5,8 @@
 // 3 accept token, 4 raw frame, 5 transport EOF, 6 example echo/control reply.
 // The reply borrows a receive arena directly. No intermediate payload copy
 // or host-language WebSocket codec is needed.
+import std/websocket
+
 fn websocket_reply(s:ints,input:ints,role:int,key:int)->ints
   ensures ints_len(result)==ints_len(s)
   = ints_len(input)<64 || ints_get(input,31,0)!=1196644179 ? ws_frame_fail(s,2002) :

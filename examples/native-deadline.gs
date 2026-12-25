@@ -3,6 +3,8 @@
 // Parsed cells 0..15 keep the datetime ABI. Additional output cells:
 // 16 = valid POSIX instant; 17 = due at the supplied millisecond; 18 = exact ms.
 // A submillisecond deadline does not become due at the beginning of its ms.
+import std/datetime
+
 fn deadline_decide(s:ints,now:int)->ints =
   let valid=dt_status(s)==1 && ints_get(s,9,0)==0 in
   let millis=dt_unix_millis_floor(s) in let exact=dt_millis_exact(s) in

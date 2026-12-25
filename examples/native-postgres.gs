@@ -2,6 +2,8 @@
 // binary parameter encoding in GS. After connection authentication, phases
 // 0, 1, 2, 3 produce Parse, Bind, Execute, Sync for one prepared query.
 // Query: SELECT $1::int4 + $2::int4
+import std/postgres
+
 fn pg_example_sql(s:ints,i:int)->ints =
   pg_emit(s,ints_get(ints(83,69,76,69,67,84,32,36,49,58,58,105,110,116,52,32,43,32,36,50,58,58,105,110,116,52),i,0));
 fn pg_example_parse(s:ints)->ints =

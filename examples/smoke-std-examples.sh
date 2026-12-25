@@ -30,7 +30,11 @@ for _ex in \
   "$DIR/std-service-pilot/main.gs" \
   "$DIR/native-json/sum.gs" \
   "$DIR/native-http-service.gs" \
-  "$DIR/native-dns.gs"
+  "$DIR/native-dns.gs" \
+  "$DIR/native-websocket.gs" \
+  "$DIR/native-postgres.gs" \
+  "$DIR/native-scram.gs" \
+  "$DIR/native-deadline.gs"
 do
   _deps="$("$GS" build --list-deps "$_ex")"
   if [ -z "$_deps" ]; then
