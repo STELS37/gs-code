@@ -2,27 +2,17 @@
 set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-RT_DIR="$DIR/../../../selfhost-pure-gs/runtime"
+ROOT="$(cd "$DIR/../../.." && pwd)"
+COMP="$ROOT/scripts/gs-selfhost-compile.sh"
+SRC="$DIR/src_adapters_suite_gate.gs"
 OUT="$DIR/src_adapters_suite_gate.elf"
 
 TMP1="$(mktemp -d)"
 TMP2="$(mktemp -d)"
 trap 'rm -rf "$TMP1" "$TMP2"' EXIT
 
-build_once() {
-  local work="$1"
-  as --64 "$RT_DIR/gs_rt_fs.s" -o "$work/gs_rt_fs.o"
-  as --64 "$RT_DIR/gs_rt_arena.s" -o "$work/gs_rt_arena.o"
-  gcc -c -ffreestanding -fno-builtin -fno-stack-protector -fno-pie -mno-red-zone -Os \
-    -Wall -Wextra -Werror \
-    "$DIR/src_adapters_suite_gate.c" -o "$work/src_adapters_suite_gate.o"
-  ld -static --no-dynamic-linker -s -nostdlib -e _start \
-    "$work/src_adapters_suite_gate.o" "$work/gs_rt_fs.o" "$work/gs_rt_arena.o" \
-    -o "$work/src_adapters_suite_gate.elf"
-}
-
-build_once "$TMP1"
-build_once "$TMP2"
+"$COMP" "$SRC" "$TMP1/src_adapters_suite_gate.elf" --cli --no-isolate >/dev/null
+"$COMP" "$SRC" "$TMP2/src_adapters_suite_gate.elf" --cli --no-isolate >/dev/null
 
 H1="$(sha256sum "$TMP1/src_adapters_suite_gate.elf" | awk '{print $1}')"
 H2="$(sha256sum "$TMP2/src_adapters_suite_gate.elf" | awk '{print $1}')"
@@ -47,6 +37,6 @@ fi
 
 (
   cd "$DIR"
-  sha256sum build.sh src_adapters_suite_gate.c src_adapters_suite_gate.elf verify_gate.sh MANIFEST.md > SHA256SUMS
+  sha256sum build.sh src_adapters_suite_gate.gs src_adapters_suite_gate.elf verify_gate.sh MANIFEST.md > SHA256SUMS
 )
 echo "BUILD_OK size=$(stat -c%s "$OUT")"

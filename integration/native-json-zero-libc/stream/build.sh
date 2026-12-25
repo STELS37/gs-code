@@ -17,11 +17,14 @@ as --64 "$RT/gs_rt_arena.s" -o "$TMP/gs_rt_arena.o"
 as --64 "$RT/gs_rt_fs.s" -o "$TMP/gs_rt_fs.o"
 as --64 "$RT/gs_rt_json.s" -o "$TMP/gs_rt_json.o"
 
-gcc -c -ffreestanding -fno-builtin -fno-stack-protector -fno-pie -mno-red-zone -Os \
-  -Wall -Wextra -Werror "$DIR/native_json_stream.c" -o "$TMP/native_json_stream.o"
-
-ld -static --no-dynamic-linker -s -nostdlib -e _start \
-  "$TMP/native_json_stream.o" "$TMP/gs_rt_arena.o" "$TMP/gs_rt_fs.o" "$TMP/gs_rt_json.o" -o "$OUT"
+# Pure-GS zero-libc deterministic build for native_json_stream.elf
+"$ROOT/scripts/gs-selfhost-compile.sh" "$DIR/native_json_stream.gs" "$TMP/native_json_stream_1.elf" --cli --no-isolate >/dev/null
+"$ROOT/scripts/gs-selfhost-compile.sh" "$DIR/native_json_stream.gs" "$TMP/native_json_stream_2.elf" --cli --no-isolate >/dev/null
+cmp "$TMP/native_json_stream_1.elf" "$TMP/native_json_stream_2.elf" || {
+  echo "FAIL: native_json_stream.elf non-deterministic" >&2
+  exit 1
+}
+cp -f "$TMP/native_json_stream_1.elf" "$OUT"
 
 gcc -c -ffreestanding -fno-builtin -fno-stack-protector -fno-pie -mno-red-zone -Os \
   -Wall -Wextra -Werror "$DIR/gs_opt_manifests_gate.c" -o "$TMP/gs_opt_manifests_gate.o"
@@ -51,7 +54,7 @@ for b in "$OUT" "$OPT_GATE" "$GS_PARSE" "$GS_DUPS" "$GS_PROBE"; do
   }
 done
 
-(cd "$DIR" && sha256sum build.sh native_json_stream.c native_json_stream.elf \
+(cd "$DIR" && sha256sum build.sh native_json_stream.gs native_json_stream.elf \
   gs_opt_manifests_gate.c gs_opt_manifests_gate.elf \
   json_stream_gs_parse.gs json_stream_gs_parse.elf \
   json_stream_gs_dups.gs json_stream_gs_dups.elf \

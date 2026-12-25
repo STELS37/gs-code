@@ -1,207 +1,311 @@
-effect(write)
-fn put_u56(fd:int, p:int, n:int) -> int =
-  let w0 = n >= 1 ? sys_write_byte(fd, p & 255) : 0 in
-  let w1 = n >= 2 ? sys_write_byte(fd, (p >> 8) & 255) : 0 in
-  let w2 = n >= 3 ? sys_write_byte(fd, (p >> 16) & 255) : 0 in
-  let w3 = n >= 4 ? sys_write_byte(fd, (p >> 24) & 255) : 0 in
-  let w4 = n >= 5 ? sys_write_byte(fd, (p >> 32) & 255) : 0 in
-  let w5 = n >= 6 ? sys_write_byte(fd, (p >> 40) & 255) : 0 in
-  let w6 = n >= 7 ? sys_write_byte(fd, (p >> 48) & 255) : 0 in
-  w0 + w1 + w2 + w3 + w4 + w5 + w6;
+// Pure-GS zero-libc port of diag_reuse_gate.c
+effect(mmap)
+fn setb(b:int, off:int, v:int) -> int =
+  buf_set_byte(b, off, v) != 999999999 ? b : b;
 
-fn eq_u56(ai:int, pos:int, p:int, n:int) -> int =
-  (n < 1 || cli_argv_byte(ai, pos) == (p & 255)) &&
-  (n < 2 || cli_argv_byte(ai, pos + 1) == ((p >> 8) & 255)) &&
-  (n < 3 || cli_argv_byte(ai, pos + 2) == ((p >> 16) & 255)) &&
-  (n < 4 || cli_argv_byte(ai, pos + 3) == ((p >> 24) & 255)) &&
-  (n < 5 || cli_argv_byte(ai, pos + 4) == ((p >> 32) & 255)) &&
-  (n < 6 || cli_argv_byte(ai, pos + 5) == ((p >> 40) & 255)) &&
-  (n < 7 || cli_argv_byte(ai, pos + 6) == ((p >> 48) & 255)) ? 1 : 0;
+effect(mmap)
+fn wr64(b:int, off:int, v:int) -> int =
+  let z0 = buf_set_byte(b, off, v & 255) in
+  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, (v >> 8) & 255) : 0 in
+  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, (v >> 16) & 255) : 0 in
+  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, (v >> 24) & 255) : 0 in
+  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, (v >> 32) & 255) : 0 in
+  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, (v >> 40) & 255) : 0 in
+  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, (v >> 48) & 255) : 0 in
+  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, (v >> 56) & 255) : 0 in
+  z7 != 999999999 ? b : b;
 
+effect(mmap)
+fn rd64(b:int, off:int) -> int =
+  buf_byte(b, off) | (buf_byte(b, off + 1) << 8) | (buf_byte(b, off + 2) << 16) | (buf_byte(b, off + 3) << 24) |
+  (buf_byte(b, off + 4) << 32) | (buf_byte(b, off + 5) << 40) | (buf_byte(b, off + 6) << 48) | (buf_byte(b, off + 7) << 56);
 
-effect(write)
-fn put_u_d1(fd:int, v:int, p:int) -> int =
-  v >= p ? sys_write_byte(fd, 48 + ((v / p) % 10)) : 0;
+effect(mmap)
+fn u64_digit_step(b:int, i:int) -> int =
+  let v = rd64(b, 0) in
+  let pos = rd64(b, 8) in
+  v == 0 ? b :
+    (let q = v / 10 in
+     let d = v - q * 10 in
+     let z1 = buf_set_byte(b, 1024 + 23 - pos, 48 + d) in
+     let z2 = wr64(b, 0, q) in
+     let z3 = wr64(b, 8, pos + 1) in
+     (z1 != 999999999 && z2 != 999999999 && z3 != 999999999) ? b : b);
 
-effect(write)
-fn put_u_pos(fd:int, v:int) -> int =
-  let w0 = put_u_d1(fd, v, 100000000000000000) in
-  let w1 = put_u_d1(fd, v, 10000000000000000) in
-  let w2 = put_u_d1(fd, v, 1000000000000000) in
-  let w3 = put_u_d1(fd, v, 100000000000000) in
-  let w4 = put_u_d1(fd, v, 10000000000000) in
-  let w5 = put_u_d1(fd, v, 1000000000000) in
-  let w6 = put_u_d1(fd, v, 100000000000) in
-  let w7 = put_u_d1(fd, v, 10000000000) in
-  let w8 = put_u_d1(fd, v, 1000000000) in
-  let w9 = put_u_d1(fd, v, 100000000) in
-  let w10 = put_u_d1(fd, v, 10000000) in
-  let w11 = put_u_d1(fd, v, 1000000) in
-  let w12 = put_u_d1(fd, v, 100000) in
-  let w13 = put_u_d1(fd, v, 10000) in
-  let w14 = put_u_d1(fd, v, 1000) in
-  let w15 = put_u_d1(fd, v, 100) in
-  let w16 = put_u_d1(fd, v, 10) in
-  let w17 = sys_write_byte(fd, 48 + (v % 10)) in
-  w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17;
+effect(mmap, write)
+fn put_u64(b:int, fd:int, v:int) -> int =
+  v == 0 ?
+    (let z = buf_set_byte(b, 1024, 48) in z != 999999999 ? sys_write(fd, b + 1024, 1) : 0) :
+    (let z0 = wr64(b, 0, v) in
+     let z1 = wr64(z0, 8, 0) in
+     let b1 = z1 != 999999999 ? iterate(u64_digit_step, 24, b) : b in
+     let n = rd64(b1, 8) in
+     sys_write(fd, b1 + 1024 + 24 - n, n));
 
-effect(write)
-fn put_i64_raw(fd:int, v:int) -> int =
-  v == 0 ? sys_write_byte(fd, 48) :
-  (v < 0 ? (let a = sys_write_byte(fd, 45) in let b = put_u_pos(fd, 0 - v) in a + b) :
-   put_u_pos(fd, v));
+effect(mmap)
+fn copy_arg_step(b:int, i:int) -> int =
+  let aidx = rd64(b, 16) in
+  let dst = rd64(b, 24) in
+  let done = rd64(b, 32) in
+  done == 1 ? b :
+    (let ch = cli_argv_byte(aidx, i) in
+     ch == 0 ?
+       (let z1 = wr64(b, 32, 1) in
+        let z2 = wr64(b, 40, i) in
+        (z1 != 999999999 && z2 != 999999999) ? b : b) :
+       (let z = buf_set_byte(b, dst + i, ch) in z != 999999999 ? b : b));
 
-effect(write)
-fn put_i64_ln(fd:int, v:int) -> int =
-  let w0 = put_i64_raw(fd, v) in
-  let w1 = sys_write_byte(fd, 10) in
-  w0 + w1;
+effect(mmap)
+fn load_arg(b:int, aidx:int, dst:int) -> int =
+  let z0 = wr64(b, 16, aidx) in
+  let z1 = wr64(z0, 24, dst) in
+  let z2 = wr64(z1, 32, 0) in
+  let z3 = wr64(z2, 40, 0) in
+  let b1 = iterate(copy_arg_step, 256, z3) in
+  rd64(b1, 40);
 
-effect(write)
-fn put_st(d:int) -> int =
-  let w0 = put_u56(1, 19512342563866948, 7) in
-  let w1 = put_u56(1, 21468322612990805, 7) in
-  let w2 = put_u56(1, 22585430520452166, 7) in
-  let w3 = put_u56(1, 9062386268066625, 7) in
-  let w4 = put_u56(1, 2867776713212230, 7) in
-  w0 + w1 + w2 + w3 + w4;
+effect(mmap)
+fn eq_buf_step(b:int, i:int) -> int =
+  let p1 = rd64(b, 48) in
+  let p2 = rd64(b, 56) in
+  buf_byte(b, p1 + i) != buf_byte(b, p2 + i) ? wr64(b, 64, 0) : b;
 
-effect(write)
-fn put_io_ok(d:int) -> int =
-  let w0 = put_u56(1, 13859667522309961, 7) in
-  let w1 = put_u56(1, 10, 1) in
-  w0 + w1;
+effect(mmap)
+fn eq_buf(b:int, p1:int, p2:int, n:int) -> int =
+  let z0 = wr64(b, 48, p1) in
+  let z1 = wr64(z0, 56, p2) in
+  let z2 = wr64(z1, 64, 1) in
+  let b1 = iterate(eq_buf_step, n, z2) in
+  rd64(b1, 64);
 
-effect(write)
-fn put_io_bad(d:int) -> int =
-  let w0 = put_u56(2, 18387447631007561, 7) in
-  let w1 = put_u56(2, 17245038187596876, 7) in
-  let w2 = put_u56(2, 2609, 2) in
-  w0 + w1 + w2;
+effect(mmap)
+fn parse_u64_step(b:int, i:int) -> int =
+  let ok = rd64(b, 72) in
+  ok == 0 ? b :
+    (let p = rd64(b, 80) in
+     let ch = buf_byte(b, p + i) in
+     (ch < 48 || ch > 57) ? wr64(b, 72, 0) :
+       wr64(b, 88, rd64(b, 88) * 10 + (ch - 48)));
 
-effect(write)
-fn put_j_m1(d:int) -> int =
-  let w0 = put_u56(1, 9681631248720507, 7) in
-  let w1 = put_u56(1, 31073780849975866, 7) in
-  let w2 = put_u56(1, 28478972030248292, 7) in
-  let w3 = put_u56(1, 28554512284545133, 7) in
-  let w4 = put_u56(1, 28748020575466357, 7) in
-  let w5 = put_u56(1, 30227092422290529, 7) in
-  let w6 = put_u56(1, 14882, 2) in
-  w0 + w1 + w2 + w3 + w4 + w5 + w6;
+effect(mmap)
+fn parse_u64(b:int, p:int, len:int) -> int =
+  len == 0 ? wr64(b, 72, 0) :
+    (let z0 = wr64(b, 72, 1) in
+     let z1 = wr64(z0, 80, p) in
+     let z2 = wr64(z1, 88, 0) in
+     iterate(parse_u64_step, len, z2));
 
-effect(write)
-fn put_j_m0(d:int) -> int =
-  let w0 = put_u56(1, 9681631248720507, 7) in
-  let w1 = put_u56(1, 9689362290057786, 7) in
-  let w2 = put_u56(1, 27703760463995436, 7) in
-  let w3 = put_u56(1, 249685566305, 5) in
-  w0 + w1 + w2 + w3;
+effect(mmap)
+fn l_selftest(b:int) -> int =
+  let z0 = wr64(b, 2048, 7310580710873705773) in
+  let z1 = setb(z0, 2056, 115) in
+  let z2 = setb(z1, 2057, 116) in
+  z2;
+effect(mmap)
+fn l_sim(b:int) -> int =
+  let z0 = setb(b, 2048, 45) in
+  let z1 = setb(z0, 2049, 45) in
+  let z2 = setb(z1, 2050, 115) in
+  let z3 = setb(z2, 2051, 105) in
+  let z4 = setb(z3, 2052, 109) in
+  z4;
+effect(mmap)
+fn l_check_io(b:int) -> int =
+  let z0 = wr64(b, 2048, 3272818841408974125) in
+  let z1 = setb(z0, 2056, 105) in
+  let z2 = setb(z1, 2057, 111) in
+  z2;
+effect(mmap)
+fn l_st_pass(b:int) -> int =
+  let z0 = wr64(b, 2048, 6144407835787741508) in
+  let z1 = wr64(z0, 2056, 6072625008190899539) in
+  let z2 = wr64(z1, 2064, 6004214541097128773) in
+  let z3 = wr64(z2, 2072, 5496996589626077498) in
+  let z4 = setb(z3, 2080, 58) in
+  let z5 = setb(z4, 2081, 48) in
+  let z6 = setb(z5, 2082, 10) in
+  z6;
+effect(mmap)
+fn l_io_ok(b:int) -> int =
+  let z0 = wr64(b, 2048, 734435607901589321) in
+  z0;
+effect(mmap)
+fn l_io_bad(b:int) -> int =
+  let z0 = wr64(b, 2048, 5494764594513530697) in
+  let z1 = wr64(z0, 2056, 734435577668521804) in
+  z1;
+effect(mmap)
+fn l_m1(b:int) -> int =
+  let z0 = wr64(b, 2048, 4189022085448540795) in
+  let z1 = wr64(z0, 2056, 7306085877458232354) in
+  let z2 = wr64(z1, 2064, 8390326387113288558) in
+  let z3 = wr64(z2, 2072, 2478514117987675513) in
+  let z4 = wr64(z3, 2080, 7017290382143005228) in
+  let z5 = setb(z4, 2088, 99) in
+  let z6 = setb(z5, 2089, 107) in
+  let z7 = setb(z6, 2090, 34) in
+  let z8 = setb(z7, 2091, 58) in
+  z8;
+effect(mmap)
+fn l_m0(b:int) -> int =
+  let z0 = wr64(b, 2048, 4189022085448540795) in
+  let z1 = wr64(z0, 2056, 2462380945336264226) in
+  let z2 = wr64(z1, 2064, 7738135660106375526) in
+  let z3 = setb(z2, 2072, 34) in
+  let z4 = setb(z3, 2073, 58) in
+  z4;
+effect(mmap)
+fn l_chk(b:int) -> int =
+  let z0 = wr64(b, 2048, 7308044107532935724) in
+  let z1 = setb(z0, 2056, 100) in
+  let z2 = setb(z1, 2057, 34) in
+  let z3 = setb(z2, 2058, 58) in
+  z3;
+effect(mmap)
+fn l_reu(b:int) -> int =
+  let z0 = wr64(b, 2048, 7234315324490916396) in
+  let z1 = setb(z0, 2056, 34) in
+  let z2 = setb(z1, 2057, 58) in
+  z2;
+effect(mmap)
+fn l_zs(b:int) -> int =
+  let z0 = wr64(b, 2048, 8313485974268682796) in
+  let z1 = setb(z0, 2056, 97) in
+  let z2 = setb(z1, 2057, 118) in
+  let z3 = setb(z2, 2058, 101) in
+  let z4 = setb(z3, 2059, 100) in
+  let z5 = setb(z4, 2060, 34) in
+  let z6 = setb(z5, 2061, 58) in
+  z6;
+effect(mmap)
+fn l_end(b:int) -> int =
+  let z0 = setb(b, 2048, 125) in
+  let z1 = setb(z0, 2049, 10) in
+  z1;
+effect(mmap)
+fn h_0(b:int) -> int =
+  let z0 = wr64(b, 2048, 7308332046368204146) in
+  z0;
+effect(mmap)
+fn h_1(b:int) -> int =
+  let z0 = wr64(b, 2048, 8316310426366011750) in
+  let z1 = setb(z0, 2056, 116) in
+  let z2 = setb(z1, 2057, 115) in
+  z2;
+effect(mmap)
+fn h_2(b:int) -> int =
+  let z0 = wr64(b, 2048, 8245937412991248740) in
+  let z1 = setb(z0, 2056, 121) in
+  let z2 = setb(z1, 2057, 69) in
+  let z3 = setb(z2, 2058, 120) in
+  let z4 = setb(z3, 2059, 105) in
+  let z5 = setb(z4, 2060, 115) in
+  let z6 = setb(z5, 2061, 116) in
+  let z7 = setb(z6, 2062, 115) in
+  z7;
+effect(mmap)
+fn h_3(b:int) -> int =
+  let z0 = wr64(b, 2048, 7162256578848253287) in
+  let z1 = setb(z0, 2056, 116) in
+  let z2 = setb(z1, 2057, 111) in
+  let z3 = setb(z2, 2058, 114) in
+  let z4 = setb(z3, 2059, 105) in
+  let z5 = setb(z4, 2060, 101) in
+  let z6 = setb(z5, 2061, 115) in
+  z6;
+effect(mmap)
+fn h_4(b:int) -> int =
+  let z0 = wr64(b, 2048, 7310020887638533490) in
+  let z1 = setb(z0, 2056, 99) in
+  let z2 = setb(z1, 2057, 116) in
+  let z3 = setb(z2, 2058, 111) in
+  let z4 = setb(z3, 2059, 114) in
+  let z5 = setb(z4, 2060, 121) in
+  z5;
+effect(mmap)
+fn h_5(b:int) -> int =
+  let z0 = wr64(b, 2048, 7526748012725495154) in
+  z0;
+effect(mmap)
+fn h_6(b:int) -> int =
+  let z0 = wr64(b, 2048, 7310030993144178023) in
+  let z1 = wr64(z0, 2056, 8386658473160766574) in
+  let z2 = setb(z1, 2064, 111) in
+  let z3 = setb(z2, 2065, 114) in
+  let z4 = setb(z3, 2066, 121) in
+  z4;
+effect(mmap)
+fn h_7(b:int) -> int =
+  let z0 = wr64(b, 2048, 8244250808862139751) in
+  let z1 = wr64(z0, 2056, 7013921487173021295) in
+  let z2 = setb(z1, 2064, 114) in
+  let z3 = setb(z2, 2065, 105) in
+  let z4 = setb(z3, 2066, 97) in
+  let z5 = setb(z4, 2067, 98) in
+  let z6 = setb(z5, 2068, 108) in
+  let z7 = setb(z6, 2069, 101) in
+  z7;
 
-effect(write)
-fn put_j_chk(d:int) -> int =
-  let w0 = put_u56(1, 30227109702214188, 7) in
-  let w1 = put_u56(1, 975332453, 4) in
-  w0 + w1;
+effect(mmap)
+fn is_hook(b:int, p:int, l:int) -> int =
+  let c0 = (l == 8 && eq_buf(h_0(b), p, 2048, 8) == 1) ? 1 : 0 in
+  let c1 = (l == 10 && eq_buf(h_1(b), p, 2048, 10) == 1) ? 1 : 0 in
+  let c2 = (l == 15 && eq_buf(h_2(b), p, 2048, 15) == 1) ? 1 : 0 in
+  let c3 = (l == 14 && eq_buf(h_3(b), p, 2048, 14) == 1) ? 1 : 0 in
+  let c4 = (l == 13 && eq_buf(h_4(b), p, 2048, 13) == 1) ? 1 : 0 in
+  let c5 = (l == 8 && eq_buf(h_5(b), p, 2048, 8) == 1) ? 1 : 0 in
+  let c6 = (l == 19 && eq_buf(h_6(b), p, 2048, 19) == 1) ? 1 : 0 in
+  let c7 = (l == 22 && eq_buf(h_7(b), p, 2048, 22) == 1) ? 1 : 0 in
+  (c0 | c1 | c2 | c3 | c4 | c5 | c6 | c7);
 
-effect(write)
-fn put_j_reu(d:int) -> int =
-  let w0 = put_u56(1, 28555920698122796, 7) in
-  let w1 = put_u56(1, 3809892, 3) in
-  w0 + w1;
+effect(mmap, write, exit_group)
+fn main() -> int =
+  let b = sys_mmap_rw(16384) in
+  let ac = cli_argc() in
+  let l1 = ac >= 2 ? load_arg(b, 1, 256) : 0 in
+  (ac == 2 && l1 == 10 && eq_buf(l_selftest(b), 256, 2048, 10) == 1) ?
+    (let w = sys_write(1, l_st_pass(b) + 2048, 35) in sys_exit(w >= (0 - 1000000) ? 0 : 1)) :
+  ((ac == 3 && l1 == 10 && eq_buf(l_check_io(b), 256, 2048, 10) == 1) ?
+    (let l2 = load_arg(b, 2, 512) in
+     is_hook(b, 512, l2) == 1 ?
+       (let w = sys_write(1, l_io_ok(b) + 2048, 8) in sys_exit(w >= 0 ? 0 : 1)) :
+       (let w = sys_write(2, l_io_bad(b) + 2048, 16) in sys_exit(w >= (0 - 1000000) ? 201 : 201))) :
+  ((ac == 6 && l1 == 5 && eq_buf(l_sim(b), 256, 2048, 5) == 1) ?
+    (let la = load_arg(b, 2, 512) in
+     let ba = parse_u64(b, 512, la) in
+     let oa = rd64(ba, 72) in
+     let b1 = wr64(ba, 128, rd64(ba, 88)) in
+     let lb = load_arg(b1, 3, 512) in
+     let bb = parse_u64(b1, 512, lb) in
+     let ob = rd64(bb, 72) in
+     let b2 = wr64(bb, 136, rd64(bb, 88)) in
+     let lc = load_arg(b2, 4, 512) in
+     let bc = parse_u64(b2, 512, lc) in
+     let oc = rd64(bc, 72) in
+     let b3 = wr64(bc, 144, rd64(bc, 88)) in
+     let ld = load_arg(b3, 5, 512) in
+     let bd = parse_u64(b3, 512, ld) in
+     let od = rd64(bd, 72) in
+     let comp = rd64(bd, 88) in
+     (oa == 0 || ob == 0 || oc == 0 || od == 0) ? sys_exit(2) :
+     (let tot = rd64(bd, 128) in
+      let elig0 = rd64(bd, 136) in
+      let elig = elig0 > tot ? tot : elig0 in
+      let dirty = rd64(bd, 144) in
+      let rmode = (elig > 0 && dirty == 0) ? 1 : 0 in
+      let fb = (elig > 0 && dirty > 0) ? 1 : 0 in
+      let chk = rmode == 1 ? (tot - elig) : tot in
+      let reu = rmode == 1 ? elig : 0 in
+      let zs = comp != 0 ? (rmode == 1 ? tot : (dirty <= tot ? (tot - dirty) : 0)) : 0 in
+      let w1 = rmode == 1 ? sys_write(1, l_m1(bd) + 2048, 44) : sys_write(1, l_m0(bd) + 2048, 26) in
+      let w2 = w1 >= 0 ? put_u64(bd, 1, fb) : 0 in
+      let w3 = w2 >= 0 ? sys_write(1, l_chk(bd) + 2048, 11) : 0 in
+      let w4 = w3 >= 0 ? put_u64(bd, 1, chk) : 0 in
+      let w5 = w4 >= 0 ? sys_write(1, l_reu(bd) + 2048, 10) : 0 in
+      let w6 = w5 >= 0 ? put_u64(bd, 1, reu) : 0 in
+      let w7 = w6 >= 0 ? sys_write(1, l_zs(bd) + 2048, 14) : 0 in
+      let w8 = w7 >= 0 ? put_u64(bd, 1, zs) : 0 in
+      let w9 = w8 >= 0 ? sys_write(1, l_end(bd) + 2048, 2) : 0 in
+      sys_exit(w9 >= 0 ? 0 : 1))) :
+   sys_exit(2)));
 
-effect(write)
-fn put_j_zer(d:int) -> int =
-  let w0 = put_u56(1, 26862659906970156, 7) in
-  let w1 = put_u56(1, 16363363243549043, 7) in
-  w0 + w1;
-
-effect(write)
-fn put_j_end(d:int) -> int =
-  put_u56(1, 2685, 2);
-
-fn is_st(ai:int) -> int =
-  ((eq_u56(ai, 0, 32763713042984237, 7) == 1) && (eq_u56(ai, 7, 7631717, 3) == 1) && (cli_argv_byte(ai, 10) == 0)) ? 1 : 0;
-
-fn is_sim(ai:int) -> int =
-  ((eq_u56(ai, 0, 469920591149, 5) == 1) && (cli_argv_byte(ai, 5) == 0)) ? 1 : 0;
-
-fn is_chk(ai:int) -> int =
-  ((eq_u56(ai, 0, 30227109702217005, 7) == 1) && (eq_u56(ai, 7, 7301421, 3) == 1) && (cli_argv_byte(ai, 10) == 0)) ? 1 : 0;
-
-fn is_h1(ai:int) -> int =
-  ((eq_u56(ai, 0, 30515048537482610, 7) == 1) && (eq_u56(ai, 7, 101, 1) == 1) && (cli_argv_byte(ai, 8) == 0)) ? 1 : 0;
-
-fn is_h2(ai:int) -> int =
-  ((eq_u56(ai, 0, 29687112004299110, 7) == 1) && (eq_u56(ai, 7, 7566451, 3) == 1) && (cli_argv_byte(ai, 10) == 0)) ? 1 : 0;
-
-fn is_h3(ai:int) -> int =
-  ((eq_u56(ai, 0, 31371692667464036, 7) == 1) && (eq_u56(ai, 7, 32777994125015410, 7) == 1) && (eq_u56(ai, 14, 115, 1) == 1) && (cli_argv_byte(ai, 15) == 0)) ? 1 : 0;
-
-fn is_h4(ai:int) -> int =
-  ((eq_u56(ai, 0, 28554769093387623, 7) == 1) && (eq_u56(ai, 7, 32481125887603811, 7) == 1) && (cli_argv_byte(ai, 14) == 0)) ? 1 : 0;
-
-fn is_h5(ai:int) -> int =
-  ((eq_u56(ai, 0, 32203889807811954, 7) == 1) && (eq_u56(ai, 7, 133532403131237, 6) == 1) && (cli_argv_byte(ai, 13) == 0)) ? 1 : 0;
-
-fn is_h6(ai:int) -> int =
-  ((eq_u56(ai, 0, 32758232780989810, 7) == 1) && (eq_u56(ai, 7, 104, 1) == 1) && (cli_argv_byte(ai, 8) == 0)) ? 1 : 0;
-
-fn is_h7(ai:int) -> int =
-  ((eq_u56(ai, 0, 32213995313456487, 7) == 1) && (eq_u56(ai, 7, 28554769093389925, 7) == 1) && (eq_u56(ai, 14, 521610949731, 5) == 1) && (cli_argv_byte(ai, 19) == 0)) ? 1 : 0;
-
-fn is_h8(ai:int) -> int =
-  ((eq_u56(ai, 0, 29685088538355047, 7) == 1) && (eq_u56(ai, 7, 32772479205142386, 7) == 1) && (eq_u56(ai, 14, 30507468005204310, 7) == 1) && (eq_u56(ai, 21, 101, 1) == 1) && (cli_argv_byte(ai, 22) == 0)) ? 1 : 0;
-// Strict unsigned decimal <= 9007199254740991. st: (val << 2) | (ok << 1) | eof
-fn pu_step(idx:int, p:int, st:int) -> int =
-  (st & 1) == 1 ? st :
-  (let c = cli_argv_byte(idx, p) in
-   c == 0 ? (st | 1) :
-   (let ok = (st >> 1) & 1 in
-    let val = st >> 2 in
-    (ok == 0 || c < 48 || c > 57) ? 1 :
-    (let d = c - 48 in
-     val > ((9007199254740991 - d) / 10) ? 1 :
-     (((val * 10 + d) << 2) | 2))));
-fn pu4(idx:int, p:int, st:int) -> int = pu_step(idx, p+3, pu_step(idx, p+2, pu_step(idx, p+1, pu_step(idx, p, st))));
-fn pu16(idx:int, p:int, st:int) -> int = pu4(idx, p+12, pu4(idx, p+8, pu4(idx, p+4, pu4(idx, p, st))));
-fn pu_parse(idx:int) -> int =
-  cli_argv_byte(idx, 0) == 0 ? 0 :
-  (let st = pu16(idx, 16, pu16(idx, 0, 2)) in ((st & 3) == 3) ? st : 0);
-fn pu_ok(idx:int) -> int = ((pu_parse(idx) & 3) == 3) ? 1 : 0;
-fn pu_val(idx:int) -> int = pu_parse(idx) >> 2;
-
-fn is_hook(idx:int) -> int =
-  (is_h1(idx) == 1 || is_h2(idx) == 1 || is_h3(idx) == 1 || is_h4(idx) == 1 ||
-   is_h5(idx) == 1 || is_h6(idx) == 1 || is_h7(idx) == 1 || is_h8(idx) == 1) ? 1 : 0;
-
-effect(write, exit_group)
-fn do_sim(tot:int, elig_raw:int, dirty:int, comp:int) -> int =
-  let elig = elig_raw > tot ? tot : elig_raw in
-  let rmode = (elig > 0 && dirty == 0) ? 1 : 0 in
-  let fb = (elig > 0 && dirty > 0) ? 1 : 0 in
-  let chk = rmode == 1 ? (tot - elig) : tot in
-  let reu = rmode == 1 ? elig : 0 in
-  let zs = comp == 0 ? 0 : (dirty <= tot ? (tot - dirty) : 0) in
-  let w0 = rmode == 1 ? put_j_m1(0) : put_j_m0(0) in
-  let w1 = put_i64_raw(1, fb) in
-  let w2 = put_j_chk(0) in
-  let w3 = put_i64_raw(1, chk) in
-  let w4 = put_j_reu(0) in
-  let w5 = put_i64_raw(1, reu) in
-  let w6 = put_j_zer(0) in
-  let w7 = put_i64_raw(1, zs) in
-  let w8 = put_j_end(0) in
-  sys_exit((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8) < (0 - 1000000) ? 99 : 0);
-
-effect(write, exit_group)
-fn dr_main(d:int) -> int =
-  let argc = cli_argc() in
-  (argc == 2 && is_st(1) == 1) ? (let w = put_st(0) in sys_exit(w < (0 - 1000000) ? 99 : 0)) :
-  ((argc == 6 && is_sim(1) == 1) ?
-    ((pu_ok(2) == 1 && pu_ok(3) == 1 && pu_ok(4) == 1 && pu_ok(5) == 1) ?
-      do_sim(pu_val(2), pu_val(3), pu_val(4), pu_val(5)) : sys_exit(2)) :
-   ((argc == 3 && is_chk(1) == 1) ?
-     (is_hook(2) == 1 ? (let w = put_io_ok(0) in sys_exit(w < (0 - 1000000) ? 99 : 0)) :
-      (let w = put_io_bad(0) in sys_exit(w < (0 - 1000000) ? 99 : 201))) :
-    sys_exit(2)));

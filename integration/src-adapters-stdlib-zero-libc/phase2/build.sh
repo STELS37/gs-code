@@ -2,28 +2,17 @@
 set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-RT_DIR="$DIR/../../../selfhost-pure-gs/runtime"
+ROOT="$(cd "$DIR/../../.." && pwd)"
+COMP="$ROOT/scripts/gs-selfhost-compile.sh"
 
 TMP1="$(mktemp -d)"
 TMP2="$(mktemp -d)"
 trap 'rm -rf "$TMP1" "$TMP2"' EXIT
 
-build_target() {
-  local work="$1"
-  local name="$2"
-  as --64 "$RT_DIR/gs_rt_fs.s" -o "$work/gs_rt_fs.o"
-  as --64 "$RT_DIR/gs_rt_arena.s" -o "$work/gs_rt_arena.o"
-  gcc -c -ffreestanding -fno-builtin -fno-stack-protector -fno-pie -mno-red-zone -Os \
-    -Wall -Wextra -Werror \
-    "$DIR/${name}.c" -o "$work/${name}.o"
-  ld -static --no-dynamic-linker -s -nostdlib -e _start \
-    "$work/${name}.o" "$work/gs_rt_fs.o" "$work/gs_rt_arena.o" \
-    -o "$work/${name}.elf"
-}
-
 for NAME in http_method_shape_gate py_path_guard_gate; do
-  build_target "$TMP1" "$NAME"
-  build_target "$TMP2" "$NAME"
+  SRC="$DIR/${NAME}.gs"
+  "$COMP" "$SRC" "$TMP1/${NAME}.elf" --cli >/dev/null
+  "$COMP" "$SRC" "$TMP2/${NAME}.elf" --cli >/dev/null
 
   H1="$(sha256sum "$TMP1/${NAME}.elf" | awk '{print $1}')"
   H2="$(sha256sum "$TMP2/${NAME}.elf" | awk '{print $1}')"
@@ -49,6 +38,6 @@ done
 
 (
   cd "$DIR"
-  sha256sum build.sh http_method_shape_gate.c http_method_shape_gate.elf py_path_guard_gate.c py_path_guard_gate.elf verify_gate.sh MANIFEST.md > SHA256SUMS
+  sha256sum build.sh http_method_shape_gate.gs http_method_shape_gate.elf py_path_guard_gate.gs py_path_guard_gate.elf verify_gate.sh MANIFEST.md > SHA256SUMS
 )
 echo "BUILD_OK targets=2"
