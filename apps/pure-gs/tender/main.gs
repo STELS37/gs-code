@@ -28,29 +28,6 @@ fn ts_r4_tpl_10(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int, a6:int, a7:int, 
 fn ts_r4_tpl_11(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int, a6:int, a7:int, a8:int, base:int, k0:int, k1:int, k2:int) -> int = a0>2||a1>31||a2>k0?base: (a3==0?base+1: (a1<1||a1>10?base+2: (a0==k1&&a2<k2?base+3: ts_r4_tail4(a0,a4,a5,a6,a7,a8,base))));
 fn ts_r4_tpl_12(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int, a6:int, a7:int, a8:int, base:int, k0:int, k1:int) -> int = a0>2||a1>120||a2>10000?base: (a1<1||a1>60?base+1: ((a0==1&&a2<k0)||(a0!=1&&a2<k1)?base+2: ts_r4_tail3(a0,a3,a4,a5,a6,a7,a8,base)));
 
-fn ts_acceptance_docs(
-doc_type:int,
-days_since_submit:int,
-defect_count:int,
-is_eis_signed:int,
-has_motivated_reject:int,
-is_smp:int,
-ks3_matches_ks2:int,
-vat_matches_contract:int,
-payment_received:int
-)->int
-ensures result>=90140&&result<=100143
-=std_in_range(doc_type,1,3)==0||days_since_submit>365?90140:
-(is_eis_signed==0?90141:
-(doc_type==2&&ks3_matches_ks2==0?90142:
-(vat_matches_contract==0?90143:
-(defect_count>0?
-(has_motivated_reject==1?90144:90145):
-(payment_received==1?100140:
-(is_smp==1&&days_since_submit>7?90146:
-(is_smp==0&&days_since_submit>10?90147:
-(doc_type==1?100141:
-(doc_type==2?100142:100143)))))))));
 fn ts_acceptance_payterm_art94(
 pay_days:int,
 accepted_pct_bps:int,
@@ -116,28 +93,6 @@ ensures result>=90390&&result<=100393
 (law_mode==1?100391:
 (is_construction_work==1&&delta_pct_bps>1000?100392:100393))))))));
 
-fn ts_antidumping_15m_3c_20pct_art37(
-nmck_million:int,
-price_drop_bps:int,
-contracts_3y_count:int,
-has_sec_1_5x_ok:int,
-has_turnover_20pct_ok:int,
-has_no_penalty_ok:int,
-has_life_support_goods:int,
-has_justification_ok:int,
-has_registry_proof_ok:int
-)->int
-ensures result>=90770&&result<=100772
-=nmck_million>500||price_drop_bps>10000||contracts_3y_count>20?90770:
-(price_drop_bps<2500?100770:
-(has_life_support_goods==1&&has_justification_ok==0?90771:
-(nmck_million>15&&has_sec_1_5x_ok==0?90772:
-(nmck_million>15?100771:
-(has_sec_1_5x_ok==1?100771:
-(contracts_3y_count<3?90773:
-(has_turnover_20pct_ok==0?90774:
-(has_no_penalty_ok==0?90775:
-(has_registry_proof_ok==0?90776:100772)))))))));
 fn ts_antidumping_25pct_art37(
 nmck_tier:int,
 drop_bps:int,
@@ -202,29 +157,6 @@ ensures result>=90340&&result<=100343
 (has_15x_security==1?100342:
 (good_faith_contracts<3?90344:
 (max_prev_pct_bps<2000||has_penalties_in_3y==1?90345:100341))))))));
-fn ts_auction_bidding(
-nmck_rub_k:int,
-bid_rub_k:int,
-cost_floor_rub_k:int,
-is_44fz:int,
-has_good_faith:int,
-has_15x_security:int,
-is_vital_goods:int,
-has_justification:int,
-step_ok:int
-)->int
-ensures result>=90130&&result<=100133
-=nmck_rub_k<=0||bid_rub_k<=0||cost_floor_rub_k<0||bid_rub_k>nmck_rub_k?90130:
-(step_ok==0?90131:
-(bid_rub_k<cost_floor_rub_k?90132:
-(is_44fz==0?100133:
-(bid_rub_k*4<=nmck_rub_k*3?
-(is_vital_goods==1&&has_justification==0?90133:
-(nmck_rub_k>15000?
-(has_15x_security==1?100132:90134):
-(has_15x_security==1?100132:
-(has_good_faith==1?100131:90135)))):
-100130))));
 fn ts_audit_control_art99_101(
 control_body:int,
 presc_days_left:int,
@@ -316,27 +248,6 @@ ensures result>=90210&&result<=100213
 (reserve_rub_k<claim_amount_rub_k&&has_force_majeure==0&&liability_cap_present==0?90212:
 (settlement_offered==1?100212:
 (reserve_rub_k>=claim_amount_rub_k?100211:100213))))))));
-fn ts_commission_quorum_art39(
-total_members:int,
-present_members:int,
-conflict_count:int,
-chair_present:int,
-order_issued:int,
-majority_trained:int,
-protocol_signed:int,
-no_interested_party:int,
-votes_valid:int
-)->int
-ensures result>=90990&&result<=100991
-=total_members>50||present_members>50||present_members>total_members||conflict_count>50?90990:
-(total_members<3?90991:
-(present_members+present_members<total_members?90992:
-(conflict_count>0||no_interested_party==0?90993:
-(order_issued==0||chair_present==0?90994:
-(majority_trained==0?90995:
-(protocol_signed==0?90996:
-(votes_valid==0?90997:
-(present_members==total_members?100991:100990))))))));
 fn ts_contract_amend_10pct_fm_art95(
 amend_kind:int,
 delta_price_bps:int,
@@ -589,56 +500,6 @@ ensures result>=90170&&result<=100173
 (court_claims_count>=5||shared_signals_score>=15?100172:
 (in_rnp_history==1||court_claims_count>=1||win_rate_pct>=70?100171:
 (shared_signals_score==0&&win_rate_pct<=60?100173:100170)))))))));
-fn ts_validate_date(
-is_empty:int,
-has_tz:int,
-is_upper_z:int,
-is_lower_z:int,
-has_ws:int,
-invalid_leap:int
-)->int
-ensures result>=90020&&result<=100021
-=is_empty==1?90022:
-(invalid_leap==1?90021:
-(has_tz==0&&is_upper_z==0&&is_lower_z==0?90020:
-(has_ws==1||is_lower_z==1?100021:100020)));
-fn ts_deadline_escalation(
-hours_left:int,
-is_expired:int,
-kep_ready:int,
-docs_ready:int
-)->int
-ensures result>=90090&&result<=100094
-=is_expired==1||hours_left<=0?90090:
-(hours_left<=24&&kep_ready==0?90091:
-(hours_left<=6?
-(kep_ready==1&&docs_ready==1?100094:100093):
-(hours_left<=24?100092:
-(hours_left<=48?100091:100090))));
-
-fn ts_eauction_step_05_5_4m_art49(
-bid_mode:int,
-step_bps:int,
-ext_seconds:int,
-is_price_floor_zero:int,
-is_self_outbid:int,
-is_above_nmck:int,
-has_total_cap_ok:int,
-has_protocol_ok:int,
-is_min_drop_ok:int
-)->int
-ensures result>=90670&&result<=100673
-=bid_mode>2||step_bps>10000||ext_seconds>600?90670:
-(step_bps<50||step_bps>500?90671:
-(ext_seconds>240?90672:
-(is_self_outbid==1?90673:
-(bid_mode==0&&is_above_nmck==1?90674:
-(bid_mode==0&&is_price_floor_zero==1?90675:
-(is_min_drop_ok==0?90676:
-(has_total_cap_ok==0||has_protocol_ok==0?90677:
-(bid_mode==2?100672:
-(bid_mode==1?100671:
-(ext_seconds==240?100673:100670))))))))));
 fn ts_econtest_weights_100_2d_art48(
 proc_mode:int,
 price_weight_pct:int,
@@ -708,53 +569,6 @@ ensures result>=90520&&result<=100523
 (doc_stage==1||doc_stage==2?100521:
 (is_paid_in_full==1&&is_penalty_offset_applied==1?100522:100523)))))))));
 
-fn ts_validate_encoding(
-field_len:int,
-max_len:int,
-is_empty:int,
-has_ctrl_byte:int
-)->int
-ensures result>=90030&&result<=100030
-=is_empty==1||field_len<=0?90030:
-(has_ctrl_byte==1?90031:
-(field_len>max_len?90032:100030));
-fn ts_validate_eds(
-thumbprint_len:int,
-is_valid_hex:int
-)->int
-ensures result>=90040&&result<=100040
-=is_valid_hex==1&&thumbprint_len>=32&&thumbprint_len<=40?100040:90040;
-fn ts_validate_html_origin(
-limit_val:int,
-is_bool:int,
-origin_verified:int
-)->int
-ensures result>=90060&&result<=100060
-=origin_verified==0?90060:
-(is_bool==1||limit_val<1||limit_val>200?90061:100060);
-
-fn ts_escrow_payment_schedule(
-cash_gap_rub_k:int,
-contract_val_rub_k:int,
-retention_bps:int,
-escrow_enabled:int,
-advance_allowed:int,
-stages_defined:int,
-credit_line_ready:int,
-late_pay_clause_ok:int,
-is_44fz:int
-)->int
-ensures result>=90200&&result<=100203
-=contract_val_rub_k<=0||retention_bps>5000?90200:
-(stages_defined==0?90201:
-(retention_bps>1500?90202:
-(is_44fz==1&&escrow_enabled==0&&contract_val_rub_k>=50000?90203:
-(is_44fz==1&&late_pay_clause_ok==0?90205:
-(cash_gap_rub_k*10>contract_val_rub_k*3?
-(credit_line_ready==1?100203:90204):
-(cash_gap_rub_k==0&&advance_allowed==1?100202:
-(escrow_enabled==1&&retention_bps<=500?100201:100200)))))));
-
 fn ts_failed_proc_0_1_10d_art52(
 valid_bid_count:int,
 ext_days:int,
@@ -779,48 +593,6 @@ ensures result>=90710&&result<=100713
 (outcome_mode==3?100710:
 (outcome_mode==0?100711:
 (outcome_mode==1?100712:100713)))))))))));
-fn ts_fas_appeal_proc_art105(
-stage_mode:int,
-days_after_event:int,
-review_days_elapsed:int,
-is_filed_via_eis:int,
-has_kep_signature:int,
-is_contract_signed:int,
-is_bidder_eligible:int,
-is_universal_prequal_ok:int,
-is_complaint_withdrawn:int
-)->int
-ensures result>=90440&&result<=100443
-=stage_mode>2||days_after_event>60||review_days_elapsed>30?90440:
-(is_complaint_withdrawn==1?100440:
-(is_filed_via_eis==0||has_kep_signature==0?90441:
-(is_contract_signed==1?90442:
-(is_bidder_eligible==0||is_universal_prequal_ok==0?90443:
-((stage_mode==1||stage_mode==2)&&days_after_event>5?90444:
-(review_days_elapsed>5?90445:
-(stage_mode==0?100441:
-(stage_mode==2?100442:100443))))))));
-fn ts_fas_complaint_5wd_art105(
-cmp_mode:int,
-wd_after_proto:int,
-days_to_deadline:int,
-has_req_details_ok:int,
-is_not_duplicate:int,
-has_eis_submission:int,
-is_before_contract:int,
-has_legit_interest:int,
-has_deadline_active:int
-)->int
-ensures result>=90860&&result<=100861
-=cmp_mode>2||wd_after_proto>60||days_to_deadline>60?90860:
-(has_req_details_ok==0?90861:
-(is_not_duplicate==0?90862:
-(has_eis_submission==0?90863:
-(cmp_mode==2||is_before_contract==0?90864:
-(has_legit_interest==0?90865:
-(cmp_mode==0&&wd_after_proto>5?90866:
-(cmp_mode==1&&has_deadline_active==0?90867:
-(cmp_mode==1?100861:100860))))))));
 fn ts_fas_complaint_art105(
 days_after_protocol:int,
 complaint_stage:int,
@@ -842,29 +614,6 @@ ensures result>=90330&&result<=100333
 (complaint_stage==0&&is_special_prequal_ok==1?100330:
 (complaint_stage==1&&participant_type==1?100331:
 (complaint_stage==2&&participant_type==1?100332:100333))))))));
-fn ts_fas_complaint_v2_art105(
-complaint_stage:int,
-elapsed_days:int,
-jurisdiction_code:int,
-has_qualified_eds:int,
-has_standing_or_bid:int,
-has_norm_citation:int,
-has_evidence_attached:int,
-is_eis_filed:int,
-is_repeat_same_grounds:int
-)->int
-ensures result>=90570&&result<=100571
-=complaint_stage>3||elapsed_days>90||jurisdiction_code>2?90570:
-(complaint_stage==3?90571:
-(jurisdiction_code==2?90572:
-(is_repeat_same_grounds==1?90573:
-(is_eis_filed==0?90574:
-(has_qualified_eds==0?90575:
-(complaint_stage>=1&&has_standing_or_bid==0?90576:
-(complaint_stage==1&&elapsed_days>5?90577:
-(has_norm_citation==0||has_evidence_attached==0?90578:
-(jurisdiction_code==0?100570:100571)))))))));
-
 fn ts_import_substitution(
 localization_pct:int,
 min_loc_pct:int,
@@ -968,26 +717,6 @@ let s_pts=bid_sec_bps<=100&&contract_sec_bps<=1000?30:
 let total=m_pts+n_pts+s_pts in
 margin_bps<500?100070:
 (total>=85?100073:(total>=65?100072:100071)));
-fn ts_validate_money(
-amount_kopecks:int,
-vat_net_kopecks:int,
-is_empty:int,
-is_bool:int,
-is_nan_inf:int,
-is_negative:int,
-has_ru_fmt:int,
-has_currency:int,
-has_vat_check:int,
-is_overflow:int
-)->int
-ensures result>=90010&&result<=100012
-=is_bool==1||is_empty==1?90010:
-(is_nan_inf==1?90012:
-(is_overflow==1||amount_kopecks>100000000000000?90013:
-(is_negative==1||amount_kopecks<=0?90011:
-(has_vat_check==1?
-(vat_net_kopecks*120==amount_kopecks*100?100012:90014):
-(has_ru_fmt==1||has_currency==1?100011:100010)))));
 fn ts_nat_regime_priority_art14(
 regime_mode:int,
 eaeu_bids_count:int,
@@ -1097,28 +826,6 @@ ensures result>=90541&&result<=100542
 (method_code==4&&has_inflation_adj==0?90548:
 (method_code==0&&is_identical_goods==1?100540:
 (method_code==0?100541:100542)))))))));
-fn ts_nmck_cv33_outlier_art22(
-quote_count:int,
-cv_bps:int,
-outlier_spread_bps:int,
-has_outlier_trimmed:int,
-is_same_conditions:int,
-is_rnp_excluded:int,
-has_validity_term:int,
-is_priority_method:int,
-has_doc_calc:int
-)->int
-ensures result>=90630&&result<=100633
-=quote_count>20||cv_bps>10000||outlier_spread_bps>10000?90630:
-(quote_count<3?90631:
-(is_same_conditions==0||is_rnp_excluded==0?90632:
-(has_validity_term==0?90633:
-(outlier_spread_bps>2500&&has_outlier_trimmed==0?90634:
-(cv_bps>3300?90635:
-(has_doc_calc==0?90636:
-(is_priority_method==0?100630:
-(has_outlier_trimmed==1?100631:
-(cv_bps<=1500?100632:100633)))))))));
 fn ts_notice_bid_reject_art42_43_48(
 proc_type:int,
 notice_lead_days:int,
@@ -1186,53 +893,6 @@ ensures result>=90420&&result<=100423
 (proc_type==2?100420:
 (has_clarif_request==1?100421:
 (is_notice_amended==1?100422:100423))))))));
-fn ts_notice_ikz_ktru_7_15d_art42(
-proc_kind:int,
-bid_days:int,
-ikz_digits:int,
-has_ktru_match:int,
-has_nmck_justif:int,
-has_contract_draft:int,
-has_tech_spec:int,
-has_sec_terms:int,
-has_clarif_ok:int
-)->int
-ensures result>=90640&&result<=100643
-=proc_kind>2||bid_days>90||ikz_digits>60?90640:
-(ikz_digits!=36?90641:
-(proc_kind==0&&bid_days<7?90642:
-(proc_kind==1&&bid_days<15?90643:
-(proc_kind==2&&bid_days<4?90644:
-(has_ktru_match==0?90645:
-(has_nmck_justif==0||has_contract_draft==0||has_tech_spec==0?90646:
-(has_sec_terms==0||has_clarif_ok==0?90647:
-(proc_kind==2?100640:
-(proc_kind==0?100641:
-(bid_days>=20?100643:100642))))))))));
-
-fn ts_object_desc_tm_range_art33(
-tm_mode:int,
-range_kind:int,
-param_count:int,
-has_equiv_phrase:int,
-has_equiv_params:int,
-has_gost_ref:int,
-has_new_goods_req:int,
-has_restrict_comp:int,
-has_ktru_extra_justif:int
-)->int
-ensures result>=90650&&result<=100653
-=tm_mode>3||range_kind>3||param_count>200?90650:
-(param_count==0?90651:
-(has_restrict_comp==1?90652:
-(tm_mode==2||(tm_mode==1&&(has_equiv_phrase==0||has_equiv_params==0))?90653:
-(range_kind==2||range_kind==3?90654:
-(range_kind==1&&has_ktru_extra_justif==0?90655:
-(has_gost_ref==0||has_new_goods_req==0?90656:
-(tm_mode==3?100650:
-(tm_mode==1?100651:
-(range_kind==0?100652:100653)))))))));
-
 fn ts_penalty_1042_delay_art34(
 penalty_kind:int,
 delay_days:int,
@@ -1388,29 +1048,6 @@ ensures result>=91020&&result<=101022
 (pd_mode==2?101022:
 (nmck_bln>=2?101021:101020)))))))));
 
-fn ts_rfq_10m_4d_1d_art50(
-nmck_mln_x10:int,
-bid_workdays:int,
-sign_workdays:int,
-has_single_part:int,
-no_clarif_allowed:int,
-has_annual_quota_ok:int,
-has_no_disagreements:int,
-has_sec_if_req:int,
-is_protocol_timely:int
-)->int
-ensures result>=90680&&result<=100683
-=nmck_mln_x10>500||bid_workdays>30||sign_workdays>10?90680:
-(nmck_mln_x10>100?90681:
-(bid_workdays<4?90682:
-(sign_workdays>1?90683:
-(has_annual_quota_ok==0?90684:
-(no_clarif_allowed==0||has_no_disagreements==0?90685:
-(has_single_part==0?90686:
-(has_sec_if_req==0||is_protocol_timely==0?90687:
-(nmck_mln_x10==100?100681:
-(bid_workdays==4?100680:
-(sign_workdays==0?100682:100683))))))))));
 fn ts_risk_matrix(
 delivery_days:int,
 penalty_bps:int,
@@ -1450,69 +1087,6 @@ ensures result>=90760&&result<=100762
 (has_fas_decision==0?90764:
 (months_in_rnp>=24?90765:
 (has_valid_court_stay==1?90766:90767)))))))));
-fn ts_rnp_eligibility_art31(
-rnp_entries:int,
-tax_debt_bps:int,
-offshore_share_bps:int,
-is_disqualified:int,
-has_conflict_of_interest:int,
-is_bankrupt_or_liquidating:int,
-has_criminal_record:int,
-rnp_appealed_stay:int,
-tax_debt_appealed:int
-)->int
-ensures result>=90270&&result<=100273
-=rnp_entries>100||tax_debt_bps>10000||offshore_share_bps>10000?90270:
-(rnp_entries>0&&rnp_appealed_stay==0?90271:
-(is_disqualified==1||is_bankrupt_or_liquidating==1?90272:
-(has_conflict_of_interest==1?90273:
-(has_criminal_record==1||offshore_share_bps>0?90274:
-(tax_debt_bps>2500&&tax_debt_appealed==0?90275:
-(rnp_entries>0?100273:
-(tax_debt_bps>2500?100272:
-(tax_debt_bps>0?100271:100270))))))));
-
-fn ts_rnp_inclusion_2y_art104(
-rnp_ground:int,
-days_since_entry:int,
-send_delay_bdays:int,
-has_fas_decision:int,
-has_force_majeure_proof:int,
-has_sanctions_exemption:int,
-is_court_stay_active:int,
-is_excluded_early_order:int,
-is_appeal_filed:int
-)->int
-ensures result>=90590&&result<=100593
-=rnp_ground>3||days_since_entry>1500||send_delay_bdays>60?90590:
-(rnp_ground==0?100590:
-(has_force_majeure_proof==1||has_sanctions_exemption==1?100591:
-(is_excluded_early_order==1||is_court_stay_active==1?100592:
-(has_fas_decision==1&&days_since_entry>=730?100593:
-(has_fas_decision==1?90591:
-(rnp_ground==1&&send_delay_bdays>3?90592:
-(rnp_ground>=2&&send_delay_bdays>2?90593:90594)))))));
-fn ts_rnp_term_eval_2604(
-rnp_days_in_list:int,
-price_weight_bps:int,
-non_price_weight_bps:int,
-is_rnp_included:int,
-is_fas_review_within_5d:int,
-is_court_excluded:int,
-is_criteria_check_mode:int,
-has_min_price_rule_ok:int,
-is_evasion_confirmed:int
-)->int
-ensures result>=90350&&result<=100353
-=rnp_days_in_list>1500||price_weight_bps>10000||non_price_weight_bps>10000?90350:
-(is_criteria_check_mode==1?
-(price_weight_bps+non_price_weight_bps!=10000?90353:
-(has_min_price_rule_ok==0?90354:100353)):
-(is_rnp_included==0?100350:
-(is_court_excluded==1?100352:
-(rnp_days_in_list>=730?100351:
-(is_fas_review_within_5d==0?90351:
-(is_evasion_confirmed==1?90352:90355))))));
 fn ts_security_release_art96(
 sec_rate_bps:int,
 return_days:int,
@@ -1646,27 +1220,6 @@ ensures result>=90500&&result<=100502
 (extra_req_required==1?100501:
 (tax_debt_bps>0?100502:100500)))))))))));
 
-fn ts_unilateral_term_10d_30d_art95(
-term_party:int,
-remedy_elapsed_days:int,
-notice_elapsed_days:int,
-has_eis_notice_ok:int,
-has_cure_completed:int,
-has_contract_ground:int,
-has_appeal_filed:int,
-has_appeal_in_term:int,
-has_expertise_before_term:int
-)->int
-ensures result>=90780&&result<=100782
-=term_party>2||remedy_elapsed_days>60||notice_elapsed_days>90?90780:
-(has_contract_ground==0?90781:
-(has_eis_notice_ok==0?90782:
-(term_party==0&&has_expertise_before_term==0?90783:
-(notice_elapsed_days>30?90784:
-(has_appeal_filed==1&&has_appeal_in_term==0?90785:
-(has_cure_completed==1&&remedy_elapsed_days<=10?100781:
-(remedy_elapsed_days<10?90786:
-(has_appeal_filed==1?100782:100780))))))));
 fn ts_unilateral_termination_art95(
 days_since_notice:int,
 violation_severity:int,
@@ -1688,24 +1241,6 @@ ensures result>=90320&&result<=100323
 (days_since_notice<10?100321:
 (is_customer_initiated==1&&rnp_send_days>2?90324:
 (is_customer_initiated==1?100322:100323))))))));
-fn ts_validate_url(
-slug_len:int,
-proc_id_digits:int,
-is_https:int,
-host_present:int,
-host_is_b2b:int,
-is_unsafe_path:int,
-is_market_next:int
-)->int
-ensures result>=90001&&result<=100003
-=host_present==0?90001:
-(is_unsafe_path==1?90002:
-(is_https==0?90003:
-(host_is_b2b==0?90004:
-(slug_len<1||slug_len>66||proc_id_digits<5||proc_id_digits>20?90005:
-(is_market_next==1?100002:
-(slug_len==1?100003:100001))))));
-
 fn ts_warranty_tco(
 repair_sla_hours:int,
 max_sla_hours:int,
@@ -1734,7 +1269,59 @@ fn ts_proc_ext_tpl_gate(b0:int,mh:int,sh:int,m:int,t:int,s:int,f0:int,f1:int,f2:
 
 fn ts_tpl_a1(c:int)->int=let e=c&9223372036854775806 in let v=e<=328?0:(e<=432?((e%6)/2+1)%3:2) in ((c&1)==0?v:(v+2)%3);
 fn ts_tpl_a2(c:int)->int=c>=435?((c&3)==3?9995:((c&3)==0?9992:((c&3)==1?9995:9992))):(c==337||c==345||c==355||c==368||c==377||c==384||c==389||c==393||c==397||c==403||c==409||c==415||c==421||c==425||c==431?9996:(c==329||c==341||c==353||c==364||c==372||c==378||c==386||c==394||c==400||c==406||c==412||c==418||c==426||c==432?9994:(c==327||c==335||c==343||c==359||c==369||c==376||c==385||c==392||c==410||c==416||c==422||c==428||c==434?9992:(c==339||c==357||c==371||c==379||c==387||c==395||c==401||c==407||c==413||c==419||c==427||c==433?9997:(c==347||c==351||c==366||c==374||c==382||c==390||c==398||c==404||c==411||c==417||c==423||c==429?9995:(c==349||c==362||c==370||c==380||c==388||c==396||c==402||c==408||c==414||c==420||c==424||c==430?9993:(c==323||c==344||c==354||c==373?9988:(c==325||c==333||c==356||c==365?9990:(c==350||c==360||c==367||c==383?9991:(c==381||c==391||c==399||c==405?9998:(c==352||c==363||c==375?9989:(c==309||c==314?9920:(c==311||c==318?9940:(c==313||c==320?9950:(c==315||c==324?9960:(c==317||c==328?9970:(c==319||c==334?9980:(c==321||c==331?9985:(c==326||c==330?9965:(c==338||c==346?9982:(c==342||c==358?9986:(c==348||c==361?9987:(c==308?9880:(c==310?9900:(c==312?9910:(c==316?9930:(c==322?9955:(c==332?9975:(c==336?9978:9984)))))))))))))))))))))))))))));
-fn ts_r6_disp_0(category:int,a:int,b:int,c:int,has_tz:int,is_upper_z:int,is_lower_z:int,has_ws:int,invalid_leap:int,is_empty:int) -> int = (category==40?ts_unified_req_rnp_art31(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==41?ts_contract_sec_ad_art37_96(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==42?ts_notice_clarif_art42_49_50(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==43?ts_eis_acceptance_pay_art94(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==44?ts_fas_appeal_proc_art105(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==45?ts_audit_control_art99_101(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==46?ts_single_supplier_art93(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==47?ts_amend_term_combined_art95(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==48?ts_nat_regime_quotas_art14(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==49?ts_uis_disabled_smp_art28_30(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==50?ts_unified_req_rnp_v2_art31(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==51?ts_contract_sec_ad_ig_art96_37(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==52?ts_eis_expertise_pay_v2_art94(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==53?ts_notice_bid_reject_art42_43_48(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==54?ts_nmck_calc_art22(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==55?ts_contract_terms_escrow_art34_35(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==56?ts_contract_amend_term_v2_art95(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==57?ts_fas_complaint_v2_art105(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==58?ts_bid_sec_spec_acct_art44(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==59?ts_rnp_inclusion_2y_art104(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==60?ts_contract_sec_term_1_5x_art96(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==61?ts_penalty_1042_delay_art34(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==62?ts_antidumping_25pct_art37(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==63?ts_nmck_cv33_outlier_art22(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==64?ts_notice_ikz_ktru_7_15d_art42(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==65?ts_object_desc_tm_range_art33(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==66?a>3||b>10000||c>2?90660:
+fn ts_r6_disp_0(category:int,a:int,b:int,c:int,has_tz:int,is_upper_z:int,is_lower_z:int,has_ws:int,invalid_leap:int,is_empty:int) -> int = (category==40?ts_unified_req_rnp_art31(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==41?ts_contract_sec_ad_art37_96(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==42?ts_notice_clarif_art42_49_50(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==43?ts_eis_acceptance_pay_art94(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==44?(a>2||b>60||c>30?90440:
+(is_empty==1?100440:
+(has_tz==0||is_upper_z==0?90441:
+(is_lower_z==1?90442:
+(has_ws==0||invalid_leap==0?90443:
+((a==1||a==2)&&b>5?90444:
+(c>5?90445:
+(a==0?100441:
+(a==2?100442:100443))))))))):(category==45?ts_audit_control_art99_101(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==46?ts_single_supplier_art93(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==47?ts_amend_term_combined_art95(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==48?ts_nat_regime_quotas_art14(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==49?ts_uis_disabled_smp_art28_30(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==50?ts_unified_req_rnp_v2_art31(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==51?ts_contract_sec_ad_ig_art96_37(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==52?ts_eis_expertise_pay_v2_art94(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==53?ts_notice_bid_reject_art42_43_48(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==54?ts_nmck_calc_art22(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==55?ts_contract_terms_escrow_art34_35(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==56?ts_contract_amend_term_v2_art95(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==57?(a>3||b>90||c>2?90570:
+(a==3?90571:
+(c==2?90572:
+(is_empty==1?90573:
+(invalid_leap==0?90574:
+(has_tz==0?90575:
+(a>=1&&is_upper_z==0?90576:
+(a==1&&b>5?90577:
+(is_lower_z==0||has_ws==0?90578:
+(c==0?100570:100571)))))))))):(category==58?ts_bid_sec_spec_acct_art44(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==59?(a>3||b>1500||c>60?90590:
+(a==0?100590:
+(is_upper_z==1||is_lower_z==1?100591:
+(invalid_leap==1||has_ws==1?100592:
+(has_tz==1&&b>=730?100593:
+(has_tz==1?90591:
+(a==1&&c>3?90592:
+(a>=2&&c>2?90593:90594)))))))):(category==60?ts_contract_sec_term_1_5x_art96(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==61?ts_penalty_1042_delay_art34(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==62?ts_antidumping_25pct_art37(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==63?(a>20||b>10000||c>10000?90630:
+(a<3?90631:
+(is_upper_z==0||is_lower_z==0?90632:
+(has_ws==0?90633:
+(c>2500&&has_tz==0?90634:
+(b>3300?90635:
+(is_empty==0?90636:
+(invalid_leap==0?100630:
+(has_tz==1?100631:
+(b<=1500?100632:100633)))))))))):(category==64?(a>2||b>90||c>60?90640:
+(c!=36?90641:
+(a==0&&b<7?90642:
+(a==1&&b<15?90643:
+(a==2&&b<4?90644:
+(has_tz==0?90645:
+(is_upper_z==0||is_lower_z==0||has_ws==0?90646:
+(invalid_leap==0||is_empty==0?90647:
+(a==2?100640:
+(a==0?100641:
+(b>=20?100643:100642))))))))))):(category==65?(a>3||b>3||c>200?90650:
+(c==0?90651:
+(invalid_leap==1?90652:
+(a==2||(a==1&&(has_tz==0||is_upper_z==0))?90653:
+(b==2||b==3?90654:
+(b==1&&is_empty==0?90655:
+(is_lower_z==0||has_ws==0?90656:
+(a==3?100650:
+(a==1?100651:
+(b==0?100652:100653)))))))))):(category==66?a>3||b>10000||c>2?90660:
 (has_tz==1||is_upper_z==1?90661:
 (b>2500?90662:
 (c==1?90663:
@@ -1743,7 +1330,27 @@ fn ts_r6_disp_0(category:int,a:int,b:int,c:int,has_tz:int,is_upper_z:int,is_lowe
 ((a==2||a==3)&&has_ws==0?90666:
 (c==2?90667:
 (a==3?100663:
-ts_r4_ok(a,100660))))))))):(category==67?ts_eauction_step_05_5_4m_art49(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==68?ts_rfq_10m_4d_1d_art50(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==69?a>3||b>30||c>5?90690:
+ts_r4_ok(a,100660))))))))):(category==67?(a>2||b>10000||c>600?90670:
+(b<50||b>500?90671:
+(c>240?90672:
+(is_upper_z==1?90673:
+(a==0&&is_lower_z==1?90674:
+(a==0&&has_tz==1?90675:
+(is_empty==0?90676:
+(has_ws==0||invalid_leap==0?90677:
+(a==2?100672:
+(a==1?100671:
+(c==240?100673:100670))))))))))):(category==68?(a>500||b>30||c>10?90680:
+(a>100?90681:
+(b<4?90682:
+(c>1?90683:
+(is_lower_z==0?90684:
+(is_upper_z==0||has_ws==0?90685:
+(has_tz==0?90686:
+(invalid_leap==0||is_empty==0?90687:
+(a==100?100681:
+(b==4?100680:
+(c==0?100682:100683))))))))))):(category==69?a>3||b>30||c>5?90690:
 (c>1?90691:
 (is_empty==0?90692:
 (a==0&&b>2?90693:
@@ -1769,7 +1376,24 @@ ts_r4_ok(a,100730))))))))):(category==74?ts_contract_sec_guar_art96(a,b,c,has_tz
 (invalid_leap==0?90755:
 (is_empty==0?90756:
 (c<100?90757:
-ts_r4_ok(a,100750)))))))):(category==76?ts_rnp_blacklist_2y_20wd_art104(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==77?ts_antidumping_15m_3c_20pct_art37(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==78?ts_unilateral_term_10d_30d_art95(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==79?ts_penalty_fine_1042_keyrate_art34(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==80?ts_notice_clarif_7_15_3_2d_art42_48(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==81?a>2||b>60||c>40?90810:
+ts_r4_ok(a,100750)))))))):(category==76?ts_rnp_blacklist_2y_20wd_art104(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==77?(a>500||b>10000||c>20?90770:
+(b<2500?100770:
+(has_ws==1&&invalid_leap==0?90771:
+(a>15&&has_tz==0?90772:
+(a>15?100771:
+(has_tz==1?100771:
+(c<3?90773:
+(is_upper_z==0?90774:
+(is_lower_z==0?90775:
+(is_empty==0?90776:100772)))))))))):(category==78?(a>2||b>60||c>90?90780:
+(is_lower_z==0?90781:
+(has_tz==0?90782:
+(a==0&&is_empty==0?90783:
+(c>30?90784:
+(has_ws==1&&invalid_leap==0?90785:
+(is_upper_z==1&&b<=10?100781:
+(b<10?90786:
+(has_ws==1?100782:100780))))))))):(category==79?ts_penalty_fine_1042_keyrate_art34(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==80?ts_notice_clarif_7_15_3_2d_art42_48(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==81?a>2||b>60||c>40?90810:
 (b>20?90811:
 (is_upper_z==1&&is_lower_z==0?90812:
 (a==0&&invalid_leap==0?90813:
@@ -1803,7 +1427,15 @@ ts_r4_ok(a,100840))))))):(category==85?a>3||b>1000||c>100000?90850:
 (a==2&&c>10?90857:
 (a==3&&(b>1||invalid_leap==0)?90858:
 (a==3?100853:
-ts_r4_ok(a,100850)))))))))):(category==86?ts_fas_complaint_5wd_art105(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==87?a>2||b>60||c>24?90870:
+ts_r4_ok(a,100850)))))))))):(category==86?(a>2||b>60||c>60?90860:
+(has_tz==0?90861:
+(is_upper_z==0?90862:
+(is_lower_z==0?90863:
+(a==2||has_ws==0?90864:
+(invalid_leap==0?90865:
+(a==0&&b>5?90866:
+(a==1&&is_empty==0?90867:
+(a==1?100861:100860))))))))):(category==87?a>2||b>60||c>24?90870:
 (a==0&&has_ws==0?90871:
 (a==0&&b>5?90872:
 (a==0&&has_tz==0?90873:
@@ -1887,7 +1519,15 @@ ts_r4_ok(a,100970)))))))):(category==98?a>2||b>60||c>60?90980:
 (a==1&&(c<1||invalid_leap==0)?90985:
 (a!=2&&is_lower_z==0?90986:
 (is_empty==0?90987:
-ts_r4_ok(a,100980)))))))):(category==99?ts_commission_quorum_art39(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==100?a>2||b>5000||c>100?91000:
+ts_r4_ok(a,100980)))))))):(category==99?(a>50||b>50||b>a||c>50?90990:
+(a<3?90991:
+(b+b<a?90992:
+(c>0||invalid_leap==0?90993:
+(is_upper_z==0||has_tz==0?90994:
+(is_lower_z==0?90995:
+(has_ws==0?90996:
+(is_empty==0?90997:
+(b==a?100991:100990))))))))):(category==100?a>2||b>5000||c>100?91000:
 (a==0&&b>100?91001:
 (c<1?91002:
 (has_tz==0||has_ws==0?91003:
@@ -2063,8 +1703,6 @@ ts_r4_ok(a,101890)))))))):(category==190?a>2||b>10||c>30?91900: ((a==2&&b>2)||(a
 
 fn ts_r6_disp_3(category:int,a:int,b:int,c:int,has_tz:int,is_upper_z:int,is_lower_z:int,has_ws:int,invalid_leap:int,is_empty:int) -> int = (category==241?a>2||b>12000||c>90?92410: (b>10000?92411: ((a==2&&c>30)||(a!=2&&c>15)?92412: ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92410))):(category==242?a>2||b>10000||c>50?92420: ((a==0&&(c<3||c>15))||(a==1&&(c<10||c>40))||(a==2&&(c<2||c>10))?92421: (b>8500?92422: ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92420))):(category==243?a>2||b>10000||c>50?92430: ((a==0&&b>6000)||(a==1&&b>4000)||(a==2&&b>2500)?92431: (b>0&&c==0?92432: ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92430))):(category==244?let r = ts_r5_hdr_2(a, b, c, 92440, 10000, 20, 1, 7500, 1, 5000, 2) in r >= 0 ? r : ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92440):(category==245?let r = ts_r5_hdr_8(a, b, c, 92450, 10000, 60, 9950, 2, 10, 2, 20) in r >= 0 ? r : ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92450):(category==246?let r = ts_r5_hdr_9(a, b, c, 92460, 60, 12000, 0, 7, 0, 15, 10000) in r >= 0 ? r : ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92460):(category==247?let r = ts_r5_hdr_2(a, b, c, 92470, 20, 10, 1, 10, 1, 5, 0) in r >= 0 ? r : ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92470):(category==248?a>2||b>10000||c>50?92480: (b>8500?92481: (c<2?92482: ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92480))):(category==249?a>2||b>10000||c>30?92490: (b>3300?92491: (a==0&&c<3?92492: ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92490))):(category==250?a>2||b>100||c>10000?92500: ((a==1&&b<70)||(a!=1&&b<60)?92501: (a!=2&&c<1000?92502: ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92500))):(category==251?let r = ts_r5_hdr_7(a, b, c, 92510, 50, 90, 0, 2, 7, 14, 0, 30) in r >= 0 ? r : ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92510):(category==252?let r = ts_r5_hdr_8(a, b, c, 92520, 180, 5000, 12, 1, 0, 1, 2000) in r >= 0 ? r : ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92520):(category==253?ts_r4_tpl_10(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 92530, 200, 48, 70, 90, 50, 24):(category==254?let r = ts_r5_hdr_7(a, b, c, 92540, 60, 365, 10, 0, 180, 240, 2, 120) in r >= 0 ? r : ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92540):(category==255?a>2||b>10000||c>365?92550: (b==0?92551: ((a==2&&c<30)||(a==1&&c<5)?92552: ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92550))):(category==256?let r = ts_r4_hdr20(a,b,c,92560,50,3,49,0,2500,0,1500) in r >= 0 ? r : ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92560):(category==257?ts_r4_tpl_1(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 92570, 120, 60, 2, 4000, 2, 5000):(category==258?let r = ts_r4_hdr20(a,b,c,92580,60,3,50,0,2000,0,1000) in r >= 0 ? r : ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92580):(category==259?let r = ts_r4_hdr20(a,b,c,92590,25,1,20,2,3500,2,5500) in r >= 0 ? r : ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92590):(category==260?let r = ts_r4_hdr20(a,b,c,92600,60,1,49,1,2000,1,3000) in r >= 0 ? r : ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92600):(category==261?ts_r4_tpl_1(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 92610, 120, 60, 2, 25, 2, 10):(category==262?let r = ts_r4_hdr20(a,b,c,92620,60,1,49,1,3500,1,2500) in r >= 0 ? r : ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92620):(category==263?ts_r4_tpl_1(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 92630, 120, 60, 0, 4000, 0, 3000):(category==264?let r = ts_r4_hdr20(a,b,c,92640,30,1,20,1,5000,1,4000) in r >= 0 ? r : ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92640):(category==265?ts_r4_tpl_1(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 92650, 60, 36, 0, 2500, 0, 3500):(category==266?let r = ts_r4_hdr20(a,b,c,92660,120,12,96,1,9500,1,8500) in r >= 0 ? r : ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92660):(category==267?ts_r4_tpl_7(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 92670, 60, 10000, 6, 48, 9000, 9800):(category==268?ts_r4_tpl_1(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 92680, 120, 60, 2, 1500, 2, 2500):(category==269?let r = ts_r4_hdr20(a,b,c,92690,120,6,84,0,3000,0,2000) in r >= 0 ? r : ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92690):(category==270?let r = ts_r4_hdr20(a,b,c,92700,120,6,60,1,9500,1,8500) in r >= 0 ? r : ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92700):(category==271?let r = ts_r4_hdr20(a,b,c,92710,120,12,96,0,9000,0,8000) in r >= 0 ? r : ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92710):(category==272?let r = ts_r4_hdr20(a,b,c,92720,120,6,60,1,9500,1,8800) in r >= 0 ? r : ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92720):(category==273?let r = ts_r4_hdr20(a,b,c,92730,120,3,60,0,9950,0,9500) in r >= 0 ? r : ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92730):(category==274?let r = ts_r4_hdr20(a,b,c,92740,365,1,180,0,9800,0,9400) in r >= 0 ? r : ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92740):(category==275?let r = ts_r4_hdr20(a,b,c,92750,120,1,60,0,9900,0,9200) in r >= 0 ? r : ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92750):(category==276?let r = ts_r4_hdr20(a,b,c,92760,120,1,60,2,8500,2,5000) in r >= 0 ? r : ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92760):(category==277?let r = ts_r4_hdr20(a,b,c,92770,120,1,60,0,8800,0,8000) in r >= 0 ? r : ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92770):(category==278?let r = ts_r4_hdr20(a,b,c,92780,120,1,60,0,9500,0,8500) in r >= 0 ? r : ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92780):(category==279?let r = ts_r4_hdr20(a,b,c,92790,120,12,96,2,9600,2,9000) in r >= 0 ? r : ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92790):(category==280?let r = ts_r4_hdr20(a,b,c,92800,120,1,60,1,9900,1,9500) in r >= 0 ? r : ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92800):(category==281?let r = ts_r4_hdr20(a,b,c,92810,120,1,60,0,9800,0,9400) in r >= 0 ? r : ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92810):(category==282?ts_r4_tpl_12(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 92820, 9800, 9400):(category==283?ts_r4_tpl_12(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 92830, 9700, 9300):(category==284?ts_proc_ext_tpl4(92840,0,9500,9000,a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==285?ts_proc_ext_tpl4(92850,1,9600,9100,a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==286?ts_proc_ext_tpl4(92860,0,9400,8900,a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==287?ts_proc_ext_tpl4(92870,2,9500,9000,a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==288?ts_proc_ext_tpl4(92880,1,9450,8950,a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==289?ts_proc_ext_tpl4(92890,0,9550,9050,a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==290?ts_proc_ext_tpl4(92900,2,9600,9100,a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==291?ts_proc_ext_tpl4(92910,1,9650,9150,a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==292?ts_proc_ext_tpl4(92920,0,9700,9200,a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==293?ts_proc_ext_tpl4(92930,2,9750,9250,a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==294?ts_proc_ext_tpl4(92940,1,9800,9300,a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==295?ts_proc_ext_tpl4(92950,0,9850,9350,a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==296?ts_proc_ext_tpl4(92960,2,9900,9400,a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==297?ts_proc_ext_tpl4(92970,1,9950,9450,a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==298?ts_proc_ext_tpl4(92980,0,9500,9000,a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==299?ts_proc_ext_tpl4(92990,2,9550,9050,a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==300?ts_proc_ext_tpl4(93000,0,9600,9100,a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==301?ts_proc_ext_tpl4(93010,2,9650,9150,a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==302?ts_proc_ext_tpl4(93020,0,9700,9200,a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==303?ts_proc_ext_tpl4(93030,2,9750,9250,a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==304?ts_proc_ext_tpl4(93040,0,9800,9300,a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==305?ts_proc_ext_tpl4(93050,2,9850,9350,a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==306?ts_proc_ext_tpl4(93060,0,9850,9400,a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==307?ts_proc_ext_tpl4(93070,2,9900,9450,a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):category>=308&&category<=495?ts_proc_ext_tpl_gate(90000+category*10,ts_tpl_a1(category),ts_tpl_a2(category),a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):((category>=496&&category<=677)?(let q0=category-496 in let hm=(q0>=128?64:0) in let qm=q0-hm-hm in let h0=(qm>=64?32:0) in let q1=qm-h0-h0 in let h1=(q1>=32?16:0) in let q2=q1-h1-h1 in let h2=(q2>=16?8:0) in let q3=q2-h2-h2 in let h3=(q3>=8?4:0) in let q4=q3-h3-h3 in let h4=(q4>=4?2:0) in let q5=q4-h4-h4 in let h5=(q5>=2?1:0) in let odd=q5-h5-h5 in let half=hm+h0+h1+h2+h3+h4+h5 in ts_proc_ext_tpl_gate(94960+q0*10,2-odd,9993-half+odd*3,a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty)):90099))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
 
-fn ts_dispatch_hi_v223(category:int,a:int,b:int,c:int,has_tz:int,is_upper_z:int,is_lower_z:int,has_ws:int,invalid_leap:int,is_empty:int) -> int = ts_r6_disp_0(category,a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty);
-
 fn ts_engine_v28(
 category:int,
 a:int,
@@ -2114,33 +1752,76 @@ let is_nan_inf=m8>=2?1:0 in
 let m9=is_nan_inf==1?m8-2:m8 in
 let is_bool=m9>=1?1:0 in
 category==1?
-ts_validate_url(b,c,is_https,host_present,host_is_b2b,is_unsafe_path,is_market_next):
+(host_present==0?90001:
+(is_unsafe_path==1?90002:
+(is_https==0?90003:
+(host_is_b2b==0?90004:
+(b<1||b>66||c<5||c>20?90005:
+(is_market_next==1?100002:
+(b==1?100003:100001))))))):
 (category==2?
-ts_validate_money(a,b,is_empty,is_bool,is_nan_inf,is_negative,has_ru_fmt,has_currency,has_vat_check,is_overflow):
+(is_bool==1||is_empty==1?90010:
+(is_nan_inf==1?90012:
+(is_overflow==1||a>100000000000000?90013:
+(is_negative==1||a<=0?90011:
+(has_vat_check==1?
+(b*120==a*100?100012:90014):
+(has_ru_fmt==1||has_currency==1?100011:100010)))))):
 (category==3?
-ts_validate_date(is_empty,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap):
+(is_empty==1?90022:
+(invalid_leap==1?90021:
+(has_tz==0&&is_upper_z==0&&is_lower_z==0?90020:
+(has_ws==1||is_lower_z==1?100021:100020)))):
 (category==4?
-ts_validate_encoding(a,c,is_empty,has_ctrl_byte):
+(is_empty==1||a<=0?90030:
+(has_ctrl_byte==1?90031:
+(a>c?90032:100030))):
 (category==5?
 (is_empty==1?100050:90050):
 (category==6?
-ts_validate_html_origin(a,is_bool,origin_verified):
+(origin_verified==0?90060:
+(is_bool==1||a<1||a>200?90061:100060)):
 (category==7?
-ts_validate_eds(a,is_valid_hex):
+(is_valid_hex==1&&a>=32&&a<=40?100040:90040):
 (category==8?
 ts_score_lot(a,b,c,ts_flags):
 (category==9?
 ts_risk_matrix(a,b,has_tz,is_upper_z,is_lower_z):
 (category==10?
-ts_deadline_escalation(a,has_tz,is_upper_z,is_lower_z):
+(has_tz==1||a<=0?90090:
+(a<=24&&is_upper_z==0?90091:
+(a<=6?
+(is_upper_z==1&&is_lower_z==1?100094:100093):
+(a<=24?100092:
+(a<=48?100091:100090))))):
 (category==11?
 ts_procurement_compliance(b,a,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==12?
 ts_contract_execution(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==13?
-ts_auction_bidding(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
+(a<=0||b<=0||c<0||b>a?90130:
+(is_empty==0?90131:
+(b<c?90132:
+(has_tz==0?100133:
+(b*4<=a*3?
+(has_ws==1&&invalid_leap==0?90133:
+(a>15000?
+(is_lower_z==1?100132:90134):
+(is_lower_z==1?100132:
+(is_upper_z==1?100131:90135)))):
+100130))))):
 (category==14?
-ts_acceptance_docs(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
+(std_in_range(a,1,3)==0||b>365?90140:
+(has_tz==0?90141:
+(a==2&&has_ws==0?90142:
+(invalid_leap==0?90143:
+(c>0?
+(is_upper_z==1?90144:90145):
+(is_empty==1?100140:
+(is_lower_z==1&&b>7?90146:
+(is_lower_z==0&&b>10?90147:
+(a==1?100141:
+(a==2?100142:100143)))))))))):
 (category==15?
 ts_portfolio_budget(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==16?
@@ -2152,7 +1833,15 @@ ts_tax_accounting_audit(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,i
 (category==19?
 ts_logistics_sla(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==20?
-ts_escrow_payment_schedule(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
+(b<=0||c>5000?90200:
+(is_lower_z==0?90201:
+(c>1500?90202:
+(is_empty==1&&has_tz==0&&b>=50000?90203:
+(is_empty==1&&invalid_leap==0?90205:
+(a*10>b*3?
+(has_ws==1?100203:90204):
+(a==0&&is_upper_z==1?100202:
+(has_tz==1&&c<=500?100201:100200)))))))):
 (category==21?
 ts_claims_reserves(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==22?
@@ -2166,7 +1855,15 @@ ts_penalty_delay_calc(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_
 (category==26?
 ts_indep_guarantee_art45(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==27?
-ts_rnp_eligibility_art31(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
+(a>100||b>10000||c>10000?90270:
+(a>0&&invalid_leap==0?90271:
+(has_tz==1||is_lower_z==1?90272:
+(is_upper_z==1?90273:
+(has_ws==1||c>0?90274:
+(b>2500&&is_empty==0?90275:
+(a>0?100273:
+(b>2500?100272:
+(b>0?100271:100270))))))))):
 (category==28?
 ts_national_regime_1875(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==29?
@@ -2182,7 +1879,15 @@ ts_fas_complaint_art105(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,i
 (category==34?
 ts_antidumping_goodfaith_art37(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==35?
-ts_rnp_term_eval_2604(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
+(a>1500||b>10000||c>10000?90350:
+(has_ws==1?
+(b+c!=10000?90353:
+(invalid_leap==0?90354:100353)):
+(has_tz==0?100350:
+(is_lower_z==1?100352:
+(a>=730?100351:
+(is_upper_z==0?90351:
+(is_empty==1?90352:90355))))))):
 (category==36?
 ts_penalty_1042_tiers(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==37?
@@ -2190,4 +1895,4 @@ ts_nat_regime_priority_art14(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_l
 (category==38?
 ts_indep_guarantee_1005(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
 (category==39?
-ts_amendment_thresholds_art95(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):ts_dispatch_hi_v223(category,a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty)))))))))))))))))))))))))))))))))))))));
+ts_amendment_thresholds_art95(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(ts_r6_disp_0(category,a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty))))))))))))))))))))))))))))))))))))))));

@@ -12,8 +12,8 @@
       "entry_fn": "gc26_unified_core_step",
       "scalars": 16,
       "source": "greenchat/main.gs",
-      "source_bytes": 96117,
-      "source_sha256": "b25c1860c3c5bebb42765cead006958b90fbc447de07d7b243b82dcb30447463",
+      "source_bytes": 89855,
+      "source_sha256": "da4725799cc984d5806eedc9b23adb6ef51aa4719a7152c7358e8a7796d67e3e",
       "scope": "Unified messaging & governance core (auto-ABI raw i64)"
     },
     {
@@ -23,8 +23,8 @@
       "entry_fn": "om_gs_governance_v113",
       "scalars": 8,
       "source": "office-managers-os/main.gs",
-      "source_bytes": 112359,
-      "source_sha256": "9ed0efa1fd4b055a76176479af378773550cbbe1d46a1bbdcaaf0314c6e15061",
+      "source_bytes": 64768,
+      "source_sha256": "14a7546bcc1d042360d81517647827c642af0115ff89c8c9e3dedeea2920fafa",
       "scope": "Multi-domain governance engine (auto-ABI raw i64)"
     },
     {
@@ -34,8 +34,8 @@
       "entry_fn": "mvpn_unified_migration_v326_decide",
       "scalars": 15,
       "source": "myvpn/main.gs",
-      "source_bytes": 19505,
-      "source_sha256": "0353389f7f63d1e5049b262f802f2c3ece332cb066c94c1ce8ccf38d113f3463",
+      "source_bytes": 18191,
+      "source_sha256": "4bc531e9e87893971cc3b97b7f7f90bd4fbcf2901092c398efe3bdf4f9371f1f",
       "scope": "VPN routing, relay_mask & QUIC/HTTP3 guards (auto-ABI raw i64)"
     },
     {
@@ -45,8 +45,8 @@
       "entry_fn": "slteshka_security_engine_v102",
       "scalars": 15,
       "source": "slteshka/main.gs",
-      "source_bytes": 169918,
-      "source_sha256": "083b24491c0de6ae7394a048a98459b2c325494a9eb55b9c1f45636ab04cf4e2",
+      "source_bytes": 140733,
+      "source_sha256": "447001665a73d959129382de71b64aaec7dd906eb1bbce4fe6acf6d0c8827f77",
       "scope": "Multi-domain security & quorum policy engine (auto-ABI raw i64)"
     },
     {
@@ -56,8 +56,8 @@
       "entry_fn": "verify_ledger_record_v74",
       "scalars": 15,
       "source": "ledger/main.gs",
-      "source_bytes": 74774,
-      "source_sha256": "ea27ed07ba078c1862aabc6675193122bce79937cccec56147efbb664a1ecf5c",
+      "source_bytes": 63641,
+      "source_sha256": "1a474bb7eb6dd84f378aa673ac448bf616d5e35716372b1d243a0258cc1d6ff4",
       "scope": "Ledger/DAG invariant & protocol verifier (auto-ABI raw i64)"
     },
     {
@@ -67,8 +67,8 @@
       "entry_fn": "ts_engine_v28",
       "scalars": 6,
       "source": "tender/main.gs",
-      "source_bytes": 116392,
-      "source_sha256": "6064771a4be752b64ebb252aa0e3e45f8e6f25b55cca38946ed56393f03c55a4",
+      "source_bytes": 105636,
+      "source_sha256": "e26390a773f3f55acbb97c4289320a9178b95f9557e437a838c6715bc61a0881",
       "scope": "Extended-category tender validation engine (auto-ABI raw i64)"
     }
   ]
