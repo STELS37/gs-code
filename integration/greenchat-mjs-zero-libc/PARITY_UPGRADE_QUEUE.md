@@ -1,27 +1,43 @@
 # GreenChat MJS Zero-LibC Parity Upgrade Queue
 
-Status as of `2026-12-25` (post-`cbb534a9` + W1 parity upgrade):
-- **13/51 batches upgraded to real W1 multi-mode pure-GS CLI parity** (`batch10`, `batch12`, `batch13`, `batch14`, `batch16`, `batch22`, `batch33`, `batch36`, `batch37`, `batch39`, `batch41`, `batch42`, `batch45`) — real `cli_argc()`/`cli_argv_byte()`/`cli_argv_ptr()`/`sys_write()`/`sys_exit()`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, `env -i PATH=""` verified, `SHA256SUMS` refreshed.
-- **38/51 batches remaining** as selftest-only stubs awaiting further parity upgrade (or `ABI v2` arbitrary-buffer `SYS_write` formatting / `SYS_read`).
+Status as of `2026-12-25` (post-`cbb534a9` + W1/W2 parity upgrades):
+- **29/51 batches upgraded to real W1/W2 multi-mode pure-GS CLI parity** (`batch05`, `batch07`, `batch10`, `batch11`, `batch12`, `batch13`, `batch14`, `batch16`, `batch17`, `batch22`, `batch23`, `batch25`, `batch26`, `batch27`, `batch28`, `batch30`, `batch31`, `batch32`, `batch33`, `batch35`, `batch36`, `batch37`, `batch38`, `batch39`, `batch41`, `batch42`, `batch44`, `batch45`, `batch46`) — real `cli_argc()`/`cli_argv_byte()`/`cli_argv_ptr()`/`sys_write()`/`sys_exit()`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, `env -i PATH=""` verified, `SHA256SUMS` refreshed (`165` entries).
+- **22/51 batches remaining** as selftest-only stubs awaiting further parity upgrade (or `ABI v2` arbitrary-buffer `SYS_write` formatting / `SYS_read`).
 - **5 remaining `.c` files** (1,214 LOC total) cannot be rewritten under current `scripts/gs-build-cli.sh --require-cli` without losing real runtime semantics:
 
-## Upgraded to Real W1 Multi-Mode Pure-GS CLI Parity (13/51)
+## Upgraded to Real W1/W2 Multi-Mode Pure-GS CLI Parity (29/51)
 
 | Batch | Stem | Modes Verified (`env -i PATH=""`) | ELF64 Bytes | Status |
 | --- | --- | --- | ---: | --- |
+| `batch05` | `gs_greenchat_mjs_dispute_rules` | `--selftest`, `--evaluate` (20 ints) | 27,574 | `W2_REAL_CLI` |
+| `batch07` | `gs_greenchat_mjs_external_market_exposure_policy` | `--selftest`, `--decision` (13 ints), `--reserve-after` (13 ints) | 18,646 | `W2_REAL_CLI` |
 | `batch10` | `gs_greenchat_mjs_finance_technical_preflight` | `--selftest`, `--rail-mask`, `--all-ready` | 9,062 | `W1_REAL_CLI` |
+| `batch11` | `gs_greenchat_mjs_yield_policy` | `--selftest`, `--deployable`, `--target-apr`, `--user-reward`, `--platform-rev`, `--borrow-apr` | 27,942 | `W2_REAL_CLI` |
 | `batch12` | `gs_greenchat_mjs_yield_reward_shadow` | `--selftest`, `--accrued`, `--remainder` | 16,374 | `W1_REAL_CLI` |
 | `batch13` | `gs_greenchat_mjs_evm_fee_components` | `--selftest`, `--eval` | 9,670 | `W1_REAL_CLI` |
 | `batch14` | `gs_greenchat_mjs_privacy_policy` | `--selftest`, `--default`, `--effective` | 12,406 | `W1_REAL_CLI` |
 | `batch16` | `gs_greenchat_mjs_economic_policy` | `--selftest`, `--env`, `--withdraw`, `--reserve`, `--par` | 10,966 | `W1_REAL_CLI` |
+| `batch17` | `gs_greenchat_mjs_yield_eligibility` | `--selftest`, `--eval` (12 ints) | 12,182 | `W2_REAL_CLI` |
 | `batch22` | `gs_greenchat_mjs_bot_scopes` | `--selftest`, `--bit` (`sys_write`), `--mask` | 14,790 | `W1_REAL_CLI` |
+| `batch23` | `gs_greenchat_mjs_social_content` | `--selftest`, `--media`, `--audience`, `--ttl` | 20,246 | `W2_REAL_CLI` |
+| `batch25` | `gs_greenchat_mjs_reaction_policy` | `--selftest`, `--trim`, `--bidi`, `--ctrl`, `--page-int` | 14,998 | `W2_REAL_CLI` |
+| `batch26` | `gs_greenchat_mjs_message_contract` | `--selftest`, `--phys`, `--mime`, `--b64pos` | 21,174 | `W2_REAL_CLI` |
+| `batch27` | `gs_greenchat_mjs_wallet_settlement` | `--selftest`, `--payout`, `--escrow`, `--tier` | 13,830 | `W2_REAL_CLI` |
+| `batch28` | `gs_greenchat_mjs_geo_region` | `--selftest`, `--parse-v4`, `--match-v4` | 23,942 | `W2_REAL_CLI` |
+| `batch30` | `gs_greenchat_mjs_exact_amount` | `--selftest`, `--parse-int`, `--i64`, `--scale-ok` | 16,438 | `W2_REAL_CLI` |
+| `batch31` | `gs_greenchat_mjs_fee_policy` | `--selftest`, `--class`, `--split-fee`, `--wd-total` | 14,822 | `W2_REAL_CLI` |
+| `batch32` | `gs_greenchat_mjs_p2p_merchant_schedule` | `--selftest`, `--tz-check`, `--window-ok`, `--in-window` | 117,702 | `W2_REAL_CLI` |
 | `batch33` | `gs_greenchat_mjs_green_assets` | `--selftest`, `--mode` (`sys_write`) | 6,742 | `W1_REAL_CLI` |
+| `batch35` | `gs_greenchat_mjs_client_op_id` | `--selftest`, `--exact`, `--exact-nonstring` | 10,550 | `W2_REAL_CLI` |
 | `batch36` | `gs_greenchat_mjs_call_id` | `--selftest`, `--from-hex` (`sys_write`) | 5,734 | `W1_REAL_CLI` |
 | `batch37` | `gs_greenchat_mjs_dispute_http_errors` | `--selftest`, `--status` | 10,118 | `W1_REAL_CLI` |
+| `batch38` | `gs_greenchat_mjs_ledger_bounds` | `--selftest`, `--money-bigint`, `--money-other`, `--rowid` | 19,462 | `W2_REAL_CLI` |
 | `batch39` | `gs_greenchat_mjs_telegram_compat` | `--selftest`, `--id-str` (`sys_write`), `--id-num` (`sys_write`), `--id-other` | 9,286 | `W1_REAL_CLI` |
 | `batch41` | `gs_greenchat_mjs_notify_render` | `--selftest`, `--mode`, `--stored-mode`, `--render` (`sys_write`) | 8,854 | `W1_REAL_CLI` |
 | `batch42` | `gs_greenchat_mjs_sticker_cutout` | `--selftest`, `--blend`, `--ratio-valid` | 10,502 | `W1_REAL_CLI` |
+| `batch44` | `gs_greenchat_mjs_utxo` | `--selftest`, `--fee`, `--select` | 16,518 | `W2_REAL_CLI` |
 | `batch45` | `gs_greenchat_mjs_external_market_quote_policy` | `--selftest`, `--status` | 12,806 | `W1_REAL_CLI` |
+| `batch46` | `gs_greenchat_mjs_account_suspension` | `--selftest`, `--verdict`, `--reason` | 14,134 | `W2_REAL_CLI` |
 
 ## Remaining `.c` Files (ABI v2 / Syscall / Crypto Blockers)
 
