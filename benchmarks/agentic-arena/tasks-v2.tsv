@@ -849,3 +849,13 @@
 848_aes_gcm_elf_ws_v2_combo	GCMWSF	512	64	770
 849_storage_row_ord_v2_combo	STGORD	300	5	145
 850_net_http_json_quad_v2_combo	NHJQUA	204	16	12508
+851_char_class_ah_hdr_v2_combo	CCAHDR	65	4	93
+852_crc32_amqp_hdr_v2_combo	CRCAMP	1024	16	1140
+853_zigzag_arp_hdr_v2_combo	ZZARP	5	3	44
+854_utf16_bgp_hdr_v2_combo	U16BGP	64	19	2149
+855_sha1_hmac_coap_v2_combo	SHACOA	64	12	306
+856_totp_dhcpv4_v2_combo	TOTPDH	6	240	526
+857_esp_eth_hdr_v2_combo	ESPETH	16	1500	1530
+858_geneve_gre_hdr_v2_combo	GENGRE	2	20	44
+859_grpc_crc32_cc_v2_combo	GRPCCC	5	55	65
+860_zero_use_quad_v2_combo	ZUQUAD	12	32	106

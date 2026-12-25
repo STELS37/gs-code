@@ -1,0 +1,11 @@
+task	tag	a	b	expected	actual	status	det	zero_libc	elf_bytes	sha256_16
+851_char_class_ah_hdr_v2_combo	CCAHDR	65	4	93	93	PASS	true	true	4723	c6c2087215cd62e2
+852_crc32_amqp_hdr_v2_combo	CRCAMP	1024	16	1140	1140	PASS	true	true	4675	8148cc11b2136206
+853_zigzag_arp_hdr_v2_combo	ZZARP	5	3	44	44	PASS	true	true	3939	110d3efb0bf6d947
+854_utf16_bgp_hdr_v2_combo	U16BGP	64	19	2149	2149	PASS	true	true	4131	667a4b86a8b22a68
+855_sha1_hmac_coap_v2_combo	SHACOA	64	12	306	306	PASS	true	true	4019	89933b789f568246
+856_totp_dhcpv4_v2_combo	TOTPDH	6	240	526	526	PASS	true	true	4163	13d6d37a7cf3b3aa
+857_esp_eth_hdr_v2_combo	ESPETH	16	1500	1530	1530	PASS	true	true	4083	593a304469573d17
+858_geneve_gre_hdr_v2_combo	GENGRE	2	20	44	44	PASS	true	true	5171	3c8193d64d04cf48
+859_grpc_crc32_cc_v2_combo	GRPCCC	5	55	65	65	PASS	true	true	2499	9054f5196e283345
+860_zero_use_quad_v2_combo	ZUQUAD	12	32	106	106	PASS	true	true	3603	feba577aea5394a3
