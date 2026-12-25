@@ -11,7 +11,7 @@
 #  -4  = Unescaped control char (< 0x20) or invalid escape sequence
 #  -5  = Trailing non-whitespace garbage after root value
 #  -6  = Arena overflow during serialization / key tracking
-#  -7  = Object key count exceeded (> 64 keys per object)
+#  -7  = Object key count exceeded (> 4096 keys per object)
 #
 # Uses caller-supplied bounded Arena (24B) for temporary key spans during duplicate check.
 # Key span record = 16 bytes { const uint8_t *ptr; uint64_t len; }
@@ -415,7 +415,7 @@ gs_json_validate_strict:
     jmp .jpo_dup_loop
 
 .jpo_key_ok:
-    cmp r10, 64
+    cmp r10, 4096
     jge .jpo_too_many
     # record (key_ptr, key_len) into scratch arena
     mov rax, [r14 + 16]

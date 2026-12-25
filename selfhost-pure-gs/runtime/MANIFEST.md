@@ -11,7 +11,7 @@ Reusable static zero-libc building blocks for standalone pure-GS ELF64 replaceme
 1. **`gs_rt_fs.s`** (`1,432 B` `.o`) — `openat` (257), `openat_safe_create` (`O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW|O_CLOEXEC = 0xA00C1`), `read` (0), `write` (1), `write_all`, `close` (3), `fstat` (5), `lstat` (6), `rename` (82), `mkdir` (83), `unlink` (87), `fsync` (74), `getdents64` (217).
 2. **`gs_rt_proc.s`** (`968 B` `.o`) — `fork` (57), `vfork` (58), `pipe2` (293), `execve` (59), `wait4` (61), `clock_gettime` (228), `nanosleep` (35), `exit_group` (231).
 3. **`gs_rt_arena.s`** (`2,000 B` `.o`) — `arena_init`, `arena_reset`, `arena_alloc`, `append_bytes`, `append_u8`, `append_cstr`, `append_u64_dec`, `append_i64_dec` (`INT64_MIN`-safe), `mem_copy`, `mem_eq`, `cstr_len`, `slice_eq`.
-4. **`gs_rt_json.s`** (`5,288 B` `.o`) — `gs_json_validate_strict` (RFC 8259, fail-closed: `-2` duplicate keys, `-3` depth > 32, `-4` control/escape, `-5` trailing garbage, `-6` overflow, `-7` > 64 keys) + `gs_json_emit_str`, `gs_json_emit_kv_str`, `gs_json_emit_kv_i64`.
+4. **`gs_rt_json.s`** (`5,288 B` `.o`) — `gs_json_validate_strict` (RFC 8259, fail-closed: `-2` duplicate keys, `-3` depth > 32, `-4` control/escape, `-5` trailing garbage, `-6` overflow, `-7` > 4096 keys) + `gs_json_emit_str`, `gs_json_emit_kv_str`, `gs_json_emit_kv_i64`.
 
 ## Phase 2 Modules & First Standalone Tool (`670c154`)
 5. **`gs_rt_net.s`** (`1,224 B` `.o`) — `socket` (41), `connect` (42), `sendto` (44), `recvfrom` (45), `shutdown` (48), `bind` (49), `listen` (50), `setsockopt` (54), `accept4` (288), `poll` (7), `epoll_create1` (291), `epoll_ctl` (233), `epoll_wait` (232).

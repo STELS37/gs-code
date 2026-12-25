@@ -12,14 +12,15 @@ GS_PROBE="$DIR/probe_stream_gs.elf"
 TMP=$(mktemp -d /tmp/gs-json-stream-build.XXXXXX)
 trap 'rm -rf "$TMP"' EXIT
 
-as --64 "$RT/gs_rt_core.s" -o "$TMP/gs_rt_core.o"
+as --64 "$RT/gs_rt_arena.s" -o "$TMP/gs_rt_arena.o"
+as --64 "$RT/gs_rt_fs.s" -o "$TMP/gs_rt_fs.o"
 as --64 "$RT/gs_rt_json.s" -o "$TMP/gs_rt_json.o"
 
 gcc -c -ffreestanding -fno-builtin -fno-stack-protector -fno-pie -mno-red-zone -Os \
   -Wall -Wextra -Werror "$DIR/native_json_stream.c" -o "$TMP/native_json_stream.o"
 
 ld -static --no-dynamic-linker -s -nostdlib -e _start \
-  "$TMP/native_json_stream.o" "$TMP/gs_rt_core.o" "$TMP/gs_rt_json.o" -o "$OUT"
+  "$TMP/native_json_stream.o" "$TMP/gs_rt_arena.o" "$TMP/gs_rt_fs.o" "$TMP/gs_rt_json.o" -o "$OUT"
 
 # Pure-GS zero-libc std/json + std/json-query pipeline ELF64 artifacts
 (cd "$ROOT" && "$ROOT/scripts/gs-build.sh" "$DIR/json_stream_gs_parse.gs" "$GS_PARSE" \
