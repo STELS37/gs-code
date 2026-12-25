@@ -78,8 +78,12 @@ pack_i64() {
   done
 }
 
+od_read() {
+  od -An "$@"
+}
+
 unpack_i64() {
-  set -- $(od -An -td8 -N8); printf '%s' "$1"
+  set -- $(od_read -td8 -N8); printf '%s' "$1"
 }
 
 file_size() {
@@ -90,7 +94,7 @@ file_size() {
 check_zero_libc_elf64() {
   f="$1"
   [ -f "$f" ] && [ -x "$GUARD_ELF" ] || return 1
-  set -- $(od -An -v -tu2 -N236 "$f" 2>/dev/null)
+  set -- $(od_read -v -tu2 -N236 "$f" 2>/dev/null)
   [ $# -ge 118 ] || return 1
   hdr=$(mktemp "$TMP_DIR/hdr.XXXXXX")
   pack_i64 \

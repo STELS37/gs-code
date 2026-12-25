@@ -44,8 +44,12 @@ pack_i64() {
   done
 }
 
+od_read() {
+  od -An "$@"
+}
+
 unpack_i64() {
-  set -- $(od -An -td8 -N8); printf '%s' "$1"
+  set -- $(od_read -td8 -N8); printf '%s' "$1"
 }
 
 PASS=0
@@ -65,7 +69,7 @@ assert_bin() {
 
 elf_guard_file() {
   f="$1"
-  set -- $(od -An -v -tu2 -N236 "$f" 2>/dev/null)
+  set -- $(od_read -v -tu2 -N236 "$f" 2>/dev/null)
   [ $# -ge 118 ] || { printf '201\n'; return 0; }
   hdr="$TMP_DIR/h.in"
   pack_i64 \
