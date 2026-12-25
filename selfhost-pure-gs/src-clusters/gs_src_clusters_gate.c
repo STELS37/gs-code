@@ -112,7 +112,7 @@ typedef struct {
 static const cluster_entry_t k_clusters[4] = {
     {"compiler-codegen",   "selfhost-pure-gs/src-clusters/compiler-codegen/gs_compiler_codegen.elf",   "selftest",   1},
     {"tensor-visual",      "selfhost-pure-gs/src-clusters/tensor-visual/gs_tensor_visual_core.elf",    "--selftest", 1},
-    {"lang-proof-records", "selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records.elf", "--selftest", 1},
+    {"lang-proof-records", "selfhost-pure-gs/src-clusters/lang-proof-records/gs_lang_proof_records.elf", "selftest",   1},
     {"state-journal-io",   "selfhost-pure-gs/src-clusters/state-journal-io/gs_runtime_io_journal.elf", "selftest",   0}
 };
 
