@@ -17,10 +17,8 @@ done
 # 2. Link standalone static zero-libc ELF64 binaries
 gcc -c -ffreestanding -fno-builtin -fno-stack-protector -fno-pie -mno-red-zone -Os -Wall -Wextra -Werror \
   gs_driver_p3.c -o gs_driver_p3.o
-gcc -c -ffreestanding -fno-builtin -fno-stack-protector -fno-pie -mno-red-zone -Os -Wall -Wextra -Werror \
-  test_gs_rt_p4.c -o test_gs_rt_p4.o
-gcc -c -ffreestanding -fno-builtin -fno-stack-protector -fno-pie -mno-red-zone -Os -Wall -Wextra -Werror \
-  test_gs_rt_p6.c -o test_gs_rt_p6.o
+../bin/gs_env_exec.elf ../bin/gs_driver_p3.elf --det-compile ../src/gs_rt_p4_selftest.gs test_gs_rt_p4.elf --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result
+../bin/gs_env_exec.elf ../bin/gs_driver_p3.elf --det-compile ../src/gs_rt_p6_selftest.gs test_gs_rt_p6.elf --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result
 ../bin/gs_env_exec.elf ../bin/gs_driver_p3.elf --det-compile ../src/gs_rt_p7_selftest.gs test_gs_rt_p7.elf --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result
 ../bin/gs_env_exec.elf ../bin/gs_driver_p3.elf --det-compile ../src/gs_rt_p8_selftest.gs test_gs_rt_p8.elf --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result
 ../bin/gs_env_exec.elf ../bin/gs_driver_p3.elf --det-compile ../src/gs_rt_p9_selftest.gs test_gs_rt_p9.elf --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result
@@ -46,12 +44,6 @@ ld -static --no-dynamic-linker -s \
   test_gs_rt_p3.o gs_rt_http.o gs_rt_net.o gs_rt_proc.o gs_rt_fs.o gs_rt_arena.o \
   -o test_gs_rt_p3.elf
 ld -static --no-dynamic-linker -s -nostdlib -e _start \
-  test_gs_rt_p4.o gs_rt_fs.o gs_rt_proc.o gs_rt_arena.o \
-  -o test_gs_rt_p4.elf
-ld -static --no-dynamic-linker -s -nostdlib -e _start \
-  test_gs_rt_p6.o gs_rt_crypto.o gs_rt_json.o gs_rt_net.o gs_rt_fs.o gs_rt_proc.o gs_rt_arena.o \
-  -o test_gs_rt_p6.elf
-ld -static --no-dynamic-linker -s -nostdlib -e _start \
   gs_doctor.o gs_rt_fs.o gs_rt_proc.o gs_rt_arena.o gs_rt_json.o \
   -o gs_doctor.elf
 ld -static --no-dynamic-linker -s \
@@ -76,8 +68,10 @@ done
 env -i PATH="" ./test_gs_rt.elf
 env -i PATH="" ./test_gs_rt_p2.elf
 env -i PATH="" ./test_gs_rt_p3.elf
-env -i PATH="" ./test_gs_rt_p4.elf
-env -i PATH="" ./test_gs_rt_p6.elf
+[ "$(../bin/gs_pack_le.elf u64 13 5 3 5 1234 0 1 1 | env -i PATH="" ./test_gs_rt_p4.elf | ../bin/gs_od_read.elf i64)" = "0" ]
+[ "$(../bin/gs_pack_le.elf u64 0 0 18446744073709551576 0 1234 0 1 1 | env -i PATH="" ./test_gs_rt_p4.elf | ../bin/gs_od_read.elf i64)" = "2" ]
+[ "$(../bin/gs_pack_le.elf u64 1 4 28 32 1 3 12345 0 | env -i PATH="" ./test_gs_rt_p6.elf | ../bin/gs_od_read.elf i64)" = "0" ]
+[ "$(../bin/gs_pack_le.elf u64 1 4 4097 32 1 3 12345 0 | env -i PATH="" ./test_gs_rt_p6.elf | ../bin/gs_od_read.elf i64)" = "5" ]
 [ "$(../bin/gs_pack_le.elf u64 1 1 11 256 0 19 1 0 | env -i PATH="" ./test_gs_rt_p7.elf | ../bin/gs_od_read.elf i64)" = "0" ]
 [ "$(../bin/gs_pack_le.elf u64 1 1 5 4 0 19 1 0 | env -i PATH="" ./test_gs_rt_p7.elf | ../bin/gs_od_read.elf i64)" = "5" ]
 [ "$(../bin/gs_pack_le.elf u64 1 26 256 1 1 1 0 4 | env -i PATH="" ./test_gs_rt_p8.elf | ../bin/gs_od_read.elf i64)" = "0" ]
@@ -117,7 +111,7 @@ rmdir /tmp/gs_rt_test_dir 2>/dev/null || true
 # 7. Checksum all runtime artifacts
 sha256sum \
   gs_rt_fs.s gs_rt_proc.s gs_rt_arena.s gs_rt_json.s gs_rt_net.s gs_rt_crypto.s gs_rt_http.s gs_rt_time.s gs_rt_path.s gs_rt_io.s gs_rt_str.s gs_rt_kv.s gs_rt_id.s gs_rt_utf8.s gs_rt_p18.s gs_rt_p19.s \
-  test_gs_rt.s test_gs_rt_p2.s test_gs_rt_p3.s test_gs_rt_p4.c test_gs_rt_p6.c ../src/gs_rt_p7_selftest.gs ../src/gs_rt_p8_selftest.gs ../src/gs_rt_p9_selftest.gs ../src/gs_rt_p10_selftest.gs ../src/gs_rt_p11_selftest.gs ../src/gs_rt_p12_selftest.gs ../src/gs_rt_p13_selftest.gs ../src/gs_rt_p14_selftest.gs ../src/gs_rt_p15_selftest.gs ../src/gs_rt_p16_selftest.gs ../src/gs_rt_p17_selftest.gs ../src/gs_rt_p18_selftest.gs ../src/gs_rt_p19_selftest.gs gs_doctor.s gs_doctor.c gs_http_probe.s gs_driver_p3.c \
+  test_gs_rt.s test_gs_rt_p2.s test_gs_rt_p3.s ../src/gs_rt_p4_selftest.gs ../src/gs_rt_p6_selftest.gs ../src/gs_rt_p7_selftest.gs ../src/gs_rt_p8_selftest.gs ../src/gs_rt_p9_selftest.gs ../src/gs_rt_p10_selftest.gs ../src/gs_rt_p11_selftest.gs ../src/gs_rt_p12_selftest.gs ../src/gs_rt_p13_selftest.gs ../src/gs_rt_p14_selftest.gs ../src/gs_rt_p15_selftest.gs ../src/gs_rt_p16_selftest.gs ../src/gs_rt_p17_selftest.gs ../src/gs_rt_p18_selftest.gs ../src/gs_rt_p19_selftest.gs gs_doctor.s gs_doctor.c gs_http_probe.s gs_driver_p3.c \
   build_and_test.sh MANIFEST.md \
   test_gs_rt.elf test_gs_rt_p2.elf test_gs_rt_p3.elf test_gs_rt_p4.elf test_gs_rt_p6.elf test_gs_rt_p7.elf test_gs_rt_p8.elf test_gs_rt_p9.elf test_gs_rt_p10.elf test_gs_rt_p11.elf test_gs_rt_p12.elf test_gs_rt_p13.elf test_gs_rt_p14.elf test_gs_rt_p15.elf test_gs_rt_p16.elf test_gs_rt_p17.elf test_gs_rt_p18.elf test_gs_rt_p19.elf gs_doctor.elf gs_http_probe.elf gs_driver_p3.elf > SHA256SUMS
 chmod 0644 SHA256SUMS
