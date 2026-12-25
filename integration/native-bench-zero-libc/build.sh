@@ -13,7 +13,7 @@ SHA256="$BIN_DIR/gs_sha256.elf"
 CORE_UTIL="$BIN_DIR/gs_core_util.elf"
 FS_OPS="$BIN_DIR/gs_fs_ops.elf"
 
-BENCHES="bench_machine bench_record_machine bench_storage bench_store bench_linear bench_proof bench_validation bench_crypto bench_http bench_dns bench_json bench_utf8 bench_tensor bench_raster"
+BENCHES="bench_machine bench_record_machine bench_storage bench_store bench_linear bench_proof bench_validation bench_crypto bench_http bench_dns bench_json bench_utf8 bench_tensor bench_raster bench_affine bench_vector bench_curve bench_graph bench_path bench_layout bench_motion bench_datetime bench_projection bench_relations bench_theorems bench_synthesis bench_repair bench_renderer"
 
 cd "$DIR"
 : > "$DIR/SHA256SUMS"
@@ -33,10 +33,10 @@ for name in $BENCHES; do
   printf '%s  %s.elf\n' "$sh_out" "$name" >> "$DIR/SHA256SUMS"
 done
 
-for f in build.sh run.sh; do
+for f in build.sh run.sh manifest.tsv; do
   sh_f="$("$SHA256" "$DIR/$f")"
   sh_f="${sh_f%% *}"
   printf '%s  %s\n' "$sh_f" "$f" >> "$DIR/SHA256SUMS"
 done
 
-echo "BENCH_ZERO_LIBC_BUILD_OK benches=14"
+echo "BENCH_ZERO_LIBC_BUILD_OK benches=28"
