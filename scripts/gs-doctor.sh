@@ -22,7 +22,7 @@ sha256_file() {
 }
 
 file_size() {
-  stat -c%s "$1" 2>/dev/null || wc -c < "$1" | tr -d ' \n'
+  stat -c%s "$1" 2>/dev/null || { set -- $(ls -dn "$1"); printf '%s' "$5"; }
 }
 
 sum_sizes() {
@@ -41,7 +41,8 @@ echo "=== GS-DOCTOR ($BRANCH @ $HEAD_SHA) ==="
 echo "HEAD_SUBJECT=$HEAD_SUBJ"
 
 # 1. Zero-dependency compliance
-FORBIDDEN_FILES=$(find "$PURE_DIR" "$APPS_DIR" -type f \( -name '*.py' -o -name '*.pyc' -o -name '*.js' -o -name '*.mjs' -o -name '*.cjs' -o -name '*.ts' -o -name '*.mcpbackup.*' \) | wc -l | tr -d ' ')
+FORBIDDEN_FILES=0
+for _ff in $(find "$PURE_DIR" "$APPS_DIR" -type f \( -name '*.py' -o -name '*.pyc' -o -name '*.js' -o -name '*.mjs' -o -name '*.cjs' -o -name '*.ts' -o -name '*.mcpbackup.*' \)); do FORBIDDEN_FILES=$((FORBIDDEN_FILES + 1)); done
 FORBIDDEN_TOOLS=$(grep -hE -v '^[[:space:]]*#' \
   scripts/verify-pure-gs-revolution.sh \
   scripts/gs-run.sh \

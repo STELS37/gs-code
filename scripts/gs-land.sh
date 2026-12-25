@@ -5,7 +5,8 @@
 # - Concurrency: repo-local flock + 3x retry git pull --rebase --autostash + push
 set -eu
 
-ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+case "$0" in */*) _sd=${0%/*};; *) _sd=.;; esac
+ROOT=$(CDPATH= cd -- "$_sd/.." && pwd)
 cd "$ROOT"
 REV_ROOT="/tmp/gs-revolution"
 LOCK_FILE="$ROOT/.git/gs-land.lock"
