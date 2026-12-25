@@ -13,13 +13,13 @@ Compiled with `selfhost-pure-gs/bin/gs_launcher_p2.elf` + `selfhost-pure-gs/gen`
 | `source-link` | `source-link.gs` (`frontend_link_total` 25-fn closure, `2,442 B`) | `5,511 B` | `9af9798366b89671a171392cbb3ad6c2fd8eaa1536b5af291f76602305274bc2` | **VERIFIED** (`24/24` parity, `p50=2.85ms`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`; full 588-fn bundle still hits `ERR S1`) |
 | `mlkem-protocol` | `{keccak,pq-packed,mlkem-polynomial,mlkem-protocol}.gs` (`29,985 B`, 150 fns + `pq_i32`) | `103,983 B` | `c8b702a897a52f67cac2a2a8ce3ed61876fcd0569ff4b6a850c0713e7379231b` | **VERIFIED** (**12/12** FIPS 203 ELF64 KAT vs WASM bit-exact, `p50=52.70ms`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`) |
 | `mldsa-protocol` | `{keccak,pq-packed,mldsa-polynomial,mldsa-protocol}.gs` (`38,380 B`, 204 fns + `pq_i32`) | `130,525 B` | `f2403c57e68c72874a4c707dcb7da6fa6548ed76426d55e29460c04950cfbdca` | **VERIFIED** (**12/12** FIPS 204 ELF64 KAT vs WASM bit-exact, `p50=190.24ms`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`) |
+| `row-page` | `src/selfhost/row-page.gs` (`25,560 B`, 94 fns) | `25,256 B` | `8b1d368e889844bfcd74376df5a79cfcacb3f351f107fd04b5c47ad7a324d277` | **VERIFIED** (`16/16` parity vs `native-row-page.mjs` WASM: `14/14` bit-exact + `2/2` guards, `p50=1.71ms`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`) |
+| `storage-tree` | `src/selfhost/storage-tree.gs` (`9,631 B`, 59 fns) | `24,730 B` | `f5c02c646d1d51256f6689d3f9b4dea619e0cb3938c691889774ccc62352fdb9` | **VERIFIED** (`12/12` AVL region parity: find/revise/rekey/6 guards, `p50=1.33ms`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`) |
 
 ## Compiled Deterministically (Pending Harness / Entrypoint Selection)
 
 | Subsystem | Source | ELF64 Size | SHA-256 | Note |
 |---|---|---:|---|---|
-| `storage-tree` | `src/selfhost/storage-tree.gs` (`9,631 B`, 59 fns) | `14,730 B` | `30ad3cd8e60b6d7e2ae1b856649bbb796f42aba2db66cacd114e45d5109fb2f0` | `DET=true`, `interp=0`, `dyn=0`, `needed=0` (`avl_region`) |
-| `row-page` | `src/selfhost/row-page.gs` (`25,560 B`, 94 fns) | `12,208 B` | `48922d5b72ef4fcb6524603025e17ff4468f37b8933ebfca9cde4b70e2ea73b2` | `DET=true`, `interp=0`, `dyn=0`, `needed=0` (`row_span_directory_lookup`) |
 | `unicode` | `src/selfhost/unicode.gs` (`35,104 B`, 40 fns) | `4,704 B` | `651a909ef4eb4963d66e765e6c26a53ef68d7014672c42ac556f634d2d9faa39` | `DET=true`, `interp=0`, `dyn=0`, `needed=0` (`unicode_identifier_key` returns `text`) |
 | `unicode-nfc` | `src/selfhost/unicode-nfc.gs` (`143,255 B`, 90 fns) | `799,920 B` | `ad92946ef8a20e9b99b0480c4f5bfdf5ef4c85838edc91ecc6001e7105d3090b` | `DET=true`, `interp=0`, `dyn=0`, `needed=0` (`unicode_nfc` uses dynamic `ints_concat`) |
 | `symbols` | `module-index.gs` + `symbols.gs` (`11,885 B`, 41 fns) | `1,764 B` | `1ff1c6a82dd942accaee95cc45a4a6e840f0cfaaa3271073583790d2c96def83` | `DET=true`; `--ordinal -1` selected `si_output_words(n:int)->int` |
