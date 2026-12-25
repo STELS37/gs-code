@@ -1,6 +1,8 @@
 // Compose with src/stdlib/wire.gs and src/stdlib/dns.gs.
 // Application policy selects A for IPv4 and AAAA for IPv6. The transport
 // supplies its transaction ID and the raw bytes it received from its peer.
+import std/dns
+
 fn lookup_query(output:ints,hostname:ints,bytes:int,id:int,family:int)->ints
   ensures ints_len(result)==ints_len(output)
   = dns_query(output,hostname,bytes,id,family==4 ? 1 : family==6 ? 28 : 0);

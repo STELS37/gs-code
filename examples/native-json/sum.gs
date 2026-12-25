@@ -2,6 +2,8 @@
 // Parse, integer conversion, addition and rendering all execute in one native
 // call. The borrowed request stays unchanged; the caller supplies one arena.
 // The result uses the standard status/start/count byte-output header.
+import std/json
+
 fn json_sum_render_ready(s:ints,count:int,negative:bool)->ints =
   json_integer_encode_digits(ints_set(ints_set(ints_set(utf8_init(s),1,6+count),4,count),5,negative?1:0),count);
 fn json_sum_render(s:ints,d:int,capacity:int)->ints =

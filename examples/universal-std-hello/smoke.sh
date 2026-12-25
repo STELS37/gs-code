@@ -3,10 +3,11 @@ set -eu
 DIR="$(cd "$(dirname "$0")" && pwd)"
 if [ -n "${GS_CODE_ROOT:-}" ]; then
   ROOT="$GS_CODE_ROOT"
-elif [ -x "$DIR/../../scripts/gs-build.sh" ]; then
+elif [ -x "$DIR/../../scripts/gs" ]; then
   ROOT="$(cd "$DIR/../.." && pwd)"
 else
-  ROOT="/tmp/gs-universal-stdlib-wt"
+  echo "ERR: cannot locate scripts/gs" >&2
+  exit 1
 fi
 ELF="$DIR/universal-std-hello.elf"
 if [ ! -x "$ELF" ]; then

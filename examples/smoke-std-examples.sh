@@ -1,0 +1,47 @@
+#!/bin/sh
+# Lightweight pure-POSIX smoke runner for canonical std/-based examples.
+# Uses scripts/gs build & scripts/gs new-service (zero Node/Python/libc on hot path).
+set -eu
+
+DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+ROOT="$(CDPATH= cd -- "$DIR/.." && pwd)"
+GS="$ROOT/scripts/gs"
+
+# 1. Verify universal-std-hello builds & executes as zero-libc ELF64
+rm -f "$DIR/universal-std-hello/universal-std-hello.elf"
+GS_CODE_ROOT="$ROOT" "$DIR/universal-std-hello/build.sh"
+if readelf -l "$DIR/universal-std-hello/universal-std-hello.elf" | grep -qE 'INTERP|DYNAMIC'; then
+  echo "EXAMPLES_STD_SMOKE=FAIL (universal-std-hello not zero-libc)" >&2
+  exit 1
+fi
+GS_CODE_ROOT="$ROOT" "$DIR/universal-std-hello/smoke.sh"
+rm -f "$DIR/universal-std-hello/universal-std-hello.elf"
+
+# 2. Verify transitive std/ import resolution (0 cycles) for migrated examples
+CHECKED=0
+for _ex in \
+  "$DIR/universal-std-hello/main.gs" \
+  "$DIR/native-json/sum.gs" \
+  "$DIR/native-http-service.gs" \
+  "$DIR/native-dns.gs"
+do
+  _deps="$("$GS" build --list-deps "$_ex")"
+  if [ -z "$_deps" ]; then
+    echo "EXAMPLES_STD_SMOKE=FAIL (no resolved std deps for $_ex)" >&2
+    exit 1
+  fi
+  CHECKED=$((CHECKED + 1))
+done
+
+# 3. Verify scripts/gs new-service (import std/service-kit) e2e in temp dir
+TMP_SVC_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/gs-ex-svc-XXXXXX")"
+trap 'rm -rf "$TMP_SVC_ROOT"' EXIT
+"$GS" new-service smoke_ex_svc "$TMP_SVC_ROOT" >/dev/null
+_elf="$TMP_SVC_ROOT/smoke_ex_svc/bin/smoke_ex_svc.elf"
+if readelf -l "$_elf" | grep -qE 'INTERP|DYNAMIC'; then
+  echo "EXAMPLES_STD_SMOKE=FAIL (smoke_ex_svc not zero-libc)" >&2
+  exit 1
+fi
+(cd "$TMP_SVC_ROOT/smoke_ex_svc" && sha256sum -c SHA256SUMS >/dev/null)
+
+echo "EXAMPLES_STD_SMOKE=PASS (examples=$CHECKED hello=OK new_service=OK zero_libc=1)"

@@ -1,6 +1,8 @@
 // Compile with the native HTTP runtime. The three regions are the owned
 // response, parsed request (including borrowed body spans), and borrowed wire.
 // Routing and response construction are GS source, not host callbacks.
+import std/http1
+
 fn native_http_service(out:ints,request:ints,wire:ints)->ints =
   let head=http1_method_is(request,wire,ints(72,69,65,68)) in
   let get=http1_method_is(request,wire,ints(71,69,84)) in
