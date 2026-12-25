@@ -16,16 +16,23 @@
 | `adapters_pure_logic_14` | 14 | `integration/src-adapters-stdlib-zero-libc/adapters_pure_logic_gate.elf` |
 | **Total** | **374** | **6/6 standalone zero-libc ELF64 engines on `origin/main`** |
 
-## Remaining Blocking Reference Surfaces
-Across the 374 mapped files (files can appear in multiple surfaces):
-- `test/*.test.mjs`: **294** files
-- `integration/native-runtime-closure/src/gs_nr_table.h`: **290** files
-- `src/selfhost/bootstrap-targets.mjs`: **25** files
-- `src/selfhost/modules.mjs`: **14** files
-- `none` (0 hits in the 4 blocker surfaces above): **27** files (347 blocked)
+## First-Wave Unblocked Audit (`27` Candidates)
+Deep whole-repo `git grep` verification (excluding `.md`, `.tsv`, `docs/`, `evolution/reports/`, and comments) proved **`0/27` safe to delete right now** (`374/374` blocked, `0` unblocked):
+- All 27 previously `blockers=none` rows still have active code/import/gate callers in `src/*.mjs` (`mcp-stdio.mjs`, `cli.mjs`, `evolution.mjs`, `snapshot-store.mjs`, `agent-mcp.mjs`, `graph.mjs`, `migration-elf-scanner.mjs`, `evolution-evaluator-identity.mjs`, `agent-index.mjs`), `src/adapters/*.mjs` (`typescript.mjs`, `typescript-cache.mjs`, `typescript-lexical.mjs`), `integration/http/verify.mjs` (`zero-dep-ts-cjs.mjs`), or `selfhost-pure-gs/legacy-convergence/b6/src/gs_capture_receipt.s`.
+- All 27 rows in `src_mjs_cutover_map.tsv` have been updated with their true live caller tags (`UPDATED_NONE_ROWS=27 STILL_NONE=0 TOTAL=374`). Zero files were deleted to avoid breaking live imports.
+
+## Minimal Decoupling Plan: `src/selfhost/bootstrap-targets.mjs` & `src/selfhost/modules.mjs`
+1. **`src/selfhost/modules.mjs` (read-only analysis):**
+   - Imports all **5** `src/stdlib/*.mjs` modules (`authentication-modules.mjs`, `wire-targets.mjs`, `compression-targets.mjs`, `png-decode-targets.mjs`, `raster-image-targets.mjs`) at lines 3–9.
+   - Maps `selfhost/*.gs` sources to `../scripts/legacy-archive/generated/native-*.mjs` outputs (lines 11–31+).
+   - **Minimal decouple:** Replace `output:` targets with pure-GS ELF64 outputs under `selfhost-pure-gs/` (or retire once pure-GS `gs_driver_p3.elf` owns all builds) and replace the 5 `src/stdlib/*.mjs` imports with a static manifest read.
+2. **`src/selfhost/bootstrap-targets.mjs` (read-only analysis):**
+   - Imports `./modules.mjs`, 4 `src/stdlib/*.mjs` target modules (lines 5–8), and 7 root `src/*.mjs` compiler modules (lines 9–17: `native-machine-linux-frontend.mjs`, `native-codegen.mjs`, `native-python-codegen.mjs`, `native-physical-buffer.mjs`, `native-record-buffer.mjs`, `native-machine-linux.mjs`, `native-language.mjs`).
+   - Also imports `scripts/legacy-archive/generated/native-storage.mjs` (line 18) and emits `../scripts/legacy-archive/generated/native-*.mjs` outputs (lines 42–92+).
+   - **Minimal decouple:** After `modules.mjs` switches to pure-GS/ELF targets, route `bootstrap-targets.mjs` through `gs_compiler_codegen.elf` and delete the legacy `record-buffer`/`linux-receipt` `.mjs` emitters together with `scripts/legacy-archive/generated/*.mjs`.
 
 ## Atomic Cutover Sequence
 1. **Unpin gate tables:** Update `integration/native-runtime-closure/src/gs_nr_table.h` (290 refs) and `integration/core-tests-final-closure/src/gs_closure_table.h` once owning integration siblings complete parity switchover.
-2. **Retire selfhost build-graph refs:** Switch `src/selfhost/bootstrap-targets.mjs` (25 refs) and `src/selfhost/modules.mjs` (14 refs) to pure-GS/ELF targets (owned by `src/selfhost/` sibling).
-3. **Retire legacy test imports:** Migrate or archive the 294 `test/*.test.mjs` references onto their zero-libc suite gates.
+2. **Decouple selfhost build graph:** Execute the minimal decoupling plan for `src/selfhost/modules.mjs` and `src/selfhost/bootstrap-targets.mjs` above (with `src/selfhost/` sibling).
+3. **Retire legacy test & internal imports:** Migrate or archive `test/*.test.mjs` (`294` files) and internal `src/*.mjs` / `src/adapters/*.mjs` cross-imports onto their zero-libc suite gates.
 4. **Verify & delete:** Run `env -i PATH="" ./selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf --verify . selfhost-pure-gs/src-clusters/cutover-verifier/src_mjs_cutover_map.tsv`, confirm `blocked=0`, then delete all 374 `.mjs` files atomically in one commit (GitHub is the backup).
