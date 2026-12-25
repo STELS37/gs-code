@@ -297,6 +297,14 @@ fn tf_expr_go(s:ints,g:ints,id:int,op:int,ty:int,a:int,b:int,c:int,n:int) -> int
    op==30 && ty==6 ? tf_p1(s,66,tf_n(g,id,3)) :
    op==37 && n==3 ? tf_node(s,c) :
   op==45 && n==3 ? tf_node(tf_node(tf_node(tf_p0(s,31),c),b),a) :
+  op==53 && n==0 ? tf_t0(s,308) :
+  op==54 && n==2 ? tf_node(tf_node(tf_p0(s,309),b),a) :
+  op==55 && n==1 ? tf_node(tf_p0(s,310),a) :
+  op==56 && n==1 ? tf_node(tf_p0(s,311),a) :
+  op==57 && n==3 ? tf_node(tf_node(tf_node(tf_p0(s,312),c),b),a) :
+  op==58 && n==3 ? tf_node(tf_node(tf_node(tf_p0(s,313),c),b),a) :
+  op==59 && n==4 ? tf_node(tf_node(tf_node(tf_node(tf_p0(s,314),tf_n(g,id,9)),c),b),a) :
+  op==60 && n==1 ? tf_node(tf_p0(s,315),a) :
    (op==42 && ty==3 && ((tf_n(g,id,3)>=0-1 && tf_n(g,id,3)<=4) || arena_get(g,4)==-1) ? (let __lv1071_0=tf_n(g,id,3) in
    b>0 && c>0 && tf_f(g,arena_get(s,3),3)==3 ? (__lv1071_0==0-1 ? tf_node(tf_node(tf_job(s,8,0,0,0,0),c),b) : tf_n(g,id,12)==1 && __lv1071_0>=1 && __lv1071_0<=4 ? iterate(tf_concat_elem,__lv1071_0,s,g,id) : s) : s) :
    op==47 && ty==3 ? s :
@@ -423,6 +431,14 @@ ensures ints_len(result)==ints_len(s)
   (k==44 ? tf_t0(tf_ld2(s,a),25) :
   k==36 ? tf_t1(s,32,a) :
   k==45 ? tf_t0(tf_t1(tf_t1(tf_ld2(s,a),32,b),32,c),31) :
+  k==53 ? tf_t0(s,308) :
+  k==54 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),309) :
+  k==55 ? tf_t0(tf_t1(s,32,a),310) :
+  k==56 ? tf_t0(tf_t1(s,32,a),311) :
+  k==57 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),312) :
+  k==58 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),313) :
+  k==59 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+arena_get(s,912000+(tf_n(g,id,9)-arena_get(s,6)))),314) :
+  k==60 ? tf_t0(tf_t1(s,32,a),315) :
   k==37 || k==30 ? tf_t1(s,k==30?66:32,k==30?tf_n(g,id,3):c) :
   k==12 ? tf_t0(tf_t1(tf_t0(s,66),32,a),125) :
   k==3 ? (let __lv1079_0=tf_find_fn(s,g,tf_n(g,id,4)),__lv1079_1=tf_n(g,id,5),

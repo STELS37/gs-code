@@ -428,7 +428,7 @@ i32 gs_main(i32 argc, char **argv, char **envp) {
     w_i32(s5_in + 32, scalars);
     w_i32(s5_in + 36, bool_mask);
     w_i32(s5_in + 40, s5_flags);
-    w_i32(s5_in + 44, 0);
+    w_i32(s5_in + 44, r_i32(s4_out + 16));
     m_copy(s5_in + 48, s4_out + 0x100000, (u64)s4_words * 4UL);
 
     i64 s5_out_len = run_stage_memfd(p_s5, s5_fd, s5_in, s5_in_len, &s5_out);

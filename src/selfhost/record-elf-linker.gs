@@ -188,7 +188,7 @@ fn el_link_go(s:ints,g:ints,m:int,nb:int,eoff:int,reg:int,sca:int,bmask:int,flag
   iterate(el_region_one,__lv1004_0,
    el_b3(el_b4(el_b4(el_transfer(el_u32(el_b4(el_u32(el_b3((__iso==1?(el_seccomp_filter_caps((let __lv1004_4=57+2*__any_rd-3*__any_wr+9*__ia_t+6*__any_fs+8*__ia_nt+2*__ia_mm,
      __lv1004_5=14+__lv1004_4*8,
-     __lv1004_6=el_b5(el_b5(el_b5(((el_header(s))),184,157,0,0,0),191,38,0,0,0),190,1,0,0,0),
+     __lv1004_6=el_b5(el_b5(el_b5(((__eff>0?el_b3(el_header(s),73,137,231):el_header(s))),184,157,0,0,0),191,38,0,0,0),190,1,0,0,0),
      __lv1004_7=el_b5(el_b5(__lv1004_6,49,210,69,49,210),69,49,192,15,5),
      __lv1004_8=el_u32(el_b5(__lv1004_7,72,133,192,15,133),57),
      __lv1004_9=el_b5(el_b5(__lv1004_8,72,131,236,16,102),199,4,36,__lv1004_4,0),
