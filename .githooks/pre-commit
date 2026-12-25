@@ -198,6 +198,26 @@ if [ -x "$ROOT/selfhost-pure-gs/integrations/p5-law-patch-pure-gs/p5_law_patch_q
   LPQ=$(python3 -c "import struct, sys; sys.stdout.buffer.write(struct.pack('<Q16i', 16, *([0]*15 + [99])))" | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/p5-law-patch-pure-gs/p5_law_patch_query_gate.elf" | od -An -v -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
   [ "$LPQ" = "0 0 0 0 0 0 0 0 0 0 0 3 0 20 20 55025" ] && echo "P5_LAW_PATCH_QUERY_GATE=PASS" || { echo "P5_LAW_PATCH_QUERY_GATE=FAIL ($LPQ)"; exit 1; }
 fi
+if [ -x "$ROOT/selfhost-pure-gs/src-clusters/native-zero-cli/gs_native_zero_cli_pure.elf" ]; then
+  (cd "$ROOT/selfhost-pure-gs/src-clusters/native-zero-cli" && sha256sum -c SHA256SUMS)
+  NZC=$(python3 -c "import struct, sys; sys.stdout.buffer.write(struct.pack('<16q', 99, *([0]*15)))" | env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/native-zero-cli/gs_native_zero_cli_pure.elf" | od -An -v -td8 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$NZC" = "36" ] && echo "GS_NATIVE_ZERO_CLI_PURE=PASS" || { echo "GS_NATIVE_ZERO_CLI_PURE=FAIL ($NZC)"; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/https-json-client-pure-gs/loopback-parity/https_json_loopback_parity_gate.elf" ]; then
+  (cd "$ROOT/selfhost-pure-gs/integrations/https-json-client-pure-gs/loopback-parity" && sha256sum -c SHA256SUMS)
+  HLP=$(python3 -c "import struct, sys; sys.stdout.buffer.write(struct.pack('<Q', 16384) + bytes(65536))" | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/https-json-client-pure-gs/loopback-parity/https_json_loopback_parity_gate.elf" | od -An -v -j 40960 -N 40 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$HLP" = "1 30 30 0 1 1 1 72 42 1" ] && echo "HTTPS_JSON_LOOPBACK_PARITY_GATE=PASS" || { echo "HTTPS_JSON_LOOPBACK_PARITY_GATE=FAIL ($HLP)"; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check_pure.elf" ]; then
+  (cd "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier" && sha256sum -c SHA256SUMS)
+  RCP=$(python3 -c "import struct, sys; w=[0]*4096; w[2048]=827606354; w[2049]=99; sys.stdout.buffer.write(struct.pack('<Q4096i', 4096, *w))" | env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check_pure.elf" | od -An -v -j 15872 -N 24 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$RCP" = "1 0 0 12 12 0" ] && echo "GS_SRC_RETIRE_CHECK_PURE=PASS" || { echo "GS_SRC_RETIRE_CHECK_PURE=FAIL ($RCP)"; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/src-clusters/docs-bridge-zero-libc/gs_docs_bridge_pure.elf" ]; then
+  (cd "$ROOT/selfhost-pure-gs/src-clusters/docs-bridge-zero-libc" && sha256sum -c SHA256SUMS)
+  DBP=$(python3 -c "import struct, sys; w=[0]*4096; w[2048]=827474500; w[2049]=99; sys.stdout.buffer.write(struct.pack('<Q4096i', 4096, *w))" | env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/docs-bridge-zero-libc/gs_docs_bridge_pure.elf" | od -An -v -j 15872 -N 24 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$DBP" = "1 0 0 19 19 0" ] && echo "GS_DOCS_BRIDGE_PURE=PASS" || { echo "GS_DOCS_BRIDGE_PURE=FAIL ($DBP)"; exit 1; }
+fi
 if [ -x "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" ]; then
   env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" --selftest
 fi
