@@ -1,0 +1,114 @@
+# Zero-Node Wave D Audit: `src/generated/*.mjs` & Hot-Path Verification
+
+- Total `src/generated/*.mjs`: **88** (`used=76`, `unreferenced=12`)
+- `src/legacy-bridge/*.mjs`: **0**
+- Hot-path `node` calls (`scripts/gs`, `scripts/gs-doctor.sh`, `scripts/gs-arena-bench.sh`, `scripts/verify-visual-zero-libc.sh`): **0**
+- Automated check: `sh scripts/gs-zero-node-doctor.sh`
+
+## Unreferenced Candidates (Safe Future Archive After Full CI Check)
+
+- `src/generated/native-compression-linux.mjs`
+- `src/generated/native-http-body-linux.mjs`
+- `src/generated/native-http-feed-linux.mjs`
+- `src/generated/native-http-request-linux.mjs`
+- `src/generated/native-image-composite-linux.mjs`
+- `src/generated/native-image-resize-linux.mjs`
+- `src/generated/native-image-transform-linux.mjs`
+- `src/generated/native-png-extract-linux.mjs`
+- `src/generated/native-png-finish-linux.mjs`
+- `src/generated/native-png-inspect-linux.mjs`
+- `src/generated/native-png-plan-linux.mjs`
+- `src/generated/native-wire-linux.mjs`
+
+## Full Classification Table (`88` files)
+
+| File | Bytes | Refs | `std/` match | Classification |
+|---|---:|---:|---|---|
+| `native-aes-gcm.mjs` | 14517 | 3 | `aes-gcm` | `keep_referenced` |
+| `native-affine.mjs` | 1018 | 10 | `-` | `keep_referenced` |
+| `native-binary-geometry.mjs` | 4363 | 3 | `-` | `keep_referenced` |
+| `native-compression-linux.mjs` | 2974 | 0 | `compression` | `unreferenced_candidate` |
+| `native-curve.mjs` | 1168 | 8 | `-` | `keep_referenced` |
+| `native-elf-command.mjs` | 4667 | 2 | `-` | `keep_referenced` |
+| `native-elf-publication.mjs` | 7159 | 1 | `-` | `keep_referenced` |
+| `native-elf-record.mjs` | 15651 | 7 | `-` | `keep_referenced` |
+| `native-elf-scalar-link-linux.mjs` | 3050 | 3 | `-` | `keep_referenced` |
+| `native-elf.mjs` | 11507 | 13 | `elf` | `keep_referenced` |
+| `native-emitter.mjs` | 4539 | 5 | `-` | `keep_referenced` |
+| `native-frontend.mjs` | 31392 | 1 | `-` | `keep_referenced` |
+| `native-graph.mjs` | 1838 | 6 | `-` | `keep_referenced` |
+| `native-http-body-linux.mjs` | 2704 | 0 | `-` | `unreferenced_candidate` |
+| `native-http-feed-linux.mjs` | 2698 | 0 | `-` | `unreferenced_candidate` |
+| `native-http-request-linux.mjs` | 2771 | 0 | `-` | `unreferenced_candidate` |
+| `native-image-composite-linux.mjs` | 3473 | 0 | `-` | `unreferenced_candidate` |
+| `native-image-resize-linux.mjs` | 3273 | 0 | `-` | `unreferenced_candidate` |
+| `native-image-transform-linux.mjs` | 2743 | 0 | `-` | `unreferenced_candidate` |
+| `native-index-search-linux.mjs` | 3751 | 2 | `-` | `keep_referenced` |
+| `native-index-search.mjs` | 4575 | 5 | `-` | `keep_referenced` |
+| `native-keccak.mjs` | 10266 | 3 | `keccak` | `keep_referenced` |
+| `native-layout.mjs` | 1272 | 8 | `-` | `keep_referenced` |
+| `native-lexical.mjs` | 6985 | 3 | `-` | `keep_referenced` |
+| `native-linear.mjs` | 758 | 16 | `-` | `keep_referenced` |
+| `native-material.mjs` | 811 | 10 | `-` | `keep_referenced` |
+| `native-mldsa-polynomial.mjs` | 15240 | 3 | `-` | `keep_referenced` |
+| `native-mldsa-protocol.mjs` | 58505 | 2 | `-` | `keep_referenced` |
+| `native-mlkem-polynomial.mjs` | 13262 | 3 | `-` | `keep_referenced` |
+| `native-mlkem-protocol.mjs` | 41227 | 2 | `-` | `keep_referenced` |
+| `native-module-index.mjs` | 44301 | 5 | `-` | `keep_referenced` |
+| `native-motion.mjs` | 1095 | 9 | `-` | `keep_referenced` |
+| `native-optimization.mjs` | 678 | 7 | `-` | `keep_referenced` |
+| `native-ordered-page-s32.mjs` | 1151 | 2 | `-` | `keep_referenced` |
+| `native-ordered-page.mjs` | 1149 | 4 | `ordered-page` | `keep_referenced` |
+| `native-parser-graph.mjs` | 23899 | 11 | `-` | `keep_referenced` |
+| `native-parser.mjs` | 1348 | 6 | `-` | `keep_referenced` |
+| `native-path.mjs` | 1208 | 11 | `path` | `keep_referenced` |
+| `native-png-decode.mjs` | 95647 | 2 | `png-decode` | `keep_referenced` |
+| `native-png-extract-linux.mjs` | 2578 | 0 | `-` | `unreferenced_candidate` |
+| `native-png-finish-linux.mjs` | 2819 | 0 | `-` | `unreferenced_candidate` |
+| `native-png-inspect-linux.mjs` | 2578 | 0 | `-` | `unreferenced_candidate` |
+| `native-png-linux.mjs` | 2875 | 1 | `png` | `keep_referenced` |
+| `native-png-plan-linux.mjs` | 2573 | 0 | `-` | `unreferenced_candidate` |
+| `native-png.mjs` | 32789 | 3 | `png` | `keep_referenced` |
+| `native-primary-directory-resident.mjs` | 1725 | 3 | `-` | `keep_referenced` |
+| `native-primary-directory.mjs` | 4303 | 5 | `-` | `keep_referenced` |
+| `native-primary-order.mjs` | 3699 | 3 | `-` | `keep_referenced` |
+| `native-primary-sort.mjs` | 2197 | 3 | `-` | `keep_referenced` |
+| `native-raster-geometry-linux.mjs` | 3504 | 2 | `-` | `keep_referenced` |
+| `native-raster-geometry.mjs` | 11263 | 5 | `-` | `keep_referenced` |
+| `native-raster-image.mjs` | 20777 | 3 | `raster-image` | `keep_referenced` |
+| `native-raster-pixels-linux.mjs` | 2651 | 2 | `-` | `keep_referenced` |
+| `native-raster-pixels.mjs` | 19903 | 7 | `-` | `keep_referenced` |
+| `native-raster.mjs` | 1040 | 10 | `-` | `keep_referenced` |
+| `native-record-elf-linker-linux.mjs` | 2501 | 1 | `-` | `keep_referenced` |
+| `native-record-emitter-linux.mjs` | 2507 | 1 | `-` | `keep_referenced` |
+| `native-record-projector-linux.mjs` | 2531 | 1 | `-` | `keep_referenced` |
+| `native-row-page.mjs` | 52601 | 4 | `row-page` | `keep_referenced` |
+| `native-search-kernel.mjs` | 62871 | 3 | `-` | `keep_referenced` |
+| `native-semantics.mjs` | 3255 | 22 | `-` | `keep_referenced` |
+| `native-sha256.mjs` | 4932 | 4 | `sha256` | `keep_referenced` |
+| `native-source-arithmetic.mjs` | 200396 | 1 | `-` | `keep_referenced` |
+| `native-source-dictionary.mjs` | 4683 | 4 | `-` | `keep_referenced` |
+| `native-source-inventory-builder-linux.mjs` | 2716 | 1 | `-` | `keep_referenced` |
+| `native-source-inventory-resolver-linux.mjs` | 3551 | 1 | `-` | `keep_referenced` |
+| `native-source-link.mjs` | 309342 | 1 | `-` | `keep_referenced` |
+| `native-source-view.mjs` | 9199 | 10 | `-` | `keep_referenced` |
+| `native-state-directory.mjs` | 2015 | 8 | `-` | `keep_referenced` |
+| `native-storage-ownership.mjs` | 6435 | 4 | `storage-ownership` | `keep_referenced` |
+| `native-storage-rotate.mjs` | 696 | 4 | `storage-rotate` | `keep_referenced` |
+| `native-storage-tree.mjs` | 45163 | 4 | `storage-tree` | `keep_referenced` |
+| `native-storage.mjs` | 8442 | 9 | `storage` | `keep_referenced` |
+| `native-symbols.mjs` | 50427 | 1 | `-` | `keep_referenced` |
+| `native-syntax.mjs` | 1589 | 10 | `-` | `keep_referenced` |
+| `native-type-graph.mjs` | 9701 | 4 | `-` | `keep_referenced` |
+| `native-types.mjs` | 1965 | 5 | `-` | `keep_referenced` |
+| `native-unicode-nfc.mjs` | 169227 | 2 | `unicode-nfc` | `keep_referenced` |
+| `native-unicode.mjs` | 48243 | 4 | `unicode` | `keep_referenced` |
+| `native-utf8-source-linux.mjs` | 2876 | 2 | `-` | `keep_referenced` |
+| `native-utf8.mjs` | 11293 | 1 | `utf8` | `keep_referenced` |
+| `native-vector.mjs` | 831 | 12 | `-` | `keep_referenced` |
+| `native-wire-linux.mjs` | 2945 | 0 | `wire` | `unreferenced_candidate` |
+| `native-word-polynomial.mjs` | 6937 | 5 | `-` | `keep_referenced` |
+| `native-x86-codegen.mjs` | 39769 | 2 | `-` | `keep_referenced` |
+| `native-x86-control.mjs` | 53790 | 2 | `-` | `keep_referenced` |
+| `native-x86-crypto.mjs` | 30679 | 3 | `-` | `keep_referenced` |
+| `native-x86-vector.mjs` | 3423 | 3 | `-` | `keep_referenced` |

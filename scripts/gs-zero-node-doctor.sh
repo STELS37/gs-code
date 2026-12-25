@@ -1,0 +1,33 @@
+#!/bin/sh
+# Pure-POSIX Zero-Node Doctor (Wave D)
+# Verifies 0 live `node` invocations across hot-path shell entrypoints and
+# reports exact counts of remaining .mjs files (scripts/, archive/, src/, src/generated/).
+set -eu
+
+ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+ACTIVE_SCRIPTS_MJS="$(find "$ROOT/scripts" -maxdepth 1 -type f -name '*.mjs' | wc -l | tr -d ' ')"
+ARCHIVED_SCRIPTS_MJS="$(find "$ROOT/scripts/legacy-archive" -maxdepth 1 -type f -name '*.mjs' 2>/dev/null | wc -l | tr -d ' ')"
+SRC_ALL_MJS="$(find "$ROOT/src" -type f -name '*.mjs' | wc -l | tr -d ' ')"
+SRC_GEN_MJS="$(find "$ROOT/src/generated" -maxdepth 1 -type f -name '*.mjs' 2>/dev/null | wc -l | tr -d ' ')"
+SRC_LEGACY_BRIDGE_MJS="$(find "$ROOT/src/legacy-bridge" -type f -name '*.mjs' 2>/dev/null | wc -l | tr -d ' ')"
+
+HOT_NODE_CALLS=0
+HOT_FAILED=0
+
+for rel in scripts/gs scripts/gs-doctor.sh scripts/gs-arena-bench.sh scripts/verify-visual-zero-libc.sh; do
+  target="$ROOT/$rel"
+  [ -f "$target" ] || continue
+  hits="$(grep -v '^[[:space:]]*#' "$target" | grep -Ec '(^|[;&|][[:space:]]*|\$\([[:space:]]*)node([[:space:]]+|$)' || true)"
+  if [ "$hits" -gt 0 ]; then
+    echo "GS_ZERO_NODE_HOT_FAIL=$rel node_calls=$hits" >&2
+    HOT_NODE_CALLS=$((HOT_NODE_CALLS + hits))
+    HOT_FAILED=1
+  fi
+done
+
+if [ "$HOT_FAILED" -ne 0 ]; then
+  echo "GS_ZERO_NODE_DOCTOR=FAIL (hot_node_calls=$HOT_NODE_CALLS)" >&2
+  exit 1
+fi
+
+echo "GS_ZERO_NODE_DOCTOR=PASS (hot_node_calls=0 active_scripts_mjs=$ACTIVE_SCRIPTS_MJS archived_scripts_mjs=$ARCHIVED_SCRIPTS_MJS src_mjs=$SRC_ALL_MJS src_generated_mjs=$SRC_GEN_MJS src_legacy_bridge_mjs=$SRC_LEGACY_BRIDGE_MJS)"
