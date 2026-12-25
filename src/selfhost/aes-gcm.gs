@@ -124,7 +124,7 @@ fn gcm_ctr(s:ints,i:int,base:int,size:int)->ints
 fn gcm_encrypt_block(s:ints,i:int,base:int,size:int)->ints
   = gcm_block(gcm_ctr(s,i,base,size),i,base);
 fn gcm_length_block(s:ints,aad_bytes:int,data_bytes:int)->ints
-  = gcm_hash_block(ints_set(ints_set(ints_set(ints_set(s,84,0),85,8*aad_bytes),86,0),87,8*data_bytes));
+  = gcm_hash_block(ints_set(ints_set(ints_set(ints_set(s,84,u32_shr(aad_bytes,29)),85,u32_shl(aad_bytes,3)),86,u32_shr(data_bytes,29)),87,u32_shl(data_bytes,3)));
 fn gcm_tag_word(s:ints,i:int)->ints
   = ints_set(s,96+i,u32_xor(aes_get(s,72+i),aes_get(s,92+i)));
 fn gcm_tag_difference(s:ints)->int
