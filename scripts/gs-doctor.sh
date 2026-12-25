@@ -82,7 +82,9 @@ S1_S5_CUR=$(sum_sizes \
   "$GEN_DIR/native-record-elf-linker-linux.elf")
 echo "STACK_CURRENT s1_s5=${S1_S5_CUR}B"
 NEW_STACK_ACTION=""
-for d in $(ls -d "$REV_ROOT"/stack*-rc 2>/dev/null | sort -V -r 2>/dev/null | sed -n '1,6p'); do
+_di=0
+for d in $(ls -d "$REV_ROOT"/stack*-rc 2>/dev/null | sort -V -r 2>/dev/null); do
+  _di=$((_di + 1)); [ "$_di" -gt 6 ] && break
   name=${d##*/}
   if [ -f "$d/SHA256SUMS" ] && [ -f "$d/gen4/native-source-inventory-builder-linux.elf" ]; then
     cand_sz=$(sum_sizes \
@@ -109,7 +111,9 @@ check_app_gap() {
   cur_sz=0
   [ -f "$dst" ] && cur_sz=$(file_size "$dst")
   best_dir=""; best_file=""
-  for d in $(ls -d "$REV_ROOT"/$dpat 2>/dev/null | sort -V -r 2>/dev/null | sed -n '1,8p'); do
+  _di=0
+  for d in $(ls -d "$REV_ROOT"/$dpat 2>/dev/null | sort -V -r 2>/dev/null); do
+    _di=$((_di + 1)); [ "$_di" -gt 8 ] && break
     f=$(find "$d" -maxdepth 2 -type f -name "$fpat" 2>/dev/null | sort -V | tail -n 1 || true)
     [ -n "$f" ] || continue
     if [ -f "$d/SHA256SUMS" ] && ! (cd "$d" && sha256sum -c --quiet SHA256SUMS >/dev/null 2>&1); then

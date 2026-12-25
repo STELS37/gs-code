@@ -75,7 +75,9 @@ if [ "$DO_SYNC" = "1" ]; then
       selfhost-pure-gs/gen/native-record-elf-linker-linux.elf)
   fi
   STACK_DIR=""
-  for d in $(ls -d "$REV_ROOT"/stack*-rc 2>/dev/null | sort -V -r 2>/dev/null | sed -n '1,12p'); do
+  _li=0
+  for d in $(ls -d "$REV_ROOT"/stack*-rc 2>/dev/null | sort -V -r 2>/dev/null); do
+    _li=$((_li + 1)); [ "$_li" -gt 12 ] && break
     if [ -f "$d/SHA256SUMS" ] && (cd "$d" && sha256sum -c --quiet SHA256SUMS >/dev/null 2>&1) && [ -f "$d/gen4/native-source-inventory-builder-linux.elf" ]; then
       cand_sz=$(sum_sizes \
         "$d"/gen4/native-source-inventory-builder-linux.elf \
@@ -115,7 +117,9 @@ if [ "$DO_SYNC" = "1" ]; then
   sync_app() {
     name="$1"; dpat="$2"; fpat="$3"
     dst="apps/pure-gs/$name/main.gs"
-    for d in $(ls -d "$REV_ROOT"/$dpat 2>/dev/null | sort -V -r 2>/dev/null | sed -n '1,12p'); do
+    _li=0
+    for d in $(ls -d "$REV_ROOT"/$dpat 2>/dev/null | sort -V -r 2>/dev/null); do
+      _li=$((_li + 1)); [ "$_li" -gt 12 ] && break
       f=$(find "$d" -maxdepth 2 -type f -name "$fpat" 2>/dev/null | sort -V | tail -n 1 || true)
       [ -n "$f" ] || continue
       if [ -f "$d/SHA256SUMS" ] && ! (cd "$d" && sha256sum -c --quiet SHA256SUMS >/dev/null 2>&1); then

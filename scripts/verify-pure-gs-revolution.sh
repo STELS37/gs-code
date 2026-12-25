@@ -174,8 +174,14 @@ prune_cas() {
   prune_group "sh_policy_*.elf" 8 4194304
   prune_group "sh_abi_guard_*.elf" 8 4194304
   prune_group "sh_cas_guard_*.elf" 8 4194304
-  ls -1t "$CACHE_DIR"/sh_abi_*.txt 2>/dev/null | sed -n '49,$p' | xargs -r rm -f 2>/dev/null || true
-  ls -1t "$CACHE_DIR"/sh_fixpoint_*.ok 2>/dev/null | sed -n '9,$p' | xargs -r rm -f 2>/dev/null || true
+  _pi=0
+  for _pf in $(ls -1t "$CACHE_DIR"/sh_abi_*.txt 2>/dev/null); do
+    _pi=$((_pi + 1)); [ "$_pi" -ge 49 ] && rm -f "$_pf" 2>/dev/null || true
+  done
+  _pi=0
+  for _pf in $(ls -1t "$CACHE_DIR"/sh_fixpoint_*.ok 2>/dev/null); do
+    _pi=$((_pi + 1)); [ "$_pi" -ge 9 ] && rm -f "$_pf" 2>/dev/null || true
+  done
 }
 
 # 1. Zero forbidden files (.py/.js/.ts/.mcpbackup.*) & zero forbidden interpreters in ALL Pure-GS scripts
