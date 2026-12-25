@@ -318,7 +318,8 @@ static const struct suite_entry SUITES[] = {
     { "core-tests-p161-170",          "integration/core-tests-p161-170/gate",               "./gs_core_tests_p161_170_gate.elf",    "--selftest" },
     { "core-tests-final-closure",     "integration/core-tests-final-closure/gate",          "./gs_core_tests_final_closure_gate.elf","--selftest" },
     { "native-symbol-store-zero-libc","integration/native-symbol-store-zero-libc",          "./gs_symbol_store_gate.elf",           "--selftest" },
-    { "native-visual-zero-libc",      "integration/native-visual-zero-libc",                "./gs_visual_parity_gate.elf",          "--selftest" }
+    { "native-visual-zero-libc",      "integration/native-visual-zero-libc",                "./gs_visual_parity_gate.elf",          "--selftest" },
+    { "src-final-3-orch",             "integration/src-final-3-orch",                       "./src_final_3_orch_gate.elf",          NULL }
 };
 
 #define NUM_SUITES (sizeof(SUITES) / sizeof(SUITES[0]))
@@ -340,6 +341,7 @@ static const char *MANIFEST_DIRS[] = {
     "integration/native-verify-suite-zero-libc",
     "integration/native-visual-zero-libc",
     "integration/slteshka",
+    "integration/src-final-3-orch",
     "integration/unified-master-gate"
 };
 
