@@ -158,6 +158,12 @@ if [ -x "$DOC_GATE_ELF" ]; then
   DOC_RC=$(pack_i64 "$FORBIDDEN_FILES" "$FORBIDDEN_TOOLS" "$TRACKED_BACKUP" "$TMP_RESIDUE" "$GUARD_OK" "$GUARD_MISSING" "$S1_S5_CUR" "$CAND_FLAG" "$CAND_FLAG" 0 "$UPGRADES" 6 "$APPS_PRESENT" "$HEAD_OK" 0 1 | env -i PATH="" "$DOC_GATE_ELF" | od -An -td8 -N8 | tr -d ' \n\t')
   echo "GS_DOCTOR_GATE_RC=$DOC_RC"
 fi
+CLI_DISP_ELF="$BIN_DIR/gs_cli_dispatch_w10.elf"
+if [ -x "$CLI_DISP_ELF" ]; then
+  BIN_CNT=$(ls -1 "$BIN_DIR"/*.elf 2>/dev/null | wc -l | tr -d ' ')
+  DISP_RC=$(pack_i64 2 0 0 5 0 41 0 "$FORBIDDEN_FILES" "$TRACKED_BACKUP" "$BIN_CNT" 262 1 0 1 1 1 | env -i PATH="" "$CLI_DISP_ELF" | od -An -td8 -N8 | tr -d ' \n\t')
+  echo "GS_CLI_DISPATCH_W10_RC=$DISP_RC"
+fi
 IDX=1
 if [ "$DOC_RC" = "801" ] || [ "$DOC_RC" = "802" ] || [ "$DOC_RC" = "803" ] || [ "$FORBIDDEN_FILES" -gt 0 ] || [ "$FORBIDDEN_TOOLS" -gt 0 ] || [ "$TRACKED_BACKUP" -gt 0 ]; then
   echo "$IDX. [P0] Remove forbidden files/interpreters (files=$FORBIDDEN_FILES tools=$FORBIDDEN_TOOLS backups=$TRACKED_BACKUP)"

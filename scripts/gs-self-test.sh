@@ -427,5 +427,17 @@ assert_bin "clidw10_1306" "$CLID_W10_ELF" 1306 1 0 0 1 0 4  0 0 0 28 253 1 0 1 1
 assert_bin "clidw10_1307" "$CLID_W10_ELF" 1307 1 0 0 0 1 4  0 0 0 28 253 1 0 1 1 1
 assert_bin "clidw10_1308" "$CLID_W10_ELF" 1308 3 0 0 8 0 28 0 0 0 27 253 1 0 1 1 1
 
+# 28. gs_posix_hygiene_w11.elf (16q: 9 tests, 0 + 1321..1328)
+PXHY_W11_ELF="$BIN_DIR/gs_posix_hygiene_w11.elf"
+assert_bin "pxhyw11_pass" "$PXHY_W11_ELF" 0    8 0 0 0 0 0 0 0 0 0 0 8 0 29 262 1
+assert_bin "pxhyw11_1321" "$PXHY_W11_ELF" 1321 7 0 0 0 0 0 0 0 0 0 0 8 0 29 262 1
+assert_bin "pxhyw11_1322" "$PXHY_W11_ELF" 1322 8 1 0 0 0 0 0 0 0 0 0 8 0 29 262 1
+assert_bin "pxhyw11_1323" "$PXHY_W11_ELF" 1323 8 0 1 0 0 0 0 0 0 0 0 8 0 29 262 1
+assert_bin "pxhyw11_1324" "$PXHY_W11_ELF" 1324 8 0 0 0 0 0 1 0 0 0 0 8 0 29 262 1
+assert_bin "pxhyw11_1325" "$PXHY_W11_ELF" 1325 8 0 0 0 0 0 0 0 1 0 0 8 0 29 262 1
+assert_bin "pxhyw11_1326" "$PXHY_W11_ELF" 1326 8 0 0 0 0 0 0 0 0 1 0 8 0 29 262 1
+assert_bin "pxhyw11_1327" "$PXHY_W11_ELF" 1327 8 0 0 0 0 0 0 0 0 0 0 7 0 29 262 1
+assert_bin "pxhyw11_1328" "$PXHY_W11_ELF" 1328 8 0 0 0 0 0 0 0 0 0 0 8 0 28 262 1
+
 printf 'GS_NATIVE_SELF_TEST=%s/%s_PASS (fail=%s)\n' "$PASS" "$((PASS + FAIL))" "$FAIL"
 [ "$FAIL" = "0" ] || exit 1
