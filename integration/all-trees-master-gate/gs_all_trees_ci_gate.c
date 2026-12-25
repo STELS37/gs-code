@@ -210,7 +210,9 @@ static const struct stage STAGES[] = {
     { "agentic-arena-16",           "integration/final-zero-legacy",    "./gs_agentic_arena.elf",                                     "--selftest", NULL },
     { "toolchain-fuzz-repro",       "integration/toolchain-fuzz-repro", "./gs_toolchain_fuzz_repro.elf",                              "--selftest", NULL },
     { "src-final-3-orch-3x3",       "integration/src-final-3-orch",     "./src_final_3_orch_gate.elf",                                NULL, NULL },
-    { "verify-py-closure-32",       NULL,                               "integration/verify-py-closure/gs_integration_verify_core.elf","verify-all", "." }
+    { "verify-py-closure-32",       NULL,                               "integration/verify-py-closure/gs_integration_verify_core.elf","verify-all", "." },
+    { "zero-node-hermetic-proof-18",NULL,                               "integration/zero-node-hermetic-proof/gs_hermetic_proof.elf", "--run", NULL },
+    { "gs-doctor-elf-6x3",          NULL,                               "selfhost-pure-gs/bin/gs_doctor.elf",                         NULL, NULL }
 };
 #define NUM_STAGES (sizeof(STAGES) / sizeof(STAGES[0]))
 
