@@ -969,6 +969,13 @@ if [ -x "$ZLG_DIR/gs_verify_vscode_zero_libc.elf" ]; then
     echo "GS_VSCODE_ZERO_LIBC=FAIL"
   fi
 fi
+if [ -x "$ZLG_DIR/gs_verify_src_adapters_root.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_src_adapters_root.elf" --root "$ROOT" >/dev/null 2>&1; then
+    echo "GS_SRC_ADAPTERS_ROOT=PASS"
+  else
+    echo "GS_SRC_ADAPTERS_ROOT=FAIL"
+  fi
+fi
 
 # 4. Zero-libc native-* contract gates (SHA256SUMS + direct ELF64 exec, 0 runtime interpreters)
 NC_FAIL=0
