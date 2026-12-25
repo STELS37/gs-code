@@ -45,6 +45,16 @@ if [ "$MODE" = "audit" ]; then
   fi
   awk -v files_list="$FILES_AUDIT" -v want_json="$JSON" '
   function jesc(s,   r) { r=s; gsub(/\\/, "\\\\", r); gsub(/"/, "\\\"", r); return r }
+  function find_body_eq(s,   p, prev, nextc) {
+    for (p=1; p<=length(s); p++) {
+      if (substr(s,p,1) == "=") {
+        prev=(p>1 ? substr(s,p-1,1) : "")
+        nextc=(p<length(s) ? substr(s,p+1,1) : "")
+        if (prev != "<" && prev != ">" && prev != "=" && prev != "!" && nextc != "=") return p
+      }
+    }
+    return 0
+  }
   BEGIN {
     nf = split(files_list, fa, "\n")
     tot_files=0; cov_files=0; tot_top=0; tot_en=0; tot_mc=0; tot_lw=0; tot_wt=0; tot_fn=0; tot_nd=0; tot_auto=0; tot_tforb=0; tot_uncov=0
@@ -103,7 +113,7 @@ if [ "$MODE" = "audit" ]; then
       # Build call graph & propagate automatic node ownership from explicit boundaries
       delete seen_e
       for (nm in fdef) {
-        b=fbody[nm]; p=index(b, "="); if (p==0) continue
+        b=fbody[nm]; p=find_body_eq(b); if (p==0) continue
         r=substr(b, p+1)
         while (match(r, /[A-Za-z_][A-Za-z0-9_]*[ \t]*\(/)) {
           id=substr(r, RSTART, RLENGTH); sub(/[ \t]*\($/, "", id)

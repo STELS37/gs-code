@@ -32,8 +32,6 @@ machine SlteshkaSecurityFsm {
 // Slteshka Migration v4 — Module 1: Compact Flat Bitfield Codec Helpers
 // Pure zero-libc GS (no /, no %, no libc, zero dead helpers)
 
-fn slt_sub_if(x:int, p:int) -> int = x >= p ? x - p : x;
-
 fn slt_shr6_u12(x:int) -> int = x >= 4096 ? 63 : (x >= 0 ? x >> 6 : 0);
 
 fn slt_pick_v3(cur:int, dom:int, code:int) -> int =
