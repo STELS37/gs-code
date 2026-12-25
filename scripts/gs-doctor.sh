@@ -1018,6 +1018,13 @@ if [ -x "$ZLG_DIR/gs_verify_greenchat_standalone.elf" ]; then
     echo "GS_GREENCHAT_STANDALONE=FAIL"
   fi
 fi
+if [ -x "$ZLG_DIR/gs_verify_greenchat_mjs_gate.elf" ]; then
+  if "$ENV_EXEC" "$ZLG_DIR/gs_verify_greenchat_mjs_gate.elf" --root "$ROOT" >/dev/null 2>&1; then
+    echo "GS_GREENCHAT_MJS_GATE=PASS"
+  else
+    echo "GS_GREENCHAT_MJS_GATE=FAIL"
+  fi
+fi
 
 # 4. Zero-libc native-* contract gates (SHA256SUMS + direct ELF64 exec, 0 runtime interpreters)
 NC_FAIL=0
