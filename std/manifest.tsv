@@ -11,7 +11,10 @@ std/json	std/json.gs	data	1	std/utf8	Strict RFC 8259 JSON lexer/validation contr
 std/url	std/url.gs	net	1	std/math	Strict RFC 3986 URL parsing, character classes, default port, and CRLF/userinfo safety primitives
 std/json-integer	std/json-integer.gs	data	1	std/json	Exact integer handling for JSON
 std/json-query	std/json-query.gs	data	1	std/json	JSON path query helpers
-std/path	std/path.gs	core	1	std/math	Path crossing contract facade (backing: src/selfhost/path.gs)
+std/path	std/path.gs	core	1	std/math	Path crossing contract facade (backing: src/selfhost/path.gs) and strict POSIX path safety contracts (rejects NUL and '..' traversal)
+std/csv	std/csv.gs	data	1	std/math	Zero-alloc RFC 4180 CSV field scanner contracts (quoted fields, escaped "", CRLF/LF)
+std/hex	std/hex.gs	encoding	1	std/math	Constant-time lower/upper hex encode/decode contracts with strict rejection
+std/time	std/time.gs	time	1	std/datetime	RFC 3339 civil/epoch integer math contracts (leap-year aware, zero libc)
 std/sha256	std/sha256.gs	crypto	1	std/binary	FIPS 180-4 SHA-256 contract facade (backing: src/selfhost/sha256.gs)
 std/keccak	std/keccak.gs	crypto	1	std/sha256	Keccak state contract facade (backing: src/selfhost/keccak.gs)
 std/aes-gcm	std/aes-gcm.gs	crypto	1	std/sha256	AES-GCM authenticated encryption facade (backing: src/selfhost/aes-gcm.gs)

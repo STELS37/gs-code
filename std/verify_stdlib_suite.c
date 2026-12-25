@@ -917,6 +917,265 @@ static int cli_parse_args(int argc, const char **argv, int *out_verbose, const c
   return 0;
 }
 
+/* ==== 10. std/path (strict POSIX normalize/join/basename/dirname, rejects .. and NUL) ==== */
+static int path_normalize_strict(const char *raw, size_t raw_len, char *out, size_t out_cap) {
+  if (raw_len == 0 || raw_len > 4096) return 3;
+  for (size_t i = 0; i < raw_len; i++) {
+    if (raw[i] == '\0') return 1; /* NUL injection */
+  }
+  int abs_path = (raw[0] == '/');
+  size_t pos = 0, o = 0;
+  if (abs_path) {
+    if (o + 1 >= out_cap) return 3;
+    out[o++] = '/';
+  }
+  while (pos < raw_len) {
+    while (pos < raw_len && raw[pos] == '/') pos++;
+    if (pos >= raw_len) break;
+    size_t start = pos;
+    while (pos < raw_len && raw[pos] != '/') pos++;
+    size_t seg_len = pos - start;
+    if (seg_len == 1 && raw[start] == '.') continue;
+    if (seg_len == 2 && raw[start] == '.' && raw[start + 1] == '.') return 2; /* traversal */
+    if (o > 0 && out[o - 1] != '/') {
+      if (o + 1 >= out_cap) return 3;
+      out[o++] = '/';
+    }
+    if (o + seg_len >= out_cap) return 3;
+    for (size_t k = 0; k < seg_len; k++) out[o++] = raw[start + k];
+  }
+  if (o == 0) {
+    if (out_cap < 2) return 3;
+    out[o++] = '.';
+  }
+  out[o] = '\0';
+  return 0;
+}
+
+static int path_join_strict(const char *base, const char *rel, char *out, size_t out_cap) {
+  size_t bl = gs_strlen(base), rl = gs_strlen(rel);
+  if (bl + 1 + rl > 4096) return 3;
+  char tmp[4097];
+  size_t t = 0;
+  for (size_t i = 0; i < bl; i++) tmp[t++] = base[i];
+  tmp[t++] = '/';
+  for (size_t i = 0; i < rl; i++) tmp[t++] = rel[i];
+  tmp[t] = '\0';
+  return path_normalize_strict(tmp, t, out, out_cap);
+}
+
+static void path_basename_into(const char *p, char *out, size_t out_cap) {
+  size_t len = gs_strlen(p);
+  while (len > 1 && p[len - 1] == '/') len--;
+  size_t end = len;
+  size_t start = end;
+  while (start > 0 && p[start - 1] != '/') start--;
+  size_t n = end - start;
+  if (n >= out_cap) n = out_cap - 1;
+  for (size_t i = 0; i < n; i++) out[i] = p[start + i];
+  out[n] = '\0';
+}
+
+static void path_dirname_into(const char *p, char *out, size_t out_cap) {
+  size_t len = gs_strlen(p);
+  while (len > 1 && p[len - 1] == '/') len--;
+  size_t slash = len;
+  while (slash > 0 && p[slash - 1] != '/') slash--;
+  if (slash == 0) {
+    out[0] = '.'; out[1] = '\0'; return;
+  }
+  if (slash == 1) {
+    out[0] = '/'; out[1] = '\0'; return;
+  }
+  size_t n = slash - 1;
+  if (n >= out_cap) n = out_cap - 1;
+  for (size_t i = 0; i < n; i++) out[i] = p[i];
+  out[n] = '\0';
+}
+
+/* ==== 11. std/csv (RFC 4180 zero-alloc field scanner) ==== */
+static int csv_next_field(const char *s, size_t len, size_t *pos, char delim,
+                          char *out, size_t out_cap, int *out_eol) {
+  size_t i = *pos;
+  size_t o = 0;
+  if (out_eol) *out_eol = 0;
+  if (i >= len) return 0;
+  if (s[i] == '"') {
+    i++;
+    int closed = 0;
+    while (i < len) {
+      if (s[i] == '"') {
+        if (i + 1 < len && s[i + 1] == '"') {
+          if (o + 1 >= out_cap) return 3;
+          out[o++] = '"';
+          i += 2;
+        } else {
+          i++;
+          closed = 1;
+          break;
+        }
+      } else {
+        if (o + 1 >= out_cap) return 3;
+        out[o++] = s[i++];
+      }
+    }
+    if (!closed) return 1; /* unclosed quote */
+    if (i < len) {
+      if (s[i] == delim) { i++; }
+      else if (s[i] == '\r' && i + 1 < len && s[i + 1] == '\n') { i += 2; if (out_eol) *out_eol = 1; }
+      else if (s[i] == '\n') { i++; if (out_eol) *out_eol = 1; }
+      else return 2; /* trailing junk after closing quote */
+    } else if (out_eol) *out_eol = 1;
+  } else {
+    while (i < len && s[i] != delim && s[i] != '\n' && s[i] != '\r') {
+      if (s[i] == '"') return 2; /* unexpected quote in unquoted field */
+      if (o + 1 >= out_cap) return 3;
+      out[o++] = s[i++];
+    }
+    if (i < len) {
+      if (s[i] == delim) { i++; }
+      else if (s[i] == '\r' && i + 1 < len && s[i + 1] == '\n') { i += 2; if (out_eol) *out_eol = 1; }
+      else if (s[i] == '\n') { i++; if (out_eol) *out_eol = 1; }
+      else return 2;
+    } else if (out_eol) *out_eol = 1;
+  }
+  out[o] = '\0';
+  *pos = i;
+  return 0;
+}
+
+/* ==== 12. std/hex (constant-time lower/upper encode/decode + strict reject) ==== */
+static int ct_hex_nibble(unsigned char c) {
+  int v = -1;
+  int m_dig = ((c >= '0') & (c <= '9'));
+  int m_lo  = ((c >= 'a') & (c <= 'f'));
+  int m_up  = ((c >= 'A') & (c <= 'F'));
+  v = m_dig ? (int)(c - '0') : v;
+  v = m_lo  ? (int)(c - 'a' + 10) : v;
+  v = m_up  ? (int)(c - 'A' + 10) : v;
+  return v;
+}
+
+static size_t hex_encode_case(const uint8_t *in, size_t len, int upper, char *out) {
+  static const char lo[] = "0123456789abcdef";
+  static const char up[] = "0123456789ABCDEF";
+  const char *tab = upper ? up : lo;
+  for (size_t i = 0; i < len; i++) {
+    out[i * 2] = tab[(in[i] >> 4) & 0x0F];
+    out[i * 2 + 1] = tab[in[i] & 0x0F];
+  }
+  out[len * 2] = '\0';
+  return len * 2;
+}
+
+static int hex_decode_strict(const char *s, uint8_t *out, size_t out_cap, size_t *out_len) {
+  size_t len = gs_strlen(s);
+  if ((len & 1) != 0) return 0;
+  size_t n = len / 2;
+  if (n > out_cap) return 0;
+  int bad = 0;
+  for (size_t i = 0; i < n; i++) {
+    int hi = ct_hex_nibble((unsigned char)s[i * 2]);
+    int lo = ct_hex_nibble((unsigned char)s[i * 2 + 1]);
+    bad |= ((hi | lo) < 0);
+    out[i] = (uint8_t)(((hi & 0x0F) << 4) | (lo & 0x0F));
+  }
+  if (bad) return 0;
+  if (out_len) *out_len = n;
+  return 1;
+}
+
+/* ==== 13. std/time (RFC 3339 civil/epoch pure integer math, leap-year aware) ==== */
+static int time_is_leap(int64_t y) {
+  return ((y % 4 == 0 && y % 100 != 0) || (y % 400 == 0));
+}
+static int time_days_in_month(int64_t y, int m) {
+  if (m == 2) return time_is_leap(y) ? 29 : 28;
+  if (m == 4 || m == 6 || m == 9 || m == 11) return 30;
+  if (m >= 1 && m <= 12) return 31;
+  return 0;
+}
+/* Howard Hinnant's days_from_civil (pure integer math, exact for all Gregorian dates) */
+static int64_t time_days_from_civil(int64_t y, int m, int d) {
+  y -= (m <= 2);
+  int64_t era = (y >= 0 ? y : y - 399) / 400;
+  int64_t yoe = y - era * 400;
+  int64_t doy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1;
+  int64_t doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+  return era * 146097 + doe - 719468;
+}
+static void time_civil_from_days(int64_t z, int64_t *y, int *m, int *d) {
+  z += 719468;
+  int64_t era = (z >= 0 ? z : z - 146096) / 146097;
+  int64_t doe = z - era * 146097;
+  int64_t yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+  int64_t yy = yoe + era * 400;
+  int64_t doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+  int64_t mp = (5 * doy + 2) / 153;
+  int dd = (int)(doy - (153 * mp + 2) / 5 + 1);
+  int mm = (int)(mp + (mp < 10 ? 3 : -9));
+  yy += (mm <= 2);
+  *y = yy; *m = mm; *d = dd;
+}
+static int time_parse_ndigits(const char *s, int n, int *out) {
+  int v = 0;
+  for (int i = 0; i < n; i++) {
+    if (s[i] < '0' || s[i] > '9') return 0;
+    v = v * 10 + (s[i] - '0');
+  }
+  *out = v;
+  return 1;
+}
+static int time_parse_rfc3339(const char *s, int64_t *out_epoch) {
+  size_t len = gs_strlen(s);
+  if (len < 20) return 0;
+  int Y = 0, M = 0, D = 0, h = 0, m = 0, sec = 0;
+  if (!time_parse_ndigits(s, 4, &Y) || s[4] != '-' ||
+      !time_parse_ndigits(s + 5, 2, &M) || s[7] != '-' ||
+      !time_parse_ndigits(s + 8, 2, &D) || (s[10] != 'T' && s[10] != 't') ||
+      !time_parse_ndigits(s + 11, 2, &h) || s[13] != ':' ||
+      !time_parse_ndigits(s + 14, 2, &m) || s[16] != ':' ||
+      !time_parse_ndigits(s + 17, 2, &sec)) return 0;
+  if (Y < 1 || M < 1 || M > 12 || D < 1 || D > time_days_in_month(Y, M)) return 0;
+  if (h < 0 || h > 23 || m < 0 || m > 59 || sec < 0 || sec > 59) return 0;
+  int64_t off_sec = 0;
+  if (len == 20 && (s[19] == 'Z' || s[19] == 'z')) {
+    off_sec = 0;
+  } else if (len == 25 && (s[19] == '+' || s[19] == '-') && s[22] == ':') {
+    int oh = 0, om = 0;
+    if (!time_parse_ndigits(s + 20, 2, &oh) || !time_parse_ndigits(s + 23, 2, &om)) return 0;
+    if (oh > 23 || om > 59) return 0;
+    off_sec = (int64_t)(oh * 3600 + om * 60);
+    if (s[19] == '-') off_sec = -off_sec;
+  } else {
+    return 0;
+  }
+  int64_t days = time_days_from_civil(Y, M, D);
+  *out_epoch = days * 86400LL + (int64_t)(h * 3600 + m * 60 + sec) - off_sec;
+  return 1;
+}
+static void fmt_ndigits(int64_t v, int n, char *out) {
+  for (int i = n - 1; i >= 0; i--) {
+    out[i] = (char)('0' + (v % 10));
+    v /= 10;
+  }
+}
+static void time_format_rfc3339_utc(int64_t epoch, char out[21]) {
+  int64_t days = epoch >= 0 ? (epoch / 86400LL) : ((epoch - 86399LL) / 86400LL);
+  int64_t sod = epoch - days * 86400LL;
+  int64_t Y = 0; int M = 0, D = 0;
+  time_civil_from_days(days, &Y, &M, &D);
+  int h = (int)(sod / 3600LL);
+  int m = (int)((sod % 3600LL) / 60LL);
+  int sec = (int)(sod % 60LL);
+  fmt_ndigits(Y, 4, out); out[4] = '-';
+  fmt_ndigits(M, 2, out + 5); out[7] = '-';
+  fmt_ndigits(D, 2, out + 8); out[10] = 'T';
+  fmt_ndigits(h, 2, out + 11); out[13] = ':';
+  fmt_ndigits(m, 2, out + 14); out[16] = ':';
+  fmt_ndigits(sec, 2, out + 17); out[19] = 'Z'; out[20] = '\0';
+}
+
 static void run_selftest(void) {
   /* 1. std/fmt checks */
   check(std_fmt_hex_nibble(0) == '0', "fmt_hex_nibble_0");
@@ -1096,6 +1355,66 @@ static void run_selftest(void) {
   const char *argv_miss[] = {"--mode="};
   check(cli_parse_args(1, argv_miss, &cli_v, &cli_mode, &cli_pos) == 4, "cli_reject_missing_val");
   check(cli_parse_args(129, argv_ok, &cli_v, &cli_mode, &cli_pos) == 3, "cli_reject_argc_overflow");
+
+  /* 10. std/path (strict POSIX normalize/join/basename/dirname, rejects .. and NUL) */
+  char pbuf[256];
+  check(path_normalize_strict("/a//b/./c/", 10, pbuf, sizeof(pbuf)) == 0 && gs_streq(pbuf, "/a/b/c"), "path_norm_abs");
+  check(path_join_strict("/srv/app", "sub/file.gs", pbuf, sizeof(pbuf)) == 0 && gs_streq(pbuf, "/srv/app/sub/file.gs"), "path_join_ok");
+  path_basename_into("/srv/app/sub/file.gs", pbuf, sizeof(pbuf));
+  check(gs_streq(pbuf, "file.gs"), "path_basename_ok");
+  path_dirname_into("/srv/app/sub/file.gs", pbuf, sizeof(pbuf));
+  check(gs_streq(pbuf, "/srv/app/sub"), "path_dirname_ok");
+  path_dirname_into("/top", pbuf, sizeof(pbuf));
+  check(gs_streq(pbuf, "/"), "path_dirname_root");
+  check(path_normalize_strict("/srv/../etc/passwd", 17, pbuf, sizeof(pbuf)) == 2, "path_reject_traversal_mid");
+  check(path_join_strict("/srv/app", "../../secret", pbuf, sizeof(pbuf)) == 2, "path_reject_join_traversal");
+  const char path_nul[] = {'/', 'a', '\0', 'b'};
+  check(path_normalize_strict(path_nul, 4, pbuf, sizeof(pbuf)) == 1, "path_reject_nul");
+
+  /* 11. std/csv (RFC 4180 zero-alloc field scanner) */
+  const char *csv_line = "alpha,\"he\"\"llo, world\",42\r\n";
+  size_t cpos = 0; int ceol = 0; char cbuf[64];
+  check(csv_next_field(csv_line, gs_strlen(csv_line), &cpos, ',', cbuf, sizeof(cbuf), &ceol) == 0 &&
+        gs_streq(cbuf, "alpha") && ceol == 0, "csv_field1");
+  check(csv_next_field(csv_line, gs_strlen(csv_line), &cpos, ',', cbuf, sizeof(cbuf), &ceol) == 0 &&
+        gs_streq(cbuf, "he\"llo, world") && ceol == 0, "csv_field2_quoted_esc");
+  check(csv_next_field(csv_line, gs_strlen(csv_line), &cpos, ',', cbuf, sizeof(cbuf), &ceol) == 0 &&
+        gs_streq(cbuf, "42") && ceol == 1, "csv_field3_crlf");
+  const char *csv_bad_unclosed = "\"unclosed,field\n";
+  cpos = 0;
+  check(csv_next_field(csv_bad_unclosed, gs_strlen(csv_bad_unclosed), &cpos, ',', cbuf, sizeof(cbuf), &ceol) == 1, "csv_reject_unclosed_quote");
+  const char *csv_bad_junk = "\"ok\"junk,next\n";
+  cpos = 0;
+  check(csv_next_field(csv_bad_junk, gs_strlen(csv_bad_junk), &cpos, ',', cbuf, sizeof(cbuf), &ceol) == 2, "csv_reject_trailing_junk");
+  const char *csv_lf = "x,y\n";
+  cpos = 0;
+  check(csv_next_field(csv_lf, gs_strlen(csv_lf), &cpos, ',', cbuf, sizeof(cbuf), &ceol) == 0 && gs_streq(cbuf, "x") && ceol == 0, "csv_lf_f1");
+  check(csv_next_field(csv_lf, gs_strlen(csv_lf), &cpos, ',', cbuf, sizeof(cbuf), &ceol) == 0 && gs_streq(cbuf, "y") && ceol == 1, "csv_lf_f2");
+
+  /* 12. std/hex (constant-time lower/upper encode/decode + strict rejection) */
+  const uint8_t h_in[] = {0xDE, 0xAD, 0xBE, 0xEF, 0x09};
+  char h_out[32]; uint8_t h_dec[16]; size_t h_dlen = 0;
+  check(hex_encode_case(h_in, 5, 0, h_out) == 10 && gs_streq(h_out, "deadbeef09"), "hex_enc_lower");
+  check(hex_encode_case(h_in, 5, 1, h_out) == 10 && gs_streq(h_out, "DEADBEEF09"), "hex_enc_upper");
+  check(hex_decode_strict("DeAdBeEf09", h_dec, sizeof(h_dec), &h_dlen) == 1 &&
+        h_dlen == 5 && gs_memcmp(h_dec, h_in, 5) == 0, "hex_dec_mixed_rt");
+  check(hex_decode_strict("abc", h_dec, sizeof(h_dec), &h_dlen) == 0, "hex_reject_odd_len");
+  check(hex_decode_strict("zzzz", h_dec, sizeof(h_dec), &h_dlen) == 0, "hex_reject_bad_char");
+  check(hex_decode_strict("", h_dec, sizeof(h_dec), &h_dlen) == 1 && h_dlen == 0, "hex_dec_empty");
+
+  /* 13. std/time (RFC 3339 civil/epoch pure integer math, leap-year aware) */
+  int64_t t_ep = 0, t_ep2 = 0;
+  char t_buf[21];
+  check(time_parse_rfc3339("1970-01-01T00:00:00Z", &t_ep) == 1 && t_ep == 0, "time_epoch_zero");
+  check(time_parse_rfc3339("2024-02-29T12:34:56Z", &t_ep) == 1, "time_valid_leap_2024");
+  time_format_rfc3339_utc(t_ep, t_buf);
+  check(gs_streq(t_buf, "2024-02-29T12:34:56Z"), "time_format_leap_rt");
+  check(time_parse_rfc3339("2024-02-29T15:34:56+03:00", &t_ep2) == 1 && t_ep2 == t_ep, "time_offset_plus03");
+  check(time_parse_rfc3339("2025-02-29T00:00:00Z", &t_ep) == 0, "time_reject_nonleap_2025");
+  check(time_parse_rfc3339("2000-02-29T00:00:00Z", &t_ep) == 1, "time_valid_leap_2000");
+  check(time_parse_rfc3339("1900-02-29T00:00:00Z", &t_ep) == 0, "time_reject_nonleap_1900");
+  check(time_parse_rfc3339("2024-13-01T00:00:00Z", &t_ep) == 0, "time_reject_bad_month");
+  check(time_parse_rfc3339("2024-01-01T24:00:00Z", &t_ep) == 0, "time_reject_bad_hour");
 
   /* Verify O_NOFOLLOW constant */
   check(GS_O_NOFOLLOW == 0400000, "o_nofollow_flag");
