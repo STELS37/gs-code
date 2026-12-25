@@ -3,6 +3,7 @@
 // No libsqlite3, no Python, no shell sqlite3 binary required for format/health checks.
 import std/bits
 import std/math
+import std/varint
 
 // "SQLite format 3\0" as 4 big-endian u32 words
 fn std_sqlite_magic0() -> int = 1397836905; // 0x53514c69 "SQLi"
@@ -63,7 +64,7 @@ fn std_sqlite_queue_alert_code(expired_submitting:int) -> int =
 // --- B-tree table walk primitives (varint, serial types, cell pointers) ---
 
 fn std_sqlite_varint_is_cont(byte:int) -> int =
-  (byte & 128) != 0 ? 1 : 0;
+  std_varint_is_cont(byte);
 
 fn std_sqlite_varint_step(acc:int, byte:int) -> int =
   (acc << 7) | (byte & 127);

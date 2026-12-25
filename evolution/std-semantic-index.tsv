@@ -1036,11 +1036,11 @@ adb832b75f7e0a6d	std/regex	std_regex_anchor_eol_ok	int	-	regex.gs
 42f01697111bb247	std/regex	std_regex_is_word_boundary	int	-	regex.gs
 235c8ef90ceea365	std/regex	std_regex_match_mode_valid	int	-	regex.gs
 2c8e6f0c427544b3	std/regex	std_regex_char_in_range	int	-	regex.gs
-b1d0fb5c31cdb63d	std/regex	std_regex_is_digit	int	-	regex.gs
+2cc14966742b7e7a	std/regex	std_regex_is_digit	int	-	regex.gs
 ad3f9f9ea0d4f5dd	std/regex	std_regex_is_alpha	int	-	regex.gs
 1af7180f7aa993b0	std/regex	std_regex_is_word	int	-	regex.gs
 2ebb1d50ee6f7033	std/regex	std_regex_is_space	int	-	regex.gs
-22761c887fe3519f	std/regex	std_regex_is_hex_lower	int	-	regex.gs
+f88887c4fbcb6ccd	std/regex	std_regex_is_hex_lower	int	-	regex.gs
 68ea69f8fda55504	std/regex	std_regex_is_hex	int	-	regex.gs
 0e5a79bc30b0f1dd	std/regex	std_regex_is_email_domain	int	-	regex.gs
 d90d051ad2f56812	std/regex	std_regex_is_email_local	int	-	regex.gs
@@ -1169,7 +1169,7 @@ e1d48926b2f1e97a	std/sqlite-ro	std_sqlite_btree_page_type_valid	int	-	sqlite-ro.
 311b34a64dd6e6f6	std/sqlite-ro	std_sqlite_btree_hdr_bytes	int	-	sqlite-ro.gs
 51c911f825852c67	std/sqlite-ro	std_sqlite_change_counter_match	int	-	sqlite-ro.gs
 b207a1ce196409c2	std/sqlite-ro	std_sqlite_queue_alert_code	int	-	sqlite-ro.gs
-5c0c9c18d225886e	std/sqlite-ro	std_sqlite_varint_is_cont	int	-	sqlite-ro.gs
+9c614a8cc6b25b99	std/sqlite-ro	std_sqlite_varint_is_cont	int	-	sqlite-ro.gs
 3b5c7ebbb24b7a09	std/sqlite-ro	std_sqlite_varint_step	int	-	sqlite-ro.gs
 bdd31ddab7768e05	std/sqlite-ro	std_sqlite_varint_step9	int	-	sqlite-ro.gs
 8fa990f0fc02b325	std/sqlite-ro	std_sqlite_serial_type_bytes	int	-	sqlite-ro.gs
