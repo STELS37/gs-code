@@ -140,32 +140,10 @@ fn slt_eval_gate_v3(gid:int, bits:int) -> int
     (b2 == 0 ? 0 : (b0 == 0 || b1 == 0 ? 1 : (b4 == 1 ? 2 : (b3 == 0 ? 3 : (b5 == 0 ? 4 : 5)))))))))))))));
 
 fn slt_quad_step_v3(cur:int, base_gid:int, word:int, limit:int) -> int =
-  let w1 = slt_sub_if(word, 8388608) in
-  let b11 = w1 != word ? 1 : 0 in
-  let w2 = slt_sub_if(w1, 4194304) in
-  let b10 = w2 != w1 ? 1 : 0 in
-  let w3 = slt_sub_if(w2, 2097152) in
-  let b9 = w3 != w2 ? 1 : 0 in
-  let w4 = slt_sub_if(w3, 1048576) in
-  let b8 = w4 != w3 ? 1 : 0 in
-  let w5 = slt_sub_if(w4, 524288) in
-  let b7 = w5 != w4 ? 1 : 0 in
-  let lo18 = slt_sub_if(w5, 262144) in
-  let b6 = lo18 != w5 ? 1 : 0 in
-  let x1 = slt_sub_if(lo18, 131072) in
-  let b5 = x1 != lo18 ? 1 : 0 in
-  let x2 = slt_sub_if(x1, 65536) in
-  let b4 = x2 != x1 ? 1 : 0 in
-  let x3 = slt_sub_if(x2, 32768) in
-  let b3 = x3 != x2 ? 1 : 0 in
-  let x4 = slt_sub_if(x3, 16384) in
-  let b2 = x4 != x3 ? 1 : 0 in
-  let x5 = slt_sub_if(x4, 8192) in
-  let b1 = x5 != x4 ? 1 : 0 in
-  let lo12 = slt_sub_if(x5, 4096) in
-  let b0 = lo12 != x5 ? 1 : 0 in
-  let g3 = b5 * 32 + b4 * 16 + b3 * 8 + b2 * 4 + b1 * 2 + b0 in
-  let g4 = b11 * 32 + b10 * 16 + b9 * 8 + b8 * 4 + b7 * 2 + b6 in
+  let hi = word >= 16777216 ? 1 : 0 in
+  let g3 = word < 0 ? 0 : (hi != 0 ? 63 : ((word >> 12) & 63)) in
+  let g4 = word < 0 ? 0 : (hi != 0 ? 63 : ((word >> 18) & 63)) in
+  let lo12 = word < 0 ? word : (hi != 0 ? word - 16773120 : (word & 4095)) in
   let g2 = slt_shr6_u12(lo12) in
   let g1 = lo12 - g2 * 64 in
   let s1 = slt_pick_gate_v3(cur, base_gid, slt_eval_gate_v3(base_gid, g1), limit) in
@@ -196,48 +174,35 @@ fn slt_finalize_v3(deny:int, adv:int, enforce:int) -> int =
     (adv != 0 ? 3000001 + adv : 3000051);
 
 fn slt_eval_rbac_sess_idem(rbac_word:int) -> int =
-  let w1 = slt_sub_if(rbac_word, 8388608) in
-  let b11 = w1 != rbac_word ? 1 : 0 in
-  let w2 = slt_sub_if(w1, 4194304) in
-  let b10 = w2 != w1 ? 1 : 0 in
-  let w3 = slt_sub_if(w2, 2097152) in
-  let b9 = w3 != w2 ? 1 : 0 in
-  let w4 = slt_sub_if(w3, 1048576) in
-  let b8 = w4 != w3 ? 1 : 0 in
-  let w5 = slt_sub_if(w4, 524288) in
-  let b7 = w5 != w4 ? 1 : 0 in
-  let lo18 = slt_sub_if(w5, 262144) in
-  let b6 = lo18 != w5 ? 1 : 0 in
-  let x1 = slt_sub_if(lo18, 131072) in
-  let b5 = x1 != lo18 ? 1 : 0 in
-  let x2 = slt_sub_if(x1, 65536) in
-  let b4 = x2 != x1 ? 1 : 0 in
-  let x3 = slt_sub_if(x2, 32768) in
-  let b3 = x3 != x2 ? 1 : 0 in
-  let x4 = slt_sub_if(x3, 16384) in
-  let b2 = x4 != x3 ? 1 : 0 in
-  let x5 = slt_sub_if(x4, 8192) in
-  let b1 = x5 != x4 ? 1 : 0 in
-  let lo12 = slt_sub_if(x5, 4096) in
-  let b0 = lo12 != x5 ? 1 : 0 in
+  let hi = rbac_word >= 16777216 ? 1 : 0 in
+  let q12 = rbac_word < 0 ? 0 : (hi != 0 ? 4095 : (rbac_word >> 12)) in
+  let b0 = q12 & 1 in
+  let b1 = (q12 >> 1) & 1 in
+  let b2 = (q12 >> 2) & 1 in
+  let b3 = (q12 >> 3) & 1 in
+  let b4 = (q12 >> 4) & 1 in
+  let b7 = (q12 >> 7) & 1 in
+  let b8 = (q12 >> 8) & 1 in
+  let b9 = (q12 >> 9) & 1 in
+  let b10 = (q12 >> 10) & 1 in
+  let b11 = (q12 >> 11) & 1 in
+  let lo12 = rbac_word < 0 ? rbac_word : (hi != 0 ? rbac_word - 16773120 : (rbac_word & 4095)) in
   let g2 = slt_shr6_u12(lo12) in
   let g1 = lo12 - g2 * 64 in
-  let a_r1 = slt_sub_if(g1, 32) in
-  let a_role_lo = a_r1 != g1 ? 1 : 0 in
-  let a_r2 = slt_sub_if(a_r1, 16) in
-  let a_role_1 = a_r2 != a_r1 ? 1 : 0 in
-  let a_r3 = slt_sub_if(a_r2, 8) in
-  let a_role_0 = a_r3 != a_r2 ? 1 : 0 in
-  let a_r4 = slt_sub_if(a_r3, 4) in
-  let a_role_hi = a_r4 != a_r3 ? 1 : 0 in
-  let same_tenant = slt_sub_if(a_r4, 2) in
-  let valid_ids = same_tenant != a_r4 ? 1 : 0 in
-  let g2a = slt_sub_if(g2, 32) in
-  let mfa_v = g2a != g2 ? 1 : 0 in
-  let g2b = slt_sub_if(g2a, 16) in
-  let is_wr = g2b != g2a ? 1 : 0 in
-  let g2c = slt_sub_if(g2b, 8) in
-  let t_st1 = g2c != g2b ? 1 : 0 in
+  let g1_hi = g1 >= 64 ? 1 : 0 in
+  let g1q = g1 < 0 ? 0 : (g1_hi != 0 ? 63 : g1) in
+  let a_role_lo = (g1q >> 5) & 1 in
+  let a_role_1 = (g1q >> 4) & 1 in
+  let a_role_0 = (g1q >> 3) & 1 in
+  let a_role_hi = (g1q >> 2) & 1 in
+  let valid_ids = (g1q >> 1) & 1 in
+  let same_tenant = g1 < 0 ? g1 : (g1_hi != 0 ? g1 - 62 : (g1 & 1)) in
+  let g2_hi = g2 >= 64 ? 1 : 0 in
+  let g2q = g2 < 0 ? 0 : (g2_hi != 0 ? 63 : g2) in
+  let mfa_v = (g2q >> 5) & 1 in
+  let is_wr = (g2q >> 4) & 1 in
+  let t_st1 = (g2q >> 3) & 1 in
+  let g2c = g2 < 0 ? g2 : (g2_hi != 0 ? g2 - 56 : (g2 & 7)) in
   let t_st0 = g2c >= 4 ? 1 : 0 in
   let req_hi = g2c - t_st0 * 4 in
   let actor_role = a_role_1 * 4 + a_role_0 * 2 + a_role_hi in
@@ -366,31 +331,26 @@ fn slt_mask_lo50(w:int) -> int
 fn slt_eval_d13_sbom(w:int) -> int
   ensures result >= 0 && result <= 250600
   =
-  let w1 = slt_sub_if(w, 2147483648) in
-  let w2 = slt_sub_if(w1, 1073741824) in
-  let w3 = slt_sub_if(w2, 536870912) in
-  let w4 = slt_sub_if(w3, 268435456) in
-  let w5 = slt_sub_if(w4, 134217728) in
-  let c13 = w5 == w4 ? 1 :
-    (w2 != w1 ? 2 :
-    (w5 < 67108864 ? 3 :
-    (w4 == w3 ? 4 :
-    (w3 == w2 ? 5 :
-    (w1 == w ? 6 : 0))))) in
-  c13 != 0 ? 250000 + c13 * 100 : 0;
+  let q = w < 0 ? -1 : (w >> 26) in
+  q < 0 ? 250100 :
+  (q >= 64 ? 250200 :
+  ((q & 2) == 0 ? 250100 :
+  ((q & 16) != 0 ? 250200 :
+  ((q & 1) == 0 ? 250300 :
+  ((q & 4) == 0 ? 250400 :
+  ((q & 8) == 0 ? 250500 :
+  ((q & 32) == 0 ? 250600 : 0)))))));
 
 fn slt_eval_d14_quarantine(w:int) -> int
   ensures result >= 0 && result <= 260500
   =
-  let w1 = slt_sub_if(w, 2147483648) in
-  let w2 = slt_sub_if(w1, 1073741824) in
-  let w3 = slt_sub_if(w2, 536870912) in
-  let w4 = slt_sub_if(w3, 268435456) in
-  let w5 = slt_sub_if(w4, 134217728) in
-  let c14 = w5 != w4 && w1 == w ? 1 :
-    (w4 != w3 && w1 == w ? 2 :
-    (w5 < 67108864 ? 0 : (w2 != w1 ? 3 : 4))) in
-  c14 != 0 ? 260000 + c14 * 100 : (w3 != w2 ? 260500 : 0);
+  let q = w < 0 ? -1 : (w >> 26) in
+  q < 0 ? 0 :
+  (q >= 64 ? 260300 :
+  ((q & 2) != 0 && (q & 32) == 0 ? 260100 :
+  ((q & 4) != 0 && (q & 32) == 0 ? 260200 :
+  ((q & 1) == 0 ? ((q & 8) != 0 ? 260500 : 0) :
+  ((q & 16) != 0 ? 260300 : 260400)))));
 
 fn slt_mask_lo25_u32(w:int) -> int
   ensures result >= 0
@@ -403,34 +363,28 @@ fn slt_mask_lo25_u32(w:int) -> int
 fn slt_eval_d15_mtls(w:int) -> int
   ensures result >= 0 && result <= 270600
   =
-  let w1 = slt_sub_if(w, 2147483648) in
-  let w2 = slt_sub_if(w1, 1073741824) in
-  let w3 = slt_sub_if(w2, 536870912) in
-  let w4 = slt_sub_if(w3, 268435456) in
-  let w5 = slt_sub_if(w4, 134217728) in
-  let c15 = w4 != w3 ? 1 :
-    (w5 < 67108864 ? 2 :
-    (w5 == w4 ? 3 :
-    (w1 == w ? 4 :
-    (w3 != w2 ? 5 :
-    (w2 != w1 ? 6 : 0))))) in
-  c15 != 0 ? 270000 + c15 * 100 : 0;
+  let q = w < 0 ? -1 : (w >> 26) in
+  q < 0 ? 270200 :
+  (q >= 64 ? 270100 :
+  ((q & 4) != 0 ? 270100 :
+  ((q & 1) == 0 ? 270200 :
+  ((q & 2) == 0 ? 270300 :
+  ((q & 32) == 0 ? 270400 :
+  ((q & 8) != 0 ? 270500 :
+  ((q & 16) != 0 ? 270600 : 0)))))));
 
 fn slt_eval_d16_egress_cap(w:int) -> int
   ensures result >= 0 && result <= 280600
   =
-  let w1 = slt_sub_if(w, 2147483648) in
-  let w2 = slt_sub_if(w1, 1073741824) in
-  let w3 = slt_sub_if(w2, 536870912) in
-  let w4 = slt_sub_if(w3, 268435456) in
-  let w5 = slt_sub_if(w4, 134217728) in
-  let c16 = w2 != w1 ? 1 :
-    (w5 < 67108864 && w1 == w ? 2 :
-    (w5 == w4 ? 3 :
-    (w4 != w3 ? 4 :
-    (w3 != w2 ? 5 :
-    (w5 < 67108864 ? 6 : 0))))) in
-  c16 != 0 ? 280000 + c16 * 100 : 0;
+  let q = w < 0 ? -1 : (w >> 26) in
+  q < 0 ? 280200 :
+  (q >= 64 ? 280100 :
+  ((q & 16) != 0 ? 280100 :
+  ((q & 1) == 0 && (q & 32) == 0 ? 280200 :
+  ((q & 2) == 0 ? 280300 :
+  ((q & 4) != 0 ? 280400 :
+  ((q & 8) != 0 ? 280500 :
+  ((q & 1) == 0 ? 280600 : 0)))))));
 // Slteshka Migration v9 — Module 12: Compact Flat Config Drift-Lock & Anti-Bruteforce Guard
 // Domain 17 (290100..290300): g9_12 bits 26..28 (cfg_sig_ok, cfg_hash_ok, drift_lock_broken)
 // Domain 18 (300100..300300): g9_12 bits 29..31 (subnet_blocked, cred_stuffing, auth_cooldown)
@@ -440,15 +394,12 @@ fn slt_eval_d16_egress_cap(w:int) -> int
 fn slt_eval_d17_cfg_drift(w:int) -> int
   ensures result >= 0 && result <= 290300
   =
-  let w1 = slt_sub_if(w, 2147483648) in
-  let w2 = slt_sub_if(w1, 1073741824) in
-  let w3 = slt_sub_if(w2, 536870912) in
-  let w4 = slt_sub_if(w3, 268435456) in
-  let w5 = slt_sub_if(w4, 134217728) in
-  let c17 = w5 < 67108864 ? 1 :
-    (w5 == w4 ? 2 :
-    (w4 != w3 ? 3 : 0)) in
-  c17 != 0 ? 290000 + c17 * 100 : 0;
+  let q = w < 0 ? -1 : (w >> 26) in
+  q < 0 ? 290100 :
+  (q >= 64 ? 290300 :
+  ((q & 1) == 0 ? 290100 :
+  ((q & 2) == 0 ? 290200 :
+  ((q & 4) != 0 ? 290300 : 0))));
 
 fn slt_eval_d18_bruteforce(w:int) -> int
   ensures result >= 0 && result <= 300300
@@ -1750,18 +1701,15 @@ fn slt_eval_d107_d108_bgp(w:int) -> int
 fn slt_eval_d109_d110_wif(w:int) -> int
   ensures result >= 0 && result <= 1220300
   =
-  let a1 = slt_sub_if(w, 549755813888) in
-  let a2 = slt_sub_if(a1, 274877906944) in
-  let a3 = slt_sub_if(a2, 137438953472) in
-  let a4 = slt_sub_if(a3, 68719476736) in
-  let a5 = slt_sub_if(a4, 34359738368) in
-  let c109 = a5 < 17179869184 ? 1 :
-    (a5 == a4 ? 2 :
-    (a4 == a3 ? 3 : 0)) in
-  c109 != 0 ? 1210000 + c109 * 100 :
-    (a3 == a2 ? 1220100 :
-    (a2 == a1 ? 1220200 :
-    (a1 == w ? 1220300 : 0)));
+  let q = w < 0 ? -1 : (w >> 34) in
+  q < 0 ? 1210100 :
+  (q >= 64 ? 0 :
+  ((q & 1) == 0 ? 1210100 :
+  ((q & 2) == 0 ? 1210200 :
+  ((q & 4) == 0 ? 1210300 :
+  ((q & 8) == 0 ? 1220100 :
+  ((q & 16) == 0 ? 1220200 :
+  ((q & 32) == 0 ? 1220300 : 0)))))));
 
 // Slteshka Migration v56 (112 Domains) — Module 59: Compact Flat K8s PSA, Kyverno/OPA & NetworkPolicy Guard
 // Safe overflow-free expansion on 4th scalar g1_4 bits 41..47 (bit 41 = 2199023255552 enables v56; bit 40 = 1099511627776 & bit 48 = 281474976710656 fail-closed -> 99000)
@@ -2115,22 +2063,22 @@ fn slt_v64_g1_lo25(w:int) -> int =
 fn slt_eval_d127_pqc(w:int) -> int
   ensures result >= 0 && result <= 1390300
   =
-  let a1 = slt_sub_if(w, 1152921504606846976) in
-  let a2 = slt_sub_if(a1, 576460752303423488) in
-  let a3 = slt_sub_if(a2, 288230376151711744) in
-  a3 == a2 ? 1390100 :
-    (a2 == a1 ? 1390200 :
-    (a1 == w ? 1390300 : 0));
+  let q = w < 0 ? -1 : (w >> 58) in
+  q < 0 ? 1390100 :
+  (q >= 8 ? 0 :
+  ((q & 1) == 0 ? 1390100 :
+  ((q & 2) == 0 ? 1390200 :
+  ((q & 4) == 0 ? 1390300 : 0))));
 
 fn slt_eval_d128_hsm(w:int) -> int
   ensures result >= 0 && result <= 1400300
   =
-  let a1 = slt_sub_if(w, 1152921504606846976) in
-  let a2 = slt_sub_if(a1, 576460752303423488) in
-  let a3 = slt_sub_if(a2, 288230376151711744) in
-  a3 != a2 ? 1400100 :
-    (a2 == a1 ? 1400200 :
-    (a1 == w ? 1400300 : 0));
+  let q = w < 0 ? -1 : (w >> 58) in
+  q < 0 ? 1400200 :
+  (q >= 8 ? 1400100 :
+  ((q & 1) != 0 ? 1400100 :
+  ((q & 2) == 0 ? 1400200 :
+  ((q & 4) == 0 ? 1400300 : 0))));
 
 fn slt_eval_d109_d128_g159(g1:int, g5:int, g9:int) -> int
   ensures result >= 0 && result <= 1400300
@@ -2315,22 +2263,22 @@ fn slt_v65_v10_lo25(w:int) -> int =
 fn slt_eval_d129_wasm(w:int) -> int
   ensures result >= 0 && result <= 1410300
   =
-  let a1 = slt_sub_if(w, 1152921504606846976) in
-  let a2 = slt_sub_if(a1, 576460752303423488) in
-  let a3 = slt_sub_if(a2, 288230376151711744) in
-  a3 == a2 ? 1410100 :
-    (a2 == a1 ? 1410200 :
-    (a1 == w ? 1410300 : 0));
+  let q = w < 0 ? -1 : (w >> 58) in
+  q < 0 ? 1410100 :
+  (q >= 8 ? 0 :
+  ((q & 1) == 0 ? 1410100 :
+  ((q & 2) == 0 ? 1410200 :
+  ((q & 4) == 0 ? 1410300 : 0))));
 
 fn slt_eval_d130_tee(w:int) -> int
   ensures result >= 0 && result <= 1420300
   =
-  let a1 = slt_sub_if(w, 1152921504606846976) in
-  let a2 = slt_sub_if(a1, 576460752303423488) in
-  let a3 = slt_sub_if(a2, 288230376151711744) in
-  a3 != a2 ? 1420100 :
-    (a2 == a1 ? 1420200 :
-    (a1 == w ? 1420300 : 0));
+  let q = w < 0 ? -1 : (w >> 58) in
+  q < 0 ? 1420200 :
+  (q >= 8 ? 1420100 :
+  ((q & 1) != 0 ? 1420100 :
+  ((q & 2) == 0 ? 1420200 :
+  ((q & 4) == 0 ? 1420300 : 0))));
 
 fn slt_eval_d109_d130_g159v10(g1:int, g5:int, g9:int, v10:int) -> int
   ensures result >= 0 && result <= 1420300
@@ -2370,22 +2318,22 @@ fn slt_v66_v14_lo25(w:int) -> int =
 fn slt_eval_d131_scim(w:int) -> int
   ensures result >= 0 && result <= 1430300
   =
-  let a1 = slt_sub_if(w, 1152921504606846976) in
-  let a2 = slt_sub_if(a1, 576460752303423488) in
-  let a3 = slt_sub_if(a2, 288230376151711744) in
-  a3 == a2 ? 1430100 :
-    (a2 == a1 ? 1430200 :
-    (a1 == w ? 1430300 : 0));
+  let q = w < 0 ? -1 : (w >> 58) in
+  q < 0 ? 1430100 :
+  (q >= 8 ? 0 :
+  ((q & 1) == 0 ? 1430100 :
+  ((q & 2) == 0 ? 1430200 :
+  ((q & 4) == 0 ? 1430300 : 0))));
 
 fn slt_eval_d132_oidc(w:int) -> int
   ensures result >= 0 && result <= 1440300
   =
-  let a1 = slt_sub_if(w, 1152921504606846976) in
-  let a2 = slt_sub_if(a1, 576460752303423488) in
-  let a3 = slt_sub_if(a2, 288230376151711744) in
-  a3 != a2 ? 1440100 :
-    (a2 == a1 ? 1440200 :
-    (a1 == w ? 1440300 : 0));
+  let q = w < 0 ? -1 : (w >> 58) in
+  q < 0 ? 1440200 :
+  (q >= 8 ? 1440100 :
+  ((q & 1) != 0 ? 1440100 :
+  ((q & 2) == 0 ? 1440200 :
+  ((q & 4) == 0 ? 1440300 : 0))));
 
 fn slt_eval_d109_d132_g159v101214(g1:int, g5:int, g9:int, v10:int, v12:int, v14:int) -> int
   ensures result >= 0 && result <= 1440300
@@ -2424,22 +2372,22 @@ fn slt_v67_v18_lo25(w:int) -> int =
 fn slt_eval_d133_mtls(w:int) -> int
   ensures result >= 0 && result <= 1450300
   =
-  let a1 = slt_sub_if(w, 1152921504606846976) in
-  let a2 = slt_sub_if(a1, 576460752303423488) in
-  let a3 = slt_sub_if(a2, 288230376151711744) in
-  a3 == a2 ? 1450100 :
-    (a2 == a1 ? 1450200 :
-    (a1 == w ? 1450300 : 0));
+  let q = w < 0 ? -1 : (w >> 58) in
+  q < 0 ? 1450100 :
+  (q >= 8 ? 0 :
+  ((q & 1) == 0 ? 1450100 :
+  ((q & 2) == 0 ? 1450200 :
+  ((q & 4) == 0 ? 1450300 : 0))));
 
 fn slt_eval_d134_ssrf(w:int) -> int
   ensures result >= 0 && result <= 1460300
   =
-  let a1 = slt_sub_if(w, 1152921504606846976) in
-  let a2 = slt_sub_if(a1, 576460752303423488) in
-  let a3 = slt_sub_if(a2, 288230376151711744) in
-  a3 != a2 ? 1460100 :
-    (a2 == a1 ? 1460200 :
-    (a1 == w ? 1460300 : 0));
+  let q = w < 0 ? -1 : (w >> 58) in
+  q < 0 ? 1460200 :
+  (q >= 8 ? 1460100 :
+  ((q & 1) != 0 ? 1460100 :
+  ((q & 2) == 0 ? 1460200 :
+  ((q & 4) == 0 ? 1460300 : 0))));
 
 fn slt_eval_d133_d134_after(p:int, v16:int, v18:int) -> int
   ensures result >= 0 && result <= 1460300
@@ -2462,22 +2410,22 @@ fn slt_v68_hi_bad(v20:int, v22:int, v24:int, v26:int) -> int =
 fn slt_eval_d135_sbom(w:int) -> int
   ensures result >= 0 && result <= 1470300
   =
-  let a1 = slt_sub_if(w, 1152921504606846976) in
-  let a2 = slt_sub_if(a1, 576460752303423488) in
-  let a3 = slt_sub_if(a2, 288230376151711744) in
-  a3 == a2 ? 1470100 :
-    (a2 == a1 ? 1470200 :
-    (a1 == w ? 1470300 : 0));
+  let q = w < 0 ? -1 : (w >> 58) in
+  q < 0 ? 1470100 :
+  (q >= 8 ? 0 :
+  ((q & 1) == 0 ? 1470100 :
+  ((q & 2) == 0 ? 1470200 :
+  ((q & 4) == 0 ? 1470300 : 0))));
 
 fn slt_eval_d136_csrf(w:int) -> int
   ensures result >= 0 && result <= 1480300
   =
-  let a1 = slt_sub_if(w, 1152921504606846976) in
-  let a2 = slt_sub_if(a1, 576460752303423488) in
-  let a3 = slt_sub_if(a2, 288230376151711744) in
-  a3 != a2 ? 1480100 :
-    (a2 == a1 ? 1480200 :
-    (a1 == w ? 1480300 : 0));
+  let q = w < 0 ? -1 : (w >> 58) in
+  q < 0 ? 1480200 :
+  (q >= 8 ? 1480100 :
+  ((q & 1) != 0 ? 1480100 :
+  ((q & 2) == 0 ? 1480200 :
+  ((q & 4) == 0 ? 1480300 : 0))));
 
 fn slt_eval_d135_d136_after(p:int, v20:int, v22:int) -> int
   ensures result >= 0 && result <= 1480300
@@ -2521,22 +2469,22 @@ fn slt_v69_u48(w:int) -> int
 fn slt_eval_d137_ebpf(w:int) -> int
   ensures result >= 0 && result <= 1490300
   =
-  let a1 = slt_sub_if(w, 1152921504606846976) in
-  let a2 = slt_sub_if(a1, 576460752303423488) in
-  let a3 = slt_sub_if(a2, 288230376151711744) in
-  a3 == a2 ? 1490100 :
-    (a2 == a1 ? 1490200 :
-    (a1 == w ? 1490300 : 0));
+  let q = w < 0 ? -1 : (w >> 58) in
+  q < 0 ? 1490100 :
+  (q >= 8 ? 0 :
+  ((q & 1) == 0 ? 1490100 :
+  ((q & 2) == 0 ? 1490200 :
+  ((q & 4) == 0 ? 1490300 : 0))));
 
 fn slt_eval_d138_dnssec(w:int) -> int
   ensures result >= 0 && result <= 1500300
   =
-  let a1 = slt_sub_if(w, 1152921504606846976) in
-  let a2 = slt_sub_if(a1, 576460752303423488) in
-  let a3 = slt_sub_if(a2, 288230376151711744) in
-  a3 != a2 ? 1500100 :
-    (a2 == a1 ? 1500200 :
-    (a1 == w ? 1500300 : 0));
+  let q = w < 0 ? -1 : (w >> 58) in
+  q < 0 ? 1500200 :
+  (q >= 8 ? 1500100 :
+  ((q & 1) != 0 ? 1500100 :
+  ((q & 2) == 0 ? 1500200 :
+  ((q & 4) == 0 ? 1500300 : 0))));
 
 fn slt_eval_d137_d138_after(p:int, v24:int, v26:int) -> int
   ensures result >= 0 && result <= 1500300
@@ -2554,7 +2502,7 @@ fn slt_eval_d137_d138_after(p:int, v24:int, v26:int) -> int
 // Domain 140 (1520100): g5_8 bit 62 = fips_selftest_fail (1 -> 1520100, 0 -> OK)
 
 fn slt_v70_u61(w:int) -> int =
-  slt_sub_if(w, 4611686018427387904);
+  w >= 0 ? (w & 4611686018427387903) : w;
 
 fn slt_v70_g1_bad(w:int) -> int =
   w < 0 ? 1 : slt_v64_g1_bad(slt_v70_u61(w));
@@ -2813,7 +2761,7 @@ fn slt_v76_enforce(qm:int) -> int =
   qm_a >= 32768 ? 1 : 0;
 
 fn slt_v76_strip_v26(w:int) -> int =
-  w >= 4611686018427387904 ? slt_sub_if(slt_v70_u61(w), 2305843009213693952) : w;
+  w >= 4611686018427387904 ? (w & 2305843009213693951) : w;
 
 fn slt_v76_post(r:int, v26_word:int, quorum_word:int) -> int =
   r != 3000051 ? r :
@@ -2874,12 +2822,7 @@ fn slt_v77_lo25(w:int) -> int = w >= 0 ? w & 33554431 : w;
 fn slt_v77_b24_b23(w:int) -> int = w >= 0 ? (w >> 23) & 3 : 0;
 
 fn slt_v77_strip_v26(w:int) -> int =
-  w < 4611686018427387904 ? w :
-    let u = slt_sub_if(slt_v70_u61(w), 2305843009213693952) in
-    let b = slt_v77_b24_b23(w) in
-    let u1 = b >= 2 ? u - 16777216 : u in
-    let u2 = (b == 1 || b == 3) ? u1 - 8388608 : u1 in
-    u2;
+  w < 4611686018427387904 ? w : (w & 2305843009188528127);
 
 fn slt_v77_post(r:int, v26_word:int, quorum_word:int) -> int =
   r != 3000051 ? r :
