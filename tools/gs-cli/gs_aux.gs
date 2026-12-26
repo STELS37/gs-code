@@ -1888,26 +1888,24 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group)
 fn main(_argc0:int) -> int =
   let argc = cli_argc() in
   let mem = sys_mmap_rw(65536) in
-  argc < 2 ? (
-    let _w = sys_write(2, "Usage: gs_aux <check|lint|audit-tree|audit-tmp|exec-det|canon|target-route|test> [--root <dir>] [args...]\n", 106) in
-    sys_exit(2 + (_w & 0))
-  ) : (
+  let def_root = (let _u = ga_sb(mem + 600, 0, 46) + ga_sb(mem + 600, 1, 0) in mem + 600 + (_u & 0)) in
+  argc < 2 ? ga_do_dispatch(mem, argc, 1, def_root) : (
     let cmd = cli_argv_ptr(1) in
     let has_root = (argc >= 4 && ga_is_root(cli_argv_ptr(2)) == 1) ? 1 : 0 in
     let base = has_root == 1 ? 4 : 2 in
-    let root_ptr = has_root == 1 ? cli_argv_ptr(3) : (let _u = ga_sb(mem + 600, 0, 46) + ga_sb(mem + 600, 1, 0) in mem + 600 + (_u & 0)) in
+    let root_ptr = has_root == 1 ? cli_argv_ptr(3) : def_root in
+    ga_is_dispatch(cmd) == 1 ? ga_do_dispatch(mem, argc, base, root_ptr) :
+    (ga_is_root(cmd) == 1 && argc >= 3) ? ga_do_dispatch(mem, argc, 3, cli_argv_ptr(2)) :
     ga_is_check(cmd) == 1 ? ga_do_check(mem, argc, base, root_ptr) :
     (ga_is_lint(cmd) == 1 || ga_is_audit_tree(cmd) == 1 || ga_is_audit_tmp(cmd) == 1 || ga_is_exec_det(cmd) == 1) ? ga_do_lint(mem, argc, base, root_ptr, cmd) :
-    ga_is_canon(cmd) == 1 ? ga_do_canon(mem, argc, base, root_ptr) :
+    ga_is_canon(cmd) == 1 ? (
+      (argc > base && ga_is_canon_sub_check(cli_argv_ptr(base)) == 1) ? ga_do_canon_check(mem, argc, base + 1, root_ptr) : ga_do_canon(mem, argc, base, root_ptr)
+    ) :
     ga_is_target_route(cmd) == 1 ? ga_do_target_route(mem, argc, base, root_ptr) :
     ga_is_test(cmd) == 1 ? ga_do_test(mem, argc, base, root_ptr) :
     ga_is_infer_abi(cmd) == 1 ? ga_do_infer_abi(mem, argc, base) :
     ga_is_dx_run(cmd) == 1 ? ga_do_dx_run(mem, argc, base, root_ptr) :
     ga_is_dx_test(cmd) == 1 ? ga_do_dx_test(mem, argc, base, root_ptr) :
     ga_is_opt_guard(cmd) == 1 ? ga_do_opt_guard(mem, argc, base) :
-    ga_is_dispatch(cmd) == 1 ? ga_do_dispatch(mem, argc, base, root_ptr) :
-    (
-      let _w = sys_write(2, "ERR: unknown gs_aux command\n", 28) in
-      sys_exit(2 + (_w & 0))
-    )
+    ga_do_dispatch(mem, argc, 1, def_root)
   );
