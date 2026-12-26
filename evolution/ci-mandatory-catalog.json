@@ -3116,6 +3116,51 @@
       "failure_tags": [
         "sha256sums_moratorium_violation"
       ]
+    },
+    {
+      "id": "test-symstore-linker-empty-env-argv-sweep",
+      "source": "tools/gs-symbol-store/cas-parts/05_stress_pool_c.gs",
+      "inputs": [
+        "tools/gs-symbol-store/gs_land.gs",
+        "tools/gs-symbol-store/gs_symstore_occ.gs",
+        "tools/gs-gso-linker/gs_chunk_cache.gs",
+        "tools/gs-gso-linker/gs_o32_backend.gs",
+        "tools/gs-symbol-store/cas-parts/01_mem_io_sha_paths.gs",
+        "tools/gs-symbol-store/cas-parts/02_refs_dir_put_get.gs",
+        "tools/gs-symbol-store/cas-parts/03_snapshot_gc.gs",
+        "tools/gs-symbol-store/cas-parts/04_export_import.gs",
+        "tools/gs-symbol-store/cas-parts/05_stress_pool_a.gs",
+        "tools/gs-symbol-store/cas-parts/05_stress_pool_b.gs",
+        "tools/gs-symbol-store/cas-parts/05_stress_pool_c.gs",
+        "tools/gs-symbol-store/dag-parts/gs_symstore_dag_p01.gs",
+        "tools/gs-symbol-store/dag-parts/gs_symstore_dag_p02.gs",
+        "tools/gs-symbol-store/dag-parts/gs_symstore_dag_p03.gs",
+        "tools/gs-symbol-store/dag-parts/gs_symstore_dag_p04.gs",
+        "tools/gs-symbol-store/dag-parts/gs_symstore_dag_p05.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "SYMSTORE_LINKER_EMPTY_ENV_SWEEP=PASS count=6/6 det=6/6 zero_libc=6/6"
+      },
+      "real_failures": [
+        "empty_env_argv_bounds_sigsegv",
+        "symstore_linker_nondet_compile",
+        "symstore_linker_libc_leak",
+        "symstore_linker_cli_exit_code_drift"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "command": [
+        "sh",
+        "-c",
+        "TMPD=$(mktemp -d /tmp/gs-argv-sweep.XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; SEED=./bootstrap/gs-seed.x86_64.elf; run_one() { NAME=\"$1\"; SRC=\"$2\"; H_RC=\"$3\"; B_ARG=\"$4\"; B_RC=\"$5\"; shift 5; OUT=\"$TMPD/.elf\"; OUT2=\"$TMPD/_2.elf\"; env -i PATH=\"\" \"$SEED\" --det-compile \"$SRC\" \"$OUT\" \"$@\" --cli --regions 0 --scalars 0 >/dev/null || exit 1; env -i PATH=\"\" \"$SEED\" --det-compile \"$SRC\" \"$OUT2\" \"$@\" --cli --regions 0 --scalars 0 >/dev/null || exit 1; cmp -s \"$OUT\" \"$OUT2\" || { echo \"DET_FAIL:$NAME\" >&2; exit 2; }; readelf -l \"$OUT\" | grep -q INTERP && { echo \"INTERP_FAIL:$NAME\" >&2; exit 3; }; readelf -d \"$OUT\" | grep -q NEEDED && { echo \"NEEDED_FAIL:$NAME\" >&2; exit 4; }; env -i PATH=\"\" \"$OUT\" --help >/dev/null 2>&1; RC=$?; [ \"$RC\" -eq \"$H_RC\" ] || { echo \"HELP_RC_FAIL:$NAME:$RC!=$H_RC\" >&2; exit 5; }; env -i PATH=\"\" \"$OUT\" \"$B_ARG\" >/dev/null 2>&1; RC=$?; [ \"$RC\" -eq \"$B_RC\" ] || { echo \"BAD_RC_FAIL:$NAME:$RC!=$B_RC\" >&2; exit 6; }; }; run_one gs_land tools/gs-symbol-store/gs_land.gs 0 --badflag 1; run_one gs_occ tools/gs-symbol-store/gs_symstore_occ.gs 2 --badflag 2; run_one gs_cc tools/gs-gso-linker/gs_chunk_cache.gs 2 badcmd 2; run_one gs_o32 tools/gs-gso-linker/gs_o32_backend.gs 2 badcmd 2; run_one gs_cas_mod tools/gs-symbol-store/cas-parts/05_stress_pool_c.gs 0 badcmd 2 --dep tools/gs-symbol-store/cas-parts/01_mem_io_sha_paths.gs --dep tools/gs-symbol-store/cas-parts/02_refs_dir_put_get.gs --dep tools/gs-symbol-store/cas-parts/03_snapshot_gc.gs --dep tools/gs-symbol-store/cas-parts/04_export_import.gs --dep tools/gs-symbol-store/cas-parts/05_stress_pool_a.gs --dep tools/gs-symbol-store/cas-parts/05_stress_pool_b.gs; run_one gs_dag_mod tools/gs-symbol-store/dag-parts/gs_symstore_dag_p05.gs 0 badcmd 2 --dep tools/gs-symbol-store/dag-parts/gs_symstore_dag_p01.gs --dep tools/gs-symbol-store/dag-parts/gs_symstore_dag_p02.gs --dep tools/gs-symbol-store/dag-parts/gs_symstore_dag_p03.gs --dep tools/gs-symbol-store/dag-parts/gs_symstore_dag_p04.gs; echo \"SYMSTORE_LINKER_EMPTY_ENV_SWEEP=PASS count=6/6 det=6/6 zero_libc=6/6\""
+      ],
+      "status": "active",
+      "tool": "gs-seed",
+      "legacy_obligations": [],
+      "category": "runtime"
     }
   ]
 }
