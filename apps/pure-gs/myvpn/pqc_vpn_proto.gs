@@ -746,7 +746,7 @@ fn pv_mk_sa4(sa:int, a0:int, a1:int, a2:int, a3:int, port:int) -> int =
   let _z = buf_set_u64(sa, 8, 0) in
   (_0+_1+_2+_3+_4+_5+_6+_7+_z) & 0;
 
-effect(mmap, net_tcp)
+effect(mmap, net_tcp, net_udp)
 fn pv_udp_open(la0:int, la1:int, la2:int, la3:int, lport:int,
                pa0:int, pa1:int, pa2:int, pa3:int, pport:int, sa:int) -> int =
   let fd = sys_socket(2, 2, 0) in
@@ -758,7 +758,7 @@ fn pv_udp_open(la0:int, la1:int, la2:int, la3:int, lport:int,
   let cr = sys_connect(fd, sa, 16) in
   cr < 0 ? (let _c = sys_close(fd) in (cr + (_c & 0))) : fd;
 
-effect(mmap, net_tcp, fs_ro)
+effect(mmap, net_tcp, net_udp, fs_ro)
 fn pv_udp_recv(fd:int, buf:int, maxlen:int, pfd:int, tmo_ms:int) -> int =
   let _0 = pv_p32le(pfd, 0, fd) in
   let _1 = pv_p32le(pfd, 4, 1) in // POLLIN=1
@@ -767,7 +767,7 @@ fn pv_udp_recv(fd:int, buf:int, maxlen:int, pfd:int, tmo_ms:int) -> int =
 
 // UDP packet layout for HELLO_INIT (72 B): "GSPV" | ver=1 | type=1 | suite=1 | 0 | kem_ss(32) | dsa_pk_h(32)
 // UDP packet layout for HELLO_RESP (24 B): "GSPV" | ver=1 | type=2 | suite=1 | 0 | bind16(16)
-effect(mmap, net_tcp, fs_ro, write)
+effect(mmap, net_tcp, net_udp, fs_ro, write)
 fn pv_udp_server(fd:int, m:int) -> int =
   let srv = m + 128 in
   let ss1 = m + 256 in
@@ -819,7 +819,7 @@ fn pv_udp_server(fd:int, m:int) -> int =
   let _ign = (_f2+_fs+_cpk+_css+_hb+_h0+_h1+_hc+_w1+_rr+_ap) & 0 in
   ok + _ign;
 
-effect(mmap, net_tcp, fs_ro, write)
+effect(mmap, net_tcp, net_udp, fs_ro, write)
 fn pv_udp_client(fd:int, m:int) -> int =
   let cli = m in
   let ss1 = m + 256 in
@@ -869,7 +869,7 @@ fn pv_udp_client(fd:int, m:int) -> int =
   let _ign = (_f1+_f2+_f3+_fp+_fs+_h0+_h1+_c1+_c2+_hb+_tb+_rc) & 0 in
   ok + _ign;
 
-effect(mmap, net_tcp, fs_ro, write, proc)
+effect(mmap, net_tcp, net_udp, fs_ro, write, proc)
 fn pv_run_udp_loopback(m:int) -> int =
   let sa = m + 16832 in
   let sfd = pv_udp_open(127, 0, 0, 1, 39744, 127, 0, 0, 1, 39745, sa) in
@@ -894,7 +894,7 @@ fn pv_run_udp_loopback(m:int) -> int =
     ok + ((_cs + _cc + _wp) & 0)
   );
 
-effect(mmap, net_tcp, fs_ro, write)
+effect(mmap, net_tcp, net_udp, fs_ro, write)
 fn pv_run_xhost(m:int, ch:int) -> int =
   let sa = m + 16832 in
   let _f3 = iterate(pv_fill_step, 64, m + 512, 55) in
@@ -920,7 +920,7 @@ fn pv_run_xhost(m:int, ch:int) -> int =
     rc + ((_f3 + _cc + _0 + _1 + _2 + _w) & 0)
   ) : 22 + (_f3 & 0);
 
-effect(mmap, net_tcp, fs_ro, write, proc)
+effect(mmap, net_tcp, net_udp, fs_ro, write, proc)
 fn pv_run_selftest(m:int) -> int =
   let cli = m in
   let srv = m + 128 in
@@ -1051,7 +1051,7 @@ fn pv_run_selftest(m:int) -> int =
   let _ign = (_f1+_f2+_f3+_f4+_f5+_tb1+_tb2+_tb3+_hb0+_hb1+_hb2+_tct+_tct2+_tsig+_ok_old+_se+_k0+_k1+_ks0+_ks1+_dp+_ds+_dh0+_dfs+_dh1+_n0+_w) & 0 in
   (passed == 25 ? 0 : 1) + _ign;
 
-effect(mmap, net_tcp, fs_ro, write, proc)
+effect(mmap, net_tcp, net_udp, fs_ro, write, proc)
 fn main() -> int =
   let m = sys_mmap_rw(131072) in
   m < 0 ? 2 :
