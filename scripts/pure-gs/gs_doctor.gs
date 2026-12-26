@@ -73,7 +73,7 @@ fn is_cores_bundle(b:int, off:int, len:int) -> int =
 fn is_elim_w_gs(b:int, off:int, len:int) -> int =
   (len >= 23 && rd_u32(b, off) == 1667199847 && rd_u32(b, off + 4) == 1600483951 && rd_u32(b, off + 8) == 1769108595 && rd_u32(b, off + 12) == 1818582896 && buf_byte(b, off + 16) == 105 && buf_byte(b, off + 17) == 109 && buf_byte(b, off + 18) == 95 && buf_byte(b, off + 19) == 119 && ends_with_gs(b, off, len) == 1) ? 1 : 0;
 
-effect(openat, read, close)
+effect(openat, read, close, mem)
 fn file_size_at(dirfd:int, name_ptr:int, st_buf:int) -> int =
   let fd = sys_openat(dirfd, name_ptr, 0, 0) in
   fd < 0 ? 0 : (
@@ -82,7 +82,7 @@ fn file_size_at(dirfd:int, name_ptr:int, st_buf:int) -> int =
     sr == 0 ? (rd_u64(st_buf, 48) + cl * 0) : (0 + cl * 0)
   );
 
-effect(openat, read, close,mmap)
+effect(openat, read, close, mmap, mem)
 fn scan_dir_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
   let pos = acc % 1048576 in
@@ -107,7 +107,7 @@ fn scan_dir_step(acc:int, k:int, b:int) -> int =
     pos + reclen + (cu + su) * 0
   );
 
-effect(openat, read, close)
+effect(openat, read, close, mem)
 fn scan_dir_count(b:int, dir_ptr:int, mode:int, init_cnt:int, init_bytes:int) -> int =
   let dfd = sys_openat(0 - 100, dir_ptr, 65536, 0) in
   dfd < 0 ? 0 : (
@@ -130,7 +130,7 @@ fn put_sha256sum_path(b:int, o:int) -> int =
   let w4 = wr_u32(b, o + 16, 28021) in
   18 + (w0 + w1 + w2 + w3 + w4) * 0;
 
-effect(proc, read, write, close, exit_group)
+effect(proc, read, write, close, exit_group, mem)
 fn run_sha256sum(b:int, file_ptr:int, dst_off:int) -> int =
   let pr = sys_pipe2(b + 512, 0) in
   pr != 0 ? 0 : (
@@ -206,7 +206,7 @@ fn put_src(b:int, o:int) -> int =
   let w1 = buf_set_byte(b, o + 4, 0) in
   4 + (w0 + w1) * 0;
 
-effect(write)
+effect(write, mem)
 fn do_selftest(b:int) -> int =
   let u0 = wr_u32(b, 6000, 1818570337) in
   let u1 = buf_set_byte(b, 6004, 102) in
@@ -218,7 +218,7 @@ fn do_selftest(b:int) -> int =
   let w = ok == 1 ? sys_write(1, "GS_DOCTOR_SELFTEST=PASS\n", 24) : sys_write(1, "GS_DOCTOR_SELFTEST=FAIL\n", 24) in
   ok + (u0 + u1 + u2 + u3 + u4 + u5 + w) * 0;
 
-effect(openat, read, write, close,mmap)
+effect(openat, read, write, close, mmap, proc, mem)
 fn check_seed_inv(b:int, rlen:int) -> int =
   let c0 = copy_bytes(b, 2048, 1024, rlen) in
   let bl = put_bootstrap(b, 2048 + rlen) in
@@ -237,7 +237,7 @@ fn check_seed_inv(b:int, rlen:int) -> int =
   let p5 = ok == 1 ? sys_write(1, "\nGS_SEED_INVARIANT=PASS\n", 24) : sys_write(1, "\nGS_SEED_INVARIANT=FAIL\n", 24) in
   ok + (c0 + sl + p1 + p2 + p3 + p4 + p5) * 0;
 
-effect(openat, read, write, close, proc, exit_group,mmap)
+effect(openat, read, write, close, proc, exit_group, mmap, mem)
 fn check_seed_sha(b:int, rlen:int) -> int =
   let c1 = copy_bytes(b, 3072, 1024, rlen) in
   let bl = put_bootstrap(b, 3072 + rlen) in
@@ -261,7 +261,7 @@ fn check_seed_sha(b:int, rlen:int) -> int =
   ) : sys_write(1, "GS_SEED_SHA256=FAIL\n", 20) in
   ok + (c1 + c2 + shl + ps) * 0;
 
-effect(openat, read, write, close,mmap)
+effect(openat, read, write, close, mmap, proc, mem)
 fn check_cas_and_kill(b:int, rlen:int) -> int =
   let c0 = copy_bytes(b, 2048, 1024, rlen) in
   let lc = put_cas(b, 2048 + rlen) in
@@ -293,7 +293,7 @@ fn set_dot(b:int) -> int =
   let w1 = buf_set_byte(b, 1025, 0) in
   1 + (w0 + w1) * 0;
 
-effect(openat, read, write, close, mmap, proc, exit_group)
+effect(openat, read, write, close, mmap, proc, exit_group, mem)
 fn main(x:int) -> int =
   let b = sys_mmap_rw(131072) in
   let ac = cli_argc() in
