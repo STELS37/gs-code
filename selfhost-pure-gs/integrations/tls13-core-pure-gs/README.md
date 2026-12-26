@@ -720,3 +720,17 @@ Extends `tls13_core_p25af_gate.gs` (`608/608 PASS`, `0653d309`) with `tls13_core
 - **CAS ELF64** (untracked, zero `.elf` committed): `496,314` B, SHA-256 `def73b6a446eabbbd76d7292b9c7cc9c9630fe8d5ee37424d99ffdef4ce6e5b0`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`.
 - **Runtime** (`env -i PATH=""`, 8B LE stdin `<ii (10240, 0)` + 40,960 zero bytes): `RUN0=0.591s`, `RUN1=0.464s`, 2-run stdout SHA-256 parity `5fddf948c9db2e94a82b1da8778521eb43cdeeabe6b0b4d0a339946f9afd9ea0`.
 - **Region Result ABI (`s[7936..8600]`)**: `ok=1`, `passed=628/628`, `last_fail=0`, `g1..g32=1`, `magic=0x54313362` (`"T13b"`).
+
+## Phase 2.5ah — `signature_algorithms_cert`, `ALPN` Selection & `NewSessionTicket` Replay Hardening (`648/648 PASS`)
+
+Extends `tls13_core_p25ag_gate.gs` (`628/628 PASS`, `bdaf446e`) with `tls13_core_p25ah_gate.gs` (`648/648 PASS`, `magic=0x54313363` `"T13c"`):
+
+- **Checks 629–635 (`g33a` — `signature_algorithms_cert`, RFC 8446 §4.2.3)**: accepts modern cert signature algorithms (`0x0403`, `0x0503`, `0x0603`, `0x0804..0x0808`, `0x0401`, `0x0501`, `0x0601`), rejects legacy MD5/SHA-1 (`0x0101`, `0x0201`, `0x0202`, `0x0203`) with `unsupported_certificate` (`43`), and rejects empty/odd/oversized (`> 64`), duplicate, zero, or unknown IDs with `illegal_parameter` (`47`).
+- **Checks 636–642 (`g33b` — `ALPN` Protocol Selection, RFC 7301)**: enforces a single non-empty protocol strictly present in the client-offered list, rejecting unselected mismatch, zero-length/oversized names, or empty server selection with `no_application_protocol` (`120`), and rejecting multiple server entries or invalid client counts with `illegal_parameter` (`47`).
+- **Checks 643–648 (`g33c` — `NewSessionTicket` Nonce & `max_ticket_age` Replay Hardening, RFC 8446 §4.6.1)**: validates mod-$2^{32}$ obfuscated ticket age within `lifetime * 1000`, rejecting `ticket_lifetime > 604800` or `<= 0`, duplicate ticket nonces, invalid `nonce_len` (`<= 0` or `> 255`), and negative/overflowing `obf_age`/`age_add` with `illegal_parameter` (`47`).
+
+### Build & Verification
+
+- **CAS ELF64** (untracked, zero `.elf` committed): `503,594` B, SHA-256 `4cea65aec728860f80775ef4ed484c87bb4ab58409f5dfe567619705f088e630`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`.
+- **Runtime** (`env -i PATH=""`, 8B LE stdin `<ii (10240, 0)` + 40,960 zero bytes): `RUN0=0.565s`, `RUN1=0.647s`, 2-run stdout SHA-256 parity `613961ce9cacfeae44fb6c4ef593beae77132761bbb8b6febb99e563a01e55ab`.
+- **Region Result ABI (`s[7936..8621]`)**: `ok=1`, `passed=648/648`, `last_fail=0`, `g1..g33=1`, `magic=0x54313363` (`"T13c"`).
