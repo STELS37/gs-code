@@ -995,7 +995,6 @@ fn ga_is_dx_test(p:int) -> int =
   (ga_ub(p,0)==100 && ga_ub(p,1)==120 && ga_ub(p,2)==45 && ga_ub(p,3)==116 && ga_ub(p,4)==101 && ga_ub(p,5)==115 && ga_ub(p,6)==116 && ga_ub(p,7)==0) ? 1 : 0;
 
 effect(mmap)
-effect(mmap)
 fn ga_copy_cstr_step(acc:int, i:int, ctx:int) -> int =
   let done = (acc >> 32) & 1 in
   done == 1 ? acc : (

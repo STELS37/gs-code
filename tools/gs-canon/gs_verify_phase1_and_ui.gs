@@ -35,26 +35,20 @@ fn sys_open_trunc(path:int) -> int = sys_openat(0 - 100, path, 577, 420);
 effect(mem)
 effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
 
 
 
 effect(write)
 
-effect(write)
 
 effect(read)
 
-effect(read)
 
 effect(write, mem, fs_rw)
 
-effect(write, mem, fs_rw)
 
 effect(openat, read, close)
 
