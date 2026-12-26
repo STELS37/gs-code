@@ -5353,6 +5353,49 @@
         "compute_pool_cpk1_repl_e2e_fail"
       ],
       "category": "gate"
+    },
+    {
+      "id": "gsd-gmc-slot50-e2e",
+      "category": "gsd-transport",
+      "source": "std/gs_multicall.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "std/gs_multicall.gs",
+        "std/gmc_core.gs",
+        "std/gmc_mcp.gs",
+        "std/gmc-oracle-parts/gmc_oracle_p01.gs",
+        "std/gmc-oracle-parts/gmc_oracle_p02.gs",
+        "tools/gs-swarm-daemon/gsd_loop_server.gs",
+        "std/swarm_epoch.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "Strict seccomp-BPF build of gmc.elf with slot-50 persistent GSD1 TCP loopback (--gsd-port) and graceful unreachable fallback under env -i PATH=''"
+      },
+      "real_failures": [
+        "gmc_slot50_strict_compile_regression",
+        "gsd_port_flag_parse_or_connect_failure",
+        "unreachable_daemon_not_falling_back_to_local"
+      ],
+      "mandatory": true,
+      "command": [
+        "sh",
+        "-c",
+        "TMPD=$(mktemp -d /tmp/gsd_slot50_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; cat std/gmc_core.gs std/gmc-oracle-parts/gmc_oracle_p01.gs std/gmc-oracle-parts/gmc_oracle_p02.gs std/gmc_mcp.gs std/gs_multicall.gs > \"$TMPD/gmc.gs\" && env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile \"$TMPD/gmc.gs\" \"$TMPD/gmc.elf\" --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$TMPD/gmc.elf\" && printf '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"gs_eval\",\"arguments\":{\"path\":\"std/swarm_epoch.gs\",\"symbol\":\"swarm_shard_id\",\"args\":\"261\"}}}\\n' | env -i PATH=\"\" \"$TMPD/gmc.elf\" mcp --gsd-port 1 | grep -q '\"exit_code\":5' && echo 'GSD_GMC_SLOT50_E2E=PASS'"
+      ],
+      "status": "active",
+      "title": "gmc.elf persistent slot-50 GSD1 TCP loopback (--gsd-port) strict E2E",
+      "description": "Compiles concatenated gmc.gs under strict seccomp-BPF (no --no-isolate) and verifies gmc.elf mcp --gsd-port 1 gracefully falls back to local path on unreachable loopback under env -i PATH='' (DET=2/2, zero-libc).",
+      "failure_tags": [
+        "gsd-transport",
+        "slot50",
+        "mcp-v2",
+        "seccomp-strict"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "legacy_obligations": []
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",
