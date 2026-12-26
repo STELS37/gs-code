@@ -17,7 +17,7 @@ Standalone pure-GS zero-libc ELF64 validator for Posadis (`posadisrc`) DNS serve
 
 ## Build & Verification
 ```
-selfhost-pure-gs/bin/gs_driver_p3.elf --det-compile selfhost-pure-gs/integrations/posadis-conf-hdr-pure-gs/.gs selfhost-pure-gs/integrations/posadis-conf-hdr-pure-gs/.elf --ordinal -1 --regions 1 --scalars 0 --geo 8192,0,0,0,0,0,0,0 --region-result
+selfhost-pure-gs/bin/gs_driver_p3.elf --det-compile selfhost-pure-gs/integrations/posadis-conf-hdr-pure-gs/posadis_conf_hdr_pure_gs_gate.gs selfhost-pure-gs/integrations/posadis-conf-hdr-pure-gs/posadis_conf_hdr_pure_gs_gate.elf --ordinal -1 --regions 1 --scalars 0 --geo 8192,0,0,0,0,0,0,0 --region-result
 ```
 - `DET=true`, `zero_libc=1`, `INTERP=0 DYNAMIC=0 NEEDED=0`.
 - ELF size: `36122` bytes, sha256: `5b0270b41fcf11dbfe10f6ad85612c7c6f734e7adb2c539540945ffb4d85d911`.
