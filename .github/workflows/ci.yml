@@ -1873,6 +1873,42 @@ jobs:
         run: |
           V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/wad2-quake-hdr-pure-gs/wad2_quake_hdr_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
           [ "$V" = "1463895090 1 44 44 1 1 1 1" ] && echo "WAD2_QUAKE_HDR_PURE_GS_GATE=PASS" || { echo "WAD2_QUAKE_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify asf-wmv-hdr-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/asf-wmv-hdr-pure-gs/asf_wmv_hdr_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "43 43 0 14 0 1095976497 60 1" ] && echo "ASF_WMV_HDR_PURE_GS_GATE=PASS" || { echo "ASF_WMV_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify dts-dca-hdr-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/dts-dca-hdr-pure-gs/dts_dca_hdr_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 44 44 0 16 14 14 1146377027" ] && echo "DTS_DCA_HDR_PURE_GS_GATE=PASS" || { echo "DTS_DCA_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify far-farandole-hdr-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/far-farandole-hdr-pure-gs/far_farandole_hdr_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 42 42 0 1 1 1 1178686206" ] && echo "FAR_FARANDOLE_HDR_PURE_GS_GATE=PASS" || { echo "FAR_FARANDOLE_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify iff-anim-hdr-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/iff-anim-hdr-pure-gs/iff_anim_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "52bef615181534412c33e7103fcb4228fcd2572557c73da542e114cae19c4026" ] && echo "IFF_ANIM_HDR_PURE_GS_GATE=PASS" || { echo "IFF_ANIM_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify iff-maud-hdr-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/iff-maud-hdr-pure-gs/iff_maud_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "b9c33a576f6e653a9ce9313b5449a605247b4763793fd157e6a8c5803f962624" ] && echo "IFF_MAUD_HDR_PURE_GS_GATE=PASS" || { echo "IFF_MAUD_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify pvr-powervr-hdr-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/pvr-powervr-hdr-pure-gs/pvr_powervr_hdr_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 44 44 0 1 1 1 1347834419" ] && echo "PVR_POWERVR_HDR_PURE_GS_GATE=PASS" || { echo "PVR_POWERVR_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify sysv-s5fs-sb-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/sysv-s5fs-sb-pure-gs/sysv_s5fs_sb_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "023d7b0f2aa7f19d596634fe2a5795b2f4cd7e703c685f821ee841e04e628c3c" ] && echo "SYSV_S5FS_SB_PURE_GS_GATE=PASS" || { echo "SYSV_S5FS_SB_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify tak-audio-hdr-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/tak-audio-hdr-pure-gs/tak_audio_hdr_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 42 42 0 1 1 1 1413565259" ] && echo "TAK_AUDIO_HDR_PURE_GS_GATE=PASS" || { echo "TAK_AUDIO_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify tta-trueaudio-hdr-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\020\000\000\000\000\000\000\143\000\000\000'; dd if=/dev/zero bs=16380 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/tta-trueaudio-hdr-pure-gs/tta_trueaudio_hdr_pure_gs_gate.elf | od -An -v -j 0 -N 20 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1414807857 1 0 44 44" ] && echo "TTA_TRUEAUDIO_HDR_PURE_GS_GATE=PASS" || { echo "TTA_TRUEAUDIO_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
