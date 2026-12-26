@@ -59,3 +59,14 @@ Promotion during the authorized switchover window only needs to replace `selfhos
 - **Promote:** Rebuild `S4` to `0e22e5e2f799969140ab68e151397aac0af6e68043e6e5785efa8526c0de435b` (`82,239 B`, +2,048 B vs `80,191 B`), atomically swap into `selfhost-pure-gs/gen/native-record-emitter-linux.elf`, refresh `SHA256SUMS`, and verify `env -i PATH="" ./selfhost-pure-gs/bin/gs_driver_p3.elf --fixed-point --json`.
 - **Rollback:** Atomically restore `selfhost-pure-gs/gen/native-record-emitter-linux.elf` from git (`6d7918c6408899c0fc924c700656c32703db9fa90b834bf8785bf0da9c03d24b`) and refresh `SHA256SUMS` (verified < 3 ms swap in the drill above).
 - **Follow-up after cutover:** Once `0e22e5e2...` is live in `selfhost-pure-gs/gen/`, the `g_valid_v1` workaround in `examples/universal-game-exam/game_core.gs` can optionally be simplified to the direct 10-term `&&` expression.
+
+## 6. Cutover Readiness Addendum (2026-12-26)
+
+Live `selfhost-pure-gs/runtime/gs_driver_p3.elf` (`dd7b224a...`), `selfhost-pure-gs/bin/gs_driver_p3.elf` (`dd7b224a...`), and `selfhost-pure-gs/gen/native-record-emitter-linux.elf` (`6d7918c6...`) remain **untouched** pending the owner switchover window.
+
+All pre-cutover gates are green on `S4 gen2` (`0e22e5e2f799969140ab68e151397aac0af6e68043e6e5785efa8526c0de435b`):
+- **Turnkey swap & rollback script:** `scripts/cutover-s4-rs-hop256.sh` (`--dry-run`, `--apply --confirm-owner-window`, `--rollback`, `GS_SELFHOST_GEN_DIR="$GEN_DIR"` post-swap/rollback checks, isolated `/tmp/` apply + hash-corruption auto-rollback verified to restore `6d7918c6...` and `SHA256SUMS`).
+- **Multi-app parity (6/6):** All `apps/pure-gs/*/main.gs` (`greenchat`, `ledger`, `myvpn`, `office-managers-os`, `slteshka`, `tender`) match live baseline `6d7918c6...` byte-for-byte in size and `zero`/`nz` outputs (`+0 B` delta).
+- **Direct 10-term `&&` game exam:** `scripts/verify-game-exam-direct-and-chain.py` PASS (`det_rebuild=2/2`, `selftest=8/8`, `neg=9/9`, `v1_boundary=12/12`, `final_hash=990247305`, `82,234 B`, `-512 B` vs `82,746 B`).
+- **Persistent 1,200-tick session loop:** `scripts/verify-game-session-1200-direct.py` PASS (`det_rebuild=2/2`, `selftest=8/8`, `v1_boundary=12/12`, `25,677 B` / `0030766300e2...`, `1,200` ticks in `61.11 ms`, `p50=0.0295 ms`, `p95=0.1189 ms`, `p99=0.4927 ms`, `max=3.9692 ms`, `missed_16_7ms=0`, `final_hash=990247305`, `final_score=12`, `final_collisions=1`).
+- **CI contract:** `s4-rs-hop256-cutover-contract`, `verify-game-exam-direct-and-chain`, and `verify-game-session-1200-direct` registered in `ci/mandatory-checks.json`.

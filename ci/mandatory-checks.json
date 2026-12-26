@@ -1059,6 +1059,29 @@
       "expected_result": "exit 0 and GAME_EXAM_DIRECT10_PASS",
       "real_failure_mode": "regression in direct 10-term && game_core.gs exam under S4 gen2 (det 2/2, selftest 8/8, neg 9/9, v1_boundary 12/12, 1,200-tick replay final_hash=990247305, ternary 12/12 + 18/18)",
       "mandatory": true
+    },
+    {
+      "id": "verify-game-session-1200-direct",
+      "category": "universal-game-exam",
+      "source": "scripts/verify-game-session-1200-direct.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/verify-game-session-1200-direct.py",
+        "examples/universal-game-exam/game_session.gs",
+        "std/session_loop.gs",
+        "src/selfhost/record-emitter.gs",
+        "selfhost-pure-gs/bin/gs_driver_p3.elf"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "cmd": [
+        "python3",
+        "scripts/verify-game-session-1200-direct.py"
+      ],
+      "expected_result": "exit 0 and GAME_SESSION_1200_DIRECT_PASS (missed_16_7ms=0, final_hash=990247305, det_rebuild=2/2)",
+      "real_failure_mode": "regression in persistent 1,200-tick direct 10-term && game_session.gs loop under S4 gen2 (frame budget misses, non-determinism, or state hash drift)",
+      "mandatory": true
     }
   ]
 }
