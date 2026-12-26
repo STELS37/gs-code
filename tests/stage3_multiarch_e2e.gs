@@ -1,9 +1,8 @@
 // tests/stage3_multiarch_e2e.gs
-// Stage 3.3 E2E: dynamic WASM32 section loader + bytecode VM (i32.load/store, traps) + WASI fd_write.
+// Stage 3.3 E2E: dynamic WASM32 section loader + multi-func call/frame stack + i32.load/store/trap + WASI fd_write.
 
 effect(mmap) fn b_u8(p:int, off:int, v:int) -> int = buf_set_byte(p, off, v & 255);
 effect(mmap) fn b_r8(p:int, off:int) -> int = buf_byte(p, off) & 255;
-
 effect(mmap) fn b_u16le(p:int, off:int, v:int) -> int =
   let _0 = b_u8(p, off, v) in b_u8(p, off + 1, v >> 8);
 effect(mmap) fn b_u32le(p:int, off:int, v:int) -> int =
@@ -38,8 +37,7 @@ fn wasm_sec_step(mod:int, mlen:int, st:int) -> int =
     let blen = bsz - lskip in
     let _o = b_u64le(st, 8, (boff << 32) | (blen & 4294967295)) in
     (fcnt >= 1 && blen > 0 && boff + blen <= mlen) ? b_u64le(st, 16, 1) : b_u64le(st, 16, 4)
-  ) :
-  b_u64le(st, 0, nxt);
+  ) : b_u64le(st, 0, nxt);
 
 effect(mmap)
 fn wasm_find_code_body(mod:int, mlen:int, st:int) -> int =
@@ -78,6 +76,10 @@ fn load_w32_full_module(m:int) -> int =
   let _78 = b_u8(m, 78, 11) in
   79;
 
+// VM state layout at `st`:
+//   [0]=pc, [8]=sp, [16]=done(0=run,1=ok,2=badop,3=oob), [24]=loop_pc, [32]=brk_pc,
+//   [40]=l0, [48]=l1, [56]=l2, [64..191]=value stack (16 slots),
+//   [192]=csp, [200..263]=call return PCs (8 frames), [264..327]=saved l0 per frame
 effect(mmap)
 fn vm_step(code:int, code_len:int, st:int, linmem:int, lmcap:int) -> int =
   (b_r64le(st, 16) != 0) ? 0 :
@@ -117,6 +119,16 @@ fn vm_step(code:int, code_len:int, st:int, linmem:int, lmcap:int) -> int =
     (wasm_linmem_ok(addr, 4, lmcap) == 0) ? b_u64le(st, 16, 3) :
     let _w = b_u32le(linmem, addr, val) in
     let _s = b_u64le(st, 8, sp - 2) in b_u64le(st, 0, pc + 3) :
+  (op == 16) ? // call target_off (single-byte offset into multi-func code image, 1 arg -> l0)
+    let csp = b_r64le(st, 192) in
+    (csp >= 8) ? b_u64le(st, 16, 3) :
+    let arg = b_r64le(st, 64 + (sp - 1) * 8) in
+    let _sp = b_u64le(st, 8, sp - 1) in
+    let _rpc = b_u64le(st, 200 + csp * 8, pc + 2) in
+    let _sl0 = b_u64le(st, 264 + csp * 8, b_r64le(st, 40)) in
+    let _nc = b_u64le(st, 192, csp + 1) in
+    let _nl0 = b_u64le(st, 40, arg) in
+    b_u64le(st, 0, b_r8(code, pc + 1)) :
   (op == 2) ? let _b = b_u64le(st, 32, 37) in b_u64le(st, 0, pc + 2) :
   (op == 3) ? let _l = b_u64le(st, 24, pc + 2) in b_u64le(st, 0, pc + 2) :
   (op == 13) ?
@@ -127,7 +139,14 @@ fn vm_step(code:int, code_len:int, st:int, linmem:int, lmcap:int) -> int =
   (op == 12) ?
     let d = b_r8(code, pc + 1) in
     b_u64le(st, 0, (d == 0) ? b_r64le(st, 24) : b_r64le(st, 32)) :
-  (op == 11) ? ((pc + 1 >= code_len) ? b_u64le(st, 16, 1) : b_u64le(st, 0, pc + 1)) :
+  (op == 11) ? // end: if inside call frame (csp>0) return to caller, else advance/halt
+    let csp = b_r64le(st, 192) in
+    (csp > 0) ?
+      let nc = csp - 1 in
+      let _c = b_u64le(st, 192, nc) in
+      let _rl = b_u64le(st, 40, b_r64le(st, 264 + nc * 8)) in
+      b_u64le(st, 0, b_r64le(st, 200 + nc * 8)) :
+    ((pc + 1 >= code_len) ? b_u64le(st, 16, 1) : b_u64le(st, 0, pc + 1)) :
   b_u64le(st, 16, 2);
 
 effect(mmap) fn vm_run4(c:int, l:int, s:int, m:int, mc:int) -> int =
@@ -149,8 +168,8 @@ effect(mmap) fn vm_run1024(c:int, l:int, s:int, m:int, mc:int) -> int =
 effect(mmap)
 fn wasm_exec_sum(code:int, clen:int, st:int, lm:int, lmc:int, n:int) -> int =
   let _0 = b_u64le(st, 0, 0) in let _1 = b_u64le(st, 8, 0) in
-  let _2 = b_u64le(st, 16, 0) in let _3 = b_u64le(st, 40, n) in
-  let _4 = b_u64le(st, 48, 0) in let _5 = b_u64le(st, 56, 0) in
+  let _2 = b_u64le(st, 16, 0) in let _3 = b_u64le(st, 192, 0) in
+  let _4 = b_u64le(st, 40, n) in let _5 = b_u64le(st, 48, 0) in let _6 = b_u64le(st, 56, 0) in
   let _r0 = vm_run1024(code, clen, st, lm, lmc) in
   let _r1 = vm_run1024(code, clen, st, lm, lmc) in
   let _r2 = vm_run1024(code, clen, st, lm, lmc) in
@@ -169,10 +188,10 @@ effect(mmap,write,exit_group)
 fn main(argc:int) -> int =
   let mem = sys_mmap_rw(16384) in
   (mem <= 0) ? sys_exit(10) :
+  // 1. Dynamic WASM32 section parser + sum_to(10)=55, sum_to(100)=5050
   let mod = mem in
   let mlen = load_w32_full_module(mod) in
-  let sec_st = mem + 512 in
-  let info = wasm_find_code_body(mod, mlen, sec_st) in
+  let info = wasm_find_code_body(mod, mlen, mem + 512) in
   (info <= 0) ? sys_exit(11) :
   let boff = info >> 32 in
   let blen = info & 4294967295 in
@@ -181,21 +200,31 @@ fn main(argc:int) -> int =
   let lm = mem + 4096 in
   (wasm_exec_sum(mod + boff, blen, st, lm, 256, 10) != 55) ? sys_exit(21) :
   (wasm_exec_sum(mod + boff, blen, st, lm, 256, 100) != 5050) ? sys_exit(22) :
-  let mc = mem + 2048 in
-  let _mc0 = b_u8(mc, 0, 65) in let _mc1 = b_u8(mc, 1, 16) in
-  let _mc2 = b_u8(mc, 2, 65) in let _mc3 = b_u8(mc, 3, 42) in
-  let _mc4 = b_u8(mc, 4, 54) in let _mc5 = b_u8(mc, 5, 2) in let _mc6 = b_u8(mc, 6, 0) in
-  let _mc7 = b_u8(mc, 7, 65) in let _mc8 = b_u8(mc, 8, 16) in
-  let _mc9 = b_u8(mc, 9, 40) in let _mc10 = b_u8(mc, 10, 2) in let _mc11 = b_u8(mc, 11, 0) in
-  let _mc12 = b_u8(mc, 12, 11) in
-  let _i0 = b_u64le(st, 0, 0) in let _i1 = b_u64le(st, 8, 0) in let _i2 = b_u64le(st, 16, 0) in
-  let _ir = vm_run16(mc, 13, st, lm, 256) in
-  (b_r64le(st, 16) != 1 || b_r64le(st, 64) != 42) ? sys_exit(23) :
-  let _oc0 = b_u8(mc, 0, 65) in let _oc1 = b_u8(mc, 1, 254) in
-  let _oc2 = b_u8(mc, 2, 40) in let _oc3 = b_u8(mc, 3, 2) in let _oc4 = b_u8(mc, 4, 0) in
-  let _o0 = b_u64le(st, 0, 0) in let _o1 = b_u64le(st, 8, 0) in let _o2 = b_u64le(st, 16, 0) in
-  let _or = vm_run4(mc, 5, st, lm, 256) in
+  // 2. Multi-function `call` opcode + frame stack (zero Node):
+  //    fn0 @ 0:  local.get 0; local.get 0; i32.add; i32.const 1; i32.add; end  (2*x+1)
+  //    fn1 @ 9:  i32.const 10; call 0 (->21); call 0 (->43); end
+  let mf = mem + 2048 in
+  let _f0 = b_u8(mf, 0, 32) in let _f1 = b_u8(mf, 1, 0) in
+  let _f2 = b_u8(mf, 2, 32) in let _f3 = b_u8(mf, 3, 0) in
+  let _f4 = b_u8(mf, 4, 106) in
+  let _f5 = b_u8(mf, 5, 65) in let _f6 = b_u8(mf, 6, 1) in
+  let _f7 = b_u8(mf, 7, 106) in let _f8 = b_u8(mf, 8, 11) in
+  let _g0 = b_u8(mf, 9, 65) in let _g1 = b_u8(mf, 10, 10) in
+  let _g2 = b_u8(mf, 11, 16) in let _g3 = b_u8(mf, 12, 0) in
+  let _g4 = b_u8(mf, 13, 16) in let _g5 = b_u8(mf, 14, 0) in
+  let _g6 = b_u8(mf, 15, 11) in
+  let _s0 = b_u64le(st, 0, 9) in let _s1 = b_u64le(st, 8, 0) in
+  let _s2 = b_u64le(st, 16, 0) in let _s3 = b_u64le(st, 192, 0) in
+  let _mr = vm_run64(mf, 16, st, lm, 256) in
+  (b_r64le(st, 16) != 1 || b_r64le(st, 192) != 0 || b_r64le(st, 64) != 43) ? sys_exit(23) :
+  // 3. OOB i32.load trap (done==3)
+  let _oc0 = b_u8(mf, 0, 65) in let _oc1 = b_u8(mf, 1, 254) in
+  let _oc2 = b_u8(mf, 2, 40) in let _oc3 = b_u8(mf, 3, 2) in let _oc4 = b_u8(mf, 4, 0) in
+  let _o0 = b_u64le(st, 0, 0) in let _o1 = b_u64le(st, 8, 0) in
+  let _o2 = b_u64le(st, 16, 0) in let _o3 = b_u64le(st, 192, 0) in
+  let _or = vm_run4(mf, 5, st, lm, 256) in
   (b_r64le(st, 16) != 3) ? sys_exit(24) :
+  // 4. WASI fd_write(1, iov, nwritten) -> "GS-WASM\n" (8 B)
   let _t0 = b_u8(lm, 64, 71) in let _t1 = b_u8(lm, 65, 83) in
   let _t2 = b_u8(lm, 66, 45) in let _t3 = b_u8(lm, 67, 87) in
   let _t4 = b_u8(lm, 68, 65) in let _t5 = b_u8(lm, 69, 83) in
