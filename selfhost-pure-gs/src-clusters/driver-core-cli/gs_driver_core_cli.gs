@@ -1222,7 +1222,8 @@ fn cmd_det_compile(m:int, argc:int) -> int =
   let rc2 = (use_bnd >= 0 && rc1 == 0) ? run_child_wait(m, lbin, av + (_a2 & 0), o_ep(m)) : -1 in
   let _ub = use_bnd == 1 ? sys_unlinkat(-100, m + 6353408, 0) : 0 in
   (rc1 != 0 || rc2 != 0) ?
-    emit_det_compile_json(m, 0, 0, 0, 0, o_h1(m)) + ((sys_unlinkat(-100, p1, 0) + sys_unlinkat(-100, p2, 0)) & 0) :
+    (let _dg_e = v2_diag_dc_fail(m, use_bnd, rc1, rc2, cli_argv_ptr(2)) in
+     emit_det_compile_json(m, 0, 0, 0, 0, o_h1(m)) + ((_dg_e + sys_unlinkat(-100, p1, 0) + sys_unlinkat(-100, p2, 0)) & 0)) :
   let sz1 = read_file_and_hash(m, p1) in
   let _c1 = sz1 > 0 ? mem_copy(o_h1(m), o_s256(m) + 240, 64) : 0 in
   let z1 = sz1 > 0 ? verify_elf64_zero_libc(o_fbuf(m), sz1) : 0 in
@@ -1663,7 +1664,808 @@ fn cmd_run_test(m:int, argc:int) -> int =
   let rrc = run_child_wait(m, outp, av + ((_ra + _re) & 0), o_ep(m)) in
   rrc + (sys_unlinkat(-100, outp, 0) & 0);
 
-effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, rename, mkdirat, getpid, exit_group)
+
+// ---- Pure-GS Bootstrap v2: activate / rollback / verify-receipts ----
+effect(mmap)
+fn lit_cmd_activate(b:int) -> int =
+  8 + ((wr_u64_le(b, 0, 7310575256332428129) + buf_set_byte(b, 8, 0)) & 0);
+
+effect(mmap)
+fn lit_cmd_activate2(b:int) -> int =
+  10 + ((wr_u64_le(b, 0, 7022916617535302957) + wr_u64_le(b, 8, 25972)) & 0);
+
+effect(mmap)
+fn lit_cmd_rollback(b:int) -> int =
+  8 + ((wr_u64_le(b, 0, 7738135660106379122) + buf_set_byte(b, 8, 0)) & 0);
+
+effect(mmap)
+fn lit_cmd_rollback2(b:int) -> int =
+  10 + ((wr_u64_le(b, 0, 7017290382378675501) + wr_u64_le(b, 8, 27491)) & 0);
+
+effect(mmap)
+fn lit_cmd_vrec(b:int) -> int =
+  15 + ((wr_u64_le(b, 0, 8227365575038494070) + wr_u64_le(b, 8, 32497648475136869)) & 0);
+
+effect(mmap)
+fn lit_cmd_vrec2(b:int) -> int =
+  17 + ((wr_u64_le(b, 0, 8747795266263199021) + wr_u64_le(b, 8, 8390321989971440173) + wr_u64_le(b, 16, 115)) & 0);
+
+effect(mmap)
+fn lit_flag_cas_dir(b:int) -> int =
+  9 + ((wr_u64_le(b, 0, 7594244845231877421) + wr_u64_le(b, 8, 114)) & 0);
+
+effect(mmap)
+fn lit_def_cas_dir(b:int) -> int =
+  13 + ((wr_u64_le(b, 0, 7521962881231054638) + wr_u64_le(b, 8, 495555129189)) & 0);
+
+effect(mmap)
+fn lit_suf_current(b:int) -> int =
+  8 + ((wr_u64_le(b, 0, 8389754698058785583) + buf_set_byte(b, 8, 0)) & 0);
+
+effect(mmap)
+fn lit_suf_receipts(b:int) -> int =
+  15 + ((wr_u64_le(b, 0, 8390321989971440175) + wr_u64_le(b, 8, 30520722441514611)) & 0);
+
+effect(mmap)
+fn lit_suf_cur_tmp(b:int) -> int =
+  14 + ((wr_u64_le(b, 0, 7954890152741121583) + wr_u64_le(b, 8, 51060407545460)) & 0);
+
+effect(mmap)
+fn lit_k_op(b:int) -> int =
+  6 + ((wr_u64_le(b, 0, 37633081241378)) & 0);
+
+effect(mmap)
+fn lit_k_req_id(b:int) -> int =
+  14 + ((wr_u64_le(b, 0, 8391162085809418786) + wr_u64_le(b, 8, 37633080453471)) & 0);
+
+effect(mmap)
+fn lit_k_prev(b:int) -> int =
+  8 + ((wr_u64_le(b, 0, 2466321637842251810) + buf_set_byte(b, 8, 0)) & 0);
+
+effect(mmap)
+fn lit_k_new(b:int) -> int =
+  7 + ((wr_u64_le(b, 0, 9634068914597410)) & 0);
+
+effect(mmap)
+fn lit_k_cas_dir(b:int) -> int =
+  11 + ((wr_u64_le(b, 0, 8244230953998836514) + wr_u64_le(b, 8, 2243106)) & 0);
+
+effect(mmap)
+fn lit_k_prev_rec(b:int) -> int =
+  23 + ((wr_u64_le(b, 0, 7310010107288514594) + wr_u64_le(b, 8, 7526464355973031267) + wr_u64_le(b, 16, 9634067820917345)) & 0);
+
+effect(mmap)
+fn lit_v_activate(b:int) -> int =
+  8 + ((wr_u64_le(b, 0, 7310575256332428129) + buf_set_byte(b, 8, 0)) & 0);
+
+effect(mmap)
+fn lit_v_none(b:int) -> int =
+  4 + ((wr_u64_le(b, 0, 1701736302)) & 0);
+
+effect(mmap)
+fn lit_err_dc_eff(b:int) -> int =
+  46 + ((wr_u64_le(b, 0, 3275354310708449861) + wr_u64_le(b, 8, 6729904418288660323) + wr_u64_le(b, 16, 4989255444236279866) + wr_u64_le(b, 24, 6869189296457663839) + wr_u64_le(b, 32, 5713190241726056790) + wr_u64_le(b, 40, 67282331115598)) & 0);
+
+effect(mmap)
+fn lit_err_dc_s4(b:int) -> int =
+  37 + ((wr_u64_le(b, 0, 3275354310708449861) + wr_u64_le(b, 8, 6729904418288660323) + wr_u64_le(b, 16, 4989255444236279866) + wr_u64_le(b, 24, 6073470532831171423) + wr_u64_le(b, 32, 262821605920)) & 0);
+
+effect(mmap)
+fn lit_err_dc_rc2(b:int) -> int =
+  5 + ((wr_u64_le(b, 0, 262838383136)) & 0);
+
+effect(mmap)
+fn lit_err_dc_src(b:int) -> int =
+  5 + ((wr_u64_le(b, 0, 263661450016)) & 0);
+
+effect(mmap)
+fn lit_err_dc_heff(b:int) -> int =
+  36 + ((wr_u64_le(b, 0, 7521923372916762656) + wr_u64_le(b, 8, 7306640031033811813) + wr_u64_le(b, 16, 6875716118395188323) + wr_u64_le(b, 24, 7017579609837236847) + wr_u64_le(b, 32, 175336556)) & 0);
+
+effect(mmap)
+fn lit_err_dc_hs4(b:int) -> int =
+  45 + ((wr_u64_le(b, 0, 7521923372916762656) + wr_u64_le(b, 8, 7304614790744990565) + wr_u64_le(b, 16, 7160567712613427565) + wr_u64_le(b, 24, 7955997360934579823) + wr_u64_le(b, 32, 8101799199762248564) + wr_u64_le(b, 40, 44650753891)) & 0);
+
+effect(mmap)
+fn lit_ea_hex(b:int) -> int =
+  77 + ((wr_u64_le(b, 0, 7598807741075968581) + wr_u64_le(b, 8, 7142773181818102134) + wr_u64_le(b, 16, 3833233334085841761) + wr_u64_le(b, 24, 8531260684843950134) + wr_u64_le(b, 32, 8313474914877531241) + wr_u64_le(b, 40, 8461454692091847016) + wr_u64_le(b, 48, 3762230158524707955) + wr_u64_le(b, 56, 7017578424494418976) + wr_u64_le(b, 64, 7142841385943590259) + wr_u64_le(b, 72, 44886548840)) & 0);
+
+effect(mmap)
+fn lit_ea_cas(b:int) -> int =
+  70 + ((wr_u64_le(b, 0, 7598807741075968581) + wr_u64_le(b, 8, 4836930172604408182) + wr_u64_le(b, 16, 7379557499027870529) + wr_u64_le(b, 24, 8319108854100288353) + wr_u64_le(b, 32, 5989913326013345385) + wr_u64_le(b, 40, 7863344551491879240) + wr_u64_le(b, 48, 2335225758293521257) + wr_u64_le(b, 56, 7810136122438280744) + wr_u64_le(b, 64, 11172894307183)) & 0);
+
+effect(mmap)
+fn lit_ea_sym(b:int) -> int =
+  44 + ((wr_u64_le(b, 0, 7598807741075968581) + wr_u64_le(b, 8, 6998657993742246262) + wr_u64_le(b, 16, 8751374112253636468) + wr_u64_le(b, 24, 7309952885589634157) + wr_u64_le(b, 32, 7593462736050020718) + wr_u64_le(b, 40, 174351724)) & 0);
+
+effect(mmap)
+fn lit_ea_rec(b:int) -> int =
+  40 + ((wr_u64_le(b, 0, 7598807741075968581) + wr_u64_le(b, 8, 7358945963931885942) + wr_u64_le(b, 16, 8031079651078859105) + wr_u64_le(b, 24, 2334111888841924896) + wr_u64_le(b, 32, 753350635652605298) + buf_set_byte(b, 40, 0)) & 0);
+
+effect(mmap)
+fn lit_ea_use(b:int) -> int =
+  110 + ((wr_u64_le(b, 0, 7431003592361866101) + wr_u64_le(b, 8, 6998704207590272371) + wr_u64_le(b, 16, 2334399943808742499) + wr_u64_le(b, 24, 7018986873051767612) + wr_u64_le(b, 32, 8026325070084715826) + wr_u64_le(b, 40, 7232625306533983086) + wr_u64_le(b, 48, 7599372730147697257) + wr_u64_le(b, 56, 7526464291330745700) + wr_u64_le(b, 64, 8240215394773971553) + wr_u64_le(b, 72, 7592915535742202213) + wr_u64_le(b, 80, 7017502317198990692) + wr_u64_le(b, 88, 7222683578161966451) + wr_u64_le(b, 96, 3255358300220191337) + wr_u64_le(b, 104, 11396401034090)) & 0);
+
+effect(mmap)
+fn lit_er_use(b:int) -> int =
+  48 + ((wr_u64_le(b, 0, 7431003592361866101) + wr_u64_le(b, 8, 8223683306235047283) + wr_u64_le(b, 16, 2336070101635984495) + wr_u64_le(b, 24, 7308626908926665532) + wr_u64_le(b, 32, 6566316917821562738) + wr_u64_le(b, 40, 746874538170133805) + buf_set_byte(b, 48, 0)) & 0);
+
+effect(mmap)
+fn lit_er_cur(b:int) -> int =
+  39 + ((wr_u64_le(b, 0, 7812741990530044485) + wr_u64_le(b, 8, 7142773181917651298) + wr_u64_le(b, 16, 8295758531113677429) + wr_u64_le(b, 24, 7863403071348174201) + wr_u64_le(b, 32, 2928473680343913)) & 0);
+
+effect(mmap)
+fn lit_er_prev(b:int) -> int =
+  47 + ((wr_u64_le(b, 0, 7812741990530044485) + wr_u64_le(b, 8, 7935406716334858594) + wr_u64_le(b, 16, 8028077988848345199) + wr_u64_le(b, 24, 7598542776403260277) + wr_u64_le(b, 32, 7309940803757960815) + wr_u64_le(b, 40, 2941693706462563)) & 0);
+
+effect(mmap)
+fn lit_er_cas(b:int) -> int =
+  65 + ((wr_u64_le(b, 0, 7812741990530044485) + wr_u64_le(b, 8, 8079521904410714466) + wr_u64_le(b, 16, 2338341752906605938) + wr_u64_le(b, 24, 7598824232760590659) + wr_u64_le(b, 32, 8316298173075382630) + wr_u64_le(b, 40, 2338053341523634547) + wr_u64_le(b, 48, 2321101147579959379) + wr_u64_le(b, 56, 7521983764435790189) + wr_u64_le(b, 64, 10)) & 0);
+
+effect(mmap)
+fn lit_er_sym(b:int) -> int =
+  44 + ((wr_u64_le(b, 0, 7812741990530044485) + wr_u64_le(b, 8, 6998657993841795426) + wr_u64_le(b, 16, 8751374112253636468) + wr_u64_le(b, 24, 7309952885589634157) + wr_u64_le(b, 32, 7593462736050020718) + wr_u64_le(b, 40, 174351724)) & 0);
+
+effect(mmap)
+fn lit_er_rec(b:int) -> int =
+  40 + ((wr_u64_le(b, 0, 7812741990530044485) + wr_u64_le(b, 8, 7358945964031435106) + wr_u64_le(b, 16, 8031079651078859105) + wr_u64_le(b, 24, 2334111888841924896) + wr_u64_le(b, 32, 753350635652605298) + buf_set_byte(b, 40, 0)) & 0);
+
+effect(mmap)
+fn lit_ev_use(b:int) -> int =
+  55 + ((wr_u64_le(b, 0, 7431003592361866101) + wr_u64_le(b, 8, 8511913682386759027) + wr_u64_le(b, 16, 7309955144608215653) + wr_u64_le(b, 24, 4332589785469773155) + wr_u64_le(b, 32, 8243115044186779491) + wr_u64_le(b, 40, 3268241407166997599) + wr_u64_le(b, 48, 2917478664727085)) & 0);
+
+effect(mmap)
+fn lit_ev_miss(b:int) -> int =
+  54 + ((wr_u64_le(b, 0, 7598247080340116037) + wr_u64_le(b, 8, 7594585633988639078) + wr_u64_le(b, 16, 7309940580223775856) + wr_u64_le(b, 24, 7651179760888407395) + wr_u64_le(b, 32, 8316298172941889395) + wr_u64_le(b, 40, 2338053341523634547) + wr_u64_le(b, 48, 11516760845669)) & 0);
+
+effect(mmap)
+fn lit_ev_brk(b:int) -> int =
+  42 + ((wr_u64_le(b, 0, 7598247080340116037) + wr_u64_le(b, 8, 7594585633988639078) + wr_u64_le(b, 16, 7521891237686899824) + wr_u64_le(b, 24, 7018141360103254369) + wr_u64_le(b, 32, 7956009103373967467) + wr_u64_le(b, 40, 8293)) & 0);
+
+effect(mmap)
+fn lit_ga_ok(b:int) -> int =
+  26 + ((wr_u64_le(b, 0, 6217593408397988679) + wr_u64_le(b, 8, 8223655723280979009) + wr_u64_le(b, 16, 7592915535742202213) + wr_u64_le(b, 24, 15716)) & 0);
+
+effect(mmap)
+fn lit_ga_idem(b:int) -> int =
+  34 + ((wr_u64_le(b, 0, 6217593408397988679) + wr_u64_le(b, 8, 5567931595664741441) + wr_u64_le(b, 16, 8223665614725861200) + wr_u64_le(b, 24, 7592915535742202213) + wr_u64_le(b, 32, 15716)) & 0);
+
+effect(mmap)
+fn lit_ga_cons(b:int) -> int =
+  10 + ((wr_u64_le(b, 0, 7308626908926665504) + wr_u64_le(b, 8, 15730)) & 0);
+
+effect(mmap)
+fn lit_ga_art(b:int) -> int =
+  10 + ((wr_u64_le(b, 0, 7161117485607051552) + wr_u64_le(b, 8, 15732)) & 0);
+
+effect(mmap)
+fn lit_ga_act(b:int) -> int =
+  8 + ((wr_u64_le(b, 0, 4424072404257693984) + buf_set_byte(b, 8, 0)) & 0);
+
+effect(mmap)
+fn lit_ga_prev(b:int) -> int =
+  6 + ((wr_u64_le(b, 0, 67578717433888)) & 0);
+
+effect(mmap)
+fn lit_ga_new(b:int) -> int =
+  5 + ((wr_u64_le(b, 0, 263996141088)) & 0);
+
+effect(mmap)
+fn lit_ga_bytes(b:int) -> int =
+  7 + ((wr_u64_le(b, 0, 17296853162353184)) & 0);
+
+effect(mmap)
+fn lit_gr_ok(b:int) -> int =
+  24 + ((wr_u64_le(b, 0, 4777277208301359943) + wr_u64_le(b, 8, 7142791812712448833) + wr_u64_le(b, 16, 4427712904454958703) + buf_set_byte(b, 24, 0)) & 0);
+
+effect(mmap)
+fn lit_gv_ok(b:int) -> int =
+  33 + ((wr_u64_le(b, 0, 5064669713710142279) + wr_u64_le(b, 8, 5785231351562264409) + wr_u64_le(b, 16, 2329296972264854356) + wr_u64_le(b, 24, 8243115044186779491) + wr_u64_le(b, 32, 61)) & 0);
+
+effect(mmap)
+fn lit_gv_lines(b:int) -> int =
+  7 + ((wr_u64_le(b, 0, 17296853060643872)) & 0);
+
+effect(mmap)
+fn lit_gv_head(b:int) -> int =
+  6 + ((wr_u64_le(b, 0, 67501340059680)) & 0);
+
+effect(mmap)
+fn lit_ja_ok(b:int) -> int =
+  27 + ((wr_u64_le(b, 0, 8319683848551211643) + wr_u64_le(b, 8, 2462380803110353442) + wr_u64_le(b, 16, 8243115044186779491) + wr_u64_le(b, 24, 2243106)) & 0);
+
+effect(mmap)
+fn lit_ja_idem(b:int) -> int =
+  37 + ((wr_u64_le(b, 0, 8319683848551211643) + wr_u64_le(b, 8, 5786357255828027938) + wr_u64_le(b, 16, 2462380841750582351) + wr_u64_le(b, 24, 6878249410500846962) + wr_u64_le(b, 32, 147004220521)) & 0);
+
+effect(mmap)
+fn lit_ja_art(b:int) -> int =
+  14 + ((wr_u64_le(b, 0, 7379557499027991586) + wr_u64_le(b, 8, 37633081500513)) & 0);
+
+effect(mmap)
+fn lit_ja_act(b:int) -> int =
+  12 + ((wr_u64_le(b, 0, 8532478939210329122) + wr_u64_le(b, 8, 574235237)) & 0);
+
+effect(mmap)
+fn lit_ja_cons(b:int) -> int =
+  14 + ((wr_u64_le(b, 0, 8463229549442903074) + wr_u64_le(b, 8, 37633081369965)) & 0);
+
+effect(mmap)
+fn lit_ja_rep(b:int) -> int =
+  19 + ((wr_u64_le(b, 0, 7020109500172610594) + wr_u64_le(b, 8, 8462954442816513401) + wr_u64_le(b, 16, 687461)) & 0);
+
+effect(mmap)
+fn lit_ja_prev(b:int) -> int =
+  10 + ((wr_u64_le(b, 0, 2483283786723372066) + wr_u64_le(b, 8, 8762)) & 0);
+
+effect(mmap)
+fn lit_ja_new(b:int) -> int =
+  9 + ((wr_u64_le(b, 0, 4189041880931118114) + wr_u64_le(b, 8, 34)) & 0);
+
+effect(mmap)
+fn lit_ja_end(b:int) -> int =
+  3 + ((wr_u64_le(b, 0, 687394)) & 0);
+
+effect(mmap)
+fn lit_jv_ok(b:int) -> int =
+  29 + ((wr_u64_le(b, 0, 8319683848551211643) + wr_u64_le(b, 8, 2473412160338934306) + wr_u64_le(b, 16, 7887337240561656364) + wr_u64_le(b, 24, 147004224101)) & 0);
+
+effect(mmap)
+fn lit_jv_lines(b:int) -> int =
+  10 + ((wr_u64_le(b, 0, 8315173686074289186) + wr_u64_le(b, 8, 14882)) & 0);
+
+effect(mmap)
+fn lit_jv_head(b:int) -> int =
+  9 + ((wr_u64_le(b, 0, 4189020972883911212) + wr_u64_le(b, 8, 34)) & 0);
+
+effect(mmap)
+fn lit_jv_fail(b:int) -> int =
+  98 + ((wr_u64_le(b, 0, 8319683848551211643) + wr_u64_le(b, 8, 2471430840217909794) + wr_u64_le(b, 16, 4189022085447885356) + wr_u64_le(b, 24, 6075436459152986658) + wr_u64_le(b, 32, 4782627405825590111) + wr_u64_le(b, 40, 7215378078804034898) + wr_u64_le(b, 48, 2466321594958574693) + wr_u64_le(b, 56, 7162256536736461424) + wr_u64_le(b, 64, 7018986873069529445) + wr_u64_le(b, 72, 7886763289868645682) + wr_u64_le(b, 80, 7143320485254886497) + wr_u64_le(b, 88, 2482157865430904431) + wr_u64_le(b, 96, 8762)) & 0);
+
+effect(mmap)
+fn lit_jv_line(b:int) -> int =
+  9 + ((wr_u64_le(b, 0, 2478508569002126370) + wr_u64_le(b, 8, 58)) & 0);
+
+effect(mmap)
+fn lit_jv_fend(b:int) -> int =
+  2 + ((wr_u64_le(b, 0, 2685)) & 0);
+
+effect(mmap)
+fn lit_rl_p1(b:int) -> int =
+  31 + ((wr_u64_le(b, 0, 6999220690476802683) + wr_u64_le(b, 8, 2478515131884598371) + wr_u64_le(b, 16, 8315181416903221804) + wr_u64_le(b, 24, 9634068596088692)) & 0);
+
+effect(mmap)
+fn lit_rl_p2(b:int) -> int =
+  28 + ((wr_u64_le(b, 0, 7165919078633319458) + wr_u64_le(b, 8, 2482434898015167077) + wr_u64_le(b, 16, 7594299820813263404) + wr_u64_le(b, 24, 574235250)) & 0);
+
+effect(mmap)
+fn lit_rl_p3(b:int) -> int =
+  14 + ((wr_u64_le(b, 0, 8463229549442903074) + wr_u64_le(b, 8, 37633081369965)) & 0);
+
+effect(mmap)
+fn lit_rl_p4(b:int) -> int =
+  10 + ((wr_u64_le(b, 0, 2483283786723372066) + wr_u64_le(b, 8, 8762)) & 0);
+
+effect(mmap)
+fn lit_rl_p5(b:int) -> int =
+  9 + ((wr_u64_le(b, 0, 4189041880931118114) + wr_u64_le(b, 8, 34)) & 0);
+
+effect(mmap)
+fn lit_rl_p6(b:int) -> int =
+  21 + ((wr_u64_le(b, 0, 7306080452725582882) + wr_u64_le(b, 8, 3630297619368338286) + wr_u64_le(b, 16, 147004208693)) & 0);
+
+effect(mmap)
+fn lit_rl_p7(b:int) -> int =
+  25 + ((wr_u64_le(b, 0, 6878797023036976162) + wr_u64_le(b, 8, 6878246128876479858) + wr_u64_le(b, 16, 4188970205514393715) + wr_u64_le(b, 24, 34)) & 0);
+
+effect(mmap)
+fn lit_rl_p8(b:int) -> int =
+  10 + ((wr_u64_le(b, 0, 8315180351695760418) + wr_u64_le(b, 8, 14882)) & 0);
+
+effect(mmap)
+fn lit_rr_p1(b:int) -> int =
+  43 + ((wr_u64_le(b, 0, 8224199789121577595) + wr_u64_le(b, 8, 2480185289711840367) + wr_u64_le(b, 16, 7305808869231632940) + wr_u64_le(b, 24, 3180231148989200930) + wr_u64_le(b, 32, 8244230953998836514) + wr_u64_le(b, 40, 2243106)) & 0);
+
+
+fn o_v2_art(m:int) -> int = m + 7000000;
+fn o_v2_lnk(m:int) -> int = m + 7000512;
+fn o_v2_rec(m:int) -> int = m + 7001024;
+fn o_v2_tmp(m:int) -> int = m + 7001536;
+fn o_v2_prev(m:int) -> int = m + 7002048;
+fn o_v2_cas(m:int) -> int = m + 7002560;
+fn o_v2_hex(m:int) -> int = m + 7003072;
+fn o_v2_exp(m:int) -> int = m + 7003200;
+fn o_v2_got(m:int) -> int = m + 7003328;
+fn o_v2_rbp(m:int) -> int = m + 7004608;
+fn o_v2_rbc(m:int) -> int = m + 7004864;
+fn o_v2_cur(m:int) -> int = m + 7005376;
+fn o_v2_jb(m:int) -> int = m + 7006000;
+fn o_v2_lit(m:int) -> int = m + 7008192;
+fn o_v2_lit2(m:int) -> int = m + 7008704;
+fn o_v2_lit3(m:int) -> int = m + 7009216;
+fn o_v2_op(m:int) -> int = m + 7009728;
+
+effect(mmap)
+fn is_hex64_step(ok:int, i:int, s:int) -> int =
+  ok == 0 ? 0 :
+  let c = buf_byte(s, i) in
+  ((c >= 48 && c <= 57) || (c >= 97 && c <= 102)) ? 1 : 0;
+
+effect(mmap)
+fn is_hex64(s:int) -> int =
+  s == 0 ? 0 :
+  cstr_len(s) != 64 ? 0 :
+  iterate(is_hex64_step, 64, 1, s);
+
+effect(mmap)
+fn v2_fill_zero64_step(acc:int, i:int, dst:int) -> int =
+  acc + (buf_set_byte(dst, i, 48) & 0);
+
+effect(mmap)
+fn v2_fill_zero64(dst:int) -> int =
+  let _z = iterate(v2_fill_zero64_step, 64, 0, dst) in
+  let _n = buf_set_byte(dst, 64, 0) in
+  64 + ((_z + _n) & 0);
+
+effect(mmap)
+fn v2_basename_step(last:int, i:int, s:int) -> int =
+  let c = buf_byte(s, i) in
+  c == 0 ? last :
+  c == 47 ? (i + 1) : last;
+
+effect(mmap)
+fn v2_basename(s:int) -> int =
+  let l = cstr_len(s) in
+  let off = l <= 0 ? 0 : iterate(v2_basename_step, l, 0, s) in
+  s + off;
+
+effect(mmap)
+fn v2_join2(dst:int, dir:int, suf:int) -> int =
+  let p0 = cstr_cat_into(dst, 0, dir, 480) in
+  let p1 = cstr_cat_into(dst, p0, suf, 511) in
+  let _n = buf_set_byte(dst, p1, 0) in
+  p1 + (_n & 0);
+
+effect(mmap)
+fn v2_join_slash(dst:int, dir:int, name:int) -> int =
+  let p0 = cstr_cat_into(dst, 0, dir, 440) in
+  let p1 = sbuf_byte(dst, p0, 47) in
+  let p2 = cstr_cat_into(dst, p1, name, 511) in
+  let _n = buf_set_byte(dst, p2, 0) in
+  p2 + (_n & 0);
+
+effect(mmap)
+fn v2_hash_buf_hex(m:int, ptr:int, len:int, out_hex:int) -> int =
+  let c = o_s256(m) in
+  let _i = s256_init(c) in
+  let _u = sha256_feed_fast(c, ptr, len) in
+  let _f = s256_final_hex(c) in
+  let _c = mem_copy(out_hex, c + 240, 64) in
+  let _n = buf_set_byte(out_hex, 64, 0) in
+  64 + ((_i + _u + _f + _c + _n) & 0);
+
+effect(mmap)
+fn v2_find_key_step(found:int, i:int, buf:int, blen:int, key:int, klen:int) -> int =
+  found >= 0 ? found :
+  (i + klen > blen) ? -1 :
+  mem_eq_n(buf + i, key, klen) == 1 ? (i + klen) : -1;
+
+effect(mmap)
+fn v2_copy_until_q_step(st:int, i:int, src:int, rem:int, out:int, cap:int) -> int =
+  st < 0 ? st :
+  let done = (st >> 16) & 1 in
+  done == 1 ? st :
+  let pos = st & 65535 in
+  (i >= rem || pos >= cap - 1) ? (pos | 65536) :
+  let ch = buf_byte(src, i) in
+  ch == 34 ? (pos | 65536) :
+  let _w = buf_set_byte(out, pos, ch) in
+  (pos + 1) + (_w & 0);
+
+effect(mmap)
+fn v2_extract_json_str(buf:int, blen:int, key:int, out:int, cap:int) -> int =
+  let klen = cstr_len(key) in
+  klen <= 0 || blen < klen ? -1 :
+  let start = iterate(v2_find_key_step, blen - klen + 1, -1, buf, blen, key, klen) in
+  start < 0 ? -1 :
+  let rem = blen - start in
+  let res = iterate(v2_copy_until_q_step, rem > cap ? cap : rem, 0, buf + start, rem, out, cap) in
+  let n = res & 65535 in
+  let _z = buf_set_byte(out, n, 0) in
+  n + (_z & 0);
+
+effect(mmap, openat, read, close, fstat)
+fn v2_read_file_raw(m:int, path:int) -> int =
+  let fd = sys_openat(-100, path, 131072, 0) in
+  fd < 0 ? fd :
+  let st = o_stat(m) in
+  let sr = sys_fstat(fd, st) in
+  sr < 0 ? (sr + (sys_close(fd) & 0)) :
+  let sz = rd_u64_le(st, 48) in
+  sz > fbuf_cap() - 1 ? (-2002 + (sys_close(fd) & 0)) :
+  let got = sz == 0 ? 0 : iterate(read_loop_step, 1024, 0, fd, o_fbuf(m), sz) in
+  let _cl = sys_close(fd) in
+  got < 0 ? (got + (_cl & 0)) :
+  let _z = buf_set_byte(o_fbuf(m), got, 0) in
+  got + ((_cl + _z) & 0);
+
+effect(mmap, openat, write, close)
+fn v2_append_file(path:int, buf:int, len:int) -> int =
+  let fd = sys_openat(-100, path, 1089, 420) in
+  fd < 0 ? fd :
+  let w = write_all(fd, buf, len) in
+  let _cl = sys_close(fd) in
+  w == len ? 0 : (-1 + (_cl & 0));
+
+effect(mmap, symlink, rename, unlinkat, getpid)
+fn v2_atomic_symlink(m:int, cons_dir:int, target:int) -> int =
+  let tmp = o_v2_tmp(m) in
+  let lnk = o_v2_lnk(m) in
+  let _ls = lit_suf_cur_tmp(o_v2_lit(m)) in
+  let p0 = v2_join2(tmp, cons_dir, o_v2_lit(m)) in
+  let p1 = sbuf_u64(tmp, p0, sys_getpid(), o_tmp(m)) in
+  let _z = buf_set_byte(tmp, p1, 0) in
+  let _lc = lit_suf_current(o_v2_lit2(m)) in
+  let _jl = v2_join2(lnk, cons_dir, o_v2_lit2(m)) in
+  let _u = sys_unlinkat(-100, tmp, 0) in
+  let sr = sys_symlink(target, tmp) in
+  sr < 0 ? (sr + ((_ls + _z + _lc + _jl + _u) & 0)) :
+  let rr = sys_rename(tmp, lnk) in
+  rr < 0 ? (rr + (sys_unlinkat(-100, tmp, 0) & 0)) :
+  0 + ((_ls + _z + _lc + _jl + _u) & 0);
+
+effect(mmap)
+fn v2_next_nl_step(pos:int, _i:int, buf:int, len:int) -> int =
+  pos >= len ? len :
+  buf_byte(buf, pos) == 10 ? pos : pos + 1;
+
+effect(mmap)
+fn v2_line_end(buf:int, start:int, len:int) -> int =
+  let nl = iterate(v2_next_nl_step, len - start + 1, start, buf, len) in
+  nl;
+
+effect(mmap)
+fn v2_last_line_step(st:int, _i:int, buf:int, len:int) -> int =
+  let cur = st & 16777215 in
+  let last_s = (st >> 24) & 16777215 in
+  cur >= len ? st :
+  let nl = v2_line_end(buf, cur, len) in
+  let le = nl < len ? nl + 1 : len in
+  nl == cur ? (le | (last_s << 24)) :
+  (le | (cur << 24));
+
+effect(mmap, openat, read, close, fstat)
+fn v2_last_receipt_hash(m:int, rec_path:int, out_hex:int) -> int =
+  let n = v2_read_file_raw(m, rec_path) in
+  n <= 0 ? v2_fill_zero64(out_hex) :
+  let fb = o_fbuf(m) in
+  let st = iterate(v2_last_line_step, 4096, 0, fb, n) in
+  let last_s = (st >> 24) & 16777215 in
+  let nl = v2_line_end(fb, last_s, n) in
+  let le = nl < n ? nl + 1 : n in
+  nl <= last_s ? v2_fill_zero64(out_hex) :
+  v2_hash_buf_hex(m, fb + last_s, le - last_s, out_hex);
+
+effect(mmap)
+fn v2_has_rid_step(st:int, _i:int, m:int, fb:int, len:int, rid:int) -> int =
+  let found = (st >> 32) & 1 in
+  found == 1 ? st :
+  let cur = st & 16777215 in
+  cur >= len ? (st | (1 << 33)) :
+  let nl = v2_line_end(fb, cur, len) in
+  let le = nl < len ? nl + 1 : len in
+  nl == cur ? le :
+  let _lk = lit_k_req_id(o_v2_lit(m)) in
+  let gl = v2_extract_json_str(fb + cur, nl - cur, o_v2_lit(m), o_v2_got(m), 255) in
+  (gl >= 0 && cstr_eq(o_v2_got(m), rid) == 1) ? (le | (1 << 32)) : le;
+
+effect(mmap, openat, read, close, fstat)
+fn v2_has_request_id(m:int, rec_path:int, rid:int) -> int =
+  let n = v2_read_file_raw(m, rec_path) in
+  n <= 0 ? 0 :
+  let st = iterate(v2_has_rid_step, 4096, 0, m, o_fbuf(m), n, rid) in
+  (st >> 32) & 1;
+
+effect(mmap)
+fn v2_find_prev_step(st:int, _i:int, m:int, fb:int, len:int) -> int =
+  let cur = st & 16777215 in
+  let ok = (st >> 24) & 1 in
+  cur >= len ? st :
+  let nl = v2_line_end(fb, cur, len) in
+  let le = nl < len ? nl + 1 : len in
+  nl == cur ? (le | (ok << 24)) :
+  let _lk1 = lit_k_op(o_v2_lit(m)) in
+  let _lk2 = lit_k_prev(o_v2_lit2(m)) in
+  let _lk3 = lit_k_cas_dir(o_v2_lit3(m)) in
+  let ol = v2_extract_json_str(fb + cur, nl - cur, o_v2_lit(m), o_v2_op(m), 63) in
+  let pl = v2_extract_json_str(fb + cur, nl - cur, o_v2_lit2(m), o_v2_got(m), 127) in
+  let is_act = (ol == 8 && buf_byte(o_v2_op(m), 0) == 97 && buf_byte(o_v2_op(m), 1) == 99) ? 1 : 0 in
+  let valid_p = (is_act == 1 && is_hex64(o_v2_got(m)) == 1) ? 1 : 0 in
+  valid_p == 1 ? (
+    let _cp = mem_copy(o_v2_rbp(m), o_v2_got(m), 65) in
+    let cl = v2_extract_json_str(fb + cur, nl - cur, o_v2_lit3(m), o_v2_rbc(m), 511) in
+    le | (1 << 24) + ((_cp + cl + _lk1 + _lk2 + _lk3) & 0)
+  ) : (le | (ok << 24) + ((_lk1 + _lk2 + _lk3) & 0));
+
+effect(mmap)
+fn v2_parse_act_flags_step(st:int, i:int, argc:int) -> int =
+  let skip = st & 1 in
+  let jm = (st >> 1) & 1 in
+  let cas_i = (st >> 2) & 255 in
+  skip == 1 ? ((jm << 1) | (cas_i << 2)) :
+  let idx = i + 2 in
+  idx >= argc ? st :
+  let a = cli_argv_ptr(idx) in
+  (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 106 && buf_byte(a, 3) == 115) ?
+    ((1 << 1) | (cas_i << 2)) :
+  (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 99 && buf_byte(a, 3) == 97 && idx + 1 < argc) ?
+    (1 | (jm << 1) | ((idx + 1) << 2)) :
+  st;
+
+effect(mmap)
+fn v2_has_json_flag(argc:int, start:int) -> int =
+  argc <= start ? 0 :
+  let st = iterate(v2_parse_act_flags_step, argc - start, 0, argc) in
+  (st >> 1) & 1;
+
+effect(mmap)
+fn v2_diag_dc_fail(m:int, use_bnd:int, rc1:int, rc2:int, srcp:int) -> int =
+  let b = o_v2_jb(m) in
+  let p0 = use_bnd < 0 ? lit_err_dc_eff(b) : lit_err_dc_s4(b) in
+  let p1 = sbuf_i64(b, p0, rc1, o_tmp(m)) in
+  let p2 = p1 + lit_err_dc_rc2(b + p1) in
+  let p3 = sbuf_i64(b, p2, rc2, o_tmp(m)) in
+  let p4 = p3 + lit_err_dc_src(b + p3) in
+  let p5 = sbuf_cstr(b, p4, srcp) in
+  let p6 = p5 + (use_bnd < 0 ? lit_err_dc_heff(b + p5) : lit_err_dc_hs4(b + p5)) in
+  let _w = write_all(2, b, p6) in
+  0 + (_w & 0);
+
+// ---- cmd_activate ----
+effect(mmap, openat, read, write, close, fstat, mkdirat, symlink, readlink, rename, unlinkat, getpid)
+fn cmd_activate(m:int, argc:int) -> int =
+  argc < 5 ? (let _w = write_all(2, o_out(m), lit_ea_use(o_out(m))) in 2 + (_w & 0)) :
+  let cas_sha = cli_argv_ptr(2) in
+  let cons_dir = cli_argv_ptr(3) in
+  let ev_sha = cli_argv_ptr(4) in
+  let flags = argc > 5 ? iterate(v2_parse_act_flags_step, argc - 2, 0, argc) : 0 in
+  let jm = (flags >> 1) & 1 in
+  let cas_idx = (flags >> 2) & 255 in
+  let _dc = lit_def_cas_dir(o_v2_cas(m)) in
+  let cas_dir = cas_idx > 0 ? cli_argv_ptr(cas_idx) : o_v2_cas(m) in
+  let rid = (argc >= 6 && buf_byte(cli_argv_ptr(5), 0) != 45) ? cli_argv_ptr(5) : cas_sha in
+  (is_hex64(cas_sha) == 0 || is_hex64(ev_sha) == 0) ?
+    (let _w = write_all(2, o_out(m), lit_ea_hex(o_out(m))) in 2 + (_w & 0)) :
+  let mk = sys_mkdirat(-100, cons_dir, 448) in
+  let art_p = o_v2_art(m) in
+  let _ja = v2_join_slash(art_p, cas_dir, cas_sha) in
+  let lnk_p = o_v2_lnk(m) in
+  let _ls = lit_suf_current(o_v2_lit(m)) in
+  let _jl = v2_join2(lnk_p, cons_dir, o_v2_lit(m)) in
+  let rec_p = o_v2_rec(m) in
+  let _lr = lit_suf_receipts(o_v2_lit2(m)) in
+  let _jr = v2_join2(rec_p, cons_dir, o_v2_lit2(m)) in
+  let sz = read_file_and_hash(m, art_p) in
+  (sz < 0 || mem_eq_n(o_s256(m) + 240, cas_sha, 64) != 1) ?
+    (let _w = write_all(2, o_out(m), lit_ea_cas(o_out(m))) in 1 + ((_w + mk + _ja + _ls + _jl + _lr + _jr) & 0)) :
+  let rl = sys_readlink(lnk_p, o_v2_prev(m), 511) in
+  let _pz = rl > 0 ? buf_set_byte(o_v2_prev(m), rl, 0) : lit_v_none(o_v2_prev(m)) in
+  let prev = rl > 0 ? v2_basename(o_v2_prev(m)) : o_v2_prev(m) in
+  v2_has_request_id(m, rec_p, rid) == 1 ? (
+    let b = o_v2_jb(m) in
+    let p_out = jm == 1 ? (
+      let q0 = lit_ja_idem(b) in
+      let q1 = sbuf_cstr(b, q0, rid) in
+      let q2 = q1 + lit_ja_art(b + q1) in
+      let q3 = sbuf_cstr(b, q2, cas_sha) in
+      let q4 = q3 + lit_ja_act(b + q3) in
+      let q5 = sbuf_cstr(b, q4, prev) in
+      let q6 = q5 + lit_ja_cons(b + q5) in
+      let q7 = sbuf_cstr(b, q6, cons_dir) in
+      q7 + lit_ja_rep(b + q7)
+    ) : (
+      let q0 = lit_ga_idem(b) in
+      let q1 = sbuf_cstr(b, q0, rid) in
+      let q2 = q1 + lit_ga_art(b + q1) in
+      let q3 = sbuf_cstr(b, q2, cas_sha) in
+      let q4 = q3 + lit_ga_act(b + q3) in
+      let q5 = sbuf_cstr(b, q4, prev) in
+      let q6 = q5 + lit_ga_cons(b + q5) in
+      let q7 = sbuf_cstr(b, q6, cons_dir) in
+      sbuf_byte(b, q7, 10)
+    ) in
+    let _w = write_all(1, b, p_out) in
+    0 + (_w & 0)
+  ) :
+  let _ph = v2_last_receipt_hash(m, rec_p, o_v2_hex(m)) in
+  let sr = v2_atomic_symlink(m, cons_dir, art_p) in
+  sr < 0 ? (let _w = write_all(2, o_out(m), lit_ea_sym(o_out(m))) in 1 + ((_w + _ph) & 0)) :
+  let jb = o_v2_jb(m) in
+  let r0 = lit_rl_p1(jb) in
+  let r1 = sbuf_cstr(jb, r0, rid) in
+  let r2 = r1 + lit_rl_p2(jb + r1) in
+  let r3 = sbuf_cstr(jb, r2, cas_dir) in
+  let r4 = r3 + lit_rl_p3(jb + r3) in
+  let r5 = sbuf_cstr(jb, r4, cons_dir) in
+  let r6 = r5 + lit_rl_p4(jb + r5) in
+  let r7 = sbuf_cstr(jb, r6, prev) in
+  let r8 = r7 + lit_rl_p5(jb + r7) in
+  let r9 = sbuf_cstr(jb, r8, cas_sha) in
+  let r10 = r9 + lit_rl_p6(jb + r9) in
+  let r11 = sbuf_cstr(jb, r10, ev_sha) in
+  let r12 = r11 + lit_rl_p7(jb + r11) in
+  let r13 = sbuf_raw(jb, r12, o_v2_hex(m), 64) in
+  let r14 = r13 + lit_rl_p8(jb + r13) in
+  let r15 = sbuf_u64(jb, r14, sz, o_tmp(m)) in
+  let r16 = sbuf_byte(jb, r15, 125) in
+  let r17 = sbuf_byte(jb, r16, 10) in
+  let ar = v2_append_file(rec_p, jb, r17) in
+  ar < 0 ? (let _w = write_all(2, o_out(m), lit_ea_rec(o_out(m))) in 1 + (_w & 0)) :
+  let ob = o_out(m) in
+  let p_out = jm == 1 ? (
+    let q0 = lit_ja_ok(ob) in
+    let q1 = sbuf_cstr(ob, q0, cons_dir) in
+    let q2 = q1 + lit_ja_prev(ob + q1) in
+    let q3 = sbuf_cstr(ob, q2, prev) in
+    let q4 = q3 + lit_ja_new(ob + q3) in
+    let q5 = sbuf_cstr(ob, q4, cas_sha) in
+    q5 + lit_ja_end(ob + q5)
+  ) : (
+    let q0 = lit_ga_ok(ob) in
+    let q1 = sbuf_cstr(ob, q0, rid) in
+    let q2 = q1 + lit_ga_cons(ob + q1) in
+    let q3 = sbuf_cstr(ob, q2, cons_dir) in
+    let q4 = q3 + lit_ga_prev(ob + q3) in
+    let q5 = sbuf_cstr(ob, q4, prev) in
+    let q6 = q5 + lit_ga_new(ob + q5) in
+    let q7 = sbuf_cstr(ob, q6, cas_sha) in
+    let q8 = q7 + lit_ga_bytes(ob + q7) in
+    let q9 = sbuf_u64(ob, q8, sz, o_tmp(m)) in
+    sbuf_byte(ob, q9, 10)
+  ) in
+  let _w = write_all(1, ob, p_out) in
+  0 + ((_w + _pz + _ph + _dc) & 0);
+
+// ---- cmd_rollback ----
+effect(mmap, openat, read, write, close, fstat, symlink, readlink, rename, unlinkat, getpid)
+fn cmd_rollback(m:int, argc:int) -> int =
+  argc < 3 ? (let _w = write_all(2, o_out(m), lit_er_use(o_out(m))) in 2 + (_w & 0)) :
+  let cons_dir = cli_argv_ptr(2) in
+  let jm = (argc >= 4 && buf_byte(cli_argv_ptr(3), 0) == 45 && buf_byte(cli_argv_ptr(3), 2) == 106) ? 1 : 0 in
+  let lnk_p = o_v2_lnk(m) in
+  let _ls = lit_suf_current(o_v2_lit(m)) in
+  let _jl = v2_join2(lnk_p, cons_dir, o_v2_lit(m)) in
+  let rec_p = o_v2_rec(m) in
+  let _lr = lit_suf_receipts(o_v2_lit2(m)) in
+  let _jr = v2_join2(rec_p, cons_dir, o_v2_lit2(m)) in
+  let rl = sys_readlink(lnk_p, o_v2_cur(m), 511) in
+  rl <= 0 ? (let _w = write_all(2, o_out(m), lit_er_cur(o_out(m))) in 1 + ((_w + _ls + _jl + _lr + _jr) & 0)) :
+  let _cz = buf_set_byte(o_v2_cur(m), rl, 0) in
+  let cur_hash = v2_basename(o_v2_cur(m)) in
+  let _defc = lit_def_cas_dir(o_v2_rbc(m)) in
+  let rn = v2_read_file_raw(m, rec_p) in
+  let rbst = rn > 0 ? iterate(v2_find_prev_step, 4096, 0, m, o_fbuf(m), rn) : 0 in
+  let ok_prev = (rbst >> 24) & 1 in
+  ok_prev == 0 ? (let _w = write_all(2, o_out(m), lit_er_prev(o_out(m))) in 1 + ((_w + _cz + _defc) & 0)) :
+  let prev_h = o_v2_rbp(m) in
+  let cd = buf_byte(o_v2_rbc(m), 0) != 0 ? o_v2_rbc(m) : o_v2_cas(m) in
+  let tgt = o_v2_art(m) in
+  let _jt = v2_join_slash(tgt, cd, prev_h) in
+  let sz = read_file_and_hash(m, tgt) in
+  (sz < 0 || mem_eq_n(o_s256(m) + 240, prev_h, 64) != 1) ?
+    (let _w = write_all(2, o_out(m), lit_er_cas(o_out(m))) in 1 + ((_w + _jt) & 0)) :
+  let _ph = v2_last_receipt_hash(m, rec_p, o_v2_hex(m)) in
+  let sr = v2_atomic_symlink(m, cons_dir, tgt) in
+  sr < 0 ? (let _w = write_all(2, o_out(m), lit_er_sym(o_out(m))) in 1 + ((_w + _ph) & 0)) :
+  let jb = o_v2_jb(m) in
+  let r0 = lit_rr_p1(jb) in
+  let r1 = sbuf_cstr(jb, r0, cd) in
+  let r2 = r1 + lit_rl_p3(jb + r1) in
+  let r3 = sbuf_cstr(jb, r2, cons_dir) in
+  let r4 = r3 + lit_rl_p4(jb + r3) in
+  let r5 = sbuf_cstr(jb, r4, cur_hash) in
+  let r6 = r5 + lit_rl_p5(jb + r5) in
+  let r7 = sbuf_cstr(jb, r6, prev_h) in
+  let r8 = r7 + lit_rl_p7(jb + r7) in
+  let r9 = sbuf_raw(jb, r8, o_v2_hex(m), 64) in
+  let r10 = r9 + lit_rl_p8(jb + r9) in
+  let r11 = sbuf_u64(jb, r10, sz, o_tmp(m)) in
+  let r12 = sbuf_byte(jb, r11, 125) in
+  let r13 = sbuf_byte(jb, r12, 10) in
+  let ar = v2_append_file(rec_p, jb, r13) in
+  ar < 0 ? (let _w = write_all(2, o_out(m), lit_er_rec(o_out(m))) in 1 + (_w & 0)) :
+  let ob = o_out(m) in
+  let p_out = jm == 1 ? (
+    let q0 = lit_ja_ok(ob) in
+    let q1 = sbuf_cstr(ob, q0, cons_dir) in
+    let q2 = q1 + lit_ja_prev(ob + q1) in
+    let q3 = sbuf_cstr(ob, q2, cur_hash) in
+    let q4 = q3 + lit_ja_new(ob + q3) in
+    let q5 = sbuf_cstr(ob, q4, prev_h) in
+    q5 + lit_ja_end(ob + q5)
+  ) : (
+    let q0 = lit_gr_ok(ob) in
+    let q1 = sbuf_cstr(ob, q0, cons_dir) in
+    let q2 = q1 + lit_ga_prev(ob + q1) in
+    let q3 = sbuf_cstr(ob, q2, cur_hash) in
+    let q4 = q3 + lit_ga_new(ob + q3) in
+    let q5 = sbuf_cstr(ob, q4, prev_h) in
+    sbuf_byte(ob, q5, 10)
+  ) in
+  let _w = write_all(1, ob, p_out) in
+  0 + ((_w + _ph + _cz + _defc) & 0);
+
+// ---- cmd_verify_receipts ----
+effect(mmap)
+fn v2_verify_step(st:int, _i:int, m:int, fb:int, len:int) -> int =
+  let cur = st & 16777215 in
+  let lines = (st >> 24) & 65535 in
+  let bad = (st >> 40) & 1 in
+  bad == 1 ? st :
+  cur >= len ? st :
+  let nl = v2_line_end(fb, cur, len) in
+  let le = nl < len ? nl + 1 : len in
+  nl == cur ? (le | (lines << 24)) :
+  let lnum = lines + 1 in
+  let _lk = lit_k_prev_rec(o_v2_lit(m)) in
+  let gl = v2_extract_json_str(fb + cur, nl - cur, o_v2_lit(m), o_v2_got(m), 127) in
+  (gl != 64 || mem_eq_n(o_v2_got(m), o_v2_exp(m), 64) != 1) ?
+    (le | (lnum << 24) | (1 << 40)) :
+  let _nh = v2_hash_buf_hex(m, fb + cur, le - cur, o_v2_exp(m)) in
+  (le | (lnum << 24)) + ((_nh + _lk) & 0);
+
+effect(mmap, openat, read, write, close, fstat)
+fn cmd_verify_receipts(m:int, argc:int) -> int =
+  argc < 3 ? (let _w = write_all(2, o_out(m), lit_ev_use(o_out(m))) in 2 + (_w & 0)) :
+  let cons_dir = cli_argv_ptr(2) in
+  let jm = (argc >= 4 && buf_byte(cli_argv_ptr(3), 0) == 45 && buf_byte(cli_argv_ptr(3), 2) == 106) ? 1 : 0 in
+  let rec_p = o_v2_rec(m) in
+  let _lr = lit_suf_receipts(o_v2_lit2(m)) in
+  let _jr = v2_join2(rec_p, cons_dir, o_v2_lit2(m)) in
+  let n = v2_read_file_raw(m, rec_p) in
+  n <= 0 ? (let _w = write_all(2, o_out(m), lit_ev_miss(o_out(m))) in 1 + ((_w + _lr + _jr) & 0)) :
+  let _ez = v2_fill_zero64(o_v2_exp(m)) in
+  let st = iterate(v2_verify_step, 4096, 0, m, o_fbuf(m), n) in
+  let lines = (st >> 24) & 65535 in
+  let bad = (st >> 40) & 1 in
+  let ob = o_out(m) in
+  bad == 1 ? (
+    let p_out = jm == 1 ? (
+      let q0 = lit_jv_fail(ob) in
+      let q1 = sbuf_cstr(ob, q0, cons_dir) in
+      let q2 = q1 + lit_jv_line(ob + q1) in
+      let q3 = sbuf_u64(ob, q2, lines, o_tmp(m)) in
+      q3 + lit_jv_fend(ob + q3)
+    ) : (
+      let q0 = lit_ev_brk(ob) in
+      let q1 = sbuf_u64(ob, q0, lines, o_tmp(m)) in
+      sbuf_byte(ob, q1, 10)
+    ) in
+    let _w = write_all(jm == 1 ? 1 : 2, ob, p_out) in
+    1 + ((_w + _ez) & 0)
+  ) : (
+    let p_out = jm == 1 ? (
+      let q0 = lit_jv_ok(ob) in
+      let q1 = sbuf_cstr(ob, q0, cons_dir) in
+      let q2 = q1 + lit_jv_lines(ob + q1) in
+      let q3 = sbuf_u64(ob, q2, lines, o_tmp(m)) in
+      let q4 = q3 + lit_jv_head(ob + q3) in
+      let q5 = sbuf_raw(ob, q4, o_v2_exp(m), 64) in
+      q5 + lit_ja_end(ob + q5)
+    ) : (
+      let q0 = lit_gv_ok(ob) in
+      let q1 = sbuf_cstr(ob, q0, cons_dir) in
+      let q2 = q1 + lit_gv_lines(ob + q1) in
+      let q3 = sbuf_u64(ob, q2, lines, o_tmp(m)) in
+      let q4 = q3 + lit_gv_head(ob + q3) in
+      let q5 = sbuf_raw(ob, q4, o_v2_exp(m), 64) in
+      sbuf_byte(ob, q5, 10)
+    ) in
+    let _w = write_all(1, ob, p_out) in
+    0 + ((_w + _ez) & 0)
+  );
+
+effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, rename, mkdirat, symlink, readlink, getpid, exit_group)
 fn main(argc_in:int) -> int =
   let m = sys_mmap_rw(8388608) in
   m <= 0 ? sys_exit(1) :
@@ -1697,6 +2499,12 @@ fn main(argc_in:int) -> int =
     (argc < 3 ?
       (let _w = write_all(2, o_out(m), lit_usage_sha(o_out(m))) in sys_exit(2 + (_w & 0))) :
       sys_exit(cmd_sha256(m, cli_argv_ptr(2)))) :
+  (cstr_eq(a1, t + (lit_cmd_activate(t) & 0)) == 1 || cstr_eq(a1, t + 64 + (lit_cmd_activate2(t + 64) & 0)) == 1) ?
+    sys_exit(cmd_activate(m, argc)) :
+  (cstr_eq(a1, t + (lit_cmd_rollback(t) & 0)) == 1 || cstr_eq(a1, t + 64 + (lit_cmd_rollback2(t + 64) & 0)) == 1) ?
+    sys_exit(cmd_rollback(m, argc)) :
+  (cstr_eq(a1, t + (lit_cmd_vrec(t) & 0)) == 1 || cstr_eq(a1, t + 64 + (lit_cmd_vrec2(t + 64) & 0)) == 1) ?
+    sys_exit(cmd_verify_receipts(m, argc)) :
   (cstr_eq(a1, t + (lit_cmd_check_elf64(t) & 0)) == 1) ?
     (argc < 3 ?
       (let _w = write_all(2, o_out(m), lit_usage_elf(o_out(m))) in sys_exit(2 + (_w & 0))) :
