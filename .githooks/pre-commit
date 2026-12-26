@@ -768,6 +768,46 @@ if [ -x "$ROOT/selfhost-pure-gs/integrations/vrrp-bfd-pure-gs/vrrp_bfd_pure_gs_g
   V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/vrrp-bfd-pure-gs/vrrp_bfd_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
   [ "$V" = "1 42 42 0 1 1 1 1448235600" ] && echo "VRRP_BFD_PURE_GS_GATE=PASS" || { echo "VRRP_BFD_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
 fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/amqp10-frame-pure-gs/amqp10_frame_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/amqp10-frame-pure-gs/amqp10_frame_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 42 42 0 1 1 1 1095586128" ] && echo "AMQP10_FRAME_PURE_GS_GATE=PASS" || { echo "AMQP10_FRAME_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/cef-leef-pure-gs/cef_leef_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/cef-leef-pure-gs/cef_leef_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 42 42 0 1 1 1 1128613452" ] && echo "CEF_LEEF_PURE_GS_GATE=PASS" || { echo "CEF_LEEF_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/doip-uds-pure-gs/doip_uds_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/doip-uds-pure-gs/doip_uds_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 44 44 0 1 1 1 1146046800" ] && echo "DOIP_UDS_PURE_GS_GATE=PASS" || { echo "DOIP_UDS_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/gnmi-path-pure-gs/gnmi_path_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/gnmi-path-pure-gs/gnmi_path_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 44 44 0 1 1 1 1196314960" ] && echo "GNMI_PATH_PURE_GS_GATE=PASS" || { echo "GNMI_PATH_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/ldapv3-ber-pure-gs/ldapv3_ber_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/ldapv3-ber-pure-gs/ldapv3_ber_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 43 43 0 1 1 1 1279541584" ] && echo "LDAPV3_BER_PURE_GS_GATE=PASS" || { echo "LDAPV3_BER_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/m3ua-sigtran-pure-gs/m3ua_sigtran_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/m3ua-sigtran-pure-gs/m3ua_sigtran_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "0 56 56 0 16 1 1295209793 1" ] && echo "M3UA_SIGTRAN_PURE_GS_GATE=PASS" || { echo "M3UA_SIGTRAN_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/ntpv4-sntp-pure-gs/ntpv4_sntp_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/ntpv4-sntp-pure-gs/ntpv4_sntp_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 42 42 0 1 1 1 1314148404" ] && echo "NTPV4_SNTP_PURE_GS_GATE=PASS" || { echo "NTPV4_SNTP_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/pppoe-gre-vxlan-pure-gs/pppoe_gre_vxlan_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\100\000\000\000\000\000\000'; dd if=/dev/zero bs=131072 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/pppoe-gre-vxlan-pure-gs/pppoe_gre_vxlan_pure_gs_gate.elf" | od -An -v -j 64000 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 42 42 0 1 1 1 1347110449" ] && echo "PPPOE_GRE_VXLAN_PURE_GS_GATE=PASS" || { echo "PPPOE_GRE_VXLAN_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/rpc-xdr-nfs-pure-gs/rpc_xdr_nfs_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/rpc-xdr-nfs-pure-gs/rpc_xdr_nfs_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 44 44 0 1 1 1 1380991832" ] && echo "RPC_XDR_NFS_PURE_GS_GATE=PASS" || { echo "RPC_XDR_NFS_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/rtcp-srtp-pure-gs/rtcp_srtp_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/rtcp-srtp-pure-gs/rtcp_srtp_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 42 42 0 1 1 1 1381254000" ] && echo "RTCP_SRTP_PURE_GS_GATE=PASS" || { echo "RTCP_SRTP_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
 if [ -x "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" ]; then
   env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" --selftest
 fi
