@@ -117,8 +117,11 @@ if [ -x "$SEMANTIC_LOWER" ] && [ -f "$SRC" ] && [ "$_hsem" -eq 1 ]; then
   SRC="$SEM_TMP_SRC"
 fi
 
-LAUNCHER_P2="$SCRIPT_DIR/../selfhost-pure-gs/bin/gs_launcher_p2.elf"
-DRIVER_P3="$SCRIPT_DIR/../selfhost-pure-gs/bin/gs_driver_p3.elf"
+_GS_ROOT="$SCRIPT_DIR/.."
+_GS_CAS="${GS_CAS_DIR:-$_GS_ROOT/.gs-cache/cas}"
+_gs_res_elf() { for _c in "$_GS_CAS/$1" "$_GS_ROOT/.gs-cache/$1" "$_GS_ROOT/selfhost-pure-gs/bin/$1"; do [ -x "$_c" ] && { printf "%s\n" "$_c"; return 0; }; done; printf "%s\n" "$_GS_ROOT/bootstrap/gs-seed.x86_64.elf"; }
+LAUNCHER_P2=$(_gs_res_elf gs_launcher_p2.elf)
+DRIVER_P3=$(_gs_res_elf gs_driver_p3.elf)
 # Route compiles (including --dep, --region-result, and direct import std/*) through zero-libc gs_driver_p3.elf --compile.
 if [ "${GS_NO_FAST_LAUNCHER:-0}" != "1" ] && [ -x "$DRIVER_P3" ]; then
   set -- "$SRC" "$OUT" --ordinal "$ORDINAL" --regions "$REGIONS" --scalars "$SCALARS" \

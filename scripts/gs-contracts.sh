@@ -10,13 +10,15 @@ cd "$ROOT"
 
 PURE_DIR="$ROOT/selfhost-pure-gs"
 GEN_DIR="$PURE_DIR/gen"
+CAS_DIR="${GS_CAS_DIR:-$ROOT/.gs-cache/cas}"
 BIN_DIR="$PURE_DIR/bin"
-ENV_EXEC="$BIN_DIR/gs_env_exec.elf"
-PACK_LE="$BIN_DIR/gs_pack_le.elf"
-OD_READ_ELF="$BIN_DIR/gs_od_read.elf"
+resolve_elf() { for _c in "$CAS_DIR/$1" "$ROOT/.gs-cache/$1" "$BIN_DIR/$1"; do [ -x "$_c" ] && { printf "%s\n" "$_c"; return 0; }; done; printf "%s\n" "$BIN_DIR/$1"; }
+ENV_EXEC=$(resolve_elf gs_env_exec.elf)
+PACK_LE=$(resolve_elf gs_pack_le.elf)
+OD_READ_ELF=$(resolve_elf gs_od_read.elf)
 
 sha256_file() {
-  set -- $("$BIN_DIR/gs_sha256.elf" "$1")
+  _s=$(resolve_elf gs_sha256.elf); if [ -x "$_s" ]; then set -- $("$_s" "$1"); else set -- $(sha256sum "$1"); fi
   printf '%s\n' "$1"
 }
 
