@@ -3363,6 +3363,12 @@ jobs:
       - name: Verify pure-GS warc-iso28500-hdr-pure-gs gate (nw=8192, 42ms)
         run: |
           test -x selfhost-pure-gs/integrations/warc-iso28500-hdr-pure-gs/warc_iso28500_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/warc-iso28500-hdr-pure-gs/warc_iso28500_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "1447ba293c02fda7179873a4ca2e0b6f1dc635779716ead8bf245431671c2b75"  # warc-iso28500-hdr-pure-gs (nw=8192, 42ms)
+      - name: Verify pure-GS grib2-wmo-meteo-hdr-pure-gs gate (nw=8192, 4ms)
+        run: |
+          test -x selfhost-pure-gs/integrations/grib2-wmo-meteo-hdr-pure-gs/grib2_wmo_meteo_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/grib2-wmo-meteo-hdr-pure-gs/grib2_wmo_meteo_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "eaf4a1c65ba8996620f3a0a1691d8892fb2ce78aca30271d59e844147ad118f8"  # grib2-wmo-meteo-hdr-pure-gs (nw=8192, 4ms)
+      - name: Verify pure-GS sfz-synth-opcode-hdr-pure-gs gate (nw=8192, 1ms)
+        run: |
+          test -x selfhost-pure-gs/integrations/sfz-synth-opcode-hdr-pure-gs/sfz_synth_opcode_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/sfz-synth-opcode-hdr-pure-gs/sfz_synth_opcode_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "1e5308a0b1932b0641b70e99c0f57420f7cef19ef31d4e2d1d99adb5bcc6095d"  # sfz-synth-opcode-hdr-pure-gs (nw=8192, 1ms)
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
