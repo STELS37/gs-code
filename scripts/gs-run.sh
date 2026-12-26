@@ -221,7 +221,10 @@ toolchain_fp() {
 
 pack_i64() {
   if [ -x "$PACK_LE_ELF" ]; then
-    "$PACK_LE_ELF" u64 "$@"
+    "$PACK_LE_ELF" i64 "$@" || {
+      echo "ERR: invalid or out-of-range signed i64 arg (expected [-9223372036854775808..9223372036854775807])" >&2
+      return 1
+    }
   else
     for _pv in "$@"; do
       _pu=$((_pv))
@@ -241,7 +244,12 @@ pack_i64() {
 
 unpack_i64() {
   if [ -x "$OD_READ_ELF" ]; then
-    set -- $("$OD_READ_ELF" i64); printf '%s' "$1"
+    set -- $("$OD_READ_ELF" i64)
+    if [ $# -lt 1 ]; then
+      echo "ERR: unpack_i64 received empty/short output" >&2
+      return 1
+    fi
+    printf '%s' "$1"
   else
     set -- $(dd bs=8 count=1 2>/dev/null | od -An -v -t u1)
     [ $# -eq 8 ] || return 0

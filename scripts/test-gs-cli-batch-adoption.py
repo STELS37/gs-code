@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """End-to-end integration tests verifying ./scripts/gs run forwards TC_FP cache, --batch, --json, and --fields with parity + fail-closed errors."""
 import json
+import struct
 import os
 import shutil
 import subprocess
@@ -54,6 +55,14 @@ def build_isolated_root(tmp: Path) -> Path:
     for f in real_stages.iterdir():
         if f.is_file():
             shutil.copy2(f, root / "bootstrap" / "stages" / f.name)
+    pure_bin_src = REPO / "selfhost-pure-gs" / "bin"
+    pure_bin_dst = root / "selfhost-pure-gs" / "bin"
+    pure_bin_dst.mkdir(parents=True, exist_ok=True)
+    for bname in ("gs_pack_le.elf", "gs_od_read.elf"):
+        bsrc = pure_bin_src / bname
+        if bsrc.is_file():
+            shutil.copy2(bsrc, pure_bin_dst / bname)
+            os.chmod(pure_bin_dst / bname, 0o755)
     return root
 
 
@@ -189,7 +198,44 @@ def main() -> int:
         os.chmod(root / "scripts" / "gs-run.sh", 0o755)
         passed += 1
 
-        print(f"GS_CLI_BATCH_ADOPTION_TESTS=PASS checks={passed}/8 cold_ms={cold_ms:.2f} warm_ms={warm_ms:.2f} speedup={cold_ms/max(warm_ms,0.01):.2f}x")
+        # 9. Signed i64 + u64 compatibility + overflow/underflow/empty fail-closed (gs_pack_le.elf + --batch)
+        pack_le = str(root / "selfhost-pure-gs" / "bin" / "gs_pack_le.elf")
+        for s_in, exp_i in [
+            ("0", 0), ("-0", 0), ("1", 1), ("-1", -1), ("-5", -5),
+            ("9223372036854775807", (1 << 63) - 1),
+            ("-9223372036854775808", -(1 << 63)),
+        ]:
+            rc, out, err, _ = run_cmd([pack_le, "i64", s_in])
+            assert rc == 0 and out == struct.pack("<q", exp_i), (s_in, rc, out, err)
+        for bad in ["", "-", "+1", "1a", "9223372036854775808", "-9223372036854775809", "18446744073709551616"]:
+            rc, out, _, _ = run_cmd([pack_le, "i64", bad])
+            assert rc == 1 and out == b"", ("i64 overflow/invalid should fail", bad, rc, out)
+        # Preserve u64 mode including legacy negative two's complement (-1) and UINT64_MAX
+        for s_in, exp_u in [("0", 0), ("-1", (1 << 64) - 1), ("-5", (1 << 64) - 5), ("18446744073709551615", (1 << 64) - 1)]:
+            rc, out, err, _ = run_cmd([pack_le, "u64", s_in])
+            assert rc == 0 and out == struct.pack("<Q", exp_u), (s_in, rc, out, err)
+        for bad in ["", "-", "18446744073709551616", "-9223372036854775809"]:
+            rc, out, _, _ = run_cmd([pack_le, "u64", bad])
+            assert rc == 1 and out == b"", ("u64 overflow/invalid should fail", bad, rc, out)
+        # Signed i64 through gs_pack_le.elf | gs_od_read.elf round-trip (proves zero-libc binary codec parity)
+        od_read = str(root / "selfhost-pure-gs" / "bin" / "gs_od_read.elf")
+        for s_in in ["0", "-1", "-5", "9223372036854775807", "-9223372036854775808"]:
+            rc, packed, err, _ = run_cmd([pack_le, "i64", s_in])
+            assert rc == 0, (s_in, rc, err)
+            rc, decoded, err, _ = run_cmd([od_read, "i64"], stdin_bytes=packed)
+            assert rc == 0 and decoded.decode().strip() == s_in, (s_in, rc, decoded, err)
+        # Signed i64 boundary + overflow fail-closed through ./scripts/gs run --no-sandbox --batch
+        rc, out, err, _ = run_cmd([gs_cli, "run", "--no-sandbox", "--batch", str(probe)], stdin_bytes=b"0 0\n1000000 23\n")
+        assert rc == 0 and out.decode().strip().splitlines() == ["0", "1000023"], (rc, out, err)
+        rc, _, err, _ = run_cmd([gs_cli, "run", "--no-sandbox", "--batch", str(probe)], stdin_bytes=b"-5 0\n")
+        assert rc != 0 and b"unpack_i64 received empty/short output" in err and b"parameter not set" not in err, (rc, err)
+        rc, _, err, _ = run_cmd([gs_cli, "run", "--no-sandbox", "--batch", str(probe)], stdin_bytes=b"9223372036854775808 0\n")
+        assert rc != 0 and b"out-of-range signed i64" in err, (rc, err)
+        rc, _, err, _ = run_cmd([gs_cli, "run", "--no-sandbox", "--batch", str(probe)], stdin_bytes=b"-9223372036854775809 0\n")
+        assert rc != 0 and b"out-of-range signed i64" in err, (rc, err)
+        passed += 1
+
+        print(f"GS_CLI_BATCH_ADOPTION_TESTS=PASS checks={passed}/9 cold_ms={cold_ms:.2f} warm_ms={warm_ms:.2f} speedup={cold_ms/max(warm_ms,0.01):.2f}x")
         return 0
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
