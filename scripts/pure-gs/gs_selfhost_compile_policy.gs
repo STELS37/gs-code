@@ -1,4 +1,4 @@
-// Pure-GS zero-libc policy core for scripts/gs-selfhost-compile.sh
+// Pure-GS zero-libc policy core for legacy compile flags (gs-seed compat)
 // Slots (8-byte aligned):
 //   0..63   : parsed geo0..geo7
 //   64..71  : cur_val

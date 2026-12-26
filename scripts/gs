@@ -23,7 +23,7 @@ Commands:
   seal         Verify/emit runtime seal digest (scripts/pure-gs/gs_seal_native_runtime.elf)
   verify-deps  Audit zero external dependencies (scripts/pure-gs/gs_verify_zero_deps_cli.elf)
   bootstrap    Run 5/5 bit-exact fixpoint bootstrap (scripts/pure-gs/gs_selfhost_bootstrap.elf)
-  compile      Compile .gs -> zero-libc ELF64 (scripts/gs-selfhost-compile.sh)
+  compile      Compile .gs -> zero-libc ELF64 (bootstrap/gs-seed.x86_64.elf --det-compile)
   o32          Sub-10ms .o32 chunk cache & incremental ELF64 relinker (build|verify <cache_dir> <manifest> <out_elf>)
   autofix      Zero-libc authoring diagnostics & autofix (tools/gs-native-authoring/gs_autofix.elf)
   parity       Run parity-3775 zero-libc suite (selfhost-pure-gs/gates/parity-3775/run_parity_3775.sh)
@@ -424,7 +424,7 @@ _dx_build_cached() {
     dx_kit=1
     dx_h="$({
       printf 'kit-v2\n'
-      sha256sum "$dx_src" "$SCRIPTS_DIR/gs-selfhost-compile.sh" \
+      sha256sum "$dx_src" "$ROOT/bootstrap/gs-seed.x86_64.elf" \
         "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs" \
         "$ROOT/std/arena.gs" "$ROOT/std/fs_io.gs" "$ROOT/std/exec.gs" \
         "$ROOT/std/hash_io.gs" "$ROOT/std/json_io.gs" "$ROOT/std/args.gs" "$ROOT/std/test.gs"
@@ -449,7 +449,7 @@ _dx_build_cached() {
     DX_CLI=1
     dx_bin="$dx_cdir/$dx_h.cli.elf"
     dx_tmp="$dx_bin.tmp.$$"
-    sh "$SCRIPTS_DIR/gs-selfhost-compile.sh" "$dx_src" "$dx_tmp" --cli --no-isolate --regions 0 --scalar-result >/dev/null || { rm -f "$dx_tmp"; return 1; }
+    "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$dx_src" "$dx_tmp" --cli --no-isolate --regions 0 --scalar-result >/dev/null || { rm -f "$dx_tmp"; return 1; }
   elif _dx_is_cli "$dx_src"; then
     DX_CLI=1
     dx_bin="$dx_cdir/$dx_h.cli.elf"
@@ -1169,7 +1169,7 @@ case "$CMD" in
     exec_target "$_bs_elf" "$@"
     ;;
   compile)
-    exec_target "$SCRIPTS_DIR/gs-selfhost-compile.sh" "$@"
+    exec_target "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$@"
     ;;
   autofix)
     exec_target "$ROOT/tools/gs-native-authoring/gs_autofix.elf" "$@"
@@ -1376,7 +1376,7 @@ case "$CMD" in
         _b_out="$1"
         shift
       fi
-      exec_target "$SCRIPTS_DIR/gs-selfhost-compile.sh" "$_b_entry" "$_b_out" "$@"
+      exec_target "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_b_entry" "$_b_out" "$@"
     fi
     echo "Usage: scripts/gs build [--incremental] <entry.gs> [-o] <output.elf> [opts...]" >&2
     exit 2
