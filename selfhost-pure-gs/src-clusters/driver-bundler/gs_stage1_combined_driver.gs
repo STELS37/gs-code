@@ -281,8 +281,6 @@ effect(mmap) fn s1cd_lit_h_unknown(b:int) -> int =
 effect(mmap) fn s1cd_lit_h_mdeps(b:int) -> int =
   26 + ((s1cd18_bsb_p8(b,0,7020372308974200931)+s1cd18_bsb_p8(b,8,7232627565551577454)+s1cd18_bsb_p8(b,16,8461260272516165733)+buf_set_byte(b,24,109)+buf_set_byte(b,25,110)) & 0);
 
-effect(mmap) fn s1cd_lit_h_man_file(b:int) -> int =
-  22 + ((s1cd18_bsb_p8(b,0,8391155445555095651)+s1cd18_bsb_p8(b,8,7306643368257085284)+buf_set_byte(b,16,115)+buf_set_byte(b,17,116)+buf_set_byte(b,18,95)+buf_set_byte(b,19,116)+buf_set_byte(b,20,115)+buf_set_byte(b,21,118)) & 0);
 
 effect(mmap) fn s1cd_lit_e_ioread(b:int) -> int = 9 + ((s1cd18_bsb_p8(b,0,4703255955163930437)+buf_set_byte(b,8,68)) & 0);
 
@@ -326,8 +324,7 @@ effect(mmap) fn s1cd18_o_fbuf(m:int) -> int = m + 2097152;     // 4 MiB file buf
 fn s1cd18_fbuf_cap() -> int = 4194304;
 
 // ---- primitive LE/u64 helpers ----
-effect(mmap) fn db_rd_u32_le(b:int, o:int) -> int = buf_byte(b, o) | (buf_byte(b, o + 1) << 8) | (buf_byte(b, o + 2) << 16) | (buf_byte(b, o + 3) << 24);
-effect(mmap) fn db_rd_u64_le(b:int, o:int) -> int = db_rd_u32_le(b, o) | (db_rd_u32_le(b, o + 4) << 32);
+effect(mmap) fn db_rd_u64_le(b:int, o:int) -> int = s1cd18_rd_u32_le(b, o) | (s1cd18_rd_u32_le(b, o + 4) << 32);
 
 // ---- cstr/buf helpers ----
 effect(mmap) fn s1cd18_cstr_eq_step(ok:int, i:int, a:int, b:int) -> int =

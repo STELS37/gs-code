@@ -95,22 +95,6 @@ fn s_verifier_gs(st:int) -> int =
   let p = bp_put(p, 115) in
   pool_end(p);
 
-effect(mmap) fn s_c_office(st:int) -> int =
-  let p = pool_begin(st) in
-  let p = bp_put4(p, 105, 110, 116, 101) in
-  let p = bp_put4(p, 103, 114, 97, 116) in
-  let p = bp_put4(p, 105, 111, 110, 47) in
-  let p = bp_put4(p, 101, 50, 101, 45) in
-  let p = bp_put4(p, 99, 111, 110, 116) in
-  let p = bp_put4(p, 114, 97, 99, 116) in
-  let p = bp_put4(p, 115, 47, 111, 102) in
-  let p = bp_put4(p, 102, 105, 99, 101) in
-  let p = bp_put4(p, 95, 50, 48, 52) in
-  let p = bp_put4(p, 56, 95, 99, 111) in
-  let p = bp_put4(p, 110, 116, 114, 97) in
-  let p = bp_put4(p, 99, 116, 46, 103) in
-  let p = bp_put(p, 115) in
-  pool_end(p);
 
 effect(mmap) fn s_c_green(st:int) -> int =
   let p = pool_begin(st) in
@@ -129,23 +113,6 @@ effect(mmap) fn s_c_green(st:int) -> int =
   let p = bp_put4(p, 46, 103, 115, 0) in
   pool_end(p);
 
-effect(mmap) fn s_c_slteshka(st:int) -> int =
-  let p = pool_begin(st) in
-  let p = bp_put4(p, 105, 110, 116, 101) in
-  let p = bp_put4(p, 103, 114, 97, 116) in
-  let p = bp_put4(p, 105, 111, 110, 47) in
-  let p = bp_put4(p, 101, 50, 101, 45) in
-  let p = bp_put4(p, 99, 111, 110, 116) in
-  let p = bp_put4(p, 114, 97, 99, 116) in
-  let p = bp_put4(p, 115, 47, 115, 108) in
-  let p = bp_put4(p, 116, 101, 115, 104) in
-  let p = bp_put4(p, 107, 97, 95, 101) in
-  let p = bp_put4(p, 50, 101, 95, 99) in
-  let p = bp_put4(p, 111, 110, 116, 114) in
-  let p = bp_put4(p, 97, 99, 116, 46) in
-  let p = bp_put(p, 103) in
-  let p = bp_put(p, 115) in
-  pool_end(p);
 
 effect(mmap) fn s_activate_gs(st:int) -> int =
   let p = pool_begin(st) in
@@ -464,8 +431,8 @@ effect(fs_ro, fs_rw, time, mem, dup2, fork, execve, wait4, getpid, mmap, exit_gr
   let vgs = s_verifier_gs(st) in
   // 1. Static contract presence checks
   let ok_static = file_nonempty(st, comp) & file_nonempty(st, vgs) &
-                  file_nonempty(st, s_c_office(st)) & file_nonempty(st, s_c_green(st)) &
-                  file_nonempty(st, s_c_slteshka(st)) & file_nonempty(st, s_activate_gs(st)) in
+                  file_nonempty(st, s_c_o2048(st)) & file_nonempty(st, s_c_green(st)) &
+                  file_nonempty(st, s_c_slt(st)) & file_nonempty(st, s_activate_gs(st)) in
   ok_static == 0 ? fail_clean(st, 0, 0, 1) :
   // 2. Deterministic compile (DET=2/2)
   let pid = sys_getpid() in
