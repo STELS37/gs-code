@@ -364,12 +364,29 @@ fn load_have_file(b:int, path_off:int) -> int =
 // bundle_append_rec(b, bpos_slot, bcap, rtype, id_off, id_len, data_off, data_len) -> 0 ok, -1 full
 // G_BUNDLE is at 2359296 (cap 4194304 - 32 = 4194272)
 // P_RAW32 is at 14032
-effect(mmap)
+effect(mmap, openat, write, close)
+fn bundle_spill_v2(b:int, pos:int) -> int =
+  rd64(b, 2656) == 0 ?
+    (let p0 = buf_app_cstr(b, 12160, 0, 8704, 490) in
+     let zb = buf_set_u64(b, 12160 + p0, 123615402943022) in
+     let fd = sys_openat(-100, b + (zb & 0) + 12160, 577, 420) in
+     fd < 0 ? -1 :
+     (let wlen = pos > 16 ? pos - 16 : 0 in
+      let wrc = wlen > 0 ? write_all(b, fd, 2359296 + 16, wlen) : 0 in
+      wrc != 0 ? (let c = sys_close(fd) in -1) :
+      ((wr64(b, 2656, 1) + wr64(b, 2664, fd) + wr64(b, 2672, wlen) + wr64(b, 2440, 0)) & 0))) :
+    (let wrc = pos > 0 ? write_all(b, rd64(b, 2664), 2359296, pos) : 0 in
+     wrc != 0 ? -1 :
+     ((wr64(b, 2672, rd64(b, 2672) + pos) + wr64(b, 2440, 0)) & 0));
+
+effect(mmap, openat, write, close)
 fn bundle_append_rec(b:int, rtype:int, id_off:int, id_len:int, data_off:int, data_len:int) -> int =
-  let pos = rd64(b, 2440) in
+  let pos0 = rd64(b, 2440) in
   let need = 12 + id_len + data_len + 32 in
-  pos + need > 4194272 ? -1 :
-  (let dst = 2359296 + pos in
+  let sp = pos0 + need > 4194272 ? (rd64(b, 2576) != 0 ? bundle_spill_v2(b, pos0) : -1) : 0 in
+  sp != 0 ? -1 :
+  (let pos = rd64(b, 2440) in
+   let dst = 2359296 + pos in
    let z0 = buf_set_byte(b, dst, rtype & 255) +
             buf_set_byte(b, dst + 1, 0) +
             buf_set_byte(b, dst + 2, 0) +

@@ -168,6 +168,73 @@ fn exp_snap_loop(b:int, _k:int) -> int =
    (let z = wr64(b, 2408, n) + wr64(b, 2416, 0) + wr64(b, 2424, 0) in
     iterate(exp_snap_entry, 512, b)));
 
+// Streaming GSSR0002 export finalizer (>4 MiB, no 4 MiB RAM cap)
+effect(mmap, read, write)
+fn exp_v2_fin_step(b:int, _k:int) -> int =
+  let rem = buf_u64(b, 2648) in
+  (rem <= 0 || buf_u64(b, 2640) != 0) ? b :
+  (let ch = rem > 262144 ? 262144 : rem in
+   let g = read_all(b, buf_u64(b, 2680), 2359296, ch) in
+   g < ch ? ((buf_set_u64(b, 2640, 1) & 0) + b) :
+   (let b1 = sha_st_blk(b, 2359296, g) in
+    let wrc = write_all(b1, buf_u64(b1, 2688), 2359296, g) in
+    wrc != 0 ? ((buf_set_u64(b1, 2640, 1) & 0) + b1) :
+    ((buf_set_u64(b1, 2648, rem - g) & 0) + b1)));
+
+effect(mmap, openat, read, write, unlink, rename, close)
+fn exp_v2_stream_fin(b:int, rcnt:int, bpos:int) -> int =
+  let bfd = rd64(b, 2664) in
+  let fw = bpos > 0 ? write_all(b, bfd, 2359296, bpos) : 0 in
+  let cb = sys_close(bfd) in
+  let blen = rd64(b, 2672) + bpos in
+  let p0 = buf_app_cstr(b, 12160, 0, 8704, 490) in
+  let zb = buf_set_u64(b, 12160 + p0, 123615402943022) in
+  let q0 = buf_app_cstr(b, 10112, 0, 8704, 490) in
+  let zq = buf_set_u64(b, 10112 + q0, 1886221358) in
+  (fw != 0 || blen < 48) ? (let u = sys_unlink(b + ((zb + zq) & 0) + 12160) in 1) :
+  (let rfd = openat_ro_nf(b + ((zb + zq) & 0), 12160) in
+   rfd < 0 ? (let u = sys_unlink(b + 12160) in 1) :
+   (let wfd = sys_openat(-100, b + 10112, 577, 420) in
+    wfd < 0 ? (let c = sys_close(rfd) in let u = sys_unlink(b + 12160) in 1) :
+    (let bh = copy_bytes(b, 2359296, 18657, 8) in
+     let zv = buf_set_byte(bh, 2359296 + 7, 50) + wr32(bh, 2359296 + 8, rcnt) + wr32(bh, 2359296 + 12, 0) in
+     let g0 = read_all(bh + (zv & 0), rfd, 2359296 + 16, 48) in
+     let w0 = g0 == 48 ? write_all(bh, wfd, 2359296, 64) : 1 in
+     (g0 != 48 || w0 != 0) ?
+       (let c1 = sys_close(rfd) in let c2 = sys_close(wfd) in
+        let u1 = sys_unlink(bh + 12160) in let u2 = sys_unlink(bh + 10112) in 1) :
+     (let bi = sha_ensure_k(bh) in
+      let zi = buf_set_u64(bi, 256, 1779033703) + buf_set_u64(bi, 264, 3144134277) +
+               buf_set_u64(bi, 272, 1013904242) + buf_set_u64(bi, 280, 2773480762) +
+               buf_set_u64(bi, 288, 1359893119) + buf_set_u64(bi, 296, 2600822924) +
+               buf_set_u64(bi, 304, 528734635) + buf_set_u64(bi, 312, 1541459225) +
+               buf_set_u64(bi, 192, 0) in
+      let b2 = sha_compress(bi + (zi & 0), 2359296) in
+      let b3 = iterate(exp_v2_fin_step, 65536, b2 + ((buf_set_u64(b2, 2680, rfd) + buf_set_u64(b2, 2688, wfd) + buf_set_u64(b2, 2648, blen - 48) + buf_set_u64(b2, 2640, 0)) & 0)) in
+      let c1 = sys_close(rfd) in
+      buf_u64(b3, 2640) != 0 ?
+        (let c2 = sys_close(wfd) in let u1 = sys_unlink(b3 + 12160) in let u2 = sys_unlink(b3 + 10112) in 1) :
+      (let rem = buf_u64(b3, 192) in
+       let slen = 16 + blen in
+       let z1 = buf_set_byte(b3, 1024 + rem, 128) in
+       let f3 = (rem < 63 ? zero_bytes(b3, 1024 + rem + 1, 63 - rem) : b3) + (z1 & 0) in
+       let f4 = rem >= 56 ? zero_bytes(sha_compress(f3, 1024), 1024, 56) : f3 in
+       let bits = slen << 3 in
+       let be = (((bits >> 56) & 255)) | (((bits >> 48) & 255) << 8) |
+                (((bits >> 40) & 255) << 16) | (((bits >> 32) & 255) << 24) |
+                (((bits >> 24) & 255) << 32) | (((bits >> 16) & 255) << 40) |
+                (((bits >> 8) & 255) << 48) | ((bits & 255) << 56) in
+       let f5 = sha_compress(f4 + (buf_set_u64(f4, 1024 + 56, be) & 0), 1024) in
+       let f6 = copy_bytes(sha_emit_raw(sha_emit_raw(sha_emit_raw(sha_emit_raw(f5, 0), 1), 2), 3), 14032, 1728, 32) in
+       let f7 = hex_encode32(f6, 14032, 14096) in
+       let wt = write_all(f7, wfd, 14032, 32) in
+       let c2 = sys_close(wfd) in
+       let u1 = sys_unlink(f7 + 12160) in
+       wt != 0 ? (let u2 = sys_unlink(f7 + 10112) in 1) :
+       (let rn = sys_rename(f7 + 10112, f7 + 8704) in
+        rn < 0 ? (let u2 = sys_unlink(f7 + 10112) in 1) :
+        ((wr64(f7, 2672, slen + 32) & 0) + 0)))))));
+
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close)
 fn cmd_export(b:int) -> int =
   cli_argc() < 4 ?
@@ -178,7 +245,7 @@ fn cmd_export(b:int) -> int =
    let z0 = wr64(b2, 2448, 0) + wr64(b2, 2464, 0) + wr64(b2, 2472, 0) +
             wr64(b2, 2576, 0) + wr64(b2, 2584, 0) + wr64(b2, 2592, 0) +
             wr64(b2, 2600, 0) + wr64(b2, 2608, 0) + wr64(b2, 2616, 0) +
-            wr64(b2, 2624, 0) + wr64(b2, 2632, 0) + wr64(b2, 2640, 0) +
+            wr64(b2, 2624, 0) + wr64(b2, 2632, 0) + wr64(b2, 2640, 0) + wr64(b2, 2656, 0) + wr64(b2, 2664, -1) + wr64(b2, 2672, 0) +
             wr64(b2, 2184, 0) in
    let nflags = cli_argc() - 4 in
    let b3 = (z0 & 0) + ((nflags > 0) ? (iterate(exp_flag_step, nflags, b2)) : (b2)) in
@@ -231,12 +298,15 @@ fn cmd_export(b:int) -> int =
         rd64(bs2, 2640) != 0 ? rd64(bs2, 2640) :
         (let rcnt = rd64(bs2, 2600) in
          let bpos = rd64(bs2, 2440) in
-         let zw = wr32(bs2, 2359296 + 8, rcnt) in
-         let bt = (zw & 0) + (sha256_raw_at(bs2, 2359296, bpos, 14032)) in
-         let bt1 = copy_bytes(bt, 2359296 + bpos, 14032, 32) in
-         let bt2 = hex_encode32(bt1, 14032, 14096) in
-         let total_len = bpos + 32 in
-         write_file_atomic(bt2, 0, 8704, 2359296, total_len, 0) != 0 ?
+         let is_st = rd64(bs2, 2656) in
+         let st_rc = is_st != 0 ? exp_v2_stream_fin(bs2, rcnt, bpos) : 0 in
+         let zw = is_st == 0 ? wr32(bs2, 2359296 + 8, rcnt) : 0 in
+         let bt = is_st == 0 ? ((zw & 0) + (sha256_raw_at(bs2, 2359296, bpos, 14032))) : bs2 in
+         let bt1 = is_st == 0 ? copy_bytes(bt, 2359296 + bpos, 14032, 32) : bt in
+         let bt2 = is_st == 0 ? hex_encode32(bt1, 14032, 14096) : bt1 in
+         let total_len = is_st == 0 ? (bpos + 32) : rd64(bt2, 2672) in
+         let wr_rc = is_st == 0 ? write_file_atomic(bt2, 0, 8704, 2359296, total_len, 0) : st_rc in
+         wr_rc != 0 ?
            (let e = emit_err(bt2, 18666, 8704, 16479) in (e >= 0 ? 1 : 1)) :
          (let bo = out_reset(bt2) in
           let bo_f = rd64(bo, 2448) != 0 ?
