@@ -457,3 +457,14 @@ fn std_dns_ds_digest_len_ok(alg:int, digest_type:int, digest_len:int, key_tag:in
   (alg != 8 && alg != 13 && alg != 14 && alg != 15 && alg != 16) ? 0 :
   (digest_type == 2 && digest_len == 32) ? 1 :
   (digest_type == 4 && digest_len == 48) ? 1 : 0;
+
+// RFC 4034 DNSKEY flags(256|257), protocol(3), modern alg & key length [32, 512].
+fn std_dns_dnskey_fpa_bounds_ok(flags:int, protocol:int, alg:int, key_len:int) -> int =
+  (protocol != 3 || (flags != 256 && flags != 257)) ? 0 :
+  (alg != 8 && alg != 13 && alg != 14 && alg != 15 && alg != 16) ? 0 :
+  (key_len >= 32 && key_len <= 512) ? 1 : 0;
+
+// RFC 4035 RRSIG inception/expiration window & label-count bounds [1, 127].
+fn std_dns_rrsig_4035_window_ok(inc:int, exp:int, now_ts:int, labels:int) -> int =
+  (inc < 0 || exp <= inc || labels < 1 || labels > 127) ? 0 :
+  (now_ts >= inc && now_ts <= exp) ? 1 : 0;

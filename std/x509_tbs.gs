@@ -329,3 +329,15 @@ fn x509_eku_crit_sc_auth_ok(eku_mask:int, crit_flag:int, is_ca:int, require_serv
   (crit_flag != 0 && crit_flag != 1) ? 0 :
   (require_server == 1) ? ((is_ca == 0 && (eku_mask & 1) != 0) ? 1 : 0) :
   ((eku_mask & 3) != 0) ? 1 : 0;
+
+// RFC 5280 BasicConstraints cA/pathLenConstraint depth enforcement.
+fn x509_bc_ca_depth_enforce_ok(is_ca:int, has_pl:int, pl:int, remaining:int) -> int =
+  (is_ca == 0) ? ((has_pl == 0 && remaining == 0) ? 1 : 0) :
+  (has_pl == 0) ? ((remaining >= 0 && remaining <= 16) ? 1 : 0) :
+  (pl >= 0 && pl <= 16 && remaining >= 0 && remaining <= pl) ? 1 : 0;
+
+// RFC 5280 KeyUsage keyCertSign(4)/cRLSign(2) vs leaf consistency.
+fn x509_ku_sign_leaf_ok(is_ca:int, ku_bits:int, is_crl_signer:int) -> int =
+  (is_ca == 0) ? (((ku_bits & 4) == 0) ? 1 : 0) :
+  ((ku_bits & 4) == 0) ? 0 :
+  (is_crl_signer == 1) ? (((ku_bits & 2) != 0) ? 1 : 0) : 1;
