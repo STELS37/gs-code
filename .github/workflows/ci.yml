@@ -3,6 +3,7 @@ name: Verify GS Code (Pure-GS Zero-Libc)
 on:
   push:
     branches: [main]
+    paths-ignore: []
   pull_request:
   workflow_dispatch:
 
@@ -10,12 +11,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: }-}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   verify:
-    name: Zero-Node Pure-GS Dynamic Suite & Canonical Pre-Commit Lock
+    name: Zero-Node Pure-GS Dynamic Suite
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
@@ -25,47 +26,27 @@ jobs:
       - name: Phase 0 moratorium check
         run: |
           sh scripts/check-phase0-moratorium.sh --self-test
-          if [ "}" = "pull_request" ]; then
-            sh scripts/check-phase0-moratorium.sh --base "origin/}"
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            sh scripts/check-phase0-moratorium.sh --base "origin/${{ github.base_ref }}"
           fi
 
-      - name: ZERO-FOREIGN-LANG FREEZE (CI mirror of pre-commit)
+      - name: Control-plane cache integrity & smart verify contract
         run: |
-          set -euo pipefail
-          if [ "}" = "pull_request" ]; then
-            ADDED="$(git diff --name-only --diff-filter=A "origin/}...HEAD")"
+          # Same fail-closed cache verification + smart verify contract as .githooks/pre-commit
+          scripts/gs graph --json >/dev/null
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            CHANGED="$(git diff --name-only --diff-filter=ACMR "origin/${{ github.base_ref }}...HEAD")"
+          elif [ "${{ github.event_name }}" = "push" ] && [ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]; then
+            CHANGED="$(git diff --name-only --diff-filter=ACMR "${{ github.event.before }}...HEAD")"
           else
-            ADDED="$(git diff-tree --no-commit-id --name-only -r --diff-filter=A HEAD)"
+            CHANGED=""
           fi
-          if [ -n "$ADDED" ]; then
-            BAD="$(printf '%s\n' "$ADDED" | grep -E '\.(c|py|mjs|js|ts|cjs|sh|bak|mcpbackup)$' || true)"
-            if [ -n "$BAD" ]; then
-              echo "CI FAIL (ZERO-FOREIGN-LANG FREEZE — write pure .gs):" >&2
-              printf '%s\n' "$BAD" >&2
-              exit 1
-            fi
+          if [ -n "$CHANGED" ]; then
+            printf '%s\n' "$CHANGED" | xargs -r -d '\n' scripts/gs verify --changed-files
+          else
+            scripts/gs verify
           fi
-
-      - name: GS_CANON pure-GS doctor & hygiene ratchet (CI mirror of pre-commit)
-        run: |
-          set -euo pipefail
-          HYG_BIN="/tmp/gs-ci-canon-$.elf"
-          trap 'rm -f "$HYG_BIN"' EXIT
-          env -i PATH="" ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_canon.gs "$HYG_BIN" --cli --regions 0 --scalars 0
-          env -i PATH="" "$HYG_BIN" doctor . >/dev/null
-          git ls-files | env -i PATH="" "$HYG_BIN" audit-tree 7 62 8 2 142 415
-
-      - name: GS_CONTINUATION v2 pure-GS selftest & ledger check (CI mirror of pre-commit)
-        run: |
-          set -euo pipefail
-          CONT_BIN="/tmp/gs-ci-cont-$.elf"
-          trap 'rm -f "$CONT_BIN"' EXIT
-          env -i PATH="" ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_continuation.gs "$CONT_BIN" --cli --regions 0 --scalars 0
-          env -i PATH="" "$CONT_BIN" --selftest
-          env -i PATH="" "$CONT_BIN" check CONTINUATION.jsonl
-
-      - name: Compiler fixed-point check
-        run: env -i PATH="" ./bootstrap/gs-seed.x86_64.elf --fixed-point
+          python3 scripts/test-gs-control-plane-impact.py
 
       - name: Run unified dynamic test suite
         run: sh scripts/gs-test-all.sh --jobs auto
