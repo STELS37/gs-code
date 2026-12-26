@@ -454,15 +454,15 @@ fn mh_eq(b:int, off:int, blen:int, pat:int, plen:int, ctx:int) -> int =
 effect(mmap)
 fn mh_find_step(acc:int, i:int, ctx:int) -> int =
   let prev = mh_get64(ctx, 64) in
-  let b = mh_get64(ctx, 16) in
-  let blen = mh_get64(ctx, 24) in
-  let pat = mh_get64(ctx, 32) in
-  let plen = mh_get64(ctx, 40) in
-  let start = mh_get64(ctx, 48) in
-  let pos = start + i in
-  let m = prev == 0 ? mh_eq_n(b, pos, blen, pat, plen) : 0 in
-  let _w = m == 1 ? mh_put64(ctx, 64, pos + 1) : 0 in
-  (acc + _w) & 0;
+  prev != 0 ? (acc & 0) :
+  (let b = mh_get64(ctx, 16) in
+   let blen = mh_get64(ctx, 24) in
+   let pat = mh_get64(ctx, 32) in
+   let plen = mh_get64(ctx, 40) in
+   let pos = mh_get64(ctx, 48) + i in
+   let m = (buf_byte(b, pos) & 255) != (buf_byte(pat, 0) & 255) ? 0 : mh_eq_n(b, pos, blen, pat, plen) in
+   let _w = m == 1 ? mh_put64(ctx, 64, pos + 1) : 0 in
+   (acc + _w) & 0);
 
 effect(mmap)
 fn mh_find(b:int, start:int, blen:int, pat:int, plen:int, ctx:int) -> int =
@@ -487,41 +487,72 @@ fn mh_ieq_b(b:int, off:int, blen:int, p:int, i:int) -> int =
 effect(mmap)
 fn mh_ieq_te(b:int, off:int, blen:int, p:int) -> int =
   off + 18 > blen ? 0 :
-  (mh_ieq_b(b, off, blen, p, 0) & mh_ieq_b(b, off, blen, p, 1) & mh_ieq_b(b, off, blen, p, 2) & mh_ieq_b(b, off, blen, p, 3)
-   & mh_ieq_b(b, off, blen, p, 4) & mh_ieq_b(b, off, blen, p, 5) & mh_ieq_b(b, off, blen, p, 6) & mh_ieq_b(b, off, blen, p, 7)
-   & mh_ieq_b(b, off, blen, p, 8) & mh_ieq_b(b, off, blen, p, 9) & mh_ieq_b(b, off, blen, p, 10) & mh_ieq_b(b, off, blen, p, 11)
-   & mh_ieq_b(b, off, blen, p, 12) & mh_ieq_b(b, off, blen, p, 13) & mh_ieq_b(b, off, blen, p, 14) & mh_ieq_b(b, off, blen, p, 15)
-   & mh_ieq_b(b, off, blen, p, 16) & mh_ieq_b(b, off, blen, p, 17));
+  (let w0 = buf_u64(b, off) in
+   let m0 = w0 & 9187201950435737471 in
+   let l0 = w0 | (((((m0 + 4557430888798830399) & ((m0 + 2676586395008836901) ^ -1)) & (w0 ^ -1)) >> 2) & 2314885530818453536) in
+   let q0 = buf_u64(p, 0) in
+   let mq0 = q0 & 9187201950435737471 in
+   let lp0 = q0 | (((((mq0 + 4557430888798830399) & ((mq0 + 2676586395008836901) ^ -1)) & (q0 ^ -1)) >> 2) & 2314885530818453536) in
+   l0 != lp0 ? 0 :
+   let w1 = buf_u64(b, off + 8) in
+   let m1 = w1 & 9187201950435737471 in
+   let l1 = w1 | (((((m1 + 4557430888798830399) & ((m1 + 2676586395008836901) ^ -1)) & (w1 ^ -1)) >> 2) & 2314885530818453536) in
+   let q1 = buf_u64(p, 8) in
+   let mq1 = q1 & 9187201950435737471 in
+   let lp1 = q1 | (((((mq1 + 4557430888798830399) & ((mq1 + 2676586395008836901) ^ -1)) & (q1 ^ -1)) >> 2) & 2314885530818453536) in
+   l1 != lp1 ? 0 :
+   (mh_ieq_b(b, off, blen, p, 16) & mh_ieq_b(b, off, blen, p, 17)));
 
 effect(mmap)
 fn mh_ieq_cc(b:int, off:int, blen:int, p:int) -> int =
   off + 17 > blen ? 0 :
-  (mh_ieq_b(b, off, blen, p, 0) & mh_ieq_b(b, off, blen, p, 1) & mh_ieq_b(b, off, blen, p, 2) & mh_ieq_b(b, off, blen, p, 3)
-   & mh_ieq_b(b, off, blen, p, 4) & mh_ieq_b(b, off, blen, p, 5) & mh_ieq_b(b, off, blen, p, 6) & mh_ieq_b(b, off, blen, p, 7)
-   & mh_ieq_b(b, off, blen, p, 8) & mh_ieq_b(b, off, blen, p, 9) & mh_ieq_b(b, off, blen, p, 10) & mh_ieq_b(b, off, blen, p, 11)
-   & mh_ieq_b(b, off, blen, p, 12) & mh_ieq_b(b, off, blen, p, 13) & mh_ieq_b(b, off, blen, p, 14) & mh_ieq_b(b, off, blen, p, 15)
-   & mh_ieq_b(b, off, blen, p, 16));
+  (let w0 = buf_u64(b, off) in
+   let m0 = w0 & 9187201950435737471 in
+   let l0 = w0 | (((((m0 + 4557430888798830399) & ((m0 + 2676586395008836901) ^ -1)) & (w0 ^ -1)) >> 2) & 2314885530818453536) in
+   let q0 = buf_u64(p, 0) in
+   let mq0 = q0 & 9187201950435737471 in
+   let lp0 = q0 | (((((mq0 + 4557430888798830399) & ((mq0 + 2676586395008836901) ^ -1)) & (q0 ^ -1)) >> 2) & 2314885530818453536) in
+   l0 != lp0 ? 0 :
+   let w1 = buf_u64(b, off + 8) in
+   let m1 = w1 & 9187201950435737471 in
+   let l1 = w1 | (((((m1 + 4557430888798830399) & ((m1 + 2676586395008836901) ^ -1)) & (w1 ^ -1)) >> 2) & 2314885530818453536) in
+   let q1 = buf_u64(p, 8) in
+   let mq1 = q1 & 9187201950435737471 in
+   let lp1 = q1 | (((((mq1 + 4557430888798830399) & ((mq1 + 2676586395008836901) ^ -1)) & (q1 ^ -1)) >> 2) & 2314885530818453536) in
+   l1 != lp1 ? 0 :
+   mh_ieq_b(b, off, blen, p, 16));
 
 effect(mmap)
 fn mh_ieq_cl(b:int, off:int, blen:int, p:int) -> int =
   off + 15 > blen ? 0 :
-  (mh_ieq_b(b, off, blen, p, 0) & mh_ieq_b(b, off, blen, p, 1) & mh_ieq_b(b, off, blen, p, 2) & mh_ieq_b(b, off, blen, p, 3)
-   & mh_ieq_b(b, off, blen, p, 4) & mh_ieq_b(b, off, blen, p, 5) & mh_ieq_b(b, off, blen, p, 6) & mh_ieq_b(b, off, blen, p, 7)
-   & mh_ieq_b(b, off, blen, p, 8) & mh_ieq_b(b, off, blen, p, 9) & mh_ieq_b(b, off, blen, p, 10) & mh_ieq_b(b, off, blen, p, 11)
-   & mh_ieq_b(b, off, blen, p, 12) & mh_ieq_b(b, off, blen, p, 13) & mh_ieq_b(b, off, blen, p, 14));
+  (let w0 = buf_u64(b, off) in
+   let m0 = w0 & 9187201950435737471 in
+   let l0 = w0 | (((((m0 + 4557430888798830399) & ((m0 + 2676586395008836901) ^ -1)) & (w0 ^ -1)) >> 2) & 2314885530818453536) in
+   let q0 = buf_u64(p, 0) in
+   let mq0 = q0 & 9187201950435737471 in
+   let lp0 = q0 | (((((mq0 + 4557430888798830399) & ((mq0 + 2676586395008836901) ^ -1)) & (q0 ^ -1)) >> 2) & 2314885530818453536) in
+   l0 != lp0 ? 0 :
+   let w1 = buf_u64(b, off + 7) in
+   let m1 = w1 & 9187201950435737471 in
+   let l1 = w1 | (((((m1 + 4557430888798830399) & ((m1 + 2676586395008836901) ^ -1)) & (w1 ^ -1)) >> 2) & 2314885530818453536) in
+   let q1 = buf_u64(p, 7) in
+   let mq1 = q1 & 9187201950435737471 in
+   let lp1 = q1 | (((((mq1 + 4557430888798830399) & ((mq1 + 2676586395008836901) ^ -1)) & (q1 ^ -1)) >> 2) & 2314885530818453536) in
+   l1 == lp1 ? 1 : 0);
 
 effect(mmap)
 fn mh_ifind_step(acc:int, i:int, ctx:int) -> int =
-  let b = mh_get64(ctx, 16) in
-  let blen = mh_get64(ctx, 24) in
-  let pat = mh_get64(ctx, 32) in
-  let plen = mh_get64(ctx, 40) in
-  let start = mh_get64(ctx, 48) in
   let prev = mh_get64(ctx, 56) in
-  let pos = start + i in
-  let m = (prev == 0) ? (plen == 18 ? mh_ieq_te(b, pos, blen, pat) : (plen == 17 ? mh_ieq_cc(b, pos, blen, pat) : mh_ieq_cl(b, pos, blen, pat))) : 0 in
-  let _w = m == 1 ? mh_put64(ctx, 56, pos + 1) : 0 in
-  (acc + _w) & 0;
+  prev != 0 ? (acc & 0) :
+  (let b = mh_get64(ctx, 16) in
+   let blen = mh_get64(ctx, 24) in
+   let pat = mh_get64(ctx, 32) in
+   let plen = mh_get64(ctx, 40) in
+   let pos = mh_get64(ctx, 48) + i in
+   let m = mh_lower(buf_byte(b, pos) & 255) != mh_lower(buf_byte(pat, 0) & 255) ? 0 :
+           (plen == 18 ? mh_ieq_te(b, pos, blen, pat) : (plen == 17 ? mh_ieq_cc(b, pos, blen, pat) : mh_ieq_cl(b, pos, blen, pat))) in
+   let _w = m == 1 ? mh_put64(ctx, 56, pos + 1) : 0 in
+   (acc + _w) & 0);
 
 effect(mmap)
 fn mh_ifind(b:int, start:int, blen:int, pat:int, plen:int, ctx:int) -> int =
