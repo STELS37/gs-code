@@ -1611,8 +1611,16 @@ fn run_all(b:int) -> int =
                                           let rc21c = run_argv3(p10b, 705096, 705424, 0) in
                                           let rc21d = run_argv3(p10b, 705440, 0, 0) in
                                           (rc21a != 0 || rc21b != 0 || rc21c != 0 || rc21d != 1) ? fail_step(p10b, 21) : (
-                                            let ok = fx_write(1, p10b + 4264, 54) in
-                                            fx_exit(ok >= 0 ? 0 : 1)
+                                            // 22. bare work (rc==0)
+                                            let rc22 = run_argv3(p10b, 40, 0, 0) in
+                                            rc22 != 0 ? fail_step(p10b, 22) : (
+                                              // 23. bare test (rc==1)
+                                              let rc23 = run_argv3(p10b, 705616, 0, 0) in
+                                              rc23 != 1 ? fail_step(p10b, 23) : (
+                                                let ok = fx_write(1, p10b + 4264, 54) in
+                                                fx_exit(ok >= 0 ? 0 : 1)
+                                              )
+                                            )
                                           )
                                         )
                                       )
@@ -1637,7 +1645,8 @@ fn run_all(b:int) -> int =
 
 effect(mmap)
 fn init_parity10(b:int) -> int =
-  let p0 = wr64(b, 705360, 8243105097092919920) in
+  let ptst = wr64(b, 705616, 1953719668) in
+  let p0 = wr64(ptst, 705360, 8243105097092919920) in
   let p1 = wr64(p0, 705368, 115) in
   let p2 = wr64(p1, 705376, 435476329831) in
   let p3 = wr64(p2, 705392, 8391173024907027827) in
@@ -1670,7 +1679,7 @@ fn init_banner21(b:int) -> int =
   let b0 = wr64(b, 4264, 6866102959148059472) in
   let b1 = wr64(b0, 4272, 6071212247283289943) in
   let b2 = wr64(b1, 4280, 7142800626052783941) in
-  let b3 = wr64(b2, 4288, 3544963422626211176) in
+  let b3 = wr64(b2, 4288, 3689078610702067048) in
   let b4 = wr64(b3, 4296, 7596551603732445728) in
   let b5 = wr64(b4, 4304, 7018986601359172450) in
   let b6 = wr64(b5, 4312, 11206596638002) in

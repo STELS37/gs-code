@@ -10,11 +10,15 @@ effect(proc) fn fx_execve(p:int, av:int, ep:int) -> int = sys_execve(p, av, ep);
 effect(exit_group) fn fx_exit(c:int) -> int = sys_exit(c);
 
 effect(mmap)
-fn rd64_step(acc:int, i:int, b:int, off:int) -> int =
-  acc | (buf_byte(b, off + i) << (i << 3));
-
 fn rd64(b:int, off:int) -> int =
-  iterate(rd64_step, 8, 0, b, off);
+  buf_byte(b, off) |
+  (buf_byte(b, off + 1) << 8) |
+  (buf_byte(b, off + 2) << 16) |
+  (buf_byte(b, off + 3) << 24) |
+  (buf_byte(b, off + 4) << 32) |
+  (buf_byte(b, off + 5) << 40) |
+  (buf_byte(b, off + 6) << 48) |
+  (buf_byte(b, off + 7) << 56);
 
 effect(mmap)
 fn rd32(b:int, off:int) -> int =
@@ -763,6 +767,7 @@ fn step_test_args(b:int, k:int) -> int =
 
 effect(mmap, proc, openat, fstat, read, write, close)
 fn cmd_test(b:int, argc:int) -> int =
+  argc < 3 ? (put_e(b, 164496, 6961) != 999999999 ? 1 : 1) : (
   let cp0 = copy_cstr(b, 155648, 160084, 1024) in
   let z0 = cp0 >= 0 ? wr64(b, 157660, argc) : b in
   let z1 = wr64(z0, 157668, 0) in
@@ -800,7 +805,7 @@ fn cmd_test(b:int, argc:int) -> int =
         )
       )
     )
-  );
+  ));
 
 // cmd_selftest
 effect(mmap, write)
@@ -5999,7 +6004,7 @@ fn wrk_cmd_with_req(b:int, argc:int, act:int) -> int =
 
 effect(mmap, openat, mkdirat, fstat, read, write, fsync, rename, unlinkat, close)
 fn cmd_work(b:int, argc:int) -> int =
-  argc < 3 ? (put_e(b, 172152, 59) != 999999999 ? 1 : 1) : (
+  argc < 3 ? (put_s(b, 164168, 322) != 999999999 ? 0 : 0) : (
     let l2 = load_argv(b, 2, 150528, 1024) in
     l2 < 0 ? 1 : (
       st_eq(b, 150528, 172032) == 1 ? wrk_cmd_anchor(b, argc) : (
