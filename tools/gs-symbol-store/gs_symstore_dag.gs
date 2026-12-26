@@ -4689,8 +4689,19 @@ fn a3_out_invs(b:int, dom:int) -> int =
     (dom == 4 ? a3_l_invs_std(b) :
      (dom == 5 ? a3_l_invs_sym(b) : a3_l_invs_oth(b)))));
 
-// Load refs using fast REFS_INDEX first (1 openat+read+close), fallback to collect_refs+sort
-effect(mmap, openat, fstat, getdents64, read, close)
+// Rebuild sorted <store>/dag/REFS_INDEX atomically from G_REFS (cnt > 0)
+effect(mmap, openat, write, fsync, mkdir, unlink, rename, getpid, close)
+fn a3_rebuild_refs_index(b:int, store:int, cnt:int) -> int =
+  cnt <= 0 ? 0 :
+  (let z0 = wr64(b, 2504, 0) in
+   let b1 = z0 != 999999999 ? iterate(ridx_emit_row, cnt, b) : b in
+   let ri_len = rd64(b1, 2504) in
+   let b_dir = build_path4(b1, 11648, store, 16693, 0, 0) in
+   let b_p = build_path4(b_dir, 10112, store, 16693, 19584, 0) in
+   ri_len > 0 ? write_file_atomic(b_p, 11648, 10112, 1310720, ri_len, 0) : 0);
+
+// Load refs using fast REFS_INDEX first (1 openat+read+close), fallback to collect_refs+sort+auto-refresh
+effect(mmap, openat, fstat, getdents64, read, write, fsync, mkdir, unlink, rename, getpid, close)
 fn a3_load_store_refs(b:int, store:int) -> int =
   load_refs_index(b, store) == 0 ?
     (wr64(b, 3200, 1) != 999999999 ? rd64(b, 2176) : rd64(b, 2176)) :
@@ -4698,7 +4709,9 @@ fn a3_load_store_refs(b:int, store:int) -> int =
      let cr = z0 != 999999999 ? collect_refs(b, store) : -1 in
      cr != 0 ? -1 :
        (let b2 = sort_refs_by_name(b) in
-        rd64(b2, 2176)));
+        let cnt = rd64(b2, 2176) in
+        let rb = cnt > 0 ? a3_rebuild_refs_index(b2, store, cnt) : 0 in
+        rb >= -999999999 ? cnt : cnt));
 
 // Single pass over G_REFS to gather exact_idx, match_cnt, domain stats, total_bytes
 effect(mmap)
@@ -4753,7 +4766,7 @@ fn a3_check_tsv(b:int, argc:int, idx:int) -> int =
    seq_at(b1, 12672, 20524, 16) != 0 ? 1 : 0);
 
 // query <store> <symbol|prefix> [--json|--tsv]
-effect(mmap, openat, fstat, getdents64, read, write, close)
+effect(mmap, openat, fstat, getdents64, read, write, fsync, mkdir, unlink, rename, getpid, close)
 fn cmd_query(b:int) -> int =
   let argc = cli_argc() in
   argc < 4 ? (let e = emit_err(b, 16788, 20500, 16854) in (e >= 0 ? 2 : 2)) :
@@ -4854,7 +4867,7 @@ fn cmd_query(b:int) -> int =
         fl >= -999999999 ? 0 : 0))));
 
 // impact <store> <symbol> [--json|--tsv] (fail-closed E_SYMBOL_NOT_FOUND)
-effect(mmap, openat, fstat, getdents64, read, write, close)
+effect(mmap, openat, fstat, getdents64, read, write, fsync, mkdir, unlink, rename, getpid, close)
 fn cmd_impact_v2(b:int) -> int =
   let argc = cli_argc() in
   argc < 4 ? (let e = emit_err(b, 16788, 18084, 16854) in (e >= 0 ? 2 : 2)) :
@@ -4935,7 +4948,7 @@ fn cmd_impact_v2(b:int) -> int =
        fl >= -999999999 ? 0 : 0)));
 
 // graph <store> [--summary] [--json|--tsv]
-effect(mmap, openat, fstat, getdents64, read, write, close)
+effect(mmap, openat, fstat, getdents64, read, write, fsync, mkdir, unlink, rename, getpid, close)
 fn cmd_graph(b:int) -> int =
   let argc = cli_argc() in
   argc < 3 ? (let e = emit_err(b, 16788, 20512, 16854) in (e >= 0 ? 2 : 2)) :
