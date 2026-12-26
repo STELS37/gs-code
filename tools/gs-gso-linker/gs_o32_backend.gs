@@ -31,7 +31,7 @@
 //   5120..5631    : cur_path scratch
 //   5632..6143    : src_path scratch
 //   8192..139263  : concatenated source buffer (128 KB)
-//   147456..163839: fn table (128 * 128 B):
+//   655360..696319: fn table (256 * 128 B, headroom to 512):
 //     +0 sym_id, +4 name_len, +8 name_off, +12 n_params, +16 body_off, +20 body_len,
 //     +24 p_name_off[0..5], +48 p_name_len[0..5], +72 is_block
 //   212992..229375: operator stack (2048 * 8 B): +0 kind (1=op,2=lparen), +1 prec, +4 val
@@ -353,7 +353,7 @@ fn parse_params_step(b:int, i:int) -> int =
             let e_id = scan_ident_end(b, p1, lim) in
             let plen = e_id - p1 in
             let fn_idx = rd64(b, 120) in
-            let ent = 147456 + fn_idx * 128 in
+            let ent = 655360 + fn_idx * 128 in
             let np = rd32(b, ent + 12) in
             let _sp = np < 6 ? (
               wr32(b, ent + 24 + np * 4, p1) +
@@ -391,8 +391,8 @@ fn parse_fns_step(b:int, i:int) -> int =
         let e_nm = scan_ident_end(b, p2, lim) in
         let nlen = e_nm - p2 in
         let fn_idx = rd64(b, 48) in
-        (nlen <= 0 || fn_idx >= 128) ? (wr64(b, 176, e_nm + 1) != 999999999 ? b : b) : (
-          let ent = 147456 + fn_idx * 128 in
+        (nlen <= 0 || fn_idx >= 256) ? (wr64(b, 176, e_nm + 1) != 999999999 ? b : b) : (
+          let ent = 655360 + fn_idx * 128 in
           let _si = wr32(b, ent + 0, fn_idx) + wr32(b, ent + 4, nlen) + wr32(b, ent + 8, p2) + wr32(b, ent + 12, 0) + wr32(b, ent + 72, 0) + wr64(b, 120, fn_idx) in
           let p3 = _si != 999999999 ? skip_ws(b, e_nm, lim) : e_nm in
           (p3 < lim && gb(b, 8192 + p3) == 40) ? (
@@ -432,14 +432,14 @@ fn parse_fns_step(b:int, i:int) -> int =
 effect(mmap)
 fn assign_sym_step(b:int, i:int) -> int =
   let main_idx = rd64(b, 208) in
-  let ent = 147456 + i * 128 in
+  let ent = 655360 + i * 128 in
   let sid = i == main_idx ? 0 : (i < main_idx ? i + 1 : i) in
   wr32(b, ent + 0, sid) != 999999999 ? b : b;
 
 effect(mmap)
 fn lookup_sym_step(acc:int, i:int, b:int) -> int =
   acc >= 0 ? acc : (
-    let ent = 147456 + i * 128 in
+    let ent = 655360 + i * 128 in
     name_eq(b, rd64(b, 200), rd64(b, 192), rd32(b, ent + 8), rd32(b, ent + 4)) == 1 ? rd32(b, ent + 0) : -1
   );
 
@@ -476,7 +476,7 @@ fn add_var(b:int, off:int, len:int) -> int =
 
 effect(mmap)
 fn init_param_var_step(b:int, i:int) -> int =
-  let ent = 147456 + rd64(b, 120) * 128 in
+  let ent = 655360 + rd64(b, 120) * 128 in
   let vo = 245760 + i * 16 in
   let po = i < 6 ? rd32(b, ent + 24 + i * 4) : rd32(b, ent + 76 + (i - 6) * 4) in
   let pl = i < 6 ? rd32(b, ent + 48 + i * 4) : rd32(b, ent + 92 + (i - 6) * 4) in
@@ -1037,7 +1037,7 @@ fn append_reloc_step(b:int, i:int) -> int =
 effect(mmap, openat, write, close)
 fn emit_fn_step(b:int, fn_idx:int) -> int =
   rd64(b, 72) != 0 ? b : (
-    let ent = 147456 + fn_idx * 128 in
+    let ent = 655360 + fn_idx * 128 in
     let sid = rd32(b, ent + 0) in
     let nparams = rd32(b, ent + 12) in
     let body_off = rd32(b, ent + 16) in
