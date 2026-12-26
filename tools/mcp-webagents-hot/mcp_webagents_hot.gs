@@ -522,6 +522,71 @@ fn mh_ifind(b:int, start:int, blen:int, pat:int, plen:int, ctx:int) -> int =
 fn mh_http_smuggling(has_cl:int, cl_count:int, has_te:int) -> int =
   ((has_cl == 1 && has_te == 1) || cl_count > 1 || has_te == 1) ? 1 : 0;
 
+
+effect(mmap)
+fn mh_cl_step(acc:int, i:int, ctx:int) -> int =
+  let done = (acc >> 32) & 1 in
+  done != 0 ? acc :
+  (let b = mh_get64(ctx, 16) in
+   let maxo = mh_get64(ctx, 24) in
+   let start = mh_get64(ctx, 32) in
+   let pos = start + i in
+   pos >= maxo ? (acc | 4294967296) :
+   (let c = mh_gb(b, pos) in
+    (c == 32 || c == 9) ? acc :
+    ((c >= 48 && c <= 57) ? (((acc & 4294967295) * 10 + (c - 48)) & 4294967295) : (acc | 4294967296))));
+
+effect(mmap)
+fn mh_parse_cl_val(rx:int, hdr_end:int, cl_pos:int, ctx:int) -> int =
+  cl_pos <= 0 ? 0 :
+  (let _0 = mh_put64(ctx, 16, rx) in
+   let _1 = mh_put64(ctx, 24, hdr_end) in
+   let _2 = mh_put64(ctx, 32, cl_pos - 1 + 15) in
+   let r = iterate(mh_cl_step, 32, 0, ctx + ((_0 + _1 + _2) & 0)) in
+   r & 4294967295);
+
+fn mh_need_more(n:int, hdr_end:int, cl_val:int) -> int =
+  hdr_end < 0 ? 1 :
+  (cl_val > 8192 ? 0 :
+   (let want = hdr_end + 4 + cl_val in
+    n < want ? (want - n) : 0));
+
+effect(read, mmap)
+fn mh_read_step(acc:int, i:int, rctx:int) -> int =
+  let done = mh_get64(rctx, 48) in
+  done != 0 ? acc :
+  (let cfd = mh_get64(rctx, 0) in
+   let rx = mh_get64(rctx, 8) in
+   let max_n = mh_get64(rctx, 16) in
+   let ctx = mh_get64(rctx, 24) in
+   let sp = mh_get64(rctx, 32) in
+   let n = mh_get64(rctx, 40) in
+   n >= max_n ?
+     (let _d = mh_put64(rctx, 48, 1) in n + (_d & 0)) :
+   (let nr = sys_read(cfd, rx + n, max_n - n) in
+    nr <= 0 ?
+      (let _d = mh_put64(rctx, 48, 1) in n + (_d & 0)) :
+    (let nn = n + nr in
+     let _wn = mh_put64(rctx, 40, nn) in
+     let he2 = nn >= 4 ? mh_find(rx, 0, nn, sp + 0, 4, ctx) : (0 - 1) in
+     let cp2 = he2 >= 0 ? mh_ifind(rx, 0, he2, sp + 32, 15, ctx) : 0 in
+     let cv2 = he2 >= 0 ? mh_parse_cl_val(rx, he2, cp2, ctx) : 0 in
+     let nd2 = mh_need_more(nn, he2, cv2) in
+     let _wd = nd2 == 0 ? mh_put64(rctx, 48, 1) : 0 in
+     nn + ((_wn + _wd) & 0))));
+
+effect(read, mmap)
+fn mh_read_http(cfd:int, rx:int, max_n:int, ctx:int, sp:int) -> int =
+  let rctx = ctx + 7680 in
+  let _0 = mh_put64(rctx, 0, cfd) in
+  let _1 = mh_put64(rctx, 8, rx) in
+  let _2 = mh_put64(rctx, 16, max_n) in
+  let _3 = mh_put64(rctx, 24, ctx) in
+  let _4 = mh_put64(rctx, 32, sp) in
+  let _5 = mh_put64(rctx, 40, 0) in
+  let _6 = mh_put64(rctx, 48, 0) in
+  iterate(mh_read_step, 32, 0, rctx + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0));
+
 // Fail-closed path traversal & protected path check
 effect(mmap)
 fn mh_dd_step(acc:int, i:int, ctx:int) -> int =
@@ -676,7 +741,7 @@ fn mh_handle_conn(cfd:int, mem:int, allowed_root:int, allowed_len:int, sctx:int)
   let _cs0 = mh_put64(csp, 0, ctx) in
   let _cs1 = mh_put64(csp, 8, sp) in
   let cspp = csp + ((_cs0 + _cs1) & 0) in
-  let n = sys_read(cfd, rx, 16384) in
+  let n = mh_read_http(cfd, rx, 16384, ctx, sp) in
   n <= 0 ? 0 :
   (let hdr_end = mh_find(rx, 0, n, sp + 0, 4, ctx) in
    hdr_end < 0 ?
@@ -713,7 +778,8 @@ fn mh_handle_conn(cfd:int, mem:int, allowed_root:int, allowed_len:int, sctx:int)
          mh_send_ret(cfd, tx, hl, 0)) :
       (let body = rx + hdr_end + 4 in
        let blen = n - hdr_end - 4 in
-       blen > 8192 ?
+       let cl_val = mh_parse_cl_val(rx, hdr_end, cl_pos, ctx) in
+      (blen > 8192 || cl_val > 8192) ?
          (let hl = mh_build_http(tx, sp + 432, 30, sp + 744, 40, cspp) in
           mh_send_ret(cfd, tx, hl, 0)) :
        (let idv = mh_extract_id(body, blen, ctx, sp) in
@@ -825,9 +891,16 @@ fn mh_selftest(mem:int) -> int =
   let ok6 = mh_path_safe(sp + 1592, 13, sp + 1640, 1, ctx, sp) == 0 ? 1 : 0 in
   let ok7 = mh_path_safe(sp + 1608, 18, sp + 1640, 1, ctx, sp) == 0 ? 1 : 0 in
   let ok8 = mh_path_safe(sp + 1632, 8, sp, 0, ctx, sp) == 0 ? 1 : 0 in
-  let sum = ok1 + ok2 + ok3 + ok4 + ok5 + ok6 + ok7 + ok8 in
-  let _w = sys_write(1, sum == 8 ? "MCP_HOT_SELFTEST_OK checks=8\n" : "MCP_HOT_SELFTEST_FAIL\n", sum == 8 ? 29 : 22) in
-  sum == 8 ? 0 : (1 + (_w & 0));
+  let tb = mem + 61184 in
+  let _t0 = mh_put64(tb, 0, 3275364211029339971) in
+  let _t1 = mh_put64(tb, 8, 2322283407023695180) in
+  let _t2 = mh_put64(tb, 16, 221329696) in
+  let cp_t = mh_ifind(tb, 0, 20, sp + 32, 15, ctx + ((_t0 + _t1 + _t2) & 0)) in
+  let ok9 = mh_parse_cl_val(tb, 20, cp_t, ctx) == 91 ? 1 : 0 in
+  let ok10 = (mh_need_more(104, 100, 91) == 91 && mh_need_more(195, 100, 91) == 0 && mh_need_more(50, 0 - 1, 0) == 1) ? 1 : 0 in
+  let sum = ok1 + ok2 + ok3 + ok4 + ok5 + ok6 + ok7 + ok8 + ok9 + ok10 in
+  let _w = sys_write(1, sum == 10 ? "MCP_HOT_SELFTEST_OK checks=10\n" : "MCP_HOT_SELFTEST_FAIL\n", sum == 10 ? 30 : 22) in
+  sum == 10 ? 0 : (1 + (_w & 0));
 
 effect(net_tcp, openat, read, write, close, mmap)
 fn mh_run_server(mem:int, port:int, max_req:int, root:int, rlen:int) -> int =
