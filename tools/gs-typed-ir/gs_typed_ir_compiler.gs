@@ -2164,18 +2164,21 @@ effect(mmap) fn emit_wasm32(m:int) -> int =
   (_2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c) & 0;
 
 // === Compile pipeline entry ===
-/// Parse, optimize, and emit target output from a source buffer.
-effect(mmap) fn compile_buf(m:int, slen:int, target:int) -> int =
+/// Parse, optionally optimize, and emit target output from a source buffer.
+effect(mmap) fn compile_buf_opt(m:int, slen:int, target:int, do_opt:int) -> int =
   let _0 = w28_tirc_zero_mem(m + w28_tirc_o_st(), 256) in let _1 = w28_tirc_st_s(m, 0, slen) in
   let _2 = iterate(w28_tirc_parse_top_s, 128, (_0 + _1) & 0, m) in let err = w28_tirc_st_g(m, 48) in
   (err != 0) ? err :
   (w28_tirc_st_g(m, 64) == 0) ? 23 : (
-    let _3 = run_optimize(m) in
+    let _3 = (do_opt != 0) ? run_optimize(m) : 0 in
     (target == 0) ? 0 :
     (target == 1) ? emit_x86_64(m + _3) :
     (target == 2) ? emit_aarch64(m + _3) :
     (target == 3) ? emit_wasm32(m + _3) : 2
   );
+
+/// Parse, optimize, and emit target output from a source buffer.
+effect(mmap) fn compile_buf(m:int, slen:int, target:int) -> int = compile_buf_opt(m, slen, target, 1);
 
 // === CLI helpers ===
 /// Compare a NUL-terminated C string against a literal byte sequence.
@@ -2191,6 +2194,12 @@ effect(mmap) fn w28_tirc_is_flag_selftest(p:int) -> int =
 effect(mmap) fn w28_tirc_is_flag_check(p:int) -> int =
   (w28_tirc_ub(p, 0) == 45 && w28_tirc_ub(p, 1) == 45 && w28_tirc_ub(p, 2) == 99 && w28_tirc_ub(p, 3) == 104 &&
    w28_tirc_ub(p, 4) == 101 && w28_tirc_ub(p, 5) == 99 && w28_tirc_ub(p, 6) == 107 && w28_tirc_ub(p, 7) == 0) ? 1 : 0;
+
+/// Check whether a CLI argument equals --no-opt (exact NUL-terminated match).
+effect(mmap) fn is_flag_no_opt(p:int) -> int =
+  (w28_tirc_ub(p, 0) == 45 && w28_tirc_ub(p, 1) == 45 && w28_tirc_ub(p, 2) == 110 && w28_tirc_ub(p, 3) == 111 &&
+   w28_tirc_ub(p, 4) == 45 && w28_tirc_ub(p, 5) == 111 && w28_tirc_ub(p, 6) == 112 && w28_tirc_ub(p, 7) == 116 &&
+   w28_tirc_ub(p, 8) == 0) ? 1 : 0;
 
 /// Check whether a CLI argument equals --target.
 effect(mmap) fn is_flag_target(p:int) -> int =
@@ -2280,6 +2289,19 @@ effect(openat, read, write, close, mmap, exit_group) fn main(argc_dummy:int) -> 
     (n <= 0) ? sys_exit(10) : (
       let rc = compile_buf(m, n, 0) in
       sys_exit((rc == 0) ? w28_tirc_emit_ok(m) : rc)
+    )
+  ) :
+  (is_flag_no_opt(a1) != 0 && argc == 6 && is_flag_target(cli_argv_ptr(2)) != 0) ? (
+    let tgt = parse_target_arg(cli_argv_ptr(3)) in
+    (tgt == 0) ? sys_exit(2) : (
+      let n = w28_tirc_read_file(m, cli_argv_ptr(4)) in
+      (n <= 0) ? sys_exit(10) : (
+        let rc = compile_buf_opt(m, n, tgt, 0) in
+        (rc != 0) ? sys_exit(rc) : (
+          let mode = (tgt == 3) ? 420 : 493 in let wr = w28_tirc_write_file(m, cli_argv_ptr(5), w28_tirc_st_g(m, 88), mode) in
+          sys_exit((wr == 0) ? w28_tirc_emit_ok(m) : 10)
+        )
+      )
     )
   ) :
   (is_flag_target(a1) != 0 && argc >= 5) ? (
