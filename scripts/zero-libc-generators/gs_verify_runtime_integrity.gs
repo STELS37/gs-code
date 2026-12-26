@@ -36,11 +36,11 @@ fn is_dot_or_dotdot(p:int) -> int =
   let c2 = buf_byte(p, 2) in
   (c0 == 46 && c1 == 0) ? 1 : ((c0 == 46 && c1 == 46 && c2 == 0) ? 1 : 0);
 
-fn eq_hex64_step(acc:int, i:int, p:int) -> int =
+fn w21_a0ab8f_eq_hex64_step(acc:int, i:int, p:int) -> int =
   acc == 0 ? 0 : (buf_byte(p, i) == buf_byte(p - 10240 + 240, i) ? 1 : 0);
 
 fn eq_hex64(b:int, exp_off:int) -> int =
-  iterate(eq_hex64_step, 64, 1, b + exp_off);
+  iterate(w21_a0ab8f_eq_hex64_step, 64, 1, b + exp_off);
 
 effect(mmap)
 fn ends3(p:int, c0:int, c1:int, c2:int) -> int =
@@ -77,7 +77,7 @@ fn is_elf_ext(p:int) -> int =
   ends4(p, 46, 101, 108, 102);
 
 effect(mmap)
-fn join_into(dst:int, dir:int, name:int) -> int =
+fn w21_a0ab8f_join_into(dst:int, dir:int, name:int) -> int =
   let dl = bslice_cstr_len(dir, 512) in
   let nl = bslice_cstr_len(name, 512) in
   let dl1 = (dl > 1 && buf_byte(dir, dl - 1) == 47) ? (dl - 1) : dl in
@@ -95,7 +95,7 @@ fn inc_u64(b:int, off:int) -> int =
   wr_u64_le(b, off, rd_u64_le(b, off) + 1);
 
 effect(mmap)
-fn ph_count_step(acc:int, i:int, b:int) -> int =
+fn w21_a0ab8f_ph_count_step(acc:int, i:int, b:int) -> int =
   let phoff = rd_u64_le(b, 4352 + 32) in
   let phent = rd_u16_le(b, 4352 + 54) in
   let pt = rd_u32_le(b, 4352 + phoff + i * phent) in
@@ -123,11 +123,11 @@ fn check_elf64_path(b:int, path:int) -> int =
   let phent = rd_u16_le(b, 4352 + 54) in
   let phnum = rd_u16_le(b, 4352 + 56) in
   (emach != 62 || phent < 56 || phnum == 0 || phoff + phnum * phent > got) ? 0 :
-  let ph = iterate(ph_count_step, phnum, 0, b) in
+  let ph = iterate(w21_a0ab8f_ph_count_step, phnum, 0, b) in
   ((ph & 65535) >= 1 && ((ph >> 16) & 65535) == 0 && ((ph >> 32) & 65535) == 0) ? 1 : 0;
 
 effect(openat, read, close, mmap)
-fn stream_hash_step(acc:int, i:int, b:int) -> int =
+fn w21_a0ab8f_stream_hash_step(acc:int, i:int, b:int) -> int =
   let fd = rd_u64_le(b, 8528) in
   let rem = rd_u64_le(b, 8536) in
   (fd < 0 || rem <= 0) ? acc :
@@ -139,7 +139,7 @@ fn stream_hash_step(acc:int, i:int, b:int) -> int =
   acc + ((_u + _r) & 0);
 
 effect(openat, read, close, mmap)
-fn hash_file_path(b:int, path:int) -> int =
+fn w21_a0ab8f_hash_file_path(b:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   let fst = fd >= 0 ? sys_fstat(fd, b + 4096) : (0 - 1) in
   let mode = fst == 0 ? rd_u32_le(b, 4096 + 24) : 0 in
@@ -150,7 +150,7 @@ fn hash_file_path(b:int, path:int) -> int =
   let _fd = wr_u64_le(b, 8528, fd) in
   let _rm = wr_u64_le(b, 8536, sz) in
   let nsteps = (sz + 65535) / 65536 + 16 in
-  let _st = sz > 0 ? iterate(stream_hash_step, nsteps, _in + _fd + _rm, b + ((_in + _fd + _rm) & 0)) : (_in + _fd + _rm) in
+  let _st = sz > 0 ? iterate(w21_a0ab8f_stream_hash_step, nsteps, _in + _fd + _rm, b + ((_in + _fd + _rm) & 0)) : (_in + _fd + _rm) in
   let rem = rd_u64_le(b + (_st & 0), 8536) in
   let _cl = sys_close(fd + ((_st + rem) & 0)) in
   let _fn = rem == 0 ? s256_final_hex(b + (_cl & 0)) : 0 in
@@ -158,7 +158,7 @@ fn hash_file_path(b:int, path:int) -> int =
 
 effect(openat, read, close, mmap)
 fn check_rt_mod(b:int, name:int) -> int =
-  let jl = join_into(b + 9216, b + 8704, name) in
+  let jl = w21_a0ab8f_join_into(b + 9216, b + 8704, name) in
   jl < 0 ? inc_u64(b, 8480) :
   let fd = sys_openat(0 - 100, b + 9216, 655360, 0) in
   let fst = fd >= 0 ? sys_fstat(fd, b + 4096) : (0 - 1) in
@@ -202,7 +202,7 @@ fn check_all_rt_mods(b:int) -> int =
   _r6 >= 0 ? 0 : 1;
 
 effect(mmap)
-fn find_nl_step(acc:int, i:int, p:int) -> int =
+fn w21_a0ab8f_find_nl_step(acc:int, i:int, p:int) -> int =
   acc >= 0 ? acc : (buf_byte(p, i) == 10 ? i : (0 - 1));
 
 effect(openat, read, close, mmap)
@@ -218,9 +218,9 @@ fn verify_one_sum_line(b:int, start:int, len:int) -> int =
   let _ce = bslice_copy_n(b + 10240, 0, base, 0, 64) in
   let _cf = bslice_copy_n(b + 10304, 0, base + foff, 0, flen) in
   let _zf = buf_set_byte(b + 10304 + (_cf & 0), flen, 0) in
-  let jl = join_into(b + 9216, b + 8704, b + 10304 + ((_ce + _cf + _zf) & 0)) in
+  let jl = w21_a0ab8f_join_into(b + 9216, b + 8704, b + 10304 + ((_ce + _cf + _zf) & 0)) in
   jl < 0 ? inc_u64(b, 8480) :
-  let hrc = hash_file_path(b + (jl & 0), b + 9216 + (jl & 0)) in
+  let hrc = w21_a0ab8f_hash_file_path(b + (jl & 0), b + 9216 + (jl & 0)) in
   hrc != 0 ? inc_u64(b, 8480) :
   let _en = inc_u64(b, 8456) in
   let ok = eq_hex64(b + ((hrc + _en) & 0), 10240) in
@@ -228,13 +228,13 @@ fn verify_one_sum_line(b:int, start:int, len:int) -> int =
   (_ce + _cf + _zf + _en + _fl) >= 0 ? 0 : 1;
 
 effect(openat, read, close, mmap)
-fn sums_line_step(acc:int, i:int, b:int) -> int =
+fn w21_a0ab8f_sums_line_step(acc:int, i:int, b:int) -> int =
   let ssz = rd_u64_le(b, 8488) in
   let pos = rd_u64_le(b, 8496) in
   pos >= ssz ? acc :
   let rem = ssz - pos in
   let lim = rem > 512 ? 512 : rem in
-  let nl = iterate(find_nl_step, lim, 0 - 1, b + 32768 + pos) in
+  let nl = iterate(w21_a0ab8f_find_nl_step, lim, 0 - 1, b + 32768 + pos) in
   let llen = nl >= 0 ? nl : lim in
   let npos = nl >= 0 ? (pos + nl + 1) : (pos + lim) in
   let _np = wr_u64_le(b, 8496, npos) in
@@ -263,7 +263,7 @@ fn write_sha256sums_name(p:int) -> int =
 effect(openat, read, close, mmap)
 fn verify_sums(b:int) -> int =
   let _wn = write_sha256sums_name(b + 9728) in
-  let jl = join_into(b + 9216, b + 8704, b + 9728 + (_wn & 0)) in
+  let jl = w21_a0ab8f_join_into(b + 9216, b + 8704, b + 9728 + (_wn & 0)) in
   jl < 0 ? inc_u64(b, 8480) :
   let fd = sys_openat(0 - 100, b + 9216 + (jl & 0), 655360, 0) in
   fd < 0 ? inc_u64(b, 8480) :
@@ -275,7 +275,7 @@ fn verify_sums(b:int) -> int =
   let ssz = rd_u64_le(b + (_cl & 0), 8488) in
   ssz <= 0 ? inc_u64(b, 8480) :
   let _p0 = wr_u64_le(b, 8496, 0) in
-  let _lp = iterate(sums_line_step, 1024, _rd + _cl + _p0, b + ((_rd + _cl + _p0) & 0)) in
+  let _lp = iterate(w21_a0ab8f_sums_line_step, 1024, _rd + _cl + _p0, b + ((_rd + _cl + _p0) & 0)) in
   let ent = rd_u64_le(b + (_lp & 0), 8456) in
   let _z = ent == 0 ? inc_u64(b, 8480) : 0 in
   (_lp + _z) >= 0 ? 0 : 1;
@@ -285,7 +285,7 @@ fn handle_dent(b:int, name:int) -> int =
   is_dot_or_dotdot(name) == 1 ? 0 :
   is_forbidden(name) == 1 ? inc_u64(b, 8472) :
   is_elf_ext(name) == 0 ? 0 :
-  let jl = join_into(b + 9216, b + 8704, name) in
+  let jl = w21_a0ab8f_join_into(b + 9216, b + 8704, name) in
   jl < 0 ? inc_u64(b, 8480) :
   let _ec = inc_u64(b, 8464) in
   let ok = check_elf64_path(b, b + 9216) in
@@ -293,7 +293,7 @@ fn handle_dent(b:int, name:int) -> int =
   (_ec + _fl) >= 0 ? 0 : 1;
 
 effect(openat, read, close, mmap)
-fn dent_step(acc:int, i:int, b:int) -> int =
+fn w21_a0ab8f_dent_step(acc:int, i:int, b:int) -> int =
   let nread = rd_u64_le(b, 8504) in
   let off = rd_u64_le(b, 8512) in
   off >= nread ? acc :
@@ -313,7 +313,7 @@ fn scan_dir_chunk_step(acc:int, i:int, b:int) -> int =
   nr == 0 ? wr_u64_le(b, 8520, 0 - 1) + sys_close(dfd) :
   let _nr = wr_u64_le(b, 8504, nr) in
   let _of = wr_u64_le(b, 8512, 0) in
-  let _d = iterate(dent_step, 1024, 0, b) in
+  let _d = iterate(w21_a0ab8f_dent_step, 1024, 0, b) in
   acc + ((_nr + _of + _d) & 0);
 
 effect(openat, getdents64, read, close, mmap)
@@ -344,14 +344,14 @@ fn write_rt_rel(p:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _19 + _20 + _21 + _22 + _23 + _z) >= 0 ? 0 : 1;
 
 effect(openat, getdents64, read, write, close, mmap, exit_group)
-fn run_root(b:int, root:int) -> int =
+fn w21_a0ab8f_run_root(b:int, root:int) -> int =
   let _z0 = wr_u64_le(b, 8448, 0) in
   let _z1 = wr_u64_le(b, 8456, 0) in
   let _z2 = wr_u64_le(b, 8464, 0) in
   let _z3 = wr_u64_le(b, 8472, 0) in
   let _z4 = wr_u64_le(b, 8480, 0) in
   let _wr = write_rt_rel(b + 9728 + ((_z0 + _z1 + _z2 + _z3 + _z4) & 0)) in
-  let jl = join_into(b + 8704, root, b + 9728 + (_wr & 0)) in
+  let jl = w21_a0ab8f_join_into(b + 8704, root, b + 9728 + (_wr & 0)) in
   jl < 0 ? sys_exit(1) :
   let _m = check_all_rt_mods(b + (jl & 0)) in
   let _s = verify_sums(b + (_m & 0)) in
@@ -380,7 +380,7 @@ fn run_root(b:int, root:int) -> int =
   sys_exit((_fl_all >= 0 && ok == 1) ? 0 : (_fl_all >= 0 ? 1 : 1));
 
 effect(openat, read, write, close, mmap, exit_group)
-fn do_check_elf(b:int, path:int) -> int =
+fn w21_a0ab8f_do_check_elf(b:int, path:int) -> int =
   let ok = check_elf64_path(b, path) in
   let w = ok == 1
     ? sys_write(1, "{\"ok\":true,\"zeroDep\":true}\n", 27)
@@ -388,24 +388,24 @@ fn do_check_elf(b:int, path:int) -> int =
   sys_exit((ok == 1 && w > 0) ? 0 : 1);
 
 effect(openat, read, write, close, mmap, exit_group)
-fn do_sha256(b:int, path:int) -> int =
-  let rc = hash_file_path(b, path) in
+fn w21_a0ab8f_do_sha256(b:int, path:int) -> int =
+  let rc = w21_a0ab8f_hash_file_path(b, path) in
   rc != 0 ? sys_exit(1) :
   let _w0 = sys_write(1, b + 240, 64) in
   let _w1 = sys_write(1, "\n", 1) in
   sys_exit((_w0 == 64 && _w1 == 1) ? 0 : 1);
 
-fn eq_root_flag(a:int) -> int =
+fn w21_a0ab8f_eq_root_flag(a:int) -> int =
   (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 114 &&
    buf_byte(a, 3) == 111 && buf_byte(a, 4) == 111 && buf_byte(a, 5) == 116 &&
    buf_byte(a, 6) == 0) ? 1 : 0;
 
-fn eq_sha_flag(a:int) -> int =
+fn w21_a0ab8f_eq_sha_flag(a:int) -> int =
   (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 115 &&
    buf_byte(a, 3) == 104 && buf_byte(a, 4) == 97 && buf_byte(a, 5) == 50 &&
    buf_byte(a, 6) == 53 && buf_byte(a, 7) == 54 && buf_byte(a, 8) == 0) ? 1 : 0;
 
-fn eq_elf_flag(a:int) -> int =
+fn w21_a0ab8f_eq_elf_flag(a:int) -> int =
   (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 99 &&
    buf_byte(a, 3) == 104 && buf_byte(a, 4) == 101 && buf_byte(a, 5) == 99 &&
    buf_byte(a, 6) == 107 && buf_byte(a, 7) == 45 && buf_byte(a, 8) == 101 &&
@@ -413,7 +413,7 @@ fn eq_elf_flag(a:int) -> int =
    buf_byte(a, 12) == 52 && buf_byte(a, 13) == 0) ? 1 : 0;
 
 effect(openat, getdents64, read, write, close, mmap, exit_group)
-fn bad_args(x:int) -> int =
+fn w21_a0ab8f_bad_args(x:int) -> int =
   let w = sys_write(2, "{\"ok\":false,\"error\":\"bad args\"}\n", 32) in
   sys_exit((w >= 0 && x >= 0) ? 2 : 2);
 
@@ -424,12 +424,12 @@ fn main(x:int) -> int =
   let argc = cli_argc() in
   argc == 1 ?
     (let _d0 = buf_set_byte(b + 9728, 0, 46) in let _d1 = buf_set_byte(b + 9728, 1, 0) in
-     run_root(b, b + 9728 + ((_d0 + _d1) & 0))) :
+     w21_a0ab8f_run_root(b, b + 9728 + ((_d0 + _d1) & 0))) :
   argc == 3 ?
     (let a1 = cli_argv_ptr(1) in
      let a2 = cli_argv_ptr(2) in
-     eq_root_flag(a1) == 1 ? run_root(b, a2) :
-     eq_sha_flag(a1) == 1 ? do_sha256(b, a2) :
-     eq_elf_flag(a1) == 1 ? do_check_elf(b, a2) :
-     bad_args(x)) :
-  bad_args(x);
+     w21_a0ab8f_eq_root_flag(a1) == 1 ? w21_a0ab8f_run_root(b, a2) :
+     w21_a0ab8f_eq_sha_flag(a1) == 1 ? w21_a0ab8f_do_sha256(b, a2) :
+     w21_a0ab8f_eq_elf_flag(a1) == 1 ? w21_a0ab8f_do_check_elf(b, a2) :
+     w21_a0ab8f_bad_args(x)) :
+  w21_a0ab8f_bad_args(x);

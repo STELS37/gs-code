@@ -6,65 +6,65 @@ import "std/slice.gs"
 // Memory: 16 MB anonymous mmap arena (0 libc, 0 malloc, 0 /tmp).
 
 // --- Low-level byte & integer helpers (uses builtin buf_byte / buf_set_byte) ---
-fn rd_u16(b:int, off:int) -> int =
+fn w21_619967_rd_u16(b:int, off:int) -> int =
   buf_byte(b, off) + buf_byte(b, off + 1) * 256;
 
-fn wr_u16(b:int, off:int, v:int) -> int =
+fn w21_619967_wr_u16(b:int, off:int, v:int) -> int =
   let r0 = buf_set_byte(b, off, v % 256) in
   let r1 = buf_set_byte(b, off + 1, (v / 256) % 256) in
   r0 + r1;
 
-fn rd_u32(b:int, off:int) -> int =
+fn w21_619967_rd_u32(b:int, off:int) -> int =
   buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
 
 fn rd_i32(b:int, off:int) -> int =
-  let u = rd_u32(b, off) in
+  let u = w21_619967_rd_u32(b, off) in
   u >= 2147483648 ? (u - 4294967296) : u;
 
-fn wr_u32(b:int, off:int, v:int) -> int =
+fn w21_619967_wr_u32(b:int, off:int, v:int) -> int =
   let r0 = buf_set_byte(b, off, v & 255) in
   let r1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
   let r2 = buf_set_byte(b, off + 2, (v >> 16) & 255) in
   let r3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
   r0 + r1 + r2 + r3;
 
-fn rd_u64(b:int, off:int) -> int =
-  rd_u32(b, off) + rd_u32(b, off + 4) * 4294967296;
+fn w21_619967_rd_u64(b:int, off:int) -> int =
+  w21_619967_rd_u32(b, off) + w21_619967_rd_u32(b, off + 4) * 4294967296;
 
-fn wr_u64(b:int, off:int, v:int) -> int =
+fn w21_619967_wr_u64(b:int, off:int, v:int) -> int =
   let lo = v % 4294967296 in
   let hi = (v / 4294967296) % 4294967296 in
-  wr_u32(b, off, lo) + wr_u32(b, off + 4, hi);
+  w21_619967_wr_u32(b, off, lo) + w21_619967_wr_u32(b, off + 4, hi);
 
-fn copy_bb_step(acc:int, i:int, b:int) -> int =
-  let d = rd_u32(b, 180) in
-  let s = rd_u32(b, 184) in
+fn w21_619967_copy_bb_step(acc:int, i:int, b:int) -> int =
+  let d = w21_619967_rd_u32(b, 180) in
+  let s = w21_619967_rd_u32(b, 184) in
   acc + buf_set_byte(b, d + i, buf_byte(b, s + i));
 
-fn copy_bb(b:int, dst:int, src:int, len:int) -> int =
+fn w21_619967_copy_bb(b:int, dst:int, src:int, len:int) -> int =
   len <= 0 ? 0 :
-  let u0 = wr_u32(b, 180, dst) in
-  let u1 = wr_u32(b, 184, src) in
-  iterate(copy_bb_step, len + (u0 + u1) * 0, 0, b);
+  let u0 = w21_619967_wr_u32(b, 180, dst) in
+  let u1 = w21_619967_wr_u32(b, 184, src) in
+  iterate(w21_619967_copy_bb_step, len + (u0 + u1) * 0, 0, b);
 
-fn copy_ptr_step(acc:int, i:int, b:int) -> int =
-  let d = rd_u32(b, 180) in
-  let p = rd_u64(b, 1040) in
+fn w21_619967_copy_ptr_step(acc:int, i:int, b:int) -> int =
+  let d = w21_619967_rd_u32(b, 180) in
+  let p = w21_619967_rd_u64(b, 1040) in
   let c = buf_byte(p, i) in
   acc + buf_set_byte(b, d + i, c);
 
 fn copy_ptr(b:int, dst:int, ptr:int, len:int) -> int =
   len <= 0 ? 0 :
-  let u0 = wr_u32(b, 180, dst) in
-  let u1 = wr_u64(b, 1040, ptr) in
-  iterate(copy_ptr_step, len + (u0 + u1) * 0, 0, b);
+  let u0 = w21_619967_wr_u32(b, 180, dst) in
+  let u1 = w21_619967_wr_u64(b, 1040, ptr) in
+  iterate(w21_619967_copy_ptr_step, len + (u0 + u1) * 0, 0, b);
 
 
 
 fn is_ws(c:int) -> int = (c == 32 || c == 9 || c == 13 || c == 10) ? 1 : 0;
 fn is_alpha(c:int) -> int = ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95) ? 1 : 0;
 fn is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
-fn is_ident(c:int) -> int = (is_alpha(c) == 1 || is_digit(c) == 1) ? 1 : 0;
+fn w21_619967_is_ident(c:int) -> int = (is_alpha(c) == 1 || is_digit(c) == 1) ? 1 : 0;
 
 // --- Output helpers ---
 effect(write)
@@ -72,11 +72,11 @@ fn wr_slice(fd:int, b:int, off:int, len:int) -> int =
   len <= 0 ? 0 : sys_write(fd, b + off, len);
 
 effect(mmap) fn i64_digits_step(acc:int, i:int, b:int) -> int =
-  let v = rd_u64(b, 1048) in
+  let v = w21_619967_rd_u64(b, 1048) in
   v == 0 ? acc :
   let d = v % 10 in
   let q = v / 10 in
-  let u0 = wr_u64(b, 1048, q) in
+  let u0 = w21_619967_wr_u64(b, 1048, q) in
   let u1 = buf_set_byte(b, 1024 + (23 - i), 48 + d) in
   acc + 1 + (u0 + u1) * 0;
 
@@ -85,7 +85,7 @@ fn wr_int(fd:int, b:int, val:int) -> int =
   val == 0 ? sys_write(fd, "0", 1) :
   let neg = val < 0 ? 1 : 0 in
   let mag = neg == 1 ? (0 - val) : val in
-  let u0 = wr_u64(b, 1048, mag) in
+  let u0 = w21_619967_wr_u64(b, 1048, mag) in
   let n = iterate(i64_digits_step, 24 + u0 * 0, 0, b) in
   let w0 = neg == 1 ? sys_write(fd, "-", 1) : 0 in
   let w1 = sys_write(fd, b + 1024 + (24 - n), n) in
@@ -93,30 +93,30 @@ fn wr_int(fd:int, b:int, val:int) -> int =
 
 // Append decimal int to buffer @ out_pos (stored at 68)
 fn buf_app_byte(b:int, cur_slot:int, ch:int) -> int =
-  let p = rd_u32(b, cur_slot) in
+  let p = w21_619967_rd_u32(b, cur_slot) in
   let r0 = buf_set_byte(b, p, ch) in
-  let r1 = wr_u32(b, cur_slot, p + 1 + r0 * 0) in
+  let r1 = w21_619967_wr_u32(b, cur_slot, p + 1 + r0 * 0) in
   p + 1 + r1 * 0;
 
 fn buf_app_slice(b:int, cur_slot:int, src:int, len:int) -> int =
-  len <= 0 ? rd_u32(b, cur_slot) :
-  let p = rd_u32(b, cur_slot) in
-  let c = copy_bb(b, p, src, len) in
-  let u = wr_u32(b, cur_slot, p + len + c * 0) in
+  len <= 0 ? w21_619967_rd_u32(b, cur_slot) :
+  let p = w21_619967_rd_u32(b, cur_slot) in
+  let c = w21_619967_copy_bb(b, p, src, len) in
+  let u = w21_619967_wr_u32(b, cur_slot, p + len + c * 0) in
   p + len + u * 0;
 
 fn buf_app_ptr(b:int, cur_slot:int, ptr:int, len:int) -> int =
-  len <= 0 ? rd_u32(b, cur_slot) :
-  let p = rd_u32(b, cur_slot) in
+  len <= 0 ? w21_619967_rd_u32(b, cur_slot) :
+  let p = w21_619967_rd_u32(b, cur_slot) in
   let c = copy_ptr(b, p, ptr, len) in
-  let u = wr_u32(b, cur_slot, p + len + c * 0) in
+  let u = w21_619967_wr_u32(b, cur_slot, p + len + c * 0) in
   p + len + u * 0;
 
 fn buf_app_int(b:int, cur_slot:int, val:int) -> int =
   val == 0 ? buf_app_byte(b, cur_slot, 48) :
   let neg = val < 0 ? 1 : 0 in
   let mag = neg == 1 ? (0 - val) : val in
-  let u0 = wr_u64(b, 1048, mag) in
+  let u0 = w21_619967_wr_u64(b, 1048, mag) in
   let n = iterate(i64_digits_step, 24 + u0 * 0, 0, b) in
   let w0 = neg == 1 ? buf_app_byte(b, cur_slot, 45) : 0 in
   let w1 = buf_app_slice(b, cur_slot, 1024 + (24 - n), n) in
@@ -635,96 +635,96 @@ fn die_s35(b:int, s_off:int, s_len:int) -> int =
 // --- String compare helpers ---
 effect(mmap) fn eq_bb_step(acc:int, i:int, b:int) -> int =
   acc == 0 ? 0 :
-  let a = rd_u32(b, 172) in
-  let c = rd_u32(b, 176) in
+  let a = w21_619967_rd_u32(b, 172) in
+  let c = w21_619967_rd_u32(b, 176) in
   buf_byte(b, a + i) == buf_byte(b, c + i) ? 1 : 0;
 
-fn eq_bb(b:int, a:int, al:int, c:int, cl:int) -> int =
+fn w21_619967_eq_bb(b:int, a:int, al:int, c:int, cl:int) -> int =
   al != cl ? 0 :
   al == 0 ? 1 :
-  let u0 = wr_u32(b, 172, a) in
-  let u1 = wr_u32(b, 176, c) in
+  let u0 = w21_619967_wr_u32(b, 172, a) in
+  let u1 = w21_619967_wr_u32(b, 176, c) in
   iterate(eq_bb_step, al + (u0 + u1) * 0, 1, b);
 
 fn eq_lit_step(acc:int, i:int, b:int) -> int =
   acc == 0 ? 0 :
-  let a = rd_u32(b, 172) in
-  let p = rd_u64(b, 1040) in
+  let a = w21_619967_rd_u32(b, 172) in
+  let p = w21_619967_rd_u64(b, 1040) in
   let c = buf_byte(p, i) in
   buf_byte(b, a + i) == c ? 1 : 0;
 
 fn eq_lit(b:int, a:int, al:int, lit:int, ll:int) -> int =
   al != ll ? 0 :
-  let u0 = wr_u32(b, 172, a) in
-  let u1 = wr_u64(b, 1040, lit) in
+  let u0 = w21_619967_wr_u32(b, 172, a) in
+  let u1 = w21_619967_wr_u64(b, 1040, lit) in
   iterate(eq_lit_step, ll + (u0 + u1) * 0, 1, b);
 
 fn starts_lit(b:int, a:int, al:int, lit:int, ll:int) -> int =
   al < ll ? 0 : eq_lit(b, a, ll, lit, ll);
 
-fn find_char_step(acc:int, i:int, b:int) -> int =
+fn w21_619967_find_char_step(acc:int, i:int, b:int) -> int =
   acc >= 0 ? acc :
-  let s = rd_u32(b, 172) in
-  let ch = rd_u32(b, 176) in
+  let s = w21_619967_rd_u32(b, 172) in
+  let ch = w21_619967_rd_u32(b, 176) in
   buf_byte(b, s + i) == ch ? i : -1;
 
-fn find_char(b:int, off:int, len:int, ch:int) -> int =
+fn w21_619967_find_char(b:int, off:int, len:int, ch:int) -> int =
   len <= 0 ? -1 :
-  let u0 = wr_u32(b, 172, off) in
-  let u1 = wr_u32(b, 176, ch) in
-  iterate(find_char_step, len + (u0 + u1) * 0, -1, b);
+  let u0 = w21_619967_wr_u32(b, 172, off) in
+  let u1 = w21_619967_wr_u32(b, 176, ch) in
+  iterate(w21_619967_find_char_step, len + (u0 + u1) * 0, -1, b);
 
 fn find_two_step(acc:int, i:int, b:int) -> int =
   acc >= 0 ? acc :
-  let s = rd_u32(b, 172) in
-  let c1 = rd_u32(b, 176) in
-  let c2 = rd_u32(b, 188) in
+  let s = w21_619967_rd_u32(b, 172) in
+  let c1 = w21_619967_rd_u32(b, 176) in
+  let c2 = w21_619967_rd_u32(b, 188) in
   (buf_byte(b, s + i) == c1 && buf_byte(b, s + i + 1) == c2) ? i : -1;
 
 fn find_two(b:int, off:int, len:int, c1:int, c2:int) -> int =
   len < 2 ? -1 :
-  let u0 = wr_u32(b, 172, off) in
-  let u1 = wr_u32(b, 176, c1) in
-  let u2 = wr_u32(b, 188, c2) in
+  let u0 = w21_619967_wr_u32(b, 172, off) in
+  let u1 = w21_619967_wr_u32(b, 176, c1) in
+  let u2 = w21_619967_wr_u32(b, 188, c2) in
   iterate(find_two_step, (len - 1) + (u0 + u1 + u2) * 0, -1, b);
 
-fn trim_l_step(acc:int, i:int, b:int) -> int =
+fn w21_619967_trim_l_step(acc:int, i:int, b:int) -> int =
   acc >= 0 ? acc :
-  let s = rd_u32(b, 172) in
+  let s = w21_619967_rd_u32(b, 172) in
   is_ws(buf_byte(b, s + i)) == 0 ? i : -1;
 
 fn trim_l(b:int, off:int, len:int) -> int =
   len <= 0 ? 0 :
-  let u = wr_u32(b, 172, off) in
-  let r = iterate(trim_l_step, len + u * 0, -1, b) in
+  let u = w21_619967_wr_u32(b, 172, off) in
+  let r = iterate(w21_619967_trim_l_step, len + u * 0, -1, b) in
   r < 0 ? len : r;
 
-fn trim_r_step(acc:int, i:int, b:int) -> int =
+fn w21_619967_trim_r_step(acc:int, i:int, b:int) -> int =
   acc >= 0 ? acc :
-  let e = rd_u32(b, 172) in
+  let e = w21_619967_rd_u32(b, 172) in
   is_ws(buf_byte(b, e - 1 - i)) == 0 ? (e - i) : -1;
 
 fn trim_r(b:int, off:int, len:int) -> int =
   len <= 0 ? off :
-  let u = wr_u32(b, 172, off + len) in
-  let r = iterate(trim_r_step, len + u * 0, -1, b) in
+  let u = w21_619967_wr_u32(b, 172, off + len) in
+  let r = iterate(w21_619967_trim_r_step, len + u * 0, -1, b) in
   r < 0 ? off : r;
 
 fn is_valid_ident_step(acc:int, i:int, b:int) -> int =
   acc == 0 ? 0 :
-  let s = rd_u32(b, 172) in
+  let s = w21_619967_rd_u32(b, 172) in
   let c = buf_byte(b, s + i) in
-  is_ident(c) == 1 ? 1 : 0;
+  w21_619967_is_ident(c) == 1 ? 1 : 0;
 
 fn is_valid_ident(b:int, off:int, len:int) -> int =
   len <= 0 ? 0 :
   is_alpha(buf_byte(b, off)) == 0 ? 0 :
-  let u = wr_u32(b, 172, off) in
+  let u = w21_619967_wr_u32(b, 172, off) in
   iterate(is_valid_ident_step, len + u * 0, 1, b);
 
 fn is_int_lit_step(acc:int, i:int, b:int) -> int =
   acc == 0 ? 0 :
-  let s = rd_u32(b, 172) in
+  let s = w21_619967_rd_u32(b, 172) in
   is_digit(buf_byte(b, s + i)) == 1 ? 1 : 0;
 
 fn is_int_lit(b:int, off:int, len:int) -> int =
@@ -733,27 +733,27 @@ fn is_int_lit(b:int, off:int, len:int) -> int =
   let st = off + neg in
   let sl = len - neg in
   sl <= 0 ? 0 :
-  let u = wr_u32(b, 172, st) in
+  let u = w21_619967_wr_u32(b, 172, st) in
   iterate(is_int_lit_step, sl + u * 0, 1, b);
 
-fn parse_int_step(acc:int, i:int, b:int) -> int =
-  let s = rd_u32(b, 172) in
+fn w21_619967_parse_int_step(acc:int, i:int, b:int) -> int =
+  let s = w21_619967_rd_u32(b, 172) in
   acc * 10 + (buf_byte(b, s + i) - 48);
 
 fn parse_int(b:int, off:int, len:int) -> int =
   let neg = buf_byte(b, off) == 45 ? 1 : 0 in
   let st = off + neg in
   let sl = len - neg in
-  let u = wr_u32(b, 172, st) in
-  let m = iterate(parse_int_step, sl + u * 0, 0, b) in
+  let u = w21_619967_wr_u32(b, 172, st) in
+  let m = iterate(w21_619967_parse_int_step, sl + u * 0, 0, b) in
   neg == 1 ? (0 - m) : m;
 
 fn str_intern(b:int, src:int, len:int) -> int =
-  let pos = rd_u32(b, 64) in
+  let pos = w21_619967_rd_u32(b, 64) in
   let dst = 262144 + pos in
-  let c = copy_bb(b, dst, src, len) in
+  let c = w21_619967_copy_bb(b, dst, src, len) in
   let z = buf_set_byte(b, dst + len, 0) in
-  let u = wr_u32(b, 64, pos + len + 1 + (c + z) * 0) in
+  let u = w21_619967_wr_u32(b, 64, pos + len + 1 + (c + z) * 0) in
   dst + u * 0;
 
 
@@ -773,181 +773,181 @@ fn fn_addr(i:int) -> int = 81920 + i * 24;
 fn find_enum_step(acc:int, i:int, b:int) -> int =
   acc >= 0 ? acc :
   let a = enum_addr(i) in
-  eq_bb(b, rd_u32(b, a), rd_u32(b, a + 4), rd_u32(b, 216), rd_u32(b, 220)) == 1 ? i : -1;
+  w21_619967_eq_bb(b, w21_619967_rd_u32(b, a), w21_619967_rd_u32(b, a + 4), w21_619967_rd_u32(b, 216), w21_619967_rd_u32(b, 220)) == 1 ? i : -1;
 
 fn find_enum(b:int, off:int, len:int) -> int =
-  let u0 = wr_u32(b, 216, off) in
-  let u1 = wr_u32(b, 220, len) in
-  iterate(find_enum_step, rd_u32(b, 16) + (u0 + u1) * 0, -1, b);
+  let u0 = w21_619967_wr_u32(b, 216, off) in
+  let u1 = w21_619967_wr_u32(b, 220, len) in
+  iterate(find_enum_step, w21_619967_rd_u32(b, 16) + (u0 + u1) * 0, -1, b);
 
 fn find_evar_step(acc:int, i:int, b:int) -> int =
   acc >= 0 ? acc :
   let a = evar_addr(i) in
-  rd_u32(b, a) != rd_u32(b, 164) ? -1 :
-  eq_bb(b, rd_u32(b, a + 4), rd_u32(b, a + 8), rd_u32(b, 216), rd_u32(b, 220)) == 1 ? i : -1;
+  w21_619967_rd_u32(b, a) != w21_619967_rd_u32(b, 164) ? -1 :
+  w21_619967_eq_bb(b, w21_619967_rd_u32(b, a + 4), w21_619967_rd_u32(b, a + 8), w21_619967_rd_u32(b, 216), w21_619967_rd_u32(b, 220)) == 1 ? i : -1;
 
 fn find_evar(b:int, ei:int, off:int, len:int) -> int =
-  let u0 = wr_u32(b, 164, ei) in
-  let u1 = wr_u32(b, 216, off) in
-  let u2 = wr_u32(b, 220, len) in
-  iterate(find_evar_step, rd_u32(b, 36) + (u0 + u1 + u2) * 0, -1, b);
+  let u0 = w21_619967_wr_u32(b, 164, ei) in
+  let u1 = w21_619967_wr_u32(b, 216, off) in
+  let u2 = w21_619967_wr_u32(b, 220, len) in
+  iterate(find_evar_step, w21_619967_rd_u32(b, 36) + (u0 + u1 + u2) * 0, -1, b);
 
 fn find_mach_step(acc:int, i:int, b:int) -> int =
   acc >= 0 ? acc :
   let a = mach_addr(i) in
-  eq_bb(b, rd_u32(b, a), rd_u32(b, a + 4), rd_u32(b, 216), rd_u32(b, 220)) == 1 ? i : -1;
+  w21_619967_eq_bb(b, w21_619967_rd_u32(b, a), w21_619967_rd_u32(b, a + 4), w21_619967_rd_u32(b, 216), w21_619967_rd_u32(b, 220)) == 1 ? i : -1;
 
 fn find_mach(b:int, off:int, len:int) -> int =
-  let u0 = wr_u32(b, 216, off) in
-  let u1 = wr_u32(b, 220, len) in
-  iterate(find_mach_step, rd_u32(b, 20) + (u0 + u1) * 0, -1, b);
+  let u0 = w21_619967_wr_u32(b, 216, off) in
+  let u1 = w21_619967_wr_u32(b, 220, len) in
+  iterate(find_mach_step, w21_619967_rd_u32(b, 20) + (u0 + u1) * 0, -1, b);
 
 fn find_mstate_step(acc:int, i:int, b:int) -> int =
   acc >= 0 ? acc :
   let a = mstate_addr(i) in
-  rd_u32(b, a) != rd_u32(b, 164) ? -1 :
-  eq_bb(b, rd_u32(b, a + 4), rd_u32(b, a + 8), rd_u32(b, 216), rd_u32(b, 220)) == 1 ? i : -1;
+  w21_619967_rd_u32(b, a) != w21_619967_rd_u32(b, 164) ? -1 :
+  w21_619967_eq_bb(b, w21_619967_rd_u32(b, a + 4), w21_619967_rd_u32(b, a + 8), w21_619967_rd_u32(b, 216), w21_619967_rd_u32(b, 220)) == 1 ? i : -1;
 
 fn find_mstate(b:int, mi:int, off:int, len:int) -> int =
-  let u0 = wr_u32(b, 164, mi) in
-  let u1 = wr_u32(b, 216, off) in
-  let u2 = wr_u32(b, 220, len) in
-  iterate(find_mstate_step, rd_u32(b, 40) + (u0 + u1 + u2) * 0, -1, b);
+  let u0 = w21_619967_wr_u32(b, 164, mi) in
+  let u1 = w21_619967_wr_u32(b, 216, off) in
+  let u2 = w21_619967_wr_u32(b, 220, len) in
+  iterate(find_mstate_step, w21_619967_rd_u32(b, 40) + (u0 + u1 + u2) * 0, -1, b);
 
 fn find_tnode_step(acc:int, i:int, b:int) -> int =
   acc >= 0 ? acc :
   let a = tnode_addr(i) in
-  eq_bb(b, rd_u32(b, a), rd_u32(b, a + 4), rd_u32(b, 216), rd_u32(b, 220)) == 1 ? i : -1;
+  w21_619967_eq_bb(b, w21_619967_rd_u32(b, a), w21_619967_rd_u32(b, a + 4), w21_619967_rd_u32(b, 216), w21_619967_rd_u32(b, 220)) == 1 ? i : -1;
 
 fn find_tnode(b:int, off:int, len:int) -> int =
-  let u0 = wr_u32(b, 216, off) in
-  let u1 = wr_u32(b, 220, len) in
-  iterate(find_tnode_step, rd_u32(b, 48) + (u0 + u1) * 0, -1, b);
+  let u0 = w21_619967_wr_u32(b, 216, off) in
+  let u1 = w21_619967_wr_u32(b, 220, len) in
+  iterate(find_tnode_step, w21_619967_rd_u32(b, 48) + (u0 + u1) * 0, -1, b);
 
 fn has_tedge_step(acc:int, i:int, b:int) -> int =
   acc == 1 ? 1 :
   let a = tedge_addr(i) in
-  (eq_bb(b, rd_u32(b, a), rd_u32(b, a + 4), rd_u32(b, 216), rd_u32(b, 220)) == 1 &&
-   eq_bb(b, rd_u32(b, a + 8), rd_u32(b, a + 12), rd_u32(b, 164), rd_u32(b, 168)) == 1) ? 1 : 0;
+  (w21_619967_eq_bb(b, w21_619967_rd_u32(b, a), w21_619967_rd_u32(b, a + 4), w21_619967_rd_u32(b, 216), w21_619967_rd_u32(b, 220)) == 1 &&
+   w21_619967_eq_bb(b, w21_619967_rd_u32(b, a + 8), w21_619967_rd_u32(b, a + 12), w21_619967_rd_u32(b, 164), w21_619967_rd_u32(b, 168)) == 1) ? 1 : 0;
 
 fn has_tedge(b:int, lo:int, ll:int, ro:int, rl:int) -> int =
-  let u0 = wr_u32(b, 216, lo) in
-  let u1 = wr_u32(b, 220, ll) in
-  let u2 = wr_u32(b, 164, ro) in
-  let u3 = wr_u32(b, 168, rl) in
-  iterate(has_tedge_step, rd_u32(b, 52) + (u0 + u1 + u2 + u3) * 0, 0, b);
+  let u0 = w21_619967_wr_u32(b, 216, lo) in
+  let u1 = w21_619967_wr_u32(b, 220, ll) in
+  let u2 = w21_619967_wr_u32(b, 164, ro) in
+  let u3 = w21_619967_wr_u32(b, 168, rl) in
+  iterate(has_tedge_step, w21_619967_rd_u32(b, 52) + (u0 + u1 + u2 + u3) * 0, 0, b);
 
 fn has_tforb_step(acc:int, i:int, b:int) -> int =
   acc == 1 ? 1 :
   let a = tforb_addr(i) in
-  (eq_bb(b, rd_u32(b, a), rd_u32(b, a + 4), rd_u32(b, 216), rd_u32(b, 220)) == 1 &&
-   eq_bb(b, rd_u32(b, a + 8), rd_u32(b, a + 12), rd_u32(b, 164), rd_u32(b, 168)) == 1) ? 1 : 0;
+  (w21_619967_eq_bb(b, w21_619967_rd_u32(b, a), w21_619967_rd_u32(b, a + 4), w21_619967_rd_u32(b, 216), w21_619967_rd_u32(b, 220)) == 1 &&
+   w21_619967_eq_bb(b, w21_619967_rd_u32(b, a + 8), w21_619967_rd_u32(b, a + 12), w21_619967_rd_u32(b, 164), w21_619967_rd_u32(b, 168)) == 1) ? 1 : 0;
 
 fn has_tforb(b:int, lo:int, ll:int, ro:int, rl:int) -> int =
-  let u0 = wr_u32(b, 216, lo) in
-  let u1 = wr_u32(b, 220, ll) in
-  let u2 = wr_u32(b, 164, ro) in
-  let u3 = wr_u32(b, 168, rl) in
-  iterate(has_tforb_step, rd_u32(b, 56) + (u0 + u1 + u2 + u3) * 0, 0, b);
+  let u0 = w21_619967_wr_u32(b, 216, lo) in
+  let u1 = w21_619967_wr_u32(b, 220, ll) in
+  let u2 = w21_619967_wr_u32(b, 164, ro) in
+  let u3 = w21_619967_wr_u32(b, 168, rl) in
+  iterate(has_tforb_step, w21_619967_rd_u32(b, 56) + (u0 + u1 + u2 + u3) * 0, 0, b);
 
-fn find_fn_step(acc:int, i:int, b:int) -> int =
+fn w21_619967_find_fn_step(acc:int, i:int, b:int) -> int =
   acc >= 0 ? acc :
   let a = fn_addr(i) in
-  let fl = rd_u32(b, a + 4) in
-  let ql = rd_u32(b, 220) in
+  let fl = w21_619967_rd_u32(b, a + 4) in
+  let ql = w21_619967_rd_u32(b, 220) in
   fl != ql ? -1 :
-  let fo = rd_u32(b, a) in
-  let qo = rd_u32(b, 216) in
+  let fo = w21_619967_rd_u32(b, a) in
+  let qo = w21_619967_rd_u32(b, 216) in
   (fl > 0 && buf_byte(b, fo) != buf_byte(b, qo)) ? -1 :
-  eq_bb(b, fo, fl, qo, ql) == 1 ? i : -1;
+  w21_619967_eq_bb(b, fo, fl, qo, ql) == 1 ? i : -1;
 
-fn find_fn(b:int, off:int, len:int) -> int =
-  let u0 = wr_u32(b, 216, off) in
-  let u1 = wr_u32(b, 220, len) in
-  iterate(find_fn_step, rd_u32(b, 60) + (u0 + u1) * 0, -1, b);
+fn w21_619967_find_fn(b:int, off:int, len:int) -> int =
+  let u0 = w21_619967_wr_u32(b, 216, off) in
+  let u1 = w21_619967_wr_u32(b, 220, len) in
+  iterate(w21_619967_find_fn_step, w21_619967_rd_u32(b, 60) + (u0 + u1) * 0, -1, b);
 
 // --- Add helpers ---
 fn add_enum(b:int, off:int, len:int) -> int =
-  let idx = rd_u32(b, 16) in
+  let idx = w21_619967_rd_u32(b, 16) in
   let io = str_intern(b, off, len) in
   let a = enum_addr(idx) in
-  let r0 = wr_u32(b, a, io) in
-  let r1 = wr_u32(b, a + 4, len) in
-  let r2 = wr_u32(b, a + 8, 0) in
-  let r3 = wr_u32(b, a + 12, 0) in
-  let r4 = wr_u32(b, 16, idx + 1) in
+  let r0 = w21_619967_wr_u32(b, a, io) in
+  let r1 = w21_619967_wr_u32(b, a + 4, len) in
+  let r2 = w21_619967_wr_u32(b, a + 8, 0) in
+  let r3 = w21_619967_wr_u32(b, a + 12, 0) in
+  let r4 = w21_619967_wr_u32(b, 16, idx + 1) in
   idx + (r0 + r1 + r2 + r3 + r4) * 0;
 
 effect(write, exit_group, mmap)
 fn add_evar(b:int, ei:int, off:int, len:int, val:int) -> int =
   let dup = find_evar(b, ei, off, len) in
   dup >= 0 ? die_s0(b, off, len) :
-  let vi = rd_u32(b, 36) in
+  let vi = w21_619967_rd_u32(b, 36) in
   let io = str_intern(b, off, len) in
   let a = evar_addr(vi) in
-  let r0 = wr_u32(b, a, ei) in
-  let r1 = wr_u32(b, a + 4, io) in
-  let r2 = wr_u32(b, a + 8, len) in
-  let r3 = wr_u32(b, a + 12, val) in
+  let r0 = w21_619967_wr_u32(b, a, ei) in
+  let r1 = w21_619967_wr_u32(b, a + 4, io) in
+  let r2 = w21_619967_wr_u32(b, a + 8, len) in
+  let r3 = w21_619967_wr_u32(b, a + 12, val) in
   let ea = enum_addr(ei) in
-  let r4 = wr_u32(b, ea + 12, rd_u32(b, ea + 12) + 1) in
-  let r5 = wr_u32(b, 36, vi + 1) in
+  let r4 = w21_619967_wr_u32(b, ea + 12, w21_619967_rd_u32(b, ea + 12) + 1) in
+  let r5 = w21_619967_wr_u32(b, 36, vi + 1) in
   vi + (r0 + r1 + r2 + r3 + r4 + r5) * 0;
 
 fn ensure_tnode(b:int, off:int, len:int) -> int =
   let f = find_tnode(b, off, len) in
   f >= 0 ? f :
-  let idx = rd_u32(b, 48) in
+  let idx = w21_619967_rd_u32(b, 48) in
   let io = str_intern(b, off, len) in
   let a = tnode_addr(idx) in
-  let r0 = wr_u32(b, a, io) in
-  let r1 = wr_u32(b, a + 4, len) in
-  let r2 = wr_u32(b, 48, idx + 1) in
+  let r0 = w21_619967_wr_u32(b, a, io) in
+  let r1 = w21_619967_wr_u32(b, a + 4, len) in
+  let r2 = w21_619967_wr_u32(b, 48, idx + 1) in
   idx + (r0 + r1 + r2) * 0;
 
 fn add_tedge(b:int, lo:int, ll:int, ro:int, rl:int) -> int =
   let n0 = ensure_tnode(b, lo, ll) in
   let n1 = ensure_tnode(b, ro, rl) in
   has_tedge(b, lo, ll, ro, rl) == 1 ? 0 :
-  let idx = rd_u32(b, 52) in
+  let idx = w21_619967_rd_u32(b, 52) in
   let lio = str_intern(b, lo, ll) in
   let rio = str_intern(b, ro, rl) in
   let a = tedge_addr(idx) in
-  let r0 = wr_u32(b, a, lio) in
-  let r1 = wr_u32(b, a + 4, ll) in
-  let r2 = wr_u32(b, a + 8, rio) in
-  let r3 = wr_u32(b, a + 12, rl) in
-  let r4 = wr_u32(b, 52, idx + 1) in
+  let r0 = w21_619967_wr_u32(b, a, lio) in
+  let r1 = w21_619967_wr_u32(b, a + 4, ll) in
+  let r2 = w21_619967_wr_u32(b, a + 8, rio) in
+  let r3 = w21_619967_wr_u32(b, a + 12, rl) in
+  let r4 = w21_619967_wr_u32(b, 52, idx + 1) in
   n0 + n1 + r0 + r1 + r2 + r3 + r4;
 
 fn add_tforb(b:int, lo:int, ll:int, ro:int, rl:int) -> int =
   has_tforb(b, lo, ll, ro, rl) == 1 ? 0 :
-  let idx = rd_u32(b, 56) in
+  let idx = w21_619967_rd_u32(b, 56) in
   let lio = str_intern(b, lo, ll) in
   let rio = str_intern(b, ro, rl) in
   let a = tforb_addr(idx) in
-  let r0 = wr_u32(b, a, lio) in
-  let r1 = wr_u32(b, a + 4, ll) in
-  let r2 = wr_u32(b, a + 8, rio) in
-  let r3 = wr_u32(b, a + 12, rl) in
-  let r4 = wr_u32(b, 56, idx + 1) in
+  let r0 = w21_619967_wr_u32(b, a, lio) in
+  let r1 = w21_619967_wr_u32(b, a + 4, ll) in
+  let r2 = w21_619967_wr_u32(b, a + 8, rio) in
+  let r3 = w21_619967_wr_u32(b, a + 12, rl) in
+  let r4 = w21_619967_wr_u32(b, 56, idx + 1) in
   r0 + r1 + r2 + r3 + r4;
 
 fn add_fn_edge_dup_step(acc:int, i:int, b:int) -> int =
   acc == 1 ? 1 :
-  (rd_u16(b, 114688 + i * 2) == rd_u32(b, 164) && rd_u16(b, 147456 + i * 2) == rd_u32(b, 168)) ? 1 : 0;
+  (w21_619967_rd_u16(b, 114688 + i * 2) == w21_619967_rd_u32(b, 164) && w21_619967_rd_u16(b, 147456 + i * 2) == w21_619967_rd_u32(b, 168)) ? 1 : 0;
 
 fn add_fn_edge(b:int, u:int, v:int) -> int =
   u == v ? 0 :
-  let ec = rd_u32(b, 76) in
-  let s0 = wr_u32(b, 164, u) in
-  let s1 = wr_u32(b, 168, v) in
+  let ec = w21_619967_rd_u32(b, 76) in
+  let s0 = w21_619967_wr_u32(b, 164, u) in
+  let s1 = w21_619967_wr_u32(b, 168, v) in
   let dup = iterate(add_fn_edge_dup_step, ec + (s0 + s1) * 0, 0, b) in
   dup == 1 ? 0 :
   ec >= 16384 ? 0 :
-  let r0 = wr_u16(b, 114688 + ec * 2, u) in
-  let r1 = wr_u16(b, 147456 + ec * 2, v) in
-  let r2 = wr_u32(b, 76, ec + 1) in
+  let r0 = w21_619967_wr_u16(b, 114688 + ec * 2, u) in
+  let r1 = w21_619967_wr_u16(b, 147456 + ec * 2, v) in
+  let r2 = w21_619967_wr_u32(b, 76, ec + 1) in
   r0 + r1 + r2;
 
 // --- Block body parsers ---
@@ -958,7 +958,7 @@ fn parse_enum_item(b:int, ei:int, off:int, len:int) -> int =
   let e = trim_r(b, s, len - l0) in
   let l = e - s in
   l <= 0 ? 0 :
-  let eq = find_char(b, s, l, 61) in
+  let eq = w21_619967_find_char(b, s, l, 61) in
   let ea = enum_addr(ei) in
   eq >= 0 ? (
     let nl0 = trim_l(b, s, eq) in
@@ -975,22 +975,22 @@ fn parse_enum_item(b:int, ei:int, off:int, len:int) -> int =
     is_valid_ident(b, ns, nl) == 0 ? die_s2(b, ns, nl) :
     let val = parse_int(b, vs, vl) in
     let r0 = add_evar(b, ei, ns, nl, val) in
-    let r1 = wr_u32(b, ea + 8, val + 1) in
+    let r1 = w21_619967_wr_u32(b, ea + 8, val + 1) in
     r0 + r1
   ) : (
     is_valid_ident(b, s, l) == 0 ? die_s2(b, s, l) :
     let val = rd_i32(b, ea + 8) in
     let r0 = add_evar(b, ei, s, l, val) in
-    let r1 = wr_u32(b, ea + 8, val + 1) in
+    let r1 = w21_619967_wr_u32(b, ea + 8, val + 1) in
     r0 + r1
   );
 
 // Split on ',' or ';' iterating through body
 effect(write, exit_group, mmap)
 fn parse_enum_body_step(pos:int, i:int, b:int) -> int =
-  let base = rd_u32(b, 204) in
-  let blen = rd_u32(b, 208) in
-  let ei = rd_u32(b, 156) in
+  let base = w21_619967_rd_u32(b, 204) in
+  let blen = w21_619967_rd_u32(b, 208) in
+  let ei = w21_619967_rd_u32(b, 156) in
   i == blen ? (parse_enum_item(b, ei, base + pos, i - pos) * 0 + blen) :
   let c = buf_byte(b, base + i) in
   (c == 44 || c == 59) ? (let r = parse_enum_item(b, ei, base + pos, i - pos) in i + 1 + r * 0) : pos;
@@ -998,9 +998,9 @@ fn parse_enum_body_step(pos:int, i:int, b:int) -> int =
 effect(write, exit_group, mmap)
 fn parse_enum_body(b:int, ei:int, off:int, len:int) -> int =
   len <= 0 ? 0 :
-  let u0 = wr_u32(b, 204, off) in
-  let u1 = wr_u32(b, 208, len) in
-  let u2 = wr_u32(b, 156, ei) in
+  let u0 = w21_619967_wr_u32(b, 204, off) in
+  let u1 = w21_619967_wr_u32(b, 208, len) in
+  let u2 = w21_619967_wr_u32(b, 156, ei) in
   iterate(parse_enum_body_step, len + 1 + (u0 + u1 + u2) * 0, 0, b);
 
 // Machine state list parser (comma separated)
@@ -1014,20 +1014,20 @@ fn parse_mstate_item(b:int, mi:int, off:int, len:int) -> int =
   is_valid_ident(b, s, l) == 0 ? die_s3(b, s, l) :
   find_mstate(b, mi, s, l) >= 0 ? die_s4(b, s, l) :
   let ma = mach_addr(mi) in
-  let sid = rd_u32(b, ma + 16) in
-  let si = rd_u32(b, 40) in
+  let sid = w21_619967_rd_u32(b, ma + 16) in
+  let si = w21_619967_rd_u32(b, 40) in
   let io = str_intern(b, s, l) in
   let sa = mstate_addr(si) in
-  let r0 = wr_u32(b, sa, mi) in
-  let r1 = wr_u32(b, sa + 4, io) in
-  let r2 = wr_u32(b, sa + 8, l) in
-  let r3 = wr_u32(b, sa + 12, sid) in
-  let r4 = wr_u32(b, sa + 16, 0) in
-  let r5 = wr_u32(b, ma + 16, sid + 1) in
-  let r6 = wr_u32(b, 40, si + 1) in
+  let r0 = w21_619967_wr_u32(b, sa, mi) in
+  let r1 = w21_619967_wr_u32(b, sa + 4, io) in
+  let r2 = w21_619967_wr_u32(b, sa + 8, l) in
+  let r3 = w21_619967_wr_u32(b, sa + 12, sid) in
+  let r4 = w21_619967_wr_u32(b, sa + 16, 0) in
+  let r5 = w21_619967_wr_u32(b, ma + 16, sid + 1) in
+  let r6 = w21_619967_wr_u32(b, 40, si + 1) in
   // Also register as enum variant Name::State
-  let mno = rd_u32(b, ma) in
-  let mnl = rd_u32(b, ma + 4) in
+  let mno = w21_619967_rd_u32(b, ma) in
+  let mnl = w21_619967_rd_u32(b, ma + 4) in
   let ei0 = find_enum(b, mno, mnl) in
   let ei = ei0 >= 0 ? ei0 : add_enum(b, mno, mnl) in
   let r7 = add_evar(b, ei, s, l, sid) in
@@ -1040,14 +1040,14 @@ fn parse_mterm_item(b:int, mi:int, off:int, len:int) -> int =
   let l = e - s in
   l <= 0 ? 0 :
   let si = find_mstate(b, mi, s, l) in
-  si < 0 ? 0 : wr_u32(b, mstate_addr(si) + 16, 1);
+  si < 0 ? 0 : w21_619967_wr_u32(b, mstate_addr(si) + 16, 1);
 
 effect(write, exit_group, mmap)
 fn parse_mlist_step(pos:int, i:int, b:int) -> int =
-  let base = rd_u32(b, 300) in
-  let blen = rd_u32(b, 304) in
-  let mi = rd_u32(b, 156) in
-  let kind = rd_u32(b, 308) in
+  let base = w21_619967_rd_u32(b, 300) in
+  let blen = w21_619967_rd_u32(b, 304) in
+  let mi = w21_619967_rd_u32(b, 156) in
+  let kind = w21_619967_rd_u32(b, 308) in
   i == blen ? (
     (kind == 0 ? parse_mstate_item(b, mi, base + pos, i - pos) : parse_mterm_item(b, mi, base + pos, i - pos)) * 0 + blen
   ) :
@@ -1064,10 +1064,10 @@ fn parse_mach_stmt(b:int, mi:int, off:int, len:int) -> int =
   let l = e - s in
   l <= 0 ? 0 :
   (st_l7(b, s, l) == 1 || st_l8(b, s, l) == 1) ? (
-    let u0 = wr_u32(b, 300, s + 6) in
-    let u1 = wr_u32(b, 304, l - 6) in
-    let u2 = wr_u32(b, 156, mi) in
-    let u3 = wr_u32(b, 308, 0) in
+    let u0 = w21_619967_wr_u32(b, 300, s + 6) in
+    let u1 = w21_619967_wr_u32(b, 304, l - 6) in
+    let u2 = w21_619967_wr_u32(b, 156, mi) in
+    let u3 = w21_619967_wr_u32(b, 308, 0) in
     iterate(parse_mlist_step, (l - 6) + 1 + (u0 + u1 + u2 + u3) * 0, 0, b)
   ) :
   (st_l9(b, s, l) == 1 || st_l10(b, s, l) == 1) ? (
@@ -1078,13 +1078,13 @@ fn parse_mach_stmt(b:int, mi:int, off:int, len:int) -> int =
     let rl = re - rs in
     let io = str_intern(b, rs, rl) in
     let ma = mach_addr(mi) in
-    wr_u32(b, ma + 8, io) + wr_u32(b, ma + 12, rl)
+    w21_619967_wr_u32(b, ma + 8, io) + w21_619967_wr_u32(b, ma + 12, rl)
   ) :
   (st_l11(b, s, l) == 1 || st_l12(b, s, l) == 1) ? (
-    let u0 = wr_u32(b, 300, s + 9) in
-    let u1 = wr_u32(b, 304, l - 9) in
-    let u2 = wr_u32(b, 156, mi) in
-    let u3 = wr_u32(b, 308, 1) in
+    let u0 = w21_619967_wr_u32(b, 300, s + 9) in
+    let u1 = w21_619967_wr_u32(b, 304, l - 9) in
+    let u2 = w21_619967_wr_u32(b, 156, mi) in
+    let u3 = w21_619967_wr_u32(b, 308, 1) in
     iterate(parse_mlist_step, (l - 9) + 1 + (u0 + u1 + u2 + u3) * 0, 0, b)
   ) :
   (st_l13(b, s, l) == 1 || st_l14(b, s, l) == 1) ? (
@@ -1103,35 +1103,35 @@ fn parse_mach_stmt(b:int, mi:int, off:int, len:int) -> int =
     let rs = rbase + rl1 in
     let re = trim_r(b, rs, rcut - rl1) in
     let rl = re - rs in
-    let ti = rd_u32(b, 44) in
+    let ti = w21_619967_rd_u32(b, 44) in
     let lio = str_intern(b, ls, ll) in
     let rio = str_intern(b, rs, rl) in
     let ta = mtrans_addr(ti) in
-    let r0 = wr_u32(b, ta, mi) in
-    let r1 = wr_u32(b, ta + 4, lio) in
-    let r2 = wr_u32(b, ta + 8, ll) in
-    let r3 = wr_u32(b, ta + 12, rio) in
-    let r4 = wr_u32(b, ta + 16, rl) in
+    let r0 = w21_619967_wr_u32(b, ta, mi) in
+    let r1 = w21_619967_wr_u32(b, ta + 4, lio) in
+    let r2 = w21_619967_wr_u32(b, ta + 8, ll) in
+    let r3 = w21_619967_wr_u32(b, ta + 12, rio) in
+    let r4 = w21_619967_wr_u32(b, ta + 16, rl) in
     let ma = mach_addr(mi) in
-    let r5 = wr_u32(b, ma + 20, rd_u32(b, ma + 20) + 1) in
-    let r6 = wr_u32(b, 44, ti + 1) in
+    let r5 = w21_619967_wr_u32(b, ma + 20, w21_619967_rd_u32(b, ma + 20) + 1) in
+    let r6 = w21_619967_wr_u32(b, 44, ti + 1) in
     r0 + r1 + r2 + r3 + r4 + r5 + r6
   ) : die_s6(b, s, l);
 
 effect(write, exit_group, mmap)
 fn parse_mach_body_step(pos:int, i:int, b:int) -> int =
-  let base = rd_u32(b, 204) in
-  let blen = rd_u32(b, 208) in
-  let mi = rd_u32(b, 156) in
+  let base = w21_619967_rd_u32(b, 204) in
+  let blen = w21_619967_rd_u32(b, 208) in
+  let mi = w21_619967_rd_u32(b, 156) in
   i == blen ? (parse_mach_stmt(b, mi, base + pos, i - pos) * 0 + blen) :
   buf_byte(b, base + i) == 59 ? (let r = parse_mach_stmt(b, mi, base + pos, i - pos) in i + 1 + r * 0) : pos;
 
 effect(write, exit_group, mmap)
 fn parse_mach_body(b:int, mi:int, off:int, len:int) -> int =
   len <= 0 ? 0 :
-  let u0 = wr_u32(b, 204, off) in
-  let u1 = wr_u32(b, 208, len) in
-  let u2 = wr_u32(b, 156, mi) in
+  let u0 = w21_619967_wr_u32(b, 204, off) in
+  let u1 = w21_619967_wr_u32(b, 208, len) in
+  let u2 = w21_619967_wr_u32(b, 156, mi) in
   iterate(parse_mach_body_step, len + 1 + (u0 + u1 + u2) * 0, 0, b);
 
 // Topology statements parser
@@ -1144,7 +1144,7 @@ fn parse_topo_stmt(b:int, off:int, len:int) -> int =
   l <= 0 ? 0 :
   (st_l15(b, s, l) == 1 || st_l16(b, s, l) == 1) ? (
     let rs0 = s + 5 in let rl0 = l - 5 in
-    let brk = find_char(b, rs0, rl0, 91) in
+    let brk = w21_619967_find_char(b, rs0, rl0, 91) in
     let rcut = brk >= 0 ? brk : rl0 in
     let rl1 = trim_l(b, rs0, rcut) in
     let rs = rs0 + rl1 in
@@ -1155,7 +1155,7 @@ fn parse_topo_stmt(b:int, off:int, len:int) -> int =
   ) :
   (st_l17(b, s, l) == 1 || st_l18(b, s, l) == 1) ? (
     let rs0 = s + 5 in let rl0 = l - 5 in
-    let brk = find_char(b, rs0, rl0, 91) in
+    let brk = w21_619967_find_char(b, rs0, rl0, 91) in
     let rcut = brk >= 0 ? brk : rl0 in
     let ar = find_two(b, rs0, rcut, 45, 62) in
     ar < 0 ? die_t8(b, s, l) :
@@ -1180,16 +1180,16 @@ fn parse_topo_stmt(b:int, off:int, len:int) -> int =
 
 effect(write, exit_group, mmap)
 fn parse_topo_body_step(pos:int, i:int, b:int) -> int =
-  let base = rd_u32(b, 204) in
-  let blen = rd_u32(b, 208) in
+  let base = w21_619967_rd_u32(b, 204) in
+  let blen = w21_619967_rd_u32(b, 208) in
   i == blen ? (parse_topo_stmt(b, base + pos, i - pos) * 0 + blen) :
   buf_byte(b, base + i) == 59 ? (let r = parse_topo_stmt(b, base + pos, i - pos) in i + 1 + r * 0) : pos;
 
 effect(write, exit_group, mmap)
 fn parse_topo_body(b:int, off:int, len:int) -> int =
   len <= 0 ? 0 :
-  let u0 = wr_u32(b, 204, off) in
-  let u1 = wr_u32(b, 208, len) in
+  let u0 = w21_619967_wr_u32(b, 204, off) in
+  let u1 = w21_619967_wr_u32(b, 208, len) in
   iterate(parse_topo_body_step, len + 1 + (u0 + u1) * 0, 0, b);
 
 // Dispatch body according to block_kind (1=enum, 2=machine, 3=topology, 4=law)
@@ -1201,106 +1201,106 @@ fn parse_block_body(b:int, kind:int, bidx:int, off:int, len:int) -> int =
 
 // --- Verify machines ---
 fn vm_clear_step(acc:int, i:int, b:int) -> int =
-  acc + buf_set_byte(b, 49152 + i, 0) + wr_u16(b, 50176 + i * 2, 0);
+  acc + buf_set_byte(b, 49152 + i, 0) + w21_619967_wr_u16(b, 50176 + i * 2, 0);
 
 effect(write, exit_group, mmap)
 fn vm_check_trans_step(acc:int, ti:int, b:int) -> int =
-  let mi = rd_u32(b, 156) in
+  let mi = w21_619967_rd_u32(b, 156) in
   let ta = mtrans_addr(ti) in
-  rd_u32(b, ta) != mi ? acc :
-  let fo = rd_u32(b, ta + 4) in let fl = rd_u32(b, ta + 8) in
-  let to = rd_u32(b, ta + 12) in let tl = rd_u32(b, ta + 16) in
+  w21_619967_rd_u32(b, ta) != mi ? acc :
+  let fo = w21_619967_rd_u32(b, ta + 4) in let fl = w21_619967_rd_u32(b, ta + 8) in
+  let to = w21_619967_rd_u32(b, ta + 12) in let tl = w21_619967_rd_u32(b, ta + 16) in
   let fs = find_mstate(b, mi, fo, fl) in
   let ts = find_mstate(b, mi, to, tl) in
   fs < 0 ? die_s11(b, fo, fl) :
   ts < 0 ? die_s12(b, to, tl) :
-  let fid = rd_u32(b, mstate_addr(fs) + 12) in
-  acc + wr_u16(b, 50176 + fid * 2, rd_u16(b, 50176 + fid * 2) + 1);
+  let fid = w21_619967_rd_u32(b, mstate_addr(fs) + 12) in
+  acc + w21_619967_wr_u16(b, 50176 + fid * 2, w21_619967_rd_u16(b, 50176 + fid * 2) + 1);
 
 fn vm_relax_step(acc:int, ti:int, b:int) -> int =
-  let mi = rd_u32(b, 156) in
+  let mi = w21_619967_rd_u32(b, 156) in
   let ta = mtrans_addr(ti) in
-  rd_u32(b, ta) != mi ? acc :
-  let fs = find_mstate(b, mi, rd_u32(b, ta + 4), rd_u32(b, ta + 8)) in
-  let ts = find_mstate(b, mi, rd_u32(b, ta + 12), rd_u32(b, ta + 16)) in
-  let fid = rd_u32(b, mstate_addr(fs) + 12) in
-  let tid = rd_u32(b, mstate_addr(ts) + 12) in
+  w21_619967_rd_u32(b, ta) != mi ? acc :
+  let fs = find_mstate(b, mi, w21_619967_rd_u32(b, ta + 4), w21_619967_rd_u32(b, ta + 8)) in
+  let ts = find_mstate(b, mi, w21_619967_rd_u32(b, ta + 12), w21_619967_rd_u32(b, ta + 16)) in
+  let fid = w21_619967_rd_u32(b, mstate_addr(fs) + 12) in
+  let tid = w21_619967_rd_u32(b, mstate_addr(ts) + 12) in
   (buf_byte(b, 49152 + fid) == 1 && buf_byte(b, 49152 + tid) == 0) ? (buf_set_byte(b, 49152 + tid, 1) * 0 + acc + 1) : acc;
 
 fn vm_reach_iter(acc:int, k:int, b:int) -> int =
-  acc == 0 ? 0 : iterate(vm_relax_step, rd_u32(b, 44), 0, b);
+  acc == 0 ? 0 : iterate(vm_relax_step, w21_619967_rd_u32(b, 44), 0, b);
 
 effect(write, exit_group, mmap)
 fn vm_check_state_step(acc:int, si:int, b:int) -> int =
-  let mi = rd_u32(b, 156) in
+  let mi = w21_619967_rd_u32(b, 156) in
   let sa = mstate_addr(si) in
-  rd_u32(b, sa) != mi ? acc :
-  let sid = rd_u32(b, sa + 12) in
-  let no = rd_u32(b, sa + 4) in
-  let nl = rd_u32(b, sa + 8) in
+  w21_619967_rd_u32(b, sa) != mi ? acc :
+  let sid = w21_619967_rd_u32(b, sa + 12) in
+  let no = w21_619967_rd_u32(b, sa + 4) in
+  let nl = w21_619967_rd_u32(b, sa + 8) in
   buf_byte(b, 49152 + sid) == 0 ? die_s13(b, no, nl) :
-  (rd_u16(b, 50176 + sid * 2) == 0 && rd_u32(b, sa + 16) == 0) ? die_s14(b, no, nl) : acc;
+  (w21_619967_rd_u16(b, 50176 + sid * 2) == 0 && w21_619967_rd_u32(b, sa + 16) == 0) ? die_s14(b, no, nl) : acc;
 
 effect(write, exit_group, mmap)
 fn verify_one_mach(acc:int, mi:int, b:int) -> int =
   let ma = mach_addr(mi) in
-  let il = rd_u32(b, ma + 12) in
-  let io = rd_u32(b, ma + 8) in
-  il <= 0 ? die_s15(b, rd_u32(b, ma), rd_u32(b, ma + 4)) :
+  let il = w21_619967_rd_u32(b, ma + 12) in
+  let io = w21_619967_rd_u32(b, ma + 8) in
+  il <= 0 ? die_s15(b, w21_619967_rd_u32(b, ma), w21_619967_rd_u32(b, ma + 4)) :
   let isi = find_mstate(b, mi, io, il) in
   isi < 0 ? die_s16(b, io, il) :
-  let u0 = wr_u32(b, 156, mi) in
+  let u0 = w21_619967_wr_u32(b, 156, mi) in
   let r0 = iterate(vm_clear_step, 256 + u0 * 0, 0, b) in
-  let r1 = iterate(vm_check_trans_step, rd_u32(b, 44) + r0 * 0, 0, b) in
-  let isid = rd_u32(b, mstate_addr(isi) + 12) in
+  let r1 = iterate(vm_check_trans_step, w21_619967_rd_u32(b, 44) + r0 * 0, 0, b) in
+  let isid = w21_619967_rd_u32(b, mstate_addr(isi) + 12) in
   let r2 = buf_set_byte(b, 49152 + isid, 1) in
   let r3 = iterate(vm_reach_iter, 64 + (r1 + r2) * 0, 1, b) in
-  let r4 = iterate(vm_check_state_step, rd_u32(b, 40) + r3 * 0, 0, b) in
+  let r4 = iterate(vm_check_state_step, w21_619967_rd_u32(b, 40) + r3 * 0, 0, b) in
   acc + r4;
 
 effect(write, exit_group, mmap)
 fn verify_machines(b:int) -> int =
-  iterate(verify_one_mach, rd_u32(b, 20), 0, b);
+  iterate(verify_one_mach, w21_619967_rd_u32(b, 20), 0, b);
 
 // --- Verify topology ---
 effect(write, exit_group, mmap)
 fn topo_check_node_step(acc:int, fi:int, b:int) -> int =
   let fa = fn_addr(fi) in
-  let nl = rd_u32(b, fa + 12) in
+  let nl = w21_619967_rd_u32(b, fa + 12) in
   nl <= 0 ? acc :
-  find_tnode(b, rd_u32(b, fa + 8), nl) < 0 ? die_t17(b, rd_u32(b, fa + 8), nl) : acc;
+  find_tnode(b, w21_619967_rd_u32(b, fa + 8), nl) < 0 ? die_t17(b, w21_619967_rd_u32(b, fa + 8), nl) : acc;
 
 fn find_body_eq_step(acc:int, p:int, b:int) -> int =
   acc >= 0 ? acc :
-  let off = rd_u32(b, 172) in
+  let off = w21_619967_rd_u32(b, 172) in
   buf_byte(b, off + p) != 61 ? -1 :
   let prev = p > 0 ? buf_byte(b, off + p - 1) : 0 in
   let nxt = buf_byte(b, off + p + 1) in
   (prev != 60 && prev != 62 && prev != 61 && prev != 33 && nxt != 61) ? p : -1;
 
 fn scan_calls_step(pos:int, i:int, b:int) -> int =
-  let off = rd_u32(b, 204) in
-  let blen = rd_u32(b, 208) in
-  let fi = rd_u32(b, 156) in
+  let off = w21_619967_rd_u32(b, 204) in
+  let blen = w21_619967_rd_u32(b, 208) in
+  let fi = w21_619967_rd_u32(b, 156) in
   i < pos ? pos :
   let c = buf_byte(b, off + i) in
   is_alpha(c) == 0 ? pos :
   // Find end of ident starting at i
   let j = i in
-  let e = (i + 1 < blen && is_ident(buf_byte(b, off + i + 1)) == 1) ? (i + 1) : i in
+  let e = (i + 1 < blen && w21_619967_is_ident(buf_byte(b, off + i + 1)) == 1) ? (i + 1) : i in
   // Use inner helper via iterate
   pos;
 
 fn ident_end_step(acc:int, k:int, b:int) -> int =
   acc >= 0 ? acc :
-  let off = rd_u32(b, 172) in
-  let maxl = rd_u32(b, 176) in
+  let off = w21_619967_rd_u32(b, 172) in
+  let maxl = w21_619967_rd_u32(b, 176) in
   k >= maxl ? k :
-  is_ident(buf_byte(b, off + k)) == 0 ? k : -1;
+  w21_619967_is_ident(buf_byte(b, off + k)) == 0 ? k : -1;
 
 fn ident_end(b:int, off:int, maxl:int) -> int =
-  let u0 = wr_u32(b, 172, off) in
-  let u1 = wr_u32(b, 176, maxl) in
+  let u0 = w21_619967_wr_u32(b, 172, off) in
+  let u1 = w21_619967_wr_u32(b, 176, maxl) in
   let cap = maxl < 64 ? (maxl + 1) : 64 in
   let r0 = iterate(ident_end_step, cap + (u0 + u1) * 0, -1, b) in
   r0 >= 0 ? r0 :
@@ -1308,21 +1308,21 @@ fn ident_end(b:int, off:int, maxl:int) -> int =
   let r = iterate(ident_end_step, maxl + 1, -1, b) in
   r < 0 ? maxl : r;
 
-fn skip_ws_step(acc:int, k:int, b:int) -> int =
+fn w21_619967_skip_ws_step(acc:int, k:int, b:int) -> int =
   acc >= 0 ? acc :
-  let off = rd_u32(b, 172) in
-  let maxl = rd_u32(b, 176) in
+  let off = w21_619967_rd_u32(b, 172) in
+  let maxl = w21_619967_rd_u32(b, 176) in
   k >= maxl ? k :
   is_ws(buf_byte(b, off + k)) == 0 ? k : -1;
 
-fn skip_ws(b:int, off:int, maxl:int) -> int =
-  let u0 = wr_u32(b, 172, off) in
-  let u1 = wr_u32(b, 176, maxl) in
+fn w21_619967_skip_ws(b:int, off:int, maxl:int) -> int =
+  let u0 = w21_619967_wr_u32(b, 172, off) in
+  let u1 = w21_619967_wr_u32(b, 176, maxl) in
   let cap = maxl < 32 ? (maxl + 1) : 32 in
-  let r0 = iterate(skip_ws_step, cap + (u0 + u1) * 0, -1, b) in
+  let r0 = iterate(w21_619967_skip_ws_step, cap + (u0 + u1) * 0, -1, b) in
   r0 >= 0 ? r0 :
   maxl + 1 <= cap ? maxl :
-  let r = iterate(skip_ws_step, maxl + 1, -1, b) in
+  let r = iterate(w21_619967_skip_ws_step, maxl + 1, -1, b) in
   r < 0 ? maxl : r;
 
 fn is_hof_name(b:int, off:int, len:int) -> int =
@@ -1333,24 +1333,24 @@ fn is_hof_name(b:int, off:int, len:int) -> int =
    eq_l4(b, off, len) == 1) ? 1 : 0;
 
 fn build_edges_tok_step(pos:int, k:int, b:int) -> int =
-  let base = rd_u32(b, 204) in
-  let blen = rd_u32(b, 208) in
-  let fi = rd_u32(b, 156) in
+  let base = w21_619967_rd_u32(b, 204) in
+  let blen = w21_619967_rd_u32(b, 208) in
+  let fi = w21_619967_rd_u32(b, 156) in
   pos >= blen ? blen :
   let c = buf_byte(b, base + pos) in
   is_alpha(c) == 0 ? (pos + 1) :
   let elen = ident_end(b, base + pos, blen - pos) in
   let after = pos + elen in
-  let ws = skip_ws(b, base + after, blen - after) in
+  let ws = w21_619967_skip_ws(b, base + after, blen - after) in
   let ppos = after + ws in
   (ppos < blen && buf_byte(b, base + ppos) == 40) ? (
-    let tf = find_fn(b, base + pos, elen) in
+    let tf = w21_619967_find_fn(b, base + pos, elen) in
     let r0 = tf >= 0 ? add_fn_edge(b, fi, tf) : 0 in
     let r1 = is_hof_name(b, base + pos, elen) == 1 ? (
-      let a0 = ppos + 1 + skip_ws(b, base + ppos + 1, blen - ppos - 1) in
+      let a0 = ppos + 1 + w21_619967_skip_ws(b, base + ppos + 1, blen - ppos - 1) in
       (a0 < blen && is_alpha(buf_byte(b, base + a0)) == 1) ? (
         let cbl = ident_end(b, base + a0, blen - a0) in
-        let cbf = find_fn(b, base + a0, cbl) in
+        let cbf = w21_619967_find_fn(b, base + a0, cbl) in
         cbf >= 0 ? add_fn_edge(b, fi, cbf) : 0
       ) : 0
     ) : 0 in
@@ -1359,100 +1359,100 @@ fn build_edges_tok_step(pos:int, k:int, b:int) -> int =
 
 fn build_edges_one_fn(acc:int, fi:int, b:int) -> int =
   let fa = fn_addr(fi) in
-  let bo = rd_u32(b, fa + 16) in
-  let bl = rd_u32(b, fa + 20) in
+  let bo = w21_619967_rd_u32(b, fa + 16) in
+  let bl = w21_619967_rd_u32(b, fa + 20) in
   bl <= 0 ? acc :
-  let u0 = wr_u32(b, 172, bo) in
+  let u0 = w21_619967_wr_u32(b, 172, bo) in
   let eq = iterate(find_body_eq_step, bl + u0 * 0, -1, b) in
   eq < 0 ? acc :
-  let u1 = wr_u32(b, 204, bo + eq + 1) in
-  let u2 = wr_u32(b, 208, bl - eq - 1) in
-  let u3 = wr_u32(b, 156, fi) in
+  let u1 = w21_619967_wr_u32(b, 204, bo + eq + 1) in
+  let u2 = w21_619967_wr_u32(b, 208, bl - eq - 1) in
+  let u3 = w21_619967_wr_u32(b, 156, fi) in
   let r = iterate(build_edges_tok_step, (bl - eq) + (u1 + u2 + u3) * 0, 0, b) in
   acc + r * 0;
 
 fn bfs_clear_step(acc:int, i:int, b:int) -> int =
-  acc + buf_set_byte(b, 180224 + i, 0) + wr_u16(b, 181248 + i * 2, 65535);
+  acc + buf_set_byte(b, 180224 + i, 0) + w21_619967_wr_u16(b, 181248 + i * 2, 65535);
 
 fn bfs_push_init_step(acc:int, ei:int, b:int) -> int =
-  let src = rd_u32(b, 136) in
-  rd_u16(b, 114688 + ei * 2) != src ? acc :
-  let nxt = rd_u16(b, 147456 + ei * 2) in
+  let src = w21_619967_rd_u32(b, 136) in
+  w21_619967_rd_u16(b, 114688 + ei * 2) != src ? acc :
+  let nxt = w21_619967_rd_u16(b, 147456 + ei * 2) in
   buf_byte(b, 180224 + nxt) != 0 ? acc :
-  let qt = rd_u32(b, 148) in
+  let qt = w21_619967_rd_u32(b, 148) in
   let r0 = buf_set_byte(b, 180224 + nxt, 1) in
-  let r1 = wr_u16(b, 181248 + nxt * 2, src) in
-  let r2 = wr_u16(b, 183296 + qt * 2, nxt) in
-  let r3 = wr_u32(b, 148, qt + 1) in
+  let r1 = w21_619967_wr_u16(b, 181248 + nxt * 2, src) in
+  let r2 = w21_619967_wr_u16(b, 183296 + qt * 2, nxt) in
+  let r3 = w21_619967_wr_u32(b, 148, qt + 1) in
   acc + (r0 + r1 + r2 + r3) * 0;
 
 fn bfs_push_cur_step(acc:int, ei:int, b:int) -> int =
-  let cur = rd_u32(b, 152) in
-  rd_u16(b, 114688 + ei * 2) != cur ? acc :
-  let nxt = rd_u16(b, 147456 + ei * 2) in
+  let cur = w21_619967_rd_u32(b, 152) in
+  w21_619967_rd_u16(b, 114688 + ei * 2) != cur ? acc :
+  let nxt = w21_619967_rd_u16(b, 147456 + ei * 2) in
   buf_byte(b, 180224 + nxt) != 0 ? acc :
-  let qt = rd_u32(b, 148) in
+  let qt = w21_619967_rd_u32(b, 148) in
   let r0 = buf_set_byte(b, 180224 + nxt, 1) in
-  let r1 = wr_u16(b, 181248 + nxt * 2, cur) in
-  let r2 = wr_u16(b, 183296 + qt * 2, nxt) in
-  let r3 = wr_u32(b, 148, qt + 1) in
+  let r1 = w21_619967_wr_u16(b, 181248 + nxt * 2, cur) in
+  let r2 = w21_619967_wr_u16(b, 183296 + qt * 2, nxt) in
+  let r3 = w21_619967_wr_u32(b, 148, qt + 1) in
   acc + (r0 + r1 + r2 + r3) * 0;
 
 effect(write, exit_group, mmap)
 fn bfs_pop_step(acc:int, k:int, b:int) -> int =
-  let qh = rd_u32(b, 144) in
-  let qt = rd_u32(b, 148) in
+  let qh = w21_619967_rd_u32(b, 144) in
+  let qt = w21_619967_rd_u32(b, 148) in
   qh >= qt ? acc :
-  let cur = rd_u16(b, 183296 + qh * 2) in
-  let u0 = wr_u32(b, 144, qh + 1) in
-  let src = rd_u32(b, 136) in
+  let cur = w21_619967_rd_u16(b, 183296 + qh * 2) in
+  let u0 = w21_619967_wr_u32(b, 144, qh + 1) in
+  let src = w21_619967_rd_u32(b, 136) in
   let sfa = fn_addr(src) in
   let cfa = fn_addr(cur) in
-  let n2l = rd_u32(b, cfa + 12) in
+  let n2l = w21_619967_rd_u32(b, cfa + 12) in
   n2l > 0 ? (
-    let n1o = rd_u32(b, sfa + 8) in let n1l = rd_u32(b, sfa + 12) in
-    let n2o = rd_u32(b, cfa + 8) in
-    eq_bb(b, n1o, n1l, n2o, n2l) == 1 ? (acc + u0 * 0) :
+    let n1o = w21_619967_rd_u32(b, sfa + 8) in let n1l = w21_619967_rd_u32(b, sfa + 12) in
+    let n2o = w21_619967_rd_u32(b, cfa + 8) in
+    w21_619967_eq_bb(b, n1o, n1l, n2o, n2l) == 1 ? (acc + u0 * 0) :
     has_tforb(b, n1o, n1l, n2o, n2l) == 1 ? (
       let w0 = sys_write(2, "GS_TOPOLOGY_ERROR: forbidden call from node ", 44) in
       let w1 = wr_slice(2, b, n1o, n1l) in
-      let w2 = sys_write(2, " (fn ", 5) + wr_slice(2, b, rd_u32(b, sfa), rd_u32(b, sfa + 4)) + sys_write(2, ") to node ", 10) in
-      let w3 = wr_slice(2, b, n2o, n2l) + sys_write(2, " (fn ", 5) + wr_slice(2, b, rd_u32(b, cfa), rd_u32(b, cfa + 4)) + sys_write(2, ")\n", 2) in
+      let w2 = sys_write(2, " (fn ", 5) + wr_slice(2, b, w21_619967_rd_u32(b, sfa), w21_619967_rd_u32(b, sfa + 4)) + sys_write(2, ") to node ", 10) in
+      let w3 = wr_slice(2, b, n2o, n2l) + sys_write(2, " (fn ", 5) + wr_slice(2, b, w21_619967_rd_u32(b, cfa), w21_619967_rd_u32(b, cfa + 4)) + sys_write(2, ")\n", 2) in
       sys_exit(1 + (w0 + w1 + w2 + w3) * 0)
     ) :
     has_tedge(b, n1o, n1l, n2o, n2l) == 0 ? (
       let w0 = sys_write(2, "GS_TOPOLOGY_ERROR: undeclared cross-node call from node ", 56) in
       let w1 = wr_slice(2, b, n1o, n1l) in
-      let w2 = sys_write(2, " (fn ", 5) + wr_slice(2, b, rd_u32(b, sfa), rd_u32(b, sfa + 4)) + sys_write(2, ") to node ", 10) in
-      let w3 = wr_slice(2, b, n2o, n2l) + sys_write(2, " (fn ", 5) + wr_slice(2, b, rd_u32(b, cfa), rd_u32(b, cfa + 4)) + sys_write(2, "); add edge ", 12) in
+      let w2 = sys_write(2, " (fn ", 5) + wr_slice(2, b, w21_619967_rd_u32(b, sfa), w21_619967_rd_u32(b, sfa + 4)) + sys_write(2, ") to node ", 10) in
+      let w3 = wr_slice(2, b, n2o, n2l) + sys_write(2, " (fn ", 5) + wr_slice(2, b, w21_619967_rd_u32(b, cfa), w21_619967_rd_u32(b, cfa + 4)) + sys_write(2, "); add edge ", 12) in
       let w4 = wr_slice(2, b, n1o, n1l) + sys_write(2, " -> ", 4) + wr_slice(2, b, n2o, n2l) + sys_write(2, "\n", 1) in
       sys_exit(1 + (w0 + w1 + w2 + w3 + w4) * 0)
     ) : (acc + u0 * 0)
   ) : (
-    let u1 = wr_u32(b, 152, cur) in
-    let r = iterate(bfs_push_cur_step, rd_u32(b, 76) + (u0 + u1) * 0, 0, b) in
+    let u1 = w21_619967_wr_u32(b, 152, cur) in
+    let r = iterate(bfs_push_cur_step, w21_619967_rd_u32(b, 76) + (u0 + u1) * 0, 0, b) in
     acc + r * 0
   );
 
 effect(write, exit_group, mmap)
 fn topo_bfs_one_fn(acc:int, fi:int, b:int) -> int =
   let fa = fn_addr(fi) in
-  rd_u32(b, fa + 12) <= 0 ? acc :
-  let u0 = wr_u32(b, 136, fi) in
-  let u1 = wr_u32(b, 144, 0) in
-  let u2 = wr_u32(b, 148, 0) in
-  let r0 = iterate(bfs_clear_step, rd_u32(b, 60) + (u0 + u1 + u2) * 0, 0, b) in
+  w21_619967_rd_u32(b, fa + 12) <= 0 ? acc :
+  let u0 = w21_619967_wr_u32(b, 136, fi) in
+  let u1 = w21_619967_wr_u32(b, 144, 0) in
+  let u2 = w21_619967_wr_u32(b, 148, 0) in
+  let r0 = iterate(bfs_clear_step, w21_619967_rd_u32(b, 60) + (u0 + u1 + u2) * 0, 0, b) in
   let r1 = buf_set_byte(b, 180224 + fi, 1) in
-  let r2 = iterate(bfs_push_init_step, rd_u32(b, 76) + (r0 + r1) * 0, 0, b) in
-  let r3 = iterate(bfs_pop_step, rd_u32(b, 60) + r2 * 0, 0, b) in
+  let r2 = iterate(bfs_push_init_step, w21_619967_rd_u32(b, 76) + (r0 + r1) * 0, 0, b) in
+  let r3 = iterate(bfs_pop_step, w21_619967_rd_u32(b, 60) + r2 * 0, 0, b) in
   acc + r3 * 0;
 
 effect(write, exit_group, mmap)
 fn verify_topology(b:int) -> int =
-  rd_u32(b, 28) == 0 ? 0 :
-  let r0 = iterate(topo_check_node_step, rd_u32(b, 60), 0, b) in
-  let r1 = iterate(build_edges_one_fn, rd_u32(b, 60) + r0 * 0, 0, b) in
-  iterate(topo_bfs_one_fn, rd_u32(b, 60) + r1 * 0, 0, b);
+  w21_619967_rd_u32(b, 28) == 0 ? 0 :
+  let r0 = iterate(topo_check_node_step, w21_619967_rd_u32(b, 60), 0, b) in
+  let r1 = iterate(build_edges_one_fn, w21_619967_rd_u32(b, 60) + r0 * 0, 0, b) in
+  iterate(topo_bfs_one_fn, w21_619967_rd_u32(b, 60) + r1 * 0, 0, b);
 
 // --- Line parser ---
 fn strip_comment(b:int, off:int, len:int) -> int =
@@ -1475,41 +1475,41 @@ fn emit_src_line(b:int, off:int, len:int) -> int =
 fn append_fn_body(b:int, fi:int, off:int, len:int) -> int =
   len <= 0 ? 0 :
   let fa = fn_addr(fi) in
-  let cur_o = rd_u32(b, fa + 16) in
-  let cur_l = rd_u32(b, fa + 20) in
-  let pos = rd_u32(b, 84) in
+  let cur_o = w21_619967_rd_u32(b, fa + 16) in
+  let cur_l = w21_619967_rd_u32(b, fa + 20) in
+  let pos = w21_619967_rd_u32(b, 84) in
   let dst = cur_l == 0 ? (1310720 + pos) : cur_o in
   let s = cur_l > 0 ? buf_set_byte(b, dst + cur_l, 32) : 0 in
   let pad = cur_l > 0 ? 1 : 0 in
-  let c = copy_bb(b, dst + cur_l + pad, off, len) in
+  let c = w21_619967_copy_bb(b, dst + cur_l + pad, off, len) in
   let nl = cur_l + pad + len in
-  let u0 = wr_u32(b, fa + 16, dst) in
-  let u1 = wr_u32(b, fa + 20, nl) in
-  let u2 = wr_u32(b, 84, (dst - 1310720) + nl + (s + c) * 0) in
+  let u0 = w21_619967_wr_u32(b, fa + 16, dst) in
+  let u1 = w21_619967_wr_u32(b, fa + 20, nl) in
+  let u2 = w21_619967_wr_u32(b, 84, (dst - 1310720) + nl + (s + c) * 0) in
   u0 + u1 + u2;
 
 effect(write, exit_group, mmap)
-fn process_line(b:int, raw_off:int, raw_len0:int, is_prim:int) -> int =
+fn w21_619967_process_line(b:int, raw_off:int, raw_len0:int, is_prim:int) -> int =
   let raw_len = (raw_len0 > 0 && buf_byte(b, raw_off + raw_len0 - 1) == 13) ? (raw_len0 - 1) : raw_len0 in
   let no_cmt = strip_comment(b, raw_off, raw_len) in
   let tl = trim_l(b, raw_off, no_cmt) in
   let co = raw_off + tl in
   let ce = trim_r(b, co, no_cmt - tl) in
   let cl = ce - co in
-  let bk = rd_u32(b, 104) in
+  let bk = w21_619967_rd_u32(b, 104) in
   bk != 0 ? (
-    let bidx = rd_u32(b, 108) in
-    let rbrace = find_char(b, co, cl, 125) in
+    let bidx = w21_619967_rd_u32(b, 108) in
+    let rbrace = w21_619967_find_char(b, co, cl, 125) in
     let r = rbrace >= 0 ? (
       let p0 = parse_block_body(b, bk, bidx, co, rbrace) in
-      let u0 = wr_u32(b, 104, 0) in
+      let u0 = w21_619967_wr_u32(b, 104, 0) in
       p0 + u0
     ) : parse_block_body(b, bk, bidx, co, cl) in
     (is_prim == 1 ? buf_app_byte(b, 72, 10) : 0) + r * 0
   ) :
   let kw = match_kw_block(b, co, cl) in
-  (kw != 0 && find_char(b, co, cl, 123) >= 0) ? (
-    let lbrace = find_char(b, co, cl, 123) in
+  (kw != 0 && w21_619967_find_char(b, co, cl, 123) >= 0) ? (
+    let lbrace = w21_619967_find_char(b, co, cl, 123) in
     let kl = kw_len(kw) in
     let ns0 = co + kl in
     let nl0 = lbrace - kl in
@@ -1519,31 +1519,31 @@ fn process_line(b:int, raw_off:int, raw_len0:int, is_prim:int) -> int =
     let nl = ne - ns in
     let bidx = kw == 1 ? (
       let f = find_enum(b, ns, nl) in
-      f >= 0 ? (is_prim == 1 ? die_s18(b, ns, nl) : f) : (wr_u32(b, 88, rd_u32(b, 88) + 1) * 0 + add_enum(b, ns, nl))
+      f >= 0 ? (is_prim == 1 ? die_s18(b, ns, nl) : f) : (w21_619967_wr_u32(b, 88, w21_619967_rd_u32(b, 88) + 1) * 0 + add_enum(b, ns, nl))
     ) : kw == 2 ? (
       let f = find_mach(b, ns, nl) in
       f >= 0 ? (is_prim == 1 ? die_s19(b, ns, nl) : f) : (
-        let mi = rd_u32(b, 20) in
+        let mi = w21_619967_rd_u32(b, 20) in
         let io = str_intern(b, ns, nl) in
         let ma = mach_addr(mi) in
-        let r0 = wr_u32(b, ma, io) + wr_u32(b, ma + 4, nl) + wr_u32(b, ma + 8, 0) + wr_u32(b, ma + 12, 0) + wr_u32(b, ma + 16, 0) + wr_u32(b, ma + 20, 0) in
-        let r1 = wr_u32(b, 20, mi + 1) in
+        let r0 = w21_619967_wr_u32(b, ma, io) + w21_619967_wr_u32(b, ma + 4, nl) + w21_619967_wr_u32(b, ma + 8, 0) + w21_619967_wr_u32(b, ma + 12, 0) + w21_619967_wr_u32(b, ma + 16, 0) + w21_619967_wr_u32(b, ma + 20, 0) in
+        let r1 = w21_619967_wr_u32(b, 20, mi + 1) in
         mi + (r0 + r1) * 0
       )
     ) : kw == 3 ? (
-      let r0 = wr_u32(b, 28, 1) + wr_u32(b, 24, rd_u32(b, 24) + 1) in
+      let r0 = w21_619967_wr_u32(b, 28, 1) + w21_619967_wr_u32(b, 24, w21_619967_rd_u32(b, 24) + 1) in
       r0 * 0
     ) : (
-      let r0 = wr_u32(b, 32, rd_u32(b, 32) + 1) in
+      let r0 = w21_619967_wr_u32(b, 32, w21_619967_rd_u32(b, 32) + 1) in
       r0 * 0
     ) in
     let bo = co + lbrace + 1 in
     let bl = cl - lbrace - 1 in
-    let rbrace = find_char(b, bo, bl, 125) in
+    let rbrace = w21_619967_find_char(b, bo, bl, 125) in
     let rb = rbrace >= 0 ? (
-      parse_block_body(b, kw, bidx, bo, rbrace) * 0 + wr_u32(b, 104, 0)
+      parse_block_body(b, kw, bidx, bo, rbrace) * 0 + w21_619967_wr_u32(b, 104, 0)
     ) : (
-      parse_block_body(b, kw, bidx, bo, bl) * 0 + wr_u32(b, 104, kw) + wr_u32(b, 108, bidx)
+      parse_block_body(b, kw, bidx, bo, bl) * 0 + w21_619967_wr_u32(b, 104, kw) + w21_619967_wr_u32(b, 108, bidx)
     ) in
     (is_prim == 1 ? (
       let w0 = app_l0(b, 72) in
@@ -1555,8 +1555,8 @@ fn process_line(b:int, raw_off:int, raw_len0:int, is_prim:int) -> int =
   ) :
   // Standalone or inline node(NodeName)
   (st_l29(b, co, cl) == 1 || st_l15(b, co, cl) == 1) ? (
-    let lp = find_char(b, co, cl, 40) in
-    let rp = find_char(b, co, cl, 41) in
+    let lp = w21_619967_find_char(b, co, cl, 40) in
+    let rp = w21_619967_find_char(b, co, cl, 41) in
     (lp >= 0 && rp > lp) ? (
       let nso = co + lp + 1 in
       let nsl = rp - lp - 1 in
@@ -1565,8 +1565,8 @@ fn process_line(b:int, raw_off:int, raw_len0:int, is_prim:int) -> int =
       let ne = trim_r(b, no, nsl - nt) in
       let nl = ne - no in
       let io = str_intern(b, no, nl) in
-      let u0 = wr_u32(b, 96, io) in
-      let u1 = wr_u32(b, 100, nl) in
+      let u0 = w21_619967_wr_u32(b, 96, io) in
+      let u1 = w21_619967_wr_u32(b, 100, nl) in
       let rest_o = co + rp + 1 in
       let rest_l = cl - rp - 1 in
       let rt = trim_l(b, rest_o, rest_l) in
@@ -1577,20 +1577,20 @@ fn process_line(b:int, raw_off:int, raw_len0:int, is_prim:int) -> int =
         let fco = rest_o + rt in
         let fcl = rest_l - rt in
         let fn_start = (st_l30(b, fco, fcl) == 1) ? (
-          let erp = find_char(b, fco, fcl, 41) in
+          let erp = w21_619967_find_char(b, fco, fcl, 41) in
           let ao = fco + erp + 1 in
           let al = fcl - erp - 1 in
-          ao + skip_ws(b, ao, al)
+          ao + w21_619967_skip_ws(b, ao, al)
         ) : fco in
         let fn_len = (fco + fcl) - fn_start in
         let ufn = st_l31(b, fn_start, fn_len) == 1 ? (
-          let no0 = fn_start + 3 + skip_ws(b, fn_start + 3, fn_len - 3) in
+          let no0 = fn_start + 3 + w21_619967_skip_ws(b, fn_start + 3, fn_len - 3) in
           let nl0 = ident_end(b, no0, (fn_start + fn_len) - no0) in
-          let fi = rd_u32(b, 60) in
+          let fi = w21_619967_rd_u32(b, 60) in
           let fio = str_intern(b, no0, nl0) in
           let fa = fn_addr(fi) in
-          let r0 = wr_u32(b, fa, fio) + wr_u32(b, fa + 4, nl0) + wr_u32(b, fa + 8, io) + wr_u32(b, fa + 12, nl) + wr_u32(b, fa + 16, 0) + wr_u32(b, fa + 20, 0) in
-          let r1 = wr_u32(b, 60, fi + 1) + wr_u32(b, 92, fi) + wr_u32(b, 96, 0) + wr_u32(b, 100, 0) in
+          let r0 = w21_619967_wr_u32(b, fa, fio) + w21_619967_wr_u32(b, fa + 4, nl0) + w21_619967_wr_u32(b, fa + 8, io) + w21_619967_wr_u32(b, fa + 12, nl) + w21_619967_wr_u32(b, fa + 16, 0) + w21_619967_wr_u32(b, fa + 20, 0) in
+          let r1 = w21_619967_wr_u32(b, 60, fi + 1) + w21_619967_wr_u32(b, 92, fi) + w21_619967_wr_u32(b, 96, 0) + w21_619967_wr_u32(b, 100, 0) in
           let r2 = append_fn_body(b, fi, fco, fcl) in
           r0 + r1 + r2
         ) : 0 in
@@ -1600,43 +1600,43 @@ fn process_line(b:int, raw_off:int, raw_len0:int, is_prim:int) -> int =
   ) :
   // Track [effect(...)] fn declarations & bodies
   let fn_off = st_l30(b, co, cl) == 1 ? (
-    let erp = find_char(b, co, cl, 41) in
-    erp >= 0 ? (let ao = co + erp + 1 in ao + skip_ws(b, ao, cl - erp - 1)) : co
+    let erp = w21_619967_find_char(b, co, cl, 41) in
+    erp >= 0 ? (let ao = co + erp + 1 in ao + w21_619967_skip_ws(b, ao, cl - erp - 1)) : co
   ) : co in
   let fn_l = (co + cl) - fn_off in
   (st_l31(b, fn_off, fn_l) == 1 || st_l32(b, fn_off, fn_l) == 1) ? (
-    let no0 = fn_off + 3 + skip_ws(b, fn_off + 3, fn_l - 3) in
+    let no0 = fn_off + 3 + w21_619967_skip_ws(b, fn_off + 3, fn_l - 3) in
     let nl0 = ident_end(b, no0, (fn_off + fn_l) - no0) in
-    let fi = rd_u32(b, 60) in
+    let fi = w21_619967_rd_u32(b, 60) in
     let fio = str_intern(b, no0, nl0) in
     let fa = fn_addr(fi) in
-    let pno = rd_u32(b, 96) in
-    let pnl = rd_u32(b, 100) in
-    let r0 = wr_u32(b, fa, fio) + wr_u32(b, fa + 4, nl0) + wr_u32(b, fa + 8, pno) + wr_u32(b, fa + 12, pnl) + wr_u32(b, fa + 16, 0) + wr_u32(b, fa + 20, 0) in
-    let r1 = wr_u32(b, 60, fi + 1) + wr_u32(b, 92, fi) + wr_u32(b, 96, 0) + wr_u32(b, 100, 0) in
+    let pno = w21_619967_rd_u32(b, 96) in
+    let pnl = w21_619967_rd_u32(b, 100) in
+    let r0 = w21_619967_wr_u32(b, fa, fio) + w21_619967_wr_u32(b, fa + 4, nl0) + w21_619967_wr_u32(b, fa + 8, pno) + w21_619967_wr_u32(b, fa + 12, pnl) + w21_619967_wr_u32(b, fa + 16, 0) + w21_619967_wr_u32(b, fa + 20, 0) in
+    let r1 = w21_619967_wr_u32(b, 60, fi + 1) + w21_619967_wr_u32(b, 92, fi) + w21_619967_wr_u32(b, 96, 0) + w21_619967_wr_u32(b, 100, 0) in
     let r2 = append_fn_body(b, fi, co, cl) in
     (is_prim == 1 ? emit_src_line(b, raw_off, raw_len) : 0) + (r0 + r1 + r2) * 0
   ) : (
-    let cur_fi = rd_u32(b, 92) in
+    let cur_fi = w21_619967_rd_u32(b, 92) in
     let r = (cur_fi != 65535 && cl > 0) ? append_fn_body(b, cur_fi, co, cl) : 0 in
     (is_prim == 1 ? emit_src_line(b, raw_off, raw_len) : 0) + r * 0
   );
 
 effect(write, exit_group, mmap)
 fn parse_file_lines_step(pos:int, i:int, b:int) -> int =
-  let base = rd_u32(b, 192) in
-  let flen = rd_u32(b, 124) in
-  let isp = rd_u32(b, 212) in
+  let base = w21_619967_rd_u32(b, 192) in
+  let flen = w21_619967_rd_u32(b, 124) in
+  let isp = w21_619967_rd_u32(b, 212) in
   i == flen ? (
-    (i > pos ? process_line(b, base + pos, i - pos, isp) : 0) * 0 + flen
+    (i > pos ? w21_619967_process_line(b, base + pos, i - pos, isp) : 0) * 0 + flen
   ) :
   buf_byte(b, base + i) == 10 ? (
-    let r = process_line(b, base + pos, i - pos, isp) in
+    let r = w21_619967_process_line(b, base + pos, i - pos, isp) in
     i + 1 + r * 0
   ) : pos;
 
 effect(openat, read, write, close, exit_group, mmap)
-fn parse_file(b:int, path_ptr:int, is_prim:int) -> int =
+fn w21_619967_parse_file(b:int, path_ptr:int, is_prim:int) -> int =
   let fd = sys_openat(-100, path_ptr, 0, 0) in
   fd < 0 ? (
     let w0 = sys_write(2, "GS_SEMANTIC_ERROR: missing input file\n", 38) in
@@ -1644,35 +1644,35 @@ fn parse_file(b:int, path_ptr:int, is_prim:int) -> int =
   ) :
   let n = sys_read(fd, b + 3407872, 2097150) in
   let cl = sys_close(fd) in
-  let u0 = wr_u32(b, 192, 3407872) in
-  let u1 = wr_u32(b, 124, n + cl * 0) in
-  let u2 = wr_u32(b, 212, is_prim) in
-  let u3 = wr_u32(b, 104, 0) in
-  let u4 = wr_u32(b, 92, 65535) in
-  let u5 = wr_u32(b, 96, 0) in
-  let u6 = wr_u32(b, 100, 0) in
+  let u0 = w21_619967_wr_u32(b, 192, 3407872) in
+  let u1 = w21_619967_wr_u32(b, 124, n + cl * 0) in
+  let u2 = w21_619967_wr_u32(b, 212, is_prim) in
+  let u3 = w21_619967_wr_u32(b, 104, 0) in
+  let u4 = w21_619967_wr_u32(b, 92, 65535) in
+  let u5 = w21_619967_wr_u32(b, 96, 0) in
+  let u6 = w21_619967_wr_u32(b, 100, 0) in
   let r = iterate(parse_file_lines_step, n + 1 + (u0 + u1 + u2 + u3 + u4 + u5 + u6) * 0, 0, b) in
   r * 0;
 
 // --- Pass 1: expand Machine can-transition calls ---
 fn find_matching_paren_step(depth:int, i:int, b:int) -> int =
   depth <= 0 ? depth :
-  let s = rd_u32(b, 172) in
+  let s = w21_619967_rd_u32(b, 172) in
   let c = buf_byte(b, s + i) in
   c == 40 ? (depth + 1) :
   c == 41 ? (depth == 1 ? (0 - i) : (depth - 1)) :
-  (c == 44 && depth == 1 && rd_u32(b, 168) == 0) ? (wr_u32(b, 168, i) * 0 + depth) : depth;
+  (c == 44 && depth == 1 && w21_619967_rd_u32(b, 168) == 0) ? (w21_619967_wr_u32(b, 168, i) * 0 + depth) : depth;
 
 fn emit_mtrans_cond_step(acc:int, ti:int, b:int) -> int =
-  let mi = rd_u32(b, 156) in
+  let mi = w21_619967_rd_u32(b, 156) in
   let ta = mtrans_addr(ti) in
-  rd_u32(b, ta) != mi ? acc :
-  let a1o = rd_u32(b, 216) in let a1l = rd_u32(b, 220) in
-  let a2o = rd_u32(b, 224) in let a2l = rd_u32(b, 228) in
-  let fs = find_mstate(b, mi, rd_u32(b, ta + 4), rd_u32(b, ta + 8)) in
-  let ts = find_mstate(b, mi, rd_u32(b, ta + 12), rd_u32(b, ta + 16)) in
-  let fid = rd_u32(b, mstate_addr(fs) + 12) in
-  let tid = rd_u32(b, mstate_addr(ts) + 12) in
+  w21_619967_rd_u32(b, ta) != mi ? acc :
+  let a1o = w21_619967_rd_u32(b, 216) in let a1l = w21_619967_rd_u32(b, 220) in
+  let a2o = w21_619967_rd_u32(b, 224) in let a2l = w21_619967_rd_u32(b, 228) in
+  let fs = find_mstate(b, mi, w21_619967_rd_u32(b, ta + 4), w21_619967_rd_u32(b, ta + 8)) in
+  let ts = find_mstate(b, mi, w21_619967_rd_u32(b, ta + 12), w21_619967_rd_u32(b, ta + 16)) in
+  let fid = w21_619967_rd_u32(b, mstate_addr(fs) + 12) in
+  let tid = w21_619967_rd_u32(b, mstate_addr(ts) + 12) in
   let sep = acc > 0 ? app_l3(b, 68) : 0 in
   let w0 = app_l4(b, 68) + buf_app_slice(b, 68, a1o, a1l) + app_l5(b, 68) + buf_app_int(b, 68, fid) in
   let w1 = app_l6(b, 68) + buf_app_slice(b, 68, a2o, a2l) + app_l5(b, 68) + buf_app_int(b, 68, tid) + buf_app_byte(b, 68, 41) in
@@ -1681,36 +1681,36 @@ fn emit_mtrans_cond_step(acc:int, ti:int, b:int) -> int =
 // Expand from src_off/src_len (at 204/208) into work_buf_a (7602176, cursor @ 68)
 effect(write, exit_group, mmap)
 fn expand_mcalls_step(pos:int, k:int, b:int) -> int =
-  let base = rd_u32(b, 204) in
-  let slen = rd_u32(b, 208) in
+  let base = w21_619967_rd_u32(b, 204) in
+  let slen = w21_619967_rd_u32(b, 208) in
   pos >= slen ? slen :
   let c = buf_byte(b, base + pos) in
   is_alpha(c) == 0 ? (buf_app_byte(b, 68, c) * 0 + pos + 1) :
   let elen = ident_end(b, base + pos, slen - pos) in
   let ap = pos + elen in
   (ap + 16 <= slen && eq_l5(b, base + ap, 16) == 1) ? (
-    let wp = ap + 16 + skip_ws(b, base + ap + 16, slen - ap - 16) in
+    let wp = ap + 16 + w21_619967_skip_ws(b, base + ap + 16, slen - ap - 16) in
     (wp < slen && buf_byte(b, base + wp) == 40) ? (
       let mi = find_mach(b, base + pos, elen) in
       mi < 0 ? die_s20(b, base + pos, elen) :
       let args_s = base + wp + 1 in
       let args_max = slen - wp - 1 in
-      let u0 = wr_u32(b, 172, args_s) in
-      let u1 = wr_u32(b, 168, 0) in
+      let u0 = w21_619967_wr_u32(b, 172, args_s) in
+      let u1 = w21_619967_wr_u32(b, 168, 0) in
       let rp_raw = iterate(find_matching_paren_step, args_max + (u0 + u1) * 0, 1, b) in
       rp_raw > 0 ? die_s21(b, base + pos, elen) :
       let rp = 0 - rp_raw in
-      let cm = rd_u32(b, 168) in
+      let cm = w21_619967_rd_u32(b, 168) in
       cm == 0 ? die_s21(b, base + pos, elen) :
       let a1t = trim_l(b, args_s, cm) in
       let a1o = args_s + a1t in let a1e = trim_r(b, a1o, cm - a1t) in let a1l = a1e - a1o in
       let a2b = args_s + cm + 1 in let a2m = rp - cm - 1 in
       let a2t = trim_l(b, a2b, a2m) in
       let a2o = a2b + a2t in let a2e = trim_r(b, a2o, a2m - a2t) in let a2l = a2e - a2o in
-      let s0 = wr_u32(b, 156, mi) + wr_u32(b, 216, a1o) + wr_u32(b, 220, a1l) + wr_u32(b, 224, a2o) + wr_u32(b, 228, a2l) in
+      let s0 = w21_619967_wr_u32(b, 156, mi) + w21_619967_wr_u32(b, 216, a1o) + w21_619967_wr_u32(b, 220, a1l) + w21_619967_wr_u32(b, 224, a2o) + w21_619967_wr_u32(b, 228, a2l) in
       let o0 = app_l4(b, 68) in
-      let cnt = iterate(emit_mtrans_cond_step, rd_u32(b, 44) + (s0 + o0) * 0, 0, b) in
-      let o1 = cnt == 0 ? (wr_u32(b, 68, rd_u32(b, 68) - 2) * 0 + buf_app_byte(b, 68, 48)) : app_l7(b, 68) in
+      let cnt = iterate(emit_mtrans_cond_step, w21_619967_rd_u32(b, 44) + (s0 + o0) * 0, 0, b) in
+      let o1 = cnt == 0 ? (w21_619967_wr_u32(b, 68, w21_619967_rd_u32(b, 68) - 2) * 0 + buf_app_byte(b, 68, 48)) : app_l7(b, 68) in
       wp + 1 + rp + 1 + o1 * 0
     ) : (buf_app_slice(b, 68, base + pos, elen) * 0 + ap)
   ) : (buf_app_slice(b, 68, base + pos, elen) * 0 + ap);
@@ -1718,8 +1718,8 @@ fn expand_mcalls_step(pos:int, k:int, b:int) -> int =
 // --- Pass 2: expand Enum::Variant (ignoring record/view :: projections) ---
 effect(write, exit_group, mmap)
 fn expand_enums_step(pos:int, k:int, b:int) -> int =
-  let base = rd_u32(b, 204) in
-  let slen = rd_u32(b, 208) in
+  let base = w21_619967_rd_u32(b, 204) in
+  let slen = w21_619967_rd_u32(b, 208) in
   pos >= slen ? slen :
   let c = buf_byte(b, base + pos) in
   is_alpha(c) == 0 ? (buf_app_byte(b, 68, c) * 0 + pos + 1) :
@@ -1741,35 +1741,35 @@ fn expand_enums_step(pos:int, k:int, b:int) -> int =
 // --- Pass 2 (before enums): expand match-expr blocks ---
 fn find_match_close_brace_step(depth:int, i:int, b:int) -> int =
   depth <= 0 ? depth :
-  let s = rd_u32(b, 172) in
+  let s = w21_619967_rd_u32(b, 172) in
   let c = buf_byte(b, s + i) in
   c == 123 ? (depth + 1) :
   c == 125 ? (depth == 1 ? (0 - i) : (depth - 1)) : depth;
 
 fn split_match_arms_step(pos:int, i:int, b:int) -> int =
-  let base = rd_u32(b, 204) in
-  let blen = rd_u32(b, 208) in
-  let depth = rd_u32(b, 168) in
+  let base = w21_619967_rd_u32(b, 204) in
+  let blen = w21_619967_rd_u32(b, 208) in
+  let depth = w21_619967_rd_u32(b, 168) in
   i == blen ? (
     let ao = base + pos in let al = i - pos in
     let tl = trim_l(b, ao, al) in
     let s = ao + tl in let e = trim_r(b, s, al - tl) in let l = e - s in
     l > 0 ? (
-      let n = rd_u32(b, 240) in
-      let r = wr_u32(b, 191744 + n * 8, s) + wr_u32(b, 191744 + n * 8 + 4, l) + wr_u32(b, 240, n + 1) in
+      let n = w21_619967_rd_u32(b, 240) in
+      let r = w21_619967_wr_u32(b, 191744 + n * 8, s) + w21_619967_wr_u32(b, 191744 + n * 8 + 4, l) + w21_619967_wr_u32(b, 240, n + 1) in
       blen + r * 0
     ) : blen
   ) :
   let c = buf_byte(b, base + i) in
-  (c == 40 || c == 123) ? (wr_u32(b, 168, depth + 1) * 0 + pos) :
-  (c == 41 || c == 125) ? (wr_u32(b, 168, depth - 1) * 0 + pos) :
+  (c == 40 || c == 123) ? (w21_619967_wr_u32(b, 168, depth + 1) * 0 + pos) :
+  (c == 41 || c == 125) ? (w21_619967_wr_u32(b, 168, depth - 1) * 0 + pos) :
   (c == 44 && depth == 0) ? (
     let ao = base + pos in let al = i - pos in
     let tl = trim_l(b, ao, al) in
     let s = ao + tl in let e = trim_r(b, s, al - tl) in let l = e - s in
     let r = l > 0 ? (
-      let n = rd_u32(b, 240) in
-      wr_u32(b, 191744 + n * 8, s) + wr_u32(b, 191744 + n * 8 + 4, l) + wr_u32(b, 240, n + 1)
+      let n = w21_619967_rd_u32(b, 240) in
+      w21_619967_wr_u32(b, 191744 + n * 8, s) + w21_619967_wr_u32(b, 191744 + n * 8 + 4, l) + w21_619967_wr_u32(b, 240, n + 1)
     ) : 0 in
     i + 1 + r * 0
   ) : pos;
@@ -1779,13 +1779,13 @@ fn clear_seen_step(acc:int, i:int, b:int) -> int = acc + buf_set_byte(b, 190464 
 effect(write, exit_group, mmap)
 fn check_enum_seen_step(acc:int, vi:int, b:int) -> int =
   let a = evar_addr(vi) in
-  rd_u32(b, a) != rd_u32(b, 224) ? acc :
-  buf_byte(b, 190464 + acc) == 0 ? die_s23(b, rd_u32(b, a + 4), rd_u32(b, a + 8)) : (acc + 1);
+  w21_619967_rd_u32(b, a) != w21_619967_rd_u32(b, 224) ? acc :
+  buf_byte(b, 190464 + acc) == 0 ? die_s23(b, w21_619967_rd_u32(b, a + 4), w21_619967_rd_u32(b, a + 8)) : (acc + 1);
 
 effect(write, exit_group, mmap)
 fn process_match_arm_step(acc:int, k:int, b:int) -> int =
-  let ao = rd_u32(b, 191744 + k * 8) in
-  let al = rd_u32(b, 191744 + k * 8 + 4) in
+  let ao = w21_619967_rd_u32(b, 191744 + k * 8) in
+  let al = w21_619967_rd_u32(b, 191744 + k * 8 + 4) in
   let ar = find_two(b, ao, al, 61, 62) in
   ar < 0 ? die_s24(b, ao, al) :
   let ptl = trim_l(b, ao, ar) in
@@ -1794,8 +1794,8 @@ fn process_match_arm_step(acc:int, k:int, b:int) -> int =
   let etl = trim_l(b, eb, em) in
   let eo = eb + etl in let ee = trim_r(b, eo, em - etl) in let el = ee - eo in
   (pl == 1 && buf_byte(b, po) == 95) ? (
-    rd_u32(b, 228) == 1 ? die_s25(b, po, 0) :
-    let r = wr_u32(b, 228, 1) + wr_u32(b, 232, eo) + wr_u32(b, 236, el) in
+    w21_619967_rd_u32(b, 228) == 1 ? die_s25(b, po, 0) :
+    let r = w21_619967_wr_u32(b, 228, 1) + w21_619967_wr_u32(b, 232, eo) + w21_619967_wr_u32(b, 236, el) in
     acc + r * 0
   ) :
   let cc = find_two(b, po, pl, 58, 58) in
@@ -1805,39 +1805,39 @@ fn process_match_arm_step(acc:int, k:int, b:int) -> int =
     let vo = po + cc + 2 in let vl = pl - cc - 2 in
     let vi = find_evar(b, ei, vo, vl) in
     vi < 0 ? die_s27(b, po, pl) :
-    let cur_ei = rd_u32(b, 224) in
-    let u0 = cur_ei == 65535 ? wr_u32(b, 224, ei) : (cur_ei != ei ? die_s28(b, po, pl) : 0) in
+    let cur_ei = w21_619967_rd_u32(b, 224) in
+    let u0 = cur_ei == 65535 ? w21_619967_wr_u32(b, 224, ei) : (cur_ei != ei ? die_s28(b, po, pl) : 0) in
     let val = rd_i32(b, evar_addr(vi) + 12) in
     let voff = buf_app_byte(b, 68, 0) in
     // Store integer string in str_pool via str_intern trick
-    let r0 = wr_u32(b, 68, voff - 1) in
-    let vstart = 262144 + rd_u32(b, 64) in
-    let dummy = wr_u64(b, 1048, val < 0 ? (0 - val) : val) in
+    let r0 = w21_619967_wr_u32(b, 68, voff - 1) in
+    let vstart = 262144 + w21_619967_rd_u32(b, 64) in
+    let dummy = w21_619967_wr_u64(b, 1048, val < 0 ? (0 - val) : val) in
     let nd = val == 0 ? 1 : iterate(i64_digits_step, 24 + dummy * 0, 0, b) in
     let ns0 = val < 0 ? buf_set_byte(b, vstart, 45) : 0 in
     let neg_l = val < 0 ? 1 : 0 in
-    let cpy = val == 0 ? buf_set_byte(b, vstart, 48) : copy_bb(b, vstart + neg_l, 1024 + (24 - nd), nd) in
+    let cpy = val == 0 ? buf_set_byte(b, vstart, 48) : w21_619967_copy_bb(b, vstart + neg_l, 1024 + (24 - nd), nd) in
     let vlen = neg_l + nd in
-    let u1 = wr_u32(b, 64, rd_u32(b, 64) + vlen + 1 + (u0 + r0 + ns0 + cpy) * 0) in
-    let r1 = wr_u32(b, 188416 + acc * 8, vstart) + wr_u32(b, 188416 + acc * 8 + 4, vlen) in
-    let r2 = wr_u32(b, 189440 + acc * 8, eo) + wr_u32(b, 189440 + acc * 8 + 4, el) in
+    let u1 = w21_619967_wr_u32(b, 64, w21_619967_rd_u32(b, 64) + vlen + 1 + (u0 + r0 + ns0 + cpy) * 0) in
+    let r1 = w21_619967_wr_u32(b, 188416 + acc * 8, vstart) + w21_619967_wr_u32(b, 188416 + acc * 8 + 4, vlen) in
+    let r2 = w21_619967_wr_u32(b, 189440 + acc * 8, eo) + w21_619967_wr_u32(b, 189440 + acc * 8 + 4, el) in
     // Mark variant ordinal seen in enum
     let r3 = buf_set_byte(b, 190464 + (vi % 256), 1) in
     acc + 1 + (u1 + r1 + r2 + r3) * 0
   ) :
   is_int_lit(b, po, pl) == 1 ? (
-    let r1 = wr_u32(b, 188416 + acc * 8, po) + wr_u32(b, 188416 + acc * 8 + 4, pl) in
-    let r2 = wr_u32(b, 189440 + acc * 8, eo) + wr_u32(b, 189440 + acc * 8 + 4, el) in
+    let r1 = w21_619967_wr_u32(b, 188416 + acc * 8, po) + w21_619967_wr_u32(b, 188416 + acc * 8 + 4, pl) in
+    let r2 = w21_619967_wr_u32(b, 189440 + acc * 8, eo) + w21_619967_wr_u32(b, 189440 + acc * 8 + 4, el) in
     acc + 1 + (r1 + r2) * 0
   ) : die_s29(b, po, pl);
 
 fn emit_match_open_step(acc:int, k:int, b:int) -> int =
-  let has_w = rd_u32(b, 228) in
-  let acnt = rd_u32(b, 240) in
+  let has_w = w21_619967_rd_u32(b, 228) in
+  let acnt = w21_619967_rd_u32(b, 240) in
   (has_w == 0 && k == acnt - 1) ? acc :
-  let mv = rd_u32(b, 252) in
-  let po = rd_u32(b, 188416 + k * 8) in let pl = rd_u32(b, 188416 + k * 8 + 4) in
-  let eo = rd_u32(b, 189440 + k * 8) in let el = rd_u32(b, 189440 + k * 8 + 4) in
+  let mv = w21_619967_rd_u32(b, 252) in
+  let po = w21_619967_rd_u32(b, 188416 + k * 8) in let pl = w21_619967_rd_u32(b, 188416 + k * 8 + 4) in
+  let eo = w21_619967_rd_u32(b, 189440 + k * 8) in let el = w21_619967_rd_u32(b, 189440 + k * 8 + 4) in
   let w = app_l8(b, 68) + buf_app_int(b, 68, mv) + app_l9(b, 68) +
           buf_app_slice(b, 68, po, pl) + app_l10(b, 68) + buf_app_slice(b, 68, eo, el) + app_l11(b, 68) in
   acc + 1 + w * 0;
@@ -1847,29 +1847,29 @@ fn emit_match_close_step(acc:int, k:int, b:int) -> int =
 
 fn mark_enum_var_seen_step(acc:int, vi:int, b:int) -> int =
   let a = evar_addr(vi) in
-  rd_u32(b, a) != rd_u32(b, 224) ? acc :
+  w21_619967_rd_u32(b, a) != w21_619967_rd_u32(b, 224) ? acc :
   acc + 1;
 
 effect(write, exit_group, mmap)
 fn check_match_exhaust_step(acc:int, vi:int, b:int) -> int =
   let a = evar_addr(vi) in
-  rd_u32(b, a) != rd_u32(b, 224) ? acc :
-  buf_byte(b, 190464 + (vi % 256)) == 0 ? die_s30(b, rd_u32(b, a + 4), rd_u32(b, a + 8)) : acc;
+  w21_619967_rd_u32(b, a) != w21_619967_rd_u32(b, 224) ? acc :
+  buf_byte(b, 190464 + (vi % 256)) == 0 ? die_s30(b, w21_619967_rd_u32(b, a + 4), w21_619967_rd_u32(b, a + 8)) : acc;
 
 effect(write, exit_group, mmap)
 fn expand_matches_step(pos:int, k:int, b:int) -> int =
-  let base = rd_u32(b, 204) in
-  let slen = rd_u32(b, 208) in
+  let base = w21_619967_rd_u32(b, 204) in
+  let slen = w21_619967_rd_u32(b, 208) in
   pos >= slen ? slen :
   let c = buf_byte(b, base + pos) in
   is_alpha(c) == 0 ? (buf_app_byte(b, 68, c) * 0 + pos + 1) :
   let elen = ident_end(b, base + pos, slen - pos) in
   let ap = pos + elen in
   (elen == 5 && eq_l6(b, base + pos, 5) == 1) ? (
-    let ws = skip_ws(b, base + ap, slen - ap) in
+    let ws = w21_619967_skip_ws(b, base + ap, slen - ap) in
     let lp = ap + ws in
     (lp < slen && buf_byte(b, base + lp) == 40) ? (
-      let u0 = wr_u32(b, 172, base + lp + 1) + wr_u32(b, 168, 1) in
+      let u0 = w21_619967_wr_u32(b, 172, base + lp + 1) + w21_619967_wr_u32(b, 168, 1) in
       let rp_raw = iterate(find_matching_paren_step, (slen - lp - 1) + u0 * 0, 1, b) in
       rp_raw > 0 ? die_s31(b, base + pos, 0) :
       let rp = 0 - rp_raw in
@@ -1877,33 +1877,33 @@ fn expand_matches_step(pos:int, k:int, b:int) -> int =
       let st0 = trim_l(b, scrs, rp) in
       let scro = scrs + st0 in let scre = trim_r(b, scro, rp - st0) in let scrl = scre - scro in
       let after = lp + 1 + rp + 1 in
-      let bp = after + skip_ws(b, base + after, slen - after) in
+      let bp = after + w21_619967_skip_ws(b, base + after, slen - after) in
       (bp >= slen || buf_byte(b, base + bp) != 123) ? die_s32(b, base + pos, 0) :
-      let u1 = wr_u32(b, 172, base + bp + 1) in
+      let u1 = w21_619967_wr_u32(b, 172, base + bp + 1) in
       let cb_raw = iterate(find_match_close_brace_step, (slen - bp - 1) + u1 * 0, 1, b) in
       cb_raw > 0 ? die_s33(b, base + pos, 0) :
       let cb = 0 - cb_raw in
       let body_s = base + bp + 1 in
       // Save outer 204/208
       let saved_b = base in let saved_l = slen in
-      let u2 = wr_u32(b, 204, body_s) + wr_u32(b, 208, cb) + wr_u32(b, 168, 0) + wr_u32(b, 240, 0) in
+      let u2 = w21_619967_wr_u32(b, 204, body_s) + w21_619967_wr_u32(b, 208, cb) + w21_619967_wr_u32(b, 168, 0) + w21_619967_wr_u32(b, 240, 0) in
       let sp = iterate(split_match_arms_step, cb + 1 + u2 * 0, 0, b) in
-      let narm = rd_u32(b, 240) in
+      let narm = w21_619967_rd_u32(b, 240) in
       narm < 1 ? die_s34(b, base + pos, 0) :
-      let u3 = iterate(clear_seen_step, 256 + sp * 0, 0, b) + wr_u32(b, 224, 65535) + wr_u32(b, 228, 0) in
+      let u3 = iterate(clear_seen_step, 256 + sp * 0, 0, b) + w21_619967_wr_u32(b, 224, 65535) + w21_619967_wr_u32(b, 228, 0) in
       let acnt = iterate(process_match_arm_step, narm + u3 * 0, 0, b) in
-      let mei = rd_u32(b, 224) in
-      let has_w = rd_u32(b, 228) in
-      let ex = (mei != 65535 && has_w == 0) ? iterate(check_match_exhaust_step, rd_u32(b, 36), 0, b) :
+      let mei = w21_619967_rd_u32(b, 224) in
+      let has_w = w21_619967_rd_u32(b, 228) in
+      let ex = (mei != 65535 && has_w == 0) ? iterate(check_match_exhaust_step, w21_619967_rd_u32(b, 36), 0, b) :
                (mei == 65535 && has_w == 0) ? die_s35(b, scro, scrl) : 0 in
-      let mid = rd_u32(b, 80) + 1 in
-      let u4 = wr_u32(b, 80, mid) + wr_u32(b, 252, mid) + wr_u32(b, 240, acnt) + ex * 0 in
+      let mid = w21_619967_rd_u32(b, 80) + 1 in
+      let u4 = w21_619967_wr_u32(b, 80, mid) + w21_619967_wr_u32(b, 252, mid) + w21_619967_wr_u32(b, 240, acnt) + ex * 0 in
       let o0 = app_l12(b, 68) + buf_app_int(b, 68, mid) + app_l13(b, 68) + buf_app_slice(b, 68, scro, scrl) + app_l14(b, 68) in
       let opens = iterate(emit_match_open_step, acnt + (u4 + o0) * 0, 0, b) in
-      let def_w = has_w == 1 ? (buf_app_byte(b, 68, 40) + buf_app_slice(b, 68, rd_u32(b, 232), rd_u32(b, 236)) + buf_app_byte(b, 68, 41)) :
-                               (buf_app_byte(b, 68, 40) + buf_app_slice(b, 68, rd_u32(b, 189440 + (acnt - 1) * 8), rd_u32(b, 189440 + (acnt - 1) * 8 + 4)) + buf_app_byte(b, 68, 41)) in
+      let def_w = has_w == 1 ? (buf_app_byte(b, 68, 40) + buf_app_slice(b, 68, w21_619967_rd_u32(b, 232), w21_619967_rd_u32(b, 236)) + buf_app_byte(b, 68, 41)) :
+                               (buf_app_byte(b, 68, 40) + buf_app_slice(b, 68, w21_619967_rd_u32(b, 189440 + (acnt - 1) * 8), w21_619967_rd_u32(b, 189440 + (acnt - 1) * 8 + 4)) + buf_app_byte(b, 68, 41)) in
       let closes = iterate(emit_match_close_step, opens + 1 + def_w * 0, 0, b) in
-      let u5 = wr_u32(b, 204, saved_b) + wr_u32(b, 208, saved_l) in
+      let u5 = w21_619967_wr_u32(b, 204, saved_b) + w21_619967_wr_u32(b, 208, saved_l) in
       bp + 1 + cb + 1 + (closes + u5) * 0
     ) : (buf_app_slice(b, 68, base + pos, elen) * 0 + ap)
   ) : (buf_app_slice(b, 68, base + pos, elen) * 0 + ap);
@@ -1912,55 +1912,55 @@ fn expand_matches_step(pos:int, k:int, b:int) -> int =
 effect(openat, read, write, close, exit_group, mmap)
 fn parse_schemas_step(acc:int, i:int, b:int) -> int =
   let ptr = cli_argv_ptr(3 + i) in
-  acc + parse_file(b, ptr, 0);
+  acc + w21_619967_parse_file(b, ptr, 0);
 
 // --- Init & Output helpers ---
 fn init_arena(b:int, mode:int) -> int =
-  let u1 = wr_u32(b, 0, mode) + wr_u32(b, 72, 5505024) + wr_u32(b, 64, 0) + wr_u32(b, 84, 0) + wr_u32(b, 80, 0) in
-  let u2 = wr_u32(b, 16, 0) + wr_u32(b, 20, 0) + wr_u32(b, 24, 0) + wr_u32(b, 28, 0) + wr_u32(b, 32, 0) in
-  let u3 = wr_u32(b, 36, 0) + wr_u32(b, 40, 0) + wr_u32(b, 44, 0) + wr_u32(b, 48, 0) + wr_u32(b, 52, 0) in
-  let u4 = wr_u32(b, 56, 0) + wr_u32(b, 60, 0) + wr_u32(b, 76, 0) + wr_u32(b, 88, 0) in
+  let u1 = w21_619967_wr_u32(b, 0, mode) + w21_619967_wr_u32(b, 72, 5505024) + w21_619967_wr_u32(b, 64, 0) + w21_619967_wr_u32(b, 84, 0) + w21_619967_wr_u32(b, 80, 0) in
+  let u2 = w21_619967_wr_u32(b, 16, 0) + w21_619967_wr_u32(b, 20, 0) + w21_619967_wr_u32(b, 24, 0) + w21_619967_wr_u32(b, 28, 0) + w21_619967_wr_u32(b, 32, 0) in
+  let u3 = w21_619967_wr_u32(b, 36, 0) + w21_619967_wr_u32(b, 40, 0) + w21_619967_wr_u32(b, 44, 0) + w21_619967_wr_u32(b, 48, 0) + w21_619967_wr_u32(b, 52, 0) in
+  let u4 = w21_619967_wr_u32(b, 56, 0) + w21_619967_wr_u32(b, 60, 0) + w21_619967_wr_u32(b, 76, 0) + w21_619967_wr_u32(b, 88, 0) in
   u1 + u2 + u3 + u4;
 
 effect(write, mmap)
-fn emit_result(b:int, mode:int, in_ptr:int, in_len:int, len3:int) -> int =
+fn w21_619967_emit_result(b:int, mode:int, in_ptr:int, in_len:int, len3:int) -> int =
   mode == 1 ? (
-    let o0 = sys_write(1, "GS_SEMANTIC_CHECK=PASS enums=", 29) + wr_int(1, b, rd_u32(b, 88)) in
-    let o1 = sys_write(1, " machines=", 10) + wr_int(1, b, rd_u32(b, 20)) in
-    let o2 = sys_write(1, " topologies=", 12) + wr_int(1, b, rd_u32(b, 24)) in
-    let o3 = sys_write(1, " laws=", 6) + wr_int(1, b, rd_u32(b, 32)) in
+    let o0 = sys_write(1, "GS_SEMANTIC_CHECK=PASS enums=", 29) + wr_int(1, b, w21_619967_rd_u32(b, 88)) in
+    let o1 = sys_write(1, " machines=", 10) + wr_int(1, b, w21_619967_rd_u32(b, 20)) in
+    let o2 = sys_write(1, " topologies=", 12) + wr_int(1, b, w21_619967_rd_u32(b, 24)) in
+    let o3 = sys_write(1, " laws=", 6) + wr_int(1, b, w21_619967_rd_u32(b, 32)) in
     let o4 = sys_write(1, " file=", 6) + sys_write(1, in_ptr, in_len) + sys_write(1, "\n", 1) in
     o0 + o1 + o2 + o3 + o4
   ) :
   mode == 2 ? (
-    let o0 = sys_write(1, "GS_TOPOLOGY_CHECK=PASS topologies=", 34) + wr_int(1, b, rd_u32(b, 24)) in
+    let o0 = sys_write(1, "GS_TOPOLOGY_CHECK=PASS topologies=", 34) + wr_int(1, b, w21_619967_rd_u32(b, 24)) in
     let o1 = sys_write(1, " file=", 6) + sys_write(1, in_ptr, in_len) + sys_write(1, "\n", 1) in
     o0 + o1
   ) : wr_slice(1, b, 7602176, len3);
 
 effect(write, exit_group, mmap)
 fn run_passes(b:int, src_len:int) -> int =
-  let p1u = wr_u32(b, 204, 5505024) + wr_u32(b, 208, src_len) + wr_u32(b, 68, 7602176) in
+  let p1u = w21_619967_wr_u32(b, 204, 5505024) + w21_619967_wr_u32(b, 208, src_len) + w21_619967_wr_u32(b, 68, 7602176) in
   let p1r = iterate(expand_mcalls_step, src_len + 1 + p1u * 0, 0, b) in
-  let len1 = rd_u32(b, 68) - 7602176 in
-  let p2u = wr_u32(b, 204, 7602176) + wr_u32(b, 208, len1) + wr_u32(b, 68, 10747904) + p1r * 0 in
+  let len1 = w21_619967_rd_u32(b, 68) - 7602176 in
+  let p2u = w21_619967_wr_u32(b, 204, 7602176) + w21_619967_wr_u32(b, 208, len1) + w21_619967_wr_u32(b, 68, 10747904) + p1r * 0 in
   let p2r = iterate(expand_matches_step, len1 + 1 + p2u * 0, 0, b) in
-  let len2 = rd_u32(b, 68) - 10747904 in
-  let p3u = wr_u32(b, 204, 10747904) + wr_u32(b, 208, len2) + wr_u32(b, 68, 7602176) + p2r * 0 in
+  let len2 = w21_619967_rd_u32(b, 68) - 10747904 in
+  let p3u = w21_619967_wr_u32(b, 204, 10747904) + w21_619967_wr_u32(b, 208, len2) + w21_619967_wr_u32(b, 68, 7602176) + p2r * 0 in
   let p3r = iterate(expand_enums_step, len2 + 1 + p3u * 0, 0, b) in
-  (rd_u32(b, 68) - 7602176) + p3r * 0;
+  (w21_619967_rd_u32(b, 68) - 7602176) + p3r * 0;
 
 effect(openat, read, write, close, exit_group, mmap)
 fn run_sem(b:int, argc:int, mode:int, in_ptr:int, in_len:int) -> int =
   let ini = init_arena(b, mode) in
   let nsch = argc > 3 ? (argc - 3) : 0 in
   let ps = iterate(parse_schemas_step, nsch + ini * 0, 0, b) in
-  let pp = parse_file(b, in_ptr, 1) in
+  let pp = w21_619967_parse_file(b, in_ptr, 1) in
   let vm = verify_machines(b + (ps + pp) * 0) in
   let vt = verify_topology(b + vm * 0) in
-  let src_len = rd_u32(b, 72) - 5505024 in
+  let src_len = w21_619967_rd_u32(b, 72) - 5505024 in
   let len3 = run_passes(b + vt * 0, src_len) in
-  let out = emit_result(b, mode, in_ptr, in_len, len3) in
+  let out = w21_619967_emit_result(b, mode, in_ptr, in_len, len3) in
   sys_exit(out * 0);
 
 // --- Main ---

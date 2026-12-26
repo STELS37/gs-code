@@ -24,7 +24,7 @@ import "std/hash_io.gs"
 // SHA-256 primitives reused from selfhost-pure-gs/src-clusters/shared_sha256_pure.gs + std/hash_io.gs
 fn is_sp(c:int) -> int = (c == 32 || c == 9 || c == 13) ? 1 : 0;
 fn is_spnl(c:int) -> int = (c == 32 || c == 9 || c == 13 || c == 10) ? 1 : 0;
-fn is_ident_start(c:int) -> int = ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || c == 64 || c == 95) ? 1 : 0;
+fn w21_0ab9d6_is_ident_start(c:int) -> int = ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || c == 64 || c == 95) ? 1 : 0;
 fn is_spec_char(c:int) -> int =
   ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57) ||
    c == 64 || c == 95 || c == 46 || c == 47 || c == 45) ? 1 : 0;
@@ -33,7 +33,7 @@ fn is_wb(c:int) -> int =
    c == 95 || c == 36) ? 0 : 1;
 
 effect(openat, read, close, mmap)
-fn stream_hash_step(acc:int, i:int, b:int) -> int =
+fn w21_0ab9d6_stream_hash_step(acc:int, i:int, b:int) -> int =
   let rem = rd_u64_le(b, 8544) in
   rem <= 0 ? 1 :
   let fd = rd_u64_le(b, 8536) in
@@ -45,7 +45,7 @@ fn stream_hash_step(acc:int, i:int, b:int) -> int =
   (_u + _r) & 0;
 
 effect(openat, read, close, mmap)
-fn hash_file_path(b:int, path:int) -> int =
+fn w21_0ab9d6_hash_file_path(b:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) :
   let fst = sys_fstat(fd, b + 4096) in
@@ -57,7 +57,7 @@ fn hash_file_path(b:int, path:int) -> int =
   let _wf = wr_u64_le(b, 8536, fd) in
   let _wr = wr_u64_le(b, 8544, sz) in
   let nblk = sz == 0 ? 0 : ((sz + 65535) / 65536) in
-  let _st = iterate(stream_hash_step, nblk, 0, b + ((_hi + _wf + _wr) & 0)) in
+  let _st = iterate(w21_0ab9d6_stream_hash_step, nblk, 0, b + ((_hi + _wf + _wr) & 0)) in
   let rem = rd_u64_le(b, 8544) in
   let _cl = sys_close(fd + ((_st + rem) & 0)) in
   (rem != 0 || _st < 0 || _cl != 0) ? (0 - 1) : s256_final_hex(b);
@@ -65,7 +65,7 @@ fn hash_file_path(b:int, path:int) -> int =
 
 
 effect(mmap)
-fn join_into(dst:int, a:int, b:int) -> int =
+fn w21_0ab9d6_join_into(dst:int, a:int, b:int) -> int =
   let la = bslice_cstr_len(a, 65536) in
   let lb = bslice_cstr_len(b, 65536) in
   (la + lb + 2 > 511) ? (0 - 1) :
@@ -76,7 +76,7 @@ fn join_into(dst:int, a:int, b:int) -> int =
   (_0 + _1 + _2 + _3) >= 0 ? (la + lb + 1) : (0 - 1);
 
 effect(mmap)
-fn push_stack(b:int, p:int) -> int =
+fn w21_0ab9d6_push_stack(b:int, p:int) -> int =
   let sp = rd_u64_le(b, 8448) in
   sp >= 1024 ? (0 - 1) :
   let dst = b + 524288 + sp * 512 in
@@ -114,7 +114,7 @@ effect(mmap, fs_ro, fs_rw)
 fn is_external_spec(b:int, s0:int, slen:int) -> int =
   slen <= 0 ? 0 :
   let c0 = buf_byte(b, 1048576 + s0) in
-  (c0 == 46 || c0 == 47 || is_ident_start(c0) == 0) ? 0 :
+  (c0 == 46 || c0 == 47 || w21_0ab9d6_is_ident_start(c0) == 0) ? 0 :
   (slen >= 5 && c0 == 110 && buf_byte(b, 1048576 + s0 + 1) == 111 && buf_byte(b, 1048576 + s0 + 2) == 100 &&
    buf_byte(b, 1048576 + s0 + 3) == 101 && buf_byte(b, 1048576 + s0 + 4) == 58) ? 0 :
   (slen >= 5 && c0 == 102 && buf_byte(b, 1048576 + s0 + 1) == 105 && buf_byte(b, 1048576 + s0 + 2) == 108 &&
@@ -291,7 +291,7 @@ fn scan_buf_chunks_step(acc:int, i:int, b:int) -> int =
   (res & 1) + (_wp & 0);
 
 effect(openat, read, close, mmap)
-fn read_all_step(acc:int, i:int, b:int) -> int =
+fn w21_0ab9d6_read_all_step(acc:int, i:int, b:int) -> int =
   let pos = rd_u64_le(b, 8504) in
   let sz = rd_u64_le(b, 8496) in
   pos >= sz ? 1 :
@@ -311,7 +311,7 @@ fn scan_file(b:int, path:int) -> int =
   let _wf = wr_u64_le(b, 8536, fd) in
   let _ws = wr_u64_le(b, 8496, sz) in
   let _wp = wr_u64_le(b, 8504, 0) in
-  let _rd = iterate(read_all_step, 1024, 0, b + ((_wf + _ws + _wp) & 0)) in
+  let _rd = iterate(w21_0ab9d6_read_all_step, 1024, 0, b + ((_wf + _ws + _wp) & 0)) in
   let pos = rd_u64_le(b, 8504) in
   let _cl = sys_close(fd + ((_rd + pos) & 0)) in
   let _nf = wr_u64_le(b, 8456, rd_u64_le(b, 8456) + 1) in
@@ -382,7 +382,7 @@ fn audit_package_json(b:int, root:int) -> int =
   let _8 = buf_set_byte(b + 9232, 8, 106) in let _9 = buf_set_byte(b + 9232, 9, 115) in
   let _a = buf_set_byte(b + 9232, 10, 111) in let _b = buf_set_byte(b + 9232, 11, 110) in
   let _c = buf_set_byte(b + 9232, 12, 0) in
-  let _jn = join_into(b + 8720, root, b + 9232 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_a+_b+_c) & 0)) in
+  let _jn = w21_0ab9d6_join_into(b + 8720, root, b + 9232 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_a+_b+_c) & 0)) in
   _jn < 0 ? 0 :
   let fd = sys_openat(0 - 100, b + 8720 + (_jn & 0), 655360, 0) in
   fd < 0 ? 0 :
@@ -394,14 +394,14 @@ fn audit_package_json(b:int, root:int) -> int =
   let _wf = wr_u64_le(b, 8536, fd) in
   let _ws = wr_u64_le(b, 8496, sz) in
   let _wp = wr_u64_le(b, 8504, 0) in
-  let _rd = iterate(read_all_step, 16, 0, b + ((_wf + _ws + _wp) & 0)) in
+  let _rd = iterate(w21_0ab9d6_read_all_step, 16, 0, b + ((_wf + _ws + _wp) & 0)) in
   let pos = rd_u64_le(b, 8504) in
   let _cl = sys_close(fd + ((_rd + pos) & 0)) in
   let _ps = iterate(pkg_scan_step, pos, pos, b + (_cl & 0)) in
   _ps & 0;
 
 effect(openat, getdents64, read, close, mmap)
-fn dent_step(acc:int, i:int, b:int) -> int =
+fn w21_0ab9d6_dent_step(acc:int, i:int, b:int) -> int =
   let nread = rd_u64_le(b, 8512) in
   let off = rd_u64_le(b, 8520) in
   off >= nread ? 1 :
@@ -412,9 +412,9 @@ fn dent_step(acc:int, i:int, b:int) -> int =
   let name = ent + 19 in
   let _no = wr_u64_le(b, 8520, off + reclen) in
   is_skip_entry(name) == 1 ? (_no & 0) :
-  let _jn = join_into(b + 9232, b + 8720, name) in
+  let _jn = w21_0ab9d6_join_into(b + 9232, b + 8720, name) in
   _jn < 0 ? ((_no + _jn) & 0) :
-  dtype == 4 ? push_stack(b, b + 9232 + ((_no + _jn) & 0)) :
+  dtype == 4 ? w21_0ab9d6_push_stack(b, b + 9232 + ((_no + _jn) & 0)) :
   dtype == 8 ? (is_js_file(name) == 1 ? scan_file(b, b + 9232 + ((_no + _jn) & 0)) : 0) :
   (_no & 0);
 
@@ -425,11 +425,11 @@ fn read_dir_loop_step(acc:int, i:int, b:int) -> int =
   nread <= 0 ? 1 :
   let _wn = wr_u64_le(b, 8512, nread) in
   let _wo = wr_u64_le(b, 8520, 0) in
-  let _ds = iterate(dent_step, 1024, 0, b + ((_wn + _wo) & 0)) in
+  let _ds = iterate(w21_0ab9d6_dent_step, 1024, 0, b + ((_wn + _wo) & 0)) in
   _ds & 0;
 
 effect(openat, getdents64, read, close, mmap)
-fn dfs_step(acc:int, i:int, b:int) -> int =
+fn w21_0ab9d6_dfs_step(acc:int, i:int, b:int) -> int =
   let sp = rd_u64_le(b, 8448) in
   sp == 0 ? 1 :
   let nsp = sp - 1 in
@@ -446,7 +446,7 @@ fn dfs_step(acc:int, i:int, b:int) -> int =
   _cl & 0;
 
 effect(mmap)
-fn ph_count_step(acc:int, i:int, b:int) -> int =
+fn w21_0ab9d6_ph_count_step(acc:int, i:int, b:int) -> int =
   let phoff = rd_u64_le(b, 4352 + 32) in
   let phent = rd_u16_le(b, 4352 + 54) in
   let pt = rd_u32_le(b, 4352 + phoff + i * phent) in
@@ -456,7 +456,7 @@ fn ph_count_step(acc:int, i:int, b:int) -> int =
   pl + (pi << 16) + (pd << 32);
 
 effect(openat, read, write, close, mmap, exit_group)
-fn do_check_elf(b:int, path:int) -> int =
+fn w21_0ab9d6_do_check_elf(b:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   let fst = fd >= 0 ? sys_fstat(fd, b + 4096) : (0 - 1) in
   let mode = fst == 0 ? rd_u32_le(b, 4096 + 24) : 0 in
@@ -474,7 +474,7 @@ fn do_check_elf(b:int, path:int) -> int =
   let phent = rd_u16_le(b, 4352 + 54) in
   let phnum = rd_u16_le(b, 4352 + 56) in
   (etype != 2 || emach != 62 || phent < 56 || phnum == 0 || phoff + phnum * phent > got) ? sys_exit(1) :
-  let ph = iterate(ph_count_step, phnum, 0, b) in
+  let ph = iterate(w21_0ab9d6_ph_count_step, phnum, 0, b) in
   let pl = ph & 65535 in
   let pi = (ph >> 16) & 65535 in
   let pd = (ph >> 32) & 65535 in
@@ -489,8 +489,8 @@ fn do_check_elf(b:int, path:int) -> int =
      sys_exit((_0 + _1 + _2) >= 0 ? 1 : 1));
 
 effect(openat, read, write, close, mmap, exit_group)
-fn do_sha256(b:int, path:int) -> int =
-  let rc = hash_file_path(b, path) in
+fn w21_0ab9d6_do_sha256(b:int, path:int) -> int =
+  let rc = w21_0ab9d6_hash_file_path(b, path) in
   rc != 0 ? sys_exit(1) :
   let _0 = sys_write(1, b + 240, 64) in
   let _1 = sys_write(1, "  ", 2) in
@@ -499,7 +499,7 @@ fn do_sha256(b:int, path:int) -> int =
   sys_exit((_0 + _1 + _2 + _3) >= 0 ? 0 : 1);
 
 effect(write, mmap, exit_group)
-fn emit_summary(b:int) -> int =
+fn w21_0ab9d6_emit_summary(b:int) -> int =
   let fs = rd_u64_le(b, 8456) in
   let pd = rd_u64_le(b, 8464) in
   let se = rd_u64_le(b, 8472) in
@@ -526,57 +526,57 @@ effect(openat, getdents64, read, write, close, mmap, exit_group)
 fn push_5_dirs(b:int) -> int =
   let _s0 = buf_set_byte(b + 9232, 0, 115) in let _s1 = buf_set_byte(b + 9232, 1, 114) in
   let _s2 = buf_set_byte(b + 9232, 2, 99) in let _s3 = buf_set_byte(b + 9232, 3, 0) in
-  let _j0 = join_into(b + 8720, b + 9744, b + 9232 + ((_s0+_s1+_s2+_s3) & 0)) in
-  let _p0 = _j0 >= 0 ? push_stack(b, b + 8720 + (_j0 & 0)) : 0 in
+  let _j0 = w21_0ab9d6_join_into(b + 8720, b + 9744, b + 9232 + ((_s0+_s1+_s2+_s3) & 0)) in
+  let _p0 = _j0 >= 0 ? w21_0ab9d6_push_stack(b, b + 8720 + (_j0 & 0)) : 0 in
   let _c0 = buf_set_byte(b + 9232, 0, 115) in let _c1 = buf_set_byte(b + 9232, 1, 99) in
   let _c2 = buf_set_byte(b + 9232, 2, 114) in let _c3 = buf_set_byte(b + 9232, 3, 105) in
   let _c4 = buf_set_byte(b + 9232, 4, 112) in let _c5 = buf_set_byte(b + 9232, 5, 116) in
   let _c6 = buf_set_byte(b + 9232, 6, 115) in let _c7 = buf_set_byte(b + 9232, 7, 0) in
-  let _j1 = join_into(b + 8720, b + 9744 + (_p0 & 0), b + 9232 + ((_c0+_c1+_c2+_c3+_c4+_c5+_c6+_c7) & 0)) in
-  let _p1 = _j1 >= 0 ? push_stack(b, b + 8720 + (_j1 & 0)) : 0 in
+  let _j1 = w21_0ab9d6_join_into(b + 8720, b + 9744 + (_p0 & 0), b + 9232 + ((_c0+_c1+_c2+_c3+_c4+_c5+_c6+_c7) & 0)) in
+  let _p1 = _j1 >= 0 ? w21_0ab9d6_push_stack(b, b + 8720 + (_j1 & 0)) : 0 in
   let _t0 = buf_set_byte(b + 9232, 0, 116) in let _t1 = buf_set_byte(b + 9232, 1, 101) in
   let _t2 = buf_set_byte(b + 9232, 2, 115) in let _t3 = buf_set_byte(b + 9232, 3, 116) in
   let _t4 = buf_set_byte(b + 9232, 4, 0) in
-  let _j2 = join_into(b + 8720, b + 9744 + (_p1 & 0), b + 9232 + ((_t0+_t1+_t2+_t3+_t4) & 0)) in
-  let _p2 = _j2 >= 0 ? push_stack(b, b + 8720 + (_j2 & 0)) : 0 in
+  let _j2 = w21_0ab9d6_join_into(b + 8720, b + 9744 + (_p1 & 0), b + 9232 + ((_t0+_t1+_t2+_t3+_t4) & 0)) in
+  let _p2 = _j2 >= 0 ? w21_0ab9d6_push_stack(b, b + 8720 + (_j2 & 0)) : 0 in
   let _e0 = buf_set_byte(b + 9232, 0, 101) in let _e1 = buf_set_byte(b + 9232, 1, 120) in
   let _e2 = buf_set_byte(b + 9232, 2, 97) in let _e3 = buf_set_byte(b + 9232, 3, 109) in
   let _e4 = buf_set_byte(b + 9232, 4, 112) in let _e5 = buf_set_byte(b + 9232, 5, 108) in
   let _e6 = buf_set_byte(b + 9232, 6, 101) in let _e7 = buf_set_byte(b + 9232, 7, 115) in
   let _e8 = buf_set_byte(b + 9232, 8, 0) in
-  let _j3 = join_into(b + 8720, b + 9744 + (_p2 & 0), b + 9232 + ((_e0+_e1+_e2+_e3+_e4+_e5+_e6+_e7+_e8) & 0)) in
-  let _p3 = _j3 >= 0 ? push_stack(b, b + 8720 + (_j3 & 0)) : 0 in
+  let _j3 = w21_0ab9d6_join_into(b + 8720, b + 9744 + (_p2 & 0), b + 9232 + ((_e0+_e1+_e2+_e3+_e4+_e5+_e6+_e7+_e8) & 0)) in
+  let _p3 = _j3 >= 0 ? w21_0ab9d6_push_stack(b, b + 8720 + (_j3 & 0)) : 0 in
   let _i0 = buf_set_byte(b + 9232, 0, 105) in let _i1 = buf_set_byte(b + 9232, 1, 110) in
   let _i2 = buf_set_byte(b + 9232, 2, 116) in let _i3 = buf_set_byte(b + 9232, 3, 101) in
   let _i4 = buf_set_byte(b + 9232, 4, 103) in let _i5 = buf_set_byte(b + 9232, 5, 114) in
   let _i6 = buf_set_byte(b + 9232, 6, 97) in let _i7 = buf_set_byte(b + 9232, 7, 116) in
   let _i8 = buf_set_byte(b + 9232, 8, 105) in let _i9 = buf_set_byte(b + 9232, 9, 111) in
   let _ia = buf_set_byte(b + 9232, 10, 110) in let _ib = buf_set_byte(b + 9232, 11, 0) in
-  let _j4 = join_into(b + 8720, b + 9744 + (_p3 & 0), b + 9232 + ((_i0+_i1+_i2+_i3+_i4+_i5+_i6+_i7+_i8+_i9+_ia+_ib) & 0)) in
-  let _p4 = _j4 >= 0 ? push_stack(b, b + 8720 + (_j4 & 0)) : 0 in
+  let _j4 = w21_0ab9d6_join_into(b + 8720, b + 9744 + (_p3 & 0), b + 9232 + ((_i0+_i1+_i2+_i3+_i4+_i5+_i6+_i7+_i8+_i9+_ia+_ib) & 0)) in
+  let _p4 = _j4 >= 0 ? w21_0ab9d6_push_stack(b, b + 8720 + (_j4 & 0)) : 0 in
   _p4 & 0;
 
 effect(openat, getdents64, read, write, close, mmap, exit_group)
-fn run_root(b:int, root:int) -> int =
+fn w21_0ab9d6_run_root(b:int, root:int) -> int =
   let lr = bslice_cstr_len(root, 65536) in
   let _cp = bslice_copy_n(b + 9744, 0, root, 0, lr) in
   let _zr = buf_set_byte(b + 9744, lr, 0) in
   let _pk = audit_package_json(b, b + 9744 + ((_cp + _zr) & 0)) in
   let _p5 = push_5_dirs(b + (_pk & 0)) in
-  let _d = iterate(dfs_step, 4096, 0, b + (_p5 & 0)) in
-  emit_summary(b + (_d & 0));
+  let _d = iterate(w21_0ab9d6_dfs_step, 4096, 0, b + (_p5 & 0)) in
+  w21_0ab9d6_emit_summary(b + (_d & 0));
 
-fn eq_root_flag(a:int) -> int =
+fn w21_0ab9d6_eq_root_flag(a:int) -> int =
   (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 114 &&
    buf_byte(a, 3) == 111 && buf_byte(a, 4) == 111 && buf_byte(a, 5) == 116 &&
    buf_byte(a, 6) == 0) ? 1 : 0;
 
-fn eq_sha_flag(a:int) -> int =
+fn w21_0ab9d6_eq_sha_flag(a:int) -> int =
   (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 115 &&
    buf_byte(a, 3) == 104 && buf_byte(a, 4) == 97 && buf_byte(a, 5) == 50 &&
    buf_byte(a, 6) == 53 && buf_byte(a, 7) == 54 && buf_byte(a, 8) == 0) ? 1 : 0;
 
-fn eq_elf_flag(a:int) -> int =
+fn w21_0ab9d6_eq_elf_flag(a:int) -> int =
   (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 99 &&
    buf_byte(a, 3) == 104 && buf_byte(a, 4) == 101 && buf_byte(a, 5) == 99 &&
    buf_byte(a, 6) == 107 && buf_byte(a, 7) == 45 && buf_byte(a, 8) == 101 &&
@@ -597,12 +597,12 @@ fn main(x:int) -> int =
   let argc = cli_argc() in
   argc == 1 ?
     (let _d0 = buf_set_byte(b + 9232, 0, 46) in let _d1 = buf_set_byte(b + 9232, 1, 0) in
-     run_root(b + _zz, b + 9232 + ((_d0 + _d1) & 0))) :
+     w21_0ab9d6_run_root(b + _zz, b + 9232 + ((_d0 + _d1) & 0))) :
   argc == 3 ?
     (let a1 = cli_argv_ptr(1) in
      let a2 = cli_argv_ptr(2) in
-     eq_sha_flag(a1) == 1 ? do_sha256(b, a2) :
-     eq_elf_flag(a1) == 1 ? do_check_elf(b, a2) :
-     eq_root_flag(a1) == 1 ? run_root(b + _zz, a2) :
+     w21_0ab9d6_eq_sha_flag(a1) == 1 ? w21_0ab9d6_do_sha256(b, a2) :
+     w21_0ab9d6_eq_elf_flag(a1) == 1 ? w21_0ab9d6_do_check_elf(b, a2) :
+     w21_0ab9d6_eq_root_flag(a1) == 1 ? w21_0ab9d6_run_root(b + _zz, a2) :
      sys_exit(2)) :
   sys_exit(2);
