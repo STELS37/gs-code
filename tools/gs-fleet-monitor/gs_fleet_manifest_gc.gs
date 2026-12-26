@@ -1,0 +1,213 @@
+// tools/gs-fleet-monitor/gs_fleet_manifest_gc.gs
+// Phase 5: Pure-GS Zero-Libc Fleet Runtime Inventory, Manifest & GC Classifier
+// Read-only by default (safe on live production nodes).
+
+effect(mmap) fn fg_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+effect(mmap) fn fg_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
+effect(mmap) fn fg_u16(b:int, o:int) -> int = fg_ub(b, o) | (fg_ub(b, o + 1) << 8);
+
+effect(mmap) fn fg_dec_cnt_step(acc:int, i:int, v:int) -> int =
+  let cur = acc & 65535 in
+  let rem = acc >> 16 in
+  rem == 0 ? acc : ((rem / 10) << 16) | (cur + 1 + (i & 0));
+
+effect(mmap) fn fg_dec_wr_step(acc:int, i:int, cfg:int) -> int =
+  let b = buf_u64(cfg, 0) in
+  let pos = acc & 65535 in
+  let rem = acc >> 16 in
+  let u = fg_sb(b, pos, 48 + (rem % 10)) in
+  ((rem / 10) << 16) | (pos - 1 + ((u + i) & 0));
+
+effect(mmap) fn fg_wr_dec(b:int, o:int, v:int) -> int =
+  v <= 0 ? (let u = fg_sb(b, o, 48) in o + 1 + (u & 0)) : (
+    let c0 = iterate(fg_dec_cnt_step, 16, v << 16, 0) in
+    let nd = c0 & 65535 in
+    let cfg = b + 0 in
+    let sc = b + 4096 in
+    let u0 = buf_set_u64(sc, 0, cfg) in
+    let u1 = iterate(fg_dec_wr_step, nd, (v << 16) | (o + nd - 1), sc) in
+    o + nd + ((u0 + u1) & 0)
+  );
+
+effect(mmap) fn fg_cstr_step(acc:int, i:int, p:int) -> int =
+  acc >= 0 ? acc : (fg_ub(p, i) == 0 ? i : (0 - 1));
+
+effect(mmap) fn fg_cstr_len(p:int) -> int =
+  let r = iterate(fg_cstr_step, 256, 0 - 1, p) in
+  r < 0 ? 256 : r;
+
+effect(mmap) fn fg_ends_elf(p:int, len:int) -> int =
+  len < 4 ? 0 : (
+    fg_ub(p, len - 4) == 46 &&
+    fg_ub(p, len - 3) == 101 &&
+    fg_ub(p, len - 2) == 108 &&
+    fg_ub(p, len - 1) == 102 ? 1 : 0
+  );
+
+effect(mmap) fn fg_sub3_step(acc:int, i:int, cfg:int) -> int =
+  acc != 0 ? 1 : (
+    let p = buf_u64(cfg, 0) in
+    let a = buf_u64(cfg, 8) in
+    let b = buf_u64(cfg, 16) in
+    let c = buf_u64(cfg, 24) in
+    fg_ub(p, i) == a && fg_ub(p, i + 1) == b && fg_ub(p, i + 2) == c ? 1 : 0
+  );
+
+effect(mmap) fn fg_has_sub3(p:int, len:int, sc:int, a:int, b:int, c:int) -> int =
+  len < 3 ? 0 : (
+    let u0 = buf_set_u64(sc, 0, p) + buf_set_u64(sc, 8, a) +
+             buf_set_u64(sc, 16, b) + buf_set_u64(sc, 24, c) in
+    iterate(fg_sub3_step, len - 2, 0, sc) + (u0 & 0)
+  );
+
+effect(mmap) fn fg_is_junk_name(p:int, len:int, sc:int) -> int =
+  // matches ".bak", ".tmp", "_p[1-4]" (policy wave snapshots)
+  fg_has_sub3(p, len, sc, 46, 98, 97) == 1 ? 1 :
+  fg_has_sub3(p, len, sc, 46, 116, 109) == 1 ? 1 :
+  fg_has_sub3(p, len, sc, 95, 112, 49) == 1 ? 1 :
+  fg_has_sub3(p, len, sc, 95, 112, 50) == 1 ? 1 :
+  fg_has_sub3(p, len, sc, 95, 112, 51) == 1 ? 1 :
+  fg_has_sub3(p, len, sc, 95, 112, 52) == 1 ? 1 : 0;
+
+effect(mmap) fn fg_eq_selftest(p:int) -> int =
+  fg_ub(p, 0) == 45 && fg_ub(p, 1) == 45 && fg_ub(p, 2) == 115 &&
+  fg_ub(p, 3) == 101 && fg_ub(p, 4) == 108 && fg_ub(p, 5) == 102 ? 1 : 0;
+
+effect(mmap) fn fg_put_dir_path(dst:int) -> int =
+  // "/usr/local/libexec/gs"
+  let c0 = fg_sb(dst, 0, 47) + fg_sb(dst, 1, 117) + fg_sb(dst, 2, 115) + fg_sb(dst, 3, 114) in
+  let c1 = fg_sb(dst, 4, 47) + fg_sb(dst, 5, 108) + fg_sb(dst, 6, 111) + fg_sb(dst, 7, 99) in
+  let c2 = fg_sb(dst, 8, 97) + fg_sb(dst, 9, 108) + fg_sb(dst, 10, 47) + fg_sb(dst, 11, 108) in
+  let c3 = fg_sb(dst, 12, 105) + fg_sb(dst, 13, 98) + fg_sb(dst, 14, 101) + fg_sb(dst, 15, 120) in
+  let c4 = fg_sb(dst, 16, 101) + fg_sb(dst, 17, 99) + fg_sb(dst, 18, 47) + fg_sb(dst, 19, 103) in
+  let c5 = fg_sb(dst, 20, 115) + fg_sb(dst, 21, 0) in
+  21 + ((c0 + c1 + c2 + c3 + c4 + c5) & 0);
+
+effect(mmap) fn fg_is_dot(name:int) -> int =
+  fg_ub(name, 0) == 46 && (fg_ub(name, 1) == 0 || (fg_ub(name, 1) == 46 && fg_ub(name, 2) == 0)) ? 1 : 0;
+
+// State layout in st:
+// +0: entries, +8: files, +16: dirs, +24: symlinks, +32: elf_cnt, +40: junk_elf, +48: junk_dirs
+// cfg layout: +0: dbuf, +8: nbytes, +16: st, +24: sc
+effect(mmap) fn fg_scan_buf_step(off:int, i:int, cfg:int) -> int =
+  let nbytes = buf_u64(cfg, 8) in
+  off + 19 >= nbytes ? nbytes : (
+    let dbuf = buf_u64(cfg, 0) in
+    let reclen = fg_u16(dbuf, off + 16) in
+    reclen < 20 || off + reclen > nbytes ? nbytes : (
+      let dtype = fg_ub(dbuf, off + 18) in
+      let np = dbuf + off + 19 in
+      let st = buf_u64(cfg, 16) in
+      let sc = buf_u64(cfg, 24) in
+      let u = fg_is_dot(np) == 1 ? 0 : (
+        let nlen = fg_cstr_len(np) in
+        let is_elf = fg_ends_elf(np, nlen) in
+        let is_junk = fg_is_junk_name(np, nlen, sc) in
+        let e0 = buf_set_u64(st, 0, buf_u64(st, 0) + 1) in
+        let e1 = dtype == 8 ? buf_set_u64(st, 8, buf_u64(st, 8) + 1) : 0 in
+        let e2 = dtype == 4 ? buf_set_u64(st, 16, buf_u64(st, 16) + 1) : 0 in
+        let e3 = dtype == 10 ? buf_set_u64(st, 24, buf_u64(st, 24) + 1) : 0 in
+        let e4 = (dtype == 8 && is_elf == 1) ? buf_set_u64(st, 32, buf_u64(st, 32) + 1) : 0 in
+        let e5 = (dtype == 8 && is_elf == 1 && is_junk == 1) ? buf_set_u64(st, 40, buf_u64(st, 40) + 1) : 0 in
+        let e6 = (dtype == 4 && is_junk == 1) ? buf_set_u64(st, 48, buf_u64(st, 48) + 1) : 0 in
+        (e0 + e1 + e2 + e3 + e4 + e5 + e6) & 0
+      ) in
+      off + reclen + ((u + i) & 0)
+    )
+  );
+
+// lcfg layout: +0: fd, +8: dbuf, +16: st, +24: sc, +32: bcfg
+effect(mmap, fs_ro, openat, read, close, getdents64)
+fn fg_scan_loop_step(done:int, i:int, lcfg:int) -> int =
+  done != 0 ? 1 : (
+    let fd = buf_u64(lcfg, 0) in
+    let dbuf = buf_u64(lcfg, 8) in
+    let n = sys_getdents64(fd, dbuf, 65536) in
+    n <= 0 ? 1 : (
+      let bcfg = buf_u64(lcfg, 32) in
+      let u0 = buf_set_u64(bcfg, 0, dbuf) + buf_set_u64(bcfg, 8, n) +
+               buf_set_u64(bcfg, 16, buf_u64(lcfg, 16)) + buf_set_u64(bcfg, 24, buf_u64(lcfg, 24)) in
+      let u1 = iterate(fg_scan_buf_step, 4096, 0, bcfg) in
+      0 + ((u0 + u1 + i) & 0)
+    )
+  );
+
+effect(mmap) fn fg_emit_audit(ob:int, st:int) -> int =
+  let u0 = fg_sb(ob, 0, 71) + fg_sb(ob, 1, 83) + fg_sb(ob, 2, 95) + fg_sb(ob, 3, 70) +
+           fg_sb(ob, 4, 76) + fg_sb(ob, 5, 69) + fg_sb(ob, 6, 69) + fg_sb(ob, 7, 84) +
+           fg_sb(ob, 8, 95) + fg_sb(ob, 9, 71) + fg_sb(ob, 10, 67) + fg_sb(ob, 11, 95) +
+           fg_sb(ob, 12, 65) + fg_sb(ob, 13, 85) + fg_sb(ob, 14, 68) + fg_sb(ob, 15, 73) +
+           fg_sb(ob, 16, 84) + fg_sb(ob, 17, 32) in
+  let u1 = fg_sb(ob, 18, 101) + fg_sb(ob, 19, 110) + fg_sb(ob, 20, 116) + fg_sb(ob, 21, 114) +
+           fg_sb(ob, 22, 105) + fg_sb(ob, 23, 101) + fg_sb(ob, 24, 115) + fg_sb(ob, 25, 61) in
+  let p1 = fg_wr_dec(ob, 26, buf_u64(st, 0)) in
+  let u2 = fg_sb(ob, p1, 32) + fg_sb(ob, p1 + 1, 102) + fg_sb(ob, p1 + 2, 105) + fg_sb(ob, p1 + 3, 108) +
+           fg_sb(ob, p1 + 4, 101) + fg_sb(ob, p1 + 5, 115) + fg_sb(ob, p1 + 6, 61) in
+  let p2 = fg_wr_dec(ob, p1 + 7, buf_u64(st, 8)) in
+  let u3 = fg_sb(ob, p2, 32) + fg_sb(ob, p2 + 1, 100) + fg_sb(ob, p2 + 2, 105) +
+           fg_sb(ob, p2 + 3, 114) + fg_sb(ob, p2 + 4, 115) + fg_sb(ob, p2 + 5, 61) in
+  let p3 = fg_wr_dec(ob, p2 + 6, buf_u64(st, 16)) in
+  let u4 = fg_sb(ob, p3, 32) + fg_sb(ob, p3 + 1, 115) + fg_sb(ob, p3 + 2, 121) + fg_sb(ob, p3 + 3, 109) +
+           fg_sb(ob, p3 + 4, 108) + fg_sb(ob, p3 + 5, 105) + fg_sb(ob, p3 + 6, 110) + fg_sb(ob, p3 + 7, 107) +
+           fg_sb(ob, p3 + 8, 115) + fg_sb(ob, p3 + 9, 61) in
+  let p4 = fg_wr_dec(ob, p3 + 10, buf_u64(st, 24)) in
+  let u5 = fg_sb(ob, p4, 32) + fg_sb(ob, p4 + 1, 101) + fg_sb(ob, p4 + 2, 108) +
+           fg_sb(ob, p4 + 3, 102) + fg_sb(ob, p4 + 4, 61) in
+  let p5 = fg_wr_dec(ob, p4 + 5, buf_u64(st, 32)) in
+  let u6 = fg_sb(ob, p5, 32) + fg_sb(ob, p5 + 1, 106) + fg_sb(ob, p5 + 2, 117) + fg_sb(ob, p5 + 3, 110) +
+           fg_sb(ob, p5 + 4, 107) + fg_sb(ob, p5 + 5, 95) + fg_sb(ob, p5 + 6, 101) + fg_sb(ob, p5 + 7, 108) +
+           fg_sb(ob, p5 + 8, 102) + fg_sb(ob, p5 + 9, 61) in
+  let p6 = fg_wr_dec(ob, p5 + 10, buf_u64(st, 40)) in
+  let u7 = fg_sb(ob, p6, 32) + fg_sb(ob, p6 + 1, 106) + fg_sb(ob, p6 + 2, 117) + fg_sb(ob, p6 + 3, 110) +
+           fg_sb(ob, p6 + 4, 107) + fg_sb(ob, p6 + 5, 95) + fg_sb(ob, p6 + 6, 100) + fg_sb(ob, p6 + 7, 105) +
+           fg_sb(ob, p6 + 8, 114) + fg_sb(ob, p6 + 9, 115) + fg_sb(ob, p6 + 10, 61) in
+  let p7 = fg_wr_dec(ob, p6 + 11, buf_u64(st, 48)) in
+  let u8 = fg_sb(ob, p7, 10) in
+  p7 + 1 + ((u0 + u1 + u2 + u3 + u4 + u5 + u6 + u7 + u8) & 0);
+
+effect(mmap) fn fg_selftest(buf:int, sc:int) -> int =
+  let u0 = fg_sb(buf, 0, 102) + fg_sb(buf, 1, 111) + fg_sb(buf, 2, 111) + fg_sb(buf, 3, 95) +
+           fg_sb(buf, 4, 112) + fg_sb(buf, 5, 49) + fg_sb(buf, 6, 50) + fg_sb(buf, 7, 46) +
+           fg_sb(buf, 8, 101) + fg_sb(buf, 9, 108) + fg_sb(buf, 10, 102) + fg_sb(buf, 11, 0) in
+  let ok1 = fg_ends_elf(buf, 11) == 1 && fg_is_junk_name(buf, 11, sc) == 1 ? 1 : 0 in
+  let u1 = fg_sb(buf, 0, 103) + fg_sb(buf, 1, 115) + fg_sb(buf, 2, 95) + fg_sb(buf, 3, 109) +
+           fg_sb(buf, 4, 97) + fg_sb(buf, 5, 105) + fg_sb(buf, 6, 110) + fg_sb(buf, 7, 46) +
+           fg_sb(buf, 8, 101) + fg_sb(buf, 9, 108) + fg_sb(buf, 10, 102) + fg_sb(buf, 11, 0) in
+  let ok2 = fg_ends_elf(buf, 11) == 1 && fg_is_junk_name(buf, 11, sc) == 0 ? 1 : 0 in
+  (ok1 == 1 && ok2 == 1 ? 1 : 0) + ((u0 + u1) & 0);
+
+effect(mmap, fs_ro, openat, read, write, close, getdents64, exit_group)
+fn main() -> int =
+  let mem = sys_mmap_rw(131072) in
+  let argc = cli_argc() in
+  let is_st = argc >= 2 ? fg_eq_selftest(cli_argv_ptr(1)) : 0 in
+  is_st == 1 ? (
+    let ok = fg_selftest(mem, mem + 128) in
+    let ob = mem + 256 in
+    let u0 = fg_sb(ob, 0, 71) + fg_sb(ob, 1, 83) + fg_sb(ob, 2, 95) + fg_sb(ob, 3, 70) +
+             fg_sb(ob, 4, 76) + fg_sb(ob, 5, 69) + fg_sb(ob, 6, 69) + fg_sb(ob, 7, 84) +
+             fg_sb(ob, 8, 95) + fg_sb(ob, 9, 71) + fg_sb(ob, 10, 67) + fg_sb(ob, 11, 95) +
+             fg_sb(ob, 12, 83) + fg_sb(ob, 13, 84) + fg_sb(ob, 14, 95) + fg_sb(ob, 15, 79) +
+             fg_sb(ob, 16, 75) + fg_sb(ob, 17, 10) in
+    let w = ok == 1 ? sys_write(1, ob + (u0 & 0), 18) : 0 in
+    sys_exit(ok == 1 && w == 18 ? 0 : 1)
+  ) : (
+    let dp = mem in
+    let st = mem + 512 in
+    let sc = mem + 640 in
+    let bcfg = mem + 768 in
+    let lcfg = mem + 896 in
+    let ob = mem + 1024 in
+    let dbuf = mem + 16384 in
+    let target = argc >= 2 ? cli_argv_ptr(1) : (let pl = fg_put_dir_path(dp) in dp + (pl & 0)) in
+    let fd = sys_openat(0 - 100, target, 65536, 0) in
+    fd < 0 ? sys_exit(2) : (
+      let u0 = buf_set_u64(lcfg, 0, fd) + buf_set_u64(lcfg, 8, dbuf) +
+               buf_set_u64(lcfg, 16, st) + buf_set_u64(lcfg, 24, sc) + buf_set_u64(lcfg, 32, bcfg) in
+      let u1 = iterate(fg_scan_loop_step, 64, 0, lcfg) in
+      let cl = sys_close(fd) in
+      let ml = fg_emit_audit(ob, st) in
+      let w = sys_write(1, ob + ((u0 + u1 + cl) & 0), ml) in
+      sys_exit(w == ml ? 0 : 1)
+    )
+  );
