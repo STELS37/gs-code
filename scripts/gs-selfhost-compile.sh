@@ -56,6 +56,8 @@ RESULT_SCALAR=1
 ZERO_OWNED=0
 ISOLATE=1
 CLI=0
+CLI_EXPLICIT=0
+AUTO_CLI=1
 WIDE_RPC=0
 SYS_FS_DIR=0
 SYS_CRYPTO=0
@@ -78,7 +80,8 @@ while [ "$#" -gt 0 ]; do
     --region-result) RESULT_SCALAR=0; shift ;;
     --zero-owned) ZERO_OWNED=1; shift ;;
     --no-isolate) ISOLATE=0; shift ;;
-    --cli) CLI=1; shift ;;
+    --cli) CLI=1; CLI_EXPLICIT=1; shift ;;
+    --no-auto-cli) AUTO_CLI=0; shift ;;
     --wide-rpc) WIDE_RPC=1; shift ;;
     --sys-fs-dir) SYS_FS_DIR=1; shift ;;
     --sys-crypto) SYS_CRYPTO=1; shift ;;
@@ -123,6 +126,14 @@ if [ -x "$SEMANTIC_LOWER" ] && [ -f "$SRC" ] && [ "$_hsem" -eq 1 ]; then
   trap 'rm -f "$SEM_TMP_SRC"' EXIT HUP INT TERM
   "$SEMANTIC_LOWER" "$SRC" "$SEM_TMP_SRC"
   SRC="$SEM_TMP_SRC"
+fi
+
+# Auto-CLI mode: if --cli was not explicitly passed and source declares fn main( or OS/CLI effect(...),
+# enable CLI ABI automatically while keeping seccomp-BPF isolation active (opt out via --no-auto-cli).
+if [ "$CLI_EXPLICIT" = "0" ] && [ "$AUTO_CLI" = "1" ] && [ "$RESULT_SCALAR" = "1" ] && [ -f "$SRC" ]; then
+  if grep -qE '^[[:space:]]*fn[[:space:]]+main[[:space:]]*\(' "$SRC" 2>/dev/null ||      grep -qE '^[[:space:]]*effect[[:space:]]*\([^)]*\b(openat|read|write|close|mmap|proc|exit_group|stat|socket|connect|listen|accept|execve|fork|clone|ioctl|fcntl|unlink|rename|mkdir|getdents)\b' "$SRC" 2>/dev/null; then
+    CLI=1
+  fi
 fi
 
 _GS_ROOT="$SCRIPT_DIR/.."
