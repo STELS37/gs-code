@@ -4323,6 +4323,10 @@ jobs:
         run: h=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-netdevsim-hdr-pure-gs/systemd_networkd_netdevsim_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "8fb6ed0eeefde118f9ba4cfe7986ede7b90dd480047764e1922e9457aad8d075"
       - name: Verify systemd-networkd-vcan-hdr-pure-gs pure-GS gate
         run: h=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-vcan-hdr-pure-gs/systemd_networkd_vcan_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "463ebabab0569249af4b01c1efaf2ce0e8d4c00600acf8db4ea7fcc0bcedcc19"
+      - name: Verify cadvisor-yaml-cfg-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\004\000\000\000\000\000\000'; dd if=/dev/zero bs=4096 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/cadvisor-yaml-cfg-hdr-pure-gs/cadvisor_yaml_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "0d03ce7cf4753aafe707deccce761a545c049201defea8d053370e96e802947f"
+      - name: Verify tox-ini-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/tox-ini-hdr-pure-gs/tox_ini_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "093246f9e87cc34fd244b00764598102705e5a710a7cbf03d8280acae09276e1"
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
