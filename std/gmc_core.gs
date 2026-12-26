@@ -1,4 +1,5 @@
 // std/gmc_core.gs — Multicall core: arena, cmd parser, JSON-RPC 2.0 emitters & scanners.
+import "std/binary.gs"
 /// [gmc core] gmc ub. Params: (p, off). Returns: int (negative/non-zero signals contract error).
 fn gmc_ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
 /// [gmc core] gmc wr b. Params: (p, off, v). Returns: int (negative/non-zero signals contract error).
@@ -6,7 +7,7 @@ fn gmc_wr_b(p:int, off:int, v:int) -> int =
 let rc = buf_set_byte(p, off, v & 255) in (rc >= 0) ? p : p;
 /// [gmc core] gmc rd32. Params: (p, off). Returns: int (negative/non-zero signals contract error).
 fn gmc_rd32(p:int, off:int) -> int =
-gmc_ub(p, off) | (gmc_ub(p, off + 1) << 8) | (gmc_ub(p, off + 2) << 16) | (gmc_ub(p, off + 3) << 24);
+std_bin_pack_u32_le(gmc_ub(p, off), gmc_ub(p, off + 1), gmc_ub(p, off + 2), gmc_ub(p, off + 3));
 /// [gmc core] gmc rd64. Params: (p, off). Returns: int (negative/non-zero signals contract error).
 fn gmc_rd64(p:int, off:int) -> int =
 (gmc_rd32(p, off) & 4294967295) | ((gmc_rd32(p, off + 4) & 4294967295) << 32);

@@ -1,3 +1,4 @@
+import "std/binary.gs"
 // Consolidated domain module: std/gsd_sock.gs
 // Members: std/gsd_sock_burst.gs, std/gsd_sock_client.gs, std/gsd_sock_loopback.gs
 
@@ -12,20 +13,13 @@ effect(mmap) fn gb_wb(p:int, off:int, v:int) -> int =
   let r = buf_set_byte(p, off, v & 255) in (r >= 0) ? p : p;
 
 effect(mmap) fn gb_rd32(p:int, off:int) -> int =
-  gb_ub(p, off) | (gb_ub(p, off + 1) << 8) | (gb_ub(p, off + 2) << 16) | (gb_ub(p, off + 3) << 24);
+  std_bin_get_u32_le(p, off);
 
 effect(mmap) fn gb_rd64(p:int, off:int) -> int =
-  (gb_rd32(p, off) & 4294967295) | ((gb_rd32(p, off + 4) & 4294967295) << 32);
+  std_bin_get_u64_le(p, off);
 
 effect(mmap) fn gb_wr64(p:int, off:int, v:int) -> int =
-  let a0 = gb_wb(p, off, v & 255) in
-  let a1 = gb_wb(a0, off + 1, (v >> 8) & 255) in
-  let a2 = gb_wb(a1, off + 2, (v >> 16) & 255) in
-  let a3 = gb_wb(a2, off + 3, (v >> 24) & 255) in
-  let a4 = gb_wb(a3, off + 4, (v >> 32) & 255) in
-  let a5 = gb_wb(a4, off + 5, (v >> 40) & 255) in
-  let a6 = gb_wb(a5, off + 6, (v >> 48) & 255) in
-  gb_wb(a6, off + 7, (v >> 56) & 255);
+  p + (std_bin_put_u64_le(p, off, v) & 0);
 
 effect(mmap) fn gb_zero_step(p:int, i:int, n:int) -> int =
   i >= n ? p : gb_wb(p, i, 0);
@@ -53,7 +47,7 @@ effect(mmap) fn gb_frame_hdr(buf:int, op:int, plen:int) -> int =
 effect(mmap) fn gb_validate_frame(buf:int, n:int) -> int =
   n < 8 ? (0 - 1) :
   (gb_ub(buf, 0) != 71 || gb_ub(buf, 1) != 83 || gb_ub(buf, 2) != 68 || gb_ub(buf, 3) != 49) ? (0 - 1) :
-  let plen = (gb_ub(buf, 6) << 8) | gb_ub(buf, 7) in
+  let plen = std_bin_get_u16_be(buf, 6) in
   (8 + plen > n) ? (0 - 1) : gb_ub(buf, 4);
 
 effect(mmap) fn gb_agg_step(acc:int, i:int, codes_buf:int) -> int =
@@ -426,7 +420,7 @@ effect(mmap) fn gl_build_req(buf:int) -> int =
 effect(mmap) fn gl_validate_frame(buf:int, n:int) -> int =
   n < 8 ? (0 - 1) :
   (gl_ub(buf, 0) != 71 || gl_ub(buf, 1) != 83 || gl_ub(buf, 2) != 68 || gl_ub(buf, 3) != 49) ? (0 - 1) :
-  let plen = (gl_ub(buf, 6) << 8) | gl_ub(buf, 7) in
+  let plen = std_bin_get_u16_be(buf, 6) in
   (8 + plen > n) ? (0 - 1) : plen;
 
 effect(mmap) fn gl_emit_digits_step(st:int, i:int, buf:int) -> int =

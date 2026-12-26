@@ -1,3 +1,4 @@
+import "std/binary.gs"
 // Consolidated domain module: std/gmc_oracle.gs
 // Members: std/gmc-oracle-parts/gmc_oracle_p01.gs, std/gmc-oracle-parts/gmc_oracle_p02.gs
 
@@ -1980,13 +1981,10 @@ rr != 24 ? (let cl = sys_close(sock_fd) in let z = gmc_set(s8, 50, 0) in gmo_bat
 let mag_ok = (gmc_ub(s8, rx + 0) == 71 && gmc_ub(s8, rx + 1) == 83 &&
               gmc_ub(s8, rx + 2) == 68 && gmc_ub(s8, rx + 3) == 49) ? 1 : 0 in
 let op_ok = gmc_ub(s8, rx + 4) == 4 ? 1 : 0 in
-let st_be = (gmc_ub(s8, rx + 8) << 24) | (gmc_ub(s8, rx + 9) << 16) |
-            (gmc_ub(s8, rx + 10) << 8) | gmc_ub(s8, rx + 11) in
+let st_be = std_bin_pack_u32_be(gmc_ub(s8, rx + 8), gmc_ub(s8, rx + 9), gmc_ub(s8, rx + 10), gmc_ub(s8, rx + 11)) in
 (mag_ok == 0 || op_ok == 0 || st_be != 0) ? (0 - 1) :
-let a0 = gmc_ub(s8, rx + 16) | (gmc_ub(s8, rx + 17) << 8) |
-         (gmc_ub(s8, rx + 18) << 16) | (gmc_ub(s8, rx + 19) << 24) in
-let a1 = gmc_ub(s8, rx + 20) | (gmc_ub(s8, rx + 21) << 8) |
-         (gmc_ub(s8, rx + 22) << 16) | (gmc_ub(s8, rx + 23) << 24) in
+let a0 = std_bin_pack_u32_le(gmc_ub(s8, rx + 16), gmc_ub(s8, rx + 17), gmc_ub(s8, rx + 18), gmc_ub(s8, rx + 19)) in
+let a1 = std_bin_pack_u32_le(gmc_ub(s8, rx + 20), gmc_ub(s8, rx + 21), gmc_ub(s8, rx + 22), gmc_ub(s8, rx + 23)) in
 a0 | (a1 << 32);
 effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap, unlinkat)
 /// [GMC oracle] gmo handle impact batch mcp. Params: (st, has_store). Returns: int (negative/non-zero signals contract error).

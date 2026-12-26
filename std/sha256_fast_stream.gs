@@ -13,10 +13,6 @@ effect(mmap) fn s256f_zero_s(b:int, i:int, u:int) -> int =
 effect(mmap) fn s256f_zero(b:int, n:int) -> int =
   (n <= 0) ? 0 : (iterate(s256f_zero_s, n, b, 0) & 0);
 
-effect(mmap) fn s256f_p32be(b:int, o:int, v:int) -> int =
-  let vm = s256f_sb(b, o, (v >> 24) & 255) + s256f_sb(b, o+1, (v >> 16) & 255) +
-           s256f_sb(b, o+2, (v >> 8) & 255) + s256f_sb(b, o+3, v & 255) in o + 4 + (vm & 0);
-
 /// [sha256 fast stream] s256f k32 lo. Params: (i). Returns: int (negative/non-zero signals contract error).
 fn s256f_k32_lo(i:int) -> int =
   i==0?1116352408:i==1?1899447441:i==2?3049323471:i==3?3921009573:
@@ -151,9 +147,6 @@ effect(mmap) fn s256f_compress(ctx:int, wk:int, blk:int) -> int =
 effect(mmap) fn s256f_blk_fast_s(ctx:int, i:int, wk:int) -> int =
   s256f_compress(ctx, wk, buf_u64(ctx, 128) + (i << 6)) + ctx;
 
-effect(mmap) fn s256f_out_be_s(out32:int, i:int, ctx:int) -> int =
-  let vw = s256f_p32be(out32, i << 2, buf_u64(ctx, i << 3)) in out32 + (vw & 0);
-
 effect(mmap) fn s256f_init_h(ctx:int) -> int =
   buf_set_u64(ctx, 0, 1779033703) + buf_set_u64(ctx, 8, 3144134277) +
   buf_set_u64(ctx, 16, 1013904242) + buf_set_u64(ctx, 24, 2773480762) +
@@ -193,5 +186,9 @@ effect(mmap) fn s256f_digest_buf(data:int, len:int, out32:int) -> int =
   let bits = len << 3 in
   let vl = std_bin_put_u64_be(blk, 56, bits) in
   let vf = s256f_compress(ctx, wk, blk) in
-  let vc = iterate(s256f_out_be_s, 8, out32, ctx) in
-  0 + ((vi + vb + vz + vcp + vp + vov + vl + vf + vc) & 0);
+  let vout = buf_set_u64(ctx, 64, std_bin_bswap32(buf_u64(ctx, 0)) | (std_bin_bswap32(buf_u64(ctx, 8)) << 32)) +
+             buf_set_u64(ctx, 72, std_bin_bswap32(buf_u64(ctx, 16)) | (std_bin_bswap32(buf_u64(ctx, 24)) << 32)) +
+             buf_set_u64(ctx, 80, std_bin_bswap32(buf_u64(ctx, 32)) | (std_bin_bswap32(buf_u64(ctx, 40)) << 32)) +
+             buf_set_u64(ctx, 88, std_bin_bswap32(buf_u64(ctx, 48)) | (std_bin_bswap32(buf_u64(ctx, 56)) << 32)) in
+  let vc = s256f_memcopy(out32, ctx + 64, 32) in
+  0 + ((vi + vb + vz + vcp + vp + vov + vl + vf + vout + vc) & 0);

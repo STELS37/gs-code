@@ -3,6 +3,7 @@
 
 import "std/hdr_status.gs"
 import "std/io_contract.gs"
+import "std/binary.gs"
 
 // Linux x86_64 I/O & event-loop syscall numbers
 /// [io] std io sys clock gettime. Params: (none). Returns: int (negative/non-zero signals contract error).
@@ -107,7 +108,7 @@ fn std_io_wr_b(p:int, off:int, v:int) -> int =
 
 /// [io] std io rd32le. Params: (p, off). Returns: int (negative/non-zero signals contract error).
 fn std_io_rd32le(p:int, off:int) -> int =
-  std_io_ub(p, off) | (std_io_ub(p, off + 1) << 8) | (std_io_ub(p, off + 2) << 16) | (std_io_ub(p, off + 3) << 24);
+  std_bin_pack_u32_le(std_io_ub(p, off), std_io_ub(p, off + 1), std_io_ub(p, off + 2), std_io_ub(p, off + 3));
 
 /// [io] std io rd64le. Params: (p, off). Returns: int (negative/non-zero signals contract error).
 fn std_io_rd64le(p:int, off:int) -> int =
