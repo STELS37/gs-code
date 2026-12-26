@@ -513,16 +513,81 @@ fn ensure_store_dirs(b:int, store:int) -> int =
    let b3 = join2(b2, 10624, store, 16532) in
    (mkdir_ok(b3, 9600) == 0 && mkdir_ok(b3, 10112) == 0 && mkdir_ok(b3, 10624) == 0) ? 0 : -1);
 
-// ---- Lease acquire (O_CREAT|O_EXCL|O_NOFOLLOW|O_CLOEXEC = 655553) ----
-effect(mmap, openat, write, close, getpid, clock_gettime)
-fn acquire_lease_once(b:int, lease_path:int) -> int =
+// ---- Monotonic clock + ASCII u64 parser for crash-safe TTL leases ----
+effect(mmap, clock_gettime)
+fn now_mono_sec(b:int) -> int =
+  let rc = sys_clock_gettime(1, b + 12544) in
+  rc < 0 ? 0 : rd64(b, 12544);
+
+fn parse_u64_step(b:int, i:int) -> int =
+  rd64(b, 2428) != 0 ? b :
+  (let c = buf_byte(b, rd64(b, 2420) + i) in
+   (c < 48 || c > 57) ?
+     (let z = wr64(b, 2428, 1) in b + (z & 0)) :
+     (let z = wr64(b, 2412, rd64(b, 2412) * 10 + (c - 48)) in b + (z & 0)));
+
+fn parse_u64_at(b:int, off:int, cap:int) -> int =
+  let z = wr64(b, 2412, 0) + wr64(b, 2420, off) + wr64(b, 2428, 0) in
+  let b1 = iterate(parse_u64_step, cap, b + (z & 0)) in
+  rd64(b1, 2412);
+
+fn find_tab_step(b:int, i:int) -> int =
+  rd64(b, 2436) >= 0 ? b :
+  (let c = buf_byte(b, rd64(b, 2420) + i) in
+   c == 9 ?
+     (let z = wr64(b, 2436, i) in b + (z & 0)) :
+     ((c == 0 || c == 10) ?
+       (let z = wr64(b, 2436, 999999) in b + (z & 0)) : b));
+
+fn find_tab_at(b:int, off:int, cap:int) -> int =
+  let z = wr64(b, 2420, off) + wr64(b, 2436, -1) in
+  let b1 = iterate(find_tab_step, cap, b + (z & 0)) in
+  let pos = rd64(b1, 2436) in
+  (pos >= 0 && pos < cap) ? pos : -1;
+
+// Format: "<pid>\t<mono_sec>\t<ttl_sec>\n" (fail-closed on unreadable/legacy lease)
+effect(mmap, openat, read, close)
+fn lease_is_stale(b:int, lease_path:int, now_s:int) -> int =
+  let n = read_file_into(b, lease_path, 12736, 60) in
+  n <= 0 ? 0 :
+  (let z0 = buf_set_byte(b, 12736 + n, 0) in
+   let b1 = b + (z0 & 0) in
+   let t1 = find_tab_at(b1, 12736, n) in
+   t1 < 0 ? 0 :
+   (let off1 = 12736 + t1 + 1 in
+    let rem1 = n - (t1 + 1) in
+    let lease_ts = parse_u64_at(b1, off1, rem1) in
+    let t2 = find_tab_at(b1, off1, rem1) in
+    let lease_ttl = t2 >= 0 ? parse_u64_at(b1, off1 + t2 + 1, rem1 - (t2 + 1)) : 90 in
+    (lease_ts > 0 && now_s >= lease_ts && (now_s - lease_ts) >= lease_ttl) ? 1 : 0));
+
+effect(mmap, openat, write, close, getpid)
+fn try_create_lease(b:int, lease_path:int, now_s:int, ttl_s:int) -> int =
   let fd = sys_openat(-100, b + lease_path, 655553, 384) in
   fd < 0 ? -1 :
   (let p0 = buf_app_i64(b, 12672, 0, sys_getpid()) in
-   let p1 = buf_app_u8(b, 12672, p0, 10, 60) in
-   let w = write_all(b, fd, 12672, p1) in
+   let p1 = buf_app_u8(b, 12672, p0, 9, 60) in
+   let p2 = buf_app_i64(b, 12672, p1, now_s) in
+   let p3 = buf_app_u8(b, 12672, p2, 9, 60) in
+   let p4 = buf_app_i64(b, 12672, p3, ttl_s) in
+   let p5 = buf_app_u8(b, 12672, p4, 10, 60) in
+   let w = write_all(b, fd, 12672, p5) in
    let c = sys_close(fd) in
    0);
+
+// ---- Lease acquire with crash-safe TTL stale-lease auto-reclaim ----
+effect(mmap, openat, read, write, close, unlink, getpid, clock_gettime)
+fn acquire_lease_ttl(b:int, lease_path:int, ttl_s:int) -> int =
+  let now_s = now_mono_sec(b) in
+  try_create_lease(b, lease_path, now_s, ttl_s) == 0 ? 0 :
+  (lease_is_stale(b, lease_path, now_s) == 1 ?
+    (let u = sys_unlink(b + lease_path) in
+     try_create_lease(b + (u & 0), lease_path, now_s, ttl_s)) :
+    -1);
+
+effect(mmap, openat, read, write, close, unlink, getpid, clock_gettime)
+fn acquire_lease_once(b:int, lease_path:int) -> int =
+  acquire_lease_ttl(b, lease_path, 90);
 
 // ---- Read current ref hash (first 64 bytes) or write "NONE\0" ----
 effect(mmap, openat, read, close)
@@ -762,14 +827,16 @@ fn cmd_init(b:int) -> int =
     0));
 
 // ---- cmd_lease <store> <sym> ----
-effect(mmap, mkdir, openat, write, close, getpid, clock_gettime)
+effect(mmap, mkdir, openat, read, write, close, unlink, getpid, clock_gettime)
 fn cmd_lease(b:int) -> int =
   cli_argc() < 4 ? emit_err_json(b, 17052, 2) :
   (let b1 = copy_argv(b, 2, 8192) in
    let b2 = copy_argv(b1, 3, 8704) in
-   ensure_store_dirs(b2, 8192) != 0 ? emit_err_json(b2, 17068, 1) :
-   (let b3 = make_sym_paths(b2, 8192, 8704) in
-    acquire_lease_once(b3, 10624) != 0 ? emit_err_json(b3, 17020, 3) :
+   let b2t = cli_argc() >= 5 ? copy_argv(b2, 4, 12560) : b2 in
+   let ttl_s = cli_argc() >= 5 ? parse_u64_at(b2t, 12560, 16) : 90 in
+   ensure_store_dirs(b2t, 8192) != 0 ? emit_err_json(b2t, 17068, 1) :
+   (let b3 = make_sym_paths(b2t, 8192, 8704) in
+    acquire_lease_ttl(b3, 10624, ttl_s) != 0 ? emit_err_json(b3, 17020, 3) :
     (let bo = out_reset(b3) in
      let bo1 = out_cstr(bo, 16808) in
      let bo2 = out_cstr(bo1, 17100) in

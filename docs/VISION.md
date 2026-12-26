@@ -108,3 +108,13 @@ Compare equivalent observable behavior under declared assumptions, use reproduci
 - [Evolution Protocol](EVOLUTION.md): reproducible research and knowledge exchange.
 - [Agent guide](../AGENTS.md): engineering entry point.
 - [Generated implementation reference](generated/index.md): current capabilities.
+
+## Swarm-1000 v2.0 Mandate (2026-12-26)
+
+To scale from ~30 to 1,000+ concurrent AI agents on one project without Git rebase races, textual manifest collisions, or cold-compile CPU saturation:
+
+1. **Resident Zero-Libc `gsd` as Sole Write-Path**: Agents interact with `gsd` over a persistent Unix/TCP socket (`gs mcp v2 -> gsd`), never via direct `git push`. `gsd` holds the symbol index, advisory TTL leases, and `.o32` chunk cache in RAM, committing 64-shard OCC transactions into 500 ms micro-batch epochs (`TREE_HEAD` Merkle root) and exporting verified snapshots to `origin/main` asynchronously.
+2. **Eliminate Textual `SHA256SUMS` Contention**: Retain only `bootstrap/stages/SHA256SUMS` for the 7 pinned bootstrap ELFs; verify source integrity in O(1) via CAS `TREE_HEAD`.
+3. **Two-Tier Ownership**: Lock-free OCC + crash-safe monotonic TTL leases (default 90 s auto-reclaim) for function bodies; explicit `contract-bump` epochs with `gs_sym_impact` transitive re-verification for public signatures, layouts, `effect(...)`, and `law` contracts.
+4. **Sub-10 ms Incremental Link & Speculative Bisect**: Content-addressed `.o32` chunk linking (`<10 ms` warm, `DET=2/2`), proof-carry preservation for untouched witnesses, and `O(log K)` batch bisection isolating faulty symbols without rolling back disjoint commits.
+5. **Control / Compute Split & Target SLOs**: Offload heavy `law` fuzzing, E2E, and multiarch (`aarch64`/`wasm32`) checks to stateless workers over `GSSR0001` CAS delta replication with GCRA admission control. Target SLOs at 1,000 concurrent sessions: `0%` false conflicts, `<5 ms` p99 `context`/`?hole`, `<10 ms` warm link, `<2 s` p95 `submit -> land`, `>=100` verified symbol commits/sec.
