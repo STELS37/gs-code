@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-DRV="/srv/projects/gs-code/selfhost-pure-gs/bin/gs_driver_p3.elf"
+DRV="/srv/projects/gs-code/selfhost-pure-gs/src-clusters/driver-compile-main/gs_driver_compile_main.elf"
 OUT="gs_native_zero_cli.elf"
 RELINK="gs_native_zero_cli.elf.relink"
 

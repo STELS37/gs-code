@@ -6,6 +6,14 @@ T="$(mktemp -d /tmp/abiv2-live-XXXXXX)"
 trap "rm -rf $T" EXIT
 echo "hi" > "$T/f"
 SRC_CLI="$ROOT/selfhost-pure-gs/gates/effect-seccomp/native_cli_e2e.gs"
+DRV_MAIN_GS="$ROOT/selfhost-pure-gs/src-clusters/driver-compile-main/gs_driver_compile_main.gs"
+DRV_EFF_GS="$ROOT/selfhost-pure-gs/src-clusters/driver-effect-verifier/gs_driver_effect_verifier.gs"
+drv_has_s1_geo() {
+  python3 -c 'import re,sys; s=open(sys.argv[1]).read(); m=re.search(r"fn lit_s1_g\([^)]*\).*?(?=\nfn |\Z)",s,re.S); assert m; bs=[int(x) for x in re.findall(r"buf_set_byte\([^,]+,\s*\d+,\s*(\d+)\)",m.group(0))]; assert "".join(chr(b) for b in bs if 32<=b<127)==sys.argv[2]' "$DRV_MAIN_GS" "$1"
+}
+drv_has_intr() {
+  python3 -c 'import re,sys; s=open(sys.argv[1]).read(); want=sys.argv[2]; enc="len == "+str(len(want))+" && "+" && ".join(f"buf_byte(b, p + {i}) == {ord(c)}" for i,c in enumerate(want)); assert enc in s, f"missing {want}"' "$DRV_EFF_GS" "$1"
+}
 C="$ROOT/scripts/gs-selfhost-compile.sh"
 
 # 1. --cli (bit 8 = 0x100)
@@ -352,7 +360,7 @@ set -e
 
 # 25. W30 S2 g ceiling lifted 393216->524288 (512K, covers 8+15*1024+11*28500+131072=459940) + mmap/munmap DET + seccomp=0 + zero-libc
 grep -q 'ints_len(g)>524288' "$ROOT/src/selfhost/source-inventory-resolver.gs"
-grep -q '"1048576,524288,0"' "$ROOT/selfhost-pure-gs/runtime/gs_driver_p3.c"
+drv_has_s1_geo "1048576,524288,0"
 "$C" "$DIR/w30_s2_cap_512k.gs" "$T/w30_a.elf" --cli --regions 0 --scalars 1 --scalar-result
 "$C" "$DIR/w30_s2_cap_512k.gs" "$T/w30_b.elf" --cli --regions 0 --scalars 1 --scalar-result
 cmp -s "$T/w30_a.elf" "$T/w30_b.elf"
@@ -408,9 +416,9 @@ grep -q 'seccomp(SECCOMP_SET_MODE_FILTER, 0, .* = 0' "$T/w33.st"
 ! grep -q 'SIGSYS' "$T/w33.st"
 
 # 29. W34 gs_driver_p3.c ef_bpf_insns_for_mask parity with S5 + 8 new ef_intrinsic_req entries + DET + seccomp=0 + zero-libc
-grep -q '57 + 2 \* any_rd - 3 \* any_wr + 15 \* t + 32 \* any_fs + 36 \* rw + 26 \* nt + 4 \* mm + 32 \* pr;' "$ROOT/selfhost-pure-gs/runtime/gs_driver_p3.c"
+grep -q '57 + 2 \* any_rd - 3 \* any_wr + 15 \* t + 32 \* any_fs + 36 \* rw + 26 \* nt + 4 \* mm + 32 \* pr;' "$DRV_EFF_GS"
 for intr in sys_fsync sys_lseek sys_flock sys_brk sys_fork sys_dup2 sys_poll sys_chdir; do
-  grep -q "\"${intr}\"" "$ROOT/selfhost-pure-gs/runtime/gs_driver_p3.c"
+  drv_has_intr ""
 done
 "$C" "$DIR/w34_driver_bpf_formula_parity.gs" "$T/w34_a.elf" --cli --regions 0 --scalars 1 --scalar-result
 "$C" "$DIR/w34_driver_bpf_formula_parity.gs" "$T/w34_b.elf" --cli --regions 0 --scalars 1 --scalar-result
@@ -426,7 +434,7 @@ grep -q 'seccomp(SECCOMP_SET_MODE_FILTER, 0, .* = 0' "$T/w34.st"
 # 30. W35 non-at fs mutation parity: rename (82), mkdir (83), unlink (87) across S1<->S5<->driver + DET + seccomp=0 + zero-libc
 grep -q '21,0,1,316),1),21,0,1,82),1),21,0,1,83),1),21,0,1,87' "$ROOT/src/selfhost/record-elf-linker.gs"
 for intr in sys_mkdir sys_unlink sys_rename sys_mkdirat sys_unlinkat sys_renameat2; do
-  grep -q "\"${intr}\"" "$ROOT/selfhost-pure-gs/runtime/gs_driver_p3.c"
+  drv_has_intr ""
 done
 "$C" "$DIR/w35_fs_mut_nonat_parity.gs" "$T/w35_a.elf" --cli --regions 0 --scalars 1 --scalar-result
 "$C" "$DIR/w35_fs_mut_nonat_parity.gs" "$T/w35_b.elf" --cli --regions 0 --scalars 1 --scalar-result
@@ -443,7 +451,7 @@ grep -q 'seccomp(SECCOMP_SET_MODE_FILTER, 0, .* = 0' "$T/w35.st"
 grep -q '21,0,1,87),1),21,0,1,90),1),21,0,1,77),1),21,0,1,88' "$ROOT/src/selfhost/record-elf-linker.gs"
 grep -q '21,0,1,73),1),21,0,1,89' "$ROOT/src/selfhost/record-elf-linker.gs"
 for intr in sys_chmod sys_ftruncate sys_symlink sys_readlink; do
-  grep -q "\"${intr}\"" "$ROOT/selfhost-pure-gs/runtime/gs_driver_p3.c"
+  drv_has_intr ""
 done
 "$C" "$DIR/w36_chmod_ftrunc_sym_readlink.gs" "$T/w36_a.elf" --cli --regions 0 --scalars 1 --scalar-result
 "$C" "$DIR/w36_chmod_ftrunc_sym_readlink.gs" "$T/w36_b.elf" --cli --regions 0 --scalars 1 --scalar-result
@@ -460,7 +468,7 @@ grep -q 'seccomp(SECCOMP_SET_MODE_FILTER, 0, .* = 0' "$T/w36.st"
 grep -q '21,0,1,88),1),21,0,1,91),1),21,0,1,92),1),21,0,1,93),1),21,0,1,280' "$ROOT/src/selfhost/record-elf-linker.gs"
 grep -q '21,0,1,89),1),21,0,1,262' "$ROOT/src/selfhost/record-elf-linker.gs"
 for intr in sys_fchmod sys_chown sys_fchown sys_utimensat sys_newfstatat; do
-  grep -q "\"${intr}\"" "$ROOT/selfhost-pure-gs/runtime/gs_driver_p3.c"
+  drv_has_intr ""
 done
 "$C" "$DIR/w37_posix_meta_full_parity.gs" "$T/w37_a.elf" --cli --regions 0 --scalars 1 --scalar-result
 "$C" "$DIR/w37_posix_meta_full_parity.gs" "$T/w37_b.elf" --cli --regions 0 --scalars 1 --scalar-result
@@ -476,7 +484,7 @@ grep -q 'seccomp(SECCOMP_SET_MODE_FILTER, 0, .* = 0' "$T/w37.st"
 # 33. W38 net_tcp/epoll full parity: connect(42), sendto(44), recvfrom(45), bind(49), listen(50), setsockopt(54), accept4(288), epoll_create1(291), epoll_ctl(233)
 grep -q '21,0,1,42),1),21,0,1,44),1),21,0,1,45),1),21,0,1,49),1),21,0,1,50),1),21,0,1,54),1),21,0,1,288),1),21,0,1,291),1),21,0,1,233' "$ROOT/src/selfhost/record-elf-linker.gs"
 for intr in sys_connect sys_bind sys_listen sys_accept4 sys_setsockopt sys_sendto sys_recvfrom sys_epoll_create1 sys_epoll_ctl; do
-  grep -q "\"${intr}\"" "$ROOT/selfhost-pure-gs/runtime/gs_driver_p3.c"
+  drv_has_intr ""
 done
 "$C" "$DIR/w38_net_tcp_epoll_full_parity.gs" "$T/w38_a.elf" --cli --regions 0 --scalars 1 --scalar-result
 "$C" "$DIR/w38_net_tcp_epoll_full_parity.gs" "$T/w38_b.elf" --cli --regions 0 --scalars 1 --scalar-result
@@ -492,7 +500,7 @@ grep -q 'seccomp(SECCOMP_SET_MODE_FILTER, 0, .* = 0' "$T/w38.st"
 # 34. W39 S1 source cap 262144->524288 + global iterate() cap (tf_count_gate) 262144->524288 + 524289 fail-closed
 grep -q 'n>524288' "$ROOT/src/selfhost/source-inventory-builder.gs"
 grep -q 'tf_l66(s,k,524288)' "$ROOT/src/selfhost/record-projector.gs"
-grep -q '"1048576,524288,0"' "$ROOT/selfhost-pure-gs/runtime/gs_driver_p3.c"
+drv_has_s1_geo "1048576,524288,0"
 "$C" "$DIR/w39_s1_iter_cap_512k.gs" "$T/w39_a.elf" --cli --regions 0 --scalars 1 --scalar-result
 "$C" "$DIR/w39_s1_iter_cap_512k.gs" "$T/w39_b.elf" --cli --regions 0 --scalars 1 --scalar-result
 cmp -s "$T/w39_a.elf" "$T/w39_b.elf"
@@ -519,7 +527,7 @@ grep -q '21,0,1,267),1),21,0,1,79' "$ROOT/src/selfhost/record-elf-linker.gs"
 grep -q '21,0,1,56),1),21,0,1,62),1),21,0,1,247),1),21,0,1,39),1),21,0,1,102' "$ROOT/src/selfhost/record-elf-linker.gs"
 grep -q '21,0,1,280),1),21,0,1,75' "$ROOT/src/selfhost/record-elf-linker.gs"
 for intr in sys_readlinkat sys_getcwd sys_fdatasync sys_clone sys_kill sys_waitid sys_getpid sys_getuid; do
-  grep -q "\"${intr}\"" "$ROOT/selfhost-pure-gs/runtime/gs_driver_p3.c"
+  drv_has_intr ""
 done
 "$C" "$DIR/w40_readlinkat_proc_parity.gs" "$T/w40_a.elf" --cli --regions 0 --scalars 1 --scalar-result
 "$C" "$DIR/w40_readlinkat_proc_parity.gs" "$T/w40_b.elf" --cli --regions 0 --scalars 1 --scalar-result
@@ -538,7 +546,7 @@ grep -q '21,0,1,72),1),21,0,1,332),1),21,0,1,437),1),21,0,1,17),1),21,0,1,138' "
 grep -q '21,0,1,75),1),21,0,1,18' "$ROOT/src/selfhost/record-elf-linker.gs"
 grep -q '21,0,1,102),1),21,0,1,22' "$ROOT/src/selfhost/record-elf-linker.gs"
 for intr in sys_pipe sys_fcntl sys_statx sys_openat2 sys_pread64 sys_pwrite64 sys_fstatfs sys_nanosleep sys_clock_nanosleep; do
-  grep -q "\"${intr}\"" "$ROOT/selfhost-pure-gs/runtime/gs_driver_p3.c"
+  drv_has_intr ""
 done
 "$C" "$DIR/w41_posix_io_timer_pipe_parity.gs" "$T/w41_a.elf" --cli --regions 0 --scalars 1 --scalar-result
 "$C" "$DIR/w41_posix_io_timer_pipe_parity.gs" "$T/w41_b.elf" --cli --regions 0 --scalars 1 --scalar-result
