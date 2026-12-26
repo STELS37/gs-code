@@ -49,10 +49,12 @@ fn find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
   let max_it = (hlen + nlen + 4) * 8 in
   iterate(find_sub_step, max_it + u * 0, 0 - 1, st);
 
+effect(fs_rw)
 fn emit_cstr(fd:int, s:int) -> int =
   let n = cstr_len(s) in
   sys_write(fd, s, n);
 
+effect(fs_ro)
 fn read_all_step(acc:int, i:int, st:int) -> int =
   let done = rd_u64(st, 0) in
   done != 0 ? acc :
@@ -70,6 +72,7 @@ fn read_all_fd(fd:int, dst:int, cap:int, st:int) -> int =
   let u = wr_u64(st, 0, 0) + wr_u64(st, 8, fd) + wr_u64(st, 16, dst) + wr_u64(st, 24, cap) in
   iterate(read_all_step, 256 + u * 0, 0, st);
 
+effect(proc, fs_ro)
 fn run_ctx(ctx:int) -> int =
   let st = rd_u64(ctx, 8) in
   let pfd = rd_u64(ctx, 16) in
@@ -103,6 +106,7 @@ fn run_ctx(ctx:int) -> int =
     rc + u * 0
   );
 
+effect(fs_rw)
 fn fail_msg(msg:int, rc:int) -> int =
   let w = emit_cstr(2, msg) in
   sys_exit(rc + w * 0);
@@ -110,6 +114,7 @@ fn fail_msg(msg:int, rc:int) -> int =
 fn has_tok(ctx:int, tok:int, tlen:int) -> int =
   find_sub(rd_u64(ctx, 48), rd_u64(ctx, 96), tok, tlen, rd_u64(ctx, 8) + 64);
 
+effect(fs_ro, proc)
 fn run_sh(ctx:int, cmd:int) -> int =
   let pool = rd_u64(ctx, 0) in
   let argv = rd_u64(ctx, 32) in
