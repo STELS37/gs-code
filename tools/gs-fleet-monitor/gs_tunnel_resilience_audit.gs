@@ -128,7 +128,8 @@ effect(mmap) fn tr_p_tg(b:int) -> int = (buf_set_u64(b,0,6875982256061903904)+tr
 effect(mmap) fn tr_p_tm(b:int) -> int = (buf_set_u64(b,0,4428008638588220448))*0+8;
 effect(mmap) fn tr_p_og(b:int) -> int = (buf_set_u64(b,0,8390039475646787360)+tr_sb(b,8,95)+tr_sb(b,9,103)+tr_sb(b,10,97)+tr_sb(b,11,112)+tr_sb(b,12,115)+tr_sb(b,13,61))*0+14;
 effect(mmap) fn tr_p_tot(b:int) -> int = (buf_set_u64(b,0,7448791474515178528)+tr_sb(b,8,97)+tr_sb(b,9,112)+tr_sb(b,10,115)+tr_sb(b,11,61))*0+12;
-effect(mmap) fn tr_p_st(b:int) -> int = (buf_set_u64(b,0,8315180270263563040)+buf_set_u64(b,8,8391085939223706996)+tr_sb(b,16,97)+tr_sb(b,17,116)+tr_sb(b,18,117)+tr_sb(b,19,115)+tr_sb(b,20,61))*0+21;
+effect(mmap) fn tr_p_st(b:int) -> int = (buf_set_u64(b,0,8315180270263563040)+buf_set_u64(b,8,8391085947813772660)+tr_sb(b,16,97)+tr_sb(b,17,116)+tr_sb(b,18,117)+tr_sb(b,19,115)+tr_sb(b,20,61))*0+21;
+effect(mmap) fn tr_p_st_old_unused(b:int) -> int = (buf_set_u64(b,0,8315180270263563040)+buf_set_u64(b,8,8391085939223706996)+tr_sb(b,16,97)+tr_sb(b,17,116)+tr_sb(b,18,117)+tr_sb(b,19,115)+tr_sb(b,20,61))*0+21;
 effect(mmap) fn tr_p_ok(b:int) -> int = (tr_sb(b,0,80)+tr_sb(b,1,65)+tr_sb(b,2,83)+tr_sb(b,3,83)+tr_sb(b,4,10))*0+5;
 effect(mmap) fn tr_p_gp(b:int) -> int = (tr_sb(b,0,71)+tr_sb(b,1,65)+tr_sb(b,2,80)+tr_sb(b,3,83)+tr_sb(b,4,10))*0+5;
 
@@ -260,6 +261,91 @@ effect(fs_rw, mmap) fn tr_emit_gap(out:int, pat:int, sc:int, is_one:int, name_pt
   let w = sys_write(1, out, o4 + 1) in
   (u0 + w) & 0;
 
+
+// Lexicographic compare of two byte slices: returns 1 if A < B, 0 otherwise.
+effect(mmap) fn tr_lt_step(acc:int, i:int, cfg:int) -> int =
+  acc != 0 ? acc : (
+    let ap = buf_u64(cfg, 0) in
+    let al = buf_u64(cfg, 8) in
+    let bp = buf_u64(cfg, 16) in
+    let bl = buf_u64(cfg, 24) in
+    (i >= al && i >= bl) ? 0 : (
+      i >= al ? 1 : (
+        i >= bl ? 2 : (
+          let ca = tr_ub(ap, i) in
+          let cb = tr_ub(bp, i) in
+          ca < cb ? 1 : (ca > cb ? 2 : 0)
+        )
+      )
+    )
+  );
+
+effect(mmap) fn tr_name_lt(ap:int, al:int, bp:int, bl:int, sc:int) -> int =
+  let u0 = buf_set_u64(sc, 0, ap) + buf_set_u64(sc, 8, al) +
+           buf_set_u64(sc, 16, bp) + buf_set_u64(sc, 24, bl) in
+  let mlen = al > bl ? al : bl in
+  let r = iterate(tr_lt_step, mlen + 1, 0, sc) in
+  (r == 1 ? 1 : 0) + (u0 & 0);
+
+// Collect *.conf dirent (ptr, len) pairs into arr (16 B per slot)
+effect(mmap) fn tr_collect_step(acc:int, i:int, cfg:int) -> int =
+  let dpos = buf_u64(cfg, 0) in
+  let dn = buf_u64(cfg, 8) in
+  (dpos >= dn || acc >= 64) ? acc : (
+    let dbuf = buf_u64(cfg, 16) in
+    let arr = buf_u64(cfg, 24) in
+    let pat = buf_u64(cfg, 32) in
+    let sc = buf_u64(cfg, 40) in
+    let reclen = tr_u16(dbuf, dpos + 16) in
+    let u0 = buf_set_u64(cfg, 0, reclen > 0 ? dpos + reclen : dn) in
+    let np = dbuf + dpos + 19 in
+    let nlen = tr_cstr_len(np) in
+    let is_conf = tr_ends_with(np, nlen, pat, tr_p_cnf(pat), sc) in
+    is_conf == 0 ? (acc + ((i + u0) & 0)) : (
+      let u1 = buf_set_u64(arr, acc * 16, np) + buf_set_u64(arr, acc * 16 + 8, nlen) in
+      acc + 1 + ((i + u0 + u1) & 0)
+    )
+  );
+
+// Bubble-sort pass: swaps adjacent (ptr,len) pairs if arr[j] > arr[j+1]
+effect(mmap) fn tr_sort_inner(acc:int, j:int, scfg:int) -> int =
+  let cnt = buf_u64(scfg, 0) in
+  j + 1 >= cnt ? acc : (
+    let arr = buf_u64(scfg, 8) in
+    let sc = buf_u64(scfg, 16) in
+    let p0 = buf_u64(arr, j * 16) in
+    let l0 = buf_u64(arr, j * 16 + 8) in
+    let p1 = buf_u64(arr, (j + 1) * 16) in
+    let l1 = buf_u64(arr, (j + 1) * 16 + 8) in
+    tr_name_lt(p1, l1, p0, l0, sc) == 0 ? acc : (
+      let u = buf_set_u64(arr, j * 16, p1) + buf_set_u64(arr, j * 16 + 8, l1) +
+              buf_set_u64(arr, (j + 1) * 16, p0) + buf_set_u64(arr, (j + 1) * 16 + 8, l0) in
+      acc + (u & 0)
+    )
+  );
+
+effect(mmap) fn tr_sort_outer(acc:int, i:int, scfg:int) -> int =
+  let cnt = buf_u64(scfg, 0) in
+  i >= cnt ? acc : (iterate(tr_sort_inner, cnt, 0, scfg) + acc);
+
+effect(mmap, fs_ro, openat, read, close) fn tr_append_sorted_step(acc:int, i:int, rcfg:int) -> int =
+  let cnt = buf_u64(rcfg, 0) in
+  i >= cnt ? acc : (
+    let arr = buf_u64(rcfg, 8) in
+    let np = buf_u64(arr, i * 16) in
+    let nlen = buf_u64(arr, i * 16 + 8) in
+    let ddir = buf_u64(rcfg, 16) in
+    let dlen = buf_u64(rcfg, 24) in
+    let fbuf = buf_u64(rcfg, 32) in
+    let pbuf = buf_u64(rcfg, 40) in
+    let sc = buf_u64(rcfg, 48) in
+    let p1 = tr_wr_str(pbuf, 0, ddir, dlen, sc) in
+    let u1 = tr_sb(pbuf, p1, 47) in
+    let p2 = tr_wr_str(pbuf, p1 + 1, np, nlen, sc) in
+    let u2 = tr_sb(pbuf, p2, 0) in
+    tr_read_append(pbuf, fbuf, acc, 32000) + ((u1 + u2) & 0)
+  );
+
 effect(mmap, fs_ro, openat, read, close, getdents64) fn tr_load_effective(name_ptr:int, name_len:int, fbuf:int, pbuf:int, ddir:int, dbuf:int, pat:int, sc:int, bdir:int, blen:int) -> int =
   let p0 = tr_wr_str(pbuf, 0, bdir, blen, sc) in
   let p2 = tr_wr_str(pbuf, p0, name_ptr, name_len, sc) in
@@ -273,13 +359,21 @@ effect(mmap, fs_ro, openat, read, close, getdents64) fn tr_load_effective(name_p
       let dn = sys_getdents64(dfd, dbuf, 65536) in
       let cl = sys_close(dfd) in
       dn <= 0 ? (l0 + (cl & 0)) : (
+        let arr = sc + 1024 in
         let cfg = sc + 256 in
         let u2 = buf_set_u64(cfg, 0, 0) + buf_set_u64(cfg, 8, dn) +
-                 buf_set_u64(cfg, 16, dbuf) + buf_set_u64(cfg, 24, ddir) +
-                 buf_set_u64(cfg, 32, d1 + 2) + buf_set_u64(cfg, 40, fbuf) +
-                 buf_set_u64(cfg, 48, pbuf) + buf_set_u64(cfg, 56, pat) +
-                 buf_set_u64(cfg, 64, sc) in
-        iterate(tr_dropin_step, 64, l0, cfg) + (u2 & 0)
+                 buf_set_u64(cfg, 16, dbuf) + buf_set_u64(cfg, 24, arr) +
+                 buf_set_u64(cfg, 32, pat) + buf_set_u64(cfg, 40, sc) in
+        let cnt = iterate(tr_collect_step, 128, 0, cfg) in
+        let scfg = sc + 384 in
+        let u3 = buf_set_u64(scfg, 0, cnt) + buf_set_u64(scfg, 8, arr) + buf_set_u64(scfg, 16, sc) in
+        let u4 = cnt > 1 ? iterate(tr_sort_outer, cnt, 0, scfg) : 0 in
+        let rcfg = sc + 448 in
+        let u5 = buf_set_u64(rcfg, 0, cnt) + buf_set_u64(rcfg, 8, arr) +
+                 buf_set_u64(rcfg, 16, ddir) + buf_set_u64(rcfg, 24, d1 + 2) +
+                 buf_set_u64(rcfg, 32, fbuf) + buf_set_u64(rcfg, 40, pbuf) +
+                 buf_set_u64(rcfg, 48, sc) in
+        iterate(tr_append_sorted_step, 64, l0, rcfg) + ((u2 + u3 + u4 + u5) & 0)
       )
     )
   );
@@ -333,7 +427,17 @@ effect(mmap) fn tr_run_selftest(fbuf:int, pat:int, sc:int) -> int =
   let r3 = tr_eval_tunnel(fbuf, tr_p_ok2(fbuf), pat, sc) in
   let r4 = tr_eval_oneshot(fbuf, tr_p_bd3(fbuf), pat, sc) in
   let r5 = tr_eval_oneshot(fbuf, tr_p_ok3(fbuf), pat, sc) in
-  (r1 == 0 && r2 == 2047 && r3 == 0 && r4 == 1 && r5 == 0) ? 1 : 0;
+  // Negative & positive lex-override order tests: 90-old (infinity) vs 99-canon (120s)
+  let la1 = tr_p_bd3(fbuf) in
+  let la2 = tr_p_ok3(fbuf + la1) in
+  let r6 = tr_eval_oneshot(fbuf, la1 + la2, pat, sc) in
+  let lb1 = tr_p_ok3(fbuf) in
+  let lb2 = tr_p_bd3(fbuf + lb1) in
+  let r7 = tr_eval_oneshot(fbuf, lb1 + lb2, pat, sc) in
+  let lp1 = tr_p_rmx(pat) in
+  let lp2 = tr_p_rst(pat + 32) in
+  let lt_ok = (tr_name_lt(pat + 32, lp2, pat, lp1, sc) == 0 && tr_name_lt(pat, lp1, pat + 32, lp2, sc) == 1) ? 1 : 0 in
+  (r1 == 0 && r2 == 2047 && r3 == 0 && r4 == 1 && r5 == 0 && r6 == 0 && r7 == 1 && lt_ok == 1) ? 1 : 0;
 
 effect(fs_rw, mmap) fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(262144 + (argc_dummy - argc_dummy)) in
@@ -361,7 +465,7 @@ effect(fs_rw, mmap) fn main(argc_dummy:int) -> int =
       let dn = sys_getdents64(fd, dbuf, 65536) in
       let cl = sys_close(fd) in
       dn <= 0 ? (cl & 0) : (
-        let cfg = sc + 512 in
+        let cfg = sc + 2048 in
         let uc = buf_set_u64(cfg, 0, 0) + buf_set_u64(cfg, 8, dn) +
                  buf_set_u64(cfg, 16, dbuf) + buf_set_u64(cfg, 24, ddir) +
                  buf_set_u64(cfg, 32, drop_dbuf) + buf_set_u64(cfg, 40, fbuf) +
