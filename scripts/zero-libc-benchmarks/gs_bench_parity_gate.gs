@@ -96,8 +96,8 @@ fn step_copy_dir(b:int, i:int) -> int =
   let done = rd64(b, 64) in
   done != 0 ? b : (
     let c = cli_argv_byte(1, i) in
-    c == 0 ? (let _u = buf_set_byte(b, 1024 + i, 0) + wr64(b, 24, i) + wr64(b, 64, 1) in _u != 999999999 ? b : b)
-           : (let _u = buf_set_byte(b, 1024 + i, c) in _u != 999999999 ? b : b)
+    c == 0 ? (let _u = buf_set_byte(b, 1024 + i, 0) + wr64(b, 24, i) + wr64(b, 64, 1) in b)
+           : (let _u = buf_set_byte(b, 1024 + i, c) in b)
   );
 
 fn step_check_dotdot(b:int, i:int) -> int =
@@ -108,7 +108,7 @@ fn step_check_dotdot(b:int, i:int) -> int =
     let prev_ok = (i == 0 || buf_byte(b, 1024 + i - 1) == 47) ? 1 : 0 in
     let next_ok = (i + 2 >= dlen || buf_byte(b, 1024 + i + 2) == 47) ? 1 : 0 in
     let hit = (c0 == 46 && c1 == 46 && prev_ok == 1 && next_ok == 1) ? 1 : 0 in
-    hit == 1 ? (let _u = wr64(b, 88, 1) in _u != 999999999 ? b : b) : b
+    hit == 1 ? (let _u = wr64(b, 88, 1) in b) : b
   );
 
 fn step_copy_buf(b:int, i:int) -> int =
@@ -118,8 +118,8 @@ fn step_copy_buf(b:int, i:int) -> int =
     let dst = rd64(b, 80) in
     let pos = rd64(b, 16) in
     let c = buf_byte(b, src + i) in
-    c == 0 ? (let _u = buf_set_byte(b, dst + pos, 0) + wr64(b, 64, 1) in _u != 999999999 ? b : b)
-           : (let _u = buf_set_byte(b, dst + pos, c) + wr64(b, 16, pos + 1) in _u != 999999999 ? b : b)
+    c == 0 ? (let _u = buf_set_byte(b, dst + pos, 0) + wr64(b, 64, 1) in b)
+           : (let _u = buf_set_byte(b, dst + pos, c) + wr64(b, 16, pos + 1) in b)
   );
 
 fn join_bin(b:int, dst_off:int, name_off:int) -> int =
@@ -127,20 +127,20 @@ fn join_bin(b:int, dst_off:int, name_off:int) -> int =
   let z1 = z0 != 999999999 ? iterate(step_copy_buf, 400, b) : 0 in
   let z2 = z1 != 999999999 ? (wr64(b, 64, 0) + wr64(b, 72, name_off)) : 0 in
   let z3 = z2 != 999999999 ? iterate(step_copy_buf, 64, b) : 0 in
-  z3 != 999999999 ? b : b;
+  b;
 
 fn step_app_lit(b:int, i:int) -> int =
   let src = rd64(b, 72) in
   let pos = rd64(b, 16) in
   let _u = buf_set_byte(b, 12288 + pos + i, buf_byte(b, src + i)) in
-  _u != 999999999 ? b : b;
+  b;
 
 fn app_lit(b:int, src_off:int, ln:int) -> int =
   let z0 = wr64(b, 72, src_off) in
   let z1 = z0 != 999999999 ? iterate(step_app_lit, ln, b) : 0 in
   let pos = z1 != 999999999 ? rd64(b, 16) : 0 in
   let z2 = z1 != 999999999 ? wr64(b, 16, pos + ln) : 0 in
-  z2 != 999999999 ? b : b;
+  b;
 
 fn step_u64_fmt(b:int, i:int) -> int =
   let v = rd64(b, 0) in
@@ -149,7 +149,7 @@ fn step_u64_fmt(b:int, i:int) -> int =
     let q = v / 10 in
     let d = v - q * 10 in
     let _s = buf_set_byte(b, 3072 + cnt, 48 + d) + wr64(b, 8, cnt + 1) + wr64(b, 0, q) in
-    _s != 999999999 ? b : b
+    b
   );
 
 fn step_u64_rev_exp(b:int, i:int) -> int =
@@ -157,14 +157,14 @@ fn step_u64_rev_exp(b:int, i:int) -> int =
   let pos = rd64(b, 16) in
   i >= cnt ? b : (
     let _s = buf_set_byte(b, 12288 + pos + i, buf_byte(b, 3072 + cnt - 1 - i)) in
-    _s != 999999999 ? b : b
+    b
   );
 
 fn app_u64(b:int, v:int) -> int =
   v == 0 ? (
     let pos = rd64(b, 16) in
     let z = buf_set_byte(b, 12288 + pos, 48) + wr64(b, 16, pos + 1) in
-    z != 999999999 ? b : b
+    b
   ) : (
     let z0 = wr64(b, 0, v) + wr64(b, 8, 0) in
     let z1 = z0 != 999999999 ? iterate(step_u64_fmt, 24, b) : 0 in
@@ -172,7 +172,7 @@ fn app_u64(b:int, v:int) -> int =
     let z2 = z1 != 999999999 ? iterate(step_u64_rev_exp, cnt, b) : 0 in
     let pos = z2 != 999999999 ? rd64(b, 16) : 0 in
     let z3 = z2 != 999999999 ? wr64(b, 16, pos + cnt) : 0 in
-    z3 != 999999999 ? b : b
+    b
   );
 
 fn build_decl_exp(b:int, count:int) -> int =
@@ -194,7 +194,7 @@ fn step_mk_idx(b:int, i:int) -> int =
   let z0 = i > 0 ? app_lit(b, 25168, 1) : b in
   let idx = (count * (i + 1)) / (rounds + 1) in
   let z1 = z0 != 999999999 ? app_u64(b, idx) : 0 in
-  z1 != 999999999 ? b : b;
+  b;
 
 fn build_mk_exp(b:int, count:int, rounds:int) -> int =
   let z0 = wr64(b, 16, 0) + wr64(b, 40, count) + wr64(b, 48, rounds) in
@@ -216,10 +216,10 @@ fn step_read_child(b:int, i:int) -> int =
     let fd = rd64(b, 32) in
     let got = rd64(b, 24) in
     let rem = 4095 - got in
-    rem <= 0 ? (let _u = wr64(b, 64, 1) in _u != 999999999 ? b : b) : (
+    rem <= 0 ? (let _u = wr64(b, 64, 1) in b) : (
       let r = fx_read(fd, b + 4096 + got, rem) in
-      r <= 0 ? (let _u = wr64(b, 64, 1) in _u != 999999999 ? b : b)
-             : (let _u = wr64(b, 24, got + r) in _u != 999999999 ? b : b)
+      r <= 0 ? (let _u = wr64(b, 64, 1) in b)
+             : (let _u = wr64(b, 24, got + r) in b)
     )
   );
 
@@ -229,13 +229,13 @@ fn step_compact(b:int, i:int) -> int =
   ws == 1 ? b : (
     let pos = rd64(b, 16) in
     let _u = buf_set_byte(b, 8192 + pos, c) + wr64(b, 16, pos + 1) in
-    _u != 999999999 ? b : b
+    b
   );
 
 fn step_eq(b:int, i:int) -> int =
   let eq = rd64(b, 56) in
   eq == 0 ? b : (
-    buf_byte(b, 8192 + i) == buf_byte(b, 12288 + i) ? b : (let _u = wr64(b, 56, 0) in _u != 999999999 ? b : b)
+    buf_byte(b, 8192 + i) == buf_byte(b, 12288 + i) ? b : (let _u = wr64(b, 56, 0) in b)
   );
 
 fn got_eq_exp(b:int, exp_len:int) -> int =
