@@ -112,6 +112,14 @@ jobs:
           mkdir -p .gs-cache/cas
           ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_test_gsd_epoll_sig_loopback.gs .gs-cache/cas/gs_test_gsd_epoll_sig_loopback.elf --cli --regions 0 --scalars 0
           env -i PATH="" .gs-cache/cas/gs_test_gsd_epoll_sig_loopback.elf
+      - name: Verify Pillar 5 patch/replay/rollback & release seal (zero-libc)
+        run: |
+          CAS=.gs-cache/cas; mkdir -p "$CAS"
+          ./bootstrap/gs-seed.x86_64.elf --det-compile pillar5/deterministic-replay/p5_deterministic_replay.gs "$CAS/p5_deterministic_replay.elf" --cli --regions 0 --scalars 0
+          ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_release_seal.gs "$CAS/gs_release_seal.elf" --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --dep std/hash_io.gs --dep std/slice.gs --cli --regions 0 --scalars 0
+          ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_test_patch_replay_rollback.gs "$CAS/gs_test_patch_replay_rollback.elf" --dep std/slice.gs --cli --regions 0 --scalars 0
+          chmod +x "$CAS/p5_deterministic_replay.elf" "$CAS/gs_release_seal.elf" "$CAS/gs_test_patch_replay_rollback.elf"
+          env -i PATH="" "$CAS/gs_test_patch_replay_rollback.elf" "$CAS/p5_deterministic_replay.elf" "$CAS/gs_release_seal.elf"
       - name: Guard GitHub Actions expressions integrity
         run: |
           GHA_O="$(printf '\044\173\173')"

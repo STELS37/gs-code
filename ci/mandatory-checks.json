@@ -4752,7 +4752,21 @@
         "TMPD=$(mktemp -d /tmp/gs_p5_ci_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gsd/gs_law_effect_sandbox_gate.gs \"$TMPD/g1.elf\" --cli --no-isolate --scalar-result >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gsd/gs_law_effect_sandbox_gate.gs \"$TMPD/g2.elf\" --cli --no-isolate --scalar-result >/dev/null && cmp -s \"$TMPD/g1.elf\" \"$TMPD/g2.elf\" && chmod 755 \"$TMPD/g1.elf\" && test \"$(env -i PATH=\"\" \"$TMPD/g1.elf\")\" = 'P5_LAW=PASS' && test \"$(env -i PATH=\"\" \"$TMPD/g1.elf\" --self)\" = 'P5_LAW=PASS' && (env -i PATH=\"\" \"$TMPD/g1.elf\" --tamper >/dev/null 2>&1; test $? -eq 3) && (env -i PATH=\"\" \"$TMPD/g1.elf\" --bad-flag >/dev/null 2>&1; test $? -eq 2) && ERR=$(nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile benchmarks/agentic-arena/abi-v2-real-e2e/abiv2_neg_no_openat_effect.gs \"$TMPD/neg.elf\" --cli --no-isolate --scalar-result 2>&1 || true) && printf '%s\\n' \"$ERR\" | grep -q 'E_EFFECT_VIOLATION' && echo 'P5_LAW_EFFECT_SANDBOX_CI_PASS'"
       ],
       "group": "std_and_services",
-      "title": "Principle 5 law auto-fuzz & effect(...) fail-closed sandbox gate"
+      "title": "Principle 5 law auto-fuzz & effect(...) fail-closed sandbox gate",
+      "mandatory": true,
+      "inputs": [
+        "bootstrap/gs-seed.x86_64.elf",
+        "tools/gsd/gs_law_effect_sandbox_gate.gs",
+        "benchmarks/agentic-arena/abi-v2-real-e2e/abiv2_neg_no_openat_effect.gs"
+      ],
+      "source": "bootstrap/gs-seed.x86_64.elf",
+      "tool": "sh",
+      "depends_on": [],
+      "command": [
+        "sh",
+        "-c",
+        "TMPD=$(mktemp -d /tmp/gs_p5_ci_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gsd/gs_law_effect_sandbox_gate.gs \"$TMPD/g1.elf\" --cli --no-isolate --scalar-result >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gsd/gs_law_effect_sandbox_gate.gs \"$TMPD/g2.elf\" --cli --no-isolate --scalar-result >/dev/null && cmp -s \"$TMPD/g1.elf\" \"$TMPD/g2.elf\" && chmod 755 \"$TMPD/g1.elf\" && test \"$(env -i PATH=\"\" \"$TMPD/g1.elf\")\" = 'P5_LAW=PASS' && test \"$(env -i PATH=\"\" \"$TMPD/g1.elf\" --self)\" = 'P5_LAW=PASS' && (env -i PATH=\"\" \"$TMPD/g1.elf\" --tamper >/dev/null 2>&1; test $? -eq 3) && (env -i PATH=\"\" \"$TMPD/g1.elf\" --bad-flag >/dev/null 2>&1; test $? -eq 2) && ERR=$(nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile benchmarks/agentic-arena/abi-v2-real-e2e/abiv2_neg_no_openat_effect.gs \"$TMPD/neg.elf\" --cli --no-isolate --scalar-result 2>&1 || true) && printf '%s\\n' \"$ERR\" | grep -q 'E_EFFECT_VIOLATION' && echo 'P5_LAW_EFFECT_SANDBOX_CI_PASS'"
+      ]
     },
     {
       "id": "p5_rpc_effect_binder",
@@ -4762,7 +4776,20 @@
         "TMPD=$(mktemp -d /tmp/gs_rpc_bind_ci_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gsd/gs_rpc_effect_binder.gs \"$TMPD/b1.elf\" --cli --no-isolate --scalar-result >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gsd/gs_rpc_effect_binder.gs \"$TMPD/b2.elf\" --cli --no-isolate --scalar-result >/dev/null && cmp -s \"$TMPD/b1.elf\" \"$TMPD/b2.elf\" && chmod 755 \"$TMPD/b1.elf\" && test \"$(env -i PATH=\"\" \"$TMPD/b1.elf\")\" = 'RPC_BINDER=PASS' && test \"$(env -i PATH=\"\" \"$TMPD/b1.elf\" --self)\" = 'RPC_BINDER=PASS' && (env -i PATH=\"\" \"$TMPD/b1.elf\" --escalate >/dev/null 2>&1; test $? -eq 3) && (env -i PATH=\"\" \"$TMPD/b1.elf\" --corrupt >/dev/null 2>&1; test $? -eq 4) && (env -i PATH=\"\" \"$TMPD/b1.elf\" --bad-flag >/dev/null 2>&1; test $? -eq 2) && echo 'RPC_EFFECT_BINDER_CI_PASS'"
       ],
       "group": "std_and_services",
-      "title": "Principle 5 per-call RPC effect policy & auto-seccomp profile binder"
+      "title": "Principle 5 per-call RPC effect policy & auto-seccomp profile binder",
+      "mandatory": true,
+      "inputs": [
+        "bootstrap/gs-seed.x86_64.elf",
+        "tools/gsd/gs_rpc_effect_binder.gs"
+      ],
+      "source": "bootstrap/gs-seed.x86_64.elf",
+      "tool": "sh",
+      "depends_on": [],
+      "command": [
+        "sh",
+        "-c",
+        "TMPD=$(mktemp -d /tmp/gs_rpc_bind_ci_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gsd/gs_rpc_effect_binder.gs \"$TMPD/b1.elf\" --cli --no-isolate --scalar-result >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gsd/gs_rpc_effect_binder.gs \"$TMPD/b2.elf\" --cli --no-isolate --scalar-result >/dev/null && cmp -s \"$TMPD/b1.elf\" \"$TMPD/b2.elf\" && chmod 755 \"$TMPD/b1.elf\" && test \"$(env -i PATH=\"\" \"$TMPD/b1.elf\")\" = 'RPC_BINDER=PASS' && test \"$(env -i PATH=\"\" \"$TMPD/b1.elf\" --self)\" = 'RPC_BINDER=PASS' && (env -i PATH=\"\" \"$TMPD/b1.elf\" --escalate >/dev/null 2>&1; test $? -eq 3) && (env -i PATH=\"\" \"$TMPD/b1.elf\" --corrupt >/dev/null 2>&1; test $? -eq 4) && (env -i PATH=\"\" \"$TMPD/b1.elf\" --bad-flag >/dev/null 2>&1; test $? -eq 2) && echo 'RPC_EFFECT_BINDER_CI_PASS'"
+      ]
     },
     {
       "id": "p5_unified_rpc_sandbox_gate",
@@ -4772,7 +4799,65 @@
         "TMPD=$(mktemp -d /tmp/gs_unif_rpc_ci_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gsd/gs_unified_rpc_sandbox_gate.gs \"$TMPD/u1.elf\" --cli --no-isolate --scalar-result >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gsd/gs_unified_rpc_sandbox_gate.gs \"$TMPD/u2.elf\" --cli --no-isolate --scalar-result >/dev/null && cmp -s \"$TMPD/u1.elf\" \"$TMPD/u2.elf\" && chmod 755 \"$TMPD/u1.elf\" && test \"$(env -i PATH=\"\" \"$TMPD/u1.elf\")\" = 'UNIF_RPC=PASS' && test \"$(env -i PATH=\"\" \"$TMPD/u1.elf\" --self)\" = 'UNIF_RPC=PASS' && (env -i PATH=\"\" \"$TMPD/u1.elf\" --escalate >/dev/null 2>&1; test $? -eq 3) && (env -i PATH=\"\" \"$TMPD/u1.elf\" --tamper >/dev/null 2>&1; test $? -eq 4) && (env -i PATH=\"\" \"$TMPD/u1.elf\" --undecl >/dev/null 2>&1; test $? -eq 5) && (env -i PATH=\"\" \"$TMPD/u1.elf\" --bad-flag >/dev/null 2>&1; test $? -eq 2) && echo 'UNIFIED_RPC_SANDBOX_CI_PASS'"
       ],
       "group": "std_and_services",
-      "title": "Principle 5 unified E2E agent RPC sandbox execution gate"
+      "title": "Principle 5 unified E2E agent RPC sandbox execution gate",
+      "mandatory": true,
+      "inputs": [
+        "bootstrap/gs-seed.x86_64.elf",
+        "tools/gsd/gs_unified_rpc_sandbox_gate.gs"
+      ],
+      "source": "bootstrap/gs-seed.x86_64.elf",
+      "tool": "sh",
+      "depends_on": [],
+      "command": [
+        "sh",
+        "-c",
+        "TMPD=$(mktemp -d /tmp/gs_unif_rpc_ci_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gsd/gs_unified_rpc_sandbox_gate.gs \"$TMPD/u1.elf\" --cli --no-isolate --scalar-result >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gsd/gs_unified_rpc_sandbox_gate.gs \"$TMPD/u2.elf\" --cli --no-isolate --scalar-result >/dev/null && cmp -s \"$TMPD/u1.elf\" \"$TMPD/u2.elf\" && chmod 755 \"$TMPD/u1.elf\" && test \"$(env -i PATH=\"\" \"$TMPD/u1.elf\")\" = 'UNIF_RPC=PASS' && test \"$(env -i PATH=\"\" \"$TMPD/u1.elf\" --self)\" = 'UNIF_RPC=PASS' && (env -i PATH=\"\" \"$TMPD/u1.elf\" --escalate >/dev/null 2>&1; test $? -eq 3) && (env -i PATH=\"\" \"$TMPD/u1.elf\" --tamper >/dev/null 2>&1; test $? -eq 4) && (env -i PATH=\"\" \"$TMPD/u1.elf\" --undecl >/dev/null 2>&1; test $? -eq 5) && (env -i PATH=\"\" \"$TMPD/u1.elf\" --bad-flag >/dev/null 2>&1; test $? -eq 2) && echo 'UNIFIED_RPC_SANDBOX_CI_PASS'"
+      ]
+    },
+    {
+      "id": "test-patch-replay-rollback",
+      "source": "scripts/pure-gs/gs_test_patch_replay_rollback.gs",
+      "tool": "sh",
+      "inputs": [
+        "scripts/pure-gs/gs_test_patch_replay_rollback.gs",
+        "scripts/pure-gs/gs_release_seal.gs",
+        "pillar5/deterministic-replay/p5_deterministic_replay.gs",
+        "pillar5/deterministic-replay/fixtures/golden_trace.tsv",
+        "pillar5/deterministic-replay/fixtures/mutated_trace.tsv",
+        "pillar5/deterministic-replay/fixtures/truncated_trace.tsv",
+        "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs",
+        "std/hash_io.gs",
+        "std/slice.gs",
+        "bootstrap/gs-seed.x86_64.elf"
+      ],
+      "expected": {
+        "exit_code": 0,
+        "description": "GS_PATCH_REPLAY_ROLLBACK_TEST=PASS cases=6/6 sha256=5e8b6321681f4197588c5f34d1a1a0f6998ebef177df8bce93cf0d95c5c0de4c"
+      },
+      "real_failures": [
+        "p5_replay_commit_fail",
+        "p5_mutated_rollback_fail",
+        "p5_truncated_rollback_fail",
+        "p5_missing_file_rollback_fail",
+        "release_seal_sha256_nondeterministic"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "sh",
+        "-c",
+        "CAS=${GS_CAS_DIR:-.gs-cache/cas}; mkdir -p \"$CAS\"; P5=\"$CAS/p5_deterministic_replay.elf\"; SEAL=\"$CAS/gs_release_seal.elf\"; TST=\"$CAS/gs_test_patch_replay_rollback.elf\"; { [ -x \"$P5\" ] && [ ! pillar5/deterministic-replay/p5_deterministic_replay.gs -nt \"$P5\" ]; } || ./bootstrap/gs-seed.x86_64.elf --det-compile pillar5/deterministic-replay/p5_deterministic_replay.gs \"$P5\" --cli --regions 0 --scalars 0 >/dev/null; { [ -x \"$SEAL\" ] && [ ! scripts/pure-gs/gs_release_seal.gs -nt \"$SEAL\" ] && [ ! selfhost-pure-gs/src-clusters/shared_sha256_pure.gs -nt \"$SEAL\" ] && [ ! std/hash_io.gs -nt \"$SEAL\" ] && [ ! std/slice.gs -nt \"$SEAL\" ]; } || ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_release_seal.gs \"$SEAL\" --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --dep std/hash_io.gs --dep std/slice.gs --cli --regions 0 --scalars 0 >/dev/null; { [ -x \"$TST\" ] && [ ! scripts/pure-gs/gs_test_patch_replay_rollback.gs -nt \"$TST\" ] && [ ! std/slice.gs -nt \"$TST\" ]; } || ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_test_patch_replay_rollback.gs \"$TST\" --dep std/slice.gs --cli --regions 0 --scalars 0 >/dev/null; chmod +x \"$P5\" \"$SEAL\" \"$TST\"; env -i PATH=\"\" \"$TST\" \"$P5\" \"$SEAL\""
+      ],
+      "status": "active",
+      "exec_required": false,
+      "depends_on": [],
+      "title": "Pure-GS Pillar 5 patch/replay/rollback & release seal determinism test",
+      "description": "Runs gs_test_patch_replay_rollback.elf against p5_deterministic_replay.elf and gs_release_seal.elf under env -i PATH=\"\" (6/6 positive/negative cases)",
+      "failure_tags": [
+        "patch_replay_rollback_fail"
+      ]
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",
