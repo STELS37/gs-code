@@ -3769,6 +3769,86 @@
       ],
       "status": "active",
       "tool": "gs-seed"
+    },
+    {
+      "id": "test-gcra-admission-pure-gs",
+      "source": "std/gcra_admission.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "std/gcra_admission.gs"
+      ],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 (4x10 batch-commit + 4-way race + materialize=41 + gs_land apply/replay/stale-lock + tamper hash_mismatch reject)"
+      },
+      "real_failures": [
+        "symstore_batch_commit_regression",
+        "symstore_occ_conflict_lost",
+        "symstore_materialize_count_mismatch",
+        "gs_land_replay_not_idempotent",
+        "gs_land_stale_lock_stuck",
+        "gs_land_chain_tamper_accepted"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "sh",
+        "-c",
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/gcra_admission.elf; mkdir -p \"$(dirname \"$OUT\")\"; { [ -x \"$OUT\" ] && [ ! std/gcra_admission.gs -nt \"$OUT\" ]; } || env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile std/gcra_admission.gs \"$OUT\" >/dev/null; chmod +x \"$OUT\"; VAL=$(dd if=/dev/zero bs=64 count=1 2>/dev/null | env -i PATH=\"\" \"$OUT\" | od -An -t u1 -N8 | tr -d \" \\n\"); [ \"$VAL\" = \"00000000\" ]"
+      ],
+      "status": "active",
+      "exec_required": false,
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "title": "Pure-GS zero-libc GCRA priority-lane admission control gate",
+      "description": "Zero-libc GCRA virtual scheduling, P0/contract-bump bypass lane, bulk backpressure & retry-after, clock regression and invalid-param rejects (DET=2/2, 00000000)",
+      "failure_tags": [
+        "gcra_admission_selftest_fail",
+        "gcra_priority_starvation",
+        "gcra_clock_regression_missed"
+      ]
+    },
+    {
+      "id": "test-gsd-admission-exporter-pure-gs",
+      "source": "std/gsd_admission_exporter.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "std/gsd_admission_exporter.gs"
+      ],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 (4x10 batch-commit + 4-way race + materialize=41 + gs_land apply/replay/stale-lock + tamper hash_mismatch reject)"
+      },
+      "real_failures": [
+        "symstore_batch_commit_regression",
+        "symstore_occ_conflict_lost",
+        "symstore_materialize_count_mismatch",
+        "gs_land_replay_not_idempotent",
+        "gs_land_stale_lock_stuck",
+        "gs_land_chain_tamper_accepted"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "sh",
+        "-c",
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/gsd_admission_exporter.elf; mkdir -p \"$(dirname \"$OUT\")\"; { [ -x \"$OUT\" ] && [ ! std/gsd_admission_exporter.gs -nt \"$OUT\" ]; } || env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile std/gsd_admission_exporter.gs \"$OUT\" >/dev/null; chmod +x \"$OUT\"; VAL=$(dd if=/dev/zero bs=64 count=1 2>/dev/null | env -i PATH=\"\" \"$OUT\" | od -An -t u1 -N8 | tr -d \" \\n\"); [ \"$VAL\" = \"00000000\" ]"
+      ],
+      "status": "active",
+      "exec_required": false,
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "title": "Pure-GS zero-libc gsd admission & backpressure metrics exporter gate",
+      "description": "Zero-libc gsd admission exporter selftest verifying 429/retry-after and lane metrics contract (DET=2/2, 00000000)",
+      "failure_tags": [
+        "gsd_admission_exporter_fail"
+      ]
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",
