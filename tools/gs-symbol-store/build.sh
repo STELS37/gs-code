@@ -11,14 +11,8 @@ trap 'rm -rf "$TMP1" "$TMP2"' EXIT HUP INT TERM
 
 build_core() {
   _work="$1"
-  as --64 "$RT_DIR/gs_rt_fs.s" -o "$_work/gs_rt_fs.o"
-  as --64 "$RT_DIR/gs_rt_arena.s" -o "$_work/gs_rt_arena.o"
-  gcc -c -ffreestanding -fno-builtin -fno-stack-protector -fno-pie -mno-red-zone -Os \
-    -Wall -Wextra -Werror \
-    "$DIR/symbol_store_core.c" -o "$_work/symbol_store_core.o"
-  ld -static --no-dynamic-linker -s -nostdlib -e _start \
-    "$_work/symbol_store_core.o" "$_work/gs_rt_fs.o" "$_work/gs_rt_arena.o" \
-    -o "$_work/gs_symbol_store_core.elf"
+  "$DIR/../../selfhost-pure-gs/bin/gs_driver_p3.elf" --det-compile \
+    "$DIR/symbol_store_core.gs" "$_work/gs_symbol_store_core.elf" --cli --no-isolate >/dev/null
 }
 
 build_core "$TMP1"
@@ -102,6 +96,6 @@ echo "TARGET=gs_symbol_store_kernel DET=true sha256=$K1 size=$KERN_SZ"
     _gsz="$(wc -c < "$DIR/$_gelf" | tr -d ' ')"
     echo "TARGET=gs_symbol_store_${_gk}_kernel DET=true sha256=$_gh1 size=$_gsz"
   done
-  sha256sum build.sh gs_symbol_store_build_kernel.elf gs_symbol_store_core.elf gs_symbol_store_entry_kernel.elf gs_symbol_store_kernel.elf gs_symstore_cas.c gs_symstore_cas.elf gs-symbol-store.sh symbol_store_build_kernel.gs symbol_store_core.c symbol_store_entry_kernel.gs symbol_store_kernel.gs verify_corpus.sh > SHA256SUMS
+  sha256sum build.sh gs_symbol_store_build_kernel.elf gs_symbol_store_core.elf gs_symbol_store_entry_kernel.elf gs_symbol_store_kernel.elf gs_symstore_cas.c gs_symstore_cas.elf gs-symbol-store.sh symbol_store_build_kernel.gs symbol_store_core.gs symbol_store_entry_kernel.gs symbol_store_kernel.gs verify_corpus.sh > SHA256SUMS
 )
 echo "BUILD_OK targets=5"
