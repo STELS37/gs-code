@@ -39,7 +39,7 @@ SCRIPT_DIR="$(cd "$(_dp="$0"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;;
 ROOT_DIR="$(_dp="$SCRIPT_DIR"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)"
 GS_BUILD="$SCRIPT_DIR/gs-build.sh"
 GS_COMPILE="$SCRIPT_DIR/gs-selfhost-compile.sh"
-EFFECT_BPF="$SCRIPT_DIR/gs-effect-bpf.sh"
+EFFECT_BPF="$SCRIPT_DIR/pure-gs/gs_effect_bpf_cli.elf"
 
 usage() {
   echo "Usage: $0 <entry.gs> <output.elf> [--cli] [--require-cli] [--regions N --scalars N --scalar-result|--region-result --geo G] [--bpf-out FILE] [--expect-rc N [-- ARGS...]] [--no-det] [--no-fast-launcher]" >&2
@@ -183,9 +183,9 @@ EFFECT_STATE="none"
 _he=0; _tab=$(printf '\t'); while IFS= read -r _el || [ -n "$_el" ]; do _et="${_el#${_el%%[![:space:]]*}}"; case "$_et" in "effect("*|"effect ("*|"effect${_tab}("*) _he=1; break ;; esac; done < "$ENTRY"
 if [ "$_he" -eq 1 ]; then
   if [ -f "$EFFECT_BPF" ]; then
-    sh "$EFFECT_BPF" --check "$ENTRY" >/dev/null
+    "$EFFECT_BPF" --check "$ENTRY" >/dev/null
     if [ -n "$BPF_OUT" ]; then
-      sh "$EFFECT_BPF" --emit-bpf-bin "$ENTRY" "$BPF_OUT"
+      "$EFFECT_BPF" --emit-bpf-bin "$ENTRY" "$BPF_OUT"
     fi
     EFFECT_STATE="checked"
   else

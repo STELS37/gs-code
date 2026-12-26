@@ -16,8 +16,8 @@ ROOT_DIR="$(_dp="$SCRIPT_DIR"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;
 MANIFEST="$ROOT_DIR/std/manifest.tsv"
 COMPILER="$SCRIPT_DIR/gs-selfhost-compile.sh"
 RECORD_LOWER="$SCRIPT_DIR/pure-gs/gs_record_lower_cli.elf"
-SEMANTIC_LOWER="$SCRIPT_DIR/gs-semantic-lower.sh"
-EFFECT_BPF="$SCRIPT_DIR/gs-effect-bpf.sh"
+SEMANTIC_LOWER="$SCRIPT_DIR/pure-gs/gs_semantic_lower_cli.elf"
+EFFECT_BPF="$SCRIPT_DIR/pure-gs/gs_effect_bpf_cli.elf"
 
 if [ ! -f "$MANIFEST" ]; then
   echo "GS_BUILD_ERROR: missing stdlib manifest: $MANIFEST" >&2
@@ -193,8 +193,8 @@ lower_semantic "$ENTRY_RAW" "$ENTRY_SEM" "$_sem_deps"
 lower_records "$ENTRY_SEM" "$ENTRY_REC" "$_schema_deps"
 _heff=0; _t=$(printf '\t'); while IFS= read -r _el || [ -n "$_el" ]; do _et="${_el#${_el%%[![:space:]]*}}"; case "$_et" in "effect("*|"effect ("*|"effect${_t}("*) _heff=1; break ;; esac; done < "$ENTRY_REC"
 if [ -f "$EFFECT_BPF" ] && [ "$_heff" -eq 1 ]; then
-  sh "$EFFECT_BPF" --check "$ENTRY_REC" >/dev/null
-  sh "$EFFECT_BPF" --strip "$ENTRY_REC" "$ENTRY_CLEAN"
+  "$EFFECT_BPF" --check "$ENTRY_REC" >/dev/null
+  "$EFFECT_BPF" --strip "$ENTRY_REC" "$ENTRY_CLEAN"
 else
   cp "$ENTRY_REC" "$ENTRY_CLEAN"
 fi

@@ -98,3 +98,9 @@ Directive: do **not** patch `.sh` wrappers — delete obsolete `.sh` and replace
 | 40 | `scripts/gs-topology-prove.sh` (112 LOC) | `scripts/pure-gs/gs_topology_prove.elf` (105,613 B, `2bf5cb088076`) | Batch 9 (`DET=true`, `env -i PATH=""`) |
 | 41 | `scripts/gs-semantic-suite.sh` (114 LOC) | `scripts/pure-gs/gs_semantic_suite.elf` (105,165 B, `18deb63db142`) | Batch 9 (`DET=true`, `env -i PATH=""`) |
 | 42 | `scripts/gs-trace-replay.sh` (118 LOC) | `scripts/pure-gs/gs_trace_replay.elf` (85,069 B, `efe1cdd5a66b`) | Batch 9 (`DET=true`, `env -i PATH=""`) |
+| 43 | `scripts/gs-xray.sh` (101 LOC) | `scripts/pure-gs/gs_xray_cli.elf` (66,189 B, `456017d17ecb`) | Batch 10 (`DET=true`, `env -i PATH=""`) |
+| 44 | `scripts/gs-semantic-lower.sh` (102 LOC) | `scripts/pure-gs/gs_semantic_lower_cli.elf` (83,533 B, `7f823b15bef3`) | Batch 10 (`DET=true`, `env -i PATH=""`) |
+| 45 | `scripts/gs-effect-bpf.sh` (105 LOC) | `scripts/pure-gs/gs_effect_bpf_cli.elf` (76,925 B, `d871e69b0caa`) | Batch 10 (`DET=true`, `env -i PATH=""`) |
+| 46 | `scripts/gs-law-check.sh` (173 LOC) | `scripts/pure-gs/gs_law_check_cli.elf` (117,933 B, `55fe45628364`) | Batch 10 (`DET=true`, `env -i PATH=""`) |
+| 47 | `scripts/gs-replay.sh` (181 LOC) | `scripts/pure-gs/gs_replay_cli.elf` (133,853 B, `129ae9cce4f4`) | Batch 10 (`DET=true`, `env -i PATH=""`) |
+| 48 | `scripts/gs-law-verify.sh` (218 LOC) | `scripts/pure-gs/gs_law_verify.elf` (174,989 B, `36a9ceecc31d`) | Batch 10 (`DET=true`, `env -i PATH=""`) |

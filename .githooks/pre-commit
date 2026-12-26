@@ -9,7 +9,7 @@ if [ -n "$IDX_CHANGED" ] && [ -x "$ROOT/scripts/pure-gs/gs_check_std_semantic_in
   (cd "$ROOT" && "$ROOT/scripts/pure-gs/gs_check_std_semantic_index.elf")
 fi
 
-CHANGED=$(git diff --cached --name-only -- AGENTS.md selfhost-pure-gs apps/pure-gs scripts/verify-pure-gs-revolution.sh scripts/gs-run.sh scripts/gs-land.sh scripts/gs-self-test.sh scripts/gs-doctor.sh scripts/build-pure-gs.sh scripts/gs-semantic-lower.sh scripts/gs-law-verify.sh scripts/gs-xray.sh scripts/pure-gs/gs_trace_replay.elf scripts/pure-gs/gs_patch.elf .githooks/pre-commit || true)
+CHANGED=$(git diff --cached --name-only -- AGENTS.md selfhost-pure-gs apps/pure-gs scripts/verify-pure-gs-revolution.sh scripts/gs-run.sh scripts/gs-land.sh scripts/gs-self-test.sh scripts/gs-doctor.sh scripts/build-pure-gs.sh scripts/pure-gs/gs_semantic_lower_cli.elf scripts/pure-gs/gs_law_verify.elf scripts/pure-gs/gs_xray_cli.elf scripts/pure-gs/gs_trace_replay.elf scripts/pure-gs/gs_patch.elf .githooks/pre-commit || true)
 [ -n "$CHANGED" ] || exit 0
 NON_APP=$(printf '%s\n' "$CHANGED" | grep -vE '^apps/pure-gs/[^/]+/main\.gs$' || true)
 if [ -z "$NON_APP" ]; then
@@ -314,17 +314,3 @@ if [ -x "$ROOT/integration/docs-parity-gate/gs_docs_parity_gate.elf" ]; then
   env -i PATH="" "$ROOT/integration/docs-parity-gate/gs_docs_parity_gate.elf" "$ROOT"
 fi
 exec sh "$ROOT/scripts/gs-self-test.sh"
-h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/bandit-ini-hdr-pure-gs/bandit_ini_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "7fc31067445a3901fd0bdc19c2702a5ec2fabd12393dc8ab983b4d41fe8bd373" ] || exit 1
-h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/envconsul-hcl-cfg-hdr-pure-gs/envconsul_hcl_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "baf40ecb2ba7b305ae0cffbb5048597a60840d5be2e2bb4d65a04fbc02cf9d19" ] || exit 1
-h=$({ printf '\000\004\000\000\000\000\000\000'; dd if=/dev/zero bs=4096 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/prometheus-alert-rules-yaml-hdr-pure-gs/prometheus_alert_rules_yaml_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "03d46f9b3fa4dbf01648f4f38297e4e26aa5c5dd94e06d7ed6073e8207dff4d2" ] || exit 1
-h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/rush-json-cfg-hdr-pure-gs/rush_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "b9be2b6ce5dce9fe59dbbc1e0089609291f67214aa705e52bebaefe557f647b9" ] || exit 1
-h=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-dsa-hdr-pure-gs/systemd_networkd_dsa_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "eff83a83b3596c1db8c846250359ff8e6aa68f5db0d314b199f9158c8717dc15" ] || exit 1
-h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-netkit-hdr-pure-gs/systemd_networkd_netkit_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "e9a4ee8ad52f2bd90baeff8f3aaa763f2bdf6d9795c643f71c886020cea82ba9" ] || exit 1
-h=$({ printf '\000\004\000\000\000\000\000\000'; dd if=/dev/zero bs=4096 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/blackbox-exporter-yaml-cfg-hdr-pure-gs/blackbox_exporter_yaml_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "7da8f92ba4d712f7c4ee686d6311fad0fdb9b3c1e85249642ee9409d2c6c112c" ] || exit 1
-h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/consul-template-hcl-hdr-pure-gs/consul_template_hcl_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "f991448bd668327f1349b433c2e3e08bdabe07fe3a4d967923088fe69e8641dd" ] || exit 1
-h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/maradns-conf-hdr-pure-gs/maradns_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "0543396cc788365a77c800ba60cfc4b8f511b48852787625ffe3ff1ebaa1e8ac" ] || exit 1
-h=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-ipoib-hdr-pure-gs/systemd_networkd_ipoib_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "a6b8bf56456d48c547725d60eb41b7212d9d6e8c2bc6b5ec1b4a8d661b7ab8b2" ] || exit 1
-h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-xfrm-hdr-pure-gs/systemd_networkd_xfrm_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "f20aa52c0807b2220f1dfbb6ac93cd5c19f4830d8310f27e12ed21cc1a9142dc" ] || exit 1
-h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/tsup-json-cfg-hdr-pure-gs/tsup_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "7bc41c0ead7f8c6971765768cee7d1e7499b2fa584aaa6cfad402af7374d3394" ] || exit 1
-
-exit 0

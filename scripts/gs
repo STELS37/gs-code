@@ -38,15 +38,15 @@ Commands:
   dedup        Check/autofix duplicates vs std-semantic-index.tsv (--autofix, --dry-run, --strict)
   anticopy     Enforce single-source-of-truth & zero stray copies (scripts/gs-anticopy-gate.sh)
   record-lower Lower zero-cost record/view/bitfield projections to pure GS (scripts/pure-gs/gs_record_lower_cli.elf)
-  semantic-lower Lower/check Zero-MD enum/match/machine/topology/law (scripts/gs-semantic-lower.sh)
-  topology-check Static cross-node topology boundary verification (scripts/gs-semantic-lower.sh --check-topology)
-  law-check    Execute & verify domain laws/witnesses & topology (scripts/gs-law-check.sh)
+  semantic-lower Lower/check Zero-MD enum/match/machine/topology/law (scripts/pure-gs/gs_semantic_lower_cli.elf)
+  topology-check Static cross-node topology boundary verification (scripts/pure-gs/gs_semantic_lower_cli.elf --check-topology)
+  law-check    Execute & verify domain laws/witnesses & topology (scripts/pure-gs/gs_law_check_cli.elf)
   map          Compact deterministic GS program map (scripts/gs-map.sh)
-  xray         Zero-MD whole-program architectural X-ray (scripts/gs-xray.sh map)
+  xray         Zero-MD whole-program architectural X-ray (scripts/pure-gs/gs_xray_cli.elf map)
   impact       Bidirectional blast-radius: callers, callees, laws & effects (scripts/pure-gs/gs_impact_cli.elf)
-  replay       Deterministic execution trace replay verifier (scripts/gs-replay.sh)
-  effect-check Static call-graph effect(...) verification (scripts/gs-effect-bpf.sh --check)
-  effect-bpf   Synthesize deterministic Linux x86_64 seccomp-BPF from effect(...) (scripts/gs-effect-bpf.sh --emit-bpf)
+  replay       Deterministic execution trace replay verifier (scripts/pure-gs/gs_replay_cli.elf)
+  effect-check Static call-graph effect(...) verification (scripts/pure-gs/gs_effect_bpf_cli.elf --check)
+  effect-bpf   Synthesize deterministic Linux x86_64 seccomp-BPF from effect(...) (scripts/pure-gs/gs_effect_bpf_cli.elf --emit-bpf)
   run-sandboxed Run a zero-libc ELF64 under seccomp-BPF (gs_cap_bpf_run.elf)
 EOF
 }
@@ -180,10 +180,10 @@ case "$CMD" in
     exec_target "$SCRIPTS_DIR/pure-gs/gs_record_lower_cli.elf" "$@"
     ;;
   semantic-lower)
-    exec_target "$SCRIPTS_DIR/gs-semantic-lower.sh" "$@"
+    exec_target "$SCRIPTS_DIR/pure-gs/gs_semantic_lower_cli.elf" "$@"
     ;;
   topology-check)
-    exec_target "$SCRIPTS_DIR/gs-semantic-lower.sh" --check-topology "$@"
+    exec_target "$SCRIPTS_DIR/pure-gs/gs_semantic_lower_cli.elf" --check-topology "$@"
     ;;
   topology-prove)
     exec_target "$SCRIPTS_DIR/pure-gs/gs_topology_prove.elf" "$@"
@@ -201,10 +201,10 @@ case "$CMD" in
     exec_target "$SCRIPTS_DIR/pure-gs/gs_semantic_export.elf" "$@"
     ;;
   law-check)
-    exec_target "$SCRIPTS_DIR/gs-law-check.sh" "$@"
+    exec_target "$SCRIPTS_DIR/pure-gs/gs_law_check_cli.elf" "$@"
     ;;
   law-verify)
-    exec_target "$SCRIPTS_DIR/gs-law-verify.sh" "$@"
+    exec_target "$SCRIPTS_DIR/pure-gs/gs_law_verify.elf" "$@"
     ;;
   trace-replay)
     exec_target "$SCRIPTS_DIR/pure-gs/gs_trace_replay.elf" "$@"
@@ -213,25 +213,25 @@ case "$CMD" in
     exec_target "$SCRIPTS_DIR/gs-map.sh" "$@"
     ;;
   xray)
-    exec_target "$SCRIPTS_DIR/gs-xray.sh" map "$@"
+    exec_target "$SCRIPTS_DIR/pure-gs/gs_xray_cli.elf" map "$@"
     ;;
   xray-impact)
-    exec_target "$SCRIPTS_DIR/gs-xray.sh" impact "$@"
+    exec_target "$SCRIPTS_DIR/pure-gs/gs_xray_cli.elf" impact "$@"
     ;;
   semantic-audit)
-    exec_target "$SCRIPTS_DIR/gs-xray.sh" audit "$@"
+    exec_target "$SCRIPTS_DIR/pure-gs/gs_xray_cli.elf" audit "$@"
     ;;
   impact)
     exec_target "$SCRIPTS_DIR/pure-gs/gs_impact_cli.elf" "$@"
     ;;
   replay)
-    exec_target "$SCRIPTS_DIR/gs-replay.sh" "$@"
+    exec_target "$SCRIPTS_DIR/pure-gs/gs_replay_cli.elf" "$@"
     ;;
   effect-check)
-    exec_target "$SCRIPTS_DIR/gs-effect-bpf.sh" --check "$@"
+    exec_target "$SCRIPTS_DIR/pure-gs/gs_effect_bpf_cli.elf" --check "$@"
     ;;
   effect-bpf)
-    exec_target "$SCRIPTS_DIR/gs-effect-bpf.sh" --emit-bpf-bin "$@"
+    exec_target "$SCRIPTS_DIR/pure-gs/gs_effect_bpf_cli.elf" --emit-bpf-bin "$@"
     ;;
   run-sandboxed)
     if [ "$#" -lt 1 ]; then

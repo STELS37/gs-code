@@ -106,14 +106,14 @@ else
   GEN_DIR="${GS_SELFHOST_GEN_DIR:-$SCRIPT_DIR/../selfhost-pure-gs/gen}"
 fi
 
-SEMANTIC_LOWER="$SCRIPT_DIR/gs-semantic-lower.sh"
+SEMANTIC_LOWER="$SCRIPT_DIR/pure-gs/gs_semantic_lower_cli.elf"
 SEM_TMP_SRC=""
 _hsem=0; if [ -f "$SRC" ]; then _hsem=0; _t=$(printf '\t'); while IFS= read -r _sl || [ -n "$_sl" ]; do _st="${_sl#${_sl%%[![:space:]]*}}"; case "$_st" in "enum "*|"enum${_t}"*|"machine "*|"machine${_t}"*|"topology "*|"topology${_t}"*|"law "*|"law${_t}"*|"node("*|"node${_t}"*|*" match("*|*" match ("*|*"${_t}match("*|*"::can_transition("*) _hsem=1; break ;; esac; done < "$SRC"; fi
 if [ -x "$SEMANTIC_LOWER" ] && [ -f "$SRC" ] && [ "$_hsem" -eq 1 ]; then
   mkdir -p "$SCRIPT_DIR/../.gs-cache"
   SEM_TMP_SRC="$SCRIPT_DIR/../.gs-cache/.gs-selfhost-sem-$.gs"
   trap 'rm -f "$SEM_TMP_SRC"' EXIT HUP INT TERM
-  sh "$SEMANTIC_LOWER" "$SRC" "$SEM_TMP_SRC"
+  "$SEMANTIC_LOWER" "$SRC" "$SEM_TMP_SRC"
   SRC="$SEM_TMP_SRC"
 fi
 

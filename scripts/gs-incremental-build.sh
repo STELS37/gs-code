@@ -431,11 +431,11 @@ fi
 
 # Lower Pillar-5 semantic constructs (enum/machine/topology/law/node/match/::can_transition)
 # matching scripts/gs-selfhost-compile.sh and scripts/gs-build.sh before S1 hashing & parse.
-SEMANTIC_LOWER="$SCRIPT_DIR/gs-semantic-lower.sh"
+SEMANTIC_LOWER="$SCRIPT_DIR/pure-gs/gs_semantic_lower_cli.elf"
 _hsem=0; if [ -f "$S1_SRC" ]; then _hsem=0; _t=$(printf '\t'); while IFS= read -r _sl || [ -n "$_sl" ]; do _st="${_sl#${_sl%%[![:space:]]*}}"; case "$_st" in "enum "*|"enum${_t}"*|"machine "*|"machine${_t}"*|"topology "*|"topology${_t}"*|"law "*|"law${_t}"*|"node("*|"node${_t}"*|*" match("*|*" match ("*|*"${_t}match("*|*"::can_transition("*) _hsem=1; break ;; esac; done < "$S1_SRC"; fi
 if [ -x "$SEMANTIC_LOWER" ] && [ -f "$S1_SRC" ] && [ "$_hsem" -eq 1 ]; then
   _sem_out="$WORK/s1_semantic_lowered.gs"
-  sh "$SEMANTIC_LOWER" "$S1_SRC" "$_sem_out"
+  "$SEMANTIC_LOWER" "$S1_SRC" "$_sem_out"
   S1_SRC="$_sem_out"
 fi
 

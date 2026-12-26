@@ -414,8 +414,8 @@ for app_dir in "$APPS_DIR"/*; do
       _slt=${_sl#"${_sl%%[![:space:]]*}"}
       case "$_slt" in 'enum '*|'machine '*|'topology '*|'law '*|'node('*) _has_sem=1; break ;; esac
     done < "$snap_gs"
-    if [ "$_has_sem" = "1" ] && [ -x "$ROOT/scripts/gs-semantic-lower.sh" ]; then
-      "$ROOT/scripts/gs-semantic-lower.sh" "$snap_gs" "$snap_gs.sem" || { echo "ERR: $app_name semantic lowering failed" >&2; exit 1; }
+    if [ "$_has_sem" = "1" ] && [ -x "$ROOT/scripts/pure-gs/gs_semantic_lower_cli.elf" ]; then
+      "$ROOT/scripts/pure-gs/gs_semantic_lower_cli.elf" "$snap_gs" "$snap_gs.sem" || { echo "ERR: $app_name semantic lowering failed" >&2; exit 1; }
       "$FS_OPS" mv -f "$snap_gs.sem" "$snap_gs"
     fi
     snap_sz=$(file_size "$snap_gs")
@@ -542,8 +542,8 @@ done
 
 # 5b. Pillar 5 fleet-wide executable law & witness verification (fail-closed)
 SEM_LAW_FAILED=0
-if [ -f "$ROOT/scripts/gs-law-verify.sh" ]; then
-  if ! sh "$ROOT/scripts/gs-law-verify.sh" --dir "$APPS_DIR"; then
+if [ -x "$ROOT/scripts/pure-gs/gs_law_verify.elf" ]; then
+  if ! "$ROOT/scripts/pure-gs/gs_law_verify.elf" --dir "$APPS_DIR"; then
     SEM_LAW_FAILED=1
     echo "ERR: Pillar 5 fleet law-verify failed" >&2
     exit 1
@@ -552,9 +552,9 @@ fi
 
 # 5c. Pillar 5 pure-GS zero-libc semantic policy gate (10-scalar ELF64, fail-closed)
 SEM_GATE_ELF="$PURE_DIR/gates/zero-md-semantic/semantic_policy_gate.elf"
-if [ -x "$SEM_GATE_ELF" ] && [ -f "$ROOT/scripts/gs-xray.sh" ]; then
+if [ -x "$SEM_GATE_ELF" ] && [ -x "$ROOT/scripts/pure-gs/gs_xray_cli.elf" ]; then
   check_zero_libc_elf64 "$SEM_GATE_ELF" || { echo "ERR: semantic_policy_gate.elf invalid ELF64" >&2; exit 1; }
-  SEM_LINE=$(sh "$ROOT/scripts/gs-xray.sh" audit "$APPS_DIR")
+  SEM_LINE=$("$ROOT/scripts/pure-gs/gs_xray_cli.elf" audit "$APPS_DIR")
   printf '%s\n' "$SEM_LINE"
   SEM_SUMMARY=""; while IFS= read -r _tl || [ -n "$_tl" ]; do SEM_SUMMARY="$_tl"; done <<EOF_SEM
 $SEM_LINE
