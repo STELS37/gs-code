@@ -580,7 +580,7 @@ effect(mmap, net_tcp, socket, connect, fs_ro, fs_rw, read, write, close, mkdirat
   let is_h = (argc == 2 && buf_byte(a1, 0) == 45 && buf_byte(a1, 1) == 104 && buf_byte(a1, 2) == 0) ? 1 : 0 in
   let is_help = (argc == 2 && buf_byte(a1, 0) == 45 && buf_byte(a1, 1) == 45 && buf_byte(a1, 2) == 104 && buf_byte(a1, 3) == 101 && buf_byte(a1, 4) == 108 && buf_byte(a1, 5) == 112 && buf_byte(a1, 6) == 0) ? 1 : 0 in
   let is_st = (argc == 2 && buf_byte(a1, 0) == 45 && buf_byte(a1, 1) == 45 && buf_byte(a1, 2) == 115 && buf_byte(a1, 3) == 101 && buf_byte(a1, 4) == 108 && buf_byte(a1, 5) == 102 && buf_byte(a1, 6) == 116 && buf_byte(a1, 7) == 101 && buf_byte(a1, 8) == 115 && buf_byte(a1, 9) == 116 && buf_byte(a1, 10) == 0) ? 1 : 0 in
-  (is_h == 1 || is_help == 1) ? (let w = sys_write(1, "Usage: gs_o32_cas_build [--selftest|--help|<src.gs> <cache_dir> <out.elf>]\n", 75) in sys_exit(w == 75 ? 0 : 1)) :
+  (is_h == 1 || is_help == 1) ? (let w = sys_write(1, "Usage: gs_o32_cas_build [--selftest|--help|--emit-lib <src.gs> <cache_dir> [o32_backend.elf] [dep_resolver.elf]|<src.gs> <cache_dir> <out.elf>]\n", 144) in sys_exit(w == 144 ? 0 : 1)) :
   is_st == 1 ? sys_exit(w27_o32b_run_selftest(base)) :
   (argc >= 4 && dc_is_emit_lib_flag(a1) == 1) ? sys_exit(dc_run_emit_lib(base, argc, cli_argv_ptr(2), cli_argv_ptr(3))) :
   argc != 4 ? (let w = sys_write(2, "GS_O32_CAS_BUILD=ERR reason=invalid_args\n", 41) in sys_exit(2 + (w & 0))) :

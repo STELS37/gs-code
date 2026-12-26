@@ -13,7 +13,7 @@ Commands:
 Live Codebase Snapshot:
   gs_files=661 | std/*.gs=92 | *-parts/=0 | foreign=0
   symbols=34968 (documented=12257, doc_cov=35.0%) | debt_tags=0 | callers=118675 | dangling_refs=0 | unused=0
-  roadmap: DONE=20 IN_PROGRESS=11 REVIEW=0 BLOCKED=0 OPEN=6 | schema=v10(id,status,target_path,gate,title,metric_target,evidence_sha,verify_ref,depends_on,owner_lock)
+  roadmap: DONE=21 IN_PROGRESS=10 REVIEW=0 BLOCKED=0 OPEN=6 | schema=v10(id,status,target_path,gate,title,metric_target,evidence_sha,verify_ref,depends_on,owner_lock)
 
 Invariants:
   PQC-Only (ML-KEM-768/1024, ML-DSA-65/87, SHA3/SHAKE256, ChaCha20-Poly1305/AES-256; NO legacy asym)
@@ -54,7 +54,7 @@ GS-SUGAR-1	DONE	tools/gs-sugar/gs_sugar.gs	gs-sugar	Wave 2 GS Surface v1: pure-G
 GS-ATLAS-CANON	DONE	tools/gs-atlas/gs_atlas.gs	gs-atlas check	MD-free canonical living atlas: 0 false debt tags, embedded full roadmap + invariants, external repo auto-sync, 4/4 fleet rollout	debt_tags=0, MD_FREE=1, DET=2/2, 4/4	fd7bd43	test-projects-passport-integrity	GS-ATLAS-2	-
 GS-ATLAS-UNUSED	DONE	tools/gs-atlas/gs_atlas.gs	gs-atlas unused	Zero-ref/dead-file detector (UNUSED=1) in pure-GS atlas using symbols+callers+imports so unused files are pruned immediately	dead_files_reported=100%, DET=2/2, zero_libc=1	4dab4f0	GSBUNDLE_INTEGRITY_GUARD	GS-ATLAS-2	-
 GS-ATLAS-GC-QUARANTINE	DONE	tools/gs-atlas/gs_atlas.gs	gs-atlas --gc-unused	Grace-period auto-GC (first_seen_unused_ts, 72h/7d default, --dry-run default then --apply) with fail-closed protected-path and dirty-tree guards	fail_closed=100%, DET=2/2, zero_libc=1	88169d4	CLI_FLAG_NULL_TERM_GUARD	GS-ATLAS-UNUSED	-
-GS-REV-P1	IN_PROGRESS	tools/gs-gso-linker	gs-atlas check	Phase 1 (Release the Handbrake): .o32 CAS <10ms, dynamic S1 + DCE, native gs.elf, single check graph <1s	TRACKED_ELF=7, pre-commit<1s	d904545	p1-bootstrap-sec-gate	GS-S123-CAP	-
+GS-REV-P1	DONE	tools/gs-gso-linker	gs-atlas check	Phase 1 (Release the Handbrake): .o32 CAS <10ms, dynamic S1 + DCE, native gs.elf, single check graph <1s	TRACKED_ELF=7, emit_lib=92/92, DET=2/2, zero_libc=1	39b4410	p1-bootstrap-sec-gate	GS-S123-CAP	-
 GS-REV-P2	IN_PROGRESS	std/target_emit.gs	gs-atlas check	Phase 2 (Language for AI): unified Typed IR (x86_64/AArch64/WASM32), struct/enum/slice/str/f32/f64, PQC-Only, Blind A/B	ASM_S=0, 3_backends_full	6675cd7	multiarch-pqc-only-policy	GS-REV-P1	-
 GS-CHIEF-REV-2	IN_PROGRESS	tools/gs-swarm-daemon/gsd_resident.gs	gsd-ctl status	Phase 3 (Live Swarm): gsd.service 4/4 fleet uptime + APW1 WAL + embedded RAM atlas queries	4/4_live, p95<5ms, submit-land<2s	5d7e6c2	gsd-sock-loopback-e2e	GS-CHIEF-REV-1	-
 GS-O32-CAS	IN_PROGRESS	tools/gs-gso-linker	gs --det-compile	Finish default .o32 CAS linking across all CLI routes (<10ms warm)	warm_link<10ms, DET=2/2	d904545	bootstrap-abi-6arg-guard	GS-REV-P1	-
