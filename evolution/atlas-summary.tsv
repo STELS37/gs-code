@@ -1,11 +1,11 @@
-tracked_files=992
-std_gs_count=141
-std_manifest_rows=141
-std_manifest_drift=0
-parts_dirs=18
-foreign_files=2
-repo_elf_count=7
-atlas_symbols_count=13492
-roadmap_done=2
-roadmap_open=9
-dangling_refs=0
+# key	value
+gs_files	651
+std_modules	94
+parts_dirs	1
+foreign_files	2
+symbols	28815
+documented_symbols	2693
+code_debt_tags	6
+roadmap_done	3
+roadmap_open	9
+dangling_roadmap_refs	0

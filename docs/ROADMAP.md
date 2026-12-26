@@ -6,6 +6,7 @@ Synced 1:1 with `evolution/atlas-roadmap.tsv` (verified fail-closed by `gs-atlas
 |---|---|---|---|---|---|
 | `GS-CHIEF-REV-1` | DONE | `tools/gs-swarm-daemon/gs_gsd_ctl.gs` | `gs-pre-commit` | zero-libc gsd-ctl/gs-mcp-v2 + fast pre-commit gate | `DET=2/2, zero_libc=1` |
 | `GS-ATLAS-1` | DONE | `tools/gs-atlas/gs_atlas.gs` | `gs-atlas check` | Single Living Atlas: code-bound roadmap, 0-drift std/manifest.tsv, compact boot capsule | `drift=0, boot<2K tok` |
+| `GS-ATLAS-2` | DONE | `tools/gs-atlas/gs_atlas.gs` | `gs-atlas sync` | Universal Pure-GS Living CodeGraph: auto-syncs all fns (ADD/EDIT/DELETE), /// docs, effects, @debt tags & fail-closed roadmap check | `drift=0, zero_libc=1, DET=2/2` |
 | `GS-CHIEF-REV-2` | OPEN | `tools/gs-swarm-daemon/gsd_resident.gs` | `gsd-ctl status` | Full gsd.service resident socket integration + RAM atlas queries | `p95<5ms, submit-land<2s` |
 | `GS-PARTS-MERGE` | OPEN | `tools/gs-gso-linker` | `gs-atlas debt` | Merge remaining *-parts/ directories into normal modules via default .o32 CAS relink | `parts_dirs=0, warm<10ms` |
 | `GS-FOREIGN-ZERO` | OPEN | `src/native-tensor-cpu.c` | `gs-atlas debt` | Retire final 2 fenced foreign files (src/native-tensor-cpu.c, tools/common/gs_tool_rt.h) | `foreign_files=0` |

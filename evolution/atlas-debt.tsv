@@ -1,7 +1,11 @@
 # kind	severity	value	detail
-foreign_files	P1	2	src/native-tensor-cpu.c,tools/common/gs_tool_rt.h
-parts_dirs	P1	18	18 remaining *-parts/ dirs to merge via .o32 CAS
-repo_file_count	P2	992	target <800 tracked files (currently 992)
-std_module_count	P2	141	target <120 pure core modules (currently 141; 0 test/gate files)
-std_manifest_drift	OK	0	std/manifest.tsv synced 1:1 with std/*.gs (141/141)
-dangling_roadmap_refs	OK	0	all roadmap target paths verified on disk
+foreign_files	P1	2	live scanned foreign source files (.c/.h/.py/.sh/.js/.ts/.mjs)
+parts_dirs	P1	1	live scanned *-parts/ directories to merge via .o32 CAS
+std_module_count	OK	94	live std/*.gs modules (target <120 pure core modules)
+dangling_roadmap_refs	OK	0	roadmap target paths missing on disk
+code_debt	P2	tools/gs-atlas/gs_atlas.gs:4	/// doc descriptions, @debt/@goal tags, computes live metrics, and verifies roadmap.
+code_debt	P2	tools/gs-atlas/gs_atlas.gs:9	  gs-atlas debt             (live computed tech debt + @debt annotations)
+code_debt	P2	tools/gs-atlas/gs_atlas.gs:380	Check if line contains "@debt" or "@goal" (1=@debt, 2=@goal, 0=none).
+code_debt	P2	tools/gs-atlas/gs_atlas.gs:393	Detect @debt or @goal tag inside comment slice.
+code_debt	P2	tools/gs-atlas/gs_atlas.gs:402	Write "@debt" or "@goal" prefix bytes into debt_tags_buf without string literals.
+code_debt	P2	tools/gs-atlas/gs_atlas.gs:640	Write evolution/atlas-debt.tsv directly from live counters + code @debt tags.
