@@ -29,7 +29,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-ROOT = Path("/srv/projects/gs-code")
+ROOT = Path(__file__).resolve().parent.parent
 STD_ARENA_METRIC = ROOT / "std" / "arena_metric.gs"
 SPEC_PATH = ROOT / "docs" / "PHASE5_LLM_ARENA_AND_MULTIARCH_SPEC.md"
 COMPILER = ROOT / "scripts" / "gs-selfhost-compile.sh"

@@ -17,7 +17,7 @@ import struct
 import subprocess
 from pathlib import Path
 
-ROOT = Path("/srv/projects/gs-code")
+ROOT = Path(__file__).resolve().parent.parent
 COMPILER = ROOT / "scripts" / "gs-selfhost-compile.sh"
 REM_DIR = ROOT / "selfhost-pure-gs" / "gates" / "src-remaining-mjs-closeout"
 AD_DIR = ROOT / "selfhost-pure-gs" / "gates" / "src-adapters-policy-closeout"

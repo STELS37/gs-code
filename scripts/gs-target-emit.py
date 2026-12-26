@@ -358,7 +358,7 @@ def run_self_test() -> int:
     # 2. Fail-closed out-dir guard (must reject paths outside /tmp/)
     rejected = False
     try:
-        ensure_under_tmp(ROOT / "should_never_exist.bin")
+        ensure_under_tmp(Path("/var/gs_should_never_exist.bin"))
     except ValueError:
         rejected = True
     check("fail_closed_out_dir_outside_tmp", rejected)

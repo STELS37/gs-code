@@ -65,6 +65,19 @@ def read_native_receipts(consumer_dir: Path) -> list[dict]:
     return out
 
 
+def verify_receipts_native(consumer_dir: Path) -> tuple[bool, str]:
+    """Run native zero-libc hash-chain verification (`gs verify-receipts`)."""
+    vr = subprocess.run(
+        [str(SEED_BIN), "verify-receipts", str(consumer_dir)],
+        env={},
+        capture_output=True,
+        text=True,
+        timeout=15,
+    )
+    msg = (vr.stdout + vr.stderr).strip()
+    return vr.returncode == 0, msg
+
+
 class LifecycleTracker:
     def __init__(self, initial_state: str = "proposed") -> None:
         self.state = initial_state
@@ -158,6 +171,21 @@ def activate_via_native_seed(
         }
 
     replayed = "GS_ACTIVATE=IDEMPOTENT" in res.stdout
+    vr_ok, vr_msg = verify_receipts_native(consumer_dir)
+    if not vr_ok:
+        tr.transition("HOLD", f"verify_receipts_failed: {vr_msg}")
+        return {
+            "op": "hold",
+            "request_id": rid,
+            "state": tr.state,
+            "replayed": replayed,
+            "verify_receipts_ok": False,
+            "verify_receipts_output": vr_msg,
+            "artifact_sha256": cas_sha256,
+            "evidence_sha256": evidence_sha256,
+            "consumer": str(consumer_dir),
+            "transitions": tr.transitions,
+        }
     tr.transition("activated", "native_gs_seed_idempotent" if replayed else "native_gs_seed_atomic_switch")
 
     receipts = read_native_receipts(consumer_dir)
@@ -180,6 +208,9 @@ def activate_via_native_seed(
         )
         if rb.returncode != 0:
             raise RuntimeError(f"NATIVE_ROLLBACK_FAILED: rc={rb.returncode} {rb.stderr.strip()}")
+        vr_ok, vr_msg = verify_receipts_native(consumer_dir)
+        if not vr_ok:
+            raise RuntimeError(f"NATIVE_VERIFY_RECEIPTS_FAILED_AFTER_ROLLBACK: {vr_msg}")
         tr.transition("rolled_back", f"probe_mismatch: {probe_res}")
         rb_receipts = read_native_receipts(consumer_dir)
         final_entry = dict(rb_receipts[-1] if rb_receipts else native_entry)
@@ -190,6 +221,8 @@ def activate_via_native_seed(
             "replayed": replayed,
             "transitions": tr.transitions,
             "independent_query": probe_res,
+            "verify_receipts_ok": vr_ok,
+            "verify_receipts_output": vr_msg,
         }
     )
     return final_entry
@@ -342,7 +375,9 @@ def run_self_test() -> dict:
             final_receipts = read_native_receipts(consumer_dir)
             return {
                 "status": "PASS",
-                "backend": "bootstrap/gs-seed.x86_64.elf (gs multicall v10)",
+                "backend": "bootstrap/gs-seed.x86_64.elf (gs multicall v12)",
+                "verify_receipts_ok": rcpt_rev8["verify_receipts_ok"] and rcpt_rb["verify_receipts_ok"],
+                "verify_receipts_output": rcpt_rev8["verify_receipts_output"],
                 "receipt_store": "receipts.jsonl",
                 "old_inflight_sha12": old_result["sha256"][:12],
                 "rev7_sha12": shas["rev7"][:12],
