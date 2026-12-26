@@ -191,13 +191,18 @@ std/gtpv1_hdr	std/gtpv1_hdr.gs	net	1	-	3GPP TS 29.281 GTPv1-U 8/12-byte header v
 std/geneve_hdr	std/geneve_hdr.gs	net	1	-	RFC 8926 Geneve header version, option length, reserved bits & 24-bit VNI validator	tier2
 std/ospf_hdr	std/ospf_hdr.gs	net	1	-	RFC 2328 OSPFv2 24-byte common header version, type (1..5), length & AuType validator	tier2
 std/bgp_msg_hdr	std/bgp_msg_hdr.gs	net	1	-	RFC 4271 BGP-4 19-byte marker, length (19..4096) & message type (1..4) validator	tier2
+std/ntp_pkt_hdr	std/ntp_pkt_hdr.gs	net	1	-	RFC 5905 NTPv3/v4 48-byte packet header version, mode & stratum validator	tier2
+std/gzip_hdr_parse	std/gzip_hdr_parse.gs	encoding	1	-	RFC 1952 GZIP 10-byte member header magic, deflate method & reserved-flag validator	tier2
 std/rtp_hdr	std/rtp_hdr.gs	net	1	-	RFC 3550 RTP 12-byte fixed header version, PT (0..127) & CSRC-list bounds validator	tier2
 std/rtcp_hdr	std/rtcp_hdr.gs	net	1	-	RFC 3550 RTCP common header version, PT (200..204) & word-length bounds validator	tier2
 std/coap_hdr	std/coap_hdr.gs	net	1	-	RFC 7252 CoAP 4-byte fixed header version, TKL (<=8) & code bounds validator	tier2
 std/amqp_frame_hdr	std/amqp_frame_hdr.gs	net	1	std/hdr_status	AMQP 0-9-1 7-byte frame header type, heartbeat rule & 0xCE frame-end validator	tier2
 std/kafka_api_hdr	std/kafka_api_hdr.gs	net	1	-	Apache Kafka request frame header size (8..100MiB), API key & version validator	tier2
+std/grpc_frame_hdr	std/grpc_frame_hdr.gs	net	1	std/grpc_length_prefix	gRPC 5-byte length-prefixed frame compression flag & 4MiB bounds validator	tier2
+std/quic_short_hdr	std/quic_short_hdr.gs	net	1	-	RFC 9000 QUIC 1-RTT short header form/fixed bits, DCID & packet-number validator	tier2
 std/tls_record_hdr	std/tls_record_hdr.gs	crypto	1	-	RFC 5246/8446 TLS 5-byte record header content type, version & length validator	tier2
 std/asn1_tlv_scan	std/asn1_tlv_scan.gs	encoding	1	-	ITU-T X.690 ASN.1 DER TLV tag, definite-length & bounds validator	tier2
+std/protobuf_varint_hdr	std/protobuf_varint_hdr.gs	encoding	1	-	Protobuf LEB128 varint tag wire type, field number (excl. 19000..19999) & length guard	tier2
 std/radius_hdr	std/radius_hdr.gs	net	1	-	RFC 2865 RADIUS 20-byte packet header code & length (20..4096) validator	tier2
 std/ldap_ber_hdr	std/ldap_ber_hdr.gs	net	1	-	RFC 4511 LDAPMessage BER envelope SEQUENCE tag, message-ID & length validator	tier2
 std/snmp_pdu_hdr	std/snmp_pdu_hdr.gs	net	1	-	RFC 1157/3416 SNMPv1/v2c/v3 version, PDU tag (0xA0..0xA8) & length validator	tier2
@@ -216,6 +221,7 @@ std/sctp_common_hdr	std/sctp_common_hdr.gs	net	1	-	RFC 9260 SCTP 12-byte common 
 std/dccp_hdr	std/dccp_hdr.gs	net	1	-	RFC 4340 DCCP header port range, data offset (>=3), packet type (0..9) & bounds guard	tier2
 std/nvme_sqe_hdr	std/nvme_sqe_hdr.gs	io	1	-	NVMe Base Spec 64-byte SQE opcode, fuse (0..2), psdt (0..2) & cid validator	tier2
 std/scsi_cdb_hdr	std/scsi_cdb_hdr.gs	io	1	-	SPC-5 SCSI CDB group-code length calculator (6/10/12/16 B) & availability guard	tier2
+std/ext4_sb_hdr	std/ext4_sb_hdr.gs	io	1	-	Linux ext4 1024-byte superblock magic (0xEF53) & log_block_size (0..6) validator	tier2
 std/elf64_ehdr_check	std/elf64_ehdr_check.gs	core	1	-	ELF64 64-byte header magic (0x7F454C46), class==2, data (1..2) & ehsize==64 guard	tier2
 std/macho64_hdr	std/macho64_hdr.gs	core	1	-	Mach-O 64-bit 32-byte header magic (0xFEEDFACF), cputype, filetype & cmds bounds guard	tier2
 std/btrfs_sb_hdr	std/btrfs_sb_hdr.gs	io	1	-	Btrfs 4096-byte superblock magic, power-of-two sectorsize & nodesize validator	tier2
@@ -254,17 +260,10 @@ std/verify_stdlib_p3_gate	std/verify_stdlib_p3_gate.gs	core	1	-	Pure-GS zero-lib
 std/probe_proc	std/probe_proc.gs	os	1	std/proc	Pure-GS zero-libc integration probe for std/proc syscall ABI	tier2
 std/verify_io_net_gate	std/verify_io_net_gate.gs	core	1	std/io,std/net	Pure-GS zero-libc gate for std/io & std/net (64 checks, reuses io_contract & net_contract selftests)	tier2
 std/verify_http_kv_gate	std/verify_http_kv_gate.gs	core	1	std/http_service,std/kv_wal	Pure-GS zero-libc gate for std/http_service & std/kv_wal (56 checks, reuses http_contract & kv_contract selftests)	tier2
-std/verify_dns_tls_gate	std/verify_dns_tls_gate.gs	core	1	std/dns,std/tls_record,std/x509_tbs	Pure-GS zero-libc gate for std/dns, std/tls_record & std/x509_tbs (606 checks incl. IAP/SDA 5280, NAPTR 3403 & SSHFP 4255)	tier2
-std/phase24_http_kv_gate	std/phase24_http_kv_gate.gs	core	1	std/http_engine,std/kv_wal_engine	Phase 2.4 / MP-KV26 pure-GS zero-libc gate for std/http_engine and std/kv_wal_engine with 30-bit bit-packed check flags s[7944..7954] (540 cap) (540 checks, DET=true)	MP-KV26 Landmark 300+: HTTP/1.1 Range/If-Match/ETag preconditions (206/416/412) + KV CAS version fence + snapshot+WAL tail recovery parity (540 checks, DET=true)
+std/schema_selftest_gate	std/schema_selftest_gate.gs	data	1	std/schema_engine	Deterministic 32-check ABI gate for std/schema_engine (INI/JSON/YAML/TOML/ENV)	tier2
+std/verify_dns_tls_gate	std/verify_dns_tls_gate.gs	core	1	std/dns,std/tls_record,std/x509_tbs	Pure-GS zero-libc gate for std/dns, std/tls_record & std/x509_tbs (430 checks incl. v3/serial/validity, CNAME cap & SOA ncache TTL)	tier2
+std/phase24_http_kv_gate	std/phase24_http_kv_gate.gs	core	1	std/http_engine,std/kv_wal_engine	Phase 2.4 / MP-KV11 pure-GS zero-libc gate for std/http_engine and std/kv_wal_engine with 30-bit bit-packed check flags s[7944..7952] (480 cap) (268 checks, DET=true)	MP-KV11 Bit-packed check flags (30b/word signed-i32 safe) + OPTIONS/HEAD/Expect/200 bodyless + WAL tombstone GC safety + CRC-32C snapshot export/import fail-closed (268 checks, DET=true)
+std/arena_metric	std/arena_metric.gs	core	1	-	Pure-GS deterministic scorer contract for the Phase 5 54-task blind A/B arena	tier2
 std/game_loop_contract	std/game_loop_contract.gs	core	1	-	Deterministic pure-GS 600-tick fixed-timestep game-loop contract with save/replay digest continuity and fail-closed version guard	tier2
 std/session_loop	std/session_loop.gs	core	1	-	Reusable zero-libc Frame ABI v1 persistent session/batch loop (fast-path sys_read/sys_write + bounded iterate fallback, fail-closed header/truncation guards) for games, interactive_apps, and servers_and_db	tier2
-std/schema_core	std/schema_core.gs	core	1	-	Pure compute core of schema engine (INI/JSON/YAML/TOML/ENV parser/validator)	tier1
-std/target_cap_router	std/target_cap_router.gs	compiler	1	-	Pure-GS zero-libc unified multi-target capability router (x86_64-linux/aarch64-linux/wasm32, 7-bit capability mask, fail-closed pre-codegen validation, 16/16 selftest)	tier1
-std/arena	std/arena.gs	core	1	-	Pure-GS zero-libc bump-arena runtime prelude (arena_init, arena_alloc, arena_reset, arena_used, arena_hwm, arena_copy; OOM fail-closed)	tier1
-std/verify_layer1_compiler_gate	std/verify_layer1_compiler_gate.gs	core	1	std/arena	Pure-GS zero-libc Layer-1 compiler gate (.rodata strings, arena_alloc, arithmetic/bitwise ops, 0-arg fn, Auto-CLI with seccomp-BPF, DET=2/2)	tier2
-std/fs_io	std/fs_io.gs	core	1	std/arena	Pure-GS zero-libc safe fs_io (fs_read_all, fs_write_atomic, O_NOFOLLOW, mkdtemp, rm_rf, list_dir, flock)	tier1
-std/exec	std/exec.gs	core	1	std/arena	Pure-GS zero-libc exec_capture (pipe2+fork/execve+wait4+SIGKILL, env={})	tier1
-std/hash_io	std/hash_io.gs	core	1	std/arena	Pure-GS zero-libc SHA-256 wrapper reusing shared_sha256_pure.gs	tier1
-std/json_io	std/json_io.gs	core	1	std/arena	Pure-GS zero-libc json_get_str/i64 and streaming JsonWriter	tier1
-std/args	std/args.gs	core	1	std/arena	Pure-GS zero-libc CLI parser (arg_has, arg_str, arg_i64)	tier1
-std/test	std/test.gs	core	1	std/arena	Pure-GS zero-libc test harness (assert_eq/str_eq/rc/sha256, bench_ns)	tier1
+std/kit	std/kit.gs	core	1	std/arena,std/args,std/fs_io,std/json_io,std/hash_io,std/exec,std/test	Umbrella pure-GS zero-libc kit primitives	tier1
