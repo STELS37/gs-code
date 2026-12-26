@@ -1192,17 +1192,18 @@ fn cmd_bundle(m:int, src:int, out_path:int, argc:int) -> int =
   let out_fd = sys_openat(-100, out_path, 577, 420) in
   out_fd < 0 ? (emit_gs_err(m, 8, out_path, 1, 1) & 0) + 1 :
   let ndep = argc >= 6 ? (argc - 4) / 2 : 0 in
-  let dr = ndep > 0 ? iterate(emit_cli_deps_step, ndep, 0, m, out_fd, argc) : 0 in
   let oc = db_rd_u64_le(h, 24) in
-  let br = dr < 0 ? dr : (oc > 0 ? iterate(emit_bundle_mod_step, oc, 0, m, out_fd) : 0) in
+  let er = oc > 0 ? emit_bundle_mod_step(0, oc - 1, m, out_fd) : 0 in
+  let dr = er < 0 ? er : (ndep > 0 ? iterate(emit_cli_deps_step, ndep, 0, m, out_fd, argc) : 0) in
+  let br = dr < 0 ? dr : (oc > 1 ? iterate(emit_bundle_mod_step, oc - 1, 0, m, out_fd) : 0) in
   let _cl = sys_close(out_fd) in
-  (br < 0 ? 1 : 0) + ((_cl + _dep + dr) & 0);
+  (br < 0 ? 1 : 0) + ((_cl + _dep + er + dr) & 0);
 
 // ---- main ----
 // Stage 2.2: --diag=json hook and Linux signal syscall bindings contract (gs_rt_proc.s parity).
 effect(mmap)
 fn db_lit_diag_json(b:int) -> int =
-  11 + ((db_wr_u64_le(b, 0, 7735584950171544877) +
+  11 + ((db_wr_u64_le(b, 0, 7655388609677372717) +
          buf_set_byte(b, 8, 115) + buf_set_byte(b, 9, 111) +
          buf_set_byte(b, 10, 110) + buf_set_byte(b, 11, 0)) & 0);
 
