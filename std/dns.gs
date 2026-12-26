@@ -271,3 +271,14 @@ fn std_dns_tlsa_rdata_ok(rtype:int, usage:int, selector:int, matching:int, rdlen
 fn std_dns_nsec3_iter_ok(rtype:int, alg:int, iterations:int, salt_len:int, hash_len:int) -> int =
   (rtype != 50 || alg != 1 || hash_len != 20) ? 0 :
   (iterations < 0 || iterations > 150 || salt_len < 0 || salt_len > 255) ? 0 : 1;
+
+// RFC 8659 CAA (rtype=257) policy validator: flags 0 or 128 (critical), tag_kind 1=issue/2=issuewild/3=iodef, val_len 1..255.
+fn std_dns_caa_policy_ok(rtype:int, flags:int, tag_kind:int, val_len:int) -> int =
+  (rtype != 257 || (flags != 0 && flags != 128)) ? 0 :
+  (tag_kind < 1 || tag_kind > 3 || val_len < 1 || val_len > 255) ? 0 : 1;
+
+// RFC 9460 SVCB (64) / HTTPS (65) SvcParams bounds: AliasMode (priority==0) forbids SvcParams; ServiceMode bounds key_id & param_len.
+fn std_dns_svcb_param_ok(rtype:int, svc_priority:int, key_id:int, param_len:int) -> int =
+  ((rtype != 64 && rtype != 65) || svc_priority < 0 || svc_priority > 65535) ? 0 :
+  (svc_priority == 0) ? (param_len == 0 ? 1 : 0) :
+  (key_id < 0 || key_id > 65535 || param_len < 0 || param_len > 1024) ? 0 : 1;

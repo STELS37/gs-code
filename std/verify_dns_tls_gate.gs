@@ -294,7 +294,26 @@ fn chk_x509_sct_bc_dns_tlsa_nsec3() -> int =
            (std_dns_nsec3_iter_ok(50, 2, 0, 0, 20) == 0 && std_dns_nsec3_iter_ok(50, 1, 0, 0, 32) == 0 ? 1 : 0) in
   c1 + c2 + c3 + c4;
 
+fn chk_x509_nc_eku_dns_caa_svcb() -> int =
+  let c1 = (x509_nc_subtree_ok(1, 0, 1) == 1 ? 1 : 0) +
+           (x509_nc_subtree_ok(0, 0, 1) == 0 ? 1 : 0) +
+           (x509_nc_subtree_ok(1, 1, 1) == 0 ? 1 : 0) +
+           (x509_nc_subtree_ok(0, 0, 0) == 1 ? 1 : 0) in
+  let c2 = (x509_eku_role_sep_ok(1, 0, 1, 0) == 1 ? 1 : 0) +
+           (x509_eku_role_sep_ok(0, 1, 1, 0) == 0 ? 1 : 0) +
+           (x509_eku_role_sep_ok(1, 0, 0, 1) == 0 ? 1 : 0) +
+           (x509_eku_role_sep_ok(1, 1, 1, 1) == 1 && x509_eku_role_sep_ok(1, 1, 0, 0) == 0 ? 1 : 0) in
+  let c3 = (std_dns_caa_policy_ok(257, 0, 1, 16) == 1 ? 1 : 0) +
+           (std_dns_caa_policy_ok(257, 128, 3, 24) == 1 ? 1 : 0) +
+           (std_dns_caa_policy_ok(257, 1, 1, 16) == 0 ? 1 : 0) +
+           (std_dns_caa_policy_ok(257, 0, 4, 16) == 0 && std_dns_caa_policy_ok(257, 0, 1, 0) == 0 ? 1 : 0) in
+  let c4 = (std_dns_svcb_param_ok(65, 0, 0, 0) == 1 ? 1 : 0) +
+           (std_dns_svcb_param_ok(65, 0, 1, 4) == 0 ? 1 : 0) +
+           (std_dns_svcb_param_ok(64, 1, 1, 16) == 1 ? 1 : 0) +
+           (std_dns_svcb_param_ok(64, 1, 1, 1025) == 0 ? 1 : 0) in
+  c1 + c2 + c3 + c4;
+
 fn main_dns_tls_gate(x:int) -> int =
-  let total = chk_dns_a() + chk_dns_b() + chk_dns_c() + chk_dns_query_rdata() + chk_dns_wire_status() + chk_dns_tcp_edns_cname() + chk_dns_adv_tcp_edns_san() + chk_x509_chain_san_dns_txid() + chk_x509_ku_nc_dns_fuzz() + chk_x509_rev_dnssec() + chk_x509_pol_dns_rrtypes() + chk_x509_aia_dns_mx_txt_soa_ds() + chk_x509_sct_bc_dns_tlsa_nsec3() + chk_tls() + chk_x509() + chk_x509_c_parity() in
-  let expected = 238 in
+  let total = chk_dns_a() + chk_dns_b() + chk_dns_c() + chk_dns_query_rdata() + chk_dns_wire_status() + chk_dns_tcp_edns_cname() + chk_dns_adv_tcp_edns_san() + chk_x509_chain_san_dns_txid() + chk_x509_ku_nc_dns_fuzz() + chk_x509_rev_dnssec() + chk_x509_pol_dns_rrtypes() + chk_x509_aia_dns_mx_txt_soa_ds() + chk_x509_sct_bc_dns_tlsa_nsec3() + chk_x509_nc_eku_dns_caa_svcb() + chk_tls() + chk_x509() + chk_x509_c_parity() in
+  let expected = 254 in
   sys_exit(total == expected ? 0 : (expected - total));

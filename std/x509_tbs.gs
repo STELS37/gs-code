@@ -161,3 +161,14 @@ fn x509_sct_quorum_ok(sct_ts:int, not_before:int, now_ts:int, valid_scts:int, mi
 fn x509_basic_constraints_ok(is_ca_cert:int, has_ca_flag:int, is_leaf_role:int, has_keycertsign:int) -> int =
   (is_leaf_role != 0) ? ((is_ca_cert == 0 && has_ca_flag == 0) ? 1 : 0) :
   (is_ca_cert != 0 && has_ca_flag != 0 && has_keycertsign != 0) ? 1 : 0;
+
+// RFC 5280 NameConstraints subtree evaluation: excluded always fails closed; if permitted present, must match.
+fn x509_nc_subtree_ok(permitted_match:int, excluded_match:int, has_permitted:int) -> int =
+  (excluded_match != 0) ? 0 :
+  (has_permitted != 0 && permitted_match == 0) ? 0 : 1;
+
+// RFC 5280 ExtendedKeyUsage serverAuth/clientAuth separation guard (fail-closed on role mismatch).
+fn x509_eku_role_sep_ok(has_server_auth:int, has_client_auth:int, req_server:int, req_client:int) -> int =
+  (req_server == 0 && req_client == 0) ? 0 :
+  (req_server != 0 && has_server_auth == 0) ? 0 :
+  (req_client != 0 && has_client_auth == 0) ? 0 : 1;
