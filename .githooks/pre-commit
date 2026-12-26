@@ -19,6 +19,34 @@ if [ -n "$STAGED_ADDED" ]; then
   BAD_FILES=$(printf '%s\n' "$STAGED_ADDED" | grep -E '\.(c|py|mjs|js|ts|cjs|sh|bak|mcpbackup)$' || true)
   [ -z "$BAD_FILES" ] || { echo "PRE-COMMIT FAIL (FOREIGN-LANG FREEZE — write pure .gs):" >&2; printf '%s\n' "$BAD_FILES" >&2; exit 1; }
 fi
+# Master Plan v2.0 Phase 0: SHA-256-keyed hook binary cache & SHA256SUMS moratorium
+HOOK_CACHE="/tmp/gs-hook-cache"
+_GS_SEED_HASH=""
+_gs_seed_hash() {
+  if [ -z "$_GS_SEED_HASH" ] && [ -f "$SEED" ]; then
+    _GS_SEED_HASH="$(sha256sum "$SEED" 2>/dev/null | cut -d' ' -f1)"
+  fi
+  printf '%s' "$_GS_SEED_HASH"
+}
+_gs_hook_bin() {
+  _hb_src="$1"; shift
+  _hb_sh="$(sha256sum "$_hb_src" 2>/dev/null | cut -d' ' -f1)"
+  _hb_sd="$(_gs_seed_hash)"
+  _hb_key="$(printf '%s:%s:%s' "$_hb_sh" "$_hb_sd" "$*" | sha256sum | cut -d' ' -f1)"
+  _hb_out="$HOOK_CACHE/.elf"
+  if [ ! -x "$_hb_out" ]; then
+    mkdir -p "$HOOK_CACHE"
+    _hb_tmp="$HOOK_CACHE/..$.tmp"
+    env -i PATH="" "$SEED" --det-compile "$_hb_src" "$_hb_tmp" "$@" >/dev/null || { rm -f "$_hb_tmp"; return 1; }
+    chmod 755 "$_hb_tmp"
+    mv -f "$_hb_tmp" "$_hb_out"
+  fi
+  printf '%s' "$_hb_out"
+}
+if [ -n "$STAGED_ADDED" ]; then
+  BAD_SUMS=$(printf '%s\n' "$STAGED_ADDED" | grep -E '(^|/)SHA256SUMS$' | grep -v '^bootstrap/stages/SHA256SUMS$' || true)
+  [ -z "$BAD_SUMS" ] || { echo "PRE-COMMIT FAIL (SHA256SUMS MORATORIUM — only bootstrap/stages/SHA256SUMS allowed):" >&2; printf '%s\n' "$BAD_SUMS" >&2; exit 1; }
+fi
 if printf '%s\n' "$STAGED_ALL" | grep -qE '^(std/schema\.gs|std/schema_core\.gs|tests/vectors/verify_std_schema\.gs|tests/vectors/std_schema_golden\.tsv)$' && [ -f "$ROOT/tests/vectors/verify_std_schema.gs" ]; then
   VSS_BIN="/tmp/gs-pc-vss-$$.elf"
   "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$ROOT/tests/vectors/verify_std_schema.gs" "$VSS_BIN" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null && env -i PATH="" "$VSS_BIN" >/dev/null || { echo "PRE-COMMIT FAIL (verify_std_schema)" >&2; exit 1; }
@@ -46,21 +74,17 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^(ci/mandatory-checks\.json|evolution
   env -i PATH="" "$CAT_BIN" check "$ROOT/evolution/ci-mandatory-catalog.json" >/dev/null || { echo "PRE-COMMIT FAIL (evolution/ci-mandatory-catalog.json)" >&2; exit 1; }
 fi
 if printf '%s\n' "$STAGED_ALL" | grep -qE '^(tools/gs-arena-gate/gs_blind_arena_gate\.gs|benchmarks/agentic-arena/blind-v2/)' && [ -x "$SEED" ]; then
-  ARENA_BIN="/tmp/gs-pc-arena-$.elf"
-  env -i PATH="" "$SEED" --det-compile "$ROOT/tools/gs-arena-gate/gs_blind_arena_gate.gs" "$ARENA_BIN" >/dev/null || { echo "PRE-COMMIT FAIL (GS_BLIND_ARENA_GATE compile)" >&2; exit 1; }
+  ARENA_BIN="$(_gs_hook_bin "$ROOT/tools/gs-arena-gate/gs_blind_arena_gate.gs")" || { echo "PRE-COMMIT FAIL (GS_BLIND_ARENA_GATE compile)" >&2; exit 1; }
   ARENA_VAL="$(dd if=/dev/zero bs=64 count=1 2>/dev/null | env -i PATH="" "$ARENA_BIN" | od -An -t u1 -N8 | tr -d ' \n')"
   [ "$ARENA_VAL" = "00000000" ] || { echo "PRE-COMMIT FAIL (GS_BLIND_ARENA_GATE val=$ARENA_VAL)" >&2; exit 1; }
 fi
 if printf '%s\n' "$STAGED_ALL" | grep -qE '^tools/gs-arena-gate/gs_fleet_cutover_guard\.gs$' && [ -x "$SEED" ]; then
-  FCG_BIN="/tmp/gs-pc-fcg-$.elf"
-  env -i PATH="" "$SEED" --det-compile "$ROOT/tools/gs-arena-gate/gs_fleet_cutover_guard.gs" "$FCG_BIN" >/dev/null || { echo "PRE-COMMIT FAIL (GS_FLEET_CUTOVER_GUARD compile)" >&2; exit 1; }
+  FCG_BIN="$(_gs_hook_bin "$ROOT/tools/gs-arena-gate/gs_fleet_cutover_guard.gs")" || { echo "PRE-COMMIT FAIL (GS_FLEET_CUTOVER_GUARD compile)" >&2; exit 1; }
   FCG_VAL="$(dd if=/dev/zero bs=64 count=1 2>/dev/null | env -i PATH="" "$FCG_BIN" | od -An -t u1 -N8 | tr -d ' \n')"
   [ "$FCG_VAL" = "00000000" ] || { echo "PRE-COMMIT FAIL (GS_FLEET_CUTOVER_GUARD val=$FCG_VAL)" >&2; exit 1; }
 fi
 if printf '%s\n' "$STAGED_ALL" | grep -qE '^std/arena_service_stack\.gs$' && [ -x "$SEED" ]; then
-  ASS_BIN="/tmp/gs-pc-ass-$.elf"
-  env -i PATH="" "$SEED" --det-compile "$ROOT/std/arena_service_stack.gs" "$ASS_BIN" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && env -i PATH="" "$ASS_BIN" >/dev/null || { echo "PRE-COMMIT FAIL (arena_service_stack)" >&2; rm -f "$ASS_BIN"; exit 1; }
-  rm -f "$ASS_BIN"
+  ASS_BIN="$(_gs_hook_bin "$ROOT/std/arena_service_stack.gs" --no-isolate --cli --regions 0 --scalars 0)" && env -i PATH="" "$ASS_BIN" >/dev/null || { echo "PRE-COMMIT FAIL (arena_service_stack)" >&2; exit 1; }
 fi
 if printf '%s\n' "$STAGED_ALL" | grep -qE '^\.github/workflows/ci\.yml$'; then
   GHA_O="$(printf '\044\173\173')"
