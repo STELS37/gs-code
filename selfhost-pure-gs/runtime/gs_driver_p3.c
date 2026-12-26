@@ -7792,7 +7792,7 @@ void gs_driver_main(int argc, char **argv, char **envp) {
             } else if (str_eq(argv[i], "--min-age")) {
                 if (i + 1 >= argc || !triad_parse_i64_dec(argv[i + 1], &min_age) || min_age < 0) {
                     if (jm) json_fail_exit("USAGE_INVALID_MIN_AGE", "--min-age requires non-negative integer", 2);
-                    static const char u[] = "Usage: gs cache-gc [--dry-run] [--json] [--max-bytes <N>] [--min-age <S>] [--pin-consumer <dir>] [cas_dir]\n";
+                    static const char u[] = "Usage: gs cache-gc [--dry-run] [--json] [--max-bytes <N>] [--pin-consumer <dir>] [cas_dir]\n";
                     gs_sys_write_all(2, u, sizeof(u) - 1); gs_sys_exit_group(2);
                 }
                 i++;
@@ -7887,31 +7887,11 @@ void gs_driver_main(int argc, char **argv, char **envp) {
         gs_sys_exit_group(0);
     } else if (str_eq(argv[1], "--help") || str_eq(argv[1], "-h") || str_eq(argv[1], "help")) {
         static const char u[] =
-            "Usage: gs_driver_p3.elf [--verify-stack|--fixed-point] [--json]\n"
-            "       gs_driver_p3.elf --doctor [root]\n"
-            "       gs_driver_p3.elf --bootstrap [seed_gen_dir]\n"
-            "       gs_driver_p3.elf --list-deps <src.gs>\n"
-            "       gs_driver_p3.elf --compile <src.gs> <out.elf> [flags...]\n"
-            "       gs_driver_p3.elf --det-compile <src.gs> <out.elf> [flags...]\n"
-            "       gs_driver_p3.elf build <src.gs> <out.elf> [flags...]\n"
-            "       gs_driver_p3.elf run <src.gs> [flags...]\n"
-            "       gs_driver_p3.elf test <src.gs> [flags...]\n"
-            "       gs_driver_p3.elf query <file.gs> <symbol>\n"
-            "       gs_driver_p3.elf patch <file.gs> <symbol> <expect_sha256> <repl.gs> [--out <out.elf>] [flags...]\n"
-            "       gs_driver_p3.elf dedup [args...]\n"
-            "       gs_driver_p3.elf map <file1.gs> [file2.gs ...]\n"
-            "       gs_driver_p3.elf xray <file1.gs> [file2.gs ...]\n"
-            "       gs_driver_p3.elf impact <target_fn> <file1.gs> [file2.gs ...]\n"
-            "       gs_driver_p3.elf --sha256 <file>\n"
-            "       gs_driver_p3.elf --check-elf64 <file>\n"
-            "       gs_driver_p3.elf cache-stats [cas_dir]\n"
-            "       gs_driver_p3.elf cache-gc [--dry-run] [cas_dir]\n"
-            "       gs_driver_p3.elf activate <cas_sha256> <consumer_dir> <evidence_sha256> [request_id] [--cas-dir <dir>]\n"
-            "       gs_driver_p3.elf rollback <consumer_dir>\n"
-            "       gs_driver_p3.elf verify-receipts <consumer_dir>\n"
-            "       gs_driver_p3.elf pins-list [cas_dir]\n"
-            "       gs_driver_p3.elf pins-prune [--dry-run] [cas_dir]\n"
-            "       gs_driver_p3.elf --version\n";
+            "Usage: gs <cmd> [args...]\n"
+            "  --det-compile|--compile|build|run|test <src.gs> [out.elf] [flags]\n"
+            "  --verify-stack|--fixed-point|--doctor|--bootstrap|--list-deps|--sha256|--check-elf64\n"
+            "  query|patch|dedup|map|xray|impact|cache-stats|cache-gc|activate|rollback\n"
+            "  verify-receipts|pins-list|pins-prune|--version\n";
         gs_sys_write_all(1, u, sizeof(u) - 1);
         gs_sys_exit_group(0);
     } else {
