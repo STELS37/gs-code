@@ -31,7 +31,11 @@ check_det_and_zero_libc() {
   dyn="$(readelf -S "$elf1" | grep -cE 'DYNAMIC|DYNSYM' || true)"
   needed="$(readelf -d "$elf1" 2>/dev/null | grep -c 'NEEDED' || true)"
   local oracle="$ROOT/benchmarks/agentic-arena/zero-libc/arena_policy_oracle_gs.elf"
-  if ! python3 -c 'import struct,subprocess,sys; i,d,n=map(int,sys.argv[2:5]); inp=struct.pack("<q",64)+struct.pack("<64i",8,i,d,n,*([0]*60)); p=subprocess.run([sys.argv[1]],input=inp,capture_output=True,env={"PATH":""},check=True); rc,v=struct.unpack("<2i",p.stdout[:8]); sys.exit(0 if (rc==0 and v==1) else 1)' "$oracle" "$interp" "$dyn" "$needed"; then
+  _p32() { _v="$1"; printf "\\$(printf '%03o' $((_v & 255)))\\$(printf '%03o' $(((_v >> 8) & 255)))\\$(printf '%03o' $(((_v >> 16) & 255)))\\$(printf '%03o' $(((_v >> 24) & 255)))"; }
+  local _ares
+  _ares="$( { _p32 64; _p32 0; _p32 8; _p32 "$interp"; _p32 "$dyn"; _p32 "$needed"; dd if=/dev/zero bs=240 count=1 2>/dev/null; } | env -i PATH="" "$oracle" | od -An -v -N 8 -t d4 | tr -s ' ' )"
+  set -- $_ares
+  if [ "${1:-2}" != "0" ] || [ "${2:-0}" != "1" ]; then
     echo "ZERO_LIBC_FAIL $name interp=$interp dyn=$dyn needed=$needed" >&2
     exit 1
   fi
