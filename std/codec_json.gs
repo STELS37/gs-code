@@ -1075,40 +1075,60 @@ fn j_kmatch_at(b:int, q:int, len:int, key:int, klen:int) -> int =
     iterate(j_kmatch_b_s, klen, 1, b + q + 1, key));
 
 effect(mmap)
-/// [JSON codec] j find key swar step. Params: (st, _i, b, scr). Returns: int (packed stop<<32 | pos).
+/// [JSON codec] j find key swar step. Params: (st, _i, b, scr). Returns: int (packed stop<<50 | esc<<49 | in_str<<48 | depth<<32 | pos). Matches top-level (depth==1) unescaped object keys only; skips string literals including backslash escapes and nested objects/arrays.
 fn j_find_key_swar_step(st:int, _i:int, b:int, scr:int) -> int =
-  (st >> 32) != 0 ? st :
+  (st >> 50) != 0 ? st :
   let pos = st & 4294967295 in
+  let depth = (st >> 32) & 65535 in
+  let in_str = (st >> 48) & 1 in
+  let esc = (st >> 49) & 1 in
   let len = k_get_u32_le(scr, 4) in
-  pos + 3 >= len ? (pos | (1 << 32)) :
-  (pos + 8 <= len && std_swar_has_byte(buf_u64(b, pos), 2459565876494606882) == 0 ? (pos + 8) :
-  buf_byte(b, pos) != 34 ? (pos + 1) :
-  let key = k_get_u64_le(scr, 8) in
-  let klen = k_get_u32_le(scr, 16) in
-  j_kmatch_at(b, pos, len, key, klen) == 1 ?
-    (let _w = k_put_u32_le(scr, 0, pos + 3 + klen) in (pos | (1 << 32)) + (_w & 0)) :
-    (pos + 1));
+  pos >= len ? (st | (1 << 50)) :
+  in_str == 1 ?
+    (esc == 1 ? ((pos + 1) | (depth << 32) | (1 << 48)) :
+    (pos + 8 <= len &&
+     std_swar_has_byte(buf_u64(b, pos), 2459565876494606882) == 0 &&
+     std_swar_has_byte(buf_u64(b, pos), 6655295901103053916) == 0 ?
+      ((pos + 8) | (depth << 32) | (1 << 48)) :
+    let c = buf_byte(b, pos) in
+    c == 92 ? ((pos + 1) | (depth << 32) | (1 << 48) | (1 << 49)) :
+    c == 34 ? ((pos + 1) | (depth << 32)) :
+    ((pos + 1) | (depth << 32) | (1 << 48)))) :
+  let c = buf_byte(b, pos) in
+  (c == 123 || c == 91) ?
+    (depth >= 65535 ? (st | (1 << 50)) : ((pos + 1) | ((depth + 1) << 32))) :
+  (c == 125 || c == 93) ?
+    ((pos + 1) | ((depth == 0 ? 0 : depth - 1) << 32)) :
+  c == 34 ?
+    (depth == 1 && pos + 3 < len &&
+     j_kmatch_at(b, pos, len, k_get_u64_le(scr, 8), k_get_u32_le(scr, 16)) == 1 ?
+      (let _w = k_put_u32_le(scr, 0, pos + 3 + k_get_u32_le(scr, 16)) in
+       (pos | (depth << 32) | (1 << 50)) + (_w & 0)) :
+      ((pos + 1) | (depth << 32) | (1 << 48))) :
+  ((pos + 1) | (depth << 32));
 
 effect(mmap)
-/// [JSON codec] j find key swar r8. Params: (st, _i, b, scr). Returns: int (packed stop<<32 | pos).
+/// [JSON codec] j find key swar r8. Params: (st, _i, b, scr). Returns: int (packed stop<<50 | esc<<49 | in_str<<48 | depth<<32 | pos).
 fn j_find_key_swar_r8(st:int, _i:int, b:int, scr:int) -> int =
-  (st >> 32) != 0 ? st :
-  let s1 = j_find_key_swar_step(st, 0, b, scr) in (s1 >> 32) != 0 ? s1 :
-  let s2 = j_find_key_swar_step(s1, 0, b, scr) in (s2 >> 32) != 0 ? s2 :
-  let s3 = j_find_key_swar_step(s2, 0, b, scr) in (s3 >> 32) != 0 ? s3 :
-  let s4 = j_find_key_swar_step(s3, 0, b, scr) in (s4 >> 32) != 0 ? s4 :
-  let s5 = j_find_key_swar_step(s4, 0, b, scr) in (s5 >> 32) != 0 ? s5 :
-  let s6 = j_find_key_swar_step(s5, 0, b, scr) in (s6 >> 32) != 0 ? s6 :
-  let s7 = j_find_key_swar_step(s6, 0, b, scr) in (s7 >> 32) != 0 ? s7 :
+  (st >> 50) != 0 ? st :
+  let s1 = j_find_key_swar_step(st, 0, b, scr) in (s1 >> 50) != 0 ? s1 :
+  let s2 = j_find_key_swar_step(s1, 0, b, scr) in (s2 >> 50) != 0 ? s2 :
+  let s3 = j_find_key_swar_step(s2, 0, b, scr) in (s3 >> 50) != 0 ? s3 :
+  let s4 = j_find_key_swar_step(s3, 0, b, scr) in (s4 >> 50) != 0 ? s4 :
+  let s5 = j_find_key_swar_step(s4, 0, b, scr) in (s5 >> 50) != 0 ? s5 :
+  let s6 = j_find_key_swar_step(s5, 0, b, scr) in (s6 >> 50) != 0 ? s6 :
+  let s7 = j_find_key_swar_step(s6, 0, b, scr) in (s7 >> 50) != 0 ? s7 :
   j_find_key_swar_step(s7, 0, b, scr);
 
 effect(mmap)
-/// [JSON codec] json find val off. Params: (sl, key, scr). Returns: int (negative/non-zero signals contract error).
+/// [JSON codec] json find val off. Params: (sl, key, scr). Returns: int (byte offset immediately after top-level "key": or -1 if missing, invalid, nested-only, or key lacks NUL terminator within 256 B).
 fn json_find_val_off(sl:int, key:int, scr:int) -> int =
   let b = slice_ptr(sl) in
   let len = slice_len(sl) in
   len <= 3 ? (0 - 1) :
-  let klen = iterate(j_klen_r8, 32, 0, key) & 4294967295 in
+  let klen_st = iterate(j_klen_r8, 32, 0, key) in
+  (klen_st >> 32) == 0 ? (0 - 1) :
+  let klen = klen_st & 4294967295 in
   let _0 = k_put_u32_le(scr, 0, 4294967295) in
   let _1 = k_put_u32_le(scr, 4, len) in
   let _2 = k_put_u64_le(scr, 8, key) in
