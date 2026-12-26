@@ -59,3 +59,8 @@
 - `examples/` — Independent vertical exams (`universal-game-exam/`, `servers-session-worker/`, `interactive-app-session/`).
 - `ci/mandatory-checks.json` & `evolution/ci-mandatory-catalog.json` — Declarative mandatory CI catalogs.
 - `docs/UNIVERSAL_PLATFORM_MATRIX.md`, `docs/RUNTIME_PRIMITIVES_AUDIT.md`, `docs/ROADMAP.md` — Active architecture & readiness maps.
+
+## Continuation & Handoff Protocol (`CONTINUATION.jsonl`)
+- **Single source of truth for multi-agent continuity**: `CONTINUATION.jsonl` tracks every active pure-GS project (`apps/pure-gs/*`, `exam-game-60fps`), core workstream, and engineering `idea` (`id`, `kind`, `status`, `path`, `last_state`, `next_step`, `ideas`, `verify`).
+- **On session start**: Read `CONTINUATION.jsonl` (or run pure-GS verifier: `./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_continuation.gs /tmp/gs_cont.elf --cli --regions 0 --scalars 0 && env -i PATH="" /tmp/gs_cont.elf next CONTINUATION.jsonl && rm -f /tmp/gs_cont.elf`) so you immediately see all active workstreams, projects, and next steps.
+- **Before stopping or pushing**: Update the relevant entry's `last_state` and `next_step` in `CONTINUATION.jsonl` (or append a new `kind:"idea"` / `"project"` / `"workstream"` line) so no engineering progress, architecture note, or idea is ever lost when another agent takes over. Verified automatically by `.githooks/pre-commit`.
