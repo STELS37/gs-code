@@ -1,0 +1,12 @@
+# integration_dir	format_tags	repo_refs	std_schema_status	std_schema_profile	rationale
+# Phase 2.1c audit at HEAD 5c2c5c06: selfhost-pure-gs/integrations TOTAL_DIRS=249, HDR_PURE_GS=0 (all 1,788 *-hdr-pure-gs micro-validators already retired prior to this pass).
+# 0 remaining directories are pure flat INI/JSON/YAML/TOML/HCL config validators duplicative of std/schema.gs; 0 retired in this batch (249 -> 249).
+ai-cloud-pg-boss-v46	SCHEMA	2	RETAIN_DISTINCT	-	PostgreSQL cloud_jobs v46 alignment gate (table-level CTE + FOR UPDATE SKIP LOCKED), not a flat config file validator
+ai-cloud-shadow-handshake-v46	SCHEMA	2	RETAIN_DISTINCT	-	PG v3 wire + SCRAM-SHA-256 + cloud_jobs v46 shadow handshake gate, not a flat config file validator
+http-auth-problem-pure-gs	JSON	0	RETAIN_DISTINCT	-	RFC 7617/6750/7616 HTTP auth header & RFC 9457/7807 Problem Details guard, not a config schema validator
+http-json-rest-pure-gs	JSON	6	RETAIN_DISTINCT	-	HTTP/1.1 chunked TE + JSON REST codec reused by https-json-client-pure-gs, not a config schema validator
+https-json-client-pure-gs	JSON	0	RETAIN_DISTINCT	-	HTTPS/1.1 TLS/ChaCha20-Poly1305 JSON REST client gate, not a config schema validator
+json-patch-pure-gs	JSON	0	RETAIN_DISTINCT	-	RFC 6901 JSON Pointer, RFC 6902 transactional JSON Patch & RFC 7396 Merge Patch engine
+json-schema-pure-gs	JSON,SCHEMA	0	RETAIN_DISTINCT	-	Full JSON Schema Draft 2020-12 verifier (bounded depth<=16, SSRF $ref guard), exceeds flat key/value config schema
+json-strict-canon-pure-gs	JSON	0	RETAIN_DISTINCT	-	Strict RFC 8259 JSON parser & RFC 8785 (JCS) canonicalizer / duplicate-key security guard
+jwt-oauth2-pure-gs	JSON	0	RETAIN_DISTINCT	-	RFC 7515/7519 JWT/JWS (HS256) & OAuth2 Bearer gate, not a config schema validator
