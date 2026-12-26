@@ -188373,7 +188373,7 @@ integration/pkg-cli-gs/guide_selfhost.json	59755	816260832faf49c7141846f8cac8e12
   "identity": "9fccbfb9a96d4449033d2fd0809b5c56676bdbde5bfa6ea21cff459ad54b051b"
 }
 
-integration/pkg-cli-gs/pkg-cli-parts/01_pkg_cli.gs	51972	f05d687fa9e12e86575bb7e5e00060244401afeca30cd221eafd8de99606c10c
+integration/pkg-cli-gs/gs_pkg_cli.gs01_pkg_cli.gs	51972	f05d687fa9e12e86575bb7e5e00060244401afeca30cd221eafd8de99606c10c
 // Pure-GS zero-libc replacement for integration/pkg-cli-gs/gs_pkg_cli.c (B29)
 effect(openat) fn fx_open_nf(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
 effect(openat) fn fx_open_dir(p:int) -> int = sys_openat(0 - 100, p, 196608, 0);
@@ -189631,7 +189631,7 @@ fn init_ext_pool_1(b:int) -> int =
   let w9 = wr64(b, 164168, 7022364309382498939) in
   let w10 = wr64(b, 164176, 6999192204945356148) in
 
-integration/pkg-cli-gs/pkg-cli-parts/02_pkg_cli.gs	51986	71e1152efade079f128a1539936d2276fc9fdc609954726ead9862b7b57fb911
+integration/pkg-cli-gs/gs_pkg_cli.gs02_pkg_cli.gs	51986	71e1152efade079f128a1539936d2276fc9fdc609954726ead9862b7b57fb911
   let w11 = wr64(b, 164184, 2478217237130404718) in
   let w12 = wr64(b, 164192, 7164770856388790828) in
   let w13 = wr64(b, 164200, 755232796572807016) in
@@ -190587,7 +190587,7 @@ fn init_ext_pool_28(b:int) -> int =
   let w18 = wr64(b, 171152, 7235424701590486048) in
   let w19 = wr64(b, 171160, 7310294849794962529) in
 
-integration/pkg-cli-gs/pkg-cli-parts/03_pkg_cli.gs	51956	fd40f7935179c1fdad0af6afa88f5977e660fcd898861f6236785acc1d0a2965
+integration/pkg-cli-gs/gs_pkg_cli.gs03_pkg_cli.gs	51956	fd40f7935179c1fdad0af6afa88f5977e660fcd898861f6236785acc1d0a2965
   let w20 = wr64(b, 171168, 8317708060514678386) in
   let w21 = wr64(b, 171176, 4332531485567576622) in
   let w22 = wr64(b, 171184, 7074422131838575970) in
@@ -191610,7 +191610,7 @@ fn init_stateful_pool_10(b:int) -> int =
   let w16 = wr64(b, 202048, 7628135) in
   let w17 = wr64(b, 202056, 128034844735589) in
 
-integration/pkg-cli-gs/pkg-cli-parts/04_pkg_cli.gs	51976	a1980403b90a802c74f475c01a969bf3d6cc235f85048c8caf5ae145409e2c38
+integration/pkg-cli-gs/gs_pkg_cli.gs04_pkg_cli.gs	51976	a1980403b90a802c74f475c01a969bf3d6cc235f85048c8caf5ae145409e2c38
   let w18 = wr64(b, 202064, 128034844732777) in
   let w19 = wr64(b, 202072, 3271706165590122851) in
   let w20 = wr64(b, 202080, 128034844732777) in
@@ -192881,7 +192881,7 @@ fn step_gso_parse_dec(b:int, i:int) -> int =
   let ln = rd64(b, 515144) in
   p >= ln ? b : (
 
-integration/pkg-cli-gs/pkg-cli-parts/05_pkg_cli.gs	51960	681a324ab8d6af2b892fd773b03b8584193c530ae4a0d2d1db27e543de451a65
+integration/pkg-cli-gs/gs_pkg_cli.gs05_pkg_cli.gs	51960	681a324ab8d6af2b892fd773b03b8584193c530ae4a0d2d1db27e543de451a65
     let c = buf_byte(b, rd64(b, 515296) + p) in
     (c >= 48 && c <= 57) ? (
       let z0 = wr64(b, 515168, rd64(b, 515168) * 10 + (c - 48)) in
@@ -194088,7 +194088,7 @@ fn step_rvc_copy64(b:int, i:int) -> int =
 
 effect(mmap)
 
-integration/pkg-cli-gs/pkg-cli-parts/06_pkg_cli.gs	51989	4d0d4b40912aa828f805bf0c6c7f52008e25b4986e198d534c103d728c90b711
+integration/pkg-cli-gs/gs_pkg_cli.gs06_pkg_cli.gs	51989	4d0d4b40912aa828f805bf0c6c7f52008e25b4986e198d534c103d728c90b711
 fn rvc_copy64(b:int, dst:int, src:int) -> int =
   let z0 = wr64(b, 770568, dst) in
   let z1 = wr64(z0, 770560, src) in
@@ -195280,7 +195280,7 @@ effect(mmap, proc, openat, mkdirat, fstat, read, write, fsync, rename, unlinkat,
 fn cmd_evolution_store(b:int, argc:int) -> int =
   let l3 = load_argv(b, 3, 151552, 1024) in
 
-integration/pkg-cli-gs/pkg-cli-parts/07_pkg_cli.gs	23133	1eb9f2010d3acb7d08874284ba6be08781ab4ed30d45b6913ab53d10dd31472d
+integration/pkg-cli-gs/gs_pkg_cli.gs07_pkg_cli.gs	23133	1eb9f2010d3acb7d08874284ba6be08781ab4ed30d45b6913ab53d10dd31472d
   l3 < 0 ? (put_e(b, 172376, 761) != 999999999 ? 1 : 1) : (
     is_ev_known_op(b) == 0 ? (put_e(b, 172376, 761) != 999999999 ? 1 : 1) : (
       has_dotdot(b, 150528) != 0 ? (put_e(b, 203224, 47) != 999999999 ? 1 : 1) : (
