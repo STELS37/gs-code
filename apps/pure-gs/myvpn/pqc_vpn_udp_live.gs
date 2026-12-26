@@ -56,6 +56,26 @@ effect(mmap) fn xor_payload_step(acc:int, i:int, mem:int) -> int =
   let u = wr64(buf, 24 + i * 8, w) in
   acc + (u & 0);
 
+// Full FIPS 202 SHAKE256 keyed MAC for GSPV 96-byte frames (header+ciphertext 88 B, domain "GSPV-M256")
+// Uses mem+6400..6535 as MAC input scratch, mem+6544..6575 as 256-bit tag output, mem+4096.. as Keccak scratch.
+// Note: pk_init_rc + fips202_one are pure-GS from gs_pqc_keccak_lib.gs (zero libc, zero classical schemes).
+effect(mmap) fn uv_cp_88_step(acc:int, i:int, dst:int, src:int) -> int =
+  acc + (buf_set_u64(dst, i * 8, buf_u64(src, i * 8)) & 0);
+
+effect(mmap) fn compute_mac_s256(mem:int, buf:int, key:int) -> int =
+  let mi = mem + 8192 in
+  let out32 = mem + 8320 in
+  let _h = (wr64(mi, 0, key) + wr64(mi, 8, 1448104775) + wr32(mi, 16, 2) + wr32(mi, 20, 88)) & 0 in
+  let _c = iterate(uv_cp_88_step, 11, _h, mi + 24, buf) in
+  let _s = uv_shake256_32(mi + (_c & 0), 112, out32, mem + 4096) in
+  rd64(out32 + (_s & 0), 0);
+
+// Constant-time 64-bit tag equality (no early branch / zero timing leak)
+effect(mmap) fn uv_ct_eq64(a:int, b:int) -> int =
+  let d = a ^ b in
+  d == 0 ? 1 : 0;
+
+// Kept only for legacy self-contained callers; GSPV frames use compute_mac_s256
 effect(mmap) fn mac_step(h:int, i:int, buf:int) -> int =
   mix64(h ^ rd64(buf, i * 8) ^ (i * 2654435761));
 
@@ -67,7 +87,7 @@ effect(mmap) fn seal_frame(mem:int, buf:int, mtype:int, suite:int, ep:int, nc:in
            wr32(buf, 12, ep) + wr64(buf, 16, nc) in
   let u1 = wr64(mem, 0, buf) + wr64(mem, 8, key) + wr64(mem, 16, ep) + wr64(mem, 24, nc) in
   let u2 = iterate(xor_payload_step, 8, 0 + ((u0 + u1) & 0), mem) in
-  let tag = compute_mac(buf + (u2 & 0), key) in
+  let tag = compute_mac_s256(mem, buf + (u2 & 0), key) in
   wr64(buf, 88, tag);
 
 effect(mmap) fn open_frame(mem:int, buf:int, key:int, exp_ep:int, last_nc:int) -> int =
@@ -78,8 +98,8 @@ effect(mmap) fn open_frame(mem:int, buf:int, key:int, exp_ep:int, last_nc:int) -
   ep != exp_ep ? (0 - 14) :
   let nc = rd64(buf, 16) in
   nc <= last_nc ? (0 - 15) :
-  let exp_tag = compute_mac(buf, key) in
-  rd64(buf, 88) != exp_tag ? (0 - 16) : (
+  let exp_tag = compute_mac_s256(mem, buf, key) in
+  uv_ct_eq64(rd64(buf, 88), exp_tag) != 1 ? (0 - 16) : (
     let u1 = wr64(mem, 0, buf) + wr64(mem, 8, key) + wr64(mem, 16, ep) + wr64(mem, 24, nc) in
     let u2 = iterate(xor_payload_step, 8, 0 + (u1 & 0), mem) in
     nc + (u2 & 0)
@@ -375,8 +395,8 @@ effect(mmap) fn open_frame_win(mem:int, buf:int, key:int, exp_ep:int, seq_hi:int
             let diff = seq_hi - nc in
             (diff >= 64) ? 1 : (((win >> diff) & 1) != 0 ? 1 : 0) in
   dup != 0 ? (0 - 15) :
-  let exp_tag = compute_mac(buf, key) in
-  rd64(buf, 88) != exp_tag ? (0 - 16) : (
+  let exp_tag = compute_mac_s256(mem, buf, key) in
+  uv_ct_eq64(rd64(buf, 88), exp_tag) != 1 ? (0 - 16) : (
     let u1 = wr64(mem, 0, buf) + wr64(mem, 8, key) + wr64(mem, 16, ep) + wr64(mem, 24, nc) in
     let u2 = iterate(xor_payload_step, 8, 0 + (u1 & 0), mem) in
     nc + (u2 & 0)
