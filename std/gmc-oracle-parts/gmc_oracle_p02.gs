@@ -415,6 +415,41 @@ let k3 = gmo_imp_emit_u_cap(u5, k2 + 6, fail) in
 let q3 = 141024 + k3 in
 let f0 = gmc_wr_b(u5, q3, 10) in
 (k3 + 1) + (f0 & 0);
+fn gmo_gsd_copy_code_step(st:int, i:int, spec:int) -> int =
+let dst = spec >> 32 in
+let src = spec & 4294967295 in
+gmc_wr_b(st, dst + i, gmc_ub(st, src + i));
+effect(read, write, mmap)
+fn gmo_gsd_batch_impact_transport(st:int, sock_fd:int, codes_buf:int, count:int) -> int =
+(count < 0 || count > 256) ? (0 - 1) :
+sock_fd < 0 ? gmo_batch_impact_aggregate(codes_buf, count) :
+let tx = 169216 in
+let rx = 169600 in
+let s0 = gmc_wr_b(st, tx + 0, 71) in
+let s1 = gmc_wr_b(s0, tx + 1, 83) in
+let s2 = gmc_wr_b(s1, tx + 2, 68) in
+let s3 = gmc_wr_b(s2, tx + 3, 49) in
+let s4 = gmc_wr_b(s3, tx + 4, 4) in
+let s5 = gmc_wr_b(s4, tx + 5, 0) in
+let s6 = gmc_wr_b(s5, tx + 6, (count >> 8) & 255) in
+let s7 = gmc_wr_b(s6, tx + 7, count & 255) in
+let s8 = iterate(gmo_gsd_copy_code_step, count, s7, ((tx + 8) << 32) | (codes_buf - st)) in
+let flen = 8 + count in
+let wr = sys_write(sock_fd, s8 + tx, flen) in
+wr != flen ? gmo_batch_impact_aggregate(codes_buf, count) :
+let rr = sys_read(sock_fd, s8 + rx, 24) in
+rr != 24 ? gmo_batch_impact_aggregate(codes_buf, count) :
+let mag_ok = (gmc_ub(s8, rx + 0) == 71 && gmc_ub(s8, rx + 1) == 83 &&
+              gmc_ub(s8, rx + 2) == 68 && gmc_ub(s8, rx + 3) == 49) ? 1 : 0 in
+let op_ok = gmc_ub(s8, rx + 4) == 4 ? 1 : 0 in
+let st_be = (gmc_ub(s8, rx + 8) << 24) | (gmc_ub(s8, rx + 9) << 16) |
+            (gmc_ub(s8, rx + 10) << 8) | gmc_ub(s8, rx + 11) in
+(mag_ok == 0 || op_ok == 0 || st_be != 0) ? (0 - 1) :
+let a0 = gmc_ub(s8, rx + 16) | (gmc_ub(s8, rx + 17) << 8) |
+         (gmc_ub(s8, rx + 18) << 16) | (gmc_ub(s8, rx + 19) << 24) in
+let a1 = gmc_ub(s8, rx + 20) | (gmc_ub(s8, rx + 21) << 8) |
+         (gmc_ub(s8, rx + 22) << 16) | (gmc_ub(s8, rx + 23) << 24) in
+a0 | (a1 << 32);
 effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap, unlinkat)
 fn gmo_handle_impact_batch_mcp(st:int, has_store:int) -> int =
 let s0 = gmc_capture_impact(st, has_store, 5000) in
@@ -432,7 +467,7 @@ let s6 = gmc_set(s5, 46, 0) in
 let s7 = gmc_set(s6, 47, tlen) in
 let s8 = iterate(gmo_imp_batch_step, 64, s7, 0) in
 let cnt = gmc_get(s8, 46) in
-let agg = gmo_batch_impact_aggregate(s8 + 168000, cnt) in
+let agg = gmo_gsd_batch_impact_transport(s8, (0 - 1), s8 + 168000, cnt) in
 let tot = agg < 0 ? 0 : (agg & 65535) in
 let pass = agg < 0 ? 0 : ((agg >> 16) & 65535) in
 let fail = agg < 0 ? 1 : ((agg >> 32) & 65535) in

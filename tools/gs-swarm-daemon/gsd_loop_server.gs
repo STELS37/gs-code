@@ -212,6 +212,46 @@ fn ge_dispatch_occ(mem:int, req:int, resp:int, lane:int, plen:int) -> int =
   );
 
 effect(mmap)
+fn ge_agg_step(acc:int, i:int, req:int) -> int =
+  let c = buf_byte(req, 8 + i) & 255 in
+  let passed = (acc >> 16) & 65535 in
+  let failed = (acc >> 32) & 65535 in
+  let total = acc & 65535 in
+  c == 0 ? ((failed << 32) | ((passed + 1) << 16) | (total + 1)) :
+           (((failed + 1) << 32) | (passed << 16) | (total + 1));
+
+effect(mmap)
+fn ge_dispatch_batch_impact(mem:int, req:int, resp:int, lane:int, plen:int) -> int =
+  (plen < 0 || plen > 256) ? (
+    let ib = ge_st_inc(mem, 1584) in
+    let w0 = ge_put_u32_be(resp, 8, 94) in
+    let w1 = ge_put_u32_be(resp, 12, plen) in
+    let w2 = ge_put_u64_le(resp, 16, 0) in
+    ge_encode_hdr(resp, 4, lane, 16) + ((ib + w0 + w1 + w2) & 0)
+  ) : (
+    let agg = iterate(ge_agg_step, plen, 0, req) in
+    let w0 = ge_put_u32_be(resp, 8, 0) in
+    let w1 = ge_put_u32_be(resp, 12, plen) in
+    let w2 = ge_put_u64_le(resp, 16, agg) in
+    ge_encode_hdr(resp, 4, lane, 16) + ((w0 + w1 + w2) & 0)
+  );
+
+effect(mmap, read, write)
+fn ge_send_ctrl_batch(mem:int, cfd:int) -> int =
+  let req = mem + 28672 in
+  let resp = mem + 28800 in
+  let h0 = ge_encode_hdr(req, 4, 0, 3) in
+  let c0 = buf_set_byte(req, 8, 0) in
+  let c1 = buf_set_byte(req, 9, 1) in
+  let c2 = buf_set_byte(req, 10, 0) in
+  let wr = sys_write(cfd, req + ((h0 + c0 + c1 + c2) & 0), 11) in
+  let rr = wr == 11 ? sys_read(cfd, resp, 24) : (0 - 1) in
+  let exp_agg = (1 << 32) | (2 << 16) | 3 in
+  (rr == 24 && ge_magic_ok(resp) == 1 && (buf_byte(resp, 4) & 255) == 4 &&
+   ge_get_u32_be(resp, 8) == 0 && ge_get_u32_be(resp, 12) == 3 &&
+   ge_get_u64_le(resp, 16) == exp_agg) ? 1 : 0;
+
+effect(mmap)
 fn ge_dispatch(mem:int, req:int, resp:int) -> int =
   let rs = ge_st_inc(mem, 1608) in
   ge_magic_ok(req) == 0 ? (
@@ -224,6 +264,7 @@ fn ge_dispatch(mem:int, req:int, resp:int) -> int =
     let op = buf_byte(req, 4) & 255 in
     let lane = buf_byte(req, 5) & 255 in
     let plen = ge_get_u16_be(req, 6) in
+    op == 4 ? (ge_dispatch_batch_impact(mem, req, resp, lane, plen) + (rs & 0)) :
     op == 5 ? (ge_dispatch_occ(mem, req, resp, lane, plen) + (rs & 0)) :
     op == 7 ? (
       let w0 = ge_put_u32_be(resp, 8, 0) in
@@ -631,7 +672,7 @@ fn main() -> int =
             let sbk4 = ge_sort_u64(mem + 45056, bk_429_n, mem + 5376) in
             let th_inc = ge_get_u64_le(mem, 1536) in
             let th_full = ge_full_recompute_th(mem) in
-            let cw4 = ge_put_u64_le(ctx, 16, 131) in
+            let cw4 = ge_put_u64_le(ctx, 16, 132) in
             let cw5 = ge_put_u64_le(ctx, 24, 7) in
             let sbad_pid = sys_fork() in
             let sbad_res = sbad_pid == 0 ? (
@@ -642,9 +683,10 @@ fn main() -> int =
               let cr = cfd >= 0 ? sys_connect(cfd, sa_p0, 16) : (0 - 1) in
               let b = cr == 0 ? ge_send_ctrl(mem, cfd, 7, 1) : (0 - 1) in
               let t = cr == 0 ? ge_send_ctrl(mem, cfd, 7, 0) : (0 - 1) in
+              let b4 = cr == 0 ? ge_send_ctrl_batch(mem, cfd) : 0 in
               let s = cr == 0 ? ge_send_ctrl(mem, cfd, 8, 0) : (0 - 1) in
               let cf = cfd >= 0 ? sys_close(cfd) : 0 in
-              sys_exit(((b == 99 && t == 0 && s == 0) ? 0 : 1) + ((c0 + c1 + c2 + cf) & 0))
+              sys_exit(((b == 99 && t == 0 && b4 == 1 && s == 0) ? 0 : 1) + ((c0 + c1 + c2 + cf) & 0))
             ) : (
               let lp2 = iterate(ge_epoll_tick_step, 128, 0, ctx + ((cw4 + cw5) & 0)) in
               let w_res = sys_wait4(sbad_pid, mem + 4896, 0, 0) in
@@ -665,7 +707,7 @@ fn main() -> int =
                       ge_get_u64_le(mem, 1616) == 1 &&
                       ge_get_u64_le(mem, 1584) == 1 &&
                       ge_get_u64_le(mem, 1576) == 32 &&
-                      ge_get_u64_le(mem, 1608) == 131) ? 1 : 0 in
+                      ge_get_u64_le(mem, 1608) == 132) ? 1 : 0 in
             ok == 1 ? (
               let em = ge_emit_report(mem, p0_ok_n, bk_ok_n, bk_429_n) in
               sys_exit(0 + ((cpr + cbr + sb_res + sp0 + sbk0 + sbk4 + cep + cl0 + cl1 + ic0 + ic1 + em) & 0))
