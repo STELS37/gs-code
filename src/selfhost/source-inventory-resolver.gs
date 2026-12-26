@@ -1,3 +1,4 @@
+// S2 cap codes (s[0] != 1, fail-closed): -201 E_S2_CAP_EXCEEDED:literal_pool_cap(pl>131072), -202 E_S2_CAP_EXCEEDED:fn_table_cap(f>1024), -203 E_S2_CAP_EXCEEDED:ir_row_cap(n>33600).
 // Native source inventory (61423) to typed record graph (61101).
 // Explicit physical region geometry is supplied separately from authored source.
 fn dc_bad(s:ints) -> ints = ints_set(s,5,0);
@@ -101,7 +102,7 @@ fn dc_row_mid(s:ints,g:ints,p:int,row:int,loc:int,n:int,out:int,t:int,op:int,slo
  dc_regular_prep(s,g,row,loc,op,n,id,cq,cp,call?1:0))));
 
 fn dc_row_go(s:ints,g:ints,p:int,row:int,loc:int,t:int,op:int,n:int) -> ints =
- t==0 ? ints_set(s,880000+loc,0) : op==0||n>28500 ? dc_bad(s):
+ t==0 ? ints_set(s,880000+loc,0) : op==0 ? dc_bad(s) : n>33600 ? ints_set(s,0,-203) :
  dc_row_mid(s,g,p,row,loc,n,(2057+26*(n-1)),t,op,ints_get(g, row+1, -1));
 
 fn dc_row(s:ints,j:int,g:ints,p:int) -> ints = ints_get(s, 5, -1)!=1?s:
@@ -147,6 +148,7 @@ fn gs_source_inventory_typed(s:ints,g:ints,owner:int,loanA:int,loanB:int,loanC:i
  let f=ints_get(g, 2, -1),n=ints_get(g, 3, -1),pl=ints_get(g, 7, -1) in
  ints_len(s)!=1048576||ints_len(g)<34||ints_len(g)>524288||
  ints_get(g, 0, -1)!=61423||(ints_get(g, 1, -1)&255)!=1||(ints_get(g, 1, -1)>>8)<0||(ints_get(g, 1, -1)>>8)>16383||ints_get(g, 5, -1)!=ints_len(g)||ints_get(g, 6, -1)<1||
- pl<0||pl>131072||f<1||f>1024||n<1||n>28500||8+15*f+11*n+pl!=ints_len(g)?
+ pl>131072 ? ints_set(s,0,-201) : f>1024 ? ints_set(s,0,-202) : n>33600 ? ints_set(s,0,-203) :
+ pl<0||f<1||n<1||8+15*f+11*n+pl!=ints_len(g)?
  ints_set(s,0,0):
  dc_schedule(iterate(dc_index,f,dc_init(s,g,f),g),g,owner,loanA,loanB,loanC,loanD,loanE,loanF,loanG);
