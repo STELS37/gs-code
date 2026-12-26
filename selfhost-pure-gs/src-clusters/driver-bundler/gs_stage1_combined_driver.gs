@@ -1153,6 +1153,16 @@ fn b_is_fn_open(p:int, n:int) -> int =
   n < 4 ? 0 :
   (buf_byte(p, 0) == 102 && buf_byte(p, 1) == 110 && buf_byte(p, 2) == 32 && b_has_byte(p, n, 40) == 1 && (b_has_byte(p, n, 41) == 0 || b_has_byte(p, n, 61) == 0)) ? 1 : 0;
 
+effect(mmap)
+fn b_is_node_attr(p:int, n:int) -> int =
+  n < 6 ? 0 :
+  (buf_byte(p, 0) == 110 && buf_byte(p, 1) == 111 && buf_byte(p, 2) == 100 && buf_byte(p, 3) == 101 && buf_byte(p, 4) == 40) ? 1 : 0;
+
+effect(mmap)
+fn b_is_law_open(p:int, n:int) -> int =
+  n < 5 ? 0 :
+  (buf_byte(p, 0) == 108 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 119 && buf_byte(p, 3) == 32) ? 1 : 0;
+
 effect(mmap, write)
 fn emit_bundle_line_step(pos:int, _i:int, m:int, flen:int, out_fd:int) -> int =
   pos >= flen ? flen :
@@ -1165,9 +1175,34 @@ fn emit_bundle_line_step(pos:int, _i:int, m:int, flen:int, out_fd:int) -> int =
   let col = parse_import_line(lp, llen, o_spec(m), o_tmp(m)) in
   col > 0 ? next_pos :
   let st_p = o_hdr(m) + 48 in
+  let lw_p = o_hdr(m) + 49 in
+  let lw = buf_byte(lw_p, 0) in
+  lw == 1 ?
+    (let _c0 = buf_set_byte(o_tmp(m), 0, 47) in
+     let _c1 = buf_set_byte(o_tmp(m), 1, 47) in
+     let _c2 = buf_set_byte(o_tmp(m), 2, 32) in
+     let _wc = write_all(out_fd, o_tmp(m) + ((_c0 + _c1 + _c2) & 0), 3) in
+     let _wl = write_all(out_fd, lp, next_pos - pos) in
+     let _s = b_has_byte(lp, llen, 125) == 1 ? buf_set_byte(lw_p, 0, 0) : 0 in
+     next_pos + ((_wc + _wl + _s) & 0)) :
   let st = buf_byte(st_p, 0) in
   st == 0 ?
-    (b_is_fn_open(lp, llen) == 1 ?
+    (b_is_node_attr(lp, llen) == 1 ?
+      (let _c0 = buf_set_byte(o_tmp(m), 0, 47) in
+       let _c1 = buf_set_byte(o_tmp(m), 1, 47) in
+       let _c2 = buf_set_byte(o_tmp(m), 2, 32) in
+       let _wc = write_all(out_fd, o_tmp(m) + ((_c0 + _c1 + _c2) & 0), 3) in
+       let _wl = write_all(out_fd, lp, next_pos - pos) in
+       next_pos + ((_wc + _wl) & 0)) :
+     b_is_law_open(lp, llen) == 1 ?
+      (let _c0 = buf_set_byte(o_tmp(m), 0, 47) in
+       let _c1 = buf_set_byte(o_tmp(m), 1, 47) in
+       let _c2 = buf_set_byte(o_tmp(m), 2, 32) in
+       let _wc = write_all(out_fd, o_tmp(m) + ((_c0 + _c1 + _c2) & 0), 3) in
+       let _wl = write_all(out_fd, lp, next_pos - pos) in
+       let _s = b_has_byte(lp, llen, 125) == 0 ? buf_set_byte(lw_p, 0, 1) : 0 in
+       next_pos + ((_wc + _wl + _s) & 0)) :
+     b_is_fn_open(lp, llen) == 1 ?
       (let _w = write_all(out_fd, lp, llen) in
        let _s = buf_set_byte(st_p, 0, b_has_byte(lp, llen, 41) == 1 ? 2 : 1) in
        next_pos + ((_w + _s) & 0)) :
@@ -1194,7 +1229,7 @@ effect(mmap, openat, read, write, close, fstat)
 fn emit_bundle_path(m:int, path:int, out_fd:int) -> int =
   let flen = read_file_raw(m, path, o_fbuf(m), fbuf_cap()) in
   flen < 0 ? emit_gs_err(m, 8, path, 1, 1) :
-  let _sz = buf_set_byte(o_hdr(m) + 48, 0, 0) in
+  let _sz = buf_set_byte(o_hdr(m) + 48, 0, 0) + buf_set_byte(o_hdr(m) + 49, 0, 0) in
   let _wl = flen > 0 ? iterate(emit_bundle_line_step, 16384, 0, m, flen, out_fd) : 0 in
   let _nlb = buf_set_byte(o_tmp(m), 0, 10) in
   let _wnl = write_all(out_fd, o_tmp(m) + (_nlb & 0), 1) in
