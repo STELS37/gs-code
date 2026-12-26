@@ -1304,6 +1304,31 @@
       "expected_result": "TLS13_CORE_P25AB_GATE=PASS",
       "real_failure_mode": "TLS 1.3 handshake/0-RTT/KeyUpdate/record protection regression, X.509/HKDF/ChaCha20-Poly1305 mismatch, or dynamic libc leak",
       "mandatory": true
+    },
+    {
+      "id": "test-multiarch-gs-lower",
+      "category": "phase5-multiarch-arena",
+      "source": "scripts/test-multiarch-gs-lower.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-multiarch-gs-lower.py",
+        "scripts/gs_mini_lower.py",
+        "scripts/gs-target-emit.py",
+        "ci/platform-capabilities.json"
+      ],
+      "dependencies": [
+        "python3",
+        "node",
+        "qemu-aarch64",
+        "readelf"
+      ],
+      "cmd": [
+        "python3",
+        "scripts/test-multiarch-gs-lower.py"
+      ],
+      "expected_result": "exit 0 and PASS: GS-MULTIARCH-LOOPS-MEMORY-AND-REAL-BENCH det=2/2 fail_closed=6/6 zero_libc=0/0/0 wasm32=20/20",
+      "real_failure_mode": "real .gs lowering regression on wasm32-mvp or aarch64-linux-elf64 (loops, mutable locals, bitwise ops, FNV-1a/CRC32 bit-exact parity, zero-libc, fail-closed validation, or dishonest capabilities)",
+      "mandatory": true
     }
   ]
 }
