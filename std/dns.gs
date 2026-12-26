@@ -379,3 +379,13 @@ fn std_dns_naptr_srv_bounds_ok(rtype:int, prio_order:int, weight_pref:int, port:
 fn std_dns_edns0_udp_size_ok(rtype:int, udp_payload:int, ext_rcode:int, ver:int) -> int =
   (rtype != 41 || ext_rcode != 0 || ver != 0) ? 0 :
   (udp_payload >= 512 && udp_payload <= 4096) ? 1 : 0;
+
+// RFC 4034 DNSSEC RRSIG inception/expiration window & label-count bounds [1, 127].
+fn std_dns_rrsig_window_labels_ok(inception:int, expiration:int, now_ts:int, labels:int) -> int =
+  (inception < 0 || expiration <= inception || labels < 1 || labels > 127) ? 0 :
+  (now_ts >= inception && now_ts <= expiration) ? 1 : 0;
+
+// RFC 9276 NSEC3 hash_alg=1 (SHA-1), iteration cap <=100, salt [0, 255], flags 0|1.
+fn std_dns_nsec3_iter_cap9276_ok(hash_alg:int, iterations:int, salt_len:int, flags:int) -> int =
+  (hash_alg != 1 || iterations < 0 || iterations > 100) ? 0 :
+  (salt_len >= 0 && salt_len <= 255 && (flags == 0 || flags == 1)) ? 1 : 0;

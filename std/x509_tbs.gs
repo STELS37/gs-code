@@ -254,3 +254,13 @@ fn x509_ocsp_status_fresh_ok(cert_status:int, this_update:int, next_update:int, 
 // RFC 6962 CT SCT v1 (ver==0) logID (32B) and timestamp bounds check.
 fn x509_ct_sct_v1_bounds_ok(sct_ver:int, log_id_len:int, ts_ms:int, now_ms:int) -> int =
   (sct_ver != 0 || log_id_len != 32 || ts_ms <= 0 || now_ms < ts_ms) ? 0 : 1;
+
+// RFC 5280 SubjectKeyIdentifier / AuthorityKeyIdentifier length (20B/32B) & match guard.
+fn x509_ski_aki_len_match_ok(ski_len:int, aki_len:int, match_flag:int) -> int =
+  (match_flag != 1 || ski_len != aki_len) ? 0 :
+  (ski_len == 20 || ski_len == 32) ? 1 : 0;
+
+// RFC 5280 CRLDistributionPoints / AIA URI length bounds [1, 1024] & non-critical CDP.
+fn x509_cdp_aia_uri_bounds_ok(cdp_len:int, aia_len:int, has_http_scheme:int, has_crit_cdp:int) -> int =
+  (has_crit_cdp != 0 || has_http_scheme != 1) ? 0 :
+  (cdp_len >= 1 && cdp_len <= 1024 && aia_len >= 1 && aia_len <= 1024) ? 1 : 0;
