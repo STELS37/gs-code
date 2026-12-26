@@ -1134,6 +1134,130 @@ effect(mmap) fn lsp_hover_esc_step(pos:int, i:int, cfg:int) -> int =
     )
   );
 
+/// Return 1 if byte window [p..p+len-1] contains "tools/gs-canon/".
+effect(mmap) fn lsp_hv_canon_step(found:int, i:int, cfg:int) -> int =
+  found != 0 ? 1 : (
+    let p = buf_u64(cfg, 0) in let lim = buf_u64(cfg, 8) in
+    (i + 15 > lim) ? 0 : (
+      (lsp_ub(p, i) == 116 && lsp_ub(p, i + 1) == 111 && lsp_ub(p, i + 2) == 111 && lsp_ub(p, i + 3) == 108 && lsp_ub(p, i + 4) == 115 && lsp_ub(p, i + 5) == 47 && lsp_ub(p, i + 6) == 103 && lsp_ub(p, i + 7) == 115 && lsp_ub(p, i + 8) == 45 && lsp_ub(p, i + 9) == 99 && lsp_ub(p, i + 10) == 97 && lsp_ub(p, i + 11) == 110 && lsp_ub(p, i + 12) == 111 && lsp_ub(p, i + 13) == 110 && lsp_ub(p, i + 14) == 47) ? 1 : 0
+    )
+  );
+
+/// Check whether hover markdown bytes contain the protected tools/gs-canon/ path.
+effect(mmap) fn lsp_hv_has_canon(p:int, len:int, cfg:int) -> int =
+  len < 15 ? 0 : (
+    let _c = lsp_p2(cfg, 0, p, len) in
+    iterate(lsp_hv_canon_step, len - 14, 0, cfg) + (_c & 0)
+  );
+
+/// Write JSON-escaped protected-zone badge into dst.
+effect(mmap) fn lsp_hv_put_canon_badge(dst:int) -> int =
+  (buf_set_u64(dst, 0, 3038276351126433372) + buf_set_u64(dst, 8, 4995691851707011664) + buf_set_u64(dst, 16, 8317145136327303236) + buf_set_u64(dst, 24, 8029462264240367407) + buf_set_u64(dst, 32, 2322214918430535534) + buf_set_u64(dst, 40, 8295763994379183478) + buf_set_u64(dst, 48, 7310575190934315365) + buf_set_u64(dst, 56, 2334397804646326816) + buf_set_u64(dst, 64, 3343762647549568101)) & 0;
+
+/// Step helper to locate the byte offset of 0-based line target_l0 in doc[0..dlen-1].
+effect(mmap) fn lsp_hv_line_find_step(st:int, i:int, cfg:int) -> int =
+  let cur_l = st & 65535 in let found = (st >> 16) & 1 in
+  let target = buf_u64(cfg, 16) in
+  found == 1 ? st : (
+    cur_l == target ? (i | 65536 | (cur_l << 17)) : (
+      let doc = buf_u64(cfg, 0) in let dlen = buf_u64(cfg, 8) in
+      i >= dlen ? st : (lsp_ub(doc, i) == 10 ? (cur_l + 1) : cur_l)
+    )
+  );
+
+/// Return byte offset of 0-based line target_l0 in doc[0..dlen-1], or -1 if out of bounds.
+effect(mmap) fn lsp_hv_line_start(doc:int, dlen:int, target_l0:int, cfg:int) -> int =
+  (dlen <= 0 || target_l0 < 0) ? -1 : (
+    target_l0 == 0 ? 0 : (
+      let _c = lsp_p4(cfg, 0, doc, dlen, target_l0, 0) in
+      let r = iterate(lsp_hv_line_find_step, dlen, 0, cfg) + (_c & 0) in
+      ((r >> 16) & 1) == 1 ? (r & 65535) : -1
+    )
+  );
+
+/// Step helper finding end-of-line offset before CR/LF starting at pos.
+effect(mmap) fn lsp_hv_line_end_step(st:int, i:int, cfg:int) -> int =
+  (st & 1) == 1 ? st : (
+    let doc = buf_u64(cfg, 0) in let dlen = buf_u64(cfg, 8) in let pos = buf_u64(cfg, 16) + i in
+    pos >= dlen ? ((i << 1) | 1) : (
+      let c = lsp_ub(doc, pos) in
+      (c == 10 || c == 13) ? ((i << 1) | 1) : ((i + 1) << 1)
+    )
+  );
+
+/// Return end byte offset (excluding CR/LF) for the line starting at pos in doc[0..dlen-1].
+effect(mmap) fn lsp_hv_line_end(doc:int, dlen:int, pos:int, cfg:int) -> int =
+  (pos < 0 || pos >= dlen) ? pos : (
+    let _c = lsp_p4(cfg, 0, doc, dlen, pos, 0) in
+    let rem = (dlen - pos) > 512 ? 512 : (dlen - pos) in
+    let r = iterate(lsp_hv_line_end_step, rem, 0, cfg) + (_c & 0) in
+    pos + (r >> 1)
+  );
+
+/// Step helper matching symbol name inside active document table mem+73728.
+effect(mmap) fn lsp_hv_find_doc_step(found:int, i:int, cfg:int) -> int =
+  found >= 0 ? found : (
+    let mem = buf_u64(cfg, 0) in let sym = buf_u64(cfg, 8) in let slen = buf_u64(cfg, 16) in
+    let se = mem + 73728 + i * 128 in let nlen = buf_u64(se, 24) in
+    nlen != slen ? -1 : (
+      lsp_xf_uri_eq(se + 32, nlen, sym, slen, cfg + 64) == 1 ? i : -1
+    )
+  );
+
+/// Find active document symbol index matching sym[0..slen-1], or -1 on miss/bounds.
+effect(mmap) fn lsp_hv_find_doc_sym(sym:int, slen:int, mem:int, cfg:int) -> int =
+  (slen <= 0 || slen > 87) ? -1 : (
+    let cnt0 = buf_u64(mem, 24696) in let cnt = cnt0 > 32 ? 32 : (cnt0 < 0 ? 0 : cnt0) in
+    cnt == 0 ? -1 : (
+      let _c = lsp_p4(cfg, 0, mem, sym, slen, 0) in
+      iterate(lsp_hv_find_doc_step, cnt, -1, cfg) + (_c & 0)
+    )
+  );
+
+/// Build JSON-escaped semantic hover card (optional /// doc comment + exact signature) into out.
+effect(mmap) fn lsp_hv_build_local_card(doc:int, dlen:int, line0:int, out:int, cfg:int) -> int =
+  (dlen <= 0 || dlen > 65536 || line0 < 0) ? 0 : (
+    let ls = lsp_hv_line_start(doc, dlen, line0, cfg) in
+    ls < 0 ? 0 : (
+      let le = lsp_hv_line_end(doc, dlen, ls, cfg) in
+      let doc_len = line0 > 0 ? (
+        let ps = lsp_hv_line_start(doc, dlen, line0 - 1, cfg) in
+        ps < 0 ? 0 : (
+          let pe = lsp_hv_line_end(doc, dlen, ps, cfg) in
+          let p0 = lsp_skip_ws(doc, ps, pe, cfg) in
+          (p0 + 3 <= pe && lsp_ub(doc, p0) == 47 && lsp_ub(doc, p0 + 1) == 47 && lsp_ub(doc, p0 + 2) == 47) ? (
+            let c0 = (p0 + 3 < pe && lsp_ub(doc, p0 + 3) == 32) ? (p0 + 4) : (p0 + 3) in
+            let clen = pe - c0 in
+            clen > 0 ? (
+              let _hc = lsp_p4(cfg, 0, doc + c0, out, clen, 0) in
+              let dl = iterate(lsp_hover_esc_step, clen, 0, cfg) + (_hc & 0) in
+              let _nl = buf_set_byte(out + dl, 0, 92) + buf_set_byte(out + dl, 1, 110) + buf_set_byte(out + dl, 2, 92) + buf_set_byte(out + dl, 3, 110) in
+              (dl + 4) + (_nl & 0)
+            ) : 0
+          ) : 0
+        )
+      ) : 0 in
+      let _f0 = buf_set_byte(out + doc_len, 0, 96) + buf_set_byte(out + doc_len, 1, 96) + buf_set_byte(out + doc_len, 2, 96) + buf_set_byte(out + doc_len, 3, 103) + buf_set_byte(out + doc_len, 4, 115) + buf_set_byte(out + doc_len, 5, 92) + buf_set_byte(out + doc_len, 6, 110) in
+      let p_sig = doc_len + 7 in
+      let slen = le - ls in
+      let sl_c = slen > 508 ? 508 : (slen < 0 ? 0 : slen) in
+      let _sc = lsp_p4(cfg, 0, doc + ls, out + p_sig, sl_c, 0) in
+      let el = sl_c > 0 ? (iterate(lsp_hover_esc_step, sl_c, 0, cfg) + (_sc & 0)) : 0 in
+      let _f1 = buf_set_byte(out + p_sig + el, 0, 92) + buf_set_byte(out + p_sig + el, 1, 110) + buf_set_byte(out + p_sig + el, 2, 96) + buf_set_byte(out + p_sig + el, 3, 96) + buf_set_byte(out + p_sig + el, 4, 96) in
+      (p_sig + el + 5) + ((_f0 + _f1) & 0)
+    )
+  );
+
+/// Build concise 3-part JSON-escaped hover hint when a symbol is not in active doc or atlas.
+effect(mmap) fn lsp_hv_build_miss_card(sym:int, slen:int, out:int, cfg:int) -> int =
+  let sl = slen > 87 ? 87 : (slen < 0 ? 0 : slen) in
+  let _w0 = buf_set_u64(out, 0, 8026097853780733489) + buf_set_byte(out, 8, 108) + buf_set_byte(out, 9, 32) + buf_set_byte(out, 10, 96) in
+  let _ec = lsp_p4(cfg, 0, sym, out + 11, sl, 0) in
+  let el = sl > 0 ? (iterate(lsp_hover_esc_step, sl, 0, cfg) + (_ec & 0)) : 0 in
+  let o2 = out + 11 + el in
+  let _w1 = buf_set_u64(o2, 0, 7955925901184475232) + buf_set_u64(o2, 8, 2334402177157783840) + buf_set_u64(o2, 16, 7020113879919456100) + buf_set_u64(o2, 24, 5917780704499609203) + buf_set_u64(o2, 32, 7887319652481658485) + buf_set_u64(o2, 40, 8026097853786254949) + buf_set_u64(o2, 48, 8102938293810179948) + buf_set_u64(o2, 56, 7092458523801772897) + buf_set_u64(o2, 64, 7521891478501616751) + buf_set_u64(o2, 72, 8030038433884496741) + buf_set_u64(o2, 80, 8314042301309547634) + buf_set_u64(o2, 88, 7370457647971982382) + buf_set_u64(o2, 96, 7813586423062096160) + buf_set_u64(o2, 104, 7953747463773826931) + buf_set_u64(o2, 112, 7311066419140980335) + buf_set_u64(o2, 120, 7018142177639688562) + buf_set_u64(o2, 128, 7310027630754013292) + buf_set_u64(o2, 136, 7453010382050059552) + buf_set_byte(o2, 144, 46) in
+  (11 + el + 145) + ((_w0 + _w1) & 0);
+
 // Single keep-alive exchange over cached AF_UNIX fd (mem+127688). Reconnects once on EPIPE/EOF.
 effect(mmap, net_tcp, read, write, close) fn lsp_ipc_xchg(mem:int, cmd:int, clen:int, abuf:int) -> int =
   let fd0 = buf_u64(mem, 127688) in let fd1 = fd0 >= 0 ? fd0 : lsp_ipc_connect(mem) in
@@ -1388,15 +1512,24 @@ effect(mmap, openat, read, close, write, net_tcp) fn lsp_handle_query(buf:int, n
   let c_hv = (mode == 1 && need_at == 1) ? lsp_cache_find(mem, cfg, 7, mem + 24584, sym_len, aver) : -1 in
   let _ch_ld = c_hv >= 0 ? (let sl = mem + 327680 + c_hv * 4096 in let dl = buf_u64(sl, 24) in buf_set_u64(mem, 127680, dl) + lsp_copy_bytes(mem + 127700, sl + 128, dl, cfg)) : 0 in
   let hv_hit = (mode == 1 && need_at == 1) ? (c_hv >= 0 ? 1 : (let r = lsp_ipc_query_atlas(mem, cfg, mem + 24584, sym_len, 7) in let _st = r == 1 ? lsp_cache_put(mem, cfg, 7, mem + 24584, sym_len, aver, mem + 127700, buf_u64(mem, 127680)) : 0 in r + (_st & 0))) : 0 in
-  let hv_len = hv_hit == 1 ? buf_u64(mem, 127680) : 0 in let _cck = (_cd_ld + _ch_ld) & 0 in
-  let ok2 = (ok == 1 || at_hit == 1 || hv_hit == 1) ? 1 : 0 in let te = si >= 0 ? (mem + 77824 + si * 256) : mem in
+  let hv_len0 = hv_hit == 1 ? buf_u64(mem, 127680) : 0 in
+  let hv_canon = (hv_hit == 1 && hv_len0 > 0) ? lsp_hv_has_canon(mem + 127700, hv_len0, cfg) : 0 in
+  let _hv_cb = hv_canon == 1 ? lsp_hv_put_canon_badge(mem + 127700 + hv_len0) : 0 in
+  let hv_len = hv_canon == 1 ? (hv_len0 + 72) : hv_len0 in
+  let loc_si = (mode == 1 && ok == 0 && hv_hit == 0 && sym_len > 0) ? lsp_hv_find_doc_sym(mem + 24584, sym_len, mem, cfg) : -1 in
+  let loc_len = loc_si >= 0 ? lsp_hv_build_local_card(mem + 196608, buf_u64(mem, 26608), buf_u64(mem + 73728 + loc_si * 128, 8), mem + 925696, cfg) : 0 in
+  let miss_len = (mode == 1 && ok == 0 && hv_hit == 0 && loc_len == 0 && sym_len > 0) ? lsp_hv_build_miss_card(mem + 24584, sym_len, mem + 925696, cfg) : 0 in
+  let card_ptr = hv_hit == 1 ? (mem + 127700) : (mem + 925696) in
+  let card_len = hv_hit == 1 ? hv_len : (loc_len > 0 ? loc_len : miss_len) in
+  let _cck = (_cd_ld + _ch_ld + _hv_cb) & 0 in
+  let ok2 = (ok == 1 || at_hit == 1 || hv_hit == 1 || (mode == 1 && card_len > 0)) ? 1 : 0 in let te = si >= 0 ? (mem + 77824 + si * 256) : mem in
   let uri_ptr = at_hit == 1 ? (mem + 127104) : (si >= 0 ? (te + 128) : (ent + 80)) in
   let plen = at_hit == 1 ? buf_u64(mem, 127088) : (ok == 1 ? (si >= 0 ? buf_u64(te, 32) : buf_u64(ent, 8)) : 0) in
   let l0 = at_hit == 1 ? buf_u64(mem, 127096) : (si >= 0 ? buf_u64(te, 8) : 0) in let c0 = at_hit == 1 ? 0 : (si >= 0 ? buf_u64(te, 16) : 0) in
   let c1 = at_hit == 1 ? sym_len : (si >= 0 ? (c0 + sym_len) : 1) in let rlen = (ok2 == 1 && mode == 0) ? lsp_wr_range(mem + 110592, 0, l0, c0, c1, sc) : 0 in
   let blen = ok2 == 0 ? (37 + id_len) : (
     mode == 0 ? ((lsp_ub(uri_ptr, 0) == 47 ? 59 : 60) + id_len + plen + rlen) : (
-      hv_hit == 1 ? (76 + id_len + hv_len) : (91 + id_len + alen + plen)
+      card_len > 0 ? (76 + id_len + card_len) : (91 + id_len + alen + plen)
     )
   ) in
   let _h = lsp_send_rpc_hdr(mem, req_id, blen) in
@@ -1408,9 +1541,9 @@ effect(mmap, openat, read, close, write, net_tcp) fn lsp_handle_query(buf:int, n
       let _d3 = sys_write(1, mem + 110592, rlen) in
       let _d4 = sys_write(1, "}}", 2) in
       (_d0+_d1+_d2+_d3+_d4) & 0
-    ) : hv_hit == 1 ? (
+    ) : card_len > 0 ? (
       let _v0 = sys_write(1, ",\"result\":{\"contents\":{\"kind\":\"markdown\",\"value\":\"", 50) in
-      let _v1 = sys_write(1, mem + 127700, hv_len) in
+      let _v1 = sys_write(1, card_ptr, card_len) in
       let _v2 = sys_write(1, "\"}}}", 4) in
       (_v0 + _v1 + _v2) & 0
     ) : (
@@ -1881,9 +2014,20 @@ effect(mmap, openat, read, close, write) fn lsp_run_self_e2e(mem:int) -> int =
   let _fm_fl1 = lsp_fmt_doc(_fm_b + 16, 6, mem) in
   let fm_np_ok = (_fm_fl1 == 6 && buf_u64(_fm_st, 56) == 0) ? (1 + (_fm_s1 & 0)) : (0 + (_fm_s1 & 0)) in
   let fm_be_ok = (lsp_fmt_doc(_fm_b, 0, mem) == 0 && lsp_fmt_doc(_fm_b, 65537, mem) == 0) ? 1 : 0 in
-  let ok = (fm_tc_ok == 1 && fm_np_ok == 1 && fm_be_ok == 1 && rn_tr_ok == 1 && rn_lr_ok == 1 && rn_dn_ok == 1 && ipc_emp_ok == 1 && ca_ok == 1 && ca_deny_ok == 1 && ws_qp_ok == 1 && ws_bnd_ok == 1 && ws_cap_ok == 1 && ws_neg_ok == 1 && ds_emp_ok == 1 && ds_sw_ok == 1 && ds_bnd_ok == 1 && sr_ok == 1 && sr_nest_ok == 1 && sr_lru_ok == 1 && dh_ok == 1 && fr_ok == 1 && st_lru_sw_ok == 1 && st_lru_bnd_ok == 1 && st_noop_ok == 1 && st_ed_ok == 1 && st_fb_ok == 1 && cli_nul_ok == 1 && lru_sh_ok == 1 && lru_si_ok == 1 && xcol_ok == 1 && lru_sw_ok == 1 && lru_ev_ok == 1 && lru_cl_ok == 1 && xfg_ok == 1 && xfd_ok == 1 && xfc_ok == 1 && rlu_ok == 1 && rmo_ok == 1 && vtp_ok == 1 && prl_ok == 1 && rnl_ok == 1 && ver_ok == 1 && dcr_ok == 1 && sh_miss == 1 && cm_ok == 1 && apl == 0 && nidx == 1 && nb == 2 && nc == 2 && ncyc == 0 && vcnt == 2 && tcnt == 4 && aidx == 0 && slen == 7 && si == 3 && s_line == 2 && s_col == 3 && s_plen == 5 && clen > 80 && dsc == 2 && dslen > 180 && hits == 1 && d_bad == 2 && d_ok == 0 && neg_cl == -1 && neg_dp == 0 && neg_mi == -28 && wslen > 100 && rflen > 40 && prlen > 70 && rn_ok == 0 && rn_kw == 2 && rn_cf == 3 && rnlen > 80 && calen == 70 && id42 == 42 && id123 == 123 && he0 == 4 && stlen > 12 && sp_part == -1 && sp_full == 21 && big_cl == 20480 && st_kind == 1 && st_tt_ok == 1 && d64_ok == 1 && at_ok == 1 && at_l0 == 11 && at_pl == 12 && at_ws == 1 && at_ws_len > 60 && at_rf == 1 && at_rf_len > 40 && cr_ok == 1 && cr_len > 40 && ch_ok == 1 && ch_len > 120 && cn_ok == 1 && pc_ok == 1 && pc_len > 90 && oc_ok == 1 && oc_len > 120 && oc_neg == 0) ? 1 : 0 in
-  let _w = ok == 1 ? sys_write(1, "GS_LSP_SELF_E2E=PASS steps=79 (init,didOpen,auto_preload,transitive_def,hover,completion,documentSymbol,didChange_cache,didSave,cycle_guard,trunc_cl,deep_cycle,missing_imp,workspace_symbol,references,prepareRename,rename,rename_guard,codeAction,req_id_echo,semanticTokens,semtok_kind,split_cl,big_frame_20k,doc_64k,atlas_tsv,atlas_ws,atlas_refs,callers_refs,callers_hier,callers_neg,prep_ch,out_ch,out_ch_neg,didChange_range,sig_help_miss,cache_exact_match,prep_rn_local,rn_local_ok,ver_parse_u31,rn_live_uri,rn_multi_occ,ver_ttl_poll,rn_xfile_group,rn_xfile_uri_dedup,rn_xfile_conflict,doc_lru_switch,doc_lru_evict,doc_did_close,doc_lru_sym_hit,doc_lru_sym_inval,rn_xfile_exact_col,semtok_delta_noop,semtok_delta_edit,cli_arg_nul_strict,semtok_lru_switch,semtok_lru_bounds,doc_highlight,folding_range,sel_range,sel_range_nested,sel_range_lru_switch,docsym_lru_bounds,docsym_lru_empty,docsym_lru_switch,ws_sym_bounds,ws_sym_cap_32,ws_sym_filter_neg,ws_query_parse_ws,ipc_ws_empty_fast,ca_lru_allow,ca_lru_deny_kw_miss,rn_uni_trans,rn_uni_lru,rn_uni_deny,fmt_trim_crlf,fmt_noop_clean,fmt_bounds_empty,shutdown)
-", 1110) : 0 in
+  // gs_lsp 5.9: steps 80..82 (hv_local_doc, hv_canon_badge, hv_miss_hint)
+  let _hv_d = mem + 58048 in
+  let _hv_w0 = buf_set_u64(_hv_d, 0, 8314881042908393263) + buf_set_u64(_hv_d, 8, 7955056986183069472) + buf_set_u64(_hv_d, 16, 2910561628564383776) + buf_set_u64(_hv_d, 24, 3251644511006833272) + buf_set_u64(_hv_d, 32, 2323048667233722430) + buf_set_byte(_hv_d, 40, 120) + buf_set_byte(_hv_d, 41, 32) + buf_set_byte(_hv_d, 42, 43) + buf_set_byte(_hv_d, 43, 32) + buf_set_byte(_hv_d, 44, 49) + buf_set_byte(_hv_d, 45, 59) in
+  let _hv_cl = lsp_hv_build_local_card(_hv_d, 46, 1, mem + 925696, cfg) in
+  let hv_loc_ok = (_hv_cl >= 45 && lsp_ub(mem + 925696, 0) == 65 && lsp_ub(mem + 925696, 1) == 100 && lsp_ub(mem + 925696, 8) == 46) ? (1 + (_hv_w0 & 0)) : (0 + (_hv_w0 & 0)) in
+  let _hv_c0 = buf_set_u64(_hv_d + 64, 0, 8315667409749897076) + buf_set_u64(_hv_d + 64, 8, 7363225340646351661) + buf_set_byte(_hv_d + 64, 16, 111) + buf_set_byte(_hv_d + 64, 17, 111) + buf_set_byte(_hv_d + 64, 18, 46) + buf_set_byte(_hv_d + 64, 19, 103) + buf_set_byte(_hv_d + 64, 20, 115) in
+  let _hv_c1 = buf_set_u64(_hv_d + 96, 0, 8315667409749897076) + buf_set_u64(_hv_d + 96, 8, 6877954509372615725) + buf_set_byte(_hv_d + 96, 16, 108) + buf_set_byte(_hv_d + 96, 17, 115) + buf_set_byte(_hv_d + 96, 18, 112) + buf_set_byte(_hv_d + 96, 19, 46) + buf_set_byte(_hv_d + 96, 20, 103) + buf_set_byte(_hv_d + 96, 21, 115) in
+  let hv_can_ok = (lsp_hv_has_canon(_hv_d + 64, 21, cfg) == 1 && lsp_hv_has_canon(_hv_d + 96, 22, cfg) == 0 && lsp_hv_has_canon(_hv_d + 64, 10, cfg) == 0) ? (1 + ((_hv_c0 + _hv_c1) & 0)) : (0 + ((_hv_c0 + _hv_c1) & 0)) in
+  let _hv_m0 = buf_set_u64(_hv_d + 128, 0, 6874854187279019886) + buf_set_byte(_hv_d + 128, 8, 102) + buf_set_byte(_hv_d + 128, 9, 110) in
+  let _hv_ml = lsp_hv_build_miss_card(_hv_d + 128, 10, mem + 925696, cfg) in
+  let hv_mis_ok = (_hv_ml > 120 && lsp_ub(mem + 925696, 0) == 49 && lsp_ub(mem + 925696, 1) == 46 && lsp_hv_has_canon(mem + 925696, _hv_ml, cfg) == 1) ? (1 + (_hv_m0 & 0)) : (0 + (_hv_m0 & 0)) in
+  let ok = (hv_loc_ok == 1 && hv_can_ok == 1 && hv_mis_ok == 1 && fm_tc_ok == 1 && fm_np_ok == 1 && fm_be_ok == 1 && rn_tr_ok == 1 && rn_lr_ok == 1 && rn_dn_ok == 1 && ipc_emp_ok == 1 && ca_ok == 1 && ca_deny_ok == 1 && ws_qp_ok == 1 && ws_bnd_ok == 1 && ws_cap_ok == 1 && ws_neg_ok == 1 && ds_emp_ok == 1 && ds_sw_ok == 1 && ds_bnd_ok == 1 && sr_ok == 1 && sr_nest_ok == 1 && sr_lru_ok == 1 && dh_ok == 1 && fr_ok == 1 && st_lru_sw_ok == 1 && st_lru_bnd_ok == 1 && st_noop_ok == 1 && st_ed_ok == 1 && st_fb_ok == 1 && cli_nul_ok == 1 && lru_sh_ok == 1 && lru_si_ok == 1 && xcol_ok == 1 && lru_sw_ok == 1 && lru_ev_ok == 1 && lru_cl_ok == 1 && xfg_ok == 1 && xfd_ok == 1 && xfc_ok == 1 && rlu_ok == 1 && rmo_ok == 1 && vtp_ok == 1 && prl_ok == 1 && rnl_ok == 1 && ver_ok == 1 && dcr_ok == 1 && sh_miss == 1 && cm_ok == 1 && apl == 0 && nidx == 1 && nb == 2 && nc == 2 && ncyc == 0 && vcnt == 2 && tcnt == 4 && aidx == 0 && slen == 7 && si == 3 && s_line == 2 && s_col == 3 && s_plen == 5 && clen > 80 && dsc == 2 && dslen > 180 && hits == 1 && d_bad == 2 && d_ok == 0 && neg_cl == -1 && neg_dp == 0 && neg_mi == -28 && wslen > 100 && rflen > 40 && prlen > 70 && rn_ok == 0 && rn_kw == 2 && rn_cf == 3 && rnlen > 80 && calen == 70 && id42 == 42 && id123 == 123 && he0 == 4 && stlen > 12 && sp_part == -1 && sp_full == 21 && big_cl == 20480 && st_kind == 1 && st_tt_ok == 1 && d64_ok == 1 && at_ok == 1 && at_l0 == 11 && at_pl == 12 && at_ws == 1 && at_ws_len > 60 && at_rf == 1 && at_rf_len > 40 && cr_ok == 1 && cr_len > 40 && ch_ok == 1 && ch_len > 120 && cn_ok == 1 && pc_ok == 1 && pc_len > 90 && oc_ok == 1 && oc_len > 120 && oc_neg == 0) ? 1 : 0 in
+  let _w = ok == 1 ? sys_write(1, "GS_LSP_SELF_E2E=PASS steps=82 (init,didOpen,auto_preload,transitive_def,hover,completion,documentSymbol,didChange_cache,didSave,cycle_guard,trunc_cl,deep_cycle,missing_imp,workspace_symbol,references,prepareRename,rename,rename_guard,codeAction,req_id_echo,semanticTokens,semtok_kind,split_cl,big_frame_20k,doc_64k,atlas_tsv,atlas_ws,atlas_refs,callers_refs,callers_hier,callers_neg,prep_ch,out_ch,out_ch_neg,didChange_range,sig_help_miss,cache_exact_match,prep_rn_local,rn_local_ok,ver_parse_u31,rn_live_uri,rn_multi_occ,ver_ttl_poll,rn_xfile_group,rn_xfile_uri_dedup,rn_xfile_conflict,doc_lru_switch,doc_lru_evict,doc_did_close,doc_lru_sym_hit,doc_lru_sym_inval,rn_xfile_exact_col,semtok_delta_noop,semtok_delta_edit,cli_arg_nul_strict,semtok_lru_switch,semtok_lru_bounds,doc_highlight,folding_range,sel_range,sel_range_nested,sel_range_lru_switch,docsym_lru_bounds,docsym_lru_empty,docsym_lru_switch,ws_sym_bounds,ws_sym_cap_32,ws_sym_filter_neg,ws_query_parse_ws,ipc_ws_empty_fast,ca_lru_allow,ca_lru_deny_kw_miss,rn_uni_trans,rn_uni_lru,rn_uni_deny,fmt_trim_crlf,fmt_noop_clean,fmt_bounds_empty,hv_local_doc,hv_canon_badge,hv_miss_hint,shutdown)
+", 1151) : 0 in
   ok + ((_r0 + _clw + _sv + _c0 + _c1 + _c2 + _c3 + _re + _t0 + _t1 + _mp + _nn + _kw + _fp + _fi + _al + _w) & 0);
 
 
