@@ -4054,6 +4054,21 @@ jobs:
       - name: Verify systemd-service-ini-hdr-pure-gs pure-GS gate
         run: (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/systemd-service-ini-hdr-pure-gs/systemd_service_ini_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx 'ed1a4d77dd9e80af089450acd547f63f69bb05bc112a09661be4f5684bb72167'
 
+      - name: Verify bind9-named-conf-hdr-pure-gs pure-GS gate
+        run: (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/bind9-named-conf-hdr-pure-gs/bind9_named_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx 'b64ed22dbada3c70b5efc640a846a29720e68617cf19ccc60fdeb403676d6f16'
+      - name: Verify iproute2-bpf-pinning-hdr-pure-gs pure-GS gate
+        run: (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/iproute2-bpf-pinning-hdr-pure-gs/iproute2_bpf_pinning_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx '979b1eb181ee1686a29454fe773c035c69d56cb94c261a7a8bd1f76327e6f900'
+      - name: Verify promtail-yaml-cfg-hdr-pure-gs pure-GS gate
+        run: (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/promtail-yaml-cfg-hdr-pure-gs/promtail_yaml_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx 'cbd5060267d6415f4a7d83394606c817f037cc83bc0621a2bc165b6b578ae869'
+      - name: Verify remarkrc-json-cfg-hdr-pure-gs pure-GS gate
+        run: (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/remarkrc-json-cfg-hdr-pure-gs/remarkrc_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx '6514620369f8bd768ed95cf4c9d7d0ca5cd9d3ddd6fffc787c19b4a5c8add0cc'
+      - name: Verify rpc-etc-linux-hdr-pure-gs pure-GS gate
+        run: (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/rpc-etc-linux-hdr-pure-gs/rpc_etc_linux_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx '08daac9e92eb6c337f796c43947f16ebfcc61472b2a8665440da396ecd4776da'
+      - name: Verify systemd-networkd-macvlan-hdr-pure-gs pure-GS gate
+        run: (printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/systemd-networkd-macvlan-hdr-pure-gs/systemd_networkd_macvlan_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx '71d3f5bbbeebe043996b8c95bca294dea67492131712164b78e74ca433fa5f21'
+      - name: Verify systemd-portabled-conf-hdr-pure-gs pure-GS gate
+        run: (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/systemd-portabled-conf-hdr-pure-gs/systemd_portabled_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx '5eec28515bf04585d3a9d14ca19606a730aa289677172219889f02b9ba021e50'
+
   docs:
     name: Zero-Node Pure-GS Docs Sync
     needs: verify
