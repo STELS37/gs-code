@@ -34,7 +34,7 @@ Commands:
   query        Extract one symbol + direct dep signatures from .gs file (scripts/pure-gs/gs_query.elf)
   patch        Atomically patch one symbol (--dedup, --dedup-strict, --rebuild <out.elf>)
   cap          Capability manifest verify, static effect check & scoped token CLI (tools/gs-cap-runtime/gs-cap.sh)
-  arena        Agentic Arena 30-task benchmark & evolution regression gate (tools/gs-arena/gs-arena.sh)
+  arena        Agentic Arena 30-task benchmark & evolution regression gate (tools/gs-arena/gs_arena.elf)
   dedup        Check/autofix duplicates vs std-semantic-index.tsv (--autofix, --dry-run, --strict)
   anticopy     Enforce single-source-of-truth & zero stray copies (scripts/gs-anticopy-gate.sh)
   record-lower Lower zero-cost record/view/bitfield projections to pure GS (scripts/pure-gs/gs_record_lower_cli.elf)
@@ -132,7 +132,7 @@ case "$CMD" in
     exec_target "$ROOT/tools/gs-cap-runtime/gs-cap.sh" "$@"
     ;;
   arena)
-    exec_target "$ROOT/tools/gs-arena/gs-arena.sh" "$@"
+    exec_target "$ROOT/tools/gs-arena/gs_arena.elf" "$@"
     ;;
   dedup)
     exec_target "$SCRIPTS_DIR/pure-gs/gs_std_dedup_check.elf" "$@"

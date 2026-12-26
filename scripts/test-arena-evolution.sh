@@ -3,7 +3,7 @@
 # Verifies:
 #   1. zero_libc=1 (no DT_NEEDED) and det=1 deterministic rebuild of gs_arena_score_kernel.elf
 #   2. tools/gs-arena/SHA256SUMS integrity
-#   3. zero_node=1 (no node/python/perl/ruby/awk in gs-arena.sh)
+#   3. zero_node=1 (no node/python/perl/ruby/awk in gs_arena.elf)
 #   4. `scripts/gs arena` runs all 16 held-out paired tasks (direct vs autofix --json)
 #      with 16/16 pass, 16/16 deterministic SHA-256 parity
 #   5. evolution/reports/arena-latest.tsv matches its SHA256SUMS deterministically
@@ -16,7 +16,7 @@ REPO_ROOT="$(CDPATH= cd -- "$(_dp="$0"; _dp="${_dp%/}"; case "$_dp" in "") print
 TOOL_DIR="$REPO_ROOT/tools/gs-arena"
 KERNEL_SRC="$TOOL_DIR/arena_score_kernel.gs"
 KERNEL_ELF="$TOOL_DIR/gs_arena_score_kernel.elf"
-RUNNER="$TOOL_DIR/gs-arena.sh"
+RUNNER="$TOOL_DIR/gs_arena.elf"
 COMPILER="$REPO_ROOT/scripts/gs-selfhost-compile.sh"
 GS="$REPO_ROOT/scripts/gs"
 EVO_DIR="$REPO_ROOT/evolution/reports"
@@ -59,7 +59,7 @@ ELF_BYTES="$("$REPO_ROOT/scripts/pure-gs/gs_fsize.elf" "$KERNEL_ELF")"
 "$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT/scripts/pure-gs/gs_release_seal.elf" --sums "$TOOL_DIR" >/dev/null
 
 # 4. Zero-node / zero-awk check on runner
-_fhit=0; _t=$(printf '\t'); while IFS= read -r _fl || [ -n "$_fl" ]; do _ft="${_fl#${_fl%%[![:space:]]*}}"; case "$_ft" in \#*) continue ;; esac; set -f; _oifs="$IFS"; IFS=$(printf ' \t;|()&`"'); for _fw in $_fl; do case "$_fw" in node|python|python3|perl|ruby|awk) _fhit=1; break ;; esac; done; IFS="$_oifs"; set +f; [ "$_fhit" -eq 1 ] && break; done < "$RUNNER"
+_fhit=0; _t=$(printf '\t'); [ "$(readelf -l "$RUNNER" | grep -c INTERP || true)" = "0" ] && [ "$(readelf -S "$RUNNER" | grep -c DYNAMIC || true)" = "0" ] || _fhit=1
 if [ "$_fhit" -eq 1 ]; then
   echo "GS_ARENA_EVOLUTION=FAIL reason=disallowed_runtime_in_runner" >&2
   exit 1
