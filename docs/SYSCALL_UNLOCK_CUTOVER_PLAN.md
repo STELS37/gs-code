@@ -137,3 +137,25 @@ i64 gs_sys_seccomp(u64 op, u64 flags, const void *args);                 // NR=3
 ```
 
 **Cutover Sequencing:** When the driver/runtime fence lifts (Stage S1–S4 above), add `gs_sys_mmap`, `gs_sys_prctl`, and `gs_sys_seccomp` (gated under explicit `EF_MEM` / seccomp-install capability) alongside the high-base pure-GS ELF64 loader stub, then retire `examples/cap-io-service/gs_cap_bpf_run.c` and update all 4 caller scripts + 2 spec docs in the same cutover commit (`ORIGIN_MAIN_TOTAL_C`: `9 -> 2`, leaving only `gs_driver_p3.c` and `src/native-tensor-cpu.c`).
+
+## 8. Cutover Verification Harness Results (2026-12-26)
+
+**Task:** `GS-MASTER-NETWORK-SYSCALL-UNLOCK-CUTOVER`  
+**Decision:** **HOLD PROMOTION** (active `selfhost-pure-gs/bin/gs_driver_p3.elf` left untouched at `dd7b224a8450ae926c139768a91bf15de72f8ba9f16ae31ab1109869c865f8e7`)
+
+| Gate | Target | Result | Evidence |
+| --- | --- | --- | --- |
+| **G1: Proto Integrity** | `/tmp/gs-syscall-unlock-proto/SHA256SUMS` | **PASS (5/5)** | `gs_driver_p3_proto.elf` 72,256 B (+160 B), `0551a413bf04fba8b42d3660568436af7bd90a63f06318973a0ef918b786c62c` |
+| **G2: 2/2 Bit-Exact Rebuild** | Isolated `b1` vs `b2` vs `proto` | **PASS (2/2)** | `B1=B2=ORIG=0551a413bf04fba8b42d3660568436af7bd90a63f06318973a0ef918b786c62c` (zero `-Werror` diagnostics) |
+| **G3: ELF Hygiene & Symbols** | `readelf -l/-S/-d`, unstripped `nm` | **PASS (14/14)** | `INTERP=0 DYN_SEC=0 NEEDED=0`; exports `gs_sys_accept`, `gs_sys_rt_sigaction`, `gs_sys_getrandom` + all 11 existing `gs_rt_net.s` symbols |
+| **G4: Runtime Syscall Smoke** | Freestanding zero-libc ELF vs proto `gs_rt_net.o` + `gs_rt_proc.o` | **PASS (`rc=0`)** | `gs_sys_getrandom(32, 0)==32` non-zero, `gs_sys_rt_sigaction(SIGPIPE, SIG_IGN, sigsetsize=8)` roundtrip, loopback `socket/bind/listen/getsockname/connect/gs_sys_accept/sendto/recvfrom/getsockopt` echo `GSOK` |
+| **G5: `--verify-stack --json`** | Copied staging layout, `env -i PATH=""`, `cwd=REPO` | **PASS (`rc=0`)** | `launcher_bytes=79069`, `stages_present=5`, `stages_zero_libc=5`, `s1_s5_bytes=592363`, `tc_fp=32841de3afb2902774325de0580ff26d82571501780d18f6582469617440143b` (note: symlinked layout fails with `ELOOP=-40` due to `O_NOFOLLOW`) |
+| **G6: `--fixed-point --json`** | Active vs proto, `env -i PATH=""`, `cwd=REPO` | **FAIL (pre-existing 2/5)** | Both active and proto return identical `fp_matches=2/5` (`s1_s5_bytes=628523`): S2 `48719B` vs ref `34063B`, S3 `103695B` vs ref `90335B`, S5 `290095B` vs ref `281951B` |
+| **G7: S2 Effect Gate (Negative)** | `effect(pure)` calling `sys_accept`/`sys_getsockopt`/`sys_rt_sigaction`; `effect(net_tcp)` calling `sys_rt_sigaction` | **PASS (4/4 fail-closed)** | All 4 rejected with `GS_ERR|E_EFFECT_VIOLATION` (`fn_main_missing_net_tcp` / `fn_main_missing_proc`) |
+| **G8: S2 Effect Gate (Positive)** | `--compile ... --emit-bpf-info` | **FAIL (regression on `net_tcp`)** | `proc` (`EFFECT_MASK=256 BPF_INSNS=89 BPF_BYTES=712`) and `time` (`EFFECT_MASK=8 BPF_INSNS=72 BPF_BYTES=576`) PASS; **`effect(net_tcp)` fails S1 parse (`GS_ERR|E_S1_PARSE`) on proto while passing on active (`EFFECT_MASK=64 BPF_INSNS=82 BPF_BYTES=656`)** |
+| **G9: Candidate Build Parity** | `integration/native-http-probe-zero-libc/gs_http_probe_core.gs` | **PASS build / DRIFT run** | Both active and proto `--det-compile` bit-exact **53,186 B** (`f85a4a34bbf862313b5bc8bd1508da1ae77b2722d58f27113b9c9b921af5a1a6`, `INTERP=0 DYN_SEC=0 NEEDED=0`, `det=1 zero_libc=1`); note committed `gs_http_probe_core.elf` (51,485 B) returns `--selftest` `rc=0 out='6'` while current-HEAD recompile returns `rc=2 out=''` on **both** active and proto drivers (same compiler drift as G6). `gs_imap_proto_core.gs` and `gs_smtp_proto_core.gs` both fail S1 on proto (`ERR S1`). |
+
+### Concrete Promotion Readiness Blockers (Before S3 Swap)
+
+1. **Patch regression in `gs_driver_p3.c.patch:2863` (MUST FIX):** Rewriting `EF_NET_TCP` header lowering from `"socket"` to `"socket, connect, bind, listen, accept4, sendto, recvfrom, setsockopt, getsockopt, getsockname, shutdown"` breaks Stage 1 (`stage1`) parsing of every `effect(net_tcp)` source (`E_S1_PARSE`). Fix either by restoring `EF_NET_TCP` header lowering to `"socket"` (or a Stage-1-accepted token set) or extending Stage 1's effect parser before re-testing G8.
+2. **Pre-existing S2/S3/S5 `--fixed-point` drift on `origin/main` (2/5):** Both active and prototype `gs_driver_p3.elf` fail `--fixed-point --json` identically (`S2/S3/S5` size mismatch) and miscompile `gs_http_probe_core.gs` (`53,186 B` vs committed `51,485 B`). Re-baseline/fix the S1–S5 fixed-point stack before executing the atomic `gs_driver_p3.elf` swap (S3) and 6-file `integration/` retirement (S4).
