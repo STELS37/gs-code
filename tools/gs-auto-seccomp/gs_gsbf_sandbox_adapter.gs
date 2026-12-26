@@ -1,0 +1,182 @@
+// tools/gs-auto-seccomp/gs_gsbf_sandbox_adapter.gs
+// Pure-GS zero-libc GSBF (mode=6 4) sandbox adapter & ELF64 launcher.
+// Reads a framed GSBF v1 single-profile bundle (64 B header + cBPF bytes) from stdin:
+//   mode=0 (default): self-test header parser (pos + neg) -> GSBF_ADAPTER_OK
+//   mode=1: validate GSBF, emit static x86_64 ELF64 sandbox (allow write/exit_group)
+//   mode=2 <nr>: validate GSBF, emit static x86_64 ELF64 sandbox calling syscall(nr)
+//   mode=3: validate GSBF only (preflight) -> GSBF_VALID_OK
+// Fail-closed exit code 52 on empty/truncated/bad magic/bad arch/length mismatch/EOF.
+
+effect(mmap) fn ga_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+effect(mmap) fn ga_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
+effect(mmap) fn ga_p16(b:int, o:int, v:int) -> int =
+  let v0 = ga_sb(b, o, v & 255) in
+  let v1 = ga_sb(b, o + 1, (v >> 8) & 255) in o + 2 + ((v0 + v1) & 0);
+effect(mmap) fn ga_p32(b:int, o:int, v:int) -> int =
+  let o1 = ga_p16(b, o, v & 65535) in ga_p16(b, o1, (v >> 16) & 65535);
+effect(mmap) fn ga_p64(b:int, o:int, v:int) -> int =
+  let o1 = ga_p32(b, o, v & 4294967295) in ga_p32(b, o1, (v >> 32) & 4294967295);
+effect(mmap) fn ga_g32(b:int, o:int) -> int =
+  ga_ub(b, o) | (ga_ub(b, o + 1) << 8) | (ga_ub(b, o + 2) << 16) | (ga_ub(b, o + 3) << 24);
+effect(mmap) fn ga_zero_s(b:int, i:int, u:int) -> int = let vw = ga_sb(b, i, 0) in b + ((vw + u) & 0);
+effect(mmap) fn ga_zero(b:int, n:int) -> int = (n <= 0) ? 0 : (iterate(ga_zero_s, n, b, 0) & 0);
+
+effect(mmap) fn ga_copy_s(dst:int, i:int, src:int) -> int =
+  let vw = ga_sb(dst, 320 + i, ga_ub(src, 64 + i)) in dst + (vw & 0);
+
+effect(mmap, fs_ro) fn ga_read_step(got:int, i:int, buf:int) -> int =
+  let rem = 8192 - got in
+  (rem <= 0) ? got : (
+    let n = sys_read(0, buf + got, rem) in
+    (n <= 0) ? got : (got + n + (i & 0))
+  );
+
+effect(mmap, fs_ro) fn ga_read_all(buf:int, cap:int, got:int) -> int =
+  iterate(ga_read_step, 16, got, buf) + (cap & 0);
+
+effect(mmap) fn ga_validate_gsbf(buf:int, total:int) -> int =
+  (total < 80 || total > 8192) ? 0 :
+  (ga_ub(buf, 0) != 71 || ga_ub(buf, 1) != 83 || ga_ub(buf, 2) != 66 || ga_ub(buf, 3) != 70) ? 0 :
+  let ver = ga_g32(buf, 4) in
+  let arch = ga_g32(buf, 8) in
+  let plen = ga_g32(buf, 12) in
+  let nins = ga_g32(buf, 16) in
+  ((ver & 65535) != 1 || (arch != 0 && arch != 1)) ? 0 :
+  (plen < 16 || (plen & 7) != 0 || nins * 8 != plen) ? 0 :
+  (64 + plen != total) ? 0 : plen;
+
+effect(mmap) fn ga_put_msg_ok(b:int, o:int) -> int =
+  let vm = ga_sb(b, o+0, 71) + ga_sb(b, o+1, 83) + ga_sb(b, o+2, 66) + ga_sb(b, o+3, 70) +
+           ga_sb(b, o+4, 95) + ga_sb(b, o+5, 83) + ga_sb(b, o+6, 65) + ga_sb(b, o+7, 78) +
+           ga_sb(b, o+8, 68) + ga_sb(b, o+9, 66) + ga_sb(b, o+10, 79) + ga_sb(b, o+11, 88) +
+           ga_sb(b, o+12, 95) + ga_sb(b, o+13, 65) + ga_sb(b, o+14, 76) + ga_sb(b, o+15, 76) +
+           ga_sb(b, o+16, 79) + ga_sb(b, o+17, 87) + ga_sb(b, o+18, 95) + ga_sb(b, o+19, 79) +
+           ga_sb(b, o+20, 75) + ga_sb(b, o+21, 10) in o + 22 + (vm & 0);
+
+effect(mmap) fn ga_put_str_adapter_ok(b:int) -> int =
+  let vm = ga_sb(b, 0, 71) + ga_sb(b, 1, 83) + ga_sb(b, 2, 66) + ga_sb(b, 3, 70) +
+           ga_sb(b, 4, 95) + ga_sb(b, 5, 65) + ga_sb(b, 6, 68) + ga_sb(b, 7, 65) +
+           ga_sb(b, 8, 80) + ga_sb(b, 9, 84) + ga_sb(b, 10, 69) + ga_sb(b, 11, 82) +
+           ga_sb(b, 12, 95) + ga_sb(b, 13, 79) + ga_sb(b, 14, 75) + ga_sb(b, 15, 10) in 16 + (vm & 0);
+
+effect(mmap) fn ga_put_str_valid_ok(b:int) -> int =
+  let vm = ga_sb(b, 0, 71) + ga_sb(b, 1, 83) + ga_sb(b, 2, 66) + ga_sb(b, 3, 70) +
+           ga_sb(b, 4, 95) + ga_sb(b, 5, 86) + ga_sb(b, 6, 65) + ga_sb(b, 7, 76) +
+           ga_sb(b, 8, 73) + ga_sb(b, 9, 68) + ga_sb(b, 10, 95) + ga_sb(b, 11, 79) +
+           ga_sb(b, 12, 75) + ga_sb(b, 13, 10) in 14 + (vm & 0);
+
+effect(mmap) fn ga_b_imm(b:int, o:int, op:int, imm:int) -> int =
+  let vm = ga_sb(b, o, op) in ga_p32(b, o + 1, imm) + (vm & 0);
+
+effect(mmap) fn ga_emit_elf(out:int, src:int, plen:int, mode:int, target_nr:int) -> int =
+  let total = 320 + plen in
+  let vz = ga_zero(out, total) in
+  let ve = ga_sb(out, 0, 127) + ga_sb(out, 1, 69) + ga_sb(out, 2, 76) + ga_sb(out, 3, 70) +
+           ga_sb(out, 4, 2) + ga_sb(out, 5, 1) + ga_sb(out, 6, 1) +
+           ga_p16(out, 16, 2) + ga_p16(out, 18, 62) + ga_p32(out, 20, 1) +
+           ga_p64(out, 24, 4194424) + ga_p64(out, 32, 64) +
+           ga_p16(out, 52, 64) + ga_p16(out, 54, 56) + ga_p16(out, 56, 1) +
+           ga_p32(out, 64, 1) + ga_p32(out, 68, 5) + ga_p64(out, 72, 0) +
+           ga_p64(out, 80, 4194304) + ga_p64(out, 88, 4194304) +
+           ga_p64(out, 96, total) + ga_p64(out, 104, total) + ga_p64(out, 112, 4096) in
+  let o1 = ga_b_imm(out, 120, 184, 157) in
+  let o2 = ga_b_imm(out, o1, 191, 38) in
+  let o3 = ga_b_imm(out, o2, 190, 1) in
+  let vx1 = ga_sb(out, o3, 49) + ga_sb(out, o3+1, 210) + ga_sb(out, o3+2, 69) + ga_sb(out, o3+3, 49) +
+            ga_sb(out, o3+4, 210) + ga_sb(out, o3+5, 69) + ga_sb(out, o3+6, 49) + ga_sb(out, o3+7, 192) +
+            ga_sb(out, o3+8, 15) + ga_sb(out, o3+9, 5) +
+            ga_sb(out, o3+10, 72) + ga_sb(out, o3+11, 133) + ga_sb(out, o3+12, 192) +
+            ga_sb(out, o3+13, 117) in
+  let j1_pos = o3 + 14 in
+  let o4 = ga_b_imm(out, o3 + 15, 184, 317) in
+  let o5 = ga_b_imm(out, o4, 191, 1) in
+  let vx2 = ga_sb(out, o5, 49) + ga_sb(out, o5+1, 246) in
+  let o6 = ga_b_imm(out, o5 + 2, 186, 4194560) in
+  let vx3 = ga_sb(out, o6, 15) + ga_sb(out, o6+1, 5) +
+            ga_sb(out, o6+2, 72) + ga_sb(out, o6+3, 133) + ga_sb(out, o6+4, 192) +
+            ga_sb(out, o6+5, 117) in
+  let j2_pos = o6 + 6 in
+  let w0 = o6 + 7 in
+  let w_end = (mode == 1) ? (
+    let a1 = ga_b_imm(out, w0, 191, 1) in
+    let a2 = ga_b_imm(out, a1, 190, 4194576) in
+    let a3 = ga_b_imm(out, a2, 186, 22) in
+    let a4 = ga_b_imm(out, a3, 184, 1) in
+    let vw1 = ga_sb(out, a4, 15) + ga_sb(out, a4+1, 5) + ga_sb(out, a4+2, 49) + ga_sb(out, a4+3, 255) in
+    let a5 = ga_b_imm(out, a4 + 4, 184, 231) in
+    let vw2 = ga_sb(out, a5, 15) + ga_sb(out, a5+1, 5) in a5 + 2 + ((vw1 + vw2) & 0)
+  ) : (
+    let a1 = ga_b_imm(out, w0, 184, target_nr) in
+    let vw1 = ga_sb(out, a1, 49) + ga_sb(out, a1+1, 255) + ga_sb(out, a1+2, 49) + ga_sb(out, a1+3, 246) +
+              ga_sb(out, a1+4, 49) + ga_sb(out, a1+5, 210) + ga_sb(out, a1+6, 69) + ga_sb(out, a1+7, 49) +
+              ga_sb(out, a1+8, 210) + ga_sb(out, a1+9, 69) + ga_sb(out, a1+10, 49) + ga_sb(out, a1+11, 192) +
+              ga_sb(out, a1+12, 69) + ga_sb(out, a1+13, 49) + ga_sb(out, a1+14, 201) +
+              ga_sb(out, a1+15, 15) + ga_sb(out, a1+16, 5) in
+    let a2 = ga_b_imm(out, a1 + 17, 191, 99) in
+    let a3 = ga_b_imm(out, a2, 184, 231) in
+    let vw2 = ga_sb(out, a3, 15) + ga_sb(out, a3+1, 5) in a3 + 2 + ((vw1 + vw2) & 0)
+  ) in
+  let f1 = ga_b_imm(out, w_end, 191, 53) in
+  let f2 = ga_b_imm(out, f1, 184, 231) in
+  let vfl = ga_sb(out, f2, 15) + ga_sb(out, f2+1, 5) +
+            ga_sb(out, j1_pos, w_end - (j1_pos + 1)) +
+            ga_sb(out, j2_pos, w_end - (j2_pos + 1)) in
+  let vfp = ga_p16(out, 256, plen / 8) + ga_p64(out, 264, 4194624) + ga_put_msg_ok(out, 272) in
+  let vcp = iterate(ga_copy_s, plen, out, src) in
+  total + ((vz + ve + vx1 + vx2 + vx3 + vfl + vfp + vcp) & 0);
+
+effect(mmap) fn ga_selftest() -> int =
+  let b = sys_mmap_rw(128) in
+  let vz = ga_zero(b, 128) in
+  let vh = ga_sb(b, 0, 71) + ga_sb(b, 1, 83) + ga_sb(b, 2, 66) + ga_sb(b, 3, 70) +
+           ga_p32(b, 4, 65537) + ga_p32(b, 8, 1) + ga_p32(b, 12, 16) + ga_p32(b, 16, 2) in
+  let ok_pos = ga_validate_gsbf(b, 80) in
+  let bad_eof = ga_validate_gsbf(b, 81) in
+  let va = ga_p32(b, 8, 2) in
+  let bad_arch = ga_validate_gsbf(b, 80) in
+  let va0 = ga_p32(b, 8, 0) in
+  let ok_x86 = ga_validate_gsbf(b, 80) in
+  let vt = ga_sb(b, 0, 88) in
+  let bad_mag = ga_validate_gsbf(b, 80) in
+  (ok_pos == 16 && ok_x86 == 16 && bad_eof == 0 && bad_arch == 0 && bad_mag == 0 && ((vz + vh + va + va0 + vt) & 0) == 0) ? 1 : 0;
+
+fn ga_parse_mode() -> int =
+  cli_argc() < 2 ? 0 : (cli_argv_byte(1, 0) - 48);
+
+fn ga_parse_num_s(acc:int, i:int, idx:int) -> int =
+  let ch = cli_argv_byte(idx, i) & 255 in
+  (ch >= 48 && ch <= 57) ? (acc * 10 + (ch - 48)) : acc;
+
+fn ga_parse_target() -> int =
+  cli_argc() < 3 ? 0 : iterate(ga_parse_num_s, 6, 0, 2);
+
+effect(mmap, fs_ro, write, exit_group) fn main(argc_dummy:int) -> int =
+  let mode = ga_parse_mode() + (argc_dummy - argc_dummy) in
+  let target_nr = ga_parse_target() in
+  (mode == 0) ? (
+    let st = ga_selftest() in
+    (st == 1) ? (
+      let b = sys_mmap_rw(32) in
+      let n = ga_put_str_adapter_ok(b) in
+      let vw = sys_write(1, b, n) in 0 + (vw & 0)
+    ) : 52
+  ) : (
+    let src = sys_mmap_rw(8192) in
+    let got = ga_read_all(src, 8192, 0) in
+    let plen = ga_validate_gsbf(src, got) in
+    (plen == 0) ? 52 : (
+      (mode == 3) ? (
+        let b = sys_mmap_rw(32) in
+        let n = ga_put_str_valid_ok(b) in
+        let vw = sys_write(1, b, n) in 0 + (vw & 0)
+      ) : (
+        (mode == 1 || mode == 2) ? (
+          (ga_g32(src, 8) != 0) ? 52 : (
+            let out = sys_mmap_rw(8512) in
+            let sz = ga_emit_elf(out, src, plen, mode, target_nr) in
+            let vw = sys_write(1, out, sz) in 0 + (vw & 0)
+          )
+        ) : 52
+      )
+    )
+  );

@@ -1,0 +1,32 @@
+# GSBF Sandbox Adapter (`tools/gs-auto-seccomp/gs_gsbf_sandbox_adapter.gs`)
+
+Pure-GS, zero-libc launcher and validator consuming framed `GSBF` v1 single-profile bundles emitted by `tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs mode=6 4`.
+
+## Wire Contract (`GSBF` v1, single profile)
+- Bytes `0..3`: magic `GSBF` (`71, 83, 66, 70`)
+- Bytes `4..7`: `version | (flags << 16)` (`u16 version == 1`)
+- Bytes `8..11`: `arch` (`0` = `x86_64`, `1` = `aarch64`)
+- Bytes `12..15`: `payload_bytes` (must be `>= 16`, multiple of `8`)
+- Bytes `16..19`: `n_insns` (must satisfy `n_insns * 8 == payload_bytes`)
+- Bytes `20..63`: reserved (zero-padded)
+- Bytes `64..64+payload_bytes-1`: raw cBPF filter instructions; exact EOF required (`total == 64 + payload_bytes`).
+
+## CLI Modes
+- `mode=0` (default): self-test header & fail-closed parser -> prints `GSBF_ADAPTER_OK` (`rc=0`).
+- `mode=1`: validate `GSBF` from `stdin`, emit static zero-libc `x86_64` ELF64 sandbox that installs `prctl(PR_SET_NO_NEW_PRIVS, 1)` + `seccomp(SECCOMP_SET_MODE_FILTER, 0, &fprog)` and runs allowed `write(1, "GSBF_SANDBOX_ALLOW_OK\n", 22)` + `exit_group(0)`.
+- `mode=2 <nr>`: validate `GSBF` from `stdin`, emit static zero-libc `x86_64` ELF64 sandbox that installs the filter and executes `syscall(nr)` (exits `99` only if not killed by `SIGSYS`).
+- `mode=3`: preflight validation only (no ELF emission) -> prints `GSBF_VALID_OK` (`rc=0`).
+
+## Exit Codes
+- `0`: success
+- `52`: fail-closed rejection (empty input, truncated header, bad magic, bad version/`arch`, arch mismatch on `mode=1`/`mode=2`, `payload_bytes != n_insns * 8`, truncated payload, trailing extra bytes, or unknown mode)
+- `53`: kernel refused `prctl(PR_SET_NO_NEW_PRIVS)` or `seccomp(SECCOMP_SET_MODE_FILTER)` inside generated sandbox
+- `SIGSYS` (`31`): denied syscall trapped by kernel seccomp filter
+
+## Integration Pattern for `gsd` and CLI Utilities
+1. Generate profile bundle (`arch=0` for `x86_64`, `arch=1` for `aarch64`; `deny=0` for `SIGSYS`/`KILL_PROCESS`, `deny=1` for `EPERM`):
+   `pipe.elf 6 4 0 0 <effect_mask> > profile.gsbf`
+2. Preflight verify (optional):
+   `adapter.elf 3 < profile.gsbf`
+3. Emit sandboxed binary:
+   `adapter.elf 1 < profile.gsbf > sandbox.elf && chmod +x sandbox.elf`
