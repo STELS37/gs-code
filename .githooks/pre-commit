@@ -808,6 +808,34 @@ if [ -x "$ROOT/selfhost-pure-gs/integrations/rtcp-srtp-pure-gs/rtcp_srtp_pure_gs
   V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/rtcp-srtp-pure-gs/rtcp_srtp_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
   [ "$V" = "1 42 42 0 1 1 1 1381254000" ] && echo "RTCP_SRTP_PURE_GS_GATE=PASS" || { echo "RTCP_SRTP_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
 fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/flatbuf-wire-pure-gs/flatbuf_wire_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/flatbuf-wire-pure-gs/flatbuf_wire_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 44 44 0 1 1 1 1178752326" ] && echo "FLATBUF_WIRE_PURE_GS_GATE=PASS" || { echo "FLATBUF_WIRE_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/igmp-mld-pure-gs/igmp_mld_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/igmp-mld-pure-gs/igmp_mld_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 42 42 0 1 1 1 1229409616" ] && echo "IGMP_MLD_PURE_GS_GATE=PASS" || { echo "IGMP_MLD_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/ldif-import-pure-gs/ldif_import_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/ldif-import-pure-gs/ldif_import_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "0 44 44 0 15 1 1279543622 1" ] && echo "LDIF_IMPORT_PURE_GS_GATE=PASS" || { echo "LDIF_IMPORT_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/opcua-binary-pure-gs/opcua_binary_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/opcua-binary-pure-gs/opcua_binary_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "0 50 50 0 16 1 1330660181 1" ] && echo "OPCUA_BINARY_PURE_GS_GATE=PASS" || { echo "OPCUA_BINARY_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/openssh-cert-pure-gs/openssh_cert_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/openssh-cert-pure-gs/openssh_cert_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 42 42 0 1 1 1 1397967683" ] && echo "OPENSSH_CERT_PURE_GS_GATE=PASS" || { echo "OPENSSH_CERT_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/png-gif-webp-pure-gs/png_gif_webp_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/png-gif-webp-pure-gs/png_gif_webp_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$V" = "a1bec26764f7f83b654424bbedcc0f9a7ad54d4c8a976a4e715e010cf952ea16" ] && echo "PNG_GIF_WEBP_PURE_GS_GATE=PASS" || { echo "PNG_GIF_WEBP_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/sctp-chunk-pure-gs/sctp_chunk_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\100\000\000\000\000\000\000'; dd if=/dev/zero bs=131072 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/sctp-chunk-pure-gs/sctp_chunk_pure_gs_gate.elf" | od -An -v -j 64000 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 42 42 0 1 1 1 1396921393" ] && echo "SCTP_CHUNK_PURE_GS_GATE=PASS" || { echo "SCTP_CHUNK_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
 if [ -x "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" ]; then
   env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" --selftest
 fi
