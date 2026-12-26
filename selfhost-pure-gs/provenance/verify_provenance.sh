@@ -1,5 +1,5 @@
 #!/bin/sh
-# Pure-GS zero-Python provenance receipt verifier using lazy CAS/tmp gs_sha256.elf.
+# Pure-GS zero-Python provenance receipt verifier (lazy tmp gs_sha256.elf + sha256sum fallback).
 set -eu
 
 DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
@@ -15,14 +15,13 @@ trap cleanup EXIT
 if [ ! -x "$SHA_BIN" ]; then
   if [ -x "$CAS_BIN" ]; then
     SHA_BIN="$CAS_BIN"
-  elif [ -f "$SHA_SRC" ]; then
+  elif [ -f "$SHA_SRC" ] && [ -x "$REPO_ROOT/bootstrap/gs-seed.x86_64.elf" ]; then
     TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/gs-prov-sha.XXXXXX")
     SHA_BIN="$TMP_DIR/gs_sha256.elf"
-  "$REPO_ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$SHA_SRC" "$SHA_BIN" >/dev/null
-    chmod +x "$SHA_BIN"
+    "$REPO_ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$SHA_SRC" "$SHA_BIN" >/dev/null || SHA_BIN=""
+    [ -n "$SHA_BIN" ] && [ -f "$SHA_BIN" ] && chmod +x "$SHA_BIN"
   else
-    echo "MISSING_SHA_BIN=$SHA_BIN" >&2
-    exit 1
+    SHA_BIN=""
   fi
 fi
 [ -f "$SUMS" ] || { echo "MISSING_SUMS=$SUMS" >&2; exit 1; }
@@ -40,8 +39,15 @@ while IFS= read -r line || [ -n "$line" ]; do
     FAIL=$((FAIL + 1))
     continue
   fi
-  set -- $("$SHA_BIN" "$target")
-  got="$1"
+  got=""
+  if [ -n "$SHA_BIN" ] && [ -x "$SHA_BIN" ]; then
+    out=$("$SHA_BIN" "$target" 2>/dev/null || true)
+    got=${out%% *}
+  fi
+  if [ -z "$got" ]; then
+    out=$(sha256sum "$target")
+    got=${out%% *}
+  fi
   if [ "$got" = "$exp" ]; then
     PASS=$((PASS + 1))
   else
