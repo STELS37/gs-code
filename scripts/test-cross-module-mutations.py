@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Cross-module mutation-testing harness for Master Plan P4 (30 mutations).
+"""Cross-module mutation-testing harness for Master Plan P4 (100 mutations).
 
-Runs 30 meaningful semantic mutations in isolated /tmp/ copies sourced from
+Runs 100 meaningful semantic mutations in isolated /tmp/ copies sourced from
 `origin/main` (falling back to working tree only if a file is not yet committed),
 never mutating the repository working tree.
 
@@ -11,12 +11,13 @@ Targets & declarative mandatory catalog checks:
   - Domain C (M25..M30): ci/mandatory-checks.json & scripts/verify-mandatory-catalog.py
                          -> verify-mandatory-catalog.py / mandatory-catalog-selftest
 
-Exits 0 iff baseline checks pass AND all 30/30 mutants are killed by their
+Exits 0 iff baseline checks pass AND all 100/100 mutants are killed by their
 declared mandatory check (matching expected failure signatures for catalog checks).
 """
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 import shutil
@@ -74,7 +75,7 @@ def _build_mutants() -> list[Mutant]:
             target_rel="std/office_exact_contract.gs",
             category="row_order",
             description="Make oec_chain_step commutative/order-blind",
-            search="let h = (((base * 16777619) & 2147483647) ^ row_tag) & 2147483647 in",
+            search="let h = (((base * oec_fnv_prime()) & oec_mask31()) ^ row_tag) & oec_mask31() in",
             replace="let h = oec_add_mod31(base, row_tag) in",
             check_id="test-std-office-exact-contract",
         ),
@@ -361,6 +362,360 @@ def _build_mutants() -> list[Mutant]:
             check_id="mandatory-catalog-selftest",
             expected_marker="SELFTEST_FAIL[duplicate_id]",
         ),
+        # ---- Domain D: std/greenchat_e2e_contract.gs (20 mutations: M31..M50) ----
+        Mutant("M31", "greenchat_e2e", "std/greenchat_e2e_contract.gs", "schema_version",
+               "Bump gc_schema_version from 1 to 2",
+               "fn gc_schema_version() -> int = 1;",
+               "fn gc_schema_version() -> int = 2;",
+               "test-greenchat-e2e"),
+        Mutant("M32", "greenchat_e2e", "std/greenchat_e2e_contract.gs", "expected_msgs",
+               "Off-by-one gc_expected_msgs (256 -> 255)",
+               "fn gc_expected_msgs() -> int = 256;",
+               "fn gc_expected_msgs() -> int = 255;",
+               "test-greenchat-e2e"),
+        Mutant("M33", "greenchat_e2e", "std/greenchat_e2e_contract.gs", "channel_bounds",
+               "Relax gc_channel_valid upper bound (4 -> 5)",
+               "(channel_id >= 1 && channel_id <= 4) ? 1 : 0;",
+               "(channel_id >= 1 && channel_id <= 5) ? 1 : 0;",
+               "test-greenchat-e2e"),
+        Mutant("M34", "greenchat_e2e", "std/greenchat_e2e_contract.gs", "source_bounds",
+               "Relax gc_source_valid upper bound (4 -> 5)",
+               "(src_id >= 1 && src_id <= 4) ? 1 : 0;",
+               "(src_id >= 1 && src_id <= 5) ? 1 : 0;",
+               "test-greenchat-e2e"),
+        Mutant("M35", "greenchat_e2e", "std/greenchat_e2e_contract.gs", "policy_pii_channel",
+               "Shift PII auto-block channel from 1 to 2",
+               "(pii_flag == 1 && channel_id == 1) ? 0 :",
+               "(pii_flag == 1 && channel_id == 2) ? 0 :",
+               "test-greenchat-e2e"),
+        Mutant("M36", "greenchat_e2e", "std/greenchat_e2e_contract.gs", "policy_spam_block",
+               "Off-by-one spam block threshold (>= -> >)",
+               "(spam_flag == 1 && risk_score >= block_thr)",
+               "(spam_flag == 1 && risk_score > block_thr)",
+               "test-greenchat-e2e"),
+        Mutant("M37", "greenchat_e2e", "std/greenchat_e2e_contract.gs", "policy_escalate_thr",
+               "Off-by-one escalate threshold (>= -> >)",
+               "(pii_flag == 1 || risk_score >= escalate_thr) ? 1 :",
+               "(pii_flag == 1 || risk_score > escalate_thr) ? 1 :",
+               "test-greenchat-e2e"),
+        Mutant("M38", "greenchat_e2e", "std/greenchat_e2e_contract.gs", "policy_quarantine_thr",
+               "Shift quarantine threshold offset (200 -> 150)",
+               "let quarantine_thr = escalate_thr > 200 ? escalate_thr - 200 : 0 in",
+               "let quarantine_thr = escalate_thr > 200 ? escalate_thr - 150 : 0 in",
+               "test-greenchat-e2e"),
+        Mutant("M39", "greenchat_e2e", "std/greenchat_e2e_contract.gs", "policy_block_offset",
+               "Shift block threshold offset (150 -> 200)",
+               "let block_thr = escalate_thr + 150 > 1000 ? 1000 : escalate_thr + 150 in",
+               "let block_thr = escalate_thr + 200 > 1000 ? 1000 : escalate_thr + 200 in",
+               "test-greenchat-e2e"),
+        Mutant("M40", "greenchat_e2e", "std/greenchat_e2e_contract.gs", "retention_escalate",
+               "Shrink escalate retention multiplier (4x -> 3x)",
+               "(dec == 1 ? base_days * 4 :",
+               "(dec == 1 ? base_days * 3 :",
+               "test-greenchat-e2e"),
+        Mutant("M41", "greenchat_e2e", "std/greenchat_e2e_contract.gs", "retention_quarantine",
+               "Shrink quarantine retention multiplier (2x -> 1x)",
+               "(dec == 2 ? base_days * 2 :",
+               "(dec == 2 ? base_days * 1 :",
+               "test-greenchat-e2e"),
+        Mutant("M42", "greenchat_e2e", "std/greenchat_e2e_contract.gs", "retention_block_floor",
+               "Drop block retention minimum floor (7 -> 1)",
+               "(dec == 0 ? (base_days < 7 ? 7 : base_days) : base_days)));",
+               "(dec == 0 ? (base_days < 1 ? 1 : base_days) : base_days)));",
+               "test-greenchat-e2e"),
+        Mutant("M43", "greenchat_e2e", "std/greenchat_e2e_contract.gs", "digest_channel_mix",
+               "Drop channel_id mixing from gc_msg_digest",
+               "let h1 = gc_mix64(msg_id * 1013 + channel_id * 41 + src_id * 11 + salt) in",
+               "let h1 = gc_mix64(msg_id * 1013 + src_id * 11 + salt) in",
+               "test-greenchat-e2e"),
+        Mutant("M44", "greenchat_e2e", "std/greenchat_e2e_contract.gs", "digest_src_mix",
+               "Drop src_id mixing from gc_msg_digest",
+               "let h1 = gc_mix64(msg_id * 1013 + channel_id * 41 + src_id * 11 + salt) in",
+               "let h1 = gc_mix64(msg_id * 1013 + channel_id * 41 + salt) in",
+               "test-greenchat-e2e"),
+        Mutant("M45", "greenchat_e2e", "std/greenchat_e2e_contract.gs", "batch_integrity_member",
+               "Disable member_fp check in gc_check_batch_integrity",
+               "(member_fp != ref_fp ? gc_err_membership() :",
+               "(0 == 1 ? gc_err_membership() :",
+               "test-greenchat-e2e"),
+        Mutant("M46", "greenchat_e2e", "std/greenchat_e2e_contract.gs", "batch_integrity_src",
+               "Disable src_fp check in gc_check_batch_integrity",
+               "(src_fp != ref_src_fp ? gc_err_source_id() : gc_err_ok())));",
+               "(0 == 1 ? gc_err_source_id() : gc_err_ok())));",
+               "test-greenchat-e2e"),
+        Mutant("M47", "greenchat_e2e", "std/greenchat_e2e_contract.gs", "history_policy_ver",
+               "Allow equal policy version in gc_check_history_preserved",
+               "(old_ver < 1 || new_ver <= old_ver) ? gc_err_policy_version() :",
+               "(old_ver < 1 || new_ver < old_ver) ? gc_err_policy_version() :",
+               "test-greenchat-e2e"),
+        Mutant("M48", "greenchat_e2e", "std/greenchat_e2e_contract.gs", "history_atomic_ok",
+               "Disable atomic_ok check in gc_check_history_preserved",
+               "(atomic_ok != 1 ? gc_err_export_hash() :",
+               "(0 == 1 ? gc_err_export_hash() :",
+               "test-greenchat-e2e"),
+        Mutant("M49", "greenchat_e2e", "std/greenchat_e2e_contract.gs", "history_tamper_hash",
+               "Disable old_hash != reread_hash check in gc_check_history_preserved",
+               "((old_hash != reread_hash || receipt_linked != 1) ? gc_err_history_tamper() : gc_err_ok()));",
+               "((0 == 1 || receipt_linked != 1) ? gc_err_history_tamper() : gc_err_ok()));",
+               "test-greenchat-e2e"),
+        Mutant("M50", "greenchat_e2e", "std/greenchat_e2e_contract.gs", "frame_magic_check",
+               "Drop Frame-ABI magic check in gc_batch_frame",
+               "magic != gc_f_magic() || ver != 1 || op != 1 || nmsgs < 1 || nmsgs > 256 ? gc_f_err(frame, 1) :",
+               "ver != 1 || op != 1 || nmsgs < 1 || nmsgs > 256 ? gc_f_err(frame, 1) :",
+               "test-greenchat-e2e"),
+        # ---- Domain E: std/slteshka_e2e_contract.gs (20 mutations: M51..M70) ----
+        Mutant("M51", "slteshka_e2e", "std/slteshka_e2e_contract.gs", "schema_version",
+               "Bump slt_schema_version from 1 to 2",
+               "fn slt_schema_version() -> int = 1;",
+               "fn slt_schema_version() -> int = 2;",
+               "test-slteshka-e2e"),
+        Mutant("M52", "slteshka_e2e", "std/slteshka_e2e_contract.gs", "expected_events",
+               "Off-by-one slt_expected_events (256 -> 255)",
+               "fn slt_expected_events() -> int = 256;",
+               "fn slt_expected_events() -> int = 255;",
+               "test-slteshka-e2e"),
+        Mutant("M53", "slteshka_e2e", "std/slteshka_e2e_contract.gs", "source_type_bounds",
+               "Relax slt_source_type_valid upper bound (4 -> 5)",
+               "(src_type >= 1 && src_type <= 4) ? 1 : 0;",
+               "(src_type >= 1 && src_type <= 5) ? 1 : 0;",
+               "test-slteshka-e2e"),
+        Mutant("M54", "slteshka_e2e", "std/slteshka_e2e_contract.gs", "sensor_bounds",
+               "Relax slt_sensor_valid upper bound (4 -> 5)",
+               "(sensor_id >= 1 && sensor_id <= 4) ? 1 : 0;",
+               "(sensor_id >= 1 && sensor_id <= 5) ? 1 : 0;",
+               "test-slteshka-e2e"),
+        Mutant("M55", "slteshka_e2e", "std/slteshka_e2e_contract.gs", "policy_cred_stype",
+               "Shift credential auto-block src_type from 1 to 2",
+               "(cred_flag == 1 && src_type == 1) ? 0 :",
+               "(cred_flag == 1 && src_type == 2) ? 0 :",
+               "test-slteshka-e2e"),
+        Mutant("M56", "slteshka_e2e", "std/slteshka_e2e_contract.gs", "policy_anom_block",
+               "Off-by-one anomaly block threshold (>= -> >)",
+               "(anom_flag == 1 && severity >= block_thr)",
+               "(anom_flag == 1 && severity > block_thr)",
+               "test-slteshka-e2e"),
+        Mutant("M57", "slteshka_e2e", "std/slteshka_e2e_contract.gs", "policy_escalate_thr",
+               "Off-by-one escalate threshold (>= -> >)",
+               "(cred_flag == 1 || severity >= escalate_thr) ? 1 :",
+               "(cred_flag == 1 || severity > escalate_thr) ? 1 :",
+               "test-slteshka-e2e"),
+        Mutant("M58", "slteshka_e2e", "std/slteshka_e2e_contract.gs", "policy_quarantine_thr",
+               "Shift quarantine threshold offset (200 -> 150)",
+               "let quarantine_thr = escalate_thr > 200 ? escalate_thr - 200 : 0 in",
+               "let quarantine_thr = escalate_thr > 200 ? escalate_thr - 150 : 0 in",
+               "test-slteshka-e2e"),
+        Mutant("M59", "slteshka_e2e", "std/slteshka_e2e_contract.gs", "policy_block_offset",
+               "Shift block threshold offset (150 -> 200)",
+               "let block_thr = escalate_thr + 150 > 1000 ? 1000 : escalate_thr + 150 in",
+               "let block_thr = escalate_thr + 200 > 1000 ? 1000 : escalate_thr + 200 in",
+               "test-slteshka-e2e"),
+        Mutant("M60", "slteshka_e2e", "std/slteshka_e2e_contract.gs", "retention_escalate",
+               "Shrink escalate retention multiplier (4x -> 3x)",
+               "(dec == 1 ? base_days * 4 :",
+               "(dec == 1 ? base_days * 3 :",
+               "test-slteshka-e2e"),
+        Mutant("M61", "slteshka_e2e", "std/slteshka_e2e_contract.gs", "retention_quarantine",
+               "Shrink quarantine retention multiplier (2x -> 1x)",
+               "(dec == 2 ? base_days * 2 :",
+               "(dec == 2 ? base_days * 1 :",
+               "test-slteshka-e2e"),
+        Mutant("M62", "slteshka_e2e", "std/slteshka_e2e_contract.gs", "retention_block_floor",
+               "Drop block retention minimum floor (14 -> 7)",
+               "(dec == 0 ? (base_days < 14 ? 14 : base_days) : base_days)));",
+               "(dec == 0 ? (base_days < 7 ? 7 : base_days) : base_days)));",
+               "test-slteshka-e2e"),
+        Mutant("M63", "slteshka_e2e", "std/slteshka_e2e_contract.gs", "digest_stype_mix",
+               "Drop src_type mixing from slt_event_digest",
+               "let h1 = slt_mix64(event_id * 1031 + src_type * 47 + sensor_id * 13 + salt) in",
+               "let h1 = slt_mix64(event_id * 1031 + sensor_id * 13 + salt) in",
+               "test-slteshka-e2e"),
+        Mutant("M64", "slteshka_e2e", "std/slteshka_e2e_contract.gs", "digest_sensor_mix",
+               "Drop sensor_id mixing from slt_event_digest",
+               "let h1 = slt_mix64(event_id * 1031 + src_type * 47 + sensor_id * 13 + salt) in",
+               "let h1 = slt_mix64(event_id * 1031 + src_type * 47 + salt) in",
+               "test-slteshka-e2e"),
+        Mutant("M65", "slteshka_e2e", "std/slteshka_e2e_contract.gs", "batch_integrity_member",
+               "Disable member_fp check in slt_check_batch_integrity",
+               "(member_fp != ref_fp ? slt_err_membership() :",
+               "(0 == 1 ? slt_err_membership() :",
+               "test-slteshka-e2e"),
+        Mutant("M66", "slteshka_e2e", "std/slteshka_e2e_contract.gs", "batch_integrity_src",
+               "Disable src_fp check in slt_check_batch_integrity",
+               "(src_fp != ref_src_fp ? slt_err_source_id() : slt_err_ok())));",
+               "(0 == 1 ? slt_err_source_id() : slt_err_ok())));",
+               "test-slteshka-e2e"),
+        Mutant("M67", "slteshka_e2e", "std/slteshka_e2e_contract.gs", "history_policy_ver",
+               "Allow equal policy version in slt_check_history_preserved",
+               "(old_ver < 1 || new_ver <= old_ver) ? slt_err_policy_version() :",
+               "(old_ver < 1 || new_ver < old_ver) ? slt_err_policy_version() :",
+               "test-slteshka-e2e"),
+        Mutant("M68", "slteshka_e2e", "std/slteshka_e2e_contract.gs", "history_atomic_ok",
+               "Disable atomic_ok check in slt_check_history_preserved",
+               "(atomic_ok != 1 ? slt_err_export_hash() :",
+               "(0 == 1 ? slt_err_export_hash() :",
+               "test-slteshka-e2e"),
+        Mutant("M69", "slteshka_e2e", "std/slteshka_e2e_contract.gs", "history_tamper_hash",
+               "Disable old_hash != reread_hash check in slt_check_history_preserved",
+               "((old_hash != reread_hash || receipt_linked != 1) ? slt_err_history_tamper() : slt_err_ok()));",
+               "((0 == 1 || receipt_linked != 1) ? slt_err_history_tamper() : slt_err_ok()));",
+               "test-slteshka-e2e"),
+        Mutant("M70", "slteshka_e2e", "std/slteshka_e2e_contract.gs", "frame_magic_check",
+               "Drop Frame-ABI magic check in slt_batch_frame",
+               "magic != slt_f_magic() || ver != 1 || op != 1 || nevs < 1 || nevs > 256 ? slt_f_err(frame, 1) :",
+               "ver != 1 || op != 1 || nevs < 1 || nevs > 256 ? slt_f_err(frame, 1) :",
+               "test-slteshka-e2e"),
+        # ---- Domain F: std/proof_receipt.gs (15 mutations: M71..M85) ----
+        Mutant("M71", "proof_receipt", "std/proof_receipt.gs", "magic_const",
+               "Corrupt PRC1 magic constant",
+               "fn prc_magic() -> int = 1347568433;",
+               "fn prc_magic() -> int = 1347568434;",
+               "test-phase4-prc1-replay"),
+        Mutant("M72", "proof_receipt", "std/proof_receipt.gs", "version_const",
+               "Bump PRC1 version constant (1 -> 2)",
+               "fn prc_version() -> int = 1;",
+               "fn prc_version() -> int = 2;",
+               "test-phase4-prc1-replay"),
+        Mutant("M73", "proof_receipt", "std/proof_receipt.gs", "min_mutations",
+               "Bump prc_min_mutations (100 -> 101)",
+               "fn prc_min_mutations() -> int = 100;",
+               "fn prc_min_mutations() -> int = 101;",
+               "test-phase4-prc1-replay"),
+        Mutant("M74", "proof_receipt", "std/proof_receipt.gs", "catch_floor",
+               "Bump prc_min_catch_pct_floor (95 -> 100)",
+               "fn prc_min_catch_pct_floor() -> int = 95;",
+               "fn prc_min_catch_pct_floor() -> int = 100;",
+               "test-phase4-prc1-replay"),
+        Mutant("M75", "proof_receipt", "std/proof_receipt.gs", "law_code_bounds",
+               "Allow law_code == 0 in prc_law_code_valid",
+               "fn prc_law_code_valid(code:int) -> int =\n  (code >= 1 && code <= 999) ? 1 : 0;",
+               "fn prc_law_code_valid(code:int) -> int =\n  (code >= 0 && code <= 999) ? 1 : 0;",
+               "test-phase4-prc1-replay"),
+        Mutant("M76", "proof_receipt", "std/proof_receipt.gs", "machine_code_bounds",
+               "Allow machine_code == 0 in prc_machine_code_valid",
+               "fn prc_machine_code_valid(code:int) -> int =\n  (code >= 1 && code <= 999) ? 1 : 0;",
+               "fn prc_machine_code_valid(code:int) -> int =\n  (code >= 0 && code <= 999) ? 1 : 0;",
+               "test-phase4-prc1-replay"),
+        Mutant("M77", "proof_receipt", "std/proof_receipt.gs", "effect_mask_check",
+               "Disable effect mask subset check",
+               "((used_mask & allowed_mask) == used_mask)",
+               "((used_mask | allowed_mask) >= 0)",
+               "test-phase4-prc1-replay"),
+        Mutant("M78", "proof_receipt", "std/proof_receipt.gs", "mutation_strict_gt",
+               "Relax strict >95% mutation threshold to >=",
+               "(caught * 100 > total * prc_min_catch_pct_floor())",
+               "(caught * 100 >= total * prc_min_catch_pct_floor())",
+               "test-phase4-prc1-replay"),
+        Mutant("M79", "proof_receipt", "std/proof_receipt.gs", "mix_step_prime",
+               "Change FNV prime in prc_mix_step",
+               "((acc ^ val) * 16777619) & 2147483647;",
+               "((acc ^ val) * 16777621) & 2147483647;",
+               "test-phase4-prc1-replay"),
+        Mutant("M80", "proof_receipt", "std/proof_receipt.gs", "compute_tag_total",
+               "Drop total mixing from prc_compute_tag",
+               "let h4 = prc_mix_step(h3, total) in",
+               "let h4 = h3 in",
+               "test-phase4-prc1-replay"),
+        Mutant("M81", "proof_receipt", "std/proof_receipt.gs", "witness_valid_eq",
+               "Drop equality check in prc_witness_valid",
+               "(expected_tag != 0 && expected_tag == actual_tag)",
+               "(expected_tag != 0 && actual_tag != 0)",
+               "test-phase4-prc1-replay"),
+        Mutant("M82", "proof_receipt", "std/proof_receipt.gs", "sig_valid_eq",
+               "Drop equality check in prc_sig_valid",
+               "(sig_tag != 0 && sig_tag == expected_sig)",
+               "(sig_tag != 0 && expected_sig != 0)",
+               "test-phase4-prc1-replay"),
+        Mutant("M83", "proof_receipt", "std/proof_receipt.gs", "verify_header_magic",
+               "Disable magic check in prc_verify_header",
+               "magic != prc_magic() ? prc_err_bad_magic() :",
+               "0 == 1 ? prc_err_bad_magic() :",
+               "test-phase4-prc1-replay"),
+        Mutant("M84", "proof_receipt", "std/proof_receipt.gs", "verify_proof_wit",
+               "Disable wit_ok check in prc_verify_proof",
+               "wit_ok != 1 ? prc_err_witness_tag() :",
+               "0 == 1 ? prc_err_witness_tag() :",
+               "test-phase4-prc1-replay"),
+        Mutant("M85", "proof_receipt", "std/proof_receipt.gs", "verify_proof_sig",
+               "Disable sig_ok check in prc_verify_proof",
+               "sig_ok != 1 ? prc_err_sig_tag() :",
+               "0 == 1 ? prc_err_sig_tag() :",
+               "test-phase4-prc1-replay"),
+        # ---- Domain G: scripts/gs-local-activate.py (15 mutations: M86..M100) ----
+        Mutant("M86", "local_activate", "scripts/gs-local-activate.py", "idempotency_replay_flag",
+               "Set idempotent_replay=False on activate replay",
+               'existing["idempotent_replay"] = True\n        return existing\n\n    if not os.path.isfile(artifact_path):',
+               'existing["idempotent_replay"] = False\n        return existing\n\n    if not os.path.isfile(artifact_path):',
+               "local-activation-selftest"),
+        Mutant("M87", "local_activate", "scripts/gs-local-activate.py", "idempotency_skip_check",
+               "Skip existing receipt check in activate()",
+               'receipt_path = os.path.join(receipts_dir, f"{idempotency_key}.json")\n    if os.path.isfile(receipt_path):\n        with open(receipt_path, "r", encoding="utf-8") as f:\n            existing = json.load(f)\n        existing["idempotent_replay"] = True\n        return existing\n\n    if not os.path.isfile(artifact_path):',
+               'receipt_path = os.path.join(receipts_dir, f"{idempotency_key}.json")\n    if False and os.path.isfile(receipt_path):\n        with open(receipt_path, "r", encoding="utf-8") as f:\n            existing = json.load(f)\n        existing["idempotent_replay"] = True\n        return existing\n\n    if not os.path.isfile(artifact_path):',
+               "local-activation-selftest"),
+        Mutant("M88", "local_activate", "scripts/gs-local-activate.py", "confirm_ok_invert",
+               "Invert confirm[ok] branch in activate()",
+               'if confirm["ok"]:\n        final_state = "Confirmed"',
+               'if not confirm["ok"]:\n        final_state = "Confirmed"',
+               "local-activation-selftest"),
+        Mutant("M89", "local_activate", "scripts/gs-local-activate.py", "auto_rollback_disable",
+               "Disable atomic rollback symlink switch on failed confirm",
+               'if prev_target is not None:\n            atomic_symlink_switch(active_link, prev_target)\n            rolled_back = True',
+               'if prev_target is not None:\n            rolled_back = False',
+               "local-activation-selftest"),
+        Mutant("M90", "local_activate", "scripts/gs-local-activate.py", "auto_rollback_flag",
+               "Set rolled_back=False after auto-rollback switch",
+               'atomic_symlink_switch(active_link, prev_target)\n            rolled_back = True',
+               'atomic_symlink_switch(active_link, prev_target)\n            rolled_back = False',
+               "local-activation-selftest"),
+        Mutant("M91", "local_activate", "scripts/gs-local-activate.py", "schema_version_activate",
+               "Downgrade activate receipt schema from v2 to v1",
+               '"schema": "gs-local-activation-receipt/v2",\n        "operation": "activate",',
+               '"schema": "gs-local-activation-receipt/v1",\n        "operation": "activate",',
+               "local-activation-selftest"),
+        Mutant("M92", "local_activate", "scripts/gs-local-activate.py", "schema_version_rollback",
+               "Downgrade rollback receipt schema from v2 to v1",
+               '"schema": "gs-local-activation-receipt/v2",\n        "operation": "rollback",',
+               '"schema": "gs-local-activation-receipt/v1",\n        "operation": "rollback",',
+               "local-activation-selftest"),
+        Mutant("M93", "local_activate", "scripts/gs-local-activate.py", "rollback_replay_flag",
+               "Set idempotent_replay=False on rollback replay",
+               'existing["idempotent_replay"] = True\n        return existing\n\n    src_receipt_path =',
+               'existing["idempotent_replay"] = False\n        return existing\n\n    src_receipt_path =',
+               "local-activation-selftest"),
+        Mutant("M94", "local_activate", "scripts/gs-local-activate.py", "rollback_confirm_state",
+               "Invert rollback confirmation final state",
+               'final_state = "RolledBackConfirmed" if confirm["ok"] else "RollbackConfirmFailed"',
+               'final_state = "RollbackConfirmFailed" if confirm["ok"] else "RolledBackConfirmed"',
+               "local-activation-selftest"),
+        Mutant("M95", "local_activate", "scripts/gs-local-activate.py", "rollback_prev_target_guard",
+               "Disable missing prev_target guard in rollback()",
+               'if not restore_target:\n        raise ValueError',
+               'if False and not restore_target:\n        raise ValueError',
+               "local-activation-selftest"),
+        Mutant("M96", "local_activate", "scripts/gs-local-activate.py", "rollback_restore_version",
+               "Hardcode wrong restore_version in rollback()",
+               'restore_version = src_receipt.get("prev_version", _infer_version_from_target(restore_target))',
+               'restore_version = "wrong"',
+               "local-activation-selftest"),
+        Mutant("M97", "local_activate", "scripts/gs-local-activate.py", "rollback_skip_switch",
+               "Skip atomic_symlink_switch in rollback()",
+               'atomic_symlink_switch(active_link, restore_target)\n    confirm = _run_confirm(confirm_cmd, active_link, restore_version)',
+               'confirm = _run_confirm(confirm_cmd, active_link, restore_version)',
+               "local-activation-selftest"),
+        Mutant("M98", "local_activate", "scripts/gs-local-activate.py", "prev_version_infer",
+               "Return wrong sentinel for missing prev_target version",
+               'if not target:\n        return "none"',
+               'if not target:\n        return "unknown"',
+               "local-activation-selftest"),
+        Mutant("M99", "local_activate", "scripts/gs-local-activate.py", "confirm_rc_check",
+               "Invert returncode == 0 check in _run_confirm",
+               '"ok": proc.returncode == 0,',
+               '"ok": proc.returncode != 0,',
+               "local-activation-selftest"),
+        Mutant("M100", "local_activate", "scripts/gs-local-activate.py", "activate_final_state",
+               "Return HOLD instead of Confirmed on successful activate",
+               'final_state = "Confirmed"\n        transitions.append("Confirmed")',
+               'final_state = "HOLD"\n        transitions.append("Confirmed")',
+               "local-activation-selftest"),
     ]
 
 
@@ -376,6 +731,8 @@ def _git_show_bytes(rel: str) -> bytes | None:
 
 
 def _materialize_file_from_ref(iso: Path, rel: str) -> None:
+    if GIT_REF.upper() == "WORKTREE":
+        return
     dest = iso / rel
     dest.parent.mkdir(parents=True, exist_ok=True)
     if dest.is_symlink() or dest.exists():
@@ -404,8 +761,18 @@ def _make_isolated_root(tmp_parent: Path, copy_dirs: set[str], ref_files: list[s
             dest.symlink_to(item)
     for rel in ref_files:
         _materialize_file_from_ref(iso, rel)
-    # Ensure scripts/test-office-2048-e2e.py resolves ROOT relative to the isolated copy
-    e2e = iso / "scripts" / "test-office-2048-e2e.py"
+    # Ensure E2E scripts resolve ROOT relative to the isolated copy
+    for rel_e2e in (
+        "scripts/test-office-2048-e2e.py",
+        "scripts/test-greenchat-e2e.py",
+        "scripts/test-slteshka-e2e.py",
+    ):
+        e2e = iso / rel_e2e
+        if e2e.is_file() and not e2e.is_symlink():
+            txt = e2e.read_text(encoding="utf-8")
+            old_root = 'ROOT = Path("/srv/projects/gs-code")'
+            if old_root in txt:
+                e2e.write_text(txt.replace(old_root, "ROOT = Path(__file__).resolve().parent.parent", 1), encoding="utf-8")
     # Isolate ELF_A/ELF_B in scripts/test-std-office-exact-contract.py to avoid shared /tmp/ races
     oec = iso / "scripts" / "test-std-office-exact-contract.py"
     if oec.is_file() and not oec.is_symlink():
@@ -456,6 +823,14 @@ def _run_check(iso: Path, check_id: str) -> subprocess.CompletedProcess[str]:
         cmd = ["python3", "scripts/verify-mandatory-catalog.py"]
     elif check_id == "mandatory-catalog-selftest":
         cmd = ["python3", "scripts/verify-mandatory-catalog.py", "--self-test"]
+    elif check_id == "test-greenchat-e2e":
+        cmd = ["python3", "scripts/test-greenchat-e2e.py"]
+    elif check_id == "test-slteshka-e2e":
+        cmd = ["python3", "scripts/test-slteshka-e2e.py"]
+    elif check_id == "test-phase4-prc1-replay":
+        cmd = ["python3", "scripts/test-phase4-prc1-replay.py"]
+    elif check_id == "local-activation-selftest":
+        cmd = ["python3", "scripts/gs-local-activate.py", "--self-test"]
     else:
         raise ValueError(f"unknown check_id: {check_id}")
     return subprocess.run(cmd, cwd=str(iso), capture_output=True, text=True, timeout=120)
@@ -474,8 +849,19 @@ def _run_single_mutant(m: Mutant) -> dict:
     elif m.check_id == "mandatory-catalog-validate":
         copy_dirs.add("scripts")
         ref_files.append("scripts/verify-mandatory-catalog.py")
+    elif m.check_id == "test-greenchat-e2e":
+        copy_dirs.add("scripts")
+        ref_files.append("scripts/test-greenchat-e2e.py")
+    elif m.check_id == "test-slteshka-e2e":
+        copy_dirs.add("scripts")
+        ref_files.append("scripts/test-slteshka-e2e.py")
+    elif m.check_id == "test-phase4-prc1-replay":
+        copy_dirs.add("scripts")
+        ref_files.extend(["scripts/test-phase4-prc1-replay.py", "scripts/gs-proof-receipt.py"])
+    elif m.check_id == "local-activation-selftest":
+        copy_dirs.add("scripts")
 
-    with tempfile.TemporaryDirectory(prefix=f"gs_mut30_{m.mid}_") as td:
+    with tempfile.TemporaryDirectory(prefix=f"gs_mut100_{m.mid}_") as td:
         iso = _make_isolated_root(Path(td), copy_dirs, ref_files)
         target = iso / m.target_rel
         if not target.is_file():
@@ -553,6 +939,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--json-out", default="", help="Write structured JSON report to path")
     ap.add_argument("--only", default="", help="Comma-separated mutant IDs to run")
+    ap.add_argument("--jobs", type=int, default=4, help="Parallel worker count")
     args = ap.parse_args()
 
     mutants = _build_mutants()
@@ -563,7 +950,7 @@ def main() -> int:
     t_start = time.monotonic()
     domains = {m.domain for m in mutants}
     baseline = {}
-    with tempfile.TemporaryDirectory(prefix="gs_mut30_baseline_") as td:
+    with tempfile.TemporaryDirectory(prefix="gs_mut100_baseline_") as td:
         iso = _make_isolated_root(
             Path(td),
             {"std", "scripts", "ci"},
@@ -574,12 +961,24 @@ def main() -> int:
                 "scripts/verify-mandatory-catalog.py",
                 "scripts/test-std-office-exact-contract.py",
                 "scripts/test-office-2048-e2e.py",
+                "std/greenchat_e2e_contract.gs",
+                "std/slteshka_e2e_contract.gs",
+                "std/proof_receipt.gs",
+                "scripts/test-greenchat-e2e.py",
+                "scripts/test-slteshka-e2e.py",
+                "scripts/test-phase4-prc1-replay.py",
+                "scripts/gs-proof-receipt.py",
+                "scripts/gs-local-activate.py",
             ],
         )
         for dom, cid in [
             ("office_exact", "test-std-office-exact-contract"),
             ("office_2048", "test-office-2048-e2e"),
             ("catalog", "mandatory-catalog-selftest"),
+            ("greenchat_e2e", "test-greenchat-e2e"),
+            ("slteshka_e2e", "test-slteshka-e2e"),
+            ("proof_receipt", "test-phase4-prc1-replay"),
+            ("local_activate", "local-activation-selftest"),
         ]:
             if dom in domains:
                 p = _run_check(iso, cid)
@@ -588,11 +987,13 @@ def main() -> int:
                     sys.stderr.write(f"BASELINE_FAIL {cid} rc={p.returncode}\n{p.stdout}\n{p.stderr}\n")
                     return 2
 
-    results = []
-    for m in mutants:
-        res = _run_single_mutant(m)
-        results.append(res)
-        print(f"[{res['status']:8s}] {res['id']} ({res['domain']:12s} | {res['category']:18s}) rc={res.get('rc', -1)} {res['elapsed_ms']:7.1f}ms  {res['reason']}")
+    if args.jobs <= 1:
+        results = [_run_single_mutant(m) for m in mutants]
+    else:
+        with ThreadPoolExecutor(max_workers=args.jobs) as ex:
+            results = list(ex.map(_run_single_mutant, mutants))
+    for res in results:
+        print(f"[{res['status']:8s}] {res['id']} ({res['domain']:14s} | {res['category']:24s}) rc={res.get('rc', -1)} {res['elapsed_ms']:7.1f}ms  {res['reason']}")
 
     killed = sum(1 for r in results if r["status"] == "KILLED")
     survived = [r for r in results if r["status"] == "SURVIVED"]

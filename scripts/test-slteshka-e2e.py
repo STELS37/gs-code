@@ -32,7 +32,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path("/srv/projects/gs-code")
 CONTRACT_GS = ROOT / "std" / "slteshka_e2e_contract.gs"
 COMPILER = ROOT / "scripts" / "gs-selfhost-compile.sh"
 MORATORIUM = ROOT / "scripts" / "check-phase0-moratorium.sh"
@@ -271,7 +271,12 @@ def run_single(run_id: int) -> dict[str, Any]:
 
         events = generate_events()
         input_sha = sha256_bytes(json.dumps(events, sort_keys=True, separators=(",", ":")).encode())
+        assert call_elf(elf_s1, 0) == 1
         assert call_elf(elf_s1, 1) == NUM_EVENTS
+        assert call_elf(elf_s1, 2, 5) == 0 and call_elf(elf_s1, 3, 5) == 0
+        assert call_elf(elf_s1, 4, 0, 5) == 14
+        assert call_elf(elf_s1, 5, 830, 2, 680, 0, 1) == 0
+        assert call_elf(elf_s1, 10, 2, 2, 100, 100, 1) == 6
 
         # Policy v1 single-call Frame-ABI batch (under env={})
         ref_v1 = ref_eval(events, POLICIES[1])

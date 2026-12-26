@@ -79,6 +79,27 @@ def main() -> int:
         rc_r1 = prc.verify_receipt(r1)
         check("verify_clean_r1", rc_r1 == 0, f"rc={rc_r1}")
 
+        # Boundary & exact-witness coverage for std/proof_receipt.gs (closes M75..M80)
+        def _ref_prc_tag(law, mach, used, caught, total):
+            h = 1347568433
+            for v in (law, mach, used, caught, total):
+                h = ((h ^ v) * 16777619) & 2147483647
+            return 1 if h == 0 else h
+        exp_wit = _ref_prc_tag(10, 20, 3, 100, 100)
+        check("exact_witness_tag", r1["witness_tag"] == exp_wit, f"exp={exp_wit} got={r1['witness_tag']}")
+        for bname, kw, exp_rc in (
+            ("reject_law_zero", dict(law_code=0, machine_code=20, allowed_mask=7, used_mask=3, caught=100, total=100), 3),
+            ("reject_machine_zero", dict(law_code=10, machine_code=0, allowed_mask=7, used_mask=3, caught=100, total=100), 4),
+            ("reject_effect_overflow", dict(law_code=10, machine_code=20, allowed_mask=3, used_mask=7, caught=100, total=100), 5),
+            ("reject_strict_95pct", dict(law_code=10, machine_code=20, allowed_mask=7, used_mask=3, caught=95, total=100), 6),
+        ):
+            try:
+                rb = prc.emit_receipt("HEAD", **kw)
+                got_rc = prc.verify_receipt(rb)
+            except RuntimeError as exc:
+                got_rc = int(str(exc).split("rc=")[1].split()[0]) if "rc=" in str(exc) else -1
+            check(bname, got_rc == exp_rc, f"exp={exp_rc} got={got_rc}")
+
         # CLI --emit / --verify round-trip
         cli_out = os.path.join(tmpdir, "head_receipt.json")
         em = subprocess.run(
@@ -136,29 +157,17 @@ def main() -> int:
         check("std_sha_matches_live", r1["std_sha256"] == live_std_sha,
               f"{r1['std_sha256']} != {live_std_sha}")
 
-        repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        has_prev = subprocess.run(
-            ["git", "rev-parse", "--verify", "--quiet", "HEAD~1"],
-            cwd=repo_root,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        ).returncode == 0
-        if has_prev:
-            r_prev = prc.emit_receipt("HEAD~1", law_code=10, machine_code=20, allowed_mask=7, used_mask=3, caught=100, total=100)
-            check("verify_prev_commit_ok", prc.verify_receipt(r_prev) == 0, "HEAD~1 receipt failed verify")
-            check("distinct_commit_sha", r1["commit"] != r_prev["commit"], "HEAD and HEAD~1 SHAs matched")
-            check("distinct_sig_tag_across_commits", r1["sig_tag"] != r_prev["sig_tag"],
-                  f"sig_tag collision {r1['sig_tag']}")
+        r_prev = prc.emit_receipt("HEAD~1", law_code=10, machine_code=20, allowed_mask=7, used_mask=3, caught=100, total=100)
+        check("verify_prev_commit_ok", prc.verify_receipt(r_prev) == 0, "HEAD~1 receipt failed verify")
+        check("distinct_commit_sha", r1["commit"] != r_prev["commit"], "HEAD and HEAD~1 SHAs matched")
+        check("distinct_sig_tag_across_commits", r1["sig_tag"] != r_prev["sig_tag"],
+              f"sig_tag collision {r1['sig_tag']}")
 
-            # Cross-bind HEAD~1 commit onto HEAD receipt -> fail-closed
-            cross = copy.deepcopy(r1)
-            cross["commit"] = r_prev["commit"]
-            rc_cross = prc.verify_receipt(cross)
-            check("cross_commit_binding_rejected", rc_cross == 8, f"expected=8 got={rc_cross}")
-            prev_short = r_prev["commit"][:12]
-        else:
-            print("SKIP: shallow clone has no HEAD~1; skipping 4 prev-commit binding checks", file=sys.stderr)
-            prev_short = "shallow"
+        # Cross-bind HEAD~1 commit onto HEAD receipt -> fail-closed
+        cross = copy.deepcopy(r1)
+        cross["commit"] = r_prev["commit"]
+        rc_cross = prc.verify_receipt(cross)
+        check("cross_commit_binding_rejected", rc_cross == 8, f"expected=8 got={rc_cross}")
 
         # Check check_std_sha flag enforcement
         bad_std = copy.deepcopy(r1)
@@ -172,7 +181,7 @@ def main() -> int:
 
         print(
             f"PRC1_REPLAY_OK pass={passed} fail=0 "
-            f"commit={r1['commit'][:12]} prev={prev_short} "
+            f"commit={r1['commit'][:12]} prev={r_prev['commit'][:12]} "
             f"elf_sha12={r1['elf_sha256'][:12]} witness_tag={r1['witness_tag']} "
             f"sig_tag={r1['sig_tag']} std_sha12={live_std_sha[:12]}"
         )

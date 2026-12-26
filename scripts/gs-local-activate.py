@@ -260,8 +260,15 @@ def run_self_test():
             state, "gs-code", art_v1, "v1", "git:test-v1", "sha256:proof1",
             "idem-v1", ["sh", "{ACTIVE}"], link_path=link,
         )
+        assert r1["schema"] == "gs-local-activation-receipt/v2", r1
         assert r1["state"] == "Confirmed" and r1["prev_version"] == "none", r1
         assert os.readlink(link) == r1["artifact"]["path"]
+        # Rollback on initial receipt with no prev_target must fail closed (closes M95)
+        try:
+            rollback(state, "gs-code", "idem-v1", "idem-rb-bad", ["sh", "{ACTIVE}"], link_path=link)
+            raise AssertionError("rollback without prev_target should have raised ValueError")
+        except ValueError:
+            pass
 
         r2 = activate(
             state, "gs-code", art_v2, "v2", "git:test-v2", "sha256:proof2",
@@ -283,6 +290,7 @@ def run_self_test():
             ["sh", "-c", 'test "$(sh "$1")" = "v1"', "_", "{ACTIVE}"],
             link_path=link,
         )
+        assert rb1["schema"] == "gs-local-activation-receipt/v2", rb1
         assert rb1["state"] == "RolledBackConfirmed" and rb1["new_version"] == "v1", rb1
         assert os.readlink(link) == r1["artifact"]["path"]
 
