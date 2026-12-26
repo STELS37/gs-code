@@ -280,6 +280,10 @@ gh_ub(p, 19) == 115 && gh_ub(p, 22) == 110) ? 50 :
 (l >= 21 && gh_ub(p, 0) == 47 && gh_ub(p, 1) == 116 && gh_ub(p, 2) == 114 && gh_ub(p, 3) == 97 && gh_ub(p, 4) == 110 && gh_ub(p, 5) == 115 && gh_ub(p, 6) == 112 && gh_ub(p, 7) == 111 && gh_ub(p, 8) == 114 && gh_ub(p, 9) == 116 && gh_ub(p, 10) == 65 && gh_ub(p, 11) == 99 && gh_ub(p, 12) == 99 && gh_ub(p, 13) == 111 && gh_ub(p, 14) == 117 && gh_ub(p, 15) == 110 && gh_ub(p, 16) == 116 && gh_ub(p, 17) == 105 && gh_ub(p, 18) == 110 && gh_ub(p, 19) == 103 && gh_ub(p, 20) == 47) ? 30 :
 (l >= 15 && gh_ub(p, 0) == 47 && gh_ub(p, 1) == 97 && gh_ub(p, 2) == 112 && gh_ub(p, 3) == 105 && gh_ub(p, 4) == 47 && gh_ub(p, 5) == 108 && gh_ub(p, 6) == 111 && gh_ub(p, 7) == 103 && gh_ub(p, 8) == 105 && gh_ub(p, 9) == 115 && gh_ub(p, 10) == 116 && gh_ub(p, 11) == 105 && gh_ub(p, 12) == 99 && gh_ub(p, 13) == 115 && gh_ub(p, 14) == 47) ? 35 :
 (l >= 11 && gh_ub(p, 0) == 47 && gh_ub(p, 1) == 108 && gh_ub(p, 2) == 111 && gh_ub(p, 3) == 103 && gh_ub(p, 4) == 105 && gh_ub(p, 5) == 115 && gh_ub(p, 6) == 116 && gh_ub(p, 7) == 105 && gh_ub(p, 8) == 99 && gh_ub(p, 9) == 115 && gh_ub(p, 10) == 47) ? 35 :
+(l >= 10 && gh_ub(p, 0) == 47 && gh_ub(p, 1) == 97 && gh_ub(p, 2) == 112 && gh_ub(p, 3) == 105 && gh_ub(p, 4) == 47 && gh_ub(p, 5) == 111 && gh_ub(p, 6) == 110 && gh_ub(p, 7) == 101 && gh_ub(p, 8) == 99 && gh_ub(p, 9) == 47) ? 40 :
+(l >= 13 && gh_ub(p, 0) == 47 && gh_ub(p, 1) == 97 && gh_ub(p, 2) == 112 && gh_ub(p, 3) == 105 && gh_ub(p, 4) == 47 && gh_ub(p, 5) == 118 && (gh_ub(p, 6) == 49 || gh_ub(p, 6) == 50) && gh_ub(p, 7) == 47 && gh_ub(p, 8) == 111 && gh_ub(p, 9) == 110 && gh_ub(p, 10) == 101 && gh_ub(p, 11) == 99 && gh_ub(p, 12) == 47) ? 40 :
+(l >= 10 && gh_ub(p, 0) == 47 && gh_ub(p, 1) == 97 && gh_ub(p, 2) == 112 && gh_ub(p, 3) == 105 && gh_ub(p, 4) == 47 && gh_ub(p, 5) == 109 && gh_ub(p, 6) == 97 && gh_ub(p, 7) == 105 && gh_ub(p, 8) == 108 && gh_ub(p, 9) == 47) ? 45 :
+(l >= 13 && gh_ub(p, 0) == 47 && gh_ub(p, 1) == 97 && gh_ub(p, 2) == 112 && gh_ub(p, 3) == 105 && gh_ub(p, 4) == 47 && gh_ub(p, 5) == 118 && gh_ub(p, 6) == 49 && gh_ub(p, 7) == 47 && gh_ub(p, 8) == 109 && gh_ub(p, 9) == 97 && gh_ub(p, 10) == 105 && gh_ub(p, 11) == 108 && gh_ub(p, 12) == 47) ? 45 :
 0;
 effect(mmap) fn gh_route_upstream_port(rid:int, st:int) -> int =
 let dflt = buf_u64(st, 40) in
@@ -288,11 +292,15 @@ let p_id = buf_u64(st, 56) in
 let p_notif = buf_u64(st, 128) in
 let p_ta = buf_u64(st, 136) in
 let p_log = buf_u64(st, 144) in
+let p_onec = buf_u64(st, 152) in
+let p_mail = buf_u64(st, 160) in
 rid == 15 ? (p_fin > 0 ? p_fin : dflt) :
 rid == 20 ? (p_id > 0 ? p_id : dflt) :
 rid == 25 ? (p_notif > 0 ? p_notif : dflt) :
 rid == 30 ? (p_ta > 0 ? p_ta : dflt) :
 rid == 35 ? (p_log > 0 ? p_log : dflt) :
+rid == 40 ? (p_onec > 0 ? p_onec : dflt) :
+rid == 45 ? (p_mail > 0 ? p_mail : dflt) :
 dflt;
 effect(mmap) fn gh_hdr_rid_scan_s(acc:int, i:int, p:int) -> int =
 gh_rid_char_ok(gh_ub(p, i)) == 1 ? acc : 1;
@@ -605,8 +613,26 @@ let t12_m = gh_match_route(src + (_plg & 0), 21) == 35 ? 1 : 0 in
 let _mt = buf_set_u64(mem + 41216, 136, 18889) + buf_set_u64(mem + 41216, 144, 18890) in
 let t12_p = (gh_route_upstream_port(30, mem + 41216) == 18889 && gh_route_upstream_port(35, mem + 41216) == 18890) ? 1 : 0 in
 let t12 = (t12_m == 1 && t12_p == 1) ? 1 : 0 in
-let ok = t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 + t9 + t10 + t11 + t12 + ((_h + _mu + _mz + _mt) & 0) in
-ok == 12 ? 0 : (10 + ok);
+let _po = gh_sb(src, 0, 47) + gh_sb(src, 1, 97) + gh_sb(src, 2, 112) + gh_sb(src, 3, 105) + gh_sb(src, 4, 47) + gh_sb(src, 5, 111) + gh_sb(src, 6, 110) + gh_sb(src, 7, 101) + gh_sb(src, 8, 99) + gh_sb(src, 9, 47) + gh_sb(src, 10, 115) + gh_sb(src, 11, 116) + gh_sb(src, 12, 97) + gh_sb(src, 13, 116) + gh_sb(src, 14, 117) + gh_sb(src, 15, 115) in
+let t13_m1 = gh_match_route(src + (_po & 0), 16) == 40 ? 1 : 0 in
+let _pov = gh_sb(src, 0, 47) + gh_sb(src, 1, 97) + gh_sb(src, 2, 112) + gh_sb(src, 3, 105) + gh_sb(src, 4, 47) + gh_sb(src, 5, 118) + gh_sb(src, 6, 49) + gh_sb(src, 7, 47) + gh_sb(src, 8, 111) + gh_sb(src, 9, 110) + gh_sb(src, 10, 101) + gh_sb(src, 11, 99) + gh_sb(src, 12, 47) + gh_sb(src, 13, 115) + gh_sb(src, 14, 116) + gh_sb(src, 15, 97) + gh_sb(src, 16, 116) + gh_sb(src, 17, 117) + gh_sb(src, 18, 115) in
+let t13_m2 = gh_match_route(src + (_pov & 0), 19) == 40 ? 1 : 0 in
+let _mo1 = buf_set_u64(mem + 41216, 152, 18891) in
+let t13_p1 = gh_route_upstream_port(40, mem + 41216 + (_mo1 & 0)) == 18891 ? 1 : 0 in
+let _mo0 = buf_set_u64(mem + 41216, 152, 0) in
+let t13_p2 = gh_route_upstream_port(40, mem + 41216 + (_mo0 & 0)) == 18096 ? 1 : 0 in
+let t13 = (t13_m1 == 1 && t13_m2 == 1 && t13_p1 == 1 && t13_p2 == 1) ? 1 : 0 in
+let _pm = gh_sb(src, 0, 47) + gh_sb(src, 1, 97) + gh_sb(src, 2, 112) + gh_sb(src, 3, 105) + gh_sb(src, 4, 47) + gh_sb(src, 5, 109) + gh_sb(src, 6, 97) + gh_sb(src, 7, 105) + gh_sb(src, 8, 108) + gh_sb(src, 9, 47) + gh_sb(src, 10, 115) + gh_sb(src, 11, 116) + gh_sb(src, 12, 97) + gh_sb(src, 13, 116) + gh_sb(src, 14, 117) + gh_sb(src, 15, 115) in
+let t14_m1 = gh_match_route(src + (_pm & 0), 16) == 45 ? 1 : 0 in
+let _pmv = gh_sb(src, 0, 47) + gh_sb(src, 1, 97) + gh_sb(src, 2, 112) + gh_sb(src, 3, 105) + gh_sb(src, 4, 47) + gh_sb(src, 5, 118) + gh_sb(src, 6, 49) + gh_sb(src, 7, 47) + gh_sb(src, 8, 109) + gh_sb(src, 9, 97) + gh_sb(src, 10, 105) + gh_sb(src, 11, 108) + gh_sb(src, 12, 47) + gh_sb(src, 13, 115) + gh_sb(src, 14, 116) + gh_sb(src, 15, 97) + gh_sb(src, 16, 116) + gh_sb(src, 17, 117) + gh_sb(src, 18, 115) in
+let t14_m2 = gh_match_route(src + (_pmv & 0), 19) == 45 ? 1 : 0 in
+let _mm1 = buf_set_u64(mem + 41216, 160, 18895) in
+let t14_p1 = gh_route_upstream_port(45, mem + 41216 + (_mm1 & 0)) == 18895 ? 1 : 0 in
+let _mm0 = buf_set_u64(mem + 41216, 160, 0) in
+let t14_p2 = gh_route_upstream_port(45, mem + 41216 + (_mm0 & 0)) == 18096 ? 1 : 0 in
+let t14 = (t14_m1 == 1 && t14_m2 == 1 && t14_p1 == 1 && t14_p2 == 1) ? 1 : 0 in
+let ok = t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 + t9 + t10 + t11 + t12 + t13 + t14 + ((_h + _mu + _mz + _mt) & 0) in
+ok == 14 ? 0 : (10 + ok);
 effect(mmap) fn gh_cstr_len_s(acc:int, i:int, p:int) -> int =
 acc >= 0 ? acc : (gh_ub(p, i) == 0 ? i : (0 - 1));
 effect(mmap) fn gh_cstr_len(p:int) -> int =
@@ -622,7 +648,7 @@ let sec = mem + 41472 in
 let argc = cli_argc() in
 (argc >= 2 && (gh_ub(cli_argv_ptr(1), 0) == 45 && gh_ub(cli_argv_ptr(1), 1) == 45 && gh_ub(cli_argv_ptr(1), 2) == 115 && gh_ub(cli_argv_ptr(1), 3) == 101 && gh_ub(cli_argv_ptr(1), 4) == 108 && gh_ub(cli_argv_ptr(1), 5) == 102 && gh_ub(cli_argv_ptr(1), 10) == 0 ? 1 : 0) == 1) ? (
 let rc = gh_selftest(mem) in
-let _w = sys_write(1, rc == 0 ? "GW_HTTP_SELFTEST_OK checks=12\n" : "GW_HTTP_SELFTEST_FAIL\n", rc == 0 ? 30 : 22) in
+let _w = sys_write(1, rc == 0 ? "GW_HTTP_SELFTEST_OK checks=14\n" : "GW_HTTP_SELFTEST_FAIL\n", rc == 0 ? 30 : 22) in
 sys_exit(rc + (_w & 0))
 ) : (
 let port = argc >= 2 ? gh_parse_int(cli_argv_ptr(1), 6) : 18094 in
@@ -635,9 +661,11 @@ let up2 = argc >= 7 ? gh_parse_int(cli_argv_ptr(6), 6) : 0 in
 let up3 = argc >= 8 ? gh_parse_int(cli_argv_ptr(7), 6) : 0 in
 let up4 = argc >= 9 ? gh_parse_int(cli_argv_ptr(8), 6) : 0 in
 let up5 = argc >= 10 ? gh_parse_int(cli_argv_ptr(9), 6) : 0 in
+let up6 = argc >= 11 ? gh_parse_int(cli_argv_ptr(10), 6) : 0 in
+let up7 = argc >= 12 ? gh_parse_int(cli_argv_ptr(11), 6) : 0 in
 let _cs = sl > 0 ? gh_copy(sec, sp, sl, cfg) : 0 in
 let _sl = buf_set_u64(st, 32, sl) in
-let _up = buf_set_u64(st, 40, up0) + buf_set_u64(st, 48, up1) + buf_set_u64(st, 56, up2) + buf_set_u64(st, 128, up3) + buf_set_u64(st, 136, up4) + buf_set_u64(st, 144, up5) in
+let _up = buf_set_u64(st, 40, up0) + buf_set_u64(st, 48, up1) + buf_set_u64(st, 56, up2) + buf_set_u64(st, 128, up3) + buf_set_u64(st, 136, up4) + buf_set_u64(st, 144, up5) + buf_set_u64(st, 152, up6) + buf_set_u64(st, 160, up7) in
 let rc = gh_serve(mem, port, max_req) in
 sys_exit(rc + ((_cs + _sl + _up) & 0))
 );
