@@ -1927,7 +1927,7 @@ fn v9_ns_append_step(b:int, i:int) -> int =
         let ac = buf_u64(b, 875992) in
         imp_find_h(b, 876000, ac, ah) == 1 ?
           sq(b, buf_set_u64(b, 875960, id_e + 1)) :
-          v86_fail_at(b, 31, buf_u64(b, 875984), buf_u64(b, 104272))
+          v86_fail_at(sq(b, buf_set_u64(b, 104280, (cur - buf_u64(b, 875944)) + 1)), 31, buf_u64(b, 875984), buf_u64(b, 104272))
       ) : (
         let b1 = iterate(idfs_merge_append_step, 512, sq(b, buf_set_u64(b, 104184, cur) + buf_set_u64(b, 104176, id_e - cur))) in
         let mpos = buf_u64(b1, 104168) in
@@ -1948,7 +1948,7 @@ fn v9_merge_line_ns(b:int, line_off:int, line_len:int) -> int =
     let fidx = buf_u64(b, 104240) in
     let cln = buf_u64(b, 104272) in
     let b0 = ml < 2048 ? sq(b, buf_set_u64(b, 840000 + ml * 16, fidx) + buf_set_u64(b, 840000 + ml * 16 + 8, cln) + buf_set_u64(b, 104248, ml + 1)) : b in
-    let b1 = sq(b0, buf_set_u64(b0, 875960, line_off) + buf_set_u64(b0, 875968, line_off + line_len) + buf_set_u64(b0, 875976, mpos) + buf_set_u64(b0, 875984, 800000 + fidx * 512)) in
+    let b1 = sq(b0, buf_set_u64(b0, 875944, line_off) + buf_set_u64(b0, 875960, line_off) + buf_set_u64(b0, 875968, line_off + line_len) + buf_set_u64(b0, 875976, mpos) + buf_set_u64(b0, 875984, 800000 + fidx * 512)) in
     let b2 = iterate(v9_ns_append_step, 512, b1) in
     buf_u64(b2, 24) != 0 ? b2 : (
       let mp2 = buf_u64(b2, 104168) in
@@ -2036,8 +2036,8 @@ fn imp_dfs_step(b:int, i:int) -> int =
           let b0a = iterate(idfs_q_step, 240, b0) in
           let p_e = buf_u64(b0a, 104056) in
           let plen = p_e - p_s in
-          (plen <= 0 || plen >= 200) ? v86_fail_at(b0a, 28, par_p, cur_ln) : (
-            d >= 7 ? v86_fail_at(b0a, 29, par_p, cur_ln) : (
+          (plen <= 0 || plen >= 200) ? v86_fail_at(b_wr64(b0a, 104280, (p_s - abs_pos) + 1), 28, par_p, cur_ln) : (
+            d >= 7 ? v86_fail_at(b_wr64(b0a, 104280, (p_s - abs_pos) + 1), 29, par_p, cur_ln) : (
               let ch_p = 110000 + (d + 1) * 512 in
               let is_abs = gb(b0a, p_s) == 47 ? 1 : 0 in
               let b1 = sq(b0a, buf_set_u64(b0a, 104096, 0) + buf_set_u64(b0a, 104144, par_p) + buf_set_u64(b0a, 104072, 0)) in
@@ -2049,13 +2049,13 @@ fn imp_dfs_step(b:int, i:int) -> int =
               let ch_h = imp_hash_z(b5, ch_p) in
               let ac = buf_u64(b5, 104008) in
               let vc = buf_u64(b5, 104000) in
-              imp_find_h(b5, 101024, ac, ch_h) == 1 ? v86_fail_at(b5, 29, par_p, cur_ln) : (
+              imp_find_h(b5, 101024, ac, ch_h) == 1 ? v86_fail_at(b_wr64(b5, 104280, (p_s - abs_pos) + 1), 29, par_p, cur_ln) : (
                 let b5a = v9_parse_as_alias(b5, p_e, abs_le, par_p, cur_ln) in
                 buf_u64(b5a, 24) != 0 ? b5a : (
                   imp_find_h(b5a, 100000, vc, ch_h) == 1 ? b5a : (
                     let ch_buf = 120000 + (d + 1) * 65536 in
                     let rn = v91_read_imp_fb(b5a, ch_p, dlen, p_s, plen, is_abs, ch_buf) in
-                    rn < 0 ? v86_fail_at(b5a, 28, par_p, cur_ln) : imp_push_frame(b5a, ch_p, ch_buf, ch_h, rn, vc, ac, d)
+                    rn < 0 ? v86_fail_at(b_wr64(b5a, 104280, (p_s - abs_pos) + 1), 28, par_p, cur_ln) : imp_push_frame(b5a, ch_p, ch_buf, ch_h, rn, vc, ac, d)
                   )
                 )
               )
@@ -2074,7 +2074,7 @@ fn imp_dfs_step(b:int, i:int) -> int =
 
 effect(mmap, openat, read, close)
 fn run_imp_dfs(b:int, root_len:int) -> int =
-  let b1 = sq(b, buf_set_u64(b, 104000, 0) + buf_set_u64(b, 104008, 0) + buf_set_u64(b, 104016, 0) + buf_set_u64(b, 104048, 0) + buf_set_u64(b, 104072, 0) + buf_set_u64(b, 104168, 0) + buf_set_u64(b, 104192, 0) + buf_set_u64(b, 104240, 0) + buf_set_u64(b, 104248, 0) + buf_set_u64(b, 104256, 0) + buf_set_u64(b, 104264, 0) + buf_set_u64(b, 104272, 0) + buf_set_u64(b, 875992, 0) + sb(b, 776000, 0)) in
+  let b1 = sq(b, buf_set_u64(b, 104000, 0) + buf_set_u64(b, 104008, 0) + buf_set_u64(b, 104016, 0) + buf_set_u64(b, 104048, 0) + buf_set_u64(b, 104072, 0) + buf_set_u64(b, 104168, 0) + buf_set_u64(b, 104192, 0) + buf_set_u64(b, 104240, 0) + buf_set_u64(b, 104248, 0) + buf_set_u64(b, 104256, 0) + buf_set_u64(b, 104264, 0) + buf_set_u64(b, 104272, 0) + buf_set_u64(b, 104280, 0) + buf_set_u64(b, 875992, 0) + sb(b, 776000, 0)) in
   let b2 = iterate(idfs_copy_z_step, 400, sq(b1, buf_set_u64(b1, 104144, 4096) + buf_set_u64(b1, 104152, 110000))) in
   let rn0 = read_nofollow(b2, 110000, 120000, 65535) in
   rn0 < 0 ? v86_fail_at(b2, 28, 110000, 1) : (
@@ -2141,7 +2141,11 @@ fn cmd_lower(b:int, jmode:int) -> int =
           let bj1b = v86_emit_json_str(bj1a, 1, 776000) in
           let bj2 = sq(bj1b, sys_write(1, "\",\"line\":", 9)) in
           let bj3 = emit_int_fd(bj2, 1, rln) in
-          let bj3b = sq(bj3, sys_write(1, ",\"col\":1,\"bytes\":", 17)) in
+          let ecl = buf_u64(bj3, 104280) in
+          let rcl = ecl > 0 ? ecl : 1 in
+          let bj3a = sq(bj3, sys_write(1, ",\"col\":", 7)) in
+          let bj3a2 = emit_int_fd(bj3a, 1, rcl) in
+          let bj3b = sq(bj3a2, sys_write(1, ",\"bytes\":", 9)) in
           let bj3c = emit_int_fd(bj3b, 1, buf_u64(bj3b, 120)) in
           let bj3d = sq(bj3c, sys_write(1, ",\"lines\":", 9)) in
           let bj3e = emit_int_fd(bj3d, 1, buf_u64(bj3d, 776)) in
@@ -2262,7 +2266,11 @@ fn cmd_dep_hash(b:int, pqc:int, jmode:int) -> int =
       let bj1b = v86_emit_json_str(bj1a, 1, 776000) in
       let bj2 = sq(bj1b, sys_write(1, "\",\"line\":", 9)) in
       let bj3 = emit_int_fd(bj2, 1, eln) in
-      let bj3c = sq(bj3, sys_write(1, ",\"col\":1,\"message\":\"", 20)) in
+      let ecl = buf_u64(bj3, 104280) in
+      let rcl = ecl > 0 ? ecl : 1 in
+      let bj3a = sq(bj3, sys_write(1, ",\"col\":", 7)) in
+      let bj3b = emit_int_fd(bj3a, 1, rcl) in
+      let bj3c = sq(bj3b, sys_write(1, ",\"message\":\"", 12)) in
       let bj5 = err == 28 ? sq(bj3c, sys_write(1, "missing imported file", 21)) : (
                 err == 29 ? sq(bj3c, sys_write(1, "cyclic import", 13)) :
                 sq(bj3c, sys_write(1, "dep-hash error", 14))) in

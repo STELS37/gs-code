@@ -8740,6 +8740,61 @@
         ".gs-cache/cas/gs_entrypoint_guard.elf",
         "--selftest"
       ]
+    },
+    {
+      "id": "gs-surface-v94-lsp-e2e",
+      "source": "tools/gs-lsp/gs_lsp.gs",
+      "tool": "sh",
+      "inputs": [
+        "tools/gs-lsp/gs_lsp.gs",
+        "tools/gs-cli/gs_surface_lower.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0: gs_surface_lower --json | gs_lsp --diag E2E (POS + code=28/31 exact col->character) under env -i PATH=\"\""
+      },
+      "real_failures": [
+        "gs_surface_lsp_e2e_or_col_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "status": "active",
+      "cmd": "SL=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_surface_lower.elf\"; LSP=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_lsp.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$SL\" ] || [ tools/gs-cli/gs_surface_lower.gs -nt \"$SL\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-cli/gs_surface_lower.gs \"$SL\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$SL\"; fi; if [ ! -x \"$LSP\" ] || [ tools/gs-lsp/gs_lsp.gs -nt \"$LSP\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-lsp/gs_lsp.gs \"$LSP\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$LSP\"; fi; SL=\"$SL\" LSP=\"$LSP\" python3 -c 'import json,os,shutil,subprocess,tempfile,time; sl,lsp=os.environ[\"SL\"],os.environ[\"LSP\"]; env={\"PATH\":\"\"}; td=tempfile.mkdtemp(prefix=\"gs_ci_lsp_\"); pf=lambda r: [json.loads(r[i+16:r.index(b\"\\r\\n\\r\\n\",i)][0:0]+r[r.index(b\"\\r\\n\\r\\n\",i)+4:r.index(b\"\\r\\n\\r\\n\",i)+4+int(r[i+16:r.index(b\"\\r\\n\\r\\n\",i)])]) for i in [0]]; fr=lambda o: (lambda b: f\"Content-Length: {len(b)}\\r\\n\\r\\n\".encode()+b)(json.dumps(o,separators=(\",\",\":\")).encode()); okp=os.path.join(td,\"ok.gss\"); n28=os.path.join(td,\"n28.gss\"); n31=os.path.join(td,\"n31.gss\"); open(okp,\"w\").write(\"fn main() -> int = 0;\\n\"); open(n28,\"w\").write(\"import \\\"missing.gss\\\";\\nfn main() -> int = 0;\\n\"); open(n31,\"w\").write(\"import \\\"ok.gss\\\" as m;\\nfn f() -> int = nope.T;\\n\"); r1=subprocess.run([sl,\"lower\",okp,os.path.join(td,\"o.gs\"),\"--json\"],capture_output=True,env=env); assert pf(subprocess.run([lsp,\"--diag\"],input=r1.stdout,capture_output=True,env=env).stdout)[0][\"params\"][\"diagnostics\"]==[]; r2=subprocess.run([sl,\"lower\",n28,os.path.join(td,\"o2.gs\"),\"--json\"],capture_output=True,env=env); d2=pf(subprocess.run([lsp,\"--diag\"],input=r2.stdout,capture_output=True,env=env).stdout)[0][\"params\"][\"diagnostics\"][0]; assert d2[\"code\"]==28 and d2[\"range\"][\"start\"][\"character\"]==8; r3=subprocess.run([sl,\"lower\",n31,os.path.join(td,\"o3.gs\"),\"--json\"],capture_output=True,env=env); d3=pf(subprocess.run([lsp,\"--diag\"],input=r3.stdout,capture_output=True,env=env).stdout)[0][\"params\"][\"diagnostics\"][0]; assert d3[\"code\"]==31 and d3[\"range\"][\"start\"][\"character\"]==16; shutil.rmtree(td,ignore_errors=True); print(\"GS_SURFACE_V94_LSP_E2E=PASS\")' SL=\"$SL\" LSP=\"$LSP\"",
+      "command": [
+        "sh",
+        "-c",
+        "SL=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_surface_lower.elf\"; LSP=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_lsp.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$SL\" ] || [ tools/gs-cli/gs_surface_lower.gs -nt \"$SL\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-cli/gs_surface_lower.gs \"$SL\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$SL\"; fi; if [ ! -x \"$LSP\" ] || [ tools/gs-lsp/gs_lsp.gs -nt \"$LSP\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-lsp/gs_lsp.gs \"$LSP\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$LSP\"; fi; SL=\"$SL\" LSP=\"$LSP\" python3 -c 'import json,os,shutil,subprocess,tempfile,time; sl,lsp=os.environ[\"SL\"],os.environ[\"LSP\"]; env={\"PATH\":\"\"}; td=tempfile.mkdtemp(prefix=\"gs_ci_lsp_\"); pf=lambda r: [json.loads(r[i+16:r.index(b\"\\r\\n\\r\\n\",i)][0:0]+r[r.index(b\"\\r\\n\\r\\n\",i)+4:r.index(b\"\\r\\n\\r\\n\",i)+4+int(r[i+16:r.index(b\"\\r\\n\\r\\n\",i)])]) for i in [0]]; fr=lambda o: (lambda b: f\"Content-Length: {len(b)}\\r\\n\\r\\n\".encode()+b)(json.dumps(o,separators=(\",\",\":\")).encode()); okp=os.path.join(td,\"ok.gss\"); n28=os.path.join(td,\"n28.gss\"); n31=os.path.join(td,\"n31.gss\"); open(okp,\"w\").write(\"fn main() -> int = 0;\\n\"); open(n28,\"w\").write(\"import \\\"missing.gss\\\";\\nfn main() -> int = 0;\\n\"); open(n31,\"w\").write(\"import \\\"ok.gss\\\" as m;\\nfn f() -> int = nope.T;\\n\"); r1=subprocess.run([sl,\"lower\",okp,os.path.join(td,\"o.gs\"),\"--json\"],capture_output=True,env=env); assert pf(subprocess.run([lsp,\"--diag\"],input=r1.stdout,capture_output=True,env=env).stdout)[0][\"params\"][\"diagnostics\"]==[]; r2=subprocess.run([sl,\"lower\",n28,os.path.join(td,\"o2.gs\"),\"--json\"],capture_output=True,env=env); d2=pf(subprocess.run([lsp,\"--diag\"],input=r2.stdout,capture_output=True,env=env).stdout)[0][\"params\"][\"diagnostics\"][0]; assert d2[\"code\"]==28 and d2[\"range\"][\"start\"][\"character\"]==8; r3=subprocess.run([sl,\"lower\",n31,os.path.join(td,\"o3.gs\"),\"--json\"],capture_output=True,env=env); d3=pf(subprocess.run([lsp,\"--diag\"],input=r3.stdout,capture_output=True,env=env).stdout)[0][\"params\"][\"diagnostics\"][0]; assert d3[\"code\"]==31 and d3[\"range\"][\"start\"][\"character\"]==16; shutil.rmtree(td,ignore_errors=True); print(\"GS_SURFACE_V94_LSP_E2E=PASS\")' SL=\"$SL\" LSP=\"$LSP\""
+      ]
+    },
+    {
+      "id": "gs-surface-dep-hash-pqc-bench",
+      "source": "tools/gs-cli/gs_surface_lower.gs",
+      "tool": "sh",
+      "inputs": [
+        "tools/gs-cli/gs_surface_lower.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0: 36-module dep-hash --pqc --json (SHAKE256 PQC-Only) median < 50 ms under env -i PATH=\"\""
+      },
+      "real_failures": [
+        "gs_surface_dep_hash_pqc_latency_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "status": "active",
+      "cmd": "SL=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_surface_lower.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$SL\" ] || [ tools/gs-cli/gs_surface_lower.gs -nt \"$SL\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-cli/gs_surface_lower.gs \"$SL\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$SL\"; fi; SL=\"$SL\" python3 -c 'import json,os,shutil,subprocess,tempfile,time; sl=os.environ[\"SL\"]; env={\"PATH\":\"\"}; td=tempfile.mkdtemp(prefix=\"gs_ci_b36_\"); [open(os.path.join(td,f\"m{6+h*6+l:02d}.gss\"),\"w\").write(f\"fn f{6+h*6+l:02d}() -> int = {6+h*6+l};\\n\") for h in range(5) for l in range(6)]; [open(os.path.join(td,f\"m{h+1:02d}.gss\"),\"w\").write(\"\".join(f\"import \\\"m{6+h*6+l:02d}.gss\\\";\\n\" for l in range(6))+f\"fn h{h+1:02d}() -> int = {h+1};\\n\") for h in range(5)]; root=os.path.join(td,\"m00.gss\"); open(root,\"w\").write(\"\".join(f\"import \\\"m{h+1:02d}.gss\\\";\\n\" for h in range(5))+\"fn main() -> int = 0;\\n\"); ts=[]; [(t0:=time.perf_counter(), r:=subprocess.run([sl,\"dep-hash\",root,\"--pqc\",\"--json\"],capture_output=True,env=env), assert_:=None, ts.append((time.perf_counter()-t0)*1000.0)) for _ in range(5)]; shutil.rmtree(td,ignore_errors=True); ts.sort(); med=ts[2]; print(f\"GS_SURFACE_PQC_BENCH median={med:.2f}ms\"); assert med < 50.0'",
+      "command": [
+        "sh",
+        "-c",
+        "SL=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_surface_lower.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$SL\" ] || [ tools/gs-cli/gs_surface_lower.gs -nt \"$SL\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-cli/gs_surface_lower.gs \"$SL\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$SL\"; fi; SL=\"$SL\" python3 -c 'import json,os,shutil,subprocess,tempfile,time; sl=os.environ[\"SL\"]; env={\"PATH\":\"\"}; td=tempfile.mkdtemp(prefix=\"gs_ci_b36_\"); [open(os.path.join(td,f\"m{6+h*6+l:02d}.gss\"),\"w\").write(f\"fn f{6+h*6+l:02d}() -> int = {6+h*6+l};\\n\") for h in range(5) for l in range(6)]; [open(os.path.join(td,f\"m{h+1:02d}.gss\"),\"w\").write(\"\".join(f\"import \\\"m{6+h*6+l:02d}.gss\\\";\\n\" for l in range(6))+f\"fn h{h+1:02d}() -> int = {h+1};\\n\") for h in range(5)]; root=os.path.join(td,\"m00.gss\"); open(root,\"w\").write(\"\".join(f\"import \\\"m{h+1:02d}.gss\\\";\\n\" for h in range(5))+\"fn main() -> int = 0;\\n\"); ts=[]; [(t0:=time.perf_counter(), r:=subprocess.run([sl,\"dep-hash\",root,\"--pqc\",\"--json\"],capture_output=True,env=env), assert_:=None, ts.append((time.perf_counter()-t0)*1000.0)) for _ in range(5)]; shutil.rmtree(td,ignore_errors=True); ts.sort(); med=ts[2]; print(f\"GS_SURFACE_PQC_BENCH median={med:.2f}ms\"); assert med < 50.0'"
+      ]
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",
