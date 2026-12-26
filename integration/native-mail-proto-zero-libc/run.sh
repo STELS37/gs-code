@@ -49,7 +49,8 @@ _check_sums_present() {
     cd "$_d"
     while IFS= read -r _line; do
       [ -n "$_line" ] || continue
-      _f=
+      _f=$(printf '%s\n' "$_line" | awk '{print $2}')
+      _f=""
       [ -f "$_f" ] || continue
       printf '%s\n' "$_line" | sha256sum -c - >/dev/null
     done < SHA256SUMS
