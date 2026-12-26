@@ -2200,7 +2200,7 @@ fn ge_mesh_peer_probe_step(acc:int, idx:int, pctx:int) -> int =
            (let pev = mem + 120960 in
             let _e0 = ge_put_epoll_ev(pev, 4, cfd) in
             let _ec = sys_epoll_ctl(pep, 1, cfd, pev) in
-            let wn = sys_epoll_wait(pep, pev, 1, 80) in
+            let wn = sys_epoll_wait(pep, pev, 1, 350) in
             let _cp = sys_close(pep) in
             let em = wn > 0 ? ge_get_u32_le(pev, 0) : 0 in
             ((em & 4) != 0 && (em & 24) == 0) ? (1 + ((_e0 + _ec + _cp) & 0)) : (0 + ((_e0 + _ec + _cp) & 0)))) : 0) in
@@ -2219,7 +2219,7 @@ fn ge_mesh_peer_probe_step(acc:int, idx:int, pctx:int) -> int =
        let _r2 = ge_put_u64_le(req_f, 16, term) in
        let _r3 = ge_put_u64_le(req_f, 24, tag) in
        let wr = ge_s02_write_all(cfd, req_f, 32, mem + 78500) in
-       let ra = wr == 32 ? ge_s02_read_exact_timed(cfd, ack_f, 32, 150, mem + 78600) : (0 - 1) in
+       let ra = wr == 32 ? ge_s02_read_exact_timed(cfd, ack_f, 32, 450, mem + 78600) : (0 - 1) in
        let _cc = sys_close(cfd) in
        ra != 32 ? (let _bf = ge_mesh_backoff_fail(boff, fails, tick) in acc + ((_r0 + _r1 + _r2 + _r3 + _cc + _bf) & 0)) :
        (let a1 = ge_get_u64_le(ack_f, 8) in
