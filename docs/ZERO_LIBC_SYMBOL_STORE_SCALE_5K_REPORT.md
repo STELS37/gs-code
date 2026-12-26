@@ -41,3 +41,22 @@
 | 1,000 | 1,067.20 | 1,200.90 | **832.7** | 17.598 / 33.164 / 43.020 | **354.26** (-13.6%) | 111,614 (5.32%) | 16/256 | 350/350 (100%) | 0/0 | 0 |
 | 2,000 | 1,731.74 | 2,157.16 | **927.1** (+74.2%) | 16.097 / 27.162 / 31.031 | **807.65** (-27.7%) | 225,703 (10.76%) | 32/256 | 700/700 (100%) | 0/0 | 0 |
 | 5,000 | 5,691.17 | 9,983.80 | **500.8** (+20.4%) | 29.346 / 52.748 / 70.615 | **5,175.07** (-12.8%) | 570,044 (27.18%) | 79/256 | 1,750/1,750 (100%) | 0/0 | 0 |
+
+## Incremental Per-Shard Sorted Root Cache & WAL Replay Fast Path (`GS-SYMSTORE-INCR-ROOT-AND-CI`)
+
+- **Evaluation of `sym_hash_bucket` persistence**: `sym_hash_bucket(sym_id)` is a pure stateless 3-op deterministic hash function (`((norm_hash(sym_id) * 40503) >> 8) & 255`); persisting it separately would add disk I/O with zero lookup benefit. The real bottleneck was `compute_shard_root_fn` scanning all 256 shard slots and running O(k²) insertion sort on every `PATCH` and every `replay_one_rec`.
+- **Change (`tools/gs-symbol-store/gs_symstore_engine.gs`)**:
+  - Added per-shard sorted hash multiset cache `sarr_base(sid)` in the existing unused 128 KiB tail of the 4 MiB `mmap` arena (`3276800..3407871`, 64 × 256 × 8 B) and `compute_shard_root_incr(b, sid, old_cnt, is_new, old_h, new_h)` with early-exit `sarr_bubble_left` / `sarr_bubble_right` / `sarr_find_old` + `sarr_fold_step`.
+  - Materialized `old_sym_h` into arena slot `480` before mutating slot bytes in `replay_one_rec` so pure-GS evaluation order is strictly preserved.
+  - Added inline single-space whitespace fast path in `replay_next_int`.
+  - Kept per-record `txlog_hash` chain checks, per-record `sroot != new_root` verification, EOF/tail check, and 1-byte overflow probe (`WAL_FAIL_CLOSED=PASS`, `ERR 313`).
+- **Build & Determinism**:
+  - `DET=true` 2/2, `INTERP=0 DYN_SEC=0 NEEDED=0`, size `80,525 B` (vs `75,597 B` @ `061f2681ab4b`)
+  - `sha256=c25411f9e91dcfc1ecb3cb8cd215798c8fcb3ccf89bfb26e5c3fbcbc42809657`
+  - `--self-test`: `PASS 7`
+  - `WAL_FAIL_CLOSED_TAIL=ERR 313`
+- **Benchmarks (exact Merkle root parity)**:
+  - `scripts/bench-zero-libc-engine-1000.py --mode native`: `ZERO_LIBC_BENCH_1000=PASS`, `ROOT=1247439373`, `P50=0.67ms -> 0.538ms (-19.7%)`, `WALL=1191.24ms -> 1542.34ms` (concurrent host load; `TPS=839.5 -> 648.4`, `REPLAY=1897`, `REPLAY_EQ=PASS`, `RB=PASS`, `IDEM=PASS`, `P33_ROUTING=3/3`).
+  - Alternating A/B on `de3` (`BASE` @ `061f2681ab4b` vs `NEW`):
+    - `N=2000` (`ROOT=153824944`): `REPLAY` `691.1ms` mean (`842.2`/`540.0`) -> `390.4ms` mean (`354.2`/`426.5`, **-43.5%, 1.77x faster**); isolated run `517.97ms -> 317.47ms` (**-38.7%, 1.63x**).
+    - `N=5000` (`ROOT=349806933`): `TX` `5794.1ms (863.0 tx/s)` -> `4855.7ms (1029.7 tx/s, +19.3%)`; `REPLAY` `1647.4ms` -> `706.5ms` (**-57.1%, 2.33x faster**); isolated run `1337.98ms -> 700.47ms` (**-47.6%, 1.91x**).

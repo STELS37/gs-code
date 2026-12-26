@@ -258,6 +258,78 @@ fn fold_shard_step(b:int, i:int) -> int =
    wr64(b, 88, combine_pair(acc, h)) >= -999999999 ? b : b);
 
 effect(mmap, openat, read, write, close, rename, mkdir, exit_group)
+fn sarr_base(sid:int) -> int = 3276800 + sid * 2048;
+
+effect(mmap, openat, read, write, close, rename, mkdir, exit_group)
+fn sarr_bubble_left(b:int, j:int) -> int =
+  rd64(b, 504) != 0 ? b :
+  (let idx = rd64(b, 496) in
+   idx <= 0 ? (wr64(b, 504, 1) >= -999999999 ? b : b) :
+   (let base = rd64(b, 472) in
+    let a = rd64(b, base + (idx - 1) * 8) in
+    let cur = rd64(b, base + idx * 8) in
+    a <= cur ?
+      (wr64(b, 504, 1) >= -999999999 ? b : b) :
+      (let z = wr64(b, base + (idx - 1) * 8, cur) + wr64(b, base + idx * 8, a) + wr64(b, 496, idx - 1) in
+       z >= -999999999 ? b : b)));
+
+effect(mmap, openat, read, write, close, rename, mkdir, exit_group)
+fn sarr_bubble_right(b:int, j:int) -> int =
+  rd64(b, 504) != 0 ? b :
+  (let idx = rd64(b, 496) in
+   let cnt = rd64(b, 80) in
+   idx + 1 >= cnt ? (wr64(b, 504, 1) >= -999999999 ? b : b) :
+   (let base = rd64(b, 472) in
+    let cur = rd64(b, base + idx * 8) in
+    let nxt = rd64(b, base + (idx + 1) * 8) in
+    cur <= nxt ?
+      (wr64(b, 504, 1) >= -999999999 ? b : b) :
+      (let z = wr64(b, base + idx * 8, nxt) + wr64(b, base + (idx + 1) * 8, cur) + wr64(b, 496, idx + 1) in
+       z >= -999999999 ? b : b)));
+
+effect(mmap, openat, read, write, close, rename, mkdir, exit_group)
+fn sarr_find_old(b:int, i:int) -> int =
+  rd64(b, 504) != 0 ? b :
+  (let base = rd64(b, 472) in
+   rd64(b, base + i * 8) == rd64(b, 480) ?
+     (let z = wr64(b, base + i * 8, rd64(b, 488)) + wr64(b, 496, i) + wr64(b, 504, 1) in
+      z >= -999999999 ? b : b) :
+     b);
+
+effect(mmap, openat, read, write, close, rename, mkdir, exit_group)
+fn sarr_fold_step(b:int, i:int) -> int =
+  let cnt = rd64(b, 80) in
+  i == 0 || i >= cnt ? b :
+  (let acc = rd64(b, 88) in
+   let h = rd64(b, rd64(b, 472) + i * 8) in
+   wr64(b, 88, combine_pair(acc, h)) >= -999999999 ? b : b);
+
+effect(mmap, openat, read, write, close, rename, mkdir, exit_group)
+fn compute_shard_root_incr(b:int, sid:int, old_cnt:int, is_new:int, old_h:int, new_h:int) -> int =
+  (is_new == 0 && old_h == new_h) ? rd64(b, shard_meta(sid)) :
+  (let base = sarr_base(sid) in
+   let cnt = is_new != 0 ? old_cnt + 1 : old_cnt in
+   let z0 = wr64(b, 472, base) + wr64(b, 480, old_h) + wr64(b, 488, new_h) + wr64(b, 80, cnt) + wr64(b, 504, 0) in
+   let b1 = z0 >= -999999999 ?
+     (is_new != 0 ?
+       (let zi = wr64(b, base + old_cnt * 8, new_h) + wr64(b, 496, old_cnt) in
+        zi >= -999999999 ? (old_cnt > 0 ? iterate(sarr_bubble_left, old_cnt, b) : b) : b) :
+       (let bf = iterate(sarr_find_old, old_cnt, b) in
+        let pos = rd64(bf, 496) in
+        let zr = wr64(bf, 504, 0) in
+        zr >= -999999999 ?
+          (new_h < old_h ?
+            (pos > 0 ? iterate(sarr_bubble_left, pos, bf) : bf) :
+            (pos + 1 < old_cnt ? iterate(sarr_bubble_right, old_cnt - 1 - pos, bf) : bf)) :
+          bf)) :
+     b in
+   cnt == 0 ? 1 :
+   (cnt == 1 ? rd64(b1, base) :
+    (let z2 = wr64(b1, 88, rd64(b1, base)) in
+     let b2 = z2 >= -999999999 ? iterate(sarr_fold_step, cnt, b1) : b1 in
+     rd64(b2, 88))));
+
+effect(mmap, openat, read, write, close, rename, mkdir, exit_group)
 fn compute_shard_root_fn(b:int, sid:int) -> int =
   let z = wr64(b, 168, sid) + wr64(b, 80, 0) in
   let b1 = z >= -999999999 ? iterate(collect_hash_step, 256, b) : b in
@@ -530,7 +602,8 @@ fn apply_patch_core(b:int, persist:int) -> int =
         let is_new = found_slot < 0 ? 1 : 0 in
         let z0 = wr64(b1, off, 1) + wr64(b1, off + 8, sym_id) + wr64(b1, off + 16, kind) + wr64(b1, off + 24, name_hash) +
                  wr64(b1, off + 32, arity) + wr64(b1, off + 40, eff_mask) + wr64(b1, off + 48, body_hash) + wr64(b1, off + 56, new_sym_h) in
-        let new_sroot = z0 >= -999999999 ? compute_shard_root_fn(b1, sid) : 1 in
+        let old_cnt = rd64(b1, m + 24) in
+        let new_sroot = z0 >= -999999999 ? compute_shard_root_incr(b1, sid, old_cnt, is_new, cur_sym_h, new_sym_h) : 1 in
         let new_seq = rd64(b1, m + 8) + 1 in
         let new_cnt = rd64(b1, m + 24) + is_new in
         let chain = txlog_hash(sid, new_seq, tx_h, new_sroot) in
@@ -563,7 +636,13 @@ fn replay_read_int_step(b:int, i:int) -> int =
 
 effect(mmap, openat, read, write, close, rename, mkdir, exit_group)
 fn replay_next_int(b:int) -> int =
-  let b1 = iterate(replay_skip_ws, 16, b) in
+  let p0 = rd64(b, 296) in
+  let e0 = rd64(b, 304) in
+  let b1 = (p0 < e0 && buf_byte(b, 1081344 + p0) == 32) ?
+    (let p1 = p0 + 1 in
+     let z1 = wr64(b, 296, p1) in
+     (z1 >= -999999999 && p1 < e0 && buf_byte(b, 1081344 + p1) >= 48 && buf_byte(b, 1081344 + p1) <= 57) ? b : iterate(replay_skip_ws, 15, b)) :
+    iterate(replay_skip_ws, 16, b) in
   let z = wr64(b1, 64, 0) + wr64(b1, 72, 0) in
   let b2 = z >= -999999999 ? iterate(replay_read_int_step, 24, b1) : b1 in
   rd64(b2, 72) == 0 ? -1 : rd64(b2, 64);
@@ -601,13 +680,17 @@ fn replay_one_rec(b:int, idx:int) -> int =
       slot < 0 ? (wr64(b2, 136, 313) >= -999999999 ? b2 : b2) :
       (let is_new = rd64(b2, 144) < 0 ? 1 : 0 in
        let off = sym_slot_off(sid, slot) in
-       let z0 = wr64(b2, off, 1) + wr64(b2, off + 8, sym_id) + wr64(b2, off + 16, kind) + wr64(b2, off + 24, name_hash) +
-                wr64(b2, off + 32, arity) + wr64(b2, off + 40, eff_mask) + wr64(b2, off + 48, body_hash) + wr64(b2, off + 56, sym_hash) in
-       let sroot = z0 >= -999999999 ? compute_shard_root_fn(b2, sid) : 1 in
+       let old_sym_h = is_new != 0 ? 0 : rd64(b2, off + 56) in
+       let m = shard_meta(sid) in
+       let old_cnt = rd64(b2, m + 24) in
+       let zpre = wr64(b2, 480, old_sym_h) in
+       let z0 = zpre >= -999999999 ?
+         (wr64(b2, off, 1) + wr64(b2, off + 8, sym_id) + wr64(b2, off + 16, kind) + wr64(b2, off + 24, name_hash) +
+          wr64(b2, off + 32, arity) + wr64(b2, off + 40, eff_mask) + wr64(b2, off + 48, body_hash) + wr64(b2, off + 56, sym_hash)) : 0 in
+       let sroot = z0 >= -999999999 ? compute_shard_root_incr(b2, sid, old_cnt, is_new, rd64(b2, 480), sym_hash) : 1 in
        sroot != new_root ?
          (wr64(b2, 136, 313) >= -999999999 ? b2 : b2) :
-       (let m = shard_meta(sid) in
-        let z1 = wr64(b2, m, sroot) + wr64(b2, m + 8, seq) + wr64(b2, m + 24, rd64(b2, m + 24) + is_new) + wr64(b2, m + 32, chain) +
+       (let z1 = wr64(b2, m, sroot) + wr64(b2, m + 8, seq) + wr64(b2, m + 24, old_cnt + is_new) + wr64(b2, m + 32, chain) +
                  wr64(b2, 128, rd64(b2, 128) + 1) in
         z1 >= -999999999 ? b2 : b2))))));
 
