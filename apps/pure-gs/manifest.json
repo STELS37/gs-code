@@ -11,14 +11,10 @@
       "version": "v56",
       "entry_fn": "gc26_unified_core_step",
       "scalars": 16,
-      "source": "greenchat/main-parts/main_p01.gs",
-      "source_bytes": 64830,
-      "source_sha256": "21fcfbc4e947c6d0988e3996e1e178152d11d77876fd7887984093d1b25a28b4",
-      "scope": "Unified messaging & governance core (auto-ABI raw i64, Pillar 5 Zero-MD)",
-      "parts": [
-        "greenchat/main-parts/main_p01.gs",
-        "greenchat/main-parts/main_p02.gs"
-      ]
+      "source": "greenchat/main.gs",
+      "source_bytes": 65248,
+      "source_sha256": "18543c371457b53d7e0b5712d928a399aca81943c9971857242e59137f885181",
+      "scope": "Unified messaging & governance core (auto-ABI raw i64, Pillar 5 Zero-MD)"
     },
     {
       "name": "office-managers-os",
@@ -26,14 +22,10 @@
       "version": "v113",
       "entry_fn": "om_gs_governance_v113",
       "scalars": 8,
-      "source": "office-managers-os/main-parts/main_p01.gs",
-      "source_bytes": 60942,
-      "source_sha256": "af1c5117f7582ccf16f5cdf7664d24a2039a696af71c74d02b93dbf92b7237fe",
-      "scope": "Multi-domain governance engine (auto-ABI raw i64, Pillar 5 Zero-MD)",
-      "parts": [
-        "office-managers-os/main-parts/main_p01.gs",
-        "office-managers-os/main-parts/main_p02.gs"
-      ]
+      "source": "office-managers-os/main.gs",
+      "source_bytes": 61423,
+      "source_sha256": "3f4e8d86546f0419c08175f812a90291519d6c1c110d14ed408ea98907a8bfcb",
+      "scope": "Multi-domain governance engine (auto-ABI raw i64, Pillar 5 Zero-MD)"
     },
     {
       "name": "myvpn",
@@ -52,15 +44,10 @@
       "version": "v102",
       "entry_fn": "slteshka_security_engine_v102",
       "scalars": 15,
-      "source": "slteshka/main-parts/main_p01.gs",
-      "source_bytes": 142592,
-      "source_sha256": "4ec8fe0ad7a7cd1007886a2089d5024cbc51a24eec8ede7cd0f41988cdc3aa38",
-      "scope": "Multi-domain security & quorum policy engine (auto-ABI raw i64, Pillar 5 Zero-MD)",
-      "parts": [
-        "slteshka/main-parts/main_p01.gs",
-        "slteshka/main-parts/main_p02.gs",
-        "slteshka/main-parts/main_p03.gs"
-      ]
+      "source": "slteshka/main.gs",
+      "source_bytes": 142594,
+      "source_sha256": "7a1523d29208e2c10ad60ec3852bf64bb3c60f98520592ce6119e826c3a64a7f",
+      "scope": "Multi-domain security & quorum policy engine (auto-ABI raw i64, Pillar 5 Zero-MD)"
     },
     {
       "name": "ledger",

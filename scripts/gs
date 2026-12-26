@@ -1380,12 +1380,7 @@ case "$CMD" in
     ensure_gs_cas_tool gs_arena "$ROOT/tools/gs-arena/gs_arena.gs"; exec env -i PATH="" "$_ct_bin" "$@"
     ;;
   dedup)
-    _dd_src="${GS_CAS_DIR:-$ROOT/.gs-cache/cas}/gs_std_dedup.gs"
-    mkdir -p "$(dirname "$_dd_src")"
-    _dd_p1="$ROOT/tools/gs-std-dedup/dedup-parts/gs_std_dedup_p01.gs"
-    _dd_p2="$ROOT/tools/gs-std-dedup/dedup-parts/gs_std_dedup_p02.gs"
-    [ -f "$_dd_src" ] && [ ! "$_dd_p1" -nt "$_dd_src" ] && [ ! "$_dd_p2" -nt "$_dd_src" ] || cat "$_dd_p1" "$_dd_p2" > "$_dd_src"
-    ensure_gs_cas_tool gs_std_dedup "$_dd_src"; exec env -i PATH="" "$_ct_bin" "$@"
+    ensure_gs_cas_tool gs_std_dedup "$ROOT/tools/gs-std-dedup/gs_std_dedup.gs"; exec env -i PATH="" "$_ct_bin" "$@"
     ;;
   rebuild-kernels)
     exec_target "$SCRIPTS_DIR/pure-gs/gs_rebuild_kernels.elf" "$@"
