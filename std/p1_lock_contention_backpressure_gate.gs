@@ -1,5 +1,5 @@
 fn contention_admission_check(writers: int, max_writers: int, lock_conflicts: int, retries_exhausted: int, all_committed: int) -> int =
-    (writers < 8 || writers > 12) ? 101
+    (writers < 8 || writers > 24) ? 101
     : ((writers > max_writers) ? 102
     : ((lock_conflicts != 0) ? 103
     : ((retries_exhausted != 0) ? 104
@@ -34,10 +34,20 @@ fn combined_contention_gate(m1: int, m2: int, m3: int, m4: int) -> int =
     : ((m4 != 0) ? 144
     : 0)));
 
+fn burst_epoch_rollback_check(writers: int, committed: int, dupes: int, epoch_before: int, epoch_after: int, rollback_ok: int, p95_ms: int) -> int =
+    (writers < 24) ? 151
+    : ((committed != writers) ? 152
+    : ((dupes != 0) ? 153
+    : ((epoch_after != epoch_before) ? 154
+    : ((rollback_ok != 1) ? 155
+    : ((p95_ms > 500) ? 156
+    : 0)))));
+
 fn main(mode: int, a1: int, a2: int, a3: int, a4: int, a5: int, a6: int, a7: int) -> int =
     (mode == 1) ? contention_admission_check(a1, a2, a3, a4, a5)
     : ((mode == 2) ? timeout_backpressure_check(a1, a2, a3, a4, a5)
     : ((mode == 3) ? stale_index_cleanup_check(a1, a2, a3, a4, a5)
     : ((mode == 4) ? abort_recovery_check(a1, a2, a3, a4, a5)
     : ((mode == 5) ? combined_contention_gate(a1, a2, a3, a4)
-    : 250))));
+    : ((mode == 6) ? burst_epoch_rollback_check(a1, a2, a3, a4, a5, a6, a7)
+    : 250)))));
