@@ -176,23 +176,35 @@ fn km_xor_blk136_step(acc:int, blk:int, b:int) -> int =
   acc + (_f & 0);
 
 effect(mmap)
+fn sp_abs_q_step(acc:int, i:int, b:int) -> int =
+  let src = acc & 131071 in
+  let pos = (acc >> 17) & 255 in
+  let _x = km64_put_u64(b, pos + i * 8, buf_u64(b, pos + i * 8) ^ buf_u64(b, src + i * 8)) in
+  acc + _x;
+
+effect(mmap)
 fn sp_absorb_slice(b:int, src_off:int, len:int) -> int =
   let rate = km_get32(b, 1360) in
   let pos = km_get32(b, 1364) in
-  let _s = km_put32(b, 1368, src_off) in
-  (pos == 0 && len >= 72 && rate == 72) ? (
-    let full = len / 72 in
-    let rem = len - full * 72 in
-    let _bf = iterate(km_xor_blk72_step, full, _s & 0, b) in
-    let _s2 = km_put32(b, 1368, src_off + full * 72) in
-    rem > 0 ? iterate(sp_absorb_step, rem, (_bf + _s2) & 0, b) : ((_bf + _s2) & 0)
-  ) : (pos == 0 && len >= 136 && rate == 136) ? (
-    let full = len / 136 in
-    let rem = len - full * 136 in
-    let _bf = iterate(km_xor_blk136_step, full, _s & 0, b) in
-    let _s2 = km_put32(b, 1368, src_off + full * 136) in
-    rem > 0 ? iterate(sp_absorb_step, rem, (_bf + _s2) & 0, b) : ((_bf + _s2) & 0)
-  ) : iterate(sp_absorb_step, len, _s & 0, b);
+  ((pos & 7) == 0 && (len & 7) == 0 && pos + len < rate) ? (
+    let _r = iterate(sp_abs_q_step, len >> 3, src_off | (pos << 17), b) in
+    km_put32(b, 1364, pos + len) + (_r & 0)
+  ) : (
+    let _s = km_put32(b, 1368, src_off) in
+    (pos == 0 && len >= 72 && rate == 72) ? (
+      let full = len / 72 in
+      let rem = len - full * 72 in
+      let _bf = iterate(km_xor_blk72_step, full, _s & 0, b) in
+      let _s2 = km_put32(b, 1368, src_off + full * 72) in
+      rem > 0 ? iterate(sp_absorb_step, rem, (_bf + _s2) & 0, b) : ((_bf + _s2) & 0)
+    ) : (pos == 0 && len >= 136 && rate == 136) ? (
+      let full = len / 136 in
+      let rem = len - full * 136 in
+      let _bf = iterate(km_xor_blk136_step, full, _s & 0, b) in
+      let _s2 = km_put32(b, 1368, src_off + full * 136) in
+      rem > 0 ? iterate(sp_absorb_step, rem, (_bf + _s2) & 0, b) : ((_bf + _s2) & 0)
+    ) : iterate(sp_absorb_step, len, _s & 0, b)
+  );
 
 effect(mmap)
 fn sp_finalize(b:int, suffix:int) -> int =
@@ -220,9 +232,46 @@ fn sp_squeeze_step(acc:int, i:int, b:int) -> int =
   acc + (_s & 0);
 
 effect(mmap)
+fn sp_sq_q_step(acc:int, i:int, b:int) -> int =
+  let dst = acc & 131071 in
+  let pos = (acc >> 17) & 255 in
+  let _x = km64_put_u64(b, dst + i * 8, buf_u64(b, pos + i * 8)) in
+  acc + _x;
+
+effect(mmap)
+fn sp_sq_blk_step(acc:int, blk:int, b:int) -> int =
+  let dst = acc & 131071 in
+  let words = (acc >> 17) & 31 in
+  let off = dst + blk * words * 8 in
+  let _r = iterate(sp_sq_q_step, words, off, b) in
+  let _f = keccak_f1600(b) in
+  acc + ((_r + _f) & 0);
+
+effect(mmap)
 fn sp_squeeze_slice(b:int, dst_off:int, len:int) -> int =
-  let _d = km_put32(b, 1372, dst_off) in
-  iterate(sp_squeeze_step, len, _d & 0, b);
+  let rate = km_get32(b, 1360) in
+  let pos = km_get32(b, 1364) in
+  (pos == 0 && len >= rate && (rate & 7) == 0) ? (
+    let full = len / rate in
+    let rem = len - full * rate in
+    let _b = iterate(sp_sq_blk_step, full, dst_off | ((rate >> 3) << 17), b) in
+    let roff = dst_off + full * rate in
+    let rq = rem >> 3 in
+    let _q = rq > 0 ? iterate(sp_sq_q_step, rq, roff, b) : 0 in
+    let _p = km_put32(b, 1364, rq * 8) in
+    let _d = km_put32(b, 1372, roff + rq * 8) in
+    let rt = rem - rq * 8 in
+    let _t = rt > 0 ? iterate(sp_squeeze_step, rt, (_p + _d) & 0, b) : 0 in
+    (_b + _q + _p + _d + _t) & 0
+  ) : (
+    ((pos & 7) == 0 && (len & 7) == 0 && pos + len < rate) ? (
+      let _r = iterate(sp_sq_q_step, len >> 3, dst_off | (pos << 17), b) in
+      km_put32(b, 1364, pos + len) + (_r & 0)
+    ) : (
+      let _d = km_put32(b, 1372, dst_off) in
+      iterate(sp_squeeze_step, len, _d & 0, b)
+    )
+  );
 
 // SHA3-256(src_off[0..len]) -> dst_off[0..32]
 effect(mmap)
@@ -382,33 +431,24 @@ fn ntt_bfly4_step(acc:int, p_off:int, b:int) -> int =
 
 effect(mmap)
 fn ntt_start_step(acc:int, grp:int, b:int) -> int =
-  let poff = km_get32(b, 1392) in
-  let len = km_get32(b, 1376) in
-  let start = grp * 2 * len in
-  let k = km_get32(b, 1384) in
-  let zeta = km_get32(b, 1600 + k * 4) in
-  let _2 = km_put32(b, 1384, k + 1) in
-  let meta = poff | (start << 17) | (len << 25) | (zeta << 33) in
+  let poff = acc & 131071 in
+  let len = (acc >> 17) & 255 in
+  let k0 = (acc >> 25) & 255 in
+  let zeta = km_get32(b, 1600 + (k0 + grp) * 4) in
+  let meta = poff | ((grp * 2 * len) << 17) | (len << 25) | (zeta << 33) in
   let _r = len >= 4 ? iterate(ntt_bfly4_step, len >> 2, meta, b) : iterate(ntt_bfly2_step, len >> 1, meta, b) in
-  acc + ((_2 + _r) & 0);
-
-effect(mmap)
-fn ntt_stage(b:int, len:int, groups:int) -> int =
-  let _l = km_put32(b, 1376, len) in
-  iterate(ntt_start_step, groups, _l & 0, b);
+  acc + (_r & 0);
 
 effect(mmap)
 fn poly_ntt(b:int, poff:int) -> int =
-  let _p = km_put32(b, 1392, poff) in
-  let _k = km_put32(b, 1384, 1) in
-  let _0 = ntt_stage(b, 128, 1) in
-  let _1 = ntt_stage(b, 64, 2) in
-  let _2 = ntt_stage(b, 32, 4) in
-  let _3 = ntt_stage(b, 16, 8) in
-  let _4 = ntt_stage(b, 8, 16) in
-  let _5 = ntt_stage(b, 4, 32) in
-  let _6 = ntt_stage(b, 2, 64) in
-  (_p + _k + _0 + _1 + _2 + _3 + _4 + _5 + _6) & 0;
+  let _0 = iterate(ntt_start_step, 1,  poff | (128 << 17) | (1  << 25), b) in
+  let _1 = iterate(ntt_start_step, 2,  poff | (64  << 17) | (2  << 25), b) in
+  let _2 = iterate(ntt_start_step, 4,  poff | (32  << 17) | (4  << 25), b) in
+  let _3 = iterate(ntt_start_step, 8,  poff | (16  << 17) | (8  << 25), b) in
+  let _4 = iterate(ntt_start_step, 16, poff | (8   << 17) | (16 << 25), b) in
+  let _5 = iterate(ntt_start_step, 32, poff | (4   << 17) | (32 << 25), b) in
+  let _6 = iterate(ntt_start_step, 64, poff | (2   << 17) | (64 << 25), b) in
+  (_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0;
 
 // ---- NTT^{-1} (FIPS 203 Algorithm 10, packed meta + 2x u64 butterflies) ----
 effect(mmap)
@@ -465,20 +505,13 @@ fn inv_bfly4_step(acc:int, p_off:int, b:int) -> int =
 
 effect(mmap)
 fn inv_start_step(acc:int, grp:int, b:int) -> int =
-  let poff = km_get32(b, 1392) in
-  let len = km_get32(b, 1376) in
-  let start = grp * 2 * len in
-  let k = km_get32(b, 1384) in
-  let zeta = km_get32(b, 1600 + k * 4) in
-  let _2 = km_put32(b, 1384, k - 1) in
-  let meta = poff | (start << 17) | (len << 25) | (zeta << 33) in
+  let poff = acc & 131071 in
+  let len = (acc >> 17) & 255 in
+  let k0 = (acc >> 25) & 255 in
+  let zeta = km_get32(b, 1600 + (k0 - grp) * 4) in
+  let meta = poff | ((grp * 2 * len) << 17) | (len << 25) | (zeta << 33) in
   let _r = len >= 4 ? iterate(inv_bfly4_step, len >> 2, meta, b) : iterate(inv_bfly2_step, len >> 1, meta, b) in
-  acc + ((_2 + _r) & 0);
-
-effect(mmap)
-fn inv_stage(b:int, len:int, groups:int) -> int =
-  let _l = km_put32(b, 1376, len) in
-  iterate(inv_start_step, groups, _l & 0, b);
+  acc + (_r & 0);
 
 effect(mmap)
 fn inv_scale_step(acc:int, i:int, b:int) -> int =
@@ -493,15 +526,13 @@ fn inv_scale_step(acc:int, i:int, b:int) -> int =
 
 effect(mmap)
 fn poly_inv_ntt(b:int, poff:int) -> int =
-  let _p = km_put32(b, 1392, poff) in
-  let _k = km_put32(b, 1384, 127) in
-  let _0 = inv_stage(b, 2, 64) in
-  let _1 = inv_stage(b, 4, 32) in
-  let _2 = inv_stage(b, 8, 16) in
-  let _3 = inv_stage(b, 16, 8) in
-  let _4 = inv_stage(b, 32, 4) in
-  let _5 = inv_stage(b, 64, 2) in
-  let _6 = inv_stage(b, 128, 1) in
+  let _0 = iterate(inv_start_step, 64, poff | (2   << 17) | (127 << 25), b) in
+  let _1 = iterate(inv_start_step, 32, poff | (4   << 17) | (63  << 25), b) in
+  let _2 = iterate(inv_start_step, 16, poff | (8   << 17) | (31  << 25), b) in
+  let _3 = iterate(inv_start_step, 8,  poff | (16  << 17) | (15  << 25), b) in
+  let _4 = iterate(inv_start_step, 4,  poff | (32  << 17) | (7   << 25), b) in
+  let _5 = iterate(inv_start_step, 2,  poff | (64  << 17) | (3   << 25), b) in
+  let _6 = iterate(inv_start_step, 1,  poff | (128 << 17) | (1   << 25), b) in
   iterate(inv_scale_step, 64, poff, b) & 0;
 
 // ---- MultiplyNTTs accumulate: dst_poly += a_poly * b_poly (in NTT domain) ----
@@ -586,31 +617,25 @@ fn poly_sub_from(b:int, d_off:int, a_off:int) -> int =
 
 // ---- SampleNTT (FIPS 203 Algorithm 7) ----
 effect(mmap)
-fn sample_ntt_push(b:int, d1:int, d2:int) -> int =
-  let cnt = km_get32(b, 1404) in
-  let poff = km_get32(b, 1392) in
-  let c1 = (cnt < 256 && d1 < 3329) ? (let _w = poly_set(b, poff, cnt, d1) in 1) : 0 in
-  let cnt2 = cnt + c1 in
-  let c2 = (cnt2 < 256 && d2 < 3329) ? (let _w = poly_set(b, poff, cnt2, d2) in 1) : 0 in
-  km_put32(b, 1404, cnt2 + c2);
-
-effect(mmap)
 fn sample_ntt_blk_step(acc:int, tr:int, b:int) -> int =
-  let cnt = km_get32(b, 1404) in
+  let cnt = (acc >> 17) & 511 in
   cnt >= 256 ? acc : (
+    let poff = acc & 131071 in
     let o = 29184 + tr * 3 in
     let b0 = km_u8(b, o) in
     let b1 = km_u8(b, o + 1) in
     let b2 = km_u8(b, o + 2) in
     let d1 = b0 | ((b1 & 15) << 8) in
     let d2 = (b1 >> 4) | (b2 << 4) in
-    let _p = sample_ntt_push(b, d1, d2) in
-    acc + (_p & 0)
+    let c1 = d1 < 3329 ? (let _w = km_put16(b, poff + cnt * 2, d1) in 1) : 0 in
+    let cnt2 = cnt + c1 in
+    let c2 = (cnt2 < 256 && d2 < 3329) ? (let _w = km_put16(b, poff + cnt2 * 2, d2) in 1) : 0 in
+    poff | ((cnt2 + c2) << 17)
   );
 
 effect(mmap)
 fn sample_ntt_outer(acc:int, blk:int, b:int) -> int =
-  let cnt = km_get32(b, 1404) in
+  let cnt = (acc >> 17) & 511 in
   cnt >= 256 ? acc : (
     let _sq = sp_squeeze_slice(b, 29184, 168) in
     iterate(sample_ntt_blk_step, 56, acc + (_sq & 0), b)
@@ -623,21 +648,22 @@ fn sample_ntt(b:int, rho_off:int, j_byte:int, i_byte:int, poff:int) -> int =
   let _2 = sp_absorb_byte(b, j_byte) in
   let _3 = sp_absorb_byte(b, i_byte) in
   let _4 = sp_finalize(b, 31) in
-  let _5 = km_put32(b, 1392, poff) in
-  let _6 = km_put32(b, 1404, 0) in
-  iterate(sample_ntt_outer, 6, (_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0, b);
+  iterate(sample_ntt_outer, 6, poff | ((_0 + _1 + _2 + _3 + _4) & 0), b) & 0;
 
 // ---- SamplePolyCBD_2 (FIPS 203 Algorithm 8, eta=2) ----
 effect(mmap)
 fn cbd2_step(acc:int, i:int, b:int) -> int =
-  let poff = km_get32(b, 1392) in
-  let bv = km_u8(b, 28672 + (i >> 1)) in
-  let sh = (i & 1) == 0 ? 0 : 4 in
-  let t = (bv >> sh) & 15 in
-  let x = (t & 1) + ((t >> 1) & 1) in
-  let y = ((t >> 2) & 1) + ((t >> 3) & 1) in
-  let _w = poly_set(b, poff, i, x - y + 3329) in
-  acc + (_w & 0);
+  let bv = km_u8(b, 28672 + i) in
+  let t0 = bv & 15 in
+  let d0 = (t0 & 1) + ((t0 >> 1) & 1) - ((t0 >> 2) & 1) - ((t0 >> 3) & 1) in
+  let v0 = d0 < 0 ? d0 + 3329 : d0 in
+  let t1 = (bv >> 4) & 15 in
+  let d1 = (t1 & 1) + ((t1 >> 1) & 1) - ((t1 >> 2) & 1) - ((t1 >> 3) & 1) in
+  let v1 = d1 < 0 ? d1 + 3329 : d1 in
+  let o = acc + i * 4 in
+  let _w0 = km_put16(b, o, v0) in
+  let _w1 = km_put16(b, o + 2, v1) in
+  acc + ((_w0 + _w1) & 0);
 
 effect(mmap)
 fn sample_cbd2(b:int, sigma_off:int, n_byte:int, poff:int) -> int =
@@ -646,8 +672,7 @@ fn sample_cbd2(b:int, sigma_off:int, n_byte:int, poff:int) -> int =
   let _2 = sp_absorb_byte(b, n_byte) in
   let _3 = sp_finalize(b, 31) in
   let _4 = sp_squeeze_slice(b, 28672, 128) in
-  let _5 = km_put32(b, 1392, poff) in
-  iterate(cbd2_step, 256, (_0 + _1 + _2 + _3 + _4 + _5) & 0, b);
+  iterate(cbd2_step, 128, poff + ((_0 + _1 + _2 + _3 + _4) & 0), b) & 0;
 
 // ---- ByteEncode / ByteDecode for d in {1, 5, 11, 12} ----
 effect(mmap)
