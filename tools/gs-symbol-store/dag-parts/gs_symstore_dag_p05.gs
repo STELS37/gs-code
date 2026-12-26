@@ -299,6 +299,7 @@ fn cmd_impact_v2(b:int) -> int =
        let fl = out_flush(a27, 1) in
        fl >= -999999999 ? 0 : 0)));
 
+effect(fs_rw, mmap)
 fn a3_emit_store_nf(b:int, tsv:int) -> int =
   let bo = out_reset(b) in
   tsv != 0 ?
