@@ -3,6 +3,9 @@
 // Exact CLI & JSON contract:
 //   mesh_heartbeat.elf --selftest
 //   mesh_heartbeat.elf --config /etc/server-guard/mesh-heartbeat-<node>.json
+
+import "std/arena.gs"
+import "std/codec_json.gs"
 // Single fixed 64 KiB mmap arena, zero heap, zero libc, strict validation.
 
 effect(mmap) fn mh_gb(b:int, o:int) -> int = buf_byte(b, o) & 255;
@@ -121,118 +124,30 @@ effect(mmap, write) fn mh_out_flush(b:int, fd:int) -> int =
   let n = mh_rd64(b, 13376) in
   sys_write(fd, b + 12288, n);
 
-effect(mmap) fn mh_match_at(b:int, pos:int, key_off:int, key_len:int) -> int =
-  let z0 = mh_wr64(b, 13368, pos) in
-  let z1 = mh_wr64(b, 13336, key_off) in
-  let z2 = mh_wr64(b, 13360, 1) in
-  let z3 = mh_wr64(b, 13352, 0) in
-  let z4 = iterate(mh_eq_step, key_len, b + ((z0 + z1 + z2 + z3) & 0)) in
-  mh_rd64(z4, 13360);
+effect(mmap)
+/// [mesh_heartbeat] mh has bs step. Params: (hit, i, p). Returns: int (1 if backslash byte found, else 0).
+fn mh_has_bs_step(hit:int, i:int, p:int) -> int =
+  hit != 0 ? 1 : (buf_byte(p, i) == 92 ? 1 : 0);
 
-effect(mmap) fn mh_find_key_step(b:int, i:int) -> int =
-  let fp = mh_rd64(b, 13416) in
-  fp >= 0 ? b : (
-    let pos = mh_rd64(b, 13384) in
-    let endp = mh_rd64(b, 13392) in
-    let koff = mh_rd64(b, 13400) in
-    let klen = mh_rd64(b, 13408) in
-    pos + klen + 2 >= endp ? b : (
-      let q0 = mh_gb(b, pos) in
-      let q1 = mh_gb(b, pos + klen + 1) in
-      let hit = (q0 == 34 && q1 == 34) ? mh_match_at(b, pos + 1, koff, klen) : 0 in
-      hit == 1 ? (
-        let z0 = mh_wr64(b, 13416, pos + klen + 2) in b + (z0 & 0)
-      ) : (
-        let z0 = mh_wr64(b, 13384, pos + 1) in b + (z0 & 0)
-      )));
+effect(mmap)
+/// [mesh_heartbeat] mh json get str. Params: (b, joff, jlen, koff, dst, max_len). Returns: int (1 if top-level string extracted and NUL-terminated without backslash, else 0). Delegates parsing to std/codec_json.gs.
+fn mh_json_get_str(b:int, joff:int, jlen:int, koff:int, dst:int, max_len:int) -> int =
+  (jlen <= 0 || max_len <= 1) ? 0 :
+  let _s = slice_make(b + 32768, b + joff, jlen) in
+  let n = json_get_str(b + 32768 + (_s & 0), b + koff, b + dst, max_len - 1, b + 32832) in
+  (n < 0 || n >= max_len) ? 0 :
+  let has_bs = iterate(mh_has_bs_step, n, 0, b + dst) in
+  has_bs != 0 ? 0 :
+  let _z = buf_set_byte(b, dst + n, 0) in
+  1 + (_z & 0);
 
-effect(mmap) fn mh_skip_ws_colon_step(b:int, i:int) -> int =
-  let pos = mh_rd64(b, 13384) in
-  let endp = mh_rd64(b, 13392) in
-  pos >= endp ? b : (
-    let c = mh_gb(b, pos) in
-    (c == 32 || c == 9 || c == 10 || c == 13 || c == 58) ?
-      (let z0 = mh_wr64(b, 13384, pos + 1) in b + (z0 & 0)) : b);
-
-effect(mmap) fn mh_copy_jstr_step(b:int, i:int) -> int =
-  let done = mh_rd64(b, 13432) in
-  done != 0 ? b : (
-    let pos = mh_rd64(b, 13384) in
-    let endp = mh_rd64(b, 13392) in
-    let dst = mh_rd64(b, 13336) in
-    let cur = mh_rd64(b, 13352) in
-    let mx = mh_rd64(b, 13344) in
-    pos >= endp ? (let z0 = mh_wr64(b, 13432, 2) in b + (z0 & 0)) : (
-      let c = mh_gb(b, pos) in
-      c == 34 ? (
-        let z0 = mh_sb(b, dst + cur, 0) in
-        let z1 = mh_wr64(b, 13432, 1) in
-        b + ((z0 + z1) & 0)
-      ) : (
-        (c == 92 || cur + 1 >= mx) ? (
-          let z0 = mh_wr64(b, 13432, 2) in b + (z0 & 0)
-        ) : (
-          let z0 = mh_sb(b, dst + cur, c) in
-          let z1 = mh_wr64(b, 13352, cur + 1) in
-          let z2 = mh_wr64(b, 13384, pos + 1) in
-          b + ((z0 + z1 + z2) & 0)
-        ))));
-
-effect(mmap) fn mh_json_get_str(b:int, joff:int, jlen:int, koff:int, dst:int, max_len:int) -> int =
-  let klen = mh_cstr_len(b, koff, 64) in
-  let z0 = mh_wr64(b, 13384, joff) in
-  let z1 = mh_wr64(b, 13392, joff + jlen) in
-  let z2 = mh_wr64(b, 13400, koff) in
-  let z3 = mh_wr64(b, 13408, klen) in
-  let z4 = mh_wr64(b, 13416, -1) in
-  let z5 = iterate(mh_find_key_step, jlen, b + ((z0 + z1 + z2 + z3 + z4) & 0)) in
-  let fp = mh_rd64(z5, 13416) in
-  fp < 0 ? 0 : (
-    let z6 = mh_wr64(z5, 13384, fp) in
-    let z7 = iterate(mh_skip_ws_colon_step, 32, z5 + (z6 & 0)) in
-    let p = mh_rd64(z7, 13384) in
-    (p >= joff + jlen || mh_gb(z7, p) != 34) ? 0 : (
-      let z8 = mh_wr64(z7, 13384, p + 1) in
-      let z9 = mh_wr64(z7, 13336, dst) in
-      let z10 = mh_wr64(z7, 13344, max_len) in
-      let z11 = mh_wr64(z7, 13352, 0) in
-      let z12 = mh_wr64(z7, 13432, 0) in
-      let z13 = iterate(mh_copy_jstr_step, max_len, z7 + ((z8 + z9 + z10 + z11 + z12) & 0)) in
-      let st = mh_rd64(z13, 13432) in
-      st == 1 ? 1 : 0));
-
-effect(mmap) fn mh_parse_int_step(b:int, i:int) -> int =
-  let done = mh_rd64(b, 13432) in
-  done != 0 ? b : (
-    let pos = mh_rd64(b, 13384) in
-    let endp = mh_rd64(b, 13392) in
-    pos >= endp ? (let z0 = mh_wr64(b, 13432, 1) in b + (z0 & 0)) : (
-      let c = mh_gb(b, pos) in
-      (c >= 48 && c <= 57) ? (
-        let v = mh_rd64(b, 13424) * 10 + (c - 48) in
-        let z0 = mh_wr64(b, 13424, v) in
-        let z1 = mh_wr64(b, 13352, mh_rd64(b, 13352) + 1) in
-        let z2 = mh_wr64(b, 13384, pos + 1) in
-        b + ((z0 + z1 + z2) & 0)
-      ) : (let z0 = mh_wr64(b, 13432, 1) in b + (z0 & 0))));
-
-effect(mmap) fn mh_json_get_int(b:int, joff:int, jlen:int, koff:int) -> int =
-  let klen = mh_cstr_len(b, koff, 64) in
-  let z0 = mh_wr64(b, 13384, joff) in
-  let z1 = mh_wr64(b, 13392, joff + jlen) in
-  let z2 = mh_wr64(b, 13400, koff) in
-  let z3 = mh_wr64(b, 13408, klen) in
-  let z4 = mh_wr64(b, 13416, -1) in
-  let z5 = iterate(mh_find_key_step, jlen, b + ((z0 + z1 + z2 + z3 + z4) & 0)) in
-  let fp = mh_rd64(z5, 13416) in
-  fp < 0 ? -1 : (
-    let z6 = mh_wr64(z5, 13384, fp) in
-    let z7 = iterate(mh_skip_ws_colon_step, 32, z5 + (z6 & 0)) in
-    let z8 = mh_wr64(z7, 13424, 0) in
-    let z9 = mh_wr64(z7, 13352, 0) in
-    let z10 = mh_wr64(z7, 13432, 0) in
-    let z11 = iterate(mh_parse_int_step, 16, z7 + ((z8 + z9 + z10) & 0)) in
-    mh_rd64(z11, 13352) == 0 ? -1 : mh_rd64(z11, 13424));
+effect(mmap)
+/// [mesh_heartbeat] mh json get int. Params: (b, joff, jlen, koff). Returns: int (non-negative top-level integer value or -1 on error/missing). Delegates parsing to std/codec_json.gs.
+fn mh_json_get_int(b:int, joff:int, jlen:int, koff:int) -> int =
+  jlen <= 0 ? (0 - 1) :
+  let _s = slice_make(b + 32768, b + joff, jlen) in
+  let v = json_get_i64(b + 32768 + (_s & 0), b + koff, b + 32832) in
+  (k_get_u32_le(b + 32832, 28) == 1 && v >= 0) ? v : (0 - 1);
 
 effect(mmap) fn mh_valid_ip_step(b:int, i:int) -> int =
   let ok = mh_rd64(b, 13432) in
@@ -406,13 +321,24 @@ effect(mmap, write) fn mhb_mh_selftest(b:int) -> int =
   let c7 = (ok_n == 1 && mh_cstr_eq(b, 16384, 14336, 16) == 1) ? 1 : 0 in
   let ok_hb = mh_json_get_str(b, 15904, jlen, 14592, 16448, 64) in
   let c8 = (ok_hb == 1 && mh_cstr_eq(b, 16448, 14688, 16) == 1) ? 1 : 0 in
-  let ok = c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 in
-  let zw = ok == 8 ? sys_write(1, "MESH_HEARTBEAT_SELFTEST=8/8 PASS
-", 33) :
-                     sys_write(2, "MESH_HEARTBEAT_SELFTEST=FAIL
-", 29) in
-  let mask = c1 + c2*2 + c3*4 + c4*8 + c5*16 + c6*32 + c7*64 + c8*128 in
-  (ok == 8 ? 0 : mask) + (zw & 0);
+  let _e0 = mh_sb_u64(b, 33536, 2475891528227168891, 8) in
+  let _e1 = mh_sb_u64(b, 33544, 6645661980372004718, 8) in
+  let _e2 = mh_sb_u64(b, 33552, 3180142067093430818, 8) in
+  let _e3 = mh_sb_u64(b, 33560, 2466321564810833442, 8) in
+  let _e4 = mh_sb_u64(b, 33568, 2099406180, 4) in
+  let ok_e = mh_json_get_str(b, 33536 + ((_e0 + _e1 + _e2 + _e3 + _e4) & 0), 36, 14432, 33792, 64) in
+  let c9 = (ok_e == 1 && mh_cstr_eq(b, 33792, 14336, 16) == 1) ? 1 : 0 in
+  let _n0 = mh_sb_u64(b, 33600, 7936040982995346043, 8) in
+  let _n1 = mh_sb_u64(b, 33608, 7017208802477171823, 8) in
+  let _n2 = mh_sb_u64(b, 33616, 7237124219262018148, 8) in
+  let _n3 = mh_sb_u64(b, 33624, 9016880884694524517, 8) in
+  let ok_n2 = mh_json_get_str(b, 33600 + ((_n0 + _n1 + _n2 + _n3) & 0), 32, 14432, 33856, 64) in
+  let c10 = (ok_n2 == 1 && mh_cstr_eq(b, 33856, 14336, 16) == 1) ? 1 : 0 in
+  let ok = c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 in
+  let zw = ok == 10 ? sys_write(1, "MESH_HEARTBEAT_SELFTEST=10/10 PASS\n", 35) :
+                      sys_write(2, "MESH_HEARTBEAT_SELFTEST=FAIL\n", 29) in
+  let mask = c1 + c2*2 + c3*4 + c4*8 + c5*16 + c6*32 + c7*64 + c8*128 + c9*256 + c10*512 in
+  (ok == 10 ? 0 : mask) + (zw & 0);
 
 effect(mmap) fn mh_p_de(b:int, o:int) -> int =
   let z0 = mh_sb(b, o + 0, 100) in
