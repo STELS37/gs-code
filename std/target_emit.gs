@@ -511,6 +511,68 @@ fn temit_afib_path_wasm(p:int) -> int =
   let _z = temit_sb(p + (_a & 0), 29, 0) in
   p + (_z & 0);
 
+effect(mmap)
+fn temit_build_w32_mf_call(b:int) -> int =
+  let _b0 = temit_sb(b, 0, 0) in
+  let _b1 = temit_sb(b + (_b0 & 0), 1, 97) in
+  let _b2 = temit_sb(b + (_b1 & 0), 2, 115) in
+  let _b3 = temit_sb(b + (_b2 & 0), 3, 109) in
+  let _b4 = temit_sb(b + (_b3 & 0), 4, 1) in
+  let _b5 = temit_sb(b + (_b4 & 0), 5, 0) in
+  let _b6 = temit_sb(b + (_b5 & 0), 6, 0) in
+  let _b7 = temit_sb(b + (_b6 & 0), 7, 0) in
+  let _b8 = temit_sb(b + (_b7 & 0), 8, 1) in
+  let _b9 = temit_sb(b + (_b8 & 0), 9, 10) in
+  let _b10 = temit_sb(b + (_b9 & 0), 10, 2) in
+  let _b11 = temit_sb(b + (_b10 & 0), 11, 96) in
+  let _b12 = temit_sb(b + (_b11 & 0), 12, 1) in
+  let _b13 = temit_sb(b + (_b12 & 0), 13, 127) in
+  let _b14 = temit_sb(b + (_b13 & 0), 14, 1) in
+  let _b15 = temit_sb(b + (_b14 & 0), 15, 127) in
+  let _b16 = temit_sb(b + (_b15 & 0), 16, 96) in
+  let _b17 = temit_sb(b + (_b16 & 0), 17, 0) in
+  let _b18 = temit_sb(b + (_b17 & 0), 18, 1) in
+  let _b19 = temit_sb(b + (_b18 & 0), 19, 127) in
+  let _b20 = temit_sb(b + (_b19 & 0), 20, 3) in
+  let _b21 = temit_sb(b + (_b20 & 0), 21, 3) in
+  let _b22 = temit_sb(b + (_b21 & 0), 22, 2) in
+  let _b23 = temit_sb(b + (_b22 & 0), 23, 0) in
+  let _b24 = temit_sb(b + (_b23 & 0), 24, 1) in
+  let _b25 = temit_sb(b + (_b24 & 0), 25, 7) in
+  let _b26 = temit_sb(b + (_b25 & 0), 26, 8) in
+  let _b27 = temit_sb(b + (_b26 & 0), 27, 1) in
+  let _b28 = temit_sb(b + (_b27 & 0), 28, 4) in
+  let _b29 = temit_sb(b + (_b28 & 0), 29, 109) in
+  let _b30 = temit_sb(b + (_b29 & 0), 30, 97) in
+  let _b31 = temit_sb(b + (_b30 & 0), 31, 105) in
+  let _b32 = temit_sb(b + (_b31 & 0), 32, 110) in
+  let _b33 = temit_sb(b + (_b32 & 0), 33, 0) in
+  let _b34 = temit_sb(b + (_b33 & 0), 34, 1) in
+  let _b35 = temit_sb(b + (_b34 & 0), 35, 10) in
+  let _b36 = temit_sb(b + (_b35 & 0), 36, 21) in
+  let _b37 = temit_sb(b + (_b36 & 0), 37, 2) in
+  let _b38 = temit_sb(b + (_b37 & 0), 38, 10) in
+  let _b39 = temit_sb(b + (_b38 & 0), 39, 0) in
+  let _b40 = temit_sb(b + (_b39 & 0), 40, 32) in
+  let _b41 = temit_sb(b + (_b40 & 0), 41, 0) in
+  let _b42 = temit_sb(b + (_b41 & 0), 42, 32) in
+  let _b43 = temit_sb(b + (_b42 & 0), 43, 0) in
+  let _b44 = temit_sb(b + (_b43 & 0), 44, 106) in
+  let _b45 = temit_sb(b + (_b44 & 0), 45, 65) in
+  let _b46 = temit_sb(b + (_b45 & 0), 46, 1) in
+  let _b47 = temit_sb(b + (_b46 & 0), 47, 106) in
+  let _b48 = temit_sb(b + (_b47 & 0), 48, 11) in
+  let _b49 = temit_sb(b + (_b48 & 0), 49, 8) in
+  let _b50 = temit_sb(b + (_b49 & 0), 50, 0) in
+  let _b51 = temit_sb(b + (_b50 & 0), 51, 65) in
+  let _b52 = temit_sb(b + (_b51 & 0), 52, 10) in
+  let _b53 = temit_sb(b + (_b52 & 0), 53, 16) in
+  let _b54 = temit_sb(b + (_b53 & 0), 54, 0) in
+  let _b55 = temit_sb(b + (_b54 & 0), 55, 16) in
+  let _b56 = temit_sb(b + (_b55 & 0), 56, 0) in
+  let _b57 = temit_sb(b + (_b56 & 0), 57, 11) in
+  58 + (_b57 & 0);
+
 effect(mmap,openat,write,fsync,close,exit_group)
 
 fn a64_sys_write_nr() -> int = 64;
@@ -584,5 +646,10 @@ fn main(argc:int) -> int =
   (a64_write_bounds_ok(64, 1, 6, 64) != 1 || a64_write_bounds_ok(64, 1, 65, 64) != 0 || a64_write_bounds_ok(63, 1, 6, 64) != 0) ? sys_exit(52) :
   (wasm_mvp_op_class(65) != 1 || wasm_mvp_op_class(32) != 2 || wasm_mvp_op_class(106) != 3 || wasm_mvp_op_class(40) != 4 || wasm_mvp_op_class(13) != 5 || wasm_mvp_op_class(255) != 0) ? sys_exit(53) :
   (wasm_linmem_bounds_ok(0, 4, 65536) != 1 || wasm_linmem_bounds_ok(65533, 4, 65536) != 0 || wasm_linmem_bounds_ok(-1, 4, 65536) != 0) ? sys_exit(54) :
+  let wmf = mem + 13312 in
+  let lwmf = temit_build_w32_mf_call(wmf) in
+  (lwmf != 58 || temit_u8(wmf, 0) != 0 || temit_u8(wmf, 1) != 97 ||
+   temit_u8(wmf, 2) != 115 || temit_u8(wmf, 3) != 109 || temit_get32le(wmf, 4) != 1 ||
+   temit_u8(wmf, 53) != 16 || temit_u8(wmf, 55) != 16) ? sys_exit(55) :
   let _wr = temit_print_ok(mem + 12288) in
   sys_exit((_wr == 20) ? 0 : 31);
