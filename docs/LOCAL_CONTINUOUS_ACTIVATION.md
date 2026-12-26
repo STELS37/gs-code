@@ -1,54 +1,75 @@
 # Local Continuous Evolution Activation Path
 
-Status: **LOCAL-ONLY** (does NOT touch production R17, `/usr/local/bin/*`, or fenced services).
-Implements Master Plan §2, §3, and §11 (`GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION`).
+Status: **ACTIVATION ENGINE WIRED / LIVE SWITCH HELD FAIL-CLOSED ON CLI PARITY** (`GS-MASTER-LOCAL-GS-CODE-ACTIVATION`).
+Implements Master Plan §2, §3, and §11. Does **NOT** touch `src/mcp-stdio.mjs` or fenced services.
 
 ## 1. Verified Current State on `de3` (2026-12-26)
 
 | Layer | Path | Observed State |
 | :--- | :--- | :--- |
-| Installed CLI | `/usr/local/bin/gs-code` | Symlink -> `../lib/node_modules/gs-code/src/cli.mjs` (`package.json` v`0.5.0`, Node `.mjs` scripts; not wired to pure-GS `gs_pkg_cli.elf`) |
-| Installed MCP | `/usr/local/bin/gs-code-mcp` | Symlink -> `../lib/node_modules/gs-code/src/mcp-stdio.mjs` |
-| Repo `package.json` | `/srv/projects/gs-code/package.json` | v`0.5.0`, wired to `./integration/pkg-cli-gs/gs_pkg_cli.elf` |
-| Bootstrap seed | `bootstrap/gs-seed.x86_64.elf` | 72,096 B, tracked seed binary |
-| Stage gate | `selfhost-pure-gs/bin/gs_compile_stage_gate_w5.elf` | Present in `selfhost-pure-gs/bin/` |
-| Proof receipt CLI | `scripts/gs-proof-receipt.py` | Compiles `std/proof_receipt.gs` in `/tmp/`, emits/verifies `PRC1` receipts |
-| Native commits | `/srv/projects/gs-code-native/commits/` | `0000000000000000.json` .. `0000000000000010.json` (11 commits) |
-| `rev8` / `GS 6570` | (not found in `/srv/projects/gs-code/` or `/usr/local/bin/`) | No literal `rev8` or `GS 6570` directory/binary was present on `de3` during this audit; activation therefore binds to explicit version labels + SHA-256 digests without assuming an unverified path. |
+| Installed CLI | `/usr/local/bin/gs-code` | Symlink -> `../lib/node_modules/gs-code/src/cli.mjs` (resolves to `/srv/releases/gs-code-hosted/6570f648.../source/src/cli.mjs`, v`0.5.0`) |
+| Installed MCP | `/usr/local/bin/gs-code-mcp` | Symlink -> `../lib/node_modules/gs-code/src/mcp-stdio.mjs` (untouched) |
+| Repo `src/cli.mjs` | `/srv/projects/gs-code/src/cli.mjs` | Fails with `ERR_MODULE_NOT_FOUND` for `scripts/legacy-archive/generated/native-storage-tree.mjs` |
+| Repo `package.json` scripts | `/srv/projects/gs-code/package.json` | v`0.5.0`, scripts wired to `./integration/pkg-cli-gs/gs_pkg_cli.elf` (101,357 B, sha256 `72210f34df3dbc9c689af0dd53d2b12e48d3cc674ccf31995c295cb713a1d138`) |
+| Activation state dir | `/srv/releases/gs-code-local-activation/` | Receipt `gs-code-activate-pkg-cli-gs-20261226-v2.json` (`state: "ROLLBACK"`, `rolled_back: true`) |
 
-## 2. Declarative Mandatory CI Catalog
+## 2. CLI Parity Matrix (`/usr/local/bin/gs-code` vs `integration/pkg-cli-gs/gs_pkg_cli.elf`)
 
-Old `.github/workflows/ci.yml` at `09d0a9f8a` had **7,625 lines / 2,330 named steps** (`1,780` wave/legacy bundle steps + `550` non-wave steps). Commit `ee4534f72` collapsed it to **33 lines / 2 named steps** calling `scripts/gs-test-all.sh`, which used optional `[ -x ... ] &&` / `if [ -f ... ]` guards that could silently skip missing checks and report false green.
+| Command | Live `/usr/local/bin/gs-code` (`cli.mjs`) | `gs_pkg_cli.elf` | Parity |
+| :--- | :--- | :--- | :--- |
+| (no args) | `rc=0`, JSON output | `rc=2`, `USAGE: --list \| --selftest \| ...` | FAIL |
+| `--help` | `rc=0`, full CLI usage (100+ commands) | `rc=0`, 8 pkg-script routes summary | RC only / semantic mismatch |
+| `-h` | `rc=1`, usage to stderr | `rc=3`, `ERR_UNKNOWN_CMD` | FAIL |
+| `help` | `rc=0`, full CLI usage | `rc=0`, 8 pkg-script routes summary | RC only / semantic mismatch |
+| `--version` | `rc=0`, `0.5.0` | `rc=3`, `ERR_UNKNOWN_CMD` | FAIL |
+| `-v` | `rc=1`, usage to stderr | `rc=3`, `ERR_UNKNOWN_CMD` | FAIL |
+| `version` | `rc=0`, `0.5.0` | `rc=3`, `ERR_UNKNOWN_CMD` | FAIL |
+| `native-check nonexistent.gs` | `rc=1`, `ENOENT` | `rc=3`, `ERR_UNKNOWN_CMD` | FAIL |
+| `analyze package.json` | `rc=2`, JSON | `rc=0`, `{"ok":true,"command":"analyze",...}` | FAIL |
+| `unknown-cmd` | `rc=1`, usage to stderr | `rc=3`, `ERR_UNKNOWN_CMD` | FAIL |
+
+Because `gs_pkg_cli.elf` only implements 8 `package.json` script routes (missing `--version`/`version`, `native-*`, `work`, `evolution`, `migration-*`, and `analyze` exit code parity), switching `/usr/local/bin/gs-code` to `gs_pkg_cli.elf` triggers automatic fail-closed rollback during the independent confirming request (`--version` = `0.5.0`).
+
+## 3. Declarative Mandatory CI Catalog
 
 - Single source of truth: `ci/mandatory-checks.json`
 - Fail-closed validator: `scripts/verify-mandatory-catalog.py`
-  - Fails (non-zero exit) on missing/empty required fields (`id`, `source`, `tool`, `inputs`, `dependencies`, `expected_result`, `real_failure_mode`), duplicate `id`, missing/non-executable `tool`, missing `inputs`, or any uncatalogued `scripts/test-*.{py,sh}` on disk.
-  - Self-test: `python3 scripts/verify-mandatory-catalog.py --self-test` (proves negative cases fail closed inside `/tmp/`).
-- Wired into `scripts/gs-test-all.sh` as mandatory step `0` so missing checks abort before reporting green.
+  - Self-test: `python3 scripts/verify-mandatory-catalog.py --self-test`
+- Wired into `scripts/gs-test-all.sh` as mandatory step `0`.
 
-## 3. Local Atomic Activation Receipt Chain
+## 4. Local Atomic Activation & Rollback Commands (`scripts/gs-local-activate.py`)
 
-`scripts/gs-local-activate.py` implements the safe local activation state machine inside an isolated `--state-dir` (default `/tmp/gs-local-activation/`):
+Schema `gs-local-activation-receipt/v2` binds: `source`, `proof`, `artifact` (`path`, `source_path`, `sha256`), `consumer`, `link_path`, `prev_target`, `prev_version`, `new_version`, `active_target_after`, `idempotency_key`, `idempotent_replay`, `rolled_back`, and `independent_confirming_request`.
 
+**Self-test (`v1 -> v2`, replay, `rollback_v1`, rollback replay, `v3 -> auto_rollback_v1`, `--link-path`):**
+
+```sh
+python3 scripts/gs-local-activate.py --self-test
 ```
-Proposed -> Verified -> Accepted -> Built -> Admitted -> Activated -> Confirmed
-                                                                \-> HOLD/Rollback
+
+**Activate `/usr/local/bin/gs-code` (atomic symlink switch + independent confirming request + auto-rollback on failure):**
+
+```sh
+python3 scripts/gs-local-activate.py \
+  --state-dir /srv/releases/gs-code-local-activation \
+  --consumer gs-code \
+  --link-path /usr/local/bin/gs-code \
+  --artifact /srv/projects/gs-code/integration/pkg-cli-gs/gs_pkg_cli.elf \
+  --version <version-label> \
+  --source git:<commit-sha> \
+  --proof sha256:<artifact-sha256> \
+  --idempotency-key <unique-key> \
+  --confirm sh -c 'test "$("$1" --version 2>/dev/null)" = "0.5.0"' _ '{ACTIVE}'
 ```
 
-Each receipt (`<state-dir>/receipts/<idempotency_key>.json`) binds:
-- `source`: git commit or source identifier
-- `proof`: digest of the mandatory-catalog / proof verification run
-- `artifact`: staged local path + SHA-256
-- `consumer`: logical local consumer name
-- `prev_version` / `new_version`: version before and after switch
-- `idempotency_key`: deduplicates retries after lost responses (no duplicate writes, returns committed receipt with `idempotent_replay: true`)
-- `independent_confirming_request`: fresh subprocess probe against the activated symlink (`{ACTIVE}`) verifying exit code `0`
+**Explicit rollback of a prior receipt:**
 
-Switch and rollback semantics:
-1. Artifact is copied into `<state-dir>/versions/<consumer>/<new_version>/`.
-2. Symlink `<state-dir>/current-<consumer>` is switched atomically via temp symlink + POSIX `os.replace()`.
-3. Independent confirming request runs against `<state-dir>/current-<consumer>`.
-4. If the probe exits non-zero, `current-<consumer>` is atomically switched back to `prev_target` (or removed if none existed) and the receipt records `state: "ROLLBACK"`, `rolled_back: true`.
-5. Receipt JSON is persisted atomically via temp file + `fsync()` + `os.replace()`.
-
-Self-test: `python3 scripts/gs-local-activate.py --self-test` (verifies `v1 -> v2`, idempotent replay, and `v3` failing probe auto-rollback to `v2`).
+```sh
+python3 scripts/gs-local-activate.py \
+  --state-dir /srv/releases/gs-code-local-activation \
+  --consumer gs-code \
+  --link-path /usr/local/bin/gs-code \
+  --rollback-of <previous-idempotency-key> \
+  --idempotency-key <unique-rollback-key> \
+  --confirm sh -c 'test "$("$1" --version 2>/dev/null)" = "0.5.0"' _ '{ACTIVE}'
+```
