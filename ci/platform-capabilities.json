@@ -1,0 +1,297 @@
+{
+  "schema_version": "gs-platform-capabilities/v1",
+  "doc_ref": "docs/UNIVERSAL_PLATFORM_CAPABILITIES_AND_GAME_EXAM.md",
+  "updated_at": "2026-12-26",
+  "office_role": "diagnostic_example_only",
+  "core_admission_rule": {
+    "min_independent_contexts": 2,
+    "must_fix_real_blocker": true,
+    "require_zero_regression": true,
+    "forbid_product_specific_hacks": true,
+    "forbid_new_dialects": true
+  },
+  "fail_closed": {
+    "silent_fallback_allowed": false,
+    "adapter_business_logic_allowed": false,
+    "error_codes": {
+      "CAP_UNKNOWN": "Requested capability identifier is not defined in gs-platform-capabilities/v1.",
+      "CAP_UNSUPPORTED_ON_TARGET": "Target backend does not support the requested capability.",
+      "CAP_PLANNED_NOT_IMPLEMENTED": "Capability or target is planned/emit-only and not verified by real execution.",
+      "CAP_PARTIAL_CONTRACT_REQUIRED": "Capability is partial on this target; caller must constrain usage to verified subset.",
+      "CAP_EFFECT_DENIED": "Effect token or seccomp-BPF/W^X/O_NOFOLLOW boundary rejected the requested operation."
+    }
+  },
+  "targets": {
+    "x86_64-linux-elf64": {
+      "target_id": 1,
+      "emitter_status": "verified",
+      "exec_verified": true,
+      "format": "ELF64",
+      "source_ref": "scripts/gs-target-emit.py"
+    },
+    "aarch64-linux-elf64": {
+      "target_id": 2,
+      "emitter_status": "emit_only",
+      "exec_verified": false,
+      "format": "ELF64",
+      "source_ref": "scripts/gs-target-emit.py"
+    },
+    "wasm32-mvp": {
+      "target_id": 3,
+      "emitter_status": "emit_only",
+      "exec_verified": false,
+      "format": "WASM32",
+      "source_ref": "scripts/gs-target-emit.py"
+    },
+    "windows-x86_64": {
+      "target_id": null,
+      "emitter_status": "planned",
+      "exec_verified": false,
+      "format": "PE64",
+      "source_ref": null
+    },
+    "macos-arm64": {
+      "target_id": null,
+      "emitter_status": "planned",
+      "exec_verified": false,
+      "format": "Mach-O",
+      "source_ref": null
+    },
+    "android-arm64": {
+      "target_id": null,
+      "emitter_status": "planned",
+      "exec_verified": false,
+      "format": "ELF64-Android",
+      "source_ref": null
+    },
+    "ios-arm64": {
+      "target_id": null,
+      "emitter_status": "planned",
+      "exec_verified": false,
+      "format": "Mach-O-iOS",
+      "source_ref": null
+    }
+  },
+  "capabilities": {
+    "graphics": {
+      "description": "Graphics surfaces, raster buffers, and typed draw command streams.",
+      "backing_refs": [
+        "std/png.gs",
+        "std/png-decode.gs",
+        "std/raster-image.gs"
+      ],
+      "effect_tokens": [
+        "mem",
+        "stdout"
+      ],
+      "support": {
+        "x86_64-linux-elf64": "partial",
+        "aarch64-linux-elf64": "planned",
+        "wasm32-mvp": "planned",
+        "windows-x86_64": "planned",
+        "macos-arm64": "planned",
+        "android-arm64": "planned",
+        "ios-arm64": "planned"
+      }
+    },
+    "audio": {
+      "description": "Audio event queues, PCM buffers, and device output adapters.",
+      "backing_refs": [],
+      "effect_tokens": [
+        "mem"
+      ],
+      "support": {
+        "x86_64-linux-elf64": "planned",
+        "aarch64-linux-elf64": "planned",
+        "wasm32-mvp": "planned",
+        "windows-x86_64": "planned",
+        "macos-arm64": "planned",
+        "android-arm64": "planned",
+        "ios-arm64": "planned"
+      }
+    },
+    "input": {
+      "description": "Structured input events (keyboard, pointer/touch, gamepad, CLI/stream).",
+      "backing_refs": [
+        "std/cli.gs",
+        "std/frame-abi.gs"
+      ],
+      "effect_tokens": [
+        "stdin"
+      ],
+      "support": {
+        "x86_64-linux-elf64": "partial",
+        "aarch64-linux-elf64": "planned",
+        "wasm32-mvp": "planned",
+        "windows-x86_64": "planned",
+        "macos-arm64": "planned",
+        "android-arm64": "planned",
+        "ios-arm64": "planned"
+      }
+    },
+    "timers_time": {
+      "description": "Monotonic clock, fixed-step dt, calendar math, and event sequencing.",
+      "backing_refs": [
+        "std/time.gs",
+        "std/datetime.gs",
+        "std/timezone.gs",
+        "src/selfhost/elf-clock.gs"
+      ],
+      "effect_tokens": [
+        "clock"
+      ],
+      "support": {
+        "x86_64-linux-elf64": "supported",
+        "aarch64-linux-elf64": "planned",
+        "wasm32-mvp": "planned",
+        "windows-x86_64": "planned",
+        "macos-arm64": "planned",
+        "android-arm64": "planned",
+        "ios-arm64": "planned"
+      }
+    },
+    "storage": {
+      "description": "Bounded page/tree storage, mmap-KV, snapshots, and versioned save migration.",
+      "backing_refs": [
+        "std/storage.gs",
+        "std/row-page.gs",
+        "std/ordered-page.gs",
+        "std/storage-tree.gs",
+        "std/durable-queue.gs"
+      ],
+      "effect_tokens": [
+        "fs_read",
+        "fs_write",
+        "mem"
+      ],
+      "support": {
+        "x86_64-linux-elf64": "supported",
+        "aarch64-linux-elf64": "planned",
+        "wasm32-mvp": "planned",
+        "windows-x86_64": "planned",
+        "macos-arm64": "planned",
+        "android-arm64": "planned",
+        "ios-arm64": "planned"
+      }
+    },
+    "network": {
+      "description": "TCP/UNIX sockets, HTTP/1.1, WebSocket, DNS, and TLS 1.3 wire primitives.",
+      "backing_refs": [
+        "std/http1.gs",
+        "std/websocket.gs",
+        "std/dns.gs",
+        "std/net-address.gs",
+        "std/tls13.gs",
+        "src/selfhost/elf-http.gs"
+      ],
+      "effect_tokens": [
+        "net_unix",
+        "epoll"
+      ],
+      "support": {
+        "x86_64-linux-elf64": "partial",
+        "aarch64-linux-elf64": "planned",
+        "wasm32-mvp": "planned",
+        "windows-x86_64": "planned",
+        "macos-arm64": "planned",
+        "android-arm64": "planned",
+        "ios-arm64": "planned"
+      }
+    },
+    "effects": {
+      "description": "Closed typed effect lattice with fail-closed seccomp-BPF, W^X, and O_NOFOLLOW enforcement.",
+      "backing_refs": [
+        "docs/EFFECT_SYSCALLS_AND_SECCOMP_BPF_SPEC.md",
+        "docs/CAPABILITY_IO_RUNTIME_SPEC.md",
+        "integration/cap-io-seccomp-pure-gs/CUTOVER_PLAN.md"
+      ],
+      "effect_tokens": [
+        "pure",
+        "stdin",
+        "stdout",
+        "fs_read",
+        "fs_write",
+        "clock",
+        "mem",
+        "net_unix",
+        "epoll"
+      ],
+      "support": {
+        "x86_64-linux-elf64": "supported",
+        "aarch64-linux-elf64": "planned",
+        "wasm32-mvp": "planned",
+        "windows-x86_64": "planned",
+        "macos-arm64": "planned",
+        "android-arm64": "planned",
+        "ios-arm64": "planned"
+      }
+    },
+    "concurrency": {
+      "description": "Parallel tasks, lease queues, and event-loop multiplexing.",
+      "backing_refs": [
+        "std/durable-queue.gs",
+        "std/frame-envelope.gs"
+      ],
+      "effect_tokens": [
+        "epoll",
+        "mem"
+      ],
+      "support": {
+        "x86_64-linux-elf64": "partial",
+        "aarch64-linux-elf64": "planned",
+        "wasm32-mvp": "planned",
+        "windows-x86_64": "planned",
+        "macos-arm64": "planned",
+        "android-arm64": "planned",
+        "ios-arm64": "planned"
+      }
+    }
+  },
+  "game_exam": {
+    "step_signature": "WorldState + InputEvents + dt -> VerifiedNewState -> GraphicsCmds, Audio, Output",
+    "deterministic_logic_isolated_from_io": true,
+    "requires_replay": true,
+    "requires_save_migration": true,
+    "heavy_checks_phase": "build_or_update",
+    "target_frame_budget_ms": 16.7,
+    "budget_status": "target_only_not_achieved",
+    "metrics": [
+      "frame_time_ms",
+      "input_latency_ms",
+      "jitter_ms",
+      "missed_budget_count"
+    ],
+    "hidden_task_phases": [
+      "world_invariants_and_rules",
+      "deterministic_replay_trace",
+      "save_v1_snapshot_roundtrip",
+      "unexpected_mutation_and_v1_to_v2_migration"
+    ]
+  },
+  "universality_matrix": {
+    "games": {
+      "status": "spec_defined",
+      "focus": "deterministic simulation, replay, save migration, hidden task + unexpected edit"
+    },
+    "interactive_apps": {
+      "status": "partial",
+      "focus": "event-driven UI/CLI state transitions and input latency"
+    },
+    "office_diagnostic": {
+      "status": "active_track",
+      "focus": "diagnostic benchmark app only; not compiler target"
+    },
+    "servers_and_db": {
+      "status": "active_track",
+      "focus": "requests, transactions, seccomp-BPF effect isolation, durable queues"
+    },
+    "system_and_compute": {
+      "status": "verified_on_linux_x86_64",
+      "focus": "zero-libc ELF64, self-hosting fixpoint, deterministic builds"
+    },
+    "cross_platform_two_targets": {
+      "status": "planned",
+      "focus": "single GS source executed on 2 real independent target runtimes"
+    }
+  }
+}
