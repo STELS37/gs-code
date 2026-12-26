@@ -2454,6 +2454,14 @@ effect(mmap, fs_ro) fn ga_fp_outputs_ok(mem:int) -> int =
    ga_fp_one_ok(st, p, 3) == 1 && ga_fp_one_ok(st, p, 4) == 1 &&
    ga_fp_one_ok(st, p, 5) == 1 && ga_fp_one_ok(st, p, 6) == 1) ? 1 : 0;
 
+/// Print compact integer-tenths ///-doc coverage metric (" doc_cov=X.Y%") to fd.
+effect(mmap, fs_rw) fn ga_write_doc_cov(fd:int, docs:int, total:int, sc:int) -> int =
+  let bp = total > 0 ? ((docs * 1000) / total) : 0 in
+  let whole = bp / 10 in let frac = bp - (whole * 10) in
+  sys_write(fd, " doc_cov=", 9) + ga_write_u64(fd, whole, sc) +
+  sys_write(fd, ".", 1) + ga_write_u64(fd, frac, sc) +
+  sys_write(fd, "%", 1);
+
 /// Print "GS_ATLAS_SYNC=OK ..." line from 10 u64 counters at vals.
 effect(mmap, fs_rw) fn ga_print_sync_vals(vals:int, sc:int) -> int =
   sys_write(1, "GS_ATLAS_SYNC=OK gs_files=", 26) + ga_write_u64(1, ga_get64(vals, 0), sc) +
@@ -2462,6 +2470,7 @@ effect(mmap, fs_rw) fn ga_print_sync_vals(vals:int, sc:int) -> int =
   sys_write(1, " foreign=", 9) + ga_write_u64(1, ga_get64(vals, 24), sc) +
   sys_write(1, " symbols=", 9) + ga_write_u64(1, ga_get64(vals, 32), sc) +
   sys_write(1, " docs=", 6) + ga_write_u64(1, ga_get64(vals, 40), sc) +
+  ga_write_doc_cov(1, ga_get64(vals, 40), ga_get64(vals, 32), sc) +
   sys_write(1, " debt_tags=", 11) + ga_write_u64(1, ga_get64(vals, 48), sc) +
   sys_write(1, " callers=", 9) + ga_write_u64(1, ga_get64(vals, 56), sc) +
   sys_write(1, " unused=", 8) + ga_write_u64(1, ga_get64(vals, 64), sc) +
@@ -2610,6 +2619,7 @@ effect(mmap, fs_rw) fn ga_print_sync_or_gc(is_gc:int, wctx:int, fctx:int, uctx:i
     sys_write(1, " foreign=", 9) + ga_write_u64(1, ga_get64(wctx, 40), sc) +
     sys_write(1, " symbols=", 9) + ga_write_u64(1, ga_get64(wctx, 48), sc) +
     sys_write(1, " docs=", 6) + ga_write_u64(1, ga_get64(wctx, 56), sc) +
+    ga_write_doc_cov(1, ga_get64(wctx, 56), ga_get64(wctx, 48), sc) +
     sys_write(1, " debt_tags=", 11) + ga_write_u64(1, ga_get64(wctx, 64), sc) +
     sys_write(1, " callers=", 9) + ga_write_u64(1, ga_get64(fctx, 432), sc) +
     sys_write(1, " unused=", 8) + ga_write_u64(1, ga_get64(uctx, 280), sc) +
