@@ -136,18 +136,18 @@ fn dispatch_main(b:int) -> int =
   let b0 = init_pool(b) in
   let argc = cli_argc() in
   argc < 2 ?
-    (let rc = write_all(b0, 1, 19743, 536) in rc >= -999999999 ? 0 : 0) :
+    (let rc = write_all(b0, 1, 19743, 536) in 0) :
   (let b1 = copy_argv(b0, 1, 12672) in
    (seq_at(b1, 12672, 20280, 16) != 0 ||
     seq_at(b1, 12672, 20287, 16) != 0 ||
     seq_at(b1, 12672, 20290, 16) != 0) ?
-     (let rc = write_all(b1, 1, 19743, 536) in rc >= -999999999 ? 0 : 0) :
+     (let rc = write_all(b1, 1, 19743, 536) in 0) :
    (seq_at(b1, 12672, 20295, 16) != 0 ?
      (argc < 3 ? 2 :
       (let b2 = copy_argv(b1, 2, 8192) in
        ensure_store_dirs(b2, 8192) != 0 ?
          (let e = emit_err(b2, 16428, 8192, 18987) in (e >= 0 ? 1 : 1)) :
-         (let rc = write_all(b2, 1, 20300, 24) in rc >= -999999999 ? 0 : 0))) :
+         (let rc = write_all(b2, 1, 20300, 24) in 0))) :
    (seq_at(b1, 12672, 20325, 16) != 0 ? cmd_put(b1) :
    (seq_at(b1, 12672, 20329, 16) != 0 ? cmd_get(b1) :
    (seq_at(b1, 12672, 20333, 16) != 0 ?
