@@ -420,7 +420,7 @@ fn ib_s5(s:ints,o:int,a:int,b:int,c:int,d:int,e:int) -> ints = ints_set(ib_s4(s,
 
 fn ib_row_alloc(s:ints,t:int,w1:int,w2:int,w3:int,w4:int) -> ints =
   let nr=ints_get(s,17,-1),oc=ints_get(s,8,-1),
-      ef=(t>=62&&t<=156)||t==160||(t==16&&w2>0&&w2<8192&&w3>0&&w3<8192&&(ints_get(s,353300+w2,-1)!=0||ints_get(s,353300+w3,-1)!=0)) ? 1 : 0 in
+      ef=(t>=62&&t<=156)||t==160||((t>=3&&t<=15||t>=47&&t<=53)&&((w1>0&&w1<8192&&ints_get(s,353300+w1,-1)!=0)||(t!=6&&t!=15&&w2>0&&w2<8192&&ints_get(s,353300+w2,-1)!=0)))||(t==16&&((w1>0&&w1<8192&&ints_get(s,353300+w1,-1)!=0)||(w2>0&&w2<8192&&ints_get(s,353300+w2,-1)!=0)||(w3>0&&w3<8192&&ints_get(s,353300+w3,-1)!=0))) ? 1 : 0 in
   ints_get(s,0,-1)!=1||nr>=8192||oc+11>315000 ? ints_set(s,0,0) :
   ib_vpush(ints_set(ints_set(ib_set2(
     ib_s4(ib_s2(ib_s5(s,oc,t,w1,w2,w3,w4),oc+5,0,0),oc+7,0,0,0,0),
