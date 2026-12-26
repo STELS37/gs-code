@@ -233,7 +233,7 @@ fn main(argc_dummy:int) -> int =
     // 9 auto-BPF profiles (x86_64 + aarch64) via framed GSBF mode=6 3 0/1 0
     let rx = ms_read_gsbf9(hx, bx, 0, st, ctx) in
     let ra = (rx > 0) ? ms_read_gsbf9(ha, ba, 1, st, ctx) : (0 - 1) in
-    let tr = (rx > 0 && ra == rx) ? ms_read_exact(st + 32, 1, st, ctx) : (0 - 1) in
+    let tr = (rx > 0 && ra == rx) ? sys_read(0, st + 32, 1) : (0 - 1) in
     let hdr_match = (tr == 0 && ms_g16(hx, 16) == ms_g16(ha, 16) && ms_g16(hx, 18) == ms_g16(ha, 18) && ms_g16(hx, 20) == ms_g16(ha, 20) && ms_g16(hx, 22) == ms_g16(ha, 22) && ms_g16(hx, 24) == ms_g16(ha, 24) && ms_g16(hx, 26) == ms_g16(ha, 26) && ms_g16(hx, 28) == ms_g16(ha, 28) && ms_g16(hx, 30) == ms_g16(ha, 30) && ms_g16(hx, 32) == ms_g16(ha, 32)) ? 1 : 0 in
     (hdr_match != 1) ? 52 : (
       let s0 = ms_g16(hx, 16) * 8 in let o0 = 0 in

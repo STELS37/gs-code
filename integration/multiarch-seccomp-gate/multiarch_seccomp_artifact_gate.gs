@@ -238,7 +238,7 @@ fn main(argc_dummy:int) -> int =
     let hdr = mem + 4352 in
     let rx = ma_read_gsbf1(ex1 + 136, 0, ma_bpf_bytes(), hdr, st, ctx) in
     let ra = (rx == ma_bpf_bytes()) ? ma_read_gsbf1(ea1 + 136, 1, ma_bpf_bytes(), hdr, st, ctx) : (0 - 1) in
-    let tr = (rx == ma_bpf_bytes() && ra == ma_bpf_bytes()) ? ma_read_exact(hdr, 1, st, ctx) : (0 - 1) in
+    let tr = (rx == ma_bpf_bytes() && ra == ma_bpf_bytes()) ? sys_read(0, hdr, 1) : (0 - 1) in
     (rx != ma_bpf_bytes() || ra != ma_bpf_bytes() || tr != 0) ? 52 : (
       let _cx = ma_copy(ex2 + 136, ex1 + 136, ma_bpf_bytes()) in
       let _ca = ma_copy(ea2 + 136, ea1 + 136, ma_bpf_bytes()) in

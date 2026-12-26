@@ -103,16 +103,16 @@ effect(mmap) fn ap_copy_step(acc:int, i:int, b:int) -> int =
   acc + (_w & 0);
 
 effect(fs_ro, mmap) fn ap_read_gsbf_p0(b:int, hdr:int, scratch:int, want_n0:int) -> int =
-  let rh = ap_read_bpf(hdr, 0, 64) in
+  let rh = sys_read(0, hdr, 64) in
   (rh != 64) ? (0 - 1) :
   let ok_m = (ap_ub(hdr, 0) == 71 && ap_ub(hdr, 1) == 83 && ap_ub(hdr, 2) == 66 && ap_ub(hdr, 3) == 70) ? 1 : 0 in
   let ok_v = (ap_g16(hdr, 4) == 1 && ap_g16(hdr, 6) == 10 && ap_g32(hdr, 8) == 1) ? 1 : 0 in
   let tot = ap_g32(hdr, 12) in
   let n0 = ap_g16(hdr, 16) in
   (ok_m != 1 || ok_v != 1 || tot <= 0 || tot > 4096 || n0 != want_n0) ? (0 - 1) :
-  let rp = ap_read_bpf(scratch, 0, tot) in
+  let rp = sys_read(0, scratch, tot) in
   (rp != tot) ? (0 - 1) :
-  let tr = ap_read_bpf(hdr, 0, 1) in
+  let tr = sys_read(0, hdr, 1) in
   (tr != 0) ? (0 - 1) :
   let _c = iterate(ap_copy_step, n0 * 8, 0, b) in
   n0 + (_c & 0);
