@@ -3037,15 +3037,32 @@ fn v20_snap(s:ints, id:int, sl:int, hd:int, tl:int, crc:int, pin:int, erc:int) -
            sl < tl ? -4 : 0 in
   rec(s, id, rc == erc ? 1 : 0);
 
+
+fn v21_cors(s:ints, id:int, is_opt:int, has_orig:int, orig_ok:int, hdr_ok:int, cred:int, want:int) -> ints =
+  let rc = (has_orig != 0 && orig_ok == 0) ? 403 :
+           (is_opt != 0 && has_orig == 0) ? 400 :
+           (is_opt != 0 && hdr_ok == 0) ? 403 :
+           (cred != 0 && orig_ok == 2) ? 403 :
+           is_opt != 0 ? 204 : 200 in
+  rec(s, id, rc == want ? 1 : 0);
+
+fn v21_rep(s:ints, id:int, lterm:int, rterm:int, cidx:int, aidx:int, lease:int, want:int) -> ints =
+  let rc = rterm > lterm ? -1 :
+           rterm < lterm ? -2 :
+           lease == 0 ? -3 :
+           (cidx < 0 || aidx < 0) ? -5 :
+           cidx < aidx ? -4 : 0 in
+  rec(s, id, rc == want ? 1 : 0);
+
 fn finish(s:ints) -> ints =
   let s1 = iterate(sum_step, 32, he_wr(s, 1598, 0), 0, 1598) in
-  let s2 = iterate(sum_step, 416, he_wr(s1, 1597, 0), 32, 1597) in
+  let s2 = iterate(sum_step, 436, he_wr(s1, 1597, 0), 32, 1597) in
   let http_ok = he_rd(s2, 1598) == 32 ? 1 : 0 in
-  let kv_ok = he_rd(s2, 1597) == 416 ? 1 : 0 in
+  let kv_ok = he_rd(s2, 1597) == 436 ? 1 : 0 in
   let passed = he_rd(s2, 1598) + he_rd(s2, 1597) in
-  let ok = (passed == 448 && http_ok == 1 && kv_ok == 1) ? 1 : 0 in
+  let ok = (passed == 468 && http_ok == 1 && kv_ok == 1) ? 1 : 0 in
   he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(s2,
-    7936, ok), 7937, passed), 7938, 448), 7940, http_ok), 7941, kv_ok), 7942, 1), 7943, 1345467463);
+    7936, ok), 7937, passed), 7938, 468), 7940, http_ok), 7941, kv_ok), 7942, 1), 7943, 1345467463);
 
 fn main(s:ints) -> ints =
   let s0 = he_zero_range(s, 7936, 24) in
@@ -3141,4 +3158,28 @@ fn main(s:ints) -> ints =
     446, 50, 120, 50, 1, 0, 0),
     447, 150, 120, 50, 0, 0, -3),
     448, 110, 120, 100, 1, 0, 0) in
-  finish(s32);
+  let s33 = v21_cors(v21_cors(v21_cors(v21_cors(v21_cors(s32,
+    449, 0, 0, 0, 1, 0, 200),
+    450, 0, 1, 1, 1, 1, 200),
+    451, 0, 1, 0, 1, 0, 403),
+    452, 1, 0, 0, 1, 0, 400),
+    453, 1, 1, 1, 1, 0, 204) in
+  let s34 = v21_cors(v21_cors(v21_cors(v21_cors(v21_cors(s33,
+    454, 1, 1, 1, 0, 0, 403),
+    455, 1, 1, 2, 1, 1, 403),
+    456, 0, 1, 2, 1, 1, 403),
+    457, 1, 1, 2, 1, 0, 204),
+    458, 0, 1, 2, 1, 0, 200) in
+  let s35 = v21_rep(v21_rep(v21_rep(v21_rep(v21_rep(s34,
+    459, 10, 10, 100, 95, 1, 0),
+    460, 10, 11, 100, 95, 1, -1),
+    461, 10, 9, 100, 95, 1, -2),
+    462, 10, 10, 100, 95, 0, -3),
+    463, 10, 10, 94, 95, 1, -4) in
+  let s36 = v21_rep(v21_rep(v21_rep(v21_rep(v21_rep(s35,
+    464, 10, 10, -1, 0, 1, -5),
+    465, 10, 10, 100, 100, 1, 0),
+    466, 10, 10, 0, 0, 1, 0),
+    467, 10, 11, 90, 95, 0, -1),
+    468, 10, 10, 50, -1, 1, -5) in
+  finish(s36);
