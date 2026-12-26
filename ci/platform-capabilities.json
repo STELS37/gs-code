@@ -201,7 +201,6 @@
     "effects": {
       "description": "Closed typed effect lattice with fail-closed seccomp-BPF, W^X, and O_NOFOLLOW enforcement.",
       "backing_refs": [
-        "docs/EFFECT_SYSCALLS_AND_SECCOMP_BPF_SPEC.md",
         "docs/CAPABILITY_IO_RUNTIME_SPEC.md",
         "integration/cap-io-seccomp-pure-gs/CUTOVER_PLAN.md"
       ],

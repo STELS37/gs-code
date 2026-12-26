@@ -1,7 +1,7 @@
 # Native Zero-Libc CLI & Syscall ABI Spec (Pure-GS Host Lowering)
 
 Status: **Normative v1** (`GS-PILLAR1-NATIVE-CLI-SYSCALL-ABI-SPEC-AND-GATE`)
-Composes with: `docs/EFFECT_SYSCALLS_AND_SECCOMP_BPF_SPEC.md` (`9b271885`), `selfhost-pure-gs/gates/effect-seccomp/seccomp_bpf_emit.gs` (`dfa4cc33`).
+Composes with: `docs/CAPABILITY_IO_RUNTIME_SPEC.md` (`9b271885`), `selfhost-pure-gs/gates/effect-seccomp/seccomp_bpf_emit.gs` (`dfa4cc33`).
 
 ## 1. Goal & Scope
 Empirical audit of `selfhost-pure-gs/gates/` and `selfhost-pure-gs/src/` showed that `34/35` freestanding `.c` host binaries rely on exactly **7 minimal OS/CLI primitives** (`argc`/`argv`, byte slices, `write`, `openat(O_NOFOLLOW)`, `read`, `close`, `fstat`, `exit`). Defining this zero-heap, zero-libc ABI contract lets the Pillar 1 compiler backend (`src/selfhost/*.gs`) lower freestanding CLI binaries directly from `.gs` without any `.c` wrapper or `libc`.

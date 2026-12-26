@@ -2,7 +2,7 @@
 
 Status: **Normative Blueprint v2** (`GS-PILLAR1-WIDE-RPC-AND-SYS-INTRINSICS-BLUEPRINT`)
 Extends: `docs/NATIVE_CLI_AND_SYSCALL_ABI_SPEC.md` (Normative v1, bits `0..7` / Op IDs `0..6`)
-Composes with: `docs/EFFECT_SYSCALLS_AND_SECCOMP_BPF_SPEC.md`, `selfhost-pure-gs/gates/effect-seccomp/seccomp_bpf_emit.elf`, S1–S5 zero-libc linker (`selfhost-pure-gs/runtime/gs_rt_{fs,arena,proc,crypto}.s`).
+Composes with: `docs/CAPABILITY_IO_RUNTIME_SPEC.md`, `selfhost-pure-gs/gates/effect-seccomp/seccomp_bpf_emit.elf`, S1–S5 zero-libc linker (`selfhost-pure-gs/runtime/gs_rt_{fs,arena,proc,crypto}.s`).
 
 ## 1. Problem Statement
 Current pure-GS executables compiled via `scripts/gs-selfhost-compile.sh` use the fixed-geometry Frame ABI v1:

@@ -2,7 +2,7 @@
 
 **Статус:** Каноническая спецификация (P1, `GS-MASTER-UNIVERSAL-PLATFORM-CAPABILITIES-AND-GAME-EXAM-SPEC`)  
 **Машинно-проверяемый манифест:** `ci/platform-capabilities.json` (`gs-platform-capabilities/v1`)  
-**Валидатор:** *(удалён `scripts/verify-platform-capabilities.py` в MP-5h: `VPC_RC=1` на `origin/main` — `MISSING_BACKING_REF[effects]: docs/EFFECT_SYSCALLS_AND_SECCOMP_BPF_SPEC.md`; подлежит замене на pure-GS `.gs`)*  
+**Валидатор:** *(удалён `scripts/verify-platform-capabilities.py` в MP-5h: `VPC_RC=1` на `origin/main` — missing `docs/EFFECT_SYSCALLS_AND_SECCOMP_BPF_SPEC.md`; подлежит замене на pure-GS `.gs`)*  
 **Ограничение:** Документ фиксирует архитектуру и контракты **без новых диалектов**, **без хаков в компиляторе** и **без остановки** текущих треков Office, строгого CI, самосборки и локальной авто-активации (`gs_driver_p3.elf` и fenced файлы не затрагиваются).
 
 ---
@@ -41,7 +41,7 @@ GS проектируется как **универсальная платфор
   - `aarch64-linux-elf64` (`target_id=2`, ELF64, `EM_AARCH64=183`, `page=4096`, `align=16`) — подтверждена детерминированная эмиссия заголовка/разметки (`emit_only`, реальное исполнение на ARM64 не заявлено).
   - `wasm32-mvp` (`target_id=3`, WASM32, `magic=0x6d736100`, `page=65536`, `align=8`) — подтверждена детерминированная эмиссия заголовка/разметки (`emit_only`, реальное исполнение в WASM-рантайме не заявлено).
 - **Планируемые цели** (`windows-x86_64`, `macos-arm64`, `android-arm64`, `ios-arm64`) явно помечены как `planned` и **не** считаются поддерживаемыми до фактического запуска.
-- **Эффекты и fail-closed песочница** (`docs/CAPABILITY_IO_RUNTIME_SPEC.md`, `docs/EFFECT_SYSCALLS_AND_SECCOMP_BPF_SPEC.md`, `integration/cap-io-seccomp-pure-gs/`):
+- **Эффекты и fail-closed песочница** (`docs/CAPABILITY_IO_RUNTIME_SPEC.md`, `integration/cap-io-seccomp-pure-gs/`):
   - закрытая решётка `effect(...)` (`pure`, `stdin`, `stdout`, `fs_read`, `fs_write`, `clock`, `mem`, `net_unix`, `epoll`);
   - строгий запрет `PROT_EXEC` (W^X) и обязательный `O_NOFOLLOW` (`0x20000` / `0400000`) на `openat(257)`;
   - изолированный zero-libc прототип `gs_cap_bpf_run_proto.elf` (`8,984 B`, 20 insns / 160 B BPF, `29/29 PASS`, `6/6` prod apps parity через `GS_CAP_BPF_RUN_BIN`).
@@ -58,7 +58,7 @@ GS проектируется как **универсальная платфор
 | `timers_time` | Монотонные часы, фиксированный шаг `dt`, календарь, последовательности событий | `std/time.gs`, `std/datetime.gs`, `std/timezone.gs`, `src/selfhost/elf-clock.gs` |
 | `storage` | Страницы, деревья, `mmap`-KV, снимки и миграция сохранений | `std/storage.gs`, `std/row-page.gs`, `std/ordered-page.gs`, `std/storage-tree.gs`, `std/durable-queue.gs` |
 | `network` | Сокеты TCP/UNIX, HTTP/1.1, WebSocket, DNS, TLS 1.3 | `std/http1.gs`, `std/websocket.gs`, `std/dns.gs`, `std/net-address.gs`, `std/tls13.gs`, `src/selfhost/elf-http.gs` |
-| `effects` | Типизированные внешние эффекты, seccomp-BPF allowlist, W^X, `O_NOFOLLOW` | `docs/EFFECT_SYSCALLS_AND_SECCOMP_BPF_SPEC.md`, `docs/CAPABILITY_IO_RUNTIME_SPEC.md`, `integration/cap-io-seccomp-pure-gs/` |
+| `effects` | Типизированные внешние эффекты, seccomp-BPF allowlist, W^X, `O_NOFOLLOW` | `docs/CAPABILITY_IO_RUNTIME_SPEC.md`, `integration/cap-io-seccomp-pure-gs/` |
 | `concurrency` | Параллельные задачи, очереди, `epoll`/event-loop | `std/durable-queue.gs`, `std/frame-envelope.gs`, `docs/CAPABILITY_IO_RUNTIME_SPEC.md` |
 
 ### 2.2. Правило fail-closed
