@@ -972,6 +972,82 @@ fn run_stage_child(bin:int, in_fd:int, out_fd:int, m:int) -> int =
   let _ex = sys_execve(bin, av, ev) in
   sys_exit(127 + ((_d0 + _d1 + _c0 + _c1 + _a0 + _a1 + _e0 + _ex) & 0));
 
+effect(fs_ro, mmap)
+fn read_fd_slice(out_fd:int, off:int, dst:int, len:int, m:int) -> int =
+  let _sk = sys_lseek(out_fd, off, 0) in
+  (_sk < 0) ? -1 :
+  let c = o_ctx(m) in
+  let c0 = wr64(wr64(wr64(wr64(wr64(wr64(c, 0, out_fd), 8, dst), 16, len), 24, 0), 32, 0), 40, 0) in
+  let c1 = iterate(read_all_step, 4096, c0) in
+  (rd64(c1, 40) < 0 || rd64(c1, 32) < len) ? -1 : rd64(c1, 32);
+
+effect(fs_ro, fs_rw, mmap, proc, exit_group)
+fn read_stage_out(out_fd:int, out_len:int, m:int, out_buf_off:int) -> int =
+  let h = o_ctx(m) + 576 in
+  let is_s12 = (out_buf_off == 176 || out_buf_off == 200) ? 1 : 0 in
+  let is_s3 = (out_buf_off == 240) ? 1 : 0 in
+  let is_s4 = (out_buf_off == 264) ? 1 : 0 in
+  (is_s12 == 1 && out_len >= 8192) ? (
+    let rh = read_fd_slice(out_fd, 0, h, 8, m) in
+    let ok = (rh == 8) ? rd_i32(h, 0) : 0 in
+    let w = (rh == 8) ? rd_i32(h, 4) : 0 in
+    (ok != 1 || w < 1 || 8192 + w * 4 > out_len) ? (
+      let p = sys_mmap_rw(8192) in
+      let _cp = (p < 0 && p >= -4095) ? -1 : wr64(p, 0, buf_u64(h, 0)) in
+      let _wp = (p < 0 && p >= -4095) ? -1 : wr64(m, out_buf_off, p) in
+      (_cp < 0 || _wp < 0) ? -1 : out_len
+    ) : (
+      let need = 8192 + w * 4 in
+      let p = sys_mmap_rw(page_align(need)) in
+      (p < 0 && p >= -4095) ? -1 :
+      let _cp = wr64(p, 0, buf_u64(h, 0)) in
+      let rd = read_fd_slice(out_fd, 8192, p + 8192 + (_cp & 0), w * 4, m) in
+      (rd < 0) ? -1 : (let _wp = wr64(m, out_buf_off, p) in out_len + (_wp & 0))
+    )
+  ) : (is_s3 == 1 && out_len >= 44032) ? (
+    let rh = read_fd_slice(out_fd, 44016, h, 8, m) in
+    let mag = (rh == 8) ? rd_i32(h, 0) : 0 in
+    let cnt = (rh == 8) ? rd_i32(h, 4) : 0 in
+    let irb = (cnt * 5 + 4) * 4 in
+    (mag != 91001 || cnt < 1 || 44016 + irb > out_len) ? (
+      let p = sys_mmap_rw(page_align(44032)) in
+      let _cp = (p < 0 && p >= -4095) ? -1 : wr64(p, 44016, buf_u64(h, 0)) in
+      let _wp = (p < 0 && p >= -4095) ? -1 : wr64(m, out_buf_off, p) in
+      (_cp < 0 || _wp < 0) ? -1 : out_len
+    ) : (
+      let need = 44016 + irb in
+      let p = sys_mmap_rw(page_align(need)) in
+      (p < 0 && p >= -4095) ? -1 :
+      let rd = read_fd_slice(out_fd, 44016, p + 44016, irb, m) in
+      (rd < 0) ? -1 : (let _wp = wr64(m, out_buf_off, p) in out_len + (_wp & 0))
+    )
+  ) : (is_s4 == 1 && out_len >= 1048576) ? (
+    let rh = read_fd_slice(out_fd, 0, h, 16, m) in
+    let ok = (rh == 16) ? rd_i32(h, 0) : 0 in
+    let w = (rh == 16) ? rd_i32(h, 4) : 0 in
+    let dn = (rh == 16) ? rd_i32(h, 12) : 0 in
+    (ok != 1 || dn != 1 || w < 1 || 1048576 + w * 4 > out_len) ? (
+      let p = sys_mmap_rw(page_align(1048576)) in
+      let _c0 = (p < 0 && p >= -4095) ? -1 : wr64(p, 0, buf_u64(h, 0)) in
+      let _c1 = (p < 0 && p >= -4095) ? -1 : wr64(p, 8, buf_u64(h, 8)) in
+      let _wp = (p < 0 && p >= -4095) ? -1 : wr64(m, out_buf_off, p) in
+      (_c0 < 0 || _c1 < 0 || _wp < 0) ? -1 : out_len
+    ) : (
+      let need = 1048576 + w * 4 in
+      let p = sys_mmap_rw(page_align(need)) in
+      (p < 0 && p >= -4095) ? -1 :
+      let _c0 = wr64(p, 0, buf_u64(h, 0)) in
+      let _c1 = wr64(p, 8, buf_u64(h, 8)) in
+      let rd = read_fd_slice(out_fd, 1048576, p + 1048576 + ((_c0 + _c1) & 0), w * 4, m) in
+      (rd < 0) ? -1 : (let _wp = wr64(m, out_buf_off, p) in out_len + (_wp & 0))
+    )
+  ) : (
+    let p = sys_mmap_rw(page_align(out_len)) in
+    (p < 0 && p >= -4095) ? -1 :
+    let rn = read_fd_into_buf(out_fd, p, out_len, m) in
+    (rn < 0) ? -1 : (let _wp = wr64(m, out_buf_off, p) in out_len + (_wp & 0))
+  );
+
 effect(fs_ro, fs_rw, mmap, proc, exit_group)
 fn run_stage_parent(pid:int, in_fd:int, out_fd:int, in_buf:int, in_len:int, m:int, out_buf_off:int) -> int =
   let _ci = sys_close(in_fd) in
@@ -984,13 +1060,10 @@ fn run_stage_parent(pid:int, in_fd:int, out_fd:int, in_buf:int, in_len:int, m:in
   ((st & 255) != 0 || ((st >> 8) & 255) != 0) ? (let _co = sys_close(out_fd) in -1 + ((_ci + _um + _wz + _co) & 0)) :
   let out_len = sys_lseek(out_fd, 0, 2) in
   (out_len <= 0) ? (let _co = sys_close(out_fd) in -1 + ((_ci + _um + _wz + _co) & 0)) :
-  let p = sys_mmap_rw(page_align(out_len)) in
-  (p < 0 && p >= -4095) ? (let _co = sys_close(out_fd) in -1 + ((_ci + _um + _wz + _co) & 0)) :
-  let rn = read_fd_into_buf(out_fd, p, out_len, m) in
+  let rn = read_stage_out(out_fd, out_len, m, out_buf_off) in
   let _co = sys_close(out_fd) in
   (rn < 0) ? (-1 + ((_ci + _um + _wz + _co) & 0)) :
-  let _wp = wr64(m, out_buf_off, p) in
-  out_len + ((_ci + _um + _wz + _co + _wp) & 0);
+  rn + ((_ci + _um + _wz + _co) & 0);
 
 effect(fs_ro, fs_rw, mmap, proc, exit_group)
 fn run_stage_memfd(bin:int, in_fd:int, in_buf:int, in_len:int, m:int, out_buf_off:int) -> int =
@@ -1022,13 +1095,10 @@ fn run_stage_parent_zc(pid:int, in_fd:int, out_fd:int, m:int, out_buf_off:int) -
   ((st & 255) != 0 || ((st >> 8) & 255) != 0) ? (let _co = sys_close(out_fd) in -1 + ((_ci + _wz + _co) & 0)) :
   let out_len = sys_lseek(out_fd, 0, 2) in
   (out_len <= 0) ? (let _co = sys_close(out_fd) in -1 + ((_ci + _wz + _co) & 0)) :
-  let p = sys_mmap_rw(page_align(out_len)) in
-  (p < 0 && p >= -4095) ? (let _co = sys_close(out_fd) in -1 + ((_ci + _wz + _co) & 0)) :
-  let rn = read_fd_into_buf(out_fd, p, out_len, m) in
+  let rn = read_stage_out(out_fd, out_len, m, out_buf_off) in
   let _co = sys_close(out_fd) in
   (rn < 0) ? (-1 + ((_ci + _wz + _co) & 0)) :
-  let _wp = wr64(m, out_buf_off, p) in
-  out_len + ((_ci + _wz + _co + _wp) & 0);
+  rn + ((_ci + _wz + _co) & 0);
 
 effect(fs_ro, fs_rw, mmap, proc, exit_group)
 fn run_stage_memfd_zc(bin:int, in_fd:int, m:int, out_buf_off:int) -> int =
