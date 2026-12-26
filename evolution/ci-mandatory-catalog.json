@@ -2341,7 +2341,7 @@
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "Live zero-libc DET=2/2 TCP loopback GSD1 handshake (<5ms) + corrupted frame reject + closed-port fallback E2E"
+        "description": "Full bidirectional live zero-libc TCP loopback GSD1 roundtrip (accept -> read -> dispatch/ack -> write -> client verify -> close) with microsecond RTT (<5ms) & negative frame/disconnect checks"
       },
       "real_failures": [
         "gsd_loopback_handshake_regression",
@@ -2851,6 +2851,32 @@
       "failure_tags": [
         "arena_service_stack_fail"
       ]
+    },
+    {
+      "id": "selfhost-fixed-point-sync",
+      "category": "selfhost",
+      "source": "bootstrap/gs-seed.x86_64.elf",
+      "tool": "gs-seed",
+      "inputs": [
+        "bootstrap/gs-seed.x86_64.elf",
+        "bootstrap/stages/SHA256SUMS"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "Self-hosting fixed-point sync guard: --fixed-point --json must report PASS with fp_matches==5 and zero_libc_count==5"
+      },
+      "real_failures": [
+        "selfhost_stage_desync_after_src_merge",
+        "s1_s5_emitter_regression_breaking_fixed_point"
+      ],
+      "mandatory": true,
+      "command": [
+        "sh",
+        "-c",
+        "OUT=$(./bootstrap/gs-seed.x86_64.elf --fixed-point --json) && printf '%s' \"$OUT\" | grep -q '\"status\":\"PASS\"' && printf '%s' \"$OUT\" | grep -q '\"fp_matches\":5' && printf '%s' \"$OUT\" | grep -q '\"zero_libc_count\":5' && echo \"SELFHOST_FIXED_POINT_SYNC_OK\""
+      ],
+      "status": "active"
     }
   ]
 }

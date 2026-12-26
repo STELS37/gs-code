@@ -1,6 +1,6 @@
-// std/gsd_sock_loopback.gs — Live zero-libc TCP loopback GSD1 handshake latency (<5ms) &
-// fail-closed frame/disconnect negative gate (DET=2/2, zero_libc=1, Master Plan v2.0 Contour 3).
-// Note: full accepted-fd echo awaits S4 sys_accept emitter fix (bisected E_S4_EMIT on current S4).
+// std/gsd_sock_loopback.gs — Full bidirectional live zero-libc TCP loopback GSD1 roundtrip
+// (accept -> read -> dispatch/ack -> write -> client verify -> close) with microsecond RTT
+// measurement (<5ms budget) & fail-closed frame/disconnect negative checks (DET=2/2, zero_libc=1).
 
 effect(mmap) fn gl_ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
 effect(mmap) fn gl_wb(p:int, off:int, v:int) -> int =
@@ -106,6 +106,8 @@ fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(8192) in
   let sa = gl_init_sa(mem + (argc_dummy & 0)) in
   let req = mem + 256 in
+  let rx_srv = mem + 512 in
+  let rx_cli = mem + 768 in
   let ts0 = mem + 1024 in
   let ts1 = mem + 1088 in
   let srv = sys_socket(2, 1, 0) in
@@ -119,12 +121,21 @@ fn main(argc_dummy:int) -> int =
   cli < 0 ? 5 :
   let rc = sys_connect(cli, sa, 16) in
   rc != 0 ? 6 :
+  let acc = sys_accept(srv, 0, 0) in
+  acc < 0 ? 7 :
   let req_len = gl_build_req(req) in
-  let vlen = gl_validate_frame(req, req_len) in
-  let ack = gl_wb(req, 4, gl_ub(req, 4) | 128) in
-  let avlen = gl_validate_frame(ack, req_len) in
+  let wn_cli = sys_write(cli, req, req_len) in
+  wn_cli != req_len ? 13 :
+  let rn_srv = sys_read(acc, rx_srv, 64) in
+  let vlen = gl_validate_frame(rx_srv, rn_srv) in
+  vlen != 13 ? 8 :
+  let ack = gl_wb(rx_srv, 4, gl_ub(rx_srv, 4) | 128) in
+  let wn_srv = sys_write(acc, ack, req_len) in
+  wn_srv != req_len ? 14 :
+  let rn_cli = sys_read(cli, rx_cli, 64) in
   let t1r = sys_clock_gettime(1, ts1) in
-  (vlen != 13 || avlen != 13 || gl_ub(ack, 4) != 129) ? 8 :
+  let avlen = gl_validate_frame(rx_cli, rn_cli) in
+  (avlen != 13 || gl_ub(rx_cli, 4) != 129 || gl_ub(rx_cli, 8) != 47 || gl_ub(rx_cli, 20) != 107) ? 9 :
   let s0 = gl_rd64_le(ts0, 0) in
   let ns0 = gl_rd64_le(ts0, 8) in
   let s1 = gl_rd64_le(ts1, 0) in
@@ -132,8 +143,9 @@ fn main(argc_dummy:int) -> int =
   let rtt_us = (s1 - s0) * 1000000 + (ns1 - ns0) / 1000 + ((t0r + t1r) & 0) in
   let emit = gl_emit_rtt_line(mem, rtt_us) in
   // NEG 1: corrupted frame magic MUST be rejected
-  let bad = gl_wb(ack, 0, 88) in
+  let bad = gl_wb(rx_cli, 0, 88) in
   gl_validate_frame(bad, req_len) >= 0 ? 10 :
+  let cl_a = sys_close(acc) in
   let cl_c = sys_close(cli) in
   let cl_s = sys_close(srv) in
   // NEG 2: dial closed listener port MUST fail closed
@@ -141,4 +153,4 @@ fn main(argc_dummy:int) -> int =
   let dead = cli2 >= 0 ? sys_connect(cli2, sa, 16) : (0 - 111) in
   let cl_2 = cli2 >= 0 ? sys_close(cli2) : 0 in
   dead >= 0 ? 11 :
-  rtt_us >= 5000 ? 12 : (0 + ((emit + cl_c + cl_s + cl_2) & 0));
+  rtt_us >= 5000 ? 12 : (0 + ((emit + cl_a + cl_c + cl_s + cl_2) & 0));
