@@ -111,19 +111,42 @@ fn sp_abs_step(acc:int, i:int, b:int) -> int =
 
 effect(mmap)
 fn sp_abs_q_step(acc:int, i:int, b:int) -> int =
-  let src = md_get32(b, 1800) in
-  let pos = md_get32(b, 1796) in
+  let src = acc & 262143 in
+  let pos = (acc >> 18) & 255 in
   let _x = md_put_u64(b, pos + i * 8, buf_u64(b, pos + i * 8) ^ buf_u64(b, src + i * 8)) in
   acc + _x;
+
+effect(mmap)
+fn sp_abs_blk_step(acc:int, blk:int, b:int) -> int =
+  let src = acc & 262143 in
+  let words = (acc >> 18) & 31 in
+  let off = src + blk * words * 8 in
+  let _r = iterate(sp_abs_q_step, words, off, b) in
+  let _f = keccak_f1600(b) in
+  acc + ((_r + _f) & 0);
 
 effect(mmap)
 fn sp_abs_slice(b:int, src_off:int, len:int) -> int =
   let rate = md_get32(b, 1792) in
   let pos = md_get32(b, 1796) in
-  let _s = md_put32(b, 1800, src_off) in
-  ((pos & 7) == 0 && (len & 7) == 0 && pos + len < rate) ?
-    (let _r = iterate(sp_abs_q_step, len >> 3, _s & 0, b) in md_put32(b, 1796, pos + len) + (_r & 0)) :
-    iterate(sp_abs_step, len, _s & 0, b);
+  (pos == 0 && len >= rate && (rate & 7) == 0) ? (
+    let full = len / rate in
+    let rem = len - full * rate in
+    let _b = iterate(sp_abs_blk_step, full, src_off | ((rate >> 3) << 18), b) in
+    let roff = src_off + full * rate in
+    let rq = rem >> 3 in
+    let _q = rq > 0 ? iterate(sp_abs_q_step, rq, roff, b) : 0 in
+    let _p = md_put32(b, 1796, rq * 8) in
+    let _s = md_put32(b, 1800, roff + rq * 8) in
+    let rt = rem - rq * 8 in
+    let _t = rt > 0 ? iterate(sp_abs_step, rt, (_p + _s) & 0, b) : 0 in
+    (_b + _q + _p + _s + _t) & 0
+  ) : (
+    let _s = md_put32(b, 1800, src_off) in
+    ((pos & 7) == 0 && (len & 7) == 0 && pos + len < rate) ?
+      (let _r = iterate(sp_abs_q_step, len >> 3, src_off | (pos << 18), b) in md_put32(b, 1796, pos + len) + (_r & 0)) :
+      iterate(sp_abs_step, len, _s & 0, b)
+  );
 
 effect(mmap)
 fn sp_fin(b:int, suffix:int) -> int =
@@ -152,19 +175,42 @@ fn sp_sq_step(acc:int, i:int, b:int) -> int =
 
 effect(mmap)
 fn sp_sq_q_step(acc:int, i:int, b:int) -> int =
-  let dst = md_get32(b, 1804) in
-  let pos = md_get32(b, 1796) in
+  let dst = acc & 262143 in
+  let pos = (acc >> 18) & 255 in
   let _x = md_put_u64(b, dst + i * 8, buf_u64(b, pos + i * 8)) in
   acc + _x;
+
+effect(mmap)
+fn sp_sq_blk_step(acc:int, blk:int, b:int) -> int =
+  let dst = acc & 262143 in
+  let words = (acc >> 18) & 31 in
+  let off = dst + blk * words * 8 in
+  let _r = iterate(sp_sq_q_step, words, off, b) in
+  let _f = keccak_f1600(b) in
+  acc + ((_r + _f) & 0);
 
 effect(mmap)
 fn sp_sq_slice(b:int, dst_off:int, len:int) -> int =
   let rate = md_get32(b, 1792) in
   let pos = md_get32(b, 1796) in
-  let _d = md_put32(b, 1804, dst_off) in
-  ((pos & 7) == 0 && (len & 7) == 0 && pos + len < rate) ?
-    (let _r = iterate(sp_sq_q_step, len >> 3, _d & 0, b) in md_put32(b, 1796, pos + len) + (_r & 0)) :
-    iterate(sp_sq_step, len, _d & 0, b);
+  (pos == 0 && len >= rate && (rate & 7) == 0) ? (
+    let full = len / rate in
+    let rem = len - full * rate in
+    let _b = iterate(sp_sq_blk_step, full, dst_off | ((rate >> 3) << 18), b) in
+    let roff = dst_off + full * rate in
+    let rq = rem >> 3 in
+    let _q = rq > 0 ? iterate(sp_sq_q_step, rq, roff, b) : 0 in
+    let _p = md_put32(b, 1796, rq * 8) in
+    let _d = md_put32(b, 1804, roff + rq * 8) in
+    let rt = rem - rq * 8 in
+    let _t = rt > 0 ? iterate(sp_sq_step, rt, (_p + _d) & 0, b) : 0 in
+    (_b + _q + _p + _d + _t) & 0
+  ) : (
+    let _d = md_put32(b, 1804, dst_off) in
+    ((pos & 7) == 0 && (len & 7) == 0 && pos + len < rate) ?
+      (let _r = iterate(sp_sq_q_step, len >> 3, dst_off | (pos << 18), b) in md_put32(b, 1796, pos + len) + (_r & 0)) :
+      iterate(sp_sq_step, len, _d & 0, b)
+  );
 
 // ---- Byte/u64 helpers ----
 effect(mmap)
@@ -296,33 +342,25 @@ fn ntt_bfly1_step(acc:int, grp:int, b:int) -> int =
 
 effect(mmap)
 fn ntt_grp_step(acc:int, grp:int, b:int) -> int =
-  let poff = md_get32(b, 1824) in
-  let len = md_get32(b, 1808) in
-  let k = md_get32(b, 1816) + 1 in
-  let _0 = md_put32(b, 1816, k) in
-  let zeta = md_get32(b, 2048 + k * 4) in
+  let poff = acc & 262143 in
+  let len = (acc >> 18) & 255 in
+  let k0 = (acc >> 26) & 255 in
+  let zeta = md_get32(b, 2048 + (k0 + grp) * 4) in
   let meta = poff | ((grp * 2 * len) << 18) | (len << 26) | (zeta << 34) in
   let _r = iterate(ntt_bfly2_step, len >> 1, meta, b) in
-  acc + ((_0 + _r) & 0);
-
-effect(mmap)
-fn ntt_stage(b:int, len:int, grps:int) -> int =
-  let _l = md_put32(b, 1808, len) in
-  iterate(ntt_grp_step, grps, _l & 0, b);
+  acc + (_r & 0);
 
 effect(mmap)
 fn poly_ntt(b:int, poff:int) -> int =
-  let _p = md_put32(b, 1824, poff) in
-  let _k = md_put32(b, 1816, 0) in
-  let _0 = ntt_stage(b, 128, 1) in
-  let _1 = ntt_stage(b, 64, 2) in
-  let _2 = ntt_stage(b, 32, 4) in
-  let _3 = ntt_stage(b, 16, 8) in
-  let _4 = ntt_stage(b, 8, 16) in
-  let _5 = ntt_stage(b, 4, 32) in
-  let _6 = ntt_stage(b, 2, 64) in
+  let _0 = iterate(ntt_grp_step, 1,  poff | (128 << 18) | (1  << 26), b) in
+  let _1 = iterate(ntt_grp_step, 2,  poff | (64  << 18) | (2  << 26), b) in
+  let _2 = iterate(ntt_grp_step, 4,  poff | (32  << 18) | (4  << 26), b) in
+  let _3 = iterate(ntt_grp_step, 8,  poff | (16  << 18) | (8  << 26), b) in
+  let _4 = iterate(ntt_grp_step, 16, poff | (8   << 18) | (16 << 26), b) in
+  let _5 = iterate(ntt_grp_step, 32, poff | (4   << 18) | (32 << 26), b) in
+  let _6 = iterate(ntt_grp_step, 64, poff | (2   << 18) | (64 << 26), b) in
   let _7 = iterate(ntt_bfly1_step, 128, poff, b) in
-  (_p+_k+_0+_1+_2+_3+_4+_5+_6+_7) & 0;
+  (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
 
 effect(mmap)
 fn inv_bfly2_step(acc:int, p_off:int, b:int) -> int =
@@ -360,19 +398,13 @@ fn inv_bfly1_step(acc:int, grp:int, b:int) -> int =
 
 effect(mmap)
 fn inv_grp_step(acc:int, grp:int, b:int) -> int =
-  let poff = md_get32(b, 1824) in
-  let len = md_get32(b, 1808) in
-  let k = md_get32(b, 1816) - 1 in
-  let _0 = md_put32(b, 1816, k) in
-  let zeta = 8380417 - md_get32(b, 2048 + k * 4) in
+  let poff = acc & 262143 in
+  let len = (acc >> 18) & 255 in
+  let k0 = (acc >> 26) & 255 in
+  let zeta = 8380417 - md_get32(b, 2048 + (k0 - grp) * 4) in
   let meta = poff | ((grp * 2 * len) << 18) | (len << 26) | (zeta << 34) in
   let _r = iterate(inv_bfly2_step, len >> 1, meta, b) in
-  acc + ((_0 + _r) & 0);
-
-effect(mmap)
-fn inv_stage(b:int, len:int, grps:int) -> int =
-  let _l = md_put32(b, 1808, len) in
-  iterate(inv_grp_step, grps, _l & 0, b);
+  acc + (_r & 0);
 
 effect(mmap)
 fn inv_scale_step(acc:int, i:int, b:int) -> int =
@@ -385,16 +417,14 @@ fn inv_scale_step(acc:int, i:int, b:int) -> int =
 
 effect(mmap)
 fn poly_inv_ntt(b:int, poff:int) -> int =
-  let _p = md_put32(b, 1824, poff) in
-  let _k = md_put32(b, 1816, 128) in
   let _0 = iterate(inv_bfly1_step, 128, poff, b) in
-  let _1 = inv_stage(b, 2, 64) in
-  let _2 = inv_stage(b, 4, 32) in
-  let _3 = inv_stage(b, 8, 16) in
-  let _4 = inv_stage(b, 16, 8) in
-  let _5 = inv_stage(b, 32, 4) in
-  let _6 = inv_stage(b, 64, 2) in
-  let _7 = inv_stage(b, 128, 1) in
+  let _1 = iterate(inv_grp_step, 64, poff | (2   << 18) | (127 << 26), b) in
+  let _2 = iterate(inv_grp_step, 32, poff | (4   << 18) | (63  << 26), b) in
+  let _3 = iterate(inv_grp_step, 16, poff | (8   << 18) | (31  << 26), b) in
+  let _4 = iterate(inv_grp_step, 8,  poff | (16  << 18) | (15  << 26), b) in
+  let _5 = iterate(inv_grp_step, 4,  poff | (32  << 18) | (7   << 26), b) in
+  let _6 = iterate(inv_grp_step, 2,  poff | (64  << 18) | (3   << 26), b) in
+  let _7 = iterate(inv_grp_step, 1,  poff | (128 << 18) | (1   << 26), b) in
   iterate(inv_scale_step, 128, poff, b) & 0;
 
 effect(mmap)
@@ -509,14 +539,14 @@ fn use_hint(h:int, r:int) -> int =
 // ---- RejNTTPoly (SHAKE128(rho || s || r)) ----
 effect(mmap)
 fn rej_ntt_step(acc:int, tr:int, b:int) -> int =
-  let cnt = md_get32(b, 1828) in
+  let poff = acc & 262143 in
+  let cnt = (acc >> 18) & 511 in
   cnt >= 256 ? acc : (
     let o = 28672 + tr * 3 in
     let v = md_u8(b, o) | (md_u8(b, o + 1) << 8) | ((md_u8(b, o + 2) & 127) << 16) in
     v < 8380417 ? (
-      let _w = ps(b, md_get32(b, 1824), cnt, v) in
-      let _c = md_put32(b, 1828, cnt + 1) in
-      acc + ((_w + _c) & 0)
+      let _w = md_put32(b, poff + cnt * 4, v) in
+      poff | ((cnt + 1) << 18) | (_w & 0)
     ) : acc
   );
 
@@ -528,27 +558,25 @@ fn rej_ntt_poly(b:int, rho_off:int, s_byte:int, r_byte:int, poff:int) -> int =
   let _3 = sp_abs_byte(b, r_byte) in
   let _4 = sp_fin(b, 31) in
   let _5 = sp_sq_slice(b, 28672, 1000) in
-  let _6 = md_put32(b, 1824, poff) in
-  let _7 = md_put32(b, 1828, 0) in
-  iterate(rej_ntt_step, 333, (_0+_1+_2+_3+_4+_5+_6+_7) & 0, b);
+  iterate(rej_ntt_step, 333, poff | ((_0+_1+_2+_3+_4+_5) & 0), b) & 0;
 
 // ---- RejBoundedPoly (eta=2, SHAKE256(rho_p || nonce_le16)) ----
 effect(mmap)
-fn rej_bnd_push(b:int, z:int) -> int =
-  let cnt = md_get32(b, 1828) in
+fn rej_bnd_push_acc(b:int, acc:int, z:int) -> int =
+  let cnt = (acc >> 18) & 511 in
   (cnt < 256 && z < 15) ? (
-    let zm = z - (z / 5) * 5 in
-    let _w = ps(b, md_get32(b, 1824), cnt, 2 - zm + 8380417) in
-    let _c = md_put32(b, 1828, cnt + 1) in
-    (_w + _c) & 0
-  ) : 0;
+    let poff = acc & 262143 in
+    let zm = z >= 10 ? z - 10 : (z >= 5 ? z - 5 : z) in
+    let v = zm <= 2 ? 2 - zm : 8380419 - zm in
+    let _w = md_put32(b, poff + cnt * 4, v) in
+    poff | ((cnt + 1) << 18) | (_w & 0)
+  ) : acc;
 
 effect(mmap)
 fn rej_bnd_step(acc:int, i:int, b:int) -> int =
   let bv = md_u8(b, 28672 + i) in
-  let _0 = rej_bnd_push(b, bv & 15) in
-  let _1 = rej_bnd_push(b, bv >> 4) in
-  acc + ((_0 + _1) & 0);
+  let a1 = rej_bnd_push_acc(b, acc, bv & 15) in
+  rej_bnd_push_acc(b, a1, bv >> 4);
 
 effect(mmap)
 fn rej_bounded_poly(b:int, rhop_off:int, nonce:int, poff:int) -> int =
@@ -558,9 +586,7 @@ fn rej_bounded_poly(b:int, rhop_off:int, nonce:int, poff:int) -> int =
   let _3 = sp_abs_byte(b, (nonce >> 8) & 255) in
   let _4 = sp_fin(b, 31) in
   let _5 = sp_sq_slice(b, 28672, 512) in
-  let _6 = md_put32(b, 1824, poff) in
-  let _7 = md_put32(b, 1828, 0) in
-  iterate(rej_bnd_step, 512, (_0+_1+_2+_3+_4+_5+_6+_7) & 0, b);
+  iterate(rej_bnd_step, 512, poff | ((_0+_1+_2+_3+_4+_5) & 0), b) & 0;
 
 // ---- BitPack / BitUnpack ----
 // s: 3 bits, offset=2 (8 coeffs -> 3 bytes, 32 groups = 96 B)
