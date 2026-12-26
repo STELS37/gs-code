@@ -77,45 +77,8 @@ effect(mmap) fn km_put16(b:int, o:int, v:int) -> int =
 effect(mmap) fn km_get32(b:int, o:int) -> int =
   (buf_u64(b, o & -8) >> ((o & 7) << 3)) & 4294967295;
 
-effect(mmap) fn km_put32(b:int, o:int, v:int) -> int =
-  let a = o & -8 in
-  let sh = (o & 7) << 3 in
-  let mask = 4294967295 << sh in
-  buf_set_u64(b, a, (buf_u64(b, a) & (mask ^ -1)) | ((v & 4294967295) << sh)) & 0;
-
 effect(mmap) fn km_put64(b:int, o:int, lo:int, hi:int) -> int =
-  (km_put32(b, o, lo) + km_put32(b, o + 4, hi)) & 0;
-
-fn km_shr32(x:int, n:int) -> int =
-  n == 0 ? (x & 4294967295) : ((x & 4294967295) >> n) & ((1 << (32 - n)) - 1);
-
-fn km_rotl_lo(lo:int, hi:int, n:int) -> int =
-  let a = lo & 4294967295 in
-  let c = hi & 4294967295 in
-  n == 0 ? a :
-  n == 32 ? c :
-  n < 32 ? (((a << n) | km_shr32(c, 32 - n)) & 4294967295) :
-  (((c << (n - 32)) | km_shr32(a, 64 - n)) & 4294967295);
-
-fn km_rotl_hi(lo:int, hi:int, n:int) -> int = km_rotl_lo(hi, lo, n);
-
-fn km_rho(x:int, y:int) -> int =
-  x == 0 ? (y == 0 ? 0 : y == 1 ? 36 : y == 2 ? 3 : y == 3 ? 41 : 18) :
-  x == 1 ? (y == 0 ? 1 : y == 1 ? 44 : y == 2 ? 10 : y == 3 ? 45 : 2) :
-  x == 2 ? (y == 0 ? 62 : y == 1 ? 6 : y == 2 ? 43 : y == 3 ? 15 : 61) :
-  x == 3 ? (y == 0 ? 28 : y == 1 ? 55 : y == 2 ? 25 : y == 3 ? 21 : 56) :
-  (y == 0 ? 27 : y == 1 ? 20 : y == 2 ? 39 : y == 3 ? 8 : 14);
-
-fn km_pi_lane(x:int, y:int) -> int =
-  let nx = y in
-  let raw = 2 * x + 3 * y in
-  let ny = raw - 5 * (raw >= 20 ? 4 : raw >= 15 ? 3 : raw >= 10 ? 2 : raw >= 5 ? 1 : 0) in
-  ny * 5 + nx;
-
-fn km64_rotl64(x:int, n:int) -> int =
-  n == 0 ? x : ((x << n) | ((x >> (64 - n)) & ((1 << n) - 1)));
-
-effect(mmap) fn km64_put_u64(b:int, off:int, v:int) -> int = (buf_set_u64(b, off, v) & 0);
+  (pk_put32_u64(b, o, lo) + pk_put32_u64(b, o + 4, hi)) & 0;
 
 
 effect(mmap) fn km_zero_step(acc:int, i:int, ptr:int) -> int =
@@ -126,8 +89,8 @@ effect(mmap) fn km_zero_step(acc:int, i:int, ptr:int) -> int =
 // ---- Streaming FIPS 202 Sponge ----
 effect(mmap) fn mk_sp_reset(b:int, rate:int) -> int =
   let z0 = pk_zero_state_u64(b) in
-  let _r = km_put32(b, 1360, rate) in
-  let _p = km_put32(b, 1364, 0) in
+  let _r = pk_put32_u64(b, 1360, rate) in
+  let _p = pk_put32_u64(b, 1364, 0) in
   (z0 + _r + _p) & 0;
 
 effect(mmap) fn mk_sp_absorb_byte(b:int, v:int) -> int =
@@ -135,7 +98,7 @@ effect(mmap) fn mk_sp_absorb_byte(b:int, v:int) -> int =
   let pos = km_get32(b, 1364) in
   let _x = km_sb(b, pos, km_u8(b, pos) ^ (v & 255)) in
   let np = pos + 1 in
-  np == rate ? (let _f = keccak_f1600(b) in km_put32(b, 1364, 0)) : km_put32(b, 1364, np);
+  np == rate ? (let _f = keccak_f1600(b) in pk_put32_u64(b, 1364, 0)) : pk_put32_u64(b, 1364, np);
 
 effect(mmap) fn mk_sp_absorb_step(acc:int, i:int, b:int) -> int =
   let src = km_get32(b, 1368) in
@@ -144,44 +107,44 @@ effect(mmap) fn mk_sp_absorb_step(acc:int, i:int, b:int) -> int =
 
 effect(mmap) fn km_xor_blk72_step(acc:int, blk:int, b:int) -> int =
   let src = b + km_get32(b, 1368) + blk * 72 in
-  let _0 = km64_put_u64(b, 0,  buf_u64(b, 0)  ^ buf_u64(src, 0)) in
-  let _1 = km64_put_u64(b, 8,  buf_u64(b, 8)  ^ buf_u64(src, 8)) in
-  let _2 = km64_put_u64(b, 16, buf_u64(b, 16) ^ buf_u64(src, 16)) in
-  let _3 = km64_put_u64(b, 24, buf_u64(b, 24) ^ buf_u64(src, 24)) in
-  let _4 = km64_put_u64(b, 32, buf_u64(b, 32) ^ buf_u64(src, 32)) in
-  let _5 = km64_put_u64(b, 40, buf_u64(b, 40) ^ buf_u64(src, 40)) in
-  let _6 = km64_put_u64(b, 48, buf_u64(b, 48) ^ buf_u64(src, 48)) in
-  let _7 = km64_put_u64(b, 56, buf_u64(b, 56) ^ buf_u64(src, 56)) in
-  let _8 = km64_put_u64(b, 64, buf_u64(b, 64) ^ buf_u64(src, 64)) in
+  let _0 = pk64_put_u64(b, 0,  buf_u64(b, 0)  ^ buf_u64(src, 0)) in
+  let _1 = pk64_put_u64(b, 8,  buf_u64(b, 8)  ^ buf_u64(src, 8)) in
+  let _2 = pk64_put_u64(b, 16, buf_u64(b, 16) ^ buf_u64(src, 16)) in
+  let _3 = pk64_put_u64(b, 24, buf_u64(b, 24) ^ buf_u64(src, 24)) in
+  let _4 = pk64_put_u64(b, 32, buf_u64(b, 32) ^ buf_u64(src, 32)) in
+  let _5 = pk64_put_u64(b, 40, buf_u64(b, 40) ^ buf_u64(src, 40)) in
+  let _6 = pk64_put_u64(b, 48, buf_u64(b, 48) ^ buf_u64(src, 48)) in
+  let _7 = pk64_put_u64(b, 56, buf_u64(b, 56) ^ buf_u64(src, 56)) in
+  let _8 = pk64_put_u64(b, 64, buf_u64(b, 64) ^ buf_u64(src, 64)) in
   let _f = keccak_f1600(b + ((_0+_1+_2+_3+_4+_5+_6+_7+_8) & 0)) in
   acc + (_f & 0);
 
 effect(mmap) fn km_xor_blk136_step(acc:int, blk:int, b:int) -> int =
   let src = b + km_get32(b, 1368) + blk * 136 in
-  let _0  = km64_put_u64(b, 0,   buf_u64(b, 0)   ^ buf_u64(src, 0)) in
-  let _1  = km64_put_u64(b, 8,   buf_u64(b, 8)   ^ buf_u64(src, 8)) in
-  let _2  = km64_put_u64(b, 16,  buf_u64(b, 16)  ^ buf_u64(src, 16)) in
-  let _3  = km64_put_u64(b, 24,  buf_u64(b, 24)  ^ buf_u64(src, 24)) in
-  let _4  = km64_put_u64(b, 32,  buf_u64(b, 32)  ^ buf_u64(src, 32)) in
-  let _5  = km64_put_u64(b, 40,  buf_u64(b, 40)  ^ buf_u64(src, 40)) in
-  let _6  = km64_put_u64(b, 48,  buf_u64(b, 48)  ^ buf_u64(src, 48)) in
-  let _7  = km64_put_u64(b, 56,  buf_u64(b, 56)  ^ buf_u64(src, 56)) in
-  let _8  = km64_put_u64(b, 64,  buf_u64(b, 64)  ^ buf_u64(src, 64)) in
-  let _9  = km64_put_u64(b, 72,  buf_u64(b, 72)  ^ buf_u64(src, 72)) in
-  let _10 = km64_put_u64(b, 80,  buf_u64(b, 80)  ^ buf_u64(src, 80)) in
-  let _11 = km64_put_u64(b, 88,  buf_u64(b, 88)  ^ buf_u64(src, 88)) in
-  let _12 = km64_put_u64(b, 96,  buf_u64(b, 96)  ^ buf_u64(src, 96)) in
-  let _13 = km64_put_u64(b, 104, buf_u64(b, 104) ^ buf_u64(src, 104)) in
-  let _14 = km64_put_u64(b, 112, buf_u64(b, 112) ^ buf_u64(src, 112)) in
-  let _15 = km64_put_u64(b, 120, buf_u64(b, 120) ^ buf_u64(src, 120)) in
-  let _16 = km64_put_u64(b, 128, buf_u64(b, 128) ^ buf_u64(src, 128)) in
+  let _0  = pk64_put_u64(b, 0,   buf_u64(b, 0)   ^ buf_u64(src, 0)) in
+  let _1  = pk64_put_u64(b, 8,   buf_u64(b, 8)   ^ buf_u64(src, 8)) in
+  let _2  = pk64_put_u64(b, 16,  buf_u64(b, 16)  ^ buf_u64(src, 16)) in
+  let _3  = pk64_put_u64(b, 24,  buf_u64(b, 24)  ^ buf_u64(src, 24)) in
+  let _4  = pk64_put_u64(b, 32,  buf_u64(b, 32)  ^ buf_u64(src, 32)) in
+  let _5  = pk64_put_u64(b, 40,  buf_u64(b, 40)  ^ buf_u64(src, 40)) in
+  let _6  = pk64_put_u64(b, 48,  buf_u64(b, 48)  ^ buf_u64(src, 48)) in
+  let _7  = pk64_put_u64(b, 56,  buf_u64(b, 56)  ^ buf_u64(src, 56)) in
+  let _8  = pk64_put_u64(b, 64,  buf_u64(b, 64)  ^ buf_u64(src, 64)) in
+  let _9  = pk64_put_u64(b, 72,  buf_u64(b, 72)  ^ buf_u64(src, 72)) in
+  let _10 = pk64_put_u64(b, 80,  buf_u64(b, 80)  ^ buf_u64(src, 80)) in
+  let _11 = pk64_put_u64(b, 88,  buf_u64(b, 88)  ^ buf_u64(src, 88)) in
+  let _12 = pk64_put_u64(b, 96,  buf_u64(b, 96)  ^ buf_u64(src, 96)) in
+  let _13 = pk64_put_u64(b, 104, buf_u64(b, 104) ^ buf_u64(src, 104)) in
+  let _14 = pk64_put_u64(b, 112, buf_u64(b, 112) ^ buf_u64(src, 112)) in
+  let _15 = pk64_put_u64(b, 120, buf_u64(b, 120) ^ buf_u64(src, 120)) in
+  let _16 = pk64_put_u64(b, 128, buf_u64(b, 128) ^ buf_u64(src, 128)) in
   let _f = keccak_f1600(b + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16) & 0)) in
   acc + (_f & 0);
 
 effect(mmap) fn mk_sp_abs_q_step(acc:int, i:int, b:int) -> int =
   let src = acc & 131071 in
   let pos = (acc >> 17) & 255 in
-  let _x = km64_put_u64(b, pos + i * 8, buf_u64(b, pos + i * 8) ^ buf_u64(b, src + i * 8)) in
+  let _x = pk64_put_u64(b, pos + i * 8, buf_u64(b, pos + i * 8) ^ buf_u64(b, src + i * 8)) in
   acc + _x;
 
 effect(mmap) fn sp_absorb_slice(b:int, src_off:int, len:int) -> int =
@@ -189,20 +152,20 @@ effect(mmap) fn sp_absorb_slice(b:int, src_off:int, len:int) -> int =
   let pos = km_get32(b, 1364) in
   ((pos & 7) == 0 && (len & 7) == 0 && pos + len < rate) ? (
     let _r = iterate(mk_sp_abs_q_step, len >> 3, src_off | (pos << 17), b) in
-    km_put32(b, 1364, pos + len) + (_r & 0)
+    pk_put32_u64(b, 1364, pos + len) + (_r & 0)
   ) : (
-    let _s = km_put32(b, 1368, src_off) in
+    let _s = pk_put32_u64(b, 1368, src_off) in
     (pos == 0 && len >= 72 && rate == 72) ? (
       let full = len / 72 in
       let rem = len - full * 72 in
       let _bf = iterate(km_xor_blk72_step, full, _s & 0, b) in
-      let _s2 = km_put32(b, 1368, src_off + full * 72) in
+      let _s2 = pk_put32_u64(b, 1368, src_off + full * 72) in
       rem > 0 ? iterate(mk_sp_absorb_step, rem, (_bf + _s2) & 0, b) : ((_bf + _s2) & 0)
     ) : (pos == 0 && len >= 136 && rate == 136) ? (
       let full = len / 136 in
       let rem = len - full * 136 in
       let _bf = iterate(km_xor_blk136_step, full, _s & 0, b) in
-      let _s2 = km_put32(b, 1368, src_off + full * 136) in
+      let _s2 = pk_put32_u64(b, 1368, src_off + full * 136) in
       rem > 0 ? iterate(mk_sp_absorb_step, rem, (_bf + _s2) & 0, b) : ((_bf + _s2) & 0)
     ) : iterate(mk_sp_absorb_step, len, _s & 0, b)
   );
@@ -213,7 +176,7 @@ effect(mmap) fn mk_sp_finalize(b:int, suffix:int) -> int =
   let _p0 = km_sb(b, pos, km_u8(b, pos) ^ suffix) in
   let _p1 = km_sb(b, rate - 1, km_u8(b, rate - 1) ^ 128) in
   let _f = keccak_f1600(b) in
-  let _r = km_put32(b, 1364, 0) in
+  let _r = pk_put32_u64(b, 1364, 0) in
   (_p0 + _p1 + _f + _r) & 0;
 
 effect(mmap) fn sp_squeeze_byte(b:int) -> int =
@@ -221,7 +184,7 @@ effect(mmap) fn sp_squeeze_byte(b:int) -> int =
   let pos = km_get32(b, 1364) in
   let v = km_u8(b, pos) in
   let np = pos + 1 in
-  let _u = np == rate ? (let _f = keccak_f1600(b) in km_put32(b, 1364, 0)) : km_put32(b, 1364, np) in
+  let _u = np == rate ? (let _f = keccak_f1600(b) in pk_put32_u64(b, 1364, 0)) : pk_put32_u64(b, 1364, np) in
   (v + (_u & 0)) & 255;
 
 effect(mmap) fn mk_sp_squeeze_step(acc:int, i:int, b:int) -> int =
@@ -232,7 +195,7 @@ effect(mmap) fn mk_sp_squeeze_step(acc:int, i:int, b:int) -> int =
 effect(mmap) fn mk_sp_sq_q_step(acc:int, i:int, b:int) -> int =
   let dst = acc & 131071 in
   let pos = (acc >> 17) & 255 in
-  let _x = km64_put_u64(b, dst + i * 8, buf_u64(b, pos + i * 8)) in
+  let _x = pk64_put_u64(b, dst + i * 8, buf_u64(b, pos + i * 8)) in
   acc + _x;
 
 effect(mmap) fn mk_sp_sq_blk_step(acc:int, blk:int, b:int) -> int =
@@ -253,17 +216,17 @@ effect(mmap) fn sp_squeeze_slice(b:int, dst_off:int, len:int) -> int =
     let roff = dst_off + full * rate in
     let rq = rem >> 3 in
     let _q = rq > 0 ? iterate(mk_sp_sq_q_step, rq, roff, b) : 0 in
-    let _p = km_put32(b, 1364, rq * 8) in
-    let _d = km_put32(b, 1372, roff + rq * 8) in
+    let _p = pk_put32_u64(b, 1364, rq * 8) in
+    let _d = pk_put32_u64(b, 1372, roff + rq * 8) in
     let rt = rem - rq * 8 in
     let _t = rt > 0 ? iterate(mk_sp_squeeze_step, rt, (_p + _d) & 0, b) : 0 in
     (_b + _q + _p + _d + _t) & 0
   ) : (
     ((pos & 7) == 0 && (len & 7) == 0 && pos + len < rate) ? (
       let _r = iterate(mk_sp_sq_q_step, len >> 3, dst_off | (pos << 17), b) in
-      km_put32(b, 1364, pos + len) + (_r & 0)
+      pk_put32_u64(b, 1364, pos + len) + (_r & 0)
     ) : (
-      let _d = km_put32(b, 1372, dst_off) in
+      let _d = pk_put32_u64(b, 1372, dst_off) in
       iterate(mk_sp_squeeze_step, len, _d & 0, b)
     )
   );
@@ -306,8 +269,8 @@ effect(mmap) fn km_copy_step(acc:int, i:int, b:int) -> int =
   acc + (_s & 0);
 
 effect(mmap) fn km_copy(b:int, src_off:int, dst_off:int, len:int) -> int =
-  let _s = km_put32(b, 1368, src_off) in
-  let _d = km_put32(b, 1372, dst_off) in
+  let _s = pk_put32_u64(b, 1368, src_off) in
+  let _d = pk_put32_u64(b, 1372, dst_off) in
   iterate(km_copy_step, len, (_s + _d) & 0, b);
 
 effect(mmap) fn km_eq_step(acc:int, i:int, b:int) -> int =
@@ -316,8 +279,8 @@ effect(mmap) fn km_eq_step(acc:int, i:int, b:int) -> int =
   acc | (km_u8(b, src + i) ^ km_u8(b, dst + i));
 
 effect(mmap) fn km_eq(b:int, a_off:int, b_off:int, len:int) -> int =
-  let _s = km_put32(b, 1368, a_off) in
-  let _d = km_put32(b, 1372, b_off) in
+  let _s = pk_put32_u64(b, 1368, a_off) in
+  let _d = pk_put32_u64(b, 1372, b_off) in
   iterate(km_eq_step, len, 0, b) == 0 ? 1 : 0;
 
 fn mk_mod_q(x:int) -> int =
@@ -341,8 +304,8 @@ effect(mmap) fn km_init_zetas_step(acc:int, i:int, b:int) -> int =
   let br = bitrev7(i) in
   let z = mk_pow_mod_q(17, br) in
   let g = mk_pow_mod_q(17, 2 * br + 1) in
-  let _0 = km_put32(b, 1600 + i * 4, z) in
-  let _1 = km_put32(b, 2112 + i * 4, g) in
+  let _0 = pk_put32_u64(b, 1600 + i * 4, z) in
+  let _1 = pk_put32_u64(b, 2112 + i * 4, g) in
   acc + ((_0 + _1) & 0);
 
 effect(mmap) fn km_init_zetas(b:int) -> int =
@@ -647,8 +610,8 @@ effect(mmap) fn enc12_step(acc:int, i:int, b:int) -> int =
   acc + ((_0 + _1 + _2) & 0);
 
 effect(mmap) fn poly_encode12(b:int, poff:int, dst_off:int) -> int =
-  let _0 = km_put32(b, 1392, poff) in
-  let _1 = km_put32(b, 1372, dst_off) in
+  let _0 = pk_put32_u64(b, 1392, poff) in
+  let _1 = pk_put32_u64(b, 1372, dst_off) in
   iterate(enc12_step, 128, (_0 + _1) & 0, b);
 
 effect(mmap) fn dec12_step(acc:int, i:int, b:int) -> int =
@@ -659,14 +622,14 @@ effect(mmap) fn dec12_step(acc:int, i:int, b:int) -> int =
   let b2 = km_u8(b, src + 2) in
   let t0 = b0 | ((b1 & 15) << 8) in
   let t1 = (b1 >> 4) | (b2 << 4) in
-  let _bad = (t0 >= 3329 || t1 >= 3329) ? km_put32(b, 1428, 1) : 0 in
+  let _bad = (t0 >= 3329 || t1 >= 3329) ? pk_put32_u64(b, 1428, 1) : 0 in
   let _0 = poly_set(b, poff, i * 2, t0) in
   let _1 = poly_set(b, poff, i * 2 + 1, t1) in
   acc + ((_bad + _0 + _1) & 0);
 
 effect(mmap) fn poly_decode12_check(b:int, src_off:int, poff:int) -> int =
-  let _0 = km_put32(b, 1368, src_off) in
-  let _1 = km_put32(b, 1392, poff) in
+  let _0 = pk_put32_u64(b, 1368, src_off) in
+  let _1 = pk_put32_u64(b, 1392, poff) in
   iterate(dec12_step, 128, (_0 + _1) & 0, b);
 
 fn compress_d(x:int, d:int) -> int =
@@ -702,8 +665,8 @@ effect(mmap) fn enc11_step(acc:int, i:int, b:int) -> int =
   acc + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10) & 0);
 
 effect(mmap) fn poly_compress11(b:int, poff:int, dst_off:int) -> int =
-  let _0 = km_put32(b, 1392, poff) in
-  let _1 = km_put32(b, 1372, dst_off) in
+  let _0 = pk_put32_u64(b, 1392, poff) in
+  let _1 = pk_put32_u64(b, 1372, dst_off) in
   iterate(enc11_step, 32, (_0 + _1) & 0, b);
 
 effect(mmap) fn dec11_step(acc:int, i:int, b:int) -> int =
@@ -735,8 +698,8 @@ effect(mmap) fn dec11_step(acc:int, i:int, b:int) -> int =
   acc + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0);
 
 effect(mmap) fn poly_decompress11(b:int, src_off:int, poff:int) -> int =
-  let _0 = km_put32(b, 1368, src_off) in
-  let _1 = km_put32(b, 1392, poff) in
+  let _0 = pk_put32_u64(b, 1368, src_off) in
+  let _1 = pk_put32_u64(b, 1392, poff) in
   iterate(dec11_step, 32, (_0 + _1) & 0, b);
 
 // Compress & pack 8 coeffs of d=5 bits -> 5 bytes (32 groups = 256 coeffs = 160 bytes)
@@ -760,8 +723,8 @@ effect(mmap) fn enc5_step(acc:int, i:int, b:int) -> int =
   acc + ((_0 + _1 + _2 + _3 + _4) & 0);
 
 effect(mmap) fn poly_compress5(b:int, poff:int, dst_off:int) -> int =
-  let _0 = km_put32(b, 1392, poff) in
-  let _1 = km_put32(b, 1372, dst_off) in
+  let _0 = pk_put32_u64(b, 1392, poff) in
+  let _1 = pk_put32_u64(b, 1372, dst_off) in
   iterate(enc5_step, 32, (_0 + _1) & 0, b);
 
 effect(mmap) fn dec5_step(acc:int, i:int, b:int) -> int =
@@ -790,8 +753,8 @@ effect(mmap) fn dec5_step(acc:int, i:int, b:int) -> int =
   acc + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0);
 
 effect(mmap) fn poly_decompress5(b:int, src_off:int, poff:int) -> int =
-  let _0 = km_put32(b, 1368, src_off) in
-  let _1 = km_put32(b, 1392, poff) in
+  let _0 = pk_put32_u64(b, 1368, src_off) in
+  let _1 = pk_put32_u64(b, 1392, poff) in
   iterate(dec5_step, 32, (_0 + _1) & 0, b);
 
 // d=1 message encode/decode (32 bytes <-> 256 coeffs in {0, 1665})
@@ -803,8 +766,8 @@ effect(mmap) fn msg_to_poly_step(acc:int, i:int, b:int) -> int =
   acc + (_0 & 0);
 
 effect(mmap) fn msg_to_poly(b:int, src_off:int, poff:int) -> int =
-  let _0 = km_put32(b, 1368, src_off) in
-  let _1 = km_put32(b, 1392, poff) in
+  let _0 = pk_put32_u64(b, 1368, src_off) in
+  let _1 = pk_put32_u64(b, 1392, poff) in
   iterate(msg_to_poly_step, 256, (_0 + _1) & 0, b);
 
 effect(mmap) fn poly_to_msg_step(acc:int, i:int, b:int) -> int =
@@ -824,8 +787,8 @@ effect(mmap) fn poly_to_msg_step(acc:int, i:int, b:int) -> int =
   acc + (_0 & 0);
 
 effect(mmap) fn poly_to_msg(b:int, poff:int, dst_off:int) -> int =
-  let _0 = km_put32(b, 1392, poff) in
-  let _1 = km_put32(b, 1372, dst_off) in
+  let _0 = pk_put32_u64(b, 1392, poff) in
+  let _1 = pk_put32_u64(b, 1372, dst_off) in
   iterate(poly_to_msg_step, 32, (_0 + _1) & 0, b);
 
 // ---- ML-KEM-1024 KeyGen_internal (FIPS 203 Alg 13 + Alg 16) ----
@@ -836,7 +799,7 @@ effect(mmap) fn kg_sample_j_step(acc:int, j:int, b:int) -> int =
   acc + ((_a + _m) & 0);
 
 effect(mmap) fn mk_kg_row_step(acc:int, i:int, b:int) -> int =
-  let _i = km_put32(b, 1408, i) in
+  let _i = pk_put32_u64(b, 1408, i) in
   let t_off = 16384 + i * 512 in
   let _z = mk_poly_zero(b, t_off) in
   let _s = iterate(kg_sample_j_step, 4, (_i + _z) & 0, b) in
@@ -884,7 +847,7 @@ effect(mmap) fn enc_u_j_step(acc:int, j:int, b:int) -> int =
   acc + ((_a + _m) & 0);
 
 effect(mmap) fn enc_u_row_step(acc:int, i:int, b:int) -> int =
-  let _i = km_put32(b, 1408, i) in
+  let _i = pk_put32_u64(b, 1408, i) in
   let u_off = 22528 + i * 512 in
   let _z = mk_poly_zero(b, u_off) in
   let _s = iterate(enc_u_j_step, 4, (_i + _z) & 0, b) in
@@ -895,8 +858,8 @@ effect(mmap) fn enc_u_row_step(acc:int, i:int, b:int) -> int =
   acc + ((_s + _inv + _add + _pk) & 0);
 
 effect(mmap) fn kpke_encrypt(b:int, ek_off:int, msg_off:int, r_off:int, ct_dst:int) -> int =
-  let _be = km_put32(b, 1428, 0) in
-  let _cd = km_put32(b, 1436, ct_dst) in
+  let _be = pk_put32_u64(b, 1428, 0) in
+  let _cd = pk_put32_u64(b, 1436, ct_dst) in
   let _d0 = poly_decode12_check(b, ek_off, 16384) in
   let _d1 = poly_decode12_check(b, ek_off + 384, 16896) in
   let _d2 = poly_decode12_check(b, ek_off + 768, 17408) in

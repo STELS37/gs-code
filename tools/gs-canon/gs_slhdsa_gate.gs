@@ -8,14 +8,6 @@ effect(mmap) fn sl_u8(b:int, off:int) -> int = buf_byte(b, off) & 255;
 
 effect(mmap) fn sl_sb(b:int, off:int, v:int) -> int = buf_set_byte(b, off, v & 255) & 0;
 
-effect(mmap) fn sl_put_u64(b:int, off:int, v:int) -> int = buf_set_u64(b, off, v) & 0;
-
-effect(mmap) fn sl_put32_le(b:int, off:int, v:int) -> int =
-  let a = off & -8 in
-  let sh = (off & 7) << 3 in
-  let mask = 4294967295 << sh in
-  buf_set_u64(b, a, (buf_u64(b, a) & (mask ^ -1)) | ((v & 4294967295) << sh)) & 0;
-
 effect(mmap) fn sl_get32_le(b:int, off:int) -> int =
   (buf_u64(b, off & -8) >> ((off & 7) << 3)) & 4294967295;
 
@@ -40,25 +32,25 @@ effect(mmap) fn sl_get32_be(b:int, off:int) -> int =
   ((sl_u8(b, off) << 24) | (sl_u8(b, off + 1) << 16) | (sl_u8(b, off + 2) << 8) | sl_u8(b, off + 3));
 
 effect(mmap) fn sl_copy_q_step(acc:int, i:int, b:int, dst:int, src:int) -> int =
-  acc + sl_put_u64(b, dst + i * 8, buf_u64(b, src + i * 8));
+  acc + pk64_put_u64(b, dst + i * 8, buf_u64(b, src + i * 8));
 
 effect(mmap) fn sl_copy_step(acc:int, i:int, b:int, dst:int, src:int) -> int =
   acc + sl_sb(b, dst + i, sl_u8(b, src + i));
 
 effect(mmap) fn sl_copy(b:int, dst:int, src:int, len:int) -> int =
-  len == 16 ? ((sl_put_u64(b, dst, buf_u64(b, src)) + sl_put_u64(b, dst + 8, buf_u64(b, src + 8))) & 0) :
-  len == 32 ? ((sl_put_u64(b, dst, buf_u64(b, src)) + sl_put_u64(b, dst + 8, buf_u64(b, src + 8)) + sl_put_u64(b, dst + 16, buf_u64(b, src + 16)) + sl_put_u64(b, dst + 24, buf_u64(b, src + 24))) & 0) :
+  len == 16 ? ((pk64_put_u64(b, dst, buf_u64(b, src)) + pk64_put_u64(b, dst + 8, buf_u64(b, src + 8))) & 0) :
+  len == 32 ? ((pk64_put_u64(b, dst, buf_u64(b, src)) + pk64_put_u64(b, dst + 8, buf_u64(b, src + 8)) + pk64_put_u64(b, dst + 16, buf_u64(b, src + 16)) + pk64_put_u64(b, dst + 24, buf_u64(b, src + 24))) & 0) :
   (len > 0 && (len & 7) == 0) ? iterate(sl_copy_q_step, len >> 3, 0, b, dst, src) :
   len > 0 ? iterate(sl_copy_step, len, 0, b, dst, src) : 0;
 
 effect(mmap) fn sl_zero_q_step(acc:int, i:int, b:int, dst:int) -> int =
-  acc + sl_put_u64(b, dst + i * 8, 0);
+  acc + pk64_put_u64(b, dst + i * 8, 0);
 
 effect(mmap) fn sl_zero_step(acc:int, i:int, b:int, dst:int) -> int =
   acc + sl_sb(b, dst + i, 0);
 
 effect(mmap) fn sl_zero(b:int, dst:int, len:int) -> int =
-  len == 32 ? ((sl_put_u64(b, dst, 0) + sl_put_u64(b, dst + 8, 0) + sl_put_u64(b, dst + 16, 0) + sl_put_u64(b, dst + 24, 0)) & 0) :
+  len == 32 ? ((pk64_put_u64(b, dst, 0) + pk64_put_u64(b, dst + 8, 0) + pk64_put_u64(b, dst + 16, 0) + pk64_put_u64(b, dst + 24, 0)) & 0) :
   (len > 0 && (len & 7) == 0) ? iterate(sl_zero_q_step, len >> 3, 0, b, dst) :
   len > 0 ? iterate(sl_zero_step, len, 0, b, dst) : 0;
 
@@ -77,43 +69,43 @@ fn sl_rotl64(x:int, n:int) -> int =
 // ---- Streaming SHAKE256 (rate=136, suffix=0x1F) ----
 effect(mmap) fn sp_reset(b:int) -> int =
   let _z = pk_zero_state_u64(b) in
-  let _p = sl_put32_le(b, 4204, 0) in
+  let _p = pk_put32_u64(b, 4204, 0) in
   (_z + _p) & 0;
 
 effect(mmap) fn sp_abs_byte(b:int, v:int) -> int =
   let pos = sl_get32_le(b, 4204) in
   let _x = sl_sb(b, pos, sl_u8(b, pos) ^ (v & 255)) in
   let np = pos + 1 in
-  np == 136 ? (let _f = keccak_f1600(b + _x) in sl_put32_le(b, 4204, 0) + (_f & 0)) : (sl_put32_le(b, 4204, np) + _x);
+  np == 136 ? (let _f = keccak_f1600(b + _x) in pk_put32_u64(b, 4204, 0) + (_f & 0)) : (pk_put32_u64(b, 4204, np) + _x);
 
 effect(mmap) fn sp_abs_step(acc:int, i:int, b:int, src:int) -> int =
   acc + sp_abs_byte(b, sl_u8(b, src + i));
 
 effect(mmap) fn sp_xor_blk136_step(acc:int, blk:int, b:int, src:int) -> int =
   let p = b + src + blk * 136 in
-  let _0  = sl_put_u64(b, 0,   buf_u64(b, 0)   ^ buf_u64(p, 0)) in
-  let _1  = sl_put_u64(b, 8,   buf_u64(b, 8)   ^ buf_u64(p, 8)) in
-  let _2  = sl_put_u64(b, 16,  buf_u64(b, 16)  ^ buf_u64(p, 16)) in
-  let _3  = sl_put_u64(b, 24,  buf_u64(b, 24)  ^ buf_u64(p, 24)) in
-  let _4  = sl_put_u64(b, 32,  buf_u64(b, 32)  ^ buf_u64(p, 32)) in
-  let _5  = sl_put_u64(b, 40,  buf_u64(b, 40)  ^ buf_u64(p, 40)) in
-  let _6  = sl_put_u64(b, 48,  buf_u64(b, 48)  ^ buf_u64(p, 48)) in
-  let _7  = sl_put_u64(b, 56,  buf_u64(b, 56)  ^ buf_u64(p, 56)) in
-  let _8  = sl_put_u64(b, 64,  buf_u64(b, 64)  ^ buf_u64(p, 64)) in
-  let _9  = sl_put_u64(b, 72,  buf_u64(b, 72)  ^ buf_u64(p, 72)) in
-  let _10 = sl_put_u64(b, 80,  buf_u64(b, 80)  ^ buf_u64(p, 80)) in
-  let _11 = sl_put_u64(b, 88,  buf_u64(b, 88)  ^ buf_u64(p, 88)) in
-  let _12 = sl_put_u64(b, 96,  buf_u64(b, 96)  ^ buf_u64(p, 96)) in
-  let _13 = sl_put_u64(b, 104, buf_u64(b, 104) ^ buf_u64(p, 104)) in
-  let _14 = sl_put_u64(b, 112, buf_u64(b, 112) ^ buf_u64(p, 112)) in
-  let _15 = sl_put_u64(b, 120, buf_u64(b, 120) ^ buf_u64(p, 120)) in
-  let _16 = sl_put_u64(b, 128, buf_u64(b, 128) ^ buf_u64(p, 128)) in
+  let _0  = pk64_put_u64(b, 0,   buf_u64(b, 0)   ^ buf_u64(p, 0)) in
+  let _1  = pk64_put_u64(b, 8,   buf_u64(b, 8)   ^ buf_u64(p, 8)) in
+  let _2  = pk64_put_u64(b, 16,  buf_u64(b, 16)  ^ buf_u64(p, 16)) in
+  let _3  = pk64_put_u64(b, 24,  buf_u64(b, 24)  ^ buf_u64(p, 24)) in
+  let _4  = pk64_put_u64(b, 32,  buf_u64(b, 32)  ^ buf_u64(p, 32)) in
+  let _5  = pk64_put_u64(b, 40,  buf_u64(b, 40)  ^ buf_u64(p, 40)) in
+  let _6  = pk64_put_u64(b, 48,  buf_u64(b, 48)  ^ buf_u64(p, 48)) in
+  let _7  = pk64_put_u64(b, 56,  buf_u64(b, 56)  ^ buf_u64(p, 56)) in
+  let _8  = pk64_put_u64(b, 64,  buf_u64(b, 64)  ^ buf_u64(p, 64)) in
+  let _9  = pk64_put_u64(b, 72,  buf_u64(b, 72)  ^ buf_u64(p, 72)) in
+  let _10 = pk64_put_u64(b, 80,  buf_u64(b, 80)  ^ buf_u64(p, 80)) in
+  let _11 = pk64_put_u64(b, 88,  buf_u64(b, 88)  ^ buf_u64(p, 88)) in
+  let _12 = pk64_put_u64(b, 96,  buf_u64(b, 96)  ^ buf_u64(p, 96)) in
+  let _13 = pk64_put_u64(b, 104, buf_u64(b, 104) ^ buf_u64(p, 104)) in
+  let _14 = pk64_put_u64(b, 112, buf_u64(b, 112) ^ buf_u64(p, 112)) in
+  let _15 = pk64_put_u64(b, 120, buf_u64(b, 120) ^ buf_u64(p, 120)) in
+  let _16 = pk64_put_u64(b, 128, buf_u64(b, 128) ^ buf_u64(p, 128)) in
   let _f = keccak_f1600(b + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16) & 0)) in
   acc + (_f & 0);
 
 effect(mmap) fn sp_xor_q_step(acc:int, i:int, b:int, src:int) -> int =
   let off = i * 8 in
-  acc + sl_put_u64(b, off, buf_u64(b, off) ^ buf_u64(b, src + off));
+  acc + pk64_put_u64(b, off, buf_u64(b, off) ^ buf_u64(b, src + off));
 
 effect(mmap) fn sp_abs(b:int, src:int, len:int) -> int =
   let pos = sl_get32_le(b, 4204) in
@@ -125,7 +117,7 @@ effect(mmap) fn sp_abs(b:int, src:int, len:int) -> int =
     let r8 = rem >> 3 in
     let rtail = rem & 7 in
     let _q = r8 > 0 ? iterate(sp_xor_q_step, r8, _bf & 0, b, s2) : (_bf & 0) in
-    let _p = sl_put32_le(b + (_q & 0), 4204, r8 * 8) in
+    let _p = pk_put32_u64(b + (_q & 0), 4204, r8 * 8) in
     rtail > 0 ? iterate(sp_abs_step, rtail, _p & 0, b, s2 + r8 * 8) : (_p & 0)
   ) : (len > 0 ? iterate(sp_abs_step, len, 0, b, src) : 0);
 
@@ -136,7 +128,7 @@ effect(mmap) fn sp_fin_sq(b:int, dst:int, out_len:int) -> int =
   let _f = keccak_f1600(b + _p0 + _p1) in
   let _c = out_len == 16 ? (
     let bf = b + (_f & 0) in
-    (sl_put_u64(bf, dst, buf_u64(bf, 0)) + sl_put_u64(bf, dst + 8, buf_u64(bf, 8))) & 0
+    (pk64_put_u64(bf, dst, buf_u64(bf, 0)) + pk64_put_u64(bf, dst + 8, buf_u64(bf, 8))) & 0
   ) : sl_copy(b + (_f & 0), dst, 0, out_len) in
   _c & 0;
 
@@ -259,7 +251,7 @@ effect(mmap) fn s256_fast_long(b:int, pk_seed:int, adrs:int, ml:int, mlen:int, d
   let _24 = buf_set_u64(b, 192, 0) in
   let _f  = keccak_f1600(b + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17+_18+_19+_20+_21+_22+_23+_24) & 0)) in
   let bf  = b + (_f & 0) in
-  let _p  = sl_put32_le(bf, 4204, 0) in
+  let _p  = pk_put32_u64(bf, 4204, 0) in
   let _a  = sp_abs(bf + _p, ml + 88, mlen - 88) in
   sp_fin_sq(bf + _a, dst, 16);
 
@@ -383,10 +375,10 @@ effect(mmap) fn wots_sign(b:int, m_off:int, sk_seed:int, pk_seed:int, adrs:int, 
   let _0 = sl_copy(b + _em, 1216, adrs, 32) in
   let _1 = adrs_set_type(b + _0, 1216, 5) in
   let _2 = adrs_set_kp(b + _1, 1216, kp) in
-  let _p0 = sl_put32_le(b + _2, 4240, sk_seed) in
-  let _p1 = sl_put32_le(b + _p0, 4244, pk_seed) in
-  let _p2 = sl_put32_le(b + _p1, 4248, adrs) in
-  let _p3 = sl_put32_le(b + _p2, 4252, sig_off) in
+  let _p0 = pk_put32_u64(b + _2, 4240, sk_seed) in
+  let _p1 = pk_put32_u64(b + _p0, 4244, pk_seed) in
+  let _p2 = pk_put32_u64(b + _p1, 4248, adrs) in
+  let _p3 = pk_put32_u64(b + _p2, 4252, sig_off) in
   iterate(wots_sign_step, 35, _p3 & 0, b);
 
 effect(mmap) fn wots_pkfs_step(acc:int, i:int, b:int, sig_off:int, pk_seed:int, adrs:int) -> int =
@@ -431,17 +423,17 @@ effect(mmap) fn xmss_lvl_step(acc:int, l:int, b:int) -> int =
   let lvl     = l + 1 in
   let cnt     = 1 << (z - lvl) in
   let base_p  = idx << (z - lvl) in
-  let _p0 = sl_put32_le(b, 4368, lvl) in
-  let _p1 = sl_put32_le(b + _p0, 4372, base_p) in
+  let _p0 = pk_put32_u64(b, 4368, lvl) in
+  let _p1 = pk_put32_u64(b + _p0, 4372, base_p) in
   acc + iterate(xmss_merge_step, cnt, _p1 & 0, b);
 
 effect(mmap) fn xmss_node(b:int, sk_seed:int, idx:int, z:int, pk_seed:int, adrs:int, dst:int) -> int =
-  let _p0 = sl_put32_le(b, 4352, sk_seed) in
-  let _p1 = sl_put32_le(b + _p0, 4356, pk_seed) in
-  let _p2 = sl_put32_le(b + _p1, 4360, adrs) in
-  let _p3 = sl_put32_le(b + _p2, 4364, idx << z) in
-  let _p4 = sl_put32_le(b + _p3, 4376, z) in
-  let _p5 = sl_put32_le(b + _p4, 4380, idx) in
+  let _p0 = pk_put32_u64(b, 4352, sk_seed) in
+  let _p1 = pk_put32_u64(b + _p0, 4356, pk_seed) in
+  let _p2 = pk_put32_u64(b + _p1, 4360, adrs) in
+  let _p3 = pk_put32_u64(b + _p2, 4364, idx << z) in
+  let _p4 = pk_put32_u64(b + _p3, 4376, z) in
+  let _p5 = pk_put32_u64(b + _p4, 4380, idx) in
   let cnt0 = 1 << z in
   let _lf = iterate(xmss_leaf_step, cnt0, _p5 & 0, b) in
   let _lv = z > 0 ? iterate(xmss_lvl_step, z, _lf & 0, b) : (_lf & 0) in
@@ -458,11 +450,11 @@ effect(mmap) fn xmss_auth_step(acc:int, j:int, b:int) -> int =
   acc + (_n & 0);
 
 effect(mmap) fn xmss_sign(b:int, m_off:int, sk_seed:int, idx:int, pk_seed:int, adrs:int, sig_off:int) -> int =
-  let _p0 = sl_put32_le(b, 4260, sk_seed) in
-  let _p1 = sl_put32_le(b + _p0, 4264, idx) in
-  let _p2 = sl_put32_le(b + _p1, 4268, pk_seed) in
-  let _p3 = sl_put32_le(b + _p2, 4272, adrs) in
-  let _p4 = sl_put32_le(b + _p3, 4276, sig_off) in
+  let _p0 = pk_put32_u64(b, 4260, sk_seed) in
+  let _p1 = pk_put32_u64(b + _p0, 4264, idx) in
+  let _p2 = pk_put32_u64(b + _p1, 4268, pk_seed) in
+  let _p3 = pk_put32_u64(b + _p2, 4272, adrs) in
+  let _p4 = pk_put32_u64(b + _p3, 4276, sig_off) in
   let _a = iterate(xmss_auth_step, 3, _p4 & 0, b) in
   let _0 = adrs_set_type(b + _a, adrs, 0) in
   let _1 = adrs_set_kp(b + _0, adrs, idx) in
@@ -495,11 +487,11 @@ effect(mmap) fn xmss_pk_from_sig(b:int, idx:int, sig_off:int, m_off:int, pk_seed
   let _w = wots_pk_from_sig(b + _1, sig_off, m_off, pk_seed, adrs, dst) in
   let _2 = adrs_set_type(b + _w, adrs, 2) in
   let _3 = adrs_set_ti(b + _2, adrs, idx) in
-  let _p0 = sl_put32_le(b + _3, 4280, idx) in
-  let _p1 = sl_put32_le(b + _p0, 4284, sig_off) in
-  let _p2 = sl_put32_le(b + _p1, 4288, pk_seed) in
-  let _p3 = sl_put32_le(b + _p2, 4292, adrs) in
-  let _p4 = sl_put32_le(b + _p3, 4296, dst) in
+  let _p0 = pk_put32_u64(b + _3, 4280, idx) in
+  let _p1 = pk_put32_u64(b + _p0, 4284, sig_off) in
+  let _p2 = pk_put32_u64(b + _p1, 4288, pk_seed) in
+  let _p3 = pk_put32_u64(b + _p2, 4292, adrs) in
+  let _p4 = pk_put32_u64(b + _p3, 4296, dst) in
   iterate(xmss_up_step, 3, _p4 & 0, b);
 
 // ---- FORS (a=6, k=33, 64 leaves/tree) ----
@@ -547,17 +539,17 @@ effect(mmap) fn fors_lvl_step(acc:int, l:int, b:int) -> int =
   let lvl    = l + 1 in
   let cnt    = 1 << (z - lvl) in
   let base_p = idx << (z - lvl) in
-  let _p0 = sl_put32_le(b, 4408, lvl) in
-  let _p1 = sl_put32_le(b + _p0, 4412, base_p) in
+  let _p0 = pk_put32_u64(b, 4408, lvl) in
+  let _p1 = pk_put32_u64(b + _p0, 4412, base_p) in
   acc + iterate(fors_merge_step, cnt, _p1 & 0, b);
 
 effect(mmap) fn fors_node(b:int, sk_seed:int, idx:int, z:int, pk_seed:int, adrs:int, dst:int) -> int =
-  let _p0 = sl_put32_le(b, 4392, sk_seed) in
-  let _p1 = sl_put32_le(b + _p0, 4396, pk_seed) in
-  let _p2 = sl_put32_le(b + _p1, 4400, adrs) in
-  let _p3 = sl_put32_le(b + _p2, 4404, idx << z) in
-  let _p4 = sl_put32_le(b + _p3, 4416, z) in
-  let _p5 = sl_put32_le(b + _p4, 4420, idx) in
+  let _p0 = pk_put32_u64(b, 4392, sk_seed) in
+  let _p1 = pk_put32_u64(b + _p0, 4396, pk_seed) in
+  let _p2 = pk_put32_u64(b + _p1, 4400, adrs) in
+  let _p3 = pk_put32_u64(b + _p2, 4404, idx << z) in
+  let _p4 = pk_put32_u64(b + _p3, 4416, z) in
+  let _p5 = pk_put32_u64(b + _p4, 4420, idx) in
   let cnt0 = 1 << z in
   let _lf = iterate(fors_leaf_step, cnt0, _p5 & 0, b) in
   let _lv = z > 0 ? iterate(fors_lvl_step, z, _lf & 0, b) : (_lf & 0) in
@@ -578,12 +570,12 @@ effect(mmap) fn fors_sign_tree_step(acc:int, i:int, b:int, sk_seed:int, pk_seed:
   let idx_i = sl_u8(b, 1344 + i) in
   let tree_sig = sig_off + i * 112 in
   let _sk = fors_skgen(b, sk_seed, pk_seed, adrs, i * 64 + idx_i, tree_sig) in
-  let _p0 = sl_put32_le(b + _sk, 4300, sk_seed) in
-  let _p1 = sl_put32_le(b + _p0, 4304, pk_seed) in
-  let _p2 = sl_put32_le(b + _p1, 4308, adrs) in
-  let _p3 = sl_put32_le(b + _p2, 4312, i) in
-  let _p4 = sl_put32_le(b + _p3, 4316, idx_i) in
-  let _p5 = sl_put32_le(b + _p4, 4320, tree_sig + 16) in
+  let _p0 = pk_put32_u64(b + _sk, 4300, sk_seed) in
+  let _p1 = pk_put32_u64(b + _p0, 4304, pk_seed) in
+  let _p2 = pk_put32_u64(b + _p1, 4308, adrs) in
+  let _p3 = pk_put32_u64(b + _p2, 4312, i) in
+  let _p4 = pk_put32_u64(b + _p3, 4316, idx_i) in
+  let _p5 = pk_put32_u64(b + _p4, 4320, tree_sig + 16) in
   let _au = iterate(fors_sign_auth_step, 6, _p5 & 0, b) in
   acc + (_au & 0);
 
@@ -619,11 +611,11 @@ effect(mmap) fn fors_pkfs_tree_step(acc:int, i:int, b:int, sig_off:int, pk_seed:
   let _0 = adrs_set_th(b, adrs, 0) in
   let _1 = adrs_set_ti(b + _0, adrs, i * 64 + idx_i) in
   let _f = s256_seed_adrs_ml(b + _1, pk_seed, adrs, tree_sig, 16, root_i) in
-  let _p0 = sl_put32_le(b + _f, 4324, idx_i) in
-  let _p1 = sl_put32_le(b + _p0, 4328, tree_sig + 16) in
-  let _p2 = sl_put32_le(b + _p1, 4332, pk_seed) in
-  let _p3 = sl_put32_le(b + _p2, 4336, adrs) in
-  let _p4 = sl_put32_le(b + _p3, 4340, root_i) in
+  let _p0 = pk_put32_u64(b + _f, 4324, idx_i) in
+  let _p1 = pk_put32_u64(b + _p0, 4328, tree_sig + 16) in
+  let _p2 = pk_put32_u64(b + _p1, 4332, pk_seed) in
+  let _p3 = pk_put32_u64(b + _p2, 4336, adrs) in
+  let _p4 = pk_put32_u64(b + _p3, 4340, root_i) in
   let _u = iterate(fors_up_step, 6, _p4 & 0, b) in
   acc + (_u & 0);
 
@@ -651,8 +643,8 @@ effect(mmap) fn ht_sign_step(acc:int, j:int, b:int, sk_seed:int, pk_seed:int, ro
   let s_off = sig_base + j * 608 in
   let _ss = xmss_sign(b + _a2, root, sk_seed, idx_leaf, pk_seed, 1184, s_off) in
   let _nr = xmss_pk_from_sig(b + _ss, idx_leaf, s_off, root, pk_seed, 1184, root) in
-  let _nl = sl_put_u64(b + _nr, 4224, idx_tree & 7) in
-  let _nt = sl_put_u64(b + _nl, 4216, (idx_tree >> 3) & 2305843009213693951) in
+  let _nl = pk64_put_u64(b + _nr, 4224, idx_tree & 7) in
+  let _nt = pk64_put_u64(b + _nl, 4216, (idx_tree >> 3) & 2305843009213693951) in
   acc + (_nt & 0);
 
 effect(mmap) fn ht_verify_step(acc:int, j:int, b:int, pk_seed:int, root:int, sig_base:int) -> int =
@@ -663,8 +655,8 @@ effect(mmap) fn ht_verify_step(acc:int, j:int, b:int, pk_seed:int, root:int, sig
   let _a2 = adrs_set_tree(b + _a1, 1184, idx_tree) in
   let s_off = sig_base + j * 608 in
   let _nr = xmss_pk_from_sig(b + _a2, idx_leaf, s_off, root, pk_seed, 1184, root) in
-  let _nl = sl_put_u64(b + _nr, 4224, idx_tree & 7) in
-  let _nt = sl_put_u64(b + _nl, 4216, (idx_tree >> 3) & 2305843009213693951) in
+  let _nl = pk64_put_u64(b + _nr, 4224, idx_tree & 7) in
+  let _nt = pk64_put_u64(b + _nl, 4216, (idx_tree >> 3) & 2305843009213693951) in
   acc + (_nt & 0);
 
 // ---- Top-level KeyGen / Sign / Verify ----
@@ -681,8 +673,8 @@ effect(mmap) fn slh_sign(b:int, msg:int, mlen:int, addrnd:int, sig_off:int) -> i
   let _dg = s256_h_msg(b + _rf, sig_off, 1056, 1072, msg, mlen, 1152) in
   let idx_tree = get_u64_be(b + _dg, 1177) & 9223372036854775807 in
   let idx_leaf = sl_u8(b, 1185) & 7 in
-  let _it = sl_put_u64(b, 4216, idx_tree) in
-  let _il = sl_put_u64(b + _it, 4224, idx_leaf) in
+  let _it = pk64_put_u64(b, 4216, idx_tree) in
+  let _il = pk64_put_u64(b + _it, 4224, idx_leaf) in
   let _a0 = adrs_zero(b + _il, 1184) in
   let _a1 = adrs_set_tree(b + _a0, 1184, idx_tree) in
   let _a2 = adrs_set_type(b + _a1, 1184, 3) in
@@ -696,8 +688,8 @@ effect(mmap) fn slh_verify(b:int, msg:int, mlen:int, sig_off:int, sig_len:int, p
     let _dg = s256_h_msg(b, sig_off, pk_off, pk_off + 16, msg, mlen, 1152) in
     let idx_tree = get_u64_be(b + _dg, 1177) & 9223372036854775807 in
     let idx_leaf = sl_u8(b, 1185) & 7 in
-    let _it = sl_put_u64(b, 4216, idx_tree) in
-    let _il = sl_put_u64(b + _it, 4224, idx_leaf) in
+    let _it = pk64_put_u64(b, 4216, idx_tree) in
+    let _il = pk64_put_u64(b + _it, 4224, idx_leaf) in
     let _a0 = adrs_zero(b + _il, 1184) in
     let _a1 = adrs_set_tree(b + _a0, 1184, idx_tree) in
     let _a2 = adrs_set_type(b + _a1, 1184, 3) in

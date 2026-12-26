@@ -261,3 +261,38 @@ fn file_exists_nonempty(p:int, st:int) -> int =
   let n = sys_read(fd, st + 8192, 64) in
   let c = sys_close(fd) in
   ((c & 0) + (n > 0 ? 1 : 0));
+
+effect(mmap) fn s_c_slt(st:int) -> int =
+  let p = pool_begin(st) in
+  let p = bp_put4(p, 105, 110, 116, 101) in
+  let p = bp_put4(p, 103, 114, 97, 116) in
+  let p = bp_put4(p, 105, 111, 110, 47) in
+  let p = bp_put4(p, 101, 50, 101, 45) in
+  let p = bp_put4(p, 99, 111, 110, 116) in
+  let p = bp_put4(p, 114, 97, 99, 116) in
+  let p = bp_put4(p, 115, 47, 115, 108) in
+  let p = bp_put4(p, 116, 101, 115, 104) in
+  let p = bp_put4(p, 107, 97, 95, 101) in
+  let p = bp_put4(p, 50, 101, 95, 99) in
+  let p = bp_put4(p, 111, 110, 116, 114) in
+  let p = bp_put4(p, 97, 99, 116, 46) in
+  let p = bp_put(p, 103) in
+  let p = bp_put(p, 115) in
+  pool_end(p);
+
+effect(mmap) fn s_c_o2048(st:int) -> int =
+  let p = pool_begin(st) in
+  let p = bp_put4(p, 105, 110, 116, 101) in
+  let p = bp_put4(p, 103, 114, 97, 116) in
+  let p = bp_put4(p, 105, 111, 110, 47) in
+  let p = bp_put4(p, 101, 50, 101, 45) in
+  let p = bp_put4(p, 99, 111, 110, 116) in
+  let p = bp_put4(p, 114, 97, 99, 116) in
+  let p = bp_put4(p, 115, 47, 111, 102) in
+  let p = bp_put4(p, 102, 105, 99, 101) in
+  let p = bp_put4(p, 95, 50, 48, 52) in
+  let p = bp_put4(p, 56, 95, 99, 111) in
+  let p = bp_put4(p, 110, 116, 114, 97) in
+  let p = bp_put4(p, 99, 116, 46, 103) in
+  let p = bp_put(p, 115) in
+  pool_end(p);

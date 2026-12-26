@@ -72,15 +72,6 @@ effect(mmap) fn md_put_u64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v) & 
 effect(mmap) fn md_get32(b:int, o:int) -> int =
   (buf_u64(b, o & -8) >> ((o & 7) << 3)) & 4294967295;
 
-effect(mmap) fn md_put32(b:int, o:int, v:int) -> int =
-  let a = o & -8 in
-  let sh = (o & 7) << 3 in
-  let mask = 4294967295 << sh in
-  buf_set_u64(b, a, (buf_u64(b, a) & (mask ^ -1)) | ((v & 4294967295) << sh)) & 0;
-
-fn md_rotl64(x:int, n:int) -> int =
-  n == 0 ? x : ((x << n) | ((x >> (64 - n)) & ((1 << n) - 1)));
-
 // ---- Native 64-bit Keccak-f[1600] (exact match: gsd_pack_bridge.gs) ----
 
 
@@ -90,8 +81,8 @@ effect(mmap) fn md_zero_q_step(acc:int, i:int, b:int) -> int =
 
 effect(mmap) fn md_sp_reset(b:int, rate:int) -> int =
   let z0 = pk_zero_state_u64(b) in
-  let _r = md_put32(b, 1792, rate) in
-  let _p = md_put32(b, 1796, 0) in
+  let _r = pk_put32_u64(b, 1792, rate) in
+  let _p = pk_put32_u64(b, 1796, 0) in
   (z0 + _r + _p) & 0;
 
 effect(mmap) fn md_sp_abs_byte(b:int, v:int) -> int =
@@ -99,7 +90,7 @@ effect(mmap) fn md_sp_abs_byte(b:int, v:int) -> int =
   let pos = md_get32(b, 1796) in
   let _x = md_sb(b, pos, md_u8(b, pos) ^ (v & 255)) in
   let np = pos + 1 in
-  np == rate ? (let _f = keccak_f1600(b) in md_put32(b, 1796, 0)) : md_put32(b, 1796, np);
+  np == rate ? (let _f = keccak_f1600(b) in pk_put32_u64(b, 1796, 0)) : pk_put32_u64(b, 1796, np);
 
 effect(mmap) fn md_sp_abs_step(acc:int, i:int, b:int) -> int =
   let src = md_get32(b, 1800) in
@@ -130,15 +121,15 @@ effect(mmap) fn sp_abs_slice(b:int, src_off:int, len:int) -> int =
     let roff = src_off + full * rate in
     let rq = rem >> 3 in
     let _q = rq > 0 ? iterate(md_sp_abs_q_step, rq, roff, b) : 0 in
-    let _p = md_put32(b, 1796, rq * 8) in
-    let _s = md_put32(b, 1800, roff + rq * 8) in
+    let _p = pk_put32_u64(b, 1796, rq * 8) in
+    let _s = pk_put32_u64(b, 1800, roff + rq * 8) in
     let rt = rem - rq * 8 in
     let _t = rt > 0 ? iterate(md_sp_abs_step, rt, (_p + _s) & 0, b) : 0 in
     (_b + _q + _p + _s + _t) & 0
   ) : (
-    let _s = md_put32(b, 1800, src_off) in
+    let _s = pk_put32_u64(b, 1800, src_off) in
     ((pos & 7) == 0 && (len & 7) == 0 && pos + len < rate) ?
-      (let _r = iterate(md_sp_abs_q_step, len >> 3, src_off | (pos << 18), b) in md_put32(b, 1796, pos + len) + (_r & 0)) :
+      (let _r = iterate(md_sp_abs_q_step, len >> 3, src_off | (pos << 18), b) in pk_put32_u64(b, 1796, pos + len) + (_r & 0)) :
       iterate(md_sp_abs_step, len, _s & 0, b)
   );
 
@@ -148,7 +139,7 @@ effect(mmap) fn sp_fin(b:int, suffix:int) -> int =
   let _p0 = md_sb(b, pos, md_u8(b, pos) ^ suffix) in
   let _p1 = md_sb(b, rate - 1, md_u8(b, rate - 1) ^ 128) in
   let _f = keccak_f1600(b) in
-  let _r = md_put32(b, 1796, 0) in
+  let _r = pk_put32_u64(b, 1796, 0) in
   (_p0 + _p1 + _f + _r) & 0;
 
 effect(mmap) fn sp_sq_byte(b:int) -> int =
@@ -156,7 +147,7 @@ effect(mmap) fn sp_sq_byte(b:int) -> int =
   let pos = md_get32(b, 1796) in
   let v = md_u8(b, pos) in
   let np = pos + 1 in
-  let _u = np == rate ? (let _f = keccak_f1600(b) in md_put32(b, 1796, 0)) : md_put32(b, 1796, np) in
+  let _u = np == rate ? (let _f = keccak_f1600(b) in pk_put32_u64(b, 1796, 0)) : pk_put32_u64(b, 1796, np) in
   (v + (_u & 0)) & 255;
 
 effect(mmap) fn sp_sq_step(acc:int, i:int, b:int) -> int =
@@ -188,15 +179,15 @@ effect(mmap) fn sp_sq_slice(b:int, dst_off:int, len:int) -> int =
     let roff = dst_off + full * rate in
     let rq = rem >> 3 in
     let _q = rq > 0 ? iterate(md_sp_sq_q_step, rq, roff, b) : 0 in
-    let _p = md_put32(b, 1796, rq * 8) in
-    let _d = md_put32(b, 1804, roff + rq * 8) in
+    let _p = pk_put32_u64(b, 1796, rq * 8) in
+    let _d = pk_put32_u64(b, 1804, roff + rq * 8) in
     let rt = rem - rq * 8 in
     let _t = rt > 0 ? iterate(sp_sq_step, rt, (_p + _d) & 0, b) : 0 in
     (_b + _q + _p + _d + _t) & 0
   ) : (
-    let _d = md_put32(b, 1804, dst_off) in
+    let _d = pk_put32_u64(b, 1804, dst_off) in
     ((pos & 7) == 0 && (len & 7) == 0 && pos + len < rate) ?
-      (let _r = iterate(md_sp_sq_q_step, len >> 3, dst_off | (pos << 18), b) in md_put32(b, 1796, pos + len) + (_r & 0)) :
+      (let _r = iterate(md_sp_sq_q_step, len >> 3, dst_off | (pos << 18), b) in pk_put32_u64(b, 1796, pos + len) + (_r & 0)) :
       iterate(sp_sq_step, len, _d & 0, b)
   );
 
@@ -213,8 +204,8 @@ effect(mmap) fn md_copy_step(acc:int, i:int, b:int) -> int =
   acc + (_s & 0);
 
 effect(mmap) fn md87_md_copy(b:int, src:int, dst:int, len:int) -> int =
-  let _0 = md_put32(b, 1800, src) in
-  let _1 = md_put32(b, 1804, dst) in
+  let _0 = pk_put32_u64(b, 1800, src) in
+  let _1 = pk_put32_u64(b, 1804, dst) in
   (len & 7) == 0 ? iterate(md_copy_q_step, len >> 3, (_0 + _1) & 0, b) :
   iterate(md_copy_step, len, (_0 + _1) & 0, b);
 
@@ -229,8 +220,8 @@ effect(mmap) fn md87_md_eq_step(acc:int, i:int, b:int) -> int =
   acc | (md_u8(b, src + i) ^ md_u8(b, dst + i));
 
 effect(mmap) fn md_eq(b:int, a_off:int, b_off:int, len:int) -> int =
-  let _0 = md_put32(b, 1800, a_off) in
-  let _1 = md_put32(b, 1804, b_off) in
+  let _0 = pk_put32_u64(b, 1800, a_off) in
+  let _1 = pk_put32_u64(b, 1804, b_off) in
   ((len & 7) == 0 ? iterate(md_eq_q_step, len >> 3, (_0 + _1) & 0, b) :
    iterate(md87_md_eq_step, len, (_0 + _1) & 0, b)) == 0 ? 1 : 0;
 
@@ -264,14 +255,14 @@ fn md_pow_mod_q(base:int, exp:int) -> int =
   iterate(md_pow_mod_step, 10, (md_mod_q(base) << 32) | 1, exp) & 16777215;
 
 effect(mmap) fn md_init_zetas_step(acc:int, i:int, b:int) -> int =
-  let _0 = md_put32(b, 2048 + i * 4, md_pow_mod_q(1753, bitrev8(i))) in
+  let _0 = pk_put32_u64(b, 2048 + i * 4, md_pow_mod_q(1753, bitrev8(i))) in
   acc + (_0 & 0);
 
 effect(mmap) fn md87_md_init_zetas(b:int) -> int =
   iterate(md_init_zetas_step, 256, 0, b);
 
 effect(mmap) fn pg(b:int, poff:int, i:int) -> int = md_get32(b, poff + i * 4);
-effect(mmap) fn ps(b:int, poff:int, i:int, v:int) -> int = md_put32(b, poff + i * 4, md_mod_q(v));
+effect(mmap) fn ps(b:int, poff:int, i:int, v:int) -> int = pk_put32_u64(b, poff + i * 4, md_mod_q(v));
 
 // ---- Fast 3-fold Solinas / branch-free reduction mod q = 8380417 = 2^23 - 2^13 + 1 ----
 fn md87_sol_q(x:int) -> int =
@@ -461,7 +452,7 @@ effect(mmap) fn md_poly_sub_step(acc:int, i:int, b:int) -> int =
   acc + _0;
 
 effect(mmap) fn md_poly_sub_from(b:int, d:int, a:int) -> int =
-  let _0 = md_put32(b, 1800, a) in let _1 = md_put32(b, 1824, d) in
+  let _0 = pk_put32_u64(b, 1800, a) in let _1 = pk_put32_u64(b, 1824, d) in
   iterate(md_poly_sub_step, 128, (_0+_1) & 0, b);
 
 effect(mmap) fn poly_inf_step(acc:int, i:int, b:int) -> int =
@@ -470,7 +461,7 @@ effect(mmap) fn poly_inf_step(acc:int, i:int, b:int) -> int =
   v > acc ? v : acc;
 
 effect(mmap) fn md87_poly_inf_norm(b:int, poff:int) -> int =
-  let _p = md_put32(b, 1824, poff) in iterate(poly_inf_step, 256, 0, b);
+  let _p = pk_put32_u64(b, 1824, poff) in iterate(poly_inf_step, 256, 0, b);
 
 // ---- Decompose / Power2Round / HighBits / LowBits / Hints (gamma2=261888) ----
 fn p2r_r0(r:int) -> int = mod_pm(md_mod_q(r), 8192);
@@ -502,7 +493,7 @@ effect(mmap) fn md87_rej_ntt_step(acc:int, tr:int, b:int) -> int =
     let o = 28672 + tr * 3 in
     let v = md_u8(b, o) | (md_u8(b, o + 1) << 8) | ((md_u8(b, o + 2) & 127) << 16) in
     v < 8380417 ? (
-      let _w = md_put32(b, poff + cnt * 4, v) in
+      let _w = pk_put32_u64(b, poff + cnt * 4, v) in
       poff | ((cnt + 1) << 18) | (_w & 0)
     ) : acc
   );
@@ -523,7 +514,7 @@ effect(mmap) fn rej_bnd_push_acc(b:int, acc:int, z:int) -> int =
     let poff = acc & 262143 in
     let zm = z >= 10 ? z - 10 : (z >= 5 ? z - 5 : z) in
     let v = zm <= 2 ? 2 - zm : 8380419 - zm in
-    let _w = md_put32(b, poff + cnt * 4, v) in
+    let _w = pk_put32_u64(b, poff + cnt * 4, v) in
     poff | ((cnt + 1) << 18) | (_w & 0)
   ) : acc;
 
@@ -562,7 +553,7 @@ effect(mmap) fn pack_s_step(acc:int, i:int, b:int) -> int =
   acc + ((_0 + _1 + _2) & 0);
 
 effect(mmap) fn bit_pack_s(b:int, poff:int, dst:int) -> int =
-  let _0 = md_put32(b, 1824, poff) in let _1 = md_put32(b, 1804, dst) in
+  let _0 = pk_put32_u64(b, 1824, poff) in let _1 = pk_put32_u64(b, 1804, dst) in
   iterate(pack_s_step, 32, (_0+_1) & 0, b);
 
 effect(mmap) fn unpack_s_step(acc:int, i:int, b:int) -> int =
@@ -581,7 +572,7 @@ effect(mmap) fn unpack_s_step(acc:int, i:int, b:int) -> int =
   acc + ((_0+_1+_2+_3+_4+_5+_6+_7) & 0);
 
 effect(mmap) fn bit_unpack_s(b:int, src:int, poff:int) -> int =
-  let _0 = md_put32(b, 1800, src) in let _1 = md_put32(b, 1824, poff) in
+  let _0 = pk_put32_u64(b, 1800, src) in let _1 = pk_put32_u64(b, 1824, poff) in
   iterate(unpack_s_step, 32, (_0+_1) & 0, b);
 
 // t1: 10 bits (4 coeffs -> 5 bytes, 64 groups = 320 B)
@@ -601,7 +592,7 @@ effect(mmap) fn pack_t1_step(acc:int, i:int, b:int) -> int =
   acc + ((_0+_1+_2+_3+_4) & 0);
 
 effect(mmap) fn bit_pack_t1(b:int, poff:int, dst:int) -> int =
-  let _0 = md_put32(b, 1824, poff) in let _1 = md_put32(b, 1804, dst) in
+  let _0 = pk_put32_u64(b, 1824, poff) in let _1 = pk_put32_u64(b, 1804, dst) in
   iterate(pack_t1_step, 64, (_0+_1) & 0, b);
 
 effect(mmap) fn unpack_t1_step(acc:int, i:int, b:int) -> int =
@@ -617,7 +608,7 @@ effect(mmap) fn unpack_t1_step(acc:int, i:int, b:int) -> int =
   acc + ((_0+_1+_2+_3) & 0);
 
 effect(mmap) fn bit_unpack_t1(b:int, src:int, poff:int) -> int =
-  let _0 = md_put32(b, 1800, src) in let _1 = md_put32(b, 1824, poff) in
+  let _0 = pk_put32_u64(b, 1800, src) in let _1 = pk_put32_u64(b, 1824, poff) in
   iterate(unpack_t1_step, 64, (_0+_1) & 0, b);
 
 // t0: 13 bits, offset=4096 (8 coeffs -> 13 bytes, 32 groups = 416 B)
@@ -651,7 +642,7 @@ effect(mmap) fn pack_t0_step(acc:int, i:int, b:int) -> int =
   acc + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12) & 0);
 
 effect(mmap) fn bit_pack_t0(b:int, poff:int, dst:int) -> int =
-  let _0 = md_put32(b, 1824, poff) in let _1 = md_put32(b, 1804, dst) in
+  let _0 = pk_put32_u64(b, 1824, poff) in let _1 = pk_put32_u64(b, 1804, dst) in
   iterate(pack_t0_step, 32, (_0+_1) & 0, b);
 
 effect(mmap) fn unpack_t0_step(acc:int, i:int, b:int) -> int =
@@ -682,7 +673,7 @@ effect(mmap) fn unpack_t0_step(acc:int, i:int, b:int) -> int =
   acc + ((_0+_1+_2+_3+_4+_5+_6+_7) & 0);
 
 effect(mmap) fn bit_unpack_t0(b:int, src:int, poff:int) -> int =
-  let _0 = md_put32(b, 1800, src) in let _1 = md_put32(b, 1824, poff) in
+  let _0 = pk_put32_u64(b, 1800, src) in let _1 = pk_put32_u64(b, 1824, poff) in
   iterate(unpack_t0_step, 32, (_0+_1) & 0, b);
 
 // z: 20 bits, offset=524288 (2 coeffs -> 5 bytes, 128 groups = 640 B)
@@ -702,7 +693,7 @@ effect(mmap) fn pack_z_step(acc:int, i:int, b:int) -> int =
   acc + ((_0+_1+_2+_3+_4) & 0);
 
 effect(mmap) fn bit_pack_z(b:int, poff:int, dst:int) -> int =
-  let _0 = md_put32(b, 1824, poff) in let _1 = md_put32(b, 1804, dst) in
+  let _0 = pk_put32_u64(b, 1824, poff) in let _1 = pk_put32_u64(b, 1804, dst) in
   iterate(pack_z_step, 128, (_0+_1) & 0, b);
 
 effect(mmap) fn unpack_z_step(acc:int, i:int, b:int) -> int =
@@ -718,7 +709,7 @@ effect(mmap) fn unpack_z_step(acc:int, i:int, b:int) -> int =
   acc + ((_0+_1) & 0);
 
 effect(mmap) fn bit_unpack_z(b:int, src:int, poff:int) -> int =
-  let _0 = md_put32(b, 1800, src) in let _1 = md_put32(b, 1824, poff) in
+  let _0 = pk_put32_u64(b, 1800, src) in let _1 = pk_put32_u64(b, 1824, poff) in
   iterate(unpack_z_step, 128, (_0+_1) & 0, b);
 
 // w1: 4 bits (2 coeffs -> 1 byte, 128 groups = 128 B)
@@ -730,7 +721,7 @@ effect(mmap) fn pack_w1_hb_step(acc:int, i:int, b:int) -> int =
   let _0 = md_sb(b, dst, c0 | (c1 << 4)) in acc + (_0 & 0);
 
 effect(mmap) fn pack_w1_hb(b:int, poff:int, dst:int) -> int =
-  let _0 = md_put32(b, 1824, poff) in let _1 = md_put32(b, 1804, dst) in
+  let _0 = pk_put32_u64(b, 1824, poff) in let _1 = pk_put32_u64(b, 1804, dst) in
   iterate(pack_w1_hb_step, 128, (_0+_1) & 0, b);
 
 // ---- SampleInBall (tau=60, c_tilde=64 B) ----
@@ -738,14 +729,14 @@ effect(mmap) fn sib_find_j_step(acc:int, step:int, b:int) -> int =
   acc != 999 ? acc : (
     let pos = md_get32(b, 1860) in
     let j = md_u8(b, 28672 + pos) in
-    let _p = md_put32(b, 1860, pos + 1) in
+    let _p = pk_put32_u64(b, 1860, pos + 1) in
     let lim = md_get32(b, 1904) in
     j <= lim ? j : 999
   );
 
 effect(mmap) fn sib_step(acc:int, step:int, b:int) -> int =
   let i = 196 + step in
-  let _l = md_put32(b, 1904, i) in
+  let _l = pk_put32_u64(b, 1904, i) in
   let j = iterate(sib_find_j_step, 504, 999, b) in
   let sign_bit = (step < 32 ? (md_get32(b, 1864) >> step) : (md_get32(b, 1868) >> (step - 32))) & 1 in
   let _ci = ps(b, 114688, i, pg(b, 114688, j)) in
@@ -757,9 +748,9 @@ effect(mmap) fn md87_sample_in_ball(b:int, ctilde_off:int) -> int =
   let _1 = sp_abs_slice(b, ctilde_off, 64) in
   let _2 = sp_fin(b, 31) in
   let _3 = sp_sq_slice(b, 28672, 512) in
-  let _4 = md_put32(b, 1864, md_get32(b, 28672)) in
-  let _5 = md_put32(b, 1868, md_get32(b, 28676)) in
-  let _6 = md_put32(b, 1860, 8) in
+  let _4 = pk_put32_u64(b, 1864, md_get32(b, 28672)) in
+  let _5 = pk_put32_u64(b, 1868, md_get32(b, 28676)) in
+  let _6 = pk_put32_u64(b, 1860, 8) in
   let _z = md_poly_zero(b, 114688) in
   iterate(sib_step, 60, (_0+_1+_2+_3+_4+_5+_6+_z) & 0, b);
 
@@ -771,21 +762,21 @@ effect(mmap) fn hpack_j_step(acc:int, j:int, b:int) -> int =
     let idx = md_get32(b, 1872) in
     let dst = md_get32(b, 1804) in
     let _w = md_sb(b, dst + idx, j) in
-    let _c = md_put32(b, 1872, idx + 1) in
+    let _c = pk_put32_u64(b, 1872, idx + 1) in
     acc + ((_w + _c) & 0)
   ) : acc;
 
 effect(mmap) fn hpack_i_step(acc:int, i:int, b:int) -> int =
-  let _i = md_put32(b, 1836, i) in
+  let _i = pk_put32_u64(b, 1836, i) in
   let _s = iterate(hpack_j_step, 256, acc + (_i & 0), b) in
   let dst = md_get32(b, 1804) in
   let _w = md_sb(b, dst + 75 + i, md_get32(b, 1872)) in
   _s + (_w & 0);
 
 effect(mmap) fn hint_bit_pack(b:int, dst:int) -> int =
-  let _d = md_put32(b, 1804, dst) in
-  let _idx = md_put32(b, 1872, 0) in
-  let _z = md_put32(b, 1800, 0) in
+  let _d = pk_put32_u64(b, 1804, dst) in
+  let _idx = pk_put32_u64(b, 1872, 0) in
+  let _z = pk_put32_u64(b, 1800, 0) in
   let _clr = iterate(hclr_step, 83, (_d+_idx+_z) & 0, b) in
   iterate(hpack_i_step, 8, _clr & 0, b);
 
@@ -800,12 +791,12 @@ effect(mmap) fn hunp_i_step(acc:int, i:int, b:int) -> int =
     let src = md_get32(b, 1800) in
     let idx = md_get32(b, 1872) in
     let lim = md_u8(b, src + 75 + i) in
-    (lim < idx || lim > 75) ? md_put32(b, 1856, 1) : (
-      let _f = md_put32(b, 1880, idx) in
-      let _l = md_put32(b, 1876, lim) in
-      let _i = md_put32(b, 1836, i) in
+    (lim < idx || lim > 75) ? pk_put32_u64(b, 1856, 1) : (
+      let _f = pk_put32_u64(b, 1880, idx) in
+      let _l = pk_put32_u64(b, 1876, lim) in
+      let _i = pk_put32_u64(b, 1836, i) in
       let _s = iterate(hunp_idx_step, 75, acc + ((_f+_l+_i) & 0), b) in
-      let _u = md_put32(b, 1872, lim) in
+      let _u = pk_put32_u64(b, 1872, lim) in
       _s + (_u & 0)
     )
   );
@@ -818,7 +809,7 @@ effect(mmap) fn hunp_idx_step(acc:int, step:int, b:int) -> int =
     idx >= lim ? acc : (
       let src = md_get32(b, 1800) in
       let v = md_u8(b, src + idx) in
-      (idx > first && v <= md_u8(b, src + idx - 1)) ? md_put32(b, 1856, 1) : (
+      (idx > first && v <= md_u8(b, src + idx - 1)) ? pk_put32_u64(b, 1856, 1) : (
         let i = md_get32(b, 1836) in
         let _w = md_sb(b, 122880 + i * 256 + v, 1) in
         acc + (_w & 0)
@@ -828,13 +819,13 @@ effect(mmap) fn hunp_idx_step(acc:int, step:int, b:int) -> int =
 
 effect(mmap) fn hunp_tail_step(acc:int, step:int, b:int) -> int =
   let idx = md_get32(b, 1872) + step in
-  idx >= 75 ? acc : (md_u8(b, md_get32(b, 1800) + idx) != 0 ? md_put32(b, 1856, 1) : acc);
+  idx >= 75 ? acc : (md_u8(b, md_get32(b, 1800) + idx) != 0 ? pk_put32_u64(b, 1856, 1) : acc);
 
 // Returns 0 on valid hint, 1 on malformed hint
 effect(mmap) fn hint_bit_unpack(b:int, src:int) -> int =
-  let _0 = md_put32(b, 1800, src) in
-  let _1 = md_put32(b, 1872, 0) in
-  let _2 = md_put32(b, 1856, 0) in
+  let _0 = pk_put32_u64(b, 1800, src) in
+  let _1 = pk_put32_u64(b, 1872, 0) in
+  let _2 = pk_put32_u64(b, 1856, 0) in
   let _z = iterate(hunp_zero_step, 2048, (_0+_1+_2) & 0, b) in
   let _p = iterate(hunp_i_step, 8, _z & 0, b) in
   let _t = iterate(hunp_tail_step, 75, _p & 0, b) in
@@ -865,7 +856,7 @@ effect(mmap) fn md87_kg_p2r_step(acc:int, c:int, b:int) -> int =
   acc + ((_1+_0) & 0);
 
 effect(mmap) fn md_kg_row_step(acc:int, i:int, b:int) -> int =
-  let _i = md_put32(b, 1836, i) in
+  let _i = pk_put32_u64(b, 1836, i) in
   let _z = md_poly_zero(b, 117760) in
   let _s = iterate(kg_aj_step, 7, (_i+_z) & 0, b) in
   let _inv = md_poly_inv_ntt(b, 117760) in
@@ -884,7 +875,7 @@ effect(mmap) fn kg_pack_t0_step(acc:int, r:int, b:int) -> int =
   acc + (bit_pack_t0(b, 49152 + r * 1024, md_get32(b, 1908) + 1568 + r * 416) & 0);
 
 effect(mmap) fn mldsa87_keygen(b:int, xi_off:int, pk_dst:int, sk_dst:int) -> int =
-  let _pkp = md_put32(b, 1884, pk_dst) in
+  let _pkp = pk_put32_u64(b, 1884, pk_dst) in
   let _0 = md_sp_reset(b, 136) in
   let _1 = sp_abs_slice(b, xi_off, 32) in
   let _2 = md_sp_abs_byte(b, 8) in
@@ -907,7 +898,7 @@ effect(mmap) fn mldsa87_keygen(b:int, xi_off:int, pk_dst:int, sk_dst:int) -> int
   let _sk0 = md87_md_copy(b, 1120, sk_dst, 32) in
   let _sk1 = md87_md_copy(b, 1216, sk_dst + 32, 32) in
   let _sk2 = md87_md_copy(b, 1248, sk_dst + 64, 64) in
-  let _skp = md_put32(b, 1908, sk_dst) in
+  let _skp = pk_put32_u64(b, 1908, sk_dst) in
   let _ps1 = iterate(kg_pack_s1_step, 7, 0, b) in
   let _skp2 = 0 in
   let _ps2 = iterate(kg_pack_s2_step, 8, 0, b) in
@@ -954,7 +945,7 @@ effect(mmap) fn sg_wj_step(acc:int, j:int, b:int) -> int =
   acc + ((_a+_m) & 0);
 
 effect(mmap) fn md87_sg_w_row_step(acc:int, i:int, b:int) -> int =
-  let _i = md_put32(b, 1836, i) in
+  let _i = pk_put32_u64(b, 1836, i) in
   let w_off = 81920 + i * 1024 in
   let _z = md_poly_zero(b, w_off) in
   let _s = iterate(sg_wj_step, 7, (_i+_z) & 0, b) in
@@ -968,7 +959,7 @@ effect(mmap) fn md87_sg_z_step(acc:int, r:int, b:int) -> int =
   let _inv = md_poly_inv_ntt(b, z_off) in
   let _add = md_poly_add_to(b, z_off, 65536 + r * 1024) in
   let nrm = md87_poly_inf_norm(b, z_off) in
-  let _bf = nrm >= 524168 ? md_put32(b, 1856, 1) : 0 in
+  let _bf = nrm >= 524168 ? pk_put32_u64(b, 1856, 1) : 0 in
   acc + ((_m+_inv+_add+_bf) & 0);
 
 effect(mmap) fn sg_r0_step(acc:int, i:int, b:int) -> int =
@@ -979,7 +970,7 @@ effect(mmap) fn sg_r0_step(acc:int, i:int, b:int) -> int =
   let _sub = md_poly_sub_from(b, 118784, r0_off) in
   let _st = poly_copy(b, 118784, r0_off) in
   let _chk = iterate(sg_r0_chk_step, 256, 0, b) in
-  let _bf = _chk != 0 ? md_put32(b, 1856, 1) : 0 in
+  let _bf = _chk != 0 ? pk_put32_u64(b, 1856, 1) : 0 in
   acc + ((_m+_inv+_cp+_sub+_st+_bf) & 0);
 
 effect(mmap) fn sg_r0_chk_step(acc:int, c:int, b:int) -> int =
@@ -991,7 +982,7 @@ effect(mmap) fn md87_sg_ct0_step(acc:int, i:int, b:int) -> int =
   let ct0_off = 106496 + i * 1024 in
   let _m = poly_mul_ntt(b, 115712, 147456 + i * 1024, ct0_off) in
   let _inv = md_poly_inv_ntt(b, ct0_off) in
-  let _bf = md87_poly_inf_norm(b, ct0_off) >= 261888 ? md_put32(b, 1856, 1) : 0 in
+  let _bf = md87_poly_inf_norm(b, ct0_off) >= 261888 ? pk_put32_u64(b, 1856, 1) : 0 in
   acc + ((_m+_inv+_bf) & 0);
 
 effect(mmap) fn sg_hint_c_step(acc:int, c:int, b:int) -> int =
@@ -1003,7 +994,7 @@ effect(mmap) fn sg_hint_c_step(acc:int, c:int, b:int) -> int =
   acc + hb + (_w & 0);
 
 effect(mmap) fn sg_hint_i_step(acc:int, i:int, b:int) -> int =
-  let _i = md_put32(b, 1836, i) in
+  let _i = pk_put32_u64(b, 1836, i) in
   iterate(sg_hint_c_step, 256, acc + (_i & 0), b);
 
 effect(mmap) fn sg_pack_z_step(acc:int, r:int, b:int) -> int =
@@ -1012,7 +1003,7 @@ effect(mmap) fn sg_pack_z_step(acc:int, r:int, b:int) -> int =
 effect(mmap) fn sg_loop_step(acc:int, iter:int, b:int) -> int =
   md_get32(b, 1848) != 0 ? acc : (
     let _y = iterate(sg_exp_y_step, 7, 0, b) in
-    let _k = md_put32(b, 1844, md_get32(b, 1844) + 7) in
+    let _k = pk_put32_u64(b, 1844, md_get32(b, 1844) + 7) in
     let _w = iterate(md87_sg_w_row_step, 8, 0, b) in
     // c_tilde = SHAKE256(mu || w1_bytes, 64)
     let _c0 = md_sp_reset(b, 136) in
@@ -1023,7 +1014,7 @@ effect(mmap) fn sg_loop_step(acc:int, iter:int, b:int) -> int =
     let _sb = md87_sample_in_ball(b, 1472) in
     let _ch0 = poly_copy(b, 114688, 115712) in
     let _ch1 = md_poly_ntt(b, 115712) in
-    let _bf0 = md_put32(b, 1856, 0) in
+    let _bf0 = pk_put32_u64(b, 1856, 0) in
     let _zs = iterate(md87_sg_z_step, 7, 0, b) in
     md_get32(b, 1856) != 0 ? acc : (
       let _r0s = iterate(sg_r0_step, 8, 0, b) in
@@ -1036,7 +1027,7 @@ effect(mmap) fn sg_loop_step(acc:int, iter:int, b:int) -> int =
             let _sc = md87_md_copy(b, 1472, sig, 64) in
             let _pz = iterate(sg_pack_z_step, 7, 0, b) in
             let _ph = hint_bit_pack(b, sig + 4544) in
-            let _dn = md_put32(b, 1848, 1) in
+            let _dn = pk_put32_u64(b, 1848, 1) in
             acc + ((_sc+_pz+_ph+_dn) & 0)
           )
         )
@@ -1045,11 +1036,11 @@ effect(mmap) fn sg_loop_step(acc:int, iter:int, b:int) -> int =
   );
 
 effect(mmap) fn mldsa87_sign(b:int, sk_off:int, msg_off:int, msg_len:int, sig_dst:int) -> int =
-  let _sp = md_put32(b, 1896, sig_dst) in
+  let _sp = pk_put32_u64(b, 1896, sig_dst) in
   let _cr = md87_md_copy(b, sk_off, 1120, 32) in
   let _ck = md87_md_copy(b, sk_off + 32, 1216, 32) in
   let _ct = md87_md_copy(b, sk_off + 64, 1248, 64) in
-  let _skp = md_put32(b, 1908, sk_off) in
+  let _skp = pk_put32_u64(b, 1908, sk_off) in
   let _u1 = iterate(md87_sg_unp_s1_step, 7, 0, b) in
   let _u2 = iterate(md87_sg_unp_s2_step, 8, 0, b) in
   let _u3 = iterate(md87_sg_unp_t0_step, 8, 0, b) in
@@ -1066,8 +1057,8 @@ effect(mmap) fn mldsa87_sign(b:int, sk_off:int, msg_off:int, msg_len:int, sig_ds
   let _r3 = sp_abs_slice(b, 1312, 64) in
   let _r4 = sp_fin(b, 31) in
   let _r5 = sp_sq_slice(b, 1376, 64) in
-  let _kp = md_put32(b, 1844, 0) in
-  let _dn = md_put32(b, 1848, 0) in
+  let _kp = pk_put32_u64(b, 1844, 0) in
+  let _dn = pk_put32_u64(b, 1848, 0) in
   let _lp = iterate(sg_loop_step, 32, 0, b) in
   md_get32(b, 1848) == 1 ? 0 : 91;
 
@@ -1080,7 +1071,7 @@ effect(mmap) fn md87_vf_unp_z_step(acc:int, r:int, b:int) -> int =
   let sig = md_get32(b, 1896) in
   let p = 90112 + r * 1024 in
   let _0 = bit_unpack_z(b, sig + 64 + r * 640, p) in
-  let _bf = md87_poly_inf_norm(b, p) >= 524168 ? md_put32(b, 1856, 1) : 0 in
+  let _bf = md87_poly_inf_norm(b, p) >= 524168 ? pk_put32_u64(b, 1856, 1) : 0 in
   let _nt = md_poly_ntt(b, p) in
   acc + ((_0+_bf+_nt) & 0);
 
@@ -1103,7 +1094,7 @@ effect(mmap) fn vf_uh_step(acc:int, c:int, b:int) -> int =
   acc + (_0 & 0);
 
 effect(mmap) fn md87_vf_row_step(acc:int, i:int, b:int) -> int =
-  let _i = md_put32(b, 1836, i) in
+  let _i = pk_put32_u64(b, 1836, i) in
   let _z = md_poly_zero(b, 117760) in
   let _s = iterate(vf_aj_step, 7, (_i+_z) & 0, b) in
   let _sh = iterate(vf_t1sh_step, 256, 0, b) in
@@ -1116,9 +1107,9 @@ effect(mmap) fn md87_vf_row_step(acc:int, i:int, b:int) -> int =
 
 effect(mmap) fn mldsa87_verify(b:int, pk_off:int, msg_off:int, msg_len:int, sig_off:int, sig_len:int) -> int =
   sig_len != 4627 ? 0 : (
-    let _pkp = md_put32(b, 1884, pk_off) in
-    let _sgp = md_put32(b, 1896, sig_off) in
-    let _bf0 = md_put32(b, 1856, 0) in
+    let _pkp = pk_put32_u64(b, 1884, pk_off) in
+    let _sgp = pk_put32_u64(b, 1896, sig_off) in
+    let _bf0 = pk_put32_u64(b, 1856, 0) in
     let hbad = hint_bit_unpack(b, sig_off + 4544) in
     hbad != 0 ? 0 : (
       let _zs = iterate(md87_vf_unp_z_step, 7, 0, b) in

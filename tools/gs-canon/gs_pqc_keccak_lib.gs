@@ -21,6 +21,12 @@ effect(mmap) fn pk_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
 effect(mmap) fn pk_get32(b:int, o:int) -> int = pk_u8(b, o) | (pk_u8(b, o + 1) << 8) | (pk_u8(b, o + 2) << 16) | (pk_u8(b, o + 3) << 24);
 
+effect(mmap) fn pk_put32_u64(b:int, o:int, v:int) -> int =
+  let a = o & -8 in
+  let sh = (o & 7) << 3 in
+  let mask = 4294967295 << sh in
+  buf_set_u64(b, a, (buf_u64(b, a) & (mask ^ -1)) | ((v & 4294967295) << sh)) & 0;
+
 effect(mmap) fn pk_put32(b:int, o:int, v:int) -> int =
   let _0 = pk_sb(b, o, v & 255) in
   let _1 = pk_sb(b, o + 1, (v >> 8) & 255) in
