@@ -3187,7 +3187,7 @@
       "tool": "gs-seed",
       "inputs": [
         "tools/gs-canon/gs_ci_catalog.gs",
-        "evolution/ci-mandatory-catalog.json",
+        "ci/checks.tsv",
         "ci/mandatory-checks.json",
         "bootstrap/gs-seed.x86_64.elf"
       ],
@@ -3209,7 +3209,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_ci_catalog.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_ci_catalog.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_ci_catalog.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --selftest >/dev/null && env -i PATH=\"\" \"$CAS\" check evolution/ci-mandatory-catalog.json >/dev/null && env -i PATH=\"\" \"$CAS\" check ci/mandatory-checks.json >/dev/null"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_ci_catalog.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_ci_catalog.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_ci_catalog.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --selftest >/dev/null && env -i PATH=\"\" \"$CAS\" check ci/mandatory-checks.json >/dev/null && sh scripts/gs ci-graph --check >/dev/null && if [ -f evolution/ci-mandatory-catalog.json ]; then env -i PATH=\"\" \"$CAS\" check evolution/ci-mandatory-catalog.json >/dev/null; fi"
       ],
       "status": "active",
       "category": "ci-catalog"
@@ -6574,7 +6574,7 @@
         "std/arena.gs",
         "bootstrap/gs-seed.x86_64.elf",
         "ci/mandatory-checks.json",
-        "evolution/ci-mandatory-catalog.json",
+        "ci/checks.tsv",
         "tools/gs-ci/ci_preflight_exists_gate.gs"
       ],
       "depends_on": [

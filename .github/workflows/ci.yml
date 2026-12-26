@@ -163,10 +163,18 @@ jobs:
           fi
       - name: Guard against stale deleted driver refs in mandatory catalogs
         run: |
-          if grep -qF 'selfhost-pure-gs/runtime/gs_driver_p3.elf' ci/mandatory-checks.json evolution/ci-mandatory-catalog.json; then
-            echo "STALE_DRIVER_REF_FAIL selfhost-pure-gs/runtime/gs_driver_p3.elf found in mandatory catalog(s)" >&2
-            exit 1
-          fi
+          for _cat in ci/mandatory-checks.json evolution/ci-mandatory-catalog.json; do
+            if [ -f "$_cat" ] && grep -qF 'selfhost-pure-gs/runtime/gs_driver_p3.elf' "$_cat"; then
+              echo "STALE_DRIVER_REF_FAIL selfhost-pure-gs/runtime/gs_driver_p3.elf found in $_cat" >&2
+              exit 1
+            fi
+          done
+      - name: Verify canonical ci/checks.tsv graph & nightly list
+        run: |
+          sh scripts/gs ci-graph --check
+          _n_cnt="$(sh scripts/gs ci-graph --nightly-ids | wc -l | tr -d ' ')"
+          echo "CI_GRAPH_NIGHTLY_COUNT=$_n_cnt"
+          [ "$_n_cnt" -ge 200 ] || { echo "CI_GRAPH_NIGHTLY_COUNT too low: $_n_cnt" >&2; exit 1; }
       - name: Validate mandatory catalogs with gs_catalog_gate
         run: |
           _cg_tmp="$(mktemp /tmp/gs-cg-ci-XXXXXX.elf)"
@@ -175,7 +183,9 @@ jobs:
           chmod 755 "$_cg_tmp"
           env -i PATH="" "$_cg_tmp" --self-test
           env -i PATH="" "$_cg_tmp" ci/mandatory-checks.json
-          env -i PATH="" "$_cg_tmp" evolution/ci-mandatory-catalog.json
+          if [ -f evolution/ci-mandatory-catalog.json ]; then
+            env -i PATH="" "$_cg_tmp" evolution/ci-mandatory-catalog.json
+          fi
       - name: Verify project passport integrity
         run: |
           _pi_tmp="$(mktemp /tmp/gs-pi-ci-XXXXXX.elf)"
