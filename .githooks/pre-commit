@@ -2772,6 +2772,22 @@ if [ -x "$ROOT/selfhost-pure-gs/integrations/virtualboy-vb-hdr-pure-gs/virtualbo
   H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/virtualboy-vb-hdr-pure-gs/virtualboy_vb_hdr_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
   [ "$H" = "ac296d2ecb2910cf14d9e850a04c80240a31cac4ba8feec799c507655ab02ec6" ] && echo "VIRTUALBOY_VB_HDR_PURE_GS_GATE=PASS" || { echo "VIRTUALBOY_VB_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
 fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/amiga-lha-hdr-pure-gs/amiga_lha_hdr_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/amiga-lha-hdr-pure-gs/amiga_lha_hdr_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "71cacdb1d7b521b9116c7f473daec528f1de90fd09b7a6c7e1901467c2a355b2" ] && echo "AMIGA_LHA_HDR_PURE_GS_GATE=PASS" || { echo "AMIGA_LHA_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/atari-lynx-lnx-hdr-pure-gs/atari_lynx_lnx_hdr_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/atari-lynx-lnx-hdr-pure-gs/atari_lynx_lnx_hdr_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "b1f9fe50d4a58e97e91afa4c5849086b592269f0f37ce62f7962a245d3be9789" ] && echo "ATARI_LYNX_LNX_HDR_PURE_GS_GATE=PASS" || { echo "ATARI_LYNX_LNX_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/nintendo-snes-sfc-hdr-pure-gs/nintendo_snes_sfc_hdr_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/nintendo-snes-sfc-hdr-pure-gs/nintendo_snes_sfc_hdr_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "162da64451689671646299512c14521e62a23789a91e9a3041f809f07da18736" ] && echo "NINTENDO_SNES_SFC_HDR_PURE_GS_GATE=PASS" || { echo "NINTENDO_SNES_SFC_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/sega-cd-iso-ip-pure-gs/sega_cd_iso_ip_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/sega-cd-iso-ip-pure-gs/sega_cd_iso_ip_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "c605362370fba548a86c1742166fdd2c312a18fb77e164d71c62dc83bbdb0db3" ] && echo "SEGA_CD_ISO_IP_PURE_GS_GATE=PASS" || { echo "SEGA_CD_ISO_IP_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
 if [ -x "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" ]; then
   env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" --selftest
 fi
