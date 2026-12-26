@@ -247,12 +247,20 @@ fn scan_hex_step(b:int, i:int) -> int =
     d >= 0 ? sq(b, bslice_put_u64_le(b, 64, p + 1) + bslice_put_u64_le(b, 224, bslice_get_u64_le(b, 224) * 16 + d)) : b
   );
 
+fn swar_has_byte(w:int, pat:int) -> int =
+  let x = w ^ pat in
+  (((x - 72340172838076673) & (x ^ -1) & -9187201950435737472) != 0) ? 1 : 0;
+
 effect(mmap)
 fn scan_until_char_step(b:int, i:int) -> int =
   let p = bslice_get_u64_le(b, 64) in
   let lim = bslice_get_u64_le(b, 56) in
   let ch = bslice_get_u64_le(b, 224) in
-  (p < lim && gb(b, 2621440 + p) != ch) ? (b_wr64(b, 64, p + 1)) : b;
+  p >= lim ? b : (
+    (p + 8 <= lim && swar_has_byte(bslice_get_u64_le(b, 2621440 + p), ch * 72340172838076673) == 0) ? b_wr64(b, 64, p + 8) : (
+      gb(b, 2621440 + p) != ch ? b_wr64(b, 64, p + 1) : b
+    )
+  );
 
 effect(mmap)
 fn scan_until_char_tail(b:int, ch:int, lim:int) -> int =
@@ -289,9 +297,17 @@ fn scan_expr_semi_step(b:int, i:int) -> int =
   let p = bslice_get_u64_le(b, 64) in
   let lim = bslice_get_u64_le(b, 56) in
   let st = bslice_get_u64_le(b, 224) in
-  p >= lim ? b : (
+  (st == 9 || p >= lim) ? b : (
+    (st == 0 && p + 8 <= lim &&
+     swar_has_byte(bslice_get_u64_le(b, 2621440 + p), 4268070197446523707) == 0 &&
+     swar_has_byte(bslice_get_u64_le(b, 2621440 + p), 3399988123389603631) == 0 &&
+     swar_has_byte(bslice_get_u64_le(b, 2621440 + p), 2459565876494606882) == 0) ? b_wr64(b, 64, p + 8) : (
+    (st == 1 && p + 8 <= lim &&
+     swar_has_byte(bslice_get_u64_le(b, 2621440 + p), 723401728380766730) == 0) ? b_wr64(b, 64, p + 8) : (
+    (st == 2 && p + 8 <= lim &&
+     swar_has_byte(bslice_get_u64_le(b, 2621440 + p), 2459565876494606882) == 0 &&
+     swar_has_byte(bslice_get_u64_le(b, 2621440 + p), 6655295901103053916) == 0) ? b_wr64(b, 64, p + 8) : (
     let c = gb(b, 2621440 + p) in
-    st == 9 ? b : (
     st == 1 ? (
       sq(b, bslice_put_u64_le(b, 64, p + 1) + (c == 10 ? bslice_put_u64_le(b, 224, 0) : 0))
     ) : (
@@ -309,7 +325,7 @@ fn scan_expr_semi_step(b:int, i:int) -> int =
       ) : (
         b_wr64(b, 64, p + 1)
       )))
-    )))
+    )))))
   );
 
 effect(mmap)
@@ -2160,7 +2176,9 @@ fn imp_skip_eol_step(b:int, i:int) -> int =
   let lim = bslice_get_u64_le(b, 3801168) in
   let done = bslice_get_u64_le(b, 3801152) in
   (done != 0 || p >= lim) ? b : (
-    gb(b, 2621440 + p) == 10 ? sq(b, bslice_put_u64_le(b, 3801160, p + 1) + bslice_put_u64_le(b, 3801152, 1)) : b_wr64(b, 3801160, p + 1)
+    (p + 8 <= lim && swar_has_byte(bslice_get_u64_le(b, 2621440 + p), 723401728380766730) == 0) ? b_wr64(b, 3801160, p + 8) : (
+      gb(b, 2621440 + p) == 10 ? sq(b, bslice_put_u64_le(b, 3801160, p + 1) + bslice_put_u64_le(b, 3801152, 1)) : b_wr64(b, 3801160, p + 1)
+    )
   );
 
 effect(mmap)
@@ -2257,7 +2275,7 @@ fn auto_imp_line_step(b:int, i:int) -> int =
   let lim = bslice_get_u64_le(b, 56) in
   p0 >= lim ? b : (
     let at_sol = (p0 == 0 || gb(b, 2621440 + p0 - 1) == 10) ? 1 : 0 in
-    let p1 = at_sol == 1 ? imp_skip_ws(b, p0, lim) : p0 in
+    let p1 = (at_sol == 1 && (gb(b, 2621440 + p0) == 32 || gb(b, 2621440 + p0) == 9)) ? imp_skip_ws(b, p0, lim) : p0 in
     let is_imp = at_sol == 1 ? imp_match_kw(b, p1, lim) : 0 in
     let p_next = imp_skip_eol(b, p0, lim) in
     is_imp == 0 ? b_wr64(b, 3801200, p_next) : (
