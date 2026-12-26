@@ -4327,6 +4327,34 @@ jobs:
         run: h=$({ printf '\000\004\000\000\000\000\000\000'; dd if=/dev/zero bs=4096 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/cadvisor-yaml-cfg-hdr-pure-gs/cadvisor_yaml_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "0d03ce7cf4753aafe707deccce761a545c049201defea8d053370e96e802947f"
       - name: Verify tox-ini-hdr-pure-gs pure-GS gate
         run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/tox-ini-hdr-pure-gs/tox_ini_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "093246f9e87cc34fd244b00764598102705e5a710a7cbf03d8280acae09276e1"
+      - name: Verify adguard-home-yaml-cfg-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/adguard-home-yaml-cfg-hdr-pure-gs/adguard_home_yaml_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "4683a4b79fba8cac3feaf0517768cc2e664cd1b1ff6c88cb31ee22560b842b8d"
+      - name: Verify corosync-conf-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/corosync-conf-hdr-pure-gs/corosync_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "8daa02873a66e07e2949082352447eedb2aa08a011bbc6303a14847f80e44645"
+      - name: Verify farm-json-cfg-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/farm-json-cfg-hdr-pure-gs/farm_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "8e27c73e963278cbfce2b605cdcbe4ce33722fe65bfa61b2b2fa2527a97eb845"
+      - name: Verify fluentd-conf-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/fluentd-conf-hdr-pure-gs/fluentd_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "b75a7414984feab4bcc1235bb57f17bd7289c77c12ba43435172287d11c1f8d0"
+      - name: Verify kube-state-metrics-yaml-cfg-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\004\000\000\000\000\000\000'; dd if=/dev/zero bs=4096 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/kube-state-metrics-yaml-cfg-hdr-pure-gs/kube_state_metrics_yaml_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "33d769cfbcee50ce8f9dee17163945e4023c37c833acd3945f3cd44613892aa7"
+      - name: Verify mako-json-cfg-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/mako-json-cfg-hdr-pure-gs/mako_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "1cb4b42ca86099d23c6c40399b09db8fa60c00c2c16a701fa9a7a9e55810b16b"
+      - name: Verify node-exporter-yaml-cfg-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\004\000\000\000\000\000\000'; dd if=/dev/zero bs=4096 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/node-exporter-yaml-cfg-hdr-pure-gs/node_exporter_yaml_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "93af96c0b49ceca277c4f00304959c469d58af7789c9b00abfc3e877fa703104"
+      - name: Verify nut-ups-conf-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/nut-ups-conf-hdr-pure-gs/nut_ups_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "2a8355088c04e592ec80e84e65c80d3b2ddb206185d4c5e386fb18589227cd9b"
+      - name: Verify pihole-toml-cfg-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/pihole-toml-cfg-hdr-pure-gs/pihole_toml_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "6863105698362da88d64b16116047dd3159237ef53d58212c291478a871d064a"
+      - name: Verify rolldown-json-cfg-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/rolldown-json-cfg-hdr-pure-gs/rolldown_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "d91ea7ed3e7e10f126ee6628cf7727edf5fe46a71d13deede0fd2604d08fe2b3"
+      - name: Verify setup-cfg-ini-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/setup-cfg-ini-hdr-pure-gs/setup_cfg_ini_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "703f062bb39c3a2339e996d18fd1aedbfc8d1e0e73b1223463020bc60e23addf"
+      - name: Verify statsd-exporter-yaml-cfg-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\004\000\000\000\000\000\000'; dd if=/dev/zero bs=4096 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/statsd-exporter-yaml-cfg-hdr-pure-gs/statsd_exporter_yaml_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "5ba7e44250d0d7b855ddb893947bec4edba7c84ed28e1138fc47a463f9c94aa2"
+      - name: Verify systemd-networkd-team-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-team-hdr-pure-gs/systemd_networkd_team_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "654a1a1078e9e7f4f683ac2c16874de81f3d25a658e8554e1b0d93e094975571"
+      - name: Verify terragrunt-root-hcl-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/terragrunt-root-hcl-hdr-pure-gs/terragrunt_root_hcl_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "66b81e16843d6b51e61eb11fe10f2e7b761c23517a8c341a426473159e7efe9c"
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
