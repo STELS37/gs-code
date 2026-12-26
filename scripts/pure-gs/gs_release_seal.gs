@@ -824,6 +824,49 @@ fn run_pqc_level5(b:int, root:int) -> int =
   let _w4 = sys_write(1, "\n", 1) in
   sys_exit((_w0 + _w1 + _w2 + _w3 + _w4) >= 0 ? 0 : 1);
 
+fn eq_pqc_trifecta_flag(a:int) -> int =
+  (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 112 && buf_byte(a, 3) == 113 && buf_byte(a, 4) == 99 && buf_byte(a, 5) == 45 && buf_byte(a, 6) == 116 && buf_byte(a, 7) == 114 && buf_byte(a, 8) == 105 && buf_byte(a, 9) == 102 && buf_byte(a, 10) == 101 && buf_byte(a, 11) == 99 && buf_byte(a, 12) == 116 && buf_byte(a, 13) == 97 && buf_byte(a, 14) == 0) ? 1 : 0;
+
+fn put_pqc_slhdsa(p:int) -> int =
+  let _s0 = set_str_at(p, 0, 116, 111, 111, 108, 115, 47, 103, 115) in
+  let _s1 = set_str_at(p, 8, 45, 99, 97, 110, 111, 110, 47, 103) in
+  let _s2 = set_str_at(p, 16, 115, 95, 115, 108, 104, 100, 115, 97) in
+  let _s3 = set_str_at(p, 24, 95, 103, 97, 116, 101, 46, 103, 115) in
+  let _s4 = set_str_at(p, 32, 0, 0, 0, 0, 0, 0, 0, 0) in
+  (_s0 + _s1 + _s2 + _s3 + _s4) & 0;
+
+effect(openat, read, write, close, mmap, exit_group)
+fn run_pqc_trifecta(b:int, root:int) -> int =
+  let lr = bslice_cstr_len(root, 512) in
+  let _cp = bslice_copy_n(b + 8720, 0, root, 0, lr) in
+  let _zr = buf_set_byte(b + 8720, lr, 0) in
+  let b0 = b + ((_cp + _zr) & 0) in
+  let rel = b0 + 11792 in
+  let _pk = put_pqc_l5_kem(rel) in
+  let _jk = join_into(b0 + 10256, b0 + 8720, rel + (_pk & 0)) in
+  (_jk < 0 || sha256_file_hex(b0, b0 + 10256) == 0) ?
+    (let _e = sys_write(2, "GS_RELEASE_PQC_TRIFECTA=FAIL\n", 29) in sys_exit((_e & 0) + 1)) :
+  let _svk = bslice_copy_n(b0 + 262144, 0, b0 + 240, 0, 64) in
+  let b1 = b0 + (_svk & 0) in
+  let _pd = put_pqc_l5_dsa(rel) in
+  let _jd = join_into(b1 + 10256, b1 + 8720, rel + (_pd & 0)) in
+  (_jd < 0 || sha256_file_hex(b1, b1 + 10256) == 0) ?
+    (let _e = sys_write(2, "GS_RELEASE_PQC_TRIFECTA=FAIL\n", 29) in sys_exit((_e & 0) + 1)) :
+  let _svd = bslice_copy_n(b1 + 262208, 0, b1 + 240, 0, 64) in
+  let b2 = b1 + (_svd & 0) in
+  let _ps = put_pqc_slhdsa(rel) in
+  let _js = join_into(b2 + 10256, b2 + 8720, rel + (_ps & 0)) in
+  (_js < 0 || sha256_file_hex(b2, b2 + 10256) == 0) ?
+    (let _e = sys_write(2, "GS_RELEASE_PQC_TRIFECTA=FAIL\n", 29) in sys_exit((_e & 0) + 1)) :
+  let _w0 = sys_write(1, "GS_RELEASE_PQC_TRIFECTA=PASS MLKEM1024_SHA256=", 46) in
+  let _w1 = sys_write(1, b2 + 262144, 64) in
+  let _w2 = sys_write(1, " MLDSA87_SHA256=", 16) in
+  let _w3 = sys_write(1, b2 + 262208, 64) in
+  let _w4 = sys_write(1, " SLHDSA128F_SHA256=", 19) in
+  let _w5 = sys_write(1, b2 + 240, 64) in
+  let _w6 = sys_write(1, "\n", 1) in
+  sys_exit((_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6) >= 0 ? 0 : 1);
+
 effect(openat, read, write, close, mmap, exit_group)
 fn run_sha_file(b:int, path:int) -> int =
   sha256_file_hex(b, path) == 0 ? sys_exit(1) :
@@ -857,6 +900,8 @@ fn main(x:int) -> int =
     run_sha_file(b, cli_argv_ptr(2)) :
   (ac == 3 && eq_pqc_l5_flag(cli_argv_ptr(1)) == 1) ?
     run_pqc_level5(b, cli_argv_ptr(2)) :
+  (ac == 3 && eq_pqc_trifecta_flag(cli_argv_ptr(1)) == 1) ?
+    run_pqc_trifecta(b, cli_argv_ptr(2)) :
   (ac >= 3 && eq_stat_sig_flag(cli_argv_ptr(1)) == 1) ?
     run_stat_sig(b) :
   (let _w = sys_write(2, "GS_RELEASE_SEAL=FAIL bad_args\n", 30) in
