@@ -1320,7 +1320,8 @@ fn cc20_gen_block(b:int, ctr:int) -> int =
   let _cp13 = buf_set_u64(b, 525160, buf_u64(b, 525288)) in
   let _cp14 = buf_set_u64(b, 525168, buf_u64(b, 525296)) in
   let _cp15 = buf_set_u64(b, 525176, buf_u64(b, 525304)) in
-  let b2 = iterate(cc20_dr_local, 10, b + ((_zc + _cp0 + _cp1 + _cp2 + _cp3 + _cp4 + _cp5 + _cp6 + _cp7 + _cp8 + _cp9 + _cp10 + _cp11 + _cp12 + _cp13 + _cp14 + _cp15) & 0)) in
+  let b1 = b + ((_zc + _cp0 + _cp1 + _cp2 + _cp3 + _cp4 + _cp5 + _cp6 + _cp7 + _cp8 + _cp9 + _cp10 + _cp11 + _cp12 + _cp13 + _cp14 + _cp15) & 0) in
+  let b2 = cc20_dr_local(cc20_dr_local(cc20_dr_local(cc20_dr_local(cc20_dr_local(cc20_dr_local(cc20_dr_local(cc20_dr_local(cc20_dr_local(cc20_dr_local(b1, 0), 1), 2), 3), 4), 5), 6), 7), 8), 9) in
   let _f0 = buf_set_u64(b2, 524416, ((buf_u64(b2, 525056) + buf_u64(b2, 525184)) & 4294967295) | (((buf_u64(b2, 525064) + buf_u64(b2, 525192)) & 4294967295) << 32)) in
   let _f1 = buf_set_u64(b2, 524424, ((buf_u64(b2, 525072) + buf_u64(b2, 525200)) & 4294967295) | (((buf_u64(b2, 525080) + buf_u64(b2, 525208)) & 4294967295) << 32)) in
   let _f2 = buf_set_u64(b2, 524432, ((buf_u64(b2, 525088) + buf_u64(b2, 525216)) & 4294967295) | (((buf_u64(b2, 525096) + buf_u64(b2, 525224)) & 4294967295) << 32)) in
@@ -1482,9 +1483,50 @@ fn p1305_padded_step(b:int, blk:int, off_base:int, total:int) -> int =
   );
 
 effect(mmap)
+fn p1305_blk2(b:int, off:int) -> int =
+  let r0 = buf_u64(b, 524552) in let r1 = buf_u64(b, 524560) in let r2 = buf_u64(b, 524568) in let r3 = buf_u64(b, 524576) in let r4 = buf_u64(b, 524584) in
+  let s1 = buf_u64(b, 524592) in let s2 = buf_u64(b, 524600) in let s3 = buf_u64(b, 524608) in let s4 = buf_u64(b, 524616) in
+  let a0 = buf_u64(b, off) in let a1 = buf_u64(b, off + 8) in
+  let at0 = a0 & 4294967295 in let at1 = (a0 >> 32) & 4294967295 in let at2 = a1 & 4294967295 in let at3 = (a1 >> 32) & 4294967295 in
+  let h0 = buf_u64(b, 524512) + (at0 & 67108863) in
+  let h1 = buf_u64(b, 524520) + (((at0 >> 26) | (at1 << 6)) & 67108863) in
+  let h2 = buf_u64(b, 524528) + (((at1 >> 20) | (at2 << 12)) & 67108863) in
+  let h3 = buf_u64(b, 524536) + (((at2 >> 14) | (at3 << 18)) & 67108863) in
+  let h4 = buf_u64(b, 524544) + ((at3 >> 8) | 16777216) in
+  let d0 = h0 * r0 + h1 * s4 + h2 * s3 + h3 * s2 + h4 * s1 in
+  let d1 = h0 * r1 + h1 * r0 + h2 * s4 + h3 * s3 + h4 * s2 in
+  let d2 = h0 * r2 + h1 * r1 + h2 * r0 + h3 * s4 + h4 * s3 in
+  let d3 = h0 * r3 + h1 * r2 + h2 * r1 + h3 * r0 + h4 * s4 in
+  let d4 = h0 * r4 + h1 * r3 + h2 * r2 + h3 * r1 + h4 * r0 in
+  let n0 = d0 & 67108863 in let e1 = d1 + (d0 >> 26) in let n1 = e1 & 67108863 in
+  let e2 = d2 + (e1 >> 26) in let n2 = e2 & 67108863 in let e3 = d3 + (e2 >> 26) in
+  let n3 = e3 & 67108863 in let e4 = d4 + (e3 >> 26) in let f0 = n0 + (e4 >> 26) * 5 in
+  let b0 = buf_u64(b, off + 16) in let b1 = buf_u64(b, off + 24) in
+  let bt0 = b0 & 4294967295 in let bt1 = (b0 >> 32) & 4294967295 in let bt2 = b1 & 4294967295 in let bt3 = (b1 >> 32) & 4294967295 in
+  let g0 = (f0 & 67108863) + (bt0 & 67108863) in
+  let g1 = (n1 + (f0 >> 26)) + (((bt0 >> 26) | (bt1 << 6)) & 67108863) in
+  let g2 = n2 + (((bt1 >> 20) | (bt2 << 12)) & 67108863) in
+  let g3 = n3 + (((bt2 >> 14) | (bt3 << 18)) & 67108863) in
+  let g4 = (e4 & 67108863) + ((bt3 >> 8) | 16777216) in
+  let x0 = g0 * r0 + g1 * s4 + g2 * s3 + g3 * s2 + g4 * s1 in
+  let x1 = g0 * r1 + g1 * r0 + g2 * s4 + g3 * s3 + g4 * s2 in
+  let x2 = g0 * r2 + g1 * r1 + g2 * r0 + g3 * s4 + g4 * s3 in
+  let x3 = g0 * r3 + g1 * r2 + g2 * r1 + g3 * r0 + g4 * s4 in
+  let x4 = g0 * r4 + g1 * r3 + g2 * r2 + g3 * r1 + g4 * r0 in
+  let m0 = x0 & 67108863 in let y1 = x1 + (x0 >> 26) in let m1 = y1 & 67108863 in
+  let y2 = x2 + (y1 >> 26) in let m2 = y2 & 67108863 in let y3 = x3 + (y2 >> 26) in
+  let m3 = y3 & 67108863 in let y4 = x4 + (y3 >> 26) in let z0 = m0 + (y4 >> 26) * 5 in
+  let _h0 = buf_set_u64(b, 524512, z0 & 67108863) in
+  let _h1 = buf_set_u64(b, 524520, m1 + (z0 >> 26)) in
+  let _h2 = buf_set_u64(b, 524528, m2) in
+  let _h3 = buf_set_u64(b, 524536, m3) in
+  let _h4 = buf_set_u64(b, 524544, y4 & 67108863) in
+  b + ((_h0 + _h1 + _h2 + _h3 + _h4) & 0);
+
+effect(mmap)
 fn p1305_blk4_step(b:int, q:int, off_base:int) -> int =
   let off = off_base + (q << 6) in
-  p1305_full_block(p1305_full_block(p1305_full_block(p1305_full_block(b, off), off + 16), off + 32), off + 48);
+  p1305_blk2(p1305_blk2(b, off), off + 32);
 
 effect(mmap)
 fn p1305_update_padded(b:int, off:int, len:int) -> int =
