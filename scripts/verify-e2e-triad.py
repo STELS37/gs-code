@@ -527,6 +527,10 @@ def verify_staging_activation_receipts(
         return json.loads(json.dumps(r_v2))
 
     def neg_act(label: str, rcpt: dict[str, Any], expected_rc: int) -> int:
+        w = build_activation_frame(rcpt, chain["triad_chain_fp31"], elf_sha)
+        o = call_frame(elf, w)
+        if o[1] != expected_rc:
+            raise RuntimeError(f"NEG_ACT_ELF_{label}: expected rc={expected_rc}, got {o[1]}")
         rp = _write_rcpt(f"neg_{label.lower()}.json", rcpt)
         proc = subprocess.run(
             [
