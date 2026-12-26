@@ -137,7 +137,7 @@ fn put_idx(s:ints, off:int, i:int, tag:int, typ:int, doff:int, cnt:int) -> ints 
 
 // Minimal valid RPM: 96B lead + 16B sig hdr + 16B idx + 4B store + 4B pad = 136B
 fn min_sig(s:ints, major:int, typ:int, hsz:int) -> ints =
-  put_idx(put_hdr(put_lead(s, major, typ, 5, 112, 107), 96, 1, hsz), 96, 0, 1000, 4, 0, 1);
+  put_idx(put_hdr(put_lead(s, major, typ, 5, 112, 107), 96, 1, hsz), 96, 0, 1000, 4, 0, hsz == 0 ? 0 : 1);
 
 // Lead + Sig (1 idx, 4B store + 4B pad = 40B -> main@136) + Main (1 idx, 4B store = 36B -> end@172)
 fn full_rpm(s:ints) -> ints =
@@ -153,7 +153,7 @@ fn __l_t2(s:ints) -> ints = rec(validate_rpm(min_sig(s, 3, 1, 0), 128), 2, 1); /
 fn __l_t3(s:ints) -> ints = rec(validate_rpm(min_sig(s, 3, 0, 4), 136), 3, 1); // 4B store + 4B pad
 fn __l_t4(s:ints) -> ints = rec(validate_rpm(min_sig(s, 3, 0, 8), 136), 4, 1); // 8B store + 0B pad
 fn __l_t5(s:ints) -> ints = rec(validate_rpm(full_rpm(s), 172), 5, 1); // Lead+Sig+Main
-fn __l_t6(s:ints) -> ints = rec(validate_rpm(put_idx(put_hdr(put_lead(s, 3, 0, 5, 112, 107), 96, 2, 8), 96, 0, 267, 7, 0, 4), 152), 6, 1);
+fn __l_t6(s:ints) -> ints = rec(validate_rpm(put_idx(put_idx(put_hdr(put_lead(s, 3, 0, 5, 112, 107), 96, 2, 8), 96, 0, 267, 7, 0, 4), 96, 1, 1000, 4, 4, 1), 152), 6, 1);
 fn __l_t7(s:ints) -> ints = rec(validate_rpm(put_idx(put_idx(put_hdr(put_lead(s, 3, 0, 5, 112, 107), 96, 2, 8), 96, 0, 100, 3, 0, 1), 96, 1, 200, 4, 4, 1), 152), 7, 1);
 fn __l_t8(s:ints) -> ints = rec(validate_rpm(put_idx(put_hdr(put_lead(s, 3, 0, 5, 112, 107), 96, 1, 8), 96, 0, 62, 0, 0, 1), 136), 8, 1); // type 0
 fn __l_t9(s:ints) -> ints = rec(validate_rpm(put_idx(put_hdr(put_lead(s, 3, 0, 5, 112, 107), 96, 1, 8), 96, 0, 62, 9, 0, 1), 136), 9, 1); // type 9
