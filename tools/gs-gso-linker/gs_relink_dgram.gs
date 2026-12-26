@@ -1712,8 +1712,9 @@ fn cmd_link_dgram(b:int) -> int =
 
 // Unified Pre-Production Acceptance Gate (selftest)
 // CLI: selftest <cache_dir> <manifest> <out_elf>
-// Exercises cmd_link_stream_fd + ipc_step across 5 deterministic domains
-// (stale-gen/malformed framing, cold+64x warm burst, OP_STATS telemetry, OP_QUIT, cleanup).
+// Exercises cmd_link_stream_fd + ipc_step across 6 deterministic domains
+// (multi-version/malformed framing, cold+64x warm burst, hot-reload force-verify
+//  + post-reload warm hit, OP_STATS telemetry, OP_QUIT, cleanup).
 effect(mmap)
 fn st_pack_frame(b:int, idx:int, m0:int, m1:int, m2:int, m3:int, ver:int, op:int, seq:int) -> int =
   let o = 3403000 + idx * 16 in
@@ -1724,7 +1725,7 @@ fn st_pack_frame(b:int, idx:int, m0:int, m1:int, m2:int, m3:int, ver:int, op:int
 
 effect(mmap)
 fn st_pack_warm_step(b:int, i:int) -> int =
-  st_pack_frame(b, 6 + i, 71, 51, 73, 82, 1, 1, 20 + i);
+  st_pack_frame(b, 8 + i, 71, 51, 73, 82, 1, 1, 20 + i);
 
 effect(mmap)
 fn st_chk_magic(b:int, idx:int) -> int =
@@ -1733,8 +1734,8 @@ fn st_chk_magic(b:int, idx:int) -> int =
 
 effect(mmap)
 fn st_chk_warm_step(b:int, i:int) -> int =
-  let o = 3405000 + (6 + i) * 32 in
-  let ok = (st_chk_magic(b, 6 + i) == 1 && rd32(b, o + 4) == 0 && rd32(b, o + 8) == (20 + i) && rd32(b, o + 12) == 1) ? 1 : 0 in
+  let o = 3405000 + (8 + i) * 32 in
+  let ok = (st_chk_magic(b, 8 + i) == 1 && rd32(b, o + 4) == 0 && rd32(b, o + 8) == (20 + i) && rd32(b, o + 12) == 1) ? 1 : 0 in
   let _a = ok == 1 ? wr64(b, 3408000, rd64(b, 3408000) + 1) : 0 in
   _a != 999999999 ? b : b;
 
@@ -1753,21 +1754,28 @@ fn st_verify_all(b:int, rc:int, nr:int, u0:int, u1:int) -> int =
   let d1 = (st_chk_magic(b, 0) == 1 && rd32(b, 3405000 + 4) == 90 && rd32(b, 3405000 + 12) == 2 &&
             st_chk_magic(b, 1) == 1 && rd32(b, 3405032 + 4) == 90 && rd32(b, 3405032 + 12) == 2 &&
             st_chk_magic(b, 2) == 1 && rd32(b, 3405064 + 4) == 90 && rd32(b, 3405064 + 12) == 2 &&
-            st_chk_magic(b, 3) == 1 && rd32(b, 3405096 + 4) == 90 && rd32(b, 3405096 + 12) == 2) ? 1 : 0 in
+            st_chk_magic(b, 3) == 1 && rd32(b, 3405096 + 4) == 90 && rd32(b, 3405096 + 12) == 2 &&
+            st_chk_magic(b, 4) == 1 && rd32(b, 3405128 + 4) == 90 && rd32(b, 3405128 + 12) == 2 &&
+            st_chk_magic(b, 5) == 1 && rd32(b, 3405160 + 4) == 90 && rd32(b, 3405160 + 12) == 2) ? 1 : 0 in
   let _z = wr64(b, 3408000, 0) in
   let bck = _z != 999999999 ? iterate(st_chk_warm_step, 64, b) : b in
-  let d2 = (st_chk_magic(bck, 4) == 1 && rd32(bck, 3405128 + 4) == 0 && rd32(bck, 3405128 + 8) == 10 &&
-            st_chk_magic(bck, 5) == 1 && rd32(bck, 3405160 + 4) == 0 && rd32(bck, 3405160 + 8) == 11 &&
+  let d2 = (st_chk_magic(bck, 6) == 1 && rd32(bck, 3405192 + 4) == 0 && rd32(bck, 3405192 + 8) == 10 &&
+            st_chk_magic(bck, 7) == 1 && rd32(bck, 3405224 + 4) == 0 && rd32(bck, 3405224 + 8) == 11 &&
             rd64(bck, 3408000) == 64) ? 1 : 0 in
-  let so = 3405000 + 70 * 32 in
-  let d3 = (st_chk_magic(bck, 70) == 1 && rd32(bck, so + 4) == 0 && rd32(bck, so + 8) == 99 &&
-            rd32(bck, so + 12) == 1 && rd32(bck, so + 16) == 71 && rd32(bck, so + 20) == 64 &&
-            rd64(bck, so + 24) == 4) ? 1 : 0 in
-  let qo = 3405000 + 71 * 32 in
-  let d4 = (rc == 0 && st_chk_magic(bck, 71) == 1 && rd32(bck, qo + 4) == 0 && rd32(bck, qo + 8) == 100) ? 1 : 0 in
-  let d5 = (nr == 2304 && u0 == 0 && u1 == 0) ? 1 : 0 in
-  (d1 == 1 && d2 == 1 && d3 == 1 && d4 == 1 && d5 == 1) ? (
-    let _w = sys_write(1, "O32_GATE_PASS checks=5/5 reqs=71 fast_hits=64 rejects=4\n", 56) in
+  let ho0 = 3405000 + 72 * 32 in
+  let ho1 = 3405000 + 73 * 32 in
+  let d6 = (st_chk_magic(bck, 72) == 1 && rd32(bck, ho0 + 4) == 0 && rd32(bck, ho0 + 8) == 84 &&
+            st_chk_magic(bck, 73) == 1 && rd32(bck, ho1 + 4) == 0 && rd32(bck, ho1 + 8) == 85 &&
+            rd32(bck, ho1 + 12) == 1) ? 1 : 0 in
+  let so = 3405000 + 74 * 32 in
+  let d3 = (st_chk_magic(bck, 74) == 1 && rd32(bck, so + 4) == 0 && rd32(bck, so + 8) == 99 &&
+            rd32(bck, so + 12) == 1 && rd32(bck, so + 16) == 75 && rd32(bck, so + 20) == 65 &&
+            rd64(bck, so + 24) == 6) ? 1 : 0 in
+  let qo = 3405000 + 75 * 32 in
+  let d4 = (rc == 0 && st_chk_magic(bck, 75) == 1 && rd32(bck, qo + 4) == 0 && rd32(bck, qo + 8) == 100) ? 1 : 0 in
+  let d5 = (nr == 2432 && u0 == 0 && u1 == 0) ? 1 : 0 in
+  (d1 == 1 && d2 == 1 && d3 == 1 && d4 == 1 && d5 == 1 && d6 == 1) ? (
+    let _w = sys_write(1, "O32_GATE_PASS checks=6/6 reqs=75 fast_hits=65 rejects=6\n", 56) in
     _w != 999999999 ? 0 : 0
   ) : (
     let _w = sys_write(1, "O32_GATE_FAIL code=3\n", 21) in
@@ -1790,15 +1798,19 @@ fn cmd_selftest(b:int) -> int =
   let br0 = st_build_tmp_name(b, 3402000, cdir_len, 113) in
   let br1 = st_build_tmp_name(br0, 3402512, cdir_len, 114) in
   let bf0 = st_pack_frame(br1, 0, 88, 88, 88, 88, 1, 4, 1) in
-  let bf1 = st_pack_frame(bf0, 1, 71, 51, 73, 82, 9, 4, 2) in
-  let bf2 = st_pack_frame(bf1, 2, 71, 51, 73, 82, 1, 99, 3) in
-  let bf3 = st_pack_frame(bf2, 3, 71, 51, 73, 82, 1, 0, 4) in
-  let bf4 = st_pack_frame(bf3, 4, 71, 51, 73, 82, 1, 4, 10) in
-  let bf5 = st_pack_frame(bf4, 5, 71, 51, 73, 82, 1, 1, 11) in
-  let bfw = iterate(st_pack_warm_step, 64, bf5) in
-  let bfs = st_pack_frame(bfw, 70, 71, 51, 73, 82, 1, 5, 99) in
-  let bfq = st_pack_frame(bfs, 71, 71, 51, 73, 82, 1, 3, 100) in
-  let wrc = write_nofollow(bfq, 3402000, 3403000, 1152, 384) in
+  let bf1 = st_pack_frame(bf0, 1, 71, 51, 73, 82, 0, 4, 2) in
+  let bf2 = st_pack_frame(bf1, 2, 71, 51, 73, 82, 2, 4, 3) in
+  let bf3 = st_pack_frame(bf2, 3, 71, 51, 73, 82, 9, 4, 4) in
+  let bf4 = st_pack_frame(bf3, 4, 71, 51, 73, 82, 1, 99, 5) in
+  let bf5 = st_pack_frame(bf4, 5, 71, 51, 73, 82, 1, 0, 6) in
+  let bf6 = st_pack_frame(bf5, 6, 71, 51, 73, 82, 1, 4, 10) in
+  let bf7 = st_pack_frame(bf6, 7, 71, 51, 73, 82, 1, 1, 11) in
+  let bfw = iterate(st_pack_warm_step, 64, bf7) in
+  let bfh0 = st_pack_frame(bfw, 72, 71, 51, 73, 82, 1, 2, 84) in
+  let bfh1 = st_pack_frame(bfh0, 73, 71, 51, 73, 82, 1, 1, 85) in
+  let bfs = st_pack_frame(bfh1, 74, 71, 51, 73, 82, 1, 5, 99) in
+  let bfq = st_pack_frame(bfs, 75, 71, 51, 73, 82, 1, 3, 100) in
+  let wrc = write_nofollow(bfq, 3402000, 3403000, 1216, 384) in
   wrc < 0 ? (
     let _w = sys_write(1, "O32_GATE_FAIL code=1\n", 21) in
     _w != 999999999 ? 42 : 42
