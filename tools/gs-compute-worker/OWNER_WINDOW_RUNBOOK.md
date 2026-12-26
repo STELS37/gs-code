@@ -27,7 +27,19 @@ Stage 3.2 rollout guide for the stateless pure-GS zero-libc compute worker (`gss
    - `p95 < 1 ms`
 3. Verify automatic local `de3` failover triggers cleanly when the socket is temporarily unavailable and recovers on reconnect.
 
-## 4. Rollback (<1s)
+## 4. Verified Baseline Benchmarks (de2 Linux 6.12.121+deb13-amd64)
+- Single-worker persistent `AF_UNIX` (5,000 tasks, 2 disconnect windows):
+  - `P50=0.039 ms`, `P95=0.070 ms`, `P0_LOST=0`, `P0_DUP=0` (715/715)
+  - `STALE_DIGEST_REJECT=10/10`, `OVERSIZED_REJECT=5/5`, `GCRA_SHED=3626`
+  - `LOCAL_FAILOVER=700`, `RECOVERED_REMOTE=504`, `FD_DELTA=0`, `RSS_KB=18292` (`+396 KB`)
+- Multi-worker parallel fanout stress (4 workers, 8 concurrent clients, 10,000 tasks, 2 overlapping dual-worker outage cycles):
+  - `P50=0.659 ms`, `P95=2.574 ms`, `P99=5.069 ms`
+  - `P0_LOST=0`, `P0_DUP=0` (2,000/2,000), `REROUTED_HEALTHY=240`, `LOCAL_FAILOVER=232`, `CONNECTS=39`
+  - `STALE_REJECT=20/20`, `OVERSIZED_REJECT=10/10`, `GCRA_SHED=6701`
+  - `CAS_HIT=368`, `CAS_MISS=2669`, `CAS_EVICTIONS=1645`
+  - `FD_DELTA=0`, `RSS_KB=21304` (`+2424 KB`, well under `MemoryMax=512M`)
+
+## 5. Rollback (<1s)
 1. Flip the `de3` dispatch route back to local `de3` execution (instant, zero task loss).
 2. Run `systemctl disable --now gssr-worker.service` on `de2`.
 3. Optionally restore the previous binary via atomic `mv -f` from the retained backup or remove `/usr/local/libexec/gs/gssr-worker/gssr_lru_dispatch`.
