@@ -1273,8 +1273,70 @@ fn run_g68b(s:ints) -> ints =
   // 1348: legacy RSA-PKCS1-SHA256 (0x0401=1025) rejected -> illegal_parameter (47)
   acc(s, 125, (p25br_cv_sig_bounds_alert(1025, 256, 1, 1, 1, 1)==47) ? 1 : 0);
 
+
+// record_size_limit (RFC 8449) & TLSInnerPlaintext padding bounds (RFC 8446 §5.4)
+fn p25bs_rsl_pad_alert(rsl_val:int, mfl_present:int, pt_len:int, pad_len:int, rec_ct_ok:int, is_tls13:int) -> int =
+  (mfl_present != 0 && rsl_val > 0) ? 47 :
+  (rsl_val < 64 || rsl_val > ((is_tls13 != 0) ? 16385 : 16384)) ? 47 :
+  (pt_len < 0 || pad_len < 0) ? 50 :
+  (rec_ct_ok == 0) ? 10 :
+  ((pt_len + pad_len) > rsl_val) ? 22 : 0;
+
+// compress_certificate (RFC 8879) & post_handshake_auth bounds (RFC 8446 §4.6.2)
+fn p25bs_cc_pha_alert(cc_alg:int, comp_len:int, uncomp_len:int, pha_offered:int, pha_ctx_len:int, is_server:int) -> int =
+  (cc_alg != 0 && cc_alg != 1 && cc_alg != 2 && cc_alg != 3) ? 47 :
+  (uncomp_len < 0 || comp_len < 0 || uncomp_len > 65536) ? 42 :
+  (cc_alg != 0 && comp_len > 0 && uncomp_len > (comp_len * 16)) ? 42 :
+  (pha_offered == 0 && pha_ctx_len > 0) ? 10 :
+  (is_server != 0 && pha_ctx_len > 0) ? 10 :
+  (pha_ctx_len < 0 || pha_ctx_len > 255) ? 50 : 0;
+
+fn run_g69a(s:ints) -> ints =
+  // 1349: valid TLS 1.3 RSL=16385 with pt=16300, pad=85
+  let s = acc(s, 126, (p25bs_rsl_pad_alert(16385, 0, 16300, 85, 1, 1)==0) ? 1 : 0) in
+  // 1350: valid min RSL=64 (pt=64, pad=0) and TLS 1.2 max RSL=16384
+  let s = acc(s, 126, (p25bs_rsl_pad_alert(64, 0, 64, 0, 1, 1)==0 && p25bs_rsl_pad_alert(16384, 0, 16384, 0, 1, 0)==0) ? 1 : 0) in
+  // 1351: RSL mutually exclusive with max_fragment_length -> illegal_parameter (47)
+  let s = acc(s, 126, (p25bs_rsl_pad_alert(4096, 1, 100, 0, 1, 1)==47) ? 1 : 0) in
+  // 1352: RSL below 64 or above TLS 1.3 cap 16385 -> illegal_parameter (47)
+  let s = acc(s, 126, (p25bs_rsl_pad_alert(63, 0, 32, 0, 1, 1)==47 && p25bs_rsl_pad_alert(16386, 0, 32, 0, 1, 1)==47) ? 1 : 0) in
+  // 1353: RSL=16385 rejected in TLS 1.2 (cap 16384) -> illegal_parameter (47)
+  let s = acc(s, 126, (p25bs_rsl_pad_alert(16385, 0, 32, 0, 1, 0)==47) ? 1 : 0) in
+  // 1354: negative pt_len or pad_len -> decode_error (50)
+  let s = acc(s, 126, (p25bs_rsl_pad_alert(1024, 0, -1, 0, 1, 1)==50 && p25bs_rsl_pad_alert(1024, 0, 10, -1, 1, 1)==50) ? 1 : 0) in
+  // 1355: invalid inner content type / smuggled padding -> unexpected_message (10)
+  let s = acc(s, 126, (p25bs_rsl_pad_alert(1024, 0, 100, 10, 0, 1)==10) ? 1 : 0) in
+  // 1356: pt_len + pad_len exceeds RSL -> record_overflow (22)
+  let s = acc(s, 126, (p25bs_rsl_pad_alert(1024, 0, 1000, 25, 1, 1)==22) ? 1 : 0) in
+  // 1357: valid zero-length record with padding == RSL -> 0
+  let s = acc(s, 126, (p25bs_rsl_pad_alert(128, 0, 0, 128, 1, 1)==0) ? 1 : 0) in
+  // 1358: MFL conflict precedes overflow/content-type -> illegal_parameter (47)
+  acc(s, 126, (p25bs_rsl_pad_alert(64, 1, 9999, 9999, 0, 1)==47) ? 1 : 0);
+
+fn run_g69b(s:ints) -> ints =
+  // 1359: valid brotli(2) compress_certificate (512B -> 2048B) + offered PHA (ctx=16B) on client
+  let s = acc(s, 126, (p25bs_cc_pha_alert(2, 512, 2048, 1, 16, 0)==0) ? 1 : 0) in
+  // 1360: valid uncompressed(0), zlib(1), zstd(3) with ratio <= 16x
+  let s = acc(s, 126, (p25bs_cc_pha_alert(0, 0, 4096, 0, 0, 1)==0 && p25bs_cc_pha_alert(1, 256, 4096, 0, 0, 1)==0 && p25bs_cc_pha_alert(3, 100, 1600, 0, 0, 1)==0) ? 1 : 0) in
+  // 1361: unknown compression algorithm (4, 99) -> illegal_parameter (47)
+  let s = acc(s, 126, (p25bs_cc_pha_alert(4, 100, 200, 0, 0, 1)==47 && p25bs_cc_pha_alert(99, 100, 200, 0, 0, 1)==47) ? 1 : 0) in
+  // 1362: uncompressed cert exceeds 65536B bomb cap -> bad_certificate (42)
+  let s = acc(s, 126, (p25bs_cc_pha_alert(2, 8192, 65537, 0, 0, 1)==42) ? 1 : 0) in
+  // 1363: negative compressed/uncompressed lengths -> bad_certificate (42)
+  let s = acc(s, 126, (p25bs_cc_pha_alert(2, -1, 100, 0, 0, 1)==42 && p25bs_cc_pha_alert(2, 100, -1, 0, 0, 1)==42) ? 1 : 0) in
+  // 1364: decompression ratio bomb (>16x) -> bad_certificate (42)
+  let s = acc(s, 126, (p25bs_cc_pha_alert(2, 100, 1601, 0, 0, 1)==42) ? 1 : 0) in
+  // 1365: unsolicited PHA CertReq when not offered -> unexpected_message (10)
+  let s = acc(s, 126, (p25bs_cc_pha_alert(0, 0, 1000, 0, 8, 0)==10) ? 1 : 0) in
+  // 1366: server receiving PHA CertReq -> unexpected_message (10)
+  let s = acc(s, 126, (p25bs_cc_pha_alert(0, 0, 1000, 1, 8, 1)==10) ? 1 : 0) in
+  // 1367: PHA context length out of u8 bounds (-1, 256) -> decode_error (50)
+  let s = acc(s, 126, (p25bs_cc_pha_alert(0, 0, 1000, 1, -1, 0)==50 && p25bs_cc_pha_alert(0, 0, 1000, 1, 256, 0)==50) ? 1 : 0) in
+  // 1368: valid max PHA context (255B) & max uncompressed cert (65536B) -> 0
+  acc(s, 126, (p25bs_cc_pha_alert(2, 4096, 65536, 1, 255, 0)==0) ? 1 : 0);
+
 fn main(s:ints) -> ints =
-  let s = wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 0, 0), 1, 0), 2, 420), 3, 0), 4, 1), 6, 1), 7, 1), 8, 1), 9, 1), 10, 1), 11, 1), 12, 1), 13, 1), 14, 1), 15, 1), 116, 1), 117, 1), 118, 1), 119, 1), 120, 1), 121, 1), 122, 1), 123, 1), 124, 1), 125, 1) in
+  let s = wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 0, 0), 1, 0), 2, 440), 3, 0), 4, 1), 6, 1), 7, 1), 8, 1), 9, 1), 10, 1), 11, 1), 12, 1), 13, 1), 14, 1), 15, 1), 116, 1), 117, 1), 118, 1), 119, 1), 120, 1), 121, 1), 122, 1), 123, 1), 124, 1), 125, 1), 126, 1) in
   let s = run_g48c(run_g48b(run_g48a(s))) in
   let s = run_g49c(run_g49b(run_g49a(s))) in
   let s = run_g50c(run_g50b(run_g50a(s))) in
@@ -1297,5 +1359,6 @@ fn main(s:ints) -> ints =
   let s = run_g66b(run_g66a(s)) in
   let s = run_g67b(run_g67a(s)) in
   let s = run_g68b(run_g68a(s)) in
-  let all_ok = (rd(s, 1) == 420 && rd(s, 3) == 0 && rd(s, 4) == 1 && rd(s, 6) == 1 && rd(s, 7) == 1 && rd(s, 8) == 1 && rd(s, 9) == 1 && rd(s, 10) == 1 && rd(s, 11) == 1 && rd(s, 12) == 1 && rd(s, 13) == 1 && rd(s, 14) == 1 && rd(s, 15) == 1 && rd(s, 116) == 1 && rd(s, 117) == 1 && rd(s, 118) == 1 && rd(s, 119) == 1 && rd(s, 120) == 1 && rd(s, 121) == 1 && rd(s, 122) == 1 && rd(s, 123) == 1 && rd(s, 124) == 1 && rd(s, 125) == 1) ? 1 : 0 in
+  let s = run_g69b(run_g69a(s)) in
+  let all_ok = (rd(s, 1) == 440 && rd(s, 3) == 0 && rd(s, 4) == 1 && rd(s, 6) == 1 && rd(s, 7) == 1 && rd(s, 8) == 1 && rd(s, 9) == 1 && rd(s, 10) == 1 && rd(s, 11) == 1 && rd(s, 12) == 1 && rd(s, 13) == 1 && rd(s, 14) == 1 && rd(s, 15) == 1 && rd(s, 116) == 1 && rd(s, 117) == 1 && rd(s, 118) == 1 && rd(s, 119) == 1 && rd(s, 120) == 1 && rd(s, 121) == 1 && rd(s, 122) == 1 && rd(s, 123) == 1 && rd(s, 124) == 1 && rd(s, 125) == 1 && rd(s, 126) == 1) ? 1 : 0 in
   wr(wr(s, 0, all_ok), 5, 1412510568); // 0x54313368 "T13h"
