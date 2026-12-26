@@ -1,3 +1,5 @@
+import std/sha256
+
 // Shared pure-GS zero-libc FIPS 180-4 SHA-256 helper (extracted from scripts/pure-gs/gs_release_seal.gs).
 // Does NOT touch src/selfhost/sha256.gs.
 // Context layout at `c` (1024 B):
@@ -51,82 +53,19 @@ fn wr_u64_le(b:int, o:int, v:int) -> int =
 
 // ---- FIPS 180-4 SHA-256 ----
 effect(mmap)
-fn s256_init_k0(c:int) -> int =
-  let _0 = s256_set_u32(c, 320, 1116352408) in let _1 = s256_set_u32(c, 324, 1899447441) in
-  let _2 = s256_set_u32(c, 328, 3049323471) in let _3 = s256_set_u32(c, 332, 3921009573) in
-  let _4 = s256_set_u32(c, 336, 961987163) in let _5 = s256_set_u32(c, 340, 1508970993) in
-  let _6 = s256_set_u32(c, 344, 2453635748) in let _7 = s256_set_u32(c, 348, 2870763221) in
-  (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
-
-effect(mmap)
-fn s256_init_k1(c:int) -> int =
-  let _0 = s256_set_u32(c, 352, 3624381080) in let _1 = s256_set_u32(c, 356, 310598401) in
-  let _2 = s256_set_u32(c, 360, 607225278) in let _3 = s256_set_u32(c, 364, 1426881987) in
-  let _4 = s256_set_u32(c, 368, 1925078388) in let _5 = s256_set_u32(c, 372, 2162078206) in
-  let _6 = s256_set_u32(c, 376, 2614888103) in let _7 = s256_set_u32(c, 380, 3248222580) in
-  (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
-
-effect(mmap)
-fn s256_init_k2(c:int) -> int =
-  let _0 = s256_set_u32(c, 384, 3835390401) in let _1 = s256_set_u32(c, 388, 4022224774) in
-  let _2 = s256_set_u32(c, 392, 264347078) in let _3 = s256_set_u32(c, 396, 604807628) in
-  let _4 = s256_set_u32(c, 400, 770255983) in let _5 = s256_set_u32(c, 404, 1249150122) in
-  let _6 = s256_set_u32(c, 408, 1555081692) in let _7 = s256_set_u32(c, 412, 1996064986) in
-  (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
-
-effect(mmap)
-fn s256_init_k3(c:int) -> int =
-  let _0 = s256_set_u32(c, 416, 2554220882) in let _1 = s256_set_u32(c, 420, 2821834349) in
-  let _2 = s256_set_u32(c, 424, 2952996808) in let _3 = s256_set_u32(c, 428, 3210313671) in
-  let _4 = s256_set_u32(c, 432, 3336571891) in let _5 = s256_set_u32(c, 436, 3584528711) in
-  let _6 = s256_set_u32(c, 440, 113926993) in let _7 = s256_set_u32(c, 444, 338241895) in
-  (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
-
-effect(mmap)
-fn s256_init_k4(c:int) -> int =
-  let _0 = s256_set_u32(c, 448, 666307205) in let _1 = s256_set_u32(c, 452, 773529912) in
-  let _2 = s256_set_u32(c, 456, 1294757372) in let _3 = s256_set_u32(c, 460, 1396182291) in
-  let _4 = s256_set_u32(c, 464, 1695183700) in let _5 = s256_set_u32(c, 468, 1986661051) in
-  let _6 = s256_set_u32(c, 472, 2177026350) in let _7 = s256_set_u32(c, 476, 2456956037) in
-  (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
-
-effect(mmap)
-fn s256_init_k5(c:int) -> int =
-  let _0 = s256_set_u32(c, 480, 2730485921) in let _1 = s256_set_u32(c, 484, 2820302411) in
-  let _2 = s256_set_u32(c, 488, 3259730800) in let _3 = s256_set_u32(c, 492, 3345764771) in
-  let _4 = s256_set_u32(c, 496, 3516065817) in let _5 = s256_set_u32(c, 500, 3600352804) in
-  let _6 = s256_set_u32(c, 504, 4094571909) in let _7 = s256_set_u32(c, 508, 275423344) in
-  (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
-
-effect(mmap)
-fn s256_init_k6(c:int) -> int =
-  let _0 = s256_set_u32(c, 512, 430227734) in let _1 = s256_set_u32(c, 516, 506948616) in
-  let _2 = s256_set_u32(c, 520, 659060556) in let _3 = s256_set_u32(c, 524, 883997877) in
-  let _4 = s256_set_u32(c, 528, 958139571) in let _5 = s256_set_u32(c, 532, 1322822218) in
-  let _6 = s256_set_u32(c, 536, 1537002063) in let _7 = s256_set_u32(c, 540, 1747873779) in
-  (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
-
-effect(mmap)
-fn s256_init_k7(c:int) -> int =
-  let _0 = s256_set_u32(c, 544, 1955562222) in let _1 = s256_set_u32(c, 548, 2024104815) in
-  let _2 = s256_set_u32(c, 552, 2227730452) in let _3 = s256_set_u32(c, 556, 2361852424) in
-  let _4 = s256_set_u32(c, 560, 2428436474) in let _5 = s256_set_u32(c, 564, 2756734187) in
-  let _6 = s256_set_u32(c, 568, 3204031479) in let _7 = s256_set_u32(c, 572, 3329325298) in
-  (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
+fn s256_init_k_step(st:int, i:int, c:int) -> int =
+  s256_set_u32(c, 320 + i * 4, std_sha256_k(i)) + (st & 0);
 
 effect(mmap)
 fn s256_init(c:int) -> int =
-  let _k0 = s256_init_k0(c) in let _k1 = s256_init_k1(c) in
-  let _k2 = s256_init_k2(c) in let _k3 = s256_init_k3(c) in
-  let _k4 = s256_init_k4(c) in let _k5 = s256_init_k5(c) in
-  let _k6 = s256_init_k6(c) in let _k7 = s256_init_k7(c) in
+  let _k0 = iterate(s256_init_k_step, 64, 0, c) in
   let _h0 = s256_set_u32(c, 0, 1779033703) in let _h1 = s256_set_u32(c, 4, 3144134277) in
   let _h2 = s256_set_u32(c, 8, 1013904242) in let _h3 = s256_set_u32(c, 12, 2773480762) in
   let _h4 = s256_set_u32(c, 16, 1359893119) in let _h5 = s256_set_u32(c, 20, 2600822924) in
   let _h6 = s256_set_u32(c, 24, 528734635) in let _h7 = s256_set_u32(c, 28, 1541459225) in
   let _tl = wr_u64_le(c, 96, 0) in
   let _bl = wr_u64_le(c, 104, 0) in
-  (_k0+_k1+_k2+_k3+_k4+_k5+_k6+_k7+_h0+_h1+_h2+_h3+_h4+_h5+_h6+_h7+_tl+_bl) & 0;
+  (_k0+_h0+_h1+_h2+_h3+_h4+_h5+_h6+_h7+_tl+_bl) & 0;
 
 effect(mmap)
 fn s256_load_w_step(acc:int, i:int, c:int) -> int =

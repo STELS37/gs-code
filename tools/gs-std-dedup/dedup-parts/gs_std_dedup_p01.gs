@@ -2,14 +2,7 @@
 // Deterministic standalone ELF64 CLI binary (INTERP=0 DYN_SEC=0 NEEDED=0).
 
 // Syscall wrappers
-effect(openat)   fn fx_open_ro(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
-effect(openat)   fn fx_open_wf(p:int) -> int = sys_openat(0 - 100, p, 655937, 420);
-effect(read)     fn fx_read(fd:int, p:int, n:int) -> int = sys_read(fd, p, n);
-effect(write)    fn fx_write(fd:int, p:int, n:int) -> int = sys_write(fd, p, n);
-effect(close)    fn fx_close(fd:int) -> int = sys_close(fd);
-effect(fsync)    fn fx_fsync(fd:int) -> int = sys_fsync(fd);
-effect(rename)   fn fx_rename(o:int, n:int) -> int = sys_rename(o, n);
-effect(unlinkat) fn fx_unlink(p:int) -> int = sys_unlinkat(0 - 100, p, 0);
+import std/sha256
 
 // Arena offsets (16 MiB)
 fn a_scratch() -> int = 0;
@@ -39,6 +32,19 @@ fn max_files() -> int = 512;
 fn max_af_edits() -> int = 128;
 fn max_af_mods() -> int = 64;
 fn max_alpha_p() -> int = 32;
+
+fn rotr32(x:int, k:int) -> int =
+  let u = x & 4294967295 in
+  ((u >> k) | (u << (32 - k))) & 4294967295;
+
+effect(openat)   fn fx_open_ro(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
+effect(openat)   fn fx_open_wf(p:int) -> int = sys_openat(0 - 100, p, 655937, 420);
+effect(read)     fn fx_read(fd:int, p:int, n:int) -> int = sys_read(fd, p, n);
+effect(write)    fn fx_write(fd:int, p:int, n:int) -> int = sys_write(fd, p, n);
+effect(close)    fn fx_close(fd:int) -> int = sys_close(fd);
+effect(fsync)    fn fx_fsync(fd:int) -> int = sys_fsync(fd);
+effect(rename)   fn fx_rename(o:int, n:int) -> int = sys_rename(o, n);
+effect(unlinkat) fn fx_unlink(p:int) -> int = sys_unlinkat(0 - 100, p, 0);
 
 // Basic memory ops
 effect(mmap)
@@ -623,24 +629,12 @@ effect(mmap)
 fn eq_help(p:int) -> int =
   (buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==104 && buf_byte(p,3)==101 && buf_byte(p,4)==108 && buf_byte(p,5)==112 && buf_byte(p,6)==0) ? 1 : 0;
 effect(mmap)
+fn sha_init_k_step(st:int, i:int, a:int) -> int =
+  wr32(a, 8586240 + i * 4, std_sha256_k(i)) + (st & 0);
+
+effect(mmap)
 fn sha_init_k(a:int) -> int =
-  let _0 = (wr32(a,8586240,1116352408)+wr32(a,8586244,1899447441)+wr32(a,8586248,3049323471)+wr32(a,8586252,3921009573)) & 0 in
-  let _1 = (wr32(a,8586256,961987163)+wr32(a,8586260,1508970993)+wr32(a,8586264,2453635748)+wr32(a,8586268,2870763221)) & 0 in
-  let _2 = (wr32(a,8586272,3624381080)+wr32(a,8586276,310598401)+wr32(a,8586280,607225278)+wr32(a,8586284,1426881987)) & 0 in
-  let _3 = (wr32(a,8586288,1925078388)+wr32(a,8586292,2162078206)+wr32(a,8586296,2614888103)+wr32(a,8586300,3248222580)) & 0 in
-  let _4 = (wr32(a,8586304,3835390401)+wr32(a,8586308,4022224774)+wr32(a,8586312,264347078)+wr32(a,8586316,604807628)) & 0 in
-  let _5 = (wr32(a,8586320,770255983)+wr32(a,8586324,1249150122)+wr32(a,8586328,1555081692)+wr32(a,8586332,1996064986)) & 0 in
-  let _6 = (wr32(a,8586336,2554220882)+wr32(a,8586340,2821834349)+wr32(a,8586344,2952996808)+wr32(a,8586348,3210313671)) & 0 in
-  let _7 = (wr32(a,8586352,3336571891)+wr32(a,8586356,3584528711)+wr32(a,8586360,113926993)+wr32(a,8586364,338241895)) & 0 in
-  let _8 = (wr32(a,8586368,666307205)+wr32(a,8586372,773529912)+wr32(a,8586376,1294757372)+wr32(a,8586380,1396182291)) & 0 in
-  let _9 = (wr32(a,8586384,1695183700)+wr32(a,8586388,1986661051)+wr32(a,8586392,2177026350)+wr32(a,8586396,2456956037)) & 0 in
-  let _10 = (wr32(a,8586400,2730485921)+wr32(a,8586404,2820302411)+wr32(a,8586408,3259730800)+wr32(a,8586412,3345764771)) & 0 in
-  let _11 = (wr32(a,8586416,3516065817)+wr32(a,8586420,3600352804)+wr32(a,8586424,4094571909)+wr32(a,8586428,275423344)) & 0 in
-  let _12 = (wr32(a,8586432,430227734)+wr32(a,8586436,506948616)+wr32(a,8586440,659060556)+wr32(a,8586444,883997877)) & 0 in
-  let _13 = (wr32(a,8586448,958139571)+wr32(a,8586452,1322822218)+wr32(a,8586456,1537002063)+wr32(a,8586460,1747873779)) & 0 in
-  let _14 = (wr32(a,8586464,1955562222)+wr32(a,8586468,2024104815)+wr32(a,8586472,2227730452)+wr32(a,8586476,2361852424)) & 0 in
-  let _15 = (wr32(a,8586480,2428436474)+wr32(a,8586484,2756734187)+wr32(a,8586488,3204031479)+wr32(a,8586492,3329325298)) & 0 in
-  (_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15) & 0;
+  iterate(sha_init_k_step, 64, 0, a) & 0;
 
 // IO helpers
 effect(write)
@@ -730,9 +724,6 @@ fn read_entire_file(path:int, buf:int, cap:int) -> int =
   (0 - 1) + (_cl & 0);
 
 // SHA-256 (FIPS 180-4) using arena a_sha_state + a_sha_k
-fn rotr32(x:int, k:int) -> int =
-  let u = x & 4294967295 in
-  ((u >> k) | (u << (32 - k))) & 4294967295;
 
 effect(mmap)
 fn sha_init(a:int) -> int =
