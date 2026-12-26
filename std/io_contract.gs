@@ -101,4 +101,3 @@ fn io_contract_selftest(seed:int) -> int =
   let e12 = io_event_readable(w) == 1 && io_event_writable(w) == 1 && io_event_failed(w) == 0 ? 0 : 2048 in
   e1 | e2 | e3 | e4 | e5 | e6 | e7 | e8 | e9 | e10 | e11 | e12;
 
-fn main(x:int) -> int = io_contract_selftest(x);

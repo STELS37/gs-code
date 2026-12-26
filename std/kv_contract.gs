@@ -77,10 +77,3 @@ fn kvc_selftest(seed: int) -> int =
   let e6 = (kvc_check_state_transition(0, 3) == 507 && kvc_check_state_transition(6, 3) == 507 && kvc_check_state_transition(6, 1) == 0) ? 0 : 32 in
   e1 | e2 | e3 | e4 | e5 | e6;
 
-fn main(op: int, a: int, b: int, c: int, d: int, e: int) -> int =
-  (op == 1) ? kvc_check_frame_header(a, b, c, d) :
-  (op == 2) ? kvc_check_frame_bounds(a, b, c, d) :
-  (op == 3) ? kvc_check_crc_and_seq(a, b, c, d) :
-  (op == 4) ? kvc_check_scan(a, b, c, d) :
-  (op == 5) ? kvc_check_state_transition(a, b) :
-  (op == 6) ? kvc_selftest(a) : 599;

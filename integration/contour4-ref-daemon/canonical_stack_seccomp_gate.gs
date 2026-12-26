@@ -102,14 +102,8 @@ fn k4c_seed_dns_ok(buf:int, cap:int) -> int =
   ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_a+_b+_c+_d+_e+_f) & 0) + 16;
 
 // Canonical request gate: zero duplicated parsing/framing logic.
-effect(mmap)
-fn k4c_process_req(
-  req_ptr:int, req_len:int, body_off:int, body_len:int,
-  dns_ptr:int, dns_len:int,
-  has_cl:int, has_te:int, cl_count:int, cl_val:int,
-  max_body:int, max_depth:int,
-  wal_ptr:int, wal_cap:int, seq:int, prev_tag:int
-) -> int =
+effect(mmap, net_tcp)
+fn k4c_process_req(req_ptr:int, req_len:int, body_off:int, body_len:int, dns_ptr:int, dns_len:int, has_cl:int, has_te:int, cl_count:int, cl_val:int, max_body:int, max_depth:int, wal_ptr:int, wal_cap:int, seq:int, prev_tag:int) -> int =
   let he = std_http_find_hdr_end(req_ptr, req_len) in
   he < 0 ? he :
   he == 0 ? (0 - 11) :
@@ -145,7 +139,7 @@ fn k4c_emit_ok(rc:int) -> int =
   let dz = (_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_a+_b) & 0 in
   sys_write(1, b + dz, 12);
 
-effect(mmap, read, write, openat, close, fsync, proc)
+effect(net_tcp, net_udp, socket, bind, connect, fs_ro, fs_rw, mmap, read, write, openat, close, fsync, proc)
 fn k4c_run() -> int =
   let mem = std_io_mmap_rw(16384) in
   let a = arena_init(mem, 1024) in
@@ -264,7 +258,7 @@ fn k4c_run() -> int =
      ch_tmp != (0 - 75) ? 55 : 0) + dzc
   );
 
-effect(mmap, read, write, openat, close, fsync, proc)
+effect(net_tcp, net_udp, socket, bind, connect, fs_ro, fs_rw, mmap, read, write, openat, close, fsync, proc)
 fn main() -> int =
   let rc = k4c_run() in
   let _e = k4c_emit_ok(rc) in

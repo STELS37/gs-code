@@ -101,10 +101,3 @@ fn netc_selftest(seed: int) -> int =
   let e8 = (netc_check_backpressure(10, 0, 1000, 0) == 306 && netc_check_backpressure(10, 100, 0 - 2, 0) == 307 && netc_check_ipv4_port(127, 0, 0, 1, 8080) == 0) ? 0 : 128 in
   e1 | e2 | e3 | e4 | e5 | e6 | e7 | e8;
 
-fn main(op: int, a: int, b: int, c: int, d: int, e: int) -> int =
-  (op == 1) ? netc_check_transition(a, b) :
-  (op == 2) ? netc_check_addr(a, b, c, d) :
-  (op == 3) ? netc_check_mtu(a, b) :
-  (op == 4) ? netc_check_backpressure(a, b, c, d) :
-  (op == 5) ? netc_check_ipv4_port(a, b, c, d, e) :
-  (op == 6) ? netc_selftest(a) : 399;

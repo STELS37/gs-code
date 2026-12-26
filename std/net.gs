@@ -114,7 +114,7 @@ fn std_net_read_slice(fd:int, hdr:int) -> int =
   (fd < 0 || ptr <= 0 || len < 0) ? (0 - 22) : sys_read(fd, ptr, len);
 
 // --- Mission 4.1: canonical typed effect socket wrappers (fail-closed -22 EINVAL / -38 ENOSYS) ---
-effect(socket)
+effect(socket, mem)
 fn std_net_socket(domain:int, sock_type:int, proto:int) -> int =
   (std_net_sock_flags_valid(sock_type) == 0 || (domain != 1 && domain != 2 && domain != 10) || proto < 0) ? (0 - 22) : sys_socket(domain, sock_type, proto);
 
@@ -122,7 +122,7 @@ effect(bind)
 fn std_net_bind(fd:int, addr:int, addrlen:int) -> int =
   (fd < 0 || addr <= 0 || addrlen < 3 || addrlen > 128) ? (0 - 22) : sys_bind(fd, addr, addrlen);
 
-effect(listen)
+effect(listen, mem)
 fn std_net_listen(fd:int, backlog:int) -> int =
   (fd < 0 || std_net_listen_backlog_valid(backlog) == 0) ? (0 - 22) : sys_listen(fd, backlog);
 

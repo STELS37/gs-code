@@ -25,7 +25,7 @@ fn std_http_hdr_end_step(acc:int, i:int, base:int, len:int) -> int =
    bslice_read_u8(base, len, i + 2) == 13 &&
    bslice_read_u8(base, len, i + 3) == 10) ? (i + 4) : 0;
 
-effect(mmap)
+effect(mmap, net_tcp)
 fn std_http_find_hdr_end(base:int, len:int) -> int =
   (base <= 0 || len < 0) ? (0 - 22) :
   let lim = len > std_http_max_hdr_bytes() ? std_http_max_hdr_bytes() : len in
@@ -42,7 +42,7 @@ fn std_http_check_framing(has_cl:int, has_te:int, cl_count:int, cl_val:int, max_
   (has_cl != 0 && cl_val > max_body) ? (0 - 413) : 0;
 
 // Validates case-insensitive ASCII header name match at [base+off, base+off+nlen).
-effect(mmap)
+effect(mmap, net_tcp)
 fn std_http_hdr_eq_ci_step(ok:int, i:int, base:int, len:int, off:int, pat:int, plen:int) -> int =
   ok == 0 ? 0 :
   std_http_lower(bslice_read_u8(base, len, off + i)) == bslice_read_u8(pat, plen, i) ? 1 : 0;

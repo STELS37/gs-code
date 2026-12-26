@@ -6066,6 +6066,34 @@
         "-c",
         "test -s std/parser_stream_fuzz_guard.gs"
       ]
+    },
+    {
+      "id": "canonical-stack-seccomp-gate",
+      "source": "integration/contour4-ref-daemon/canonical_stack_seccomp_gate.gs",
+      "inputs": [],
+      "depends_on": [
+        "std/arena.gs",
+        "std/slice.gs",
+        "std/io.gs",
+        "std/net.gs",
+        "std/http.gs",
+        "std/json.gs",
+        "std/dns.gs",
+        "std/wal.gs"
+      ],
+      "expected": {
+        "exit_code": 0,
+        "description": "Live AF_INET kernel loopback + chained GSW1 WAL + seccomp sandbox gate (K4LIVE=PASS)"
+      },
+      "real_failures": [],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "command": "TMP=$(mktemp /tmp/gs_k4c_XXXXXX.elf) && trap 'rm -f \"$TMP\"' EXIT && ./bootstrap/gs-seed.x86_64.elf --det-compile integration/contour4-ref-daemon/canonical_stack_seccomp_gate.gs \"$TMP\" --dep std/arena.gs --dep std/slice.gs --dep std/io.gs --dep std/net.gs --dep std/http.gs --dep std/json.gs --dep std/dns.gs --dep std/wal.gs --cli --regions 0 --scalars 0 && env -i PATH=\"\" \"$TMP\"",
+      "status": "active",
+      "tool": "gs-seed",
+      "legacy_obligations": [],
+      "category": "contour4-network-seccomp"
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",

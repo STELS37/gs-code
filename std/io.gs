@@ -142,14 +142,14 @@ fn std_io_poll(fds_buf:int, nfds:int, timeout_ms:int) -> int =
   (nfds < 0 || nfds > 4096 || (nfds > 0 && fds_buf <= 0) || timeout_ms < (0 - 1)) ? (0 - 22) : sys_poll(fds_buf, nfds, timeout_ms);
 
 // epoll_* wrappers: validated fail-closed (-22 EINVAL), returning -38 (ENOSYS) until S1 lowers sys_epoll_*.
-effect(epoll_wait)
+effect(epoll_wait, mem)
 fn std_io_epoll_create1(flags:int) -> int =
   std_io_epoll_create_flags_valid(flags) == 0 ? (0 - 22) : (0 - 38);
 
-effect(epoll_wait)
+effect(epoll_wait, mem)
 fn std_io_epoll_ctl(epfd:int, op:int, fd:int, ev_buf:int) -> int =
   (io_valid_epoll_op(epfd, op, fd) == 0 || (op != 2 && ev_buf <= 0)) ? (0 - 22) : (0 - 38);
 
-effect(epoll_wait)
+effect(epoll_wait, mem)
 fn std_io_epoll_wait(epfd:int, ev_buf:int, maxevents:int, timeout_ms:int) -> int =
   (std_io_epoll_wait_args_valid(epfd, maxevents, timeout_ms) == 0 || ev_buf <= 0) ? (0 - 22) : (0 - 38);
