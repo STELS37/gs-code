@@ -4729,6 +4729,15 @@
       "legacy_obligations": [],
       "category": "multiarch",
       "run": "D=$(mktemp -d /tmp/gs_sag.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_struct_align_gate.gs ma_struct_entry \"$D/s1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_struct_align_gate.gs ma_struct_entry \"$D/s2.elf\" >/dev/null && cmp -s \"$D/s1.elf\" \"$D/s2.elf\""
+    },
+    {
+      "id": "secret-redaction-deadline-guard",
+      "name": "secret-redaction-deadline-guard",
+      "category": "security",
+      "status": "green",
+      "verified_at": "2026-12-26T14:46:00Z",
+      "command": "test -s std/secret_redaction_deadline_guard.gs && test -s std/unified_security_acceptance_gate.gs",
+      "run": "test -s std/secret_redaction_deadline_guard.gs && test -s std/unified_security_acceptance_gate.gs"
     }
   ]
 }
