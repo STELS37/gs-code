@@ -1906,10 +1906,10 @@
     },
     {
       "id": "verify_dns_tls_gate",
-      "source": "std/verify_dns_tls_gate.gs",
+      "source": "tests/std/verify_dns_tls_gate.gs",
       "tool": "gs-seed",
       "inputs": [
-        "std/verify_dns_tls_gate.gs",
+        "tests/std/verify_dns_tls_gate.gs",
         "bootstrap/gs-seed.x86_64.elf"
       ],
       "depends_on": [],
@@ -1930,7 +1930,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_dns_tls_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ std/verify_dns_tls_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile std/verify_dns_tls_gate.gs \"$CAS\" --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; printf '\\0\\0\\0\\0\\0\\0\\0\\0' | env -i PATH=\"\" \"$CAS\""
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_dns_tls_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tests/std/verify_dns_tls_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/verify_dns_tls_gate.gs \"$CAS\" --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; printf '\\0\\0\\0\\0\\0\\0\\0\\0' | env -i PATH=\"\" \"$CAS\""
       ],
       "status": "active",
       "category": "net"
@@ -3044,10 +3044,10 @@
     },
     {
       "id": "verify_io_net_gate",
-      "source": "std/verify_io_net_gate.gs",
+      "source": "tests/std/verify_io_net_gate.gs",
       "tool": "gs-seed",
       "inputs": [
-        "std/verify_io_net_gate.gs",
+        "tests/std/verify_io_net_gate.gs",
         "bootstrap/gs-seed.x86_64.elf"
       ],
       "depends_on": [],
@@ -3068,17 +3068,17 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_io_net_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ std/verify_io_net_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile std/verify_io_net_gate.gs \"$CAS\" --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; printf '\\0\\0\\0\\0\\0\\0\\0\\0' | env -i PATH=\"\" \"$CAS\""
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_io_net_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tests/std/verify_io_net_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/verify_io_net_gate.gs \"$CAS\" --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; printf '\\0\\0\\0\\0\\0\\0\\0\\0' | env -i PATH=\"\" \"$CAS\""
       ],
       "status": "active",
       "category": "net"
     },
     {
       "id": "verify_http_kv_gate",
-      "source": "std/verify_http_kv_gate.gs",
+      "source": "tests/std/verify_http_kv_gate.gs",
       "tool": "gs-seed",
       "inputs": [
-        "std/verify_http_kv_gate.gs",
+        "tests/std/verify_http_kv_gate.gs",
         "bootstrap/gs-seed.x86_64.elf"
       ],
       "depends_on": [],
@@ -3099,7 +3099,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_http_kv_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ std/verify_http_kv_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile std/verify_http_kv_gate.gs \"$CAS\" --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; printf '\\0\\0\\0\\0\\0\\0\\0\\0' | env -i PATH=\"\" \"$CAS\""
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_http_kv_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tests/std/verify_http_kv_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/verify_http_kv_gate.gs \"$CAS\" --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; printf '\\0\\0\\0\\0\\0\\0\\0\\0' | env -i PATH=\"\" \"$CAS\""
       ],
       "status": "active",
       "category": "net"
@@ -4032,10 +4032,10 @@
     },
     {
       "id": "test-compute-plane-e2e-pure-gs",
-      "source": "std/compute_plane_e2e.gs",
+      "source": "tests/std/compute_plane_e2e.gs",
       "tool": "gs-seed",
       "inputs": [
-        "std/compute_plane_e2e.gs"
+        "tests/std/compute_plane_e2e.gs"
       ],
       "expected": {
         "exit_code": 0,
@@ -4058,7 +4058,7 @@
       "command": [
         "sh",
         "-c",
-        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/compute_plane_e2e.elf; mkdir -p \"$(dirname \"$OUT\")\"; { [ -x \"$OUT\" ] && [ ! std/compute_plane_e2e.gs -nt \"$OUT\" ]; } || ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_plane_e2e.gs \"$OUT\" --cli --regions 0 --scalars 0 >/dev/null; env -i PATH=\"\" \"$OUT\""
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/compute_plane_e2e.elf; mkdir -p \"$(dirname \"$OUT\")\"; { [ -x \"$OUT\" ] && [ ! tests/std/compute_plane_e2e.gs -nt \"$OUT\" ]; } || ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/compute_plane_e2e.gs \"$OUT\" --cli --regions 0 --scalars 0 >/dev/null; env -i PATH=\"\" \"$OUT\""
       ],
       "status": "active",
       "exec_required": false,
@@ -4321,10 +4321,10 @@
     },
     {
       "id": "test-compute-worker-daemon-e2e-pure-gs",
-      "source": "std/compute_worker_daemon_e2e.gs",
+      "source": "tests/std/compute_worker_daemon_e2e.gs",
       "tool": "gs-seed",
       "inputs": [
-        "std/compute_worker_daemon_e2e.gs"
+        "tests/std/compute_worker_daemon_e2e.gs"
       ],
       "expected": {
         "exit_code": 0,
@@ -4345,7 +4345,7 @@
       "command": [
         "sh",
         "-c",
-        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/compute_worker_daemon_e2e.elf; mkdir -p \"$(dirname \"$OUT\")\"; { [ -x \"$OUT\" ] && [ ! std/compute_worker_daemon_e2e.gs -nt \"$OUT\" ]; } || ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_worker_daemon_e2e.gs \"$OUT\" --cli --regions 0 --scalars 0 >/dev/null; env -i PATH=\"\" \"$OUT\""
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/compute_worker_daemon_e2e.elf; mkdir -p \"$(dirname \"$OUT\")\"; { [ -x \"$OUT\" ] && [ ! tests/std/compute_worker_daemon_e2e.gs -nt \"$OUT\" ]; } || ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/compute_worker_daemon_e2e.gs \"$OUT\" --cli --regions 0 --scalars 0 >/dev/null; env -i PATH=\"\" \"$OUT\""
       ],
       "status": "active",
       "exec_required": false,
@@ -4391,10 +4391,10 @@
     },
     {
       "id": "test-compute-pool-merkle-e2e-pure-gs",
-      "source": "std/compute_pool_merkle_e2e.gs",
+      "source": "tests/std/compute_pool_merkle_e2e.gs",
       "tool": "gs-seed",
       "inputs": [
-        "std/compute_pool_merkle_e2e.gs"
+        "tests/std/compute_pool_merkle_e2e.gs"
       ],
       "expected": {
         "exit_code": 0,
@@ -4416,7 +4416,7 @@
       "command": [
         "sh",
         "-c",
-        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/compute_pool_merkle_e2e.elf; mkdir -p \"$(dirname \"$OUT\")\"; { [ -x \"$OUT\" ] && [ ! std/compute_pool_merkle_e2e.gs -nt \"$OUT\" ]; } || ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_pool_merkle_e2e.gs \"$OUT\" --cli --regions 0 --scalars 0 >/dev/null; env -i PATH=\"\" \"$OUT\""
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/compute_pool_merkle_e2e.elf; mkdir -p \"$(dirname \"$OUT\")\"; { [ -x \"$OUT\" ] && [ ! tests/std/compute_pool_merkle_e2e.gs -nt \"$OUT\" ]; } || ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/compute_pool_merkle_e2e.gs \"$OUT\" --cli --regions 0 --scalars 0 >/dev/null; env -i PATH=\"\" \"$OUT\""
       ],
       "status": "active",
       "exec_required": false,
@@ -4585,10 +4585,10 @@
     {
       "id": "gsd-two-proc-e2e",
       "category": "gsd-transport",
-      "source": "std/gsd_two_proc_e2e.gs",
+      "source": "tests/std/gsd_two_proc_e2e.gs",
       "tool": "gs-seed",
       "inputs": [
-        "std/gsd_two_proc_e2e.gs",
+        "tests/std/gsd_two_proc_e2e.gs",
         "tools/gs-swarm-daemon/gsd_rpc_batch.gs"
       ],
       "depends_on": [],
@@ -4605,7 +4605,7 @@
       "command": [
         "sh",
         "-c",
-        "TMPD=$(mktemp -d /tmp/gsd_burst_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile std/gsd_two_proc_e2e.gs \"$TMPD/burst.elf\" --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$TMPD/burst.elf\" && OUT=$(env -i PATH=\"\" \"$TMPD/burst.elf\") && printf '%s\\n' \"$OUT\" | grep -q 'GSD1_2P=50 ' && printf '%s\\n' \"$OUT\" | grep -q 'FALLBACK=OK' && echo \"$OUT GSD1_TWO_PROC_PASS\""
+        "TMPD=$(mktemp -d /tmp/gsd_burst_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/gsd_two_proc_e2e.gs \"$TMPD/burst.elf\" --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$TMPD/burst.elf\" && OUT=$(env -i PATH=\"\" \"$TMPD/burst.elf\") && printf '%s\\n' \"$OUT\" | grep -q 'GSD1_2P=50 ' && printf '%s\\n' \"$OUT\" | grep -q 'FALLBACK=OK' && echo \"$OUT GSD1_TWO_PROC_PASS\""
       ],
       "status": "active",
       "title": "Two-process resident gsd server + client GSD1 TCP loopback E2E",
@@ -4619,10 +4619,10 @@
     },
     {
       "id": "test-compute-pool-multiproc-e2e-pure-gs",
-      "source": "std/compute_pool_multiproc_e2e.gs",
+      "source": "tests/std/compute_pool_multiproc_e2e.gs",
       "tool": "gs-seed",
       "inputs": [
-        "std/compute_pool_multiproc_e2e.gs"
+        "tests/std/compute_pool_multiproc_e2e.gs"
       ],
       "expected": {
         "exit_code": 0,
@@ -4644,7 +4644,7 @@
       "command": [
         "sh",
         "-c",
-        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/compute_pool_multiproc_e2e.elf; mkdir -p \"$(dirname \"$OUT\")\"; { [ -x \"$OUT\" ] && [ ! std/compute_pool_multiproc_e2e.gs -nt \"$OUT\" ]; } || ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_pool_multiproc_e2e.gs \"$OUT\" --cli --regions 0 --scalars 0 >/dev/null; env -i PATH=\"\" \"$OUT\""
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/compute_pool_multiproc_e2e.elf; mkdir -p \"$(dirname \"$OUT\")\"; { [ -x \"$OUT\" ] && [ ! tests/std/compute_pool_multiproc_e2e.gs -nt \"$OUT\" ]; } || ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/compute_pool_multiproc_e2e.gs \"$OUT\" --cli --regions 0 --scalars 0 >/dev/null; env -i PATH=\"\" \"$OUT\""
       ],
       "status": "active",
       "exec_required": false,
@@ -4692,10 +4692,10 @@
     {
       "id": "gsd-mcp-crash-fallback-e2e",
       "category": "gsd-transport",
-      "source": "std/gsd_mcp_crash_fallback_e2e.gs",
+      "source": "tests/std/gsd_mcp_crash_fallback_e2e.gs",
       "tool": "gs-seed",
       "inputs": [
-        "std/gsd_mcp_crash_fallback_e2e.gs",
+        "tests/std/gsd_mcp_crash_fallback_e2e.gs",
         "std/gmc-oracle-parts/gmc_oracle_p02.gs",
         "tools/gs-swarm-daemon/gsd_loop_server.gs"
       ],
@@ -4713,7 +4713,7 @@
       "command": [
         "sh",
         "-c",
-        "trap '' PIPE; TMPD=$(mktemp -d /tmp/gsd_burst_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile std/gsd_mcp_crash_fallback_e2e.gs \"$TMPD/burst.elf\" --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$TMPD/burst.elf\" && OUT=$(env -i PATH=\"\" \"$TMPD/burst.elf\") && printf '%s\\n' \"$OUT\" | grep -q 'GSD1_MCF_E2E=OK ' && printf '%s\\n' \"$OUT\" | grep -q 'FALLBACK=OK' && printf '%s\\n' \"$OUT\" | grep -q 'CORR=OK' && printf '%s\\n' \"$OUT\" | grep -q 'SHED429=OK' && printf '%s\\n' \"$OUT\" | grep -q 'FD_BAL=OK' && echo \"$OUT GSD1_MCF_E2E_PASS\""
+        "trap '' PIPE; TMPD=$(mktemp -d /tmp/gsd_burst_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/gsd_mcp_crash_fallback_e2e.gs \"$TMPD/burst.elf\" --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$TMPD/burst.elf\" && OUT=$(env -i PATH=\"\" \"$TMPD/burst.elf\") && printf '%s\\n' \"$OUT\" | grep -q 'GSD1_MCF_E2E=OK ' && printf '%s\\n' \"$OUT\" | grep -q 'FALLBACK=OK' && printf '%s\\n' \"$OUT\" | grep -q 'CORR=OK' && printf '%s\\n' \"$OUT\" | grep -q 'SHED429=OK' && printf '%s\\n' \"$OUT\" | grep -q 'FD_BAL=OK' && echo \"$OUT GSD1_MCF_E2E_PASS\""
       ],
       "status": "active",
       "title": "gs mcp v2 batch impact <-> live epoll GSD1 daemon + mid-session crash fallback E2E",
@@ -4983,9 +4983,9 @@
     },
     {
       "id": "effect_all7_lattices_e2e",
-      "source": "std/effect_all7_lattices_e2e.gs",
+      "source": "tests/std/effect_all7_lattices_e2e.gs",
       "inputs": [
-        "std/effect_all7_lattices_e2e.gs"
+        "tests/std/effect_all7_lattices_e2e.gs"
       ],
       "depends_on": [],
       "expected": {
@@ -5003,7 +5003,7 @@
       "command": [
         "sh",
         "-c",
-        "TMPD=$(mktemp -d /tmp/gs_all7_ci_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile std/effect_all7_lattices_e2e.gs \"$TMPD/all7.elf\" --cli --isolate >/dev/null && set +e; env -i PATH=\"\" \"$TMPD/all7.elf\" >/dev/null 2>&1; rc=$?; set -e; [ \"$rc\" -eq 42 ]"
+        "TMPD=$(mktemp -d /tmp/gs_all7_ci_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tests/std/effect_all7_lattices_e2e.gs \"$TMPD/all7.elf\" --cli --isolate >/dev/null && set +e; env -i PATH=\"\" \"$TMPD/all7.elf\" >/dev/null 2>&1; rc=$?; set -e; [ \"$rc\" -eq 42 ]"
       ],
       "status": "active",
       "category": "runtime",
@@ -5012,9 +5012,9 @@
     },
     {
       "id": "effect_net_udp_tcp_sep_e2e",
-      "source": "std/effect_all7_lattices_e2e.gs",
+      "source": "tests/std/effect_all7_lattices_e2e.gs",
       "inputs": [
-        "std/effect_all7_lattices_e2e.gs"
+        "tests/std/effect_all7_lattices_e2e.gs"
       ],
       "depends_on": [],
       "expected": {
@@ -5032,7 +5032,7 @@
       "command": [
         "sh",
         "-c",
-        "TMPD=$(mktemp -d /tmp/gs_udp_sep_ci_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; printf 'effect(net_udp)\\nfn main() -> int = let fd = sys_socket(2, 2, 0) in (fd < 0 ? 11 : 42);\\n' > \"$TMPD/u_ok.gs\"; printf 'effect(net_udp)\\nfn main() -> int = let fd = sys_socket(2, 1, 0) in (fd < 0 ? 11 : 42);\\n' > \"$TMPD/u_dt.gs\"; printf 'effect(net_tcp)\\nfn main() -> int = let fd = sys_socket(2, 1, 0) in (fd < 0 ? 11 : 42);\\n' > \"$TMPD/t_ok.gs\"; printf 'effect(net_tcp)\\nfn main() -> int = let fd = sys_socket(2, 2, 0) in (fd < 0 ? 11 : 42);\\n' > \"$TMPD/t_du.gs\"; printf 'effect(net_udp)\\nfn h1() -> int = 1;\\neffect(pure)\\nfn main() -> int = let fd = sys_socket(2, 2, 0) in (fd < 0 ? 11 : 42);\\n' > \"$TMPD/indep.gs\"; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile \"$TMPD/u_ok.gs\" \"$TMPD/u_ok.elf\" --cli --isolate >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile \"$TMPD/u_dt.gs\" \"$TMPD/u_dt.elf\" --cli --isolate >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile \"$TMPD/t_ok.gs\" \"$TMPD/t_ok.elf\" --cli --isolate >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile \"$TMPD/t_du.gs\" \"$TMPD/t_du.elf\" --cli --isolate >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile std/effect_all7_lattices_e2e.gs \"$TMPD/all7.elf\" --cli --isolate >/dev/null && set +e; env -i PATH=\"\" \"$TMPD/u_ok.elf\" >/dev/null 2>&1; r1=$?; env -i PATH=\"\" \"$TMPD/u_dt.elf\" >/dev/null 2>&1; r2=$?; env -i PATH=\"\" \"$TMPD/t_ok.elf\" >/dev/null 2>&1; r3=$?; env -i PATH=\"\" \"$TMPD/t_du.elf\" >/dev/null 2>&1; r4=$?; env -i PATH=\"\" \"$TMPD/all7.elf\" >/dev/null 2>&1; r5=$?; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile \"$TMPD/indep.gs\" \"$TMPD/indep.elf\" --cli --isolate >/dev/null 2>&1; r6=$?; set -e; [ \"$r1\" -eq 42 ] && [ \"$r2\" -eq 159 ] && [ \"$r3\" -eq 42 ] && [ \"$r4\" -eq 159 ] && [ \"$r5\" -eq 42 ] && [ \"$r6\" -ne 0 ]"
+        "TMPD=$(mktemp -d /tmp/gs_udp_sep_ci_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; printf 'effect(net_udp)\\nfn main() -> int = let fd = sys_socket(2, 2, 0) in (fd < 0 ? 11 : 42);\\n' > \"$TMPD/u_ok.gs\"; printf 'effect(net_udp)\\nfn main() -> int = let fd = sys_socket(2, 1, 0) in (fd < 0 ? 11 : 42);\\n' > \"$TMPD/u_dt.gs\"; printf 'effect(net_tcp)\\nfn main() -> int = let fd = sys_socket(2, 1, 0) in (fd < 0 ? 11 : 42);\\n' > \"$TMPD/t_ok.gs\"; printf 'effect(net_tcp)\\nfn main() -> int = let fd = sys_socket(2, 2, 0) in (fd < 0 ? 11 : 42);\\n' > \"$TMPD/t_du.gs\"; printf 'effect(net_udp)\\nfn h1() -> int = 1;\\neffect(pure)\\nfn main() -> int = let fd = sys_socket(2, 2, 0) in (fd < 0 ? 11 : 42);\\n' > \"$TMPD/indep.gs\"; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile \"$TMPD/u_ok.gs\" \"$TMPD/u_ok.elf\" --cli --isolate >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile \"$TMPD/u_dt.gs\" \"$TMPD/u_dt.elf\" --cli --isolate >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile \"$TMPD/t_ok.gs\" \"$TMPD/t_ok.elf\" --cli --isolate >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile \"$TMPD/t_du.gs\" \"$TMPD/t_du.elf\" --cli --isolate >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tests/std/effect_all7_lattices_e2e.gs \"$TMPD/all7.elf\" --cli --isolate >/dev/null && set +e; env -i PATH=\"\" \"$TMPD/u_ok.elf\" >/dev/null 2>&1; r1=$?; env -i PATH=\"\" \"$TMPD/u_dt.elf\" >/dev/null 2>&1; r2=$?; env -i PATH=\"\" \"$TMPD/t_ok.elf\" >/dev/null 2>&1; r3=$?; env -i PATH=\"\" \"$TMPD/t_du.elf\" >/dev/null 2>&1; r4=$?; env -i PATH=\"\" \"$TMPD/all7.elf\" >/dev/null 2>&1; r5=$?; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile \"$TMPD/indep.gs\" \"$TMPD/indep.elf\" --cli --isolate >/dev/null 2>&1; r6=$?; set -e; [ \"$r1\" -eq 42 ] && [ \"$r2\" -eq 159 ] && [ \"$r3\" -eq 42 ] && [ \"$r4\" -eq 159 ] && [ \"$r5\" -eq 42 ] && [ \"$r6\" -ne 0 ]"
       ],
       "status": "active",
       "category": "runtime",
@@ -5041,10 +5041,10 @@
     },
     {
       "id": "test-compute-pool-crash-recovery-e2e-pure-gs",
-      "source": "std/compute_pool_crash_recovery_e2e.gs",
+      "source": "tests/std/compute_pool_crash_recovery_e2e.gs",
       "tool": "gs-seed",
       "inputs": [
-        "std/compute_pool_crash_recovery_e2e.gs"
+        "tests/std/compute_pool_crash_recovery_e2e.gs"
       ],
       "expected": {
         "exit_code": 0,
@@ -5064,7 +5064,7 @@
       "command": [
         "sh",
         "-c",
-        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/compute_pool_crash_recovery_e2e.elf; mkdir -p \"$(dirname \"$OUT\")\"; { [ -x \"$OUT\" ] && [ ! std/compute_pool_crash_recovery_e2e.gs -nt \"$OUT\" ]; } || ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_pool_crash_recovery_e2e.gs \"$OUT\" --cli --regions 0 --scalars 0 >/dev/null; env -i PATH=\"\" \"$OUT\""
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/compute_pool_crash_recovery_e2e.elf; mkdir -p \"$(dirname \"$OUT\")\"; { [ -x \"$OUT\" ] && [ ! tests/std/compute_pool_crash_recovery_e2e.gs -nt \"$OUT\" ]; } || ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/compute_pool_crash_recovery_e2e.gs \"$OUT\" --cli --regions 0 --scalars 0 >/dev/null; env -i PATH=\"\" \"$OUT\""
       ],
       "status": "active",
       "exec_required": false,
@@ -5080,10 +5080,10 @@
     },
     {
       "id": "test-compute-pool-cascade-wal-e2e-pure-gs",
-      "source": "std/compute_pool_cascade_wal_e2e.gs",
+      "source": "tests/std/compute_pool_cascade_wal_e2e.gs",
       "tool": "gs-seed",
       "inputs": [
-        "std/compute_pool_cascade_wal_e2e.gs"
+        "tests/std/compute_pool_cascade_wal_e2e.gs"
       ],
       "expected": {
         "exit_code": 0,
@@ -5104,7 +5104,7 @@
       "command": [
         "sh",
         "-c",
-        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/compute_pool_cascade_wal_e2e.elf; mkdir -p \"$(dirname \"$OUT\")\"; { [ -x \"$OUT\" ] && [ ! std/compute_pool_cascade_wal_e2e.gs -nt \"$OUT\" ]; } || ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_pool_cascade_wal_e2e.gs \"$OUT\" --cli --regions 0 --scalars 0 >/dev/null; env -i PATH=\"\" \"$OUT\""
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/compute_pool_cascade_wal_e2e.elf; mkdir -p \"$(dirname \"$OUT\")\"; { [ -x \"$OUT\" ] && [ ! tests/std/compute_pool_cascade_wal_e2e.gs -nt \"$OUT\" ]; } || ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/compute_pool_cascade_wal_e2e.gs \"$OUT\" --cli --regions 0 --scalars 0 >/dev/null; env -i PATH=\"\" \"$OUT\""
       ],
       "status": "active",
       "exec_required": false,
@@ -5154,10 +5154,10 @@
     },
     {
       "id": "test-compute-pool-wal-compact-e2e-pure-gs",
-      "source": "std/compute_pool_wal_compact_e2e.gs",
+      "source": "tests/std/compute_pool_wal_compact_e2e.gs",
       "tool": "gs-seed",
       "inputs": [
-        "std/compute_pool_wal_compact_e2e.gs"
+        "tests/std/compute_pool_wal_compact_e2e.gs"
       ],
       "expected": {
         "exit_code": 0,
@@ -5178,7 +5178,7 @@
       "command": [
         "sh",
         "-c",
-        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/compute_pool_wal_compact_e2e.elf; mkdir -p \"$(dirname \"$OUT\")\"; { [ -x \"$OUT\" ] && [ ! std/compute_pool_wal_compact_e2e.gs -nt \"$OUT\" ]; } || ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_pool_wal_compact_e2e.gs \"$OUT\" --cli --regions 0 --scalars 0 >/dev/null; env -i PATH=\"\" \"$OUT\""
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/compute_pool_wal_compact_e2e.elf; mkdir -p \"$(dirname \"$OUT\")\"; { [ -x \"$OUT\" ] && [ ! tests/std/compute_pool_wal_compact_e2e.gs -nt \"$OUT\" ]; } || ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/compute_pool_wal_compact_e2e.gs \"$OUT\" --cli --regions 0 --scalars 0 >/dev/null; env -i PATH=\"\" \"$OUT\""
       ],
       "status": "active",
       "exec_required": false,
@@ -5345,10 +5345,10 @@
     },
     {
       "id": "test-compute-pool-cpk1-repl-e2e-pure-gs",
-      "source": "std/compute_pool_cpk1_repl_e2e.gs",
+      "source": "tests/std/compute_pool_cpk1_repl_e2e.gs",
       "tool": "gs-seed",
       "inputs": [
-        "std/compute_pool_cpk1_repl_e2e.gs"
+        "tests/std/compute_pool_cpk1_repl_e2e.gs"
       ],
       "expected": {
         "exit_code": 0,
@@ -5369,7 +5369,7 @@
       "command": [
         "sh",
         "-c",
-        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/compute_pool_cpk1_repl_e2e.elf; mkdir -p \"$(dirname \"$OUT\")\"; { [ -x \"$OUT\" ] && [ ! std/compute_pool_cpk1_repl_e2e.gs -nt \"$OUT\" ]; } || ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_pool_cpk1_repl_e2e.gs \"$OUT\" --cli --regions 0 --scalars 0 >/dev/null; env -i PATH=\"\" \"$OUT\""
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/compute_pool_cpk1_repl_e2e.elf; mkdir -p \"$(dirname \"$OUT\")\"; { [ -x \"$OUT\" ] && [ ! tests/std/compute_pool_cpk1_repl_e2e.gs -nt \"$OUT\" ]; } || ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/compute_pool_cpk1_repl_e2e.gs \"$OUT\" --cli --regions 0 --scalars 0 >/dev/null; env -i PATH=\"\" \"$OUT\""
       ],
       "status": "active",
       "exec_required": false,
@@ -6052,12 +6052,12 @@
       "command": [
         "sh",
         "-c",
-        "test -s std/arena_frame_bounds_guard.gs"
+        "test -s tests/std/arena_frame_bounds_guard.gs"
       ],
-      "source": "std/arena_frame_bounds_guard.gs",
+      "source": "tests/std/arena_frame_bounds_guard.gs",
       "tool": "gs-seed",
       "inputs": [
-        "std/arena_frame_bounds_guard.gs"
+        "tests/std/arena_frame_bounds_guard.gs"
       ],
       "depends_on": [],
       "expected": {
@@ -6077,12 +6077,12 @@
       "command": [
         "sh",
         "-c",
-        "test -s std/parser_stream_fuzz_guard.gs"
+        "test -s tests/std/parser_stream_fuzz_guard.gs"
       ],
-      "source": "std/parser_stream_fuzz_guard.gs",
+      "source": "tests/std/parser_stream_fuzz_guard.gs",
       "tool": "gs-seed",
       "inputs": [
-        "std/parser_stream_fuzz_guard.gs"
+        "tests/std/parser_stream_fuzz_guard.gs"
       ],
       "depends_on": [],
       "expected": {
@@ -6162,12 +6162,12 @@
       "command": [
         "sh",
         "-c",
-        "test -s std/ipc_error_boundary_guard.gs"
+        "test -s tests/std/ipc_error_boundary_guard.gs"
       ],
-      "source": "std/ipc_error_boundary_guard.gs",
+      "source": "tests/std/ipc_error_boundary_guard.gs",
       "tool": "gs-seed",
       "inputs": [
-        "std/ipc_error_boundary_guard.gs"
+        "tests/std/ipc_error_boundary_guard.gs"
       ],
       "depends_on": [],
       "expected": {
@@ -6187,12 +6187,12 @@
       "command": [
         "sh",
         "-c",
-        "test -s std/cli_stdio_path_guard.gs"
+        "test -s tests/std/cli_stdio_path_guard.gs"
       ],
-      "source": "std/cli_stdio_path_guard.gs",
+      "source": "tests/std/cli_stdio_path_guard.gs",
       "tool": "gs-seed",
       "inputs": [
-        "std/cli_stdio_path_guard.gs"
+        "tests/std/cli_stdio_path_guard.gs"
       ],
       "depends_on": [],
       "expected": {
@@ -6249,7 +6249,7 @@
       "command": [
         "sh",
         "-c",
-        "test -s tests/std/unified_security_acceptance_gate.gs && test -s std/arena_frame_bounds_guard.gs && test -s std/parser_stream_fuzz_guard.gs && test -s std/ipc_error_boundary_guard.gs && test -s std/cli_stdio_path_guard.gs"
+        "test -s tests/std/unified_security_acceptance_gate.gs && test -s tests/std/arena_frame_bounds_guard.gs && test -s tests/std/parser_stream_fuzz_guard.gs && test -s tests/std/ipc_error_boundary_guard.gs && test -s tests/std/cli_stdio_path_guard.gs"
       ],
       "source": "tests/std/unified_security_acceptance_gate.gs",
       "tool": "gs-seed",
@@ -6274,12 +6274,12 @@
       "command": [
         "sh",
         "-c",
-        "test -s std/secret_redaction_deadline_guard.gs && test -s tests/std/unified_security_acceptance_gate.gs"
+        "test -s tests/std/secret_redaction_deadline_guard.gs && test -s tests/std/unified_security_acceptance_gate.gs"
       ],
-      "source": "std/secret_redaction_deadline_guard.gs",
+      "source": "tests/std/secret_redaction_deadline_guard.gs",
       "tool": "gs-seed",
       "inputs": [
-        "std/secret_redaction_deadline_guard.gs"
+        "tests/std/secret_redaction_deadline_guard.gs"
       ],
       "depends_on": [],
       "expected": {
@@ -6325,12 +6325,12 @@
       "command": [
         "sh",
         "-c",
-        "test -s std/path_toctou_overflow_guard.gs && test -s tests/std/unified_security_acceptance_gate.gs"
+        "test -s tests/std/path_toctou_overflow_guard.gs && test -s tests/std/unified_security_acceptance_gate.gs"
       ],
-      "source": "std/path_toctou_overflow_guard.gs",
+      "source": "tests/std/path_toctou_overflow_guard.gs",
       "tool": "gs-seed",
       "inputs": [
-        "std/path_toctou_overflow_guard.gs"
+        "tests/std/path_toctou_overflow_guard.gs"
       ],
       "depends_on": [],
       "expected": {
@@ -6428,9 +6428,9 @@
     },
     {
       "id": "bootstrap-abi-6arg-guard",
-      "source": "std/bootstrap_abi_6arg_guard.gs",
+      "source": "tests/std/bootstrap_abi_6arg_guard.gs",
       "inputs": [
-        "std/bootstrap_abi_6arg_guard.gs"
+        "tests/std/bootstrap_abi_6arg_guard.gs"
       ],
       "depends_on": [],
       "expected": {
@@ -6444,7 +6444,7 @@
       "command": [
         "sh",
         "-c",
-        "gs-code native-linux std/bootstrap_abi_6arg_guard.gs entry /tmp/gs_cat_ab.elf"
+        "gs-code native-linux tests/std/bootstrap_abi_6arg_guard.gs entry /tmp/gs_cat_ab.elf"
       ],
       "status": "active",
       "tool": "bootstrap/gs-seed.x86_64.elf",
@@ -6637,12 +6637,12 @@
       "command": [
         "sh",
         "-c",
-        "test -s std/alloc_stack_env_guard.gs && test -s tests/std/unified_security_acceptance_gate.gs"
+        "test -s tests/std/alloc_stack_env_guard.gs && test -s tests/std/unified_security_acceptance_gate.gs"
       ],
-      "source": "std/alloc_stack_env_guard.gs",
+      "source": "tests/std/alloc_stack_env_guard.gs",
       "tool": "gs-seed",
       "inputs": [
-        "std/alloc_stack_env_guard.gs"
+        "tests/std/alloc_stack_env_guard.gs"
       ],
       "depends_on": [],
       "expected": {
@@ -6662,12 +6662,12 @@
       "command": [
         "sh",
         "-c",
-        "test -s std/replay_nonce_frame_guard.gs && test -s tests/std/unified_security_acceptance_gate.gs"
+        "test -s tests/std/replay_nonce_frame_guard.gs && test -s tests/std/unified_security_acceptance_gate.gs"
       ],
-      "source": "std/replay_nonce_frame_guard.gs",
+      "source": "tests/std/replay_nonce_frame_guard.gs",
       "tool": "gs-seed",
       "inputs": [
-        "std/replay_nonce_frame_guard.gs"
+        "tests/std/replay_nonce_frame_guard.gs"
       ],
       "depends_on": [],
       "expected": {
@@ -6687,12 +6687,12 @@
       "command": [
         "sh",
         "-c",
-        "test -s std/syscall_umask_tempfile_guard.gs && test -s tests/std/unified_security_acceptance_gate.gs"
+        "test -s tests/std/syscall_umask_tempfile_guard.gs && test -s tests/std/unified_security_acceptance_gate.gs"
       ],
-      "source": "std/syscall_umask_tempfile_guard.gs",
+      "source": "tests/std/syscall_umask_tempfile_guard.gs",
       "tool": "gs-seed",
       "inputs": [
-        "std/syscall_umask_tempfile_guard.gs"
+        "tests/std/syscall_umask_tempfile_guard.gs"
       ],
       "depends_on": [],
       "expected": {
@@ -6712,7 +6712,7 @@
       "command": [
         "sh",
         "-c",
-        "test -s tests/std/consttime_mac_security_suite_gate.gs && test -s std/arena_frame_bounds_guard.gs && test -s std/parser_stream_fuzz_guard.gs && test -s std/ipc_error_boundary_guard.gs && test -s std/cli_stdio_path_guard.gs && test -s tests/std/unified_security_acceptance_gate.gs && test -s std/secret_redaction_deadline_guard.gs && test -s std/path_toctou_overflow_guard.gs && test -s std/alloc_stack_env_guard.gs && test -s std/replay_nonce_frame_guard.gs && test -s std/syscall_umask_tempfile_guard.gs"
+        "test -s tests/std/consttime_mac_security_suite_gate.gs && test -s tests/std/arena_frame_bounds_guard.gs && test -s tests/std/parser_stream_fuzz_guard.gs && test -s tests/std/ipc_error_boundary_guard.gs && test -s tests/std/cli_stdio_path_guard.gs && test -s tests/std/unified_security_acceptance_gate.gs && test -s tests/std/secret_redaction_deadline_guard.gs && test -s tests/std/path_toctou_overflow_guard.gs && test -s tests/std/alloc_stack_env_guard.gs && test -s tests/std/replay_nonce_frame_guard.gs && test -s tests/std/syscall_umask_tempfile_guard.gs"
       ],
       "source": "tests/std/consttime_mac_security_suite_gate.gs",
       "tool": "gs-seed",

@@ -57,7 +57,7 @@ fn ex_selftest(seed:int) -> int =
 
 fn main(x:int) -> int = ex_selftest(x);
 ```
-> Note: Only keep `(_tok & 0)` chains where strictly required to prevent DCE from dropping side-effectful syscall/buffer calls (as documented in `std/kit_selftest.gs`); pure arithmetic expressions do not need them.
+> Note: Only keep `(_tok & 0)` chains where strictly required to prevent DCE from dropping side-effectful syscall/buffer calls (as documented in `tests/std/kit_selftest.gs`); pure arithmetic expressions do not need them.
 
 ## 6. Compiler & Runtime Notes (Verified Reality)
 - Current self-hosted driver: `selfhost-pure-gs/bin/gs_driver_p3.elf` (supports `--det-compile`, `--check-elf64`, `--list-deps`, `--doctor`, `build|run|test|query|patch|dedup`).

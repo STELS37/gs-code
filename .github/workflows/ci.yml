@@ -64,7 +64,7 @@ jobs:
       - name: Phase 3 Compute Plane E2E (GCRA + GSSR0001 + CAS-delta, zero-libc)
         run: |
           mkdir -p .gs-cache/cas
-          ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_plane_e2e.gs .gs-cache/cas/compute_plane_e2e.elf --cli --regions 0 --scalars 0
+          ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/compute_plane_e2e.gs .gs-cache/cas/compute_plane_e2e.elf --cli --regions 0 --scalars 0
           env -i PATH="" .gs-cache/cas/compute_plane_e2e.elf
       - name: Phase 3 Compute Plane priority queue & burst gate (zero-libc)
         run: |
@@ -74,37 +74,37 @@ jobs:
       - name: Phase 3 networked compute-worker daemon E2E (TCP + GCRA + GSSR0001 + WAL, zero-libc)
         run: |
           mkdir -p .gs-cache/cas
-          ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_worker_daemon_e2e.gs .gs-cache/cas/compute_worker_daemon_e2e.elf --cli --regions 0 --scalars 0
+          ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/compute_worker_daemon_e2e.gs .gs-cache/cas/compute_worker_daemon_e2e.elf --cli --regions 0 --scalars 0
           env -i PATH="" .gs-cache/cas/compute_worker_daemon_e2e.elf
       - name: Phase 3 multi-worker pool & Merkle receipt handoff E2E (zero-libc)
         run: |
           mkdir -p .gs-cache/cas
-          ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_pool_merkle_e2e.gs .gs-cache/cas/compute_pool_merkle_e2e.elf --cli --regions 0 --scalars 0
+          ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/compute_pool_merkle_e2e.gs .gs-cache/cas/compute_pool_merkle_e2e.elf --cli --regions 0 --scalars 0
           env -i PATH="" .gs-cache/cas/compute_pool_merkle_e2e.elf
       - name: Verify Phase 3 multi-process worker pool (drain/restart + key rotation)
         run: |
           mkdir -p .gs-cache/cas
-          ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_pool_multiproc_e2e.gs .gs-cache/cas/compute_pool_multiproc_e2e.elf --cli --regions 0 --scalars 0
+          ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/compute_pool_multiproc_e2e.gs .gs-cache/cas/compute_pool_multiproc_e2e.elf --cli --regions 0 --scalars 0
           env -i PATH="" .gs-cache/cas/compute_pool_multiproc_e2e.elf
       - name: Verify Phase 3 worker pool crash recovery (SIGKILL + lease reassign + idempotency)
         run: |
           mkdir -p .gs-cache/cas
-          ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_pool_crash_recovery_e2e.gs .gs-cache/cas/compute_pool_crash_recovery_e2e.elf --cli --regions 0 --scalars 0
+          ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/compute_pool_crash_recovery_e2e.gs .gs-cache/cas/compute_pool_crash_recovery_e2e.elf --cli --regions 0 --scalars 0
           env -i PATH="" .gs-cache/cas/compute_pool_crash_recovery_e2e.elf
       - name: Verify Phase 3 cascading multi-worker failure & coordinator WAL recovery
         run: |
           mkdir -p .gs-cache/cas
-          ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_pool_cascade_wal_e2e.gs .gs-cache/cas/compute_pool_cascade_wal_e2e.elf --cli --regions 0 --scalars 0
+          ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/compute_pool_cascade_wal_e2e.gs .gs-cache/cas/compute_pool_cascade_wal_e2e.elf --cli --regions 0 --scalars 0
           env -i PATH="" .gs-cache/cas/compute_pool_cascade_wal_e2e.elf
       - name: Verify Phase 3 streaming WAL compaction, partial-disk recovery & key rotation
         run: |
           mkdir -p .gs-cache/cas
-          ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_pool_wal_compact_e2e.gs .gs-cache/cas/compute_pool_wal_compact_e2e.elf --cli --regions 0 --scalars 0
+          ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/compute_pool_wal_compact_e2e.gs .gs-cache/cas/compute_pool_wal_compact_e2e.elf --cli --regions 0 --scalars 0
           env -i PATH="" .gs-cache/cas/compute_pool_wal_compact_e2e.elf
       - name: Verify Phase 3/4 live CPK1 WAL replication & leader failover
         run: |
           mkdir -p .gs-cache/cas
-          ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_pool_cpk1_repl_e2e.gs .gs-cache/cas/compute_pool_cpk1_repl_e2e.elf --cli --regions 0 --scalars 0
+          ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/compute_pool_cpk1_repl_e2e.gs .gs-cache/cas/compute_pool_cpk1_repl_e2e.elf --cli --regions 0 --scalars 0
           env -i PATH="" .gs-cache/cas/compute_pool_cpk1_repl_e2e.elf
       - name: Cross-host CPK1 wire replication & cold-restart auto-catchup (pure-GS)
         run: |
