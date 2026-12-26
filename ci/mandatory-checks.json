@@ -942,10 +942,13 @@
     {
       "id": "test-phase5-target-abi",
       "category": "phase5-multiarch-arena",
-      "source": "scripts/test-phase5-target-abi.py",
-      "tool": "python3",
+      "source": "integration/phase5-target-abi-gate/phase5_target_abi_gate.gs",
+      "tool": "sh",
       "inputs": [
-        "scripts/test-phase5-target-abi.py"
+        "integration/phase5-target-abi-gate/phase5_target_abi_gate.gs",
+        "scripts/gs-selfhost-compile.sh",
+        "std/target_abi.gs",
+        "std/target_header.gs"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -968,15 +971,28 @@
         "python3",
         "scripts/test-phase5-target-abi.py"
       ],
-      "status": "active"
+      "status": "active",
+      "dependencies": [
+        "sh"
+      ],
+      "cmd": [
+        "sh",
+        "-c",
+        "OUT=/tmp/p5abi_$.elf; trap 'rm -f \"$OUT\"' EXIT; ./scripts/gs-selfhost-compile.sh integration/phase5-target-abi-gate/phase5_target_abi_gate.gs \"$OUT\" --ordinal -1 --regions 0 --scalars 0 --scalar-result && env -i \"$OUT\" >/dev/null"
+      ],
+      "expected_result": "exit 0 (compiles pure-GS gate to /tmp, env -i rc=0 val=0: ELF/WASM magic, e_machine, header size, align_up layout)",
+      "real_failure_mode": "returns 931 (magic), 932 (arch e_machine), 933 (header size), or 934 (align/layout)"
     },
     {
       "id": "test-phase5-target-header",
       "category": "phase5-multiarch-arena",
-      "source": "scripts/test-phase5-target-abi.py",
-      "tool": "python3",
+      "source": "integration/phase5-target-abi-gate/phase5_target_abi_gate.gs",
+      "tool": "sh",
       "inputs": [
-        "scripts/test-phase5-target-abi.py"
+        "integration/phase5-target-abi-gate/phase5_target_abi_gate.gs",
+        "scripts/gs-selfhost-compile.sh",
+        "std/target_abi.gs",
+        "std/target_header.gs"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -998,15 +1014,28 @@
         "python3",
         "scripts/test-phase5-target-header.py"
       ],
-      "status": "active"
+      "status": "active",
+      "dependencies": [
+        "sh"
+      ],
+      "cmd": [
+        "sh",
+        "-c",
+        "OUT=/tmp/p5abi_$.elf; trap 'rm -f \"$OUT\"' EXIT; ./scripts/gs-selfhost-compile.sh integration/phase5-target-abi-gate/phase5_target_abi_gate.gs \"$OUT\" --ordinal -1 --regions 0 --scalars 0 --scalar-result && env -i \"$OUT\" >/dev/null"
+      ],
+      "expected_result": "exit 0 (compiles pure-GS gate to /tmp, env -i rc=0 val=0: ELF/WASM magic, e_machine, header size, align_up layout)",
+      "real_failure_mode": "returns 931 (magic), 932 (arch e_machine), 933 (header size), or 934 (align/layout)"
     },
     {
       "id": "test-phase5-target-layout",
       "category": "phase5-multiarch-arena",
-      "source": "scripts/test-phase5-target-abi.py",
-      "tool": "python3",
+      "source": "integration/phase5-target-abi-gate/phase5_target_abi_gate.gs",
+      "tool": "sh",
       "inputs": [
-        "scripts/test-phase5-target-abi.py"
+        "integration/phase5-target-abi-gate/phase5_target_abi_gate.gs",
+        "scripts/gs-selfhost-compile.sh",
+        "std/target_abi.gs",
+        "std/target_header.gs"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1028,7 +1057,17 @@
         "python3",
         "scripts/test-phase5-target-layout.py"
       ],
-      "status": "active"
+      "status": "active",
+      "dependencies": [
+        "sh"
+      ],
+      "cmd": [
+        "sh",
+        "-c",
+        "OUT=/tmp/p5abi_$.elf; trap 'rm -f \"$OUT\"' EXIT; ./scripts/gs-selfhost-compile.sh integration/phase5-target-abi-gate/phase5_target_abi_gate.gs \"$OUT\" --ordinal -1 --regions 0 --scalars 0 --scalar-result && env -i \"$OUT\" >/dev/null"
+      ],
+      "expected_result": "exit 0 (compiles pure-GS gate to /tmp, env -i rc=0 val=0: ELF/WASM magic, e_machine, header size, align_up layout)",
+      "real_failure_mode": "returns 931 (magic), 932 (arch e_machine), 933 (header size), or 934 (align/layout)"
     },
     {
       "id": "gs-target-emit-selftest",
@@ -1693,10 +1732,12 @@
     },
     {
       "id": "test-frame-abi-signed-i64-proto",
-      "source": "scripts/test-frame-abi-signed-i64-proto.py",
-      "tool": "python3",
+      "source": "integration/frame-abi-domain-gate/frame_abi_domain_gate.gs",
+      "tool": "sh",
       "inputs": [
-        "scripts/test-frame-abi-signed-i64-proto.py"
+        "integration/frame-abi-domain-gate/frame_abi_domain_gate.gs",
+        "scripts/gs-selfhost-compile.sh",
+        "ci/platform-capabilities.json"
       ],
       "depends_on": [],
       "expected": {
@@ -1715,7 +1756,17 @@
         "python3",
         "scripts/test-frame-abi-signed-i64-proto.py"
       ],
-      "status": "active"
+      "status": "active",
+      "dependencies": [
+        "sh"
+      ],
+      "cmd": [
+        "sh",
+        "-c",
+        "OUT=/tmp/fdom_$.elf; trap 'rm -f \"$OUT\"' EXIT; ./scripts/gs-selfhost-compile.sh integration/frame-abi-domain-gate/frame_abi_domain_gate.gs \"$OUT\" --ordinal -1 --regions 0 --scalars 0 --scalar-result && env -i \"$OUT\" >/dev/null"
+      ],
+      "expected_result": "exit 0 (compiles pure-GS gate to /tmp, env -i rc=0 val=0: Frame-ABI v1 u32 domain, games & db contexts, min_contexts>=2)",
+      "real_failure_mode": "returns 941 (u32 guard), 942 (games ctx), 943 (db ctx), or 944 (min_contexts)"
     },
     {
       "id": "phase24_http_kv_gate",
