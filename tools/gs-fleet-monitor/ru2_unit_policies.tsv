@@ -6,3 +6,9 @@ gs-chat-proxy.service	-	strict	read-only	256M	65536	no
 mcp-cloudflared-ha-canary.service	-	strict	yes	256M	65536	no
 mcp-webagents-canonical-auth-watch.service	-	strict	yes	256M	65536	no
 mcp-webagents-edge-connector-watch.service	-	strict	yes	256M	65536	no
+mcp-webagents-edge-origin.service	-	strict	yes	256M	65536	no
+mcp-webagents-peer-tunnel@de2.service	-	strict	read-only	128M	65536	no
+mcp-webagents-peer-tunnel@de3.service	-	strict	read-only	128M	65536	no
+mcp-webagents-peer-tunnel@ru1.service	-	strict	read-only	128M	65536	no
+mcp-webagents-peer-tunnel@service-server-ops-meshcentral.service	-	strict	read-only	128M	65536	no
+myvpn-gs-status-httpd.service	-	strict	yes	128M	65536	no
