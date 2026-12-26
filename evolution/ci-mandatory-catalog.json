@@ -4682,6 +4682,53 @@
       "verified_at": "2026-12-26T14:44:46Z",
       "command": "test -s std/unified_security_acceptance_gate.gs && test -s std/arena_frame_bounds_guard.gs && test -s std/parser_stream_fuzz_guard.gs && test -s std/ipc_error_boundary_guard.gs && test -s std/cli_stdio_path_guard.gs",
       "run": "test -s std/unified_security_acceptance_gate.gs && test -s std/arena_frame_bounds_guard.gs && test -s std/parser_stream_fuzz_guard.gs && test -s std/ipc_error_boundary_guard.gs && test -s std/cli_stdio_path_guard.gs"
+    },
+    {
+      "id": "riscv64-branch-loop-elf",
+      "source": "src/selfhost/riscv64-branch-loop-elf.gs",
+      "inputs": [
+        "src/selfhost/riscv64-branch-loop-elf.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "Pure-GS zero-libc RV64I multi-function branch+loop emitter (RBL_DET=2/2, QEMU_BRANCH_LOOP_PARITY=7/7, e_machine=243, 200B)."
+      },
+      "real_failures": [],
+      "verified_at": "2026-12-26T14:45:32Z",
+      "max_age_days": 30,
+      "mandatory": true,
+      "command": "D=$(mktemp -d /tmp/gs_rbl.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux src/selfhost/riscv64-branch-loop-elf.gs rbl_emit_entry \"$D/r1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux src/selfhost/riscv64-branch-loop-elf.gs rbl_emit_entry \"$D/r2.elf\" >/dev/null && cmp -s \"$D/r1.elf\" \"$D/r2.elf\"",
+      "status": "green",
+      "tool": "gs-code",
+      "legacy_obligations": [],
+      "category": "multiarch",
+      "run": "D=$(mktemp -d /tmp/gs_rbl.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux src/selfhost/riscv64-branch-loop-elf.gs rbl_emit_entry \"$D/r1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux src/selfhost/riscv64-branch-loop-elf.gs rbl_emit_entry \"$D/r2.elf\" >/dev/null && cmp -s \"$D/r1.elf\" \"$D/r2.elf\""
+    },
+    {
+      "id": "multiarch-struct-align-gate",
+      "source": "integration/multiarch-matrix-gate/multiarch_struct_align_gate.gs",
+      "inputs": [
+        "integration/multiarch-matrix-gate/multiarch_struct_align_gate.gs",
+        "src/selfhost/riscv64-branch-loop-elf.gs"
+      ],
+      "depends_on": [
+        "riscv64-branch-loop-elf"
+      ],
+      "expected": {
+        "exit_code": 0,
+        "description": "Pure-GS zero-libc multi-arch ELF64 header/phdr/alignment verifier (SA_DET=2/2, SA_NEG=11/11, ZERO_LIBC=1, FD_DELTA=0)."
+      },
+      "real_failures": [],
+      "verified_at": "2026-12-26T14:45:32Z",
+      "max_age_days": 30,
+      "mandatory": true,
+      "command": "D=$(mktemp -d /tmp/gs_sag.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_struct_align_gate.gs ma_struct_entry \"$D/s1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_struct_align_gate.gs ma_struct_entry \"$D/s2.elf\" >/dev/null && cmp -s \"$D/s1.elf\" \"$D/s2.elf\"",
+      "status": "green",
+      "tool": "gs-code",
+      "legacy_obligations": [],
+      "category": "multiarch",
+      "run": "D=$(mktemp -d /tmp/gs_sag.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_struct_align_gate.gs ma_struct_entry \"$D/s1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_struct_align_gate.gs ma_struct_entry \"$D/s2.elf\" >/dev/null && cmp -s \"$D/s1.elf\" \"$D/s2.elf\""
     }
   ]
 }
