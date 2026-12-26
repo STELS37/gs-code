@@ -1966,6 +1966,166 @@ fn c208(s:ints) -> ints =
   v6_snap_done(kv_snap_unpin(s, 8), 208, 9, 0, 0);
 
 // ---------------------------------------------------------------------------
+// MP-KV9: Universal WAL Snapshot/Replay for Servers & Games (209..228)
+// Scratch: s[7500..7919]
+// ---------------------------------------------------------------------------
+
+// Group A: Snapshot Version-Tag Check & Fail-Closed Migration Guard (209..215)
+fn v9_mig_done(a:ints, id:int, ok_zero:int, exp_active:int) -> ints =
+  let err = he_rd(a, 4920) in
+  let ok = (ok_zero != 0 ? (err == 0) : (err != 0)) && he_rd(a, 4364) == exp_active ? 1 : 0 in
+  rec(a, id, ok);
+
+// 209: Store valid server/game save snapshot rev=10 (slot 0, 8B: "GS01"+100,200,0,0), active=10
+fn c209(s:ints) -> ints =
+  let s0 = p4(p4(s, 7520, 71, 83, 48, 49), 7524, 100, 200, 0, 0) in
+  let s1 = kv_snap_store_slot(kv_snap_init(s0), 0, 10, 7520, 8) in
+  v6_snap_done(kv_snap_set_active(s1, 10), 209, 10, 0, 0);
+
+// 210: Prepare candidate rev=11 (valid payload "GS02"+120,250,1,0 at 7530, bad-ver copy "GS09" at 7540)
+// Set manifest to valid rev=11 CRC/FNV/len=8, attempt migrate with bad-ver snapshot -> fail-closed, active=10
+fn c210_after_mig(a:ints) -> ints =
+  v9_mig_done(a, 210, 0, 10);
+fn c210_after_hash(s:ints) -> ints =
+  let s1 = kv_mig_set_manifest(s, 8, he_rd(s, 7550), he_rd(s, 7551), he_rd(s, 7552), he_rd(s, 7553)) in
+  c210_after_mig(kv_migrate_activate(s1, 1, 11, 7540, 8));
+fn c210(s:ints) -> ints =
+  let s0 = p4(p4(s, 7530, 71, 83, 48, 50), 7534, 120, 250, 1, 0) in
+  let s1 = p4(p4(s0, 7540, 71, 83, 48, 57), 7544, 120, 250, 1, 0) in
+  let s2 = wal_crc32c(s1, 7530, 8, 7550, 7551) in
+  c210_after_hash(wal_fnv1a(s2, 7530, 8, 7552, 7553));
+
+// 211: Live state after rejected incompatible migration is completely uncorrupted (rev=10 "GS01"+100,200)
+fn c211_done(a:ints) -> ints =
+  rec(a, 211, (he_rd(a, 4364) == 10 && he_rb(a, 7560) == 71 && he_rb(a, 7563) == 49 &&
+               he_rb(a, 7564) == 100 && he_rb(a, 7565) == 200) ? 1 : 0);
+fn c211(s:ints) -> ints =
+  c211_done(kv_snap_read_active(s, 7560));
+
+// 212: Game-state save with wrong length (cand_len=6 != exp_len=8) -> rejected, active=10
+fn c212(s:ints) -> ints =
+  v9_mig_done(kv_migrate_activate(s, 1, 11, 7530, 6), 212, 0, 10);
+
+// 213: Game-state save with 1-bit payload corruption (wrong CRC) -> rejected, active=10
+fn c213_restore(a:ints, old_b:int) -> ints =
+  he_wr(v9_mig_done(a, 213, 0, 10), 7534, old_b);
+fn c213(s:ints) -> ints =
+  let old_b = he_rb(s, 7534) in
+  c213_restore(kv_migrate_activate(he_wr(s, 7534, old_b ^ 1), 1, 11, 7530, 8), old_b);
+
+// 214: Valid compatible migration rev=10 -> rev=11 (matching manifest) -> active=11, err=0
+fn c214(s:ints) -> ints =
+  v9_mig_done(kv_migrate_activate(s, 1, 11, 7530, 8), 214, 1, 11);
+
+// 215: Read back active migrated save rev=11 -> exact "GS02"+120,250,1,0
+fn c215_done(a:ints) -> ints =
+  rec(a, 215, (he_rd(a, 4364) == 11 && he_rb(a, 7570) == 71 && he_rb(a, 7573) == 50 &&
+               he_rb(a, 7574) == 120 && he_rb(a, 7575) == 250 && he_rb(a, 7576) == 1) ? 1 : 0);
+fn c215(s:ints) -> ints =
+  c215_done(kv_snap_read_active(s, 7570));
+
+// Group B: Monotonic Sequence Replay Gap Detection & Idempotency (216..222)
+// Returns code in s[7890]: 1=applied, 2=duplicate-noop, -1=gap-rejected; next_seq in s[7891]
+fn v9_replay_step(s:ints, incoming_seq:int) -> ints =
+  let exp_seq = he_rd(s, 7891) in
+  let code = incoming_seq == exp_seq ? 1 : (incoming_seq < exp_seq ? 2 : -1) in
+  let nxt = incoming_seq == exp_seq ? exp_seq + 1 : exp_seq in
+  he_wr(he_wr(s, 7890, code), 7891, nxt);
+
+fn v9_replay_chk(a:ints, id:int, exp_code:int, exp_next:int) -> ints =
+  rec(a, id, (he_rd(a, 7890) == exp_code && he_rd(a, 7891) == exp_next) ? 1 : 0);
+
+// 216: Append 3 monotonic game/KV WAL records (ep=10, seq=1..3) & scan -> ok=1, err=0, cnt=3
+fn c216(s:ints) -> ints =
+  let s0 = p4(s, 7600, 103, 49, 118, 49) in
+  let s1 = wal_append_record(s0, 7604, 160, 1, 10, 1, 7600, 2, 7602, 2) in
+  let p1 = 7604 + he_rd(s1, 1133) in
+  let s2 = wal_append_record(s1, p1, 160 - (p1 - 7604), 1, 10, 2, 7600, 2, 7602, 2) in
+  let p2 = p1 + he_rd(s2, 1133) in
+  let s3 = wal_append_record(s2, p2, 160 - (p2 - 7604), 1, 10, 3, 7600, 2, 7602, 2) in
+  let tot = (p2 + he_rd(s3, 1133)) - 7604 in
+  let s4 = he_wr(s3, 7891, 1) in
+  wal_chk_scan(wal_recover_scan(s4, 7604, tot, 8), 216, 1, 0, 3, tot, 0);
+
+// 217: Replay seq=1 on exp=1 -> applied (code=1, next=2)
+fn c217(s:ints) -> ints = v9_replay_chk(v9_replay_step(s, 1), 217, 1, 2);
+
+// 218: Replay seq=2 on exp=2 -> applied (code=1, next=3)
+fn c218(s:ints) -> ints = v9_replay_chk(v9_replay_step(s, 2), 218, 1, 3);
+
+// 219: Duplicate replay seq=1 on exp=3 -> idempotent noop (code=2, next=3)
+fn c219(s:ints) -> ints = v9_replay_chk(v9_replay_step(s, 1), 219, 2, 3);
+
+// 220: Duplicate replay seq=2 on exp=3 -> idempotent noop (code=2, next=3)
+fn c220(s:ints) -> ints = v9_replay_chk(v9_replay_step(s, 2), 220, 2, 3);
+
+// 221: Gap replay seq=5 on exp=3 (missing seq=3,4) -> fail-closed rejected (code=-1, next=3)
+fn c221(s:ints) -> ints = v9_replay_chk(v9_replay_step(s, 5), 221, -1, 3);
+
+// 222: WAL idempotent PUT req_id=3001 replayed 3x -> wal=1, dupc=2, seq=1, rev=11
+fn c222(s:ints) -> ints =
+  let s0 = kv_idemp_set_kv(kv_idemp_init(s, 200), 7600, 2, 7602, 2) in
+  let s1 = kv_idemp_put(kv_idemp_put(s0, 7604, 3001, 10, 11), 7604, 3001, 10, 11) in
+  v7_idemp_chk(kv_idemp_put(s1, 7604, 3001, 10, 11), 222, 3001, 1, 2, 11);
+
+// Group C: HTTP/1.1 Connection close/keep-alive Reset & CL/TE Conflict 400 (223..228)
+fn v9_h1_ka_chk(a:ints, id:int, exp_ok:int, exp_ka:int) -> ints =
+  rec(a, id, (he_rd(a, 1024) == exp_ok && he_rd(a, 1034) == exp_ka) ? 1 : 0);
+
+// 223: GET / HTTP/1.1 with Connection: close -> ok=1, keepalive=0
+fn c223(s:ints) -> ints =
+  let s1 = p4(p4(p4(s, 7700, 71, 69, 84, 32), 7704, 47, 32, 72, 84), 7708, 84, 80, 47, 49) in
+  let s2 = p4(p4(p4(s1, 7712, 46, 49, 13, 10), 7716, 67, 111, 110, 110), 7720, 101, 99, 116, 105) in
+  let s3 = p4(p4(p4(s2, 7724, 111, 110, 58, 32), 7728, 99, 108, 111, 115), 7732, 101, 13, 10, 13) in
+  v9_h1_ka_chk(http1_parse(he_wr(s3, 7736, 10), 7700, 37), 223, 1, 0);
+
+// 224: GET / HTTP/1.1 with Connection: keep-alive after close -> state resets to ok=1, ka=1
+fn c224(s:ints) -> ints =
+  let s1 = p4(p4(p4(s, 7700, 71, 69, 84, 32), 7704, 47, 32, 72, 84), 7708, 84, 80, 47, 49) in
+  let s2 = p4(p4(p4(s1, 7712, 46, 49, 13, 10), 7716, 67, 111, 110, 110), 7720, 101, 99, 116, 105) in
+  let s3 = p4(p4(p4(s2, 7724, 111, 110, 58, 32), 7728, 107, 101, 101, 112), 7732, 45, 97, 108, 105) in
+  let s4 = p4(p4(s3, 7736, 118, 101, 13, 10), 7740, 13, 10, 0, 0) in
+  v9_h1_ka_chk(http1_parse(s4, 7700, 42), 224, 1, 1);
+
+// 225: GET / HTTP/1.1 with Connection: close after keep-alive -> ok=1, ka=0
+fn c225(s:ints) -> ints =
+  let s1 = p4(p4(p4(s, 7700, 71, 69, 84, 32), 7704, 47, 32, 72, 84), 7708, 84, 80, 47, 49) in
+  let s2 = p4(p4(p4(s1, 7712, 46, 49, 13, 10), 7716, 67, 111, 110, 110), 7720, 101, 99, 116, 105) in
+  let s3 = p4(p4(p4(s2, 7724, 111, 110, 58, 32), 7728, 99, 108, 111, 115), 7732, 101, 13, 10, 13) in
+  v9_h1_ka_chk(http1_parse(he_wr(s3, 7736, 10), 7700, 37), 225, 1, 0);
+
+// 226: POST / HTTP/1.1 CL: 4 + TE: chunked -> framing conflict err=-3 (HTTP 400)
+fn c226(s:ints) -> ints =
+  let s1 = p4(p4(p4(s, 7700, 80, 79, 83, 84), 7704, 32, 47, 32, 72), 7708, 84, 84, 80, 47) in
+  let s2 = p4(p4(p4(s1, 7712, 49, 46, 49, 13), 7716, 10, 67, 111, 110), 7720, 116, 101, 110, 116) in
+  let s3 = p4(p4(p4(s2, 7724, 45, 76, 101, 110), 7728, 103, 116, 104, 58), 7732, 32, 52, 13, 10) in
+  let s4 = p4(p4(p4(s3, 7736, 84, 114, 97, 110), 7740, 115, 102, 101, 114), 7744, 45, 69, 110, 99) in
+  let s5 = p4(p4(p4(s4, 7748, 111, 100, 105, 110), 7752, 103, 58, 32, 99), 7756, 104, 117, 110, 107) in
+  let s6 = p4(p4(s5, 7760, 101, 100, 13, 10), 7764, 13, 10, 0, 0) in
+  v7_h1_err(http1_parse(s6, 7700, 66), 226, 0, -3);
+
+// 227: POST / HTTP/1.1 TE: chunked + CL: 4 (reversed order) -> framing conflict err=-3 (HTTP 400)
+fn c227(s:ints) -> ints =
+  let s1 = p4(p4(p4(s, 7700, 80, 79, 83, 84), 7704, 32, 47, 32, 72), 7708, 84, 84, 80, 47) in
+  let s2 = p4(p4(p4(s1, 7712, 49, 46, 49, 13), 7716, 10, 84, 114, 97), 7720, 110, 115, 102, 101) in
+  let s3 = p4(p4(p4(s2, 7724, 114, 45, 69, 110), 7728, 99, 111, 100, 105), 7732, 110, 103, 58, 32) in
+  let s4 = p4(p4(p4(s3, 7736, 99, 104, 117, 110), 7740, 107, 101, 100, 13), 7744, 10, 67, 111, 110) in
+  let s5 = p4(p4(p4(s4, 7748, 116, 101, 110, 116), 7752, 45, 76, 101, 110), 7756, 103, 116, 104, 58) in
+  let s6 = p4(p4(s5, 7760, 32, 52, 13, 10), 7764, 13, 10, 0, 0) in
+  v7_h1_err(http1_parse(s6, 7700, 66), 227, 0, -3);
+
+// 228: Clean POST / HTTP/1.1 CL: 4 + Connection: keep-alive after conflict -> ok=1, ka=1, cl=4
+fn c228_done(a:ints) -> ints =
+  rec(a, 228, (he_rd(a, 1024) == 1 && he_rd(a, 1025) == 0 && he_rd(a, 1034) == 1 && he_rd(a, 1032) == 4) ? 1 : 0);
+fn c228(s:ints) -> ints =
+  let s1 = p4(p4(p4(s, 7700, 80, 79, 83, 84), 7704, 32, 47, 32, 72), 7708, 84, 84, 80, 47) in
+  let s2 = p4(p4(p4(s1, 7712, 49, 46, 49, 13), 7716, 10, 67, 111, 110), 7720, 116, 101, 110, 116) in
+  let s3 = p4(p4(p4(s2, 7724, 45, 76, 101, 110), 7728, 103, 116, 104, 58), 7732, 32, 52, 13, 10) in
+  let s4 = p4(p4(p4(s3, 7736, 67, 111, 110, 110), 7740, 101, 99, 116, 105), 7744, 111, 110, 58, 32) in
+  let s5 = p4(p4(p4(s4, 7748, 107, 101, 101, 112), 7752, 45, 97, 108, 105), 7756, 118, 101, 13, 10) in
+  c228_done(http1_parse(p4(s5, 7760, 13, 10, 0, 0), 7700, 62));
+
+// ---------------------------------------------------------------------------
 // Summary & Entry Point
 // ---------------------------------------------------------------------------
 fn sum_step(s:ints, i:int, base:int, dst:int) -> ints =
@@ -2001,19 +2161,22 @@ fn run_v7_d(s:ints) -> ints  = c188(c187(c186(c185(c184(s)))));
 fn run_v8_a(s:ints) -> ints  = c195(c194(c193(c192(c191(c190(c189(s)))))));
 fn run_v8_b(s:ints) -> ints  = c202(c201(c200(c199(c198(c197(c196(s)))))));
 fn run_v8_c(s:ints) -> ints  = c208(c207(c206(c205(c204(c203(s))))));
+fn run_v9_a(s:ints) -> ints  = c215(c214(c213(c212(c211(c210(c209(s)))))));
+fn run_v9_b(s:ints) -> ints  = c222(c221(c220(c219(c218(c217(c216(s)))))));
+fn run_v9_c(s:ints) -> ints  = c228(c227(c226(c225(c224(c223(s))))));
 
 fn finish(s:ints) -> ints =
   let s1 = iterate(sum_step, 32, he_wr(s, 1598, 0), 7944, 1598) in
-  let s2 = iterate(sum_step, 176, he_wr(s1, 1597, 0), 7976, 1597) in
+  let s2 = iterate(sum_step, 196, he_wr(s1, 1597, 0), 7976, 1597) in
   let http_ok = he_rd(s2, 1598) == 32 ? 1 : 0 in
-  let kv_ok = he_rd(s2, 1597) == 176 ? 1 : 0 in
+  let kv_ok = he_rd(s2, 1597) == 196 ? 1 : 0 in
   let passed = he_rd(s2, 1598) + he_rd(s2, 1597) in
-  let ok = (passed == 208 && http_ok == 1 && kv_ok == 1) ? 1 : 0 in
+  let ok = (passed == 228 && http_ok == 1 && kv_ok == 1) ? 1 : 0 in
   he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(s2,
-    7936, ok), 7937, passed), 7938, 208), 7940, http_ok), 7941, kv_ok), 7942, 1), 7943, 1345467463);
+    7936, ok), 7937, passed), 7938, 228), 7940, http_ok), 7941, kv_ok), 7942, 1), 7943, 1345467463);
 
 fn main(s:ints) -> ints =
-  let s0 = he_zero_range(s, 7936, 220) in
+  let s0 = he_zero_range(s, 7936, 240) in
   let s1 = run_h1_b(run_h1_a(s0)) in
   let s2 = run_h2(run_ws(s1)) in
   let s3 = run_idemp(run_wal(s2)) in
@@ -2025,4 +2188,5 @@ fn main(s:ints) -> ints =
   let s9 = run_v6_c(run_v6_b(run_v6_a(s8))) in
   let s10 = run_v7_d(run_v7_c(run_v7_b(run_v7_a(s9)))) in
   let s11 = run_v8_c(run_v8_b(run_v8_a(s10))) in
-  finish(s11);
+  let s12 = run_v9_c(run_v9_b(run_v9_a(s11))) in
+  finish(s12);
