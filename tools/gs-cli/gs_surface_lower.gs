@@ -402,11 +402,14 @@ fn parse_fsm_decl(b:int, k_end:int, le:int, fd:int) -> int =
   let s_e = scan_id(b, s_s, le) in
   let ns = scan_int(b, s_s, s_e) in
   (ns <= 0 || ns > 64) ? b_wr64(b, 24, 17) : (
-    let b1 = sq(b, wr64(b, 736, 1) + wr64(b, 744, ns) + wr64(b, 752, 0) + wr64(b, 760, n_s) + wr64(b, 768, n_e - n_s) + wr64(b, 896, 0)) in
+    let b0 = check_dup_decl(b, n_s, n_e - n_s) in
+    rd64(b0, 24) != 0 ? b0 : (
+    let b1 = sq(b0, wr64(b0, 736, 1) + wr64(b, 744, ns) + wr64(b, 752, 0) + wr64(b, 760, n_s) + wr64(b, 768, n_e - n_s) + wr64(b, 896, 0)) in
     let _0 = sys_write(fd, "effect(pure)\nfn ", 16) in
     let b2 = emit_slice(sq(b1, _0), n_s, n_e - n_s) in
     let b3 = sq(b2, sys_write(fd, "_next(st:int, ev:int) -> int =\n", 31)) in
     maybe_inline_block(b3, s_e, le, fd)
+    )
   );
 
 effect(mmap)
@@ -970,7 +973,7 @@ fn maybe_inline_block(b:int, n_e:int, le:int, fd:int) -> int =
     )
   );
 
-effect(mmap, write)
+effect(mmap, openat, write, close)
 fn parse_line(b:int, ls:int, le:int) -> int =
   let fd = rd64(b, 192) in
   let p0 = skip_ws(b, ls, le) in
@@ -981,12 +984,15 @@ fn parse_line(b:int, ls:int, le:int) -> int =
         (rd64(b, 56) == 1 || rd64(b, 64) == 1 || rd64(b, 144) == 1 || rd64(b, 736) == 1 || rd64(b, 704) == 1 || rd64(b, 656) == 1 || rd64(b, 600) == 1) ? parse_block_item(b, p0, le, fd) : (
               let k_end = scan_id(b, p0, le) in
               let klen = k_end - p0 in
+              is_kw6(b, p0, klen, 105, 109, 112, 111, 114, 116) == 1 ? parse_import_decl(b, k_end, le, fd) : (
               is_kw3(b, p0, klen, 102, 115, 109) == 1 ? parse_fsm_decl(b, k_end, le, fd) : (
               is_lookup_table(b, p0, klen) == 1 ? (
                let n_s = skip_ws(b, k_end, le) in
                let n_e = scan_id(b, n_s, le) in
-               let b1 = parse_lut_decl(b_wr64(b, 832, 0), k_end, le, fd) in
-               maybe_inline_block(b1, n_e, le, fd)
+               let b0 = check_dup_decl(b, n_s, n_e - n_s) in
+               rd64(b0, 24) != 0 ? b0 : (
+               let b1 = parse_lut_decl(b_wr64(b0, 832, 0), k_end, le, fd) in
+               maybe_inline_block(b1, n_e, le, fd))
              ) : (
               is_for_range(b, p0, klen) == 1 ? (
                 let n_s = skip_ws(b, k_end, le) in
@@ -1029,8 +1035,10 @@ fn parse_line(b:int, ls:int, le:int) -> int =
               is_result_err(b, p0, klen) == 1 ? (
                 let n_s = skip_ws(b, k_end, le) in
                 let n_e = scan_id(b, n_s, le) in
-                let b1 = sq(b, wr64(b, 656, 1) + wr64(b, 664, 0) + wr64(b, 672, 0) + wr64(b, 680, 0) + wr64(b, 688, n_s) + wr64(b, 696, n_e - n_s) + wr64(b, 832, 0)) in
-                maybe_inline_block(b1, n_e, le, fd)
+                let b0 = check_dup_decl(b, n_s, n_e - n_s) in
+                rd64(b0, 24) != 0 ? b0 : (
+                let b1 = sq(b0, wr64(b0, 656, 1) + wr64(b0, 664, 0) + wr64(b0, 672, 0) + wr64(b0, 680, 0) + wr64(b0, 688, n_s) + wr64(b0, 696, n_e - n_s) + wr64(b0, 832, 0)) in
+                maybe_inline_block(b1, n_e, le, fd))
               ) : (
               is_kw5(b, p0, klen, 109, 97, 116, 99, 104) == 1 ? (
                 let fn_s = skip_ws(b, k_end, le) in
@@ -1039,30 +1047,39 @@ fn parse_line(b:int, ls:int, le:int) -> int =
                 let en_e = scan_id(b, en_s, le) in
                 let ecnt = find_enum_count(b, en_s, en_e - en_s) in
                 ecnt <= 0 ? b_wr64(b, 24, 10) : (
-                  let b1 = sq(b, wr64(b, 600, 1) + wr64(b, 608, 0) + wr64(b, 616, en_s) + wr64(b, 624, en_e - en_s) + wr64(b, 632, ecnt) + wr64(b, 832, 0)) in
+                  let b0 = check_dup_decl(b, fn_s, fn_e - fn_s) in
+                  rd64(b0, 24) != 0 ? b0 : (
+                  let b1 = sq(b0, wr64(b0, 600, 1) + wr64(b, 608, 0) + wr64(b, 616, en_s) + wr64(b, 624, en_e - en_s) + wr64(b, 632, ecnt) + wr64(b, 832, 0)) in
                   let _0 = sys_write(fd, "effect(pure)\nfn ", 16) in
                   let b2 = emit_slice(sq(b1, _0), fn_s, fn_e - fn_s) in
                   let b3 = sq(b2, sys_write(fd, "(v:int) -> int =\n", 17)) in
                   maybe_inline_block(b3, en_e, le, fd)
+                  )
                 )
               ) : (
               is_kw6(b, p0, klen, 115, 116, 114, 117, 99, 116) == 1 ? (
                 let n_s = skip_ws(b, k_end, le) in
                 let n_e = scan_id(b, n_s, le) in
-                let b1 = sq(b, wr64(b, 56, 1) + wr64(b, 32, 0) + wr64(b, 136, 1) + wr64(b, 40, n_s) + wr64(b, 48, n_e - n_s) + wr64(b, 832, 0)) in
-                maybe_inline_block(b1, n_e, le, fd)
+                let b0 = check_dup_decl(b, n_s, n_e - n_s) in
+                rd64(b0, 24) != 0 ? b0 : (
+                let b1 = sq(b0, wr64(b0, 56, 1) + wr64(b0, 32, 0) + wr64(b0, 136, 1) + wr64(b0, 40, n_s) + wr64(b0, 48, n_e - n_s) + wr64(b0, 832, 0)) in
+                maybe_inline_block(b1, n_e, le, fd))
               ) : (
                 is_kw4(b, p0, klen, 101, 110, 117, 109) == 1 ? (
                   let n_s = skip_ws(b, k_end, le) in
                   let n_e = scan_id(b, n_s, le) in
-                  let b1 = sq(b, wr64(b, 64, 1) + wr64(b, 72, 0) + wr64(b, 96, n_s) + wr64(b, 104, n_e - n_s) + wr64(b, 832, 0)) in
-                  maybe_inline_block(b1, n_e, le, fd)
+                  let b0 = check_dup_decl(b, n_s, n_e - n_s) in
+                  rd64(b0, 24) != 0 ? b0 : (
+                  let b1 = sq(b0, wr64(b0, 64, 1) + wr64(b0, 72, 0) + wr64(b0, 96, n_s) + wr64(b0, 104, n_e - n_s) + wr64(b0, 832, 0)) in
+                  maybe_inline_block(b1, n_e, le, fd))
                 ) : (
                   is_kw7(b, p0, klen, 102, 108, 97, 103, 115, 101, 116) == 1 ? (
                     let n_s = skip_ws(b, k_end, le) in
                     let n_e = scan_id(b, n_s, le) in
-                    let b1 = sq(b, wr64(b, 144, 1) + wr64(b, 152, 0) + wr64(b, 96, n_s) + wr64(b, 104, n_e - n_s) + wr64(b, 832, 0)) in
-                    maybe_inline_block(b1, n_e, le, fd)
+                    let b0 = check_dup_decl(b, n_s, n_e - n_s) in
+                    rd64(b0, 24) != 0 ? b0 : (
+                    let b1 = sq(b0, wr64(b0, 144, 1) + wr64(b0, 152, 0) + wr64(b0, 96, n_s) + wr64(b0, 104, n_e - n_s) + wr64(b0, 832, 0)) in
+                    maybe_inline_block(b1, n_e, le, fd))
                   ) : (
                     is_kw5(b, p0, klen, 97, 114, 114, 97, 121) == 1 ? (
                       let n_s = skip_ws(b, k_end, le) in
@@ -1152,9 +1169,63 @@ fn parse_line(b:int, ls:int, le:int) -> int =
               )
   )
   )
+  ));
+
+effect(mmap)
+fn imp_scan_step(b:int, i:int) -> int =
+  let done = rd64(b, 984) in
+  let pos = rd64(b, 976) in
+  let le = rd64(b, 968) in
+  (done == 1 || pos >= le) ? b : (
+    let ch = gb(b, 8192 + pos) in
+    (ch == 34 || ch == 32 || ch == 9 || ch == 59 || ch == 10 || ch == 13) ? b_wr64(b, 984, 1) : b_wr64(b, 976, pos + 1)
   );
 
-effect(mmap, write)
+effect(mmap)
+fn imp_copy_dir_step(b:int, i:int) -> int =
+  let dlen = rd64(b, 960) in
+  i >= dlen ? b : sq(b, sb(b, 2700 + i, gb(b, 4096 + i)));
+
+effect(mmap)
+fn imp_copy_rel_step(b:int, i:int) -> int =
+  let dlen = rd64(b, 960) in
+  let p_s = rd64(b, 992) in
+  let plen = rd64(b, 976) in
+  i >= plen ? b : sq(b, sb(b, 2700 + dlen + i, gb(b, 8192 + p_s + i)));
+
+effect(mmap)
+fn imp_last_slash_step(b:int, i:int) -> int =
+  let done = rd64(b, 984) in
+  done == 1 ? b : (
+    let ch = gb(b, 4096 + i) in
+    ch == 0 ? b_wr64(b, 984, 1) : (ch == 47 ? b_wr64(b, 960, i + 1) : b)
+  );
+
+effect(mmap, openat, write, close)
+fn parse_import_decl(b:int, k_end:int, le:int, fd:int) -> int =
+  let s0 = skip_ws(b, k_end, le) in
+  let is_q = (s0 < le && gb(b, 8192 + s0) == 34) ? 1 : 0 in
+  let p_s = is_q == 1 ? s0 + 1 : s0 in
+  let b0 = sq(b, wr64(b, 968, le) + wr64(b, 976, p_s) + wr64(b, 984, 0) + wr64(b, 992, p_s)) in
+  let b0a = iterate(imp_scan_step, 240, b0) in
+  let p_e = rd64(b0a, 976) in
+  let plen = p_e - p_s in
+  (plen <= 0 || plen >= 200) ? b_wr64(b0a, 24, 28) : (
+    let is_abs = gb(b0a, 8192 + p_s) == 47 ? 1 : 0 in
+    let b1 = sq(b0a, wr64(b0a, 960, 0) + wr64(b0a, 976, plen) + wr64(b0a, 984, 0)) in
+    let b2 = is_abs == 1 ? b1 : iterate(imp_last_slash_step, 400, b1) in
+    let dlen = rd64(b2, 960) in
+    let b3 = is_abs == 1 ? b2 : iterate(imp_copy_dir_step, 400, b2) in
+    let b4 = iterate(imp_copy_rel_step, 240, b3) in
+    let b5 = sq(b4, sb(b4, 2700 + dlen + plen, 0)) in
+    let ifd = sys_openat(-100, b5 + 2700, 0, 0) in
+    ifd < 0 ? b_wr64(b5, 24, 28) : (
+      let _cl = sys_close(ifd) in
+      sq(b5, sys_write(fd, "// import ok\n", 13) + (_cl & 0))
+    )
+  );
+
+effect(mmap, openat, write, close)
 fn lower_line_step(b:int, i:int) -> int =
   let p = rd64(b, 112) in
   let total = rd64(b, 120) in
@@ -1214,8 +1285,9 @@ fn cmd_lower(b:int, jmode:int) -> int =
                   err == 25 ? sq(bj4, sys_write(1, "invalid while_bounded bound/step", 32)) : (
                     err == 26 ? sq(bj4, sys_write(1, "duplicate declaration name", 26)) : (
                       err == 27 ? sq(bj4, sys_write(1, "input line limit exceeded", 25)) : (
+                      err == 28 ? sq(bj4, sys_write(1, "missing imported file", 21)) : (
                         sq(bj4, sys_write(1, "surface error", 13))
-                      )
+                      ))
                     )
                   )
                 )
@@ -1234,10 +1306,11 @@ fn cmd_lower(b:int, jmode:int) -> int =
                   err == 25 ? sq(b2, sys_write(1, ": invalid while_bounded bound/step (code=25)\n", 45)) : (
                     err == 26 ? sq(b2, sys_write(1, ": duplicate declaration name (code=26)\n", 39)) : (
                       err == 27 ? sq(b2, sys_write(1, ": input line limit exceeded (code=27)\n", 38)) : (
+                      err == 28 ? sq(b2, sys_write(1, ": missing imported file (code=28)\n", 35)) : (
                         let _e1 = sys_write(1, ": surface error code=", 21) in
                         let b2a = emit_int_fd(sq(b2, _e1), 1, err) in
                         sq(b2a, sys_write(1, "\n", 1))
-                      )
+                      ))
                     )
                   )
                 )
