@@ -374,6 +374,24 @@ static i64 spawn_launcher(char *const argv[]) {
     return pid;
 }
 
+static i64 spawn_launcher_quiet(char *const argv[]) {
+    char *envp[3];
+    envp[0] = (char *)ENV_PATH;
+    envp[1] = (char *)ENV_GEN;
+    envp[2] = 0;
+    i64 pid = gs_sys_fork();
+    if (pid == 0) {
+        i64 dn = gs_sys_openat(AT_FDCWD, "/dev/null", 1 /* O_WRONLY */, 0);
+        if (dn >= 0) {
+            gs_sys_dup2((i32)dn, 2);
+            if (dn > 2) gs_sys_close((i32)dn);
+        }
+        gs_sys_execve(LAUNCHER_PATH, argv, envp);
+        gs_sys_exit_group(127);
+    }
+    return pid;
+}
+
 static int wait_exit_ok(i64 pid) {
     if (pid <= 0) return 0;
     i32 st = 0;
@@ -537,6 +555,103 @@ static int gs_known_intrinsic(const u8 *buf, u64 pos, u64 len) {
     return ef_intrinsic_req(buf, pos, len) != 0 || gs_pure_builtin_skip(buf + pos, len);
 }
 
+static char gs_diag_hint[256];
+
+static int gs_pfx_match(const u8 *s, u64 len, const char *pfx) {
+    u64 pl = gs_cstr_len(pfx);
+    if (len < pl) return 0;
+    return gs_mem_eq(s, (const u8 *)pfx, pl);
+}
+
+static const char *gs_std_hint_for_sym(const u8 *s, u64 len) {
+    static const struct { const char *pfx; const char *mod; } tbl[] = {
+        { "std_sha256_", "std/sha256" }, { "sha256_", "std/sha256" },
+        { "std_hmac_",   "std/hmac"   }, { "hmac_",   "std/hmac"   },
+        { "std_json_",   "std/json"   }, { "json_",   "std/json"   },
+        { "std_arena_",  "std/arena"  }, { "arena_",  "std/arena"  },
+        { "std_fs_",     "std/fs"     }, { "fs_",     "std/fs"     },
+        { "std_exec_",   "std/exec"   }, { "exec_",   "std/exec"   },
+        { "std_url_",    "std/url"    }, { "url_",    "std/url"    },
+        { "std_tls13_",  "std/tls13"  }, { "tls13_",  "std/tls13"  },
+        { "std_http_",   "std/http"   }, { "http_",   "std/http"   },
+        { "std_dns_",    "std/dns"    }, { "dns_",    "std/dns"    },
+        { "std_x509_",   "std/x509"   }, { "x509_",   "std/x509"   },
+        { "std_base64_", "std/base64" }, { "std_b64_", "std/base64" }, { "base64_", "std/base64" },
+        { "std_crc32_",  "std/crc32"  }, { "crc32_",  "std/crc32"  },
+        { "std_fnv_",    "std/fnv1a"  }, { "fnv1a_",  "std/fnv1a"  },
+        { "std_hex_",    "std/hex"    },
+        { "std_utf8_",   "std/utf8"   },
+        { "std_csv_",    "std/csv"    },
+        { "std_args_",   "std/args"   },
+        { "std_test_",   "std/test"   },
+        { "swarm_",      "std/swarm_epoch" },
+        { "symstore_",   "std/symstore" },
+        { 0, 0 }
+    };
+    for (int i = 0; tbl[i].pfx; i++) {
+        if (gs_pfx_match(s, len, tbl[i].pfx)) return tbl[i].mod;
+    }
+    return 0;
+}
+
+static int gs_count_paren_arity(const u8 *buf, u64 len, u64 open_pos) {
+    if (open_pos >= len || buf[open_pos] != '(') return -1;
+    int depth = 1;
+    int commas = 0;
+    int has_tok = 0;
+    int in_str = 0;
+    for (u64 k = open_pos + 1; k < len; k++) {
+        u8 c = buf[k];
+        if (in_str) {
+            if (c == '\\' && k + 1 < len) { k++; continue; }
+            if (c == '"') in_str = 0;
+            continue;
+        }
+        if (c == '"') { in_str = 1; if (depth == 1) has_tok = 1; continue; }
+        if (c == '/' && k + 1 < len && buf[k + 1] == '/') {
+            while (k < len && buf[k] != '\n') k++;
+            continue;
+        }
+        if (c == '(' || c == '[' || c == '{') {
+            if (depth == 1) has_tok = 1;
+            depth++;
+            continue;
+        }
+        if (c == ')' || c == ']' || c == '}') {
+            depth--;
+            if (depth == 0) return has_tok ? (commas + 1) : 0;
+            continue;
+        }
+        if (depth == 1) {
+            if (c == ',') commas++;
+            else if (c != ' ' && c != '\t' && c != '\r' && c != '\n') has_tok = 1;
+        }
+    }
+    return -1;
+}
+
+static u64 gs_diag_append(char *dst, u64 pos, u64 cap, const char *s) {
+    while (*s && pos + 1 < cap) dst[pos++] = *s++;
+    dst[pos] = 0;
+    return pos;
+}
+
+static u64 gs_diag_append_n(char *dst, u64 pos, u64 cap, const u8 *s, u64 n) {
+    for (u64 i = 0; i < n && pos + 1 < cap; i++) dst[pos++] = (char)s[i];
+    dst[pos] = 0;
+    return pos;
+}
+
+static u64 gs_diag_append_u64(char *dst, u64 pos, u64 cap, u64 v) {
+    char tmp[24];
+    int n = 0;
+    if (v == 0) tmp[n++] = '0';
+    else { while (v > 0) { tmp[n++] = (char)('0' + (v % 10)); v /= 10; } }
+    while (n > 0 && pos + 1 < cap) dst[pos++] = tmp[--n];
+    dst[pos] = 0;
+    return pos;
+}
+
 static int scan_first_semantic_s1_issue(const u8 *buf, u64 len, u64 *out_line, u64 *out_col, const char **out_code, const char **out_hint) {
     u64 line = 1, col = 1;
     int in_str = 0, in_line = 0;
@@ -557,6 +672,7 @@ static int scan_first_semantic_s1_issue(const u8 *buf, u64 len, u64 *out_line, u
         col++;
     }
     line = 1; col = 1; in_str = 0; in_line = 0;
+    u64 cur_fn_st = 0, cur_fn_len = 0;
     for (u64 i = 0; i < len; i++) {
         u8 c = buf[i];
         u8 n = (i + 1 < len) ? buf[i + 1] : 0;
@@ -573,19 +689,82 @@ static int scan_first_semantic_s1_issue(const u8 *buf, u64 len, u64 *out_line, u
             while (j < len && (buf[j] == ' ' || buf[j] == '\t')) j++;
             if (j < len && buf[j] == '(' && idlen > 0 && !gs_kw_skip(buf + st, idlen) && !gs_known_intrinsic(buf, st, idlen)) {
                 int is_decl = (st >= 3 && buf[st - 1] == ' ' && buf[st - 2] == 'n' && buf[st - 3] == 'f');
-                if (!is_decl) {
+                if (is_decl) {
+                    cur_fn_st = st;
+                    cur_fn_len = idlen;
+                    if (idlen == 4 && gs_mem_eq(buf + st, (const u8 *)"main", 4)) {
+                        int ma = gs_count_paren_arity(buf, len, j);
+                        if (ma > 2) {
+                            u64 p = 0;
+                            p = gs_diag_append(gs_diag_hint, p, sizeof(gs_diag_hint), "entrypoint_contract:main:got=");
+                            p = gs_diag_append_u64(gs_diag_hint, p, sizeof(gs_diag_hint), (u64)ma);
+                            p = gs_diag_append(gs_diag_hint, p, sizeof(gs_diag_hint), ";expected=0_to_2_args");
+                            *out_line = line; *out_col = scol;
+                            *out_code = "E_ENTRYPOINT";
+                            *out_hint = gs_diag_hint;
+                            return 1;
+                        }
+                    }
+                } else {
+                    if (cur_fn_len == idlen && gs_mem_eq(buf + st, buf + cur_fn_st, idlen)) {
+                        u64 p = 0;
+                        p = gs_diag_append(gs_diag_hint, p, sizeof(gs_diag_hint), "direct_recursion:");
+                        p = gs_diag_append_n(gs_diag_hint, p, sizeof(gs_diag_hint), buf + st, idlen);
+                        p = gs_diag_append(gs_diag_hint, p, sizeof(gs_diag_hint), ";use_iterator=loop_or_fold");
+                        *out_line = line; *out_col = scol;
+                        *out_code = "E_RECURSION";
+                        *out_hint = gs_diag_hint;
+                        return 1;
+                    }
                     int defined = 0;
+                    int decl_arity = -1;
+                    int any_match = 0;
+                    int call_arity = gs_count_paren_arity(buf, len, j);
                     for (u64 k = 0; k + 3 + idlen <= len; k++) {
                         if (buf[k] == 'f' && buf[k + 1] == 'n' && buf[k + 2] == ' ' &&
+                            (k == 0 || !is_ident_ch(buf[k - 1])) &&
                             gs_mem_eq(buf + k + 3, buf + st, idlen)) {
                             u64 e = k + 3 + idlen;
-                            if (e < len && !is_ident_ch(buf[e])) { defined = 1; break; }
+                            if (e < len && !is_ident_ch(buf[e])) {
+                                defined = 1;
+                                while (e < len && (buf[e] == ' ' || buf[e] == '\t')) e++;
+                                if (e < len && buf[e] == '(') {
+                                    int da = gs_count_paren_arity(buf, len, e);
+                                    if (da >= 0) {
+                                        if (decl_arity < 0) decl_arity = da;
+                                        if (da == call_arity) any_match = 1;
+                                    }
+                                } else {
+                                    any_match = 1;
+                                }
+                            }
                         }
                     }
                     if (!defined) {
+                        u64 p = 0;
+                        p = gs_diag_append(gs_diag_hint, p, sizeof(gs_diag_hint), "undefined_symbol:");
+                        p = gs_diag_append_n(gs_diag_hint, p, sizeof(gs_diag_hint), buf + st, idlen);
+                        const char *smod = gs_std_hint_for_sym(buf + st, idlen);
+                        if (smod) {
+                            p = gs_diag_append(gs_diag_hint, p, sizeof(gs_diag_hint), ";try_import=");
+                            p = gs_diag_append(gs_diag_hint, p, sizeof(gs_diag_hint), smod);
+                        }
                         *out_line = line; *out_col = scol;
                         *out_code = "E_UNDEFINED_SYMBOL";
-                        *out_hint = "check_undefined_symbol_or_import";
+                        *out_hint = gs_diag_hint;
+                        return 1;
+                    }
+                    if (call_arity >= 0 && decl_arity >= 0 && !any_match) {
+                        u64 p = 0;
+                        p = gs_diag_append(gs_diag_hint, p, sizeof(gs_diag_hint), "arity_mismatch:");
+                        p = gs_diag_append_n(gs_diag_hint, p, sizeof(gs_diag_hint), buf + st, idlen);
+                        p = gs_diag_append(gs_diag_hint, p, sizeof(gs_diag_hint), ":got=");
+                        p = gs_diag_append_u64(gs_diag_hint, p, sizeof(gs_diag_hint), (u64)call_arity);
+                        p = gs_diag_append(gs_diag_hint, p, sizeof(gs_diag_hint), ":expected=");
+                        p = gs_diag_append_u64(gs_diag_hint, p, sizeof(gs_diag_hint), (u64)decl_arity);
+                        *out_line = line; *out_col = scol;
+                        *out_code = "E_ARITY";
+                        *out_hint = gs_diag_hint;
                         return 1;
                     }
                 }
@@ -597,7 +776,6 @@ static int scan_first_semantic_s1_issue(const u8 *buf, u64 len, u64 *out_line, u
     }
     return 0;
 }
-
 
 static int          g_saw_std_kit = 0;
 
@@ -677,8 +855,8 @@ static void cmd_det_compile(int argc, char **argv, char **envp) {
     av1[n] = 0; av2[n] = 0;
 
     i64 t0 = now_ms();
-    i64 p1 = spawn_launcher(av1);
-    i64 p2 = spawn_launcher(av2);
+    i64 p1 = spawn_launcher_quiet(av1);
+    i64 p2 = spawn_launcher_quiet(av2);
     int ok1 = wait_exit_ok(p1);
     int ok2 = wait_exit_ok(p2);
     i64 elapsed = now_ms() - t0;
@@ -1415,6 +1593,30 @@ static void diag_enrich_fields(const char *code, const char *hint,
         *actual = hint ? hint : "abi_or_link_constraint_violation";
         *fix0 = "verify_main_signature_and_cli_flag";
         *fix1 = "check_zero_libc_segment_layout";
+    } else if (str_eq(code, "E_UNDEFINED_SYMBOL")) {
+        *expected = "declared_fn_or_imported_stdlib_symbol";
+        *actual = hint ? hint : "undefined_symbol";
+        *counterexample = "fn main(x: int) -> int = missing_fn(x);";
+        *fix0 = "define_missing_function_or_add_import";
+        *fix1 = "pass_matching_std_module_via_--dep";
+    } else if (str_eq(code, "E_ARITY")) {
+        *expected = "call_arity_matching_fn_declaration";
+        *actual = hint ? hint : "arity_mismatch";
+        *counterexample = "fn add2(a: int, b: int) -> int = a + b; fn main(x: int) -> int = add2(x);";
+        *fix0 = "pass_exact_argument_count_expected_by_fn";
+        *fix1 = "verify_fn_signature_parameters";
+    } else if (str_eq(code, "E_RECURSION")) {
+        *expected = "iterative_loop_or_builtin_iterator";
+        *actual = hint ? hint : "direct_recursion_forbidden";
+        *counterexample = "fn fact(n: int) -> int = fact(n - 1);";
+        *fix0 = "replace_direct_recursion_with_builtin_iterator_or_loop";
+        *fix1 = "pass_explicit_accumulator_state_iteratively";
+    } else if (str_eq(code, "E_ENTRYPOINT")) {
+        *expected = "fn main(x: int) -> int = body; (0 to 2 args)";
+        *actual = hint ? hint : "invalid_entrypoint_signature";
+        *counterexample = "fn main(a: int, b: int, c: int) -> int = a + b + c;";
+        *fix0 = "use_canonical_main_signature_0_to_2_args";
+        *fix1 = "verify_cli_or_scalar_entrypoint_contract";
     } else if (str_eq(code, "E_MISSING_FILE") || str_eq(code, "E_IO_READ") || str_eq(code, "E_IO_WRITE")) {
         *expected = "accessible_file_path";
         *actual = hint ? hint : "io_error";
@@ -2322,9 +2524,9 @@ static void report_launcher_err(const char *src_path, const u8 *src_buf, u64 src
     }
 
     const char *rep_file = src_path;
-    u64 rep_line = 1, rep_col = 1;
+    u64 rep_line = 1, rep_col = 1, ln = 1;
     if (is_s1 && src_buf && src_len > 0) {
-        u64 ln = 1, co = 1;
+        u64 co = 1;
         const char *sh = hint;
         if (!scan_first_syntax_issue(src_buf, src_len, &ln, &co, &sh)) {
             const char *sc = code;
@@ -2339,6 +2541,29 @@ static void report_launcher_err(const char *src_path, const u8 *src_buf, u64 src
         rep_col = co;
     }
     emit_gs_err(code, rep_file, rep_line, rep_col, hint);
+    if (!g_diag_json && is_s1 && src_buf && src_len > 0) {
+        u64 cur_ln = 1, lstart = 0;
+        for (u64 k = 0; k < src_len && cur_ln < ln; k++) {
+            if (src_buf[k] == '\n') { cur_ln++; lstart = k + 1; }
+        }
+        if (cur_ln == ln && lstart < src_len) {
+            u64 lend = lstart;
+            while (lend < src_len && src_buf[lend] != '\n' && src_buf[lend] != '\r') lend++;
+            while (lstart < lend && (src_buf[lstart] == ' ' || src_buf[lstart] == '\t')) lstart++;
+            if (lend > lstart) {
+                char sbuf[160];
+                u64 sp = 0;
+                sp = gs_diag_append(sbuf, sp, sizeof(sbuf), "  ");
+                sp = gs_diag_append_u64(sbuf, sp, sizeof(sbuf), rep_line);
+                sp = gs_diag_append(sbuf, sp, sizeof(sbuf), " | ");
+                u64 copy_n = lend - lstart;
+                if (copy_n > 110) copy_n = 110;
+                sp = gs_diag_append_n(sbuf, sp, sizeof(sbuf), src_buf + lstart, copy_n);
+                sp = gs_diag_append(sbuf, sp, sizeof(sbuf), "\n");
+                gs_sys_write_all(2, sbuf, sp);
+            }
+        }
+    }
 }
 
 static int run_launcher_capture_err(char *const av[], char *const ep[]);
