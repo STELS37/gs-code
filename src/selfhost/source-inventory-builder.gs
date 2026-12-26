@@ -131,7 +131,8 @@ fn ib_builtin(src:ints,p:int,l:int) -> int =
     l==10&&ib_p3(src,p+3)==1833439&&ib_p3(src,p+6)==1668579&&ib_g(src,p+9)==116 ? 112 :
     l==11&&ib_p3(src,p+3)==1831391&&ib_p3(src,p+6)==1668974&&ib_g(src,p+9)==99&&ib_g(src,p+10)==116 ? 113 :
     l==8&&ib_p3(src,p+3)==1732959&&ib_g(src,p+6)==110&&ib_g(src,p+7)==100 ? 114 :
-    l==10&&ib_p3(src,p+3)==1734239&&ib_p3(src,p+6)==1669747&&ib_g(src,p+9)==110 ? 115 : 1) : 1;
+    l==10&&ib_p3(src,p+3)==1734239&&ib_p3(src,p+6)==1669747&&ib_g(src,p+9)==110 ? 115 :
+    l==9&&ib_p3(src,p+3)==1897311&&ib_p3(src,p+6)==1913076 ? 116 : 1) : 1;
 fn ib_tok(s:ints,k:int,p:int,l:int) -> ints =
   let tc=ib_g(s,2),at=520000+3*tc in
   ib_g(s,0)!=1||tc>=131000 ? ib_fail(s) :
@@ -567,10 +568,11 @@ ck==112 ? (argc!=3||(eff&48)==0 ? ib_fail(s) : ib_row_alloc(ib_vp(s,vsp,3),143,i
 ck==113 ? (argc!=3||(eff&48)==0 ? ib_fail(s) : ib_row_alloc(ib_vp(s,vsp,3),144,ib_g(s,vb),ib_g(s,vb+1),ib_g(s,vb+2),0)) :
 ck==114 ? (argc!=3||(eff&48)==0 ? ib_fail(s) : ib_row_alloc(ib_vp(s,vsp,3),145,ib_g(s,vb),ib_g(s,vb+1),ib_g(s,vb+2),0)) :
 ck==115 ? (argc!=2||(eff&48)==0 ? ib_fail(s) : ib_row_alloc(ib_vp(s,vsp,2),146,ib_g(s,vb),ib_g(s,vb+1),0,0)) :
+ck==116 ? (argc!=2||(eff&48)==0 ? ib_fail(s) : ib_row_alloc(ib_vp(s,vsp,2),147,ib_g(s,vb),ib_g(s,vb+1),0,0)) :
   ib_fail(s);
 fn ib_emit_call(s:ints,ck:int,callee:int,argc:int) -> ints =
   let vsp=ib_g(s,14) in
-  ck>=31&&ck<=115 ? (vsp<argc ? ib_fail(s) : ib_emit_cli(s,ck,argc,vsp,368000+vsp-argc)) :
+  ck>=31&&ck<=116 ? (vsp<argc ? ib_fail(s) : ib_emit_cli(s,ck,argc,vsp,368000+vsp-argc)) :
   vsp<argc||argc<1 ? ib_fail(s) :
   ck==15 ? (ib_row_alloc((ib_vp(s,vsp,argc)),30,argc-1,0,0,0)) :
   let vb=368000+vsp-argc,oc=ib_g(s,8) in

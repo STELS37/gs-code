@@ -2632,6 +2632,7 @@ static i32 ef_intrinsic_req(const u8 *buf, u64 pos, u64 len) {
     if (ef_span_eq(buf, pos, len, "sys_fdatasync"))     return EF_FS_RW;
     if (ef_span_eq(buf, pos, len, "sys_stat"))          return EF_FS_RO | EF_FS_RW;
     if (ef_span_eq(buf, pos, len, "sys_lstat"))         return EF_FS_RO | EF_FS_RW;
+    if (ef_span_eq(buf, pos, len, "sys_fstat"))         return EF_FS_RO | EF_FS_RW;
     if (ef_span_eq(buf, pos, len, "sys_access"))        return EF_FS_RO | EF_FS_RW;
     if (ef_span_eq(buf, pos, len, "sys_mkdir"))         return EF_FS_RW;
     if (ef_span_eq(buf, pos, len, "sys_rmdir"))         return EF_FS_RW;
