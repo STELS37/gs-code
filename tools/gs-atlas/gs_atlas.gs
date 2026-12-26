@@ -704,7 +704,7 @@ effect(mmap) fn ga_register_gs_file(ctx:int, cpath:int, clen:int) -> int =
 effect(mmap) fn ga_tok_back_step(st:int, k:int, buf:int) -> int =
   let done = (st >> 32) & 1 in
   done == 1 ? st : (
-    let pos = st & 65535 in
+    let pos = st & 16777215 in
     pos == 0 ? (1 << 32) : (
       let prev = pos - 1 in
       ga_is_fn_tok(ga_ub(buf, prev)) == 1 ? prev : ((1 << 32) | pos)
@@ -719,7 +719,7 @@ effect(mmap) fn ga_mention_byte(ctx:int, i:int, buf:int) -> int =
               (i + 3 >= n || ga_is_ident(ga_ub(buf, i + 3)) == 0)) ? 1 : 0 in
     ok == 0 ? ctx : (
       let st0 = iterate(ga_tok_back_step, 96, i, buf) in
-      let ts = st0 & 65535 in
+      let ts = st0 & 16777215 in
       let tlen = (i + 3) - ts in
       (tlen < 4 || tlen > 96) ? ctx : (
         let h = ga_hash_slice(buf + ts, tlen) in
@@ -982,30 +982,175 @@ effect(mmap, fs_ro, fs_rw, read, write, close, proc, exit_group) fn ga_check_fil
     )
   );
 
-/// Scan reference files outside .gs (ci/checks.tsv, .githooks/pre-commit, AGENTS.md, roadmap.tsv).
-effect(mmap, fs_ro, fs_rw) fn ga_scan_ref_fd(ctx:int, fd:int) -> int =
-  fd < 0 ? 0 : (
-    let rbuf = ga_get64(ctx, 144) + 44784128 in
-    let n = sys_read(fd, rbuf, 2097000) in
-    let cl = sys_close(fd) in
-    let u = n > 0 ? ga_scan_mentions(ctx, rbuf, n, 0 - 1) : 0 in
-    (cl + u) & 0
+/// Check if directory name should be skipped during non-.gs reference walk (allows .githooks/.github).
+effect(mmap) fn ga_ref_skip_dir(name:int, nlen:int) -> int =
+  let c0 = ga_ub(name, 0) in
+  c0 == 46 ? (
+    (nlen == 9 && ga_ub(name, 1) == 103 && ga_ub(name, 2) == 105 && ga_ub(name, 3) == 116 &&
+     ga_ub(name, 4) == 104 && ga_ub(name, 5) == 111 && ga_ub(name, 6) == 111 &&
+     ga_ub(name, 7) == 107 && ga_ub(name, 8) == 115) ? 0 :
+    (nlen == 7 && ga_ub(name, 1) == 103 && ga_ub(name, 2) == 105 && ga_ub(name, 3) == 116 &&
+     ga_ub(name, 4) == 104 && ga_ub(name, 5) == 117 && ga_ub(name, 6) == 98) ? 0 : 1
+  ) : ga_skip_dir(name, nlen);
+
+/// Check if file is a generated atlas-* report (excluded from ref scan to avoid self-references).
+effect(mmap) fn ga_is_self_atlas_report(dir_p:int, dlen:int, name_p:int, nlen:int) -> int =
+  let off = (dlen == 11 && ga_ub(dir_p, 0) == 46 && ga_ub(dir_p, 1) == 47) ? 2 : (dlen == 9 ? 0 : 0 - 1) in
+  let in_evo = off >= 0 &&
+               ga_ub(dir_p, off) == 101 && ga_ub(dir_p, off + 1) == 118 && ga_ub(dir_p, off + 2) == 111 &&
+               ga_ub(dir_p, off + 3) == 108 && ga_ub(dir_p, off + 4) == 117 && ga_ub(dir_p, off + 5) == 116 &&
+               ga_ub(dir_p, off + 6) == 105 && ga_ub(dir_p, off + 7) == 111 && ga_ub(dir_p, off + 8) == 110 ? 1 : 0 in
+  let is_apre = in_evo == 1 && nlen >= 6 &&
+                ga_ub(name_p, 0) == 97 && ga_ub(name_p, 1) == 116 && ga_ub(name_p, 2) == 108 &&
+                ga_ub(name_p, 3) == 97 && ga_ub(name_p, 4) == 115 && ga_ub(name_p, 5) == 45 ? 1 : 0 in
+  is_apre == 0 ? 0 : (
+    let is_rm = nlen == 17 &&
+                ga_ub(name_p, 6) == 114 && ga_ub(name_p, 7) == 111 && ga_ub(name_p, 8) == 97 &&
+                ga_ub(name_p, 9) == 100 && ga_ub(name_p, 10) == 109 && ga_ub(name_p, 11) == 97 &&
+                ga_ub(name_p, 12) == 112 && ga_ub(name_p, 13) == 46 && ga_ub(name_p, 14) == 116 &&
+                ga_ub(name_p, 15) == 115 && ga_ub(name_p, 16) == 118 ? 1 : 0 in
+    is_rm == 1 ? 0 : 1
   );
 
+/// Check if file is in root (.), .githooks, .github, or ci/ where extensionless text/hooks live.
+effect(mmap) fn ga_is_ref_dir_special(dir_p:int, dlen:int) -> int =
+  dlen == 1 ? 1 : (
+    let o = (dlen >= 2 && ga_ub(dir_p, 0) == 46 && ga_ub(dir_p, 1) == 47) ? 2 : 0 in
+    let rem = dlen - o in
+    (rem == 2 && ga_ub(dir_p, o) == 99 && ga_ub(dir_p, o + 1) == 105) ? 1 :
+    (rem >= 7 && ga_ub(dir_p, o) == 46 && ga_ub(dir_p, o + 1) == 103 && ga_ub(dir_p, o + 2) == 105 &&
+     ga_ub(dir_p, o + 3) == 116 && ga_ub(dir_p, o + 4) == 104 &&
+     (ga_ub(dir_p, o + 5) == 111 || ga_ub(dir_p, o + 5) == 117)) ? 1 : 0
+  );
+
+/// Check if filename has a binary suffix we must skip during ref scan.
+effect(mmap) fn ga_is_bin_ref_ext(name:int, nlen:int) -> int =
+  let b4 = nlen >= 4 && ga_ub(name, nlen - 4) == 46 && (
+    (ga_ub(name, nlen - 3) == 101 && ga_ub(name, nlen - 2) == 108 && ga_ub(name, nlen - 1) == 102) ||
+    (ga_ub(name, nlen - 3) == 98 && ga_ub(name, nlen - 2) == 105 && ga_ub(name, nlen - 1) == 110) ||
+    (ga_ub(name, nlen - 3) == 112 && ga_ub(name, nlen - 2) == 110 && ga_ub(name, nlen - 1) == 103) ||
+    (ga_ub(name, nlen - 3) == 116 && ga_ub(name, nlen - 2) == 97 && ga_ub(name, nlen - 1) == 114) ||
+    (ga_ub(name, nlen - 3) == 122 && ga_ub(name, nlen - 2) == 105 && ga_ub(name, nlen - 1) == 112) ||
+    (ga_ub(name, nlen - 3) == 105 && ga_ub(name, nlen - 2) == 100 && ga_ub(name, nlen - 1) == 120)
+  ) ? 1 : 0 in
+  let b3 = nlen >= 3 && ga_ub(name, nlen - 3) == 46 && (
+    (ga_ub(name, nlen - 2) == 115 && ga_ub(name, nlen - 1) == 111) ||
+    (ga_ub(name, nlen - 2) == 103 && ga_ub(name, nlen - 1) == 122) ||
+    (ga_ub(name, nlen - 2) == 120 && ga_ub(name, nlen - 1) == 122)
+  ) ? 1 : 0 in
+  (b3 + b4) > 0 ? 1 : 0;
+
+/// Check if non-.gs file should be scanned for .gs basename mentions.
+effect(mmap) fn ga_is_ref_text_file(dir_p:int, dlen:int, name:int, nlen:int) -> int =
+  (ga_is_gs_file(name, nlen) == 1 || ga_is_self_atlas_report(dir_p, dlen, name, nlen) == 1 ||
+   ga_is_bin_ref_ext(name, nlen) == 1) ? 0 : (
+    ga_is_ref_dir_special(dir_p, dlen) == 1 ? 1 : (
+      let c1 = ga_ub(name, nlen - 1) in
+      let c2 = ga_ub(name, nlen - 2) in
+      let c3 = ga_ub(name, nlen - 3) in
+      let c4 = nlen >= 4 ? ga_ub(name, nlen - 4) : 0 in
+      let c5 = nlen >= 5 ? ga_ub(name, nlen - 5) : 0 in
+      let e2 = nlen >= 4 && c3 == 46 && (
+        (c2 == 106 && c1 == 115) || (c2 == 112 && c1 == 121) || (c2 == 115 && c1 == 104)
+      ) ? 1 : 0 in
+      let e3 = nlen >= 5 && c4 == 46 && (
+        ((c3 == 109 || c3 == 99) && c2 == 106 && c1 == 115) ||
+        (c3 == 116 && c2 == 115 && c1 == 118) ||
+        (c3 == 121 && c2 == 109 && c1 == 108) ||
+        (c3 == 116 && c2 == 120 && c1 == 116) ||
+        (c3 == 99 && c2 == 102 && c1 == 103)
+      ) ? 1 : 0 in
+      let e4 = nlen >= 6 && c5 == 46 && (
+        (c4 == 106 && c3 == 115 && c2 == 111 && c1 == 110) ||
+        (c4 == 116 && c3 == 111 && c2 == 109 && c1 == 108) ||
+        (c4 == 121 && c3 == 97 && c2 == 109 && c1 == 108) ||
+        (c4 == 99 && c3 == 111 && c2 == 110 && c1 == 102)
+      ) ? 1 : 0 in
+      let e5 = nlen >= 7 && ga_ub(name, nlen - 6) == 46 &&
+               c5 == 106 && c4 == 115 && c3 == 111 && c2 == 110 && c1 == 108 ? 1 : 0 in
+      (e2 + e3 + e4 + e5) > 0 ? 1 : 0
+    )
+  );
+
+/// Process one linux_dirent64 entry during non-.gs reference walk.
+effect(mmap, fs_ro, fs_rw) fn ga_ref_dent_step(ctx:int, i:int, dbuf:int) -> int =
+  let off = ga_get64(ctx, 192) in
+  let dn = ga_get64(ctx, 200) in
+  off >= dn ? ctx : (
+    let reclen = ga_ub(dbuf, off + 16) | (ga_ub(dbuf, off + 17) << 8) in
+    reclen <= 19 ? (let u = ga_put64(ctx, 192, dn) in ctx + (u & 0)) : (
+      let dtype = ga_ub(dbuf, off + 18) in
+      let name_p = dbuf + off + 19 in
+      let mem = ga_get64(ctx, 144) in
+      let sc = mem + 1052672 in
+      let nlen = ga_strlen(name_p, 240, sc) in
+      let head = ga_get64(ctx, 0) in
+      let dir_p = mem + 4096 + (head * 256) in
+      let dlen = ga_get64(ctx, 208) in
+      let u_act =
+        dtype == 4 ? (
+          ga_ref_skip_dir(name_p, nlen) == 1 ? 0 : (
+            let tail = ga_get64(ctx, 8) in
+            (tail < 4095 && dlen + 1 + nlen < 250) ? (
+              let slot = mem + 4096 + (tail * 256) in
+              let clen = ga_join_path(slot, dir_p, dlen, name_p, nlen) in
+              let ut = ga_put64(ctx, 8, tail + 1) in
+              (clen + ut) & 0
+            ) : 0
+          )
+        ) : (
+          dtype == 8 ? (
+            ga_is_ref_text_file(dir_p, dlen, name_p, nlen) == 1 ? (
+              let cpath = sc + 256 in
+              let clen = (dlen + 1 + nlen < 250) ? ga_join_path(cpath, dir_p, dlen, name_p, nlen) : 0 in
+              clen > 0 ? ga_scan_ref_file(ctx, cpath) : 0
+            ) : 0
+          ) : 0
+        ) in
+      let un = ga_put64(ctx, 192, off + reclen) in
+      ctx + ((u_act + un) & 0)
+    )
+  );
+
+/// Read one batch of getdents64 during non-.gs reference walk.
+effect(mmap, fs_ro, fs_rw) fn ga_ref_dir_batch_step(ctx:int, i:int, dbuf:int) -> int =
+  let fd = ga_get64(ctx, 216) in
+  fd < 0 ? ctx : (
+    let n = sys_getdents64(fd, dbuf, 65536) in
+    n <= 0 ? (let u = ga_put64(ctx, 216, 0 - 1) in ctx + (u & 0)) : (
+      let u0 = ga_put64(ctx, 192, 0) + ga_put64(ctx, 200, n) in
+      iterate(ga_ref_dent_step, (n >> 4) + 2, ctx + (u0 & 0), dbuf)
+    )
+  );
+
+/// Pop one directory from BFS queue and scan non-.gs reference files inside it.
+effect(mmap, fs_ro, fs_rw) fn ga_ref_walk_step(ctx:int, i:int, dbuf:int) -> int =
+  let head = ga_get64(ctx, 0) in
+  let tail = ga_get64(ctx, 8) in
+  head >= tail ? ctx : (
+    let mem = ga_get64(ctx, 144) in
+    let sc = mem + 1052672 in
+    let dir_p = mem + 4096 + (head * 256) in
+    let dlen = ga_strlen(dir_p, 250, sc) in
+    let fd = sys_openat(0 - 100, dir_p, 65536, 0) in
+    let u0 = fd < 0 ? 0 : (
+      let ua = ga_put64(ctx, 208, dlen) + ga_put64(ctx, 216, fd) in
+      let r = iterate(ga_ref_dir_batch_step, 16, ctx + (ua & 0), dbuf) in
+      let cl = sys_close(fd) in
+      (r + cl) & 0
+    ) in
+    let u1 = ga_put64(ctx, 0, head + 1) in
+    ctx + ((u0 + u1) & 0)
+  );
+
+/// Scan reference files outside .gs (.mjs/.js/.py/.sh/.tsv/.json/.jsonl/.toml/.yml/.yaml/.txt, root, hooks, ci/).
 effect(mmap, fs_ro, fs_rw) fn ga_scan_all_ref_files(ctx:int, rm_buf:int, rn:int) -> int =
-  let pb = ga_get64(ctx, 144) + 46881280 + 2048 in
+  let mem = ga_get64(ctx, 144) in
   let u0 = rn > 0 ? ga_scan_mentions(ctx, rm_buf, rn, 0 - 1) : 0 in
-  let p1 = ga_sb(pb,0,99)+ga_sb(pb,1,105)+ga_sb(pb,2,47)+ga_sb(pb,3,99)+ga_sb(pb,4,104)+ga_sb(pb,5,101)+ga_sb(pb,6,99)+ga_sb(pb,7,107)+ga_sb(pb,8,115)+ga_sb(pb,9,46)+ga_sb(pb,10,116)+ga_sb(pb,11,115)+ga_sb(pb,12,118)+ga_sb(pb,13,0) in
-  let u1 = ga_scan_ref_fd(ctx, sys_openat(0 - 100, pb + (p1 & 0), 0, 0)) in
-  let p2 = ga_sb(pb,0,99)+ga_sb(pb,1,105)+ga_sb(pb,2,47)+ga_sb(pb,3,100)+ga_sb(pb,4,105)+ga_sb(pb,5,114)+ga_sb(pb,6,101)+ga_sb(pb,7,99)+ga_sb(pb,8,116)+ga_sb(pb,9,45)+ga_sb(pb,10,101)+ga_sb(pb,11,120)+ga_sb(pb,12,101)+ga_sb(pb,13,99)+ga_sb(pb,14,46)+ga_sb(pb,15,116)+ga_sb(pb,16,115)+ga_sb(pb,17,118)+ga_sb(pb,18,0) in
-  let u2 = ga_scan_ref_fd(ctx, sys_openat(0 - 100, pb + (p2 & 0), 0, 0)) in
-  let p3 = ga_sb(pb,0,46)+ga_sb(pb,1,103)+ga_sb(pb,2,105)+ga_sb(pb,3,116)+ga_sb(pb,4,104)+ga_sb(pb,5,111)+ga_sb(pb,6,111)+ga_sb(pb,7,107)+ga_sb(pb,8,115)+ga_sb(pb,9,47)+ga_sb(pb,10,112)+ga_sb(pb,11,114)+ga_sb(pb,12,101)+ga_sb(pb,13,45)+ga_sb(pb,14,99)+ga_sb(pb,15,111)+ga_sb(pb,16,109)+ga_sb(pb,17,109)+ga_sb(pb,18,105)+ga_sb(pb,19,116)+ga_sb(pb,20,0) in
-  let u3 = ga_scan_ref_fd(ctx, sys_openat(0 - 100, pb + (p3 & 0), 0, 0)) in
-  let p4 = ga_sb(pb,0,65)+ga_sb(pb,1,71)+ga_sb(pb,2,69)+ga_sb(pb,3,78)+ga_sb(pb,4,84)+ga_sb(pb,5,83)+ga_sb(pb,6,46)+ga_sb(pb,7,109)+ga_sb(pb,8,100)+ga_sb(pb,9,0) in
-  let u4 = ga_scan_ref_fd(ctx, sys_openat(0 - 100, pb + (p4 & 0), 0, 0)) in
-  let p5 = ga_sb(pb,0,115)+ga_sb(pb,1,116)+ga_sb(pb,2,100)+ga_sb(pb,3,47)+ga_sb(pb,4,109)+ga_sb(pb,5,97)+ga_sb(pb,6,110)+ga_sb(pb,7,105)+ga_sb(pb,8,102)+ga_sb(pb,9,101)+ga_sb(pb,10,115)+ga_sb(pb,11,116)+ga_sb(pb,12,46)+ga_sb(pb,13,116)+ga_sb(pb,14,115)+ga_sb(pb,15,118)+ga_sb(pb,16,0) in
-  let u5 = ga_scan_ref_fd(ctx, sys_openat(0 - 100, pb + (p5 & 0), 0, 0)) in
-  (u0 + u1 + u2 + u3 + u4 + u5) & 0;
+  let iq = ga_sb(mem + 4096, 0, 46) + ga_sb(mem + 4096, 1, 0) in
+  let uq = ga_put64(ctx, 0, 0) + ga_put64(ctx, 8, 1) in
+  let rw = iterate(ga_ref_walk_step, 4096, ctx + ((u0 + iq + uq) & 0), mem + 1118208) in
+  rw & 0;
 
 /// Process one file for unused detection & optional grace-period auto-GC.
 effect(mmap, fs_ro, fs_rw, read, write, close, proc, unlinkat, exit_group) fn ga_unused_file_step(ctx:int, i:int, out_buf:int) -> int =
