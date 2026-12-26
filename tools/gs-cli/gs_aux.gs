@@ -766,6 +766,225 @@ fn ga_do_test(mem:int, argc:int, base:int, root_ptr:int) -> int =
     )
   );
 
+
+// --- Phase 5E: pure-GS infer-abi / is-cli / uses-kit ---
+
+effect(mmap)
+fn ga_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 13) ? 1 : 0;
+
+effect(mmap)
+fn ga_is_idch(c:int) -> int =
+  ((c>=65 && c<=90) || (c>=97 && c<=122) || (c>=48 && c<=57) || c==95) ? 1 : 0;
+
+effect(mmap)
+fn ga_write_dec_step(acc:int, _i:int, ctx:int) -> int =
+  let v = acc >> 16 in
+  let n = acc & 255 in
+  v == 0 ? acc : (
+    let _w = ga_sb(ctx, n, 48 + (v % 10)) in
+    ((v / 10) << 16) | ((n + 1) + (_w & 0))
+  );
+
+effect(mmap)
+fn ga_rev_copy_step(acc:int, i:int, ctx:int) -> int =
+  let n = ga_get_u64_le(ctx, 32) in
+  let dst = ga_get_u64_le(ctx, 40) in
+  let _w = ga_sb(dst, acc + i, ga_ub(ctx, n - 1 - i)) in
+  acc + (_w & 0);
+
+effect(mmap)
+fn ga_append_dec(ctx:int, dst:int, pos:int, val:int) -> int =
+  val == 0 ? (let _w = ga_sb(dst, pos, 48) in pos + 1 + (_w & 0)) : (
+    let r = iterate(ga_write_dec_step, 20, val << 16, ctx) in
+    let n = r & 255 in
+    let _s = ga_put_u64_le(ctx, 32, n) + ga_put_u64_le(ctx, 40, dst + pos) in
+    let _c = iterate(ga_rev_copy_step, n, 0 + (_s & 0), ctx) in
+    pos + n + (_c & 0)
+  );
+
+effect(mmap, fs_rw, read, close)
+fn ga_read_file(path:int, buf:int, cap:int) -> int =
+  let fd = sys_openat((0 - 100), path, 0, 0) in
+  fd < 0 ? (0 - 1) : (
+    let n = sys_read(fd, buf, cap - 1) in
+    let _c = sys_close(fd) in
+    n < 0 ? (0 - 1 + (_c & 0)) : (let _z = ga_sb(buf, n, 0) in n + ((_c + _z) & 0))
+  );
+
+effect(mmap)
+fn ga_w_abi_kw(dst:int, k:int) -> int =
+  k == 0 ? (let _a=ga_sb(dst,0,101)+ga_sb(dst,1,102)+ga_sb(dst,2,102)+ga_sb(dst,3,101)+ga_sb(dst,4,99)+ga_sb(dst,5,116)+ga_sb(dst,6,40)+ga_sb(dst,7,0) in _a&0) :
+  k == 1 ? (let _a=ga_sb(dst,0,115)+ga_sb(dst,1,121)+ga_sb(dst,2,115)+ga_sb(dst,3,95)+ga_sb(dst,4,119)+ga_sb(dst,5,114)+ga_sb(dst,6,105)+ga_sb(dst,7,116)+ga_sb(dst,8,101)+ga_sb(dst,9,0) in _a&0) :
+  k == 2 ? (let _a=ga_sb(dst,0,115)+ga_sb(dst,1,121)+ga_sb(dst,2,115)+ga_sb(dst,3,95)+ga_sb(dst,4,101)+ga_sb(dst,5,120)+ga_sb(dst,6,105)+ga_sb(dst,7,116)+ga_sb(dst,8,0) in _a&0) :
+  k == 3 ? (let _a=ga_sb(dst,0,99)+ga_sb(dst,1,108)+ga_sb(dst,2,105)+ga_sb(dst,3,95)+ga_sb(dst,4,97)+ga_sb(dst,5,114)+ga_sb(dst,6,103)+ga_sb(dst,7,99)+ga_sb(dst,8,0) in _a&0) :
+  (let _a=ga_sb(dst,0,109)+ga_sb(dst,1,97)+ga_sb(dst,2,105)+ga_sb(dst,3,110)+ga_sb(dst,4,40)+ga_sb(dst,5,97)+ga_sb(dst,6,114)+ga_sb(dst,7,103)+ga_sb(dst,8,99)+ga_sb(dst,9,0) in _a&0);
+
+effect(mmap)
+fn ga_is_cli_buf(ctx:int, buf:int) -> int =
+  let _0 = ga_w_abi_kw(ctx+700, 0) in
+  ga_contains(ctx, buf, ctx+700+(_0&0)) == 1 ? 1 : (
+    let _1 = ga_w_abi_kw(ctx+700, 1) in
+    ga_contains(ctx, buf, ctx+700+(_1&0)) == 1 ? 1 : (
+      let _2 = ga_w_abi_kw(ctx+700, 2) in
+      ga_contains(ctx, buf, ctx+700+(_2&0)) == 1 ? 1 : (
+        let _3 = ga_w_abi_kw(ctx+700, 3) in
+        ga_contains(ctx, buf, ctx+700+(_3&0)) == 1 ? 1 : (
+          let _4 = ga_w_abi_kw(ctx+700, 4) in
+          ga_contains(ctx, buf, ctx+700+(_4&0)) == 1 ? 1 : 0
+        )
+      )
+    )
+  );
+
+effect(mmap)
+fn ga_abi_find_ch_step(acc:int, i:int, ctx:int) -> int =
+  acc >= 0 ? acc : (
+    let buf = ga_get_u64_le(ctx, 0) in
+    let s = ga_get_u64_le(ctx, 8) in
+    let ch = ga_get_u64_le(ctx, 16) in
+    ga_ub(buf, s + i) == ch ? (s + i) : acc
+  );
+
+effect(mmap)
+fn ga_abi_find_ch(ctx:int, buf:int, s:int, e:int, ch:int) -> int =
+  s >= e ? (0 - 1) : (
+    let _p = ga_put_u64_le(ctx + 256, 0, buf) + ga_put_u64_le(ctx + 256, 8, s) + ga_put_u64_le(ctx + 256, 16, ch) in
+    iterate(ga_abi_find_ch_step, e - s, (0 - 1) + (_p & 0), ctx + 256)
+  );
+
+effect(mmap)
+fn ga_abi_skip_ws_step(acc:int, _i:int, ctx:int) -> int =
+  let buf = ga_get_u64_le(ctx, 0) in
+  let e = ga_get_u64_le(ctx, 8) in
+  acc >= e ? acc : (ga_is_ws(ga_ub(buf, acc)) == 1 ? (acc + 1) : acc);
+
+// Count params inside (ps..pe): sets ctx[24]=regions, ctx[32]=scalars, returns 1=ok 0=bad
+effect(mmap)
+fn ga_abi_param_step(acc:int, _i:int, ctx:int) -> int =
+  acc < 0 ? acc : (
+    let buf = ga_get_u64_le(ctx, 0) in
+    let pe = ga_get_u64_le(ctx, 8) in
+    let p = ga_put_u64_le(ctx+128, 0, buf) + ga_put_u64_le(ctx+128, 8, pe) in
+    let cur = iterate(ga_abi_skip_ws_step, 32, acc + (p & 0), ctx+128) in
+    cur >= pe ? cur : (
+      let comma = ga_abi_find_ch(ctx+128, buf, cur, pe, 44) in
+      let tend = comma >= 0 ? comma : pe in
+      let colon = ga_abi_find_ch(ctx+128, buf, cur, tend, 58) in
+      colon < 0 ? (0 - 1) : (
+        let t0 = iterate(ga_abi_skip_ws_step, 16, colon + 1, ctx+128) in
+        (t0 + 2 < tend && ga_ub(buf,t0)==105 && ga_ub(buf,t0+1)==110 && ga_ub(buf,t0+2)==116) ? (
+          let is_ints = (t0 + 3 < tend && ga_ub(buf,t0+3)==115) ? 1 : 0 in
+          let _u = is_ints == 1 ? ga_put_u64_le(ctx, 24, ga_get_u64_le(ctx, 24) + 1) : ga_put_u64_le(ctx, 32, ga_get_u64_le(ctx, 32) + 1) in
+          (comma >= 0 ? (comma + 1) : pe) + (_u & 0)
+        ) : (0 - 1)
+      )
+    )
+  );
+
+// Scan line [s..e) into state at st (0=solve_n, 8=solve_r, 16=solve_sc, 24=solve_rr, 32=main_n, 40=main_r, 48=main_sc, 56=main_rr, 64=err)
+effect(mmap)
+fn ga_abi_line(ctx:int, st:int, buf:int, s:int, e:int) -> int =
+  (e - s < 14 || ga_ub(buf,s)!=102 || ga_ub(buf,s+1)!=110 || ga_is_ws(ga_ub(buf,s+2))==0) ? 0 : (
+    let _p = ga_put_u64_le(ctx+128, 0, buf) + ga_put_u64_le(ctx+128, 8, e) in
+    let nm = iterate(ga_abi_skip_ws_step, 16, s + 2 + (_p & 0), ctx+128) in
+    let is_s = (nm+4 < e && ga_ub(buf,nm)==115 && ga_ub(buf,nm+1)==111 && ga_ub(buf,nm+2)==108 && ga_ub(buf,nm+3)==118 && ga_ub(buf,nm+4)==101 && (ga_ub(buf,nm+5)==40 || ga_is_ws(ga_ub(buf,nm+5))==1)) ? 1 : 0 in
+    let is_m = (nm+3 < e && ga_ub(buf,nm)==109 && ga_ub(buf,nm+1)==97 && ga_ub(buf,nm+2)==105 && ga_ub(buf,nm+3)==110 && (ga_ub(buf,nm+4)==40 || ga_is_ws(ga_ub(buf,nm+4))==1)) ? 1 : 0 in
+    (is_s == 0 && is_m == 0) ? 0 : (
+      let lp = ga_abi_find_ch(ctx+128, buf, nm, e, 40) in
+      let rp = lp >= 0 ? ga_abi_find_ch(ctx+128, buf, lp + 1, e, 41) : (0 - 1) in
+      let ar = rp >= 0 ? ga_abi_find_ch(ctx+128, buf, rp + 1, e, 62) : (0 - 1) in
+      (lp < 0 || rp < 0 || ar < 0 || ar == 0 || ga_ub(buf, ar - 1) != 45) ? 0 : (
+        let rt = iterate(ga_abi_skip_ws_step, 16, ar + 1, ctx+128) in
+        let is_int = (rt+2 < e && ga_ub(buf,rt)==105 && ga_ub(buf,rt+1)==110 && ga_ub(buf,rt+2)==116) ? 1 : 0 in
+        let is_ints = (is_int == 1 && rt+3 < e && ga_ub(buf,rt+3)==115) ? 1 : 0 in
+        is_int == 0 ? ga_put_u64_le(st, 64, 1) : (
+          let _z = ga_put_u64_le(ctx, 0, buf) + ga_put_u64_le(ctx, 8, rp) + ga_put_u64_le(ctx, 24, 0) + ga_put_u64_le(ctx, 32, 0) in
+          let pr = iterate(ga_abi_param_step, 16, lp + 1 + (_z & 0), ctx) in
+          pr < 0 ? ga_put_u64_le(st, 64, 2) : (
+            let off = is_s == 1 ? 0 : 32 in
+            let _u = ga_put_u64_le(st, off, ga_get_u64_le(st, off) + 1) +
+                     ga_put_u64_le(st, off + 8, ga_get_u64_le(ctx, 24)) +
+                     ga_put_u64_le(st, off + 16, ga_get_u64_le(ctx, 32)) +
+                     ga_put_u64_le(st, off + 24, is_ints) in
+            0 + (_u & 0)
+          )
+        )
+      )
+    )
+  );
+
+effect(mmap)
+fn ga_abi_scan_step(pos:int, _i:int, info:int) -> int =
+  let n = ga_get_u64_le(info, 0) in
+  pos >= n ? pos : (
+    let buf = ga_get_u64_le(info, 8) in
+    let ctx = ga_get_u64_le(info, 16) in
+    let st = ga_get_u64_le(info, 24) in
+    let nl = ga_abi_find_ch(ctx+128, buf, pos, n, 10) in
+    let le = nl >= 0 ? nl : n in
+    let _l = ga_abi_line(ctx, st, buf, pos, le) in
+    (nl >= 0 ? (nl + 1) : n) + (_l & 0)
+  );
+
+effect(mmap)
+fn ga_is_infer_abi(p:int) -> int =
+  (ga_ub(p,0)==105 && ga_ub(p,1)==110 && ga_ub(p,2)==102 && ga_ub(p,3)==101 && ga_ub(p,4)==114 &&
+   ga_ub(p,5)==45 && ga_ub(p,6)==97 && ga_ub(p,7)==98 && ga_ub(p,8)==105 && ga_ub(p,9)==0) ? 1 : 0;
+
+effect(mmap)
+fn ga_is_cli_cmd(p:int) -> int =
+  (ga_ub(p,0)==105 && ga_ub(p,1)==115 && ga_ub(p,2)==45 && ga_ub(p,3)==99 && ga_ub(p,4)==108 && ga_ub(p,5)==105 && ga_ub(p,6)==0) ? 1 : 0;
+
+effect(mmap, fs_rw, read, write, close, exit_group)
+fn ga_do_infer_abi(mem:int, argc:int, base:int) -> int =
+  argc <= base ? (
+    let _w = sys_write(2, "GS_ABI_FAIL: missing source file\n", 33) in
+    sys_exit(2 + (_w & 0))
+  ) : (
+    let src = cli_argv_ptr(base) in
+    let buf = sys_mmap_rw(262144) in
+    let n = ga_read_file(src, buf, 262144) in
+    n < 0 ? (
+      let sn = ga_strlen(mem + 64, src) in
+      let _w = sys_write(2, "GS_ABI_FAIL: source file not found: ", 36) + sys_write(2, src, sn) + sys_write(2, "\n", 1) in
+      sys_exit(2 + (_w & 0))
+    ) : (
+      ga_is_cli_buf(mem + 9000, buf) == 1 ? (
+        let sn = ga_strlen(mem + 64, src) in
+        let _w = sys_write(2, "GS_ABI_FAIL: ambiguous/CLI entry in ", 36) + sys_write(2, src, sn) + sys_write(2, "\n", 1) in
+        sys_exit(2 + (_w & 0))
+      ) : (
+        let st = mem + 12000 in
+        let info = mem + 12128 in
+        let _z = ga_put_u64_le(st,0,0)+ga_put_u64_le(st,8,0)+ga_put_u64_le(st,16,0)+ga_put_u64_le(st,24,0)+
+                 ga_put_u64_le(st,32,0)+ga_put_u64_le(st,40,0)+ga_put_u64_le(st,48,0)+ga_put_u64_le(st,56,0)+ga_put_u64_le(st,64,0) in
+        let _in = ga_put_u64_le(info,0,n)+ga_put_u64_le(info,8,buf)+ga_put_u64_le(info,16,mem+9000)+ga_put_u64_le(info,24,st) in
+        let _sc = iterate(ga_abi_scan_step, 4096, 0 + ((_z + _in) & 0), info) in
+        let sn_cnt = ga_get_u64_le(st, 0) in
+        let mn_cnt = ga_get_u64_le(st, 32) in
+        let err = ga_get_u64_le(st, 64) in
+        (err != 0 || sn_cnt > 1 || (sn_cnt == 0 && mn_cnt != 1)) ? (
+          let sn = ga_strlen(mem + 64, src) in
+          let _w = sys_write(2, "GS_ABI_FAIL: cannot infer ABI for ", 34) + sys_write(2, src, sn) + sys_write(2, "\n", 1) in
+          sys_exit(2 + (_w + _sc & 0))
+        ) : (
+          let off = sn_cnt == 1 ? 0 : 32 in
+          let r = ga_get_u64_le(st, off + 8) in
+          let sc = ga_get_u64_le(st, off + 16) in
+          let rr = ga_get_u64_le(st, off + 24) in
+          let out = mem + 12256 in
+          let _w1 = sys_write(1, "--regions ", 10) in
+          let n1 = ga_append_dec(mem + 12300, out, 0, r) in
+          let _w2 = sys_write(1, out, n1) + sys_write(1, " --scalars ", 11) in
+          let n2 = ga_append_dec(mem + 12300, out, 0, sc) in
+          let _w3 = sys_write(1, out, n2) in
+          let _w4 = rr == 1 ? sys_write(1, " --region-result\n", 17) : sys_write(1, "\n", 1) in
+          sys_exit(0 + ((_w1 + _w2 + _w3 + _w4 + _sc) & 0))
+        )
+      )
+    )
+  );
+
 effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group)
 fn main(_argc0:int) -> int =
   let argc = cli_argc() in
@@ -783,6 +1002,7 @@ fn main(_argc0:int) -> int =
     ga_is_canon(cmd) == 1 ? ga_do_canon(mem, argc, base, root_ptr) :
     ga_is_target_route(cmd) == 1 ? ga_do_target_route(mem, argc, base, root_ptr) :
     ga_is_test(cmd) == 1 ? ga_do_test(mem, argc, base, root_ptr) :
+    ga_is_infer_abi(cmd) == 1 ? ga_do_infer_abi(mem, argc, base) :
     (
       let _w = sys_write(2, "ERR: unknown gs_aux command\n", 28) in
       sys_exit(2 + (_w & 0))
