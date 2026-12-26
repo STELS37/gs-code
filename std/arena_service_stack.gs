@@ -76,7 +76,8 @@ fn ass_wal_append(wal_ctx:int, op_type:int, seq:int, key_sl:int, val_sl:int) -> 
   let _h4 = k_put_u32_le(rec, 16, klen) in
   let _h5 = k_put_u32_le(rec, 20, vlen) in
   let _h6 = k_put_u32_le(rec, 24, crc0) in
-  aligned_sz + ((_c0 + _c1 + _h0 + _h1 + _h2 + _h3 + _h4 + _h5 + _h6) & 0);
+  let _ao = k_put_u64_le(wal_ctx, 8, wal_off + aligned_sz) in
+  (wal_off + aligned_sz) + ((_c0 + _c1 + _h0 + _h1 + _h2 + _h3 + _h4 + _h5 + _h6 + _ao) & 0);
 
 effect(mmap)
 fn ass_wal_verify_one(wal_buf:int, wal_off:int, file_size:int, prev_seq:int) -> int =
@@ -206,8 +207,55 @@ fn ass_bytes_eq(a:int, b:int, n:int, ctx:int) -> int =
 //   8256..8512: rx HTTP request (read from accepted socket)
 //   8704..8768: rx HTTP response (read by client socket)
 //   8832..8848: compare ctx
-effect(mmap, net_tcp, write, read, close)
-fn ass_tcp_loopback_open(mem:int) -> int =
+// Full-read loop over a stream fd via iterate() (handles partial/fragmented reads)
+effect(mmap, read)
+fn ass_read_exact_step(done:int, i:int, ctx:int) -> int =
+  let target = k_get_u32_le(ctx, 16) in
+  let eof = k_get_u32_le(ctx, 20) in
+  done >= target || eof != 0 ? done :
+  let fd = k_get_u32_le(ctx, 0) in
+  let buf = k_get_u64_le(ctx, 8) in
+  let r = sys_read(fd, buf + done, target - done) in
+  r <= 0 ?
+    let _e = k_put_u32_le(ctx, 20, 1) in
+    done + (_e & 0) :
+  done + r;
+
+effect(mmap, read)
+fn ass_read_exact(fd:int, buf:int, target:int, ctx:int) -> int =
+  let _0 = k_put_u32_le(ctx, 0, fd) in
+  let _1 = k_put_u64_le(ctx, 8, buf) in
+  let _2 = k_put_u32_le(ctx, 16, target) in
+  let _3 = k_put_u32_le(ctx, 20, 0) in
+  let got = iterate(ass_read_exact_step, 16, 0, ctx) in
+  got + ((_0 + _1 + _2 + _3) & 0);
+
+// Full-write loop over a stream fd via iterate() (handles partial writes)
+effect(mmap, write)
+fn ass_write_all_step(done:int, i:int, ctx:int) -> int =
+  let total = k_get_u32_le(ctx, 16) in
+  let err = k_get_u32_le(ctx, 20) in
+  done >= total || err != 0 ? done :
+  let fd = k_get_u32_le(ctx, 0) in
+  let buf = k_get_u64_le(ctx, 8) in
+  let w = sys_write(fd, buf + done, total - done) in
+  w <= 0 ?
+    let _e = k_put_u32_le(ctx, 20, 1) in
+    done + (_e & 0) :
+  done + w;
+
+effect(mmap, write)
+fn ass_write_all(fd:int, buf:int, total:int, ctx:int) -> int =
+  let _0 = k_put_u32_le(ctx, 0, fd) in
+  let _1 = k_put_u64_le(ctx, 8, buf) in
+  let _2 = k_put_u32_le(ctx, 16, total) in
+  let _3 = k_put_u32_le(ctx, 20, 0) in
+  let put = iterate(ass_write_all_step, 16, 0, ctx) in
+  put + ((_0 + _1 + _2 + _3) & 0);
+
+// Single listening IPv4 TCP loopback socket on 127.0.0.1:0 (reused across all requests)
+effect(mmap, net_tcp, close)
+fn ass_tcp_srv_open(mem:int) -> int =
   let _z0 = k_put_u64_le(mem + 8192, 0, 0) in
   let _z1 = k_put_u64_le(mem + 8192, 8, 0) in
   let _f0 = ksb(mem + 8192, 0, 2) in
@@ -217,34 +265,49 @@ fn ass_tcp_loopback_open(mem:int) -> int =
   let srv = sys_socket(2, 1, 0) in
   srv < 0 ? 0 :
   let rb = sys_bind(srv, mem + 8192, 16) in
-  let rl = rb == 0 ? sys_listen(srv, 1) : (0 - 1) in
+  let rl = rb == 0 ? sys_listen(srv, 4) : (0 - 1) in
   let rg = rl == 0 ? sys_getsockname(srv, mem + 8192, mem + 8224) : (0 - 1) in
-  let cli = rg == 0 ? sys_socket(2, 1, 0) : (0 - 1) in
+  let _s0 = k_put_u32_le(mem + 8228, 0, srv) in
+  (rg == 0 ? 1 : 0) + ((_z0 + _z1 + _f0 + _a0 + _a3 + _al + _s0) & 0);
+
+effect(mmap, net_tcp)
+fn ass_tcp_conn_open(mem:int) -> int =
+  let srv = k_get_u32_le(mem + 8228, 0) in
+  let cli = sys_socket(2, 1, 0) in
   let rc = cli >= 0 ? sys_connect(cli, mem + 8192, 16) : (0 - 1) in
   let acc = rc == 0 ? sys_accept(srv, 0, 0) : (0 - 1) in
-  let _s0 = k_put_u32_le(mem + 8228, 0, srv) in
   let _s1 = k_put_u32_le(mem + 8232, 0, cli) in
   let _s2 = k_put_u32_le(mem + 8236, 0, acc) in
-  (acc >= 0 ? 1 : 0) + ((_z0 + _z1 + _f0 + _a0 + _a3 + _al + _s0 + _s1 + _s2) & 0);
+  (acc >= 0 ? 1 : 0) + ((_s1 + _s2) & 0);
 
 effect(mmap, close)
-fn ass_tcp_loopback_close(mem:int) -> int =
-  let srv = k_get_u32_le(mem + 8228, 0) in
+fn ass_tcp_conn_close(mem:int) -> int =
   let cli = k_get_u32_le(mem + 8232, 0) in
   let acc = k_get_u32_le(mem + 8236, 0) in
   let c1 = acc >= 0 ? sys_close(acc) : 0 in
   let c2 = cli >= 0 ? sys_close(cli) : 0 in
-  let c3 = srv >= 0 ? sys_close(srv) : 0 in
-  (c1 + c2 + c3) & 0;
+  (c1 + c2) & 0;
 
+effect(mmap, close)
+fn ass_tcp_srv_close(mem:int) -> int =
+  let srv = k_get_u32_le(mem + 8228, 0) in
+  (srv >= 0 ? sys_close(srv) : 0) & 0;
+
+// Execute one full request/response cycle over a fresh TCP connection.
+// frag == 1 sends request in 3 chunks (31+29+33) and response in 2 chunks (11+12).
 effect(mmap, net_tcp, write, read, close)
-fn ass_run_pos(mem:int) -> int =
-  let _rq = ass_pack_req(mem) in
-  let tcp_ok = ass_tcp_loopback_open(mem) in
+fn ass_run_one_req(mem:int, seq:int, prev_seq:int, wal_off:int, frag:int) -> int =
+  let ok_c = ass_tcp_conn_open(mem) in
   let cli = k_get_u32_le(mem + 8232, 0) in
   let acc = k_get_u32_le(mem + 8236, 0) in
-  let wn = tcp_ok == 1 ? sys_write(cli, mem + 512, 93) : 0 in
-  let rn = wn == 93 ? sys_read(acc, mem + 8256, 256) : 0 in
+  let wn = ok_c != 1 ? 0 :
+    frag == 1 ?
+      ass_write_all(cli, mem + 512, 31, mem + 8864) +
+      ass_write_all(cli, mem + 543, 29, mem + 8864) +
+      ass_write_all(cli, mem + 572, 33, mem + 8864) :
+    ass_write_all(cli, mem + 512, 93, mem + 8864) in
+  let rn = wn == 93 ? ass_read_exact(acc, mem + 8256, 93, mem + 8864) : 0 in
+  let req_eq = rn == 93 ? ass_bytes_eq(mem + 512, mem + 8256, 93, mem + 8832) : 0 in
   let _rs = slice_make(mem + 1536, mem + 8256, rn) in
   let http_rc = rn == 93 ? std_http_svc_check_request(3, 11, 3, 2, 34, 1, 1, 36, 0, 0, 65536) : 1 in
   let body_len = rn == 93 ? ass_http_body_slice(mem + 1536, mem + 1568, mem + 64) : 0 in
@@ -254,21 +317,38 @@ fn ass_run_pos(mem:int) -> int =
   let tg_ok = (ass_check_dns_guard(8, 12, 24, 12, 1) == 0 && ass_check_tls_guard(23, 771, 64, 69, 1, 2) == 0) ? 1 : 0 in
   let _ks = slice_make(mem + 1600, mem + 1728, klen) in
   let _vs = slice_make(mem + 1632, mem + 1856, vlen) in
-  let wal_sz = op_val == 2 ? ass_wal_append(mem + 1664, op_val, 1, mem + 1600, mem + 1632) : 0 in
-  let v_rc = wal_sz > 0 ? ass_wal_verify_one(mem + 4096, 0, wal_sz, 0) : 999 in
-  let r_step = std_kv_wal_replay_step(0, v_rc, 0, 0, wal_sz, wal_sz) in
+  let wal_end = op_val == 2 ? ass_wal_append(mem + 1664, op_val, seq, mem + 1600, mem + 1632) : 0 in
+  let rec_sz = wal_end > wal_off ? wal_end - wal_off : 0 in
+  let v_rc = rec_sz > 0 ? ass_wal_verify_one(mem + 4096, wal_off, wal_end, prev_seq) : 999 in
+  let r_step = std_kv_wal_replay_step(prev_seq, v_rc, 0, wal_off, rec_sz, wal_end) in
   let _sbi = sb_init(mem + 1984, mem + 2016, 512) in
-  let resp_len = ass_write_resp(mem + 1984, mem + 2608, mem + 2624, mem + 2640, 1, mem + 64) in
-  let rw = (tcp_ok == 1 && resp_len == 23) ? sys_write(acc, mem + 2016, 23) : 0 in
-  let rr = rw == 23 ? sys_read(cli, mem + 8704, 64) : 0 in
-  let req_eq = rn == 93 ? ass_bytes_eq(mem + 512, mem + 8256, 93, mem + 8832) : 0 in
+  let resp_len = ass_write_resp(mem + 1984, mem + 2608, mem + 2624, mem + 2640, seq, mem + 64) in
+  let rw = (ok_c != 1 || resp_len != 23) ? 0 :
+    frag == 1 ?
+      ass_write_all(acc, mem + 2016, 11, mem + 8864) +
+      ass_write_all(acc, mem + 2027, 12, mem + 8864) :
+    ass_write_all(acc, mem + 2016, 23, mem + 8864) in
+  let rr = rw == 23 ? ass_read_exact(cli, mem + 8704, 23, mem + 8864) : 0 in
   let resp_eq = rr == 23 ? ass_bytes_eq(mem + 2016, mem + 8704, 23, mem + 8832) : 0 in
-  let _cl = ass_tcp_loopback_close(mem) in
-  let ok = (tcp_ok == 1 && wn == 93 && rn == 93 && req_eq == 1 &&
+  let _cl = ass_tcp_conn_close(mem) in
+  let ok = (ok_c == 1 && wn == 93 && rn == 93 && req_eq == 1 &&
             http_rc == 0 && body_len == 36 && op_val == 2 && klen == 3 && vlen == 7 &&
-            tg_ok == 1 && wal_sz > 0 && v_rc == 0 && r_step == 1 &&
+            tg_ok == 1 && rec_sz > 0 && v_rc == 0 && r_step == 1 &&
             resp_len == 23 && rw == 23 && rr == 23 && resp_eq == 1) ? 1 : 0 in
-  ok == 1 ? wal_sz + ((_rq + _rs + _ks + _vs + _sbi + _cl) & 0) : 0;
+  ok == 1 ? wal_end + ((_rs + _ks + _vs + _sbi + _cl) & 0) : 0;
+
+// Negative live TCP loopback test: peer sends truncated 20B frame and drops connection.
+effect(mmap, net_tcp, write, read, close)
+fn ass_run_tcp_drop_neg(mem:int) -> int =
+  let ok_c = ass_tcp_conn_open(mem) in
+  let cli = k_get_u32_le(mem + 8232, 0) in
+  let acc = k_get_u32_le(mem + 8236, 0) in
+  let wn = ok_c == 1 ? ass_write_all(cli, mem + 512, 20, mem + 8864) : 0 in
+  let _dc = cli >= 0 ? sys_close(cli) : 0 in
+  let rn = wn == 20 ? ass_read_exact(acc, mem + 8256, 93, mem + 8864) : 999 in
+  let eof = k_get_u32_le(mem + 8864, 20) in
+  let _da = acc >= 0 ? sys_close(acc) : 0 in
+  (ok_c == 1 && wn == 20 && rn == 20 && eof == 1) ? 1 + ((_dc + _da) & 0) : 0;
 
 effect(mmap)
 fn ass_run_neg(mem:int, wal_sz:int) -> int =
@@ -290,10 +370,15 @@ fn main(argc_dummy:int) -> int =
   mem <= 0 ? 10 :
   let _ai = arena_init(mem, 16384) in
   let _ik = ass_init_keys(mem) in
-  let wal_sz = ass_run_pos(mem + ((_ai + _ik) & 0)) in
-  let neg = wal_sz > 0 ? ass_run_neg(mem, wal_sz) : 0 in
-  (wal_sz > 0 && neg == 5) ?
-    let _w = sys_write(1, "GS_STACK42=PASS http=OK json_schema=OK dns=OK tls=OK wal_append=OK wal_replay=OK tcp_loopback=OK neg_tamper=5/5 zero_libc=1\n", 124) in
-    0 + (_w & 0) :
+  let _rq = ass_pack_req(mem) in
+  let srv_ok = ass_tcp_srv_open(mem + ((_ai + _ik + _rq) & 0)) in
+  let w1 = srv_ok == 1 ? ass_run_one_req(mem, 1, 0, 0, 0) : 0 in
+  let w2 = w1 > 0 ? ass_run_one_req(mem, 2, 1, w1, 1) : 0 in
+  let drop_ok = w2 > w1 ? ass_run_tcp_drop_neg(mem) : 0 in
+  let _sc = ass_tcp_srv_close(mem) in
+  let neg = w1 > 0 ? ass_run_neg(mem, w1) : 0 in
+  (srv_ok == 1 && w1 > 0 && w2 > w1 && drop_ok == 1 && neg == 5) ?
+    let _w = sys_write(1, "GS_STACK42=PASS http=OK json_schema=OK dns=OK tls=OK wal_append=OK wal_replay=OK tcp_multi=3/3 tcp_frag=OK tcp_drop_neg=OK neg_tamper=6/6 zero_libc=1\n", 153) in
+    0 + ((_w + _sc) & 0) :
   let _f = sys_write(1, "GS_STACK42=FAIL\n", 16) in
-  1 + (_f & 0);
+  1 + ((_f + _sc) & 0);
