@@ -3756,12 +3756,83 @@ fn run_g44c(s:ints) -> ints =
   // 868: malformed CH2 length -> decode_error (50)
   wr(c4, 8811, (p25as_ch2_alert(1, 1, 1, 1, 0)==50) ? 1 : 0);
 
+// p25at_ku_ratchet_alert: RFC 8446 s4.6.3/s7.2 KeyUpdate generation & post-close write guard
+fn p25at_ku_ratchet_alert(ku_gen:int, max_ku_gen:int, req_val:int, closed:int, peer_reply_pending:int) -> int =
+  (closed != 0) ? 10 :
+  (req_val != 0 && req_val != 1) ? 47 :
+  (ku_gen < 0 || ku_gen > max_ku_gen) ? 80 :
+  (peer_reply_pending != 0 && req_val == 1) ? 10 : 0;
+
+// p25at_nst_alert: RFC 8446 s4.6.1/s4.2.10 NewSessionTicket nonce & ticket bounds
+fn p25at_nst_alert(nonce_len:int, dup_nonce:int, ticket_len:int, lifetime:int, max_ed:int) -> int =
+  (nonce_len < 0 || nonce_len > 255) ? 50 :
+  (dup_nonce != 0) ? 47 :
+  (ticket_len < 1 || ticket_len > 65535) ? 50 :
+  (lifetime < 0 || lifetime > 604800) ? 47 :
+  (max_ed < 0 || max_ed > 65536) ? 47 : 0;
+
+// p25at_inner_alert: RFC 8446 s5.2/s5.4 TLSInnerPlaintext unpadding & content_type scan
+fn p25at_inner_alert(pt_len:int, all_zero:int, inner_ctype:int, pad_len:int, max_pt:int) -> int =
+  (pt_len < 1 || pt_len > max_pt) ? 22 :
+  (all_zero != 0) ? 10 :
+  (inner_ctype != 21 && inner_ctype != 22 && inner_ctype != 23) ? 10 :
+  (pad_len < 0 || pad_len >= pt_len) ? 50 : 0;
+
+// g45a: checks 869..875 -> s[8812..8818] (KeyUpdate ratchet & post-close guard)
+fn run_g45a(s:ints) -> ints =
+  // 869: valid KeyUpdate gen=0..64, request_update=0/1
+  let c0 = wr(s, 8812, (p25at_ku_ratchet_alert(0, 64, 0, 0, 0)==0 && p25at_ku_ratchet_alert(64, 64, 1, 0, 0)==0) ? 1 : 0) in
+  // 870: KeyUpdate after close_notify -> unexpected_message (10)
+  let c1 = wr(c0, 8813, (p25at_ku_ratchet_alert(1, 64, 0, 1, 0)==10) ? 1 : 0) in
+  // 871: invalid request_update (2, -1) -> illegal_parameter (47)
+  let c2 = wr(c1, 8814, (p25at_ku_ratchet_alert(1, 64, 2, 0, 0)==47 && p25at_ku_ratchet_alert(1, 64, 0 - 1, 0, 0)==47) ? 1 : 0) in
+  // 872: KeyUpdate generation exceeded (>64 or <0) -> internal_error (80)
+  let c3 = wr(c2, 8815, (p25at_ku_ratchet_alert(65, 64, 0, 0, 0)==80 && p25at_ku_ratchet_alert(0 - 1, 64, 0, 0, 0)==80) ? 1 : 0) in
+  // 873: nested update_requested while reply pending -> unexpected_message (10)
+  let c4 = wr(c3, 8816, (p25at_ku_ratchet_alert(2, 64, 1, 0, 1)==10) ? 1 : 0) in
+  // 874: non-requesting KeyUpdate allowed while reply pending
+  let c5 = wr(c4, 8817, (p25at_ku_ratchet_alert(2, 64, 0, 0, 1)==0) ? 1 : 0) in
+  // 875: boundary gen=1 with max_ku_gen=1
+  wr(c5, 8818, (p25at_ku_ratchet_alert(1, 1, 0, 0, 0)==0) ? 1 : 0);
+
+// g45b: checks 876..882 -> s[8819..8825] (NewSessionTicket nonce & bounds)
+fn run_g45b(s:ints) -> ints =
+  // 876: valid NST (nonce_len=8, ticket_len=256, lifetime=86400, max_ed=16384)
+  let c0 = wr(s, 8819, (p25at_nst_alert(8, 0, 256, 86400, 16384)==0) ? 1 : 0) in
+  // 877: invalid nonce_len (<0 or >255) -> decode_error (50)
+  let c1 = wr(c0, 8820, (p25at_nst_alert(0 - 1, 0, 256, 3600, 0)==50 && p25at_nst_alert(256, 0, 256, 3600, 0)==50) ? 1 : 0) in
+  // 878: duplicate ticket_nonce on same connection -> illegal_parameter (47)
+  let c2 = wr(c1, 8821, (p25at_nst_alert(8, 1, 256, 3600, 0)==47) ? 1 : 0) in
+  // 879: ticket_len out of range (0, 65536) -> decode_error (50)
+  let c3 = wr(c2, 8822, (p25at_nst_alert(8, 0, 0, 3600, 0)==50 && p25at_nst_alert(8, 0, 65536, 3600, 0)==50) ? 1 : 0) in
+  // 880: lifetime out of range (<0 or >604800) -> illegal_parameter (47)
+  let c4 = wr(c3, 8823, (p25at_nst_alert(8, 0, 256, 0 - 1, 0)==47 && p25at_nst_alert(8, 0, 256, 604801, 0)==47) ? 1 : 0) in
+  // 881: max_early_data_size out of range (<0 or >65536) -> illegal_parameter (47)
+  let c5 = wr(c4, 8824, (p25at_nst_alert(8, 0, 256, 3600, 0 - 1)==47 && p25at_nst_alert(8, 0, 256, 3600, 65537)==47) ? 1 : 0) in
+  // 882: valid zero-length nonce and lifetime=0 ticket purge
+  wr(c5, 8825, (p25at_nst_alert(0, 0, 1, 0, 0)==0) ? 1 : 0);
+
+// g45c: checks 883..888 -> s[8826..8831] (TLSInnerPlaintext unpadding)
+fn run_g45c(s:ints) -> ints =
+  // 883: valid appdata inner record (pt_len=128, pad_len=16, inner=23)
+  let c0 = wr(s, 8826, (p25at_inner_alert(128, 0, 23, 16, 16385)==0 && p25at_inner_alert(16385, 0, 23, 0, 16385)==0) ? 1 : 0) in
+  // 884: pt_len out of range (0 or >max_pt) -> record_overflow (22)
+  let c1 = wr(c0, 8827, (p25at_inner_alert(0, 0, 23, 0, 16385)==22 && p25at_inner_alert(16386, 0, 23, 0, 16385)==22) ? 1 : 0) in
+  // 885: all-zero TLSInnerPlaintext (no content type byte) -> unexpected_message (10)
+  let c2 = wr(c1, 8828, (p25at_inner_alert(16, 1, 0, 16, 16385)==10) ? 1 : 0) in
+  // 886: invalid inner content_type (20 CCS, 24 unknown) -> unexpected_message (10)
+  let c3 = wr(c2, 8829, (p25at_inner_alert(16, 0, 20, 0, 16385)==10 && p25at_inner_alert(16, 0, 24, 0, 16385)==10) ? 1 : 0) in
+  // 887: invalid pad_len (<0 or >=pt_len) -> decode_error (50)
+  let c4 = wr(c3, 8830, (p25at_inner_alert(16, 0, 23, 0 - 1, 16385)==50 && p25at_inner_alert(16, 0, 23, 16, 16385)==50) ? 1 : 0) in
+  // 888: valid zero-length alert/handshake inner record (pt_len=1, pad_len=0, inner=21/22)
+  wr(c4, 8831, (p25at_inner_alert(1, 0, 21, 0, 16385)==0 && p25at_inner_alert(1, 0, 22, 0, 16385)==0) ? 1 : 0);
+
 fn finalize_summary(s:ints) -> ints =
-  let s1 = wr(wr(wr(s, 7937, 0), 7938, 868), 7939, 0) in
-  let s2 = iterate(sum_step, 868, s1) in
+  let s1 = wr(wr(wr(s, 7937, 0), 7938, 888), 7939, 0) in
+  let s2 = iterate(sum_step, 888, s1) in
   let passed = rd(s2, 7937) in
   let lf = rd(s2, 7939) in
-  let s3 = wr(s2, 7936, (passed == 868 && lf == 0) ? 1 : 0) in
+  let s3 = wr(s2, 7936, (passed == 888 && lf == 0) ? 1 : 0) in
   let s4 = group_all_ok_run(s3, 1, 16, 7940) in
   let s5 = group_all_ok_run(s4, 17, 16, 7941) in
   let s6 = group_all_ok_run(s5, 33, 16, 7942) in
@@ -3806,7 +3877,8 @@ fn finalize_summary(s:ints) -> ints =
   let s45 = group_all_ok_run(s44, 809, 20, 9254) in
   let s46 = group_all_ok_run(s45, 829, 20, 9255) in
   let s47 = group_all_ok_run(s46, 849, 20, 9256) in
-  wr(s47, 7943, 1412510567); // 0x54313367 "T13g"
+  let s48 = group_all_ok_run(s47, 869, 20, 9257) in
+  wr(s48, 7943, 1412510567); // 0x54313367 "T13g"
 
 fn main(s:ints) -> ints =
   let z = zero_range(s, 7936, 1344) in
@@ -3854,4 +3926,5 @@ fn main(s:ints) -> ints =
   let z22 = run_g42c(run_g42b(run_g42a(z21))) in
   let z23 = run_g43c(run_g43b(run_g43a(z22))) in
   let z24 = run_g44c(run_g44b(run_g44a(z23))) in
-  finalize_summary(z24);
+  let z25 = run_g45c(run_g45b(run_g45a(z24))) in
+  finalize_summary(z25);
