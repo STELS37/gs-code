@@ -345,3 +345,9 @@ GS_PINS_LIST=OK pins_dir=/tmp/mp6aa_cas2.RTfykK/pins total=4 live=4 missing=0`
   - Guard `124`: fixed-point linear interpolation bound (`y = a + ((b - a) * t) / scale`, `0 <= t <= scale`, `scale > 0`).
   - Guard `125`: bounded token-bucket refill & burst cap (`new_tokens = min(cap, tokens + dt * rate)`, `0 < cap <= 1023`).
   - Guard `126`: epoch-fenced snapshot commit (`last_epoch < snap_epoch <= cur_epoch <= 1023`, `digest > 0`).
+### MP-2ab Universal Determinism Guards (`mode=32`, `>=840/840` Mutations)
+- Added `mode=32` (`om_mp2ab_guard`, `om_is_pow2_ab`, `om_bo_jitter_ab`, `om_selftest_mp2ab`) and wired it into `scripts/gs exec_office_math_gate()`:
+  - Positive baseline: `(32, 329828, 25, 1000, 425, 19, 12, 16, 7, 122980, 150, 10)` -> `0`.
+  - Guard `127`: bounded exponential-backoff delay with seeded jitter cap (`base <= delay <= max_delay`, `attempt <= cap <= 20`).
+  - Guard `128`: power-of-two ring-buffer cursor advance & lag bound (`lag = (head - tail) & mask`, rejecting non-pow2 size, `lag >= size`, stale wrap `head < tail`).
+  - Guard `129`: monotonic deadline / SLA remaining-budget check (`prev_now <= now <= deadline + grace`).

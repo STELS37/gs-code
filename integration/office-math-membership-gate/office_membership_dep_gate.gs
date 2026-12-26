@@ -639,6 +639,25 @@ fn om_selftest_mp2aa() -> int
      ((om_mp2aa_guard(100, 200, 25, 100, 125, 51220, 5, 4, 40, 15738890, 99991) != 126) ? 10 :
      ((om_mp2aa_guard(100, 200, 25, 100, 125, 51220, 5, 4, 40, 15740938, 0) != 126) ? 10 : 0))))));
 
+fn om_is_pow2_ab(s:int) -> int
+  = (s == 1 || s == 2 || s == 4 || s == 8 || s == 16 || s == 32 || s == 64 || s == 128 || s == 256 || s == 512 || s == 1024 || s == 2048 || s == 4096 || s == 8192) ? 1 : 0;
+
+fn om_bo_jitter_ab(base:int, attempt:int, max_delay:int, jitter:int) -> int
+  = ((om_backoff_capped(base, attempt, max_delay) + jitter) > max_delay) ? max_delay : (om_backoff_capped(base, attempt, max_delay) + jitter);
+
+fn om_mp2ab_guard(bo_cfg:int, jitter:int, max_delay:int, rep_delay:int, head:int, tail:int, size:int, rep_lag:int, dl_cfg:int, deadline:int, grace:int) -> int
+  = (bo_cfg < 0 || (bo_cfg % 1024) <= 0 || (bo_cfg / 65536) > 20 || ((bo_cfg / 1024) % 64) > (bo_cfg / 65536) || max_delay <= 0 || max_delay > 16383 || (bo_cfg % 1024) > max_delay || jitter < 0 || jitter > (bo_cfg % 1024) || rep_delay < (bo_cfg % 1024) || rep_delay > max_delay || rep_delay != om_bo_jitter_ab(bo_cfg % 1024, (bo_cfg / 1024) % 64, max_delay, jitter)) ? 127 :
+    ((om_is_pow2_ab(size) == 0 || head < 0 || tail < 0 || head < tail || (head - tail) >= size || rep_lag != ((head - tail) % size)) ? 128 :
+    ((dl_cfg < 0 || (dl_cfg / 1024) > 1023 || (dl_cfg / 1024) < (dl_cfg % 1024) || deadline < 0 || grace < 0 || (dl_cfg / 1024) > (deadline + grace)) ? 129 : 0));
+
+fn om_selftest_mp2ab() -> int
+  = ((om_mp2ab_guard(329828, 25, 1000, 425, 19, 12, 16, 7, 122980, 150, 10) != 0) ? 10 :
+     ((om_mp2ab_guard(329828, 25, 1000, 426, 19, 12, 16, 7, 122980, 150, 10) != 127) ? 10 :
+     ((om_mp2ab_guard(329828, 25, 1000, 425, 19, 12, 15, 7, 122980, 150, 10) != 128) ? 10 :
+     ((om_mp2ab_guard(329828, 25, 1000, 425, 28, 12, 16, 0, 122980, 150, 10) != 128) ? 10 :
+     ((om_mp2ab_guard(329828, 25, 1000, 425, 19, 12, 16, 7, 101500, 150, 10) != 129) ? 10 :
+     ((om_mp2ab_guard(329828, 25, 1000, 425, 19, 12, 16, 7, 164964, 150, 10) != 129) ? 10 : 0))))));
+
 fn om_selftest() -> int
   = (om_selftest_fixed() != 0) ? 10 :
     ((om_selftest_stream() != 0) ? 10 :
@@ -664,7 +683,8 @@ fn om_selftest() -> int
     ((om_selftest_mp2w() != 0) ? 10 :
     ((om_selftest_mp2x() != 0) ? 10 :
     ((om_selftest_mp2y() != 0) ? 10 :
-    ((om_selftest_mp2z() != 0) ? 10 : om_selftest_mp2aa()))))))))))))))))))))))));
+    ((om_selftest_mp2z() != 0) ? 10 :
+    ((om_selftest_mp2aa() != 0) ? 10 : om_selftest_mp2ab())))))))))))))))))))))))));
 
 fn office_math_gate_eval(mode:int, r0:int, r1:int, r2:int, r3:int, decl_total:int, exp_row_h:int, cur_unit:int, order_cfg:int, rev_atom:int, src_mask:int, expect_tag:int) -> int
   = (mode == 0) ? om_selftest() :
@@ -698,4 +718,5 @@ fn office_math_gate_eval(mode:int, r0:int, r1:int, r2:int, r3:int, decl_total:in
     ((mode == 28) ? om_mp2x_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
     ((mode == 29) ? om_mp2y_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
     ((mode == 30) ? om_mp2z_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
-    ((mode == 31) ? om_mp2aa_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) : 11)))))))))))))))))))))))))))))));
+    ((mode == 31) ? om_mp2aa_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
+    ((mode == 32) ? om_mp2ab_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) : 11))))))))))))))))))))))))))))))));
