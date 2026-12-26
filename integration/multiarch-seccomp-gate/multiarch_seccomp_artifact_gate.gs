@@ -11,7 +11,7 @@
 
 import "multiarch_seccomp_common.gs";
 
-fn ma_bpf_bytes() -> int = 392;           // mask=127 auto-BPF: 49 insns * 8 B
+fn ma_bpf_bytes() -> int = 456;           // mask=127 auto-BPF: 57 insns * 8 B
 
 effect(mmap)
 fn msagw16_ma_wrap_elf64(buf:int, arch:int, bpf_len:int) -> int =
