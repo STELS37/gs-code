@@ -1284,6 +1284,230 @@ fn parse_import_decl(b:int, k_end:int, le:int, fd:int) -> int =
     sq(b5, sys_write(fd, "// import ok\n", 13))
   );
 
+
+effect(pure)
+fn ror32(x:int, n:int) -> int =
+  let u = x & 4294967295 in
+  ((u >> n) | (u << (32 - n))) & 4294967295;
+
+effect(mmap)
+fn sha_init_k(b:int) -> int =
+  let k = 700000 in
+  sq(b,
+    wr32(b, k+0, 1116352408) + wr32(b, k+4, 1899447441) + wr32(b, k+8, 3049323471) + wr32(b, k+12, 3921009573) +
+    wr32(b, k+16, 961987163) + wr32(b, k+20, 1508970993) + wr32(b, k+24, 2453635748) + wr32(b, k+28, 2870763221) +
+    wr32(b, k+32, 3624381080) + wr32(b, k+36, 310598401) + wr32(b, k+40, 607225278) + wr32(b, k+44, 1426881987) +
+    wr32(b, k+48, 1925078388) + wr32(b, k+52, 2162078206) + wr32(b, k+56, 2614888103) + wr32(b, k+60, 3248222580) +
+    wr32(b, k+64, 3835390401) + wr32(b, k+68, 4022224774) + wr32(b, k+72, 264347078) + wr32(b, k+76, 604807628) +
+    wr32(b, k+80, 770255983) + wr32(b, k+84, 1249150122) + wr32(b, k+88, 1555081692) + wr32(b, k+92, 1996064986) +
+    wr32(b, k+96, 2554220882) + wr32(b, k+100, 2821834349) + wr32(b, k+104, 2952996808) + wr32(b, k+108, 3210313671) +
+    wr32(b, k+112, 3336571891) + wr32(b, k+116, 3584528711) + wr32(b, k+120, 113926993) + wr32(b, k+124, 338241895) +
+    wr32(b, k+128, 666307205) + wr32(b, k+132, 773529912) + wr32(b, k+136, 1294757372) + wr32(b, k+140, 1396182291) +
+    wr32(b, k+144, 1695183700) + wr32(b, k+148, 1986661051) + wr32(b, k+152, 2177026350) + wr32(b, k+156, 2456956037) +
+    wr32(b, k+160, 2730485921) + wr32(b, k+164, 2820302411) + wr32(b, k+168, 3259730800) + wr32(b, k+172, 3345764771) +
+    wr32(b, k+176, 3516065817) + wr32(b, k+180, 3600352804) + wr32(b, k+184, 4094571909) + wr32(b, k+188, 275423344) +
+    wr32(b, k+192, 430227734) + wr32(b, k+196, 506948616) + wr32(b, k+200, 659060556) + wr32(b, k+204, 883997877) +
+    wr32(b, k+208, 958139571) + wr32(b, k+212, 1322822218) + wr32(b, k+216, 1537002063) + wr32(b, k+220, 1747873779) +
+    wr32(b, k+224, 1955562222) + wr32(b, k+228, 2024104815) + wr32(b, k+232, 2227730452) + wr32(b, k+236, 2361852424) +
+    wr32(b, k+240, 2428436474) + wr32(b, k+244, 2756734187) + wr32(b, k+248, 3204031479) + wr32(b, k+252, 3329325298)
+  );
+
+effect(mmap)
+fn sha_init_h(b:int) -> int =
+  let h = 700512 in
+  sq(b,
+    wr32(b, h+0, 1779033703) + wr32(b, h+4, 3144134277) + wr32(b, h+8, 1013904242) + wr32(b, h+12, 2773480762) +
+    wr32(b, h+16, 1359893119) + wr32(b, h+20, 2600822924) + wr32(b, h+24, 528734635) + wr32(b, h+28, 1541459225)
+  );
+
+effect(mmap)
+fn sha_load_w_step(b:int, i:int) -> int =
+  let blk = 700576 + i * 4 in
+  let v = (gb(b, blk) << 24) | (gb(b, blk+1) << 16) | (gb(b, blk+2) << 8) | gb(b, blk+3) in
+  sq(b, wr32(b, 700256 + i * 4, v & 4294967295));
+
+effect(mmap)
+fn sha_ext_w_step(b:int, i:int) -> int =
+  let idx = 16 + i in
+  let w15 = rd32(b, 700256 + (idx - 15) * 4) in
+  let w2 = rd32(b, 700256 + (idx - 2) * 4) in
+  let s0 = (ror32(w15, 7) ^ ror32(w15, 18) ^ (w15 >> 3)) & 4294967295 in
+  let s1 = (ror32(w2, 17) ^ ror32(w2, 19) ^ (w2 >> 10)) & 4294967295 in
+  let nv = (rd32(b, 700256 + (idx - 16) * 4) + s0 + rd32(b, 700256 + (idx - 7) * 4) + s1) & 4294967295 in
+  sq(b, wr32(b, 700256 + idx * 4, nv));
+
+effect(mmap)
+fn sha_rnd_step(b:int, i:int) -> int =
+  let r = 700544 in
+  let va = rd32(b, r+0) in let vb = rd32(b, r+4) in let vc = rd32(b, r+8) in let vd = rd32(b, r+12) in
+  let ve = rd32(b, r+16) in let vf = rd32(b, r+20) in let vg = rd32(b, r+24) in let vh = rd32(b, r+28) in
+  let s1 = (ror32(ve, 6) ^ ror32(ve, 11) ^ ror32(ve, 25)) & 4294967295 in
+  let ch = ((ve & vf) ^ ((ve ^ 4294967295) & vg)) & 4294967295 in
+  let t1 = (vh + s1 + ch + rd32(b, 700000 + i * 4) + rd32(b, 700256 + i * 4)) & 4294967295 in
+  let s0 = (ror32(va, 2) ^ ror32(va, 13) ^ ror32(va, 22)) & 4294967295 in
+  let maj = ((va & vb) ^ (va & vc) ^ (vb & vc)) & 4294967295 in
+  let t2 = (s0 + maj) & 4294967295 in
+  sq(b,
+    wr32(b, r+28, vg) + wr32(b, r+24, vf) + wr32(b, r+20, ve) + wr32(b, r+16, (vd + t1) & 4294967295) +
+    wr32(b, r+12, vc) + wr32(b, r+8, vb) + wr32(b, r+4, va) + wr32(b, r+0, (t1 + t2) & 4294967295)
+  );
+
+effect(mmap)
+fn sha_compress(b:int) -> int =
+  let h = 700512 in let r = 700544 in
+  let b1 = iterate(sha_load_w_step, 16, b) in
+  let b2 = iterate(sha_ext_w_step, 48, b1) in
+  let b3 = sq(b2,
+    wr32(b2, r+0, rd32(b2, h+0)) + wr32(b2, r+4, rd32(b2, h+4)) + wr32(b2, r+8, rd32(b2, h+8)) + wr32(b2, r+12, rd32(b2, h+12)) +
+    wr32(b2, r+16, rd32(b2, h+16)) + wr32(b2, r+20, rd32(b2, h+20)) + wr32(b2, r+24, rd32(b2, h+24)) + wr32(b2, r+28, rd32(b2, h+28))
+  ) in
+  let b4 = iterate(sha_rnd_step, 64, b3) in
+  sq(b4,
+    wr32(b4, h+0, (rd32(b4, h+0) + rd32(b4, r+0)) & 4294967295) +
+    wr32(b4, h+4, (rd32(b4, h+4) + rd32(b4, r+4)) & 4294967295) +
+    wr32(b4, h+8, (rd32(b4, h+8) + rd32(b4, r+8)) & 4294967295) +
+    wr32(b4, h+12, (rd32(b4, h+12) + rd32(b4, r+12)) & 4294967295) +
+    wr32(b4, h+16, (rd32(b4, h+16) + rd32(b4, r+16)) & 4294967295) +
+    wr32(b4, h+20, (rd32(b4, h+20) + rd32(b4, r+20)) & 4294967295) +
+    wr32(b4, h+24, (rd32(b4, h+24) + rd32(b4, r+24)) & 4294967295) +
+    wr32(b4, h+28, (rd32(b4, h+28) + rd32(b4, r+28)) & 4294967295)
+  );
+
+effect(mmap)
+fn sha_zero_blk_step(b:int, i:int) -> int = sq(b, sb(b, 700576 + i, 0));
+
+effect(mmap)
+fn sha_fill_blk_step(b:int, i:int) -> int =
+  let base = rd64(b, 700704) in
+  let pos = rd64(b, 700720) in
+  let len = rd64(b, 700712) in
+  let idx = pos + i in
+  idx < len ? sq(b, sb(b, 700576 + i, gb(b, base + idx))) : (
+    idx == len ? sq(b, sb(b, 700576 + i, 128)) : sq(b, sb(b, 700576 + i, 0))
+  );
+
+effect(mmap)
+fn sha_put_len64(b:int, nbytes:int) -> int =
+  let bits = nbytes * 8 in
+  sq(b,
+    sb(b, 700632, (bits >> 56) & 255) + sb(b, 700633, (bits >> 48) & 255) +
+    sb(b, 700634, (bits >> 40) & 255) + sb(b, 700635, (bits >> 32) & 255) +
+    sb(b, 700636, (bits >> 24) & 255) + sb(b, 700637, (bits >> 16) & 255) +
+    sb(b, 700638, (bits >> 8) & 255) + sb(b, 700639, bits & 255)
+  );
+
+effect(mmap)
+fn sha_blk_loop_step(b:int, i:int) -> int =
+  let pos = rd64(b, 700720) in
+  let len = rd64(b, 700712) in
+  let done = rd64(b, 700728) in
+  done == 1 ? b : (
+    let rem = len - pos in
+    rem >= 64 ? (
+      let b1 = iterate(sha_fill_blk_step, 64, b) in
+      let b2 = sha_compress(b1) in
+      b_wr64(b2, 700720, pos + 64)
+    ) : (
+      let b1 = iterate(sha_fill_blk_step, 64, b) in
+      rem <= 55 ? (
+        let b2 = sha_put_len64(b1, len) in
+        let b3 = sha_compress(b2) in
+        b_wr64(b3, 700728, 1)
+      ) : (
+        let b2 = sha_compress(b1) in
+        let b3 = iterate(sha_zero_blk_step, 64, b2) in
+        let b4 = sha_put_len64(b3, len) in
+        let b5 = sha_compress(b4) in
+        b_wr64(b5, 700728, 1)
+      )
+    )
+  );
+
+effect(mmap)
+fn sha256_bytes(b:int, src_off:int, src_len:int) -> int =
+  let b0 = sha_init_h(sha_init_k(b)) in
+  let b1 = sq(b0, wr64(b0, 700704, src_off) + wr64(b0, 700712, src_len) + wr64(b0, 700720, 0) + wr64(b0, 700728, 0)) in
+  iterate(sha_blk_loop_step, 1025, b1);
+
+effect(pure)
+fn hex_dig(n:int) -> int = n < 10 ? (48 + n) : (87 + n);
+
+effect(mmap)
+fn sha_to_hex_step(b:int, i:int) -> int =
+  let w = rd32(b, 700512 + i * 4) in
+  let o = 700640 + i * 8 in
+  sq(b,
+    sb(b, o+0, hex_dig((w >> 28) & 15)) + sb(b, o+1, hex_dig((w >> 24) & 15)) +
+    sb(b, o+2, hex_dig((w >> 20) & 15)) + sb(b, o+3, hex_dig((w >> 16) & 15)) +
+    sb(b, o+4, hex_dig((w >> 12) & 15)) + sb(b, o+5, hex_dig((w >> 8) & 15)) +
+    sb(b, o+6, hex_dig((w >> 4) & 15)) + sb(b, o+7, hex_dig(w & 15))
+  );
+
+effect(mmap)
+fn sha_store_digest_step(b:int, i:int) -> int =
+  let dst = rd64(b, 700736) in
+  let w = rd32(b, 700512 + i * 4) in
+  sq(b,
+    sb(b, dst + i*4 + 0, (w >> 24) & 255) + sb(b, dst + i*4 + 1, (w >> 16) & 255) +
+    sb(b, dst + i*4 + 2, (w >> 8) & 255) + sb(b, dst + i*4 + 3, w & 255)
+  );
+
+effect(mmap)
+fn idfs_merge_append_step(b:int, i:int) -> int =
+  let n = rd64(b, 104176) in
+  let src = rd64(b, 104184) in
+  let mpos = rd64(b, 104168) in
+  (i >= n || (mpos + i) >= 65500) ? b : sq(b, sb(b, 710000 + mpos + i, gb(b, src + i)));
+
+effect(mmap)
+fn idfs_merge_line(b:int, line_off:int, line_len:int) -> int =
+  let mpos = rd64(b, 104168) in
+  (mpos + line_len + 1) >= 65500 ? b : (
+    let b1 = iterate(idfs_merge_append_step, 512, sq(b, wr64(b, 104184, line_off) + wr64(b, 104176, line_len))) in
+    let b2 = sq(b1, sb(b1, 710000 + mpos + line_len, 10)) in
+    b_wr64(b2, 104168, mpos + line_len + 1)
+  );
+
+effect(mmap)
+fn idfs_copy_merged_step(b:int, i:int) -> int =
+  let n = rd64(b, 104168) in
+  i >= n ? b : sq(b, sb(b, 8192 + i, gb(b, 710000 + i)));
+
+effect(mmap)
+fn idfs_dep_record(b:int, ph:int, buf_off:int, buf_len:int) -> int =
+  let cnt = rd64(b, 104192) in
+  cnt >= 64 ? b : (
+    let b1 = sha256_bytes(b, buf_off, buf_len) in
+    let ent = 701000 + cnt * 40 in
+    let b2 = b_wr64(b1, ent, ph) in
+    let b3 = iterate(sha_store_digest_step, 8, b_wr64(b2, 700736, ent + 8)) in
+    b_wr64(b3, 104192, cnt + 1)
+  );
+
+effect(mmap)
+fn idfs_swap_dep_step(b:int, i:int) -> int =
+  let oa = rd64(b, 700744) + i * 8 in
+  let ob = rd64(b, 700752) + i * 8 in
+  let ta = rd64(b, oa) in
+  let tb = rd64(b, ob) in
+  sq(b, wr64(b, oa, tb) + wr64(b, ob, ta));
+
+effect(mmap)
+fn idfs_sort_inner_step(b:int, j:int) -> int =
+  let cnt = rd64(b, 104192) in
+  let i = rd64(b, 700760) in
+  let jj = i + 1 + j in
+  jj >= cnt ? b : (
+    let ea = 701000 + i * 40 in
+    let eb = 701000 + jj * 40 in
+    rd64(b, eb) < rd64(b, ea) ? iterate(idfs_swap_dep_step, 5, sq(b, wr64(b, 700744, ea) + wr64(b, 700752, eb))) : b
+  );
+
+effect(mmap)
+fn idfs_sort_outer_step(b:int, i:int) -> int =
+  let cnt = rd64(b, 104192) in
+  i >= cnt ? b : iterate(idfs_sort_inner_step, 64, b_wr64(b, 700760, i));
+
 effect(mmap)
 fn idfs_nl_step(b:int, i:int) -> int =
   let done = rd64(b, 104072) in
@@ -1386,6 +1610,25 @@ effect(mmap)
 fn idfs_kw_is_import(b:int, o:int, l:int) -> int =
   (l == 6 && gb(b, o) == 105 && gb(b, o + 1) == 109 && gb(b, o + 2) == 112 && gb(b, o + 3) == 111 && gb(b, o + 4) == 114 && gb(b, o + 5) == 116) ? 1 : 0;
 
+effect(mmap)
+fn idfs_emit_line_step(b:int, i:int) -> int =
+  let p = rd64(b, 104200) in
+  let lim = rd64(b, 104208) in
+  p >= lim ? b : (
+    let le = idfs_scan_nl(b, p, lim) in
+    let b1 = b_wr64(b, 104200, le + 1) in
+    let p0 = idfs_skip_ws(b1, p, le) in
+    p0 >= le ? b1 : (
+      let k_end = idfs_scan_id(b1, p0, le) in
+      idfs_kw_is_import(b1, p0, k_end - p0) == 1 ? b1 : idfs_merge_line(b1, p, le - p)
+    )
+  );
+
+effect(mmap)
+fn idfs_emit_nonimport_file(b:int, buf_off:int, buf_len:int) -> int =
+  let b1 = sq(b, wr64(b, 104200, buf_off) + wr64(b, 104208, buf_off + buf_len)) in
+  iterate(idfs_emit_line_step, 512, b1);
+
 effect(mmap, openat, read, close)
 fn imp_dfs_step(b:int, i:int) -> int =
   let d = rd64(b, 104048) in
@@ -1396,8 +1639,9 @@ fn imp_dfs_step(b:int, i:int) -> int =
     let total = rd64(b, st_off + 8) in
     let buf_off = 120000 + d * 65536 in
     pos >= total ? (
-      let ac = rd64(b, 104008) in
-      sq(b, wr64(b, 104008, ac > 0 ? ac - 1 : 0) + wr64(b, 104048, d - 1))
+      let b_m = idfs_emit_nonimport_file(b, buf_off, total) in
+      let ac = rd64(b_m, 104008) in
+      sq(b_m, wr64(b_m, 104008, ac > 0 ? ac - 1 : 0) + wr64(b_m, 104048, d - 1))
     ) : (
       let abs_pos = buf_off + pos in
       let abs_lim = buf_off + total in
@@ -1437,7 +1681,8 @@ fn imp_dfs_step(b:int, i:int) -> int =
                     let ch_st = 105000 + (d + 1) * 64 in
                     let b6 = vc < 64 ? sq(b5, wr64(b5, 100000 + vc * 8, ch_h) + wr64(b5, 104000, vc + 1)) : b5 in
                     let b7 = ac < 64 ? sq(b6, wr64(b6, 101024 + ac * 8, ch_h) + wr64(b6, 104008, ac + 1)) : b6 in
-                    sq(b7, wr64(b7, ch_st, 0) + wr64(b7, ch_st + 8, rn) + wr64(b7, ch_st + 16, ch_h) + wr64(b7, 104048, d + 1))
+                    let b8 = idfs_dep_record(b7, ch_h, ch_buf, rn) in
+                    sq(b8, wr64(b8, ch_st, 0) + wr64(b8, ch_st + 8, rn) + wr64(b8, ch_st + 16, ch_h) + wr64(b8, 104048, d + 1))
                   )
                 )
               )
@@ -1456,12 +1701,13 @@ fn imp_dfs_step(b:int, i:int) -> int =
 
 effect(mmap, openat, read, close)
 fn run_imp_dfs(b:int, root_len:int) -> int =
-  let b1 = sq(b, wr64(b, 104000, 0) + wr64(b, 104008, 0) + wr64(b, 104016, 0) + wr64(b, 104048, 0) + wr64(b, 104072, 0)) in
+  let b1 = sq(b, wr64(b, 104000, 0) + wr64(b, 104008, 0) + wr64(b, 104016, 0) + wr64(b, 104048, 0) + wr64(b, 104072, 0) + wr64(b, 104168, 0) + wr64(b, 104192, 0)) in
   let b2 = iterate(idfs_copy_z_step, 400, sq(b1, wr64(b1, 104144, 4096) + wr64(b1, 104152, 110000))) in
   let rn0 = read_nofollow(b2, 110000, 120000, 65535) in
   rn0 < 0 ? b_wr64(b2, 24, 28) : (
     let rh = imp_hash_z(b2, 110000) in
-    let b3 = sq(b2, wr64(b2, 100000, rh) + wr64(b2, 104000, 1) + wr64(b2, 101024, rh) + wr64(b2, 104008, 1) + wr64(b2, 105000, 0) + wr64(b2, 105008, rn0) + wr64(b2, 105016, rh)) in
+    let b2d = idfs_dep_record(b2, rh, 120000, rn0) in
+    let b3 = sq(b2d, wr64(b2d, 100000, rh) + wr64(b2d, 104000, 1) + wr64(b2d, 101024, rh) + wr64(b2d, 104008, 1) + wr64(b2d, 105000, 0) + wr64(b2d, 105008, rn0) + wr64(b2d, 105016, rh)) in
     iterate(imp_dfs_step, 512, b3)
   );
 
@@ -1490,7 +1736,9 @@ fn cmd_lower(b:int, jmode:int) -> int =
                wr64(b, 192, fd) + wr64(b, 600, 0) + wr64(b, 608, 0) + wr64(b, 632, 0) + wr64(b, 656, 0) + wr64(b, 664, 0) + wr64(b, 704, 0) + wr64(b, 712, 0) + wr64(b, 736, 0) + wr64(b, 744, 0) + wr64(b, 752, 0) + wr64(b, 776, 1) + wr64(b, 832, 0) + wr64(b, 928, 0) in
       let _hdr = _z != 999999999 ? sys_write(fd, "// Generated by gs_surface_lower (zero-libc, aligned, nested, array, flagset, enum, match, const, result_err, for_range, lookup_table, fsm)\n", 140) : 0 in
       let b0d = run_imp_dfs(sq(b, _hdr), n) in
-      let b1 = rd64(b0d, 24) != 0 ? b0d : iterate(lower_line_step, 2048, b0d) in
+      let mlen = rd64(b0d, 104168) in
+      let b0m = (rd64(b0d, 24) != 0 || mlen <= 0) ? b0d : sq(iterate(idfs_copy_merged_step, 65500, b0d), wr64(b0d, 112, 0) + wr64(b0d, 120, mlen) + wr64(b0d, 104016, 0)) in
+      let b1 = rd64(b0m, 24) != 0 ? b0m : iterate(lower_line_step, 2048, b0m) in
       let unclosed = (rd64(b1, 56) != 0 || rd64(b1, 64) != 0 || rd64(b1, 144) != 0 || rd64(b1, 600) != 0 || rd64(b1, 656) != 0 || rd64(b1, 704) != 0 || rd64(b1, 736) != 0) ? 1 : 0 in
       let trunc = rd64(b1, 112) < rd64(b1, 120) ? 1 : 0 in
       let err = rd64(b1, 24) != 0 ? rd64(b1, 24) : (unclosed == 1 ? 20 : (trunc == 1 ? 27 : 0)) in
@@ -1592,6 +1840,26 @@ fn st_lut_demo(k:int) -> int = k == 100 ? 1 : (k == 403 ? 9 : -1);
 effect(pure)
 fn st_fsm_demo(st:int, ev:int) -> int = (st == 0 && ev == 1) ? 1 : ((st == 1 && ev == 2) ? 2 : -1);
 
+effect(mmap, openat, read, write, close)
+fn cmd_dep_hash(b:int) -> int =
+  let b0 = b_wr64(b, 24, 0) in
+  let b1 = run_imp_dfs(b0, 0) in
+  let err = rd64(b1, 24) in
+  err != 0 ? (
+    let _e = sys_write(1, "DEP_HASH_ERR code=", 18) in
+    let b2 = emit_int_fd(sq(b1, _e), 1, err) in
+    let b3 = sq(b2, sys_write(1, "\n", 1)) in
+    (10 + err) + (b3 & 0)
+  ) : (
+    let b2 = iterate(idfs_sort_outer_step, 64, b1) in
+    let cnt = rd64(b2, 104192) in
+    let b3 = sha256_bytes(b2, 701000, cnt * 40) in
+    let b4 = iterate(sha_to_hex_step, 8, b3) in
+    let b5 = sq(b4, sys_write(1, b4 + 700640, 64)) in
+    let b6 = sq(b5, sys_write(1, "\n", 1)) in
+    (b6 & 0)
+  );
+
 effect(mmap, openat, read, write, close, exit)
 fn main() -> int =
   let b0 = sys_mmap_rw(1048576) in
@@ -1617,12 +1885,22 @@ fn main() -> int =
         sys_exit(sq(1, sys_write(1, "SURFACE_SELFTEST=FAIL\n", 22)))
       )
     ) : (
+      let is_dh = (gb(b1, 2560) == 100 && gb(b1, 2561) == 101 && gb(b1, 2562) == 112 &&
+                   gb(b1, 2563) == 45 && gb(b1, 2564) == 104 && gb(b1, 2565) == 97 &&
+                   gb(b1, 2566) == 115 && gb(b1, 2567) == 104 && gb(b1, 2568) == 0) ? 1 : 0 in
+      is_dh == 1 ? (
+        argc < 3 ? sys_exit(sq(2, sys_write(1, "USAGE: gs_surface_lower dep-hash <in.gss>\n", 42))) : (
+          let b2 = copy_argv_z(b1, 2, 4096, 480) in
+          sys_exit(cmd_dep_hash(b2))
+        )
+      ) : (
       argc < 4 ? sys_exit(sq(2, sys_write(1, "USAGE: gs_surface_lower lower <in.gss> <out.gs>\n", 48))) : (
         let b2 = copy_argv_z(b1, 2, 4096, 480) in
         let b3 = copy_argv_z(b2, 3, 4608, 480) in
         let b4 = argc >= 5 ? copy_argv_z(b3, 4, 2600, 16) : b3 in
         let jmode = (argc >= 5 && gb(b4, 2600) == 45 && gb(b4, 2601) == 45 && gb(b4, 2602) == 106 && gb(b4, 2603) == 115 && gb(b4, 2604) == 111 && gb(b4, 2605) == 110 && gb(b4, 2606) == 0) ? 1 : 0 in
         sys_exit(cmd_lower(b4, jmode))
+      )
       )
     )
   );
