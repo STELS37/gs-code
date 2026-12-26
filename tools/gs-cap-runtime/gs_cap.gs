@@ -18,71 +18,90 @@ import "cap_token_common.gs"
 
 
 // ---- Total iterate-based byte helpers ----
+/// Implements w34 fio cstrlen (1 arg) -> int.
 fn w34_fio_cstrlen(p:int) -> int = iterate(cstrlen_step, 4096, 0, p);
 
+/// Executes cpy step (5 args) -> int.
 fn cpy_step(i:int, k:int, dst:int, src:int, n:int) -> int =
   i >= n ? i : (let w = w24_fio_wb(dst, i, c_b(src, i)) in (i + 1) + (w & 0));
 
+/// Implements gcap cat c (3 args) -> int.
 fn gcap_cat_c(dst:int, off:int, src:int) -> int =
   let n = w34_fio_cstrlen(src) in
   let w = cpy(dst + off, src, n) in
   let z = w24_fio_wb(dst, off + n, 0) in
   off + n + ((w + z) & 0);
 
+/// Implements gcap cat n (4 args) -> int.
 fn gcap_cat_n(dst:int, off:int, src:int, n:int) -> int =
   let w = cpy(dst + off, src, n) in
   let z = w24_fio_wb(dst, off + n, 0) in
   off + n + ((w + z) & 0);
 
+/// Implements cat ch (3 args) -> int.
 fn cat_ch(dst:int, off:int, ch:int) -> int =
   let w = w24_fio_wb(dst, off, ch) in
   let z = w24_fio_wb(dst, off + 1, 0) in
   off + 1 + ((w + z) & 0);
 
+/// Executes gcap cstreq step (4 args) -> int.
 fn gcap_cstreq_step(st:int, k:int, a:int, b:int) -> int =
   st < 0 ? st :
   let ca = c_b(a, st) in
   let cb = c_b(b, st) in
   ca != cb ? (0 - 1) : (ca == 0 ? st : st + 1);
+/// Implements gcap cstreq (2 args) -> int.
 fn gcap_cstreq(a:int, b:int) -> int =
   let r = iterate(gcap_cstreq_step, 4096, 0, a, b) in
   (r >= 0 && c_b(a, r) == 0 && c_b(b, r) == 0) ? 1 : 0;
 
+/// Executes streq n step (5 args) -> int.
 fn streq_n_step(i:int, k:int, a:int, b:int, n:int) -> int =
   (i < 0 || i >= n) ? i : (c_b(a, i) == c_b(b, i) ? i + 1 : (0 - 1));
+/// Implements streq n (4 args) -> int.
 fn streq_n(a:int, al:int, b:int, bl:int) -> int =
   al != bl ? 0 :
   let r = iterate(streq_n_step, al + 1, 0, a, b, al) in
   r == al ? 1 : 0;
 
+/// Reads/parses gcap find ch step (5 args) -> int.
 fn gcap_find_ch_step(i:int, k:int, p:int, lim:int, ch:int) -> int =
   i >= lim ? lim : (c_b(p, i) == ch ? i : i + 1);
+/// Reads/parses find ch (4 args) -> int.
 fn find_ch(p:int, start:int, lim:int, ch:int) -> int =
   start >= lim ? lim : iterate(gcap_find_ch_step, lim - start, start, p, lim, ch);
 
+/// Executes rfind slash step (3 args) -> int.
 fn rfind_slash_step(i:int, k:int, p:int) -> int =
   i < 0 ? i : (c_b(p, i) == 47 ? i : i - 1);
+/// Implements gcap rfind slash (2 args) -> int.
 fn gcap_rfind_slash(p:int, start:int) -> int =
   start < 0 ? (0 - 1) : iterate(rfind_slash_step, start + 1, start, p);
 
+/// Executes gcap match at step (6 args) -> int.
 fn gcap_match_at_step(i:int, k:int, hay:int, pos:int, ndl:int, nl:int) -> int =
   (i < 0 || i >= nl) ? i : (c_b(hay, pos + i) == c_b(ndl, i) ? i + 1 : (0 - 1));
+/// Implements w23 gs cap 7d383d match at (5 args) -> int.
 fn w23_gs_cap_7d383d_match_at(hay:int, pos:int, hl:int, ndl:int, nl:int) -> int =
   (pos + nl > hl) ? 0 : (iterate(gcap_match_at_step, nl + 1, 0, hay, pos, ndl, nl) == nl ? 1 : 0);
 
+/// Reads/parses gcap find sub step (6 args) -> int.
 fn gcap_find_sub_step(i:int, k:int, hay:int, hl:int, ndl:int, nl:int) -> int =
   (i < 0 || i + nl > hl) ? (0 - 1) :
   w23_gs_cap_7d383d_match_at(hay, i, hl, ndl, nl) == 1 ? i : (i + 1);
+/// Reads/parses w23 gs cap 7d383d find sub (4 args) -> int.
 fn w23_gs_cap_7d383d_find_sub(hay:int, start:int, hl:int, ndl:int) -> int =
   let nl = w34_fio_cstrlen(ndl) in
   (nl == 0 || start + nl > hl) ? (0 - 1) :
   iterate(gcap_find_sub_step, (hl - start) + 1, start, hay, hl, ndl, nl);
 
 // ---- Integer formatting & parsing ----
+/// Executes gcap is uint step (3 args) -> int.
 fn gcap_is_uint_step(st:int, k:int, p:int) -> int =
   st < 0 ? st :
   let c = c_b(p, st) in
   c == 0 ? st : ((c >= 48 && c <= 57) ? st + 1 : (0 - 1));
+/// Implements gcap is uint s (1 arg) -> int.
 fn gcap_is_uint_s(p:int) -> int =
   c_b(p, 0) == 0 ? 0 : (iterate(gcap_is_uint_step, 32, 0, p) > 0 ? 1 : 0);
 
@@ -90,16 +109,20 @@ effect(mmap)
 /// Parses an unsigned decimal integer in p[start..lim) using std/arena.gs:k_parse_i64 (fail-closed on lim<=start or leading '-').
 fn parse_u64_slice(p:int, start:int, lim:int, tmp:int) -> int =
   (lim <= start || c_b(p, start) == 45) ? 0 : k_parse_i64(p, start, lim - start, tmp);
+/// Reads/parses parse u64 c (2 args) -> int.
 fn parse_u64_c(p:int, tmp:int) -> int = parse_u64_slice(p, 0, w34_fio_cstrlen(p), tmp);
 
+/// Writes/updates gcap fmt rev step (3 args) -> int.
 fn gcap_fmt_rev_step(st:int, k:int, buf:int) -> int =
   let v = st >> 16 in
   let i = st & 65535 in
   v == 0 ? st :
   let w = w24_fio_wb(buf, i, 48 + (v % 10)) in
   (((v / 10) << 16) | (i + 1)) + (w & 0);
+/// Writes/updates fmt cp step (5 args) -> int.
 fn fmt_cp_step(i:int, k:int, dst:int, tmp:int, n:int) -> int =
   i >= n ? i : (let w = w24_fio_wb(dst, i, c_b(tmp, n - 1 - i)) in (i + 1) + (w & 0));
+/// Writes/updates fmt u64 (4 args) -> int.
 fn fmt_u64(dst:int, off:int, v:int, tmp:int) -> int =
   v == 0 ? cat_ch(dst, off, 48) :
   let st = iterate(gcap_fmt_rev_step, 24, (v << 16), tmp) in
@@ -111,6 +134,7 @@ fn fmt_u64(dst:int, off:int, v:int, tmp:int) -> int =
 // ---- Low-level I/O ----
 effect(fs_rw)
 
+/// Implements w34 fio rd all (3 args) -> int.
 fn w34_fio_rd_all(fd:int, buf:int, cap:int) -> int =
   cap <= 0 ? 0 : iterate(rd_all_step, 4096, 0, fd, buf, cap);
 
@@ -139,101 +163,188 @@ fn gcap_sha256_str(ctx:int, buf:int, len:int, out_hex:int) -> int =
   64 + ((cp + z) & 0);
 
 // ---- String constants stored in arena at base s ----
+/// Writes/updates w34 cap put b (3 args) -> int.
 fn w34_cap_put_b(s:int, off:int, b:int) -> int = w24_fio_wb(s, off, b);
+/// Writes/updates w23 gs cap 7d383d put s (6 args) -> int.
 fn w23_gs_cap_7d383d_put_s(s:int, off:int, c0:int, c1:int, c2:int, c3:int) -> int =
   w24_fio_wb(s, off, c0) + w24_fio_wb(s, off + 1, c1) + w24_fio_wb(s, off + 2, c2) + w24_fio_wb(s, off + 3, c3);
 
+/// Implements gcap O nl (no args) -> int.
 fn gcap_O_nl() -> int = 0;
+/// Implements O tab (no args) -> int.
 fn O_tab() -> int = 2;
+/// Implements gcap O dot (no args) -> int.
 fn gcap_O_dot() -> int = 4;
+/// Implements gcap O slash (no args) -> int.
 fn gcap_O_slash() -> int = 6;
+/// Implements O comma (no args) -> int.
 fn O_comma() -> int = 8;
+/// Implements O pipe (no args) -> int.
 fn O_pipe() -> int = 10;
+/// Implements gcap O sha rel (no args) -> int.
 fn gcap_O_sha_rel() -> int = 16;
+/// Implements gcap O tmp pfx (no args) -> int.
 fn gcap_O_tmp_pfx() -> int = 64;
+/// Implements gcap O usage (no args) -> int.
 fn gcap_O_usage() -> int = 96;
+/// Implements gcap O f help (no args) -> int.
 fn gcap_O_f_help() -> int = 384;
+/// Implements gcap O f h (no args) -> int.
 fn gcap_O_f_h() -> int = 392;
+/// Implements O f help w (no args) -> int.
 fn O_f_help_w() -> int = 396;
+/// Implements O sub ver (no args) -> int.
 fn O_sub_ver() -> int = 404;
+/// Implements O sub chk (no args) -> int.
 fn O_sub_chk() -> int = 416;
+/// Implements O sub mint (no args) -> int.
 fn O_sub_mint() -> int = 432;
+/// Implements O sub vtok (no args) -> int.
 fn O_sub_vtok() -> int = 448;
+/// Implements O f man (no args) -> int.
 fn O_f_man() -> int = 464;
+/// Implements O f caps (no args) -> int.
 fn O_f_caps() -> int = 480;
+/// Implements O f ttl (no args) -> int.
 fn O_f_ttl() -> int = 488;
+/// Implements gcap O f out (no args) -> int.
 fn gcap_O_f_out() -> int = 496;
+/// Implements O k name (no args) -> int.
 fn O_k_name() -> int = 504;
+/// Implements O k ver (no args) -> int.
 fn O_k_ver() -> int = 516;
+/// Implements O k entry (no args) -> int.
 fn O_k_entry() -> int = 528;
+/// Implements O k caps (no args) -> int.
 fn O_k_caps() -> int = 540;
+/// Implements O cap pfx (no args) -> int.
 fn O_cap_pfx() -> int = 552;
+/// Implements O cap pure (no args) -> int.
 fn O_cap_pure() -> int = 560;
+/// Implements O cap ev (no args) -> int.
 fn O_cap_ev() -> int = 572;
+/// Implements O cap tcp (no args) -> int.
 fn O_cap_tcp() -> int = 588;
+/// Implements O cap unix (no args) -> int.
 fn O_cap_unix() -> int = 604;
+/// Implements O cap mmap (no args) -> int.
 fn O_cap_mmap() -> int = 620;
+/// Implements O cap http (no args) -> int.
 fn O_cap_http() -> int = 636;
+/// Implements O tok hdr (no args) -> int.
 fn O_tok_hdr() -> int = 652;
+/// Implements O t ver (no args) -> int.
 fn O_t_ver() -> int = 672;
+/// Implements O t cm (no args) -> int.
 fn O_t_cm() -> int = 688;
+/// Implements O t sm (no args) -> int.
 fn O_t_sm() -> int = 704;
+/// Implements O t ttl (no args) -> int.
 fn O_t_ttl() -> int = 720;
+/// Implements O t msha (no args) -> int.
 fn O_t_msha() -> int = 736;
+/// Implements O t tsha (no args) -> int.
 fn O_t_tsha() -> int = 760;
 
 // Prefix messages
+/// Implements O m unk sub (no args) -> int.
 fn O_m_unk_sub() -> int = 800;
+/// Implements O m miss man (no args) -> int.
 fn O_m_miss_man() -> int = 840;
+/// Implements O m miss fld (no args) -> int.
 fn O_m_miss_fld() -> int = 896;
+/// Checks predicate O m man eq (no args) -> int.
 fn O_m_man_eq() -> int = 944;
+/// Implements O m empty caps (no args) -> int.
 fn O_m_empty_caps() -> int = 960;
+/// Implements O m bad cap (no args) -> int.
 fn O_m_bad_cap() -> int = 1008;
+/// Checks predicate O m cap eq (no args) -> int.
 fn O_m_cap_eq() -> int = 1056;
+/// Implements O m hd fail (no args) -> int.
 fn O_m_hd_fail() -> int = 1072;
+/// Checks predicate O m nr eq (no args) -> int.
 fn O_m_nr_eq() -> int = 1128;
+/// Checks predicate O m fl eq (no args) -> int.
 fn O_m_fl_eq() -> int = 1140;
+/// Implements O m ver ok (no args) -> int.
 fn O_m_ver_ok() -> int = 1152;
+/// Checks predicate O m caps eq (no args) -> int.
 fn O_m_caps_eq() -> int = 1180;
+/// Checks predicate O m msha eq (no args) -> int.
 fn O_m_msha_eq() -> int = 1192;
+/// Implements O m ver tail (no args) -> int.
 fn O_m_ver_tail() -> int = 1212;
+/// Implements O m eff unk (no args) -> int.
 fn O_m_eff_unk() -> int = 1244;
+/// Implements O m eff msrc (no args) -> int.
 fn O_m_eff_msrc() -> int = 1280;
+/// Implements O m eff deny (no args) -> int.
 fn O_m_eff_deny() -> int = 1320;
+/// Implements O m eff pass (no args) -> int.
 fn O_m_eff_pass() -> int = 1352;
+/// Checks predicate O m req eq (no args) -> int.
 fn O_m_req_eq() -> int = 1384;
+/// Checks predicate O m gr eq (no args) -> int.
 fn O_m_gr_eq() -> int = 1404;
+/// Checks predicate O m miss eq (no args) -> int.
 fn O_m_miss_eq() -> int = 1424;
+/// Implements O m tok unk (no args) -> int.
 fn O_m_tok_unk() -> int = 1440;
+/// Implements O m tok inv (no args) -> int.
 fn O_m_tok_inv() -> int = 1480;
+/// Implements O m tok deny (no args) -> int.
 fn O_m_tok_deny() -> int = 1528;
+/// Checks predicate O m sm eq (no args) -> int.
 fn O_m_sm_eq() -> int = 1592;
+/// Checks predicate O m ttl eq (no args) -> int.
 fn O_m_ttl_eq() -> int = 1608;
+/// Implements O m tok mint (no args) -> int.
 fn O_m_tok_mint() -> int = 1620;
+/// Checks predicate O m cm eq (no args) -> int.
 fn O_m_cm_eq() -> int = 1648;
+/// Checks predicate O m tsha eq (no args) -> int.
 fn O_m_tsha_eq() -> int = 1664;
+/// Implements O m tc miss (no args) -> int.
 fn O_m_tc_miss() -> int = 1680;
+/// Implements O m tc tamp (no args) -> int.
 fn O_m_tc_tamp() -> int = 1728;
+/// Implements O m tc ok (no args) -> int.
 fn O_m_tc_ok() -> int = 1784;
+/// Implements O m tc no (no args) -> int.
 fn O_m_tc_no() -> int = 1824;
 
 // Effect scan patterns
+/// Implements O p http1 (no args) -> int.
 fn O_p_http1() -> int = 1872;
+/// Implements O p stor (no args) -> int.
 fn O_p_stor() -> int = 1892;
+/// Implements O p mkv (no args) -> int.
 fn O_p_mkv() -> int = 1912;
+/// Implements O p epc (no args) -> int.
 fn O_p_epc() -> int = 1928;
+/// Implements O p epw (no args) -> int.
 fn O_p_epw() -> int = 1948;
+/// Implements O p epctl (no args) -> int.
 fn O_p_epctl() -> int = 1968;
+/// Implements O p afi (no args) -> int.
 fn O_p_afi() -> int = 1984;
+/// Implements O p tcpl (no args) -> int.
 fn O_p_tcpl() -> int = 2000;
+/// Implements O p tcpc (no args) -> int.
 fn O_p_tcpc() -> int = 2016;
+/// Implements O p afu (no args) -> int.
 fn O_p_afu() -> int = 2032;
+/// Implements O p uxl (no args) -> int.
 fn O_p_uxl() -> int = 2048;
+/// Implements O p uxc (no args) -> int.
 fn O_p_uxc() -> int = 2064;
 
+/// Implements wr str bytes (3 args) -> int.
 fn wr_str_bytes(buf:int, off:int, a:int) -> int = w24_fio_wb(buf, off, a);
 
 // Helper: copy ASCII string using packed byte writer via python-generated init below
+/// Initializes gcap init strs (1 arg) -> int.
 fn gcap_init_strs(s:int) -> int =
   let a = gcap_init_s1(s) in
   let b = gcap_init_s2(s + (a & 0)) in
@@ -241,15 +352,19 @@ fn gcap_init_strs(s:int) -> int =
   let d = gcap_init_s4(s + (c & 0)) in
   (a + b + c + d) & 0;
 
+/// Implements w8 (10 args) -> int.
 fn w8(s:int, o:int, b0:int, b1:int, b2:int, b3:int, b4:int, b5:int, b6:int, b7:int) -> int =
   w24_fio_wb(s, o, b0) + w24_fio_wb(s, o+1, b1) + w24_fio_wb(s, o+2, b2) + w24_fio_wb(s, o+3, b3) +
   w24_fio_wb(s, o+4, b4) + w24_fio_wb(s, o+5, b5) + w24_fio_wb(s, o+6, b6) + w24_fio_wb(s, o+7, b7);
 
+/// Implements gcap w4 (6 args) -> int.
 fn gcap_w4(s:int, o:int, b0:int, b1:int, b2:int, b3:int) -> int =
   w24_fio_wb(s, o, b0) + w24_fio_wb(s, o+1, b1) + w24_fio_wb(s, o+2, b2) + w24_fio_wb(s, o+3, b3);
 
+/// Implements w1 (3 args) -> int.
 fn w1(s:int, o:int, b0:int) -> int = w24_fio_wb(s, o, b0);
 
+/// Initializes gcap init s1 (1 arg) -> int.
 fn gcap_init_s1(s:int) -> int =
   w24_fio_wb(s, gcap_O_nl(), 10) + w24_fio_wb(s, gcap_O_nl()+1, 0) +
   w24_fio_wb(s, O_tab(), 9) + w24_fio_wb(s, O_tab()+1, 0) +
@@ -273,6 +388,7 @@ fn gcap_init_s1(s:int) -> int =
   //   gs-cap.sh verify-token <token.tsv> <syscall_nr> [arg_flags]
   init_usage(s);
 
+/// Initializes init usage (1 arg) -> int.
 fn init_usage(s:int) -> int =
   let o = gcap_O_usage() in
   w8(s, o, 85,115,97,103,101,58,10,32) +
@@ -309,6 +425,7 @@ fn init_usage(s:int) -> int =
   w8(s, o+248, 97,114,103,95,102,108,97,103) +
   gcap_w4(s, o+256, 115,93,10,0);
 
+/// Initializes gcap init s2 (1 arg) -> int.
 fn gcap_init_s2(s:int) -> int =
   // --help, -h, help
   w8(s, gcap_O_f_help(), 45,45,104,101,108,112,0,0) +
@@ -366,6 +483,7 @@ fn gcap_init_s2(s:int) -> int =
   w8(s, O_t_tsha(), 116,111,107,101,110,95,115,104) +
   w8(s, O_t_tsha()+8, 97,50,53,54,9,0,0,0);
 
+/// Initializes gcap init s3 (1 arg) -> int.
 fn gcap_init_s3(s:int) -> int =
   // GS_CAP=FAIL unknown_subcommand=
   w8(s, O_m_unk_sub(), 71,83,95,67,65,80,61,70) +
@@ -428,6 +546,7 @@ fn gcap_init_s3(s:int) -> int =
   w8(s, O_m_ver_tail()+16, 101,114,111,95,108,105,98,99) +
   gcap_w4(s, O_m_ver_tail()+24, 61,49,10,0);
 
+/// Initializes gcap init s4 (1 arg) -> int.
 fn gcap_init_s4(s:int) -> int =
   // GS_CAP_EFFECT=FAIL unknown_arg=
   w8(s, O_m_eff_unk(), 71,83,95,67,65,80,95,69) +
@@ -510,6 +629,7 @@ fn gcap_init_s4(s:int) -> int =
   w8(s, O_m_tc_no()+24, 99,97,112,95,109,97,115,107) + gcap_w4(s, O_m_tc_no()+32, 61,0,0,0) +
   init_pats(s);
 
+/// Initializes init pats (1 arg) -> int.
 fn init_pats(s:int) -> int =
   // std/http1, std/storage, mmap_kv, epoll_create, epoll_wait, epoll_ctl
   w8(s, O_p_http1(), 115,116,100,47,104,116,116,112) + gcap_w4(s, O_p_http1()+8, 49,0,0,0) +
@@ -545,12 +665,15 @@ fn init_pats(s:int) -> int =
 //112: hex2 (128)
 //120: cap_tok_buf (128)
 
+/// Checks predicate is cap char (1 arg) -> int.
 fn is_cap_char(c:int) -> int =
   ((c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c == 45 || c == 58) ? 1 : 0;
 
+/// Executes scan cap end step (4 args) -> int.
 fn scan_cap_end_step(i:int, k:int, b:int, lim:int) -> int =
   i >= lim ? lim : (c_b(b, i) == 34 ? i : i + 1);
 
+/// Implements cap bit for (2 args) -> int.
 fn cap_bit_for(s:int, tok:int) -> int =
   gcap_cstreq(tok, s + O_cap_pure()) == 1 ? 0 :
   gcap_cstreq(tok, s + O_cap_ev()) == 1 ? 1 :
@@ -559,6 +682,7 @@ fn cap_bit_for(s:int, tok:int) -> int =
   gcap_cstreq(tok, s + O_cap_mmap()) == 1 ? 8 :
   gcap_cstreq(tok, s + O_cap_http()) == 1 ? 16 : (0 - 1);
 
+/// Reads/parses parse caps step (6 args) -> int.
 fn parse_caps_step(st:int, k:int, ctx:int, b:int, lim:int, mf:int) -> int =
   let pos = st & 1048575 in
   let cnt = st >> 20 in
@@ -584,6 +708,7 @@ fn parse_caps_step(st:int, k:int, ctx:int, b:int, lim:int, mf:int) -> int =
   let u = bslice_put_u64_le_ret(ctx, 80, m0 | bit) + bslice_put_u64_le_ret(ctx, 88, cl2) in
   (e + 1) | (((cnt + 1) << 20) + (u & 0));
 
+/// Verifies check manifest field (5 args) -> int.
 fn check_manifest_field(ctx:int, b:int, blen:int, field_off:int, mf:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   w23_gs_cap_7d383d_find_sub(b, 0, blen, s + field_off) >= 0 ? 0 :
@@ -591,6 +716,7 @@ fn check_manifest_field(ctx:int, b:int, blen:int, field_off:int, mf:int) -> int 
           emit_c(2, s + O_m_man_eq()) + emit_c(2, mf) + emit_c(2, s + gcap_O_nl()) in
   sys_exit(1 + (w & 0));
 
+/// Verifies check manifest schema (2 args) -> int.
 fn check_manifest_schema(ctx:int, mf:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   file_exists(mf) == 0 ? (
@@ -616,6 +742,7 @@ fn check_manifest_schema(ctx:int, mf:int) -> int =
   cnt;
 
 // ---- Hard-deny 8/8 check ----
+/// Verifies hd pair check (4 args) -> int.
 fn hd_pair_check(ctx:int, mask:int, nr:int, fl:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   let sc = bslice_get_u64_le(ctx, 96) in
@@ -625,6 +752,7 @@ fn hd_pair_check(ctx:int, mask:int, nr:int, fl:int) -> int =
           emit_c(2, s + O_m_fl_eq()) + emit_u64(2, fl, sc) + emit_c(2, s + gcap_O_nl()) in
   sys_exit(1 + (w & 0));
 
+/// Verifies gcap cmd verify (2 args) -> int.
 fn gcap_cmd_verify(ctx:int, ac:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   ac < 3 ? (let w = emit_c(2, s + gcap_O_usage()) in sys_exit(2 + (w & 0))) :
@@ -646,6 +774,7 @@ fn gcap_cmd_verify(ctx:int, ac:int) -> int =
   w & 0;
 
 // ---- Static effect scan ----
+/// Implements scan eff mask (3 args) -> int.
 fn scan_eff_mask(s:int, b:int, blen:int) -> int =
   let m0 = 0 in
   let m1 = w23_gs_cap_7d383d_find_sub(b, 0, blen, s + O_p_http1()) >= 0 ? (m0 | 16) : m0 in
@@ -654,6 +783,7 @@ fn scan_eff_mask(s:int, b:int, blen:int) -> int =
   let m4 = (w23_gs_cap_7d383d_find_sub(b, 0, blen, s + O_p_afi()) >= 0 || w23_gs_cap_7d383d_find_sub(b, 0, blen, s + O_p_tcpl()) >= 0 || w23_gs_cap_7d383d_find_sub(b, 0, blen, s + O_p_tcpc()) >= 0) ? (m3 | 2) : m3 in
   (w23_gs_cap_7d383d_find_sub(b, 0, blen, s + O_p_afu()) >= 0 || w23_gs_cap_7d383d_find_sub(b, 0, blen, s + O_p_uxl()) >= 0 || w23_gs_cap_7d383d_find_sub(b, 0, blen, s + O_p_uxc()) >= 0) ? (m4 | 4) : m4;
 
+/// Implements build missing csv (3 args) -> int.
 fn build_missing_csv(s:int, out:int, om:int) -> int =
   let l0 = (om & 16) != 0 ? gcap_cat_c(out, 0, s + O_cap_http()) : 0 in
   let l1 = (om & 8) != 0 ? gcap_cat_c(out, l0 > 0 ? cat_ch(out, l0, 44) : 0, s + O_cap_mmap()) : l0 in
@@ -661,6 +791,7 @@ fn build_missing_csv(s:int, out:int, om:int) -> int =
   let l3 = (om & 2) != 0 ? gcap_cat_c(out, l2 > 0 ? cat_ch(out, l2, 44) : 0, s + O_cap_tcp()) : l2 in
   (om & 4) != 0 ? gcap_cat_c(out, l3 > 0 ? cat_ch(out, l3, 44) : 0, s + O_cap_unix()) : l3;
 
+/// Reads/parses parse eff step (4 args) -> int.
 fn parse_eff_step(i:int, k:int, ctx:int, ac:int) -> int =
   i >= ac ? i :
   let s = bslice_get_u64_le(ctx, 0) in
@@ -672,6 +803,7 @@ fn parse_eff_step(i:int, k:int, ctx:int, ac:int) -> int =
   let w = emit_c(2, s + O_m_eff_unk()) + emit_c(2, a) + emit_c(2, s + gcap_O_nl()) in
   sys_exit(2 + (w & 0));
 
+/// Verifies cmd check effect (2 args) -> int.
 fn cmd_check_effect(ctx:int, ac:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   ac < 5 ? (let w = emit_c(2, s + gcap_O_usage()) in sys_exit(2 + (w & 0))) :
@@ -705,6 +837,7 @@ fn cmd_check_effect(ctx:int, ac:int) -> int =
   w & 0;
 
 // ---- mint-token ----
+/// Implements build tok payload (7 args) -> int.
 fn build_tok_payload(s:int, dst:int, cm:int, sm:int, ttl:int, msha:int, sc:int) -> int =
   let l1 = gcap_cat_c(dst, 0, s + O_tok_hdr()) in
   let l2 = fmt_u64(dst, l1, cm, sc) in
@@ -716,6 +849,7 @@ fn build_tok_payload(s:int, dst:int, cm:int, sm:int, ttl:int, msha:int, sc:int) 
   let l8 = gcap_cat_c(dst, l7, msha) in
   cat_ch(dst, l8, 10);
 
+/// Implements build tok tsv (8 args) -> int.
 fn build_tok_tsv(s:int, dst:int, cm:int, sm:int, ttl:int, msha:int, tsha:int, sc:int) -> int =
   let l1 = gcap_cat_c(dst, 0, s + O_t_ver()) in
   let l2 = gcap_cat_c(dst, l1, s + O_t_cm()) in
@@ -734,6 +868,7 @@ fn build_tok_tsv(s:int, dst:int, cm:int, sm:int, ttl:int, msha:int, tsha:int, sc
   let l15 = gcap_cat_c(dst, l14, tsha) in
   cat_ch(dst, l15, 10);
 
+/// Reads/parses parse mint step (4 args) -> int.
 fn parse_mint_step(i:int, k:int, ctx:int, ac:int) -> int =
   i >= ac ? i :
   let s = bslice_get_u64_le(ctx, 0) in
@@ -744,6 +879,7 @@ fn parse_mint_step(i:int, k:int, ctx:int, ac:int) -> int =
   let w = emit_c(2, s + O_m_tok_unk()) + emit_c(2, a) + emit_c(2, s + gcap_O_nl()) in
   sys_exit(2 + (w & 0));
 
+/// Implements cmd mint token (2 args) -> int.
 fn cmd_mint_token(ctx:int, ac:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   ac < 3 ? (let w = emit_c(2, s + gcap_O_usage()) in sys_exit(2 + (w & 0))) :
@@ -789,6 +925,7 @@ fn cmd_mint_token(ctx:int, ac:int) -> int =
   (w24_fio_wr_all(1, tsv, tl) & 0);
 
 // ---- verify-token ----
+/// Reads/parses get tsv val (4 args) -> int.
 fn get_tsv_val(b:int, blen:int, key:int, out:int) -> int =
   let p = w23_gs_cap_7d383d_find_sub(b, 0, blen, key) in
   p < 0 ? w24_fio_wb(out, 0, 0) :
@@ -796,6 +933,7 @@ fn get_tsv_val(b:int, blen:int, key:int, out:int) -> int =
   let ve = find_ch(b, vs, blen, 10) in
   gcap_cat_n(out, 0, b + vs, ve - vs);
 
+/// Verifies cmd verify token (2 args) -> int.
 fn cmd_verify_token(ctx:int, ac:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   ac < 4 ? (let w = emit_c(2, s + gcap_O_usage()) in sys_exit(2 + (w & 0))) :
@@ -846,6 +984,7 @@ fn cmd_verify_token(ctx:int, ac:int) -> int =
           emit_c(2, s + O_m_fl_eq()) + emit_u64(2, fl, sc) + emit_c(2, s + gcap_O_nl()) in
   sys_exit(1 + (w & 0));
 
+/// Implements derive root (3 args) -> int.
 fn derive_root(dst:int, argv0:int, s:int) -> int =
   let sl1 = gcap_rfind_slash(argv0, w34_fio_cstrlen(argv0) - 1) in
   sl1 < 0 ? gcap_cat_c(dst, 0, s + gcap_O_dot()) :
@@ -855,6 +994,7 @@ fn derive_root(dst:int, argv0:int, s:int) -> int =
   sl3 < 0 ? gcap_cat_c(dst, 0, s + gcap_O_dot()) :
   (sl3 == 0 ? gcap_cat_c(dst, 0, s + gcap_O_slash()) : gcap_cat_n(dst, 0, argv0, sl3));
 
+/// Executes gcap dispatch (2 args) -> int.
 fn gcap_dispatch(ctx:int, ac:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   ac < 2 ? (let w = emit_c(1, s + gcap_O_usage()) in sys_exit(w & 0)) :
@@ -869,6 +1009,7 @@ fn gcap_dispatch(ctx:int, ac:int) -> int =
   sys_exit(2 + (w & 0));
 
 effect(openat, read, write, close, unlinkat, pipe2, dup2, fork, execve, wait4, getpid, mmap, exit_group)
+/// Executes main (1 arg) -> int.
 fn main(argc_in:int) -> int =
   let mem = sys_mmap_rw(1048576) in
   let ctx = mem in
