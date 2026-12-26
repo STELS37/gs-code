@@ -1,4 +1,4 @@
-// tools/gs-runner/gs_runner.gs — Pure-GS Zero-Libc Direct CI & 2-Run Deterministic ELF Runner (V7, EF_PROC+CAS+FASTSCAN+DIRECTFIELD)
+// tools/gs-runner/gs_runner.gs — Pure-GS Zero-Libc Direct CI & 2-Run Deterministic ELF Runner (V8, EF_PROC+CAS+SWAR+DIRECTFIELD)
 // Usage:
 //   gs_runner --selftest
 //   gs_runner --direct-exec <bin> [arg1 ...]
@@ -165,6 +165,16 @@ fn key_match_step(ok:int, i:int, st:int) -> int =
   let kp = sget(st, 24) in
   ub(st + 131072, pos + 1 + i) == ub(kp, i) ? 1 : 0;
 
+
+// V8: 8-byte buf_u64 SWAR quote-skipper (0x22 = DQUOTE)
+fn has_quote_u64(w:int) -> int =
+  let lo = 72340172838076673 in
+  let q8 = 2459565876494606882 in
+  let hi = lo * 128 in
+  let x = w ^ q8 in
+  (((x - lo) & (x ^ (0 - 1)) & hi) != 0) ? 1 : 0;
+
+
 fn is_field_key(st:int, buf:int, pos:int, n:int) -> int =
   let klen = sget(st, 25) in
   (klen <= 0 || pos + klen + 2 >= n) ? 0 :
@@ -271,6 +281,8 @@ fn scan_cmd_step(acc:int, i:int, st:int) -> int =
   let n = sget(st, 14) in
   pos >= n ? (let u = sset(st, 16, 1) in acc + (u & 0)) :
   let buf = st + 131072 in
+  (pos + 8 <= n && has_quote_u64(buf_u64(buf, pos)) == 0) ? (let u = sset(st, 15, pos + 8) in acc + (u & 0)) :
+  ub(buf, pos) != 34 ? (let u = sset(st, 15, pos + 1) in acc + (u & 0)) :
   is_field_key(st, buf, pos, n) == 0 ? (let u = sset(st, 15, pos + 1) in acc + (u & 0)) :
   let p0 = iterate(skip_ws_step, 16, pos + sget(st, 25) + 3, buf) in
   let ch = ub(buf, p0) in
@@ -544,9 +556,13 @@ fn run_selftest(st:int) -> int =
   let s14 = st_check(sk0, is_field_key(sk0, sk0 + 131072, 0, 16) == 1 ? 1 : 0) in
   let kb2 = wr_b(sk0 + 131072, 1, 120) in
   let s15 = st_check(s14, is_field_key(s14, kb2, 0, 16) == 0 ? 1 : 0) in
-  let pass = sget(s15, 7) in
-  let fail = sget(s15, 8) in
-  let o0 = ob_put4(sset(s15, 0, 0), 71, 83, 95, 82) in
+  let sw0 = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(b + 64, 0, 32), 1, 65), 2, 66), 3, 67), 4, 68), 5, 69), 6, 70), 7, 71) in
+  let s16 = st_check(s15, has_quote_u64(buf_u64(sw0, 0)) == 0 ? 1 : 0) in
+  let sw1 = wr_b(sw0, 5, 34) in
+  let s17 = st_check(s16, has_quote_u64(buf_u64(sw1, 0)) == 1 ? 1 : 0) in
+  let pass = sget(s17, 7) in
+  let fail = sget(s17, 8) in
+  let o0 = ob_put4(sset(s17, 0, 0), 71, 83, 95, 82) in
   let o1 = ob_put4(o0, 85, 78, 95, 84) in
   let o2 = ob_put4(o1, 69, 83, 84, 32) in
   let o3 = ob_put(ob_put_int(o2, pass), 47) in
