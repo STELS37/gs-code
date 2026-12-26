@@ -4049,7 +4049,7 @@
       "command": [
         "sh",
         "-c",
-        "D=\"$(mktemp -d /tmp/gs_walsched.XXXXXX)\"; trap 'rm -rf \"$D\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/native-mcp-zero-libc/gs_mcp_v2_wal_sched_gate.gs \"$D/g1.elf\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/native-mcp-zero-libc/gs_mcp_v2_wal_sched_gate.gs \"$D/g2.elf\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$D/g1.elf\" \"$D/g2.elf\" && cmp -s \"$D/g1.elf\" \"$D/g2.elf\" && env -i PATH=\"\" \"$D/g1.elf\" >/dev/null"
+        "D=\"$(mktemp -d /tmp/gs_walsched.XXXXXX)\"; trap 'rm -rf \"$D\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/native-mcp-zero-libc/gs_mcp_v2_wal_sched_gate.gs \"$D/g1.elf\" --cli --regions 0 --scalars 0 >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/native-mcp-zero-libc/gs_mcp_v2_wal_sched_gate.gs \"$D/g2.elf\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$D/g1.elf\" \"$D/g2.elf\" && cmp -s \"$D/g1.elf\" \"$D/g2.elf\" && env -i PATH=\"\" \"$D/g1.elf\" >/dev/null"
       ],
       "status": "active",
       "tool": "gs-seed"

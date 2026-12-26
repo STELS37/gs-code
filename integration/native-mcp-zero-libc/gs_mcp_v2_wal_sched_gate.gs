@@ -446,9 +446,18 @@ fn lhre_soak(m:int,sqn:int)->int=
   let b6=sqn>=1028?1:0 in
   (b1==1?1:0)+(b2==1?2:0)+(b3==1?4:0)+(b4==1?8:0)+(b5==1?16:0)+(b6==1?32:0);
 
+fn fgate_core(m:int,sqn:int,ep:int)->int=
+  (g64(m+5120,8)>=256&&g64(m+5120,40)>=256&&g64(m+5120,72)>=256&&g64(m+5120,104)>=256&&g64(m+5120,8)+g64(m+5120,40)+g64(m+5120,72)+g64(m+5120,104)==sqn&&dlkp(m+6144,1025)>0&&sfence(ep,5)==1&&sfence(ep-1,5)==(0-1)&&xchk(1,ep,5,4999,0,3)==1&&xchk(1,ep,5,5000,0,3)==(0-1)&&xchk(1,ep,5,100,1,3)==(0-1))?1:0;
+
+fn fgate_soak_a(m:int,sqn:int)->int=
+  (wacomp_soak(m,sqn)==63&&swtear_soak(m,sqn)==63&&dflush_soak(m,sqn)==63&&rcbp_soak(m,sqn)==63&&ltme_soak(m,sqn)==63&&ooe_ps_soak(m,sqn)==63)?1:0;
+
+fn fgate_soak_b(m:int,sqn:int)->int=
+  (qlsb_soak(m,sqn)==63&&jcrb_soak(m,sqn)==63&&scrw_soak(m,sqn)==63&&cabp_soak(m,sqn)==63&&cfrs_soak(m,sqn)==63&&lhre_soak(m,sqn)==63)?1:0;
+
 fn fgate(m:int,sqn:int)->int=
   let ep=g64(m+14592,0) in
-  (g64(m+5120,8)>=256&&g64(m+5120,40)>=256&&g64(m+5120,72)>=256&&g64(m+5120,104)>=256&&g64(m+5120,8)+g64(m+5120,40)+g64(m+5120,72)+g64(m+5120,104)==sqn&&dlkp(m+6144,1025)>0&&sfence(ep,5)==1&&sfence(ep-1,5)==(0-1)&&xchk(1,ep,5,4999,0,3)==1&&xchk(1,ep,5,5000,0,3)==(0-1)&&xchk(1,ep,5,100,1,3)==(0-1)&&wacomp_soak(m,sqn)==63&&swtear_soak(m,sqn)==63&&dflush_soak(m,sqn)==63&&rcbp_soak(m,sqn)==63&&ltme_soak(m,sqn)==63&&ooe_ps_soak(m,sqn)==63&&qlsb_soak(m,sqn)==63&&jcrb_soak(m,sqn)==63&&scrw_soak(m,sqn)==63&&cabp_soak(m,sqn)==63&&cfrs_soak(m,sqn)==63&&lhre_soak(m,sqn)==63)?1:0;
+  (fgate_core(m,sqn,ep)==1&&fgate_soak_a(m,sqn)==1&&fgate_soak_b(m,sqn)==1)?1:0;
 
 fn sfence(ssq:int,csq:int)->int=ssq>=csq?1:(0-1);
 
@@ -510,7 +519,42 @@ effect(read,write) fn negs(nb:int,sc:int,wal:int,ctx:int,csb:int)->int=
   let n7=(r7==f7&&cres(rx,r7,3,42)==(0-1))?1:0 in
   n1+n2+n3+n4+n5+n6+n7;
 
-effect(net_tcp,openat,read,write,close,time,mmap,exit_group) fn main(x:int)->int=
+effect(net_tcp,net_udp,openat,read,write,close,time,mmap) fn run_phase_b(m:int,ctx:int,wal:int,al:int,ca:int,cb:int)->int=
+  let sv2=sys_socket(1,2,0) in let b2=sv2>=0?sys_bind(sv2,m+14336,al):(0-1) in
+  let cb2=b2==0?sys_connect(cb,m+14336,al):(0-1) in
+  let cs2=cb2==0?sys_connect(sv2,m+256,al):(0-1) in
+  let _sc=p64(ctx,8,sv2)+p64(ctx,64,m+13568)+p64(m+14592,0,1)+p64(m+14600,0,1511456769)+p64(m+14616,0,0) in
+  let _sk=cs2==0?iterate(skstep,4,0,ctx+(_sc&0)):0 in
+  let skok=g64(m+14616+(_sk&0),0)==4?1:0 in
+  let sqn=g64(m+13568+(_sk&0),0) in
+  let nse=aver(1,g64(m+14600,0),sqn,g64(m+13568,48),amak(1,g64(m+14600,0),sqn,g64(m+13568,48)),5,g64(m+14600,0))==(0-1)?1:0 in
+  let ntm=aver(5,g64(m+14600,0),sqn,g64(m+13568,48),amak(5,g64(m+14600,0),sqn,g64(m+13568,48))+1,5,g64(m+14600,0))==(0-1)?1:0 in
+  let p99=g64(m+61440,96) in
+  let xdeg=xchk(1,5,5,p99,0,1)==(0-1)?1:0 in
+  let xep=xchk(1,4,5,p99,0,3)==(0-1)?1:0 in
+  let xsla=xchk(1,5,5,5000,0,3)==(0-1)?1:0 in
+  let xok=xchk(1,5,5,p99,0,3)==1?1:0 in
+  let toff=((sqn)&1023)*32 in let _tw=p32(wal,toff,1279350599)+p32(wal,toff+4,sqn+1)+p64(wal,toff+24,57005) in
+  let tcr=rcatch(wal+(_tw&0),m+14080,m+13568,5,g64(m+14600,0),amak(5,g64(m+14600,0),sqn,g64(m+13568,48)),5,g64(m+14600,0))==(0-1)?1:0 in
+  let _tz=p32(wal,toff+(tcr&0),0) in
+  let tzr=rcatch(wal+(_tz&0),m+14080,m+13568,5,g64(m+14600,0),amak(5,g64(m+14600,0),sqn,g64(m+13568,48)),5,g64(m+14600,0))==(0-1)?1:0 in
+  let trok=(g64(m+14080+(tzr&0),0)==sqn&&g64(m+14080,48)==g64(m+13568,48))?1:0 in
+  let exr=snap_rt(m,m+13568+(trok&0),m+13824) in
+  let exok=(exr&1)==1&&g64(m+13824,0)==sqn&&g64(m+13824,48)==g64(m+13568,48)?1:0 in
+  let extg=(exr>>1)==1?1:0 in
+  let ssok=sfence(sqn-1,sqn)==(0-1)?1:0 in
+  let cfok=sfence(sqn-1,sqn)==(0-1)&&sfence(sqn,sqn)==1?1:0 in
+  let ng=negs(m+1920,m+5120,wal,ctx+(skok&0),cs2)+g64(m+61440,32)+g64(m+61440,40)+g64(m+61440,56)+g64(m+61440,72)+skok+nse+ntm+xdeg+xep+xsla+tcr+tzr+extg+ssok+cfok in
+  let _cl=sys_close(sv2+(sys_close(ca+(sys_close(cb+(ng&0))&0))&0)) in
+  let pr=sys_socket(1+(_cl&0),2,0) in let fdl=pr==sv2?0:1 in let _cp=sys_close(pr) in
+  let okc=g64(m+61440,0) in let rpl=g64(m+61440,8) in let dup=g64(m+61440,16) in let snok=g64(m+61440,24) in
+  let wneg=g64(m+61440,40) in let wck=g64(m+61440,48) in let qst=g64(m+61440,56) in let qok=g64(m+61440,64) in let qsp=g64(m+61440,72) in
+  let d8=(okc==1024?1:0)+(rpl==1&&dup==1?1:0)+(snok==1?1:0)+(wck==1&&wneg==1?1:0)+(qok==1&&qst==1&&qsp==1?1:0)+(skok==1&&nse==1&&ntm==1?1:0)+(sqn==1028?1:0)+(xok==1&&trok==1&&exok==1&&fgate(m,sqn)==1&&p99<5000&&ng==22&&fdl==0?1:0) in
+  let ps=d8==8?1:0 in
+  let _e=emit(m+3584,okc,sqn,rpl,g64(m+61440,80),g64(m+61440,88),p99,g64(m+61440,104),dup,ng,fdl,ps) in
+  (ps==1?0:1)+((_e+_cp)&0);
+
+effect(net_tcp,net_udp,openat,read,write,close,time,mmap,exit_group) fn main(x:int)->int=
   let m=sys_mmap_rw(65536) in
   let al=bsa(m,115) in let _a=bsa(m+128,97)+bsa(m+256,98)+bsa(m+14336,114) in
   let sv=sys_socket(1,2,0) in let bs=sv>=0?sys_bind(sv,m,al):(0-1) in
@@ -539,33 +583,6 @@ effect(net_tcp,openat,read,write,close,time,mmap,exit_group) fn main(x:int)->int
   let qok=qchk(m,1024,g64(hs,48),1,2)==1?1:0 in
   let qsp=qchk(m,1024,g64(hs,48)+1,1,2)==(0-1)?1:0 in
   let _k=sys_close(sv+(wck+qok+qst+qsp&0)) in
-  let sv2=sys_socket(1+(_k&0),2,0) in let b2=sv2>=0?sys_bind(sv2,m+14336,al):(0-1) in
-  let cb2=b2==0?sys_connect(cb,m+14336,al):(0-1) in
-  let cs2=cb2==0?sys_connect(sv2,m+256,al):(0-1) in
-  let _sc=p64(ctx,8,sv2)+p64(ctx,64,m+13568)+p64(m+14592,0,1)+p64(m+14600,0,1511456769)+p64(m+14616,0,0) in
-  let _sk=cs2==0?iterate(skstep,4,0,ctx+(_sc&0)):0 in
-  let skok=g64(m+14616+(_sk&0),0)==4?1:0 in
-  let sqn=g64(m+13568+(_sk&0),0) in
-  let nse=aver(1,g64(m+14600,0),sqn,g64(m+13568,48),amak(1,g64(m+14600,0),sqn,g64(m+13568,48)),5,g64(m+14600,0))==(0-1)?1:0 in
-  let ntm=aver(5,g64(m+14600,0),sqn,g64(m+13568,48),amak(5,g64(m+14600,0),sqn,g64(m+13568,48))+1,5,g64(m+14600,0))==(0-1)?1:0 in
-  let xdeg=xchk(1,5,5,p99,0,1)==(0-1)?1:0 in
-  let xep=xchk(1,4,5,p99,0,3)==(0-1)?1:0 in
-  let xsla=xchk(1,5,5,5000,0,3)==(0-1)?1:0 in
-  let xok=xchk(1,5,5,p99,0,3)==1?1:0 in
-  let toff=((sqn)&1023)*32 in let _tw=p32(wal,toff,1279350599)+p32(wal,toff+4,sqn+1)+p64(wal,toff+24,57005) in
-  let tcr=rcatch(wal+(_tw&0),m+14080,m+13568,5,g64(m+14600,0),amak(5,g64(m+14600,0),sqn,g64(m+13568,48)),5,g64(m+14600,0))==(0-1)?1:0 in
-  let _tz=p32(wal,toff+(tcr&0),0) in
-  let tzr=rcatch(wal+(_tz&0),m+14080,m+13568,5,g64(m+14600,0),amak(5,g64(m+14600,0),sqn,g64(m+13568,48)),5,g64(m+14600,0))==(0-1)?1:0 in
-  let trok=(g64(m+14080+(tzr&0),0)==sqn&&g64(m+14080,48)==g64(m+13568,48))?1:0 in
-  let exr=snap_rt(m,m+13568+(trok&0),m+13824) in
-  let exok=(exr&1)==1&&g64(m+13824,0)==sqn&&g64(m+13824,48)==g64(m+13568,48)?1:0 in
-  let extg=(exr>>1)==1?1:0 in
-  let ssok=sfence(sqn-1,sqn)==(0-1)?1:0 in
-  let cfok=sfence(sqn-1,sqn)==(0-1)&&sfence(sqn,sqn)==1?1:0 in
-  let ng=negs(m+1920,m+5120,wal,ctx+(skok&0),cs2)+sntg+wneg+qst+qsp+skok+nse+ntm+xdeg+xep+xsla+tcr+tzr+extg+ssok+cfok in
-  let _cl=sys_close(sv2+(sys_close(ca+(sys_close(cb+(ng&0))&0))&0)) in
-  let pr=sys_socket(1+(_cl&0),2,0) in let fdl=pr==sv2?0:1 in let _cp=sys_close(pr) in
-  let d8=(okc==1024?1:0)+(rpl==1&&dup==1?1:0)+(snok==1?1:0)+(wck==1&&wneg==1?1:0)+(qok==1&&qst==1&&qsp==1?1:0)+(skok==1&&nse==1&&ntm==1?1:0)+(sqn==1028?1:0)+(xok==1&&trok==1&&exok==1&&fgate(m,sqn)==1&&p99<5000&&ng==22&&fdl==0?1:0) in
-  let ps=d8==8?1:0 in
-  let _e=emit(m+3584,okc,sqn,rpl,p50,p95,p99,mx,dup,ng,fdl,ps) in
-  sys_exit((ps==1?0:1)+((_e+_cp+x)&0));
+  let _st=p64(m+61440,0,okc)+p64(m+61440,8,rpl)+p64(m+61440,16,dup)+p64(m+61440,24,snok)+p64(m+61440,32,sntg)+p64(m+61440,40,wneg)+p64(m+61440,48,wck)+p64(m+61440,56,qst)+p64(m+61440,64,qok)+p64(m+61440,72,qsp)+p64(m+61440,80,p50)+p64(m+61440,88,p95)+p64(m+61440,96,p99)+p64(m+61440,104,mx) in
+  let rc=run_phase_b(m+((_k+_st)&0),ctx,wal,al,ca,cb) in
+  sys_exit(rc+(x&0));
