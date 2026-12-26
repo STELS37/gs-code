@@ -817,26 +817,6 @@ fn read_ref_record(b:int, ref_path:int, sha_out:int, name_out:int, sig_out:int) 
     0));
 
 // Find index >= pos and < end where b[base+i] is '\t' (9) or '\n' (10)
-// Scalar slots: 2048=base, 2056=end, 2064=stop, 2072=res
-effect(mmap)
-fn find_tn_step(b:int, i:int) -> int =
-  let stop = buf_u64(b, 2064) in
-  let pos = buf_u64(b, 2072) in
-  let base = buf_u64(b, 2048) in
-  let z = (stop != 0 || pos + i >= buf_u64(b, 2056)) ? (buf_set_u64(b, 2064, 1) & 0) :
-    (let c = buf_byte(b, base + pos + i) in
-     (c == 9 || c == 10) ? ((buf_set_u64(b, 2072, pos + i) & 0) + (buf_set_u64(b, 2064, 1) & 0)) : 0) in
-  b + (z & 0);
-
-effect(mmap)
-fn find_tab_or_nl(b:int, base:int, pos:int, end:int) -> int =
-  pos >= end ? end :
-  (let z = buf_set_u64(b, 2048, base) + buf_set_u64(b, 2056, end) + buf_set_u64(b, 2064, 0) + buf_set_u64(b, 2072, pos) in
-   let b1 = iterate(find_tn_step, end - pos, b) + (z & 0) in
-   let st = buf_u64(b1, 2064) in
-   let r = buf_u64(b1, 2072) in
-   (st != 0 && r == pos && pos < end && (buf_byte(b1, base + pos) != 9 && buf_byte(b1, base + pos) != 10)) ? end : r);
-
 // Find byte ch in b[base + pos .. base + end)
 effect(mmap)
 fn find_ch_step(b:int, i:int) -> int =

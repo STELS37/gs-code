@@ -105,3 +105,49 @@ fn make_sha_file(b:int, dst:int, sha_off:int, suf_off:int) -> int =
   let b1 = bslice_move_n(b, dst, b, sha_off, 64) in
   let p = buf_app_cstr(b1, dst, 64, suf_off, 120) in
   p >= 0 ? b1 : b1;
+
+// 64-bit SWAR find_tab_or_nl (shared by gs_symstore_cas.gs and gs_symstore_dag.gs)
+// Scalar slots: 2048=base, 2056=end, 2064=stop, 2072=res
+effect(mmap)
+fn find_tn_match8(b:int, off:int) -> int =
+  let c0 = buf_byte(b, off) in (c0 == 9 || c0 == 10) ? 0 :
+  (let c1 = buf_byte(b, off + 1) in (c1 == 9 || c1 == 10) ? 1 :
+  (let c2 = buf_byte(b, off + 2) in (c2 == 9 || c2 == 10) ? 2 :
+  (let c3 = buf_byte(b, off + 3) in (c3 == 9 || c3 == 10) ? 3 :
+  (let c4 = buf_byte(b, off + 4) in (c4 == 9 || c4 == 10) ? 4 :
+  (let c5 = buf_byte(b, off + 5) in (c5 == 9 || c5 == 10) ? 5 :
+  (let c6 = buf_byte(b, off + 6) in (c6 == 9 || c6 == 10) ? 6 : 7))))));
+
+effect(mmap)
+fn find_tn_wstep(b:int, _i:int) -> int =
+  let stop = buf_u64(b, 2064) in
+  stop != 0 ? b :
+  (let cur = buf_u64(b, 2072) in
+   let end = buf_u64(b, 2056) in
+   cur >= end ? (buf_set_u64(b, 2064, 1) & 0) + b :
+   (let base = buf_u64(b, 2048) in
+    cur + 8 <= end ?
+      (let w = buf_u64(b, base + cur) in
+       let x9 = w ^ 651061555542690057 in
+       let x10 = w ^ 723401728380766730 in
+       let m = (((x9 - 72340172838076673) & (x9 ^ -1)) | ((x10 - 72340172838076673) & (x10 ^ -1))) & -9187201950435737472 in
+       m != 0 ?
+         ((buf_set_u64(b, 2072, cur + find_tn_match8(b, base + cur)) & 0) +
+          (buf_set_u64(b, 2064, 1) & 0) + b) :
+         ((buf_set_u64(b, 2072, cur + 8) & 0) + b)) :
+      (let c = buf_byte(b, base + cur) in
+       (c == 9 || c == 10) ?
+         ((buf_set_u64(b, 2064, 1) & 0) + b) :
+         ((buf_set_u64(b, 2072, cur + 1) & 0) + b))));
+
+effect(mmap)
+fn find_tab_or_nl(b:int, base:int, pos:int, end:int) -> int =
+  pos >= end ? end :
+  (let steps = ((end - pos) / 8) + 8 in
+   let z = (buf_set_u64(b, 2048, base) & 0) +
+           (buf_set_u64(b, 2056, end) & 0) +
+           (buf_set_u64(b, 2064, 0) & 0) +
+           (buf_set_u64(b, 2072, pos) & 0) +
+           0 in
+   let b1 = iterate(find_tn_wstep, steps, b) + (z & 0) in
+   buf_u64(b1, 2072));

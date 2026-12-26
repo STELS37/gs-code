@@ -872,26 +872,6 @@ fn read_ref_record(b:int, ref_path:int, sha_out:int, name_out:int, sig_out:int) 
     0));
 
 // Find index >= pos and < end where b[base+i] is '\t' (9) or '\n' (10)
-// Scalar slots: 2048=base, 2056=end, 2064=stop, 2072=res
-effect(mmap)
-fn find_tn_step(b:int, i:int) -> int =
-  let stop = bslice_get_u64_le(b, 2064) in
-  let pos = bslice_get_u64_le(b, 2072) in
-  let base = bslice_get_u64_le(b, 2048) in
-  let z = (stop != 0 || pos + i >= bslice_get_u64_le(b, 2056)) ? bslice_put_u64_le_ret(b, 2064, 1) :
-    (let c = buf_byte(b, base + pos + i) in
-     (c == 9 || c == 10) ? (bslice_put_u64_le_ret(b, 2072, pos + i) + bslice_put_u64_le_ret(b, 2064, 1)) : 0) in
-  b + (z & 0);
-
-effect(mmap)
-fn find_tab_or_nl(b:int, base:int, pos:int, end:int) -> int =
-  pos >= end ? end :
-  (let z = bslice_put_u64_le_ret(b, 2048, base) + bslice_put_u64_le_ret(b, 2056, end) + bslice_put_u64_le_ret(b, 2064, 0) + bslice_put_u64_le_ret(b, 2072, pos) in
-   let b1 = iterate(find_tn_step, end - pos, b) + (z & 0) in
-   let st = bslice_get_u64_le(b1, 2064) in
-   let r = bslice_get_u64_le(b1, 2072) in
-   (st != 0 && r == pos && pos < end && (buf_byte(b1, base + pos) != 9 && buf_byte(b1, base + pos) != 10)) ? end : r);
-
 // Find byte ch in b[base + pos .. base + end)
 effect(mmap)
 fn find_ch_match8(b:int, addr:int, ch:int) -> int =
