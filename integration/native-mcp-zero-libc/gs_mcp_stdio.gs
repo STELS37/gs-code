@@ -1,6 +1,8 @@
 // Pure-GS zero-libc gs_mcp_stdio.gs (replaces gs_mcp_stdio.c)
 // Zero recursion, zero DCE, DET=true, INTERP=0 DYN_SEC=0 NEEDED=0.
 // pool_bytes=3643 chunks=152
+import "../../std/arena.gs";
+import "../../std/codec_json.gs";
 
 /// Opens file at path read-only with O_RDONLY and O_NOFOLLOW.
 effect(openat)     fn w27_mcps_fx_open_ro(p:int) -> int = sys_openat(0 - 100, p, 655360, 0);
@@ -804,53 +806,25 @@ effect(read) fn w27_mcps_read_line(b:int) -> int =
   let z1 = z != 999999999 ? iterate(step_rline, 66000, b) : 0 in
   (z1 != 999999999 && ls(b, 23) == 1) ? ls(b, 22) : (0 - 1);
 
-// JSON scanner: single-pass state machine, ZERO nested iterate
-// slots: 30=joff, 31=jlen, 32=koff, 33=klen, 34=state, 35=depth, 36=esc, 37=found, 38=res, 39=kpos, 40=kmatch
-// state: 0=norm, 1=skip_str, 2=key_str, 3=wait_colon, 4=wait_val
-/// Iterate step scanning JSON line for a matching quoted key.
-fn step_fkey(b:int, i:int) -> int =
-  let joff = ls(b, 30), jlen = ls(b, 31), st = ls(b, 34) in
-  let z = (ls(b, 37) != 0 || i >= jlen) ? 0 : (
-    let c = ld8(b, joff + i) in
-    st == 4 ? (
-      w27_mcps_is_ws(c) == 1 ? 0 : (ss(b, 38, joff + i) + ss(b, 37, 1))
-    ) :
-    st == 3 ? (
-      w27_mcps_is_ws(c) == 1 ? 0 : c == 58 ? ss(b, 34, 4) : ss(b, 34, 0)
-    ) :
-    st == 2 ? (
-      ls(b, 36) == 1 ? (ss(b, 36, 0) + ss(b, 40, 0)) :
-      c == 92 ? (ss(b, 36, 1) + ss(b, 40, 0)) :
-      c == 34 ? ss(b, 34, (ls(b, 40) == 1 && ls(b, 39) == ls(b, 33)) ? 3 : 0) :
-      let kp = ls(b, 39) in
-      ((kp >= ls(b, 33) || c != ld8(b, ls(b, 32) + kp)) ? ss(b, 40, 0) : 0) + ss(b, 39, kp + 1)
-    ) :
-    st == 1 ? (
-      ls(b, 36) == 1 ? ss(b, 36, 0) :
-      c == 92 ? ss(b, 36, 1) :
-      c == 34 ? ss(b, 34, 0) : 0
-    ) : (
-      (c == 123 || c == 91) ? ss(b, 35, ls(b, 35) + 1) :
-      (c == 125 || c == 93) ? ss(b, 35, ls(b, 35) - 1) :
-      c == 34 ? (
-        ls(b, 35) == 1 ? (ss(b, 34, 2) + ss(b, 36, 0) + ss(b, 39, 0) + ss(b, 40, 1)) :
-        (ss(b, 34, 1) + ss(b, 36, 0))
-      ) : 0
-    )
-  ) in b;
-/// Returns byte offset of JSON key value start, or -1 if absent.
+// JSON scanner: canonical std/codec_json.gs (slice_make + json_find_val_off + j_skip_ws_at)
+// Scratch arena region: b+404000 (sl 16B), b+404032 (key 64B), b+404128 (json scr 128B)
+effect(mmap)
+/// Iterate step copying unquoted key bytes from b+koff into b+dst.
+fn w68_copy_key_step(pos:int, i:int, b:int, koff:int, dst:int) -> int =
+  let _w = buf_set_byte(b + dst, i, buf_byte(b + koff, i)) in
+  pos + 1 + (_w & 0);
+
+effect(mmap)
+/// Returns byte offset of top-level JSON key value start via std/codec_json.gs, or -1 if absent.
 fn find_key(b:int, joff:int, jlen:int, koff:int, klen:int) -> int =
-  let a0 = ss(b, 30, joff) in
-  let a1 = a0 != 999999999 ? ss(b, 31, jlen) : 0 in
-  let a2 = a1 != 999999999 ? ss(b, 32, koff) : 0 in
-  let a3 = a2 != 999999999 ? ss(b, 33, klen) : 0 in
-  let a4 = a3 != 999999999 ? ss(b, 34, 0) : 0 in
-  let a5 = a4 != 999999999 ? ss(b, 35, 0) : 0 in
-  let a6 = a5 != 999999999 ? ss(b, 36, 0) : 0 in
-  let a7 = a6 != 999999999 ? ss(b, 37, 0) : 0 in
-  let a8 = a7 != 999999999 ? ss(b, 38, 0 - 1) : 0 in
-  let z1 = a8 != 999999999 ? iterate(step_fkey, jlen < 4096 ? jlen : 4096, b) : 0 in
-  (z1 != 999999999 && ls(b, 37) == 1) ? ls(b, 38) : (0 - 1);
+  (joff < 0 || koff < 0 || jlen <= 3 || klen <= 0 || klen > 63 || joff + jlen > 524288 || koff + klen > 524288) ? (0 - 1) :
+  let _cp = iterate(w68_copy_key_step, klen, 0, b, koff, 404032) in
+  let _kz = buf_set_byte(b + 404032, klen, 0) in
+  let _sl = slice_make(b + 404000, b + joff, jlen) in
+  let voff0 = json_find_val_off(b + 404000, b + 404032, b + 404128 + ((_cp + _kz + _sl) & 0)) in
+  voff0 < 0 ? (0 - 1) :
+  let voff = j_skip_ws_at(b + joff, voff0, jlen, b + 404128) in
+  voff >= jlen ? (0 - 1) : (joff + voff);
 
 // extract_json_string(val_off, dst_off, cap) -> 1 ok, 0 fail (slots 44..47)
 /// Iterate step extracting unescaped JSON string characters.
