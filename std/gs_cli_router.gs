@@ -4,8 +4,6 @@
 
 // ---- Canonical 12 subcommands of unified `gs` ----
 fn gs_cli_cmd_build() -> int = 1;
-fn gs_cli_cmd_verify() -> int = 9;
-fn gs_cli_cmd_schema() -> int = 11;
 fn gs_cli_flag_no_verify() -> int = 64;
 fn gs_cli_flag_allow_libc() -> int = 512;
 fn gs_cli_flag_danger_mask() -> int = 960;
@@ -41,7 +39,7 @@ fn gs_cli_cmd_needs_target(cmd_id:int) -> int =
    cmd_id == 5 ||
    cmd_id == 7 ||
    cmd_id == 8 ||
-   cmd_id == gs_cli_cmd_verify()) ? 1 : 0;
+   cmd_id == 9) ? 1 : 0;
 
 fn gs_cli_cmd_is_mutating(cmd_id:int) -> int =
   (cmd_id == gs_cli_cmd_build() || cmd_id == 5) ? 1 : 0;
@@ -103,15 +101,15 @@ fn gs_cli_router_selftest(seed:int) -> int =
   let z = seed & 0 in
   let c1 = (gs_cli_valid_cmd(gs_cli_cmd_build() + z) == 1 && gs_cli_valid_cmd(2) == 1 && gs_cli_valid_cmd(3) == 1 && gs_cli_valid_cmd(4) == 1) ? 0 : 1 in
   let c2 = (gs_cli_valid_cmd(5) == 1 && gs_cli_valid_cmd(6) == 1 && gs_cli_valid_cmd(7) == 1 && gs_cli_valid_cmd(8) == 1) ? 0 : 2 in
-  let c3 = (gs_cli_valid_cmd(gs_cli_cmd_verify()) == 1 && gs_cli_valid_cmd(10) == 1 && gs_cli_valid_cmd(gs_cli_cmd_schema()) == 1 && gs_cli_valid_cmd(12) == 1) ? 0 : 4 in
-  let c4 = (gs_cli_cmd_from_tag(gs_cli_cmd_tag(gs_cli_cmd_verify())) == gs_cli_cmd_verify() && gs_cli_cmd_from_tag(gs_cli_cmd_tag(12)) == 12 && gs_cli_cmd_from_tag(12345) == 0) ? 0 : 8 in
+  let c3 = (gs_cli_valid_cmd(9) == 1 && gs_cli_valid_cmd(10) == 1 && gs_cli_valid_cmd(11) == 1 && gs_cli_valid_cmd(12) == 1) ? 0 : 4 in
+  let c4 = (gs_cli_cmd_from_tag(gs_cli_cmd_tag(9)) == 9 && gs_cli_cmd_from_tag(gs_cli_cmd_tag(12)) == 12 && gs_cli_cmd_from_tag(12345) == 0) ? 0 : 8 in
   let u1 = (gs_cli_valid_cmd(0) == 0 && gs_cli_valid_cmd(13) == 0 && gs_cli_route(99, 2, 0, 1, 0) == gs_cli_err_unknown_cmd()) ? 0 : 16 in
   let p1 = (gs_cli_route(gs_cli_cmd_build(), 3, 4 | 2, 1, 0) == 0 && gs_cli_route(12, 1, 1, 0, 0) == 0) ? 0 : 32 in
-  let p2 = (gs_cli_route(5, 3, 8 | 1, 1, 1) == 0 && gs_cli_route(4, 1, 16, 0, 0) == 0 && gs_cli_route(gs_cli_cmd_schema(), 1, 32, 0, 0) == 0) ? 0 : 64 in
+  let p2 = (gs_cli_route(5, 3, 8 | 1, 1, 1) == 0 && gs_cli_route(4, 1, 16, 0, 0) == 0 && gs_cli_route(11, 1, 32, 0, 0) == 0) ? 0 : 64 in
   let f1 = (gs_cli_parse_flag_bit(1) == 1 && gs_cli_parse_flag_bit(7) == gs_cli_flag_no_verify() && gs_cli_parse_flag_bit(10) == gs_cli_flag_allow_libc() && gs_cli_parse_flag_bit(99) == 0) ? 0 : 128 in
   let d1 = (gs_cli_route(gs_cli_cmd_build(), 2, gs_cli_flag_no_verify(), 1, 0) == gs_cli_err_danger_mode() && gs_cli_route(5, 2, 128, 1, 0) == gs_cli_err_danger_mode() && gs_cli_route(2, 2, 256, 1, 0) == gs_cli_err_danger_mode() && gs_cli_route(gs_cli_cmd_build(), 2, gs_cli_flag_allow_libc(), 1, 0) == gs_cli_err_danger_mode()) ? 0 : 256 in
   let d2 = (gs_cli_route(gs_cli_cmd_build(), 2, 2048, 1, 0) == gs_cli_err_unknown_flag() && gs_cli_route(gs_cli_cmd_build(), 2, 16 | 32, 1, 0) == gs_cli_err_flag_conflict() && gs_cli_route(4, 2, 8, 1, 0) == gs_cli_err_readonly_cmd() && gs_cli_route(5, 2, 1, 1, 1) == gs_cli_err_readonly_cmd() && gs_cli_route(gs_cli_cmd_build(), 2, 0, 1, 2) == gs_cli_err_sec_mode()) ? 0 : 512 in
-  let a1 = (gs_cli_route(gs_cli_cmd_verify(), 2, 0, 0, 0) == gs_cli_err_missing_target() && gs_cli_route(12, 0, 0, 0, 0) == gs_cli_err_bad_argc() && gs_cli_route(12, 65, 0, 0, 0) == gs_cli_err_bad_argc()) ? 0 : 1024 in
+  let a1 = (gs_cli_route(9, 2, 0, 0, 0) == gs_cli_err_missing_target() && gs_cli_route(12, 0, 0, 0, 0) == gs_cli_err_bad_argc() && gs_cli_route(12, 65, 0, 0, 0) == gs_cli_err_bad_argc()) ? 0 : 1024 in
   let e1 = (gs_cli_validate_exit_code(0) == 0 && gs_cli_validate_exit_code(255) == 0 && gs_cli_validate_exit_code(256) == 206 && gs_cli_validate_exit_code(0 - 1) == 206 && gs_cli_classify_exit(0) == 0 && gs_cli_classify_exit(gs_cli_err_danger_mode()) == 3 && gs_cli_classify_exit(999) == 4) ? 0 : 2048 in
   c1 | c2 | c3 | c4 | u1 | p1 | p2 | f1 | d1 | d2 | a1 | e1;
 

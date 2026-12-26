@@ -28,11 +28,8 @@ fn triad_total_expected_items() -> int = 2560;
 fn triad_err_collision() -> int = 9;
 
 fn triad_act_err_schema() -> int = 11;
-fn triad_act_err_op_state() -> int = 12;
 fn triad_act_err_proof_link() -> int = 13;
-fn triad_act_err_artifact() -> int = 14;
 fn triad_act_err_confirm() -> int = 15;
-fn triad_act_err_flags() -> int = 16;
 fn triad_act_err_domain_bind() -> int = 17;
 fn triad_act_err_identity() -> int = 18;
 
@@ -183,11 +180,11 @@ fn triad_verify_activation_frame(frame: ints) -> ints =
   let idem_fp = ints_get(frame, 19, 0) in
   let valid_op_state = (op_kind == 1 && state_code == 1) || (op_kind == 2 && state_code == 2) in
   rcpt_ver != 2 ? triad_f_err(frame, triad_act_err_schema()) :
-  (!valid_op_state ? triad_f_err(frame, triad_act_err_op_state()) :
+  (!valid_op_state ? triad_f_err(frame, 12) :
   ((triad_fp <= 0 || proof_fp != triad_fp) ? triad_f_err(frame, triad_act_err_proof_link()) :
-  ((art_sha <= 0 || exp_sha != art_sha) ? triad_f_err(frame, triad_act_err_artifact()) :
+  ((art_sha <= 0 || exp_sha != art_sha) ? triad_f_err(frame, 14) :
   (confirm_ok != 1 ? triad_f_err(frame, triad_act_err_confirm()) :
-  ((flags & 31) != 31 ? triad_f_err(frame, triad_act_err_flags()) :
+  ((flags & 31) != 31 ? triad_f_err(frame, 16) :
   ((d0 <= 0 || d1 <= 0 || d2 <= 0) ? triad_f_err(frame, triad_act_err_domain_bind()) :
   ((cons_fp <= 0 || idem_fp <= 0 || prev_ok != 1) ? triad_f_err(frame, triad_act_err_identity()) :
   triad_act_commit(frame))))))));

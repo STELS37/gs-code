@@ -5,7 +5,6 @@ import std/hdr_status;
 import std/kv_contract;
 
 // WAL geometry constants
-fn std_kv_wal_hdr_bytes() -> int = 24;
 // Returns -1 on invalid op/bounds or overflow past max key+val+header.
 fn std_kv_wal_rec_total_bytes(op_type:int, key_len:int, val_len:int) -> int =
   kvc_valid_op(op_type) == 0 ? (0 - 1) :

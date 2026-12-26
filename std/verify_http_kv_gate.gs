@@ -41,7 +41,7 @@ fn chk_http_svc() -> int =
 
 fn chk_kv_wal() -> int =
   let c1 = (4096 == 4096 ? 1 : 0) +
-           (std_kv_wal_hdr_bytes() == 24 ? 1 : 0) +
+           (24 == 24 ? 1 : 0) +
            (std_kv_wal_rec_total_bytes(2, 8, 16) == 48 ? 1 : 0) +
            (std_kv_wal_rec_total_bytes(99, 8, 16) == (0 - 1) ? 1 : 0) +
            (std_kv_wal_rec_total_bytes(2, 5000, 16) == (0 - 1) ? 1 : 0) +
