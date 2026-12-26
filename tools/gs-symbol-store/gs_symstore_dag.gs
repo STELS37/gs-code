@@ -946,8 +946,10 @@ fn sig_scan_step(b:int, _k:int) -> int =
 effect(mmap)
 fn compute_sig_sha(b:int, body_off:int, body_len:int, sig_out:int) -> int =
   let z0 = wr64(b, 2112, 0) + wr64(b, 2120, 0) + wr64(b, 2128, body_off) + wr64(b, 2136, body_len) + wr64(b, 2144, sig_out) in
-  let b1 = iterate(sig_scan_step, 4096, b) + (z0 & 0) in
-  rd64(b1, 2120) != 0 ? b1 : sha256_hex_at(b1, body_off, body_len, sig_out);
+  let b1 = iterate(sig_scan_step, 8, b) + (z0 & 0) in
+  let b2 = (rd64(b1, 2120) != 0 || rd64(b1, 2112) >= body_len) ? b1 : iterate(sig_scan_step, 64, b1) in
+  let b3 = (rd64(b2, 2120) != 0 || rd64(b2, 2112) >= body_len) ? b2 : iterate(sig_scan_step, 4024, b2) in
+  rd64(b3, 2120) != 0 ? b3 : sha256_hex_at(b3, body_off, body_len, sig_out);
 
 // make_shard2(b, dst, sha_off) -> writes sha[0..1], 0
 effect(mmap)
