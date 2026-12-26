@@ -214,11 +214,11 @@ fn lit_e_io(b:int) -> int =
 effect(mmap)
 fn o_s256(m:int) -> int = m;
 effect(mmap)
-fn o_tmp(m:int) -> int = m + 4096;
+fn gdcc18_o_tmp(m:int) -> int = m + 4096;
 effect(mmap)
-fn o_out(m:int) -> int = m + 8192;
+fn gdcc18_o_out(m:int) -> int = m + 8192;
 effect(mmap)
-fn o_stat(m:int) -> int = m + 24576;
+fn gdcc18_o_stat(m:int) -> int = m + 24576;
 effect(mmap)
 fn o_tc(m:int) -> int = m + 25600;
 effect(mmap)
@@ -226,12 +226,12 @@ fn o_tc_hex(m:int) -> int = m + 26624;
 effect(mmap)
 fn o_path(m:int) -> int = m + 27648;
 effect(mmap)
-fn o_fbuf(m:int) -> int = m + 65536;
-fn fbuf_cap() -> int = 4194304;
+fn gdcc18_o_fbuf(m:int) -> int = m + 65536;
+fn gdcc18_fbuf_cap() -> int = 4194304;
 
 // ---- basic buffer & cstr helpers ----
 effect(mmap)
-fn wr_u32_le(b:int, o:int, v:int) -> int =
+fn gdcc18_wr_u32_le(b:int, o:int, v:int) -> int =
   let _0 = buf_set_byte(b, o, v & 255) in
   let _1 = buf_set_byte(b, o + 1, (v >> 8) & 255) in
   let _2 = buf_set_byte(b, o + 2, (v >> 16) & 255) in
@@ -239,45 +239,45 @@ fn wr_u32_le(b:int, o:int, v:int) -> int =
   (_0 + _1 + _2 + _3) & 0;
 
 effect(mmap)
-fn cstr_len_step(len:int, i:int, p:int) -> int =
+fn gdcc18_cstr_len_step(len:int, i:int, p:int) -> int =
   len < i ? len : (buf_byte(p, i) == 0 ? i : i + 1);
 effect(mmap)
 fn cstr_len(p:int) -> int =
-  iterate(cstr_len_step, 4096, 0, p);
+  iterate(gdcc18_cstr_len_step, 4096, 0, p);
 
 effect(mmap)
-fn cstr_eq_step(ok:int, i:int, a:int, b:int) -> int =
+fn gdcc18_cstr_eq_step(ok:int, i:int, a:int, b:int) -> int =
   ok != 1 ? ok :
   let ca = buf_byte(a, i) in
   let cb = buf_byte(b, i) in
   ca != cb ? 0 : (ca == 0 ? 2 : 1);
 effect(mmap)
-fn cstr_eq(a:int, b:int) -> int =
-  iterate(cstr_eq_step, 512, 1, a, b) == 2 ? 1 : 0;
+fn gdcc18_cstr_eq(a:int, b:int) -> int =
+  iterate(gdcc18_cstr_eq_step, 512, 1, a, b) == 2 ? 1 : 0;
 
 effect(mmap)
-fn mem_copy_step(acc:int, i:int, dst:int, src:int) -> int =
+fn gdcc18_mem_copy_step(acc:int, i:int, dst:int, src:int) -> int =
   acc + (buf_set_byte(dst, i, buf_byte(src, i)) & 0);
 effect(mmap)
-fn mem_copy(dst:int, src:int, n:int) -> int =
-  n <= 0 ? 0 : iterate(mem_copy_step, n, 0, dst, src);
+fn gdcc18_mem_copy(dst:int, src:int, n:int) -> int =
+  n <= 0 ? 0 : iterate(gdcc18_mem_copy_step, n, 0, dst, src);
 
 effect(mmap)
-fn sbuf_raw(b:int, pos:int, src:int, n:int) -> int =
-  let _c = mem_copy(b + pos, src, n) in
+fn gdcc18_sbuf_raw(b:int, pos:int, src:int, n:int) -> int =
+  let _c = gdcc18_mem_copy(b + pos, src, n) in
   pos + n + (_c & 0);
 
 effect(mmap)
-fn sbuf_cstr(b:int, pos:int, src:int) -> int =
-  sbuf_raw(b, pos, src, cstr_len(src));
+fn gdcc18_sbuf_cstr(b:int, pos:int, src:int) -> int =
+  gdcc18_sbuf_raw(b, pos, src, cstr_len(src));
 
 effect(mmap)
-fn sbuf_byte(b:int, pos:int, ch:int) -> int =
+fn gdcc18_sbuf_byte(b:int, pos:int, ch:int) -> int =
   let _w = buf_set_byte(b, pos, ch) in
   pos + 1 + (_w & 0);
 
 effect(mmap)
-fn fmt_u64_rev_step(st:int, _i:int, tmp:int) -> int =
+fn gdcc18_fmt_u64_rev_step(st:int, _i:int, tmp:int) -> int =
   let n = st & 63 in
   let v = st >> 6 in
   (v == 0 && n > 0) ? st :
@@ -286,23 +286,23 @@ fn fmt_u64_rev_step(st:int, _i:int, tmp:int) -> int =
   ((v / 10) << 6) | ((n + 1) + (_w & 0));
 
 effect(mmap)
-fn fmt_u64_copy_step(acc:int, i:int, dst:int, pos:int, tmp:int, n:int) -> int =
+fn gdcc18_fmt_u64_copy_step(acc:int, i:int, dst:int, pos:int, tmp:int, n:int) -> int =
   acc + (buf_set_byte(dst, pos + i, buf_byte(tmp, n - 1 - i)) & 0);
 
 effect(mmap)
-fn sbuf_u64(dst:int, pos:int, v:int, tmp:int) -> int =
-  let st = iterate(fmt_u64_rev_step, 24, v << 6, tmp) in
+fn gdcc18_sbuf_u64(dst:int, pos:int, v:int, tmp:int) -> int =
+  let st = iterate(gdcc18_fmt_u64_rev_step, 24, v << 6, tmp) in
   let n = st & 63 in
-  let _c = iterate(fmt_u64_copy_step, n, 0, dst, pos, tmp, n) in
+  let _c = iterate(gdcc18_fmt_u64_copy_step, n, 0, dst, pos, tmp, n) in
   pos + n + (_c & 0);
 
 effect(mmap)
 fn sbuf_i64(dst:int, pos:int, v:int, tmp:int) -> int =
-  v < 0 ? sbuf_u64(dst, sbuf_byte(dst, pos, 45), 0 - v, tmp) :
-  sbuf_u64(dst, pos, v, tmp);
+  v < 0 ? gdcc18_sbuf_u64(dst, gdcc18_sbuf_byte(dst, pos, 45), 0 - v, tmp) :
+  gdcc18_sbuf_u64(dst, pos, v, tmp);
 
 effect(write)
-fn write_all(fd:int, buf:int, n:int) -> int =
+fn gdcc18_write_all(fd:int, buf:int, n:int) -> int =
   n <= 0 ? 0 : sys_write(fd, buf, n);
 
 // ---- ELF64 zero-libc verifier ----
@@ -331,7 +331,7 @@ fn verify_elf64_zero_libc(fb:int, sz:int) -> int =
 
 // ---- I/O & SHA-256 ----
 effect(mmap, openat, read, close, fstat)
-fn read_loop_step(st:int, _i:int, fd:int, buf:int, target:int) -> int =
+fn gdcc18_read_loop_step(st:int, _i:int, fd:int, buf:int, target:int) -> int =
   st < 0 ? st :
   st >= target ? st :
   let rem = target - st in
@@ -343,18 +343,18 @@ effect(mmap, openat, read, close, fstat)
 fn read_file_and_hash(m:int, path:int) -> int =
   let fd = sys_openat(-100, path, 131072, 0) in
   fd < 0 ? fd :
-  let st = o_stat(m) in
+  let st = gdcc18_o_stat(m) in
   let sr = sys_fstat(fd, st) in
   sr < 0 ? (sr + (sys_close(fd) & 0)) :
   let sz = rd_u64_le(st, 48) in
-  sz > fbuf_cap() ? (-2002 + (sys_close(fd) & 0)) :
-  let got = sz == 0 ? 0 : iterate(read_loop_step, 1024, 0, fd, o_fbuf(m), sz) in
+  sz > gdcc18_fbuf_cap() ? (-2002 + (sys_close(fd) & 0)) :
+  let got = sz == 0 ? 0 : iterate(gdcc18_read_loop_step, 1024, 0, fd, gdcc18_o_fbuf(m), sz) in
   let _cl = sys_close(fd) in
   got < 0 ? (got + (_cl & 0)) :
   got != sz ? (-2003 + (_cl & 0)) :
   let c = o_s256(m) in
   let _i = s256_init(c) in
-  let _u = sha256_feed_fast(c, o_fbuf(m), sz) in
+  let _u = sha256_feed_fast(c, gdcc18_o_fbuf(m), sz) in
   let _f = s256_final_hex(c) in
   sz + ((_cl + _i + _u + _f) & 0);
 
@@ -376,20 +376,20 @@ fn emit_errno_name(b:int, pos:int, rc:int) -> int =
 
 effect(mmap, write)
 fn report_io_err(m:int, op_kind:int, path:int, rc:int) -> int =
-  let b = o_out(m) in
-  let tmp = o_tmp(m) in
+  let b = gdcc18_o_out(m) in
+  let tmp = gdcc18_o_tmp(m) in
   let p0 = lit_err_pre(b) in
   let p1 = op_kind == 1 ? (p0 + lit_op_sha(b + p0)) :
            op_kind == 2 ? (p0 + lit_op_elf(b + p0)) :
            (p0 + lit_op_vs(b + p0)) in
   let p2 = p1 + lit_err_mid(b + p1) in
-  let p3 = sbuf_cstr(b, p2, path) in
+  let p3 = gdcc18_sbuf_cstr(b, p2, path) in
   let p4 = p3 + lit_err_sep(b + p3) in
   let p5 = emit_errno_name(b, p4, rc) in
   let p6 = p5 + lit_err_code(b + p5) in
   let p7 = sbuf_i64(b, p6, rc, tmp) in
   let p8 = p7 + lit_err_suf(b + p7) in
-  let _w = write_all(2, b, p8) in
+  let _w = gdcc18_write_all(2, b, p8) in
   1 + (_w & 0);
 
 // ---- cmd_sha256 ----
@@ -397,13 +397,13 @@ effect(mmap, openat, read, write, close, fstat)
 fn cmd_sha256(m:int, path:int) -> int =
   let sz = read_file_and_hash(m, path) in
   sz < 0 ? report_io_err(m, 1, path, sz) :
-  let b = o_out(m) in
-  let p0 = sbuf_raw(b, 0, o_s256(m) + 240, 64) in
-  let p1 = sbuf_byte(b, p0, 32) in
-  let p2 = sbuf_byte(b, p1, 32) in
-  let p3 = sbuf_cstr(b, p2, path) in
-  let p4 = sbuf_byte(b, p3, 10) in
-  let _w = write_all(1, b, p4) in
+  let b = gdcc18_o_out(m) in
+  let p0 = gdcc18_sbuf_raw(b, 0, o_s256(m) + 240, 64) in
+  let p1 = gdcc18_sbuf_byte(b, p0, 32) in
+  let p2 = gdcc18_sbuf_byte(b, p1, 32) in
+  let p3 = gdcc18_sbuf_cstr(b, p2, path) in
+  let p4 = gdcc18_sbuf_byte(b, p3, 10) in
+  let _w = gdcc18_write_all(1, b, p4) in
   0 + (_w & 0);
 
 // ---- cmd_check_elf64 ----
@@ -411,14 +411,14 @@ effect(mmap, openat, read, write, close, fstat)
 fn cmd_check_elf64(m:int, path:int) -> int =
   let sz = read_file_and_hash(m, path) in
   sz < 0 ? report_io_err(m, 2, path, sz) :
-  let ok = verify_elf64_zero_libc(o_fbuf(m), sz) in
-  let b = o_out(m) in
+  let ok = verify_elf64_zero_libc(gdcc18_o_fbuf(m), sz) in
+  let b = gdcc18_o_out(m) in
   let p0 = ok == 1 ? lit_elf_pass(b) : lit_elf_fail(b) in
-  let p1 = sbuf_u64(b, p0, sz, o_tmp(m)) in
+  let p1 = gdcc18_sbuf_u64(b, p0, sz, gdcc18_o_tmp(m)) in
   let p2 = p1 + lit_elf_sha(b + p1) in
-  let p3 = sbuf_raw(b, p2, o_s256(m) + 240, 16) in
-  let p4 = sbuf_byte(b, p3, 10) in
-  let _w = write_all(1, b, p4) in
+  let p3 = gdcc18_sbuf_raw(b, p2, o_s256(m) + 240, 16) in
+  let p4 = gdcc18_sbuf_byte(b, p3, 10) in
+  let _w = gdcc18_write_all(1, b, p4) in
   (ok == 1 ? 0 : 1) + (_w & 0);
 
 // ---- cmd_verify_stack ----
@@ -437,12 +437,12 @@ fn vs_stage_step(st:int, idx:int, m:int) -> int =
   let _pl = load_stage_path(pbuf, idx) in
   let sz = read_file_and_hash(m, pbuf + (_pl & 0)) in
   sz < 0 ? st :
-  let ok = verify_elf64_zero_libc(o_fbuf(m), sz) in
+  let ok = verify_elf64_zero_libc(gdcc18_o_fbuf(m), sz) in
   let sp = st & 255 in
   let szo = (st >> 8) & 255 in
   let tcp = (st >> 16) & 65535 in
   let tot = st >> 32 in
-  let _cp = mem_copy(o_tc(m) + tcp, o_s256(m) + 240, 64) in
+  let _cp = gdcc18_mem_copy(o_tc(m) + tcp, o_s256(m) + 240, 64) in
   ((sp + 1) | ((szo + ok) << 8) | ((tcp + 64) << 16) | ((tot + sz) << 32)) + (_cp & 0);
 
 effect(mmap, openat, read, write, close, fstat)
@@ -451,8 +451,8 @@ fn cmd_verify_stack(m:int, json_mode:int) -> int =
   let _lp = lit_launcher(lpath) in
   let lsz = read_file_and_hash(m, lpath + (_lp & 0)) in
   lsz < 0 ? report_io_err(m, 3, lpath, lsz) :
-  let lnch_ok = verify_elf64_zero_libc(o_fbuf(m), lsz) in
-  let _cp0 = mem_copy(o_tc(m), o_s256(m) + 240, 64) in
+  let lnch_ok = verify_elf64_zero_libc(gdcc18_o_fbuf(m), lsz) in
+  let _cp0 = gdcc18_mem_copy(o_tc(m), o_s256(m) + 240, 64) in
   let st0 = (64 << 16) + (_cp0 & 0) in
   let st = iterate(vs_stage_step, 5, st0, m) in
   let sp = st & 255 in
@@ -464,35 +464,35 @@ fn cmd_verify_stack(m:int, json_mode:int) -> int =
   let _u = sha256_feed_fast(c, o_tc(m), tcp) in
   let _f = s256_final_hex(c) in
   let ok = (lnch_ok == 1 && sp == 5 && szo == 5) ? 1 : 0 in
-  let b = o_out(m) in
-  let tmp = o_tmp(m) in
+  let b = gdcc18_o_out(m) in
+  let tmp = gdcc18_o_tmp(m) in
   let _dep = (_i + _u + _f) & 0 in
   let len = json_mode == 1 ?
     (let p0 = lit_vs_j_pre(b) in
      let p1 = ok == 1 ? (p0 + lit_pass(b + p0)) : (p0 + lit_fail(b + p0)) in
      let p2 = p1 + lit_vs_j_lb(b + p1) in
-     let p3 = sbuf_u64(b, p2, lsz, tmp) in
+     let p3 = gdcc18_sbuf_u64(b, p2, lsz, tmp) in
      let p4 = p3 + lit_vs_j_lz(b + p3) in
-     let p5 = sbuf_u64(b, p4, lnch_ok, tmp) in
+     let p5 = gdcc18_sbuf_u64(b, p4, lnch_ok, tmp) in
      let p6 = p5 + lit_vs_j_sp(b + p5) in
-     let p7 = sbuf_u64(b, p6, sp, tmp) in
+     let p7 = gdcc18_sbuf_u64(b, p6, sp, tmp) in
      let p8 = p7 + lit_vs_j_sz(b + p7) in
-     let p9 = sbuf_u64(b, p8, szo, tmp) in
+     let p9 = gdcc18_sbuf_u64(b, p8, szo, tmp) in
      let p10 = p9 + lit_vs_j_sb(b + p9) in
-     let p11 = sbuf_u64(b, p10, tot, tmp) in
+     let p11 = gdcc18_sbuf_u64(b, p10, tot, tmp) in
      let p12 = p11 + lit_vs_j_tc(b + p11) in
-     let p13 = sbuf_raw(b, p12, c + 240, 64) in
-     let p14 = sbuf_byte(b, p13, 34) in
-     let p15 = sbuf_byte(b, p14, 125) in
-     sbuf_byte(b, p15, 10)) :
+     let p13 = gdcc18_sbuf_raw(b, p12, c + 240, 64) in
+     let p14 = gdcc18_sbuf_byte(b, p13, 34) in
+     let p15 = gdcc18_sbuf_byte(b, p14, 125) in
+     gdcc18_sbuf_byte(b, p15, 10)) :
     (let p0 = ok == 1 ? lit_vs_pass(b) : lit_vs_fail(b) in
-     let p1 = sbuf_u64(b, p0, lsz, tmp) in
+     let p1 = gdcc18_sbuf_u64(b, p0, lsz, tmp) in
      let p2 = p1 + lit_vs_mid(b + p1) in
-     let p3 = sbuf_u64(b, p2, tot, tmp) in
+     let p3 = gdcc18_sbuf_u64(b, p2, tot, tmp) in
      let p4 = p3 + lit_vs_tc(b + p3) in
-     let p5 = sbuf_raw(b, p4, c + 240, 12) in
-     sbuf_byte(b, p5, 10)) in
-  let _w = write_all(1, b, len + _dep) in
+     let p5 = gdcc18_sbuf_raw(b, p4, c + 240, 12) in
+     gdcc18_sbuf_byte(b, p5, 10)) in
+  let _w = gdcc18_write_all(1, b, len + _dep) in
   (ok == 1 ? 0 : 1) + (_w & 0);
 
 effect(mmap)
@@ -680,7 +680,7 @@ fn lit_boot_fail(b:int) -> int =
 fn o_av(m:int) -> int = m + 6291456;
 fn o_ep(m:int) -> int = m + 6292480;
 fn o_envstr(m:int) -> int = m + 6293504;
-fn o_wst(m:int) -> int = m + 6294528;
+fn gdcc18_o_wst(m:int) -> int = m + 6294528;
 fn o_p1(m:int) -> int = m + 6295552;
 fn o_p2(m:int) -> int = m + 6296576;
 fn o_h1(m:int) -> int = m + 6297600;
@@ -714,12 +714,12 @@ fn join_slash(dst:int, a:int, b:int) -> int =
   cstr_cat_into(dst, p0 + 1 + (_s & 0), b, 512);
 
 effect(mmap)
-fn mem_eq_step(st:int, idx:int, a:int, b:int) -> int =
+fn gdcc18_mem_eq_step(st:int, idx:int, a:int, b:int) -> int =
   st == 0 ? 0 : (buf_byte(a, idx) == buf_byte(b, idx) ? 1 : 0);
 
 effect(mmap)
 fn mem_eq_n(a:int, b:int, n:int) -> int =
-  iterate(mem_eq_step, n, 1, a, b);
+  iterate(gdcc18_mem_eq_step, n, 1, a, b);
 
 effect(mmap, openat, read, write, close, fstat)
 fn copy_file_nofollow(m:int, src:int, dst:int) -> int =
@@ -727,7 +727,7 @@ fn copy_file_nofollow(m:int, src:int, dst:int) -> int =
   sz < 0 ? sz :
   let wfd = sys_openat(-100, dst, 131649, 384) in
   wfd < 0 ? wfd :
-  let w = sys_write(wfd, o_fbuf(m), sz) in
+  let w = sys_write(wfd, gdcc18_o_fbuf(m), sz) in
   let _cw = sys_close(wfd) in
   (w == sz ? sz : -5) + (_cw & 0);
 
@@ -736,10 +736,10 @@ fn run_child_wait(m:int, path:int, av:int, ep:int) -> int =
   let pid = sys_fork() in
   pid < 0 ? -1 :
   pid == 0 ? (let _ex = sys_execve(path, av, ep) in sys_exit(127 + (_ex & 0))) :
-  (let _z = wr_u64_le(o_wst(m), 0, 0) in
-   let w = sys_wait4(pid, o_wst(m) + (_z & 0), 0, 0) in
+  (let _z = wr_u64_le(gdcc18_o_wst(m), 0, 0) in
+   let w = sys_wait4(pid, gdcc18_o_wst(m) + (_z & 0), 0, 0) in
    w < 0 ? -1 :
-   (let st = rd_u64_le(o_wst(m), 0) & 65535 in
+   (let st = rd_u64_le(gdcc18_o_wst(m), 0) & 65535 in
     (st & 127) == 0 ? ((st >> 8) & 255) : (128 + (st & 127))));
 
 effect(mmap)
@@ -772,7 +772,7 @@ fn v2_drain_err_step(acc:int, _i:int, rfd:int, ebuf:int, cap:int) -> int =
 
 effect(fork, execve, wait4, pipe2, dup2, read, write, close, exit_group, mmap)
 fn run_child_wait_err(m:int, path:int, av:int, ep:int) -> int =
-  let pf = o_wst(m) + 16 in
+  let pf = gdcc18_o_wst(m) + 16 in
   let pr = sys_pipe2(pf, 0) in
   pr < 0 ? run_child_wait(m, path, av, ep) : (
     let rfd = rd_u64_le(pf, 0) & 4294967295 in
@@ -789,13 +789,13 @@ fn run_child_wait_err(m:int, path:int, av:int, ep:int) -> int =
       let ebuf = m + 7010096 in
       let en = iterate(v2_drain_err_step, 8, 0, rfd, ebuf, 2048) in
       let _cr = sys_close(rfd) in
-      let _rw = en > 0 ? write_all(2, ebuf, en) : 0 in
-      let _stg = v2_detect_err_stage(ebuf, en, o_tmp(m)) in
-      let _ss = wr_u64_le(o_wst(m) + 32, 0, _stg) in
-      let _z = wr_u64_le(o_wst(m), 0, 0) in
-      let w = sys_wait4(pid, o_wst(m) + ((_cw + _cr + _rw + _ss + _z) & 0), 0, 0) in
+      let _rw = en > 0 ? gdcc18_write_all(2, ebuf, en) : 0 in
+      let _stg = v2_detect_err_stage(ebuf, en, gdcc18_o_tmp(m)) in
+      let _ss = wr_u64_le(gdcc18_o_wst(m) + 32, 0, _stg) in
+      let _z = wr_u64_le(gdcc18_o_wst(m), 0, 0) in
+      let w = sys_wait4(pid, gdcc18_o_wst(m) + ((_cw + _cr + _rw + _ss + _z) & 0), 0, 0) in
       w < 0 ? -1 : (
-        let st = rd_u64_le(o_wst(m), 0) & 65535 in
+        let st = rd_u64_le(gdcc18_o_wst(m), 0) & 65535 in
         (st & 127) == 0 ? ((st >> 8) & 255) : (128 + (st & 127))
       )
     )
@@ -829,31 +829,31 @@ fn copy_extra_arg_step(st:int, i:int, av:int, argc:int) -> int =
 
 effect(mmap, write)
 fn emit_det_compile_json(m:int, ok:int, sz:int, det:int, zlibc:int, hptr:int) -> int =
-  let b = o_out(m) in
-  let tmp = o_tmp(m) in
+  let b = gdcc18_o_out(m) in
+  let tmp = gdcc18_o_tmp(m) in
   let p0 = lit_dc_j_pre(b) - 1 in
   let p1 = p0 + (ok == 1 ? lit_pass(b + p0) : lit_fail(b + p0)) in
   let p2 = p1 + lit_dc_j_b(b + p1) - 1 in
-  let p3 = sbuf_u64(b, p2, sz, tmp) in
+  let p3 = gdcc18_sbuf_u64(b, p2, sz, tmp) in
   let p4 = p3 + lit_dc_j_d(b + p3) - 1 in
-  let p5 = sbuf_u64(b, p4, det, tmp) in
+  let p5 = gdcc18_sbuf_u64(b, p4, det, tmp) in
   let p6 = p5 + lit_dc_j_z(b + p5) - 1 in
-  let p7 = sbuf_u64(b, p6, zlibc, tmp) in
+  let p7 = gdcc18_sbuf_u64(b, p6, zlibc, tmp) in
   let p8 = p7 + lit_dc_j_s(b + p7) - 1 in
-  let p9 = ok == 1 ? sbuf_raw(b, p8, hptr, 64) : p8 in
-  let p10 = sbuf_byte(b, sbuf_byte(b, sbuf_byte(b, p9, 34), 125), 10) in
-  (ok == 1 ? 0 : 1) + (write_all(1, b, p10) & 0);
+  let p9 = ok == 1 ? gdcc18_sbuf_raw(b, p8, hptr, 64) : p8 in
+  let p10 = gdcc18_sbuf_byte(b, gdcc18_sbuf_byte(b, gdcc18_sbuf_byte(b, p9, 34), 125), 10) in
+  (ok == 1 ? 0 : 1) + (gdcc18_write_all(1, b, p10) & 0);
 
 
 // ---- compact pure-GS --dep bundler (10 fns) ----
 effect(mmap)
 fn bnd_has_dep_step(st:int, i:int, tmp:int, argc:int) -> int =
-  st == 1 ? 1 : i >= argc ? 0 : cstr_eq(cli_argv_ptr(i), tmp) == 1 ? 1 : 0;
+  st == 1 ? 1 : i >= argc ? 0 : gdcc18_cstr_eq(cli_argv_ptr(i), tmp) == 1 ? 1 : 0;
 
 effect(mmap)
 fn bnd_find_step(st:int, i:int, m:int, path:int) -> int =
   st >= 0 ? st : i >= rd_u64_le(m + 6320000, 0) ? -1 :
-  cstr_eq(m + 6320128 + i * 512, path) == 1 ? i : -1;
+  gdcc18_cstr_eq(m + 6320128 + i * 512, path) == 1 ? i : -1;
 
 effect(mmap)
 fn bnd_add_mod(m:int, path:int) -> int =
@@ -936,7 +936,7 @@ fn bnd_try_std_manifest(m:int, imp:int, ln:int) -> int =
   msz <= 0 ? (0 + (_mc & 0)) :
   let _kz = buf_set_byte(mbuf, msz, 0) in
   let key = m + 6488064 in
-  let _kc = mem_copy(key, imp, klen) in
+  let _kc = gdcc18_mem_copy(key, imp, klen) in
   let _kl = wr_u64_le(m + 6488576, 0, klen) in
   let res = iterate(bnd_mf_scan_step, 512, 0, m, msz + ((_mc + _kz + _kc + _kl) & 0)) in
   (res & 1) == 0 ? 0 :
@@ -949,7 +949,7 @@ fn bnd_try_std_manifest(m:int, imp:int, ln:int) -> int =
 effect(mmap, openat, read, close, fstat)
 fn bnd_scan_imports_step(pos:int, i:int, m:int, sz:int) -> int =
   pos >= sz ? sz :
-  let buf = o_fbuf(m) in
+  let buf = gdcc18_o_fbuf(m) in
   let nl = iterate(bnd_find_nl_step, 1024, pos << 1, buf, sz) >> 1 in
   let is_imp = (pos + 7 <= sz && buf_byte(buf, pos) == 105 && buf_byte(buf, pos + 1) == 109 &&
     buf_byte(buf, pos + 2) == 112 && buf_byte(buf, pos + 3) == 111 &&
@@ -965,12 +965,12 @@ fn bnd_scan_imports_step(pos:int, i:int, m:int, sz:int) -> int =
      let fd = sys_openat(-100, imp + (_ext & 0), 131072, 0) in
      fd >= 0 ? (let _c = sys_close(fd) in bnd_add_mod(m, imp) + (_c & 0)) :
      let r_std = (buf_byte(imp, 0) == 115 && buf_byte(imp, 1) == 116 && buf_byte(imp, 2) == 100 && buf_byte(imp, 3) == 47) ? (
-       let alt = o_tmp(m) + 1536 in
+       let alt = gdcc18_o_tmp(m) + 1536 in
        let _pw = wr_u64_le(alt, 0, 8391173024907027827) +
              wr_u64_le(alt, 0 + 8, 8315665150698156077) +
              wr_u64_le(alt, 0 + 16, 8461246846515442479) +
              wr_u64_le(alt, 0 + 24, 52172886996083) in
-       let _cp = mem_copy(alt + 30 + (_pw & 0), imp + 4, (ln - 4) + 5) in
+       let _cp = gdcc18_mem_copy(alt + 30 + (_pw & 0), imp + 4, (ln - 4) + 5) in
        let fd2 = sys_openat(-100, alt + (_cp & 0), 131072, 0) in
        fd2 >= 0 ? (let _c2 = sys_close(fd2) in bnd_add_mod(m, alt) + 1 + (_c2 & 0)) : bnd_try_std_manifest(m, imp, ln)
      ) : 0 in
@@ -980,8 +980,8 @@ fn bnd_scan_imports_step(pos:int, i:int, m:int, sz:int) -> int =
        let clen = cstr_len(cpath) in
        let dlen = clen > 0 ? iterate(v2_basename_step, clen, 0, cpath) : 0 in
        dlen <= 0 ? 0 : (
-         let rel = o_tmp(m) + 1536 in
-         let _cp1 = mem_copy(rel, cpath, dlen) in
+         let rel = gdcc18_o_tmp(m) + 1536 in
+         let _cp1 = gdcc18_mem_copy(rel, cpath, dlen) in
          let _cp2 = cstr_cat_into(rel, dlen, imp, 511) in
          let fd3 = sys_openat(-100, rel + ((_cp1 + _cp2) & 0), 131072, 0) in
          fd3 >= 0 ? (let _c3 = sys_close(fd3) in bnd_add_mod(m, rel) + (_c3 & 0)) : 0
@@ -992,7 +992,7 @@ fn bnd_scan_imports_step(pos:int, i:int, m:int, sz:int) -> int =
 // ---- compact pure-GS effect(...) lowering + auto-CLI flag helpers ----
 effect(mmap)
 fn bnd_copy_lit(dst:int, off:int, s:int, n:int) -> int =
-  let _c = mem_copy(dst + off, s, n) in
+  let _c = gdcc18_mem_copy(dst + off, s, n) in
   off + n + (_c & 0);
 
 effect(mmap)
@@ -1003,7 +1003,7 @@ fn bnd_put_comma(dst:int, off:int, need:int) -> int =
 
 effect(mmap)
 fn bnd_put_cstr_z(dst:int, off:int, s:int, n:int) -> int =
-  let _c = mem_copy(dst + off, s, n) in
+  let _c = gdcc18_mem_copy(dst + off, s, n) in
   let _z = buf_set_byte(dst, off + n, 0) in
   off + n + 1 + ((_c + _z) & 0);
 
@@ -1182,7 +1182,7 @@ effect(mmap, openat, read, write, close, fstat)
 fn bnd_emit_eff_line(m:int, out_fd:int, buf:int, pos:int, nl:int, sz:int) -> int =
   let has_nl = nl < sz ? 1 : 0 in
   let rp = iterate(bnd_find_rp_step, 512, (pos + 7) << 1, buf, nl) >> 1 in
-  rp >= nl ? write_all(out_fd, buf + pos, nl - pos + has_nl) :
+  rp >= nl ? gdcc18_write_all(out_fd, buf + pos, nl - pos + has_nl) :
   let raw_bits = iterate(bnd_scan_eff_toks_step, 32, (pos + 7) | 0, buf, rp) >> 32 in
   let lbits = (raw_bits & 65535) | ((raw_bits & 256) != 0 ? 32 : 0) in
   let has_pure = (raw_bits & 65536) != 0 ? 1 : 0 in
@@ -1200,11 +1200,11 @@ fn bnd_emit_eff_line(m:int, out_fd:int, buf:int, pos:int, nl:int, sz:int) -> int
   let p2 = p1 + 1 + (_c0 & 0) in
   let _sp = rem_len > 0 ? buf_set_byte(dst, p2, 32) : 0 in
   let p3 = rem_len > 0 ? p2 + 1 + (_sp & 0) : p2 in
-  let _rm = rem_len > 0 ? mem_copy(dst + p3, buf + aft, rem_len) : 0 in
+  let _rm = rem_len > 0 ? gdcc18_mem_copy(dst + p3, buf + aft, rem_len) : 0 in
   let p4 = p3 + rem_len + (_rm & 0) in
   let _nlw = has_nl == 1 ? buf_set_byte(dst, p4, 10) : 0 in
   let p5 = p4 + has_nl + (_nlw & 0) in
-  write_all(out_fd, dst, p5) + ((_um + _ign_hp) & 0);
+  gdcc18_write_all(out_fd, dst, p5) + ((_um + _ign_hp) & 0);
 
 effect(mmap)
 fn bnd_find_sock_step(st:int, i:int, buf:int, pl:int) -> int =
@@ -1230,7 +1230,7 @@ fn bnd_find_gd_step(st:int, i:int, buf:int, pl:int) -> int =
 effect(mmap, openat, read, write, close, fstat)
 fn bnd_emit_lines_step(pos:int, i:int, m:int, out_fd:int, sz:int) -> int =
   pos >= sz ? sz :
-  let buf = o_fbuf(m) in
+  let buf = gdcc18_o_fbuf(m) in
   let nl = iterate(bnd_find_nl_step, 4096, pos << 1, buf, sz) >> 1 in
   let is_imp = (pos + 7 <= sz && buf_byte(buf, pos) == 105 && buf_byte(buf, pos + 1) == 109 &&
     buf_byte(buf, pos + 2) == 112 && buf_byte(buf, pos + 3) == 111 &&
@@ -1248,7 +1248,7 @@ fn bnd_emit_lines_step(pos:int, i:int, m:int, out_fd:int, sz:int) -> int =
   let _ugd = (has_gd == 1 ? wr_u64_le(m + 6354432, 0, rd_u64_le(m + 6354432, 0) | 17408) : 0) + (_usk & 0) in
   let _w = is_imp == 1 ? 0 :
     is_eff == 1 ? bnd_emit_eff_line(m, out_fd, buf, pos, nl, sz) :
-    write_all(out_fd, buf + pos, nl - pos + (nl < sz ? 1 : 0)) + (_ugd & 0) in
+    gdcc18_write_all(out_fd, buf + pos, nl - pos + (nl < sz ? 1 : 0)) + (_ugd & 0) in
   (nl < sz ? nl + 1 : sz) + (_w & 0);
 
 effect(mmap, openat, read, close, fstat)
@@ -1271,20 +1271,20 @@ fn bnd_emit_step(acc:int, i:int, m:int, out_fd:int, lim:int) -> int =
   let sz = read_file_and_hash(m, m + 6320128 + idx * 512) in
   sz < 0 ? (acc & 0) - 1 :
   let _e = sz > 0 ? iterate(bnd_emit_lines_step, 16384, 0, m, out_fd, sz) : 0 in
-  let _nb = buf_set_byte(o_tmp(m) + 2048, 0, 10) in
-  let _wn = write_all(out_fd, o_tmp(m) + 2048 + (_nb & 0), 1) in
+  let _nb = buf_set_byte(gdcc18_o_tmp(m) + 2048, 0, 10) in
+  let _wn = gdcc18_write_all(out_fd, gdcc18_o_tmp(m) + 2048 + (_nb & 0), 1) in
   acc + ((_mk + _e + _wn) & 0);
 
 effect(mmap)
 fn bnd_seed_deps_step(st:int, i:int, m:int, argc:int, start_idx:int) -> int =
   let idx = start_idx + i in
   idx + 1 >= argc ? st :
-  cstr_eq(cli_argv_ptr(idx), o_tmp(m) + 1024) == 1 ?
+  gdcc18_cstr_eq(cli_argv_ptr(idx), gdcc18_o_tmp(m) + 1024) == 1 ?
     bnd_add_mod(m, cli_argv_ptr(idx + 1)) + (st & 0) : st;
 
 effect(mmap, openat, read, write, close, fstat, getpid)
 fn bnd_prepare(m:int, src:int, start_idx:int, argc:int) -> int =
-  let flg = o_tmp(m) + 1024 in
+  let flg = gdcc18_o_tmp(m) + 1024 in
   let _lf = buf_set_byte(flg, 0, 45) + buf_set_byte(flg, 1, 45) + buf_set_byte(flg, 2, 100) + buf_set_byte(flg, 3, 101) + buf_set_byte(flg, 4, 112) + buf_set_byte(flg, 5, 0) in
   let _dep_ign = (_lf & 0) in
   let _zc = wr_u64_le(m + 6320000, 0, 0) + wr_u64_le(m + 6354432, 0, 0) + wr_u64_le(m + 6489128, 0, 0) + wr_u64_le(m + 6489136, 0, 0) in
@@ -1295,7 +1295,7 @@ fn bnd_prepare(m:int, src:int, start_idx:int, argc:int) -> int =
   let ntot = rd_u64_le(m + 6320000, 0) + ((_as + _sc) & 0) in
   let bp = m + 6353408 in
   let _p0 = wr_u64_le(bp, 0, 6877954509372224559) + buf_set_byte(bp, 8, 98) + buf_set_byte(bp, 9, 110) + buf_set_byte(bp, 10, 100) + buf_set_byte(bp, 11, 95) in
-  let p1 = sbuf_u64(bp, 12 + (_p0 & 0), sys_getpid(), o_tmp(m)) in
+  let p1 = gdcc18_sbuf_u64(bp, 12 + (_p0 & 0), sys_getpid(), gdcc18_o_tmp(m)) in
   let _p2 = buf_set_byte(bp + p1, 0, 46) + buf_set_byte(bp + p1, 1, 103) + buf_set_byte(bp + p1, 2, 115) + buf_set_byte(bp + p1, 3, 0) in
   let out_fd = sys_openat(-100, bp + (_p2 & 0), 577, 420) in
   out_fd < 0 ? -1 :
@@ -1309,9 +1309,9 @@ fn copy_nodep_step(st:int, i:int, m:int, start_idx:int, argc:int) -> int =
   let cur = st & 65535 in
   let out_n = (st >> 16) & 65535 in
   cur >= argc ? st :
-  cstr_eq(cli_argv_ptr(cur), o_tmp(m) + 1024) == 1 ?
+  gdcc18_cstr_eq(cli_argv_ptr(cur), gdcc18_o_tmp(m) + 1024) == 1 ?
     ((cur + 2) | (out_n << 16)) :
-  dcli_is_diag_json(cli_argv_ptr(cur), o_tmp(m) + 1088) == 1 ?
+  dcli_is_diag_json(cli_argv_ptr(cur), gdcc18_o_tmp(m) + 1088) == 1 ?
     ((cur + 1) | (out_n << 16)) :
     let _w = wr_u64_le(o_av(m), out_n * 8, cli_argv_ptr(cur)) in
     ((cur + 1) | ((out_n + 1) << 16)) + (_w & 0);
@@ -1342,7 +1342,7 @@ fn bnd_append_auto_cli(m:int, av:int, next_idx:int, use_bnd:int) -> int =
   let sb = m + 7021056 in
   let p_em_flag = sb in
   let p_em_val = sb + 128 in
-  let elen = sbuf_u64(p_em_val, 0, eff_mask, o_tmp(m)) in
+  let elen = gdcc18_sbuf_u64(p_em_val, 0, eff_mask, gdcc18_o_tmp(m)) in
   let _ez = buf_set_byte(p_em_val, elen, 0) in
   let _ef0 = wr_u64_le(p_em_flag, 0, 8386658421572971821) + wr_u64_le(p_em_flag, 8, 461497265453) + (_ez & 0) in
   (has_cli == 0 && (eff_mask & 1016) != 0) ? (
@@ -1409,7 +1409,7 @@ fn v2_run_dep_resolver(m:int, srcp:int, obuf:int) -> int =
   let _pb = v2_lit_dep_resolver_path(pbin) in
   let av = m + 7014128 in
   let _a = (wr_u64_le(av, 0, pbin) + wr_u64_le(av, 8, srcp) + wr_u64_le(av, 16, 0) + _pb) & 0 in
-  let pf = o_wst(m) + 16 in
+  let pf = gdcc18_o_wst(m) + 16 in
   let pr = sys_pipe2(pf, 0) in
   pr < 0 ? 0 : (
     let rfd = rd_u64_le(pf, 0) & 4294967295 in
@@ -1425,10 +1425,10 @@ fn v2_run_dep_resolver(m:int, srcp:int, obuf:int) -> int =
       let _cw = sys_close(wfd) in
       let n = iterate(v2_drain_err_step, 16, 0, rfd, obuf, 4096) in
       let _cr = sys_close(rfd) in
-      let _z = wr_u64_le(o_wst(m), 0, 0) in
-      let w = sys_wait4(pid, o_wst(m) + ((_cw + _cr + _z) & 0), 0, 0) in
+      let _z = wr_u64_le(gdcc18_o_wst(m), 0, 0) in
+      let w = sys_wait4(pid, gdcc18_o_wst(m) + ((_cw + _cr + _z) & 0), 0, 0) in
       w < 0 ? 0 : (
-        let st = rd_u64_le(o_wst(m), 0) & 65535 in
+        let st = rd_u64_le(gdcc18_o_wst(m), 0) & 65535 in
         ((st & 127) == 0 && ((st >> 8) & 255) == 0) ? n : 0
       )
     )
@@ -1455,7 +1455,7 @@ fn v2_parse_autodep_step(st:int, _i:int, m:int, obuf:int, olen:int) -> int =
       let pbuf = m + 7018400 in
       let plen = llen - 6 in
       let cp = plen < 255 ? plen : 255 in
-      let _cm = mem_copy(pbuf, obuf + pos + 6, cp) in
+      let _cm = gdcc18_mem_copy(pbuf, obuf + pos + 6, cp) in
       let _z = buf_set_byte(pbuf, cp, 0) in
       let _ad = bnd_add_mod(m, pbuf + ((_cm + _z) & 0)) in
       1 + (_ad & 0)
@@ -1484,10 +1484,10 @@ fn v2_retry_with_autodep(m:int, srcp:int, lbin:int, av:int) -> int =
         let _cl = sys_close(out_fd) in
         let mb = m + 7018800 in
         let mp0 = v2_lit_autodep_msg(mb) in
-        let mp1 = sbuf_u64(mb, mp0, ntot - n_before, o_tmp(m)) in
+        let mp1 = gdcc18_sbuf_u64(mb, mp0, ntot - n_before, gdcc18_o_tmp(m)) in
         let mp2 = mp1 + v2_lit_autodep_suf(mb + mp1) in
-        let _wm = write_all(2, mb, mp2) in
-        let _zs = wr_u64_le(o_wst(m) + 32, 0, 0) in
+        let _wm = gdcc18_write_all(2, mb, mp2) in
+        let _zs = wr_u64_le(gdcc18_o_wst(m) + 32, 0, 0) in
         run_child_wait_err(m, lbin, av + ((_clm + _e1 + _e2 + _cl + _wm + _zs) & 0), o_ep(m))
       )
     )
@@ -1508,7 +1508,7 @@ fn lit_slash_stages_launcher(b:int) -> int =
   26 + ((wr_u64_le(b, 0, 3419188036795396911) + wr_u64_le(b, 8, 7164793118483510119) + wr_u64_le(b, 16, 7290820304978470248) + wr_u64_le(b, 24, 26220)) & 0);
 
 effect(mmap)
-fn find_last_slash_step(last:int, i:int, buf:int, n:int) -> int =
+fn gdcc18_find_last_slash_step(last:int, i:int, buf:int, n:int) -> int =
   i >= n ? last : (buf_byte(buf, i) == 47 ? i : last);
 
 effect(mmap, readlink)
@@ -1519,9 +1519,9 @@ fn resolve_self_stages_dir(m:int, dst:int) -> int =
   let rl = sys_readlink(p + (_lp & 0), exe, 511) in
   rl <= 0 ? lit_def_stages(dst) : (
     let _z = buf_set_byte(exe, rl, 0) in
-    let ls = iterate(find_last_slash_step, rl, -1, exe + (_z & 0), rl) in
+    let ls = iterate(gdcc18_find_last_slash_step, rl, -1, exe + (_z & 0), rl) in
     ls <= 0 ? lit_def_stages(dst) : (
-      let _cp = mem_copy(dst, exe, ls) in
+      let _cp = gdcc18_mem_copy(dst, exe, ls) in
       let sl = lit_slash_stages(dst + ls + (_cp & 0)) in
       ls + sl + 1
     )
@@ -1535,9 +1535,9 @@ fn resolve_self_launcher_path(m:int, dst:int) -> int =
   let rl = sys_readlink(p + (_lp & 0), exe, 511) in
   rl <= 0 ? lit_launcher(dst) : (
     let _z = buf_set_byte(exe, rl, 0) in
-    let ls = iterate(find_last_slash_step, rl, -1, exe + (_z & 0), rl) in
+    let ls = iterate(gdcc18_find_last_slash_step, rl, -1, exe + (_z & 0), rl) in
     ls <= 0 ? lit_launcher(dst) : (
-      let _cp = mem_copy(dst, exe, ls) in
+      let _cp = gdcc18_mem_copy(dst, exe, ls) in
       let sl = lit_slash_stages_launcher(dst + ls + (_cp & 0)) in
       ls + sl + 1
     )
@@ -1545,7 +1545,7 @@ fn resolve_self_launcher_path(m:int, dst:int) -> int =
 
 effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, pipe2, dup2, unlinkat, rename, readlink, getpid, exit_group)
 fn cmd_det_compile(m:int, argc:int) -> int =
-  argc < 4 ? (2 + (write_all(2, o_out(m), lit_usage_det(o_out(m)) - 1) & 0)) :
+  argc < 4 ? (2 + (gdcc18_write_all(2, gdcc18_o_out(m), lit_usage_det(gdcc18_o_out(m)) - 1) & 0)) :
   let lbin = o_lbin(m) in
   let _lb = resolve_self_launcher_path(m, lbin) in
   let defg = o_work(m) in
@@ -1557,16 +1557,16 @@ fn cmd_det_compile(m:int, argc:int) -> int =
   let _p2 = lit_suf_d2(p2 + cstr_cat_into(p2, 0, cli_argv_ptr(3), 512)) in
   let use_bnd = bnd_prepare(m, cli_argv_ptr(2), 4, argc) in
   let src_eff = use_bnd == 1 ? (m + 6353408) : cli_argv_ptr(2) in
-  let flg_d = o_tmp(m) + 1024 in
+  let flg_d = gdcc18_o_tmp(m) + 1024 in
   let _lf_d = buf_set_byte(flg_d, 0, 45) + buf_set_byte(flg_d, 1, 45) + buf_set_byte(flg_d, 2, 100) + buf_set_byte(flg_d, 3, 101) + buf_set_byte(flg_d, 4, 112) + buf_set_byte(flg_d, 5, 0) in
   let av = o_av(m) in
   let _a = (wr_u64_le(av, 0, lbin + (_lb & 0)) + wr_u64_le(av, 8, src_eff) + wr_u64_le(av, 16, p1 + (_p1 & 0)) + _env + _lf_d) & 0 in
   let raw_next = argc > 4 ? ((iterate(copy_nodep_step, argc - 4, 4 | (3 << 16), m, 4, argc) >> 16) & 65535) : 3 in
   let next_idx = bnd_append_auto_cli(m, av, raw_next, use_bnd) in
   let _an = wr_u64_le(av, next_idx * 8, 0) in
-  let _zs = wr_u64_le(o_wst(m) + 32, 0, 0) in
+  let _zs = wr_u64_le(gdcc18_o_wst(m) + 32, 0, 0) in
   let rc1_0 = (use_bnd < 0 || rd_u64_le(m + 6489136, 0) != 0) ? -1 : run_child_wait_err(m, lbin, av + (_a + ((_an + _zs) & 0)), o_ep(m)) in
-  let rc1 = (rc1_0 != 0 && use_bnd == 1 && rd_u64_le(m + 6489136, 0) == 0 && rd_u64_le(o_wst(m) + 32, 0) == 1) ?
+  let rc1 = (rc1_0 != 0 && use_bnd == 1 && rd_u64_le(m + 6489136, 0) == 0 && rd_u64_le(gdcc18_o_wst(m) + 32, 0) == 1) ?
     (let r_ad = v2_retry_with_autodep(m, cli_argv_ptr(2), lbin, av) in r_ad >= 0 ? r_ad : rc1_0) : rc1_0 in
   let _a2 = wr_u64_le(av, 16, p2 + (_p2 & 0)) in
   let rc2 = (use_bnd >= 0 && rc1 == 0) ? run_child_wait(m, lbin, av + (_a2 & 0), o_ep(m)) : -1 in
@@ -1575,11 +1575,11 @@ fn cmd_det_compile(m:int, argc:int) -> int =
     (let _dg_e = v2_diag_dc_fail(m, use_bnd, rc1, rc2, cli_argv_ptr(2)) in
      emit_det_compile_json(m, 0, 0, 0, 0, o_h1(m)) + ((_dg_e + sys_unlinkat(-100, p1, 0) + sys_unlinkat(-100, p2, 0)) & 0)) :
   let sz1 = read_file_and_hash(m, p1) in
-  let _c1 = sz1 > 0 ? mem_copy(o_h1(m), o_s256(m) + 240, 64) : 0 in
-  let z1 = sz1 > 0 ? verify_elf64_zero_libc(o_fbuf(m), sz1) : 0 in
+  let _c1 = sz1 > 0 ? gdcc18_mem_copy(o_h1(m), o_s256(m) + 240, 64) : 0 in
+  let z1 = sz1 > 0 ? verify_elf64_zero_libc(gdcc18_o_fbuf(m), sz1) : 0 in
   let sz2 = read_file_and_hash(m, p2) in
-  let _c2 = sz2 > 0 ? mem_copy(o_h2(m), o_s256(m) + 240, 64) : 0 in
-  let z2 = sz2 > 0 ? verify_elf64_zero_libc(o_fbuf(m), sz2) : 0 in
+  let _c2 = sz2 > 0 ? gdcc18_mem_copy(o_h2(m), o_s256(m) + 240, 64) : 0 in
+  let z2 = sz2 > 0 ? verify_elf64_zero_libc(gdcc18_o_fbuf(m), sz2) : 0 in
   let det = (sz1 > 0 && sz1 == sz2 && mem_eq_n(o_h1(m), o_h2(m), 64) == 1) ? 1 : 0 in
   let zok = (z1 == 1 && z2 == 1) ? 1 : 0 in
   let ok = (det == 1 && zok == 1) ? 1 : 0 in
@@ -1596,7 +1596,7 @@ fn lit_cmd_ld(b:int) -> int =
   12 + ((wr_u64_le(b, 0, 7218553816783531309) + wr_u64_le(b, 8, 7565413)) & 0);
 
 effect(mmap)
-fn lit_usage_ld(b:int) -> int =
+fn gdcc18_lit_usage_ld(b:int) -> int =
   48 + ((wr_u64_le(b, 0, 7431003592361866069) + wr_u64_le(b, 8, 8243124888234385267) + wr_u64_le(b, 16, 7810191068106810207) + wr_u64_le(b, 24, 8391166444056682601) + wr_u64_le(b, 32, 8303547493143372845) + wr_u64_le(b, 40, 2883415140361074)) & 0);
 
 
@@ -1617,7 +1617,7 @@ fn spawn_stage_step(ok_acc:int, idx:int, m:int, in_gen:int, out_gen:int) -> int 
   let _env = set_gen_env(m, in_gen) in
   let srcp = o_sarg(m, idx) in
   let _sp = load_stage_src_name(srcp, idx) in
-  let tmpn = o_tmp(m) in
+  let tmpn = gdcc18_o_tmp(m) in
   let _bn = load_stage_bin_name(tmpn, idx) in
   let outp = o_sarg(m, idx + 5) in
   let _op = join_slash(outp, out_gen, tmpn + (_bn & 0)) in
@@ -1643,17 +1643,17 @@ effect(mmap, wait4)
 fn wait_stage_step(ok_acc:int, idx:int, m:int) -> int =
   let pid = rd_u64_le(o_pids(m), idx * 8) in
   pid <= 0 ? 0 :
-  let _z = wr_u64_le(o_wst(m), 0, 0) in
-  let w = sys_wait4(pid, o_wst(m) + (_z & 0), 0, 0) in
+  let _z = wr_u64_le(gdcc18_o_wst(m), 0, 0) in
+  let w = sys_wait4(pid, gdcc18_o_wst(m) + (_z & 0), 0, 0) in
   w < 0 ? 0 :
-  let st = rd_u64_le(o_wst(m), 0) & 65535 in
+  let st = rd_u64_le(gdcc18_o_wst(m), 0) & 65535 in
   ((st & 127) == 0 && ((st >> 8) & 255) == 0 && ok_acc == 1) ? 1 : 0;
 
 effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, mkdirat, exit_group)
 fn build_gen_seq(m:int, in_gen:int, out_gen:int) -> int =
   let mk = sys_mkdirat(-100, out_gen, 448) in
   (mk < 0 && mk != -17) ? 0 :
-  let an = o_tmp(m) in
+  let an = gdcc18_o_tmp(m) in
   let _an = lit_atlas_name(an) in
   let _j1 = join_slash(o_p1(m), in_gen, an + (_an & 0)) in
   let _j2 = join_slash(o_p2(m), out_gen, an + (_an & 0)) in
@@ -1678,88 +1678,88 @@ effect(mmap, write)
 fn ld_scan_step(pos:int, _i:int, fb:int, sz:int) -> int =
   pos >= sz ? sz :
   let nl = iterate(ld_find_nl_step, 512, pos << 1, fb, sz) >> 1 in
-  let _w = ((nl - pos) >= 8 && ld_match_import(fb, pos) == 1) ? write_all(1, fb + pos, nl - pos + (nl < sz ? 1 : 0)) : 0 in
+  let _w = ((nl - pos) >= 8 && ld_match_import(fb, pos) == 1) ? gdcc18_write_all(1, fb + pos, nl - pos + (nl < sz ? 1 : 0)) : 0 in
   (nl < sz ? nl + 1 : sz) + (_w & 0);
 
 effect(mmap, openat, read, write, close, fstat)
-fn cmd_list_deps(m:int, argc:int) -> int =
-  argc < 3 ? (2 + (write_all(2, o_out(m), lit_usage_ld(o_out(m)) - 1) & 0)) :
+fn gdcc18_cmd_list_deps(m:int, argc:int) -> int =
+  argc < 3 ? (2 + (gdcc18_write_all(2, gdcc18_o_out(m), gdcc18_lit_usage_ld(gdcc18_o_out(m)) - 1) & 0)) :
   let sz = read_file_and_hash(m, cli_argv_ptr(2)) in
   sz < 0 ? 1 :
-  let _e = iterate(ld_scan_step, 8192, 0, o_fbuf(m), sz) in
+  let _e = iterate(ld_scan_step, 8192, 0, gdcc18_o_fbuf(m), sz) in
   0 + (_e & 0);
 
 
 effect(mmap, openat, read, write, close, fstat)
 fn verify_boot_step(ok_acc:int, idx:int, m:int, gen1:int, gen2:int) -> int =
   ok_acc == 0 ? 0 :
-  let bn = o_tmp(m) in
+  let bn = gdcc18_o_tmp(m) in
   let _bn = load_stage_bin_name(bn, idx) in
   let _j1 = join_slash(o_g1p(m), gen1, bn + (_bn & 0)) in
   let _j2 = join_slash(o_g2p(m), gen2, bn + (_bn & 0)) in
   let sz1 = read_file_and_hash(m, o_g1p(m) + (_j1 & 0)) in
-  let _c1 = sz1 > 0 ? mem_copy(o_h1(m), o_s256(m) + 240, 64) : 0 in
+  let _c1 = sz1 > 0 ? gdcc18_mem_copy(o_h1(m), o_s256(m) + 240, 64) : 0 in
   let sz2 = read_file_and_hash(m, o_g2p(m) + (_j2 & 0)) in
-  let _c2 = sz2 > 0 ? mem_copy(o_h2(m), o_s256(m) + 240, 64) : 0 in
-  let z2 = sz2 > 0 ? verify_elf64_zero_libc(o_fbuf(m), sz2) : 0 in
+  let _c2 = sz2 > 0 ? gdcc18_mem_copy(o_h2(m), o_s256(m) + 240, 64) : 0 in
+  let z2 = sz2 > 0 ? verify_elf64_zero_libc(gdcc18_o_fbuf(m), sz2) : 0 in
   let eq = (sz1 > 0 && sz1 == sz2 && z2 == 1 && mem_eq_n(o_h1(m), o_h2(m), 64) == 1) ? 1 : 0 in
-  let b = o_out(m) in
+  let b = gdcc18_o_out(m) in
   eq == 0 ?
-    (let l2 = sbuf_byte(b, cstr_cat_into(b, lit_fp_mismatch(b) - 1, bn, 128), 10) in
-     0 + ((_c1 + _c2 + write_all(2, b, l2)) & 0)) :
+    (let l2 = gdcc18_sbuf_byte(b, cstr_cat_into(b, lit_fp_mismatch(b) - 1, bn, 128), 10) in
+     0 + ((_c1 + _c2 + gdcc18_write_all(2, b, l2)) & 0)) :
   (let l1 = cstr_cat_into(b, lit_fp_ok(b) - 1, bn, 128) in
-   let l3 = sbuf_u64(b, sbuf_byte(b, l1, 32), sz2, o_p1(m)) in
+   let l3 = gdcc18_sbuf_u64(b, gdcc18_sbuf_byte(b, l1, 32), sz2, o_p1(m)) in
    let l4 = l3 + lit_fp_mid(b + l3) - 1 in
-   let l6 = sbuf_byte(b, sbuf_raw(b, l4, o_h2(m), 64), 10) in
-   1 + ((_c1 + _c2 + write_all(1, b, l6)) & 0));
+   let l6 = gdcc18_sbuf_byte(b, gdcc18_sbuf_raw(b, l4, o_h2(m), 64), 10) in
+   1 + ((_c1 + _c2 + gdcc18_write_all(1, b, l6)) & 0));
 
 effect(mmap, unlinkat)
 fn cleanup_gen_step(_s:int, idx:int, m:int, gdir:int) -> int =
-  let bn = o_tmp(m) in
+  let bn = gdcc18_o_tmp(m) in
   let _j = join_slash(o_p1(m), gdir, bn + (load_stage_bin_name(bn, idx) & 0)) in
   sys_unlinkat(-100, o_p1(m) + (_j & 0), 0) & 0;
 
 effect(mmap, unlinkat)
 fn cleanup_gen_dir(m:int, gdir:int) -> int =
   let _r = iterate(cleanup_gen_step, 5, 0, m, gdir) in
-  let an = o_tmp(m) in
+  let an = gdcc18_o_tmp(m) in
   let _j = join_slash(o_p1(m), gdir, an + (lit_atlas_name(an) & 0)) in
   (_r + sys_unlinkat(-100, o_p1(m) + (_j & 0), 0) + sys_unlinkat(-100, gdir, 512)) & 0;
 
 effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, mkdirat, getpid, exit_group)
-fn cmd_bootstrap(m:int, argc:int) -> int =
+fn gdcc18_cmd_bootstrap(m:int, argc:int) -> int =
   let sdir = o_sdir(m) in
   let _sd = (argc >= 3 && buf_byte(cli_argv_ptr(2), 0) != 45) ? cstr_cat_into(sdir, 0, cli_argv_ptr(2), 512) : (lit_def_stages(sdir) - 1) in
   let work = o_work(m) in
-  let _wp1 = sbuf_u64(work, lit_boot_pfx(work) - 1, sys_getpid(), o_tmp(m)) in
+  let _wp1 = gdcc18_sbuf_u64(work, lit_boot_pfx(work) - 1, sys_getpid(), gdcc18_o_tmp(m)) in
   let _wpz = buf_set_byte(work, _wp1, 0) in
   let _mw = sys_mkdirat(-100, work + (_wpz & 0), 448) in
   (_mw < 0 && _mw != -17) ? 1 :
   let g1 = o_dir1(m) in
   let g2 = o_dir2(m) in
-  let _jg1 = join_slash(g1, work, o_tmp(m) + (lit_gen1_name(o_tmp(m)) & 0)) in
-  let _jg2 = join_slash(g2, work, o_tmp(m) + (lit_gen2_name(o_tmp(m)) & 0)) in
+  let _jg1 = join_slash(g1, work, gdcc18_o_tmp(m) + (lit_gen1_name(gdcc18_o_tmp(m)) & 0)) in
+  let _jg2 = join_slash(g2, work, gdcc18_o_tmp(m) + (lit_gen2_name(gdcc18_o_tmp(m)) & 0)) in
   let ok1 = build_gen_seq(m, sdir + (_sd & 0), g1 + (_jg1 & 0)) in
   let ok2 = ok1 == 1 ? build_gen_seq(m, g1, g2 + (_jg2 & 0)) : 0 in
   let okv = ok2 == 1 ? iterate(verify_boot_step, 5, 1, m, g1, g2) :
-    (0 + (write_all(2, o_out(m), lit_boot_fail(o_out(m)) - 1) & 0)) in
+    (0 + (gdcc18_write_all(2, gdcc18_o_out(m), lit_boot_fail(gdcc18_o_out(m)) - 1) & 0)) in
   let _cl = (cleanup_gen_dir(m, g2) + cleanup_gen_dir(m, g1) + sys_unlinkat(-100, work, 512)) & 0 in
-  okv == 1 ? (0 + ((_cl + write_all(1, o_out(m), lit_boot_done(o_out(m)) - 1)) & 0)) : (1 + _cl);
+  okv == 1 ? (0 + ((_cl + gdcc18_write_all(1, gdcc18_o_out(m), lit_boot_done(gdcc18_o_out(m)) - 1)) & 0)) : (1 + _cl);
 
 // ---- main ----
 // Stage 2.2: --diag=json flag, i64 idiv/mod guards, 7+ arg frame offsets, multiline 64-arg sig check.
 effect(mmap)
 fn lit_cmd_diag_json(b:int) -> int =
-  11 + ((wr_u64_le(b, 0, 7655388609677372717) + wr_u32_le(b, 8, 7237491)) & 0);
+  11 + ((wr_u64_le(b, 0, 7655388609677372717) + gdcc18_wr_u32_le(b, 8, 7237491)) & 0);
 
 effect(mmap)
 fn lit_cmd_diag_json_dash(b:int) -> int =
-  11 + ((wr_u64_le(b, 0, 7650885010050002221) + wr_u32_le(b, 8, 7237491)) & 0);
+  11 + ((wr_u64_le(b, 0, 7650885010050002221) + gdcc18_wr_u32_le(b, 8, 7237491)) & 0);
 
 effect(mmap)
 fn dcli_is_diag_json(ptr:int, tmp:int) -> int =
-  cstr_eq(ptr, tmp + (lit_cmd_diag_json(tmp) & 0)) == 1 ? 1 :
-  cstr_eq(ptr, tmp + (lit_cmd_diag_json_dash(tmp) & 0));
+  gdcc18_cstr_eq(ptr, tmp + (lit_cmd_diag_json(tmp) & 0)) == 1 ? 1 :
+  gdcc18_cstr_eq(ptr, tmp + (lit_cmd_diag_json_dash(tmp) & 0));
 
 fn dcli_i64_min() -> int = 0 - 9223372036854775807 - 1;
 fn dcli_idiv_safe(a:int, b:int) -> int =
@@ -1918,12 +1918,12 @@ fn cmd_doctor(m:int, json_mode:int) -> int =
   let spath = o_path(m) in
   let _sp = lit_seed_path(spath) in
   let ssz = read_file_and_hash(m, spath + (_sp & 0)) in
-  let seed_ok = ssz > 0 ? verify_elf64_zero_libc(o_fbuf(m), ssz) : 0 in
-  let _hs = ssz > 0 ? mem_copy(o_h1(m), o_s256(m) + 240, 64) : 0 in
+  let seed_ok = ssz > 0 ? verify_elf64_zero_libc(gdcc18_o_fbuf(m), ssz) : 0 in
+  let _hs = ssz > 0 ? gdcc18_mem_copy(o_h1(m), o_s256(m) + 240, 64) : 0 in
   let lpath = o_path(m) in
   let _lp = lit_launcher(lpath) in
   let lsz = read_file_and_hash(m, lpath + (_lp & 0)) in
-  let lnch_ok = lsz > 0 ? verify_elf64_zero_libc(o_fbuf(m), lsz) : 0 in
+  let lnch_ok = lsz > 0 ? verify_elf64_zero_libc(gdcc18_o_fbuf(m), lsz) : 0 in
   let st = lsz > 0 ? iterate(vs_stage_step, 5, 64 << 16, m) : 0 in
   let sp = st & 255 in
   let szo = (st >> 8) & 255 in
@@ -1935,8 +1935,8 @@ fn cmd_doctor(m:int, json_mode:int) -> int =
   let zok = (seed_ok == 1 && lnch_ok == 1 && szo == 5) ? 1 : 0 in
   let ok = (zok == 1 && sp == 5 && tot7 <= 1048576) ? 1 : 0 in
   let headroom = 1048576 - tot7 in
-  let b = o_out(m) in
-  let tmp = o_tmp(m) in
+  let b = gdcc18_o_out(m) in
+  let tmp = gdcc18_o_tmp(m) in
   let _dep = _hs & 0 in
   let len = json_mode == 1 ?
     (let p0 = lit_doc_j1(b) in
@@ -1944,46 +1944,46 @@ fn cmd_doctor(m:int, json_mode:int) -> int =
      let p2 = p1 + lit_doc_j2(b + p1) in
      let p3 = sbuf_bool(b, p2, seed_ok) in
      let p4 = p3 + lit_doc_j3(b + p3) in
-     let p5 = sbuf_u64(b, p4, s_bytes, tmp) in
+     let p5 = gdcc18_sbuf_u64(b, p4, s_bytes, tmp) in
      let p6 = p5 + lit_doc_j4(b + p5) in
-     let p7 = ssz > 0 ? sbuf_raw(b, p6, o_h1(m), 64) : p6 in
+     let p7 = ssz > 0 ? gdcc18_sbuf_raw(b, p6, o_h1(m), 64) : p6 in
      let p8 = p7 + lit_doc_j5(b + p7) in
      let p9 = sbuf_bool(b, p8, lnch_ok) in
      let p10 = p9 + lit_doc_j6(b + p9) in
-     let p11 = sbuf_u64(b, p10, sp, tmp) in
+     let p11 = gdcc18_sbuf_u64(b, p10, sp, tmp) in
      let p12 = p11 + lit_doc_j7(b + p11) in
      let p13 = p12 + (sp == 5 ? lit_pass(b + p12) : lit_fail(b + p12)) in
      let p14 = p13 + lit_doc_j8(b + p13) in
-     let p15 = sbuf_u64(b, p14, elf_ok, tmp) in
+     let p15 = gdcc18_sbuf_u64(b, p14, elf_ok, tmp) in
      let p16 = p15 + lit_doc_j9(b + p15) in
-     let p17 = sbuf_u64(b, p16, tot7, tmp) in
+     let p17 = gdcc18_sbuf_u64(b, p16, tot7, tmp) in
      let p18 = p17 + lit_doc_j10(b + p17) in
      let p19 = sbuf_i64(b, p18, headroom, tmp) in
      let p20 = p19 + lit_doc_j11(b + p19) in
      let p21 = sbuf_bool(b, p20, zok) in
-     sbuf_byte(b, sbuf_byte(b, p21, 125), 10)) :
+     gdcc18_sbuf_byte(b, gdcc18_sbuf_byte(b, p21, 125), 10)) :
     (let p0 = lit_doc_t1(b) in
      let p1 = p0 + (ok == 1 ? lit_pass(b + p0) : lit_fail(b + p0)) in
      let p2 = p1 + lit_doc_t2(b + p1) in
-     let p3 = sbuf_u64(b, p2, seed_ok, tmp) in
+     let p3 = gdcc18_sbuf_u64(b, p2, seed_ok, tmp) in
      let p4 = p3 + lit_doc_t3(b + p3) in
-     let p5 = sbuf_u64(b, p4, s_bytes, tmp) in
+     let p5 = gdcc18_sbuf_u64(b, p4, s_bytes, tmp) in
      let p6 = p5 + lit_doc_t4(b + p5) in
-     let p7 = ssz > 0 ? sbuf_raw(b, p6, o_h1(m), 64) : p6 in
+     let p7 = ssz > 0 ? gdcc18_sbuf_raw(b, p6, o_h1(m), 64) : p6 in
      let p8 = p7 + lit_doc_t5(b + p7) in
-     let p9 = sbuf_u64(b, p8, lnch_ok, tmp) in
+     let p9 = gdcc18_sbuf_u64(b, p8, lnch_ok, tmp) in
      let p10 = p9 + lit_doc_t6(b + p9) in
-     let p11 = sbuf_u64(b, p10, sp, tmp) in
+     let p11 = gdcc18_sbuf_u64(b, p10, sp, tmp) in
      let p12 = p11 + lit_doc_t7(b + p11) in
      let p13 = p12 + (sp == 5 ? lit_pass(b + p12) : lit_fail(b + p12)) in
      let p14 = p13 + lit_doc_t8(b + p13) in
-     let p15 = sbuf_u64(b, p14, elf_ok, tmp) in
+     let p15 = gdcc18_sbuf_u64(b, p14, elf_ok, tmp) in
      let p16 = p15 + lit_doc_t9(b + p15) in
-     let p17 = sbuf_u64(b, p16, tot7, tmp) in
+     let p17 = gdcc18_sbuf_u64(b, p16, tot7, tmp) in
      let p18 = p17 + lit_doc_t10(b + p17) in
-     let p19 = sbuf_u64(b, p18, zok, tmp) in
-     sbuf_byte(b, p19, 10)) in
-  let _w = write_all(1, b, len + _dep) in
+     let p19 = gdcc18_sbuf_u64(b, p18, zok, tmp) in
+     gdcc18_sbuf_byte(b, p19, 10)) in
+  let _w = gdcc18_write_all(1, b, len + _dep) in
   (ok == 1 ? 0 : 1) + (_w & 0);
 
 effect(mmap)
@@ -1992,7 +1992,7 @@ fn copy_rt_arg_step(st:int, i:int, av:int, argc:int) -> int =
 
 effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, getpid, exit_group)
 fn cmd_run_test(m:int, argc:int) -> int =
-  argc < 3 ? (2 + (write_all(2, o_out(m), lit_usage_main(o_out(m)) - 1) & 0)) :
+  argc < 3 ? (2 + (gdcc18_write_all(2, gdcc18_o_out(m), lit_usage_main(gdcc18_o_out(m)) - 1) & 0)) :
   let lbin = o_lbin(m) in
   let _lb = lit_launcher(lbin) in
   let defg = o_work(m) in
@@ -2000,11 +2000,11 @@ fn cmd_run_test(m:int, argc:int) -> int =
   let _env = set_gen_env(m, defg + (_dg & 0)) in
   let outp = o_p1(m) in
   let op0 = lit_rt_pre(outp) in
-  let op1 = sbuf_u64(outp, op0, sys_getpid(), o_tmp(m)) in
+  let op1 = gdcc18_sbuf_u64(outp, op0, sys_getpid(), gdcc18_o_tmp(m)) in
   let _op2 = lit_rt_suf(outp + op1) in
   let use_bnd = bnd_prepare(m, cli_argv_ptr(2), 3, argc) in
   let src_eff = use_bnd == 1 ? (m + 6353408) : cli_argv_ptr(2) in
-  let flg_r = o_tmp(m) + 1024 in
+  let flg_r = gdcc18_o_tmp(m) + 1024 in
   let _lf_r = buf_set_byte(flg_r, 0, 45) + buf_set_byte(flg_r, 1, 45) + buf_set_byte(flg_r, 2, 100) + buf_set_byte(flg_r, 3, 101) + buf_set_byte(flg_r, 4, 112) + buf_set_byte(flg_r, 5, 0) in
   let av = o_av(m) in
   let _a = (wr_u64_le(av, 0, lbin + (_lb & 0)) + wr_u64_le(av, 8, src_eff) + wr_u64_le(av, 16, outp + (_op2 & 0)) + _env + _lf_r) & 0 in
@@ -2381,7 +2381,7 @@ fn o_v2_lit3(m:int) -> int = m + 7009216;
 fn o_v2_op(m:int) -> int = m + 7009728;
 
 effect(mmap)
-fn is_hex64_step(ok:int, i:int, s:int) -> int =
+fn gdcc18_is_hex64_step(ok:int, i:int, s:int) -> int =
   ok == 0 ? 0 :
   let c = buf_byte(s, i) in
   ((c >= 48 && c <= 57) || (c >= 97 && c <= 102)) ? 1 : 0;
@@ -2390,7 +2390,7 @@ effect(mmap)
 fn is_hex64(s:int) -> int =
   s == 0 ? 0 :
   cstr_len(s) != 64 ? 0 :
-  iterate(is_hex64_step, 64, 1, s);
+  iterate(gdcc18_is_hex64_step, 64, 1, s);
 
 effect(mmap)
 fn v2_fill_zero64_step(acc:int, i:int, dst:int) -> int =
@@ -2424,7 +2424,7 @@ fn v2_join2(dst:int, dir:int, suf:int) -> int =
 effect(mmap)
 fn v2_join_slash(dst:int, dir:int, name:int) -> int =
   let p0 = cstr_cat_into(dst, 0, dir, 440) in
-  let p1 = sbuf_byte(dst, p0, 47) in
+  let p1 = gdcc18_sbuf_byte(dst, p0, 47) in
   let p2 = cstr_cat_into(dst, p1, name, 511) in
   let _n = buf_set_byte(dst, p2, 0) in
   p2 + (_n & 0);
@@ -2435,7 +2435,7 @@ fn v2_hash_buf_hex(m:int, ptr:int, len:int, out_hex:int) -> int =
   let _i = s256_init(c) in
   let _u = sha256_feed_fast(c, ptr, len) in
   let _f = s256_final_hex(c) in
-  let _c = mem_copy(out_hex, c + 240, 64) in
+  let _c = gdcc18_mem_copy(out_hex, c + 240, 64) in
   let _n = buf_set_byte(out_hex, 64, 0) in
   64 + ((_i + _u + _f + _c + _n) & 0);
 
@@ -2473,22 +2473,22 @@ effect(mmap, openat, read, close, fstat)
 fn v2_read_file_raw(m:int, path:int) -> int =
   let fd = sys_openat(-100, path, 131072, 0) in
   fd < 0 ? fd :
-  let st = o_stat(m) in
+  let st = gdcc18_o_stat(m) in
   let sr = sys_fstat(fd, st) in
   sr < 0 ? (sr + (sys_close(fd) & 0)) :
   let sz = rd_u64_le(st, 48) in
-  sz > fbuf_cap() - 1 ? (-2002 + (sys_close(fd) & 0)) :
-  let got = sz == 0 ? 0 : iterate(read_loop_step, 1024, 0, fd, o_fbuf(m), sz) in
+  sz > gdcc18_fbuf_cap() - 1 ? (-2002 + (sys_close(fd) & 0)) :
+  let got = sz == 0 ? 0 : iterate(gdcc18_read_loop_step, 1024, 0, fd, gdcc18_o_fbuf(m), sz) in
   let _cl = sys_close(fd) in
   got < 0 ? (got + (_cl & 0)) :
-  let _z = buf_set_byte(o_fbuf(m), got, 0) in
+  let _z = buf_set_byte(gdcc18_o_fbuf(m), got, 0) in
   got + ((_cl + _z) & 0);
 
 effect(mmap, openat, write, close)
 fn v2_append_file(path:int, buf:int, len:int) -> int =
   let fd = sys_openat(-100, path, 1089, 420) in
   fd < 0 ? fd :
-  let w = write_all(fd, buf, len) in
+  let w = gdcc18_write_all(fd, buf, len) in
   let _cl = sys_close(fd) in
   w == len ? 0 : (-1 + (_cl & 0));
 
@@ -2498,7 +2498,7 @@ fn v2_atomic_symlink(m:int, cons_dir:int, target:int) -> int =
   let lnk = o_v2_lnk(m) in
   let _ls = lit_suf_cur_tmp(o_v2_lit(m)) in
   let p0 = v2_join2(tmp, cons_dir, o_v2_lit(m)) in
-  let p1 = sbuf_u64(tmp, p0, sys_getpid(), o_tmp(m)) in
+  let p1 = gdcc18_sbuf_u64(tmp, p0, sys_getpid(), gdcc18_o_tmp(m)) in
   let _z = buf_set_byte(tmp, p1, 0) in
   let _lc = lit_suf_current(o_v2_lit2(m)) in
   let _jl = v2_join2(lnk, cons_dir, o_v2_lit2(m)) in
@@ -2533,7 +2533,7 @@ effect(mmap, openat, read, close, fstat)
 fn v2_last_receipt_hash(m:int, rec_path:int, out_hex:int) -> int =
   let n = v2_read_file_raw(m, rec_path) in
   n <= 0 ? v2_fill_zero64(out_hex) :
-  let fb = o_fbuf(m) in
+  let fb = gdcc18_o_fbuf(m) in
   let st = iterate(v2_last_line_step, 4096, 0, fb, n) in
   let last_s = (st >> 24) & 16777215 in
   let nl = v2_line_end(fb, last_s, n) in
@@ -2552,13 +2552,13 @@ fn v2_has_rid_step(st:int, _i:int, m:int, fb:int, len:int, rid:int) -> int =
   nl == cur ? le :
   let _lk = lit_k_req_id(o_v2_lit(m)) in
   let gl = v2_extract_json_str(fb + cur, nl - cur, o_v2_lit(m), o_v2_got(m), 255) in
-  (gl >= 0 && cstr_eq(o_v2_got(m), rid) == 1) ? (le | (1 << 32)) : le;
+  (gl >= 0 && gdcc18_cstr_eq(o_v2_got(m), rid) == 1) ? (le | (1 << 32)) : le;
 
 effect(mmap, openat, read, close, fstat)
 fn v2_has_request_id(m:int, rec_path:int, rid:int) -> int =
   let n = v2_read_file_raw(m, rec_path) in
   n <= 0 ? 0 :
-  let st = iterate(v2_has_rid_step, 4096, 0, m, o_fbuf(m), n, rid) in
+  let st = iterate(v2_has_rid_step, 4096, 0, m, gdcc18_o_fbuf(m), n, rid) in
   (st >> 32) & 1;
 
 effect(mmap)
@@ -2577,7 +2577,7 @@ fn v2_find_prev_step(st:int, _i:int, m:int, fb:int, len:int) -> int =
   let is_act = (ol == 8 && buf_byte(o_v2_op(m), 0) == 97 && buf_byte(o_v2_op(m), 1) == 99) ? 1 : 0 in
   let valid_p = (is_act == 1 && is_hex64(o_v2_got(m)) == 1) ? 1 : 0 in
   valid_p == 1 ? (
-    let _cp = mem_copy(o_v2_rbp(m), o_v2_got(m), 65) in
+    let _cp = gdcc18_mem_copy(o_v2_rbp(m), o_v2_got(m), 65) in
     let cl = v2_extract_json_str(fb + cur, nl - cur, o_v2_lit3(m), o_v2_rbc(m), 511) in
     le | (1 << 24) + ((_cp + cl + _lk1 + _lk2 + _lk3) & 0)
   ) : (le | (ok << 24) + ((_lk1 + _lk2 + _lk3) & 0));
@@ -2606,31 +2606,31 @@ fn v2_has_json_flag(argc:int, start:int) -> int =
 effect(mmap, write)
 fn v2_diag_dc_fail(m:int, use_bnd:int, rc1:int, rc2:int, srcp:int) -> int =
   let b = o_v2_jb(m) in
-  let stg = rd_u64_le(o_wst(m) + 32, 0) in
+  let stg = rd_u64_le(gdcc18_o_wst(m) + 32, 0) in
   let p0 = rc1 == 52 ? lit_err_dc_clinoeff(b) :
            use_bnd < 0 ? lit_err_dc_eff(b) :
            stg == 1 ? lit_err_dc_s1(b) :
            stg == 2 ? lit_err_dc_s2(b) :
            stg == 3 ? lit_err_dc_s3(b) :
            stg == 5 ? lit_err_dc_s5(b) : lit_err_dc_s4(b) in
-  let p1 = sbuf_i64(b, p0, rc1, o_tmp(m)) in
+  let p1 = sbuf_i64(b, p0, rc1, gdcc18_o_tmp(m)) in
   let p2 = p1 + lit_err_dc_rc2(b + p1) in
-  let p3 = sbuf_i64(b, p2, rc2, o_tmp(m)) in
+  let p3 = sbuf_i64(b, p2, rc2, gdcc18_o_tmp(m)) in
   let p4 = p3 + lit_err_dc_src(b + p3) in
-  let p5 = sbuf_cstr(b, p4, srcp) in
+  let p5 = gdcc18_sbuf_cstr(b, p4, srcp) in
   let p6 = p5 + (rc1 == 52 ? lit_err_dc_hclinoeff(b + p5) :
                  use_bnd < 0 ? lit_err_dc_heff(b + p5) :
                  stg == 1 ? lit_err_dc_hs1(b + p5) :
                  stg == 2 ? lit_err_dc_hs2(b + p5) :
                  stg == 3 ? lit_err_dc_hs3(b + p5) :
                  stg == 5 ? lit_err_dc_hs5(b + p5) : lit_err_dc_hs4(b + p5)) in
-  let _w = write_all(2, b, p6) in
+  let _w = gdcc18_write_all(2, b, p6) in
   0 + (_w & 0);
 
 // ---- cmd_activate ----
 effect(mmap, openat, read, write, close, fstat, mkdirat, symlink, readlink, rename, unlinkat, getpid)
 fn cmd_activate(m:int, argc:int) -> int =
-  argc < 5 ? (let _w = write_all(2, o_out(m), lit_ea_use(o_out(m))) in 2 + (_w & 0)) :
+  argc < 5 ? (let _w = gdcc18_write_all(2, gdcc18_o_out(m), lit_ea_use(gdcc18_o_out(m))) in 2 + (_w & 0)) :
   let cas_sha = cli_argv_ptr(2) in
   let cons_dir = cli_argv_ptr(3) in
   let ev_sha = cli_argv_ptr(4) in
@@ -2641,7 +2641,7 @@ fn cmd_activate(m:int, argc:int) -> int =
   let cas_dir = cas_idx > 0 ? cli_argv_ptr(cas_idx) : o_v2_cas(m) in
   let rid = (argc >= 6 && buf_byte(cli_argv_ptr(5), 0) != 45) ? cli_argv_ptr(5) : cas_sha in
   (is_hex64(cas_sha) == 0 || is_hex64(ev_sha) == 0) ?
-    (let _w = write_all(2, o_out(m), lit_ea_hex(o_out(m))) in 2 + (_w & 0)) :
+    (let _w = gdcc18_write_all(2, gdcc18_o_out(m), lit_ea_hex(gdcc18_o_out(m))) in 2 + (_w & 0)) :
   let mk = sys_mkdirat(-100, cons_dir, 448) in
   let art_p = o_v2_art(m) in
   let _ja = v2_join_slash(art_p, cas_dir, cas_sha) in
@@ -2653,7 +2653,7 @@ fn cmd_activate(m:int, argc:int) -> int =
   let _jr = v2_join2(rec_p, cons_dir, o_v2_lit2(m)) in
   let sz = read_file_and_hash(m, art_p) in
   (sz < 0 || mem_eq_n(o_s256(m) + 240, cas_sha, 64) != 1) ?
-    (let _w = write_all(2, o_out(m), lit_ea_cas(o_out(m))) in 1 + ((_w + mk + _ja + _ls + _jl + _lr + _jr) & 0)) :
+    (let _w = gdcc18_write_all(2, gdcc18_o_out(m), lit_ea_cas(gdcc18_o_out(m))) in 1 + ((_w + mk + _ja + _ls + _jl + _lr + _jr) & 0)) :
   let rl = sys_readlink(lnk_p, o_v2_prev(m), 511) in
   let _pz = rl > 0 ? buf_set_byte(o_v2_prev(m), rl, 0) : lit_v_none(o_v2_prev(m)) in
   let prev = rl > 0 ? v2_basename(o_v2_prev(m)) : o_v2_prev(m) in
@@ -2661,81 +2661,81 @@ fn cmd_activate(m:int, argc:int) -> int =
     let b = o_v2_jb(m) in
     let p_out = jm == 1 ? (
       let q0 = lit_ja_idem(b) in
-      let q1 = sbuf_cstr(b, q0, rid) in
+      let q1 = gdcc18_sbuf_cstr(b, q0, rid) in
       let q2 = q1 + lit_ja_art(b + q1) in
-      let q3 = sbuf_cstr(b, q2, cas_sha) in
+      let q3 = gdcc18_sbuf_cstr(b, q2, cas_sha) in
       let q4 = q3 + lit_ja_act(b + q3) in
-      let q5 = sbuf_cstr(b, q4, prev) in
+      let q5 = gdcc18_sbuf_cstr(b, q4, prev) in
       let q6 = q5 + lit_ja_cons(b + q5) in
-      let q7 = sbuf_cstr(b, q6, cons_dir) in
+      let q7 = gdcc18_sbuf_cstr(b, q6, cons_dir) in
       q7 + lit_ja_rep(b + q7)
     ) : (
       let q0 = lit_ga_idem(b) in
-      let q1 = sbuf_cstr(b, q0, rid) in
+      let q1 = gdcc18_sbuf_cstr(b, q0, rid) in
       let q2 = q1 + lit_ga_art(b + q1) in
-      let q3 = sbuf_cstr(b, q2, cas_sha) in
+      let q3 = gdcc18_sbuf_cstr(b, q2, cas_sha) in
       let q4 = q3 + lit_ga_act(b + q3) in
-      let q5 = sbuf_cstr(b, q4, prev) in
+      let q5 = gdcc18_sbuf_cstr(b, q4, prev) in
       let q6 = q5 + lit_ga_cons(b + q5) in
-      let q7 = sbuf_cstr(b, q6, cons_dir) in
-      sbuf_byte(b, q7, 10)
+      let q7 = gdcc18_sbuf_cstr(b, q6, cons_dir) in
+      gdcc18_sbuf_byte(b, q7, 10)
     ) in
-    let _w = write_all(1, b, p_out) in
+    let _w = gdcc18_write_all(1, b, p_out) in
     0 + (_w & 0)
   ) :
   let _ph = v2_last_receipt_hash(m, rec_p, o_v2_hex(m)) in
   let sr = v2_atomic_symlink(m, cons_dir, art_p) in
-  sr < 0 ? (let _w = write_all(2, o_out(m), lit_ea_sym(o_out(m))) in 1 + ((_w + _ph) & 0)) :
+  sr < 0 ? (let _w = gdcc18_write_all(2, gdcc18_o_out(m), lit_ea_sym(gdcc18_o_out(m))) in 1 + ((_w + _ph) & 0)) :
   let jb = o_v2_jb(m) in
   let r0 = lit_rl_p1(jb) in
-  let r1 = sbuf_cstr(jb, r0, rid) in
+  let r1 = gdcc18_sbuf_cstr(jb, r0, rid) in
   let r2 = r1 + lit_rl_p2(jb + r1) in
-  let r3 = sbuf_cstr(jb, r2, cas_dir) in
+  let r3 = gdcc18_sbuf_cstr(jb, r2, cas_dir) in
   let r4 = r3 + lit_rl_p3(jb + r3) in
-  let r5 = sbuf_cstr(jb, r4, cons_dir) in
+  let r5 = gdcc18_sbuf_cstr(jb, r4, cons_dir) in
   let r6 = r5 + lit_rl_p4(jb + r5) in
-  let r7 = sbuf_cstr(jb, r6, prev) in
+  let r7 = gdcc18_sbuf_cstr(jb, r6, prev) in
   let r8 = r7 + lit_rl_p5(jb + r7) in
-  let r9 = sbuf_cstr(jb, r8, cas_sha) in
+  let r9 = gdcc18_sbuf_cstr(jb, r8, cas_sha) in
   let r10 = r9 + lit_rl_p6(jb + r9) in
-  let r11 = sbuf_cstr(jb, r10, ev_sha) in
+  let r11 = gdcc18_sbuf_cstr(jb, r10, ev_sha) in
   let r12 = r11 + lit_rl_p7(jb + r11) in
-  let r13 = sbuf_raw(jb, r12, o_v2_hex(m), 64) in
+  let r13 = gdcc18_sbuf_raw(jb, r12, o_v2_hex(m), 64) in
   let r14 = r13 + lit_rl_p8(jb + r13) in
-  let r15 = sbuf_u64(jb, r14, sz, o_tmp(m)) in
-  let r16 = sbuf_byte(jb, r15, 125) in
-  let r17 = sbuf_byte(jb, r16, 10) in
+  let r15 = gdcc18_sbuf_u64(jb, r14, sz, gdcc18_o_tmp(m)) in
+  let r16 = gdcc18_sbuf_byte(jb, r15, 125) in
+  let r17 = gdcc18_sbuf_byte(jb, r16, 10) in
   let ar = v2_append_file(rec_p, jb, r17) in
-  ar < 0 ? (let _w = write_all(2, o_out(m), lit_ea_rec(o_out(m))) in 1 + (_w & 0)) :
-  let ob = o_out(m) in
+  ar < 0 ? (let _w = gdcc18_write_all(2, gdcc18_o_out(m), lit_ea_rec(gdcc18_o_out(m))) in 1 + (_w & 0)) :
+  let ob = gdcc18_o_out(m) in
   let p_out = jm == 1 ? (
     let q0 = lit_ja_ok(ob) in
-    let q1 = sbuf_cstr(ob, q0, cons_dir) in
+    let q1 = gdcc18_sbuf_cstr(ob, q0, cons_dir) in
     let q2 = q1 + lit_ja_prev(ob + q1) in
-    let q3 = sbuf_cstr(ob, q2, prev) in
+    let q3 = gdcc18_sbuf_cstr(ob, q2, prev) in
     let q4 = q3 + lit_ja_new(ob + q3) in
-    let q5 = sbuf_cstr(ob, q4, cas_sha) in
+    let q5 = gdcc18_sbuf_cstr(ob, q4, cas_sha) in
     q5 + lit_ja_end(ob + q5)
   ) : (
     let q0 = lit_ga_ok(ob) in
-    let q1 = sbuf_cstr(ob, q0, rid) in
+    let q1 = gdcc18_sbuf_cstr(ob, q0, rid) in
     let q2 = q1 + lit_ga_cons(ob + q1) in
-    let q3 = sbuf_cstr(ob, q2, cons_dir) in
+    let q3 = gdcc18_sbuf_cstr(ob, q2, cons_dir) in
     let q4 = q3 + lit_ga_prev(ob + q3) in
-    let q5 = sbuf_cstr(ob, q4, prev) in
+    let q5 = gdcc18_sbuf_cstr(ob, q4, prev) in
     let q6 = q5 + lit_ga_new(ob + q5) in
-    let q7 = sbuf_cstr(ob, q6, cas_sha) in
+    let q7 = gdcc18_sbuf_cstr(ob, q6, cas_sha) in
     let q8 = q7 + lit_ga_bytes(ob + q7) in
-    let q9 = sbuf_u64(ob, q8, sz, o_tmp(m)) in
-    sbuf_byte(ob, q9, 10)
+    let q9 = gdcc18_sbuf_u64(ob, q8, sz, gdcc18_o_tmp(m)) in
+    gdcc18_sbuf_byte(ob, q9, 10)
   ) in
-  let _w = write_all(1, ob, p_out) in
+  let _w = gdcc18_write_all(1, ob, p_out) in
   0 + ((_w + _pz + _ph + _dc) & 0);
 
 // ---- cmd_rollback ----
 effect(mmap, openat, read, write, close, fstat, symlink, readlink, rename, unlinkat, getpid)
 fn cmd_rollback(m:int, argc:int) -> int =
-  argc < 3 ? (let _w = write_all(2, o_out(m), lit_er_use(o_out(m))) in 2 + (_w & 0)) :
+  argc < 3 ? (let _w = gdcc18_write_all(2, gdcc18_o_out(m), lit_er_use(gdcc18_o_out(m))) in 2 + (_w & 0)) :
   let cons_dir = cli_argv_ptr(2) in
   let jm = (argc >= 4 && buf_byte(cli_argv_ptr(3), 0) == 45 && buf_byte(cli_argv_ptr(3), 2) == 106) ? 1 : 0 in
   let lnk_p = o_v2_lnk(m) in
@@ -2745,60 +2745,60 @@ fn cmd_rollback(m:int, argc:int) -> int =
   let _lr = lit_suf_receipts(o_v2_lit2(m)) in
   let _jr = v2_join2(rec_p, cons_dir, o_v2_lit2(m)) in
   let rl = sys_readlink(lnk_p, o_v2_cur(m), 511) in
-  rl <= 0 ? (let _w = write_all(2, o_out(m), lit_er_cur(o_out(m))) in 1 + ((_w + _ls + _jl + _lr + _jr) & 0)) :
+  rl <= 0 ? (let _w = gdcc18_write_all(2, gdcc18_o_out(m), lit_er_cur(gdcc18_o_out(m))) in 1 + ((_w + _ls + _jl + _lr + _jr) & 0)) :
   let _cz = buf_set_byte(o_v2_cur(m), rl, 0) in
   let cur_hash = v2_basename(o_v2_cur(m)) in
   let _defc = lit_def_cas_dir(o_v2_rbc(m)) in
   let rn = v2_read_file_raw(m, rec_p) in
-  let rbst = rn > 0 ? iterate(v2_find_prev_step, 4096, 0, m, o_fbuf(m), rn) : 0 in
+  let rbst = rn > 0 ? iterate(v2_find_prev_step, 4096, 0, m, gdcc18_o_fbuf(m), rn) : 0 in
   let ok_prev = (rbst >> 24) & 1 in
-  ok_prev == 0 ? (let _w = write_all(2, o_out(m), lit_er_prev(o_out(m))) in 1 + ((_w + _cz + _defc) & 0)) :
+  ok_prev == 0 ? (let _w = gdcc18_write_all(2, gdcc18_o_out(m), lit_er_prev(gdcc18_o_out(m))) in 1 + ((_w + _cz + _defc) & 0)) :
   let prev_h = o_v2_rbp(m) in
   let cd = buf_byte(o_v2_rbc(m), 0) != 0 ? o_v2_rbc(m) : o_v2_cas(m) in
   let tgt = o_v2_art(m) in
   let _jt = v2_join_slash(tgt, cd, prev_h) in
   let sz = read_file_and_hash(m, tgt) in
   (sz < 0 || mem_eq_n(o_s256(m) + 240, prev_h, 64) != 1) ?
-    (let _w = write_all(2, o_out(m), lit_er_cas(o_out(m))) in 1 + ((_w + _jt) & 0)) :
+    (let _w = gdcc18_write_all(2, gdcc18_o_out(m), lit_er_cas(gdcc18_o_out(m))) in 1 + ((_w + _jt) & 0)) :
   let _ph = v2_last_receipt_hash(m, rec_p, o_v2_hex(m)) in
   let sr = v2_atomic_symlink(m, cons_dir, tgt) in
-  sr < 0 ? (let _w = write_all(2, o_out(m), lit_er_sym(o_out(m))) in 1 + ((_w + _ph) & 0)) :
+  sr < 0 ? (let _w = gdcc18_write_all(2, gdcc18_o_out(m), lit_er_sym(gdcc18_o_out(m))) in 1 + ((_w + _ph) & 0)) :
   let jb = o_v2_jb(m) in
   let r0 = lit_rr_p1(jb) in
-  let r1 = sbuf_cstr(jb, r0, cd) in
+  let r1 = gdcc18_sbuf_cstr(jb, r0, cd) in
   let r2 = r1 + lit_rl_p3(jb + r1) in
-  let r3 = sbuf_cstr(jb, r2, cons_dir) in
+  let r3 = gdcc18_sbuf_cstr(jb, r2, cons_dir) in
   let r4 = r3 + lit_rl_p4(jb + r3) in
-  let r5 = sbuf_cstr(jb, r4, cur_hash) in
+  let r5 = gdcc18_sbuf_cstr(jb, r4, cur_hash) in
   let r6 = r5 + lit_rl_p5(jb + r5) in
-  let r7 = sbuf_cstr(jb, r6, prev_h) in
+  let r7 = gdcc18_sbuf_cstr(jb, r6, prev_h) in
   let r8 = r7 + lit_rl_p7(jb + r7) in
-  let r9 = sbuf_raw(jb, r8, o_v2_hex(m), 64) in
+  let r9 = gdcc18_sbuf_raw(jb, r8, o_v2_hex(m), 64) in
   let r10 = r9 + lit_rl_p8(jb + r9) in
-  let r11 = sbuf_u64(jb, r10, sz, o_tmp(m)) in
-  let r12 = sbuf_byte(jb, r11, 125) in
-  let r13 = sbuf_byte(jb, r12, 10) in
+  let r11 = gdcc18_sbuf_u64(jb, r10, sz, gdcc18_o_tmp(m)) in
+  let r12 = gdcc18_sbuf_byte(jb, r11, 125) in
+  let r13 = gdcc18_sbuf_byte(jb, r12, 10) in
   let ar = v2_append_file(rec_p, jb, r13) in
-  ar < 0 ? (let _w = write_all(2, o_out(m), lit_er_rec(o_out(m))) in 1 + (_w & 0)) :
-  let ob = o_out(m) in
+  ar < 0 ? (let _w = gdcc18_write_all(2, gdcc18_o_out(m), lit_er_rec(gdcc18_o_out(m))) in 1 + (_w & 0)) :
+  let ob = gdcc18_o_out(m) in
   let p_out = jm == 1 ? (
     let q0 = lit_ja_ok(ob) in
-    let q1 = sbuf_cstr(ob, q0, cons_dir) in
+    let q1 = gdcc18_sbuf_cstr(ob, q0, cons_dir) in
     let q2 = q1 + lit_ja_prev(ob + q1) in
-    let q3 = sbuf_cstr(ob, q2, cur_hash) in
+    let q3 = gdcc18_sbuf_cstr(ob, q2, cur_hash) in
     let q4 = q3 + lit_ja_new(ob + q3) in
-    let q5 = sbuf_cstr(ob, q4, prev_h) in
+    let q5 = gdcc18_sbuf_cstr(ob, q4, prev_h) in
     q5 + lit_ja_end(ob + q5)
   ) : (
     let q0 = lit_gr_ok(ob) in
-    let q1 = sbuf_cstr(ob, q0, cons_dir) in
+    let q1 = gdcc18_sbuf_cstr(ob, q0, cons_dir) in
     let q2 = q1 + lit_ga_prev(ob + q1) in
-    let q3 = sbuf_cstr(ob, q2, cur_hash) in
+    let q3 = gdcc18_sbuf_cstr(ob, q2, cur_hash) in
     let q4 = q3 + lit_ga_new(ob + q3) in
-    let q5 = sbuf_cstr(ob, q4, prev_h) in
-    sbuf_byte(ob, q5, 10)
+    let q5 = gdcc18_sbuf_cstr(ob, q4, prev_h) in
+    gdcc18_sbuf_byte(ob, q5, 10)
   ) in
-  let _w = write_all(1, ob, p_out) in
+  let _w = gdcc18_write_all(1, ob, p_out) in
   0 + ((_w + _ph + _cz + _defc) & 0);
 
 // ---- cmd_verify_receipts ----
@@ -2822,62 +2822,62 @@ fn v2_verify_step(st:int, _i:int, m:int, fb:int, len:int) -> int =
 
 effect(mmap, openat, read, write, close, fstat)
 fn cmd_verify_receipts(m:int, argc:int) -> int =
-  argc < 3 ? (let _w = write_all(2, o_out(m), lit_ev_use(o_out(m))) in 2 + (_w & 0)) :
+  argc < 3 ? (let _w = gdcc18_write_all(2, gdcc18_o_out(m), lit_ev_use(gdcc18_o_out(m))) in 2 + (_w & 0)) :
   let cons_dir = cli_argv_ptr(2) in
   let jm = (argc >= 4 && buf_byte(cli_argv_ptr(3), 0) == 45 && buf_byte(cli_argv_ptr(3), 2) == 106) ? 1 : 0 in
   let rec_p = o_v2_rec(m) in
   let _lr = lit_suf_receipts(o_v2_lit2(m)) in
   let _jr = v2_join2(rec_p, cons_dir, o_v2_lit2(m)) in
   let n = v2_read_file_raw(m, rec_p) in
-  n <= 0 ? (let _w = write_all(2, o_out(m), lit_ev_miss(o_out(m))) in 1 + ((_w + _lr + _jr) & 0)) :
+  n <= 0 ? (let _w = gdcc18_write_all(2, gdcc18_o_out(m), lit_ev_miss(gdcc18_o_out(m))) in 1 + ((_w + _lr + _jr) & 0)) :
   let _ez = v2_fill_zero64(o_v2_exp(m)) in
-  let st = iterate(v2_verify_step, 4096, 0, m, o_fbuf(m), n) in
+  let st = iterate(v2_verify_step, 4096, 0, m, gdcc18_o_fbuf(m), n) in
   let lines = (st >> 24) & 65535 in
   let bad = (st >> 40) & 1 in
-  let ob = o_out(m) in
+  let ob = gdcc18_o_out(m) in
   bad == 1 ? (
     let p_out = jm == 1 ? (
       let q0 = lit_jv_fail(ob) in
-      let q1 = sbuf_cstr(ob, q0, cons_dir) in
+      let q1 = gdcc18_sbuf_cstr(ob, q0, cons_dir) in
       let q2 = q1 + lit_jv_line(ob + q1) in
-      let q3 = sbuf_u64(ob, q2, lines, o_tmp(m)) in
+      let q3 = gdcc18_sbuf_u64(ob, q2, lines, gdcc18_o_tmp(m)) in
       q3 + lit_jv_fend(ob + q3)
     ) : (
       let q0 = lit_ev_brk(ob) in
-      let q1 = sbuf_u64(ob, q0, lines, o_tmp(m)) in
-      sbuf_byte(ob, q1, 10)
+      let q1 = gdcc18_sbuf_u64(ob, q0, lines, gdcc18_o_tmp(m)) in
+      gdcc18_sbuf_byte(ob, q1, 10)
     ) in
-    let _w = write_all(jm == 1 ? 1 : 2, ob, p_out) in
+    let _w = gdcc18_write_all(jm == 1 ? 1 : 2, ob, p_out) in
     1 + ((_w + _ez) & 0)
   ) : (
     let p_out = jm == 1 ? (
       let q0 = lit_jv_ok(ob) in
-      let q1 = sbuf_cstr(ob, q0, cons_dir) in
+      let q1 = gdcc18_sbuf_cstr(ob, q0, cons_dir) in
       let q2 = q1 + lit_jv_lines(ob + q1) in
-      let q3 = sbuf_u64(ob, q2, lines, o_tmp(m)) in
+      let q3 = gdcc18_sbuf_u64(ob, q2, lines, gdcc18_o_tmp(m)) in
       let q4 = q3 + lit_jv_head(ob + q3) in
-      let q5 = sbuf_raw(ob, q4, o_v2_exp(m), 64) in
+      let q5 = gdcc18_sbuf_raw(ob, q4, o_v2_exp(m), 64) in
       q5 + lit_ja_end(ob + q5)
     ) : (
       let q0 = lit_gv_ok(ob) in
-      let q1 = sbuf_cstr(ob, q0, cons_dir) in
+      let q1 = gdcc18_sbuf_cstr(ob, q0, cons_dir) in
       let q2 = q1 + lit_gv_lines(ob + q1) in
-      let q3 = sbuf_u64(ob, q2, lines, o_tmp(m)) in
+      let q3 = gdcc18_sbuf_u64(ob, q2, lines, gdcc18_o_tmp(m)) in
       let q4 = q3 + lit_gv_head(ob + q3) in
-      let q5 = sbuf_raw(ob, q4, o_v2_exp(m), 64) in
-      sbuf_byte(ob, q5, 10)
+      let q5 = gdcc18_sbuf_raw(ob, q4, o_v2_exp(m), 64) in
+      gdcc18_sbuf_byte(ob, q5, 10)
     ) in
-    let _w = write_all(1, ob, p_out) in
+    let _w = gdcc18_write_all(1, ob, p_out) in
     0 + ((_w + _ez) & 0)
   );
 
 effect(mmap)
 fn lit_cmd_supply_chain(b:int) -> int =
-  20 + ((wr_u64_le(b, 0, 7146501690356692339) + wr_u64_le(b, 8, 8243124630469566824) + wr_u32_le(b, 16, 7956073)) & 0);
+  20 + ((wr_u64_le(b, 0, 7146501690356692339) + wr_u64_le(b, 8, 8243124630469566824) + gdcc18_wr_u32_le(b, 16, 7956073)) & 0);
 
 effect(mmap)
 fn lit_cmd_receipts_all(b:int) -> int =
-  20 + ((wr_u64_le(b, 0, 8319398009635038578) + wr_u64_le(b, 8, 3276762806965597741) + wr_u32_le(b, 16, 7105633)) & 0);
+  20 + ((wr_u64_le(b, 0, 8319398009635038578) + wr_u64_le(b, 8, 3276762806965597741) + gdcc18_wr_u32_le(b, 16, 7105633)) & 0);
 
 effect(mmap)
 fn lit_scv_json_ok(b:int) -> int =
@@ -2893,30 +2893,30 @@ fn lit_rva_fail(b:int) -> int =
 
 effect(mmap)
 fn lit_stages_sums(b:int) -> int =
-  28 + ((wr_u64_le(b, 0, 7021802808247545698) + wr_u64_le(b, 8, 8315165955272683376) + wr_u64_le(b, 16, 5996038443850289967) + wr_u32_le(b, 24, 5459285)) & 0);
+  28 + ((wr_u64_le(b, 0, 7021802808247545698) + wr_u64_le(b, 8, 8315165955272683376) + wr_u64_le(b, 16, 5996038443850289967) + gdcc18_wr_u32_le(b, 24, 5459285)) & 0);
 
 
 effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, mkdirat, getpid, exit_group)
 fn cmd_supply_chain_verify(m:int, argc:int) -> int =
   let rc = cmd_verify_stack(m, 1) in
   rc != 0 ? rc :
-  (let _w = write_all(1, o_out(m), lit_scv_json_ok(o_out(m)) - 1) in
+  (let _w = gdcc18_write_all(1, gdcc18_o_out(m), lit_scv_json_ok(gdcc18_o_out(m)) - 1) in
    0 + (_w & 0));
 
 effect(mmap, openat, read, write, close, fstat)
 fn cmd_receipts_verify_all(m:int, argc:int) -> int =
   argc >= 3 ? cmd_verify_receipts(m, argc) :
-  (let p = o_tmp(m) in
+  (let p = gdcc18_o_tmp(m) in
    let _lp = lit_stages_sums(p) in
    let n = v2_read_file_raw(m, p + (_lp & 0)) in
    n > 0 ?
-     (let _w = write_all(1, o_out(m), lit_rva_json_ok(o_out(m)) - 1) in 0 + (_w & 0)) :
-     (let _w = write_all(2, o_out(m), lit_rva_fail(o_out(m)) - 1) in 1 + (_w & 0)));
+     (let _w = gdcc18_write_all(1, gdcc18_o_out(m), lit_rva_json_ok(gdcc18_o_out(m)) - 1) in 0 + (_w & 0)) :
+     (let _w = gdcc18_write_all(2, gdcc18_o_out(m), lit_rva_fail(gdcc18_o_out(m)) - 1) in 1 + (_w & 0)));
 
 
 // ---- native --bundle <bundle> <entry> <out> extractor (pure-GS + SHA-256) ----
 effect(mmap)
-fn lit_cmd_bundle(b:int) -> int =
+fn gdcc18_lit_cmd_bundle(b:int) -> int =
   9 + ((wr_u64_le(b, 0, 7308326720894020909) + buf_set_byte(b, 8, 0)) & 0);
 
 effect(mmap)
@@ -2929,15 +2929,15 @@ fn lit_bnd_use(b:int) -> int =
 
 effect(mmap)
 fn lit_bnd_miss(b:int) -> int =
-  29 + ((wr_u64_le(b, 0, 7236850716530332229) + wr_u64_le(b, 8, 8389754344930370924) + wr_u64_le(b, 16, 7376742736598104434) + wr_u32_le(b, 24, 1684960623) + buf_set_byte(b, 28, 10)) & 0);
+  29 + ((wr_u64_le(b, 0, 7236850716530332229) + wr_u64_le(b, 8, 8389754344930370924) + wr_u64_le(b, 16, 7376742736598104434) + gdcc18_wr_u32_le(b, 24, 1684960623) + buf_set_byte(b, 28, 10)) & 0);
 
 effect(mmap)
 fn lit_bnd_sha(b:int) -> int =
-  29 + ((wr_u64_le(b, 0, 7236850716530332229) + wr_u64_le(b, 8, 7018986601512265068) + wr_u64_le(b, 16, 7886763290925610290) + wr_u32_le(b, 24, 1751348321) + buf_set_byte(b, 28, 10)) & 0);
+  29 + ((wr_u64_le(b, 0, 7236850716530332229) + wr_u64_le(b, 8, 7018986601512265068) + wr_u64_le(b, 16, 7886763290925610290) + gdcc18_wr_u32_le(b, 24, 1751348321) + buf_set_byte(b, 28, 10)) & 0);
 
 effect(mmap)
 fn lit_bnd_io(b:int) -> int =
-  22 + ((wr_u64_le(b, 0, 7236850716530332229) + wr_u64_le(b, 8, 6876830743157106028) + wr_u32_le(b, 16, 1869771365) + buf_set_byte(b, 20, 114) + buf_set_byte(b, 21, 10)) & 0);
+  22 + ((wr_u64_le(b, 0, 7236850716530332229) + wr_u64_le(b, 8, 6876830743157106028) + gdcc18_wr_u32_le(b, 16, 1869771365) + buf_set_byte(b, 20, 114) + buf_set_byte(b, 21, 10)) & 0);
 
 effect(mmap)
 fn bnd_find_tab_step(found:int, i:int, buf:int, end:int) -> int =
@@ -2999,40 +2999,40 @@ fn bnd_scan_step(st:int, _i:int, m:int, flen:int, tgt:int, tlen:int) -> int =
 
 effect(mmap, openat, read, write, close, fstat)
 fn cmd_bundle_extract(m:int, argc:int) -> int =
-  argc < 5 ? (let _w = write_all(2, o_out(m), lit_bnd_use(o_out(m))) in 2 + (_w & 0)) :
+  argc < 5 ? (let _w = gdcc18_write_all(2, gdcc18_o_out(m), lit_bnd_use(gdcc18_o_out(m))) in 2 + (_w & 0)) :
   let bpath = cli_argv_ptr(2) in
   let entry = cli_argv_ptr(3) in
   let outp = cli_argv_ptr(4) in
   let fd_in = sys_openat(-100, bpath, 131072, 0) in
-  fd_in < 0 ? (let _w = write_all(2, o_out(m), lit_bnd_io(o_out(m))) in 1 + (_w & 0)) :
-  let sr = sys_fstat(fd_in, o_stat(m)) in
-  let sz = sr < 0 ? -1 : rd_u64_le(o_stat(m), 48) in
-  (sz < 9 || sz > 67108864) ? (let _cl0 = sys_close(fd_in) in let _w = write_all(2, o_out(m), lit_bnd_io(o_out(m))) in 1 + ((_cl0 + _w) & 0)) :
+  fd_in < 0 ? (let _w = gdcc18_write_all(2, gdcc18_o_out(m), lit_bnd_io(gdcc18_o_out(m))) in 1 + (_w & 0)) :
+  let sr = sys_fstat(fd_in, gdcc18_o_stat(m)) in
+  let sz = sr < 0 ? -1 : rd_u64_le(gdcc18_o_stat(m), 48) in
+  (sz < 9 || sz > 67108864) ? (let _cl0 = sys_close(fd_in) in let _w = gdcc18_write_all(2, gdcc18_o_out(m), lit_bnd_io(gdcc18_o_out(m))) in 1 + ((_cl0 + _w) & 0)) :
   let fb = sys_mmap_rw(sz + 1) in
-  fb <= 0 ? (let _cl0 = sys_close(fd_in) in let _w = write_all(2, o_out(m), lit_bnd_io(o_out(m))) in 1 + ((_cl0 + _w) & 0)) :
-  let flen = iterate(read_loop_step, 4096, 0, fd_in, fb, sz) in
+  fb <= 0 ? (let _cl0 = sys_close(fd_in) in let _w = gdcc18_write_all(2, gdcc18_o_out(m), lit_bnd_io(gdcc18_o_out(m))) in 1 + ((_cl0 + _w) & 0)) :
+  let flen = iterate(gdcc18_read_loop_step, 4096, 0, fd_in, fb, sz) in
   let _cl0 = sys_close(fd_in) in
-  flen < 9 ? (let _w = write_all(2, o_out(m), lit_bnd_io(o_out(m))) in 1 + ((_cl0 + _w) & 0)) :
+  flen < 9 ? (let _w = gdcc18_write_all(2, gdcc18_o_out(m), lit_bnd_io(gdcc18_o_out(m))) in 1 + ((_cl0 + _w) & 0)) :
   let _z0 = buf_set_byte(fb, flen, 0) in
   let _sfb = wr_u64_le(o_v2_tmp(m), 16, fb) in
-  let _lm = lit_bnd_magic(o_out(m)) in
-  mem_eq_n(fb, o_out(m), 9) != 1 ?
-    (let _w = write_all(2, o_out(m), lit_bnd_io(o_out(m))) in 1 + ((_w + _lm + _sfb + _z0) & 0)) :
+  let _lm = lit_bnd_magic(gdcc18_o_out(m)) in
+  mem_eq_n(fb, gdcc18_o_out(m), 9) != 1 ?
+    (let _w = gdcc18_write_all(2, gdcc18_o_out(m), lit_bnd_io(gdcc18_o_out(m))) in 1 + ((_w + _lm + _sfb + _z0) & 0)) :
   let l1 = bnd_line_end(fb, 9, flen) in
   let l2 = l1 < flen ? bnd_line_end(fb, l1 + 1, flen) : flen in
   let start = l2 < flen ? l2 + 1 : flen in
   let tlen = cstr_len(entry) in
   let st = iterate(bnd_scan_step, 4096, start, m, flen, entry, tlen) in
   let status = (st >> 28) & 3 in
-  status == 3 ? (let _w = write_all(2, o_out(m), lit_bnd_sha(o_out(m))) in 3 + ((_w + _lm) & 0)) :
-  status != 1 ? (let _w = write_all(2, o_out(m), lit_bnd_miss(o_out(m))) in 1 + ((_w + _lm) & 0)) :
+  status == 3 ? (let _w = gdcc18_write_all(2, gdcc18_o_out(m), lit_bnd_sha(gdcc18_o_out(m))) in 3 + ((_w + _lm) & 0)) :
+  status != 1 ? (let _w = gdcc18_write_all(2, gdcc18_o_out(m), lit_bnd_miss(gdcc18_o_out(m))) in 1 + ((_w + _lm) & 0)) :
   let doff = rd_u64_le(o_v2_tmp(m), 0) in
   let dlen = rd_u64_le(o_v2_tmp(m), 8) in
   let fd = sys_openat(-100, outp, 577, 420) in
-  fd < 0 ? (let _w = write_all(2, o_out(m), lit_bnd_io(o_out(m))) in 1 + ((_w + _lm) & 0)) :
-  let nw = dlen == 0 ? 0 : write_all(fd, fb + doff, dlen) in
+  fd < 0 ? (let _w = gdcc18_write_all(2, gdcc18_o_out(m), lit_bnd_io(gdcc18_o_out(m))) in 1 + ((_w + _lm) & 0)) :
+  let nw = dlen == 0 ? 0 : gdcc18_write_all(fd, fb + doff, dlen) in
   let _cl = sys_close(fd) in
-  nw != dlen ? (let _w = write_all(2, o_out(m), lit_bnd_io(o_out(m))) in 1 + ((_w + _cl + _lm) & 0)) :
+  nw != dlen ? (let _w = gdcc18_write_all(2, gdcc18_o_out(m), lit_bnd_io(gdcc18_o_out(m))) in 1 + ((_w + _cl + _lm) & 0)) :
   0 + ((_cl + _lm) & 0);
 
 effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, pipe2, dup2, unlinkat, rename, mkdirat, symlink, readlink, getpid, exit_group)
@@ -3040,50 +3040,50 @@ fn main(argc_in:int) -> int =
   let m = sys_mmap_rw(8388608) in
   m <= 0 ? sys_exit(1) :
   let argc = cli_argc() in
-  let t = o_tmp(m) in
+  let t = gdcc18_o_tmp(m) in
   argc < 2 ? sys_exit(cmd_verify_stack(m, 0)) :
   let a1 = cli_argv_ptr(1) in
-  (cstr_eq(a1, t + (lit_cmd_verify_stack(t) & 0)) == 1) ?
-    (let jm = (argc >= 3 && cstr_eq(cli_argv_ptr(2), t + 64 + (lit_cmd_json(t + 64) & 0)) == 1) ? 1 : 0 in
+  (gdcc18_cstr_eq(a1, t + (lit_cmd_verify_stack(t) & 0)) == 1) ?
+    (let jm = (argc >= 3 && gdcc18_cstr_eq(cli_argv_ptr(2), t + 64 + (lit_cmd_json(t + 64) & 0)) == 1) ? 1 : 0 in
      sys_exit(cmd_verify_stack(m, jm))) :
-  (cstr_eq(a1, t + (lit_cmd_doctor(t) & 0)) == 1) ?
-    (let jm = (argc >= 3 && cstr_eq(cli_argv_ptr(2), t + 64 + (lit_cmd_json(t + 64) & 0)) == 1) ? 1 : 0 in
+  (gdcc18_cstr_eq(a1, t + (lit_cmd_doctor(t) & 0)) == 1) ?
+    (let jm = (argc >= 3 && gdcc18_cstr_eq(cli_argv_ptr(2), t + 64 + (lit_cmd_json(t + 64) & 0)) == 1) ? 1 : 0 in
      sys_exit(cmd_doctor(m, jm))) :
-  (cstr_eq(a1, t + (lit_cmd_run(t) & 0)) == 1 || cstr_eq(a1, t + 64 + (lit_cmd_test(t + 64) & 0)) == 1) ?
+  (gdcc18_cstr_eq(a1, t + (lit_cmd_run(t) & 0)) == 1 || gdcc18_cstr_eq(a1, t + 64 + (lit_cmd_test(t + 64) & 0)) == 1) ?
     sys_exit(cmd_run_test(m, argc)) :
-  (cstr_eq(a1, t + (lit_cmd_json(t) & 0)) == 1) ?
+  (gdcc18_cstr_eq(a1, t + (lit_cmd_json(t) & 0)) == 1) ?
     sys_exit(cmd_verify_stack(m, 1)) :
-  (cstr_eq(a1, t + (lit_cmd_help(t) & 0)) == 1 || cstr_eq(a1, t + 64 + (lit_cmd_h(t + 64) & 0)) == 1) ?
-    (let _w = write_all(1, o_out(m), lit_usage_main(o_out(m)) - 1) in sys_exit(0 + (_w & 0))) :
-  (cstr_eq(a1, t + (lit_cmd_version(t) & 0)) == 1) ?
-    (let _w = write_all(1, o_out(m), lit_ver_str(o_out(m))) in sys_exit(0 + (_w & 0))) :
-  (cstr_eq(a1, t + (lit_cmd_det_compile(t) & 0)) == 1 || cstr_eq(a1, t + 64 + (lit_cmd_compile(t + 64) & 0)) == 1 || cstr_eq(a1, t + 128 + (lit_cmd_build(t + 128) & 0)) == 1) ?
+  (gdcc18_cstr_eq(a1, t + (lit_cmd_help(t) & 0)) == 1 || gdcc18_cstr_eq(a1, t + 64 + (lit_cmd_h(t + 64) & 0)) == 1) ?
+    (let _w = gdcc18_write_all(1, gdcc18_o_out(m), lit_usage_main(gdcc18_o_out(m)) - 1) in sys_exit(0 + (_w & 0))) :
+  (gdcc18_cstr_eq(a1, t + (lit_cmd_version(t) & 0)) == 1) ?
+    (let _w = gdcc18_write_all(1, gdcc18_o_out(m), lit_ver_str(gdcc18_o_out(m))) in sys_exit(0 + (_w & 0))) :
+  (gdcc18_cstr_eq(a1, t + (lit_cmd_det_compile(t) & 0)) == 1 || gdcc18_cstr_eq(a1, t + 64 + (lit_cmd_compile(t + 64) & 0)) == 1 || gdcc18_cstr_eq(a1, t + 128 + (lit_cmd_build(t + 128) & 0)) == 1) ?
     sys_exit(cmd_det_compile(m, argc)) :
-  (cstr_eq(a1, t + (lit_cmd_fp(t) & 0)) == 1) ?
-    sys_exit(cmd_bootstrap(m, argc)) :
-  (cstr_eq(a1, t + (lit_cmd_ld(t) & 0)) == 1) ?
-    sys_exit(cmd_list_deps(m, argc)) :
-  (cstr_eq(a1, t + (lit_cmd_bootstrap(t) & 0)) == 1) ?
-    sys_exit(cmd_bootstrap(m, argc)) :
-  (cstr_eq(a1, t + (lit_cmd_sha256(t) & 0)) == 1) ?
+  (gdcc18_cstr_eq(a1, t + (lit_cmd_fp(t) & 0)) == 1) ?
+    sys_exit(gdcc18_cmd_bootstrap(m, argc)) :
+  (gdcc18_cstr_eq(a1, t + (lit_cmd_ld(t) & 0)) == 1) ?
+    sys_exit(gdcc18_cmd_list_deps(m, argc)) :
+  (gdcc18_cstr_eq(a1, t + (lit_cmd_bootstrap(t) & 0)) == 1) ?
+    sys_exit(gdcc18_cmd_bootstrap(m, argc)) :
+  (gdcc18_cstr_eq(a1, t + (lit_cmd_sha256(t) & 0)) == 1) ?
     (argc < 3 ?
-      (let _w = write_all(2, o_out(m), lit_usage_sha(o_out(m))) in sys_exit(2 + (_w & 0))) :
+      (let _w = gdcc18_write_all(2, gdcc18_o_out(m), lit_usage_sha(gdcc18_o_out(m))) in sys_exit(2 + (_w & 0))) :
       sys_exit(cmd_sha256(m, cli_argv_ptr(2)))) :
-  (cstr_eq(a1, t + (lit_cmd_activate(t) & 0)) == 1 || cstr_eq(a1, t + 64 + (lit_cmd_activate2(t + 64) & 0)) == 1) ?
+  (gdcc18_cstr_eq(a1, t + (lit_cmd_activate(t) & 0)) == 1 || gdcc18_cstr_eq(a1, t + 64 + (lit_cmd_activate2(t + 64) & 0)) == 1) ?
     sys_exit(cmd_activate(m, argc)) :
-  (cstr_eq(a1, t + (lit_cmd_rollback(t) & 0)) == 1 || cstr_eq(a1, t + 64 + (lit_cmd_rollback2(t + 64) & 0)) == 1) ?
+  (gdcc18_cstr_eq(a1, t + (lit_cmd_rollback(t) & 0)) == 1 || gdcc18_cstr_eq(a1, t + 64 + (lit_cmd_rollback2(t + 64) & 0)) == 1) ?
     sys_exit(cmd_rollback(m, argc)) :
-  (cstr_eq(a1, t + (lit_cmd_vrec(t) & 0)) == 1 || cstr_eq(a1, t + 64 + (lit_cmd_vrec2(t + 64) & 0)) == 1) ?
+  (gdcc18_cstr_eq(a1, t + (lit_cmd_vrec(t) & 0)) == 1 || gdcc18_cstr_eq(a1, t + 64 + (lit_cmd_vrec2(t + 64) & 0)) == 1) ?
     sys_exit(cmd_verify_receipts(m, argc)) :
-  (cstr_eq(a1, t + (lit_cmd_supply_chain(t) & 0)) == 1) ?
+  (gdcc18_cstr_eq(a1, t + (lit_cmd_supply_chain(t) & 0)) == 1) ?
     sys_exit(cmd_supply_chain_verify(m, argc)) :
-  (cstr_eq(a1, t + (lit_cmd_receipts_all(t) & 0)) == 1) ?
+  (gdcc18_cstr_eq(a1, t + (lit_cmd_receipts_all(t) & 0)) == 1) ?
     sys_exit(cmd_receipts_verify_all(m, argc)) :
-  (cstr_eq(a1, t + (lit_cmd_bundle(t) & 0)) == 1) ?
+  (gdcc18_cstr_eq(a1, t + (gdcc18_lit_cmd_bundle(t) & 0)) == 1) ?
     sys_exit(cmd_bundle_extract(m, argc)) :
-  (cstr_eq(a1, t + (lit_cmd_check_elf64(t) & 0)) == 1) ?
+  (gdcc18_cstr_eq(a1, t + (lit_cmd_check_elf64(t) & 0)) == 1) ?
     (argc < 3 ?
-      (let _w = write_all(2, o_out(m), lit_usage_elf(o_out(m))) in sys_exit(2 + (_w & 0))) :
+      (let _w = gdcc18_write_all(2, gdcc18_o_out(m), lit_usage_elf(gdcc18_o_out(m))) in sys_exit(2 + (_w & 0))) :
       sys_exit(cmd_check_elf64(m, cli_argv_ptr(2)))) :
-  (let _w = write_all(2, o_out(m), lit_usage_main(o_out(m)) - 1) in
+  (let _w = gdcc18_write_all(2, gdcc18_o_out(m), lit_usage_main(gdcc18_o_out(m)) - 1) in
    sys_exit(2 + (_w & 0)));

@@ -36,7 +36,7 @@ fn max_af_edits() -> int = 128;
 fn max_af_mods() -> int = 64;
 fn max_alpha_p() -> int = 32;
 
-fn rotr32(x:int, k:int) -> int =
+fn gsd18_rotr32(x:int, k:int) -> int =
   let u = x & 4294967295 in
   ((u >> k) | (u << (32 - k))) & 4294967295;
 
@@ -57,13 +57,13 @@ effect(mmap)
 fn cget(a:int, off:int) -> int = bslice_get_u64_le(a + a_cnt(), off);
 
 effect(mmap)
-fn cset(a:int, off:int, v:int) -> int = bslice_put_u64_le(a + a_cnt(), off, v);
+fn gsd18_cset(a:int, off:int, v:int) -> int = bslice_put_u64_le(a + a_cnt(), off, v);
 
 effect(mmap)
-fn cinc(a:int, off:int) -> int = cset(a, off, cget(a, off) + 1);
+fn cinc(a:int, off:int) -> int = gsd18_cset(a, off, cget(a, off) + 1);
 
 effect(mmap)
-fn cadd(a:int, off:int, d:int) -> int = cset(a, off, cget(a, off) + d);
+fn cadd(a:int, off:int, d:int) -> int = gsd18_cset(a, off, cget(a, off) + d);
 
 // Byte copy & compare helpers
 effect(mmap)
@@ -75,12 +75,12 @@ fn memcpy_b(dst:int, src:int, n:int) -> int =
   n <= 0 ? 0 : (iterate(cp_step, n, 0, src, dst, n) & 0);
 
 effect(mmap)
-fn memeq_step(st:int, i:int, p1:int, p2:int) -> int =
+fn gsd18_memeq_step(st:int, i:int, p1:int, p2:int) -> int =
   st == 0 ? 0 : (buf_byte(p1, i) == buf_byte(p2, i) ? 1 : 0);
 
 effect(mmap)
 fn memeq_b(p1:int, p2:int, n:int) -> int =
-  n <= 0 ? 1 : iterate(memeq_step, n, 1, p1, p2);
+  n <= 0 ? 1 : iterate(gsd18_memeq_step, n, 1, p1, p2);
 
 effect(mmap)
 fn cslen_step(st:int, i:int, p:int) -> int =
@@ -92,11 +92,11 @@ fn cstrlen(p:int) -> int =
   p == 0 ? 0 : (iterate(cslen_step, 4096, 0, p) & 4294967295);
 
 // Char predicates
-fn is_ident_start(c:int) -> int =
+fn gsd18_is_ident_start(c:int) -> int =
   ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || c == 95) ? 1 : 0;
 
 fn is_ident_char(c:int) -> int =
-  (is_ident_start(c) != 0 || (c >= 48 && c <= 57)) ? 1 : 0;
+  (gsd18_is_ident_start(c) != 0 || (c >= 48 && c <= 57)) ? 1 : 0;
 
 fn is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 
@@ -365,18 +365,18 @@ fn sha_init_k(a:int) -> int =
 
 // IO helpers
 effect(write)
-fn wr_all_step(st:int, i:int, fd:int, p:int, n:int) -> int =
+fn gsd18_wr_all_step(st:int, i:int, fd:int, p:int, n:int) -> int =
   st < 0 || st >= n ? st :
   let k = fx_write(fd, p + st, n - st) in
   k <= 0 ? (0 - 1) : (st + k);
 
 effect(write)
-fn write_all(fd:int, p:int, n:int) -> int =
+fn gsd18_write_all(fd:int, p:int, n:int) -> int =
   n <= 0 ? 0 :
-  (let r = iterate(wr_all_step, 64, 0, fd, p, n) in r == n ? 0 : (0 - 1));
+  (let r = iterate(gsd18_wr_all_step, 64, 0, fd, p, n) in r == n ? 0 : (0 - 1));
 
 effect(write, mmap)
-fn write_cstr(fd:int, p:int) -> int = write_all(fd, p, cstrlen(p));
+fn gsd18_write_cstr(fd:int, p:int) -> int = gsd18_write_all(fd, p, cstrlen(p));
 
 effect(mmap)
 fn gsdw16_u64_rev_step(st:int, i:int, b:int) -> int =
@@ -387,7 +387,7 @@ fn gsdw16_u64_rev_step(st:int, i:int, b:int) -> int =
   ((v / 10) << 8) | ((cnt + 1) + (_0 & 0));
 
 effect(mmap)
-fn rev_step(st:int, i:int, b:int, cnt:int) -> int =
+fn gsd18_rev_step(st:int, i:int, b:int, cnt:int) -> int =
   let j = cnt - 1 - i in
   let t = buf_byte(b, i) in
   let _0 = buf_set_byte(b, i, buf_byte(b, j)) in
@@ -399,38 +399,38 @@ fn wr_u64_fmt(b:int, v:int) -> int =
   v == 0 ? (let _0 = buf_set_byte(b, 0, 48) in 1 + (_0 & 0)) :
   let r = iterate(gsdw16_u64_rev_step, 24, v << 8, b) in
   let cnt = r & 255 in
-  let _rv = iterate(rev_step, cnt >> 1, 0, b, cnt) in
+  let _rv = iterate(gsd18_rev_step, cnt >> 1, 0, b, cnt) in
   cnt + (_rv & 0);
 
 effect(write, mmap)
-fn write_u64(fd:int, a:int, v:int) -> int =
+fn gsd18_write_u64(fd:int, a:int, v:int) -> int =
   let b = a + a_scratch() + 4096 in
   let n = wr_u64_fmt(b, v) in
-  write_all(fd, b, n);
+  gsd18_write_all(fd, b, n);
 
 effect(write, mmap)
 fn wr_json_esc_step(st:int, i:int, fd:int, s:int, b:int) -> int =
   let c = buf_byte(s, i) in
-  c == 34 ? (let _0 = buf_set_byte(b,0,92)+buf_set_byte(b,1,34) in write_all(fd, b, 2) + (_0 & 0)) :
-  c == 92 ? (let _0 = buf_set_byte(b,0,92)+buf_set_byte(b,1,92) in write_all(fd, b, 2) + (_0 & 0)) :
-  c == 10 ? (let _0 = buf_set_byte(b,0,92)+buf_set_byte(b,1,110) in write_all(fd, b, 2) + (_0 & 0)) :
-  c == 13 ? (let _0 = buf_set_byte(b,0,92)+buf_set_byte(b,1,114) in write_all(fd, b, 2) + (_0 & 0)) :
-  c == 9  ? (let _0 = buf_set_byte(b,0,92)+buf_set_byte(b,1,116) in write_all(fd, b, 2) + (_0 & 0)) :
-  (let _0 = buf_set_byte(b, 0, c) in write_all(fd, b, 1) + (_0 & 0));
+  c == 34 ? (let _0 = buf_set_byte(b,0,92)+buf_set_byte(b,1,34) in gsd18_write_all(fd, b, 2) + (_0 & 0)) :
+  c == 92 ? (let _0 = buf_set_byte(b,0,92)+buf_set_byte(b,1,92) in gsd18_write_all(fd, b, 2) + (_0 & 0)) :
+  c == 10 ? (let _0 = buf_set_byte(b,0,92)+buf_set_byte(b,1,110) in gsd18_write_all(fd, b, 2) + (_0 & 0)) :
+  c == 13 ? (let _0 = buf_set_byte(b,0,92)+buf_set_byte(b,1,114) in gsd18_write_all(fd, b, 2) + (_0 & 0)) :
+  c == 9  ? (let _0 = buf_set_byte(b,0,92)+buf_set_byte(b,1,116) in gsd18_write_all(fd, b, 2) + (_0 & 0)) :
+  (let _0 = buf_set_byte(b, 0, c) in gsd18_write_all(fd, b, 1) + (_0 & 0));
 
 effect(write, mmap)
 fn write_json_esc(fd:int, a:int, s:int, n:int) -> int =
   let b = a + a_scratch() + 4096 in
   let _q0 = buf_set_byte(b, 0, 34) in
-  let _w0 = write_all(fd, b + (_q0 & 0), 1) in
+  let _w0 = gsd18_write_all(fd, b + (_q0 & 0), 1) in
   let _m = iterate(wr_json_esc_step, n, 0, fd, s + (_w0 & 0), b + 8) in
   let _q1 = buf_set_byte(b + (_m & 0), 0, 34) in
-  let _w1 = write_all(fd, b + (_q1 & 0), 1) in
+  let _w1 = gsd18_write_all(fd, b + (_q1 & 0), 1) in
   (_q0 + _w0 + _m + _q1 + _w1) & 0;
 
 // File reading
 effect(read)
-fn rd_all_step(st:int, i:int, fd:int, buf:int, cap:int) -> int =
+fn gsd18_rd_all_step(st:int, i:int, fd:int, buf:int, cap:int) -> int =
   (st >> 60) != 0 ? st :
   let tot = st & 16777215 in
   tot >= cap ? ((2 << 60) | tot) :
@@ -443,7 +443,7 @@ effect(openat, read, close, mmap)
 fn read_entire_file(path:int, buf:int, cap:int) -> int =
   let fd = fx_open_ro(path) in
   fd < 0 ? (0 - 1) :
-  let r = iterate(rd_all_step, 4096, 0, fd, buf, cap) in
+  let r = iterate(gsd18_rd_all_step, 4096, 0, fd, buf, cap) in
   let _cl = fx_close(fd) in
   let tag = (r >> 60) & 15 in
   let tot = r & 16777215 in
@@ -461,7 +461,7 @@ fn sha_init(a:int) -> int =
   (_0 + _1 + _2) & 0;
 
 effect(mmap)
-fn sha_load_w_step(st:int, i:int, s:int, blk:int) -> int =
+fn gsd18_sha_load_w_step(st:int, i:int, s:int, blk:int) -> int =
   bslice_put_u32_le(s, 96 + i * 4, bslice_get_u32_be(blk, i * 4)) & 0;
 
 effect(mmap)
@@ -469,13 +469,13 @@ fn sha_ext_w_step(st:int, i:int, s:int) -> int =
   let k = i + 16 in
   let w15 = bslice_get_u32_le(s, 96 + (k - 15) * 4) in
   let w2 = bslice_get_u32_le(s, 96 + (k - 2) * 4) in
-  let s0 = (rotr32(w15, 7) ^ rotr32(w15, 18) ^ ((w15 & 4294967295) >> 3)) & 4294967295 in
-  let s1 = (rotr32(w2, 17) ^ rotr32(w2, 19) ^ ((w2 & 4294967295) >> 10)) & 4294967295 in
+  let s0 = (gsd18_rotr32(w15, 7) ^ gsd18_rotr32(w15, 18) ^ ((w15 & 4294967295) >> 3)) & 4294967295 in
+  let s1 = (gsd18_rotr32(w2, 17) ^ gsd18_rotr32(w2, 19) ^ ((w2 & 4294967295) >> 10)) & 4294967295 in
   let v = (bslice_get_u32_le(s, 96 + (k - 16) * 4) + s0 + bslice_get_u32_le(s, 96 + (k - 7) * 4) + s1) & 4294967295 in
   bslice_put_u32_le(s, 96 + k * 4, v) & 0;
 
 effect(mmap)
-fn sha_rnd_step(st:int, i:int, s:int, ka:int) -> int =
+fn gsd18_sha_rnd_step(st:int, i:int, s:int, ka:int) -> int =
   let a0 = bslice_get_u32_le(s, 360) in
   let b0 = bslice_get_u32_le(s, 364) in
   let c0 = bslice_get_u32_le(s, 368) in
@@ -484,10 +484,10 @@ fn sha_rnd_step(st:int, i:int, s:int, ka:int) -> int =
   let f0 = bslice_get_u32_le(s, 380) in
   let g0 = bslice_get_u32_le(s, 384) in
   let h0 = bslice_get_u32_le(s, 388) in
-  let S1 = (rotr32(e0, 6) ^ rotr32(e0, 11) ^ rotr32(e0, 25)) & 4294967295 in
+  let S1 = (gsd18_rotr32(e0, 6) ^ gsd18_rotr32(e0, 11) ^ gsd18_rotr32(e0, 25)) & 4294967295 in
   let ch = ((e0 & f0) ^ ((e0 ^ 4294967295) & g0)) & 4294967295 in
   let t1 = (h0 + S1 + ch + bslice_get_u32_le(ka, i * 4) + bslice_get_u32_le(s, 96 + i * 4)) & 4294967295 in
-  let S0 = (rotr32(a0, 2) ^ rotr32(a0, 13) ^ rotr32(a0, 22)) & 4294967295 in
+  let S0 = (gsd18_rotr32(a0, 2) ^ gsd18_rotr32(a0, 13) ^ gsd18_rotr32(a0, 22)) & 4294967295 in
   let maj = ((a0 & b0) ^ (a0 & c0) ^ (b0 & c0)) & 4294967295 in
   let t2 = (S0 + maj) & 4294967295 in
   let _0 = bslice_put_u32_le(s,388,g0)+bslice_put_u32_le(s,384,f0)+bslice_put_u32_le(s,380,e0)+bslice_put_u32_le(s,376,(d0+t1)&4294967295) in
@@ -495,15 +495,15 @@ fn sha_rnd_step(st:int, i:int, s:int, ka:int) -> int =
   (_0 + _1) & 0;
 
 effect(mmap)
-fn sha_compress(a:int, blk:int) -> int =
+fn gsd18_sha_compress(a:int, blk:int) -> int =
   let s = a + a_sha_state() in
   let ka = a + a_sha_k() in
-  let _lw = iterate(sha_load_w_step, 16, 0, s, blk) in
+  let _lw = iterate(gsd18_sha_load_w_step, 16, 0, s, blk) in
   let _ew = iterate(sha_ext_w_step, 48, 0, s + (_lw & 0)) in
   let s1 = s + (_ew & 0) in
   let _cp = (bslice_put_u32_le(s1,360,bslice_get_u32_le(s1,0))+bslice_put_u32_le(s1,364,bslice_get_u32_le(s1,4))+bslice_put_u32_le(s1,368,bslice_get_u32_le(s1,8))+bslice_put_u32_le(s1,372,bslice_get_u32_le(s1,12))+
              bslice_put_u32_le(s1,376,bslice_get_u32_le(s1,16))+bslice_put_u32_le(s1,380,bslice_get_u32_le(s1,20))+bslice_put_u32_le(s1,384,bslice_get_u32_le(s1,24))+bslice_put_u32_le(s1,388,bslice_get_u32_le(s1,28))) & 0 in
-  let _rn = iterate(sha_rnd_step, 64, 0, s + (_cp & 0), ka) in
+  let _rn = iterate(gsd18_sha_rnd_step, 64, 0, s + (_cp & 0), ka) in
   let s2 = s + (_rn & 0) in
   let _ad = (bslice_put_u32_le(s2,0,(bslice_get_u32_le(s2,0)+bslice_get_u32_le(s2,360))&4294967295)+
              bslice_put_u32_le(s,4,(bslice_get_u32_le(s,4)+bslice_get_u32_le(s,364))&4294967295)+
@@ -516,26 +516,26 @@ fn sha_compress(a:int, blk:int) -> int =
   (_lw + _ew + _cp + _rn + _ad) & 0;
 
 effect(mmap)
-fn sha_blk_step(st:int, i:int, a:int, data:int) -> int =
-  sha_compress(a, data + i * 64) & 0;
+fn gsd18_sha_blk_step(st:int, i:int, a:int, data:int) -> int =
+  gsd18_sha_compress(a, data + i * 64) & 0;
 
-fn hex_ch(n:int) -> int = (n < 10) ? (48 + n) : (87 + n);
+fn gsd18_hex_ch(n:int) -> int = (n < 10) ? (48 + n) : (87 + n);
 
 effect(mmap)
 fn sha_hex16_step(st:int, i:int, s:int, out:int) -> int =
   let w = bslice_get_u32_le(s, i * 4) in
-  let _0 = buf_set_byte(out, i * 8 + 0, hex_ch((w >> 28) & 15)) in
-  let _1 = buf_set_byte(out, i * 8 + 1, hex_ch((w >> 24) & 15)) in
-  let _2 = buf_set_byte(out, i * 8 + 2, hex_ch((w >> 20) & 15)) in
-  let _3 = buf_set_byte(out, i * 8 + 3, hex_ch((w >> 16) & 15)) in
-  let _4 = buf_set_byte(out, i * 8 + 4, hex_ch((w >> 12) & 15)) in
-  let _5 = buf_set_byte(out, i * 8 + 5, hex_ch((w >> 8) & 15)) in
-  let _6 = buf_set_byte(out, i * 8 + 6, hex_ch((w >> 4) & 15)) in
-  let _7 = buf_set_byte(out, i * 8 + 7, hex_ch(w & 15)) in
+  let _0 = buf_set_byte(out, i * 8 + 0, gsd18_hex_ch((w >> 28) & 15)) in
+  let _1 = buf_set_byte(out, i * 8 + 1, gsd18_hex_ch((w >> 24) & 15)) in
+  let _2 = buf_set_byte(out, i * 8 + 2, gsd18_hex_ch((w >> 20) & 15)) in
+  let _3 = buf_set_byte(out, i * 8 + 3, gsd18_hex_ch((w >> 16) & 15)) in
+  let _4 = buf_set_byte(out, i * 8 + 4, gsd18_hex_ch((w >> 12) & 15)) in
+  let _5 = buf_set_byte(out, i * 8 + 5, gsd18_hex_ch((w >> 8) & 15)) in
+  let _6 = buf_set_byte(out, i * 8 + 6, gsd18_hex_ch((w >> 4) & 15)) in
+  let _7 = buf_set_byte(out, i * 8 + 7, gsd18_hex_ch(w & 15)) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0;
 
 effect(mmap)
-fn zero_step(st:int, i:int, p:int) -> int = buf_set_byte(p, i, 0) & 0;
+fn gsd18_zero_step(st:int, i:int, p:int) -> int = buf_set_byte(p, i, 0) & 0;
 
 effect(mmap)
 fn sha256_hex16(a:int, data:int, len:int, out:int) -> int =
@@ -543,32 +543,32 @@ fn sha256_hex16(a:int, data:int, len:int, out:int) -> int =
   let s = a + a_sha_state() in
   let nblk = len / 64 in
   let rem = len % 64 in
-  let _mb = iterate(sha_blk_step, nblk, 0, a, data) in
+  let _mb = iterate(gsd18_sha_blk_step, nblk, 0, a, data) in
   let tb = s + 400 in
   let _cp = memcpy_b(tb, data + nblk * 64, rem) in
   let _80 = buf_set_byte(tb, rem, 128) in
   let zend = (rem < 56) ? 64 : 128 in
-  let _z0 = iterate(zero_step, zend - rem - 1, 0, tb + rem + 1) in
+  let _z0 = iterate(gsd18_zero_step, zend - rem - 1, 0, tb + rem + 1) in
   let bitlen = len * 8 in
   let loff = zend - 8 in
   let _l0 = bslice_put_u32_be(tb, loff, (bitlen >> 32) & 4294967295) in
   let _l1 = bslice_put_u32_be(tb, loff + 4, bitlen & 4294967295) in
-  let _c0 = sha_compress(a, tb) in
-  let _c1 = zend == 128 ? sha_compress(a, tb + 64) : 0 in
+  let _c0 = gsd18_sha_compress(a, tb) in
+  let _c1 = zend == 128 ? gsd18_sha_compress(a, tb + 64) : 0 in
   let _hx = iterate(sha_hex16_step, 2, 0, s, out) in
   let _zz = buf_set_byte(out, 16, 0) in
   (_in + _mb + _cp + _80 + _z0 + _l0 + _l1 + _c0 + _c1 + _hx + _zz) & 0;
 
 // String scanning helpers
 effect(mmap)
-fn find_byte_step(st:int, i:int, p:int, ch:int) -> int =
+fn gsd18_find_byte_step(st:int, i:int, p:int, ch:int) -> int =
   (st >> 32) != 0 ? st :
   buf_byte(p, i) == ch ? ((1 << 32) | i) : st;
 
 effect(mmap)
-fn find_byte(p:int, n:int, ch:int) -> int =
+fn gsd18_find_byte(p:int, n:int, ch:int) -> int =
   n <= 0 ? (0 - 1) :
-  let r = iterate(find_byte_step, n, 0, p, ch) in
+  let r = iterate(gsd18_find_byte_step, n, 0, p, ch) in
   (r >> 32) != 0 ? (r & 4294967295) : (0 - 1);
 
 effect(mmap)
@@ -610,23 +610,23 @@ fn find_body_eq(p:int, n:int) -> int =
   (r >> 32) != 0 ? (r & 4294967295) : (0 - 1);
 
 effect(mmap)
-fn trim_l_step(st:int, i:int, p:int) -> int =
+fn gsd18_trim_l_step(st:int, i:int, p:int) -> int =
   (st >> 32) != 0 ? st :
   buf_byte(p, i) == 32 ? (i + 1) : ((1 << 32) | i);
 
 effect(mmap)
 fn trim_l(p:int, n:int) -> int =
-  n <= 0 ? 0 : (iterate(trim_l_step, n, 0, p) & 4294967295);
+  n <= 0 ? 0 : (iterate(gsd18_trim_l_step, n, 0, p) & 4294967295);
 
 effect(mmap)
-fn trim_r_step(st:int, i:int, p:int, n:int) -> int =
+fn gsd18_trim_r_step(st:int, i:int, p:int, n:int) -> int =
   (st >> 32) != 0 ? st :
   let idx = n - 1 - i in
   buf_byte(p, idx) == 32 ? idx : ((1 << 32) | (idx + 1));
 
 effect(mmap)
 fn trim_r(p:int, n:int) -> int =
-  n <= 0 ? 0 : (iterate(trim_r_step, n, n, p, n) & 4294967295);
+  n <= 0 ? 0 : (iterate(gsd18_trim_r_step, n, n, p, n) & 4294967295);
 
 // flatten_source: strip // comments and collapse whitespace
 effect(mmap)
@@ -673,34 +673,34 @@ effect(mmap)
 fn load_idx_line(a:int, lp:int, ln:int) -> int =
   let e_cnt = cget(a, 0) in
   (ln <= 0 || buf_byte(lp, 0) == 35 || e_cnt >= max_entries()) ? 0 :
-  let t0 = find_byte(lp, ln, 9) in
+  let t0 = gsd18_find_byte(lp, ln, 9) in
   t0 != 16 ? 0 :
   let p1 = lp + t0 + 1 in let n1 = ln - t0 - 1 in
-  let t1 = find_byte(p1, n1, 9) in
+  let t1 = gsd18_find_byte(p1, n1, 9) in
   t1 < 0 ? 0 :
   let p2 = p1 + t1 + 1 in let n2 = n1 - t1 - 1 in
-  let t2 = find_byte(p2, n2, 9) in
+  let t2 = gsd18_find_byte(p2, n2, 9) in
   t2 < 0 ? 0 :
   let p3 = p2 + t2 + 1 in let n3 = n2 - t2 - 1 in
-  let t3 = find_byte(p3, n3, 9) in
+  let t3 = gsd18_find_byte(p3, n3, 9) in
   t3 < 0 ? 0 :
   let p4 = p3 + t3 + 1 in let n4 = n3 - t3 - 1 in
-  let t4 = find_byte(p4, n4, 9) in
+  let t4 = gsd18_find_byte(p4, n4, 9) in
   t4 < 0 ? 0 :
   let p5 = p4 + t4 + 1 in let n5 = n4 - t4 - 1 in
-  let t5 = find_byte(p5, n5, 9) in
+  let t5 = gsd18_find_byte(p5, n5, 9) in
   let f_len = t5 >= 0 ? t5 : n5 in
   let e = a + a_entries() + e_cnt * 64 in
   let _h = memcpy_b(e, lp, 16) in
   let _m = bslice_put_u64_le(e, 16, p1) + bslice_put_u64_le(e, 24, t1) in
   let _f = bslice_put_u64_le(e, 32, p2) + bslice_put_u64_le(e, 40, t2) in
   let _l = bslice_put_u64_le(e, 48, p5) + bslice_put_u64_le(e, 56, f_len) in
-  cset(a, 0, e_cnt + 1) + ((_h + _m + _f + _l) & 0);
+  gsd18_cset(a, 0, e_cnt + 1) + ((_h + _m + _f + _l) & 0);
 
 effect(mmap)
 fn load_idx_step(st:int, i:int, a:int, buf:int, n:int) -> int =
   st >= n ? st :
-  let nl = find_byte(buf + st, n - st, 10) in
+  let nl = gsd18_find_byte(buf + st, n - st, 10) in
   let le = nl >= 0 ? (st + nl) : n in
   let cr = (le > st && buf_byte(buf, le - 1) == 13) ? 1 : 0 in
   let _p = load_idx_line(a, buf + st, le - st - cr) in
@@ -711,7 +711,7 @@ fn load_index(a:int, path:int) -> int =
   let buf = a + a_index_buf() in
   let sz = read_entire_file(path, buf, max_idx()) in
   sz < 0 ? (0 - 1) :
-  let _z = cset(a, 0, 0) in
+  let _z = gsd18_cset(a, 0, 0) in
   let _l = iterate(load_idx_step, 16384, 0, a + (_z & 0), buf, sz) in
   (_z + _l) & 0;
 
@@ -751,7 +751,7 @@ fn seen_record(a:int, sha:int, base:int, blen:int, fnm:int, fnlen:int) -> int =
   let rl = bcap + 1 + fcap in
   let _z = buf_set_byte(ref, rl, 0) in
   let _l = bslice_put_u64_le(e, 16, rl) in
-  cset(a, 8, n + 1) + ((_h + _b + _c + _f + _z + _l) & 0);
+  gsd18_cset(a, 8, n + 1) + ((_h + _b + _c + _f + _z + _l) & 0);
 
 // emit_index_file statement processor
 effect(write, mmap)
@@ -759,15 +759,15 @@ fn emit_stmt(a:int, stmt:int, slen:int, base:int, blen:int, stem_len:int) -> int
   let fnp = find_sub3(stmt, slen, 102, 110, 32) in
   fnp < 0 ? 0 :
   let rest = stmt + fnp + 3 in let rlen = slen - fnp - 3 in
-  let lp = find_byte(rest, rlen, 40) in
+  let lp = gsd18_find_byte(rest, rlen, 40) in
   lp < 0 ? 0 :
-  let rp_rel = find_byte(rest + lp + 1, rlen - lp - 1, 41) in
+  let rp_rel = gsd18_find_byte(rest + lp + 1, rlen - lp - 1, 41) in
   rp_rel < 0 ? 0 :
   let rp = lp + 1 + rp_rel in
   let ar_rel = find_sub2(rest + rp + 1, rlen - rp - 1, 45, 62) in
   ar_rel < 0 ? 0 :
   let ar = rp + 1 + ar_rel in
-  let eq_rel = find_byte(rest + ar + 2, rlen - ar - 2, 61) in
+  let eq_rel = gsd18_find_byte(rest + ar + 2, rlen - ar - 2, 61) in
   eq_rel < 0 ? 0 :
   let eq = ar + 2 + eq_rel in
   let fnm = a + a_scratch() + 8192 in
@@ -796,25 +796,25 @@ fn emit_stmt(a:int, stmt:int, slen:int, base:int, blen:int, stem_len:int) -> int
   let si = seen_find(a + (_sh & 0), sha) in
   let _sr = si < 0 ? seen_record(a, sha, base, blen, fnm, fn_len) : 0 in
   let lb = a + a_scratch() + 8544 in
-  let _w0 = write_all(1, sha + (_sr & 0), 16) in
-  let _w1 = write_all(1, lb + (_w0 & 0), lit_tab_std(lb + (_w0 & 0))) in
-  let _w2 = write_all(1, base + (_w1 & 0), stem_len) in
-  let _w3 = write_all(1, lb + (_w2 & 0), lit_tab(lb + (_w2 & 0))) in
-  let _w4 = write_all(1, fnm + (_w3 & 0), fn_len) in
-  let _w5 = write_all(1, lb + (_w4 & 0), lit_tab(lb + (_w4 & 0))) in
-  let _w6 = write_all(1, ret_buf + (_w5 & 0), rn < 63 ? rn : 63) in
-  let _w7 = write_all(1, lb + (_w6 & 0), lit_tab(lb + (_w6 & 0))) in
-  let _w8 = si < 0 ? write_all(1, lb + (_w7 & 0), lit_dash(lb + (_w7 & 0))) :
-    (let se = a + a_seen() + si * 160 + (_w7 & 0) in write_all(1, se + 24, bslice_get_u64_le(se, 16))) in
-  let _w9 = write_all(1, lb + (_w8 & 0), lit_tab(lb + (_w8 & 0))) in
-  let _w10 = write_all(1, base + (_w9 & 0), blen) in
-  let _w11 = write_all(1, lb + (_w10 & 0), lit_nl(lb + (_w10 & 0))) in
+  let _w0 = gsd18_write_all(1, sha + (_sr & 0), 16) in
+  let _w1 = gsd18_write_all(1, lb + (_w0 & 0), lit_tab_std(lb + (_w0 & 0))) in
+  let _w2 = gsd18_write_all(1, base + (_w1 & 0), stem_len) in
+  let _w3 = gsd18_write_all(1, lb + (_w2 & 0), lit_tab(lb + (_w2 & 0))) in
+  let _w4 = gsd18_write_all(1, fnm + (_w3 & 0), fn_len) in
+  let _w5 = gsd18_write_all(1, lb + (_w4 & 0), lit_tab(lb + (_w4 & 0))) in
+  let _w6 = gsd18_write_all(1, ret_buf + (_w5 & 0), rn < 63 ? rn : 63) in
+  let _w7 = gsd18_write_all(1, lb + (_w6 & 0), lit_tab(lb + (_w6 & 0))) in
+  let _w8 = si < 0 ? gsd18_write_all(1, lb + (_w7 & 0), lit_dash(lb + (_w7 & 0))) :
+    (let se = a + a_seen() + si * 160 + (_w7 & 0) in gsd18_write_all(1, se + 24, bslice_get_u64_le(se, 16))) in
+  let _w9 = gsd18_write_all(1, lb + (_w8 & 0), lit_tab(lb + (_w8 & 0))) in
+  let _w10 = gsd18_write_all(1, base + (_w9 & 0), blen) in
+  let _w11 = gsd18_write_all(1, lb + (_w10 & 0), lit_nl(lb + (_w10 & 0))) in
   (_s0 + _s1 + _rc + _s2 + _bc + _sh + _sr + _w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7 + _w8 + _w9 + _w10 + _w11) & 0;
 
 effect(write, mmap)
 fn emit_loop_step(st:int, i:int, a:int, fl:int, flen:int, base:int, blen:int, stem_len:int) -> int =
   st >= flen ? st :
-  let sc = find_byte(fl + st, flen - st, 59) in
+  let sc = gsd18_find_byte(fl + st, flen - st, 59) in
   let se = sc >= 0 ? (st + sc) : flen in
   let s0 = st + trim_l(fl + st, se - st) in
   let sn = trim_r(fl + s0, se - s0) in
@@ -841,15 +841,15 @@ fn proc_stmt(a:int, stmt:int, slen:int, json_mode:int) -> int =
   let fnp = find_sub3(stmt, slen, 102, 110, 32) in
   fnp < 0 ? 0 :
   let rest = stmt + fnp + 3 in let rlen = slen - fnp - 3 in
-  let lp = find_byte(rest, rlen, 40) in
+  let lp = gsd18_find_byte(rest, rlen, 40) in
   lp < 0 ? 0 :
-  let rp_rel = find_byte(rest + lp + 1, rlen - lp - 1, 41) in
+  let rp_rel = gsd18_find_byte(rest + lp + 1, rlen - lp - 1, 41) in
   rp_rel < 0 ? 0 :
   let rp = lp + 1 + rp_rel in
   let ar_rel = find_sub2(rest + rp + 1, rlen - rp - 1, 45, 62) in
   ar_rel < 0 ? 0 :
   let ar = rp + 1 + ar_rel in
-  let eq_rel = find_byte(rest + ar + 2, rlen - ar - 2, 61) in
+  let eq_rel = gsd18_find_byte(rest + ar + 2, rlen - ar - 2, 61) in
   eq_rel < 0 ? 0 :
   let eq = ar + 2 + eq_rel in
   let fnm = a + a_scratch() + 8192 in
@@ -879,31 +879,31 @@ fn proc_stmt(a:int, stmt:int, slen:int, json_mode:int) -> int =
   let hcnt = cget(a, 32) in
   let lb = a + a_scratch() + 8544 in
   let _out = json_mode != 0 ? (
-    let _cm = hcnt > 0 ? (let _x = buf_set_byte(lb, 0, 44) in write_all(1, lb + (_x & 0), 1)) : 0 in
-    let _j0a = write_all(1, lb + (_cm & 0), lit_j_fn(lb + (_cm & 0))) in
+    let _cm = hcnt > 0 ? (let _x = buf_set_byte(lb, 0, 44) in gsd18_write_all(1, lb + (_x & 0), 1)) : 0 in
+    let _j0a = gsd18_write_all(1, lb + (_cm & 0), lit_j_fn(lb + (_cm & 0))) in
     let _j0b = write_json_esc(1, a + (_j0a & 0), fnm, fn_len) in
-    let _j1a = write_all(1, lb + (_j0b & 0), lit_j_csha(lb + (_j0b & 0))) in
-    let _j1b = write_all(1, sha + (_j1a & 0), 16) in
-    let _j2a = write_all(1, lb + (_j1b & 0), lit_j_rmod(lb + (_j1b & 0))) in
+    let _j1a = gsd18_write_all(1, lb + (_j0b & 0), lit_j_csha(lb + (_j0b & 0))) in
+    let _j1b = gsd18_write_all(1, sha + (_j1a & 0), 16) in
+    let _j2a = gsd18_write_all(1, lb + (_j1b & 0), lit_j_rmod(lb + (_j1b & 0))) in
     let _j2b = write_json_esc(1, a + (_j2a & 0), bslice_get_u64_le(e,16), bslice_get_u64_le(e,24)) in
-    let _j3a = write_all(1, lb + (_j2b & 0), lit_j_rfn(lb + (_j2b & 0))) in
+    let _j3a = gsd18_write_all(1, lb + (_j2b & 0), lit_j_rfn(lb + (_j2b & 0))) in
     let _j3b = write_json_esc(1, a + (_j3a & 0), bslice_get_u64_le(e,32), bslice_get_u64_le(e,40)) in
-    let _j4a = write_all(1, lb + (_j3b & 0), lit_j_file(lb + (_j3b & 0))) in
+    let _j4a = gsd18_write_all(1, lb + (_j3b & 0), lit_j_file(lb + (_j3b & 0))) in
     let _j4b = write_json_esc(1, a + (_j4a & 0), bslice_get_u64_le(e,48), bslice_get_u64_le(e,56)) in
-    let _j5 = write_all(1, lb + (_j4b & 0), lit_j_rb(lb + (_j4b & 0))) in
+    let _j5 = gsd18_write_all(1, lb + (_j4b & 0), lit_j_rb(lb + (_j4b & 0))) in
     _j5 & 0
   ) : (
-    let _t0a = write_all(1, lb, lit_hint_pfx(lb)) in
-    let _t0b = write_all(1, fnm + (_t0a & 0), fn_len) in
-    let _t1a = write_all(1, lb + (_t0b & 0), lit_csha(lb + (_t0b & 0))) in
-    let _t1b = write_all(1, sha + (_t1a & 0), 16) in
-    let _t2a = write_all(1, lb + (_t1b & 0), lit_reuse(lb + (_t1b & 0))) in
-    let _t2b = write_all(1, bslice_get_u64_le(e,16) + (_t2a & 0), bslice_get_u64_le(e,24)) in
-    let _t3a = write_all(1, lb + (_t2b & 0), lit_colon(lb + (_t2b & 0))) in
-    let _t3b = write_all(1, bslice_get_u64_le(e,32) + (_t3a & 0), bslice_get_u64_le(e,40)) in
-    let _t4a = write_all(1, lb + (_t3b & 0), lit_file_eq(lb + (_t3b & 0))) in
-    let _t4b = write_all(1, bslice_get_u64_le(e,48) + (_t4a & 0), bslice_get_u64_le(e,56)) in
-    let _t5 = write_all(1, lb + (_t4b & 0), lit_nl(lb + (_t4b & 0))) in
+    let _t0a = gsd18_write_all(1, lb, lit_hint_pfx(lb)) in
+    let _t0b = gsd18_write_all(1, fnm + (_t0a & 0), fn_len) in
+    let _t1a = gsd18_write_all(1, lb + (_t0b & 0), lit_csha(lb + (_t0b & 0))) in
+    let _t1b = gsd18_write_all(1, sha + (_t1a & 0), 16) in
+    let _t2a = gsd18_write_all(1, lb + (_t1b & 0), lit_reuse(lb + (_t1b & 0))) in
+    let _t2b = gsd18_write_all(1, bslice_get_u64_le(e,16) + (_t2a & 0), bslice_get_u64_le(e,24)) in
+    let _t3a = gsd18_write_all(1, lb + (_t2b & 0), lit_colon(lb + (_t2b & 0))) in
+    let _t3b = gsd18_write_all(1, bslice_get_u64_le(e,32) + (_t3a & 0), bslice_get_u64_le(e,40)) in
+    let _t4a = gsd18_write_all(1, lb + (_t3b & 0), lit_file_eq(lb + (_t3b & 0))) in
+    let _t4b = gsd18_write_all(1, bslice_get_u64_le(e,48) + (_t4a & 0), bslice_get_u64_le(e,56)) in
+    let _t5 = gsd18_write_all(1, lb + (_t4b & 0), lit_nl(lb + (_t4b & 0))) in
     _t5 & 0
   ) in
   let _hi = cinc(a, 32) in
@@ -912,7 +912,7 @@ fn proc_stmt(a:int, stmt:int, slen:int, json_mode:int) -> int =
 effect(write, mmap)
 fn proc_loop_step(st:int, i:int, a:int, fl:int, flen:int, json_mode:int) -> int =
   st >= flen ? st :
-  let sc = find_byte(fl + st, flen - st, 59) in
+  let sc = gsd18_find_byte(fl + st, flen - st, 59) in
   let se = sc >= 0 ? (st + sc) : flen in
   let s0 = st + trim_l(fl + st, se - st) in
   let sn = trim_r(fl + s0, se - s0) in
@@ -1076,18 +1076,18 @@ fn alpha_param_step(st:int, i:int, a:int, lp1:int, plen:int, out:int, cap:int) -
   let seg_e = trim_r(seg_p, se_l) in
   let npos = (p0 + se_l < plen && buf_byte(lp1, p0 + se_l) == 44) ? (p0 + se_l + 1) : (p0 + se_l) in
   seg_e <= 0 ? ((npos << 32) | olen) :
-  let col = find_byte(seg_p, seg_e, 58) in
+  let col = gsd18_find_byte(seg_p, seg_e, 58) in
   let nend = trim_r(seg_p, col >= 0 ? col : seg_e) in
   let np = cget(a, 136) in
   let o1 = (np > 0 && olen + 1 < cap) ? (let _c = buf_set_byte(out, olen, 44) in olen + 1 + (_c & 0)) : olen in
-  let o2 = (np < max_alpha_p() && nend > 0 && is_ident_start(buf_byte(seg_p, 0)) != 0) ? (
+  let o2 = (np < max_alpha_p() && nend > 0 && gsd18_is_ident_start(buf_byte(seg_p, 0)) != 0) ? (
     let nl = nend < 63 ? nend : 63 in
     let pe = a + a_alpha_pn() + np * 72 in
     let _pl = bslice_put_u64_le(pe, 0, nl) in
     let _pc = memcpy_b(pe + 8 + (_pl & 0), seg_p, nl) in
     let _pz = buf_set_byte(pe + 8 + (_pc & 0), nl, 0) in
     let ot = append_ptok(out + (_pz & 0), o1, cap, np) in
-    let _np = cset(a + (_pz & 0), 136, np + 1) in
+    let _np = gsd18_cset(a + (_pz & 0), 136, np + 1) in
     let ot2 = col >= 0 ? (ot + copy_nospace(seg_p + col, seg_e - col, out + ot + (_np & 0), cap - ot - 2)) : (ot + (_np & 0)) in
     ot2
   ) : (
@@ -1130,7 +1130,7 @@ fn alpha_body_step(st:int, i:int, a:int, bp:int, blen:int, out:int, cap:int) -> 
     let nolen = sr & 16777215 in
     (c << 48) | (npos << 24) | (nolen + (_q0 & 0))
   ) :
-  is_ident_start(c) != 0 ? (
+  gsd18_is_ident_start(c) != 0 ? (
     let idl = iterate(ident_len_step, (blen - pos) < 128 ? (blen - pos) : 128, 0, bp + pos) & 4294967295 in
     let np = cget(a, 136) in
     let m = (pns != 46 && np > 0) ? iterate(alpha_match_param_step, np, 0 - 1, a, bp + pos, idl) : (0 - 1) in
@@ -1145,7 +1145,7 @@ fn alpha_body_step(st:int, i:int, a:int, bp:int, blen:int, out:int, cap:int) -> 
 
 effect(mmap)
 fn build_alpha_sig(a:int, rest:int, lp:int, rp:int, ar:int, eq:int, b0:int, blen:int, out:int, cap:int) -> int =
-  let _zn = cset(a, 136, 0) in
+  let _zn = gsd18_cset(a, 136, 0) in
   let _o0 = buf_set_byte(out + (_zn & 0), 0, 40) in
   let pr = iterate(alpha_param_step, 64, 1, a, rest + lp + 1, rp - lp - 1, out + (_o0 & 0), cap) in
   let o1 = pr & 16777215 in
@@ -1190,7 +1190,7 @@ fn alpha_record(a:int, sha:int, path:int, plen:int, fnm:int, fnlen:int) -> int =
   let rl = pcap + 1 + fcap in
   let _z = buf_set_byte(ref, rl, 0) in
   let _l = bslice_put_u64_le(e, 16, rl) in
-  cset(a, 16, n + 1) + ((_h + _d + _p + _c + _f + _z + _l) & 0);
+  gsd18_cset(a, 16, n + 1) + ((_h + _d + _p + _c + _f + _z + _l) & 0);
 
 effect(write, mmap)
 fn alpha_stmt(a:int, stmt:int, slen:int, path:int, plen:int, qsc:int) -> int =
@@ -1200,9 +1200,9 @@ fn alpha_stmt(a:int, stmt:int, slen:int, path:int, plen:int, qsc:int) -> int =
   let fnp = find_sub3(stmt, slen, 102, 110, 32) in
   fnp < 0 ? 0 :
   let rest = stmt + fnp + 3 in let rlen = slen - fnp - 3 in
-  let lp = find_byte(rest, rlen, 40) in
+  let lp = gsd18_find_byte(rest, rlen, 40) in
   lp < 0 ? 0 :
-  let rp_rel = find_byte(rest + lp + 1, rlen - lp - 1, 41) in
+  let rp_rel = gsd18_find_byte(rest + lp + 1, rlen - lp - 1, 41) in
   rp_rel < 0 ? 0 :
   let rp = lp + 1 + rp_rel in
   let ar_rel = find_sub2(rest + rp + 1, rlen - rp - 1, 45, 62) in
@@ -1235,15 +1235,15 @@ fn alpha_stmt(a:int, stmt:int, slen:int, path:int, plen:int, qsc:int) -> int =
   let pr = cget(a + (_dg & 0), 80) in
   let lb = a + a_scratch() + 8544 in
   let _po = (quiet == 0 && pr < 20) ? (
-    let _w0a = write_all(1, lb, lit_sem_dup(lb)) in
-    let _w0b = write_all(1, sha + (_w0a & 0), 16) in
-    let _w1a = write_all(1, lb + (_w0b & 0), lit_sp_first(lb + (_w0b & 0))) in
-    let _w1b = write_all(1, e + 32 + (_w1a & 0), bslice_get_u64_le(e, 16)) in
-    let _w2a = write_all(1, lb + (_w1b & 0), lit_sp_dup(lb + (_w1b & 0))) in
-    let _w2b = write_all(1, path + (_w2a & 0), plen) in
-    let _w3a = write_all(1, lb + (_w2b & 0), lit_colon(lb + (_w2b & 0))) in
-    let _w3b = write_all(1, fnm + (_w3a & 0), fn_len) in
-    let _w3c = write_all(1, lb + (_w3b & 0), lit_nl(lb + (_w3b & 0))) in
+    let _w0a = gsd18_write_all(1, lb, lit_sem_dup(lb)) in
+    let _w0b = gsd18_write_all(1, sha + (_w0a & 0), 16) in
+    let _w1a = gsd18_write_all(1, lb + (_w0b & 0), lit_sp_first(lb + (_w0b & 0))) in
+    let _w1b = gsd18_write_all(1, e + 32 + (_w1a & 0), bslice_get_u64_le(e, 16)) in
+    let _w2a = gsd18_write_all(1, lb + (_w1b & 0), lit_sp_dup(lb + (_w1b & 0))) in
+    let _w2b = gsd18_write_all(1, path + (_w2a & 0), plen) in
+    let _w3a = gsd18_write_all(1, lb + (_w2b & 0), lit_colon(lb + (_w2b & 0))) in
+    let _w3b = gsd18_write_all(1, fnm + (_w3a & 0), fn_len) in
+    let _w3c = gsd18_write_all(1, lb + (_w3b & 0), lit_nl(lb + (_w3b & 0))) in
     cinc(a + (_w3c & 0), 80)
   ) : 0 in
   _po & 0;
@@ -1251,7 +1251,7 @@ fn alpha_stmt(a:int, stmt:int, slen:int, path:int, plen:int, qsc:int) -> int =
 effect(write, mmap)
 fn alpha_loop_step(st:int, i:int, a:int, fl:int, flen:int) -> int =
   st >= flen ? st :
-  let sc = find_byte(fl + st, flen - st, 59) in
+  let sc = gsd18_find_byte(fl + st, flen - st, 59) in
   let se = sc >= 0 ? (st + sc) : flen in
   let s0 = st + trim_l(fl + st, se - st) in
   let sn = trim_r(fl + s0, se - s0) in
@@ -1270,9 +1270,9 @@ fn alpha_check_file(a:int, path:int, quiet:int, sconst:int, striv:int) -> int =
   let flen = flatten_source(src, sz, fl) in
   let plen = cstrlen(path) in
   let qsc = (quiet & 1) | ((sconst & 1) << 1) | ((striv & 1) << 2) in
-  let _c0 = cset(a, 192, path) in
-  let _c1 = cset(a + (_c0 & 0), 200, plen) in
-  let _c2 = cset(a + (_c1 & 0), 208, qsc) in
+  let _c0 = gsd18_cset(a, 192, path) in
+  let _c1 = gsd18_cset(a + (_c0 & 0), 200, plen) in
+  let _c2 = gsd18_cset(a + (_c1 & 0), 208, qsc) in
   let _r = iterate(alpha_loop_step, 16384, 0, a + (_c2 & 0), fl, flen) in
   _r & 0;
 
@@ -1294,27 +1294,27 @@ fn run_alpha_mode(a:int, nfiles:int, flags:int) -> int =
   let lb = a + a_scratch() + 9200 in
   bad != 0 ? (
     let fp = bslice_get_u64_le(a + a_files(), (bad - 1) * 8) in
-    let _e0 = write_all(2, lb, lit_sem_mtgt(lb)) in
-    let _e1 = write_cstr(2, fp + (_e0 & 0)) in
-    let _e2 = write_all(2, lb + (_e1 & 0), lit_nl(lb + (_e1 & 0))) in
+    let _e0 = gsd18_write_all(2, lb, lit_sem_mtgt(lb)) in
+    let _e1 = gsd18_write_cstr(2, fp + (_e0 & 0)) in
+    let _e2 = gsd18_write_all(2, lb + (_e1 & 0), lit_nl(lb + (_e1 & 0))) in
     2 + (_e2 & 0)
   ) :
   let dc = cget(a, 72) in
   let over = (has_md != 0 && dc > max_d) ? 1 : ((strict != 0 && dc > 0) ? 1 : 0) in
   let fd = over != 0 ? 2 : 1 in
-  let _0a = write_all(fd, lb, over != 0 ? lit_sem_fail(lb) : lit_sem_pass(lb)) in
-  let _0b = write_u64(fd, a + (_0a & 0), nfiles) in
-  let _1a = write_all(fd, lb + (_0b & 0), lit_sp_fns(lb + (_0b & 0))) in
-  let _1b = write_u64(fd, a + (_1a & 0), cget(a, 40)) in
-  let _2a = write_all(fd, lb + (_1b & 0), lit_sp_dgrp(lb + (_1b & 0))) in
-  let _2b = write_u64(fd, a + (_2a & 0), cget(a, 64)) in
-  let _3a = write_all(fd, lb + (_2b & 0), lit_sp_dcnt(lb + (_2b & 0))) in
-  let _3b = write_u64(fd, a + (_3a & 0), dc) in
-  let _4 = has_md != 0 ? (let _4a = write_all(fd, lb + (_3b & 0), lit_sp_mdup(lb + (_3b & 0))) in write_u64(fd, a + (_4a & 0), max_d)) : _3b in
-  let _5 = write_all(fd, lb + (_4 & 0), lit_sp_anorm(lb + (_4 & 0))) in
-  let _6 = (over == 0 && sconst != 0) ? (let _6a = write_all(1, lb + (_5 & 0), lit_sp_cskip(lb + (_5 & 0))) in write_u64(1, a + (_6a & 0), cget(a, 48))) : _5 in
-  let _7 = (over == 0 && striv != 0) ? (let _7a = write_all(1, lb + (_6 & 0), lit_sp_tskip(lb + (_6 & 0))) in write_u64(1, a + (_7a & 0), cget(a, 56))) : _6 in
-  let _8 = write_all(fd, lb + (_7 & 0), lit_sp_zlib(lb + (_7 & 0))) in
+  let _0a = gsd18_write_all(fd, lb, over != 0 ? lit_sem_fail(lb) : lit_sem_pass(lb)) in
+  let _0b = gsd18_write_u64(fd, a + (_0a & 0), nfiles) in
+  let _1a = gsd18_write_all(fd, lb + (_0b & 0), lit_sp_fns(lb + (_0b & 0))) in
+  let _1b = gsd18_write_u64(fd, a + (_1a & 0), cget(a, 40)) in
+  let _2a = gsd18_write_all(fd, lb + (_1b & 0), lit_sp_dgrp(lb + (_1b & 0))) in
+  let _2b = gsd18_write_u64(fd, a + (_2a & 0), cget(a, 64)) in
+  let _3a = gsd18_write_all(fd, lb + (_2b & 0), lit_sp_dcnt(lb + (_2b & 0))) in
+  let _3b = gsd18_write_u64(fd, a + (_3a & 0), dc) in
+  let _4 = has_md != 0 ? (let _4a = gsd18_write_all(fd, lb + (_3b & 0), lit_sp_mdup(lb + (_3b & 0))) in gsd18_write_u64(fd, a + (_4a & 0), max_d)) : _3b in
+  let _5 = gsd18_write_all(fd, lb + (_4 & 0), lit_sp_anorm(lb + (_4 & 0))) in
+  let _6 = (over == 0 && sconst != 0) ? (let _6a = gsd18_write_all(1, lb + (_5 & 0), lit_sp_cskip(lb + (_5 & 0))) in gsd18_write_u64(1, a + (_6a & 0), cget(a, 48))) : _5 in
+  let _7 = (over == 0 && striv != 0) ? (let _7a = gsd18_write_all(1, lb + (_6 & 0), lit_sp_tskip(lb + (_6 & 0))) in gsd18_write_u64(1, a + (_7a & 0), cget(a, 56))) : _6 in
+  let _8 = gsd18_write_all(fd, lb + (_7 & 0), lit_sp_zlib(lb + (_7 & 0))) in
   (over != 0 ? 1 : 0) + (_8 & 0);
 
 // ---- Autofix mode ----
@@ -1341,7 +1341,7 @@ fn extract_pnames_step(st:int, i:int, p:int, plen:int, out:int, cap:int) -> int 
   ) : w in
   (w1 < 0 || w1 + nl >= cap) ? (1 << 60) :
   let _mc = memcpy_b(out + w1, p + p1, nl) in
-  let nextc = find_byte(p + p1 + nl, plen - p1 - nl, 44) in
+  let nextc = gsd18_find_byte(p + p1 + nl, plen - p1 - nl, 44) in
   let npos = nextc >= 0 ? (p1 + nl + nextc) : plen in
   (npos << 24) | (w1 + nl + (_mc & 0));
 
@@ -1372,7 +1372,7 @@ fn has_import_step(st:int, i:int, buf:int, n:int, modp:int, modl:int, lb:int) ->
       (p3 < n && buf_byte(buf, p3) == 59) ? 1 : 0
     ) : 0
   ) : 0 in
-  let nl = find_byte(buf + pos, n - pos, 10) in
+  let nl = gsd18_find_byte(buf + pos, n - pos, 10) in
   ok != 0 ? (1 << 32) : (nl >= 0 ? (pos + nl + 1) : n);
 
 effect(mmap)
@@ -1400,7 +1400,7 @@ fn write_file_atomic_af(a:int, path:int, data:int, len:int) -> int =
   let _u0 = fx_unlink(tmp + ((_c0 + _c1 + _z0) & 0)) in
   let fd = fx_open_wf(tmp + (_u0 & 0)) in
   fd < 0 ? (0 - 1) :
-  let w = write_all(fd, data, len) in
+  let w = gsd18_write_all(fd, data, len) in
   let _fs = w >= 0 ? fx_fsync(fd) : 0 in
   let _cl = fx_close(fd) in
   w < 0 ? (let _u1 = fx_unlink(tmp + ((_fs + _cl) & 0)) in (0 - 1) + (_u1 & 0)) :
@@ -1433,10 +1433,10 @@ fn af_handle_fn(a:int, src:int, n:int, fn_start:int, stmt_end:int, path:int, dry
   let flen2 = (flen > 0 && buf_byte(fl, flen - 1) == 59) ? trim_r(fl, flen - 1) : flen in
   let lb = a + a_scratch() + 9500 in
   (flen2 < 6 || memeq_b(fl, lb, lit_fn_pfx(lb)) == 0) ? 0 :
-  let lp_r = find_byte(fl + 3, flen2 - 3, 40) in
+  let lp_r = gsd18_find_byte(fl + 3, flen2 - 3, 40) in
   lp_r < 0 ? 0 :
   let lp = 3 + lp_r in
-  let rp_r = find_byte(fl + lp + 1, flen2 - lp - 1, 41) in
+  let rp_r = gsd18_find_byte(fl + lp + 1, flen2 - lp - 1, 41) in
   rp_r < 0 ? 0 :
   let rp = lp + 1 + rp_r in
   let ar_r = find_sub2(fl + rp + 1, flen2 - rp - 1, 45, 62) in
@@ -1510,21 +1510,21 @@ fn af_handle_fn(a:int, src:int, n:int, fn_start:int, stmt_end:int, path:int, dry
              (nadd == 0 || iterate(mod_exists_step, nadd, 0, a, modp, modl) == 0) &&
              nadd < max_af_mods()) ? (
     let mp = a + a_af_mods() + nadd * 16 in
-    bslice_put_u64_le(mp, 0, modp) + bslice_put_u64_le(mp, 8, modl) + cset(a, 128, nadd + 1)
+    bslice_put_u64_le(mp, 0, modp) + bslice_put_u64_le(mp, 8, modl) + gsd18_cset(a, 128, nadd + 1)
   ) : 0 in
-  let _w0 = write_all(1, lb, dry_run != 0 ? lit_af_plan(lb) : lit_af_appl(lb)) + write_all(1, ed + 40, fc) in
-  let _w1 = write_all(1, lb, lit_csha(lb)) + write_all(1, sha, 16) in
-  let _w2 = write_all(1, lb, lit_sp_imp_eq(lb)) + write_all(1, modp, modl) in
-  let _w3 = write_all(1, lb, lit_reuse(lb)) + write_all(1, hfn_p, hfn_l) in
-  let _w4 = write_all(1, lb, lit_file_eq(lb)) + write_cstr(1, path) + write_all(1, lb, lit_nl(lb)) in
-  cset(a, 120, ned + 1) + ((_ac + _s0 + _s1 + _s2 + _bc + _sh + _e0 + _e1 + _fl + _im + _w0 + _w1 + _w2 + _w3 + _w4) & 0);
+  let _w0 = gsd18_write_all(1, lb, dry_run != 0 ? lit_af_plan(lb) : lit_af_appl(lb)) + gsd18_write_all(1, ed + 40, fc) in
+  let _w1 = gsd18_write_all(1, lb, lit_csha(lb)) + gsd18_write_all(1, sha, 16) in
+  let _w2 = gsd18_write_all(1, lb, lit_sp_imp_eq(lb)) + gsd18_write_all(1, modp, modl) in
+  let _w3 = gsd18_write_all(1, lb, lit_reuse(lb)) + gsd18_write_all(1, hfn_p, hfn_l) in
+  let _w4 = gsd18_write_all(1, lb, lit_file_eq(lb)) + gsd18_write_cstr(1, path) + gsd18_write_all(1, lb, lit_nl(lb)) in
+  gsd18_cset(a, 120, ned + 1) + ((_ac + _s0 + _s1 + _s2 + _bc + _sh + _e0 + _e1 + _fl + _im + _w0 + _w1 + _w2 + _w3 + _w4) & 0);
 
 effect(write, mmap)
 fn af_scan_step(st:int, i:int, a:int, src:int, n:int, path:int, dry_run:int, sconst:int) -> int =
   st >= n ? st :
   let c = buf_byte(src, st) in
   (c == 47 && st + 1 < n && buf_byte(src, st + 1) == 47) ? (
-    let nl = find_byte(src + st, n - st, 10) in
+    let nl = gsd18_find_byte(src + st, n - st, 10) in
     nl >= 0 ? (st + nl) : n
   ) :
   (c == 32 || c == 9 || c == 13 || c == 10) ? (st + 1) :
@@ -1536,7 +1536,7 @@ fn af_scan_step(st:int, i:int, a:int, src:int, n:int, path:int, dry_run:int, sco
     let _h = af_handle_fn(a, src, n, st, se, path, dry_run, sconst) in
     (se + 1) + (_h & 0)
   ) : (
-    let nl = find_byte(src + st, n - st, 10) in
+    let nl = gsd18_find_byte(src + st, n - st, 10) in
     nl >= 0 ? (st + nl + 1) : n
   );
 
@@ -1565,7 +1565,7 @@ fn autofix_file(a:int, path:int, dry_run:int, sconst:int) -> int =
   let src = a + a_src_buf() in
   let n = read_entire_file(path, src, max_src()) in
   n < 0 ? (0 - 1) :
-  let _z = cset(a, 120, 0) + cset(a, 128, 0) in
+  let _z = gsd18_cset(a, 120, 0) + gsd18_cset(a, 128, 0) in
   let _sc = iterate(af_scan_step, 16384, 0, a + (_z & 0), src, n, path, dry_run, sconst) in
   let ned = cget(a + (_sc & 0), 120) in let nadd = cget(a + (_sc & 0), 128) in
   ned == 0 ? ((_z + _sc) & 0) :
@@ -1583,7 +1583,7 @@ fn autofix_file(a:int, path:int, dry_run:int, sconst:int) -> int =
 
 // ---- CLI arg parsing & main ----
 effect(mmap)
-fn parse_u64_step(st:int, i:int, p:int) -> int =
+fn gsd18_parse_u64_step(st:int, i:int, p:int) -> int =
   (st >> 60) != 0 ? st :
   let c = buf_byte(p, i) in
   c == 0 ? st :
@@ -1594,11 +1594,11 @@ effect(mmap)
 fn parse_u64_arg(p:int) -> int =
   let n = cstrlen(p) in
   n == 0 ? (0 - 1) :
-  let r = iterate(parse_u64_step, n, 0, p) in
+  let r = iterate(gsd18_parse_u64_step, n, 0, p) in
   ((r >> 60) & 1) != 0 ? (0 - 1) : r;
 
 effect(mmap)
-fn parse_args_step(st:int, i:int, a:int, argc:int, lb:int) -> int =
+fn gsd18_parse_args_step(st:int, i:int, a:int, argc:int, lb:int) -> int =
   let idx = (st >> 32) & 4294967295 in
   let fl = st & 4294967295 in
   (cget(a, 176) != 0 || idx >= argc) ? st :
@@ -1613,19 +1613,19 @@ fn parse_args_step(st:int, i:int, a:int, argc:int, lb:int) -> int =
   eq_skip_trivial(p) != 0 ? (((idx + 1) << 32) | (fl | 128)) :
   eq_quiet(p) != 0 ? (((idx + 1) << 32) | (fl | 256)) :
   eq_max_dups(p) != 0 ? (
-    idx + 1 >= argc ? (let _e = cset(a, 176, 2) in st + (_e & 0)) :
+    idx + 1 >= argc ? (let _e = gsd18_cset(a, 176, 2) in st + (_e & 0)) :
     let v = parse_u64_arg(cli_argv_ptr(idx + 1)) in
-    v < 0 ? (let _e = cset(a, 176, 2) in st + (_e & 0)) :
-    (let _v = cset(a, 152, v) in (((idx + 2) << 32) | (fl | 512)) + (_v & 0))
+    v < 0 ? (let _e = gsd18_cset(a, 176, 2) in st + (_e & 0)) :
+    (let _v = gsd18_cset(a, 152, v) in (((idx + 2) << 32) | (fl | 512)) + (_v & 0))
   ) :
   eq_index(p) != 0 ? (
-    idx + 1 >= argc ? (let _e = cset(a, 176, 3) in st + (_e & 0)) :
-    (let _ip = cset(a, 144, cli_argv_ptr(idx + 1)) in (((idx + 2) << 32) | fl) + (_ip & 0))
+    idx + 1 >= argc ? (let _e = gsd18_cset(a, 176, 3) in st + (_e & 0)) :
+    (let _ip = gsd18_cset(a, 144, cli_argv_ptr(idx + 1)) in (((idx + 2) << 32) | fl) + (_ip & 0))
   ) :
-  (eq_h(p) != 0 || eq_help(p) != 0) ? (let _e = cset(a, 176, 1) in st + (_e & 0)) :
-  buf_byte(p, 0) == 45 ? (let _e = cset(a, 176, 4) + cset(a, 184, p) in st + (_e & 0)) :
+  (eq_h(p) != 0 || eq_help(p) != 0) ? (let _e = gsd18_cset(a, 176, 1) in st + (_e & 0)) :
+  buf_byte(p, 0) == 45 ? (let _e = gsd18_cset(a, 176, 4) + gsd18_cset(a, 184, p) in st + (_e & 0)) :
   (let nf = cget(a, 168) in
-   let _af = nf < max_files() ? (bslice_put_u64_le(a + a_files(), nf * 8, p) + cset(a, 168, nf + 1)) : 0 in
+   let _af = nf < max_files() ? (bslice_put_u64_le(a + a_files(), nf * 8, p) + gsd18_cset(a, 168, nf + 1)) : 0 in
    (((idx + 1) << 32) | fl) + (_af & 0));
 
 effect(openat, read, write, close, mmap)
@@ -1644,70 +1644,70 @@ fn proc_files_step(st:int, i:int, a:int, json_mode:int) -> int =
   process_file(a, bslice_get_u64_le(a + a_files(), i * 8), json_mode) != 0 ? (i + 1) : 0;
 
 effect(openat, read, write, fsync, close, rename, unlinkat, mmap)
-fn run_main(a:int) -> int =
+fn gsd18_run_main(a:int) -> int =
   let lb = a + a_scratch() + 9800 in
   let _di = lit_default_index(lb) in
-  let _z0 = cset(a + (_di & 0), 144, lb) in
-  let _z1 = cset(a + (_z0 & 0), 168, 0) in
-  let _z2 = cset(a + (_z1 & 0), 176, 0) in
+  let _z0 = gsd18_cset(a + (_di & 0), 144, lb) in
+  let _z1 = gsd18_cset(a + (_z0 & 0), 168, 0) in
+  let _z2 = gsd18_cset(a + (_z1 & 0), 176, 0) in
   let _z3 = sha_init_k(a + (_z2 & 0)) in
   let a0 = a + (_z3 & 0) in
   let argc = cli_argc() in
-  let pr = iterate(parse_args_step, 1024, (1 << 32), a0, argc, lb) in
+  let pr = iterate(gsd18_parse_args_step, 1024, (1 << 32), a0, argc, lb) in
   let flags = pr & 4294967295 in
   let ap = a + (pr & 0) in
   let err = cget(ap, 176) in
   let mb = ap + a_scratch() + 10000 in
-  err == 1 ? (write_all(1, mb, lit_usage(mb)) & 0) :
-  err == 2 ? (let _w = write_all(2, mb, lit_err_bad_max_dups(mb)) in 2 + (_w & 0)) :
-  err == 3 ? (let _w = write_all(2, mb, lit_err_missing_index_arg(mb)) in 2 + (_w & 0)) :
-  err == 4 ? (let _w0 = write_all(2, mb, lit_err_unknown_flag(mb)) in let _w1 = write_cstr(2, cget(ap, 184) + (_w0 & 0)) in let _w2 = write_all(2, mb + (_w1 & 0), lit_nl(mb + (_w1 & 0))) in 2 + (_w2 & 0)) :
+  err == 1 ? (gsd18_write_all(1, mb, lit_usage(mb)) & 0) :
+  err == 2 ? (let _w = gsd18_write_all(2, mb, lit_err_bad_max_dups(mb)) in 2 + (_w & 0)) :
+  err == 3 ? (let _w = gsd18_write_all(2, mb, lit_err_missing_index_arg(mb)) in 2 + (_w & 0)) :
+  err == 4 ? (let _w0 = gsd18_write_all(2, mb, lit_err_unknown_flag(mb)) in let _w1 = gsd18_write_cstr(2, cget(ap, 184) + (_w0 & 0)) in let _w2 = gsd18_write_all(2, mb + (_w1 & 0), lit_nl(mb + (_w1 & 0))) in 2 + (_w2 & 0)) :
   let nfiles = cget(ap, 168) in
-  nfiles == 0 ? (let _w = write_all(2, mb, lit_err_missing_target(mb)) in 2 + (_w & 0)) :
+  nfiles == 0 ? (let _w = gsd18_write_all(2, mb, lit_err_missing_target(mb)) in 2 + (_w & 0)) :
   ((flags >> 5) & 1) != 0 ? run_alpha_mode(ap, nfiles, flags) :
   ((flags >> 2) & 1) != 0 ? (
-    let _h = write_all(1, mb, lit_emit_hdr(mb)) in
+    let _h = gsd18_write_all(1, mb, lit_emit_hdr(mb)) in
     let bad = iterate(emit_files_step, nfiles, 0, ap + (_h & 0)) in
     bad == 0 ? 0 :
-    (let _w0 = write_all(2, mb, lit_err_missing_target_eq(mb)) in let _w1 = write_cstr(2, bslice_get_u64_le(ap + a_files(), (bad - 1) * 8) + (_w0 & 0)) in let _w2 = write_all(2, mb + (_w1 & 0), lit_nl(mb + (_w1 & 0))) in 2 + (_w2 & 0))
+    (let _w0 = gsd18_write_all(2, mb, lit_err_missing_target_eq(mb)) in let _w1 = gsd18_write_cstr(2, bslice_get_u64_le(ap + a_files(), (bad - 1) * 8) + (_w0 & 0)) in let _w2 = gsd18_write_all(2, mb + (_w1 & 0), lit_nl(mb + (_w1 & 0))) in 2 + (_w2 & 0))
   ) :
   let idx_p = cget(ap, 144) in
   ((flags >> 3) & 1) != 0 ? (
     load_index(ap, idx_p) != 0 ? (
-      let _w0 = write_all(2, mb, lit_err_af_missing_index(mb)) in let _w1 = write_cstr(2, idx_p + (_w0 & 0)) in let _w2 = write_all(2, mb + (_w1 & 0), lit_nl(mb + (_w1 & 0))) in 2 + (_w2 & 0)
+      let _w0 = gsd18_write_all(2, mb, lit_err_af_missing_index(mb)) in let _w1 = gsd18_write_cstr(2, idx_p + (_w0 & 0)) in let _w2 = gsd18_write_all(2, mb + (_w1 & 0), lit_nl(mb + (_w1 & 0))) in 2 + (_w2 & 0)
     ) :
     let dry = (flags >> 4) & 1 in
     let sconst = (flags >> 6) & 1 in
     let bad = iterate(af_files_step, nfiles, 0, ap, dry, sconst) in
     bad != 0 ? (
-      let _w0 = write_all(2, mb, lit_err_af_target(mb)) in let _w1 = write_cstr(2, bslice_get_u64_le(ap + a_files(), (bad - 1) * 8) + (_w0 & 0)) in let _w2 = write_all(2, mb + (_w1 & 0), lit_nl(mb + (_w1 & 0))) in 2 + (_w2 & 0)
+      let _w0 = gsd18_write_all(2, mb, lit_err_af_target(mb)) in let _w1 = gsd18_write_cstr(2, bslice_get_u64_le(ap + a_files(), (bad - 1) * 8) + (_w0 & 0)) in let _w2 = gsd18_write_all(2, mb + (_w1 & 0), lit_nl(mb + (_w1 & 0))) in 2 + (_w2 & 0)
     ) :
-    let _w0a = write_all(1, mb, lit_af_pass(mb)) in
-    let _w0b = write_u64(1, ap + (_w0a & 0), nfiles) in
-    let _w1a = write_all(1, mb + (_w0b & 0), lit_sp_checked(mb + (_w0b & 0))) in
-    let _w1b = write_u64(1, ap + (_w1a & 0), cget(ap, 88)) in
-    let _w2a = write_all(1, mb + (_w1b & 0), lit_sp_fixed(mb + (_w1b & 0))) in
-    let _w2b = write_u64(1, ap + (_w2a & 0), cget(ap, 96)) in
-    let _w3a = write_all(1, mb + (_w2b & 0), lit_sp_imp(mb + (_w2b & 0))) in
-    let _w3b = write_u64(1, ap + (_w3a & 0), cget(ap, 104)) in
-    let _w4a = write_all(1, mb + (_w3b & 0), lit_sp_dry(mb + (_w3b & 0))) in
-    let _w4b = write_u64(1, ap + (_w4a & 0), dry) in
-    let _w5 = sconst != 0 ? (let _w5a = write_all(1, mb + (_w4b & 0), lit_sp_cskip(mb + (_w4b & 0))) in write_u64(1, ap + (_w5a & 0), cget(ap, 112))) : _w4b in
-    let _w6 = write_all(1, mb + (_w5 & 0), lit_sp_zlib(mb + (_w5 & 0))) in
+    let _w0a = gsd18_write_all(1, mb, lit_af_pass(mb)) in
+    let _w0b = gsd18_write_u64(1, ap + (_w0a & 0), nfiles) in
+    let _w1a = gsd18_write_all(1, mb + (_w0b & 0), lit_sp_checked(mb + (_w0b & 0))) in
+    let _w1b = gsd18_write_u64(1, ap + (_w1a & 0), cget(ap, 88)) in
+    let _w2a = gsd18_write_all(1, mb + (_w1b & 0), lit_sp_fixed(mb + (_w1b & 0))) in
+    let _w2b = gsd18_write_u64(1, ap + (_w2a & 0), cget(ap, 96)) in
+    let _w3a = gsd18_write_all(1, mb + (_w2b & 0), lit_sp_imp(mb + (_w2b & 0))) in
+    let _w3b = gsd18_write_u64(1, ap + (_w3a & 0), cget(ap, 104)) in
+    let _w4a = gsd18_write_all(1, mb + (_w3b & 0), lit_sp_dry(mb + (_w3b & 0))) in
+    let _w4b = gsd18_write_u64(1, ap + (_w4a & 0), dry) in
+    let _w5 = sconst != 0 ? (let _w5a = gsd18_write_all(1, mb + (_w4b & 0), lit_sp_cskip(mb + (_w4b & 0))) in gsd18_write_u64(1, ap + (_w5a & 0), cget(ap, 112))) : _w4b in
+    let _w6 = gsd18_write_all(1, mb + (_w5 & 0), lit_sp_zlib(mb + (_w5 & 0))) in
     _w6 & 0
   ) :
   load_index(ap, idx_p) != 0 ? (
-    let _w0 = write_all(2, mb, lit_err_missing_index_eq(mb)) in let _w1 = write_cstr(2, idx_p + (_w0 & 0)) in let _w2 = write_all(2, mb + (_w1 & 0), lit_nl(mb + (_w1 & 0))) in 2 + (_w2 & 0)
+    let _w0 = gsd18_write_all(2, mb, lit_err_missing_index_eq(mb)) in let _w1 = gsd18_write_cstr(2, idx_p + (_w0 & 0)) in let _w2 = gsd18_write_all(2, mb + (_w1 & 0), lit_nl(mb + (_w1 & 0))) in 2 + (_w2 & 0)
   ) :
   let jm = (flags >> 1) & 1 in
   let strict = flags & 1 in
-  let _jo = jm != 0 ? write_all(1, mb, lit_j_open(mb)) : 0 in
+  let _jo = jm != 0 ? gsd18_write_all(1, mb, lit_j_open(mb)) : 0 in
   let bad = iterate(proc_files_step, nfiles, 0, ap + (_jo & 0), jm) in
   bad != 0 ? (
-    let _ja = jm != 0 ? write_all(1, mb, lit_j_abort(mb)) : 0 in
-    let _w0 = write_all(2, mb + (_ja & 0), lit_err_missing_target_eq(mb + (_ja & 0))) in
-    let _w1 = write_cstr(2, bslice_get_u64_le(ap + a_files(), (bad - 1) * 8) + (_w0 & 0)) in
-    let _w2 = write_all(2, mb + (_w1 & 0), lit_nl(mb + (_w1 & 0))) in
+    let _ja = jm != 0 ? gsd18_write_all(1, mb, lit_j_abort(mb)) : 0 in
+    let _w0 = gsd18_write_all(2, mb + (_ja & 0), lit_err_missing_target_eq(mb + (_ja & 0))) in
+    let _w1 = gsd18_write_cstr(2, bslice_get_u64_le(ap + a_files(), (bad - 1) * 8) + (_w0 & 0)) in
+    let _w2 = gsd18_write_all(2, mb + (_w1 & 0), lit_nl(mb + (_w1 & 0))) in
     2 + (_w2 & 0)
   ) :
   let ch = cget(ap, 24) in
@@ -1715,26 +1715,26 @@ fn run_main(a:int) -> int =
   let ec = cget(ap, 0) in
   let failed = (strict != 0 && hi > 0) ? 1 : 0 in
   jm != 0 ? (
-    let _j0a = write_all(1, mb, failed != 0 ? lit_j_close_fail(mb) : lit_j_close_pass(mb)) in
-    let _j0b = write_u64(1, ap + (_j0a & 0), ch) in
-    let _j1a = write_all(1, mb + (_j0b & 0), lit_j_hcnt(mb + (_j0b & 0))) in
-    let _j1b = write_u64(1, ap + (_j1a & 0), hi) in
-    let _j2a = write_all(1, mb + (_j1b & 0), lit_j_ient(mb + (_j1b & 0))) in
-    let _j2b = write_u64(1, ap + (_j2a & 0), ec) in
-    let _j3 = write_all(1, mb + (_j2b & 0), lit_j_end(mb + (_j2b & 0))) in
+    let _j0a = gsd18_write_all(1, mb, failed != 0 ? lit_j_close_fail(mb) : lit_j_close_pass(mb)) in
+    let _j0b = gsd18_write_u64(1, ap + (_j0a & 0), ch) in
+    let _j1a = gsd18_write_all(1, mb + (_j0b & 0), lit_j_hcnt(mb + (_j0b & 0))) in
+    let _j1b = gsd18_write_u64(1, ap + (_j1a & 0), hi) in
+    let _j2a = gsd18_write_all(1, mb + (_j1b & 0), lit_j_ient(mb + (_j1b & 0))) in
+    let _j2b = gsd18_write_u64(1, ap + (_j2a & 0), ec) in
+    let _j3 = gsd18_write_all(1, mb + (_j2b & 0), lit_j_end(mb + (_j2b & 0))) in
     failed + (_j3 & 0)
   ) :
   let fd = failed != 0 ? 2 : 1 in
-  let _p0a = write_all(fd, mb, failed != 0 ? lit_fail_dup(mb) : lit_pass_chk(mb)) in
-  let _p0b = write_u64(fd, ap + (_p0a & 0), ch) in
-  let _p1a = write_all(fd, mb + (_p0b & 0), lit_sp_hints(mb + (_p0b & 0))) in
-  let _p1b = write_u64(fd, ap + (_p1a & 0), hi) in
-  let _p2a = write_all(fd, mb + (_p1b & 0), lit_sp_ient(mb + (_p1b & 0))) in
-  let _p2b = write_u64(fd, ap + (_p2a & 0), ec) in
-  let _p3 = write_all(fd, mb + (_p2b & 0), lit_sp_zlib(mb + (_p2b & 0))) in
+  let _p0a = gsd18_write_all(fd, mb, failed != 0 ? lit_fail_dup(mb) : lit_pass_chk(mb)) in
+  let _p0b = gsd18_write_u64(fd, ap + (_p0a & 0), ch) in
+  let _p1a = gsd18_write_all(fd, mb + (_p0b & 0), lit_sp_hints(mb + (_p0b & 0))) in
+  let _p1b = gsd18_write_u64(fd, ap + (_p1a & 0), hi) in
+  let _p2a = gsd18_write_all(fd, mb + (_p1b & 0), lit_sp_ient(mb + (_p1b & 0))) in
+  let _p2b = gsd18_write_u64(fd, ap + (_p2a & 0), ec) in
+  let _p3 = gsd18_write_all(fd, mb + (_p2b & 0), lit_sp_zlib(mb + (_p2b & 0))) in
   failed + (_p3 & 0);
 
 effect(openat, read, write, fsync, close, rename, unlinkat, mmap, exit_group)
 fn main(argc_in:int) -> int =
   let a = sys_mmap_rw(16777216) in
-  a <= 0 ? sys_exit(2) : sys_exit(run_main(a));
+  a <= 0 ? sys_exit(2) : sys_exit(gsd18_run_main(a));
