@@ -23,6 +23,7 @@
 //   12 = malformed TLSInnerPlaintext / decrypted HTTP not 200
 //   13 = TLS 1.3 Finished HMAC mismatch / missing Certificate or Finished
 //   14 = Certificate / SPKI SHA-256 pin mismatch
+//   15 = malformed TLS 1.3 KeyUpdate record
 //
 // Arena layout (sys_mmap_rw(65536)):
 //   0..127      : scalars (port, parse_st, fd, rx totals, cs, rec_off, rec_len, seq)
@@ -682,6 +683,18 @@ fn tls13_derive_hs_keys(b:int, ch_body_off:int, ch_body_len:int, sh_body_off:int
   let b23 = wr8(wr8(b22, 1408, 105), 1409, 118) in
   hkdf_expand_label(b23, 2048, 1408, 2, 1344, 0, 2112, 12);
 
+// RFC 8446 §7.2 traffic secret ratcheting: secret' = HKDF-Expand-Label(secret, "traffic upd", "", 32)
+effect(mmap)
+fn tls13_ratchet_secret(b:int, sec_off:int, key_off:int, iv_off:int) -> int =
+  // "traffic upd" (11B): 116 114 97 102 102 105 99 32 117 112 100
+  let b0 = wr8(wr8(wr8(wr8(wr8(wr8(b, 1408, 116), 1409, 114), 1410, 97), 1411, 102), 1412, 102), 1413, 105) in
+  let b1 = wr8(wr8(wr8(wr8(wr8(b0, 1414, 99), 1415, 32), 1416, 117), 1417, 112), 1418, 100) in
+  let b2 = hkdf_expand_label(b1, sec_off, 1408, 11, 1344, 0, sec_off, 32) in
+  let b3 = wr8(wr8(wr8(b2, 1408, 107), 1409, 101), 1410, 121) in
+  let b4 = hkdf_expand_label(b3, sec_off, 1408, 3, 1344, 0, key_off, 32) in
+  let b5 = wr8(wr8(b4, 1408, 105), 1409, 118) in
+  hkdf_expand_label(b5, sec_off, 1408, 2, 1344, 0, iv_off, 12);
+
 // ---- Constant-Time Composite-Field AES-256 + GHASH (AES-256-GCM, 0x1302) ----
 // Exact algebraic GF(16)[T] S-box from src/selfhost/aes-gcm.gs (zero secret lookup tables).
 fn aes_xtime(x:int) -> int =
@@ -1163,6 +1176,57 @@ fn recv_tls_http_step(b:int, step_i:int) -> int =
     )
   );
 
+effect(net_tcp, read, write, close, mmap)
+fn recv_and_check_http200(b:int) -> int =
+  let b1 = iterate(recv_tls_http_step, 32, wr64(wr64(b, 40, 0), 48, 0)) in
+  let rtot = rd64(b1, 40) in
+  let ro = 24576 in
+  rtot < 22 ? 9 : (
+    let rtype = rd8(b1, ro) in
+    rtype == 21 ? 8 : (
+      rtype != 23 ? 9 : (
+        let rlen = rd16be(b1, ro + 3) in
+        (rlen < 17 || 5 + rlen > rtot) ? 9 : (
+          let rct_len = rlen - 16 in
+          let sseq = rd64(b1, 2304) in
+          let b2 = make_tls13_nonce(wr64(b1, 2304, sseq + 1), sseq) in
+          let rok = aes256_gcm_open(b2, 1280, 1328, ro, ro + 5, rct_len, 32768) in
+          rok != 1 ? 11 : (
+            rd8(b2, 32768 + rct_len - 1) != 23 ? 12 : (
+              is_http_200_at(b2, 32768, rct_len - 1) == 1 ? 0 : 12
+            )
+          )
+        )
+      )
+    )
+  );
+
+// Handle KeyUpdate (type=24, len=1, req in {0,1}) + bidirectional ratchet + Record 4 decrypt
+effect(net_tcp, read, write, close, mmap)
+fn handle_key_update(b:int, rct_len:int) -> int =
+  rct_len < 6 ? 15 : (
+    (rd8(b, 32768) != 24 || rd8(b, 32769) != 0 || rd8(b, 32770) != 0 || rd8(b, 32771) != 1) ? 15 : (
+      let req = rd8(b, 32772) in
+      (req != 0 && req != 1) ? 15 : (
+        // Ratchet server traffic secret & reset server seq=0
+        let b1 = wr64(tls13_ratchet_secret(b, 1248, 1280, 1312), 2304, 0) in
+        req == 0 ? recv_and_check_http200(b1) : (
+          // Respond with KeyUpdate(update_not_requested=0) encrypted under current c_key/c_iv/c_seq, then ratchet client
+          let b2 = wr8(wr8(wr8(wr8(wr8(wr8(b1, 16512, 24), 16513, 0), 16514, 0), 16515, 1), 16516, 0), 16517, 22) in
+          let cseq = rd64(b2, 2312) in
+          let b3 = make_tls13_nonce_from(wr64(b2, 2312, cseq + 1), 2112, cseq) in
+          let b4 = aes256_gcm_seal(b3, 2080, 1328, 16512, 6, 16384) in
+          let fd = rd64(b4, 16) in
+          let sw = sys_write(fd, b4 + 16384, 27) in
+          sw != 27 ? 7 : (
+            let b5 = wr64(tls13_ratchet_secret(b4, 2048, 2080, 2112), 2312, 0) in
+            recv_and_check_http200(b5)
+          )
+        )
+      )
+    )
+  );
+
 // Verify Certificate/SPKI pin (optional argv[2]) + TLS 1.3 Finished HMAC, send encrypted GET, verify encrypted HTTP 200
 effect(net_tcp, read, write, close, mmap)
 fn process_tls_response(b:int, total:int) -> int =
@@ -1227,7 +1291,8 @@ fn process_tls_response(b:int, total:int) -> int =
                                             let fd = rd64(b12, 16) in
                                             let sw = sys_write(fd, b12 + 16384, 76) in
                                             sw != 76 ? 7 : (
-                                              let b13 = iterate(recv_tls_http_step, 32, wr64(wr64(b12, 40, 0), 48, 0)) in
+                                              let b12s = wr64(wr64(b12, 2304, 2), 2312, 1) in
+                                              let b13 = iterate(recv_tls_http_step, 32, wr64(wr64(b12s, 40, 0), 48, 0)) in
                                               let rtot = rd64(b13, 40) in
                                               let ro = 24576 in
                                               rtot < 22 ? 9 : (
@@ -1240,8 +1305,11 @@ fn process_tls_response(b:int, total:int) -> int =
                                                       let b14 = make_tls13_nonce(b13, 1) in
                                                       let rok = aes256_gcm_open(b14, 1280, 1328, ro, ro + 5, rct_len, 32768) in
                                                       rok != 1 ? 11 : (
-                                                        rd8(b14, 32768 + rct_len - 1) != 23 ? 12 : (
-                                                          is_http_200_at(b14, 32768, rct_len - 1) == 1 ? 0 : 12
+                                                        let ict3 = rd8(b14, 32768 + rct_len - 1) in
+                                                        ict3 == 22 ? handle_key_update(b14, rct_len) : (
+                                                          ict3 != 23 ? 12 : (
+                                                            is_http_200_at(b14, 32768, rct_len - 1) == 1 ? 0 : 12
+                                                          )
                                                         )
                                                       )
                                                     )
