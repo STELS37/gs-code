@@ -101,6 +101,11 @@ jobs:
           mkdir -p .gs-cache/cas
           ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_pool_wal_compact_e2e.gs .gs-cache/cas/compute_pool_wal_compact_e2e.elf --cli --regions 0 --scalars 0
           env -i PATH="" .gs-cache/cas/compute_pool_wal_compact_e2e.elf
+      - name: Verify Phase 3/4 live CPK1 WAL replication & leader failover
+        run: |
+          mkdir -p .gs-cache/cas
+          ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_pool_cpk1_repl_e2e.gs .gs-cache/cas/compute_pool_cpk1_repl_e2e.elf --no-isolate --cli --regions 0 --scalars 0
+          env -i PATH="" .gs-cache/cas/compute_pool_cpk1_repl_e2e.elf
       - name: Guard S3/S4 regression contract (op 395..404, k==148, <1MiB)
         run: |
           if grep -qE 'rl_|rs_regloop_pass' src/selfhost/record-emitter.gs; then echo "S3S4_GUARD_FAIL rl_*/rs_regloop_pass forbidden in record-emitter.gs" >&2; exit 1; fi
