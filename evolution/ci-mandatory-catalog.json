@@ -1811,7 +1811,7 @@
       "command": [
         "sh",
         "-c",
-        "mkdir -p .gs-cache/cas && BIN=.gs-cache/cas/gs_schema_gate.elf && { [ -x \"$BIN\" ] || ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_schema_gate.gs \"$BIN\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null; } && env -i PATH=\"\" \"$BIN\" std/manifest.tsv std/SHA256SUMS >/dev/null"
+        "mkdir -p .gs-cache/cas && BIN=.gs-cache/cas/gs_schema_gate.elf && if [ ! -x \"$BIN\" ] || [ tools/gs-canon/gs_schema_gate.gs -nt \"$BIN\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_schema_gate.gs \"$BIN\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$BIN\"; fi && env -i PATH=\"\" \"$BIN\" std/manifest.tsv std/SHA256SUMS >/dev/null && env -i PATH=\"\" \"$BIN\" /dev/null selfhost-pure-gs/runtime/SHA256SUMS >/dev/null"
       ],
       "status": "active"
     },
