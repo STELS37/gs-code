@@ -12,7 +12,7 @@
 //   s[2048..3071] : WAL append-only mmap-like byte buffer
 //   s[3072..3200] : WAL key/value source scratch
 //   s[7936..7943] : Summary (overall_ok, passed, total, last_fail, http_ok, kv_ok, abi_ver, magic)
-//   s[7944..8111] : Per-check PASS(1)/FAIL(0) flags for checks 1..168
+//   s[7944..8131] : Per-check PASS(1)/FAIL(0) flags for checks 1..188
 //   s[5800..6099] : MP-KV5 tombstone compaction & trailer-smuggling scratch
 //   s[5600..5799] : MP-KV4 compacted WAL & chunked-smuggling scratch
 //   s[5200..5263] : MP-KV3 rev9 payload & migration checksum scratch
@@ -1641,6 +1641,165 @@ fn c168(s:ints) -> ints =
   v6_snap_done(kv_snap_unpin(kv_snap_unpin(s, 8), 9), 168, 8, 0, 0);
 
 // ---------------------------------------------------------------------------
+// MP-KV7: HTTP/1.1 Keep-Alive Pipeline, Header Limits & Multi-Shard WAL
+// Scratch: s[6600..7499]
+// ---------------------------------------------------------------------------
+
+fn v7_hdr_fill_step(s:ints, i:int, base:int) -> ints =
+  p4(he_wr(s, base + i * 5 + 4, 10), base + i * 5, 88, 58, 49, 13);
+
+fn v7_h1_err(a:ints, id:int, e_ok:int, e_err:int) -> ints =
+  rec(a, id, (he_rd(a, 1024) == e_ok && he_rd(a, 1025) == e_err) ? 1 : 0);
+
+fn v7_h1_ka(a:ints, id:int, e_ok:int, e_ver:int, e_ka:int) -> ints =
+  rec(a, id, (he_rd(a, 1024) == e_ok && he_rd(a, 1027) == e_ver && he_rd(a, 1034) == e_ka) ? 1 : 0);
+
+// 169: Pipelined 2x HTTP/1.1 keep-alive GET requests back-to-back (2x26B = 52B)
+fn c169_done2(a:ints, end1:int) -> ints =
+  rec(a, 169, (end1 == 6626 && he_rd(a, 1024) == 1 && he_rd(a, 1034) == 1 && he_rd(a, 1037) == 6652) ? 1 : 0);
+fn c169_after1(a:ints) -> ints =
+  let ok1 = he_rd(a, 1024) in
+  let ka1 = he_rd(a, 1034) in
+  let end1 = he_rd(a, 1037) in
+  (ok1 == 1 && ka1 == 1 && end1 == 6626) ? c169_done2(http1_parse(a, end1, 26), end1) : rec(a, 169, 0);
+fn c169(s:ints) -> ints =
+  let s1 = p4(p4(p4(s, 6600, 71, 69, 84, 32), 6604, 47, 32, 72, 84), 6608, 84, 80, 47, 49) in
+  let s2 = p4(p4(p4(s1, 6612, 46, 49, 13, 10), 6616, 72, 111, 115, 116), 6620, 58, 97, 13, 10) in
+  let s3 = he_wr(he_wr(s2, 6624, 13), 6625, 10) in
+  let s4 = p4(p4(p4(s3, 6626, 71, 69, 84, 32), 6630, 47, 32, 72, 84), 6634, 84, 80, 47, 49) in
+  let s5 = p4(p4(p4(s4, 6638, 46, 49, 13, 10), 6642, 72, 111, 115, 116), 6646, 58, 98, 13, 10) in
+  let s6 = he_wr(he_wr(s5, 6650, 13), 6651, 10) in
+  c169_after1(http1_parse(s6, 6600, 52));
+
+// 170: Pipeline termination via Connection: close -> ok=1, ver=1, ka=0
+fn c170(s:ints) -> ints =
+  let s1 = p4(p4(p4(s, 6600, 71, 69, 84, 32), 6604, 47, 32, 72, 84), 6608, 84, 80, 47, 49) in
+  let s2 = p4(p4(p4(s1, 6612, 46, 49, 13, 10), 6616, 67, 111, 110, 110), 6620, 101, 99, 116, 105) in
+  let s3 = p4(p4(p4(s2, 6624, 111, 110, 58, 32), 6628, 99, 108, 111, 115), 6632, 101, 13, 10, 13) in
+  v7_h1_ka(http1_parse(he_wr(s3, 6636, 10), 6600, 37), 170, 1, 1, 0);
+
+// 171: HTTP/1.0 default keep-alive=0
+fn c171(s:ints) -> ints =
+  let s1 = p4(p4(p4(s, 6600, 71, 69, 84, 32), 6604, 47, 32, 72, 84), 6608, 84, 80, 47, 49) in
+  let s2 = p4(p4(s1, 6612, 46, 48, 13, 10), 6616, 13, 10, 0, 0) in
+  v7_h1_ka(http1_parse(s2, 6600, 18), 171, 1, 0, 0);
+
+// 172: Unterminated header block (missing CRLFCRLF) -> err=-8
+fn c172(s:ints) -> ints =
+  let s1 = p4(p4(p4(s, 6600, 71, 69, 84, 32), 6604, 47, 32, 72, 84), 6608, 84, 80, 47, 49) in
+  let s2 = p4(p4(p4(s1, 6612, 46, 49, 13, 10), 6616, 72, 111, 115, 116), 6620, 58, 97, 0, 0) in
+  v7_h1_err(http1_parse(s2, 6600, 22), 172, 0, -8);
+
+// 173: Empty Host header value -> err=-4
+fn c173(s:ints) -> ints =
+  let s1 = p4(p4(p4(s, 6600, 71, 69, 84, 32), 6604, 47, 32, 72, 84), 6608, 84, 80, 47, 49) in
+  let s2 = p4(p4(p4(s1, 6612, 46, 49, 13, 10), 6616, 72, 111, 115, 116), 6620, 58, 32, 13, 10) in
+  v7_h1_err(http1_parse(he_wr(he_wr(s2, 6624, 13), 6625, 10), 6600, 26), 173, 0, -4);
+
+// 174: Control byte (0x01) in header name -> err=-4
+fn c174(s:ints) -> ints =
+  let s1 = p4(p4(p4(s, 6600, 71, 69, 84, 32), 6604, 47, 32, 72, 84), 6608, 84, 80, 47, 49) in
+  let s2 = p4(p4(p4(s1, 6612, 46, 49, 13, 10), 6616, 88, 1, 58, 97), 6620, 13, 10, 13, 10) in
+  v7_h1_err(http1_parse(s2, 6600, 24), 174, 0, -4);
+
+// 175: DEL byte (0x7F) in header value -> err=-4
+fn c175(s:ints) -> ints =
+  let s1 = p4(p4(p4(s, 6600, 71, 69, 84, 32), 6604, 47, 32, 72, 84), 6608, 84, 80, 47, 49) in
+  let s2 = p4(p4(p4(s1, 6612, 46, 49, 13, 10), 6616, 88, 58, 127, 13), 6620, 10, 13, 10, 0) in
+  v7_h1_err(http1_parse(s2, 6600, 23), 175, 0, -4);
+
+// 176: Missing colon in header line -> err=-4
+fn c176(s:ints) -> ints =
+  let s1 = p4(p4(p4(s, 6600, 71, 69, 84, 32), 6604, 47, 32, 72, 84), 6608, 84, 80, 47, 49) in
+  let s2 = p4(p4(p4(s1, 6612, 46, 49, 13, 10), 6616, 66, 97, 100, 13), 6620, 10, 13, 10, 0) in
+  v7_h1_err(http1_parse(s2, 6600, 23), 176, 0, -4);
+
+// 177: Empty header name (: val) -> err=-4
+fn c177(s:ints) -> ints =
+  let s1 = p4(p4(p4(s, 6600, 71, 69, 84, 32), 6604, 47, 32, 72, 84), 6608, 84, 80, 47, 49) in
+  let s2 = p4(p4(p4(s1, 6612, 46, 49, 13, 10), 6616, 58, 32, 97, 13), 6620, 10, 13, 10, 0) in
+  v7_h1_err(http1_parse(s2, 6600, 23), 177, 0, -4);
+
+// 178: Header count cap overflow (129 X:1 headers) -> err=-5
+fn c178(s:ints) -> ints =
+  let s1 = p4(p4(p4(s, 6600, 71, 69, 84, 32), 6604, 47, 32, 72, 84), 6608, 84, 80, 47, 49) in
+  let s2 = p4(s1, 6612, 46, 49, 13, 10) in
+  let s3 = iterate(v7_hdr_fill_step, 129, s2, 6616) in
+  let s4 = he_wr(he_wr(s3, 6616 + 129 * 5, 13), 6616 + 129 * 5 + 1, 10) in
+  v7_h1_err(http1_parse(s4, 6600, 16 + 129 * 5 + 2), 178, 0, -5);
+
+// Group B: Multi-Epoch WAL Compaction, Interleaved Tombstone+Reinsert & Zero-Orphan Pins
+fn v7_wal_op(s:ints, dst:int, op:int, ep:int, seq:int, klen:int, vlen:int) -> ints =
+  wal_append_record(s, dst, 200 - (dst - 7000), op, ep, seq, 3072, klen, 3074, vlen);
+
+// 179: Interleaved PUT + DEL + PUT reinsert at s[7000..] -> 3 recs (put=2, del=1)
+fn c179_done(a:ints) -> ints =
+  rec(a, 179, (he_rd(a, 1120) == 1 && he_rd(a, 1121) == 0 && he_rd(a, 1122) == 3 &&
+               he_rd(a, 1126) == 2 && he_rd(a, 1127) == 1 && he_rd(a, 1129) == 0) ? 1 : 0);
+fn c179(s:ints) -> ints =
+  let s0 = v7_wal_op(s, 7000, 1, 4, 1, 2, 2) in
+  let p1 = 7000 + he_rd(s0, 1133) in
+  let s1 = v7_wal_op(s0, p1, 2, 4, 2, 2, 0) in
+  let p2 = p1 + he_rd(s1, 1133) in
+  let s2 = v7_wal_op(s1, p2, 1, 4, 3, 2, 2) in
+  let tot = (p2 + he_rd(s2, 1133)) - 7000 in
+  c179_done(wal_recover_scan(s2, 7000, tot, 8));
+
+fn v7_idemp_chk(a:ints, id:int, e_req:int, e_wal:int, e_dupc:int, e_rev:int) -> ints =
+  rec(a, id, (he_rd(a, 4273) == e_req && he_rd(a, 4266) == e_wal &&
+              he_rd(a, 4270) == e_dupc && he_rd(a, 4260) == e_rev) ? 1 : 0);
+
+// 180: Fresh kv_idemp_init + PUT tx_id=1001 -> wal=1, dupc=0, rev=8
+fn c180(s:ints) -> ints =
+  let s0 = kv_idemp_set_kv(kv_idemp_init(s, 200), 3072, 2, 3074, 2) in
+  v7_idemp_chk(kv_idemp_put(s0, 7200, 1001, 5, 8), 180, 1001, 1, 0, 8);
+
+// 181: Duplicate tx_id=1001 replay -> wal=1, dupc=1, rev=8
+fn c181(s:ints) -> ints =
+  v7_idemp_chk(kv_idemp_put(s, 7200, 1001, 5, 8), 181, 1001, 1, 1, 8);
+
+// 182: New tx_id=1002 + immediate replay -> wal=2, dupc=2, rev=8
+fn c182(s:ints) -> ints =
+  v7_idemp_chk(kv_idemp_put(kv_idemp_put(s, 7200, 1002, 5, 8), 7200, 1002, 5, 8), 182, 1002, 2, 2, 8);
+
+// 183: Interleaved replay of tx_id=1001 after 1002 -> wal=2, dupc=3, rev=8
+fn c183(s:ints) -> ints =
+  v7_idemp_chk(kv_idemp_put(s, 7200, 1001, 5, 8), 183, 1001, 2, 3, 8);
+
+// 184: Compacted surviving record PUT (ep=6, seq=1, 28B) at s[7300..] -> clean scan
+fn c184(s:ints) -> ints =
+  let s0 = wal_append_record(s, 7300, 200, 1, 6, 1, 3072, 2, 3074, 2) in
+  let l = he_rd(s0, 1133) in
+  wal_chk_scan(wal_recover_scan(he_wr(s0, 7490, l), 7300, l, 8), 184, 1, 0, 1, l, 0);
+
+// 185: Partial-page flush (truncate 5B off 1-record WAL) -> torn stop (ok=1, err=-7, cnt=0, torn=1)
+fn c185(s:ints) -> ints =
+  wal_chk_scan(wal_recover_scan(s, 7300, he_rd(s, 7490) - 5, 8), 185, 1, -7, 0, 0, 1);
+
+// 186: Append CHECKPOINT (ep=6, seq=2, 24B) after surviving PUT -> cnt=2
+fn c186(s:ints) -> ints =
+  let p1 = 7300 + he_rd(s, 7490) in
+  let s0 = wal_append_record(s, p1, 100, 3, 6, 2, 3072, 0, 3074, 0) in
+  let tot = he_rd(s, 7490) + he_rd(s0, 1133) in
+  wal_chk_scan(wal_recover_scan(s0, 7300, tot, 8), 186, 1, 0, 2, tot, 0);
+
+// 187: Zero-orphan snapshot refcount lifecycle (rev7 & rev8) -> pin0=0, pin1=0
+fn c187(s:ints) -> ints =
+  let s0 = kv_snap_init(s) in
+  let s1 = kv_snap_store_slot(s0, 0, 7, 3072, 4) in
+  let s2 = kv_snap_store_slot(s1, 1, 8, 3072, 4) in
+  let s3 = kv_snap_pin(kv_snap_pin(s2, 7), 8) in
+  let s4 = kv_snap_unpin(kv_snap_unpin(s3, 7), 8) in
+  v6_snap_done(kv_snap_set_active(s4, 8), 187, 8, 0, 0);
+
+// 188: Unpin unknown rev=99 fails closed (st=-1), pin0=0, pin1=0, active=8
+fn c188_done(a:ints) -> ints =
+  rec(a, 188, (he_rd(a, 4375) == -1 && he_rd(a, 4364) == 8 &&
+               he_rd(a, 4369) == 0 && he_rd(a, 4374) == 0) ? 1 : 0);
+fn c188(s:ints) -> ints =
+  c188_done(kv_snap_unpin(s, 99));
+
+// ---------------------------------------------------------------------------
 // Summary & Entry Point
 // ---------------------------------------------------------------------------
 fn sum_step(s:ints, i:int, base:int, dst:int) -> ints =
@@ -1669,19 +1828,23 @@ fn run_v5_c(s:ints) -> ints  = c148(c147(c146(c145(c144(c143(s))))));
 fn run_v6_a(s:ints) -> ints  = c156(c155(c154(c153(c152(c151(c150(c149(s))))))));
 fn run_v6_b(s:ints) -> ints  = c162(c161(c160(c159(c158(c157(s))))));
 fn run_v6_c(s:ints) -> ints  = c168(c167(c166(c165(c164(c163(s))))));
+fn run_v7_a(s:ints) -> ints  = c173(c172(c171(c170(c169(s)))));
+fn run_v7_b(s:ints) -> ints  = c178(c177(c176(c175(c174(s)))));
+fn run_v7_c(s:ints) -> ints  = c183(c182(c181(c180(c179(s)))));
+fn run_v7_d(s:ints) -> ints  = c188(c187(c186(c185(c184(s)))));
 
 fn finish(s:ints) -> ints =
   let s1 = iterate(sum_step, 32, he_wr(s, 1598, 0), 7944, 1598) in
-  let s2 = iterate(sum_step, 136, he_wr(s1, 1597, 0), 7976, 1597) in
+  let s2 = iterate(sum_step, 156, he_wr(s1, 1597, 0), 7976, 1597) in
   let http_ok = he_rd(s2, 1598) == 32 ? 1 : 0 in
-  let kv_ok = he_rd(s2, 1597) == 136 ? 1 : 0 in
+  let kv_ok = he_rd(s2, 1597) == 156 ? 1 : 0 in
   let passed = he_rd(s2, 1598) + he_rd(s2, 1597) in
-  let ok = (passed == 168 && http_ok == 1 && kv_ok == 1) ? 1 : 0 in
+  let ok = (passed == 188 && http_ok == 1 && kv_ok == 1) ? 1 : 0 in
   he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(s2,
-    7936, ok), 7937, passed), 7938, 168), 7940, http_ok), 7941, kv_ok), 7942, 1), 7943, 1345467463);
+    7936, ok), 7937, passed), 7938, 188), 7940, http_ok), 7941, kv_ok), 7942, 1), 7943, 1345467463);
 
 fn main(s:ints) -> ints =
-  let s0 = he_zero_range(s, 7936, 180) in
+  let s0 = he_zero_range(s, 7936, 200) in
   let s1 = run_h1_b(run_h1_a(s0)) in
   let s2 = run_h2(run_ws(s1)) in
   let s3 = run_idemp(run_wal(s2)) in
@@ -1691,4 +1854,5 @@ fn main(s:ints) -> ints =
   let s7 = run_v4_c(run_v4_b(run_v4_a(s6))) in
   let s8 = run_v5_c(run_v5_b(run_v5_a(s7))) in
   let s9 = run_v6_c(run_v6_b(run_v6_a(s8))) in
-  finish(s9);
+  let s10 = run_v7_d(run_v7_c(run_v7_b(run_v7_a(s9)))) in
+  finish(s10);
