@@ -354,3 +354,13 @@ fn x509_ski_aki_5280_keyid_ok(ski_len:int, aki_len:int, equal_flag:int, is_self_
   (ski_len != 20 && ski_len != 32) ? 0 :
   (is_self_signed == 1 && aki_len == 0) ? 1 :
   (aki_len == ski_len && equal_flag == 1) ? 1 : 0;
+
+// RFC 5280 Validity notBefore < notAfter window & max lifetime guard.
+fn x509_validity_lifetime_ok(not_before:int, not_after:int, now_ts:int, max_span:int) -> int =
+  (not_before < 0 || not_after <= not_before || max_span <= 0) ? 0 :
+  ((not_after - not_before) <= max_span && now_ts >= not_before && now_ts <= not_after) ? 1 : 0;
+
+// RFC 5280 SerialNumber positive 1..20 octet bounds.
+fn x509_serial_octets_5280_ok(serial_len:int, is_zero:int, is_neg:int) -> int =
+  (is_zero != 0 || is_neg != 0) ? 0 :
+  (serial_len >= 1 && serial_len <= 20) ? 1 : 0;

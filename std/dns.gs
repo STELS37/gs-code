@@ -479,3 +479,14 @@ fn std_dns_ptr_arpa_depth_ok(family:int, label_cnt:int, target_len:int) -> int =
   (target_len < 1 || target_len > 255) ? 0 :
   (family == 4 && label_cnt == 6) ? 1 :
   (family == 6 && label_cnt == 34) ? 1 : 0;
+
+// RFC 1035 TXT chunk-length <=255 bounds.
+fn std_dns_txt_chunk_1035_ok(chunk_cnt:int, max_chunk:int, total_len:int) -> int =
+  (chunk_cnt < 1 || chunk_cnt > 255) ? 0 :
+  (max_chunk >= 0 && max_chunk <= 255 && total_len >= 0 && total_len <= 65535) ? 1 : 0;
+
+// RFC 7505 MX preference & null-MX (pref=0, exch_len=0) guard.
+fn std_dns_mx_rfc7505_ok(pref:int, exch_len:int, is_null_mx:int) -> int =
+  (pref < 0 || pref > 65535) ? 0 :
+  (is_null_mx == 1) ? ((pref == 0 && exch_len == 0) ? 1 : 0) :
+  (exch_len >= 1 && exch_len <= 255) ? 1 : 0;
