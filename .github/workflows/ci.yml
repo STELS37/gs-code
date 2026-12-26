@@ -5525,6 +5525,37 @@ jobs:
         run: |
           { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/vault-seal-hcl-hdr-pure-gs/vault_seal_hcl_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: vault-seal-hcl-hdr-pure-gs' >&2; exit 1; }
 
+      - name: Verify consul-telemetry-hcl-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/consul-telemetry-hcl-hdr-pure-gs/consul_telemetry_hcl_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: consul-telemetry-hcl-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify contour-httpproxy-yaml-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/contour-httpproxy-yaml-cfg-hdr-pure-gs/contour_httpproxy_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: contour-httpproxy-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify default-rsync-etc-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/default-rsync-etc-hdr-pure-gs/default_rsync_etc_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: default-rsync-etc-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify finit-conf-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/finit-conf-hdr-pure-gs/finit_conf_hdr_pure.elf >/dev/null || { echo 'FAIL: finit-conf-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify loopback-yaml-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/loopback-yaml-cfg-hdr-pure-gs/loopback_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: loopback-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify olsrd-conf-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/olsrd-conf-hdr-pure-gs/olsrd_conf_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: olsrd-conf-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify orc-json-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/orc-json-cfg-hdr-pure-gs/orc_json_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: orc-json-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify pwhistory-conf-etc-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/pwhistory-conf-etc-hdr-pure-gs/pwhistory_conf_etc_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: pwhistory-conf-etc-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify splunk-macros-conf-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/splunk-macros-conf-hdr-pure-gs/splunk_macros_conf_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: splunk-macros-conf-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify vector-exporter-yaml-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\004\000\000\000\000\000\000'; dd if=/dev/zero bs=4096 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/vector-exporter-yaml-cfg-hdr-pure-gs/vector_exporter_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: vector-exporter-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
+
   docs:
     name: Zero-Node Pure-GS Docs Sync
     needs: verify
