@@ -761,7 +761,9 @@ fn rl_try_emit(s:ints,g:ints,i:int,j:int,q:int,k:int,acc:int,cap0:int,p_hdr:int,
   let span=p_done-p_hdr,blen=j-(i+4) in
   span<24 || blen<1 || blen>64 || acc==q || acc==k ? s :
   let rm=rl_ring_mask(g,i+4,blen),elen=rm>0 ? blen-2 : blen,
-      s1=rl_prologue(s,g,i+4,elen,q,k,acc,cap0,rm),
+      s_cave=(blen<=16 ? rl_try_cave(s,g,i,blen,q,k,acc,cap0,p_hdr,p_done,rm) : s) in
+  rs_get(s_cave,1836011)!=rs_get(s,1836011) ? s_cave :
+  let s1=rl_prologue(s,g,i+4,elen,q,k,acc,cap0,rm),
       lentry=rs_get(s1,1836000),
       // entry guard: cmp r8,r9 (4d 39 c8); jge ldone (7d 00)
       s2=rl_o2(rl_o3(s1,77,57,200),125,0),
