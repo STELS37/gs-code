@@ -173,3 +173,17 @@ The underlying `gs-seed` CAS + hash-chained `receipts.jsonl` + idempotent `reque
   - Guard `94`: circuit-breaker transition (`closed->open` on `failures>=threshold`, `open->half_open` on `elapsed>=cooldown`, `half_open->closed` on `failures==0` else `open`).
   - Guard `95`: token-bucket refill & consume (`new_tokens = min(cap, tokens + elapsed * rate)`, `cost <= new_tokens`).
   - Guard `96`: sliding-window rate-limit bound (`prev_count * (win - offset) / win + curr_count <= limit` packed in 24-bit `sw_cfg`).
+
+### MP-6z — `mp2q=0` on `office-math-gate` + Quad-Domain CAS Re-Attestation & Stray `game_session.elf` Check
+
+- **Verified base commit**: `9f34bfad2afede93076e1121a26d7db031257d35` (`STELS37/gs-code` `origin/main`, isolated shallow clone on `de2-netcup`, live prod untouched).
+- **`office-math-gate`**: `PASS` (`selftest=0 mig78=0 fx_v2=0 adv=0 mp2f=0 mp2g=0 mp2h=0 mp2i=0 mp2j=0 mp2k=0 mp2l=0 mp2m=0 mp2n=0 mp2o=0 mp2p=0 mp2q=0 om_gov_failclosed=-1 om_gov_emerg=9001 tender_offer=0`).
+- **Quad-Domain CAS (`env -i PATH=""` native `sh scripts/gs`)**:
+  - `supply-chain-verify --json --strict-headroom`: `PASS` (`elf_ok=7`, `elf_expected=7`, `total_bytes=733320`, `cap_bytes=1048576`, `headroom_bytes=315256`, `headroom_warn=false`, `zero_libc=true`).
+  - `pins-list`: `GS_PINS_LIST=OK total=4 live=4 missing=0`.
+  - `receipts-verify-all --json`: `PASS` (`total=4 pass=4 fail=0`: `office_consumer` `f189b7c4...`, `game_consumer` `ce38ce5c...`, `server_consumer` `28e90d20...`, `supply_chain_consumer` `75f4b899...`, `lines=1` each).
+  - `cache-stats --json`: `OK` (`files=4 valid=4 corrupt=0 non_cas=0 total_bytes=133386`).
+  - `cache-gc --dry-run --json`: `OK` (`scanned=4 kept=4 pins_consumers=4 pinned_kept=4 removed_corrupt=0 removed_tmp=0 bytes_freed=0 dry_run=true`).
+- **Stray ELF & Moratorium Check**:
+  - `ELF_COUNT=8`, `WASM_COUNT=0`, `PY_COUNT=69`, `CI_LINES=33` (`<=40`), `PRECOMMIT_LINES=34` (`<=45`).
+  - `examples/universal-game-exam/game_session.elf` is still tracked (`GAME_SESSION_ELF_STILL_TRACKED=1`, last seen commit `039db1e dns(net_udp): Phase 2.2y 5/5 multi-type live loopback parity & clear stale std/dns.gs comments`); left untouched pending explicit cleanup instruction.
