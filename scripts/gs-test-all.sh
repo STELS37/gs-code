@@ -14,7 +14,6 @@ JOBS="auto"
 while [ $# -gt 0 ]; do
   case "$1" in
     --dry-run) DRY_RUN=1 ;;
-    --all|--fast) ;;
     --jobs) shift; JOBS="${1:-auto}" ;;
     --jobs=*) JOBS="${1#--jobs=}" ;;
     *) echo "Unknown arg: $1" >&2; exit 2 ;;
@@ -44,18 +43,22 @@ run_step() {
 
 echo "gs-test-all: root=$ROOT jobs=$JOBS dry_run=$DRY_RUN"
 
+# 0. Mandatory declarative CI catalog check (fail-closed: prevents silent-skip false greens)
+if [ ! -f "$ROOT/scripts/verify-mandatory-catalog.py" ] || [ ! -f "$ROOT/ci/mandatory-checks.json" ]; then
+  echo "FAIL: mandatory CI catalog or validator missing (fail-closed)" >&2
+  exit 1
+fi
+run_step "mandatory-catalog-validate" python3 "$ROOT/scripts/verify-mandatory-catalog.py" --root "$ROOT" --catalog "$ROOT/ci/mandatory-checks.json"
+run_step "mandatory-catalog-selftest" python3 "$ROOT/scripts/verify-mandatory-catalog.py" --self-test
+if [ ! -f "$ROOT/scripts/gs-local-activate.py" ]; then
+  echo "FAIL: local activation engine missing (fail-closed)" >&2
+  exit 1
+fi
+run_step "local-activation-selftest" python3 "$ROOT/scripts/gs-local-activate.py" --self-test
+
 # 1. Phase 0 moratorium self-test and repo check
 if [ -f "$ROOT/scripts/check-phase0-moratorium.sh" ]; then
   run_step "phase0-moratorium-selftest" sh "$ROOT/scripts/check-phase0-moratorium.sh" --self-test
-fi
-
-# 1b. Fail-closed declarative CI mandatory catalog & activation pipeline self-test
-if [ -f "$ROOT/scripts/gs-ci-catalog.py" ]; then
-  run_step "ci-mandatory-catalog-validate" python3 "$ROOT/scripts/gs-ci-catalog.py" --validate
-  run_step "ci-mandatory-catalog-selftest" python3 "$ROOT/scripts/gs-ci-catalog.py" --self-test
-fi
-if [ -f "$ROOT/scripts/gs-activate.py" ]; then
-  run_step "gs-activate-selftest" python3 "$ROOT/scripts/gs-activate.py" --self-test
 fi
 
 # 2. C-FREEZE & clutter hygiene (no tracked .bak* or .mcpbackup*)
