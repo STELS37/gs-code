@@ -290,7 +290,7 @@ fn ib_scan_lo(s:ints,src:ints,ti:int,st:int,tk:int,tp:int,tl:int,fc:int,fb:int,a
   st>=11&&st<=12 ? (tk==21 ? ints_set(s,20,st==11?7:9) : s) :
   st==7 ? (tk>=21&&tk<=22 ? ints_set(s,20,tk==22?3:6) : ints_set(s,0,0)) :
   st==9 ? (ib_scan_st9_go(s,tk,ti,fb,fc,ints_get(s,21,-1),ints_get(s,28,-1))) :
-  st==10 ? (let pd=ints_get(s,21,-1),ld=ints_get(s,28,-1) in tk>=20&&tk<=21 ? ints_set(s,21,tk==20 ? pd+1 : pd>0 ? pd-1 : 0) : pd!=0 ? s : tk==11||tk==61 ? ints_set(s,28,ld+1) : tk==12||tk==62 ? ints_set(s,28,ld>0 ? ld-1 : 0) : tk==24 ? (ld>0 ? ints_set(s,28,ld-1) : ints_set(ib_set2(s,fb+5,ti,5,fc+1),20,0)) : s) :
+  st==10 ? (let pd=ints_get(s,21,-1),ld=ints_get(s,28,-1),pv=(ti>0?ints_get(s,520000+3*(ti-1),-1):0) in (tk==24||tk==21||tk==22||tk==62||tk==64)&&pv>=26&&pv<=47 ? ints_set(s,0,0) : tk>=20&&tk<=21 ? ints_set(s,21,tk==20 ? pd+1 : pd>0 ? pd-1 : 0) : pd!=0 ? s : tk==11||tk==61 ? ints_set(s,28,ld+1) : tk==12||tk==62 ? ints_set(s,28,ld>0 ? ld-1 : 0) : tk==24 ? (ld>0 ? ints_set(s,28,ld-1) : ints_set(ib_set2(s,fb+5,ti,5,fc+1),20,0)) : s) :
   ints_set(s,0,0));
 
 fn ib_b7(v:int) -> int = v>=0&&v<128 ? v : 0;
