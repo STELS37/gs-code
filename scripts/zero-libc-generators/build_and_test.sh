@@ -4,13 +4,13 @@
 #   gs_verify_selfhost_smoke.elf, gs_verify_unicode_nfc.elf, gs_pure_compile.elf,
 #   gs_audit_all_bins.elf, gs_verify_all_sha256sums.elf, gs_verify_git_hygiene.elf,
 #   gs_verify_examples_manifests.elf, gs_verify_pkg_agent_sync.elf.
-# Links /srv/projects/gs-code/selfhost-pure-gs/runtime/gs_rt_*.s (no libc, no Node, no Python).
+# Links repo-relative selfhost-pure-gs/runtime/gs_rt_*.s (no libc, no Node, no Python); outputs go to .gs-cache/cas/.
 set -eu
 
 DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 REPO_ROOT=$(CDPATH= cd -- "$DIR/../.." && pwd)
 RT_DIR="$REPO_ROOT/selfhost-pure-gs/runtime"
-WORK="$DIR/.build_tmp"
+WORK="$REPO_ROOT/.gs-cache/cas/.zlg_build"
 rm -rf "$WORK"
 mkdir -p "$WORK"
 trap 'rm -rf "$WORK"' EXIT

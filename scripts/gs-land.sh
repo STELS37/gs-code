@@ -12,16 +12,16 @@ cd "$ROOT"
 REV_ROOT="/tmp/gs-revolution"
 LOCK_FILE="$ROOT/.git/gs-land.lock"
 
-BUNDLE_GATE_ELF="$ROOT/selfhost-pure-gs/bin/gs_bundle_gate.elf"
-VERIFY_ALL_3_ELF="$ROOT/selfhost-pure-gs/bin/gs_verify_all_3.elf"
-SELFTEST_RUNNER_ELF="$ROOT/selfhost-pure-gs/bin/gs_selftest_runner.elf"
-LAND_GATE_ELF="$ROOT/selfhost-pure-gs/bin/gs_land_gate.elf"
-GUARD_ELF="$ROOT/selfhost-pure-gs/bin/gs_elf64_guard.elf"
-DRIVER_ELF="$ROOT/selfhost-pure-gs/bin/gs_driver_p3.elf"
-OD_READ_ELF="$ROOT/selfhost-pure-gs/bin/gs_od_read.elf"
-CORE_UTIL="$ROOT/selfhost-pure-gs/bin/gs_core_util.elf"
-FS_OPS="$ROOT/selfhost-pure-gs/bin/gs_fs_ops.elf"
-SHA256_ELF="$ROOT/selfhost-pure-gs/bin/gs_sha256.elf"
+BUNDLE_GATE_ELF=$(resolve_elf gs_bundle_gate.elf)
+VERIFY_ALL_3_ELF=$(resolve_elf gs_verify_all_3.elf)
+SELFTEST_RUNNER_ELF=$(resolve_elf gs_selftest_runner.elf)
+LAND_GATE_ELF=$(resolve_elf gs_land_gate.elf)
+GUARD_ELF=$(resolve_elf gs_elf64_guard.elf)
+DRIVER_ELF=$(resolve_elf gs_driver_p3.elf)
+OD_READ_ELF=$(resolve_elf gs_od_read.elf)
+CORE_UTIL=$(resolve_elf gs_core_util.elf)
+FS_OPS=$(resolve_elf gs_fs_ops.elf)
+SHA256_ELF=$(resolve_elf gs_sha256.elf)
 
 DO_SYNC=0
 DO_COMMIT=1
@@ -431,10 +431,6 @@ else
       [ -n "$_cf" ] || continue
       CHANGED_TOTAL=$((CHANGED_TOTAL + 1))
       case "$_cf" in
-        selfhost-pure-gs/cores-bundle-*/*|selfhost-pure-gs/cores-bundle-*)
-          _bname="selfhost-pure-gs/$(printf '%s' "$_cf" | cut -d/ -f2)"
-          case " $CHANGED_BUNDLES " in
-            *" $_bname "*) ;;
             *) CHANGED_BUNDLES="$CHANGED_BUNDLES $_bname" ;;
           esac
           ;;
