@@ -74,7 +74,7 @@ effect(write)
 fn out1_bytes(b:int, off:int, ln:int) -> int =
   ln <= 0 ? b : (
     let w = fx_write(1, b + off, ln) in
-    w != 999999999 ? b : b
+    b + (w & 0)
   );
 
 fn step_u64_fmt(b:int, i:int) -> int =
@@ -86,38 +86,38 @@ let _sr = (
     let d = v - q * 10 in
     buf_set_byte(b, 122048 + cnt, 48 + d) + wr64(b, 128, cnt + 1) + wr64(b, 120, q)
   )
-) in _sr != 999999999 ? b : b;
+) in b + (_sr & 0);
 
 fn step_u64_rev(b:int, i:int) -> int =
 let _sr = (
   let cnt = rd64(b, 128) in
   buf_set_byte(b, 122080 + i, buf_byte(b, 122048 + cnt - 1 - i))
-) in _sr != 999999999 ? b : b;
+) in b + (_sr & 0);
 
 effect(write)
 fn out1_u64(b:int, v:int) -> int =
   v == 0 ? out1_bytes(b, 131077, 1) : (
     let z = wr64(b, 120, v) + wr64(b, 128, 0) in
-    let z1 = z != 999999999 ? iterate(step_u64_fmt, 24, b) : 0 in
-    let cnt = z1 != 999999999 ? rd64(b, 128) : 0 in
-    let z2 = z1 != 999999999 ? iterate(step_u64_rev, cnt, b) : 0 in
+    let z1 = iterate(step_u64_fmt, 24, b) + (z & 0) in
+    let cnt = rd64(b, 128) + (z1 & 0) in
+    let z2 = iterate(step_u64_rev, cnt, b) + (z1 & 0) in
     z2 != 999999999 ? out1_bytes(b, 122080, cnt) : b
   );
 
 effect(write)
 fn fail_msg(b:int, toff:int, tlen:int, doff:int, dlen:int, rc:int) -> int =
   let f0 = out1_flush(b) in
-  let f1 = f0 != 999999999 ? fx_write(2, b + 131235, 5) : 0 in
-  let f2 = f1 != 999999999 ? fx_write(2, b + toff, tlen) : 0 in
-  let f3 = (f2 != 999999999 && dlen > 0) ? (fx_write(2, b + 131075, 1) + fx_write(2, b + doff, dlen)) : 0 in
-  let f4 = f3 != 999999999 ? fx_write(2, b + 131073, 1) : 0 in
-  let f5 = f4 != 999999999 ? wr64(b, 8, rc) : 0 in
-  f5 != 999999999 ? rc : rc;
+  let f1 = fx_write(2, b + 131235, 5) + (f0 & 0) in
+  let f2 = fx_write(2, b + toff, tlen) + (f1 & 0) in
+  let f3 = (f2 & 0) + ((dlen > 0) ? ((fx_write(2, b + 131075, 1) + fx_write(2, b + doff, dlen))) : (0)) in
+  let f4 = fx_write(2, b + 131073, 1) + (f3 & 0) in
+  let f5 = wr64(b, 8, rc) + (f4 & 0) in
+  rc + (f5 & 0);
 
 fn step_copy(b:int, i:int) -> int =
 let _sr = (
   buf_set_byte(b, rd64(b, 144) + i, buf_byte(b, rd64(b, 152) + i))
-) in _sr != 999999999 ? b : b;
+) in b + (_sr & 0);
 
 fn mem_copy(b:int, dst:int, src:int, n:int) -> int =
   n <= 0 ? b : (
@@ -128,7 +128,7 @@ fn mem_copy(b:int, dst:int, src:int, n:int) -> int =
 fn step_zero(b:int, i:int) -> int =
 let _sr = (
   buf_set_byte(b, rd64(b, 144) + i, 0)
-) in _sr != 999999999 ? b : b;
+) in b + (_sr & 0);
 
 fn mem_zero(b:int, dst:int, n:int) -> int =
   n <= 0 ? b : (
@@ -140,7 +140,7 @@ fn step_fill_48(b:int, i:int) -> int =
 let _sr = buf_set_byte(b, 119808 + i, 48) in _sr != 999999999 ? b : b;
 
 fn step_fill_4e2d(b:int, i:int) -> int =
-let _sr = wr16(b, 4096 + rd64(b, 344) + i * 2, 20013) in _sr != 999999999 ? b : b;
+let _sr = wr16(b, 4096 + rd64(b, 344) + i * 2, 20013) in b + (_sr & 0);
 
 fn step_copy_argv(b:int, i:int) -> int =
 let _sr = (
@@ -149,12 +149,12 @@ let _sr = (
     let w = buf_set_byte(b, rd64(b, 144) + i, c) in
     c == 0 ? (w + wr64(b, 80, i) + wr64(b, 112, 1)) : w
   )
-) in _sr != 999999999 ? b : b;
+) in b + (_sr & 0);
 
 fn copy_argv(b:int, idx:int, dst:int) -> int =
   let z = wr64(b, 136, idx) + wr64(b, 144, dst) + wr64(b, 112, 0) + wr64(b, 80, 0) in
-  let z1 = z != 999999999 ? iterate(step_copy_argv, 511, b) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, dst + 511, 0) : 0 in
+  let z1 = iterate(step_copy_argv, 511, b) + (z & 0) in
+  let z2 = buf_set_byte(b, dst + 511, 0) + (z1 & 0) in
   z2 != 999999999 ? rd64(b, 80) : 0;
 
 fn step_seq(b:int, i:int) -> int =
@@ -166,11 +166,11 @@ let _sr = (
       ca == 0 ? wr64(b, 112, 1) : 0
     )
   )
-) in _sr != 999999999 ? b : b;
+) in b + (_sr & 0);
 
 fn s_eq(b:int, a:int, c:int) -> int =
   let z = wr64(b, 88, a) + wr64(b, 96, c) + wr64(b, 104, 1) + wr64(b, 112, 0) in
-  let z1 = z != 999999999 ? iterate(step_seq, 512, b) : 0 in
+  let z1 = iterate(step_seq, 512, b) + (z & 0) in
   z1 != 999999999 ? rd64(b, 104) : 0;
 
 fn step_cstr_copy(b:int, k:int) -> int =
@@ -184,19 +184,19 @@ let _sr = (
       )
     )
   )
-) in _sr != 999999999 ? b : b;
+) in b + (_sr & 0);
 
 fn join_path(b:int, dst:int, base_off:int, rel_off:int) -> int =
   let z0 = wr64(b, 152, base_off) + wr64(b, 144, dst) + wr64(b, 160, 0) + wr64(b, 168, 1020) + wr64(b, 112, 0) in
-  let z1 = z0 != 999999999 ? iterate(step_cstr_copy, 511, b) : 0 in
-  let i1 = z1 != 999999999 ? rd64(b, 160) : 0 in
+  let z1 = iterate(step_cstr_copy, 511, b) + (z0 & 0) in
+  let i1 = rd64(b, 160) + (z1 & 0) in
   let i1b = (i1 > 1 && buf_byte(b, dst + i1 - 1) == 47) ? (i1 - 1) : i1 in
   let z2 = (i1b > 0 && buf_byte(b, dst + i1b - 1) != 47) ? (
     buf_set_byte(b, dst + i1b, 47) + wr64(b, 160, i1b + 1)
   ) : wr64(b, 160, i1b) in
-  let z3 = z2 != 999999999 ? (wr64(b, 152, rel_off) + wr64(b, 112, 0)) : 0 in
-  let z4 = z3 != 999999999 ? iterate(step_cstr_copy, 511, b) : 0 in
-  let i2 = z4 != 999999999 ? rd64(b, 160) : 0 in
+  let z3 = (wr64(b, 152, rel_off) + wr64(b, 112, 0)) + (z2 & 0) in
+  let z4 = iterate(step_cstr_copy, 511, b) + (z3 & 0) in
+  let i2 = rd64(b, 160) + (z4 & 0) in
   let z5 = buf_set_byte(b, dst + i2, 0) in
   z5 != 999999999 ? i2 : 0;
 
@@ -205,7 +205,7 @@ let _sr = (
   rd64(b, 104) == 0 ? 0 : (
     buf_byte(b, 28672 + rd64(b, 336) + j) != buf_byte(b, rd64(b, 312) + j) ? wr64(b, 104, 0) : 0
   )
-) in _sr != 999999999 ? b : b;
+) in b + (_sr & 0);
 
 fn step_contains_out(b:int, i:int) -> int =
 let _sr = (
@@ -213,17 +213,17 @@ let _sr = (
     let nl = rd64(b, 320) in
     (i + nl > rd64(b, 304)) ? 0 : (
       let z0 = wr64(b, 336, i) + wr64(b, 104, 1) in
-      let z1 = z0 != 999999999 ? iterate(step_contains_in, nl, b) : 0 in
+      let z1 = iterate(step_contains_in, nl, b) + (z0 & 0) in
       (z1 != 999999999 && rd64(b, 104) == 1) ? wr64(b, 328, 1) : 0
     )
   )
-) in _sr != 999999999 ? b : b;
+) in b + (_sr & 0);
 
 fn out_contains(b:int, hlen:int, noff:int, nlen:int) -> int =
   nlen == 0 ? 1 : (
     nlen > hlen ? 0 : (
       let z0 = wr64(b, 304, hlen) + wr64(b, 312, noff) + wr64(b, 320, nlen) + wr64(b, 328, 0) in
-      let z1 = z0 != 999999999 ? iterate(step_contains_out, hlen - nlen + 1, b) : 0 in
+      let z1 = iterate(step_contains_out, hlen - nlen + 1, b) + (z0 & 0) in
       z1 != 999999999 ? rd64(b, 328) : 0
     )
   );
@@ -240,7 +240,7 @@ fn sha_init(b:int) -> int =
            wr64(b, 120640+16, 1013904242) + wr64(b, 120640+24, 2773480762) +
            wr64(b, 120640+32, 1359893119) + wr64(b, 120640+40, 2600822924) +
            wr64(b, 120640+48, 528734635) + wr64(b, 120640+56, 1541459225) in
-  z0 != 999999999 ? b : b;
+  b + (z0 & 0);
 
 fn step_w0(b:int, i:int) -> int =
 let _sr = wr64(b, 120704 + i * 8, rd32be(b, rd64(b, 288) + i * 4)) in _sr != 999999999 ? b : b;
@@ -253,7 +253,7 @@ let _sr = (
   let s0 = ror32(w15, 7) ^ ror32(w15, 18) ^ (u32(w15) >> 3) in
   let s1 = ror32(w2, 17) ^ ror32(w2, 19) ^ (u32(w2) >> 10) in
   wr64(b, 120704 + i * 8, u32(rd64(b, 120704 + (i - 16) * 8) + s0 + rd64(b, 120704 + (i - 7) * 8) + s1))
-) in _sr != 999999999 ? b : b;
+) in b + (_sr & 0);
 
 fn step_h_copy(b:int, i:int) -> int =
 let _sr = wr64(b, 16 + i * 8, rd64(b, 120640 + i * 8)) in _sr != 999999999 ? b : b;
@@ -279,26 +279,26 @@ let _sr = (
   let t2 = u32(s0 + maj) in
   wr64(b, 16+56, g) + wr64(b, 16+48, f) + wr64(b, 16+40, e) + wr64(b, 16+32, u32(d + t1)) +
   wr64(b, 16+24, c) + wr64(b, 16+16, bv) + wr64(b, 16+8, a) + wr64(b, 16, u32(t1 + t2))
-) in _sr != 999999999 ? b : b;
+) in b + (_sr & 0);
 
 fn sha_compress(b:int, off:int) -> int =
   let z0 = wr64(b, 288, off) in
-  let z1 = z0 != 999999999 ? iterate(step_w0, 16, b) : 0 in
-  let z2 = z1 != 999999999 ? iterate(step_w1, 48, b) : 0 in
-  let z3 = z2 != 999999999 ? iterate(step_h_copy, 8, b) : 0 in
-  let z4 = z3 != 999999999 ? iterate(step_round, 64, b) : 0 in
-  let z5 = z4 != 999999999 ? iterate(step_h_add, 8, b) : 0 in
-  z5 != 999999999 ? b : b;
+  let z1 = iterate(step_w0, 16, b) + (z0 & 0) in
+  let z2 = iterate(step_w1, 48, b) + (z1 & 0) in
+  let z3 = iterate(step_h_copy, 8, b) + (z2 & 0) in
+  let z4 = iterate(step_round, 64, b) + (z3 & 0) in
+  let z5 = iterate(step_h_add, 8, b) + (z4 & 0) in
+  b + (z5 & 0);
 
 fn step_sha_blk(b:int, i:int) -> int =
 let _sr = (
   let p = rd64(b, 296) in
   let c = sha_compress(b, 40960 + p) in
   c != 999999999 ? wr64(b, 296, p + 64) : 0
-) in _sr != 999999999 ? b : b;
+) in b + (_sr & 0);
 
 fn step_sha_dig(b:int, i:int) -> int =
-let _sr = wr32be(b, 121280 + i * 4, rd64(b, 120640 + i * 8)) in _sr != 999999999 ? b : b;
+let _sr = wr32be(b, 121280 + i * 4, rd64(b, 120640 + i * 8)) in b + (_sr & 0);
 
 fn hex_ch(v:int) -> int = v < 10 ? (48 + v) : (87 + v);
 
@@ -306,25 +306,25 @@ fn step_sha_hex(b:int, i:int) -> int =
 let _sr = (
   let by = buf_byte(b, 121280 + i) in
   buf_set_byte(b, 121344 + i * 2, hex_ch(by >> 4)) + buf_set_byte(b, 121344 + i * 2 + 1, hex_ch(by & 15))
-) in _sr != 999999999 ? b : b;
+) in b + (_sr & 0);
 
 fn sha256_fbuf(b:int, total:int) -> int =
   let z0 = sha_init(b) in
   let nblk = total / 64 in
-  let z1 = z0 != 999999999 ? wr64(b, 296, 0) : 0 in
-  let z2 = (z1 != 999999999 && nblk > 0) ? iterate(step_sha_blk, nblk, b) : z1 in
+  let z1 = wr64(b, 296, 0) + (z0 & 0) in
+  let z2 = (z1 & 0) + ((nblk > 0) ? (iterate(step_sha_blk, nblk, b)) : (z1)) in
   let rem = total - nblk * 64 in
-  let z3 = z2 != 999999999 ? mem_zero(b, 121216, 64) : 0 in
-  let z4 = (z3 != 999999999 && rem > 0) ? mem_copy(b, 121216, 40960 + nblk * 64, rem) : z3 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, 121216 + rem, 128) : 0 in
-  let z6 = (z5 != 999999999 && rem >= 56) ? (let c1 = sha_compress(b, 121216) in c1 != 999999999 ? mem_zero(b, 121216, 64) : 0) : z5 in
+  let z3 = mem_zero(b, 121216, 64) + (z2 & 0) in
+  let z4 = (z3 & 0) + ((rem > 0) ? (mem_copy(b, 121216, 40960 + nblk * 64, rem)) : (z3)) in
+  let z5 = buf_set_byte(b, 121216 + rem, 128) + (z4 & 0) in
+  let z6 = (z5 & 0) + ((rem >= 56) ? ((let c1 = sha_compress(b, 121216) in c1 != 999999999 ? mem_zero(b, 121216, 64) : 0)) : (z5)) in
   let bl = total * 8 in
-  let z7 = z6 != 999999999 ? (wr32be(b, 121216+56, (bl >> 32) & 4294967295) + wr32be(b, 121216+60, bl & 4294967295)) : 0 in
-  let z8 = z7 != 999999999 ? sha_compress(b, 121216) : 0 in
-  let z9 = z8 != 999999999 ? iterate(step_sha_dig, 8, b) : 0 in
-  let z10 = z9 != 999999999 ? iterate(step_sha_hex, 32, b) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, 121344 + 64, 0) : 0 in
-  z11 != 999999999 ? b : b;
+  let z7 = (wr32be(b, 121216+56, (bl >> 32) & 4294967295) + wr32be(b, 121216+60, bl & 4294967295)) + (z6 & 0) in
+  let z8 = sha_compress(b, 121216) + (z7 & 0) in
+  let z9 = iterate(step_sha_dig, 8, b) + (z8 & 0) in
+  let z10 = iterate(step_sha_hex, 32, b) + (z9 & 0) in
+  let z11 = buf_set_byte(b, 121344 + 64, 0) + (z10 & 0) in
+  b + (z11 & 0);
 
 // === mulberry32_ref ===
 fn step_mulberry(b:int, i:int) -> int =
@@ -333,11 +333,11 @@ let _sr = (
   let x0 = u32((a ^ (a >> 15)) * (1 | a)) in
   let x1 = u32((x0 + u32((x0 ^ (x0 >> 7)) * (61 | x0))) ^ x0) in
   wr64(b, 272, a) + wr64(b, 280, u32(x1 ^ (x1 >> 14)))
-) in _sr != 999999999 ? b : b;
+) in b + (_sr & 0);
 
 fn mulberry32_ref(b:int, seed:int, steps:int) -> int =
   let z0 = wr64(b, 272, u32(seed)) + wr64(b, 280, 0) in
-  let z1 = (z0 != 999999999 && steps > 0) ? iterate(step_mulberry, steps, b) : z0 in
+  let z1 = (z0 & 0) + ((steps > 0) ? (iterate(step_mulberry, steps, b)) : (z0)) in
   z1 != 999999999 ? rd64(b, 280) : 0;
 
 // === verify_zero_libc_elf ===
@@ -350,7 +350,7 @@ let _sr = (
     let r = fx_read(rd64(b, 176), b + 32768 + got, need - got) in
     r <= 0 ? wr64(b, 192, got) : wr64(b, 184, got + r)
   )
-) in _sr != 999999999 ? b : b;
+) in b + (_sr & 0);
 
 fn step_phdr(b:int, i:int) -> int =
 let _sr = (
@@ -358,7 +358,7 @@ let _sr = (
     let pt = rd32(b, 32768 + rd64(b, 208) + i * rd64(b, 216)) in
     (pt == 2 || pt == 3) ? wr64(b, 200, 16) : 0
   )
-) in _sr != 999999999 ? b : b;
+) in b + (_sr & 0);
 
 effect(openat, fstat, read, close)
 fn verify_zero_libc_elf(b:int, path_off:int) -> int =
@@ -366,15 +366,15 @@ fn verify_zero_libc_elf(b:int, path_off:int) -> int =
   fd < 0 ? 10 : (
     let z0 = mem_zero(b, 114688, 144) in
     let sr = z0 != 999999999 ? fx_fstat(fd, b + 114688) : (0 - 1) in
-    sr < 0 ? (let c = fx_close(fd) in c != 999999999 ? 11 : 11) : (
+    sr < 0 ? (let c = fx_close(fd) in 11 + (c & 0)) : (
       let mode = rd32(b, 114688 + 24) in
-      (mode & 61440) != 32768 ? (let c = fx_close(fd) in c != 999999999 ? 12 : 12) : (
+      (mode & 61440) != 32768 ? (let c = fx_close(fd) in 12 + (c & 0)) : (
         let fsz = rd64(b, 114688 + 48) in
-        fsz < 64 ? (let c = fx_close(fd) in c != 999999999 ? 15 : 15) : (
+        fsz < 64 ? (let c = fx_close(fd) in 15 + (c & 0)) : (
           let tr = fsz > 4096 ? 4096 : fsz in
           let z1 = wr64(b, 176, fd) + wr64(b, 184, 0) + wr64(b, 192, tr) in
-          let z2 = z1 != 999999999 ? iterate(step_read_hdr, 32, b) : 0 in
-          let got = z2 != 999999999 ? rd64(b, 184) : 0 in
+          let z2 = iterate(step_read_hdr, 32, b) + (z1 & 0) in
+          let got = rd64(b, 184) + (z2 & 0) in
           let cl = fx_close(fd) in
           (cl != 999999999 && got >= 64 &&
            buf_byte(b, 32768) == 127 && buf_byte(b, 32768+1) == 69 &&
@@ -385,7 +385,7 @@ fn verify_zero_libc_elf(b:int, path_off:int) -> int =
             let phnum = rd16(b, 32768 + 56) in
             (phent >= 56 && phnum > 0 && phoff + phent * phnum <= got) ? (
               let z3 = wr64(b, 208, phoff) + wr64(b, 216, phent) + wr64(b, 200, 0) in
-              let z4 = z3 != 999999999 ? iterate(step_phdr, phnum, b) : 0 in
+              let z4 = iterate(step_phdr, phnum, b) + (z3 & 0) in
               z4 != 999999999 ? rd64(b, 200) : 15
             ) : 15
           ) : 15
@@ -409,18 +409,18 @@ let _sr = (
       r <= 0 ? wr64(b, 200, 1) : 0
     )
   )
-) in _sr != 999999999 ? b : b;
+) in b + (_sr & 0);
 
 effect(read, write, close, proc)
 fn run_child(b:int, path_off:int, in_off:int, in_len:int) -> int =
   let z0 = wr64(b, 264, 0) + wr64(b, 120000, 0) + wr64(b, 120032, 0) in
   let has_in = in_len > 0 ? 1 : 0 in
-  let p1 = (z0 != 999999999 && has_in == 1) ? fx_pipe2(b + 120000, 0) : 0 in
+  let p1 = (z0 & 0) + ((has_in == 1) ? (fx_pipe2(b + 120000, 0)) : (0)) in
   p1 < 0 ? (0 - 1) : (
     let p2 = fx_pipe2(b + 120032, 0) in
     p2 < 0 ? (
       let _c = has_in == 1 ? (fx_close(rd32(b, 120000)) + fx_close(rd32(b, 120000+4))) : 0 in
-      _c != 999999999 ? (0 - 1) : (0 - 1)
+      (_c & 0) + ((0 - 1))
     ) : (
       let in0 = rd32(b, 120000) in
       let in1 = rd32(b, 120000 + 4) in
@@ -432,29 +432,29 @@ fn run_child(b:int, path_off:int, in_off:int, in_len:int) -> int =
         pid == 0 ? (
           let c_in = has_in == 1 ? (
             let ci1 = fx_close(in1) in
-            let ci2 = ci1 != 999999999 ? fx_dup2(in0, 0) : 0 in
+            let ci2 = fx_dup2(in0, 0) + (ci1 & 0) in
             ci2 != 999999999 ? fx_close(in0) : 0
           ) : 0 in
-          let co1 = c_in != 999999999 ? fx_close(out0) : 0 in
-          let co2 = co1 != 999999999 ? fx_dup2(out1, 1) : 0 in
-          let co3 = co2 != 999999999 ? fx_close(out1) : 0 in
-          let ex = co3 != 999999999 ? fx_execve(b + path_off, b + 120128, b + 120192) : 0 in
+          let co1 = fx_close(out0) + (c_in & 0) in
+          let co2 = fx_dup2(out1, 1) + (co1 & 0) in
+          let co3 = fx_close(out1) + (co2 & 0) in
+          let ex = fx_execve(b + path_off, b + 120128, b + 120192) + (co3 & 0) in
           ex != 999999999 ? fx_exit(127) : 127
         ) : (
           let pi = has_in == 1 ? (
             let pi1 = fx_close(in0) in
-            let pi2 = pi1 != 999999999 ? fx_write(in1, b + in_off, in_len) : 0 in
+            let pi2 = fx_write(in1, b + in_off, in_len) + (pi1 & 0) in
             pi2 != 999999999 ? fx_close(in1) : 0
           ) : 0 in
-          let pc1 = pi != 999999999 ? fx_close(out1) : 0 in
-          let z1 = pc1 != 999999999 ? (wr64(b, 176, out0) + wr64(b, 184, 0) + wr64(b, 200, 0)) : 0 in
-          let z2 = z1 != 999999999 ? iterate(step_read_child, 256, b) : 0 in
-          let got = z2 != 999999999 ? rd64(b, 184) : 0 in
-          let pc2 = z2 != 999999999 ? (got != 999999999 ? fx_close(out0) : 0) : 0 in
-          let zs = pc2 != 999999999 ? wr64(b, 120064, 0) : 0 in
+          let pc1 = fx_close(out1) + (pi & 0) in
+          let z1 = (wr64(b, 176, out0) + wr64(b, 184, 0) + wr64(b, 200, 0)) + (pc1 & 0) in
+          let z2 = iterate(step_read_child, 256, b) + (z1 & 0) in
+          let got = rd64(b, 184) + (z2 & 0) in
+          let pc2 = (got != 999999999 ? fx_close(out0) : 0) + (z2 & 0) in
+          let zs = wr64(b, 120064, 0) + (pc2 & 0) in
           let wr = zs != 999999999 ? fx_wait4(pid, b + 120064) : (0 - 1) in
-          let zo = wr != 999999999 ? wr64(b, 264, got) : 0 in
-          let st = zo != 999999999 ? rd32(b, 120064) : 0 in
+          let zo = wr64(b, 264, got) + (wr & 0) in
+          let st = rd32(b, 120064) + (zo & 0) in
           let sig = st & 127 in
           sig != 0 ? (128 + sig) : ((st >> 8) & 255)
         )
@@ -473,30 +473,30 @@ let _sr = (
       r <= 0 ? wr64(b, 200, 1) : wr64(b, 184, got + r)
     )
   )
-) in _sr != 999999999 ? b : b;
+) in b + (_sr & 0);
 
 // === test_core_gate ===
 effect(openat, read, write, close, proc)
 fn test_core_gate(b:int) -> int =
   let z0 = wr64(b, 248, 0) in
-  let sd = z0 != 999999999 ? join_path(b, 118272, 115200, 131711) : 0 in
+  let sd = join_path(b, 118272, 115200, 131711) + (z0 & 0) in
   // 1. --selftest
-  let a1 = sd != 999999999 ? (wr64(b, 120128, b + 116224) + wr64(b, 120128+8, b + 131094) + wr64(b, 120128+16, 0)) : 0 in
+  let a1 = (wr64(b, 120128, b + 116224) + wr64(b, 120128+8, b + 131094) + wr64(b, 120128+16, 0)) + (sd & 0) in
   let r1 = a1 != 999999999 ? run_child(b, 116224, 0, 0) : (0 - 1) in
   (r1 != 0 || out_contains(b, rd64(b, 264), 131800, 9) == 0 || out_contains(b, rd64(b, 264), 131810, 11) == 0) ? (0 - 1) : (
     let k1 = wr64(b, 248, 1) in
     // 2. --verify-all suites_dir
-    let a2 = k1 != 999999999 ? (wr64(b, 120128+8, b + 131738) + wr64(b, 120128+16, b + 118272) + wr64(b, 120128+24, 0)) : 0 in
+    let a2 = (wr64(b, 120128+8, b + 131738) + wr64(b, 120128+16, b + 118272) + wr64(b, 120128+24, 0)) + (k1 & 0) in
     let r2 = a2 != 999999999 ? run_child(b, 116224, 0, 0) : (0 - 1) in
     (r2 != 0 || out_contains(b, rd64(b, 264), 131822, 33) == 0) ? (0 - 1) : (
       let k2 = wr64(b, 248, 2) in
       // 3. --verify-phase 1
-      let a3 = k2 != 999999999 ? (wr64(b, 120128+8, b + 131751) + wr64(b, 120128+16, b + 131792) + wr64(b, 120128+24, b + 118272) + wr64(b, 120128+32, 0)) : 0 in
+      let a3 = (wr64(b, 120128+8, b + 131751) + wr64(b, 120128+16, b + 131792) + wr64(b, 120128+24, b + 118272) + wr64(b, 120128+32, 0)) + (k2 & 0) in
       let r3 = a3 != 999999999 ? run_child(b, 116224, 0, 0) : (0 - 1) in
       (r3 != 0 || out_contains(b, rd64(b, 264), 131800, 9) == 0) ? (0 - 1) : (
         let k3 = wr64(b, 248, 3) in
         // 4. --verify-phase 29
-        let a4 = k3 != 999999999 ? wr64(b, 120128+16, b + 131794) : 0 in
+        let a4 = wr64(b, 120128+16, b + 131794) + (k3 & 0) in
         let r4 = a4 != 999999999 ? run_child(b, 116224, 0, 0) : (0 - 1) in
         (r4 != 0 || out_contains(b, rd64(b, 264), 131800, 9) == 0) ? (0 - 1) : (
           let k4 = wr64(b, 248, 4) in
@@ -504,32 +504,32 @@ fn test_core_gate(b:int) -> int =
           let gfd = k4 != 999999999 ? fx_open_nf(b + 116224) : (0 - 1) in
           gfd < 0 ? (0 - 1) : (
             let rf = wr64(b, 176, gfd) + wr64(b, 184, 0) + wr64(b, 200, 0) in
-            let rf2 = rf != 999999999 ? iterate(step_read_fbuf, 256, b) : 0 in
-            let gt = rf2 != 999999999 ? rd64(b, 184) : 0 in
+            let rf2 = iterate(step_read_fbuf, 256, b) + (rf & 0) in
+            let gt = rd64(b, 184) + (rf2 & 0) in
             let cl = fx_close(gfd) in
-            let sh = cl != 999999999 ? sha256_fbuf(b, gt) : 0 in
-            let a5 = sh != 999999999 ? (wr64(b, 120128+8, b + 131766) + wr64(b, 120128+16, b + 116224) + wr64(b, 120128+24, b + 121344) + wr64(b, 120128+32, 0)) : 0 in
+            let sh = sha256_fbuf(b, gt) + (cl & 0) in
+            let a5 = (wr64(b, 120128+8, b + 131766) + wr64(b, 120128+16, b + 116224) + wr64(b, 120128+24, b + 121344) + wr64(b, 120128+32, 0)) + (sh & 0) in
             let r5 = a5 != 999999999 ? run_child(b, 116224, 0, 0) : (0 - 1) in
             (r5 != 0 || out_contains(b, rd64(b, 264), 131800, 9) == 0) ? (0 - 1) : (
               let k5 = wr64(b, 248, 5) in
               // 6. negative bad sha -> rc == 3
-              let bs = k5 != 999999999 ? (iterate(step_fill_48, 64, b) + buf_set_byte(b, 119808+64, 0) + wr64(b, 120128+24, b + 119808)) : 0 in
+              let bs = (iterate(step_fill_48, 64, b) + buf_set_byte(b, 119808+64, 0) + wr64(b, 120128+24, b + 119808)) + (k5 & 0) in
               let r6 = bs != 999999999 ? run_child(b, 116224, 0, 0) : (0 - 1) in
               r6 != 3 ? (0 - 1) : (
                 let k6 = wr64(b, 248, 6) in
                 // 7. negative --bogus-flag
-                let a7 = k6 != 999999999 ? (wr64(b, 120128+8, b + 131779) + wr64(b, 120128+16, 0)) : 0 in
-                let r7 = a7 != 999999999 ? run_child(b, 116224, 0, 0) : 0 in
+                let a7 = (wr64(b, 120128+8, b + 131779) + wr64(b, 120128+16, 0)) + (k6 & 0) in
+                let r7 = run_child(b, 116224, 0, 0) + (a7 & 0) in
                 r7 == 0 ? (0 - 1) : (
                   let k7 = wr64(b, 248, 7) in
                   // 8. negative --verify-phase 99
-                  let a8 = k7 != 999999999 ? (wr64(b, 120128+8, b + 131751) + wr64(b, 120128+16, b + 131797) + wr64(b, 120128+24, b + 118272) + wr64(b, 120128+32, 0)) : 0 in
-                  let r8 = a8 != 999999999 ? run_child(b, 116224, 0, 0) : 0 in
+                  let a8 = (wr64(b, 120128+8, b + 131751) + wr64(b, 120128+16, b + 131797) + wr64(b, 120128+24, b + 118272) + wr64(b, 120128+32, 0)) + (k7 & 0) in
+                  let r8 = run_child(b, 116224, 0, 0) + (a8 & 0) in
                   r8 == 0 ? (0 - 1) : (
                     let k8 = wr64(b, 248, 8) in
                     // 9. negative missing file
-                    let a9 = k8 != 999999999 ? (wr64(b, 120128+8, b + 131766) + wr64(b, 120128+16, b + 131856) + wr64(b, 120128+24, b + 119808) + wr64(b, 120128+32, 0)) : 0 in
-                    let r9 = a9 != 999999999 ? run_child(b, 116224, 0, 0) : 0 in
+                    let a9 = (wr64(b, 120128+8, b + 131766) + wr64(b, 120128+16, b + 131856) + wr64(b, 120128+24, b + 119808) + wr64(b, 120128+32, 0)) + (k8 & 0) in
+                    let r9 = run_child(b, 116224, 0, 0) + (a9 & 0) in
                     r9 == 0 ? (0 - 1) : (wr64(b, 248, 9) != 999999999 ? 0 : 0)
                   )
                 )
@@ -586,159 +586,159 @@ effect(read, write, close, proc)
 fn test_linux_regions_parity(b:int) -> int =
   let z0 = wr64(b, 256, 0) in
   z0 != 999999999 ? ((let _c =   let s0 = wr64(b, 4096, 0) in
-  let s1 = s0 != 999999999 ? (wr64(b, 4096+8, 0)) : 0 in
+  let s1 = (wr64(b, 4096+8, 0)) + (s0 & 0) in
   s1 != 999999999 ? (0) : (0 - 1) in (_c != 999999999 && (lr_expect_scalar(b, 131898, 16, 1) == 0)) ? ((let _c =   let s0 = wr64(b, 4096, 1) in
-  let s1 = s0 != 999999999 ? (wr64(b, 4096+8, 1)) : 0 in
-  let s2 = s1 != 999999999 ? (wr16(b, 4096+16, 0)) : 0 in
-  let s3 = s2 != 999999999 ? (wr16(b, 4096+18, 0)) : 0 in
+  let s1 = (wr64(b, 4096+8, 1)) + (s0 & 0) in
+  let s2 = (wr16(b, 4096+16, 0)) + (s1 & 0) in
+  let s3 = (wr16(b, 4096+18, 0)) + (s2 & 0) in
   s3 != 999999999 ? (0) : (0 - 1) in (_c != 999999999 && (lr_expect_scalar(b, 131898, 20, 1) == 0)) ? ((let _c =   let s0 = wr16(b, 4096+16, 55296) in
-  let s1 = s0 != 999999999 ? (wr16(b, 4096+18, 55296)) : 0 in
+  let s1 = (wr16(b, 4096+18, 55296)) + (s0 & 0) in
   s1 != 999999999 ? (0) : (0 - 1) in (_c != 999999999 && (lr_expect_scalar(b, 131898, 20, 1) == 0)) ? ((let _c =   let s0 = wr16(b, 4096+18, 57343) in
   s0 != 999999999 ? (0) : (0 - 1) in (_c != 999999999 && (lr_expect_scalar(b, 131898, 20, 0) == 0)) ? ((let _c =   let s0 = wr64(b, 4096, 2) in
-  let s1 = s0 != 999999999 ? (wr64(b, 4096+8, 2)) : 0 in
-  let s2 = s1 != 999999999 ? (wr16(b, 4096+16, 55357)) : 0 in
-  let s3 = s2 != 999999999 ? (wr16(b, 4096+18, 56832)) : 0 in
-  let s4 = s3 != 999999999 ? (wr16(b, 4096+20, 55357)) : 0 in
-  let s5 = s4 != 999999999 ? (wr16(b, 4096+22, 56832)) : 0 in
+  let s1 = (wr64(b, 4096+8, 2)) + (s0 & 0) in
+  let s2 = (wr16(b, 4096+16, 55357)) + (s1 & 0) in
+  let s3 = (wr16(b, 4096+18, 56832)) + (s2 & 0) in
+  let s4 = (wr16(b, 4096+20, 55357)) + (s3 & 0) in
+  let s5 = (wr16(b, 4096+22, 56832)) + (s4 & 0) in
   s5 != 999999999 ? (0) : (0 - 1) in (_c != 999999999 && (lr_expect_scalar(b, 131898, 24, 1) == 0)) ? ((let _c =   let s0 = wr64(b, 4096, 4097) in
-  let s1 = s0 != 999999999 ? (wr64(b, 4096+8, 4097)) : 0 in
-  let s2 = s1 != 999999999 ? (wr64(b, 344, 16)) : 0 in
-  let s3 = s2 != 999999999 ? (iterate(step_fill_4e2d, 4097, b)) : 0 in
-  let s4 = s3 != 999999999 ? (wr64(b, 344, 16 + 8194)) : 0 in
-  let s5 = s4 != 999999999 ? (iterate(step_fill_4e2d, 4097, b)) : 0 in
+  let s1 = (wr64(b, 4096+8, 4097)) + (s0 & 0) in
+  let s2 = (wr64(b, 344, 16)) + (s1 & 0) in
+  let s3 = (iterate(step_fill_4e2d, 4097, b)) + (s2 & 0) in
+  let s4 = (wr64(b, 344, 16 + 8194)) + (s3 & 0) in
+  let s5 = (iterate(step_fill_4e2d, 4097, b)) + (s4 & 0) in
   s5 != 999999999 ? (0) : (0 - 1) in (_c != 999999999 && (lr_expect_scalar(b, 131898, 16404, 1) == 0)) ? ((let _c =   let s0 = wr64(b, 4096, 4097) in
-  let s1 = s0 != 999999999 ? (wr64(b, 4096+8, 4096)) : 0 in
+  let s1 = (wr64(b, 4096+8, 4096)) + (s0 & 0) in
   s1 != 999999999 ? (0) : (0 - 1) in (_c != 999999999 && (lr_expect_scalar(b, 131898, 16402, 0) == 0)) ? ((let _c =   let s0 = wr64(b, 4096, 1) in
-  let s1 = s0 != 999999999 ? (wr64(b, 4096+8, 2)) : 0 in
-  let s2 = s1 != 999999999 ? (wr16(b, 4096+16, 97)) : 0 in
-  let s3 = s2 != 999999999 ? (wr16(b, 4096+18, 97)) : 0 in
-  let s4 = s3 != 999999999 ? (wr16(b, 4096+20, 98)) : 0 in
+  let s1 = (wr64(b, 4096+8, 2)) + (s0 & 0) in
+  let s2 = (wr16(b, 4096+16, 97)) + (s1 & 0) in
+  let s3 = (wr16(b, 4096+18, 97)) + (s2 & 0) in
+  let s4 = (wr16(b, 4096+20, 98)) + (s3 & 0) in
   s4 != 999999999 ? (0) : (0 - 1) in (_c != 999999999 && (lr_expect_scalar(b, 131906, 22, 1) == 0)) ? ((let _c =   let s0 = wr64(b, 4096, 1) in
-  let s1 = s0 != 999999999 ? (wr64(b, 4096+8, 1)) : 0 in
-  let s2 = s1 != 999999999 ? (wr16(b, 4096+16, 55296)) : 0 in
-  let s3 = s2 != 999999999 ? (wr16(b, 4096+18, 57343)) : 0 in
+  let s1 = (wr64(b, 4096+8, 1)) + (s0 & 0) in
+  let s2 = (wr16(b, 4096+16, 55296)) + (s1 & 0) in
+  let s3 = (wr16(b, 4096+18, 57343)) + (s2 & 0) in
   s3 != 999999999 ? (0) : (0 - 1) in (_c != 999999999 && (lr_expect_scalar(b, 131906, 20, 1) == 0)) ? ((let _c =   let s0 = wr16(b, 4096+16, 97) in
-  let s1 = s0 != 999999999 ? (wr16(b, 4096+18, 97)) : 0 in
+  let s1 = (wr16(b, 4096+18, 97)) + (s0 & 0) in
   s1 != 999999999 ? (0) : (0 - 1) in (_c != 999999999 && (lr_expect_scalar(b, 131906, 20, 0) == 0)) ? ((let _c =   let s0 = wr64(b, 4096, 3) in
-  let s1 = s0 != 999999999 ? (wr64(b, 4096+8, 3)) : 0 in
-  let s2 = s1 != 999999999 ? (wr64(b, 4096+16, 0 - 2)) : 0 in
-  let s3 = s2 != 999999999 ? (wr16(b, 4096+24, 97)) : 0 in
-  let s4 = s3 != 999999999 ? (wr16(b, 4096+26, 98)) : 0 in
-  let s5 = s4 != 999999999 ? (wr16(b, 4096+28, 99)) : 0 in
-  let s6 = s5 != 999999999 ? (wr16(b, 4096+30, 97)) : 0 in
-  let s7 = s6 != 999999999 ? (wr16(b, 4096+32, 98)) : 0 in
-  let s8 = s7 != 999999999 ? (wr16(b, 4096+34, 99)) : 0 in
+  let s1 = (wr64(b, 4096+8, 3)) + (s0 & 0) in
+  let s2 = (wr64(b, 4096+16, 0 - 2)) + (s1 & 0) in
+  let s3 = (wr16(b, 4096+24, 97)) + (s2 & 0) in
+  let s4 = (wr16(b, 4096+26, 98)) + (s3 & 0) in
+  let s5 = (wr16(b, 4096+28, 99)) + (s4 & 0) in
+  let s6 = (wr16(b, 4096+30, 97)) + (s5 & 0) in
+  let s7 = (wr16(b, 4096+32, 98)) + (s6 & 0) in
+  let s8 = (wr16(b, 4096+34, 99)) + (s7 & 0) in
   s8 != 999999999 ? (0) : (0 - 1) in (_c != 999999999 && (lr_expect_scalar(b, 131915, 36, 1) == 0)) ? ((let _c =   let s0 = wr64(b, 4096, 3) in
-  let s1 = s0 != 999999999 ? (wr64(b, 4096+8, 2)) : 0 in
-  let s2 = s1 != 999999999 ? (wr64(b, 4096+16, 1)) : 0 in
-  let s3 = s2 != 999999999 ? (wr16(b, 4096+24, 97)) : 0 in
-  let s4 = s3 != 999999999 ? (wr16(b, 4096+26, 98)) : 0 in
-  let s5 = s4 != 999999999 ? (wr16(b, 4096+28, 99)) : 0 in
-  let s6 = s5 != 999999999 ? (wr16(b, 4096+30, 98)) : 0 in
-  let s7 = s6 != 999999999 ? (wr16(b, 4096+32, 99)) : 0 in
+  let s1 = (wr64(b, 4096+8, 2)) + (s0 & 0) in
+  let s2 = (wr64(b, 4096+16, 1)) + (s1 & 0) in
+  let s3 = (wr16(b, 4096+24, 97)) + (s2 & 0) in
+  let s4 = (wr16(b, 4096+26, 98)) + (s3 & 0) in
+  let s5 = (wr16(b, 4096+28, 99)) + (s4 & 0) in
+  let s6 = (wr16(b, 4096+30, 98)) + (s5 & 0) in
+  let s7 = (wr16(b, 4096+32, 99)) + (s6 & 0) in
   s7 != 999999999 ? (0) : (0 - 1) in (_c != 999999999 && (lr_expect_scalar(b, 131915, 34, 1) == 0)) ? ((let _c =   let s0 = wr64(b, 4096, 3) in
-  let s1 = s0 != 999999999 ? (wr64(b, 4096+8, 0)) : 0 in
-  let s2 = s1 != 999999999 ? (wr64(b, 4096+16, 9)) : 0 in
-  let s3 = s2 != 999999999 ? (wr16(b, 4096+24, 97)) : 0 in
-  let s4 = s3 != 999999999 ? (wr16(b, 4096+26, 98)) : 0 in
-  let s5 = s4 != 999999999 ? (wr16(b, 4096+28, 99)) : 0 in
+  let s1 = (wr64(b, 4096+8, 0)) + (s0 & 0) in
+  let s2 = (wr64(b, 4096+16, 9)) + (s1 & 0) in
+  let s3 = (wr16(b, 4096+24, 97)) + (s2 & 0) in
+  let s4 = (wr16(b, 4096+26, 98)) + (s3 & 0) in
+  let s5 = (wr16(b, 4096+28, 99)) + (s4 & 0) in
   s5 != 999999999 ? (0) : (0 - 1) in (_c != 999999999 && (lr_expect_scalar(b, 131915, 30, 1) == 0)) ? ((let _c =   let s0 = wr64(b, 4096, 7) in
-  let s1 = s0 != 999999999 ? (wr16(b, 4096+8, 65)) : 0 in
-  let s2 = s1 != 999999999 ? (wr16(b, 4096+10, 0)) : 0 in
-  let s3 = s2 != 999999999 ? (wr16(b, 4096+12, 55296)) : 0 in
-  let s4 = s3 != 999999999 ? (wr16(b, 4096+14, 55357)) : 0 in
-  let s5 = s4 != 999999999 ? (wr16(b, 4096+16, 56832)) : 0 in
-  let s6 = s5 != 999999999 ? (wr16(b, 4096+18, 65535)) : 0 in
-  let s7 = s6 != 999999999 ? (wr16(b, 4096+20, 56320)) : 0 in
+  let s1 = (wr16(b, 4096+8, 65)) + (s0 & 0) in
+  let s2 = (wr16(b, 4096+10, 0)) + (s1 & 0) in
+  let s3 = (wr16(b, 4096+12, 55296)) + (s2 & 0) in
+  let s4 = (wr16(b, 4096+14, 55357)) + (s3 & 0) in
+  let s5 = (wr16(b, 4096+16, 56832)) + (s4 & 0) in
+  let s6 = (wr16(b, 4096+18, 65535)) + (s5 & 0) in
+  let s7 = (wr16(b, 4096+20, 56320)) + (s6 & 0) in
   s7 != 999999999 ? (0) : (0 - 1) in (_c != 999999999 && (lr_expect_scalar(b, 131929, 22, 7) == 0)) ? ((let _c =   let s0 = wr64(b, 4096, 7) in
-  let s1 = s0 != 999999999 ? (wr64(b, 4096+8, 0 - 1)) : 0 in
-  let s2 = s1 != 999999999 ? (wr16(b, 4096+16, 65)) : 0 in
-  let s3 = s2 != 999999999 ? (wr16(b, 4096+18, 0)) : 0 in
-  let s4 = s3 != 999999999 ? (wr16(b, 4096+20, 55296)) : 0 in
-  let s5 = s4 != 999999999 ? (wr16(b, 4096+22, 55357)) : 0 in
-  let s6 = s5 != 999999999 ? (wr16(b, 4096+24, 56832)) : 0 in
-  let s7 = s6 != 999999999 ? (wr16(b, 4096+26, 65535)) : 0 in
-  let s8 = s7 != 999999999 ? (wr16(b, 4096+28, 56320)) : 0 in
+  let s1 = (wr64(b, 4096+8, 0 - 1)) + (s0 & 0) in
+  let s2 = (wr16(b, 4096+16, 65)) + (s1 & 0) in
+  let s3 = (wr16(b, 4096+18, 0)) + (s2 & 0) in
+  let s4 = (wr16(b, 4096+20, 55296)) + (s3 & 0) in
+  let s5 = (wr16(b, 4096+22, 55357)) + (s4 & 0) in
+  let s6 = (wr16(b, 4096+24, 56832)) + (s5 & 0) in
+  let s7 = (wr16(b, 4096+26, 65535)) + (s6 & 0) in
+  let s8 = (wr16(b, 4096+28, 56320)) + (s7 & 0) in
   s8 != 999999999 ? (0) : (0 - 1) in (_c != 999999999 && (lr_expect_scalar(b, 131938, 30, -1) == 0)) ? ((let _c =   let s0 = wr64(b, 4096+8, 2) in
   s0 != 999999999 ? (0) : (0 - 1) in (_c != 999999999 && (lr_expect_scalar(b, 131938, 30, 55296) == 0)) ? ((let _c =   let s0 = wr64(b, 4096+8, 3) in
   s0 != 999999999 ? (0) : (0 - 1) in (_c != 999999999 && (lr_expect_scalar(b, 131938, 30, 55357) == 0)) ? ((let _c =   let s0 = wr64(b, 4096+8, 7) in
   s0 != 999999999 ? (0) : (0 - 1) in (_c != 999999999 && (lr_expect_scalar(b, 131938, 30, -1) == 0)) ? ((let _c =   let s0 = wr64(b, 4096, 3) in
-  let s1 = s0 != 999999999 ? (wr64(b, 4096+8, 2)) : 0 in
-  let s2 = s1 != 999999999 ? (buf_set_byte(b, 4096+16, 0)) : 0 in
-  let s3 = s2 != 999999999 ? (buf_set_byte(b, 4096+17, 128)) : 0 in
-  let s4 = s3 != 999999999 ? (buf_set_byte(b, 4096+18, 255)) : 0 in
+  let s1 = (wr64(b, 4096+8, 2)) + (s0 & 0) in
+  let s2 = (buf_set_byte(b, 4096+16, 0)) + (s1 & 0) in
+  let s3 = (buf_set_byte(b, 4096+17, 128)) + (s2 & 0) in
+  let s4 = (buf_set_byte(b, 4096+18, 255)) + (s3 & 0) in
   s4 != 999999999 ? (0) : (0 - 1) in (_c != 999999999 && (lr_expect_scalar(b, 131946, 19, 255) == 0)) ? ((let _c =   let s0 = wr64(b, 4096+8, 9007199254740991) in
   s0 != 999999999 ? (0) : (0 - 1) in (_c != 999999999 && (lr_expect_scalar(b, 131946, 19, -17) == 0)) ? ((let _c =   let s0 = wr64(b, 4096, 3) in
-  let s1 = s0 != 999999999 ? (wr64(b, 4096+8, 1)) : 0 in
-  let s2 = s1 != 999999999 ? (wr16(b, 4096+16, 0)) : 0 in
-  let s3 = s2 != 999999999 ? (wr16(b, 4096+18, 32768)) : 0 in
-  let s4 = s3 != 999999999 ? (wr16(b, 4096+20, 65535)) : 0 in
+  let s1 = (wr64(b, 4096+8, 1)) + (s0 & 0) in
+  let s2 = (wr16(b, 4096+16, 0)) + (s1 & 0) in
+  let s3 = (wr16(b, 4096+18, 32768)) + (s2 & 0) in
+  let s4 = (wr16(b, 4096+20, 65535)) + (s3 & 0) in
   s4 != 999999999 ? (0) : (0 - 1) in (_c != 999999999 && (lr_expect_scalar(b, 131958, 22, 32768) == 0)) ? ((let _c =   let s0 = wr64(b, 4096, 3) in
-  let s1 = s0 != 999999999 ? (wr64(b, 4096+8, 2)) : 0 in
-  let s2 = s1 != 999999999 ? (wr32(b, 4096+16, 0)) : 0 in
-  let s3 = s2 != 999999999 ? (wr32(b, 4096+20, 2147483648)) : 0 in
-  let s4 = s3 != 999999999 ? (wr32(b, 4096+24, 4294967295)) : 0 in
+  let s1 = (wr64(b, 4096+8, 2)) + (s0 & 0) in
+  let s2 = (wr32(b, 4096+16, 0)) + (s1 & 0) in
+  let s3 = (wr32(b, 4096+20, 2147483648)) + (s2 & 0) in
+  let s4 = (wr32(b, 4096+24, 4294967295)) + (s3 & 0) in
   s4 != 999999999 ? (0) : (0 - 1) in (_c != 999999999 && (lr_expect_scalar(b, 131971, 28, 4294967295) == 0)) ? ((let _c =   let s0 = wr64(b, 4096, 3) in
-  let s1 = s0 != 999999999 ? (wr64(b, 4096+8, 0)) : 0 in
-  let s2 = s1 != 999999999 ? (wr32(b, 4096+16, 2147483648)) : 0 in
-  let s3 = s2 != 999999999 ? (wr32(b, 4096+20, 4294967295)) : 0 in
-  let s4 = s3 != 999999999 ? (wr32(b, 4096+24, 2147483647)) : 0 in
+  let s1 = (wr64(b, 4096+8, 0)) + (s0 & 0) in
+  let s2 = (wr32(b, 4096+16, 2147483648)) + (s1 & 0) in
+  let s3 = (wr32(b, 4096+20, 4294967295)) + (s2 & 0) in
+  let s4 = (wr32(b, 4096+24, 2147483647)) + (s3 & 0) in
   s4 != 999999999 ? (0) : (0 - 1) in (_c != 999999999 && (lr_expect_scalar(b, 131984, 28, -2147483648) == 0)) ? ((let _c =   let s0 = wr64(b, 4096, 3) in
-  let s1 = s0 != 999999999 ? (wr64(b, 4096+8, 1)) : 0 in
-  let s2 = s1 != 999999999 ? (wr64(b, 4096+16, 65535)) : 0 in
-  let s3 = s2 != 999999999 ? (wr16(b, 4096+24, 7)) : 0 in
-  let s4 = s3 != 999999999 ? (wr16(b, 4096+26, 8)) : 0 in
-  let s5 = s4 != 999999999 ? (wr16(b, 4096+28, 9)) : 0 in
+  let s1 = (wr64(b, 4096+8, 1)) + (s0 & 0) in
+  let s2 = (wr64(b, 4096+16, 65535)) + (s1 & 0) in
+  let s3 = (wr16(b, 4096+24, 7)) + (s2 & 0) in
+  let s4 = (wr16(b, 4096+26, 8)) + (s3 & 0) in
+  let s5 = (wr16(b, 4096+28, 9)) + (s4 & 0) in
   s5 != 999999999 ? (0) : (0 - 1) in (_c != 999999999 && (lr_check_put16_a(b) == 0)) ? ((let _c =   let s0 = wr64(b, 4096, 2) in
-  let s1 = s0 != 999999999 ? (wr64(b, 4096+8, 1)) : 0 in
-  let s2 = s1 != 999999999 ? (wr64(b, 4096+16, 65536)) : 0 in
-  let s3 = s2 != 999999999 ? (wr16(b, 4096+24, 7)) : 0 in
-  let s4 = s3 != 999999999 ? (wr16(b, 4096+26, 8)) : 0 in
+  let s1 = (wr64(b, 4096+8, 1)) + (s0 & 0) in
+  let s2 = (wr64(b, 4096+16, 65536)) + (s1 & 0) in
+  let s3 = (wr16(b, 4096+24, 7)) + (s2 & 0) in
+  let s4 = (wr16(b, 4096+26, 8)) + (s3 & 0) in
   s4 != 999999999 ? (0) : (0 - 1) in (_c != 999999999 && (lr_expect_rc(b, 131997, 28, 3) == 0)) ? ((let _c =   let s0 = wr64(b, 4096+8, 0 - 1) in
   s0 != 999999999 ? (0) : (0 - 1) in (_c != 999999999 && (lr_check_put16_b(b) == 0)) ? ((let _c =   let s0 = wr64(b, 4096, 2) in
-  let s1 = s0 != 999999999 ? (wr32(b, 4096+8, 9)) : 0 in
-  let s2 = s1 != 999999999 ? (wr32(b, 4096+12, 3)) : 0 in
+  let s1 = (wr32(b, 4096+8, 9)) + (s0 & 0) in
+  let s2 = (wr32(b, 4096+12, 3)) + (s1 & 0) in
   s2 != 999999999 ? (0) : (0 - 1) in (_c != 999999999 && (lr_check_swap(b) == 0)) ? ((let _c =   let s0 = wr64(b, 4096, 2) in
-  let s1 = s0 != 999999999 ? (wr64(b, 4096+8, 1)) : 0 in
-  let s2 = s1 != 999999999 ? (wr64(b, 4096+16, 1)) : 0 in
-  let s3 = s2 != 999999999 ? (wr32(b, 4096+24, 12)) : 0 in
-  let s4 = s3 != 999999999 ? (wr32(b, 4096+28, 34)) : 0 in
+  let s1 = (wr64(b, 4096+8, 1)) + (s0 & 0) in
+  let s2 = (wr64(b, 4096+16, 1)) + (s1 & 0) in
+  let s3 = (wr32(b, 4096+24, 12)) + (s2 & 0) in
+  let s4 = (wr32(b, 4096+28, 34)) + (s3 & 0) in
   s4 != 999999999 ? (0) : (0 - 1) in (_c != 999999999 && (lr_expect_scalar(b, 132024, 32, 34) == 0)) ? ((let _c =   let s0 = wr64(b, 4096+16, 0) in
   s0 != 999999999 ? (0) : (0 - 1) in (_c != 999999999 && (lr_expect_scalar(b, 132024, 32, -1) == 0)) ? ((let _c =   let s0 = wr64(b, 4096+8, 2) in
-  let s1 = s0 != 999999999 ? (wr64(b, 4096+16, 1)) : 0 in
+  let s1 = (wr64(b, 4096+16, 1)) + (s0 & 0) in
   s1 != 999999999 ? (0) : (0 - 1) in (_c != 999999999 && (lr_expect_rc(b, 132024, 32, 3) == 0)) ? ((let _c =   let s0 = wr64(b, 4096+8, 0) in
-  let s1 = s0 != 999999999 ? (wr64(b, 4096+16, 2)) : 0 in
+  let s1 = (wr64(b, 4096+16, 2)) + (s0 & 0) in
   s1 != 999999999 ? (0) : (0 - 1) in (_c != 999999999 && (lr_expect_rc(b, 132024, 32, 3) == 0)) ? ((let _c =   let s0 = mem_zero(b, 4096, 23) in
   s0 != 999999999 ? (0) : (0 - 1) in (_c != 999999999 && (lr_expect_rc(b, 132024, 23, 2) == 0)) ? ((let _c =   let s0 = wr64(b, 4096, 4294967296) in
-  let s1 = s0 != 999999999 ? (wr64(b, 4096+8, 0)) : 0 in
-  let s2 = s1 != 999999999 ? (wr64(b, 4096+16, 0)) : 0 in
+  let s1 = (wr64(b, 4096+8, 0)) + (s0 & 0) in
+  let s2 = (wr64(b, 4096+16, 0)) + (s1 & 0) in
   s2 != 999999999 ? (0) : (0 - 1) in (_c != 999999999 && (lr_expect_rc(b, 132024, 24, 3) == 0)) ? ((let _c =   let s0 = wr64(b, 4096, 4) in
-  let s1 = s0 != 999999999 ? (wr64(b, 4096+8, 5)) : 0 in
-  let s2 = s1 != 999999999 ? (wr64(b, 4096+16, 0)) : 0 in
-  let s3 = s2 != 999999999 ? (wr64(b, 4096+24, 2)) : 0 in
-  let s4 = s3 != 999999999 ? (wr32(b, 4096+32, 0)) : 0 in
-  let s5 = s4 != 999999999 ? (wr32(b, 4096+36, 3)) : 0 in
-  let s6 = s5 != 999999999 ? (wr32(b, 4096+40, 3)) : 0 in
-  let s7 = s6 != 999999999 ? (wr32(b, 4096+44, 5)) : 0 in
-  let s8 = s7 != 999999999 ? (wr32(b, 4096+48, 12)) : 0 in
-  let s9 = s8 != 999999999 ? (wr32(b, 4096+52, 13)) : 0 in
-  let s10 = s9 != 999999999 ? (wr32(b, 4096+56, 14)) : 0 in
-  let s11 = s10 != 999999999 ? (wr32(b, 4096+60, 21)) : 0 in
-  let s12 = s11 != 999999999 ? (wr32(b, 4096+64, 22)) : 0 in
+  let s1 = (wr64(b, 4096+8, 5)) + (s0 & 0) in
+  let s2 = (wr64(b, 4096+16, 0)) + (s1 & 0) in
+  let s3 = (wr64(b, 4096+24, 2)) + (s2 & 0) in
+  let s4 = (wr32(b, 4096+32, 0)) + (s3 & 0) in
+  let s5 = (wr32(b, 4096+36, 3)) + (s4 & 0) in
+  let s6 = (wr32(b, 4096+40, 3)) + (s5 & 0) in
+  let s7 = (wr32(b, 4096+44, 5)) + (s6 & 0) in
+  let s8 = (wr32(b, 4096+48, 12)) + (s7 & 0) in
+  let s9 = (wr32(b, 4096+52, 13)) + (s8 & 0) in
+  let s10 = (wr32(b, 4096+56, 14)) + (s9 & 0) in
+  let s11 = (wr32(b, 4096+60, 21)) + (s10 & 0) in
+  let s12 = (wr32(b, 4096+64, 22)) + (s11 & 0) in
   s12 != 999999999 ? (0) : (0 - 1) in (_c != 999999999 && (lr_expect_scalar(b, 132040, 68, 14) == 0)) ? ((let _c =   let s0 = wr64(b, 4096+16, 1) in
-  let s1 = s0 != 999999999 ? (wr64(b, 4096+24, 0)) : 0 in
+  let s1 = (wr64(b, 4096+24, 0)) + (s0 & 0) in
   s1 != 999999999 ? (0) : (0 - 1) in (_c != 999999999 && (lr_expect_scalar(b, 132040, 68, -1) == 0)) ? ((let _c =   let s0 = wr64(b, 4096+16, 2) in
-  let s1 = s0 != 999999999 ? (wr64(b, 4096+24, 1)) : 0 in
+  let s1 = (wr64(b, 4096+24, 1)) + (s0 & 0) in
   s1 != 999999999 ? (0) : (0 - 1) in (_c != 999999999 && (lr_expect_scalar(b, 132040, 68, 22) == 0)) ? ((let _c =   let s0 = wr64(b, 4096+16, 4) in
-  let s1 = s0 != 999999999 ? (wr64(b, 4096+24, 0)) : 0 in
+  let s1 = (wr64(b, 4096+24, 0)) + (s0 & 0) in
   s1 != 999999999 ? (0) : (0 - 1) in (_c != 999999999 && (lr_expect_scalar(b, 132040, 68, -1) == 0)) ? ((let _c =   let s0 = wr64(b, 4096, 0) in
-  let s1 = s0 != 999999999 ? (wr64(b, 4096+8, 1)) : 0 in
+  let s1 = (wr64(b, 4096+8, 1)) + (s0 & 0) in
   s1 != 999999999 ? (0) : (0 - 1) in (_c != 999999999 && (lr_expect_scalar(b, 132052, 16, mulberry32_ref(b, 0, 1)) == 0)) ? ((let _c =   let s0 = wr64(b, 4096, 1) in
-  let s1 = s0 != 999999999 ? (wr64(b, 4096+8, 10)) : 0 in
+  let s1 = (wr64(b, 4096+8, 10)) + (s0 & 0) in
   s1 != 999999999 ? (0) : (0 - 1) in (_c != 999999999 && (lr_expect_scalar(b, 132052, 16, mulberry32_ref(b, 1, 10)) == 0)) ? ((let _c =   let s0 = wr64(b, 4096, 42) in
-  let s1 = s0 != 999999999 ? (wr64(b, 4096+8, 100)) : 0 in
+  let s1 = (wr64(b, 4096+8, 100)) + (s0 & 0) in
   s1 != 999999999 ? (0) : (0 - 1) in (_c != 999999999 && (lr_expect_scalar(b, 132052, 16, mulberry32_ref(b, 42, 100)) == 0)) ? ((let _c =   let s0 = wr64(b, 4096, 20261225) in
-  let s1 = s0 != 999999999 ? (wr64(b, 4096+8, 50)) : 0 in
+  let s1 = (wr64(b, 4096+8, 50)) + (s0 & 0) in
   s1 != 999999999 ? (0) : (0 - 1) in (_c != 999999999 && (lr_expect_scalar(b, 132052, 16, mulberry32_ref(b, 20261225, 50)) == 0)) ? (0) : (0 - 1))) : (0 - 1))) : (0 - 1))) : (0 - 1))) : (0 - 1))) : (0 - 1))) : (0 - 1))) : (0 - 1))) : (0 - 1))) : (0 - 1))) : (0 - 1))) : (0 - 1))) : (0 - 1))) : (0 - 1))) : (0 - 1))) : (0 - 1))) : (0 - 1))) : (0 - 1))) : (0 - 1))) : (0 - 1))) : (0 - 1))) : (0 - 1))) : (0 - 1))) : (0 - 1))) : (0 - 1))) : (0 - 1))) : (0 - 1))) : (0 - 1))) : (0 - 1))) : (0 - 1))) : (0 - 1))) : (0 - 1))) : (0 - 1))) : (0 - 1))) : (0 - 1))) : (0 - 1))) : (0 - 1))) : (0 - 1))) : (0 - 1))) : (0 - 1))) : (0 - 1))) : (0 - 1);
 
 effect(write)
@@ -748,7 +748,7 @@ let _sr = (
   let ln = rd64(b, 147456 + i * 16 + 8) in
   let p1 = out1_bytes(b, off, ln) in
   p1 != 999999999 ? out1_bytes(b, 131073, 1) : 0
-) in _sr != 999999999 ? b : b;
+) in b + (_sr & 0);
 
 effect(openat, fstat, read, write, close, proc)
 fn step_suite_check(b:int, i:int) -> int =
@@ -787,7 +787,7 @@ let _sr = (
       )
     )
   )
-) in _sr != 999999999 ? b : b;
+) in b + (_sr & 0);
 
 fn init_pool_0(b:int) -> int =
   let z0 = wr64(b, 131072, 3386759696877619712) in
@@ -2347,36 +2347,36 @@ fn do_main(b:int) -> int =
   let i11 = init_stbl_0(i10) in
   let i12 = init_stbl_1(i11) in
   let i13 = init_shak_0(i12) in
-  let z0 = i13 != 999999999 ? (wr64(b, 0, 0) + wr64(b, 8, 0)) : 0 in
+  let z0 = (wr64(b, 0, 0) + wr64(b, 8, 0)) + (i13 & 0) in
   let ac = cli_argc() in
   (z0 != 999999999 && ac < 2) ? fail_msg(b, 131116, 5, 131122, 39, 2) : (
-    let a1l = z0 != 999999999 ? copy_argv(b, 1, 119296) : 0 in
-    let eq_list = a1l != 999999999 ? s_eq(b, 119296, 131087) : 0 in
+    let a1l = copy_argv(b, 1, 119296) + (z0 & 0) in
+    let eq_list = s_eq(b, 119296, 131087) + (a1l & 0) in
     eq_list == 1 ? (
       let l1 = iterate(step_list, 111, b) in
-      let fl = l1 != 999999999 ? out1_flush(b) : 0 in
-      fl != 999999999 ? 0 : 0
+      let fl = out1_flush(b) + (l1 & 0) in
+      0 + (fl & 0)
     ) : (
-      let eq_self = a1l != 999999999 ? s_eq(b, 119296, 131094) : 0 in
+      let eq_self = s_eq(b, 119296, 131094) + (a1l & 0) in
       eq_self == 1 ? (
         let m = mulberry32_ref(b, 42, 100) in
         m == 0 ? fail_msg(b, 131185, 8, 131194, 15, 3) : (
           let p = out1_bytes(b, 131241, 41) in
-          let p2 = p != 999999999 ? out1_u64(b, 111) : 0 in
-          let p3 = p2 != 999999999 ? out1_bytes(b, 131283, 16) : 0 in
-          let p4 = p3 != 999999999 ? out1_u64(b, m) : 0 in
-          let p5 = p4 != 999999999 ? out1_bytes(b, 131300, 13) : 0 in
-          let p6 = p5 != 999999999 ? out1_flush(b) : 0 in
-          p6 != 999999999 ? 0 : 0
+          let p2 = out1_u64(b, 111) + (p & 0) in
+          let p3 = out1_bytes(b, 131283, 16) + (p2 & 0) in
+          let p4 = out1_u64(b, m) + (p3 & 0) in
+          let p5 = out1_bytes(b, 131300, 13) + (p4 & 0) in
+          let p6 = out1_flush(b) + (p5 & 0) in
+          0 + (p6 & 0)
         )
       ) : (
-        let eq_va = a1l != 999999999 ? s_eq(b, 119296, 131105) : 0 in
+        let eq_va = s_eq(b, 119296, 131105) + (a1l & 0) in
         eq_va == 1 ? (
           ac < 3 ? fail_msg(b, 131116, 5, 131162, 22, 2) : (
             let rl = copy_argv(b, 2, 115200) in
-            let t0 = rl != 999999999 ? now_ms(b) : 0 in
+            let t0 = now_ms(b) + (rl & 0) in
             let z1 = wr64(b, 224, t0) + wr64(b, 232, 0) + wr64(b, 240, 0) + wr64(b, 248, 0) + wr64(b, 256, 0) in
-            let z2 = z1 != 999999999 ? iterate(step_suite_check, 111, b) : 0 in
+            let z2 = iterate(step_suite_check, 111, b) + (z1 & 0) in
             let frc = z2 != 999999999 ? rd64(b, 8) : 1 in
             frc != 0 ? frc : (
               let gjp = join_path(b, 116224, 115200, 131568) in
@@ -2387,20 +2387,20 @@ fn do_main(b:int) -> int =
                 lrr < 0 ? fail_msg(b, 131402, 14, 131417, 30, 22) : (
                   let dt = now_ms(b) - rd64(b, 224) in
                   let q0 = out1_bytes(b, 131462, 30) in
-                  let q1 = q0 != 999999999 ? out1_u64(b, rd64(b, 232)) : 0 in
-                  let q2 = q1 != 999999999 ? out1_bytes(b, 131079, 1) : 0 in
-                  let q3 = q2 != 999999999 ? out1_u64(b, 111) : 0 in
-                  let q4 = q3 != 999999999 ? out1_bytes(b, 131493, 11) : 0 in
-                  let q5 = q4 != 999999999 ? out1_u64(b, rd64(b, 240)) : 0 in
-                  let q6 = q5 != 999999999 ? out1_bytes(b, 131505, 13) : 0 in
-                  let q7 = q6 != 999999999 ? out1_u64(b, rd64(b, 248)) : 0 in
-                  let q8 = q7 != 999999999 ? out1_bytes(b, 131519, 11) : 0 in
-                  let q9 = q8 != 999999999 ? out1_u64(b, rd64(b, 256)) : 0 in
-                  let q10 = q9 != 999999999 ? out1_bytes(b, 131531, 12) : 0 in
-                  let q11 = q10 != 999999999 ? out1_u64(b, dt) : 0 in
-                  let q12 = q11 != 999999999 ? out1_bytes(b, 131544, 23) : 0 in
-                  let q13 = q12 != 999999999 ? out1_flush(b) : 0 in
-                  q13 != 999999999 ? 0 : 0
+                  let q1 = out1_u64(b, rd64(b, 232)) + (q0 & 0) in
+                  let q2 = out1_bytes(b, 131079, 1) + (q1 & 0) in
+                  let q3 = out1_u64(b, 111) + (q2 & 0) in
+                  let q4 = out1_bytes(b, 131493, 11) + (q3 & 0) in
+                  let q5 = out1_u64(b, rd64(b, 240)) + (q4 & 0) in
+                  let q6 = out1_bytes(b, 131505, 13) + (q5 & 0) in
+                  let q7 = out1_u64(b, rd64(b, 248)) + (q6 & 0) in
+                  let q8 = out1_bytes(b, 131519, 11) + (q7 & 0) in
+                  let q9 = out1_u64(b, rd64(b, 256)) + (q8 & 0) in
+                  let q10 = out1_bytes(b, 131531, 12) + (q9 & 0) in
+                  let q11 = out1_u64(b, dt) + (q10 & 0) in
+                  let q12 = out1_bytes(b, 131544, 23) + (q11 & 0) in
+                  let q13 = out1_flush(b) + (q12 & 0) in
+                  0 + (q13 & 0)
                 )
               )
             )
