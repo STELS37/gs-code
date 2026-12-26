@@ -25,7 +25,6 @@ import "gs_verify_io_common.gs"
 fn mask30() -> int = 1073741823;
 
 // --- Low-level byte/word memory helpers ---
-effect(mmap)
 
 
 
@@ -34,7 +33,6 @@ effect(mmap)
 
 
 // --- Syscall helpers ---
-effect(openat)
 
 // --- String pool ---
 
@@ -46,15 +44,11 @@ effect(openat)
 
 
 
-effect(write)
 
 
-effect(read)
 
 
-effect(write, mmap)
 
-effect(openat, read, close)
 
 // --- Strings ---
 
@@ -130,7 +124,6 @@ effect(mmap) fn s_c_o2048(st:int) -> int =
   let p = bp_put(p, 115) in
   pool_end(p);
 
-effect(mmap)
 
 
 
@@ -146,7 +139,6 @@ fn gvde_s_flag_rr(st:int) -> int =
   let p = bp_put(p, 116) in
   pool_end(p);
 
-effect(mmap)
 
 
 fn s_1(st:int) -> int =
@@ -437,7 +429,6 @@ effect(mmap) fn s_kv_v2(st:int) -> int =
   let p = bp_put(p, 61) in
   pool_end(p);
 
-effect(mmap)
 
 fn gvde_s_tmp_elf(st:int, pid:int, tag:int, idx:int) -> int =
   let p = pool_begin(st) in
@@ -474,10 +465,8 @@ effect(mmap) fn s_sg_ver_pat(st:int, ver:int, kind:int) -> int =
   pool_end(p);
 
 // --- Error reporting ---
-effect(write, mmap)
 
 // --- Byte comparisons & substring search ---
-effect(mmap)
 
 
 
@@ -515,7 +504,6 @@ effect(mmap) fn find_fn_body_end(st:int, start_ptr:int, rem:int) -> int =
   iterate(find_semi_nl_it, rem, 0 - 1, st + ((a + b) & 0));
 
 // --- Zero-libc ELF64 header validator ---
-effect(mmap)
 
 
 // --- Gate 1: sec_guard on integration/slteshka/slteshka_security_engine_v102.gs ---
@@ -695,7 +683,6 @@ fn mix64(x:int) -> int =
   (b ^ (b >> 16)) & mask31();
 
 effect(mmap) fn gvde_out_get(st:int, idx:int) -> int = rd_i32_le(st + 112000, idx * 4);
-effect(mmap)
 
 // Compile twice and verify DET=2/2 + zero-libc ELF64. Returns elf_len or -code.
 effect(fork, execve, wait4, getpid, exit_group, openat, read, close, mmap) fn compile_det_pair(st:int, tag:int, is_batch:int, src_p:int, ord_or_geo:int) -> int =
@@ -1195,6 +1182,13 @@ effect(mmap) fn gvde_parse_mode() -> int =
   (c0 == 103 ? 3 :                          // "greenchat" -> 3
   (c0 == 111 ? 4 : 0));                     // "office-2048" -> 4, default/all -> 0
 
+fn fail(st:int, code:int) -> int =
+  let a = print_err(s_fail_p(st)) in
+  let s = pool_end(bp_put_int(pool_begin(st + (a & 0)), code)) in
+  let b = write_all(2, s, bslice_cstr_len(s + 0, 65536)) in
+  let c = print_err(s_nl(st + (b & 0))) in
+  code + (c & 0);
+
 effect(mmap, openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, exit_group) fn main(argc_dummy:int) -> int =
   let st = sys_mmap_rw(2097152) in
   st <= 0 ? 1 :
@@ -1208,10 +1202,3 @@ effect(mmap, openat, read, write, close, unlink, fork, dup2, execve, wait4, getp
   let r4 = (mode == 0 || mode == 4) ? run_office_2048_e2e(st) : 0 in
   r4 != 0 ? r4 :
   (mode == 0 ? (print_str(gvde_s_all_ok(st)) & 0) : 0);
-
-fn fail(st:int, code:int) -> int =
-  let a = print_err(s_fail_p(st)) in
-  let s = pool_end(bp_put_int(pool_begin(st + (a & 0)), code)) in
-  let b = write_all(2, s, bslice_cstr_len(s + 0, 65536)) in
-  let c = print_err(s_nl(st + (b & 0))) in
-  code + (c & 0);

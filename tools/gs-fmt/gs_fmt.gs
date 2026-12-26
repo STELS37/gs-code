@@ -92,10 +92,12 @@ fn lint_byte(st:int, c:int) -> int =
   ) :
   (c == 47 && w22_gs_fmt_16aa5b_sget(s3, 10) == 1) ? (
     let s4 = flush_ident(s3) in
-    let s5 = w22_gs_fmt_16aa5b_sset(s4, 9, 1) in
+    let s4b = w22_gs_fmt_16aa5b_sset(s4, 17, w22_gs_fmt_16aa5b_sget(s4, 27)) in
+    let s5 = w22_gs_fmt_16aa5b_sset(s4b, 9, 1) in
     w22_gs_fmt_16aa5b_sset(s5, 10, 0)
   ) :
-  let s4 = w22_gs_fmt_16aa5b_sset(s3, 10, c == 47 ? 1 : 0) in
+  let s3b = c == 47 ? w22_gs_fmt_16aa5b_sset(s3, 27, w22_gs_fmt_16aa5b_sget(s3, 17)) : s3 in
+  let s4 = w22_gs_fmt_16aa5b_sset(s3b, 10, c == 47 ? 1 : 0) in
   (c == 32 || c == 9 || c == 13) ? (
     let s5 = flush_ident(s4) in
     w22_gs_fmt_16aa5b_sget(s5, 18) == 0 ? (let s6 = w22_gs_fmt_16aa5b_sset(s5, 17, w22_gs_fmt_16aa5b_fnv_step(w22_gs_fmt_16aa5b_sget(s5, 17), 32)) in w22_gs_fmt_16aa5b_sset(s6, 18, 1)) : s5
@@ -245,7 +247,8 @@ fn w27_fmt_run_selftest(st:int) -> int =
   let e1 = buf_put4(b, 0, 101, 102, 102, 101) in
   let e2 = buf_put4(b, e1, 99, 116, 32, 115) in
   let e3 = buf_put4(b, e2, 121, 115, 95, 101) in
-  let r9 = run_lint(s8, e3) in
+  let e4 = buf_put4(b, e3, 120, 105, 116, 32) in
+  let r9 = run_lint(s8, e4) in
   let s9 = w22_gs_fmt_16aa5b_st_check(s8, (r9 == 0 && w22_gs_fmt_16aa5b_sget(s8, 15) == 1 && w22_gs_fmt_16aa5b_sget(s8, 16) == 1) ? 1 : 0) in
   // T10: control byte 0x01 -> 15
   let c0 = w27_fmt_wr_b(b, 0, 1) in
