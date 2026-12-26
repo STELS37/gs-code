@@ -31,7 +31,15 @@ fn wr64_step(acc:int, i:int, b:int, off:int, v:int) -> int =
   acc + buf_set_byte(b, off + i, (v >> (i << 3)) & 255);
 
 fn wr64(b:int, off:int, v:int) -> int =
-  iterate(wr64_step, 8, 0, b, off, v);
+  let s0 = buf_set_byte(b, off, v & 255) in
+  let s1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
+  let s2 = buf_set_byte(b, off + 2, (v >> 16) & 255) in
+  let s3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
+  let s4 = buf_set_byte(b, off + 4, (v >> 32) & 255) in
+  let s5 = buf_set_byte(b, off + 5, (v >> 40) & 255) in
+  let s6 = buf_set_byte(b, off + 6, (v >> 48) & 255) in
+  let s7 = buf_set_byte(b, off + 7, (v >> 56) & 255) in
+  (s0 + s1 + s2 + s3 + s4 + s5 + s6 + s7);
 
 fn rd16(b:int, off:int) -> int =
   buf_byte(b, off) | (buf_byte(b, off + 1) << 8);
@@ -1014,16 +1022,19 @@ fn cref_inner_entry(b:int, _k:int) -> int =
        let ent = 6553600 + cnt * 320 in
        let rc = read_ref_record(b1, 10112, ent, ent + 144, ent + 72) in
        let z_sz = rc == 0 ? wr64(b1, ent + 304, rd64(b1, 3040)) : 0 in
-       let z1 = (z_sz & 0) + ((rc == 0) ? (wr64(b1, 2176, cnt + 1)) : (0)) in
-       b1)) : b);
+       let z1 = (z_sz >= -999999999 && rc == 0) ? (wr64(b1, 2176, cnt + 1)) : 0 in
+       z1 >= -999999999 ? b1 : b1)) : b);
 
 effect(mmap, openat, fstat, getdents64, read, close)
 fn cref_inner_loop(b:int, _k:int) -> int =
   (rd64(b, 2272) != 0 || rd64(b, 2264) != 0) ? b :
   (let n2 = sys_getdents64(rd64(b, 2232), b + 49152, 16384) in
    n2 <= 0 ? ((wr64(b, 2264, 1) & 0) + b) :
-   (let z = wr64(b, 2240, n2) + wr64(b, 2248, 0) + wr64(b, 2264, 0) in
-    iterate(cref_inner_entry, 512, b)));
+   (let z0 = wr64(b, 2240, n2) in
+    let z1 = wr64(b, 2248, 0) in
+    let z2 = wr64(b, 2264, 0) in
+    let b1 = (z0 >= 0 && z1 >= 0 && z2 >= 0) ? iterate(cref_inner_entry, 512, b) : b in
+    b1));
 
 effect(mmap, openat, fstat, getdents64, read, close)
 fn cref_outer_entry(b:int, _k:int) -> int =
@@ -1048,8 +1059,11 @@ fn cref_outer_loop(b:int, _k:int) -> int =
   (rd64(b, 2272) != 0) ? b :
   (let n1 = sys_getdents64(rd64(b, 2208), b + 32768, 16384) in
    n1 <= 0 ? b :
-   (let z = wr64(b, 2216, n1) + wr64(b, 2224, 0) + wr64(b, 2256, 0) in
-    iterate(cref_outer_entry, 512, b)));
+   (let z0 = wr64(b, 2216, n1) in
+    let z1 = wr64(b, 2224, 0) in
+    let z2 = wr64(b, 2256, 0) in
+    let b1 = (z0 >= 0 && z1 >= 0 && z2 >= 0) ? iterate(cref_outer_entry, 512, b) : b in
+    b1));
 
 effect(mmap, openat, fstat, getdents64, read, close)
 fn collect_refs(b:int, store:int) -> int =
