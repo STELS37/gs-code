@@ -6705,6 +6705,34 @@
       "category": "arena",
       "status": "active",
       "verified_at": "2026-12-26"
+    },
+    {
+      "id": "stage3-multiarch-e2e",
+      "category": "multiarch",
+      "source": "tests/stage3_multiarch_e2e.gs",
+      "tool": "gs",
+      "inputs": [
+        "tests/stage3_multiarch_e2e.gs",
+        "std/target_emit.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 and STAGE3_MULTIARCH_E2E=PASS (ARM64 static ELF64 emit + WASM32 linear-memory sum=55 & OOB traps, zero-libc, DET=2/2)"
+      },
+      "real_failures": [
+        "multiarch_arm64_write_or_wasm32_linmem_oob_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/stage3_multiarch_e2e.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tests/stage3_multiarch_e2e.gs -nt \"$CAS\" ]; then nice -n 10 /usr/local/bin/gs --det-compile tests/stage3_multiarch_e2e.gs \"$CAS\" --cli >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\""
+      ],
+      "status": "active"
     }
   ]
 }
