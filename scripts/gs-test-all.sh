@@ -76,17 +76,9 @@ else
   fi
 fi
 
-# 3. Core zero-libc runtime & selfhost checks (auto-detected)
-[ -x "$ROOT/integration/pkg-cli-gs/gs_pkg_cli.elf" ] && \
-  run_step "pkg-cli-test" env -i PATH="" "$ROOT/integration/pkg-cli-gs/gs_pkg_cli.elf" test
-[ -x "$ROOT/integration/pkg-cli-gs/gs_pkg_cli.elf" ] && \
-  run_step "pkg-cli-bootstrap-check" env -i PATH="" "$ROOT/integration/pkg-cli-gs/gs_pkg_cli.elf" bootstrap:check
-[ -x "$ROOT/selfhost-pure-gs/bin/gs_driver_p3.elf" ] && \
-  run_step "driver-p3" env -i PATH="" "$ROOT/selfhost-pure-gs/bin/gs_driver_p3.elf"
-[ -x "$ROOT/selfhost-pure-gs/bin/gs_doctor.elf" ] && \
-  run_step "doctor" env -i PATH="" "$ROOT/selfhost-pure-gs/bin/gs_doctor.elf" .
-[ -x "$ROOT/selfhost-pure-gs/src-clusters/gs_src_clusters_gate.elf" ] && \
-  run_step "src-clusters-gate" env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/gs_src_clusters_gate.elf" .
+# 3. Core zero-libc runtime & bootstrap supply-chain checks (native gs-seed v16)
+run_step "seed-supply-chain-verify" env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" supply-chain-verify --json
+run_step "seed-receipts-verify-all" env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" receipts-verify-all
 
 # 4. Dynamic std/* verification scripts (includes scripts/test-std-schema.py and scripts/test-std-services.py)
 for t in "$ROOT"/scripts/test-std-*.py; do

@@ -1161,6 +1161,70 @@
         "scripts/test-slteshka-e2e.py"
       ],
       "status": "active"
+    },
+    {
+      "id": "seed-supply-chain-verify",
+      "source": "bootstrap/gs-seed.x86_64.elf",
+      "tool": "bootstrap/gs-seed.x86_64.elf",
+      "inputs": [
+        "bootstrap/gs-seed.x86_64.elf",
+        "bootstrap/gs-seed.x86_64.elf.sha256",
+        "bootstrap/stages/SHA256SUMS"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "bootstrap_elf_tampered",
+        "bootstrap_size_cap_exceeded",
+        "bootstrap_count_mismatch",
+        "nonzero_libc_dep"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "bootstrap_integrity_chain"
+      ],
+      "command": [
+        "bootstrap/gs-seed.x86_64.elf",
+        "supply-chain-verify",
+        "--json"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "seed-receipts-verify-all",
+      "source": "bootstrap/gs-seed.x86_64.elf",
+      "tool": "bootstrap/gs-seed.x86_64.elf",
+      "inputs": [
+        "bootstrap/gs-seed.x86_64.elf"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "receipt_chain_invalid",
+        "receipt_digest_mismatch",
+        "nonzero_exit"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "continuous_evolution_activation"
+      ],
+      "command": [
+        "bootstrap/gs-seed.x86_64.elf",
+        "receipts-verify-all"
+      ],
+      "status": "active"
     }
   ]
 }
