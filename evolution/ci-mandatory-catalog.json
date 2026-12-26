@@ -1624,11 +1624,12 @@
     {
       "id": "test-gs-control-plane-impact",
       "source": "scripts/pure-gs/gs_impact_engine.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "scripts/pure-gs/gs_impact_engine.gs",
         "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs",
-        "std/hash_io.gs"
+        "std/hash_io.gs",
+        "bootstrap/gs-seed.x86_64.elf"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1648,7 +1649,7 @@
       "command": [
         "sh",
         "-c",
-        "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_impact_engine.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ scripts/pure-gs/gs_impact_engine.gs -nt \"$ELF\" ] || [ selfhost-pure-gs/src-clusters/shared_sha256_pure.gs -nt \"$ELF\" ] || [ std/hash_io.gs -nt \"$ELF\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_impact_engine.gs \"$ELF\" --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --dep std/hash_io.gs --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --help >/dev/null && env -i PATH=\"\" \"$ELF\" verify ."
+        "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_impact_engine.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ scripts/pure-gs/gs_impact_engine.gs -nt \"$ELF\" ] || [ selfhost-pure-gs/src-clusters/shared_sha256_pure.gs -nt \"$ELF\" ] || [ std/hash_io.gs -nt \"$ELF\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_impact_engine.gs \"$ELF\" --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --dep std/hash_io.gs --cli --no-isolate --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --help >/dev/null && env -i PATH=\"\" \"$ELF\" verify ."
       ],
       "status": "active",
       "exec_required": false
