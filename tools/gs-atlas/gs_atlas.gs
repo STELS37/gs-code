@@ -183,7 +183,7 @@ effect(mmap) fn ga_path_kind(p:int, k:int) -> int =
 effect(mmap, fs_ro, fs_rw) fn ga_fd_exists(fd:int) -> int =
   fd < 0 ? 1 : (let cl = sys_close(fd) in (cl & 0));
 
-/// Subcommand dispatch: 0=boot, 1=roadmap, 2=debt, 3=summary, 4=find, 5=check, 6=sync, 7=unused, 8=--gc-unused, 9=unknown.
+/// Subcommand dispatch: 0=boot, 1=roadmap, 2=debt, 3=summary, 4=find, 5=check, 6=sync, 7=unused, 8=--gc-unused, 9=--check-orphan, 10=unknown.
 effect(mmap) fn ga_cmd_id(ac:int) -> int =
   ac < 2 ? 0 : (
     let p = cli_argv_ptr(1) in let c0 = ga_ub(p, 0) in
@@ -196,7 +196,8 @@ effect(mmap) fn ga_cmd_id(ac:int) -> int =
     (c0 == 99 && c1 == 104) ? 5 :
     (c0 == 115 && c1 == 121) ? 6 :
     (c0 == 117 && c1 == 110) ? 7 :
-    (c0 == 45 && c1 == 45 && ga_ub(p, 2) == 103 && ga_ub(p, 3) == 99) ? 8 : 9
+    (c0 == 45 && c1 == 45 && ga_ub(p, 2) == 103 && ga_ub(p, 3) == 99) ? 8 :
+    ga_og_is_check_orphan(p) == 1 ? 9 : 10
   );
 
 // --- Roadmap check step (reused by check and sync) ---
@@ -2694,6 +2695,230 @@ effect(mmap, net_tcp, read, write, close) fn ga_notify_gsd_reload(mem:int) -> in
   let ok0 = ga_try_reload_sock(mem, 0) in let ok1 = ok0 == 1 ? 1 : ga_try_reload_sock(mem, 1) in
   ok1 & 0;
 
+
+/// Exact null-terminated match for "--check-orphan" (14 bytes + NUL).
+effect(mmap) fn ga_og_is_check_orphan(p:int) -> int =
+  (ga_ub(p, 0) == 45 && ga_ub(p, 1) == 45 && ga_ub(p, 2) == 99 && ga_ub(p, 3) == 104 &&
+   ga_ub(p, 4) == 101 && ga_ub(p, 5) == 99 && ga_ub(p, 6) == 107 && ga_ub(p, 7) == 45 &&
+   ga_ub(p, 8) == 111 && ga_ub(p, 9) == 114 && ga_ub(p, 10) == 112 && ga_ub(p, 11) == 104 &&
+   ga_ub(p, 12) == 97 && ga_ub(p, 13) == 110 && ga_ub(p, 14) == 0) ? 1 : 0;
+
+/// Iterative read step: st+0=buf, st+8=off, st+16=cap, st+24=done.
+effect(mmap, fs_ro, fs_rw, read) fn ga_og_read_step(st:int, i:int, fd:int) -> int =
+  let done = ga_get64(st, 24) in
+  done == 1 ? st : (
+    let buf = ga_get64(st, 0) in let off = ga_get64(st, 8) in let cap = ga_get64(st, 16) in
+    off >= cap ? (let u = ga_put64(st, 24, 1) in st + (u & 0)) : (
+      let n = sys_read(fd, buf + off, cap - off) in
+      n <= 0 ? (let u = ga_put64(st, 24, 1) in st + (u & 0)) :
+      (let u = ga_put64(st, 8, off + n) in st + (u & 0))
+    )
+  );
+
+/// Read fd into buf up to cap bytes (up to 64 chunks) and close fd.
+effect(mmap, fs_ro, fs_rw, read, close) fn ga_og_read_all(fd:int, buf:int, cap:int, st:int) -> int =
+  let u0 = ga_put64(st, 0, buf) in let u1 = ga_put64(st, 8, 0) in
+  let u2 = ga_put64(st, 16, cap) in let u3 = ga_put64(st, 24, 0) in
+  let r = iterate(ga_og_read_step, 64, st + ((u0 + u1 + u2 + u3) & 0), fd) in
+  let cl = sys_close(fd) in ga_get64(r, 8) + (cl & 0);
+
+/// Exact match step: st+0=pos, st+8=pat, st+16=ok.
+effect(mmap) fn ga_og_match_step(st:int, i:int, buf:int) -> int =
+  ga_get64(st, 16) == 0 ? st : (
+    let pos = ga_get64(st, 0) in let pat = ga_get64(st, 8) in
+    ga_ub(buf, pos + i) != ga_ub(pat, i) ?
+      (let u = ga_put64(st, 16, 0) in st + (u & 0)) : st
+  );
+
+/// Check exact byte slice match buf[pos..pos+plen) == pat[0..plen). Caller ensures bounds.
+effect(mmap) fn ga_og_match_at(buf:int, pos:int, pat:int, plen:int, st:int) -> int =
+  plen <= 0 ? 0 : (
+    let u0 = ga_put64(st, 0, pos) in let u1 = ga_put64(st, 8, pat) in let u2 = ga_put64(st, 16, 1) in
+    let r = iterate(ga_og_match_step, plen, st + ((u0 + u1 + u2) & 0), buf) in
+    ga_get64(r, 16)
+  );
+
+/// Substring search step: st+0=found(-1), st+8=pat, st+16=plen, st+24=p0.
+effect(mmap) fn ga_og_find_step(st:int, i:int, buf:int) -> int =
+  ga_get64(st, 0) >= 0 ? st : (
+    ga_ub(buf, i) != ga_get64(st, 24) ? st : (
+      let pat = ga_get64(st, 8) in let plen = ga_get64(st, 16) in
+      ga_og_match_at(buf, i, pat, plen, st + 64) == 1 ?
+        (let u = ga_put64(st, 0, i) in st + (u & 0)) : st
+    )
+  );
+
+/// Return first index where pat[0..plen) occurs in buf[0..blen), or -1.
+effect(mmap) fn ga_og_find(buf:int, blen:int, pat:int, plen:int, st:int) -> int =
+  (plen <= 0 || plen > blen) ? (0 - 1) : (
+    let span = blen - plen + 1 in
+    let u0 = ga_put64(st, 0, 0 - 1) in let u1 = ga_put64(st, 8, pat) in
+    let u2 = ga_put64(st, 16, plen) in let u3 = ga_put64(st, 24, ga_ub(pat, 0)) in
+    let r = iterate(ga_og_find_step, span, st + ((u0 + u1 + u2 + u3) & 0), buf) in
+    ga_get64(r, 0)
+  );
+
+/// Line end finder step: st+0=pos, st+8=eol, st+16=done.
+effect(mmap) fn ga_og_eol_step(st:int, i:int, buf:int) -> int =
+  ga_get64(st, 16) == 1 ? st : (
+    let p = ga_get64(st, 0) + i in
+    ga_ub(buf, p) == 10 ? (let u0 = ga_put64(st, 8, p) in let u1 = ga_put64(st, 16, 1) in st + ((u0 + u1) & 0)) : st
+  );
+
+/// Skip ASCII space/tab step: st+0=start, st+8=out, st+16=done.
+effect(mmap) fn ga_og_ws_step(st:int, i:int, buf:int) -> int =
+  ga_get64(st, 16) == 1 ? st : (
+    let p = ga_get64(st, 0) + i in let c = ga_ub(buf, p) in
+    (c == 32 || c == 9) ? (let u = ga_put64(st, 8, p + 1) in st + (u & 0)) :
+      (let u = ga_put64(st, 16, 1) in st + (u & 0))
+  );
+
+effect(mmap) fn ga_og_skip_ws(buf:int, pos:int, lim:int, st:int) -> int =
+  pos >= lim ? lim : (
+    let u0 = ga_put64(st, 0, pos) in let u1 = ga_put64(st, 8, pos) in let u2 = ga_put64(st, 16, 0) in
+    let r = iterate(ga_og_ws_step, lim - pos, st + ((u0 + u1 + u2) & 0), buf) in
+    ga_get64(r, 8)
+  );
+
+/// Closing quote finder step: st+0=start, st+8=end(-1), st+16=esc, st+24=done.
+effect(mmap) fn ga_og_strend_step(st:int, i:int, buf:int) -> int =
+  ga_get64(st, 24) == 1 ? st : (
+    let esc = ga_get64(st, 16) in
+    esc == 1 ? (let u = ga_put64(st, 16, 0) in st + (u & 0)) : (
+      let p = ga_get64(st, 0) + i in let c = ga_ub(buf, p) in
+      c == 92 ? (let u = ga_put64(st, 16, 1) in st + (u & 0)) : (
+        c == 34 ? (let u0 = ga_put64(st, 8, p) in let u1 = ga_put64(st, 24, 1) in st + ((u0 + u1) & 0)) : st
+      )
+    )
+  );
+
+effect(mmap) fn ga_og_str_end(buf:int, pos:int, lim:int, st:int) -> int =
+  pos >= lim ? (0 - 1) : (
+    let u0 = ga_put64(st, 0, pos) in let u1 = ga_put64(st, 8, 0 - 1) in
+    let u2 = ga_put64(st, 16, 0) in let u3 = ga_put64(st, 24, 0) in
+    let r = iterate(ga_og_strend_step, lim - pos, st + ((u0 + u1 + u2 + u3) & 0), buf) in
+    ga_get64(r, 8)
+  );
+
+/// Check JSON string value [vs, ve) is non-empty and not placeholder ("-", "TBD", "none").
+effect(mmap) fn ga_og_val_ok(buf:int, vs:int, ve:int, st:int) -> int =
+  let s = ga_og_skip_ws(buf, vs, ve, st) in
+  let vlen = ve - s in
+  vlen <= 0 ? 0 : (
+    (vlen == 1 && ga_ub(buf, s) == 45) ? 0 : (
+      (vlen == 3 &&
+       (ga_ub(buf, s) == 84 || ga_ub(buf, s) == 116) &&
+       (ga_ub(buf, s + 1) == 66 || ga_ub(buf, s + 1) == 98) &&
+       (ga_ub(buf, s + 2) == 68 || ga_ub(buf, s + 2) == 100)) ? 0 : (
+        (vlen == 4 &&
+         (ga_ub(buf, s) == 78 || ga_ub(buf, s) == 110) &&
+         (ga_ub(buf, s + 1) == 79 || ga_ub(buf, s + 1) == 111) &&
+         (ga_ub(buf, s + 2) == 78 || ga_ub(buf, s + 2) == 110) &&
+         (ga_ub(buf, s + 3) == 69 || ga_ub(buf, s + 3) == 101)) ? 0 : 1
+      )
+    )
+  );
+
+/// Find JSON key in base[0..llen) and return offset of value after opening quote, or -1.
+effect(mmap) fn ga_og_json_val_s(base:int, llen:int, key:int, klen:int, st:int) -> int =
+  let kp = ga_og_find(base, llen, key, klen, st) in
+  kp < 0 ? (0 - 1) : (
+    let p1 = ga_og_skip_ws(base, kp + klen, llen, st) in
+    (p1 >= llen || ga_ub(base, p1) != 58) ? (0 - 1) : (
+      let p2 = ga_og_skip_ws(base, p1 + 1, llen, st) in
+      (p2 >= llen || ga_ub(base, p2) != 34) ? (0 - 1) : (p2 + 1)
+    )
+  );
+
+/// Validate line base[0..llen) using target & keys stored in st+24..st+56 and scratch st+256.
+/// Returns: -1 (no path match), 0 (ok), 2 (bad desc), 3 (bad ctx).
+effect(mmap) fn ga_og_check_line(base:int, llen:int, st:int) -> int =
+  let sc = st + 256 in
+  let tptr = ga_get64(st, 24) in let tlen = ga_get64(st, 32) in
+  let vs = ga_og_json_val_s(base, llen, ga_get64(st, 40), 6, sc) in
+  vs < 0 ? (0 - 1) : (
+    let ve = ga_og_str_end(base, vs, llen, sc) in
+    (ve < 0 || (ve - vs) != tlen || ga_og_match_at(base, vs, tptr, tlen, sc) != 1) ? (0 - 1) : (
+      let ds = ga_og_json_val_s(base, llen, ga_get64(st, 48), 13, sc) in
+      let de = ds < 0 ? (0 - 1) : ga_og_str_end(base, ds, llen, sc) in
+      (ds < 0 || de < 0 || ga_og_val_ok(base, ds, de, sc) != 1) ? 2 : (
+        let cs = ga_og_json_val_s(base, llen, ga_get64(st, 56), 9, sc) in
+        let ce = cs < 0 ? (0 - 1) : ga_og_str_end(base, cs, llen, sc) in
+        (cs < 0 || ce < 0 || ga_og_val_ok(base, cs, ce, sc) != 1) ? 3 : 0
+      )
+    )
+  );
+
+/// JSONL scan step: st+0=pos, st+8=jlen, st+16=res(1), st+24=tptr, st+32=tlen, st+40=kp, st+48=kd, st+56=kc, st+64=done.
+effect(mmap) fn ga_og_scan_step(st:int, i:int, buf:int) -> int =
+  ga_get64(st, 64) == 1 ? st : (
+    let pos = ga_get64(st, 0) in let jlen = ga_get64(st, 8) in
+    pos >= jlen ? (let u = ga_put64(st, 64, 1) in st + (u & 0)) : (
+      let es = st + 128 in
+      let u0 = ga_put64(es, 0, pos) in let u1 = ga_put64(es, 8, jlen) in let u2 = ga_put64(es, 16, 0) in
+      let er = iterate(ga_og_eol_step, jlen - pos, es + ((u0 + u1 + u2) & 0), buf) in
+      let le = ga_get64(er, 8) in
+      let r = ga_og_check_line(buf + pos, le - pos, st) in
+      r >= 0 ? (let u3 = ga_put64(st, 16, r) in let u4 = ga_put64(st, 64, 1) in st + ((u3 + u4) & 0)) :
+        (let u3 = ga_put64(st, 0, le + 1) in st + (u3 & 0))
+    )
+  );
+
+/// Write JSON key patterns: "path" (6B at sc), "description" (13B at sc+32), "context" (9B at sc+64).
+effect(mmap) fn ga_og_init_keys(sc:int) -> int =
+  let a0 = ga_sb(sc, 0, 34) in let a1 = ga_sb(sc, 1, 112) in let a2 = ga_sb(sc, 2, 97) in
+  let a3 = ga_sb(sc, 3, 116) in let a4 = ga_sb(sc, 4, 104) in let a5 = ga_sb(sc, 5, 34) in
+  let b0 = ga_sb(sc + 32, 0, 34) in let b1 = ga_sb(sc + 32, 1, 100) in let b2 = ga_sb(sc + 32, 2, 101) in
+  let b3 = ga_sb(sc + 32, 3, 115) in let b4 = ga_sb(sc + 32, 4, 99) in let b5 = ga_sb(sc + 32, 5, 114) in
+  let b6 = ga_sb(sc + 32, 6, 105) in let b7 = ga_sb(sc + 32, 7, 112) in let b8 = ga_sb(sc + 32, 8, 116) in
+  let b9 = ga_sb(sc + 32, 9, 105) in let b10 = ga_sb(sc + 32, 10, 111) in let b11 = ga_sb(sc + 32, 11, 110) in
+  let b12 = ga_sb(sc + 32, 12, 34) in
+  let c0 = ga_sb(sc + 64, 0, 34) in let c1 = ga_sb(sc + 64, 1, 99) in let c2 = ga_sb(sc + 64, 2, 111) in
+  let c3 = ga_sb(sc + 64, 3, 110) in let c4 = ga_sb(sc + 64, 4, 116) in let c5 = ga_sb(sc + 64, 5, 101) in
+  let c6 = ga_sb(sc + 64, 6, 120) in let c7 = ga_sb(sc + 64, 7, 116) in let c8 = ga_sb(sc + 64, 8, 34) in
+  (a0 + a1 + a2 + a3 + a4 + a5 + b0 + b1 + b2 + b3 + b4 + b5 + b6 + b7 + b8 + b9 + b10 + b11 + b12 +
+   c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8) & 0;
+
+/// Fail-closed guard verifying a .gs script has a valid project passport and atlas entry.
+effect(mmap, fs_ro, fs_rw, read, write, close) fn ga_check_orphan_guard(ac:int, mem:int) -> int =
+  ac < 3 ? (let w = sys_write(2, "ORPHAN_GUARD FAIL\n  WHAT: missing or invalid script path argument (expected 1..256 bytes)\n  WHY:  every script must bind to a project passport and atlas entry.\n  FIX:  run gs-atlas --check-orphan <rel_path.gs>\n", 210) in 2 + (w & 0)) : (
+    let tptr = cli_argv_ptr(2) in
+    let tlen = ga_strlen(tptr, 257, mem + 131072) in
+    (tlen <= 0 || tlen > 256 || ga_ub(tptr, tlen) != 0) ? (let w = sys_write(2, "ORPHAN_GUARD FAIL\n  WHAT: missing or invalid script path argument (expected 1..256 bytes)\n  WHY:  every script must bind to a project passport and atlas entry.\n  FIX:  run gs-atlas --check-orphan <rel_path.gs>\n", 210) in 2 + (w & 0)) : (
+      let jfd = sys_openat(0 - 100, "apps/pure-gs/gs.projects.jsonl", 131072, 0) in
+      jfd < 0 ? (let w = sys_write(2, "ORPHAN_GUARD FAIL\n  WHAT: cannot read apps/pure-gs/gs.projects.jsonl\n  WHY:  fail-closed orphan guard requires the canonical project registry.\n  FIX:  run from repo root where apps/pure-gs/gs.projects.jsonl exists\n", 214) in 1 + (w & 0)) : (
+        let sc = mem + 262144 in
+        let st = mem + 266240 in
+        let jbuf = mem + 1048576 in
+        let abuf = mem + 5242880 in
+        let jlen = ga_og_read_all(jfd, jbuf, 4194304, st) in
+        let ik = ga_og_init_keys(sc) in
+        let u0 = ga_put64(st, 0, 0) in let u1 = ga_put64(st, 8, jlen) in
+        let u2 = ga_put64(st, 16, 1) in let u3 = ga_put64(st, 24, tptr) in
+        let u4 = ga_put64(st, 32, tlen) in let u5 = ga_put64(st, 40, sc) in
+        let u6 = ga_put64(st, 48, sc + 32) in let u7 = ga_put64(st, 56, sc + 64) in
+        let u8 = ga_put64(st, 64, 0) in
+        let sr = iterate(ga_og_scan_step, 16384, st + ((ik + u0 + u1 + u2 + u3 + u4 + u5 + u6 + u7 + u8) & 0), jbuf) in
+        let jrv = ga_get64(sr, 16) in
+        jrv == 1 ? (let w = sys_write(2, "ORPHAN_GUARD FAIL\n  WHAT: script has no passport entry in apps/pure-gs/gs.projects.jsonl\n  WHY:  standalone orphan scripts without a project owner are forbidden.\n  FIX:  add JSONL entry with exact path, description, context to apps/pure-gs/gs.projects.jsonl\n", 258) in 1 + (w & 0)) : (
+          jrv == 2 ? (let w = sys_write(2, "ORPHAN_GUARD FAIL\n  WHAT: script passport has empty or placeholder description\n  WHY:  every project-bound script must state its purpose.\n  FIX:  set non-empty non-placeholder \"description\" in apps/pure-gs/gs.projects.jsonl\n", 224) in 1 + (w & 0)) : (
+            jrv == 3 ? (let w = sys_write(2, "ORPHAN_GUARD FAIL\n  WHAT: script passport has empty or placeholder context\n  WHY:  every project-bound script must state its project context.\n  FIX:  set non-empty non-placeholder \"context\" in apps/pure-gs/gs.projects.jsonl\n", 224) in 1 + (w & 0)) : (
+              let sfd = sys_openat(0 - 100, "evolution/atlas-symbols.tsv", 131072, 0) in
+              let slen = sfd < 0 ? 0 : ga_og_read_all(sfd, abuf, 16777216, st) in
+              let in_sym = slen > 0 ? (ga_og_find(abuf, slen, tptr, tlen, st) >= 0 ? 1 : 0) : 0 in
+              in_sym == 1 ? 0 : (
+                let yfd = sys_openat(0 - 100, "evolution/atlas-summary.tsv", 131072, 0) in
+                let ylen = yfd < 0 ? 0 : ga_og_read_all(yfd, abuf, 16777216, st) in
+                let in_sum = ylen > 0 ? (ga_og_find(abuf, ylen, tptr, tlen, st) >= 0 ? 1 : 0) : 0 in
+                in_sum == 1 ? 0 : (let w = sys_write(2, "ORPHAN_GUARD FAIL\n  WHAT: script missing from evolution/atlas-symbols.tsv and evolution/atlas-summary.tsv\n  WHY:  every project-bound script must be indexed in the live Atlas.\n  FIX:  run gs-atlas sync before committing\n", 220) in 1 + (w & 0))
+              )
+            )
+          )
+        )
+      )
+    )
+  );
+
 /// CLI entry point for gs-atlas.
 effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, unlinkat, proc, exit_group) fn main() -> int =
   let mem = sys_mmap_rw(134217728) in let buf = mem + 4096 in
@@ -2709,5 +2934,6 @@ effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, unlinkat,
     cmd == 6 ? ga_do_sync_mode(mem, 0) :
     cmd == 7 ? ga_cat_fd(sys_openat(0 - 100, ga_path_kind(p, 6), 131072, 0), buf, 524000) :
     cmd == 8 ? (let ua = ga_parse_gc_args(ac, mem) in ga_do_sync_mode(mem + (ua & 0), 1)) :
-    (let w = sys_write(2, "usage: gs-atlas {boot|sync|roadmap|debt|summary|unused|find <q>|check|--gc-unused [--dry-run|--apply] [--grace-hours N]}\n", 121) in 2 + (w & 0)) in
+    cmd == 9 ? ga_check_orphan_guard(ac, mem) :
+    (let w = sys_write(2, "usage: gs-atlas {boot|sync|roadmap|debt|summary|unused|find <q>|check|--gc-unused [--dry-run|--apply] [--grace-hours N]|--check-orphan <path.gs>}\n", 146) in 2 + (w & 0)) in
   sys_exit(rc);

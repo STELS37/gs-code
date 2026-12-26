@@ -21,6 +21,7 @@ Invariants:
   Moratorium: TOTAL_FILES<800 STD_FILES<120 TRACKED_ELF=7 ASM_S=0 C=0 SH=0 PY=0
   Invariant #8 (Engineering Before Optimization): architecture, correctness, clear contracts, automatic semantic/structural convergence, and permanent guards ALWAYS take precedence over chasing milliseconds or bytes.
   Invariant #9 (Revolutionary Engineer Mindset): rethink fragile architecture, eliminate whole classes of bugs and confusion at the root, and make every GS project effortless even for a weak agent with zero context.
+  Orphan-script gate: gs-atlas --check-orphan <path.gs> (ORPHAN_SCRIPT_GUARD, fail-closed A/R/C ratchet).
 
 Dumb-Agent-Proof Context Contract:
   1. One start card command: gs-atlas boot (plus gs-atlas find <query> for symbols/docs)
