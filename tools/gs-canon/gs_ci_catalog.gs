@@ -1275,8 +1275,7 @@ fn tsv_finish_line(st:int, state:int, end_off:int) -> int =
     ) : 0
   );
 
-fn tsv_byte_step(state:int, i:int, st:int) -> int =
-  let c = buf_byte(st + 65536, i) & 255 in
+fn tsv_byte_one(state:int, i:int, c:int, st:int) -> int =
   let skip = state & 1 in
   c == 10 ? (
     let em = tsv_finish_line(st, state, i) in
@@ -1316,6 +1315,45 @@ fn tsv_byte_step(state:int, i:int, st:int) -> int =
     )
   );
 
+fn tsv_byte_step(state:int, i:int, st:int) -> int =
+  let base = sget(st, 118) in
+  let pos = base + i in
+  tsv_byte_one(state, pos, buf_byte(st + 65536, pos) & 255, st);
+
+fn tsv_step8(state:int, base:int, w:int, st:int) -> int =
+  let s0 = tsv_byte_one(state, base, w & 255, st) in
+  let s1 = tsv_byte_one(s0, base + 1, (w >> 8) & 255, st) in
+  let s2 = tsv_byte_one(s1, base + 2, (w >> 16) & 255, st) in
+  let s3 = tsv_byte_one(s2, base + 3, (w >> 24) & 255, st) in
+  let s4 = tsv_byte_one(s3, base + 4, (w >> 32) & 255, st) in
+  let s5 = tsv_byte_one(s4, base + 5, (w >> 40) & 255, st) in
+  let s6 = tsv_byte_one(s5, base + 6, (w >> 48) & 255, st) in
+  tsv_byte_one(s6, base + 7, (w >> 56) & 255, st);
+
+// 8-byte SWAR scanner for delimiters '\n' (0x0a), '\t' (0x09), ',' (0x2c).
+// 0x0101010101010101 = 72340172838076673
+// 0x8080808080808080 = 72340172838076673 << 7
+fn tsv_swar_has(w:int, rep:int) -> int =
+  let lo = 72340172838076673 in
+  let hi = lo << 7 in
+  let x = w ^ rep in
+  (x - lo) & (x ^ (0 - 1)) & hi;
+
+fn tsv_swar_step(state:int, q:int, st:int) -> int =
+  let off = q << 3 in
+  let w = buf_u64(st + 65536, off) in
+  let skip = state & 1 in
+  let at_sol = (state >> 1) & 1 in
+  let col = (state >> 2) & 15 in
+  let m_nl = tsv_swar_has(w, 723401728380766730) in
+  (skip != 0 || col >= 6) ? (
+    m_nl == 0 ? state : tsv_step8(state, off, w, st)
+  ) : (
+    let m_tb = tsv_swar_has(w, 651061555542690057) in
+    let m_cm = col == 5 ? tsv_swar_has(w, 3182967604875373612) : 0 in
+    (at_sol == 0 && m_nl == 0 && m_tb == 0 && m_cm == 0) ? state : tsv_step8(state, off, w, st)
+  );
+
 effect(openat, read, close, write)
 fn run_tsv_affected(st:int, argc:int) -> int =
   let tsv_p = cli_argv_ptr(2) in
@@ -1326,10 +1364,126 @@ fn run_tsv_affected(st:int, argc:int) -> int =
   let n_chg = raw_chg > 64 ? 64 : raw_chg in
   let s0 = sset(sset(sset(sset(st, 0, 0), 115, n_chg), 116, 0), 117, n) in
   let r_chg = iterate(tsv_load_chg_step, n_chg, 0, s0) in
-  let final_st = iterate(tsv_byte_step, n, 2, s0 + (r_chg & 0)) in
-  let em_last = tsv_finish_line(s0, final_st, n) in
-  let fl = ob_flush(s0 + (em_last & 0)) in
+  let nq = n >> 3 in
+  let tail_off = nq << 3 in
+  let tail_len = n - tail_off in
+  let mid_st = iterate(tsv_swar_step, nq, 2, s0 + (r_chg & 0)) in
+  let s1 = sset(s0, 118, tail_off) in
+  let final_st = iterate(tsv_byte_step, tail_len, mid_st, s1) in
+  let em_last = tsv_finish_line(s1, final_st, n) in
+  let fl = ob_flush(s1 + (em_last & 0)) in
   fl & 0;
+
+// Compact pure-GS zero-libc validator for ci/checks.tsv (no JSON needed).
+// Validates: '#id\t' header, 8 tab-separated cols per data row, non-empty unique id.
+// Scalars: 113=skip, 114=at_sol, 115=row_cnt, 116=dep_cnt, 117=col, 118=id_off,
+//          119=id_len, 120=err, 121=seen_hdr, 122=tab_cnt.
+// Uses off_chk_off() (600000) and off_chk_len() (604096) for up to 512 unique IDs.
+fn tv_eq_id_step(acc:int, i:int, st:int) -> int =
+  acc == 0 ? 0 :
+  (buf_byte(st + 65536, sget(st, 123) + i) & 255) == (buf_byte(st + 65536, sget(st, 124) + i) & 255) ? 1 : 0;
+
+fn tv_find_dup_step(acc:int, k:int, st:int) -> int =
+  acc != 0 ? 1 :
+  let l2 = aget(st, off_chk_len(), k) in
+  l2 != sget(st, 119) ? 0 :
+  let s0 = sset(sset(st, 123, sget(st, 118)), 124, aget(st, off_chk_off(), k)) in
+  iterate(tv_eq_id_step, l2, 1, s0);
+
+fn tv_finish_row(st:int, end_off:int) -> int =
+  sget(st, 120) != 0 ? 0 :
+  let at_sol = sget(st, 114) in
+  let skip = sget(st, 113) in
+  (at_sol != 0 || skip != 0) ? 0 : (
+    let tc = sget(st, 122) in
+    let id_len = tc == 0 ? (end_off - sget(st, 118)) : sget(st, 119) in
+    (tc != 7 || id_len <= 0) ? (let u = sset(st, 120, 10) in u & 0) : (
+      let cnt = sget(st, 115) in
+      cnt >= 512 ? (let u = sset(st, 120, 10) in u & 0) : (
+        let s1 = sset(st, 119, id_len) in
+        let dup = iterate(tv_find_dup_step, cnt, 0, s1) in
+        dup != 0 ? (let u = sset(s1, 120, 11) in u & 0) : (
+          let u1 = aset(s1, off_chk_off(), cnt, sget(s1, 118)) in
+          let u2 = aset(u1, off_chk_len(), cnt, id_len) in
+          let u3 = sset(u2, 115, cnt + 1) in
+          u3 & 0
+        )
+      )
+    )
+  );
+
+fn tv_byte_step(acc:int, i:int, st:int) -> int =
+  sget(st, 120) != 0 ? acc :
+  let c = buf_byte(st + 65536, i) & 255 in
+  c == 10 ? (
+    let f = tv_finish_row(st, i) in
+    let s1 = sset(sset(sset(sset(st + (f & 0), 113, 0), 114, 1), 117, 0), 122, 0) in
+    acc + (s1 & 0)
+  ) : (
+    sget(st, 114) != 0 ? (
+      c == 35 ? (
+        let s1 = sset(sset(st, 113, 1), 114, 0) in
+        acc + (s1 & 0)
+      ) : (
+        let s1 = sset(sset(sset(sset(sset(st, 114, 0), 117, 0), 118, i), 119, 0), 122, 0) in
+        c == 9 ? (let s2 = sset(sset(s1, 117, 1), 122, 1) in acc + (s2 & 0)) : (acc + (s1 & 0))
+      )
+    ) : (
+      sget(st, 113) != 0 ? acc : (
+        c == 9 ? (
+          let col = sget(st, 117) in
+          let s1 = col == 0 ? sset(st, 119, i - sget(st, 118)) : st in
+          let s2 = sset(sset(s1, 117, col + 1), 122, sget(s1, 122) + 1) in
+          acc + (s2 & 0)
+        ) : (
+          (c == 44 && sget(st, 117) == 6) ? (
+            let s1 = sset(st, 116, sget(st, 116) + 1) in
+            acc + (s1 & 0)
+          ) : acc
+        )
+      )
+    )
+  );
+
+fn validate_tsv_buf(st:int, n:int) -> int =
+  (n < 4 || (buf_byte(st + 65536, 0) & 255) != 35 || (buf_byte(st + 65536, 1) & 255) != 105
+   || (buf_byte(st + 65536, 2) & 255) != 100 || (buf_byte(st + 65536, 3) & 255) != 9) ? 10 :
+  let s0 = sset(sset(sset(sset(sset(st, 0, 0), 113, 0), 114, 1), 115, 0), 116, 0) in
+  let s1 = sset(sset(sset(sset(s0, 117, 0), 119, 0), 120, 0), 122, 0) in
+  let r = iterate(tv_byte_step, n, 0, s1) in
+  let f = tv_finish_row(s1 + (r & 0), n) in
+  let s2 = s1 + (f & 0) in
+  let err = sget(s2, 120) in
+  err != 0 ? err : (
+    let cnt = sget(s2, 115) in
+    cnt <= 0 ? 10 : 0
+  );
+
+effect(write)
+fn emit_tsv_result(st:int, rc:int) -> int =
+  let o = sset(st, 0, 0) in
+  rc == 0 ? (
+    let o = ob_put4(o, 71, 83, 95, 67) in
+    let o = ob_put4(o, 73, 95, 84, 83) in
+    let o = ob_put4(o, 86, 95, 79, 75) in
+    let o = ob_put4(o, 32, 99, 104, 101) in
+    let o = ob_put4(o, 99, 107, 115, 61) in
+    let o = ob_put_int(o, sget(st, 115)) in
+    let o = ob_put(o, 10) in
+    ob_flush(o)
+  ) : (
+    let o = ob_put4(o, 71, 83, 95, 67) in
+    let o = ob_put4(o, 73, 95, 84, 83) in
+    let o = ob_put4(o, 86, 95, 70, 65) in
+    let o = ob_put4(o, 73, 76, 32, 114) in
+    let o = ob_put_int(ob_put2(o, 99, 61), rc) in
+    let o = ob_put(o, 10) in
+    ob_flush(o)
+  );
+
+fn is_check_tsv(p:int) -> int =
+  ub(p, 0) == 99 && ub(p, 1) == 104 && ub(p, 2) == 101 && ub(p, 3) == 99 && ub(p, 4) == 107
+  && ub(p, 5) == 45 && ub(p, 6) == 116 && ub(p, 7) == 115 && ub(p, 8) == 118 && ub(p, 9) == 0 ? 1 : 0;
 
 effect(openat, read, close, write, mmap, fork, execve, wait4, exit_group)
 fn main(argc_dummy:int) -> int =
@@ -1340,6 +1494,14 @@ fn main(argc_dummy:int) -> int =
   let a1 = cli_argv_ptr(1) in
   is_help(a1) == 1 ? sys_exit(run_help(st)) :
   is_selftest(a1) == 1 ? sys_exit(run_selftest(st)) :
+  is_check_tsv(a1) == 1 ? (
+    argc < 3 ? sys_exit(201) :
+    let n = read_file(st, cli_argv_ptr(2)) in
+    n <= 0 ? (let fl = emit_tsv_result(st, 203) in sys_exit(203 + (fl & 0))) :
+    let rc = validate_tsv_buf(st, n) in
+    let fl = emit_tsv_result(st, rc) in
+    sys_exit(rc + (fl & 0))
+  ) :
   is_tsv_affected(a1) == 1 ? (
     argc < 3 ? sys_exit(201) :
     sys_exit(run_tsv_affected(st, argc))

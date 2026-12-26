@@ -567,11 +567,85 @@ fn run_discovery(st:int) -> int =
   let cl = sys_close(fd + (lp & 0)) in
   sget(s1 + (cl & 0), 49) > 0 ? 18 : 0;
 
+// Direct TSV validator for ci/checks.tsv (auto-detected when file starts with '#id\t').
+// Scalars: 60=skip, 61=at_sol, 62=tab_cnt, 63=row_cnt, 64=id_off, 65=id_len, 66=err.
+// Stores up to 512 unique id (off, len) pairs at st + 1200000 / 1204096 (inside 2 MiB mmap).
+fn cgt_eq_step(acc:int, i:int, st:int) -> int =
+  acc == 0 ? 0 :
+  (buf_byte(st + 65536, sget(st, 67) + i) & 255) == (buf_byte(st + 65536, sget(st, 68) + i) & 255) ? 1 : 0;
+
+fn cgt_dup_step(acc:int, k:int, st:int) -> int =
+  acc != 0 ? 1 :
+  let l2 = rd64(st, 1204096 + k * 8) in
+  l2 != sget(st, 65) ? 0 :
+  let s0 = sset(sset(st, 67, sget(st, 64)), 68, rd64(st, 1200000 + k * 8)) in
+  iterate(cgt_eq_step, l2, 1, s0);
+
+fn cgt_finish_row(st:int, end_off:int) -> int =
+  sget(st, 66) != 0 ? 0 :
+  (sget(st, 60) != 0 || sget(st, 61) != 0) ? 0 : (
+    let tc = sget(st, 62) in
+    let id_len = tc == 0 ? (end_off - sget(st, 64)) : sget(st, 65) in
+    (tc != 7 || id_len <= 0) ? (let u = sset(st, 66, 11) in u & 0) : (
+      let cnt = sget(st, 63) in
+      cnt >= 512 ? (let u = sset(st, 66, 15) in u & 0) : (
+        let s1 = sset(st, 65, id_len) in
+        let dup = iterate(cgt_dup_step, cnt, 0, s1) in
+        dup != 0 ? (let u = sset(s1, 66, 12) in u & 0) : (
+          let u1 = wr64(s1, 1200000 + cnt * 8, sget(s1, 64)) in
+          let u2 = wr64(u1, 1204096 + cnt * 8, id_len) in
+          let u3 = sset(u2, 63, cnt + 1) in
+          u3 & 0
+        )
+      )
+    )
+  );
+
+fn cgt_byte_step(acc:int, i:int, st:int) -> int =
+  sget(st, 66) != 0 ? acc :
+  let c = buf_byte(st + 65536, i) & 255 in
+  c == 10 ? (
+    let f = cgt_finish_row(st, i) in
+    let s1 = sset(sset(sset(st + (f & 0), 60, 0), 61, 1), 62, 0) in
+    acc + (s1 & 0)
+  ) : (
+    sget(st, 61) != 0 ? (
+      c == 35 ? (let s1 = sset(sset(st, 60, 1), 61, 0) in acc + (s1 & 0)) : (
+        let s1 = sset(sset(sset(sset(st, 61, 0), 62, 0), 64, i), 65, 0) in
+        c == 9 ? (let s2 = sset(s1, 62, 1) in acc + (s2 & 0)) : (acc + (s1 & 0))
+      )
+    ) : (
+      sget(st, 60) != 0 ? acc : (
+        c == 9 ? (
+          let tc = sget(st, 62) in
+          let s1 = tc == 0 ? sset(st, 65, i - sget(st, 64)) : st in
+          let s2 = sset(s1, 62, tc + 1) in
+          acc + (s2 & 0)
+        ) : acc
+      )
+    )
+  );
+
+fn validate_tsv_buf(st:int, n:int) -> int =
+  (n < 4 || ub(st + 65536, 0) != 35 || ub(st + 65536, 1) != 105
+   || ub(st + 65536, 2) != 100 || ub(st + 65536, 3) != 9) ? 15 :
+  let s0 = sset(sset(sset(sset(sset(st, 60, 0), 61, 1), 62, 0), 63, 0), 66, 0) in
+  let r = iterate(cgt_byte_step, n, 0, s0) in
+  let f = cgt_finish_row(s0 + (r & 0), n) in
+  let s1 = s0 + (f & 0) in
+  let err = sget(s1, 66) in
+  err != 0 ? err : (
+    let cnt = sget(s1, 63) in
+    let s2 = sset(s1, 4, cnt) in
+    cnt <= 0 ? (15 + (s2 & 0)) : (0 + (s2 & 0))
+  );
+
 effect(openat, read, close, write, mmap, getdents64)
 fn run_check(st:int, cat_path:int) -> int =
   let n = read_file(st, cat_path) in
   n <= 0 ? (let fl = ob_flush(ob_put(ob_put4(ob_put4(sset(st, 0, 0), 78, 79, 70, 73), 76, 69, 32, 33), 10)) in 2 + (fl & 0)) :
-  let rc0 = validate_buf(st, st + 65536, n, 0) in
+  let is_tsv = (n >= 4 && ub(st + 65536, 0) == 35 && ub(st + 65536, 1) == 105 && ub(st + 65536, 2) == 100 && ub(st + 65536, 3) == 9) ? 1 : 0 in
+  let rc0 = is_tsv == 1 ? validate_tsv_buf(st, n) : validate_buf(st, st + 65536, n, 0) in
   let rc = rc0 != 0 ? rc0 : run_discovery(st) in
   let o1 = ob_put4(ob_put4(ob_put4(sset(st, 0, 0), 71, 83, 95, 67), 65, 84, 65, 76), 79, 71, 95, 71) in
   let o2 = ob_put4(o1, 65, 84, 69, 61) in
