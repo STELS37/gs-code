@@ -169,15 +169,10 @@ fn run_all(b:int) -> int =
                                     let _ip10 = init_parity10(mh2) in
                                     let _ib21 = init_banner21(mh2 + (_ip10 & 0)) in
                                     let p10b = mh2 + ((_ip10 + _ib21) & 0) in
-                                    // 18. providers + O_NOFOLLOW snapshot integrity
+                                    // 18. providers output integrity (snapshots packed into bundles in 49133b8f6)
                                     let rc18 = run_argv3(p10b, 705360, 0, 0) in
-                                    let fd_pr = fx_open_nf(p10b + 705464) in
-                                    let fd_gd = fx_open_nf(p10b + 705512) in
-                                    let fd_gs = fx_open_nf(p10b + 705560) in
-                                    let c_pr = fd_pr >= 0 ? fx_close(fd_pr) : 0 in
-                                    let c_gd = fd_gd >= 0 ? fx_close(fd_gd) : 0 in
-                                    let c_gs = fd_gs >= 0 ? fx_close(fd_gs) : 0 in
-                                    (rc18 != 0 || fd_pr < 0 || fd_gd < 0 || fd_gs < 0 || ((c_pr + c_gd + c_gs) == 999999999)) ? fail_step(p10b, 18) : (
+                                    let o18 = read_out(p10b) in
+                                    (rc18 != 0 || o18 < 1000) ? fail_step(p10b, 18) : (
                                       // 19. guide (rc==0)
                                       let rc19 = run_argv3(p10b, 705376, 0, 0) in
                                       rc19 != 0 ? fail_step(p10b, 19) : (

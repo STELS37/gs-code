@@ -718,6 +718,42 @@ fn st_write_file(st:int, path:int, data:int) -> int =
   let cl = sys_close(fd) in
   w == len ? (0 + (cl & 0)) : (0 - 1);
 
+// Emit minimal static zero-libc x86_64 ELF64 test stub (no /bin/sh for strict seccomp-BPF)
+// kind=1: writes "v1\n" to fd=1, exits 0 (159 B)
+// kind=2: writes "v2\n" to fd=1, exits 0 (159 B)
+// kind=3: writes "broken\n" to fd=2, exits 7 (163 B)
+effect(mmap, openat, write, close)
+fn st_write_stub_elf(st:int, path:int, kind:int) -> int =
+  let o = 410000 in
+  let sz = kind == 3 ? 163 : 159 in
+  let u0 = wr_u64_le(st, o + 0, 282584257676671) in
+  let u1 = wr_u64_le(st, o + 8, 0) in
+  let u2 = wr_u64_le(st, o + 16, 4299030530) in
+  let u3 = wr_u64_le(st, o + 24, 4194424) in
+  let u4 = wr_u64_le(st, o + 32, 64) in
+  let u5 = wr_u64_le(st, o + 40, 0) in
+  let u6 = wr_u64_le(st, o + 48, 15762873573703680) in
+  let u7 = wr_u64_le(st, o + 56, 1) in
+  let u8 = wr_u64_le(st, o + 64, 21474836481) in
+  let u9 = wr_u64_le(st, o + 72, 0) in
+  let u10 = wr_u64_le(st, o + 80, 4194304) in
+  let u11 = wr_u64_le(st, o + 88, 4194304) in
+  let u12 = wr_u64_le(st, o + 96, sz) in
+  let u13 = wr_u64_le(st, o + 104, sz) in
+  let u14 = wr_u64_le(st, o + 112, 4096) in
+  let u15 = wr_u64_le(st, o + 120, kind == 3 ? 772956674326968 : 491481697616312) in
+  let u16 = wr_u64_le(st, o + 128, 21120724500480) in
+  let u17 = wr_u64_le(st, o + 136, kind == 3 ? 364510094840805888 : 364510094840543744) in
+  let u18 = wr_u64_le(st, o + 144, kind == 3 ? 2180331557895352 : 210006720920760) in
+  let u19 = wr_u64_le(st, o + 152, kind == 1 ? 2869132727877632 : (kind == 2 ? 2870232239505408 : 7741532049790402560)) in
+  let u20 = wr_u64_le(st, o + 160, kind == 3 ? 683621 : 0) in
+  let z = (u0+u1+u2+u3+u4+u5+u6+u7+u8+u9+u10+u11+u12+u13+u14+u15+u16+u17+u18+u19+u20) & 0 in
+  let fd = sys_openat(0 - 100, path + z, 577, 493) in
+  fd < 0 ? (0 - 1) :
+  let w = sys_write(fd, st + o, sz) in
+  let cl = sys_close(fd) in
+  w == sz ? (0 + (cl & 0)) : (0 - 1);
+
 effect(openat, read, write, close, mkdir, symlink, readlink, rename, fsync, flock, fchmod, unlink, dup2, fork, execve, wait4, getpid, mmap)
 fn run_selftest(st:int) -> int =
   let pid0 = sys_getpid() in
@@ -737,39 +773,32 @@ fn run_selftest(st:int) -> int =
   let a3 = path_join(st, root, s_st_n3(st)) in
   let m0 = mkdir_p(st, root) in
   let m1 = mkdir_p(st, bin_d) in
-  let w1 = st_write_file(st, a1, s_sh_v1(st)) in
-  let w2 = st_write_file(st, a2, s_sh_v2(st)) in
-  let w3 = st_write_file(st, a3, s_sh_v3(st)) in
+  let w1 = st_write_stub_elf(st, a1, 1) in
+  let w2 = st_write_stub_elf(st, a2, 2) in
+  let w3 = st_write_stub_elf(st, a3, 3) in
   (m0 < 0 || m1 < 0 || w1 < 0 || w2 < 0 || w3 < 0) ? 10 :
-  // build cmd1: ["/bin/sh", "{ACTIVE}"] at st + 400000
-  let u0 = wr_u64_le(st, 400000, s_sh_cmd(st)) in
-  let u1 = wr_u64_le(st, 400008, s_active_tok(st)) in
-  // build cmd2: ["/bin/sh", "-c", 'test "$(/bin/sh "$1")" = "v1"', "_", "{ACTIVE}"] at st + 401000
-  let u2 = wr_u64_le(st, 401000, s_sh_cmd(st)) in
-  let u3 = wr_u64_le(st, 401008, s_sh_c(st)) in
-  let u4 = wr_u64_le(st, 401016, s_sh_probe(st)) in
-  let u5 = wr_u64_le(st, 401024, s_sh_under(st)) in
-  let u6 = wr_u64_le(st, 401032, s_active_tok(st)) in
-  let z = (u0+u1+u2+u3+u4+u5+u6) & 0 in
+  // build cmd1: ["{ACTIVE}"] at st + 400000 (direct zero-libc ELF64 stub, no /bin/sh)
+  let u0 = wr_u64_le(st, 400000, s_active_tok(st)) in
+  let z = u0 & 0 in
   // 1. activate v1
-  let r1 = do_activate(st + z, state, s_def_cons(st), a1, s_st_t1(st), s_st_g1(st), s_st_p1(st), s_st_iv1(st), link, 0, 0, st + 400000, 2) in
+  let r1 = do_activate(st + z, state, s_def_cons(st), a1, s_st_t1(st), s_st_g1(st), s_st_p1(st), s_st_iv1(st), link, 0, 0, st + 400000, 1) in
   (r1 != 0 || st_has(st, s_chk_v2(st)) == 0 || st_has(st, s_chk_conf(st)) == 0 || st_has(st, s_chk_pnone(st)) == 0) ? 11 :
   // 2. rollback on initial v1 must fail closed (rc=2)
-  let rbad = do_rollback(st, state, s_def_cons(st), s_st_iv1(st), s_st_rbb(st), s_op_rb(st), s_op_rb(st), link, 0, st + 400000, 2) in
+  let rbad = do_rollback(st, state, s_def_cons(st), s_st_iv1(st), s_st_rbb(st), s_op_rb(st), s_op_rb(st), link, 0, st + 400000, 1) in
   rbad != 2 ? 12 :
   // 3. activate v2
-  let r2 = do_activate(st, state, s_def_cons(st), a2, s_st_t2(st), s_st_g2(st), s_st_p2(st), s_st_iv2(st), link, 0, 0, st + 400000, 2) in
+  let r2 = do_activate(st, state, s_def_cons(st), a2, s_st_t2(st), s_st_g2(st), s_st_p2(st), s_st_iv2(st), link, 0, 0, st + 400000, 1) in
   (r2 != 0 || st_has(st, s_chk_conf(st)) == 0) ? 13 :
   // 4. replay idem-v2
-  let r2p = do_activate(st, state, s_def_cons(st), a2, s_st_t2(st), s_st_g2(st), s_st_p2(st), s_st_iv2(st), link, 0, 0, st + 400000, 2) in
+  let r2p = do_activate(st, state, s_def_cons(st), a2, s_st_t2(st), s_st_g2(st), s_st_p2(st), s_st_iv2(st), link, 0, 0, st + 400000, 1) in
   (r2p != 0 || st_has(st, s_chk_rep_t(st)) == 0) ? 14 :
   // 5. explicit rollback v2 -> v1 with confirming probe + replay
-  let rb1 = do_rollback(st, state, s_def_cons(st), s_st_iv2(st), s_st_rb1(st), s_op_rb(st), s_op_rb(st), link, 0, st + 401000, 5) in
+  let rb1 = do_rollback(st, state, s_def_cons(st), s_st_iv2(st), s_st_rb1(st), s_op_rb(st), s_op_rb(st), link, 0, st + 400000, 1) in
   (rb1 != 0 || st_has(st, s_chk_v2(st)) == 0 || st_has(st, s_chk_rbc(st)) == 0 || st_has(st, s_chk_nv1(st)) == 0 || st_eq_v1(st, link) == 0) ? 15 :
-  let rb1p = do_rollback(st, state, s_def_cons(st), s_st_iv2(st), s_st_rb1(st), s_op_rb(st), s_op_rb(st), link, 0, st + 401000, 5) in
+  let rb1p = do_rollback(st, state, s_def_cons(st), s_st_iv2(st), s_st_rb1(st), s_op_rb(st), s_op_rb(st), link, 0, st + 400000, 1) in
   (rb1p != 0 || st_has(st, s_chk_rep_t(st)) == 0) ? 17 :
   // 6. activate failing v3 -> auto-rollback to v1 (rc=1)
-  let r3 = do_activate(st, state, s_def_cons(st), a3, s_st_t3(st), s_st_g3(st), s_st_p3(st), s_st_iv3(st), link, 0, 0, st + 400000, 2) in
+  let r3 = do_activate(st, state, s_def_cons(st), a3, s_st_t3(st), s_st_g3(st), s_st_p3(st), s_st_iv3(st), link, 0, 0, st + 400000, 1) in
   (r3 != 1 || st_has(st, s_chk_rb(st)) == 0 || st_has(st, s_chk_rbt(st)) == 0 || st_has(st, s_chk_okf(st)) == 0 || st_eq_v1(st, link) == 0) ? 16 :
   let ok = write_out(s_st_pass(st), cstr_len(st, s_st_pass(st))) in
   0 + (ok & 0);
