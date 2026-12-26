@@ -607,6 +607,21 @@ fn mh_read_http(cfd:int, rx:int, max_n:int, ctx:int, sp:int) -> int =
 
 // Fail-closed path traversal & protected path check
 effect(mmap)
+fn mh_pfx_step(acc:int, i:int, ctx:int) -> int =
+  let p = mh_get64(ctx, 88) in
+  let r = mh_get64(ctx, 96) in
+  let bad = mh_gb(p, i) != mh_gb(r, i) ? 1 : 0 in
+  acc | bad;
+
+effect(mmap)
+fn mh_prefix_eq(p:int, plen:int, root:int, rlen:int, ctx:int) -> int =
+  rlen <= 0 || plen < rlen ? 0 :
+  (let _0 = mh_put64(ctx, 88, p) in
+   let _1 = mh_put64(ctx, 96, root) in
+   let bad = iterate(mh_pfx_step, rlen, 0, ctx + ((_0 + _1) & 0)) in
+   bad == 0 ? 1 : 0);
+
+effect(mmap)
 fn mh_dd_step(acc:int, i:int, ctx:int) -> int =
   let p = mh_get64(ctx, 80) in
   let c = mh_gb(p, i) in
@@ -628,7 +643,7 @@ fn mh_path_safe(p:int, plen:int, root:int, rlen:int, ctx:int, sp:int) -> int =
   (mh_find(p, 0, plen, sp + 120, 11, ctx) >= 0 ? 0 :
   (mh_find(p, 0, plen, sp + 136, 24, ctx) >= 0 ? 0 :
   (mh_find(p, 0, plen, sp + 160, 19, ctx) >= 0 ? 0 :
-  (rlen > 0 && mh_eq(p, 0, plen, root, rlen, ctx) == 0 ? 0 : 1)))))));
+  (rlen > 0 && mh_prefix_eq(p, plen, root, rlen, ctx) == 0 ? 0 : 1)))))));
 
 effect(mmap)
 fn mh_json_copy_str_step(acc:int, i:int, ctx:int) -> int =
@@ -1008,9 +1023,17 @@ fn mh_selftest(mem:int) -> int =
   let _n0 = mh_put64(nb_t, 0, 27503) in
   let ok11 = mh_count_hits(hb + ((_h0 + _h1) & 0), 9, nb_t + (_n0 & 0), 2, mem + 61440) == 2 ? 1 : 0 in
   let ok12 = (mh_query_safe(0) == 0 && mh_query_safe(129) == 0 && mh_query_safe(4) == 1) ? 1 : 0 in
-  let sum = ok1 + ok2 + ok3 + ok4 + ok5 + ok6 + ok7 + ok8 + ok9 + ok10 + ok11 + ok12 in
-  let _w = sys_write(1, sum == 12 ? "MCP_HOT_SELFTEST_OK checks=12\n" : "MCP_HOT_SELFTEST_FAIL\n", sum == 12 ? 30 : 22) in
-  sum == 12 ? 0 : (1 + (_w & 0));
+  let long_p = mem + 61440 in
+  let _lp0 = mh_put64(long_p, 0, 3275074807543131951) in
+  let _lp1 = mh_put64(long_p, 8, 7959393455747395427) in
+  let _lp2 = mh_put64(long_p, 16, 7165055686897658228) in
+  let _lp3 = mh_put64(long_p, 24, 8030604434590543219) in
+  let _lp4 = mh_put64(long_p, 32, 431328486754) in
+  let _lpd = (_lp0 + _lp1 + _lp2 + _lp3 + _lp4) & 0 in
+  let ok13 = mh_path_safe(long_p + _lpd, 37, long_p, 28, ctx, sp) == 1 ? 1 : 0 in
+  let sum = ok1 + ok2 + ok3 + ok4 + ok5 + ok6 + ok7 + ok8 + ok9 + ok10 + ok11 + ok12 + ok13 in
+  let _w = sys_write(1, sum == 13 ? "MCP_HOT_SELFTEST_OK checks=13\n" : "MCP_HOT_SELFTEST_FAIL\n", sum == 13 ? 30 : 22) in
+  sum == 13 ? 0 : (1 + (_w & 0));
 
 effect(net_tcp, openat, read, write, close, mmap)
 fn mh_run_server(mem:int, port:int, max_req:int, root:int, rlen:int) -> int =
