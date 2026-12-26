@@ -403,6 +403,23 @@ fn main(x:int) -> int =
   let d_fb = gv_daemon_hook_dispatch(b, t_crit, 1, 1, 4, 8) in
   let r_fb = gv_daemon_hook_route(b, 1, 1) in
   let h_crit = gv_daemon_hook_health(b) in
+  // Sustained cooldown (2 healthy dispatches stay in safe mode 0, flap suppressed)
+  let c1 = gv_daemon_hook_dispatch(b, t0, 1, 1, 4, 8) in
+  let c2 = gv_daemon_hook_dispatch(b, t0, 1, 1, 4, 8) in
+  let r_cd = gv_daemon_hook_route(b, 1, 1) in
+  // Clean re-arm (3 consecutive healthy dispatches post-cooldown restore mode 1)
+  let a1 = gv_daemon_hook_dispatch(b, t0, 1, 1, 4, 8) in
+  let a2 = gv_daemon_hook_dispatch(b, t0, 1, 1, 4, 8) in
+  let a3 = gv_daemon_hook_dispatch(b, t0, 1, 1, 4, 8) in
+  let r_rearm = gv_daemon_hook_route(b, 1, 1) in
+  let h_rearm = gv_daemon_hook_health(b) in
+  // Normal dispatch recovery on restored fast path
+  let d_rec = gv_daemon_hook_dispatch(b, t0, 1, 1, 4, 8) in
+  let rb_e = gv_rd_u32_be(b, 1040) in
+  let ra_e = gv_rd_u32_be(b, 1044) in
+  let fl_e = gv_rd_u32_be(b, 1064) in
+  let ev_e = gv_rd_u32_be(b, 1048) in
+  // Invalid opt_in flag still fails closed to safe mode 0
   let d_neg = gv_daemon_hook_dispatch(b, t0, 2, 1, 4, 8) in
   let m_safe = gv_rd_u32_be(b, 1024) in
   let ok = (win == 200 && err == 0 && m_end == 1 && rb == 10 && ra == 10 &&
@@ -410,6 +427,9 @@ fn main(x:int) -> int =
             r_ok == 1 && h_ok == 0 &&
             d_ok == 1 && d_bp_q == 2817 && d_bp_fd == 6145 && d_bad_adm == -22 &&
             d_fb == 0 && r_fb == 0 && h_crit == 2 &&
+            c1 == 0 && c2 == 0 && r_cd == 0 &&
+            a1 == 0 && a2 == 0 && a3 == 1 && r_rearm == 1 && h_rearm == 0 &&
+            d_rec == 1 && rb_e == 11 && ra_e == 11 && fl_e == 22 && ev_e == 22 &&
             d_neg == -22 && m_safe == 0) ? 1 : 0 in
-  let w = ok == 1 ? emit_soak_summary(b, win, rb, ra, fl, ev, fd) : 0 in
+  let w = ok == 1 ? emit_soak_summary(b, win, rb_e, ra_e, fl_e, ev_e, fd) : 0 in
   ok == 1 ? (0 + w * 0) : (20 + w * 0);
