@@ -6708,6 +6708,31 @@
       ]
     },
     {
+      "id": "gsd-5node-chaos-contract",
+      "source": "tools/gsd/gsd_5node_chaos_contract.gs",
+      "inputs": [
+        "tools/gsd/gsd_5node_chaos_contract.gs"
+      ],
+      "depends_on": [],
+      "category": "runtime",
+      "status": "active",
+      "verified_at": "2026-12-26",
+      "mandatory": true,
+      "tool": "gs-seed",
+      "expected": {
+        "exit_code": 0,
+        "description": "DET=2/2 zero-libc pure-GS 5-node cascading-failure & canonical WAL ordering contract (rc=0, 6 negative P0 checks)"
+      },
+      "real_failures": [],
+      "max_age_days": 30,
+      "legacy_obligations": [],
+      "command": [
+        "sh",
+        "-c",
+        "set -e; t=$(mktemp -d); trap \"rm -rf $t\" EXIT; ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gsd/gsd_5node_chaos_contract.gs \"$t/c1.elf\" --regions 0 --scalars 0 >/dev/null; ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gsd/gsd_5node_chaos_contract.gs \"$t/c2.elf\" --regions 0 --scalars 0 >/dev/null; cmp -s \"$t/c1.elf\" \"$t/c2.elf\"; chmod +x \"$t/c1.elf\"; env -i PATH=\"\" \"$t/c1.elf\" >/dev/null; echo GSD_5NODE_CHAOS_CONTRACT_OK"
+      ]
+    },
+    {
       "id": "stage3-multiarch-e2e",
       "category": "multiarch",
       "source": "tests/stage3_multiarch_e2e.gs",
