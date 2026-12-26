@@ -46,22 +46,10 @@ fn swarm_validate_intent(magic:int, new_hash:int, law_proof:int, eff_mask:int, a
 
 // Per-symbol Optimistic Concurrency Control (OCC) decision.
 // Returns: 1=COMMITTED, 2=IDEMPOTENT (same target hash already live), 3=CONFLICT (stale base).
-enum SwarmOcc {
-  Committed,
-  Idempotent,
-  Conflict
-}
-
-fn swarm_occ_code(st:int) -> int =
-  match st {
-    Committed => 1,
-    Idempotent => 2,
-    Conflict => 3
-  };
-
 fn swarm_occ_decide(cur_hash:int, base_hash:int, new_hash:int) -> int =
-  let st = cur_hash == new_hash ? Idempotent : (base_hash == cur_hash ? Committed : Conflict) in
-  swarm_occ_code(st);
+  cur_hash == new_hash ? 2 :
+  base_hash == cur_hash ? 1 :
+  3;
 
 // Deterministic per-shard Merkle fold on symbol commit.
 fn swarm_shard_fold(prev_root:int, sym_id:int, new_hash:int, law_proof:int) -> int =
