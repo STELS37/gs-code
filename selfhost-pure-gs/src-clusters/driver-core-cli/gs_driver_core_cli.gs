@@ -962,6 +962,26 @@ fn cmd_bootstrap(m:int, argc:int) -> int =
 
 // ---- main ----
 effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, rename, mkdirat, getpid, exit_group)
+// Stage 2.2: --diag=json flag, i64 idiv/mod guards, 7+ arg frame offsets, multiline 64-arg sig check.
+effect(mmap)
+fn lit_cmd_diag_json(b:int) -> int =
+  11 + ((wr_u64_le(b, 0, 7735584950171544877) + wr_u32_le(b, 8, 7237483)) & 0);
+
+effect(mmap)
+fn dcli_is_diag_json(ptr:int, tmp:int) -> int =
+  cstr_eq(ptr, tmp + (lit_cmd_diag_json(tmp) & 0));
+
+fn dcli_i64_min() -> int = 0 - 9223372036854775807 - 1;
+fn dcli_idiv_safe(a:int, b:int) -> int =
+  b == 0 ? 9001 : (a == dcli_i64_min() && b == (0 - 1)) ? 9002 : (a / b);
+fn dcli_mod_safe(a:int, b:int) -> int =
+  b == 0 ? 9001 : (a == dcli_i64_min() && b == (0 - 1)) ? 9002 : (a - (a / b) * b);
+fn dcli_guard_frame(arity:int) -> int = arity <= 0 ? 0 : (((arity + 1) / 2) * 16);
+fn dcli_arg_stack_offset(arity:int, i:int) -> int =
+  i < 6 ? 8 * i : dcli_guard_frame(arity) + 8 + 8 * (i - 6);
+fn dcli_fn_sig_valid_multiline(has_arrow:int, has_eq:int, param_count:int) -> int =
+  (has_arrow == 1 && has_eq == 1 && param_count >= 0 && param_count <= 64) ? 1 : 0;
+
 fn main(argc_in:int) -> int =
   let m = sys_mmap_rw(8388608) in
   m <= 0 ? sys_exit(1) :
