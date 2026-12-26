@@ -1075,6 +1075,126 @@ fn gsvt_run_client(b:int, port:int, prof:int) -> int =
     )
   );
 
+
+// ---- Net TCP Epoll Server (HTTP/1.1 Decoy + X25519/HKDF/AES-256-GCM Echo) ----
+effect(mmap)
+fn gsvt_ipv4_step(b:int, i:int) -> int =
+  let st = rd64(b, 41648) in
+  st != 0 ? b : (
+    let c = cli_argv_byte(2, i) in
+    let part = rd64(b, 41624) in
+    let val = rd64(b, 41632) in
+    let digs = rd64(b, 41640) in
+    c == 0 ? (
+      (part == 3 && digs > 0 && val <= 255) ?
+        wr64(wr8(b, 41600 + part, val), 41648, 1) :
+        wr64(b, 41648, 2)
+    ) : (
+      c == 46 ? (
+        (part < 3 && digs > 0 && val <= 255) ?
+          wr64(wr64(wr64(wr8(b, 41600 + part, val), 41624, part + 1), 41632, 0), 41640, 0) :
+          wr64(b, 41648, 2)
+      ) : (
+        (c >= 48 && c <= 57 && digs < 3) ?
+          wr64(wr64(b, 41632, val * 10 + (c - 48)), 41640, digs + 1) :
+          wr64(b, 41648, 2)
+      )
+    )
+  );
+
+effect(mmap)
+fn gsvt_parse_ipv4(b:int) -> int =
+  let b0 = wr64(wr64(wr64(wr64(b, 41624, 0), 41632, 0), 41640, 0), 41648, 0) in
+  let b1 = iterate(gsvt_ipv4_step, 16, b0) in
+  rd64(b1, 41648) == 1 ? 1 : 0;
+
+effect(net_tcp, read, write, close, mmap)
+fn gsvt_send_decoy_and_close(b:int, cfd:int) -> int =
+  let _w = sys_write(cfd, b + 28672, 111) in
+  let _c = sys_close(cfd) in
+  0;
+
+effect(net_tcp, read, write, close, mmap)
+fn gsvt_handle_conn(b:int, cfd:int) -> int =
+  let n = sys_read(cfd, b + 34816, 54) in
+  n <= 0 ? (let _c = sys_close(cfd) in 0) : (
+    gsvt_verify_client_hello(b, 34816, n) != 1 ? gsvt_send_decoy_and_close(b, cfd) : (
+      let prof = rd8(b, 34816 + 5) in
+      let b0 = gsvt_build_server_hello(b, 34880, 34816, prof, 20672) in
+      let sw1 = sys_write(cfd, b0 + 34880, 54) in
+      sw1 != 54 ? (let _c = sys_close(cfd) in 0) : (
+        let b1 = x25519_scalarmult(b0, 21184, 20640, 34816 + 6) in
+        gsvt_is_zero32(b1, 21184) == 1 ? (let _c = sys_close(cfd) in 0) : (
+          let b2 = copy_bytes(b1, 34816, 20992, 54) in
+          let b3 = copy_bytes(b2, 34880, 21046, 42) in
+          let b4 = gsvt_derive_keys(b3, 21184, 20992, 96) in
+          let rn = sys_read(cfd, b4 + 21504, 1024) in
+          rn < 31 ? (let _c = sys_close(cfd) in 0) : (
+            let pl = gsvt_open_record(b4, 20736, 20768, 0, 21504, rn, 44400) in
+            pl < 0 ? (let _c = sys_close(cfd) in 0) : (
+              let wlen = gsvt_seal_record(b4, 20800, 20832, 0, 44400, pl, prof, 22528) in
+              let _sw2 = sys_write(cfd, b4 + 22528, wlen) in
+              let _c = sys_close(cfd) in
+              0
+            )
+          )
+        )
+      )
+    )
+  );
+
+effect(net_tcp, read, write, close, mmap)
+fn gsvt_srv_step(b:int, _i:int) -> int =
+  let stop = rd64(b, 41248) in
+  let max_c = rd64(b, 41232) in
+  let cnt = rd64(b, 41240) in
+  (stop != 0 || (max_c > 0 && cnt >= max_c)) ? b : (
+    let lfd = rd64(b, 41216) in
+    let ep = rd64(b, 41224) in
+    let nev = sys_epoll_wait(ep, b + 40992, 16, 1000) in
+    nev < 0 ? wr64(b, 41248, 1) : (
+      nev == 0 ? b : (
+        let cfd = sys_accept(lfd, 0, 0) in
+        cfd < 0 ? b : (
+          let _h = gsvt_handle_conn(b, cfd) in
+          wr64(b, 41240, cnt + 1)
+        )
+      )
+    )
+  );
+
+effect(net_tcp, read, write, close, mmap)
+fn gsvt_run_server(b:int, port:int, max_c:int) -> int =
+  let b0 = gsvt_init_crypto(b) in
+  let b1 = gsvt_build_decoy(b0) in
+  let lfd = sys_socket(2, 1, 0) in
+  lfd < 0 ? 6 : (
+    let b2 = wr64(b1, 41472, 1) in
+    let _so = sys_setsockopt(lfd, 1, 2, b2 + 41472, 4) in
+    let b3 = wr8(wr8(wr8(wr8(b2, 20480, 2), 20481, 0), 20482, (port >> 8) & 255), 20483, port & 255) in
+    let b4 = wr8(wr8(wr8(wr8(b3, 20484, rd8(b3, 41600)), 20485, rd8(b3, 41601)), 20486, rd8(b3, 41602)), 20487, rd8(b3, 41603)) in
+    let b5 = wr64(b4, 20488, 0) in
+    let br = sys_bind(lfd, b5 + 20480, 16) in
+    br < 0 ? (let _c = sys_close(lfd) in 6) : (
+      let lr = sys_listen(lfd, 64) in
+      lr < 0 ? (let _c = sys_close(lfd) in 6) : (
+        let ep = sys_epoll_create1(0) in
+        ep < 0 ? (let _c = sys_close(lfd) in 6) : (
+          let b6 = wr64(wr64(b5, 40960, 1), 40964, lfd) in
+          let ec = sys_epoll_ctl(ep, 1, lfd, b6 + 40960) in
+          ec < 0 ? (let _ce = sys_close(ep) in let _cl = sys_close(lfd) in 6) : (
+            let b7 = wr64(wr64(wr64(wr64(wr64(b6, 41216, lfd), 41224, ep), 41232, max_c), 41240, 0), 41248, 0) in
+            let n_iters = max_c + 64 in
+            let _bf = iterate(gsvt_srv_step, n_iters, b7) in
+            let _ce = sys_close(ep) in
+            let _cl = sys_close(lfd) in
+            0
+          )
+        )
+      )
+    )
+  );
+
 // ---- CLI Argument Parsers ----
 effect(mmap)
 fn gsvt_parse_uint_step(b:int, i:int) -> int =
@@ -1109,6 +1229,11 @@ fn gsvt_is_client() -> int =
   cli_argv_byte(1, 3) == 101 && cli_argv_byte(1, 4) == 110 && cli_argv_byte(1, 5) == 116 &&
   cli_argv_byte(1, 6) == 0 ? 1 : 0;
 
+fn gsvt_is_server() -> int =
+  cli_argv_byte(1, 0) == 115 && cli_argv_byte(1, 1) == 101 && cli_argv_byte(1, 2) == 114 &&
+  cli_argv_byte(1, 3) == 118 && cli_argv_byte(1, 4) == 101 && cli_argv_byte(1, 5) == 114 &&
+  cli_argv_byte(1, 6) == 0 ? 1 : 0;
+
 effect(net_tcp, read, write, close, mmap, exit_group)
 fn main(argc_dummy:int) -> int =
   let b = sys_mmap_rw(65536) in
@@ -1122,6 +1247,13 @@ fn main(argc_dummy:int) -> int =
         let port = gsvt_parse_uint(b, 2) in
         let prof = gsvt_parse_uint(b, 3) in
         (port < 1 || port > 65535 || gsvt_profile_valid(prof) != 1) ? 2 : gsvt_run_client(b, port, prof)
-      ) : 2
+      ) : (
+        (ac == 5 && gsvt_is_server() == 1) ? (
+          let ok_ip = gsvt_parse_ipv4(b) in
+          let port = gsvt_parse_uint(b, 3) in
+          let max_c = gsvt_parse_uint(b, 4) in
+          (ok_ip != 1 || port < 1 || port > 65535 || max_c < 1 || max_c > 1000000) ? 2 : gsvt_run_server(b, port, max_c)
+        ) : 2
+      )
     )
   );
