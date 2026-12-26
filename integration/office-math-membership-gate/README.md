@@ -67,3 +67,15 @@ Extended with `mode=10` (`62..64`), `mode=11` (`65..67`), `mode=12` (`68..70`), 
   sh scripts/gs office-math-gate && \
     env -i PATH="" ./bootstrap/gs-seed.x86_64.elf verify-receipts --json <receipts.jsonl>
   ```
+
+### MP-6p Native `sh scripts/gs` Lifecycle & `receipts-verify-all --json` Re-Attestation
+- **Verified at**: `efdd3982ece340d63169d4d11e07758a121e5126` (live prod `/opt/office-internal-managers/current` and `office-mail-runtime/current` strictly untouched).
+- **Bootstrap supply-chain headroom (`supply-chain-verify --json`)**: `status=PASS`, `elf_ok=7/7`, `total_bytes=850720`, `cap_bytes=1048576`, `headroom_bytes=197856`, `zero_libc=true` (`WASM_COUNT=0`).
+- **Native zero-Python `sh scripts/gs` timings** (`consumer_a` + `consumer_b` isolated CAS):
+  - `activate` `rev7`: `6 ms` (`GS_ACTIVATE=OK`), `activate` `rev8`: `12 ms` (`GS_ACTIVATE=OK`), idempotent replay `rev8`: `6 ms` (`GS_ACTIVATE=IDEMPOTENT`).
+  - `rollback` `consumer_a`: `6 ms` (`GS_ROLLBACK=OK`), `verify-receipts`: `5 ms` (`PASS`, `consumer_a` `lines=3` `head=883d951a...b4b2`, `consumer_b` `lines=2` `head=009048e8...6c53`).
+  - `pins-list`: `5 ms` (`GS_PINS_LIST=OK total=2 live=2 missing=0`).
+- **Positional `receipts-verify-all --json "$CA" "$CB"`** (`env -i PATH=""`): `rc=0`, `7 ms`, `{"status":"PASS","total":2,"pass":2,"fail":0,...}` (valid JSON).
+- **Missing-dir structured `--json` envelope** (`env -i PATH=""`):
+  - `verify-receipts --json <missing>`: `rc=1`, `{"status":"FAIL","code":"RECEIPTS_MISSING","detail":"missing receipts.jsonl"}`.
+  - `receipts-verify-all --json <missing>`: `rc=0`, `{"status":"PASS","total":0,"pass":0,"fail":0,"consumers":[]}` (0 consumers found in nonexistent root).
