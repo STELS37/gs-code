@@ -3608,12 +3608,85 @@ fn run_g42c(s:ints) -> ints =
   // 828: extreme small-payload expansion ratio (>16x with comp_len<256) -> illegal_parameter (47)
   wr(c4, 8771, (p25aq_cc_alert(2, 1, 100, 2000, 65536)==47) ? 1 : 0);
 
+// p25ar_ee_alert: RFC 8446 s4.3.1 EncryptedExtensions placement, duplicates & bounds
+fn p25ar_ee_alert(ee_len:int, has_sh_only_ext:int, has_dup_ext:int, unoffered_ext:int, after_sh:int) -> int =
+  (after_sh == 0) ? 10 :
+  (ee_len < 0 || ee_len > 65535) ? 50 :
+  (has_sh_only_ext != 0) ? 47 :
+  (has_dup_ext != 0) ? 47 :
+  (unoffered_ext != 0) ? 110 : 0;
+
+// p25ar_pha_alert: RFC 8446 s4.2.6/s4.3.2/s4.6.2 CertificateRequest & post_handshake_auth
+fn p25ar_pha_alert(is_pha:int, client_offered_pha:int, ctx_len:int, cert_list_len:int, is_in_flight_hs:int) -> int =
+  (is_pha != 0 && client_offered_pha == 0) ? 47 :
+  (is_pha != 0 && (ctx_len < 1 || ctx_len > 255)) ? 50 :
+  (is_pha == 0 && ctx_len != 0) ? 47 :
+  (is_pha != 0 && is_in_flight_hs != 0) ? 10 :
+  (cert_list_len < 0 || cert_list_len > 65535) ? 50 : 0;
+
+// p25ar_exp_alert: RFC 8446 s7.5 Exporter & RFC 9001 s8.2 QUIC transport_params bounds
+fn p25ar_exp_alert(hs_done:int, label_len:int, out_len:int, hash_len:int, quic_tp_len:int) -> int =
+  (hs_done == 0) ? 10 :
+  (label_len < 1 || label_len > 255) ? 47 :
+  (hash_len != 32 && hash_len != 48) ? 80 :
+  (out_len < 1 || out_len > 255 * hash_len) ? 47 :
+  (quic_tp_len < 0 || quic_tp_len > 65535) ? 50 : 0;
+
+// g43a: checks 829..835 -> s[8772..8778] (EncryptedExtensions RFC 8446 s4.3.1)
+fn run_g43a(s:ints) -> ints =
+  // 829: valid empty EE and populated EE after SH
+  let c0 = wr(s, 8772, (p25ar_ee_alert(0, 0, 0, 0, 1)==0 && p25ar_ee_alert(256, 0, 0, 0, 1)==0) ? 1 : 0) in
+  // 830: EE received before ServerHello -> unexpected_message (10)
+  let c1 = wr(c0, 8773, (p25ar_ee_alert(0, 0, 0, 0, 0)==10) ? 1 : 0) in
+  // 831: EE length out of range (<0 or >65535) -> decode_error (50)
+  let c2 = wr(c1, 8774, (p25ar_ee_alert(0 - 1, 0, 0, 0, 1)==50 && p25ar_ee_alert(65536, 0, 0, 0, 1)==50) ? 1 : 0) in
+  // 832: SH-only extension (e.g. key_share/supported_versions) in EE -> illegal_parameter (47)
+  let c3 = wr(c2, 8775, (p25ar_ee_alert(32, 1, 0, 0, 1)==47) ? 1 : 0) in
+  // 833: duplicate extension in EE -> illegal_parameter (47)
+  let c4 = wr(c3, 8776, (p25ar_ee_alert(32, 0, 1, 0, 1)==47) ? 1 : 0) in
+  // 834: unoffered extension echoed in EE -> unsupported_extension (110)
+  let c5 = wr(c4, 8777, (p25ar_ee_alert(32, 0, 0, 1, 1)==110) ? 1 : 0) in
+  // 835: valid max EE len=65535
+  wr(c5, 8778, (p25ar_ee_alert(65535, 0, 0, 0, 1)==0) ? 1 : 0);
+
+// g43b: checks 836..842 -> s[8779..8785] (CertificateRequest & post_handshake_auth)
+fn run_g43b(s:ints) -> ints =
+  // 836: valid in-handshake CertReq (ctx_len=0) and valid PHA CertReq (ctx_len=16)
+  let c0 = wr(s, 8779, (p25ar_pha_alert(0, 0, 0, 512, 1)==0 && p25ar_pha_alert(1, 1, 16, 512, 0)==0) ? 1 : 0) in
+  // 837: PHA sent when client did not offer post_handshake_auth -> illegal_parameter (47)
+  let c1 = wr(c0, 8780, (p25ar_pha_alert(1, 0, 16, 0, 0)==47) ? 1 : 0) in
+  // 838: PHA with empty or >255 context -> decode_error (50)
+  let c2 = wr(c1, 8781, (p25ar_pha_alert(1, 1, 0, 0, 0)==50 && p25ar_pha_alert(1, 1, 256, 0, 0)==50) ? 1 : 0) in
+  // 839: in-handshake CertReq with non-zero context -> illegal_parameter (47)
+  let c3 = wr(c2, 8782, (p25ar_pha_alert(0, 1, 4, 0, 1)==47) ? 1 : 0) in
+  // 840: PHA received during initial handshake -> unexpected_message (10)
+  let c4 = wr(c3, 8783, (p25ar_pha_alert(1, 1, 16, 0, 1)==10) ? 1 : 0) in
+  // 841: cert_list_len out of range (<0 or >65535) -> decode_error (50)
+  let c5 = wr(c4, 8784, (p25ar_pha_alert(1, 1, 16, 0 - 1, 0)==50 && p25ar_pha_alert(1, 1, 16, 65536, 0)==50) ? 1 : 0) in
+  // 842: valid empty client Certificate list (cert_list_len=0) in PHA
+  wr(c5, 8785, (p25ar_pha_alert(1, 1, 1, 0, 0)==0) ? 1 : 0);
+
+// g43c: checks 843..848 -> s[8786..8791] (TLS 1.3 Exporter & QUIC transport_params)
+fn run_g43c(s:ints) -> ints =
+  // 843: valid SHA-256 exporter (out_len=32, max 255*32=8160) & QUIC tp
+  let c0 = wr(s, 8786, (p25ar_exp_alert(1, 12, 32, 32, 64)==0 && p25ar_exp_alert(1, 255, 8160, 32, 0)==0) ? 1 : 0) in
+  // 844: valid SHA-384 exporter (max 255*48=12240)
+  let c1 = wr(c0, 8787, (p25ar_exp_alert(1, 16, 12240, 48, 128)==0) ? 1 : 0) in
+  // 845: exporter called before handshake complete -> unexpected_message (10)
+  let c2 = wr(c1, 8788, (p25ar_exp_alert(0, 12, 32, 32, 0)==10) ? 1 : 0) in
+  // 846: label_len out of range (0, 256) -> illegal_parameter (47)
+  let c3 = wr(c2, 8789, (p25ar_exp_alert(1, 0, 32, 32, 0)==47 && p25ar_exp_alert(1, 256, 32, 32, 0)==47) ? 1 : 0) in
+  // 847: invalid out_len (0, 8161 for SHA-256) or bad hash_len (20) -> alerts 47 / 80
+  let c4 = wr(c3, 8790, (p25ar_exp_alert(1, 12, 0, 32, 0)==47 && p25ar_exp_alert(1, 12, 8161, 32, 0)==47 && p25ar_exp_alert(1, 12, 32, 20, 0)==80) ? 1 : 0) in
+  // 848: QUIC transport_params length out of bounds (<0 or >65535) -> decode_error (50)
+  wr(c4, 8791, (p25ar_exp_alert(1, 12, 32, 32, 0 - 1)==50 && p25ar_exp_alert(1, 12, 32, 32, 65536)==50) ? 1 : 0);
+
 fn finalize_summary(s:ints) -> ints =
-  let s1 = wr(wr(wr(s, 7937, 0), 7938, 828), 7939, 0) in
-  let s2 = iterate(sum_step, 828, s1) in
+  let s1 = wr(wr(wr(s, 7937, 0), 7938, 848), 7939, 0) in
+  let s2 = iterate(sum_step, 848, s1) in
   let passed = rd(s2, 7937) in
   let lf = rd(s2, 7939) in
-  let s3 = wr(s2, 7936, (passed == 828 && lf == 0) ? 1 : 0) in
+  let s3 = wr(s2, 7936, (passed == 848 && lf == 0) ? 1 : 0) in
   let s4 = group_all_ok_run(s3, 1, 16, 7940) in
   let s5 = group_all_ok_run(s4, 17, 16, 7941) in
   let s6 = group_all_ok_run(s5, 33, 16, 7942) in
@@ -3656,7 +3729,8 @@ fn finalize_summary(s:ints) -> ints =
   let s43 = group_all_ok_run(s42, 769, 20, 9252) in
   let s44 = group_all_ok_run(s43, 789, 20, 9253) in
   let s45 = group_all_ok_run(s44, 809, 20, 9254) in
-  wr(s45, 7943, 1412510567); // 0x54313367 "T13g"
+  let s46 = group_all_ok_run(s45, 829, 20, 9255) in
+  wr(s46, 7943, 1412510567); // 0x54313367 "T13g"
 
 fn main(s:ints) -> ints =
   let z = zero_range(s, 7936, 1344) in
@@ -3702,4 +3776,5 @@ fn main(s:ints) -> ints =
   let z20 = run_g40c(run_g40b(run_g40a(z19))) in
   let z21 = run_g41c(run_g41b(run_g41a(z20))) in
   let z22 = run_g42c(run_g42b(run_g42a(z21))) in
-  finalize_summary(z22);
+  let z23 = run_g43c(run_g43b(run_g43a(z22))) in
+  finalize_summary(z23);
