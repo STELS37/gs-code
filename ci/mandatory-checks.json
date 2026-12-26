@@ -3218,11 +3218,11 @@
     },
     {
       "id": "verify_io_net_gate",
-      "source": "tests/std/verify_io_net_gate.gs",
+      "source": "tests/tests-archive.gsbundle",
       "tool": "gs-seed",
       "inputs": [
-        "tests/std/verify_io_net_gate.gs",
-        "bootstrap/gs-seed.x86_64.elf"
+        "bootstrap/gs-seed.x86_64.elf",
+        "tests/tests-archive.gsbundle"
       ],
       "depends_on": [],
       "expected": {
@@ -3242,18 +3242,18 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_io_net_gate.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ tests/std/verify_io_net_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/verify_io_net_gate.gs \"$CAS\" --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; printf '\\0\\0\\0\\0\\0\\0\\0\\0' | env -i PATH=\"\" \"$CAS\""
+        "exb() { f=\"$1\"; awk -v tgt=\"$f\" '{ if (index($0, tgt \"\\t\") == 1) { split($0, a, \"\\t\"); printf \"%d %d\\n\", off + length($0) + 1, a[2] + 0; exit } off += length($0) + 1 }' tests/tests-archive.gsbundle | while read -r s l; do mkdir -p \"$(dirname \"$f\")\"; dd if=tests/tests-archive.gsbundle of=\"$f\" bs=1 skip=\"$s\" count=\"$l\" status=none; done; }; _rm0=\"\"; if [ ! -f tests/std/verify_io_net_gate.gs ]; then exb tests/std/verify_io_net_gate.gs; _rm0=1; fi; ( CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_io_net_gate.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ tests/std/verify_io_net_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/verify_io_net_gate.gs \"$CAS\" --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; printf '\\0\\0\\0\\0\\0\\0\\0\\0' | env -i PATH=\"\" \"$CAS\" ); _rc=$?; [ -n \"$_rm0\" ] && rm -f tests/std/verify_io_net_gate.gs; exit $_rc"
       ],
       "status": "active",
       "category": "net"
     },
     {
       "id": "verify_http_kv_gate",
-      "source": "tests/std/verify_http_kv_gate.gs",
+      "source": "tests/tests-archive.gsbundle",
       "tool": "gs-seed",
       "inputs": [
-        "tests/std/verify_http_kv_gate.gs",
-        "bootstrap/gs-seed.x86_64.elf"
+        "bootstrap/gs-seed.x86_64.elf",
+        "tests/tests-archive.gsbundle"
       ],
       "depends_on": [],
       "expected": {
@@ -3273,7 +3273,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_http_kv_gate.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ tests/std/verify_http_kv_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/verify_http_kv_gate.gs \"$CAS\" --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; printf '\\0\\0\\0\\0\\0\\0\\0\\0' | env -i PATH=\"\" \"$CAS\""
+        "exb() { f=\"$1\"; awk -v tgt=\"$f\" '{ if (index($0, tgt \"\\t\") == 1) { split($0, a, \"\\t\"); printf \"%d %d\\n\", off + length($0) + 1, a[2] + 0; exit } off += length($0) + 1 }' tests/tests-archive.gsbundle | while read -r s l; do mkdir -p \"$(dirname \"$f\")\"; dd if=tests/tests-archive.gsbundle of=\"$f\" bs=1 skip=\"$s\" count=\"$l\" status=none; done; }; _rm0=\"\"; if [ ! -f tests/std/verify_http_kv_gate.gs ]; then exb tests/std/verify_http_kv_gate.gs; _rm0=1; fi; ( CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_http_kv_gate.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ tests/std/verify_http_kv_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/verify_http_kv_gate.gs \"$CAS\" --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; printf '\\0\\0\\0\\0\\0\\0\\0\\0' | env -i PATH=\"\" \"$CAS\" ); _rc=$?; [ -n \"$_rm0\" ] && rm -f tests/std/verify_http_kv_gate.gs; exit $_rc"
       ],
       "status": "active",
       "category": "net"
@@ -4790,10 +4790,10 @@
     {
       "id": "gsd-two-proc-e2e",
       "category": "gsd-transport",
-      "source": "tests/std/gsd_two_proc_e2e.gs",
+      "source": "tests/tests-archive.gsbundle",
       "tool": "gs-seed",
       "inputs": [
-        "tests/std/gsd_two_proc_e2e.gs",
+        "tests/tests-archive.gsbundle",
         "tools/gs-swarm-daemon/gsd_rpc_batch.gs"
       ],
       "depends_on": [],
@@ -4810,7 +4810,7 @@
       "command": [
         "sh",
         "-c",
-        "mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\" && TMPD=\"${GS_CAS_DIR:-.gs-cache/cas}/.gsd_burst_$$\"; mkdir -p \"$TMPD\"; trap 'rm -rf \"$TMPD\"' EXIT; env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/gsd_two_proc_e2e.gs \"$TMPD/burst.elf\" --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$TMPD/burst.elf\" && OUT=$(env -i PATH=\"\" \"$TMPD/burst.elf\") && printf '%s\\n' \"$OUT\" | grep -q 'GSD1_2P=50 ' && printf '%s\\n' \"$OUT\" | grep -q 'FALLBACK=OK' && echo \"$OUT GSD1_TWO_PROC_PASS\""
+        "exb() { f=\"$1\"; awk -v tgt=\"$f\" '{ if (index($0, tgt \"\\t\") == 1) { split($0, a, \"\\t\"); printf \"%d %d\\n\", off + length($0) + 1, a[2] + 0; exit } off += length($0) + 1 }' tests/tests-archive.gsbundle | while read -r s l; do mkdir -p \"$(dirname \"$f\")\"; dd if=tests/tests-archive.gsbundle of=\"$f\" bs=1 skip=\"$s\" count=\"$l\" status=none; done; }; _rm0=\"\"; if [ ! -f tests/std/gsd_two_proc_e2e.gs ]; then exb tests/std/gsd_two_proc_e2e.gs; _rm0=1; fi; ( mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\" && TMPD=\"${GS_CAS_DIR:-.gs-cache/cas}/.gsd_burst_$$\"; mkdir -p \"$TMPD\"; trap 'rm -rf \"$TMPD\"' EXIT; env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/gsd_two_proc_e2e.gs \"$TMPD/burst.elf\" --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$TMPD/burst.elf\" && OUT=$(env -i PATH=\"\" \"$TMPD/burst.elf\") && printf '%s\\n' \"$OUT\" | grep -q 'GSD1_2P=50 ' && printf '%s\\n' \"$OUT\" | grep -q 'FALLBACK=OK' && echo \"$OUT GSD1_TWO_PROC_PASS\" ); _rc=$?; [ -n \"$_rm0\" ] && rm -f tests/std/gsd_two_proc_e2e.gs; exit $_rc"
       ],
       "status": "active",
       "title": "Two-process resident gsd server + client GSD1 TCP loopback E2E",
@@ -4901,11 +4901,11 @@
     {
       "id": "gsd-mcp-crash-fallback-e2e",
       "category": "gsd-transport",
-      "source": "tests/std/gsd_mcp_crash_fallback_e2e.gs",
+      "source": "tests/tests-archive.gsbundle",
       "tool": "gs-seed",
       "inputs": [
-        "tests/std/gsd_mcp_crash_fallback_e2e.gs",
         "std/gmc_oracle.gs",
+        "tests/tests-archive.gsbundle",
         "tools/gs-swarm-daemon/gsd_loop_server.gs"
       ],
       "depends_on": [],
@@ -4922,7 +4922,7 @@
       "command": [
         "sh",
         "-c",
-        "mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\" && trap '' PIPE; TMPD=\"${GS_CAS_DIR:-.gs-cache/cas}/.gsd_burst_$$\"; mkdir -p \"$TMPD\"; trap 'rm -rf \"$TMPD\"' EXIT; env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/gsd_mcp_crash_fallback_e2e.gs \"$TMPD/burst.elf\" --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$TMPD/burst.elf\" && OUT=$(env -i PATH=\"\" \"$TMPD/burst.elf\") && printf '%s\\n' \"$OUT\" | grep -q 'GSD1_MCF_E2E=OK ' && printf '%s\\n' \"$OUT\" | grep -q 'FALLBACK=OK' && printf '%s\\n' \"$OUT\" | grep -q 'CORR=OK' && printf '%s\\n' \"$OUT\" | grep -q 'SHED429=OK' && printf '%s\\n' \"$OUT\" | grep -q 'FD_BAL=OK' && echo \"$OUT GSD1_MCF_E2E_PASS\""
+        "exb() { f=\"$1\"; awk -v tgt=\"$f\" '{ if (index($0, tgt \"\\t\") == 1) { split($0, a, \"\\t\"); printf \"%d %d\\n\", off + length($0) + 1, a[2] + 0; exit } off += length($0) + 1 }' tests/tests-archive.gsbundle | while read -r s l; do mkdir -p \"$(dirname \"$f\")\"; dd if=tests/tests-archive.gsbundle of=\"$f\" bs=1 skip=\"$s\" count=\"$l\" status=none; done; }; _rm0=\"\"; if [ ! -f tests/std/gsd_mcp_crash_fallback_e2e.gs ]; then exb tests/std/gsd_mcp_crash_fallback_e2e.gs; _rm0=1; fi; ( mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\" && trap '' PIPE; TMPD=\"${GS_CAS_DIR:-.gs-cache/cas}/.gsd_burst_$$\"; mkdir -p \"$TMPD\"; trap 'rm -rf \"$TMPD\"' EXIT; env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/gsd_mcp_crash_fallback_e2e.gs \"$TMPD/burst.elf\" --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$TMPD/burst.elf\" && OUT=$(env -i PATH=\"\" \"$TMPD/burst.elf\") && printf '%s\\n' \"$OUT\" | grep -q 'GSD1_MCF_E2E=OK ' && printf '%s\\n' \"$OUT\" | grep -q 'FALLBACK=OK' && printf '%s\\n' \"$OUT\" | grep -q 'CORR=OK' && printf '%s\\n' \"$OUT\" | grep -q 'SHED429=OK' && printf '%s\\n' \"$OUT\" | grep -q 'FD_BAL=OK' && echo \"$OUT GSD1_MCF_E2E_PASS\" ); _rc=$?; [ -n \"$_rm0\" ] && rm -f tests/std/gsd_mcp_crash_fallback_e2e.gs; exit $_rc"
       ],
       "status": "active",
       "title": "gs mcp v2 batch impact <-> live epoll GSD1 daemon + mid-session crash fallback E2E",
@@ -5192,9 +5192,9 @@
     },
     {
       "id": "effect_all7_lattices_e2e",
-      "source": "tests/std/effect_all7_lattices_e2e.gs",
+      "source": "tests/tests-archive.gsbundle",
       "inputs": [
-        "tests/std/effect_all7_lattices_e2e.gs"
+        "tests/tests-archive.gsbundle"
       ],
       "depends_on": [],
       "expected": {
@@ -5212,7 +5212,7 @@
       "command": [
         "sh",
         "-c",
-        "mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\" && TMPD=\"${GS_CAS_DIR:-.gs-cache/cas}/.gs_all7_ci_$$\"; mkdir -p \"$TMPD\"; trap 'rm -rf \"$TMPD\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tests/std/effect_all7_lattices_e2e.gs \"$TMPD/all7.elf\" --cli --isolate >/dev/null && set +e; env -i PATH=\"\" \"$TMPD/all7.elf\" >/dev/null 2>&1; rc=$?; set -e; [ \"$rc\" -eq 42 ]"
+        "exb() { f=\"$1\"; awk -v tgt=\"$f\" '{ if (index($0, tgt \"\\t\") == 1) { split($0, a, \"\\t\"); printf \"%d %d\\n\", off + length($0) + 1, a[2] + 0; exit } off += length($0) + 1 }' tests/tests-archive.gsbundle | while read -r s l; do mkdir -p \"$(dirname \"$f\")\"; dd if=tests/tests-archive.gsbundle of=\"$f\" bs=1 skip=\"$s\" count=\"$l\" status=none; done; }; _rm0=\"\"; if [ ! -f tests/std/effect_all7_lattices_e2e.gs ]; then exb tests/std/effect_all7_lattices_e2e.gs; _rm0=1; fi; ( mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\" && TMPD=\"${GS_CAS_DIR:-.gs-cache/cas}/.gs_all7_ci_$$\"; mkdir -p \"$TMPD\"; trap 'rm -rf \"$TMPD\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tests/std/effect_all7_lattices_e2e.gs \"$TMPD/all7.elf\" --cli --isolate >/dev/null && set +e; env -i PATH=\"\" \"$TMPD/all7.elf\" >/dev/null 2>&1; rc=$?; set -e; [ \"$rc\" -eq 42 ] ); _rc=$?; [ -n \"$_rm0\" ] && rm -f tests/std/effect_all7_lattices_e2e.gs; exit $_rc"
       ],
       "status": "active",
       "category": "runtime",
@@ -5221,9 +5221,9 @@
     },
     {
       "id": "effect_net_udp_tcp_sep_e2e",
-      "source": "tests/std/effect_all7_lattices_e2e.gs",
+      "source": "tests/tests-archive.gsbundle",
       "inputs": [
-        "tests/std/effect_all7_lattices_e2e.gs"
+        "tests/tests-archive.gsbundle"
       ],
       "depends_on": [],
       "expected": {
@@ -5241,7 +5241,7 @@
       "command": [
         "sh",
         "-c",
-        "mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\" && TMPD=\"${GS_CAS_DIR:-.gs-cache/cas}/.gs_udp_sep_ci_$$\"; mkdir -p \"$TMPD\"; trap 'rm -rf \"$TMPD\"' EXIT; printf 'effect(net_udp)\\nfn main() -> int = let fd = sys_socket(2, 2, 0) in (fd < 0 ? 11 : 42);\\n' > \"$TMPD/u_ok.gs\"; printf 'effect(net_udp)\\nfn main() -> int = let fd = sys_socket(2, 1, 0) in (fd < 0 ? 11 : 42);\\n' > \"$TMPD/u_dt.gs\"; printf 'effect(net_tcp)\\nfn main() -> int = let fd = sys_socket(2, 1, 0) in (fd < 0 ? 11 : 42);\\n' > \"$TMPD/t_ok.gs\"; printf 'effect(net_tcp)\\nfn main() -> int = let fd = sys_socket(2, 2, 0) in (fd < 0 ? 11 : 42);\\n' > \"$TMPD/t_du.gs\"; printf 'effect(net_udp)\\nfn h1() -> int = 1;\\neffect(pure)\\nfn main() -> int = let fd = sys_socket(2, 2, 0) in (fd < 0 ? 11 : 42);\\n' > \"$TMPD/indep.gs\"; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile \"$TMPD/u_ok.gs\" \"$TMPD/u_ok.elf\" --cli --isolate >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile \"$TMPD/u_dt.gs\" \"$TMPD/u_dt.elf\" --cli --isolate >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile \"$TMPD/t_ok.gs\" \"$TMPD/t_ok.elf\" --cli --isolate >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile \"$TMPD/t_du.gs\" \"$TMPD/t_du.elf\" --cli --isolate >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tests/std/effect_all7_lattices_e2e.gs \"$TMPD/all7.elf\" --cli --isolate >/dev/null && set +e; env -i PATH=\"\" \"$TMPD/u_ok.elf\" >/dev/null 2>&1; r1=$?; env -i PATH=\"\" \"$TMPD/u_dt.elf\" >/dev/null 2>&1; r2=$?; env -i PATH=\"\" \"$TMPD/t_ok.elf\" >/dev/null 2>&1; r3=$?; env -i PATH=\"\" \"$TMPD/t_du.elf\" >/dev/null 2>&1; r4=$?; env -i PATH=\"\" \"$TMPD/all7.elf\" >/dev/null 2>&1; r5=$?; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile \"$TMPD/indep.gs\" \"$TMPD/indep.elf\" --cli --isolate >/dev/null 2>&1; r6=$?; set -e; [ \"$r1\" -eq 42 ] && [ \"$r2\" -eq 159 ] && [ \"$r3\" -eq 42 ] && [ \"$r4\" -eq 159 ] && [ \"$r5\" -eq 42 ] && [ \"$r6\" -ne 0 ]"
+        "exb() { f=\"$1\"; awk -v tgt=\"$f\" '{ if (index($0, tgt \"\\t\") == 1) { split($0, a, \"\\t\"); printf \"%d %d\\n\", off + length($0) + 1, a[2] + 0; exit } off += length($0) + 1 }' tests/tests-archive.gsbundle | while read -r s l; do mkdir -p \"$(dirname \"$f\")\"; dd if=tests/tests-archive.gsbundle of=\"$f\" bs=1 skip=\"$s\" count=\"$l\" status=none; done; }; _rm0=\"\"; if [ ! -f tests/std/effect_all7_lattices_e2e.gs ]; then exb tests/std/effect_all7_lattices_e2e.gs; _rm0=1; fi; ( mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\" && TMPD=\"${GS_CAS_DIR:-.gs-cache/cas}/.gs_udp_sep_ci_$$\"; mkdir -p \"$TMPD\"; trap 'rm -rf \"$TMPD\"' EXIT; printf 'effect(net_udp)\\nfn main() -> int = let fd = sys_socket(2, 2, 0) in (fd < 0 ? 11 : 42);\\n' > \"$TMPD/u_ok.gs\"; printf 'effect(net_udp)\\nfn main() -> int = let fd = sys_socket(2, 1, 0) in (fd < 0 ? 11 : 42);\\n' > \"$TMPD/u_dt.gs\"; printf 'effect(net_tcp)\\nfn main() -> int = let fd = sys_socket(2, 1, 0) in (fd < 0 ? 11 : 42);\\n' > \"$TMPD/t_ok.gs\"; printf 'effect(net_tcp)\\nfn main() -> int = let fd = sys_socket(2, 2, 0) in (fd < 0 ? 11 : 42);\\n' > \"$TMPD/t_du.gs\"; printf 'effect(net_udp)\\nfn h1() -> int = 1;\\neffect(pure)\\nfn main() -> int = let fd = sys_socket(2, 2, 0) in (fd < 0 ? 11 : 42);\\n' > \"$TMPD/indep.gs\"; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile \"$TMPD/u_ok.gs\" \"$TMPD/u_ok.elf\" --cli --isolate >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile \"$TMPD/u_dt.gs\" \"$TMPD/u_dt.elf\" --cli --isolate >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile \"$TMPD/t_ok.gs\" \"$TMPD/t_ok.elf\" --cli --isolate >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile \"$TMPD/t_du.gs\" \"$TMPD/t_du.elf\" --cli --isolate >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tests/std/effect_all7_lattices_e2e.gs \"$TMPD/all7.elf\" --cli --isolate >/dev/null && set +e; env -i PATH=\"\" \"$TMPD/u_ok.elf\" >/dev/null 2>&1; r1=$?; env -i PATH=\"\" \"$TMPD/u_dt.elf\" >/dev/null 2>&1; r2=$?; env -i PATH=\"\" \"$TMPD/t_ok.elf\" >/dev/null 2>&1; r3=$?; env -i PATH=\"\" \"$TMPD/t_du.elf\" >/dev/null 2>&1; r4=$?; env -i PATH=\"\" \"$TMPD/all7.elf\" >/dev/null 2>&1; r5=$?; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile \"$TMPD/indep.gs\" \"$TMPD/indep.elf\" --cli --isolate >/dev/null 2>&1; r6=$?; set -e; [ \"$r1\" -eq 42 ] && [ \"$r2\" -eq 159 ] && [ \"$r3\" -eq 42 ] && [ \"$r4\" -eq 159 ] && [ \"$r5\" -eq 42 ] && [ \"$r6\" -ne 0 ] ); _rc=$?; [ -n \"$_rm0\" ] && rm -f tests/std/effect_all7_lattices_e2e.gs; exit $_rc"
       ],
       "status": "active",
       "category": "runtime",
@@ -6255,9 +6255,9 @@
     },
     {
       "id": "p1-bootstrap-sec-gate",
-      "source": "tests/std/p1_bootstrap_sec_gate.gs",
+      "source": "tests/tests-archive.gsbundle",
       "inputs": [
-        "tests/std/p1_bootstrap_sec_gate.gs"
+        "tests/tests-archive.gsbundle"
       ],
       "depends_on": [],
       "expected": {
@@ -6275,7 +6275,7 @@
       "command": [
         "sh",
         "-c",
-        "mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; T1=${GS_CAS_DIR:-.gs-cache/cas}/.gs_p1bs1.$$; T2=${GS_CAS_DIR:-.gs-cache/cas}/.gs_p1bs2.$$; trap 'rm -f \"$T1\" \"$T2\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/p1_bootstrap_sec_gate.gs \"$T1\" --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/p1_bootstrap_sec_gate.gs \"$T2\" --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result >/dev/null && cmp -s \"$T1\" \"$T2\" && ./bootstrap/gs-seed.x86_64.elf --check-elf64 \"$T1\" >/dev/null"
+        "exb() { f=\"$1\"; awk -v tgt=\"$f\" '{ if (index($0, tgt \"\\t\") == 1) { split($0, a, \"\\t\"); printf \"%d %d\\n\", off + length($0) + 1, a[2] + 0; exit } off += length($0) + 1 }' tests/tests-archive.gsbundle | while read -r s l; do mkdir -p \"$(dirname \"$f\")\"; dd if=tests/tests-archive.gsbundle of=\"$f\" bs=1 skip=\"$s\" count=\"$l\" status=none; done; }; _rm0=\"\"; if [ ! -f tests/std/p1_bootstrap_sec_gate.gs ]; then exb tests/std/p1_bootstrap_sec_gate.gs; _rm0=1; fi; ( mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; T1=${GS_CAS_DIR:-.gs-cache/cas}/.gs_p1bs1.$$; T2=${GS_CAS_DIR:-.gs-cache/cas}/.gs_p1bs2.$$; trap 'rm -f \"$T1\" \"$T2\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/p1_bootstrap_sec_gate.gs \"$T1\" --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/p1_bootstrap_sec_gate.gs \"$T2\" --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result >/dev/null && cmp -s \"$T1\" \"$T2\" && ./bootstrap/gs-seed.x86_64.elf --check-elf64 \"$T1\" >/dev/null ); _rc=$?; [ -n \"$_rm0\" ] && rm -f tests/std/p1_bootstrap_sec_gate.gs; exit $_rc"
       ],
       "status": "active",
       "tool": "gs-seed",
@@ -6293,10 +6293,10 @@
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=\"$CAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$S\"; test \"$RC\" -eq 0 && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --preflight-batch"
       ],
-      "source": "tests/std/arena_frame_bounds_guard.gs",
+      "source": "tests/tests-archive.gsbundle",
       "tool": "gs-seed",
       "inputs": [
-        "tests/std/arena_frame_bounds_guard.gs",
+        "tests/tests-archive.gsbundle",
         "tools/gs-ci/ci_preflight_exists_gate.gs"
       ],
       "depends_on": [],
@@ -6323,10 +6323,10 @@
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=\"$CAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$S\"; test \"$RC\" -eq 0 && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --preflight-batch"
       ],
-      "source": "tests/std/parser_stream_fuzz_guard.gs",
+      "source": "tests/tests-archive.gsbundle",
       "tool": "gs-seed",
       "inputs": [
-        "tests/std/parser_stream_fuzz_guard.gs",
+        "tests/tests-archive.gsbundle",
         "tools/gs-ci/ci_preflight_exists_gate.gs"
       ],
       "depends_on": [],
@@ -6414,10 +6414,10 @@
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=\"$CAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$S\"; test \"$RC\" -eq 0 && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --preflight-batch"
       ],
-      "source": "tests/std/ipc_error_boundary_guard.gs",
+      "source": "tests/tests-archive.gsbundle",
       "tool": "gs-seed",
       "inputs": [
-        "tests/std/ipc_error_boundary_guard.gs",
+        "tests/tests-archive.gsbundle",
         "tools/gs-ci/ci_preflight_exists_gate.gs"
       ],
       "depends_on": [],
@@ -6444,10 +6444,10 @@
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=\"$CAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$S\"; test \"$RC\" -eq 0 && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --preflight-batch"
       ],
-      "source": "tests/std/cli_stdio_path_guard.gs",
+      "source": "tests/tests-archive.gsbundle",
       "tool": "gs-seed",
       "inputs": [
-        "tests/std/cli_stdio_path_guard.gs",
+        "tests/tests-archive.gsbundle",
         "tools/gs-ci/ci_preflight_exists_gate.gs"
       ],
       "depends_on": [],
@@ -6511,10 +6511,10 @@
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=\"$CAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$S\"; test \"$RC\" -eq 0 && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --preflight-batch"
       ],
-      "source": "tests/std/unified_security_acceptance_gate.gs",
+      "source": "tests/tests-archive.gsbundle",
       "tool": "gs-seed",
       "inputs": [
-        "tests/std/unified_security_acceptance_gate.gs",
+        "tests/tests-archive.gsbundle",
         "tools/gs-ci/ci_preflight_exists_gate.gs"
       ],
       "depends_on": [],
@@ -6541,10 +6541,10 @@
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=\"$CAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$S\"; test \"$RC\" -eq 0 && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --preflight-batch"
       ],
-      "source": "tests/std/secret_redaction_deadline_guard.gs",
+      "source": "tests/tests-archive.gsbundle",
       "tool": "gs-seed",
       "inputs": [
-        "tests/std/secret_redaction_deadline_guard.gs",
+        "tests/tests-archive.gsbundle",
         "tools/gs-ci/ci_preflight_exists_gate.gs"
       ],
       "depends_on": [],
@@ -6595,10 +6595,10 @@
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=\"$CAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$S\"; test \"$RC\" -eq 0 && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --preflight-batch"
       ],
-      "source": "tests/std/path_toctou_overflow_guard.gs",
+      "source": "tests/tests-archive.gsbundle",
       "tool": "gs-seed",
       "inputs": [
-        "tests/std/path_toctou_overflow_guard.gs",
+        "tests/tests-archive.gsbundle",
         "tools/gs-ci/ci_preflight_exists_gate.gs"
       ],
       "depends_on": [],
@@ -6717,9 +6717,9 @@
     },
     {
       "id": "bootstrap-abi-6arg-guard",
-      "source": "tests/std/bootstrap_abi_6arg_guard.gs",
+      "source": "tests/tests-archive.gsbundle",
       "inputs": [
-        "tests/std/bootstrap_abi_6arg_guard.gs"
+        "tests/tests-archive.gsbundle"
       ],
       "depends_on": [],
       "expected": {
@@ -6731,11 +6731,9 @@
       "max_age_days": 30,
       "mandatory": true,
       "command": [
-        "bootstrap/gs-seed.x86_64.elf",
-        "--det-compile",
-        "tests/std/bootstrap_abi_6arg_guard.gs",
-        "/tmp/gs_cat_ab.elf",
-        "--cli"
+        "sh",
+        "-c",
+        "exb() { f=\"$1\"; awk -v tgt=\"$f\" '{ if (index($0, tgt \"\\t\") == 1) { split($0, a, \"\\t\"); printf \"%d %d\\n\", off + length($0) + 1, a[2] + 0; exit } off += length($0) + 1 }' tests/tests-archive.gsbundle | while read -r s l; do mkdir -p \"$(dirname \"$f\")\"; dd if=tests/tests-archive.gsbundle of=\"$f\" bs=1 skip=\"$s\" count=\"$l\" status=none; done; }; _rm0=\"\"; if [ ! -f tests/std/bootstrap_abi_6arg_guard.gs ]; then exb tests/std/bootstrap_abi_6arg_guard.gs; _rm0=1; fi; ( ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/bootstrap_abi_6arg_guard.gs /tmp/gs_cat_ab.elf --cli ); _rc=$?; [ -n \"$_rm0\" ] && rm -f tests/std/bootstrap_abi_6arg_guard.gs; exit $_rc"
       ],
       "status": "active",
       "tool": "bootstrap/gs-seed.x86_64.elf",
@@ -6748,9 +6746,9 @@
     },
     {
       "id": "p1-parallel-cache-lock-gate",
-      "source": "tests/std/p1_parallel_cache_lock_gate.gs",
+      "source": "tests/tests-archive.gsbundle",
       "inputs": [
-        "tests/std/p1_parallel_cache_lock_gate.gs"
+        "tests/tests-archive.gsbundle"
       ],
       "depends_on": [],
       "expected": {
@@ -6761,7 +6759,11 @@
       "verified_at": "2026-12-26T14:42:13Z",
       "max_age_days": 30,
       "mandatory": true,
-      "command": "mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\" && T1=\"${GS_CAS_DIR:-.gs-cache/cas}/.gs_pclg1.$$\"; T2=\"${GS_CAS_DIR:-.gs-cache/cas}/.gs_pclg2.$$\"; trap 'rm -f \"$T1\" \"$T2\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/p1_parallel_cache_lock_gate.gs \"$T1\" --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/p1_parallel_cache_lock_gate.gs \"$T2\" --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result >/dev/null && cmp -s \"$T1\" \"$T2\" && ./bootstrap/gs-seed.x86_64.elf --check-elf64 \"$T1\" >/dev/null",
+      "command": [
+        "sh",
+        "-c",
+        "exb() { f=\"$1\"; awk -v tgt=\"$f\" '{ if (index($0, tgt \"\\t\") == 1) { split($0, a, \"\\t\"); printf \"%d %d\\n\", off + length($0) + 1, a[2] + 0; exit } off += length($0) + 1 }' tests/tests-archive.gsbundle | while read -r s l; do mkdir -p \"$(dirname \"$f\")\"; dd if=tests/tests-archive.gsbundle of=\"$f\" bs=1 skip=\"$s\" count=\"$l\" status=none; done; }; _rm0=\"\"; if [ ! -f tests/std/p1_parallel_cache_lock_gate.gs ]; then exb tests/std/p1_parallel_cache_lock_gate.gs; _rm0=1; fi; ( mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\" && T1=\"${GS_CAS_DIR:-.gs-cache/cas}/.gs_pclg1.$$\"; T2=\"${GS_CAS_DIR:-.gs-cache/cas}/.gs_pclg2.$$\"; trap 'rm -f \"$T1\" \"$T2\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/p1_parallel_cache_lock_gate.gs \"$T1\" --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/p1_parallel_cache_lock_gate.gs \"$T2\" --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result >/dev/null && cmp -s \"$T1\" \"$T2\" && ./bootstrap/gs-seed.x86_64.elf --check-elf64 \"$T1\" >/dev/null ); _rc=$?; [ -n \"$_rm0\" ] && rm -f tests/std/p1_parallel_cache_lock_gate.gs; exit $_rc"
+      ],
       "status": "green",
       "tool": "gs-seed",
       "legacy_obligations": [],
@@ -6823,9 +6825,9 @@
     },
     {
       "id": "p1-lock-contention-backpressure-gate",
-      "source": "tests/std/p1_lock_contention_backpressure_gate.gs",
+      "source": "tests/tests-archive.gsbundle",
       "inputs": [
-        "tests/std/p1_lock_contention_backpressure_gate.gs"
+        "tests/tests-archive.gsbundle"
       ],
       "depends_on": [],
       "expected": {
@@ -6836,7 +6838,11 @@
       "verified_at": "2026-12-26T14:48:12Z",
       "max_age_days": 30,
       "mandatory": true,
-      "command": "mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\" && T1=\"${GS_CAS_DIR:-.gs-cache/cas}/.gs_lcb1.$$\"; T2=\"${GS_CAS_DIR:-.gs-cache/cas}/.gs_lcb2.$$\"; trap 'rm -f \"$T1\" \"$T2\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/p1_lock_contention_backpressure_gate.gs \"$T1\" --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/p1_lock_contention_backpressure_gate.gs \"$T2\" --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result >/dev/null && cmp -s \"$T1\" \"$T2\" && ./bootstrap/gs-seed.x86_64.elf --check-elf64 \"$T1\" >/dev/null",
+      "command": [
+        "sh",
+        "-c",
+        "exb() { f=\"$1\"; awk -v tgt=\"$f\" '{ if (index($0, tgt \"\\t\") == 1) { split($0, a, \"\\t\"); printf \"%d %d\\n\", off + length($0) + 1, a[2] + 0; exit } off += length($0) + 1 }' tests/tests-archive.gsbundle | while read -r s l; do mkdir -p \"$(dirname \"$f\")\"; dd if=tests/tests-archive.gsbundle of=\"$f\" bs=1 skip=\"$s\" count=\"$l\" status=none; done; }; _rm0=\"\"; if [ ! -f tests/std/p1_lock_contention_backpressure_gate.gs ]; then exb tests/std/p1_lock_contention_backpressure_gate.gs; _rm0=1; fi; ( mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\" && T1=\"${GS_CAS_DIR:-.gs-cache/cas}/.gs_lcb1.$$\"; T2=\"${GS_CAS_DIR:-.gs-cache/cas}/.gs_lcb2.$$\"; trap 'rm -f \"$T1\" \"$T2\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/p1_lock_contention_backpressure_gate.gs \"$T1\" --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/p1_lock_contention_backpressure_gate.gs \"$T2\" --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result >/dev/null && cmp -s \"$T1\" \"$T2\" && ./bootstrap/gs-seed.x86_64.elf --check-elf64 \"$T1\" >/dev/null ); _rc=$?; [ -n \"$_rm0\" ] && rm -f tests/std/p1_lock_contention_backpressure_gate.gs; exit $_rc"
+      ],
       "status": "green",
       "tool": "gs-seed",
       "legacy_obligations": [],
@@ -6943,10 +6949,10 @@
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=\"$CAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$S\"; test \"$RC\" -eq 0 && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --preflight-batch"
       ],
-      "source": "tests/std/alloc_stack_env_guard.gs",
+      "source": "tests/tests-archive.gsbundle",
       "tool": "gs-seed",
       "inputs": [
-        "tests/std/alloc_stack_env_guard.gs",
+        "tests/tests-archive.gsbundle",
         "tools/gs-ci/ci_preflight_exists_gate.gs"
       ],
       "depends_on": [],
@@ -6973,10 +6979,10 @@
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=\"$CAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$S\"; test \"$RC\" -eq 0 && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --preflight-batch"
       ],
-      "source": "tests/std/replay_nonce_frame_guard.gs",
+      "source": "tests/tests-archive.gsbundle",
       "tool": "gs-seed",
       "inputs": [
-        "tests/std/replay_nonce_frame_guard.gs",
+        "tests/tests-archive.gsbundle",
         "tools/gs-ci/ci_preflight_exists_gate.gs"
       ],
       "depends_on": [],
@@ -7003,10 +7009,10 @@
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=\"$CAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$S\"; test \"$RC\" -eq 0 && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --preflight-batch"
       ],
-      "source": "tests/std/syscall_umask_tempfile_guard.gs",
+      "source": "tests/tests-archive.gsbundle",
       "tool": "gs-seed",
       "inputs": [
-        "tests/std/syscall_umask_tempfile_guard.gs",
+        "tests/tests-archive.gsbundle",
         "tools/gs-ci/ci_preflight_exists_gate.gs"
       ],
       "depends_on": [],
@@ -7033,10 +7039,10 @@
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=\"$CAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$S\"; test \"$RC\" -eq 0 && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --preflight-batch"
       ],
-      "source": "tests/std/consttime_mac_security_suite_gate.gs",
+      "source": "tests/tests-archive.gsbundle",
       "tool": "gs-seed",
       "inputs": [
-        "tests/std/consttime_mac_security_suite_gate.gs",
+        "tests/tests-archive.gsbundle",
         "tools/gs-ci/ci_preflight_exists_gate.gs"
       ],
       "depends_on": [],
@@ -7181,11 +7187,10 @@
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=\"$CAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$S\"; test \"$RC\" -eq 0 && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --preflight-batch"
       ],
       "mandatory": true,
-      "source": "tests/std/security_exact_frame_taxonomy_gate.gs",
+      "source": "tests/tests-archive.gsbundle",
       "tool": "gs-seed",
       "inputs": [
-        "tests/std/security_exact_frame_taxonomy_gate.gs",
-        "tests/std/consttime_mac_security_suite_gate.gs",
+        "tests/tests-archive.gsbundle",
         "tools/gs-ci/ci_preflight_exists_gate.gs"
       ],
       "depends_on": [],
@@ -7213,10 +7218,10 @@
         "mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\" && set -e; t=\"${GS_CAS_DIR:-.gs-cache/cas}/.td_$$\"; mkdir -p \"$t\"; trap \"rm -rf $t\" EXIT; GCAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$GCAS\")\"; if [ ! -x \"$GCAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$GCAS\" ]; then GS=\"$GCAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$GS\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$GS\" \"$GCAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$GS\"; test \"$RC\" -eq 0 && chmod +x \"$GCAS\"; fi; env -i PATH=\"\" \"$GCAS\" --size-lt docs/LLM_SPEC.md 8000; sz=ok; ./bootstrap/gs-seed.x86_64.elf --det-compile tests/blind_arena_ci_runner.gs \"$t/r1.elf\" --regions 0 --scalars 0 >/dev/null; ./bootstrap/gs-seed.x86_64.elf --det-compile tests/blind_arena_ci_runner.gs \"$t/r2.elf\" --regions 0 --scalars 0 >/dev/null; cmp -s \"$t/r1.elf\" \"$t/r2.elf\"; ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-arena-gate/gs_blind_arena_gate.gs \"$t/g1.elf\" --regions 0 --scalars 0 >/dev/null; ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-arena-gate/gs_blind_arena_gate.gs \"$t/g2.elf\" --regions 0 --scalars 0 >/dev/null; cmp -s \"$t/g1.elf\" \"$t/g2.elf\"; chmod +x \"$t/g1.elf\"; env -i PATH=\"\" \"$t/g1.elf\" >/dev/null; echo \"BLIND_ARENA_CI_OK spec_bytes=$sz det=2/2 gate_rc=0 llm_api=null\""
       ],
       "mandatory": true,
-      "source": "tests/blind_arena_ci_runner.gs",
+      "source": "tests/tests-archive.gsbundle",
       "tool": "gs-seed",
       "inputs": [
-        "tests/blind_arena_ci_runner.gs",
+        "tests/tests-archive.gsbundle",
         "tools/gs-arena-gate/gs_blind_arena_gate.gs",
         "docs/LLM_SPEC.md"
       ],
@@ -7845,11 +7850,11 @@
     },
     {
       "id": "verify_stdlib_p3_gate",
-      "source": "tests/std/verify_stdlib_p3_gate.gs",
+      "source": "tests/tests-archive.gsbundle",
       "tool": "gs-seed",
       "inputs": [
-        "tests/std/verify_stdlib_p3_gate.gs",
-        "bootstrap/gs-seed.x86_64.elf"
+        "bootstrap/gs-seed.x86_64.elf",
+        "tests/tests-archive.gsbundle"
       ],
       "depends_on": [],
       "expected": {
@@ -7869,18 +7874,18 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_stdlib_p3_gate.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ tests/std/verify_stdlib_p3_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/verify_stdlib_p3_gate.gs \"$CAS\" >/dev/null && chmod +x \"$CAS\"; fi; printf '\\0\\0\\0\\0\\0\\0\\0\\0' | env -i PATH=\"\" \"$CAS\""
+        "exb() { f=\"$1\"; awk -v tgt=\"$f\" '{ if (index($0, tgt \"\\t\") == 1) { split($0, a, \"\\t\"); printf \"%d %d\\n\", off + length($0) + 1, a[2] + 0; exit } off += length($0) + 1 }' tests/tests-archive.gsbundle | while read -r s l; do mkdir -p \"$(dirname \"$f\")\"; dd if=tests/tests-archive.gsbundle of=\"$f\" bs=1 skip=\"$s\" count=\"$l\" status=none; done; }; _rm0=\"\"; if [ ! -f tests/std/verify_stdlib_p3_gate.gs ]; then exb tests/std/verify_stdlib_p3_gate.gs; _rm0=1; fi; ( CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_stdlib_p3_gate.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ tests/std/verify_stdlib_p3_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/verify_stdlib_p3_gate.gs \"$CAS\" >/dev/null && chmod +x \"$CAS\"; fi; printf '\\0\\0\\0\\0\\0\\0\\0\\0' | env -i PATH=\"\" \"$CAS\" ); _rc=$?; [ -n \"$_rm0\" ] && rm -f tests/std/verify_stdlib_p3_gate.gs; exit $_rc"
       ],
       "status": "active",
       "category": "stdlib"
     },
     {
       "id": "verify_stdlib_p4_gate",
-      "source": "tests/std/verify_stdlib_p4_gate.gs",
+      "source": "tests/tests-archive.gsbundle",
       "tool": "gs-seed",
       "inputs": [
-        "tests/std/verify_stdlib_p4_gate.gs",
-        "bootstrap/gs-seed.x86_64.elf"
+        "bootstrap/gs-seed.x86_64.elf",
+        "tests/tests-archive.gsbundle"
       ],
       "depends_on": [],
       "expected": {
@@ -7900,7 +7905,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_stdlib_p4_gate.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ tests/std/verify_stdlib_p4_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/verify_stdlib_p4_gate.gs \"$CAS\" >/dev/null && chmod +x \"$CAS\"; fi; printf '\\0\\0\\0\\0\\0\\0\\0\\0' | env -i PATH=\"\" \"$CAS\""
+        "exb() { f=\"$1\"; awk -v tgt=\"$f\" '{ if (index($0, tgt \"\\t\") == 1) { split($0, a, \"\\t\"); printf \"%d %d\\n\", off + length($0) + 1, a[2] + 0; exit } off += length($0) + 1 }' tests/tests-archive.gsbundle | while read -r s l; do mkdir -p \"$(dirname \"$f\")\"; dd if=tests/tests-archive.gsbundle of=\"$f\" bs=1 skip=\"$s\" count=\"$l\" status=none; done; }; _rm0=\"\"; if [ ! -f tests/std/verify_stdlib_p4_gate.gs ]; then exb tests/std/verify_stdlib_p4_gate.gs; _rm0=1; fi; ( CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_stdlib_p4_gate.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ tests/std/verify_stdlib_p4_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/verify_stdlib_p4_gate.gs \"$CAS\" >/dev/null && chmod +x \"$CAS\"; fi; printf '\\0\\0\\0\\0\\0\\0\\0\\0' | env -i PATH=\"\" \"$CAS\" ); _rc=$?; [ -n \"$_rm0\" ] && rm -f tests/std/verify_stdlib_p4_gate.gs; exit $_rc"
       ],
       "status": "active",
       "category": "stdlib"

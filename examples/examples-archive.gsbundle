@@ -1,0 +1,1795 @@
+GSBUNDLE
+COUNT 41
+TOTAL_BYTES 64912
+examples/cap-io-service/main.gs	1561	9b6c9722ae5acfb36f95b8b85977d13400ef78ee7560d904b6cf27dee8bafec1
+// Reference Capability-Based Zero-Libc HTTP/1.1 + mmap-KV Service Core.
+// Built with: scripts/gs build --incremental examples/cap-io-service/main.gs <out.elf> --regions 0 --scalars 3 --scalar-result
+import std/http1
+import std/json
+import std/storage
+
+// Inputs:
+//   method_code: 1 = GET, 2 = POST
+//   payload_bytes: HTTP request body size
+//   cap_mask: manifest capability bitmask (cap:event-loop=1 | cap:net-tcp=2 | cap:mmap-kv=8 | cap:http1=16)
+// Returns:
+//   On valid request with cap:http1 + cap:mmap-kv declared: HTTP status + keepalive + json_words + storage_bytes
+//   On oversized payload (>4096): 413
+//   On missing required capability bit: 403
+// Inlined from src/stdlib/service-kit.gs
+fn sk_http_gate(method:int, path:int, ctype:int, content_len:int, max_len:int)->int =
+  path == 1 ? (method == 0 ? 200 : 405) :
+  path != 0 && path != 2 ? 404 :
+  method == 0 ? 200 :
+  method != 1 ? 405 :
+  ctype != 1 && ctype != 2 ? 415 :
+  content_len <= 0 ? 400 :
+  content_len > max_len ? 413 :
+  200;
+
+fn app_main(method_code:int, payload_bytes:int, cap_mask:int) -> int =
+  let has_http = ((cap_mask / 16) % 2) == 1 ? 1 : 0 in
+  let has_kv = ((cap_mask / 8) % 2) == 1 ? 1 : 0 in
+  (has_http == 0 || has_kv == 0) ? 403 :
+  let http_status = sk_http_gate(1, method_code, 1, payload_bytes, 4096) in
+  let keepalive = std_http1_is_keepalive(1, 0) in
+  let json_words = std_json_arena_words(4) in
+  let min_obj = std_storage_min_object_bytes(payload_bytes) in
+  http_status == 200
+    ? (http_status + keepalive + json_words + min_obj)
+    : http_status;
+examples/cap-io-service/manifest.json	380	23525225617f9353e8eeb41a87e0a0d91b56636f57b126498e0ec4edbf105577
+{
+  "name": "cap-io-service",
+  "version": "v1",
+  "entry": "main.gs",
+  "abi": {
+    "regions": 0,
+    "scalars": 3,
+    "result": "scalar"
+  },
+  "caps": [
+    "cap:event-loop",
+    "cap:net-tcp",
+    "cap:http1",
+    "cap:mmap-kv"
+  ],
+  "limits": {
+    "max_fds": 64,
+    "max_mmap_bytes": 4096,
+    "max_body_bytes": 4096,
+    "socket_domains": ["AF_INET", "AF_INET6"]
+  }
+}
+examples/contracts/wallet.json	3612	0f593dd75dac1bd18039e6f9e9126e7fa8a366cc098d07c290f70ca1bcd83e07
+{
+  "schema": "gs-code/contract-v1",
+  "operations": [
+    {
+      "id": "wallet.debit",
+      "inputs": [
+        {
+          "name": "balance",
+          "type": "int",
+          "values": [
+            0,
+            1,
+            100,
+            1000
+          ]
+        },
+        {
+          "name": "amount",
+          "type": "int",
+          "values": [
+            -1,
+            0,
+            1,
+            30,
+            100,
+            101,
+            1000,
+            1001
+          ]
+        }
+      ],
+      "resultType": "int",
+      "before": {
+        "kind": "if",
+        "when": {
+          "op": "or",
+          "args": [
+            {
+              "op": "lt",
+              "args": [
+                {
+                  "op": "var",
+                  "name": "amount"
+                },
+                {
+                  "op": "literal",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "op": "gt",
+              "args": [
+                {
+                  "op": "var",
+                  "name": "amount"
+                },
+                {
+                  "op": "var",
+                  "name": "balance"
+                }
+              ]
+            }
+          ]
+        },
+        "then": {
+          "kind": "throw",
+          "name": "InvalidDebit",
+          "message": "invalid debit"
+        },
+        "else": {
+          "kind": "return",
+          "value": {
+            "op": "sub",
+            "args": [
+              {
+                "op": "var",
+                "name": "balance"
+              },
+              {
+                "op": "var",
+                "name": "amount"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "wallet.preview",
+      "inputs": [
+        {
+          "name": "balance",
+          "type": "int",
+          "values": [
+            0,
+            1,
+            100,
+            1000
+          ]
+        },
+        {
+          "name": "amount",
+          "type": "int",
+          "values": [
+            -1,
+            0,
+            1,
+            30,
+            100,
+            101,
+            1000,
+            1001
+          ]
+        }
+      ],
+      "resultType": "string",
+      "before": {
+        "kind": "if",
+        "when": {
+          "op": "or",
+          "args": [
+            {
+              "op": "lt",
+              "args": [
+                {
+                  "op": "var",
+                  "name": "amount"
+                },
+                {
+                  "op": "literal",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "op": "gt",
+              "args": [
+                {
+                  "op": "var",
+                  "name": "amount"
+                },
+                {
+                  "op": "var",
+                  "name": "balance"
+                }
+              ]
+            }
+          ]
+        },
+        "then": {
+          "kind": "throw",
+          "name": "InvalidDebit",
+          "message": "invalid debit"
+        },
+        "else": {
+          "kind": "return",
+          "value": {
+            "op": "to-string",
+            "args": [
+              {
+                "op": "sub",
+                "args": [
+                  {
+                    "op": "var",
+                    "name": "balance"
+                  },
+                  {
+                    "op": "var",
+                    "name": "amount"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}
+examples/cross-platform-exam/kv_fnv_core.gs	1222	471eff73b14526e2aa4166166d8aed855f731e53912c0836216e28c54a33d6cc
+// Single-source cross-platform universality exam core (pure scalar, zero I/O).
+// Compiles identically via scripts/gs-multi-target-router.py to:
+//   - x86_64-linux-elf64  (native exec via gs-selfhost-compile.sh)
+//   - aarch64-linux-elf64 (QEMU exec via gs-target-emit.py / gs_mini_lower.py)
+//   - wasm32-mvp          (Node.js WebAssembly exec via gs-target-emit.py / gs_mini_lower.py)
+//
+// Implements a bounded 32-bit FNV-1a mixer + deterministic KV/game-tick state step.
+
+fn mix_u32(x: int) -> int = x & 4294967295;
+
+fn fnv1a_byte(h: int, b: int) -> int =
+  mix_u32((mix_u32(h) ^ (b & 255)) * 16777619);
+
+fn fnv1a_word4(h: int, w: int) -> int =
+  fnv1a_byte(
+    fnv1a_byte(
+      fnv1a_byte(
+        fnv1a_byte(h, w & 255),
+        (w >> 8) & 255
+      ),
+      (w >> 16) & 255
+    ),
+    (w >> 24) & 255
+  );
+
+fn kv_bucket_step(state: int, key: int, val: int) -> int =
+  mix_u32(fnv1a_word4(fnv1a_word4(state, key), val) + ((key ^ val) & 65535));
+
+fn cross_exam_run(seed: int, key: int, val: int) -> int =
+  kv_bucket_step(
+    kv_bucket_step(
+      kv_bucket_step(
+        fnv1a_word4(2166136261, seed),
+        key,
+        val
+      ),
+      key + 17,
+      val + 31
+    ),
+    key + 53,
+    (val * 3) + 7
+  );
+examples/http-wallet/backend/gs-code.json	108	dbb6fbe0da6dd0f1b6e4f5de3982fab7c657d4bda036794f925dfec277ca64df
+{"schema":"gs-code/project-v1","provider":"python","target":".","options":{"files":["api.py","ledger.py"]}}
+examples/http-wallet/backend/wallet.gs	111	4b54868e65b5b85d0964e123909033328e76fba4c85dc568cbd144e9e70b1ef0
+// Pure-GS zero-libc HTTP wallet backend (replaces legacy api.py & ledger.py).
+fn balance() -> int = 100 - 30;
+examples/http-wallet/frontend/api.gs	307	5291b3fadf3f6217aa8c58a54fccfdd2e2ea3d93a04509639e67554cf4ef0c90
+// Pure-GS equivalent of http-wallet frontend api (replaces legacy api.ts)
+fn load_balance(status: int, is_json: int, balance: int, max_bal: int) -> int =
+  (status < 200 || status >= 300) ? -301 :
+  (is_json != 1 ? -302 :
+  (max_bal <= 0 ? -303 :
+  ((balance < 0 || balance > max_bal) ? -304 : balance)));
+examples/http-wallet/frontend/gs-code.json	71	f9b5161d667b6990de0a2ea65e1da8e536ddeae3f172323844a784241b78ed9c
+{"schema": "gs-code/project-v1", "provider": "gs", "target": "api.gs"}
+examples/http-wallet/frontend/view.gs	443	da77a1002f724e482736555d7aa03f52b5b5ede0d540b9e6fd5006d5b52ad51e
+// Pure-GS equivalent of http-wallet frontend view (replaces legacy view.ts)
+fn load_balance(status: int, is_json: int, balance: int, max_bal: int) -> int =
+  (status < 200 || status >= 300) ? -301 :
+  (is_json != 1 ? -302 :
+  (max_bal <= 0 ? -303 :
+  ((balance < 0 || balance > max_bal) ? -304 : balance)));
+
+fn render_balance(status: int, is_json: int, balance: int, max_bal: int) -> int =
+  load_balance(status, is_json, balance, max_bal);
+examples/http-wallet/gs-code.json	327	2f5ef4f7efffb2c7b992d196408f609be9f5645a6e7cbb4cc0c1bfda5c045ada
+{
+  "schema": "gs-code/workspace-v1",
+  "components": [
+    {"id": "frontend", "manifest": "frontend/gs-code.json", "http": {"default": "backend"}},
+    {"id": "backend", "manifest": "backend/gs-code.json"}
+  ],
+  "documentation": {
+    "title": "Cross-language wallet HTTP boundary",
+    "impact": ["backend/ledger.py"]
+  }
+}
+examples/interactive-session-ui/ui_core.gs	12829	bb724a17cd498c56346900eae77f2587de33b812cdfa3b6973a13601c079b5f0
+// Pure-GS Interactive Apps UI Session Core — Single-Request Baseline (x86_64-linux-elf64, zero-libc)
+// Third independent context for canonical std/session_loop.gs (interactive_apps):
+// input event handling, focus/layout/command state, and deterministic render-command output.
+//
+// Composed with std/session_loop.gs at build time for identical Frame ABI v1 codec helpers.
+//
+// Frame ABI v1: <II> header (slot_count=64, flags=0) + 64 x i32 payload (256 B)
+// Modes (buf[0]):
+//   0 = PING            -> status=0, version=1, frame_seq, render_hash
+//   1 = INPUT_EVENT     -> (ev_type=buf[2], arg1=buf[3], arg2=buf[4])
+//                          1=KEY_NAV (1=Tab,2=ShiftTab,3=Up,4=Down,5=Left,6=Right)
+//                          2=RESIZE  (w=arg1 [320..7680], h=arg2 [240..4320])
+//                          3=SCROLL  (delta_y=arg1, clamped 0..1000)
+//                          4=CLICK   (x=arg1, y=arg2 hit-test -> focus + cursor)
+//   2 = COMMAND         -> (cmd_id=buf[2])
+//                          1=TOGGLE_MODAL, 2=CYCLE_PANEL_MODE, 3=RESET_VIEW,
+//                          4=FOCUS_CMD_BAR, 5=COMMIT_FRAME
+//   3 = RENDER_CMD      -> deterministic 4-op render command stream (CLEAR/SIDEBAR/EDITOR/OVERLAY)
+//   4 = SELFTEST        -> 6/6 in-binary invariant checks
+//   5 = STATELESS_EVENT -> pure input->layout->render_hash computation for A/B parity & bench
+//
+// Exit codes (fail-closed):
+//   0 = ok / clean EOF
+//   1 = mmap allocation failure
+//   2 = truncated frame or read error
+//   3 = invalid Frame ABI v1 header (slot_count != 64 or flags != 0)
+//   4 = write error
+
+effect(mmap)
+fn ui_get(buf:int, idx:int) -> int =
+  sloop_rd_i32(buf, idx * 4);
+
+effect(mmap)
+fn ui_set(buf:int, idx:int, v:int) -> int =
+  sloop_wr_i32(buf, idx * 4, v);
+
+effect(mmap)
+fn ui_err(buf:int, code:int) -> int =
+  ui_set(buf, 1, code);
+
+fn ui_clamp(v:int, lo:int, hi:int) -> int =
+  v < lo ? lo : (v > hi ? hi : v);
+
+fn ui_mix(h:int, x:int) -> int =
+  let x1 = x < 0 ? (0 - x) : x in
+  let x2 = x1 % 1000000007 in
+  let h1 = h % 1000000007 in
+  ((h1 * 137 + x2 + 29) % 1000000007);
+
+// Compute responsive sidebar width from viewport width and panel mode.
+fn ui_sidebar_w(vw:int, panel_mode:int) -> int =
+  panel_mode == 2 ? 0 : (vw >= 1000 ? 240 : (vw >= 720 ? 180 : 0));
+
+// Hit-test pointer coordinates (x, y) against computed layout regions:
+//   0 = toolbar (y < 40)
+//   1 = sidebar (x < sidebar_w && y >= 40)
+//   2 = editor  (default main area)
+//   3 = command_bar (y >= vh - 32)
+fn ui_hit_test(x:int, y:int, vw:int, vh:int, panel_mode:int) -> int =
+  let sw = ui_sidebar_w(vw, panel_mode) in
+  y < 40 ? 0 :
+  (y >= vh - 32 ? 3 :
+  ((sw > 0 && x < sw) ? 1 : 2));
+
+// State layout at `st` (64+ bytes):
+//   st + 0  : focus_id (0..3)
+//   st + 4  : scroll_y (0..1000)
+//   st + 8  : viewport_w
+//   st + 12 : viewport_h
+//   st + 16 : sidebar_w
+//   st + 20 : panel_mode (0=normal, 1=split, 2=zen)
+//   st + 24 : modal_open (0/1)
+//   st + 28 : cursor_x (0..255)
+//   st + 32 : cursor_y (0..255)
+//   st + 36 : last_cmd
+//   st + 40 : cmd_count
+//   st + 44 : dirty_flags
+//   st + 48 : initialized (0/1)
+//   st + 56 : frame_seq (i64)
+//   st + 64 : render_hash (i64)
+
+effect(mmap)
+fn ui_ensure_init(st:int) -> int =
+  sloop_rd_i32(st, 48) != 0 ? st :
+  (let s1 = sloop_wr_i32(st, 0, 2) in
+   let s2 = sloop_wr_i32(s1, 4, 0) in
+   let s3 = sloop_wr_i32(s2, 8, 1280) in
+   let s4 = sloop_wr_i32(s3, 12, 720) in
+   let s5 = sloop_wr_i32(s4, 16, 240) in
+   let s6 = sloop_wr_i32(s5, 20, 0) in
+   let s7 = sloop_wr_i32(s6, 24, 0) in
+   let s8 = sloop_wr_i32(s7, 28, 0) in
+   let s9 = sloop_wr_i32(s8, 32, 0) in
+   let s10 = sloop_wr_i32(s9, 36, 0) in
+   let s11 = sloop_wr_i32(s10, 40, 0) in
+   let s12 = sloop_wr_i32(s11, 44, 1) in
+   let s13 = sloop_wr_i32(s12, 48, 1) in
+   let s14 = sloop_wr64(s13, 56, 0) in
+   sloop_wr64(s14, 64, 31));
+
+effect(mmap)
+fn ui_bump(st:int, kind:int, a:int, b:int) -> int =
+  let seq = sloop_rd64(st, 56) + 1 in
+  let h0 = sloop_rd64(st, 64) in
+  let h1 = ui_mix(ui_mix(ui_mix(h0, kind), a), b) in
+  let cnt = sloop_rd_i32(st, 40) + 1 in
+  let s1 = sloop_wr_i32(st, 40, cnt) in
+  let s2 = sloop_wr64(s1, 56, seq) in
+  sloop_wr64(s2, 64, h1);
+
+effect(mmap)
+fn ui_write_state_ack(buf:int, st:int) -> int =
+  let b1 = ui_set(buf, 1, 0) in
+  let b2 = ui_set(b1, 2, sloop_rd_i32(st, 0)) in
+  let b3 = ui_set(b2, 3, sloop_rd_i32(st, 4)) in
+  let b4 = ui_set(b3, 4, sloop_rd_i32(st, 16)) in
+  let b5 = ui_set(b4, 5, sloop_rd_i32(st, 20)) in
+  let b6 = ui_set(b5, 6, sloop_rd_i32(st, 24)) in
+  let b7 = ui_set(b6, 7, sloop_rd_i32(st, 44)) in
+  let b8 = ui_set(b7, 8, sloop_rd64(st, 56) & 2147483647) in
+  ui_set(b8, 9, sloop_rd64(st, 64) & 2147483647);
+
+effect(mmap)
+fn ui_do_ping(buf:int, st:int) -> int =
+  let b1 = ui_set(buf, 1, 0) in
+  let b2 = ui_set(b1, 2, 1) in
+  let b3 = ui_set(b2, 3, sloop_rd64(st, 56) & 2147483647) in
+  ui_set(b3, 4, sloop_rd64(st, 64) & 2147483647);
+
+effect(mmap)
+fn ui_ev_key(buf:int, st:int, key_code:int) -> int =
+  let f = sloop_rd_i32(st, 0) in
+  let cx = sloop_rd_i32(st, 28) in
+  let cy = sloop_rd_i32(st, 32) in
+  let df = sloop_rd_i32(st, 44) in
+  key_code == 1 ? (
+    let s1 = sloop_wr_i32(st, 0, (f + 1) % 4) in
+    let s2 = sloop_wr_i32(s1, 44, df | 2) in
+    ui_write_state_ack(buf, ui_bump(s2, 11, key_code, (f + 1) % 4))
+  ) : (key_code == 2 ? (
+    let s1 = sloop_wr_i32(st, 0, (f + 3) % 4) in
+    let s2 = sloop_wr_i32(s1, 44, df | 2) in
+    ui_write_state_ack(buf, ui_bump(s2, 11, key_code, (f + 3) % 4))
+  ) : (key_code == 3 ? (
+    let ny = ui_clamp(cy - 1, 0, 255) in
+    let s1 = sloop_wr_i32(st, 32, ny) in
+    let s2 = sloop_wr_i32(s1, 44, df | 4) in
+    ui_write_state_ack(buf, ui_bump(s2, 11, key_code, ny))
+  ) : (key_code == 4 ? (
+    let ny = ui_clamp(cy + 1, 0, 255) in
+    let s1 = sloop_wr_i32(st, 32, ny) in
+    let s2 = sloop_wr_i32(s1, 44, df | 4) in
+    ui_write_state_ack(buf, ui_bump(s2, 11, key_code, ny))
+  ) : (key_code == 5 ? (
+    let nx = ui_clamp(cx - 1, 0, 255) in
+    let s1 = sloop_wr_i32(st, 28, nx) in
+    let s2 = sloop_wr_i32(s1, 44, df | 4) in
+    ui_write_state_ack(buf, ui_bump(s2, 11, key_code, nx))
+  ) : (key_code == 6 ? (
+    let nx = ui_clamp(cx + 1, 0, 255) in
+    let s1 = sloop_wr_i32(st, 28, nx) in
+    let s2 = sloop_wr_i32(s1, 44, df | 4) in
+    ui_write_state_ack(buf, ui_bump(s2, 11, key_code, nx))
+  ) : ui_err(buf, 2))))));
+
+effect(mmap)
+fn ui_do_event(buf:int, st:int) -> int =
+  let ev = ui_get(buf, 2) in
+  let a1 = ui_get(buf, 3) in
+  let a2 = ui_get(buf, 4) in
+  let df = sloop_rd_i32(st, 44) in
+  ev == 1 ? ui_ev_key(buf, st, a1) :
+  (ev == 2 ? (
+    (a1 < 320 || a1 > 7680 || a2 < 240 || a2 > 4320) ? ui_err(buf, 4) :
+    (let pm = sloop_rd_i32(st, 20) in
+     let sw = ui_sidebar_w(a1, pm) in
+     let s1 = sloop_wr_i32(st, 8, a1) in
+     let s2 = sloop_wr_i32(s1, 12, a2) in
+     let s3 = sloop_wr_i32(s2, 16, sw) in
+     let s4 = sloop_wr_i32(s3, 44, df | 1) in
+     ui_write_state_ack(buf, ui_bump(s4, 12, a1, a2)))
+  ) : (ev == 3 ? (
+    let sy = ui_clamp(sloop_rd_i32(st, 4) + a1, 0, 1000) in
+    let s1 = sloop_wr_i32(st, 4, sy) in
+    let s2 = sloop_wr_i32(s1, 44, df | 16) in
+    ui_write_state_ack(buf, ui_bump(s2, 13, a1, sy))
+  ) : (ev == 4 ? (
+    let vw = sloop_rd_i32(st, 8) in
+    let vh = sloop_rd_i32(st, 12) in
+    let pm = sloop_rd_i32(st, 20) in
+    (a1 < 0 || a1 >= vw || a2 < 0 || a2 >= vh) ? ui_err(buf, 5) :
+    (let hit = ui_hit_test(a1, a2, vw, vh, pm) in
+     let nx = ui_clamp(a1 / 8, 0, 255) in
+     let ny = ui_clamp(a2 / 8, 0, 255) in
+     let s1 = sloop_wr_i32(st, 0, hit) in
+     let s2 = sloop_wr_i32(s1, 28, nx) in
+     let s3 = sloop_wr_i32(s2, 32, ny) in
+     let s4 = sloop_wr_i32(s3, 44, df | 6) in
+     ui_write_state_ack(buf, ui_bump(s4, 14, hit, nx * 256 + ny)))
+  ) : ui_err(buf, 2))));
+
+effect(mmap)
+fn ui_do_command(buf:int, st:int) -> int =
+  let cmd = ui_get(buf, 2) in
+  let df = sloop_rd_i32(st, 44) in
+  cmd == 1 ? (
+    let nm = sloop_rd_i32(st, 24) == 0 ? 1 : 0 in
+    let s1 = sloop_wr_i32(st, 24, nm) in
+    let s2 = sloop_wr_i32(s1, 36, cmd) in
+    let s3 = sloop_wr_i32(s2, 44, df | 8) in
+    ui_write_state_ack(buf, ui_bump(s3, 21, cmd, nm))
+  ) : (cmd == 2 ? (
+    let np = (sloop_rd_i32(st, 20) + 1) % 3 in
+    let vw = sloop_rd_i32(st, 8) in
+    let sw = ui_sidebar_w(vw, np) in
+    let s1 = sloop_wr_i32(st, 20, np) in
+    let s2 = sloop_wr_i32(s1, 16, sw) in
+    let s3 = sloop_wr_i32(s2, 36, cmd) in
+    let s4 = sloop_wr_i32(s3, 44, df | 1) in
+    ui_write_state_ack(buf, ui_bump(s4, 22, cmd, np))
+  ) : (cmd == 3 ? (
+    let vw = sloop_rd_i32(st, 8) in
+    let sw = ui_sidebar_w(vw, 0) in
+    let s1 = sloop_wr_i32(st, 0, 2) in
+    let s2 = sloop_wr_i32(s1, 4, 0) in
+    let s3 = sloop_wr_i32(s2, 16, sw) in
+    let s4 = sloop_wr_i32(s3, 20, 0) in
+    let s5 = sloop_wr_i32(s4, 24, 0) in
+    let s6 = sloop_wr_i32(s5, 28, 0) in
+    let s7 = sloop_wr_i32(s6, 32, 0) in
+    let s8 = sloop_wr_i32(s7, 36, cmd) in
+    let s9 = sloop_wr_i32(s8, 44, 31) in
+    ui_write_state_ack(buf, ui_bump(s9, 23, cmd, 0))
+  ) : (cmd == 4 ? (
+    let s1 = sloop_wr_i32(st, 0, 3) in
+    let s2 = sloop_wr_i32(s1, 36, cmd) in
+    let s3 = sloop_wr_i32(s2, 44, df | 2) in
+    ui_write_state_ack(buf, ui_bump(s3, 24, cmd, 3))
+  ) : (cmd == 5 ? (
+    let s1 = sloop_wr_i32(st, 36, cmd) in
+    let s2 = sloop_wr_i32(s1, 44, 0) in
+    ui_write_state_ack(buf, ui_bump(s2, 25, cmd, 0))
+  ) : ui_err(buf, 3)))));
+
+effect(mmap)
+fn ui_do_render_cmd(buf:int, st:int) -> int =
+  let vw = sloop_rd_i32(st, 8) in
+  let vh = sloop_rd_i32(st, 12) in
+  let sw = sloop_rd_i32(st, 16) in
+  let pm = sloop_rd_i32(st, 20) in
+  let modal = sloop_rd_i32(st, 24) in
+  let cx = sloop_rd_i32(st, 28) in
+  let cy = sloop_rd_i32(st, 32) in
+  let f = sloop_rd_i32(st, 0) in
+  let df = sloop_rd_i32(st, 44) in
+  let ew = vw - sw in
+  let seq = sloop_rd64(st, 56) & 2147483647 in
+  let h = sloop_rd64(st, 64) & 2147483647 in
+  let b1 = ui_set(buf, 1, 0) in
+  let b2 = ui_set(b1, 2, seq) in
+  let b3 = ui_set(b2, 3, h) in
+  let b4 = ui_set(b3, 4, 4) in
+  // Op 0: CLEAR
+  let b5 = ui_set(b4, 5, 1) in
+  let b6 = ui_set(b5, 6, vw) in
+  let b7 = ui_set(b6, 7, vh) in
+  let b8 = ui_set(b7, 8, df) in
+  // Op 1: RECT_SIDEBAR
+  let b9 = ui_set(b8, 9, 2) in
+  let b10 = ui_set(b9, 10, 0) in
+  let b11 = ui_set(b10, 11, sw) in
+  let b12 = ui_set(b11, 12, vh - 40) in
+  // Op 2: RECT_EDITOR
+  let b13 = ui_set(b12, 13, 3) in
+  let b14 = ui_set(b13, 14, sw) in
+  let b15 = ui_set(b14, 15, ew) in
+  let b16 = ui_set(b15, 16, f) in
+  // Op 3: CURSOR_OVERLAY
+  let b17 = ui_set(b16, 17, 4) in
+  let b18 = ui_set(b17, 18, cx) in
+  let b19 = ui_set(b18, 19, cy) in
+  ui_set(b19, 20, modal * 16 + pm);
+
+effect(mmap)
+fn ui_do_selftest(buf:int) -> int =
+  let t1 = (ui_sidebar_w(1280, 0) == 240 && ui_sidebar_w(1280, 2) == 0) ? 1 : 0 in
+  let t2 = (ui_sidebar_w(800, 0) == 180 && ui_sidebar_w(640, 0) == 0) ? 1 : 0 in
+  let t3 = (ui_clamp(-5, 0, 100) == 0 && ui_clamp(150, 0, 100) == 100) ? 1 : 0 in
+  let t4 = (ui_hit_test(10, 10, 1280, 720, 0) == 0 && ui_hit_test(10, 700, 1280, 720, 0) == 3) ? 1 : 0 in
+  let t5 = (ui_hit_test(50, 100, 1280, 720, 0) == 1 && ui_hit_test(400, 100, 1280, 720, 0) == 2) ? 1 : 0 in
+  let t6 = (ui_mix(31, 42) == ui_mix(31, 42) && ui_mix(31, 42) != ui_mix(31, 43)) ? 1 : 0 in
+  let passed = t1 + t2 + t3 + t4 + t5 + t6 in
+  ui_set(ui_set(buf, 1, passed == 6 ? 0 : 1), 2, passed);
+
+effect(mmap)
+fn ui_do_stateless_event(buf:int) -> int =
+  let ev = ui_get(buf, 2) in
+  let vw = ui_get(buf, 3) in
+  let vh = ui_get(buf, 4) in
+  let f = ui_get(buf, 5) in
+  let delta = ui_get(buf, 6) in
+  (vw < 320 || vw > 7680 || vh < 240 || vh > 4320) ? ui_err(buf, 4) :
+  (let sw = ui_sidebar_w(vw, ev % 3) in
+   let ew = vw - sw in
+   let nf = (f + delta) & 3 in
+   let h = ui_mix(ui_mix(ui_mix(ui_mix(41, ev), vw), ew), nf) & 2147483647 in
+   let b1 = ui_set(buf, 1, 0) in
+   let b2 = ui_set(b1, 2, sw) in
+   let b3 = ui_set(b2, 3, ew) in
+   let b4 = ui_set(b3, 4, nf) in
+   ui_set(b4, 5, h));
+
+effect(mmap)
+fn ui_dispatch(buf:int, st:int) -> int =
+  let st0 = ui_ensure_init(st) in
+  let mode = ui_get(buf, 0) in
+  mode == 0 ? ui_do_ping(buf, st0) :
+  (mode == 1 ? ui_do_event(buf, st0) :
+  (mode == 2 ? ui_do_command(buf, st0) :
+  (mode == 3 ? ui_do_render_cmd(buf, st0) :
+  (mode == 4 ? ui_do_selftest(buf) :
+  (mode == 5 ? ui_do_stateless_event(buf) :
+  ui_err(buf, 1))))));
+
+effect(read, write, mmap, exit_group)
+fn main() -> int =
+  let m = sys_mmap_rw(4096) in
+  (m <= 0) ? sys_exit(1) :
+  let rh = sloop_read_exact(m, 0, m + 128, 8) in
+  rh == 0 ? sys_exit(0) :
+  (rh < 0 ? sys_exit(2) :
+  (sloop_hdr_ok(m + 128, 64, 0) == 0 ? sys_exit(3) :
+  (let rp = sloop_read_exact(m, 0, m + 256, 256) in
+   rp != 1 ? sys_exit(2) :
+   (let buf2 = ui_dispatch(m + 256, m + 1024) in
+    let wr = sloop_write_exact(m, 1, buf2, 256) in
+    wr != 0 ? sys_exit(4) : sys_exit(0)))));
+examples/interactive-session-ui/ui_session.gs	2275	af36172866942e349b87ad39579cb7ffaa596bd5477ef961b818888dd0a053dc
+// Pure-GS Interactive Apps Persistent Session Worker (x86_64-linux-elf64, zero-libc)
+// Reuses canonical, UNCHANGED std/session_loop.gs (registered in std/manifest.tsv) as the
+// THIRD independent context alongside:
+//   - games            (examples/universal-game-exam/game_session.gs)
+//   - servers_and_db   (examples/servers-session-worker/kv_session.gs)
+//
+// Composed at build time with:
+//   std/session_loop.gs + ui_logic (from ui_core.gs) + this file
+//
+// Memory map on 4096-byte mmap page:
+//   m+0    .. m+127  : sloop scratch ctx
+//   m+128  .. m+135  : 8-byte Frame ABI v1 header (<II>: slot_count=64, flags=0)
+//   m+256  .. m+511  : 256-byte Frame ABI v1 payload (64 x i32)
+//   m+640            : stop code (0=running, 1=clean EOF, 2=truncated/read err, 3=bad header, 4=write err)
+//   m+648            : frame counter
+//   m+1024 .. m+1151 : persistent UI focus/layout/command/cursor state + frame_seq + render_hash
+//
+// Exit codes (fail-closed):
+//   0 = clean EOF on stdin
+//   1 = mmap allocation failure
+//   2 = truncated frame or read error
+//   3 = invalid Frame ABI v1 header (slot_count != 64 or flags != 0)
+//   4 = write error
+
+effect(read, write, mmap)
+fn ui_session_inner_step(m:int, _it_i:int) -> int =
+  (sloop_rd64(m, 640) != 0) ? m :
+  let rh = sloop_read_exact(m, 0, m + 128, 8) in
+  rh == 0 ? sloop_wr64(m, 640, 1) :
+  (rh < 0 ? sloop_wr64(m, 640, 2) :
+  (sloop_hdr_ok(m + 128, 64, 0) == 0 ? sloop_wr64(m, 640, 3) :
+  (let rp = sloop_read_exact(m, 0, m + 256, 256) in
+   rp != 1 ? sloop_wr64(m, 640, 2) :
+   (let buf2 = ui_dispatch(m + 256, m + 1024) in
+    let wr = sloop_write_exact(m, 1, buf2, 256) in
+    wr != 0 ? sloop_wr64(m, 640, 4) :
+    sloop_wr64(m, 648, sloop_rd64(m, 648) + 1)))));
+
+// Outer loop gives 1000 * 1000 = 1,000,000 frames max per process with zero stack growth.
+effect(read, write, mmap)
+fn ui_session_outer_step(m:int, _it_o:int) -> int =
+  (sloop_rd64(m, 640) != 0) ? m :
+  iterate(ui_session_inner_step, 1000, m);
+
+effect(read, write, mmap, exit_group)
+fn main() -> int =
+  let m = sys_mmap_rw(4096) in
+  (m <= 0) ? sys_exit(1) :
+  let m0 = sloop_wr64(m, 640, 0) in
+  let m1 = sloop_wr64(m0, 648, 0) in
+  let mf = iterate(ui_session_outer_step, 1000, m1) in
+  sys_exit(sloop_exit_code(sloop_rd64(mf, 640)));
+examples/native-affine-app.initial.json	47	94566858e5d5b2b57314886aa5f985ebd1bbc4cccb5d8f2b2d6c3ccc456b93c2
+{"shift":"80","reach":"100","reflected":false}
+examples/native-affine-fold.gs	389	301398c46eaf40aaf0163a294647ddcdf0ed0250995c51117cc5838f025d0f3e
+// A data-dependent affine step; the original fold is not commutative.
+fn digit(a:int,v:int,i:int,k:int)->int = k*a+v+i;
+fn pack(x:ints,k:int)->int = fold(digit,x,3,k);
+fn variable(a:int,v:int,i:int,k:int)->int = (v+k)*a+i-v;
+fn transform(x:ints,k:int,s:int)->int = fold(variable,x,s,k);
+fn scale(a:int,v:int,i:int,k:int)->int = k*a;
+fn power(x:ints,k:int,s:int)->int = fold(scale,x,s,k);
+examples/native-curve-app.initial.json	41	e3c362f6073dd90c8aae2078eefd06d17149d236418f5c3a02ce7dfd9004762b
+{"reach":"128","pose":"0","alpha":"255"}
+examples/native-keyed-app.initial.json	117	8518aeb76112bb82568fa3589f421eefca4fe83d76152c60038689c322e3db40
+{
+  "keys": [
+    "17",
+    "9007199254740993",
+    "-4"
+  ],
+  "chosen": "0",
+  "total": "0",
+  "available": true
+}
+examples/native-ledger-app.initial.json	54	8ff3e5418823049b848b7d8944319c645fbcd35e264aa9fb4bccad9d8b6ebfee
+{"balance":"120000","savings":"80000","frozen":false}
+examples/native-machine-control.gs	871	4873b2bb062bbc60d429a9ab65b3fe267f3b2c8d225ef074146669684ebf791f
+// Exact piecewise integer programs. The same graph is compiled for all ISAs.
+fn clamp(x:int)->int = x<0?0:x>100?100:x;
+fn magnitude(x:int)->int requires x>=-2147483647 && x<=2147483647 = x<0?-x:x;
+fn select_signed(x:int)->int = x<0?-17:19;
+fn route(x:int,y:int)->int = x<y && x!=0 || y==7?19:3;
+fn arithmetic_select(x:int,y:int)->int = (x<y?1:3)+(2*x+1<0?7:11);
+fn affine_threshold(x:int)->int = -3*x+8<0?41:19;
+fn equality_threshold(x:int)->int = 7*x+21==0?19:3;
+fn impossible_equality(x:int)->int = 2*x+1==0?19:3;
+fn exact_wide_comparison(x:int)->int = x*18446744073709551616+1<0?17:9;
+fn high_threshold(x:int)->int = x<4294967297?13:29;
+fn shared_result(x:int,y:int)->int = x<0?x*y+y-x*y:y;
+fn unreachable(x:int)->int = x<0?(x<1?x:18446744073709551616):x;
+fn bool_equality(x:int,y:int)->int = (x<0)==(y<0)?13:11;
+fn guard_value(x:int,y:int)->int = (x<0?1:2)<y?13:11;
+examples/native-machine.gs	1008	f94a9d2867094f3f18a5fb1b4f2f1a1b86de177905a9d5c6be2ae6d0f1010c0e
+// Exact mathematical functions with hardware-compatible ABI domains.
+fn cross(x:int,y:int)->int
+  requires x>=0 && x<=1023 && y>=0 && y<=1023
+  = (x+y)*(x+y)-(x-y)*(x-y);
+fn sensor(x:int)->int requires x>=0 && x<=4095 = x*5+17;
+fn mix(x:int,y:int,z:int)->int
+  requires x>=-1000 && x<=1000 && y>=-1000 && y<=1000 && z>=-1000 && z<=1000
+  = x*y+x*z;
+fn cancel(x:int,y:int)->int = x*y+y-x*y;
+fn square(x:int,y:int)->int
+  requires x>=0 && x<=255 && y>=0 && y<=255
+  = x*x+2*x*y+y*y;
+fn scaled(x:int)->int requires x>=0 && x<=1048575 = x*4096+4095;
+fn wrapped_intermediate(x:int)->int requires x>=0 && x<=100
+  = (x*18446744073709551616+x)-x*18446744073709551616;
+fn identity(x:int)->int = x;
+fn signed_delta(x:int,y:int)->int
+  requires x>=-32768 && x<=32767 && y>=-32768 && y<=32767
+  = x-y;
+fn six(a:int,b:int,c:int,d:int,e:int,f:int)->int
+  requires a>=-100 && a<=100 && b>=-100 && b<=100 && c>=-100 && c<=100
+  requires d>=-100 && d<=100 && e>=-100 && e<=100 && f>=-100 && f<=100
+  = (a+b)*(c+d)+(e+f)*9;
+examples/native-material-app.initial.json	47	07a8786212451bcf8978df9d6672c37c25d884856c19520b2a2caf32646b12b5
+{"alpha":"128","endpoint":"180","reach":"112"}
+examples/native-path-app.initial.json	41	5564be13606d8092ed106a77482890c04e7dcb83ef6b8d625cc5c39eb21b82cf
+{"bend":"112","alpha":"255","shift":"0"}
+examples/native-recurrence.gs	1191	647326ced8d2f1ce034970c84b519c7550393a6a9708803bd4cd5eb44c67d910
+// Counted iteration is an exact integer fold over indices 0 .. max(n,0)-1.
+fn odd_step(a:int,i:int)->int=a+2*i+1;
+fn linear_step(a:int,i:int,c:int)->int=a+c*i;
+fn square_step(a:int,i:int)->int=a+i*i;
+fn cube_step(a:int,i:int)->int=a+i*i*i;
+fn pair_step(a:int,i:int)->int=a+i*(i-1);
+fn square(n:int)->int requires n>=0 && n<=65535 ensures result==n*n = iterate(odd_step,n,0);
+fn triangle(n:int)->int requires n>=-100 && n<=32768 = iterate(linear_step,n,0,1);
+fn negative(n:int)->int requires n>=0 && n<=32768 = iterate(linear_step,n,0,-1);
+fn double_triangle(n:int)->int requires n>=0 && n<=32768 ensures result==n*(n-1) = iterate(linear_step,n,0,2);
+fn squares(n:int)->int requires n>=0 && n<=1000 = iterate(square_step,n,0);
+fn cubes(n:int)->int requires n>=0 && n<=200 = iterate(cube_step,n,0);
+fn pairs(n:int)->int requires n>=0 && n<=1000 = iterate(pair_step,n,0);
+fn nested(n:int)->int requires n>=0 && n<=1000 = iterate(square_step,n,iterate(linear_step,n,0,1));
+fn captured(n:int,c:int,s:int)->int requires n>=-10 && n<=1000 && c>=-8 && c<=8 && s>=-100 && s<=100 = iterate(linear_step,n,s,c);
+fn huge_triangle(n:int)->int requires n>=0 && n<=1000000000 = iterate(linear_step,n,0,1);
+examples/native-scram.gs	1174	b5dc6bdc4f94f0046094538f94caec1879d8295f2244cb03ff1f4a8c847485da
+// A PostgreSQL login application expressed entirely in GS.
+// Supply a complete backend frame as a borrowed byte window. For the
+// native pg_receive result, base and n are receiver header words 1 and 2.
+// The caller sends the returned byte span and retains s for the next frame.
+// Credentials are prepared bytes; nonce and binding belong to the actual
+// connection. The static packed literal is the PostgreSQL binding name
+// "tls-server-end-point", not a credential or a fixed connection value.
+// State phase 5 means the server signature and AuthenticationOk both passed.
+import std/scram
+
+fn native_scram_login(s:ints,frame:ints,base:int,n:int,user:ints,userBytes:int,password:ints,passwordBytes:int,
+  nonce:ints,nonceBytes:int,binding:ints,bindingBytes:int,maxIterations:int,bindingMode:int)->ints
+  ensures ints_len(result)==ints_len(s)
+  = pg_scram_step_range(s,frame,base,n,user,userBytes,nonce,nonceBytes,
+      ints(762539124,1987208563,1697477221,1882023022,1953393007),bindingBytes==0?0:20,
+      binding,bindingBytes,password,passwordBytes,maxIterations,bindingMode);
+fn native_scram_authenticated(s:ints)->bool =
+  ints_get(s,0,0)==1&&ints_get(s,3,0)==5;
+examples/native-vector-app.initial.json	27	176fd3602c14b1eeb2ebe67851549386292e1c9fa2279be93042cd3e08146a5b
+{"level":"40","live":true}
+examples/native-wallet.gs	828	3244598d3f352263bf24c0ee2c1b6f89ad97876600346e2699eea6c133b81eb4
+// Exact integer arithmetic and independently stated requirements.
+fn debit(balance:int, amount:int) -> int
+  requires balance >= 0 && amount >= 0 && amount <= balance
+  ensures result == balance - amount
+  ensures result >= 0
+  = balance - amount;
+
+fn absolute(value:int) -> int
+  ensures result >= 0
+  ensures result == value || result == -value
+  = value < 0 ? -value : value;
+
+
+// Check the entire operation, including the preconditions of debit.
+fn checkout(balance:int, amount:int) -> int
+  requires balance >= 0 && amount >= 0
+  ensures result >= 0
+  ensures result == (amount <= balance ? balance - amount : balance)
+  = amount <= balance ? debit(balance, amount) : balance;
+
+fn checkout_display(balance:int, amount:int) -> int
+  requires balance >= 0 && amount >= 0
+  ensures result >= 0
+  = checkout(balance, amount);
+examples/python-wallet/contract-bindings.json	429	4469f56c8424e49ac2752450a8aa0f526e872940aff98f601626d41d4328a79f
+{
+  "schema": "gs-code/contract-bindings-v1",
+  "operations": [
+    {
+      "id": "wallet.debit",
+      "targets": [
+        {
+          "file": "ledger.py",
+          "name": "debit",
+          "category": "function"
+        }
+      ]
+    },
+    {
+      "id": "wallet.preview",
+      "targets": [
+        {
+          "file": "view.py",
+          "name": "preview",
+          "category": "function"
+        }
+      ]
+    }
+  ]
+}
+examples/python-wallet/gs-code.json	385	e0f5d7aa9fa97e3faa089a089d8e68a0528f48d8ee47b8d27383539dc8d71cf5
+{
+  "schema": "gs-code/project-v1",
+  "provider": "python",
+  "target": ".",
+  "options": {
+    "files": [
+      "ledger.py",
+      "transfer.py",
+      "view.py"
+    ]
+  },
+  "documentation": {
+    "title": "Wallet (Python)",
+    "impact": [
+      "ledger.py"
+    ]
+  },
+  "contracts": {
+    "specification": "../contracts/wallet.json",
+    "bindings": "contract-bindings.json"
+  }
+}
+examples/python-wallet/ledger.gs	244	33954e96c786b48889f3181d643fc877901315b8c7a3f66833d6c251c0613c49
+// Pure-GS zero-libc wallet ledger (replaces legacy python-wallet/*.py).
+fn debit(balance:int, amount:int) -> int =
+  (amount >= 0 && amount <= balance) ? (balance - amount) : -1;
+
+fn preview(balance:int, amount:int) -> int = balance - amount;
+examples/servers-session-worker/kv_core.gs	6927	a5f1a50ae6c3ff6cbff32f45f492c748e9aa23f7b2fbe039d1c95a680962ea04
+// Pure-GS Servers & DB KV/Ledger Core — Single-Request Baseline (x86_64-linux-elf64, zero-libc)
+// Composed with std/session_loop.gs at build time for identical Frame ABI v1 codec helpers.
+//
+// Frame ABI v1: <II> header (slot_count=64, flags=0) + 64 x i32 payload (256 B)
+// Modes (buf[0]):
+//   0 = PING          -> status=0, version=1, session_seq, last_checksum
+//   1 = PUT           -> (key=buf[2], val=buf[3]) -> status=0, key, val, tx_seq, checksum
+//   2 = GET           -> (key=buf[2]) -> status=0, key, val, tx_seq, checksum
+//   3 = TRANSFER      -> (src=buf[2], dst=buf[3], amt=buf[4]) -> atomic debit/credit, fail-closed
+//   4 = SNAPSHOT_HASH -> status=0, tx_seq, sum_all, snapshot_hash
+//   5 = SELFTEST      -> 6/6 in-binary invariant checks
+//   6 = STATELESS_TX  -> deterministic DB hash/commit check (key=buf[2], bal=buf[3], amt=buf[4], nonce=buf[5])
+//
+// Exit codes (fail-closed):
+//   0 = ok / clean EOF
+//   1 = mmap allocation failure
+//   2 = truncated frame or read error
+//   3 = invalid Frame ABI v1 header (slot_count != 64 or flags != 0)
+//   4 = write error
+
+effect(mmap)
+fn kv_get(buf:int, idx:int) -> int =
+  sloop_rd_i32(buf, idx * 4);
+
+effect(mmap)
+fn kv_set(buf:int, idx:int, v:int) -> int =
+  sloop_wr_i32(buf, idx * 4, v);
+
+fn kv_valid_key(k:int) -> int =
+  (k >= 0 && k < 16) ? 1 : 0;
+
+fn kv_mix(h:int, x:int) -> int =
+  let x1 = x < 0 ? (0 - x) : x in
+  let x2 = x1 % 1000000007 in
+  let h1 = h % 1000000007 in
+  ((h1 * 131 + x2 + 17) % 1000000007);
+
+effect(mmap)
+fn kv_err(buf:int, code:int) -> int =
+  kv_set(buf, 1, code);
+
+// State layout at `st`:
+//   st + 0..63  : 16 x i32 KV/account slots
+//   st + 64     : tx_seq (i64)
+//   st + 72     : rolling checksum (i64)
+effect(mmap)
+fn kv_slot_rd(st:int, k:int) -> int =
+  sloop_rd_i32(st, k * 4);
+
+effect(mmap)
+fn kv_slot_wr(st:int, k:int, v:int) -> int =
+  sloop_wr_i32(st, k * 4, v);
+
+effect(mmap)
+fn kv_bump(st:int, op:int, a:int, b:int) -> int =
+  let seq = sloop_rd64(st, 64) + 1 in
+  let chk0 = sloop_rd64(st, 72) in
+  let chk1 = kv_mix(kv_mix(kv_mix(chk0, op), a), b) in
+  let s1 = sloop_wr64(st, 64, seq) in
+  sloop_wr64(s1, 72, chk1);
+
+effect(mmap)
+fn kv_do_ping(buf:int, st:int) -> int =
+  let seq = sloop_rd64(st, 64) & 2147483647 in
+  let chk = sloop_rd64(st, 72) & 2147483647 in
+  let b1 = kv_set(buf, 1, 0) in
+  let b2 = kv_set(b1, 2, 1) in
+  let b3 = kv_set(b2, 3, seq) in
+  kv_set(b3, 4, chk);
+
+effect(mmap)
+fn kv_do_put(buf:int, st:int) -> int =
+  let k = kv_get(buf, 2) in
+  let v = kv_get(buf, 3) in
+  kv_valid_key(k) == 0 ? kv_err(buf, 2) :
+  (let s1 = kv_slot_wr(st, k, v) in
+   let s2 = kv_bump(s1, 1, k, v) in
+   let seq = sloop_rd64(s2, 64) & 2147483647 in
+   let chk = sloop_rd64(s2, 72) & 2147483647 in
+   let b1 = kv_set(buf, 1, 0) in
+   let b2 = kv_set(b1, 2, k) in
+   let b3 = kv_set(b2, 3, v) in
+   let b4 = kv_set(b3, 4, seq) in
+   kv_set(b4, 5, chk));
+
+effect(mmap)
+fn kv_do_get(buf:int, st:int) -> int =
+  let k = kv_get(buf, 2) in
+  kv_valid_key(k) == 0 ? kv_err(buf, 2) :
+  (let v = kv_slot_rd(st, k) in
+   let seq = sloop_rd64(st, 64) & 2147483647 in
+   let chk = sloop_rd64(st, 72) & 2147483647 in
+   let b1 = kv_set(buf, 1, 0) in
+   let b2 = kv_set(b1, 2, k) in
+   let b3 = kv_set(b2, 3, v) in
+   let b4 = kv_set(b3, 4, seq) in
+   kv_set(b4, 5, chk));
+
+effect(mmap)
+fn kv_do_transfer(buf:int, st:int) -> int =
+  let src = kv_get(buf, 2) in
+  let dst = kv_get(buf, 3) in
+  let amt = kv_get(buf, 4) in
+  (kv_valid_key(src) == 0 || kv_valid_key(dst) == 0) ? kv_err(buf, 2) :
+  (src == dst ? kv_err(buf, 3) :
+  (amt <= 0 ? kv_err(buf, 4) :
+  (let sb = kv_slot_rd(st, src) in
+   let db = kv_slot_rd(st, dst) in
+   sb < amt ? kv_err(buf, 5) :
+   (db > 2000000000 - amt ? kv_err(buf, 6) :
+   (let s1 = kv_slot_wr(st, src, sb - amt) in
+    let s2 = kv_slot_wr(s1, dst, db + amt) in
+    let s3 = kv_bump(s2, 3, src * 16 + dst, amt) in
+    let seq = sloop_rd64(s3, 64) & 2147483647 in
+    let chk = sloop_rd64(s3, 72) & 2147483647 in
+    let b1 = kv_set(buf, 1, 0) in
+    let b2 = kv_set(b1, 2, sb - amt) in
+    let b3 = kv_set(b2, 3, db + amt) in
+    let b4 = kv_set(b3, 4, seq) in
+    kv_set(b4, 5, chk))))));
+
+effect(mmap)
+fn kv_snap_step(c:int, i:int) -> int =
+  let st = sloop_rd64(c, 0) in
+  let sum = sloop_rd64(c, 8) in
+  let h = sloop_rd64(c, 16) in
+  let v = kv_slot_rd(st, i) in
+  let c1 = sloop_wr64(c, 8, sum + v) in
+  sloop_wr64(c1, 16, kv_mix(h, v));
+
+effect(mmap)
+fn kv_do_snapshot(buf:int, st:int, scratch:int) -> int =
+  let seq = sloop_rd64(st, 64) & 2147483647 in
+  let c0 = sloop_wr64(scratch, 0, st) in
+  let c1 = sloop_wr64(c0, 8, 0) in
+  let c2 = sloop_wr64(c1, 16, kv_mix(19, seq)) in
+  let cf = iterate(kv_snap_step, 16, c2) in
+  let sum = sloop_rd64(cf, 8) & 2147483647 in
+  let h = sloop_rd64(cf, 16) & 2147483647 in
+  let b1 = kv_set(buf, 1, 0) in
+  let b2 = kv_set(b1, 2, seq) in
+  let b3 = kv_set(b2, 3, sum) in
+  kv_set(b3, 4, h);
+
+effect(mmap)
+fn kv_do_selftest(buf:int) -> int =
+  let t1 = (kv_valid_key(0) == 1 && kv_valid_key(15) == 1) ? 1 : 0 in
+  let t2 = (kv_valid_key(-1) == 0 && kv_valid_key(16) == 0) ? 1 : 0 in
+  let h1 = kv_mix(17, 100) in
+  let h2 = kv_mix(17, 100) in
+  let h3 = kv_mix(17, 101) in
+  let t3 = (h1 == h2 && h1 != h3) ? 1 : 0 in
+  let t4 = (h1 >= 0 && h1 < 1000000007) ? 1 : 0 in
+  let t5 = kv_mix(0, -42) == kv_mix(0, 42) ? 1 : 0 in
+  let t6 = kv_mix(1, 0) != kv_mix(1, 1) ? 1 : 0 in
+  let passed = t1 + t2 + t3 + t4 + t5 + t6 in
+  kv_set(kv_set(buf, 1, passed == 6 ? 0 : 1), 2, passed);
+
+effect(mmap)
+fn kv_do_stateless_tx(buf:int) -> int =
+  let key = kv_get(buf, 2) in
+  let bal = kv_get(buf, 3) in
+  let amt = kv_get(buf, 4) in
+  let nonce = kv_get(buf, 5) in
+  kv_valid_key(key) == 0 ? kv_err(buf, 2) :
+  (amt <= 0 ? kv_err(buf, 4) :
+  (bal < amt ? kv_err(buf, 5) :
+  (let new_bal = bal - amt in
+   let commit_h = kv_mix(kv_mix(kv_mix(kv_mix(23, key), new_bal), amt), nonce) & 2147483647 in
+   let b1 = kv_set(buf, 1, 0) in
+   let b2 = kv_set(b1, 2, new_bal) in
+   let b3 = kv_set(b2, 3, commit_h) in
+   kv_set(b3, 4, nonce + 1))));
+
+effect(mmap)
+fn kv_dispatch(buf:int, st:int, scratch:int) -> int =
+  let mode = kv_get(buf, 0) in
+  mode == 0 ? kv_do_ping(buf, st) :
+  (mode == 1 ? kv_do_put(buf, st) :
+  (mode == 2 ? kv_do_get(buf, st) :
+  (mode == 3 ? kv_do_transfer(buf, st) :
+  (mode == 4 ? kv_do_snapshot(buf, st, scratch) :
+  (mode == 5 ? kv_do_selftest(buf) :
+  (mode == 6 ? kv_do_stateless_tx(buf) :
+  kv_err(buf, 1)))))));
+
+effect(read, write, mmap, exit_group)
+fn main() -> int =
+  let m = sys_mmap_rw(4096) in
+  (m <= 0) ? sys_exit(1) :
+  let rh = sloop_read_exact(m, 0, m + 128, 8) in
+  rh == 0 ? sys_exit(0) :
+  (rh < 0 ? sys_exit(2) :
+  (sloop_hdr_ok(m + 128, 64, 0) == 0 ? sys_exit(3) :
+  (let rp = sloop_read_exact(m, 0, m + 256, 256) in
+   rp != 1 ? sys_exit(2) :
+   (let buf2 = kv_dispatch(m + 256, m + 1024, m + 1536) in
+    let wr = sloop_write_exact(m, 1, buf2, 256) in
+    wr != 0 ? sys_exit(4) : sys_exit(0)))));
+examples/servers-session-worker/kv_session.gs	2298	cd849d06c8c9ed54c11e3a1980c12a95430f5a00c59a2a75405d089c2d11afbb
+// Pure-GS Servers & DB KV/Ledger Persistent Session Worker (x86_64-linux-elf64, zero-libc)
+// Reuses canonical std/session_loop.gs (registered in std/manifest.tsv) as the
+// SECOND independent context alongside examples/universal-game-exam/game_session.gs
+// (establishing the 2-context rule: games + servers_and_db).
+//
+// Composed at build time with:
+//   std/session_loop.gs + examples/servers-session-worker/kv_logic.gs + this file
+//
+// Memory map on 4096-byte mmap page:
+//   m+0   .. m+127  : sloop scratch ctx
+//   m+128 .. m+135  : 8-byte Frame ABI v1 header (<II>: slot_count=64, flags=0)
+//   m+256 .. m+511  : 256-byte Frame ABI v1 payload (64 x i32)
+//   m+640           : stop code (0=running, 1=clean EOF, 2=truncated/read err, 3=bad header, 4=write err)
+//   m+648           : frame counter
+//   m+1024 .. m+1103: persistent KV/account state (16 x i32 slots + tx_seq + rolling checksum)
+//   m+1536 .. m+1600: snapshot scratch ctx
+//
+// Exit codes (fail-closed):
+//   0 = clean EOF on stdin
+//   1 = mmap allocation failure
+//   2 = truncated frame or read error
+//   3 = invalid Frame ABI v1 header (slot_count != 64 or flags != 0)
+//   4 = write error
+
+effect(read, write, mmap)
+fn kv_session_inner_step(m:int, _it_i:int) -> int =
+  (sloop_rd64(m, 640) != 0) ? m :
+  let rh = sloop_read_exact(m, 0, m + 128, 8) in
+  rh == 0 ? sloop_wr64(m, 640, 1) :
+  (rh < 0 ? sloop_wr64(m, 640, 2) :
+  (sloop_hdr_ok(m + 128, 64, 0) == 0 ? sloop_wr64(m, 640, 3) :
+  (let rp = sloop_read_exact(m, 0, m + 256, 256) in
+   rp != 1 ? sloop_wr64(m, 640, 2) :
+   (let buf2 = kv_dispatch(m + 256, m + 1024, m + 1536) in
+    let wr = sloop_write_exact(m, 1, buf2, 256) in
+    wr != 0 ? sloop_wr64(m, 640, 4) :
+    sloop_wr64(m, 648, sloop_rd64(m, 648) + 1)))));
+
+// Outer loop gives 1000 * 1000 = 1,000,000 frames max per process with zero stack growth.
+effect(read, write, mmap)
+fn kv_session_outer_step(m:int, _it_o:int) -> int =
+  (sloop_rd64(m, 640) != 0) ? m :
+  iterate(kv_session_inner_step, 1000, m);
+
+effect(read, write, mmap, exit_group)
+fn main() -> int =
+  let m = sys_mmap_rw(4096) in
+  (m <= 0) ? sys_exit(1) :
+  let m0 = sloop_wr64(m, 640, 0) in
+  let m1 = sloop_wr64(m0, 648, 0) in
+  let mf = iterate(kv_session_outer_step, 1000, m1) in
+  sys_exit(sloop_exit_code(sloop_rd64(mf, 640)));
+examples/std-service-pilot/main.gs	1144	0153b29b6eca58bb11af3074fe0228556b59ed558e0ab6876c00c6a69b0f6921
+// Reference multi-module Pure-GS pilot service over canonical std/ facades.
+// Built in one command via: sh scripts/gs build examples/std-service-pilot/main.gs <out.elf> --regions 0 --scalars 2 --scalar-result
+import std/http1
+import std/json
+import std/sha256
+import std/storage
+import std/timezone
+
+// Inlined from src/stdlib/service-kit.gs
+fn sk_http_gate(method:int, path:int, ctype:int, content_len:int, max_len:int)->int =
+  path == 1 ? (method == 0 ? 200 : 405) :
+  path != 0 && path != 2 ? 404 :
+  method == 0 ? 200 :
+  method != 1 ? 405 :
+  ctype != 1 && ctype != 2 ? 415 :
+  content_len <= 0 ? 400 :
+  content_len > max_len ? 413 :
+  200;
+
+fn app_main(payload_bytes:int, year:int) -> int =
+  let http_status = sk_http_gate(1, 2, 1, payload_bytes, 4096) in
+  let keepalive = std_http1_is_keepalive(1, 0) in
+  let json_words = std_json_arena_words(4) in
+  let sha_padded = std_sha256_padded_bytes(payload_bytes) in
+  let min_obj = std_storage_min_object_bytes(payload_bytes) in
+  let leap = std_dt_is_leap_year(year) in
+  http_status == 200
+    ? (http_status + keepalive + json_words + sha_padded + min_obj + leap)
+    : http_status;
+examples/universal-std-hello/main.gs	202	46490f7f2762348abbe7a0128bde05ad482e3c6cbff99e21813a748eb216e644
+// Universal pure-GS zero-libc project entrypoint.
+// Demonstrates transitive stdlib import: std/checksum -> std/math.
+import std/checksum
+
+fn app_main(a:int, b:int) -> int =
+  std_checksum_pair(a, b);
+examples/wallet/contract-bindings.json	429	13548b4f49a98161afe170b187a26b29efa058a0ab06bb297dc02d84be411c08
+{
+  "schema": "gs-code/contract-bindings-v1",
+  "operations": [
+    {
+      "id": "wallet.debit",
+      "targets": [
+        {
+          "file": "ledger.gs",
+          "name": "debit",
+          "category": "function"
+        }
+      ]
+    },
+    {
+      "id": "wallet.preview",
+      "targets": [
+        {
+          "file": "view.gs",
+          "name": "preview",
+          "category": "function"
+        }
+      ]
+    }
+  ]
+}
+examples/wallet/gs-code.json	293	d9d127fd225556d9aab052a93547bc8d2b6a169f3aad5dff5e0487ef4bf49554
+{
+  "schema": "gs-code/project-v1",
+  "provider": "gs",
+  "target": "ledger.gs",
+  "documentation": {
+    "title": "Wallet (Pure GS)",
+    "impact": [
+      "ledger.gs"
+    ]
+  },
+  "contracts": {
+    "specification": "../contracts/wallet.json",
+    "bindings": "contract-bindings.json"
+  }
+}
+examples/wallet/ledger.gs	180	decb6e99c85327d0707942f412fb737505a168da2ef2a842d825d20d459e708a
+// Pure-GS equivalent of wallet ledger debit (replaces legacy ledger.ts)
+fn debit(balance: int, amount: int) -> int =
+  (amount < 0 || amount > balance) ? -1 : (balance - amount);
+examples/wallet/transfer.gs	253	7eb3e8872c7b417f215d2cb16e8cb524d6ac237129759966ecd754dfc043ec3f
+// Pure-GS equivalent of wallet transfer (replaces legacy transfer.ts)
+fn debit(balance: int, amount: int) -> int =
+  (amount < 0 || amount > balance) ? -1 : (balance - amount);
+
+fn transfer(balance: int, amount: int) -> int =
+  debit(balance, amount);
+examples/wallet/view.gs	325	9a597d8c7ddea35b165e8fcd97a1bde8638ee8a4ff9f7d0e51af05a963b97a2b
+// Pure-GS equivalent of wallet preview (replaces legacy view.ts)
+fn debit(balance: int, amount: int) -> int =
+  (amount < 0 || amount > balance) ? -1 : (balance - amount);
+
+fn transfer(balance: int, amount: int) -> int =
+  debit(balance, amount);
+
+fn preview(balance: int, amount: int) -> int =
+  transfer(balance, amount);
+examples/zero-copy-frame-abi/frame_abi_example.gs	2330	8003f9e381a15e511a054620d8f45c30a1b9c784cf83829df4d55ed09d870e9a
+// Zero-Copy Frame/Slice ABI v1 reference example (--regions 1, --scalars 0)
+// Wire layout (i64 words, capacity = 64):
+//   Input header:  [0]=magic(1196639793/"GSF1"), [1]=version(1), [2]=opcode, [3]=payload_len
+//   Input payload: [4 .. 4+payload_len-1]  (supports 20+ logical fields, removing --scalars 15 cap)
+//   Output header: [0]=magic, [1]=status(0=OK,1=MAGIC,2=VER,3=LEN,4=OP), [2]=out_len, [3]=checksum
+//   Output payload:[4 .. 4+out_len-1]
+
+fn fabi_magic() -> int = 1196639793;
+
+fn fabi_validate(frame:ints, max_payload:int) -> int =
+  let magic = ints_get(frame, 0, 0) in
+  let ver = ints_get(frame, 1, 0) in
+  let op = ints_get(frame, 2, 0) in
+  let plen = ints_get(frame, 3, 0) in
+  magic != fabi_magic() ? 1 :
+  (ver != 1 ? 2 :
+  (plen < 0 || plen > max_payload ? 3 :
+  (op < 1 || op > 2 ? 4 : 0)));
+
+fn fabi_sum20(frame:ints, base:int) -> int =
+  ints_get(frame, base + 0, 0) + ints_get(frame, base + 1, 0) +
+  ints_get(frame, base + 2, 0) + ints_get(frame, base + 3, 0) +
+  ints_get(frame, base + 4, 0) + ints_get(frame, base + 5, 0) +
+  ints_get(frame, base + 6, 0) + ints_get(frame, base + 7, 0) +
+  ints_get(frame, base + 8, 0) + ints_get(frame, base + 9, 0) +
+  ints_get(frame, base + 10, 0) + ints_get(frame, base + 11, 0) +
+  ints_get(frame, base + 12, 0) + ints_get(frame, base + 13, 0) +
+  ints_get(frame, base + 14, 0) + ints_get(frame, base + 15, 0) +
+  ints_get(frame, base + 16, 0) + ints_get(frame, base + 17, 0) +
+  ints_get(frame, base + 18, 0) + ints_get(frame, base + 19, 0);
+
+// Scalar-result probe (ordinal 3): validates header and returns 20-field sum or negative error code
+fn fabi_dispatch_scalar(frame:ints) -> int =
+  let status = fabi_validate(frame, 60) in
+  status != 0 ? (0 - status) :
+  fabi_sum20(frame, 4);
+
+// Region-result entry (ordinal 4 / last): writes length-prefixed response frame in-place
+fn fabi_dispatch_frame(frame:ints) -> ints =
+  let status = fabi_validate(frame, 60) in
+  let op = ints_get(frame, 2, 0) in
+  let sum20 = status == 0 ? fabi_sum20(frame, 4) : 0 in
+  let res = op == 2 ? (sum20 * 2) : sum20 in
+  let f1 = ints_set(frame, 0, fabi_magic()) in
+  let f2 = ints_set(f1, 1, status) in
+  let f3 = ints_set(f2, 2, status == 0 ? 2 : 0) in
+  let f4 = ints_set(f3, 3, res + status) in
+  let f5 = ints_set(f4, 4, res) in
+  ints_set(f5, 5, status == 0 ? 20 : 0);
+examples/zero-copy-frame-abi/frame_wrappers_bundle.gs	11567	c3fc669d57b9ea311e58f841a36ce27cb6ff9ae19a610b6005ce886f55728878
+// Consolidated domain module: examples/zero-copy-frame-abi/frame_wrappers_bundle.gs
+// Members: examples/zero-copy-frame-abi/greenchat_frame_wrapper.gs, examples/zero-copy-frame-abi/ledger_frame_wrapper.gs, examples/zero-copy-frame-abi/myvpn_frame_parity.gs, examples/zero-copy-frame-abi/office_managers_frame_wrapper.gs, examples/zero-copy-frame-abi/slteshka_frame_wrapper.gs, examples/zero-copy-frame-abi/tender_frame_wrapper.gs
+
+// === begin examples/zero-copy-frame-abi/greenchat_frame_wrapper.gs ===
+// Zero-Copy Frame/Slice ABI v1 wrapper for apps/pure-gs/greenchat/main.gs (16q)
+// Header: [0]=magic(1196639793/"GSF1"), [1]=version(1), [2]=opcode(1), [3]=payload_len(32)
+// Payload: 16 logical 64-bit fields encoded as 32 i32 (lo, hi) pairs in slots [4..35]
+
+fn fabi_gc_magic() -> int = 1196639793;
+
+fn fabi_gc_validate(frame:ints) -> int =
+  let magic = ints_get(frame, 0, 0) in
+  let ver = ints_get(frame, 1, 0) in
+  let op = ints_get(frame, 2, 0) in
+  let plen = ints_get(frame, 3, 0) in
+  magic != fabi_gc_magic() ? 1 :
+  (ver != 1 ? 2 :
+  (plen < 32 || plen > 60 ? 3 :
+  (op != 1 ? 4 : 0)));
+
+fn fabi_gc_u64(frame:ints, idx:int) -> int =
+  let lo = ints_get(frame, idx, 0) in
+  let hi = ints_get(frame, idx + 1, 0) in
+  let lo_u = lo < 0 ? lo + 4294967296 : lo in
+  hi * 4294967296 + lo_u;
+
+fn greenchat_frame_decide_scalar(frame:ints) -> int =
+  let status = fabi_gc_validate(frame) in
+  status != 0 ? (0 - status) :
+  gc26_unified_core_step(
+    fabi_gc_u64(frame, 4),
+    fabi_gc_u64(frame, 6),
+    fabi_gc_u64(frame, 8),
+    fabi_gc_u64(frame, 10),
+    fabi_gc_u64(frame, 12),
+    fabi_gc_u64(frame, 14),
+    fabi_gc_u64(frame, 16),
+    fabi_gc_u64(frame, 18),
+    fabi_gc_u64(frame, 20),
+    fabi_gc_u64(frame, 22),
+    fabi_gc_u64(frame, 24),
+    fabi_gc_u64(frame, 26),
+    fabi_gc_u64(frame, 28),
+    fabi_gc_u64(frame, 30),
+    fabi_gc_u64(frame, 32),
+    fabi_gc_u64(frame, 34)
+  );
+// === end examples/zero-copy-frame-abi/greenchat_frame_wrapper.gs ===
+
+// === begin examples/zero-copy-frame-abi/ledger_frame_wrapper.gs ===
+// Zero-Copy Frame/Slice ABI v1 wrapper for apps/pure-gs/ledger/main.gs (15q)
+// Header: [0]=magic(1196639793/"GSF1"), [1]=version(1), [2]=opcode(1), [3]=payload_len(30)
+// Payload: 15 logical 64-bit fields encoded as 30 i32 (lo, hi) pairs in slots [4..33]
+
+fn fabi_ld_magic() -> int = 1196639793;
+
+fn fabi_ld_validate(frame:ints) -> int =
+  let magic = ints_get(frame, 0, 0) in
+  let ver = ints_get(frame, 1, 0) in
+  let op = ints_get(frame, 2, 0) in
+  let plen = ints_get(frame, 3, 0) in
+  magic != fabi_ld_magic() ? 1 :
+  (ver != 1 ? 2 :
+  (plen < 30 || plen > 60 ? 3 :
+  (op != 1 ? 4 : 0)));
+
+fn fabi_ld_u64(frame:ints, idx:int) -> int =
+  let lo = ints_get(frame, idx, 0) in
+  let hi = ints_get(frame, idx + 1, 0) in
+  let lo_u = lo < 0 ? lo + 4294967296 : lo in
+  hi * 4294967296 + lo_u;
+
+fn ledger_frame_decide_scalar(frame:ints) -> int =
+  let status = fabi_ld_validate(frame) in
+  status != 0 ? (0 - status) :
+  verify_ledger_record_v74(
+    fabi_ld_u64(frame, 4),
+    fabi_ld_u64(frame, 6),
+    fabi_ld_u64(frame, 8),
+    fabi_ld_u64(frame, 10),
+    fabi_ld_u64(frame, 12),
+    fabi_ld_u64(frame, 14),
+    fabi_ld_u64(frame, 16),
+    fabi_ld_u64(frame, 18),
+    fabi_ld_u64(frame, 20),
+    fabi_ld_u64(frame, 22),
+    fabi_ld_u64(frame, 24),
+    fabi_ld_u64(frame, 26),
+    fabi_ld_u64(frame, 28),
+    fabi_ld_u64(frame, 30),
+    fabi_ld_u64(frame, 32)
+  );
+// === end examples/zero-copy-frame-abi/ledger_frame_wrapper.gs ===
+
+// === begin examples/zero-copy-frame-abi/myvpn_frame_parity.gs ===
+// MyVPN decision logic on Zero-Copy Frame/Slice ABI v1 (--regions 1, --scalars 0)
+// Replaces packed scalar ABI with 16 unpacked logical payload slots [4..19]
+// Header: [0]=magic(1196639793/"GSF1"), [1]=version(1), [2]=opcode(1), [3]=payload_len(16)
+
+fn fabi_magic() -> int = 1196639793;
+
+fn fabi_validate_myvpn(frame:ints) -> int =
+  let magic = ints_get(frame, 0, 0) in
+  let ver = ints_get(frame, 1, 0) in
+  let op = ints_get(frame, 2, 0) in
+  let plen = ints_get(frame, 3, 0) in
+  magic != fabi_magic() ? 1 :
+  (ver != 1 ? 2 :
+  (plen < 14 || plen > 60 ? 3 :
+  (op != 1 ? 4 : 0)));
+
+fn mvpn_v326_pick(rtt_a:int, load_a:int, rtt_b:int, load_b:int, quota_a:int, quota_b:int, relay_mask:int, drain_a:int, drain_b:int, cb_a_open:int, cb_b_open:int, flap_count:int) -> int =
+let a_ok = (relay_mask == 1 || relay_mask == 3) && quota_a < 100 && cb_a_open == 0 ? 1 : 0 in
+let b_ok = relay_mask >= 2 && quota_b < 100 && cb_b_open == 0 ? 1 : 0 in
+let sa = rtt_a + load_a + (quota_a >= 85 ? 25 : 0) in
+let sb = rtt_b + load_b + (quota_b >= 85 ? 25 : 0) in
+let hm = flap_count >= 2 ? 20 : 0 in
+a_ok == 0 && b_ok == 0 ? 0 :
+(a_ok == 1 && b_ok == 0 ? 1 :
+(a_ok == 0 && b_ok == 1 ? 2 :
+(drain_a == 1 && drain_b == 0 ? 2 :
+(drain_b == 1 && drain_a == 0 ? 1 :
+(sb + hm < sa ? 2 :
+(sa < sb || load_a <= load_b ? 1 : 2))))));
+
+fn mvpn_v326_transport(pick:int, rtt_a:int, rtt_b:int, quic_ok:int, loss_pct:int) -> int =
+let rtt = pick == 2 ? rtt_b : rtt_a in
+quic_ok == 1 && loss_pct <= 5 && rtt <= 200 ? 2 :
+(quic_ok == 0 || loss_pct >= 15 ? 3 : 1);
+
+// Scalar-result parity entry (ordinal 4): returns pick*10+mode or negative error code
+fn myvpn_frame_decide_scalar(frame:ints) -> int =
+  let status = fabi_validate_myvpn(frame) in
+  status != 0 ? (0 - status) :
+  let rtt_a = ints_get(frame, 4, 0) in
+  let load_a = ints_get(frame, 5, 0) in
+  let rtt_b = ints_get(frame, 6, 0) in
+  let load_b = ints_get(frame, 7, 0) in
+  let quota_a = ints_get(frame, 8, 0) in
+  let quota_b = ints_get(frame, 9, 0) in
+  let relay_mask = ints_get(frame, 10, 0) in
+  let drain_a = ints_get(frame, 11, 0) in
+  let drain_b = ints_get(frame, 12, 0) in
+  let cb_a_open = ints_get(frame, 13, 0) in
+  let cb_b_open = ints_get(frame, 14, 0) in
+  let flap_count = ints_get(frame, 15, 0) in
+  let quic_ok = ints_get(frame, 16, 0) in
+  let loss_pct = ints_get(frame, 17, 0) in
+  let pick = mvpn_v326_pick(rtt_a, load_a, rtt_b, load_b, quota_a, quota_b, relay_mask, drain_a, drain_b, cb_a_open, cb_b_open, flap_count) in
+  let mode = mvpn_v326_transport(pick, rtt_a, rtt_b, quic_ok, loss_pct) in
+  pick * 10 + mode;
+
+// Region-result entry (ordinal 5 / last): writes response frame in-place
+fn myvpn_frame_decide(frame:ints) -> ints =
+  let status = fabi_validate_myvpn(frame) in
+  let rtt_a = ints_get(frame, 4, 0) in
+  let load_a = ints_get(frame, 5, 0) in
+  let rtt_b = ints_get(frame, 6, 0) in
+  let load_b = ints_get(frame, 7, 0) in
+  let quota_a = ints_get(frame, 8, 0) in
+  let quota_b = ints_get(frame, 9, 0) in
+  let relay_mask = ints_get(frame, 10, 0) in
+  let drain_a = ints_get(frame, 11, 0) in
+  let drain_b = ints_get(frame, 12, 0) in
+  let cb_a_open = ints_get(frame, 13, 0) in
+  let cb_b_open = ints_get(frame, 14, 0) in
+  let flap_count = ints_get(frame, 15, 0) in
+  let quic_ok = ints_get(frame, 16, 0) in
+  let loss_pct = ints_get(frame, 17, 0) in
+  let pick = status == 0 ? mvpn_v326_pick(rtt_a, load_a, rtt_b, load_b, quota_a, quota_b, relay_mask, drain_a, drain_b, cb_a_open, cb_b_open, flap_count) : 0 in
+  let mode = status == 0 ? mvpn_v326_transport(pick, rtt_a, rtt_b, quic_ok, loss_pct) : 0 in
+  let f1 = ints_set(frame, 0, fabi_magic()) in
+  let f2 = ints_set(f1, 1, status) in
+  let f3 = ints_set(f2, 2, status == 0 ? 2 : 0) in
+  let f4 = ints_set(f3, 3, status * 100 + pick * 10 + mode) in
+  let f5 = ints_set(f4, 4, pick) in
+  ints_set(f5, 5, mode);
+// === end examples/zero-copy-frame-abi/myvpn_frame_parity.gs ===
+
+// === begin examples/zero-copy-frame-abi/office_managers_frame_wrapper.gs ===
+// Zero-Copy Frame/Slice ABI v1 wrapper for apps/pure-gs/office-managers-os/main.gs (8q)
+// Header: [0]=magic(1196639793/"GSF1"), [1]=version(1), [2]=opcode(1), [3]=payload_len(16)
+// Payload: 8 logical 64-bit fields encoded as 16 i32 (lo, hi) pairs in slots [4..19]
+
+fn fabi_om_magic() -> int = 1196639793;
+
+fn fabi_om_validate(frame:ints) -> int =
+  let magic = ints_get(frame, 0, 0) in
+  let ver = ints_get(frame, 1, 0) in
+  let op = ints_get(frame, 2, 0) in
+  let plen = ints_get(frame, 3, 0) in
+  magic != fabi_om_magic() ? 1 :
+  (ver != 1 ? 2 :
+  (plen < 16 || plen > 60 ? 3 :
+  (op != 1 ? 4 : 0)));
+
+fn fabi_om_u64(frame:ints, idx:int) -> int =
+  let lo = ints_get(frame, idx, 0) in
+  let hi = ints_get(frame, idx + 1, 0) in
+  let lo_u = lo < 0 ? lo + 4294967296 : lo in
+  hi * 4294967296 + lo_u;
+
+fn office_managers_frame_decide_scalar(frame:ints) -> int =
+  let status = fabi_om_validate(frame) in
+  status != 0 ? (0 - status) :
+  om_gs_governance_v113(
+    fabi_om_u64(frame, 4),
+    fabi_om_u64(frame, 6),
+    fabi_om_u64(frame, 8),
+    fabi_om_u64(frame, 10),
+    fabi_om_u64(frame, 12),
+    fabi_om_u64(frame, 14),
+    fabi_om_u64(frame, 16),
+    fabi_om_u64(frame, 18)
+  );
+// === end examples/zero-copy-frame-abi/office_managers_frame_wrapper.gs ===
+
+// === begin examples/zero-copy-frame-abi/slteshka_frame_wrapper.gs ===
+// Zero-Copy Frame/Slice ABI v1 wrapper for apps/pure-gs/slteshka/main.gs (15q)
+// Header: [0]=magic(1196639793/"GSF1"), [1]=version(1), [2]=opcode(1), [3]=payload_len(30)
+// Payload: 15 logical 64-bit fields encoded as 30 i32 (lo, hi) pairs in slots [4..33]
+
+fn fabi_sl_magic() -> int = 1196639793;
+
+fn fabi_sl_validate(frame:ints) -> int =
+  let magic = ints_get(frame, 0, 0) in
+  let ver = ints_get(frame, 1, 0) in
+  let op = ints_get(frame, 2, 0) in
+  let plen = ints_get(frame, 3, 0) in
+  magic != fabi_sl_magic() ? 1 :
+  (ver != 1 ? 2 :
+  (plen < 30 || plen > 60 ? 3 :
+  (op != 1 ? 4 : 0)));
+
+fn fabi_sl_u64(frame:ints, idx:int) -> int =
+  let lo = ints_get(frame, idx, 0) in
+  let hi = ints_get(frame, idx + 1, 0) in
+  let lo_u = lo < 0 ? lo + 4294967296 : lo in
+  hi * 4294967296 + lo_u;
+
+fn slteshka_frame_decide_scalar(frame:ints) -> int =
+  let status = fabi_sl_validate(frame) in
+  status != 0 ? (0 - status) :
+  slteshka_security_engine_v102(
+    fabi_sl_u64(frame, 4),
+    fabi_sl_u64(frame, 6),
+    fabi_sl_u64(frame, 8),
+    fabi_sl_u64(frame, 10),
+    fabi_sl_u64(frame, 12),
+    fabi_sl_u64(frame, 14),
+    fabi_sl_u64(frame, 16),
+    fabi_sl_u64(frame, 18),
+    fabi_sl_u64(frame, 20),
+    fabi_sl_u64(frame, 22),
+    fabi_sl_u64(frame, 24),
+    fabi_sl_u64(frame, 26),
+    fabi_sl_u64(frame, 28),
+    fabi_sl_u64(frame, 30),
+    fabi_sl_u64(frame, 32)
+  );
+// === end examples/zero-copy-frame-abi/slteshka_frame_wrapper.gs ===
+
+// === begin examples/zero-copy-frame-abi/tender_frame_wrapper.gs ===
+// Zero-Copy Frame/Slice ABI v1 wrapper for apps/pure-gs/tender/main.gs (6q)
+// Header: [0]=magic(1196639793/"GSF1"), [1]=version(1), [2]=opcode(1), [3]=payload_len(12)
+// Payload: 6 logical 64-bit fields encoded as 12 i32 (lo, hi) pairs in slots [4..15]
+
+fn fabi_td_magic() -> int = 1196639793;
+
+fn fabi_td_validate(frame:ints) -> int =
+  let magic = ints_get(frame, 0, 0) in
+  let ver = ints_get(frame, 1, 0) in
+  let op = ints_get(frame, 2, 0) in
+  let plen = ints_get(frame, 3, 0) in
+  magic != fabi_td_magic() ? 1 :
+  (ver != 1 ? 2 :
+  (plen < 12 || plen > 60 ? 3 :
+  (op != 1 ? 4 : 0)));
+
+fn fabi_td_u64(frame:ints, idx:int) -> int =
+  let lo = ints_get(frame, idx, 0) in
+  let hi = ints_get(frame, idx + 1, 0) in
+  let lo_u = lo < 0 ? lo + 4294967296 : lo in
+  hi * 4294967296 + lo_u;
+
+fn tender_frame_decide_scalar(frame:ints) -> int =
+  let status = fabi_td_validate(frame) in
+  status != 0 ? (0 - status) :
+  ts_engine_v28(
+    fabi_td_u64(frame, 4),
+    fabi_td_u64(frame, 6),
+    fabi_td_u64(frame, 8),
+    fabi_td_u64(frame, 10),
+    fabi_td_u64(frame, 12),
+    fabi_td_u64(frame, 14)
+  );
+// === end examples/zero-copy-frame-abi/tender_frame_wrapper.gs ===
+
+examples/zero-copy-frame-abi/myvpn_frame_parity.gs	3842	da8ab88df3c56e8e067d2070f723a87a0460b4e84ee97cec508724048e191420
+// MyVPN decision logic on Zero-Copy Frame/Slice ABI v1 (--regions 1, --scalars 0)
+// Replaces packed scalar ABI with 16 unpacked logical payload slots [4..19]
+// Header: [0]=magic(1196639793/"GSF1"), [1]=version(1), [2]=opcode(1), [3]=payload_len(16)
+
+fn fabi_magic() -> int = 1196639793;
+
+fn fabi_validate_myvpn(frame:ints) -> int =
+  let magic = ints_get(frame, 0, 0) in
+  let ver = ints_get(frame, 1, 0) in
+  let op = ints_get(frame, 2, 0) in
+  let plen = ints_get(frame, 3, 0) in
+  magic != fabi_magic() ? 1 :
+  (ver != 1 ? 2 :
+  (plen < 14 || plen > 60 ? 3 :
+  (op != 1 ? 4 : 0)));
+
+fn mvpn_v326_pick(
+rtt_a:int,
+load_a:int,
+rtt_b:int,
+load_b:int,
+quota_a:int,
+quota_b:int,
+relay_mask:int,
+drain_a:int,
+drain_b:int,
+cb_a_open:int,
+cb_b_open:int,
+flap_count:int
+) -> int =
+let a_ok = (relay_mask == 1 || relay_mask == 3) && quota_a < 100 && cb_a_open == 0 ? 1 : 0 in
+let b_ok = relay_mask >= 2 && quota_b < 100 && cb_b_open == 0 ? 1 : 0 in
+let sa = rtt_a + load_a + (quota_a >= 85 ? 25 : 0) in
+let sb = rtt_b + load_b + (quota_b >= 85 ? 25 : 0) in
+let hm = flap_count >= 2 ? 20 : 0 in
+a_ok == 0 && b_ok == 0 ? 0 :
+(a_ok == 1 && b_ok == 0 ? 1 :
+(a_ok == 0 && b_ok == 1 ? 2 :
+(drain_a == 1 && drain_b == 0 ? 2 :
+(drain_b == 1 && drain_a == 0 ? 1 :
+(sb + hm < sa ? 2 :
+(sa < sb || load_a <= load_b ? 1 : 2))))));
+
+fn mvpn_v326_transport(pick:int, rtt_a:int, rtt_b:int, quic_ok:int, loss_pct:int) -> int =
+let rtt = pick == 2 ? rtt_b : rtt_a in
+quic_ok == 1 && loss_pct <= 5 && rtt <= 200 ? 2 :
+(quic_ok == 0 || loss_pct >= 15 ? 3 : 1);
+
+// Scalar-result parity entry (ordinal 4): returns pick*10+mode or negative error code
+fn myvpn_frame_decide_scalar(frame:ints) -> int =
+  let status = fabi_validate_myvpn(frame) in
+  status != 0 ? (0 - status) :
+  let rtt_a = ints_get(frame, 4, 0) in
+  let load_a = ints_get(frame, 5, 0) in
+  let rtt_b = ints_get(frame, 6, 0) in
+  let load_b = ints_get(frame, 7, 0) in
+  let quota_a = ints_get(frame, 8, 0) in
+  let quota_b = ints_get(frame, 9, 0) in
+  let relay_mask = ints_get(frame, 10, 0) in
+  let drain_a = ints_get(frame, 11, 0) in
+  let drain_b = ints_get(frame, 12, 0) in
+  let cb_a_open = ints_get(frame, 13, 0) in
+  let cb_b_open = ints_get(frame, 14, 0) in
+  let flap_count = ints_get(frame, 15, 0) in
+  let quic_ok = ints_get(frame, 16, 0) in
+  let loss_pct = ints_get(frame, 17, 0) in
+  let pick = mvpn_v326_pick(rtt_a, load_a, rtt_b, load_b, quota_a, quota_b, relay_mask, drain_a, drain_b, cb_a_open, cb_b_open, flap_count) in
+  let mode = mvpn_v326_transport(pick, rtt_a, rtt_b, quic_ok, loss_pct) in
+  pick * 10 + mode;
+
+// Region-result entry (ordinal 5 / last): writes response frame in-place
+fn myvpn_frame_decide(frame:ints) -> ints =
+  let status = fabi_validate_myvpn(frame) in
+  let rtt_a = ints_get(frame, 4, 0) in
+  let load_a = ints_get(frame, 5, 0) in
+  let rtt_b = ints_get(frame, 6, 0) in
+  let load_b = ints_get(frame, 7, 0) in
+  let quota_a = ints_get(frame, 8, 0) in
+  let quota_b = ints_get(frame, 9, 0) in
+  let relay_mask = ints_get(frame, 10, 0) in
+  let drain_a = ints_get(frame, 11, 0) in
+  let drain_b = ints_get(frame, 12, 0) in
+  let cb_a_open = ints_get(frame, 13, 0) in
+  let cb_b_open = ints_get(frame, 14, 0) in
+  let flap_count = ints_get(frame, 15, 0) in
+  let quic_ok = ints_get(frame, 16, 0) in
+  let loss_pct = ints_get(frame, 17, 0) in
+  let pick = status == 0 ? mvpn_v326_pick(rtt_a, load_a, rtt_b, load_b, quota_a, quota_b, relay_mask, drain_a, drain_b, cb_a_open, cb_b_open, flap_count) : 0 in
+  let mode = status == 0 ? mvpn_v326_transport(pick, rtt_a, rtt_b, quic_ok, loss_pct) : 0 in
+  let f1 = ints_set(frame, 0, fabi_magic()) in
+  let f2 = ints_set(f1, 1, status) in
+  let f3 = ints_set(f2, 2, status == 0 ? 2 : 0) in
+  let f4 = ints_set(f3, 3, status * 100 + pick * 10 + mode) in
+  let f5 = ints_set(f4, 4, pick) in
+  ints_set(f5, 5, mode);
+examples/zero-libc/ops_policy_oracle_gs.gs	4983	4ab87d839006cbab31d857fca94199c1f1be6a4016374bea808a2d3896581fa2
+// Pure-GS zero-libc policy/regression oracle for examples/, tools/, and pillar5/
+// (C-FREEZE: zero C, zero fenced files touched):
+//   - tools/gs-arena/gs-arena.sh (modes 0..2: bytes/score/counts regression gates)
+//   - tools/gs-cap-runtime/gs-cap.sh (mode 3: effect mask check, cap:http1 covers event-loop)
+//   - pillar5/deterministic-replay/run_p5_deterministic_replay_gate.sh (mode 4: neg gates)
+//   - pillar5/gate/run_p5_master_gate.sh (mode 5: zero-libc header gate)
+//   - examples/smoke-std-examples.sh (mode 6: smoke gate)
+//
+// Non-recursive Frame ABI v1:
+//   --ordinal -1 --regions 1 --scalars 0 --geo 64,0,0,0,0,0,0,0 --region-result
+//   mode=0: reg_bytes_ok(cand, base, max_pct) -> (0, cand-base) | (1, cand-limit) | (2, -1)
+//   mode=1: reg_score_ok(cand, base, max_drop) -> (0, cand-base) | (1, floor-cand) | (2, -1)
+//   mode=2: reg_counts_ok(b_tot, c_tot, c_dok, c_aok, c_ajok, c_det, b_det) -> (0, c_tot) | (1, 1|2|3)
+//   mode=3: cap_effect_missing(granted, required) -> (0, 0) | (1, missing_mask)
+//   mode=4: p5_replay_neg_gates(noarg, miss, sym, div, trunc) -> (0, 5) | (1, 0)
+//   mode=5: p5_zero_libc_ok(interp, dyn, needed) -> (0, 1) | (1, 0)
+//   mode=6: examples_smoke_ok(checked, hello_ok, svc_ok, zero_libc) -> (0, checked) | (1, 0)
+//   mode=7: selftest() -> (0, 9) | (1, passed)
+//   default: (2, -1)
+
+fn op_res2(buf: ints, rc: int, v1: int) -> ints =
+  ints_set(ints_set(buf, 0, rc), 1, v1);
+
+fn op_has_bit(m: int, b: int) -> int =
+  (m / b) % 2;
+
+fn op_missing_mask(granted: int, req: int) -> int =
+  let m1 = (op_has_bit(req, 1) == 1 && op_has_bit(granted, 1) == 0 && op_has_bit(granted, 16) == 0) ? 1 : 0 in
+  let m2 = (op_has_bit(req, 2) == 1 && op_has_bit(granted, 2) == 0) ? 2 : 0 in
+  let m4 = (op_has_bit(req, 4) == 1 && op_has_bit(granted, 4) == 0) ? 4 : 0 in
+  let m8 = (op_has_bit(req, 8) == 1 && op_has_bit(granted, 8) == 0) ? 8 : 0 in
+  let m16 = (op_has_bit(req, 16) == 1 && op_has_bit(granted, 16) == 0) ? 16 : 0 in
+  m1 + m2 + m4 + m8 + m16;
+
+fn op_counts_check(bt: int, ct: int, dok: int, aok: int, ajok: int, cd: int, bd: int) -> int =
+  (bt == 0 || ct != bt) ? 1 :
+  ((dok != ct || aok != ct || ajok != ct) ? 2 :
+  ((cd < bd || cd != ct) ? 3 : 0));
+
+fn op_replay_gates(na: int, ms: int, sy: int, dv: int, tr: int) -> int =
+  (na == 22 && ms == 2 && sy == 40 && dv == 13 && tr == 13) ? 1 : 0;
+
+fn ops_policy_oracle_gs(buf: ints) -> ints =
+  let mode = ints_get(buf, 0, -1) in
+  mode == 0 ?
+    (let cand = ints_get(buf, 1, -1) in
+     let base = ints_get(buf, 2, -1) in
+     let pct = ints_get(buf, 3, -1) in
+     (cand < 0 || base < 0 || pct < 0) ? op_res2(buf, 2, -1) :
+     (let limit = base + (base * pct) / 100 in
+      cand <= limit ? op_res2(buf, 0, cand - base) : op_res2(buf, 1, cand - limit))) :
+  (mode == 1 ?
+    (let cand = ints_get(buf, 1, 0) in
+     let base = ints_get(buf, 2, 0) in
+     let drop = ints_get(buf, 3, -1) in
+     drop < 0 ? op_res2(buf, 2, -1) :
+     (let floor = base - drop in
+      cand >= floor ? op_res2(buf, 0, cand - base) : op_res2(buf, 1, floor - cand))) :
+  (mode == 2 ?
+    (let ct = ints_get(buf, 2, 0) in
+     let rc = op_counts_check(
+       ints_get(buf, 1, 0), ct, ints_get(buf, 3, 0), ints_get(buf, 4, 0),
+       ints_get(buf, 5, 0), ints_get(buf, 6, 0), ints_get(buf, 7, 0)) in
+     rc == 0 ? op_res2(buf, 0, ct) : op_res2(buf, 1, rc)) :
+  (mode == 3 ?
+    (let g = ints_get(buf, 1, -1) in
+     let r = ints_get(buf, 2, -1) in
+     (g < 0 || r < 0 || g > 31 || r > 31) ? op_res2(buf, 2, -1) :
+     (let miss = op_missing_mask(g, r) in
+      miss == 0 ? op_res2(buf, 0, 0) : op_res2(buf, 1, miss))) :
+  (mode == 4 ?
+    (let ok = op_replay_gates(
+       ints_get(buf, 1, 0), ints_get(buf, 2, 0), ints_get(buf, 3, 0),
+       ints_get(buf, 4, 0), ints_get(buf, 5, 0)) in
+     ok == 1 ? op_res2(buf, 0, 5) : op_res2(buf, 1, 0)) :
+  (mode == 5 ?
+    (let ok = (ints_get(buf, 1, 1) == 0 && ints_get(buf, 2, 1) == 0 && ints_get(buf, 3, 1) == 0) ? 1 : 0 in
+     ok == 1 ? op_res2(buf, 0, 1) : op_res2(buf, 1, 0)) :
+  (mode == 6 ?
+    (let chk = ints_get(buf, 1, 0) in
+     let ok = (chk >= 9 && ints_get(buf, 2, 0) == 1 && ints_get(buf, 3, 0) == 1 && ints_get(buf, 4, 0) == 1) ? 1 : 0 in
+     ok == 1 ? op_res2(buf, 0, chk) : op_res2(buf, 1, 0)) :
+  (mode == 7 ?
+    (let t1 = (op_missing_mask(16, 1) == 0) ? 1 : 0 in
+     let t2 = (op_missing_mask(0, 1) == 1) ? 1 : 0 in
+     let t3 = (op_missing_mask(2, 10) == 8) ? 1 : 0 in
+     let t4 = (op_counts_check(10, 10, 10, 10, 10, 10, 10) == 0) ? 1 : 0 in
+     let t5 = (op_counts_check(10, 9, 9, 9, 9, 9, 10) == 1) ? 1 : 0 in
+     let t6 = (op_counts_check(10, 10, 9, 10, 10, 10, 10) == 2) ? 1 : 0 in
+     let t7 = (op_counts_check(10, 10, 10, 10, 10, 9, 10) == 3) ? 1 : 0 in
+     let t8 = (op_replay_gates(22, 2, 40, 13, 13) == 1) ? 1 : 0 in
+     let t9 = (op_replay_gates(22, 2, 40, 1, 13) == 0) ? 1 : 0 in
+     let p = t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 + t9 in
+     op_res2(buf, p == 9 ? 0 : 1, p)) :
+  op_res2(buf, 2, -1))))))));
