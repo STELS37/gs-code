@@ -1659,6 +1659,16 @@ fn ge_auth_load_key(mem:int, out_buf:int) -> int =
    let _c = sys_close(fd) in
    n == 8 ? (1 + (_c & 0)) : 0);
 
+// Parameterized key loader: uses req+48 if non-empty, else default /tmp/gs_s02_auth.key
+effect(mmap, net_tcp, fs_rw, read, close)
+fn ge_auth_load_key_req(mem:int, req:int, out_buf:int) -> int =
+  buf_byte(req, 48) == 0 ? ge_auth_load_key(mem, out_buf) :
+  (let fd = sys_openat(0 - 100, req + 48, 0, 0) in
+   fd < 0 ? 0 :
+   (let n = sys_read(fd, out_buf, 8) in
+    let _c = sys_close(fd) in
+    n == 8 ? (1 + (_c & 0)) : 0));
+
 // Standalone authenticated streaming replica step WITH disk fsync watermark + pause_ms
 // rctx at mem + 117200: [0]=mem [8]=cfd [16]=cur_seq [24]=cur_th [32]=target_seq [40]=tot_b [48]=err [56]=tmo_ms [64]=key [72]=chal [80]=persist_wm [88]=pause_ms
 effect(mmap, net_tcp, read, write, close, fs_rw)
@@ -2089,9 +2099,10 @@ fn ge_mesh_peers_write_path(buf:int) -> int =
 
 effect(mmap, net_tcp, fs_rw, read, write, close)
 fn ge_mesh_ckp_save(mem:int, key:int, dctx:int) -> int =
-  let pbuf = mem + 119000 in
+  let req = mem + 120000 in
+  let pbuf = buf_byte(req, 176) != 0 ? (req + 176) : (mem + 119000) in
   let fbuf = mem + 119040 in
-  let _p = ge_mesh_ckp_write_path(pbuf) in
+  let _p = buf_byte(req, 176) != 0 ? 0 : ge_mesh_ckp_write_path(pbuf) in
   let term = ge_get_u64_le(dctx, 40) in
   let kep = ge_get_u64_le(dctx, 48) in
   let seq = ge_get_u64_le(dctx, 72) in
@@ -2114,9 +2125,10 @@ fn ge_mesh_ckp_save(mem:int, key:int, dctx:int) -> int =
 
 effect(mmap, net_tcp, fs_rw, read, close)
 fn ge_mesh_ckp_load(mem:int, key:int, dctx:int) -> int =
-  let pbuf = mem + 119000 in
+  let req = mem + 120000 in
+  let pbuf = buf_byte(req, 176) != 0 ? (req + 176) : (mem + 119000) in
   let fbuf = mem + 119040 in
-  let _p = ge_mesh_ckp_write_path(pbuf) in
+  let _p = buf_byte(req, 176) != 0 ? 0 : ge_mesh_ckp_write_path(pbuf) in
   let fd = sys_openat(0 - 100, pbuf, 0, 0) in
   fd < 0 ? (0 + (_p & 0)) :
   (let nr = sys_read(fd, fbuf, 56) in
@@ -2146,7 +2158,7 @@ fn ge_mesh_peer_probe_step(acc:int, idx:int, pctx:int) -> int =
   idx >= cnt ? acc :
   (let mem = ge_get_u64_le(pctx, 0) in
    let dctx = ge_get_u64_le(pctx, 8) in
-   let pbuf = mem + 119120 in
+   let pbuf = mem + 120512 in
    let off = idx * 8 in
    let port = buf_byte(pbuf, off) | (buf_byte(pbuf, off + 1) << 8) in
    port == 0 ? acc :
@@ -2188,20 +2200,21 @@ fn ge_mesh_peer_probe_step(acc:int, idx:int, pctx:int) -> int =
 
 effect(mmap, net_tcp, read, write, close, fs_rw)
 fn ge_mesh_peers_autopoll(mem:int, dctx:int) -> int =
-  let path = mem + 119100 in
-  let pbuf = mem + 119120 in
-  let _p = ge_mesh_peers_write_path(path) in
+  let req = mem + 120000 in
+  let path = buf_byte(req, 304) != 0 ? (req + 304) : (mem + 119100) in
+  let pbuf = mem + 120512 in
+  let _p = buf_byte(req, 304) != 0 ? 0 : ge_mesh_peers_write_path(path) in
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? (0 + (_p & 0)) :
-  (let nr = sys_read(fd, pbuf, 32) in
+  (let nr = sys_read(fd, pbuf, 128) in
    let _cl = sys_close(fd) in
    let cnt = nr / 8 in
    cnt <= 0 ? (0 + (_cl & 0)) :
    (let pctx = mem + 119300 in
     let _c0 = ge_put_u64_le(pctx, 0, mem) in
     let _c1 = ge_put_u64_le(pctx, 8, dctx) in
-    let _c2 = ge_put_u64_le(pctx, 16, cnt > 4 ? 4 : cnt) in
-    iterate(ge_mesh_peer_probe_step, 4, 0, pctx + ((_c0 + _c1 + _c2) & 0))));
+    let _c2 = ge_put_u64_le(pctx, 16, cnt > 16 ? 16 : cnt) in
+    iterate(ge_mesh_peer_probe_step, 16, 0, pctx + ((_c0 + _c1 + _c2) & 0))));
 
 effect(mmap, net_tcp, read, write, close, fs_rw)
 fn ge_mesh_d_step(done:int, i:int, dctx:int) -> int =
@@ -2293,7 +2306,7 @@ fn ge_mesh_d_step(done:int, i:int, dctx:int) -> int =
 effect(mmap, net_tcp, read, write, close, exit_group, fs_rw)
 fn ge_xnode_mesh_daemon(mem:int, req:int) -> int =
   let kbuf = mem + 115200 in
-  let kok = ge_auth_load_key(mem, kbuf) in
+  let kok = ge_auth_load_key_req(mem, req, kbuf) in
   kok != 1 ? sys_exit(93) :
   (let key = ge_get_u64_le(kbuf, 0) in
    let node_id = buf_byte(req, 1) & 15 in
@@ -2353,7 +2366,7 @@ fn ge_xnode_mesh_daemon(mem:int, req:int) -> int =
 effect(mmap, net_tcp, read, write, close, exit_group, fs_rw)
 fn ge_xnode_mesh_client_op(mem:int, req:int) -> int =
   let kbuf = mem + 115200 in
-  let kok = ge_auth_load_key(mem, kbuf) in
+  let kok = ge_auth_load_key_req(mem, req, kbuf) in
   kok != 1 ? sys_exit(93) :
   (let key = ge_get_u64_le(kbuf, 0) in
    let node_id = buf_byte(req, 1) & 15 in
@@ -2424,10 +2437,13 @@ fn ge_xnode_maybe_run(mem:int) -> int =
   let _p = ge_xnode_write_req_path(pbuf) in
   let fd = sys_openat(0 - 100, pbuf, 0, 0) in
   fd < 0 ? (0 + (_p & 0)) :
-  (let req = mem + 115100 in
-   let n = sys_read(fd, req, 48) in
+  (let req = mem + 120000 in
+   let _z0 = buf_set_byte(req, 48, 0) in
+   let _z1 = buf_set_byte(req, 176, 0) in
+   let _z2 = buf_set_byte(req, 304, 0) in
+   let n = sys_read(fd, req, 432) in
    let _c = sys_close(fd) in
-   n != 48 ? sys_exit(90) :
+   n < 48 ? sys_exit(90 + ((_z0 + _z1 + _z2) & 0)) :
    (let mode = buf_byte(req, 0) in
     mode == 1 ? ge_xnode_primary(mem, req) :
     (mode == 2 ? ge_xnode_replica(mem, req) :
