@@ -397,3 +397,26 @@ GS_SELFHOST_GEN_DIR="$PWD/bootstrap/stages" bootstrap/gs-seed.x86_64.elf \
 - **CAS ELF64** (untracked, zero `.elf` committed): `391,050` B, SHA-256 `b9d13ba1a879d0eeb17b674b9e39dd037df71a334ed26cd18b26d47636e9edf5`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`, `elapsed_ms=5147`.
 - **Runtime** (`env -i PATH=""`, 8B LE stdin `<ii (10240, 0)` + 40,960 zero bytes): `RUN0_RC=0` (`0.608s`), `RUN1_RC=0` (`0.418s`), 2-run stdout SHA-256 parity `9e47ad5bf3867b704763f99171cb9d05aacdb5fa870a3083ae18e07560aa83eb`.
 - **Region Result ABI (`s[7936..8159]`)**: `ok=1`, `passed=208/208`, `last_fail=0`, `g1..g11=1`, `magic=0x5431334d` (`"T13M"`).
+
+## Phase 2.5m — `Finished` Transcript Verification, `EndOfEarlyData` State Machine & `edge-proxy` Connection Limit
+
+`tls13_core_p25m_gate.gs` extends `tls13_core_p25l_gate.gs` (reusing `std/{hkdf,hmac,sha256,chacha20,poly1305,tls_record,x509_tbs}` read-only, zero derived `.elf` committed) with **228/228** checks:
+
+- **Checks 1–208 (`g1`–`g11`)**: Full Phase 2.5l suite.
+- **Checks 209–215 (`g12a` — Strict `Finished` `verify_data` Transcript Check, RFC 8446 §4.4.4)**: Live `hmac_to` client/server `finished_key` separation, exact match accept, 1-bit flip -> alert `51` (`decrypt_error`), cross-direction replay -> alert `51`, missing `Finished` before `AppData` -> alert `10` (`unexpected_message`), post-`Finished` `AppData` accept, and duplicate `Finished` -> alert `10`.
+- **Checks 216–222 (`g12b` — `EndOfEarlyData` State-Machine Transition, RFC 8446 §4.5)**: Valid encrypted 0-RTT -> 1-RTT switch, out-of-order before SH / after 1-RTT reject, unaccepted 0-RTT reject, unencrypted `EndOfEarlyData` reject, duplicate reject, and live `hmac_to` key transition distinctness.
+- **Checks 223–228 (`g12c` — `edge-proxy` Per-IP Handshake Rate-Limit & Concurrent-Connection Cap)**: Normal `200`, rate-limit backpressure (`429`), concurrent-connection cap (`503`), `429` priority over `503`, clean release on `close_notify` without underflow, and post-release `200`.
+
+### Build & Verification
+
+```bash
+mkdir -p .gs-cache/cas
+GS_SELFHOST_GEN_DIR="$PWD/bootstrap/stages" bootstrap/gs-seed.x86_64.elf \
+  --det-compile selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25m_gate.gs \
+  .gs-cache/cas/tls13_core_p25m_gate.elf \
+  --ordinal -1 --regions 1 --scalars 0 --geo 10240,0,0,0,0,0,0,0 --region-result
+```
+
+- **CAS ELF64** (untracked, zero `.elf` committed): `399,610` B, SHA-256 `e0e63d88e64bce8cb660a39d20df7fe102541c6212b85ae613028a7a210ef42a`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`, `elapsed_ms=4316`.
+- **Runtime** (`env -i PATH=""`, 8B LE stdin `<ii (10240, 0)` + 40,960 zero bytes): `RUN0_RC=0` (`0.518s`), `RUN1_RC=0` (`0.454s`), 2-run stdout SHA-256 parity `006db8e1d3a476cc3ae779f86232a25db065f42a5dc54b3b787af84a5858d73e`.
+- **Region Result ABI (`s[7936..8180]`)**: `ok=1`, `passed=228/228`, `last_fail=0`, `g1..g12=1`, `magic=0x5431334e` (`"T13N"`).
