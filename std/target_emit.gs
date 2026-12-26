@@ -512,6 +512,13 @@ fn temit_afib_path_wasm(p:int) -> int =
   p + (_z & 0);
 
 effect(mmap)
+fn temit_w32_i32_div_s(b:int, off:int) -> int = temit_sb(b, off, 109);
+fn temit_w32_i32_rem_s(b:int, off:int) -> int = temit_sb(b, off, 111);
+fn temit_w32_i32_and(b:int, off:int) -> int = temit_sb(b, off, 113);
+fn temit_w32_i32_or(b:int, off:int) -> int = temit_sb(b, off, 114);
+fn temit_w32_i32_xor(b:int, off:int) -> int = temit_sb(b, off, 115);
+fn temit_w32_i32_shl(b:int, off:int) -> int = temit_sb(b, off, 116);
+fn temit_w32_i32_shr_u(b:int, off:int) -> int = temit_sb(b, off, 118);
 fn temit_w32_i32_sub(b:int, off:int) -> int = temit_sb(b, off, 107);
 fn temit_w32_i32_mul(b:int, off:int) -> int = temit_sb(b, off, 108);
 
@@ -658,5 +665,16 @@ fn main(argc:int) -> int =
   let _wm = temit_w32_i32_mul(wmf + (_ws & 0), 65) in
   (temit_u8(wmf + (_wm & 0), 64) != 107 || temit_u8(wmf, 65) != 108 ||
    wasm_mvp_op_class(107) != 3 || wasm_mvp_op_class(108) != 3) ? sys_exit(56) :
+  let _wd = temit_w32_i32_div_s(wmf, 66) in
+  let _wrm = temit_w32_i32_rem_s(wmf + (_wd & 0), 67) in
+  let _wa = temit_w32_i32_and(wmf + (_wrm & 0), 68) in
+  let _wo = temit_w32_i32_or(wmf + (_wa & 0), 69) in
+  let _wx = temit_w32_i32_xor(wmf + (_wo & 0), 70) in
+  let _wsl = temit_w32_i32_shl(wmf + (_wx & 0), 71) in
+  let _wsr = temit_w32_i32_shr_u(wmf + (_wsl & 0), 72) in
+  (temit_u8(wmf + (_wsr & 0), 66) != 109 || temit_u8(wmf, 67) != 111 ||
+   temit_u8(wmf, 68) != 113 || temit_u8(wmf, 69) != 114 ||
+   temit_u8(wmf, 70) != 115 || temit_u8(wmf, 71) != 116 ||
+   temit_u8(wmf, 72) != 118) ? sys_exit(57) :
   let _wr = temit_print_ok(mem + 12288) in
   sys_exit((_wr == 20) ? 0 : 31);

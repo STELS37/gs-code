@@ -175,6 +175,43 @@ fn vm_step(code:int, code_len:int, st:int, linmem:int, lmcap:int) -> int =
     let b = b_r64le(st, 64 + (sp - 1) * 8) in
     let _p = b_u64le(st, 64 + (sp - 2) * 8, a * b) in
     let _s = b_u64le(st, 8, sp - 1) in b_u64le(st, 0, pc + 1) :
+  (op == 109) ?
+    let a = b_r64le(st, 64 + (sp - 2) * 8) in
+    let b = b_r64le(st, 64 + (sp - 1) * 8) in
+    (b == 0) ? b_u64le(st, 16, 4) :
+    let _p = b_u64le(st, 64 + (sp - 2) * 8, a / b) in
+    let _s = b_u64le(st, 8, sp - 1) in b_u64le(st, 0, pc + 1) :
+  (op == 111) ?
+    let a = b_r64le(st, 64 + (sp - 2) * 8) in
+    let b = b_r64le(st, 64 + (sp - 1) * 8) in
+    (b == 0) ? b_u64le(st, 16, 4) :
+    let _p = b_u64le(st, 64 + (sp - 2) * 8, a % b) in
+    let _s = b_u64le(st, 8, sp - 1) in b_u64le(st, 0, pc + 1) :
+  (op == 113) ?
+    let a = b_r64le(st, 64 + (sp - 2) * 8) in
+    let b = b_r64le(st, 64 + (sp - 1) * 8) in
+    let _p = b_u64le(st, 64 + (sp - 2) * 8, a & b) in
+    let _s = b_u64le(st, 8, sp - 1) in b_u64le(st, 0, pc + 1) :
+  (op == 114) ?
+    let a = b_r64le(st, 64 + (sp - 2) * 8) in
+    let b = b_r64le(st, 64 + (sp - 1) * 8) in
+    let _p = b_u64le(st, 64 + (sp - 2) * 8, a | b) in
+    let _s = b_u64le(st, 8, sp - 1) in b_u64le(st, 0, pc + 1) :
+  (op == 115) ?
+    let a = b_r64le(st, 64 + (sp - 2) * 8) in
+    let b = b_r64le(st, 64 + (sp - 1) * 8) in
+    let _p = b_u64le(st, 64 + (sp - 2) * 8, a ^ b) in
+    let _s = b_u64le(st, 8, sp - 1) in b_u64le(st, 0, pc + 1) :
+  (op == 116) ?
+    let a = b_r64le(st, 64 + (sp - 2) * 8) in
+    let b = b_r64le(st, 64 + (sp - 1) * 8) & 31 in
+    let _p = b_u64le(st, 64 + (sp - 2) * 8, a << b) in
+    let _s = b_u64le(st, 8, sp - 1) in b_u64le(st, 0, pc + 1) :
+  (op == 118) ?
+    let a = b_r64le(st, 64 + (sp - 2) * 8) & 4294967295 in
+    let b = b_r64le(st, 64 + (sp - 1) * 8) & 31 in
+    let _p = b_u64le(st, 64 + (sp - 2) * 8, a >> b) in
+    let _s = b_u64le(st, 8, sp - 1) in b_u64le(st, 0, pc + 1) :
   (op == 74) ?
     let a = b_r64le(st, 64 + (sp - 2) * 8) in
     let b = b_r64le(st, 64 + (sp - 1) * 8) in
@@ -295,6 +332,48 @@ fn main(argc:int) -> int =
   let _as2 = b_u64le(st, 16, 0) in let _as3 = b_u64le(st, 192, 0) in
   let _ar = vm_run16(ar, 9, st, lm, 256) in
   (b_r64le(st, 16) != 1 || b_r64le(st, 64) != 42) ? sys_exit(26) :
+  // 2c. ALU/bitwise matrix: ((42/5)<<2)|3=35, ((42%5)^6)&7=4, 64>>2=16, div/rem 0 -> done=4
+  let _b0 = b_u8(ar, 0, 65) in let _b1 = b_u8(ar, 1, 42) in
+  let _b2 = b_u8(ar, 2, 65) in let _b3 = b_u8(ar, 3, 5) in
+  let _b4 = b_u8(ar, 4, 109) in
+  let _b5 = b_u8(ar, 5, 65) in let _b6 = b_u8(ar, 6, 2) in
+  let _b7 = b_u8(ar, 7, 116) in
+  let _b8 = b_u8(ar, 8, 65) in let _b9 = b_u8(ar, 9, 3) in
+  let _b10 = b_u8(ar, 10, 114) in let _b11 = b_u8(ar, 11, 11) in
+  let _bs0 = b_u64le(st, 0, 0) in let _bs1 = b_u64le(st, 8, 0) in
+  let _bs2 = b_u64le(st, 16, 0) in let _bs3 = b_u64le(st, 192, 0) in
+  let _br = vm_run16(ar, 12, st, lm, 256) in
+  (b_r64le(st, 16) != 1 || b_r64le(st, 64) != 35) ? sys_exit(27) :
+  let _c0 = b_u8(ar, 0, 65) in let _c1 = b_u8(ar, 1, 42) in
+  let _c2 = b_u8(ar, 2, 65) in let _c3 = b_u8(ar, 3, 5) in
+  let _c4 = b_u8(ar, 4, 111) in
+  let _c5 = b_u8(ar, 5, 65) in let _c6 = b_u8(ar, 6, 6) in
+  let _c7 = b_u8(ar, 7, 115) in
+  let _c8 = b_u8(ar, 8, 65) in let _c9 = b_u8(ar, 9, 7) in
+  let _c10 = b_u8(ar, 10, 113) in let _c11 = b_u8(ar, 11, 11) in
+  let _cs0 = b_u64le(st, 0, 0) in let _cs1 = b_u64le(st, 8, 0) in
+  let _cs2 = b_u64le(st, 16, 0) in let _cs3 = b_u64le(st, 192, 0) in
+  let _cr = vm_run16(ar, 12, st, lm, 256) in
+  (b_r64le(st, 16) != 1 || b_r64le(st, 64) != 4) ? sys_exit(28) :
+  let _d0 = b_u8(ar, 0, 65) in let _d1 = b_u8(ar, 1, 64) in
+  let _d2 = b_u8(ar, 2, 65) in let _d3 = b_u8(ar, 3, 2) in
+  let _d4 = b_u8(ar, 4, 118) in let _d5 = b_u8(ar, 5, 11) in
+  let _ds0 = b_u64le(st, 0, 0) in let _ds1 = b_u64le(st, 8, 0) in
+  let _ds2 = b_u64le(st, 16, 0) in let _ds3 = b_u64le(st, 192, 0) in
+  let _dr = vm_run16(ar, 6, st, lm, 256) in
+  (b_r64le(st, 16) != 1 || b_r64le(st, 64) != 16) ? sys_exit(29) :
+  let _z0 = b_u8(ar, 0, 65) in let _z1 = b_u8(ar, 1, 42) in
+  let _z2 = b_u8(ar, 2, 65) in let _z3 = b_u8(ar, 3, 0) in
+  let _z4 = b_u8(ar, 4, 109) in
+  let _zs0 = b_u64le(st, 0, 0) in let _zs1 = b_u64le(st, 8, 0) in
+  let _zs2 = b_u64le(st, 16, 0) in let _zs3 = b_u64le(st, 192, 0) in
+  let _zr = vm_run4(ar, 5, st, lm, 256) in
+  (b_r64le(st, 16) != 4) ? sys_exit(30) :
+  let _z5 = b_u8(ar, 4, 111) in
+  let _zs4 = b_u64le(st, 0, 0) in let _zs5 = b_u64le(st, 8, 0) in
+  let _zs6 = b_u64le(st, 16, 0) in let _zs7 = b_u64le(st, 192, 0) in
+  let _zr2 = vm_run4(ar, 5, st, lm, 256) in
+  (b_r64le(st, 16) != 4) ? sys_exit(31) :
   // 3. OOB i32.load trap (done==3)
   let _oc0 = b_u8(mf, 0, 65) in let _oc1 = b_u8(mf, 1, 254) in
   let _oc2 = b_u8(mf, 2, 40) in let _oc3 = b_u8(mf, 3, 2) in let _oc4 = b_u8(mf, 4, 0) in
