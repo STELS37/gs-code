@@ -186,14 +186,15 @@ fn mv_stamp_pid8(b:int, off:int, pid:int) -> int =
 
 effect(mmap)
 fn mv_init_strs1(b:int) -> int =
-  let m0 = wr64(b, 772288, 29400045130965551) in
-  let m1 = wr64(m0, 772304, 8030604434708001583) in
+  let m0 = wr64(b, 772288, 7811898643973352749) in
+  let m_c2 = wr64(m0, 772296, 101) in
+  let m1 = wr64(m_c2, 772304, 8030604434708001583) in
   let m2 = wr64(m1, 772312, 8315667409883325802) in
-  let m3 = wr64(m2, 772320, 7166123544599814957) in
-  let m4 = wr64(m3, 772328, 8315667409884178802) in
-  let m5 = wr64(m4, 772336, 8317981825891136301) in
-  let m6 = wr64(m5, 772344, 7811898643973352820) in
-  let m7 = wr64(m6, 772352, 1752378981) in
+  let m3 = wr64(m2, 772320, 8026029598450869037) in
+  let m4 = wr64(m3, 772328, 3418339261382095983) in
+  let m5 = wr64(m4, 772336, 3342908309814211431) in
+  let m6 = wr64(m5, 772344, 7290822254889678968) in
+  let m7 = wr64(m6, 772352, 26220) in
   let m8 = wr64(m7, 772368, 6877954509372224559) in
   let m9 = wr64(m8, 772376, 3472328296230778477) in
   let m10 = wr64(m9, 772384, 28829629446893616) in
@@ -213,7 +214,7 @@ fn mv_init_strs1(b:int) -> int =
   let m24 = wr64(m23, 772528, 8319607826889851216) in
   let m25 = wr64(m24, 772536, 7074937785511194482) in
   let m26 = wr64(m25, 772544, 28265) in
-  m0 + m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16 + m17 + m18 + m19 + m20 + m21 + m22 + m23 + m24 + m25 + m26;
+  m0 + m_c2 + m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16 + m17 + m18 + m19 + m20 + m21 + m22 + m23 + m24 + m25 + m26;
 
 effect(mmap)
 fn mv_init_strs2(b:int) -> int =
@@ -252,8 +253,8 @@ fn mv_exec_gs(b:int) -> int =
   cfd < 0 ? 0 : (
     let ccl = fx_close(cfd) in
     let b1 = b0 + (ccl & 0) in
-    let a0 = wr64(b1, 772760, b1 + 772288) in
-    let a1 = wr64(a0, 772768, b1 + 772304) in
+    let a0 = wr64(b1, 772760, b1 + 772304) in
+    let a1 = wr64(a0, 772768, b1 + 772288) in
     let a2 = wr64(a1, 772776, b1 + 150528) in
     let a3 = wr64(a2, 772784, b1 + 772368) in
     let a4 = wr64(a3, 772792, b1 + 772400) in
@@ -272,7 +273,7 @@ fn mv_exec_gs(b:int) -> int =
     let p1 = fx_mv_fork() in
     p1 < 0 ? 0 : (
       p1 == 0 ? (
-        let ex1 = fx_execve(e2 + 772288, e2 + 772760, e2 + 772896) in
+        let ex1 = fx_execve(e2 + 772304, e2 + 772760, e2 + 772896) in
         fx_exit(ex1 >= 0 ? 127 : 127)
       ) : (
         let w1 = fx_mv_wait4(p1, e2 + 772928) in
@@ -520,7 +521,7 @@ fn run_main(b:int) -> int =
     )
   );
 
-effect(mmap, proc, openat, mkdirat, fstat, read, write, fsync, rename, unlinkat, close, exit_group)
+effect(mmap, proc, fs_ro, fs_rw, openat, mkdirat, fstat, read, write, fsync, rename, unlinkat, close, exit_group)
 fn main() -> int =
   let b = sys_mmap_rw(786432) in
   b <= 0 ? fx_exit(127) : (

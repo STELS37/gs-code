@@ -142,7 +142,7 @@ fn cmd_evolution(b:int, argc:int) -> int =
 
 
 
-effect(mmap, proc, openat, mkdirat, fstat, read, write, fsync, rename, unlinkat, close, exit_group)
+effect(mmap, proc, fs_ro, fs_rw, openat, mkdirat, fstat, read, write, fsync, rename, unlinkat, close, exit_group)
 fn main() -> int =
   let b = sys_mmap_rw(786432) in
   b <= 0 ? fx_exit(127) : (

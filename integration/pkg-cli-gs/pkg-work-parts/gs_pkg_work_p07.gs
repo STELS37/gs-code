@@ -313,7 +313,7 @@ fn init_evj_pool(b:int) -> int =
   (p0 + p1 + p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9 + p10 + p11 + p12 + p13 + p14 + p15) != 999999999 ? b : b;
 
 
-effect(mmap, proc, openat, mkdirat, fstat, read, write, fsync, rename, unlinkat, close, exit_group)
+effect(mmap, proc, fs_ro, fs_rw, openat, mkdirat, fstat, read, write, fsync, rename, unlinkat, close, exit_group)
 fn main() -> int =
   let b = sys_mmap_rw(786432) in
   b <= 0 ? fx_exit(127) : (
