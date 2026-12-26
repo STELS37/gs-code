@@ -456,10 +456,13 @@ effect(mmap, fs_ro) fn ga_verify_target_sha(pbuf:int, arch:int, exp32:int) -> in
       let vz_tail = (rem < 63) ? ga_zero(blk + rem + 1, 63 - rem) : 0 in
       let vov = (rem >= 56) ? (s256f_compress(ctx, wk, blk) + ga_zero(blk, 64)) : 0 in
       let bits = tot << 3 in
-      let vl = s256f_p32be(blk, 56, (bits >> 32) & 4294967295) + s256f_p32be(blk, 60, bits & 4294967295) in
+      let vl = std_bin_put_u64_be(blk, 56, bits) in
       let vf = s256f_compress(ctx, wk, blk) in
       let got32 = sys_mmap_rw(32) in
-      let vout = iterate(s256f_out_be_s, 8, got32, ctx) in
+      let vout = buf_set_u64(got32, 0, std_bin_bswap32(buf_u64(ctx, 0)) | (std_bin_bswap32(buf_u64(ctx, 8)) << 32)) +
+                 buf_set_u64(got32, 8, std_bin_bswap32(buf_u64(ctx, 16)) | (std_bin_bswap32(buf_u64(ctx, 24)) << 32)) +
+                 buf_set_u64(got32, 16, std_bin_bswap32(buf_u64(ctx, 32)) | (std_bin_bswap32(buf_u64(ctx, 40)) << 32)) +
+                 buf_set_u64(got32, 24, std_bin_bswap32(buf_u64(ctx, 48)) | (std_bin_bswap32(buf_u64(ctx, 56)) << 32)) in
       (ga_eq32(got32, exp32) == 1 && ((vt2 + vz_tail + vov + vl + vf + vout) & 0) == 0) ? 1 : 0
     )
   );
