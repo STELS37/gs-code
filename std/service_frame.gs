@@ -74,11 +74,3 @@ fn sfrm_selftest(seed: int) -> int =
   let e5 = (sfrm_check_full_header(m, 1, 3, 16, 48, 2) == 0 && sfrm_check_full_header(m, 1, 3, 16, 47, 2) == 607) ? 0 : 16 in
   e1 | e2 | e3 | e4 | e5;
 
-fn main(op: int, a: int, b: int, c: int, d: int, e: int) -> int =
-  (op == 1) ? sfrm_check_envelope(a, b, c, d) :
-  (op == 2) ? sfrm_check_bounds(a, b, c, d) :
-  (op == 3) ? sfrm_checksum(a, b, c, d, e) :
-  (op == 4) ? sfrm_check_integrity(a, b, c, d) :
-  (op == 5) ? sfrm_check_backpressure(a, b, c, d) :
-  (op == 6) ? sfrm_check_full_header(1196639826, a, b, c, d, e) :
-  (op == 7) ? sfrm_selftest(a) : 699;

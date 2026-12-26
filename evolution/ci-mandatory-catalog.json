@@ -4862,18 +4862,21 @@
       "inputs": [
         "examples/pure-gs/examples_bench_master_gate.gs",
         "scripts/pure-gs/gs_retired_wrappers_gate.gs",
-        "benchmarks/agentic-arena/gs_arena_1000_integrity_gate.gs"
+        "benchmarks/agentic-arena/gs_arena_1000_integrity_gate.gs",
+        "std/service_frame.gs",
+        "std/service_error.gs",
+        "std/service_dispatch.gs"
       ],
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "Pure-GS zero-libc contract runner for 3 pure library gates (14 positive + fail-closed runtime checks + region-ABI det-compile gate)"
+        "description": "Pure-GS zero-libc contract runner for 6 pure library gates (20 positive + fail-closed checks + 4 live Frame-ABI v1 region cases)"
       },
       "real_failures": [],
       "verified_at": "2026-12-26",
       "max_age_days": 30,
       "mandatory": true,
-      "command": "T1=$(mktemp /tmp/gs_plr_XXXXXX.elf); T2=$(mktemp /tmp/gs_ex_XXXXXX.elf); trap 'rm -f \"$T1\" \"$T2\"' EXIT; ./bootstrap/gs-seed.x86_64.elf --det-compile integration/pure_lib_contract_runner.gs \"$T1\" --dep scripts/pure-gs/gs_retired_wrappers_gate.gs --dep benchmarks/agentic-arena/gs_arena_1000_integrity_gate.gs --cli --regions 0 --scalars 0 && env -i PATH=\"\" \"$T1\" && ./bootstrap/gs-seed.x86_64.elf --det-compile examples/pure-gs/examples_bench_master_gate.gs \"$T2\" --cli --regions 1 --scalars 0",
+      "command": "T1=$(mktemp /tmp/gs_plr_XXXXXX.elf); T2=$(mktemp /tmp/gs_ex_XXXXXX.elf); TO=$(mktemp /tmp/gs_exo_XXXXXX.bin); trap 'rm -f \"$T1\" \"$T2\" \"$TO\"' EXIT; ./bootstrap/gs-seed.x86_64.elf --det-compile integration/pure_lib_contract_runner.gs \"$T1\" --dep scripts/pure-gs/gs_retired_wrappers_gate.gs --dep benchmarks/agentic-arena/gs_arena_1000_integrity_gate.gs --dep std/service_frame.gs --dep std/service_error.gs --dep std/service_dispatch.gs --cli --regions 0 --scalars 0 >/dev/null && env -i PATH=\"\" \"$T1\" && ./bootstrap/gs-seed.x86_64.elf --det-compile examples/pure-gs/examples_bench_master_gate.gs \"$T2\" --ordinal -1 --regions 1 --scalars 0 --geo 64,0,0,0,0,0,0,0 --region-result >/dev/null && { printf \"\\100\\000\\000\\000\\000\\000\\000\\000\\000\\000\\000\\000\"; for idx in 1 2 3 4 5 6 7 8 9 10; do printf \"\\001\\000\\000\\000\"; done; dd if=/dev/zero bs=212 count=1 2>/dev/null; } | env -i PATH=\"\" \"$T2\" > \"$TO\" && [ \"$(od -An -t d4 -j 0 -N 8 \"$TO\" | tr -s \" \")\" = \" 0 10\" ] && { printf \"\\100\\000\\000\\000\\000\\000\\000\\000\\000\\000\\000\\000\"; for idx in 1 2 3 4 5 6 7 8 9; do printf \"\\001\\000\\000\\000\"; done; dd if=/dev/zero bs=216 count=1 2>/dev/null; } | env -i PATH=\"\" \"$T2\" > \"$TO\" && [ \"$(od -An -t d4 -j 0 -N 8 \"$TO\" | tr -s \" \")\" = \" 1 9\" ] && { printf \"\\100\\000\\000\\000\\000\\000\\000\\000\\001\\000\\000\\000\"; for idx in 1 2 3 4 5 6 7; do printf \"\\001\\000\\000\\000\"; done; dd if=/dev/zero bs=224 count=1 2>/dev/null; } | env -i PATH=\"\" \"$T2\" > \"$TO\" && [ \"$(od -An -t d4 -j 0 -N 8 \"$TO\" | tr -s \" \")\" = \" 0 7\" ] && { printf \"\\100\\000\\000\\000\\000\\000\\000\\000\\011\\000\\000\\000\"; for idx in 1 2 3 4 5 6 7 8 9 10; do printf \"\\001\\000\\000\\000\"; done; dd if=/dev/zero bs=212 count=1 2>/dev/null; } | env -i PATH=\"\" \"$T2\" > \"$TO\" && [ \"$(od -An -t d4 -j 0 -N 8 \"$TO\" | tr -s \" \")\" = \" 2 -1\" ]",
       "status": "active",
       "tool": "gs-seed",
       "legacy_obligations": [],

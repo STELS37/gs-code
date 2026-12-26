@@ -227,19 +227,3 @@ fn sdsp_selftest(seed: int) -> int =
   let e10 = ((w_unk & 65535) == 999 && ((w_unk >> 16) & 15) == 2 && ((w_unk >> 20) & 1023) == 500 && ((w_unk >> 30) & 15) == 7 && ((w_unk >> 34) & 15) == 15) ? 0 : 512 in
   e1 | e2 | e3 | e4 | e5 | e6 | e7 | e8 | e9 | e10;
 
-fn main(op: int, a: int, b: int, c: int, d: int, e: int) -> int =
-  (op == 1) ? sdsp_ingest_frame(sdsp_magic(), a, b, c, d, e) :
-  (op == 2) ? sdsp_check_bp_and_seq(a, b, c, d, e, e + 1) :
-  (op == 3) ? sdsp_route_net(a, b, c, 1500, d, e) :
-  (op == 4) ? sdsp_route_http(a, b, c, d, 0, e) :
-  (op == 5) ? sdsp_route_kv(a, b, c, d, 3, e) :
-  (op == 6) ? sdsp_route_io(a, b, c, d, e, b) :
-  (op == 7) ? sdsp_normalize_response(a, b, c, d, e, 3) :
-  (op == 8) ? sdsp_dispatch_pipeline(a, b, c, d, e, 0) :
-  (op == 9) ? sdsp_fsm_transition(a, b) :
-  (op == 10) ? sdsp_selftest(a) :
-  (op == 11) ? sdsp_ingest_frame(a, b, c, d, e, 0) :
-  (op == 12) ? sdsp_check_bp_and_seq(a, b, 0, 0, c, d) :
-  (op == 13) ? sdsp_route_http(a, b, c, d, e, 0) :
-  (op == 14) ? sdsp_route_io(a, b, c, 500, d, e) :
-  (op == 15) ? sdsp_dispatch_pipeline(a, b, c, d, 100, e) : 699;

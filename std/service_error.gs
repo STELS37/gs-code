@@ -96,13 +96,3 @@ fn serr_selftest(seed: int) -> int =
   let e7 = (serr_normalize(4, 406) == 406 && serr_normalize(3, 406) == 999 && serr_normalize(5, 0) == 0) ? 0 : 64 in
   e1 | e2 | e3 | e4 | e5 | e6 | e7;
 
-fn main(op: int, a: int, b: int, c: int, d: int, e: int) -> int =
-  let u = (c | d | e) & 0 in
-  (op == 1) ? (serr_domain(a) | u) :
-  (op == 2) ? (serr_is_known(a) | u) :
-  (op == 3) ? (serr_retryable(a) | u) :
-  (op == 4) ? (serr_severity(a) | u) :
-  (op == 5) ? (serr_fail_closed(a) | u) :
-  (op == 6) ? (serr_http_status(a) | u) :
-  (op == 7) ? (serr_normalize(a, b) | u) :
-  (op == 8) ? (serr_selftest(a) | u) : 999;
