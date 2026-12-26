@@ -209,8 +209,16 @@ fn skip_ws(b:int, pos:int, lim:int) -> int =
     let b1 = iterate(skip_ws_step, n1, sq(b, _s)) in
     let p1 = rd64(b1, 64) in
     (rem > 64 && p1 < lim && (rd64(b1, 224) == 1 || gb(b1, 2621440 + p1) == 32 || gb(b1, 2621440 + p1) == 10 || gb(b1, 2621440 + p1) == 13 || gb(b1, 2621440 + p1) == 9 || gb(b1, 2621440 + p1) == 47)) ? (
-      let b2 = iterate(skip_ws_step, lim - p1 + 1, b1) in
-      rd64(b2, 64)
+      let r2 = lim - p1 + 1 in
+      let n2 = r2 > 256 ? 256 : r2 in
+      let b2 = iterate(skip_ws_step, n2, b1) in
+      let p2 = rd64(b2, 64) in
+      (r2 > 256 && p2 < lim && (rd64(b2, 224) == 1 || gb(b2, 2621440 + p2) == 32 || gb(b2, 2621440 + p2) == 10 || gb(b2, 2621440 + p2) == 13 || gb(b2, 2621440 + p2) == 9 || gb(b2, 2621440 + p2) == 47)) ? (
+        let r3 = lim - p2 + 1 in
+        let n3 = r3 > 2048 ? 2048 : r3 in
+        let b3 = iterate(skip_ws_step, n3, b2) in
+        rd64(b3, 64)
+      ) : p2
     ) : p1
   );
 
@@ -400,11 +408,18 @@ fn parse_fns_step(b:int, i:int) -> int =
   p >= lim ? b : (
     let p1 = skip_ws(b, p, lim) in
     p1 >= lim ? (b_wr64(b, 176, lim)) : (
-      (p1 + 2 < lim &&
-       gb(b, 2621440 + p1) == 102 &&
-       gb(b, 2621440 + p1 + 1) == 110 &&
-       is_space(gb(b, 2621440 + p1 + 2)) == 1) ? (
-        let p2 = skip_ws(b, p1 + 2, lim) in
+      let p1e = (p1 + 6 < lim &&
+                 gb(b, 2621440 + p1) == 101 && gb(b, 2621440 + p1 + 1) == 102 &&
+                 gb(b, 2621440 + p1 + 2) == 102 && gb(b, 2621440 + p1 + 3) == 101 &&
+                 gb(b, 2621440 + p1 + 4) == 99 && gb(b, 2621440 + p1 + 5) == 116) ? (
+        let prp = scan_until_char(b, p1 + 6, lim, 41) in
+        prp < lim ? skip_ws(b, prp + 1, lim) : p1
+      ) : p1 in
+      (p1e + 2 < lim &&
+       gb(b, 2621440 + p1e) == 102 &&
+       gb(b, 2621440 + p1e + 1) == 110 &&
+       is_space(gb(b, 2621440 + p1e + 2)) == 1) ? (
+        let p2 = skip_ws(b, p1e + 2, lim) in
         let e_nm = scan_ident_end(b, p2, lim) in
         let nlen = e_nm - p2 in
         let fn_idx = rd64(b, 48) in
@@ -614,6 +629,7 @@ fn emit_push_stk_arg_step(b:int, k:int) -> int =
   emit_u32(emit_b2(b, 255, 181), disp);
 
 fn const_compat_c(h:int) -> int =
+  h == 3136916755 ? -102048 :
   h == 1478728420 ? -100640 :
   h == 2907223893 ? -100001 :
   h == 3808140426 ? -100002 :
@@ -749,6 +765,57 @@ fn lookup_builtin(b:int, p1:int, idlen:int) -> int =
   h == 813502586 ? -34 :
   h == 2301325183 ? -35 :
   h == 1998048113 ? -36 :
+  h == 3655209525 ? -33 : // buf_byte
+  h == 3985678316 ? -33 : // buf_set_byte
+  h == 2927691195 ? -33 : // buf_set_u64
+  h == 3153410716 ? -33 : // buf_u64
+  h == 3127295859 ? -33 : // cli_argc
+  h == 3446070620 ? -33 : // cli_argv
+  h == 2020290989 ? -33 : // cli_argv_ptr
+  h == 1149050063 ? -33 : // sys_accept
+  h == 2754557364 ? -33 : // sys_bind
+  h == 1584764500 ? -33 : // sys_chmod
+  h == 2260049293 ? -33 : // sys_clock_gettime
+  h == 1138020337 ? -33 : // sys_close
+  h == 3725013183 ? -33 : // sys_connect
+  h == 1327838046 ? -33 : // sys_dup2
+  h == 382980211 ? -33 : // sys_epoll_create1
+  h == 3525728061 ? -33 : // sys_epoll_ctl
+  h == 2056718421 ? -33 : // sys_epoll_wait
+  h == 695806855 ? -33 : // sys_execve
+  h == 2921056187 ? -33 : // sys_exit
+  h == 1341472895 ? -33 : // sys_exit_group
+  h == 2018695808 ? -33 : // sys_flock
+  h == 978251839 ? -33 : // sys_fork
+  h == 4246600909 ? -33 : // sys_fstat
+  h == 2919795792 ? -33 : // sys_fsync
+  h == 1165312797 ? -33 : // sys_ftruncate
+  h == 636950507 ? -33 : // sys_getdents64
+  h == 153627522 ? -33 : // sys_getpid
+  h == 2707189974 ? -33 : // sys_getsockname
+  h == 3869322 ? -33 : // sys_getsockopt
+  h == 3574921643 ? -33 : // sys_kill
+  h == 2352356900 ? -33 : // sys_listen
+  h == 3590365041 ? -33 : // sys_lseek
+  h == 1416552535 ? -33 : // sys_lstat
+  h == 666704143 ? -33 : // sys_mkdirat
+  h == 2152277394 ? -33 : // sys_mmap_rw
+  h == 2827082509 ? -33 : // sys_munmap
+  h == 3935996172 ? -33 : // sys_nanosleep
+  h == 1276332610 ? -33 : // sys_openat
+  h == 2312037359 ? -33 : // sys_pipe2
+  h == 1308220922 ? -33 : // sys_poll
+  h == 4226788127 ? -33 : // sys_read
+  h == 1758738923 ? -33 : // sys_recvfrom
+  h == 1469295009 ? -33 : // sys_rename
+  h == 3928507900 ? -33 : // sys_sendto
+  h == 4002381438 ? -33 : // sys_setsockopt
+  h == 2483596458 ? -33 : // sys_socket
+  h == 2671376033 ? -33 : // sys_stat
+  h == 415396119 ? -33 : // sys_symlinkat
+  h == 152195481 ? -33 : // sys_unlinkat
+  h == 1211073522 ? -33 : // sys_wait4
+  h == 2194446366 ? -33 : // sys_write
   let ls = lookup_sym(b, p1, idlen) in
   ls >= 0 ? ls :
   let ca = const_compat_a(h) in
