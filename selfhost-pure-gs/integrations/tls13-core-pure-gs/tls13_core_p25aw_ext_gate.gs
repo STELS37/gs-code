@@ -1,13 +1,13 @@
-// Phase 2.5aw/ax/ay/az/ba TLS 1.3 Extension Gate (g48+g49+g50+g51: 80/80 fail-closed checks; combined with tls13_core_p25al_gate.gs = 1008/1008 PASS).
+// Phase 2.5aw/ax/ay/az/ba/bb TLS 1.3 Extension Gate (g48+g49+g50+g51+g52: 100/100 fail-closed checks; combined with tls13_core_p25al_gate.gs = 1028/1028 PASS).
 // Split out because S1/S2/S3 hard memory windows cap single-file inventory:
 //   - src/selfhost/source-inventory-builder.gs:841  tr <= 28200, pl <= 131072, oc+pl <= 340000 (340000 = expr stack, 380000 = fn table)
 //   - src/selfhost/source-inventory-resolver.gs:150 n <= 28500, pl <= 131072, f <= 1024
 //   - src/selfhost/record-projector.gs:785          n <= 28500, f <= 1024
 // Pure-GS, zero-libc, deterministic ELF64 (--regions 1 --scalars 0 --geo 128,0,0,0,0,0,0,0 --region-result).
 // Output layout:
-//   s[0] = all_ok (1), s[1] = passed (80), s[2] = total (80), s[3] = fail (0),
-//   s[4] = g48_ok (1), s[5] = magic (0x54313368 "T13h"), s[6] = g49_ok (1), s[7] = g50_ok (1), s[8] = g51_ok (1)
-//   s[16..35] = g48 (929..948), s[36..55] = g49 (949..968), s[56..75] = g50 (969..988), s[76..95] = g51 (989..1008)
+//   s[0] = all_ok (1), s[1] = passed (100), s[2] = total (100), s[3] = fail (0),
+//   s[4] = g48_ok (1), s[5] = magic (0x54313368 "T13h"), s[6] = g49_ok (1), s[7] = g50_ok (1), s[8] = g51_ok (1), s[9] = g52_ok (1)
+//   s[16..35] = g48 (929..948), s[36..55] = g49 (949..968), s[56..75] = g50 (969..988), s[76..95] = g51 (989..1008), s[96..115] = g52 (1009..1028)
 
 fn wr(s:ints, i:int, v:int) -> ints = ints_set(s, i, v);
 fn rd(s:ints, i:int) -> int = ints_get(s, i, 0);
@@ -238,6 +238,64 @@ fn run_g51b(s:ints) -> ints =
   // 1008: ciphertext exceeds TLS 1.3 limit (16641 B) -> record_overflow (22)
   wr(s, 95, (p25ba_pad_alert(23, 0, 0, 16384, 16641, 1)==22) ? 1 : 0);
 
+// KeyUpdate boundary & epoch/sequence wraparound guard (RFC 8446 §4.6.3 & §5.3)
+fn p25bb_ku_epoch_alert(gen:int, max_gen:int, req_type:int, post_hs:int, seq_near_max:int, wrap_ok:int) -> int =
+  (post_hs == 0) ? 10 :
+  (req_type != 0 && req_type != 1) ? 47 :
+  (gen < 0 || max_gen < 1 || gen >= max_gen) ? 80 :
+  (seq_near_max != 0 && wrap_ok == 0) ? 80 : 0;
+
+// NewSessionTicket lifetime clamping (<=604800s) & 0-RTT ticket-age freshness/replay guard (RFC 8446 §4.6.1, §8.3)
+fn p25bb_ticket_age_alert(lifetime:int, age_add_ok:int, obf_age:int, server_age:int, skew_limit:int, replay_hit:int) -> int =
+  (lifetime <= 0 || lifetime > 604800) ? 47 :
+  (age_add_ok == 0 || replay_hit != 0) ? 47 :
+  (obf_age < 0 || server_age < 0 || skew_limit < 0 || skew_limit > 10000) ? 47 :
+  ((obf_age - server_age) > skew_limit || (server_age - obf_age) > skew_limit) ? 47 : 0;
+
+fn run_g52a(s:ints) -> ints =
+  // 1009: valid KeyUpdate update_not_requested (0) at generation 0
+  let s = wr(s, 96, (p25bb_ku_epoch_alert(0, 64, 0, 1, 0, 0)==0) ? 1 : 0) in
+  // 1010: valid KeyUpdate update_requested (1) at max_gen - 1
+  let s = wr(s, 97, (p25bb_ku_epoch_alert(63, 64, 1, 1, 0, 0)==0) ? 1 : 0) in
+  // 1011: KeyUpdate before handshake Finished -> unexpected_message (10)
+  let s = wr(s, 98, (p25bb_ku_epoch_alert(0, 64, 0, 0, 0, 0)==10) ? 1 : 0) in
+  // 1012: KeyUpdate invalid update_requested (2, -1) -> illegal_parameter (47)
+  let s = wr(s, 99, (p25bb_ku_epoch_alert(0, 64, 2, 1, 0, 0)==47 && p25bb_ku_epoch_alert(0, 64, -1, 1, 0, 0)==47) ? 1 : 0) in
+  // 1013: KeyUpdate negative generation -> internal_error (80)
+  let s = wr(s, 100, (p25bb_ku_epoch_alert(-1, 64, 0, 1, 0, 0)==80) ? 1 : 0) in
+  // 1014: KeyUpdate invalid max_gen (0) -> internal_error (80)
+  let s = wr(s, 101, (p25bb_ku_epoch_alert(0, 0, 0, 1, 0, 0)==80) ? 1 : 0) in
+  // 1015: KeyUpdate generation exhaustion (gen == max_gen and gen > max_gen) -> internal_error (80)
+  let s = wr(s, 102, (p25bb_ku_epoch_alert(64, 64, 0, 1, 0, 0)==80 && p25bb_ku_epoch_alert(65, 64, 0, 1, 0, 0)==80) ? 1 : 0) in
+  // 1016: record sequence near wrap without rekey -> internal_error (80)
+  let s = wr(s, 103, (p25bb_ku_epoch_alert(1, 64, 1, 1, 1, 0)==80) ? 1 : 0) in
+  // 1017: record sequence near wrap with rekey -> 0
+  let s = wr(s, 104, (p25bb_ku_epoch_alert(1, 64, 1, 1, 1, 1)==0) ? 1 : 0) in
+  // 1018: max_gen=1 allows only gen=0, rejects gen=1
+  wr(s, 105, (p25bb_ku_epoch_alert(0, 1, 0, 1, 0, 0)==0 && p25bb_ku_epoch_alert(1, 1, 0, 1, 0, 0)==80) ? 1 : 0);
+
+fn run_g52b(s:ints) -> ints =
+  // 1019: valid 1-hour ticket (3600s) with exact matching age
+  let s = wr(s, 106, (p25bb_ticket_age_alert(3600, 1, 5000, 5000, 10000, 0)==0) ? 1 : 0) in
+  // 1020: valid max 7-day ticket (604800s) at exact skew boundary (+10000 / -10000)
+  let s = wr(s, 107, (p25bb_ticket_age_alert(604800, 1, 20000, 10000, 10000, 0)==0 && p25bb_ticket_age_alert(604800, 1, 10000, 20000, 10000, 0)==0) ? 1 : 0) in
+  // 1021: zero/negative ticket lifetime -> illegal_parameter (47)
+  let s = wr(s, 108, (p25bb_ticket_age_alert(0, 1, 100, 100, 5000, 0)==47 && p25bb_ticket_age_alert(-1, 1, 100, 100, 5000, 0)==47) ? 1 : 0) in
+  // 1022: ticket lifetime exceeds RFC 8446 7-day cap (604801s) -> illegal_parameter (47)
+  let s = wr(s, 109, (p25bb_ticket_age_alert(604801, 1, 100, 100, 5000, 0)==47) ? 1 : 0) in
+  // 1023: missing/zero ticket_age_add -> illegal_parameter (47)
+  let s = wr(s, 110, (p25bb_ticket_age_alert(3600, 0, 100, 100, 5000, 0)==47) ? 1 : 0) in
+  // 1024: 0-RTT ticket replay ring hit -> illegal_parameter (47)
+  let s = wr(s, 111, (p25bb_ticket_age_alert(3600, 1, 100, 100, 5000, 1)==47) ? 1 : 0) in
+  // 1025: negative obf_age or server_age -> illegal_parameter (47)
+  let s = wr(s, 112, (p25bb_ticket_age_alert(3600, 1, -1, 100, 5000, 0)==47 && p25bb_ticket_age_alert(3600, 1, 100, -1, 5000, 0)==47) ? 1 : 0) in
+  // 1026: invalid skew_limit (-1 or 10001) -> illegal_parameter (47)
+  let s = wr(s, 113, (p25bb_ticket_age_alert(3600, 1, 100, 100, -1, 0)==47 && p25bb_ticket_age_alert(3600, 1, 100, 100, 10001, 0)==47) ? 1 : 0) in
+  // 1027: client ticket age ahead of server beyond skew -> illegal_parameter (47)
+  let s = wr(s, 114, (p25bb_ticket_age_alert(3600, 1, 20001, 10000, 10000, 0)==47) ? 1 : 0) in
+  // 1028: client ticket age behind server beyond skew -> illegal_parameter (47)
+  wr(s, 115, (p25bb_ticket_age_alert(3600, 1, 10000, 20001, 10000, 0)==47) ? 1 : 0);
+
 fn sum_step(s:ints, i:int) -> ints =
   let ok = rd(s, 16 + i) in
   let p = rd(s, 1) + (ok == 1 ? 1 : 0) in
@@ -245,15 +303,17 @@ fn sum_step(s:ints, i:int) -> ints =
   let g48 = (i < 20 && ok != 1) ? 0 : rd(s, 4) in
   let g49 = (i >= 20 && i < 40 && ok != 1) ? 0 : rd(s, 6) in
   let g50 = (i >= 40 && i < 60 && ok != 1) ? 0 : rd(s, 7) in
-  let g51 = (i >= 60 && ok != 1) ? 0 : rd(s, 8) in
-  wr(wr(wr(wr(wr(wr(s, 1, p), 3, f), 4, g48), 6, g49), 7, g50), 8, g51);
+  let g51 = (i >= 60 && i < 80 && ok != 1) ? 0 : rd(s, 8) in
+  let g52 = (i >= 80 && ok != 1) ? 0 : rd(s, 9) in
+  wr(wr(wr(wr(wr(wr(wr(s, 1, p), 3, f), 4, g48), 6, g49), 7, g50), 8, g51), 9, g52);
 
 fn main(s:ints) -> ints =
-  let s = wr(wr(wr(wr(wr(wr(wr(wr(s, 0, 0), 1, 0), 2, 80), 3, 0), 4, 1), 6, 1), 7, 1), 8, 1) in
+  let s = wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 0, 0), 1, 0), 2, 100), 3, 0), 4, 1), 6, 1), 7, 1), 8, 1), 9, 1) in
   let s = run_g48c(run_g48b(run_g48a(s))) in
   let s = run_g49c(run_g49b(run_g49a(s))) in
   let s = run_g50c(run_g50b(run_g50a(s))) in
   let s = run_g51b(run_g51a(s)) in
-  let s = iterate(sum_step, 80, s) in
-  let all_ok = (rd(s, 1) == 80 && rd(s, 3) == 0 && rd(s, 4) == 1 && rd(s, 6) == 1 && rd(s, 7) == 1 && rd(s, 8) == 1) ? 1 : 0 in
+  let s = run_g52b(run_g52a(s)) in
+  let s = iterate(sum_step, 100, s) in
+  let all_ok = (rd(s, 1) == 100 && rd(s, 3) == 0 && rd(s, 4) == 1 && rd(s, 6) == 1 && rd(s, 7) == 1 && rd(s, 8) == 1 && rd(s, 9) == 1) ? 1 : 0 in
   wr(wr(s, 0, all_ok), 5, 1412510568); // 0x54313368 "T13h"
