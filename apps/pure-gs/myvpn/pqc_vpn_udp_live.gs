@@ -63,12 +63,11 @@ effect(mmap) fn uv_cp_88_step(acc:int, i:int, dst:int, src:int) -> int =
   acc + (buf_set_u64(dst, i * 8, buf_u64(src, i * 8)) & 0);
 
 effect(mmap) fn compute_mac_s256(mem:int, buf:int, key:int) -> int =
-  let mi = mem + 8192 in
-  let out32 = mem + 8320 in
-  let _h = (wr64(mi, 0, key) + wr64(mi, 8, 1448104775) + wr32(mi, 16, 2) + wr32(mi, 20, 88)) & 0 in
-  let _c = iterate(uv_cp_88_step, 11, _h, mi + 24, buf) in
-  let _s = uv_shake256_32_fast(mi + (_c & 0), 14, out32, mem + 4096) in
-  rd64(out32 + (_s & 0), 0);
+  let kscr = mem + 4096 in
+  let _h = (wr64(kscr, 1096, key) + wr64(kscr, 1104, 1448104775) + wr32(kscr, 1112, 2) + wr32(kscr, 1116, 88)) & 0 in
+  let _c = iterate(uv_cp_88_step, 11, _h, kscr + 1120, buf) in
+  let _f = fips202_one(kscr + (_c & 0), 112, 136, 31, 32) in
+  buf_u64(kscr + (_f & 0), 840);
 
 // Constant-time 64-bit tag equality (no early branch / zero timing leak)
 effect(mmap) fn uv_ct_eq64(a:int, b:int) -> int =
@@ -105,11 +104,10 @@ effect(mmap) fn uv_xor_ks64_step(acc:int, i:int, buf:int, ks64:int) -> int =
   acc + (wr64(buf, 24 + i * 8, rd64(buf, 24 + i * 8) ^ rd64(ks64, i * 8)) & 0);
 
 effect(mmap) fn uv_s256_duplex_xor(mem:int, buf:int, key:int, ep:int, nc:int) -> int =
-  let ki = mem + 8448 in
-  let ks = mem + 8512 in
-  let _h = (wr64(ki, 0, key) + wr64(ki, 8, 1448104775) + wr64(ki, 16, ep) + wr64(ki, 24, nc)) & 0 in
-  let _s = uv_shake256_64(ki + _h, 32, ks, mem + 4096) in
-  iterate(uv_xor_ks64_step, 8, _s & 0, buf, ks);
+  let kscr = mem + 4096 in
+  let _h = (wr64(kscr, 1096, key) + wr64(kscr, 1104, 1448104775) + wr64(kscr, 1112, ep) + wr64(kscr, 1120, nc)) & 0 in
+  let _f = fips202_one(kscr + _h, 32, 136, 31, 64) in
+  iterate(uv_xor_ks64_step, 8, _f & 0, buf, kscr + 840);
 
 effect(mmap) fn seal_frame(mem:int, buf:int, mtype:int, suite:int, ep:int, nc:int, key:int) -> int =
   let u0 = wr32(buf, 0, 1448104775) + wr32(buf, 4, mtype) + wr32(buf, 8, suite) +
@@ -1113,12 +1111,12 @@ fn main(unused:int) -> int =
       (mode_ch == 108 && argc >= 5) ? uv_run_xh(mem + ((_dk + _wi) & 0), key1, 1, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), argc >= 6 ? uv_parse_dec_arg(cli_argv_ptr(5), 4) : 4, argc >= 7 ? uv_parse_dec_arg(cli_argv_ptr(6), 0) : 0) :
       (mode_ch == 112 && argc >= 5) ? uv_run_xh(mem + ((_dk + _wi) & 0), key1, 0, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), argc >= 6 ? uv_parse_dec_arg(cli_argv_ptr(5), 4) : 4, argc >= 7 ? uv_parse_dec_arg(cli_argv_ptr(6), 0) : 0) :
       ((mode_ch == 120 || mode_ch == 114) && argc >= 5) ? uv_run_xh(mem + ((_dk + _wi) & 0), key1, 2, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), 1, 0) :
-      (mode_ch == 102 && argc >= 5) ? uv_run_xh(mem + ((_dk + _wi) & 0), key1, 3, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), 8, 0) :
+      ((mode_ch == 102 && !(c0 == 45 && (buf_byte(a1, 3) & 255) == 100)) && argc >= 5) ? uv_run_xh(mem + ((_dk + _wi) & 0), key1, 3, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), 8, 0) :
       ((mode_ch == 76 || (mode_ch == 104 && (buf_byte(a1, 5) & 255) == 108)) && argc >= 5) ? uv_run_xh(mem + ((_dk + _wi) & 0), key1, 5, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), argc >= 6 ? uv_parse_dec_arg(cli_argv_ptr(5), 16) : 16, argc >= 7 ? uv_parse_dec_arg(cli_argv_ptr(6), 0) : 0) :
       ((mode_ch == 80 || (mode_ch == 104 && (buf_byte(a1, 5) & 255) == 112)) && argc >= 5) ? uv_run_xh(mem + ((_dk + _wi) & 0), key1, 4, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), argc >= 6 ? uv_parse_dec_arg(cli_argv_ptr(5), 16) : 16, argc >= 7 ? uv_parse_dec_arg(cli_argv_ptr(6), 0) : 0) :
       ((mode_ch == 66 || (mode_ch == 104 && (buf_byte(a1, 5) & 255) == 98)) && argc >= 5) ? uv_run_hs_badsig(mem + ((_dk + _wi) & 0), key1, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4)) :
       (mode_ch == 84 || mode_ch == 116) ? uv_run_tun_e2e(mem + ((_dk + _wi) & 0), key1) :
-      ((mode_ch == 77 || mode_ch == 109) && argc >= 7) ? uv_run_fd_bridge(mem + ((_dk + _wi) & 0), key1, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), uv_parse_dec_arg(cli_argv_ptr(5), 20), uv_parse_dec_arg(cli_argv_ptr(6), 1)) :
+      ((mode_ch == 77 || mode_ch == 109 || (c0 == 45 && mode_ch == 102 && (buf_byte(a1, 3) & 255) == 100)) && argc >= 7) ? uv_run_fd_bridge(mem + ((_dk + _wi) & 0), key1, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), uv_parse_dec_arg(cli_argv_ptr(5), 20), uv_parse_dec_arg(cli_argv_ptr(6), 1)) :
       let path_ptr = argc >= 3 ? cli_argv_ptr(2) : 0 in
       (mode_ch == 114 && argc >= 3) ? uv_run_restart(mem + ((_dk + _wi) & 0), key1, path_ptr) :
       let _cp = (mode_ch == 103 && argc >= 3) ? wr64(mem, 80, path_ptr) : 0 in
