@@ -30,6 +30,9 @@ Directive: do **not** patch `.sh` wrappers — delete obsolete `.sh` and replace
 12. **`scripts/test-gs-symstore-repl.sh`** (`81 LOC`) — **DELETED** (`DE3-GS-CODE-SCRIPTS-SH-BULK-RETIRE-BATCH2`). Caller repointed in `scripts/gs-doctor.sh` to `scripts/pure-gs/gs_test_symstore_repl.elf`.
 13. **`scripts/test-cap-bpf-standalone.sh`** (`141 LOC`) — **DELETED** (`DE3-GS-CODE-SCRIPTS-SH-BULK-RETIRE-BATCH3`). Zero live code callers; replaced by `scripts/pure-gs/gs_test_cap_bpf_standalone.elf`.
 14. **`scripts/test-gs-symbol-store.sh`** (`173 LOC`) — **DELETED** (`DE3-GS-CODE-SCRIPTS-SH-BULK-RETIRE-BATCH3`). Zero live code callers; replaced by `scripts/pure-gs/gs_test_gs_symbol_store.elf`.
+15. **`scripts/test-gs-incremental-cache.sh`** (`132 LOC`) — **DELETED** (`DE3-GS-CODE-SCRIPTS-SH-BULK-RETIRE-BATCH4`). Zero live code callers; replaced by `scripts/pure-gs/gs_test_gs_incremental_cache.elf`.
+16. **`scripts/test-cap-io-runtime.sh`** (`134 LOC`) — **DELETED** (`DE3-GS-CODE-SCRIPTS-SH-BULK-RETIRE-BATCH4`). Zero live code callers; replaced by `scripts/pure-gs/gs_test_cap_io_runtime.elf`.
+17. **`scripts/test-cap-io-e2e.sh`** (`153 LOC`) — **DELETED** (`DE3-GS-CODE-SCRIPTS-SH-BULK-RETIRE-BATCH4`). Zero live code callers; replaced by `scripts/pure-gs/gs_test_cap_io_e2e.elf`.
 
 ## Remaining Thin Shims (`3` — Blocked on Fenced Callers)
 

@@ -1,0 +1,19 @@
+script	refs	caller	batch4_status	rc	batch3_e_s3_observed	reproducer_or_note
+test-gs-incremental-cache.sh	0	none	RETIRED_B4	0	yes	Ported to scripts/pure-gs/gs_test_gs_incremental_cache.elf (E_S3_PROJECT resolved on origin/main)
+test-cap-io-runtime.sh	0	none	RETIRED_B4	0	yes	Ported to scripts/pure-gs/gs_test_cap_io_runtime.elf (E_S3_PROJECT resolved on origin/main)
+test-cap-io-e2e.sh	0	none	RETIRED_B4	0	yes	Ported to scripts/pure-gs/gs_test_cap_io_e2e.elf (E_S3_PROJECT resolved on origin/main)
+test-effect-seccomp-bpf.sh	0	none	PREEXIST_RC1	1	no	=== SUMMARY PASS=32 FAIL=1 === (FAIL: BPF_RUNTIME_SUBSUITE)
+test-cap-bpf-apps.sh	0	none	PREEXIST_RC1	1	no	ERR S1
+gs-cli-sweep-check.sh	0	none	CLI_TOOL_RC2	2	no	Usage requires --selftest or <dir>
+test-record-view-bitfield.sh	0	none	READY_PASS	0	no	GS_RECORD_VIEW_TEST: PASS=30 FAIL=0 (376 LOC)
+test-skip-abi-wave3-text-ret.sh	1	scripts/gs-doctor.sh	READY_PASS	0	yes	GS_SKIP_ABI_WAVE3_TEXT_RET=PASS (needs exact literal ABI syntax matching)
+test-gs-std-dedup.sh	1	scripts/gs-verify-all.sh	PREEXIST_RC1	1	no	GS_STD_DEDUP_GATE=FAIL stale_std_semantic_index
+test-skip-abi-wave2-nints.sh	1	scripts/gs-doctor.sh	READY_PASS	0	yes	GS_SKIP_ABI_WAVE2_NINTS=PASS (needs exact return-list ABI syntax matching)
+test-shift1-bitwise-frame-abi.sh	1	scripts/gs-doctor.sh	READY_PASS	0	yes	GS_SHIFT1_BITWISE_FRAME_ABI=PASS ops=5/5 zero_libc=1
+test-symbol-store.sh	1	scripts/gs-doctor.sh	READY_PASS	0	yes	GS_SYMBOL_STORE=PASS zero_libc=1 det=1 elf_bytes=3319
+test-arena-evolution.sh	1	scripts/gs-doctor.sh	PREEXIST_RC1	1	yes	line 59: ROOT: unbound variable
+test-cap-runtime-full.sh	1	scripts/gs-doctor.sh	PREEXIST_RC1	1	no	line 58: ROOT: unbound variable
+test-native-authoring.sh	1	scripts/gs-doctor.sh	READY_PASS	0	no	GS_NATIVE_AUTHORING=PASS version=v2-full-closure zero_libc=1
+test-gs-symstore-e2e.sh	1	scripts/gs-doctor.sh	READY_PASS	0	no	GS_SYMSTORE_E2E=PASS graph=OK parallel_cas=2/2
+test-skip-abi-wave1-high-arity.sh	1	scripts/gs-doctor.sh	READY_PASS	0	no	GS_SKIP_ABI_WAVE1_HIGH_ARITY=PASS unblocked_gt6=149/149
+test-modular-inc-s2s4.sh	1	scripts/gs-doctor.sh	READY_PASS	0	no	GS_MODULAR_INC_S2S4=PASS sym_reuse=2/3
