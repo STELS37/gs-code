@@ -31,15 +31,15 @@ fn argv_len_step(b:int, _k:int) -> int =
   done != 0 ? b : (
     let i = rd64(b, 8) in
     let c = cli_argv_byte(rd64(b, 0), i) in
-    c == 0 ? (let _d = wr64(b, 16, 1) in _d != 999999999 ? b : b) : (
-      let _n = wr64(b, 8, i + 1) in _n != 999999999 ? b : b
+    c == 0 ? (let _d = wr64(b, 16, 1) in b) : (
+      let _n = wr64(b, 8, i + 1) in b
     )
   );
 
 effect(mmap)
 fn argv_len(b:int, idx:int) -> int =
   let _z = wr64(b, 0, idx) + wr64(b, 8, 0) + wr64(b, 16, 0) in
-  let bm = _z != 999999999 ? iterate(argv_len_step, 512, b) : b in
+  let bm = iterate(argv_len_step, 512, b) in
   rd64(bm, 8);
 
 effect(mmap)
@@ -64,7 +64,7 @@ fn copy_argv_step(b:int, _k:int) -> int =
 effect(mmap)
 fn copy_argv(b:int, idx:int, dst:int, cap:int) -> int =
   let _z = wr64(b, 0, idx) + wr64(b, 8, dst) + wr64(b, 32, cap) + wr64(b, 16, 0) + wr64(b, 24, 0) in
-  let bm = _z != 999999999 ? iterate(copy_argv_step, cap + 1, b) : b in
+  let bm = iterate(copy_argv_step, cap + 1, b) in
   rd64(bm, 16);
 
 effect(mmap)
@@ -80,7 +80,7 @@ fn mem_copy_step(b:int, _k:int) -> int =
 effect(mmap)
 fn mem_copy(b:int, src:int, dst:int, n:int) -> int =
   let _z = wr64(b, 0, src) + wr64(b, 8, dst) + wr64(b, 16, n) + wr64(b, 24, 0) in
-  let bm = _z != 999999999 ? iterate(mem_copy_step, n, b) : b in
+  let bm = iterate(mem_copy_step, n, b) in
   rd64(bm, 24);
 
 fn hex_char(v:int) -> int =
@@ -112,7 +112,7 @@ fn hex_enc_step(b:int, _k:int) -> int =
 effect(mmap)
 fn hex_enc(b:int, src:int, dst:int, n:int) -> int =
   let _z = wr64(b, 0, src) + wr64(b, 8, dst) + wr64(b, 16, n) + wr64(b, 24, 0) in
-  let bm = _z != 999999999 ? iterate(hex_enc_step, n, b) : b in
+  let bm = iterate(hex_enc_step, n, b) in
   rd64(bm, 24) * 2;
 
 effect(mmap, write)
@@ -137,31 +137,31 @@ fn b64_dec_step(b:int, _k:int) -> int =
     i >= slen ? b : (
       let c = buf_byte(b, rd64(b, 64) + i) in
       (c == 32 || c == 9 || c == 13 || c == 10) ? (
-        let _u = wr64(b, 80, i + 1) in _u != 999999999 ? b : b
+        let _u = wr64(b, 80, i + 1) in b
       ) : (
         c == 61 ? (
           let pad = rd64(b, 128) + 1 in
-          pad > 2 ? (let _f = wr64(b, 136, 1) in _f != 999999999 ? b : b) : (
-            let _u = wr64(b, 128, pad) + wr64(b, 80, i + 1) in _u != 999999999 ? b : b
+          pad > 2 ? (let _f = wr64(b, 136, 1) in b) : (
+            let _u = wr64(b, 128, pad) + wr64(b, 80, i + 1) in b
           )
         ) : (
           let pad = rd64(b, 128) in
-          pad > 0 ? (let _f = wr64(b, 136, 1) in _f != 999999999 ? b : b) : (
+          pad > 0 ? (let _f = wr64(b, 136, 1) in b) : (
             let v = b64_val(c) in
-            v < 0 ? (let _f = wr64(b, 136, 1) in _f != 999999999 ? b : b) : (
+            v < 0 ? (let _f = wr64(b, 136, 1) in b) : (
               let acc = (rd64(b, 112) << 6) | v in
               let bits = rd64(b, 120) + 6 in
               bits >= 8 ? (
                 let nbits = bits - 8 in
                 let olen = rd64(b, 104) in
-                olen >= rd64(b, 96) ? (let _f = wr64(b, 136, 1) in _f != 999999999 ? b : b) : (
+                olen >= rd64(b, 96) ? (let _f = wr64(b, 136, 1) in b) : (
                   let _w = buf_set_byte(b, rd64(b, 88) + olen, (acc >> nbits) & 255) in
                   let _u = wr64(b, 112, acc) + wr64(b, 120, nbits) + wr64(b, 104, olen + 1) + wr64(b, 80, i + 1) in
                   (_w + _u) != 999999999 ? b : b
                 )
               ) : (
                 let _u = wr64(b, 112, acc) + wr64(b, 120, bits) + wr64(b, 80, i + 1) in
-                _u != 999999999 ? b : b
+                b
               )
             )
           )
@@ -176,7 +176,7 @@ fn b64_decode_strict(b:int, src:int, slen:int, dst:int, cap:int) -> int =
   let _z = wr64(b, 64, src) + wr64(b, 72, slen) + wr64(b, 80, 0) + wr64(b, 88, dst)
          + wr64(b, 96, cap) + wr64(b, 104, 0) + wr64(b, 112, 0) + wr64(b, 120, 0)
          + wr64(b, 128, 0) + wr64(b, 136, 0) in
-  let bm = _z != 999999999 ? iterate(b64_dec_step, slen, b) : b in
+  let bm = iterate(b64_dec_step, slen, b) in
   let err = rd64(bm, 136) in
   let pad = rd64(bm, 128) in
   let bits = rd64(bm, 120) in
@@ -193,10 +193,10 @@ fn ifname_step(b:int, _k:int) -> int =
   st != 0 ? b : (
     let i = rd64(b, 8) in
     let c = buf_byte(b, rd64(b, 0) + i) in
-    c == 0 ? (let _f = wr64(b, 16, i >= 1 ? 1 : 2) in _f != 999999999 ? b : b) : (
+    c == 0 ? (let _f = wr64(b, 16, i >= 1 ? 1 : 2) in b) : (
       let ok = is_ifname_char(c) in
-      (ok == 0 || i >= 15) ? (let _f = wr64(b, 16, 2) in _f != 999999999 ? b : b) : (
-        let _u = wr64(b, 8, i + 1) in _u != 999999999 ? b : b
+      (ok == 0 || i >= 15) ? (let _f = wr64(b, 16, 2) in b) : (
+        let _u = wr64(b, 8, i + 1) in b
       )
     )
   );
@@ -205,7 +205,7 @@ effect(mmap)
 fn validate_ifname(b:int, off:int) -> int =
   buf_byte(b, off) == 0 ? 0 : (
     let _z = wr64(b, 0, off) + wr64(b, 8, 0) + wr64(b, 16, 0) in
-    let bm = _z != 999999999 ? iterate(ifname_step, 32, b) : b in
+    let bm = iterate(ifname_step, 32, b) in
     rd64(bm, 16) == 1 ? 1 : 0
   );
 
@@ -220,21 +220,21 @@ fn hdr_step(b:int, _k:int) -> int =
     let i = rd64(b, 8) in
     let c = buf_byte(b, rd64(b, 0) + i) in
     let found = rd64(b, 16) in
-    c == 0 ? (let _f = wr64(b, 24, found == 1 ? 1 : 2) in _f != 999999999 ? b : b) : (
-      (i >= 256 || c == 13 || c == 10) ? (let _f = wr64(b, 24, 2) in _f != 999999999 ? b : b) : (
+    c == 0 ? (let _f = wr64(b, 24, found == 1 ? 1 : 2) in b) : (
+      (i >= 256 || c == 13 || c == 10) ? (let _f = wr64(b, 24, 2) in b) : (
         found == 0 ? (
           c == 58 ? (
-            i == 0 ? (let _f = wr64(b, 24, 2) in _f != 999999999 ? b : b) : (
-              let _u = wr64(b, 16, 1) + wr64(b, 8, i + 1) in _u != 999999999 ? b : b
+            i == 0 ? (let _f = wr64(b, 24, 2) in b) : (
+              let _u = wr64(b, 16, 1) + wr64(b, 8, i + 1) in b
             )
           ) : (
-            (c <= 32 || c >= 127 || is_hdr_sep(c) != 0) ? (let _f = wr64(b, 24, 2) in _f != 999999999 ? b : b) : (
-              let _u = wr64(b, 8, i + 1) in _u != 999999999 ? b : b
+            (c <= 32 || c >= 127 || is_hdr_sep(c) != 0) ? (let _f = wr64(b, 24, 2) in b) : (
+              let _u = wr64(b, 8, i + 1) in b
             )
           )
         ) : (
-          ((c < 32 && c != 9) || c == 127) ? (let _f = wr64(b, 24, 2) in _f != 999999999 ? b : b) : (
-            let _u = wr64(b, 8, i + 1) in _u != 999999999 ? b : b
+          ((c < 32 && c != 9) || c == 127) ? (let _f = wr64(b, 24, 2) in b) : (
+            let _u = wr64(b, 8, i + 1) in b
           )
         )
       )
@@ -245,7 +245,7 @@ effect(mmap)
 fn validate_custom_header(b:int, off:int) -> int =
   buf_byte(b, off) == 0 ? 0 : (
     let _z = wr64(b, 0, off) + wr64(b, 8, 0) + wr64(b, 16, 0) + wr64(b, 24, 0) in
-    let bm = _z != 999999999 ? iterate(hdr_step, 260, b) : b in
+    let bm = iterate(hdr_step, 260, b) in
     rd64(bm, 24) == 1 ? 1 : 0
   );
 

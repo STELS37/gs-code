@@ -73,7 +73,7 @@ effect(mmap)
 fn sha_load_w(b:int, i:int) -> int =
   let off = rd64(b, 400) + i * 4 in
   let w = (buf_byte(b, off) << 24) | (buf_byte(b, off + 1) << 16) | (buf_byte(b, off + 2) << 8) | buf_byte(b, off + 3) in
-  wr64(b, 512 + i * 8, w & 4294967295) != 999999999 ? b : b;
+  wr64(b, 512 + i * 8, w & 4294967295);
 
 effect(mmap)
 fn sha_ext_w(b:int, j:int) -> int =
@@ -83,7 +83,7 @@ fn sha_ext_w(b:int, j:int) -> int =
   let s0 = (ror32(w15, 7) ^ ror32(w15, 18) ^ (w15 >> 3)) & 4294967295 in
   let s1 = (ror32(w2, 17) ^ ror32(w2, 19) ^ (w2 >> 10)) & 4294967295 in
   let w = (rd64(b, 512 + (i - 16) * 8) + s0 + rd64(b, 512 + (i - 7) * 8) + s1) & 4294967295 in
-  wr64(b, 512 + i * 8, w) != 999999999 ? b : b;
+  wr64(b, 512 + i * 8, w);
 
 effect(mmap)
 fn sha_round(b:int, i:int) -> int =
@@ -97,20 +97,20 @@ fn sha_round(b:int, i:int) -> int =
   let t2 = (S0 + maj) & 4294967295 in
   let z = wr64(b, 376, g) + wr64(b, 368, f) + wr64(b, 360, e) + wr64(b, 352, (d + t1) & 4294967295) +
           wr64(b, 344, c) + wr64(b, 336, bb) + wr64(b, 328, a) + wr64(b, 320, (t1 + t2) & 4294967295) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn sha_add_h(b:int, i:int) -> int =
-  wr64(b, 256 + i * 8, (rd64(b, 256 + i * 8) + rd64(b, 320 + i * 8)) & 4294967295) != 999999999 ? b : b;
+  wr64(b, 256 + i * 8, (rd64(b, 256 + i * 8) + rd64(b, 320 + i * 8)) & 4294967295);
 
 effect(mmap)
 fn sha_copy_h(b:int, i:int) -> int =
-  wr64(b, 320 + i * 8, rd64(b, 256 + i * 8)) != 999999999 ? b : b;
+  wr64(b, 320 + i * 8, rd64(b, 256 + i * 8));
 
 effect(mmap)
 fn sha_compress(b:int, blk_off:int) -> int =
   let z0 = wr64(b, 400, blk_off) in
-  let b1 = z0 != 999999999 ? iterate(sha_load_w, 16, b) : b in
+  let b1 = iterate(sha_load_w, 16, b) in
   let b2 = iterate(sha_ext_w, 48, b1) in
   let b3 = iterate(sha_copy_h, 8, b2) in
   let b4 = iterate(sha_round, 64, b3) in
@@ -120,7 +120,7 @@ effect(mmap)
 fn sha_zero_tail(b:int, i:int) -> int =
   let bp = rd64(b, 168) in
   let z = (bp + i < 64) ? buf_set_byte(b, 1024 + bp + i, 0) : 0 in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn sha_full_blk_step(b:int, i:int) -> int =
@@ -135,7 +135,7 @@ fn sha_tail_copy(b:int, i:int) -> int =
   let base = (slen / 64) * 64 in
   let rem = slen - base in
   let z = i < rem ? buf_set_byte(b, 1024 + i, buf_byte(b, src + base + i)) : 0 in
-  z != 999999999 ? b : b;
+  b;
 
 fn hex_ch(v:int) -> int = v < 10 ? (48 + v) : (87 + v);
 
@@ -148,7 +148,7 @@ fn sha_emit_hex(b:int, i:int) -> int =
     buf_set_byte(b, p + 2, hex_ch((w >> 20) & 15)) + buf_set_byte(b, p + 3, hex_ch((w >> 16) & 15)) +
     buf_set_byte(b, p + 4, hex_ch((w >> 12) & 15)) + buf_set_byte(b, p + 5, hex_ch((w >> 8) & 15)) +
     buf_set_byte(b, p + 6, hex_ch((w >> 4) & 15)) + buf_set_byte(b, p + 7, hex_ch(w & 15)) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn sha256_buf_hex(b:int, src:int, slen:int) -> int =
@@ -159,10 +159,10 @@ fn sha256_buf_hex(b:int, src:int, slen:int) -> int =
            wr64(b, 176, src) + wr64(b, 184, slen) in
   let nblk = slen / 64 in
   let rem = slen - nblk * 64 in
-  let b1 = z0 != 999999999 ? iterate(sha_full_blk_step, nblk, b) : b in
+  let b1 = iterate(sha_full_blk_step, nblk, b) in
   let b2 = iterate(sha_tail_copy, rem, b1) in
   let z1 = buf_set_byte(b2, 1024 + rem, 128) + wr64(b2, 168, rem + 1) in
-  let b3 = z1 != 999999999 ? iterate(sha_zero_tail, 64, b2) : b2 in
+  let b3 = iterate(sha_zero_tail, 64, b2) in
   let b4 = (rem + 1) > 56 ?
     (let bc = sha_compress(b3, 1024) in
      wr64(bc, 168, 0) != 999999999 ? iterate(sha_zero_tail, 64, bc) : bc) : b3 in
@@ -185,7 +185,7 @@ fn check_ph_step(b:int, i:int) -> int =
   let foff = rd64(b, 128) in
   let p_type = rd32(b, foff + e_phoff + i * e_phentsize) in
   let z = rd64(b, 120) != 0 ? 0 : (p_type == 3 ? wr64(b, 120, 0 - 15) : (p_type == 2 ? wr64(b, 120, 0 - 16) : 0)) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn check_sh_step(b:int, i:int) -> int =
@@ -194,7 +194,7 @@ fn check_sh_step(b:int, i:int) -> int =
   let foff = rd64(b, 128) in
   let sh_type = rd32(b, foff + e_shoff + i * e_shentsize + 4) in
   let z = rd64(b, 120) != 0 ? 0 : (sh_type == 6 ? wr64(b, 120, 0 - 18) : 0) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn check_elf64_sh(b:int, foff:int, len:int) -> int =
@@ -204,7 +204,7 @@ fn check_elf64_sh(b:int, foff:int, len:int) -> int =
   (e_shoff == 0 || e_shnum == 0) ? 0 :
   ((e_shentsize < 64 || e_shoff + e_shentsize * e_shnum > len) ? (0 - 17) :
    (let z1 = wr64(b, 96, e_shoff) + wr64(b, 104, e_shentsize) in
-    let b2 = z1 != 999999999 ? iterate(check_sh_step, e_shnum, b) : b in
+    let b2 = iterate(check_sh_step, e_shnum, b) in
     rd64(b2, 120)));
 
 effect(mmap)
@@ -214,7 +214,7 @@ fn check_elf64_ph(b:int, foff:int, len:int) -> int =
   let e_phnum = rd16(b, foff + 56) in
   (e_phentsize < 56 || e_phoff + e_phentsize * e_phnum > len) ? (0 - 14) :
   (let z0 = wr64(b, 120, 0) + wr64(b, 128, foff) + wr64(b, 96, e_phoff) + wr64(b, 104, e_phentsize) in
-   let b1 = z0 != 999999999 ? iterate(check_ph_step, e_phnum, b) : b in
+   let b1 = iterate(check_ph_step, e_phnum, b) in
    rd64(b1, 120) != 0 ? rd64(b1, 120) : check_elf64_sh(b1, foff, len));
 
 effect(mmap)
@@ -326,7 +326,7 @@ fn put_sha_empty_exp(b:int) -> int =
   buf_set_byte(b, 4925, 56) +
   buf_set_byte(b, 4926, 53) +
   buf_set_byte(b, 4927, 53) +
-  buf_set_byte(b, 4928, 0)) != 999999999 ? b : b;
+  buf_set_byte(b, 4928, 0));
 
 effect(mmap)
 fn put_sha_abc_exp(b:int) -> int =
@@ -394,7 +394,7 @@ fn put_sha_abc_exp(b:int) -> int =
   buf_set_byte(b, 4925, 53) +
   buf_set_byte(b, 4926, 97) +
   buf_set_byte(b, 4927, 100) +
-  buf_set_byte(b, 4928, 0)) != 999999999 ? b : b;
+  buf_set_byte(b, 4928, 0));
 
 effect(mmap)
 fn put_sha256sums_name(b:int) -> int =
@@ -408,7 +408,7 @@ fn put_sha256sums_name(b:int) -> int =
   buf_set_byte(b, 5007, 85) +
   buf_set_byte(b, 5008, 77) +
   buf_set_byte(b, 5009, 83) +
-  buf_set_byte(b, 5010, 0)) != 999999999 ? b : b;
+  buf_set_byte(b, 5010, 0));
 
 effect(mmap)
 fn put_devnull(b:int) -> int =
@@ -421,7 +421,7 @@ fn put_devnull(b:int) -> int =
   buf_set_byte(b, 3590, 117) +
   buf_set_byte(b, 3591, 108) +
   buf_set_byte(b, 3592, 108) +
-  buf_set_byte(b, 3593, 0)) != 999999999 ? b : b;
+  buf_set_byte(b, 3593, 0));
 
 effect(mmap)
 fn put_arg_selftest(b:int) -> int =
@@ -435,7 +435,7 @@ fn put_arg_selftest(b:int) -> int =
   buf_set_byte(b, 3623, 101) +
   buf_set_byte(b, 3624, 115) +
   buf_set_byte(b, 3625, 116) +
-  buf_set_byte(b, 3626, 0)) != 999999999 ? b : b;
+  buf_set_byte(b, 3626, 0));
 
 effect(mmap)
 fn put_gate_0(b:int) -> int =
@@ -462,7 +462,7 @@ fn put_gate_0(b:int) -> int =
   buf_set_byte(b, 2580, 101) +
   buf_set_byte(b, 2581, 108) +
   buf_set_byte(b, 2582, 102) +
-  buf_set_byte(b, 2583, 0)) != 999999999 ? b : b;
+  buf_set_byte(b, 2583, 0));
 
 effect(mmap)
 fn put_gate_1(b:int) -> int =
@@ -494,7 +494,7 @@ fn put_gate_1(b:int) -> int =
   buf_set_byte(b, 2585, 101) +
   buf_set_byte(b, 2586, 108) +
   buf_set_byte(b, 2587, 102) +
-  buf_set_byte(b, 2588, 0)) != 999999999 ? b : b;
+  buf_set_byte(b, 2588, 0));
 
 effect(mmap)
 fn put_gate_2(b:int) -> int =
@@ -531,7 +531,7 @@ fn put_gate_2(b:int) -> int =
   buf_set_byte(b, 2590, 101) +
   buf_set_byte(b, 2591, 108) +
   buf_set_byte(b, 2592, 102) +
-  buf_set_byte(b, 2593, 0)) != 999999999 ? b : b;
+  buf_set_byte(b, 2593, 0));
 
 effect(mmap)
 fn put_gate_3(b:int) -> int =
@@ -564,7 +564,7 @@ fn put_gate_3(b:int) -> int =
   buf_set_byte(b, 2586, 101) +
   buf_set_byte(b, 2587, 108) +
   buf_set_byte(b, 2588, 102) +
-  buf_set_byte(b, 2589, 0)) != 999999999 ? b : b;
+  buf_set_byte(b, 2589, 0));
 
 effect(mmap)
 fn put_gate_4(b:int) -> int =
@@ -599,7 +599,7 @@ fn put_gate_4(b:int) -> int =
   buf_set_byte(b, 2588, 101) +
   buf_set_byte(b, 2589, 108) +
   buf_set_byte(b, 2590, 102) +
-  buf_set_byte(b, 2591, 0)) != 999999999 ? b : b;
+  buf_set_byte(b, 2591, 0));
 
 effect(mmap)
 fn put_gate_5(b:int) -> int =
@@ -640,7 +640,7 @@ fn put_gate_5(b:int) -> int =
   buf_set_byte(b, 2594, 101) +
   buf_set_byte(b, 2595, 108) +
   buf_set_byte(b, 2596, 102) +
-  buf_set_byte(b, 2597, 0)) != 999999999 ? b : b;
+  buf_set_byte(b, 2597, 0));
 
 effect(mmap)
 fn put_gate_6(b:int) -> int =
@@ -678,7 +678,7 @@ fn put_gate_6(b:int) -> int =
   buf_set_byte(b, 2591, 101) +
   buf_set_byte(b, 2592, 108) +
   buf_set_byte(b, 2593, 102) +
-  buf_set_byte(b, 2594, 0)) != 999999999 ? b : b;
+  buf_set_byte(b, 2594, 0));
 
 effect(mmap)
 fn put_gate_7(b:int) -> int =
@@ -709,7 +709,7 @@ fn put_gate_7(b:int) -> int =
   buf_set_byte(b, 2584, 101) +
   buf_set_byte(b, 2585, 108) +
   buf_set_byte(b, 2586, 102) +
-  buf_set_byte(b, 2587, 0)) != 999999999 ? b : b;
+  buf_set_byte(b, 2587, 0));
 
 effect(mmap)
 fn put_gate_8(b:int) -> int =
@@ -739,7 +739,7 @@ fn put_gate_8(b:int) -> int =
   buf_set_byte(b, 2583, 101) +
   buf_set_byte(b, 2584, 108) +
   buf_set_byte(b, 2585, 102) +
-  buf_set_byte(b, 2586, 0)) != 999999999 ? b : b;
+  buf_set_byte(b, 2586, 0));
 
 effect(mmap)
 fn put_gate_9(b:int) -> int =
@@ -776,7 +776,7 @@ fn put_gate_9(b:int) -> int =
   buf_set_byte(b, 2590, 101) +
   buf_set_byte(b, 2591, 108) +
   buf_set_byte(b, 2592, 102) +
-  buf_set_byte(b, 2593, 0)) != 999999999 ? b : b;
+  buf_set_byte(b, 2593, 0));
 
 
 effect(mmap)
@@ -796,7 +796,7 @@ effect(write)
 fn write_cstr_step(b:int, i:int) -> int =
   let c = buf_byte(b, rd64(b, 16) + i) in
   let z = rd64(b, 8) != 0 ? 0 : (c == 0 ? wr64(b, 8, 1) : sys_write_byte(2, c)) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap, write)
 fn print_err_rel(b:int, kind:int) -> int =
@@ -813,27 +813,27 @@ fn print_err_rel(b:int, kind:int) -> int =
 effect(mmap)
 fn cmp_hex_step(b:int, i:int) -> int =
   let z = buf_byte(b, 1664 + i) != buf_byte(b, 4864 + i) ? wr64(b, 32, 0) : 0 in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn run_selftest(b:int) -> int =
   let b1 = sha256_buf_hex(b, 1792, 0) in
   let b2 = put_sha_empty_exp(b1) in
   let z1 = wr64(b2, 32, 1) in
-  let b3 = z1 != 999999999 ? iterate(cmp_hex_step, 64, b2) : b2 in
+  let b3 = iterate(cmp_hex_step, 64, b2) in
   rd64(b3, 32) != 1 ? 30 :
   (let z2 = buf_set_byte(b3, 1792, 97) + buf_set_byte(b3, 1793, 98) + buf_set_byte(b3, 1794, 99) in
    let b4 = z2 != 999999999 ? sha256_buf_hex(b3, 1792, 3) : b3 in
    let b5 = put_sha_abc_exp(b4) in
    let z3 = wr64(b5, 32, 1) in
-   let b6 = z3 != 999999999 ? iterate(cmp_hex_step, 64, b5) : b5 in
+   let b6 = iterate(cmp_hex_step, 64, b5) in
    rd64(b6, 32) != 1 ? 30 : 0);
 
 effect(mmap)
 fn copy_base_step(b:int, i:int) -> int =
   let c = cli_argv_byte(2, i) in
   let z = rd64(b, 8) != 0 ? 0 : (c == 0 ? wr64(b, 8, 1) : (buf_set_byte(b, 2048 + i, c) + wr64(b, 56, i + 1))) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn copy_rel_to_path_step(b:int, i:int) -> int =
@@ -842,57 +842,57 @@ fn copy_rel_to_path_step(b:int, i:int) -> int =
   let z = rd64(b, 8) != 0 ? 0 :
     (c == 0 ? wr64(b, 8, 1) :
      (buf_set_byte(b, 3072 + base_l + 1 + i, c) + wr64(b, 48, base_l + 2 + i))) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn copy_base_to_path_step(b:int, i:int) -> int =
   let z = buf_set_byte(b, 3072 + i, buf_byte(b, 2048 + i)) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn join_path(b:int) -> int =
   let bl = rd64(b, 56) in
   let b1 = iterate(copy_base_to_path_step, bl, b) in
   let z0 = buf_set_byte(b1, 3072 + bl, 47) + wr64(b1, 48, bl + 1) + wr64(b1, 8, 0) in
-  let b2 = z0 != 999999999 ? iterate(copy_rel_to_path_step, 128, b1) : b1 in
+  let b2 = iterate(copy_rel_to_path_step, 128, b1) in
   let plen = rd64(b2, 48) in
   let z1 = buf_set_byte(b2, 3072 + plen, 0) in
-  z1 != 999999999 ? b2 : b2;
+  b2;
 
 effect(mmap)
 fn find_last_slash_step(b:int, i:int) -> int =
   let z = buf_byte(b, 3072 + i) == 47 ? wr64(b, 88, i) : 0 in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn copy_dir_to_mpath(b:int, i:int) -> int =
   let z = buf_set_byte(b, 4096 + i, buf_byte(b, 3072 + i)) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn copy_sumname_to_mpath(b:int, i:int) -> int =
   let ls = rd64(b, 88) in
   let z = buf_set_byte(b, 4096 + ls + 1 + i, buf_byte(b, 5000 + i)) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn copy_basename_step(b:int, i:int) -> int =
   let ls = rd64(b, 88) in
   let z = buf_set_byte(b, 4608 + i, buf_byte(b, 3072 + ls + 1 + i)) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn build_manifest_and_base(b:int) -> int =
   let b0 = put_sha256sums_name(b) in
   let plen = rd64(b0, 48) in
   let z0 = wr64(b0, 88, 0) in
-  let b1 = z0 != 999999999 ? iterate(find_last_slash_step, plen, b0) : b0 in
+  let b1 = iterate(find_last_slash_step, plen, b0) in
   let ls = rd64(b1, 88) in
   let b2 = iterate(copy_dir_to_mpath, ls + 1, b1) in
   let b3 = iterate(copy_sumname_to_mpath, 11, b2) in
   let blen = plen - ls - 1 in
   let b4 = iterate(copy_basename_step, blen + 1, b3) in
-  wr64(b4, 64, blen) != 999999999 ? b4 : b4;
+  wr64(b4, 64, blen);
 
 effect(mmap, read)
 fn read_elf_step(b:int, _k:int) -> int =
@@ -904,7 +904,7 @@ fn read_elf_step(b:int, _k:int) -> int =
       (let r = sys_read(fd, b + 1792, 1) in r > 0 ? wr64(b, 8, 2) : wr64(b, 8, 1)) :
       (let n = sys_read(fd, b + 65536 + tot, 65536 - tot) in
        n < 0 ? wr64(b, 8, 2) : (n == 0 ? wr64(b, 8, 1) : wr64(b, 0, tot + n)))) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap, read)
 fn read_man_step(b:int, _k:int) -> int =
@@ -915,19 +915,19 @@ fn read_man_step(b:int, _k:int) -> int =
     (tot >= 16384 ? wr64(b, 8, 2) :
      (let n = sys_read(fd, b + 8192 + tot, 16384 - tot) in
       n < 0 ? wr64(b, 8, 2) : (n == 0 ? wr64(b, 8, 1) : wr64(b, 80, tot + n)))) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn match_hex_at(b:int, i:int) -> int =
   let off = rd64(b, 40) in
   let z = buf_byte(b, 8192 + off + i) != buf_byte(b, 1664 + i) ? wr64(b, 32, 0) : 0 in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn match_name_at(b:int, i:int) -> int =
   let off = rd64(b, 40) + 66 in
   let z = buf_byte(b, 8192 + off + i) != buf_byte(b, 4608 + i) ? wr64(b, 32, 0) : 0 in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn check_manifest_line(b:int, pos:int) -> int =
@@ -939,10 +939,10 @@ fn check_manifest_line(b:int, pos:int) -> int =
    let eol = buf_byte(b, 8192 + pos + 66 + nlen) in
    (sp1 != 32 || (sp2 != 32 && sp2 != 42) || (eol != 10 && eol != 13)) ? 0 :
    (let z0 = wr64(b, 40, pos) + wr64(b, 32, 1) in
-    let b1 = z0 != 999999999 ? iterate(match_name_at, nlen, b) : b in
+    let b1 = iterate(match_name_at, nlen, b) in
     rd64(b1, 32) != 1 ? 0 :
     (let z1 = wr64(b1, 32, 1) in
-     let b2 = z1 != 999999999 ? iterate(match_hex_at, 64, b1) : b1 in
+     let b2 = iterate(match_hex_at, 64, b1) in
      rd64(b2, 32) == 1 ? 1 : 0)));
 
 effect(mmap)
@@ -952,7 +952,7 @@ fn scan_manifest_step(b:int, i:int) -> int =
   let z = (found != 0 || i >= mlen) ? 0 :
     (let is_sol = (i == 0 || buf_byte(b, 8192 + i - 1) == 10) ? 1 : 0 in
      is_sol == 1 ? (check_manifest_line(b, i) == 1 ? wr64(b, 16, 1) : 0) : 0) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap, openat, read, close)
 fn verify_manifest(b:int) -> int =
@@ -960,13 +960,13 @@ fn verify_manifest(b:int) -> int =
   let fd = sys_openat(0 - 100, b1 + 4096, 131072, 0) in
   fd < 0 ? (0 - 1) :
   (let z0 = wr64(b1, 80, 0) + wr64(b1, 8, 0) + wr64(b1, 136, fd) in
-   let b2 = z0 != 999999999 ? iterate(read_man_step, 128, b1) : b1 in
+   let b2 = iterate(read_man_step, 128, b1) in
    let cl = sys_close(fd) in
    let st = cl >= (0 - 1000000) ? rd64(b2, 8) : 2 in
    let mlen = rd64(b2, 80) in
    st != 1 ? (0 - 1) :
    (let z1 = wr64(b2, 16, 0) in
-    let b3 = z1 != 999999999 ? iterate(scan_manifest_step, mlen, b2) : b2 in
+    let b3 = iterate(scan_manifest_step, mlen, b2) in
     rd64(b3, 16) == 1 ? 0 : (0 - 2)));
 
 effect(mmap, openat, close, fork, execve, wait4, exit_group)
@@ -998,7 +998,7 @@ fn verify_one_gate(b:int, idx:int) -> int =
   let fd = sys_openat(0 - 100, b2 + 3072, 131072, 0) in
   fd < 0 ? print_err_rel(b2, 201) :
   (let z0 = wr64(b2, 0, 0) + wr64(b2, 8, 0) + wr64(b2, 136, fd) in
-   let b3 = z0 != 999999999 ? iterate(read_elf_step, 128, b2) : b2 in
+   let b3 = iterate(read_elf_step, 128, b2) in
    let cl = sys_close(fd) in
    let st = cl >= (0 - 1000000) ? rd64(b3, 8) : 2 in
    let tot = rd64(b3, 0) in
@@ -1011,7 +1011,7 @@ fn verify_one_gate(b:int, idx:int) -> int =
 effect(mmap, openat, read, close, fork, execve, wait4, exit_group, write)
 fn verify_all(b:int) -> int =
   let z0 = wr64(b, 56, 0) + wr64(b, 8, 0) in
-  let b1 = z0 != 999999999 ? iterate(copy_base_step, 300, b) : b in
+  let b1 = iterate(copy_base_step, 300, b) in
   let r0 = verify_one_gate(b1, 0) in r0 != 0 ? r0 :
   let r1 = verify_one_gate(b1, 1) in r1 != 0 ? r1 :
   let r2 = verify_one_gate(b1, 2) in r2 != 0 ? r2 :
