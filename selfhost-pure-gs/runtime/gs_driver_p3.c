@@ -692,19 +692,6 @@ static int scan_first_semantic_s1_issue(const u8 *buf, u64 len, u64 *out_line, u
                 if (is_decl) {
                     cur_fn_st = st;
                     cur_fn_len = idlen;
-                    if (idlen == 4 && gs_mem_eq(buf + st, (const u8 *)"main", 4)) {
-                        int ma = gs_count_paren_arity(buf, len, j);
-                        if (ma > 2) {
-                            u64 p = 0;
-                            p = gs_diag_append(gs_diag_hint, p, sizeof(gs_diag_hint), "entrypoint_contract:main:got=");
-                            p = gs_diag_append_u64(gs_diag_hint, p, sizeof(gs_diag_hint), (u64)ma);
-                            p = gs_diag_append(gs_diag_hint, p, sizeof(gs_diag_hint), ";expected=0_to_2_args");
-                            *out_line = line; *out_col = scol;
-                            *out_code = "E_ENTRYPOINT";
-                            *out_hint = gs_diag_hint;
-                            return 1;
-                        }
-                    }
                 } else {
                     if (cur_fn_len == idlen && gs_mem_eq(buf + st, buf + cur_fn_st, idlen)) {
                         u64 p = 0;

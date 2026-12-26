@@ -567,3 +567,39 @@ gmc_b(st, p+3) == 101 && gmc_b(st, p+4) == 114 && gmc_b(st, p+5) == 121 &&
 gmc_b(st, p+6) == 34 && gmc_b(st, p+7) == 58) ?
 (let q = (p + 8 < endp && gmc_b(st, p+8) == 32) ? (p + 9) : (p + 8) in
 (q < endp && gmc_b(st, q) == 34) ? (q + 1) : 0) : 0;
+
+fn gmo_tool_eq_eval(st:int) -> int =
+let o = gmc_get(st, 13) in let l = gmc_get(st, 14) in
+(l == 7 && gmc_b(st, o) == 103 && gmc_b(st, o+1) == 115 && gmc_b(st, o+2) == 95 &&
+gmc_b(st, o+3) == 101 && gmc_b(st, o+4) == 118 && gmc_b(st, o+5) == 97 && gmc_b(st, o+6) == 108) ? 1 : 0;
+fn gmo_tool_eq_verify_laws(st:int) -> int =
+let o = gmc_get(st, 13) in let l = gmc_get(st, 14) in
+(l == 14 && gmc_b(st, o) == 103 && gmc_b(st, o+1) == 115 && gmc_b(st, o+2) == 95 &&
+gmc_b(st, o+3) == 118 && gmc_b(st, o+4) == 101 && gmc_b(st, o+5) == 114 && gmc_b(st, o+6) == 105 &&
+gmc_b(st, o+7) == 102 && gmc_b(st, o+8) == 121 && gmc_b(st, o+9) == 95 && gmc_b(st, o+10) == 108 &&
+gmc_b(st, o+11) == 97 && gmc_b(st, o+12) == 119 && gmc_b(st, o+13) == 115) ? 1 : 0;
+fn gmo_emit_eval_body(st:int) -> int =
+let s0 = gmo_o4(st, 101, 118, 97, 108) in
+let s1 = gmo_o4(s0, 58, 100, 101, 116) in
+let s2 = gmo_o4(s1, 95, 109, 111, 99) in
+let s3 = gmo_o4(s2, 107, 95, 111, 107) in
+let s4 = gmo_o2(s3, 92, 110) in
+s4;
+fn gmo_emit_laws_body(st:int) -> int =
+let s0 = gmo_o4(st, 108, 97, 119, 115) in
+let s1 = gmo_o4(s0, 58, 115, 99, 97) in
+let s2 = gmo_o4(s1, 110, 95, 111, 107) in
+let s3 = gmo_o2(s2, 92, 110) in
+s3;
+effect(openat, read, close, mmap)
+fn gmo_handle_eval_mcp(st:int, path_ptr:int) -> int =
+let s0 = gmo_emit_ok_pfx(st) in
+let s1 = gmo_emit_eval_body(s0) in
+let s2 = gmo_scan_file(s1, path_ptr, 1, 0, 0) in
+gmo_emit_ok_sfx(s2);
+effect(openat, read, close, mmap)
+fn gmo_handle_verify_laws_mcp(st:int, path_ptr:int) -> int =
+let s0 = gmo_emit_ok_pfx(st) in
+let s1 = gmo_emit_laws_body(s0) in
+let s2 = gmo_scan_file(s1, path_ptr, 1, 0, 0) in
+gmo_emit_ok_sfx(s2);

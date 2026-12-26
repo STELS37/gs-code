@@ -536,6 +536,8 @@ gmc_tool_eq_cas_get(st) == 1 ? (has_obj == 0 ? gmc_emit_err_params(st) : gmc_emi
 gmo_tool_eq_spec(st) == 1 ? gmo_handle_spec_mcp(st) :
 gmo_tool_eq_context(st) == 1 ? (let s1 = has_path == 1 ? st : gmc_put_io_contract_path(st, 140160) in let p_arg = has_path == 1 ? (s1 + 145120) : (s1 + 140160) in gmo_handle_context_mcp(s1, p_arg)) :
 gmo_tool_eq_hole(st) == 1 ? (has_query == 0 ? gmc_emit_err_params(st) : (let s1 = has_path == 1 ? st : gmc_put_io_contract_path(st, 140160) in let p_arg = has_path == 1 ? (s1 + 145120) : (s1 + 140160) in gmo_handle_hole_mcp(s1, p_arg))) :
+gmo_tool_eq_eval(st) == 1 ? (let s1 = has_path == 1 ? st : gmc_put_io_contract_path(st, 140160) in let p_arg = has_path == 1 ? (s1 + 145120) : (s1 + 140160) in gmo_handle_eval_mcp(s1, p_arg)) :
+gmo_tool_eq_verify_laws(st) == 1 ? (let s1 = has_path == 1 ? st : gmc_put_io_contract_path(st, 140160) in let p_arg = has_path == 1 ? (s1 + 145120) : (s1 + 140160) in gmo_handle_verify_laws_mcp(s1, p_arg)) :
 gmc_emit_err_params(st);
 effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, mmap)
 fn gmc_handle_line(st:int, loff:int, llen:int) -> int =
