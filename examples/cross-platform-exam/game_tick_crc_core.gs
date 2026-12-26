@@ -1,0 +1,43 @@
+// Platform-independent deterministic game step core (pure scalar, zero I/O).
+// Compiles identically via scripts/gs-multi-target-router.py onto:
+//   - x86_64-linux-elf64  (native exec via gs-selfhost-compile.sh)
+//   - wasm32-mvp          (Node.js WebAssembly via gs-target-emit.py)
+//   - aarch64-linux-elf64 (qemu-aarch64 via gs-target-emit.py)
+//
+// Models: (state_hash, input_dir, dt_ms, tick) -> new_state_hash
+// using a bounded 32-bit FNV-1a mixer + position/score/collision projection.
+
+fn u32(x: int) -> int = x & 4294967295;
+
+fn fnv1a_byte(h: int, b: int) -> int =
+  u32((u32(h) ^ (b & 255)) * 16777619);
+
+fn fnv1a_u32(h: int, v: int) -> int =
+  fnv1a_byte(
+    fnv1a_byte(
+      fnv1a_byte(
+        fnv1a_byte(h, v & 255),
+        (v >> 8) & 255
+      ),
+      (v >> 16) & 255
+    ),
+    (v >> 24) & 255
+  );
+
+fn step_coord(pos: int, delta: int) -> int =
+  (pos + 1000 + (delta % 1000)) % 1000;
+
+fn game_tick_step(state_hash: int, input_dir: int, dt_ms: int) -> int =
+  fnv1a_u32(
+    fnv1a_u32(
+      fnv1a_u32(
+        fnv1a_u32(
+          state_hash,
+          step_coord(state_hash % 1000, ((input_dir & 3) - 1) * (dt_ms & 63))
+        ),
+        step_coord((state_hash >> 10) % 1000, (((input_dir >> 2) & 3) - 1) * (dt_ms & 63))
+      ),
+      (state_hash >> 20) & 4095
+    ),
+    dt_ms & 255
+  );
