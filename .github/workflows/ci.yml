@@ -4129,6 +4129,21 @@ jobs:
       - name: Verify systemd-networkd-tap-hdr-pure-gs pure-GS gate
         run: (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/systemd-networkd-tap-hdr-pure-gs/systemd_networkd_tap_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx '26d3acf94a1035dc1468ed1630a71507a7aadc89fa3a91d34dd293057c4b9d83'
 
+      - name: Verify ethers-etc-linux-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/ethers-etc-linux-hdr-pure-gs/ethers_etc_linux_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "24d3fbeeafa0c7aa64b67515164c81b41311b76cc02f7753aecdf8076487dcc9" ]
+      - name: Verify mocharc-json-cfg-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/mocharc-json-cfg-hdr-pure-gs/mocharc_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "40702553cee990e23fedf0eaf3abb88738bca4a51158cff408c012852fb571d4" ]
+      - name: Verify nsd-conf-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/nsd-conf-hdr-pure-gs/nsd_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "4bde448314ffc8fd2d41cf78f3e7ed0af00ce24d13595bf93d7397591518185e" ]
+      - name: Verify systemd-networkd-bareudp-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-bareudp-hdr-pure-gs/systemd_networkd_bareudp_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "cb0cb74373676920c72a44d62139c98e2c1f4ae535820a0903065d44971fcd42" ]
+      - name: Verify systemd-networkd-batman-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-batman-hdr-pure-gs/systemd_networkd_batman_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "5ac5b5f011ea5c6422f050fc4f35e84752a7580a33791eae636eb101b15c170f" ]
+      - name: Verify thanos-yaml-cfg-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/thanos-yaml-cfg-hdr-pure-gs/thanos_yaml_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "8bc4030b8fd333457ef534043140fecddd8c933bcc0a29578bfbdec0693d1d72" ]
+      - name: Verify waypoint-hcl-cfg-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/waypoint-hcl-cfg-hdr-pure-gs/waypoint_hcl_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "1e53fbd8ec206059819b2d9916e9d18df691cc994adef10cd19303b2beea94ae" ]
+
   docs:
     name: Zero-Node Pure-GS Docs Sync
     needs: verify
