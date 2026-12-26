@@ -89,18 +89,6 @@ effect(mmap) fn ctr_set(b:int, f:int, val:int) -> int =
 effect(mmap) fn ctr_inc(b:int, f:int, d:int) -> int =
   wr_u64(b, 73728 + f, rd_u64(b, 73728 + f) + d);
 
-effect(mmap) fn shard_commit(b:int, sym_key:int, expected_ver:int, new_val:int) -> int =
-  let sh = mix64(sym_key) & 63 in
-  let voff = sh * 8 in
-  let hoff = 512 + sh * 8 in
-  let cur_ver = rd_u64(b, voff) in
-  cur_ver != expected_ver ? 0 :
-  let cur_h = rd_u64(b, hoff) in
-  let nh = mix64(cur_h ^ sym_key ^ new_val ^ (cur_ver + 1)) in
-  let b1 = wr_u64(b, voff, cur_ver + 1) in
-  let b2 = wr_u64(b1, hoff, nh) in
-  let b3 = wr_u64(b2, 1024 + sh * 8, 1) in
-  b3 >= 0 ? 1 : 0;
 
 effect(mmap) fn sym_probe_step(acc:int, i:int, b:int, key:int, val:int) -> int =
   acc >= 0 ? acc :

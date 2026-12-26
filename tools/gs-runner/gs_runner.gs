@@ -133,38 +133,11 @@ fn has_shell_meta(p:int, max_len:int) -> int =
   iterate(scan_meta_step, max_len, 0, p);
 
 // Output helpers
-fn ob_put(st:int, c:int) -> int =
-  let p = sget(st, 0) in
-  let u = wr_b(st + 1024, p, c) in
-  sset(st + (u & 0), 0, p + 1);
 
-fn rev_digit_step(acc:int, i:int, st:int) -> int =
-  acc < 0 ? acc :
-  let cnt = sget(st, 9) in
-  let u0 = wr_b(st + 1536, cnt, 48 + (acc % 10)) in
-  let u1 = sset(st + (u0 & 0), 9, cnt + 1) in
-  let next = acc / 10 in
-  next == 0 ? ((0 - 1) + (u1 & 0)) : (next + (u1 & 0));
 
-fn emit_rev_step(acc:int, i:int, st:int) -> int =
-  let cnt = sget(st, 9) in
-  let ch = ub(st + 1536, cnt - 1 - i) in
-  let u = ob_put(st, ch) in acc + (u & 0);
 
-fn ob_put_int(st:int, v:int) -> int =
-  let s0 = v < 0 ? ob_put(st, 45) : st in
-  let av = v < 0 ? (0 - v) : v in
-  let s1 = sset(s0, 9, 0) in
-  let r0 = iterate(rev_digit_step, 22, av, s1) in
-  let cnt = sget(s1 + (r0 & 0), 9) in
-  let r1 = iterate(emit_rev_step, cnt, 0, s1) in
-  s1 + (r1 & 0);
 
 effect(write, mmap)
-fn ob_flush(st:int) -> int =
-  let n = sget(st, 0) in
-  let w = sys_write(1, st + 1024, n) in
-  sset(st + (w & 0), 0, 0);
 
 // V16: Fail-closed parsed-index cache (header 40B: magic "GSIDX002", n, cat_fnv, key_fnv, count; then count*8B offsets)
 // V28: Native --run-tsv <ci/direct-exec.tsv> [default|net-test|all]
@@ -489,8 +462,6 @@ fn verify_arg_step(acc:int, idx:int, st:int) -> int =
   let bin = cli_argv_ptr(idx + 2) in
   let u = verify_bin_2run(st, bin) in acc + (u & 0);
 
-fn st_check(st:int, cond:int) -> int =
-  cond == 1 ? sset(st, 7, sget(st, 7) + 1) : sset(st, 8, sget(st, 8) + 1);
 
 effect(write)
 effect(fs_ro, fs_rw, proc, mmap)
@@ -540,8 +511,6 @@ fn run_selftest(st:int) -> int =
   let fl = ob_flush(o4) in
   (fail == 0 ? 0 : 1) + (fl & 0);
 
-fn is_selftest_arg(p:int) -> int =
-  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 115 && ub(p, 3) == 101) ? 1 : 0;
 
 fn is_direct_exec_arg(p:int) -> int =
   (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 100 && ub(p, 3) == 105 && ub(p, 4) == 114) ? 1 : 0;

@@ -8,7 +8,6 @@ import "std/slice.gs"
 //   scripts/gs autofix [--json] [--check] [--repair] [--deterministic] [--max-passes N] [--build] [--selftest] [--classify] <file.gs|->
 
 // ---- Basic C-string and buffer helpers ----
-fn cstrlen_step(i:int, k:int, p:int) -> int = c_b(p, i) == 0 ? i : i + 1;
 fn cstrlen(p:int) -> int = p == 0 ? 0 : iterate(cstrlen_step, 4096, 0, p);
 
 fn cstreq_step(st:int, k:int, a:int, b:int) -> int =
@@ -21,8 +20,6 @@ fn cstreq(a:int, b:int) -> int =
 
 fn cpy_step(i:int, k:int, dst:int, src:int, n:int) -> int =
   i >= n ? i : (let u = wb(dst, i, c_b(src, i)) in i + 1 + (u & 0));
-fn cpy(dst:int, src:int, n:int) -> int =
-  n <= 0 ? 0 : iterate(cpy_step, n, 0, dst, src, n);
 
 fn ccat_step(i:int, k:int, dst:int, off:int, src:int) -> int =
   i < 0 ? i :
@@ -68,30 +65,13 @@ fn fmt_i64(dst:int, off:int, v:int, tmp:int) -> int =
 
 // ---- I/O helpers ----
 effect(fs_rw)
-fn wr_all_step(off:int, k:int, fd:int, buf:int, n:int) -> int =
-  off >= n ? off :
-  let r = sys_write(fd, buf + off, n - off) in
-  r <= 0 ? n : off + r;
-fn wr_all(fd:int, buf:int, n:int) -> int =
-  n <= 0 ? 0 : iterate(wr_all_step, 4096, 0, fd, buf, n);
 
-fn rd_all_step(off:int, k:int, fd:int, buf:int, cap:int) -> int =
-  off >= cap ? off :
-  let r = sys_read(fd, buf + off, cap - off) in
-  r <= 0 ? off : off + r;
 fn rd_all(fd:int, buf:int, cap:int) -> int =
   cap <= 0 ? 0 : iterate(rd_all_step, 65536, 0, fd, buf, cap);
 
-effect(mmap, fs_rw) fn emit_c(fd:int, p:int) -> int = wr_all(fd, p, cstrlen(p));
 fn emit_i64(fd:int, v:int, sc:int) -> int =
   let n = fmt_i64(sc, 0, v, sc + 64) in wr_all(fd, sc, n);
 
-fn read_file(path:int, buf:int, cap:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
-  fd < 0 ? (0 - 1) :
-  let n = rd_all(fd, buf, cap) in
-  let c = sys_close(fd + (n & 0)) in
-  n + (c & 0);
 
 fn files_equal(p1:int, p2:int, b1:int, b2:int, cap:int) -> int =
   let n1 = read_file(p1, b1, cap) in

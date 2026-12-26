@@ -116,10 +116,6 @@ fn getdents_loop_step(acc:int, i:int, st:int) -> int =
   acc + (lp & 0);
 
 // Output helpers
-fn ob_put(st:int, c:int) -> int =
-  let p = sget(st, 0) in
-  let u = wr_b(st + 1024, p, c) in
-  sset(st + (u & 0), 0, p + 1);
 
 fn rev_digit_step(acc:int, i:int, st:int) -> int =
   acc < 0 ? acc :
@@ -144,10 +140,6 @@ fn ob_put_int(st:int, v:int) -> int =
   s1 + (r1 & 0);
 
 effect(write, mmap)
-fn ob_flush(st:int) -> int =
-  let n = sget(st, 0) in
-  let w = sys_write(1, st + 1024, n) in
-  sset(st + (w & 0), 0, 0);
 
 // Selftest
 fn buf_put4(buf:int, off:int, a:int, b:int, c:int, d:int) -> int =

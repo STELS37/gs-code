@@ -18,13 +18,10 @@ fn ct_pure_syscall(nr:int, arg_flags:int) -> int =
   nr == 12 ? 1 : nr == 60 ? 1 : nr == 231 ? 1 : 0;
 
 // ---- Total iterate-based byte helpers ----
-fn cstrlen_step(i:int, k:int, p:int) -> int = c_b(p, i) == 0 ? i : i + 1;
 fn cstrlen(p:int) -> int = iterate(cstrlen_step, 4096, 0, p);
 
 fn cpy_step(i:int, k:int, dst:int, src:int, n:int) -> int =
   i >= n ? i : (let w = wb(dst, i, c_b(src, i)) in (i + 1) + (w & 0));
-fn cpy(dst:int, src:int, n:int) -> int =
-  n <= 0 ? 0 : iterate(cpy_step, n, 0, dst, src, n);
 
 fn cat_c(dst:int, off:int, src:int) -> int =
   let n = cstrlen(src) in
@@ -119,28 +116,11 @@ fn fmt_u64(dst:int, off:int, v:int, tmp:int) -> int =
 
 // ---- Low-level I/O ----
 effect(fs_rw)
-fn wr_all_step(off:int, k:int, fd:int, buf:int, n:int) -> int =
-  off >= n ? off :
-  let r = sys_write(fd, buf + off, n - off) in
-  r <= 0 ? n : off + r;
-fn wr_all(fd:int, buf:int, n:int) -> int =
-  n <= 0 ? 0 : iterate(wr_all_step, 4096, 0, fd, buf, n);
 
-fn rd_all_step(off:int, k:int, fd:int, buf:int, cap:int) -> int =
-  off >= cap ? off :
-  let r = sys_read(fd, buf + off, cap - off) in
-  r <= 0 ? off : off + r;
 fn rd_all(fd:int, buf:int, cap:int) -> int =
   cap <= 0 ? 0 : iterate(rd_all_step, 4096, 0, fd, buf, cap);
 
-effect(mmap, fs_rw) fn emit_c(fd:int, p:int) -> int = wr_all(fd, p, cstrlen(p));
 
-fn read_file(path:int, buf:int, cap:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
-  fd < 0 ? (0 - 1) :
-  let n = rd_all(fd, buf, cap) in
-  let c = sys_close(fd + (n & 0)) in
-  n + (c & 0);
 
 // ---- Run gs_sha256.elf on a file path under empty env ----
 effect(proc, fs_ro, fs_rw, mmap)

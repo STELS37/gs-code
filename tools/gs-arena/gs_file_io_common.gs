@@ -16,3 +16,30 @@ fn file_exists(path:int) -> int =
   fd < 0 ? 0 : (let c = sys_close(fd) in 1 + (c & 0));
 fn emit_u64(fd:int, v:int, sc:int) -> int =
   let n = fmt_u64(sc, 0, v, sc + 64) in wr_all(fd, sc, n);
+
+fn cstrlen_step(i:int, k:int, p:int) -> int = c_b(p, i) == 0 ? i : i + 1;
+
+fn cpy(dst:int, src:int, n:int) -> int =
+  n <= 0 ? 0 : iterate(cpy_step, n, 0, dst, src, n);
+
+fn rd_all_step(off:int, k:int, fd:int, buf:int, cap:int) -> int =
+  off >= cap ? off :
+  let r = sys_read(fd, buf + off, cap - off) in
+  r <= 0 ? off : off + r;
+
+fn wr_all_step(off:int, k:int, fd:int, buf:int, n:int) -> int =
+  off >= n ? off :
+  let r = sys_write(fd, buf + off, n - off) in
+  r <= 0 ? n : off + r;
+
+fn wr_all(fd:int, buf:int, n:int) -> int =
+  n <= 0 ? 0 : iterate(wr_all_step, 4096, 0, fd, buf, n);
+
+fn read_file(path:int, buf:int, cap:int) -> int =
+  let fd = sys_openat(0 - 100, path, 0, 0) in
+  fd < 0 ? (0 - 1) :
+  let n = rd_all(fd, buf, cap) in
+  let c = sys_close(fd + (n & 0)) in
+  n + (c & 0);
+
+effect(mmap, fs_rw) fn emit_c(fd:int, p:int) -> int = wr_all(fd, p, cstrlen(p));
