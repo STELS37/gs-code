@@ -1,84 +1,50 @@
 #!/bin/sh
-# Unified pure-POSIX CLI entrypoint for GS Code zero-libc platform
-# (0 Node, 0 Python, 0 awk, 0 perl, 0 ruby, 0 libc)
+# Unified pure-POSIX CLI entrypoint for GS Code zero-libc platform (0 Node, 0 Python, 0 awk, 0 perl, 0 ruby, 0 libc)
 set -eu
-case "$0" in */*) _sd=${0%/*};; *) _sd=.;; esac
+_sd=$(dirname -- "$0")
 SCRIPTS_DIR=$(CDPATH= cd -- "$_sd" && pwd); ROOT=$(CDPATH= cd -- "$SCRIPTS_DIR/.." && pwd)
-_exec_gs_elf() { _ge_bin="${GS_BIN:-/usr/local/libexec/gs/gs.elf}"; [ -x "$_ge_bin" ] || _ge_bin="$ROOT/.gs-cache/cas/gs.elf"; [ -x "$_ge_bin" ] || { echo "ERR: gs.elf not found" >&2; exit 127; }; _ge_cmd="$1"; shift; exec env -i PATH="" "$_ge_bin" "$_ge_cmd" --root "$ROOT" "$@"; }
+_gs_bin() { _b="${GS_BIN:-/usr/local/libexec/gs/gs.elf}"; [ -x "$_b" ] || _b="$ROOT/.gs-cache/cas/gs.elf"; [ -x "$_b" ] || { echo "ERR: gs.elf not found" >&2; exit 127; }; printf '%s' "$_b"; }
+_ga_bin() { _b="${GS_AUX_BIN:-/usr/local/libexec/gs/gs_aux.elf}"; [ -x "$_b" ] || _b="$ROOT/.gs-cache/cas/gs_aux.elf"; [ -x "$_b" ] || { echo "ERR: gs_aux.elf not found" >&2; exit 127; }; printf '%s' "$_b"; }
+_exec_gs_elf() { _gb=$(_gs_bin); _c="$1"; shift; exec env -i PATH="" "$_gb" "$_c" --root "$ROOT" "$@"; }
+_exec_gs_aux() { _ab=$(_ga_bin); _c="$1"; shift; exec env -i PATH="" "$_ab" "$_c" --root "$ROOT" "$@"; }
+_opt_guard() { _ab=$(_ga_bin); _nm="$1"; shift; env -i PATH="" "$_ab" opt-guard --root "$ROOT" "$_nm" "$@"; }
 if [ "$#" -lt 1 ]; then _exec_gs_elf help; fi
 CMD="$1"; shift
-_exec_gs_aux() { _ga_bin="${GS_AUX_BIN:-/usr/local/libexec/gs/gs_aux.elf}"; [ -x "$_ga_bin" ] || _ga_bin="$ROOT/.gs-cache/cas/gs_aux.elf"; [ -x "$_ga_bin" ] || { echo "ERR: gs_aux.elf not found" >&2; exit 127; }; _ga_cmd="$1"; shift; exec env -i PATH="" "$_ga_bin" "$_ga_cmd" --root "$ROOT" "$@"; }
-exec_target() {
-  _t="$1"; shift
-  if [ ! -x "$_t" ]; then echo "GS_UNIFIED_CLI=FAIL (missing or non-executable: $_t)" >&2; exit 1; fi
-  exec "$_t" "$@"
-}
-read_le64_dec() {
-  _od_out="$(od -An -v -t u1 | tr -s ' \n' ' ')"; _val=0; _shift=0
-  for _b in $_od_out; do
-    _val=$((_val | (_b << _shift))); _shift=$((_shift + 8))
-  done
-  [ "$_shift" -eq 64 ] || return 1; printf '%s' "$_val"
-}
-run_le64_elf() {
-  _bin="$1"; shift
-  for _arg in "$@"; do
-    _v="$_arg"; _i=0
-    while [ "$_i" -lt 8 ]; do
-      _b=$((_v & 255)); printf "\\$(printf '%03o' "$_b")"; _v=$((_v >> 8)); _i=$((_i + 1))
-    done
-  done | env -i PATH="" "$_bin" 2>/dev/null | read_le64_dec
-}
+exec_target() { _t="$1"; shift; [ -x "$_t" ] || { echo "GS_UNIFIED_CLI=FAIL (missing or non-executable: $_t)" >&2; exit 1; }; exec "$_t" "$@"; }
+read_le64_dec() { _od_out="$(od -An -v -t u1 | tr -s ' \n' ' ')"; _val=0; _sh=0; for _b in $_od_out; do _val=$((_val | (_b << _sh))); _sh=$((_sh + 8)); done; [ "$_sh" -eq 64 ] || return 1; printf '%s' "$_val"; }
+run_le64_elf() { _bin="$1"; shift; for _arg in "$@"; do _v="$_arg"; _i=0; while [ "$_i" -lt 8 ]; do _b=$((_v & 255)); printf "\\$(printf '%03o' "$_b")"; _v=$((_v >> 8)); _i=$((_i + 1)); done; done | env -i PATH="" "$_bin" 2>/dev/null | read_le64_dec; }
 gs_write_cas_sha256() {
-  _w_bin="$1"; _w_dir=$(dirname "$_w_bin"); chmod 755 "$_w_dir" 2>/dev/null || true
-  if [ -x "$ROOT/bootstrap/gs-seed.x86_64.elf" ]; then _w_sha=$(env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --sha256 "$_w_bin" 2>/dev/null | awk '{print $1}' | tr -d '[:space:]'); else _w_sha=$(sha256sum "$_w_bin" | awk '{print $1}'); fi
-  _w_len=$(printf '%s' "$_w_sha" | wc -c | tr -d '[:space:]')
-  case "$_w_sha" in
-    *[!0-9a-fA-F]*|"") _w_len=0 ;;
-  esac
-  if [ "$_w_len" -eq 64 ]; then printf '%s\n' "$_w_sha" > "$_w_bin.sha256"; chmod 644 "$_w_bin.sha256" 2>/dev/null || true; fi
+  _wb="$1"; chmod 755 "$(dirname "$_wb")" 2>/dev/null || true
+  if [ -x "$ROOT/bootstrap/gs-seed.x86_64.elf" ]; then _ws=$(env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --sha256 "$_wb" 2>/dev/null | awk '{print $1}' | tr -d '[:space:]'); else _ws=$(sha256sum "$_wb" | awk '{print $1}'); fi
+  _wl=$(printf '%s' "$_ws" | wc -c | tr -d '[:space:]'); case "$_ws" in *[!0-9a-fA-F]*|"") _wl=0;; esac
+  [ "$_wl" -eq 64 ] && { printf '%s\n' "$_ws" > "$_wb.sha256"; chmod 644 "$_wb.sha256" 2>/dev/null || true; } || true
 }
 exec_gs_sandboxed_cas() {
-  _sc_bin="$1"; shift
-  if [ "${GS_SANDBOX:-1}" = "0" ]; then exec env -i PATH="" "$_sc_bin" "$@"; fi
-  if [ ! -f "$_sc_bin.sha256" ]; then echo "GS_RUN_SANDBOXED=FAIL missing_sha256_sidecar=$_sc_bin.sha256" >&2; exit 52; fi
-  _sc_sha=$(tr -d '[:space:]' < "$_sc_bin.sha256"); _sc_len=$(printf '%s' "$_sc_sha" | wc -c | tr -d '[:space:]')
-  case "$_sc_sha" in
-    *[!0-9a-fA-F]*|"") _sc_len=0 ;;
-  esac
-  if [ "$_sc_len" -ne 64 ]; then echo "GS_RUN_SANDBOXED=FAIL bad_sha256_sidecar=$_sc_bin.sha256" >&2; exit 52; fi
-  _sc_mask="${GS_SANDBOX_MASK:-3103}"
-  if [ "$(id -u)" -eq 0 ] || [ "${GS_SANDBOX_STRICT_DIR:-0}" = "1" ]; then exec "$ROOT/scripts/gs" run-sandboxed --mask "$_sc_mask" --sha256 "$_sc_sha" --strict-dir "$_sc_bin" "$@"; fi
-  exec "$ROOT/scripts/gs" run-sandboxed --mask "$_sc_mask" --sha256 "$_sc_sha" "$_sc_bin" "$@"
+  _sb="$1"; shift; [ "${GS_SANDBOX:-1}" = "0" ] && exec env -i PATH="" "$_sb" "$@"
+  [ -f "$_sb.sha256" ] || { echo "GS_RUN_SANDBOXED=FAIL missing_sha256_sidecar=$_sb.sha256" >&2; exit 52; }
+  _ss=$(tr -d '[:space:]' < "$_sb.sha256"); _sl=$(printf '%s' "$_ss" | wc -c | tr -d '[:space:]'); case "$_ss" in *[!0-9a-fA-F]*|"") _sl=0;; esac
+  [ "$_sl" -eq 64 ] || { echo "GS_RUN_SANDBOXED=FAIL bad_sha256_sidecar=$_sb.sha256" >&2; exit 52; }
+  _sm="${GS_SANDBOX_MASK:-3103}"; if [ "$(id -u)" -eq 0 ] || [ "${GS_SANDBOX_STRICT_DIR:-0}" = "1" ]; then exec "$ROOT/scripts/gs" run-sandboxed --mask "$_sm" --sha256 "$_ss" --strict-dir "$_sb" "$@"; fi
+  exec "$ROOT/scripts/gs" run-sandboxed --mask "$_sm" --sha256 "$_ss" "$_sb" "$@"
 }
 exec_symstore_dag() {
-  _dag_bin="$ROOT/.gs-cache/cas/gs_symstore_dag.elf"
-  if [ ! -x "$_dag_bin" ]; then
-    mkdir -p "$ROOT/.gs-cache/cas"; env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$ROOT/tools/gs-symbol-store/gs_symstore_dag.gs" "$_dag_bin" --dep "$ROOT/std/slice.gs" --cli --no-isolate >/dev/null || exit 1
-    chmod 0755 "$_dag_bin"; gs_write_cas_sha256 "$_dag_bin"
-  elif [ ! -f "$_dag_bin.sha256" ]; then
-    gs_write_cas_sha256 "$_dag_bin"
-  fi
-  exec_gs_sandboxed_cas "$_dag_bin" "$@"
+  _db="$ROOT/.gs-cache/cas/gs_symstore_dag.elf"
+  if [ ! -x "$_db" ]; then mkdir -p "$ROOT/.gs-cache/cas"; env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$ROOT/tools/gs-symbol-store/gs_symstore_dag.gs" "$_db" --dep "$ROOT/std/slice.gs" --cli --no-isolate >/dev/null || exit 1; chmod 0755 "$_db"; gs_write_cas_sha256 "$_db"; elif [ ! -f "$_db.sha256" ]; then gs_write_cas_sha256 "$_db"; fi
+  exec_gs_sandboxed_cas "$_db" "$@"
 }
 exec_pure_gs_tool() {
-  _bin="$1"; shift
-  for _cand in     "$SCRIPTS_DIR/pure-gs/$_bin"     "$ROOT/.gs-cache/cas/$_bin"     "$ROOT/.gs-cache/pure-gs/$_bin"     "$ROOT/.gs-cache/$_bin"; do
-    if [ -x "$_cand" ]; then exec "$_cand" "$@"; fi
-  done
-  if command -v "$_bin" >/dev/null 2>&1; then exec "$_bin" "$@"; fi
-  _src="$SCRIPTS_DIR/pure-gs/.gs"
-  if [ -f "$_src" ]; then echo "GS_UNIFIED_CLI=FAIL (missing binary $_bin; checked $SCRIPTS_DIR/pure-gs, $ROOT/.gs-cache, PATH; source intact at $_src)" >&2; else echo "GS_UNIFIED_CLI=FAIL (missing or non-executable: $SCRIPTS_DIR/pure-gs/$_bin)" >&2; fi
-  exit 1
+  _bn="$1"; shift; for _c in "$SCRIPTS_DIR/pure-gs/$_bn" "$ROOT/.gs-cache/cas/$_bn" "$ROOT/.gs-cache/pure-gs/$_bn" "$ROOT/.gs-cache/$_bn"; do [ -x "$_c" ] && exec "$_c" "$@"; done
+  command -v "$_bn" >/dev/null 2>&1 && exec "$_bn" "$@"
+  echo "GS_UNIFIED_CLI=FAIL (missing or non-executable: $SCRIPTS_DIR/pure-gs/$_bn)" >&2; exit 1
 }
 _dx_run_file() { _exec_gs_aux dx-run "$@"; }
 _dx_test_target() {
   _fl="--tap"; _tg=""; for _a in "$@"; do case "$_a" in --json) _fl="--json";; --tap) _fl="--tap";; *) _tg="$_tg $_a";; esac; done
   _fs=""; for _t in $_tg; do if [ -f "$_t" ]; then _fs="$_fs $_t"; elif [ -d "$_t" ]; then _fs="$_fs $(find "$_t" -maxdepth 2 -type f -name '*.gs' | sort)"; else echo "ERR: target not found: $_t" >&2; return 2; fi; done
   [ -n "$_fs" ] || { echo "ERR: no .gs files found in target" >&2; return 2; }
-  _n=0; for _f in $_fs; do _n=$((_n + 1)); done; [ "$_n" -eq 1 ] && _exec_gs_aux dx-test "$_fl" $_fs; _tot=0; _ok=0; _bad=0; _ji=""
+  _n=0; for _f in $_fs; do _n=$((_n + 1)); done; [ "$_n" -eq 1 ] && _exec_gs_aux dx-test "$_fl" $_fs; _tot=0; _ok=0; _bad=0; _ji=""; _ab=$(_ga_bin)
   for _f in $_fs; do
-    _tot=$((_tot + 1)); _out=$(env -i PATH="" "${GS_AUX_BIN:-/usr/local/libexec/gs/gs_aux.elf}" dx-test --root "$ROOT" "$_fl" "$_f" 2>&1); _rc=$?; [ "$_rc" -eq 0 ] && _ok=$((_ok + 1)) || _bad=$((_bad + 1))
+    _tot=$((_tot + 1)); _out=$(env -i PATH="" "$_ab" dx-test --root "$ROOT" "$_fl" "$_f" 2>&1); _rc=$?; [ "$_rc" -eq 0 ] && _ok=$((_ok + 1)) || _bad=$((_bad + 1))
     if [ "$_fl" = "--json" ]; then _it=$(printf '%s' "$_out" | sed -n 's/.*\[\({.*}\)\].*/\1/p'); [ -n "$_it" ] || _it="{\"file\":\"$_f\",\"status\":\"FAIL\",\"rc\":$_rc,\"cache_hit\":0}"; [ -z "$_ji" ] && _ji="$_it" || _ji="$_ji,$_it"
     else printf '%s\n' "$_out" | head -n 1 | sed "s/^\(not \)\{0,1\}ok 1 /\1ok $_tot /"; fi
   done
@@ -86,240 +52,64 @@ _dx_test_target() {
   [ "$_bad" -eq 0 ]
 }
 _ensure_cas_bin() {
-  _ecb_bin="$1"; _ecb_src="$2"; _ecb_err="$3"; _ecb_sha="$4"; _ecb_drv="$5"; _ecb_mode="$6"; shift 6
-  if [ ! -x "$_ecb_bin" ] || [ "$_ecb_src" -nt "$_ecb_bin" ]; then
-    if [ ! -x "$_ecb_drv" ] || [ ! -f "$_ecb_src" ]; then echo "$_ecb_err=MISSING_DRIVER_OR_SRC" >&2; exit 1; fi
-    mkdir -p "$(dirname "$_ecb_bin")"; _ecb_tmp="$_ecb_bin.tmp.$"
-    (cd "$ROOT" && nice -n 10 env -i PATH="" "$_ecb_drv" "$_ecb_mode" "$_ecb_src" "$_ecb_tmp" "$@" >/dev/null) || {
-      rm -f "$_ecb_tmp"; echo "$_ecb_err=COMPILE_ERROR" >&2; exit 1
-    }
-    chmod 755 "$_ecb_tmp" && mv -f "$_ecb_tmp" "$_ecb_bin"; [ "$_ecb_sha" = "1" ] && gs_write_cas_sha256 "$_ecb_bin" || true
-  elif [ "$_ecb_sha" = "1" ] && [ ! -f "$_ecb_bin.sha256" ]; then
-    gs_write_cas_sha256 "$_ecb_bin"
-  fi
+  _eb="$1"; _es="$2"; _ee="$3"; _eh="$4"; _ed="$5"; _em="$6"; shift 6
+  if [ ! -x "$_eb" ] || [ "$_es" -nt "$_eb" ]; then
+    [ -x "$_ed" ] && [ -f "$_es" ] || { echo "$_ee=MISSING_DRIVER_OR_SRC" >&2; exit 1; }
+    mkdir -p "$(dirname "$_eb")"; _et="$_eb.tmp.$"
+    (cd "$ROOT" && nice -n 10 env -i PATH="" "$_ed" "$_em" "$_es" "$_et" "$@" >/dev/null) || { rm -f "$_et"; echo "$_ee=COMPILE_ERROR" >&2; exit 1; }
+    chmod 755 "$_et" && mv -f "$_et" "$_eb"; [ "$_eh" = "1" ] && gs_write_cas_sha256 "$_eb" || true
+  elif [ "$_eh" = "1" ] && [ ! -f "$_eb.sha256" ]; then gs_write_cas_sha256 "$_eb"; fi
 }
-_gs_o32_drv_pick() {
-  if [ -x "$ROOT/selfhost-pure-gs/bin/gs_driver_p3.elf" ]; then echo "$ROOT/selfhost-pure-gs/bin/gs_driver_p3.elf"
-  else echo "$ROOT/bootstrap/gs-seed.x86_64.elf"; fi
-}
-ensure_gs_canon() { _canon_src="$ROOT/tools/gs-canon/gs_canon.gs"; _canon_bin="$ROOT/.gs-cache/cas/gs_canon_v2.elf"; _ensure_cas_bin "$_canon_bin" "$_canon_src" GS_CANON 1 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile --no-isolate --dep std/slice.gs --cli --regions 0 --scalars 0; }
-ensure_gs_land() { _land_src="$ROOT/tools/gs-symbol-store/gs_land.gs"; _land_bin="$ROOT/.gs-cache/cas/gs_land.elf"; _ensure_cas_bin "$_land_bin" "$_land_src" GS_LAND 1 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile --no-isolate --dep "$ROOT/std/slice.gs" --cli --regions 0 --scalars 0; }
-ensure_gs_cas_tool() { _ct_name="$1"; _ct_src="$2"; shift 2; _ct_bin="${GS_CAS_DIR:-$ROOT/.gs-cache/cas}/$_ct_name.elf"; _ensure_cas_bin "$_ct_bin" "$_ct_src" GS_UNIFIED_CLI 0 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile --no-isolate --cli --regions 0 --scalars 0 "$@"; }
-ensure_gs_sym_impact() { _simp_src="$ROOT/scripts/pure-gs/gs_impact.gs"; _simp_bin="${GS_CAS_DIR:-$ROOT/.gs-cache/cas}/gs_sym_impact.elf"; _ensure_cas_bin "$_simp_bin" "$_simp_src" GS_IMPACT 1 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile --no-isolate --cli --regions 0 --scalars 0; }
-ensure_gs_impact() { _imp_src="$ROOT/tools/gs-canon/gs_impact.gs"; _imp_bin="$ROOT/.gs-cache/cas/gs_impact.elf"; _ensure_cas_bin "$_imp_bin" "$_imp_src" GS_IMPACT 0 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile --no-isolate --cli --regions 0 --scalars 0; }
-ensure_gs_evolve_cli() { _ev_src="$ROOT/tools/gs-canon/gs_evolve_cli.gs"; _ev_cli="${GS_CAS_DIR:-$ROOT/.gs-cache/cas}/gs_evolve_cli.elf"; _ensure_cas_bin "$_ev_cli" "$_ev_src" GS_EVOLVE_CLI 0 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile --no-isolate --cli --regions 0 --scalars 0; }
-# GS_SUBCMD_HELP_INTERCEPT: universal side-effect-free <cmd> --help/-h
-if [ "$#" -ge 1 ]; then
-  case "$CMD" in
-    ""|help|--help|-h|run|new) ;;
-    *)
-      case "$1" in
-        --help|-h)
-          echo "Usage: scripts/gs $CMD [options]"; _gs_hl="$(_gs_hb="${GS_BIN:-/usr/local/libexec/gs/gs.elf}"; [ -x "$_gs_hb" ] && env -i PATH="" "$_gs_hb" help 2>/dev/null | grep -E "^  $CMD[[:space:]]" | head -n 1 || true)"
-          [ -n "$_gs_hl" ] && echo "$_gs_hl"; exit 0
-          ;;
-      esac
-      ;;
-  esac
-fi
-ensure_gs_unified() { _gu_src="$ROOT/scripts/pure-gs/gs_unified.gs"; _gu_bin="$ROOT/.gs-cache/cas/gs_unified.elf"; if [ ! -x "$_gu_bin" ] || [ "$_gu_src" -nt "$_gu_bin" ]; then mkdir -p "$ROOT/.gs-cache/cas"; _gu_tmp="$_gu_bin.tmp.$"; env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_gu_src" "$_gu_tmp" --dep "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs" --dep "$ROOT/std/slice.gs" --cli --regions 0 --scalars 0 >/dev/null || { rm -f "$_gu_tmp"; echo "GS_UNIFIED=FAIL reason=COMPILE" >&2; exit 1; }; chmod 755 "$_gu_tmp"; mv -f "$_gu_tmp" "$_gu_bin"; fi; }
+ensure_gs_canon() { _canon_bin="$ROOT/.gs-cache/cas/gs_canon_v2.elf"; _ensure_cas_bin "$_canon_bin" "$ROOT/tools/gs-canon/gs_canon.gs" GS_CANON 1 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile --no-isolate --dep std/slice.gs --cli --regions 0 --scalars 0; }
+ensure_gs_land() { _land_bin="$ROOT/.gs-cache/cas/gs_land.elf"; _ensure_cas_bin "$_land_bin" "$ROOT/tools/gs-symbol-store/gs_land.gs" GS_LAND 1 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile --no-isolate --dep "$ROOT/std/slice.gs" --cli --regions 0 --scalars 0; }
+ensure_gs_cas_tool() { _cn="$1"; _cs="$2"; shift 2; _ct_bin="${GS_CAS_DIR:-$ROOT/.gs-cache/cas}/$_cn.elf"; _ensure_cas_bin "$_ct_bin" "$_cs" GS_UNIFIED_CLI 0 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile --no-isolate --cli --regions 0 --scalars 0 "$@"; }
+ensure_gs_sym_impact() { _simp_bin="${GS_CAS_DIR:-$ROOT/.gs-cache/cas}/gs_sym_impact.elf"; _ensure_cas_bin "$_simp_bin" "$ROOT/scripts/pure-gs/gs_impact.gs" GS_IMPACT 1 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile --no-isolate --cli --regions 0 --scalars 0; }
+ensure_gs_impact() { _imp_bin="$ROOT/.gs-cache/cas/gs_impact.elf"; _ensure_cas_bin "$_imp_bin" "$ROOT/tools/gs-canon/gs_impact.gs" GS_IMPACT 0 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile --no-isolate --cli --regions 0 --scalars 0; }
+ensure_gs_evolve_cli() { _ev_cli="${GS_CAS_DIR:-$ROOT/.gs-cache/cas}/gs_evolve_cli.elf"; _ensure_cas_bin "$_ev_cli" "$ROOT/tools/gs-canon/gs_evolve_cli.gs" GS_EVOLVE_CLI 0 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile --no-isolate --cli --regions 0 --scalars 0; }
+ensure_gs_unified() { _gu_bin="$ROOT/.gs-cache/cas/gs_unified.elf"; _ensure_cas_bin "$_gu_bin" "$ROOT/scripts/pure-gs/gs_unified.gs" GS_UNIFIED 0 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile --dep "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs" --dep "$ROOT/std/slice.gs" --cli --regions 0 --scalars 0; }
+if [ "$#" -ge 1 ]; then case "$CMD" in ""|help|--help|-h|run|new) ;; *) case "$1" in --help|-h) echo "Usage: scripts/gs $CMD [options]"; _hl="$(env -i PATH="" "$(_gs_bin)" help 2>/dev/null | grep -E "^  $CMD[[:space:]]" | head -n 1 || true)"; [ -n "$_hl" ] && echo "$_hl"; exit 0;; esac;; esac; fi
 case "$CMD" in
   status) exec env -i PATH="" "${GS_BIN:-/usr/local/libexec/gs/gs.elf}" status "$@" ;;
   help|-h|--help) exec env -i PATH="" "${GS_BIN:-/usr/local/libexec/gs/gs.elf}" help ;;
-  doctor) _exec_gs_elf doctor "$@" ;;
-  audit-elf|passport-check|catalog-verify|manifest-check|hash-file|passport-list|diff-summary|file-stats|head-bytes|cat-file|file-size|byte-eq|line-count|tail-bytes|word-count|base64-encode|base64-decode|hex-encode)
-    ensure_gs_unified
-    exec env -i PATH="" "$_gu_bin" "$CMD" "$@" ;;
-  lint|audit-tree|audit-tmp|exec-det)
-    if [ "$CMD" = "audit-tree" ] && [ "$#" -eq 0 ] && [ -f "$ROOT/scripts/pure-gs/gs_unified.gs" ]; then ensure_gs_unified; _gu_tree="$ROOT/.gs-cache/cas/.tree_$.txt"; git -C "$ROOT" ls-files > "$_gu_tree"; env -i PATH="" "$_gu_bin" audit-tree "$_gu_tree"; _gu_rc=$?; rm -f "$_gu_tree"; exit "$_gu_rc"; fi
-    _exec_gs_aux "$CMD" "$@" ;;
-  ci-stats) _exec_gs_elf ci-stats "$@" ;;
-  canon)
-    if [ "${1:-}" = "check" ]; then
-      shift; for _gs_ca in "$@"; do case "$_gs_ca" in -*) echo "ERR: unknown canon option '$_gs_ca'" >&2; exit 2;; esac; done
-      ensure_gs_canon; exec sh -c 'git -C "$1" ls-files | env -i PATH="" "$2" audit-tree 7 3 8 2 138 416' _ "$ROOT" "$_canon_bin"
-    fi
-    _exec_gs_aux canon "$@" ;;
-  target-route) _exec_gs_aux target-route "$@" ;;
-  test)
-    if [ "$#" -ge 1 ]; then dx_tf="$1"; [ "$dx_tf" = "--json" ] && dx_tf="${2:-}"; case "$dx_tf" in *.gs) _dx_test_target "$@"; exit $?;; *) [ -n "$dx_tf" ] && [ -d "$dx_tf" ] && { _dx_test_target "$@"; exit $?; };; esac; fi
-    _exec_gs_aux test "$@" ;;
-  bench)
-    _b_src="$ROOT/integration/native-bench-zero-libc/bench_machine.gs"; _b_elf="$ROOT/.gs-cache/cas/bench_machine.elf"
-    if [ ! -x "$_b_elf" ] || [ "$_b_src" -nt "$_b_elf" ]; then mkdir -p "$ROOT/.gs-cache/cas"; env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_b_src" "$_b_elf" --ordinal -1 --regions 0 --scalars 2 --scalar-result >/dev/null || exit 1; chmod 0755 "$_b_elf"; fi
-    _bi="${GS_BENCH_ITERS:-12}"; _bs="${GS_BENCH_SEED:-42}"; _bv="$(run_le64_elf "$_b_elf" "$_bi" "$_bs")" || exit 1
-    printf 'BENCH_MACHINE=PASS iters=%s seed=%s val=%s\n' "$_bi" "$_bs" "$_bv" ;;
-  seal) exec_target "$SCRIPTS_DIR/pure-gs/gs_seal_native_runtime.elf" "$@" ;;
-  verify-deps) exec "$SCRIPTS_DIR/pure-gs/gs_verify_zero_deps_cli.elf" "$@" ;;
-  bootstrap)
-    _bs_elf="$ROOT/.gs-cache/cas/gs_selfhost_bootstrap.elf"
-    if [ ! -x "$_bs_elf" ] || [ "$SCRIPTS_DIR/pure-gs/gs_selfhost_bootstrap.gs" -nt "$_bs_elf" ]; then
-      if [ -x "$SCRIPTS_DIR/pure-gs/gs_selfhost_bootstrap.elf" ]; then
-        _bs_elf="$SCRIPTS_DIR/pure-gs/gs_selfhost_bootstrap.elf"
-      else
-        mkdir -p "$ROOT/.gs-cache/cas"; "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$SCRIPTS_DIR/pure-gs/gs_selfhost_bootstrap.gs" "$_bs_elf" --no-isolate --cli --regions 0 --scalars 0 >/dev/null
-      fi
-    fi
-    exec_target "$_bs_elf" "$@" ;;
-  compile) _exec_gs_elf compile "$@" ;;
-  autofix) exec_target "$ROOT/tools/gs-native-authoring/gs_autofix.elf" "$@" ;;
-  parity)
-    _p_dir="$ROOT/selfhost-pure-gs/gates/parity-3775"; _p_src="$_p_dir/parity_3775_runner_pure.gs"; _p_elf="$ROOT/.gs-cache/cas/parity_3775_runner.elf"
-    if [ ! -x "$_p_elf" ] || [ "$_p_src" -nt "$_p_elf" ]; then mkdir -p "$ROOT/.gs-cache/cas"; env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_p_src" "$_p_elf" --cli --no-isolate --regions 0 --scalars 0 >/dev/null || exit 1; chmod 0755 "$_p_elf"; fi
-    exec env -i PATH="" "$_p_elf" --root "$ROOT" --manifest "$_p_dir/manifest_3775.tsv" --tmp-dir "$ROOT/.gs-cache" "$@" ;;
-  apps) exec env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" supply-chain-verify "$ROOT" ;;
-  new-service) exec_target "$SCRIPTS_DIR/pure-gs/gs_new_service.elf" "$@" ;;
-  contracts)
-    _ct_elf="$ROOT/.gs-cache/cas/gs_contracts.elf"
-    if [ ! -x "$_ct_elf" ] || [ "$SCRIPTS_DIR/pure-gs/gs_contracts.gs" -nt "$_ct_elf" ]; then
-      if [ -x "$SCRIPTS_DIR/pure-gs/gs_contracts.elf" ]; then
-        _ct_elf="$SCRIPTS_DIR/pure-gs/gs_contracts.elf"
-      else
-        mkdir -p "$ROOT/.gs-cache/cas"; "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$SCRIPTS_DIR/pure-gs/gs_contracts.gs" "$_ct_elf" --no-isolate --cli --regions 0 --scalars 0 >/dev/null
-      fi
-    fi
-    if [ "$#" -eq 0 ]; then exec env -i PATH="" "$_ct_elf" "$ROOT"; else exec env -i PATH="" "$_ct_elf" "$@"; fi ;;
-  verify-all) exec_target "$SCRIPTS_DIR/pure-gs/gs_verify_all.elf" "$@" ;;
-  release-check)
-    if [ ! -f "$ROOT/SHA256SUMS" ]; then echo "GS_RELEASE_CHECK=FAIL missing=$ROOT/SHA256SUMS" >&2; exit 1; fi
-    if [ -f "$ROOT/scripts/pure-gs/gs_unified.gs" ]; then ensure_gs_unified; exec env -i PATH="" "$_gu_bin" sha256-verify "$ROOT" "$ROOT/SHA256SUMS"; fi
-    (cd "$ROOT" && exec sha256sum -c SHA256SUMS) ;;
-  sha256-verify|verify-manifest)
-    ensure_gs_unified
-    exec env -i PATH="" "$_gu_bin" sha256-verify "$@" ;;
-  mcp) _exec_gs_elf mcp "$@" ;;
-  run)
-    if [ -n "${1:-}" ] && [ -f "$1" ]; then case "$1" in *.gs) _dx_run_file "$@"; exit $?;; esac; fi
-    _rcli_bin="$ROOT/.gs-cache/cas/gs_run_cli.elf"
-    if [ ! -x "$_rcli_bin" ]; then
-      mkdir -p "$ROOT/.gs-cache/cas"
-      "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$SCRIPTS_DIR/pure-gs/gs_run_cli.gs" "$_rcli_bin" --dep "$ROOT/std/arena.gs" --dep "$ROOT/std/cli_text_util.gs" --dep "$ROOT/std/exec.gs" --cli --no-isolate --regions 0 --scalars 0 >/dev/null && chmod 755 "$_rcli_bin" || exit 1
-    fi
-    exec env -i PATH="" "$_rcli_bin" "$@" ;;
+  doctor|ci-stats|compile|mcp|o32) _exec_gs_elf "$CMD" "$@" ;;
   new) exec env -i PATH="" "${GS_NATIVE_CLI_BIN:-/usr/local/libexec/gs/gs.elf}" new "$@" ;;
-  query)
-    if [ -n "${1:-}" ] && [ -d "${1}/refs" ]; then exec_symstore_dag query "$@"; fi
-    case "${1:-}" in
-      --semantic|--json|--corpus|--store)
-        exec_symstore_dag query "$@"
-        ;;
-    esac
-    ensure_gs_sym_impact; exec_gs_sandboxed_cas "$_simp_bin" "$@" ;;
+  build|verify|ci-graph|proof-summary|office-math-gate) _nat="${GS_NATIVE_CLI_BIN:-/usr/local/libexec/gs/gs.elf}"; [ -x "$_nat" ] && exec env -i PATH="" "$_nat" "$CMD" --root "$ROOT" "$@"; echo "ERR reason=MISSING_NATIVE_CLI cmd=$CMD bin=$_nat" >&2; exit 1 ;;
+  audit-elf|passport-check|catalog-verify|manifest-check|hash-file|passport-list|diff-summary|file-stats|head-bytes|cat-file|file-size|byte-eq|line-count|tail-bytes|word-count|base64-encode|base64-decode|hex-encode) ensure_gs_unified; exec env -i PATH="" "$_gu_bin" "$CMD" "$@" ;;
+  sha256-verify|verify-manifest) ensure_gs_unified; exec env -i PATH="" "$_gu_bin" sha256-verify "$@" ;;
+  lint|audit-tree|audit-tmp|exec-det) if [ "$CMD" = "audit-tree" ] && [ "$#" -eq 0 ] && [ -f "$ROOT/scripts/pure-gs/gs_unified.gs" ]; then ensure_gs_unified; _gt="$ROOT/.gs-cache/cas/.tree_$.txt"; git -C "$ROOT" ls-files > "$_gt"; env -i PATH="" "$_gu_bin" audit-tree "$_gt"; _rc=$?; rm -f "$_gt"; exit "$_rc"; fi; _exec_gs_aux "$CMD" "$@" ;;
+  canon) if [ "${1:-}" = "check" ]; then shift; _opt_guard canon "$@"; ensure_gs_canon; exec sh -c 'git -C "$1" ls-files | env -i PATH="" "$2" audit-tree 7 3 8 2 138 416' _ "$ROOT" "$_canon_bin"; fi; _exec_gs_aux canon "$@" ;;
+  check|target-route) _exec_gs_aux "$CMD" "$@" ;;
+  test) if [ "$#" -ge 1 ]; then _tf="$1"; [ "$_tf" = "--json" ] && _tf="${2:-}"; case "$_tf" in *.gs) _dx_test_target "$@"; exit $?;; *) [ -n "$_tf" ] && [ -d "$_tf" ] && { _dx_test_target "$@"; exit $?; };; esac; fi; _exec_gs_aux test "$@" ;;
+  run) if [ -n "${1:-}" ] && [ -f "$1" ]; then case "$1" in *.gs) _dx_run_file "$@"; exit $?;; esac; fi; ensure_gs_cas_tool gs_run_cli "$SCRIPTS_DIR/pure-gs/gs_run_cli.gs" --dep "$ROOT/std/arena.gs" --dep "$ROOT/std/cli_text_util.gs" --dep "$ROOT/std/exec.gs"; exec env -i PATH="" "$_ct_bin" "$@" ;;
+  bench) ensure_gs_cas_tool bench_machine "$ROOT/integration/native-bench-zero-libc/bench_machine.gs"; _bi="${GS_BENCH_ITERS:-12}"; _bs="${GS_BENCH_SEED:-42}"; _bv="$(run_le64_elf "$_ct_bin" "$_bi" "$_bs")" || exit 1; printf 'BENCH_MACHINE=PASS iters=%s seed=%s val=%s\n' "$_bi" "$_bs" "$_bv" ;;
+  parity) _pd="$ROOT/selfhost-pure-gs/gates/parity-3775"; ensure_gs_cas_tool parity_3775_runner "$_pd/parity_3775_runner_pure.gs"; exec env -i PATH="" "$_ct_bin" --root "$ROOT" --manifest "$_pd/manifest_3775.tsv" --tmp-dir "$ROOT/.gs-cache" "$@" ;;
+  bootstrap|contracts) _bn="gs_selfhost_bootstrap"; [ "$CMD" = "contracts" ] && _bn="gs_contracts"; _be="$ROOT/.gs-cache/cas/$_bn.elf"; [ -x "$SCRIPTS_DIR/pure-gs/$_bn.elf" ] && _be="$SCRIPTS_DIR/pure-gs/$_bn.elf" || ensure_gs_cas_tool "$_bn" "$SCRIPTS_DIR/pure-gs/$_bn.gs"; if [ "$CMD" = "contracts" ] && [ "$#" -eq 0 ]; then exec env -i PATH="" "$_be" "$ROOT"; fi; exec_target "$_be" "$@" ;;
+  seal) exec_target "$SCRIPTS_DIR/pure-gs/gs_seal_native_runtime.elf" "$@" ;; verify-deps) exec "$SCRIPTS_DIR/pure-gs/gs_verify_zero_deps_cli.elf" "$@" ;; autofix) exec_target "$ROOT/tools/gs-native-authoring/gs_autofix.elf" "$@" ;;
+  apps) exec env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" supply-chain-verify "$ROOT" ;; new-service) exec_target "$SCRIPTS_DIR/pure-gs/gs_new_service.elf" "$@" ;; verify-all) exec_target "$SCRIPTS_DIR/pure-gs/gs_verify_all.elf" "$@" ;;
+  release-check) [ -f "$ROOT/SHA256SUMS" ] || { echo "GS_RELEASE_CHECK=FAIL missing=$ROOT/SHA256SUMS" >&2; exit 1; }; if [ -f "$ROOT/scripts/pure-gs/gs_unified.gs" ]; then ensure_gs_unified; exec env -i PATH="" "$_gu_bin" sha256-verify "$ROOT" "$ROOT/SHA256SUMS"; fi; (cd "$ROOT" && exec sha256sum -c SHA256SUMS) ;;
+  query) if [ -n "${1:-}" ] && [ -d "/refs" ]; then exec_symstore_dag query "$@"; fi; case "${1:-}" in --semantic|--json|--corpus|--store) exec_symstore_dag query "$@";; esac; ensure_gs_sym_impact; exec_gs_sandboxed_cas "$_simp_bin" "$@" ;;
   patch) exec_symstore_dag patch "$@" ;;
-  cap) ensure_gs_cas_tool gs_cap "$ROOT/tools/gs-cap-runtime/gs_cap.gs"; exec env -i PATH="" "$_ct_bin" "$@" ;;
-  arena) ensure_gs_cas_tool gs_arena "$ROOT/tools/gs-arena/gs_arena.gs"; exec env -i PATH="" "$_ct_bin" "$@" ;;
-  dedup) ensure_gs_cas_tool gs_std_dedup "$ROOT/tools/gs-std-dedup/gs_std_dedup.gs" --dep "$ROOT/std/slice.gs"; exec env -i PATH="" "$_ct_bin" "$@" ;;
+  sym-query|sym-patch|sym-replay) exec_symstore_dag "" "$@" ;;
+  cap) ensure_gs_cas_tool gs_cap "$ROOT/tools/gs-cap-runtime/gs_cap.gs"; exec env -i PATH="" "$_ct_bin" "$@" ;; arena) ensure_gs_cas_tool gs_arena "$ROOT/tools/gs-arena/gs_arena.gs"; exec env -i PATH="" "$_ct_bin" "$@" ;; dedup) ensure_gs_cas_tool gs_std_dedup "$ROOT/tools/gs-std-dedup/gs_std_dedup.gs" --dep "$ROOT/std/slice.gs"; exec env -i PATH="" "$_ct_bin" "$@" ;;
   rebuild-kernels) exec_target "$SCRIPTS_DIR/pure-gs/gs_rebuild_kernels.elf" "$@" ;;
-  init)
-    if [ "$#" -eq 0 ]; then echo "GS_INIT=FAIL reason=missing_target_dir usage=scripts/gs init <target-dir> [name]" >&2; exit 2; fi
-    ensure_gs_cas_tool gs_init "$SCRIPTS_DIR/pure-gs/gs_init.gs" --dep "$ROOT/std/arena.gs"; exec env -i PATH="" "$_ct_bin" "$@" ;;
-  build) _nat="${GS_NATIVE_CLI_BIN:-/usr/local/libexec/gs/gs.elf}"; [ -x "$_nat" ] && exec env -i PATH="" "$_nat" build --root "$ROOT" "$@"; echo "GS_BUILD=FAIL reason=MISSING_NATIVE_CLI bin=$_nat" >&2; exit 1 ;;
+  init) [ "$#" -gt 0 ] || { echo "GS_INIT=FAIL reason=missing_target_dir usage=scripts/gs init <target-dir> [name]" >&2; exit 2; }; ensure_gs_cas_tool gs_init "$SCRIPTS_DIR/pure-gs/gs_init.gs" --dep "$ROOT/std/arena.gs"; exec env -i PATH="" "$_ct_bin" "$@" ;;
   anticopy) exec_target "$SCRIPTS_DIR/gs-anticopy-gate.sh" "$@" ;;
-  record-lower) exec_target "$SCRIPTS_DIR/pure-gs/gs_record_lower_cli.elf" "$@" ;;
-  semantic-lower) exec_target "$SCRIPTS_DIR/pure-gs/gs_semantic_lower_cli.elf" "$@" ;;
-  topology-check) exec_target "$SCRIPTS_DIR/pure-gs/gs_semantic_lower_cli.elf" --check-topology "$@" ;;
+  record-lower) exec_target "$SCRIPTS_DIR/pure-gs/gs_record_lower_cli.elf" "$@" ;; semantic-lower) exec_target "$SCRIPTS_DIR/pure-gs/gs_semantic_lower_cli.elf" "$@" ;; topology-check) exec_target "$SCRIPTS_DIR/pure-gs/gs_semantic_lower_cli.elf" --check-topology "$@" ;;
   topology-prove|machine-prove|semantic-suite|semantic-diff|semantic-export|law-check|law-verify|trace-replay) _tg="$CMD"; [ "$_tg" = "law-check" ] && _tg="law_check_cli"; exec_target "$SCRIPTS_DIR/pure-gs/gs_$(printf '%s' "$_tg" | tr '-' '_').elf" "$@" ;;
-  proof-summary) exec env -i PATH="" "${GS_NATIVE_CLI_BIN:-/usr/local/libexec/gs/gs.elf}" proof-summary --root "$ROOT" "$@" ;;
-  office-math-gate) exec env -i PATH="" "${GS_NATIVE_CLI_BIN:-/usr/local/libexec/gs/gs.elf}" office-math-gate --root "$ROOT" "$@" ;;
-  activate|rollback|verify-receipts|pins-list|pins-prune|supply-chain-verify|receipts-verify-all|cache-stats|cache-gc)
-    case "$CMD" in
-      pins-list|pins-prune)
-        for _gs_pa in "$@"; do
-          case "$_gs_pa" in
-            -*)
-              echo "ERR: unknown $CMD option '$_gs_pa'" >&2; exit 2
-              ;;
-          esac
-        done
-        ;;
-    esac
-    exec_target "$ROOT/bootstrap/gs-seed.x86_64.elf" "$CMD" "$@" ;;
-  map)
-    if [ "${1:-}" = "--proof" ]; then shift; exec_proof_summary "$@"; fi
-    exec_pure_gs_tool "gs_map.elf" "$@" ;;
-  xray)
-    if [ "${1:-}" = "--proof" ]; then shift; exec_proof_summary "$@"; fi
-    exec_pure_gs_tool "gs_xray_cli.elf" map "$@" ;;
-  xray-impact) exec_pure_gs_tool "gs_xray_cli.elf" impact "$@" ;;
-  semantic-audit) exec_pure_gs_tool "gs_xray_cli.elf" audit "$@" ;;
-  impact)
-    if [ -n "${1:-}" ] && [ -d "${1}/refs" ]; then exec_symstore_dag impact "$@"; fi
-    case "${1:-}" in
-      --semantic|--json|--corpus|--store|--list-domains|--dry-run|plan|scan|--selftest)
-        ensure_gs_impact; exec env -i PATH="" "$_imp_bin" "$@"
-        ;;
-      -*)
-        echo "ERR: unknown impact option '$1'" >&2; exit 2
-        ;;
-    esac
-    ensure_gs_sym_impact; exec_gs_sandboxed_cas "$_simp_bin" "$@" ;;
-  replay)
-    if [ "${1:-}" = "--selftest" ]; then
-      ensure_gs_cas_tool p5_deterministic_replay "$ROOT/pillar5/deterministic-replay/p5_deterministic_replay.gs"; _rp_dir="$ROOT/pillar5/deterministic-replay/fixtures"; _rp_g="$_rp_dir/golden_trace.tsv"; _rp_m="$_rp_dir/mutated_trace.tsv"
-      _rp_t="$_rp_dir/truncated_trace.tsv"
-      if [ ! -f "$_rp_g" ] || [ ! -f "$_rp_m" ] || [ ! -f "$_rp_t" ]; then echo "GS_REPLAY_SELFTEST=FAIL missing_fixture dir=$_rp_dir" >&2; exit 1; fi
-      _rp_ok="$(env -i PATH="" "$_ct_bin" "$_rp_g" "$_rp_g")" || { echo "GS_REPLAY_SELFTEST=FAIL golden_mismatch" >&2; exit 1; }
-      printf '%s
-' "$_rp_ok" | grep -q 'P5_REPLAY=PASS' || { echo "GS_REPLAY_SELFTEST=FAIL $_rp_ok" >&2; exit 1; }
-      _rp_mrc=0; env -i PATH="" "$_ct_bin" "$_rp_g" "$_rp_m" >/dev/null || _rp_mrc=$?; _rp_trc=0; env -i PATH="" "$_ct_bin" "$_rp_g" "$_rp_t" >/dev/null || _rp_trc=$?
-      if [ "$_rp_mrc" -eq 0 ] || [ "$_rp_trc" -eq 0 ]; then echo "GS_REPLAY_SELFTEST=FAIL negative_bypass mutated_rc=$_rp_mrc truncated_rc=$_rp_trc" >&2; exit 1; fi
-      printf 'GS_REPLAY_SELFTEST=PASS golden=PASS mutated_rc=%s truncated_rc=%s; ' "$_rp_mrc" "$_rp_trc"; exit 0
-    fi
-    ensure_gs_cas_tool p5_deterministic_replay "$ROOT/pillar5/deterministic-replay/p5_deterministic_replay.gs"; exec env -i PATH="" "$_ct_bin" "$@" ;;
+  activate|rollback|verify-receipts|pins-list|pins-prune|supply-chain-verify|receipts-verify-all|cache-stats|cache-gc) case "$CMD" in pins-list|pins-prune) _opt_guard "$CMD" "$@";; esac; exec_target "$ROOT/bootstrap/gs-seed.x86_64.elf" "$CMD" "$@" ;;
+  map|xray) _t="gs_map.elf"; [ "$CMD" = "xray" ] && _t="gs_xray_cli.elf"; [ "${1:-}" = "--proof" ] && { shift; _exec_gs_elf proof-summary "$@"; }; if [ "$CMD" = "xray" ]; then exec_pure_gs_tool "$_t" map "$@"; fi; exec_pure_gs_tool "$_t" "$@" ;;
+  xray-impact) exec_pure_gs_tool gs_xray_cli.elf impact "$@" ;; semantic-audit) exec_pure_gs_tool gs_xray_cli.elf audit "$@" ;;
+  impact) if [ -n "${1:-}" ] && [ -d "/refs" ]; then exec_symstore_dag impact "$@"; fi; case "${1:-}" in --semantic|--json|--corpus|--store|--list-domains|--dry-run|plan|scan|--selftest) ensure_gs_impact; exec env -i PATH="" "$_imp_bin" "$@";; -*) echo "ERR: unknown impact option '$1'" >&2; exit 2;; esac; ensure_gs_sym_impact; exec_gs_sandboxed_cas "$_simp_bin" "$@" ;;
+  replay) ensure_gs_cas_tool p5_deterministic_replay "$ROOT/pillar5/deterministic-replay/p5_deterministic_replay.gs"; if [ "${1:-}" != "--selftest" ]; then exec env -i PATH="" "$_ct_bin" "$@"; fi; _rd="$ROOT/pillar5/deterministic-replay/fixtures"; _rg="$_rd/golden_trace.tsv"; _rm="$_rd/mutated_trace.tsv"; _rt="$_rd/truncated_trace.tsv"; [ -f "$_rg" ] && [ -f "$_rm" ] && [ -f "$_rt" ] || { echo "GS_REPLAY_SELFTEST=FAIL missing_fixture dir=$_rd" >&2; exit 1; }; _ro="$(env -i PATH="" "$_ct_bin" "$_rg" "$_rg")" || { echo "GS_REPLAY_SELFTEST=FAIL golden_mismatch" >&2; exit 1; }; printf '%s\n' "$_ro" | grep -q 'P5_REPLAY=PASS' || { echo "GS_REPLAY_SELFTEST=FAIL $_ro" >&2; exit 1; }; _mc=0; env -i PATH="" "$_ct_bin" "$_rg" "$_rm" >/dev/null || _mc=$?; _tc=0; env -i PATH="" "$_ct_bin" "$_rg" "$_rt" >/dev/null || _tc=$?; [ "$_mc" -ne 0 ] && [ "$_tc" -ne 0 ] || { echo "GS_REPLAY_SELFTEST=FAIL negative_bypass" >&2; exit 1; }; printf 'GS_REPLAY_SELFTEST=PASS golden=PASS mutated_rc=%s truncated_rc=%s; ' "$_mc" "$_tc"; exit 0 ;;
   spec) ensure_gs_cas_tool gs_spec_gen "$ROOT/tools/gs-spec-gen/gs_spec_gen.gs" --dep "$ROOT/std/arena.gs"; exec env -i PATH="" "$_ct_bin" "$@" ;;
   effect-check) ensure_gs_cas_tool gs_auto_seccomp_elf_pipeline "$ROOT/tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs" --dep "$ROOT/std/slice.gs"; exec env -i PATH="" "$_ct_bin" 2 "${1:-367}" "${2:-0}" "${3:-0}" ;;
-  effect-bpf)
-    ensure_gs_cas_tool gs_auto_seccomp_elf_pipeline "$ROOT/tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs" --dep "$ROOT/std/slice.gs"
-    if [ "${1:-}" = "--gsbf" ]; then shift; exec env -i PATH="" "$_ct_bin" 6 4 "${2:-0}" "${3:-0}" "${1:-367}"; fi
-    env -i PATH="" "$_ct_bin" 6 4 "${2:-0}" "${3:-0}" "${1:-367}" | tail -c +65 ;;
-  sym-query) exec_symstore_dag query "$@" ;;
-  sym-patch) exec_symstore_dag patch "$@" ;;
-  sym-replay) exec_symstore_dag replay "$@" ;;
-  check) _exec_gs_aux check "$@" ;;
+  effect-bpf) ensure_gs_cas_tool gs_auto_seccomp_elf_pipeline "$ROOT/tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs" --dep "$ROOT/std/slice.gs"; if [ "${1:-}" = "--gsbf" ]; then shift; exec env -i PATH="" "$_ct_bin" 6 4 "${2:-0}" "${3:-0}" "${1:-367}"; fi; env -i PATH="" "$_ct_bin" 6 4 "${2:-0}" "${3:-0}" "${1:-367}" | tail -c +65 ;;
   land) ensure_gs_land; GS_SANDBOX_MASK="${GS_SANDBOX_MASK:-3135}" exec_gs_sandboxed_cas "$_land_bin" "$@" ;;
-  graph)
-    if [ -n "${1:-}" ] && [ -d "${1}/refs" ]; then exec_symstore_dag graph "$@"; fi
-    case "$1" in
-      ""|--list-domains|--dry-run|plan|scan|--selftest)
-        ensure_gs_impact; exec env -i PATH="" "$_imp_bin" "$@"
-        ;;
-      *.gs)
-        if [ -f "$1" ]; then ensure_gs_sym_impact; exec_gs_sandboxed_cas "$_simp_bin" "$@"; fi
-        ;;
-      -*)
-        echo "ERR: unknown graph option '$1'" >&2; exit 2
-        ;;
-    esac
-    ensure_gs_impact; exec env -i PATH="" "$_imp_bin" "$@" ;;
-  verify) _nat="${GS_NATIVE_CLI_BIN:-/usr/local/libexec/gs/gs.elf}"; [ -x "$_nat" ] && exec env -i PATH="" "$_nat" verify --root "$ROOT" "$@"; echo "GS_VERIFY=FAIL reason=MISSING_NATIVE_CLI bin=$_nat" >&2; exit 1 ;;
-  evolve)
-    if [ "${1:-}" = "--apply" ]; then shift; ensure_gs_evolve_cli; exec env -i PATH="" "$_ev_cli" "$@"; fi
-    _ev_nat="${GS_NATIVE_CLI_BIN:-/usr/local/libexec/gs/gs.elf}"; [ -x "$_ev_nat" ] && exec env -i PATH="" "$_ev_nat" evolve --root "$ROOT" "$@"
-    echo "GS_EVOLVE=FAIL reason=MISSING_NATIVE_CLI bin=$_ev_nat" >&2; exit 1 ;;
+  graph) if [ -n "${1:-}" ] && [ -d "/refs" ]; then exec_symstore_dag graph "$@"; fi; case "${1:-}" in ""|--list-domains|--dry-run|plan|scan|--selftest) ensure_gs_impact; exec env -i PATH="" "$_imp_bin" "$@";; *.gs) [ -f "$1" ] && { ensure_gs_sym_impact; exec_gs_sandboxed_cas "$_simp_bin" "$@"; };; -*) echo "ERR: unknown graph option '$1'" >&2; exit 2;; esac; ensure_gs_impact; exec env -i PATH="" "$_imp_bin" "$@" ;;
+  evolve) if [ "${1:-}" = "--apply" ]; then shift; ensure_gs_evolve_cli; exec env -i PATH="" "$_ev_cli" "$@"; fi; _en="${GS_NATIVE_CLI_BIN:-/usr/local/libexec/gs/gs.elf}"; [ -x "$_en" ] && exec env -i PATH="" "$_en" evolve --root "$ROOT" "$@"; echo "GS_EVOLVE=FAIL reason=MISSING_NATIVE_CLI bin=$_en" >&2; exit 1 ;;
   evolve-apply) ensure_gs_evolve_cli; exec env -i PATH="" "$_ev_cli" "$@" ;;
-  o32) _exec_gs_elf o32 "$@" ;;
-  handoff)
-    for _gs_ha in "$@"; do
-      case "$_gs_ha" in
-        -*)
-          echo "ERR: unknown handoff option '$_gs_ha'" >&2; exit 2
-          ;;
-      esac
-    done
-    ensure_gs_impact; exec env -i PATH="" "$_imp_bin" --list-domains "$@" ;;
-  dx-smoke)
-    _dx_tmp=$(mktemp -d); trap 'rm -rf "$_dx_tmp"' EXIT
-    for _c in new doctor test canon ci-stats impact graph verify handoff lint target-route; do sh "$0" "$_c" --help >/dev/null || exit 1; done
-    sh "$0" canon check >/dev/null || exit 1; sh "$0" ci-stats --zero-py "$ROOT/ci/checks.tsv" >/dev/null || exit 1; sh "$0" ci-stats --uses-py "$ROOT/ci/checks.tsv" >/dev/null || exit 1; set +e
-    for _c in doctor test canon ci-stats impact graph verify handoff lint target-route pins-list pins-prune run-sandboxed; do sh "$0" "$_c" --bogus-flag-xyz >/dev/null 2>&1; _rc=$?; [ "$_rc" -eq 2 ] || { echo "DX_SMOKE=FAIL cmd=$_c bogus_rc=$_rc expected=2" >&2; exit 1; }; done
-    sh "$0" canon check --bogus-flag-xyz >/dev/null 2>&1; _crc=$?; set -e; [ "$_crc" -eq 2 ] || { echo "DX_SMOKE=FAIL cmd=canon-check bogus_rc=$_crc expected=2" >&2; exit 1; }
-    sh "$0" new test "$_dx_tmp/t.gs" >/dev/null || exit 1; sh "$0" new script "$_dx_tmp/s.gs" >/dev/null || exit 1; printf 'fn main_fail(x:int) -> int = (x == 0 ? 1 : 2);\n' > "$_dx_tmp/f.gs"
-    sh "$0" run "$_dx_tmp/s.gs" >/dev/null || exit 1; sh "$0" test "$_dx_tmp/t.gs" --json | grep -q '"status":"PASS"' || exit 1; sh "$0" test "$_dx_tmp/t.gs" --tap | grep -q '^ok 1 ' || exit 1
-    sh "$0" test "$_dx_tmp/f.gs" --json >/dev/null 2>&1 && exit 1 || true; echo "DX_SMOKE=PASS"; exit 0 ;;
-  run-sandboxed)
-    ensure_gs_cas_tool gs_auto_seccomp_elf_pipeline "$ROOT/tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs" --dep "$ROOT/std/slice.gs"; ensure_gs_cas_tool gs_gsbf_sandbox_adapter "$ROOT/tools/gs-auto-seccomp/gs_gsbf_sandbox_adapter.gs"
-    _sb_nat="${GS_NATIVE_BIN:-/usr/local/libexec/gs/gs.elf}"; [ -x "$_sb_nat" ] && exec env -i PATH="" "$_sb_nat" run-sandboxed "$@"
-    echo "GS_RUN_SANDBOXED=FAIL missing_native_cli=$_sb_nat" >&2; exit 2 ;;
-  ci-graph) _nat="${GS_NATIVE_CLI_BIN:-/usr/local/libexec/gs/gs.elf}"; [ -x "$_nat" ] && exec env -i PATH="" "$_nat" ci-graph --root "$ROOT" "$@"; echo "CI_GRAPH_FAIL reason=MISSING_NATIVE_CLI bin=$_nat" >&2; exit 1 ;;
-  *) echo "Unknown command: $CMD" >&2; _gb="${GS_BIN:-/usr/local/libexec/gs/gs.elf}"; [ -x "$_gb" ] || _gb="$ROOT/.gs-cache/cas/gs.elf"; [ -x "$_gb" ] && env -i PATH="" "$_gb" help >&2 || true; exit 2 ;;
+  handoff) _opt_guard handoff "$@"; ensure_gs_impact; exec env -i PATH="" "$_imp_bin" --list-domains "$@" ;;
+  dx-smoke) _dt=$(mktemp -d); trap 'rm -rf "$_dt"' EXIT; for _c in new doctor test canon ci-stats impact graph verify handoff lint target-route; do sh "$0" "$_c" --help >/dev/null || exit 1; done; sh "$0" canon check >/dev/null || exit 1; sh "$0" ci-stats --zero-py "$ROOT/ci/checks.tsv" >/dev/null || exit 1; sh "$0" ci-stats --uses-py "$ROOT/ci/checks.tsv" >/dev/null || exit 1; set +e; for _c in doctor test canon ci-stats impact graph verify handoff lint target-route pins-list pins-prune run-sandboxed; do sh "$0" "$_c" --bogus-flag-xyz >/dev/null 2>&1; _rc=$?; [ "$_rc" -eq 2 ] || { echo "DX_SMOKE=FAIL cmd=$_c bogus_rc=$_rc" >&2; exit 1; }; done; sh "$0" canon check --bogus-flag-xyz >/dev/null 2>&1; _cr=$?; set -e; [ "$_cr" -eq 2 ] || exit 1; sh "$0" new test "$_dt/t.gs" >/dev/null || exit 1; sh "$0" new script "$_dt/s.gs" >/dev/null || exit 1; printf 'fn main_fail(x:int) -> int = (x == 0 ? 1 : 2);\n' > "$_dt/f.gs"; sh "$0" run "$_dt/s.gs" >/dev/null || exit 1; sh "$0" test "$_dt/t.gs" --json | grep -q '"status":"PASS"' || exit 1; sh "$0" test "$_dt/t.gs" --tap | grep -q '^ok 1 ' || exit 1; sh "$0" test "$_dt/f.gs" --json >/dev/null 2>&1 && exit 1 || true; echo "DX_SMOKE=PASS"; exit 0 ;;
+  run-sandboxed) ensure_gs_cas_tool gs_auto_seccomp_elf_pipeline "$ROOT/tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs" --dep "$ROOT/std/slice.gs"; ensure_gs_cas_tool gs_gsbf_sandbox_adapter "$ROOT/tools/gs-auto-seccomp/gs_gsbf_sandbox_adapter.gs"; _sn="${GS_NATIVE_BIN:-/usr/local/libexec/gs/gs.elf}"; [ -x "$_sn" ] && exec env -i PATH="" "$_sn" run-sandboxed "$@"; echo "GS_RUN_SANDBOXED=FAIL missing_native_cli=$_sn" >&2; exit 2 ;;
+  *) echo "Unknown command: $CMD" >&2; _gb=$(_gs_bin); env -i PATH="" "$_gb" help >&2 || true; exit 2 ;;
 esac

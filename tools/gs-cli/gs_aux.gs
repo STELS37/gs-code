@@ -995,13 +995,6 @@ fn ga_is_dx_test(p:int) -> int =
   (ga_ub(p,0)==100 && ga_ub(p,1)==120 && ga_ub(p,2)==45 && ga_ub(p,3)==116 && ga_ub(p,4)==101 && ga_ub(p,5)==115 && ga_ub(p,6)==116 && ga_ub(p,7)==0) ? 1 : 0;
 
 effect(mmap)
-fn ga_is_flag_json(p:int) -> int =
-  (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==106 && ga_ub(p,3)==115 && ga_ub(p,4)==111 && ga_ub(p,5)==110 && ga_ub(p,6)==0) ? 1 : 0;
-
-effect(mmap)
-fn ga_is_flag_tap(p:int) -> int =
-  (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==116 && ga_ub(p,3)==97 && ga_ub(p,4)==112 && ga_ub(p,5)==0) ? 1 : 0;
-
 effect(mmap)
 fn ga_copy_cstr_step(acc:int, i:int, ctx:int) -> int =
   let done = (acc >> 32) & 1 in
@@ -1270,8 +1263,8 @@ fn ga_do_dx_run(mem:int, argc:int, base:int, root_ptr:int) -> int =
 
 effect(mmap, fs_rw, read, write, close, execve, proc, exit_group)
 fn ga_do_dx_test(mem:int, argc:int, base:int, root_ptr:int) -> int =
-  let json = (argc > base && ga_is_flag_json(cli_argv_ptr(base)) == 1) ? 1 : ((argc > base + 1 && ga_is_flag_json(cli_argv_ptr(base + 1)) == 1) ? 1 : 0) in
-  let src_idx = (argc > base && (ga_is_flag_json(cli_argv_ptr(base)) == 1 || ga_is_flag_tap(cli_argv_ptr(base)) == 1)) ? (base + 1) : base in
+  let json = (argc > base && ga_is_json(cli_argv_ptr(base)) == 1) ? 1 : ((argc > base + 1 && ga_is_json(cli_argv_ptr(base + 1)) == 1) ? 1 : 0) in
+  let src_idx = (argc > base && (ga_is_json(cli_argv_ptr(base)) == 1 || ga_is_tap(cli_argv_ptr(base)) == 1)) ? (base + 1) : base in
   argc <= src_idx ? (
     let _w = sys_write(2, "ERR: missing test target\n", 25) in
     sys_exit(2 + (_w & 0))
@@ -1325,6 +1318,29 @@ fn ga_do_dx_test(mem:int, argc:int, base:int, root_ptr:int) -> int =
     )
   );
 
+fn ga_is_opt_guard(p:int) -> int =
+  (ga_ub(p,0)==111 && ga_ub(p,1)==112 && ga_ub(p,2)==116 && ga_ub(p,3)==45 &&
+   ga_ub(p,4)==103 && ga_ub(p,5)==117 && ga_ub(p,6)==97 && ga_ub(p,7)==114 &&
+   ga_ub(p,8)==100 && ga_ub(p,9)==0) ? 1 : 0;
+
+fn ga_opt_guard_step(bad:int, i:int, base:int) -> int =
+  bad >= 0 ? bad : (ga_ub(cli_argv_ptr(base + i), 0) == 45 ? i : bad);
+
+effect(mmap, write, exit_group)
+fn ga_do_opt_guard(mem:int, argc:int, base:int) -> int =
+  argc <= base ? sys_exit(0) : (
+    let name = cli_argv_ptr(base) in
+    let cnt = argc - base - 1 in
+    let bad = iterate(ga_opt_guard_step, cnt, (0 - 1), base + 1) in
+    bad < 0 ? sys_exit(0) : (
+      let a = cli_argv_ptr(base + 1 + bad) in
+      let nm = ga_strlen(mem + 64, name) in
+      let an = ga_strlen(mem + 64, a) in
+      let _w = sys_write(2, "ERR: unknown ", 13) + sys_write(2, name, nm) + sys_write(2, " option '", 9) + sys_write(2, a, an) + sys_write(2, "'\n", 2) in
+      sys_exit(2 + (_w & 0))
+    )
+  );
+
 effect(mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group)
 fn main(_argc0:int) -> int =
   let argc = cli_argc() in
@@ -1345,6 +1361,7 @@ fn main(_argc0:int) -> int =
     ga_is_infer_abi(cmd) == 1 ? ga_do_infer_abi(mem, argc, base) :
     ga_is_dx_run(cmd) == 1 ? ga_do_dx_run(mem, argc, base, root_ptr) :
     ga_is_dx_test(cmd) == 1 ? ga_do_dx_test(mem, argc, base, root_ptr) :
+    ga_is_opt_guard(cmd) == 1 ? ga_do_opt_guard(mem, argc, base) :
     (
       let _w = sys_write(2, "ERR: unknown gs_aux command\n", 28) in
       sys_exit(2 + (_w & 0))
