@@ -1650,8 +1650,8 @@ else
   echo "GS_SKIP_ABI_WAVE1_HIGH_ARITY=FAIL (missing scripts/pure-gs/gs_test_skip_abi_wave1_high_arity.elf)"
   exit 1
 fi
-if [ -x "$ROOT/scripts/test-skip-abi-wave2-nints.sh" ]; then
-  if _w2_out="$("$ROOT/scripts/test-skip-abi-wave2-nints.sh" 2>&1)"; then
+if [ -x "$ROOT/scripts/pure-gs/gs_test_skip_abi_wave2_nints.elf" ]; then
+  if _w2_out="$(env -i PATH="" "$ROOT/scripts/pure-gs/gs_test_skip_abi_wave2_nints.elf" 2>&1)"; then
     case "$_w2_out" in
       *"GS_SKIP_ABI_WAVE2_NINTS=PASS"*)
         echo "GS_SKIP_ABI_WAVE2_NINTS=PASS"
@@ -1668,11 +1668,11 @@ if [ -x "$ROOT/scripts/test-skip-abi-wave2-nints.sh" ]; then
     exit 1
   fi
 else
-  echo "GS_SKIP_ABI_WAVE2_NINTS=FAIL (missing scripts/test-skip-abi-wave2-nints.sh)"
+  echo "GS_SKIP_ABI_WAVE2_NINTS=FAIL (missing scripts/pure-gs/gs_test_skip_abi_wave2_nints.elf)"
   exit 1
 fi
-if [ -x "$ROOT/scripts/test-skip-abi-wave3-text-ret.sh" ]; then
-  if _w3_out="$("$ROOT/scripts/test-skip-abi-wave3-text-ret.sh" 2>&1)"; then
+if [ -x "$ROOT/scripts/pure-gs/gs_test_skip_abi_wave3_text_ret.elf" ]; then
+  if _w3_out="$(env -i PATH="" "$ROOT/scripts/pure-gs/gs_test_skip_abi_wave3_text_ret.elf" 2>&1)"; then
     case "$_w3_out" in
       *"GS_SKIP_ABI_WAVE3_TEXT_RET=PASS"*)
         echo "GS_SKIP_ABI_WAVE3_TEXT_RET=PASS"
@@ -1689,7 +1689,7 @@ if [ -x "$ROOT/scripts/test-skip-abi-wave3-text-ret.sh" ]; then
     exit 1
   fi
 else
-  echo "GS_SKIP_ABI_WAVE3_TEXT_RET=FAIL (missing scripts/test-skip-abi-wave3-text-ret.sh)"
+  echo "GS_SKIP_ABI_WAVE3_TEXT_RET=FAIL (missing scripts/pure-gs/gs_test_skip_abi_wave3_text_ret.elf)"
   exit 1
 fi
 if [ -x "$ROOT/integration/native-mcp-zero-libc/verify.sh" ]; then
@@ -1827,8 +1827,8 @@ else
   echo "GS_SYMSTORE_REPL=FAIL (missing scripts/pure-gs/gs_test_symstore_repl.elf or gs-symstore-repl.sh)"
   exit 1
 fi
-if [ -x "$ROOT/scripts/gs-symstore-build.sh" ]; then
-  if _ssb_out="$(sh "$ROOT/scripts/gs-symstore-build.sh" verify 2>&1)"; then
+if [ -x "$ROOT/scripts/pure-gs/gs_symstore_build_verify.elf" ]; then
+  if _ssb_out="$(env -i PATH="" "$ROOT/scripts/pure-gs/gs_symstore_build_verify.elf" 2>&1)"; then
     case "$_ssb_out" in
       *"GS_SYMSTORE_E2E_BUILD=PASS"*)
         _tl_l=""; while IFS= read -r _tl || [ -n "$_tl" ]; do _tl_l="$_tl"; done <<EOF_TL
@@ -1848,7 +1848,7 @@ EOF_TL
     exit 1
   fi
 else
-  echo "GS_SYMSTORE_E2E_BUILD=FAIL (missing scripts/gs-symstore-build.sh)"
+  echo "GS_SYMSTORE_E2E_BUILD=FAIL (missing scripts/pure-gs/gs_symstore_build_verify.elf)"
   exit 1
 fi
 if [ -x "$ROOT/scripts/pure-gs/gs_test_modular_inc_s2s4.elf" ]; then
@@ -1875,8 +1875,8 @@ else
   echo "GS_MODULAR_INC_S2S4=FAIL (missing scripts/pure-gs/gs_test_modular_inc_s2s4.elf)"
   exit 1
 fi
-if [ -x "$ROOT/scripts/test-cap-runtime-full.sh" ]; then
-  if _cr_out="$("$ROOT/scripts/test-cap-runtime-full.sh" 2>&1)"; then
+if [ -x "$ROOT/scripts/pure-gs/gs_test_cap_runtime_full.elf" ]; then
+  if _cr_out="$(env -i PATH="" "$ROOT/scripts/pure-gs/gs_test_cap_runtime_full.elf" 2>&1)"; then
     case "$_cr_out" in
       *"GS_CAP_RUNTIME_FULL=PASS"*)
         _tl_l=""; while IFS= read -r _tl || [ -n "$_tl" ]; do _tl_l="$_tl"; done <<EOF_TL
@@ -1896,7 +1896,7 @@ EOF_TL
     exit 1
   fi
 else
-  echo "GS_CAP_RUNTIME_FULL=FAIL (missing scripts/test-cap-runtime-full.sh)"
+  echo "GS_CAP_RUNTIME_FULL=FAIL (missing scripts/pure-gs/gs_test_cap_runtime_full.elf)"
   exit 1
 fi
 if [ -x "$ROOT/scripts/test-arena-evolution.sh" ]; then

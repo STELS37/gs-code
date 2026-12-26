@@ -39,6 +39,11 @@ Directive: do **not** patch `.sh` wrappers — delete obsolete `.sh` and replace
 21. **`scripts/test-gs-symstore-e2e.sh`** (`192 LOC`) — **DELETED** (`DE3-GS-CODE-SCRIPTS-SH-BULK-RETIRE-BATCH5`). Caller repointed in `scripts/gs-doctor.sh` to `scripts/pure-gs/gs_test_gs_symstore_e2e.elf`.
 22. **`scripts/test-modular-inc-s2s4.sh`** (`220 LOC`) — **DELETED** (`DE3-GS-CODE-SCRIPTS-SH-BULK-RETIRE-BATCH5`). Caller repointed in `scripts/gs-doctor.sh` to `scripts/pure-gs/gs_test_modular_inc_s2s4.elf`.
 23. **`scripts/test-skip-abi-wave1-high-arity.sh`** (`197 LOC`) — **DELETED** (`DE3-GS-CODE-SCRIPTS-SH-BULK-RETIRE-BATCH5`). Caller repointed in `scripts/gs-doctor.sh` to `scripts/pure-gs/gs_test_skip_abi_wave1_high_arity.elf`.
+24. **`scripts/test-record-view-bitfield.sh`** (`376 LOC`) — **DELETED** (`DE3-GS-CODE-SCRIPTS-SH-BULK-RETIRE-BATCH6`). Zero live code callers; replaced by `scripts/pure-gs/gs_test_record_view_bitfield.elf`.
+25. **`scripts/test-skip-abi-wave3-text-ret.sh`** (`82 LOC`) — **DELETED** (`DE3-GS-CODE-SCRIPTS-SH-BULK-RETIRE-BATCH6`). Caller repointed in `scripts/gs-doctor.sh` to `scripts/pure-gs/gs_test_skip_abi_wave3_text_ret.elf`.
+26. **`scripts/test-skip-abi-wave2-nints.sh`** (`108 LOC`) — **DELETED** (`DE3-GS-CODE-SCRIPTS-SH-BULK-RETIRE-BATCH6`). Caller repointed in `scripts/gs-doctor.sh` to `scripts/pure-gs/gs_test_skip_abi_wave2_nints.elf`.
+27. **`scripts/test-cap-runtime-full.sh`** (`148 LOC`) — **DELETED** (`DE3-GS-CODE-SCRIPTS-SH-BULK-RETIRE-BATCH6`). Caller repointed in `scripts/gs-doctor.sh` to `scripts/pure-gs/gs_test_cap_runtime_full.elf` (with `ROOT=/srv/projects/gs-code`).
+28. **`scripts/gs-symstore-build.sh`** (`247 LOC`) — **DELETED** (`DE3-GS-CODE-SCRIPTS-SH-BULK-RETIRE-BATCH6`). Caller repointed in `scripts/gs-doctor.sh` to `scripts/pure-gs/gs_symstore_build_verify.elf`.
 
 ## Remaining Thin Shims (`3` — Blocked on Fenced Callers)
 

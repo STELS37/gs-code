@@ -5,15 +5,19 @@ test-cap-io-e2e.sh	0	none	RETIRED_B4	0	yes	Ported to scripts/pure-gs/gs_test_cap
 test-effect-seccomp-bpf.sh	0	none	PREEXIST_RC1	1	no	=== SUMMARY PASS=32 FAIL=1 === (FAIL: BPF_RUNTIME_SUBSUITE)
 test-cap-bpf-apps.sh	0	none	PREEXIST_RC1	1	no	ERR S1
 gs-cli-sweep-check.sh	0	none	CLI_TOOL_RC2	2	no	Usage requires --selftest or <dir>
-test-record-view-bitfield.sh	0	none	READY_PASS	0	no	GS_RECORD_VIEW_TEST: PASS=30 FAIL=0 (376 LOC)
-test-skip-abi-wave3-text-ret.sh	1	scripts/gs-doctor.sh	READY_PASS	0	yes	GS_SKIP_ABI_WAVE3_TEXT_RET=PASS (needs exact literal ABI syntax matching)
+test-record-view-bitfield.sh	0	none	RETIRED_B6	0	no	Ported to scripts/pure-gs/gs_test_record_view_bitfield.elf (B6)
+test-skip-abi-wave3-text-ret.sh	1	scripts/gs-doctor.sh	RETIRED_B6	0	yes	Ported to scripts/pure-gs/gs_test_skip_abi_wave3_text_ret.elf (B6)
 test-gs-std-dedup.sh	1	scripts/gs-verify-all.sh	PREEXIST_RC1	1	no	GS_STD_DEDUP_GATE=FAIL stale_std_semantic_index
-test-skip-abi-wave2-nints.sh	1	scripts/gs-doctor.sh	READY_PASS	0	yes	GS_SKIP_ABI_WAVE2_NINTS=PASS (needs exact return-list ABI syntax matching)
+test-skip-abi-wave2-nints.sh	1	scripts/gs-doctor.sh	RETIRED_B6	0	yes	Ported to scripts/pure-gs/gs_test_skip_abi_wave2_nints.elf (B6)
 test-shift1-bitwise-frame-abi.sh	1	scripts/gs-doctor.sh	RETIRED_B5	0	yes	Ported to scripts/pure-gs/gs_test_shift1_bitwise_frame_abi.elf (gs-doctor.sh repointed)
 test-symbol-store.sh	1	scripts/gs-doctor.sh	RETIRED_B5	0	yes	Ported to scripts/pure-gs/gs_test_symbol_store.elf (gs-doctor.sh repointed)
-test-arena-evolution.sh	1	scripts/gs-doctor.sh	PREEXIST_RC1	1	yes	line 59: ROOT: unbound variable
-test-cap-runtime-full.sh	1	scripts/gs-doctor.sh	PREEXIST_RC1	1	no	line 58: ROOT: unbound variable
+test-arena-evolution.sh	1	scripts/gs-doctor.sh	PREEXIST_RC1	1	yes	With ROOT set: GS_ARENA_EVOLUTION=FAIL reason=wrong_neg_score_err direct=29/30 autofix=29/30 json=29/30
+test-cap-runtime-full.sh	1	scripts/gs-doctor.sh	RETIRED_B6	0	no	Ported to scripts/pure-gs/gs_test_cap_runtime_full.elf (B6)
 test-native-authoring.sh	1	scripts/gs-doctor.sh	RETIRED_B5	0	no	Ported to scripts/pure-gs/gs_test_native_authoring.elf (gs-doctor.sh repointed)
 test-gs-symstore-e2e.sh	1	scripts/gs-doctor.sh	RETIRED_B5	0	no	Ported to scripts/pure-gs/gs_test_gs_symstore_e2e.elf (gs-doctor.sh repointed)
 test-skip-abi-wave1-high-arity.sh	1	scripts/gs-doctor.sh	RETIRED_B5	0	no	Ported to scripts/pure-gs/gs_test_skip_abi_wave1_high_arity.elf (gs-doctor.sh repointed)
 test-modular-inc-s2s4.sh	1	scripts/gs-doctor.sh	RETIRED_B5	0	no	Ported to scripts/pure-gs/gs_test_modular_inc_s2s4.elf (gs-doctor.sh repointed)
+gs-symstore-build.sh	1	scripts/gs-doctor.sh	RETIRED_B6	0	no	Ported verify mode to scripts/pure-gs/gs_symstore_build_verify.elf (B6)
+gs-anticopy-gate.sh	2	scripts/gs,scripts/gs-doctor.sh	PREEXIST_RC1	1	no	GS_SEMANTIC_DEDUP=FAIL reason=dup_cap_exceeded files=337 fns=4127 dup_groups=16 dup_count=24
+seal-native-runtime.sh	2	scripts/gs,scripts/gs-doctor.sh	READY_PASS	0	no	GS_SEAL_NATIVE_RUNTIME=PASS (--check); scripts/gs also passes other flags
+gs-rebuild-kernels.sh	2	scripts/gs,scripts/gs-doctor.sh	READY_PASS	0	no	GS_REBUILD_KERNELS=PASS (--check); scripts/gs also passes other flags
