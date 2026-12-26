@@ -1,3 +1,5 @@
+> **DEPRECATION NOTICE (GS Core v2, 2026-12-26):** This historical log contains legacy Node.js and script references. For current LLM-facing language rules, register ABI, and live native CLI commands, use [`docs/LLM_SPEC.md`](LLM_SPEC.md).
+
 # GS Code Evolution Protocol (v1)
 
 A content-addressed research graph for humans and AI agents. The protocol

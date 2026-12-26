@@ -1,6 +1,6 @@
 # GS Code — vision and engineering constitution
 
-<!-- Generated from docs/vision.json by scripts/generate-docs.mjs. Edit the canonical JSON, not this file. -->
+<!-- Canonical vision document. For current LLM-facing language rules, register ABI, and live native CLI commands, see docs/LLM_SPEC.md. -->
 
 ## Mission
 
