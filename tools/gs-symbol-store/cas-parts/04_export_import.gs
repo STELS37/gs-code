@@ -280,12 +280,12 @@ fn imp_flag_step(b:int, i:int) -> int =
 
 effect(mmap, write)
 fn imp_val_step(b:int, _i:int) -> int =
-  rd64(b, 2672) != 0 ? b :
-  (let p = rd64(b, 2664) in
-   let plen = rd64(b, 2648) in
+  buf_u64(b, 2672) != 0 ? b :
+  (let p = buf_u64(b, 2664) in
+   let plen = buf_u64(b, 2648) in
    p + 12 > plen ?
      (let e = emit_err(b, 18846, 8704, 18863) in
-      ((wr64(e, 2672, 3) & 0) + e)) :
+      ((buf_set_u64(e, 2672, 3) & 0) + e)) :
    (let base = 2359296 + p in
     let rtype = buf_byte(b, base) in
     let id_len = rd32(b, base + 4) in
@@ -293,76 +293,76 @@ fn imp_val_step(b:int, _i:int) -> int =
     let p2 = p + 12 in
     (id_len != 64 || p2 + id_len + data_len + 32 > plen) ?
       (let e = emit_err(b, 18846, 8704, 18884) in
-       ((wr64(e, 2672, 3) & 0) + e)) :
+       ((buf_set_u64(e, 2672, 3) & 0) + e)) :
     (let id_off = 2359296 + p2 in
      is_hex64_at(b, id_off, 64) == 0 ?
        (let e = emit_err(b, 18846, 8704, 18906) in
-        ((wr64(e, 2672, 3) & 0) + e)) :
+        ((buf_set_u64(e, 2672, 3) & 0) + e)) :
      (let data_off = id_off + id_len in
       let dig_off = data_off + data_len in
       let b1 = sha256_raw_at(b, data_off, data_len, 14032) in
       memeq_at(b1, 14032, dig_off, 32) == 0 ?
         (let e = emit_err(b1, 18846, 8704, 18924) in
-         ((wr64(e, 2672, 3) & 0) + e)) :
+         ((buf_set_u64(e, 2672, 3) & 0) + e)) :
       ((rtype == 79 || rtype == 83) ?
         (let b2 = hex_encode32(b1, 14032, 14096) in
          memeq_at(b2, 14096, id_off, 64) == 0 ?
            (let e = emit_err(b2, 18846, 8704, 18947) in
-            ((wr64(e, 2672, 3) & 0) + e)) :
-           ((wr64(b2, 2664, p2 + id_len + data_len + 32) & 0) + b2)) :
+            ((buf_set_u64(e, 2672, 3) & 0) + e)) :
+           ((buf_set_u64(b2, 2664, p2 + id_len + data_len + 32) & 0) + b2)) :
        (rtype != 82 ?
          (let e = emit_err(b1, 18846, 8704, 18967) in
-          ((wr64(e, 2672, 3) & 0) + e)) :
-         ((wr64(b1, 2664, p2 + id_len + data_len + 32) & 0) + b1)))))));
+          ((buf_set_u64(e, 2672, 3) & 0) + e)) :
+         ((buf_set_u64(b1, 2664, p2 + id_len + data_len + 32) & 0) + b1)))))));
 
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close)
 fn imp_apply_step(b:int, _i:int) -> int =
-  rd64(b, 2672) != 0 ? b :
-  (let p = rd64(b, 2664) in
+  buf_u64(b, 2672) != 0 ? b :
+  (let p = buf_u64(b, 2664) in
    let base = 2359296 + p in
    let rtype = buf_byte(b, base) in
    let id_len = rd32(b, base + 4) in
    let data_len = rd32(b, base + 8) in
    let p2 = p + 12 in
    let b0 = copy_bytes(b, 14096, 2359296 + p2, 64) in
-   let z0 = buf_set_byte(b0, 14096 + 64, 0) + wr64(b0, 2664, p2 + id_len + data_len + 32) in
+   let z0 = buf_set_byte(b0, 14096 + 64, 0) + buf_set_u64(b0, 2664, p2 + id_len + data_len + 32) in
    let data_off = 2359296 + p2 + id_len in
-   let phase = rd64(b0, 2712) in
-   let dry = rd64(b0, 2520) in
+   let phase = buf_u64(b0, 2712) in
+   let dry = buf_u64(b0, 2520) in
    (phase == 0 && rtype == 79) ?
-     (dry != 0 ? ((wr64(b0, 2680, rd64(b0, 2680) + 1) & 0) + b0) :
+     (dry != 0 ? ((buf_set_u64(b0, 2680, buf_u64(b0, 2680) + 1) & 0) + b0) :
       (let b1 = make_shard2(b0, 13704, 14096) in
        let b2 = build_path4(b1, 10624, 8192, 16398, 13704, 0) in
        let b3 = make_sha_file(b2, 12672, 14096, 16600) in
        let b4 = build_path4(b3, 10112, 10624, 12672, 0, 0) in
        mkdir_shard_cached(b4, 8520200, 14096, 10624) != 0 ?
-         (let e = emit_err(b4, 16465, 10624, 18987) in ((wr64(e, 2672, 1) & 0) + e)) :
+         (let e = emit_err(b4, 16465, 10624, 18987) in ((buf_set_u64(e, 2672, 1) & 0) + e)) :
        (let wrc = write_obj_excl(b4, 10112, data_off, data_len) in
-        wrc == 1 ? ((wr64(b4, 2688, rd64(b4, 2688) + 1) & 0) + b4) :
+        wrc == 1 ? ((buf_set_u64(b4, 2688, buf_u64(b4, 2688) + 1) & 0) + b4) :
         (wrc < 0 ?
-          (let e = emit_err(b4, 16605, 10112, 16479) in ((wr64(e, 2672, 1) & 0) + e)) :
-          ((wr64(b4, 2680, rd64(b4, 2680) + 1) & 0) + b4))))) :
+          (let e = emit_err(b4, 16605, 10112, 16479) in ((buf_set_u64(e, 2672, 1) & 0) + e)) :
+          ((buf_set_u64(b4, 2680, buf_u64(b4, 2680) + 1) & 0) + b4))))) :
    ((phase == 0 && rtype == 83) ?
-     (dry != 0 ? ((wr64(b0, 2696, rd64(b0, 2696) + 1) & 0) + b0) :
+     (dry != 0 ? ((buf_set_u64(b0, 2696, buf_u64(b0, 2696) + 1) & 0) + b0) :
       (let b1 = build_path4(b0, 11648, 8192, 16418, 0, 0) in
        let b2 = make_sha_file(b1, 12672, 14096, 16865) in
        let b3 = build_path4(b2, 10112, 11648, 12672, 0, 0) in
        let wrc = write_obj_excl(b3, 10112, data_off, data_len) in
        wrc == 1 ? b3 :
        (wrc < 0 ?
-         (let e = emit_err(b3, 17701, 10112, 16479) in ((wr64(e, 2672, 1) & 0) + e)) :
-         ((wr64(b3, 2696, rd64(b3, 2696) + 1) & 0) + b3)))) :
+         (let e = emit_err(b3, 17701, 10112, 16479) in ((buf_set_u64(e, 2672, 1) & 0) + e)) :
+         ((buf_set_u64(b3, 2696, buf_u64(b3, 2696) + 1) & 0) + b3)))) :
    ((phase == 1 && rtype == 82) ?
-     (dry != 0 ? ((wr64(b0, 2704, rd64(b0, 2704) + 1) & 0) + b0) :
+     (dry != 0 ? ((buf_set_u64(b0, 2704, buf_u64(b0, 2704) + 1) & 0) + b0) :
       (let b1 = make_shard2(b0, 13696, 14096) in
        let b2 = build_path4(b1, 11136, 8192, 16406, 13696, 0) in
        let b3 = make_sha_file(b2, 12672, 14096, 16551) in
        let b4 = build_path4(b3, 10112, 11136, 12672, 0, 0) in
        mkdir_shard_cached(b4, 8522248, 14096, 11136) != 0 ?
-         (let e = emit_err(b4, 16465, 11136, 18987) in ((wr64(e, 2672, 1) & 0) + e)) :
+         (let e = emit_err(b4, 16465, 11136, 18987) in ((buf_set_u64(e, 2672, 1) & 0) + e)) :
        (write_file_atomic(b4, 11136, 10112, data_off, data_len, -1) != 0 ?
-         (let e = emit_err(b4, 16617, 10112, 16479) in ((wr64(e, 2672, 1) & 0) + e)) :
-         ((wr64(b4, 2704, rd64(b4, 2704) + 1) & 0) + b4)))) : b0)));
+         (let e = emit_err(b4, 16617, 10112, 16479) in ((buf_set_u64(e, 2672, 1) & 0) + e)) :
+         ((buf_set_u64(b4, 2704, buf_u64(b4, 2704) + 1) & 0) + b4)))) : b0)));
 
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close)
 fn cmd_import(b:int) -> int =
