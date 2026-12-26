@@ -70,13 +70,135 @@ exec_target() {
   exec "$_t" "$@"
 }
 
-exec_proof_summary() {
-  for _ps_bin in "$ROOT/.gs-cache/cas/gs_xray_map_proof_summary.elf" "$ROOT/.gs-cache/gs_xray_map_proof_summary.elf"; do
-    if [ -x "$_ps_bin" ]; then
-      exec "$_ps_bin" "$@"
-    fi
+read_le64_dec() {
+  _od_out="$(od -An -v -t u1 | tr -s ' \n' ' ')"
+  _val=0
+  _shift=0
+  for _b in $_od_out; do
+    _val=$((_val | (_b << _shift)))
+    _shift=$((_shift + 8))
   done
-  printf 'PROOF_SUMMARY\tstatus=SOURCE_ONLY_CAS_MISS\tsource=%s\n' "$ROOT/integration/phase42-proof-receipt-deadlock/gs_xray_map_proof_summary.gs"
+  [ "$_shift" -eq 64 ] || return 1
+  printf '%s' "$_val"
+}
+
+is_uint() {
+  case "${1:-}" in
+    ''|*[!0-9]*) return 1 ;;
+    *) return 0 ;;
+  esac
+}
+
+ensure_proof_cas() {
+  _pdir="$ROOT/integration/phase42-proof-receipt-deadlock"
+  _seed="$ROOT/bootstrap/gs-seed.x86_64.elf"
+  _xray_elf="$ROOT/.gs-cache/cas/gs_xray_map_proof_summary.elf"
+  _gate_elf="$ROOT/.gs-cache/cas/gs_bl051_receipt_gate.elf"
+  if [ ! -x "$_xray_elf" ] || [ ! -x "$_gate_elf" ]; then
+    if [ ! -x "$_seed" ]; then
+      echo "PROOF_GATE=FAIL reason=MISSING_SEED seed=$_seed" >&2
+      exit 1
+    fi
+    mkdir -p "$ROOT/.gs-cache/cas"
+    if [ ! -x "$_xray_elf" ]; then
+      "$_seed" --det-compile "$_pdir/gs_xray_map_proof_summary.gs" "$_xray_elf" --ordinal -1 --regions 0 --scalars 8 --scalar-result >/dev/null || {
+        echo "PROOF_GATE=FAIL reason=COMPILE_XRAY_SUMMARY" >&2
+        exit 1
+      }
+      chmod 755 "$_xray_elf"
+    fi
+    if [ ! -x "$_gate_elf" ]; then
+      "$_seed" --det-compile "$_pdir/gs_bl051_receipt_gate.gs" "$_gate_elf" --ordinal -1 --regions 0 --scalars 12 --scalar-result >/dev/null || {
+        echo "PROOF_GATE=FAIL reason=COMPILE_BL051_GATE" >&2
+        exit 1
+      }
+      chmod 755 "$_gate_elf"
+    fi
+  fi
+}
+
+run_le64_elf() {
+  _bin="$1"
+  shift
+  for _arg in "$@"; do
+    _v="$_arg"
+    _i=0
+    while [ "$_i" -lt 8 ]; do
+      _b=$((_v & 255))
+      printf "\\$(printf '%03o' "$_b")"
+      _v=$((_v >> 8))
+      _i=$((_i + 1))
+    done
+  done | env -i PATH="" "$_bin" 2>/dev/null | read_le64_dec
+}
+
+exec_proof_summary() {
+  ensure_proof_cas
+  _xray_elf="$ROOT/.gs-cache/cas/gs_xray_map_proof_summary.elf"
+  _gate_elf="$ROOT/.gs-cache/cas/gs_bl051_receipt_gate.elf"
+  if [ "${1:-}" = "--raw" ]; then
+    shift
+    exec "$_xray_elf" "$@"
+  fi
+  if [ "${1:-}" = "--verify" ]; then
+    shift
+    if [ "$#" -lt 8 ]; then
+      echo "PROOF_GATE=FAIL code=2 reason=MISSING_RECEIPT_ARGS need>=8 got=$#" >&2
+      exit 2
+    fi
+    _op="$1"; _sym="$2"; _law="$3"; _eff="$4"; _bpf="$5"; _rep="$6"; _allow="$7"; _tag="$8"
+    _alo="${9:-258}"; _ahi="${10:-0}"; _cfg="${11:-2059}"
+    for _n in "$_op" "$_sym" "$_law" "$_eff" "$_bpf" "$_rep" "$_allow" "$_tag" "$_alo" "$_ahi" "$_cfg"; do
+      if ! is_uint "$_n"; then
+        echo "PROOF_GATE=FAIL code=2 reason=INVALID_RECEIPT_ARG val=$_n" >&2
+        exit 2
+      fi
+    done
+    _rc="$(run_le64_elf "$_gate_elf" 1 "$_op" "$_sym" "$_law" "$_eff" "$_bpf" "$_rep" "$_allow" "$_tag" "$_alo" "$_ahi" "$_cfg")" || {
+      echo "PROOF_GATE=FAIL code=1 reason=EXEC_ERROR" >&2
+      exit 1
+    }
+    if [ "$_rc" -ne 0 ]; then
+      echo "PROOF_GATE=FAIL code=$_rc symbol_h=$_sym eff_mask=$_eff law_h=$_law bpf_dig=$_bpf" >&2
+      exit "$_rc"
+    fi
+    printf 'PROOF_GATE=PASS\top_kind=%s\tsymbol_h=%s\teff_mask=%s\tlaw_h=%s\tbpf_dig=%s\n' "$_op" "$_sym" "$_eff" "$_law" "$_bpf"
+    exit 0
+  fi
+  if [ "${1:-}" = "--tag" ]; then
+    shift
+    if [ "$#" -lt 6 ]; then
+      echo "PROOF_GATE=FAIL code=2 reason=MISSING_TAG_ARGS need>=6 got=$#" >&2
+      exit 2
+    fi
+    _op="$1"; _sym="$2"; _law="$3"; _eff="$4"; _bpf="$5"; _rep="$6"
+    _alo="${7:-258}"; _ahi="${8:-0}"; _cfg="${9:-2059}"
+    for _n in "$_op" "$_sym" "$_law" "$_eff" "$_bpf" "$_rep" "$_alo" "$_ahi" "$_cfg"; do
+      if ! is_uint "$_n"; then
+        echo "PROOF_GATE=FAIL code=2 reason=INVALID_TAG_ARG val=$_n" >&2
+        exit 2
+      fi
+    done
+    _tag_out="$(run_le64_elf "$_gate_elf" 2 "$_op" "$_sym" "$_law" "$_eff" "$_bpf" "$_rep" 504 0 "$_alo" "$_ahi" "$_cfg")" || {
+      echo "PROOF_GATE=FAIL code=1 reason=TAG_EXEC_ERROR" >&2
+      exit 1
+    }
+    printf '%s\n' "$_tag_out"
+    exit 0
+  fi
+  _xrc="$(run_le64_elf "$_xray_elf" 0 0 0 0 0 0 0 0)" || {
+    echo "PROOF_GATE=FAIL code=1 reason=XRAY_EXEC_ERROR" >&2
+    exit 1
+  }
+  _grc="$(run_le64_elf "$_gate_elf" 0 0 0 0 0 0 0 0 0 0 0 0)" || {
+    echo "PROOF_GATE=FAIL code=1 reason=BL051_EXEC_ERROR" >&2
+    exit 1
+  }
+  if [ "$_xrc" -ne 0 ] || [ "$_grc" -ne 0 ]; then
+    echo "PROOF_GATE=FAIL xray_selftest=$_xrc bl051_selftest=$_grc" >&2
+    exit 1
+  fi
+  printf 'PROOF_GATE=PASS\txray_selftest=%s\tbl051_selftest=%s\n' "$_xrc" "$_grc"
   exit 0
 }
 
