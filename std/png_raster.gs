@@ -6,6 +6,7 @@
 // Scalar contract facade matching src/stdlib/png_bundle.gs (no duplicated engine).
 import std/compression
 
+/// [png raster] std png dec workspace words. Params: (scanline_words). Returns: int (negative/non-zero signals contract error).
 fn std_png_dec_workspace_words(scanline_words:int) -> int =
   std_compression_workspace_words() + std_max(0, scanline_words);
 // === end std/png-decode.gs ===
@@ -16,6 +17,7 @@ fn std_png_dec_workspace_words(scanline_words:int) -> int =
 import std/binary
 
 
+/// [png raster] std png row stride. Params: (width, bpp). Returns: int (negative/non-zero signals contract error).
 fn std_png_row_stride(width:int, bpp:int) -> int =
   1 + std_max(0, width) * std_max(1, bpp);
 // === end std/png.gs ===
@@ -24,6 +26,7 @@ fn std_png_row_stride(width:int, bpp:int) -> int =
 // Canonical GS Standard Library: std/raster-image (ABI v1)
 // Scalar contract facade matching src/stdlib/png_bundle.gs (no duplicated engine).
 
+/// [png raster] std raster buffer bytes. Params: (width, height). Returns: int (negative/non-zero signals contract error).
 fn std_raster_buffer_bytes(width:int, height:int) -> int =
   std_max(0, width) * std_max(0, height) * 4;
 // === end std/raster-image.gs ===

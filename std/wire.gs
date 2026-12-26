@@ -3,5 +3,6 @@
 import std/hdr_status
 import std/binary
 
+/// [wire] std wire padded words. Params: (byte_len). Returns: int (negative/non-zero signals contract error).
 fn std_wire_padded_words(byte_len:int) -> int =
   gs_c_8() + ((std_max(0, byte_len) + 3) / 4);

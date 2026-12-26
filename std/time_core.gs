@@ -6,8 +6,11 @@
 // Scalar contract facade matching src/stdlib/datetime.gs (no duplicated engine).
 import std/math
 
+/// [time core] std dt seconds per day. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_dt_seconds_per_day() -> int = 86400;
+/// [time core] std dt seconds per hour. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_dt_seconds_per_hour() -> int = 3600;
+/// [time core] std dt is leap year. Params: (year). Returns: int (negative/non-zero signals contract error).
 fn std_dt_is_leap_year(year:int) -> int =
   ((year % 4 == 0 && year % 100 != 0) || (year % 400 == 0)) ? 1 : 0;
 // === end std/datetime.gs ===
@@ -16,18 +19,22 @@ fn std_dt_is_leap_year(year:int) -> int =
 // Canonical GS Standard Library: std/time (ABI v1)
 // RFC 3339 civil/epoch integer math contracts (leap-year aware, zero libc).
 
+/// [time core] std time days in month. Params: (year, month). Returns: int (negative/non-zero signals contract error).
 fn std_time_days_in_month(year:int, month:int) -> int =
   month == 2 ? (std_dt_is_leap_year(year) == 1 ? 29 : 28) :
   ((month == 4 || month == 6 || month == 9 || month == 11) ? 30 :
   ((month >= 1 && month <= 12) ? 31 : 0));
 
+/// [time core] std time is valid date. Params: (year, month, day). Returns: int (negative/non-zero signals contract error).
 fn std_time_is_valid_date(year:int, month:int, day:int) -> int =
   (year >= 1 && year <= 9999 && month >= 1 && month <= 12 &&
    day >= 1 && day <= std_time_days_in_month(year, month)) ? 1 : 0;
 
+/// [time core] std time is valid hms. Params: (hour, min, sec). Returns: int (negative/non-zero signals contract error).
 fn std_time_is_valid_hms(hour:int, min:int, sec:int) -> int =
   (hour >= 0 && hour <= 23 && min >= 0 && min <= 59 && sec >= 0 && sec <= 59) ? 1 : 0;
 
+/// [time core] std time is valid offset. Params: (sign, oh, om). Returns: int (negative/non-zero signals contract error).
 fn std_time_is_valid_offset(sign:int, oh:int, om:int) -> int =
   ((sign == 1 || sign == -1) && oh >= 0 && oh <= 23 && om >= 0 && om <= 59) ? 1 : 0;
 // === end std/time.gs ===
@@ -36,6 +43,7 @@ fn std_time_is_valid_offset(sign:int, oh:int, om:int) -> int =
 // Canonical GS Standard Library: std/timezone (ABI v1)
 // Scalar contract facade matching src/stdlib/timezone_bundle.gs (no duplicated engine).
 
+/// [time core] std tz width bytes. Params: (tag). Returns: int (negative/non-zero signals contract error).
 fn std_tz_width_bytes(tag:int) -> int =
   tag == 4 ? 4 : 8;
 // === end std/timezone.gs ===

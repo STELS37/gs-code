@@ -4,6 +4,7 @@
 
 effect(mmap) fn s256f_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(mmap) fn s256f_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
+/// [sha256 fast stream] s256f u32. Params: (x). Returns: int (negative/non-zero signals contract error).
 fn s256f_u32(x:int) -> int = x & 4294967295;
 
 effect(mmap) fn s256f_zero_s(b:int, i:int, u:int) -> int =
@@ -15,9 +16,11 @@ effect(mmap) fn s256f_p32be(b:int, o:int, v:int) -> int =
   let vm = s256f_sb(b, o, (v >> 24) & 255) + s256f_sb(b, o+1, (v >> 16) & 255) +
            s256f_sb(b, o+2, (v >> 8) & 255) + s256f_sb(b, o+3, v & 255) in o + 4 + (vm & 0);
 
+/// [sha256 fast stream] s256f bswap32. Params: (x). Returns: int (negative/non-zero signals contract error).
 fn s256f_bswap32(x:int) -> int =
   ((x & 255) << 24) | (((x >> 8) & 255) << 16) | (((x >> 16) & 255) << 8) | ((x >> 24) & 255);
 
+/// [sha256 fast stream] s256f k32 lo. Params: (i). Returns: int (negative/non-zero signals contract error).
 fn s256f_k32_lo(i:int) -> int =
   i==0?1116352408:i==1?1899447441:i==2?3049323471:i==3?3921009573:
   i==4?961987163:i==5?1508970993:i==6?2453635748:i==7?2870763221:
@@ -28,6 +31,7 @@ fn s256f_k32_lo(i:int) -> int =
   i==24?2554220882:i==25?2821834349:i==26?2952996808:i==27?3210313671:
   i==28?3336571891:i==29?3584528711:i==30?113926993:338241895;
 
+/// [sha256 fast stream] s256f k32 hi. Params: (i). Returns: int (negative/non-zero signals contract error).
 fn s256f_k32_hi(i:int) -> int =
   i==32?666307205:i==33?773529912:i==34?1294757372:i==35?1396182291:
   i==36?1695183700:i==37?1986661051:i==38?2177026350:i==39?2456956037:
@@ -38,6 +42,7 @@ fn s256f_k32_hi(i:int) -> int =
   i==56?1955562222:i==57?2024104815:i==58?2227730452:i==59?2361852424:
   i==60?2428436474:i==61?2756734187:i==62?3204031479:3329325298;
 
+/// [sha256 fast stream] s256f k32. Params: (i). Returns: int (negative/non-zero signals contract error).
 fn s256f_k32(i:int) -> int = i < 32 ? s256f_k32_lo(i) : s256f_k32_hi(i);
 
 effect(mmap) fn s256f_init_kbuf_s(kbuf:int, i:int, u:int) -> int =

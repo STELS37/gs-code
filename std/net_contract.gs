@@ -15,12 +15,14 @@
 //   399 = unknown op
 
 // ---- Families ----
+/// [net contract] netc valid family. Params: (fam). Returns: int (negative/non-zero signals contract error).
 fn netc_valid_family(fam: int) -> int =
   ((fam == 1) || (fam == 2) || (fam == 3)) ? 1 : 0;
 
 // ---- Socket states ----
 // 0=CLOSED, 1=INIT, 2=BOUND, 3=LISTENING, 4=CONNECTING, 5=ESTABLISHED, 6=DRAINING, 7=ERROR
 
+/// [net contract] netc check transition. Params: (from_st, to_st). Returns: int (negative/non-zero signals contract error).
 fn netc_check_transition(from_st: int, to_st: int) -> int =
   ((from_st < 0) || (from_st > 7) || (to_st < 0) || (to_st > 7)) ? 302 :
   ((from_st == 0) && (to_st == 1)) ? 0 :
@@ -33,17 +35,20 @@ fn netc_check_transition(from_st: int, to_st: int) -> int =
   ((from_st == 7) && (to_st == 0)) ? 0 : 302;
 
 // ---- Port, address length & MTU validators ----
+/// [net contract] netc check port. Params: (fam, port). Returns: int (negative/non-zero signals contract error).
 fn netc_check_port(fam: int, port: int) -> int =
   (netc_valid_family(fam) == 0) ? 301 :
   (fam == 1) ? ((port == 0) ? 0 : 303) :
   ((port >= 1) && (port <= 65535)) ? 0 : 303;
 
+/// [net contract] netc check addr len. Params: (fam, addr_len). Returns: int (negative/non-zero signals contract error).
 fn netc_check_addr_len(fam: int, addr_len: int) -> int =
   (netc_valid_family(fam) == 0) ? 301 :
   (fam == 1) ? (((addr_len >= 1) && (addr_len <= 107)) ? 0 : 305) :
   (fam == 2) ? ((addr_len == 4) ? 0 : 305) :
   ((addr_len == 16) ? 0 : 305);
 
+/// [net contract] netc check addr. Params: (fam, port, addr_len, flags). Returns: int (negative/non-zero signals contract error).
 fn netc_check_addr(fam: int, port: int, addr_len: int, flags: int) -> int =
   (flags != 0) ? 308 :
   (netc_valid_family(fam) == 0) ? 301 :
@@ -51,6 +56,7 @@ fn netc_check_addr(fam: int, port: int, addr_len: int, flags: int) -> int =
   (pe != 0) ? pe :
   netc_check_addr_len(fam, addr_len);
 
+/// [net contract] netc check mtu. Params: (fam, mtu). Returns: int (negative/non-zero signals contract error).
 fn netc_check_mtu(fam: int, mtu: int) -> int =
   (netc_valid_family(fam) == 0) ? 301 :
   (fam == 1) ? (((mtu == 0) || ((mtu >= 64) && (mtu <= 65536))) ? 0 : 304) :
@@ -58,17 +64,21 @@ fn netc_check_mtu(fam: int, mtu: int) -> int =
   (((mtu >= 1280) && (mtu <= 9000)) ? 0 : 304);
 
 // ---- IPv4 octet + port check ----
+/// [net contract] netc is octet. Params: (v). Returns: int (negative/non-zero signals contract error).
 fn netc_is_octet(v: int) -> int =
   ((v >= 0) && (v <= 255)) ? 1 : 0;
 
+/// [net contract] netc check ipv4 port. Params: (o0, o1, o2, o3, port). Returns: int (negative/non-zero signals contract error).
 fn netc_check_ipv4_port(o0: int, o1: int, o2: int, o3: int, port: int) -> int =
   ((netc_is_octet(o0) == 0) || (netc_is_octet(o1) == 0) ||
    (netc_is_octet(o2) == 0) || (netc_is_octet(o3) == 0)) ? 308 :
   ((port >= 1) && (port <= 65535)) ? 0 : 303;
 
 // ---- Queue / backpressure / timeout limits ----
+/// [net contract] netc max timeout ms. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn netc_max_timeout_ms() -> int = 300000;
 
+/// [net contract] netc check timeout. Params: (timeout_ms). Returns: int (negative/non-zero signals contract error).
 fn netc_check_timeout(timeout_ms: int) -> int =
   ((timeout_ms == (0 - 1)) || ((timeout_ms >= 0) && (timeout_ms <= netc_max_timeout_ms()))) ? 0 : 307;
 
@@ -79,6 +89,7 @@ fn netc_check_timeout(timeout_ms: int) -> int =
 //   306 = invalid queue bounds
 //   307 = invalid timeout
 //   308 = forbidden flag
+/// [net contract] netc check backpressure. Params: (queue_depth, queue_max, timeout_ms, flags). Returns: int (negative/non-zero signals contract error).
 fn netc_check_backpressure(queue_depth: int, queue_max: int, timeout_ms: int, flags: int) -> int =
   (flags != 0) ? 308 :
   let te = netc_check_timeout(timeout_ms) in
@@ -88,6 +99,7 @@ fn netc_check_backpressure(queue_depth: int, queue_max: int, timeout_ms: int, fl
   ((queue_depth * 100) >= (queue_max * 80)) ? 1 : 0;
 
 // ---- Self-test (returns 0 on full PASS, non-zero bitmask on failure) ----
+/// [net contract] netc selftest. Params: (seed). Returns: int (negative/non-zero signals contract error).
 fn netc_selftest(seed: int) -> int =
   let z = seed & 0 in
   let e1 = (netc_check_transition(0, 1) == 0 && netc_check_transition(1, 2) == 0 && netc_check_transition(2, 3) == 0) ? 0 : 1 in

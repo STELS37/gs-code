@@ -22,11 +22,13 @@
 // Pure GS, zero libc, zero recursion, zero compiler hacks.
 
 effect(mmap)
+/// [session loop] sloop wr b. Params: (p, o, v). Returns: int (negative/non-zero signals contract error).
 fn sloop_wr_b(p:int, o:int, v:int) -> int =
   let rc = buf_set_byte(p, o, v & 255) in
   (rc >= 0) ? p : p;
 
 effect(mmap)
+/// [session loop] sloop rd u32. Params: (p, o). Returns: int (negative/non-zero signals contract error).
 fn sloop_rd_u32(p:int, o:int) -> int =
   (buf_byte(p, o) & 255) |
   ((buf_byte(p, o + 1) & 255) << 8) |
@@ -34,11 +36,13 @@ fn sloop_rd_u32(p:int, o:int) -> int =
   ((buf_byte(p, o + 3) & 255) << 24);
 
 effect(mmap)
+/// [session loop] sloop rd i32. Params: (p, o). Returns: int (negative/non-zero signals contract error).
 fn sloop_rd_i32(p:int, o:int) -> int =
   let u = sloop_rd_u32(p, o) & 4294967295 in
   u >= 2147483648 ? (u - 4294967296) : u;
 
 effect(mmap)
+/// [session loop] sloop wr i32. Params: (p, o, v). Returns: int (negative/non-zero signals contract error).
 fn sloop_wr_i32(p:int, o:int, v:int) -> int =
   let p1 = sloop_wr_b(p, o, v) in
   let p2 = sloop_wr_b(p1, o + 1, v >> 8) in
@@ -46,11 +50,13 @@ fn sloop_wr_i32(p:int, o:int, v:int) -> int =
   sloop_wr_b(p3, o + 3, v >> 24);
 
 effect(mmap)
+/// [session loop] sloop rd64. Params: (p, o). Returns: int (negative/non-zero signals contract error).
 fn sloop_rd64(p:int, o:int) -> int =
   (sloop_rd_u32(p, o) & 4294967295) |
   ((sloop_rd_u32(p, o + 4) & 4294967295) << 32);
 
 effect(mmap)
+/// [session loop] sloop wr64. Params: (p, o, v). Returns: int (negative/non-zero signals contract error).
 fn sloop_wr64(p:int, o:int, v:int) -> int =
   let p1 = sloop_wr_i32(p, o, v & 4294967295) in
   sloop_wr_i32(p1, o + 4, (v >> 32) & 4294967295);
@@ -58,6 +64,7 @@ fn sloop_wr64(p:int, o:int, v:int) -> int =
 // Validate Frame ABI v1 header (<II>: slot_count, flags).
 // Returns 1 if exact match, 0 otherwise (fail-closed).
 effect(mmap)
+/// [session loop] sloop hdr ok. Params: (hdr, expected_slots, expected_flags). Returns: int (negative/non-zero signals contract error).
 fn sloop_hdr_ok(hdr:int, expected_slots:int, expected_flags:int) -> int =
   let sc = sloop_rd_u32(hdr, 0) & 4294967295 in
   let fl = sloop_rd_u32(hdr, 4) & 4294967295 in
@@ -65,6 +72,7 @@ fn sloop_hdr_ok(hdr:int, expected_slots:int, expected_flags:int) -> int =
 
 // Bounded exact read step for iterate().
 effect(read, mmap)
+/// [session loop] sloop read step. Params: (c, _it_i). Returns: int (negative/non-zero signals contract error).
 fn sloop_read_step(c:int, _it_i:int) -> int =
   (sloop_rd64(c, 40) != 0) ? c :
   let fd = sloop_rd64(c, 0) in
@@ -83,6 +91,7 @@ fn sloop_read_step(c:int, _it_i:int) -> int =
 //   0 = clean EOF (0 bytes read)
 //  -1 = truncated EOF or read error (fail-closed)
 effect(read, mmap)
+/// [session loop] sloop read exact. Params: (c, fd, buf, want). Returns: int (negative/non-zero signals contract error).
 fn sloop_read_exact(c:int, fd:int, buf:int, want:int) -> int =
   let first = sys_read(fd, buf, want) in
   first == want ? 1 :
@@ -101,6 +110,7 @@ fn sloop_read_exact(c:int, fd:int, buf:int, want:int) -> int =
 
 // Bounded exact write step for iterate().
 effect(write, mmap)
+/// [session loop] sloop write step. Params: (c, _it_i). Returns: int (negative/non-zero signals contract error).
 fn sloop_write_step(c:int, _it_i:int) -> int =
   (sloop_rd64(c, 40) != 0) ? c :
   let fd = sloop_rd64(c, 8) in
@@ -115,6 +125,7 @@ fn sloop_write_step(c:int, _it_i:int) -> int =
 // Write exactly `want` bytes from `buf` to `fd` using scratch context `c`.
 // Returns 0 on success, -1 on write error (fail-closed).
 effect(write, mmap)
+/// [session loop] sloop write exact. Params: (c, fd, buf, want). Returns: int (negative/non-zero signals contract error).
 fn sloop_write_exact(c:int, fd:int, buf:int, want:int) -> int =
   let first = sys_write(fd, buf, want) in
   first == want ? 0 :
@@ -130,5 +141,6 @@ fn sloop_write_exact(c:int, fd:int, buf:int, want:int) -> int =
 
 // Map sloop_read_exact result to session exit code:
 //   0 = clean EOF, 2 = truncated/error header, 3 = bad header, 4 = write/payload error
+/// [session loop] sloop exit code. Params: (stop_code). Returns: int (negative/non-zero signals contract error).
 fn sloop_exit_code(stop_code:int) -> int =
   stop_code == 1 ? 0 : stop_code;

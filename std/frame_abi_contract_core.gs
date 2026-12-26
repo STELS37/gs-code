@@ -1,11 +1,13 @@
 // std/frame_abi_contract_core.gs — Pure-GS zero-libc domain-neutral Frame-ABI v1 contract helpers.
 // Shared by office_2048_contract, greenchat_e2e_contract, slteshka_e2e_contract, and frame_abi_triad_verifier.
 
+/// [frame abi contract core] frame abi mix64. Params: (x). Returns: int (negative/non-zero signals contract error).
 fn frame_abi_mix64(x: int) -> int =
   let a = (x ^ (x >> 17)) * 1315423911 in
   let b = (a ^ (a >> 13)) * 2654435761 in
   (b ^ (b >> 16)) & 2147483647;
 
+/// [frame abi contract core] frame abi f err. Params: (frame, status). Returns: ints (fail-closed on invalid input).
 fn frame_abi_f_err(frame: ints, status: int) -> ints =
   let f1 = ints_set(frame, 0, 1196639793) in
   let f2 = ints_set(f1, 1, status) in

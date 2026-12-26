@@ -30,6 +30,7 @@ fn std_dns_qtype_valid(qtype:int) -> int =
 // Reuses dns_flags_validate() and requires qdcount in [1..256], other counts in [0..256].
 /// DNS wire-format / resolver: std dns header valid. params: (flags:int, qdcount:int, ancount:int, nscount:int, arcount:int, avail:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mem)
+/// [net dns] std dns header valid. Params: (flags, qdcount, ancount, nscount, arcount, avail). Returns: int (negative/non-zero signals contract error).
 fn std_dns_header_valid(flags:int, qdcount:int, ancount:int, nscount:int, arcount:int, avail:int) -> int =
   dns_flags_validate(flags, avail) != gs_hdr_ok() ? gs_hdr_err1() :
   (qdcount < 1 || qdcount > 256) ? gs_hdr_err2() :
@@ -639,6 +640,7 @@ fn std_dns_sshfp_4255_afp_ok(alg:int, fp_type:int, fp_len:int) -> int =
 // Returns 0 on OK, -22 on invalid ptr/len, -70 on truncated packet (<12 B), -71 on insane counts.
 /// DNS wire-format / resolver: std dns pkt hdr check. params: (ptr:int, len:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
+/// [net dns] std dns pkt hdr check. Params: (ptr, len). Returns: int (negative/non-zero signals contract error).
 fn std_dns_pkt_hdr_check(ptr:int, len:int) -> int =
   ptr <= 0 || len < 0 ? (0 - 22) :
   len < 12 ? (0 - 70) :
@@ -655,6 +657,7 @@ fn std_dns_pkt_hdr_check(ptr:int, len:int) -> int =
 // Returns end offset (>0) on OK, or negative error (-22, -70 truncated, -72 bad label, -73 bad ptr).
 /// DNS wire-format / resolver: std dns qname step. params: (st:int, i:int, ptr:int, len:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
+/// [net dns] std dns qname step. Params: (st, i, ptr, len). Returns: int (negative/non-zero signals contract error).
 fn std_dns_qname_step(st:int, i:int, ptr:int, len:int) -> int =
   let err = st & 255 in
   let done = (st >> 8) & 1 in
@@ -673,6 +676,7 @@ fn std_dns_qname_step(st:int, i:int, ptr:int, len:int) -> int =
 
 /// DNS wire-format / resolver: std dns qname bounds check. params: (ptr:int, len:int, off:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
+/// [net dns] std dns qname bounds check. Params: (ptr, len, off). Returns: int (negative/non-zero signals contract error).
 fn std_dns_qname_bounds_check(ptr:int, len:int, off:int) -> int =
   (ptr <= 0 || len < 12 || off < 12 || off >= len) ? (0 - 22) :
   let st = iterate(std_dns_qname_step, 128, off << 16, ptr, len) in

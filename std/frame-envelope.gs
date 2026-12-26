@@ -21,7 +21,9 @@ import std/frame-abi
 //   6 = ENV_ERR_EXPIRED
 //   7 = ENV_ERR_AUTH_TAG
 
+/// [frame-envelope] fenv magic. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn fenv_magic() -> int = 1196639540;
+/// [frame-envelope] fenv expected tag. Params: (hdr, req, auth). Returns: int (negative/non-zero signals contract error).
 fn fenv_expected_tag(hdr: ints, req: ints, auth: ints) -> int =
   let op = ints_get(hdr, 2, 0) in
   let rlen = ints_get(hdr, 3, 0) in
@@ -31,6 +33,7 @@ fn fenv_expected_tag(hdr: ints, req: ints, auth: ints) -> int =
   let gcap = ints_get(auth, 2, 0) in
   131 + pid * 17 + role * 29 + gcap * 7 + nonce * 13 + op * 19 + fabi_slice_checksum(req, 0, rlen);
 
+/// [frame-envelope] fenv validate. Params: (hdr, req, auth, max_req, min_op, max_op). Returns: int (negative/non-zero signals contract error).
 fn fenv_validate(hdr: ints, req: ints, auth: ints, max_req: int, min_op: int, max_op: int) -> int =
   let magic = ints_get(hdr, 0, 0) in
   let ver = ints_get(hdr, 1, 0) in
@@ -50,15 +53,18 @@ fn fenv_validate(hdr: ints, req: ints, auth: ints, max_req: int, min_op: int, ma
   (now > deadline ? gs_c_6() :
   (tag != fenv_expected_tag(hdr, req, auth) ? 7 : 0))))));
 
+/// [frame-envelope] fenv write header. Params: (resp, status, out_len, csum). Returns: ints (fail-closed on invalid input).
 fn fenv_write_header(resp: ints, status: int, out_len: int, csum: int) -> ints =
   let r1 = ints_set(resp, 0, fenv_magic()) in
   let r2 = ints_set(r1, 1, status) in
   let r3 = ints_set(r2, 2, out_len) in
   ints_set(r3, 3, csum);
 
+/// [frame-envelope] fenv write error. Params: (resp, status). Returns: ints (fail-closed on invalid input).
 fn fenv_write_error(resp: ints, status: int) -> ints =
   fenv_write_header(resp, status, 0, status);
 
+/// [frame-envelope] fenv exec op1. Params: (resp, req, rlen, csum). Returns: ints (fail-closed on invalid input).
 fn fenv_exec_op1(resp: ints, req: ints, rlen: int, csum: int) -> ints =
   let s = fabi_slice_sum(req, 0, rlen) in
   let mn = fabi_slice_min(req, 0, rlen) in
@@ -69,6 +75,7 @@ fn fenv_exec_op1(resp: ints, req: ints, rlen: int, csum: int) -> ints =
   let r4 = ints_set(r3, 6, mx) in
   ints_set(r4, 7, rlen);
 
+/// [frame-envelope] fenv exec op2. Params: (resp, hdr, req, auth, rlen, csum). Returns: ints (fail-closed on invalid input).
 fn fenv_exec_op2(resp: ints, hdr: ints, req: ints, auth: ints, rlen: int, csum: int) -> ints =
   let w = fabi_slice_weighted(req, 0, rlen) in
   let s = fabi_slice_sum(req, 0, rlen) in
@@ -80,6 +87,7 @@ fn fenv_exec_op2(resp: ints, hdr: ints, req: ints, auth: ints, rlen: int, csum: 
   let r4 = ints_set(r3, 6, pid) in
   ints_set(r4, 7, rcap);
 
+/// [frame-envelope] fenv exec op3. Params: (resp, req, rlen, csum). Returns: ints (fail-closed on invalid input).
 fn fenv_exec_op3(resp: ints, req: ints, rlen: int, csum: int) -> ints =
   let split = rlen >= 16 ? 16 : rlen in
   let sum_lo = fabi_slice_sum(req, 0, split) in
@@ -91,6 +99,7 @@ fn fenv_exec_op3(resp: ints, req: ints, rlen: int, csum: int) -> ints =
   ints_set(r4, 7, rlen);
 
 // 4-region entry point (--ordinal -1 --regions 4 --scalars 0 --geo 64,16,64,16,0,0,0,0 --region-result)
+/// [frame-envelope] fenv dispatch envelope. Params: (resp, hdr, req, auth). Returns: ints (fail-closed on invalid input).
 fn fenv_dispatch_envelope(resp: ints, hdr: ints, req: ints, auth: ints) -> ints =
   let status = fenv_validate(hdr, req, auth, 64, 1, 3) in
   let op = ints_get(hdr, 2, 0) in

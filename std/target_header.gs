@@ -22,6 +22,7 @@
 //   111 = ABI round-trip mismatch vs std/target_abi.gs
 //   201 = unknown op
 
+/// [target header] std target header format id. Params: (target_id). Returns: int (negative/non-zero signals contract error).
 fn std_target_header_format_id(target_id: int) -> int =
   (target_id == 1) ? 1 :
   (target_id == 2) ? 1 :
@@ -30,39 +31,47 @@ fn std_target_header_format_id(target_id: int) -> int =
 // Little-endian u32 magic:
 //   ELF:  0x7f 0x45 0x4c 0x46 -> 0x464c457f = 1179403647
 //   WASM: 0x00 0x61 0x73 0x6d -> 0x6d736100 = 1836278016
+/// [target header] std target header magic u32. Params: (target_id). Returns: int (negative/non-zero signals contract error).
 fn std_target_header_magic_u32(target_id: int) -> int =
   (target_id == 1) ? 1179403647 :
   (target_id == 2) ? 1179403647 :
   (target_id == 3) ? 1836278016 : 0;
 
+/// [target header] std target header ei class. Params: (target_id). Returns: int (negative/non-zero signals contract error).
 fn std_target_header_ei_class(target_id: int) -> int =
   (target_id == 1) ? 2 :
   (target_id == 2) ? 2 :
   (target_id == 3) ? 1 : 0;
 
+/// [target header] std target header e type. Params: (target_id). Returns: int (negative/non-zero signals contract error).
 fn std_target_header_e_type(target_id: int) -> int =
   (target_id == 1) ? 2 :
   (target_id == 2) ? 2 :
   (target_id == 3) ? 0 : -1;
 
+/// [target header] std target header size. Params: (target_id). Returns: int (negative/non-zero signals contract error).
 fn std_target_header_size(target_id: int) -> int =
   (target_id == 1) ? 64 :
   (target_id == 2) ? 64 :
   (target_id == 3) ? 8 : 0;
 
+/// [target header] std target header phentsize. Params: (target_id). Returns: int (negative/non-zero signals contract error).
 fn std_target_header_phentsize(target_id: int) -> int =
   (target_id == 1) ? 56 :
   (target_id == 2) ? 56 :
   (target_id == 3) ? 0 : -1;
 
+/// [target header] std target header shentsize. Params: (target_id). Returns: int (negative/non-zero signals contract error).
 fn std_target_header_shentsize(target_id: int) -> int =
   (target_id == 1) ? 64 :
   (target_id == 2) ? 64 :
   (target_id == 3) ? 0 : -1;
 
+/// [target header] std target header check zero libc. Params: (interp, dyn_sec, needed). Returns: int (negative/non-zero signals contract error).
 fn std_target_header_check_zero_libc(interp: int, dyn_sec: int, needed: int) -> int =
   ((interp == 0) && (dyn_sec == 0) && (needed == 0)) ? 0 : 109;
 
+/// [target header] std target header validate core. Params: (target_id, magic_u32, class_id, endian, ver, e_machine). Returns: int (negative/non-zero signals contract error).
 fn std_target_header_validate_core(target_id: int, magic_u32: int, class_id: int, endian: int, ver: int, e_machine: int) -> int =
   ((((target_id) >= 1) && ((target_id) <= 3) ? 1 : 0) == 0) ? 101 :
   (magic_u32 != std_target_header_magic_u32(target_id)) ? 102 :
@@ -71,6 +80,7 @@ fn std_target_header_validate_core(target_id: int, magic_u32: int, class_id: int
   (ver != (((target_id) == 1) || ((target_id) == 2) || ((target_id) == 3) ? 1 : 0)) ? 105 :
   (e_machine != ((target_id) == 1 ? 62 : ((target_id) == 2 ? 183 : ((target_id) == 3 ? 0 : -1)))) ? 106 : 0;
 
+/// [target header] std target header validate layout. Params: (target_id, e_type, ehsize, phent, shent). Returns: int (negative/non-zero signals contract error).
 fn std_target_header_validate_layout(target_id: int, e_type: int, ehsize: int, phent: int, shent: int) -> int =
   ((((target_id) >= 1) && ((target_id) <= 3) ? 1 : 0) == 0) ? 101 :
   (e_type != std_target_header_e_type(target_id)) ? 110 :
@@ -82,6 +92,7 @@ fn std_target_header_validate_layout(target_id: int, e_type: int, ehsize: int, p
 //   class_ver_end   = class_id * 100 + ver * 10 + endian
 //   sizes_packed    = ehsize * 10000 + phent * 100 + shent
 //   zerolibc_packed = interp * 100 + dyn_sec * 10 + needed (must equal 0)
+/// [target header] std target header validate full. Params: (target_id, magic_u32, e_machine, class_ver_end, sizes_packed, zerolibc_packed). Returns: int (negative/non-zero signals contract error).
 fn std_target_header_validate_full(target_id: int, magic_u32: int, e_machine: int, class_ver_end: int, sizes_packed: int, zerolibc_packed: int) -> int =
   let class_id = class_ver_end / 100 in
   let rem1 = class_ver_end % 100 in
@@ -101,6 +112,7 @@ fn std_target_header_validate_full(target_id: int, magic_u32: int, e_machine: in
 // Canonical header field emitter for cross-checking & round-trip with std/target_abi.gs.
 //   field_idx: 0=magic, 1=class, 2=endian, 3=version, 4=e_type, 5=e_machine,
 //              6=ehsize, 7=phentsize, 8=shentsize, 9=page_size, 10=align, 11=ptr_bits, 12=conv
+/// [target header] std target header emit field. Params: (target_id, field_idx). Returns: int (negative/non-zero signals contract error).
 fn std_target_header_emit_field(target_id: int, field_idx: int) -> int =
   ((((target_id) >= 1) && ((target_id) <= 3) ? 1 : 0) == 0) ? -1 :
   (field_idx == 0) ? std_target_header_magic_u32(target_id) :
@@ -117,6 +129,7 @@ fn std_target_header_emit_field(target_id: int, field_idx: int) -> int =
   (field_idx == 11) ? ((target_id == 3) ? 32 : 64) :
   (field_idx == 12) ? target_id : -1;
 
+/// [target header] std target header check abi pair. Params: (target_id, ptr_bits, endian, conv, align_bytes, page_size). Returns: int (negative/non-zero signals contract error).
 fn std_target_header_check_abi_pair(target_id: int, ptr_bits: int, endian: int, conv: int, align_bytes: int, page_size: int) -> int =
   ((((target_id) >= 1) && ((target_id) <= 3) ? 1 : 0) == 0) ? 101 :
   (ptr_bits != std_target_header_emit_field(target_id, 11)) ? 111 :
@@ -142,6 +155,7 @@ fn std_target_header_check_abi_pair(target_id: int, ptr_bits: int, endian: int, 
 //   op=13: validate_full(target_id, magic_u32, e_machine, class_ver_end, sizes_packed, zerolibc_packed)
 //   op=14: emit_field(target_id, field_idx)
 //   op=15: check_abi_pair(target_id, ptr_bits, endian, conv, align_bytes, page_size)
+/// [target header] main. Params: (op, a, b, c, d, e). Returns: int (negative/non-zero signals contract error).
 fn main(op: int, a: int, b: int, c: int, d: int, e: int) -> int =
   (op == 0) ? std_target_header_validate_core(a, b, c, d, e, ((a) == 1 ? 62 : ((a) == 2 ? 183 : ((a) == 3 ? 0 : -1)))) :
   (op == 1) ? std_target_header_format_id(a) :

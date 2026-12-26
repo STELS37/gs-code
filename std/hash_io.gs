@@ -4,11 +4,13 @@
 import std/shared_sha256_pure
 
 effect(mmap)
+/// [hash io] sha256 blk s. Params: (buf, blk_i, c). Returns: int (negative/non-zero signals contract error).
 fn sha256_blk_s(buf:int, blk_i:int, c:int) -> int =
   let _cm = s256_compress_ptr(c, buf + (blk_i << 6)) in
   buf + (_cm & 0);
 
 effect(mmap)
+/// [hash io] sha256 feed fast. Params: (ctx, ptr, n). Returns: int (negative/non-zero signals contract error).
 fn sha256_feed_fast(ctx:int, ptr:int, n:int) -> int =
   n <= 0 ? 0 :
   (rd_u64_le(ctx, 104) == 0 && n >= 64) ?
@@ -20,6 +22,7 @@ fn sha256_feed_fast(ctx:int, ptr:int, n:int) -> int =
     s256_update(ctx, ptr, n);
 
 effect(mmap)
+/// [hash io] sha256 bytes. Params: (ctx, sl). Returns: int (negative/non-zero signals contract error).
 fn sha256_bytes(ctx:int, sl:int) -> int =
   let _i = s256_init(ctx) in
   let _u = sha256_feed_fast(ctx + (_i & 0), slice_ptr(sl), slice_len(sl)) in
@@ -27,10 +30,12 @@ fn sha256_bytes(ctx:int, sl:int) -> int =
   ctx + 240 + (_f & 0);
 
 effect(mmap)
+/// [hash io] sha256 eq hex. Params: (ctx, exp_hex, scr). Returns: int (negative/non-zero signals contract error).
 fn sha256_eq_hex(ctx:int, exp_hex:int, scr:int) -> int =
   k_memeq(ctx, 240, exp_hex, 0, 64, scr);
 
 effect(read,mmap)
+/// [hash io] sha256 fd s. Params: (chunk, i, scr). Returns: int (negative/non-zero signals contract error).
 fn sha256_fd_s(chunk:int, i:int, scr:int) -> int =
   let _u = k_get_u32_le(scr, 0) != 0 ? 0 :
     let r = k_fx_read(k_get_u32_le(scr, 8), chunk, k_get_u32_le(scr, 24)) in
@@ -40,6 +45,7 @@ fn sha256_fd_s(chunk:int, i:int, scr:int) -> int =
   chunk + (_u & 0);
 
 effect(openat,read,close,mmap)
+/// [hash io] sha256 file. Params: (ctx, path, chunk, cap, scr). Returns: int (negative/non-zero signals contract error).
 fn sha256_file(ctx:int, path:int, chunk:int, cap:int, scr:int) -> int =
   let fd = fs_open_ro_nf(path, scr) in
   fd < 0 ? 0 :

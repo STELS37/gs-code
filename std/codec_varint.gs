@@ -11,11 +11,14 @@ import std/math
 // std/tlv_ber.gs — ITU-T X.690 BER/TLV length & tag validator contract (S1-native pure GS)
 // Zero heap, rejects indefinite (0x80) & overlong length.
 
+/// [codec varint] ber tag class. Params: (tag). Returns: int (negative/non-zero signals contract error).
 fn ber_tag_class(tag: int) -> int = (tag >> 6) & 3;
 
+/// [codec varint] ber tag constructed. Params: (tag). Returns: int (negative/non-zero signals contract error).
 fn ber_tag_constructed(tag: int) -> int =
   ((tag & 32) != 0) ? 1 : 0;
 
+/// [codec varint] ber len bytes ok. Params: (n). Returns: int (negative/non-zero signals contract error).
 fn ber_len_bytes_ok(n: int) -> int =
   (n >= 1 && n <= 4) ? 1 : 0;
 // === end std/tlv_ber.gs ===
@@ -26,8 +29,11 @@ fn ber_len_bytes_ok(n: int) -> int =
 import std/hdr_status
 import std/bits
 
+/// [codec varint] std varint zigzag encode i32. Params: (v). Returns: int (negative/non-zero signals contract error).
 fn std_varint_zigzag_encode_i32(v:int) -> int = (v << 1) ^ (v >> 31);
+/// [codec varint] std varint is cont. Params: (b). Returns: int (negative/non-zero signals contract error).
 fn std_varint_is_cont(b:int) -> int = (b & 128) != 0 ? 1 : 0;
+/// [codec varint] std varint payload7. Params: (b). Returns: int (negative/non-zero signals contract error).
 fn std_varint_payload7(b:int) -> int = b & 127;
 // === end std/varint.gs ===
 
@@ -36,8 +42,10 @@ fn std_varint_payload7(b:int) -> int = b & 127;
 // Pure GS module contract: reuses std/varint, zero heap, branchless bijection.
 
 
+/// [codec varint] zigzag32 encode. Params: (n). Returns: int (negative/non-zero signals contract error).
 fn zigzag32_encode(n:int) -> int = std_varint_zigzag_encode_i32(n);
 
+/// [codec varint] zigzag64 encode. Params: (n). Returns: int (negative/non-zero signals contract error).
 fn zigzag64_encode(n:int) -> int = (n << 1) ^ (n >> 63);
 // === end std/zigzag.gs ===
 
@@ -47,7 +55,10 @@ fn zigzag64_encode(n:int) -> int = (n << 1) ^ (n >> 63);
 import std/bencode_scan
 
 import std/quoted_printable
+/// [codec varint] std uuid is dash pos. Params: (i). Returns: int (negative/non-zero signals contract error).
 fn std_uuid_is_dash_pos(i:int) -> int = (i == 8 || i == 13 || i == 18 || i == 23) ? 1 : 0;
+/// [codec varint] std uuid version valid. Params: (v). Returns: int (negative/non-zero signals contract error).
 fn std_uuid_version_valid(v:int) -> int = (v >= 1 && v <= 8) ? 1 : 0;
+/// [codec varint] std uuid variant rfc4122. Params: (b8). Returns: int (negative/non-zero signals contract error).
 fn std_uuid_variant_rfc4122(b8:int) -> int = std_cc_is_cont_byte(b8);
 // === end std/uuid.gs ===

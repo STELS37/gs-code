@@ -96,6 +96,7 @@ effect(wait4) fn gmc_fx_wait4(pid:int, st:int, opt:int, ru:int) -> int = sys_wai
 effect(pipe2) fn gmc_fx_pipe2(fds:int, fl:int) -> int = sys_pipe2(fds, fl);
 effect(kill) fn gmc_fx_kill(pid:int, sig:int) -> int = sys_kill(pid, sig);
 effect(nanosleep, time) fn gmc_fx_nanosleep(req:int, rem:int) -> int = sys_nanosleep(req, rem);
+/// [gmc mcp] gmc emit esc byte. Params: (st, b). Returns: int (negative/non-zero signals contract error).
 fn gmc_emit_esc_byte(st:int, b:int) -> int =
 b == 34 ? gmc_o2(st, 92, 34) :
 b == 92 ? gmc_o2(st, 92, 92) :
@@ -111,6 +112,7 @@ let b = gmc_ub(st, 141024 + i) in
 gmc_emit_esc_byte(st, b);
 /// GMC MCP protocol framing/dispatch: gmc cap drain step. params: (acc:int, i:int, st:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(read, mmap)
+/// [gmc mcp] gmc cap drain step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
 fn gmc_cap_drain_step(acc:int, i:int, st:int) -> int =
 let eof = gmc_get(st, 16) in
 eof != 0 ? acc :
@@ -121,6 +123,7 @@ r <= 0 ? (let u = gmc_set(st, 16, 1) in acc + (u & 0)) :
 acc + r;
 /// GMC MCP protocol framing/dispatch: gmc watch step. params: (st:int, i:int, unused:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(wait4, kill, nanosleep, time, mmap)
+/// [gmc mcp] gmc watch step. Params: (st, i, unused). Returns: int (negative/non-zero signals contract error).
 fn gmc_watch_step(st:int, i:int, unused:int) -> int =
 let done = gmc_get(st, 25) in
 done != 0 ? st :
@@ -139,6 +142,7 @@ let sl = gmc_fx_nanosleep(t1 + 140672, 0) in
 t1 + (sl & 0));
 /// GMC MCP protocol framing/dispatch: gmc capture driver3. params: (st:int, flag_ptr:int, a1:int, a2:int, timeout_ms:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(pipe2, fork, dup2, close, execve, exit_group, read, wait4, kill, nanosleep, time, mmap, fs_rw)
+/// [gmc mcp] gmc capture driver3. Params: (st, flag_ptr, a1, a2, timeout_ms). Returns: int (negative/non-zero signals contract error).
 fn gmc_capture_driver3(st:int, flag_ptr:int, a1:int, a2:int, timeout_ms:int) -> int =
 let d = gmc_put_driver_path(st, 140000) in
 let av0 = gmc_wr64(d, 140512, st + 140000) in
@@ -247,6 +251,7 @@ let p18 = gmc_wr_b(p17, off+18, 101) in let p19 = gmc_wr_b(p18, off+19, 108) in
 let p20 = gmc_wr_b(p19, off+20, 102) in gmc_wr_b(p20, off+21, 0);
 /// GMC MCP protocol framing/dispatch: gmc exec driver3. params: (st:int, flag_ptr:int, a1:int, a2:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(execve, exit_group, time, fs_ro, fs_rw, mem)
+/// [gmc mcp] gmc exec driver3. Params: (st, flag_ptr, a1, a2). Returns: int (negative/non-zero signals contract error).
 fn gmc_exec_driver3(st:int, flag_ptr:int, a1:int, a2:int) -> int =
 let d = gmc_put_driver_path(st, 140000) in
 let av0 = gmc_wr64(d, 140512, st + 140000) in
@@ -259,6 +264,7 @@ let rc = gmc_fx_execve(ep0 + 140000, ep0 + 140512, ep0 + 140608) in
 gmc_fx_exit(rc < 0 ? 127 : 0);
 /// GMC MCP protocol framing/dispatch: gmc exec direct. params: (st:int, bin_ptr:int, a1:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(execve, exit_group, time, fs_ro, fs_rw, mem)
+/// [gmc mcp] gmc exec direct. Params: (st, bin_ptr, a1). Returns: int (negative/non-zero signals contract error).
 fn gmc_exec_direct(st:int, bin_ptr:int, a1:int) -> int =
 let av0 = gmc_wr64(st, 140512, bin_ptr) in
 let av1 = gmc_wr64(av0, 140520, a1) in
@@ -499,6 +505,7 @@ let s0 = gmc_set(st, 11, v) in let s1 = gmc_set(s0, 27, 147312) in
 let c = iterate(gmc_copy_qstr_step, 192, 0, s1) in 1 + (c & 0);
 /// GMC MCP protocol framing/dispatch: gmc capture symstore. params: (st:int, timeout_ms:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(pipe2, fork, dup2, close, execve, exit_group, read, wait4, kill, nanosleep, time, mmap, fs_rw)
+/// [gmc mcp] gmc capture symstore. Params: (st, timeout_ms). Returns: int (negative/non-zero signals contract error).
 fn gmc_capture_symstore(st:int, timeout_ms:int) -> int =
 let d = gmc_put_symstore_path(st, 140000) in
 let av0 = gmc_wr64(d, 140512, st + 140000) in
@@ -523,6 +530,7 @@ let code = to == 1 ? 124 : ((ws & 127) == 0 ? ((ws >> 8) & 255) : (128 + (ws & 1
 let s7 = gmc_set(s6, 15, clen) in gmc_set(s7, 18, code));
 /// GMC MCP protocol framing/dispatch: gmc emit cas get mcp. params: (st:int, obj_ptr:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(openat, close, mmap, time, proc)
+/// [gmc mcp] gmc emit cas get mcp. Params: (st, obj_ptr). Returns: int (negative/non-zero signals contract error).
 fn gmc_emit_cas_get_mcp(st:int, obj_ptr:int) -> int =
 let s0 = gmc_put_cas_dir(st, 146000) in
 let s1 = gmc_set(s0, 11, obj_ptr) in let s2 = gmc_set(s1, 27, 146036) in
@@ -556,6 +564,7 @@ let s20 = to == 1 ? (let t1 = gmc_o4(s19, 84, 73, 77, 69) in let t2 = gmc_o4(t1,
 let s21 = iterate(gmc_emit_cap_step, clen, s20, clen) in gmc_emit_tool_ok_sfx(s21);
 /// GMC MCP protocol framing/dispatch: gmc find query step. params: (found:int, i:int, st:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, time, mmap)
+/// [gmc mcp] gmc find query step. Params: (found, i, st). Returns: int (negative/non-zero signals contract error).
 fn gmc_find_query_step(found:int, i:int, st:int) -> int =
 found != 0 ? found :
 let loff = gmc_get(st, 3) in let llen = gmc_get(st, 4) in
@@ -724,6 +733,7 @@ let p48 = gmc_wr_b(p47, off+48, 102) in
 gmc_wr_b(p48, off+49, 0);
 /// GMC MCP protocol framing/dispatch: gmc resolve impact path. params: (st:int, off:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(openat, close, time, mem, proc)
+/// [gmc mcp] gmc resolve impact path. Params: (st, off). Returns: int (negative/non-zero signals contract error).
 fn gmc_resolve_impact_path(st:int, off:int) -> int =
 let s0 = gmc_put_impact_rel_path(st, off) in
 let fd0 = sys_openat(0 - 100, s0 + off, 0, 0) in
@@ -731,6 +741,7 @@ fd0 >= 0 ? (let c0 = sys_close(fd0) in s0 + (c0 & 0)) :
 gmc_put_impact_abs_path(s0, off);
 /// GMC MCP protocol framing/dispatch: gmc capture impact. params: (st:int, has_store:int, timeout_ms:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, time, mmap)
+/// [gmc mcp] gmc capture impact. Params: (st, has_store, timeout_ms). Returns: int (negative/non-zero signals contract error).
 fn gmc_capture_impact(st:int, has_store:int, timeout_ms:int) -> int =
 let d0 = gmc_resolve_impact_path(st, 140000) in
 let d1 = gmc_put_sub_scan(d0, 147600) in
@@ -761,6 +772,7 @@ let code = to == 1 ? 124 : ((ws & 127) == 0 ? ((ws >> 8) & 255) : (128 + (ws & 1
 let s7 = gmc_set(s6, 15, clen) in gmc_set(s7, 18, code));
 /// GMC MCP protocol framing/dispatch: gmc handle tools call. params: (st:int, tlen:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap)
+/// [gmc mcp] gmc handle tools call. Params: (st, tlen). Returns: int (negative/non-zero signals contract error).
 fn gmc_handle_tools_call(st:int, tlen:int) -> int =
 let has_name = iterate(gmc_find_name_step, tlen, 0, st) in
 has_name == 0 ? gmc_emit_err_params(st) :
@@ -793,6 +805,7 @@ gmc_tool_eq_impact(st) == 1 ? ((has_sym == 0 || has_path == 0) ? gmc_emit_err_pa
 gmc_emit_err_params(st);
 /// GMC MCP protocol framing/dispatch: gmc handle line. params: (st:int, loff:int, llen:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap)
+/// [gmc mcp] gmc handle line. Params: (st, loff, llen). Returns: int (negative/non-zero signals contract error).
 fn gmc_handle_line(st:int, loff:int, llen:int) -> int =
 let s0 = gmc_set(st, 3, loff) in
 let s1 = gmc_set(s0, 4, llen) in
@@ -825,6 +838,7 @@ gmc_meth_is_tools_call(s8) == 1 ? gmc_handle_tools_call(s8, tlen) :
 gmc_emit_err_method(s8);
 /// GMC MCP protocol framing/dispatch: gmc read step. params: (acc:int, i:int, st:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(read)
+/// [gmc mcp] gmc read step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
 fn gmc_read_step(acc:int, i:int, st:int) -> int =
 let done = gmc_get(st, 5) in
 done != 0 ? acc :
@@ -841,6 +855,7 @@ pos + i >= total ? (pos + i) :
 gmc_b(st, pos + i) == 10 ? (pos + i) : (0 - 1);
 /// GMC MCP protocol framing/dispatch: gmc line loop step. params: (acc:int, i:int, st:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, time, mmap)
+/// [gmc mcp] gmc line loop step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
 fn gmc_line_loop_step(acc:int, i:int, st:int) -> int =
 let pos = gmc_get(st, 2) in
 let total = gmc_get(st, 1) in

@@ -93,6 +93,7 @@ effect(mmap) fn gb_dispatch(in_buf:int, n:int, out_buf:int) -> int =
 
 // One persistent RPC roundtrip over already-connected (cli, acc) TCP sockets
 effect(mmap, net_tcp, read, write, clock_gettime)
+/// [gsd sock] gb one req. Params: (mem, i, fds). Returns: int (negative/non-zero signals contract error).
 fn gb_one_req(mem:int, i:int, fds:int) -> int =
   let cli = fds & 4294967295 in
   let acc = (fds >> 32) & 4294967295 in
@@ -246,14 +247,22 @@ effect(mem) fn gsd_zero_step(p:int, i:int, n:int) -> int =
 effect(mem) fn gsd_copy_step(dst:int, i:int, src:int) -> int =
   gsd_wb(dst, i, gsd_ub(src, i));
 
+/// [gsd sock] gsd af unix. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn gsd_af_unix() -> int = 1;
+/// [gsd sock] gsd af inet. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn gsd_af_inet() -> int = 2;
+/// [gsd sock] gsd max sun path. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn gsd_max_sun_path() -> int = 107;
+/// [gsd sock] gsd max rpc payload. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn gsd_max_rpc_payload() -> int = 4088;
 
+/// [gsd sock] gsd op context. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn gsd_op_context() -> int = 1;
+/// [gsd sock] gsd op hole. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn gsd_op_hole() -> int = 2;
+/// [gsd sock] gsd op eval. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn gsd_op_eval() -> int = 3;
+/// [gsd sock] gsd op batch impact. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn gsd_op_batch_impact() -> int = 4;
 
 effect(mem) fn gsd_build_sockaddr_un(buf:int, path_ptr:int, path_len:int) -> int =
@@ -293,6 +302,7 @@ effect(mem) fn gsd_encode_rpc_frame(out:int, op_id:int, payload_ptr:int, payload
   let c = payload_len == 0 ? f7 : iterate(gsd_copy_step, payload_len, f7 + 8, payload_ptr) in
   (c >= 0) ? (8 + payload_len) : (8 + payload_len);
 
+/// [gsd sock] gsd classify dial err. Params: (ret). Returns: int (negative/non-zero signals contract error).
 fn gsd_classify_dial_err(ret:int) -> int =
   ret >= 0 ? 0 :
   (ret == (0 - 2) || ret == (0 - 111)) ? 1 :
@@ -463,6 +473,7 @@ effect(mmap, write) fn gl_emit_rtt_line(mem:int, rtt_us:int) -> int =
   (w1 + w2 + w3) & 0;
 
 effect(mmap, net_tcp, read, write, close, clock_gettime)
+/// [gsd sock] main. Params: (argc_dummy). Returns: int (negative/non-zero signals contract error).
 fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(8192) in
   let sa = gl_init_sa(mem + (argc_dummy & 0)) in

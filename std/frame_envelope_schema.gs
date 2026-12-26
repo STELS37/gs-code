@@ -9,9 +9,11 @@ import std/frame-envelope
 // Auth field indices inside region r3 (auth)
 
 // Capability bitmask constants
+/// [frame envelope schema] fschema cap all. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn fschema_cap_all() -> int = 31;
 
 // Validate caller-supplied region capacities against canonical GSE4 geometry
+/// [frame envelope schema] fschema geo ok. Params: (resp_cap, hdr_cap, req_cap, auth_cap). Returns: int (negative/non-zero signals contract error).
 fn fschema_geo_ok(resp_cap: int, hdr_cap: int, req_cap: int, auth_cap: int) -> int =
   resp_cap >= 64 &&
   hdr_cap >= 16 &&
@@ -19,10 +21,12 @@ fn fschema_geo_ok(resp_cap: int, hdr_cap: int, req_cap: int, auth_cap: int) -> i
   auth_cap >= 16 ? 1 : 0;
 
 // Validate capability mask fits within declared canonical capability bits
+/// [frame envelope schema] fschema cap mask ok. Params: (mask). Returns: int (negative/non-zero signals contract error).
 fn fschema_cap_mask_ok(mask: int) -> int =
   mask >= 0 && (mask & fschema_cap_all()) == mask ? 1 : 0;
 
 // Total wire bytes for a GSE4 frame with req_len payload words and auth_len auth words
+/// [frame envelope schema] fschema wire bytes. Params: (req_len, auth_len). Returns: int (negative/non-zero signals contract error).
 fn fschema_wire_bytes(req_len: int, auth_len: int) -> int =
   req_len < 0 || req_len > 64 ||
   auth_len < 5 || auth_len > 16
