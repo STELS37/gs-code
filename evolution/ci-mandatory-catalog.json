@@ -781,10 +781,11 @@
     },
     {
       "id": "test-std-src-tier2-wave3",
-      "source": "scripts/gs",
-      "tool": "sh",
+      "source": "tools/gs-canon/gs_canon.gs",
+      "tool": "gs-seed",
       "inputs": [
-        "tools/gs-canon/gs_symbol_store.gs"
+        "tools/gs-canon/gs_canon.gs",
+        "std"
       ],
       "depends_on": [],
       "expected": {
@@ -803,7 +804,7 @@
       "command": [
         "sh",
         "-c",
-        "sh scripts/gs lint std/*.gs >/dev/null"
+        "set -e; C=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_canon_v2.elf\"; mkdir -p \"$(dirname \"$C\")\"; if [ ! -x \"$C\" ] || [ tools/gs-canon/gs_canon.gs -nt \"$C\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_canon.gs \"$C.tmp\" --no-isolate --cli --regions 0 --scalars 0 && mv -f \"$C.tmp\" \"$C\"; fi; env -i PATH=\"\" \"$C\" lint std/*.gs >/dev/null"
       ],
       "status": "active",
       "exec_required": false
@@ -1322,10 +1323,10 @@
     },
     {
       "id": "test-gs-cli-batch-adoption",
-      "source": "scripts/gs",
-      "tool": "sh",
+      "source": "tools/gs-canon/gs_canon.gs",
+      "tool": "gs-seed",
       "inputs": [
-        "scripts/gs",
+        "tools/gs-canon/gs_canon.gs",
         "tools/gs-canon/gs_impact.gs"
       ],
       "depends_on": [
@@ -1351,7 +1352,7 @@
       "command": [
         "sh",
         "-c",
-        "out1=$(sh scripts/gs doctor 2>&1) && case \"$out1\" in *'GS_DOCTOR=PASS'*) ;; *) exit 1;; esac && out2=$(sh scripts/gs impact --selftest 2>&1) && case \"$out2\" in *'GS_IMP_ST_OK'*) ;; *) exit 1;; esac && printf '%s\\n' \"$out2\""
+        "set -e; C=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_canon_v2.elf\"; I=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_impact.elf\"; mkdir -p \"$(dirname \"$C\")\"; if [ ! -x \"$C\" ] || [ tools/gs-canon/gs_canon.gs -nt \"$C\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_canon.gs \"$C.tmp\" --no-isolate --cli --regions 0 --scalars 0 && mv -f \"$C.tmp\" \"$C\"; fi; if [ ! -x \"$I\" ] || [ tools/gs-canon/gs_impact.gs -nt \"$I\" ]; then ./bootstrap/gs-seed.x86_64.elf --compile tools/gs-canon/gs_impact.gs \"$I.tmp\" --cli --no-isolate --scalar-result && mv -f \"$I.tmp\" \"$I\"; fi; o1=$(env -i PATH=\"\" \"$C\" doctor . 2>&1); case \"$o1\" in *\"GS_DOC_OK\"*) ;; *) exit 1;; esac; o2=$(env -i PATH=\"\" \"$I\" --selftest 2>&1); case \"$o2\" in *\"GS_IMP_ST_OK\"*) ;; *) exit 1;; esac; printf \"%s\\n\" \"$o2\""
       ],
       "status": "active"
     },
