@@ -2289,6 +2289,106 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_line_count(b:int, ac:int) -> int =
     )
   );
 
+// Slice 20: native zero-libc tail-bytes <path> <n> (GNU tail -c parity, 64 KiB ring buffer)
+effect(mmap) fn gu_is_tail_bytes(p:int) -> int =
+  gu_cstr_len(p) == 10 &&
+  buf_byte(p, 0) == 116 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 105 && buf_byte(p, 3) == 108 &&
+  buf_byte(p, 4) == 45 && buf_byte(p, 5) == 98 && buf_byte(p, 6) == 121 && buf_byte(p, 7) == 116 &&
+  buf_byte(p, 8) == 101 && buf_byte(p, 9) == 115 ? 1 : 0;
+
+// Parse non-negative decimal integer; returns -1 on invalid/empty
+effect(mmap) fn gu_tb_parse_step(acc:int, i:int, p:int) -> int =
+  acc < 0 ? acc : (
+    let ch = buf_byte(p, i) in
+    (ch < 48 || ch > 57) ? (0 - 1) : (acc * 10 + (ch - 48))
+  );
+
+effect(mmap) fn gu_tb_parse_u64(p:int) -> int =
+  let ln = gu_cstr_len(p) in
+  (ln <= 0 || ln > 18) ? (0 - 1) : iterate(gu_tb_parse_step, ln, 0, p);
+
+// Copy chunk bytes from b+131072 into 65536-byte ring at b+65536
+// Arena at c = b+3072: +0 fd, +8 done, +16 want_n, +24 total, +32 wpos
+effect(fs_rw, mmap) fn gu_tb_copy_step(acc:int, i:int, b:int) -> int =
+  let c = b + 3072 in
+  let wp = rd_u64_le(c, 32) in
+  let v = buf_byte(b + 131072, i) in
+  let _w = buf_set_byte(b + 65536, wp, v) in
+  let nwp = (wp + 1) & 65535 in
+  let _s = wr_u64_le(c, 32, nwp) in
+  acc + ((_w + _s) & 0);
+
+effect(fs_ro, fs_rw, mmap) fn gu_tb_chunk_step(acc:int, i:int, b:int) -> int =
+  acc < 0 ? (acc + (i & 0)) : (
+    let c = b + 3072 in
+    rd_u64_le(c, 8) == 1 ? acc : (
+      let nr = sys_read(rd_u64_le(c, 0), b + 131072, 16384) in
+      nr < 0 ? (0 - 1) : (
+        nr == 0 ? (
+          let _d = wr_u64_le(c, 8, 1) in
+          acc + (_d & 0)
+        ) : (
+          let _cp = iterate(gu_tb_copy_step, nr, 0, b) in
+          let _t = wr_u64_le(c, 24, rd_u64_le(c, 24) + nr) in
+          acc + 1 + ((_cp + _t) & 0)
+        )
+      )
+    )
+  );
+
+effect(fs_ro, fs_rw, mmap) fn gu_cmd_tail_bytes(b:int, ac:int) -> int =
+  ac != 4 ? (
+    let _w = sys_write(2, "GS_UNIFIED_TAIL=FAIL reason=usage\n", 34) in
+    sys_exit(2 + (_w & 0))
+  ) : (
+    let fp = cli_argv_ptr(2) in
+    let want = gu_tb_parse_u64(cli_argv_ptr(3)) in
+    want < 0 ? (
+      let _w = sys_write(2, "GS_UNIFIED_TAIL=FAIL reason=bad_count\n", 39) in
+      sys_exit(2 + (_w & 0))
+    ) : (
+      let fd = sys_openat(0 - 100, fp, 0, 0) in
+      fd < 0 ? (
+        let _w = sys_write(2, "GS_UNIFIED_TAIL=FAIL reason=open_failed\n", 41) in
+        sys_exit(1 + (_w & 0))
+      ) : (
+        want == 0 ? (
+          let _cl = sys_close(fd) in
+          sys_exit(0 + (_cl & 0))
+        ) : (
+          let c = b + 3072 in
+          let _z = wr_u64_le(c, 0, fd) + wr_u64_le(c, 8, 0) + wr_u64_le(c, 16, want) + wr_u64_le(c, 24, 0) + wr_u64_le(c, 32, 0) in
+          let rc = iterate(gu_tb_chunk_step, 65536 + (_z & 0), 0, b) in
+          let _cl = sys_close(fd) in
+          rc < 0 ? (
+            let _w = sys_write(2, "GS_UNIFIED_TAIL=FAIL reason=io_failed\n", 39) in
+            sys_exit(1 + ((_w + _cl) & 0))
+          ) : (
+            let total = rd_u64_le(c, 24) in
+            (want > 65536 && total > 65536) ? (
+              let _w = sys_write(2, "GS_UNIFIED_TAIL=FAIL reason=window_gt_64k\n", 43) in
+              sys_exit(2 + ((_w + _cl) & 0))
+            ) : (
+              let emit = total < want ? total : want in
+              let wp = rd_u64_le(c, 32) in
+              let start = (wp + 65536 - emit) & 65535 in
+              (start + emit <= 65536) ? (
+                let _w0 = sys_write(1, b + 65536 + start, emit) in
+                sys_exit(0 + ((_w0 + _cl) & 0))
+              ) : (
+                let part1 = 65536 - start in
+                let part2 = emit - part1 in
+                let _w1 = sys_write(1, b + 65536 + start, part1) in
+                let _w2 = sys_write(1, b + 65536, part2) in
+                sys_exit(0 + ((_w1 + _w2 + _cl) & 0))
+              )
+            )
+          )
+        )
+      )
+    )
+  );
+
 effect(fs_rw, mmap) fn gu_cmd_route(ac:int) -> int =
   ac < 3 ? (
     let _w = sys_write(2, "GS_ROUTE=FAIL reason=missing_cmd\n", 33) in
@@ -2314,6 +2414,7 @@ effect(fs_rw, mmap) fn gu_cmd_route(ac:int) -> int =
     gu_is_file_size(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=file-size kind=native target=gs_unified.elf\n", 57) in sys_exit(0 + (_w & 0))) :
     gu_is_byte_eq(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=byte-eq kind=native target=gs_unified.elf\n", 55) in sys_exit(0 + (_w & 0))) :
     gu_is_line_count(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=line-count kind=native target=gs_unified.elf\n", 58) in sys_exit(0 + (_w & 0))) :
+    gu_is_tail_bytes(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=tail-bytes kind=native target=gs_unified.elf\n", 58) in sys_exit(0 + (_w & 0))) :
     gu_is_sha256(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=sha256 kind=native target=gs_unified.elf\n", 54) in sys_exit(0 + (_w & 0))) :
     gu_is_verify(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=verify-manifest kind=native target=gs_unified.elf\n", 63) in sys_exit(0 + (_w & 0))) :
     gu_is_help(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=help kind=native target=gs_unified.elf\n", 52) in sys_exit(0 + (_w & 0))) :
@@ -2372,6 +2473,7 @@ effect(fs_ro, fs_rw, mmap) fn main(x:int) -> int =
     gu_is_file_size(cmd) == 1 ? gu_cmd_file_size(b, ac) :
     gu_is_byte_eq(cmd) == 1 ? gu_cmd_byte_eq(b, ac) :
     gu_is_line_count(cmd) == 1 ? gu_cmd_line_count(b, ac) :
+    gu_is_tail_bytes(cmd) == 1 ? gu_cmd_tail_bytes(b, ac) :
     gu_is_route(cmd) == 1 ? gu_cmd_route(ac) :
     (
       let _w = sys_write(2, "GS_UNIFIED=FAIL reason=unknown_cmd\n", 35) in

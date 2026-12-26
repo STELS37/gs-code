@@ -1479,6 +1479,18 @@ case "$CMD" in
     fi
     exec env -i PATH="" "$_gu_bin" line-count "$@"
     ;;
+  tail-bytes)
+    _gu_src="$ROOT/scripts/pure-gs/gs_unified.gs"
+    _gu_bin="$ROOT/.gs-cache/cas/gs_unified.elf"
+    if [ ! -x "$_gu_bin" ] || [ "$_gu_src" -nt "$_gu_bin" ]; then
+      mkdir -p "$ROOT/.gs-cache/cas"
+      _gu_tmp="$_gu_bin.tmp.$"
+      env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_gu_src" "$_gu_tmp" --dep "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs" --dep "$ROOT/std/slice.gs" --cli --regions 0 --scalars 0 >/dev/null || { rm -f "$_gu_tmp"; echo "GS_UNIFIED=FAIL reason=COMPILE" >&2; exit 1; }
+      chmod 755 "$_gu_tmp"
+      mv -f "$_gu_tmp" "$_gu_bin"
+    fi
+    exec env -i PATH="" "$_gu_bin" tail-bytes "$@"
+    ;;
   ci-stats)
     _cs_mode="--stats"
     _cs_cat="$ROOT/ci/mandatory-checks.json"
