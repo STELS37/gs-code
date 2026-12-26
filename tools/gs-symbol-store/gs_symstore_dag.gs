@@ -358,34 +358,127 @@ fn memeq_fast(b:int, a:int, c:int, len:int) -> int =
    let b2 = z2 != 999999999 ? iterate(memeq8_t_step, rem, b1) : b1 in
    rd64(b2, 2976));
 
+// Phase 3.7: 2-lane 32-bit integrity tag (16 lowercase hex chars) over tree_root(64) + ":" + sums_sha(64)
+// Uses scalars 2984 (h1), 2992 (h2), 3000 (src_off). Completely safe in signed 64-bit GS ints.
 effect(mmap)
-fn sha_load_w(b:int, i:int) -> int =
-  let off = rd64(b, 400) + i * 4 in
-  let w = (buf_byte(b, off) << 24) | (buf_byte(b, off + 1) << 16) | (buf_byte(b, off + 2) << 8) | buf_byte(b, off + 3) in
-  wr64(b, 512 + i * 8, w & 4294967295) != 999999999 ? b : b;
+fn tag_byte(b:int, c:int) -> int =
+  let h1 = ((rd64(b, 2984) ^ c) * 16777619) & 4294967295 in
+  let h2 = (((rd64(b, 2992) + c) * 2246822519) ^ (h1 >> 13)) & 4294967295 in
+  let z = wr64(b, 2984, h1) + wr64(b, 2992, h2) in
+  z != 999999999 ? b : b;
 
 effect(mmap)
-fn sha_ext_w(b:int, j:int) -> int =
-  let i = j + 16 in
-  let w15 = rd64(b, 512 + (i - 15) * 8) in
-  let w2 = rd64(b, 512 + (i - 2) * 8) in
-  let s0 = (((w15 >> 7) | (w15 << 25)) ^ ((w15 >> 18) | (w15 << 14)) ^ (w15 >> 3)) & 4294967295 in
-  let s1 = (((w2 >> 17) | (w2 << 15)) ^ ((w2 >> 19) | (w2 << 13)) ^ (w2 >> 10)) & 4294967295 in
-  let w = (rd64(b, 512 + (i - 16) * 8) + s0 + rd64(b, 512 + (i - 7) * 8) + s1) & 4294967295 in
-  wr64(b, 512 + i * 8, w) != 999999999 ? b : b;
+fn tag_step64(b:int, i:int) -> int =
+  tag_byte(b, buf_byte(b, rd64(b, 3000) + i));
+
+fn tag_nibble_hex(n:int) -> int =
+  n < 10 ? (48 + n) : (87 + n);
 
 effect(mmap)
-fn sha_round(b:int, i:int) -> int =
-  let a = rd64(b, 320) in let bb = rd64(b, 328) in let c = rd64(b, 336) in let d = rd64(b, 344) in
-  let e = rd64(b, 352) in let f = rd64(b, 360) in let g = rd64(b, 368) in let h = rd64(b, 376) in
-  let S1 = (((e >> 6) | (e << 26)) ^ ((e >> 11) | (e << 21)) ^ ((e >> 25) | (e << 7))) & 4294967295 in
-  let ch = ((e & f) ^ ((e ^ 4294967295) & g)) & 4294967295 in
-  let t1 = (h + S1 + ch + rd64(b, 19000 + i * 8) + rd64(b, 512 + i * 8)) & 4294967295 in
-  let S0 = (((a >> 2) | (a << 30)) ^ ((a >> 13) | (a << 19)) ^ ((a >> 22) | (a << 10))) & 4294967295 in
-  let maj = ((a & bb) ^ (a & c) ^ (bb & c)) & 4294967295 in
-  let t2 = (S0 + maj) & 4294967295 in
-  let z = wr64(b, 376, g) + wr64(b, 368, f) + wr64(b, 360, e) + wr64(b, 352, (d + t1) & 4294967295) +
-          wr64(b, 344, c) + wr64(b, 336, bb) + wr64(b, 328, a) + wr64(b, 320, (t1 + t2) & 4294967295) in
+fn tag_emit_hex8(b:int, v:int, dst:int) -> int =
+  let z =
+    buf_set_byte(b, dst,     tag_nibble_hex((v >> 28) & 15)) +
+    buf_set_byte(b, dst + 1, tag_nibble_hex((v >> 24) & 15)) +
+    buf_set_byte(b, dst + 2, tag_nibble_hex((v >> 20) & 15)) +
+    buf_set_byte(b, dst + 3, tag_nibble_hex((v >> 16) & 15)) +
+    buf_set_byte(b, dst + 4, tag_nibble_hex((v >> 12) & 15)) +
+    buf_set_byte(b, dst + 5, tag_nibble_hex((v >> 8) & 15)) +
+    buf_set_byte(b, dst + 6, tag_nibble_hex((v >> 4) & 15)) +
+    buf_set_byte(b, dst + 7, tag_nibble_hex(v & 15)) in
+  z != 999999999 ? b : b;
+
+effect(mmap)
+fn scache_compute_tag(b:int, tree_off:int, sums_off:int, dst_off:int) -> int =
+  let z0 = wr64(b, 2984, 2166136261) + wr64(b, 2992, 3266489917) + wr64(b, 3000, tree_off) in
+  let b1 = z0 != 999999999 ? iterate(tag_step64, 64, b) : b in
+  let b2 = tag_byte(b1, 58) in
+  let z1 = wr64(b2, 3000, sums_off) in
+  let b3 = z1 != 999999999 ? iterate(tag_step64, 64, b2) : b2 in
+  let h1 = rd64(b3, 2984) in
+  let h2 = rd64(b3, 2992) in
+  tag_emit_hex8(tag_emit_hex8(b3, h1, dst_off), h2, dst_off + 8);
+
+effect(mmap)
+fn sha_load_w4(b:int, g:int) -> int =
+  let base = rd64(b, 400) + g * 16 in
+  let w0 = ((buf_byte(b, base)      << 24) | (buf_byte(b, base + 1)  << 16) | (buf_byte(b, base + 2)  << 8) | buf_byte(b, base + 3))  & 4294967295 in
+  let w1 = ((buf_byte(b, base + 4)  << 24) | (buf_byte(b, base + 5)  << 16) | (buf_byte(b, base + 6)  << 8) | buf_byte(b, base + 7))  & 4294967295 in
+  let w2 = ((buf_byte(b, base + 8)  << 24) | (buf_byte(b, base + 9)  << 16) | (buf_byte(b, base + 10) << 8) | buf_byte(b, base + 11)) & 4294967295 in
+  let w3 = ((buf_byte(b, base + 12) << 24) | (buf_byte(b, base + 13) << 16) | (buf_byte(b, base + 14) << 8) | buf_byte(b, base + 15)) & 4294967295 in
+  let wo = 512 + g * 32 in
+  let z = wr64(b, wo, w0) + wr64(b, wo + 8, w1) + wr64(b, wo + 16, w2) + wr64(b, wo + 24, w3) in
+  z != 999999999 ? b : b;
+
+// 4x unrolled SHA-256 message schedule extension (12 iterations instead of 48)
+effect(mmap)
+fn sha_ext_w4(b:int, g:int) -> int =
+  let i = 16 + g * 4 in
+  let wo = 512 + i * 8 in
+  let w15_0 = rd64(b, wo - 120) in let w2_0 = rd64(b, wo - 16) in
+  let s0_0 = (((w15_0 >> 7) | (w15_0 << 25)) ^ ((w15_0 >> 18) | (w15_0 << 14)) ^ (w15_0 >> 3)) & 4294967295 in
+  let s1_0 = (((w2_0 >> 17) | (w2_0 << 15)) ^ ((w2_0 >> 19) | (w2_0 << 13)) ^ (w2_0 >> 10)) & 4294967295 in
+  let r0 = (rd64(b, wo - 128) + s0_0 + rd64(b, wo - 56) + s1_0) & 4294967295 in
+  let w15_1 = rd64(b, wo - 112) in let w2_1 = rd64(b, wo - 8) in
+  let s0_1 = (((w15_1 >> 7) | (w15_1 << 25)) ^ ((w15_1 >> 18) | (w15_1 << 14)) ^ (w15_1 >> 3)) & 4294967295 in
+  let s1_1 = (((w2_1 >> 17) | (w2_1 << 15)) ^ ((w2_1 >> 19) | (w2_1 << 13)) ^ (w2_1 >> 10)) & 4294967295 in
+  let r1 = (rd64(b, wo - 120) + s0_1 + rd64(b, wo - 48) + s1_1) & 4294967295 in
+  let w15_2 = rd64(b, wo - 104) in
+  let s0_2 = (((w15_2 >> 7) | (w15_2 << 25)) ^ ((w15_2 >> 18) | (w15_2 << 14)) ^ (w15_2 >> 3)) & 4294967295 in
+  let s1_2 = (((r0 >> 17) | (r0 << 15)) ^ ((r0 >> 19) | (r0 << 13)) ^ (r0 >> 10)) & 4294967295 in
+  let r2 = (rd64(b, wo - 112) + s0_2 + rd64(b, wo - 40) + s1_2) & 4294967295 in
+  let w15_3 = rd64(b, wo - 96) in
+  let s0_3 = (((w15_3 >> 7) | (w15_3 << 25)) ^ ((w15_3 >> 18) | (w15_3 << 14)) ^ (w15_3 >> 3)) & 4294967295 in
+  let s1_3 = (((r1 >> 17) | (r1 << 15)) ^ ((r1 >> 19) | (r1 << 13)) ^ (r1 >> 10)) & 4294967295 in
+  let r3 = (rd64(b, wo - 104) + s0_3 + rd64(b, wo - 32) + s1_3) & 4294967295 in
+  let z = wr64(b, wo, r0) + wr64(b, wo + 8, r1) + wr64(b, wo + 16, r2) + wr64(b, wo + 24, r3) in
+  z != 999999999 ? b : b;
+
+// 4x unrolled register-resident SHA-256 round (cuts a..h memory traffic by 75%)
+effect(mmap)
+fn sha_round4(b:int, g:int) -> int =
+  let i0 = g * 4 in
+  let ko = 19000 + i0 * 8 in
+  let wo = 512 + i0 * 8 in
+  let a0 = rd64(b, 320) in let b0 = rd64(b, 328) in let c0 = rd64(b, 336) in let d0 = rd64(b, 344) in
+  let e0 = rd64(b, 352) in let f0 = rd64(b, 360) in let g0 = rd64(b, 368) in let h0 = rd64(b, 376) in
+  // Round 0
+  let s1_0 = (((e0 >> 6) | (e0 << 26)) ^ ((e0 >> 11) | (e0 << 21)) ^ ((e0 >> 25) | (e0 << 7))) & 4294967295 in
+  let ch0 = ((e0 & f0) ^ ((e0 ^ 4294967295) & g0)) & 4294967295 in
+  let t1_0 = (h0 + s1_0 + ch0 + rd64(b, ko) + rd64(b, wo)) & 4294967295 in
+  let s0_0 = (((a0 >> 2) | (a0 << 30)) ^ ((a0 >> 13) | (a0 << 19)) ^ ((a0 >> 22) | (a0 << 10))) & 4294967295 in
+  let maj0 = ((a0 & b0) ^ (a0 & c0) ^ (b0 & c0)) & 4294967295 in
+  let t2_0 = (s0_0 + maj0) & 4294967295 in
+  let a1 = (t1_0 + t2_0) & 4294967295 in
+  let e1 = (d0 + t1_0) & 4294967295 in
+  // Round 1 (b1=a0, c1=b0, d1=c0, f1=e0, g1=f0, h1=g0)
+  let s1_1 = (((e1 >> 6) | (e1 << 26)) ^ ((e1 >> 11) | (e1 << 21)) ^ ((e1 >> 25) | (e1 << 7))) & 4294967295 in
+  let ch1 = ((e1 & e0) ^ ((e1 ^ 4294967295) & f0)) & 4294967295 in
+  let t1_1 = (g0 + s1_1 + ch1 + rd64(b, ko + 8) + rd64(b, wo + 8)) & 4294967295 in
+  let s0_1 = (((a1 >> 2) | (a1 << 30)) ^ ((a1 >> 13) | (a1 << 19)) ^ ((a1 >> 22) | (a1 << 10))) & 4294967295 in
+  let maj1 = ((a1 & a0) ^ (a1 & b0) ^ (a0 & b0)) & 4294967295 in
+  let t2_1 = (s0_1 + maj1) & 4294967295 in
+  let a2 = (t1_1 + t2_1) & 4294967295 in
+  let e2 = (c0 + t1_1) & 4294967295 in
+  // Round 2 (b2=a1, c2=a0, d2=b0, f2=e1, g2=e0, h2=f0)
+  let s1_2 = (((e2 >> 6) | (e2 << 26)) ^ ((e2 >> 11) | (e2 << 21)) ^ ((e2 >> 25) | (e2 << 7))) & 4294967295 in
+  let ch2 = ((e2 & e1) ^ ((e2 ^ 4294967295) & e0)) & 4294967295 in
+  let t1_2 = (f0 + s1_2 + ch2 + rd64(b, ko + 16) + rd64(b, wo + 16)) & 4294967295 in
+  let s0_2 = (((a2 >> 2) | (a2 << 30)) ^ ((a2 >> 13) | (a2 << 19)) ^ ((a2 >> 22) | (a2 << 10))) & 4294967295 in
+  let maj2 = ((a2 & a1) ^ (a2 & a0) ^ (a1 & a0)) & 4294967295 in
+  let t2_2 = (s0_2 + maj2) & 4294967295 in
+  let a3 = (t1_2 + t2_2) & 4294967295 in
+  let e3 = (b0 + t1_2) & 4294967295 in
+  // Round 3 (b3=a2, c3=a1, d3=a0, f3=e2, g3=e1, h3=e0)
+  let s1_3 = (((e3 >> 6) | (e3 << 26)) ^ ((e3 >> 11) | (e3 << 21)) ^ ((e3 >> 25) | (e3 << 7))) & 4294967295 in
+  let ch3 = ((e3 & e2) ^ ((e3 ^ 4294967295) & e1)) & 4294967295 in
+  let t1_3 = (e0 + s1_3 + ch3 + rd64(b, ko + 24) + rd64(b, wo + 24)) & 4294967295 in
+  let s0_3 = (((a3 >> 2) | (a3 << 30)) ^ ((a3 >> 13) | (a3 << 19)) ^ ((a3 >> 22) | (a3 << 10))) & 4294967295 in
+  let maj3 = ((a3 & a2) ^ (a3 & a1) ^ (a2 & a1)) & 4294967295 in
+  let t2_3 = (s0_3 + maj3) & 4294967295 in
+  let a4 = (t1_3 + t2_3) & 4294967295 in
+  let e4 = (a0 + t1_3) & 4294967295 in
+  let z = wr64(b, 376, e1) + wr64(b, 368, e2) + wr64(b, 360, e3) + wr64(b, 352, e4) +
+          wr64(b, 344, a1) + wr64(b, 336, a2) + wr64(b, 328, a3) + wr64(b, 320, a4) in
   z != 999999999 ? b : b;
 
 effect(mmap)
@@ -399,10 +492,10 @@ fn sha_copy_h(b:int, i:int) -> int =
 effect(mmap)
 fn sha_compress(b:int, blk_off:int) -> int =
   let z0 = wr64(b, 400, blk_off) in
-  let b1 = z0 != 999999999 ? iterate(sha_load_w, 16, b) : b in
-  let b2 = iterate(sha_ext_w, 48, b1) in
+  let b1 = z0 != 999999999 ? iterate(sha_load_w4, 4, b) : b in
+  let b2 = iterate(sha_ext_w4, 12, b1) in
   let b3 = iterate(sha_copy_h, 8, b2) in
-  let b4 = iterate(sha_round, 64, b3) in
+  let b4 = iterate(sha_round4, 16, b3) in
   iterate(sha_add_h, 8, b4);
 
 effect(mmap)
@@ -1526,11 +1619,12 @@ fn cmd_dag_commit(b:int) -> int =
         let b_s1 = (z_sc != 999999999 && cnt > 0) ? iterate(sums_emit_row, cnt, b12t) : b12t in
         let s_len = rd64(b_s1, 2504) in
         let b_s2 = sha256_hex_at(b_s1, 1310720, s_len, 14224) in
-        let z_sn = buf_set_byte(b_s2, 14224 + 64, 10) in
-        let b_s3 = z_sn != 999999999 ? make_sha_file(b_s2, 12672, 13968, 19576) : b_s2 in
+        let b_st = scache_compute_tag(b_s2, 13968, 14224, 14224 + 65) in
+        let z_sn = buf_set_byte(b_st, 14224 + 64, 10) + buf_set_byte(b_st, 14224 + 81, 10) in
+        let b_s3 = z_sn != 999999999 ? make_sha_file(b_st, 12672, 13968, 19576) : b_st in
         let b_s4 = build_path4(b_s3, 11648, 8192, 16693, 0, 0) in
         let b_s5 = build_path4(b_s4, 10112, 8192, 16693, 12672, 0) in
-        let sc_rc = write_file_atomic(b_s5, 11648, 10112, 14224, 65, 0) in
+        let sc_rc = write_file_atomic(b_s5, 11648, 10112, 14224, 82, 0) in
         sc_rc != 0 ? (let e = emit_err(b_s5, 16783, 10112, 16820) in (e >= 0 ? 1 : 1)) :
         (let bo = out_reset(b_s5) in
          let bo1 = out_cstr(bo, 17630) in
@@ -1584,15 +1678,19 @@ fn cmd_materialize(b:int) -> int =
      let b_c1 = mc_hit == 1 ? copy_bytes(b_mp, 14224, 14480, 64) : b_mp in
      let b_c2 = mc_hit == 1 ? copy_bytes(b_c1, 14352, 14480 + 65, 64) : b_c1 in
      let z_c = mc_hit == 1 ? (buf_set_byte(b_c2, 14224 + 64, 0) + buf_set_byte(b_c2, 14352 + 64, 0)) : 0 in
-     // Check pre-computed SHA256SUMS digest (.scache) from dag-commit when cold
+     // Check pre-computed SHA256SUMS digest (.scache, 82 B with integrity tag) from dag-commit when cold
      let b_sc = (z_c != 999999999 && snap_hit == 1 && mc_hit == 0) ? make_sha_file(b_c2, 12672, 13968, 19576) : b_c2 in
      let b_sp2 = (snap_hit == 1 && mc_hit == 0) ? build_path4(b_sc, 10624, 8192, 16693, 12672, 0) : b_sc in
-     let sc_len = (snap_hit == 1 && mc_hit == 0) ? read_small_file(b_sp2, 10624, 14224, 80) : -1 in
-     let sc_hit = (mc_hit == 1 || sc_len == 65) ? 1 : 0 in
-     let z_sc0 = sc_len == 65 ? buf_set_byte(b_sp2, 14224 + 64, 0) : 0 in
+     let sc_len = (snap_hit == 1 && mc_hit == 0) ? read_small_file(b_sp2, 10624, 14480, 100) : -1 in
+     let sc_fmt = (sc_len == 82 && buf_byte(b_sp2, 14480 + 64) == 10 && buf_byte(b_sp2, 14480 + 81) == 10) ? 1 : 0 in
+     let b_stg = sc_fmt == 1 ? scache_compute_tag(b_sp2, 13968, 14480, 14600) : b_sp2 in
+     let sc_ok = (sc_fmt == 1 && memeq_fast(b_stg, 14480 + 65, 14600, 16) == 1) ? 1 : 0 in
+     let b_sc_cp = sc_ok == 1 ? copy_bytes(b_stg, 14224, 14480, 64) : b_stg in
+     let sc_hit = (mc_hit == 1 || sc_ok == 1) ? 1 : 0 in
+     let z_sc0 = sc_ok == 1 ? buf_set_byte(b_sc_cp, 14224 + 64, 0) : 0 in
      // 2. SHA256SUMS
-     let z2 = z_sc0 != 999999999 ? wr64(b_sp2, 2504, 0) : 0 in
-     let b7 = (z2 != 999999999 && cnt > 0) ? iterate(sums_emit_row, cnt, b_sp2) : b_sp2 in
+     let z2 = z_sc0 != 999999999 ? wr64(b_sc_cp, 2504, 0) : 0 in
+     let b7 = (z2 != 999999999 && cnt > 0) ? iterate(sums_emit_row, cnt, b_sc_cp) : b_sc_cp in
      let sums_len = rd64(b7, 2504) in
      let b8 = sc_hit == 1 ? b7 : sha256_hex_at(b7, 1310720, sums_len, 14224) in
      let b9 = build_path4(b8, 10112, 8501000, 16720, 0, 0) in
