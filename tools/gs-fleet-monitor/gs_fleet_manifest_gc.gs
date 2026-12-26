@@ -586,7 +586,7 @@ effect(mmap) fn fg_find_nl_step(pos:int, i:int, cfg:int) -> int =
   pos >= nb ? nb : (fg_ub(buf_u64(cfg, 0), pos) == 10 ? pos : (pos + 1));
 
 effect(mmap, fs_ro, openat, read, close) fn fg_is_mounted_under(path:int, mem:int) -> int =
-  let mp = mem + 215808 in let mb = mem + 160000 in let cfg = mem + 216576 in let sc = mem + 151040 in let z0 = fg_put_mountinfo(mp) in let fd = sys_openat(0 - 100, mp + (z0 & 0), 0, 0) in
+  let mp = mem + 215808 in let mb = mem + 160000 in let cfg = mem + 216576 in let sc = mem + 151040 in let z0 = fg_put_mountinfo(mp) in let fd = sys_openat(0 - 100, mp + (z0 & 0), 131072, 0) in
   fd < 0 ? 1 : (
     let nb = sys_read(fd, mb, 32768) in let cl = sys_close(fd) in
     nb <= 0 ? (1 + (cl & 0)) : (
@@ -1267,7 +1267,7 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time, fork, e
            buf_set_u64(mem, 322880, 0) + buf_set_u64(mem, 322888, 0) +
            buf_set_u64(mem, 322896, 0) + buf_set_u64(mem, 322904, 0) +
            buf_set_u64(mem, 322912, 0) in
-  let lfd = sys_openat(0 - 100, lpath + (z0 & 0), 66, 384) in
+  let lfd = sys_openat(0 - 100, lpath + (z0 & 0), 131138, 384) in
   lfd < 0 ? 2 : (
     let fl = sys_flock(lfd, 6) in
     fl < 0 ? (

@@ -252,12 +252,12 @@ effect(mmap) fn gsd_write_ckp_dir_path(dst:int) -> int =
 effect(mmap, fs_ro, read, close) fn gsd_load_wal_key(mem:int) -> int =
   let key = mem + 35717120 in let pkey = mem + 35717920 in let z0 = gwl_p64(key, 0, 0) + gwl_p64(key, 8, 0) + gwl_p64(key, 16, 0) + gwl_p64(key, 24, 0) in
   let z1 = gwl_p64(pkey, 0, 0) + gwl_p64(pkey, 8, 0) + gwl_p64(pkey, 16, 0) + gwl_p64(pkey, 24, 0) in let pbuf = mem + 1408 in
-  let u0 = gsd_write_auth_key_path(pbuf + ((z0 + z1) & 0)) in let kfd = sys_openat(0 - 100, pbuf + (u0 & 0), 0, 0) in
+  let u0 = gsd_write_auth_key_path(pbuf + ((z0 + z1) & 0)) in let kfd = sys_openat(0 - 100, pbuf + (u0 & 0), 131072, 0) in
   let r0 = kfd < 0 ? gsd_put_u64(mem, 1832, 0) : (
     let nr = sys_read(kfd, key, 32) in let cl = sys_close(kfd) in
     gsd_put_u64(mem, 1832, nr >= 8 ? 1 : 0) + (cl & 0)
   ) in
-  let u1 = gsd_write_auth_prev_key_path(pbuf + (r0 & 0)) in let pfd = sys_openat(0 - 100, pbuf + (u1 & 0), 0, 0) in
+  let u1 = gsd_write_auth_prev_key_path(pbuf + (r0 & 0)) in let pfd = sys_openat(0 - 100, pbuf + (u1 & 0), 131072, 0) in
   pfd < 0 ? gsd_put_u64(mem, 1840, 0) : (
     let pnr = sys_read(pfd, pkey, 32) in let pcl = sys_close(pfd) in
     gsd_put_u64(mem, 1840, pnr >= 8 ? 1 : 0) + (pcl & 0)
@@ -270,7 +270,7 @@ effect(mmap) fn gsd_ckp_copy_to(dst:int, i:int, src:int) -> int =
 // Load signed CKP1 (/var/lib/gsd/gsd-ipc.ckp) verifying dual-key SHAKE256 MAC (fail-closed)
 effect(mmap, fs_ro, read, close) fn gsd_load_ckp(mem:int) -> int =
   gsd_get_u64(mem, 1832) == 0 ? 0 : (
-    let ckp_path = mem + 35718528 in let ckp = mem + 35717952 in let fd = sys_openat(0 - 100, ckp_path, 0, 0) in
+    let ckp_path = mem + 35718528 in let ckp = mem + 35717952 in let fd = sys_openat(0 - 100, ckp_path, 131072, 0) in
     fd < 0 ? gsd_put_u64(mem, 1864, 0) : (
       let nr = sys_read(fd, ckp, 552) in let cl = sys_close(fd) in
       nr != 552 ? gsd_put_u64(mem, 1864, 0) + (cl & 0) : (
@@ -290,13 +290,13 @@ effect(mmap, fs_ro, fs_rw, write, close) fn gsd_compact_wal(mem:int) -> int =
   gsd_get_u64(mem, 1832) == 0 ? 0 : (
     let ckp = mem + 35717952 in let u0 = gsd_put_u32(ckp, 0, 827345731) in let u1 = gsd_put_u32(ckp, 4, 1) in let u2 = gsd_put_u64(ckp, 8, gsd_get_u64(mem, 512)) in
     let u3 = gsd_put_u64(ckp, 16, gsd_get_u64(mem, 520)) in let u4 = gsd_put_u64(ckp, 24, gsd_get_u64(mem, 528)) in let u5 = iterate(gsd_ckp_copy_to, 64, ckp + 32 + ((u0 + u1 + u2 + u3 + u4) & 0), mem) in
-    let mac = gsd_ckp_mac_k(mem + (u5 & 0), mem + 35717120, ckp) in let u6 = gsd_put_u64(ckp, 544, mac) in let tfd = sys_openat(0 - 100, mem + 35718592 + (u6 & 0), 577, 384) in
+    let mac = gsd_ckp_mac_k(mem + (u5 & 0), mem + 35717120, ckp) in let u6 = gsd_put_u64(ckp, 544, mac) in let tfd = sys_openat(0 - 100, mem + 35718592 + (u6 & 0), 131649, 384) in
     tfd < 0 ? 0 : (
       let nw = sys_write(tfd, ckp, 552) in let fs = nw == 552 ? sys_fsync(tfd) : (0 - 1) in let cl = sys_close(tfd) in
       (nw == 552 && fs == 0 && cl == 0) ? (
         let rn = sys_rename(mem + 35718592, mem + 35718528) in
         rn != 0 ? 0 : (
-          let dfd = sys_openat(0 - 100, mem + 35718656, 0, 0) in let dfs = dfd >= 0 ? (sys_fsync(dfd) + sys_close(dfd)) : 0 in let wfd = gsd_get_u64(mem, 536) in let tr = wfd >= 0 ? (sys_ftruncate(wfd, 0) + sys_fsync(wfd)) : 0 in
+          let dfd = sys_openat(0 - 100, mem + 35718656, 131072, 0) in let dfs = dfd >= 0 ? (sys_fsync(dfd) + sys_close(dfd)) : 0 in let wfd = gsd_get_u64(mem, 536) in let tr = wfd >= 0 ? (sys_ftruncate(wfd, 0) + sys_fsync(wfd)) : 0 in
           let ur = gsd_put_u64(mem, 1848, 0) in let uc = gsd_put_u64(mem, 1856, gsd_get_u64(mem, 1856) + 1) in
           1 + ((dfs + tr + ur + uc) & 0)
         )
@@ -379,10 +379,10 @@ effect(mmap, read) fn gsd_read_loop_step(tot:int, i:int, mem:int) -> int =
 effect(mmap) fn gsd_write_atlas_path(dst:int, kind:int) -> int = gsd_write_atlas_suffix(dst, gsd_write_atlas_prefix(dst), kind);
 
 effect(mmap, fs_ro, read, close) fn gsd_open_atlas_file(pbuf:int, kind:int) -> int =
-  let p0 = gsd_write_atlas_prefix_primary(pbuf) in let u0 = gsd_write_atlas_suffix(pbuf, p0, kind) in let fd0 = sys_openat(0 - 100, pbuf + (u0 & 0), 0, 0) in
+  let p0 = gsd_write_atlas_prefix_primary(pbuf) in let u0 = gsd_write_atlas_suffix(pbuf, p0, kind) in let fd0 = sys_openat(0 - 100, pbuf + (u0 & 0), 131072, 0) in
   fd0 >= 0 ? fd0 : (
     let u1 = gsd_write_atlas_path(pbuf, kind) in
-    sys_openat(0 - 100, pbuf + (u1 & 0), 0, 0)
+    sys_openat(0 - 100, pbuf + (u1 & 0), 131072, 0)
   );
 
 effect(mmap, fs_ro, read, close) fn gsd_load_atlas_file(mem:int, kind:int, dst:int, maxl:int) -> int =
@@ -898,7 +898,7 @@ effect(mmap, read) fn gsd_fp_read_step(st:int, i:int, ctx:int) -> int =
   );
 
 effect(mmap, fs_ro, read, close) fn gsd_fp_path(mem:int, h:int, path_ptr:int) -> int =
-  let rfd = sys_openat(0 - 100, path_ptr, 0, 0) in
+  let rfd = sys_openat(0 - 100, path_ptr, 131072, 0) in
   rfd < 0 ? gsd_mix62(h, 1999999973) : (
     let ctx = mem + 992 in let u0 = gsd_put_u64(ctx, 0, h) in let u1 = gsd_put_u64(ctx, 8, 0) in let u2 = gsd_put_u64(ctx, 16, rfd) in let u3 = gsd_put_u64(ctx, 24, mem + 35651584) in let u4 = gsd_put_u64(ctx, 32, 0) in
     let rn = iterate(gsd_fp_read_step, 256, (u0 + u1 + u2 + u3 + u4) & 0, ctx) in let h1 = gsd_get_u64(ctx, 0) in let tot = gsd_get_u64(ctx, 8) in let rc = sys_close(rfd) in
@@ -906,7 +906,7 @@ effect(mmap, fs_ro, read, close) fn gsd_fp_path(mem:int, h:int, path_ptr:int) ->
   );
 
 effect(mmap, fs_ro, read, close) fn gsd_fp_atlas_kind(mem:int, h:int, ap:int, kind:int) -> int =
-  let p0 = gsd_write_atlas_prefix_primary(ap) in let z0 = gsd_write_atlas_suffix(ap, p0, kind) in let fd0 = sys_openat(0 - 100, ap + (z0 & 0), 0, 0) in
+  let p0 = gsd_write_atlas_prefix_primary(ap) in let z0 = gsd_write_atlas_suffix(ap, p0, kind) in let fd0 = sys_openat(0 - 100, ap + (z0 & 0), 131072, 0) in
   fd0 >= 0 ? (let c0 = sys_close(fd0) in gsd_fp_path(mem + (c0 & 0), h, ap)) : (
     let z1 = gsd_write_atlas_path(ap, kind) in
     gsd_fp_path(mem + (z1 & 0), h, ap)
@@ -984,7 +984,7 @@ effect(mmap, write) fn gsd_write_exact(mem:int, fd:int, src:int, len:int) -> int
   );
 
 effect(mmap, fs_ro, read, close) fn gsd_atlas_cache_load(mem:int, a5fp:int) -> int =
-  let p = mem + 35718720 in let up = gsd_write_atlas_bin_path(p) in let fd = sys_openat(0 - 100, p + (up & 0), 0, 0) in
+  let p = mem + 35718720 in let up = gsd_write_atlas_bin_path(p) in let fd = sys_openat(0 - 100, p + (up & 0), 131072, 0) in
   fd < 0 ? 0 : (
     let hdr = mem + 35718848 in let okh = gsd_read_exact(mem, fd, hdr, 128) in
     let valid = okh == 1 ? (
@@ -1022,7 +1022,7 @@ effect(mmap, fs_ro, fs_rw, read, write, close) fn gsd_atlas_cache_save(mem:int, 
   let h1 = gsd_put_u64(hdr, 24, b0) + gsd_put_u64(hdr, 32, b1) + gsd_put_u64(hdr, 40, b2) in let h2 = gsd_put_u64(hdr, 48, b3) + gsd_put_u64(hdr, 56, b4) + gsd_put_u64(hdr, 64, ht) in
   let h3 = gsd_put_u64(hdr, 72, cht) + gsd_put_u64(hdr, 80, dead) + gsd_put_u64(hdr, 88, pay) + gsd_put_u64(hdr, 104, gsd_get_u64(mem, 1992)) + gsd_put_u64(hdr, 112, gsd_get_u64(mem, 2000)) + gsd_put_u64(hdr, 120, 0) in
   let chk = gsd_atlas_hdr_chk(hdr + ((h0 + h1 + h2 + h3) & 0)) in
-  let h4 = gsd_put_u64(hdr, 96, chk) in let fd = sys_openat(0 - 100, pt + ((ub + ut + h4) & 0), 577, 420) in
+  let h4 = gsd_put_u64(hdr, 96, chk) in let fd = sys_openat(0 - 100, pt + ((ub + ut + h4) & 0), 131649, 420) in
   fd < 0 ? 0 : (
     let w0 = gsd_write_exact(mem, fd, hdr, 128) in let w1 = w0 == 1 ? gsd_write_exact(mem, fd, mem + 65536, b0) : 0 in let w2 = w1 == 1 ? gsd_write_exact(mem, fd, mem + 131072, b1) : 0 in
     let w3 = w2 == 1 ? gsd_write_exact(mem, fd, mem + 196608, b2) : 0 in let w4 = w3 == 1 ? gsd_write_exact(mem, fd, mem + 262144, b3) : 0 in let w5 = w4 == 1 ? gsd_write_exact(mem, fd, mem + 37748736, b4) : 0 in
@@ -1030,7 +1030,7 @@ effect(mmap, fs_ro, fs_rw, read, write, close) fn gsd_atlas_cache_save(mem:int, 
     let w8 = w7 == 1 ? gsd_write_exact(mem, fd, mem + 71303168, 2097152) : 0 in let w9 = w8 == 1 ? gsd_write_exact(mem, fd, mem + 73400320, 2097152) : 0 in let fs = w9 == 1 ? sys_fsync(fd) : (0 - 1) in
     let cl = sys_close(fd) in
     fs == 0 ? (
-      let rn = sys_rename(pt, pb) in let dfd = rn == 0 ? sys_openat(0 - 100, mem + 35718656, 0, 0) : (0 - 1) in let dfs = dfd >= 0 ? (sys_fsync(dfd) + sys_close(dfd)) : 0 in
+      let rn = sys_rename(pt, pb) in let dfd = rn == 0 ? sys_openat(0 - 100, mem + 35718656, 131072, 0) : (0 - 1) in let dfs = dfd >= 0 ? (sys_fsync(dfd) + sys_close(dfd)) : 0 in
       (rn == 0 ? 1 : 0) + ((cl + dfs) & 0)
     ) : (
       let ul = sys_unlinkat(0 - 100, pt, 0) in
@@ -1184,7 +1184,7 @@ effect(mmap, read) fn gsd_apl_replay_step(mem:int, i:int, rfd:int) -> int =
 
 /// Replay all valid leading records from companion Atlas-Patch WAL into RAM index.
 effect(mmap, fs_ro, read, close) fn gsd_apl_replay(mem:int) -> int =
-  let u_off0 = gsd_put_u64(mem, 1736, 0) in let u_h0 = gsd_put_u64(mem, 1744, 1469598103934665603) in let rfd = sys_openat(0 - 100, mem + 1600 + ((u_off0 + u_h0) & 0), 0, 0) in
+  let u_off0 = gsd_put_u64(mem, 1736, 0) in let u_h0 = gsd_put_u64(mem, 1744, 1469598103934665603) in let rfd = sys_openat(0 - 100, mem + 1600 + ((u_off0 + u_h0) & 0), 131072, 0) in
   rfd < 0 ? 0 : (
     let u0 = gsd_put_u64(mem, 968, 0) in let u1 = gsd_put_u64(mem, 1768, 0) in let u2 = gsd_put_u64(mem, 1776, 1469598103934665603) in let u3 = gsd_put_u64(mem, 1792, 0) in
     let rm = iterate(gsd_apl_replay_step, 4096, mem + ((u0 + u1 + u2 + u3) & 0), rfd) in let cl = sys_close(rfd) in
@@ -1196,7 +1196,7 @@ effect(mmap, fs_ro, read, close) fn gsd_apl_replay(mem:int) -> int =
 /// Returns 1 if prefix matched and tail records were ingested (or stopped cleanly at corrupt tail),
 /// or 0 if gsd.apl shrank/rewrote inside [0..last_apl_off) requiring full atomic reload.
 effect(mmap, fs_ro, read, close) fn gsd_apl_delta_replay(mem:int) -> int =
-  let loff = gsd_get_u64(mem, 1736) in let lh = gsd_get_u64(mem, 1744) in let rfd = sys_openat(0 - 100, mem + 1600, 0, 0) in
+  let loff = gsd_get_u64(mem, 1736) in let lh = gsd_get_u64(mem, 1744) in let rfd = sys_openat(0 - 100, mem + 1600, 131072, 0) in
   rfd < 0 ? (loff == 0 ? 1 : 0) : (
     let u0 = gsd_put_u64(mem, 1760, 1) in let u1 = gsd_put_u64(mem, 1768, 0) in let u2 = gsd_put_u64(mem, 1776, 1469598103934665603) in let u3 = gsd_put_u64(mem, 1784, loff) in let u4 = gsd_put_u64(mem, 1792, 0) in
     let sk = loff > 0 ? iterate(gsd_apl_skip_step, 1024, mem + ((u0 + u1 + u2 + u3 + u4) & 0), rfd) : mem + ((u0 + u1 + u2 + u3 + u4) & 0) in
@@ -1699,7 +1699,7 @@ effect(mmap) fn gsd_cmd_scan_step(found:int, i:int, mem:int) -> int =
   );
 
 effect(mmap, fs_ro, read, close) fn gsd_cmdline_has_audit_wal(mem:int) -> int =
-  let pbuf = mem + 1408 in let u0 = gsd_write_cmdline_path(pbuf) in let fd = sys_openat(0 - 100, pbuf + (u0 & 0), 0, 0) in
+  let pbuf = mem + 1408 in let u0 = gsd_write_cmdline_path(pbuf) in let fd = sys_openat(0 - 100, pbuf + (u0 & 0), 131072, 0) in
   fd < 0 ? 0 : (
     let buf = mem + 2048 in let nr = sys_read(fd, buf, 1023) in let cl = sys_close(fd) in
     nr <= 0 ? (cl & 0) : (
@@ -1793,7 +1793,7 @@ effect(mmap, fs_ro, read, write, close, exit_group) fn gsd_audit_fail(out:int, c
   sys_exit(rc + (w & 0));
 
 effect(mmap, fs_ro, read, close) fn gsd_audit_load_ckp(mem:int) -> int =
-  let ckp_path = mem + 35718528 in let ckp = mem + 35717952 in let fd = sys_openat(0 - 100, ckp_path, 0, 0) in
+  let ckp_path = mem + 35718528 in let ckp = mem + 35717952 in let fd = sys_openat(0 - 100, ckp_path, 131072, 0) in
   fd < 0 ? gsd_put_u64(mem, 1896, 0) : (
     let nr = sys_read(fd, ckp, 553) in let cl = sys_close(fd) in
     nr != 552 ? gsd_put_u64(mem, 1896, 3) + (cl & 0) : (
@@ -1819,7 +1819,7 @@ effect(mmap, fs_ro, read, write, close, exit_group) fn gsd_audit_wal_mode(mem:in
   gsd_get_u64(mem + (z & 0), 1832) == 0 ? gsd_audit_fail(out, 1, 2) : (
     let u_ck = gsd_audit_load_ckp(mem) in let ckp_st = gsd_get_u64(mem + (u_ck & 0), 1896) in
     ckp_st == 3 ? gsd_audit_fail(out, 2, 3) : (
-      let rfd = sys_openat(0 - 100, mem + 1344, 0, 0) in
+      let rfd = sys_openat(0 - 100, mem + 1344, 131072, 0) in
       let w_done = rfd < 0 ? gsd_put_u64(mem, 1904, 0) : (
         let u_wp = gsd_put_u64(mem, 1904, 1) in let u_rfd = gsd_put_u64(mem, 1800, rfd + (u_wp & 0)) in let rr = iterate(gsd_wal_audit_chunk, 4096, 0, mem + (u_rfd & 0)) in let rc = sys_close(rfd) in
         (rr + rc) & 0
@@ -1866,7 +1866,7 @@ effect(mmap) fn gsd_env_scan_step(found:int, i:int, mem:int) -> int =
   );
 
 effect(mmap, fs_ro, read, close) fn gsd_detect_listen_fd(mem:int) -> int =
-  let pbuf = mem + 1408 in let u0 = gsd_write_environ_path(pbuf) in let fd = sys_openat(0 - 100, pbuf + (u0 & 0), 0, 0) in
+  let pbuf = mem + 1408 in let u0 = gsd_write_environ_path(pbuf) in let fd = sys_openat(0 - 100, pbuf + (u0 & 0), 131072, 0) in
   fd < 0 ? (0 - 1) : (
     let buf = mem + 4096 in let nr = sys_read(fd, buf, 55999) in let cl = sys_close(fd) in
     nr <= 0 ? ((0 - 1) + (cl & 0)) : (
@@ -1898,7 +1898,7 @@ effect(mmap) fn gsd_st_scan_step(found:int, i:int, mem:int) -> int =
   );
 
 effect(mmap, fs_ro, read, close) fn gsd_cmdline_has_selftest(mem:int) -> int =
-  let pbuf = mem + 1408 in let u0 = gsd_write_cmdline_path(pbuf) in let fd = sys_openat(0 - 100, pbuf + (u0 & 0), 0, 0) in
+  let pbuf = mem + 1408 in let u0 = gsd_write_cmdline_path(pbuf) in let fd = sys_openat(0 - 100, pbuf + (u0 & 0), 131072, 0) in
   fd < 0 ? 0 : (
     let buf = mem + 2048 in let nr = sys_read(fd, buf, 1023) in let cl = sys_close(fd) in
     nr <= 0 ? (cl & 0) : (
@@ -2015,7 +2015,7 @@ effect(mmap, net_tcp, proc, clock_gettime, read, write, close, fs_ro, fs_rw, exi
   let u_ct = gsd_write_ckp_tmp_path(mem + 35718592) in let u_cd = gsd_write_ckp_dir_path(mem + 35718656) in let u_wk = gsd_load_wal_key(mem + ((u_rc + u_cp + u_ct + u_cd) & 0)) in
   let u_wc = gsd_put_u64(mem + (u_wk & 0), 1848, 0) + gsd_put_u64(mem, 1856, 0) + gsd_put_u64(mem, 1864, 0) in
   let _aw = gsd_cmdline_has_audit_wal(mem + (u_wc & 0)) == 1 ? gsd_audit_wal_mode(mem) : 0 in let u_ck = gsd_load_ckp(mem + (u_wc & 0)) in
-  let u_ws = gsd_put_u64(mem + (u_ck & 0), 1824, 0) in let rfd = sys_openat(0 - 100, mem + 1344 + (u_ws & 0), 0, 0) in
+  let u_ws = gsd_put_u64(mem + (u_ck & 0), 1824, 0) in let rfd = sys_openat(0 - 100, mem + 1344 + (u_ws & 0), 131072, 0) in
   let r_done = rfd >= 0 ? (
     let u_rfd = gsd_put_u64(mem, 1800, rfd) in let rr = iterate(gsd_wal_replay_chunk, 4096, 0, mem + (u_rfd & 0)) in let rc = sys_close(rfd) in
     (rr + rc) & 0
@@ -2027,7 +2027,7 @@ effect(mmap, net_tcp, proc, clock_gettime, read, write, close, fs_ro, fs_rw, exi
   ) in
   let ap0 = gsd_apl_replay(mem + (a0 & 0)) in let ap_0 = gsd_apl_fp(mem + (ap0 & 0)) in let sfp0 = gsd_put_u64(mem, 1728, a5_0) in let sfpa = gsd_put_u64(mem, 1752, ap_0 + (sfp0 & 0)) in
   let sfp1 = gsd_put_u64(mem, 984, (a0 == 1 ? 1 : 0) + (sfpa & 0)) in let _mp0 = gsd_meta_publish(mem + (sfp1 & 0), a5_0, ap_0) in
-  let wfd = sys_openat(0 - 100, mem + 1344 + ((sfp1 + _mp0) & 0), 1089, 384) in let u_wfd = gsd_put_u64(mem, 536, wfd) in let afd = sys_openat(0 - 100, mem + 1600, 1089, 384) in let u_afd = gsd_put_u64(mem, 960, afd) in
+  let wfd = sys_openat(0 - 100, mem + 1344 + ((sfp1 + _mp0) & 0), 132161, 384) in let u_wfd = gsd_put_u64(mem, 536, wfd) in let afd = sys_openat(0 - 100, mem + 1600, 132161, 384) in let u_afd = gsd_put_u64(mem, 960, afd) in
   let listen_fd = gsd_detect_listen_fd(mem + ((ap0 + u_wfd + u_afd) & 0)) in
   let srv = listen_fd >= 3 ? listen_fd : (
     let ul = sys_unlinkat(0 - 100, mem + 1280, 0) in let sa = mem + 1024 in let u_af = buf_set_byte(sa, 0, 1) + buf_set_byte(sa, 1, 0) in let u_sa = gsd_write_sock_path(sa + 2) in let s = sys_socket(1, 1, 0) in

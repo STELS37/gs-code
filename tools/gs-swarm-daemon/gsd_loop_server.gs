@@ -1419,10 +1419,10 @@ effect(mmap, read) fn gsa_read_loop_step(tot:int, i:int, mem:int) -> int =
 effect(mmap) fn gsa_write_atlas_path(dst:int, kind:int) -> int = gsa_write_atlas_suffix(dst, gsa_write_atlas_prefix(dst), kind);
 
 effect(mmap, fs_ro, read, close) fn gsa_open_atlas_file(pbuf:int, kind:int) -> int =
-  let p0 = gsa_write_atlas_prefix_primary(pbuf) in let u0 = gsa_write_atlas_suffix(pbuf, p0, kind) in let fd0 = sys_openat(0 - 100, pbuf + (u0 & 0), 0, 0) in
+  let p0 = gsa_write_atlas_prefix_primary(pbuf) in let u0 = gsa_write_atlas_suffix(pbuf, p0, kind) in let fd0 = sys_openat(0 - 100, pbuf + (u0 & 0), 131072, 0) in
   fd0 >= 0 ? fd0 : (
     let u1 = gsa_write_atlas_path(pbuf, kind) in
-    sys_openat(0 - 100, pbuf + (u1 & 0), 0, 0)
+    sys_openat(0 - 100, pbuf + (u1 & 0), 131072, 0)
   );
 
 effect(mmap, fs_ro, read, close) fn gsa_load_atlas_file(mem:int, kind:int, dst:int, maxl:int) -> int =
@@ -2011,7 +2011,7 @@ effect(mmap, fs_ro, read) fn gsc_read_file_step(acc:int, i:int, ctx:int) -> int 
   acc + n;
 
 effect(mmap, fs_ro, read, close) fn gsc_read_file_all(cm:int, path:int, dst:int, cap:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) : (
     let ctx = cm + 5568 in let _u = ge_put_u64_le(ctx, 0, fd) + ge_put_u64_le(ctx, 8, dst) + ge_put_u64_le(ctx, 16, cap) + gsc_sb(ctx, 24, 0) in
     let n = iterate(gsc_read_file_step, 32, 0 + (_u & 0), ctx) in let cl = sys_close(fd) in
@@ -2036,10 +2036,10 @@ effect(mmap) fn gsc_put_key_path(dst:int, use_auth:int) -> int =
   );
 
 effect(mmap, fs_ro, read, close) fn gsc_load_k_eff(cm:int) -> int =
-  let kp = cm + 6144 in let rb = cm + 5632 in let _p0 = gsc_put_key_path(kp, 0) in let fd0 = sys_openat(0 - 100, kp + (_p0 & 0), 0, 0) in
+  let kp = cm + 6144 in let rb = cm + 5632 in let _p0 = gsc_put_key_path(kp, 0) in let fd0 = sys_openat(0 - 100, kp + (_p0 & 0), 131072, 0) in
   let fd = fd0 >= 0 ? fd0 : (
     let _p1 = gsc_put_key_path(kp, 1) in
-    sys_openat(0 - 100, kp + (_p1 & 0), 0, 0)
+    sys_openat(0 - 100, kp + (_p1 & 0), 131072, 0)
   ) in
   fd < 0 ? (0 - 1) : (
     let n = sys_read(fd, rb, 64) in let cl = sys_close(fd) in
@@ -2458,7 +2458,7 @@ effect(mmap) fn ge_s02_xor_payload(xctx:int, enc_key:int, chal:int, seq:int, buf
   iterate(ge_s02_xor_step, 4096, 0 + ((_x0 + _x1 + _x2) & 0), xctx);
 
 effect(mmap, net_tcp, proc, fs_ro, fs_rw, read, close) fn ge_auth_load_key_epoch(mem:int, out_buf:int) -> int =
-  let pbuf = mem + 132000 in let _p = ge_xnode_write_key_path(pbuf) in let fd = sys_openat(0 - 100, pbuf, 0, 0) in
+  let pbuf = mem + 132000 in let _p = ge_xnode_write_key_path(pbuf) in let fd = sys_openat(0 - 100, pbuf, 131072, 0) in
   fd < 0 ? (0 + (_p & 0)) :
   (let n = sys_read(fd, out_buf, 16) in
    let _c = sys_close(fd) in

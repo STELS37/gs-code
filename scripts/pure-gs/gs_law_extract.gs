@@ -760,7 +760,7 @@ fn emit_runner_step(acc:int, wi:int, b:int) -> int =
 effect(openat, read, write, close, exit_group)
 fn parse_file_arg_step(acc:int, idx:int, b:int) -> int =
   let fp = cli_argv_ptr(4 + idx) in
-  let fd = sys_openat(0 - 100, fp, 0, 0) in
+  let fd = sys_openat(0 - 100, fp, 131072, 0) in
   fd < 0 ? die_code(10) :
   let fst = sys_fstat(fd, b) in
   let sz = fst == 0 ? w21_79f165_rd_u64(b, 48) : 0 in
@@ -778,7 +778,7 @@ fn parse_file_arg_step(acc:int, idx:int, b:int) -> int =
 effect(openat, read, write, close, exit_group)
 fn emit_file_arg_step(acc:int, idx:int, b:int) -> int =
   let fp = cli_argv_ptr(4 + idx) in
-  let fd = sys_openat(0 - 100, fp, 0, 0) in
+  let fd = sys_openat(0 - 100, fp, 131072, 0) in
   fd < 0 ? die_code(13) :
   let fst = sys_fstat(fd, b) in
   let sz = fst == 0 ? w21_79f165_rd_u64(b, 48) : 0 in
@@ -846,7 +846,7 @@ fn sl_append_line_step(acc:int, k:int, b:int) -> int =
 effect(openat, read, write, close, exit_group)
 fn sl_load_file_step(acc:int, idx:int, b:int) -> int =
   let fp = cli_argv_ptr(4 + idx) in
-  let fd = sys_openat(0 - 100, fp, 0, 0) in
+  let fd = sys_openat(0 - 100, fp, 131072, 0) in
   fd < 0 ? die_code(13) :
   let fst = sys_fstat(fd, b) in
   let sz = fst == 0 ? w21_79f165_rd_u64(b, 48) : 0 in
@@ -1313,7 +1313,7 @@ fn run_extract(ac:int, b:int) -> int =
   let nfiles = ac - 4 in
   let p1 = iterate(parse_file_arg_step, nfiles, 0, b) in
   let law_n = w21_79f165_rd_u32(b, 256 + p1 * 0) in
-  let cfd = sys_openat(0 - 100, cli_argv_ptr(3), 577, 420) in
+  let cfd = sys_openat(0 - 100, cli_argv_ptr(3), 131649, 420) in
   cfd < 0 ? die_code(20) :
   law_n == 0 ? (
     let cw = sys_write(cfd, "0 0\n", 4) in
@@ -1322,8 +1322,8 @@ fn run_extract(ac:int, b:int) -> int =
   ) : (
     let pl = iterate(parse_all_laws_step, law_n, 0, b) in
     let tw = w21_79f165_rd_u32(b, 260 + pl * 0) in
-    let hfd = sys_openat(0 - 100, cli_argv_ptr(1), 577, 420) in
-    let mfd = sys_openat(0 - 100, cli_argv_ptr(2), 577, 420) in
+    let hfd = sys_openat(0 - 100, cli_argv_ptr(1), 131649, 420) in
+    let mfd = sys_openat(0 - 100, cli_argv_ptr(2), 131649, 420) in
     (hfd < 0 || mfd < 0) ? die_code(21) :
     let u0 = w21_79f165_wr_u32(b, 344, hfd) in
     let u1 = w21_79f165_wr_u32(b, 348, mfd) in

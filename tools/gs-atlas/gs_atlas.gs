@@ -175,7 +175,7 @@ effect(mmap, fs_ro, fs_rw) fn ga_check_step(st:int, i:int, buf:int) -> int =
   let u_cap = (is_c == 0 && col == 2 && c != 9 && c != 10 && tlen < 240) ? ga_sb(tbuf, tlen, c) : 0 in
   let ntlen = (is_c == 0 && col == 2 && c != 9 && c != 10 && tlen < 240) ? (tlen + 1) : tlen in
   let do_chk = (is_c == 0 && col == 2 && (c == 9 || c == 10) && ntlen > 0) ? 1 : 0 in let u_nul = do_chk == 1 ? ga_sb(tbuf, ntlen, 0) : 0 in
-  let fd = do_chk == 1 ? sys_openat(0 - 100, tbuf, 0, 0) : 0 in let bad = (do_chk == 1 && fd < 0) ? 1 : 0 in
+  let fd = do_chk == 1 ? sys_openat(0 - 100, tbuf, 131072, 0) : 0 in let bad = (do_chk == 1 && fd < 0) ? 1 : 0 in
   let u_cl = (do_chk == 1 && fd >= 0) ? sys_close(fd) : 0 in
   let u_err = bad == 1 ? (
     let e0 = sys_write(2, "E_ATLAS_DANGLING_REF ", 21) in let e1 = sys_write(2, tbuf, ntlen) in
@@ -192,10 +192,10 @@ effect(mmap, fs_ro, fs_rw) fn ga_check_step(st:int, i:int, buf:int) -> int =
 
 /// Verify all atlas files exist and every roadmap target path resolves on disk.
 effect(mmap, fs_ro, fs_rw) fn ga_do_check(mem:int, buf:int) -> int =
-  let p = mem + 2048 in let e0 = ga_fd_exists(sys_openat(0 - 100, ga_path_kind(p, 0), 0, 0)) in
-  let e1 = ga_fd_exists(sys_openat(0 - 100, ga_path_kind(p, 2), 0, 0)) in
-  let e2 = ga_fd_exists(sys_openat(0 - 100, ga_path_kind(p, 3), 0, 0)) in
-  let e3 = ga_fd_exists(sys_openat(0 - 100, ga_path_kind(p, 4), 0, 0)) in let fd = sys_openat(0 - 100, ga_path_kind(p, 1), 0, 0) in
+  let p = mem + 2048 in let e0 = ga_fd_exists(sys_openat(0 - 100, ga_path_kind(p, 0), 131072, 0)) in
+  let e1 = ga_fd_exists(sys_openat(0 - 100, ga_path_kind(p, 2), 131072, 0)) in
+  let e2 = ga_fd_exists(sys_openat(0 - 100, ga_path_kind(p, 3), 131072, 0)) in
+  let e3 = ga_fd_exists(sys_openat(0 - 100, ga_path_kind(p, 4), 131072, 0)) in let fd = sys_openat(0 - 100, ga_path_kind(p, 1), 131072, 0) in
   fd < 0 ? (let w = sys_write(2, "E_ATLAS_MISSING_FILE\n", 21) in 1 + (w & 0)) : (
     let n = sys_read(fd, buf, 65535) in let cl = sys_close(fd) in
     let miss = e0 + e1 + e2 + e3 in
@@ -231,7 +231,7 @@ effect(mmap, fs_ro, fs_rw) fn ga_do_find(ac:int, mem:int, buf:int) -> int =
   ac < 3 ? (let w = sys_write(2, "usage: gs-atlas find <substr>\n", 30) in 2 + (w & 0)) : (
     let q = cli_argv_ptr(2) in let qlen = ga_strlen(q, 128, mem + 256) in
     qlen <= 0 ? 2 : (
-      let fd = sys_openat(0 - 100, ga_path_kind(mem + 2048, 4), 0, 0) in
+      let fd = sys_openat(0 - 100, ga_path_kind(mem + 2048, 4), 131072, 0) in
       fd < 0 ? 1 : (
         let n = sys_read(fd, buf, 8388608) in let cl = sys_close(fd) in
         n <= 0 ? (1 + (cl & 0)) : (
@@ -861,7 +861,7 @@ effect(mmap, fs_ro) fn ga_bc_init(ctx:int) -> int =
            ga_put64(bcs, 56, nfp) + ga_put64(bcs, 64, 0) in
   let u1 = ga_put64(bc_new, 0, 5139525221647025714) + ga_put64(bc_new, 8, nfp) +
            ga_put64(bc_new, 16, 0) + ga_put64(bc_new, 24, 0) in
-  let fd = sys_openat(0 - 100, ga_bc_path(bcs + 224), 0, 0) in
+  let fd = sys_openat(0 - 100, ga_bc_path(bcs + 224), 131072, 0) in
   fd < 0 ? ((u0 + u1) & 0) : (
     let n = sys_read(fd, bc_old, 131072) in let cl = sys_close(fd) in
     let magic = n >= 3104 ? ga_get64(bc_old, 0) : 0 in let ofp = n >= 3104 ? ga_get64(bc_old, 8) : 0 in
@@ -901,7 +901,7 @@ effect(mmap, fs_rw) fn ga_bc_save(ctx:int) -> int =
     let ncnt = ga_get64(bcs, 16) in let npool = ga_get64(bcs, 24) in
     let u0 = ga_put64(bc_new, 16, ncnt) + ga_put64(bc_new, 24, npool) in let bp = ga_bc_path(bcs + 224) in
     let umk = ga_sb(bp, 9, 0) + sys_mkdirat(0 - 100, bp, 493) + ga_sb(bp, 9, 47) in
-    let fd = sys_openat(0 - 100, bp + (umk & 0), 577, 420) in
+    let fd = sys_openat(0 - 100, bp + (umk & 0), 131649, 420) in
     fd < 0 ? (u0 & 0) : (
       let w = sys_write(fd, bc_new, 3104 + (npool * 8)) in let cl = sys_close(fd) in
       (u0 + w + cl) & 0
@@ -911,7 +911,7 @@ effect(mmap, fs_rw) fn ga_bc_save(ctx:int) -> int =
 /// Raw streaming scan of a text file (including multi-MB .gsbundle) at relpath.
 effect(mmap, fs_ro, fs_rw) fn ga_scan_ref_file_raw(ctx:int, relpath:int) -> int =
   let mem = ga_get64(ctx, 144) in let rbuf = mem + 44784128 in
-  let fd = sys_openat(0 - 100, relpath, 0, 0) in
+  let fd = sys_openat(0 - 100, relpath, 131072, 0) in
   fd < 0 ? 0 : (
     let st = mem + 46881280 + 192 in let u0 = ga_put64(st, 0, fd) + ga_put64(st, 8, 0) + ga_put64(st, 16, ctx) + ga_put64(st, 24, 0) in
     let r = iterate(ga_ref_chunk_step, 32, st + (u0 & 0), rbuf) in let cl = sys_close(fd) in
@@ -1122,7 +1122,7 @@ effect(mmap, clock_gettime) fn ga_now_epoch(mem:int) -> int =
 effect(mmap, fs_ro, fs_rw, read, write, close, proc, exit_group) fn ga_check_file_dirty_git(mem:int, path:int) -> int =
   let gsc = mem + 46881280 + 1024 in let gp = gsc + 480 in
   let ugp = ga_sb(gp, 0, 46) + ga_sb(gp, 1, 103) + ga_sb(gp, 2, 105) + ga_sb(gp, 3, 116) + ga_sb(gp, 4, 0) in
-  let gfd = sys_openat(0 - 100, gp + (ugp & 0), 0, 0) in
+  let gfd = sys_openat(0 - 100, gp + (ugp & 0), 131072, 0) in
   gfd < 0 ? 0 : (
     let gcl = sys_close(gfd) in let fds = gsc in
     let pr = sys_pipe2(fds, 0) in
@@ -1690,7 +1690,7 @@ effect(mmap) fn ga_file_tail_step(ctx:int, ti:int, fbuf:int) -> int = ga_file_by
 /// Open and scan a single .gs file at relpath in strict O(N) time with SWAR u64 line skip.
 effect(mmap, fs_ro, fs_rw) fn ga_scan_gs_file(ctx:int, relpath:int, rlen:int, fidx:int) -> int =
   let mem = ga_get64(ctx, 144) in let fbuf = mem + 1183744 in
-  let fd = sys_openat(0 - 100, relpath, 0, 0) in
+  let fd = sys_openat(0 - 100, relpath, 131072, 0) in
   fd < 0 ? 0 : (
     let n = sys_read(fd, fbuf, 2097000) in let cl = sys_close(fd) in
     n <= 0 ? (cl & 0) : (
@@ -1878,7 +1878,7 @@ effect(mmap, fs_ro, fs_rw) fn ga_walk_step(ctx:int, i:int, dbuf:int) -> int =
 
 /// Write evolution/atlas-summary.tsv directly from live counters.
 effect(mmap, fs_ro, fs_rw) fn ga_emit_summary(wctx:int, rdone:int, ropen:int, dang:int, sc:int) -> int =
-  let mem = ga_get64(wctx, 144) in let fd = sys_openat(0 - 100, ga_path_kind(mem + 2048, 3), 577, 420) in
+  let mem = ga_get64(wctx, 144) in let fd = sys_openat(0 - 100, ga_path_kind(mem + 2048, 3), 131649, 420) in
   fd < 0 ? 1 : (
     let w0 = sys_write(fd, "# key\tvalue\n", 12) +
              sys_write(fd, "gs_files\t", 9) + ga_write_u64(fd, ga_get64(wctx, 16), sc) + sys_write(fd, "\n", 1) +
@@ -1899,7 +1899,7 @@ effect(mmap, fs_ro, fs_rw) fn ga_emit_summary(wctx:int, rdone:int, ropen:int, da
 
 /// Write evolution/atlas-debt.tsv directly from live counters + active debt tags.
 effect(mmap, fs_ro, fs_rw) fn ga_emit_debt(wctx:int, dang:int, dt_buf:int, sc:int) -> int =
-  let mem = ga_get64(wctx, 144) in let fd = sys_openat(0 - 100, ga_path_kind(mem + 2048, 2), 577, 420) in
+  let mem = ga_get64(wctx, 144) in let fd = sys_openat(0 - 100, ga_path_kind(mem + 2048, 2), 131649, 420) in
   fd < 0 ? 1 : (
     let for_f = ga_get64(wctx, 40) in let parts_d = ga_get64(wctx, 32) in
     let std_f = ga_get64(wctx, 24) in let dt_len = ga_get64(wctx, 88) in
@@ -1920,7 +1920,7 @@ effect(mmap, fs_ro, fs_rw) fn ga_emit_debt(wctx:int, dang:int, dt_buf:int, sc:in
 /// Write compact auto-synced evolution/atlas-boot.txt directly from live scan + roadmap.
 effect(mmap, fs_ro, fs_rw) fn ga_emit_boot(wctx:int, rdone:int, ropen:int, dang:int, rm_buf:int, rn:int) -> int =
   let mem = ga_get64(wctx, 144) in let sc = mem + 1052672 + 16384 in
-  let fd = sys_openat(0 - 100, ga_path_kind(mem + 2048, 0), 577, 420) in
+  let fd = sys_openat(0 - 100, ga_path_kind(mem + 2048, 0), 131649, 420) in
   fd < 0 ? 1 : (
     let w0 = sys_write(fd, "=== GS LIVING ATLAS (AUTO-SYNCED BOOT CAPSULE) ===\n", 51) +
              sys_write(fd, "Generated directly from live .gs code by pure-GS zero-libc gs-atlas sync (0 drift).\n", 84) +
@@ -2051,7 +2051,7 @@ effect(mmap, fs_rw) fn ga_print_sync_vals(vals:int, sc:int) -> int =
 effect(mmap, fs_ro, fs_rw) fn ga_fp_try_hit(mem:int, pcnt:int) -> int =
   ga_fp_outputs_ok(mem) == 0 ? 0 : (
     let st = mem + 47700000 in let rbuf = mem + 4770512 in
-    let sc = mem + 1052672 + 16384 in let fd = sys_openat(0 - 100, ga_fp_cache_path(mem + 4770256), 0, 0) in
+    let sc = mem + 1052672 + 16384 in let fd = sys_openat(0 - 100, ga_fp_cache_path(mem + 4770256), 131072, 0) in
     fd < 0 ? 0 : (
       let n = sys_read(fd, rbuf, 128) in let cl = sys_close(fd) in
       let ok = (n == 112 && ga_get64(rbuf, 0) == 5139525221647025713 &&
@@ -2074,7 +2074,7 @@ effect(mmap, fs_ro, fs_rw) fn ga_fp_save(mem:int, pcnt:int, wctx:int, fctx:int, 
            ga_put64(rbuf, 88, ga_get64(fctx, 432)) + ga_put64(rbuf, 96, ga_get64(uctx, 280)) +
            ga_put64(rbuf, 104, dang) in
   let fp_p = ga_fp_cache_path(mem + 4770256) in let umk = ga_sb(fp_p, 9, 0) + sys_mkdirat(0 - 100, fp_p, 493) + ga_sb(fp_p, 9, 47) in
-  let fd = sys_openat(0 - 100, fp_p + (umk & 0), 577, 420) in
+  let fd = sys_openat(0 - 100, fp_p + (umk & 0), 131649, 420) in
   fd < 0 ? (0 + ((u0 + u1 + u2) & 0)) : (
     let w = sys_write(fd, rbuf, 112) in let cl = sys_close(fd) in
     (u0 + u1 + u2 + w + cl) & 0
@@ -2104,19 +2104,19 @@ effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, unlinkat,
   fp_hit == 1 ? 0 : (
     let wctx2 = pcnt > 0 ? iterate(ga_register_sorted_step, pcnt, wctx1, ord) : wctx1 in
     let wctx = pcnt > 0 ? iterate(ga_scan_sorted_step, pcnt, wctx2, ord) : wctx2 in let p = mem + 2048 in
-    let umk = sys_mkdirat(0 - 100, ga_path_evo_dir(p), 493) in let rchk = ga_fd_exists(sys_openat(0 - 100, ga_path_kind(p, 1), 0, 0)) in
+    let umk = sys_mkdirat(0 - 100, ga_path_evo_dir(p), 493) in let rchk = ga_fd_exists(sys_openat(0 - 100, ga_path_kind(p, 1), 131072, 0)) in
     let urinit = rchk == 1 ? (
-      let rfd0 = sys_openat(0 - 100, ga_path_kind(p, 1), 577, 420) in
+      let rfd0 = sys_openat(0 - 100, ga_path_kind(p, 1), 131649, 420) in
       rfd0 < 0 ? 1 : (let rw = sys_write(rfd0, "# id\tstatus\ttarget_path\tgate\tgoal\tmetric_target\n", 48) in let rc0 = sys_close(rfd0) in (rw + rc0) & 0)
     ) : 0 in
-    let rfd = sys_openat(0 - 100, ga_path_kind(p, 1), 0, 0) in let rn = rfd >= 0 ? sys_read(rfd, rm_buf, 262000) : 0 in
+    let rfd = sys_openat(0 - 100, ga_path_kind(p, 1), 131072, 0) in let rn = rfd >= 0 ? sys_read(rfd, rm_buf, 262000) : 0 in
     let rcl = rfd >= 0 ? sys_close(rfd) : 0 in let rst = mem + 512 in
     let rtbuf = mem + 768 in let ru0 = ga_put64(rst, 0, rn) + ga_put64(rst, 8, 0) + ga_put64(rst, 16, 0) + ga_put64(rst, 24, 0) in
     let ru1 = ga_put64(rst, 32, 0) + ga_put64(rst, 40, 1) + ga_put64(rst, 48, rtbuf) + ga_put64(rst, 56, 0) in
     let ru2 = ga_put64(rst, 64, 0) + ga_put64(rst, 72, 0) in
     let rres = rn > 0 ? iterate(ga_check_step, rn, rst + ((ru0 + ru1 + ru2) & 0), rm_buf) : rst in let dang = ga_get64(rres, 32) in
     let rdone = ga_get64(rres, 56) in let ropen = ga_get64(rres, 64) in
-    let sfd = sys_openat(0 - 100, ga_path_kind(p, 4), 577, 420) in
+    let sfd = sys_openat(0 - 100, ga_path_kind(p, 4), 131649, 420) in
     let ws = sfd < 0 ? 1 : (
       let wh = sys_write(sfd, "# location\tfunction\tsignature\teffect\tdoc\n", 41) in let sl = ga_get64(wctx, 80) in
       let wb = sl > 0 ? sys_write(sfd, sym_buf, sl) : 0 in let scl = sys_close(sfd) in
@@ -2125,13 +2125,13 @@ effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, unlinkat,
     let raw_len = ga_get64(wctx, 472) in let raw_rec_cnt = ga_get64(wctx, 616) in
     let ur = ga_put64(wctx, 416, raw_len) + ga_put64(wctx, 400, 0) + ga_put64(wctx, 424, 0) in
     let fctx = raw_rec_cnt > 0 ? iterate(ga_filter_bin_step, raw_rec_cnt, wctx + (ur & 0), mem + 50331648) : (wctx + (ur & 0)) in
-    let cfd = sys_openat(0 - 100, ga_path_kind(p, 5), 577, 420) in
+    let cfd = sys_openat(0 - 100, ga_path_kind(p, 5), 131649, 420) in
     let wc = cfd < 0 ? 1 : (
       let whc = sys_write(cfd, "# callee\tcaller_loc\tcaller_fn\n", 30) in let cl = ga_get64(fctx, 448) in
       let wbc = cl > 0 ? sys_write(cfd, mem + 83886080, cl) : 0 in let ccl = sys_close(cfd) in
       (whc + wbc + ccl) & 0
     ) in
-    let usref = ga_scan_all_ref_files(fctx, rm_buf, rn) in let pufd = sys_openat(0 - 100, ga_path_kind(p, 6), 0, 0) in
+    let usref = ga_scan_all_ref_files(fctx, rm_buf, rn) in let pufd = sys_openat(0 - 100, ga_path_kind(p, 6), 131072, 0) in
     let pulen = pufd >= 0 ? sys_read(pufd, mem + 43735552, 524000) : 0 in let pucl = pufd >= 0 ? sys_close(pufd) : 0 in
     let pulen_ok = pulen > 0 ? pulen : 0 in
     let upul = ga_put64(fctx, 296, pulen_ok) + ga_put64(fctx, 304, 0) + ga_build_prev_ht(fctx, pulen_ok) in
@@ -2150,7 +2150,7 @@ effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, unlinkat,
 
 /// Write evolution/atlas-unused.tsv from gc_out_buf.
 effect(mmap, fs_ro, fs_rw) fn ga_write_unused_tsv(mem:int, p:int, uctx:int) -> int =
-  let ufd = sys_openat(0 - 100, ga_path_kind(p, 6), 577, 420) in
+  let ufd = sys_openat(0 - 100, ga_path_kind(p, 6), 131649, 420) in
   ufd < 0 ? 1 : (
     let whu = sys_write(ufd, "# path\tfirst_seen_unused_ts\trefs\tprotected\treason\n", 50) in let ul = ga_get64(uctx, 304) in
     let wbu = ul > 0 ? sys_write(ufd, mem + 44259840, ul) : 0 in let ucl = sys_close(ufd) in
@@ -2217,14 +2217,14 @@ effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, unlinkat,
   let p = mem + 2048 in let ac = cli_argc() in
   let cmd = ga_cmd_id(ac) in
   let rc =
-    cmd == 0 ? ga_cat_fd(sys_openat(0 - 100, ga_path_kind(p, 0), 0, 0), buf, 65535) :
-    cmd == 1 ? ga_cat_fd(sys_openat(0 - 100, ga_path_kind(p, 1), 0, 0), buf, 65535) :
-    cmd == 2 ? ga_cat_fd(sys_openat(0 - 100, ga_path_kind(p, 2), 0, 0), buf, 65535) :
-    cmd == 3 ? ga_cat_fd(sys_openat(0 - 100, ga_path_kind(p, 3), 0, 0), buf, 65535) :
+    cmd == 0 ? ga_cat_fd(sys_openat(0 - 100, ga_path_kind(p, 0), 131072, 0), buf, 65535) :
+    cmd == 1 ? ga_cat_fd(sys_openat(0 - 100, ga_path_kind(p, 1), 131072, 0), buf, 65535) :
+    cmd == 2 ? ga_cat_fd(sys_openat(0 - 100, ga_path_kind(p, 2), 131072, 0), buf, 65535) :
+    cmd == 3 ? ga_cat_fd(sys_openat(0 - 100, ga_path_kind(p, 3), 131072, 0), buf, 65535) :
     cmd == 4 ? ga_do_find(ac, mem, buf) :
     cmd == 5 ? ga_do_check(mem, buf) :
     cmd == 6 ? ga_do_sync_mode(mem, 0) :
-    cmd == 7 ? ga_cat_fd(sys_openat(0 - 100, ga_path_kind(p, 6), 0, 0), buf, 524000) :
+    cmd == 7 ? ga_cat_fd(sys_openat(0 - 100, ga_path_kind(p, 6), 131072, 0), buf, 524000) :
     cmd == 8 ? (let ua = ga_parse_gc_args(ac, mem) in ga_do_sync_mode(mem + (ua & 0), 1)) :
     (let w = sys_write(2, "usage: gs-atlas {boot|sync|roadmap|debt|summary|unused|find <q>|check|--gc-unused [--dry-run|--apply] [--grace-hours N]}\n", 121) in 2 + (w & 0)) in
   sys_exit(rc);
