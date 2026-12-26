@@ -2832,6 +2832,54 @@ if [ -x "$ROOT/selfhost-pure-gs/integrations/philips-cdi-hdr-pure-gs/philips_cdi
   H=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/philips-cdi-hdr-pure-gs/philips_cdi_hdr_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
   [ "$H" = "abdfcb1122a37d1bab575ab8bdf9a832cae626bfb7f927d5c0c8a7a5e18e35b8" ] && echo "PHILIPS_CDI_HDR_PURE_GS_GATE=PASS" || { echo "PHILIPS_CDI_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
 fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/amiga-xpk-hdr-pure-gs/amiga_xpk_hdr_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/amiga-xpk-hdr-pure-gs/amiga_xpk_hdr_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "05681022e9af5f1fa9cea5aa85cafbe84cbaa78fb1b8dae3dadd65a4cc0148a3" ] && echo "AMIGA_XPK_HDR_PURE_GS_GATE=PASS" || { echo "AMIGA_XPK_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/arcadia-2001-bin-pure-gs/arcadia_2001_bin_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/arcadia-2001-bin-pure-gs/arcadia_2001_bin_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "ce078474e6da0ddcf44b598129da97528c3b45c0baa4aa04dc41b466061e55bb" ] && echo "ARCADIA_2001_BIN_PURE_GS_GATE=PASS" || { echo "ARCADIA_2001_BIN_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/bally-astrocade-bin-pure-gs/bally_astrocade_bin_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/bally-astrocade-bin-pure-gs/bally_astrocade_bin_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "3f27c7d80d50df7d0123e15b20de26e23d863fbc62fc6ad2d2e84fb9e0e745a9" ] && echo "BALLY_ASTROCADE_BIN_PURE_GS_GATE=PASS" || { echo "BALLY_ASTROCADE_BIN_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/dos-exe-mz-hdr-pure-gs/dos_exe_mz_hdr_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/dos-exe-mz-hdr-pure-gs/dos_exe_mz_hdr_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "fbc8a6fbe3864ded3a8a3593f621ea1f17eca66d0bac03225f7a7afe4c8fe43d" ] && echo "DOS_EXE_MZ_HDR_PURE_GS_GATE=PASS" || { echo "DOS_EXE_MZ_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/fmtowns-hd-hdr-pure-gs/fmtowns_hd_hdr_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/fmtowns-hd-hdr-pure-gs/fmtowns_hd_hdr_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "75671bed9753dc674c3b0b64e7daab1b1a32c0ed9a0f8ccd514697bbf2295405" ] && echo "FMTOWNS_HD_HDR_PURE_GS_GATE=PASS" || { echo "FMTOWNS_HD_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/gamate-rom-hdr-pure-gs/gamate_rom_hdr_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/gamate-rom-hdr-pure-gs/gamate_rom_hdr_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "e3f41cc12402bd97c7c24a98db5bd3d4e9c626e29cb2fc7c6bc363ba11cf7c62" ] && echo "GAMATE_ROM_HDR_PURE_GS_GATE=PASS" || { echo "GAMATE_ROM_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/gmaster-rom-hdr-pure-gs/gmaster_rom_hdr_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/gmaster-rom-hdr-pure-gs/gmaster_rom_hdr_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "508e518033f0c0a8d6ce1ad24255056e725f6ee5bf8778b64cc3e256e1d7c441" ] && echo "GMASTER_ROM_HDR_PURE_GS_GATE=PASS" || { echo "GMASTER_ROM_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/mega-duck-md-hdr-pure-gs/mega_duck_md_hdr_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/mega-duck-md-hdr-pure-gs/mega_duck_md_hdr_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "819edffb1c5f35f7048486136dba1ae2edbea055907d9f94f600cbf5cb33553c" ] && echo "MEGA_DUCK_MD_HDR_PURE_GS_GATE=PASS" || { echo "MEGA_DUCK_MD_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/pokemin-min-hdr-pure-gs/pokemin_min_hdr_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/pokemin-min-hdr-pure-gs/pokemin_min_hdr_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "ecd9590833a071a508888252f4545c96c930190d102176d72b8f16797945ea49" ] && echo "POKEMIN_MIN_HDR_PURE_GS_GATE=PASS" || { echo "POKEMIN_MIN_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/rom-patch-bps-pure-gs/rom_patch_bps_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/rom-patch-bps-pure-gs/rom_patch_bps_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "97048baa9aaeda2156b54ace812dd46a5c1ee55df0def8002864fe882e7dbfec" ] && echo "ROM_PATCH_BPS_PURE_GS_GATE=PASS" || { echo "ROM_PATCH_BPS_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/sharp-x1-tap-pure-gs/sharp_x1_tap_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/sharp-x1-tap-pure-gs/sharp_x1_tap_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "6f1e3d72b7cfef12d393cc65067af2e88d83ab93fa8d70159ae033c57144b97d" ] && echo "SHARP_X1_TAP_PURE_GS_GATE=PASS" || { echo "SHARP_X1_TAP_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/supervision-sv-hdr-pure-gs/supervision_sv_hdr_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/supervision-sv-hdr-pure-gs/supervision_sv_hdr_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "3a45fe83bd2b8475b9273d14f163f935f76d9316b760324056b06d3acb2694c0" ] && echo "SUPERVISION_SV_HDR_PURE_GS_GATE=PASS" || { echo "SUPERVISION_SV_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
 if [ -x "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" ]; then
   env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" --selftest
 fi
