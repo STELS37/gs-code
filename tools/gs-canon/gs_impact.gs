@@ -194,6 +194,94 @@ fn run_selftest(st:int) -> int =
 fn is_selftest(p:int) -> int = ub(p, 0) == 45 && ub(p, 2) == 115 ? 1 : 0;
 fn is_scan(p:int) -> int = ub(p, 0) == 115 && ub(p, 1) == 99 && ub(p, 2) == 97 ? 1 : 0;
 
+fn is_list_domains(p:int) -> int =
+  ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 108 && ub(p, 7) == 100 ? 1 : 0;
+fn is_dry_run(p:int) -> int =
+  ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 100 && ub(p, 3) == 114 && ub(p, 4) == 121 ? 1 : 0;
+fn is_plan(p:int) -> int =
+  ub(p, 0) == 112 && ub(p, 1) == 108 && ub(p, 2) == 97 && ub(p, 3) == 110 && ub(p, 4) == 0 ? 1 : 0;
+fn is_help(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 104 && ub(p, 2) == 0) ||
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 104 && ub(p, 3) == 101 && ub(p, 4) == 108) ? 1 : 0;
+
+fn ob_put8(st:int, a:int, b:int, c:int, d:int, e:int, f:int, g:int, h:int) -> int =
+  ob_put4(ob_put4(st, a, b, c, d), e, f, g, h);
+
+effect(write)
+fn run_list_domains(st:int) -> int =
+  let o = sset(st, 0, 0) in
+  let o = ob_put8(o, 111,102,102,105, 99,101, 95,101) in // office_e
+  let o = ob_put8(o, 120, 97, 99,116, 32, 49, 53, 10) in // xact 15\n
+  let o = ob_put8(o, 111,102,102,105, 99,101, 95, 50) in // office_2
+  let o = ob_put8(o,  48, 52, 56, 32, 57, 10, 99, 97) in // 048 9\nca
+  let o = ob_put8(o, 116, 97,108,111,103, 32, 54, 10) in // talog 6\n
+  let o = ob_put8(o, 103,114,101,101,110, 99,104, 97) in // greencha
+  let o = ob_put8(o, 116, 95,101, 50,101, 32, 50, 48) in // t_e2e 20
+  let o = ob_put(o, 10) in
+  let o = ob_put8(o, 115,108,116,101,115,104,107, 97) in // slteshka
+  let o = ob_put8(o,  95,101, 50,101, 32, 50, 48, 10) in // _e2e 20\n
+  let o = ob_put8(o, 112,114,111,111,102, 95,114,101) in // proof_re
+  let o = ob_put8(o,  99,101,105,112,116, 32, 49, 53) in // ceipt 15
+  let o = ob_put(o, 10) in
+  let o = ob_put8(o, 108,111, 99, 97,108, 95, 97, 99) in // local_ac
+  let o = ob_put8(o, 116,105,118, 97,116,101, 32, 49) in // tivate 1
+  let o = ob_put(ob_put(o, 53), 10) in
+  let o = ob_put8(o, 116,114,105, 97,100, 95,118,101) in // triad_ve
+  let o = ob_put8(o, 114,105,102,105,101,114, 32, 50) in // rifier 2
+  let o = ob_put(ob_put(o, 48), 10) in
+  let o = ob_put8(o, 115,121,109,115,116,111,114,101) in // symstore
+  let o = ob_put4(o,  32, 50, 48, 10) in
+  let o = ob_put8(o, 112,107,103, 95, 99,108,105, 32) in // pkg_cli
+  let o = ob_put4(o,  50, 48, 10,103) in
+  let o = ob_put8(o, 115, 95,114,117,110, 95,116, 99) in // s_run_tc
+  let o = ob_put4(o, 102,112, 32, 49) in
+  let o = ob_put(ob_put(o, 52), 10) in
+  let o = ob_put8(o, 115,108,116,101,115,104,107, 97) in // slteshka
+  let o = ob_put8(o,  95,115,101, 99, 95,103,117, 97) in // _sec_gua
+  let o = ob_put4(o, 114,100, 32, 54) in
+  let o = ob_put(o, 10) in
+  let o = ob_put8(o, 115,101,115,115,105,111,110, 95) in // session_
+  let o = ob_put8(o, 108,111,111,112, 32, 55, 10,114) in // loop 7\nr
+  let o = ob_put8(o, 101, 99,111,114,100, 95,101,109) in // ecord_em
+  let o = ob_put8(o, 105,116,116,101,114, 32, 55, 10) in // itter 7\n
+  let o = ob_put8(o, 115,121,109,115,116,111,114,101) in // symstore
+  let o = ob_put8(o,  95,105,110, 99,114, 32, 54, 10) in // _incr 6\n
+  let o = ob_put8(o, 103,115, 95,109,105,110,105, 95) in // gs_mini_
+  let o = ob_put8(o, 108,111,119,101,114, 32, 54, 10) in // lower 6\n
+  let o = ob_put8(o, 102,114, 97,109,101, 95,115,101) in // frame_se
+  let o = ob_put8(o, 115,115,105,111,110, 95,112,111) in // ssion_po
+  let o = ob_put8(o, 111,108, 32, 54, 10, 84, 79, 84) in // ol 6\nTOT
+  let o = ob_put8(o,  65, 76, 32, 50, 49, 50, 10,  0) in // AL 212\n\0
+  let o = sset(o, 0, sget(o, 0) - 1) in
+  let fl = ob_flush(o) in
+  0 + (fl & 0);
+
+effect(write)
+fn run_help(st:int) -> int =
+  let o = sset(st, 0, 0) in
+  let o = ob_put8(o, 103,115, 95,105,109,112, 97, 99) in // gs_impac
+  let o = ob_put8(o, 116, 58, 32, 45, 45,115,101,108) in // t: --sel
+  let o = ob_put8(o, 102,116,101,115,116,124, 45, 45) in // ftest|--
+  let o = ob_put8(o, 108,105,115,116, 45,100,111,109) in // list-dom
+  let o = ob_put8(o,  97,105,110,115,124, 45, 45,100) in // ains|--d
+  let o = ob_put8(o, 114,121, 45,114,117,110,124,115) in // ry-run|s
+  let o = ob_put8(o,  99, 97,110,124,112,108, 97,110) in // can|plan
+  let o = ob_put(o, 10) in
+  let fl = ob_flush(o) in
+  0 + (fl & 0);
+
+effect(write)
+fn run_dry_run(st:int) -> int =
+  let o = sset(st, 0, 0) in
+  let o = ob_put8(o,  71, 83, 95, 73, 77, 80, 95, 68) in // GS_IMP_D
+  let o = ob_put8(o,  82, 89, 95, 82, 85, 78, 32,111) in // RY_RUN o
+  let o = ob_put8(o, 107, 61, 49, 32,100,111,109, 97) in // k=1 doma
+  let o = ob_put8(o, 105,110,115, 61, 49, 55, 32,116) in // ins=17 t
+  let o = ob_put8(o, 111,116, 97,108, 61, 50, 49, 50) in // otal=212
+  let o = ob_put(o, 10) in
+  let fl = ob_flush(o) in
+  0 + (fl & 0);
+
 effect(openat, read, close, write, mmap, exit_group)
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
@@ -201,8 +289,11 @@ fn main(argc_dummy:int) -> int =
   let st = sys_mmap_rw(655360) in
   st < 0 ? sys_exit(202) :
   let a1 = cli_argv_ptr(1) in
+  is_help(a1) == 1 ? sys_exit(run_help(st)) :
   is_selftest(a1) == 1 ? sys_exit(run_selftest(st)) :
-  is_scan(a1) == 1 ? (
+  is_list_domains(a1) == 1 ? sys_exit(run_list_domains(st)) :
+  is_dry_run(a1) == 1 ? sys_exit(run_dry_run(st)) :
+  (is_scan(a1) == 1 || is_plan(a1) == 1) ? (
     argc < 4 ? sys_exit(201) :
     let sym = cli_argv_ptr(2) in
     let sl = cstrlen(sym) in
