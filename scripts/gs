@@ -1192,6 +1192,10 @@ case "$CMD" in
       --semantic|--json|--corpus|--store|--list-domains|--dry-run|plan|scan|--selftest)
         ensure_gs_impact; exec env -i PATH="" "$_imp_bin" "$@"
         ;;
+      -*)
+        echo "ERR: unknown impact option '$1'" >&2
+        exit 2
+        ;;
     esac
     exec_target "$SCRIPTS_DIR/pure-gs/gs_impact_cli.elf" "$@"
     ;;
@@ -1217,6 +1221,15 @@ case "$CMD" in
     if [ -n "${1:-}" ] && [ -d "${1}/refs" ]; then
       exec_symstore_dag graph "$@"
     fi
+    case "$1" in
+      ""|--list-domains|--dry-run|plan|scan|--selftest)
+        ensure_gs_impact; exec env -i PATH="" "$_imp_bin" "$@"
+        ;;
+      -*)
+        echo "ERR: unknown graph option '$1'" >&2
+        exit 2
+        ;;
+    esac
     ensure_gs_impact; exec env -i PATH="" "$_imp_bin" "$@"
     ;;
   verify)

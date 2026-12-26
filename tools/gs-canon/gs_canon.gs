@@ -858,7 +858,6 @@ fn parse_vl_mode(p:int) -> int =
      (ub(p, 7) == 102 && ub(p, 8) == 117 && ub(p, 9) == 108 && ub(p, 10) == 108 && ub(p, 11) == 0) ? 2 : 0
    ) : 0;
 
-effect(fs_ro, fs_rw)
 fn check_continuation_present(st:int, root:int) -> int =
   let p = st + 600 in
   let o = build_path_prefix(st, root) in
