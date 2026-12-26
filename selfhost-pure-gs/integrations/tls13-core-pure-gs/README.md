@@ -527,3 +527,16 @@ Extends `tls13_core_p25r_gate.gs` (`328/328 PASS`, `b8886de8`) with `tls13_core_
 
 - **CAS ELF64** (untracked, zero `.elf` committed): `432682` B, SHA-256 `8be43d2b046c5cc9f7fa73d4524452e49f7b0033119ce370e40f5e829bce6a4d`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`.
 - **Region Result ABI (`s[7936..8306]`)**: `ok=1`, `passed=348/348`, `last_fail=0`, `g1..g18=1`, `magic=0x54313354` (`"T13T"`), 2-run SHA-256 parity `PARITY=True`.
+
+## Phase 2.5t — `supported_versions` Downgrade Sentinel, `signature_algorithms` & ALPN Bounds (`368/368 PASS`)
+
+Extends `tls13_core_p25s_gate.gs` (`348/348 PASS`, `5c9b6de0`) with `tls13_core_p25t_gate.gs` (`368/368 PASS`, `magic=0x54313355` `"T13U"`):
+
+- **Checks 349–355 (`g19a` — `supported_versions` & Downgrade Sentinel, RFC 8446 §4.1.3/§4.2.1)**: accepts TLS 1.3 (`0x0304`) without sentinel; rejects `DOWNGRD\x01` and `DOWNGRD\x00` sentinels with `illegal_parameter` alert `47`; rejects TLS 1.2/1.1/1.0-only and empty offers with `protocol_version` alert `70`.
+- **Checks 356–362 (`g19b` — `signature_algorithms`, RFC 8446 §4.2.3)**: allows `ed25519` (`0x0807`), `ecdsa_secp256r1_sha256` (`0x0403`), and `rsa_pss_rsae_sha256` (`0x0804`); rejects legacy SHA-1 and PKCS#1 v1.5 schemes with `handshake_failure` alert `40`; rejects unknown/zero/negative schemes with alert `47`.
+- **Checks 363–368 (`g19c` — `ALPN` List Bounds & Negotiation, RFC 7301)**: accepts `h2`/`http/1.1` exact match and protocol lengths in `[1, 255]`; rejects empty lists and out-of-bounds lengths with alert `47`; rejects mismatch/unoffered selection with `no_application_protocol` alert `120`.
+
+### Build & Verification
+
+- **CAS ELF64** (untracked, zero `.elf` committed): `436202` B, SHA-256 `2405fefd4d2bcc0881bb0e44e39d4dcf134c3077c669b862008aa8e85a2d9496`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`.
+- **Region Result ABI (`s[7936..8327]`)**: `ok=1`, `passed=368/368`, `last_fail=0`, `g1..g19=1`, `magic=0x54313355` (`"T13U"`), 2-run SHA-256 parity `PARITY=True`.
