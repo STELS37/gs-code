@@ -3903,6 +3903,18 @@ jobs:
       - name: Verify systemd-pcrlock-hdr-pure-gs (pure GS zero-libc, nw=8192)
         run: |
           h=$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/systemd-pcrlock-hdr-pure-gs/systemd_pcrlock_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 ) && [ "$h" = "a197486c08341160478bf3a7cb7dd640b328436892e67408a8b0fef4fb5f83cb" ]
+      - name: Verify jsconfig-json-cfg-hdr-pure-gs (pure GS zero-libc, nw=8192)
+        run: |
+          h=$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/jsconfig-json-cfg-hdr-pure-gs/jsconfig_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 ) && [ "$h" = "811bf5405f2b48701553ca267572d02ca352e17bba845f206d7e9073053beb02" ]
+      - name: Verify memcached-conf-hdr-pure-gs (pure GS zero-libc, nw=8192)
+        run: |
+          h=$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/memcached-conf-hdr-pure-gs/memcached_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 ) && [ "$h" = "43ba841ba35d635fa56d4aa87729e02f1ebb16b0a3c82f1be4c74ed61c98d7e7" ]
+      - name: Verify oxlintrc-json-cfg-hdr-pure-gs (pure GS zero-libc, nw=8192)
+        run: |
+          h=$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/oxlintrc-json-cfg-hdr-pure-gs/oxlintrc_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 ) && [ "$h" = "dc1bb28f5f99c3e99bcb6840a9ac0b0069142aca83cc81de95b767af2846db37" ]
+      - name: Verify systemd-sysext-conf-hdr-pure-gs (pure GS zero-libc, nw=8192)
+        run: |
+          h=$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/systemd-sysext-conf-hdr-pure-gs/systemd_sysext_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 ) && [ "$h" = "33847295c701651c8766d64c47030ab3c2b308e77be52d24775e25205d0e54b3" ]
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
