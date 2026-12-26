@@ -186,7 +186,23 @@ fn run_verify_fd(fd:int, root_fd:int, b:int) -> int =
 
 effect(openat, read, write, close, mmap, exit_group)
 fn run_verify_dir(root_fd:int, b:int) -> int =
-  run_verify_fd(sys_openat(root_fd, "src/selfhost/unicode-nfc.gs\0", 0, 0), root_fd, b);
+  let fd1 = sys_openat(root_fd, "src/selfhost/unicode-nfc-parts/unicode_nfc_p01.gs\0", 0, 0) in
+  let fst1 = fd1 >= 0 ? sys_fstat(fd1, b) : 0 - 1 in
+  let sz1 = fst1 == 0 ? rd_u64(b, 48) : 0 in
+  let g1 = (fd1 >= 0 && fst1 == 0 && sz1 > 0 && sz1 <= 4194048) ? sys_read(fd1, b + 256, sz1) : 0 - 1 in
+  let c1 = fd1 >= 0 ? sys_close(fd1) : 0 - 1 in
+  let fd2 = (g1 == sz1 && c1 == 0) ? sys_openat(root_fd, "src/selfhost/unicode-nfc-parts/unicode_nfc_p02.gs\0", 0, 0) : 0 - 1 in
+  let fst2 = fd2 >= 0 ? sys_fstat(fd2, b) : 0 - 1 in
+  let sz2 = fst2 == 0 ? rd_u64(b, 48) : 0 in
+  let g2 = (fd2 >= 0 && fst2 == 0 && sz2 > 0 && g1 + sz2 <= 4194048) ? sys_read(fd2, b + 256 + g1, sz2) : 0 - 1 in
+  let c2 = fd2 >= 0 ? sys_close(fd2) : 0 - 1 in
+  let fd3 = (g2 == sz2 && c2 == 0) ? sys_openat(root_fd, "src/selfhost/unicode-nfc-parts/unicode_nfc_p03.gs\0", 0, 0) : 0 - 1 in
+  let fst3 = fd3 >= 0 ? sys_fstat(fd3, b) : 0 - 1 in
+  let sz3 = fst3 == 0 ? rd_u64(b, 48) : 0 in
+  let g3 = (fd3 >= 0 && fst3 == 0 && sz3 > 0 && g1 + g2 + sz3 <= 4194048) ? sys_read(fd3, b + 256 + g1 + g2, sz3) : 0 - 1 in
+  let c3 = fd3 >= 0 ? sys_close(fd3) : 0 - 1 in
+  let cl_r = root_fd >= 0 ? sys_close(root_fd) : 0 in
+  (g3 != sz3 || c3 != 0 || cl_r != 0) ? emit_missing(0) : verify_buf(b, g1 + g2 + g3);
 
 effect(openat, read, write, close, mmap, exit_group)
 fn bad_args(x:int) -> int =
