@@ -515,12 +515,13 @@ static int gs_kw_skip(const u8 *s, u64 len) {
     return 0;
 }
 
-static int gs_builtin_skip(const u8 *s, u64 len) {
+/* Single authoritative intrinsic check shared by S1 scanner and effect lattice. */
+static int gs_pure_builtin_skip(const u8 *s, u64 len) {
     static const char *const bs[] = {
         "sys_exit", "sys_exit_group",
         "buf_byte", "buf_set_byte", "buf_len",
         "wr64", "rd64", "wr32", "rd32", "wr16", "rd16", "wr8", "rd8",
-        "cli_argc", "cli_argv_byte", "iterate",
+        "cli_argc", "cli_argv_byte", "cli_argv_ptr", "iterate",
         0
     };
     for (int i = 0; bs[i]; i++) {
@@ -529,6 +530,10 @@ static int gs_builtin_skip(const u8 *s, u64 len) {
         if (bl == len && gs_mem_eq(s, (const u8 *)b, bl)) return 1;
     }
     return 0;
+}
+
+static int gs_known_intrinsic(const u8 *buf, u64 pos, u64 len) {
+    return ef_intrinsic_req(buf, pos, len) != 0 || gs_pure_builtin_skip(buf + pos, len);
 }
 
 static int scan_first_semantic_s1_issue(const u8 *buf, u64 len, u64 *out_line, u64 *out_col, const char **out_code, const char **out_hint) {
@@ -565,7 +570,7 @@ static int scan_first_semantic_s1_issue(const u8 *buf, u64 len, u64 *out_line, u
             u64 idlen = i - st;
             u64 j = i;
             while (j < len && (buf[j] == ' ' || buf[j] == '\t')) j++;
-            if (j < len && buf[j] == '(' && idlen > 0 && !gs_kw_skip(buf + st, idlen) && ef_intrinsic_req(buf, st, idlen) == 0 && !gs_builtin_skip(buf + st, idlen)) {
+            if (j < len && buf[j] == '(' && idlen > 0 && !gs_kw_skip(buf + st, idlen) && !gs_known_intrinsic(buf, st, idlen)) {
                 int is_decl = (st >= 3 && buf[st - 1] == ' ' && buf[st - 2] == 'n' && buf[st - 3] == 'f');
                 if (!is_decl) {
                     int defined = 0;
