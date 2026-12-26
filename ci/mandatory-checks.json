@@ -5500,6 +5500,46 @@
         "s1_neg2_regression"
       ],
       "category": "test"
+    },
+    {
+      "id": "test-s2s3-diagnostics",
+      "tool": "sh",
+      "source": "scripts/pure-gs/gs_test_s2s3_diagnostics.gs",
+      "inputs": [
+        "scripts/pure-gs/gs_test_s2s3_diagnostics.gs",
+        "std/slice.gs",
+        "bootstrap/gs-seed.x86_64.elf"
+      ],
+      "real_failures": [
+        "s2_undefined_symbol_bad_file_line",
+        "s2_arity_mismatch_missed",
+        "s2_missing_dep_accepted",
+        "s2_effect_violation_missed",
+        "s2_mutual_recursion_accepted"
+      ],
+      "legacy_obligations": [],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "expected": {
+        "exit_code": 0,
+        "description": "GS_S2S3_DIAGNOSTICS_TEST=PASS cases=10/10"
+      },
+      "command": [
+        "sh",
+        "-c",
+        "CAS=${GS_CAS_DIR:-.gs-cache/cas}; mkdir -p \"$CAS\"; TST=\"$CAS/gs_test_s2s3_diagnostics.elf\"; { [ -x \"$TST\" ] && [ ! scripts/pure-gs/gs_test_s2s3_diagnostics.gs -nt \"$TST\" ] && [ ! std/slice.gs -nt \"$TST\" ]; } || ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_test_s2s3_diagnostics.gs \"$TST\" --dep std/slice.gs --cli --regions 0 --scalars 0 >/dev/null; chmod +x \"$TST\"; T=$(mktemp -d /tmp/gs-s2s3.XXXXXX); trap 'rm -rf \"$T\"' EXIT; printf \"fn ha(x:int) -> int = x + 1;\\n\" > \"$T/ha.gs\"; printf \"fn hb(x:int) -> int = ha(x) + 2;\\n\" > \"$T/hb.gs\"; printf \"fn hbad(x:int) -> int = no_such_in_dep(x);\\n\" > \"$T/hbad.gs\"; printf \"fn hrec_a(x:int) -> int = x <= 0 ? 0 : hrec_b(x - 1);\\n\" > \"$T/hrec_a.gs\"; printf \"fn hrec_b(x:int) -> int = x <= 0 ? 0 : hrec_a(x - 1);\\n\" > \"$T/hrec_b.gs\"; printf \"fn hfx(x:int) -> int = let w = sys_write(1, \\\"hi\\\", 2) in x + w * 0;\\n\" > \"$T/hfx.gs\"; rc_run() { id=\"$1\"; src=\"$2\"; shift 2; printf \"%s\" \"$src\" > \"$T/$id.gs\"; ./bootstrap/gs-seed.x86_64.elf --det-compile \"$T/$id.gs\" \"$T/$id.elf\" \"$@\" > \"$T/$id.out\" 2>&1; echo $? > \"$T/$id.rc\"; }; rc_run c01 \"fn main(x:int) -> int = missing_fn(x);\n\"; rc_run c02 \"fn main(x:int) -> int = hbad(x);\n\" --dep \"$T/hbad.gs\"; rc_run c03 \"fn f(a:int, b:int) -> int = a + b;\nfn main(x:int) -> int = f(x);\n\"; rc_run c04 \"fn f(a:int) -> int = a + 1;\nfn main(x:int) -> int = f(x, 2);\n\"; rc_run c05 \"fn main(x:int) -> int = x;\n\" --dep \"$T/does_not_exist.gs\"; rc_run c06 \"fn main(x:int) -> int = hfx(x);\n\" --dep \"$T/hfx.gs\"; rc_run c07 \"fn main(x:int) -> int = hrec_a(x);\n\" --dep \"$T/hrec_a.gs\" --dep \"$T/hrec_b.gs\"; rc_run c08 \"fn ok1(x:int) -> int = x;\nfn ok2(x:int) -> int = ok1(x);\nfn ok3(x:int) -> int = ok2(x);\nfn main(x:int) -> int =\n  let a = ok3(x) in\n  missing_line6(a);\n\"; rc_run c09 \"fn main(x:int) -> int = hb(x);\n\" --dep \"$T/ha.gs\" --dep \"$T/hb.gs\" --dep std/slice.gs; rc_run c10 \"fn main(x:int) -> int = ha(x);\n\" --dep \"$T/ha.gs\" --dep \"$T/ha.gs\" --dep std/slice.gs; env -i PATH=\"\" \"$TST\" \"$T\""
+      ],
+      "status": "active",
+      "exec_required": false,
+      "depends_on": [],
+      "title": "Pure-GS S2/S3 semantic & multi-dep diagnostics & file:line verifier",
+      "description": "Compiles 10 S2/S3 multi-dep semantic cases (undefined symbol in main/dep with exact file:line, arity mismatches, missing --dep, effect violation, mutual recursion, multi-line line:col, positive multi-dep and --dep dedup) and verifies all 10 with pure-GS zero-libc gs_test_s2s3_diagnostics.elf under strict seccomp-BPF & env -i PATH=\"\"",
+      "failure_tags": [
+        "s2s3_diagnostics_fail",
+        "dep_file_line_regression"
+      ],
+      "category": "test"
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",
