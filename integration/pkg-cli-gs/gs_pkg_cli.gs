@@ -3498,45 +3498,805 @@ effect(mmap)
 fn is_ev_req1_op(b:int) -> int =
   (st_eq(b, 151552, 201944) == 1 || st_eq(b, 151552, 201960) == 1 || st_eq(b, 151552, 201968) == 1 || st_eq(b, 151552, 201976) == 1 || st_eq(b, 151552, 201992) == 1 || st_eq(b, 151552, 202000) == 1 || st_eq(b, 151552, 202008) == 1 || st_eq(b, 151552, 202016) == 1 || st_eq(b, 151552, 202024) == 1 || st_eq(b, 151552, 202032) == 1 || st_eq(b, 151552, 202040) == 1 || st_eq(b, 151552, 202048) == 1 || st_eq(b, 151552, 202056) == 1 || st_eq(b, 151552, 202064) == 1 || st_eq(b, 151552, 202072) == 1 || st_eq(b, 151552, 202088) == 1 || st_eq(b, 151552, 202112) == 1 || st_eq(b, 151552, 202128) == 1 || st_eq(b, 151552, 202136) == 1) ? 1 : 0;
 
-effect(mmap, openat, read, write, close)
-fn cmd_work(b:int, argc:int) -> int =
-  argc < 3 ? (put_s(b, 164168, 322) != 999999999 ? 0 : 1) : (
-    let l2 = load_argv(b, 2, 150528, 1024) in
-    l2 < 0 ? 1 : (
-      st_eq(b, 150528, 172032) == 1 ? (put_s(b, 164168, 322) != 999999999 ? 0 : 1) : (
-        (st_eq(b, 150528, 172040) == 1 || st_eq(b, 150528, 172048) == 1 || st_eq(b, 150528, 172056) == 1 || st_eq(b, 150528, 172064) == 1 || st_eq(b, 150528, 172072) == 1) ? (
-          argc < 4 ? (put_e(b, 172080, 67) != 999999999 ? 1 : 1) : (
-            let l3 = load_argv(b, 3, 151552, 1024) in
-            l3 < 0 ? 1 : (
-              let sz = read_file_nofollow(b, 151552, 0, 65536) in
-              sz < 0 ? (
-                let e = put_e(b, 163968, 41) + put_ecstr(b, 151552) + put_e(b, 164016, 2) in
-                e != 999999999 ? 1 : 1
-              ) : (
-                validate_json_object(b, 0, sz) == 0 ? (
-                  put_e(b, 172216, 61) != 999999999 ? 1 : 1
-                ) : (
-                  find_sub(b, 0, sz, 200096, 8) == 0 ? (
-                    put_e(b, 200000, 88) != 999999999 ? 1 : 1
-                  ) : (
-                    let h = fnv1a_64(b, 0, sz) in
-                    let e = put_e(b, 172280, 51) + put_ecstr(b, 150528) +
-                            put_e(b, 172336, 10) + put_u64(b, sz) +
-                            put_e(b, 172352, 12) + put_hex64(b, h) +
-                            put_e(b, 172368, 3) in
-                    e != 999999999 ? 1 : 1
-                  )
-                )
+
+// --- Pure-GS zero-libc Work Store & Schema Engine
+
+effect(mmap)
+fn wrk_wr8(b:int, off:int, v:int) -> int =
+  let z = buf_set_byte(b, off, v & 255) in
+  z != 999999999 ? b : b;
+// (WRK_BASE=425984) ---
+effect(mmap)
+fn init_wrk_pool_0(b:int) -> int =
+  let w0 = wr64(b, 425984, 7310238724270485551) in
+  let w1 = wr64(b, 425992, 8244250809394488940) in
+  let w2 = wr64(b, 426000, 28271) in
+  let w3 = wr64(b, 426008, 7957688122054633262) in
+  let w4 = wr64(b, 426016, 6777190) in
+  let w5 = wr64(b, 426024, 6864968314219615047) in
+  let w6 = wr64(b, 426032, 5928228362266693443) in
+  let w7 = wr64(b, 426040, 17246193399911263) in
+  let w8 = wr64(b, 426048, 7306086967256770395) in
+  let w9 = wr64(b, 426056, 93) in
+  let w10 = wr64(b, 426064, 8243113893085146979) in
+  let w11 = wr64(b, 426072, 435711603795) in
+  let w12 = wr64(b, 426080, 8030604434708001583) in
+  let w13 = wr64(b, 426088, 8315667409883325802) in
+  let w14 = wr64(b, 426096, 7020598782617150253) in
+  let w15 = wr64(b, 426104, 1702259060) in
+  let w16 = wr64(b, 426112, 13845335215067975) in
+  let w17 = wr64(b, 426120, 5289027441005584744) in
+  let w18 = wr64(b, 426128, 100) in
+  let w19 = wr64(b, 426136, 5289027441005584744) in
+  let w20 = wr64(b, 426144, 29540) in
+  let w21 = wr64(b, 426152, 125822818283105) in
+  let w22 = wr64(b, 426160, 127978876068212) in
+  let w23 = wr64(b, 426168, 111477796466547) in
+  w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23;
+
+effect(mmap)
+fn init_wrk_pool_1(b:int) -> int =
+  let w0 = wr64(b, 426176, 8028075772644520047) in
+  let w1 = wr64(b, 426184, 29550) in
+  let w2 = wr64(b, 426192, 495739563879) in
+  let w3 = wr64(b, 426200, 7234298801751879273) in
+  let w4 = wr64(b, 426208, 32481117229639747) in
+  let w5 = wr64(b, 426216, 7226438354537440626) in
+  let w6 = wr64(b, 426224, 0) in
+  let w7 = wr64(b, 426232, 7957695010998478194) in
+  let w8 = wr64(b, 426240, 0) in
+  let w9 = wr64(b, 426248, 7163384699739268467) in
+  let w10 = wr64(b, 426256, 1752392008) in
+  let w11 = wr64(b, 426264, 7009963262660011378) in
+  let w12 = wr64(b, 426272, 26739) in
+  let w13 = wr64(b, 426280, 32485566665614695) in
+  let w14 = wr64(b, 426288, 8391166496534982478) in
+  let w15 = wr64(b, 426296, 8029462264021479017) in
+  let w16 = wr64(b, 426304, 6000800678356937070) in
+  let w17 = wr64(b, 426312, 8223684461749105440) in
+  let w18 = wr64(b, 426320, 7310016696002635621) in
+  let w19 = wr64(b, 426328, 7813869003232787300) in
+  let w20 = wr64(b, 426336, 4922226994437365881) in
+  let w21 = wr64(b, 426344, 5497013113154920261) in
+  let w22 = wr64(b, 426352, 4995142160301904453) in
+  let w23 = wr64(b, 426360, 7017575154564886304) in
+  w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23;
+
+effect(mmap)
+fn init_wrk_pool_2(b:int) -> int =
+  let w0 = wr64(b, 426368, 7237112173068492908) in
+  let w1 = wr64(b, 426376, 7811898643973353061) in
+  let w2 = wr64(b, 426384, 3343204121411023461) in
+  let w3 = wr64(b, 426392, 8245937480552893984) in
+  let w4 = wr64(b, 426400, 8242467422946664549) in
+  let w5 = wr64(b, 426408, 11426315133285) in
+  let w6 = wr64(b, 426416, 8247611994986671939) in
+  let w7 = wr64(b, 426424, 8391086072769045605) in
+  let w8 = wr64(b, 426432, 8316288277454090863) in
+  let w9 = wr64(b, 426440, 8223638226258257761) in
+  let w10 = wr64(b, 426448, 2334956331002586725) in
+  let w11 = wr64(b, 426456, 7162249965381644148) in
+  let w12 = wr64(b, 426464, 11430760751220) in
+  let w13 = wr64(b, 426472, 7234316346693023813) in
+  let w14 = wr64(b, 426480, 2334402177157656096) in
+  let w15 = wr64(b, 426488, 2334666085450539368) in
+  let w16 = wr64(b, 426496, 8751735924676977769) in
+  let w17 = wr64(b, 426504, 2333181766412412960) in
+  let w18 = wr64(b, 426512, 7306638986300385607) in
+  let w19 = wr64(b, 426520, 2860265203721586) in
+  let w20 = wr64(b, 426528, 8462098911921119297) in
+  let w21 = wr64(b, 426536, 7164770849078210162) in
+  let w22 = wr64(b, 426544, 8223699814931656552) in
+  let w23 = wr64(b, 426552, 4279657087978795365) in
+  w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23;
+
+effect(mmap)
+fn init_wrk_pool_3(b:int) -> int =
+  let w0 = wr64(b, 426560, 7142837004523299104) in
+  let w1 = wr64(b, 426568, 8245845127095741807) in
+  let w2 = wr64(b, 426576, 2335225732524040736) in
+  let w3 = wr64(b, 426584, 8007528159402554217) in
+  let w4 = wr64(b, 426592, 681326) in
+  let w5 = wr64(b, 426600, 8027775661514969927) in
+  let w6 = wr64(b, 426608, 7306930285074129010) in
+  let w7 = wr64(b, 426616, 7309955058905397860) in
+  let w8 = wr64(b, 426624, 7142820508308890721) in
+  let w9 = wr64(b, 426632, 7647240184772326005) in
+  let w10 = wr64(b, 426640, 6998712986654373231) in
+  let w11 = wr64(b, 426648, 7307502048463840366) in
+  let w12 = wr64(b, 426656, 751654054884614263) in
+  let w13 = wr64(b, 426664, 0) in
+  let w14 = wr64(b, 426672, 8007533644114589011) in
+  let w15 = wr64(b, 426680, 8030798102579406190) in
+  let w16 = wr64(b, 426688, 2338053341489361525) in
+  let w17 = wr64(b, 426696, 8388345085396285541) in
+  let w18 = wr64(b, 426704, 7598819836007117600) in
+  let w19 = wr64(b, 426712, 8386109761144168547) in
+  let w20 = wr64(b, 426720, 44886290281) in
+  let w21 = wr64(b, 426728, 7959303600702847045) in
+  let w22 = wr64(b, 426736, 2329283636747399529) in
+  let w23 = wr64(b, 426744, 2334666085450539368) in
+  w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23;
+
+effect(mmap)
+fn init_wrk_pool_4(b:int) -> int =
+  let w0 = wr64(b, 426752, 7598814420070130793) in
+  let w1 = wr64(b, 426760, 8223684461508719461) in
+  let w2 = wr64(b, 426768, 748834980120326501) in
+  let w3 = wr64(b, 426776, 0) in
+  let w4 = wr64(b, 426784, 8388345085396285509) in
+  let w5 = wr64(b, 426792, 2339450035074593312) in
+  let w6 = wr64(b, 426800, 2338328528881215087) in
+  let w7 = wr64(b, 426808, 6000800712750102629) in
+  let w8 = wr64(b, 426816, 7142757823248687648) in
+  let w9 = wr64(b, 426824, 7310575179021971041) in
+  let w10 = wr64(b, 426832, 7810775711705096480) in
+  let w11 = wr64(b, 426840, 7575175998026834789) in
+  let w12 = wr64(b, 426848, 8244249722772136051) in
+  let w13 = wr64(b, 426856, 681061) in
+  let w14 = wr64(b, 426864, 7453010377956549970) in
+  let w15 = wr64(b, 426872, 8079569273673249568) in
+  let w16 = wr64(b, 426880, 8389765627373974625) in
+  let w17 = wr64(b, 426888, 8079571455415576929) in
+  let w18 = wr64(b, 426896, 8247252502062658145) in
+  let w19 = wr64(b, 426904, 751082386332415585) in
+  let w20 = wr64(b, 426912, 0) in
+  let w21 = wr64(b, 426920, 7018360988809241211) in
+  let w22 = wr64(b, 426928, 8246765065116939116) in
+  let w23 = wr64(b, 426936, 5931055038786073199) in
+  w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23;
+
+effect(mmap)
+fn init_wrk_pool_5(b:int) -> int =
+  let w0 = wr64(b, 426944, 5931038688183148363) in
+  let w1 = wr64(b, 426952, 6864687921572696159) in
+  let w2 = wr64(b, 426960, 5644522459317097555) in
+  let w3 = wr64(b, 426968, 4995708387264058707) in
+  let w4 = wr64(b, 426976, 8245937480582046276) in
+  let w5 = wr64(b, 426984, 574235237) in
+  let w6 = wr64(b, 426992, 687394) in
+  let w7 = wr64(b, 427000, 7953752912690154107) in
+  let w8 = wr64(b, 427008, 4189020869821362020) in
+  let w9 = wr64(b, 427016, 8736) in
+  let w10 = wr64(b, 427024, 8391088052093201442) in
+  let w11 = wr64(b, 427032, 2459029316184667233) in
+  let w12 = wr64(b, 427040, 7305792289550659438) in
+  let w13 = wr64(b, 427048, 755771455297647728) in
+  let w14 = wr64(b, 427056, 0) in
+  w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14;
+
+effect(mmap)
+fn init_wrk_pool(b:int) -> int =
+  let p0 = init_wrk_pool_0(b) in
+  let p1 = init_wrk_pool_1(b) in
+  let p2 = init_wrk_pool_2(b) in
+  let p3 = init_wrk_pool_3(b) in
+  let p4 = init_wrk_pool_4(b) in
+  let p5 = init_wrk_pool_5(b) in
+  p0 + p1 + p2 + p3 + p4 + p5;
+
+
+effect(mmap)
+fn wrk_is_lhex(c:int) -> int =
+  ((c >= 48 && c <= 57) || (c >= 97 && c <= 102)) ? 1 : 0;
+
+effect(mmap)
+fn wrk_bytes_eq(b:int, a:int, c:int, n:int) -> int =
+  let z0 = wr64(b, 514048, 1) in
+  let z1 = wr64(z0, 514056, a) in
+  let z2 = wr64(z1, 514064, c) in
+  let z3 = iterate(step_wrk_bytes_eq, n, z2) in
+  rd64(z3, 514048);
+
+effect(mmap)
+fn step_wrk_bytes_eq(b:int, i:int) -> int =
+  rd64(b, 514048) == 0 ? b : (
+    buf_byte(b, rd64(b, 514056) + i) == buf_byte(b, rd64(b, 514064) + i) ? b : wr64(b, 514048, 0)
+  );
+
+effect(mmap)
+fn step_wrk_copy_cstr(b:int, i:int) -> int =
+  rd64(b, 514048) != 0 ? b : (
+    let c = buf_byte(b, rd64(b, 514056) + i) in
+    let z0 = wrk_wr8(b, rd64(b, 514064) + i, c) in
+    c == 0 ? wr64(z0, 514048, i + 1) : z0
+  );
+
+effect(mmap)
+fn wrk_copy_cstr(b:int, src:int, dst:int, cap:int) -> int =
+  let z0 = wr64(b, 514048, 0) in
+  let z1 = wr64(z0, 514056, src) in
+  let z2 = wr64(z1, 514064, dst) in
+  let z3 = iterate(step_wrk_copy_cstr, cap, z2) in
+  let z4 = wrk_wr8(z3, dst + cap - 1, 0) in
+  rd64(z4, 514048) > 0 ? rd64(z4, 514048) - 1 : 0;
+
+// Check if buf[off..off+n] is a 64-char lowercase hex string
+effect(mmap)
+fn step_wrk_check_hex64(b:int, i:int) -> int =
+  rd64(b, 514048) == 0 ? b : (
+    wrk_is_lhex(buf_byte(b, rd64(b, 514056) + i)) == 1 ? b : wr64(b, 514048, 0)
+  );
+
+effect(mmap)
+fn wrk_is_hex64(b:int, off:int, ln:int) -> int =
+  ln != 64 ? 0 : (
+    let z0 = wr64(b, 514048, 1) in
+    let z1 = wr64(z0, 514056, off) in
+    let z2 = iterate(step_wrk_check_hex64, 64, z1) in
+    rd64(z2, 514048)
+  );
+
+// Scan /proc/self/environ (448512, len at 514072) for GS_CODE_COMPILER_STORE= -> store_env_path (434176)
+effect(mmap)
+fn step_wrk_copy_env_val(b:int, i:int) -> int =
+  rd64(b, 514104) != 0 ? b : (
+    let pos = rd64(b, 514096) + i in
+    let ln = rd64(b, 514072) in
+    (pos >= ln || buf_byte(b, 448512 + pos) == 0 || i >= 1023) ? (
+      let z0 = wrk_wr8(b, 434176 + i, 0) in
+      let z1 = wr64(z0, 514080, i) in
+      wr64(z1, 514104, 1)
+    ) : wrk_wr8(b, 434176 + i, buf_byte(b, 448512 + pos))
+  );
+
+effect(mmap)
+fn step_wrk_scan_env(b:int, i:int) -> int =
+  let ln = rd64(b, 514072) in
+  (rd64(b, 514088) != 0 || i >= ln) ? b : (
+    let at_start = (i == 0 || buf_byte(b, 448512 + i - 1) == 0) ? 1 : 0 in
+    (at_start == 1 && i + 23 <= ln && wrk_bytes_eq(b, 448512 + i, 426024, 23) == 1) ? (
+      let z0 = wr64(b, 514088, 1) in
+      let z1 = wr64(z0, 514096, i + 23) in
+      let z2 = wr64(z1, 514104, 0) in
+      iterate(step_wrk_copy_env_val, 1024, z2)
+    ) : b
+  );
+
+effect(mmap, openat, fstat, read, close)
+fn wrk_load_env_store(b:int) -> int =
+  let z0 = wrk_wr8(b, 434176, 0) in
+  let fd = fx_open_nf(z0 + 425984) in
+  fd < 0 ? 0 : (
+    let n = fx_read(fd, b + 448512, 32760) in
+    let _cl = fx_close(fd) in
+    (n <= 0 || _cl == 999999999) ? 0 : (
+      let z1 = wr64(b, 514072, n) in
+      let z2 = wr64(z1, 514080, 0) in
+      let z3 = wr64(z2, 514088, 0) in
+      let z4 = iterate(step_wrk_scan_env, 32760, z3) in
+      rd64(z4, 514088) == 1 && rd64(z4, 514080) > 0 ? 1 : 0
+    )
+  );
+
+// Parse .git/config (481280, len at 514072) for [gs-code] -> compilerStore = ... -> 435200
+effect(mmap)
+fn step_wrk_skip_cfg_ws(b:int, i:int) -> int =
+  let p = rd64(b, 514128) in
+  let ln = rd64(b, 514072) in
+  (p < ln && (buf_byte(b, 481280 + p) == 32 || buf_byte(b, 481280 + p) == 9)) ? wr64(b, 514128, p + 1) : b;
+
+effect(mmap)
+fn step_wrk_copy_cfg_val(b:int, i:int) -> int =
+  rd64(b, 514104) != 0 ? b : (
+    let pos = rd64(b, 514128) + i in
+    let ln = rd64(b, 514072) in
+    let c = pos < ln ? buf_byte(b, 481280 + pos) : 0 in
+    (pos >= ln || c == 10 || c == 13 || c == 0 || i >= 1023) ? (
+      let z0 = wrk_wr8(b, 435200 + i, 0) in
+      let z1 = wr64(z0, 514080, i) in
+      wr64(z1, 514104, 1)
+    ) : wrk_wr8(b, 435200 + i, c)
+  );
+
+// State: 514112 = in_gs_sec, 514120 = found_git_store, 514128 = cursor
+effect(mmap)
+fn step_wrk_scan_gitcfg(b:int, i:int) -> int =
+  let ln = rd64(b, 514072) in
+  let p = rd64(b, 514128) in
+  (rd64(b, 514120) != 0 || p >= ln) ? b : (
+    let z0 = iterate(step_wrk_skip_cfg_ws, 64, b) in
+    let cur = rd64(z0, 514128) in
+    let c = cur < ln ? buf_byte(z0, 481280 + cur) : 0 in
+    c == 91 ? (
+      // '[' section header
+      let is_gs = (cur + 9 <= ln && wrk_bytes_eq(z0, 481280 + cur, 426048, 9) == 1) ? 1 : 0 in
+      let z1 = wr64(z0, 514112, is_gs) in
+      iterate(step_wrk_next_line, 256, z1)
+    ) : (
+      (rd64(z0, 514112) == 1 && cur + 13 <= ln && wrk_bytes_eq(z0, 481280 + cur, 426064, 13) == 1) ? (
+        let z1 = wr64(z0, 514128, cur + 13) in
+        let z2 = iterate(step_wrk_skip_cfg_ws, 64, z1) in
+        let eqp = rd64(z2, 514128) in
+        (eqp < ln && buf_byte(z2, 481280 + eqp) == 61) ? (
+          let z3 = wr64(z2, 514128, eqp + 1) in
+          let z4 = iterate(step_wrk_skip_cfg_ws, 64, z3) in
+          let z5 = wr64(z4, 514104, 0) in
+          let z6 = iterate(step_wrk_copy_cfg_val, 1024, z5) in
+          wr64(z6, 514120, 1)
+        ) : iterate(step_wrk_next_line, 256, z2)
+      ) : iterate(step_wrk_next_line, 256, z0)
+    )
+  );
+
+effect(mmap)
+fn step_wrk_next_line(b:int, i:int) -> int =
+  let p = rd64(b, 514128) in
+  let ln = rd64(b, 514072) in
+  (p >= ln) ? b : (
+    let c = buf_byte(b, 481280 + p) in
+    let z0 = wr64(b, 514128, p + 1) in
+    c == 10 ? wr64(z0, 514128, p + 1) : z0
+  );
+
+effect(mmap)
+fn step_wrk_next_line_stop(b:int, i:int) -> int =
+  rd64(b, 514136) != 0 ? b : (
+    let p = rd64(b, 514128) in
+    let ln = rd64(b, 514072) in
+    p >= ln ? wr64(b, 514136, 1) : (
+      let c = buf_byte(b, 481280 + p) in
+      let z0 = wr64(b, 514128, p + 1) in
+      c == 10 ? wr64(z0, 514136, 1) : z0
+    )
+  );
+
+// Better line scanner using 514136 stop flag
+effect(mmap)
+fn wrk_advance_line(b:int) -> int =
+  let z0 = wr64(b, 514136, 0) in
+  iterate(step_wrk_next_line_stop, 512, z0);
+
+effect(mmap)
+fn step_wrk_scan_gitcfg_v2(b:int, i:int) -> int =
+  let ln = rd64(b, 514072) in
+  let p = rd64(b, 514128) in
+  (rd64(b, 514120) != 0 || p >= ln) ? b : (
+    let z0 = iterate(step_wrk_skip_cfg_ws, 64, b) in
+    let cur = rd64(z0, 514128) in
+    let c = cur < ln ? buf_byte(z0, 481280 + cur) : 0 in
+    c == 91 ? (
+      let is_gs = (cur + 9 <= ln && wrk_bytes_eq(z0, 481280 + cur, 426048, 9) == 1) ? 1 : 0 in
+      let z1 = wr64(z0, 514112, is_gs) in
+      wrk_advance_line(z1)
+    ) : (
+      (rd64(z0, 514112) == 1 && cur + 13 <= ln && wrk_bytes_eq(z0, 481280 + cur, 426064, 13) == 1) ? (
+        let z1 = wr64(z0, 514128, cur + 13) in
+        let z2 = iterate(step_wrk_skip_cfg_ws, 64, z1) in
+        let eqp = rd64(z2, 514128) in
+        (eqp < ln && buf_byte(z2, 481280 + eqp) == 61) ? (
+          let z3 = wr64(z2, 514128, eqp + 1) in
+          let z4 = iterate(step_wrk_skip_cfg_ws, 64, z3) in
+          let z5 = wr64(z4, 514104, 0) in
+          let z6 = iterate(step_wrk_copy_cfg_val, 1024, z5) in
+          wr64(z6, 514120, 1)
+        ) : wrk_advance_line(z2)
+      ) : wrk_advance_line(z0)
+    )
+  );
+
+effect(mmap, openat, fstat, read, close)
+fn wrk_load_git_store(b:int) -> int =
+  let z0 = wrk_wr8(b, 435200, 0) in
+  let n = read_file_nofollow(z0, 426008, 481280, 16376) in
+  n <= 0 ? 0 : (
+    let z1 = wr64(b, 514072, n) in
+    let z2 = wr64(z1, 514080, 0) in
+    let z3 = wr64(z2, 514112, 0) in
+    let z4 = wr64(z3, 514120, 0) in
+    let z5 = wr64(z4, 514128, 0) in
+    let z6 = iterate(step_wrk_scan_gitcfg_v2, 512, z5) in
+    rd64(z6, 514120) == 1 && rd64(z6, 514080) > 0 ? 1 : 0
+  );
+
+// Resolve active store into 436224. Returns:
+//   1 = valid store with commits/0000000000000000.json (and no .., O_NOFOLLOW, O_DIRECTORY)
+//  -1 = no store or missing commits/0000000000000000.json
+//  -2 = env and git stores disagree
+//  -3 = store path contains .. traversal
+effect(mmap, openat, fstat, read, close)
+fn wrk_resolve_store(b:int) -> int =
+  let he = wrk_load_env_store(b) in
+  let hg = wrk_load_git_store(b) in
+  (he == 1 && hg == 1 && st_eq(b, 434176, 435200) == 0) ? (0 - 2) : (
+    (he == 0 && hg == 0) ? (0 - 1) : (
+      let src = he == 1 ? 434176 : 435200 in
+      let _cp = wrk_copy_cstr(b, src, 436224, 1024) in
+      has_dotdot(b, 436224 + (_cp & 0)) != 0 ? (0 - 3) : (
+        evj_is_dir_nofollow(b, 436224) == 0 ? (0 - 1) : (
+          let pl1 = evj_build_commits_dir(b, 436224, 437248) in
+          evj_is_dir_nofollow(b, 437248 + (pl1 & 0)) == 0 ? (0 - 1) : (
+            let pl2 = evj_build_commit_path(b, 436224, 0, 437248) in
+            let fd = fx_open_nf(b + 437248 + (pl2 & 0)) in
+            fd < 0 ? (0 - 1) : (
+              let n = fx_read(fd, b + 497664, 64) in
+              let _cl = fx_close(fd) in
+              (n <= 0 || _cl == 999999999) ? (0 - 1) : (
+                let _s = wr64(b, 514144, n) in
+                _s != 999999999 ? 1 : (0 - 1)
               )
             )
           )
-        ) : (
-          put_e(b, 172152, 59) != 999999999 ? 1 : 1
         )
       )
     )
   );
 
+// --- JSON top-level object scanner (tracks depth + escapes) ---
+// State at 514200..514280:
+//  514200 = json base off, 514208 = json len, 514216 = pos, 514224 = done/err
+//  514232 = action bitmask id (1=status,2=inspect,3=propose,4=review,5=compose)
+//  514240 = seen_mask (bit 0=handoffId,1=anchor,2=target,3=source,4=operations,5=goals,6=intendedChanges,7=handoffIds,8=reviewId)
+//  514248 = key_len, 514256 = val_start, 514264 = val_end, 514272 = cur_key_bit
+//  514280 = hid_valid (1 if extracted handoffId is hex64)
+//  514288 = rid_valid (1 if extracted reviewId is hex64)
+//  514296 = hids_valid (1 if handoffIds is non-empty array of hex64)
+//  514304 = anchor_valid (1 if anchor obj has revision, semanticHash(h64), recordHash(h64), genesis(h64))
+//  514312 = source_is_str (1 if source value starts with ")
+//  514320 = ops_is_arr (1 if operations value starts with [)
+//  514328 = scratch depth, 514336 = in_str, 514344 = esc
+effect(mmap)
+fn step_wrk_skip_jws(b:int, i:int) -> int =
+  let p = rd64(b, 514216) in
+  let ln = rd64(b, 514208) in
+  (p < ln && is_ws(buf_byte(b, rd64(b, 514200) + p)) == 1) ? wr64(b, 514216, p + 1) : b;
+
+effect(mmap)
+fn wrk_skip_jws(b:int) -> int = iterate(step_wrk_skip_jws, 4096, b);
+
+effect(mmap)
+fn step_wrk_read_jkey(b:int, i:int) -> int =
+  rd64(b, 514352) != 0 ? b : (
+    let p = rd64(b, 514216) in
+    let ln = rd64(b, 514208) in
+    p >= ln ? wr64(b, 514352, 2) : (
+      let c = buf_byte(b, rd64(b, 514200) + p) in
+      c == 34 ? (
+        let z0 = wrk_wr8(b, 439296 + i, 0) in
+        let z1 = wr64(z0, 514248, i) in
+        let z2 = wr64(z1, 514216, p + 1) in
+        wr64(z2, 514352, 1)
+      ) : (
+        (c == 92 || i >= 127) ? wr64(b, 514352, 2) : (
+          let z0 = wrk_wr8(b, 439296 + i, c) in
+          wr64(z0, 514216, p + 1)
+        )
+      )
+    )
+  );
+
+// Skip one JSON value starting at 514216, recording [val_start, val_end) at 514256, 514264
+effect(mmap)
+fn step_wrk_skip_jval(b:int, i:int) -> int =
+  rd64(b, 514352) != 0 ? b : (
+    let p = rd64(b, 514216) in
+    let ln = rd64(b, 514208) in
+    p >= ln ? wr64(b, 514352, 1) : (
+      let c = buf_byte(b, rd64(b, 514200) + p) in
+      let ins = rd64(b, 514336) in
+      let esc = rd64(b, 514344) in
+      let dp = rd64(b, 514328) in
+      let z0 = wr64(b, 514216, p + 1) in
+      ins == 1 ? (
+        esc == 1 ? wr64(z0, 514344, 0) : (
+          c == 92 ? wr64(z0, 514344, 1) : (
+            c == 34 ? wr64(z0, 514336, 0) : z0
+          )
+        )
+      ) : (
+        c == 34 ? wr64(z0, 514336, 1) : (
+          (c == 123 || c == 91) ? wr64(z0, 514328, dp + 1) : (
+            (c == 125 || c == 93) ? (
+              dp == 0 ? (
+                let z1 = wr64(z0, 514216, p) in
+                wr64(z1, 514352, 1)
+              ) : wr64(z0, 514328, dp - 1)
+            ) : (
+              (c == 44 && dp == 0) ? (
+                let z1 = wr64(z0, 514216, p) in
+                wr64(z1, 514352, 1)
+              ) : z0
+            )
+          )
+        )
+      )
+    )
+  );
+
+effect(mmap)
+fn wrk_key_bit(b:int) -> int =
+  st_eq(b, 439296, 426120) == 1 ? 0 : (
+    st_eq(b, 439296, 426152) == 1 ? 1 : (
+      st_eq(b, 439296, 426160) == 1 ? 2 : (
+        st_eq(b, 439296, 426168) == 1 ? 3 : (
+          st_eq(b, 439296, 426176) == 1 ? 4 : (
+            st_eq(b, 439296, 426192) == 1 ? 5 : (
+              st_eq(b, 439296, 426200) == 1 ? 6 : (
+                st_eq(b, 439296, 426136) == 1 ? 7 : (
+                  st_eq(b, 439296, 426216) == 1 ? 8 : (0 - 1)
+                )
+              )
+            )
+          )
+        )
+      )
+    )
+  );
+
+effect(mmap)
+fn wrk_key_allowed(act:int, bit:int) -> int =
+  bit < 0 ? 0 : (
+    act == 1 ? (bit == 0 ? 1 : 0) : (
+      act == 2 ? ((bit == 1 || bit == 2) ? 1 : 0) : (
+        act == 3 ? ((bit == 1 || bit == 3 || bit == 4 || bit == 5 || bit == 6) ? 1 : 0) : (
+          act == 4 ? ((bit == 1 || bit == 7) ? 1 : 0) : (
+            act == 5 ? ((bit == 1 || bit == 7 || bit == 8) ? 1 : 0) : 0
+          )
+        )
+      )
+    )
+  );
+
+// Check if JSON string value at [vs, ve) (trimmed) is a 64-char lowercase hex string, copying into dst (438272) if copy==1
+effect(mmap)
+fn wrk_val_is_hex64(b:int, base:int, vs:int, ve:int, copy_dst:int) -> int =
+  let c0 = buf_byte(b, base + vs) in
+  c0 != 34 ? 0 : (
+    (ve - vs < 66) ? 0 : (
+      let end_q = vs + 65 in
+      buf_byte(b, base + end_q) != 34 ? 0 : (
+        wrk_is_hex64(b, base + vs + 1, 64) == 0 ? 0 : (
+          copy_dst == 0 ? 1 : (
+            let z0 = wr64(b, 514056, base + vs + 1) in
+            let z1 = wr64(z0, 514064, copy_dst) in
+            let z2 = iterate(step_wrk_copy64, 64, z1) in
+            let z3 = wrk_wr8(z2, copy_dst + 64, 0) in
+            z3 != 999999999 ? 1 : 1
+          )
+        )
+      )
+    )
+  );
+
+effect(mmap)
+fn step_wrk_copy64(b:int, i:int) -> int =
+  wrk_wr8(b, rd64(b, 514064) + i, buf_byte(b, rd64(b, 514056) + i));
+
+// Validate handoffIds array at [vs, ve): must start with '[', contain >=1 hex64 strings, no non-hex elements
+effect(mmap)
+fn step_wrk_scan_ids(b:int, i:int) -> int =
+  rd64(b, 514368) != 0 ? b : (
+    let p0 = rd64(b, 514360) in
+    let ve = rd64(b, 514376) in
+    let base = rd64(b, 514200) in
+    // skip ws
+    let z0 = wr64(b, 514216, p0) in
+    let z1 = wrk_skip_jws(z0) in
+    let p = rd64(z1, 514216) in
+    p >= ve ? wr64(z1, 514368, 2) : (
+      let c = buf_byte(z1, base + p) in
+      c == 93 ? (
+        rd64(z1, 514384) > 0 ? wr64(z1, 514368, 1) : wr64(z1, 514368, 2)
+      ) : (
+        c == 34 ? (
+          (p + 65 < ve && buf_byte(z1, base + p + 65) == 34 && wrk_is_hex64(z1, base + p + 1, 64) == 1) ? (
+            let z2 = wr64(z1, 514384, rd64(z1, 514384) + 1) in
+            let z3 = wr64(z2, 514216, p + 66) in
+            let z4 = wrk_skip_jws(z3) in
+            let p2 = rd64(z4, 514216) in
+            let c2 = p2 < ve ? buf_byte(z4, base + p2) : 0 in
+            c2 == 44 ? wr64(z4, 514360, p2 + 1) : (
+              c2 == 93 ? wr64(z4, 514368, 1) : wr64(z4, 514368, 2)
+            )
+          ) : wr64(z1, 514368, 2)
+        ) : wr64(z1, 514368, 2)
+      )
+    )
+  );
+
+effect(mmap)
+fn wrk_val_is_hex64_arr(b:int, base:int, vs:int, ve:int) -> int =
+  buf_byte(b, base + vs) != 91 ? 0 : (
+    let z0 = wr64(b, 514360, vs + 1) in
+    let z1 = wr64(z0, 514368, 0) in
+    let z2 = wr64(z1, 514376, ve) in
+    let z3 = wr64(z2, 514384, 0) in
+    let z4 = iterate(step_wrk_scan_ids, 64, z3) in
+    let z5 = wr64(z4, 514216, ve) in
+    rd64(z5, 514368) == 1 ? 1 : 0
+  );
+
+// Check anchor object at [vs, ve) contains all 4 required keys: revision, semanticHash, recordHash, genesis
+effect(mmap)
+fn wrk_val_is_anchor_obj(b:int, base:int, vs:int, ve:int) -> int =
+  buf_byte(b, base + vs) != 123 ? 0 : (
+    let ln = ve - vs in
+    (find_sub(b, base + vs, ln, 426232, 8) == 1 &&
+     find_sub(b, base + vs, ln, 426248, 12) == 1 &&
+     find_sub(b, base + vs, ln, 426264, 10) == 1 &&
+     find_sub(b, base + vs, ln, 426280, 7) == 1) ? 1 : 0
+  );
+
+effect(mmap)
+fn wrk_record_val(b:int, bit:int, vs:int, ve:int) -> int =
+  let base = rd64(b, 514200) in
+  bit == 0 ? wr64(b, 514280, wrk_val_is_hex64(b, base, vs, ve, 438272)) : (
+    bit == 8 ? wr64(b, 514288, wrk_val_is_hex64(b, base, vs, ve, 0)) : (
+      bit == 7 ? wr64(b, 514296, wrk_val_is_hex64_arr(b, base, vs, ve)) : (
+        bit == 1 ? wr64(b, 514304, wrk_val_is_anchor_obj(b, base, vs, ve)) : (
+          bit == 3 ? wr64(b, 514312, buf_byte(b, base + vs) == 34 ? 1 : 0) : (
+            bit == 4 ? wr64(b, 514320, buf_byte(b, base + vs) == 91 ? 1 : 0) : b
+          )
+        )
+      )
+    )
+  );
+
+effect(mmap)
+fn step_wrk_parse_obj(b:int, i:int) -> int =
+  rd64(b, 514224) != 0 ? b : (
+    let z0 = wrk_skip_jws(b) in
+    let p = rd64(z0, 514216) in
+    let ln = rd64(z0, 514208) in
+    let base = rd64(z0, 514200) in
+    p >= ln ? wr64(z0, 514224, 2) : (
+      let c = buf_byte(z0, base + p) in
+      c == 125 ? wr64(z0, 514224, 1) : (
+        c != 34 ? wr64(z0, 514224, 2) : (
+          let z1 = wr64(z0, 514216, p + 1) in
+          let z2 = wr64(z1, 514352, 0) in
+          let z3 = iterate(step_wrk_read_jkey, 128, z2) in
+          rd64(z3, 514352) != 1 ? wr64(z3, 514224, 2) : (
+            let bit = wrk_key_bit(z3) in
+            wrk_key_allowed(rd64(z3, 514232), bit) == 0 ? wr64(z3, 514224, 3) : (
+              let z4 = wrk_skip_jws(z3) in
+              let cp = rd64(z4, 514216) in
+              (cp >= ln || buf_byte(z4, base + cp) != 58) ? wr64(z4, 514224, 2) : (
+                let z5 = wr64(z4, 514216, cp + 1) in
+                let z6 = wrk_skip_jws(z5) in
+                let vs = rd64(z6, 514216) in
+                let z7 = wr64(z6, 514256, vs) in
+                let z8 = wr64(z7, 514328, 0) in
+                let z9 = wr64(z8, 514336, 0) in
+                let z10 = wr64(z9, 514344, 0) in
+                let z11 = wr64(z10, 514352, 0) in
+                let z12 = iterate(step_wrk_skip_jval, 65536, z11) in
+                let ve = rd64(z12, 514216) in
+                let z13 = wrk_record_val(z12, bit, vs, ve) in
+                let m = rd64(z13, 514240) | (1 << bit) in
+                let z14 = wr64(z13, 514240, m) in
+                let z15 = wrk_skip_jws(z14) in
+                let np = rd64(z15, 514216) in
+                let nc = np < ln ? buf_byte(z15, base + np) : 0 in
+                nc == 44 ? wr64(z15, 514216, np + 1) : (
+                  nc == 125 ? wr64(z15, 514224, 1) : wr64(z15, 514224, 2)
+                )
+              )
+            )
+          )
+        )
+      )
+    )
+  );
+
+// Returns: 1=ok, 2=malformed, 3=unknown top-level key
+effect(mmap)
+fn wrk_parse_req(b:int, off:int, ln:int, act:int) -> int =
+  let z0 = wr64(b, 514200, off) in
+  let z1 = wr64(z0, 514208, ln) in
+  let z2 = wr64(z1, 514216, 0) in
+  let z3 = wr64(z2, 514224, 0) in
+  let z4 = wr64(z3, 514232, act) in
+  let z5 = wr64(z4, 514240, 0) in
+  let z6 = wr64(z5, 514280, 0) in
+  let z7 = wr64(z6, 514288, 0) in
+  let z8 = wr64(z7, 514296, 0) in
+  let z9 = wr64(z8, 514304, 0) in
+  let z10 = wr64(z9, 514312, 0) in
+  let z11 = wr64(z10, 514320, 0) in
+  let z12 = wrk_skip_jws(z11) in
+  let p = rd64(z12, 514216) in
+  (p >= ln || buf_byte(z12, off + p) != 123) ? 2 : (
+    let z13 = wr64(z12, 514216, p + 1) in
+    let z14 = iterate(step_wrk_parse_obj, 32, z13) in
+    rd64(z14, 514224)
+  );
+
+effect(mmap, openat, fstat, read, write, close)
+fn wrk_emit_store_err(b:int, sr:int) -> int =
+  sr == (0 - 2) ? (put_e(b, 426416, 54) != 999999999 ? 1 : 1) : (
+    sr == (0 - 3) ? (put_e(b, 426864, 48) != 999999999 ? 1 : 1) : (
+      put_e(b, 426288, 126) != 999999999 ? 1 : 1
+    )
+  );
+
+effect(mmap, openat, fstat, read, write, close)
+fn wrk_cmd_anchor(b:int, argc:int) -> int =
+  argc != 3 ? (put_e(b, 172080, 67) != 999999999 ? 1 : 1) : (
+    let sr = wrk_resolve_store(b) in
+    sr != 1 ? wrk_emit_store_err(b, sr) : (
+      st_eq(b, 436224, 426080) == 1 ? (put_s(b, 164168, 322) != 999999999 ? 0 : 1) : (
+        let e = put_e(b, 426920, 68) + put_ecstr(b, 436224) + put_e(b, 426992, 3) in
+        e != 999999999 ? 1 : 1
+      )
+    )
+  );
+
+effect(mmap, openat, fstat, read, write, close)
+fn wrk_cmd_pending(b:int, sz:int) -> int =
+  let h = fnv1a_64(b, 0, sz) in
+  let e = put_e(b, 172280, 51) + put_ecstr(b, 150528) +
+          put_e(b, 172336, 10) + put_u64(b, sz) +
+          put_e(b, 172352, 12) + put_hex64(b, h) +
+          put_e(b, 172368, 3) in
+  e != 999999999 ? 1 : 1;
+
+effect(mmap, openat, fstat, read, write, close)
+fn wrk_cmd_with_req(b:int, argc:int, act:int) -> int =
+  argc != 4 ? (put_e(b, 172080, 67) != 999999999 ? 1 : 1) : (
+    let l3 = load_argv(b, 3, 151552, 1024) in
+    l3 < 0 ? 1 : (
+      let sz = read_file_nofollow(b, 151552, 0, 65536) in
+      sz < 0 ? (
+        let e = put_e(b, 163968, 41) + put_ecstr(b, 151552) + put_e(b, 164016, 2) in
+        e != 999999999 ? 1 : 1
+      ) : (
+        validate_json_object(b, 0, sz) == 0 ? (
+          put_e(b, 172216, 61) != 999999999 ? 1 : 1
+        ) : (
+          let pr = wrk_parse_req(b, 0, sz, act) in
+          pr == 3 ? (put_e(b, 200000, 88) != 999999999 ? 1 : 1) : (
+            pr != 1 ? (put_e(b, 172216, 61) != 999999999 ? 1 : 1) : (
+              let sr = wrk_resolve_store(b) in
+              sr != 1 ? wrk_emit_store_err(b, sr) : (
+                act == 1 ? (
+                  rd64(b, 514280) == 0 ? (put_e(b, 426472, 55) != 999999999 ? 1 : 1) : (
+                    let o = put_s(b, 427000, 18) + put_s(b, 438272, 64) + put_s(b, 427024, 32) in
+                    o != 999999999 ? 3 : 1
+                  )
+                ) : (
+                  rd64(b, 514304) == 0 ? (put_e(b, 426528, 67) != 999999999 ? 1 : 1) : (
+                    act == 2 ? wrk_cmd_pending(b, sz) : (
+                      act == 3 ? (
+                        rd64(b, 514312) == rd64(b, 514320) ? (put_e(b, 426672, 53) != 999999999 ? 1 : 1) : wrk_cmd_pending(b, sz)
+                      ) : (
+                        rd64(b, 514296) == 0 ? (put_e(b, 426728, 48) != 999999999 ? 1 : 1) : (
+                          act == 4 ? wrk_cmd_pending(b, sz) : (
+                            rd64(b, 514288) == 0 ? (put_e(b, 426784, 75) != 999999999 ? 1 : 1) : wrk_cmd_pending(b, sz)
+                          )
+                        )
+                      )
+                    )
+                  )
+                )
+              )
+            )
+          )
+        )
+      )
+    )
+  );
+
+effect(mmap, openat, fstat, read, write, close)
+fn cmd_work(b:int, argc:int) -> int =
+  argc < 3 ? (put_e(b, 172152, 59) != 999999999 ? 1 : 1) : (
+    let l2 = load_argv(b, 2, 150528, 1024) in
+    l2 < 0 ? 1 : (
+      st_eq(b, 150528, 172032) == 1 ? wrk_cmd_anchor(b, argc) : (
+        st_eq(b, 150528, 172040) == 1 ? wrk_cmd_with_req(b, argc, 1) : (
+          st_eq(b, 150528, 172048) == 1 ? wrk_cmd_with_req(b, argc, 2) : (
+            st_eq(b, 150528, 172056) == 1 ? wrk_cmd_with_req(b, argc, 3) : (
+              st_eq(b, 150528, 172064) == 1 ? wrk_cmd_with_req(b, argc, 4) : (
+                st_eq(b, 150528, 172072) == 1 ? wrk_cmd_with_req(b, argc, 5) : (
+                  put_e(b, 172152, 59) != 999999999 ? 1 : 1
+                )
+              )
+            )
+          )
+        )
+      )
+    )
+  );
 
 // --- Pure-GS zero-libc Evolution Store Journal Engine (EVJ_BASE_STR=327680) ---
 effect(openat) fn fx_evj_open_rw(p:int, fl:int, m:int) -> int = sys_openat(0 - 100, p, fl, m);
@@ -4637,6 +5397,7 @@ fn main() -> int =
     let _ip1 = init_pool_1(b) in
     let _is0 = init_stateful_all(b) in
     let _iev = init_evj_pool(b) in
+    let _iwrk = init_wrk_pool(b) in
     let _ip2 = init_pool_2(b) in
     let _ip3 = init_pool_3(b) in
     let _ip4 = init_pool_4(b) in
@@ -4648,6 +5409,6 @@ fn main() -> int =
     let _ip10 = init_pool_10(b) in
     let _ipe = init_ext_pool(b) in
     let _ipe2 = init_ext2_pool(b) in
-    let rc = (_ip0 + _ip1 + _ip2 + _ip3 + _ip4 + _ip5 + _ip6 + _ip7 + _ip8 + _ip9 + _ip10 + _ipe + _ipe2 + _is0 + _iev) != 999999999 ? run_main(b) : 127 in
+    let rc = (_ip0 + _ip1 + _ip2 + _ip3 + _ip4 + _ip5 + _ip6 + _ip7 + _ip8 + _ip9 + _ip10 + _ipe + _ipe2 + _is0 + _iev + _iwrk) != 999999999 ? run_main(b) : 127 in
     fx_exit(rc)
   );
