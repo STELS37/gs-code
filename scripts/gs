@@ -1180,7 +1180,7 @@ case "$CMD" in
             fi
             mkdir -p "$ROOT/.gs-cache/cas"
             _sl_tmp="$_sl_bin.tmp.$$"
-            env -i PATH="" "$_sl_seed" --det-compile "$_sl_src" "$_sl_tmp" --no-isolate --cli --regions 0 --scalars 0 >/dev/null || {
+            env -i PATH="" "$_sl_seed" --det-compile "$_sl_src" "$_sl_tmp" --no-isolate --dep "$ROOT/std/slice.gs" --cli --regions 0 --scalars 0 >/dev/null || {
               rm -f "$_sl_tmp"
               echo "GS_SURFACE_LOWER=FAIL (compile failed: $_sl_src)" >&2; exit 1
             }
@@ -1544,7 +1544,7 @@ case "$CMD" in
       *.gss)
         _sl_in="$1"
         _sl_bin="$ROOT/.gs-cache/cas/gs_surface_lower.elf"
-        _ensure_cas_bin "$_sl_bin" "$ROOT/tools/gs-cli/gs_surface_lower.gs" GS_SURFACE_LOWER 0 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile --no-isolate --cli --regions 0 --scalars 0
+        _ensure_cas_bin "$_sl_bin" "$ROOT/tools/gs-cli/gs_surface_lower.gs" GS_SURFACE_LOWER 0 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile --no-isolate --dep "$ROOT/std/slice.gs" --cli --regions 0 --scalars 0
         mkdir -p "$ROOT/.gs-cache/cas"
         _sl_in_sha="$(sha256sum "$_sl_in" | awk '{print $1}')"
         _sl_dep_sha="$(_gs_gss_dep_sha "$_sl_in")"

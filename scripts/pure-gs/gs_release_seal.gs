@@ -36,27 +36,18 @@
 
 // ---- String / Path helpers ----
 effect(mmap)
-fn cstr_len(p:int) -> int =
-  let r = bslice_find_u8(p, 0, 512, 0) in
-  r < 0 ? 512 : r;
-
-effect(mmap)
-fn copy_bytes(dst:int, src:int, n:int) -> int =
-  bslice_copy_n(dst, 0, src, 0, n);
-
-effect(mmap)
 fn trim_slash(p:int, len:int) -> int =
   (len > 1 && buf_byte(p, len - 1) == 47) ? len - 1 : len;
 
 effect(mmap)
 fn join_into(dst:int, a:int, b:int) -> int =
-  let la = trim_slash(a, cstr_len(a)) in
-  let lb = cstr_len(b) in
+  let la = trim_slash(a, bslice_cstr_len(a, 512)) in
+  let lb = bslice_cstr_len(b, 512) in
   let ns = (la == 1 && buf_byte(a, 0) == 47) ? 0 : 1 in
   (la + ns + lb + 1 > 511) ? (0 - 1) :
-  let _0 = copy_bytes(dst, a, la) in
+  let _0 = bslice_copy_n(dst, 0, a, 0, la) in
   let _1 = ns == 1 ? buf_set_byte(dst, la, 47) : 0 in
-  let _2 = copy_bytes(dst + la + ns, b, lb) in
+  let _2 = bslice_copy_n(dst + la + ns, 0, b, 0, lb) in
   let _3 = buf_set_byte(dst + la + ns + lb, 0, 0) in
   (_0+_1+_2+_3) >= 0 ? (la + ns + lb) : (0 - 1);
 
@@ -103,13 +94,13 @@ fn sha256_file_hex(b:int, path:int) -> int =
 // ---- Append canonical line "<hex64>  <full_path>\n" to seal buf (b + 262144) ----
 effect(mmap)
 fn append_seal_line(b:int, path:int) -> int =
-  let plen = cstr_len(path) in
+  let plen = bslice_cstr_len(path, 512) in
   let slen = rd_u64_le(b, 8480) in
   (slen + 64 + 2 + plen + 1 > 262140) ? (0 - 1) :
-  let _0 = copy_bytes(b + 262144 + slen, b + 240, 64) in
+  let _0 = bslice_copy_n(b + 262144 + slen, 0, b + 240, 0, 64) in
   let _1 = buf_set_byte(b + 262144 + slen, 64, 32) in
   let _2 = buf_set_byte(b + 262144 + slen, 65, 32) in
-  let _3 = copy_bytes(b + 262144 + slen + 66, path, plen) in
+  let _3 = bslice_copy_n(b + 262144 + slen + 66, 0, path, 0, plen) in
   let _4 = buf_set_byte(b + 262144 + slen + 66 + plen, 0, 10) in
   wr_u64_le(b + ((_0+_1+_2+_3+_4) & 0), 8480, slen + 67 + plen);
 
@@ -120,7 +111,7 @@ fn check_s1s5_one(b:int, name_off:int) -> int =
   sha256_file_hex(b, b + 10256) == 0 ?
     (let _wf = wr_u64_le(b, 8472, rd_u64_le(b, 8472) + 1) in
      let _w0 = sys_write(1, "GS_RELEASE_SEAL_S1_S5=MISSING path=", 35) in
-     let _w1 = sys_write(1, b + 10256, cstr_len(b + 10256)) in
+     let _w1 = sys_write(1, b + 10256, bslice_cstr_len(b + 10256, 512)) in
      let _w2 = sys_write(1, "\n", 1) in (_wf+_w0+_w1+_w2) & 0) :
   let _as = append_seal_line(b, name_off) in
   let _ok = wr_u64_le(b + (_as & 0), 8504, rd_u64_le(b + (_as & 0), 8504) + 1) in
@@ -176,13 +167,13 @@ fn sums_line_step(acc:int, i:int, b:int) -> int =
   (l0 < 67 || iterate(is_hex64_at_step, 64, 1, b0 + 98304 + pos) == 0 ||
    buf_byte(b0, 98304 + pos + 64) != 32) ?
     (let _wf = wr_u64_le(b0, 8472, rd_u64_le(b0, 8472) + 1) in _wf & 0) :
-  let _ce = copy_bytes(b0 + 11280, b0 + 98304 + pos, 64) in
+  let _ce = bslice_copy_n(b0 + 11280, 0, b0 + 98304 + pos, 0, 64) in
   let _ze = buf_set_byte(b0 + 11280, 64, 0) in
   let pskip = (buf_byte(b0, 98304 + pos + 65) == 32 || buf_byte(b0, 98304 + pos + 65) == 42) ? 66 : 65 in
   let plen = l0 - pskip in
   (plen <= 0 || plen >= 510) ?
     (let _wf = wr_u64_le(b0, 8472, rd_u64_le(b0, 8472) + 1) in _wf & 0) :
-  let _cp = copy_bytes(b0 + 10768, b0 + 98304 + pos + pskip, plen) in
+  let _cp = bslice_copy_n(b0 + 10768, 0, b0 + 98304 + pos + pskip, 0, plen) in
   let _zp = buf_set_byte(b0 + 10768, plen, 0) in
   let b1 = b0 + ((_ce + _ze + _cp + _zp) & 0) in
   let _jp = join_into(b1 + 10256, b1 + 9744, b1 + 10768) in
@@ -190,12 +181,12 @@ fn sums_line_step(acc:int, i:int, b:int) -> int =
   sha256_file_hex(b1, b1 + 10256) == 0 ?
     (let _wf = wr_u64_le(b1, 8472, rd_u64_le(b1, 8472) + 1) in
      let _w0 = sys_write(1, "GS_RELEASE_SEAL_FILE=MISSING path=", 34) in
-     let _w1 = sys_write(1, b1 + 10256, cstr_len(b1 + 10256)) in
+     let _w1 = sys_write(1, b1 + 10256, bslice_cstr_len(b1 + 10256, 512)) in
      let _w2 = sys_write(1, "\n", 1) in (_wf+_w0+_w1+_w2) & 0) :
   iterate(cmp_hex64_step, 64, 1, b1) == 0 ?
     (let _wf = wr_u64_le(b1, 8472, rd_u64_le(b1, 8472) + 1) in
      let _w0 = sys_write(1, "GS_RELEASE_SEAL_FILE=MISMATCH path=", 35) in
-     let _w1 = sys_write(1, b1 + 10256, cstr_len(b1 + 10256)) in
+     let _w1 = sys_write(1, b1 + 10256, bslice_cstr_len(b1 + 10256, 512)) in
      let _w2 = sys_write(1, "\n", 1) in (_wf+_w0+_w1+_w2) & 0) :
   let _jr = join_into(b1 + 10256, b1 + 9232, b1 + 10768) in
   let _as = append_seal_line(b1 + (_jr & 0), b1 + 10256) in
@@ -212,7 +203,7 @@ fn verify_dir_sums_named(b:int, sname:int) -> int =
   sz < 0 ?
     (let _wf = wr_u64_le(b, 8472, rd_u64_le(b, 8472) + 1) in
      let _w0 = sys_write(1, "GS_RELEASE_SEAL_DIR=MISSING dir=", 32) in
-     let _w1 = sys_write(1, b + 9744, cstr_len(b + 9744)) in
+     let _w1 = sys_write(1, b + 9744, bslice_cstr_len(b + 9744, 512)) in
      let _w2 = sys_write(1, "\n", 1) in 0 + ((_wf+_w0+_w1+_w2) & 0)) :
   let _dc = wr_u64_le(b, 8488, 0) in
   let _de = wr_u64_le(b, 8496, 0) in
@@ -239,8 +230,8 @@ fn verify_dir_sums_abs(b:int) -> int =
 
 effect(openat, read, close, write, mmap)
 fn verify_rel_dir(b:int, rel:int) -> int =
-  let rl = cstr_len(rel) in
-  let _cr = copy_bytes(b + 9232, rel, rl) in
+  let rl = bslice_cstr_len(rel, 512) in
+  let _cr = bslice_copy_n(b + 9232, 0, rel, 0, rl) in
   let _zr = buf_set_byte(b + 9232, rl, 0) in
   let _j = join_into(b + 9744, b + 8720, rel) in
   _j < 0 ? 0 : verify_dir_sums_abs(b + ((_cr + _zr + _j) & 0));
@@ -316,11 +307,11 @@ fn sub_dent_step(acc:int, i:int, b:int) -> int =
   let _wp = wr_u64_le(b, 8584, pos + reclen) in
   let is_dot = (buf_byte(np, 0) == 46 && (buf_byte(np, 1) == 0 || (buf_byte(np, 1) == 46 && buf_byte(np, 2) == 0))) ? 1 : 0 in
   (is_dot == 1 || (dtype != 4 && dtype != 0)) ? (acc + (_wp & 0)) :
-  let nlen = cstr_len(np) in
+  let nlen = bslice_cstr_len(np, 512) in
   let cnt = rd_u64_le(b + (_wp & 0), 8592) in
   (nlen == 0 || nlen >= 63 || cnt >= 256) ? (acc + (_wp & 0)) :
   // Check <root>/selfhost-pure-gs/subsystems/<name>/SHA256SUMS exists
-  let _cn = copy_bytes(b + 11536, np, nlen) in
+  let _cn = bslice_copy_n(b + 11536, 0, np, 0, nlen) in
   let _zn = buf_set_byte(b + 11536, nlen, 0) in
   let _j1 = join_into(b + 9744, b + 9232, b + 11536 + ((_cn + _zn) & 0)) in
   let _s0 = set_str_at(b + 10768, 0, 83, 72, 65, 50, 53, 54, 83, 85) in
@@ -330,7 +321,7 @@ fn sub_dent_step(acc:int, i:int, b:int) -> int =
   let _j2 = join_into(b + 10256, b + 9744 + (_j1 & 0), b + 10768 + ((_s0+_s1+_s2+_s3) & 0)) in
   (_j2 < 0 || file_exists(b, b + 10256) == 0) ? (acc + (_wp & 0)) :
   let dst = b + 524288 + cnt * 64 in
-  let _cp = copy_bytes(dst, b + 11536, nlen) in
+  let _cp = bslice_copy_n(dst, 0, b + 11536, 0, nlen) in
   let _zz = buf_set_byte(dst, nlen, 0) in
   let _wc = wr_u64_le(b + ((_cp + _zz) & 0), 8592, cnt + 1) in
   acc + (_wc & 0);
@@ -503,8 +494,8 @@ fn run_subsystems(b3:int, p:int) -> int =
 
 effect(openat, getdents64, read, write, close, mmap, exit_group)
 fn run_release_seal(b:int, root:int) -> int =
-  let lr = cstr_len(root) in
-  let _cp = copy_bytes(b + 8720, root, lr) in
+  let lr = bslice_cstr_len(root, 512) in
+  let _cp = bslice_copy_n(b + 8720, 0, root, 0, lr) in
   let _zr = buf_set_byte(b + 8720, lr, 0) in
   let b0 = b + ((_cp + _zr) & 0) in
   let p = b0 + 11792 in
@@ -550,8 +541,8 @@ fn run_release_seal(b:int, root:int) -> int =
 
 effect(openat, read, write, close, mmap, exit_group)
 fn run_sums_dir(b:int, dir:int) -> int =
-  let ld = cstr_len(dir) in
-  let _cp = copy_bytes(b + 9744, dir, ld) in
+  let ld = bslice_cstr_len(dir, 512) in
+  let _cp = bslice_copy_n(b + 9744, 0, dir, 0, ld) in
   let _zr = buf_set_byte(b + 9744, ld, 0) in
   let ok = verify_dir_sums_abs(b + ((_cp + _zr) & 0)) in
   let fail = rd_u64_le(b, 8472) in
@@ -588,7 +579,7 @@ fn check_gen_one(b:int, name_off:int) -> int =
   sha256_file_hex(b, b + 10256) == 0 ?
     (let _wf = wr_u64_le(b, 8472, rd_u64_le(b, 8472) + 1) in
      let _w0 = sys_write(2, "GS_SEAL_NATIVE_RUNTIME=FAIL (missing ", 37) in
-     let _w1 = sys_write(2, b + 10256, cstr_len(b + 10256)) in
+     let _w1 = sys_write(2, b + 10256, bslice_cstr_len(b + 10256, 512)) in
      let _w2 = sys_write(2, ")\n", 2) in (_wf+_w0+_w1+_w2) & 0) :
   let sz = rd_u64_le(b, 4096 + 48) in
   let _as = append_seal_line(b, name_off) in
@@ -598,8 +589,8 @@ fn check_gen_one(b:int, name_off:int) -> int =
 
 effect(openat, read, write, close, mmap, exit_group)
 fn run_gen_seal(b:int, root:int, out_path:int) -> int =
-  let lr = cstr_len(root) in
-  let _cp = copy_bytes(b + 8720, root, lr) in
+  let lr = bslice_cstr_len(root, 512) in
+  let _cp = bslice_copy_n(b + 8720, 0, root, 0, lr) in
   let _zr = buf_set_byte(b + 8720, lr, 0) in
   let _w0 = wr_u64_le(b + ((_cp + _zr) & 0), 8600, 0) in
   let b0 = b + ((_cp + _zr + _w0) & 0) in
@@ -659,8 +650,8 @@ fn run_gen_seal(b:int, root:int, out_path:int) -> int =
 
 effect(openat, read, write, close, mmap, exit_group)
 fn run_contracts_only(b:int, root:int) -> int =
-  let lr = cstr_len(root) in
-  let _cp = copy_bytes(b + 8720, root, lr) in
+  let lr = bslice_cstr_len(root, 512) in
+  let _cp = bslice_copy_n(b + 8720, 0, root, 0, lr) in
   let _zr = buf_set_byte(b + 8720, lr, 0) in
   let _wq = wr_u64_le(b + ((_cp + _zr) & 0), 8608, 1) in
   let b0 = b + ((_cp + _zr + _wq) & 0) in
@@ -684,8 +675,8 @@ fn run_contracts_only(b:int, root:int) -> int =
 
 effect(openat, getdents64, read, write, close, mmap, exit_group)
 fn run_subsystems_only(b:int, root:int) -> int =
-  let lr = cstr_len(root) in
-  let _cp = copy_bytes(b + 8720, root, lr) in
+  let lr = bslice_cstr_len(root, 512) in
+  let _cp = bslice_copy_n(b + 8720, 0, root, 0, lr) in
   let _zr = buf_set_byte(b + 8720, lr, 0) in
   let _wq = wr_u64_le(b + ((_cp + _zr) & 0), 8608, 1) in
   let b0 = b + ((_cp + _zr + _wq) & 0) in
@@ -715,8 +706,8 @@ fn eq_subsystems_flag(a:int) -> int =
 
 effect(openat, read, write, close, mmap, exit_group)
 fn run_sums_file(b:int, dir:int, sname:int) -> int =
-  let ld = cstr_len(dir) in
-  let _cp = copy_bytes(b + 9744, dir, ld) in
+  let ld = bslice_cstr_len(dir, 512) in
+  let _cp = bslice_copy_n(b + 9744, 0, dir, 0, ld) in
   let _zr = buf_set_byte(b + 9744, ld, 0) in
   let ok = verify_dir_sums_named(b + ((_cp + _zr) & 0), sname) in
   let fail = rd_u64_le(b, 8472) in
@@ -771,7 +762,7 @@ fn stat_sig_step(acc:int, i:int, b:int) -> int =
   let mt = fst == 0 ? rd_u64_le(b, 4096 + 88) : 0 in
   let _cl = sys_close(fd) in
   fst != 0 ? (acc + (_cl & 0)) :
-  (let _w0 = sys_write(1, p, cstr_len(p)) in
+  (let _w0 = sys_write(1, p, bslice_cstr_len(p, 512)) in
    let _w1 = sys_write(1, ":", 1) in
    let _w2 = sys_write_i64(1, sz) in
    let _w3 = sys_write(1, ":", 1) in
