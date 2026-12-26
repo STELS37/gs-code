@@ -103,8 +103,7 @@ fn pk_zero_step(acc:int, i:int, ptr:int) -> int =
   acc + (_z & 0);
 
 effect(mmap)
-fn pk_round_step(acc:int, r:int, b:int) -> int =
-  let kb = b + (acc & 0) in
+fn pk_round_rc2(kb:int, rc:int) -> int =
   let s0  = buf_u64(kb, 0) in   let s1  = buf_u64(kb, 8) in   let s2  = buf_u64(kb, 16) in  let s3  = buf_u64(kb, 24) in  let s4  = buf_u64(kb, 32) in
   let s5  = buf_u64(kb, 40) in  let s6  = buf_u64(kb, 48) in  let s7  = buf_u64(kb, 56) in  let s8  = buf_u64(kb, 64) in  let s9  = buf_u64(kb, 72) in
   let s10 = buf_u64(kb, 80) in  let s11 = buf_u64(kb, 88) in  let s12 = buf_u64(kb, 96) in  let s13 = buf_u64(kb, 104) in let s14 = buf_u64(kb, 112) in
@@ -125,7 +124,6 @@ fn pk_round_step(acc:int, r:int, b:int) -> int =
   let p2 = s12 ^ d2 in let t2 = ((p2 << 43) | ((p2 >> 21) & 8796093022207)) in
   let p3 = s18 ^ d3 in let t3 = ((p3 << 21) | ((p3 >> 43) & 2097151)) in
   let p4 = s24 ^ d4 in let t4 = ((p4 << 14) | ((p4 >> 50) & 16383)) in
-  let rc = buf_u64(kb, 440 + r * 8) in
   let _a0  = buf_set_u64(kb, 0,  t0 ^ ((t1 ^ -1) & t2) ^ rc) in
   let _a1  = buf_set_u64(kb, 8,  t1 ^ ((t2 ^ -1) & t3)) in
   let _a2  = buf_set_u64(kb, 16, t2 ^ ((t3 ^ -1) & t4)) in
@@ -171,18 +169,34 @@ fn pk_round_step(acc:int, r:int, b:int) -> int =
   let _a22 = buf_set_u64(kb, 176, y2 ^ ((y3 ^ -1) & y4)) in
   let _a23 = buf_set_u64(kb, 184, y3 ^ ((y4 ^ -1) & y0)) in
   let _a24 = buf_set_u64(kb, 192, y4 ^ ((y0 ^ -1) & y1)) in
-  acc + ((_a0+_a1+_a2+_a3+_a4+_a5+_a6+_a7+_a8+_a9+_a10+_a11+_a12+_a13+_a14+_a15+_a16+_a17+_a18+_a19+_a20+_a21+_a22+_a23+_a24) & 0);
+  (_a0+_a1+_a2+_a3+_a4+_a5+_a6+_a7+_a8+_a9+_a10+_a11+_a12+_a13+_a14+_a15+_a16+_a17+_a18+_a19+_a20+_a21+_a22+_a23+_a24) & 0;
 
 effect(mmap)
-fn pk_round_4x(acc:int, r4:int, b:int) -> int =
-  let r = r4 * 4 in
-  let a0 = pk_round_step(acc, r, b) in
-  let a1 = pk_round_step(a0, r + 1, b) in
-  let a2 = pk_round_step(a1, r + 2, b) in
-  pk_round_step(a2, r + 3, b);
-
-effect(mmap)
-fn keccak_f1600(b:int) -> int = iterate(pk_round_4x, 6, 0, b);
+fn keccak_f1600(b:int) -> int =
+  let a0 = pk_round_rc2(b, 1) in
+  let a1 = pk_round_rc2(b + a0, 32898) in
+  let a2 = pk_round_rc2(b + a1, -9223372036854742902) in
+  let a3 = pk_round_rc2(b + a2, -9223372034707259392) in
+  let a4 = pk_round_rc2(b + a3, 32907) in
+  let a5 = pk_round_rc2(b + a4, 2147483649) in
+  let a6 = pk_round_rc2(b + a5, -9223372034707259263) in
+  let a7 = pk_round_rc2(b + a6, -9223372036854743031) in
+  let a8 = pk_round_rc2(b + a7, 138) in
+  let a9 = pk_round_rc2(b + a8, 136) in
+  let a10 = pk_round_rc2(b + a9, 2147516425) in
+  let a11 = pk_round_rc2(b + a10, 2147483658) in
+  let a12 = pk_round_rc2(b + a11, 2147516555) in
+  let a13 = pk_round_rc2(b + a12, -9223372036854775669) in
+  let a14 = pk_round_rc2(b + a13, -9223372036854742903) in
+  let a15 = pk_round_rc2(b + a14, -9223372036854743037) in
+  let a16 = pk_round_rc2(b + a15, -9223372036854743038) in
+  let a17 = pk_round_rc2(b + a16, -9223372036854775680) in
+  let a18 = pk_round_rc2(b + a17, 32778) in
+  let a19 = pk_round_rc2(b + a18, -9223372034707292150) in
+  let a20 = pk_round_rc2(b + a19, -9223372034707259263) in
+  let a21 = pk_round_rc2(b + a20, -9223372036854742912) in
+  let a22 = pk_round_rc2(b + a21, 2147483649) in
+  pk_round_rc2(b + a22, -9223372034707259384);
 
 effect(mmap)
 fn pk_zero_state_u64(b:int) -> int =
