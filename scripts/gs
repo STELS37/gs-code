@@ -138,33 +138,76 @@ run_le64_elf() {
 
 exec_office_math_gate() {
   _odir="$ROOT/integration/office-math-membership-gate"
+  _osdir="$ROOT/apps/pure-gs/office-managers-os"
   _seed="$ROOT/bootstrap/gs-seed.x86_64.elf"
   _om_elf="$ROOT/.gs-cache/cas/office_membership_dep_gate.elf"
-  if [ ! -x "$_om_elf" ]; then
+  _gov_elf="$ROOT/.gs-cache/cas/office_managers_os_main.elf"
+  _toa_elf="$ROOT/.gs-cache/cas/tender_offer_authority_contract.elf"
+  if [ ! -x "$_om_elf" ] || [ ! -x "$_gov_elf" ] || [ ! -x "$_toa_elf" ]; then
     if [ ! -x "$_seed" ]; then
       echo "OFFICE_MATH_GATE=FAIL reason=MISSING_SEED seed=$_seed" >&2
       exit 1
     fi
     mkdir -p "$ROOT/.gs-cache/cas"
-    "$_seed" --det-compile "$_odir/office_membership_dep_gate.gs" "$_om_elf" --ordinal -1 --regions 0 --scalars 12 --scalar-result >/dev/null || {
-      echo "OFFICE_MATH_GATE=FAIL reason=COMPILE_ERROR" >&2
-      exit 1
+    [ -x "$_om_elf" ] || {
+      "$_seed" --det-compile "$_odir/office_membership_dep_gate.gs" "$_om_elf" --ordinal -1 --regions 0 --scalars 12 --scalar-result >/dev/null || {
+        echo "OFFICE_MATH_GATE=FAIL reason=COMPILE_ERROR target=membership" >&2
+        exit 1
+      }
+      chmod 755 "$_om_elf"
     }
-    chmod 755 "$_om_elf"
+    [ -x "$_gov_elf" ] || {
+      "$_seed" --det-compile "$_osdir/main.gs" "$_gov_elf" --ordinal -1 --regions 0 --scalars 8 --scalar-result >/dev/null || {
+        echo "OFFICE_MATH_GATE=FAIL reason=COMPILE_ERROR target=office-managers-os" >&2
+        exit 1
+      }
+      chmod 755 "$_gov_elf"
+    }
+    [ -x "$_toa_elf" ] || {
+      "$_seed" --det-compile "$_odir/tender_offer_authority_contract.gs" "$_toa_elf" --ordinal -1 --regions 0 --scalars 1 --scalar-result >/dev/null || {
+        echo "OFFICE_MATH_GATE=FAIL reason=COMPILE_ERROR target=tender-offer" >&2
+        exit 1
+      }
+      chmod 755 "$_toa_elf"
+    }
   fi
   if [ "${1:-}" = "--raw" ]; then
     shift
     exec "$_om_elf" "$@"
   fi
   _orc="$(run_le64_elf "$_om_elf" 0 0 0 0 0 0 0 0 0 0 0 0)" || {
-    echo "OFFICE_MATH_GATE=FAIL code=1 reason=EXEC_ERROR" >&2
+    echo "OFFICE_MATH_GATE=FAIL code=1 reason=EXEC_ERROR target=membership" >&2
     exit 1
   }
-  if [ "$_orc" -ne 0 ]; then
-    echo "OFFICE_MATH_GATE=FAIL code=$_orc" >&2
-    exit "$_orc"
+  if [ "$_orc" != "0" ]; then
+    echo "OFFICE_MATH_GATE=FAIL code=$_orc target=membership" >&2
+    exit 1
   fi
-  printf 'OFFICE_MATH_GATE=PASS\tselftest=%s\n' "$_orc"
+  _gov_fc="$(run_le64_elf "$_gov_elf" 0 0 0 0 0 0 0 0)" || {
+    echo "OFFICE_MATH_GATE=FAIL code=1 reason=EXEC_ERROR target=office-managers-os-failclosed" >&2
+    exit 1
+  }
+  if [ "$_gov_fc" != "-1" ]; then
+    echo "OFFICE_MATH_GATE=FAIL code=1 reason=GOV_FAILCLOSED_MISMATCH got=$_gov_fc" >&2
+    exit 1
+  fi
+  _gov_em="$(run_le64_elf "$_gov_elf" 1 1 0 0 0 0 0 0)" || {
+    echo "OFFICE_MATH_GATE=FAIL code=1 reason=EXEC_ERROR target=office-managers-os-emergency" >&2
+    exit 1
+  }
+  if [ "$_gov_em" != "9001" ]; then
+    echo "OFFICE_MATH_GATE=FAIL code=1 reason=GOV_EMERGENCY_MISMATCH got=$_gov_em" >&2
+    exit 1
+  fi
+  _toa_rc="$(run_le64_elf "$_toa_elf" 0)" || {
+    echo "OFFICE_MATH_GATE=FAIL code=1 reason=EXEC_ERROR target=tender-offer" >&2
+    exit 1
+  }
+  if [ "$_toa_rc" != "0" ]; then
+    echo "OFFICE_MATH_GATE=FAIL code=$_toa_rc target=tender-offer" >&2
+    exit 1
+  fi
+  printf 'OFFICE_MATH_GATE=PASS\tselftest=%s\tom_gov_failclosed=%s\tom_gov_emerg=%s\ttender_offer=%s\n' "$_orc" "$_gov_fc" "$_gov_em" "$_toa_rc"
   exit 0
 }
 
