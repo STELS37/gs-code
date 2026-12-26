@@ -1442,16 +1442,18 @@
       "id": "test-unified-typed-ir-bridge",
       "category": "phase5-multiarch-arena",
       "source": "integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs",
-      "tool": "integration/multi-target-ir-io-gate/multi_target_ir_io_gate.elf",
+      "tool": "sh",
       "inputs": [
         "integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs",
-        "integration/multi-target-ir-io-gate/multi_target_ir_io_gate.elf",
         "ci/platform-capabilities.json",
-        "examples/cross-platform-exam/gsf1_fnv_frame.gs"
+        "examples/cross-platform-exam/gsf1_fnv_frame.gs",
+        "bootstrap/gs-seed.x86_64.elf"
       ],
       "dependencies": [],
       "cmd": [
-        "./integration/multi-target-ir-io-gate/multi_target_ir_io_gate.elf"
+        "sh",
+        "-c",
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/multi_target_ir_io_gate.elf; mkdir -p \"$(dirname \"$OUT\")\"; [ -x \"$OUT\" ] || env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs \"$OUT\"; env -i PATH=\"\" \"$OUT\""
       ],
       "expected_result": "exit 0 and 8-byte LE scalar stdout 0 under env -i (GSF1/GSR1 framing, FNV-1a-32/KV parity, typed-IR cap gates, type_id validation, OOB guard)",
       "real_failure_mode": "returns 911 (GSF1/GSR1 framing), 912 (FNV-1a/KV parity), 913 (cap gate), 914 (type_id), or 915 (OOB bounds guard)",
@@ -1483,17 +1485,19 @@
       "id": "verify-multi-target-linear-mem-io-exam",
       "category": "cross-platform",
       "source": "scripts/gs-multi-target-router.py",
-      "tool": "integration/multi-target-ir-io-gate/multi_target_ir_io_gate.elf",
+      "tool": "sh",
       "inputs": [
         "integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs",
-        "integration/multi-target-ir-io-gate/multi_target_ir_io_gate.elf",
         "ci/platform-capabilities.json",
         "examples/cross-platform-exam/gsf1_fnv_frame.gs",
-        "scripts/gs-multi-target-router.py"
+        "scripts/gs-multi-target-router.py",
+        "bootstrap/gs-seed.x86_64.elf"
       ],
       "dependencies": [],
       "cmd": [
-        "./integration/multi-target-ir-io-gate/multi_target_ir_io_gate.elf"
+        "sh",
+        "-c",
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/multi_target_ir_io_gate.elf; mkdir -p \"$(dirname \"$OUT\")\"; [ -x \"$OUT\" ] || env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs \"$OUT\"; env -i PATH=\"\" \"$OUT\""
       ],
       "expected_result": "exit 0 and 8-byte LE scalar stdout 0 under env -i (GSF1/GSR1 framing, FNV-1a-32/KV parity, typed-IR cap gates, type_id validation, OOB guard)",
       "real_failure_mode": "returns 911 (GSF1/GSR1 framing), 912 (FNV-1a/KV parity), 913 (cap gate), 914 (type_id), or 915 (OOB bounds guard)",
@@ -1690,15 +1694,18 @@
       "id": "verify-cross-platform-suite",
       "category": "cross-platform-pillar4",
       "source": "integration/cross-platform-suite/cross_platform_suite_gate.gs",
-      "tool": "integration/cross-platform-suite/cross_platform_suite_gate.elf",
+      "tool": "sh",
       "inputs": [
         "integration/cross-platform-suite/cross_platform_suite_gate.gs",
         "docs/GS_MULTI_TARGET_ARCHITECTURE.md",
-        "ci/platform-capabilities.json"
+        "ci/platform-capabilities.json",
+        "bootstrap/gs-seed.x86_64.elf"
       ],
       "dependencies": [],
       "cmd": [
-        "./integration/cross-platform-suite/cross_platform_suite_gate.elf"
+        "sh",
+        "-c",
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/cross_platform_suite_gate.elf; mkdir -p \"$(dirname \"$OUT\")\"; [ -x \"$OUT\" ] || env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile integration/cross-platform-suite/cross_platform_suite_gate.gs \"$OUT\"; env -i PATH=\"\" \"$OUT\""
       ],
       "expected_result": "exit 0 and 8-byte LE scalar stdout 0 under env -i (all 4 Pillar 4 vectors + 1,200-tick GSC1 replay + matrix honesty)",
       "real_failure_mode": "returns 901 (kv_fnv_core drift), 902 (GSF1/GSR1 frame or FNV-1a drift), 903 (tick-600 checkpoint drift), 904 (tick-1200 final hash drift), or 905 (matrix/passport invariant violation)",
