@@ -263,3 +263,4 @@ std/service_frame	std/service_frame.gs	service	-	service_frame	stable	tier1
 std/target_abi	std/target_abi.gs	compiler	-	target_abi	stable	tier0
 std/target_header	std/target_header.gs	compiler	-	target_header	stable	tier1
 std/target_layout	std/target_layout.gs	compiler	-	target_layout	stable	tier2
+std/arena_metric	std/arena_metric.gs	perf	-	arena_metric	stable	tier1
