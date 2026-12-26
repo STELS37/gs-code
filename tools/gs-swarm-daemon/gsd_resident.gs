@@ -836,20 +836,35 @@ effect(mmap) fn gsd_format_reload_err(out:int) -> int =
   let p = gsd_emit_pack8(out, 0, 8028903776537694789, 8) in let p = gsd_emit_pack8(out, p, 7308332162365744225, 8) in let p = gsd_emit_pack8(out, p, 100, 1) in
   gsd_emit_b(out, p, 10);
 
-/// Stage & validate symbols + callers before touching live RAM buffers (returns 1 on commit, 0 on fail-closed reject).
+/// Stage & validate changed shards (GSATLS1 v4 per-shard delta) before touching live RAM buffers (returns 1 on commit, 0 on fail-closed reject).
+/// Live shard fingerprints: mem[1992] = sym_fp (kind 3), mem[2000] = cal_fp (kind 4).
 effect(mmap, fs_ro, read, close) fn gsd_reload_atlas_atomic(mem:int) -> int =
-  // Stage all 5 atlas files before mutating any live buffer or length counter.
-  let b3 = gsd_load_atlas_file(mem, 3, mem + 22020096, 8126000) in let ok3 = gsd_validate_tsv(mem, mem + 22020096, b3) in
+  let sym_fp = gsd_fp_atlas_kind(mem, 1469598103934665603, mem + 1408, 3) in
+  let cal_fp = gsd_fp_atlas_kind(mem + (sym_fp & 0), 1469598103934665603, mem + 1408, 4) in
+  let prev_sym_fp = gsd_get_u64(mem, 1992) in let prev_b3 = gsd_get_u64(mem, 584) in
+  let same_sym = (sym_fp != 0 && sym_fp == prev_sym_fp && prev_b3 > 0 && prev_b3 <= 8126000) ? 1 : 0 in
+  let prev_cal_fp = gsd_get_u64(mem, 2000) in let prev_b4 = gsd_get_u64(mem, 600) in
+  let same_cal = (cal_fp != 0 && cal_fp == prev_cal_fp && prev_b4 >= 0 && prev_b4 <= 16777000) ? 1 : 0 in
+  let b3 = same_sym == 1 ? prev_b3 : gsd_load_atlas_file(mem, 3, mem + 22020096, 8126000) in
+  let ok3 = same_sym == 1 ? 1 : gsd_validate_tsv(mem, mem + 22020096, b3) in
   ok3 == 0 ? 0 : (
-    let b4 = gsd_load_atlas_file(mem, 4, mem + 54525952, 16777000) in let ok4 = b4 < 0 ? 0 : (b4 > 0 ? gsd_validate_tsv(mem, mem + 54525952, b4) : 1) in
+    let b4 = same_cal == 1 ? prev_b4 : gsd_load_atlas_file(mem, 4, mem + 54525952, 16777000) in
+    let ok4 = same_cal == 1 ? 1 : (b4 < 0 ? 0 : (b4 > 0 ? gsd_validate_tsv(mem, mem + 54525952, b4) : 1)) in
     ok4 == 0 ? 0 : (
       let b0 = gsd_load_atlas_file(mem, 0, mem + 34406400, 65535) in let b1 = gsd_load_atlas_file(mem, 1, mem + 34471936, 65535) in let b2 = gsd_load_atlas_file(mem, 2, mem + 34537472, 65535) in
       let c0 = b0 > 0 ? gsd_copy_buf(mem, mem + 65536, mem + 34406400, b0) : 0 in let u0 = b0 > 0 ? gsd_put_u64(mem, 560, b0 + (c0 & 0)) : 0 in
       let c1 = b1 > 0 ? gsd_copy_buf(mem + (u0 & 0), mem + 131072, mem + 34471936, b1) : 0 in let u1 = b1 > 0 ? gsd_put_u64(mem, 568, b1 + (c1 & 0)) : 0 in
       let c2 = b2 > 0 ? gsd_copy_buf(mem + (u1 & 0), mem + 196608, mem + 34537472, b2) : 0 in let u2 = b2 > 0 ? gsd_put_u64(mem, 576, b2 + (c2 & 0)) : 0 in
-      let c3 = gsd_copy_buf(mem + ((u0 + u1 + u2) & 0), mem + 262144, mem + 22020096, b3) in let u3 = gsd_put_u64(mem, 584, b3 + (c3 & 0)) in
-      let c4 = b4 > 0 ? gsd_copy_buf(mem + (u3 & 0), mem + 37748736, mem + 54525952, b4) : 0 in let u4 = gsd_put_u64(mem, 600, b4 + (c4 & 0)) in let bh = gsd_build_ht(mem + ((u3 + u4) & 0)) in
-      let bc = gsd_build_cht(mem + (bh & 0)) in
+      let u3 = same_sym == 1 ? (u0 + u1 + u2) : (
+        let c3 = gsd_copy_buf(mem + ((u0 + u1 + u2) & 0), mem + 262144, mem + 22020096, b3) in
+        gsd_put_u64(mem, 584, b3 + (c3 & 0)) + gsd_put_u64(mem, 1992, sym_fp)
+      ) in
+      let u4 = same_cal == 1 ? u3 : (
+        let c4 = b4 > 0 ? gsd_copy_buf(mem + (u3 & 0), mem + 37748736, mem + 54525952, b4) : 0 in
+        gsd_put_u64(mem, 600, b4 + (c4 & 0)) + gsd_put_u64(mem, 2000, cal_fp)
+      ) in
+      let bh = same_sym == 1 ? (u4 & 0) : gsd_build_ht(mem + (u4 & 0)) in
+      let bc = same_cal == 1 ? (bh & 0) : gsd_build_cht(mem + (bh & 0)) in
       1 + (bc & 0)
     )
   );
@@ -925,7 +940,8 @@ effect(mmap) fn gsd_atlas_hdr_chk(hdr:int) -> int =
   let h = 1469598103934665603 in let h = gsd_mix62(h, gsd_get_u64(hdr, 0)) in let h = gsd_mix62(h, gsd_get_u64(hdr, 8)) in let h = gsd_mix62(h, gsd_get_u64(hdr, 16)) in
   let h = gsd_mix62(h, gsd_get_u64(hdr, 24)) in let h = gsd_mix62(h, gsd_get_u64(hdr, 32)) in let h = gsd_mix62(h, gsd_get_u64(hdr, 40)) in let h = gsd_mix62(h, gsd_get_u64(hdr, 48)) in
   let h = gsd_mix62(h, gsd_get_u64(hdr, 56)) in let h = gsd_mix62(h, gsd_get_u64(hdr, 64)) in let h = gsd_mix62(h, gsd_get_u64(hdr, 72)) in let h = gsd_mix62(h, gsd_get_u64(hdr, 80)) in
-  gsd_mix62(h, gsd_get_u64(hdr, 88));
+  let h = gsd_mix62(h, gsd_get_u64(hdr, 88)) in let h = gsd_mix62(h, gsd_get_u64(hdr, 104)) in
+  gsd_mix62(h, gsd_get_u64(hdr, 112));
 
 effect(mmap, read) fn gsd_read_exact_step(st:int, i:int, ctx:int) -> int =
   let rem = gsd_get_u64(ctx, 16) in let ok = gsd_get_u64(ctx, 32) in
@@ -974,7 +990,7 @@ effect(mmap, fs_ro, read, close) fn gsd_atlas_cache_load(mem:int, a5fp:int) -> i
     let valid = okh == 1 ? (
       let mag = gsd_get_u64(hdr, 0) in let ver = gsd_get_u64(hdr, 8) in let fp = gsd_get_u64(hdr, 16) in let b0 = gsd_get_u64(hdr, 24) in let b1 = gsd_get_u64(hdr, 32) in let b2 = gsd_get_u64(hdr, 40) in
       let b3 = gsd_get_u64(hdr, 48) in let b4 = gsd_get_u64(hdr, 56) in let pay = gsd_get_u64(hdr, 88) in let chk = gsd_get_u64(hdr, 96) in let expect_pay = b0 + b1 + b2 + b3 + b4 + 1048576 + 32768 + 2097152 + 2097152 in
-      (mag == 13883861155009351 && ver == 3 && fp == a5fp &&
+      (mag == 13883861155009351 && ver == 4 && fp == a5fp &&
        b0 >= 0 && b0 <= 65535 &&
        b1 >= 0 && b1 <= 65535 &&
        b2 >= 0 && b2 <= 65535 &&
@@ -991,7 +1007,8 @@ effect(mmap, fs_ro, read, close) fn gsd_atlas_cache_load(mem:int, a5fp:int) -> i
       eof_nr == 0 ? (
         let s0 = gsd_put_u64(mem, 560, b0) in let s1 = gsd_put_u64(mem, 568, b1) in let s2 = gsd_put_u64(mem, 576, b2) in let s3 = gsd_put_u64(mem, 584, b3) in
         let s4 = gsd_put_u64(mem, 600, b4) in let s5 = gsd_put_u64(mem, 552, gsd_get_u64(hdr, 64)) in let s6 = gsd_put_u64(mem, 608, gsd_get_u64(hdr, 72)) in let s7 = gsd_put_u64(mem, 592, gsd_get_u64(hdr, 80)) in
-        1 + ((s0 + s1 + s2 + s3 + s4 + s5 + s6 + s7) & 0)
+        let s8 = gsd_put_u64(mem, 1992, gsd_get_u64(hdr, 104)) in let s9 = gsd_put_u64(mem, 2000, gsd_get_u64(hdr, 112)) in
+        1 + ((s0 + s1 + s2 + s3 + s4 + s5 + s6 + s7 + s8 + s9) & 0)
       ) : 0
     ) in
     let cl = sys_close(fd) in
@@ -1001,10 +1018,11 @@ effect(mmap, fs_ro, read, close) fn gsd_atlas_cache_load(mem:int, a5fp:int) -> i
 effect(mmap, fs_ro, fs_rw, read, write, close) fn gsd_atlas_cache_save(mem:int, a5fp:int) -> int =
   let pb = mem + 35718720 in let pt = mem + 35718784 in let ub = gsd_write_atlas_bin_path(pb) in let ut = gsd_write_atlas_bin_tmp_path(pt) in let b0 = gsd_get_u64(mem, 560) in let b1 = gsd_get_u64(mem, 568) in
   let b2 = gsd_get_u64(mem, 576) in let b3 = gsd_get_u64(mem, 584) in let b4 = gsd_get_u64(mem, 600) in let ht = gsd_get_u64(mem, 552) in let cht = gsd_get_u64(mem, 608) in let dead = gsd_get_u64(mem, 592) in
-  let pay = b0 + b1 + b2 + b3 + b4 + 1048576 + 32768 + 2097152 + 2097152 in let hdr = mem + 35718848 in let h0 = gsd_put_u64(hdr, 0, 13883861155009351) + gsd_put_u64(hdr, 8, 3) + gsd_put_u64(hdr, 16, a5fp) in
+  let pay = b0 + b1 + b2 + b3 + b4 + 1048576 + 32768 + 2097152 + 2097152 in let hdr = mem + 35718848 in let h0 = gsd_put_u64(hdr, 0, 13883861155009351) + gsd_put_u64(hdr, 8, 4) + gsd_put_u64(hdr, 16, a5fp) in
   let h1 = gsd_put_u64(hdr, 24, b0) + gsd_put_u64(hdr, 32, b1) + gsd_put_u64(hdr, 40, b2) in let h2 = gsd_put_u64(hdr, 48, b3) + gsd_put_u64(hdr, 56, b4) + gsd_put_u64(hdr, 64, ht) in
-  let h3 = gsd_put_u64(hdr, 72, cht) + gsd_put_u64(hdr, 80, dead) + gsd_put_u64(hdr, 88, pay) in let chk = gsd_atlas_hdr_chk(hdr + ((h0 + h1 + h2 + h3) & 0)) in
-  let h4 = gsd_put_u64(hdr, 96, chk) + gsd_put_u64(hdr, 104, 0) + gsd_put_u64(hdr, 112, 0) + gsd_put_u64(hdr, 120, 0) in let fd = sys_openat(0 - 100, pt + ((ub + ut + h4) & 0), 577, 420) in
+  let h3 = gsd_put_u64(hdr, 72, cht) + gsd_put_u64(hdr, 80, dead) + gsd_put_u64(hdr, 88, pay) + gsd_put_u64(hdr, 104, gsd_get_u64(mem, 1992)) + gsd_put_u64(hdr, 112, gsd_get_u64(mem, 2000)) + gsd_put_u64(hdr, 120, 0) in
+  let chk = gsd_atlas_hdr_chk(hdr + ((h0 + h1 + h2 + h3) & 0)) in
+  let h4 = gsd_put_u64(hdr, 96, chk) in let fd = sys_openat(0 - 100, pt + ((ub + ut + h4) & 0), 577, 420) in
   fd < 0 ? 0 : (
     let w0 = gsd_write_exact(mem, fd, hdr, 128) in let w1 = w0 == 1 ? gsd_write_exact(mem, fd, mem + 65536, b0) : 0 in let w2 = w1 == 1 ? gsd_write_exact(mem, fd, mem + 131072, b1) : 0 in
     let w3 = w2 == 1 ? gsd_write_exact(mem, fd, mem + 196608, b2) : 0 in let w4 = w3 == 1 ? gsd_write_exact(mem, fd, mem + 262144, b3) : 0 in let w5 = w4 == 1 ? gsd_write_exact(mem, fd, mem + 37748736, b4) : 0 in
@@ -1892,10 +1910,14 @@ effect(mmap, fs_ro, read, close) fn gsd_cmdline_has_selftest(mem:int) -> int =
 effect(mmap) fn gsd_st_zero_step(acc:int, i:int, base:int) -> int = acc + (gsd_put_u64(base, i * 8, 0) & 0);
 
 effect(mmap) fn gsd_st_gsatls1(mem:int) -> int =
-  let hdr = mem + 61440 in let z = iterate(gsd_st_zero_step, 16, 0, hdr) in let u0 = gsd_put_u64(hdr + (z & 0), 0, 13883861155009351) in let u1 = gsd_put_u64(hdr, 8, 3) in
-  let u2 = gsd_put_u64(hdr, 16, 636446989) in let u3 = gsd_put_u64(hdr, 88, 10403664) in let c0 = gsd_atlas_hdr_chk(hdr + ((u0 + u1 + u2 + u3) & 0)) in let c1 = gsd_atlas_hdr_chk(hdr) in
+  let hdr = mem + 61440 in let z = iterate(gsd_st_zero_step, 16, 0, hdr) in let u0 = gsd_put_u64(hdr + (z & 0), 0, 13883861155009351) in let u1 = gsd_put_u64(hdr, 8, 4) in
+  let u2 = gsd_put_u64(hdr, 16, 636446989) in let u3 = gsd_put_u64(hdr, 88, 10403664) in
+  let us = gsd_put_u64(hdr, 104, 1111111) + gsd_put_u64(hdr, 112, 2222222) in
+  let c0 = gsd_atlas_hdr_chk(hdr + ((u0 + u1 + u2 + u3 + us) & 0)) in let c1 = gsd_atlas_hdr_chk(hdr) in
   let u4 = gsd_put_u64(hdr, 16, 636446990) in let c2 = gsd_atlas_hdr_chk(hdr + (u4 & 0)) in
-  (c0 != 0 && c0 == c1 && c2 != c0) ? 1 : 0;
+  let u5 = gsd_put_u64(hdr, 16, 636446989) + gsd_put_u64(hdr, 104, 1111112) in let c3 = gsd_atlas_hdr_chk(hdr + (u5 & 0)) in
+  let u6 = gsd_put_u64(hdr, 104, 1111111) + gsd_put_u64(hdr, 112, 2222223) in let c4 = gsd_atlas_hdr_chk(hdr + (u6 & 0)) in
+  (c0 != 0 && c0 == c1 && c2 != c0 && c3 != c0 && c4 != c0) ? 1 : 0;
 
 effect(mmap) fn gsd_st_shake256(mem:int) -> int =
   let key = mem + 61600 in let ckp = mem + 62000 in let z0 = iterate(gsd_st_zero_step, 4, 0, key) in let u0 = gsd_put_u64(key + (z0 & 0), 0, 11400714819323198485) in
