@@ -15,6 +15,8 @@ import std/http_contract;
 import std/http_service;
 import std/kv_wal;
 import std/schema;
+import std/dns;
+import std/tls_record;
 
 // ---- Edge-proxy bounded limits & protocol constants ----
 fn ep_magic() -> int = 1162102608;          // "EDGP" (0x45444750)
@@ -122,7 +124,29 @@ fn ep_drain_queue_step(depth: int, batch: int) -> int =
   (depth < 0 || batch <= 0 || depth > ep_max_queue_depth()) ? (0 - 1) :
   (depth <= batch ? 0 : (depth - batch));
 
-// ---- Deterministic self-test suite (44 checks; returns 0 on full PASS) ----
+// ---- DNS upstream query & pointer-loop guard (std/dns, RFC 1035) ----
+fn ep_check_dns_upstream(flags: int, qdcount: int, ancount: int, qtype: int, qclass: int, name_len: int, avail: int) -> int =
+  let hr = std_dns_header_valid(flags, qdcount, ancount, 0, 0, avail) in
+  (hr != 0) ? hr :
+  std_dns_question_valid(qtype, qclass, name_len, avail);
+
+fn ep_check_dns_ptr_and_rdata(cur_off: int, target_off: int, jumps: int, pkt_len: int, rtype: int, rclass: int, ttl: int, rdlen: int, avail: int) -> int =
+  (std_dns_ptr_step_valid(cur_off, target_off, jumps, pkt_len) == 0) ? 611 :
+  std_dns_rdata_bounds_ok(rtype, rclass, ttl, rdlen, avail);
+
+// ---- TLS 1.3 record framing, epoch & nonce sequence guard (std/tls_record, RFC 8446) ----
+fn ep_check_tls_ingress(ctype: int, legacy_ver: int, rec_len: int, avail: int, from_epoch: int, to_epoch: int, seq: int) -> int =
+  (std_tls_epoch_transition_ok(from_epoch, to_epoch) == 0) ? 621 :
+  std_tls_frame_check(ctype, legacy_ver, rec_len, avail, to_epoch, seq);
+
+// Map RFC 8446 alert to proxy action status (200=close_ok, 100=warn, 502=fatal_upstream, 400=unknown)
+fn ep_tls_alert_action(level: int, desc: int) -> int =
+  let cls = std_tls_alert_class(level, desc) in
+  (cls == 0) ? 200 :
+  (cls == 1) ? 100 :
+  (cls >= 2 && cls <= 6) ? 502 : 400;
+
+// ---- Deterministic self-test suite (64 checks; returns 0 on full PASS) ----
 fn ep_selftest_part1() -> int =
   let t01 = (ep_dispatch_route(1, 1) == 200) ? 1 : 0 in
   let t02 = (ep_dispatch_route(1, 2) == 200) ? 1 : 0 in
@@ -178,8 +202,32 @@ fn ep_selftest_part2() -> int =
   t23 + t24 + t25 + t26 + t27 + t28 + t29 + t30 + t31 + t32 + t33 +
   t34 + t35 + t36 + t37 + t38 + t39 + t40 + t41 + t42 + t43 + t44;
 
+fn ep_selftest_part3() -> int =
+  let t45 = (ep_check_dns_upstream(33152, 1, 1, 1, 1, 16, 64) == 0) ? 1 : 0 in
+  let t46 = (ep_check_dns_upstream(33152, 1, 1, 28, 1, 16, 11) != 0) ? 1 : 0 in
+  let t47 = (ep_check_dns_upstream(33152, 0, 0, 1, 1, 16, 64) != 0) ? 1 : 0 in
+  let t48 = (ep_check_dns_upstream(33152, 1, 257, 1, 1, 16, 64) != 0) ? 1 : 0 in
+  let t49 = (ep_check_dns_upstream(33152, 1, 1, 99, 1, 16, 64) != 0) ? 1 : 0 in
+  let t50 = (ep_check_dns_upstream(33152, 1, 1, 1, 9, 16, 64) != 0) ? 1 : 0 in
+  let t51 = (ep_check_dns_ptr_and_rdata(40, 12, 1, 128, 1, 1, 300, 4, 14) == 0) ? 1 : 0 in
+  let t52 = (ep_check_dns_ptr_and_rdata(40, 40, 1, 128, 1, 1, 300, 4, 14) == 611) ? 1 : 0 in
+  let t53 = (ep_check_dns_ptr_and_rdata(40, 12, 17, 128, 1, 1, 300, 4, 14) == 611) ? 1 : 0 in
+  let t54 = (ep_check_dns_ptr_and_rdata(40, 12, 1, 128, 28, 1, 300, 4, 14) != 0) ? 1 : 0 in
+  let t55 = (ep_check_tls_ingress(23, 771, 64, 69, 2, 3, 10) == 0) ? 1 : 0 in
+  let t56 = (ep_check_tls_ingress(23, 771, 64, 69, 3, 2, 10) == 621) ? 1 : 0 in
+  let t57 = (ep_check_tls_ingress(23, 771, 16641, 16646, 2, 3, 10) != 0) ? 1 : 0 in
+  let t58 = (ep_check_tls_ingress(23, 770, 64, 69, 2, 3, 10) != 0) ? 1 : 0 in
+  let t59 = (ep_check_tls_ingress(23, 771, 64, 68, 2, 3, 10) != 0) ? 1 : 0 in
+  let t60 = (ep_check_tls_ingress(23, 771, 64, 69, 2, 3, std_tls_rec_max_seq()) != 0) ? 1 : 0 in
+  let t61 = (std_tls_seq_next(41) == 42 && std_tls_seq_next(std_tls_rec_max_seq()) == (0 - 1)) ? 1 : 0 in
+  let t62 = (ep_tls_alert_action(1, 0) == 200) ? 1 : 0 in
+  let t63 = (ep_tls_alert_action(2, 20) == 502 && ep_tls_alert_action(2, 45) == 502 && ep_tls_alert_action(2, 50) == 502) ? 1 : 0 in
+  let t64 = (ep_tls_alert_action(9, 99) == 400 && std_tls_epoch_transition_ok(0, 1) == 1 && std_tls_epoch_transition_ok(1, 2) == 1) ? 1 : 0 in
+  t45 + t46 + t47 + t48 + t49 + t50 + t51 + t52 + t53 + t54 +
+  t55 + t56 + t57 + t58 + t59 + t60 + t61 + t62 + t63 + t64;
+
 fn ep_selftest() -> int =
-  let passed = ep_selftest_part1() + ep_selftest_part2() in
-  (passed == 44) ? 0 : (44 - passed);
+  let passed = ep_selftest_part1() + ep_selftest_part2() + ep_selftest_part3() in
+  (passed == 64) ? 0 : (64 - passed);
 
 fn main(x: int) -> int = ep_selftest();

@@ -1,6 +1,6 @@
 # Pure-GS Edge-Proxy Daemon Core (`apps/pure-gs/edge-proxy/`)
 
-Compact pure-GS zero-libc edge-proxy policy core (`mcp-webagents` / `myvpn` bridge) composing `std/io_contract`, `std/net_contract`, `std/http_contract`, `std/http_service`, `std/kv_wal`, and `std/schema` with bounded buffers, zero dynamic allocations, and fail-closed kernel seccomp-BPF sandboxing.
+Compact pure-GS zero-libc edge-proxy policy core (`mcp-webagents` / `myvpn` bridge) composing `std/io_contract`, `std/net_contract`, `std/http_contract`, `std/http_service`, `std/kv_wal`, `std/schema`, `std/dns`, and `std/tls_record` with bounded buffers, zero dynamic allocations, and fail-closed kernel seccomp-BPF sandboxing.
 
 ## Build (Never Commit Derived `.elf`)
 
@@ -13,8 +13,8 @@ GS_SELFHOST_GEN_DIR="$PWD/bootstrap/stages" \
 ```
 
 Verified deterministic output:
-- Size: `41463` bytes
-- SHA-256: `26741e180e4faae4d31dfdf0cab89602a4c175c5453661a4b8a7a982ce81a4b3`
+- Size: `59175` bytes
+- SHA-256: `533c0027807af45176189d34eaf893355a2b57c845d0ac7f53a6d05ed05e3428`
 - Flags: `DET=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`
 
 ## Invocation Protocol (Stage-1 `--scalar-result` ABI)
@@ -22,17 +22,16 @@ Verified deterministic output:
 The Stage-1 entry stub enables `prctl(PR_SET_NO_NEW_PRIVS, 1)` and `seccomp(SECCOMP_SET_MODE_FILTER, len=57)`, then reads an **8-byte little-endian `i64` scalar** (`x`) from `stdin`:
 
 - Passing fewer than 8 bytes on `stdin` (including empty `/dev/null`) exits with `exit(2)` (short read).
-- Passing 8 bytes runs `ep_selftest()` (44 deterministic checks) and writes an 8-byte little-endian `i64` result to `stdout` (`0000000000000000` = `44/44 PASS`, exit code `0`):
+- Passing 8 bytes runs `ep_selftest()` (64 deterministic checks) and writes an 8-byte little-endian `i64` result to `stdout` (`0000000000000000` = `64/64 PASS`, exit code `0`):
 
 ```sh
 printf '\0\0\0\0\0\0\0\0' | env -i PATH="" .gs-cache/cas/edge_proxy.elf | od -An -tx1
-# -> 00 00 00 00 00 00 00 00   (exit 0, 44/44 PASS)
+# -> 00 00 00 00 00 00 00 00   (exit 0, 64/64 PASS)
 ```
 
 Verified 2-run stdout SHA-256 parity: `af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc`.
-Standalone peak RSS (`/usr/bin/time -v`): `N/A` KB.
 
-## Self-Test Coverage (44/44)
+## Self-Test Coverage (64/64)
 
 - `1..6`: route dispatch & method gating (`/healthz`, `/v1/frame`, `/v1/config/check`, `405`, `404`)
 - `7..11`: frame envelope validation (magic `"EDGP"`, version, length/truncation, flags)
@@ -44,3 +43,7 @@ Standalone peak RSS (`/usr/bin/time -v`): `N/A` KB.
 - `29..34`: `std/http_service` HTTP/1.1 keep-alive lifecycle & typed error status mapping
 - `35..41`: `std/kv_wal` aligned record sizing, `mmap` bounds, checksum, crash-safe replay, checkpoint trigger
 - `42..44`: graceful drain/shutdown transitions & bounded queue drain
+- `45..50`: `std/dns` RFC 1035 upstream header, section count, qtype/qclass validation
+- `51..54`: `std/dns` compression-pointer loop/jump-limit guard (`611`) & A/AAAA RDATA bounds
+- `55..61`: `std/tls_record` RFC 8446 record framing, monotonic epoch guard (`621`), nonce sequence ceiling
+- `62..64`: `std/tls_record` alert-to-action mapping (`close_notify` `200`, fatal `502`, unknown `400`) & epoch transitions
