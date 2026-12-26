@@ -9,8 +9,8 @@ Commands:
   gs-atlas check         # fail-closed verifier (wired in .githooks/pre-commit)
   gs-atlas unused        # zero-ref/dead-file candidates & quarantine stat  gs-atlas --gc-unused   # grace-period auto-GC (--dry-run default, --apply)
 Live Codebase Snapshot:
-  gs_files=649 | std/*.gs=92 | *-parts/=0 | foreign=0
-  symbols=33391 (documented=5256) | debt_tags=0 | callers=56462 | roadmap=17 DONE / 15 OPEN | dangling_refs=0 | unused=34
+  gs_files=651 | std/*.gs=92 | *-parts/=0 | foreign=0
+  symbols=33724 (documented=5304) | debt_tags=0 | callers=48812 | roadmap=17 DONE / 15 OPEN | dangling_refs=0 | unused=31
 
 Invariants:
   PQC-Only (ML-KEM-768/1024, ML-DSA-65/87, SHA3/SHAKE256, ChaCha20-Poly1305/AES-256; NO legacy asym)
