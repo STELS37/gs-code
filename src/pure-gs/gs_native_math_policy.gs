@@ -1,0 +1,128 @@
+// Pure-GS zero-libc policy core for src/native_{affine,layout,motion,vector}.py
+effect(write)
+fn fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
+
+fn rd64(b:int, off:int) -> int =
+  let b0 = buf_byte(b, off) in
+  let b1 = buf_byte(b, off + 1) in
+  let b2 = buf_byte(b, off + 2) in
+  let b3 = buf_byte(b, off + 3) in
+  let b4 = buf_byte(b, off + 4) in
+  let b5 = buf_byte(b, off + 5) in
+  let b6 = buf_byte(b, off + 6) in
+  let b7 = buf_byte(b, off + 7) in
+  b0 | (b1 << 8) | (b2 << 16) | (b3 << 24) | (b4 << 32) | (b5 << 40) | (b6 << 48) | (b7 << 56);
+
+fn wr64(b:int, off:int, v:int) -> int =
+  let s0 = buf_set_byte(b, off, v & 255) in
+  let s1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
+  let s2 = buf_set_byte(b, off + 2, (v >> 16) & 255) in
+  let s3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
+  let s4 = buf_set_byte(b, off + 4, (v >> 32) & 255) in
+  let s5 = buf_set_byte(b, off + 5, (v >> 40) & 255) in
+  let s6 = buf_set_byte(b, off + 6, (v >> 48) & 255) in
+  let s7 = buf_set_byte(b, off + 7, (v >> 56) & 255) in
+  (s0 + s1 + s2 + s3 + s4 + s5 + s6 + s7) != 999999999 ? b : b;
+
+fn step_parse_nn(b:int, i:int) -> int =
+  let done = rd64(b, 8) in
+  done != 0 ? b : (
+    let c = cli_argv_byte(rd64(b, 32), i) in
+    c == 0 ? (let _d = wr64(b, 8, i == 0 ? 2 : 1) in _d != 999999999 ? b : b) : (
+      (c >= 48 && c <= 57) ? (
+        let v = rd64(b, 0) in
+        let d = c - 48 in
+        v > (999999999999 - d) / 10 ? (let _d = wr64(b, 8, 2) in _d != 999999999 ? b : b)
+                                      : (let _u = wr64(b, 0, v * 10 + d) in _u != 999999999 ? b : b)
+      ) : (let _d = wr64(b, 8, 2) in _d != 999999999 ? b : b)
+    )
+  );
+
+fn parse_nn(b:int, arg_idx:int) -> int =
+  let z = wr64(b, 0, 0) + wr64(b, 8, 0) + wr64(b, 32, arg_idx) in
+  let z1 = z != 999999999 ? iterate(step_parse_nn, 24, b) : 0 in
+  (z1 != 999999999 && rd64(b, 8) == 1) ? rd64(b, 0) : (0 - 1);
+
+fn step_cmp_str(b:int, i:int) -> int =
+  let done = rd64(b, 8) in
+  done != 0 ? b : (
+    let c1 = cli_argv_byte(rd64(b, 32), i) in
+    let c2 = buf_byte(b, rd64(b, 40) + i) in
+    c1 != c2 ? (let _u = wr64(b, 16, 1) + wr64(b, 8, 1) in _u != 999999999 ? b : b)
+             : (c1 == 0 ? (let _d = wr64(b, 8, 1) in _d != 999999999 ? b : b) : b)
+  );
+
+fn eq_arg(b:int, arg_idx:int, soff:int) -> int =
+  let z0 = wr64(b, 8, 0) in
+  let z1 = wr64(z0, 16, 0) in
+  let z2 = wr64(z1, 32, arg_idx) in
+  let z3 = wr64(z2, 40, soff) in
+  let z4 = iterate(step_cmp_str, 64, z3) in
+  (z4 != 999999999 && rd64(b, 16) == 0 && rd64(b, 8) == 1) ? 1 : 0;
+
+effect(write)
+fn emit_str(b:int, off:int, len:int, rc:int) -> int =
+  let _w = fx_write(1, b + off, len) in
+  _w >= 0 ? rc : 1;
+
+fn init_strings(b:int) -> int =
+  let _s_st = buf_set_byte(b, 4096, 71) + buf_set_byte(b, 4097, 83) + buf_set_byte(b, 4098, 95) + buf_set_byte(b, 4099, 78) + buf_set_byte(b, 4100, 65) + buf_set_byte(b, 4101, 84) + buf_set_byte(b, 4102, 73) + buf_set_byte(b, 4103, 86) + buf_set_byte(b, 4104, 69) + buf_set_byte(b, 4105, 95) + buf_set_byte(b, 4106, 77) + buf_set_byte(b, 4107, 65) + buf_set_byte(b, 4108, 84) + buf_set_byte(b, 4109, 72) + buf_set_byte(b, 4110, 95) + buf_set_byte(b, 4111, 80) + buf_set_byte(b, 4112, 79) + buf_set_byte(b, 4113, 76) + buf_set_byte(b, 4114, 73) + buf_set_byte(b, 4115, 67) + buf_set_byte(b, 4116, 89) + buf_set_byte(b, 4117, 95) + buf_set_byte(b, 4118, 83) + buf_set_byte(b, 4119, 69) + buf_set_byte(b, 4120, 76) + buf_set_byte(b, 4121, 70) + buf_set_byte(b, 4122, 84) + buf_set_byte(b, 4123, 69) + buf_set_byte(b, 4124, 83) + buf_set_byte(b, 4125, 84) + buf_set_byte(b, 4126, 61) + buf_set_byte(b, 4127, 80) + buf_set_byte(b, 4128, 65) + buf_set_byte(b, 4129, 83) + buf_set_byte(b, 4130, 83) + buf_set_byte(b, 4131, 32) + buf_set_byte(b, 4132, 112) + buf_set_byte(b, 4133, 97) + buf_set_byte(b, 4134, 115) + buf_set_byte(b, 4135, 115) + buf_set_byte(b, 4136, 61) + buf_set_byte(b, 4137, 49) + buf_set_byte(b, 4138, 52) + buf_set_byte(b, 4139, 32) + buf_set_byte(b, 4140, 102) + buf_set_byte(b, 4141, 97) + buf_set_byte(b, 4142, 105) + buf_set_byte(b, 4143, 108) + buf_set_byte(b, 4144, 61) + buf_set_byte(b, 4145, 48) + buf_set_byte(b, 4146, 10) in
+  let _s_ok = buf_set_byte(b, 4160, 71) + buf_set_byte(b, 4161, 83) + buf_set_byte(b, 4162, 95) + buf_set_byte(b, 4163, 78) + buf_set_byte(b, 4164, 65) + buf_set_byte(b, 4165, 84) + buf_set_byte(b, 4166, 73) + buf_set_byte(b, 4167, 86) + buf_set_byte(b, 4168, 69) + buf_set_byte(b, 4169, 95) + buf_set_byte(b, 4170, 77) + buf_set_byte(b, 4171, 65) + buf_set_byte(b, 4172, 84) + buf_set_byte(b, 4173, 72) + buf_set_byte(b, 4174, 95) + buf_set_byte(b, 4175, 80) + buf_set_byte(b, 4176, 79) + buf_set_byte(b, 4177, 76) + buf_set_byte(b, 4178, 73) + buf_set_byte(b, 4179, 67) + buf_set_byte(b, 4180, 89) + buf_set_byte(b, 4181, 61) + buf_set_byte(b, 4182, 80) + buf_set_byte(b, 4183, 65) + buf_set_byte(b, 4184, 83) + buf_set_byte(b, 4185, 83) + buf_set_byte(b, 4186, 10) in
+  let _s_e1 = buf_set_byte(b, 4192, 71) + buf_set_byte(b, 4193, 83) + buf_set_byte(b, 4194, 95) + buf_set_byte(b, 4195, 78) + buf_set_byte(b, 4196, 65) + buf_set_byte(b, 4197, 84) + buf_set_byte(b, 4198, 73) + buf_set_byte(b, 4199, 86) + buf_set_byte(b, 4200, 69) + buf_set_byte(b, 4201, 95) + buf_set_byte(b, 4202, 77) + buf_set_byte(b, 4203, 65) + buf_set_byte(b, 4204, 84) + buf_set_byte(b, 4205, 72) + buf_set_byte(b, 4206, 95) + buf_set_byte(b, 4207, 80) + buf_set_byte(b, 4208, 79) + buf_set_byte(b, 4209, 76) + buf_set_byte(b, 4210, 73) + buf_set_byte(b, 4211, 67) + buf_set_byte(b, 4212, 89) + buf_set_byte(b, 4213, 61) + buf_set_byte(b, 4214, 70) + buf_set_byte(b, 4215, 65) + buf_set_byte(b, 4216, 73) + buf_set_byte(b, 4217, 76) + buf_set_byte(b, 4218, 32) + buf_set_byte(b, 4219, 69) + buf_set_byte(b, 4220, 82) + buf_set_byte(b, 4221, 82) + buf_set_byte(b, 4222, 95) + buf_set_byte(b, 4223, 83) + buf_set_byte(b, 4224, 73) + buf_set_byte(b, 4225, 78) + buf_set_byte(b, 4226, 71) + buf_set_byte(b, 4227, 85) + buf_set_byte(b, 4228, 76) + buf_set_byte(b, 4229, 65) + buf_set_byte(b, 4230, 82) + buf_set_byte(b, 4231, 95) + buf_set_byte(b, 4232, 65) + buf_set_byte(b, 4233, 70) + buf_set_byte(b, 4234, 70) + buf_set_byte(b, 4235, 73) + buf_set_byte(b, 4236, 78) + buf_set_byte(b, 4237, 69) + buf_set_byte(b, 4238, 10) in
+  let _s_e2 = buf_set_byte(b, 4240, 71) + buf_set_byte(b, 4241, 83) + buf_set_byte(b, 4242, 95) + buf_set_byte(b, 4243, 78) + buf_set_byte(b, 4244, 65) + buf_set_byte(b, 4245, 84) + buf_set_byte(b, 4246, 73) + buf_set_byte(b, 4247, 86) + buf_set_byte(b, 4248, 69) + buf_set_byte(b, 4249, 95) + buf_set_byte(b, 4250, 77) + buf_set_byte(b, 4251, 65) + buf_set_byte(b, 4252, 84) + buf_set_byte(b, 4253, 72) + buf_set_byte(b, 4254, 95) + buf_set_byte(b, 4255, 80) + buf_set_byte(b, 4256, 79) + buf_set_byte(b, 4257, 76) + buf_set_byte(b, 4258, 73) + buf_set_byte(b, 4259, 67) + buf_set_byte(b, 4260, 89) + buf_set_byte(b, 4261, 61) + buf_set_byte(b, 4262, 70) + buf_set_byte(b, 4263, 65) + buf_set_byte(b, 4264, 73) + buf_set_byte(b, 4265, 76) + buf_set_byte(b, 4266, 32) + buf_set_byte(b, 4267, 69) + buf_set_byte(b, 4268, 82) + buf_set_byte(b, 4269, 82) + buf_set_byte(b, 4270, 95) + buf_set_byte(b, 4271, 76) + buf_set_byte(b, 4272, 65) + buf_set_byte(b, 4273, 89) + buf_set_byte(b, 4274, 79) + buf_set_byte(b, 4275, 85) + buf_set_byte(b, 4276, 84) + buf_set_byte(b, 4277, 95) + buf_set_byte(b, 4278, 66) + buf_set_byte(b, 4279, 79) + buf_set_byte(b, 4280, 85) + buf_set_byte(b, 4281, 78) + buf_set_byte(b, 4282, 68) + buf_set_byte(b, 4283, 83) + buf_set_byte(b, 4284, 10) in
+  let _s_e3 = buf_set_byte(b, 4288, 71) + buf_set_byte(b, 4289, 83) + buf_set_byte(b, 4290, 95) + buf_set_byte(b, 4291, 78) + buf_set_byte(b, 4292, 65) + buf_set_byte(b, 4293, 84) + buf_set_byte(b, 4294, 73) + buf_set_byte(b, 4295, 86) + buf_set_byte(b, 4296, 69) + buf_set_byte(b, 4297, 95) + buf_set_byte(b, 4298, 77) + buf_set_byte(b, 4299, 65) + buf_set_byte(b, 4300, 84) + buf_set_byte(b, 4301, 72) + buf_set_byte(b, 4302, 95) + buf_set_byte(b, 4303, 80) + buf_set_byte(b, 4304, 79) + buf_set_byte(b, 4305, 76) + buf_set_byte(b, 4306, 73) + buf_set_byte(b, 4307, 67) + buf_set_byte(b, 4308, 89) + buf_set_byte(b, 4309, 61) + buf_set_byte(b, 4310, 70) + buf_set_byte(b, 4311, 65) + buf_set_byte(b, 4312, 73) + buf_set_byte(b, 4313, 76) + buf_set_byte(b, 4314, 32) + buf_set_byte(b, 4315, 69) + buf_set_byte(b, 4316, 82) + buf_set_byte(b, 4317, 82) + buf_set_byte(b, 4318, 95) + buf_set_byte(b, 4319, 77) + buf_set_byte(b, 4320, 79) + buf_set_byte(b, 4321, 84) + buf_set_byte(b, 4322, 73) + buf_set_byte(b, 4323, 79) + buf_set_byte(b, 4324, 78) + buf_set_byte(b, 4325, 95) + buf_set_byte(b, 4326, 70) + buf_set_byte(b, 4327, 80) + buf_set_byte(b, 4328, 83) + buf_set_byte(b, 4329, 10) in
+  let _s_arg = buf_set_byte(b, 4336, 69) + buf_set_byte(b, 4337, 82) + buf_set_byte(b, 4338, 82) + buf_set_byte(b, 4339, 95) + buf_set_byte(b, 4340, 73) + buf_set_byte(b, 4341, 78) + buf_set_byte(b, 4342, 86) + buf_set_byte(b, 4343, 65) + buf_set_byte(b, 4344, 76) + buf_set_byte(b, 4345, 73) + buf_set_byte(b, 4346, 68) + buf_set_byte(b, 4347, 95) + buf_set_byte(b, 4348, 65) + buf_set_byte(b, 4349, 82) + buf_set_byte(b, 4350, 71) + buf_set_byte(b, 4351, 10) in
+  let _s_fst = buf_set_byte(b, 4360, 45) + buf_set_byte(b, 4361, 45) + buf_set_byte(b, 4362, 115) + buf_set_byte(b, 4363, 101) + buf_set_byte(b, 4364, 108) + buf_set_byte(b, 4365, 102) + buf_set_byte(b, 4366, 116) + buf_set_byte(b, 4367, 101) + buf_set_byte(b, 4368, 115) + buf_set_byte(b, 4369, 116) + buf_set_byte(b, 4370, 0) in
+  let _s_fchk = buf_set_byte(b, 4376, 45) + buf_set_byte(b, 4377, 45) + buf_set_byte(b, 4378, 99) + buf_set_byte(b, 4379, 104) + buf_set_byte(b, 4380, 101) + buf_set_byte(b, 4381, 99) + buf_set_byte(b, 4382, 107) + buf_set_byte(b, 4383, 45) + buf_set_byte(b, 4384, 97) + buf_set_byte(b, 4385, 102) + buf_set_byte(b, 4386, 102) + buf_set_byte(b, 4387, 105) + buf_set_byte(b, 4388, 110) + buf_set_byte(b, 4389, 101) + buf_set_byte(b, 4390, 0) in
+  (_s_st + _s_ok + _s_e1 + _s_e2 + _s_e3 + _s_arg + _s_fst + _s_fchk) != 999999999 ? b : b;
+
+fn nm_check(det:int, w:int, h:int, fps:int) -> int =
+  det == 0 ? 1 :
+  ((w <= 0 || h <= 0 || w > 16384 || h > 16384) ? 2 :
+  ((fps < 1 || fps > 240) ? 3 : 0));
+
+fn nm_selftest() -> int =
+  (nm_check(1, 1920, 1080, 60) == 0 ? 1 : 0) +
+  (nm_check(100, 1, 1, 1) == 0 ? 1 : 0) +
+  (nm_check(65536, 16384, 16384, 240) == 0 ? 1 : 0) +
+  (nm_check(0, 1920, 1080, 60) == 1 ? 1 : 0) +
+  (nm_check(0, 0, 0, 0) == 1 ? 1 : 0) +
+  (nm_check(1, 0, 1080, 60) == 2 ? 1 : 0) +
+  (nm_check(1, 1920, 0, 60) == 2 ? 1 : 0) +
+  (nm_check(1, 16385, 1080, 60) == 2 ? 1 : 0) +
+  (nm_check(1, 1920, 16385, 60) == 2 ? 1 : 0) +
+  (nm_check(1, 1920, 1080, 0) == 3 ? 1 : 0) +
+  (nm_check(1, 1920, 1080, 241) == 3 ? 1 : 0) +
+  (nm_check(1, 0, 0, 0) == 2 ? 1 : 0) +
+  (nm_check(7, 800, 600, 30) == 0 ? 1 : 0) +
+  (nm_check(42, 3840, 2160, 120) == 0 ? 1 : 0);
+
+effect(write)
+fn run_nm(b:int) -> int =
+  let a2 = parse_nn(b, 2) in
+  let a3 = parse_nn(b, 3) in
+  let a4 = parse_nn(b, 4) in
+  let a5 = parse_nn(b, 5) in
+  (a2 < 0 || a3 < 0 || a4 < 0 || a5 < 0)
+    ? emit_str(b, 4336, 16, 2)
+    : (let rc = nm_check(a2, a3, a4, a5) in
+      rc == 0 ? emit_str(b, 4160, 27, 0) :
+      (rc == 1 ? emit_str(b, 4192, 47, 1) :
+      (rc == 2 ? emit_str(b, 4240, 45, 1) :
+      emit_str(b, 4288, 42, 1))));
+
+effect(write)
+fn dispatch(b:int, ac:int) -> int =
+  ac < 2 ? emit_str(b, 4336, 16, 2) : (
+    eq_arg(b, 1, 4360) == 1
+      ? (nm_selftest() == 14 ? emit_str(b, 4096, 51, 0) : 1)
+      : (eq_arg(b, 1, 4376) == 1 && ac == 6
+        ? run_nm(b)
+        : emit_str(b, 4336, 16, 2))
+  );
+
+effect(mmap, write)
+fn main(argc_dummy:int) -> int =
+  let b = sys_mmap_rw(16384) in
+  let bi = init_strings(b) in
+  bi != 999999999 ? dispatch(b, cli_argc() + argc_dummy - argc_dummy) : 1;
