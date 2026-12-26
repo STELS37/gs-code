@@ -3890,7 +3890,12 @@
       ],
       "status": "active",
       "exec_required": false,
-      "category": "runtime"
+      "category": "runtime",
+      "direct_argv": [
+        ".gs-cache/cas/test_zlg_build_and_test_pure_gs.elf",
+        "--verify-sources",
+        "scripts/zero-libc-generators/zlg_build_one.tsv"
+      ]
     },
     {
       "id": "gsd-sock-client-selftest",
@@ -4381,7 +4386,11 @@
         "proof_carry_hit_miss_fail",
         "proof_carry_tamper_fail"
       ],
-      "category": "ci"
+      "category": "ci",
+      "direct_argv": [
+        ".gs-cache/cas/test_spec_bisect_proof_carry.elf",
+        "--self-test"
+      ]
     },
     {
       "id": "gsd-e2e-pipeline-gate",
@@ -5794,7 +5803,10 @@
         "s1_diagnostics_fail",
         "s1_neg2_regression"
       ],
-      "category": "test"
+      "category": "test",
+      "direct_argv": [
+        ".gs-cache/cas/test_s1_diagnostics.elf"
+      ]
     },
     {
       "id": "test-s2s3-diagnostics",
@@ -5835,7 +5847,10 @@
         "s2s3_diagnostics_fail",
         "dep_file_line_regression"
       ],
-      "category": "test"
+      "category": "test",
+      "direct_argv": [
+        ".gs-cache/cas/test_s2s3_diagnostics.elf"
+      ]
     },
     {
       "id": "test-compute-pool-cpk1-wire-pure-gs",
@@ -5969,7 +5984,11 @@
         "mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\" && D=\"${GS_CAS_DIR:-.gs-cache/cas}/.gs_a64r80.$$\"; mkdir -p \"$D\"; trap 'rm -rf \"$D\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs \"$D/pipe1.elf\" >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs \"$D/pipe2.elf\" >/dev/null && cmp -s \"$D/pipe1.elf\" \"$D/pipe2.elf\" && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile integration/multiarch-seccomp-gate/aarch64_kernel_61_runner.gs \"$D/r1.elf\" >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile integration/multiarch-seccomp-gate/aarch64_kernel_61_runner.gs \"$D/r2.elf\" >/dev/null && chmod +x \"$D/pipe1.elf\" \"$D/r1.elf\" \"$D/r2.elf\" && cmp -s \"$D/r1.elf\" \"$D/r2.elf\" && test \"$(env -i PATH=\"\" \"$D/r1.elf\")\" = \"A64_61_RUNNER_OK\" && env -i PATH=\"\" \"$D/pipe1.elf\" 6 0 1 0 > \"$D/bundle.gsbf\" && (env -i PATH=\"\" \"$D/r1.elf\" 3 </dev/null >/dev/null 2>&1; test $? -eq 52) && (head -c 40 \"$D/bundle.gsbf\" | env -i PATH=\"\" \"$D/r1.elf\" 3 >/dev/null 2>&1; test $? -eq 52) && (printf 'XXXX' | cat - \"$D/bundle.gsbf\" | head -c \"$(wc -c < \"$D/bundle.gsbf\")\" | env -i PATH=\"\" \"$D/r1.elf\" 3 >/dev/null 2>&1; test $? -eq 52) && ((cat \"$D/bundle.gsbf\"; printf '\\0') | env -i PATH=\"\" \"$D/r1.elf\" 3 >/dev/null 2>&1; test $? -eq 52) && IMG=\"${GS_ARM64_IMAGE:-/var/tmp/gs-arm64-smoke/Image}\"; if command -v qemu-system-aarch64 >/dev/null 2>&1 && [ -r \"$IMG\" ]; then env -i PATH=\"\" \"$D/r1.elf\" 3 < \"$D/bundle.gsbf\" > \"$D/initramfs.cpio\" && timeout 20 qemu-system-aarch64 -M virt -cpu cortex-a57 -m 128M -nographic -nic none -no-reboot -kernel \"$IMG\" -initrd \"$D/initramfs.cpio\" -append 'console=ttyAMA0 panic=-1' | \"$D/r1.elf\" 1 | grep -qx 'A64_61_RUNNER_OK'; else echo 'A64_LIVE_SMOKE=skipped'; fi"
       ],
       "status": "active",
-      "tool": "gs-seed"
+      "tool": "gs-seed",
+      "direct_argv": [
+        ".gs-cache/cas/aarch64_kernel_61_runner_gate.elf",
+        "1"
+      ]
     },
     {
       "id": "build-on-target",
@@ -6085,7 +6104,10 @@
       "tool": "gs-seed",
       "legacy_obligations": [],
       "category": "symstore",
-      "empty_env": true
+      "empty_env": true,
+      "direct_argv": [
+        ".gs-cache/cas/gs_symstore_repl_gate.elf"
+      ]
     },
     {
       "id": "gs-autofix-smoke-gate",
@@ -7954,6 +7976,9 @@
         "sh",
         "-c",
         "GCAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$GCAS\")\"; if [ ! -x \"$GCAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$GCAS\" ]; then GS=\"$GCAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$GS\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$GS\" \"$GCAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$GS\"; test \"$RC\" -eq 0 && chmod +x \"$GCAS\"; fi; CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_multiarch_gse4_emit.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_multiarch_gse4_emit.gs -nt \"$CAS\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-canon/gs_multiarch_gse4_emit.gs \"$CAS\" --cli >/dev/null && chmod +x \"$CAS\"; fi; trap 'rm -f /tmp/gs_emit_gse4_*' EXIT; \"$CAS\" | grep -q \"GSE4_EMIT=PASS\"; chmod +x /tmp/gs_emit_gse4_x64_m*.elf /tmp/gs_emit_gse4_a64_m*.elf; hx=$(/tmp/gs_emit_gse4_x64_m0.elf | od -tx1 -An | tr -d \" \\n\"); ha=$(qemu-aarch64 /tmp/gs_emit_gse4_a64_m0.elf | od -tx1 -An | tr -d \" \\n\"); test \"$hx\" = \"064f3239\" && test \"$ha\" = \"064f3239\"; for m in 1 2 3; do exp=$((10 + m)); rx=0; /tmp/gs_emit_gse4_x64_m$m.elf >/dev/null || rx=$?; ra=0; qemu-aarch64 /tmp/gs_emit_gse4_a64_m$m.elf >/dev/null || ra=$?; test \"$rx\" -eq \"$exp\" && test \"$ra\" -eq \"$exp\"; done; env -i PATH=\"\" \"$GCAS\" --wasm /tmp/gs_emit_gse4_w32.wasm 3"
+      ],
+      "direct_argv": [
+        ".gs-cache/cas/multiarch_gse4_parity.elf"
       ]
     },
     {
@@ -8042,6 +8067,9 @@
         "sh",
         "-c",
         "GCAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$GCAS\")\"; if [ ! -x \"$GCAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$GCAS\" ]; then GS=\"$GCAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$GS\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$GS\" \"$GCAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$GS\"; test \"$RC\" -eq 0 && chmod +x \"$GCAS\"; fi; CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_multiarch_gse4_chain_emit.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_multiarch_gse4_chain_emit.gs -nt \"$CAS\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-canon/gs_multiarch_gse4_chain_emit.gs \"$CAS\" --cli >/dev/null && chmod +x \"$CAS\"; fi; trap 'rm -f /tmp/gs_chain_*' EXIT; \"$CAS\" | grep -q \"GSE4_CHAIN=PASS\"; chmod +x /tmp/gs_chain_x64_m*.elf /tmp/gs_chain_a64_m*.elf; hx=$(/tmp/gs_chain_x64_m0.elf | od -tx1 -An | tr -d \" \\n\"); ha=$(qemu-aarch64 /tmp/gs_chain_a64_m0.elf | od -tx1 -An | tr -d \" \\n\"); test \"$hx\" = \"6d225bbc\" && test \"$ha\" = \"6d225bbc\"; for m in 1 2 3 4 5; do exp=$((20 + m)); rx=0; /tmp/gs_chain_x64_m$m.elf >/dev/null || rx=$?; ra=0; qemu-aarch64 /tmp/gs_chain_a64_m$m.elf >/dev/null || ra=$?; test \"$rx\" -eq \"$exp\" && test \"$ra\" -eq \"$exp\"; done; env -i PATH=\"\" \"$GCAS\" --wasm /tmp/gs_chain_w32.wasm 4"
+      ],
+      "direct_argv": [
+        ".gs-cache/cas/multiarch_gse4_chain_parity.elf"
       ]
     },
     {
@@ -8068,6 +8096,9 @@
         "sh",
         "-c",
         "GCAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$GCAS\")\"; if [ ! -x \"$GCAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$GCAS\" ]; then GS=\"$GCAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$GS\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$GS\" \"$GCAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$GS\"; test \"$RC\" -eq 0 && chmod +x \"$GCAS\"; fi; CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_multiarch_crc32c_emit.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_multiarch_crc32c_emit.gs -nt \"$CAS\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-canon/gs_multiarch_crc32c_emit.gs \"$CAS\" --cli >/dev/null && chmod +x \"$CAS\"; fi; trap 'rm -f /tmp/gs_crc_*' EXIT; \"$CAS\" | grep -q \"GSE4_CRC32C=PASS\"; chmod +x /tmp/gs_crc_x64_m*.elf /tmp/gs_crc_a64_m*.elf; hx=$(/tmp/gs_crc_x64_m0.elf | od -tx1 -An | tr -d \" \\n\"); ha=$(qemu-aarch64 /tmp/gs_crc_a64_m0.elf | od -tx1 -An | tr -d \" \\n\"); test \"$hx\" = \"0ab0f5f4\" && test \"$ha\" = \"0ab0f5f4\"; for m in 1 2 3 4 5; do exp=$((30 + m)); rx=0; /tmp/gs_crc_x64_m$m.elf >/dev/null || rx=$?; ra=0; qemu-aarch64 /tmp/gs_crc_a64_m$m.elf >/dev/null || ra=$?; test \"$rx\" -eq \"$exp\" && test \"$ra\" -eq \"$exp\"; done; env -i PATH=\"\" \"$GCAS\" --wasm /tmp/gs_crc_w32.wasm 5"
+      ],
+      "direct_argv": [
+        ".gs-cache/cas/multiarch_crc32c_parity.elf"
       ]
     },
     {
@@ -8128,6 +8159,9 @@
         "sh",
         "-c",
         "GCAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$GCAS\")\"; if [ ! -x \"$GCAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$GCAS\" ]; then GS=\"$GCAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$GS\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$GS\" \"$GCAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$GS\"; test \"$RC\" -eq 0 && chmod +x \"$GCAS\"; fi; CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_multiarch_siphash24_emit.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_multiarch_siphash24_emit.gs -nt \"$CAS\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-canon/gs_multiarch_siphash24_emit.gs \"$CAS\" --cli >/dev/null && chmod +x \"$CAS\"; fi; trap 'rm -f /tmp/gs_sip_*' EXIT; \"$CAS\" | grep -q \"GSE4_SIPHASH24=PASS\"; chmod +x /tmp/gs_sip_x64_m*.elf /tmp/gs_sip_a64_m*.elf; hx=$(/tmp/gs_sip_x64_m0.elf | od -tx1 -An | tr -d \" \\n\"); ha=$(qemu-aarch64 /tmp/gs_sip_a64_m0.elf | od -tx1 -An | tr -d \" \\n\"); test \"$hx\" = \"e545be4961ca29a1\" && test \"$ha\" = \"e545be4961ca29a1\"; for m in 1 2 3 4 5; do exp=$((40 + m)); rx=0; /tmp/gs_sip_x64_m$m.elf >/dev/null || rx=$?; ra=0; qemu-aarch64 /tmp/gs_sip_a64_m$m.elf >/dev/null || ra=$?; test \"$rx\" -eq \"$exp\" && test \"$ra\" -eq \"$exp\"; done; env -i PATH=\"\" \"$GCAS\" --wasm /tmp/gs_sip_w32.wasm 6"
+      ],
+      "direct_argv": [
+        ".gs-cache/cas/multiarch_siphash24_parity.elf"
       ]
     },
     {
@@ -8176,7 +8210,7 @@
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "exit 0: bit-exact 3-way ChaCha20 (RFC 8439 §2.3.2 key=00..1f ctr=1 nonce=000000090000004a00000000) GSE4 packet parity (x86_64 native == qemu-aarch64 == wasm32 Node v22: rc 0/41/42/43/44/45, wasm32 linear-memory OOB trap)"
+        "description": "exit 0: bit-exact 3-way ChaCha20 (RFC 8439 \u00a72.3.2 key=00..1f ctr=1 nonce=000000090000004a00000000) GSE4 packet parity (x86_64 native == qemu-aarch64 == wasm32 Node v22: rc 0/41/42/43/44/45, wasm32 linear-memory OOB trap)"
       },
       "real_failures": [
         "multiarch_chacha20_bitflip_trunc_overflow_or_parity_regression"
@@ -8190,6 +8224,9 @@
         "sh",
         "-c",
         "GCAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"$(dirname \"$GCAS\")\"; if [ ! -x \"$GCAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$GCAS\" ]; then GS=\"$GCAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$GS\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$GS\" \"$GCAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$GS\"; test \"$RC\" -eq 0 && chmod +x \"$GCAS\"; fi; CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_multiarch_chacha20_emit.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_multiarch_chacha20_emit.gs -nt \"$CAS\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-canon/gs_multiarch_chacha20_emit.gs \"$CAS\" --cli >/dev/null && chmod +x \"$CAS\"; fi; trap 'rm -f /tmp/gs_chacha_*' EXIT; \"$CAS\" | grep -q \"GSE4_CHACHA20=PASS\"; chmod +x /tmp/gs_chacha_x64_m*.elf /tmp/gs_chacha_a64_m*.elf; hx=$(/tmp/gs_chacha_x64_m0.elf | od -tx1 -An | tr -d \" \\n\"); ha=$(qemu-aarch64 /tmp/gs_chacha_a64_m0.elf | od -tx1 -An | tr -d \" \\n\"); test \"$hx\" = \"10f1e7e4d13b5915500fdd1fa32071c4c7d1f4c733c068030422aa9ac3d46c4ed2826446079faa0914c2d705d98b02a2b5129cd1de164eb9cbd083e8a2503c4e\" && test \"$ha\" = \"10f1e7e4d13b5915500fdd1fa32071c4c7d1f4c733c068030422aa9ac3d46c4ed2826446079faa0914c2d705d98b02a2b5129cd1de164eb9cbd083e8a2503c4e\"; for m in 1 2 3 4 5; do exp=$((40 + m)); rx=0; /tmp/gs_chacha_x64_m$m.elf >/dev/null || rx=$?; ra=0; qemu-aarch64 /tmp/gs_chacha_a64_m$m.elf >/dev/null || ra=$?; test \"$rx\" -eq \"$exp\" && test \"$ra\" -eq \"$exp\"; done; env -i PATH=\"\" \"$GCAS\" --wasm /tmp/gs_chacha_w32.wasm 7"
+      ],
+      "direct_argv": [
+        ".gs-cache/cas/multiarch_chacha20_parity.elf"
       ]
     },
     {
@@ -8202,7 +8239,7 @@
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "exit 0: bit-exact 3-way ChaCha20-Poly1305 AEAD (RFC 8439 §2.8.2 tag=1ae10b594f09e26a7e902ecbd0600691) GSE4 packet parity (x86_64 native == qemu-aarch64 == wasm32 Node v22: rc 0/41/42/43/44/45, wasm32 linear-memory OOB trap)"
+        "description": "exit 0: bit-exact 3-way ChaCha20-Poly1305 AEAD (RFC 8439 \u00a72.8.2 tag=1ae10b594f09e26a7e902ecbd0600691) GSE4 packet parity (x86_64 native == qemu-aarch64 == wasm32 Node v22: rc 0/41/42/43/44/45, wasm32 linear-memory OOB trap)"
       },
       "real_failures": [
         "multiarch_chacha20_poly1305_bitflip_trunc_overflow_or_parity_regression"
@@ -8216,6 +8253,9 @@
         "sh",
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_multiarch_chacha20_poly1305_emit.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_multiarch_chacha20_poly1305_emit.gs -nt \"$CAS\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-canon/gs_multiarch_chacha20_poly1305_emit.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; trap 'rm -f /tmp/gs_aead_*' EXIT; \"$CAS\" | grep -q \"GSE4_CHACHA20_POLY1305=PASS\"; chmod +x /tmp/gs_aead_x64_m*.elf /tmp/gs_aead_a64_m*.elf; hx=$(/tmp/gs_aead_x64_m0.elf | od -tx1 -An | tr -d \" \\n\"); ha=$(qemu-aarch64 /tmp/gs_aead_a64_m0.elf | od -tx1 -An | tr -d \" \\n\"); test \"$hx\" = \"1ae10b594f09e26a7e902ecbd0600691\" && test \"$ha\" = \"1ae10b594f09e26a7e902ecbd0600691\"; for m in 1 2 3 4 5; do exp=$((40 + m)); rx=0; /tmp/gs_aead_x64_m$m.elf >/dev/null || rx=$?; ra=0; qemu-aarch64 /tmp/gs_aead_a64_m$m.elf >/dev/null || ra=$?; test \"$rx\" -eq \"$exp\" && test \"$ra\" -eq \"$exp\"; done; node -e 'const fs=require(\"fs\"),b=fs.readFileSync(\"/tmp/gs_aead_w32.wasm\");if(!WebAssembly.validate(b))process.exit(2);const {memory,chacha20_poly1305_verify}=new WebAssembly.Instance(new WebAssembly.Module(b),{}).exports;const u=new Uint8Array(memory.buffer);const x64=fs.readFileSync(\"/tmp/gs_aead_x64_m0.elf\");const key=x64.subarray(1912-32,1912),frame=x64.subarray(1912,1912+160);const expHex=\"1ae10b594f09e26a7e902ecbd0600691\";const exp=[0,41,42,43,44,45];let h0=\"\";for(let m=0;m<6;m++){u.fill(0,0,1024);u.set(key,256);u.set(frame,0);let fl=160;if(m===1)u[30]^=1;else if(m===2)fl=140;else if(m===3)u[5]=250;else if(m===4)u[0]=0x58;else if(m===5)u[4]=1;const r=chacha20_poly1305_verify(0,fl,256,0,512);if(r!==exp[m])process.exit(10+m);if(m===0)h0=Buffer.from(u.slice(512,528)).toString(\"hex\");}let t=false;try{chacha20_poly1305_verify(65536,160,256,0,512)}catch(e){t=e instanceof WebAssembly.RuntimeError;}if(h0!==expHex||!t)process.exit(1);'"
+      ],
+      "direct_argv": [
+        ".gs-cache/cas/multiarch_chacha20_poly1305_parity.elf"
       ]
     },
     {
@@ -8242,6 +8282,9 @@
         "sh",
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_multiarch_hkdf_sha256_emit.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_multiarch_hkdf_sha256_emit.gs -nt \"$CAS\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-canon/gs_multiarch_hkdf_sha256_emit.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; trap 'rm -f /tmp/gs_hkdf_*' EXIT; \"$CAS\" | grep -q \"GSE4_HKDF_SHA256=PASS\"; chmod +x /tmp/gs_hkdf_x64_m*.elf /tmp/gs_hkdf_a64_m*.elf; hx=$(/tmp/gs_hkdf_x64_m0.elf | od -tx1 -An | tr -d \" \\n\"); ha=$(qemu-aarch64 /tmp/gs_hkdf_a64_m0.elf | od -tx1 -An | tr -d \" \\n\"); test \"$hx\" = \"3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865\" && test \"$ha\" = \"3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865\"; for m in 1 2 3 4 5; do exp=$((40 + m)); rx=0; /tmp/gs_hkdf_x64_m$m.elf >/dev/null || rx=$?; ra=0; qemu-aarch64 /tmp/gs_hkdf_a64_m$m.elf >/dev/null || ra=$?; test \"$rx\" -eq \"$exp\" && test \"$ra\" -eq \"$exp\"; done; node -e 'const fs=require(\"fs\"),b=fs.readFileSync(\"/tmp/gs_hkdf_w32.wasm\");if(!WebAssembly.validate(b))process.exit(2);const {memory,hkdf_frame_verify}=new WebAssembly.Instance(new WebAssembly.Module(b),{}).exports;const u=new Uint8Array(memory.buffer);const x64=fs.readFileSync(\"/tmp/gs_hkdf_x64_m0.elf\");const frame=x64.subarray(1564,1564+93);const expHex=\"3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865\";const exp=[0,41,42,43,44,45];let h0=\"\";for(let m=0;m<6;m++){u.fill(0,0,1024);u.set(frame,0);let fl=93;if(m===1)u[6]^=1;else if(m===2)fl=70;else if(m===3)u[5]=250;else if(m===4)u[0]=0x58;else if(m===5)u[4]=1;const r=hkdf_frame_verify(0,fl,0,512);if(r!==exp[m])process.exit(10+m);if(m===0)h0=Buffer.from(u.slice(512,554)).toString(\"hex\");}let t=false;try{hkdf_frame_verify(65536,93,0,512)}catch(e){t=e instanceof WebAssembly.RuntimeError;}if(h0!==expHex||!t)process.exit(1);'"
+      ],
+      "direct_argv": [
+        ".gs-cache/cas/multiarch_hkdf_sha256_parity.elf"
       ]
     },
     {
@@ -8268,6 +8311,9 @@
         "sh",
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_multiarch_mlkem768_emit.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_multiarch_mlkem768_emit.gs -nt \"$CAS\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-canon/gs_multiarch_mlkem768_emit.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; trap 'rm -f /tmp/gs_mlkem768_*' EXIT; \"$CAS\" | grep -q \"GSE4_MLKEM768=PASS\"; chmod +x /tmp/gs_mlkem768_x64_m*.elf /tmp/gs_mlkem768_a64_m*.elf; hx0=$(/tmp/gs_mlkem768_x64_m0.elf | od -tx1 -An | tr -d \" \\n\"); ha0=$(qemu-aarch64 /tmp/gs_mlkem768_a64_m0.elf | od -tx1 -An | tr -d \" \\n\"); test \"$hx0\" = \"7625a22ec9fc7fd194138cb38723013eb5d3bdf7407c2d469c53e9ff7fb59af2\" && test \"$ha0\" = \"7625a22ec9fc7fd194138cb38723013eb5d3bdf7407c2d469c53e9ff7fb59af2\"; rx1=0; hx1=$(/tmp/gs_mlkem768_x64_m1.elf | od -tx1 -An | tr -d \" \\n\") || rx1=$?; ra1=0; ha1=$(qemu-aarch64 /tmp/gs_mlkem768_a64_m1.elf | od -tx1 -An | tr -d \" \\n\") || ra1=$?; test \"$rx1\" -eq 41 && test \"$ra1\" -eq 41 && test \"$hx1\" = \"6a4858a158e50b56169c39da433f6a8d7db21660292dcaff002a0eb89573ea08\" && test \"$ha1\" = \"6a4858a158e50b56169c39da433f6a8d7db21660292dcaff002a0eb89573ea08\"; for m in 2 3 4 5; do exp=$((40 + m)); rx=0; /tmp/gs_mlkem768_x64_m$m.elf >/dev/null || rx=$?; ra=0; qemu-aarch64 /tmp/gs_mlkem768_a64_m$m.elf >/dev/null || ra=$?; test \"$rx\" -eq \"$exp\" && test \"$ra\" -eq \"$exp\"; done; node -e 'const fs=require(\"fs\"),b=fs.readFileSync(\"/tmp/gs_mlkem768_w32.wasm\");if(!WebAssembly.validate(b))process.exit(2);const {memory,mlkem768_frame_verify}=new WebAssembly.Instance(new WebAssembly.Module(b),{}).exports;const u=new Uint8Array(memory.buffer);const frame=Buffer.from(\"475345340020112233445566778899aabbccddeeff102132435465768798a9bacbdcedfe0f20556c839ab1c8dff60d243b52698097aec5dcf30a21384f667d94abc2d9f0071e99b8d7f61534537291b0cfee0d2c4b6a89a8c7e60524436281a0bfdefd1c3b5a\",\"hex\");const expSS=\"7625a22ec9fc7fd194138cb38723013eb5d3bdf7407c2d469c53e9ff7fb59af2\",expRej=\"6a4858a158e50b56169c39da433f6a8d7db21660292dcaff002a0eb89573ea08\";const exp=[0,41,42,43,44,45];for(let m=0;m<6;m++){u.fill(0,0,1024);u.set(frame,0);let fl=102,tm=0;if(m===1)tm=1;else if(m===2)fl=70;else if(m===3)u[5]=250;else if(m===4)u[0]=0x58;else if(m===5)u[4]=1;const r=mlkem768_frame_verify(0,fl,0,tm,256);if(r!==exp[m])process.exit(10+m);const h=Buffer.from(u.slice(256,288)).toString(\"hex\");if(m===0&&h!==expSS)process.exit(20);if(m===1&&h!==expRej)process.exit(21);}let t=false;try{mlkem768_frame_verify(131071,102,0,0,256)}catch(e){t=e instanceof WebAssembly.RuntimeError;}if(!t)process.exit(22);' && echo MULTIARCH_MLKEM768_PARITY=PASS"
+      ],
+      "direct_argv": [
+        ".gs-cache/cas/multiarch_mlkem768_parity.elf"
       ]
     },
     {
@@ -8294,6 +8340,9 @@
         "sh",
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_multiarch_mldsa65_emit.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_multiarch_mldsa65_emit.gs -nt \"$CAS\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-canon/gs_multiarch_mldsa65_emit.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; trap 'rm -f /tmp/gs_mldsa65_*' EXIT; \"$CAS\" | grep -q \"GSE4_MLDSA65=PASS\"; chmod +x /tmp/gs_mldsa65_x64_m*.elf /tmp/gs_mldsa65_a64_m*.elf; hx0=$(/tmp/gs_mldsa65_x64_m0.elf | od -tx1 -An | tr -d \" \\n\"); ha0=$(qemu-aarch64 /tmp/gs_mldsa65_a64_m0.elf | od -tx1 -An | tr -d \" \\n\"); test \"$hx0\" = \"a3553f46e2e3576913bb741e6499cc40378d2da33a4956fb2b5407db7afd7237e51e3d63929f8046d96cd0d1f34818d6\" && test \"$ha0\" = \"a3553f46e2e3576913bb741e6499cc40378d2da33a4956fb2b5407db7afd7237e51e3d63929f8046d96cd0d1f34818d6\"; for m in 1 2 3 4 5; do exp=$((40 + m)); rx=0; /tmp/gs_mldsa65_x64_m$m.elf >/dev/null || rx=$?; ra=0; qemu-aarch64 /tmp/gs_mldsa65_a64_m$m.elf >/dev/null || ra=$?; test \"$rx\" -eq \"$exp\" && test \"$ra\" -eq \"$exp\"; done; node -e 'const fs=require(\"fs\"),b=fs.readFileSync(\"/tmp/gs_mldsa65_w32.wasm\");if(!WebAssembly.validate(b))process.exit(2);const {memory,mldsa65_frame_verify}=new WebAssembly.Instance(new WebAssembly.Module(b),{}).exports;const u=new Uint8Array(memory.buffer);const frame=Buffer.from(\"4753453400202134475a6d8093a6b9ccdff205182b3e5164778a9db0c3d6e9fc0f2235485b6e425f7c99b6d3f00d2a4764819ebbd8f5122f4c6986a3c0ddfa1734516e8ba8c5\",\"hex\");const expCt=\"a3553f46e2e3576913bb741e6499cc40378d2da33a4956fb2b5407db7afd7237e51e3d63929f8046d96cd0d1f34818d6\";const exp=[0,41,42,43,44,45];for(let m=0;m<6;m++){u.fill(0,0,2048);u.set(frame,0);let fl=70,tm=0;if(m===1)tm=1;else if(m===2)fl=40;else if(m===3)u[5]=250;else if(m===4)u[0]=0x58;else if(m===5)u[4]=1;const r=mldsa65_frame_verify(0,fl,0,tm,1024);if(r!==exp[m])process.exit(10+m);if(m===0&&Buffer.from(u.slice(1024,1072)).toString(\"hex\")!==expCt)process.exit(20);}let t=false;try{mldsa65_frame_verify(0x40000,70,0,0,1024)}catch(e){t=e instanceof WebAssembly.RuntimeError;}if(!t)process.exit(22);' && echo MULTIARCH_MLDSA65_PARITY=PASS"
+      ],
+      "direct_argv": [
+        ".gs-cache/cas/multiarch_mldsa65_parity.elf"
       ]
     },
     {
@@ -8351,7 +8400,10 @@
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_multiarch_pq_handshake_emit.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_multiarch_pq_handshake_emit.gs -nt \"$CAS\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-canon/gs_multiarch_pq_handshake_emit.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; trap 'rm -f /tmp/gs_pqhs_*' EXIT; \"$CAS\" | grep -q \"GS_PQHS_MULTIARCH_EMIT_OK\"; chmod +x /tmp/gs_pqhs_x64_m*.elf /tmp/gs_pqhs_a64_m*.elf; exp0=\"4f2101a0a8d3fc2b3ba41b4200099b47fe7d775eeda8643e0d661fe662ed81f23e18e1f1425f7666d415cbfdd725a8b7\"; exp1=\"3e5bf347328f0b1ebb8546ccf6abe7a609f988fd0306c08ed8f9e7ca2876358a8924877e546bfbfe87c173ca1c05ac79\"; exp9=\"ccff944cf67dea6b4817831ed95415dc26b3aee3acbc13ccdd225ae8b2071ac7e1e71cc92b1fead338100152864b3c86\"; hx0=$(/tmp/gs_pqhs_x64_m0.elf | od -tx1 -An | tr -d \" \\n\"); ha0=$(qemu-aarch64 /tmp/gs_pqhs_a64_m0.elf | od -tx1 -An | tr -d \" \\n\"); test \"$hx0\" = \"$exp0\" && test \"$ha0\" = \"$exp0\"; rx1=0; hx1=$(/tmp/gs_pqhs_x64_m1.elf | od -tx1 -An | tr -d \" \\n\") || rx1=$?; ra1=0; ha1=$(qemu-aarch64 /tmp/gs_pqhs_a64_m1.elf | od -tx1 -An | tr -d \" \\n\") || ra1=$?; test \"$rx1\" -eq 41 && test \"$ra1\" -eq 41 && test \"$hx1\" = \"$exp1\" && test \"$ha1\" = \"$exp1\"; hx9=$(/tmp/gs_pqhs_x64_m9.elf | od -tx1 -An | tr -d \" \\n\"); ha9=$(qemu-aarch64 /tmp/gs_pqhs_a64_m9.elf | od -tx1 -An | tr -d \" \\n\"); test \"$hx9\" = \"$exp9\" && test \"$ha9\" = \"$exp9\"; for m in 2 3 4 5 6 7 8; do exp=$((40 + m)); rx=0; /tmp/gs_pqhs_x64_m$m.elf >/dev/null || rx=$?; ra=0; qemu-aarch64 /tmp/gs_pqhs_a64_m$m.elf >/dev/null || ra=$?; test \"$rx\" -eq \"$exp\" && test \"$ra\" -eq \"$exp\"; done; node -e 'const fs=require(\"fs\"),b=fs.readFileSync(\"/tmp/gs_pqhs_w32.wasm\");if(!WebAssembly.validate(b))process.exit(2);const {memory,pqhs_frame_verify}=new WebAssembly.Instance(new WebAssembly.Module(b),{}).exports;const u=new Uint8Array(memory.buffer);const frame=Buffer.from(\"4753453400607625a22ec9fc7fd194138cb38723013eb5d3bdf7407c2d469c53e9ff7fb59af2a3553f46e2e3576913bb741e6499cc40378d2da33a4956fb2b5407db7afd7237425f7c99b6d3f00d2a4764819ebbd8f5122f4c6986a3c0ddfa1734516e8ba8c5\",\"hex\");const expOut={0:\"4f2101a0a8d3fc2b3ba41b4200099b47fe7d775eeda8643e0d661fe662ed81f23e18e1f1425f7666d415cbfdd725a8b7\",1:\"3e5bf347328f0b1ebb8546ccf6abe7a609f988fd0306c08ed8f9e7ca2876358a8924877e546bfbfe87c173ca1c05ac79\",9:\"ccff944cf67dea6b4817831ed95415dc26b3aee3acbc13ccdd225ae8b2071ac7e1e71cc92b1fead338100152864b3c86\"};const expRc=[0,41,42,43,44,45,46,47,48,0];for(let m=0;m<10;m++){u.fill(0,0,2048);u.set(frame,0);const fl=m===3?40:102;if(m===4)u[0]=0x58;const r=pqhs_frame_verify(0,fl,m,1024);if(r!==expRc[m])process.exit(10+m);if(expOut[m]&&Buffer.from(u.slice(1024,1072)).toString(\"hex\")!==expOut[m])process.exit(20+m);}let t=false;try{pqhs_frame_verify(0x10000,102,0,1024)}catch(e){t=e instanceof WebAssembly.RuntimeError;}if(!t)process.exit(30);' && echo MULTIARCH_PQHS_REKEY_ANTIREPLAY_PARITY=PASS"
       ],
-      "cmd": "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_multiarch_pq_handshake_emit.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_multiarch_pq_handshake_emit.gs -nt \"$CAS\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-canon/gs_multiarch_pq_handshake_emit.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; trap 'rm -f /tmp/gs_pqhs_*' EXIT; \"$CAS\" | grep -q \"GS_PQHS_MULTIARCH_EMIT_OK\"; chmod +x /tmp/gs_pqhs_x64_m*.elf /tmp/gs_pqhs_a64_m*.elf; exp0=\"4f2101a0a8d3fc2b3ba41b4200099b47fe7d775eeda8643e0d661fe662ed81f23e18e1f1425f7666d415cbfdd725a8b7\"; exp1=\"3e5bf347328f0b1ebb8546ccf6abe7a609f988fd0306c08ed8f9e7ca2876358a8924877e546bfbfe87c173ca1c05ac79\"; exp9=\"ccff944cf67dea6b4817831ed95415dc26b3aee3acbc13ccdd225ae8b2071ac7e1e71cc92b1fead338100152864b3c86\"; hx0=$(/tmp/gs_pqhs_x64_m0.elf | od -tx1 -An | tr -d \" \\n\"); ha0=$(qemu-aarch64 /tmp/gs_pqhs_a64_m0.elf | od -tx1 -An | tr -d \" \\n\"); test \"$hx0\" = \"$exp0\" && test \"$ha0\" = \"$exp0\"; rx1=0; hx1=$(/tmp/gs_pqhs_x64_m1.elf | od -tx1 -An | tr -d \" \\n\") || rx1=$?; ra1=0; ha1=$(qemu-aarch64 /tmp/gs_pqhs_a64_m1.elf | od -tx1 -An | tr -d \" \\n\") || ra1=$?; test \"$rx1\" -eq 41 && test \"$ra1\" -eq 41 && test \"$hx1\" = \"$exp1\" && test \"$ha1\" = \"$exp1\"; hx9=$(/tmp/gs_pqhs_x64_m9.elf | od -tx1 -An | tr -d \" \\n\"); ha9=$(qemu-aarch64 /tmp/gs_pqhs_a64_m9.elf | od -tx1 -An | tr -d \" \\n\"); test \"$hx9\" = \"$exp9\" && test \"$ha9\" = \"$exp9\"; for m in 2 3 4 5 6 7 8; do exp=$((40 + m)); rx=0; /tmp/gs_pqhs_x64_m$m.elf >/dev/null || rx=$?; ra=0; qemu-aarch64 /tmp/gs_pqhs_a64_m$m.elf >/dev/null || ra=$?; test \"$rx\" -eq \"$exp\" && test \"$ra\" -eq \"$exp\"; done; node -e 'const fs=require(\"fs\"),b=fs.readFileSync(\"/tmp/gs_pqhs_w32.wasm\");if(!WebAssembly.validate(b))process.exit(2);const {memory,pqhs_frame_verify}=new WebAssembly.Instance(new WebAssembly.Module(b),{}).exports;const u=new Uint8Array(memory.buffer);const frame=Buffer.from(\"4753453400607625a22ec9fc7fd194138cb38723013eb5d3bdf7407c2d469c53e9ff7fb59af2a3553f46e2e3576913bb741e6499cc40378d2da33a4956fb2b5407db7afd7237425f7c99b6d3f00d2a4764819ebbd8f5122f4c6986a3c0ddfa1734516e8ba8c5\",\"hex\");const expOut={0:\"4f2101a0a8d3fc2b3ba41b4200099b47fe7d775eeda8643e0d661fe662ed81f23e18e1f1425f7666d415cbfdd725a8b7\",1:\"3e5bf347328f0b1ebb8546ccf6abe7a609f988fd0306c08ed8f9e7ca2876358a8924877e546bfbfe87c173ca1c05ac79\",9:\"ccff944cf67dea6b4817831ed95415dc26b3aee3acbc13ccdd225ae8b2071ac7e1e71cc92b1fead338100152864b3c86\"};const expRc=[0,41,42,43,44,45,46,47,48,0];for(let m=0;m<10;m++){u.fill(0,0,2048);u.set(frame,0);const fl=m===3?40:102;if(m===4)u[0]=0x58;const r=pqhs_frame_verify(0,fl,m,1024);if(r!==expRc[m])process.exit(10+m);if(expOut[m]&&Buffer.from(u.slice(1024,1072)).toString(\"hex\")!==expOut[m])process.exit(20+m);}let t=false;try{pqhs_frame_verify(0x10000,102,0,1024)}catch(e){t=e instanceof WebAssembly.RuntimeError;}if(!t)process.exit(30);' && echo MULTIARCH_PQHS_REKEY_ANTIREPLAY_PARITY=PASS"
+      "cmd": "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_multiarch_pq_handshake_emit.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_multiarch_pq_handshake_emit.gs -nt \"$CAS\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-canon/gs_multiarch_pq_handshake_emit.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; trap 'rm -f /tmp/gs_pqhs_*' EXIT; \"$CAS\" | grep -q \"GS_PQHS_MULTIARCH_EMIT_OK\"; chmod +x /tmp/gs_pqhs_x64_m*.elf /tmp/gs_pqhs_a64_m*.elf; exp0=\"4f2101a0a8d3fc2b3ba41b4200099b47fe7d775eeda8643e0d661fe662ed81f23e18e1f1425f7666d415cbfdd725a8b7\"; exp1=\"3e5bf347328f0b1ebb8546ccf6abe7a609f988fd0306c08ed8f9e7ca2876358a8924877e546bfbfe87c173ca1c05ac79\"; exp9=\"ccff944cf67dea6b4817831ed95415dc26b3aee3acbc13ccdd225ae8b2071ac7e1e71cc92b1fead338100152864b3c86\"; hx0=$(/tmp/gs_pqhs_x64_m0.elf | od -tx1 -An | tr -d \" \\n\"); ha0=$(qemu-aarch64 /tmp/gs_pqhs_a64_m0.elf | od -tx1 -An | tr -d \" \\n\"); test \"$hx0\" = \"$exp0\" && test \"$ha0\" = \"$exp0\"; rx1=0; hx1=$(/tmp/gs_pqhs_x64_m1.elf | od -tx1 -An | tr -d \" \\n\") || rx1=$?; ra1=0; ha1=$(qemu-aarch64 /tmp/gs_pqhs_a64_m1.elf | od -tx1 -An | tr -d \" \\n\") || ra1=$?; test \"$rx1\" -eq 41 && test \"$ra1\" -eq 41 && test \"$hx1\" = \"$exp1\" && test \"$ha1\" = \"$exp1\"; hx9=$(/tmp/gs_pqhs_x64_m9.elf | od -tx1 -An | tr -d \" \\n\"); ha9=$(qemu-aarch64 /tmp/gs_pqhs_a64_m9.elf | od -tx1 -An | tr -d \" \\n\"); test \"$hx9\" = \"$exp9\" && test \"$ha9\" = \"$exp9\"; for m in 2 3 4 5 6 7 8; do exp=$((40 + m)); rx=0; /tmp/gs_pqhs_x64_m$m.elf >/dev/null || rx=$?; ra=0; qemu-aarch64 /tmp/gs_pqhs_a64_m$m.elf >/dev/null || ra=$?; test \"$rx\" -eq \"$exp\" && test \"$ra\" -eq \"$exp\"; done; node -e 'const fs=require(\"fs\"),b=fs.readFileSync(\"/tmp/gs_pqhs_w32.wasm\");if(!WebAssembly.validate(b))process.exit(2);const {memory,pqhs_frame_verify}=new WebAssembly.Instance(new WebAssembly.Module(b),{}).exports;const u=new Uint8Array(memory.buffer);const frame=Buffer.from(\"4753453400607625a22ec9fc7fd194138cb38723013eb5d3bdf7407c2d469c53e9ff7fb59af2a3553f46e2e3576913bb741e6499cc40378d2da33a4956fb2b5407db7afd7237425f7c99b6d3f00d2a4764819ebbd8f5122f4c6986a3c0ddfa1734516e8ba8c5\",\"hex\");const expOut={0:\"4f2101a0a8d3fc2b3ba41b4200099b47fe7d775eeda8643e0d661fe662ed81f23e18e1f1425f7666d415cbfdd725a8b7\",1:\"3e5bf347328f0b1ebb8546ccf6abe7a609f988fd0306c08ed8f9e7ca2876358a8924877e546bfbfe87c173ca1c05ac79\",9:\"ccff944cf67dea6b4817831ed95415dc26b3aee3acbc13ccdd225ae8b2071ac7e1e71cc92b1fead338100152864b3c86\"};const expRc=[0,41,42,43,44,45,46,47,48,0];for(let m=0;m<10;m++){u.fill(0,0,2048);u.set(frame,0);const fl=m===3?40:102;if(m===4)u[0]=0x58;const r=pqhs_frame_verify(0,fl,m,1024);if(r!==expRc[m])process.exit(10+m);if(expOut[m]&&Buffer.from(u.slice(1024,1072)).toString(\"hex\")!==expOut[m])process.exit(20+m);}let t=false;try{pqhs_frame_verify(0x10000,102,0,1024)}catch(e){t=e instanceof WebAssembly.RuntimeError;}if(!t)process.exit(30);' && echo MULTIARCH_PQHS_REKEY_ANTIREPLAY_PARITY=PASS",
+      "direct_argv": [
+        ".gs-cache/cas/multiarch_pq_handshake_parity.elf"
+      ]
     },
     {
       "id": "mlkem1024-fips203-gate",
@@ -8484,7 +8536,10 @@
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_multiarch_pq_l5_emit.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_multiarch_pq_l5_emit.gs -nt \"$CAS\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-canon/gs_multiarch_pq_l5_emit.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; trap 'rm -f /tmp/gs_pql5_*' EXIT; \"$CAS\" | grep -q \"GS_PQL5_MULTIARCH_EMIT_OK\"; chmod +x /tmp/gs_pql5_x64_m*.elf /tmp/gs_pql5_a64_m*.elf; exp0=\"a8fc29293d26f30e45c8339f9366851b97d7cc86c392a4e19f8ad8709bcfa4075349e4ef35452205a07061ab51fbe38f\"; exp1=\"29e3b1c07a5be775b594c3575f956a71dd8e8fb81d368d3fe749cc18d53e8319843f02d5ed260fc7fd6c81ab162fe63b\"; exp9=\"8dee69c7a7b89111ff5f9611baad7cd2f770ee0263bf806eb347f5ac7104740b48dd803ef494000197b83cca6e6d9422\"; hx0=$(/tmp/gs_pql5_x64_m0.elf | od -tx1 -An | tr -d \" \\n\"); ha0=$(qemu-aarch64 /tmp/gs_pql5_a64_m0.elf | od -tx1 -An | tr -d \" \\n\"); test \"$hx0\" = \"$exp0\" && test \"$ha0\" = \"$exp0\"; rx1=0; hx1=$(/tmp/gs_pql5_x64_m1.elf | od -tx1 -An | tr -d \" \\n\") || rx1=$?; ra1=0; ha1=$(qemu-aarch64 /tmp/gs_pql5_a64_m1.elf | od -tx1 -An | tr -d \" \\n\") || ra1=$?; test \"$rx1\" -eq 41 && test \"$ra1\" -eq 41 && test \"$hx1\" = \"$exp1\" && test \"$ha1\" = \"$exp1\"; hx9=$(/tmp/gs_pql5_x64_m9.elf | od -tx1 -An | tr -d \" \\n\"); ha9=$(qemu-aarch64 /tmp/gs_pql5_a64_m9.elf | od -tx1 -An | tr -d \" \\n\"); test \"$hx9\" = \"$exp9\" && test \"$ha9\" = \"$exp9\"; for m in 2 3 4 5 6 7 8; do exp=$((40 + m)); rx=0; /tmp/gs_pql5_x64_m$m.elf >/dev/null || rx=$?; ra=0; qemu-aarch64 /tmp/gs_pql5_a64_m$m.elf >/dev/null || ra=$?; test \"$rx\" -eq \"$exp\" && test \"$ra\" -eq \"$exp\"; done; node -e 'const fs=require(\"fs\"),b=fs.readFileSync(\"/tmp/gs_pql5_w32.wasm\");if(!WebAssembly.validate(b))process.exit(2);const {memory,pqhs_frame_verify}=new WebAssembly.Instance(new WebAssembly.Module(b),{}).exports;const u=new Uint8Array(memory.buffer);const frame=Buffer.from(\"4753453400605eaf210e443eef4fadd9d6f6203cc39e193edad39ebaca19dea434fd394290eaf9cb6f1abf6e5b027b253a151c0233e0f80592f2ee22aba0be705d7e79748f23475345342d4c352d4d4c4b454d313032342d4d4c44534138372d323032362121\",\"hex\");const expOut={0:\"a8fc29293d26f30e45c8339f9366851b97d7cc86c392a4e19f8ad8709bcfa4075349e4ef35452205a07061ab51fbe38f\",1:\"29e3b1c07a5be775b594c3575f956a71dd8e8fb81d368d3fe749cc18d53e8319843f02d5ed260fc7fd6c81ab162fe63b\",9:\"8dee69c7a7b89111ff5f9611baad7cd2f770ee0263bf806eb347f5ac7104740b48dd803ef494000197b83cca6e6d9422\"};const expRc=[0,41,42,43,44,45,46,47,48,0];for(let m=0;m<10;m++){u.fill(0,0,2048);u.set(frame,0);const fl=m===3?40:102;if(m===4)u[0]=0x58;const r=pqhs_frame_verify(0,fl,m,1024);if(r!==expRc[m])process.exit(10+m);if(expOut[m]&&Buffer.from(u.slice(1024,1072)).toString(\"hex\")!==expOut[m])process.exit(20+m);}for(const fl of [0,40,101,103,65535]){u.fill(0,0,2048);u.set(frame,0);if(pqhs_frame_verify(0,fl,0,1024)!==43)process.exit(31);}const oobs=[[0x10000,0x400],[0xfffd,0x400],[0xffff,0x400],[0,0x10000],[0,0xfff0],[0,0xffff]];let nt=0;for(const [ip,op] of oobs){try{pqhs_frame_verify(ip,102,0,op);}catch(e){if(e instanceof WebAssembly.RuntimeError)nt++;}}if(nt!==6)process.exit(32);u.fill(0,0,2048);u.set(frame,0);if(pqhs_frame_verify(0,102,7,1024)!==47)process.exit(33);u.fill(0,0,2048);u.set(frame,0);if(pqhs_frame_verify(0,102,0,1024)!==0||Buffer.from(u.slice(1024,1072)).toString(\"hex\")!==expOut[0])process.exit(34);' && echo MULTIARCH_PQL5_PARITY=PASS"
       ],
-      "cmd": "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_multiarch_pq_l5_emit.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_multiarch_pq_l5_emit.gs -nt \"$CAS\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-canon/gs_multiarch_pq_l5_emit.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; trap 'rm -f /tmp/gs_pql5_*' EXIT; \"$CAS\" | grep -q \"GS_PQL5_MULTIARCH_EMIT_OK\"; chmod +x /tmp/gs_pql5_x64_m*.elf /tmp/gs_pql5_a64_m*.elf; exp0=\"a8fc29293d26f30e45c8339f9366851b97d7cc86c392a4e19f8ad8709bcfa4075349e4ef35452205a07061ab51fbe38f\"; exp1=\"29e3b1c07a5be775b594c3575f956a71dd8e8fb81d368d3fe749cc18d53e8319843f02d5ed260fc7fd6c81ab162fe63b\"; exp9=\"8dee69c7a7b89111ff5f9611baad7cd2f770ee0263bf806eb347f5ac7104740b48dd803ef494000197b83cca6e6d9422\"; hx0=$(/tmp/gs_pql5_x64_m0.elf | od -tx1 -An | tr -d \" \\n\"); ha0=$(qemu-aarch64 /tmp/gs_pql5_a64_m0.elf | od -tx1 -An | tr -d \" \\n\"); test \"$hx0\" = \"$exp0\" && test \"$ha0\" = \"$exp0\"; rx1=0; hx1=$(/tmp/gs_pql5_x64_m1.elf | od -tx1 -An | tr -d \" \\n\") || rx1=$?; ra1=0; ha1=$(qemu-aarch64 /tmp/gs_pql5_a64_m1.elf | od -tx1 -An | tr -d \" \\n\") || ra1=$?; test \"$rx1\" -eq 41 && test \"$ra1\" -eq 41 && test \"$hx1\" = \"$exp1\" && test \"$ha1\" = \"$exp1\"; hx9=$(/tmp/gs_pql5_x64_m9.elf | od -tx1 -An | tr -d \" \\n\"); ha9=$(qemu-aarch64 /tmp/gs_pql5_a64_m9.elf | od -tx1 -An | tr -d \" \\n\"); test \"$hx9\" = \"$exp9\" && test \"$ha9\" = \"$exp9\"; for m in 2 3 4 5 6 7 8; do exp=$((40 + m)); rx=0; /tmp/gs_pql5_x64_m$m.elf >/dev/null || rx=$?; ra=0; qemu-aarch64 /tmp/gs_pql5_a64_m$m.elf >/dev/null || ra=$?; test \"$rx\" -eq \"$exp\" && test \"$ra\" -eq \"$exp\"; done; node -e 'const fs=require(\"fs\"),b=fs.readFileSync(\"/tmp/gs_pql5_w32.wasm\");if(!WebAssembly.validate(b))process.exit(2);const {memory,pqhs_frame_verify}=new WebAssembly.Instance(new WebAssembly.Module(b),{}).exports;const u=new Uint8Array(memory.buffer);const frame=Buffer.from(\"4753453400605eaf210e443eef4fadd9d6f6203cc39e193edad39ebaca19dea434fd394290eaf9cb6f1abf6e5b027b253a151c0233e0f80592f2ee22aba0be705d7e79748f23475345342d4c352d4d4c4b454d313032342d4d4c44534138372d323032362121\",\"hex\");const expOut={0:\"a8fc29293d26f30e45c8339f9366851b97d7cc86c392a4e19f8ad8709bcfa4075349e4ef35452205a07061ab51fbe38f\",1:\"29e3b1c07a5be775b594c3575f956a71dd8e8fb81d368d3fe749cc18d53e8319843f02d5ed260fc7fd6c81ab162fe63b\",9:\"8dee69c7a7b89111ff5f9611baad7cd2f770ee0263bf806eb347f5ac7104740b48dd803ef494000197b83cca6e6d9422\"};const expRc=[0,41,42,43,44,45,46,47,48,0];for(let m=0;m<10;m++){u.fill(0,0,2048);u.set(frame,0);const fl=m===3?40:102;if(m===4)u[0]=0x58;const r=pqhs_frame_verify(0,fl,m,1024);if(r!==expRc[m])process.exit(10+m);if(expOut[m]&&Buffer.from(u.slice(1024,1072)).toString(\"hex\")!==expOut[m])process.exit(20+m);}for(const fl of [0,40,101,103,65535]){u.fill(0,0,2048);u.set(frame,0);if(pqhs_frame_verify(0,fl,0,1024)!==43)process.exit(31);}const oobs=[[0x10000,0x400],[0xfffd,0x400],[0xffff,0x400],[0,0x10000],[0,0xfff0],[0,0xffff]];let nt=0;for(const [ip,op] of oobs){try{pqhs_frame_verify(ip,102,0,op);}catch(e){if(e instanceof WebAssembly.RuntimeError)nt++;}}if(nt!==6)process.exit(32);u.fill(0,0,2048);u.set(frame,0);if(pqhs_frame_verify(0,102,7,1024)!==47)process.exit(33);u.fill(0,0,2048);u.set(frame,0);if(pqhs_frame_verify(0,102,0,1024)!==0||Buffer.from(u.slice(1024,1072)).toString(\"hex\")!==expOut[0])process.exit(34);' && echo MULTIARCH_PQL5_PARITY=PASS"
+      "cmd": "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_multiarch_pq_l5_emit.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_multiarch_pq_l5_emit.gs -nt \"$CAS\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-canon/gs_multiarch_pq_l5_emit.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; trap 'rm -f /tmp/gs_pql5_*' EXIT; \"$CAS\" | grep -q \"GS_PQL5_MULTIARCH_EMIT_OK\"; chmod +x /tmp/gs_pql5_x64_m*.elf /tmp/gs_pql5_a64_m*.elf; exp0=\"a8fc29293d26f30e45c8339f9366851b97d7cc86c392a4e19f8ad8709bcfa4075349e4ef35452205a07061ab51fbe38f\"; exp1=\"29e3b1c07a5be775b594c3575f956a71dd8e8fb81d368d3fe749cc18d53e8319843f02d5ed260fc7fd6c81ab162fe63b\"; exp9=\"8dee69c7a7b89111ff5f9611baad7cd2f770ee0263bf806eb347f5ac7104740b48dd803ef494000197b83cca6e6d9422\"; hx0=$(/tmp/gs_pql5_x64_m0.elf | od -tx1 -An | tr -d \" \\n\"); ha0=$(qemu-aarch64 /tmp/gs_pql5_a64_m0.elf | od -tx1 -An | tr -d \" \\n\"); test \"$hx0\" = \"$exp0\" && test \"$ha0\" = \"$exp0\"; rx1=0; hx1=$(/tmp/gs_pql5_x64_m1.elf | od -tx1 -An | tr -d \" \\n\") || rx1=$?; ra1=0; ha1=$(qemu-aarch64 /tmp/gs_pql5_a64_m1.elf | od -tx1 -An | tr -d \" \\n\") || ra1=$?; test \"$rx1\" -eq 41 && test \"$ra1\" -eq 41 && test \"$hx1\" = \"$exp1\" && test \"$ha1\" = \"$exp1\"; hx9=$(/tmp/gs_pql5_x64_m9.elf | od -tx1 -An | tr -d \" \\n\"); ha9=$(qemu-aarch64 /tmp/gs_pql5_a64_m9.elf | od -tx1 -An | tr -d \" \\n\"); test \"$hx9\" = \"$exp9\" && test \"$ha9\" = \"$exp9\"; for m in 2 3 4 5 6 7 8; do exp=$((40 + m)); rx=0; /tmp/gs_pql5_x64_m$m.elf >/dev/null || rx=$?; ra=0; qemu-aarch64 /tmp/gs_pql5_a64_m$m.elf >/dev/null || ra=$?; test \"$rx\" -eq \"$exp\" && test \"$ra\" -eq \"$exp\"; done; node -e 'const fs=require(\"fs\"),b=fs.readFileSync(\"/tmp/gs_pql5_w32.wasm\");if(!WebAssembly.validate(b))process.exit(2);const {memory,pqhs_frame_verify}=new WebAssembly.Instance(new WebAssembly.Module(b),{}).exports;const u=new Uint8Array(memory.buffer);const frame=Buffer.from(\"4753453400605eaf210e443eef4fadd9d6f6203cc39e193edad39ebaca19dea434fd394290eaf9cb6f1abf6e5b027b253a151c0233e0f80592f2ee22aba0be705d7e79748f23475345342d4c352d4d4c4b454d313032342d4d4c44534138372d323032362121\",\"hex\");const expOut={0:\"a8fc29293d26f30e45c8339f9366851b97d7cc86c392a4e19f8ad8709bcfa4075349e4ef35452205a07061ab51fbe38f\",1:\"29e3b1c07a5be775b594c3575f956a71dd8e8fb81d368d3fe749cc18d53e8319843f02d5ed260fc7fd6c81ab162fe63b\",9:\"8dee69c7a7b89111ff5f9611baad7cd2f770ee0263bf806eb347f5ac7104740b48dd803ef494000197b83cca6e6d9422\"};const expRc=[0,41,42,43,44,45,46,47,48,0];for(let m=0;m<10;m++){u.fill(0,0,2048);u.set(frame,0);const fl=m===3?40:102;if(m===4)u[0]=0x58;const r=pqhs_frame_verify(0,fl,m,1024);if(r!==expRc[m])process.exit(10+m);if(expOut[m]&&Buffer.from(u.slice(1024,1072)).toString(\"hex\")!==expOut[m])process.exit(20+m);}for(const fl of [0,40,101,103,65535]){u.fill(0,0,2048);u.set(frame,0);if(pqhs_frame_verify(0,fl,0,1024)!==43)process.exit(31);}const oobs=[[0x10000,0x400],[0xfffd,0x400],[0xffff,0x400],[0,0x10000],[0,0xfff0],[0,0xffff]];let nt=0;for(const [ip,op] of oobs){try{pqhs_frame_verify(ip,102,0,op);}catch(e){if(e instanceof WebAssembly.RuntimeError)nt++;}}if(nt!==6)process.exit(32);u.fill(0,0,2048);u.set(frame,0);if(pqhs_frame_verify(0,102,7,1024)!==47)process.exit(33);u.fill(0,0,2048);u.set(frame,0);if(pqhs_frame_verify(0,102,0,1024)!==0||Buffer.from(u.slice(1024,1072)).toString(\"hex\")!==expOut[0])process.exit(34);' && echo MULTIARCH_PQL5_PARITY=PASS",
+      "direct_argv": [
+        ".gs-cache/cas/multiarch_pq_l5_parity.elf"
+      ]
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",
@@ -9870,6 +9925,261 @@
       ],
       "flags": [
         "--det-compile"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "aarch64_kernel_61_runner_gate.elf",
+      "out": ".gs-cache/cas/aarch64_kernel_61_runner_gate.elf",
+      "sources": [
+        "tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs"
+      ],
+      "flags": [
+        "--det-compile"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "gs_symstore_repl_gate.elf",
+      "out": ".gs-cache/cas/gs_symstore_repl_gate.elf",
+      "sources": [
+        "scripts/pure-gs/gs_test_symstore_repl.gs",
+        "std/slice.gs"
+      ],
+      "flags": [
+        "--det-compile"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "test_s1_diagnostics.elf",
+      "out": ".gs-cache/cas/test_s1_diagnostics.elf",
+      "sources": [
+        "scripts/pure-gs/gs_test_s1_diagnostics.gs",
+        "std/slice.gs"
+      ],
+      "flags": [
+        "--det-compile"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "test_s2s3_diagnostics.elf",
+      "out": ".gs-cache/cas/test_s2s3_diagnostics.elf",
+      "sources": [
+        "scripts/pure-gs/gs_test_s2s3_diagnostics.gs",
+        "std/slice.gs"
+      ],
+      "flags": [
+        "--det-compile"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "test_zlg_build_and_test_pure_gs.elf",
+      "out": ".gs-cache/cas/test_zlg_build_and_test_pure_gs.elf",
+      "sources": [
+        "scripts/zero-libc-generators/gs_zlg_build_and_test.gs"
+      ],
+      "flags": [
+        "--det-compile"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "test_spec_bisect_proof_carry.elf",
+      "out": ".gs-cache/cas/test_spec_bisect_proof_carry.elf",
+      "sources": [
+        "tools/gs-symbol-store/gs_spec_bisect.gs"
+      ],
+      "flags": [
+        "--det-compile"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "multiarch_gse4_parity.elf",
+      "out": ".gs-cache/cas/multiarch_gse4_parity.elf",
+      "sources": [
+        "std/arena.gs",
+        "tools/gs-ci/ci_preflight_exists_gate.gs",
+        "tools/gs-canon/gs_multiarch_gse4_emit.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "multiarch_gse4_chain_parity.elf",
+      "out": ".gs-cache/cas/multiarch_gse4_chain_parity.elf",
+      "sources": [
+        "std/arena.gs",
+        "tools/gs-ci/ci_preflight_exists_gate.gs",
+        "tools/gs-canon/gs_multiarch_gse4_chain_emit.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "multiarch_crc32c_parity.elf",
+      "out": ".gs-cache/cas/multiarch_crc32c_parity.elf",
+      "sources": [
+        "std/arena.gs",
+        "tools/gs-ci/ci_preflight_exists_gate.gs",
+        "tools/gs-canon/gs_multiarch_crc32c_emit.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "multiarch_siphash24_parity.elf",
+      "out": ".gs-cache/cas/multiarch_siphash24_parity.elf",
+      "sources": [
+        "std/arena.gs",
+        "tools/gs-ci/ci_preflight_exists_gate.gs",
+        "tools/gs-canon/gs_multiarch_siphash24_emit.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "multiarch_chacha20_parity.elf",
+      "out": ".gs-cache/cas/multiarch_chacha20_parity.elf",
+      "sources": [
+        "std/arena.gs",
+        "tools/gs-ci/ci_preflight_exists_gate.gs",
+        "tools/gs-canon/gs_multiarch_chacha20_emit.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "multiarch_chacha20_poly1305_parity.elf",
+      "out": ".gs-cache/cas/multiarch_chacha20_poly1305_parity.elf",
+      "sources": [
+        "tools/gs-canon/gs_multiarch_chacha20_poly1305_emit.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "multiarch_hkdf_sha256_parity.elf",
+      "out": ".gs-cache/cas/multiarch_hkdf_sha256_parity.elf",
+      "sources": [
+        "tools/gs-canon/gs_multiarch_hkdf_sha256_emit.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "multiarch_mlkem768_parity.elf",
+      "out": ".gs-cache/cas/multiarch_mlkem768_parity.elf",
+      "sources": [
+        "tools/gs-canon/gs_multiarch_mlkem768_emit.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "multiarch_mldsa65_parity.elf",
+      "out": ".gs-cache/cas/multiarch_mldsa65_parity.elf",
+      "sources": [
+        "tools/gs-canon/gs_multiarch_mldsa65_emit.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "multiarch_pq_handshake_parity.elf",
+      "out": ".gs-cache/cas/multiarch_pq_handshake_parity.elf",
+      "sources": [
+        "tools/gs-canon/gs_multiarch_pq_handshake_emit.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "multiarch_pq_l5_parity.elf",
+      "out": ".gs-cache/cas/multiarch_pq_l5_parity.elf",
+      "sources": [
+        "tools/gs-canon/gs_multiarch_pq_l5_emit.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
       ],
       "checks_covered": 1
     }
