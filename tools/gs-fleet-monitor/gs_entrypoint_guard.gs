@@ -2089,6 +2089,213 @@ effect(mmap, fs_ro, openat, read, close, lstat, write, clock_gettime, exit_group
     sys_exit(0 + ((w1 + w2 + w3) & 0))
   )))))))))));
 
+/// Write literal flag --audit-sink into buffer.
+effect(mmap) fn eg_put_f_as(p:int) -> int =
+  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 97) + eg_sb(p, 3, 117) + eg_sb(p, 4, 100) + eg_sb(p, 5, 105) + eg_sb(p, 6, 116) + eg_sb(p, 7, 45) +
+  eg_sb(p, 8, 115) + eg_sb(p, 9, 105) + eg_sb(p, 10, 110) + eg_sb(p, 11, 107) + eg_sb(p, 12, 0);
+
+/// Write literal flag --path into buffer.
+effect(mmap) fn eg_put_as_f_path(p:int) -> int =
+  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 112) + eg_sb(p, 3, 97) + eg_sb(p, 4, 116) + eg_sb(p, 5, 104) + eg_sb(p, 6, 0);
+
+/// Write literal flag --preflight into buffer.
+effect(mmap) fn eg_put_as_f_pre(p:int) -> int =
+  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 112) + eg_sb(p, 3, 114) + eg_sb(p, 4, 101) + eg_sb(p, 5, 102) + eg_sb(p, 6, 108) + eg_sb(p, 7, 105) +
+  eg_sb(p, 8, 103) + eg_sb(p, 9, 104) + eg_sb(p, 10, 116) + eg_sb(p, 11, 0);
+
+/// Write literal flag --append-line into buffer.
+effect(mmap) fn eg_put_as_f_line(p:int) -> int =
+  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 97) + eg_sb(p, 3, 112) + eg_sb(p, 4, 112) + eg_sb(p, 5, 101) + eg_sb(p, 6, 110) + eg_sb(p, 7, 100) +
+  eg_sb(p, 8, 45) + eg_sb(p, 9, 108) + eg_sb(p, 10, 105) + eg_sb(p, 11, 110) + eg_sb(p, 12, 101) + eg_sb(p, 13, 0);
+
+
+/// Track the index of the last slash byte while scanning a path buffer.
+effect(mmap) fn eg_as_slash_step(acc:int, i:int, p:int) -> int =
+  eg_ub(p, i) == 47 ? i : acc;
+
+/// Copy parent directory of path into dst (NUL-terminated); returns parent length or -1 on error.
+effect(mmap) fn eg_as_copy_step(acc:int, i:int, cfg:int) -> int =
+  let src = eg_rd64(cfg, 0) in
+  let dst = eg_rd64(cfg, 8) in
+  eg_sb(dst, i, eg_ub(src, i)) + acc;
+
+/// Extract parent directory path from an absolute safe path into dst.
+effect(mmap) fn eg_as_parent_dir(src:int, dst:int, cap:int, cfg:int) -> int =
+  let len = eg_cstr_len(src, cap) in
+  len <= 1 ? (0 - 1) : (
+    let last = iterate(eg_as_slash_step, len, 0 - 1, src) in
+    last < 0 ? (0 - 1) : (
+      last == 0 ? (
+        let z = eg_sb(dst, 0, 47) + eg_sb(dst, 1, 0) in
+        1 + (z & 0)
+      ) : (
+        let z0 = eg_wr64(cfg, 0, src) + eg_wr64(cfg, 8, dst) in
+        let z1 = iterate(eg_as_copy_step, last, 0, cfg) in
+        let z2 = eg_sb(dst, last, 0) in
+        last + ((z0 + z1 + z2) & 0))));
+
+/// Copy a bounded NUL-terminated string (including arbitrary printable payload) into dst; returns length or -1 on overflow.
+effect(mmap) fn eg_as_copy_raw_step(acc:int, i:int, cfg:int) -> int =
+  let src = eg_rd64(cfg, 0) in
+  let dst = eg_rd64(cfg, 8) in
+  eg_sb(dst, i, eg_ub(src, i)) + acc;
+
+/// Copy an append-line payload into dst up to cap-1 bytes; returns byte length or -1 on overflow.
+effect(mmap) fn eg_as_copy_line(dst:int, src:int, cap:int, cfg:int) -> int =
+  let len = eg_cstr_len(src, cap) in
+  len >= cap ? (0 - 1) : (
+    let z0 = eg_wr64(cfg, 0, src) + eg_wr64(cfg, 8, dst) in
+    let z1 = iterate(eg_as_copy_raw_step, len, 0, cfg) in
+    let z2 = eg_sb(dst, len, 0) in
+    len + ((z0 + z1 + z2) & 0));
+
+/// Write all remaining bytes from buf[off..len) to fd in a bounded loop.
+effect(mmap, fs_rw, write) fn eg_as_write_step(acc:int, i:int, cfg:int) -> int =
+  acc < 0 ? acc : (
+    let rem = eg_rd64(cfg, 24) - eg_rd64(cfg, 16) in
+    rem <= 0 ? acc : (
+      let fd = eg_rd64(cfg, 0) in
+      let buf = eg_rd64(cfg, 8) in
+      let off = eg_rd64(cfg, 16) in
+      let ptr = buf + off in
+      let nw = sys_write(fd, ptr, rem) in
+      nw <= 0 ? (0 - 1) : (
+        let z = eg_wr64(cfg, 16, off + nw) in
+        acc + nw + (z & 0))));
+
+/// Write exact length bytes to fd handling partial writes; returns 0 on success, -1 on failure.
+effect(mmap, fs_rw, write) fn eg_as_write_all_fd(fd:int, buf:int, len:int, cfg:int) -> int =
+  let z = eg_wr64(cfg, 0, fd) + eg_wr64(cfg, 8, buf) + eg_wr64(cfg, 16, 0) + eg_wr64(cfg, 24, len) in
+  let r = iterate(eg_as_write_step, 64, 0, cfg + (z & 0)) in
+  (r >= 0 && eg_rd64(cfg, 16) == len) ? 0 : (0 - 1);
+
+/// Parse CLI args for --audit-sink (strict NUL-terminated flags, fail-closed rc=2 / rc=78).
+effect(mmap) fn eg_as_arg_step(acc:int, i:int, ctx:int) -> int =
+  let st = ctx + 1536 in
+  (eg_rd64(st, 0) != 0) ? acc : (
+    let sn = eg_rd64(st, 24) in
+    sn != 0 ? (let z = eg_wr64(st, 24, 0) in acc + (z & 0)) : (
+      let a = cli_argv_ptr(i + 2) in
+      let argc = cli_argc() in
+      let sc = ctx + 348160 in
+      let lbase = ctx + 2048 in
+      let cfg = ctx + 0 in
+      eg_cstr_eq(a, lbase + 64, 32, sc) == 1 ? (
+        i + 3 >= argc ? eg_wr64(st, 0, 12) : (
+          let r = eg_copy_cstr_bounded(ctx + 256, cli_argv_ptr(i + 3), 256, sc) in
+          r < 0 ? eg_wr64(st, 0, 78) : eg_wr64(st, 8, 1) + eg_wr64(st, 24, 1))
+      ) : (
+      eg_cstr_eq(a, lbase + 128, 32, sc) == 1 ? eg_wr64(st, 16, 0) : (
+      eg_cstr_eq(a, lbase + 192, 32, sc) == 1 ? (
+        i + 3 >= argc ? eg_wr64(st, 0, 12) : (
+          let lr = eg_as_copy_line(ctx + 4096, cli_argv_ptr(i + 3), 32768, cfg) in
+          lr < 0 ? eg_wr64(st, 0, 22) : eg_wr64(st, 16, 1) + eg_wr64(st, 32, lr) + eg_wr64(st, 24, 1))
+      ) : eg_wr64(st, 0, 2)))));
+
+/// Validate root-only regular 0600 audit sink (O_NOFOLLOW|O_SYNC) and optionally append one line.
+effect(mmap, fs_ro, fs_rw, openat, read, write, close, lstat, exit_group) fn eg_audit_sink(mem:int) -> int =
+  let ctx = sys_mmap_rw(524288) in
+  let cfg = ctx + 0 in
+  let sc = ctx + 348160 in
+  let st = ctx + 1536 in
+  let lbase = ctx + 2048 in
+  let pathp = ctx + 256 in
+  let parentp = ctx + 512 in
+  let sb = ctx + 1600 in
+  let linebuf = ctx + 4096 in
+  let nlbuf = ctx + 37000 in
+  let zp = eg_put_as_f_path(lbase + 64) + eg_put_as_f_pre(lbase + 128) + eg_put_as_f_line(lbase + 192) +
+           eg_wr64(st, 0, 0) + eg_wr64(st, 8, 0) + eg_wr64(st, 16, 0) + eg_wr64(st, 24, 0) + eg_wr64(st, 32, 0) +
+           eg_sb(nlbuf, 0, 10) in
+  let argc = cli_argc() in
+  let na = argc > 2 ? argc - 2 : 0 in
+  let za = iterate(eg_as_arg_step, na, 0, ctx + (zp & 0)) in
+  let err = eg_rd64(st, 0) in
+  err == 78 ? (
+    let wp = sys_write(2, "AUDIT_SINK=ERR what=unsafe-path why=traversal-or-relative-path-blocked fix=pass absolute path without .. segments\n", 114) in
+    sys_exit(78 + ((wp + za) & 0))
+  ) : (
+  err == 12 ? (
+    let wp = sys_write(2, "AUDIT_SINK=ERR what=missing-value why=flag-requires-argument fix=pass value after --path or --append-line\n", 106) in
+    sys_exit(2 + ((wp + za) & 0))
+  ) : (
+  err == 22 ? (
+    let wp = sys_write(2, "AUDIT_SINK=ERR what=line-too-long why=payload-exceeds-32767-bytes fix=split or shrink --append-line payload\n", 108) in
+    sys_exit(2 + ((wp + za) & 0))
+  ) : (
+  err != 0 ? (
+    let wp = sys_write(2, "AUDIT_SINK=ERR what=unknown-flag why=unrecognized-cli-arg fix=use --audit-sink --path <abs> [--preflight|--append-line <text>]\n", 127) in
+    sys_exit(2 + ((wp + za) & 0))
+  ) : (
+  eg_rd64(st, 8) == 0 ? (
+    let wp = sys_write(2, "AUDIT_SINK=ERR what=missing-path why=--path-is-required fix=pass --audit-sink --path <abs>\n", 91) in
+    sys_exit(2 + (wp & 0))
+  ) : (
+  eg_path_safe(pathp, 256, sc) == 0 ? (
+    let wp = sys_write(2, "AUDIT_SINK=ERR what=unsafe-path why=traversal-or-relative-path-blocked fix=pass absolute path without .. segments\n", 114) in
+    sys_exit(78 + (wp & 0))
+  ) : (
+  let plen = eg_as_parent_dir(pathp, parentp, 256, cfg) in
+  plen <= 0 ? (
+    let wp = sys_write(2, "AUDIT_SINK=ERR what=unsafe-parent why=cannot-resolve-parent-dir fix=pass absolute file path under an existing root directory\n", 125) in
+    sys_exit(78 + (wp & 0))
+  ) : (
+  let plr = sys_lstat(parentp, sb) in
+  plr != 0 ? (
+    let wp = sys_write(2, "AUDIT_SINK=ERR what=parent-missing why=parent-directory-stat-failed fix=create parent directory as root:root mode 0755\n", 119) in
+    sys_exit(79 + (wp & 0))
+  ) : (
+  let pmode = eg_on_u32(sb, 24) in
+  let puid = eg_on_u32(sb, 28) in
+  let pgid = eg_on_u32(sb, 32) in
+  ((pmode & 61440) != 16384 || puid != 0 || pgid != 0 || (pmode & 18) != 0) ? (
+    let wp = sys_write(2, "AUDIT_SINK=ERR what=unsafe-parent-authority why=parent-must-be-root-dir-no-group-other-write fix=chown 0:0 and chmod 0755 parent directory\n", 139) in
+    sys_exit(78 + (wp & 0))
+  ) : (
+  let tlr = sys_lstat(pathp, sb) in
+  let pre_bad = tlr == 0 ? (
+    let tmode = eg_on_u32(sb, 24) in
+    let tuid = eg_on_u32(sb, 28) in
+    let tgid = eg_on_u32(sb, 32) in
+    ((tmode & 61440) != 32768 || tuid != 0 || tgid != 0 || (tmode & 4095) != 384) ? 1 : 0
+  ) : 0 in
+  pre_bad == 1 ? (
+    let wp = sys_write(2, "AUDIT_SINK=ERR what=unsafe-sink-authority why=target-must-be-regular-uid0-gid0-mode0600 fix=replace with regular root-owned 0600 file\n", 134) in
+    sys_exit(78 + (wp & 0))
+  ) : (
+  let fd = sys_openat(0 - 100, pathp, 1709121, 384) in
+  fd < 0 ? (
+    let wp = sys_write(2, "AUDIT_SINK=ERR what=open-failed why=openat-nofollow-append-failed fix=check parent permissions and remove symlinks at target path\n", 130) in
+    sys_exit(79 + (wp & 0))
+  ) : (
+  let alr = sys_lstat(pathp, sb) in
+  let post_bad = alr != 0 ? 1 : (
+    let amode = eg_on_u32(sb, 24) in
+    let auid = eg_on_u32(sb, 28) in
+    let agid = eg_on_u32(sb, 32) in
+    ((amode & 61440) != 32768 || auid != 0 || agid != 0 || (amode & 4095) != 384) ? 1 : 0
+  ) in
+  post_bad == 1 ? (
+    let zc = sys_close(fd) in
+    let wp = sys_write(2, "AUDIT_SINK=ERR what=unsafe-sink-authority why=post-open-metadata-not-root-0600-regular fix=chown 0:0 and chmod 0600 target file\n", 128) in
+    sys_exit(78 + ((zc + wp) & 0))
+  ) : (
+  let mode = eg_rd64(st, 16) in
+  let llen = eg_rd64(st, 32) in
+  let wr_ok = mode == 1 ? (
+    let r1 = eg_as_write_all_fd(fd, linebuf, llen, cfg) in
+    let r2 = r1 == 0 ? eg_as_write_all_fd(fd, nlbuf, 1, cfg) : (0 - 1) in
+    r2 == 0 ? 1 : 0
+  ) : 1 in
+  let zc = sys_close(fd) in
+  wr_ok == 0 ? (
+    let wp = sys_write(2, "AUDIT_SINK=ERR what=write-failed why=short-or-failed-append-write fix=check disk space and filesystem health\n", 109) in
+    sys_exit(79 + ((zc + wp) & 0))
+  ) : (
+    let w = sys_write(1, "AUDIT_SINK=OK\n", 14) in
+    sys_exit(w == 14 ? 0 : 79 + ((zc + w) & 0))
+  )))))))))))));
+
 effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, clock_gettime, lstat, exit_group) fn main() -> int =
   let mem = sys_mmap_rw(1048576) in
   let cmdlit = mem + 256 in
@@ -2113,8 +2320,8 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, clock_gettime
             eg_sb(shlit, 0, 45) + eg_sb(shlit, 1, 104) + eg_sb(shlit, 2, 0) in
   let is_help = (argc == 2 && (eg_cstr_eq(cli_argv_ptr(1), hlit, 32, sc) == 1 || eg_cstr_eq(cli_argv_ptr(1), shlit, 32, sc) == 1)) ? 1 : 0 in
   is_help == 1 ? (
-    let wh = sys_write(1, "Usage: gs_entrypoint_guard [--selftest|--verify-status|--sweep|--sweep-init|--check-protected <path>|--scan-elf <elf_or_dir> <target>|--auto-destructive-gate|--direct-reclaim-priority|--offsite-needed|--backup-proof-repair|--help]\n", 231) in
-    sys_exit(wh == 231 ? 0 : 1 + ((z + zhl) & 0))
+    let wh = sys_write(1, "Usage: gs_entrypoint_guard [--selftest|--verify-status|--sweep|--sweep-init|--check-protected <path>|--scan-elf <elf_or_dir> <target>|--auto-destructive-gate|--direct-reclaim-priority|--offsite-needed|--backup-proof-repair|--audit-sink|--help]\n", 244) in
+    sys_exit(wh == 244 ? 0 : 1 + ((z + zhl) & 0))
   ) : (
   let adglit = mem + 1344 in
   let drplit = mem + 1384 in
@@ -2131,6 +2338,10 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, clock_gettime
   let zbpr = eg_put_f_bpr(bprlit) in
   let is_bpr = argc >= 2 ? eg_cstr_eq(cli_argv_ptr(1), bprlit, 32, sc) : 0 in
   is_bpr == 1 ? eg_backup_proof_repair(mem) + ((zad + zon + zbpr) & 0) : (
+  let aslit = mem + 1504 in
+  let zas = eg_put_f_as(aslit) in
+  let is_as = argc >= 2 ? eg_cstr_eq(cli_argv_ptr(1), aslit, 32, sc) : 0 in
+  is_as == 1 ? eg_audit_sink(mem) + ((zad + zon + zbpr + zas) & 0) : (
   let is_st = argc >= 2 ? eg_cstr_eq(cli_argv_ptr(1), stlit, 32, sc) : 0 in
   is_st == 1 ? (argc == 2 ? eg_selftest(mem) : (let we = sys_write(2, "GS_ENTRYPOINT_GUARD=ERR reason=invalid_args\n", 44) in sys_exit(2 + (we & 0)))) : (
     let selit = mem + 704 in
@@ -2206,4 +2417,4 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, clock_gettime
                   sys_write(1, "{\"schema_version\":1,\"witness_forced_cmd\":0,\"proxy_forced_cmd\":0}\n", 65)
       ) in
       sys_exit(w == 65 ? 0 : 1 + ((z + zx) & 0))
-    ))))))))))));
+    )))))))))))));
