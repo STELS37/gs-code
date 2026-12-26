@@ -487,3 +487,16 @@ GS_SELFHOST_GEN_DIR="$PWD/bootstrap/stages" bootstrap/gs-seed.x86_64.elf \
 - **CAS ELF64** (untracked, zero `.elf` committed): `419,578` B, SHA-256 `68a27fc935585723db307cbc2870fd23dcf27e1125429bf62d5f0cce06a4865d`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`, `elapsed_ms=4823`.
 - **Runtime** (`env -i PATH=""`, 8B LE stdin `<ii (10240, 0)` + 40,960 zero bytes): `RUN0_RC=0` (`0.423s`), `RUN1_RC=0` (`0.401s`), 2-run stdout SHA-256 parity `59eecac9cfb92686cfb9e954d1f3db35ee35f932153913b60b52895fe3c0da0d`.
 - **Region Result ABI (`s[7936..8243]`)**: `ok=1`, `passed=288/288`, `last_fail=0`, `g1..g15=1`, `magic=0x54313351` (`"T13Q"`).
+
+## Phase 2.5q — `supported_versions`, `signature_algorithms_cert` & Request-Smuggling Guards (`308/308 PASS`)
+
+Extends `tls13_core_p25p_gate.gs` (`288/288 PASS`, `17780b89`) with `tls13_core_p25q_gate.gs` (`308/308 PASS`, `magic=0x54313352` `"T13R"`):
+
+- **Checks 289–295 (`g16a` — `supported_versions`, RFC 8446 §4.2.1)**: accepts TLS 1.3 (`0x0304`) single and multi-offer selection; rejects TLS 1.2/1.1/1.0-only offers with `protocol_version` alert `70`; rejects empty, odd, negative, and `>254` vector lengths with `decode_error` alert `50`.
+- **Checks 296–302 (`g16b` — `signature_algorithms_cert`, RFC 8446 §4.2.3)**: allows `ed25519` (`0x0807`), `ecdsa_secp256r1_sha256` (`0x0403`), and `rsa_pss_rsae_sha256` (`0x0804`); rejects SHA-1, MD5, and unknown/zero schemes with `handshake_failure` alert `40`; mixed `[legacy, modern]` succeeds via modern scheme.
+- **Checks 303–308 (`g16c` — `edge-proxy` Request-Smuggling Guards)**: accepts valid single `Content-Length` or `Transfer-Encoding` and duplicate identical `Content-Length` (`200`, no `close_notify`); rejects dual `Content-Length` + `Transfer-Encoding`, duplicate conflicting `Content-Length`, bare CR/LF in header names/values, and negative `Content-Length` with HTTP `400` + clean `close_notify`.
+
+### Build & Verification
+
+- **CAS ELF64** (untracked, zero `.elf` committed): `424314` B, SHA-256 `8c1228000dd0ab84fd8d5d64886e077e3ec0c60e3a5a66e9c2703e0f1149dd9d`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`.
+- **Region Result ABI (`s[7936..8264]`)**: `ok=1`, `passed=308/308`, `last_fail=0`, `g1..g16=1`, `magic=0x54313352` (`"T13R"`), 2-run SHA-256 parity `PARITY=True`.
