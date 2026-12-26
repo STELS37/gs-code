@@ -1,4 +1,5 @@
 // tools/gs-canon/gs_target_router.gs
+// Migrated rd32/rd64/wr32/wr64/cstr_len onto std/slice.gs (--dep std/slice.gs).
 // Pure-GS Zero-Libc Multi-Target Capability Router (DET=1, zero_libc=1)
 // Enforces fail-closed platform capability contracts before codegen and across gs.projects.jsonl.
 // Capability bitmask:
@@ -21,19 +22,8 @@
 fn ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
 fn wr_b(p:int, off:int, v:int) -> int =
   let r = buf_set_byte(p, off, v & 255) in (r >= 0) ? p : p;
-fn rd32(p:int, off:int) -> int =
-  ub(p, off) | (ub(p, off + 1) << 8) | (ub(p, off + 2) << 16) | (ub(p, off + 3) << 24);
-fn rd64(p:int, off:int) -> int =
-  (rd32(p, off) & 4294967295) | ((rd32(p, off + 4) & 4294967295) << 32);
-fn wr32(p:int, off:int, v:int) -> int =
-  let p1 = wr_b(p, off, v) in
-  let p2 = wr_b(p1, off + 1, v >> 8) in
-  let p3 = wr_b(p2, off + 2, v >> 16) in
-  wr_b(p3, off + 3, v >> 24);
-fn wr64(p:int, off:int, v:int) -> int =
-  let p1 = wr32(p, off, v) in wr32(p1, off + 4, v >> 32);
-fn sget(st:int, idx:int) -> int = rd64(st, idx * 8);
-fn sset(st:int, idx:int, v:int) -> int = wr64(st, idx * 8, v);
+fn sget(st:int, idx:int) -> int = bslice_get_u64_le(st, idx * 8);
+fn sset(st:int, idx:int, v:int) -> int = (st + (bslice_put_u64_le(st, idx * 8, v) & 0));
 
 fn parse_uint_step(acc:int, i:int, p:int) -> int =
   acc < 0 ? acc :
@@ -78,7 +68,7 @@ fn ob_put_int(st:int, v:int) -> int =
   let r1 = iterate(emit_rev_step, cnt, 0, s1) in
   s1 + (r1 & 0);
 
-effect(write)
+effect(write, mmap)
 fn ob_flush(st:int) -> int =
   let n = sget(st, 0) in
   n <= 0 ? 0 : sys_write(1, st + 1024, n);
@@ -134,7 +124,7 @@ fn cap_name_mask(buf:int, p:int, ln:int) -> int =
   cap_name_mask_ext(ln, c0, c1, c2, c4);
 
 // Read file into st + 8192 (up to 524288 B)
-effect(read)
+effect(read, mmap)
 fn read_fd_step(acc:int, i:int, st:int) -> int =
   sget(st, 3) != 0 ? acc :
   acc >= 524288 ? (let u = sset(st, 3, 1) in acc + (u & 0)) :
@@ -143,7 +133,7 @@ fn read_fd_step(acc:int, i:int, st:int) -> int =
   let n = sys_read(sget(st, 2), st + 8192 + acc, chunk) in
   n <= 0 ? (let u = sset(st, 3, 1) in acc + (u & 0)) : acc + n;
 
-effect(openat, read, close)
+effect(openat, read, close, mmap)
 fn read_file(st:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? (0 - 1) :
@@ -154,12 +144,6 @@ fn read_file(st:int, path:int) -> int =
 
 fn m4(buf:int, pos:int, n:int, a:int, b:int, c:int, d:int) -> int =
   (pos + 4 <= n && ub(buf, pos) == a && ub(buf, pos + 1) == b && ub(buf, pos + 2) == c && ub(buf, pos + 3) == d) ? 1 : 0;
-
-fn cstr_len_step(acc:int, i:int, p:int) -> int =
-  acc >= 0 ? acc : ub(p, i) == 0 ? i : (0 - 1);
-
-fn cstr_len(p:int) -> int =
-  let r = iterate(cstr_len_step, 128, 0 - 1, p) in r < 0 ? 128 : r;
 
 fn m2(buf:int, pos:int, n:int, a:int, b:int) -> int =
   (pos + 2 <= n && ub(buf, pos) == a && ub(buf, pos + 1) == b) ? 1 : 0;
@@ -295,7 +279,7 @@ fn parse_tgts_obj_step(acc:int, i:int, st:int) -> int =
   );
 
 // Verify single JSONL line [ls, le) in st+8192. Returns 1 if PASS, 0 if FAIL.
-effect(pure) fn check_project_line(st:int, ls:int, le:int) -> int =
+effect(pure, mmap) fn check_project_line(st:int, ls:int, le:int) -> int =
   let s0 = sset(sset(sset(sset(st, 20, ls), 21, le), 22, 0 - 1), 23, 0 - 1) in
   let s1 = sset(sset(sset(sset(s0, 24, 0), 25, 0), 26, 0), 30, 0) in
   let r0 = iterate(find_keys_step, le - ls, 0, s1) in
@@ -331,7 +315,7 @@ fn projects_line_step(acc:int, i:int, st:int) -> int =
   let s3 = ok == 1 ? s2 : sset(s2, 33, sget(s2, 33) + 1) in
   acc + (s3 & 0);
 
-effect(write)
+effect(write, mmap)
 fn run_check_projects(st:int, flen:int) -> int =
   let s0 = sset(sset(sset(sset(sset(st, 31, 0), 32, 0), 33, 0), 34, 0), 35, flen) in
   let r = iterate(projects_line_step, 512, 0, s0) in
@@ -351,7 +335,7 @@ fn run_check_projects(st:int, flen:int) -> int =
   let fl = ob_flush(o) in
   (ok == 1 ? 0 : 1) + (fl & 0);
 
-effect(write)
+effect(write, mmap)
 fn emit_decision(st:int, sup:int, req:int) -> int =
   let miss = (sup < 0 || req < 0) ? req : (req & (2047 - sup)) in
   let ok = (sup >= 0 && req >= 0 && miss == 0) ? 1 : 0 in
@@ -372,7 +356,7 @@ fn p_put4(b:int, off:int, c0:int, c1:int, c2:int, c3:int) -> int =
   let p4 = wr_b(p3, off + 3, c3) in
   off + 4 + (p4 & 0);
 
-effect(write)
+effect(write, mmap)
 fn run_selftest(st:int) -> int =
   let ok1 = ((1 & (2047 - 257)) == 0) ? 1 : 0 in
   let ok2 = ((8 & (2047 - 257)) == 8) ? 1 : 0 in
@@ -441,7 +425,7 @@ fn main(argc_dummy:int) -> int =
   ) :
   is_check_cap(a1) == 1 ? (
     let cp = cli_argv_ptr(3) in
-    let req = cap_name_mask(cp, 0, cstr_len(cp)) in
+    let req = cap_name_mask(cp, 0, bslice_cstr_len(cp, 128)) in
     sys_exit(emit_decision(st, sup, req))
   ) :
   is_check_file(a1) == 1 ? (

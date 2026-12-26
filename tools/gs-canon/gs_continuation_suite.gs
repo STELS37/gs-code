@@ -1,29 +1,20 @@
 // Pure-GS zero-libc contract test suite for tools/gs-canon/gs_continuation.elf
+// Migrated rd32/rd64/wr32/wr64/cstr_len onto std/slice.gs (--dep std/slice.gs).
 // Replaces scripts/test-gs-swarm-handoff-v2.py (zero Python, zero libc, env={})
 
 fn ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
 fn wr_b(p:int, off:int, v:int) -> int =
   let r = buf_set_byte(p, off, v & 255) in (r >= 0) ? p : p;
-fn rd32(p:int, off:int) -> int =
-  ub(p, off) | (ub(p, off + 1) << 8) | (ub(p, off + 2) << 16) | (ub(p, off + 3) << 24);
-fn rd64(p:int, off:int) -> int =
-  (rd32(p, off) & 4294967295) | ((rd32(p, off + 4) & 4294967295) << 32);
-fn wr32(p:int, off:int, v:int) -> int =
-  let p1 = wr_b(p, off, v) in
-  let p2 = wr_b(p1, off + 1, v >> 8) in
-  let p3 = wr_b(p2, off + 2, v >> 16) in
-  wr_b(p3, off + 3, v >> 24);
-fn wr64(p:int, off:int, v:int) -> int =
-  let p1 = wr32(p, off, v) in wr32(p1, off + 4, v >> 32);
-fn sget(st:int, slot:int) -> int = rd64(st, slot * 8);
+fn sget(st:int, slot:int) -> int = bslice_get_u64_le(st, slot * 8);
 fn sset(st:int, slot:int, val:int) -> int =
-  let u = wr64(st, slot * 8, val) in st + (u & 0);
+  let u = (st + (bslice_put_u64_le(st, slot * 8, val) & 0)) in st + (u & 0);
 
 // Output buffer helper (direct write)
 effect(write)
 fn write_cstr(ptr:int, len:int) -> int = sys_write(1, ptr, len);
 
 // Generic buffer writer (dst ptr in slot 2, pos in slot 3)
+effect(mmap)
 fn bp_put(st:int, b:int) -> int =
   let p = sget(st, 3) in
   let u = wr_b(sget(st, 2), p, b) in
@@ -31,7 +22,7 @@ fn bp_put(st:int, b:int) -> int =
 
 fn bp_put8(st:int, v:int) -> int =
   let p = sget(st, 3) in
-  let u = wr64(sget(st, 2), p, v) in
+  let u = (sget(st, 2) + (bslice_put_u64_le(sget(st, 2), p, v) & 0)) in
   sset(st + (u & 0), 3, p + 8);
 
 fn bp_put4(st:int, a:int, b:int, c:int, d:int) -> int =
@@ -79,14 +70,6 @@ fn pool_end(st:int) -> int =
   let s2 = sset(s1, 10, sget(s1, 3)) in
   st + 70000 + start + (s2 & 0);
 
-fn cstr_len_step(acc:int, i:int, st:int) -> int =
-  sget(st, 32) != 0 ? acc :
-  ub(sget(st, 31), i) == 0 ? (let u = sset(st, 32, 1) in acc + (u & 0)) : acc + 1;
-
-fn cstr_len(st:int, ptr:int) -> int =
-  let s0 = sset(sset(st, 31, ptr), 32, 0) in
-  iterate(cstr_len_step, 8192, 0, s0);
-
 fn match_at_step(acc:int, i:int, st:int) -> int =
   acc == 0 ? 0 :
   ub(sget(st, 33), sget(st, 34) + i) == ub(sget(st, 31), i) ? 1 : 0;
@@ -99,22 +82,22 @@ fn contains_step(acc:int, i:int, st:int) -> int =
   iterate(match_at_step, nlen, 1, s0);
 
 fn buf_contains(st:int, hay:int, hlen:int, needle:int) -> int =
-  let nlen = cstr_len(st, needle) in
+  let nlen = bslice_cstr_len(needle, 8192) in
   nlen <= 0 ? 1 :
   nlen > hlen ? 0 :
   let s0 = sset(sset(sset(sset(st, 31, needle), 33, hay), 35, nlen), 36, hlen) in
   iterate(contains_step, hlen - nlen + 1, 0, s0);
 
-effect(openat, write, close)
+effect(openat, write, close, mmap)
 fn write_cstr_file(st:int, path:int, data:int) -> int =
-  let len = cstr_len(st, data) in
+  let len = bslice_cstr_len(data, 8192) in
   let fd = sys_openat(0 - 100, path, 577, 420) in
   fd < 0 ? (0 - 1) :
   let wr = sys_write(fd, data, len) in
   let cl = sys_close(fd + (wr & 0)) in
   wr == len ? (0 + (cl & 0)) : (0 - 1);
 
-effect(openat, read, close)
+effect(openat, read, close, mmap)
 fn read_out_file(st:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? 0 :
@@ -124,10 +107,10 @@ fn read_out_file(st:int, path:int) -> int =
   let u = wr_b(st + 4096, r, 0) in
   r + (cl & 0) + (u & 0);
 
-effect(openat, close, dup2, fork, execve, wait4)
+effect(openat, close, dup2, fork, execve, wait4, mmap)
 fn run_child(st:int, bin:int, out_path:int) -> int =
-  let u_env = wr64(st, 1200, 0) in
-  let u_ws = wr64(st, 1280, 0) in
+  let u_env = (st + (bslice_put_u64_le(st, 1200, 0) & 0)) in
+  let u_ws = (st + (bslice_put_u64_le(st, 1280, 0) & 0)) in
   let pid = sys_fork() + (u_env & 0) + (u_ws & 0) in
   pid < 0 ? (0 - 1) :
   pid == 0 ? (
@@ -138,42 +121,42 @@ fn run_child(st:int, bin:int, out_path:int) -> int =
     sys_exit(127 + (ex & 0))
   ) : (
     let wp = sys_wait4(pid, st + 1280, 0, 0) in
-    let ws = rd64(st, 1280) in
+    let ws = bslice_get_u64_le(st, 1280) in
     ((ws & 127) != 0 ? (128 + (ws & 127)) : ((ws >> 8) & 255)) + (wp & 0)
   );
 
 fn set_arg(st:int, idx:int, ptr:int) -> int =
-  let u = wr64(st, 1024 + idx * 8, ptr) in st + (u & 0);
+  let u = (st + (bslice_put_u64_le(st, 1024 + idx * 8, ptr) & 0)) in st + (u & 0);
 
-effect(openat, read, close, write, dup2, fork, execve, wait4)
+effect(openat, read, close, write, dup2, fork, execve, wait4, mmap)
 fn run_check(st:int, bin:int, out_p:int, cmd:int, path:int, exp_rc:int, needle:int) -> int =
   let s = set_arg(set_arg(set_arg(set_arg(st, 0, bin), 1, cmd), 2, path), 3, 0) in
   let rc = run_child(s, bin, out_p) in
   let n = read_out_file(s, out_p) in
   (rc == exp_rc && buf_contains(s, s + 4096, n, needle) == 1) ? 0 : 1;
 
-effect(openat, read, close, write, dup2, fork, execve, wait4)
+effect(openat, read, close, write, dup2, fork, execve, wait4, mmap)
 fn run_cmd3(st:int, bin:int, out_p:int, cmd:int, path:int, a3:int, exp_rc:int, needle:int) -> int =
   let s = set_arg(set_arg(set_arg(set_arg(set_arg(st, 0, bin), 1, cmd), 2, path), 3, a3), 4, 0) in
   let rc = run_child(s, bin, out_p) in
   let n = read_out_file(s, out_p) in
   (rc == exp_rc && buf_contains(s, s + 4096, n, needle) == 1) ? 0 : 1;
 
-effect(openat, read, close, write, dup2, fork, execve, wait4)
+effect(openat, read, close, write, dup2, fork, execve, wait4, mmap)
 fn run_cmd5(st:int, bin:int, out_p:int, cmd:int, path:int, a3:int, a4:int, a5:int, exp_rc:int, needle:int) -> int =
   let s = set_arg(set_arg(set_arg(set_arg(set_arg(set_arg(set_arg(st, 0, bin), 1, cmd), 2, path), 3, a3), 4, a4), 5, a5), 6, 0) in
   let rc = run_child(s, bin, out_p) in
   let n = read_out_file(s, out_p) in
   (rc == exp_rc && buf_contains(s, s + 4096, n, needle) == 1) ? 0 : 1;
 
-effect(openat, read, close, write, dup2, fork, execve, wait4)
+effect(openat, read, close, write, dup2, fork, execve, wait4, mmap)
 fn run_cmd6(st:int, bin:int, out_p:int, cmd:int, path:int, a3:int, a4:int, a5:int, a6:int, exp_rc:int, needle:int) -> int =
   let s = set_arg(set_arg(set_arg(set_arg(set_arg(set_arg(set_arg(set_arg(st, 0, bin), 1, cmd), 2, path), 3, a3), 4, a4), 5, a5), 6, a6), 7, 0) in
   let rc = run_child(s, bin, out_p) in
   let n = read_out_file(s, out_p) in
   (rc == exp_rc && buf_contains(s, s + 4096, n, needle) == 1) ? 0 : 1;
 
-effect(write, unlink, exit_group)
+effect(write, unlink, exit_group, mmap)
 fn fail_code(st:int, code:int, fx_p:int, lk_p:int, out_p:int) -> int =
   let u1 = sys_unlink(fx_p) in
   let u2 = sys_unlink(lk_p) in
@@ -633,7 +616,7 @@ fn mk_tmp_bin(st:int, pid:int) -> int =
   let p = bp_put_uint(p, pid) in
   pool_end(bp_put4(p, 46, 101, 108, 102));
 
-effect(openat, close, dup2, fork, execve, wait4)
+effect(openat, close, dup2, fork, execve, wait4, mmap)
 fn build_cont_bin(st:int, out_bin:int, out_p:int) -> int =
   let seed = mk_c_seed(st) in
   let f0 = mk_c_0(st) in
@@ -875,5 +858,5 @@ fn main(argc_dummy:int) -> int =
   let u3 = sys_unlink(out_p) in
   let u4 = argc >= 2 ? 0 : sys_unlink(tmp_bin) in
   let msg = pass_banner(s0) in
-  let w = write_cstr(msg, cstr_len(s0, msg)) in
+  let w = write_cstr(msg, bslice_cstr_len(msg, 8192)) in
   sys_exit(0 + (u1 & 0) + (u2 & 0) + (u3 & 0) + (u4 & 0) + (w & 0));

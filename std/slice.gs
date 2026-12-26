@@ -317,3 +317,16 @@ fn bslice_cmp_hdr(a_hdr:int, b_hdr:int, scr:int) -> int =
   (alen < 0 || blen < 0) ? (0 - 401) :
   alen != blen ? 0 :
   bslice_eq_n(bslice_ptr(a_hdr), 0, bslice_ptr(b_hdr), 0, alen, scr);
+
+// ---- Zero-copy bounded C-string length ----
+effect(mmap)
+/// [slice] bslice cstr len step. Params: (acc, i, ptr). Returns: int (first NUL index or -1).
+fn bslice_cstr_len_step(acc:int, i:int, ptr:int) -> int =
+  acc >= 0 ? acc : bslice_u8(ptr, i) == 0 ? i : (0 - 1);
+
+effect(mmap)
+/// [slice] bslice cstr len. Params: (ptr, max_len). Returns: int (length up to max_len, or 0 for invalid).
+fn bslice_cstr_len(ptr:int, max_len:int) -> int =
+  (ptr <= 0 || max_len <= 0) ? 0 :
+  let r = iterate(bslice_cstr_len_step, max_len, 0 - 1, ptr) in
+  r < 0 ? max_len : r;
