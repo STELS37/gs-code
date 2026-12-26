@@ -1783,6 +1783,14 @@ fn lit_err_dc_hs4(b:int) -> int =
   45 + ((wr_u64_le(b, 0, 7521923372916762656) + wr_u64_le(b, 8, 7304614790744990565) + wr_u64_le(b, 16, 7160567712613427565) + wr_u64_le(b, 24, 7955997360934579823) + wr_u64_le(b, 32, 8101799199762248564) + wr_u64_le(b, 40, 44650753891)) & 0);
 
 effect(mmap)
+fn lit_err_dc_clinoeff(b:int) -> int =
+  43 + ((wr_u64_le(b, 0, 3275354310708449861) + wr_u64_le(b, 8, 6729904418288660323) + wr_u64_le(b, 16, 4989255444236279866) + wr_u64_le(b, 24, 6867794127921890143) + wr_u64_le(b, 32, 8223665567480301125) + wr_u64_le(b, 40, 4010339)) & 0);
+
+effect(mmap)
+fn lit_err_dc_hclinoeff(b:int) -> int =
+  34 + ((wr_u64_le(b, 0, 7233130046811629600) + wr_u64_le(b, 8, 8386658421572984676) + wr_u64_le(b, 16, 8101820030086442847) + wr_u64_le(b, 24, 7020098479140397919) + wr_u64_le(b, 32, 2663)) & 0);
+
+effect(mmap)
 fn lit_ea_hex(b:int) -> int =
   77 + ((wr_u64_le(b, 0, 7598807741075968581) + wr_u64_le(b, 8, 7142773181818102134) + wr_u64_le(b, 16, 3833233334085841761) + wr_u64_le(b, 24, 8531260684843950134) + wr_u64_le(b, 32, 8313474914877531241) + wr_u64_le(b, 40, 8461454692091847016) + wr_u64_le(b, 48, 3762230158524707955) + wr_u64_le(b, 56, 7017578424494418976) + wr_u64_le(b, 64, 7142841385943590259) + wr_u64_le(b, 72, 44886548840)) & 0);
 
@@ -2227,13 +2235,13 @@ fn v2_has_json_flag(argc:int, start:int) -> int =
 effect(mmap, write)
 fn v2_diag_dc_fail(m:int, use_bnd:int, rc1:int, rc2:int, srcp:int) -> int =
   let b = o_v2_jb(m) in
-  let p0 = use_bnd < 0 ? lit_err_dc_eff(b) : lit_err_dc_s4(b) in
+  let p0 = rc1 == 52 ? lit_err_dc_clinoeff(b) : (use_bnd < 0 ? lit_err_dc_eff(b) : lit_err_dc_s4(b)) in
   let p1 = sbuf_i64(b, p0, rc1, o_tmp(m)) in
   let p2 = p1 + lit_err_dc_rc2(b + p1) in
   let p3 = sbuf_i64(b, p2, rc2, o_tmp(m)) in
   let p4 = p3 + lit_err_dc_src(b + p3) in
   let p5 = sbuf_cstr(b, p4, srcp) in
-  let p6 = p5 + (use_bnd < 0 ? lit_err_dc_heff(b + p5) : lit_err_dc_hs4(b + p5)) in
+  let p6 = p5 + (rc1 == 52 ? lit_err_dc_hclinoeff(b + p5) : (use_bnd < 0 ? lit_err_dc_heff(b + p5) : lit_err_dc_hs4(b + p5))) in
   let _w = write_all(2, b, p6) in
   0 + (_w & 0);
 
