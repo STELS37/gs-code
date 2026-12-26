@@ -34967,3 +34967,26 @@ tools/slteshka-transport-accounting/slteshka_ta_daemon.gs:475	ta_parse_arg_s	(ac
 tools/slteshka-transport-accounting/slteshka_ta_daemon.gs:479	ta_parse_arg	(p:int) -> int	mmap	-
 tools/slteshka-transport-accounting/slteshka_ta_daemon.gs:483	ta_is_selftest	(p:int) -> int	mmap	-
 tools/slteshka-transport-accounting/slteshka_ta_daemon.gs:488	main	() -> int	-	-
+tools/gs-mcp-fs-index-guard/de3_mcp_fleet_sync_guard.gs:13	mfsg_ub	(b:int, o:int) -> int	mmap	-
+tools/gs-mcp-fs-index-guard/de3_mcp_fleet_sync_guard.gs:14	mfsg_sb	(b:int, o:int, v:int) -> int	mmap	-
+tools/gs-mcp-fs-index-guard/de3_mcp_fleet_sync_guard.gs:16	mfsg_is_selftest	(p:int) -> int	mmap	-
+tools/gs-mcp-fs-index-guard/de3_mcp_fleet_sync_guard.gs:23	mfsg_is_release_env	(b:int, n:int) -> int	mmap	Checks "MCP_WEBAGENTS_RELEASE_COMMIT=" prefix (29 bytes)
+tools/gs-mcp-fs-index-guard/de3_mcp_fleet_sync_guard.gs:37	mfsg_is_shebang	(b:int, n:int) -> int	mmap	Checks "#!/" shebang
+tools/gs-mcp-fs-index-guard/de3_mcp_fleet_sync_guard.gs:40	mfsg_chk_env_fd	(fd:int, buf:int) -> int	openat, read, close, mmap	-
+tools/gs-mcp-fs-index-guard/de3_mcp_fleet_sync_guard.gs:47	mfsg_chk_sh_fd	(fd:int, buf:int) -> int	openat, read, close, mmap	-
+tools/gs-mcp-fs-index-guard/de3_mcp_fleet_sync_guard.gs:54	mfsg_chk_nonempty_fd	(fd:int, buf:int) -> int	openat, read, close	-
+tools/gs-mcp-fs-index-guard/de3_mcp_fleet_sync_guard.gs:61	mfsg_emit_result	(c:int) -> int	openat, read, close, mmap, write, exit_group	-
+tools/gs-mcp-fs-index-guard/de3_mcp_fleet_sync_guard.gs:70	mfsg_check_live	(buf:int) -> int	openat, read, close, mmap, write, exit_group	-
+tools/gs-mcp-fs-index-guard/de3_mcp_fleet_sync_guard.gs:76	mfsg_check_root	(rfd:int, buf:int) -> int	openat, read, close, mmap, write, exit_group	-
+tools/gs-mcp-fs-index-guard/de3_mcp_fleet_sync_guard.gs:88	mfsg_selftest	(buf:int) -> int	mmap, write, exit_group	-
+tools/gs-mcp-fs-index-guard/de3_mcp_fleet_sync_guard.gs:104	main	() -> int	mmap, fs_ro, openat, read, write, close, exit_group	-
+tools/gs-mcp-fs-index-guard/de3_server_fs_indexd_guard.gs:12	fsig_ub	(b:int, o:int) -> int	mmap	-
+tools/gs-mcp-fs-index-guard/de3_server_fs_indexd_guard.gs:13	fsig_sb	(b:int, o:int, v:int) -> int	mmap	-
+tools/gs-mcp-fs-index-guard/de3_server_fs_indexd_guard.gs:15	fsig_is_selftest	(p:int) -> int	mmap	-
+tools/gs-mcp-fs-index-guard/de3_server_fs_indexd_guard.gs:22	fsig_is_sqlite_magic	(b:int, n:int) -> int	mmap	Exact 16-byte SQLite format 3 header: "SQLite format 3\0"
+tools/gs-mcp-fs-index-guard/de3_server_fs_indexd_guard.gs:31	fsig_check_meta_db	(rfd:int, buf:int) -> int	openat, read, close, mmap	-
+tools/gs-mcp-fs-index-guard/de3_server_fs_indexd_guard.gs:39	fsig_check_content_db	(rfd:int, buf:int) -> int	openat, read, close, mmap	-
+tools/gs-mcp-fs-index-guard/de3_server_fs_indexd_guard.gs:47	fsig_check_daemon_py	(buf:int) -> int	openat, read, close	-
+tools/gs-mcp-fs-index-guard/de3_server_fs_indexd_guard.gs:55	fsig_check_root	(rfd:int, check_opt:int, buf:int) -> int	openat, read, close, mmap, write, exit_group	-
+tools/gs-mcp-fs-index-guard/de3_server_fs_indexd_guard.gs:73	fsig_selftest	(buf:int) -> int	mmap, write, exit_group	-
+tools/gs-mcp-fs-index-guard/de3_server_fs_indexd_guard.gs:103	main	() -> int	mmap, fs_ro, openat, read, write, close, exit_group	-
