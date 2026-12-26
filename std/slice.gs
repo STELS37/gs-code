@@ -167,3 +167,96 @@ fn bslice_selftest(seed:int) -> int =
   (_c0 != 0) ? _c0 : (_c1 != 0) ? _c1 : (_c2 != 0) ? _c2 :
   (_c3 != 0) ? _c3 : (_c4 != 0) ? _c4 : (_c5 != 0) ? _c5 :
   (_c6 != 0) ? _c6 : (_c7 != 0) ? _c7 : (_c8 != 0) ? _c8 : _c9;
+
+// --- Contour 4: BE symmetry + zero-copy find / split / trim ---
+effect(mmap)
+fn bslice_get_u16_be(buf:int, off:int) -> int =
+  (bslice_u8(buf, off) << 8) | bslice_u8(buf, off + 1);
+
+effect(mmap)
+fn bslice_get_u32_be(buf:int, off:int) -> int =
+  (bslice_u8(buf, off) << 24) | (bslice_u8(buf, off + 1) << 16) |
+  (bslice_u8(buf, off + 2) << 8) | bslice_u8(buf, off + 3);
+
+effect(mmap)
+fn bslice_get_u64_be(buf:int, off:int) -> int =
+  (bslice_get_u32_be(buf, off) << 32) | (bslice_get_u32_be(buf, off + 4) & 4294967295);
+
+effect(mmap)
+fn bslice_put_u64_be(buf:int, off:int, v:int) -> int =
+  let _h = bslice_put_u32_be(buf, off, (v >> 32) & 4294967295) in
+  bslice_put_u32_be(buf + (_h & 0), off + 4, v & 4294967295);
+
+// Returns relative index [0, n-1] of first byte == needle, or -1 if absent.
+// Packs found index in bits [0..31] and found_flag in bit 32 (no recursion).
+effect(mmap)
+fn bslice_find_u8_s(acc:int, i:int, buf:int, off_needle:int) -> int =
+  let found = (acc >> 32) & 1 in
+  found != 0 ? acc : (
+    let off = off_needle & 4294967295 in
+    let needle = (off_needle >> 32) & 255 in
+    bslice_u8(buf, off + i) == needle ? ((1 << 32) | i) : 0
+  );
+
+effect(mmap)
+fn bslice_find_u8(buf:int, off:int, n:int, needle:int) -> int =
+  (off < 0 || n <= 0) ? (0 - 1) : (
+    let res = iterate(bslice_find_u8_s, n, 0, buf, (off & 4294967295) | ((needle & 255) << 32)) in
+    ((res >> 32) & 1) != 0 ? (res & 4294967295) : (0 - 1)
+  );
+
+// Zero-copy split on first occurrence of delim.
+// Writes [ptr+off, idx) to out_left and [ptr+off+idx+1, len-idx-1) to out_right.
+// Returns 1 if split, 0 if delim not found, 401 on invalid args.
+effect(mmap)
+fn bslice_split_first_u8(out_left:int, out_right:int, buf:int, off:int, len:int, delim:int) -> int =
+  (off < 0 || len < 0) ? 401 : (
+    let idx = bslice_find_u8(buf, off, len, delim) in
+    idx < 0 ? 0 : (
+      let _l = bslice_pack(out_left, buf + off, idx) in
+      let _r = bslice_pack(out_right + (_l & 0), buf + off + idx + 1, len - idx - 1) in
+      (_r & 0) + 1
+    )
+  );
+
+// Zero-copy trim of leading bytes equal to ch.
+effect(mmap)
+fn bslice_trim_s(acc:int, i:int, buf:int, off_ch:int) -> int =
+  let done = (acc >> 32) & 1 in
+  done != 0 ? acc : (
+    let off = off_ch & 4294967295 in
+    let ch = (off_ch >> 32) & 255 in
+    bslice_u8(buf, off + i) == ch ? (i + 1) : ((1 << 32) | i)
+  );
+
+effect(mmap)
+fn bslice_trim_prefix_u8(out_hdr:int, buf:int, off:int, len:int, ch:int) -> int =
+  (off < 0 || len < 0) ? 401 : (
+    let skip = (len == 0 ? 0 : (iterate(bslice_trim_s, len, 0, buf, (off & 4294967295) | ((ch & 255) << 32)) & 4294967295)) in
+    let _p = bslice_pack(out_hdr, buf + off + skip, len - skip) in
+    (_p & 0)
+  );
+
+effect(mmap)
+fn bslice_selftest_ext(mem:int) -> int =
+  let _p0 = bslice_put_u16_be(mem, 0, 4660) in
+  let _p1 = bslice_put_u32_be(mem + (_p0 & 0), 4, 305419896) in
+  let _p2 = bslice_put_u64_be(mem + (_p1 & 0), 8, 1311768467463790320) in
+  let c0 = bslice_get_u16_be(mem + (_p2 & 0), 0) == 4660 ? 0 : 11 in
+  let c1 = bslice_get_u32_be(mem, 4) == 305419896 ? 0 : 12 in
+  let c2 = bslice_get_u64_be(mem, 8) == 1311768467463790320 ? 0 : 13 in
+  let _s0 = bslice_set_u8(mem, 32, 32) in
+  let _s1 = bslice_set_u8(mem + (_s0 & 0), 33, 32) in
+  let _s2 = bslice_set_u8(mem + (_s1 & 0), 34, 97) in
+  let _s3 = bslice_set_u8(mem + (_s2 & 0), 35, 58) in
+  let _s4 = bslice_set_u8(mem + (_s3 & 0), 36, 98) in
+  let _s5 = bslice_set_u8(mem + (_s4 & 0), 37, 99) in
+  let idx_hit = bslice_find_u8(mem + (_s5 & 0), 32, 6, 58) in
+  let idx_miss = bslice_find_u8(mem, 32, 6, 122) in
+  let c3 = (idx_hit == 3 && idx_miss == (0 - 1)) ? 0 : 14 in
+  let sp_ok = bslice_split_first_u8(mem + 64, mem + 80, mem, 32, 6, 58) in
+  let sp_miss = bslice_split_first_u8(mem + 64, mem + 80, mem, 32, 6, 122) in
+  let c4 = (sp_ok == 1 && sp_miss == 0 && bslice_ptr(mem + 64) == (mem + 32) && bslice_len(mem + 64) == 3 && bslice_ptr(mem + 80) == (mem + 36) && bslice_len(mem + 80) == 2) ? 0 : 15 in
+  let tr_rc = bslice_trim_prefix_u8(mem + 96, mem, 32, 6, 32) in
+  let c5 = (tr_rc == 0 && bslice_ptr(mem + 96) == (mem + 34) && bslice_len(mem + 96) == 4) ? 0 : 16 in
+  c0 != 0 ? c0 : c1 != 0 ? c1 : c2 != 0 ? c2 : c3 != 0 ? c3 : c4 != 0 ? c4 : c5;

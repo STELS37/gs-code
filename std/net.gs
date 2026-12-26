@@ -93,3 +93,22 @@ fn std_net_shutdown_how_valid(how:int) -> int =
 fn std_net_tcp_sock_opt_valid(level:int, optname:int) -> int =
   level == 1 ? ((optname == 2 || optname == 7 || optname == 8 || optname == 9 || optname == 15) ? 1 : 0) :
   level == 6 ? (optname == 1 ? 1 : 0) : 0;
+
+// --- Contour 4: typed effect zero-copy socket wrappers ---
+effect(close)
+fn std_net_close_sock(fd:int) -> int =
+  fd < 0 ? (0 - 9) : sys_close(fd);
+
+effect(mmap, write)
+fn std_net_write_slice(fd:int, hdr:int) -> int =
+  let ptr = (buf_byte(hdr, 0) & 255) | ((buf_byte(hdr, 1) & 255) << 8) | ((buf_byte(hdr, 2) & 255) << 16) | ((buf_byte(hdr, 3) & 255) << 24) |
+            ((buf_byte(hdr, 4) & 255) << 32) | ((buf_byte(hdr, 5) & 255) << 40) | ((buf_byte(hdr, 6) & 255) << 48) | ((buf_byte(hdr, 7) & 255) << 56) in
+  let len = (buf_byte(hdr, 8) & 255) | ((buf_byte(hdr, 9) & 255) << 8) | ((buf_byte(hdr, 10) & 255) << 16) | ((buf_byte(hdr, 11) & 255) << 24) in
+  (fd < 0 || ptr <= 0 || len < 0) ? (0 - 22) : sys_write(fd, ptr, len);
+
+effect(mmap, read)
+fn std_net_read_slice(fd:int, hdr:int) -> int =
+  let ptr = (buf_byte(hdr, 0) & 255) | ((buf_byte(hdr, 1) & 255) << 8) | ((buf_byte(hdr, 2) & 255) << 16) | ((buf_byte(hdr, 3) & 255) << 24) |
+            ((buf_byte(hdr, 4) & 255) << 32) | ((buf_byte(hdr, 5) & 255) << 40) | ((buf_byte(hdr, 6) & 255) << 48) | ((buf_byte(hdr, 7) & 255) << 56) in
+  let len = (buf_byte(hdr, 8) & 255) | ((buf_byte(hdr, 9) & 255) << 8) | ((buf_byte(hdr, 10) & 255) << 16) | ((buf_byte(hdr, 11) & 255) << 24) in
+  (fd < 0 || ptr <= 0 || len < 0) ? (0 - 22) : sys_read(fd, ptr, len);

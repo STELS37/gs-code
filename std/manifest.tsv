@@ -267,3 +267,4 @@ std/arena_metric	std/arena_metric.gs	core	1	-	Pure-GS deterministic scorer contr
 std/game_loop_contract	std/game_loop_contract.gs	core	1	-	Deterministic pure-GS 600-tick fixed-timestep game-loop contract with save/replay digest continuity and fail-closed version guard	tier2
 std/session_loop	std/session_loop.gs	core	1	-	Reusable zero-libc Frame ABI v1 persistent session/batch loop (fast-path sys_read/sys_write + bounded iterate fallback, fail-closed header/truncation guards) for games, interactive_apps, and servers_and_db	tier2
 std/kit	std/kit.gs	core	1	std/arena,std/args,std/fs_io,std/json_io,std/hash_io,std/exec,std/test	Umbrella pure-GS zero-libc kit primitives	tier1
+std/zero_copy_io_selftest	std/zero_copy_io_selftest.gs	core	1	std/slice,std/io,std/net	Contour 4 unified zero-copy byte-buffer I/O selftest (BE/LE, find, split, trim, typed effect wrappers)	tier2

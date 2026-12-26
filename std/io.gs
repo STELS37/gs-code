@@ -98,3 +98,28 @@ fn std_io_wr32le(p:int, off:int, v:int) -> int =
 fn std_io_wr64le(p:int, off:int, v:int) -> int =
   let p1 = std_io_wr32le(p, off, v & 4294967295) in
   std_io_wr32le(p1, off + 4, (v >> 32) & 4294967295);
+
+// --- Contour 4: typed effect zero-copy ByteSlice I/O wrappers ---
+effect(read)
+fn std_io_read_fd(fd:int, buf:int, off:int, cap:int) -> int =
+  (fd < 0 || off < 0 || cap < 0) ? (0 - 22) : sys_read(fd, buf + off, cap);
+
+effect(write)
+fn std_io_write_fd(fd:int, buf:int, off:int, n:int) -> int =
+  (fd < 0 || off < 0 || n < 0) ? (0 - 22) : sys_write(fd, buf + off, n);
+
+effect(close)
+fn std_io_close_fd(fd:int) -> int =
+  fd < 0 ? (0 - 9) : sys_close(fd);
+
+effect(mmap, read)
+fn std_io_read_slice(fd:int, hdr:int) -> int =
+  let ptr = std_io_rd64le(hdr, 0) in
+  let len = std_io_rd64le(hdr, 8) in
+  (fd < 0 || ptr <= 0 || len < 0) ? (0 - 22) : sys_read(fd, ptr, len);
+
+effect(mmap, write)
+fn std_io_write_slice(fd:int, hdr:int) -> int =
+  let ptr = std_io_rd64le(hdr, 0) in
+  let len = std_io_rd64le(hdr, 8) in
+  (fd < 0 || ptr <= 0 || len < 0) ? (0 - 22) : sys_write(fd, ptr, len);
