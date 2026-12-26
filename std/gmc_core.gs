@@ -83,6 +83,8 @@ gmc_eq4(p, 115, 112, 101, 99) == 1 ? 11 :                                       
 (gmc_ub(p, 0) == 99 && gmc_ub(p, 1) == 111 && gmc_ub(p, 2) == 110 && gmc_ub(p, 3) == 116 &&
 gmc_ub(p, 4) == 101 && gmc_ub(p, 5) == 120 && gmc_ub(p, 6) == 116 && gmc_ub(p, 7) == 0) ? 12 : // "context"
 gmc_eq4(p, 104, 111, 108, 101) == 1 ? 13 :                                               // "hole"
+(gmc_ub(p, 0) == 110 && gmc_ub(p, 1) == 111 && gmc_ub(p, 2) == 114 && gmc_ub(p, 3) == 109 && gmc_ub(p, 4) == 97 && gmc_ub(p, 5) == 108 && gmc_ub(p, 6) == 105 && gmc_ub(p, 7) == 122 && gmc_ub(p, 8) == 101 && gmc_ub(p, 9) == 0) ? 14 :
+(gmc_ub(p, 0) == 118 && gmc_ub(p, 1) == 101 && gmc_ub(p, 2) == 114 && gmc_ub(p, 3) == 105 && gmc_ub(p, 4) == 102 && gmc_ub(p, 5) == 121 && gmc_ub(p, 6) == 45 && gmc_ub(p, 7) == 108 && gmc_ub(p, 8) == 97 && gmc_ub(p, 9) == 119 && gmc_ub(p, 10) == 115 && gmc_ub(p, 11) == 0) ? 15 :
 0;
 fn gmc_emit_jsonrpc_pfx(st:int) -> int =
 let s1 = gmc_o4(st, 123, 34, 106, 115) in
@@ -201,15 +203,32 @@ let t7 = gmc_o4(t6, 97, 109, 101, 34) in
 let t8 = gmc_o4(t7, 58, 34, 103, 115) in
 t8;
 fn gmc_emit_tools_oracle_b(st:int) -> int =
-let t9 = gmc_o4(st, 95, 99, 111, 110) in
-let t10 = gmc_o4(t9, 116, 101, 120, 116) in
-let t11 = gmc_o4(t10, 34, 125, 44, 123) in
-let t12 = gmc_o4(t11, 34, 110, 97, 109) in
-let t13 = gmc_o4(t12, 101, 34, 58, 34) in
-let t14 = gmc_o4(t13, 103, 115, 95, 104) in
-let t15 = gmc_o4(t14, 111, 108, 101, 34) in
-let t16 = gmc_o3(t15, 125, 93, 125) in
-t16;
+let u0 = gmc_o4(st, 95, 99, 111, 110) in
+let u1 = gmc_o4(u0, 116, 101, 120, 116) in
+let u2 = gmc_o4(u1, 34, 125, 44, 123) in
+let u3 = gmc_o4(u2, 34, 110, 97, 109) in
+let u4 = gmc_o4(u3, 101, 34, 58, 34) in
+let u5 = gmc_o4(u4, 103, 115, 95, 104) in
+let u6 = gmc_o4(u5, 111, 108, 101, 34) in
+let u7 = gmc_o4(u6, 125, 44, 123, 34) in
+let u8 = gmc_o4(u7, 110, 97, 109, 101) in
+let u9 = gmc_o4(u8, 34, 58, 34, 103) in
+let u10 = gmc_o4(u9, 115, 95, 110, 111) in
+let u11 = gmc_o4(u10, 114, 109, 97, 108) in
+let u12 = gmc_o4(u11, 105, 122, 101, 34) in
+let u13 = gmc_o4(u12, 125, 44, 123, 34) in
+let u14 = gmc_o4(u13, 110, 97, 109, 101) in
+let u15 = gmc_o4(u14, 34, 58, 34, 103) in
+let u16 = gmc_o4(u15, 115, 95, 118, 101) in
+let u17 = gmc_o4(u16, 114, 105, 102, 121) in
+let u18 = gmc_o4(u17, 95, 108, 97, 119) in
+let u19 = gmc_o4(u18, 115, 34, 125, 44) in
+let u20 = gmc_o4(u19, 123, 34, 110, 97) in
+let u21 = gmc_o4(u20, 109, 101, 34, 58) in
+let u22 = gmc_o4(u21, 34, 103, 115, 95) in
+let u23 = gmc_o4(u22, 101, 118, 97, 108) in
+let u24 = gmc_o4(u23, 34, 125, 93, 125) in
+u24;
 fn gmc_emit_tools_list(st:int) -> int =
 let s0 = gmc_emit_res_pfx(st) in
 let s10 = gmc_o4(s0, 123, 34, 116, 111) in
