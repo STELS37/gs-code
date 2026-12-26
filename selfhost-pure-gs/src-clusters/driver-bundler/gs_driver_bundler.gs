@@ -706,7 +706,7 @@ fn add_mdep_step(st:int, _i:int, m:int, dm:int, frame:int, sidx:int) -> int =
   let cc = rd_u64_le(frame, 600) in
   p1;
 
-effect(mmap)
+effect(mmap, openat, read, close, fstat)
 fn scan_src_line_step(st:int, _i:int, m:int, flen:int, frame:int, sidx:int, dir_p:int) -> int =
   // st: pos (bits 0..31) | lno (bits 32..63)
   let pos = st & 4294967295 in
