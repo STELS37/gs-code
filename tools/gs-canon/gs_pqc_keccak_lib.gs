@@ -185,32 +185,61 @@ effect(mmap)
 fn keccak_f1600(b:int) -> int = iterate(pk_round_4x, 6, 0, b);
 
 effect(mmap)
+fn pk_zero_state_u64(b:int) -> int =
+  let _0  = pk64_put_u64(b, 0, 0)   in let _1  = pk64_put_u64(b, 8, 0)   in
+  let _2  = pk64_put_u64(b, 16, 0)  in let _3  = pk64_put_u64(b, 24, 0)  in
+  let _4  = pk64_put_u64(b, 32, 0)  in let _5  = pk64_put_u64(b, 40, 0)  in
+  let _6  = pk64_put_u64(b, 48, 0)  in let _7  = pk64_put_u64(b, 56, 0)  in
+  let _8  = pk64_put_u64(b, 64, 0)  in let _9  = pk64_put_u64(b, 72, 0)  in
+  let _10 = pk64_put_u64(b, 80, 0)  in let _11 = pk64_put_u64(b, 88, 0)  in
+  let _12 = pk64_put_u64(b, 96, 0)  in let _13 = pk64_put_u64(b, 104, 0) in
+  let _14 = pk64_put_u64(b, 112, 0) in let _15 = pk64_put_u64(b, 120, 0) in
+  let _16 = pk64_put_u64(b, 128, 0) in let _17 = pk64_put_u64(b, 136, 0) in
+  let _18 = pk64_put_u64(b, 144, 0) in let _19 = pk64_put_u64(b, 152, 0) in
+  let _20 = pk64_put_u64(b, 160, 0) in let _21 = pk64_put_u64(b, 168, 0) in
+  let _22 = pk64_put_u64(b, 176, 0) in let _23 = pk64_put_u64(b, 184, 0) in
+  let _24 = pk64_put_u64(b, 192, 0) in
+  (_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17+_18+_19+_20+_21+_22+_23+_24) & 0;
+
+effect(mmap)
+fn pk_zero_u64_step(acc:int, i:int, ptr:int) -> int =
+  acc + pk64_put_u64(ptr, i * 8, 0);
+
+effect(mmap)
 fn pk_copy_msg_step(acc:int, i:int, b:int) -> int =
   let _s = pk_sb(b, 640 + i, pk_u8(b, 1096 + i)) in
   acc + (_s & 0);
 
 effect(mmap)
-fn pk_xor_block_step(acc:int, i:int, b:int) -> int =
-  let _s = pk_sb(b, i, pk_u8(b, i) ^ pk_u8(b, 640 + i)) in
-  acc + (_s & 0);
+fn pk_xor_u64_step(acc:int, i:int, b:int) -> int =
+  let off = i * 8 in
+  acc + pk64_put_u64(b, off, buf_u64(b, off) ^ buf_u64(b, 640 + off));
 
 effect(mmap)
 fn pk_copy_out_step(acc:int, i:int, b:int) -> int =
   let _s = pk_sb(b, 840 + i, pk_u8(b, i)) in
   acc + (_s & 0);
 
-/// Single-block FIPS 202 sponge (msg len < rate, out len <= rate).
+effect(mmap)
+fn pk_copy_out_u64_step(acc:int, i:int, b:int) -> int =
+  let off = i * 8 in
+  acc + pk64_put_u64(b, 840 + off, buf_u64(b, off));
+
+/// Single-block FIPS 202 sponge (msg len < rate, out len <= rate, rate % 8 == 0).
 /// suffix=6 for SHA3-256 (rate=136) / SHA3-512 (rate=72); suffix=31 for SHAKE128 (rate=168) / SHAKE256 (rate=136).
 effect(mmap)
 fn fips202_one(b:int, mlen:int, rate:int, suffix:int, olen:int) -> int =
-  let z0 = iterate(pk_zero_step, 200, 0, b) in
-  let z1 = iterate(pk_zero_step, rate, z0, b + 640) in
+  let r8 = rate >> 3 in
+  let z0 = pk_zero_state_u64(b) in
+  let z1 = iterate(pk_zero_u64_step, r8, z0, b + 640) in
   let cm = iterate(pk_copy_msg_step, mlen, z1, b) in
   let _p0 = pk_sb(b, 640 + mlen, suffix) in
   let _p1 = pk_sb(b, 640 + rate - 1, pk_u8(b, 640 + rate - 1) ^ 128) in
-  let x = iterate(pk_xor_block_step, rate, cm + ((_p0 + _p1) & 0), b) in
+  let x = iterate(pk_xor_u64_step, r8, cm + ((_p0 + _p1) & 0), b) in
   let f = keccak_f1600(b) in
-  iterate(pk_copy_out_step, olen, x + (f & 0), b);
+  ((olen & 7) == 0) ?
+    iterate(pk_copy_out_u64_step, olen >> 3, x + (f & 0), b) :
+    iterate(pk_copy_out_step, olen, x + (f & 0), b);
 
 effect(mmap)
 fn pk_eq_step(acc:int, i:int, b:int) -> int =

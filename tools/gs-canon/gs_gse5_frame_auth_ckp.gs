@@ -53,68 +53,66 @@ fn ga_key_init_step(acc:int, i:int, mem:int) -> int =
   let _0 = pk_sb(mem, 3072 + i, (i * 19 + 93) ^ 165) in
   acc + (_0 & 0);
 
-effect(mmap)
-fn ga_copy_key_step(acc:int, i:int, mem:int) -> int =
-  let _0 = pk_sb(mem, 1096 + i, pk_u8(mem, 3072 + i)) in
-  acc + (_0 & 0);
-
-effect(mmap)
-fn ga_copy_msg_step(acc:int, i:int, mem:int) -> int =
-  let src = ga_get64le(mem, 4096) in
-  let off = ga_get64le(mem, 4104) in
-  let _0 = pk_sb(mem, 1096 + 36 + i, pk_u8(src, off + i)) in
-  acc + (_0 & 0);
-
-// Note: gs_pqc_keccak_lib.gs fips202_one copies from mem+1096 of length mlen (< rate=136),
-// runs Keccak-f[1600], and writes olen=32 bytes to mem+840.
-// We stage key(32B) || dom(4B) || payload(lenB) into mem+1096..1096+36+len.
-// For GSE5 frame: len=64 -> mlen=100 < 136 (single block SHAKE256, suffix=31).
-// For GSCK ckp:   len=32 -> mlen=68  < 136 (single block SHAKE256, suffix=31).
+// Direct zero-loop u64 SHAKE256 (rate=136, suffix=31, olen=32) into mem[0..31].
+// Stages key(32B) || dom(4B) || payload(lenB) directly into Keccak state mem[0..199].
+// For GSE5 frame: len=64 -> mlen=100 < 136; for GSCK ckp: len=32 -> mlen=68 < 136.
 effect(mmap)
 fn ga_shake256_mac_64(mem:int, dom0:int, dom1:int, dom2:int, dom3:int, src:int, off:int) -> int =
-  let _k = iterate(ga_copy_key_step, 32, 0, mem) in
-  let _d0 = pk_sb(mem, 1096 + 32, dom0) in
-  let _d1 = pk_sb(mem, 1096 + 33, dom1) in
-  let _d2 = pk_sb(mem, 1096 + 34, dom2) in
-  let _d3 = pk_sb(mem, 1096 + 35, dom3) in
-  let _s0 = ga_put64le(mem, 4096, src) in
-  let _s1 = ga_put64le(mem, 4104, off) in
-  let _cm = iterate(ga_copy_msg_step, 64, _k + ((_d0 + _d1 + _d2 + _d3 + _s0 + _s1) & 0), mem) in
-  fips202_one(mem + (_cm & 0), 100, 136, 31, 32);
+  let z = pk_zero_state_u64(mem) in
+  let _k0 = buf_set_u64(mem, 0,  buf_u64(mem, 3072)) in
+  let _k1 = buf_set_u64(mem, 8,  buf_u64(mem, 3080)) in
+  let _k2 = buf_set_u64(mem, 16, buf_u64(mem, 3088)) in
+  let _k3 = buf_set_u64(mem, 24, buf_u64(mem, 3096)) in
+  let _d0 = pk_sb(mem, 32, dom0) in
+  let _d1 = pk_sb(mem, 33, dom1) in
+  let _d2 = pk_sb(mem, 34, dom2) in
+  let _d3 = pk_sb(mem, 35, dom3) in
+  let _m0 = buf_set_u64(mem, 36, buf_u64(src, off)) in
+  let _m1 = buf_set_u64(mem, 44, buf_u64(src, off + 8)) in
+  let _m2 = buf_set_u64(mem, 52, buf_u64(src, off + 16)) in
+  let _m3 = buf_set_u64(mem, 60, buf_u64(src, off + 24)) in
+  let _m4 = buf_set_u64(mem, 68, buf_u64(src, off + 32)) in
+  let _m5 = buf_set_u64(mem, 76, buf_u64(src, off + 40)) in
+  let _m6 = buf_set_u64(mem, 84, buf_u64(src, off + 48)) in
+  let _m7 = buf_set_u64(mem, 92, buf_u64(src, off + 56)) in
+  let _p0 = pk_sb(mem, 100, 31) in
+  let _p1 = pk_sb(mem, 135, 128) in
+  keccak_f1600(mem + ((z + _k0 + _k1 + _k2 + _k3 + _d0 + _d1 + _d2 + _d3 + _m0 + _m1 + _m2 + _m3 + _m4 + _m5 + _m6 + _m7 + _p0 + _p1) & 0));
 
 effect(mmap)
 fn ga_shake256_mac_32(mem:int, dom0:int, dom1:int, dom2:int, dom3:int, src:int, off:int) -> int =
-  let _k = iterate(ga_copy_key_step, 32, 0, mem) in
-  let _d0 = pk_sb(mem, 1096 + 32, dom0) in
-  let _d1 = pk_sb(mem, 1096 + 33, dom1) in
-  let _d2 = pk_sb(mem, 1096 + 34, dom2) in
-  let _d3 = pk_sb(mem, 1096 + 35, dom3) in
-  let _s0 = ga_put64le(mem, 4096, src) in
-  let _s1 = ga_put64le(mem, 4104, off) in
-  let _cm = iterate(ga_copy_msg_step, 32, _k + ((_d0 + _d1 + _d2 + _d3 + _s0 + _s1) & 0), mem) in
-  fips202_one(mem + (_cm & 0), 68, 136, 31, 32);
+  let z = pk_zero_state_u64(mem) in
+  let _k0 = buf_set_u64(mem, 0,  buf_u64(mem, 3072)) in
+  let _k1 = buf_set_u64(mem, 8,  buf_u64(mem, 3080)) in
+  let _k2 = buf_set_u64(mem, 16, buf_u64(mem, 3088)) in
+  let _k3 = buf_set_u64(mem, 24, buf_u64(mem, 3096)) in
+  let _d0 = pk_sb(mem, 32, dom0) in
+  let _d1 = pk_sb(mem, 33, dom1) in
+  let _d2 = pk_sb(mem, 34, dom2) in
+  let _d3 = pk_sb(mem, 35, dom3) in
+  let _m0 = buf_set_u64(mem, 36, buf_u64(src, off)) in
+  let _m1 = buf_set_u64(mem, 44, buf_u64(src, off + 8)) in
+  let _m2 = buf_set_u64(mem, 52, buf_u64(src, off + 16)) in
+  let _m3 = buf_set_u64(mem, 60, buf_u64(src, off + 24)) in
+  let _p0 = pk_sb(mem, 68, 31) in
+  let _p1 = pk_sb(mem, 135, 128) in
+  keccak_f1600(mem + ((z + _k0 + _k1 + _k2 + _k3 + _d0 + _d1 + _d2 + _d3 + _m0 + _m1 + _m2 + _m3 + _p0 + _p1) & 0));
 
-// Constant-time 32-byte tag comparison: compares mem[840..871] with mem[exp_off..exp_off+31].
-effect(mmap)
-fn ga_ct_eq_step(acc:int, i:int, mem:int) -> int =
-  let exp_base = ga_get64le(mem, 4096) in
-  acc | (pk_u8(mem, 840 + i) ^ pk_u8(exp_base, i));
-
+// Branchless constant-time 32-byte tag comparison: compares mem[0..31] with exp_ptr[0..31].
 effect(mmap)
 fn ga_ct_eq32(mem:int, exp_ptr:int) -> int =
-  let _s = ga_put64le(mem, 4096, exp_ptr) in
-  iterate(ga_ct_eq_step, 32, _s & 0, mem);
-
-effect(mmap)
-fn ga_copy_tag_step(acc:int, i:int, mem:int) -> int =
-  let dst = ga_get64le(mem, 4096) in
-  let _0 = pk_sb(dst, i, pk_u8(mem, 840 + i)) in
-  acc + (_0 & 0);
+  (buf_u64(mem, 0)  ^ buf_u64(exp_ptr, 0))  |
+  (buf_u64(mem, 8)  ^ buf_u64(exp_ptr, 8))  |
+  (buf_u64(mem, 16) ^ buf_u64(exp_ptr, 16)) |
+  (buf_u64(mem, 24) ^ buf_u64(exp_ptr, 24));
 
 effect(mmap)
 fn ga_store_tag32(mem:int, dst:int) -> int =
-  let _s = ga_put64le(mem, 4096, dst) in
-  iterate(ga_copy_tag_step, 32, _s & 0, mem);
+  let _0 = buf_set_u64(dst, 0,  buf_u64(mem, 0)) in
+  let _1 = buf_set_u64(dst, 8,  buf_u64(mem, 8)) in
+  let _2 = buf_set_u64(dst, 16, buf_u64(mem, 16)) in
+  let _3 = buf_set_u64(dst, 24, buf_u64(mem, 24)) in
+  (_0 + _1 + _2 + _3) & 0;
 
 effect(mmap)
 fn ga_fill_payload_step(acc:int, i:int, mem:int) -> int =
@@ -245,25 +243,68 @@ fn ga_make_tmp_path(mem:int, path:int) -> int =
   let _4 = pk_sb(mem, 3584 + n + 4, 0) in
   n + ((_0 + _1 + _2 + _3 + _4) & 0);
 
+effect(mmap)
+fn ga_last_slash_step(last:int, i:int, mem:int) -> int =
+  let ch = pk_u8(mem, 3584 + i) in
+  (ch == 47) ? i : last;
+
+effect(mmap)
+fn ga_copy_dir_step(acc:int, i:int, mem:int) -> int =
+  let _0 = pk_sb(mem, 4608 + i, pk_u8(mem, 3584 + i)) in
+  acc + (_0 & 0);
+
+// Extracts parent directory of tmp path (mem+3584, len n) into mem+4608 (or "." if no '/').
+effect(mmap)
+fn ga_make_parent_dir(mem:int, n:int) -> int =
+  let last = iterate(ga_last_slash_step, n, 0 - 1, mem) in
+  (last < 0) ? (
+    let _0 = pk_sb(mem, 4608, 46) in
+    let _1 = pk_sb(mem, 4609, 0) in
+    (_0 + _1) & 0
+  ) :
+  (last == 0) ? (
+    let _0 = pk_sb(mem, 4608, 47) in
+    let _1 = pk_sb(mem, 4609, 0) in
+    (_0 + _1) & 0
+  ) :
+  let _c = iterate(ga_copy_dir_step, last, 0, mem) in
+  let _z = pk_sb(mem, 4608 + last, 0) in
+  (_c + _z) & 0;
+
+// Atomic hardened disk save:
+//   O_WRONLY|O_CREAT|O_TRUNC|O_NOFOLLOW (131649), mode 0600 (384)
+//   -> write(64) -> fsync(fd) -> close(fd) -> rename(tmp, path)
+//   -> openat(parent_dir, O_RDONLY|O_DIRECTORY|O_NOFOLLOW (196608)) -> fsync(dfd) -> close(dfd).
 effect(mmap,openat,write,fsync,close,rename)
 fn ga_ckp_save_disk(mem:int, st:int, path:int) -> int =
   let n = ga_make_tmp_path(mem, path) in
   (n <= 0) ? 51 :
   let _cs = ga_ckp_save_mem(mem, st) in
   let tpath = mem + 3584 in
-  let fd = sys_openat(0 - 100, tpath, 577, 384) in
+  let fd = sys_openat(0 - 100, tpath, 131649, 384) in
   (fd < 0) ? 53 :
   let nw = sys_write(fd, mem + 2816 + (_cs & 0), 64) in
   let fs = sys_fsync(fd) in
   let cl = sys_close(fd) in
   (nw != 64 || fs != 0 || cl != 0) ? 54 :
   (sys_rename(tpath, path) != 0) ? 55 :
+  let _pd = ga_make_parent_dir(mem, n) in
+  let dfd = sys_openat(0 - 100, mem + 4608 + (_pd & 0), 196608, 0) in
+  (dfd < 0) ? 56 :
+  let dfs = sys_fsync(dfd) in
+  let dcl = sys_close(dfd) in
+  (dfs != 0 || dcl != 0) ? 56 :
   0;
 
-effect(mmap,openat,read,close)
+// Hardened disk load:
+//   O_RDONLY|O_NOFOLLOW (131072) -> fstat regular file & exact mode 0600 (33152) -> read(65) == 64 -> MAC check.
+effect(mmap,openat,read,close,fstat)
 fn ga_ckp_load_disk(mem:int, path:int, st_out:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   (fd < 0) ? 52 :
+  let fst = sys_fstat(fd, mem + 4224) in
+  let mode = (fst == 0) ? (ga_get32le(mem, 4224 + 24) & 65535) : 0 in
+  (fst != 0 || mode != 33152) ? (let _c0 = sys_close(fd) in 52 + (_c0 & 0)) :
   let nr = sys_read(fd, mem + 2816, 65) in
   let cl = sys_close(fd) in
   (nr != 64 || cl != 0) ? 52 :
@@ -390,7 +431,7 @@ fn ga_mode_save(mem:int, path:int) -> int =
   (rc != 0) ? sys_exit(rc) :
   (ga_print_saved(mem + 3328) == 0) ? 0 : sys_exit(66);
 
-effect(mmap,openat,read,write,fsync,close,rename)
+effect(mmap,openat,read,write,fsync,close,rename,fstat)
 fn ga_mode_load(mem:int, path:int) -> int =
   let st2 = mem + 2560 in
   let rc = ga_ckp_load_disk(mem, path, st2) in
@@ -403,7 +444,7 @@ fn ga_mode_load(mem:int, path:int) -> int =
   (ga_replay_check_update(st2, 4, 1) != 0) ? sys_exit(20) :
   (ga_print_restored(mem + 3328) == 0) ? 0 : sys_exit(66);
 
-effect(mmap,openat,read,write,fsync,close,rename)
+effect(mmap,openat,read,write,fsync,close,rename,fstat)
 fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(8192) in
   (mem < 0) ? sys_exit(10) :
