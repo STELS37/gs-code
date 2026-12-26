@@ -32,7 +32,7 @@ effect(mmap) fn kb(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(mmap) fn ksb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
 effect(mmap)
-fn k_put_u32_le(b:int, o:int, v:int) -> int =
+fn w29_test_skip__k_put_u32_le(b:int, o:int, v:int) -> int =
   let _0 = ksb(b, o, v & 255) in
   let _1 = ksb(b, o + 1, (v >> 8) & 255) in
   let _2 = ksb(b, o + 2, (v >> 16) & 255) in
@@ -40,318 +40,318 @@ fn k_put_u32_le(b:int, o:int, v:int) -> int =
   (_0 + _1 + _2 + _3) & 0;
 
 effect(mmap)
-fn k_get_u32_le(b:int, o:int) -> int =
+fn w29_test_skip__k_get_u32_le(b:int, o:int) -> int =
   kb(b, o) | (kb(b, o + 1) << 8) | (kb(b, o + 2) << 16) | (kb(b, o + 3) << 24);
 
 effect(mmap)
-fn k_put_u64_le(b:int, o:int, v:int) -> int =
-  let _0 = k_put_u32_le(b, o, v & 4294967295) in
-  let _1 = k_put_u32_le(b, o + 4, (v >> 32) & 4294967295) in
+fn w29_test_skip__k_put_u64_le(b:int, o:int, v:int) -> int =
+  let _0 = w29_test_skip__k_put_u32_le(b, o, v & 4294967295) in
+  let _1 = w29_test_skip__k_put_u32_le(b, o + 4, (v >> 32) & 4294967295) in
   (_0 + _1) & 0;
 
 effect(mmap)
-fn k_get_u64_le(b:int, o:int) -> int =
-  k_get_u32_le(b, o) | (k_get_u32_le(b, o + 4) << 32);
+fn w29_test_skip__k_get_u64_le(b:int, o:int) -> int =
+  w29_test_skip__k_get_u32_le(b, o) | (w29_test_skip__k_get_u32_le(b, o + 4) << 32);
 
 // --- Bump allocator (header 32 B: a+0=cap, a+8=cur, a+16=alloc_count, a+24=hwm) ---
 effect(mmap)
-fn arena_init(base:int, cap:int) -> int =
-  let _0 = k_put_u64_le(base, 0, cap) in
-  let _1 = k_put_u64_le(base, 8, 32) in
-  let _2 = k_put_u64_le(base, 16, 0) in
-  let _3 = k_put_u64_le(base, 24, 32) in
+fn w29_test_skip__arena_init(base:int, cap:int) -> int =
+  let _0 = w29_test_skip__k_put_u64_le(base, 0, cap) in
+  let _1 = w29_test_skip__k_put_u64_le(base, 8, 32) in
+  let _2 = w29_test_skip__k_put_u64_le(base, 16, 0) in
+  let _3 = w29_test_skip__k_put_u64_le(base, 24, 32) in
   base + ((_0 + _1 + _2 + _3) & 0);
 
-effect(mmap) fn arena_cap(a:int) -> int = a <= 0 ? 0 : k_get_u64_le(a, 0);
-effect(mmap) fn arena_used(a:int) -> int = a <= 0 ? 0 : k_get_u64_le(a, 8);
-effect(mmap) fn arena_allocs(a:int) -> int = a <= 0 ? 0 : k_get_u64_le(a, 16);
-effect(mmap) fn arena_hwm(a:int) -> int = a <= 0 ? 0 : k_get_u64_le(a, 24);
+effect(mmap) fn arena_cap(a:int) -> int = a <= 0 ? 0 : w29_test_skip__k_get_u64_le(a, 0);
+effect(mmap) fn arena_used(a:int) -> int = a <= 0 ? 0 : w29_test_skip__k_get_u64_le(a, 8);
+effect(mmap) fn arena_allocs(a:int) -> int = a <= 0 ? 0 : w29_test_skip__k_get_u64_le(a, 16);
+effect(mmap) fn arena_hwm(a:int) -> int = a <= 0 ? 0 : w29_test_skip__k_get_u64_le(a, 24);
 
 effect(mmap)
-fn arena_alloc(a:int, sz:int) -> int =
+fn w29_test_skip__arena_alloc(a:int, sz:int) -> int =
   a <= 0 || sz <= 0 ? 0 :
-  let cap = k_get_u64_le(a, 0) in
-  let cur = k_get_u64_le(a, 8) in
+  let cap = w29_test_skip__k_get_u64_le(a, 0) in
+  let cur = w29_test_skip__k_get_u64_le(a, 8) in
   let aligned = (sz + 7) & (0 - 8) in
   let next = cur + aligned in
   next > cap || next < cur ? 0 :
-  let _u = k_put_u64_le(a, 8, next) in
-  let cnt = k_get_u64_le(a, 16) in
-  let _c = k_put_u64_le(a, 16, cnt + 1 + (_u & 0)) in
-  let hwm = k_get_u64_le(a, 24) in
-  let _h = next > hwm ? k_put_u64_le(a, 24, next + (_c & 0)) : (_c & 0) in
+  let _u = w29_test_skip__k_put_u64_le(a, 8, next) in
+  let cnt = w29_test_skip__k_get_u64_le(a, 16) in
+  let _c = w29_test_skip__k_put_u64_le(a, 16, cnt + 1 + (_u & 0)) in
+  let hwm = w29_test_skip__k_get_u64_le(a, 24) in
+  let _h = next > hwm ? w29_test_skip__k_put_u64_le(a, 24, next + (_c & 0)) : (_c & 0) in
   a + cur + (_h & 0);
 
 effect(mmap)
-fn arena_reset(a:int) -> int = a <= 0 ? 0 : k_put_u64_le(a, 8, 32);
+fn w29_test_skip__arena_reset(a:int) -> int = a <= 0 ? 0 : w29_test_skip__k_put_u64_le(a, 8, 32);
 
 effect(mmap)
-fn arena_copy(dst:int, src:int, n:int) -> int =
-  n <= 0 ? 0 : n + k_memcpy(dst, 0, src, 0, n);
+fn w29_test_skip__arena_copy(dst:int, src:int, n:int) -> int =
+  n <= 0 ? 0 : n + w29_test_skip__k_memcpy(dst, 0, src, 0, n);
 
 // --- Slice{ptr, len} (16 B: s+0=ptr, s+8=len) ---
 effect(mmap)
-fn slice_make(out:int, ptr:int, len:int) -> int =
-  let _0 = k_put_u64_le(out, 0, ptr) in
-  let _1 = k_put_u64_le(out, 8, len) in
+fn w29_test_skip__slice_make(out:int, ptr:int, len:int) -> int =
+  let _0 = w29_test_skip__k_put_u64_le(out, 0, ptr) in
+  let _1 = w29_test_skip__k_put_u64_le(out, 8, len) in
   out + ((_0 + _1) & 0);
 
-effect(mmap) fn slice_ptr(s:int) -> int = k_get_u64_le(s, 0);
-effect(mmap) fn slice_len(s:int) -> int = k_get_u64_le(s, 8);
+effect(mmap) fn slice_ptr(s:int) -> int = w29_test_skip__k_get_u64_le(s, 0);
+effect(mmap) fn slice_len(s:int) -> int = w29_test_skip__k_get_u64_le(s, 8);
 
 // --- Memory / string iterate(step_fn, count, acc, ctx) helpers ---
 effect(mmap)
-fn k_memset_s(dst:int, i:int, val:int) -> int =
+fn w29_test_skip__k_memset_s(dst:int, i:int, val:int) -> int =
   let _w = ksb(dst, i, val) in dst + (_w & 0);
 
 effect(mmap)
-fn k_memset(dst:int, off:int, val:int, n:int) -> int =
-  n <= 0 ? 0 : (iterate(k_memset_s, n, dst + off, val) & 0);
+fn w29_test_skip__k_memset(dst:int, off:int, val:int, n:int) -> int =
+  n <= 0 ? 0 : (iterate(w29_test_skip__k_memset_s, n, dst + off, val) & 0);
 
 effect(mmap)
-fn k_memcpy_s(dst:int, i:int, src:int) -> int =
+fn w29_test_skip__k_memcpy_s(dst:int, i:int, src:int) -> int =
   let _w = ksb(dst, i, kb(src, i)) in dst + (_w & 0);
 
 effect(mmap)
-fn k_memcpy(dst:int, doff:int, src:int, soff:int, n:int) -> int =
-  n <= 0 ? 0 : (iterate(k_memcpy_s, n, dst + doff, src + soff) & 0);
+fn w29_test_skip__k_memcpy(dst:int, doff:int, src:int, soff:int, n:int) -> int =
+  n <= 0 ? 0 : (iterate(w29_test_skip__k_memcpy_s, n, dst + doff, src + soff) & 0);
 
 effect(mmap)
-fn k_memeq_s(a:int, i:int, scr:int) -> int =
-  let b = k_get_u64_le(scr, 8) in
-  let _u = kb(a, i) != kb(b, i) ? k_put_u32_le(scr, 0, 0) : 0 in
+fn w29_test_skip__k_memeq_s(a:int, i:int, scr:int) -> int =
+  let b = w29_test_skip__k_get_u64_le(scr, 8) in
+  let _u = kb(a, i) != kb(b, i) ? w29_test_skip__k_put_u32_le(scr, 0, 0) : 0 in
   a + (_u & 0);
 
 effect(mmap)
-fn k_memeq(a:int, aoff:int, b:int, boff:int, n:int, scr:int) -> int =
-  let _0 = k_put_u32_le(scr, 0, 1) in
-  let _1 = k_put_u64_le(scr, 8, b + boff) in
-  let _it = n > 0 ? iterate(k_memeq_s, n, a + aoff, scr + ((_0 + _1) & 0)) : 0 in
-  k_get_u32_le(scr, 0 + (_it & 0));
+fn w29_test_skip__k_memeq(a:int, aoff:int, b:int, boff:int, n:int, scr:int) -> int =
+  let _0 = w29_test_skip__k_put_u32_le(scr, 0, 1) in
+  let _1 = w29_test_skip__k_put_u64_le(scr, 8, b + boff) in
+  let _it = n > 0 ? iterate(w29_test_skip__k_memeq_s, n, a + aoff, scr + ((_0 + _1) & 0)) : 0 in
+  w29_test_skip__k_get_u32_le(scr, 0 + (_it & 0));
 
 effect(mmap)
-fn slice_eq(a:int, b:int, scr:int) -> int =
+fn w29_test_skip__slice_eq(a:int, b:int, scr:int) -> int =
   let la = slice_len(a) in
   la != slice_len(b) ? 0 :
-  k_memeq(slice_ptr(a), 0, slice_ptr(b), 0, la, scr);
+  w29_test_skip__k_memeq(slice_ptr(a), 0, slice_ptr(b), 0, la, scr);
 
 effect(mmap)
-fn k_cstr_len_s(buf:int, i:int, scr:int) -> int =
-  let _u = k_get_u32_le(scr, 0) == 1 ? 0 :
-    kb(buf, i) == 0 ? k_put_u32_le(scr, 0, 1) :
-    k_put_u32_le(scr, 4, k_get_u32_le(scr, 4) + 1) in
+fn w29_test_skip__k_cstr_len_s(buf:int, i:int, scr:int) -> int =
+  let _u = w29_test_skip__k_get_u32_le(scr, 0) == 1 ? 0 :
+    kb(buf, i) == 0 ? w29_test_skip__k_put_u32_le(scr, 0, 1) :
+    w29_test_skip__k_put_u32_le(scr, 4, w29_test_skip__k_get_u32_le(scr, 4) + 1) in
   buf + (_u & 0);
 
 effect(mmap)
-fn k_cstr_len(buf:int, off:int, maxn:int, scr:int) -> int =
-  let _0 = k_put_u32_le(scr, 0, 0) in
-  let _1 = k_put_u32_le(scr, 4, 0) in
-  let _it = maxn > 0 ? iterate(k_cstr_len_s, maxn, buf + off, scr + ((_0 + _1) & 0)) : 0 in
-  k_get_u32_le(scr, 4 + (_it & 0));
+fn w29_test_skip__k_cstr_len(buf:int, off:int, maxn:int, scr:int) -> int =
+  let _0 = w29_test_skip__k_put_u32_le(scr, 0, 0) in
+  let _1 = w29_test_skip__k_put_u32_le(scr, 4, 0) in
+  let _it = maxn > 0 ? iterate(w29_test_skip__k_cstr_len_s, maxn, buf + off, scr + ((_0 + _1) & 0)) : 0 in
+  w29_test_skip__k_get_u32_le(scr, 4 + (_it & 0));
 
 effect(mmap)
-fn k_cstr_eq_s(a:int, i:int, scr:int) -> int =
-  let _u = k_get_u32_le(scr, 0) != 0 ? 0 :
-    let b = k_get_u64_le(scr, 8) in
+fn w29_test_skip__k_cstr_eq_s(a:int, i:int, scr:int) -> int =
+  let _u = w29_test_skip__k_get_u32_le(scr, 0) != 0 ? 0 :
+    let b = w29_test_skip__k_get_u64_le(scr, 8) in
     let ca = kb(a, i) in
     let cb = kb(b, i) in
-    ca != cb ? k_put_u32_le(scr, 0, 2) :
-    ca == 0 ? k_put_u32_le(scr, 0, 1) : 0 in
+    ca != cb ? w29_test_skip__k_put_u32_le(scr, 0, 2) :
+    ca == 0 ? w29_test_skip__k_put_u32_le(scr, 0, 1) : 0 in
   a + (_u & 0);
 
 effect(mmap)
-fn k_cstr_eq(a:int, aoff:int, b:int, boff:int, maxn:int, scr:int) -> int =
-  let _0 = k_put_u32_le(scr, 0, 0) in
-  let _1 = k_put_u64_le(scr, 8, b + boff) in
-  let _it = maxn > 0 ? iterate(k_cstr_eq_s, maxn, a + aoff, scr + ((_0 + _1) & 0)) : 0 in
-  k_get_u32_le(scr, 0 + (_it & 0)) == 1 ? 1 : 0;
+fn w29_test_skip__k_cstr_eq(a:int, aoff:int, b:int, boff:int, maxn:int, scr:int) -> int =
+  let _0 = w29_test_skip__k_put_u32_le(scr, 0, 0) in
+  let _1 = w29_test_skip__k_put_u64_le(scr, 8, b + boff) in
+  let _it = maxn > 0 ? iterate(w29_test_skip__k_cstr_eq_s, maxn, a + aoff, scr + ((_0 + _1) & 0)) : 0 in
+  w29_test_skip__k_get_u32_le(scr, 0 + (_it & 0)) == 1 ? 1 : 0;
 
 effect(mmap)
-fn k_put_cstr_s(dst:int, i:int, scr:int) -> int =
-  let _u = k_get_u32_le(scr, 0) == 1 ? 0 :
-    let src = k_get_u64_le(scr, 8) in
+fn w29_test_skip__k_put_cstr_s(dst:int, i:int, scr:int) -> int =
+  let _u = w29_test_skip__k_get_u32_le(scr, 0) == 1 ? 0 :
+    let src = w29_test_skip__k_get_u64_le(scr, 8) in
     let c = kb(src, i) in
-    c == 0 ? k_put_u32_le(scr, 0, 1) :
+    c == 0 ? w29_test_skip__k_put_u32_le(scr, 0, 1) :
     let _w = ksb(dst, i, c) in
-    k_put_u32_le(scr, 4, i + 1 + (_w & 0)) in
+    w29_test_skip__k_put_u32_le(scr, 4, i + 1 + (_w & 0)) in
   dst + (_u & 0);
 
 effect(mmap)
-fn k_put_cstr(dst:int, off:int, src:int, soff:int, scr:int) -> int =
-  let _0 = k_put_u32_le(scr, 0, 0) in
-  let _1 = k_put_u32_le(scr, 4, 0) in
-  let _2 = k_put_u64_le(scr, 8, src + soff) in
-  let _it = iterate(k_put_cstr_s, 4096, dst + off, scr + ((_0 + _1 + _2) & 0)) in
-  off + k_get_u32_le(scr, 4 + (_it & 0));
+fn w29_test_skip__k_put_cstr(dst:int, off:int, src:int, soff:int, scr:int) -> int =
+  let _0 = w29_test_skip__k_put_u32_le(scr, 0, 0) in
+  let _1 = w29_test_skip__k_put_u32_le(scr, 4, 0) in
+  let _2 = w29_test_skip__k_put_u64_le(scr, 8, src + soff) in
+  let _it = iterate(w29_test_skip__k_put_cstr_s, 4096, dst + off, scr + ((_0 + _1 + _2) & 0)) in
+  off + w29_test_skip__k_get_u32_le(scr, 4 + (_it & 0));
 
 effect(mmap)
-fn k_put_dec_rev_s(scr:int, i:int, unused:int) -> int =
-  let v = k_get_u64_le(scr, 0) in
-  let cnt = k_get_u32_le(scr, 8) in
+fn w29_test_skip__k_put_dec_rev_s(scr:int, i:int, unused:int) -> int =
+  let v = w29_test_skip__k_get_u64_le(scr, 0) in
+  let cnt = w29_test_skip__k_get_u32_le(scr, 8) in
   let _u = v == 0 && cnt > 0 ? 0 :
     let d = v % 10 in
     let _w = ksb(scr, 12 + cnt, 48 + d) in
-    let _v = k_put_u64_le(scr, 0, v / 10) in
-    k_put_u32_le(scr, 8, cnt + 1 + ((_w + _v) & 0)) in
+    let _v = w29_test_skip__k_put_u64_le(scr, 0, v / 10) in
+    w29_test_skip__k_put_u32_le(scr, 8, cnt + 1 + ((_w + _v) & 0)) in
   scr + (_u & 0);
 
 effect(mmap)
-fn k_put_dec_copy_s(dst:int, i:int, scr:int) -> int =
-  let cnt = k_get_u32_le(scr, 8) in
+fn w29_test_skip__k_put_dec_copy_s(dst:int, i:int, scr:int) -> int =
+  let cnt = w29_test_skip__k_get_u32_le(scr, 8) in
   let _w = ksb(dst, i, kb(scr, 12 + cnt - 1 - i)) in
   dst + (_w & 0);
 
 effect(mmap)
-fn k_put_i64(buf:int, off:int, v:int, scr:int) -> int =
+fn w29_test_skip__k_put_i64(buf:int, off:int, v:int, scr:int) -> int =
   let neg = v < 0 ? 1 : 0 in
   let av = v < 0 ? (0 - v) : v in
   let o0 = neg == 1 ? (let _m = ksb(buf, off, 45) in off + 1 + (_m & 0)) : off in
-  let _0 = k_put_u64_le(scr, 0, av) in
-  let _1 = k_put_u32_le(scr, 8, 0) in
-  let _r = iterate(k_put_dec_rev_s, 20, scr + ((_0 + _1) & 0), 0) in
-  let cnt = k_get_u32_le(scr, 8 + (_r & 0)) in
-  let _c = iterate(k_put_dec_copy_s, cnt, buf + o0, scr) in
+  let _0 = w29_test_skip__k_put_u64_le(scr, 0, av) in
+  let _1 = w29_test_skip__k_put_u32_le(scr, 8, 0) in
+  let _r = iterate(w29_test_skip__k_put_dec_rev_s, 20, scr + ((_0 + _1) & 0), 0) in
+  let cnt = w29_test_skip__k_get_u32_le(scr, 8 + (_r & 0)) in
+  let _c = iterate(w29_test_skip__k_put_dec_copy_s, cnt, buf + o0, scr) in
   o0 + cnt + (_c & 0);
 
 // Parse signed integer at buf+off. scr (32 B): scr+0=acc(u64), scr+8=ok(u32), scr+12=done(u32)
 effect(mmap)
-fn k_parse_i64_s(buf:int, i:int, scr:int) -> int =
-  let _u = k_get_u32_le(scr, 12) == 1 ? 0 :
+fn w29_test_skip__k_parse_i64_s(buf:int, i:int, scr:int) -> int =
+  let _u = w29_test_skip__k_get_u32_le(scr, 12) == 1 ? 0 :
     let c = kb(buf, i) in
     c >= 48 && c <= 57 ?
-      let acc = k_get_u64_le(scr, 0) in
-      let _a = k_put_u64_le(scr, 0, acc * 10 + (c - 48)) in
-      k_put_u32_le(scr, 8, 1 + (_a & 0)) :
-      k_put_u32_le(scr, 12, 1) in
+      let acc = w29_test_skip__k_get_u64_le(scr, 0) in
+      let _a = w29_test_skip__k_put_u64_le(scr, 0, acc * 10 + (c - 48)) in
+      w29_test_skip__k_put_u32_le(scr, 8, 1 + (_a & 0)) :
+      w29_test_skip__k_put_u32_le(scr, 12, 1) in
   buf + (_u & 0);
 
 effect(mmap)
-fn k_parse_i64(buf:int, off:int, maxn:int, scr:int) -> int =
+fn w29_test_skip__k_parse_i64(buf:int, off:int, maxn:int, scr:int) -> int =
   let neg = kb(buf, off) == 45 ? 1 : 0 in
   let o0 = neg == 1 ? off + 1 : off in
-  let _0 = k_put_u64_le(scr, 0, 0) in
-  let _1 = k_put_u32_le(scr, 8, 0) in
-  let _2 = k_put_u32_le(scr, 12, 0) in
-  let _it = maxn > 0 ? iterate(k_parse_i64_s, maxn, buf + o0, scr + ((_0 + _1 + _2) & 0)) : 0 in
-  k_get_u32_le(scr, 8 + (_it & 0)) == 1 ?
-    (neg == 1 ? (0 - k_get_u64_le(scr, 0)) : k_get_u64_le(scr, 0)) : 0;
+  let _0 = w29_test_skip__k_put_u64_le(scr, 0, 0) in
+  let _1 = w29_test_skip__k_put_u32_le(scr, 8, 0) in
+  let _2 = w29_test_skip__k_put_u32_le(scr, 12, 0) in
+  let _it = maxn > 0 ? iterate(w29_test_skip__k_parse_i64_s, maxn, buf + o0, scr + ((_0 + _1 + _2) & 0)) : 0 in
+  w29_test_skip__k_get_u32_le(scr, 8 + (_it & 0)) == 1 ?
+    (neg == 1 ? (0 - w29_test_skip__k_get_u64_le(scr, 0)) : w29_test_skip__k_get_u64_le(scr, 0)) : 0;
 
 // --- StrBuf (24 B header: sb+0=buf_ptr, sb+8=len, sb+16=cap) ---
 effect(mmap)
-fn sb_init(sb:int, buf:int, cap:int) -> int =
-  let _0 = k_put_u64_le(sb, 0, buf) in
-  let _1 = k_put_u64_le(sb, 8, 0) in
-  let _2 = k_put_u64_le(sb, 16, cap) in
+fn w29_test_skip__sb_init(sb:int, buf:int, cap:int) -> int =
+  let _0 = w29_test_skip__k_put_u64_le(sb, 0, buf) in
+  let _1 = w29_test_skip__k_put_u64_le(sb, 8, 0) in
+  let _2 = w29_test_skip__k_put_u64_le(sb, 16, cap) in
   sb + ((_0 + _1 + _2) & 0);
 
-effect(mmap) fn sb_ptr(sb:int) -> int = k_get_u64_le(sb, 0);
-effect(mmap) fn sb_len(sb:int) -> int = k_get_u64_le(sb, 8);
-effect(mmap) fn sb_cap(sb:int) -> int = k_get_u64_le(sb, 16);
+effect(mmap) fn sb_ptr(sb:int) -> int = w29_test_skip__k_get_u64_le(sb, 0);
+effect(mmap) fn sb_len(sb:int) -> int = w29_test_skip__k_get_u64_le(sb, 8);
+effect(mmap) fn sb_cap(sb:int) -> int = w29_test_skip__k_get_u64_le(sb, 16);
 
 effect(mmap)
-fn sb_push_byte(sb:int, c:int) -> int =
+fn w29_test_skip__sb_push_byte(sb:int, c:int) -> int =
   let ln = sb_len(sb) in
   ln >= sb_cap(sb) ? (0 - 1) :
   let _w = ksb(sb_ptr(sb), ln, c) in
-  k_put_u64_le(sb, 8, ln + 1 + (_w & 0));
+  w29_test_skip__k_put_u64_le(sb, 8, ln + 1 + (_w & 0));
 
 effect(mmap)
-fn sb_push_slice(sb:int, ptr:int, n:int) -> int =
+fn w29_test_skip__sb_push_slice(sb:int, ptr:int, n:int) -> int =
   let ln = sb_len(sb) in
   ln + n > sb_cap(sb) ? (0 - 1) :
-  let _c = k_memcpy(sb_ptr(sb), ln, ptr, 0, n) in
-  k_put_u64_le(sb, 8, ln + n + (_c & 0));
+  let _c = w29_test_skip__k_memcpy(sb_ptr(sb), ln, ptr, 0, n) in
+  w29_test_skip__k_put_u64_le(sb, 8, ln + n + (_c & 0));
 
 effect(mmap)
-fn sb_push_cstr(sb:int, src:int, scr:int) -> int =
-  let n = k_cstr_len(src, 0, 4096, scr) in
-  sb_push_slice(sb, src, n);
+fn w29_test_skip__sb_push_cstr(sb:int, src:int, scr:int) -> int =
+  let n = w29_test_skip__k_cstr_len(src, 0, 4096, scr) in
+  w29_test_skip__sb_push_slice(sb, src, n);
 
 effect(mmap)
-fn sb_push_i64(sb:int, v:int, scr:int) -> int =
+fn w29_test_skip__sb_push_i64(sb:int, v:int, scr:int) -> int =
   let ln = sb_len(sb) in
   ln + 24 > sb_cap(sb) ? (0 - 1) :
-  let e = k_put_i64(sb_ptr(sb), ln, v, scr) in
-  k_put_u64_le(sb, 8, e);
+  let e = w29_test_skip__k_put_i64(sb_ptr(sb), ln, v, scr) in
+  w29_test_skip__k_put_u64_le(sb, 8, e);
 
 effect(mmap)
-fn sb_finish_cstr(sb:int) -> int =
+fn w29_test_skip__sb_finish_cstr(sb:int) -> int =
   let ln = sb_len(sb) in
   let _z = ln < sb_cap(sb) ? ksb(sb_ptr(sb), ln, 0) : 0 in
   sb_ptr(sb) + (_z & 0);
 
 // --- write_all_fd ---
 effect(write,mmap)
-fn k_write_all_s(buf:int, i:int, scr:int) -> int =
-  let err = k_get_u32_le(scr, 8) in
-  let rem = k_get_u32_le(scr, 4) in
+fn w29_test_skip__k_write_all_s(buf:int, i:int, scr:int) -> int =
+  let err = w29_test_skip__k_get_u32_le(scr, 8) in
+  let rem = w29_test_skip__k_get_u32_le(scr, 4) in
   let _u = err != 0 || rem == 0 ? 0 :
-    let w = k_fx_write(k_get_u32_le(scr, 12), buf + k_get_u32_le(scr, 0), rem) in
-    w <= 0 ? k_put_u32_le(scr, 8, 1) :
-    let _o = k_put_u32_le(scr, 0, k_get_u32_le(scr, 0) + w) in
-    k_put_u32_le(scr, 4, rem - w + (_o & 0)) in
+    let w = k_fx_write(w29_test_skip__k_get_u32_le(scr, 12), buf + w29_test_skip__k_get_u32_le(scr, 0), rem) in
+    w <= 0 ? w29_test_skip__k_put_u32_le(scr, 8, 1) :
+    let _o = w29_test_skip__k_put_u32_le(scr, 0, w29_test_skip__k_get_u32_le(scr, 0) + w) in
+    w29_test_skip__k_put_u32_le(scr, 4, rem - w + (_o & 0)) in
   buf + (_u & 0);
 
 effect(write,mmap)
-fn k_write_all_fd(fd:int, buf:int, off:int, n:int, scr:int) -> int =
+fn w29_test_skip__k_write_all_fd(fd:int, buf:int, off:int, n:int, scr:int) -> int =
   n <= 0 ? 0 :
-  let _0 = k_put_u32_le(scr, 0, off) in
-  let _1 = k_put_u32_le(scr, 4, n) in
-  let _2 = k_put_u32_le(scr, 8, 0) in
-  let _3 = k_put_u32_le(scr, 12, fd) in
-  let _it = iterate(k_write_all_s, 64, buf, scr + ((_0 + _1 + _2 + _3) & 0)) in
-  let err = k_get_u32_le(scr, 8 + (_it & 0)) in
-  let rem = k_get_u32_le(scr, 4 + (_it & 0)) in
+  let _0 = w29_test_skip__k_put_u32_le(scr, 0, off) in
+  let _1 = w29_test_skip__k_put_u32_le(scr, 4, n) in
+  let _2 = w29_test_skip__k_put_u32_le(scr, 8, 0) in
+  let _3 = w29_test_skip__k_put_u32_le(scr, 12, fd) in
+  let _it = iterate(w29_test_skip__k_write_all_s, 64, buf, scr + ((_0 + _1 + _2 + _3) & 0)) in
+  let err = w29_test_skip__k_get_u32_le(scr, 8 + (_it & 0)) in
+  let rem = w29_test_skip__k_get_u32_le(scr, 4 + (_it & 0)) in
   err == 0 && rem == 0 ? 0 : (0 - 1);
 
 effect(write,mmap)
-fn k_print_buf(buf:int, len:int, scr:int) -> int = k_write_all_fd(1, buf, 0, len, scr);
+fn w29_test_skip__k_print_buf(buf:int, len:int, scr:int) -> int = w29_test_skip__k_write_all_fd(1, buf, 0, len, scr);
 
 // --- Ergonomic ASCII & path builders (zero-libc) ---
 effect(mmap)
-fn k_p2(b:int, o:int, c0:int, c1:int) -> int =
+fn w29_test_skip__k_p2(b:int, o:int, c0:int, c1:int) -> int =
   let _0 = ksb(b, o, c0) in
   let _1 = ksb(b + (_0 & 0), o + 1, c1) in
   o + 2 + (_1 & 0);
 
 effect(mmap)
-fn k_p4(b:int, o:int, c0:int, c1:int, c2:int, c3:int) -> int =
-  k_p2(b, k_p2(b, o, c0, c1), c2, c3);
+fn w29_test_skip__k_p4(b:int, o:int, c0:int, c1:int, c2:int, c3:int) -> int =
+  w29_test_skip__k_p2(b, w29_test_skip__k_p2(b, o, c0, c1), c2, c3);
 
 effect(mmap)
-fn k_p8(b:int, o:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int =
-  k_p4(b, k_p4(b, o, c0, c1, c2, c3), c4, c5, c6, c7);
+fn w29_test_skip__k_p8(b:int, o:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int =
+  w29_test_skip__k_p4(b, w29_test_skip__k_p4(b, o, c0, c1, c2, c3), c4, c5, c6, c7);
 
 effect(mmap)
-fn k_pz(b:int, o:int) -> int =
+fn w29_test_skip__k_pz(b:int, o:int) -> int =
   let _0 = ksb(b, o, 0) in
   o + 1 + (_0 & 0);
 
 effect(mmap)
-fn k_path_join(dst:int, dir:int, suf:int, scr:int) -> int =
-  let o1 = k_put_cstr(dst, 0, dir, 0, scr) in
+fn w29_test_skip__k_path_join(dst:int, dir:int, suf:int, scr:int) -> int =
+  let o1 = w29_test_skip__k_put_cstr(dst, 0, dir, 0, scr) in
   let _s = ksb(dst, o1, 47) in
-  let o2 = k_put_cstr(dst + (_s & 0), o1 + 1, suf, 0, scr) in
+  let o2 = w29_test_skip__k_put_cstr(dst + (_s & 0), o1 + 1, suf, 0, scr) in
   let _z = ksb(dst, o2, 0) in
   o2 + (_z & 0);
 
 // --- Mission 4.1: safe ByteSlice allocation & remaining-capacity helpers ---
 effect(mmap)
-fn arena_remaining(a:int) -> int =
+fn w29_test_skip__arena_remaining(a:int) -> int =
   a <= 0 ? 0 :
-  let cap = k_get_u64_le(a, 0) in
-  let cur = k_get_u64_le(a, 8) in
+  let cap = w29_test_skip__k_get_u64_le(a, 0) in
+  let cur = w29_test_skip__k_get_u64_le(a, 8) in
   cur >= cap ? 0 : (cap - cur);
 
 // Allocates sz bytes from arena a and writes {ptr, sz} into out_hdr (16 B).
 // Returns 0 on OK, 401 on invalid sz/out_hdr, 402 on invalid arena or OOM.
 effect(mmap)
-fn arena_alloc_slice(a:int, out_hdr:int, sz:int) -> int =
+fn w29_test_skip__arena_alloc_slice(a:int, out_hdr:int, sz:int) -> int =
   (out_hdr <= 0 || sz <= 0) ? 401 :
   (a <= 0) ? 402 :
-  let p = arena_alloc(a, sz) in
+  let p = w29_test_skip__arena_alloc(a, sz) in
   p <= 0 ? 402 :
-  let _w = slice_make(out_hdr, p, sz) in
+  let _w = w29_test_skip__slice_make(out_hdr, p, sz) in
   (_w & 0);
 fn saw1_rd_u32(b:int, off:int) -> int =
   buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;

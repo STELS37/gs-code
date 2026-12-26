@@ -14,17 +14,17 @@ fn w21_79f165_wr_u32(b:int, off:int, v:int) -> int =
   let w3 = buf_set_byte(b, off + 3, (v / 16777216) % 256) in
   w0 + w1 + w2 + w3;
 
-fn is_ws(c:int) -> int =
+fn w29_law_extrac_is_ws(c:int) -> int =
   (c == 32 || c == 9 || c == 13 || c == 10) ? 1 : 0;
 
 fn is_hws(c:int) -> int =
   (c == 32 || c == 9 || c == 13) ? 1 : 0;
 
-fn is_alpha(c:int) -> int =
+fn w29_law_extrac_is_alpha(c:int) -> int =
   ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95) ? 1 : 0;
 
 fn w21_79f165_is_alnum(c:int) -> int =
-  (is_alpha(c) == 1 || (c >= 48 && c <= 57)) ? 1 : 0;
+  (w29_law_extrac_is_alpha(c) == 1 || (c >= 48 && c <= 57)) ? 1 : 0;
 
 fn w21_79f165_copy_bb_step(acc:int, k:int, b:int) -> int =
   let dst = w21_79f165_rd_u32(b, 296) in
@@ -148,7 +148,7 @@ fn w21_79f165_trim_l_step(acc:int, k:int, b:int) -> int =
   done == 1 ? acc :
   let base = w21_79f165_rd_u32(b, 296) in
   let endp = w21_79f165_rd_u32(b, 308) in
-  (p < endp && is_ws(buf_byte(b, base + p)) == 1) ? (p + 1) : (1048576 + p);
+  (p < endp && w29_law_extrac_is_ws(buf_byte(b, base + p)) == 1) ? (p + 1) : (1048576 + p);
 
 fn w21_79f165_trim_r_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
@@ -156,7 +156,7 @@ fn w21_79f165_trim_r_step(acc:int, k:int, b:int) -> int =
   done == 1 ? acc :
   let base = w21_79f165_rd_u32(b, 296) in
   let startp = w21_79f165_rd_u32(b, 304) in
-  (e > startp && is_ws(buf_byte(b, base + e - 1)) == 1) ? (e - 1) : (1048576 + e);
+  (e > startp && w29_law_extrac_is_ws(buf_byte(b, base + e - 1)) == 1) ? (e - 1) : (1048576 + e);
 
 fn w21_79f165_scan_ident_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
@@ -880,7 +880,7 @@ fn sl_skip_ws_src_step(acc:int, k:int, b:int) -> int =
   let p = acc % 1048576 in
   done == 1 ? acc :
   let endp = w21_79f165_rd_u32(b, 3014672) in
-  (p < endp && is_ws(buf_byte(b, 2097152 + p)) == 1) ? (p + 1) : (1048576 + p);
+  (p < endp && w29_law_extrac_is_ws(buf_byte(b, 2097152 + p)) == 1) ? (p + 1) : (1048576 + p);
 
 fn sl_skip_ws_src(b:int, p:int, endp:int) -> int =
   let u0 = sl_wr_u32(b, 3014672, endp) in
@@ -1016,7 +1016,7 @@ fn sl_seed_witness_step(acc:int, wi:int, b:int) -> int =
   let pok = sl_parse_sint(b, ioff, 0, ilen) in
   pok == 0 ? (sl_wr_u32(b, eb + 40, 2) * 0 + acc + wm * 0) :
   let np = w21_79f165_rd_u32(b, 3014708) in
-  let ok_end = (np >= ilen || buf_byte(b, ioff + np) == 44 || is_ws(buf_byte(b, ioff + np)) == 1) ? 1 : 0 in
+  let ok_end = (np >= ilen || buf_byte(b, ioff + np) == 44 || w29_law_extrac_is_ws(buf_byte(b, ioff + np)) == 1) ? 1 : 0 in
   let st = w21_79f165_rd_u32(b, eb + 40) in
   (ok_end == 0 || st == 2) ? (sl_wr_u32(b, eb + 40, 2) * 0 + acc + wm * 0) :
   let v = sl_rd_i64(b, 3014700) in
@@ -1170,7 +1170,7 @@ fn sl_prop_scan_step(acc:int, k:int, b:int) -> int =
   let endp = w21_79f165_rd_u32(b, 3014672) in
   p >= endp ? (1048576 + p) :
   let ch = buf_byte(b, 2097152 + p) in
-  is_alpha(ch) == 0 ? (p + 1) :
+  w29_law_extrac_is_alpha(ch) == 0 ? (p + 1) :
   let id_e = sl_scan_id_src(b, p, endp) in
   let lp = sl_skip_ws_src(b, id_e, endp) in
   (lp >= endp || buf_byte(b, 2097152 + lp) != 40) ? id_e :
@@ -1239,7 +1239,7 @@ fn sl_mark_scan_step(acc:int, k:int, b:int) -> int =
   let endp = w21_79f165_rd_u32(b, 3014672) in
   p >= endp ? (1048576 + p) :
   let ch = buf_byte(b, 2621440 + p) in
-  is_alpha(ch) == 0 ? (p + 1) :
+  w29_law_extrac_is_alpha(ch) == 0 ? (p + 1) :
   let u0 = w21_79f165_wr_u32(b, 296, 2621440) in
   let u1 = w21_79f165_wr_u32(b, 308, endp) in
   let id_e = (iterate(w21_79f165_scan_ident_step, 128 + (u0 + u1) * 0, p, b)) % 1048576 in

@@ -24,14 +24,14 @@ fn w22_gs_impact_197516_wr_u32(b:int, off:int, v:int) -> int =
   let w3 = buf_set_byte(b, off + 3, (v / 16777216) % 256) in
   w0 + w1 + w2 + w3;
 
-fn is_ws(c:int) -> int =
+fn w29_impact_is_ws(c:int) -> int =
   (c == 32 || c == 9 || c == 13) ? 1 : 0;
 
-fn is_alpha(c:int) -> int =
+fn w29_impact_is_alpha(c:int) -> int =
   ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95) ? 1 : 0;
 
 fn w22_gs_impact_197516_is_alnum(c:int) -> int =
-  (is_alpha(c) == 1 || (c >= 48 && c <= 57)) ? 1 : 0;
+  (w29_impact_is_alpha(c) == 1 || (c >= 48 && c <= 57)) ? 1 : 0;
 
 fn w22_gs_impact_197516_pow2(e:int) -> int =
   e == 0 ? 1 : e == 1 ? 2 : e == 2 ? 4 : e == 3 ? 8 :
@@ -66,7 +66,7 @@ fn w22_gs_impact_197516_skip_ws_step(acc:int, k:int, b:int) -> int =
   let p = acc % 1048576 in
   done == 1 ? acc :
   let e = w22_gs_impact_197516_rd_u32(b, 448) in
-  (p < e && is_ws(buf_byte(b, 65536 + p)) == 1) ? (p + 1) : (1048576 + p);
+  (p < e && w29_impact_is_ws(buf_byte(b, 65536 + p)) == 1) ? (p + 1) : (1048576 + p);
 
 fn w22_gs_impact_197516_skip_ws(b:int, p:int, e:int) -> int =
   let u = w22_gs_impact_197516_wr_u32(b, 448, e) in
@@ -77,7 +77,7 @@ fn trim_end_step(acc:int, k:int, b:int) -> int =
   let e = acc % 1048576 in
   done == 1 ? acc :
   let s = w22_gs_impact_197516_rd_u32(b, 448) in
-  (e > s && is_ws(buf_byte(b, 65536 + e - 1)) == 1) ? (e - 1) : (1048576 + e);
+  (e > s && w29_impact_is_ws(buf_byte(b, 65536 + e - 1)) == 1) ? (e - 1) : (1048576 + e);
 
 fn trim_end_ws(b:int, s:int, e:int) -> int =
   let u = w22_gs_impact_197516_wr_u32(b, 448, s) in
@@ -254,7 +254,7 @@ fn apply_pending_eff(b:int, fi:int) -> int =
 // Keywords
 fn is_kw_law(b:int, p:int, e:int) -> int =
   (p + 4 <= e && buf_byte(b, 65536 + p) == 108 && buf_byte(b, 65536 + p + 1) == 97 &&
-   buf_byte(b, 65536 + p + 2) == 119 && is_ws(buf_byte(b, 65536 + p + 3)) == 1) ? 1 : 0;
+   buf_byte(b, 65536 + p + 2) == 119 && w29_impact_is_ws(buf_byte(b, 65536 + p + 3)) == 1) ? 1 : 0;
 
 fn is_kw_effect(b:int, p:int, e:int) -> int =
   (p + 6 <= e && buf_byte(b, 65536 + p) == 101 && buf_byte(b, 65536 + p + 1) == 102 &&
@@ -263,7 +263,7 @@ fn is_kw_effect(b:int, p:int, e:int) -> int =
 
 fn is_kw_fn(b:int, p:int, e:int) -> int =
   (p + 3 <= e && buf_byte(b, 65536 + p) == 102 && buf_byte(b, 65536 + p + 1) == 110 &&
-   is_ws(buf_byte(b, 65536 + p + 2)) == 1) ? 1 : 0;
+   w29_impact_is_ws(buf_byte(b, 65536 + p + 2)) == 1) ? 1 : 0;
 
 fn fn_add(b:int, s:int, len:int, nr:int, e:int) -> int =
   let fcnt = w22_gs_impact_197516_rd_u32(b, 272) in
@@ -364,7 +364,7 @@ fn w22_gs_impact_197516_scan_calls_step(acc:int, k:int, b:int) -> int =
   (p + 1 < e && buf_byte(b, 65536 + p) == 47 && buf_byte(b, 65536 + p + 1) == 47) ? (
     w22_gs_impact_197516_find_char(b, p, e, 10) + 1
   ) :
-  is_alpha(buf_byte(b, 65536 + p)) == 1 ? (
+  w29_impact_is_alpha(buf_byte(b, 65536 + p)) == 1 ? (
     let fi = w22_gs_impact_197516_rd_u32(b, 476) in
     let fcnt = w22_gs_impact_197516_rd_u32(b, 272) in
     let ie = w22_gs_impact_197516_skip_ident(b, p, e) in

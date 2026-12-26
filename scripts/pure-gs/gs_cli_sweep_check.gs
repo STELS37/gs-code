@@ -14,8 +14,8 @@ fn wb(p:int, i:int, v:int) -> int =
 fn w22_gs_cli_sweep_check_9c27ee_load_i32(p:int) -> int = bslice_get_u32_le(p, 0);
 
 // ---- Basic C-string helpers ----
-fn cstrlen_step(i:int, k:int, p:int) -> int = w22_gs_cli_sweep_check_9c27ee_c_b(p, i) == 0 ? i : i + 1;
-fn cstrlen(p:int) -> int = p == 0 ? 0 : iterate(cstrlen_step, 4096, 0, p);
+fn w29_cli_sweep__cstrlen_step(i:int, k:int, p:int) -> int = w22_gs_cli_sweep_check_9c27ee_c_b(p, i) == 0 ? i : i + 1;
+fn w29_cli_sweep__cstrlen(p:int) -> int = p == 0 ? 0 : iterate(w29_cli_sweep__cstrlen_step, 4096, 0, p);
 
 fn w22_gs_cli_sweep_check_9c27ee_cstreq_step(st:int, k:int, a:int, b:int) -> int =
   st < 0 ? st :
@@ -98,7 +98,7 @@ fn w22_gs_cli_sweep_check_9c27ee_rd_all_step(off:int, k:int, fd:int, buf:int, ca
 fn w22_gs_cli_sweep_check_9c27ee_rd_all(fd:int, buf:int, cap:int) -> int =
   cap <= 0 ? 0 : iterate(w22_gs_cli_sweep_check_9c27ee_rd_all_step, 65536, 0, fd, buf, cap);
 
-effect(mmap, fs_rw) fn emit_c(fd:int, p:int) -> int = w22_gs_cli_sweep_check_9c27ee_wr_all(fd, p, cstrlen(p));
+effect(mmap, fs_rw) fn emit_c(fd:int, p:int) -> int = w22_gs_cli_sweep_check_9c27ee_wr_all(fd, p, w29_cli_sweep__cstrlen(p));
 fn w22_gs_cli_sweep_check_9c27ee_emit_u64(fd:int, v:int, sc:int) -> int =
   let n = w22_gs_cli_sweep_check_9c27ee_fmt_u64(sc, 0, v, sc + 64) in w22_gs_cli_sweep_check_9c27ee_wr_all(fd, sc, n);
 
@@ -502,7 +502,7 @@ fn w22_gs_cli_sweep_check_9c27ee_scan_lines_step(pos:int, k:int, ctx:int, n:int)
 fn w22_gs_cli_sweep_check_9c27ee_find_nl_step(i:int, k:int, buf:int, n:int) -> int =
   i >= n ? i : (w22_gs_cli_sweep_check_9c27ee_c_b(buf, i) == 10 ? i : i + 1);
 
-fn run_selftest(ctx:int) -> int =
+fn w29_cli_sweep__run_selftest(ctx:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   let bcli = bslice_get_u64_le(ctx, 40) in
   let av = bslice_get_u64_le(ctx, 24) in
@@ -603,7 +603,7 @@ fn main(argc_in:int) -> int =
   let a1 = cli_argv_ptr(1) in
   (w22_gs_cli_sweep_check_9c27ee_cstreq(a1, s + w22_gs_cli_sweep_check_9c27ee_O_f_help()) == 1 || w22_gs_cli_sweep_check_9c27ee_cstreq(a1, s + w22_gs_cli_sweep_check_9c27ee_O_f_h()) == 1) ?
     (let e = emit_c(2, s + w22_gs_cli_sweep_check_9c27ee_O_usage()) in 0 + (e & 0)) :
-  w22_gs_cli_sweep_check_9c27ee_cstreq(a1, s + w22_gs_cli_sweep_check_9c27ee_O_f_self()) == 1 ? run_selftest(ctx) :
+  w22_gs_cli_sweep_check_9c27ee_cstreq(a1, s + w22_gs_cli_sweep_check_9c27ee_O_f_self()) == 1 ? w29_cli_sweep__run_selftest(ctx) :
   let ut = bslice_put_u64_le_ret(ctx, 216, a1) in
   let _p = iterate(w22_gs_cli_sweep_check_9c27ee_parse_step, 64, 2, ctx, ac + (ut & 0)) in
   let err = bslice_get_u64_le(ctx, 160 + (_p & 0)) in

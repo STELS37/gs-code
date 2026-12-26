@@ -12,11 +12,11 @@ fn w21_4eb0f8_wr_u32(b:int, off:int, v:int) -> int =
   let w3 = buf_set_byte(b, off + 3, (v / 16777216) % 256) in
   w0 + w1 + w2 + w3;
 
-fn is_ws(c:int) -> int = (c == 32 || c == 9 || c == 13 || c == 10) ? 1 : 0;
+fn w29_record_low_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 13 || c == 10) ? 1 : 0;
 fn w22_gs_record_lower_4eb0f8_is_hws(c:int) -> int = (c == 32 || c == 9) ? 1 : 0;
-fn is_alpha(c:int) -> int = ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95) ? 1 : 0;
-fn is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
-fn w21_4eb0f8_is_alnum(c:int) -> int = (is_alpha(c) == 1 || is_digit(c) == 1) ? 1 : 0;
+fn w29_record_low_is_alpha(c:int) -> int = ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95) ? 1 : 0;
+fn w29_record_low_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
+fn w21_4eb0f8_is_alnum(c:int) -> int = (w29_record_low_is_alpha(c) == 1 || w29_record_low_is_digit(c) == 1) ? 1 : 0;
 
 
 
@@ -189,7 +189,7 @@ effect(mmap) fn trim_s_step(acc:int, k:int, b:int) -> int =
   let done = acc / 65536 in
   let i = acc % 65536 in
   done == 1 ? acc :
-  is_ws(buf_byte(b, w21_4eb0f8_rd_u32(b, 52) + i)) == 1 ? (i + 1) : (65536 + i);
+  w29_record_low_is_ws(buf_byte(b, w21_4eb0f8_rd_u32(b, 52) + i)) == 1 ? (i + 1) : (65536 + i);
 
 fn w22_gs_record_lower_4eb0f8_trim_s(b:int, p:int, l:int) -> int =
   let u = w21_4eb0f8_wr_u32(b, 52, p) in
@@ -199,7 +199,7 @@ fn w21_4eb0f8_trim_l_step(acc:int, k:int, b:int) -> int =
   let done = acc / 65536 in
   let l = acc % 65536 in
   (done == 1 || l == 0) ? acc :
-  is_ws(buf_byte(b, w21_4eb0f8_rd_u32(b, 52) + l - 1)) == 1 ? (l - 1) : (65536 + l);
+  w29_record_low_is_ws(buf_byte(b, w21_4eb0f8_rd_u32(b, 52) + l - 1)) == 1 ? (l - 1) : (65536 + l);
 
 fn w22_gs_record_lower_4eb0f8_trim_l(b:int, p:int, l:int) -> int =
   let u = w21_4eb0f8_wr_u32(b, 52, p) in
@@ -210,7 +210,7 @@ fn is_ident_step(acc:int, k:int, b:int) -> int =
   w21_4eb0f8_is_alnum(buf_byte(b, w21_4eb0f8_rd_u32(b, 52) + 1 + k)) == 1 ? 1 : 0;
 
 fn w21_4eb0f8_is_ident(b:int, p:int, l:int) -> int =
-  (l <= 0 || is_alpha(buf_byte(b, p)) == 0) ? 0 :
+  (l <= 0 || w29_record_low_is_alpha(buf_byte(b, p)) == 0) ? 0 :
   l == 1 ? 1 :
   let u = w21_4eb0f8_wr_u32(b, 52, p) in
   iterate(is_ident_step, l - 1 + u * 0, 1, b);
@@ -226,7 +226,7 @@ fn is_scalar_type(b:int, p:int, l:int) -> int =
 fn w22_gs_record_lower_4eb0f8_parse_uint_step(acc:int, k:int, b:int) -> int =
   acc < 0 ? acc :
   let c = buf_byte(b, w21_4eb0f8_rd_u32(b, 52) + k) in
-  is_digit(c) == 1 ? (acc * 10 + (c - 48)) : (0 - 1);
+  w29_record_low_is_digit(c) == 1 ? (acc * 10 + (c - 48)) : (0 - 1);
 
 fn parse_uint_r(b:int, p:int, l:int) -> int =
   l <= 0 ? (0 - 1) :
@@ -457,7 +457,7 @@ fn parse_line_in_file(b:int, lp:int, rlen:int) -> int =
     let ns = skip_hws(b, cp, cl, kwl) in
     let ne = w22_gs_record_lower_4eb0f8_skip_alnum(b, cp, cl, ns) in
     let nl = ne - ns in
-    (nl <= 0 || is_alpha(buf_byte(b, cp + ns)) == 0) ? (is_prim == 1 ? add_line(b, lp, rlen) : 0) :
+    (nl <= 0 || w29_record_low_is_alpha(buf_byte(b, cp + ns)) == 0) ? (is_prim == 1 ? add_line(b, lp, rlen) : 0) :
     let bp0 = skip_hws(b, cp, cl, ne) in
     (bp0 >= cl || buf_byte(b, cp + bp0) != 123) ? (is_prim == 1 ? add_line(b, lp, rlen) : 0) :
     let np = cp + ns in
@@ -558,9 +558,9 @@ fn ftok_step(acc:int, k:int, b:int) -> int =
   let cur_l = w21_4eb0f8_rd_u32(b, 84) in
   let s = acc in
   s >= cur_l ? cur_l :
-  (is_alpha(buf_byte(b, cur_p + s)) == 1 && (s == 0 || w21_4eb0f8_is_alnum(buf_byte(b, cur_p + s - 1)) == 0)) ? (
+  (w29_record_low_is_alpha(buf_byte(b, cur_p + s)) == 1 && (s == 0 || w21_4eb0f8_is_alnum(buf_byte(b, cur_p + s - 1)) == 0)) ? (
     let e1 = w22_gs_record_lower_4eb0f8_skip_alnum(b, cur_p, cur_l, s + 1) in
-    (e1 + 2 < cur_l && buf_byte(b, cur_p + e1) == 58 && buf_byte(b, cur_p + e1 + 1) == 58 && is_alpha(buf_byte(b, cur_p + e1 + 2)) == 1) ? (
+    (e1 + 2 < cur_l && buf_byte(b, cur_p + e1) == 58 && buf_byte(b, cur_p + e1 + 1) == 58 && w29_record_low_is_alpha(buf_byte(b, cur_p + e1 + 2)) == 1) ? (
       let s2 = e1 + 2 in
       let e2 = w22_gs_record_lower_4eb0f8_skip_alnum(b, cur_p, cur_l, s2 + 1) in
       let w0 = w21_4eb0f8_wr_u32(b, 112, s) in

@@ -24,14 +24,14 @@ fn w21_2dc03c_wr_u32(b:int, off:int, v:int) -> int =
   let w3 = buf_set_byte(b, off + 3, (v / 16777216) % 256) in
   w0 + w1 + w2 + w3;
 
-fn is_ws(c:int) -> int =
+fn w29_xray_map_is_ws(c:int) -> int =
   (c == 32 || c == 9 || c == 13) ? 1 : 0;
 
-fn is_alpha(c:int) -> int =
+fn w29_xray_map_is_alpha(c:int) -> int =
   ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95) ? 1 : 0;
 
 fn w21_2dc03c_is_alnum(c:int) -> int =
-  (is_alpha(c) == 1 || (c >= 48 && c <= 57)) ? 1 : 0;
+  (w29_xray_map_is_alpha(c) == 1 || (c >= 48 && c <= 57)) ? 1 : 0;
 
 fn pow2_8(e:int) -> int =
   e == 0 ? 1 : e == 1 ? 2 : e == 2 ? 4 : e == 3 ? 8 :
@@ -214,7 +214,7 @@ fn trim_s_step(acc:int, k:int, b:int) -> int =
   let p = acc % 4194304 in
   done == 1 ? acc :
   let e = w21_2dc03c_rd_u32(b, 448) in
-  (p < e && is_ws(buf_byte(b, p)) == 1) ? (p + 1) : (4194304 + p);
+  (p < e && w29_xray_map_is_ws(buf_byte(b, p)) == 1) ? (p + 1) : (4194304 + p);
 
 fn w22_gs_xray_map_2dc03c_trim_s(b:int, s:int, e:int) -> int =
   let u = w21_2dc03c_wr_u32(b, 448, e) in
@@ -225,7 +225,7 @@ fn trim_e_step(acc:int, k:int, b:int) -> int =
   let e = acc % 4194304 in
   done == 1 ? acc :
   let s = w21_2dc03c_rd_u32(b, 448) in
-  (e > s && is_ws(buf_byte(b, e - 1)) == 1) ? (e - 1) : (4194304 + e);
+  (e > s && w29_xray_map_is_ws(buf_byte(b, e - 1)) == 1) ? (e - 1) : (4194304 + e);
 
 fn trim_e(b:int, s:int, e:int) -> int =
   let u = w21_2dc03c_wr_u32(b, 448, s) in
@@ -376,12 +376,12 @@ fn find_body_eq(b:int, s:int, e:int) -> int =
 // Block header check: ^(enum|record|view|machine|topology|law)[ \t]+IDENT[ \t]*{
 // Returns kind (0..4) or -1
 fn parse_blk_kind(b:int, s:int, e:int) -> int =
-  (kw_at(b, s, e, 5, 8) == 1 && is_ws(buf_byte(b, s + 8)) == 1) ? 0 :
-  (kw_at(b, s, e, 1, 4) == 1 && is_ws(buf_byte(b, s + 4)) == 1) ? 1 :
-  (kw_at(b, s, e, 2, 6) == 1 && is_ws(buf_byte(b, s + 6)) == 1) ? 2 :
-  (kw_at(b, s, e, 3, 4) == 1 && is_ws(buf_byte(b, s + 4)) == 1) ? 2 :
-  (kw_at(b, s, e, 4, 7) == 1 && is_ws(buf_byte(b, s + 7)) == 1) ? 3 :
-  (kw_at(b, s, e, 6, 3) == 1 && is_ws(buf_byte(b, s + 3)) == 1) ? 4 :
+  (kw_at(b, s, e, 5, 8) == 1 && w29_xray_map_is_ws(buf_byte(b, s + 8)) == 1) ? 0 :
+  (kw_at(b, s, e, 1, 4) == 1 && w29_xray_map_is_ws(buf_byte(b, s + 4)) == 1) ? 1 :
+  (kw_at(b, s, e, 2, 6) == 1 && w29_xray_map_is_ws(buf_byte(b, s + 6)) == 1) ? 2 :
+  (kw_at(b, s, e, 3, 4) == 1 && w29_xray_map_is_ws(buf_byte(b, s + 4)) == 1) ? 2 :
+  (kw_at(b, s, e, 4, 7) == 1 && w29_xray_map_is_ws(buf_byte(b, s + 7)) == 1) ? 3 :
+  (kw_at(b, s, e, 6, 3) == 1 && w29_xray_map_is_ws(buf_byte(b, s + 3)) == 1) ? 4 :
   (0 - 1);
 
 fn parse_blk_kw_len(b:int, s:int, e:int) -> int =
@@ -409,7 +409,7 @@ fn try_start_blk(b:int, s:int, e:int) -> int =
   bk < 0 ? 0 :
   let kl = parse_blk_kw_len(b, s, e) in
   let ns = w22_gs_xray_map_2dc03c_trim_s(b, s + kl, e) in
-  (ns >= e || is_alpha(buf_byte(b, ns)) == 0) ? 0 :
+  (ns >= e || w29_xray_map_is_alpha(buf_byte(b, ns)) == 0) ? 0 :
   let ne = w22_gs_xray_map_2dc03c_skip_ident(b, ns, e) in
   let bs = w22_gs_xray_map_2dc03c_trim_s(b, ne, e) in
   (bs >= e || buf_byte(b, bs) != 123) ? 0 :
@@ -434,7 +434,7 @@ fn try_node_line(b:int, s:int, e:int) -> int =
   let p = w22_gs_xray_map_2dc03c_trim_s(b, s + 4, e) in
   (p >= e || buf_byte(b, p) != 40) ? 0 :
   let ns = w22_gs_xray_map_2dc03c_trim_s(b, p + 1, e) in
-  (ns >= e || is_alpha(buf_byte(b, ns)) == 0) ? 0 :
+  (ns >= e || w29_xray_map_is_alpha(buf_byte(b, ns)) == 0) ? 0 :
   let ne = w22_gs_xray_map_2dc03c_skip_ident(b, ns, e) in
   let rp = w22_gs_xray_map_2dc03c_trim_s(b, ne, e) in
   (rp >= e || buf_byte(b, rp) != 41) ? 0 :
@@ -459,7 +459,7 @@ fn try_eff_line(b:int, s:int, e:int) -> int =
     let u1 = w21_2dc03c_wr_u32(b, 344, rp - (p + 1)) in
     1 + (u0 + u1) * 0
   ) :
-  (kw_at(b, after, e, 9, 2) == 1 && is_ws(buf_byte(b, after + 2)) == 1) ? (
+  (kw_at(b, after, e, 9, 2) == 1 && w29_xray_map_is_ws(buf_byte(b, after + 2)) == 1) ? (
     let io = w22_gs_xray_map_2dc03c_str_intern(b, p + 1, rp - (p + 1)) in
     let u0 = w21_2dc03c_wr_u32(b, 340, io) in
     let u1 = w21_2dc03c_wr_u32(b, 344, rp - (p + 1)) in
@@ -469,7 +469,7 @@ fn try_eff_line(b:int, s:int, e:int) -> int =
 
 fn handle_fn_decl(b:int, s:int, e:int) -> int =
   let ns = w22_gs_xray_map_2dc03c_trim_s(b, s + 2, e) in
-  (ns >= e || is_alpha(buf_byte(b, ns)) == 0) ? 0 :
+  (ns >= e || w29_xray_map_is_alpha(buf_byte(b, ns)) == 0) ? 0 :
   let ne = w22_gs_xray_map_2dc03c_skip_ident(b, ns, e) in
   let lp = w22_gs_xray_map_2dc03c_trim_s(b, ne, e) in
   (lp >= e || buf_byte(b, lp) != 40) ? 0 :
@@ -555,7 +555,7 @@ fn w21_2dc03c_process_line(b:int, raw_s:int, raw_e:int) -> int =
   let er = try_eff_line(b, s1, e) in
   er == 1 ? (u * 0) :
   let s2 = er == 2 ? w21_2dc03c_rd_u32(b, 352) : s1 in
-  (kw_at(b, s2, e, 9, 2) == 1 && is_ws(buf_byte(b, s2 + 2)) == 1) ?
+  (kw_at(b, s2, e, 9, 2) == 1 && w29_xray_map_is_ws(buf_byte(b, s2 + 2)) == 1) ?
     handle_fn_decl(b, s2, e) :
     handle_fn_cont(b, s2, e);
 
@@ -696,7 +696,7 @@ fn scan_calls_p1_step(acc:int, k:int, b:int) -> int =
   let endp = w21_2dc03c_rd_u32(b, 432) in
   done == 1 ? acc :
   pos >= endp ? (4194304 + pos) :
-  is_alpha(buf_byte(b, pos)) == 0 ? (pos + 1) :
+  w29_xray_map_is_alpha(buf_byte(b, pos)) == 0 ? (pos + 1) :
   let ie = w22_gs_xray_map_2dc03c_skip_ident(b, pos, endp) in
   let ws = w22_gs_xray_map_2dc03c_trim_s(b, ie, endp) in
   (ws < endp && buf_byte(b, ws) == 40) ? (
@@ -712,13 +712,13 @@ fn scan_calls_p2_step(acc:int, k:int, b:int) -> int =
   let endp = w21_2dc03c_rd_u32(b, 432) in
   done == 1 ? acc :
   pos >= endp ? (4194304 + pos) :
-  is_alpha(buf_byte(b, pos)) == 0 ? (pos + 1) :
+  w29_xray_map_is_alpha(buf_byte(b, pos)) == 0 ? (pos + 1) :
   let ie = w22_gs_xray_map_2dc03c_skip_ident(b, pos, endp) in
   is_hof_kw(b, pos, ie) == 0 ? ie :
   let ws = w22_gs_xray_map_2dc03c_trim_s(b, ie, endp) in
   (ws >= endp || buf_byte(b, ws) != 40) ? ie :
   let cs = w22_gs_xray_map_2dc03c_trim_s(b, ws + 1, endp) in
-  (cs >= endp || is_alpha(buf_byte(b, cs)) == 0) ? (ws + 1) :
+  (cs >= endp || w29_xray_map_is_alpha(buf_byte(b, cs)) == 0) ? (ws + 1) :
   let ce = w22_gs_xray_map_2dc03c_skip_ident(b, cs, endp) in
   let cm = w22_gs_xray_map_2dc03c_trim_s(b, ce, endp) in
   (cm < endp && buf_byte(b, cm) == 44) ? (

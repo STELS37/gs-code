@@ -16,14 +16,14 @@ fn w21_9564ad_wr_u32(b:int, off:int, v:int) -> int =
   let w3 = buf_set_byte(b, off + 3, (v / 16777216) % 256) in
   w0 + w1 + w2 + w3;
 
-fn is_ws(c:int) -> int =
+fn w29_xray_audit_is_ws(c:int) -> int =
   (c == 32 || c == 9 || c == 13) ? 1 : 0;
 
-fn is_alpha(c:int) -> int =
+fn w29_xray_audit_is_alpha(c:int) -> int =
   ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95) ? 1 : 0;
 
 fn w21_9564ad_is_alnum(c:int) -> int =
-  (is_alpha(c) == 1 || (c >= 48 && c <= 57)) ? 1 : 0;
+  (w29_xray_audit_is_alpha(c) == 1 || (c >= 48 && c <= 57)) ? 1 : 0;
 
 fn w21_9564ad_copy_bb_step(acc:int, k:int, b:int) -> int =
   let dst = w21_9564ad_rd_u32(b, 296) in
@@ -198,7 +198,7 @@ fn w21_9564ad_trim_l_step(acc:int, k:int, b:int) -> int =
   done == 1 ? acc :
   let base = w21_9564ad_rd_u32(b, 296) in
   let endp = w21_9564ad_rd_u32(b, 308) in
-  (p < endp && is_ws(buf_byte(b, base + p)) == 1) ? (p + 1) : (1048576 + p);
+  (p < endp && w29_xray_audit_is_ws(buf_byte(b, base + p)) == 1) ? (p + 1) : (1048576 + p);
 
 fn w21_9564ad_trim_r_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
@@ -206,7 +206,7 @@ fn w21_9564ad_trim_r_step(acc:int, k:int, b:int) -> int =
   done == 1 ? acc :
   let base = w21_9564ad_rd_u32(b, 296) in
   let startp = w21_9564ad_rd_u32(b, 304) in
-  (e > startp && is_ws(buf_byte(b, base + e - 1)) == 1) ? (e - 1) : (1048576 + e);
+  (e > startp && w29_xray_audit_is_ws(buf_byte(b, base + e - 1)) == 1) ? (e - 1) : (1048576 + e);
 
 fn w21_9564ad_scan_ident_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
@@ -290,37 +290,37 @@ fn body_append(b:int, fid:int, src:int, len:int) -> int =
 // Keyword checks
 fn kw_is(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int) -> int =
   (len >= 5 && buf_byte(b, off) == c0 && buf_byte(b, off + 1) == c1 &&
-   buf_byte(b, off + 2) == c2 && buf_byte(b, off + 3) == c3 && is_ws(buf_byte(b, off + 4)) == 1) ? 1 : 0;
+   buf_byte(b, off + 2) == c2 && buf_byte(b, off + 3) == c3 && w29_xray_audit_is_ws(buf_byte(b, off + 4)) == 1) ? 1 : 0;
 
 fn kw_law(b:int, off:int, len:int) -> int =
-  (len >= 4 && buf_byte(b, off) == 108 && buf_byte(b, off + 1) == 97 && buf_byte(b, off + 2) == 119 && is_ws(buf_byte(b, off + 3)) == 1) ? 1 : 0;
+  (len >= 4 && buf_byte(b, off) == 108 && buf_byte(b, off + 1) == 97 && buf_byte(b, off + 2) == 119 && w29_xray_audit_is_ws(buf_byte(b, off + 3)) == 1) ? 1 : 0;
 
 fn w22_gs_xray_audit_9564ad_kw_fn(b:int, off:int, len:int) -> int =
-  (len >= 3 && buf_byte(b, off) == 102 && buf_byte(b, off + 1) == 110 && is_ws(buf_byte(b, off + 2)) == 1) ? 1 : 0;
+  (len >= 3 && buf_byte(b, off) == 102 && buf_byte(b, off + 1) == 110 && w29_xray_audit_is_ws(buf_byte(b, off + 2)) == 1) ? 1 : 0;
 
 fn kw_topo(b:int, off:int, len:int) -> int =
   (len >= 9 && buf_byte(b, off) == 116 && buf_byte(b, off + 1) == 111 && buf_byte(b, off + 2) == 112 &&
    buf_byte(b, off + 3) == 111 && buf_byte(b, off + 4) == 108 && buf_byte(b, off + 5) == 111 &&
-   buf_byte(b, off + 6) == 103 && buf_byte(b, off + 7) == 121 && is_ws(buf_byte(b, off + 8)) == 1) ? 1 : 0;
+   buf_byte(b, off + 6) == 103 && buf_byte(b, off + 7) == 121 && w29_xray_audit_is_ws(buf_byte(b, off + 8)) == 1) ? 1 : 0;
 
 fn kw_mach(b:int, off:int, len:int) -> int =
   (len >= 8 && buf_byte(b, off) == 109 && buf_byte(b, off + 1) == 97 && buf_byte(b, off + 2) == 99 &&
    buf_byte(b, off + 3) == 104 && buf_byte(b, off + 4) == 105 && buf_byte(b, off + 5) == 110 &&
-   buf_byte(b, off + 6) == 101 && is_ws(buf_byte(b, off + 7)) == 1) ? 1 : 0;
+   buf_byte(b, off + 6) == 101 && w29_xray_audit_is_ws(buf_byte(b, off + 7)) == 1) ? 1 : 0;
 
 fn kw_forbid(b:int, off:int, len:int) -> int =
   (len >= 7 && buf_byte(b, off) == 102 && buf_byte(b, off + 1) == 111 && buf_byte(b, off + 2) == 114 &&
    buf_byte(b, off + 3) == 98 && buf_byte(b, off + 4) == 105 && buf_byte(b, off + 5) == 100 &&
-   is_ws(buf_byte(b, off + 6)) == 1) ? 1 : 0;
+   w29_xray_audit_is_ws(buf_byte(b, off + 6)) == 1) ? 1 : 0;
 
 fn kw_node_attr(b:int, off:int, len:int) -> int =
   (len >= 5 && buf_byte(b, off) == 110 && buf_byte(b, off + 1) == 111 && buf_byte(b, off + 2) == 100 &&
-   buf_byte(b, off + 3) == 101 && (buf_byte(b, off + 4) == 40 || is_ws(buf_byte(b, off + 4)) == 1)) ? 1 : 0;
+   buf_byte(b, off + 3) == 101 && (buf_byte(b, off + 4) == 40 || w29_xray_audit_is_ws(buf_byte(b, off + 4)) == 1)) ? 1 : 0;
 
 fn kw_effect_attr(b:int, off:int, len:int) -> int =
   (len >= 7 && buf_byte(b, off) == 101 && buf_byte(b, off + 1) == 102 && buf_byte(b, off + 2) == 102 &&
    buf_byte(b, off + 3) == 101 && buf_byte(b, off + 4) == 99 && buf_byte(b, off + 5) == 116 &&
-   (buf_byte(b, off + 6) == 40 || is_ws(buf_byte(b, off + 6)) == 1)) ? 1 : 0;
+   (buf_byte(b, off + 6) == 40 || w29_xray_audit_is_ws(buf_byte(b, off + 6)) == 1)) ? 1 : 0;
 
 fn kw_witness(b:int, off:int, len:int) -> int =
   (len >= 8 && buf_byte(b, off) == 119 && buf_byte(b, off + 1) == 105 && buf_byte(b, off + 2) == 116 &&
@@ -508,7 +508,7 @@ fn scan_body_calls_step(acc:int, k:int, b:int) -> int =
   let endp = w21_9564ad_rd_u32(b, 448) in
   let fid = w21_9564ad_rd_u32(b, 452) in
   p >= endp ? (1048576 + p) :
-  is_alpha(buf_byte(b, base + p)) == 0 ? (p + 1) :
+  w29_xray_audit_is_alpha(buf_byte(b, base + p)) == 0 ? (p + 1) :
   let u0 = w21_9564ad_wr_u32(b, 296, base) in
   let u1 = w21_9564ad_wr_u32(b, 308, endp) in
   let id_end = (iterate(w21_9564ad_scan_ident_step, 128 + (u0 + u1) * 0, p, b)) % 1048576 in
@@ -522,7 +522,7 @@ fn scan_body_calls_step(acc:int, k:int, b:int) -> int =
     let u4 = w21_9564ad_wr_u32(b, 296, base) in
     let u5 = w21_9564ad_wr_u32(b, 308, endp) in
     let a0 = (iterate(w21_9564ad_trim_l_step, 32 + (u4 + u5) * 0, sp + 1, b)) % 1048576 in
-    let s2 = (a0 < endp && is_alpha(buf_byte(b, base + a0)) == 1) ? (
+    let s2 = (a0 < endp && w29_xray_audit_is_alpha(buf_byte(b, base + a0)) == 1) ? (
       let a1 = (iterate(w21_9564ad_scan_ident_step, 128, a0, b)) % 1048576 in
       let a2 = (iterate(w21_9564ad_trim_l_step, 32, a1, b)) % 1048576 in
       (a2 < endp && buf_byte(b, base + a2) == 44) ? (

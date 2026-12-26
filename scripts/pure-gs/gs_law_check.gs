@@ -18,23 +18,23 @@ fn w22_gs_law_check_c430fb_wr_u64(b:int, off:int, v:int) -> int =
 fn w22_gs_law_check_c430fb_rd_u64(b:int, off:int) -> int =
   w22_gs_law_check_c430fb_rd_u32(b, off) + (w22_gs_law_check_c430fb_rd_u32(b, off + 4) << 32);
 
-fn is_ws(c:int) -> int =
+fn w29_law_check_is_ws(c:int) -> int =
   (c == 32 || c == 9 || c == 13 || c == 10) ? 1 : 0;
 
-fn is_digit(c:int) -> int =
+fn w29_law_check_is_digit(c:int) -> int =
   (c >= 48 && c <= 57) ? 1 : 0;
 
-fn is_alpha(c:int) -> int =
+fn w29_law_check_is_alpha(c:int) -> int =
   ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95) ? 1 : 0;
 
 fn w22_gs_law_check_c430fb_is_alnum(c:int) -> int =
-  (is_alpha(c) == 1 || is_digit(c) == 1) ? 1 : 0;
+  (w29_law_check_is_alpha(c) == 1 || w29_law_check_is_digit(c) == 1) ? 1 : 0;
 
 fn is_node_char(c:int) -> int =
   (w22_gs_law_check_c430fb_is_alnum(c) == 1 || c == 46 || c == 47 || c == 45) ? 1 : 0;
 
 fn is_tok_stop(c:int) -> int =
-  (is_ws(c) == 1 || c == 40 || c == 41 || c == 61 || c == 33 || c == 60 || c == 62 || c == 124 || c == 38) ? 1 : 0;
+  (w29_law_check_is_ws(c) == 1 || c == 40 || c == 41 || c == 61 || c == 33 || c == 60 || c == 62 || c == 124 || c == 38) ? 1 : 0;
 
 fn copy_mem_step(acc:int, i:int, st:int) -> int =
   let dst = w22_gs_law_check_c430fb_rd_u64(st, 240) in
@@ -190,7 +190,7 @@ fn add_viol_parse(st:int, line_ptr:int, line_len:int) -> int =
 
 fn trim_left_step(acc:int, i:int, ctx:int) -> int =
   (acc & 1) == 1 ? acc :
-  is_ws(buf_byte(ctx, i)) == 1 ? (acc + 2) : (acc + 1);
+  w29_law_check_is_ws(buf_byte(ctx, i)) == 1 ? (acc + 2) : (acc + 1);
 
 fn trim_left(p:int, n:int) -> int =
   n <= 0 ? 0 : iterate(trim_left_step, n, 0, p) / 2;
@@ -199,7 +199,7 @@ fn trim_right_step(acc:int, i:int, ctx:int) -> int =
   (acc & 1) == 1 ? acc :
   let len = (acc >> 1) in
   len <= 0 ? (acc + 1) :
-  is_ws(buf_byte(ctx, len - 1)) == 1 ? (((len - 1) << 1)) : (acc + 1);
+  w29_law_check_is_ws(buf_byte(ctx, len - 1)) == 1 ? (((len - 1) << 1)) : (acc + 1);
 
 fn trim_right(p:int, n:int) -> int =
   n <= 0 ? 0 : iterate(trim_right_step, n, n << 1, p) >> 1;
@@ -231,7 +231,7 @@ fn w22_gs_law_check_c430fb_parse_int_step(acc:int, i:int, st:int) -> int =
   (acc & 1) == 1 ? acc :
   let p = w22_gs_law_check_c430fb_rd_u64(st, 240) in
   let c = buf_byte(p, i) in
-  is_digit(c) == 0 ? 1 :
+  w29_law_check_is_digit(c) == 0 ? 1 :
   ((acc >> 1) * 10 + (c - 48)) << 1;
 
 fn try_parse_int(st:int, p:int, n:int) -> int =
@@ -254,20 +254,20 @@ fn starts_with_step(acc:int, i:int, st:int) -> int =
   buf_byte(a, i) != buf_byte(b, i) ? 1 : 0;
 
 fn match_enum_kw(p:int, n:int) -> int =
-  (n >= 5 && buf_byte(p, 0) == 101 && buf_byte(p, 1) == 110 && buf_byte(p, 2) == 117 && buf_byte(p, 3) == 109 && is_ws(buf_byte(p, 4)) == 1) ? 1 : 0;
+  (n >= 5 && buf_byte(p, 0) == 101 && buf_byte(p, 1) == 110 && buf_byte(p, 2) == 117 && buf_byte(p, 3) == 109 && w29_law_check_is_ws(buf_byte(p, 4)) == 1) ? 1 : 0;
 
 fn match_law_kw(p:int, n:int) -> int =
-  (n >= 4 && buf_byte(p, 0) == 108 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 119 && is_ws(buf_byte(p, 3)) == 1) ? 1 : 0;
+  (n >= 4 && buf_byte(p, 0) == 108 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 119 && w29_law_check_is_ws(buf_byte(p, 3)) == 1) ? 1 : 0;
 
 fn match_witness_kw(p:int, n:int) -> int =
-  (n >= 8 && buf_byte(p, 0) == 119 && buf_byte(p, 1) == 105 && buf_byte(p, 2) == 116 && buf_byte(p, 3) == 110 && buf_byte(p, 4) == 101 && buf_byte(p, 5) == 115 && buf_byte(p, 6) == 115 && is_ws(buf_byte(p, 7)) == 1) ? 1 : 0;
+  (n >= 8 && buf_byte(p, 0) == 119 && buf_byte(p, 1) == 105 && buf_byte(p, 2) == 116 && buf_byte(p, 3) == 110 && buf_byte(p, 4) == 101 && buf_byte(p, 5) == 115 && buf_byte(p, 6) == 115 && w29_law_check_is_ws(buf_byte(p, 7)) == 1) ? 1 : 0;
 
 fn match_edge_kw(p:int, n:int) -> int =
-  (n >= 5 && buf_byte(p, 0) == 101 && buf_byte(p, 1) == 100 && buf_byte(p, 2) == 103 && buf_byte(p, 3) == 101 && is_ws(buf_byte(p, 4)) == 1) ? 1 : 0;
+  (n >= 5 && buf_byte(p, 0) == 101 && buf_byte(p, 1) == 100 && buf_byte(p, 2) == 103 && buf_byte(p, 3) == 101 && w29_law_check_is_ws(buf_byte(p, 4)) == 1) ? 1 : 0;
 
 fn match_topo_kw(p:int, n:int) -> int =
-  (n >= 9 && buf_byte(p, 0) == 116 && buf_byte(p, 1) == 111 && buf_byte(p, 2) == 112 && buf_byte(p, 3) == 111 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 111 && buf_byte(p, 6) == 103 && buf_byte(p, 7) == 121 && is_ws(buf_byte(p, 8)) == 1) ? 9 :
-  (n >= 12 && buf_byte(p, 0) == 102 && buf_byte(p, 1) == 111 && buf_byte(p, 2) == 114 && buf_byte(p, 3) == 98 && buf_byte(p, 4) == 105 && buf_byte(p, 5) == 100 && buf_byte(p, 6) == 95 && buf_byte(p, 7) == 101 && buf_byte(p, 8) == 100 && buf_byte(p, 9) == 103 && buf_byte(p, 10) == 101 && is_ws(buf_byte(p, 11)) == 1) ? 12 : 0;
+  (n >= 9 && buf_byte(p, 0) == 116 && buf_byte(p, 1) == 111 && buf_byte(p, 2) == 112 && buf_byte(p, 3) == 111 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 111 && buf_byte(p, 6) == 103 && buf_byte(p, 7) == 121 && w29_law_check_is_ws(buf_byte(p, 8)) == 1) ? 9 :
+  (n >= 12 && buf_byte(p, 0) == 102 && buf_byte(p, 1) == 111 && buf_byte(p, 2) == 114 && buf_byte(p, 3) == 98 && buf_byte(p, 4) == 105 && buf_byte(p, 5) == 100 && buf_byte(p, 6) == 95 && buf_byte(p, 7) == 101 && buf_byte(p, 8) == 100 && buf_byte(p, 9) == 103 && buf_byte(p, 10) == 101 && w29_law_check_is_ws(buf_byte(p, 11)) == 1) ? 12 : 0;
 
 fn match_when_kw(p:int, n:int) -> int =
   (n >= 5 && buf_byte(p, 0) == 119 && buf_byte(p, 1) == 104 && buf_byte(p, 2) == 101 && buf_byte(p, 3) == 110 && buf_byte(p, 4) == 32) ? 1 : 0;
@@ -316,7 +316,7 @@ fn w22_gs_law_check_c430fb_scan_ident_step(acc:int, i:int, p:int) -> int =
 
 fn scan_ident(p:int, n:int) -> int =
   n <= 0 ? 0 :
-  is_alpha(buf_byte(p, 0)) == 0 ? 0 :
+  w29_law_check_is_alpha(buf_byte(p, 0)) == 0 ? 0 :
   iterate(w22_gs_law_check_c430fb_scan_ident_step, n, 0, p) / 2;
 
 fn scan_node_step(acc:int, i:int, p:int) -> int =
@@ -705,7 +705,7 @@ fn tokenize_step(acc:int, i:int, st:int) -> int =
   let p = ptr + cur in
   let c = buf_byte(p, 0) in
   let c1 = (cur + 1 < len) ? buf_byte(p, 1) : 0 in
-  is_ws(c) == 1 ? (w22_gs_law_check_c430fb_wr_u64(st, 344, cur + 1) * 0 + acc + 1) :
+  w29_law_check_is_ws(c) == 1 ? (w22_gs_law_check_c430fb_wr_u64(st, 344, cur + 1) * 0 + acc + 1) :
   (c == 124 && c1 == 124) ? (push_tok(st, 5, 0, 0, 0) * 0 + w22_gs_law_check_c430fb_wr_u64(st, 344, cur + 2) * 0 + acc + 1) :
   (c == 38 && c1 == 38) ? (push_tok(st, 6, 0, 0, 0) * 0 + w22_gs_law_check_c430fb_wr_u64(st, 344, cur + 2) * 0 + acc + 1) :
   (c == 61 && c1 == 61) ? (push_tok(st, 8, 0, 0, 0) * 0 + w22_gs_law_check_c430fb_wr_u64(st, 344, cur + 2) * 0 + acc + 1) :
