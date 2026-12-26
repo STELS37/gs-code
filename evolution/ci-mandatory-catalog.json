@@ -1842,7 +1842,7 @@
       "command": [
         "sh",
         "-c",
-        "set -eu; D=$(mktemp -d); trap 'rm -rf \"$D\"' EXIT; sh scripts/gs new test \"$D/t.gs\" >/dev/null; sh scripts/gs new script \"$D/s.gs\" >/dev/null; sh scripts/gs new tool \"$D/tl.gs\" >/dev/null; printf 'fn main_fail(x:int) -> int = (x == 0 ? 1 : 2);\\n' > \"$D/f.gs\"; sh scripts/gs run \"$D/s.gs\"; sh scripts/gs run \"$D/tl.gs\"; sh scripts/gs test \"$D/t.gs\" --json | grep -q '\"status\":\"PASS\"'; if sh scripts/gs test \"$D/f.gs\" --json >/dev/null 2>&1; then exit 1; fi"
+        "set -eu; D=$(mktemp -d); trap 'rm -rf \"$D\"' EXIT; sh scripts/gs new --help >/dev/null; sh scripts/gs doctor --help >/dev/null; sh scripts/gs test --help >/dev/null; sh scripts/gs canon --help >/dev/null; set +e; sh scripts/gs doctor --bogus-flag-xyz >/dev/null 2>&1; DRC=$?; sh scripts/gs test --bogus-flag-xyz >/dev/null 2>&1; TRC=$?; set -e; [ \"$DRC\" -eq 2 ] && [ \"$TRC\" -eq 2 ]; sh scripts/gs new test \"$D/t.gs\" >/dev/null; sh scripts/gs new script \"$D/s.gs\" >/dev/null; printf 'fn main_fail(x:int) -> int = (x == 0 ? 1 : 2);\\n' > \"$D/f.gs\"; sh scripts/gs run \"$D/s.gs\"; sh scripts/gs test \"$D/t.gs\" --json | grep -q '\"status\":\"PASS\"'; sh scripts/gs test \"$D/t.gs\" --tap | grep -q '^ok 1 '; if sh scripts/gs test \"$D/f.gs\" --json >/dev/null 2>&1; then exit 1; fi"
       ],
       "status": "active"
     },
