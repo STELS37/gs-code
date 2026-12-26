@@ -358,8 +358,14 @@ def main() -> None:
         ("cap-json-bad-escape", "json", rb'{"target":"\x"}' + b"\n", 105),
         ("ini-semi-comment-ok", "ini", b"; game config\n; rev=2\n", None),
         ("yaml-quoted-colon-ok", "yaml", b'target: "x86_64:linux"\n', None),
+        ("toml-dotted-key-ok", "toml", b"a.b.c = 1\n", None),
+        ("toml-ctrl-byte", "toml", b"a = \x03\n", 106),
+        ("yaml-anchor-edge-ok", "yaml", b"base: &b\n  k: 1\n", None),
+        ("ini-inline-comment-ok", "ini", b"[s]\nk = v # note\n", None),
+        ("json-surrogate-escape-ok", "json", rb'{"s":"\uD83D\uDE00"}' + b"\n", None),
+        ("json-del-ctrl-check", "json", b'{"a":"\x1f"}\n', 106),
     ]
-    assert len(vectors) >= 126, f"expected >=126 vectors, got {len(vectors)}"
+    assert len(vectors) >= 132, f"expected >=132 vectors, got {len(vectors)}"
     with tempfile.TemporaryDirectory(prefix="gs_schema_engine_") as td:
         for idx, (label, fmt, body, expect_code) in enumerate(vectors):
             p = Path(td) / f"v{idx}_{label}.dat"
