@@ -7372,6 +7372,32 @@
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/pure_gs_apps_parity_check.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$CAS\" ] || [ tests/pure_gs_apps_parity_check.gs -nt \"$CAS\" ]; then nice -n 10 \"$SEED\" --det-compile tests/pure_gs_apps_parity_check.gs \"$CAS\" --cli >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" apps/pure-gs/greenchat/main.gs apps/pure-gs/slteshka/main.gs apps/pure-gs/myvpn/main.gs apps/pure-gs/ledger/main.gs apps/pure-gs/office-managers-os/main.gs apps/pure-gs/tender/main.gs apps/pure-gs/manifest.json apps/pure-gs/gs.projects.jsonl; rc=0; env -i PATH=\"\" \"$CAS\" apps/pure-gs/greenchat/main.gs || rc=$?; test \"$rc\" -eq 201; rc=0; env -i PATH=\"\" \"$CAS\" apps/pure-gs/myvpn/main.gs apps/pure-gs/slteshka/main.gs apps/pure-gs/myvpn/main.gs apps/pure-gs/ledger/main.gs apps/pure-gs/office-managers-os/main.gs apps/pure-gs/tender/main.gs apps/pure-gs/manifest.json apps/pure-gs/gs.projects.jsonl || rc=$?; test \"$rc\" -eq 11"
       ]
+    },
+    {
+      "id": "multiarch-siphash24-parity",
+      "source": "tools/gs-canon/gs_multiarch_siphash24_emit.gs",
+      "tool": "sh",
+      "inputs": [
+        "tools/gs-canon/gs_multiarch_siphash24_emit.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0: bit-exact 3-way SipHash-2-4 (spec vector key=00..0f msg=00..0e -> 0xa129ca6149be45e5 / LE e545be4961ca29a1) GSE4 packet parity (x86_64 native == qemu-aarch64 == wasm32 Node v22: rc 0/41/42/43/44/45, wasm32 linear-memory OOB trap)"
+      },
+      "real_failures": [
+        "multiarch_siphash24_bitflip_trunc_overflow_or_parity_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "status": "active",
+      "command": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_multiarch_siphash24_emit.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_multiarch_siphash24_emit.gs -nt \"$CAS\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-canon/gs_multiarch_siphash24_emit.gs \"$CAS\" --cli >/dev/null && chmod +x \"$CAS\"; fi; trap 'rm -f /tmp/gs_sip_*' EXIT; \"$CAS\" | grep -q \"GSE4_SIPHASH24=PASS\"; chmod +x /tmp/gs_sip_x64_m*.elf /tmp/gs_sip_a64_m*.elf; hx=$(/tmp/gs_sip_x64_m0.elf | od -tx1 -An | tr -d \" \\n\"); ha=$(qemu-aarch64 /tmp/gs_sip_a64_m0.elf | od -tx1 -An | tr -d \" \\n\"); test \"$hx\" = \"e545be4961ca29a1\" && test \"$ha\" = \"e545be4961ca29a1\"; for m in 1 2 3 4 5; do exp=$((40 + m)); rx=0; /tmp/gs_sip_x64_m$m.elf >/dev/null || rx=$?; ra=0; qemu-aarch64 /tmp/gs_sip_a64_m$m.elf >/dev/null || ra=$?; test \"$rx\" -eq \"$exp\" && test \"$ra\" -eq \"$exp\"; done; node -e 'const fs=require(\"fs\"),b=fs.readFileSync(\"/tmp/gs_sip_w32.wasm\");if(!WebAssembly.validate(b))process.exit(2);const {memory,siphash24_raw,siphash24_frame_verify}=new WebAssembly.Instance(new WebAssembly.Module(b),{}).exports;const u=new Uint8Array(memory.buffer);const key=Array.from({length:16},(_,i)=>i),msg=Array.from({length:15},(_,i)=>i);const tag=[0xe5,0x45,0xbe,0x49,0x61,0xca,0x29,0xa1];const hex=(o)=>[...u.slice(o,o+8)].map(x=>x.toString(16).padStart(2,\"0\")).join(\"\");u.fill(0,0,1040);u.set(key,0);u.set(msg,64);siphash24_raw(0,64,15,1024);if(hex(1024)!==\"e545be4961ca29a1\")process.exit(1);const mk=()=>[71,83,69,52,0,15,...msg,...tag];u.set(mk(),128);const r0=siphash24_frame_verify(128,29,0,0,1024),h0=hex(1024);const f1=mk();f1[13]^=1;u.set(f1,128);const r1=siphash24_frame_verify(128,29,0,0,1024);u.set(mk(),128);const r2=siphash24_frame_verify(128,20,0,0,1024);const f3=mk();f3[5]=250;u.set(f3,128);const r3=siphash24_frame_verify(128,29,0,0,1024);const f4=mk();f4[0]=88;u.set(f4,128);const r4=siphash24_frame_verify(128,29,0,0,1024);const f5=mk();f5[4]=1;u.set(f5,128);const r5=siphash24_frame_verify(128,29,0,0,1024);let t=false;try{siphash24_frame_verify(65536,29,0,0,100000)}catch(e){t=e instanceof WebAssembly.RuntimeError;}if(r0!==0||h0!==\"e545be4961ca29a1\"||r1!==41||r2!==42||r3!==43||r4!==44||r5!==45||!t)process.exit(1);'"
+      ]
     }
   ]
 }
