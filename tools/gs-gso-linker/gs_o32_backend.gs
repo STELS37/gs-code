@@ -781,6 +781,9 @@ fn lookup_builtin2(h:int) -> int =
   h == 375413423 ? -71 : // bslice_put_u16_le_cur
   h == 3352605682 ? -72 : // bslice_move_n
   h == 2076790264 ? -73 : // copy_bytes
+  h == 322981423 ? -10 : // bslice_u8
+  h == 63108450 ? -72 : // bslice_copy_n
+  h == 2236246091 ? -74 : // bslice_write_u8
   -1;
 
 fn lookup_builtin(b:int, p1:int, idlen:int) -> int =
@@ -977,6 +980,7 @@ fn emit_ext_builtin2(b:int, sid:int) -> int =
   sid == -71 ? emit_b6(emit_b6(b, 89,91,88,102,137,12), 24,72,141,67,2,80) :
   sid == -72 ? emit_b4(emit_b6(emit_b6(emit_b6(emit_b6(emit_b6(emit_b6(emit_b6(b, 89,91,94,90,95,72), 137,248,72,133,201,126), 32,72,1,222,72,1), 215,72,57,247,119,5), 252,243,164,235,16,253), 72,1,206,72,255,206), 72,1,207,72,255,207), 243,164,252,80) :
   sid == -73 ? emit_b4(emit_b6(emit_b6(b, 89,94,95,88,72,137), 200,72,133,201,126,3), 252,243,164,80) :
+  sid == -74 ? emit_b4(emit_b6(b, 89,90,94,95,136,12), 23,49,192,80) :
   b;
 
 effect(mmap)
@@ -1051,7 +1055,7 @@ fn emit_call(b:int, target_sid:int, nargs:int) -> int =
   target_sid == -37 ? emit_mmap_rw(b) : (
   (target_sid <= -1000 && target_sid > -2000) ? emit_sys_nr(b, 0 - 1000 - target_sid, nargs) : (
   target_sid <= -50000 ? (let cv = 0 - 100000 - target_sid in cv < 0 ? emit_u8(emit_b2(emit_u32(emit_u8(b, 184), cv), 72, 152), 80) : emit_u8(emit_u32(emit_u8(b, 184), cv), 80)) : (
-  (target_sid <= -22 && target_sid >= -73) ? (target_sid <= -53 ? emit_ext_builtin2(b, target_sid) : emit_ext_builtin(b, target_sid, nargs)) : (
+  (target_sid <= -22 && target_sid >= -74) ? (target_sid <= -53 ? emit_ext_builtin2(b, target_sid) : emit_ext_builtin(b, target_sid, nargs)) : (
     let n_reg = nargs > 6 ? 6 : nargs in
     let n_stk = nargs > 6 ? (nargs - 6) : 0 in
     let b0 = n_stk > 0 ? iterate(emit_save_stk_arg_step, n_stk, b) : b in
