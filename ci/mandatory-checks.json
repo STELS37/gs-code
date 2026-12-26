@@ -1585,6 +1585,38 @@
       "expected_result": "exit 0",
       "real_failure_mode": "regression in scripts/test-symstore-repo-health.py",
       "mandatory": true
+    },
+    {
+      "id": "test-gs-evolve-all7",
+      "category": "runtime",
+      "source": "scripts/test-gs-evolve-all7.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-gs-evolve-all7.py",
+        "scripts/gs-evolve.py",
+        "scripts/gs",
+        "scripts/gs-local-activate.py",
+        "gs.projects.jsonl",
+        "apps/pure-gs/manifest.json",
+        "apps/pure-gs/greenchat/main.gs",
+        "apps/pure-gs/ledger/main.gs",
+        "apps/pure-gs/myvpn/main.gs",
+        "apps/pure-gs/slteshka/main.gs",
+        "apps/pure-gs/tender/main.gs",
+        "apps/pure-gs/office-managers-os/main.gs",
+        "examples/universal-game-exam/game_core.gs",
+        "examples/universal-game-exam/SHA256SUMS"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "cmd": [
+        "python3",
+        "scripts/test-gs-evolve-all7.py"
+      ],
+      "expected_result": "exit 0 and GS_EVOLVE_ALL7=PASS apps=7/7 passport=fail_closed tamper=rc2",
+      "real_failure_mode": "regression in passport-driven gs-evolve across any of the 6 prod apps or universal-game-exam, scripts/gs evolve --apply/evolve-apply routing, fail-closed target/capability validation, CoW migration, auto/explicit rollback, or receipt hash-chain integrity",
+      "mandatory": true
     }
   ]
 }

@@ -147,6 +147,24 @@ def cmd_evolve(args: argparse.Namespace) -> int:
         print(json.dumps(out, indent=2, sort_keys=True))
         return 0 if existing.get("activate_state") == "Confirmed" else 1
 
+    passport_meta: dict[str, Any] = {}
+    if getattr(args, "from_passport", False):
+        try:
+            rec_p = load_passport(args.app, getattr(args, "passport", None))
+            passport_meta = validate_passport(
+                rec_p,
+                target=getattr(args, "target", None),
+                required_caps=getattr(args, "require_cap", None),
+                allow_emit_only=getattr(args, "allow_emit_only", False),
+            )
+        except (ValueError, json.JSONDecodeError) as exc:
+            print(json.dumps({"ok": False, "stage_failed": "passport", "error": str(exc)}, sort_keys=True), file=sys.stderr)
+            return 2
+        if args.source == "local" and passport_meta.get("source"):
+            args.source = str(passport_meta["source"])
+        if not args.exam_cmd and passport_meta.get("exam", {}).get("cmd"):
+            args.exam_cmd = list(passport_meta["exam"]["cmd"])
+
     # Stage 1: build or resolve artifact
     build_res = _run_step(args.build_cmd, "build", version=args.version)
     if not build_res["ok"]:
@@ -227,6 +245,12 @@ def cmd_evolve(args: argparse.Namespace) -> int:
         "activate_state": act_receipt.get("state"),
         "active_target": act_receipt.get("active_target"),
         "prev_target": act_receipt.get("prev_target"),
+        **({
+            "passport_schema": passport_meta["schema"],
+            "state_schema_version": passport_meta["state_schema"]["version"],
+            "migration_policy": passport_meta["migration"]["policy"],
+            "target": passport_meta["target"],
+        } if passport_meta else {}),
     })
     print(json.dumps({"receipt": chain_rec, "activation": act_receipt, "exam": exam_res, "migrate": mig_res}, indent=2, sort_keys=True))
     return 0 if ok else 1
@@ -260,6 +284,88 @@ def cmd_rollback(args: argparse.Namespace) -> int:
     return 0 if ok else 1
 
 
+PASSPORT_DEFAULT = REPO_ROOT / "gs.projects.jsonl"
+PASSPORT_REQUIRED_KEYS = ("state_schema", "migration", "exam", "targets")
+
+
+def load_passport(app_id: str, passport_path: str | Path | None = None) -> dict[str, Any]:
+    path = Path(passport_path) if passport_path else PASSPORT_DEFAULT
+    if not path.is_file():
+        raise ValueError(f"passport file missing: {path}")
+    matches = []
+    for lineno, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        line = raw.strip()
+        if not line:
+            continue
+        rec = json.loads(line)
+        if rec.get("id") == app_id:
+            matches.append(rec)
+    if not matches:
+        raise ValueError(f"app '{app_id}' not found in passport {path}")
+    if len(matches) > 1:
+        raise ValueError(f"duplicate passport entries for '{app_id}' in {path}")
+    rec = matches[0]
+    if rec.get("schema") != "gs-project-passport/v1":
+        raise ValueError(f"incompatible passport schema for '{app_id}': {rec.get('schema')!r}")
+    missing = [k for k in PASSPORT_REQUIRED_KEYS if not rec.get(k)]
+    if missing:
+        raise ValueError(f"passport '{app_id}' missing required fields: {missing}")
+    return rec
+
+
+def validate_passport(
+    rec: dict[str, Any],
+    target: str | None = None,
+    required_caps: list[str] | None = None,
+    allow_emit_only: bool = False,
+) -> dict[str, Any]:
+    app_id = rec.get("id")
+    targets = rec.get("targets") or {}
+    if not isinstance(targets, dict) or not targets:
+        raise ValueError(f"passport '{app_id}' has empty/invalid targets")
+    selected_target = target or "x86_64-linux-elf64"
+    status = targets.get(selected_target)
+    if status is None:
+        raise ValueError(f"unsupported target '{selected_target}' for '{app_id}'; available={sorted(targets.keys())}")
+    if status != "verified" and not (allow_emit_only and status == "emit_only"):
+        raise ValueError(f"target '{selected_target}' for '{app_id}' has status '{status}' (requires 'verified')")
+    caps = set(rec.get("capabilities") or [])
+    for cap in (required_caps or []):
+        if cap not in caps:
+            raise ValueError(f"capability '{cap}' not declared in passport for '{app_id}'; declared={sorted(caps)}")
+    exam = rec.get("exam") or {}
+    if not isinstance(exam, dict) or not exam.get("cmd"):
+        raise ValueError(f"passport '{app_id}' exam missing 'cmd'")
+    st_schema = rec.get("state_schema") or {}
+    if not isinstance(st_schema, dict) or not st_schema.get("version"):
+        raise ValueError(f"passport '{app_id}' state_schema missing 'version'")
+    mig = rec.get("migration") or {}
+    if not isinstance(mig, dict) or not mig.get("policy"):
+        raise ValueError(f"passport '{app_id}' migration missing 'policy'")
+    return {
+        "id": app_id,
+        "schema": rec["schema"],
+        "version": rec.get("version"),
+        "source": rec.get("source"),
+        "target": selected_target,
+        "target_status": status,
+        "capabilities": sorted(caps),
+        "state_schema": st_schema,
+        "migration": mig,
+        "exam": exam,
+    }
+
+
+def cmd_inspect_passport(args: argparse.Namespace) -> int:
+    try:
+        rec = load_passport(args.app, args.passport)
+        info = validate_passport(rec, target=args.target, required_caps=args.require_cap, allow_emit_only=args.allow_emit_only)
+    except (ValueError, json.JSONDecodeError) as exc:
+        print(json.dumps({"ok": False, "error": str(exc)}, sort_keys=True), file=sys.stderr)
+        return 2
+    print(json.dumps({"ok": True, "passport": info}, indent=2, sort_keys=True))
+    return 0
+
 def cmd_verify_chain(args: argparse.Namespace) -> int:
     ok, count, msg = verify_receipt_chain(Path(args.state_dir))
     print(json.dumps({"ok": ok, "entries": count, "message": msg}, sort_keys=True))
@@ -283,6 +389,11 @@ def main() -> int:
     pe.add_argument("--exam-cmd", action="append", default=None, help="Token (repeatable) for behavioural exam")
     pe.add_argument("--migrate-cmd", action="append", default=None, help="Token (repeatable) for state migration")
     pe.add_argument("--confirm-cmd", action="append", default=None, help="Token (repeatable) for post-switch confirm")
+    pe.add_argument("--from-passport", action="store_true", help="Load & validate state_schema/migration/exam/targets from gs.projects.jsonl")
+    pe.add_argument("--passport", default=None, help="Path to gs.projects.jsonl")
+    pe.add_argument("--target", default=None, help="Target triple to validate against passport targets")
+    pe.add_argument("--require-cap", action="append", default=None, help="Required capability (repeatable) checked against passport")
+    pe.add_argument("--allow-emit-only", action="store_true", help="Allow emit_only target status")
 
     pr = sub.add_parser("rollback")
     pr.add_argument("--app", required=True)
@@ -297,6 +408,13 @@ def main() -> int:
     pv = sub.add_parser("verify-chain")
     pv.add_argument("--state-dir", required=True)
 
+    pi = sub.add_parser("inspect-passport")
+    pi.add_argument("--app", required=True)
+    pi.add_argument("--passport", default=None)
+    pi.add_argument("--target", default=None)
+    pi.add_argument("--require-cap", action="append", default=None)
+    pi.add_argument("--allow-emit-only", action="store_true")
+
     args = ap.parse_args()
     if args.cmd == "evolve":
         return cmd_evolve(args)
@@ -304,6 +422,8 @@ def main() -> int:
         return cmd_rollback(args)
     if args.cmd == "verify-chain":
         return cmd_verify_chain(args)
+    if args.cmd == "inspect-passport":
+        return cmd_inspect_passport(args)
     return 2
 
 
