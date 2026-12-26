@@ -12752,3 +12752,17 @@ release and reuse are machine-owned. Then remove the remaining
 per-view weak identity capability and hosted root-bank adapters.
 No durable-format change, production switch or external publication
 was performed.
+
+## Mission 5.1 Live Topology Map & Fleet Cutover Readiness (2026-12-26)
+
+- Repository invariants (`origin/main`): `TOTAL_FILES=1158` (<1,200), `MD_COUNT=15` (<=15), `REPO_ELF_COUNT=7`, `GS_GT_60KB=6`.
+- Remaining `>60 KB` `.gs` boundary (all non-conflicting unfenced monoliths outside pkg CLI closed):
+  - Fenced-driver-bound (2): `src/selfhost/source-inventory-builder.gs` (`selfhost-pure-gs/runtime/gs_driver_p3.c:134`, `scripts/zero-libc-generators/build_and_test.sh:513`), `selfhost-pure-gs/src-clusters/shared_sha256_pure.gs` (`selfhost-pure-gs/runtime/gs_driver_p3.c:2225`).
+  - Active Contour 3 pkg-cli awaiting stabilization (4): `integration/pkg-cli-gs/gs_pkg_work.gs`, `integration/pkg-cli-gs/gs_pkg_evolution.gs`, `integration/pkg-cli-gs/gs_pkg_cli.gs`, `integration/pkg-cli-gs/gs_pkg_cli_work_gate.gs`.
+  - Fenced baseline preserved untouched: `src/selfhost/sha256.gs`, `gs_driver_p3.elf`, `native-record-emitter-linux.elf`, `src/native-tensor-cpu.c`, `tools/common/gs_tool_rt.h`, `src/mcp-stdio.mjs`.
+- Mission 4.4 VPN transport prototype status (verified in tree): `integration/myvpn/myvpn_path_selector_core.gs`, `examples/zero-copy-frame-abi/myvpn_frame_parity.gs`, `examples/zero-copy-frame-abi/myvpn_frame_session.gs`, `examples/pure-gs/ex_myvpn_parity_guard.gs`.
+- Mission 5.3 top 3 fleet cutover targets on `de3` (`git ls-files` audit):
+  1. `green_chat`: 1,204 foreign files (`mjs=1040, sh=95, c=48, py=21`), missing `gs.project.json` passport.
+  2. `mcp_webagents`: 389 foreign files (`py=355, sh=34`), passport present, Phase 9 pure-GS coverage complete — ready for runtime retirement/cutover.
+  3. `globalsystem-ai-cloud`: 327 foreign files (`py=222, sh=51, c=50, mjs=4`), passport present.
+- Owner-gated blockers respected: `promote-bootstrap-stages.sh --apply` and live production service restarts were not executed.
