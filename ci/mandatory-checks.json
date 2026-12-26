@@ -708,10 +708,10 @@
     {
       "id": "test-phase1-ir-cli",
       "category": "phase1-ir",
-      "source": "scripts/test-gs-run-ergonomics.py",
+      "source": "scripts/verify-e2e-triad.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-gs-run-ergonomics.py"
+        "scripts/verify-e2e-triad.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -733,7 +733,8 @@
       ],
       "command": [
         "python3",
-        "scripts/test-gs-run-ergonomics.py",
+        "scripts/verify-e2e-triad.py",
+        "--run-ergonomics",
         "--selftest-phase1-ir-cli",
         "--selftest-phase3-cli-wiring"
       ],
@@ -838,10 +839,10 @@
     {
       "id": "test-phase3-gs-cli-wiring",
       "category": "phase3-symbol-store",
-      "source": "scripts/test-gs-run-ergonomics.py",
+      "source": "scripts/verify-e2e-triad.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-gs-run-ergonomics.py"
+        "scripts/verify-e2e-triad.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -861,7 +862,8 @@
       ],
       "command": [
         "python3",
-        "scripts/test-gs-run-ergonomics.py",
+        "scripts/verify-e2e-triad.py",
+        "--run-ergonomics",
         "--selftest-phase3-cli-wiring"
       ],
       "status": "active"
@@ -901,10 +903,10 @@
     {
       "id": "gs-proof-receipt-selftest",
       "category": "phase4-proof-mutation",
-      "source": "scripts/gs-arena-runner.py",
+      "source": "scripts/gs-symbol-store.py",
       "tool": "python3",
       "inputs": [
-        "scripts/gs-arena-runner.py",
+        "scripts/gs-symbol-store.py",
         "std/proof_receipt.gs"
       ],
       "depends_on": [],
@@ -923,7 +925,8 @@
       ],
       "command": [
         "python3",
-        "scripts/gs-arena-runner.py",
+        "scripts/gs-symbol-store.py",
+        "--arena-runner",
         "--selftest-proof-receipt",
         "--self-test"
       ],
@@ -932,10 +935,10 @@
     {
       "id": "test-phase4-prc1-replay",
       "category": "phase4-proof-mutation",
-      "source": "scripts/gs-arena-runner.py",
+      "source": "scripts/gs-symbol-store.py",
       "tool": "python3",
       "inputs": [
-        "scripts/gs-arena-runner.py"
+        "scripts/gs-symbol-store.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -955,7 +958,8 @@
       ],
       "command": [
         "python3",
-        "scripts/gs-arena-runner.py",
+        "scripts/gs-symbol-store.py",
+        "--arena-runner",
         "--selftest-phase4-prc1-replay"
       ],
       "status": "active"
@@ -1125,10 +1129,10 @@
     {
       "id": "test-phase5-arena-scorer",
       "category": "phase5-multiarch-arena",
-      "source": "scripts/gs-multi-target-router.py",
+      "source": "scripts/gs-target-emit.py",
       "tool": "python3",
       "inputs": [
-        "scripts/gs-multi-target-router.py"
+        "scripts/gs-target-emit.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1148,7 +1152,8 @@
       ],
       "command": [
         "python3",
-        "scripts/gs-multi-target-router.py",
+        "scripts/gs-target-emit.py",
+        "--multi-target-router",
         "--selftest-phase5-arena-scorer"
       ],
       "status": "active"
@@ -1156,10 +1161,10 @@
     {
       "id": "gs-arena-runner-selftest",
       "category": "phase5-multiarch-arena",
-      "source": "scripts/gs-arena-runner.py",
+      "source": "scripts/gs-symbol-store.py",
       "tool": "python3",
       "inputs": [
-        "scripts/gs-arena-runner.py"
+        "scripts/gs-symbol-store.py"
       ],
       "depends_on": [],
       "expected": {
@@ -1177,7 +1182,8 @@
       ],
       "command": [
         "python3",
-        "scripts/gs-arena-runner.py",
+        "scripts/gs-symbol-store.py",
+        "--arena-runner",
         "--self-test"
       ],
       "status": "active"
@@ -1365,10 +1371,10 @@
     {
       "id": "test-gs-run-ergonomics",
       "category": "ergonomics",
-      "source": "scripts/test-gs-run-ergonomics.py",
+      "source": "scripts/verify-e2e-triad.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-gs-run-ergonomics.py"
+        "scripts/verify-e2e-triad.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1388,17 +1394,17 @@
       ],
       "command": [
         "python3",
-        "scripts/test-gs-run-ergonomics.py"
+        "scripts/verify-e2e-triad.py",
+        "--run-ergonomics"
       ],
       "status": "active"
     },
     {
       "id": "bench-collective-tx-20",
       "category": "phase3-symbol-store",
-      "source": "scripts/gs-arena-runner.py",
+      "source": "scripts/gs-symbol-store.py",
       "tool": "python3",
       "inputs": [
-        "scripts/gs-arena-runner.py",
         "scripts/gs-symbol-store.py",
         "std/proof_receipt.gs"
       ],
@@ -1418,7 +1424,8 @@
       ],
       "command": [
         "python3",
-        "scripts/gs-arena-runner.py",
+        "scripts/gs-symbol-store.py",
+        "--arena-runner",
         "--selftest-bench-collective-tx-20"
       ],
       "status": "active"
@@ -1617,10 +1624,10 @@
     },
     {
       "id": "test-gs-run-tcfp-cache",
-      "source": "scripts/test-gs-run-ergonomics.py",
+      "source": "scripts/verify-e2e-triad.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-gs-run-ergonomics.py"
+        "scripts/verify-e2e-triad.py"
       ],
       "depends_on": [],
       "expected": {
@@ -1639,7 +1646,8 @@
       "legacy_obligations": [],
       "command": [
         "python3",
-        "scripts/test-gs-run-ergonomics.py",
+        "scripts/verify-e2e-triad.py",
+        "--run-ergonomics",
         "--selftest-tcfp-cache",
         "--selftest-phase3-cli-wiring"
       ],
@@ -1678,10 +1686,10 @@
     },
     {
       "id": "test-gs-cli-batch-adoption",
-      "source": "scripts/test-gs-run-ergonomics.py",
+      "source": "scripts/verify-e2e-triad.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-gs-run-ergonomics.py"
+        "scripts/verify-e2e-triad.py"
       ],
       "depends_on": [
         "test-gs-run-tcfp-cache"
@@ -1705,7 +1713,8 @@
       "legacy_obligations": [],
       "command": [
         "python3",
-        "scripts/test-gs-run-ergonomics.py",
+        "scripts/verify-e2e-triad.py",
+        "--run-ergonomics",
         "--selftest-cli-batch-adoption",
         "--selftest-phase3-cli-wiring"
       ],
@@ -1714,10 +1723,10 @@
     {
       "id": "test-pkg-cli-contracts",
       "category": "pkg-cli",
-      "source": "scripts/test-gs-run-ergonomics.py",
-      "tool": "integration/pkg-cli-gs/gs_pkg_cli_work_gate.elf",
+      "source": "scripts/verify-e2e-triad.py",
+      "tool": "scripts/gs-selfhost-compile.sh",
       "inputs": [
-        "integration/pkg-cli-gs/gs_pkg_cli_work_gate.elf",
+        "integration/pkg-cli-gs/gs_pkg_cli_work_gate.gs",
         "integration/pkg-cli-gs/gs_pkg_cli.gs"
       ],
       "depends_on": [
@@ -1739,8 +1748,10 @@
         "linux-x86_64"
       ],
       "expected_result": "exit 0 and PKG_CLI_WORK_GATE_PASS checks=17",
-      "cmd": [
-        "integration/pkg-cli-gs/gs_pkg_cli_work_gate.elf"
+      "command": [
+        "sh",
+        "-c",
+        "mkdir -p .gs-cache/cas && sh scripts/gs-selfhost-compile.sh integration/pkg-cli-gs/gs_pkg_cli_work_gate.gs .gs-cache/cas/gs_pkg_cli_work_gate.elf && .gs-cache/cas/gs_pkg_cli_work_gate.elf"
       ]
     },
     {
@@ -1879,10 +1890,10 @@
     {
       "id": "verify-game-exam-direct-and-chain",
       "category": "universal-game-exam",
-      "source": "scripts/gs-multi-target-router.py",
+      "source": "scripts/gs-target-emit.py",
       "tool": "python3",
       "inputs": [
-        "scripts/gs-multi-target-router.py",
+        "scripts/gs-target-emit.py",
         "examples/universal-game-exam/game_core.gs",
         "src/selfhost/record-emitter.gs",
         "scripts/gs-selfhost-compile.sh"
@@ -1903,7 +1914,8 @@
       ],
       "command": [
         "python3",
-        "scripts/gs-multi-target-router.py",
+        "scripts/gs-target-emit.py",
+        "--multi-target-router",
         "--selftest-game-exam-direct-chain"
       ],
       "status": "active"
@@ -1911,10 +1923,10 @@
     {
       "id": "verify-game-session-1200-direct",
       "category": "universal-game-exam",
-      "source": "scripts/gs-multi-target-router.py",
+      "source": "scripts/gs-target-emit.py",
       "tool": "python3",
       "inputs": [
-        "scripts/gs-multi-target-router.py",
+        "scripts/gs-target-emit.py",
         "examples/universal-game-exam/game_session.gs",
         "std/session_loop.gs",
         "src/selfhost/record-emitter.gs",
@@ -1936,7 +1948,8 @@
       ],
       "command": [
         "python3",
-        "scripts/gs-multi-target-router.py",
+        "scripts/gs-target-emit.py",
+        "--multi-target-router",
         "--session-1200",
         "--selftest-game-exam-direct-chain"
       ],
@@ -1944,10 +1957,10 @@
     },
     {
       "id": "test-multiarch-exec-slice",
-      "source": "scripts/gs-multi-target-router.py",
+      "source": "scripts/gs-target-emit.py",
       "tool": "python3",
       "inputs": [
-        "scripts/gs-multi-target-router.py"
+        "scripts/gs-target-emit.py"
       ],
       "depends_on": [],
       "expected": {
@@ -1962,17 +1975,18 @@
       "legacy_obligations": [],
       "command": [
         "python3",
-        "scripts/gs-multi-target-router.py",
+        "scripts/gs-target-emit.py",
+        "--multi-target-router",
         "--selftest-multiarch-exec-slice"
       ],
       "status": "active"
     },
     {
       "id": "test-multiarch-target-emit-caps",
-      "source": "scripts/gs-multi-target-router.py",
+      "source": "scripts/gs-target-emit.py",
       "tool": "python3",
       "inputs": [
-        "scripts/gs-multi-target-router.py"
+        "scripts/gs-target-emit.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1989,7 +2003,8 @@
       "legacy_obligations": [],
       "command": [
         "python3",
-        "scripts/gs-multi-target-router.py",
+        "scripts/gs-target-emit.py",
+        "--multi-target-router",
         "--emit-caps",
         "--selftest-multiarch-exec-slice"
       ],
@@ -2299,12 +2314,11 @@
     {
       "id": "test-multiarch-gs-lower",
       "category": "phase5-multiarch-arena",
-      "source": "scripts/gs-multi-target-router.py",
+      "source": "scripts/gs-target-emit.py",
       "tool": "python3",
       "inputs": [
-        "scripts/gs-multi-target-router.py",
-        "scripts/gs_mini_lower.py",
         "scripts/gs-target-emit.py",
+        "scripts/gs_mini_lower.py",
         "ci/platform-capabilities.json"
       ],
       "depends_on": [
@@ -2324,7 +2338,8 @@
       ],
       "command": [
         "python3",
-        "scripts/gs-multi-target-router.py",
+        "scripts/gs-target-emit.py",
+        "--multi-target-router",
         "--selftest-multiarch-gs-lower"
       ],
       "status": "active"
@@ -2482,10 +2497,10 @@
     {
       "id": "test-gs-control-plane-impact",
       "category": "control-plane-impact",
-      "source": "scripts/test-gs-run-ergonomics.py",
+      "source": "scripts/verify-e2e-triad.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-gs-run-ergonomics.py",
+        "scripts/verify-e2e-triad.py",
         "scripts/gs-impact-engine.py",
         "scripts/gs"
       ],
@@ -2506,7 +2521,8 @@
       ],
       "command": [
         "python3",
-        "scripts/test-gs-run-ergonomics.py",
+        "scripts/verify-e2e-triad.py",
+        "--run-ergonomics",
         "--control-plane-impact",
         "--selftest-phase1-ir-cli",
         "--selftest-phase3-cli-wiring"
@@ -2556,11 +2572,10 @@
     {
       "id": "test-gs-evolve-e2e",
       "category": "runtime",
-      "source": "scripts/test-gs-run-ergonomics.py",
+      "source": "scripts/verify-e2e-triad.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-gs-run-ergonomics.py",
-        "scripts/gs-evolve.py",
+        "scripts/verify-e2e-triad.py",
         "tools/gs-canon/gs_local_activate.gs",
         "scripts/verify_universal_game_session_gate.gs",
         "examples/universal-game-exam/game_session.gs",
@@ -2584,7 +2599,8 @@
       ],
       "command": [
         "python3",
-        "scripts/test-gs-run-ergonomics.py",
+        "scripts/verify-e2e-triad.py",
+        "--run-ergonomics",
         "--evolve-e2e",
         "--selftest-phase1-ir-cli",
         "--selftest-phase3-cli-wiring"
@@ -2665,10 +2681,10 @@
     {
       "id": "test-gs-evolve-all7",
       "category": "runtime",
-      "source": "scripts/gs-evolve.py",
+      "source": "scripts/verify-e2e-triad.py",
       "tool": "python3",
       "inputs": [
-        "scripts/gs-evolve.py",
+        "scripts/verify-e2e-triad.py",
         "scripts/gs",
         "tools/gs-canon/gs_local_activate.gs",
         "gs.projects.jsonl",

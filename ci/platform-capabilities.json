@@ -34,14 +34,14 @@
       "emitter_status": "exec_slice_linear_mem_io",
       "exec_verified": true,
       "format": "ELF64",
-      "source_ref": "scripts/gs-multi-target-router.py"
+      "source_ref": "scripts/gs-target-emit.py"
     },
     "wasm32-mvp": {
       "target_id": 3,
       "emitter_status": "exec_slice_linear_mem_io",
       "exec_verified": true,
       "format": "WASM32",
-      "source_ref": "scripts/gs-multi-target-router.py"
+      "source_ref": "scripts/gs-target-emit.py"
     },
     "windows-x86_64": {
       "target_id": null,
@@ -271,8 +271,8 @@
       "description": "Bounded 64 KiB linear memory with fail-closed OOB trapping (mem_read_u8/u64, mem_write_u8/u64).",
       "backing_refs": [
         "scripts/gs_mini_lower.py",
-        "scripts/gs-multi-target-router.py",
-        "scripts/gs-multi-target-router.py",
+        "scripts/gs-target-emit.py",
+        "scripts/gs-target-emit.py",
         "tools/gs-typed-ir/typed_ir_parity_gate.gs"
       ],
       "effect_tokens": [
@@ -292,8 +292,8 @@
       "description": "Bidirectional framed I/O (GSF1 -> FNV-1a-64 -> GSR1) via io_read_stdin/io_write_stdout with fail-closed framing and OOB checks.",
       "backing_refs": [
         "examples/cross-platform-exam/gsf1_fnv_frame.gs",
-        "scripts/gs-multi-target-router.py",
-        "scripts/gs-multi-target-router.py",
+        "scripts/gs-target-emit.py",
+        "scripts/gs-target-emit.py",
         "tools/gs-typed-ir/typed_ir_parity_gate.gs"
       ],
       "effect_tokens": [

@@ -1055,7 +1055,7 @@ case "$CMD" in
   evolve)
     if [ "${1:-}" = "--apply" ]; then
       shift
-      exec_target "$SCRIPTS_DIR/gs-evolve.py" "$@"
+      exec_target "$SCRIPTS_DIR/verify-e2e-triad.py" --evolve-cli "$@"
     fi
     if [ "$#" -eq 0 ]; then
       exec_target "$SCRIPTS_DIR/gs-impact-engine.py" evolve
@@ -1070,7 +1070,7 @@ case "$CMD" in
     esac
     ;;
   evolve-apply)
-    exec_target "$SCRIPTS_DIR/gs-evolve.py" "$@"
+    exec_target "$SCRIPTS_DIR/verify-e2e-triad.py" --evolve-cli "$@"
     ;;
   handoff)
     exec_target "$SCRIPTS_DIR/gs-impact-engine.py" handoff "$@"

@@ -228,10 +228,10 @@
     },
     {
       "id": "gs-proof-receipt-selftest",
-      "source": "scripts/gs-arena-runner.py",
+      "source": "scripts/gs-symbol-store.py",
       "tool": "python3",
       "inputs": [
-        "scripts/gs-arena-runner.py",
+        "scripts/gs-symbol-store.py",
         "std/proof_receipt.gs"
       ],
       "depends_on": [],
@@ -250,7 +250,8 @@
       ],
       "command": [
         "python3",
-        "scripts/gs-arena-runner.py",
+        "scripts/gs-symbol-store.py",
+        "--arena-runner",
         "--selftest-proof-receipt",
         "--self-test"
       ],
@@ -258,10 +259,10 @@
     },
     {
       "id": "test-phase1-ir-cli",
-      "source": "scripts/test-gs-run-ergonomics.py",
+      "source": "scripts/verify-e2e-triad.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-gs-run-ergonomics.py"
+        "scripts/verify-e2e-triad.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -283,7 +284,8 @@
       ],
       "command": [
         "python3",
-        "scripts/test-gs-run-ergonomics.py",
+        "scripts/verify-e2e-triad.py",
+        "--run-ergonomics",
         "--selftest-phase1-ir-cli",
         "--selftest-phase3-cli-wiring"
       ],
@@ -291,10 +293,10 @@
     },
     {
       "id": "test-phase3-gs-cli-wiring",
-      "source": "scripts/test-gs-run-ergonomics.py",
+      "source": "scripts/verify-e2e-triad.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-gs-run-ergonomics.py"
+        "scripts/verify-e2e-triad.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -314,7 +316,8 @@
       ],
       "command": [
         "python3",
-        "scripts/test-gs-run-ergonomics.py",
+        "scripts/verify-e2e-triad.py",
+        "--run-ergonomics",
         "--selftest-phase3-cli-wiring"
       ],
       "status": "active"
@@ -417,10 +420,10 @@
     },
     {
       "id": "test-phase4-prc1-replay",
-      "source": "scripts/gs-arena-runner.py",
+      "source": "scripts/gs-symbol-store.py",
       "tool": "python3",
       "inputs": [
-        "scripts/gs-arena-runner.py"
+        "scripts/gs-symbol-store.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -440,17 +443,18 @@
       ],
       "command": [
         "python3",
-        "scripts/gs-arena-runner.py",
+        "scripts/gs-symbol-store.py",
+        "--arena-runner",
         "--selftest-phase4-prc1-replay"
       ],
       "status": "active"
     },
     {
       "id": "test-phase5-arena-scorer",
-      "source": "scripts/gs-multi-target-router.py",
+      "source": "scripts/gs-target-emit.py",
       "tool": "python3",
       "inputs": [
-        "scripts/gs-multi-target-router.py"
+        "scripts/gs-target-emit.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -470,7 +474,8 @@
       ],
       "command": [
         "python3",
-        "scripts/gs-multi-target-router.py",
+        "scripts/gs-target-emit.py",
+        "--multi-target-router",
         "--selftest-phase5-arena-scorer"
       ],
       "status": "active"
@@ -1096,10 +1101,10 @@
     },
     {
       "id": "test-gs-run-ergonomics",
-      "source": "scripts/test-gs-run-ergonomics.py",
+      "source": "scripts/verify-e2e-triad.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-gs-run-ergonomics.py"
+        "scripts/verify-e2e-triad.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1119,7 +1124,8 @@
       ],
       "command": [
         "python3",
-        "scripts/test-gs-run-ergonomics.py"
+        "scripts/verify-e2e-triad.py",
+        "--run-ergonomics"
       ],
       "status": "active"
     },
@@ -1279,11 +1285,11 @@
     },
     {
       "id": "test-gs-run-tcfp-cache",
-      "source": "scripts/test-gs-run-ergonomics.py",
+      "source": "scripts/verify-e2e-triad.py",
       "tool": "scripts/gs-run.sh",
       "inputs": [
         "scripts/gs-run.sh",
-        "scripts/test-gs-run-ergonomics.py"
+        "scripts/verify-e2e-triad.py"
       ],
       "depends_on": [],
       "expected": {
@@ -1302,7 +1308,8 @@
       "legacy_obligations": [],
       "command": [
         "python3",
-        "scripts/test-gs-run-ergonomics.py",
+        "scripts/verify-e2e-triad.py",
+        "--run-ergonomics",
         "--selftest-tcfp-cache",
         "--selftest-phase3-cli-wiring"
       ],
@@ -1310,12 +1317,12 @@
     },
     {
       "id": "test-gs-cli-batch-adoption",
-      "source": "scripts/test-gs-run-ergonomics.py",
+      "source": "scripts/verify-e2e-triad.py",
       "tool": "scripts/gs",
       "inputs": [
         "scripts/gs",
         "scripts/gs-run.sh",
-        "scripts/test-gs-run-ergonomics.py"
+        "scripts/verify-e2e-triad.py"
       ],
       "depends_on": [
         "test-gs-run-tcfp-cache"
@@ -1339,7 +1346,8 @@
       "legacy_obligations": [],
       "command": [
         "python3",
-        "scripts/test-gs-run-ergonomics.py",
+        "scripts/verify-e2e-triad.py",
+        "--run-ergonomics",
         "--selftest-cli-batch-adoption",
         "--selftest-phase3-cli-wiring"
       ],
@@ -1409,10 +1417,10 @@
     },
     {
       "id": "test-pkg-cli-contracts",
-      "source": "scripts/test-gs-run-ergonomics.py",
+      "source": "scripts/verify-e2e-triad.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-gs-run-ergonomics.py"
+        "scripts/verify-e2e-triad.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1429,7 +1437,8 @@
       "legacy_obligations": [],
       "command": [
         "python3",
-        "scripts/test-gs-run-ergonomics.py",
+        "scripts/verify-e2e-triad.py",
+        "--run-ergonomics",
         "--pkg-cli",
         "--selftest-cli-batch-adoption",
         "--selftest-phase3-cli-wiring"
@@ -1466,10 +1475,10 @@
     },
     {
       "id": "test-multiarch-target-emit-caps",
-      "source": "scripts/gs-multi-target-router.py",
+      "source": "scripts/gs-target-emit.py",
       "tool": "python3",
       "inputs": [
-        "scripts/gs-multi-target-router.py"
+        "scripts/gs-target-emit.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1486,7 +1495,8 @@
       "legacy_obligations": [],
       "command": [
         "python3",
-        "scripts/gs-multi-target-router.py",
+        "scripts/gs-target-emit.py",
+        "--multi-target-router",
         "--emit-caps",
         "--selftest-multiarch-exec-slice"
       ],
@@ -1523,10 +1533,10 @@
     },
     {
       "id": "test-multiarch-exec-slice",
-      "source": "scripts/gs-multi-target-router.py",
+      "source": "scripts/gs-target-emit.py",
       "tool": "python3",
       "inputs": [
-        "scripts/gs-multi-target-router.py"
+        "scripts/gs-target-emit.py"
       ],
       "depends_on": [],
       "expected": {
@@ -1541,7 +1551,8 @@
       "legacy_obligations": [],
       "command": [
         "python3",
-        "scripts/gs-multi-target-router.py",
+        "scripts/gs-target-emit.py",
+        "--multi-target-router",
         "--selftest-multiarch-exec-slice"
       ],
       "status": "active"
@@ -1579,10 +1590,10 @@
     },
     {
       "id": "test-multiarch-gs-lower",
-      "source": "scripts/gs-multi-target-router.py",
+      "source": "scripts/gs-target-emit.py",
       "tool": "python3",
       "inputs": [
-        "scripts/gs-multi-target-router.py"
+        "scripts/gs-target-emit.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1601,17 +1612,18 @@
       ],
       "command": [
         "python3",
-        "scripts/gs-multi-target-router.py",
+        "scripts/gs-target-emit.py",
+        "--multi-target-router",
         "--selftest-multiarch-gs-lower"
       ],
       "status": "active"
     },
     {
       "id": "test-gs-control-plane-impact",
-      "source": "scripts/test-gs-run-ergonomics.py",
+      "source": "scripts/verify-e2e-triad.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-gs-run-ergonomics.py"
+        "scripts/verify-e2e-triad.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1630,7 +1642,8 @@
       ],
       "command": [
         "python3",
-        "scripts/test-gs-run-ergonomics.py",
+        "scripts/verify-e2e-triad.py",
+        "--run-ergonomics",
         "--control-plane-impact",
         "--selftest-phase1-ir-cli",
         "--selftest-phase3-cli-wiring"
@@ -1639,10 +1652,10 @@
     },
     {
       "id": "test-gs-evolve-e2e",
-      "source": "scripts/test-gs-run-ergonomics.py",
+      "source": "scripts/verify-e2e-triad.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-gs-run-ergonomics.py"
+        "scripts/verify-e2e-triad.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1661,7 +1674,8 @@
       ],
       "command": [
         "python3",
-        "scripts/test-gs-run-ergonomics.py",
+        "scripts/verify-e2e-triad.py",
+        "--run-ergonomics",
         "--evolve-e2e",
         "--selftest-phase1-ir-cli",
         "--selftest-phase3-cli-wiring"
@@ -1670,10 +1684,10 @@
     },
     {
       "id": "test-unified-typed-ir-bridge",
-      "source": "scripts/gs-multi-target-router.py",
+      "source": "scripts/gs-target-emit.py",
       "tool": "python3",
       "inputs": [
-        "scripts/gs-multi-target-router.py"
+        "scripts/gs-target-emit.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1692,7 +1706,8 @@
       ],
       "command": [
         "python3",
-        "scripts/gs-multi-target-router.py",
+        "scripts/gs-target-emit.py",
+        "--multi-target-router",
         "--selftest-typed-ir",
         "--test-bridge"
       ],

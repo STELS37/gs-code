@@ -582,8 +582,8 @@ fi
 if [ -f "$ROOT/scripts/test-phase4-mutation-runner.py" ]; then
   run_step "test-phase4-mutation-runner.py" python3 "$ROOT/scripts/test-phase4-mutation-runner.py"
 fi
-if [ -f "$ROOT/scripts/gs-arena-runner.py" ]; then
-  run_step "gs-proof-receipt-selftest" python3 "$ROOT/scripts/gs-arena-runner.py" --selftest-proof-receipt --self-test
+if [ -f "$ROOT/scripts/gs-symbol-store.py" ]; then
+  run_step "gs-proof-receipt-selftest" python3 "$ROOT/scripts/gs-symbol-store.py" --arena-runner --selftest-proof-receipt --self-test
 fi
 if [ -f "$ROOT/scripts/test-phase4-prc1-replay.py" ]; then
   run_step "test-phase4-prc1-replay.py" python3 "$ROOT/scripts/test-phase4-prc1-replay.py"
@@ -602,13 +602,13 @@ fi
 if [ -f "$ROOT/scripts/test-phase5-arena-scorer.py" ]; then
   run_step "test-phase5-arena-scorer.py" python3 "$ROOT/scripts/test-phase5-arena-scorer.py"
 fi
-if [ -f "$ROOT/scripts/gs-arena-runner.py" ]; then
-  run_step "gs-arena-runner-selftest" python3 "$ROOT/scripts/gs-arena-runner.py" --self-test
+if [ -f "$ROOT/scripts/gs-symbol-store.py" ]; then
+  run_step "gs-arena-runner-selftest" python3 "$ROOT/scripts/gs-symbol-store.py" --arena-runner --self-test
 fi
 
 # 4e. EXP1 AI ergonomics fix: gs-run.sh --json, --fields multi-field sweep, and actionable stderr hints
-if [ -f "$ROOT/scripts/test-gs-run-ergonomics.py" ]; then
-  run_step "test-gs-run-ergonomics.py" python3 "$ROOT/scripts/test-gs-run-ergonomics.py"
+if [ -f "$ROOT/scripts/verify-e2e-triad.py" ]; then
+  run_step "test-gs-run-ergonomics.py" python3 "$ROOT/scripts/verify-e2e-triad.py" --run-ergonomics
 fi
 
 # 5. Dynamic std_contract_gate check if present

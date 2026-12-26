@@ -1605,7 +1605,7 @@ def _run_single_mutant(m: Mutant) -> dict:
         ref_files.append("std/frame_abi_contract_core.gs")
     elif m.check_id == "test-phase4-prc1-replay":
         copy_dirs.add("scripts")
-        ref_files.extend(["scripts/test-phase4-prc1-replay.py", "scripts/gs-arena-runner.py"])
+        ref_files.extend(["scripts/test-phase4-prc1-replay.py", "scripts/gs-symbol-store.py"])
     elif m.check_id == "local-activation-selftest":
         copy_dirs.add("scripts")
     elif m.check_id == "verify-e2e-triad":
@@ -1811,7 +1811,7 @@ def main() -> int:
                 "scripts/test-greenchat-e2e.py",
                 "scripts/test-slteshka-e2e.py",
                 "scripts/test-phase4-prc1-replay.py",
-                "scripts/gs-arena-runner.py",
+                "scripts/gs-symbol-store.py",
                 "scripts/gs-local-activate.py",
                 "integration/e2e-triad/frame_abi_triad_verifier.gs",
                 "scripts/verify-e2e-triad.py",
