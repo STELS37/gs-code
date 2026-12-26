@@ -1,51 +1,88 @@
-# AI Efficiency EXP1 Fix #1 — `gs-run.sh` ABI Ergonomics Report
+# AI Efficiency EXP1 Fix #1 — `gs-run.sh` ABI Ergonomics Report (Re-Benchmarked)
 
-**Task ID:** `GS-MASTER-FIX-EXP1-ABI-ERGONOMICS`
-**Date (UTC):** `2026-12-26T08:15:00Z`
+**Task ID:** `GS-MASTER-FIX-EXP1-ABI-ERGONOMICS` / `GS-MASTER-AI-EFFICIENCY-EXP1-REBENCH-AFTER-FIX`
+**Date (UTC):** `2026-12-26T08:26:46Z`
 **Baseline Ref:** `01f239c4a5da` (`docs/AI_EFFICIENCY_EXP1_REPORT.md`)
+**Fix Commit:** `64678b35309b814c1c1510e305980f6e729c4f69` (`scripts/gs-run.sh` `--json` / `--fields` / hints)
+**Measured HEAD:** `51131bca9064c7d65f1ab03c12f9d218e423073e` (`origin/main`, includes `64678b35309b` and `939c4db3a` MP-3e)
 **Target Repo:** `de3:/srv/projects/gs-code/`
+**Harness / Raw JSON:** `/tmp/gs-exp1-honest-bench/rebench_after_fix.py` → `/tmp/gs-exp1-honest-bench/results_exp1_rebench_after_fix.json`
 
-## Counterexample Reproduced (Pre-Fix)
+## Measurement Disclosure
 
-Direct invocation of a compiled zero-libc ELF64 with plain decimal CLI arguments (`/tmp/gs-exp1-honest-bench/build/cli_arg_probe.elf 7 3`) exits silently with `exit_code=2`, empty `stdout`, and empty `stderr` because the compiled ELF ABI expects packed little-endian `i64` words on `stdin` and emits a single `i64` word on `stdout`.
+All figures below are **verified local deterministic harness measurements** on `de3` (`Python 3.13.5`, `Node v22.23.5`, `tsc_available: false`). **No live multi-LLM API token counts were collected or fabricated.** Previous modeled CLI-step estimates (`4–5`) have been replaced with actual measured counts and side-by-side timings.
 
-Additionally, multi-field functions using the EXP1 `out_op` selector pattern required one separate `gs-run.sh` invocation per output field (5 calls for Task A `status`, `total`, `remaining_credit`, `tax`, `discount_amt`; 3 calls for Task B `fee`, `grand_total`, `policy_ver` — **8 wrapper calls** just to read both records, contributing to EXP1's `10` total CLI steps vs `4` for Python/TS).
+## Counterexample Reproduced (Pre-Fix & Preserved ABI)
+
+Direct invocation of a compiled zero-libc ELF64 with plain decimal CLI arguments (`/tmp/gs-exp1-honest-bench/build/cli_arg_probe.elf 7 3`) exits silently with `exit_code=2`, empty `stdout`, and empty `stderr` (`5.06 ms`) because the compiled binary ABI expects packed little-endian `i64` words on `stdin` and emits a single `i64` word on `stdout`.
+
+- Wrapper valid call (`sh scripts/gs-run.sh --json cli_arg_probe.elf 7 3`) → `rc=0`, `15.24 ms`, `{"app":"/tmp/gs-exp1-honest-bench/build/cli_arg_probe.elf","abi_scalars":2,"args":[7,3],"result":10,"rc":0}`.
+- Wrapper invalid decimal arg (`sh scripts/gs-run.sh cli_arg_probe.elf abc`) → `rc=2`, `11.92 ms`, `stderr`: `ERR: invalid decimal i64 arg 'abc'. Hint: gs-run.sh packs decimal ints into i64 LE stdin for compiled ELFs; use --fields k0,k1,... for multi-field out_op results.`
 
 ## Fix Applied (`scripts/gs-run.sh`, Pure POSIX `sh`)
 
-Strictly backwards-compatible ergonomic improvements added to `scripts/gs-run.sh` without modifying `scripts/build-pure-gs.sh`, `scripts/gs-land.sh`, or any compiled binary `i64` LE stdin/stdout ABI (zero Python, zero Node, zero `awk`, zero libc, zero new `.elf`, zero new `.c`):
+Strictly backwards-compatible ergonomic improvements landed in `64678b35309b` without modifying `scripts/build-pure-gs.sh`, `scripts/gs-land.sh`, or any compiled binary `i64` LE stdin/stdout ABI (zero Python, zero Node, zero `awk`, zero libc, zero new `.elf`, zero new `.c`):
 
-1. **`--json` structured output mode:** Emits a single JSON line containing `app`, `abi_scalars`, `args`, `result`, and `rc=0` (plain invocations still print just the decimal integer result).
-2. **`--fields k0,k1,...` single-command multi-field sweep:** Accepts base decimal integer arguments once, sweeps the final `out_op` scalar across `0..K-1`, and prints either `k=v` lines or (with `--json`) one compact JSON object `{"app":"...","abi_scalars":N,"base_args":[...],"fields":{...},"rc":0}`.
-3. **Actionable one-line `stderr` hints (no silent `rc=2`):**
-   - Empty invocation, unknown flag, missing/empty `--fields`, and non-decimal arguments each exit `2` with an actionable one-line hint explaining that compiled ELFs expect packed `i64 LE` stdin while `gs-run.sh` accepts plain decimal integers.
-   - Zero-arg calls on multi-scalar targets emit a one-line `HINT:` on `stderr` while preserving `0`-padding (`rc=0`).
-   - Added `--help` / `-h` (`rc=0`).
+1. **`--json` structured output mode:** Emits a single JSON line with `app`, `abi_scalars`, `args`, `result`, and `rc=0` (plain invocations still print the decimal integer).
+2. **`--fields k0,k1,...` single-command multi-field sweep:** Accepts base decimal arguments once, sweeps the final `out_op` scalar across `0..K-1`, and prints `k=v` lines or (with `--json`) one compact JSON object `{"app":"...","abi_scalars":N,"base_args":[...],"fields":{...},"rc":0}`.
+3. **Actionable one-line `stderr` hints (no silent `rc=2`):** Empty invocation, unknown flag, missing/empty `--fields`, and non-decimal arguments exit `2` with an actionable `i64 LE` hint; zero-arg calls on multi-scalar targets emit a one-line `HINT:` while preserving `0`-padding (`rc=0`); `--help` / `-h` exits `0`.
 4. **Lazy `TC_FP` computation:** Skips toolchain SHA-256 hashing for direct `*.elf` targets and `--help` / error paths.
 
-## Independent Verification & Measured Delta
+Regression suite: `scripts/test-gs-run-ergonomics.py` (8/8 checks, wired into `scripts/gs-test-all.sh` step `4e`).
 
-Regression suite added at `scripts/test-gs-run-ergonomics.py` (8/8 checks, `/tmp/` scratch with `finally:` cleanup) and wired into `scripts/gs-test-all.sh` step `4e`:
+## Measured Multi-Field Single-Record Read (Task A 5 fields + Task B 3 fields)
 
-- `GS_RUN_ERGONOMICS=PASS checks=8/8 task_a_calls=1/5_fields task_b_calls=1/3_fields`
-- Direct compiled ELF `cli_arg_probe.elf`:
-  - `struct.pack("<qq", 7, 3)` via `stdin` -> `rc=0`, unpacked `i64 == 10` (binary ABI strictly preserved).
-  - Direct decimal CLI args `7 3` -> `rc=2`, empty `stderr` (expected upstream ELF ABI behavior unchanged).
-  - Wrapper `sh scripts/gs-run.sh --json cli_arg_probe.elf 7 3` -> `rc=0`, `{"result":10,...}`.
+Measured side-by-side on the same host/HEAD (`51131bca9064`), comparing the pre-fix `out_op` loop (8 separate `gs-run.sh` calls: `5 + 3`) against `--json --fields` (2 calls: `1 + 1`), with exact output parity (`Task A`: `{"status":101,"total":0,"remaining_credit":0,"tax":0,"discount_amt":0}`, `Task B`: `{"fee":300,"grand_total":10300,"policy_ver":2}`):
 
-Measured Task A + Task B multi-field benchmark (warm CAS, `/tmp/` with `finally:` cleanup):
-
-| Metric | Before (`out_op` loop) | After (`--json --fields`) | Delta |
+| Runner Path | Before (`out_op` loop) | After (`--json --fields`) | Speedup / Delta |
 |---|---:|---:|---:|
-| Task A + B wrapper calls | 8 (`5 + 3`) | **2** (`1 + 1`) | **-75% (4.0× fewer)** |
-| Task A + B wall time | `11,125.30 ms` | **`3,159.06 ms`** | **3.52× faster** |
-| Invalid arg `stderr` | silent / bare usage | actionable one-line `i64 LE` hint | resolved |
-| Modeled EXP1 total CLI steps | 10 | **4–5** | **-50% to -60%** |
-| Task A parity | `0, 990, 1010, 90, 100` | `{"status":0,"total":990,"remaining_credit":1010,"tax":90,"discount_amt":100}` | exact match |
-| Task B parity (`v2`) | `350, 10350, 2` | `{"fee":350,"grand_total":10350,"policy_ver":2}` | exact match |
+| Warm `.gs` source (`gs-run.sh`) | 8 calls / `12,651.74 ms` | **2 calls / `3,014.76 ms`** | **-75% calls, 4.20× faster** (`A: 1,404.07 ms`, `B: 1,610.67 ms`) |
+| Direct `.elf` (`gs-run.sh`, lazy `TC_FP`) | 8 calls / `156.42 ms` | **2 calls / `59.70 ms`** | **-75% calls, 2.62× faster** (`A: 32.44 ms`, `B: 27.24 ms`) |
+
+## Full Re-Benchmark Across All 3 Unknown EXP1 Tasks (33/33 Hidden Assertions)
+
+### Aggregate Comparison (Fixed Tasks A+B+C + Task C Buggy→Fixed Retry)
+
+| Metric | GS (`gs-run.sh` `.gs` src) | GS (`gs-run.sh` `.elf`, lazy `TC_FP`) | GS (direct `i64 LE` ELF) | Python 3.13.5 (batch) | Node `v22.23.5` TS (batch) |
+|---|---:|---:|---:|---:|---:|
+| Hidden Assertions Passed (final) | 33 / 33 | 33 / 33 | 33 / 33 | 33 / 33 | 33 / 33 |
+| Task C Defects Caught / Missed | 5 / 0 | 5 / 0 | 5 / 0 | 5 / 0 | 5 / 0 |
+| Cold First-Call Compile+Run (A+B+C_buggy+C_fixed) | `7,105.31 ms` | — (prebuilt) | — (EXP1: `184.64 ms` raw compile) | `0.00 ms` | `0.00 ms` |
+| Warm Suite Wall Time (incl. Task C retry) | `51,718.59 ms` | **`791.67 ms`** | — | `123.79 ms` | `360.68 ms` |
+| Final Exec Time (33 assertions) | — (wrapped) | — (wrapped) | `43.40 ms` | `0.04 ms` (in-process) | `0.27 ms` (in-process) |
+| Suite Wrapper Calls (grouped vs ungrouped) | **34** (vs 41) | **34** (vs 41) | 41 raw stdin/stdout | 4 | 4 |
+| E2E CLI Steps (incl. Task C retry) | **6** (w/ `query`+`impact`) / **4** (run-only) | 4 (run-only) | 10 (EXP1 pre-fix) | 4 | 4 |
+| Fixed Source LOC (non-empty lines) | **41** | **41** | **41** | 59 | 67 |
+| Fixed Source Bytes (UTF-8) | **2,151 B** | **2,151 B** | **2,151 B** | 2,574 B | 2,759 B |
+
+*Reference note vs original EXP1 (`01f239c4a5da`):* Original EXP1 invoked Python/Node as one subprocess per test case (`Python`: `585.37 ms` exec / `728.49 ms` wall; `Node TS`: `2,620.90 ms` exec / `3,304.81 ms` wall; `GS direct ELF`: `21.93 ms` exec / `339.33 ms` wall incl. compile & retry). Above, Python/Node batch mode (`4` total CLI calls) is shown for realistic single-call CLI comparison alongside GS direct-ELF and `gs-run.sh` wrapper timings. Non-empty LOC (`41 / 59 / 67`) differs slightly from EXP1's raw line count (`43 / 64 / 67`), while UTF-8 byte sizes (`2,151 / 2,574 / 2,759 B`) are identical.
+
+### Per-Task Breakdown
+
+| Task | Runner | Passed / Failed | Wrapper Calls | Cold 1st Call (ms) | Warm Suite Wall / Exec (ms) | LOC (non-empty) | Bytes |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Task A (`invoice`, 12) | GS `gs-run.sh` `.gs` | 12 / 0 | 7 | `1,498.73` | `10,482.13` (wall) | 18 | 823 |
+| Task A (`invoice`, 12) | GS `gs-run.sh` `.elf` | 12 / 0 | 7 | — | `224.24` (wall) | 18 | 823 |
+| Task A (`invoice`, 12) | GS direct ELF | 12 / 0 | 12 | — | `32.77` (exec) | 18 | 823 |
+| Task A (`invoice`, 12) | Python 3.13.5 | 12 / 0 | 1 | `0.00` | `38.01` (wall) / `0.02` (exec) | 27 | 1,020 |
+| Task A (`invoice`, 12) | Node 22 TS | 12 / 0 | 1 | `0.00` | `86.82` (wall) / `0.09` (exec) | 31 | 1,093 |
+| Task B (`policy`, 13) | GS `gs-run.sh` `.gs` | 13 / 0 | 11 | `2,438.20` | `17,163.05` (wall) | 14 | 824 |
+| Task B (`policy`, 13) | GS `gs-run.sh` `.elf` | 13 / 0 | 11 | — | `234.78` (wall) | 14 | 824 |
+| Task B (`policy`, 13) | GS direct ELF | 13 / 0 | 13 | — | `6.24` (exec) | 14 | 824 |
+| Task B (`policy`, 13) | Python 3.13.5 | 13 / 0 | 1 | `0.00` | `33.08` (wall) / `0.02` (exec) | 19 | 931 |
+| Task B (`policy`, 13) | Node 22 TS | 13 / 0 | 1 | `0.00` | `85.19` (wall) / `0.10` (exec) | 22 | 987 |
+| Task C (`cross-module`, 8, retry) | GS `gs-run.sh` `.gs` | A1 `3/5`, A2 `8/0` | 16 | `1,620.89` + `1,547.49` | `24,073.41` (wall, A1+A2) | 9 | 504 |
+| Task C (`cross-module`, 8, retry) | GS `gs-run.sh` `.elf` | A1 `3/5`, A2 `8/0` | 16 | — | `332.65` (wall, A1+A2) | 9 | 504 |
+| Task C (`cross-module`, 8, retry) | GS direct ELF | A1 `3/5`, A2 `8/0` | 16 | — | `18.87` (exec A1+A2) / `4.39` (A2) | 9 | 504 |
+| Task C (`cross-module`, 8, retry) | Python 3.13.5 | A1 `3/5`, A2 `8/0` | 2 | `0.00` | `52.70` (wall A1+A2) / `0.01` (A2 exec) | 13 | 623 |
+| Task C (`cross-module`, 8, retry) | Node 22 TS | A1 `3/5`, A2 `8/0` | 2 | `0.00` | `188.67` (wall A1+A2) / `0.09` (A2 exec) | 14 | 679 |
+
+## Key Finding & Next Bottleneck Surfaced
+
+1. **ABI ergonomics gap resolved:** `--json --fields` cuts multi-field record reads from `8 → 2` calls (`-75%`, **4.20×** faster on warm `.gs` source, **2.62×** faster on direct `.elf`), reduces E2E CLI steps from `10 → 6` (with `gs query`+`gs impact`) or `10 → 4` (run-only, matching Python/TS), and eliminates silent `rc=2` failures with actionable `i64 LE` hints.
+2. **New #1 measured wrapper bottleneck (`65.3×` gap):** On `.gs` source targets, `scripts/gs-run.sh` still pays ~`1.5 s`/call for per-invocation `TC_FP` SHA-256 toolchain hashing (`51,718.59 ms` warm suite vs `791.67 ms` on direct `.elf` with lazy `TC_FP`). Caching `TC_FP` by toolchain `(mtime, size)` or adding a batch test-input mode to `gs-run.sh` would close nearly the entire warm-suite gap.
 
 ## Safety & Hygiene Notes
 
-- `scripts/gs-run.sh` remains `#!/bin/sh`, mode `0755`, pure POSIX with zero external script tool dependencies.
-- `gs-doctor.sh` tail showed two pre-existing unrelated checks (`GS_NATIVE_EXTRA_SUITE_GATE=FAIL`, `GS_MANIFEST_ABI_SYNC=FAIL drift=2` for `s1_s5_bytes`/`launcher_bytes`); neither is touched by this change.
-- Phase 0 moratorium preserved: `elf_files=0` new `.elf` in Git, `0` new `.c`, `0` `.bak*`/`.mcpbackup*`, zero fenced files touched.
+- `scripts/gs-run.sh` remains `#!/bin/sh`, mode `0755`, pure POSIX; binary `i64 LE` stdin/stdout ABI unchanged.
+- Zero new `.elf`, zero new `.c`, zero `.bak*`/`.mcpbackup*`, zero git worktrees/feature branches, zero fenced files touched.
