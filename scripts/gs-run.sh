@@ -223,7 +223,19 @@ pack_i64() {
   if [ -x "$PACK_LE_ELF" ]; then
     "$PACK_LE_ELF" u64 "$@"
   else
-    python3 -c 'import struct,sys; sys.stdout.buffer.write(b"".join(struct.pack("<q", int(a)) for a in sys.argv[1:]))' "$@"
+    for _pv in "$@"; do
+      _pu=$((_pv))
+      _fmt=$(printf '\\%03o\\%03o\\%03o\\%03o\\%03o\\%03o\\%03o\\%03o' \
+        $(( _pu & 255 )) \
+        $(( (_pu >> 8) & 255 )) \
+        $(( (_pu >> 16) & 255 )) \
+        $(( (_pu >> 24) & 255 )) \
+        $(( (_pu >> 32) & 255 )) \
+        $(( (_pu >> 40) & 255 )) \
+        $(( (_pu >> 48) & 255 )) \
+        $(( (_pu >> 56) & 255 )))
+      printf "$_fmt"
+    done
   fi
 }
 
@@ -231,7 +243,9 @@ unpack_i64() {
   if [ -x "$OD_READ_ELF" ]; then
     set -- $("$OD_READ_ELF" i64); printf '%s' "$1"
   else
-    python3 -c 'import struct,sys; d=sys.stdin.buffer.read(8); print(struct.unpack("<q", d)[0] if len(d)==8 else "", end="")'
+    set -- $(dd bs=8 count=1 2>/dev/null | od -An -v -t u1)
+    [ $# -eq 8 ] || return 0
+    printf '%s' "$(( $1 + ($2 << 8) + ($3 << 16) + ($4 << 24) + ($5 << 32) + ($6 << 40) + ($7 << 48) + ($8 << 56) ))"
   fi
 }
 
@@ -268,22 +282,32 @@ detect_scalars() {
     "$DETECT_SCALARS_ELF" "$1"
     return $?
   fi
-  python3 -c 'import re,sys
-src=open(sys.argv[1], encoding="utf-8", errors="replace").read()
-m=re.search(r"\bfn\s+[A-Za-z_][A-Za-z0-9_]*\s*\(([^)]*)\)", src)
-if not m:
-    print(0)
-else:
-    inner=m.group(1).strip()
-    print(0 if not inner else len([p for p in inner.split(",") if p.strip()]))
-' "$1"
+  _sig=$(sed -n '/\bfn[[:space:]][[:space:]]*[A-Za-z_][A-Za-z0-9_]*[[:space:]]*(/{s/.*(\([^)]*\)).*/\1/p;q;}' "$1")
+  _sig=$(printf '%s' "$_sig" | tr -d '[:space:]')
+  if [ -z "$_sig" ]; then
+    printf '0\n'
+  else
+    _old_ifs=$IFS
+    IFS=,
+    set -- $_sig
+    IFS=$_old_ifs
+    _cnt=0
+    for _p in "$@"; do
+      [ -n "$_p" ] && _cnt=$((_cnt + 1))
+    done
+    printf '%s\n' "$_cnt"
+  fi
 }
 
 clock_ms() {
   if [ -x "$CLOCK_MS_ELF" ]; then
     "$CLOCK_MS_ELF"
   else
-    python3 -c 'import time; print(int(time.monotonic()*1000))'
+    _cm=$(date +%s%3N 2>/dev/null)
+    case "$_cm" in
+      ''|*[!0-9]*) printf '%s000\n' "$(date +%s)" ;;
+      *) printf '%s\n' "$_cm" ;;
+    esac
   fi
 }
 

@@ -324,7 +324,31 @@ def main():
             assert gl.startswith(f"GS_ERR|{exp_code}|{dfp}:{exp_ln}:"), (dfn, exp_ln, exp_code, gl)
         passed += 1
 
-        print(f"GS_RUN_ERGONOMICS=PASS checks={passed}/15 diag_exact_4class=4/4 multi_file_p5=PASS pillar5_gs_run=7/7 pillar5_det_7of7=PASS adv_gs_err_4=PASS gs_err_det=PASS deep_line_gt20=PASS task_a_calls=1/5_fields task_b_calls=1/3_fields")
+        # Check #16: Native zero-Python scripts/gs activate -> idempotent replay -> tamper reject -> rollback -> verify-receipts
+        gs_cli = os.path.join(os.path.dirname(os.path.abspath(__file__)), "gs")
+        cas_dir, cons_dir = os.path.join(tmp, "cas_act"), os.path.join(tmp, "cons_act")
+        os.makedirs(cas_dir, exist_ok=True); os.makedirs(cons_dir, exist_ok=True)
+        import hashlib
+        b7, b8, bb = b"rev7-elf", b"rev8-elf", b"tampered"
+        h7, h8, hb = hashlib.sha256(b7).hexdigest(), hashlib.sha256(b8).hexdigest(), hashlib.sha256(bb).hexdigest()
+        ev = hashlib.sha256(b"ev_act").hexdigest()
+        open(os.path.join(cas_dir, h7), "wb").write(b7); open(os.path.join(cas_dir, h8), "wb").write(b8)
+        no_py_env = {"PATH": "/usr/local/bin:/usr/bin:/bin"}
+        c1 = subprocess.run(["sh", gs_cli, "activate", h7, cons_dir, ev, "req-007", "--cas-dir", cas_dir], env=no_py_env, capture_output=True, text=True)
+        assert c1.returncode == 0 and "GS_ACTIVATE=OK" in c1.stdout, (c1.returncode, c1.stdout, c1.stderr)
+        c2 = subprocess.run(["sh", gs_cli, "activate", h8, cons_dir, ev, "req-008", "--cas-dir", cas_dir], env=no_py_env, capture_output=True, text=True)
+        assert c2.returncode == 0 and "GS_ACTIVATE=OK" in c2.stdout, (c2.returncode, c2.stdout, c2.stderr)
+        c3 = subprocess.run(["sh", gs_cli, "activate", h8, cons_dir, ev, "req-008", "--cas-dir", cas_dir], env=no_py_env, capture_output=True, text=True)
+        assert c3.returncode == 0 and "GS_ACTIVATE=IDEMPOTENT" in c3.stdout, (c3.returncode, c3.stdout, c3.stderr)
+        c4 = subprocess.run(["sh", gs_cli, "activate", hb, cons_dir, ev, "req-bad", "--cas-dir", cas_dir], env=no_py_env, capture_output=True, text=True)
+        assert c4.returncode != 0
+        c5 = subprocess.run(["sh", gs_cli, "rollback", cons_dir], env=no_py_env, capture_output=True, text=True)
+        assert c5.returncode == 0 and "GS_ROLLBACK=OK" in c5.stdout, (c5.returncode, c5.stdout, c5.stderr)
+        c6 = subprocess.run(["sh", gs_cli, "verify-receipts", cons_dir], env=no_py_env, capture_output=True, text=True)
+        assert c6.returncode == 0 and "GS_VERIFY_RECEIPTS=PASS" in c6.stdout and "lines=3" in c6.stdout, (c6.returncode, c6.stdout, c6.stderr)
+        passed += 1
+
+        print(f"GS_RUN_ERGONOMICS=PASS checks={passed}/16 diag_exact_4class=4/4 multi_file_p5=PASS pillar5_gs_run=7/7 pillar5_det_7of7=PASS adv_gs_err_4=PASS native_activate_chain=PASS gs_err_det=PASS deep_line_gt20=PASS task_a_calls=1/5_fields task_b_calls=1/3_fields")
         return 0
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
