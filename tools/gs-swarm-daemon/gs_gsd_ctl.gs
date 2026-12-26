@@ -1,25 +1,47 @@
 // tools/gs-swarm-daemon/gs_gsd_ctl.gs
-// Live Zero-Libc Pure-GS Client for Resident gsd.service (/run/gsd/gsd.sock)
-// Bridges CLI / gs mcp v2 directly to live /run/gsd/gsd.sock with zero Python and zero libc.
+// Live Zero-Libc Pure-GS Client for Resident gsd-ipc.service (/run/gsd/gsd-ipc.sock)
 // Usage:
 //   gsd-ctl ping
 //   gsd-ctl status
 //   gsd-ctl flush
 //   gsd-ctl tx <shard> <val>
-//   gsd-ctl raw          (reads one command line from stdin)
-// Exit codes: 0 = PONG/OK, 1 = ERR/bad_args, 2 = socket/connect/io error
+//   gsd-ctl boot              (RAM atlas-boot.txt)
+//   gsd-ctl roadmap           (RAM atlas-roadmap.tsv)
+//   gsd-ctl debt              (RAM atlas-debt.tsv)
+//   gsd-ctl reload            (reload RAM Atlas from disk)
+//   gsd-ctl find <query>      (RAM search across all indexed functions)
+//   gsd-ctl raw               (reads one command line from stdin)
+// Exit codes: 0 = OK, 1 = ERR/bad_args, 2 = socket/connect/io error
 
 effect(mmap) fn gc_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 effect(mmap) fn gc_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+effect(mmap) fn gc_em(b:int, o:int, v:int) -> int = let u = gc_sb(b, o, v) in o + 1 + (u & 0);
 
 effect(mmap) fn gc_write_sock_path(dst:int) -> int =
-  // "/run/gsd/gsd.sock\0"
-  let a = gc_sb(dst, 0, 47) + gc_sb(dst, 1, 114) + gc_sb(dst, 2, 117) + gc_sb(dst, 3, 110) in
-  let b = gc_sb(dst, 4, 47) + gc_sb(dst, 5, 103) + gc_sb(dst, 6, 115) + gc_sb(dst, 7, 100) in
-  let c = gc_sb(dst, 8, 47) + gc_sb(dst, 9, 103) + gc_sb(dst, 10, 115) + gc_sb(dst, 11, 100) in
-  let d = gc_sb(dst, 12, 46) + gc_sb(dst, 13, 115) + gc_sb(dst, 14, 111) + gc_sb(dst, 15, 99) in
-  let e = gc_sb(dst, 16, 107) + gc_sb(dst, 17, 0) in
-  (a + b + c + d + e) & 0;
+  // "/run/gsd/gsd-ipc.sock\0" (22 bytes)
+  let p = gc_em(dst, 0, 47) in
+  let p = gc_em(dst, p, 114) in
+  let p = gc_em(dst, p, 117) in
+  let p = gc_em(dst, p, 110) in
+  let p = gc_em(dst, p, 47) in
+  let p = gc_em(dst, p, 103) in
+  let p = gc_em(dst, p, 115) in
+  let p = gc_em(dst, p, 100) in
+  let p = gc_em(dst, p, 47) in
+  let p = gc_em(dst, p, 103) in
+  let p = gc_em(dst, p, 115) in
+  let p = gc_em(dst, p, 100) in
+  let p = gc_em(dst, p, 45) in
+  let p = gc_em(dst, p, 105) in
+  let p = gc_em(dst, p, 112) in
+  let p = gc_em(dst, p, 99) in
+  let p = gc_em(dst, p, 46) in
+  let p = gc_em(dst, p, 115) in
+  let p = gc_em(dst, p, 111) in
+  let p = gc_em(dst, p, 99) in
+  let p = gc_em(dst, p, 107) in
+  let p = gc_em(dst, p, 0) in
+  p & 0;
 
 effect(mmap) fn gc_copy_cstr_step(pos:int, i:int, ctx:int) -> int =
   let dst = (gc_ub(ctx, 0) | (gc_ub(ctx, 1) << 8) | (gc_ub(ctx, 2) << 16) | (gc_ub(ctx, 3) << 24) |
@@ -45,33 +67,65 @@ effect(mmap) fn gc_copy_cstr(mem:int, dst:int, pos:int, src:int) -> int =
   let u2 = gc_sb(ctx, 16, 0) in
   iterate(gc_copy_cstr_step, 128, pos + ((u0 + u1 + u2) & 0), ctx);
 
-effect(mmap) fn gc_emit_lit4(dst:int, a:int, b:int, c:int, d:int) -> int =
-  let u = gc_sb(dst, 0, a) + gc_sb(dst, 1, b) + gc_sb(dst, 2, c) + gc_sb(dst, 3, d) in
-  4 + (u & 0);
+effect(mmap) fn gc_emit_atlas_pfx(req:int) -> int =
+  // "ATLAS_"
+  let p = gc_em(req, 0, 65) in
+  let p = gc_em(req, p, 84) in
+  let p = gc_em(req, p, 76) in
+  let p = gc_em(req, p, 65) in
+  let p = gc_em(req, p, 83) in
+  gc_em(req, p, 95);
 
 effect(mmap, read) fn gc_build_cmd(mem:int, req:int) -> int =
   let ac = cli_argc() in
   ac < 2 ? 0 : (
     let a1 = cli_argv_ptr(1) in
     let c0 = gc_ub(a1, 0) in
-    // "ping" (112)
+    let c1 = gc_ub(a1, 1) in
+    // "ping"
     c0 == 112 ? (
-      let p = gc_emit_lit4(req, 80, 73, 78, 71) in
-      let u = gc_sb(req, p, 10) in p + 1 + (u & 0)
+      let p = gc_em(req, 0, 80) in let p = gc_em(req, p, 73) in let p = gc_em(req, p, 78) in let p = gc_em(req, p, 71) in gc_em(req, p, 10)
     ) :
-    // "status" (115)
+    // "status"
     c0 == 115 ? (
-      let p = gc_emit_lit4(req, 83, 84, 65, 84) in
-      let u = gc_sb(req, p, 85) + gc_sb(req, p + 1, 83) + gc_sb(req, p + 2, 10) in
-      p + 3 + (u & 0)
+      let p = gc_em(req, 0, 83) in let p = gc_em(req, p, 84) in let p = gc_em(req, p, 65) in let p = gc_em(req, p, 84) in
+      let p = gc_em(req, p, 85) in let p = gc_em(req, p, 83) in gc_em(req, p, 10)
     ) :
-    // "flush" (102)
-    c0 == 102 ? (
-      let p = gc_emit_lit4(req, 70, 76, 85, 83) in
-      let u = gc_sb(req, p, 72) + gc_sb(req, p + 1, 10) in
-      p + 2 + (u & 0)
+    // "flush" (f, l)
+    (c0 == 102 && c1 == 108) ? (
+      let p = gc_em(req, 0, 70) in let p = gc_em(req, p, 76) in let p = gc_em(req, p, 85) in let p = gc_em(req, p, 83) in
+      let p = gc_em(req, p, 72) in gc_em(req, p, 10)
     ) :
-    // "tx" (116)
+    // "find" (f, i) + arg2 -> ATLAS_FIND <q>\n
+    (c0 == 102 && c1 == 105 && ac >= 3) ? (
+      let p = gc_emit_atlas_pfx(req) in
+      let p = gc_em(req, p, 70) in let p = gc_em(req, p, 73) in let p = gc_em(req, p, 78) in let p = gc_em(req, p, 68) in let p = gc_em(req, p, 32) in
+      let p = gc_copy_cstr(mem, req, p, cli_argv_ptr(2)) in
+      gc_em(req, p, 10)
+    ) :
+    // "boot" (b) -> ATLAS_BOOT\n
+    c0 == 98 ? (
+      let p = gc_emit_atlas_pfx(req) in
+      let p = gc_em(req, p, 66) in let p = gc_em(req, p, 79) in let p = gc_em(req, p, 79) in let p = gc_em(req, p, 84) in gc_em(req, p, 10)
+    ) :
+    // "debt" (d) -> ATLAS_DEBT\n
+    c0 == 100 ? (
+      let p = gc_emit_atlas_pfx(req) in
+      let p = gc_em(req, p, 68) in let p = gc_em(req, p, 69) in let p = gc_em(req, p, 66) in let p = gc_em(req, p, 84) in gc_em(req, p, 10)
+    ) :
+    // "roadmap" (r, o) -> ATLAS_ROADMAP\n
+    (c0 == 114 && c1 == 111) ? (
+      let p = gc_emit_atlas_pfx(req) in
+      let p = gc_em(req, p, 82) in let p = gc_em(req, p, 79) in let p = gc_em(req, p, 65) in let p = gc_em(req, p, 68) in
+      let p = gc_em(req, p, 77) in let p = gc_em(req, p, 65) in let p = gc_em(req, p, 80) in gc_em(req, p, 10)
+    ) :
+    // "reload" (r, e) -> ATLAS_RELOAD\n
+    (c0 == 114 && c1 == 101) ? (
+      let p = gc_emit_atlas_pfx(req) in
+      let p = gc_em(req, p, 82) in let p = gc_em(req, p, 69) in let p = gc_em(req, p, 76) in let p = gc_em(req, p, 79) in
+      let p = gc_em(req, p, 65) in let p = gc_em(req, p, 68) in gc_em(req, p, 10)
+    ) :
+    // "tx" (t)
     (c0 == 116 && ac >= 4) ? (
       let u0 = gc_sb(req, 0, 84) + gc_sb(req, 1, 88) + gc_sb(req, 2, 32) in
       let p1 = gc_copy_cstr(mem, req, 3 + (u0 & 0), cli_argv_ptr(2)) in
@@ -80,34 +134,50 @@ effect(mmap, read) fn gc_build_cmd(mem:int, req:int) -> int =
       let u2 = gc_sb(req, p2, 10) in
       p2 + 1 + (u2 & 0)
     ) :
-    // "raw" (114) -> read from stdin
-    c0 == 114 ? (
+    // "raw" (r, a) -> read from stdin
+    (c0 == 114 && c1 == 97) ? (
       let n = sys_read(0, req, 512) in
       n > 0 ? n : 0
     ) : 0
   );
 
+effect(mmap, read, write) fn gc_stream_step(tot:int, i:int, ctx:int) -> int =
+  let fd = (gc_ub(ctx, 0) | (gc_ub(ctx, 1) << 8) | (gc_ub(ctx, 2) << 16) | (gc_ub(ctx, 3) << 24)) in
+  let rsp = (gc_ub(ctx, 8) | (gc_ub(ctx, 9) << 8) | (gc_ub(ctx, 10) << 16) | (gc_ub(ctx, 11) << 24) |
+            (gc_ub(ctx, 12) << 32) | (gc_ub(ctx, 13) << 40) | (gc_ub(ctx, 14) << 48) | (gc_ub(ctx, 15) << 56)) in
+  let done = gc_ub(ctx, 16) in
+  done == 1 ? tot : (
+    let rn = sys_read(fd, rsp, 60000) in
+    rn <= 0 ? (let u = gc_sb(ctx, 16, 1) in tot + ((u + i) & 0)) : (
+      let wo = sys_write(1, rsp, rn) in
+      let u_err = (tot == 0 && rn >= 3 && gc_ub(rsp, 0) == 69 && gc_ub(rsp, 1) == 82 && gc_ub(rsp, 2) == 82) ? gc_sb(ctx, 17, 1) : 0 in
+      tot + rn + ((wo + u_err + i) & 0)
+    )
+  );
+
 effect(mmap, net_tcp, read, write, close, exit_group)
 fn main() -> int =
-  let mem = sys_mmap_rw(8192) in
+  let mem = sys_mmap_rw(131072) in
   let req = mem + 1024 in
-  let rsp = mem + 2048 in
+  let rsp = mem + 4096 in
   let rlen = gc_build_cmd(mem, req) in
   rlen <= 0 ? sys_exit(1) : (
     let sa = mem + 512 in
     let u0 = gc_sb(sa, 0, 1) + gc_sb(sa, 1, 0) + gc_write_sock_path(sa + 2) in
     let fd = sys_socket(1, 1, 0) in
     fd < 0 ? sys_exit(2 + (u0 & 0)) : (
-      let rc = sys_connect(fd, sa + (u0 & 0), 20) in
+      let rc = sys_connect(fd, sa + (u0 & 0), 24) in
       rc != 0 ? (let cl = sys_close(fd) in sys_exit(2 + (cl & 0))) : (
         let wn = sys_write(fd, req, rlen) in
-        let rn = wn > 0 ? sys_read(fd, rsp, 1024) : 0 in
+        let sctx = mem + 320 in
+        let u1 = gc_put64(sctx, 0, fd) in
+        let u2 = gc_put64(sctx, 8, rsp) in
+        let u3 = gc_sb(sctx, 16, 0) + gc_sb(sctx, 17, 0) in
+        let tot = wn > 0 ? iterate(gc_stream_step, 16, 0, sctx + ((u1 + u2 + u3) & 0)) : 0 in
         let cl = sys_close(fd) in
-        rn <= 0 ? sys_exit(2 + (cl & 0)) : (
-          let wo = sys_write(1, rsp, rn) in
-          let b0 = gc_ub(rsp, 0) in
-          let ok = (b0 == 79 || b0 == 80) ? 0 : 1 in
-          sys_exit(ok + ((wo + cl) & 0))
+        tot <= 0 ? sys_exit(2 + (cl & 0)) : (
+          let is_err = gc_ub(sctx, 17) in
+          sys_exit((is_err == 1 ? 1 : 0) + (cl & 0))
         )
       )
     )
