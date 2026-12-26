@@ -487,8 +487,29 @@ fn scan_beq_step(b:int, i:int) -> int =
     (c == 61 && pv != 60 && pv != 62 && pv != 33 && pv != 61 && nx != 61) ? b : b_wr64(b, 64, p + 1)
   );
 effect(mmap)
+fn is_beq_at(b:int, p:int, lim:int) -> int =
+  (p >= lim) ? 1 : (
+    let c = gb(b, 2621440 + p) in
+    let pv = p > 0 ? gb(b, 2621440 + p - 1) : 0 in
+    let nx = p + 1 < lim ? gb(b, 2621440 + p + 1) : 0 in
+    (c == 61 && pv != 60 && pv != 62 && pv != 33 && pv != 61 && nx != 61) ? 1 : 0
+  );
+
+effect(mmap)
 fn scan_beq(b:int, pos:int, lim:int) -> int =
-  bslice_get_u64_le(iterate(scan_beq_step, 1024, sq(b, bslice_put_u64_le(b, 64, pos) + bslice_put_u64_le(b, 56, lim))), 64);
+  let b0 = sq(b, bslice_put_u64_le(b, 64, pos) + bslice_put_u64_le(b, 56, lim)) in
+  let b1 = iterate(scan_beq_step, 16, b0) in
+  let p1 = bslice_get_u64_le(b1, 64) in
+  is_beq_at(b1, p1, lim) == 1 ? p1 : (
+    let b2 = iterate(scan_beq_step, 48, b1) in
+    let p2 = bslice_get_u64_le(b2, 64) in
+    is_beq_at(b2, p2, lim) == 1 ? p2 : (
+      let b3 = iterate(scan_beq_step, 192, b2) in
+      let p3 = bslice_get_u64_le(b3, 64) in
+      is_beq_at(b3, p3, lim) == 1 ? p3 :
+        bslice_get_u64_le(iterate(scan_beq_step, 768, b3), 64)
+    )
+  );
 
 effect(mmap)
 fn parse_fns_step(b:int, i:int) -> int =
@@ -521,7 +542,7 @@ fn parse_fns_step(b:int, i:int) -> int =
             let bp = iterate(parse_params_step, 64, sq(b, bslice_put_u64_le(b, 64, p3 + 1) + bslice_put_u64_le(b, 56, lim) + bslice_put_u64_le(b, 224, 0))) in
             let p4 = bslice_get_u64_le(bp, 64) in
             let p_eq = scan_beq(bp, p4, lim) in
-            let p_lb = scan_until_char(bp, p4, lim, 123) in
+            let p_lb = scan_until_char(bp, p4, p_eq, 123) in
             let p_head = (p_lb < p_eq) ? p_lb : (p_eq < lim ? skip_ws(bp, p_eq + 1, lim) : lim) in
             let pb = p_head in
             (pb < lim && gb(bp, 2621440 + pb) == 123) ? (
