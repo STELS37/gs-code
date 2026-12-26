@@ -1,12 +1,11 @@
-// tools/gs-runner/gs_runner.gs — Pure-GS Zero-Libc Direct CI & 2-Run Deterministic ELF Runner (V8, EF_PROC+CAS+SWAR+DIRECTFIELD)
+// tools/gs-runner/gs_runner.gs — Pure-GS Zero-Libc Direct CI & 2-Run Deterministic ELF Runner (V29, TSV-only, zero legacy JSON)
 // Usage:
 //   gs_runner --selftest
 //   gs_runner --direct-exec <bin> [arg1 ...]
-//   gs_runner --run-catalog <ci/checks.tsv>
 //   gs_runner --run-tsv <ci/direct-exec.tsv> [default|net-test|all]
 //   gs_runner verify-selftests <elf1> [elf2 ...]
-// Executes declarative direct-argv JSON arrays directly via sys_fork+sys_execve+sys_wait4 (empty envp, zero sh -c).
-// Fails closed (sk++) on sh/-c arrays, string commands, shell metacharacters, or JSON escapes.
+// Executes declarative direct-argv TSV rows directly via sys_fork+sys_execve+sys_wait4 (empty envp, zero sh -c).
+// Fails closed on malformed rows, empty fields, invalid expected_rc, sh/-c, shell metacharacters, or rc mismatch.
 
 import "std/slice.gs"
 fn ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
@@ -136,226 +135,6 @@ fn scan_meta_step(found:int, i:int, p:int) -> int =
 fn has_shell_meta(p:int, max_len:int) -> int =
   iterate(scan_meta_step, max_len, 0, p);
 
-fn is_sh_tok(p:int, off:int) -> int =
-  (ub(p, off) == 115 && ub(p, off + 1) == 104 && ub(p, off + 2) == 34) ? 1 :
-  (ub(p, off) == 47 && ub(p, off + 1) == 98 && ub(p, off + 2) == 105 && ub(p, off + 3) == 110 &&
-   ub(p, off + 4) == 47 && ub(p, off + 5) == 115 && ub(p, off + 6) == 104 && ub(p, off + 7) == 34) ? 1 : 0;
-
-
-// V7: Generic --direct-field <name> key matcher (defaults to "command")
-fn init_default_cmd_key(st:int) -> int =
-  let p = st + 2752 in
-  let p = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(p, 0, 99), 1, 111), 2, 109), 3, 109), 4, 97), 5, 110), 6, 100), 7, 0) in
-  sset(sset(st + (p & 0), 24, st + 2752), 25, 7);
-
-fn key_match_step(ok:int, i:int, st:int) -> int =
-  ok == 0 ? 0 :
-  let pos = sget(st, 26) in
-  let kp = sget(st, 24) in
-  ub(st + 131072, pos + 1 + i) == ub(kp, i) ? 1 : 0;
-
-
-// V9: 8-byte buf_u64 SWAR quote mask + branchless lowest-quote offset (0..7)
-fn quote_mask_u64(w:int) -> int =
-  let lo = 72340172838076673 in
-  let q8 = 2459565876494606882 in
-  let hi = lo * 128 in
-  let x = w ^ q8 in
-  (x - lo) & (x ^ (0 - 1)) & hi;
-
-fn first_quote_off(m:int) -> int =
-  (m & 128) != 0 ? 0 :
-  (m & 32768) != 0 ? 1 :
-  (m & 8388608) != 0 ? 2 :
-  (m & 2147483648) != 0 ? 3 :
-  (m & 549755813888) != 0 ? 4 :
-  (m & 140737488355328) != 0 ? 5 :
-  (m & 36028797018963968) != 0 ? 6 : 7;
-
-fn has_quote_u64(w:int) -> int =
-  quote_mask_u64(w) != 0 ? 1 : 0;
-
-// Fast-reject first byte of key (slot 27), closing quote, and colon before iterate
-fn is_field_key(st:int, buf:int, pos:int, n:int) -> int =
-  let klen = sget(st, 25) in
-  (klen <= 0 || pos + klen + 2 >= n) ? 0 :
-  ub(buf, pos + 1) != ub(sget(st, 24), 0) ? 0 :
-  (ub(buf, pos + 1 + klen) != 34 || ub(buf, pos + 2 + klen) != 58) ? 0 :
-  let u = sset(st, 26, pos) in
-  iterate(key_match_step, klen, 1, u);
-
-fn is_direct_field_arg(p:int) -> int =
-  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 100 && ub(p, 3) == 105 &&
-   ub(p, 4) == 114 && ub(p, 5) == 101 && ub(p, 6) == 99 && ub(p, 7) == 116 &&
-   ub(p, 8) == 45 && ub(p, 9) == 102) ? 1 : 0;
-
-fn is_cmd_key(buf:int, pos:int, n:int) -> int =
-  pos + 10 >= n ? 0 :
-  (ub(buf, pos) == 34 && ub(buf, pos + 1) == 99 && ub(buf, pos + 2) == 111 &&
-   ub(buf, pos + 3) == 109 && ub(buf, pos + 4) == 109 && ub(buf, pos + 5) == 97 &&
-   ub(buf, pos + 6) == 110 && ub(buf, pos + 7) == 100 && ub(buf, pos + 8) == 34 &&
-   ub(buf, pos + 9) == 58) ? 1 : 0;
-
-fn skip_ws_step(pos:int, i:int, buf:int) -> int =
-  let c = ub(buf, pos) in
-  (c == 32 || c == 9 || c == 10 || c == 13) ? (pos + 1) : pos;
-
-// Copy one JSON string token into st + 32768 + spos; fail-closed on shell meta or escape
-fn copy_jstr_step(acc:int, i:int, st:int) -> int =
-  let done = sget(st, 20) in
-  let bad = sget(st, 19) in
-  (done != 0 || bad != 0) ? acc :
-  let cur = sget(st, 21) in
-  let n = sget(st, 14) in
-  cur >= n ? (let u = sset(st, 19, 1) in acc + (u & 0)) :
-  let c = ub(st + 131072, cur) in
-  c == 34 ? (
-    let spos = sget(st, 18) in
-    let z = wr_b(st + 32768, spos, 0) in
-    let u0 = sset(st + (z & 0), 18, spos + 1) in
-    let u1 = sset(u0, 21, cur + 1) in
-    let u2 = sset(u1, 20, 1) in
-    acc + (u2 & 0)
-  ) :
-  is_shell_meta(c) != 0 ? (let u = sset(st, 19, 1) in acc + (u & 0)) :
-  let spos = sget(st, 18) in
-  spos >= 16000 ? (let u = sset(st, 19, 1) in acc + (u & 0)) :
-  let w = wr_b(st + 32768, spos, c) in
-  let u0 = sset(st + (w & 0), 18, spos + 1) in
-  let u1 = sset(u0, 21, cur + 1) in
-  acc + (u1 & 0);
-
-// Parse up to 16 elements of a JSON string array starting after '['
-fn parse_arr_step(acc:int, i:int, st:int) -> int =
-  let done = sget(st, 20) in
-  let bad = sget(st, 19) in
-  (done != 0 || bad != 0) ? acc :
-  let buf = st + 131072 in
-  let p = iterate(skip_ws_step, 32, sget(st, 21), buf) in
-  let ch = ub(buf, p) in
-  ch == 93 ? (
-    let u0 = sset(st, 20, 1) in
-    let u1 = sset(u0, 21, p + 1) in
-    acc + (u1 & 0)
-  ) :
-  ch == 44 ? (
-    let u = sset(st, 21, p + 1) in acc + (u & 0)
-  ) :
-  ch == 34 ? (
-    let argc = sget(st, 17) in
-    argc >= 16 ? (let u = sset(st, 19, 1) in acc + (u & 0)) :
-    let str_ptr = st + 32768 + sget(st, 18) in
-    let wp = bslice_put_u64_le_ret(st, 16384 + argc * 8, str_ptr) in
-    let u0 = sset(wp, 17, argc + 1) in
-    let u1 = sset(u0, 21, p + 1) in
-    let u2 = sset(u1, 20, 0) in
-    let r = iterate(copy_jstr_step, 256, 0, u2) in
-    // copy_jstr_step sets slot 20=1 on closing quote; reset for array loop if not bad
-    let still_ok = (sget(st + (r & 0), 19) == 0 && sget(st, 20) == 1) ? 1 : 0 in
-    still_ok == 1 ? (let u3 = sset(st, 20, 0) in acc + (u3 & 0)) : (let u3 = sset(st, 19, 1) in acc + (u3 & 0))
-  ) :
-  (let u = sset(st, 19, 1) in acc + (u & 0));
-
-// V24: Parse optional "expected_rc": <0..255> within the same JSON object (stop at '}').
-fn is_expected_rc_key(buf:int, pos:int, n:int) -> int =
-  pos + 14 >= n ? 0 :
-  (ub(buf, pos) == 34 && ub(buf, pos + 1) == 101 && ub(buf, pos + 2) == 120 &&
-   ub(buf, pos + 3) == 112 && ub(buf, pos + 4) == 101 && ub(buf, pos + 5) == 99 &&
-   ub(buf, pos + 6) == 116 && ub(buf, pos + 7) == 101 && ub(buf, pos + 8) == 100 &&
-   ub(buf, pos + 9) == 95 && ub(buf, pos + 10) == 114 && ub(buf, pos + 11) == 99 &&
-   ub(buf, pos + 12) == 34 && ub(buf, pos + 13) == 58) ? 1 : 0;
-
-fn parse_dec_u8_step(acc:int, i:int, st:int) -> int =
-  let cur = sget(st, 23) in
-  let n = sget(st, 14) in
-  cur >= n ? acc :
-  let c = ub(st + 131072, cur) in
-  (c < 48 || c > 57) ? acc :
-  let u = sset(st, 23, cur + 1) in
-  ((acc * 10) + (c - 48)) + (u & 0);
-
-fn scan_expected_rc_step(acc:int, i:int, st:int) -> int =
-  // acc: -1 = stopped/found, otherwise current scan position
-  acc < 0 ? acc :
-  let n = sget(st, 14) in
-  let buf = st + 131072 in
-  acc >= n ? (0 - 1) :
-  let ch = ub(buf, acc) in
-  ch == 125 ? (0 - 1) :
-  is_expected_rc_key(buf, acc, n) == 1 ? (
-    let p0 = iterate(skip_ws_step, 16, acc + 14, buf) in
-    let u0 = sset(st, 23, p0) in
-    let val = iterate(parse_dec_u8_step, 4, 0, u0) in
-    let u1 = sset(st, 22, (sget(st, 23) > p0 && val >= 0 && val <= 255) ? val : 0) in
-    (0 - 1) + (u1 & 0)
-  ) : (acc + 1);
-
-fn find_expected_rc(st:int, p_after_arr:int) -> int =
-  let u0 = sset(st, 22, 0) in
-  let r = iterate(scan_expected_rc_step, 256, p_after_arr, u0) in
-  sget(st + (r & 0), 22);
-
-effect(fork, execve, wait4, exit_group, mmap)
-fn exec_parsed_array(st:int, p_after_bracket:int) -> int =
-  let s0 = sset(sset(sset(sset(st, 17, 0), 18, 0), 19, 0), 20, 0) in
-  let s1 = sset(s0, 21, p_after_bracket) in
-  let r = iterate(parse_arr_step, 34, 0, s1) in
-  let argc = sget(st + (r & 0), 17) in
-  let bad = sget(st, 19) in
-  (bad != 0 || argc == 0) ? (
-    let sk = sset(st, 13, sget(st, 13) + 1) in sk & 0
-  ) :
-  let z = bslice_put_u64_le_ret(st, 16384 + argc * 8, 0) in
-  let bin = bslice_get_u64_le(st + (z & 0), 16384) in
-  let want_rc = find_expected_rc(st, sget(st, 21)) in
-  let rc = run_direct_argv(st, bin, st + 16384) in
-  rc == want_rc ? (
-    let ok = sset(st, 11, sget(st, 11) + 1) in ok & 0
-  ) : (
-    let fl = sset(st, 12, sget(st, 12) + 1) in fl & 0
-  );
-
-effect(fork, execve, wait4, exit_group, mmap)
-fn scan_cmd_step(acc:int, i:int, st:int) -> int =
-  let done = sget(st, 16) in
-  done != 0 ? acc :
-  let pos = sget(st, 15) in
-  let n = sget(st, 14) in
-  pos >= n ? (let u = sset(st, 16, 1) in acc + (u & 0)) :
-  let buf = st + 131072 in
-  let m0 = pos + 8 <= n ? quote_mask_u64(buf_u64(buf, pos)) : 128 in
-  (pos + 8 <= n && m0 == 0) ? (
-    let skip = (pos + 16 <= n && quote_mask_u64(buf_u64(buf, pos + 8)) == 0) ? 16 : 8 in
-    let u = sset(st, 15, pos + skip) in acc + (u & 0)
-  ) :
-  (pos + 8 <= n && (m0 & 128) == 0) ? (
-    let u = sset(st, 15, pos + first_quote_off(m0)) in acc + (u & 0)
-  ) :
-  ub(buf, pos) != 34 ? (let u = sset(st, 15, pos + 1) in acc + (u & 0)) :
-  is_field_key(st, buf, pos, n) == 0 ? (let u = sset(st, 15, pos + 1) in acc + (u & 0)) :
-  let p0 = iterate(skip_ws_step, 16, pos + sget(st, 25) + 3, buf) in
-  let ch = ub(buf, p0) in
-  let t0 = sset(st, 10, sget(st, 10) + 1) in
-  let np = sset(t0, 15, p0 + 1) in
-  ch == 91 ? (
-    let p1 = iterate(skip_ws_step, 16, p0 + 1, buf) in
-    (ub(buf, p1) == 34 && is_sh_tok(buf, p1 + 1) != 0) ? (
-      let sk = sset(np, 13, sget(np, 13) + 1) in acc + (sk & 0)
-    ) : (
-      let rc_idx = idx_record_offset(np, p0 + 1) in
-      let ex = exec_parsed_array(rc_idx, p0 + 1) in
-      let np2 = sset(np, 15, sget(np, 21) > p0 ? sget(np, 21) : (p0 + 1)) in
-      acc + (ex & 0) + (np2 & 0)
-    )
-  ) : (
-    let sk = sset(np, 13, sget(np, 13) + 1) in acc + (sk & 0)
-  );
-
-effect(fork, execve, wait4, exit_group, mmap)
-fn scan_outer_step(acc:int, i:int, st:int) -> int =
-  sget(st, 16) != 0 ? acc :
-  iterate(scan_cmd_step, 4096, acc, st);
-
 // Output helpers
 fn ob_put(st:int, c:int) -> int =
   let p = sget(st, 0) in
@@ -395,115 +174,6 @@ fn ob_flush(st:int) -> int =
 
 
 // V16: Fail-closed parsed-index cache (header 40B: magic "GSIDX002", n, cat_fnv, key_fnv, count; then count*8B offsets)
-fn init_idx_cache_path(st:int) -> int =
-  let p = st + 106496 in
-  // ".gs-cache/cas/.gs_runner_idx.bin" (32 bytes + NUL)
-  let p = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(p, 0, 46), 1, 103), 2, 115), 3, 45), 4, 99), 5, 97), 6, 99), 7, 104) in
-  let p = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(p, 8, 101), 9, 47), 10, 99), 11, 97), 12, 115), 13, 47), 14, 46), 15, 103) in
-  let p = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(p, 16, 115), 17, 95), 18, 114), 19, 117), 20, 110), 21, 110), 22, 101), 23, 114) in
-  let p = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(p, 24, 95), 25, 105), 26, 100), 27, 120), 28, 46), 29, 98), 30, 105), 31, 110) in
-  let p = wr_b(p, 32, 0) in
-  st + 106496 + (p & 0);
-
-fn idx_magic_u64() -> int =
-  71 + (83 << 8) + (73 << 16) + (68 << 24) + (88 << 32) + (48 << 40) + (48 << 48) + (50 << 56);
-
-effect(mem)
-fn idx_record_offset(st:int, off:int) -> int =
-  let cnt = sget(st, 30) in
-  cnt >= 1024 ? st :
-  let base = st + 98304 + 40 + cnt * 8 in
-  let u0 = wr_b(base, 0, off & 255) in
-  let u1 = wr_b(base, 1, (off >> 8) & 255) in
-  let u2 = wr_b(base, 2, (off >> 16) & 255) in
-  let u3 = wr_b(base, 3, (off >> 24) & 255) in
-  let u4 = wr_b(base, 4, (off >> 32) & 255) in
-  let u5 = wr_b(base, 5, (off >> 40) & 255) in
-  let u6 = wr_b(base, 6, (off >> 48) & 255) in
-  let u7 = wr_b(base, 7, (off >> 56) & 255) in
-  sset(st + ((u0 + u1 + u2 + u3 + u4 + u5 + u6 + u7) & 0), 30, cnt + 1);
-
-effect(openat, read, close, mmap)
-fn try_load_idx_cache(st:int, n:int, cat_h:int, key_h:int) -> int =
-  let cp = init_idx_cache_path(st) in
-  let fd = sys_openat(0 - 100, cp, 0, 0) in
-  fd < 0 ? 0 :
-  let nr = sys_read(fd, st + 98304, 8232) in
-  let cl = sys_close(fd) in
-  nr < 40 ? (0 + (cl & 0)) :
-  let mg = bslice_get_u64_le(st, 98304) in
-  let cn = bslice_get_u64_le(st, 98312) in
-  let ch = bslice_get_u64_le(st, 98320) in
-  let kh = bslice_get_u64_le(st, 98328) in
-  let cnt = bslice_get_u64_le(st, 98336) in
-  (mg == idx_magic_u64() && cn == n && ch == cat_h && kh == key_h && cnt > 0 && cnt <= 1024 && nr == 40 + cnt * 8) ? (
-    cnt + (cl & 0)
-  ) : (0 + (cl & 0));
-
-effect(openat, write, close, mmap)
-fn save_idx_cache(st:int, n:int, cat_h:int, key_h:int, cnt:int) -> int =
-  (cnt <= 0 || cnt > 1024) ? 0 :
-  let cp = init_idx_cache_path(st) in
-  let u0 = bslice_put_u64_le_ret(st, 98304, idx_magic_u64()) in
-  let u1 = bslice_put_u64_le_ret(st + (u0 & 0), 98312, n) in
-  let u2 = bslice_put_u64_le_ret(st + (u1 & 0), 98320, cat_h) in
-  let u3 = bslice_put_u64_le_ret(st + (u2 & 0), 98328, key_h) in
-  let u4 = bslice_put_u64_le_ret(st + (u3 & 0), 98336, cnt) in
-  let total = 40 + cnt * 8 in
-  let fd = sys_openat(0 - 100, cp, 577, 420) in
-  fd < 0 ? (0 + (u4 & 0)) :
-  let nw = sys_write(fd, st + 98304, total) in
-  let cl = sys_close(fd) in
-  (nw == total ? 1 : 0) + (cl & 0);
-
-effect(fork, execve, wait4, exit_group, mmap)
-fn exec_cached_idx_step(acc:int, idx:int, st:int) -> int =
-  let off = bslice_get_u64_le(st, 98304 + 40 + idx * 8) in
-  let t0 = sset(st, 10, sget(st, 10) + 1) in
-  let ex = exec_parsed_array(t0, off) in
-  acc + (ex & 0);
-
-effect(openat, read, close, write, fork, execve, wait4, exit_group)
-effect(fs_ro, fs_rw, proc, mmap)
-fn run_catalog_cli(st:int, path:int, key_ptr:int) -> int =
-  let sk = key_ptr == 0 ? init_default_cmd_key(st) : (
-    let kl = bslice_cstr_len(key_ptr, 64) in
-    sset(sset(st, 24, key_ptr), 25, kl)
-  ) in
-  sget(sk, 25) <= 0 || sget(sk, 25) >= 64 ? 2 :
-  let fd = sys_openat(0 - 100, path, 0, 0) in
-  fd < 0 ? 2 :
-  let buf = st + 131072 in
-  let n = sys_read(fd, buf, 900000) in
-  let cl = sys_close(fd) in
-  (n <= 0 || n >= 900000) ? (2 + (cl & 0)) :
-  let cat_h = fnv_buf(buf, n) in
-  let key_h = fnv_buf(sget(st, 24), sget(st, 25)) in
-  let s0 = sset(sset(sset(sset(st, 10, 0), 11, 0), 12, 0), 13, 0) in
-  let s1 = sset(sset(sset(sset(s0, 14, n), 15, 0), 16, 0), 30, 0) in
-  let cached_cnt = try_load_idx_cache(s1, n, cat_h, key_h) in
-  let lp = cached_cnt > 0 ? (
-    iterate(exec_cached_idx_step, cached_cnt, 0, s1)
-  ) : (
-    let chunks = (n + 4095) / 4096 in
-    let r = iterate(scan_outer_step, chunks, 0, s1) in
-    let sv = save_idx_cache(s1, n, cat_h, key_h, sget(s1 + (r & 0), 30)) in
-    r + (sv & 0)
-  ) in
-  let tot = sget(s1 + (lp & 0), 10) in
-  let okc = sget(s1, 11) in
-  let flc = sget(s1, 12) in
-  let skc = sget(s1, 13) in
-  let o0 = ob_put4(sset(s1, 0, 0), 71, 83, 95, 82) in
-  let o1 = ob_put4(o0, 85, 78, 95, 67) in
-  let o2 = ob_put4(o1, 65, 84, 32, 116) in
-  let o3 = ob_put_int(ob_put(ob_put(ob_put(o2, 111), 116), 61), tot) in
-  let o4 = ob_put_int(ob_put4(o3, 32, 111, 107, 61), okc) in
-  let o5 = ob_put_int(ob_put4(o4, 32, 102, 108, 61), flc) in
-  let o6 = ob_put(ob_put_int(ob_put4(o5, 32, 115, 107, 61), skc), 10) in
-  let fl = ob_flush(o6) in
-  (tot == 0 ? 2 : (flc == 0 ? 0 : 1)) + (fl & 0) + (cl & 0);
-
 // V28: Native --run-tsv <ci/direct-exec.tsv> [default|net-test|all]
 // Strict 4+ column TSV contract: #id<TAB>profile<TAB>expected_rc<TAB>argv0[<TAB>argv1...]
 // Fails closed on malformed rows, empty fields, invalid expected_rc, sh/-c, shell meta, or rc mismatch.
@@ -839,23 +509,21 @@ fn run_selftest(st:int) -> int =
   let s9 = st_check(s8, has_shell_meta(m1, 8) == 1 ? 1 : 0) in
   let m2 = wr_b(m0, 2, 36) in
   let s10 = st_check(s9, has_shell_meta(m2, 8) == 1 ? 1 : 0) in
-  let m3 = wr_b(wr_b(wr_b(b + 32, 0, 115), 1, 104), 2, 34) in
-  let s11 = st_check(s10, is_sh_tok(m3, 0) == 1 ? 1 : 0) in
+  let m3 = wr_b(wr_b(wr_b(b + 32, 0, 115), 1, 104), 2, 0) in
+  let s11 = st_check(s10, is_sh_tok_cstr(m3) == 1 ? 1 : 0) in
   let e0 = wr_b(wr_b(wr_b(wr_b(b + 48, 0, 127), 1, 69), 2, 76), 3, 70) in
   let s12 = st_check(s11, is_elf_magic(e0) == 1 ? 1 : 0) in
   let e1 = wr_b(e0, 0, 65) in
   let s13 = st_check(s12, is_elf_magic(e1) == 0 ? 1 : 0) in
-  let sk0 = init_default_cmd_key(s13) in
-  let kb = sk0 + 131072 in
-  let kb = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(kb, 0, 34), 1, 99), 2, 111), 3, 109), 4, 109), 5, 97), 6, 110), 7, 100) in
-  let kb = wr_b(wr_b(kb, 8, 34), 9, 58) in
-  let s14 = st_check(sk0, is_field_key(sk0, sk0 + 131072, 0, 16) == 1 ? 1 : 0) in
-  let kb2 = wr_b(sk0 + 131072, 1, 120) in
-  let s15 = st_check(s14, is_field_key(s14, kb2, 0, 16) == 0 ? 1 : 0) in
-  let sw0 = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(b + 64, 0, 32), 1, 65), 2, 66), 3, 67), 4, 68), 5, 69), 6, 70), 7, 71) in
-  let s16 = st_check(s15, has_quote_u64(buf_u64(sw0, 0)) == 0 ? 1 : 0) in
-  let sw1 = wr_b(sw0, 5, 34) in
-  let s17 = st_check(s16, has_quote_u64(buf_u64(sw1, 0)) == 1 ? 1 : 0) in
+  let tb = s13 + 131072 in
+  let tb = wr_b(wr_b(wr_b(tb, 0, 50), 1, 53), 2, 53) in
+  let s14 = st_check(s13, tsv_parse_u8(s13, tb, 3) == 255 ? 1 : 0) in
+  let tb2 = wr_b(tb, 2, 54) in
+  let s15 = st_check(s14, tsv_parse_u8(s14, tb2, 3) == (0 - 1) ? 1 : 0) in
+  let tb3 = wr_b(wr_b(wr_b(b + 64, 0, 97), 1, 108), 2, 108) in
+  let s16 = st_check(s15, is_all_prof(tb3, 3) == 1 ? 1 : 0) in
+  let tb4 = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(b + 80, 0, 100), 1, 101), 2, 102), 3, 97), 4, 117), 5, 108), 6, 116) in
+  let s17 = st_check(s16, is_default_prof_tok(tb4, 7) == 1 ? 1 : 0) in
   let pass = sget(s17, 7) in
   let fail = sget(s17, 8) in
   let o0 = ob_put4(sset(s17, 0, 0), 71, 83, 95, 82) in
@@ -877,9 +545,6 @@ fn is_run_tsv_arg(p:int) -> int =
    ub(p, 4) == 110 && ub(p, 5) == 45 && ub(p, 6) == 116 && ub(p, 7) == 115 &&
    ub(p, 8) == 118 && ub(p, 9) == 0) ? 1 : 0;
 
-fn is_run_catalog_arg(p:int) -> int =
-  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 114 && ub(p, 3) == 117 && ub(p, 4) == 110) ? 1 : 0;
-
 effect(openat, read, write, close, pipe2, dup2, fork, execve, wait4, mmap, exit_group)
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
@@ -897,11 +562,6 @@ fn main(argc_dummy:int) -> int =
   is_run_tsv_arg(cli_argv_ptr(1)) == 1 ? (
     argc == 3 ? sys_exit(run_tsv_cli(st, cli_argv_ptr(2), 0)) :
     argc == 4 ? sys_exit(run_tsv_cli(st, cli_argv_ptr(2), cli_argv_ptr(3))) :
-    sys_exit(201)
-  ) :
-  is_run_catalog_arg(cli_argv_ptr(1)) == 1 ? (
-    argc == 3 ? sys_exit(run_catalog_cli(st, cli_argv_ptr(2), 0)) :
-    (argc == 5 && is_direct_field_arg(cli_argv_ptr(3)) == 1) ? sys_exit(run_catalog_cli(st, cli_argv_ptr(2), cli_argv_ptr(4))) :
     sys_exit(201)
   ) :
   is_prebuild_cas_arg(cli_argv_ptr(1)) == 1 ? (
