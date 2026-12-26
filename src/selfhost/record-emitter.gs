@@ -102,7 +102,7 @@ fn rs_span_end_b(s:ints,g:ints,i:int,op:int,h:int,count:int,ne0:int,f_66_as:int,
         o124=op==124 && p124,
         acc=o124 ? ints_get(s,15,0) : 0,
         sum124=acc+(p124 ? ints_get(g,4+5*(i-1)+(1),0) : 0),
-        fold124=o124 ? (rs_is_66_as_pair(s,g,i,count)==1 && ints_get(g,4+5*(i+2)+(0),0)==124 && sum124+ints_get(g,4+5*(i+1)+(1),0)<=127 ? 1 : 0) : 0,
+        fold124=o124 ? (rs_is_66_as_pair(s,g,i,count)==1 && ints_get(g,4+5*(i+2)+(0),0)==124 && sum124+ints_get(g,4+5*(i+1)+(1),0)<=30 ? 1 : 0) : 0,
         sk_out=i32e==1 ? 0 : fold124==1 ? (p_66_as==1 ? ((praw >> 21) & 1) : 0) : (op==66 && f_66_as==1 && i>0 && ints_get(g,4+5*(i-1)+(0),0)==124 && ((praw >> 21) & 1)==1 && praw>=67108864 && (praw >> 26)==1 ? 1 : f_prev),
         fcode=fold124==1 ? 1 : (acc>0 ? sum124+1 : 0),
         jtdead=(op!=65 && op!=5) ? 0 : let b=4+5*i in (op==65 && i>=1 && ints_get(g,b-5,0)==4 && ints_get(g,b+1,0)==1 && i+1<count && rs_tref(g,i+1,ints_get(g,b+5,0),ints_get(g,b+8,0),count)!=ints_get(g,b+8,0)) || (op==5 && rs_is_and5(g,i,op,ints_get(g,4+5*(i)+(3),0),count)==1) || (op==65 && ints_get(g,b+1,0)==0 && i>=1 && i+1<count && ints_get(g,b-5,0)==5 && ints_get(g,b-2,0)==i+1 && ints_get(g,b+5,0)==4) ? 1 : 0
