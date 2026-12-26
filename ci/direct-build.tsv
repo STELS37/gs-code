@@ -316,3 +316,4 @@
 .gs-cache/cas/gsd_chaos_1000.elf	default	0	@GS_SEED@	--det-compile	tools/gsd/gsd_chaos_1000.gs	.gs-cache/cas/gsd_chaos_1000.elf	--cli
 .gs-cache/cas/gsd_gsd_core.elf	default	0	@GS_SEED@	--det-compile	tools/gsd/gsd_core.gs	.gs-cache/cas/gsd_gsd_core.elf	--cli
 .gs-cache/cas/mcp_webagents_hot.elf	default	0	@GS_SEED@	--det-compile	tools/mcp-webagents-hot/mcp_webagents_hot.gs	.gs-cache/cas/mcp_webagents_hot.elf	--cli
+.gs-cache/cas/gs_egress_exec.elf	default	0	@GS_SEED@	--det-compile	tools/gs-fleet-monitor/gs_egress_exec.gs	.gs-cache/cas/gs_egress_exec.elf	--dep	std/net_contract.gs	--dep	std/policy-eval.gs	--cli	--regions	0	--scalars	0
