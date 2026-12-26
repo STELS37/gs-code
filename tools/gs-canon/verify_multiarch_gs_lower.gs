@@ -1,5 +1,3 @@
-import std/kit
-
 // tools/gs-canon/verify_multiarch_gs_lower.gs — Pure-GS zero-libc verifier
 // for test-multiarch-gs-lower (replaces Python scripts/gs-target-emit.py).
 // Verifies:
