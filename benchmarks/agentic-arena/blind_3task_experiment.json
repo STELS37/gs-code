@@ -223,5 +223,70 @@
       "note": "Honest result: eliminating the O(F) dc_closed_step scan saves only ~0.17% CPU on gs_agentic_arena.gs (-5.16 ms utime) because t==43 call-result length lookups are rare there; the remaining ~2.96 s userspace CPU requires deeper S1-S4 codegen/IR optimization (inlining/register-caching ints_get/ints_set or persistent compiler worker)."
     },
     "llm_api_scores": null
+  },
+  "mp4e_wrapper_inlining": {
+    "status": "VERIFIED_AND_PUSHED",
+    "base_commit": "e76bafb2634676cd9b55f248551b3ccc8380e29e",
+    "root_cause": "Disassembly (objdump -D -b binary) of S2 (11,431 insns) and S4 (27,952 insns) showed push=32.7%/36.8% and call=14.2%/13.1% of all emitted instructions because GS v2 has no inliner and every trivial 1-line wrapper (arena_get_or_neg1, arena_get, rs_get) emits a full stack-frame call/ret on every array read.",
+    "inlined_sites_total": 457,
+    "files": {
+      "src/selfhost/source-inventory-resolver.gs": {
+        "inlined_wrapper": "arena_get_or_neg1",
+        "sites": 145,
+        "mirror_sha256": "abe9ab410cbc983799f4a4ef85f0e6312d0d4d4549a94465ba422c458f17db57"
+      },
+      "src/selfhost/record-projector.gs": {
+        "inlined_wrapper": "arena_get",
+        "sites": 184,
+        "mirror_sha256": "4757e3ec9710dbaf7dffea128cd0e0a291bfee542d48a24e32255f81838db169"
+      },
+      "src/selfhost/record-emitter.gs": {
+        "inlined_wrapper": "rs_get",
+        "sites": 128,
+        "mirror_sha256": "7d31d9b2df394dcf6ab3f40f2e9352b7f7f7dba992b8d700907badc3172b9e15"
+      }
+    },
+    "fixed_point_5of5_temp_only": {
+      "status": "5/5_PASS",
+      "committed_to_git": false,
+      "sha256": {
+        "S1": "b355ad726962c7f46b161463c7654eac6b84f1a3a59e934aa3b4cc4becf09f9d",
+        "S2": "292d96a93f0ab4184d552235ebee55f9949b389c6040ecc3ec9220ec251693b3",
+        "S3": "53112bb048406fce322668b325e40d1c5829914c0fec00f34b13d676c91978e4",
+        "S4": "c95611d96bf7a59a6f92f739b1d87b67a3e823cec1f462814fef866917f6ddf8",
+        "S5": "55a1bb83b1e72686d37f11a8835b195ee2ca5690584fa95a4634e6159a0f1261"
+      }
+    },
+    "before_after_3run_median": {
+      "gs_agentic_arena_gs": {
+        "output_bytes": 256682,
+        "output_sha256": "df8889b7a6be7044bbb7aa82a9dbef53f1b3ec3022a9c4fa4c49c873a6ce3703",
+        "before_wall_ms": 3676.74,
+        "after_wall_ms": 3252.58,
+        "wall_delta_ms": -424.16,
+        "wall_delta_pct": -11.54,
+        "before_utime_ms": 3053.99,
+        "after_utime_ms": 2867.19,
+        "utime_delta_ms": -186.8,
+        "utime_delta_pct": -6.12
+      },
+      "ship_gs_3fn": {
+        "output_bytes": 2263,
+        "output_sha256_prefix": "2b0b2add9a40f358",
+        "before_wall_ms": 45.52,
+        "after_wall_ms": 44.61,
+        "wall_delta_ms": -0.91,
+        "before_utime_ms": 26.63,
+        "after_utime_ms": 33.23
+      }
+    },
+    "next_candidates": [
+      "tf_n (171 sites in S3)",
+      "tf_f (40 sites in S3)",
+      "rs_tok (38 sites in S4)",
+      "rs_rw (18 sites in S4)",
+      "rs_tg (11 sites in S4)"
+    ],
+    "llm_api_scores": null
   }
 }
