@@ -12766,3 +12766,24 @@ was performed.
   2. `mcp_webagents`: 389 foreign files (`py=355, sh=34`), passport present, Phase 9 pure-GS coverage complete — ready for runtime retirement/cutover.
   3. `globalsystem-ai-cloud`: 327 foreign files (`py=222, sh=51, c=50, mjs=4`), passport present.
 - Owner-gated blockers respected: `promote-bootstrap-stages.sh --apply` and live production service restarts were not executed.
+
+## Master Plan v2.0 Live Topology Map Refresh — Phases 0–4 (2026-12-26)
+
+- **Repository invariants (`origin/main`)**: `PY=0`, `REPO_ELF_COUNT=7`, `LIVE_MD=15` (`<=15`), `TRACKED_FILES=1144` (`<1,200`).
+- **SHA256SUMS posture (moratorium active)**: fenced `bootstrap/stages/SHA256SUMS` verified `7/7 OK` zero drift; `selfhost-pure-gs/provenance/RECEIPTS_SHA256SUMS` retained (2 live refs). Note: live `git ls-tree` still lists `integration/native-mcp-zero-libc/SHA256SUMS` and `std/SHA256SUMS` pending final retirement.
+- **Phase 0 / Contour 3 (Shell-Free & Zero-Python)**: both CI catalogs `GS_CI_CATALOG_OK` (`non_seed=0`, zero refs to deleted `scripts/gs-selfhost-compile.sh`).
+- **Phase 1 & 2 (`gsd` Resident Zero-Libc Daemon Core)**:
+  - 64-shard OCC with 3-round `mix64` avalanche (`64/64` uniform shard coverage), O(1) symbol index, O(1) advisory TTL-lease table (auto-expiry, zero leaks), `O(log K)` flat speculative epoch bisect (prefix-sum oracle + structured JSON counterexamples), proof-carry preservation, two-tier `contract-bump` fast-lane, durable txlog + exact `SIGKILL` `TREE_HEAD` replay.
+  - Local `submit->land`: `64.04 ms` (in-process admission & exporter `0.510 ms` med batch rollup, `200.7x`).
+  - `gs mcp v2` Unix socket transport: `p99 0.146 ms`.
+- **Phase 3 (Compute Worker & Cross-Host)**:
+  - `GSSR0001` zero-libc compute worker + GCRA admission: `de2 p50 ~0.38-0.41 ms` vs `de3 p50 ~0.48 ms`.
+- **Phase 4 (Chaos, Endurance & 60 FPS Exam)**:
+  - 1,000-agent / 1,000-tx chaos (`tools/gsd/gsd_chaos_1000.gs`): `64/64` shards, `940/940` proof-carry intact, `60/60` defects isolated, `40` consumers revalidated, `p95 12.88 ms`, `~118.4k tx/s`, `0%` false conflicts.
+  - 10,000-tx / 100-epoch endurance (`--endurance`, x10 = 100,000 tx): `p50 115.26 ms`, `p95 132.49 ms` (`<2,000 ms`), `~86.9k tx/s` (`>=100 tx/s`), `10/10` mid-epoch crash replays exact `TREE_HEAD`, `100/100` TTL leases zero leaks, `0%` false conflicts.
+  - Pure-GS zero-libc 60 FPS headless game exam (`tools/gsd/gs_game60_exam.gs`): 64 entities, 1,000 frames, 3,527 collisions, `0` dropped frames (`>16.67 ms`), `p50 65.09 us`, `p99 93.44 us` (`>170x` headroom).
+- **Mission 4.4 VPN transport**: `12/12` OpenSSL interop verified on pure-GS VPN transport prototype.
+- **Owner-Window Promotion Checklist (NOT executed automatically)**:
+  1. Promote S4 `net_epoll` lowering (`socket`/`bind`/`listen`/`accept`/`epoll_wait`) via owner-gated bootstrap window.
+  2. Activate JSON diag / `AF_UNIX` seccomp policy profile on resident `gsd` + `gs mcp v2`.
+  3. Enable direct `de3->de2` SSH/mTLS channel for `GSSR0001` compute-worker dispatch.
