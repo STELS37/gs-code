@@ -313,3 +313,13 @@
 .gs-cache/cas/myvpn_retention_rollback_rotate.elf	default	0	@GS_SEED@	--det-compile	integration/myvpn-fleet-wrappers/myvpn_retention_rollback_rotate.gs	.gs-cache/cas/myvpn_retention_rollback_rotate.elf
 .gs-cache/cas/de3_office_hard_boundary_promoter_guard.elf	default	0	@GS_SEED@	--det-compile	tools/gs-logistics-guard/de3_office_hard_boundary_promoter_guard.gs	.gs-cache/cas/de3_office_hard_boundary_promoter_guard.elf	--cli
 .gs-cache/cas/de3_office_logistics_runtime_sweeper_guard.elf	default	0	@GS_SEED@	--det-compile	tools/gs-logistics-guard/de3_office_logistics_runtime_sweeper_guard.gs	.gs-cache/cas/de3_office_logistics_runtime_sweeper_guard.elf	--cli
+.gs-cache/cas/de3_logistics_ati_messenger_poll_guard.elf	default	0	@GS_SEED@	--det-compile	tools/gs-logistics-guard/de3_logistics_ati_messenger_poll_guard.gs	.gs-cache/cas/de3_logistics_ati_messenger_poll_guard.elf	--cli
+.gs-cache/cas/de3_logistics_platform_messenger_recovery_oleg_guard.elf	default	0	@GS_SEED@	--det-compile	tools/gs-logistics-guard/de3_logistics_platform_messenger_recovery_oleg_guard.gs	.gs-cache/cas/de3_logistics_platform_messenger_recovery_oleg_guard.elf	--cli
+.gs-cache/cas/gs_hygiene.elf	default	0	@GS_SEED@	--det-compile	tools/gs-hygiene/gs_hygiene.gs	.gs-cache/cas/gs_hygiene.elf
+.gs-cache/cas/gs_o32_cas_build.elf	default	0	@GS_SEED@	--det-compile	tools/gs-cli/gs_o32_cas_build.gs	.gs-cache/cas/gs_o32_cas_build.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/slteshka_gateway_http.elf	default	0	@GS_SEED@	--det-compile	tools/slteshka-gateway/slteshka_gateway_http.gs	.gs-cache/cas/slteshka_gateway_http.elf
+.gs-cache/cas/slteshka_mesh_probe.elf	default	0	@GS_SEED@	--det-compile	tools/slteshka-gateway/slteshka_mesh_probe.gs	.gs-cache/cas/slteshka_mesh_probe.elf
+.gs-cache/cas/slteshka_notification_core.elf	default	0	@GS_SEED@	--det-compile	tools/slteshka-notification/slteshka_notification_core.gs	.gs-cache/cas/slteshka_notification_core.elf	--cli
+.gs-cache/cas/slteshka_notification_daemon.elf	default	0	@GS_SEED@	--det-compile	tools/slteshka-notification/slteshka_notification_daemon.gs	.gs-cache/cas/slteshka_notification_daemon.elf	--cli
+.gs-cache/cas/slteshka_ta_core.elf	default	0	@GS_SEED@	--det-compile	tools/slteshka-transport-accounting/slteshka_ta_core.gs	.gs-cache/cas/slteshka_ta_core.elf	--cli
+.gs-cache/cas/slteshka_ta_daemon.elf	default	0	@GS_SEED@	--det-compile	tools/slteshka-transport-accounting/slteshka_ta_daemon.gs	.gs-cache/cas/slteshka_ta_daemon.elf	--cli
