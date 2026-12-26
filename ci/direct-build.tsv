@@ -1,0 +1,30 @@
+#target_elf	profile	expected_rc	argv
+.gs-cache/cas/gs_symbol_store.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	tools/gs-canon/gs_symbol_store.gs	.gs-cache/cas/gs_symbol_store.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/gs_pkg_cli.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	integration/pkg-cli-gs/gs_pkg_cli.gs	.gs-cache/cas/gs_pkg_cli.elf	--dep	std/slice.gs	--cli	--regions	0	--scalars	0
+.gs-cache/cas/gs_auto_seccomp_elf_pipeline.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs	.gs-cache/cas/gs_auto_seccomp_elf_pipeline.elf	--dep	std/slice.gs	--cli	--regions	0	--scalars	0
+.gs-cache/cas/gs_local_activate.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	tools/gs-canon/gs_local_activate.gs	.gs-cache/cas/gs_local_activate.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/gs_release_seal.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	scripts/pure-gs/gs_release_seal.gs	.gs-cache/cas/gs_release_seal.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/gs_target_router.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	tools/gs-canon/gs_target_router.gs	.gs-cache/cas/gs_target_router.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/multi_target_game_gate.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	integration/multi-target-game-gate/multi_target_game_gate.gs	.gs-cache/cas/multi_target_game_gate.elf	--ordinal	-1	--regions	0	--scalars	0	--scalar-result
+.gs-cache/cas/aarch64-seccomp-prologue-gate.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	integration/multiarch-seccomp-gate/aarch64_seccomp_prologue_gate.gs	.gs-cache/cas/aarch64-seccomp-prologue-gate.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/all_trees_master_ci_gate.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	scripts/zero-libc-generators/gs_verify_all_trees_master.gs	.gs-cache/cas/all_trees_master_ci_gate.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/arena_service_stack.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	std/arena_service_stack.gs	.gs-cache/cas/arena_service_stack.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/compute_plane_e2e.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	tests/std/compute_plane_e2e.gs	.gs-cache/cas/compute_plane_e2e.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/compute_plane_queue_gate.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	tests/std/compute_plane_queue_gate.gs	.gs-cache/cas/compute_plane_queue_gate.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/compute_pool_cascade_wal_e2e.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	tests/std/compute_pool_cascade_wal_e2e.gs	.gs-cache/cas/compute_pool_cascade_wal_e2e.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/compute_pool_cpk1_repl_e2e.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	tests/std/compute_pool_cpk1_repl_e2e.gs	.gs-cache/cas/compute_pool_cpk1_repl_e2e.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/compute_pool_crash_recovery_e2e.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	tests/std/compute_pool_crash_recovery_e2e.gs	.gs-cache/cas/compute_pool_crash_recovery_e2e.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/compute_pool_merkle_e2e.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	tests/std/compute_pool_merkle_e2e.gs	.gs-cache/cas/compute_pool_merkle_e2e.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/compute_pool_multiproc_e2e.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	tests/std/compute_pool_multiproc_e2e.gs	.gs-cache/cas/compute_pool_multiproc_e2e.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/compute_pool_wal_compact_e2e.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	tests/std/compute_pool_wal_compact_e2e.gs	.gs-cache/cas/compute_pool_wal_compact_e2e.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/compute_worker_daemon_e2e.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	tests/std/compute_worker_daemon_e2e.gs	.gs-cache/cas/compute_worker_daemon_e2e.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/cross_platform_suite_gate.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	integration/cross-platform-suite/cross_platform_suite_gate.gs	.gs-cache/cas/cross_platform_suite_gate.elf	--ordinal	-1	--regions	0	--scalars	0	--scalar-result
+.gs-cache/cas/ex_slteshka_parity_guard.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	examples/pure-gs/ex_slteshka_parity_guard.gs	.gs-cache/cas/ex_slteshka_parity_guard.elf	--regions	0	--scalars	0
+.gs-cache/cas/frame_abi_domain_gate.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	integration/frame-abi-domain-gate/frame_abi_domain_gate.gs	.gs-cache/cas/frame_abi_domain_gate.elf	--ordinal	-1	--regions	0	--scalars	0	--scalar-result
+.gs-cache/cas/frame_abi_eof_strict_contract.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	std/frame_abi_eof_strict_contract.gs	.gs-cache/cas/frame_abi_eof_strict_contract.elf
+.gs-cache/cas/gcra_admission.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	std/gcra_admission.gs	.gs-cache/cas/gcra_admission.elf	--scalar-result
+.gs-cache/cas/greenchat_e2e_contract.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	integration/e2e-contracts/greenchat_e2e_contract.gs	.gs-cache/cas/greenchat_e2e_contract.elf	--regions	0	--scalars	0
+.gs-cache/cas/gs_arena.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	tools/gs-arena/gs_arena.gs	.gs-cache/cas/gs_arena.elf
+.gs-cache/cas/gs_build_on_target.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	scripts/pure-gs/gs_build_on_target.gs	.gs-cache/cas/gs_build_on_target.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/gs_cap_bpf_apps_policy.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	scripts/pure-gs/gs_cap_bpf_apps_policy.gs	.gs-cache/cas/gs_cap_bpf_apps_policy.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/gs_check_phase0_moratorium.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	scripts/pure-gs/gs_check_phase0_moratorium.gs	.gs-cache/cas/gs_check_phase0_moratorium.elf	--cli	--regions	0	--scalars	0

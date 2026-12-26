@@ -1,4 +1,4 @@
-// tools/gs-runner/gs_runner.gs — Pure-GS Zero-Libc Direct CI & 2-Run Deterministic ELF Runner (V30, TSV-only, auto CAS dir)
+// tools/gs-runner/gs_runner.gs — Pure-GS Zero-Libc Direct CI & 2-Run Deterministic ELF Runner (V31, TSV-only, auto CAS prebuild)
 // Usage:
 //   gs_runner --selftest
 //   gs_runner --direct-exec <bin> [arg1 ...]
@@ -286,12 +286,75 @@ fn ensure_cas_dirs(st:int) -> int =
   let r2 = sys_mkdirat(0 - 100, w4, 493) in
   (r1 & 0) + (r2 & 0);
 
+fn put_lit_prebuild_tsv(d:int) -> int =
+  let w0 = wr_b(wr_b(wr_b(wr_b(d, 0, 99), 1, 105), 2, 47), 3, 100) in
+  let w1 = wr_b(wr_b(wr_b(wr_b(w0, 4, 105), 5, 114), 6, 101), 7, 99) in
+  let w2 = wr_b(wr_b(wr_b(wr_b(w1, 8, 116), 9, 45), 10, 98), 11, 117) in
+  let w3 = wr_b(wr_b(wr_b(wr_b(w2, 12, 105), 13, 108), 14, 100), 15, 46) in
+  wr_b(wr_b(wr_b(wr_b(w3, 16, 116), 17, 115), 18, 118), 19, 0);
+
+fn put_lit_default_prof(d:int) -> int =
+  let w0 = wr_b(wr_b(wr_b(wr_b(d, 0, 100), 1, 101), 2, 102), 3, 97) in
+  wr_b(wr_b(wr_b(wr_b(w0, 4, 117), 5, 108), 6, 116), 7, 0);
+
+fn put_lit_pf_out2(d:int) -> int =
+  let w0 = wr_b(wr_b(wr_b(wr_b(d, 0, 46), 1, 103), 2, 115), 3, 45) in
+  let w1 = wr_b(wr_b(wr_b(wr_b(w0, 4, 99), 5, 97), 6, 99), 7, 104) in
+  let w2 = wr_b(wr_b(wr_b(wr_b(w1, 8, 101), 9, 47), 10, 99), 11, 97) in
+  let w3 = wr_b(wr_b(wr_b(wr_b(w2, 12, 115), 13, 47), 14, 99), 15, 105) in
+  let w4 = wr_b(wr_b(wr_b(wr_b(w3, 16, 95), 17, 112), 18, 114), 19, 101) in
+  let w5 = wr_b(wr_b(wr_b(wr_b(w4, 20, 102), 21, 108), 22, 105), 23, 103) in
+  let w6 = wr_b(wr_b(wr_b(wr_b(w5, 24, 104), 25, 116), 26, 95), 27, 101) in
+  let w7 = wr_b(wr_b(wr_b(wr_b(w6, 28, 120), 29, 105), 30, 115), 31, 116) in
+  let w8 = wr_b(wr_b(wr_b(wr_b(w7, 32, 115), 33, 95), 34, 103), 35, 97) in
+  let w9 = wr_b(wr_b(wr_b(wr_b(w8, 36, 116), 37, 101), 38, 46), 39, 101) in
+  wr_b(wr_b(wr_b(w9, 40, 108), 41, 102), 42, 0);
+
+fn put_lit_pf_s1_ok(d:int) -> int =
+  let w0 = wr_b(wr_b(wr_b(wr_b(d, 0, 115), 1, 116), 2, 100), 3, 47) in
+  let w1 = wr_b(wr_b(wr_b(wr_b(w0, 4, 97), 5, 114), 6, 101), 7, 110) in
+  let w2 = wr_b(wr_b(wr_b(wr_b(w1, 8, 97), 9, 46), 10, 103), 11, 115) in
+  wr_b(w2, 12, 0);
+
+fn put_lit_pf_s2(d:int) -> int =
+  let w0 = wr_b(wr_b(wr_b(wr_b(d, 0, 116), 1, 111), 2, 111), 3, 108) in
+  let w1 = wr_b(wr_b(wr_b(wr_b(w0, 4, 115), 5, 47), 6, 103), 7, 115) in
+  let w2 = wr_b(wr_b(wr_b(wr_b(w1, 8, 45), 9, 99), 10, 105), 11, 47) in
+  let w3 = wr_b(wr_b(wr_b(wr_b(w2, 12, 99), 13, 105), 14, 95), 15, 112) in
+  let w4 = wr_b(wr_b(wr_b(wr_b(w3, 16, 114), 17, 101), 18, 102), 19, 108) in
+  let w5 = wr_b(wr_b(wr_b(wr_b(w4, 20, 105), 21, 103), 22, 104), 23, 116) in
+  let w6 = wr_b(wr_b(wr_b(wr_b(w5, 24, 95), 25, 101), 26, 120), 27, 105) in
+  let w7 = wr_b(wr_b(wr_b(wr_b(w6, 28, 115), 29, 116), 30, 115), 31, 95) in
+  let w8 = wr_b(wr_b(wr_b(wr_b(w7, 32, 103), 33, 97), 34, 116), 35, 101) in
+  let w9 = wr_b(wr_b(wr_b(w8, 36, 46), 37, 103), 38, 115) in
+  wr_b(w9, 39, 0);
+
+effect(openat, read, close, write, fork, execve, wait4, exit_group)
+effect(fs_ro, fs_rw, proc, mmap)
+fn run_prebuild_if_present(st:int) -> int =
+  let p_out = put_lit_pf_out2(st + 32832) in
+  let f_pf = sys_openat(0 - 100, p_out, 0, 0) in
+  let _pf = f_pf >= 0 ? sys_close(f_pf) : prebuild_cas_cli(st, put_lit_pf_s1_ok(st + 32896), put_lit_pf_s2(st + 32960), p_out) in
+  let p_tsv = put_lit_prebuild_tsv(st + 32800) in
+  let fd = sys_openat(0 - 100, p_tsv, 0, 0) in
+  fd < 0 ? (0 + (_pf & 0)) :
+  let buf = st + 131072 in
+  let n = sys_read(fd, buf, 900000) in
+  let cl = sys_close(fd) in
+  (n <= 0 || n >= 900000) ? (0 + (cl & 0) + (_pf & 0)) :
+  let p_prof = put_lit_default_prof(st + 33024) in
+  let s0 = sset(sset(sset(sset(st, 10, 0), 11, 0), 12, 0), 13, 0) in
+  let s1 = sset(sset(sset(s0, 14, n), 31, p_prof), 32, 7) in
+  let lp = iterate(tsv_line_step, 4096, 0, s1) in
+  (lp & 0) + (cl & 0) + (_pf & 0);
+
 effect(openat, read, close, write, mkdirat, fork, execve, wait4, exit_group)
 effect(fs_ro, fs_rw, proc, mmap)
 fn run_tsv_cli(st:int, path:int, prof_ptr:int) -> int =
   let pl = prof_ptr == 0 ? 0 : bslice_cstr_len(prof_ptr, 64) in
   (prof_ptr != 0 && (pl <= 0 || pl >= 64)) ? 2 :
   let _mk = ensure_cas_dirs(st) in
+  let _pb = run_prebuild_if_present(st) in
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? 2 :
   let buf = st + 131072 in
