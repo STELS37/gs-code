@@ -1,12 +1,15 @@
 // tools/gs-canon/gs_canon.gs
-// Unified Pure-GS Zero-Libc Canonical Control Plane (DET=1, zero_libc=1)
-// Subcommands:
-//   --selftest                                      (18-check self-test suite)
+// Unified Pure-GS Zero-Libc Canonical Control Plane & Developer Engine (DET=1, zero_libc=1)
+// Subcommands (9 in 1 zero-libc ELF64):
+//   --selftest                                      (22-check self-test suite)
 //   audit-tree <elf> <py> <c> <mjs> [sh] [md]       (6-dim canonical tree ratchet)
 //   audit-tmp <dir> <max_gs>                        (native getdents64 /tmp clutter guard)
 //   lint <file1.gs> [file2.gs ...]                  (in-process token/brace linter + FNV-1a hash)
 //   doctor <repo_root>                              (7-anchor zero-libc repo integrity check)
 //   exec-det <bin1> [bin2 ...]                      (EF_PROC 2-run deterministic parity verifier)
+//   new <dir> [name]                                (pure-GS zero-libc project scaffolder)
+//   build <src.gs> <out.elf> [seed]                 (EF_PROC deterministic compiler + zero-libc gate)
+//   verify <src.gs> [seed]                          (1-cmd lint + 2x det build + zero-libc + selftest + cleanup)
 
 fn ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
 fn wr_b(p:int, off:int, v:int) -> int =
@@ -436,7 +439,302 @@ fn exec_det_step(acc:int, i:int, st:int) -> int =
   acc + ok + (s1 & 0);
 
 // ============================================================
-// SELFTEST (18 CHECKS ACROSS ALL SUBSYSTEMS)
+// SUBSYSTEM 6: IN-PROCESS ELF64 ZERO-LIBC & DET VERIFIER
+// ============================================================
+fn rd16(p:int, off:int) -> int = ub(p, off) | (ub(p, off + 1) << 8);
+
+fn elf64_ph_step(acc:int, i:int, st:int) -> int =
+  acc == 0 ? 0 :
+  let base = sget(st, 30) in
+  let phoff = sget(st, 31) in
+  let phent = sget(st, 32) in
+  let ptype = rd32(base, phoff + i * phent) in
+  (ptype == 2 || ptype == 3) ? 0 : 1;
+
+fn elf64_verify_zero_libc(st:int, buf:int, n:int) -> int =
+  n < 64 ? 0 :
+  (ub(buf, 0) != 127 || ub(buf, 1) != 69 || ub(buf, 2) != 76 || ub(buf, 3) != 70) ? 0 :
+  ub(buf, 4) != 2 ? 0 :
+  let phoff = rd64(buf, 32) in
+  let phent = rd16(buf, 54) in
+  let phnum = rd16(buf, 56) in
+  (phent < 56 || phnum < 1 || phnum > 64 || phoff < 64 || phoff + phnum * phent > n) ? 0 :
+  let s0 = sset(sset(sset(st, 30, buf), 31, phoff), 32, phent) in
+  iterate(elf64_ph_step, phnum, 1, s0);
+
+effect(read)
+fn read_to_step(acc:int, i:int, st:int) -> int =
+  sget(st, 3) != 0 ? acc :
+  acc >= 1572864 ? sget(sset(st, 3, 1), 3) - 1 + acc :
+  let fd = sget(st, 2) in
+  let dst = sget(st, 33) in
+  let r = sys_read(fd, dst + acc, 65536) in
+  r <= 0 ? (let s1 = sset(st, 3, 1) in acc + (s1 & 0)) : acc + r;
+
+effect(openat, read, close)
+fn read_file_to(st:int, path:int, dst:int) -> int =
+  let fd = sys_openat(0 - 100, path, 0, 0) in
+  fd < 0 ? (0 - 1) :
+  let s0 = sset(sset(sset(st, 2, fd), 3, 0), 33, dst) in
+  let n = iterate(read_to_step, 32, 0, s0) in
+  let cl = sys_close(fd + (n & 0)) in
+  n + (cl & 0);
+
+fn buf_eq_step(acc:int, i:int, st:int) -> int =
+  acc == 0 ? 0 : (ub(sget(st, 34), i) == ub(sget(st, 35), i) ? 1 : 0);
+
+fn buf_eq(st:int, p1:int, p2:int, n:int) -> int =
+  let s0 = sset(sset(st, 34, p1), 35, p2) in
+  iterate(buf_eq_step, n, 1, s0);
+
+effect(openat, write, close)
+fn write_file_all(path:int, buf:int, len:int) -> int =
+  let fd = sys_openat(0 - 100, path, 577, 420) in
+  fd < 0 ? 0 :
+  let wr = sys_write(fd, buf, len) in
+  let cl = sys_close(fd + (wr & 0)) in
+  (wr == len ? 1 : 0) + (cl & 0);
+
+fn cpy_cstr_step(acc:int, i:int, st:int) -> int =
+  let src = sget(st, 34) in
+  let dst = sget(st, 35) in
+  let base = sget(st, 36) in
+  let c = ub(src, i) in
+  let u = wr_b(dst, base + i, c) in
+  acc + 1 + (u & 0);
+
+fn cpy_cstr(st:int, dst:int, off:int, src:int) -> int =
+  let n = cstrlen(src) in
+  let s0 = sset(sset(sset(st, 34, src), 35, dst), 36, off) in
+  let r = iterate(cpy_cstr_step, n, 0, s0) in
+  off + r;
+
+fn emit_rev_to_step(acc:int, i:int, st:int) -> int =
+  let cnt = sget(st, 1) in
+  let dst = sget(st, 35) in
+  let ch = ub(st, 512 + cnt - 1 - i) in
+  let u = wr_b(dst, acc, ch) in
+  acc + 1 + (u & 0);
+
+fn put_u64_to(st:int, dst:int, off:int, v:int) -> int =
+  v == 0 ? (let u = wr_b(dst, off, 48) in off + 1 + (u & 0)) :
+  let s0 = sset(sset(st, 1, 0), 35, dst) in
+  let r = iterate(rev_digit_step, 20, v, s0) in
+  let cnt = sget(s0 + (r & 0), 1) in
+  iterate(emit_rev_to_step, cnt, off, s0);
+
+// ============================================================
+// SUBSYSTEM 7: PURE-GS ZERO-LIBC PROJECT SCAFFOLDER (new)
+// ============================================================
+fn fill_main_gs_a(b:int) -> int =
+  let o = p_put4(b, 0, 47, 47, 32, 80) in     // // P
+  let o = p_put4(b, o, 117, 114, 101, 45) in  // ure-
+  let o = p_put4(b, o, 71, 83, 32, 122) in    // GS z
+  let o = p_put4(b, o, 101, 114, 111, 45) in  // ero-
+  let o = p_put4(b, o, 108, 105, 98, 99) in   // libc
+  let o = p_put4(b, o, 32, 97, 112, 112) in   //  app
+  let o = p_put4(b, o, 10, 102, 110, 32) in   // \nfn 
+  let o = p_put4(b, o, 97, 112, 112, 95) in   // app_
+  let o = p_put4(b, o, 115, 99, 111, 114) in  // scor
+  let o = p_put4(b, o, 101, 40, 97, 58) in    // e(a:
+  let o = p_put4(b, o, 105, 110, 116, 44) in  // int,
+  let o = p_put4(b, o, 32, 98, 58, 105) in    //  b:i
+  let o = p_put4(b, o, 110, 116, 41, 32) in   // nt) 
+  let o = p_put4(b, o, 45, 62, 32, 105) in    // -> i
+  let o = p_put4(b, o, 110, 116, 32, 61) in   // nt =
+  let o = p_put4(b, o, 32, 97, 32, 42) in     //  a *
+  let o = p_put4(b, o, 32, 49, 51, 49) in     //  131
+  let o = p_put4(b, o, 32, 43, 32, 98) in     //  + b
+  let o = p_put4(b, o, 59, 10, 101, 102) in   // ;\nef
+  p_put4(b, o, 102, 101, 99, 116);            // fect
+
+fn fill_main_gs_b(b:int, o0:int) -> int =
+  let o = p_put4(b, o0, 40, 101, 120, 105) in // (exi
+  let o = p_put4(b, o, 116, 95, 103, 114) in  // t_gr
+  let o = p_put4(b, o, 111, 117, 112, 41) in  // oup)
+  let o = p_put4(b, o, 10, 102, 110, 32) in   // \nfn 
+  let o = p_put4(b, o, 109, 97, 105, 110) in  // main
+  let o = p_put4(b, o, 40, 120, 58, 105) in   // (x:i
+  let o = p_put4(b, o, 110, 116, 41, 32) in   // nt) 
+  let o = p_put4(b, o, 45, 62, 32, 105) in    // -> i
+  let o = p_put4(b, o, 110, 116, 32, 61) in   // nt =
+  let o = p_put4(b, o, 10, 32, 32, 108) in    // \n  l
+  let o = p_put4(b, o, 101, 116, 32, 111) in  // et o
+  let o = p_put4(b, o, 107, 32, 61, 32) in    // k = 
+  let o = p_put4(b, o, 40, 97, 112, 112) in   // (app
+  let o = p_put4(b, o, 95, 115, 99, 111) in   // _sco
+  let o = p_put4(b, o, 114, 101, 40, 52) in   // re(4
+  let o = p_put4(b, o, 50, 44, 32, 55) in     // 2, 7
+  let o = p_put4(b, o, 41, 32, 61, 61) in     // ) ==
+  let o = p_put4(b, o, 32, 53, 53, 48) in     //  550
+  let o = p_put4(b, o, 57, 41, 32, 105) in    // 9) i
+  p_put4(b, o, 110, 10, 32, 32);              // n\n  
+
+fn fill_main_gs(b:int) -> int =
+  let o = fill_main_gs_b(b, fill_main_gs_a(b)) in
+  let o = p_put4(b, o, 115, 121, 115, 95) in  // sys_
+  let o = p_put4(b, o, 101, 120, 105, 116) in // exit
+  let o = p_put4(b, o, 40, 111, 107, 32) in   // (ok 
+  let o = p_put4(b, o, 63, 32, 48, 32) in     // ? 0 
+  let o = p_put4(b, o, 58, 32, 49, 41) in     // : 1)
+  p_put4(b, o, 59, 10, 10, 0) - 2;
+
+fn fill_manifest(st:int, b:int, name:int) -> int =
+  let m = p_put4(b, 0, 110, 97, 109, 101) in
+  let u2 = wr_b(b, m, 61) in
+  let m = cpy_cstr(st + (u2 & 0), b, m + 1, name) in
+  let m = p_put4(b, m, 10, 101, 110, 116) in
+  let m = p_put4(b, m, 114, 121, 61, 109) in
+  let m = p_put4(b, m, 97, 105, 110, 46) in
+  let m = p_put4(b, m, 103, 115, 10, 97) in
+  let m = p_put4(b, m, 98, 105, 61, 122) in
+  let m = p_put4(b, m, 101, 114, 111, 45) in
+  let m = p_put4(b, m, 108, 105, 98, 99) in
+  let m = p_put4(b, m, 45, 99, 108, 105) in
+  let m = p_put4(b, m, 10, 100, 101, 116) in
+  p_put4(b, m, 61, 49, 10, 0) - 1;
+
+effect(mkdir, openat, write, close)
+fn run_new(st:int, dir:int, name:int) -> int =
+  let mk = sys_mkdir(dir, 493) in
+  let p = st + 2097152 in
+  let po = p_put4(p, cpy_cstr(st + (mk & 0), p, 0, dir), 47, 109, 97, 105) in
+  let po = p_put4(p, po, 110, 46, 103, 115) in
+  let u0 = wr_b(p, po, 0) in
+  let b = st + 4096 + (u0 & 0) in
+  let w1 = write_file_all(p, b, fill_main_gs(b)) in
+  let po2 = p_put4(p, cpy_cstr(st + (w1 & 0), p, 0, dir), 47, 103, 115, 46) in
+  let po2 = p_put4(p, po2, 109, 97, 110, 105) in
+  let po2 = p_put4(p, po2, 102, 101, 115, 116) in
+  let u1 = wr_b(p, po2, 0) in
+  let w2 = write_file_all(p, b + (u1 & 0), fill_manifest(st, b, name)) in
+  (w1 == 1 && w2 == 1) ? 1 : 0;
+
+// ============================================================
+// SUBSYSTEM 8: PURE-GS BUILD & ONE-COMMAND VERIFY ENGINE
+// ============================================================
+fn init_build_strs_a(p:int) -> int =
+  let o = p_put4(p, 0, 45, 45, 100, 101) in
+  let o = p_put4(p, o, 116, 45, 99, 111) in
+  let o = p_put4(p, o, 109, 112, 105, 108) in
+  let o = p_put4(p, o, 101, 0, 0, 0) in
+  let o = p_put4(p + (o & 0), 16, 45, 45, 99, 108) in
+  let o = p_put4(p, o, 105, 0, 0, 0) in
+  let o = p_put4(p + (o & 0), 24, 45, 45, 114, 101) in
+  let o = p_put4(p, o, 103, 105, 111, 110) in
+  let o = p_put4(p, o, 115, 0, 0, 0) in
+  let o = p_put4(p + (o & 0), 36, 48, 0, 0, 0) in
+  let o = p_put4(p + (o & 0), 40, 45, 45, 115, 99) in
+  let o = p_put4(p, o, 97, 108, 97, 114) in
+  p_put4(p, o, 115, 0, 0, 0);
+
+fn init_build_strs(st:int) -> int =
+  let p = st + 2097152 in
+  let a = init_build_strs_a(p) in
+  let o = p_put4(p + (a & 0), 52, 45, 45, 115, 101) in
+  let o = p_put4(p, o, 108, 102, 116, 101) in
+  let o = p_put4(p, o, 115, 116, 0, 0) in
+  let o = p_put4(p + (o & 0), 64, 98, 111, 111, 116) in
+  let o = p_put4(p, o, 115, 116, 114, 97) in
+  let o = p_put4(p, o, 112, 47, 103, 115) in
+  let o = p_put4(p, o, 45, 115, 101, 101) in
+  let o = p_put4(p, o, 100, 46, 120, 56) in
+  let o = p_put4(p, o, 54, 95, 54, 52) in
+  let o = p_put4(p, o, 46, 101, 108, 102) in
+  let u = wr_b(p, o, 0) in
+  st + (u & 0);
+
+effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group)
+fn spawn_argv_rc(st:int, bin:int) -> int =
+  // argv at st+768, envp at st+896 ([0]), pipefds at st+912, wstatus at st+920
+  let u0 = wr64(st, 896, 0) in
+  let pr = sys_pipe2(st + 912 + (u0 & 0), 0) in
+  pr < 0 ? (0 - 1) :
+  let rfd = rd32(st, 912) in
+  let wfd = rd32(st, 916) in
+  let pid = sys_fork() + (pr & 0) in
+  pid < 0 ? (
+    let c0 = sys_close(rfd) in
+    let c1 = sys_close(wfd + (c0 & 0)) in
+    (0 - 1) + (c1 & 0)
+  ) :
+  pid == 0 ? (
+    let c0 = sys_close(rfd) in
+    let d1 = sys_dup2(wfd + (c0 & 0), 1) in
+    let d2 = sys_dup2(wfd + (d1 & 0), 2) in
+    let c1 = sys_close(wfd + (d2 & 0)) in
+    let rc = sys_execve(bin + (c1 & 0), st + 768, st + 896) in
+    sys_exit(127 + (rc & 0))
+  ) : (
+    let cw = sys_close(wfd) in
+    let s0 = sset(sset(st + (cw & 0), 2, rfd), 3, 0) in
+    let n = iterate(read_fd_step, 64, 0, s0) in
+    let cr = sys_close(rfd + (n & 0)) in
+    let wt = sys_wait4(pid + (cr & 0), st + 920, 0, 0) in
+    let wst = rd32(st + (wt & 0), 920) in
+    let sig = wst & 127 in
+    sig != 0 ? (0 - 1) : ((wst >> 8) & 255)
+  );
+
+effect(openat, read, close, pipe2, fork, dup2, execve, wait4, exit_group)
+fn run_build(st:int, seed:int, src:int, out_elf:int) -> int =
+  let s0 = init_build_strs(st) in
+  let p = s0 + 2097152 in
+  let u0 = wr64(s0, 768, seed) in
+  let u1 = wr64(u0, 776, p + 0) in     // --det-compile
+  let u2 = wr64(u1, 784, src) in
+  let u3 = wr64(u2, 792, out_elf) in
+  let u4 = wr64(u3, 800, p + 16) in    // --cli
+  let u5 = wr64(u4, 808, p + 24) in    // --regions
+  let u6 = wr64(u5, 816, p + 36) in    // 0
+  let u7 = wr64(u6, 824, p + 40) in    // --scalars
+  let u8 = wr64(u7, 832, p + 36) in    // 0
+  let u9 = wr64(u8, 840, 0) in
+  let rc = spawn_argv_rc(u9, seed) in
+  rc != 0 ? (0 - 1) :
+  let n = read_file_to(s0, out_elf, s0 + 4096) in
+  n < 64 ? (0 - 1) :
+  elf64_verify_zero_libc(s0, s0 + 4096, n) == 1 ? n : (0 - 1);
+
+effect(openat, read, close, pipe2, fork, dup2, execve, wait4, unlink, getpid, exit_group)
+fn run_verify(st:int, seed:int, src:int) -> int =
+  let lok = lint_one_file(st, src) in
+  lok != 1 ? (0 - 1) :
+  let s0 = init_build_strs(st) in
+  let pid = sys_getpid() in
+  let p1 = s0 + 2097408 in
+  let p2 = s0 + 2097536 in
+  // "/tmp/gs-v1-<pid>.elf"
+  let o1 = p_put4(p1, 0, 47, 116, 109, 112) in
+  let o1 = p_put4(p1, o1, 47, 103, 115, 45) in
+  let o1 = p_put4(p1, o1, 118, 49, 45, 0) - 1 in
+  let o1 = put_u64_to(s0, p1, o1, pid) in
+  let o1 = p_put4(p1, o1, 46, 101, 108, 102) in
+  let u1 = wr_b(p1, o1, 0) in
+  // "/tmp/gs-v2-<pid>.elf"
+  let o2 = p_put4(p2, 0, 47, 116, 109, 112) in
+  let o2 = p_put4(p2, o2, 47, 103, 115, 45) in
+  let o2 = p_put4(p2, o2, 118, 50, 45, 0) - 1 in
+  let o2 = put_u64_to(s0 + (u1 & 0), p2, o2, pid) in
+  let o2 = p_put4(p2, o2, 46, 101, 108, 102) in
+  let u2 = wr_b(p2, o2, 0) in
+  let n1 = run_build(s0 + (u2 & 0), seed, src, p1) in
+  n1 < 64 ? (let ul = sys_unlink(p1) in (0 - 1) + (ul & 0)) :
+  let n2 = run_build(s0, seed, src, p2) in
+  n2 != n1 ? (let ul1 = sys_unlink(p1) in let ul2 = sys_unlink(p2 + (ul1 & 0)) in (0 - 1) + (ul2 & 0)) :
+  let r1 = read_file_to(s0, p1, s0 + 4096) in
+  let r2 = read_file_to(s0, p2, s0 + 2101248) in
+  let det_ok = (r1 == n1 && r2 == n1 && buf_eq(s0, s0 + 4096, s0 + 2101248, n1) == 1) ? 1 : 0 in
+  let u3 = wr64(s0, 768, p1) in
+  let u4 = wr64(u3, 776, s0 + 2097152 + 52) in // --selftest
+  let u5 = wr64(u4, 784, 0) in
+  let st_rc = det_ok == 1 ? spawn_argv_rc(u5, p1) : (0 - 1) in
+  let ul1 = sys_unlink(p1 + (st_rc & 0)) in
+  let ul2 = sys_unlink(p2 + (ul1 & 0)) in
+  (det_ok == 1 && st_rc == 0 ? n1 : (0 - 1)) + (ul2 & 0);
+
+// ============================================================
+// SELFTEST (22 CHECKS ACROSS ALL SUBSYSTEMS)
 // ============================================================
 fn st_check(st:int, cond:int) -> int =
   cond == 1 ? s_inc(st, 18) : s_inc(st, 19);
@@ -504,6 +802,26 @@ fn run_selftest(st:int) -> int =
   // Hex64 helper checks
   let s = st_check(s, is_hex_ch(97) == 1 && is_hex_ch(103) == 0 ? 1 : 0) in
   let s = st_check(s, fnv_step(16777619, 65) == fnv_step(16777619, 65) ? 1 : 0) in
+  // ELF64 zero-libc verifier checks (19..22): valid PT_LOAD, reject PT_INTERP, reject PT_DYNAMIC, reject bad magic
+  let e = s + 8192 in
+  let u4 = wr_b(e, 0, 127) in
+  let u5 = wr_b(e + (u4 & 0), 1, 69) in
+  let u6 = wr_b(e + (u5 & 0), 2, 76) in
+  let u7 = wr_b(e + (u6 & 0), 3, 70) in
+  let u8 = wr_b(e + (u7 & 0), 4, 2) in
+  let u9 = wr64(e + (u8 & 0), 32, 64) in
+  let u10 = wr_b(e + (u9 & 0), 54, 56) in
+  let u11 = wr_b(e + (u10 & 0), 55, 0) in
+  let u12 = wr_b(e + (u11 & 0), 56, 1) in
+  let u13 = wr_b(e + (u12 & 0), 57, 0) in
+  let u14 = wr32(e + (u13 & 0), 64, 1) in // PT_LOAD
+  let s = st_check(s, elf64_verify_zero_libc(s, e + (u14 & 0), 128) == 1 ? 1 : 0) in
+  let u15 = wr32(e, 64, 3) in // PT_INTERP -> reject
+  let s = st_check(s, elf64_verify_zero_libc(s, e + (u15 & 0), 128) == 0 ? 1 : 0) in
+  let u16 = wr32(e, 64, 2) in // PT_DYNAMIC -> reject
+  let s = st_check(s, elf64_verify_zero_libc(s, e + (u16 & 0), 128) == 0 ? 1 : 0) in
+  let u17 = wr_b(e, 0, 0) in  // bad magic -> reject
+  let s = st_check(s, elf64_verify_zero_libc(s, e + (u17 & 0), 128) == 0 ? 1 : 0) in
   let pass = sget(s, 18) in
   let fail = sget(s, 19) in
   let o0 = ob_put4(sset(s, 0, 0), 71, 83, 95, 67) in // GS_C
@@ -522,8 +840,52 @@ fn is_audit_tree(p:int) -> int = ub(p, 0) == 97 && ub(p, 6) == 116 && ub(p, 7) =
 fn is_lint(p:int) -> int = ub(p, 0) == 108 && ub(p, 1) == 105 && ub(p, 2) == 110 ? 1 : 0;
 fn is_doctor(p:int) -> int = ub(p, 0) == 100 && ub(p, 1) == 111 && ub(p, 2) == 99 ? 1 : 0;
 fn is_exec_det(p:int) -> int = ub(p, 0) == 101 && ub(p, 1) == 120 && ub(p, 2) == 101 ? 1 : 0;
+fn is_new(p:int) -> int = ub(p, 0) == 110 && ub(p, 1) == 101 && ub(p, 2) == 119 ? 1 : 0;
+fn is_build(p:int) -> int = ub(p, 0) == 98 && ub(p, 1) == 117 && ub(p, 2) == 105 ? 1 : 0;
+fn is_verify(p:int) -> int = ub(p, 0) == 118 && ub(p, 1) == 101 && ub(p, 2) == 114 ? 1 : 0;
 
-effect(openat, read, getdents64, close, write, pipe2, dup2, fork, execve, wait4, mmap, exit_group)
+effect(mkdir, openat, write, close, exit_group)
+fn cmd_new(st:int, argc:int) -> int =
+  argc < 3 ? sys_exit(201) :
+  let dir = cli_argv_ptr(2) in
+  let nm = argc >= 4 ? cli_argv_ptr(3) : dir in
+  let ok = run_new(st, dir, nm) in
+  let o = ob_put4(sset(st, 0, 0), 71, 83, 95, 78) in
+  let o = ob_put4(o, 69, 87, 95, ok == 1 ? 79 : 70) in
+  let o = ok == 1 ? ob_put(ob_put(o, 75), 10) : ob_put4(o, 65, 73, 76, 10) in
+  let fl = ob_flush(o) in
+  sys_exit((ok == 1 ? 0 : 1) + (fl & 0));
+
+effect(openat, read, close, write, pipe2, fork, dup2, execve, wait4, exit_group)
+fn cmd_build(st:int, argc:int) -> int =
+  argc < 4 ? sys_exit(201) :
+  let s0 = init_build_strs(st) in
+  let seed = argc >= 5 ? cli_argv_ptr(4) : (s0 + 2097152 + 64) in
+  let n = run_build(s0, seed, cli_argv_ptr(2), cli_argv_ptr(3)) in
+  let ok = n >= 64 ? 1 : 0 in
+  let o = ob_put4(sset(s0, 0, 0), 71, 83, 95, 66) in
+  let o = ob_put4(o, 85, 73, 76, 68) in
+  let o = ok == 1 ? ob_put4(o, 95, 79, 75, 32) : ob_put(ob_put4(ob_put(o, 95), 70, 65, 73, 76), 10) in
+  let o = ok == 1 ? ob_put(ob_put4(ob_put_int(ob_put(ob_put(o, 98), 61), n), 32, 122, 61, 49), 10) : o in
+  let fl = ob_flush(o) in
+  sys_exit((ok == 1 ? 0 : 1) + (fl & 0));
+
+effect(openat, read, close, write, pipe2, fork, dup2, execve, wait4, unlink, getpid, exit_group)
+fn cmd_verify(st:int, argc:int) -> int =
+  argc < 3 ? sys_exit(201) :
+  let s0 = init_build_strs(st) in
+  let seed = argc >= 4 ? cli_argv_ptr(3) : (s0 + 2097152 + 64) in
+  let n = run_verify(s0, seed, cli_argv_ptr(2)) in
+  let ok = n >= 64 ? 1 : 0 in
+  let o = ob_put4(sset(s0, 0, 0), 71, 83, 95, 86) in
+  let o = ob_put4(o, 69, 82, 73, 70) in
+  let o = ok == 1 ? ob_put4(o, 89, 95, 79, 75) : ob_put(ob_put4(ob_put(ob_put(o, 89), 95), 70, 65, 73, 76), 10) in
+  let o = ok == 1 ? ob_put4(ob_put_int(ob_put(ob_put(ob_put(o, 32), 98), 61), n), 32, 100, 61, 49) : o in
+  let o = ok == 1 ? ob_put(ob_put4(o, 32, 122, 61, 49), 10) : o in
+  let fl = ob_flush(o) in
+  sys_exit((ok == 1 ? 0 : 1) + (fl & 0));
+
+effect(openat, read, getdents64, close, write, pipe2, dup2, fork, execve, wait4, mmap, mkdir, unlink, getpid, exit_group)
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :
@@ -623,4 +985,7 @@ fn main(argc_dummy:int) -> int =
     let o = ob_put(ob_put_int(ob_put4(o, 32, 102, 108, 61), sget(s1, 28)), 10) in
     let fl = ob_flush(o) in
     sys_exit((ok == 1 ? 0 : 1) + (fl & 0))
-  ) : sys_exit(201);
+  ) :
+  is_new(a1) == 1 ? cmd_new(st, argc) :
+  is_build(a1) == 1 ? cmd_build(st, argc) :
+  is_verify(a1) == 1 ? cmd_verify(st, argc) : sys_exit(201);

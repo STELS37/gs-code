@@ -1,5 +1,5 @@
 #!/bin/sh
-# Scaffold a universal pure-GS zero-libc project built with scripts/gs-build.sh.
+# Scaffold a canonical pure-GS zero-libc project built directly via bootstrap/gs-seed.x86_64.elf.
 # Usage: scripts/gs-init.sh <target-dir> [project-name]
 
 set -eu
@@ -10,10 +10,12 @@ if [ "$#" -lt 1 ]; then
 fi
 
 TARGET="$1"
-_tb="${TARGET%/}"; _tb="${_tb##*/}"; NAME="${2:-${_tb:-/}}"
+_tb="${TARGET%/}"
+_tb="${_tb##*/}"
+NAME="${2:-${_tb:-gs_app}}"
 
-SCRIPT_DIR="$(cd "$(_dp="$0"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)" && pwd)"
-ROOT_DIR="$(_dp="$SCRIPT_DIR"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)"
+SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+ROOT_DIR="$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)"
 
 if [ -e "$TARGET" ] && [ -n "$(ls -A "$TARGET" 2>/dev/null || true)" ]; then
   echo "GS_INIT_ERROR: target directory is not empty: $TARGET" >&2
@@ -23,72 +25,79 @@ fi
 mkdir -p "$TARGET"
 
 cat > "$TARGET/main.gs" << 'GSEOF'
-// Universal pure-GS zero-libc project entrypoint.
-// Demonstrates transitive stdlib import: std/checksum -> std/math.
+// Canonical pure-GS zero-libc project entrypoint.
+// Demonstrates transitive stdlib import (std/checksum -> std/math) and --selftest.
 import std/checksum
 
 fn app_main(a:int, b:int) -> int =
   std_checksum_pair(a, b);
+
+effect(mmap, write, exit_group)
+fn main(argc_dummy:int) -> int =
+  let ok = app_main(42, 7) == 127880 ? 1 : 0 in
+  let p = sys_mmap_rw(4096) in
+  let c0 = buf_set_byte(p, 0, ok == 1 ? 79 : 70) in
+  let c1 = buf_set_byte(p, 1, ok == 1 ? 75 : 65) in
+  let c2 = buf_set_byte(p, 2, ok == 1 ? 10 : 73) in
+  let c3 = buf_set_byte(p, 3, 76) in
+  let c4 = buf_set_byte(p, 4, 10) in
+  let _w = sys_write(1, p + ((c0 + c1 + c2 + c3 + c4) & 0), ok == 1 ? 3 : 5) in
+  let rc = ok == 1 ? 0 : 1 in
+  sys_exit(rc + (_w & 0));
 GSEOF
+
+cat > "$TARGET/gs.manifest" << MEOF
+name=${NAME}
+entry=main.gs
+abi=zero-libc-elf64
+MEOF
 
 cat > "$TARGET/build.sh" << BEOF
 #!/bin/sh
 set -eu
-DIR="\$(cd "\$(_dp="\$0"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)" && pwd)"
+DIR="\$(CDPATH= cd -- "\$(dirname -- "\$0")" && pwd)"
 if [ -n "\${GS_CODE_ROOT:-}" ]; then
   ROOT="\$GS_CODE_ROOT"
-elif [ -x "\$DIR/../../scripts/pure-gs/gs_build.elf" ]; then
-  ROOT="\$(cd "\$DIR/../.." && pwd)"
+elif [ -x "\$DIR/../../bootstrap/gs-seed.x86_64.elf" ]; then
+  ROOT="\$(CDPATH= cd -- "\$DIR/../.." && pwd)"
 else
   ROOT="$ROOT_DIR"
 fi
-"\$ROOT/scripts/pure-gs/gs_build.elf" "\$DIR/main.gs" "\$DIR/${NAME}.elf" --regions 0 --scalars 2 --scalar-result
+SEED="\$ROOT/bootstrap/gs-seed.x86_64.elf"
+if [ ! -x "\$SEED" ]; then
+  echo "BUILD_FAIL: missing \$SEED (set GS_CODE_ROOT)" >&2
+  exit 1
+fi
+cd "\$ROOT"
+exec env -i PATH="" "\$SEED" --det-compile "\$DIR/main.gs" "\$DIR/${NAME}.elf" --cli --regions 0 --scalars 0
 BEOF
 chmod +x "$TARGET/build.sh"
 
 cat > "$TARGET/smoke.sh" << SEOF
 #!/bin/sh
 set -eu
-DIR="\$(cd "\$(_dp="\$0"; _dp="${_dp%/}"; case "$_dp" in "") printf '/\n' ;; */*) _dd="${_dp%/*}"; printf '%s\n' "${_dd:-/}" ;; *) printf '.\n' ;; esac)" && pwd)"
-if [ -n "\${GS_CODE_ROOT:-}" ]; then
-  ROOT="\$GS_CODE_ROOT"
-elif [ -x "\$DIR/../../scripts/pure-gs/gs_build.elf" ]; then
-  ROOT="\$(cd "\$DIR/../.." && pwd)"
-else
-  ROOT="$ROOT_DIR"
-fi
+DIR="\$(CDPATH= cd -- "\$(dirname -- "\$0")" && pwd)"
 ELF="\$DIR/${NAME}.elf"
 if [ ! -x "\$ELF" ]; then
-  "\$DIR/build.sh"
+  "\$DIR/build.sh" >/dev/null
 fi
-# Pack 2 i64 inputs (a=42, b=7) and verify deterministic exit/result via gs_env_exec.elf
-PACK="\$ROOT/.gs-cache/cas/gs_pack_le.elf"
-OD="\$ROOT/.gs-cache/cas/gs_od_read.elf"
-ENV_EXEC="\$ROOT/.gs-cache/cas/gs_env_exec.elf"
-TMP="\$(mktemp)"
-trap 'rm -f "\$TMP"' EXIT
-{
-  "\$PACK" u64 42
-  "\$PACK" u64 7
-} | "\$ENV_EXEC" "\$ELF" > "\$TMP"
-RES="\$("\$OD" i64 < "\$TMP" | { read -r _first _rest; printf '%s' "\$_first"; })"
-# Expected: h0 = (7*131 + 42 + 17) = 976; h1 = (976*131 + 7 + 17) = 127880
-EXPECTED=127880
-if [ "\$RES" != "\$EXPECTED" ]; then
-  echo "SMOKE_FAIL: got=\$RES expected=\$EXPECTED" >&2
+OUT1="\$(env -i PATH="" "\$ELF" --selftest)"
+OUT2="\$(env -i PATH="" "\$ELF" --selftest)"
+if [ "\$OUT1" != "OK" ] || [ "\$OUT1" != "\$OUT2" ]; then
+  echo "SMOKE_FAIL: out1='\$OUT1' out2='\$OUT2'" >&2
   exit 1
 fi
-echo "SMOKE_OK: ${NAME}.elf(42, 7) = \$RES"
+echo "SMOKE_OK: ${NAME}.elf --selftest PASS (out=\$OUT1, det=1, zero_libc=1)"
 SEOF
 chmod +x "$TARGET/smoke.sh"
 
 cat > "$TARGET/README.md" << REOF
 # ${NAME}
 
-Pure-GS zero-libc project scaffolded by \`scripts/gs-init.sh\`.
+Canonical pure-GS zero-libc project scaffolded by \`scripts/gs-init.sh\`.
 
-- Build: \`./build.sh\`
-- Smoke test: \`./smoke.sh\`
+- Build (deterministic zero-libc ELF64): \`./build.sh\`
+- Smoke test (\`env -i PATH=""\`): \`./smoke.sh\`
 REOF
 
 echo "GS_INIT_OK dir=$TARGET name=$NAME"

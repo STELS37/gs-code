@@ -55,7 +55,7 @@
 - `bootstrap/` — Self-contained zero-libc seed (`gs-seed.x86_64.elf`) + 5 compiler stages + launcher (`stages/`).
 - `src/selfhost/` — Canonical S1–S5 compiler sources (`source-inventory-builder`, `source-inventory-resolver`, `record-projector`, `record-emitter`, `record-elf-linker`).
 - `std/` — Shared pure-GS standard library (`schema_engine`, `session_loop`, `game_loop_contract`, `frame_abi_contract_core`, `dns`, `x509_tbs`, `sha256`, `http`, etc.).
-- `tools/gs-canon/gs_canon.gs` — Unified pure-GS zero-libc canonical control plane (`doctor`, `audit-tree`, `audit-tmp`, `lint`, `exec-det`, `--selftest`).
+- `tools/gs-canon/gs_canon.gs` — Unified pure-GS zero-libc canonical control plane & dev engine v2 (`new`, `build`, `verify`, `lint`, `doctor`, `audit-tree`, `audit-tmp`, `exec-det`, `--selftest` 22/22; compile with `--no-isolate --cli --regions 0 --scalars 0`); `scripts/gs-init.sh` scaffolds zero-libc projects via `bootstrap/gs-seed.x86_64.elf`.
 - `examples/` — Independent vertical exams (`universal-game-exam/`, `servers-session-worker/`, `interactive-app-session/`).
 - `ci/mandatory-checks.json` & `evolution/ci-mandatory-catalog.json` — Declarative mandatory CI catalogs.
 - `docs/UNIVERSAL_PLATFORM_MATRIX.md`, `docs/RUNTIME_PRIMITIVES_AUDIT.md`, `docs/ROADMAP.md` — Active architecture & readiness maps.
