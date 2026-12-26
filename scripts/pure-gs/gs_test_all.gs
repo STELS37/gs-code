@@ -71,6 +71,57 @@ effect(mmap) fn fmt_uint(b:int, out:int, val:int) -> int =
   let _c = iterate(copy_dig_step, len, 0, b) in
   len + (_p + _c) * 0;
 
+effect(mmap) fn wr_h_0_0(b:int) -> int = wr_u32(b, 4096, 1498563675) + wr_u32(b, 4100, 1314214445) + wr_u32(b, 4104, 1919950941) + wr_u32(b, 4108, 1768711781) + wr_u32(b, 4112, 762603623) + wr_u32(b, 4116, 1684955500);
+effect(mmap) fn wr_h_0_1(b:int) -> int = wr_u32(b, 4120, 1801678700) + wr_u32(b, 4124, 1768055085) + wr_u32(b, 4128, 1663052576) + wr_u32(b, 4132, 1818326113) + wr_u32(b, 4136, 544434031) + wr_u32(b, 4140, 1970479147);
+effect(mmap) fn wr_h_0_2(b:int) -> int = wr_u32(b, 4144, 1936028777) + buf_set_byte(b, 4148, 10);
+effect(mmap) fn wr_h_1_0(b:int) -> int = wr_u32(b, 4096, 1279869254) + wr_u32(b, 4100, 1919950906) + wr_u32(b, 4104, 1768711781) + wr_u32(b, 4108, 762603623) + wr_u32(b, 4112, 1684955500) + wr_u32(b, 4116, 1801678700);
+effect(mmap) fn wr_h_1_1(b:int) -> int = wr_u32(b, 4120, 1768055085) + wr_u32(b, 4124, 1312902176) + wr_u32(b, 4128, 1129270340) + wr_u32(b, 4132, 1111580491) + buf_set_byte(b, 4136, 73) + buf_set_byte(b, 4137, 61);
+effect(mmap) fn wr_h_2_0(b:int) -> int = wr_u32(b, 4096, 1397965136) + wr_u32(b, 4100, 1919950906) + wr_u32(b, 4104, 1768711781) + wr_u32(b, 4108, 762603623) + wr_u32(b, 4112, 1684955500) + wr_u32(b, 4116, 1801678700);
+effect(mmap) fn wr_h_2_1(b:int) -> int = wr_u32(b, 4120, 1768055085) + wr_u32(b, 4124, 1095510048) + wr_u32(b, 4128, 1330398286) + wr_u32(b, 4132, 1096764227) + buf_set_byte(b, 4136, 66) + buf_set_byte(b, 4137, 73);
+effect(mmap) fn wr_h_2_2(b:int) -> int = buf_set_byte(b, 4138, 61);
+effect(mmap) fn wr_h_3_0(b:int) -> int = wr_u32(b, 5120, 1953460066) + wr_u32(b, 5124, 1634890867) + wr_u32(b, 5128, 1936142192) + wr_u32(b, 5132, 1701147437) + wr_u32(b, 5136, 947400292) + wr_u32(b, 5140, 875978550);
+effect(mmap) fn wr_h_3_1(b:int) -> int = wr_u32(b, 5144, 1718379822) + buf_set_byte(b, 5148, 0);
+effect(mmap) fn wr_h_4_0(b:int) -> int = wr_u32(b, 5200, 1831823715) + wr_u32(b, 5204, 1633971809) + wr_u32(b, 5208, 2037542772) + wr_u32(b, 5212, 1701339949) + wr_u32(b, 5216, 779316067) + wr_u32(b, 5220, 1852797802);
+effect(mmap) fn wr_h_4_1(b:int) -> int = buf_set_byte(b, 5224, 0);
+effect(mmap) fn wr_h_5_0(b:int) -> int = wr_u32(b, 5280, 1819244133) + wr_u32(b, 5284, 1869182069) + wr_u32(b, 5288, 1768107886) + wr_u32(b, 5292, 1851878701) + wr_u32(b, 5296, 1869898084) + wr_u32(b, 5300, 1663924594);
+effect(mmap) fn wr_h_5_1(b:int) -> int = wr_u32(b, 5304, 1818326113) + wr_u32(b, 5308, 1781426031) + buf_set_byte(b, 5312, 115) + buf_set_byte(b, 5313, 111) + buf_set_byte(b, 5314, 110) + buf_set_byte(b, 5315, 0);
+effect(mmap) fn wr_h_6_0(b:int) -> int = wr_u32(b, 4096, 1415533383) + wr_u32(b, 4100, 1599361861) + wr_u32(b, 4104, 1598835777) + wr_u32(b, 4108, 1179403603) + wr_u32(b, 4112, 1414743380) + wr_u32(b, 4116, 1396789309);
+effect(mmap) fn wr_h_6_1(b:int) -> int = wr_u32(b, 4120, 1095508051) + wr_u32(b, 4124, 1330398286) + wr_u32(b, 4128, 1096764227) + buf_set_byte(b, 4132, 66) + buf_set_byte(b, 4133, 73) + buf_set_byte(b, 4134, 61);
+effect(mmap) fn wr_h_7_0(b:int) -> int = wr_u32(b, 4096, 1415533383) + wr_u32(b, 4100, 1599361861) + wr_u32(b, 4104, 1598835777) + wr_u32(b, 4108, 1179403603) + wr_u32(b, 4112, 1414743380) + wr_u32(b, 4116, 1229014589);
+effect(mmap) fn wr_h_7_1(b:int) -> int = wr_u32(b, 4120, 1768759372) + wr_u32(b, 4124, 1852404595) + wr_u32(b, 4128, 1852399463) + wr_u32(b, 4132, 1937012080) + buf_set_byte(b, 4136, 10);
+effect(mmap) fn wr_h_8_0(b:int) -> int = wr_u32(b, 5120, 1769104243) + wr_u32(b, 5124, 796095600) + wr_u32(b, 5128, 1701999984) + wr_u32(b, 5132, 796092205) + wr_u32(b, 5136, 1935635303) + wr_u32(b, 5140, 1683973236);
+effect(mmap) fn wr_h_8_1(b:int) -> int = wr_u32(b, 5144, 1886741605) + wr_u32(b, 5148, 1701339999) + wr_u32(b, 5152, 1697540963) + buf_set_byte(b, 5156, 108) + buf_set_byte(b, 5157, 102) + buf_set_byte(b, 5158, 0);
+effect(mmap) fn wr_h_9_0(b:int) -> int = wr_u32(b, 4096, 1398756167) + wr_u32(b, 4100, 1147094100) + wr_u32(b, 4104, 1347765317) + wr_u32(b, 4108, 1413564255) + wr_u32(b, 4112, 1095777605) + wr_u32(b, 4116, 1914721107);
+effect(mmap) fn wr_h_9_1(b:int) -> int = wr_u32(b, 4120, 1701736053) + wr_u32(b, 4124, 1970290034) + wr_u32(b, 4128, 1731028338) + buf_set_byte(b, 4132, 115) + buf_set_byte(b, 4133, 10);
+effect(mmap) fn wr_h_10_0(b:int) -> int = wr_u32(b, 4096, 1398756167) + wr_u32(b, 4100, 1147094100) + wr_u32(b, 4104, 1347765317) + wr_u32(b, 4108, 1413564255) + wr_u32(b, 4112, 1095122245) + wr_u32(b, 4116, 1914719305);
+effect(mmap) fn wr_h_10_1(b:int) -> int = wr_u32(b, 4120, 1701736053) + wr_u32(b, 4124, 1970290034) + wr_u32(b, 4128, 1731028338) + buf_set_byte(b, 4132, 115) + buf_set_byte(b, 4133, 10);
+effect(mmap) fn wr_h_11_0(b:int) -> int = wr_u32(b, 5120, 1769104243) + wr_u32(b, 5124, 796095600) + wr_u32(b, 5128, 1701999984) + wr_u32(b, 5132, 796092205) + wr_u32(b, 5136, 1700754279) + wr_u32(b, 5140, 1667589734);
+effect(mmap) fn wr_h_11_1(b:int) -> int = wr_u32(b, 5144, 1885495156) + wr_u32(b, 5148, 1818451814) + wr_u32(b, 5152, 1818570345) + buf_set_byte(b, 5156, 102) + buf_set_byte(b, 5157, 0);
+effect(mmap) fn wr_h_12_0(b:int) -> int = wr_u32(b, 4096, 1163875143) + wr_u32(b, 4100, 1128613446) + wr_u32(b, 4104, 1163091796) + wr_u32(b, 4108, 1297040195) + wr_u32(b, 4112, 1346527056) + wr_u32(b, 4116, 1095777606);
+effect(mmap) fn wr_h_12_1(b:int) -> int = wr_u32(b, 4120, 1914721107) + wr_u32(b, 4124, 1701736053) + wr_u32(b, 4128, 1970290034) + wr_u32(b, 4132, 1731028338) + buf_set_byte(b, 4136, 115) + buf_set_byte(b, 4137, 10);
+effect(mmap) fn wr_h_13_0(b:int) -> int = wr_u32(b, 4096, 1163875143) + wr_u32(b, 4100, 1128613446) + wr_u32(b, 4104, 1163091796) + wr_u32(b, 4108, 1297040195) + wr_u32(b, 4112, 1346527056) + wr_u32(b, 4116, 1095122246);
+effect(mmap) fn wr_h_13_1(b:int) -> int = wr_u32(b, 4120, 1914719305) + wr_u32(b, 4124, 1701736053) + wr_u32(b, 4128, 1970290034) + wr_u32(b, 4132, 1731028338) + buf_set_byte(b, 4136, 115) + buf_set_byte(b, 4137, 10);
+effect(mmap) fn wr_h_14_0(b:int) -> int = wr_u32(b, 5120, 1819242356) + wr_u32(b, 5124, 1936142195) + wr_u32(b, 5128, 1701994797) + wr_u32(b, 5132, 1731158382) + wr_u32(b, 5136, 1918984051) + wr_u32(b, 5140, 778137189);
+effect(mmap) fn wr_h_14_1(b:int) -> int = buf_set_byte(b, 5144, 101) + buf_set_byte(b, 5145, 108) + buf_set_byte(b, 5146, 102) + buf_set_byte(b, 5147, 0);
+effect(mmap) fn wr_h_15_0(b:int) -> int = wr_u32(b, 5200, 1751330093) + wr_u32(b, 5204, 762012517) + wr_u32(b, 5208, 1919378802) + wr_u32(b, 5212, 1769173861) + buf_set_byte(b, 5216, 111) + buf_set_byte(b, 5217, 110);
+effect(mmap) fn wr_h_15_1(b:int) -> int = buf_set_byte(b, 5218, 0);
+effect(mmap) fn wr_h_16_0(b:int) -> int = wr_u32(b, 4096, 1096766279) + wr_u32(b, 4100, 1095648594) + wr_u32(b, 4104, 1331053919) + wr_u32(b, 4108, 1230263628) + wr_u32(b, 4112, 1346195023) + wr_u32(b, 4116, 542331713);
+effect(mmap) fn wr_h_16_1(b:int) -> int = wr_u32(b, 4120, 1852732786) + wr_u32(b, 4124, 1883075173) + wr_u32(b, 4128, 761623157) + buf_set_byte(b, 4132, 103) + buf_set_byte(b, 4133, 115) + buf_set_byte(b, 4134, 10);
+effect(mmap) fn wr_h_17_0(b:int) -> int = wr_u32(b, 4096, 1096766279) + wr_u32(b, 4100, 1095648594) + wr_u32(b, 4104, 1331053919) + wr_u32(b, 4108, 1230263628) + wr_u32(b, 4112, 1178422863) + wr_u32(b, 4116, 541870401);
+effect(mmap) fn wr_h_17_1(b:int) -> int = wr_u32(b, 4120, 1852732786) + wr_u32(b, 4124, 1883075173) + wr_u32(b, 4128, 761623157) + buf_set_byte(b, 4132, 103) + buf_set_byte(b, 4133, 115) + buf_set_byte(b, 4134, 10);
+effect(mmap) fn wr_h_18_0(b:int) -> int = wr_u32(b, 5120, 1953460066) + wr_u32(b, 5124, 1634890867) + wr_u32(b, 5128, 1936142192) + wr_u32(b, 5132, 1701147437) + wr_u32(b, 5136, 947400292) + wr_u32(b, 5140, 875978550);
+effect(mmap) fn wr_h_18_1(b:int) -> int = wr_u32(b, 5144, 1718379822) + buf_set_byte(b, 5148, 0);
+effect(mmap) fn wr_h_19_0(b:int) -> int = wr_u32(b, 5200, 1831823715) + wr_u32(b, 5204, 1633971809) + wr_u32(b, 5208, 2037542772) + wr_u32(b, 5212, 1701339949) + wr_u32(b, 5216, 779316067) + wr_u32(b, 5220, 1852797802);
+effect(mmap) fn wr_h_19_1(b:int) -> int = buf_set_byte(b, 5224, 0);
+effect(mmap) fn wr_h_20_0(b:int) -> int = wr_u32(b, 5280, 1819244133) + wr_u32(b, 5284, 1869182069) + wr_u32(b, 5288, 1768107886) + wr_u32(b, 5292, 1851878701) + wr_u32(b, 5296, 1869898084) + wr_u32(b, 5300, 1663924594);
+effect(mmap) fn wr_h_20_1(b:int) -> int = wr_u32(b, 5304, 1818326113) + wr_u32(b, 5308, 1781426031) + buf_set_byte(b, 5312, 115) + buf_set_byte(b, 5313, 111) + buf_set_byte(b, 5314, 110) + buf_set_byte(b, 5315, 0);
+effect(mmap) fn wr_h_21_0(b:int) -> int = wr_u32(b, 5360, 1886418291) + wr_u32(b, 5364, 1663924588) + wr_u32(b, 5368, 1852399976) + wr_u32(b, 5372, 1919252013) + buf_set_byte(b, 5376, 105) + buf_set_byte(b, 5377, 102);
+effect(mmap) fn wr_h_21_1(b:int) -> int = buf_set_byte(b, 5378, 121) + buf_set_byte(b, 5379, 0);
+effect(mmap) fn wr_h_22_0(b:int) -> int = wr_u32(b, 4096, 1296913747) + wr_u32(b, 4100, 978932289) + wr_u32(b, 4104, 1396789280) + wr_u32(b, 4108, 540360019) + wr_u32(b, 4112, 1279869254) + wr_u32(b, 4116, 1914712125);
+effect(mmap) fn wr_h_22_1(b:int) -> int = wr_u32(b, 4120, 1701736053) + wr_u32(b, 4124, 1970290034) + wr_u32(b, 4128, 1731028338) + buf_set_byte(b, 4132, 115) + buf_set_byte(b, 4133, 10);
+effect(mmap) fn wr_h_23_0(b:int) -> int = wr_u32(b, 4096, 1296913747) + wr_u32(b, 4100, 978932289) + wr_u32(b, 4104, 1229014560) + wr_u32(b, 4108, 540097868) + wr_u32(b, 4112, 1852732786) + wr_u32(b, 4116, 1883075173);
+effect(mmap) fn wr_h_23_1(b:int) -> int = wr_u32(b, 4120, 761623157) + buf_set_byte(b, 4124, 103) + buf_set_byte(b, 4125, 115) + buf_set_byte(b, 4126, 10);
+
 effect(mmap) fn emit_probe_elf(e:int) -> int =
   let _0 = buf_set_byte(e, 0, 127) + buf_set_byte(e, 1, 69) + buf_set_byte(e, 2, 76) + buf_set_byte(e, 3, 70) in
   let _1 = buf_set_byte(e, 4, 2) + buf_set_byte(e, 5, 1) + buf_set_byte(e, 6, 1) in
@@ -144,14 +195,14 @@ effect(fork, execve, wait4, openat, read, write, mmap, close, exit_group) fn run
   let min_abi = is_llmin == 1 ? (let m = parse_uint(cli_argv_ptr(2)) in m > 0 ? m : 6) : 6 in
 
   is_dry == 1 ? (
-    let _m = wr_u32(b, 4096, 1498563675) + wr_u32(b, 4100, 1314214445) + wr_u32(b, 4104, 1919950941) + wr_u32(b, 4108, 1768711781) + wr_u32(b, 4112, 762603623) + wr_u32(b, 4116, 1684955500) + wr_u32(b, 4120, 1801678700) + wr_u32(b, 4124, 1768055085) + wr_u32(b, 4128, 1663052576) + wr_u32(b, 4132, 1818326113) + wr_u32(b, 4136, 544434031) + wr_u32(b, 4140, 1970479147) + wr_u32(b, 4144, 1936028777) + buf_set_byte(b, 4148, 10) in
+    let _m = wr_h_0_0(b) + wr_h_0_1(b) + wr_h_0_2(b) in
     let _w = sys_write(1, b + 4096 + _m * 0, 53) in
     sys_exit(0 + _w * 0)
   ) :
 
   let abi = run_landlock_probe(b) in
   (abi < min_abi || abi >= 255) ? (
-    let _e = wr_u32(b, 4096, 1279869254) + wr_u32(b, 4100, 1919950906) + wr_u32(b, 4104, 1768711781) + wr_u32(b, 4108, 762603623) + wr_u32(b, 4112, 1684955500) + wr_u32(b, 4116, 1801678700) + wr_u32(b, 4120, 1768055085) + wr_u32(b, 4124, 1312902176) + wr_u32(b, 4128, 1129270340) + wr_u32(b, 4132, 1111580491) + buf_set_byte(b, 4136, 73) + buf_set_byte(b, 4137, 61) in
+    let _e = wr_h_1_0(b) + wr_h_1_1(b) in
     let nlen = fmt_uint(b, 4138, abi > 0 ? abi : 0) in
     let _nl = buf_set_byte(b, 4138 + nlen, 10) in
     let _w = sys_write(2, b + 4096 + (_e + _nl) * 0, 42 + nlen + 1) in
@@ -159,7 +210,7 @@ effect(fork, execve, wait4, openat, read, write, mmap, close, exit_group) fn run
   ) :
 
   is_llmin == 1 ? (
-    let _m = wr_u32(b, 4096, 1397965136) + wr_u32(b, 4100, 1919950906) + wr_u32(b, 4104, 1768711781) + wr_u32(b, 4108, 762603623) + wr_u32(b, 4112, 1684955500) + wr_u32(b, 4116, 1801678700) + wr_u32(b, 4120, 1768055085) + wr_u32(b, 4124, 1095510048) + wr_u32(b, 4128, 1330398286) + wr_u32(b, 4132, 1096764227) + buf_set_byte(b, 4136, 66) + buf_set_byte(b, 4137, 73) + buf_set_byte(b, 4138, 61) in
+    let _m = wr_h_2_0(b) + wr_h_2_1(b) + wr_h_2_2(b) in
     let nlen = fmt_uint(b, 4139, abi) in
     let _nl = buf_set_byte(b, 4139 + nlen, 41) + buf_set_byte(b, 4140 + nlen, 10) in
     let _w = sys_write(1, b + 4096 + (_m + _nl) * 0, 43 + nlen + 2) in
@@ -167,87 +218,87 @@ effect(fork, execve, wait4, openat, read, write, mmap, close, exit_group) fn run
   ) :
 
   is_self == 1 ? (
-    let _p1 = wr_u32(b, 5120, 1953460066) + wr_u32(b, 5124, 1634890867) + wr_u32(b, 5128, 1936142192) + wr_u32(b, 5132, 1701147437) + wr_u32(b, 5136, 947400292) + wr_u32(b, 5140, 875978550) + wr_u32(b, 5144, 1718379822) + buf_set_byte(b, 5148, 0) in
-    let _p2 = wr_u32(b, 5200, 1831823715) + wr_u32(b, 5204, 1633971809) + wr_u32(b, 5208, 2037542772) + wr_u32(b, 5212, 1701339949) + wr_u32(b, 5216, 779316067) + wr_u32(b, 5220, 1852797802) + buf_set_byte(b, 5224, 0) in
-    let _p3 = wr_u32(b, 5280, 1819244133) + wr_u32(b, 5284, 1869182069) + wr_u32(b, 5288, 1768107886) + wr_u32(b, 5292, 1851878701) + wr_u32(b, 5296, 1869898084) + wr_u32(b, 5300, 1663924594) + wr_u32(b, 5304, 1818326113) + wr_u32(b, 5308, 1781426031) + buf_set_byte(b, 5312, 115) + buf_set_byte(b, 5313, 111) + buf_set_byte(b, 5314, 110) + buf_set_byte(b, 5315, 0) in
+    let _p1 = wr_h_3_0(b) + wr_h_3_1(b) in
+    let _p2 = wr_h_4_0(b) + wr_h_4_1(b) in
+    let _p3 = wr_h_5_0(b) + wr_h_5_1(b) in
     let ok1 = file_exists(b + 5120 + _p1 * 0) in
     let ok2 = file_exists(b + 5200 + _p2 * 0) in
     let ok3 = file_exists(b + 5280 + _p3 * 0) in
     let all_ok = (ok1 == 1 && ok2 == 1 && ok3 == 1) ? 1 : 0 in
     all_ok == 1 ? (
-      let _m = wr_u32(b, 4096, 1415533383) + wr_u32(b, 4100, 1599361861) + wr_u32(b, 4104, 1598835777) + wr_u32(b, 4108, 1179403603) + wr_u32(b, 4112, 1414743380) + wr_u32(b, 4116, 1396789309) + wr_u32(b, 4120, 1095508051) + wr_u32(b, 4124, 1330398286) + wr_u32(b, 4128, 1096764227) + buf_set_byte(b, 4132, 66) + buf_set_byte(b, 4133, 73) + buf_set_byte(b, 4134, 61) in
+      let _m = wr_h_6_0(b) + wr_h_6_1(b) in
       let nlen = fmt_uint(b, 4135, abi) in
       let _nl = buf_set_byte(b, 4135 + nlen, 10) in
       let _w = sys_write(1, b + 4096 + (_m + _nl) * 0, 39 + nlen + 1) in
       sys_exit(0 + _w * 0)
     ) : (
-      let _m = wr_u32(b, 4096, 1415533383) + wr_u32(b, 4100, 1599361861) + wr_u32(b, 4104, 1598835777) + wr_u32(b, 4108, 1179403603) + wr_u32(b, 4112, 1414743380) + wr_u32(b, 4116, 1229014589) + wr_u32(b, 4120, 1768759372) + wr_u32(b, 4124, 1852404595) + wr_u32(b, 4128, 1852399463) + wr_u32(b, 4132, 1937012080) + buf_set_byte(b, 4136, 10) in
+      let _m = wr_h_7_0(b) + wr_h_7_1(b) in
       let _w = sys_write(2, b + 4096 + _m * 0, 41) in
       sys_exit(1 + _w * 0)
     )
   ) :
 
   is_dedup == 1 ? (
-    let _p = wr_u32(b, 5120, 1769104243) + wr_u32(b, 5124, 796095600) + wr_u32(b, 5128, 1701999984) + wr_u32(b, 5132, 796092205) + wr_u32(b, 5136, 1935635303) + wr_u32(b, 5140, 1683973236) + wr_u32(b, 5144, 1886741605) + wr_u32(b, 5148, 1701339999) + wr_u32(b, 5152, 1697540963) + buf_set_byte(b, 5156, 108) + buf_set_byte(b, 5157, 102) + buf_set_byte(b, 5158, 0) in
+    let _p = wr_h_8_0(b) + wr_h_8_1(b) in
     let _g = wr_u32(b, 5200, 1702047021) + wr_u32(b, 5204, 1949132396) + buf_set_byte(b, 5208, 101) + buf_set_byte(b, 5209, 115) + buf_set_byte(b, 5210, 116) + buf_set_byte(b, 5211, 0) in
     let rc = exec_child(b, b + 5120 + _p * 0, b + 5200 + _g * 0, 1, 0, 0) in
     rc == 0 ? (
-      let _m = wr_u32(b, 4096, 1398756167) + wr_u32(b, 4100, 1147094100) + wr_u32(b, 4104, 1347765317) + wr_u32(b, 4108, 1413564255) + wr_u32(b, 4112, 1095777605) + wr_u32(b, 4116, 1914721107) + wr_u32(b, 4120, 1701736053) + wr_u32(b, 4124, 1970290034) + wr_u32(b, 4128, 1731028338) + buf_set_byte(b, 4132, 115) + buf_set_byte(b, 4133, 10) in
+      let _m = wr_h_9_0(b) + wr_h_9_1(b) in
       let _w = sys_write(1, b + 4096 + _m * 0, 38) in
       sys_exit(0 + _w * 0)
     ) : (
-      let _m = wr_u32(b, 4096, 1398756167) + wr_u32(b, 4100, 1147094100) + wr_u32(b, 4104, 1347765317) + wr_u32(b, 4108, 1413564255) + wr_u32(b, 4112, 1095122245) + wr_u32(b, 4116, 1914719305) + wr_u32(b, 4120, 1701736053) + wr_u32(b, 4124, 1970290034) + wr_u32(b, 4128, 1731028338) + buf_set_byte(b, 4132, 115) + buf_set_byte(b, 4133, 10) in
+      let _m = wr_h_10_0(b) + wr_h_10_1(b) in
       let _w = sys_write(2, b + 4096 + _m * 0, 38) in
       sys_exit(rc + _w * 0)
     )
   ) :
 
   is_eff == 1 ? (
-    let _p = wr_u32(b, 5120, 1769104243) + wr_u32(b, 5124, 796095600) + wr_u32(b, 5128, 1701999984) + wr_u32(b, 5132, 796092205) + wr_u32(b, 5136, 1700754279) + wr_u32(b, 5140, 1667589734) + wr_u32(b, 5144, 1885495156) + wr_u32(b, 5148, 1818451814) + wr_u32(b, 5152, 1818570345) + buf_set_byte(b, 5156, 102) + buf_set_byte(b, 5157, 0) in
+    let _p = wr_h_11_0(b) + wr_h_11_1(b) in
     let _g = wr_u32(b, 5200, 1702047021) + wr_u32(b, 5204, 1949132396) + buf_set_byte(b, 5208, 101) + buf_set_byte(b, 5209, 115) + buf_set_byte(b, 5210, 116) + buf_set_byte(b, 5211, 0) in
     let rc = exec_child(b, b + 5120 + _p * 0, b + 5200 + _g * 0, 1, 0, 0) in
     rc == 0 ? (
-      let _m = wr_u32(b, 4096, 1163875143) + wr_u32(b, 4100, 1128613446) + wr_u32(b, 4104, 1163091796) + wr_u32(b, 4108, 1297040195) + wr_u32(b, 4112, 1346527056) + wr_u32(b, 4116, 1095777606) + wr_u32(b, 4120, 1914721107) + wr_u32(b, 4124, 1701736053) + wr_u32(b, 4128, 1970290034) + wr_u32(b, 4132, 1731028338) + buf_set_byte(b, 4136, 115) + buf_set_byte(b, 4137, 10) in
+      let _m = wr_h_12_0(b) + wr_h_12_1(b) in
       let _w = sys_write(1, b + 4096 + _m * 0, 42) in
       sys_exit(0 + _w * 0)
     ) : (
-      let _m = wr_u32(b, 4096, 1163875143) + wr_u32(b, 4100, 1128613446) + wr_u32(b, 4104, 1163091796) + wr_u32(b, 4108, 1297040195) + wr_u32(b, 4112, 1346527056) + wr_u32(b, 4116, 1095122246) + wr_u32(b, 4120, 1914719305) + wr_u32(b, 4124, 1701736053) + wr_u32(b, 4128, 1970290034) + wr_u32(b, 4132, 1731028338) + buf_set_byte(b, 4136, 115) + buf_set_byte(b, 4137, 10) in
+      let _m = wr_h_13_0(b) + wr_h_13_1(b) in
       let _w = sys_write(2, b + 4096 + _m * 0, 42) in
       sys_exit(rc + _w * 0)
     )
   ) :
 
   is_arena == 1 ? (
-    let _p = wr_u32(b, 5120, 1819242356) + wr_u32(b, 5124, 1936142195) + wr_u32(b, 5128, 1701994797) + wr_u32(b, 5132, 1731158382) + wr_u32(b, 5136, 1918984051) + wr_u32(b, 5140, 778137189) + buf_set_byte(b, 5144, 101) + buf_set_byte(b, 5145, 108) + buf_set_byte(b, 5146, 102) + buf_set_byte(b, 5147, 0) in
-    let _g = wr_u32(b, 5200, 1751330093) + wr_u32(b, 5204, 762012517) + wr_u32(b, 5208, 1919378802) + wr_u32(b, 5212, 1769173861) + buf_set_byte(b, 5216, 111) + buf_set_byte(b, 5217, 110) + buf_set_byte(b, 5218, 0) in
+    let _p = wr_h_14_0(b) + wr_h_14_1(b) in
+    let _g = wr_h_15_0(b) + wr_h_15_1(b) in
     let rc = exec_child(b, b + 5120 + _p * 0, b + 5200 + _g * 0, 1, 0, 0) in
     rc == 0 ? (
-      let _m = wr_u32(b, 4096, 1096766279) + wr_u32(b, 4100, 1095648594) + wr_u32(b, 4104, 1331053919) + wr_u32(b, 4108, 1230263628) + wr_u32(b, 4112, 1346195023) + wr_u32(b, 4116, 542331713) + wr_u32(b, 4120, 1852732786) + wr_u32(b, 4124, 1883075173) + wr_u32(b, 4128, 761623157) + buf_set_byte(b, 4132, 103) + buf_set_byte(b, 4133, 115) + buf_set_byte(b, 4134, 10) in
+      let _m = wr_h_16_0(b) + wr_h_16_1(b) in
       let _w = sys_write(1, b + 4096 + _m * 0, 39) in
       sys_exit(0 + _w * 0)
     ) : (
-      let _m = wr_u32(b, 4096, 1096766279) + wr_u32(b, 4100, 1095648594) + wr_u32(b, 4104, 1331053919) + wr_u32(b, 4108, 1230263628) + wr_u32(b, 4112, 1178422863) + wr_u32(b, 4116, 541870401) + wr_u32(b, 4120, 1852732786) + wr_u32(b, 4124, 1883075173) + wr_u32(b, 4128, 761623157) + buf_set_byte(b, 4132, 103) + buf_set_byte(b, 4133, 115) + buf_set_byte(b, 4134, 10) in
+      let _m = wr_h_17_0(b) + wr_h_17_1(b) in
       let _w = sys_write(2, b + 4096 + _m * 0, 39) in
       sys_exit(rc + _w * 0)
     )
   ) :
 
   (
-    let _p1 = wr_u32(b, 5120, 1953460066) + wr_u32(b, 5124, 1634890867) + wr_u32(b, 5128, 1936142192) + wr_u32(b, 5132, 1701147437) + wr_u32(b, 5136, 947400292) + wr_u32(b, 5140, 875978550) + wr_u32(b, 5144, 1718379822) + buf_set_byte(b, 5148, 0) in
-    let _p2 = wr_u32(b, 5200, 1831823715) + wr_u32(b, 5204, 1633971809) + wr_u32(b, 5208, 2037542772) + wr_u32(b, 5212, 1701339949) + wr_u32(b, 5216, 779316067) + wr_u32(b, 5220, 1852797802) + buf_set_byte(b, 5224, 0) in
-    let _p3 = wr_u32(b, 5280, 1819244133) + wr_u32(b, 5284, 1869182069) + wr_u32(b, 5288, 1768107886) + wr_u32(b, 5292, 1851878701) + wr_u32(b, 5296, 1869898084) + wr_u32(b, 5300, 1663924594) + wr_u32(b, 5304, 1818326113) + wr_u32(b, 5308, 1781426031) + buf_set_byte(b, 5312, 115) + buf_set_byte(b, 5313, 111) + buf_set_byte(b, 5314, 110) + buf_set_byte(b, 5315, 0) in
-    let _g1 = wr_u32(b, 5360, 1886418291) + wr_u32(b, 5364, 1663924588) + wr_u32(b, 5368, 1852399976) + wr_u32(b, 5372, 1919252013) + buf_set_byte(b, 5376, 105) + buf_set_byte(b, 5377, 102) + buf_set_byte(b, 5378, 121) + buf_set_byte(b, 5379, 0) in
+    let _p1 = wr_h_18_0(b) + wr_h_18_1(b) in
+    let _p2 = wr_h_19_0(b) + wr_h_19_1(b) in
+    let _p3 = wr_h_20_0(b) + wr_h_20_1(b) in
+    let _g1 = wr_h_21_0(b) + wr_h_21_1(b) in
     let _g2 = wr_u32(b, 5400, 1936338221) + buf_set_byte(b, 5404, 111) + buf_set_byte(b, 5405, 110) + buf_set_byte(b, 5406, 0) in
     let ok1 = file_exists(b + 5120 + _p1 * 0) in
     let ok2 = file_exists(b + 5200 + _p2 * 0) in
     let ok3 = file_exists(b + 5280 + _p3 * 0) in
     let rsc = (ok1 == 1 && ok2 == 1 && ok3 == 1) ? exec_child(b, b + 5120 + _p1 * 0, b + 5360 + _g1 * 0, 1, b + 5400 + _g2 * 0, 1) : 1 in
     rsc == 0 ? (
-      let _m = wr_u32(b, 4096, 1296913747) + wr_u32(b, 4100, 978932289) + wr_u32(b, 4104, 1396789280) + wr_u32(b, 4108, 540360019) + wr_u32(b, 4112, 1279869254) + wr_u32(b, 4116, 1914712125) + wr_u32(b, 4120, 1701736053) + wr_u32(b, 4124, 1970290034) + wr_u32(b, 4128, 1731028338) + buf_set_byte(b, 4132, 115) + buf_set_byte(b, 4133, 10) in
+      let _m = wr_h_22_0(b) + wr_h_22_1(b) in
       let _w = sys_write(1, b + 4096 + _m * 0, 38) in
       sys_exit(0 + _w * 0)
     ) : (
-      let _m = wr_u32(b, 4096, 1296913747) + wr_u32(b, 4100, 978932289) + wr_u32(b, 4104, 1229014560) + wr_u32(b, 4108, 540097868) + wr_u32(b, 4112, 1852732786) + wr_u32(b, 4116, 1883075173) + wr_u32(b, 4120, 761623157) + buf_set_byte(b, 4124, 103) + buf_set_byte(b, 4125, 115) + buf_set_byte(b, 4126, 10) in
+      let _m = wr_h_23_0(b) + wr_h_23_1(b) in
       let _w = sys_write(2, b + 4096 + _m * 0, 31) in
       sys_exit(1 + _w * 0)
     )

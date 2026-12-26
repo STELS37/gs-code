@@ -36,7 +36,7 @@ jobs:
           if [ -n "$CHANGED" ]; then printf '%s\n' "$CHANGED" | xargs -r -d '\n' scripts/gs verify --changed-files
           else scripts/gs verify; fi
       - name: Run unified dynamic test suite
-        run: mkdir -p .gs-cache/cas && ./bootstrap/gs-seed.x86_64.elf --compile scripts/pure-gs/gs_test_all.gs .gs-cache/cas/gs_test_all.elf --regions 0 --scalars 0 --no-isolate && env -i PATH="" .gs-cache/cas/gs_test_all.elf --selftest
+        run: mkdir -p .gs-cache/cas && ./bootstrap/gs-seed.x86_64.elf --compile scripts/pure-gs/gs_test_all.gs .gs-cache/cas/gs_test_all.elf --regions 0 --scalars 0 && env -i PATH="" .gs-cache/cas/gs_test_all.elf --selftest
       - name: Blind arena & fleet cutover gates
         run: |
           mkdir -p .gs-cache/cas
