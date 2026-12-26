@@ -374,6 +374,37 @@ fn main(argc:int) -> int =
   let _zs6 = b_u64le(st, 16, 0) in let _zs7 = b_u64le(st, 192, 0) in
   let _zr2 = vm_run4(ar, 5, st, lm, 256) in
   (b_r64le(st, 16) != 4) ? sys_exit(31) :
+  // 2d. Control-flow loop/br_if/end: iterative factorial(5) = 120 (zero Node)
+  let _fc0 = b_u8(ar, 0, 3) in let _fc1 = b_u8(ar, 1, 64) in
+  let _fc2 = b_u8(ar, 2, 32) in let _fc3 = b_u8(ar, 3, 1) in
+  let _fc4 = b_u8(ar, 4, 32) in let _fc5 = b_u8(ar, 5, 0) in
+  let _fc6 = b_u8(ar, 6, 108) in
+  let _fc7 = b_u8(ar, 7, 33) in let _fc8 = b_u8(ar, 8, 1) in
+  let _fc9 = b_u8(ar, 9, 32) in let _fc10 = b_u8(ar, 10, 0) in
+  let _fc11 = b_u8(ar, 11, 65) in let _fc12 = b_u8(ar, 12, 1) in
+  let _fc13 = b_u8(ar, 13, 107) in
+  let _fc14 = b_u8(ar, 14, 33) in let _fc15 = b_u8(ar, 15, 0) in
+  let _fc16 = b_u8(ar, 16, 32) in let _fc17 = b_u8(ar, 17, 0) in
+  let _fc18 = b_u8(ar, 18, 13) in let _fc19 = b_u8(ar, 19, 0) in
+  let _fc20 = b_u8(ar, 20, 11) in
+  let _fc21 = b_u8(ar, 21, 32) in let _fc22 = b_u8(ar, 22, 1) in
+  let _fc23 = b_u8(ar, 23, 11) in
+  let _fs0 = b_u64le(st, 0, 0) in let _fs1 = b_u64le(st, 8, 0) in
+  let _fs2 = b_u64le(st, 16, 0) in let _fs3 = b_u64le(st, 192, 0) in
+  let _fl0 = b_u64le(st, 40, 5) in let _fl1 = b_u64le(st, 48, 1) in
+  let _fr = vm_run256(ar, 24, st, lm, 256) in
+  (b_r64le(st, 16) != 1 || b_r64le(st, 64) != 120) ? sys_exit(32) :
+  // 2e. Linear memory i32.store / i32.load roundtrip: lm[16]=99 -> 99
+  let _ms0 = b_u8(ar, 0, 65) in let _ms1 = b_u8(ar, 1, 16) in
+  let _ms2 = b_u8(ar, 2, 65) in let _ms3 = b_u8(ar, 3, 99) in
+  let _ms4 = b_u8(ar, 4, 54) in let _ms5 = b_u8(ar, 5, 2) in let _ms6 = b_u8(ar, 6, 0) in
+  let _ms7 = b_u8(ar, 7, 65) in let _ms8 = b_u8(ar, 8, 16) in
+  let _ms9 = b_u8(ar, 9, 40) in let _ms10 = b_u8(ar, 10, 2) in let _ms11 = b_u8(ar, 11, 0) in
+  let _ms12 = b_u8(ar, 12, 11) in
+  let _mss0 = b_u64le(st, 0, 0) in let _mss1 = b_u64le(st, 8, 0) in
+  let _mss2 = b_u64le(st, 16, 0) in let _mss3 = b_u64le(st, 192, 0) in
+  let _msr = vm_run16(ar, 13, st, lm, 256) in
+  (b_r64le(st, 16) != 1 || b_r64le(st, 64) != 99 || b_r32le(lm, 16) != 99) ? sys_exit(33) :
   // 3. OOB i32.load trap (done==3)
   let _oc0 = b_u8(mf, 0, 65) in let _oc1 = b_u8(mf, 1, 254) in
   let _oc2 = b_u8(mf, 2, 40) in let _oc3 = b_u8(mf, 3, 2) in let _oc4 = b_u8(mf, 4, 0) in
