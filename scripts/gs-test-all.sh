@@ -110,23 +110,24 @@ if [ -f "$ROOT/scripts/check-phase0-moratorium.sh" ]; then
   run_step "phase0-moratorium-selftest" sh "$ROOT/scripts/check-phase0-moratorium.sh" --self-test
 fi
 
-# 2. Pure-GS zero-libc canonical hygiene ratchet (elf<=7, eo=0, c<=9, py<=67, mjs<=2, sh<=142, md<=427, junk=0)
+# 2. Pure-GS zero-libc unified canonical control plane (selftest + 7-anchor doctor + 6-dim ratchet: elf<=7 py<=65 c<=9 mjs<=2 sh<=142 md<=415)
 if [ "$DRY_RUN" -eq 1 ]; then
-  echo "[DRY-RUN] hygiene-ratchet: gs_hygiene.gs --selftest + audit-tree 7 67 9 2 142 427"
+  echo "[DRY-RUN] canon-control-plane: gs_canon.gs --selftest + doctor + audit-tree 7 65 9 2 142 415"
   PASS=$((PASS + 1))
 else
-  HYG_BIN="/tmp/gs-test-all-hyg-$$.elf"
-  trap 'rm -f "$HYG_BIN"' EXIT
-  if env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$ROOT/tools/gs-hygiene/gs_hygiene.gs" "$HYG_BIN" --cli --regions 0 --scalars 0 >/dev/null \
-     && env -i PATH="" "$HYG_BIN" --selftest >/dev/null \
-     && HYG_OUT="$(git -C "$ROOT" ls-files | env -i PATH="" "$HYG_BIN" audit-tree 7 67 9 2 142 427)"; then
-    echo "PASS: hygiene-ratchet ($HYG_OUT)"
+  CANON_BIN="/tmp/gs-test-all-canon-$$.elf"
+  trap 'rm -f "$CANON_BIN"' EXIT
+  if env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$ROOT/tools/gs-canon/gs_canon.gs" "$CANON_BIN" --cli --regions 0 --scalars 0 >/dev/null \
+     && ST_OUT="$(env -i PATH="" "$CANON_BIN" --selftest)" \
+     && DOC_OUT="$(env -i PATH="" "$CANON_BIN" doctor "$ROOT")" \
+     && HYG_OUT="$(git -C "$ROOT" ls-files | env -i PATH="" "$CANON_BIN" audit-tree 7 65 9 2 142 415)"; then
+    echo "PASS: canon-control-plane ($ST_OUT | $DOC_OUT | $HYG_OUT)"
     PASS=$((PASS + 1))
   else
-    echo "FAIL: hygiene-ratchet (${HYG_OUT:-compile/selftest failed})" >&2
+    echo "FAIL: canon-control-plane (${HYG_OUT:-${DOC_OUT:-${ST_OUT:-compile failed}}})" >&2
     FAIL=$((FAIL + 1))
   fi
-  rm -f "$HYG_BIN"
+  rm -f "$CANON_BIN"
 fi
 
 # 3. Core zero-libc runtime & bootstrap supply-chain checks (native gs-seed v16)

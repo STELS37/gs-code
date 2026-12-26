@@ -71,7 +71,7 @@ Canonical multi-phase plan lives in `docs/ROADMAP.md` (`Next-phase execution pla
   - `scripts/gs-selfhost-bootstrap.sh` (`5/5` bit-exact fixpoint), `scripts/gs-self-test.sh` (`1270/1270`), `parity-3775` harness.
 
 ## 8. Canonical Agent Operating Standard (Zero-Clutter & Pure-GS Ratchet)
-1. **Strict Legacy Ratchet (`tools/gs-hygiene/gs_hygiene.gs`)**: Enforced in both `.githooks/pre-commit` and CI (`scripts/gs-test-all.sh`) via `git ls-files | gs_hygiene.elf audit-tree 7 67 9 2 142 427`. Zero new `.py`, `.c`, `.mjs`, `.sh`, `.md`, `.elf` outside `bootstrap/`, `.bak`, or `.mcpbackup`. Budgets only move downward.
+1. **Strict Legacy Ratchet (`tools/gs-canon/gs_canon.gs`)**: Enforced in both `.githooks/pre-commit` and CI (`scripts/gs-test-all.sh`) via `gs_canon.elf` (`--selftest`, `doctor .`, `audit-tree 7 65 9 2 142 415`, `audit-tmp`, `lint`, `exec-det`). Zero new `.py`, `.c`, `.mjs`, `.sh`, `.md`, `.elf` outside `bootstrap/`, `.bak`, or `.mcpbackup`. Budgets only move downward.
 2. **One Pure-GS Dev Loop (4 Tools, 0 Wrappers)**:
    - Format & AST-hash: `tools/gs-fmt/gs_fmt.gs`
    - Deterministic build: `bootstrap/gs-seed.x86_64.elf --det-compile <src.gs> <out.elf> --cli --regions 0 --scalars 0` (`DET=1`, `zero_libc=1`)

@@ -24,11 +24,12 @@ fi
 if [ -x "$ROOT/selfhost-pure-gs/bin/gs_doctor.elf" ]; then
   env -i PATH="" "$ROOT/selfhost-pure-gs/bin/gs_doctor.elf" . >/dev/null
 fi
-# 5. Pure-GS zero-libc canonical hygiene ratchet (elf<=7, eo=0, c<=9, py<=67, mjs<=2, sh<=142, md<=427, junk=0)
-if [ -x "$ROOT/bootstrap/gs-seed.x86_64.elf" ] && [ -f "$ROOT/tools/gs-hygiene/gs_hygiene.gs" ]; then
-  HYG_BIN="/tmp/gs-precommit-hyg-$$.elf"; trap 'rm -f "$HYG_BIN"' EXIT
-  if env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$ROOT/tools/gs-hygiene/gs_hygiene.gs" "$HYG_BIN" --cli --regions 0 --scalars 0 >/dev/null 2>&1; then
-    HYG_OUT=$(git -C "$ROOT" ls-files | env -i PATH="" "$HYG_BIN" audit-tree 7 67 9 2 142 427) || { echo "PRE-COMMIT FAIL (GS_HYGIENE ratchet): $HYG_OUT" >&2; exit 1; }
+# 5. Pure-GS zero-libc unified canonical control plane ratchet (elf<=7, eo=0, c<=9, py<=65, mjs<=2, sh<=142, md<=415, junk=0)
+if [ -x "$ROOT/bootstrap/gs-seed.x86_64.elf" ] && [ -f "$ROOT/tools/gs-canon/gs_canon.gs" ]; then
+  HYG_BIN="/tmp/gs-precommit-canon-$$.elf"; trap 'rm -f "$HYG_BIN"' EXIT
+  if env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$ROOT/tools/gs-canon/gs_canon.gs" "$HYG_BIN" --cli --regions 0 --scalars 0 >/dev/null 2>&1; then
+    env -i PATH="" "$HYG_BIN" doctor "$ROOT" >/dev/null || { echo "PRE-COMMIT FAIL (GS_CANON doctor)" >&2; exit 1; }
+    HYG_OUT=$(git -C "$ROOT" ls-files | env -i PATH="" "$HYG_BIN" audit-tree 7 65 9 2 142 415) || { echo "PRE-COMMIT FAIL (GS_CANON ratchet): $HYG_OUT" >&2; exit 1; }
   fi
 fi
 exit 0
