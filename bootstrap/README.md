@@ -36,3 +36,5 @@ Derived `.elf` artifacts are built on demand into `.gs-cache/cas/<sha256>` and n
 - Verified `sc_verify_runtime_sums()` has no bug: the earlier `runtime_fail=16` in `/tmp` occurred because the test copy omitted `selfhost-pure-gs/src/` (15 `../src/gs_rt_p*_selftest.gs` manifest entries + 1 tampered `build_and_test.sh`).
 - With both `selfhost-pure-gs/runtime/` and `selfhost-pure-gs/src/` present, a 1-file tamper yields exact `rc=1`, `code="RUNTIME_SUMS_FAIL"`, `runtime_ok=38`, `runtime_fail=1`.
 - All 27/27 `--json` control-plane checks (including `--verify-runtime` pos/neg) pass strict JSON validation under `env -i PATH=""`.
+
+- Canonical rebuild path for `gs_launcher_p2.gs`: use Stage-1..5 (`GS_SELFHOST_GEN_DIR=bootstrap/stages sh scripts/gs-selfhost-compile.sh selfhost-pure-gs/runtime/gs_launcher_p2.gs <out.elf> --ordinal -1 --regions 0 --scalars 0`), not `gs-seed --det-compile` (which rejects `fs_ro`/`fs_rw` with `E_S1_PARSE`).
