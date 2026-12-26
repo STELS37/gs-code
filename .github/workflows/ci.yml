@@ -4859,6 +4859,48 @@ jobs:
       - name: Verify xinetd-conf-hdr-pure-gs
         run: |
           h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/xinetd-conf-hdr-pure-gs/xinetd_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "538de306b7d346aa713cb9622f9f7edb00fe9f9a1d5890789a2dbd044595f6b0" || { echo "FAIL: xinetd-conf-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify ambassador-yaml-cfg-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/ambassador-yaml-cfg-hdr-pure-gs/ambassador_yaml_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "628a7cd55cfd43a81eb5736bdb4e9cc59721ef79d0bcd99463c886e63614dbe7" || { echo "FAIL: ambassador-yaml-cfg-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify consul-acl-hcl-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/consul-acl-hcl-hdr-pure-gs/consul_acl_hcl_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "4e423846456edb7a2bebb9282172fcf3d9ebc285e592fa165f83c3df69478100" || { echo "FAIL: consul-acl-hcl-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify controld-toml-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/controld-toml-hdr-pure-gs/controld_toml_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "0fccb5c1ada7d725f80266089c37d56071db13278639dda38075191a54385295" || { echo "FAIL: controld-toml-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify default-keyboard-etc-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/default-keyboard-etc-hdr-pure-gs/default_keyboard_etc_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "d5b9f41e796ae9f4e4a2a918fe2ebedb39ab1f9c72a541ef2ccdd366446efa98" || { echo "FAIL: default-keyboard-etc-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify default-locale-etc-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/default-locale-etc-hdr-pure-gs/default_locale_etc_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "90e2f47f47466d9d3558084b04b1c2056ffe86d5d483435b640925cedd3c7f0a" || { echo "FAIL: default-locale-etc-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify dovecot-exporter-yaml-cfg-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\004\000\000\000\000\000\000'; dd if=/dev/zero bs=4096 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/dovecot-exporter-yaml-cfg-hdr-pure-gs/dovecot_exporter_yaml_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "c8638c59c12a968d0e63d8e8bd2fdaae6e59a41093f6f0be678a6959a455e7f9" || { echo "FAIL: dovecot-exporter-yaml-cfg-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify feathers-json-cfg-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/feathers-json-cfg-hdr-pure-gs/feathers_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "2bb710e93c8b0be5ea2d550440d8e6fa24f1ef0119df5947b8637d409c8713cb" || { echo "FAIL: feathers-json-cfg-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify jsonschema-cfg-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/jsonschema-cfg-hdr-pure-gs/jsonschema_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "29fc498dad9b1f3b4273f8203db42f5c552aa397ca8321fc162936c809dedf9e" || { echo "FAIL: jsonschema-cfg-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify loopback-json-cfg-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/loopback-json-cfg-hdr-pure-gs/loopback_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "a3fa8de56ae869e98d3b73f652f1423519a5a3597881cfd5896b052d65cda3b9" || { echo "FAIL: loopback-json-cfg-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify osquerybeat-yaml-cfg-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/osquerybeat-yaml-cfg-hdr-pure-gs/osquerybeat_yaml_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "b39767fe7d0013e72a6942af85abef4f5f71a95a817b83af195c588e98186841" || { echo "FAIL: osquerybeat-yaml-cfg-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify postfix-exporter-yaml-cfg-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\004\000\000\000\000\000\000'; dd if=/dev/zero bs=4096 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/postfix-exporter-yaml-cfg-hdr-pure-gs/_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "cd2dd7a61d163fa31875e742bfbe07269b657003af899918d0fe773faa96dd0c" || { echo "FAIL: postfix-exporter-yaml-cfg-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify systemd-networkd-codel-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-codel-hdr-pure-gs/systemd_networkd_codel_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "bcab01e96ee391dca45c496a6b63f6ba8cb391e29e8a16d8e5671867a7cb5f6f" || { echo "FAIL: systemd-networkd-codel-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify systemd-networkd-sfb-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-sfb-hdr-pure-gs/systemd_networkd_sfb_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "07580103aa8090adcc38bf51014ff9399801f4a1c6d5d87c9db9e0c1bcef4d03" || { echo "FAIL: systemd-networkd-sfb-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify xenon-toml-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/xenon-toml-hdr-pure-gs/xenon_toml_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "039d618e545f3534ddaf34e3bc0824e68202005e2dafb72e1659704965909d6d" || { echo "FAIL: xenon-toml-hdr-pure-gs" >&2; exit 1; }
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
