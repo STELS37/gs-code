@@ -176,7 +176,8 @@ fn w22_gs_o32_backend_3631be_is_ident_start(c:int) -> int =
   ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || c == 95) ? 1 : 0;
 effect(mmap)
 fn is_ident_cont(c:int) -> int =
-  (w22_gs_o32_backend_3631be_is_ident_start(c) == 1 || w30_o32_backen_12_is_digit(c) == 1) ? 1 : 0;
+  (c < 48 || c > 122) ? 0 :
+  ((c >= 97 || c == 95 || (c >= 65 && c <= 90) || c <= 57) ? 1 : 0);
 
 effect(mmap)
 fn w22_gs_o32_backend_3631be_skip_ws_step(b:int, i:int) -> int =
@@ -286,11 +287,35 @@ fn scan_ident_end(b:int, pos:int, lim:int) -> int =
                 (p7 >= lim || is_ident_cont(gb(b, 2621440 + p7)) == 0) ? p7 : (
                   let p8 = pos + 8 in
                   (p8 >= lim || is_ident_cont(gb(b, 2621440 + p8)) == 0) ? p8 : (
-                    let b0 = sq(b, bslice_put_u64_le(b, 64, p8) + bslice_put_u64_le(b, 56, lim)) in
-                    let b1 = iterate(w22_gs_o32_backend_3631be_scan_ident_step, 16, b0) in
-                    let q1 = bslice_get_u64_le(b1, 64) in
-                    (q1 >= lim || is_ident_cont(gb(b1, 2621440 + q1)) == 0) ? q1 :
-                      bslice_get_u64_le(iterate(w22_gs_o32_backend_3631be_scan_ident_step, 40, b1), 64)
+                    let p9 = pos + 9 in
+                    (p9 >= lim || is_ident_cont(gb(b, 2621440 + p9)) == 0) ? p9 : (
+                      let p10 = pos + 10 in
+                      (p10 >= lim || is_ident_cont(gb(b, 2621440 + p10)) == 0) ? p10 : (
+                        let p11 = pos + 11 in
+                        (p11 >= lim || is_ident_cont(gb(b, 2621440 + p11)) == 0) ? p11 : (
+                          let p12 = pos + 12 in
+                          (p12 >= lim || is_ident_cont(gb(b, 2621440 + p12)) == 0) ? p12 : (
+                            let p13 = pos + 13 in
+                            (p13 >= lim || is_ident_cont(gb(b, 2621440 + p13)) == 0) ? p13 : (
+                              let p14 = pos + 14 in
+                              (p14 >= lim || is_ident_cont(gb(b, 2621440 + p14)) == 0) ? p14 : (
+                                let p15 = pos + 15 in
+                                (p15 >= lim || is_ident_cont(gb(b, 2621440 + p15)) == 0) ? p15 : (
+                                  let p16 = pos + 16 in
+                                  (p16 >= lim || is_ident_cont(gb(b, 2621440 + p16)) == 0) ? p16 : (
+                                    let b0 = sq(b, bslice_put_u64_le(b, 64, p16) + bslice_put_u64_le(b, 56, lim)) in
+                                    let b1 = iterate(w22_gs_o32_backend_3631be_scan_ident_step, 16, b0) in
+                                    let q1 = bslice_get_u64_le(b1, 64) in
+                                    (q1 >= lim || is_ident_cont(gb(b1, 2621440 + q1)) == 0) ? q1 :
+                                      bslice_get_u64_le(iterate(w22_gs_o32_backend_3631be_scan_ident_step, 32, b1), 64)
+                                  )
+                                )
+                              )
+                            )
+                          )
+                        )
+                      )
+                    )
                   )
                 )
               )
@@ -540,10 +565,22 @@ fn name_eq(b:int, off1:int, len1:int, off2:int, len2:int) -> int =
       bslice_get_u64_le(b, a) != bslice_get_u64_le(b, c) ? 0 : (
         len1 == 8 ? 1 : (
         len1 <= 16 ? (bslice_get_u64_le(b, a + len1 - 8) == bslice_get_u64_le(b, c + len1 - 8) ? 1 : 0) : (
-        let _s = bslice_put_u64_le(b, 0, a + 8) + bslice_put_u64_le(b, 8, c + 8) in
-        let diff = _s != 999999999 ? iterate(w22_gs_o32_backend_3631be_eq_bytes_step, len1 - 8, 0, b) : 1 in
-        diff == 0 ? 1 : 0
-      )))
+        len1 <= 24 ? (
+          (bslice_get_u64_le(b, a + 8) == bslice_get_u64_le(b, c + 8) &&
+           bslice_get_u64_le(b, a + len1 - 8) == bslice_get_u64_le(b, c + len1 - 8)) ? 1 : 0
+        ) : (
+        len1 <= 32 ? (
+          (bslice_get_u64_le(b, a + 8) == bslice_get_u64_le(b, c + 8) &&
+           bslice_get_u64_le(b, a + 16) == bslice_get_u64_le(b, c + 16) &&
+           bslice_get_u64_le(b, a + len1 - 8) == bslice_get_u64_le(b, c + len1 - 8)) ? 1 : 0
+        ) : (
+        (bslice_get_u64_le(b, a + 8) != bslice_get_u64_le(b, c + 8) ||
+         bslice_get_u64_le(b, a + 16) != bslice_get_u64_le(b, c + 16)) ? 0 : (
+          let _s = bslice_put_u64_le(b, 0, a + 24) + bslice_put_u64_le(b, 8, c + 24) in
+          let diff = _s != 999999999 ? iterate(w22_gs_o32_backend_3631be_eq_bytes_step, len1 - 24, 0, b) : 1 in
+          diff == 0 ? 1 : 0
+        )
+      )))))
     ) : (
     len1 >= 4 ? (
       (bslice_get_u32_le(b, a) == bslice_get_u32_le(b, c) && bslice_get_u32_le(b, a + len1 - 4) == bslice_get_u32_le(b, c + len1 - 4)) ? 1 : 0
@@ -604,7 +641,7 @@ fn parse_params_step(b:int, i:int) -> int =
         sq(b, bslice_put_u64_le(b, 64, p1 + 1) + bslice_put_u64_le(b, 224, 1))
       ) : (
         c == 44 ? (b_wr64(b, 64, p1 + 1)) : (
-          w22_gs_o32_backend_3631be_is_ident_start(c) == 1 ? (
+          ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || c == 95) ? (
             let e_id = scan_ident_end(b, p1, lim) in
             let plen = e_id - p1 in
             let fn_idx = bslice_get_u64_le(b, 120) in
@@ -889,7 +926,9 @@ effect(mmap)
 fn lookup_var_step(acc:int, i:int, b:int) -> int =
   acc >= 0 ? acc : (
     let vo = 3809280 + i * 16 in
-    (bslice_get_u32_le(b, vo + 4) == bslice_get_u64_le(b, 192) && name_eq(b, bslice_get_u64_le(b, 200), bslice_get_u64_le(b, 192), bslice_get_u32_le(b, vo), bslice_get_u32_le(b, vo + 4)) == 1) ? i : -1
+    let qlen = bslice_get_u64_le(b, 192) in
+    let vlen = bslice_get_u32_le(b, vo + 4) in
+    (vlen == qlen && name_eq(b, bslice_get_u64_le(b, 200), qlen, bslice_get_u32_le(b, vo), vlen) == 1) ? i : -1
   );
 
 effect(mmap)
@@ -1632,9 +1671,9 @@ fn compile_expr_step(b:int, i:int) -> int =
     p1 >= lim ? (b_wr64(b, 176, lim)) : (
       let c = gb(b, 2621440 + p1) in
       let c1 = (p1 + 1 < lim) ? gb(b, 2621440 + p1 + 1) : 0 in
-      w30_o32_backen_12_is_digit(c) == 1 ? (
+      (c >= 48 && c <= 57) ? (
         let is_hex = (c == 48 && (c1 == 120 || c1 == 88)) ? 1 : 0 in
-        let is_1dig = (is_hex == 0 && (p1 + 1 >= lim || w30_o32_backen_12_is_digit(c1) == 0)) ? 1 : 0 in
+        let is_1dig = (is_hex == 0 && (p1 + 1 >= lim || c1 < 48 || c1 > 57)) ? 1 : 0 in
         let b1 = is_1dig == 1 ? sq(b, bslice_put_u64_le(b, 64, p1 + 1) + bslice_put_u64_le(b, 224, c - 48)) : (
           is_hex == 1 ? (
             let _h0 = iterate(scan_hex_step, 8, sq(b, bslice_put_u64_le(b, 64, p1 + 2) + bslice_put_u64_le(b, 56, lim) + bslice_put_u64_le(b, 224, 0))) in
@@ -1666,7 +1705,7 @@ fn compile_expr_step(b:int, i:int) -> int =
         let b2 = (val >= 0 && val <= 4294967295) ? emit_u8(emit_u32(emit_u8(b1, 184), val), 80) : emit_u8(emit_u32(emit_u32(emit_b2(b1, 72, 184), val & 4294967295), (val >> 32) & 4294967295), 80) in
         set_st(b2, pe, 0)
       ) : (
-        w22_gs_o32_backend_3631be_is_ident_start(c) == 1 ? (
+        ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || c == 95) ? (
           let e_id = scan_ident_end(b, p1, lim) in
           let idlen = e_id - p1 in
           let p2 = w22_gs_o32_backend_3631be_skip_ws(b, e_id, lim) in
@@ -1934,7 +1973,7 @@ fn compile_stmt_step(b:int, i:int) -> int =
           )))
         )
       ) : (
-        w22_gs_o32_backend_3631be_is_ident_start(c) == 1 ? (
+        ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || c == 95) ? (
           let e_id = scan_ident_end(b, p1, blim) in
           let idlen = e_id - p1 in
           // `let <var> = <expr>;`
