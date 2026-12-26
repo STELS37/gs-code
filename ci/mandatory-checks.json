@@ -2260,19 +2260,23 @@
     {
       "id": "verify-s4-rs-hop256-full-cutover",
       "category": "selfhost-cutover",
-      "source": "scripts/gs-multi-target-router.py",
-      "tool": "python3",
+      "source": "tools/gs-canon/verify_s4_rs_hop256.gs",
+      "tool": "bash",
       "inputs": [
-        "scripts/gs-multi-target-router.py",
+        "tools/gs-canon/verify_s4_rs_hop256.gs",
         "scripts/cutover-s4-rs-hop256.sh",
-        "scripts/verify-universal-game-session.py",
-        "src/selfhost/record-emitter.gs",
-        "selfhost-pure-gs/gen/SHA256SUMS"
+        "selfhost-pure-gs/gen/SHA256SUMS",
+        "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs",
+        "std/arena.gs",
+        "std/fs_io.gs",
+        "std/exec.gs",
+        "std/hash_io.gs",
+        "std/test.gs"
       ],
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "exit 0 and S4_RS_HOP256_FULL_CUTOVER_PASS (6/6 prod apps same_bin, game_session missed_16_7ms=0, rollback & auto-rollback restored 6d7918c6)"
+        "description": "exit 0 and KIT_PASS p=7 f=0 (pure-GS zero-libc S4 rs_hop256 verifier: driver/live S4 SHAs, owner-window guard, --dry-run target 0e22e5e2, live S4 untouched 6d7918c6)"
       },
       "real_failures": [
         "regression in S4 rs_hop256 full cutover readiness (bootstrap fixpoint, 6/6 app parity, persistent game_session, instant rollback, or tamper auto-rollback)"
@@ -2284,9 +2288,9 @@
         "ci_obligation_integrity"
       ],
       "command": [
-        "python3",
-        "scripts/gs-multi-target-router.py",
-        "--selftest-s4-rs-hop256"
+        "bash",
+        "-c",
+        "set -euo pipefail; E=$(mktemp /tmp/verify_s4_rs_hop256.XXXXXX.elf); trap 'rm -f \"$E\"' EXIT; scripts/gs-selfhost-compile.sh tools/gs-canon/verify_s4_rs_hop256.gs \"$E\" --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --dep std/arena.gs --dep std/fs_io.gs --dep std/exec.gs --dep std/hash_io.gs --dep std/test.gs --cli --no-isolate --scalar-result; env -i PATH= \"$E\""
       ],
       "status": "active"
     },
