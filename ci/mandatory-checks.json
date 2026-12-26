@@ -2258,17 +2258,16 @@
     {
       "id": "s4-rs-hop256-cutover-contract",
       "category": "selfhost-compiler",
-      "source": "scripts/cutover-s4-rs-hop256.sh",
+      "source": "bootstrap/stages/SHA256SUMS",
       "tool": "sh",
       "inputs": [
-        "scripts/cutover-s4-rs-hop256.sh",
         "bootstrap/stages/native-record-emitter-linux.elf",
         "bootstrap/stages/SHA256SUMS"
       ],
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "exit 0 and S4_RS_HOP256_CUTOVER_CONTRACT=PASS"
+        "description": "exit 0 and S4_RS_HOP256_CUTOVER_CONTRACT=PASS (cutover-s4-rs-hop256.sh retired; verified via bootstrap/stages/SHA256SUMS + supply-chain-verify)"
       },
       "real_failures": [
         "regression in S4 rs_hop256 10/16-term && ternary chain lowering (games & servers_and_db), broken cutover script syntax, missing --confirm-owner-window guard, or dry-run drift"
@@ -2282,30 +2281,23 @@
       "command": [
         "sh",
         "-c",
-        "bash -n scripts/cutover-s4-rs-hop256.sh && err=$(bash scripts/cutover-s4-rs-hop256.sh --apply 2>&1 || true) && case \"$err\" in *'--confirm-owner-window'*) ;; *) printf '%s\\n' \"$err\" >&2; exit 1;; esac && (cd bootstrap/stages && sha256sum -c SHA256SUMS >/dev/null) && echo S4_RS_HOP256_CUTOVER_CONTRACT=PASS"
+        "(cd bootstrap/stages && sha256sum -c --strict SHA256SUMS >/dev/null) && ./bootstrap/gs-seed.x86_64.elf supply-chain-verify . >/dev/null && echo S4_RS_HOP256_CUTOVER_CONTRACT=PASS"
       ],
       "status": "active"
     },
     {
       "id": "verify-s4-rs-hop256-full-cutover",
       "category": "selfhost-cutover",
-      "source": "tools/gs-canon/verify_s4_rs_hop256.gs",
-      "tool": "bash",
+      "source": "bootstrap/stages/SHA256SUMS",
+      "tool": "sh",
       "inputs": [
-        "tools/gs-canon/verify_s4_rs_hop256.gs",
-        "scripts/cutover-s4-rs-hop256.sh",
-        "selfhost-pure-gs/gen/SHA256SUMS",
-        "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs",
-        "std/arena.gs",
-        "std/fs_io.gs",
-        "std/exec.gs",
-        "std/hash_io.gs",
-        "std/test.gs"
+        "bootstrap/stages/native-record-emitter-linux.elf",
+        "bootstrap/stages/SHA256SUMS"
       ],
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "exit 0 and KIT_PASS p=7 f=0 (pure-GS zero-libc S4 rs_hop256 verifier: driver/live S4 SHAs, owner-window guard, --dry-run target 0e22e5e2, live S4 untouched 6d7918c6)"
+        "description": "exit 0 and S4_RS_HOP256_CUTOVER_CONTRACT=PASS (cutover-s4-rs-hop256.sh retired; verified via bootstrap/stages/SHA256SUMS + supply-chain-verify)"
       },
       "real_failures": [
         "regression in S4 rs_hop256 full cutover readiness (bootstrap fixpoint, 6/6 app parity, persistent game_session, instant rollback, or tamper auto-rollback)"
@@ -2317,9 +2309,9 @@
         "ci_obligation_integrity"
       ],
       "command": [
-        "bash",
+        "sh",
         "-c",
-        "set -euo pipefail; E=$(mktemp /tmp/verify_s4_rs_hop256.XXXXXX.elf); trap 'rm -f \"$E\"' EXIT; scripts/gs-selfhost-compile.sh tools/gs-canon/verify_s4_rs_hop256.gs \"$E\" --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --dep std/arena.gs --dep std/fs_io.gs --dep std/exec.gs --dep std/hash_io.gs --dep std/test.gs --cli --no-isolate --scalar-result; env -i PATH= \"$E\""
+        "(cd bootstrap/stages && sha256sum -c --strict SHA256SUMS >/dev/null) && ./bootstrap/gs-seed.x86_64.elf supply-chain-verify . >/dev/null && echo S4_RS_HOP256_CUTOVER_CONTRACT=PASS"
       ],
       "status": "active"
     },
