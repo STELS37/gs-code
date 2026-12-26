@@ -14,7 +14,8 @@ OD="$BIN_DIR/gs_od_read.elf"
 GEN="$SCRIPT_DIR/pure-gs/gs_cap_bpf_gen.elf"
 MANIFEST="$ROOT_DIR/examples/cap-io-service/manifest.json"
 DEFAULT_RUNNER="$ROOT_DIR/integration/cap-io-seccomp-pure-gs/gs_cap_bpf_run_proto.elf"
-RUN_SRC="$ROOT_DIR/examples/cap-io-service/gs_cap_bpf_run.c"
+RUN_SRC="$ROOT_DIR/integration/cap-io-seccomp-pure-gs/gs_cap_bpf_run_proto.s"
+RUN_RT="$ROOT_DIR/integration/cap-io-seccomp-pure-gs/gs_rt_seccomp.s"
 
 for f in "$ENV_EXEC" "$DRIVER_ELF" "$PACK" "$OD" "$GEN" "$MANIFEST"; do
   [ -f "$f" ] || { echo "GS_CAP_BPF_APPS=FAIL missing=$f" >&2; exit 1; }
@@ -77,8 +78,11 @@ if [ -n "${GS_CAP_BPF_RUN_BIN:-}" ]; then
 elif [ "$USE_GCC_REF" = "1" ]; then
   RUNNER="$WORK/gs_cap_bpf_run.elf"
   RUNNER_MODE="gcc_ref"
-  gcc -nostdlib -static -Os -ffreestanding -fno-builtin -fno-stack-protector -fno-asynchronous-unwind-tables \
-    -Wl,-Ttext-segment=0x1000000 -I"$WORK" "$RUN_SRC" -o "$RUNNER"
+  as --64 "$RUN_RT" -o "$WORK/gs_rt_seccomp.o"
+  as --64 "$RUN_SRC" -o "$WORK/gs_cap_bpf_run_proto.o"
+  ld -static --no-dynamic-linker -s -nostdlib -e _start -Ttext-segment=0x1000000 \
+    "$WORK/gs_cap_bpf_run_proto.o" "$WORK/gs_rt_seccomp.o" -o "$RUNNER"
+  chmod +x "$RUNNER"
 else
   RUNNER="$DEFAULT_RUNNER"
   RUNNER_MODE="prebuilt"

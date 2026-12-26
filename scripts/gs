@@ -1384,15 +1384,16 @@ case "$CMD" in
     fi
     _sb_dir="$ROOT/.gs-cache"
     _sb_runner="$_sb_dir/gs_cap_bpf_run.elf"
-    _sb_gen="$SCRIPTS_DIR/pure-gs/gs_cap_bpf_gen.elf"
-    _sb_man="$ROOT/examples/cap-io-service/manifest.json"
-    _sb_src="$ROOT/examples/cap-io-service/gs_cap_bpf_run.c"
-    if [ ! -x "$_sb_runner" ] || [ "$_sb_src" -nt "$_sb_runner" ] || [ "$_sb_man" -nt "$_sb_runner" ] || [ "$_sb_gen" -nt "$_sb_runner" ]; then
+    _sb_src="$ROOT/integration/cap-io-seccomp-pure-gs/gs_cap_bpf_run_proto.s"
+    _sb_rt="$ROOT/integration/cap-io-seccomp-pure-gs/gs_rt_seccomp.s"
+    if [ ! -x "$_sb_runner" ] || [ "$_sb_src" -nt "$_sb_runner" ] || [ "$_sb_rt" -nt "$_sb_runner" ]; then
       mkdir -p "$_sb_dir"
-      _sb_hdr="$_sb_dir/gs_cap_bpf_gen.h"
-      sh "$_sb_gen" "$_sb_man" "$_sb_hdr" --profile pure-kv --allow-stack-seccomp
-      gcc -nostdlib -static -Os -ffreestanding -fno-builtin -fno-stack-protector -fno-asynchronous-unwind-tables \
-        -Wl,-Ttext-segment=0x1000000 -I"$_sb_dir" "$_sb_src" -o "$_sb_runner"
+      as --64 "$_sb_rt" -o "$_sb_dir/gs_rt_seccomp.o"
+      as --64 "$_sb_src" -o "$_sb_dir/gs_cap_bpf_run_proto.o"
+      ld -static --no-dynamic-linker -s -nostdlib -e _start -Ttext-segment=0x1000000 \
+        "$_sb_dir/gs_cap_bpf_run_proto.o" "$_sb_dir/gs_rt_seccomp.o" -o "$_sb_runner"
+      rm -f "$_sb_dir/gs_rt_seccomp.o" "$_sb_dir/gs_cap_bpf_run_proto.o"
+      chmod +x "$_sb_runner"
     fi
     for _sb_env in "$ROOT/.gs-cache/cas/gs_env_exec.elf" "$ROOT/.gs-cache/gs_env_exec.elf"; do
       if [ -x "$_sb_env" ]; then
