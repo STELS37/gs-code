@@ -92,8 +92,8 @@ def verify_std_sha256sums(std_dir: Path | None = None) -> int:
         digest, name = parts
         assert name not in entries, f"duplicate std/SHA256SUMS entry: {name}"
         entries[name] = digest.lower()
-    assert len(entries) >= 265, (
-        f"std/SHA256SUMS truncated: {len(entries)} entries (< 265)"
+    assert len(entries) >= 271, (
+        f"std/SHA256SUMS truncated: {len(entries)} entries (< 271)"
     )
     on_disk = sorted(p.name for p in target_std.glob("*.gs"))
     missing = [name for name in on_disk if name not in entries]
@@ -131,8 +131,8 @@ def verify_std_manifest_tsv(
         )
         assert module_id not in rows, f"duplicate std/manifest.tsv module_id: {module_id}"
         rows[module_id] = source_path
-    assert len(rows) >= 260, (
-        f"std/manifest.tsv truncated: {len(rows)} entries (< 260)"
+    assert len(rows) >= 264, (
+        f"std/manifest.tsv truncated: {len(rows)} entries (< 264)"
     )
     req = required_imports if required_imports is not None else collect_required_std_imports(repo_root)
     missing_imports = [mod for mod in req if mod not in rows]
@@ -160,6 +160,7 @@ def run_guard_negative_selftest() -> int:
         for label, body in [
             ("sums-0", ""),
             ("sums-1", f"{fake_digest}  math.gs\n"),
+            ("sums-270", "".join(f"{fake_digest}  math.gs\n" if i == 0 else f"{fake_digest}  m{i}.gs\n" for i in range(270))),
         ]:
             (fake_std / "SHA256SUMS").write_text(body)
             try:
@@ -172,6 +173,7 @@ def run_guard_negative_selftest() -> int:
         for label, body in [
             ("manifest-0", ""),
             ("manifest-1", "std/math\tstd/math.gs\tcore\t1\t-\tstub\ttier0\n"),
+            ("manifest-263", "std/math\tstd/math.gs\tcore\t1\t-\tstub\ttier0\n" + "".join(f"std/m{i}\tstd/math.gs\tcore\t1\t-\tstub\ttier0\n" for i in range(262))),
         ]:
             (fake_std / "manifest.tsv").write_text(body)
             try:
@@ -180,7 +182,7 @@ def run_guard_negative_selftest() -> int:
                 checks += 1
             else:
                 raise AssertionError(f"negative selftest {label} unexpectedly passed")
-    assert checks == 4, f"expected 4 negative guard checks, got {checks}"
+    assert checks == 6, f"expected 6 negative guard checks, got {checks}"
     return checks
 
 
