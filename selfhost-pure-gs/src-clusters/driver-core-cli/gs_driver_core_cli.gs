@@ -6,120 +6,181 @@ import "../shared_sha256_pure.gs";
 
 
 // ---- string literals ----
+/// Writes literal "--verify-stack" (15 bytes) into buffer b.
 effect(mmap) fn lit_cmd_verify_stack(b:int) -> int = 15 + ((wr_u64_le(b, 0, 8747795266263199021) + wr_u64_le(b, 8, 118074580955949)) & 0);
 
+/// Writes literal "--doctor" (9 bytes) into buffer b.
 effect(mmap) fn lit_cmd_doctor(b:int) -> int = 9 + ((wr_u64_le(b, 0, 8245937413158087981) + wr_u64_le(b, 8, 0)) & 0);
 
+/// Writes literal "--json" (7 bytes) into buffer b.
 effect(mmap) fn lit_cmd_json(b:int) -> int = 7 + ((wr_u64_le(b, 0, 121424956763437)) & 0);
 
+/// Writes literal "--sha256" (9 bytes) into buffer b.
 effect(mmap) fn lit_cmd_sha256(b:int) -> int = 9 + ((wr_u64_le(b, 0, 3906083645759368493) + wr_u64_le(b, 8, 0)) & 0);
 
+/// Writes literal "--check-elf64" (14 bytes) into buffer b.
 effect(mmap) fn lit_cmd_check_elf64(b:int) -> int = 14 + ((wr_u64_le(b, 0, 3272818841408974125) + wr_u64_le(b, 8, 224250981477)) & 0);
 
+/// Writes literal "bootstrap/stages/gs_launcher_p2.elf" (36 bytes) into buffer b.
 effect(mmap) fn lit_launcher(b:int) -> int = 36 + ((wr_u64_le(b, 0, 7021802808247545698) + wr_u64_le(b, 8, 8315165955272683376) + wr_u64_le(b, 16, 7959375034532980527) + wr_u64_le(b, 24, 3328846629823670371) + wr_u64_le(b, 32, 6712421)) & 0);
 
+/// Writes literal "bootstrap/stages/native-source-inventory-builder-linux.elf" (59 bytes) into buffer b.
 effect(mmap) fn lit_s1(b:int) -> int = 59 + ((wr_u64_le(b, 0, 7021802808247545698) + wr_u64_le(b, 8, 8315165955272683376) + wr_u64_le(b, 16, 3271150899650719279) + wr_u64_le(b, 24, 7578825225730879347) + wr_u64_le(b, 32, 8751179571793327726) + wr_u64_le(b, 40, 8243105109760107053) + wr_u64_le(b, 48, 7290897292518321197) + wr_u64_le(b, 56, 26220)) & 0);
 
+/// Writes literal "bootstrap/stages/native-source-inventory-resolver-linux.elf" (60 bytes) into buffer b.
 effect(mmap) fn lit_s2(b:int) -> int = 60 + ((wr_u64_le(b, 0, 7021802808247545698) + wr_u64_le(b, 8, 8315165955272683376) + wr_u64_le(b, 16, 3271150899650719279) + wr_u64_le(b, 24, 7578825225730879347) + wr_u64_le(b, 32, 8751179571793327726) + wr_u64_le(b, 40, 7311150271015776813) + wr_u64_le(b, 48, 3348555440025513330) + wr_u64_le(b, 56, 6712421)) & 0);
 
+/// Writes literal "bootstrap/stages/native-record-projector-linux.elf" (51 bytes) into buffer b.
 effect(mmap) fn lit_s3(b:int) -> int = 51 + ((wr_u64_le(b, 0, 7021802808247545698) + wr_u64_le(b, 8, 8315165955272683376) + wr_u64_le(b, 16, 3271150899650719279) + wr_u64_le(b, 24, 8083227348857742706) + wr_u64_le(b, 32, 8245937412990726002) + wr_u64_le(b, 40, 7290897292518321197) + wr_u64_le(b, 48, 26220)) & 0);
 
+/// Writes literal "bootstrap/stages/native-record-emitter-linux.elf" (49 bytes) into buffer b.
 effect(mmap) fn lit_s4(b:int) -> int = 49 + ((wr_u64_le(b, 0, 7021802808247545698) + wr_u64_le(b, 8, 8315165955272683376) + wr_u64_le(b, 16, 3271150899650719279) + wr_u64_le(b, 24, 7290593814440535410) + wr_u64_le(b, 32, 7795012310119246189) + wr_u64_le(b, 40, 7380385139617263209) + wr_u64_le(b, 48, 0)) & 0);
 
+/// Writes literal "bootstrap/stages/native-record-elf-linker-linux.elf" (52 bytes) into buffer b.
 effect(mmap) fn lit_s5(b:int) -> int = 52 + ((wr_u64_le(b, 0, 7021802808247545698) + wr_u64_le(b, 8, 8315165955272683376) + wr_u64_le(b, 16, 3271150899650719279) + wr_u64_le(b, 24, 7290593814440535410) + wr_u64_le(b, 32, 7308056219404297836) + wr_u64_le(b, 40, 3348555440025513330) + wr_u64_le(b, 48, 6712421)) & 0);
 
+/// Writes literal "Usage: gs_driver_p3.elf --sha256 <file>\n" (40 bytes) into buffer b.
 effect(mmap) fn lit_usage_sha(b:int) -> int = 40 + ((wr_u64_le(b, 0, 7431003592361866069) + wr_u64_le(b, 8, 8243124888234385267) + wr_u64_le(b, 16, 2334672638660800607) + wr_u64_le(b, 24, 3906083645759368493) + wr_u64_le(b, 32, 738138905234521120)) & 0);
 
+/// Writes literal "Usage: gs_driver_p3.elf --check-elf64 <file>\n" (45 bytes) into buffer b.
 effect(mmap) fn lit_usage_elf(b:int) -> int = 45 + ((wr_u64_le(b, 0, 7431003592361866069) + wr_u64_le(b, 8, 8243124888234385267) + wr_u64_le(b, 16, 2334672638660800607) + wr_u64_le(b, 24, 3272818841408974125) + wr_u64_le(b, 32, 7366798499094359141) + wr_u64_le(b, 40, 43996507241)) & 0);
 
+/// Writes literal "Usage: gs_driver_core_cli [--verify-stack|--doctor|--fixed-point] [--..." (330 bytes) into buffer b.
 effect(mmap) fn lit_usage_main(b:int) -> int = 330 + ((wr_u64_le(b, 0, 7431003592361866069) + wr_u64_le(b, 8, 8243124888234385267) + wr_u64_le(b, 16, 7810191068106810207) + wr_u64_le(b, 24, 8243124629378113641) + wr_u64_le(b, 32, 7161132920528791145) + wr_u64_le(b, 40, 8386669407139363947) + wr_u64_le(b, 48, 8676578501328663151) + wr_u64_le(b, 56, 8389759083182122085) + wr_u64_le(b, 64, 8030879302798745693) + wr_u64_le(b, 72, 2314885530817027438) + wr_u64_le(b, 80, 7598245882448257056) + wr_u64_le(b, 88, 7310027617769514358) + wr_u64_le(b, 96, 7218475394975687519) + wr_u64_le(b, 104, 7597692896546747493) + wr_u64_le(b, 112, 3342641187694601580) + wr_u64_le(b, 120, 8391735784704471911) + wr_u64_le(b, 128, 7375524267127760174) + wr_u64_le(b, 136, 2314861604952826220) + wr_u64_le(b, 144, 6877954443600470048) + wr_u64_le(b, 152, 7160567712646263396) + wr_u64_le(b, 160, 2335517055826358895) + wr_u64_le(b, 168, 8391178552680262957) + wr_u64_le(b, 176, 7022364554200899954) + wr_u64_le(b, 184, 6733560272691357031) + wr_u64_le(b, 192, 2314885530818453514) + wr_u64_le(b, 200, 7311146985113744231) + wr_u64_le(b, 208, 7160553474711838578) + wr_u64_le(b, 216, 8316297128202758508) + wr_u64_le(b, 224, 4332589768105012596) + wr_u64_le(b, 232, 738154275932435059) + wr_u64_le(b, 240, 7430974707511336992) + wr_u64_le(b, 248, 8243124888234385267) + wr_u64_le(b, 256, 7810191068106810207) + wr_u64_le(b, 264, 3630297618525790313) + wr_u64_le(b, 272, 7308332183131797045) + wr_u64_le(b, 280, 2314885530818447934) + wr_u64_le(b, 288, 8532476744453809952) + wr_u64_le(b, 296, 6874026228985066085) + wr_u64_le(b, 304, 7521905474479418467) + wr_u64_le(b, 312, 3919939707482104677) + wr_u64_le(b, 320, 4496119002941890612) + wr_u64_le(b, 328, 10)) & 0);
 
+/// Writes literal "GS_DRIVER_P3_STACK=PASS launcher=" (33 bytes) into buffer b.
 effect(mmap) fn lit_vs_pass(b:int) -> int = 33 + ((wr_u64_le(b, 0, 4996261454297387847) + wr_u64_le(b, 8, 4707479178856914770) + wr_u64_le(b, 16, 2329296972264852291) + wr_u64_le(b, 24, 8243109469235798380) + wr_u64_le(b, 32, 61)) & 0);
 
+/// Writes literal "GS_DRIVER_P3_STACK=FAIL launcher=" (33 bytes) into buffer b.
 effect(mmap) fn lit_vs_fail(b:int) -> int = 33 + ((wr_u64_le(b, 0, 4996261454297387847) + wr_u64_le(b, 8, 4707479178856914770) + wr_u64_le(b, 16, 2327315652143827779) + wr_u64_le(b, 24, 8243109469235798380) + wr_u64_le(b, 32, 61)) & 0);
 
+/// Writes literal "B s1_s5_total=" (14 bytes) into buffer b.
 effect(mmap) fn lit_vs_mid(b:int) -> int = 14 + ((wr_u64_le(b, 0, 6860516460057534530) + wr_u64_le(b, 8, 67535700782964)) & 0);
 
+/// Writes literal "B tc=" (5 bytes) into buffer b.
 effect(mmap) fn lit_vs_tc(b:int) -> int = 5 + ((wr_u64_le(b, 0, 263661559874)) & 0);
 
+/// Writes literal "{\"mode\":\"verify-stack\",\"status\":\"" (33 bytes) into buffer b.
 effect(mmap) fn lit_vs_j_pre(b:int) -> int = 33 + ((wr_u64_le(b, 0, 4189022085448540795) + wr_u64_le(b, 8, 3276762806965597730) + wr_u64_le(b, 16, 2462380940888994931) + wr_u64_le(b, 24, 4189037551708894323) + wr_u64_le(b, 32, 34)) & 0);
 
+/// Writes literal "PASS" (4 bytes) into buffer b.
 effect(mmap) fn lit_pass(b:int) -> int = 4 + ((wr_u64_le(b, 0, 1397965136)) & 0);
 
+/// Writes literal "FAIL" (4 bytes) into buffer b.
 effect(mmap) fn lit_fail(b:int) -> int = 4 + ((wr_u64_le(b, 0, 1279869254)) & 0);
 
+/// Writes literal "\",\"launcher_bytes\":" (19 bytes) into buffer b.
 effect(mmap) fn lit_vs_j_lb(b:int) -> int = 19 + ((wr_u64_le(b, 0, 7164793118479494178) + wr_u64_le(b, 8, 7310601558544246120) + wr_u64_le(b, 16, 3809907)) & 0);
 
+/// Writes literal ",\"launcher_zero_libc\":" (22 bytes) into buffer b.
 effect(mmap) fn lit_vs_j_lz(b:int) -> int = 22 + ((wr_u64_le(b, 0, 7521977253063565868) + wr_u64_le(b, 8, 6876840936188375653) + wr_u64_le(b, 16, 63919370692972)) & 0);
 
+/// Writes literal ",\"stages_present\":" (18 bytes) into buffer b.
 effect(mmap) fn lit_vs_j_sp(b:int) -> int = 18 + ((wr_u64_le(b, 0, 8315165955272679980) + wr_u64_le(b, 8, 8389754702135455839) + wr_u64_le(b, 16, 14882)) & 0);
 
+/// Writes literal ",\"stages_zero_libc\":" (20 bytes) into buffer b.
 effect(mmap) fn lit_vs_j_sz(b:int) -> int = 20 + ((wr_u64_le(b, 0, 8315165955272679980) + wr_u64_le(b, 8, 7596551603732445791) + wr_u64_le(b, 16, 975332194)) & 0);
 
+/// Writes literal ",\"s1_s5_bytes\":" (15 bytes) into buffer b.
 effect(mmap) fn lit_vs_j_sb(b:int) -> int = 15 + ((wr_u64_le(b, 0, 6860516460057535020) + wr_u64_le(b, 8, 16363427667933538)) & 0);
 
+/// Writes literal ",\"tc_fp\":\"" (10 bytes) into buffer b.
 effect(mmap) fn lit_vs_j_tc(b:int) -> int = 10 + ((wr_u64_le(b, 0, 2481595954557624876) + wr_u64_le(b, 8, 8762)) & 0);
 
+/// Writes literal "ELF64_ZERO_LIBC=PASS bytes=" (27 bytes) into buffer b.
 effect(mmap) fn lit_elf_pass(b:int) -> int = 27 + ((wr_u64_le(b, 0, 4997411414374501445) + wr_u64_le(b, 8, 4414444942334578514) + wr_u64_le(b, 16, 8392847271558070608) + wr_u64_le(b, 24, 4027237)) & 0);
 
+/// Writes literal "ELF64_ZERO_LIBC=FAIL bytes=" (27 bytes) into buffer b.
 effect(mmap) fn lit_elf_fail(b:int) -> int = 27 + ((wr_u64_le(b, 0, 4997411414374501445) + wr_u64_le(b, 8, 4414444942334578514) + wr_u64_le(b, 16, 8392847271439974726) + wr_u64_le(b, 24, 4027237)) & 0);
 
+/// Writes literal " sha256=" (8 bytes) into buffer b.
 effect(mmap) fn lit_elf_sha(b:int) -> int = 8 + ((wr_u64_le(b, 0, 4410771375554851616)) & 0);
 
+/// Writes literal "ERR[" (4 bytes) into buffer b.
 effect(mmap) fn lit_err_pre(b:int) -> int = 4 + ((wr_u64_le(b, 0, 1532121669)) & 0);
 
+/// Writes literal "]: " (3 bytes) into buffer b.
 effect(mmap) fn lit_err_mid(b:int) -> int = 3 + ((wr_u64_le(b, 0, 2112093)) & 0);
 
+/// Writes literal ": " (2 bytes) into buffer b.
 effect(mmap) fn lit_err_sep(b:int) -> int = 2 + ((wr_u64_le(b, 0, 8250)) & 0);
 
+/// Writes literal " (code=" (7 bytes) into buffer b.
 effect(mmap) fn lit_err_code(b:int) -> int = 7 + ((wr_u64_le(b, 0, 17281455619254304)) & 0);
 
+/// Writes literal ")\n" (2 bytes) into buffer b.
 effect(mmap) fn lit_err_suf(b:int) -> int = 2 + ((wr_u64_le(b, 0, 2601)) & 0);
 
+/// Writes literal "sha256" (6 bytes) into buffer b.
 effect(mmap) fn lit_op_sha(b:int) -> int = 6 + ((wr_u64_le(b, 0, 59602106411123)) & 0);
 
+/// Writes literal "check-elf64" (11 bytes) into buffer b.
 effect(mmap) fn lit_op_elf(b:int) -> int = 11 + ((wr_u64_le(b, 0, 7810699067996334179) + wr_u64_le(b, 8, 3421798)) & 0);
 
+/// Writes literal "verify-stack" (12 bytes) into buffer b.
 effect(mmap) fn lit_op_vs(b:int) -> int = 12 + ((wr_u64_le(b, 0, 8299423169076422006) + wr_u64_le(b, 8, 1801675124)) & 0);
 
+/// Writes literal "EPERM" (5 bytes) into buffer b.
 effect(mmap) fn lit_e_eperm(b:int) -> int = 5 + ((wr_u64_le(b, 0, 332092756037)) & 0);
 
+/// Writes literal "ENOENT" (6 bytes) into buffer b.
 effect(mmap) fn lit_e_enoent(b:int) -> int = 6 + ((wr_u64_le(b, 0, 92695147007557)) & 0);
 
+/// Writes literal "EIO" (3 bytes) into buffer b.
 effect(mmap) fn lit_e_eio(b:int) -> int = 3 + ((wr_u64_le(b, 0, 5196101)) & 0);
 
+/// Writes literal "EACCES" (6 bytes) into buffer b.
 effect(mmap) fn lit_e_eacces(b:int) -> int = 6 + ((wr_u64_le(b, 0, 91556946329925)) & 0);
 
+/// Writes literal "EEXIST" (6 bytes) into buffer b.
 effect(mmap) fn lit_e_eexist(b:int) -> int = 6 + ((wr_u64_le(b, 0, 92716689540421)) & 0);
 
+/// Writes literal "ENOTDIR" (7 bytes) into buffer b.
 effect(mmap) fn lit_e_enotdir(b:int) -> int = 7 + ((wr_u64_le(b, 0, 23161505911361093)) & 0);
 
+/// Writes literal "EISDIR" (6 bytes) into buffer b.
 effect(mmap) fn lit_e_eisdir(b:int) -> int = 6 + ((wr_u64_le(b, 0, 90474632399173)) & 0);
 
+/// Writes literal "EINVAL" (6 bytes) into buffer b.
 effect(mmap) fn lit_e_einval(b:int) -> int = 6 + ((wr_u64_le(b, 0, 83843504556357)) & 0);
 
+/// Writes literal "EFBIG" (5 bytes) into buffer b.
 effect(mmap) fn lit_e_efbig(b:int) -> int = 5 + ((wr_u64_le(b, 0, 306171758149)) & 0);
 
+/// Writes literal "ELOOP" (5 bytes) into buffer b.
 effect(mmap) fn lit_e_eloop(b:int) -> int = 5 + ((wr_u64_le(b, 0, 344927980613)) & 0);
 
+/// Writes literal "SIZE_LIMIT" (10 bytes) into buffer b.
 effect(mmap) fn lit_e_sz(b:int) -> int = 10 + ((wr_u64_le(b, 0, 5569066386289477971) + wr_u64_le(b, 8, 21577)) & 0);
 
+/// Writes literal "SHORT_READ" (10 bytes) into buffer b.
 effect(mmap) fn lit_e_sr(b:int) -> int = 10 + ((wr_u64_le(b, 0, 4995159752470120531) + wr_u64_le(b, 8, 17473)) & 0);
 
+/// Writes literal "IO_ERROR" (8 bytes) into buffer b.
 effect(mmap) fn lit_e_io(b:int) -> int = 8 + ((wr_u64_le(b, 0, 5931049747574902601)) & 0);
 
 // ---- arena layout (m = 8 MiB) ----
+/// Returns arena offset for o_s256 (m + arena offset).
 effect(mmap) fn o_s256(m:int) -> int = m;
+/// Returns arena offset for temporary scratch buffer.
 effect(mmap) fn gdcc18_o_tmp(m:int) -> int = m + 4096;
+/// Returns arena offset for output path/buffer.
 effect(mmap) fn gdcc18_o_out(m:int) -> int = m + 8192;
+/// Returns arena offset for stat(2) struct buffer.
 effect(mmap) fn gdcc18_o_stat(m:int) -> int = m + 24576;
+/// Returns arena offset for o_tc (m + 25600).
 effect(mmap) fn o_tc(m:int) -> int = m + 25600;
+/// Returns arena offset for o_tc_hex (m + 26624).
 effect(mmap) fn o_tc_hex(m:int) -> int = m + 26624;
+/// Returns arena offset for o_path (m + 27648).
 effect(mmap) fn o_path(m:int) -> int = m + 27648;
+/// Returns arena offset for file I/O buffer.
 effect(mmap) fn gdcc18_o_fbuf(m:int) -> int = m + 65536;
+/// Returns file I/O buffer capacity in bytes (4 MiB).
 fn gdcc18_fbuf_cap() -> int = 4194304;
 
 // ---- basic buffer & cstr helpers ----
+/// Writes a 32-bit little-endian integer into buffer b at byte offset off.
 effect(mmap) fn gdcc18_wr_u32_le(b:int, o:int, v:int) -> int =
   let _0 = buf_set_byte(b, o, v & 255) in
   let _1 = buf_set_byte(b, o + 1, (v >> 8) & 255) in
@@ -127,29 +188,39 @@ effect(mmap) fn gdcc18_wr_u32_le(b:int, o:int, v:int) -> int =
   let _3 = buf_set_byte(b, o + 3, (v >> 24) & 255) in
   (_0 + _1 + _2 + _3) & 0;
 
+/// Iterate step computing NUL-terminated C-string length.
 effect(mmap) fn gdcc18_cstr_len_step(len:int, i:int, p:int) -> int = len < i ? len : (buf_byte(p, i) == 0 ? i : i + 1);
+/// Returns byte length of NUL-terminated C-string at ptr.
 effect(mmap) fn cstr_len(p:int) -> int = iterate(gdcc18_cstr_len_step, 4096, 0, p);
 
+/// Iterate step comparing two NUL-terminated C-strings byte by byte.
 effect(mmap) fn gdcc18_cstr_eq_step(ok:int, i:int, a:int, b:int) -> int =
   ok != 1 ? ok :
   let ca = buf_byte(a, i) in
   let cb = buf_byte(b, i) in
   ca != cb ? 0 : (ca == 0 ? 2 : 1);
+/// Returns 1 if NUL-terminated C-strings at a and b are equal, else 0.
 effect(mmap) fn gdcc18_cstr_eq(a:int, b:int) -> int = iterate(gdcc18_cstr_eq_step, 512, 1, a, b) == 2 ? 1 : 0;
 
+/// Iterate step copying bytes from src to dst.
 effect(mmap) fn gdcc18_mem_copy_step(acc:int, i:int, dst:int, src:int) -> int = acc + (buf_set_byte(dst, i, buf_byte(src, i)) & 0);
+/// Copies n bytes from src into dst and returns n.
 effect(mmap) fn gdcc18_mem_copy(dst:int, src:int, n:int) -> int = n <= 0 ? 0 : iterate(gdcc18_mem_copy_step, n, 0, dst, src);
 
+/// Appends len raw bytes from ptr into buffer b at pos.
 effect(mmap) fn gdcc18_sbuf_raw(b:int, pos:int, src:int, n:int) -> int =
   let _c = gdcc18_mem_copy(b + pos, src, n) in
   pos + n + (_c & 0);
 
+/// Appends NUL-terminated C-string at ptr into buffer b at pos.
 effect(mmap) fn gdcc18_sbuf_cstr(b:int, pos:int, src:int) -> int = gdcc18_sbuf_raw(b, pos, src, cstr_len(src));
 
+/// Appends a single byte v into buffer b at pos.
 effect(mmap) fn gdcc18_sbuf_byte(b:int, pos:int, ch:int) -> int =
   let _w = buf_set_byte(b, pos, ch) in
   pos + 1 + (_w & 0);
 
+/// Iterate step formatting unsigned integer digits in reverse order.
 effect(mmap) fn gdcc18_fmt_u64_rev_step(st:int, _i:int, tmp:int) -> int =
   let n = st & 63 in
   let v = st >> 6 in
@@ -158,28 +229,34 @@ effect(mmap) fn gdcc18_fmt_u64_rev_step(st:int, _i:int, tmp:int) -> int =
   let _w = buf_set_byte(tmp, n, 48 + d) in
   ((v / 10) << 6) | ((n + 1) + (_w & 0));
 
+/// Iterate step reversing formatted decimal digits into destination buffer.
 effect(mmap) fn gdcc18_fmt_u64_copy_step(acc:int, i:int, dst:int, pos:int, tmp:int, n:int) -> int =
   acc + (buf_set_byte(dst, pos + i, buf_byte(tmp, n - 1 - i)) & 0);
 
+/// Formats unsigned integer v as decimal into buffer b at pos.
 effect(mmap) fn gdcc18_sbuf_u64(dst:int, pos:int, v:int, tmp:int) -> int =
   let st = iterate(gdcc18_fmt_u64_rev_step, 24, v << 6, tmp) in
   let n = st & 63 in
   let _c = iterate(gdcc18_fmt_u64_copy_step, n, 0, dst, pos, tmp, n) in
   pos + n + (_c & 0);
 
+/// Formats signed 64-bit integer v as decimal into buffer b at pos.
 effect(mmap) fn sbuf_i64(dst:int, pos:int, v:int, tmp:int) -> int =
   v < 0 ? gdcc18_sbuf_u64(dst, gdcc18_sbuf_byte(dst, pos, 45), 0 - v, tmp) :
   gdcc18_sbuf_u64(dst, pos, v, tmp);
 
+/// Writes len bytes from buf to file descriptor fd.
 effect(write) fn gdcc18_write_all(fd:int, buf:int, n:int) -> int = n <= 0 ? 0 : sys_write(fd, buf, n);
 
 // ---- ELF64 zero-libc verifier ----
+/// Iterate step scanning ELF64 program headers for PT_INTERP/PT_DYNAMIC.
 effect(mmap) fn elf_phdr_step(st:int, i:int, fb:int, phoff:int, phentsz:int) -> int =
   st < 0 ? st :
   let pt = rd_u32_le(fb, phoff + i * phentsz) in
   (pt == 2 || pt == 3) ? -1 :
   pt == 1 ? 1 : st;
 
+/// Verifies ELF64 header and program headers have zero libc/INTERP/DYNAMIC deps.
 effect(mmap) fn verify_elf64_zero_libc(fb:int, sz:int) -> int =
   sz < 64 ? 0 :
   (buf_byte(fb, 0) != 127 || buf_byte(fb, 1) != 69 || buf_byte(fb, 2) != 76 || buf_byte(fb, 3) != 70) ? 0 :
@@ -196,6 +273,7 @@ effect(mmap) fn verify_elf64_zero_libc(fb:int, sz:int) -> int =
   iterate(elf_phdr_step, phnum, 0, fb, phoff, phentsz) == 1 ? 1 : 0;
 
 // ---- I/O & SHA-256 ----
+/// Iterate step reading a file descriptor to EOF and hashing chunks.
 effect(mmap, openat, read, close, fstat) fn gdcc18_read_loop_step(st:int, _i:int, fd:int, buf:int, target:int) -> int =
   st < 0 ? st :
   st >= target ? st :
@@ -204,6 +282,7 @@ effect(mmap, openat, read, close, fstat) fn gdcc18_read_loop_step(st:int, _i:int
   let got = sys_read(fd, buf + st, chunk) in
   got < 0 ? got : (got == 0 ? st : st + got);
 
+/// Reads file at path into arena buffer and computes its SHA-256 hex digest.
 effect(mmap, openat, read, close, fstat) fn read_file_and_hash(m:int, path:int) -> int =
   let fd = sys_openat(-100, path, 131072, 0) in
   fd < 0 ? fd :
@@ -222,6 +301,7 @@ effect(mmap, openat, read, close, fstat) fn read_file_and_hash(m:int, path:int) 
   let _f = s256_final_hex(c) in
   sz + ((_cl + _i + _u + _f) & 0);
 
+/// Appends symbolic errno name for negative syscall return code.
 effect(mmap) fn emit_errno_name(b:int, pos:int, rc:int) -> int =
   rc == -2002 ? (pos + lit_e_sz(b + pos)) :
   rc == -2003 ? (pos + lit_e_sr(b + pos)) :
@@ -237,6 +317,7 @@ effect(mmap) fn emit_errno_name(b:int, pos:int, rc:int) -> int =
   rc == -40 ? (pos + lit_e_eloop(b + pos)) :
   (pos + lit_e_io(b + pos));
 
+/// Emits structured I/O error diagnostic for path and negative errno.
 effect(mmap, write) fn report_io_err(m:int, op_kind:int, path:int, rc:int) -> int =
   let b = gdcc18_o_out(m) in
   let tmp = gdcc18_o_tmp(m) in
@@ -255,6 +336,7 @@ effect(mmap, write) fn report_io_err(m:int, op_kind:int, path:int, rc:int) -> in
   1 + (_w & 0);
 
 // ---- cmd_sha256 ----
+/// CLI subcommand computing and printing SHA-256 hex digest of a file.
 effect(mmap, openat, read, write, close, fstat) fn cmd_sha256(m:int, path:int) -> int =
   let sz = read_file_and_hash(m, path) in
   sz < 0 ? report_io_err(m, 1, path, sz) :
@@ -268,6 +350,7 @@ effect(mmap, openat, read, write, close, fstat) fn cmd_sha256(m:int, path:int) -
   0 + (_w & 0);
 
 // ---- cmd_check_elf64 ----
+/// CLI subcommand verifying zero-libc ELF64 structure for a binary path.
 effect(mmap, openat, read, write, close, fstat) fn cmd_check_elf64(m:int, path:int) -> int =
   let sz = read_file_and_hash(m, path) in
   sz < 0 ? report_io_err(m, 2, path, sz) :
@@ -282,6 +365,7 @@ effect(mmap, openat, read, write, close, fstat) fn cmd_check_elf64(m:int, path:i
   (ok == 1 ? 0 : 1) + (_w & 0);
 
 // ---- cmd_verify_stack ----
+/// Builds full path to bootstrap stage artifact inside stage directory.
 effect(mmap) fn load_stage_path(p:int, idx:int) -> int =
   idx == 0 ? lit_s1(p) :
   idx == 1 ? lit_s2(p) :
@@ -289,6 +373,7 @@ effect(mmap) fn load_stage_path(p:int, idx:int) -> int =
   idx == 3 ? lit_s4(p) :
   lit_s5(p);
 
+/// Iterate step verifying SHA-256 and zero-libc integrity of one bootstrap stage.
 effect(mmap, openat, read, close, fstat) fn vs_stage_step(st:int, idx:int, m:int) -> int =
   // st packs: stages_present (bits 0..7) | stages_zero_libc (bits 8..15) | tc_pos (bits 16..31) | total_bytes (bits 32..63)
   let pbuf = o_path(m) in
@@ -303,6 +388,7 @@ effect(mmap, openat, read, close, fstat) fn vs_stage_step(st:int, idx:int, m:int
   let _cp = gdcc18_mem_copy(o_tc(m) + tcp, o_s256(m) + 240, 64) in
   ((sp + 1) | ((szo + ok) << 8) | ((tcp + 64) << 16) | ((tot + sz) << 32)) + (_cp & 0);
 
+/// CLI subcommand verifying the full S1-S5 bootstrap stage stack.
 effect(mmap, openat, read, write, close, fstat) fn cmd_verify_stack(m:int, json_mode:int) -> int =
   let lpath = o_path(m) in
   let _lp = lit_launcher(lpath) in
@@ -352,116 +438,179 @@ effect(mmap, openat, read, write, close, fstat) fn cmd_verify_stack(m:int, json_
   let _w = gdcc18_write_all(1, b, len + _dep) in
   (ok == 1 ? 0 : 1) + (_w & 0);
 
+/// Writes literal "--det-compile" (14 bytes) into buffer b.
 effect(mmap) fn lit_cmd_det_compile(b:int) -> int = 14 + ((wr_u64_le(b, 0, 8026308938844876077) + wr_u64_le(b, 8, 435610546285)) & 0);
 
+/// Writes literal "--bootstrap" (12 bytes) into buffer b.
 effect(mmap) fn lit_cmd_bootstrap(b:int) -> int = 12 + ((wr_u64_le(b, 0, 8391178552680262957) + wr_u64_le(b, 8, 7364978)) & 0);
 
+/// Writes literal "Usage: gs_driver_core_cli --det-compile <src.gs> <out.elf> [flags]\n" (68 bytes) into buffer b.
 effect(mmap) fn lit_usage_det(b:int) -> int = 68 + ((wr_u64_le(b, 0, 7431003592361866069) + wr_u64_le(b, 8, 8243124888234385267) + wr_u64_le(b, 16, 7810191068106810207) + wr_u64_le(b, 24, 3275354309934260329) + wr_u64_le(b, 32, 2334391181975056227) + wr_u64_le(b, 40, 4500053901607859004) + wr_u64_le(b, 48, 7810700206465301536) + wr_u64_le(b, 56, 7449354445518814822) + wr_u64_le(b, 64, 679283)) & 0);
 
+/// Writes literal "bootstrap/stages" (17 bytes) into buffer b.
 effect(mmap) fn lit_def_stages(b:int) -> int = 17 + ((wr_u64_le(b, 0, 7021802808247545698) + wr_u64_le(b, 8, 8315165955272683376) + wr_u64_le(b, 16, 0)) & 0);
 
+/// Writes literal "GS_SELFHOST_GEN_DIR=" (21 bytes) into buffer b.
 effect(mmap) fn lit_env_pfx(b:int) -> int = 21 + ((wr_u64_le(b, 0, 5207933879735767879) + wr_u64_le(b, 8, 6867502654630941519) + wr_u64_le(b, 16, 1028802884)) & 0);
 
+/// Writes literal ".d1" (4 bytes) into buffer b.
 effect(mmap) fn lit_suf_d1(b:int) -> int = 4 + ((wr_u64_le(b, 0, 3236910)) & 0);
 
+/// Writes literal ".d2" (4 bytes) into buffer b.
 effect(mmap) fn lit_suf_d2(b:int) -> int = 4 + ((wr_u64_le(b, 0, 3302446)) & 0);
 
+/// Writes literal "native-record-instruction-atlas.s32" (36 bytes) into buffer b.
 effect(mmap) fn lit_atlas_name(b:int) -> int = 36 + ((wr_u64_le(b, 0, 8227343653525545326) + wr_u64_le(b, 8, 7955940126166573925) + wr_u64_le(b, 16, 8028075781285639283) + wr_u64_le(b, 24, 3347126066503298414) + wr_u64_le(b, 32, 3289971)) & 0);
 
+/// Writes literal "native-source-inventory-builder-linux.elf" (42 bytes) into buffer b.
 effect(mmap) fn lit_b_s1(b:int) -> int = 42 + ((wr_u64_le(b, 0, 8299401247563473262) + wr_u64_le(b, 8, 7955940130210084207) + wr_u64_le(b, 16, 3276776026909074806) + wr_u64_le(b, 24, 3274791361041757538) + wr_u64_le(b, 32, 7810700223645116780) + wr_u64_le(b, 40, 102)) & 0);
 
+/// Writes literal "native-source-inventory-resolver-linux.elf" (43 bytes) into buffer b.
 effect(mmap) fn lit_b_s2(b:int) -> int = 43 + ((wr_u64_le(b, 0, 8299401247563473262) + wr_u64_le(b, 8, 7955940130210084207) + wr_u64_le(b, 16, 3276776026909074806) + wr_u64_le(b, 24, 8243124901069940082) + wr_u64_le(b, 32, 7290897292518321197) + wr_u64_le(b, 40, 26220)) & 0);
 
+/// Writes literal "native-record-projector-linux.elf" (34 bytes) into buffer b.
 effect(mmap) fn lit_b_s3(b:int) -> int = 34 + ((wr_u64_le(b, 0, 8227343653525545326) + wr_u64_le(b, 8, 8246140827155260261) + wr_u64_le(b, 16, 3274802424726252143) + wr_u64_le(b, 24, 7810700223645116780) + wr_u64_le(b, 32, 102)) & 0);
 
+/// Writes literal "native-record-emitter-linux.elf" (32 bytes) into buffer b.
 effect(mmap) fn lit_b_s4(b:int) -> int = 32 + ((wr_u64_le(b, 0, 8227343653525545326) + wr_u64_le(b, 8, 7882756632221803365) + wr_u64_le(b, 16, 7596496640818836585) + wr_u64_le(b, 24, 28829629451629934)) & 0);
 
+/// Writes literal "native-record-elf-linker-linux.elf" (35 bytes) into buffer b.
 effect(mmap) fn lit_b_s5(b:int) -> int = 35 + ((wr_u64_le(b, 0, 8227343653525545326) + wr_u64_le(b, 8, 7810699038183875429) + wr_u64_le(b, 16, 8243112814930832742) + wr_u64_le(b, 24, 7290897292518321197) + wr_u64_le(b, 32, 26220)) & 0);
 
+/// Writes literal "src/selfhost/source-inventory-builder.gs" (41 bytes) into buffer b.
 effect(mmap) fn lit_src_s1(b:int) -> int = 41 + ((wr_u64_le(b, 0, 7380385434744091251) + wr_u64_le(b, 8, 8462108872506830696) + wr_u64_le(b, 16, 7311152443094819698) + wr_u64_le(b, 24, 8458373049789412462) + wr_u64_le(b, 32, 8315666305825139817) + wr_u64_le(b, 40, 0)) & 0);
 
+/// Writes literal "src/selfhost/source-inventory-resolver.gs" (42 bytes) into buffer b.
 effect(mmap) fn lit_src_s2(b:int) -> int = 42 + ((wr_u64_le(b, 0, 7380385434744091251) + wr_u64_le(b, 8, 8462108872506830696) + wr_u64_le(b, 16, 7311152443094819698) + wr_u64_le(b, 24, 7309955144809935982) + wr_u64_le(b, 32, 7435005814939348851) + wr_u64_le(b, 40, 115)) & 0);
 
+/// Writes literal "src/selfhost/record-projector.gs" (33 bytes) into buffer b.
 effect(mmap) fn lit_src_s3(b:int) -> int = 33 + ((wr_u64_le(b, 0, 7380385434744091251) + wr_u64_le(b, 8, 7162256330545393512) + wr_u64_le(b, 16, 7669474516558705263) + wr_u64_le(b, 24, 8315666305993958245) + wr_u64_le(b, 32, 0)) & 0);
 
+/// Writes literal "src/selfhost/record-emitter.gs" (31 bytes) into buffer b.
 effect(mmap) fn lit_src_s4(b:int) -> int = 31 + ((wr_u64_le(b, 0, 7380385434744091251) + wr_u64_le(b, 8, 7162256330545393512) + wr_u64_le(b, 16, 8388356062274941551) + wr_u64_le(b, 24, 126886998074740)) & 0);
 
+/// Writes literal "src/selfhost/record-elf-linker.gs" (34 bytes) into buffer b.
 effect(mmap) fn lit_src_s5(b:int) -> int = 34 + ((wr_u64_le(b, 0, 7380385434744091251) + wr_u64_le(b, 8, 7162256330545393512) + wr_u64_le(b, 16, 3271421361140298351) + wr_u64_le(b, 24, 7435005814754929004) + wr_u64_le(b, 32, 115)) & 0);
 
+/// Writes literal "--ordinal" (10 bytes) into buffer b.
 effect(mmap) fn lit_opt_ord(b:int) -> int = 10 + ((wr_u64_le(b, 0, 7020664749254716717) + wr_u64_le(b, 8, 108)) & 0);
 
+/// Writes literal "-1" (3 bytes) into buffer b.
 effect(mmap) fn lit_val_m1(b:int) -> int = 3 + ((wr_u64_le(b, 0, 12589)) & 0);
 
+/// Writes literal "--regions" (10 bytes) into buffer b.
 effect(mmap) fn lit_opt_reg(b:int) -> int = 10 + ((wr_u64_le(b, 0, 7957694959391485229) + wr_u64_le(b, 8, 115)) & 0);
 
+/// Writes literal "2" (2 bytes) into buffer b.
 effect(mmap) fn lit_val_2(b:int) -> int = 2 + ((wr_u64_le(b, 0, 50)) & 0);
 
+/// Writes literal "--scalars" (10 bytes) into buffer b.
 effect(mmap) fn lit_opt_sca(b:int) -> int = 10 + ((wr_u64_le(b, 0, 8241987958600838445) + wr_u64_le(b, 8, 115)) & 0);
 
+/// Writes literal "0" (2 bytes) into buffer b.
 effect(mmap) fn lit_val_0(b:int) -> int = 2 + ((wr_u64_le(b, 0, 48)) & 0);
 
+/// Writes literal "8" (2 bytes) into buffer b.
 effect(mmap) fn lit_val_8(b:int) -> int = 2 + ((wr_u64_le(b, 0, 56)) & 0);
 
+/// Writes literal "--geo" (6 bytes) into buffer b.
 effect(mmap) fn lit_opt_geo(b:int) -> int = 6 + ((wr_u64_le(b, 0, 478442630445)) & 0);
 
+/// Writes literal "4194304,1048576,0" (17 bytes) into buffer b.
 effect(mmap) fn lit_geo_12(b:int) -> int = 17 + ((wr_u64_le(b, 0, 3185223832935412020) + wr_u64_le(b, 8, 3185794488126943281) + wr_u64_le(b, 16, 48)) & 0);
 
+/// Writes literal "4194304,3700000,0" (17 bytes) into buffer b.
 effect(mmap) fn lit_geo_3(b:int) -> int = 17 + ((wr_u64_le(b, 0, 3185223832935412020) + wr_u64_le(b, 8, 3184097920075970355) + wr_u64_le(b, 16, 48)) & 0);
 
+/// Writes literal "4194304,1920000,0" (17 bytes) into buffer b.
 effect(mmap) fn lit_geo_4(b:int) -> int = 17 + ((wr_u64_le(b, 0, 3185223832935412020) + wr_u64_le(b, 8, 3184097920076101937) + wr_u64_le(b, 16, 48)) & 0);
 
+/// Writes literal "2097152,1835016,0" (18 bytes) into buffer b.
 effect(mmap) fn lit_geo_5(b:int) -> int = 18 + ((wr_u64_le(b, 0, 3184666372000526386) + wr_u64_le(b, 8, 3185787869531945009) + wr_u64_le(b, 16, 48)) & 0);
 
+/// Writes literal "--region-result" (16 bytes) into buffer b.
 effect(mmap) fn lit_opt_rr(b:int) -> int = 16 + ((wr_u64_le(b, 0, 7957694959391485229) + wr_u64_le(b, 8, 32770349001437741)) & 0);
 
+/// Writes literal "--zero-owned" (13 bytes) into buffer b.
 effect(mmap) fn lit_opt_zo(b:int) -> int = 13 + ((wr_u64_le(b, 0, 8011181849281441069) + wr_u64_le(b, 8, 1684369015)) & 0);
 
+/// Writes literal "{\"mode\":\"det-compile\",\"status\":\"" (33 bytes) into buffer b.
 effect(mmap) fn lit_dc_j_pre(b:int) -> int = 33 + ((wr_u64_le(b, 0, 4189022085448540795) + wr_u64_le(b, 8, 7885630519426507810) + wr_u64_le(b, 16, 8296241989811988848) + wr_u64_le(b, 24, 2466321625225912692) + wr_u64_le(b, 32, 0)) & 0);
 
+/// Writes literal "\",\"bytes\":" (11 bytes) into buffer b.
 effect(mmap) fn lit_dc_j_b(b:int) -> int = 11 + ((wr_u64_le(b, 0, 8315180351695760418) + wr_u64_le(b, 8, 14882)) & 0);
 
+/// Writes literal ",\"det\":" (8 bytes) into buffer b.
 effect(mmap) fn lit_dc_j_d(b:int) -> int = 8 + ((wr_u64_le(b, 0, 16363431961829932)) & 0);
 
+/// Writes literal ",\"zero_libc\":" (14 bytes) into buffer b.
 effect(mmap) fn lit_dc_j_z(b:int) -> int = 14 + ((wr_u64_le(b, 0, 7809082816003187244) + wr_u64_le(b, 8, 249685041769)) & 0);
 
+/// Writes literal ",\"sha256\":\"" (12 bytes) into buffer b.
 effect(mmap) fn lit_dc_j_s(b:int) -> int = 12 + ((wr_u64_le(b, 0, 3906083645759365676) + wr_u64_le(b, 8, 2243106)) & 0);
 
+/// Writes literal "/tmp/gs-pure-boot-" (19 bytes) into buffer b.
 effect(mmap) fn lit_boot_pfx(b:int) -> int = 19 + ((wr_u64_le(b, 0, 3275074807475827759) + wr_u64_le(b, 8, 8029744607739934064) + wr_u64_le(b, 16, 11636)) & 0);
 
+/// Writes literal "gen1" (5 bytes) into buffer b.
 effect(mmap) fn lit_gen1_name(b:int) -> int = 5 + ((wr_u64_le(b, 0, 829318503)) & 0);
 
+/// Writes literal "gen2" (5 bytes) into buffer b.
 effect(mmap) fn lit_gen2_name(b:int) -> int = 5 + ((wr_u64_le(b, 0, 846095719)) & 0);
 
+/// Writes literal "FIXED_POINT_OK " (16 bytes) into buffer b.
 effect(mmap) fn lit_fp_ok(b:int) -> int = 16 + ((wr_u64_le(b, 0, 5715172673958988102) + wr_u64_le(b, 8, 9090003528601161)) & 0);
 
+/// Writes literal "B sha256=" (10 bytes) into buffer b.
 effect(mmap) fn lit_fp_mid(b:int) -> int = 10 + ((wr_u64_le(b, 0, 3906083645759365186) + wr_u64_le(b, 8, 61)) & 0);
 
+/// Writes literal "FIXED-POINT MISMATCH for " (26 bytes) into buffer b.
 effect(mmap) fn lit_fp_mismatch(b:int) -> int = 26 + ((wr_u64_le(b, 0, 5715117698377599302) + wr_u64_le(b, 8, 5571877759591140937) + wr_u64_le(b, 16, 8245921731576026177) + wr_u64_le(b, 24, 32)) & 0);
 
+/// Writes literal "ZERO_DEPENDENCY_SELFHOST_BOOTSTRAP_OK 5/5\n" (43 bytes) into buffer b.
 effect(mmap) fn lit_boot_done(b:int) -> int = 43 + ((wr_u64_le(b, 0, 5784104472570643802) + wr_u64_le(b, 8, 6870596709979016773) + wr_u64_le(b, 16, 6076287494088574291) + wr_u64_le(b, 24, 5932458230726738527) + wr_u64_le(b, 32, 3401660601374560321) + wr_u64_le(b, 40, 2613)) & 0);
 
+/// Writes literal "GS_ERR|E_BOOTSTRAP_FAIL|stage_build_or_atlas|check_stages_dir\n" (63 bytes) into buffer b.
 effect(mmap) fn lit_boot_fail(b:int) -> int = 63 + ((wr_u64_le(b, 0, 5006967399033819975) + wr_u64_le(b, 8, 5932458230726738527) + wr_u64_le(b, 16, 8956614303635427393) + wr_u64_le(b, 24, 8458427939285988467) + wr_u64_le(b, 32, 7016452567133875305) + wr_u64_le(b, 40, 7307199781571488884) + wr_u64_le(b, 48, 7306916073211652963) + wr_u64_le(b, 56, 11486510735219)) & 0);
 
 
 // ---- extended arena layout for --det-compile & --bootstrap ----
+/// Returns arena offset for o_av (m + 6291456).
 fn o_av(m:int) -> int = m + 6291456;
+/// Returns arena offset for o_ep (m + 6292480).
 fn o_ep(m:int) -> int = m + 6292480;
+/// Returns arena offset for o_envstr (m + 6293504).
 fn o_envstr(m:int) -> int = m + 6293504;
+/// Returns arena offset for gdcc18_o_wst (m + 6294528).
 fn gdcc18_o_wst(m:int) -> int = m + 6294528;
+/// Returns arena offset for o_p1 (m + 6295552).
 fn o_p1(m:int) -> int = m + 6295552;
+/// Returns arena offset for o_p2 (m + 6296576).
 fn o_p2(m:int) -> int = m + 6296576;
+/// Returns arena offset for o_h1 (m + 6297600).
 fn o_h1(m:int) -> int = m + 6297600;
+/// Returns arena offset for o_h2 (m + 6297728).
 fn o_h2(m:int) -> int = m + 6297728;
+/// Returns arena offset for o_dir1 (m + 6298624).
 fn o_dir1(m:int) -> int = m + 6298624;
+/// Returns arena offset for o_dir2 (m + 6299648).
 fn o_dir2(m:int) -> int = m + 6299648;
+/// Returns arena offset for o_lbin (m + 6300672).
 fn o_lbin(m:int) -> int = m + 6300672;
+/// Returns arena offset for o_work (m + 6301696).
 fn o_work(m:int) -> int = m + 6301696;
+/// Returns arena offset for o_srcp (m + 6302720).
 fn o_srcp(m:int) -> int = m + 6302720;
+/// Returns arena offset for o_g1p (m + 6303744).
 fn o_g1p(m:int) -> int = m + 6303744;
+/// Returns arena offset for o_g2p (m + 6304768).
 fn o_g2p(m:int) -> int = m + 6304768;
+/// Returns arena offset for o_sdir (m + 6310000).
 fn o_sdir(m:int) -> int = m + 6310000;
+/// Returns arena offset for o_fb (m + 6305792 + slot * 256).
 fn o_fb(m:int, slot:int) -> int = m + 6305792 + slot * 256;
 
+/// Iterate step copying NUL-terminated src bytes into dst starting at offset.
 effect(mmap) fn cstr_copy_at_step(st:int, idx:int, dst:int, src:int) -> int =
   (st & 1) == 1 ? st :
   let pos = st >> 1 in
@@ -469,17 +618,22 @@ effect(mmap) fn cstr_copy_at_step(st:int, idx:int, dst:int, src:int) -> int =
   let _w = buf_set_byte(dst, pos + idx, ch) in
   ch == 0 ? (1 | ((pos + idx) << 1)) + (_w & 0) : st + (_w & 0);
 
+/// Concatenates NUL-terminated string src onto dst buffer.
 effect(mmap) fn cstr_cat_into(dst:int, pos:int, src:int, cap:int) -> int = iterate(cstr_copy_at_step, cap, pos << 1, dst, src) >> 1;
 
+/// Joins directory and name with '/' into dst buffer.
 effect(mmap) fn join_slash(dst:int, a:int, b:int) -> int =
   let p0 = cstr_cat_into(dst, 0, a, 512) in
   let _s = buf_set_byte(dst, p0, 47) in
   cstr_cat_into(dst, p0 + 1 + (_s & 0), b, 512);
 
+/// Iterate step comparing n bytes at a and b for equality.
 effect(mmap) fn gdcc18_mem_eq_step(st:int, idx:int, a:int, b:int) -> int = st == 0 ? 0 : (buf_byte(a, idx) == buf_byte(b, idx) ? 1 : 0);
 
+/// Returns 1 if first n bytes at a and b match, else 0.
 effect(mmap) fn mem_eq_n(a:int, b:int, n:int) -> int = iterate(gdcc18_mem_eq_step, n, 1, a, b);
 
+/// Copies file from src to dst refusing symlinks (O_NOFOLLOW).
 effect(mmap, openat, read, write, close, fstat) fn copy_file_nofollow(m:int, src:int, dst:int) -> int =
   let sz = read_file_and_hash(m, src) in
   sz < 0 ? sz :
@@ -489,6 +643,7 @@ effect(mmap, openat, read, write, close, fstat) fn copy_file_nofollow(m:int, src
   let _cw = sys_close(wfd) in
   (w == sz ? sz : -5) + (_cw & 0);
 
+/// Spawns child process via fork/execve and waits for its exit status.
 effect(fork, execve, wait4, exit_group, mmap) fn run_child_wait(m:int, path:int, av:int, ep:int) -> int =
   let pid = sys_fork() in
   pid < 0 ? -1 :
@@ -499,6 +654,7 @@ effect(fork, execve, wait4, exit_group, mmap) fn run_child_wait(m:int, path:int,
    (let st = rd_u64_le(gdcc18_o_wst(m), 0) & 65535 in
     (st & 127) == 0 ? ((st >> 8) & 255) : (128 + (st & 127))));
 
+/// Iterate step scanning child stderr for compiler stage error prefix.
 effect(mmap) fn v2_detect_err_stage_step(acc:int, i:int, cfg:int) -> int =
   acc != 0 ? acc : (
     let b = rd_u64_le(cfg, 0) in
@@ -512,18 +668,21 @@ effect(mmap) fn v2_detect_err_stage_step(acc:int, i:int, cfg:int) -> int =
     )
   );
 
+/// Classifies child stderr buffer into a compiler stage error code.
 effect(mmap) fn v2_detect_err_stage(b:int, n:int, tmp:int) -> int =
   n < 6 ? 0 : (
     let _w = wr_u64_le(tmp, 0, b) + wr_u64_le(tmp, 8, n) in
     iterate(v2_detect_err_stage_step, n - 5, 0, tmp) + (_w & 0)
   );
 
+/// Iterate step draining child stderr pipe into buffer.
 effect(mmap, read, write, close) fn v2_drain_err_step(acc:int, _i:int, rfd:int, ebuf:int, cap:int) -> int =
   acc >= cap ? acc : (
     let n = sys_read(rfd, ebuf + acc, cap - acc) in
     n <= 0 ? acc : (acc + n)
   );
 
+/// Spawns child process capturing stderr pipe and returns exit status.
 effect(fork, execve, wait4, pipe2, dup2, read, write, close, exit_group, mmap) fn run_child_wait_err(m:int, path:int, av:int, ep:int) -> int =
   let pf = gdcc18_o_wst(m) + 16 in
   let pr = sys_pipe2(pf, 0) in
@@ -554,27 +713,33 @@ effect(fork, execve, wait4, pipe2, dup2, read, write, close, exit_group, mmap) f
     )
   );
 
+/// Configures minimal environment array for bootstrap generation build.
 effect(mmap) fn set_gen_env(m:int, gen_dir:int) -> int =
   let es = o_envstr(m) in
   let _p1 = cstr_cat_into(es, lit_env_pfx(es) - 1, gen_dir, 512) in
   let ep = o_ep(m) in
   (wr_u64_le(ep, 0, es) + wr_u64_le(ep, 8, 0) + _p1) & 0;
 
+/// Configures environment array disabling compiler cache lookups.
 effect(mmap) fn set_nocache_env(m:int) -> int =
   let b = o_envstr(m) + 640 in
   let u = wr_u64_le(b, 0, 4702707230126854983) + buf_set_byte(b, 8, 67) + buf_set_byte(b, 9, 72) + buf_set_byte(b, 10, 69) + buf_set_byte(b, 11, 61) + buf_set_byte(b, 12, 49) + buf_set_byte(b, 13, 0) in
   let ep = o_ep(m) in
   (wr_u64_le(ep, 8, b) + wr_u64_le(ep, 16, 0) + u) & 0;
 
+/// Writes bootstrap stage ELF binary filename for index into dst.
 effect(mmap) fn load_stage_bin_name(b:int, idx:int) -> int =
   idx == 0 ? lit_b_s1(b) : idx == 1 ? lit_b_s2(b) : idx == 2 ? lit_b_s3(b) : idx == 3 ? lit_b_s4(b) : lit_b_s5(b);
 
+/// Writes bootstrap stage source filename for index into dst.
 effect(mmap) fn load_stage_src_name(b:int, idx:int) -> int =
   idx == 0 ? lit_src_s1(b) : idx == 1 ? lit_src_s2(b) : idx == 2 ? lit_src_s3(b) : idx == 3 ? lit_src_s4(b) : lit_src_s5(b);
 
+/// Iterate step forwarding extra CLI arguments into child argv array.
 effect(mmap) fn copy_extra_arg_step(st:int, i:int, av:int, argc:int) -> int =
   (4 + i) >= argc ? st : (3 + i + 1) + (wr_u64_le(av, (3 + i) * 8, cli_argv_ptr(4 + i)) & 0);
 
+/// Emits JSON diagnostic report for a deterministic compile run.
 effect(mmap, write) fn emit_det_compile_json(m:int, ok:int, sz:int, det:int, zlibc:int, hptr:int) -> int =
   let b = gdcc18_o_out(m) in
   let tmp = gdcc18_o_tmp(m) in
@@ -593,12 +758,15 @@ effect(mmap, write) fn emit_det_compile_json(m:int, ok:int, sz:int, det:int, zli
 
 
 // ---- compact pure-GS --dep bundler (10 fns) ----
+/// Iterate step checking whether a module path is already in the dep list.
 effect(mmap) fn bnd_has_dep_step(st:int, i:int, tmp:int, argc:int) -> int = st == 1 ? 1 : i >= argc ? 0 : gdcc18_cstr_eq(cli_argv_ptr(i), tmp) == 1 ? 1 : 0;
 
+/// Iterate step searching bundle module table for a matching path.
 effect(mmap) fn bnd_find_step(st:int, i:int, m:int, path:int) -> int =
   st >= 0 ? st : i >= rd_u64_le(m + 6320000, 0) ? -1 :
   gdcc18_cstr_eq(m + 6320128 + i * 512, path) == 1 ? i : -1;
 
+/// Appends a unique module path to the bundle dependency table.
 effect(mmap) fn bnd_add_mod(m:int, path:int) -> int =
   let cnt = rd_u64_le(m + 6320000, 0) in
   let found = cnt > 0 ? iterate(bnd_find_step, cnt, -1, m, path) : -1 in
@@ -608,6 +776,7 @@ effect(mmap) fn bnd_add_mod(m:int, path:int) -> int =
   let _wc = wr_u64_le(m + 6320000, 0, cnt + 1) in
   cnt + ((_cp + _em + _wc) & 0);
 
+/// Iterate step finding the next newline byte in a source buffer.
 effect(mmap) fn bnd_find_nl_step(st:int, i:int, buf:int, sz:int) -> int =
   (st & 1) == 1 ? st :
   let p = st >> 1 in
@@ -615,6 +784,7 @@ effect(mmap) fn bnd_find_nl_step(st:int, i:int, buf:int, sz:int) -> int =
   let c = buf_byte(buf, p) in
   (c == 10 || c == 0) ? (p << 1) | 1 : ((p + 1) << 1);
 
+/// Iterate step extracting a quoted import path into scratch buffer.
 effect(mmap) fn bnd_copy_imp_step(st:int, i:int, dst:int, buf:int, lim:int) -> int =
   (st & 1) == 1 ? st :
   let k = st >> 1 in
@@ -626,10 +796,12 @@ effect(mmap) fn bnd_copy_imp_step(st:int, i:int, dst:int, buf:int, lim:int) -> i
   ((k + 1) << 1) + (buf_set_byte(dst, k, c) & 0);
 
 // ---- pure-GS std/manifest.tsv alias resolver (scratch: m+6422528..6489120) ----
+/// Iterate step matching a symbol name against std/manifest.tsv row.
 effect(mmap) fn bnd_mf_match_step(st:int, i:int, mbuf:int, key:int, pos:int) -> int =
   st != 1 ? st :
   buf_byte(mbuf, pos + i) == buf_byte(key, i) ? 1 : 0;
 
+/// Iterate step copying a tab-delimited column from std/manifest.tsv.
 effect(mmap) fn bnd_mf_copy_col_step(st:int, i:int, mbuf:int, dst:int, pl:int) -> int =
   (st & 1) == 1 ? st :
   let k = st >> 1 in
@@ -640,6 +812,7 @@ effect(mmap) fn bnd_mf_copy_col_step(st:int, i:int, mbuf:int, dst:int, pl:int) -
   (c == 9 || c == 10 || c == 13 || c == 0) ? ((k << 1) | 1) :
   ((k + 1) << 1) + (buf_set_byte(dst, k, c) & 0);
 
+/// Iterate step scanning std/manifest.tsv to resolve a std module path.
 effect(mmap) fn bnd_mf_scan_step(st:int, i:int, m:int, msz:int) -> int =
   // st: bit 0 = found, bits 1..32 = pos
   (st & 1) == 1 ? st :
@@ -660,6 +833,7 @@ effect(mmap) fn bnd_mf_scan_step(st:int, i:int, m:int, msz:int) -> int =
   ) : 0 in
   found == 1 ? ((pos << 1) | 1) : ((nl < msz ? nl + 1 : msz) << 1);
 
+/// Resolves a module import path via std/manifest.tsv lookup.
 effect(mmap, openat, read, close) fn bnd_try_std_manifest(m:int, imp:int, ln:int) -> int =
   let klen = (ln >= 3 && buf_byte(imp, ln - 3) == 46 && buf_byte(imp, ln - 2) == 103 && buf_byte(imp, ln - 1) == 115) ? (ln - 3) : ln in
   klen <= 0 || klen > 200 ? 0 :
@@ -683,6 +857,7 @@ effect(mmap, openat, read, close) fn bnd_try_std_manifest(m:int, imp:int, ln:int
   let _tc = sys_close(tfd) in
   bnd_add_mod(m, dst) + 1 + (_tc & 0);
 
+/// Iterate step scanning source lines for import directives.
 effect(mmap, openat, read, close, fstat) fn bnd_scan_imports_step(pos:int, i:int, m:int, sz:int) -> int =
   pos >= sz ? sz :
   let buf = gdcc18_o_fbuf(m) in
@@ -726,22 +901,27 @@ effect(mmap, openat, read, close, fstat) fn bnd_scan_imports_step(pos:int, i:int
   (nl < sz ? nl + 1 : sz) + (_r & 0);
 
 // ---- compact pure-GS effect(...) lowering + auto-CLI flag helpers ----
+/// Copies a string literal slice into the bundle output buffer.
 effect(mmap) fn bnd_copy_lit(dst:int, off:int, s:int, n:int) -> int =
   let _c = gdcc18_mem_copy(dst + off, s, n) in
   off + n + (_c & 0);
 
+/// Appends ', ' separator to effect list buffer when needed.
 effect(mmap) fn bnd_put_comma(dst:int, off:int, need:int) -> int =
   need == 0 ? off :
   let _w = buf_set_byte(dst, off, 44) + buf_set_byte(dst, off + 1, 32) in
   off + 2 + (_w & 0);
 
+/// Appends NUL-terminated string bytes into bundle buffer.
 effect(mmap) fn bnd_put_cstr_z(dst:int, off:int, s:int, n:int) -> int =
   let _c = gdcc18_mem_copy(dst + off, s, n) in
   let _z = buf_set_byte(dst, off + n, 0) in
   off + n + 1 + ((_c + _z) & 0);
 
+/// Returns 1 if buffer byte matches expected ASCII code, else 0.
 effect(mmap) fn bnd_tok_byte_eq(buf:int, off:int, len:int, i:int, ch:int) -> int = i < len && buf_byte(buf, off + i) == ch ? 1 : 0;
 
+/// Compares a slice token against a fixed ASCII keyword.
 effect(mmap) fn bnd_tok_eq(buf:int, off:int, len:int, n:int, w0:int, w1:int) -> int =
   len != n ? 0 :
   let ok0 = (n >= 1 && buf_byte(buf, off + 0) != (w0 & 255)) ||
@@ -759,6 +939,7 @@ effect(mmap) fn bnd_tok_eq(buf:int, off:int, len:int, n:int, w0:int, w1:int) -> 
             (n >= 13 && buf_byte(buf, off + 12) != ((w1 >> 32) & 255)) ? 0 : 1 in
   (ok0 == 1 && ok1 == 1) ? 1 : 0;
 
+/// Maps an effect token name to its numeric capability bitmask bit.
 effect(mmap) fn bnd_tok_bit(buf:int, off:int, len:int) -> int = // low 12 = lattice mask; 16384 = --sys-fs-dir; 65536 = pure; 131072 = other; 262144 = needs lowering
   bnd_tok_eq(buf, off, len, 4, 1701999984, 0) == 1 ? 65536 :
   bnd_tok_eq(buf, off, len, 4, 1701669236, 0) == 1 ? 262152 :
@@ -797,12 +978,14 @@ effect(mmap) fn bnd_tok_bit(buf:int, off:int, len:int) -> int = // low 12 = latt
   bnd_tok_eq(buf, off, len, 6, 128026086171489, 0) == 1 ? 64 :
   131072;
 
+/// Iterate step locating closing ')' of an effect(...) annotation.
 effect(mmap) fn bnd_find_rp_step(st:int, i:int, buf:int, rp_lim:int) -> int =
   (st & 1) == 1 ? st :
   let p = st >> 1 in
   p >= rp_lim ? (rp_lim << 1) | 1 :
   buf_byte(buf, p) == 41 ? (p << 1) | 1 : ((p + 1) << 1);
 
+/// Iterate step advancing past ASCII whitespace bytes.
 effect(mmap) fn bnd_skip_ws_step(st:int, i:int, buf:int, lim:int) -> int =
   (st & 1) == 1 ? st :
   let p = st >> 1 in
@@ -810,6 +993,7 @@ effect(mmap) fn bnd_skip_ws_step(st:int, i:int, buf:int, lim:int) -> int =
   let c = buf_byte(buf, p) in
   (c == 32 || c == 9) ? ((p + 1) << 1) : (p << 1) | 1;
 
+/// Iterate step advancing to the end of an identifier token.
 effect(mmap) fn bnd_find_tok_end_step(st:int, i:int, buf:int, lim:int) -> int =
   (st & 1) == 1 ? st :
   let p = st >> 1 in
@@ -817,6 +1001,7 @@ effect(mmap) fn bnd_find_tok_end_step(st:int, i:int, buf:int, lim:int) -> int =
   let c = buf_byte(buf, p) in
   (c == 44 || c == 32 || c == 9 || c == 41) ? (p << 1) | 1 : ((p + 1) << 1);
 
+/// Iterate step parsing effect tokens inside effect(...).
 effect(mmap) fn bnd_scan_eff_toks_step(st:int, i:int, buf:int, lim:int) -> int =
   // st: low 32 = cur pos, high 32 = acc bits
   let pos = st & 4294967295 in
@@ -831,6 +1016,7 @@ effect(mmap) fn bnd_scan_eff_toks_step(st:int, i:int, buf:int, lim:int) -> int =
   let nxt = p1 < lim && buf_byte(buf, p1) == 44 ? p1 + 1 : p1 in
   nxt | ((acc | tb) << 32);
 
+/// Appends syscall names corresponding to an effect bitmask.
 effect(mmap) fn bnd_append_eff_sys(dst:int, off:int, bits:int) -> int =
   let o0 = off in
   let o1 = (bits & 48) != 0 ? (
@@ -901,6 +1087,7 @@ effect(mmap) fn bnd_append_eff_sys(dst:int, off:int, bits:int) -> int =
   let _w_eg = wr_u64_le(dst, p_eg, 8030594745227638885) + wr_u64_le(dst, p_eg + 8, 28789) in
   p_eg + 10 + (_w_eg & 0);
 
+/// Emits normalized effect(...) header line for bundled source.
 effect(mmap, openat, read, write, close, fstat) fn bnd_emit_eff_line(m:int, out_fd:int, buf:int, pos:int, nl:int, sz:int) -> int =
   let has_nl = nl < sz ? 1 : 0 in
   let rp = iterate(bnd_find_rp_step, 512, (pos + 7) << 1, buf, nl) >> 1 in
@@ -928,6 +1115,7 @@ effect(mmap, openat, read, write, close, fstat) fn bnd_emit_eff_line(m:int, out_
   let p5 = p4 + has_nl + (_nlw & 0) in
   gdcc18_write_all(out_fd, dst, p5) + ((_um + _ign_hp) & 0);
 
+/// Iterate step scanning source text for socket syscall usage.
 effect(mmap) fn bnd_find_sock_step(st:int, i:int, buf:int, pl:int) -> int =
   st == 1 ? 1 :
   let pos = pl & 4294967295 in
@@ -937,6 +1125,7 @@ effect(mmap) fn bnd_find_sock_step(st:int, i:int, buf:int, pl:int) -> int =
    buf_byte(buf, p + 6) == 99 && buf_byte(buf, p + 7) == 107 && buf_byte(buf, p + 8) == 101 &&
    buf_byte(buf, p + 9) == 116 && buf_byte(buf, p + 10) == 40) ? 1 : 0;
 
+/// Iterate step scanning source text for getdents64 usage.
 effect(mmap) fn bnd_find_gd_step(st:int, i:int, buf:int, pl:int) -> int =
   st == 1 ? 1 :
   let pos = pl & 4294967295 in
@@ -947,6 +1136,7 @@ effect(mmap) fn bnd_find_gd_step(st:int, i:int, buf:int, pl:int) -> int =
    buf_byte(buf, p + 9) == 110 && buf_byte(buf, p + 10) == 116 && buf_byte(buf, p + 11) == 115 &&
    buf_byte(buf, p + 12) == 54 && buf_byte(buf, p + 13) == 52 && buf_byte(buf, p + 14) == 40) ? 1 : 0;
 
+/// Iterate step emitting non-import lines of a module into bundle.
 effect(mmap, openat, read, write, close, fstat) fn bnd_emit_lines_step(pos:int, i:int, m:int, out_fd:int, sz:int) -> int =
   pos >= sz ? sz :
   let buf = gdcc18_o_fbuf(m) in
@@ -970,6 +1160,7 @@ effect(mmap, openat, read, write, close, fstat) fn bnd_emit_lines_step(pos:int, 
     gdcc18_write_all(out_fd, buf + pos, nl - pos + (nl < sz ? 1 : 0)) + (_ugd & 0) in
   (nl < sz ? nl + 1 : sz) + (_w & 0);
 
+/// Iterate step transitively scanning imports for all queued modules.
 effect(mmap, openat, read, close, fstat) fn bnd_scan_all_step(st:int, i:int, m:int) -> int =
   i >= rd_u64_le(m + 6320000, 0) ? st :
   let _ci = wr_u64_le(m + 6354440, 0, i) in
@@ -977,6 +1168,7 @@ effect(mmap, openat, read, close, fstat) fn bnd_scan_all_step(st:int, i:int, m:i
   sz <= 0 ? (st + (_ci & 0)) :
   iterate(bnd_scan_imports_step, 8192, 0, m, sz) + ((st + _ci) & 0);
 
+/// Iterate step concatenating resolved module contents into bundle.
 effect(mmap, openat, read, write, close, fstat) fn bnd_emit_step(acc:int, i:int, m:int, out_fd:int, lim:int) -> int =
   let base = lim & 65535 in
   let ntot = (lim >> 16) & 65535 in
@@ -992,12 +1184,14 @@ effect(mmap, openat, read, write, close, fstat) fn bnd_emit_step(acc:int, i:int,
   let _wn = gdcc18_write_all(out_fd, gdcc18_o_tmp(m) + 2048 + (_nb & 0), 1) in
   acc + ((_mk + _e + _wn) & 0);
 
+/// Iterate step seeding explicit --dep CLI paths into module table.
 effect(mmap) fn bnd_seed_deps_step(st:int, i:int, m:int, argc:int, start_idx:int) -> int =
   let idx = start_idx + i in
   idx + 1 >= argc ? st :
   gdcc18_cstr_eq(cli_argv_ptr(idx), gdcc18_o_tmp(m) + 1024) == 1 ?
     bnd_add_mod(m, cli_argv_ptr(idx + 1)) + (st & 0) : st;
 
+/// Resolves transitive imports and writes single-file bundle to disk.
 effect(mmap, openat, read, write, close, fstat, getpid) fn bnd_prepare(m:int, src:int, start_idx:int, argc:int) -> int =
   let flg = gdcc18_o_tmp(m) + 1024 in
   let _lf = buf_set_byte(flg, 0, 45) + buf_set_byte(flg, 1, 45) + buf_set_byte(flg, 2, 100) + buf_set_byte(flg, 3, 101) + buf_set_byte(flg, 4, 112) + buf_set_byte(flg, 5, 0) in
@@ -1019,6 +1213,7 @@ effect(mmap, openat, read, write, close, fstat, getpid) fn bnd_prepare(m:int, sr
   let _cl = sys_close(out_fd) in
   1 + ((_e1 + _e2 + _cl) & 0);
 
+/// Iterate step copying CLI args while stripping --dep flags.
 effect(mmap) fn copy_nodep_step(st:int, i:int, m:int, start_idx:int, argc:int) -> int =
   let cur = st & 65535 in
   let out_n = (st >> 16) & 65535 in
@@ -1030,6 +1225,7 @@ effect(mmap) fn copy_nodep_step(st:int, i:int, m:int, start_idx:int, argc:int) -
     let _w = wr_u64_le(o_av(m), out_n * 8, cli_argv_ptr(cur)) in
     ((cur + 1) | ((out_n + 1) << 16)) + (_w & 0);
 
+/// Iterate step scanning CLI args for bundle/mode/effect flags.
 effect(mmap) fn bnd_scan_flags_step(st:int, i:int, av:int, n:int) -> int =
   // bit 0 = has --cli, bit 1 = has --effect-mask, bit 2 = has --regions / --region-result
   3 + i >= n ? st :
@@ -1050,6 +1246,7 @@ effect(mmap) fn bnd_scan_flags_step(st:int, i:int, av:int, n:int) -> int =
       buf_byte(p, 14) == 116 && buf_byte(p, 15) == 0))) ? 4 : 0 in
   st | h_cli | h_eff | h_reg;
 
+/// Appends automatic --cli flag when compiling a CLI target.
 effect(mmap) fn bnd_append_auto_cli(m:int, av:int, next_idx:int, use_bnd:int) -> int =
   let raw_eff = rd_u64_le(m + 6354432, 0) in
   let eff_mask = raw_eff & 4095 in
@@ -1094,6 +1291,7 @@ effect(mmap) fn bnd_append_auto_cli(m:int, av:int, next_idx:int, use_bnd:int) ->
 
 
 // ---- Wave 3: automatic std/*.gs retry via gs_dep_resolver.elf on E_S1_PARSE ----
+/// Writes literal "/usr/local/libexec/gs/gs_dep_resolver.elf" into buffer b.
 effect(mmap) fn v2_lit_dep_resolver_path(b:int) -> int =
   // "/usr/local/libexec/gs/gs_dep_resolver.elf\0" (41 chars + NUL)
   let _w =
@@ -1105,6 +1303,7 @@ effect(mmap) fn v2_lit_dep_resolver_path(b:int) -> int =
     buf_set_byte(b, 40, 102) + buf_set_byte(b, 41, 0) in
   41 + (_w & 0);
 
+/// Writes literal "AUTO_DEP: resolved " into buffer b.
 effect(mmap) fn v2_lit_autodep_msg(b:int) -> int =
   // "AUTO_DEP: resolved " (19 bytes)
   let _w =
@@ -1113,6 +1312,7 @@ effect(mmap) fn v2_lit_autodep_msg(b:int) -> int =
     buf_set_byte(b, 16, 101) + buf_set_byte(b, 17, 100) + buf_set_byte(b, 18, 32) in
   19 + (_w & 0);
 
+/// Writes literal " std/*.gs\n" into buffer b.
 effect(mmap) fn v2_lit_autodep_suf(b:int) -> int =
   // " std/*.gs\n" (10 bytes)
   let _w =
@@ -1120,6 +1320,7 @@ effect(mmap) fn v2_lit_autodep_suf(b:int) -> int =
     buf_set_byte(b, 8, 115) + buf_set_byte(b, 9, 10) in
   10 + (_w & 0);
 
+/// Runs dependency resolver ELF to discover missing source imports.
 effect(mmap, fork, execve, wait4, pipe2, dup2, read, close, exit_group) fn v2_run_dep_resolver(m:int, srcp:int, obuf:int) -> int =
   let pbin = m + 7014000 in
   let _pb = v2_lit_dep_resolver_path(pbin) in
@@ -1150,8 +1351,10 @@ effect(mmap, fork, execve, wait4, pipe2, dup2, read, close, exit_group) fn v2_ru
     )
   );
 
+/// Iterate step zeroing emitted dependency table slots.
 effect(mmap) fn v2_clear_emit_step(acc:int, i:int, m:int, ntot:int) -> int = i >= ntot ? acc : (acc + (wr_u64_le(m + 6352896, i * 8, 0) & 0));
 
+/// Iterate step parsing resolver stdout lines into --dep entries.
 effect(mmap) fn v2_parse_autodep_step(st:int, _i:int, m:int, obuf:int, olen:int) -> int =
   let pos = st & 65535 in
   let added = (st >> 16) & 65535 in
@@ -1177,6 +1380,7 @@ effect(mmap) fn v2_parse_autodep_step(st:int, _i:int, m:int, obuf:int, olen:int)
     nxt | ((added + na) << 16)
   );
 
+/// Retries deterministic compile with auto-resolved dependencies.
 effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, pipe2, dup2, exit_group) fn v2_retry_with_autodep(m:int, srcp:int, lbin:int, av:int) -> int =
   let obuf = m + 7014256 in
   let olen = v2_run_dep_resolver(m, srcp, obuf) in
@@ -1207,14 +1411,19 @@ effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, pipe2, dup2
 
 
 // ---- Resolve bootstrap/stages relative to /proc/self/exe (fallback to CWD) ----
+/// Writes literal "/proc/self/exe" (14 bytes) into buffer b.
 effect(mmap) fn lit_proc_self_exe(b:int) -> int = 14 + ((wr_u64_le(b, 0, 7310238724270485551) + wr_u64_le(b, 8, 111567768086124)) & 0);
 
+/// Writes literal "/stages" (7 bytes) into buffer b.
 effect(mmap) fn lit_slash_stages(b:int) -> int = 7 + (wr_u64_le(b, 0, 32481117012783919) & 0);
 
+/// Writes literal "/stages/gs_launcher_p2.elf" (26 bytes) into buffer b.
 effect(mmap) fn lit_slash_stages_launcher(b:int) -> int = 26 + ((wr_u64_le(b, 0, 3419188036795396911) + wr_u64_le(b, 8, 7164793118483510119) + wr_u64_le(b, 16, 7290820304978470248) + wr_u64_le(b, 24, 26220)) & 0);
 
+/// Iterate step finding the last '/' byte offset in a path string.
 effect(mmap) fn gdcc18_find_last_slash_step(last:int, i:int, buf:int, n:int) -> int = i >= n ? last : (buf_byte(buf, i) == 47 ? i : last);
 
+/// Resolves bootstrap stages directory relative to self executable.
 effect(mmap, readlink) fn resolve_self_stages_dir(m:int, dst:int) -> int =
   let p = m + 7020000 in
   let exe = m + 7020032 in
@@ -1230,6 +1439,7 @@ effect(mmap, readlink) fn resolve_self_stages_dir(m:int, dst:int) -> int =
     )
   );
 
+/// Resolves bootstrap launcher ELF path relative to self executable.
 effect(mmap, readlink) fn resolve_self_launcher_path(m:int, dst:int) -> int =
   let p = m + 7020000 in
   let exe = m + 7020032 in
@@ -1245,6 +1455,7 @@ effect(mmap, readlink) fn resolve_self_launcher_path(m:int, dst:int) -> int =
     )
   );
 
+/// CLI subcommand performing deterministic two-pass compilation.
 effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, pipe2, dup2, unlinkat, rename, readlink, getpid, exit_group) fn cmd_det_compile(m:int, argc:int) -> int =
   argc < 4 ? (2 + (gdcc18_write_all(2, gdcc18_o_out(m), lit_usage_det(gdcc18_o_out(m)) - 1) & 0)) :
   let lbin = o_lbin(m) in
@@ -1288,23 +1499,30 @@ effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, pipe2, dup2
   let _fin = ok == 1 ? sys_rename(p1, cli_argv_ptr(3)) : sys_unlinkat(-100, p1, 0) in
   emit_det_compile_json(m, ok, sz1 > 0 ? sz1 : 0, det, zok, o_h1(m)) + ((_c1 + _c2 + _u2 + _fin) & 0);
 
+/// Writes literal "--fixed-point" (14 bytes) into buffer b.
 effect(mmap) fn lit_cmd_fp(b:int) -> int = 14 + ((wr_u64_le(b, 0, 3270850797216607533) + wr_u64_le(b, 8, 500068609904)) & 0);
 
+/// Writes literal "--list-deps" (12 bytes) into buffer b.
 effect(mmap) fn lit_cmd_ld(b:int) -> int = 12 + ((wr_u64_le(b, 0, 7218553816783531309) + wr_u64_le(b, 8, 7565413)) & 0);
 
+/// Writes literal "Usage: gs_driver_core_cli --list-deps <src.gs>\n" into buffer b.
 effect(mmap) fn gdcc18_lit_usage_ld(b:int) -> int =
   48 + ((wr_u64_le(b, 0, 7431003592361866069) + wr_u64_le(b, 8, 8243124888234385267) + wr_u64_le(b, 16, 7810191068106810207) + wr_u64_le(b, 24, 8391166444056682601) + wr_u64_le(b, 32, 8303547493143372845) + wr_u64_le(b, 40, 2883415140361074)) & 0);
 
 
+/// Returns arena offset for o_pids (m + 6311024).
 fn o_pids(m:int) -> int = m + 6311024;
+/// Returns arena offset for o_sarg (m + 6311552 + idx * 512).
 fn o_sarg(m:int, idx:int) -> int = m + 6311552 + idx * 512;
 
+/// Spawns child process asynchronously via fork/execve without waiting.
 effect(fork, execve, exit_group, mmap) fn spawn_child_async(path:int, av:int, ep:int) -> int =
   let pid = sys_fork() in
   pid < 0 ? -1 :
   pid == 0 ? (let _ex = sys_execve(path, av, ep) in sys_exit(127 + (_ex & 0))) :
   pid;
 
+/// Iterate step spawning one bootstrap stage compilation child.
 effect(mmap, openat, read, write, close, fstat, fork, execve, unlinkat, exit_group) fn spawn_stage_step(ok_acc:int, idx:int, m:int, in_gen:int, out_gen:int) -> int =
   let lbin = o_lbin(m) in
   let _lb = lit_launcher(lbin) in
@@ -1333,6 +1551,7 @@ effect(mmap, openat, read, write, close, fstat, fork, execve, unlinkat, exit_gro
   let _wp = wr_u64_le(o_pids(m), idx * 8, pid) in
   (ok_acc == 1 && pid > 0) ? 1 + (_wp & 0) : 0 + (_wp & 0);
 
+/// Iterate step waiting for one asynchronous stage build child.
 effect(mmap, wait4) fn wait_stage_step(ok_acc:int, idx:int, m:int) -> int =
   let pid = rd_u64_le(o_pids(m), idx * 8) in
   pid <= 0 ? 0 :
@@ -1342,6 +1561,7 @@ effect(mmap, wait4) fn wait_stage_step(ok_acc:int, idx:int, m:int) -> int =
   let st = rd_u64_le(gdcc18_o_wst(m), 0) & 65535 in
   ((st & 127) == 0 && ((st >> 8) & 255) == 0 && ok_acc == 1) ? 1 : 0;
 
+/// Builds a full S1-S5 bootstrap generation sequentially in gdir.
 effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, mkdirat, exit_group) fn build_gen_seq(m:int, in_gen:int, out_gen:int) -> int =
   let mk = sys_mkdirat(-100, out_gen, 448) in
   (mk < 0 && mk != -17) ? 0 :
@@ -1354,22 +1574,26 @@ effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, m
   let wt_ok = iterate(wait_stage_step, 5, sp_ok, m) in
   wt_ok;
 
+/// Checks if buffer slice at pos starts with an import statement.
 effect(mmap) fn ld_match_import(fb:int, pos:int) -> int =
   (buf_byte(fb, pos) == 105 && buf_byte(fb, pos + 1) == 109 && buf_byte(fb, pos + 2) == 112 &&
    buf_byte(fb, pos + 3) == 111 && buf_byte(fb, pos + 4) == 114 && buf_byte(fb, pos + 5) == 116 &&
    buf_byte(fb, pos + 6) == 32) ? 1 : 0;
 
+/// Iterate step finding next newline offset during list-deps scan.
 effect(mmap) fn ld_find_nl_step(st:int, idx:int, fb:int, sz:int) -> int =
   (st & 1) == 1 ? st :
   let pos = st >> 1 in
   (pos + idx >= sz || buf_byte(fb, pos + idx) == 10) ? (1 | ((pos + idx) << 1)) : st;
 
+/// Iterate step scanning source file and printing discovered imports.
 effect(mmap, write) fn ld_scan_step(pos:int, _i:int, fb:int, sz:int) -> int =
   pos >= sz ? sz :
   let nl = iterate(ld_find_nl_step, 512, pos << 1, fb, sz) >> 1 in
   let _w = ((nl - pos) >= 8 && ld_match_import(fb, pos) == 1) ? gdcc18_write_all(1, fb + pos, nl - pos + (nl < sz ? 1 : 0)) : 0 in
   (nl < sz ? nl + 1 : sz) + (_w & 0);
 
+/// CLI subcommand printing transitive imports for a source file.
 effect(mmap, openat, read, write, close, fstat) fn gdcc18_cmd_list_deps(m:int, argc:int) -> int =
   argc < 3 ? (2 + (gdcc18_write_all(2, gdcc18_o_out(m), gdcc18_lit_usage_ld(gdcc18_o_out(m)) - 1) & 0)) :
   let sz = read_file_and_hash(m, cli_argv_ptr(2)) in
@@ -1378,6 +1602,7 @@ effect(mmap, openat, read, write, close, fstat) fn gdcc18_cmd_list_deps(m:int, a
   0 + (_e & 0);
 
 
+/// Iterate step comparing SHA-256 digests of two bootstrap generations.
 effect(mmap, openat, read, write, close, fstat) fn verify_boot_step(ok_acc:int, idx:int, m:int, gen1:int, gen2:int) -> int =
   ok_acc == 0 ? 0 :
   let bn = gdcc18_o_tmp(m) in
@@ -1400,17 +1625,20 @@ effect(mmap, openat, read, write, close, fstat) fn verify_boot_step(ok_acc:int, 
    let l6 = gdcc18_sbuf_byte(b, gdcc18_sbuf_raw(b, l4, o_h2(m), 64), 10) in
    1 + ((_c1 + _c2 + gdcc18_write_all(1, b, l6)) & 0));
 
+/// Iterate step unlinking one temporary stage artifact file.
 effect(mmap, unlinkat) fn cleanup_gen_step(_s:int, idx:int, m:int, gdir:int) -> int =
   let bn = gdcc18_o_tmp(m) in
   let _j = join_slash(o_p1(m), gdir, bn + (load_stage_bin_name(bn, idx) & 0)) in
   sys_unlinkat(-100, o_p1(m) + (_j & 0), 0) & 0;
 
+/// Removes temporary bootstrap generation files from gdir.
 effect(mmap, unlinkat) fn cleanup_gen_dir(m:int, gdir:int) -> int =
   let _r = iterate(cleanup_gen_step, 5, 0, m, gdir) in
   let an = gdcc18_o_tmp(m) in
   let _j = join_slash(o_p1(m), gdir, an + (lit_atlas_name(an) & 0)) in
   (_r + sys_unlinkat(-100, o_p1(m) + (_j & 0), 0) + sys_unlinkat(-100, gdir, 512)) & 0;
 
+/// CLI subcommand executing fixed-point S1-S5 self-bootstrap.
 effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, mkdirat, getpid, exit_group) fn gdcc18_cmd_bootstrap(m:int, argc:int) -> int =
   let sdir = o_sdir(m) in
   let _sd = (argc >= 3 && buf_byte(cli_argv_ptr(2), 0) != 45) ? cstr_cat_into(sdir, 0, cli_argv_ptr(2), 512) : (lit_def_stages(sdir) - 1) in
@@ -1432,98 +1660,143 @@ effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, m
 
 // ---- main ----
 // Stage 2.2: --diag=json flag, i64 idiv/mod guards, 7+ arg frame offsets, multiline 64-arg sig check.
+/// Writes literal "--diag=json" (11 bytes) into buffer b.
 effect(mmap) fn lit_cmd_diag_json(b:int) -> int = 11 + ((wr_u64_le(b, 0, 7655388609677372717) + gdcc18_wr_u32_le(b, 8, 7237491)) & 0);
 
+/// Writes literal "--diag-json" (11 bytes) into buffer b.
 effect(mmap) fn lit_cmd_diag_json_dash(b:int) -> int = 11 + ((wr_u64_le(b, 0, 7650885010050002221) + gdcc18_wr_u32_le(b, 8, 7237491)) & 0);
 
+/// Returns 1 if CLI argument equals '--json', else 0.
 effect(mmap) fn dcli_is_diag_json(ptr:int, tmp:int) -> int =
   gdcc18_cstr_eq(ptr, tmp + (lit_cmd_diag_json(tmp) & 0)) == 1 ? 1 :
   gdcc18_cstr_eq(ptr, tmp + (lit_cmd_diag_json_dash(tmp) & 0));
 
+/// Returns signed 64-bit minimum integer constant (INT64_MIN).
 fn dcli_i64_min() -> int = 0 - 9223372036854775807 - 1;
+/// Performs signed division guarding against division by zero and INT64_MIN/-1.
 fn dcli_idiv_safe(a:int, b:int) -> int =
   b == 0 ? 9001 : (a == dcli_i64_min() && b == (0 - 1)) ? 9002 : (a / b);
+/// Performs signed modulo guarding against division by zero and INT64_MIN%-1.
 fn dcli_mod_safe(a:int, b:int) -> int =
   b == 0 ? 9001 : (a == dcli_i64_min() && b == (0 - 1)) ? 9002 : (a - (a / b) * b);
+/// Computes 16-byte-aligned stack guard frame size for arity.
 fn dcli_guard_frame(arity:int) -> int = arity <= 0 ? 0 : (((arity + 1) / 2) * 16);
+/// Computes stack byte offset for argument i given total arity.
 fn dcli_arg_stack_offset(arity:int, i:int) -> int =
   i < 6 ? 8 * i : dcli_guard_frame(arity) + 8 + 8 * (i - 6);
+/// Returns 1 if a multiline function signature header is valid.
 fn dcli_fn_sig_valid_multiline(has_arrow:int, has_eq:int, param_count:int) -> int =
   (has_arrow == 1 && has_eq == 1 && param_count >= 0 && param_count <= 64) ? 1 : 0;
 
+/// Writes literal "--help" (7 bytes) into buffer b.
 effect(mmap) fn lit_cmd_help(b:int) -> int = 7 + ((buf_set_byte(b, 0, 45) + buf_set_byte(b, 1, 45) + buf_set_byte(b, 2, 104) + buf_set_byte(b, 3, 101) + buf_set_byte(b, 4, 108) + buf_set_byte(b, 5, 112) + buf_set_byte(b, 6, 0)) & 0);
 
+/// Writes literal "-h" (3 bytes) into buffer b.
 effect(mmap) fn lit_cmd_h(b:int) -> int = 3 + ((buf_set_byte(b, 0, 45) + buf_set_byte(b, 1, 104) + buf_set_byte(b, 2, 0)) & 0);
 
+/// Writes literal "--version" (10 bytes) into buffer b.
 effect(mmap) fn lit_cmd_version(b:int) -> int = 10 + ((wr_u64_le(b, 0, 8028074745930329389) + buf_set_byte(b, 8, 110) + buf_set_byte(b, 9, 0)) & 0);
 
+/// Writes literal "--compile" (10 bytes) into buffer b.
 effect(mmap) fn lit_cmd_compile(b:int) -> int = 10 + ((wr_u64_le(b, 0, 7811898643973352749) + buf_set_byte(b, 8, 101) + buf_set_byte(b, 9, 0)) & 0);
 
+/// Writes literal "build" (6 bytes) into buffer b.
 effect(mmap) fn lit_cmd_build(b:int) -> int = 6 + ((buf_set_byte(b, 0, 98) + buf_set_byte(b, 1, 117) + buf_set_byte(b, 2, 105) + buf_set_byte(b, 3, 108) + buf_set_byte(b, 4, 100) + buf_set_byte(b, 5, 0)) & 0);
 
+/// Writes literal "gs multicall pure-gs v26 (zero-libc driver-core-cli)\n" (53 bytes) into buffer b.
 effect(mmap) fn lit_ver_str(b:int) -> int = 53 + ((wr_u64_le(b, 0, 7598817722878686055) + wr_u64_le(b, 8, 8247621577159237987) + wr_u64_le(b, 16, 3905313708630814053) + wr_u64_le(b, 24, 7795009067167655968) + wr_u64_le(b, 32, 8532476743395795561) + wr_u64_le(b, 40, 3271146527085392485) + buf_set_byte(b, 48, 99) + buf_set_byte(b, 49, 108) + buf_set_byte(b, 50, 105) + buf_set_byte(b, 51, 41) + buf_set_byte(b, 52, 10)) & 0);
 
+/// Writes literal "bootstrap/gs-seed.x86_64.elf" (29 bytes) into buffer b.
 effect(mmap) fn lit_seed_path(b:int) -> int = 29 + ((wr_u64_le(b, 0, 7021802808247545698) + wr_u64_le(b, 8, 7306372609525362544) + wr_u64_le(b, 16, 3762299225194901092) + buf_set_byte(b, 24, 46) + buf_set_byte(b, 25, 101) + buf_set_byte(b, 26, 108) + buf_set_byte(b, 27, 102) + buf_set_byte(b, 28, 0)) & 0);
 
+/// Writes literal "run" (4 bytes) into buffer b.
 effect(mmap) fn lit_cmd_run(b:int) -> int = 4 + ((buf_set_byte(b, 0, 114) + buf_set_byte(b, 1, 117) + buf_set_byte(b, 2, 110) + buf_set_byte(b, 3, 0)) & 0);
 
+/// Writes literal "test" (5 bytes) into buffer b.
 effect(mmap) fn lit_cmd_test(b:int) -> int = 5 + ((buf_set_byte(b, 0, 116) + buf_set_byte(b, 1, 101) + buf_set_byte(b, 2, 115) + buf_set_byte(b, 3, 116) + buf_set_byte(b, 4, 0)) & 0);
 
+/// Writes literal "/tmp/gs_rt_" (11 bytes) into buffer b.
 effect(mmap) fn lit_rt_pre(b:int) -> int = 11 + ((wr_u64_le(b, 0, 6877954509372224559) + buf_set_byte(b, 8, 114) + buf_set_byte(b, 9, 116) + buf_set_byte(b, 10, 95)) & 0);
 
+/// Writes literal ".elf" (5 bytes) into buffer b.
 effect(mmap) fn lit_rt_suf(b:int) -> int = 5 + ((buf_set_byte(b, 0, 46) + buf_set_byte(b, 1, 101) + buf_set_byte(b, 2, 108) + buf_set_byte(b, 3, 102) + buf_set_byte(b, 4, 0)) & 0);
 
+/// Writes literal "GS_DOCTOR=" (10 bytes) into buffer b.
 effect(mmap) fn lit_doc_t1(b:int) -> int = 10 + ((wr_u64_le(b, 0, 5716267834768577351) + buf_set_byte(b, 8, 82) + buf_set_byte(b, 9, 61)) & 0);
 
+/// Writes literal " mode=self-contained seed_ok=" (29 bytes) into buffer b.
 effect(mmap) fn lit_doc_t2(b:int) -> int = 29 + ((wr_u64_le(b, 0, 7310254125838462240) + wr_u64_le(b, 8, 7022359143661790828) + wr_u64_le(b, 16, 7306372553439014505) + buf_set_byte(b, 24, 100) + buf_set_byte(b, 25, 95) + buf_set_byte(b, 26, 111) + buf_set_byte(b, 27, 107) + buf_set_byte(b, 28, 61)) & 0);
 
+/// Writes literal " seed_bytes=" (12 bytes) into buffer b.
 effect(mmap) fn lit_doc_t3(b:int) -> int = 12 + ((wr_u64_le(b, 0, 8746658311109440288) + buf_set_byte(b, 8, 116) + buf_set_byte(b, 9, 101) + buf_set_byte(b, 10, 115) + buf_set_byte(b, 11, 61)) & 0);
 
+/// Writes literal " seed_sha256=" (13 bytes) into buffer b.
 effect(mmap) fn lit_doc_t4(b:int) -> int = 13 + ((wr_u64_le(b, 0, 7526464287068746528) + buf_set_byte(b, 8, 97) + buf_set_byte(b, 9, 50) + buf_set_byte(b, 10, 53) + buf_set_byte(b, 11, 54) + buf_set_byte(b, 12, 61)) & 0);
 
+/// Writes literal " launcher=bootstrap/stages/gs_launcher_p2.elf launcher_ok=" (58 bytes) into buffer b.
 effect(mmap) fn lit_doc_t5(b:int) -> int = 58 + ((wr_u64_le(b, 0, 7307199721475501088) + wr_u64_le(b, 8, 8391178552680267122) + wr_u64_le(b, 16, 7449363296713466226) + wr_u64_le(b, 24, 7020090868420801381) + wr_u64_le(b, 32, 8097316434904051317) + wr_u64_le(b, 40, 7020021543441083954) + wr_u64_le(b, 48, 8025258840866123381) + buf_set_byte(b, 56, 107) + buf_set_byte(b, 57, 61)) & 0);
 
+/// Writes literal " gen_dir=bootstrap/stages stages_ok=" (36 bytes) into buffer b.
 effect(mmap) fn lit_doc_t6(b:int) -> int = 36 + ((wr_u64_le(b, 0, 8244230953915213600) + wr_u64_le(b, 8, 8247343761545191997) + wr_u64_le(b, 16, 7306916073208508513) + wr_u64_le(b, 24, 8315165955272679539) + buf_set_byte(b, 32, 95) + buf_set_byte(b, 33, 111) + buf_set_byte(b, 34, 107) + buf_set_byte(b, 35, 61)) & 0);
 
+/// Writes literal "/5 supply_chain=" (16 bytes) into buffer b.
 effect(mmap) fn lit_doc_t7(b:int) -> int = 16 + ((wr_u64_le(b, 0, 7813869003232785711) + wr_u64_le(b, 8, 4426591350835863417)) & 0);
 
+/// Writes literal " elf_ok=" (8 bytes) into buffer b.
 effect(mmap) fn lit_doc_t8(b:int) -> int = 8 + ((wr_u64_le(b, 0, 4425753514352600352)) & 0);
 
+/// Writes literal "/7 total_bytes=" (15 bytes) into buffer b.
 effect(mmap) fn lit_doc_t9(b:int) -> int = 15 + ((wr_u64_le(b, 0, 7809651250875610927) + buf_set_byte(b, 8, 95) + buf_set_byte(b, 9, 98) + buf_set_byte(b, 10, 121) + buf_set_byte(b, 11, 116) + buf_set_byte(b, 12, 101) + buf_set_byte(b, 13, 115) + buf_set_byte(b, 14, 61)) & 0);
 
+/// Writes literal " zero_libc=" (11 bytes) into buffer b.
 effect(mmap) fn lit_doc_t10(b:int) -> int = 11 + ((wr_u64_le(b, 0, 7596551603732445728) + buf_set_byte(b, 8, 98) + buf_set_byte(b, 9, 99) + buf_set_byte(b, 10, 61)) & 0);
 
+/// Writes literal "{\"status\":\"" (11 bytes) into buffer b.
 effect(mmap) fn lit_doc_j1(b:int) -> int = 11 + ((wr_u64_le(b, 0, 8319683848551211643) + buf_set_byte(b, 8, 34) + buf_set_byte(b, 9, 58) + buf_set_byte(b, 10, 34)) & 0);
 
+/// Writes literal "\",\"mode\":\"self-contained\",\"seed_ok\":" (36 bytes) into buffer b.
 effect(mmap) fn lit_doc_j2(b:int) -> int = 36 + ((wr_u64_le(b, 0, 2478497599672429602) + wr_u64_le(b, 8, 7146480799451390522) + wr_u64_le(b, 16, 7234309775326211695) + wr_u64_le(b, 24, 6873730417671941154) + buf_set_byte(b, 32, 111) + buf_set_byte(b, 33, 107) + buf_set_byte(b, 34, 34) + buf_set_byte(b, 35, 58)) & 0);
 
+/// Writes literal ",\"seed_bytes\":" (14 bytes) into buffer b.
 effect(mmap) fn lit_doc_j3(b:int) -> int = 14 + ((wr_u64_le(b, 0, 7088494725160968748) + buf_set_byte(b, 8, 121) + buf_set_byte(b, 9, 116) + buf_set_byte(b, 10, 101) + buf_set_byte(b, 11, 115) + buf_set_byte(b, 12, 34) + buf_set_byte(b, 13, 58)) & 0);
 
+/// Writes literal ",\"seed_sha256\":\"" (16 bytes) into buffer b.
 effect(mmap) fn lit_doc_j4(b:int) -> int = 16 + ((wr_u64_le(b, 0, 8313473823805743660) + wr_u64_le(b, 8, 2466321362154840424)) & 0);
 
+/// Writes literal "\",\"launcher\":\"bootstrap/stages/gs_launcher_p2.elf\",\"launcher_ok\":" (65 bytes) into buffer b.
 effect(mmap) fn lit_doc_j5(b:int) -> int = 65 + ((wr_u64_le(b, 0, 7164793118479494178) + wr_u64_le(b, 8, 8026015119009015144) + wr_u64_le(b, 16, 3418339261382095983) + wr_u64_le(b, 24, 7435288389175309427) + wr_u64_le(b, 32, 7521977253063581555) + wr_u64_le(b, 40, 7810699922912539237) + wr_u64_le(b, 48, 7959375033504899686) + wr_u64_le(b, 56, 2480198475529414755) + buf_set_byte(b, 64, 58)) & 0);
 
+/// Writes literal ",\"gen_dir\":\"bootstrap/stages\",\"stages_ok\":" (42 bytes) into buffer b.
 effect(mmap) fn lit_doc_j6(b:int) -> int = 42 + ((wr_u64_le(b, 0, 7594299799405797932) + wr_u64_le(b, 8, 8390047098086236786) + wr_u64_le(b, 16, 8391102690439099507) + wr_u64_le(b, 24, 8296241990046410593) + wr_u64_le(b, 32, 7741511233700323700) + buf_set_byte(b, 40, 34) + buf_set_byte(b, 41, 58)) & 0);
 
+/// Writes literal ",\"stages_expected\":5,\"supply_chain\":\"" (37 bytes) into buffer b.
 effect(mmap) fn lit_doc_j7(b:int) -> int = 37 + ((wr_u64_le(b, 0, 8315165955272679980) + wr_u64_le(b, 8, 7310577382458942815) + wr_u64_le(b, 16, 8463145698026201700) + wr_u64_le(b, 24, 7018969280967110768) + buf_set_byte(b, 32, 105) + buf_set_byte(b, 33, 110) + buf_set_byte(b, 34, 34) + buf_set_byte(b, 35, 58) + buf_set_byte(b, 36, 34)) & 0);
 
+/// Writes literal "\",\"elf_ok\":" (11 bytes) into buffer b.
 effect(mmap) fn lit_doc_j8(b:int) -> int = 11 + ((wr_u64_le(b, 0, 8025245676736752674) + buf_set_byte(b, 8, 107) + buf_set_byte(b, 9, 34) + buf_set_byte(b, 10, 58)) & 0);
 
+/// Writes literal ",\"elf_expected\":7,\"total_bytes\":" (32 bytes) into buffer b.
 effect(mmap) fn lit_doc_j9(b:int) -> int = 32 + ((wr_u64_le(b, 0, 8675445150708998700) + wr_u64_le(b, 8, 4189020990315128176) + wr_u64_le(b, 16, 7809651250875739191) + wr_u64_le(b, 24, 4189037482990985823)) & 0);
 
+/// Writes literal ",\"cap_bytes\":1048576,\"headroom_bytes\":" (38 bytes) into buffer b.
 effect(mmap) fn lit_doc_j10(b:int) -> int = 38 + ((wr_u64_le(b, 0, 8746658362581787180) + wr_u64_le(b, 8, 3760559814610216308) + wr_u64_le(b, 16, 7307127968692122936) + wr_u64_le(b, 24, 7088504663883015265) + buf_set_byte(b, 32, 121) + buf_set_byte(b, 33, 116) + buf_set_byte(b, 34, 101) + buf_set_byte(b, 35, 115) + buf_set_byte(b, 36, 34) + buf_set_byte(b, 37, 58)) & 0);
 
+/// Writes literal ",\"zero_libc\":" (13 bytes) into buffer b.
 effect(mmap) fn lit_doc_j11(b:int) -> int = 13 + ((wr_u64_le(b, 0, 7809082816003187244) + buf_set_byte(b, 8, 105) + buf_set_byte(b, 9, 98) + buf_set_byte(b, 10, 99) + buf_set_byte(b, 11, 34) + buf_set_byte(b, 12, 58)) & 0);
 
+/// Writes literal "true" into buffer b.
 effect(mmap) fn gdccw16_lit_true(b:int) -> int =
   4 + ((buf_set_byte(b, 0, 116) + buf_set_byte(b, 1, 114) + buf_set_byte(b, 2, 117) + buf_set_byte(b, 3, 101)) & 0);
 
+/// Writes literal "false" into buffer b.
 effect(mmap) fn gdccw16_lit_false(b:int) -> int =
   5 + ((buf_set_byte(b, 0, 102) + buf_set_byte(b, 1, 97) + buf_set_byte(b, 2, 108) + buf_set_byte(b, 3, 115) + buf_set_byte(b, 4, 101)) & 0);
 
 
+/// Appends JSON boolean literal 'true' or 'false' to buffer b at pos.
 effect(mmap, write) fn sbuf_bool(b:int, pos:int, v:int) -> int = pos + (v == 1 ? gdccw16_lit_true(b + pos) : gdccw16_lit_false(b + pos));
 
+/// CLI subcommand checking toolchain health, stages, and ELF integrity.
 effect(mmap, openat, read, write, close, fstat) fn cmd_doctor(m:int, json_mode:int) -> int =
   let spath = o_path(m) in
   let _sp = lit_seed_path(spath) in
@@ -1596,9 +1869,11 @@ effect(mmap, openat, read, write, close, fstat) fn cmd_doctor(m:int, json_mode:i
   let _w = gdcc18_write_all(1, b, len + _dep) in
   (ok == 1 ? 0 : 1) + (_w & 0);
 
+/// Iterate step forwarding runtime arguments to test execution child.
 effect(mmap) fn copy_rt_arg_step(st:int, i:int, av:int, argc:int) -> int =
   (3 + i) >= argc ? st : (3 + i + 1) + (wr_u64_le(av, (3 + i) * 8, cli_argv_ptr(3 + i)) & 0);
 
+/// CLI subcommand compiling and executing a target in isolated mode.
 effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, getpid, exit_group) fn cmd_run_test(m:int, argc:int) -> int =
   argc < 3 ? (2 + (gdcc18_write_all(2, gdcc18_o_out(m), lit_usage_main(gdcc18_o_out(m)) - 1) & 0)) :
   let lbin = o_lbin(m) in
@@ -1629,228 +1904,338 @@ effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, g
 
 
 // ---- Pure-GS Bootstrap v2: activate / rollback / verify-receipts ----
+/// Writes literal "activate" (8 bytes) into buffer b.
 effect(mmap) fn lit_cmd_activate(b:int) -> int = 8 + ((wr_u64_le(b, 0, 7310575256332428129) + buf_set_byte(b, 8, 0)) & 0);
 
+/// Writes literal "--activate" (10 bytes) into buffer b.
 effect(mmap) fn lit_cmd_activate2(b:int) -> int = 10 + ((wr_u64_le(b, 0, 7022916617535302957) + wr_u64_le(b, 8, 25972)) & 0);
 
+/// Writes literal "rollback" (8 bytes) into buffer b.
 effect(mmap) fn lit_cmd_rollback(b:int) -> int = 8 + ((wr_u64_le(b, 0, 7738135660106379122) + buf_set_byte(b, 8, 0)) & 0);
 
+/// Writes literal "--rollback" (10 bytes) into buffer b.
 effect(mmap) fn lit_cmd_rollback2(b:int) -> int = 10 + ((wr_u64_le(b, 0, 7017290382378675501) + wr_u64_le(b, 8, 27491)) & 0);
 
+/// Writes literal "verify-receipts" (15 bytes) into buffer b.
 effect(mmap) fn lit_cmd_vrec(b:int) -> int = 15 + ((wr_u64_le(b, 0, 8227365575038494070) + wr_u64_le(b, 8, 32497648475136869)) & 0);
 
+/// Writes literal "--verify-receipts" (17 bytes) into buffer b.
 effect(mmap) fn lit_cmd_vrec2(b:int) -> int = 17 + ((wr_u64_le(b, 0, 8747795266263199021) + wr_u64_le(b, 8, 8390321989971440173) + wr_u64_le(b, 16, 115)) & 0);
 
+/// Writes literal "--cas-dir" (9 bytes) into buffer b.
 effect(mmap) fn lit_flag_cas_dir(b:int) -> int = 9 + ((wr_u64_le(b, 0, 7594244845231877421) + wr_u64_le(b, 8, 114)) & 0);
 
+/// Writes literal ".gs-cache/cas" (13 bytes) into buffer b.
 effect(mmap) fn lit_def_cas_dir(b:int) -> int = 13 + ((wr_u64_le(b, 0, 7521962881231054638) + wr_u64_le(b, 8, 495555129189)) & 0);
 
+/// Writes literal "/current" (8 bytes) into buffer b.
 effect(mmap) fn lit_suf_current(b:int) -> int = 8 + ((wr_u64_le(b, 0, 8389754698058785583) + buf_set_byte(b, 8, 0)) & 0);
 
+/// Writes literal "/receipts.jsonl" (15 bytes) into buffer b.
 effect(mmap) fn lit_suf_receipts(b:int) -> int = 15 + ((wr_u64_le(b, 0, 8390321989971440175) + wr_u64_le(b, 8, 30520722441514611)) & 0);
 
+/// Writes literal "/.current.tmp." (14 bytes) into buffer b.
 effect(mmap) fn lit_suf_cur_tmp(b:int) -> int = 14 + ((wr_u64_le(b, 0, 7954890152741121583) + wr_u64_le(b, 8, 51060407545460)) & 0);
 
+/// Writes literal "\"op\":\"" (6 bytes) into buffer b.
 effect(mmap) fn lit_k_op(b:int) -> int = 6 + ((wr_u64_le(b, 0, 37633081241378)) & 0);
 
+/// Writes literal "\"request_id\":\"" (14 bytes) into buffer b.
 effect(mmap) fn lit_k_req_id(b:int) -> int = 14 + ((wr_u64_le(b, 0, 8391162085809418786) + wr_u64_le(b, 8, 37633080453471)) & 0);
 
+/// Writes literal "\"prev\":\"" (8 bytes) into buffer b.
 effect(mmap) fn lit_k_prev(b:int) -> int = 8 + ((wr_u64_le(b, 0, 2466321637842251810) + buf_set_byte(b, 8, 0)) & 0);
 
+/// Writes literal "\"new\":\"" (7 bytes) into buffer b.
 effect(mmap) fn lit_k_new(b:int) -> int = 7 + ((wr_u64_le(b, 0, 9634068914597410)) & 0);
 
+/// Writes literal "\"cas_dir\":\"" (11 bytes) into buffer b.
 effect(mmap) fn lit_k_cas_dir(b:int) -> int = 11 + ((wr_u64_le(b, 0, 8244230953998836514) + wr_u64_le(b, 8, 2243106)) & 0);
 
+/// Writes literal "\"prev_receipt_sha256\":\"" (23 bytes) into buffer b.
 effect(mmap) fn lit_k_prev_rec(b:int) -> int = 23 + ((wr_u64_le(b, 0, 7310010107288514594) + wr_u64_le(b, 8, 7526464355973031267) + wr_u64_le(b, 16, 9634067820917345)) & 0);
 
+/// Writes literal "activate" (8 bytes) into buffer b.
 effect(mmap) fn lit_v_activate(b:int) -> int = 8 + ((wr_u64_le(b, 0, 7310575256332428129) + buf_set_byte(b, 8, 0)) & 0);
 
+/// Writes literal "none" (4 bytes) into buffer b.
 effect(mmap) fn lit_v_none(b:int) -> int = 4 + ((wr_u64_le(b, 0, 1701736302)) & 0);
 
+/// Writes literal "ERR[det-compile]: code=E_EFFECT_VIOLATION rc1=" (46 bytes) into buffer b.
 effect(mmap) fn lit_err_dc_eff(b:int) -> int = 46 + ((wr_u64_le(b, 0, 3275354310708449861) + wr_u64_le(b, 8, 6729904418288660323) + wr_u64_le(b, 16, 4989255444236279866) + wr_u64_le(b, 24, 6869189296457663839) + wr_u64_le(b, 32, 5713190241726056790) + wr_u64_le(b, 40, 67282331115598)) & 0);
 
+/// Writes literal "ERR det-compile code=E_S1_PARSE rc1=" (36 bytes) into buffer b.
 effect(mmap) fn lit_err_dc_s1(b:int) -> int = 36 + ((wr_u64_le(b, 0, 3275354309718594117) + wr_u64_le(b, 8, 2334391181975056227) + wr_u64_le(b, 16, 6007596557931933539) + wr_u64_le(b, 24, 2325356395354939185) + wr_u64_le(b, 32, 1026646898)) & 0);
 
+/// Writes literal "ERR det-compile code=E_S2_RESOLVE rc1=" (38 bytes) into buffer b.
 effect(mmap) fn lit_err_dc_s2(b:int) -> int = 38 + ((wr_u64_le(b, 0, 3275354309718594117) + wr_u64_le(b, 8, 2334391181975056227) + wr_u64_le(b, 16, 6007596557931933539) + wr_u64_le(b, 24, 6218432404555718450) + wr_u64_le(b, 32, 67282331115589)) & 0);
 
+/// Writes literal "ERR det-compile code=E_S3_PROJECT rc1=" (38 bytes) into buffer b.
 effect(mmap) fn lit_err_dc_s3(b:int) -> int = 38 + ((wr_u64_le(b, 0, 3275354309718594117) + wr_u64_le(b, 8, 2334391181975056227) + wr_u64_le(b, 16, 6007596557931933539) + wr_u64_le(b, 24, 4847362278478077747) + wr_u64_le(b, 32, 67282331115604)) & 0);
 
+/// Writes literal "ERR det-compile code=E_S5_LINK rc1=" (35 bytes) into buffer b.
 effect(mmap) fn lit_err_dc_s5(b:int) -> int = 35 + ((wr_u64_le(b, 0, 3275354309718594117) + wr_u64_le(b, 8, 2334391181975056227) + wr_u64_le(b, 16, 6007596557931933539) + wr_u64_le(b, 24, 8223655719187799861) + wr_u64_le(b, 32, 4010339)) & 0);
 
+/// Writes literal " hint=check_syntax_or_type_or_effect_annotation\n" (48 bytes) into buffer b.
 effect(mmap) fn lit_err_dc_hs1(b:int) -> int = 48 + ((wr_u64_le(b, 0, 7521923372916762656) + wr_u64_le(b, 8, 8389776692266885989) + wr_u64_le(b, 16, 8751724920987154529) + wr_u64_le(b, 24, 7378408509615859056) + wr_u64_le(b, 32, 7957404654212703590) + wr_u64_le(b, 40, 751660686532244591)) & 0);
 
+/// Writes literal " hint=check_import_or_symbol_resolution\n" (40 bytes) into buffer b.
 effect(mmap) fn lit_err_dc_hs2(b:int) -> int = 40 + ((wr_u64_le(b, 0, 7521923372916762656) + wr_u64_le(b, 8, 8030038434941461349) + wr_u64_le(b, 16, 8751443446010442866) + wr_u64_le(b, 24, 8315178041176187501) + wr_u64_le(b, 32, 751660686533553263)) & 0);
 
+/// Writes literal " hint=check_record_projection_or_lower_limits\n" (46 bytes) into buffer b.
 effect(mmap) fn lit_err_dc_hs3(b:int) -> int = 46 + ((wr_u64_le(b, 0, 7521923372916762656) + wr_u64_le(b, 8, 8026370502805906277) + wr_u64_le(b, 16, 7307775882664305778) + wr_u64_le(b, 24, 8245914370658890851) + wr_u64_le(b, 32, 7809086059004783711) + wr_u64_le(b, 40, 11490990583145)) & 0);
 
+/// Writes literal " hint=check_elf64_link_constraints\n" (35 bytes) into buffer b.
 effect(mmap) fn lit_err_dc_hs5(b:int) -> int = 35 + ((wr_u64_le(b, 0, 7521923372916762656) + wr_u64_le(b, 8, 3919939708320965477) + wr_u64_le(b, 16, 7160560054501662516) + wr_u64_le(b, 24, 7955997360934579823) + wr_u64_le(b, 32, 684916)) & 0);
 
+/// Writes literal "ERR[det-compile]: code=E_S4_EMIT rc1=" (37 bytes) into buffer b.
 effect(mmap) fn lit_err_dc_s4(b:int) -> int = 37 + ((wr_u64_le(b, 0, 3275354310708449861) + wr_u64_le(b, 8, 6729904418288660323) + wr_u64_le(b, 16, 4989255444236279866) + wr_u64_le(b, 24, 6073470532831171423) + wr_u64_le(b, 32, 262821605920)) & 0);
 
+/// Writes literal " rc2=" (5 bytes) into buffer b.
 effect(mmap) fn lit_err_dc_rc2(b:int) -> int = 5 + ((wr_u64_le(b, 0, 262838383136)) & 0);
 
+/// Writes literal " src=" (5 bytes) into buffer b.
 effect(mmap) fn lit_err_dc_src(b:int) -> int = 5 + ((wr_u64_le(b, 0, 263661450016)) & 0);
 
+/// Writes literal " hint=check_effect_mask_or_syscalls\n" (36 bytes) into buffer b.
 effect(mmap) fn lit_err_dc_heff(b:int) -> int = 36 + ((wr_u64_le(b, 0, 7521923372916762656) + wr_u64_le(b, 8, 7306640031033811813) + wr_u64_le(b, 16, 6875716118395188323) + wr_u64_le(b, 24, 7017579609837236847) + wr_u64_le(b, 32, 175336556)) & 0);
 
+/// Writes literal " hint=check_s4_emitter_constraints_or_opcode\n" (45 bytes) into buffer b.
 effect(mmap) fn lit_err_dc_hs4(b:int) -> int = 45 + ((wr_u64_le(b, 0, 7521923372916762656) + wr_u64_le(b, 8, 7304614790744990565) + wr_u64_le(b, 16, 7160567712613427565) + wr_u64_le(b, 24, 7955997360934579823) + wr_u64_le(b, 32, 8101799199762248564) + wr_u64_le(b, 40, 44650753891)) & 0);
 
+/// Writes literal "ERR[det-compile]: code=E_CLI_NO_EFFECT rc1=" (43 bytes) into buffer b.
 effect(mmap) fn lit_err_dc_clinoeff(b:int) -> int = 43 + ((wr_u64_le(b, 0, 3275354310708449861) + wr_u64_le(b, 8, 6729904418288660323) + wr_u64_le(b, 16, 4989255444236279866) + wr_u64_le(b, 24, 6867794127921890143) + wr_u64_le(b, 32, 8223665567480301125) + wr_u64_le(b, 40, 4010339)) & 0);
 
+/// Writes literal " hint=add_effect_or_drop_cli_flag\n" (34 bytes) into buffer b.
 effect(mmap) fn lit_err_dc_hclinoeff(b:int) -> int = 34 + ((wr_u64_le(b, 0, 7233130046811629600) + wr_u64_le(b, 8, 8386658421572984676) + wr_u64_le(b, 16, 8101820030086442847) + wr_u64_le(b, 24, 7020098479140397919) + wr_u64_le(b, 32, 2663)) & 0);
 
+/// Writes literal "ERR[activate]: cas_sha256 and evidence_sha256 must be 64 lowercase he..." (77 bytes) into buffer b.
 effect(mmap) fn lit_ea_hex(b:int) -> int = 77 + ((wr_u64_le(b, 0, 7598807741075968581) + wr_u64_le(b, 8, 7142773181818102134) + wr_u64_le(b, 16, 3833233334085841761) + wr_u64_le(b, 24, 8531260684843950134) + wr_u64_le(b, 32, 8313474914877531241) + wr_u64_le(b, 40, 8461454692091847016) + wr_u64_le(b, 48, 3762230158524707955) + wr_u64_le(b, 56, 7017578424494418976) + wr_u64_le(b, 64, 7142841385943590259) + wr_u64_le(b, 72, 44886548840)) & 0);
 
+/// Writes literal "ERR[activate]: CAS artifact missing or SHA-256 mismatch (fail-closed)\n" (70 bytes) into buffer b.
 effect(mmap) fn lit_ea_cas(b:int) -> int = 70 + ((wr_u64_le(b, 0, 7598807741075968581) + wr_u64_le(b, 8, 4836930172604408182) + wr_u64_le(b, 16, 7379557499027870529) + wr_u64_le(b, 24, 8319108854100288353) + wr_u64_le(b, 32, 5989913326013345385) + wr_u64_le(b, 40, 7863344551491879240) + wr_u64_le(b, 48, 2335225758293521257) + wr_u64_le(b, 56, 7810136122438280744) + wr_u64_le(b, 64, 11172894307183)) & 0);
 
+/// Writes literal "ERR[activate]: atomic symlink+rename failed\n" (44 bytes) into buffer b.
 effect(mmap) fn lit_ea_sym(b:int) -> int = 44 + ((wr_u64_le(b, 0, 7598807741075968581) + wr_u64_le(b, 8, 6998657993742246262) + wr_u64_le(b, 16, 8751374112253636468) + wr_u64_le(b, 24, 7309952885589634157) + wr_u64_le(b, 32, 7593462736050020718) + wr_u64_le(b, 40, 174351724)) & 0);
 
+/// Writes literal "ERR[activate]: failed to append receipt\n" (40 bytes) into buffer b.
 effect(mmap) fn lit_ea_rec(b:int) -> int = 40 + ((wr_u64_le(b, 0, 7598807741075968581) + wr_u64_le(b, 8, 7358945963931885942) + wr_u64_le(b, 16, 8031079651078859105) + wr_u64_le(b, 24, 2334111888841924896) + wr_u64_le(b, 32, 753350635652605298) + buf_set_byte(b, 40, 0)) & 0);
 
+/// Writes literal "usage: gs-seed activate <cas_sha256> <consumer_dir> <evidence_sha256>..." (110 bytes) into buffer b.
 effect(mmap) fn lit_ea_use(b:int) -> int = 110 + ((wr_u64_le(b, 0, 7431003592361866101) + wr_u64_le(b, 8, 6998704207590272371) + wr_u64_le(b, 16, 2334399943808742499) + wr_u64_le(b, 24, 7018986873051767612) + wr_u64_le(b, 32, 8026325070084715826) + wr_u64_le(b, 40, 7232625306533983086) + wr_u64_le(b, 48, 7599372730147697257) + wr_u64_le(b, 56, 7526464291330745700) + wr_u64_le(b, 64, 8240215394773971553) + wr_u64_le(b, 72, 7592915535742202213) + wr_u64_le(b, 80, 7017502317198990692) + wr_u64_le(b, 88, 7222683578161966451) + wr_u64_le(b, 96, 3255358300220191337) + wr_u64_le(b, 104, 11396401034090)) & 0);
 
+/// Writes literal "usage: gs-seed rollback <consumer_dir> [--json]\n" (48 bytes) into buffer b.
 effect(mmap) fn lit_er_use(b:int) -> int = 48 + ((wr_u64_le(b, 0, 7431003592361866101) + wr_u64_le(b, 8, 8223683306235047283) + wr_u64_le(b, 16, 2336070101635984495) + wr_u64_le(b, 24, 7308626908926665532) + wr_u64_le(b, 32, 6566316917821562738) + wr_u64_le(b, 40, 746874538170133805) + buf_set_byte(b, 48, 0)) & 0);
 
+/// Writes literal "ERR[rollback]: current symlink missing\n" (39 bytes) into buffer b.
 effect(mmap) fn lit_er_cur(b:int) -> int = 39 + ((wr_u64_le(b, 0, 7812741990530044485) + wr_u64_le(b, 8, 7142773181917651298) + wr_u64_le(b, 16, 8295758531113677429) + wr_u64_le(b, 24, 7863403071348174201) + wr_u64_le(b, 32, 2928473680343913)) & 0);
 
+/// Writes literal "ERR[rollback]: no previous version in receipts\n" (47 bytes) into buffer b.
 effect(mmap) fn lit_er_prev(b:int) -> int = 47 + ((wr_u64_le(b, 0, 7812741990530044485) + wr_u64_le(b, 8, 7935406716334858594) + wr_u64_le(b, 16, 8028077988848345199) + wr_u64_le(b, 24, 7598542776403260277) + wr_u64_le(b, 32, 7309940803757960815) + wr_u64_le(b, 40, 2941693706462563)) & 0);
 
+/// Writes literal "ERR[rollback]: previous CAS artifact missing or SHA-256 mismatch\n" (65 bytes) into buffer b.
 effect(mmap) fn lit_er_cas(b:int) -> int = 65 + ((wr_u64_le(b, 0, 7812741990530044485) + wr_u64_le(b, 8, 8079521904410714466) + wr_u64_le(b, 16, 2338341752906605938) + wr_u64_le(b, 24, 7598824232760590659) + wr_u64_le(b, 32, 8316298173075382630) + wr_u64_le(b, 40, 2338053341523634547) + wr_u64_le(b, 48, 2321101147579959379) + wr_u64_le(b, 56, 7521983764435790189) + wr_u64_le(b, 64, 10)) & 0);
 
+/// Writes literal "ERR[rollback]: atomic symlink+rename failed\n" (44 bytes) into buffer b.
 effect(mmap) fn lit_er_sym(b:int) -> int = 44 + ((wr_u64_le(b, 0, 7812741990530044485) + wr_u64_le(b, 8, 6998657993841795426) + wr_u64_le(b, 16, 8751374112253636468) + wr_u64_le(b, 24, 7309952885589634157) + wr_u64_le(b, 32, 7593462736050020718) + wr_u64_le(b, 40, 174351724)) & 0);
 
+/// Writes literal "ERR[rollback]: failed to append receipt\n" (40 bytes) into buffer b.
 effect(mmap) fn lit_er_rec(b:int) -> int = 40 + ((wr_u64_le(b, 0, 7812741990530044485) + wr_u64_le(b, 8, 7358945964031435106) + wr_u64_le(b, 16, 8031079651078859105) + wr_u64_le(b, 24, 2334111888841924896) + wr_u64_le(b, 32, 753350635652605298) + buf_set_byte(b, 40, 0)) & 0);
 
+/// Writes literal "usage: gs-seed verify-receipts <consumer_dir> [--json]\n" (55 bytes) into buffer b.
 effect(mmap) fn lit_ev_use(b:int) -> int = 55 + ((wr_u64_le(b, 0, 7431003592361866101) + wr_u64_le(b, 8, 8511913682386759027) + wr_u64_le(b, 16, 7309955144608215653) + wr_u64_le(b, 24, 4332589785469773155) + wr_u64_le(b, 32, 8243115044186779491) + wr_u64_le(b, 40, 3268241407166997599) + wr_u64_le(b, 48, 2917478664727085)) & 0);
 
+/// Writes literal "ERR[verify-receipts]: receipts.jsonl missing or empty\n" (54 bytes) into buffer b.
 effect(mmap) fn lit_ev_miss(b:int) -> int = 54 + ((wr_u64_le(b, 0, 7598247080340116037) + wr_u64_le(b, 8, 7594585633988639078) + wr_u64_le(b, 16, 7309940580223775856) + wr_u64_le(b, 24, 7651179760888407395) + wr_u64_le(b, 32, 8316298172941889395) + wr_u64_le(b, 40, 2338053341523634547) + wr_u64_le(b, 48, 11516760845669)) & 0);
 
+/// Writes literal "ERR[verify-receipts]: chain break at line " (42 bytes) into buffer b.
 effect(mmap) fn lit_ev_brk(b:int) -> int = 42 + ((wr_u64_le(b, 0, 7598247080340116037) + wr_u64_le(b, 8, 7594585633988639078) + wr_u64_le(b, 16, 7521891237686899824) + wr_u64_le(b, 24, 7018141360103254369) + wr_u64_le(b, 32, 7956009103373967467) + wr_u64_le(b, 40, 8293)) & 0);
 
+/// Writes literal "GS_ACTIVATE=OK request_id=" (26 bytes) into buffer b.
 effect(mmap) fn lit_ga_ok(b:int) -> int = 26 + ((wr_u64_le(b, 0, 6217593408397988679) + wr_u64_le(b, 8, 8223655723280979009) + wr_u64_le(b, 16, 7592915535742202213) + wr_u64_le(b, 24, 15716)) & 0);
 
+/// Writes literal "GS_ACTIVATE=IDEMPOTENT request_id=" (34 bytes) into buffer b.
 effect(mmap) fn lit_ga_idem(b:int) -> int = 34 + ((wr_u64_le(b, 0, 6217593408397988679) + wr_u64_le(b, 8, 5567931595664741441) + wr_u64_le(b, 16, 8223665614725861200) + wr_u64_le(b, 24, 7592915535742202213) + wr_u64_le(b, 32, 15716)) & 0);
 
+/// Writes literal " consumer=" (10 bytes) into buffer b.
 effect(mmap) fn lit_ga_cons(b:int) -> int = 10 + ((wr_u64_le(b, 0, 7308626908926665504) + wr_u64_le(b, 8, 15730)) & 0);
 
+/// Writes literal " artifact=" (10 bytes) into buffer b.
 effect(mmap) fn lit_ga_art(b:int) -> int = 10 + ((wr_u64_le(b, 0, 7161117485607051552) + wr_u64_le(b, 8, 15732)) & 0);
 
+/// Writes literal " active=" (8 bytes) into buffer b.
 effect(mmap) fn lit_ga_act(b:int) -> int = 8 + ((wr_u64_le(b, 0, 4424072404257693984) + buf_set_byte(b, 8, 0)) & 0);
 
+/// Writes literal " prev=" (6 bytes) into buffer b.
 effect(mmap) fn lit_ga_prev(b:int) -> int = 6 + ((wr_u64_le(b, 0, 67578717433888)) & 0);
 
+/// Writes literal " new=" (5 bytes) into buffer b.
 effect(mmap) fn lit_ga_new(b:int) -> int = 5 + ((wr_u64_le(b, 0, 263996141088)) & 0);
 
+/// Writes literal " bytes=" (7 bytes) into buffer b.
 effect(mmap) fn lit_ga_bytes(b:int) -> int = 7 + ((wr_u64_le(b, 0, 17296853162353184)) & 0);
 
+/// Writes literal "GS_ROLLBACK=OK consumer=" (24 bytes) into buffer b.
 effect(mmap) fn lit_gr_ok(b:int) -> int = 24 + ((wr_u64_le(b, 0, 4777277208301359943) + wr_u64_le(b, 8, 7142791812712448833) + wr_u64_le(b, 16, 4427712904454958703) + buf_set_byte(b, 24, 0)) & 0);
 
+/// Writes literal "GS_VERIFY_RECEIPTS=PASS consumer=" (33 bytes) into buffer b.
 effect(mmap) fn lit_gv_ok(b:int) -> int = 33 + ((wr_u64_le(b, 0, 5064669713710142279) + wr_u64_le(b, 8, 5785231351562264409) + wr_u64_le(b, 16, 2329296972264854356) + wr_u64_le(b, 24, 8243115044186779491) + wr_u64_le(b, 32, 61)) & 0);
 
+/// Writes literal " lines=" (7 bytes) into buffer b.
 effect(mmap) fn lit_gv_lines(b:int) -> int = 7 + ((wr_u64_le(b, 0, 17296853060643872)) & 0);
 
+/// Writes literal " head=" (6 bytes) into buffer b.
 effect(mmap) fn lit_gv_head(b:int) -> int = 6 + ((wr_u64_le(b, 0, 67501340059680)) & 0);
 
+/// Writes literal "{\"status\":\"OK\",\"consumer\":\"" (27 bytes) into buffer b.
 effect(mmap) fn lit_ja_ok(b:int) -> int = 27 + ((wr_u64_le(b, 0, 8319683848551211643) + wr_u64_le(b, 8, 2462380803110353442) + wr_u64_le(b, 16, 8243115044186779491) + wr_u64_le(b, 24, 2243106)) & 0);
 
+/// Writes literal "{\"status\":\"IDEMPOTENT\",\"request_id\":\"" (37 bytes) into buffer b.
 effect(mmap) fn lit_ja_idem(b:int) -> int = 37 + ((wr_u64_le(b, 0, 8319683848551211643) + wr_u64_le(b, 8, 5786357255828027938) + wr_u64_le(b, 16, 2462380841750582351) + wr_u64_le(b, 24, 6878249410500846962) + wr_u64_le(b, 32, 147004220521)) & 0);
 
+/// Writes literal "\",\"artifact\":\"" (14 bytes) into buffer b.
 effect(mmap) fn lit_ja_art(b:int) -> int = 14 + ((wr_u64_le(b, 0, 7379557499027991586) + wr_u64_le(b, 8, 37633081500513)) & 0);
 
+/// Writes literal "\",\"active\":\"" (12 bytes) into buffer b.
 effect(mmap) fn lit_ja_act(b:int) -> int = 12 + ((wr_u64_le(b, 0, 8532478939210329122) + wr_u64_le(b, 8, 574235237)) & 0);
 
+/// Writes literal "\",\"consumer\":\"" (14 bytes) into buffer b.
 effect(mmap) fn lit_ja_cons(b:int) -> int = 14 + ((wr_u64_le(b, 0, 8463229549442903074) + wr_u64_le(b, 8, 37633081369965)) & 0);
 
+/// Writes literal "\",\"replayed\":true}\n" (19 bytes) into buffer b.
 effect(mmap) fn lit_ja_rep(b:int) -> int = 19 + ((wr_u64_le(b, 0, 7020109500172610594) + wr_u64_le(b, 8, 8462954442816513401) + wr_u64_le(b, 16, 687461)) & 0);
 
+/// Writes literal "\",\"prev\":\"" (10 bytes) into buffer b.
 effect(mmap) fn lit_ja_prev(b:int) -> int = 10 + ((wr_u64_le(b, 0, 2483283786723372066) + wr_u64_le(b, 8, 8762)) & 0);
 
+/// Writes literal "\",\"new\":\"" (9 bytes) into buffer b.
 effect(mmap) fn lit_ja_new(b:int) -> int = 9 + ((wr_u64_le(b, 0, 4189041880931118114) + wr_u64_le(b, 8, 34)) & 0);
 
+/// Writes literal "\"}\n" (3 bytes) into buffer b.
 effect(mmap) fn lit_ja_end(b:int) -> int = 3 + ((wr_u64_le(b, 0, 687394)) & 0);
 
+/// Writes literal "{\"status\":\"PASS\",\"consumer\":\"" (29 bytes) into buffer b.
 effect(mmap) fn lit_jv_ok(b:int) -> int = 29 + ((wr_u64_le(b, 0, 8319683848551211643) + wr_u64_le(b, 8, 2473412160338934306) + wr_u64_le(b, 16, 7887337240561656364) + wr_u64_le(b, 24, 147004224101)) & 0);
 
+/// Writes literal "\",\"lines\":" (10 bytes) into buffer b.
 effect(mmap) fn lit_jv_lines(b:int) -> int = 10 + ((wr_u64_le(b, 0, 8315173686074289186) + wr_u64_le(b, 8, 14882)) & 0);
 
+/// Writes literal ",\"head\":\"" (9 bytes) into buffer b.
 effect(mmap) fn lit_jv_head(b:int) -> int = 9 + ((wr_u64_le(b, 0, 4189020972883911212) + wr_u64_le(b, 8, 34)) & 0);
 
+/// Writes literal "{\"status\":\"FAIL\",\"code\":\"RECEIPT_CHAIN_BREAK\",\"detail\":\"pr..." (98 bytes) into buffer b.
 effect(mmap) fn lit_jv_fail(b:int) -> int = 98 + ((wr_u64_le(b, 0, 8319683848551211643) + wr_u64_le(b, 8, 2471430840217909794) + wr_u64_le(b, 16, 4189022085447885356) + wr_u64_le(b, 24, 6075436459152986658) + wr_u64_le(b, 32, 4782627405825590111) + wr_u64_le(b, 40, 7215378078804034898) + wr_u64_le(b, 48, 2466321594958574693) + wr_u64_le(b, 56, 7162256536736461424) + wr_u64_le(b, 64, 7018986873069529445) + wr_u64_le(b, 72, 7886763289868645682) + wr_u64_le(b, 80, 7143320485254886497) + wr_u64_le(b, 88, 2482157865430904431) + wr_u64_le(b, 96, 8762)) & 0);
 
+/// Writes literal "\",\"line\":" (9 bytes) into buffer b.
 effect(mmap) fn lit_jv_line(b:int) -> int = 9 + ((wr_u64_le(b, 0, 2478508569002126370) + wr_u64_le(b, 8, 58)) & 0);
 
+/// Writes literal "}\n" (2 bytes) into buffer b.
 effect(mmap) fn lit_jv_fend(b:int) -> int = 2 + ((wr_u64_le(b, 0, 2685)) & 0);
 
+/// Writes literal "{\"op\":\"activate\",\"request_id\":\"" (31 bytes) into buffer b.
 effect(mmap) fn lit_rl_p1(b:int) -> int = 31 + ((wr_u64_le(b, 0, 6999220690476802683) + wr_u64_le(b, 8, 2478515131884598371) + wr_u64_le(b, 16, 8315181416903221804) + wr_u64_le(b, 24, 9634068596088692)) & 0);
 
+/// Writes literal "\",\"source\":\"cas\",\"cas_dir\":\"" (28 bytes) into buffer b.
 effect(mmap) fn lit_rl_p2(b:int) -> int = 28 + ((wr_u64_le(b, 0, 7165919078633319458) + wr_u64_le(b, 8, 2482434898015167077) + wr_u64_le(b, 16, 7594299820813263404) + wr_u64_le(b, 24, 574235250)) & 0);
 
+/// Writes literal "\",\"consumer\":\"" (14 bytes) into buffer b.
 effect(mmap) fn lit_rl_p3(b:int) -> int = 14 + ((wr_u64_le(b, 0, 8463229549442903074) + wr_u64_le(b, 8, 37633081369965)) & 0);
 
+/// Writes literal "\",\"prev\":\"" (10 bytes) into buffer b.
 effect(mmap) fn lit_rl_p4(b:int) -> int = 10 + ((wr_u64_le(b, 0, 2483283786723372066) + wr_u64_le(b, 8, 8762)) & 0);
 
+/// Writes literal "\",\"new\":\"" (9 bytes) into buffer b.
 effect(mmap) fn lit_rl_p5(b:int) -> int = 9 + ((wr_u64_le(b, 0, 4189041880931118114) + wr_u64_le(b, 8, 34)) & 0);
 
+/// Writes literal "\",\"evidence_sha256\":\"" (21 bytes) into buffer b.
 effect(mmap) fn lit_rl_p6(b:int) -> int = 21 + ((wr_u64_le(b, 0, 7306080452725582882) + wr_u64_le(b, 8, 3630297619368338286) + wr_u64_le(b, 16, 147004208693)) & 0);
 
+/// Writes literal "\",\"prev_receipt_sha256\":\"" (25 bytes) into buffer b.
 effect(mmap) fn lit_rl_p7(b:int) -> int = 25 + ((wr_u64_le(b, 0, 6878797023036976162) + wr_u64_le(b, 8, 6878246128876479858) + wr_u64_le(b, 16, 4188970205514393715) + wr_u64_le(b, 24, 34)) & 0);
 
+/// Writes literal "\",\"bytes\":" (10 bytes) into buffer b.
 effect(mmap) fn lit_rl_p8(b:int) -> int = 10 + ((wr_u64_le(b, 0, 8315180351695760418) + wr_u64_le(b, 8, 14882)) & 0);
 
+/// Writes literal "{\"op\":\"rollback\",\"source\":\"cas\",\"cas_dir\":\"" (43 bytes) into buffer b.
 effect(mmap) fn lit_rr_p1(b:int) -> int = 43 + ((wr_u64_le(b, 0, 8224199789121577595) + wr_u64_le(b, 8, 2480185289711840367) + wr_u64_le(b, 16, 7305808869231632940) + wr_u64_le(b, 24, 3180231148989200930) + wr_u64_le(b, 32, 8244230953998836514) + wr_u64_le(b, 40, 2243106)) & 0);
 
 
+/// Returns arena offset for o_v2_art (m + 7000000).
 fn o_v2_art(m:int) -> int = m + 7000000;
+/// Returns arena offset for o_v2_lnk (m + 7000512).
 fn o_v2_lnk(m:int) -> int = m + 7000512;
+/// Returns arena offset for o_v2_rec (m + 7001024).
 fn o_v2_rec(m:int) -> int = m + 7001024;
+/// Returns arena offset for o_v2_tmp (m + 7001536).
 fn o_v2_tmp(m:int) -> int = m + 7001536;
+/// Returns arena offset for o_v2_prev (m + 7002048).
 fn o_v2_prev(m:int) -> int = m + 7002048;
+/// Returns arena offset for o_v2_cas (m + 7002560).
 fn o_v2_cas(m:int) -> int = m + 7002560;
+/// Returns arena offset for o_v2_hex (m + 7003072).
 fn o_v2_hex(m:int) -> int = m + 7003072;
+/// Returns arena offset for o_v2_exp (m + 7003200).
 fn o_v2_exp(m:int) -> int = m + 7003200;
+/// Returns arena offset for o_v2_got (m + 7003328).
 fn o_v2_got(m:int) -> int = m + 7003328;
+/// Returns arena offset for o_v2_rbp (m + 7004608).
 fn o_v2_rbp(m:int) -> int = m + 7004608;
+/// Returns arena offset for o_v2_rbc (m + 7004864).
 fn o_v2_rbc(m:int) -> int = m + 7004864;
+/// Returns arena offset for o_v2_cur (m + 7005376).
 fn o_v2_cur(m:int) -> int = m + 7005376;
+/// Returns arena offset for o_v2_jb (m + 7006000).
 fn o_v2_jb(m:int) -> int = m + 7006000;
+/// Returns arena offset for o_v2_lit (m + 7008192).
 fn o_v2_lit(m:int) -> int = m + 7008192;
+/// Returns arena offset for o_v2_lit2 (m + 7008704).
 fn o_v2_lit2(m:int) -> int = m + 7008704;
+/// Returns arena offset for o_v2_lit3 (m + 7009216).
 fn o_v2_lit3(m:int) -> int = m + 7009216;
+/// Returns arena offset for o_v2_op (m + 7009728).
 fn o_v2_op(m:int) -> int = m + 7009728;
 
+/// Iterate step verifying each character is lowercase/uppercase hex.
 effect(mmap) fn gdcc18_is_hex64_step(ok:int, i:int, s:int) -> int =
   ok == 0 ? 0 :
   let c = buf_byte(s, i) in
   ((c >= 48 && c <= 57) || (c >= 97 && c <= 102)) ? 1 : 0;
 
+/// Returns 1 if C-string at s is a valid 64-character hex digest.
 effect(mmap) fn is_hex64(s:int) -> int =
   s == 0 ? 0 :
   cstr_len(s) != 64 ? 0 :
   iterate(gdcc18_is_hex64_step, 64, 1, s);
 
+/// Iterate step writing ASCII '0' into a 64-byte hash buffer.
 effect(mmap) fn v2_fill_zero64_step(acc:int, i:int, dst:int) -> int = acc + (buf_set_byte(dst, i, 48) & 0);
 
+/// Fills dst with 64 ASCII '0' characters (genesis receipt hash).
 effect(mmap) fn v2_fill_zero64(dst:int) -> int =
   let _z = iterate(v2_fill_zero64_step, 64, 0, dst) in
   let _n = buf_set_byte(dst, 64, 0) in
   64 + ((_z + _n) & 0);
 
+/// Iterate step tracking index after last '/' in path string.
 effect(mmap) fn v2_basename_step(last:int, i:int, s:int) -> int =
   let c = buf_byte(s, i) in
   c == 0 ? last :
   c == 47 ? (i + 1) : last;
 
+/// Returns pointer to filename basename component of path s.
 effect(mmap) fn v2_basename(s:int) -> int =
   let l = cstr_len(s) in
   let off = l <= 0 ? 0 : iterate(v2_basename_step, l, 0, s) in
   s + off;
 
+/// Concatenates dir and suf strings directly into dst buffer.
 effect(mmap) fn v2_join2(dst:int, dir:int, suf:int) -> int =
   let p0 = cstr_cat_into(dst, 0, dir, 480) in
   let p1 = cstr_cat_into(dst, p0, suf, 511) in
   let _n = buf_set_byte(dst, p1, 0) in
   p1 + (_n & 0);
 
+/// Joins dir and name with '/' into dst buffer for v2 activation.
 effect(mmap) fn v2_join_slash(dst:int, dir:int, name:int) -> int =
   let p0 = cstr_cat_into(dst, 0, dir, 440) in
   let p1 = gdcc18_sbuf_byte(dst, p0, 47) in
@@ -1858,6 +2243,7 @@ effect(mmap) fn v2_join_slash(dst:int, dir:int, name:int) -> int =
   let _n = buf_set_byte(dst, p2, 0) in
   p2 + (_n & 0);
 
+/// Computes SHA-256 hex digest of ptr[0..len] into out_hex.
 effect(mmap) fn v2_hash_buf_hex(m:int, ptr:int, len:int, out_hex:int) -> int =
   let c = o_s256(m) in
   let _i = s256_init(c) in
@@ -1867,11 +2253,13 @@ effect(mmap) fn v2_hash_buf_hex(m:int, ptr:int, len:int, out_hex:int) -> int =
   let _n = buf_set_byte(out_hex, 64, 0) in
   64 + ((_i + _u + _f + _c + _n) & 0);
 
+/// Iterate step locating a JSON key substring inside buffer.
 effect(mmap) fn v2_find_key_step(found:int, i:int, buf:int, blen:int, key:int, klen:int) -> int =
   found >= 0 ? found :
   (i + klen > blen) ? -1 :
   mem_eq_n(buf + i, key, klen) == 1 ? (i + klen) : -1;
 
+/// Iterate step copying JSON string value bytes up to closing quote.
 effect(mmap) fn v2_copy_until_q_step(st:int, i:int, src:int, rem:int, out:int, cap:int) -> int =
   st < 0 ? st :
   let done = (st >> 16) & 1 in
@@ -1883,6 +2271,7 @@ effect(mmap) fn v2_copy_until_q_step(st:int, i:int, src:int, rem:int, out:int, c
   let _w = buf_set_byte(out, pos, ch) in
   (pos + 1) + (_w & 0);
 
+/// Extracts a string value for key from a flat JSON buffer.
 effect(mmap) fn v2_extract_json_str(buf:int, blen:int, key:int, out:int, cap:int) -> int =
   let klen = cstr_len(key) in
   klen <= 0 || blen < klen ? -1 :
@@ -1894,6 +2283,7 @@ effect(mmap) fn v2_extract_json_str(buf:int, blen:int, key:int, out:int, cap:int
   let _z = buf_set_byte(out, n, 0) in
   n + (_z & 0);
 
+/// Reads raw bytes of file at path into arena buffer and returns length.
 effect(mmap, openat, read, close, fstat) fn v2_read_file_raw(m:int, path:int) -> int =
   let fd = sys_openat(-100, path, 131072, 0) in
   fd < 0 ? fd :
@@ -1908,6 +2298,7 @@ effect(mmap, openat, read, close, fstat) fn v2_read_file_raw(m:int, path:int) ->
   let _z = buf_set_byte(gdcc18_o_fbuf(m), got, 0) in
   got + ((_cl + _z) & 0);
 
+/// Appends len bytes from buf to file at path creating if absent.
 effect(mmap, openat, write, close) fn v2_append_file(path:int, buf:int, len:int) -> int =
   let fd = sys_openat(-100, path, 132161, 420) in
   fd < 0 ? fd :
@@ -1915,6 +2306,7 @@ effect(mmap, openat, write, close) fn v2_append_file(path:int, buf:int, len:int)
   let _cl = sys_close(fd) in
   w == len ? 0 : (-1 + (_cl & 0));
 
+/// Atomically replaces 'current' symlink via temp link and rename(2).
 effect(mmap, symlink, rename, unlinkat, getpid) fn v2_atomic_symlink(m:int, cons_dir:int, target:int) -> int =
   let tmp = o_v2_tmp(m) in
   let lnk = o_v2_lnk(m) in
@@ -1931,14 +2323,17 @@ effect(mmap, symlink, rename, unlinkat, getpid) fn v2_atomic_symlink(m:int, cons
   rr < 0 ? (rr + (sys_unlinkat(-100, tmp, 0) & 0)) :
   0 + ((_ls + _z + _lc + _jl + _u) & 0);
 
+/// Iterate step finding the next newline byte inside buffer.
 effect(mmap) fn v2_next_nl_step(pos:int, _i:int, buf:int, len:int) -> int =
   pos >= len ? len :
   buf_byte(buf, pos) == 10 ? pos : pos + 1;
 
+/// Returns offset of newline or end-of-buffer starting at start.
 effect(mmap) fn v2_line_end(buf:int, start:int, len:int) -> int =
   let nl = iterate(v2_next_nl_step, len - start + 1, start, buf, len) in
   nl;
 
+/// Iterate step locating the final non-empty line in a JSONL buffer.
 effect(mmap) fn v2_last_line_step(st:int, _i:int, buf:int, len:int) -> int =
   let cur = st & 16777215 in
   let last_s = (st >> 24) & 16777215 in
@@ -1948,6 +2343,7 @@ effect(mmap) fn v2_last_line_step(st:int, _i:int, buf:int, len:int) -> int =
   nl == cur ? (le | (last_s << 24)) :
   (le | (cur << 24));
 
+/// Reads receipt log and extracts SHA-256 hash of its last entry.
 effect(mmap, openat, read, close, fstat) fn v2_last_receipt_hash(m:int, rec_path:int, out_hex:int) -> int =
   let n = v2_read_file_raw(m, rec_path) in
   n <= 0 ? v2_fill_zero64(out_hex) :
@@ -1959,6 +2355,7 @@ effect(mmap, openat, read, close, fstat) fn v2_last_receipt_hash(m:int, rec_path
   nl <= last_s ? v2_fill_zero64(out_hex) :
   v2_hash_buf_hex(m, fb + last_s, le - last_s, out_hex);
 
+/// Iterate step scanning receipt log for an existing request_id.
 effect(mmap) fn v2_has_rid_step(st:int, _i:int, m:int, fb:int, len:int, rid:int) -> int =
   let found = (st >> 32) & 1 in
   found == 1 ? st :
@@ -1971,12 +2368,14 @@ effect(mmap) fn v2_has_rid_step(st:int, _i:int, m:int, fb:int, len:int, rid:int)
   let gl = v2_extract_json_str(fb + cur, nl - cur, o_v2_lit(m), o_v2_got(m), 255) in
   (gl >= 0 && gdcc18_cstr_eq(o_v2_got(m), rid) == 1) ? (le | (1 << 32)) : le;
 
+/// Returns 1 if request_id already appears in receipt log, else 0.
 effect(mmap, openat, read, close, fstat) fn v2_has_request_id(m:int, rec_path:int, rid:int) -> int =
   let n = v2_read_file_raw(m, rec_path) in
   n <= 0 ? 0 :
   let st = iterate(v2_has_rid_step, 4096, 0, m, gdcc18_o_fbuf(m), n, rid) in
   (st >> 32) & 1;
 
+/// Iterate step locating the previous valid receipt entry in log.
 effect(mmap) fn v2_find_prev_step(st:int, _i:int, m:int, fb:int, len:int) -> int =
   let cur = st & 16777215 in
   let ok = (st >> 24) & 1 in
@@ -1997,6 +2396,7 @@ effect(mmap) fn v2_find_prev_step(st:int, _i:int, m:int, fb:int, len:int) -> int
     le | (1 << 24) + ((_cp + cl + _lk1 + _lk2 + _lk3) & 0)
   ) : (le | (ok << 24) + ((_lk1 + _lk2 + _lk3) & 0));
 
+/// Iterate step parsing activation CLI flags and values.
 effect(mmap) fn v2_parse_act_flags_step(st:int, i:int, argc:int) -> int =
   let skip = st & 1 in
   let jm = (st >> 1) & 1 in
@@ -2011,11 +2411,13 @@ effect(mmap) fn v2_parse_act_flags_step(st:int, i:int, argc:int) -> int =
     (1 | (jm << 1) | ((idx + 1) << 2)) :
   st;
 
+/// Returns 1 if '--json' flag appears in argv[start..argc].
 effect(mmap) fn v2_has_json_flag(argc:int, start:int) -> int =
   argc <= start ? 0 :
   let st = iterate(v2_parse_act_flags_step, argc - start, 0, argc) in
   (st >> 1) & 1;
 
+/// Emits diagnostic JSON/text message when deterministic compile fails.
 effect(mmap, write) fn v2_diag_dc_fail(m:int, use_bnd:int, rc1:int, rc2:int, srcp:int) -> int =
   let b = o_v2_jb(m) in
   let stg = rd_u64_le(gdcc18_o_wst(m) + 32, 0) in
@@ -2040,6 +2442,7 @@ effect(mmap, write) fn v2_diag_dc_fail(m:int, use_bnd:int, rc1:int, rc2:int, src
   0 + (_w & 0);
 
 // ---- cmd_activate ----
+/// CLI subcommand atomically activating an artifact with receipt chaining.
 effect(mmap, openat, read, write, close, fstat, mkdirat, symlink, readlink, rename, unlinkat, getpid) fn cmd_activate(m:int, argc:int) -> int =
   argc < 5 ? (let _w = gdcc18_write_all(2, gdcc18_o_out(m), lit_ea_use(gdcc18_o_out(m))) in 2 + (_w & 0)) :
   let cas_sha = cli_argv_ptr(2) in
@@ -2144,6 +2547,7 @@ effect(mmap, openat, read, write, close, fstat, mkdirat, symlink, readlink, rena
   0 + ((_w + _pz + _ph + _dc) & 0);
 
 // ---- cmd_rollback ----
+/// CLI subcommand rolling back active symlink using receipt chain.
 effect(mmap, openat, read, write, close, fstat, symlink, readlink, rename, unlinkat, getpid) fn cmd_rollback(m:int, argc:int) -> int =
   argc < 3 ? (let _w = gdcc18_write_all(2, gdcc18_o_out(m), lit_er_use(gdcc18_o_out(m))) in 2 + (_w & 0)) :
   let cons_dir = cli_argv_ptr(2) in
@@ -2212,6 +2616,7 @@ effect(mmap, openat, read, write, close, fstat, symlink, readlink, rename, unlin
   0 + ((_w + _ph + _cz + _defc) & 0);
 
 // ---- cmd_verify_receipts ----
+/// Iterate step verifying hash chain links across receipt JSONL lines.
 effect(mmap) fn v2_verify_step(st:int, _i:int, m:int, fb:int, len:int) -> int =
   let cur = st & 16777215 in
   let lines = (st >> 24) & 65535 in
@@ -2229,6 +2634,7 @@ effect(mmap) fn v2_verify_step(st:int, _i:int, m:int, fb:int, len:int) -> int =
   let _nh = v2_hash_buf_hex(m, fb + cur, le - cur, o_v2_exp(m)) in
   (le | (lnum << 24)) + ((_nh + _lk) & 0);
 
+/// CLI subcommand verifying integrity of a receipt JSONL hash chain.
 effect(mmap, openat, read, write, close, fstat) fn cmd_verify_receipts(m:int, argc:int) -> int =
   argc < 3 ? (let _w = gdcc18_write_all(2, gdcc18_o_out(m), lit_ev_use(gdcc18_o_out(m))) in 2 + (_w & 0)) :
   let cons_dir = cli_argv_ptr(2) in
@@ -2279,25 +2685,33 @@ effect(mmap, openat, read, write, close, fstat) fn cmd_verify_receipts(m:int, ar
     0 + ((_w + _ez) & 0)
   );
 
+/// Writes literal "supply-chain-verify" (20 bytes) into buffer b.
 effect(mmap) fn lit_cmd_supply_chain(b:int) -> int = 20 + ((wr_u64_le(b, 0, 7146501690356692339) + wr_u64_le(b, 8, 8243124630469566824) + gdcc18_wr_u32_le(b, 16, 7956073)) & 0);
 
+/// Writes literal "receipts-verify-all" (20 bytes) into buffer b.
 effect(mmap) fn lit_cmd_receipts_all(b:int) -> int = 20 + ((wr_u64_le(b, 0, 8319398009635038578) + wr_u64_le(b, 8, 3276762806965597741) + gdcc18_wr_u32_le(b, 16, 7105633)) & 0);
 
+/// Writes literal "{\"mode\":\"supply-chain-verify\",\"status\":\"PASS\"}\n" (48 bytes) into buffer b.
 effect(mmap) fn lit_scv_json_ok(b:int) -> int = 48 + ((wr_u64_le(b, 0, 4189022085448540795) + wr_u64_le(b, 8, 3276769434067628834) + wr_u64_le(b, 16, 7311080997320222819) + wr_u64_le(b, 24, 8296241990147139954) + wr_u64_le(b, 32, 2466321625225912692) + wr_u64_le(b, 40, 2952336147431760)) & 0);
 
+/// Writes literal "{\"mode\":\"receipts-verify-all\",\"status\":\"PASS\"}\n" (48 bytes) into buffer b.
 effect(mmap) fn lit_rva_json_ok(b:int) -> int = 48 + ((wr_u64_le(b, 0, 4189022085448540795) + wr_u64_le(b, 8, 8390321989971440162) + wr_u64_le(b, 16, 8747795266263199091) + wr_u64_le(b, 24, 8296241989929427245) + wr_u64_le(b, 32, 2466321625225912692) + wr_u64_le(b, 40, 2952336147431760)) & 0);
 
+/// Writes literal "{\"mode\":\"receipts-verify-all\",\"status\":\"FAIL\"}\n" (48 bytes) into buffer b.
 effect(mmap) fn lit_rva_fail(b:int) -> int = 48 + ((wr_u64_le(b, 0, 4189022085448540795) + wr_u64_le(b, 8, 8390321989971440162) + wr_u64_le(b, 16, 8747795266263199091) + wr_u64_le(b, 24, 8296241989929427245) + wr_u64_le(b, 32, 2466321625225912692) + wr_u64_le(b, 40, 2952336029335878)) & 0);
 
+/// Writes literal "bootstrap/stages/SHA256SUMS" (28 bytes) into buffer b.
 effect(mmap) fn lit_stages_sums(b:int) -> int = 28 + ((wr_u64_le(b, 0, 7021802808247545698) + wr_u64_le(b, 8, 8315165955272683376) + wr_u64_le(b, 16, 5996038443850289967) + gdcc18_wr_u32_le(b, 24, 5459285)) & 0);
 
 
+/// CLI subcommand verifying supply-chain artifact and receipt chain.
 effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, mkdirat, getpid, exit_group) fn cmd_supply_chain_verify(m:int, argc:int) -> int =
   let rc = cmd_verify_stack(m, 1) in
   rc != 0 ? rc :
   (let _w = gdcc18_write_all(1, gdcc18_o_out(m), lit_scv_json_ok(gdcc18_o_out(m)) - 1) in
    0 + (_w & 0));
 
+/// CLI subcommand verifying all receipt chains across managed targets.
 effect(mmap, openat, read, write, close, fstat) fn cmd_receipts_verify_all(m:int, argc:int) -> int =
   argc >= 3 ? cmd_verify_receipts(m, argc) :
   (let p = gdcc18_o_tmp(m) in
@@ -2309,41 +2723,53 @@ effect(mmap, openat, read, write, close, fstat) fn cmd_receipts_verify_all(m:int
 
 
 // ---- native --bundle <bundle> <entry> <out> extractor (pure-GS + SHA-256) ----
+/// Writes literal "--bundle" (9 bytes) into buffer b.
 effect(mmap) fn gdcc18_lit_cmd_bundle(b:int) -> int = 9 + ((wr_u64_le(b, 0, 7308326720894020909) + buf_set_byte(b, 8, 0)) & 0);
 
+/// Writes literal "GSBUNDLE\n" (9 bytes) into buffer b.
 effect(mmap) fn lit_bnd_magic(b:int) -> int = 9 + ((wr_u64_le(b, 0, 4993441190075585351) + buf_set_byte(b, 8, 10)) & 0);
 
+/// Writes literal "Usage: gs_driver_core_cli --bundle <bundle.gsbundle> <entry> <out>\n" (67 bytes) into buffer b.
 effect(mmap) fn lit_bnd_use(b:int) -> int = 67 + ((wr_u64_le(b, 0, 7431003592361866069) + wr_u64_le(b, 8, 8243124888234385267) + wr_u64_le(b, 16, 7810191068106810207) + wr_u64_le(b, 24, 7236850715756142697) + wr_u64_le(b, 32, 7236850716006966636) + wr_u64_le(b, 40, 7959376164239074668) + wr_u64_le(b, 48, 7954830426003303524) + wr_u64_le(b, 56, 8462048334037217908) + buf_set_byte(b, 64, 116) + buf_set_byte(b, 65, 62) + buf_set_byte(b, 66, 10)) & 0);
 
+/// Writes literal "ERR[bundle]: entry_not_found\n" (29 bytes) into buffer b.
 effect(mmap) fn lit_bnd_miss(b:int) -> int = 29 + ((wr_u64_le(b, 0, 7236850716530332229) + wr_u64_le(b, 8, 8389754344930370924) + wr_u64_le(b, 16, 7376742736598104434) + gdcc18_wr_u32_le(b, 24, 1684960623) + buf_set_byte(b, 28, 10)) & 0);
 
+/// Writes literal "ERR[bundle]: sha256_mismatch\n" (29 bytes) into buffer b.
 effect(mmap) fn lit_bnd_sha(b:int) -> int = 29 + ((wr_u64_le(b, 0, 7236850716530332229) + wr_u64_le(b, 8, 7018986601512265068) + wr_u64_le(b, 16, 7886763290925610290) + gdcc18_wr_u32_le(b, 24, 1751348321) + buf_set_byte(b, 28, 10)) & 0);
 
+/// Writes literal "ERR[bundle]: io_error\n" (22 bytes) into buffer b.
 effect(mmap) fn lit_bnd_io(b:int) -> int = 22 + ((wr_u64_le(b, 0, 7236850716530332229) + wr_u64_le(b, 8, 6876830743157106028) + gdcc18_wr_u32_le(b, 16, 1869771365) + buf_set_byte(b, 20, 114) + buf_set_byte(b, 21, 10)) & 0);
 
+/// Iterate step locating next tab delimiter inside bundle index line.
 effect(mmap) fn bnd_find_tab_step(found:int, i:int, buf:int, end:int) -> int =
   found >= 0 ? found :
   i >= end ? found :
   buf_byte(buf, i) == 9 ? i : found;
 
+/// Returns offset of next tab byte in buf[start..end], or -1.
 effect(mmap) fn bnd_find_tab(buf:int, start:int, end:int) -> int =
   start >= end ? -1 :
   let r = iterate(bnd_find_tab_step, 1024, -1, buf + start, end - start) in
   r < 0 ? -1 : start + r;
 
+/// Iterate step parsing ASCII decimal digits into unsigned integer.
 effect(mmap) fn bnd_parse_u64_step(acc:int, i:int, buf:int, len:int) -> int =
   i >= len ? acc :
   let c = buf_byte(buf, i) in
   (c < 48 || c > 57) ? acc : (acc * 10 + (c - 48));
 
+/// Parses unsigned decimal integer from buf[start..end].
 effect(mmap) fn bnd_parse_u64(buf:int, start:int, end:int) -> int =
   start >= end ? -1 :
   let len = end - start in
   len > 20 ? -1 :
   iterate(bnd_parse_u64_step, 20, 0, buf + start, len);
 
+/// Returns offset of newline or end-of-buffer inside bundle index.
 effect(mmap) fn bnd_line_end(buf:int, start:int, len:int) -> int = iterate(v2_next_nl_step, 1024, start, buf, len);
 
+/// Iterate step scanning bundle index entries for target filename.
 effect(mmap) fn bnd_scan_step(st:int, _i:int, m:int, flen:int, tgt:int, tlen:int) -> int =
   let fb = rd_u64_le(o_v2_tmp(m), 16) in
   let status = (st >> 28) & 3 in
@@ -2372,6 +2798,7 @@ effect(mmap) fn bnd_scan_step(st:int, _i:int, m:int, flen:int, tgt:int, tlen:int
     (cur | (1 << 28)) + ((_hh + _w0 + _w1) & 0)
   ) : nxt;
 
+/// CLI subcommand extracting a single named file from a .gsbundle archive.
 effect(mmap, openat, read, write, close, fstat) fn cmd_bundle_extract(m:int, argc:int) -> int =
   argc < 5 ? (let _w = gdcc18_write_all(2, gdcc18_o_out(m), lit_bnd_use(gdcc18_o_out(m))) in 2 + (_w & 0)) :
   let bpath = cli_argv_ptr(2) in
@@ -2409,6 +2836,7 @@ effect(mmap, openat, read, write, close, fstat) fn cmd_bundle_extract(m:int, arg
   nw != dlen ? (let _w = gdcc18_write_all(2, gdcc18_o_out(m), lit_bnd_io(gdcc18_o_out(m))) in 1 + ((_w + _cl + _lm) & 0)) :
   0 + ((_cl + _lm) & 0);
 
+/// Program entrypoint dispatching driver-core CLI subcommands.
 effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, pipe2, dup2, unlinkat, rename, mkdirat, symlink, readlink, getpid, exit_group) fn main(argc_in:int) -> int =
   let m = sys_mmap_rw(8388608) in
   m <= 0 ? sys_exit(1) :
