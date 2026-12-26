@@ -6408,6 +6408,42 @@ jobs:
       - name: Verify splunk-ui-tour-conf-hdr-pure-gs
         run: |
           { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/splunk-ui-tour-conf-hdr-pure-gs/splunk_ui_tour_conf_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: splunk-ui-tour-conf-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify alpine-yaml-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/alpine-yaml-cfg-hdr-pure-gs/alpine_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: alpine-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify bind-rndc-conf-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/bind-rndc-conf-hdr-pure-gs/bind_rndc_conf_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: bind-rndc-conf-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify default-nscd-etc-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/default-nscd-etc-hdr-pure-gs/default_nscd_etc_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: default-nscd-etc-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify dragonflydb-json-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/dragonflydb-json-cfg-hdr-pure-gs/dragonflydb_json_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: dragonflydb-json-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify enforce-toml-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/enforce-toml-hdr-pure-gs/enforce_toml_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: enforce-toml-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify instana-exporter-yaml-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\004\000\000\000\000\000\000'; dd if=/dev/zero bs=4096 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/instana-exporter-yaml-cfg-hdr-pure-gs/instana_exporter_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: instana-exporter-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify obfs4-json-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/obfs4-json-cfg-hdr-pure-gs/obfs4_json_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: obfs4-json-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify pam-tally2-conf-etc-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/pam-tally2-conf-etc-hdr-pure-gs/pam_tally2_conf_etc_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: pam-tally2-conf-etc-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify splunk-global-banner-conf-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/splunk-global-banner-conf-hdr-pure-gs/splunk_global_banner_conf_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: splunk-global-banner-conf-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify systemd-networkd-act-gate-hdr-pure-gs
+        run: |
+          { printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-act-gate-hdr-pure-gs/systemd_networkd_act_gate_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: systemd-networkd-act-gate-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify traefik-gateway-yaml-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/traefik-gateway-yaml-cfg-hdr-pure-gs/traefik_gateway_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: traefik-gateway-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify valkey-json-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/valkey-json-cfg-hdr-pure-gs/valkey_json_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: valkey-json-cfg-hdr-pure-gs' >&2; exit 1; }
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
