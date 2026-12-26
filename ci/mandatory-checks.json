@@ -8347,6 +8347,26 @@
       ]
     },
     {
+      "id": "slhdsa-fips205-gate",
+      "source": "tools/gs-canon/gs_slhdsa_gate.gs",
+      "tool": "sh",
+      "inputs": [
+        "tools/gs-canon/gs_slhdsa_gate.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0: pure-GS zero-libc FIPS 205 SLH-DSA-SHAKE-128f (Level 1: n=16, h=66, d=22, h'=3, a=6, k=33, w=16, PK=32 B, SK=64 B, SIG=17088 B) stateless hash-based signature KeyGen+Sign+Verify, exact PK_ROOT=fb9a32a8..6245 & R=67bbba8a..b903 match, 4/4 negatives (tampered msg/sig/pk, truncated sig) fail-closed (DET=2/2, zero_libc=1)"
+      },
+      "real_failures": [
+        "slhdsa_fips205_keygen_sign_verify_or_negative_regression"
+      ],
+      "pass_markers": [
+        "SLHDSA_FIPS205=PASS DET_VEC=1 NEG=4/4"
+      ],
+      "cmd": "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_slhdsa_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_slhdsa_gate.gs -nt \"$CAS\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-canon/gs_slhdsa_gate.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" | grep -q \"SLHDSA_FIPS205=PASS DET_VEC=1 NEG=4/4\""
+    },
+    {
       "id": "surface-to-tir-v3-3way-parity",
       "source": "tools/gs-typed-ir/gs_surface_to_tir_bridge.gs",
       "tool": "sh",
