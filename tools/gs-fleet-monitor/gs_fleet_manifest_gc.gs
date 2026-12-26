@@ -614,15 +614,6 @@ effect(mmap) fn fg_eq_apply_flag(p:int) -> int =
 effect(mmap) fn fg_eq_chkpath_flag(p:int) -> int =
   (fg_ub(p, 0) == 45 && fg_ub(p, 1) == 45 && fg_ub(p, 2) == 102 && fg_ub(p, 3) == 115 && fg_ub(p, 4) == 103 && fg_ub(p, 5) == 99 && fg_ub(p, 6) == 45 && fg_ub(p, 7) == 99 && fg_ub(p, 8) == 104 && fg_ub(p, 9) == 101 && fg_ub(p, 10) == 99 && fg_ub(p, 11) == 107 && fg_ub(p, 12) == 45 && fg_ub(p, 13) == 112 && fg_ub(p, 14) == 97 && fg_ub(p, 15) == 116 && fg_ub(p, 16) == 104 && fg_ub(p, 17) == 0) ? 1 : 0;
 
-effect(mmap) fn fg_put_mountinfo(dst:int) -> int =
-  let z0 = fg_sb(dst, 0, 47) + fg_sb(dst, 1, 112) + fg_sb(dst, 2, 114) + fg_sb(dst, 3, 111) in
-  let z1 = fg_sb(dst, 4, 99) + fg_sb(dst, 5, 47) + fg_sb(dst, 6, 115) + fg_sb(dst, 7, 101) in
-  let z2 = fg_sb(dst, 8, 108) + fg_sb(dst, 9, 102) + fg_sb(dst, 10, 47) + fg_sb(dst, 11, 109) in
-  let z3 = fg_sb(dst, 12, 111) + fg_sb(dst, 13, 117) + fg_sb(dst, 14, 110) + fg_sb(dst, 15, 116) in
-  let z4 = fg_sb(dst, 16, 105) + fg_sb(dst, 17, 110) + fg_sb(dst, 18, 102) + fg_sb(dst, 19, 111) in
-  let z5 = fg_sb(dst, 20, 0) in
-  (z0 + z1 + z2 + z3 + z4 + z5) & 0;
-
 effect(mmap) fn fg_put_proc(dst:int) -> int =
   let z0 = fg_sb(dst, 0, 47) + fg_sb(dst, 1, 112) + fg_sb(dst, 2, 114) + fg_sb(dst, 3, 111) in
   let z1 = fg_sb(dst, 4, 99) + fg_sb(dst, 5, 0) in
@@ -1131,20 +1122,6 @@ effect(mmap) fn fg_wr_gen_skip_d(ob:int, o:int) -> int =
   let z4 = fg_sb(ob, o + 16, 76) + fg_sb(ob, o + 17, 84) + fg_sb(ob, o + 18, 32) + fg_sb(ob, o + 19, 100) in
   let z5 = fg_sb(ob, o + 20, 114) + fg_sb(ob, o + 21, 121) + fg_sb(ob, o + 22, 45) + fg_sb(ob, o + 23, 114) in
   let z6 = fg_sb(ob, o + 24, 117) + fg_sb(ob, o + 25, 110) + fg_sb(ob, o + 26, 32) + fg_sb(ob, o + 27, 115) in
-  let z7 = fg_sb(ob, o + 28, 107) + fg_sb(ob, o + 29, 105) + fg_sb(ob, o + 30, 112) + fg_sb(ob, o + 31, 112) in
-  let z8 = fg_sb(ob, o + 32, 101) + fg_sb(ob, o + 33, 100) + fg_sb(ob, o + 34, 32) + fg_sb(ob, o + 35, 109) in
-  let z9 = fg_sb(ob, o + 36, 105) + fg_sb(ob, o + 37, 115) + fg_sb(ob, o + 38, 115) + fg_sb(ob, o + 39, 105) in
-  let z10 = fg_sb(ob, o + 40, 110) + fg_sb(ob, o + 41, 103) + fg_sb(ob, o + 42, 10) in
-  o + 43 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10) & 0);
-
-effect(mmap) fn fg_wr_gen_skip_a(ob:int, o:int) -> int =
-  let z0 = fg_sb(ob, o + 0, 71) + fg_sb(ob, o + 1, 69) + fg_sb(ob, o + 2, 78) + fg_sb(ob, o + 3, 69) in
-  let z1 = fg_sb(ob, o + 4, 82) + fg_sb(ob, o + 5, 65) + fg_sb(ob, o + 6, 84) + fg_sb(ob, o + 7, 73) in
-  let z2 = fg_sb(ob, o + 8, 79) + fg_sb(ob, o + 9, 78) + fg_sb(ob, o + 10, 83) + fg_sb(ob, o + 11, 95) in
-  let z3 = fg_sb(ob, o + 12, 82) + fg_sb(ob, o + 13, 69) + fg_sb(ob, o + 14, 83) + fg_sb(ob, o + 15, 85) in
-  let z4 = fg_sb(ob, o + 16, 76) + fg_sb(ob, o + 17, 84) + fg_sb(ob, o + 18, 32) + fg_sb(ob, o + 19, 97) in
-  let z5 = fg_sb(ob, o + 20, 112) + fg_sb(ob, o + 21, 112) + fg_sb(ob, o + 22, 108) + fg_sb(ob, o + 23, 105) in
-  let z6 = fg_sb(ob, o + 24, 101) + fg_sb(ob, o + 25, 100) + fg_sb(ob, o + 26, 32) + fg_sb(ob, o + 27, 115) in
   let z7 = fg_sb(ob, o + 28, 107) + fg_sb(ob, o + 29, 105) + fg_sb(ob, o + 30, 112) + fg_sb(ob, o + 31, 112) in
   let z8 = fg_sb(ob, o + 32, 101) + fg_sb(ob, o + 33, 100) + fg_sb(ob, o + 34, 32) + fg_sb(ob, o + 35, 109) in
   let z9 = fg_sb(ob, o + 36, 105) + fg_sb(ob, o + 37, 115) + fg_sb(ob, o + 38, 115) + fg_sb(ob, o + 39, 105) in
@@ -1880,7 +1857,7 @@ fn fg_do_fsgc(mem:int, apply:int) -> int =
       let o6a = buf_u64(mem, 152104) + ((_gs + _ge0 + _ge1) & 0) in
       let gen_res_cnt = buf_u64(mem, 322944) in
       let gen_kept = gen_cnt - gen_res_cnt in
-      let o6 = gfd < 0 ? (apply == 1 ? fg_wr_gen_skip_a(ob, o6a) : fg_wr_gen_skip_d(ob, o6a)) : (
+      let o6 = gfd < 0 ? (apply == 1 ? fg_wr_gres_app_s(ob, o6a) : fg_wr_gen_skip_d(ob, o6a)) : (
         let p = apply == 1 ? fg_wr_gen_hdr_a(ob, o6a) : fg_wr_gen_hdr_d(ob, o6a) in
         let p1 = fg_wr_dec_f(ob, p, gen_res_cnt, sc) in
         let p2 = fg_wr_sp_bytes_sp(ob, p1) in

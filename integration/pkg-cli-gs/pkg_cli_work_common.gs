@@ -403,3 +403,54 @@ fn init_rvc_pool(b:int) -> int =
   let p4 = init_rvc_pool_4(b) in
   let p5 = init_rvc_pool_5(b) in
   p0 + p1 + p2 + p3 + p4 + p5;
+
+// --- Shared with gs_pkg_cli.gs (salt=102801) ---
+
+effect(mmap)
+fn s256_load_w_ptr_step(acc:int, i:int, c:int) -> int =
+  let ptr = rd_u64_le(c, 920) in
+  let w = s256_get_u32(ptr, i * 4) in
+  let _s = s256_set_u32(c, 640 + i * 4, w) in
+  acc + (_s & 0);
+
+effect(mmap)
+fn s256_compress_ptr(c:int, ptr:int) -> int =
+  let _wp = wr_u64_le(c, 920, ptr) in
+  let _l = iterate(s256_load_w_ptr_step, 16, 0, c + (_wp & 0)) in
+  let _e = iterate(s256_exp_w_step, 48, 0, c + (_l & 0)) in
+  let c1 = c + ((_wp + _l + _e) & 0) in
+  let _0 = s256_set_u32(c1, 128, s256_get_u32(c1, 0)) in
+  let _1 = s256_set_u32(c1, 132, s256_get_u32(c1, 4)) in
+  let _2 = s256_set_u32(c1, 136, s256_get_u32(c1, 8)) in
+  let _3 = s256_set_u32(c1, 140, s256_get_u32(c1, 12)) in
+  let _4 = s256_set_u32(c1, 144, s256_get_u32(c1, 16)) in
+  let _5 = s256_set_u32(c1, 148, s256_get_u32(c1, 20)) in
+  let _6 = s256_set_u32(c1, 152, s256_get_u32(c1, 24)) in
+  let _7 = s256_set_u32(c1, 156, s256_get_u32(c1, 28)) in
+  let _r = iterate(s256_round_step, 64, 0, c1 + ((_0+_1+_2+_3+_4+_5+_6+_7) & 0)) in
+  let c2 = c1 + (_r & 0) in
+  let _a0 = s256_set_u32(c2, 0, s256_m32(s256_get_u32(c2, 0) + s256_get_u32(c2, 128))) in
+  let _a1 = s256_set_u32(c2, 4, s256_m32(s256_get_u32(c2, 4) + s256_get_u32(c2, 132))) in
+  let _a2 = s256_set_u32(c2, 8, s256_m32(s256_get_u32(c2, 8) + s256_get_u32(c2, 136))) in
+  let _a3 = s256_set_u32(c2, 12, s256_m32(s256_get_u32(c2, 12) + s256_get_u32(c2, 140))) in
+  let _a4 = s256_set_u32(c2, 16, s256_m32(s256_get_u32(c2, 16) + s256_get_u32(c2, 144))) in
+  let _a5 = s256_set_u32(c2, 20, s256_m32(s256_get_u32(c2, 20) + s256_get_u32(c2, 148))) in
+  let _a6 = s256_set_u32(c2, 24, s256_m32(s256_get_u32(c2, 24) + s256_get_u32(c2, 152))) in
+  let _a7 = s256_set_u32(c2, 28, s256_m32(s256_get_u32(c2, 28) + s256_get_u32(c2, 156))) in
+  (_a0+_a1+_a2+_a3+_a4+_a5+_a6+_a7) & 0;
+
+effect(mmap)
+fn s256_compress(c:int) -> int = s256_compress_ptr(c, c + 32);
+
+effect(mmap)
+fn s256_feed_step(acc:int, i:int, c:int) -> int =
+  let src = acc & 281474976710655 in
+  let bl = rd_u64_le(c, 104) in
+  let _b = buf_set_byte(c, 32 + bl, buf_byte(src, i)) in
+  let nbl = bl + 1 in
+  nbl == 64 ?
+    (let _cm = s256_compress(c + (_b & 0)) in
+     let _wb = wr_u64_le(c + (_cm & 0), 104, 0) in
+     src + (_wb & 0)) :
+    (let _wb = wr_u64_le(c + (_b & 0), 104, nbl) in
+     src + (_wb & 0));

@@ -789,3 +789,84 @@ fn cmd_selftest(b:int) -> int =
   );
 
 effect(unlinkat) fn fx_evj_unlinkat(p:int) -> int = sys_unlinkat(0 - 100, p, 0);
+
+// --- Shared evj writer helpers (salt=102801) ---
+
+effect(mmap)
+fn evj_wr_reset(b:int, dst:int) -> int =
+  let z0 = bslice_put_u64_le_ret(b, 342016, dst) in
+  let z1 = bslice_put_u64_le_ret(z0, 342024, 0) in
+  bslice_get_u64_le(z1, 342024);
+
+effect(mmap)
+fn evj_wr_byte(b:int, c:int) -> int =
+  let pos = bslice_get_u64_le(b, 342024) in
+  let z0 = buf_set_byte(b, bslice_get_u64_le(b, 342016) + pos, c & 255) in
+  let z1 = z0 != 999999999 ? bslice_put_u64_le_ret(b, 342024, pos + 1) : b in
+  bslice_get_u64_le(z1, 342024);
+
+effect(mmap)
+fn step_evj_wr_bytes(b:int, i:int) -> int =
+  let pos = bslice_get_u64_le(b, 342024) in
+  let c = buf_byte(b, bslice_get_u64_le(b, 342032) + i) in
+  let z0 = buf_set_byte(b, bslice_get_u64_le(b, 342016) + pos, c) in
+  z0 != 999999999 ? bslice_put_u64_le_ret(b, 342024, pos + 1) : b;
+
+effect(mmap)
+fn evj_wr_bytes(b:int, src:int, n:int) -> int =
+  n <= 0 ? bslice_get_u64_le(b, 342024) : (
+    let z0 = bslice_put_u64_le_ret(b, 342032, src) in
+    let z1 = iterate(step_evj_wr_bytes, n, z0) in
+    bslice_get_u64_le(z1, 342024)
+  );
+
+effect(mmap)
+fn step_evj_wr_cstr(b:int, i:int) -> int =
+  bslice_get_u64_le(b, 342040) != 0 ? b : (
+    let c = buf_byte(b, bslice_get_u64_le(b, 342032) + i) in
+    c == 0 ? bslice_put_u64_le_ret(b, 342040, 1) : (
+      let pos = bslice_get_u64_le(b, 342024) in
+      let z0 = buf_set_byte(b, bslice_get_u64_le(b, 342016) + pos, c) in
+      z0 != 999999999 ? bslice_put_u64_le_ret(b, 342024, pos + 1) : b
+    )
+  );
+
+effect(mmap)
+fn evj_wr_cstr(b:int, src:int) -> int =
+  let z0 = bslice_put_u64_le_ret(b, 342032, src) in
+  let z1 = bslice_put_u64_le_ret(z0, 342040, 0) in
+  let z2 = iterate(step_evj_wr_cstr, 1024, z1) in
+  bslice_get_u64_le(z2, 342024);
+
+effect(mmap)
+fn step_evj_wr_pad16(b:int, i:int) -> int =
+  let v = bslice_get_u64_le(b, 342136) in
+  let d = v % 10 in
+  let pos = bslice_get_u64_le(b, 342024) + (15 - i) in
+  let z0 = buf_set_byte(b, bslice_get_u64_le(b, 342016) + pos, 48 + d) in
+  z0 != 999999999 ? bslice_put_u64_le_ret(b, 342136, v / 10) : b;
+
+effect(mmap)
+fn evj_wr_pad16(b:int, v:int) -> int =
+  let z0 = bslice_put_u64_le_ret(b, 342136, v) in
+  let z1 = iterate(step_evj_wr_pad16, 16, z0) in
+  let z2 = bslice_put_u64_le_ret(z1, 342024, bslice_get_u64_le(z1, 342024) + 16) in
+  bslice_get_u64_le(z2, 342024);
+
+effect(mmap)
+fn evj_build_commits_dir(b:int, store_off:int, dst:int) -> int =
+  let _0 = evj_wr_reset(b, dst) in
+  let _1 = _0 != 999999999 ? evj_wr_cstr(b, store_off) : 0 in
+  let _2 = _1 != 999999999 ? evj_wr_bytes(b, 327680, 8) : 0 in
+  let _3 = _2 != 999999999 ? evj_wr_byte(b, 0) : 0 in
+  _3;
+
+effect(mmap)
+fn evj_build_commit_path(b:int, store_off:int, rev:int, dst:int) -> int =
+  let _0 = evj_wr_reset(b, dst) in
+  let _1 = _0 != 999999999 ? evj_wr_cstr(b, store_off) : 0 in
+  let _2 = _1 != 999999999 ? evj_wr_bytes(b, 327744, 9) : 0 in
+  let _3 = _2 != 999999999 ? evj_wr_pad16(b, rev) : 0 in
+  let _4 = _3 != 999999999 ? evj_wr_bytes(b, 327760, 5) : 0 in
+  let _5 = _4 != 999999999 ? evj_wr_byte(b, 0) : 0 in
+  _5;
