@@ -2010,6 +2010,14 @@ fn uv_run_pqc_wan_e2e(mem:int) -> int =
 //              [160]=rk_state (0=IDLE,1=CLIENT_WAIT,2=SERVER_WAIT_EK,3=SRV_ENCAPS,4=SRV_SIGN_SEND,5=CLI_VERIFY,6=CLI_DECAPS)
 //              [168]=rk_hs_id [176]=seen_ek(3) [184]=seen_pk(7) [192]=seen_ct(3) [200]=seen_sig(31) [208]=rk_polls
 //              [216]=pg_state (0=NONE,1=READY) [224]=pg_hs_id [232]=srv_ack_ep
+//              [240]=pend_ep [248]=pend_tx_k [256]=pend_rx_k
+effect(mmap)
+fn uv_rk_srv_promote(st:int) -> int =
+  let pep = rd64(st, 240) in
+  pep == 0 ? 0 :
+  (wr64(st, 96, rd64(st, 24)) + wr64(st, 104, rd64(st, 88)) +
+   wr64(st, 88, pep) + wr64(st, 16, rd64(st, 248)) + wr64(st, 24, rd64(st, 256)) +
+   wr64(st, 112, rd64(st, 112) + 1) + wr64(st, 232, pep) + wr64(st, 240, 0)) & 0;
 effect(mmap)
 fn uv_rk_client_pregen(st:int, nhs:int) -> int =
   let tb = rd64(st, 136) in
@@ -2088,7 +2096,7 @@ fn uv_rk_bg_step(st:int, udp_fd:int) -> int =
     rd64(st, 128) == 1 ? (
       rd64(st, 120) >= 4 ? uv_rk_client_pregen(st, 2026122602 + cur_ep) : 0
     ) : (
-      rd64(st, 232) == cur_ep ? uv_rk_server_pregen(st, 2026122602 + cur_ep) : 0
+      (rd64(st, 240) == 0 && rd64(st, 232) == cur_ep) ? uv_rk_server_pregen(st, 2026122602 + cur_ep) : 0
     )
   ) :
   rk == 3 ? (
@@ -2111,28 +2119,26 @@ fn uv_rk_bg_step(st:int, udp_fd:int) -> int =
     let kc = phs_derive_dir_key(tb + ((_s3 + _rm) & 0), bk + 1160, 1) in
     let ks = phs_derive_dir_key(tb, bk + 1160, 2) in
     kc == ks ? ((wr64(st, 160, 0) + wr64(st, 216, 0)) & 0) :
-    (wr64(st, 96, rd64(st, 24)) + wr64(st, 104, cur_ep) +
-     wr64(st, 88, cur_ep + 1) + wr64(st, 16, ks) + wr64(st, 24, kc) +
-     wr64(st, 112, rd64(st, 112) + 1) + wr64(st, 160, 0) + wr64(st, 208, 0) +
-     wr64(st, 216, 0)) & 0
+    (wr64(st, 240, cur_ep + 1) + wr64(st, 248, ks) + wr64(st, 256, kc) +
+     wr64(st, 160, 0) + wr64(st, 208, 0) + wr64(st, 216, 0)) & 0
   ) :
   rk == 5 ? (
     let _tr = phs_bind_tr(tb, hs_id, bk + 4096, bk + 10240, bd + 4096) in
     let _cm = phs_copy(tb, bd + 1056 + (_tr & 0), tb + 6144, 32) in
     let vrc = mldsa87_verify(bd + _cm, 4096, 1056, 32, 16384, 4627) in
     vrc != 1 ? ((wr64(st, 160, 0) + wr64(st, 216, 0)) & 0) :
-    let _dn = phs_send_ctrl(tb, udp_fd, 23, 0, 0, 0, hs_id) in
-    (wr64(st, 160, 6) + _dn) & 0
+    (wr64(st, 160, 6) & 0)
   ) :
   rk == 6 ? (
     let _dc = mk_api_decaps(bk, 6144, 10240, 1568, 1192) in
     let kc = phs_derive_dir_key(tb, bk + 1192 + (_dc & 0), 1) in
     let ks = phs_derive_dir_key(tb, bk + 1192, 2) in
     kc == ks ? ((wr64(st, 160, 0) + wr64(st, 216, 0)) & 0) :
-    (wr64(st, 96, rd64(st, 24)) + wr64(st, 104, cur_ep) +
-     wr64(st, 88, cur_ep + 1) + wr64(st, 16, kc) + wr64(st, 24, ks) +
-     wr64(st, 112, rd64(st, 112) + 1) + wr64(st, 160, 0) + wr64(st, 208, 0) +
-     wr64(st, 216, 0)) & 0
+    let _up = (wr64(st, 96, rd64(st, 24)) + wr64(st, 104, cur_ep) +
+               wr64(st, 88, cur_ep + 1) + wr64(st, 16, kc) + wr64(st, 24, ks) +
+               wr64(st, 112, rd64(st, 112) + 1) + wr64(st, 160, 0) + wr64(st, 208, 0) +
+               wr64(st, 216, 0)) & 0 in
+    phs_send_ctrl(tb + _up, udp_fd, 23, 0, 0, 0, hs_id) & 0
   ) : 0;
 
 effect(mmap, net_udp, write)
@@ -2163,7 +2169,7 @@ fn uv_pqc_br_step(done_flag:int, i:int, mem:int) -> int =
   let udp_fd = rd64(st, 8) in
   let pfd = mem + 8608 in
   let rk0 = rd64(st, 160) in
-  let need_pg = (rk0 == 0 && rd64(st, 216) == 0 && ((rd64(st, 128) == 1 && rd64(st, 120) >= 4) || (rd64(st, 128) == 0 && rd64(st, 232) == rd64(st, 88)))) ? 1 : 0 in
+  let need_pg = (rk0 == 0 && rd64(st, 216) == 0 && ((rd64(st, 128) == 1 && rd64(st, 120) >= 4) || (rd64(st, 128) == 0 && rd64(st, 240) == 0 && rd64(st, 232) == rd64(st, 88)))) ? 1 : 0 in
   let tmo = (rk0 >= 3 || need_pg == 1) ? 0 : (rk0 != 0 ? 25 : 150) in
   let _pf = (wr32(pfd, 0, tun_fd) + sb(pfd, 4, 1) + sb(pfd, 5, 0) + sb(pfd, 6, 0) + sb(pfd, 7, 0) +
              wr32(pfd, 8, udp_fd) + sb(pfd, 12, 1) + sb(pfd, 13, 0) + sb(pfd, 14, 0) + sb(pfd, 15, 0)) & 0 in
@@ -2201,7 +2207,7 @@ fn uv_pqc_br_step(done_flag:int, i:int, mem:int) -> int =
     let mg = h0 & 4294967295 in
     let mt = (h0 >> 32) & 4294967295 in
     (mg == 1448104775 && mt == 21) ? (
-      (rd64(st, 128) != 0 || rd64(st, 160) != 0) ? 0 :
+      (rd64(st, 128) != 0 || rd64(st, 160) != 0 || rd64(st, 240) != 0) ? 0 :
       let hid = (buf_u64(rxb, 16) >> 16) & 281474976710655 in
       let _rm = buf_set_u64(rd64(st, 136) + 6400, 168, 0) & 0 in
       let _cp = (rd64(st, 224) == hid) ? 0 : (wr64(st, 216, 0) & 0) in
@@ -2222,23 +2228,28 @@ fn uv_pqc_br_step(done_flag:int, i:int, mem:int) -> int =
       phs_serve_nack_pkt(rd64(st, 136), udp_fd, rd64(st, 144), rd64(st, 152), rxb, rd64(st, 168)) & 0
     ) :
     (mg == 1448104775 && mt == 23) ? (
-      rd64(st, 128) == 0 ? (wr64(st, 232, rd64(st, 88)) & 0) : 0
+      rd64(st, 128) == 0 ? (
+        rd64(st, 240) != 0 ? uv_rk_srv_promote(st) : (wr64(st, 232, rd64(st, 88)) & 0)
+      ) : 0
     ) :
     n < 60 ? (wr64(st, 72, rd64(st, 72) + 1) & 0) :
     let hi = rd64(st, 40) in
     let win = rd64(st, 48) in
     let cur_ep = rd64(st, 88) in
     let prev_ep = rd64(st, 104) in
+    let pend_ep = rd64(st, 240) in
     let nc0 = open_frame_v2_win(mem, rxb, n, rd64(st, 24), cur_ep, hi, win) in
-    let nc = (nc0 <= 0 && prev_ep != 0) ? open_frame_v2_win(mem, rxb, n, rd64(st, 96), prev_ep, hi, win) : nc0 in
+    let ncp = (nc0 <= 0 && pend_ep != 0) ? open_frame_v2_win(mem, rxb, n, rd64(st, 256), pend_ep, hi, win) : 0 in
+    let nc = nc0 > 0 ? nc0 : (ncp > 0 ? ncp : (prev_ep != 0 ? open_frame_v2_win(mem, rxb, n, rd64(st, 96), prev_ep, hi, win) : 0)) in
     nc <= 0 ? (wr64(st, 72, rd64(st, 72) + 1) & 0) :
     let chk = uv_rfc1071(rxb + 32, 10) in
     let iplen = (ub(rxb, 34) << 8) | ub(rxb, 35) in
     (chk != 0 || iplen < 20 || iplen > (n - 40)) ? (wr64(st, 72, rd64(st, 72) + 1) & 0) :
+    let _pr = (ncp > 0 && rd64(st, 128) == 0) ? uv_rk_srv_promote(st) : 0 in
     let nhi = nc > hi ? nc : hi in
     let nwin = nc > hi ? (let sh = nc - hi in (sh >= 64 ? 1 : (((win << sh) | 1)))) : (win | (1 << (hi - nc))) in
-    let _uw = (wr64(st, 40, nhi) + wr64(st, 48, nwin)) & 0 in
-    let _ak = (rd64(st, 128) == 0 && nc0 > 0) ? (wr64(st, 232, cur_ep) & 0) : 0 in
+    let _uw = (wr64(st, 40, nhi) + wr64(st, 48, nwin) + _pr) & 0 in
+    let _ak = (rd64(st, 128) == 0 && (nc0 > 0 || ncp > 0)) ? (wr64(st, 232, rd64(st, 88)) & 0) : 0 in
     let wn = sys_write(tun_fd, rxb + 32 + _uw + _ak, iplen) in
     wn != iplen ? 0 : (
       let nrx = rd64(st, 64) + 1 in
@@ -2276,7 +2287,8 @@ fn uv_run_pqc_fd_bridge(mem:int, loc_s:int, rem_s:int, path:int, iters:int, dir:
              wr64(st, 120, 0) + wr64(st, 128, dir) + wr64(st, 136, tb) + wr64(st, 144, bk) + wr64(st, 152, bd) +
              wr64(st, 160, 0) + wr64(st, 168, hs_id) + wr64(st, 176, 0) + wr64(st, 184, 0) +
              wr64(st, 192, 0) + wr64(st, 200, 0) + wr64(st, 208, 0) +
-             wr64(st, 216, 0) + wr64(st, 224, 0) + wr64(st, 232, 0)) & 0 in
+             wr64(st, 216, 0) + wr64(st, 224, 0) + wr64(st, 232, 0) +
+             wr64(st, 240, 0) + wr64(st, 248, 0) + wr64(st, 256, 0)) & 0 in
   let rdy = mem + 2048 + _si in
   let _rd = (buf_set_u64(rdy, 0, 5642830157726577479) +
              buf_set_u64(rdy, 8, 5642830157726577479) +
