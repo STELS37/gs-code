@@ -1627,7 +1627,6 @@
         "scripts/test-gs-swarm-handoff-v2.py",
         "scripts/gs",
         "tools/gs-canon/gs_continuation.gs",
-        "tools/gs-canon/gs_continuation.elf",
         "CONTINUATION.jsonl"
       ],
       "dependencies": [
@@ -1714,19 +1713,21 @@
       "id": "verify-typed-ir-x86-64-parity",
       "category": "pillar4-multi-target",
       "source": "tools/gs-typed-ir/typed_ir_parity_gate.gs",
-      "tool": "tools/gs-typed-ir/typed_ir_parity_gate.elf",
+      "tool": "sh",
       "exec_required": true,
-      "empty_env": true,
+      "empty_env": false,
       "inputs": [
-        "tools/gs-typed-ir/typed_ir_parity_gate.elf",
         "tools/gs-typed-ir/typed_ir_parity_gate.gs",
+        "bootstrap/gs-seed.x86_64.elf",
         "ci/platform-capabilities.json"
       ],
       "dependencies": [
         "linux-x86_64"
       ],
       "cmd": [
-        "tools/gs-typed-ir/typed_ir_parity_gate.elf"
+        "sh",
+        "-c",
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/typed_ir_parity_gate.elf; mkdir -p \"$(dirname \"$OUT\")\"; [ -x \"$OUT\" ] || env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-typed-ir/typed_ir_parity_gate.gs \"$OUT\"; env -i PATH=\"\" \"$OUT\""
       ],
       "expected_result": "exit 0 under env -i PATH= and PASS: GS-TYPED-IR-PURE-GS-GATE",
       "real_failure_mode": "GSF1->FNV-1a-64->GSR1 framing/hash mismatch, tamper acceptance, bad frame not returning rc=3, or game_tick_crc_core.gs vector drift",

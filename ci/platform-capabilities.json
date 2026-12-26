@@ -273,7 +273,7 @@
         "scripts/gs_mini_lower.py",
         "scripts/gs_typed_ir.py",
         "scripts/verify-multi-target-linear-mem-io-exam.py",
-        "tools/gs-typed-ir/typed_ir_parity_gate.elf"
+        "tools/gs-typed-ir/typed_ir_parity_gate.gs"
       ],
       "effect_tokens": [
         "mem_linear"
