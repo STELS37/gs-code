@@ -3,4 +3,19 @@ set -eu
 _sd=$(dirname -- "$0"); SCRIPTS_DIR=$(CDPATH= cd -- "$_sd" && pwd); ROOT=$(CDPATH= cd -- "$SCRIPTS_DIR/.." && pwd)
 _b="${GS_BIN:-/usr/local/libexec/gs/gs.elf}"; [ -x "$_b" ] || _b="$ROOT/.gs-cache/cas/gs.elf"
 [ -x "$_b" ] || { echo "ERR: gs.elf not found" >&2; exit 127; }
+if [ "${1:-}" = "build" ] && [ "$PWD" != "$ROOT" ]; then
+  _owd=$PWD; shift
+  _abs() { case "$1" in /*|-*|"") printf '%s' "$1" ;; *) printf '%s/%s' "$_owd" "$1" ;; esac; }
+  if [ "${1:-}" = "--incremental" ] && [ "$#" -ge 3 ]; then
+    _i=$1; _e=$(_abs "$2"); _o=$(_abs "$3"); shift 3
+    cd "$ROOT" && exec "$_b" dispatch --root "$ROOT" build "$_i" "$_e" "$_o" "$@"
+  elif [ "${2:-}" = "-o" ] && [ "$#" -ge 3 ]; then
+    _e=$(_abs "$1"); _f=$2; _o=$(_abs "$3"); shift 3
+    cd "$ROOT" && exec "$_b" dispatch --root "$ROOT" build "$_e" "$_f" "$_o" "$@"
+  elif [ "$#" -ge 2 ]; then
+    _e=$(_abs "$1"); _o=$(_abs "$2"); shift 2
+    cd "$ROOT" && exec "$_b" dispatch --root "$ROOT" build "$_e" "$_o" "$@"
+  fi
+  cd "$ROOT" && exec "$_b" dispatch --root "$ROOT" build "$@"
+fi
 exec "$_b" dispatch --root "$ROOT" "$@"
