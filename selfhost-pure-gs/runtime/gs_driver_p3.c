@@ -4033,8 +4033,8 @@ static void ef_append_canonical_header(Arena *ha, i32 header_mask) {
     if (has_ro || has_rw)      { if (wrote) gs_arena_append_cstr(ha, ", "); gs_arena_append_cstr(ha, "openat"); wrote = 1; }
     if (has_ro || has_rw || has_tcp) { if (wrote) gs_arena_append_cstr(ha, ", "); gs_arena_append_cstr(ha, "read"); wrote = 1; }
     if (has_rw || has_tcp)     { if (wrote) gs_arena_append_cstr(ha, ", "); gs_arena_append_cstr(ha, "write"); wrote = 1; }
-    if (has_tcp || has_udp)    { if (wrote) gs_arena_append_cstr(ha, ", "); gs_arena_append_cstr(ha, "socket, sendto, recvfrom"); wrote = 1; }
-    if (has_tcp)               { if (wrote) gs_arena_append_cstr(ha, ", "); gs_arena_append_cstr(ha, "setsockopt, bind, listen, accept4, connect, epoll_create1, epoll_ctl, epoll_wait, poll"); wrote = 1; }
+    if (has_tcp)               { if (wrote) gs_arena_append_cstr(ha, ", "); gs_arena_append_cstr(ha, "socket, sendto, recvfrom, setsockopt, bind, listen, accept4, connect, epoll_create1, epoll_ctl, epoll_wait, poll"); wrote = 1; }
+    if (has_udp)               { if (wrote) gs_arena_append_cstr(ha, ", "); gs_arena_append_cstr(ha, "net_udp"); wrote = 1; }
     if (has_ro || has_rw || has_tcp || has_udp) { if (wrote) gs_arena_append_cstr(ha, ", "); gs_arena_append_cstr(ha, "close"); wrote = 1; }
     if (header_mask & EF_MEM)  { if (wrote) gs_arena_append_cstr(ha, ", "); gs_arena_append_cstr(ha, "mmap"); wrote = 1; }
     if (header_mask & EF_PROC) { if (wrote) gs_arena_append_cstr(ha, ", "); gs_arena_append_cstr(ha, "pipe2, vfork, execve, wait4"); wrote = 1; }
