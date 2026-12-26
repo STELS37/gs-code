@@ -17,6 +17,8 @@
 //   16384..24575: boot-state.json  24576..57343: latest.json (status read)
 //   57344..73727: getdents64 buf   73728..106495: cmd stdout capture (32 KiB)
 //   106496..245759: output JSON    245760..262143: string pool
+import "../../std/slice.gs";
+import "../../std/codec_json.gs";
 
 effect(mmap) fn fr_gb(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(mmap) fn fr_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
@@ -47,38 +49,22 @@ effect(mmap) fn fr_copy_argv(b:int, aidx:int, dst:int, max_len:int) -> int =
   let b1 = iterate(fr_copy_argv_step, max_len, b + ((z0 + z1 + z2 + z3) & 0)) in let len = fr_rd64(b1, 3600) in let z4 = fr_sb(b1, dst + len, 0) in
   len + (z4 & 0);
 
-effect(mmap) fn fr_cstr_len_step(b:int, i:int) -> int =
-  let src = fr_rd64(b, 3616) in let cur = fr_rd64(b, 3600) in let done = fr_rd64(b, 3608) in
-  done != 0 ? b : (
-    fr_gb(b, src + cur) == 0 ?
-      (let z1 = fr_wr64(b, 3608, 1) in b + (z1 & 0)) :
-      (let z1 = fr_wr64(b, 3600, cur + 1) in b + (z1 & 0)));
+effect(mmap)
+/// Returns NUL-terminated string length up to max_len via std/slice.gs.
+fn fr_cstr_len(b:int, src:int, max_len:int) -> int =
+  max_len <= 0 ? 0 : bslice_cstr_len(b + src, max_len);
 
-effect(mmap) fn fr_cstr_len(b:int, src:int, max_len:int) -> int =
-  let z0 = fr_wr64(b, 3616, src) in let z1 = fr_wr64(b, 3600, 0) in let z2 = fr_wr64(b, 3608, 0) in let b1 = iterate(fr_cstr_len_step, max_len, b + ((z0 + z1 + z2) & 0)) in
-  fr_rd64(b1, 3600);
+effect(mmap)
+/// Compares two NUL-terminated strings up to max_len via std/slice.gs.
+fn fr_cstr_eq(b:int, s1:int, s2:int, max_len:int) -> int =
+  max_len <= 0 ? 0 : bslice_cstr_eq(b + s1, b + s2, max_len);
 
-effect(mmap) fn fr_cstr_eq_step(b:int, i:int) -> int =
-  let s1 = fr_rd64(b, 3616) in let s2 = fr_rd64(b, 3592) in let cur = fr_rd64(b, 3600) in let done = fr_rd64(b, 3608) in
-  done != 0 ? b : (
-    let c1 = fr_gb(b, s1 + cur) in let c2 = fr_gb(b, s2 + cur) in
-    c1 != c2 ? (let z1 = fr_wr64(b, 3640, 0) in let z2 = fr_wr64(b, 3608, 1) in b + ((z1 + z2) & 0)) : (
-      c1 == 0 ? (let z1 = fr_wr64(b, 3608, 1) in b + (z1 & 0)) :
-                (let z1 = fr_wr64(b, 3600, cur + 1) in b + (z1 & 0))));
-
-effect(mmap) fn fr_cstr_eq(b:int, s1:int, s2:int, max_len:int) -> int =
-  let z0 = fr_wr64(b, 3616, s1) in let z1 = fr_wr64(b, 3592, s2) in let z2 = fr_wr64(b, 3600, 0) in let z3 = fr_wr64(b, 3608, 0) in
-  let z4 = fr_wr64(b, 3640, 1) in let b1 = iterate(fr_cstr_eq_step, max_len, b + ((z0 + z1 + z2 + z3 + z4) & 0)) in
-  fr_rd64(b1, 3608) == 0 ? 0 : fr_rd64(b1, 3640);
-
-effect(mmap) fn fr_copy_bytes_step(b:int, i:int) -> int =
-  let src = fr_rd64(b, 3616) in let dst = fr_rd64(b, 3592) in let z1 = fr_sb(b, dst + i, fr_gb(b, src + i)) in
-  b + (z1 & 0);
-
-effect(mmap) fn fr_copy_bytes(b:int, src:int, dst:int, n:int) -> int =
+effect(mmap)
+/// Copies n bytes from b+src to b+dst via std/slice.gs.
+fn fr_copy_bytes(b:int, src:int, dst:int, n:int) -> int =
   n <= 0 ? 0 : (
-    let z0 = fr_wr64(b, 3616, src) in let z1 = fr_wr64(b, 3592, dst) in let b1 = iterate(fr_copy_bytes_step, n, b + ((z0 + z1) & 0)) in
-    n + (b1 & 0));
+    let _c = bslice_copy_n(b, dst, b, src, n) in
+    n + (_c & 0));
 
 effect(mmap) fn fr_append_cstr(b:int, out:int, pos:int, src:int, max_len:int) -> int =
   let n = fr_cstr_len(b, src, max_len) in let z0 = fr_copy_bytes(b, src, out + pos, n) in let z1 = fr_sb(b, out + pos + n, 0) in
@@ -140,12 +126,15 @@ effect(mmap, time) fn fr_now_sec(b:int) -> int =
   let r = sys_clock_gettime(0, b + 3840) in
   r < 0 ? 0 : fr_rd64(b, 3840);
 
-effect(mmap) fn fr_append_json_esc_step(b:int, i:int) -> int =
+effect(mmap)
+/// Appends one JSON-escaped byte using canonical std_json_unescaped_char_ok from std/codec_json.gs.
+fn fr_append_json_esc_step(b:int, i:int) -> int =
   let src = fr_rd64(b, 3616) in let out = fr_rd64(b, 3592) in let pos = fr_rd64(b, 3632) in let c = fr_gb(b, src + i) in
-  c == 34 ? (let p1 = fr_append_byte(b, out, pos, 92) in let p2 = fr_append_byte(b, out, p1, 34) in let z = fr_wr64(b, 3632, p2) in b + (z & 0)) : (
-  c == 92 ? (let p1 = fr_append_byte(b, out, pos, 92) in let p2 = fr_append_byte(b, out, p1, 92) in let z = fr_wr64(b, 3632, p2) in b + (z & 0)) : (
-  c < 32 ? (let p1 = fr_append_byte(b, out, pos, 32) in let z = fr_wr64(b, 3632, p1) in b + (z & 0)) : (
-            let p1 = fr_append_byte(b, out, pos, c) in let z = fr_wr64(b, 3632, p1) in b + (z & 0))));
+  std_json_unescaped_char_ok(c) == 1 ?
+    (let p1 = fr_append_byte(b, out, pos, c) in let z = fr_wr64(b, 3632, p1) in b + (z & 0)) : (
+    (c == 34 || c == 92) ?
+      (let p1 = fr_append_byte(b, out, pos, 92) in let p2 = fr_append_byte(b, out, p1, c) in let z = fr_wr64(b, 3632, p2) in b + (z & 0)) :
+      (let p1 = fr_append_byte(b, out, pos, 32) in let z = fr_wr64(b, 3632, p1) in b + (z & 0)));
 
 effect(mmap) fn fr_append_json_esc(b:int, out:int, pos:int, src:int, len:int) -> int =
   len <= 0 ? pos : (
