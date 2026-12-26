@@ -590,11 +590,27 @@ fn verify_gs_source(b:int, src_off:int, len:int) -> int =
     rd64(b1, 3432) == 0 && rd64(b1, 3440) == 0 && rd64(b1, 3448) == 0 &&
     rd64(b1, 3504) >= rd64(b1, 3496)) ? 0 : -1);
 
+effect(mmap, fsync, mkdir, unlink, rename, getpid)
+fn ensure_shard_dirs_fast(b:int, prechecked:int) -> int =
+  let sc0 = buf_byte(b, 12800) in
+  let sc1 = buf_byte(b, 12801) in
+  let oc0 = buf_byte(b, 12928) in
+  let oc1 = buf_byte(b, 12929) in
+  let s_idx = (((sc0 < 58 ? (sc0 - 48) : (sc0 - 87)) & 15) << 4) | ((sc1 < 58 ? (sc1 - 48) : (sc1 - 87)) & 15) in
+  let o_idx = (((oc0 < 58 ? (oc0 - 48) : (oc0 - 87)) & 15) << 4) | ((oc1 < 58 ? (oc1 - 48) : (oc1 - 87)) & 15) in
+  let need_o = (prechecked == 0 || buf_byte(b, 8999256 + o_idx) == 0) ? 1 : 0 in
+  let need_s = (prechecked == 0 || buf_byte(b, 8999000 + s_idx) == 0) ? 1 : 0 in
+  let mk_o = need_o != 0 ? mkdir_ok(b, 10624) : 0 in
+  let mk_s = need_s != 0 ? ((mkdir_ok(b, 11136) != 0 || mkdir_ok(b, 11648) != 0) ? -1 : 0) : 0 in
+  let z_mk = ((need_o != 0 && mk_o == 0 && prechecked != 0) ? buf_set_byte(b, 8999256 + o_idx, 1) : 0) +
+             ((need_s != 0 && mk_s == 0 && prechecked != 0) ? buf_set_byte(b, 8999000 + s_idx, 1) : 0) in
+  ((mk_o != 0 || mk_s != 0) ? -1 : 0) + (z_mk & 0);
+
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
 fn occ_commit_core(b:int, emit_json:int, do_sync:int, prechecked:int) -> int =
-  let bi = prechecked != 0 ? rd64(b, 3576) : 256 in
+  let bi = prechecked != 0 ? rd64(b, 3576) : 512 in
   let meta = 9000000 + (bi << 8) in
-  let is_c = (prechecked != 0 && bi < 256 && rd64(b, meta) == 1) ? 1 : 0 in
+  let is_c = (prechecked != 0 && bi < 512 && rd64(b, meta) == 1) ? 1 : 0 in
   let data_off = is_c != 0 ? rd64(b, meta + 8) : 262144 in
   let prop_len = is_c != 0 ? rd64(b, meta + 16) : read_file_into(b, 14480, 262144, 1048576) in
   prop_len <= 0 ?
@@ -619,7 +635,7 @@ fn occ_commit_core(b:int, emit_json:int, do_sync:int, prechecked:int) -> int =
     let b11 = build_path4(b10, 10624, 8192, 16398, 13704, 0) in
     let b12 = build_path4(b11, 11136, 8192, 16406, 13696, 0) in
     let b13 = build_path4(b12, 11648, 8192, 16411, 13696, 0) in
-    (mkdir_ok(b13, 10624) != 0 || mkdir_ok(b13, 11136) != 0 || mkdir_ok(b13, 11648) != 0) ?
+    ensure_shard_dirs_fast(b13, prechecked) != 0 ?
       (emit_json != 0 ? (let e = emit_err(b13, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) : 1) :
     (let b14 = make_sha_file(b13, 12672, 12800, 16702) in
      let b15 = build_path4(b14, 9600, 8192, 16411, 13696, 12672) in
@@ -672,24 +688,32 @@ fn occ_commit_core(b:int, emit_json:int, do_sync:int, prechecked:int) -> int =
         let t8 = buf_app_cstr(b19, 15376, t7, 21124, 500) in
         let t9 = buf_append_i64(b19, 15376, t8, prop_len) in
         let t10 = buf_app_cstr(b19, 15376, t9, 21140, 510) in
-        let b_txp = build_path4(b19, 12160, 8192, 20784, 20792, 0) in
-        let tx_rc = append_file_sync(b_txp, 12160, 15376, t10, do_sync) in
-        tx_rc != 0 ? (let ul = sys_unlink(b_txp + 9600) in 1) :
-        (let p0 = buf_app_bytes(b_txp, 15376, 0, 12928, 64, 508) in
-         let p1 = buf_app_u8(b_txp, 15376, p0, 9, 508) in
-         let p2 = buf_app_cstr(b_txp, 15376, p1, 8500000, 508) in
-         let p3 = buf_app_u8(b_txp, 15376, p2, 9, 508) in
-         let p4 = buf_app_bytes(b_txp, 15376, p3, 13056, 64, 508) in
-         let p4t = buf_app_u8(b_txp, 15376, p4, 9, 508) in
-         let p4s = buf_append_i64(b_txp, 15376, p4t, prop_len) in
-         let p5 = buf_app_u8(b_txp, 15376, p4s, 10, 510) in
-         let rw_rc = write_file_atomic_fast(b_txp, 11136, 10112, 15376, p5, do_sync) in
-         let ul = sys_unlink(b_txp + 9600) in
-         let b_ri = (prechecked == 0 && rw_rc == 0) ? build_path4(b_txp, 12160, 8192, 16693, 19584, 0) : b_txp in
+        let tx_prev = prechecked != 0 ? rd64(b19, 3584) : 0 in
+        let tx_need_fl = (prechecked != 0 && (tx_prev + t10) > 260000) ? 1 : 0 in
+        let b_txp = (prechecked == 0 || tx_need_fl != 0) ? build_path4(b19, 12160, 8192, 20784, 20792, 0) : b19 in
+        let fl_rc = tx_need_fl != 0 ? append_file_sync(b_txp, 12160, 9131072, tx_prev, 0) : 0 in
+        let tx_base = tx_need_fl != 0 ? 0 : tx_prev in
+        let b_txw = (prechecked != 0 && fl_rc == 0) ?
+          (let bc = copy_bytes(b_txp, 9131072 + tx_base, 15376, t10) in
+           bc + (wr64(bc, 3584, tx_base + t10) & 0)) : b_txp in
+        let tx_rc = prechecked == 0 ? append_file_sync(b_txw, 12160, 15376, t10, do_sync) : fl_rc in
+        tx_rc != 0 ? (let ul = sys_unlink(b_txw + 9600) in 1) :
+        (let p0 = buf_app_bytes(b_txw, 15376, 0, 12928, 64, 508) in
+         let p1 = buf_app_u8(b_txw, 15376, p0, 9, 508) in
+         let p2 = buf_app_cstr(b_txw, 15376, p1, 8500000, 508) in
+         let p3 = buf_app_u8(b_txw, 15376, p2, 9, 508) in
+         let p4 = buf_app_bytes(b_txw, 15376, p3, 13056, 64, 508) in
+         let p4t = buf_app_u8(b_txw, 15376, p4, 9, 508) in
+         let p4s = buf_append_i64(b_txw, 15376, p4t, prop_len) in
+         let p5 = buf_app_u8(b_txw, 15376, p4s, 10, 510) in
+         let rw_rc = write_file_atomic_fast(b_txw, 11136, 10112, 15376, p5, do_sync) in
+         let z_rb = (prechecked != 0 && rw_rc != 0) ? wr64(b_txw, 3584, tx_base) : 0 in
+         let ul = sys_unlink(b_txw + 9600 + (z_rb & 0)) in
+         let b_ri = (prechecked == 0 && rw_rc == 0) ? build_path4(b_txw, 12160, 8192, 16693, 19584, 0) : b_txw in
          let ul_ri = (prechecked == 0 && rw_rc == 0) ? sys_unlink(b_ri + 12160) : 0 in
          rw_rc != 0 ? 1 :
          (emit_json != 0 ?
-           (let bo = out_reset(b_txp) in
+           (let bo = out_reset(b_txw) in
             let bo1 = out_cstr(bo, 20884) in let bo2 = out_cstr(bo1, 8500000) in
             let bo3 = out_cstr(bo2, 20852) in let bo4 = out_cstr(bo3, prev_str) in
             let bo5 = out_cstr(bo4, 20912) in let bo6 = out_bytes(bo5, 12928, 64) in
@@ -750,8 +774,8 @@ fn batch_val_step(b:int, i:int) -> int =
    let b2 = copy_argv(b1, idx + 1, 14480) in
    let b3 = copy_argv(b2, idx + 2, 15104) in
    let cur = rd64(b3, 3560) in
-   let avail = 12500000 - cur in
-   let use_c = (i < 256 && avail > 0) ? 1 : 0 in
+   let avail = 16700000 - cur in
+   let use_c = (i < 512 && avail > 0) ? 1 : 0 in
    let dst_off = use_c != 0 ? cur : 262144 in
    let cap = use_c != 0 ? (avail > 1048576 ? 1048576 : avail) : 1048576 in
    let prop_len = read_file_into(b3, 14480, dst_off, cap) in
@@ -793,7 +817,7 @@ fn cmd_batch_commit(b:int) -> int =
   (argc < 6 || (((argc - 3) / 3) * 3) != (argc - 3)) ? (let e = emit_err(b, 16788, 20752, 16854) in (e >= 0 ? 2 : 2)) :
   (let b1 = copy_argv(b, 2, 8192) in
    let n = (argc - 3) / 3 in
-   let z = wr64(b1, 3400, argc) + wr64(b1, 3416, 0) + wr64(b1, 3424, 0) + wr64(b1, 3560, 9066000) in
+   let z = wr64(b1, 3400, argc) + wr64(b1, 3416, 0) + wr64(b1, 3424, 0) + wr64(b1, 3560, 9393216) + wr64(b1, 3584, 0) in
    let bv = (z & 0) + (n > 0 ? iterate(batch_val_step, n, b1) : b1) in
    let val_err = rd64(bv, 3424) in
    val_err != 0 ?
@@ -809,17 +833,20 @@ fn cmd_batch_commit(b:int) -> int =
       let fail_c = rd64(b2, 3424) in
       let b_ri = ok_c > 0 ? build_path4(b2, 12160, 8192, 16693, 19584, 0) : b2 in
       let ul_ri = ok_c > 0 ? sys_unlink(b_ri + 12160) : 0 in
+      let tx_rem = rd64(b_ri, 3584) in
       let b_txd = ok_c > 0 ? build_path4(b_ri, 12160, 8192, 20784, 0, 0) : b_ri in
       let b_txp = ok_c > 0 ? build_path4(b_txd, 11648, 8192, 20784, 20792, 0) : b_txd in
+      let tx_fl_rc = tx_rem > 0 ? append_file_sync(b_txp, 11648, 9131072, tx_rem, 0) : 0 in
+      let fail_f = tx_fl_rc != 0 ? (fail_c + 1) : fail_c in
       let fd_tx = ok_c > 0 ? openat_ro_nf(b_txp, 11648) : -1 in
       let fs_tx = fd_tx >= 0 ? sys_fsync(fd_tx) : 0 in
       let cl_tx = fd_tx >= 0 ? sys_close(fd_tx) : 0 in
       let b_sd = ok_c > 0 ? fsync_dir(b_txp, 12160) : b_txp in
       let bo = out_reset(b_sd) in
       let bo1 = out_cstr(bo, 21148) in let bo2 = out_i64(bo1, ok_c) in
-      let bo3 = out_cstr(bo2, 21180) in let bo4 = out_i64(bo3, fail_c) in
+      let bo3 = out_cstr(bo2, 21180) in let bo4 = out_i64(bo3, fail_f) in
       let bo5 = out_cstr(bo4, 21192) in let fl = out_flush(bo5, 1) in
-      fail_c == 0 ? 0 : 3)));
+      fail_f == 0 ? 0 : 3)));
 
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
 fn cmd_gc(b:int) -> int =
@@ -867,5 +894,5 @@ fn dispatch_main(b:int) -> int =
 
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
 fn main() -> int =
-  let b = sys_mmap_rw(12582912) in
+  let b = sys_mmap_rw(16777216) in
   dispatch_main(b);
