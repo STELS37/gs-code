@@ -1,3 +1,69 @@
+  let bo = out_reset(b) in
+  let bo1 = p33_lit_imp_h(bo) in
+  let bo2 = out_cstr(bo1, 8500000) in
+  let bo3 = p33_lit_imp_dom(bo2) in
+  let bo4 = dom == 1 ? p33_lit_imp_om(bo3) :
+            (dom == 2 ? p33_lit_imp_os(bo3) :
+             (dom == 3 ? p33_lit_imp_std(bo3) :
+              (dom == 4 ? p33_lit_imp_sym(bo3) : p33_lit_imp_gen(bo3)))) in
+  let bo5 = (dom == 1 || dom == 2) ? p33_lit_imp_invs_on(bo4) : p33_lit_imp_invs_off(bo4) in
+  let fl = out_flush(bo5, 1) in
+  fl >= -999999999 ? 0 : 0;
+
+effect(mmap, write)
+fn cmd_impact(b:int) -> int =
+  let argc = cli_argc() in
+  argc < 4 ? (let e = emit_err(b, 16788, 18084, 16854) in (e >= 0 ? 2 : 2)) :
+  (let b1 = copy_argv(b, 2, 8192) in
+   let b2 = copy_argv(b1, 3, 8500000) in
+   serve_impact_sym(b2));
+
+// Read one '\n'-terminated line from stdin (fd=0) into 8502000 (cap 1023)
+// Returns length >= 0 on success, -1 on EOF with 0 bytes
+effect(mmap, read)
+fn serve_rl_step(b:int, i:int) -> int =
+  let done = rd64(b, 2700) in
+  done != 0 ? b :
+  (let r = sys_read(0, b + 8502000 + i, 1) in
+   r <= 0 ?
+     (let z = wr64(b, 2700, 1) in
+      let z2 = wr64(b, 2708, i == 0 ? -1 : i) in
+      (z + z2) != 999999999 ? b : b) :
+   (let ch = buf_byte(b, 8502000 + i) in
+    ch == 10 ?
+      (let z = wr64(b, 2700, 1) + wr64(b, 2708, i) + buf_set_byte(b, 8502000 + i, 0) in
+       b) :
+    (let z = wr64(b, 2708, i + 1) in
+     b)));
+
+effect(mmap, read)
+fn serve_read_line(b:int) -> int =
+  let z0 = wr64(b, 2700, 0) + wr64(b, 2708, 0) in
+  let b1 = iterate(serve_rl_step, 1020, b) + (z0 & 0) in
+  let n = rd64(b1, 2708) in
+  n >= 0 ? (let z1 = buf_set_byte(b1, 8502000 + n, 0) in n + (z1 & 0)) : -1;
+
+// Extract token starting at pos into dst (space/tab/NUL terminated), returns next pos
+effect(mmap)
+fn serve_tok_step(b:int, k:int) -> int =
+  let done = rd64(b, 2724) in
+  done != 0 ? b :
+  (let pos = rd64(b, 2716) in
+   let dst = rd64(b, 2732) in
+   let ch = buf_byte(b, 8502000 + pos + k) in
+   (ch == 0 || ch == 32 || ch == 9) ?
+     (let z = buf_set_byte(b, dst + k, 0) + wr64(b, 2724, 1) + wr64(b, 2740, pos + k) in
+      b) :
+     (let z = buf_set_byte(b, dst + k, ch) + wr64(b, 2740, pos + k + 1) in
+      b));
+
+effect(mmap)
+fn serve_skip_ws_step(b:int, k:int) -> int =
+  let p0 = rd64(b, 2716) in
+  let ch = buf_byte(b, 8502000 + p0) in
+  (ch == 32 || ch == 9) ? (let z = wr64(b, 2716, p0 + 1) in b + (z & 0)) : b;
+
+effect(mmap)
 fn serve_next_tok(b:int, pos:int, dst:int) -> int =
   let z0 = wr64(b, 2716, pos) in
   let bs = iterate(serve_skip_ws_step, 32, b) + (z0 & 0) in
@@ -1501,90 +1567,3 @@ fn a3_l_invs_oth(b:int) -> int =
   let o13 = p33_out_u8(o12, 97) in
   let o14 = p33_out_u8(o13, 114) in
   let o15 = p33_out_u8(o14, 105) in
-  let o16 = p33_out_u8(o15, 116) in
-  let o17 = p33_out_u8(o16, 121) in
-  let o18 = p33_out_u8(o17, 34) in
-  o18;
-
-// Classify symbol at off into: 1=office, 2=game, 3=server, 4=stdlib, 5=symstore, 0=other
-effect(mmap)
-fn a3_classify_ns(b:int, off:int) -> int =
-  let sl = slen_at(b, off, 160) in
-  (sl >= 8 && p33_eq_at(b, off, 20564, 8) != 0) ? 1 :
-  ((sl >= 6 && p33_eq_at(b, off, 20576, 6) != 0) ? 2 :
-   ((sl >= 8 && p33_eq_at(b, off, 20588, 8) != 0) ? 3 :
-    ((sl >= 5 && p33_eq_at(b, off, 20600, 5) != 0) ? 4 :
-     ((sl >= 10 && p33_eq_at(b, off, 20612, 10) != 0) ? 5 :
-      (p33_line_has(b, off, off + sl, 18704, 4) != 0 ? 1 :
-       (p33_line_has(b, off, off + sl, 18720, 6) != 0 ? 1 :
-        (p33_line_has(b, off, off + sl, 18712, 4) != 0 ? 4 :
-         (p33_line_has(b, off, off + sl, 18732, 3) != 0 ? 5 : 0))))))));
-
-effect(mmap)
-fn a3_out_dom_name(b:int, dom:int) -> int =
-  dom == 1 ? out_cstr(b, 20628) :
-  (dom == 2 ? out_cstr(b, 20640) :
-   (dom == 3 ? out_cstr(b, 20652) :
-    (dom == 4 ? out_cstr(b, 20664) :
-     (dom == 5 ? out_cstr(b, 20676) : out_cstr(b, 20692)))));
-
-effect(mmap)
-fn a3_out_gates(b:int, dom:int) -> int =
-  dom == 1 ? a3_l_gates_off(b) :
-  (dom == 2 ? a3_l_gates_gam(b) :
-   (dom == 3 ? a3_l_gates_srv(b) :
-    (dom == 4 ? a3_l_gates_std(b) :
-     (dom == 5 ? a3_l_gates_sym(b) : a3_l_gates_oth(b)))));
-
-effect(mmap)
-fn a3_out_invs(b:int, dom:int) -> int =
-  dom == 1 ? a3_l_invs_off(b) :
-  (dom == 2 ? a3_l_invs_gam(b) :
-   (dom == 3 ? a3_l_invs_srv(b) :
-    (dom == 4 ? a3_l_invs_std(b) :
-     (dom == 5 ? a3_l_invs_sym(b) : a3_l_invs_oth(b)))));
-
-// Rebuild sorted <store>/dag/REFS_INDEX atomically from G_REFS (cnt > 0)
-effect(mmap, openat, write, fsync, mkdir, unlink, rename, getpid, close)
-fn a3_rebuild_refs_index(b:int, store:int, cnt:int) -> int =
-  cnt <= 0 ? 0 :
-  (let z0 = wr64(b, 2504, 0) in
-   let b1 = iterate(ridx_emit_row, cnt, b) + (z0 & 0) in
-   let ri_len = rd64(b1, 2504) in
-   let b_dir = build_path4(b1, 11648, store, 16693, 0, 0) in
-   let b_p = build_path4(b_dir, 10112, store, 16693, 19584, 0) in
-   ri_len > 0 ? write_file_atomic(b_p, 11648, 10112, 1310720, ri_len, 0) : 0);
-
-// Load refs using fast REFS_INDEX first (1 openat+read+close), fallback to collect_refs+sort+auto-refresh
-effect(mmap, openat, fstat, getdents64, read, write, fsync, mkdir, unlink, rename, getpid, close)
-fn a3_load_store_refs(b:int, store:int) -> int =
-  load_refs_index(b, store) == 0 ?
-    (wr64(b, 3200, 1) != 999999999 ? rd64(b, 2176) : rd64(b, 2176)) :
-    (let z0 = wr64(b, 3200, 0) in
-     let cr = z0 != 999999999 ? collect_refs(b, store) : -1 in
-     cr != 0 ? -1 :
-       (let b2 = sort_refs_by_name(b) in
-        let cnt = rd64(b2, 2176) in
-        let rb = cnt > 0 ? a3_rebuild_refs_index(b2, store, cnt) : 0 in
-        rb >= -999999999 ? cnt : cnt));
-
-// Single pass over G_REFS to gather exact_idx, match_cnt, domain stats, total_bytes
-effect(mmap)
-fn a3_scan_step(b:int, i:int) -> int =
-  let tot = rd64(b, 2176) in
-  i >= tot ? b :
-  (let ent = 6553600 + i * 320 in
-   let sym = ent + 144 in
-   let dom = a3_classify_ns(b, sym) in
-   let sz = rd64(b, ent + 304) in
-   let add_sz = sz > 0 ? sz : 0 in
-   let dslot = dom == 1 ? 3232 : (dom == 2 ? 3240 : (dom == 3 ? 3248 : (dom == 4 ? 3256 : (dom == 5 ? 3264 : 3272)))) in
-   let z1 = wr64(b, 3224, rd64(b, 3224) + add_sz) + wr64(b, dslot, rd64(b, dslot) + 1) in
-   let ex_hit = seq_at(b, sym, 8500000, 160) != 0 ? 1 : 0 in
-   let z2 = (z1 & 0) + ((ex_hit != 0) ? ((wr64(b, 3208, i) + wr64(b, 3288, dom))) : (0)) in
-   let ql = rd64(b, 3296) in
-   let px_hit = (ql > 0 && slen_at(b, sym, 160) >= ql && p33_eq_at(b, sym, 8500000, ql) != 0) ? 1 : 0 in
-   let z3 = (z2 & 0) + ((px_hit != 0) ? (wr64(b, 3216, rd64(b, 3216) + 1)) : (0)) in
-   b);
-
-effect(mmap)

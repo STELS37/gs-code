@@ -761,7 +761,7 @@ fn parse_dec_step(b:int, _i:int) -> int =
    (c >= 48 && c <= 57) ?
      (let acc = rd64(b, 3032) * 10 + (c - 48) in
       let z = wr64(b, 3032, acc) + wr64(b, 3016, pos + 1) + wr64(b, 3048, rd64(b, 3048) + 1) in
-      b) :
+      (z & 0) + b) :
      ((wr64(b, 3016, end) & 0) + b));
 
 effect(mmap)
@@ -926,22 +926,21 @@ fn sig_scan_step(b:int, _k:int) -> int =
   let pos = rd64(b, 2112) in
   let blen = rd64(b, 2136) in
   let boff = rd64(b, 2128) in
-  (found != 0 || pos >= blen) ? b :
-  (let le0 = find_nl(b, boff, pos, blen) in
-   let npos = (le0 < blen && buf_byte(b, boff + le0) == 10) ? (le0 + 1) : le0 in
-   let z0 = wr64(b, 2152, pos) + wr64(b, 2160, le0) + wr64(b, 2064, 0) in
-   let b1 = iterate(trim_l_step, le0 - pos + 1, b) + (z0 & 0) in
-   let z1 = wr64(b1, 2064, 0) in
-   let b2 = (z1 & 0) + (iterate(trim_r_step, rd64(b1, 2160) - rd64(b1, 2152) + 1, b1)) in
-   let ls = rd64(b2, 2152) in
-   let le = rd64(b2, 2160) in
-   let is_ok = (ls < le && (le - ls < 2 || buf_byte(b2, boff + ls) != 47 || buf_byte(b2, boff + ls + 1) != 47)) ? 1 : 0 in
-   is_ok != 0 ?
-     (let b3 = sha256_hex_at(b2, boff + ls, le - ls, rd64(b2, 2144)) in
-      let z2 = wr64(b3, 2120, 1) + wr64(b3, 2112, npos) in
-      b3) :
-     (let z3 = wr64(b2, 2112, npos) in
-      b2));
+  let active = (found == 0 && pos < blen) ? 1 : 0 in
+  let le0 = active == 0 ? pos : find_nl(b, boff, pos, blen) in
+  let npos = (le0 < blen && buf_byte(b, boff + le0) == 10) ? (le0 + 1) : le0 in
+  let z0 = active == 0 ? 0 : (wr64(b, 2152, pos) + wr64(b, 2160, le0) + wr64(b, 2064, 0)) in
+  let tl_n = active == 0 ? 0 : (le0 - pos + 1) in
+  let b1 = iterate(trim_l_step, tl_n, b) + (z0 & 0) in
+  let z1 = active == 0 ? 0 : wr64(b1, 2064, 0) in
+  let tr_n = active == 0 ? 0 : (rd64(b1, 2160) - rd64(b1, 2152) + 1) in
+  let b2 = (z1 & 0) + iterate(trim_r_step, tr_n, b1) in
+  let ls = rd64(b2, 2152) in
+  let le = rd64(b2, 2160) in
+  let is_ok = (active != 0 && ls < le && (le - ls < 2 || buf_byte(b2, boff + ls) != 47 || buf_byte(b2, boff + ls + 1) != 47)) ? 1 : 0 in
+  let b3 = is_ok != 0 ? sha256_hex_at(b2, boff + ls, le - ls, rd64(b2, 2144)) : b2 in
+  let z2 = is_ok != 0 ? (wr64(b3, 2120, 1) + wr64(b3, 2112, npos)) : (active != 0 ? wr64(b3, 2112, npos) : 0) in
+  b3 + (z2 & 0);
 
 effect(mmap)
 fn compute_sig_sha(b:int, body_off:int, body_len:int, sig_out:int) -> int =
@@ -1081,7 +1080,8 @@ fn collect_refs(b:int, store:int) -> int =
 // Slots: 2280=gap, 2288=swapped, 2296=done
 effect(mmap)
 fn cs_init_step(b:int, k:int) -> int =
-  (wr64(b, 4718592 + k * 8, k) & 0) + (b);
+  let z = wr64(b, 4718592 + k * 8, k) in
+  z >= -999999999 ? b : b;
 
 fn name_prefix7(b:int, a:int) -> int =
   (buf_byte(b, a) << 48) | (buf_byte(b, a + 1) << 40) | (buf_byte(b, a + 2) << 32) |
@@ -1102,9 +1102,9 @@ fn cs_pair_step(b:int, k:int) -> int =
   let cmp = pa != pb ? (pa - pb) : (pa2 != pb2 ? (pa2 - pb2) : scmp_at(b, sa + 14, sb + 14, 146)) in
   cmp > 0 ?
     (let z1 = wr64(b, 4718592 + k * 8, ib) in
-     let z2 = wr64(b, 4718592 + (k + gap) * 8, ia) + (z1 & 0) in
-     let z3 = wr64(b, 2288, 1) + (z2 & 0) in
-     b) : b;
+     let z2 = (z1 >= -999999999) ? wr64(b, 4718592 + (k + gap) * 8, ia) : 0 in
+     let z3 = (z2 >= -999999999) ? wr64(b, 2288, 1) : 0 in
+     z3 >= -999999999 ? b : b) : b;
 
 effect(mmap)
 fn cs_pass_step(b:int, _p:int) -> int =
@@ -1115,21 +1115,23 @@ fn cs_pass_step(b:int, _p:int) -> int =
    let gap = g1 < 1 ? 1 : g1 in
    let cnt = rd64(b, 2176) in
    let z1 = wr64(b, 2280, gap) in
-   let z2 = wr64(b, 2288, 0) + (z1 & 0) in
+   let z2 = (z1 >= -999999999) ? wr64(b, 2288, 0) : 0 in
    let n = cnt - gap in
-   let b1 = (z2 & 0) + ((n > 0) ? (iterate(cs_pair_step, n, b)) : (b)) in
+   let b1 = (z2 >= -999999999 && n > 0) ? iterate(cs_pair_step, n, b) : b in
    (gap == 1 && rd64(b1, 2288) == 0) ?
-     ((wr64(b1, 2296, 1) & 0) + b1) : b1);
+     (let z3 = wr64(b1, 2296, 1) in z3 >= -999999999 ? b1 : b1) : b1);
 
 effect(mmap)
 fn copy320_q_step(b:int, q:int) -> int =
   let v = rd64(b, rd64(b, 88) + q * 8) in
-  (wr64(b, rd64(b, 96) + q * 8, v) & 0) + (b);
+  let z = wr64(b, rd64(b, 96) + q * 8, v) in
+  z >= -999999999 ? b : b;
 
 effect(mmap)
 fn copy320_fast(b:int, dst:int, src:int) -> int =
-  let z = wr64(b, 96, dst) + wr64(b, 88, src) in
-  iterate(copy320_q_step, 40, b) + (z & 0);
+  let z1 = wr64(b, 96, dst) in
+  let z2 = (z1 >= -999999999) ? wr64(b, 88, src) : 0 in
+  (z2 >= -999999999) ? iterate(copy320_q_step, 40, b) : b;
 
 effect(mmap)
 fn cs_gather_step(b:int, k:int) -> int =
@@ -1146,9 +1148,9 @@ fn sort_refs_by_name(b:int) -> int =
   cnt <= 1 ? b :
   (let b0 = iterate(cs_init_step, cnt, b) in
    let z1 = wr64(b0, 2280, cnt) in
-   let z2 = wr64(b0, 2288, 1) + (z1 & 0) in
-   let z3 = wr64(b0, 2296, 0) + (z2 & 0) in
-   let b1 = iterate(cs_pass_step, 48, b0) + (z3 & 0) in
+   let z2 = (z1 >= -999999999) ? wr64(b0, 2288, 1) : 0 in
+   let z3 = (z2 >= -999999999) ? wr64(b0, 2296, 0) : 0 in
+   let b1 = (z3 >= -999999999) ? iterate(cs_pass_step, 48, b0) : b0 in
    let b2 = iterate(cs_gather_step, cnt, b1) in
    iterate(cs_copy_back, cnt, b2));
 
@@ -1161,7 +1163,3 @@ fn init_pool_0(b:int) -> int =
 
 effect(mmap)
 fn init_pool_1(b:int) -> int =
-  let z = buf_set_byte(b, 16625, 109) + buf_set_byte(b, 16626, 105) + buf_set_byte(b, 16627, 116) + buf_set_byte(b, 16629, 109) + buf_set_byte(b, 16630, 97) + buf_set_byte(b, 16631, 116) + buf_set_byte(b, 16632, 101) + buf_set_byte(b, 16633, 114) + buf_set_byte(b, 16634, 105) + buf_set_byte(b, 16635, 97) + buf_set_byte(b, 16636, 108) + buf_set_byte(b, 16637, 105) + buf_set_byte(b, 16638, 122) + buf_set_byte(b, 16639, 101) + buf_set_byte(b, 16641, 45) + buf_set_byte(b, 16642, 45) + buf_set_byte(b, 16643, 104) + buf_set_byte(b, 16644, 101) + buf_set_byte(b, 16645, 108) + buf_set_byte(b, 16646, 112) + buf_set_byte(b, 16648, 45) + buf_set_byte(b, 16649, 104) + buf_set_byte(b, 16651, 45) + buf_set_byte(b, 16652, 45) + buf_set_byte(b, 16653, 106) + buf_set_byte(b, 16654, 115) + buf_set_byte(b, 16655, 111) + buf_set_byte(b, 16656, 110) + buf_set_byte(b, 16658, 45) + buf_set_byte(b, 16659, 45) + buf_set_byte(b, 16660, 101) + buf_set_byte(b, 16661, 120) + buf_set_byte(b, 16662, 112) + buf_set_byte(b, 16663, 101) + buf_set_byte(b, 16664, 99) + buf_set_byte(b, 16665, 116) + buf_set_byte(b, 16666, 45) + buf_set_byte(b, 16667, 115) + buf_set_byte(b, 16668, 104) + buf_set_byte(b, 16669, 97) + buf_set_byte(b, 16670, 50) + buf_set_byte(b, 16671, 53) + buf_set_byte(b, 16672, 54) + buf_set_byte(b, 16674, 45) + buf_set_byte(b, 16675, 45) + buf_set_byte(b, 16676, 112) + buf_set_byte(b, 16677, 97) + buf_set_byte(b, 16678, 114) + buf_set_byte(b, 16679, 101) + buf_set_byte(b, 16680, 110) + buf_set_byte(b, 16681, 116) + buf_set_byte(b, 16683, 78) + buf_set_byte(b, 16684, 79) + buf_set_byte(b, 16685, 78) + buf_set_byte(b, 16686, 69) + buf_set_byte(b, 16688, 72) + buf_set_byte(b, 16689, 69) + buf_set_byte(b, 16690, 65) + buf_set_byte(b, 16691, 68) + buf_set_byte(b, 16693, 100) + buf_set_byte(b, 16694, 97) + buf_set_byte(b, 16695, 103) + buf_set_byte(b, 16697, 46) + buf_set_byte(b, 16698, 115) in
-  b + (z & 0);
-
-effect(mmap)

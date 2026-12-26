@@ -1,3 +1,15 @@
+fn load_refs_index(b:int, store:int) -> int =
+  let b1 = build_path4(b, 10112, store, 16693, 19584, 0) in
+  let sz = read_ref_fast(b1, 10112, 1310720, 1048000) in
+  (sz <= 0 || sz >= 1048000 || buf_byte(b1, 1310720 + sz - 1) != 10) ? -1 :
+  (let z0 = buf_set_byte(b1, 1310720 + sz, 0) + wr64(b1, 3064, 0) + wr64(b1, 3072, sz) + wr64(b1, 3080, 0) + wr64(b1, 3088, 1) in
+   let b2 = iterate(ridx_parse_step, 5000, b1) + (z0 & 0) in
+   let ok = rd64(b2, 3088) in
+   let pos = rd64(b2, 3064) in
+   let cnt = rd64(b2, 3080) in
+   (ok == 1 && pos == sz && cnt > 0) ? (wr64(b2, 2176, cnt) != 999999999 ? 0 : 0) : -1);
+
+effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
 fn cmd_dag_commit(b:int) -> int =
   let argc = cli_argc() in
   argc < 3 ? (let e = emit_err(b, 16788, 16618, 16854) in (e >= 0 ? 2 : 2)) :
@@ -1402,69 +1414,3 @@ fn serve_query_sym(b:int) -> int =
 effect(mmap, write)
 fn serve_impact_sym(b:int) -> int =
   let dom = p33_classify_domain(b) in
-  let bo = out_reset(b) in
-  let bo1 = p33_lit_imp_h(bo) in
-  let bo2 = out_cstr(bo1, 8500000) in
-  let bo3 = p33_lit_imp_dom(bo2) in
-  let bo4 = dom == 1 ? p33_lit_imp_om(bo3) :
-            (dom == 2 ? p33_lit_imp_os(bo3) :
-             (dom == 3 ? p33_lit_imp_std(bo3) :
-              (dom == 4 ? p33_lit_imp_sym(bo3) : p33_lit_imp_gen(bo3)))) in
-  let bo5 = (dom == 1 || dom == 2) ? p33_lit_imp_invs_on(bo4) : p33_lit_imp_invs_off(bo4) in
-  let fl = out_flush(bo5, 1) in
-  fl >= -999999999 ? 0 : 0;
-
-effect(mmap, write)
-fn cmd_impact(b:int) -> int =
-  let argc = cli_argc() in
-  argc < 4 ? (let e = emit_err(b, 16788, 18084, 16854) in (e >= 0 ? 2 : 2)) :
-  (let b1 = copy_argv(b, 2, 8192) in
-   let b2 = copy_argv(b1, 3, 8500000) in
-   serve_impact_sym(b2));
-
-// Read one '\n'-terminated line from stdin (fd=0) into 8502000 (cap 1023)
-// Returns length >= 0 on success, -1 on EOF with 0 bytes
-effect(mmap, read)
-fn serve_rl_step(b:int, i:int) -> int =
-  let done = rd64(b, 2700) in
-  done != 0 ? b :
-  (let r = sys_read(0, b + 8502000 + i, 1) in
-   r <= 0 ?
-     (let z = wr64(b, 2700, 1) in
-      let z2 = wr64(b, 2708, i == 0 ? -1 : i) in
-      (z + z2) != 999999999 ? b : b) :
-   (let ch = buf_byte(b, 8502000 + i) in
-    ch == 10 ?
-      (let z = wr64(b, 2700, 1) + wr64(b, 2708, i) + buf_set_byte(b, 8502000 + i, 0) in
-       b) :
-    (let z = wr64(b, 2708, i + 1) in
-     b)));
-
-effect(mmap, read)
-fn serve_read_line(b:int) -> int =
-  let z0 = wr64(b, 2700, 0) + wr64(b, 2708, 0) in
-  let b1 = iterate(serve_rl_step, 1020, b) + (z0 & 0) in
-  let n = rd64(b1, 2708) in
-  n >= 0 ? (let z1 = buf_set_byte(b1, 8502000 + n, 0) in n + (z1 & 0)) : -1;
-
-// Extract token starting at pos into dst (space/tab/NUL terminated), returns next pos
-effect(mmap)
-fn serve_tok_step(b:int, k:int) -> int =
-  let done = rd64(b, 2724) in
-  done != 0 ? b :
-  (let pos = rd64(b, 2716) in
-   let dst = rd64(b, 2732) in
-   let ch = buf_byte(b, 8502000 + pos + k) in
-   (ch == 0 || ch == 32 || ch == 9) ?
-     (let z = buf_set_byte(b, dst + k, 0) + wr64(b, 2724, 1) + wr64(b, 2740, pos + k) in
-      b) :
-     (let z = buf_set_byte(b, dst + k, ch) + wr64(b, 2740, pos + k + 1) in
-      b));
-
-effect(mmap)
-fn serve_skip_ws_step(b:int, k:int) -> int =
-  let p0 = rd64(b, 2716) in
-  let ch = buf_byte(b, 8502000 + p0) in
-  (ch == 32 || ch == 9) ? (let z = wr64(b, 2716, p0 + 1) in b + (z & 0)) : b;
-
-effect(mmap)

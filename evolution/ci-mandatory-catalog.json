@@ -1424,7 +1424,12 @@
       "tool": "sh",
       "inputs": [
         "integration/pkg-cli-gs/gs_pkg_cli_work_gate.gs",
-        "integration/pkg-cli-gs/gs_pkg_cli.gs"
+        "integration/pkg-cli-gs/pkg-cli-parts/gs_pkg_cli_p01.gs",
+        "integration/pkg-cli-gs/pkg-cli-parts/gs_pkg_cli_p02.gs",
+        "integration/pkg-cli-gs/pkg-cli-parts/gs_pkg_cli_p03.gs",
+        "integration/pkg-cli-gs/pkg-cli-parts/gs_pkg_cli_p04.gs",
+        "integration/pkg-cli-gs/pkg-cli-parts/gs_pkg_cli_p05.gs",
+        "tools/gs-symbol-store/gs_symstore_link.gs"
       ],
       "depends_on": [],
       "expected": {
@@ -1440,7 +1445,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=${GS_CAS_DIR:-.gs-cache/cas}; CLI=$CAS/gs_pkg_cli.elf; OUT=$CAS/gs_pkg_cli_work_gate.elf; mkdir -p \"$CAS\"; if [ ! -x \"$CLI\" ] || [ integration/pkg-cli-gs/gs_pkg_cli.gs -nt \"$CLI\" ]; then sh scripts/gs-selfhost-compile.sh integration/pkg-cli-gs/gs_pkg_cli.gs \"$CLI\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$CLI\"; fi; if [ ! -x \"$OUT\" ] || [ integration/pkg-cli-gs/gs_pkg_cli_work_gate.gs -nt \"$OUT\" ]; then sh scripts/gs-selfhost-compile.sh integration/pkg-cli-gs/gs_pkg_cli_work_gate.gs \"$OUT\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$OUT\"; fi; cp -f \"$CLI\" /tmp/gs_pwg_cli.elf && chmod 755 /tmp/gs_pwg_cli.elf; trap 'rm -f /tmp/gs_pwg_cli.elf' EXIT; env -i PATH=\"$PATH\" \"$OUT\""
+        "CAS=${GS_CAS_DIR:-.gs-cache/cas}; CLI=$CAS/gs_pkg_cli.elf; OUT=$CAS/gs_pkg_cli_work_gate.elf; mkdir -p \"$CAS\"; LNK=\"$CAS/gs_symstore_link.elf\"; if [ ! -x \"$LNK\" ] || [ tools/gs-symbol-store/gs_symstore_link.gs -nt \"$LNK\" ]; then nice -n 10 ./scripts/gs-selfhost-compile.sh tools/gs-symbol-store/gs_symstore_link.gs \"$LNK\" --cli --no-isolate --scalar-result >/dev/null && chmod 755 \"$LNK\"; fi; TCLI=$(mktemp /tmp/gs_pkg_cli_XXXXXX.gs); trap 'rm -f \"$TCLI\"' EXIT; \"$LNK\" link-dir integration/pkg-cli-gs/pkg-cli-parts \"$TCLI\" >/dev/null; if [ ! -x \"$CLI\" ] || [ integration/pkg-cli-gs/pkg-cli-parts/gs_pkg_cli_p01.gs -nt \"$CLI\" ] || [ integration/pkg-cli-gs/pkg-cli-parts/gs_pkg_cli_p02.gs -nt \"$CLI\" ] || [ integration/pkg-cli-gs/pkg-cli-parts/gs_pkg_cli_p03.gs -nt \"$CLI\" ] || [ integration/pkg-cli-gs/pkg-cli-parts/gs_pkg_cli_p04.gs -nt \"$CLI\" ] || [ integration/pkg-cli-gs/pkg-cli-parts/gs_pkg_cli_p05.gs -nt \"$CLI\" ]; then sh scripts/gs-selfhost-compile.sh \"$TCLI\" \"$CLI\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$CLI\"; fi; if [ ! -x \"$OUT\" ] || [ integration/pkg-cli-gs/gs_pkg_cli_work_gate.gs -nt \"$OUT\" ]; then sh scripts/gs-selfhost-compile.sh integration/pkg-cli-gs/gs_pkg_cli_work_gate.gs \"$OUT\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$OUT\"; fi; cp -f \"$CLI\" /tmp/gs_pwg_cli.elf && chmod 755 /tmp/gs_pwg_cli.elf; trap 'rm -f /tmp/gs_pwg_cli.elf' EXIT; env -i PATH=\"$PATH\" \"$OUT\""
       ],
       "status": "active",
       "exec_required": false
@@ -1512,10 +1517,16 @@
     },
     {
       "id": "test-symstore-snapshot-ci",
-      "source": "tools/gs-symbol-store/gs_symstore_dag.gs",
+      "source": "tools/gs-symbol-store/dag-parts/gs_symstore_dag_p01.gs",
       "tool": "gs-seed",
       "inputs": [
-        "tools/gs-canon/gs_symbol_store.gs"
+        "tools/gs-symbol-store/dag-parts/gs_symstore_dag_p01.gs",
+        "tools/gs-symbol-store/dag-parts/gs_symstore_dag_p02.gs",
+        "tools/gs-symbol-store/dag-parts/gs_symstore_dag_p03.gs",
+        "tools/gs-symbol-store/dag-parts/gs_symstore_dag_p04.gs",
+        "tools/gs-symbol-store/dag-parts/gs_symstore_dag_p05.gs",
+        "tools/gs-symbol-store/gs_symstore_link.gs",
+        "bootstrap/gs-seed.x86_64.elf"
       ],
       "depends_on": [],
       "expected": {
@@ -1532,7 +1543,7 @@
       "command": [
         "sh",
         "-c",
-        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/gs_symstore_dag.elf; mkdir -p \"$(dirname \"$OUT\")\"; { [ -x \"$OUT\" ] && [ ! tools/gs-symbol-store/gs_symstore_dag.gs -nt \"$OUT\" ]; } || env -i PATH=\"\" nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-symbol-store/gs_symstore_dag.gs \"$OUT\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null; env -i PATH=\"\" \"$OUT\" --help >/dev/null; T=$(mktemp -d /tmp/gs-occ-ci-XXXXXX); trap 'rm -rf \"$T\"' EXIT; env -i PATH=\"\" \"$OUT\" init \"$T/s\" >/dev/null; for s in s0 s1 s2 s3 s4 s5 s6 s7; do printf \"fn %s() -> i64 { return 1; }\\n\" \"$s\" > \"$T/$s.gs\"; done; for s in s0 s1 s2 s3 s4 s5 s6 s7; do env -i PATH=\"\" \"$OUT\" commit \"$T/s\" \"$s\" \"$T/$s.gs\" --base NONE > \"$T/$s.out\" 2>&1 & done; wait; OK=0; for s in s0 s1 s2 s3 s4 s5 s6 s7; do grep -q \"\\\"ok\\\":1\" \"$T/$s.out\" && OK=$((OK+1)); done; [ \"$OK\" = \"8\" ]; for r in r0 r1 r2 r3; do env -i PATH=\"\" \"$OUT\" commit \"$T/s\" sym_race \"$T/s0.gs\" --base NONE > \"$T/$r.out\" 2>&1 & done; wait; ROK=0; RCF=0; for r in r0 r1 r2 r3; do grep -q \"\\\"ok\\\":1\" \"$T/$r.out\" && ROK=$((ROK+1)) || { grep -q \"\\\"error\\\":\\\"CONFLICT\\\"\" \"$T/$r.out\" && RCF=$((RCF+1)); }; done; [ \"$ROK\" = \"1\" ] && [ \"$RCF\" = \"3\" ]; [ \"$(wc -l < \"$T/s/txlog/txlog.jsonl\")\" = \"9\" ]"
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/gs_symstore_dag.elf; mkdir -p \"$(dirname \"$OUT\")\"; LNK=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symstore_link.elf\"; if [ ! -x \"$LNK\" ] || [ tools/gs-symbol-store/gs_symstore_link.gs -nt \"$LNK\" ]; then nice -n 10 ./scripts/gs-selfhost-compile.sh tools/gs-symbol-store/gs_symstore_link.gs \"$LNK\" --cli --no-isolate --scalar-result >/dev/null && chmod 755 \"$LNK\"; fi; TDAG=$(mktemp /tmp/gs_symstore_dag_XXXXXX.gs); trap 'rm -f \"$TDAG\"' EXIT; \"$LNK\" link-dir tools/gs-symbol-store/dag-parts \"$TDAG\" >/dev/null; { [ -x \"$OUT\" ] && [ ! tools/gs-symbol-store/dag-parts/gs_symstore_dag_p01.gs -nt \"$OUT\" ] && [ ! tools/gs-symbol-store/dag-parts/gs_symstore_dag_p02.gs -nt \"$OUT\" ] && [ ! tools/gs-symbol-store/dag-parts/gs_symstore_dag_p03.gs -nt \"$OUT\" ] && [ ! tools/gs-symbol-store/dag-parts/gs_symstore_dag_p04.gs -nt \"$OUT\" ] && [ ! tools/gs-symbol-store/dag-parts/gs_symstore_dag_p05.gs -nt \"$OUT\" ]; } || env -i PATH=\"\" nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile \"$TDAG\" \"$OUT\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null; env -i PATH=\"\" \"$OUT\" --help >/dev/null; T=$(mktemp -d /tmp/gs-occ-ci-XXXXXX); trap 'rm -rf \"$T\"' EXIT; env -i PATH=\"\" \"$OUT\" init \"$T/s\" >/dev/null; for s in s0 s1 s2 s3 s4 s5 s6 s7; do printf \"fn %s() -> i64 { return 1; }\\n\" \"$s\" > \"$T/$s.gs\"; done; for s in s0 s1 s2 s3 s4 s5 s6 s7; do env -i PATH=\"\" \"$OUT\" commit \"$T/s\" \"$s\" \"$T/$s.gs\" --base NONE > \"$T/$s.out\" 2>&1 & done; wait; OK=0; for s in s0 s1 s2 s3 s4 s5 s6 s7; do grep -q \"\\\"ok\\\":1\" \"$T/$s.out\" && OK=$((OK+1)); done; [ \"$OK\" = \"8\" ]; for r in r0 r1 r2 r3; do env -i PATH=\"\" \"$OUT\" commit \"$T/s\" sym_race \"$T/s0.gs\" --base NONE > \"$T/$r.out\" 2>&1 & done; wait; ROK=0; RCF=0; for r in r0 r1 r2 r3; do grep -q \"\\\"ok\\\":1\" \"$T/$r.out\" && ROK=$((ROK+1)) || { grep -q \"\\\"error\\\":\\\"CONFLICT\\\"\" \"$T/$r.out\" && RCF=$((RCF+1)); }; done; [ \"$ROK\" = \"1\" ] && [ \"$RCF\" = \"3\" ]; [ \"$(wc -l < \"$T/s/txlog/txlog.jsonl\")\" = \"9\" ]"
       ],
       "status": "active",
       "exec_required": false
