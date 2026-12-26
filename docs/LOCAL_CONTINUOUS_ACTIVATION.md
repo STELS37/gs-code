@@ -1,6 +1,6 @@
 # Local Continuous Evolution Activation Path
 
-Status: **CLI + STATEFUL PARITY 75/75 PASS / LIVE SWITCH HELD FAIL-CLOSED ON REMAINING JOURNAL & EXECUTION ENGINES** (`GS-MASTER-PKG-CLI-STATEFUL-WORK-MIGRATION`).
+Status: **EVOLUTION STORE JOURNAL PURE-GS 45/45 PASS (+75/75 PRIOR) / LIVE SWITCH HELD FAIL-CLOSED ON REMAINING WORK & EXECUTION ENGINES** (`GS-MASTER-EVOLUTION-STORE-JOURNAL-PURE-GS`).
 Implements Master Plan §2, §3, and §11. Does **NOT** touch `src/mcp-stdio.mjs` or fenced services.
 
 ## 1. Verified Current State on `de3` (2026-12-26)
@@ -10,7 +10,7 @@ Implements Master Plan §2, §3, and §11. Does **NOT** touch `src/mcp-stdio.mjs
 | Installed CLI | `/usr/local/bin/gs-code` | Symlink -> `../lib/node_modules/gs-code/src/cli.mjs` (resolves to `/srv/releases/gs-code-hosted/6570f648.../source/src/cli.mjs`, v`0.5.0`) |
 | Installed MCP | `/usr/local/bin/gs-code-mcp` | Symlink -> `../lib/node_modules/gs-code/src/mcp-stdio.mjs` (untouched) |
 | Repo `src/cli.mjs` | `/srv/projects/gs-code/src/cli.mjs` | Fails with `ERR_MODULE_NOT_FOUND` for `scripts/legacy-archive/generated/native-storage-tree.mjs` (file absent in both repo and hosted release); live hosted release intentionally kept untouched |
-| Repo `package.json` scripts | `/srv/projects/gs-code/package.json` | v`0.5.0`, scripts wired to `./integration/pkg-cli-gs/gs_pkg_cli.elf` (328,333 B, sha256 `80f216a2178794b34e7fd46a20ca1d34aae048994f632eb396d8cd51de65576a`, 2/2 DET=true under `env -i`) |
+| Repo `package.json` scripts | `/srv/projects/gs-code/package.json` | v`0.5.0`, scripts wired to `./integration/pkg-cli-gs/gs_pkg_cli.elf` (395,357 B, sha256 `ef82f56452c300235ed3ac1a1f85fd9d7ed0cead3183b6353565ac6427cce94c`, 2/2 DET=true under `env -i`) |
 | Activation state dir | `/srv/releases/gs-code-local-activation/` | Receipt `gs-code-activate-pkg-cli-gs-20261226-v2.json` (`state: "ROLLBACK"`, `rolled_back: true`) |
 
 ## 2. CLI Parity Matrix (`/usr/local/bin/gs-code` vs `integration/pkg-cli-gs/gs_pkg_cli.elf`)
@@ -21,7 +21,7 @@ Implements Master Plan §2, §3, and §11. Does **NOT** touch `src/mcp-stdio.mjs
 | `--help` | `rc=0`, full CLI usage (8,827 B) | `rc=0`, full CLI usage (8,827 B) | PASS (byte-exact) |
 | `work {status,inspect,propose,review,compose}` | `rc=1` usage/unknown-fields error | `rc=1` exact error, `O_NOFOLLOW`, `validate_json_object`, fail-closed `WORK_OP_PENDING_ENGINE` on schema requests | PASS (28/28) |
 | `evolution` (17 core ops) | `gs_evolution_core.elf` | direct zero-libc `execve` to `gs_evolution_core.elf` (`O_NOFOLLOW` + `S_ISREG` + ELF magic) | PASS (8/8) |
-| `evolution <store> {find,research,agenda,quality,advance}` | `rc=0`, exact JSON on empty store | `rc=0`, byte-exact empty-store JSON (`getdents64`); fail-closed `EVOLUTION_OP_NONEMPTY_STORE_PENDING_JOURNAL` on non-empty store; exact 761 B usage on bad op/arity | PASS (16/16) |
+| `evolution <store>` journal reader/writer + query engine | `rc=0`, empty/rev-0/non-empty store ops | pure-GS zero-libc `commits/%016d.json` reader/writer (`tmp -> fsync -> rename`), exact empty & rev-0 parity, non-empty `find`/`research`/`agenda`/`quality`/`advance`/`get`/`retain`, 7 mutating ops (`contribute`/`trial`/`propose`/`experiment`/`observe`/`intent`/`review`), fail-closed `O_NOFOLLOW`/`O_DIRECTORY`/`..`/`ENOENT`/`ELOOP`/corrupt JSON | PASS (45/45) |
 | `migration-{plan,file,verify}` | `rc=1` on non-`project-v1`, `rc=3` on verify | exact `Expected gs-code/project-v1 manifest`, structured JSON on valid `project-v1` & `migration-file`, `rc=3` + `symbolFound` on `migration-verify`, `INVALID_CASES_JSON` & `O_NOFOLLOW` fail-closed | PASS (10/10) |
 | `native-dispatch` | `gs_nr_dispatch.elf` | direct zero-libc `execve` to `gs_nr_dispatch.elf` | PASS (1/1) |
 
