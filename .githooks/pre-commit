@@ -680,6 +680,34 @@ if [ -x "$ROOT/selfhost-pure-gs/integrations/tls-sni-alpn-pure-gs/tls_sni_alpn_p
   V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/tls-sni-alpn-pure-gs/tls_sni_alpn_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
   [ "$V" = "1 40 40 0 1 1 1 1414288201" ] && echo "TLS_SNI_ALPN_PURE_GS_GATE=PASS" || { echo "TLS_SNI_ALPN_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
 fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/dnp3-iec104-pure-gs/dnp3_iec104_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=8192 count=1 2>/dev/null; printf '\103\111\116\104\143\000\000\000'; dd if=/dev/zero bs=8184 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/dnp3-iec104-pure-gs/dnp3_iec104_pure_gs_gate.elf" | od -An -v -j 16320 -N 20 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 0 0 44 44" ] && echo "DNP3_IEC104_PURE_GS_GATE=PASS" || { echo "DNP3_IEC104_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/hls-m3u8-pure-gs/hls_m3u8_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/hls-m3u8-pure-gs/hls_m3u8_pure_gs_gate.elf" | od -An -v -j 0 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 44 44 0 1 1 1 1212961592" ] && echo "HLS_M3U8_PURE_GS_GATE=PASS" || { echo "HLS_M3U8_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/mdns-tftp-guard-pure-gs/mdns_tftp_guard_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/mdns-tftp-guard-pure-gs/mdns_tftp_guard_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 44 44 0 1 1 1 1296323654" ] && echo "MDNS_TFTP_GUARD_PURE_GS_GATE=PASS" || { echo "MDNS_TFTP_GUARD_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/noncrypto-hash-pure-gs/noncrypto_hash_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/noncrypto-hash-pure-gs/noncrypto_hash_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 42 42 0 1 1 1 1313032264" ] && echo "NONCRYPTO_HASH_PURE_GS_GATE=PASS" || { echo "NONCRYPTO_HASH_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/ospfv2-lsa-guard-pure-gs/ospfv2_lsa_guard_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/ospfv2-lsa-guard-pure-gs/ospfv2_lsa_guard_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 42 42 0 1 1 1 1330851910" ] && echo "OSPFV2_LSA_GUARD_PURE_GS_GATE=PASS" || { echo "OSPFV2_LSA_GUARD_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/rtmp-flv-pure-gs/rtmp_flv_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/rtmp-flv-pure-gs/rtmp_flv_pure_gs_gate.elf" | od -An -v -j 0 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 44 44 0 1 1 1 1381256518" ] && echo "RTMP_FLV_PURE_GS_GATE=PASS" || { echo "RTMP_FLV_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/sip-sdp-guard-pure-gs/sip_sdp_guard_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/sip-sdp-guard-pure-gs/sip_sdp_guard_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "0 42 42 0 26 1 1397313619 1" ] && echo "SIP_SDP_GUARD_PURE_GS_GATE=PASS" || { echo "SIP_SDP_GUARD_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
 if [ -x "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" ]; then
   env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" --selftest
 fi
