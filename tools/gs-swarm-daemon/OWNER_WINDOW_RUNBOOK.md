@@ -68,3 +68,9 @@ Verified isolated `de2` kernel canary baseline (`de3`-built binaries delivered t
 - `ACK_OK=2000`, `REPLAYED=2000`, `DUPS=0`, `LOST=0`, `FD_DELTA=0`
 - `P50_US=67`, `P95_US=102`, `WAL_BYTES=24000`
 - Simulated health failure (`health_ok=0`) returned exit code `2`; atomic symlink rollback completed in `34 us` (`<1 ms`), `chaos_rc=0`, `ok_canary_rc=0`.
+
+## 6. Socket Activation (`LISTEN_FDS=1`) & `gs status` Contract
+
+- **`gsd_main.gs`**: Reads `/proc/self/environ` at startup; when `LISTEN_FDS=1` is present, inherits listening socket fd 3 directly without unlinking or binding `--socket`, and preserves the socket inode on clean `QUIT`. Without `LISTEN_FDS=1`, falls back to binding `--socket`.
+- **`gs_unified_cli.gs` subcommand `6=status(gsd)`**: `gs_u_dispatch(6, sock_live, wal_ok, compactions_ok, fd_delta, diag_json)` returns `0` when healthy, `31` (`sock_live!=1`), `32` (`wal_ok!=1`), `33` (`fd_delta!=0`), `34` (`compactions_ok!=1`).
+- **Verified isolated E2E**: 5,000/5,000 TX over inherited fd 3 + `COMPACT` (53.6 ms) + forced `SIGTERM` + restart on identical fd 3 inode (`DUP` 3/3, `WAL=48893` B, `p50=79.636` ms, `p95=158.172` ms, `RSS=140` KiB, `FD_DELTA=0`, `QUIT_RC=0`).
