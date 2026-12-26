@@ -1,3 +1,4 @@
+import "../../../tools/gs-canon/gs_pqc_keccak_lib.gs"
 // apps/pure-gs/myvpn/pqc_vpn_udp_live.gs
 // Phase 4 Product A: Live PQC-Only VPN (GS-PURE-VPN-44) Real UDP Loopback Tunnel & Security Gate
 // Strict PQC-Only (FIPS 203 ML-KEM-768/1024 + FIPS 204 ML-DSA-65/87; ZERO classical X25519/RSA/ECDSA)
@@ -97,7 +98,136 @@ fn now_us(ts:int) -> int =
   rd64(ts, 0) * 1000000 + (rd64(ts, 8) / 1000) + (r & 0);
 
 // Peer B (child): receive 1000 encrypted DATA frames on UDP, decrypt+verify+echo back
-effect(mmap, net_udp, read, write)
+// Hardened GSCK 64 B persistent anti-replay checkpoint (O_NOFOLLOW, 0600 fstat, parent fsync, CT SHAKE256 MAC)
+effect(mmap) fn uv_cstr_step(len:int, i:int, dst:int, src:int) -> int =
+  (i != len) ? len :
+  let ch = buf_byte(src, i) & 255 in
+  (ch == 0) ? len :
+  let _0 = buf_set_byte(dst, i, ch) in
+  len + 1 + (_0 & 0);
+
+effect(mmap) fn uv_last_slash(last:int, i:int, buf:int) -> int =
+  ((buf_byte(buf, i) & 255) == 47) ? i : last;
+
+effect(mmap) fn uv_copy_step(i:int, dst:int, src:int) -> int =
+  buf_set_byte(dst, i, buf_byte(src, i) & 255) & 0;
+
+effect(mmap) fn uv_copy_to_kscr_step(acc:int, i:int, dst:int, src:int) -> int =
+  acc + (buf_set_byte(dst, i, buf_byte(src, i) & 255) & 0);
+
+effect(mmap) fn uv_gsck_make_tmp(tbuf:int, path:int) -> int =
+  let n = iterate(uv_cstr_step, 480, 0, tbuf, path) in
+  (n <= 0 || n >= 480) ? 0 :
+  let _0 = (buf_set_byte(tbuf, n, 46) & 0) + (buf_set_byte(tbuf, n + 1, 116) & 0) +
+           (buf_set_byte(tbuf, n + 2, 109) & 0) + (buf_set_byte(tbuf, n + 3, 112) & 0) +
+           (buf_set_byte(tbuf, n + 4, 0) & 0) in
+  n + _0;
+
+effect(mmap) fn uv_gsck_make_parent(dbuf:int, tbuf:int, n:int) -> int =
+  let last = iterate(uv_last_slash, n, 0 - 1, tbuf) in
+  (last < 0) ? ((buf_set_byte(dbuf, 0, 46) & 0) + (buf_set_byte(dbuf, 1, 0) & 0)) :
+  (last == 0) ? ((buf_set_byte(dbuf, 0, 47) & 0) + (buf_set_byte(dbuf, 1, 0) & 0)) :
+  let _c = iterate(uv_copy_to_kscr_step, last, 0, dbuf, tbuf) in
+  ((_c & 0) + (buf_set_byte(dbuf, last, 0) & 0));
+
+effect(mmap) fn uv_ct_eq32(a:int, b:int) -> int =
+  let d = (buf_u64(a, 0) ^ buf_u64(b, 0)) |
+          (buf_u64(a, 8) ^ buf_u64(b, 8)) |
+          (buf_u64(a, 16) ^ buf_u64(b, 16)) |
+          (buf_u64(a, 24) ^ buf_u64(b, 24)) in
+  d == 0 ? 1 : 0;
+
+effect(mmap) fn uv_shake256_32(in_buf:int, in_len:int, out_buf:int, kscr:int) -> int =
+  let _rc = pk_init_rc(kscr) in
+  let _cp = iterate(uv_copy_to_kscr_step, in_len, _rc, kscr + 1096, in_buf) in
+  let _f = fips202_one(kscr + (_cp & 0), in_len, 136, 31, 32) in
+  let _o0 = buf_set_u64(out_buf, 0, buf_u64(kscr + (_f & 0), 840)) & 0 in
+  let _o1 = buf_set_u64(out_buf, 8, buf_u64(kscr, 848)) & 0 in
+  let _o2 = buf_set_u64(out_buf, 16, buf_u64(kscr, 856)) & 0 in
+  let _o3 = buf_set_u64(out_buf, 24, buf_u64(kscr, 864)) & 0 in
+  (_o0 + _o1 + _o2 + _o3) & 0;
+
+effect(mmap) fn uv_derive_key32(key1:int, key32:int) -> int =
+  let w0 = mix64(key1 ^ 1196639051) in
+  let w1 = mix64(w0 ^ 1448104775) in
+  let w2 = mix64(w1 ^ 20261226) in
+  let w3 = mix64(w2 ^ 777666555) in
+  (wr64(key32, 0, w0) + wr64(key32, 8, w1) + wr64(key32, 16, w2) + wr64(key32, 24, w3)) & 0;
+
+effect(mmap) fn uv_gsck_mac(key32:int, ck32:int, out32:int, mac_in:int, kscr:int) -> int =
+  let _k = (buf_set_u64(mac_in, 0, buf_u64(key32, 0)) & 0) +
+           (buf_set_u64(mac_in, 8, buf_u64(key32, 8)) & 0) +
+           (buf_set_u64(mac_in, 16, buf_u64(key32, 16)) & 0) +
+           (buf_set_u64(mac_in, 24, buf_u64(key32, 24)) & 0) in
+  let _d = (sb(mac_in, 32, 71) + sb(mac_in, 33, 83) + sb(mac_in, 34, 67) + sb(mac_in, 35, 75)) & 0 in
+  let _m = (buf_set_u64(mac_in, 36, buf_u64(ck32, 0)) & 0) +
+           (buf_set_u64(mac_in, 44, buf_u64(ck32, 8)) & 0) +
+           (buf_set_u64(mac_in, 52, buf_u64(ck32, 16)) & 0) +
+           (buf_set_u64(mac_in, 60, buf_u64(ck32, 24)) & 0) in
+  uv_shake256_32(mac_in, 68, out32, kscr + ((_k + _d + _m) & 0));
+
+effect(mmap, openat, write, fsync, close, rename)
+fn uv_gsck_save_disk(mem:int, ep:int, seq_hi:int, win64:int, path:int) -> int =
+  let kscr = mem + 4096 in
+  let ck64 = mem + 6144 in
+  let key32 = mem + 6208 in
+  let mac_in = mem + 6240 in
+  let tbuf = mem + 6400 in
+  let dbuf = mem + 6912 in
+  let n = uv_gsck_make_tmp(tbuf, path) in
+  (n <= 0) ? 51 :
+  let _h = (sb(ck64, 0, 71) + sb(ck64, 1, 83) + sb(ck64, 2, 67) + sb(ck64, 3, 75) +
+            wr32(ck64, 4, ep) + wr64(ck64, 8, seq_hi) + wr64(ck64, 16, win64) + wr64(ck64, 24, 0)) & 0 in
+  let _m = uv_gsck_mac(key32, ck64 + _h, ck64 + 32, mac_in, kscr) in
+  let fd = sys_openat(0 - 100, tbuf, 131649, 384) in
+  (fd < 0) ? 53 :
+  let nw = sys_write(fd, ck64 + (_m & 0), 64) in
+  let fs = sys_fsync(fd) in
+  let cl = sys_close(fd) in
+  (nw != 64 || fs != 0 || cl != 0) ? 54 :
+  (sys_rename(tbuf, path) != 0) ? 55 :
+  let _pd = uv_gsck_make_parent(dbuf, tbuf, n) in
+  let dfd = sys_openat(0 - 100, dbuf + (_pd & 0), 196608, 0) in
+  (dfd < 0) ? 56 :
+  let dfs = sys_fsync(dfd) in
+  let dcl = sys_close(dfd) in
+  (dfs != 0 || dcl != 0) ? 56 : 0;
+
+effect(mmap, openat, read, close, fstat)
+fn uv_gsck_load_disk(mem:int, path:int) -> int =
+  let kscr = mem + 4096 in
+  let ck64 = mem + 6144 in
+  let key32 = mem + 6208 in
+  let mac_in = mem + 6240 in
+  let calc32 = mem + 6336 in
+  let stbuf = mem + 7424 in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  (fd < 0) ? 52 :
+  let fst = sys_fstat(fd, stbuf) in
+  let mode = (fst == 0) ? (rd32(stbuf, 24) & 65535) : 0 in
+  (fst != 0 || mode != 33152) ? (let _c0 = sys_close(fd) in 52 + (_c0 & 0)) :
+  let nr = sys_read(fd, ck64, 65) in
+  let cl = sys_close(fd) in
+  (nr != 64 || cl != 0) ? 52 :
+  (ub(ck64, 0) != 71 || ub(ck64, 1) != 83 || ub(ck64, 2) != 67 || ub(ck64, 3) != 75) ? 52 :
+  (rd64(ck64, 24) != 0) ? 52 :
+  let _m = uv_gsck_mac(key32, ck64, calc32, mac_in, kscr) in
+  (uv_ct_eq32(calc32 + (_m & 0), ck64 + 32) != 1) ? 52 :
+  let _s = (wr64(mem, 96, rd32(ck64, 4)) + wr64(mem, 104, rd64(ck64, 8)) + wr64(mem, 88, rd64(ck64, 16))) & 0 in
+  _s;
+
+effect(mmap) fn uv_win64_advance(win:int, delta:int) -> int =
+  (delta <= 0) ? win :
+  (delta >= 64) ? 1 :
+  (((win << delta) | 1));
+
+effect(mmap, openat, write, fsync, close, rename)
+fn uv_ckpt_if_due(mem:int, nc:int, win:int) -> int =
+  let p = rd64(mem, 80) in
+  (p == 0) ? 0 :
+  (nc == 1000 || (nc - (nc / 250) * 250) == 0) ? uv_gsck_save_disk(mem, 1, nc, win, p) : 0;
+
+effect(mmap, net_udp, read, write, openat, fsync, close, rename)
 fn server_pkt_step(last_nc:int, i:int, mem:int) -> int =
   last_nc < 0 ? last_nc : (
     let fd = rd64(mem, 64) in
@@ -107,11 +237,16 @@ fn server_pkt_step(last_nc:int, i:int, mem:int) -> int =
     rn != 96 ? (0 - 20) : (
       let nc = open_frame(mem, rx, key, 1, last_nc) in
       nc < 0 ? nc : (
-        let pl = rd64(rx, 24) in
-        let u0 = wr64(rx, 24, pl ^ 165) in
-        let us = seal_frame(mem, rx + (u0 & 0), 4, 1, 1, nc, key) in
-        let wn = sys_write(fd, rx + (us & 0), 96) in
-        wn == 96 ? nc : (0 - 21)
+        let win = uv_win64_advance(rd64(mem, 88), nc - last_nc) in
+        let _uw = wr64(mem, 88, win) in
+        let ck_rc = uv_ckpt_if_due(mem, nc, win + (_uw & 0)) in
+        ck_rc != 0 ? (0 - 40) : (
+          let pl = rd64(rx, 24) in
+          let u0 = wr64(rx, 24, pl ^ 165) in
+          let us = seal_frame(mem, rx + (u0 & 0), 4, 1, 1, nc, key) in
+          let wn = sys_write(fd, rx + (us & 0), 96) in
+          wn == 96 ? nc : (0 - 21)
+        )
       )
     )
   );
@@ -160,9 +295,91 @@ effect(mmap) fn append_dec(mem:int, dst:int, pos:int, val:int) -> int =
   let r = iterate(rev_step, cnt, 0 + (u & 0), mem) in
   pos + cnt + (r & 0);
 
-effect(mmap, net_udp, socket, bind, connect, read, write, close, proc, fork, wait4, time, clock_gettime, exit_group)
+effect(mmap, net_udp, socket, bind, connect, read, write, openat, fsync, close, rename, fstat, proc, fork, wait4, time, clock_gettime, exit_group)
+fn uv_run_restart(mem:int, key1:int, path:int) -> int =
+  let lrc = uv_gsck_load_disk(mem, path) in
+  lrc != 0 ? sys_exit(lrc) :
+  let seq_hi = rd64(mem, 104) in
+  let ep = rd64(mem, 96) in
+  let win0 = rd64(mem, 88) in
+  let fd_a = sys_socket(2, 2, 0) in
+  let fd_b = sys_socket(2, 2, 0) in
+  (fd_a < 0 || fd_b < 0) ? sys_exit(12) :
+  let sa_a = mem + 128 in
+  let sa_b = mem + 160 in
+  let ua = mk_sockaddr_lo(sa_a, 44703) in
+  let ub0 = mk_sockaddr_lo(sa_b, 44704) in
+  let ba = sys_bind(fd_a, sa_a + (ua & 0), 16) in
+  let bb = sys_bind(fd_b, sa_b + (ub0 & 0), 16) in
+  let ca = sys_connect(fd_a, sa_b, 16) in
+  let cb = sys_connect(fd_b, sa_a, 16) in
+  (ba != 0 || bb != 0 || ca != 0 || cb != 0) ? sys_exit(13) :
+  let pid = sys_fork() in
+  pid < 0 ? sys_exit(14) :
+  pid == 0 ? (
+    let uc = sys_close(fd_a) in
+    let rx = mem + 512 + (uc & 0) in
+    // 1. Expect replayed frame seq_hi -> must reject with -15
+    let r1 = sys_read(fd_b, rx, 96) in
+    r1 != 96 ? sys_exit(41) :
+    let o1 = open_frame(mem, rx, key1, ep, seq_hi) in
+    o1 != (0 - 15) ? sys_exit(42) :
+    // 2. Expect fresh frame seq_hi + 1 -> accept, echo, atomically save GSCK
+    let r2 = sys_read(fd_b, rx, 96) in
+    r2 != 96 ? sys_exit(43) :
+    let o2 = open_frame(mem, rx, key1, ep, seq_hi) in
+    o2 != (seq_hi + 1) ? sys_exit(44) :
+    let win1 = uv_win64_advance(win0, o2 - seq_hi) in
+    let sck = uv_gsck_save_disk(mem, ep, o2, win1, path) in
+    sck != 0 ? sys_exit(sck) :
+    let pl = rd64(rx, 24) in
+    let u0 = wr64(rx, 24, pl ^ 165) in
+    let us = seal_frame(mem, rx + (u0 & 0), 4, 1, ep, o2, key1) in
+    let wn = sys_write(fd_b, rx + (us & 0), 96) in
+    let uc2 = sys_close(fd_b) in
+    sys_exit(wn == 96 ? (0 + (uc2 & 0)) : 45)
+  ) : (
+    let uc = sys_close(fd_b) in
+    let tx = mem + 512 + (uc & 0) in
+    let rx = mem + 768 in
+    // Send replayed frame seq_hi
+    let _p1 = wr64(tx, 24, 99999) in
+    let _s1 = seal_frame(mem, tx + (_p1 & 0), 4, 1, ep, seq_hi, key1) in
+    let _w1 = sys_write(fd_a, tx + (_s1 & 0), 96) in
+    // Send fresh frame seq_hi + 1
+    let new_nc = seq_hi + 1 in
+    let _p2 = wr64(tx, 24, 123456) in
+    let _s2 = seal_frame(mem, tx + (_p2 & 0), 4, 1, ep, new_nc, key1) in
+    let _w2 = sys_write(fd_a, tx + (_s2 & 0), 96) in
+    let rn = sys_read(fd_a, rx, 96) in
+    let ws = mem + 300 in
+    let wp = sys_wait4(pid, ws, 0, 0) in
+    let uc2 = sys_close(fd_a) in
+    let wst = rd32(ws, 0) in
+    (rn != 96 || wp <= 0 || wst != 0 || (_w1 != 96) || (_w2 != 96)) ? sys_exit(46 + (uc2 & 0)) :
+    let rnc = open_frame(mem, rx, key1, ep, seq_hi) in
+    (rnc != new_nc || rd64(rx, 24) != (123456 ^ 165)) ? sys_exit(47) :
+    let o = mem + 7680 in
+    // "GSCK_UDP_RESTART_OK replay_rej=1 new_nc="
+    let h = sb(o, 0, 71) + sb(o, 1, 83) + sb(o, 2, 67) + sb(o, 3, 75) +
+            sb(o, 4, 95) + sb(o, 5, 85) + sb(o, 6, 68) + sb(o, 7, 80) +
+            sb(o, 8, 95) + sb(o, 9, 82) + sb(o, 10, 69) + sb(o, 11, 83) +
+            sb(o, 12, 84) + sb(o, 13, 65) + sb(o, 14, 82) + sb(o, 15, 84) +
+            sb(o, 16, 95) + sb(o, 17, 79) + sb(o, 18, 75) + sb(o, 19, 32) +
+            sb(o, 20, 114) + sb(o, 21, 101) + sb(o, 22, 112) + sb(o, 23, 108) +
+            sb(o, 24, 97) + sb(o, 25, 121) + sb(o, 26, 95) + sb(o, 27, 114) +
+            sb(o, 28, 101) + sb(o, 29, 106) + sb(o, 30, 61) + sb(o, 31, 49) +
+            sb(o, 32, 32) + sb(o, 33, 110) + sb(o, 34, 101) + sb(o, 35, 119) +
+            sb(o, 36, 95) + sb(o, 37, 110) + sb(o, 38, 99) + sb(o, 39, 61) in
+    let p1 = append_dec(mem, o, 40 + (h & 0), new_nc) in
+    let u1 = sb(o, p1, 10) in
+    let w = sys_write(1, o, p1 + 1 + (u1 & 0)) in
+    sys_exit(w == p1 + 1 ? 0 : 48)
+  );
+
+effect(mmap, net_udp, socket, bind, connect, read, write, openat, fsync, close, rename, fstat, proc, fork, wait4, time, clock_gettime, exit_group)
 fn main(unused:int) -> int =
-  let mem = sys_mmap_rw(8192) in
+  let mem = sys_mmap_rw(16384) in
   mem <= 0 ? sys_exit(1) : (
     // 1. Strict PQC-Only FIPS 203/204 parameter guard (classical suite=0 rejected)
     (pqc_suite_valid(1, 1184, 1088, 1952, 3309) != 1 ||
@@ -170,10 +387,17 @@ fn main(unused:int) -> int =
      pqc_suite_valid(0, 32, 32, 32, 64) != 0) ? sys_exit(11) : (
       let key1 = mix64(777666555444333) in
       let key2 = mix64(key1 ^ 20261226) in
+      let _dk = uv_derive_key32(key1, mem + 6208) in
+      let _wi = wr64(mem, 88, 0) + wr64(mem, 80, 0) in
+      let argc = cli_argc() in
+      let mode_ch = argc >= 3 ? (buf_byte(cli_argv_ptr(1), 0) & 255) : 0 in
+      let path_ptr = argc >= 3 ? cli_argv_ptr(2) : 0 in
+      (mode_ch == 114) ? uv_run_restart(mem + ((_dk + _wi) & 0), key1, path_ptr) :
+      let _cp = (mode_ch == 103) ? wr64(mem, 80, path_ptr) : 0 in
       // 2. Bind both UDP loopback sockets before fork (zero race condition)
       let fd_a = sys_socket(2, 2, 0) in
       let fd_b = sys_socket(2, 2, 0) in
-      (fd_a < 0 || fd_b < 0) ? sys_exit(12) : (
+      (fd_a < 0 || fd_b < 0) ? sys_exit(12 + ((_dk + _wi + _cp) & 0)) : (
         let sa_a = mem + 128 in
         let sa_b = mem + 160 in
         let ua = mk_sockaddr_lo(sa_a, 44701) in
@@ -186,7 +410,7 @@ fn main(unused:int) -> int =
           let pid = sys_fork() in
           pid < 0 ? sys_exit(14) :
           pid == 0 ? (
-            // Child (Peer B): process 1000 encrypted UDP packets
+            // Child (Peer B): process 1000 encrypted UDP packets (+ periodic/shutdown GSCK save if mode 'g')
             let uc = sys_close(fd_a) in
             let us = wr64(mem, 64, fd_b) + wr64(mem, 72, key1) in
             let r = iterate(server_pkt_step, 1000, 0 + ((uc + us) & 0), mem) in
@@ -202,7 +426,26 @@ fn main(unused:int) -> int =
             let ws = mem + 300 in
             let wp = sys_wait4(pid, ws, 0, 0) in
             let uc2 = sys_close(fd_a) in
-            (ok != 1000 || wp <= 0) ? sys_exit(30 + (uc2 & 0)) : (
+            let wst = rd32(ws, 0) in
+            (ok != 1000 || wp <= 0 || wst != 0) ? sys_exit(30 + (uc2 & 0)) : (
+              (mode_ch == 103) ? (
+                let o = mem + 7680 in
+                // "GSCK_UDP_SAVE_OK pkts=1000 ckpts=4 seq_hi=1000\n"
+                let h = sb(o, 0, 71) + sb(o, 1, 83) + sb(o, 2, 67) + sb(o, 3, 75) +
+                        sb(o, 4, 95) + sb(o, 5, 85) + sb(o, 6, 68) + sb(o, 7, 80) +
+                        sb(o, 8, 95) + sb(o, 9, 83) + sb(o, 10, 65) + sb(o, 11, 86) +
+                        sb(o, 12, 69) + sb(o, 13, 95) + sb(o, 14, 79) + sb(o, 15, 75) +
+                        sb(o, 16, 32) + sb(o, 17, 112) + sb(o, 18, 107) + sb(o, 19, 116) +
+                        sb(o, 20, 115) + sb(o, 21, 61) + sb(o, 22, 49) + sb(o, 23, 48) +
+                        sb(o, 24, 48) + sb(o, 25, 48) + sb(o, 26, 32) + sb(o, 27, 99) +
+                        sb(o, 28, 107) + sb(o, 29, 112) + sb(o, 30, 116) + sb(o, 31, 115) +
+                        sb(o, 32, 61) + sb(o, 33, 52) + sb(o, 34, 32) + sb(o, 35, 115) +
+                        sb(o, 36, 101) + sb(o, 37, 113) + sb(o, 38, 95) + sb(o, 39, 104) +
+                        sb(o, 40, 105) + sb(o, 41, 61) + sb(o, 42, 49) + sb(o, 43, 48) +
+                        sb(o, 44, 48) + sb(o, 45, 48) + sb(o, 46, 10) in
+                let w = sys_write(1, o, 47 + (h & 0)) in
+                sys_exit(w == 47 ? 0 : 35)
+              ) : (
               // 3. Anti-replay + 1-bit tamper + Epoch rotation (1->2) fail-closed checks
               let tf = mem + 1024 in
               let s0 = seal_frame(mem, tf, 4, 1, 1, 1001, key1) in
@@ -246,6 +489,7 @@ fn main(unused:int) -> int =
                     sys_exit(w == p2 + 35 ? 0 : 34)
                   )
                 )
+              )
               )
             )
           )
