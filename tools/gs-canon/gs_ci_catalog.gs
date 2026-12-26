@@ -1170,6 +1170,167 @@ fn run_help(st:int) -> int =
   let o = ob_put(o, 10) in
   let fl = ob_flush(o) in (fl & 0);
 
+// Pure-GS zero-libc --tsv-affected <checks.tsv> <file1> [file2 ...]
+fn is_tsv_affected(p:int) -> int =
+  ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 116 && ub(p, 3) == 115 && ub(p, 4) == 118
+  && ub(p, 5) == 45 && ub(p, 6) == 97 && ub(p, 7) == 102 && ub(p, 8) == 102 && ub(p, 9) == 101
+  && ub(p, 10) == 99 && ub(p, 11) == 116 && ub(p, 12) == 101 && ub(p, 13) == 100 && ub(p, 14) == 0 ? 1 : 0;
+
+fn tsv_cstr_len_step(acc:int, i:int, p:int) -> int =
+  acc >= 0 ? acc : (ub(p, i) == 0 ? i : acc);
+fn tsv_cstr_len(p:int) -> int =
+  let r = iterate(tsv_cstr_len_step, 512, 0 - 1, p) in r < 0 ? 512 : r;
+
+fn tsv_is_global_checks(p:int, len:int) -> int =
+  len == 13 && ub(p, 0) == 99 && ub(p, 1) == 105 && ub(p, 2) == 47
+  && ub(p, 3) == 99 && ub(p, 4) == 104 && ub(p, 5) == 101 && ub(p, 6) == 99
+  && ub(p, 7) == 107 && ub(p, 8) == 115 && ub(p, 9) == 46 && ub(p, 10) == 116
+  && ub(p, 11) == 115 && ub(p, 12) == 118 ? 1 : 0;
+
+fn tsv_is_global_seed(p:int, len:int) -> int =
+  len == 28 && ub(p, 0) == 98 && ub(p, 1) == 111 && ub(p, 2) == 111 && ub(p, 3) == 116
+  && ub(p, 4) == 115 && ub(p, 5) == 116 && ub(p, 6) == 114 && ub(p, 7) == 97
+  && ub(p, 8) == 112 && ub(p, 9) == 47 && ub(p, 10) == 103 && ub(p, 11) == 115
+  && ub(p, 12) == 45 && ub(p, 13) == 115 && ub(p, 14) == 101 && ub(p, 15) == 101
+  && ub(p, 16) == 100 && ub(p, 17) == 46 && ub(p, 18) == 120 && ub(p, 19) == 56
+  && ub(p, 20) == 54 && ub(p, 21) == 95 && ub(p, 22) == 54 && ub(p, 23) == 52
+  && ub(p, 24) == 46 && ub(p, 25) == 101 && ub(p, 26) == 108 && ub(p, 27) == 102 ? 1 : 0;
+
+fn tsv_load_chg_step(acc:int, i:int, st:int) -> int =
+  let raw_p = cli_argv_ptr(3 + i) in
+  let p = (ub(raw_p, 0) == 46 && ub(raw_p, 1) == 47) ? (raw_p + 2) : raw_p in
+  let len = tsv_cstr_len(p) in
+  let s1 = aset(st, 725000, i, p) in
+  let s2 = aset(s1, 725512, i, len) in
+  let g = (tsv_is_global_checks(p, len) == 1 || tsv_is_global_seed(p, len) == 1) ? 1 : 0 in
+  let s3 = g == 1 ? sset(s2, 116, 1) : s2 in
+  acc + (s3 & 0);
+
+fn tsv_tok_eq_step(acc:int, i:int, st:int) -> int =
+  acc == 0 ? 0 :
+  ub(st + 65536, sget(st, 122) + i) == ub(sget(st, 125), i) ? 1 : 0;
+
+fn tsv_tok_matches_one(st:int, off:int, len:int, cp:int, clen:int) -> int =
+  len == 0 ? 0 :
+  (len == 1 && ub(st + 65536, off) == 45) ? 0 :
+  let is_dir = ub(st + 65536, off + len - 1) == 47 ? 1 : 0 in
+  (is_dir == 0 && len != clen) ? 0 :
+  (is_dir == 1 && clen < len) ? 0 :
+  let s0 = sset(sset(st, 122, off), 125, cp) in
+  iterate(tsv_tok_eq_step, len, 1, s0);
+
+fn tsv_tok_match_step(acc:int, k:int, st:int) -> int =
+  acc != 0 ? 1 :
+  let cp = aget(st, 725000, k) in
+  let clen = aget(st, 725512, k) in
+  tsv_tok_matches_one(st, sget(st, 126), sget(st, 127), cp, clen);
+
+fn tsv_tok_matches_any(st:int, off:int, len:int) -> int =
+  len == 0 ? 0 :
+  let s0 = sset(sset(st, 126, off), 127, len) in
+  iterate(tsv_tok_match_step, sget(s0, 115), 0, s0);
+
+fn tsv_emit_id_step(acc:int, i:int, st:int) -> int =
+  let u = ob_put(st, ub(st + 65536, sget(st, 120) + i)) in
+  acc + (u & 0);
+
+// Register-packed single-pass O(N) state machine over ci/checks.tsv bytes.
+// Zero sget/sset on non-delimiter bytes!
+// Bit layout of `state` (59 bits, fits in positive 63-bit int):
+//   bit  0     : skip (comment line '#')
+//   bit  1     : at_sol (at start of line)
+//   bits 2..5  : col (0..7, saturated at 6)
+//   bit  6     : hit (1 if matched)
+//   bits 7..26 : tok_off (0..1048575)
+//   bits 27..46: id_off (0..1048575)
+//   bits 47..58: id_len (0..4095)
+fn tsv_pack(skip:int, at_sol:int, col:int, hit:int, tok_off:int, id_off:int, id_len:int) -> int =
+  let cc = col > 6 ? 6 : col in
+  let il = id_len > 4095 ? 4095 : id_len in
+  (skip & 1)
+  | ((at_sol & 1) << 1)
+  | ((cc & 15) << 2)
+  | ((hit & 1) << 6)
+  | ((tok_off & 1048575) << 7)
+  | ((id_off & 1048575) << 27)
+  | ((il & 4095) << 47);
+
+fn tsv_finish_line(st:int, state:int, end_off:int) -> int =
+  let skip = state & 1 in
+  let at_sol = (state >> 1) & 1 in
+  (skip != 0 || at_sol != 0) ? 0 : (
+    let col = (state >> 2) & 15 in
+    let hit0 = (state >> 6) & 1 in
+    let tok_off = (state >> 7) & 1048575 in
+    let id_off = (state >> 27) & 1048575 in
+    let id_len = col == 0 ? (end_off - id_off) : ((state >> 47) & 4095) in
+    let hit = (hit0 == 0 && (col == 4 || col == 5)) ? (
+      tsv_tok_matches_any(st, tok_off, end_off - tok_off)
+    ) : hit0 in
+    (hit != 0 && id_len > 0) ? (
+      let s1 = sset(st, 120, id_off) in
+      let r_e = iterate(tsv_emit_id_step, id_len, 0, s1) in
+      let u_nl = ob_put(s1 + (r_e & 0), 10) in
+      u_nl & 0
+    ) : 0
+  );
+
+fn tsv_byte_step(state:int, i:int, st:int) -> int =
+  let c = buf_byte(st + 65536, i) & 255 in
+  let skip = state & 1 in
+  c == 10 ? (
+    let em = tsv_finish_line(st, state, i) in
+    2 + (em & 0)
+  ) : (
+    skip != 0 ? state : (
+      let at_sol = (state >> 1) & 1 in
+      at_sol != 0 ? (
+        c == 35 ? 1 : (
+          let g = sget(st, 116) in
+          c == 9 ? tsv_pack(0, 0, 1, g, i + 1, i, 0) : tsv_pack(0, 0, 0, g, i, i, 0)
+        )
+      ) : (
+        let col = (state >> 2) & 15 in
+        col >= 6 ? state : (
+          c == 9 ? (
+            let hit0 = (state >> 6) & 1 in
+            let tok_off = (state >> 7) & 1048575 in
+            let id_off = (state >> 27) & 1048575 in
+            let id_len = col == 0 ? (i - id_off) : ((state >> 47) & 4095) in
+            let hit = (hit0 == 0 && (col == 4 || col == 5)) ? (
+              tsv_tok_matches_any(st, tok_off, i - tok_off)
+            ) : hit0 in
+            tsv_pack(0, 0, col + 1, hit, i + 1, id_off, id_len)
+          ) : (
+            (c == 44 && col == 5) ? (
+              let hit0 = (state >> 6) & 1 in
+              let tok_off = (state >> 7) & 1048575 in
+              let id_off = (state >> 27) & 1048575 in
+              let id_len = (state >> 47) & 4095 in
+              let hit = hit0 == 0 ? tsv_tok_matches_any(st, tok_off, i - tok_off) : 1 in
+              tsv_pack(0, 0, 5, hit, i + 1, id_off, id_len)
+            ) : state
+          )
+        )
+      )
+    )
+  );
+
+effect(openat, read, close, write)
+fn run_tsv_affected(st:int, argc:int) -> int =
+  let tsv_p = cli_argv_ptr(2) in
+  let n = read_file(st, tsv_p) in
+  n <= 0 ? 203 :
+  let raw_chg = argc - 3 in
+  raw_chg <= 0 ? 0 :
+  let n_chg = raw_chg > 64 ? 64 : raw_chg in
+  let s0 = sset(sset(sset(sset(st, 0, 0), 115, n_chg), 116, 0), 117, n) in
+  let r_chg = iterate(tsv_load_chg_step, n_chg, 0, s0) in
+  let final_st = iterate(tsv_byte_step, n, 2, s0 + (r_chg & 0)) in
+  let em_last = tsv_finish_line(s0, final_st, n) in
+  let fl = ob_flush(s0 + (em_last & 0)) in
+  fl & 0;
+
 effect(openat, read, close, write, mmap, fork, execve, wait4, exit_group)
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
@@ -1179,6 +1340,10 @@ fn main(argc_dummy:int) -> int =
   let a1 = cli_argv_ptr(1) in
   is_help(a1) == 1 ? sys_exit(run_help(st)) :
   is_selftest(a1) == 1 ? sys_exit(run_selftest(st)) :
+  is_tsv_affected(a1) == 1 ? (
+    argc < 3 ? sys_exit(201) :
+    sys_exit(run_tsv_affected(st, argc))
+  ) :
   is_list_uses_py(a1) == 1 ? (
     let cat_p = argc >= 3 ? cli_argv_ptr(2) : 0 in
     sys_exit(run_stats_cmd(st, cat_p, 2))
