@@ -229,7 +229,11 @@ u64le() {
   if [ -n "$PACK_LE" ]; then
     "$PACK_LE" u64 "$1"
   else
-    python3 -c 'import sys,struct; sys.stdout.buffer.write(struct.pack("<q", int(sys.argv[1])))' "$1"
+    _pv=$(( $1 ))
+    _fmt=$(printf '\\%03o\\%03o\\%03o\\%03o\\%03o\\%03o\\%03o\\%03o' \
+      $(( _pv & 255 )) $(( (_pv >> 8) & 255 )) $(( (_pv >> 16) & 255 )) $(( (_pv >> 24) & 255 )) \
+      $(( (_pv >> 32) & 255 )) $(( (_pv >> 40) & 255 )) $(( (_pv >> 48) & 255 )) $(( (_pv >> 56) & 255 )))
+    printf "$_fmt"
   fi
 }
 
@@ -237,7 +241,10 @@ i32le() {
   if [ -n "$PACK_LE" ]; then
     "$PACK_LE" i32 "$1"
   else
-    python3 -c 'import sys,struct; sys.stdout.buffer.write(struct.pack("<i", int(sys.argv[1])))' "$1"
+    _pv=$(( $1 ))
+    _fmt=$(printf '\\%03o\\%03o\\%03o\\%03o' \
+      $(( _pv & 255 )) $(( (_pv >> 8) & 255 )) $(( (_pv >> 16) & 255 )) $(( (_pv >> 24) & 255 )))
+    printf "$_fmt"
   fi
 }
 
