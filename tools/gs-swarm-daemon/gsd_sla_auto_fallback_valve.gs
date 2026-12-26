@@ -346,6 +346,39 @@ fn gv_shim_round_step(b:int, r:int) -> int =
   let z = ok == 1 ? 0 : gv_wr_u32_be(b, 1076, gv_rd_u32_be(b, 1076) + 1) in
   b + z * 0;
 
+// Mission 4.4 / MyVPN priority-lane congestion & failover telemetry interop replay
+// Deterministic vectors mapped into GST1 48B contract via gv_daemon_hook_dispatch.
+effect(mmap)
+fn gv_m44_interop_replay(b:int) -> int =
+  let t_ok = gv_encode_gst1(b, 0, 501, 3, 2, 0, 3000, 3600, 7200) in
+  let t_jit = gv_encode_gst1(b, 1, 502, 3, 4, 1, 3500, 42000, 88000) in
+  let t_dpi = gv_encode_gst1(b, 2, 503, 3, 6, 18, 3200, 4400, 9100) in
+  let t_bad = gv_encode_gst1(b, 3, 504, 3, 2, 0, 3000, 3500, 7000) in
+  let zb = buf_set_byte(b, t_bad, 88) in
+  let d1 = gv_daemon_hook_dispatch(b, t_ok, 1, 1, 2, 6) in
+  let d2 = gv_daemon_hook_dispatch(b, t_jit, 1, 1, 4, 8) in
+  let dr = gv_daemon_hook_dispatch(b, t_ok, 1, 1, 2, 6) in
+  let d3 = gv_daemon_hook_dispatch(b, t_dpi, 1, 1, 6, 10) in
+  let d4 = gv_daemon_hook_dispatch(b, t_dpi, 1, 1, 6, 10) in
+  let c1 = gv_daemon_hook_dispatch(b, t_ok, 1, 1, 2, 6) in
+  let c2 = gv_daemon_hook_dispatch(b, t_ok, 1, 1, 2, 6) in
+  let a1 = gv_daemon_hook_dispatch(b, t_ok, 1, 1, 2, 6) in
+  let a2 = gv_daemon_hook_dispatch(b, t_ok, 1, 1, 2, 6) in
+  let a3 = gv_daemon_hook_dispatch(b, t_ok, 1, 1, 2, 6) in
+  let dp = gv_daemon_hook_dispatch(b, t_ok, 1, 1, 52, 12) in
+  let dm = gv_daemon_hook_dispatch(b, t_bad + zb * 0, 1, 1, 2, 6) in
+  let hc = gv_daemon_hook_health(b) in
+  let e1 = gv_daemon_hook_dispatch(b, t_ok, 1, 1, 2, 6) in
+  let e2 = gv_daemon_hook_dispatch(b, t_ok, 1, 1, 2, 6) in
+  let r1 = gv_daemon_hook_dispatch(b, t_ok, 1, 1, 2, 6) in
+  let r2 = gv_daemon_hook_dispatch(b, t_ok, 1, 1, 2, 6) in
+  let r3 = gv_daemon_hook_dispatch(b, t_ok, 1, 1, 2, 6) in
+  let hr = gv_daemon_hook_health(b) in
+  (d1 == 1 && d2 == 1 && dr == 1 && d3 == 1 && d4 == 0 &&
+   c1 == 0 && c2 == 0 && a1 == 0 && a2 == 0 && a3 == 1 &&
+   dp == 2817 && dm == 0 && hc == 2 &&
+   e1 == 0 && e2 == 0 && r1 == 0 && r2 == 0 && r3 == 1 && hr == 0) ? 1 : 0;
+
 effect(write, mmap)
 fn emit_gate_banner(b:int, gmask:int, win:int, rb:int, ra:int, fl:int, ev:int, fd:int) -> int =
   let adm = gv_rd_u32_be(b, 1080) in
@@ -372,13 +405,13 @@ fn emit_gate_banner(b:int, gmask:int, win:int, rb:int, ra:int, fl:int, ev:int, f
   let p = put_ch(b, p, 83) in   // S
   let p = put_ch(b, p, 83) in   // S
   let p = put_ch(b, p, 32) in
-  let p = put_ch(b, p, 54) in   // 6/6
+  let p = put_ch(b, p, 55) in   // 7/7
   let p = put_ch(b, p, 47) in
-  let p = put_ch(b, p, 54) in
+  let p = put_ch(b, p, 55) in
   let p = put_ch(b, p, 32) in
   let p = put_ch(b, p, 77) in   // M=
   let p = put_ch(b, p, 61) in
-  let p = put_2d(b, p, gmask) in
+  let p = put_3d(b, p, gmask) in
   let p = put_ch(b, p, 32) in
   let p = put_ch(b, p, 87) in   // W=
   let p = put_ch(b, p, 61) in
@@ -476,6 +509,13 @@ fn main(x:int) -> int =
   let fl_e = gv_rd_u32_be(b2, 1064) in
   let ev_e = gv_rd_u32_be(b2, 1048) in
   let fd_e = gv_rd_u32_be(b2, 1068) in
+  // Mission 4.4 / MyVPN priority-lane congestion & failover telemetry interop replay
+  let m44_ok = gv_m44_interop_replay(b2) in
+  let rb_f = gv_rd_u32_be(b2, 1040) in
+  let ra_f = gv_rd_u32_be(b2, 1044) in
+  let fl_f = gv_rd_u32_be(b2, 1064) in
+  let ev_f = gv_rd_u32_be(b2, 1048) in
+  let fd_f = gv_rd_u32_be(b2, 1068) in
   // Invalid opt_in flag still fails closed to safe mode 0
   let d_neg = gv_daemon_hook_dispatch(b2, t0, 2, 1, 4, 8) in
   let m_safe = gv_rd_u32_be(b2, 1024) in
@@ -487,8 +527,9 @@ fn main(x:int) -> int =
             c1 == 0 && c2 == 0 && r_cd == 0 && a1 == 0 && a2 == 0 && a3 == 1 &&
             r_rearm == 1 && h_rearm == 0 && d_rec == 1) ? 8 : 0 in
   let g5 = (err2 == 0 && rb_e == 21 && ra_e == 21 && fl_e == 42) ? 16 : 0 in
-  let g6 = (fd == 0 && fd_e == 0 && d_neg == -22 && m_safe == 0) ? 32 : 0 in
-  let gmask = g1 | g2 | g3 | g4 | g5 | g6 in
-  let ok = gmask == 63 ? 1 : 0 in
-  let w = ok == 1 ? emit_gate_banner(b2, gmask, win, rb_e, ra_e, fl_e, ev_e, fd_e) : 0 in
+  let g6 = (fd == 0 && fd_e == 0 && fd_f == 0 && d_neg == -22 && m_safe == 0) ? 32 : 0 in
+  let g7 = (m44_ok == 1 && rb_f == 23 && ra_f == 23 && fl_f == 46 && ev_f == 46) ? 64 : 0 in
+  let gmask = g1 | g2 | g3 | g4 | g5 | g6 | g7 in
+  let ok = gmask == 127 ? 1 : 0 in
+  let w = ok == 1 ? emit_gate_banner(b2, gmask, win, rb_f, ra_f, fl_f, ev_f, fd_f) : 0 in
   ok == 1 ? (0 + w * 0) : (20 + w * 0);
