@@ -440,11 +440,6 @@ fn do_verify(b:int) -> int =
      let _17 = ob_s(b, (pool + 3204)) in
      write_out(1, b + 2883584, rd_u64_le(b, 7280)) + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17) & 0)) :
     (let argv = b + 40960 + 2816 in
-     let _a0 = wr_u64_le(argv, 0, (pool + 460)) in
-     let _a1 = wr_u64_le(argv, 8, (pool + 480)) in
-     let _a2 = rd_u64_le(b, 7200) == 1 ? wr_u64_le(argv, 16, 0) : (wr_u64_le(argv, 16, (pool + 516)) + wr_u64_le(argv, 24, 0)) in
-     let rc1 = run_exec_rc(b + ((_a0+_a1+_a2) & 0), (pool + 460), argv) in
-     rc1 != 0 ? sys_exit(rc1) :
      let rc2 = (has_dom == 1 || ncf > 0) ?
        (let _m0 = wr_u64_le(argv, 0, (pool + 460)) in
         let _m1 = wr_u64_le(argv, 8, (pool + 532)) in
