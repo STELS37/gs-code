@@ -9,64 +9,56 @@ fn rd32(b:int, off:int) -> int =
   (buf_byte(b, off + 2) << 16) |
   (buf_byte(b, off + 3) << 24);
 
+fn rd64_step(acc:int, i:int, b:int, off:int) -> int =
+  acc | (buf_byte(b, off + i) << (i << 3));
+
 fn rd64(b:int, off:int) -> int =
-  buf_byte(b, off) |
-  (buf_byte(b, off + 1) << 8) |
-  (buf_byte(b, off + 2) << 16) |
-  (buf_byte(b, off + 3) << 24) |
-  (buf_byte(b, off + 4) << 32) |
-  (buf_byte(b, off + 5) << 40) |
-  (buf_byte(b, off + 6) << 48) |
-  (buf_byte(b, off + 7) << 56);
+  iterate(rd64_step, 8, 0, b, off);
 
 effect(mmap)
+fn wr64_step(acc:int, i:int, b:int, off:int, v:int) -> int =
+  acc + buf_set_byte(b, off + i, (v >> (i << 3)) & 255);
+
 fn wr64(b:int, off:int, v:int) -> int =
-  buf_set_byte(b, off, v & 255) +
-  buf_set_byte(b, off + 1, (v >> 8) & 255) +
-  buf_set_byte(b, off + 2, (v >> 16) & 255) +
-  buf_set_byte(b, off + 3, (v >> 24) & 255) +
-  buf_set_byte(b, off + 4, (v >> 32) & 255) +
-  buf_set_byte(b, off + 5, (v >> 40) & 255) +
-  buf_set_byte(b, off + 6, (v >> 48) & 255) +
-  buf_set_byte(b, off + 7, (v >> 56) & 255);
+  iterate(wr64_step, 8, 0, b, off, v);
 
 effect(mmap)
 fn copy_argv_step(b:int, i:int) -> int =
   rd64(b, 1800) != 0 ? b : (
     let c = cli_argv_byte(rd64(b, 1816), i) in
-    c <= 0 ? (let z = wr64(b, 1800, 1) + wr64(b, 1808, i) + buf_set_byte(b, rd64(b, 1824) + i, 0) in z != 999999999 ? b : b) : (
+    c <= 0 ? (let z = wr64(b, 1800, 1) + wr64(b, 1808, i) + buf_set_byte(b, rd64(b, 1824) + i, 0) in b) : (
       let z = buf_set_byte(b, rd64(b, 1824) + i, c) in
-      z != 999999999 ? b : b
+      b
     )
   );
 
 effect(mmap)
 fn copy_argv_z(b:int, idx:int, dst:int, maxn:int) -> int =
   let z = wr64(b, 1800, 0) + wr64(b, 1808, maxn) + wr64(b, 1816, idx) + wr64(b, 1824, dst) + buf_set_byte(b, dst + maxn, 0) in
-  z != 999999999 ? iterate(copy_argv_step, maxn, b) : b;
+  iterate(copy_argv_step, maxn, b);
 
 effect(mmap)
 fn cmp_eq_step(b:int, i:int) -> int =
   let z = buf_byte(b, rd64(b, 1848) + i) != buf_byte(b, rd64(b, 1856) + i) ? wr64(b, 1840, 0) : 0 in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn cmp_buf_eq(b:int, a_off:int, b_off:int, n:int) -> int =
   let z = wr64(b, 1840, 1) + wr64(b, 1848, a_off) + wr64(b, 1856, b_off) in
-  let b1 = z != 999999999 ? iterate(cmp_eq_step, n, b) : b in
+  let b1 = iterate(cmp_eq_step, n, b) in
   rd64(b1, 1840);
 
 effect(mmap)
 fn clen_step(b:int, i:int) -> int =
   rd64(b, 1800) != 0 ? b : (
     buf_byte(b, rd64(b, 1816) + i) == 0 ?
-      (let z = wr64(b, 1800, 1) + wr64(b, 1808, i) in z != 999999999 ? b : b) : b
+      (let z = wr64(b, 1800, 1) + wr64(b, 1808, i) in b) : b
   );
 
 effect(mmap)
 fn c_len(b:int, off:int, maxn:int) -> int =
   let z = wr64(b, 1800, 0) + wr64(b, 1808, maxn) + wr64(b, 1816, off) in
-  let b1 = z != 999999999 ? iterate(clen_step, maxn, b) : b in
+  let b1 = iterate(clen_step, maxn, b) in
   rd64(b1, 1808);
 
 effect(mmap)
@@ -74,13 +66,13 @@ fn copy_c_step(b:int, i:int) -> int =
   rd64(b, 1800) != 0 ? b : (
     let c = buf_byte(b, rd64(b, 1816) + i) in
     let z = buf_set_byte(b, rd64(b, 1824) + i, c) + (c == 0 ? wr64(b, 1800, 1) + wr64(b, 1808, i) : 0) in
-    z != 999999999 ? b : b
+    b
   );
 
 effect(mmap)
 fn copy_cstr(b:int, dst:int, src:int, maxn:int) -> int =
   let z = wr64(b, 1800, 0) + wr64(b, 1808, maxn) + wr64(b, 1816, src) + wr64(b, 1824, dst) + buf_set_byte(b, dst + maxn, 0) in
-  let b1 = z != 999999999 ? iterate(copy_c_step, maxn, b) : b in
+  let b1 = iterate(copy_c_step, maxn, b) in
   rd64(b1, 1808);
 
 effect(mmap)
@@ -102,19 +94,19 @@ fn fmt_step(b:int, i:int) -> int =
     let v = rd64(b, 1864) in
     let n = rd64(b, 1872) in
     let z = buf_set_byte(b, 1880 + n, 48 + (v % 10)) + wr64(b, 1872, n + 1) + wr64(b, 1864, v / 10) + (v < 10 ? wr64(b, 1800, 1) : 0) in
-    z != 999999999 ? b : b
+    b
   );
 
 effect(mmap)
 fn fmt_rev_step(b:int, i:int) -> int =
   let n = rd64(b, 1872) in
   let z = buf_set_byte(b, 1920 + i, buf_byte(b, 1880 + (n - 1 - i))) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap, write)
 fn put_u64(fd:int, b:int, v:int) -> int =
   let z = wr64(b, 1800, 0) + wr64(b, 1864, v) + wr64(b, 1872, 0) in
-  let b1 = z != 999999999 ? iterate(fmt_step, 24, b) : b in
+  let b1 = iterate(fmt_step, 24, b) in
   let n = rd64(b1, 1872) in
   let b2 = iterate(fmt_rev_step, n, b1) in
   sys_write(fd, b2 + 1920, n);
@@ -130,12 +122,12 @@ fn dotdot_step(b:int, i:int) -> int =
   rd64(b, 1800) != 0 ? b : (
     let p = rd64(b, 1816) in
     let c0 = buf_byte(b, p + i) in
-    c0 == 0 ? (let z = wr64(b, 1800, 1) in z != 999999999 ? b : b) : (
+    c0 == 0 ? (let z = wr64(b, 1800, 1) in b) : (
       let c1 = buf_byte(b, p + i + 1) in
       (c0 == 46 && c1 == 46) ? (
         let left_ok = (i == 0 || buf_byte(b, p + i - 1) == 47) in
         let right_ok = (buf_byte(b, p + i + 2) == 0 || buf_byte(b, p + i + 2) == 47) in
-        (left_ok && right_ok) ? (let z = wr64(b, 1800, 1) + wr64(b, 1808, 1) in z != 999999999 ? b : b) : b
+        (left_ok && right_ok) ? (let z = wr64(b, 1800, 1) + wr64(b, 1808, 1) in b) : b
       ) : b
     )
   );
@@ -143,7 +135,7 @@ fn dotdot_step(b:int, i:int) -> int =
 effect(mmap)
 fn has_dotdot(b:int, p:int) -> int =
   let z = wr64(b, 1800, 0) + wr64(b, 1808, 0) + wr64(b, 1816, p) in
-  let b1 = z != 999999999 ? iterate(dotdot_step, 512, b) : b in
+  let b1 = iterate(dotdot_step, 512, b) in
   rd64(b1, 1808);
 
 effect(mmap)
@@ -900,16 +892,16 @@ fn parse_dent_step(b:int, i:int) -> int =
     let name = 8192 + pos + 19 in
     let _p = wr64(b, 3648, pos + (reclen > 0 ? reclen : n)) in
     let _h = _p != 999999999 ? handle_dent(b, name, dtype) : 0 in
-    _h != 999999999 ? b : b
+    b
   );
 
 effect(mmap, getdents64)
 fn read_dents_step(b:int, i:int) -> int =
   rd64(b, 3664) != 0 ? b : (
     let n = sys_getdents64(rd64(b, 3656), b + 8192, 8192) in
-    n <= 0 ? (let z = wr64(b, 3664, 1) in z != 999999999 ? b : b) : (
+    n <= 0 ? (let z = wr64(b, 3664, 1) in b) : (
       let z = wr64(b, 3640, n) + wr64(b, 3648, 0) in
-      z != 999999999 ? iterate(parse_dent_step, 512, b) : b
+      iterate(parse_dent_step, 512, b)
     )
   );
 
@@ -924,11 +916,11 @@ fn walk_step(b:int, i:int) -> int =
     let d = rd64(b, 589824 + nt * 8) in
     let _m = wr64(b, 3672, d) in
     let fd = (_p + _c + _m) != 999999999 ? sys_openat(0 - 100, b + 3072, 0 + 65536 + 131072 + 524288, 0) : (0 - 1) in
-    fd < 0 ? (d == 0 ? (let z = wr64(b, 3616, 0 - 2) in z != 999999999 ? b : b) : b) : (
+    fd < 0 ? (d == 0 ? (let z = wr64(b, 3616, 0 - 2) in b) : b) : (
       let z = wr64(b, 3656, fd) + wr64(b, 3664, 0) in
-      let b1 = z != 999999999 ? iterate(read_dents_step, 128, b) : b in
+      let b1 = iterate(read_dents_step, 128, b) in
       let cl = sys_close(fd) in
-      cl != 999999999 ? b1 : b1
+      b1
     )
   );
 
@@ -937,7 +929,7 @@ fn walk_tests(b:int, root_off:int) -> int =
   (buf_byte(b, root_off) == 0 || has_dotdot(b, root_off) != 0) ? (0 - 1) : (
     let z = wr64(b, 3600, 0) + wr64(b, 3616, 0) + wr64(b, 3624, 0) + wr64(b, 3632, 0) in
     let _p = z != 999999999 ? push_dir(b, root_off, 0) : 0 in
-    let b1 = _p != 999999999 ? iterate(walk_step, 1024, b) : b in
+    let b1 = iterate(walk_step, 1024, b) in
     rd64(b1, 3616) < 0 ? rd64(b1, 3616) : rd64(b1, 3624)
   );
 
@@ -948,10 +940,10 @@ fn check_env_step(b:int, i:int) -> int =
   (rd64(b, 3688) != 0 || pos >= elen) ? b : (
     let _lk = lit_env_key(b, 2048) in _lk == 999999999 ? 0 :     let m = (pos + 24 <= elen && cmp_buf_eq(b, 16384 + pos, 2048, 24) == 1) ? 1 : 0 in
     m == 1 ? (
-      let z = wr64(b, 3688, 1) + wr64(b, 3696, 16384 + pos + 24) in z != 999999999 ? b : b
+      let z = wr64(b, 3688, 1) + wr64(b, 3696, 16384 + pos + 24) in b
     ) : (
       let nl = c_len(b, 16384 + pos, 2048) in
-      let z = wr64(b, 3648, pos + nl + 1) in z != 999999999 ? b : b
+      let z = wr64(b, 3648, pos + nl + 1) in b
     )
   );
 
@@ -963,7 +955,7 @@ fn find_env_store(b:int) -> int =
     let c = r != 999999999 ? sys_close(fd) : 0 in
     (c == 999999999 || r <= 0) ? 0 : (
       let _z = buf_set_byte(b, 16384 + r, 0) + wr64(b, 3680, r) + wr64(b, 3648, 0) + wr64(b, 3688, 0) + wr64(b, 3696, 0) in
-      let b1 = _z != 999999999 ? iterate(check_env_step, 512, b) : b in
+      let b1 = iterate(check_env_step, 512, b) in
       rd64(b1, 3688) == 1 ? rd64(b1, 3696) : 0
     )
   );
@@ -975,7 +967,7 @@ fn check_arg_ev_step(b:int, i:int) -> int =
     let b1 = copy_argv_z(b, idx, 6000, 127) in
     let al = rd64(b1, 1808) in
     let _le = lit_ev_store(b1, 2048) in
-    (_le != 999999999 && al == 17 && cmp_buf_eq(b1, 6000, 2048, 17) == 1) ? (let z = wr64(b1, 3688, 1) in z != 999999999 ? b1 : b1) : b1
+    (_le != 999999999 && al == 17 && cmp_buf_eq(b1, 6000, 2048, 17) == 1) ? (let z = wr64(b1, 3688, 1) in b1) : b1
   );
 
 effect(mmap, openat, mkdirat, unlinkat, getpid, close, write)
@@ -983,7 +975,7 @@ fn run_fixture_tmp(b:int) -> int =
   let _lp = lit_tmp_pfx(b, 5120) in
   let pid = _lp != 999999999 ? sys_getpid() : 0 in
   let zf = wr64(b, 1800, 0) + wr64(b, 1864, pid) + wr64(b, 1872, 0) in
-  let b1 = zf != 999999999 ? iterate(fmt_step, 24, b) : b in
+  let b1 = iterate(fmt_step, 24, b) in
   let n = rd64(b1, 1872) in
   let b2 = iterate(fmt_rev_step, n, b1) in
   let _cp = copy_cstr(b2, 5120 + 28, 1920, n) in
