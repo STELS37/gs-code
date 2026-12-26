@@ -548,6 +548,8 @@ fn rl_alu_rcx(s:ints,op:int) -> ints ensures ints_len(result)==ints_len(s) =
   op==136 ? rl_o3(s,72,9,200) :
   op==137 ? rl_o3(s,72,49,200) : ints_set(s,1836001,0);
 fn rl_alu_imm(s:ints,op:int,lo:int,hi:int) -> ints ensures ints_len(result)==ints_len(s) =
+  let rm=rs_get(s,1836010) in
+  rm>0 && op==126 ? rl_oi32(rl_o2(s,105,192),lo & rm) :
   (hi==0 && lo>=0) || (hi==-1 && lo<0) ? rl_alu_imm32(s,op,lo) :
   rs_get(s,1836007)==1 && lo==rs_get(s,1836008) && hi==rs_get(s,1836009) ? rl_alu_rcx(s,op) :
   rl_alu_rcx(rl_mov_rcx_imm(s,lo,hi),op);
@@ -594,6 +596,16 @@ fn rl_find_cap(old:int,idx:int,g:ints,b0:int,q:int,k:int,acc:int) -> int =
   old!=-1 ? old :
   let ti=b0+idx,op=rs_tok(g,ti,0),sl=rs_tok(g,ti,1) in
   op==32 && sl!=q && sl!=k && sl!=acc ? sl : -1;
+fn rl_ring_ok(old:int,idx:int,g:ints,b0:int) -> int =
+  old==0 ? 0 :
+  let op=rs_tok(g,b0+idx,0) in
+  op==32 || op==66 || op==124 || op==125 || op==126 || op==137 ? 1 : 0;
+fn rl_ring_mask(g:ints,b0:int,blen:int) -> int =
+  blen<3 ? 0 :
+  let m=rs_tok(g,b0+blen-2,1) in
+  rs_tok(g,b0+blen-1,0)==135 && rs_tok(g,b0+blen-2,0)==66 &&
+  rs_tok(g,b0+blen-2,2)==0 && m>0 && (m & (m+1))==0 &&
+  iterate(rl_ring_ok,blen-2,1,g,b0)==1 ? m : 0;
 fn rl_find_imm64(old:int,idx:int,g:ints,b0:int) -> int =
   old==-2 ? -2 :
   let ti=b0+idx,lo=rs_tok(g,ti,1),hi=rs_tok(g,ti,2) in
@@ -612,10 +624,10 @@ fn rl_find_tail(old:int,idx:int,g:ints,i:int,count:int) -> int =
 fn rl_copy_byte(s:ints,idx:int,dst:int) -> ints ensures ints_len(result)==ints_len(s) =
   ints_set(s,262144+dst+idx,rs_get(s,1835008+idx));
 
-fn rl_prologue(s:ints,g:ints,b0:int,blen:int,q:int,k:int,acc:int,cap0:int) -> ints ensures ints_len(result)==ints_len(s) =
-  let ih=iterate(rl_find_imm64,blen,-1,g,b0),
+fn rl_prologue(s:ints,g:ints,b0:int,blen:int,q:int,k:int,acc:int,cap0:int,rm:int) -> ints ensures ints_len(result)==ints_len(s) =
+  let ih=rm>0 ? -1 : iterate(rl_find_imm64,blen,-1,g,b0),
       hv=ih>=0 ? 1 : 0,hlo=ih>=0 ? rs_tok(g,ih,1) : 0,hhi=ih>=0 ? rs_tok(g,ih,2) : 0,
-      s0=rs_s4(rs_s4(rs_s4(s,1836000,0,1,q,k),1836004,acc,cap0,0,hv),1836008,hlo,hhi,0,0),
+      s0=rs_s4(rs_s4(rs_s4(s,1836000,0,1,q,k),1836004,acc,cap0,0,hv),1836008,hlo,hhi,rm,0),
       s1=rl_load_slot(rl_load_slot(rl_load_slot(rl_load_slot(s0,0,q),1,k),2,acc),3,cap0) in
   hv==1 ? rl_mov_rcx_imm(s1,hlo,hhi) : s1;
 
@@ -623,30 +635,30 @@ fn rl_try_emit(s:ints,g:ints,i:int,j:int,q:int,k:int,acc:int,cap0:int,p_hdr:int,
  ensures ints_len(result)==ints_len(s) =
   let span=p_done-p_hdr,blen=j-(i+4) in
   span<24 || blen<1 || blen>32 || acc==q || acc==k ? s :
-  let s1=rl_prologue(s,g,i+4,blen,q,k,acc,cap0),
-      lhot=rs_get(s1,1836000),
-      // hot header: cmp r8,r9 (4d 39 c8); jge <rel8> (7d 00)
+  let rm=rl_ring_mask(g,i+4,blen),elen=rm>0 ? blen-2 : blen,
+      s1=rl_prologue(s,g,i+4,elen,q,k,acc,cap0,rm),
+      lentry=rs_get(s1,1836000),
+      // entry guard: cmp r8,r9 (4d 39 c8); jge ldone (7d 00)
       s2=rl_o2(rl_o3(s1,77,57,200),125,0),
-      jge_pos=lhot+4,
-      // emit pure register body
-      s3=iterate(rl_step,blen,s2,g,i+4),
+      jge_pos=lentry+4,
+      lhot=lentry+5,
+      // emit pure register body (elen excludes hoisted & mask)
+      s3=iterate(rl_step,elen,s2,g,i+4),
       sp_end=rs_get(s3,1836006),
       ok=rs_get(s3,1836001)==1 && sp_end==1 && rs_get(s3,1836020)==3 ? 1 : 0 in
   ok==0 ? s :
-  // mov r10, rax (49 89 c2); inc r8 (49 ff c0); jmp lhot (eb rel8)
-  let s4=rl_o3(rl_o3(s3,73,137,194),73,255,192),
-      jmp_src=rs_get(s4,1836000)+2,
-      rel_back=lhot-jmp_src in
+  // bottom-tested latch: mov r10,rax; inc r8; cmp r8,r9; jl lhot (7c rel8)
+  let s4=rl_o3(rl_o3(rl_o3(s3,73,137,194),73,255,192),77,57,200),
+      rel_back=lhot-(rs_get(s4,1836000)+2) in
   rel_back<(-128) || rel_back>127 ? s :
-  let s5=rl_o2(s4,235,rel_back & 255),
-      ldone=rs_get(s5,1836000),
-      rel_exit=ldone-(lhot+5) in
+  let s5a=rl_o2(s4,124,rel_back & 255),
+      // hoisted epilogue mask: and r10d, rm (41 81 e2 imm32) when rm>0
+      s5=rm>0 ? rl_oi32(rl_o3(s5a,65,129,226),rm) : s5a,
+      rel_exit=rs_get(s5,1836000)-(lentry+5) in
   rel_exit<0 || rel_exit>127 ? s :
   let s6=rl_wb(s5,jge_pos,rel_exit),
-      // epilogue: store r8 -> q, r10 -> acc
       s7=rl_store_slot(rl_store_slot(s6,0,q),2,acc),
-      tot=rs_get(s7,1836000),
-      rem=span-tot in
+      rem=span-rs_get(s7,1836000) in
   rem<0 ? s :
   let s8=rem==0 ? s7 : (rem>=2 && rem<=129 ? rl_o2(s7,235,rem-2) : s7),
       ftot=rs_get(s8,1836000) in
