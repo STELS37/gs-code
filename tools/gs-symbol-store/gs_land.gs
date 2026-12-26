@@ -507,7 +507,7 @@ fn try_create_lock(st:int) -> int =
   fd < 0 ? (0 - 1) :
   (let wp = write_pid_to_lock(st, fd) in
    let cl = sys_close(fd) in
-   (wp + cl >= -999999999) ? 0 : 0);
+   0);
 
 effect(openat, read, close, mmap, write, getpid)
 fn acquire_lock(st:int) -> int =
@@ -515,7 +515,7 @@ fn acquire_lock(st:int) -> int =
   r0 == 0 ? 0 :
   (lock_pid_is_stale(st) == 0 ? (0 - 1) :
    (let u = sys_unlink(st + 2048) in
-    u >= -999999999 ? try_create_lock(st) : (0 - 1)));
+    try_create_lock(st)));
 
 effect(mmap, write)
 fn release_lock(st:int) -> int =
