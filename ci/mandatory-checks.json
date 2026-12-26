@@ -1903,18 +1903,21 @@
     {
       "id": "verify-game-exam-direct-and-chain",
       "category": "universal-game-exam",
-      "source": "scripts/gs-target-emit.py",
-      "tool": "python3",
+      "source": "tools/gs-canon/verify_game_exam_and_session1200.gs",
+      "tool": "bash",
       "inputs": [
-        "scripts/gs-target-emit.py",
-        "examples/universal-game-exam/game_core.gs",
-        "src/selfhost/record-emitter.gs",
-        "scripts/gs-selfhost-compile.sh"
+        "tools/gs-canon/verify_game_exam_and_session1200.gs",
+        "examples/universal-game-exam/game_session.gs",
+        "std/session_loop.gs",
+        "std/arena.gs",
+        "std/fs_io.gs",
+        "std/exec.gs",
+        "std/test.gs"
       ],
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "exit 0 and GAME_EXAM_DIRECT10_PASS"
+        "description": "exit 0 and KIT_PASS p=6 f=0 (pure-GS zero-libc 8/8 selftest, V1 migration + 12/12 neg, 1,200-tick hash=990247305, score=12, cols=1, budget missed=0, EOF rc=0)"
       },
       "real_failures": [
         "regression in direct 10-term && game_core.gs exam under S4 gen2 (det 2/2, selftest 8/8, neg 9/9, v1_boundary 12/12, 1,200-tick replay final_hash=990247305, ternary 12/12 + 18/18)"
@@ -1926,29 +1929,30 @@
         "phase1_ir_cli"
       ],
       "command": [
-        "python3",
-        "scripts/gs-target-emit.py",
-        "--multi-target-router",
-        "--selftest-game-exam-direct-chain"
+        "bash",
+        "-c",
+        "set -euo pipefail; S=$(mktemp /tmp/gs_sess_src.XXXXXX.gs); V=$(mktemp /tmp/verify_gex.XXXXXX.elf); trap 'rm -f \"$S\" \"$V\" /tmp/gs_game_session.elf' EXIT; cat std/session_loop.gs examples/universal-game-exam/game_session.gs > \"$S\"; scripts/gs-selfhost-compile.sh \"$S\" /tmp/gs_game_session.elf --cli --no-isolate --regions 0 --scalars 0; chmod 755 /tmp/gs_game_session.elf; scripts/gs-selfhost-compile.sh tools/gs-canon/verify_game_exam_and_session1200.gs \"$V\" --dep std/arena.gs --dep std/fs_io.gs --dep std/exec.gs --dep std/test.gs --cli --no-isolate --scalar-result; env -i PATH= \"$V\""
       ],
       "status": "active"
     },
     {
       "id": "verify-game-session-1200-direct",
       "category": "universal-game-exam",
-      "source": "scripts/gs-target-emit.py",
-      "tool": "python3",
+      "source": "tools/gs-canon/verify_game_exam_and_session1200.gs",
+      "tool": "bash",
       "inputs": [
-        "scripts/gs-target-emit.py",
+        "tools/gs-canon/verify_game_exam_and_session1200.gs",
         "examples/universal-game-exam/game_session.gs",
         "std/session_loop.gs",
-        "src/selfhost/record-emitter.gs",
-        "scripts/gs-selfhost-compile.sh"
+        "std/arena.gs",
+        "std/fs_io.gs",
+        "std/exec.gs",
+        "std/test.gs"
       ],
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "exit 0 and GAME_SESSION_1200_DIRECT_PASS (missed_16_7ms=0, final_hash=990247305, det_rebuild=2/2)"
+        "description": "exit 0 and KIT_PASS p=6 f=0 (pure-GS zero-libc 8/8 selftest, V1 migration + 12/12 neg, 1,200-tick hash=990247305, score=12, cols=1, budget missed=0, EOF rc=0)"
       },
       "real_failures": [
         "regression in persistent 1,200-tick direct 10-term && game_session.gs loop under S4 gen2 (frame budget misses, non-determinism, or state hash drift)"
@@ -1960,11 +1964,9 @@
         "phase1_ir_cli"
       ],
       "command": [
-        "python3",
-        "scripts/gs-target-emit.py",
-        "--multi-target-router",
-        "--session-1200",
-        "--selftest-game-exam-direct-chain"
+        "bash",
+        "-c",
+        "set -euo pipefail; S=$(mktemp /tmp/gs_sess_src.XXXXXX.gs); V=$(mktemp /tmp/verify_gex.XXXXXX.elf); trap 'rm -f \"$S\" \"$V\" /tmp/gs_game_session.elf' EXIT; cat std/session_loop.gs examples/universal-game-exam/game_session.gs > \"$S\"; scripts/gs-selfhost-compile.sh \"$S\" /tmp/gs_game_session.elf --cli --no-isolate --regions 0 --scalars 0; chmod 755 /tmp/gs_game_session.elf; scripts/gs-selfhost-compile.sh tools/gs-canon/verify_game_exam_and_session1200.gs \"$V\" --dep std/arena.gs --dep std/fs_io.gs --dep std/exec.gs --dep std/test.gs --cli --no-isolate --scalar-result; env -i PATH= \"$V\""
       ],
       "status": "active"
     },
