@@ -3132,3 +3132,10 @@ test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 co
 test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/nsswitch-conf-hdr-pure-gs/nsswitch_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "2b3f50a0fbc4e79fe691ec38aff7c2b10379d9ee78ac5dbd82a488a104377843" || exit 1
 # sysctl-conf-kv-hdr-pure-gs (nw=8192, 9ms)
 test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/sysctl-conf-kv-hdr-pure-gs/sysctl_conf_kv_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "5e7c03ad47fe56c6fb129303695f2c78caa6f1403d6a86201be59929d6793bdc" || exit 1
+
+# chrony-conf-ntp-hdr-pure-gs (nw=8192, 653ms)
+test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/chrony-conf-ntp-hdr-pure-gs/chrony_conf_ntp_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "46c5b71ea4dfd213463881b55181e51a2c1eee753553e7446c9773b2fad0da6d" || exit 1
+# deno-json-config-hdr-pure-gs (nw=8192, 35ms)
+test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/deno-json-config-hdr-pure-gs/deno_json_config_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "717303fbe2a276c5487ff777402fa931c8a412b2efa21b90fecbd4103812f239" || exit 1
+# fail2ban-jail-ini-hdr-pure-gs (nw=8192, 20ms)
+test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/fail2ban-jail-ini-hdr-pure-gs/fail2ban_jail_ini_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "61982669eda482a17e0b34829ad6bf559f0dda85fb11558b58708048d3691a2a" || exit 1
