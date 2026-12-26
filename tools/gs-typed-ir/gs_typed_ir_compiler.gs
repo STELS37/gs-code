@@ -49,6 +49,8 @@ fn o_syms() -> int = 282624;
 fn o_ir() -> int = 294912;
 fn o_live() -> int = 425984;
 fn o_optc() -> int = 458752;
+fn o_optcp() -> int = 475136;
+fn o_defc() -> int = 479232;
 fn o_out() -> int = 524288;
 fn o_st() -> int = 1048576;
 
@@ -921,6 +923,94 @@ fn parse_top_s(done:int, _i:int, m:int) -> int =
 
 // === SSA Optimization Pass: Constant Folding + Dead-Code Elimination ===
 effect(mmap)
+fn opt_defcnt_s(st:int, i:int, m:int) -> int =
+  (i >= st_g(m, 32)) ? st : (
+    let p = m + o_ir() + i * 32 in
+    let op = g32(p, 0) in
+    let dst = g32(p, 8) in
+    let _lc = (op == op_while_begin() && g32(p, 12) < 256) ? p32(m + o_live(), g32(p, 12) * 4, 1) : 0 in
+    let writes_dst = (op != op_nop() && op != op_ret() &&
+                      op != op_if() && op != op_else() && op != op_end_if() &&
+                      op != op_while_begin() && op != op_while_end() &&
+                      op != op_store_i64() && op != op_store_f32() &&
+                      op != op_store_i32() && op != op_slice_set_i64() &&
+                      dst < 256) ? 1 : 0 in
+    (writes_dst != 0) ? (
+      let dc = m + o_defc() in
+      let _0 = p32(dc, dst * 4, g32(dc, dst * 4) + 1) in
+      st + ((_0 + _lc) & 0)
+    ) : st + (_lc & 0)
+  );
+
+effect(mmap)
+fn opt_cp_inval_src_s(st:int, k:int, m:int) -> int =
+  let cp = m + o_optcp() in
+  let target = st in
+  (k < 256 && g64(cp + k * 16, 0) == 1 && g64(cp + k * 16, 8) == target) ? (
+    let _0 = p64(cp + k * 16, 0, 0) in
+    st + (_0 & 0)
+  ) : st;
+
+effect(mmap)
+fn opt_copy_s(st:int, i:int, m:int) -> int =
+  (i >= st_g(m, 32)) ? st : (
+    let p = m + o_ir() + i * 32 in
+    let op = g32(p, 0) in
+    let dst = g32(p, 8) in
+    let a = g32(p, 12) in
+    let b = g32(p, 16) in
+    let c = g32(p, 20) in
+    let cp = m + o_optcp() in
+    let dc = m + o_defc() in
+    let is_cf = (op == op_if() || op == op_else() || op == op_end_if() ||
+                 op == op_while_begin() || op == op_while_end()) ? 1 : 0 in
+    (op == op_nop()) ? st :
+    (is_cf != 0) ? (
+      let _ra = ((op == op_if() || op == op_while_begin()) && a < 256 && g64(cp + a * 16, 0) == 1) ?
+                p32(p, 12, g64(cp + a * 16, 8)) : 0 in
+      let _z = zero_mem(cp, 4096) in
+      st + ((_ra + _z) & 0)
+    ) :
+    (op == op_assign()) ? (
+      let na = (a < 256 && g64(cp + a * 16, 0) == 1) ? g64(cp + a * 16, 8) : a in
+      let _ra = (na != a) ? p32(p, 12, na) : 0 in
+      (dst == na) ? (
+        let _n = p32(p, 0, op_nop()) + st_s(m, 80, st_g(m, 80) + 1) in
+        st + ((_ra + _n) & 0)
+      ) : (
+        let _iv = (dst < 256) ? iterate(opt_cp_inval_src_s, 256, dst, m) : 0 in
+        let can_rec = (dst < 256 && na < 256 &&
+                       g32(dc, dst * 4) == 1 && g32(dc, na * 4) == 1) ? 1 : 0 in
+        let _sc = (can_rec != 0) ? (p64(cp + dst * 16, 0, 1) + p64(cp + dst * 16, 8, na)) :
+                  (dst < 256) ? p64(cp + dst * 16, 0, 0) : 0 in
+        let _cnt = (na != a) ? st_s(m, 72, st_g(m, 72) + 1) : 0 in
+        st + ((_ra + _iv + _sc + _cnt) & 0)
+      )
+    ) : (
+      let has_a = (op != op_const_i64() && op != op_arena()) ? 1 : 0 in
+      let has_b = ((op >= op_add() && op <= op_select()) ||
+                   (op >= op_f32_add() && op <= op_f32_div()) ||
+                   op == op_store_i64() || op == op_store_f32() || op == op_store_i32() ||
+                   op == op_slice_get_i64() || op == op_slice_set_i64() ||
+                   op == op_v128_add_i32x4() || op == op_v128_add_f32x4()) ? 1 : 0 in
+      let has_c = (op == op_select() || op == op_slice_set_i64() ||
+                   op == op_v128_add_i32x4() || op == op_v128_add_f32x4()) ? 1 : 0 in
+      let na = (has_a != 0 && a < 256 && g64(cp + a * 16, 0) == 1) ? g64(cp + a * 16, 8) : a in
+      let nb = (has_b != 0 && b < 256 && g64(cp + b * 16, 0) == 1) ? g64(cp + b * 16, 8) : b in
+      let nc = (has_c != 0 && c < 256 && g64(cp + c * 16, 0) == 1) ? g64(cp + c * 16, 8) : c in
+      let _ra = (na != a) ? p32(p, 12, na) : 0 in
+      let _rb = (nb != b) ? p32(p, 16, nb) : 0 in
+      let _rc = (nc != c) ? p32(p, 20, nc) : 0 in
+      let writes_dst = (op != op_ret() && op != op_store_i64() && op != op_store_f32() &&
+                        op != op_store_i32() && op != op_slice_set_i64() && dst < 256) ? 1 : 0 in
+      let _iv = (writes_dst != 0) ? (iterate(opt_cp_inval_src_s, 256, dst, m) + p64(cp + dst * 16, 0, 0)) : 0 in
+      let _cnt = (na != a || nb != b || nc != c) ? st_s(m, 72, st_g(m, 72) + 1) : 0 in
+      st + ((_ra + _rb + _rc + _iv + _cnt) & 0)
+    )
+  );
+
+
+effect(mmap)
 fn opt_fold_s(st:int, i:int, m:int) -> int =
   (i >= st_g(m, 32)) ? st : (
     let p = m + o_ir() + i * 32 in
@@ -932,9 +1022,17 @@ fn opt_fold_s(st:int, i:int, m:int) -> int =
     let is_cf = (op == op_if() || op == op_else() || op == op_end_if() ||
                  op == op_while_begin() || op == op_while_end()) ? 1 : 0 in
     (is_cf != 0) ? (let _z = zero_mem(oc, 4096) in st + (_z & 0)) :
+    (op == op_assign() && dst < 256 && a < 256 &&
+     g32(m + o_defc(), dst * 4) == 1 && g64(oc + a * 16, 0) == 1) ? (
+      let va = g64(oc + a * 16, 8) in
+      let _0 = p64(oc + dst * 16, 0, 1) + p64(oc + dst * 16, 8, va) in
+      st + (_0 & 0)
+    ) :
     (op == op_const_i64() && dst < 256) ? (
-      let _0 = p64(oc + dst * 16, 0, 1) + p64(oc + dst * 16, 8, g64(p, 24)) in
-      st + _0
+      let _0 = (g32(m + o_defc(), dst * 4) == 1) ?
+               (p64(oc + dst * 16, 0, 1) + p64(oc + dst * 16, 8, g64(p, 24))) :
+               p64(oc + dst * 16, 0, 0) in
+      st + (_0 & 0)
     ) :
     ((op >= op_add() && op <= op_gt()) && a < 256 && b < 256 &&
      g64(oc + a * 16, 0) == 1 && g64(oc + b * 16, 0) == 1) ? (
@@ -954,7 +1052,8 @@ fn opt_fold_s(st:int, i:int, m:int) -> int =
         (op == op_lt()) ? ((va < vb) ? 1 : 0) :
         ((va > vb) ? 1 : 0) in
       let _0 = p32(p, 0, op_const_i64()) + p32(p, 12, 0) + p32(p, 16, 0) + p64(p, 24, vr) in
-      let _1 = (dst < 256) ? (p64(oc + dst * 16, 0, 1) + p64(oc + dst * 16, 8, vr)) : 0 in
+      let _1 = (dst < 256 && g32(m + o_defc(), dst * 4) == 1) ? (p64(oc + dst * 16, 0, 1) + p64(oc + dst * 16, 8, vr)) :
+               (dst < 256) ? p64(oc + dst * 16, 0, 0) : 0 in
       let _2 = st_s(m, 72, st_g(m, 72) + 1) in
       st + ((_0 + _1 + _2) & 0)
     ) : (
@@ -1005,12 +1104,14 @@ fn opt_dce_s(st:int, k:int, m:int) -> int =
 
 effect(mmap)
 fn run_optimize(m:int) -> int =
-  (st_g(m, 136) != 0) ? 0 :
-  let _0 = zero_mem(m + o_optc(), 4096) + zero_mem(m + o_live(), 1024) in
+  let _0 = zero_mem(m + o_defc(), 1024) + zero_mem(m + o_optcp(), 4096) +
+           zero_mem(m + o_optc(), 4096) + zero_mem(m + o_live(), 1024) in
   let n = st_g(m, 32) in
-  let _1 = iterate(opt_fold_s, n, _0, m) in
-  let _2 = iterate(opt_dce_s, n, _1, m) in
-  _2 & 0;
+  let _1 = iterate(opt_defcnt_s, n, _0, m) in
+  let _2 = iterate(opt_copy_s, n, _1, m) in
+  let _3 = iterate(opt_fold_s, n, _2, m) in
+  let _4 = iterate(opt_dce_s, n, _3, m) in
+  _4 & 0;
 
 // === Shared ELF64 Header (120 B) ===
 effect(mmap)
