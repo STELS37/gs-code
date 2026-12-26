@@ -253,7 +253,8 @@ def main():
         passed += 1
 
         # Check #12: Full 7/7 Pillar-5 apps 2-run deterministic zero_libc=1 compile parity under env -i PATH=""
-        for app in p5_apps:
+        import concurrent.futures
+        def _det_pair(app):
             asrc = os.path.join(repo_root, "apps", "pure-gs", app, "main.gs")
             ae1, ae2 = os.path.join(tmp, f"p5_{app}_1.elf"), os.path.join(tmp, f"p5_{app}_2.elf")
             r1 = subprocess.run([DRIVER, "--det-compile", asrc, ae1, "--no-isolate", "--regions", "0", "--scalars", "0"], env={"PATH": ""}, capture_output=True, text=True)
@@ -265,6 +266,8 @@ def main():
             assert j1.get("sha256") and j1.get("sha256") == j2.get("sha256"), (app, j1, j2)
             with open(ae1, "rb") as f1, open(ae2, "rb") as f2:
                 assert f1.read() == f2.read(), app
+        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
+            list(ex.map(_det_pair, p5_apps))
         passed += 1
 
         # Check #13: Adversarial GS_ERR edge cases (empty, invalid UTF-8/NUL, missing import, circular import)
@@ -289,7 +292,39 @@ def main():
             assert ap.returncode != 0 and f"GS_ERR|{acode}|" in acomb, (aname, ap.returncode, acode, acomb)
         passed += 1
 
-        print(f"GS_RUN_ERGONOMICS=PASS checks={passed}/13 diag_exact_4class=4/4 multi_file_p5=PASS pillar5_gs_run=7/7 pillar5_det_7of7=PASS adv_gs_err_4=PASS task_a_calls=1/5_fields task_b_calls=1/3_fields")
+        # Check #14: GS_ERR determinism across 2 repeated failing compiles under env -i PATH=""
+        def _gs_err_line(fp, out_p):
+            p_res = subprocess.run([DRIVER, "--det-compile", fp, out_p, "--no-isolate", "--regions", "0", "--scalars", "0"], env={"PATH": ""}, capture_output=True, text=True)
+            assert p_res.returncode != 0, (fp, p_res.returncode)
+            lines = [ln.strip() for ln in ((p_res.stderr or "") + "\n" + (p_res.stdout or "")).splitlines() if ln.strip().startswith("GS_ERR|")]
+            assert lines, (fp, p_res.stderr, p_res.stdout)
+            return lines[0]
+        for dfn, body in [
+            ("det_syn.gs", "fn a(x:int) -> int = x + 1;\nfn b(x:int) -> int = (x + 2;\n"),
+            ("det_undef.gs", "fn a(x:int) -> int = x + 1;\nfn b(x:int) -> int = missing_det_fn(x);\n"),
+        ]:
+            dfp = os.path.join(tmp, dfn)
+            with open(dfp, "w") as df:
+                df.write(body)
+            l1 = _gs_err_line(dfp, os.path.join(tmp, dfn + ".1.elf"))
+            l2 = _gs_err_line(dfp, os.path.join(tmp, dfn + ".2.elf"))
+            assert l1 == l2, (dfn, l1, l2)
+        passed += 1
+
+        # Check #15: Deep-line (>20) exact syntax & undefined-symbol line reporting (never :1:1)
+        deep_cases = [
+            ("deep25_syn.gs",   25, "E_S1_PARSE",         "".join(f"fn ok_{i}(x:int) -> int = x + {i};\n" for i in range(1, 25)) + "fn bad25(x:int) -> int = (x + 1;\n"),
+            ("deep28_undef.gs", 28, "E_UNDEFINED_SYMBOL", "".join(f"fn ok_{i}(x:int) -> int = x + {i};\n" for i in range(1, 28)) + "fn bad28(x:int) -> int = nope_deep28_fn(x);\n"),
+        ]
+        for dfn, exp_ln, exp_code, body in deep_cases:
+            dfp = os.path.join(tmp, dfn)
+            with open(dfp, "w") as df:
+                df.write(body)
+            gl = _gs_err_line(dfp, os.path.join(tmp, dfn + ".elf"))
+            assert gl.startswith(f"GS_ERR|{exp_code}|{dfp}:{exp_ln}:"), (dfn, exp_ln, exp_code, gl)
+        passed += 1
+
+        print(f"GS_RUN_ERGONOMICS=PASS checks={passed}/15 diag_exact_4class=4/4 multi_file_p5=PASS pillar5_gs_run=7/7 pillar5_det_7of7=PASS adv_gs_err_4=PASS gs_err_det=PASS deep_line_gt20=PASS task_a_calls=1/5_fields task_b_calls=1/3_fields")
         return 0
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
