@@ -553,6 +553,24 @@ def main() -> None:
         ("json-trailing-comma-arr-err", "json", b"[1,2,]", 105),
         ("env-trailing-ws-key-err", "env", b"FOO =bar\n", 105),
         ("env-leading-comment-bare-cr-err", "env", b"# cmt\rA=1\n", 106),
+        ("live-platform-capabilities-json", "json", (ROOT / "ci" / "platform-capabilities.json").read_bytes(), None),
+        ("json-rfc-neg-leading-zero-err", "json", b'{"n":-01}', 105),
+        ("json-rfc-double-zero-err", "json", b'{"n":00}', 105),
+        ("json-rfc-plus-prefix-num-err", "json", b'{"n":+1}', 105),
+        ("json-rfc-leading-dot-num-err", "json", b'{"n":.5}', 105),
+        ("json-rfc-neg-leading-dot-err", "json", b'{"n":-.5}', 105),
+        ("json-rfc-unicode-upper-ok", "json", b'{"u":"\\u0041\\u004F"}', None),
+        ("json-rfc-unicode-lower-ok", "json", b'{"u":"\\u00ff"}', None),
+        ("json-rfc-unicode-short-err", "json", b'{"u":"\\u004"}', 105),
+        ("json-rfc-unicode-nonhex-err", "json", b'{"u":"\\u004G"}', 105),
+        ("json-rfc-escape-hex-err", "json", b'{"e":"\\x41"}', 105),
+        ("json-rfc-escape-all-valid-ok", "json", b'{"e":"\\"\\\\\\/\\b\\f\\n\\r\\t"}', None),
+        ("json-rfc-raw-lf-in-str-err", "json", b'{"s":"a\nb"}', 106),
+        ("json-rfc-raw-cr-in-str-err", "json", b'{"s":"a\rb"}', 106),
+        ("json-rfc-raw-nul-in-str-err", "json", b'{"s":"a\x00b"}', 106),
+        ("json-rfc-obj-colon-missing-err", "json", b'{"a" 1}', 105),
+        ("json-rfc-obj-nonstring-key-err", "json", b'{1:2}', 105),
+        ("json-rfc-nested-arr-64-err", "json", (b"[" * 64) + b"0" + (b"]" * 64), 104),
         ("env-digit-start-key-err", "env", b"1BAD=val\n", 105),
         ("env-missing-eq-err", "env", b"JUST_A_KEY\n", 105),
         ("env-ctrl-byte-err", "env", b"K=v\x04\n", 106),
@@ -606,7 +624,7 @@ def main() -> None:
         ("ini-unclosed-dquote-err", "ini", b'[s]\nk="abc\n', 106),
         ("env-empty-key-err", "env", b"=val\n", 105),
     ]
-    assert len(vectors) >= 334, f"expected >=334 vectors, got {len(vectors)}"
+    assert len(vectors) >= 350, f"expected >=350 vectors, got {len(vectors)}"
     with tempfile.TemporaryDirectory(prefix="gs_schema_engine_") as td:
         for idx, (label, fmt, body, expect_code) in enumerate(vectors):
             p = Path(td) / f"v{idx}_{label}.dat"
