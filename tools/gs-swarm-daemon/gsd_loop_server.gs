@@ -2330,7 +2330,7 @@ fn ge_mesh_pull_burst(mem:int, dctx:int, sa:int, key:int, nid:int, am:int, nt:in
   let _b8 = ge_put_u64_le(bctx, 64, p_seq) in
   let _b9 = ge_put_u64_le(bctx, 72, 0) in
   let bcap = ge_get_u64_le(dctx, 120) in
-  let eff_cap = (bcap >= 1 && bcap <= 64) ? bcap : 8 in
+  let eff_cap = (bcap >= 1 && bcap <= 128) ? bcap : 32 in
   iterate(ge_mesh_pull_burst_step, eff_cap, 0, bctx + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9) & 0));
 
 effect(mmap, net_tcp, read, write, close, fs_rw)
@@ -2552,6 +2552,11 @@ fn ge_mesh_d_step(done:int, i:int, dctx:int) -> int =
          let is_stop = (r_val & 128) != 0 ? 1 : 0 in
          is_stop + ((_a0 + _a1 + _a2 + _a3 + _wa + _ca) & 0)))))))))));
 
+// Unbounded flat epoch loop for mode 9 (1e9 * 1024 iterate ticks; exits only on op=3 stop or idle tmo_ms/error)
+effect(mmap, net_tcp, read, write, close, fs_rw)
+fn ge_mesh_d_epoch_step(done:int, i:int, dctx:int) -> int =
+  done != 0 ? done : iterate(ge_mesh_d_step, 1024, 0, dctx);
+
 effect(mmap, net_tcp, read, write, close, exit_group, fs_rw)
 fn ge_xnode_mesh_daemon(mem:int, req:int) -> int =
   let kbuf = mem + 115200 in
@@ -2599,7 +2604,7 @@ fn ge_xnode_mesh_daemon(mem:int, req:int) -> int =
       let _da = ge_put_u64_le(dctx, 80, 0) in
       let _db = ge_put_u64_le(dctx, 88, 0) in
       let bcap_raw = buf_byte(req, 8) in
-      let burst_cap = (bcap_raw >= 1 && bcap_raw <= 64) ? bcap_raw : 8 in
+      let burst_cap = (bcap_raw >= 1 && bcap_raw <= 128) ? bcap_raw : 32 in
       let umode = buf_byte(req, 9) == 1 ? 384 : 432 in
       let ufd = ge_unix_open_listen(mem, mem + 121000, umode) in
       ufd < (0 - 1) ? (let _ce0 = sys_close(ep) in let _cl0 = sys_close(lfd) in sys_exit((0 - ufd) + ((_ce0 + _cl0) & 0))) :
@@ -2616,7 +2621,7 @@ fn ge_xnode_mesh_daemon(mem:int, req:int) -> int =
       let _tz = ge_put_u64_le(mem + 120980, 0, 0) in
       let _iz = ge_put_u64_le(mem + 120988, 0, 0) in
       let _pp = ge_mesh_peers_autopoll(mem, dctx + ((_bz + _tz + _iz) & 0)) in
-      let st = iterate(ge_mesh_d_step, 1024, 0, dctx + (_pp & 0)) in
+      let st = iterate(ge_mesh_d_epoch_step, 1000000000, 0, dctx + (_pp & 0)) in
       let _cu = ufd >= 0 ? (sys_close(ufd) + (sys_unlinkat(0 - 100, mem + 121000, 0) & 0)) : 0 in
       let _ce = sys_close(ep) in
       let _cl = sys_close(lfd) in
