@@ -55,8 +55,8 @@ effect(mmap, clock_gettime) fn now_sec(b:int) -> int =
 
 fn mix64(x:int) -> int =
   let h1 = (x ^ (x >> 30)) * 4658895280553007687 in
-  let h2 = h1 ^ (h1 >> 27) in
-  h2 & 9223372036854775807;
+  let h2 = (h1 ^ (h1 >> 27)) * 1072578283113577629 in
+  (h2 ^ (h2 >> 31)) & 9223372036854775807;
 
 effect(mmap) fn tx_get(b:int, i:int, f:int) -> int =
   rd_u64(b, 32768 + i * 64 + f);

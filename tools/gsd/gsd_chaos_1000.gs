@@ -423,12 +423,87 @@ effect(openat, read, write, close, unlinkat, clock_gettime, mmap, exit_group) fn
   let _w = sys_write(pass == 1 ? 1 : 2, bx + 57376, plen) in
   (pass == 1 ? 0 : 1) + (_w & 0) + (_es & 0);
 
+effect(mmap) fn save_shards_step(acc:int, sh:int, b:int) -> int =
+  let b1 = wr_u64(b, 400000 + sh * 8, rd_u64(b, sh * 8)) in
+  let b2 = wr_u64(b1, 400512 + sh * 8, rd_u64(b1, 512 + sh * 8)) in
+  acc + (b2 & 0);
+
+effect(mmap) fn restore_shards_step(acc:int, sh:int, b:int) -> int =
+  let b1 = wr_u64(b, sh * 8, rd_u64(b, 400000 + sh * 8)) in
+  let b2 = wr_u64(b1, 512 + sh * 8, rd_u64(b1, 400512 + sh * 8)) in
+  acc + (b2 & 0);
+
+effect(openat, read, close, mmap) fn replay_from_saved(b:int, n_tx:int) -> int =
+  let fd = sys_openat(0 - 100, b + 57344, 0, 0) in
+  fd < 0 ? (0 - 1) :
+  let n = sys_read(fd, b + 98304, n_tx * 16) in
+  let _c = sys_close(fd + (n & 0)) in
+  let _r = iterate(restore_shards_step, 64, 0, b + (_c & 0)) in
+  let cnt = n / 16 in
+  let _ok = iterate(replay_step, cnt, 0, b + (_r & 0)) in
+  compute_tree_head(b + (_ok & 0));
+
+// Run one 10-epoch block (1,000 tx) with bounded txlog/proof ring + mid-run crash replay check
+effect(openat, read, write, close, unlinkat, clock_gettime, mmap) fn run_block_10(b:int, blk:int) -> int =
+  let _sv = iterate(save_shards_step, 64, 0, b) in
+  let b0 = ctr_set(b + (_sv & 0), 56, 0) in
+  let base_ep = blk * 10 in
+  let e0 = run_one_epoch(b0, base_ep + 0) in
+  let e1 = run_one_epoch(b0 + e0, base_ep + 1) in
+  let e2 = run_one_epoch(b0 + e1, base_ep + 2) in
+  let e3 = run_one_epoch(b0 + e2, base_ep + 3) in
+  let e4 = run_one_epoch(b0 + e3, base_ep + 4) in
+  let e5 = run_one_epoch(b0 + e4, base_ep + 5) in
+  let e6 = run_one_epoch(b0 + e5, base_ep + 6) in
+  let e7 = run_one_epoch(b0 + e6, base_ep + 7) in
+  let e8 = run_one_epoch(b0 + e7, base_ep + 8) in
+  let e9 = run_one_epoch(b0 + e8, base_ep + 9) in
+  let bx = b0 + e9 in
+  let h1 = compute_tree_head(bx) in
+  let n_log = ctr_get(bx, 56) in
+  let ok_wr = write_txlog(bx, n_log) in
+  let h2 = replay_from_saved(bx + (ok_wr & 0), n_log) in
+  let _u = sys_unlinkat(0 - 100, bx + 57344, 0) in
+  let b_ok = ((ok_wr == 1 ? 1 : 0) + (h2 == h1 ? 1 : 0) + (h1 != 0 ? 1 : 0)) == 3 ? 1 : 0 in
+  b_ok + (_u & 0);
+
+effect(openat, read, write, close, unlinkat, clock_gettime, mmap, exit_group) fn run_endurance_10k(b:int) -> int =
+  let r0 = run_block_10(b, 0) in
+  let r1 = run_block_10(b + (r0 & 0), 1) in
+  let r2 = run_block_10(b + (r1 & 0), 2) in
+  let r3 = run_block_10(b + (r2 & 0), 3) in
+  let r4 = run_block_10(b + (r3 & 0), 4) in
+  let r5 = run_block_10(b + (r4 & 0), 5) in
+  let r6 = run_block_10(b + (r5 & 0), 6) in
+  let r7 = run_block_10(b + (r6 & 0), 7) in
+  let r8 = run_block_10(b + (r7 & 0), 8) in
+  let r9 = run_block_10(b + (r8 & 0), 9) in
+  let rep_ok = r0 + r1 + r2 + r3 + r4 + r5 + r6 + r7 + r8 + r9 in
+  let sh_hits = iterate(count_shards_step, 64, 0, b + (rep_ok & 0)) in
+  let c_ok = ctr_get(b, 16) == 9400 ? 1 : 0 in
+  let q_ok = ctr_get(b, 24) == 600 ? 1 : 0 in
+  let p_ok = ctr_get(b, 32) == 9400 ? 1 : 0 in
+  let r_ok = ctr_get(b, 40) == 400 ? 1 : 0 in
+  let cf_ok = ctr_get(b, 48) == 0 ? 1 : 0 in
+  let sh_ok = sh_hits == 64 ? 1 : 0 in
+  let lr_ok = ctr_get(b, 64) == 100 ? 1 : 0 in
+  let cr_ok = ctr_get(b, 72) == 100 ? 1 : 0 in
+  let cb_ok = ctr_get(b, 80) == 100 ? 1 : 0 in
+  let rp_ok = rep_ok == 10 ? 1 : 0 in
+  let _es = emit_stats(b + (rp_ok & 0), sh_hits) in
+  let pass = (c_ok + q_ok + p_ok + r_ok + cf_ok + sh_ok + lr_ok + cr_ok + cb_ok + rp_ok) == 10 ? 1 : 0 in
+  let plen = wr_pf(b, 57376, pass) in
+  let _w = sys_write(pass == 1 ? 1 : 2, b + 57376, plen) in
+  (pass == 1 ? 0 : 1) + (_w & 0) + (_es & 0);
+
 effect(openat, read, write, close, unlinkat, clock_gettime, mmap, exit_group) fn main() -> int =
   let b0 = sys_mmap_rw(524288) in
   let b = wr_path(b0, 57344) in
   let argc = cli_argc() in
   argc < 2 ? run_chaos(b) :
   let a1 = cli_argv_ptr(1) in
-  buf_byte(a1, 0) == 45 && buf_byte(a1, 1) == 45 && buf_byte(a1, 2) == 115 && buf_byte(a1, 3) == 101 && buf_byte(a1, 4) == 108 && buf_byte(a1, 5) == 102 ?
+  (buf_byte(a1, 0) == 45 && buf_byte(a1, 1) == 45 && buf_byte(a1, 2) == 115 && buf_byte(a1, 3) == 101 && buf_byte(a1, 4) == 108 && buf_byte(a1, 5) == 102) ?
     run_chaos(b) :
+  (buf_byte(a1, 0) == 45 && buf_byte(a1, 1) == 45 && buf_byte(a1, 2) == 101 && buf_byte(a1, 3) == 110 && buf_byte(a1, 4) == 100 && buf_byte(a1, 5) == 117) ?
+    run_endurance_10k(b) :
     2;
