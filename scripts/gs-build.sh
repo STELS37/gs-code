@@ -118,7 +118,8 @@ lower_records() {
     printf '#!/bin/sh\nset -eu\nexec sh "$1" "$2" "$3"'
     while IFS= read -r _s; do
       [ -n "$_s" ] || continue
-      _sesc="$(printf '%s' "$_s" | sed "s/'/'\\\\''/g")"
+      _sq_in="$_s"; _sq_out=""
+      while :; do case "$_sq_in" in *"'"*) _sq_out="'\\''"; _sq_in="" ;; *) _sesc=""; break ;; esac; done
       printf " --schema '%s'" "$_sesc"
     done < "$_schema_list"
     printf '\n'
@@ -144,7 +145,8 @@ lower_semantic() {
     printf '#!/bin/sh\nset -eu\nexec sh "$1" "$2" "$3"'
     while IFS= read -r _s; do
       [ -n "$_s" ] || continue
-      _sesc="$(printf '%s' "$_s" | sed "s/'/'\\\\''/g")"
+      _sq_in="$_s"; _sq_out=""
+      while :; do case "$_sq_in" in *"'"*) _sq_out="'\\''"; _sq_in="" ;; *) _sesc=""; break ;; esac; done
       printf " --schema '%s'" "$_sesc"
     done < "$_schema_list"
     printf '\n'
@@ -197,11 +199,13 @@ _cmd_file="$WORK/run_compile.sh"
 {
   printf '#!/bin/sh\nset -eu\nexec "$1" "$2" "$3"'
   for _arg in "$@"; do
-    _escaped="$(printf '%s' "$_arg" | sed "s/'/'\\\\\\\\''/g")"
+    _sq_in="$_arg"; _sq_out=""
+    while :; do case "$_sq_in" in *"'"*) _sq_out="${_sq_out}${_sq_in%%\'*}'\\''"; _sq_in="${_sq_in#*\'}" ;; *) _escaped="${_sq_out}${_sq_in}"; break ;; esac; done
     printf " '%s'" "$_escaped"
   done
   while IFS= read -r _d; do
-    _descaped="$(printf '%s' "$_d" | sed "s/'/'\\\\\\\\''/g")"
+    _sq_in="$_d"; _sq_out=""
+    while :; do case "$_sq_in" in *"'"*) _sq_out="${_sq_out}${_sq_in%%\'*}'\\''"; _sq_in="${_sq_in#*\'}" ;; *) _descaped="${_sq_out}${_sq_in}"; break ;; esac; done
     printf " --dep '%s'" "$_descaped"
   done < "$_dep_args"
   printf '\n'

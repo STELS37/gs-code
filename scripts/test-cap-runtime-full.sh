@@ -44,7 +44,7 @@ h2="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure
 ELF_BYTES="$(wc -c < "$KERNEL_ELF" | tr -d ' ')"
 
 # 3. SHA256SUMS verification (zero-libc ABI v2 verifier)
-"$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sums "$TOOL_DIR" >/dev/null
+"$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT/scripts/pure-gs/gs_release_seal.elf" --sums "$TOOL_DIR" >/dev/null
 
 # 4. Zero-node check on CLI
 if grep -v '^[[:space:]]*#' "$CLI" | grep -Eq '(^|[^A-Za-z0-9_])(node|python|python3|perl|ruby)([[:space:]]|$)'; then
@@ -116,7 +116,7 @@ if sh "$GS" cap mint-token "$MANIFEST" --caps 2 --ttl 0 --out "$TMPD/exp.tsv" >/
 fi
 # DENY: tampered token SHA-256
 cp "$TOK" "$TMPD/tampered.tsv"
-sed -i 's/^cap_mask	2$/cap_mask	8/' "$TMPD/tampered.tsv"
+{ while IFS= read -r _l || [ -n "$_l" ]; do if [ "$_l" = "$(printf 'cap_mask\t2')" ]; then printf 'cap_mask\t8\n'; else printf '%s\n' "$_l"; fi; done; } < "$TMPD/tampered.tsv" > "$TMPD/tampered.tsv.tmp" && mv "$TMPD/tampered.tsv.tmp" "$TMPD/tampered.tsv"
 if sh "$GS" cap verify-token "$TMPD/tampered.tsv" 257 0 >/dev/null 2>&1; then
   echo "GS_CAP_RUNTIME_FULL=FAIL reason=token_allowed_tampered" >&2; exit 1
 fi

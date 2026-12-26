@@ -203,7 +203,8 @@ run_build() {
     printf 'exec sh "$1" "$2" "$3"'
     if [ "$FWD_COUNT" -gt 0 ]; then
       while IFS= read -r _a; do
-        _esc="$(printf '%s' "$_a" | sed "s/'/'\\\\\\\\''/g")"
+        _sq_in="$_a"; _sq_out=""
+        while :; do case "$_sq_in" in *"'"*) _sq_out="${_sq_out}${_sq_in%%\'*}'\\''"; _sq_in="${_sq_in#*\'}" ;; *) _esc="${_sq_out}${_sq_in}"; break ;; esac; done
         printf " '%s'" "$_esc"
       done < "$FWD_FILE"
     fi
@@ -254,7 +255,8 @@ if [ -n "$EXPECT_RC" ]; then
   {
     printf '#!/bin/sh\nset +e\nenv -i PATH="" "$1"'
     while IFS= read -r _sa; do
-      _sesc="$(printf '%s' "$_sa" | sed "s/'/'\\\\\\\\''/g")"
+      _sq_in="$_sa"; _sq_out=""
+      while :; do case "$_sq_in" in *"'"*) _sq_out="${_sq_out}${_sq_in%%\'*}'\\''"; _sq_in="${_sq_in#*\'}" ;; *) _sesc="${_sq_out}${_sq_in}"; break ;; esac; done
       printf " '%s'" "$_sesc"
     done < "$SMOKE_ARGS_FILE"
     printf ' < /dev/null >/dev/null 2>&1\nprintf "%%s\\n" "$?"\n'

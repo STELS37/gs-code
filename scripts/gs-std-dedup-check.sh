@@ -67,8 +67,9 @@ if [ "$AUTOFIX" -eq 1 ]; then
 '
   for _line in $_HINTS; do
     IFS="$_OLD_IFS"
-    _fn="$(printf '%s\n' "$_line" | sed -n 's/.* fn=\([^ ]*\).*/\1/p')"
-    _reuse="$(printf '%s\n' "$_line" | sed -n 's/.* reuse=\([^ ]*\).*/\1/p')"
+    _fn=""; _reuse=""
+    case "$_line" in *" fn="*) _fn="${_line#* fn=}"; _fn="${_fn%% *}" ;; esac
+    case "$_line" in *" reuse="*) _reuse="${_line#* reuse=}"; _reuse="${_reuse%% *}" ;; esac
     _mod="${_reuse%%:*}"
     _std_fn="${_reuse#*:}"
     [ -n "$_fn" ] && [ -n "$_mod" ] && [ -n "$_std_fn" ] || continue
@@ -90,13 +91,38 @@ if [ "$AUTOFIX" -eq 1 ]; then
     fi
     # Remove single-line duplicate fn definition and rewrite call sites if renamed
     _ed_tmp="$_AF_DIR/ed.gs"
-    sed "/^[[:space:]]*fn[[:space:]]\+${_fn}[[:space:]]*(.*;[[:space:]]*$/d" "$_TMP_WORK" > "$_ed_tmp"
-    if [ "$_fn" != "$_std_fn" ]; then
-      sed "s/\b${_fn}(/${_std_fn}(/g" "$_ed_tmp" > "$_TMP_WORK"
-      rm -f "$_ed_tmp"
-    else
-      mv -f "$_ed_tmp" "$_TMP_WORK"
-    fi
+    {
+      while IFS= read -r _el || [ -n "$_el" ]; do
+        _et="${_el#"${_el%%[! 	]*}"}"
+        case "$_et" in
+          "fn ${_fn}("*";"| "fn ${_fn} ("*";"|"fn ${_fn}("*"; "*|"fn ${_fn} ("*"; "*)
+            _er="${_et#fn }"
+            _er="${_er%"${_er##*[! 	]}"}"
+            case "$_er" in *";") continue ;; esac
+            ;;
+        esac
+        if [ "$_fn" != "$_std_fn" ]; then
+          _rw_out=""; _rw_in="$_el"
+          while :; do
+            case "$_rw_in" in
+              *"${_fn}("*)
+                _rw_pre="${_rw_in%%"${_fn}("*}"
+                _rw_post="${_rw_in#*"${_fn}("}"
+                _rw_prev="${_rw_pre#"${_rw_pre%?}"}"
+                case "$_rw_prev" in
+                  [a-zA-Z0-9_]) _rw_out="${_rw_out}${_rw_pre}${_fn}(" ;;
+                  *) _rw_out="${_rw_out}${_rw_pre}${_std_fn}(" ;;
+                esac
+                _rw_in="$_rw_post"
+                ;;
+              *) _el="${_rw_out}${_rw_in}"; break ;;
+            esac
+          done
+        fi
+        printf '%s\n' "$_el"
+      done
+    } < "$_TMP_WORK" > "$_ed_tmp"
+    mv -f "$_ed_tmp" "$_TMP_WORK"
     _FIXED=$((_FIXED + 1))
   done
   IFS="$_OLD_IFS"
@@ -185,15 +211,26 @@ mkdir -p "$WORK"
 trap 'rm -rf "$WORK"' EXIT HUP INT TERM
 
 # Strip // line comments, flatten to space-separated stream, and split on ';'
-sed 's|//.*$||' "$TARGET" | tr '\r\n\t' '   ' | sed 's/  */ /g' | tr ';' '\n' > "$WORK/stmts.txt"
+{
+  while IFS= read -r _sl || [ -n "$_sl" ]; do
+    _sl="${_sl%%//*}"
+    _sl="${_sl%"$(printf '\r')"}"
+    printf '%s ' "$_sl"
+  done < "$TARGET"
+} | tr '\t' ' ' | tr ';' '\n' > "$WORK/stmts.txt"
 
-INDEX_COUNT="$(grep -cvE '^(#|$)' "$INDEX" || true)"
+INDEX_COUNT=0
+while IFS= read -r _il || [ -n "$_il" ]; do
+  case "$_il" in ""|\#*) ;; *) INDEX_COUNT=$((INDEX_COUNT + 1)) ;; esac
+done < "$INDEX"
 CHECKED=0
 HINTS=0
 
 while IFS= read -r stmt || [ -n "$stmt" ]; do
-  # Trim leading/trailing spaces
-  s="$(printf '%s' "$stmt" | sed 's/^ *//; s/ *$//')"
+  # Trim leading/trailing spaces and collapse runs of spaces (pure POSIX)
+  s="$stmt"
+  s="${s#"${s%%[! ]*}"}"
+  s="${s%"${s##*[! ]}"}"
   # Skip non-fn statements or anything before `fn `
   case "$s" in
     *"fn "*) ;;
@@ -224,7 +261,14 @@ while IFS= read -r stmt || [ -n "$stmt" ]; do
   body="${after_arrow#*=}"
 
   norm_params="$(printf '%s' "$params" | tr -d ' ')"
-  norm_body="$(printf '%s' "$body" | sed 's/  */ /g; s/^ //; s/ $//')"
+  set -f
+  _old_ifs="$IFS"
+  IFS=' '
+  # shellcheck disable=SC2086
+  set -- $body
+  IFS="$_old_ifs"
+  norm_body="$*"
+  set +f
 
   [ -n "$fn_name" ] && [ -n "$ret" ] && [ -n "$norm_body" ] || continue
 

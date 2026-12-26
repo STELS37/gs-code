@@ -21,7 +21,7 @@ printf 'fn s1(x:int) -> int = x + 1;\n' | env -i PATH="" "$CAS_ELF" put "$SA" s1
 printf 'fn s2(x:int) -> int = x + 2;\n' | env -i PATH="" "$CAS_ELF" put "$SA" s2 - --expect-sha256 NONE --json >/dev/null
 printf 'fn s3(x:int) -> int = x + 3;\n' | env -i PATH="" "$CAS_ELF" put "$SA" s3 - --expect-sha256 NONE --json >/dev/null
 S1_OUT="$(env -i PATH="" "$CAS_ELF" snapshot create "$SA" --json)"
-S1_SHA="$(printf '%s\n' "$S1_OUT" | sed -n 's/.*"snapshot":"\([0-9a-f]\{64\}\)".*/\1/p')"
+_t="$S1_OUT"; _t="${_t#*\"snapshot\":\"}"; S1_SHA="${_t%%\"*}"
 [ -n "$S1_SHA" ]
 
 # 2. Full sync A -> empty B
@@ -36,7 +36,7 @@ S2_PREV="$(env -i PATH="" "$CAS_ELF" get "$SA" s2 --sha-only)"
 printf 'fn s2(x:int) -> int = x + 200;\n' | env -i PATH="" "$CAS_ELF" put "$SA" s2 - --expect-sha256 "$S2_PREV" --json >/dev/null
 printf 'fn s4(x:int) -> int = x + 4;\n' | env -i PATH="" "$CAS_ELF" put "$SA" s4 - --expect-sha256 NONE --json >/dev/null
 S2_OUT="$(env -i PATH="" "$CAS_ELF" snapshot create "$SA" --json)"
-S2_SHA="$(printf '%s\n' "$S2_OUT" | sed -n 's/.*"snapshot":"\([0-9a-f]\{64\}\)".*/\1/p')"
+_t="$S2_OUT"; _t="${_t#*\"snapshot\":\"}"; S2_SHA="${_t%%\"*}"
 [ -n "$S2_SHA" ] && [ "$S2_SHA" != "$S1_SHA" ]
 
 # 4. Delta sync A -> B: MUST skip 3 existing objects and send ONLY 2 new ones!
@@ -49,7 +49,7 @@ env -i PATH="" "$CAS_ELF" get "$SB" s4 | grep -q 'x + 4'
 
 # 5. Deterministic parity: B snapshot matches A snapshot
 SB_S2_OUT="$(env -i PATH="" "$CAS_ELF" snapshot create "$SB" --json)"
-SB_S2_SHA="$(printf '%s\n' "$SB_S2_OUT" | sed -n 's/.*"snapshot":"\([0-9a-f]\{64\}\)".*/\1/p')"
+_t="$SB_S2_OUT"; _t="${_t#*\"snapshot\":\"}"; SB_S2_SHA="${_t%%\"*}"
 [ "$SB_S2_SHA" = "$S2_SHA" ]
 
 # 6. Export full bundle + dry-run import on fresh C (must leave C empty)

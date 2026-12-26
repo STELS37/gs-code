@@ -46,9 +46,9 @@ env -i PATH="" "$CAS_ELF" init "$STORE" | grep -q 'GS_SYMSTORE_CAS_INIT=OK'
 BASE_V1="$(env -i PATH="" "$CAS_ELF" put "$STORE" base_leaf "$PDIR/base.gs" --expect-sha256 NONE --json)"
 MID_V1="$(env -i PATH="" "$CAS_ELF" put "$STORE" mid_wrap "$PDIR/mid.gs" --expect-sha256 NONE --json)"
 TOP_V1="$(env -i PATH="" "$CAS_ELF" put "$STORE" top_entry "$PDIR/top.gs" --expect-sha256 NONE --json)"
-BASE_SHA1="$(printf '%s\n' "$BASE_V1" | sed -n 's/.*"sha256":"\([0-9a-f]\{64\}\)".*/\1/p')"
-MID_SHA1="$(printf '%s\n' "$MID_V1" | sed -n 's/.*"sha256":"\([0-9a-f]\{64\}\)".*/\1/p')"
-TOP_SHA1="$(printf '%s\n' "$TOP_V1" | sed -n 's/.*"sha256":"\([0-9a-f]\{64\}\)".*/\1/p')"
+_t="$BASE_V1"; _t="${_t#*\"sha256\":\"}"; BASE_SHA1="${_t%%\"*}"
+_t="$MID_V1"; _t="${_t#*\"sha256\":\"}"; MID_SHA1="${_t%%\"*}"
+_t="$TOP_V1"; _t="${_t#*\"sha256\":\"}"; TOP_SHA1="${_t%%\"*}"
 [ -n "$BASE_SHA1" ] && [ -n "$MID_SHA1" ] && [ -n "$TOP_SHA1" ]
 
 # 3. Core graph + invalidate on initial project
@@ -68,7 +68,7 @@ case "$BASE_V2" in
   *'"changed":1'*'"abi_changed":0'*) ;;
   *) echo "FAIL: body-only mutation unexpected: $BASE_V2" >&2; exit 1 ;;
 esac
-BASE_SHA2="$(printf '%s\n' "$BASE_V2" | sed -n 's/.*"sha256":"\([0-9a-f]\{64\}\)".*/\1/p')"
+_t="$BASE_V2"; _t="${_t#*\"sha256\":\"}"; BASE_SHA2="${_t%%\"*}"
 [ "$BASE_SHA2" != "$BASE_SHA1" ]
 
 # 5. Stale CAS must fail with rc=3 and GS_ERR|E_CAS_CONFLICT
@@ -85,8 +85,8 @@ esac
 # 6. Deterministic snapshot (repeat must yield exact same SHA-256)
 SNAP_A="$(env -i PATH="" "$CAS_ELF" snapshot create "$STORE" --json)"
 SNAP_B="$(env -i PATH="" "$CAS_ELF" snapshot create "$STORE" --json)"
-SNAP_SHA_A="$(printf '%s\n' "$SNAP_A" | sed -n 's/.*"snapshot":"\([0-9a-f]\{64\}\)".*/\1/p')"
-SNAP_SHA_B="$(printf '%s\n' "$SNAP_B" | sed -n 's/.*"snapshot":"\([0-9a-f]\{64\}\)".*/\1/p')"
+_t="$SNAP_A"; _t="${_t#*\"snapshot\":\"}"; SNAP_SHA_A="${_t%%\"*}"
+_t="$SNAP_B"; _t="${_t#*\"snapshot\":\"}"; SNAP_SHA_B="${_t%%\"*}"
 [ -n "$SNAP_SHA_A" ] && [ "$SNAP_SHA_A" = "$SNAP_SHA_B" ]
 
 # Snapshot list & verify

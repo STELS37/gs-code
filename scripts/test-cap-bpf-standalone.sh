@@ -39,7 +39,17 @@ sha256_file() {
 }
 
 hdr_u32() {
-  sed -n "s/^#define $2[[:space:]]*\([0-9][0-9]*\)U*.*/\1/p" "$1" | head -n 1
+  while IFS= read -r _l || [ -n "$_l" ]; do
+    case "$_l" in
+      "#define $2 "[0-9]*|"#define $2	"[0-9]*)
+        _r="${_l#\#define $2}"
+        _r="${_r#"${_r%%[! 	]*}"}"
+        _r="${_r%%[!0-9]*}"
+        printf '%s\n' "$_r"
+        break
+        ;;
+    esac
+  done < "$1"
 }
 
 # 1. Fail-closed negative manifest test

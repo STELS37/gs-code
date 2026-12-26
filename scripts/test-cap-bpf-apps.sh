@@ -38,7 +38,17 @@ mkdir -p "$WORK"
 trap 'rm -rf "$WORK"' EXIT
 
 hdr_u32() {
-  sed -n "s/^#define $2[[:space:]]*\([0-9][0-9]*\)U*.*/\1/p" "$1" | head -n 1
+  while IFS= read -r _l || [ -n "$_l" ]; do
+    case "$_l" in
+      "#define $2 "[0-9]*|"#define $2	"[0-9]*)
+        _r="${_l#\#define $2}"
+        _r="${_r#"${_r%%[! 	]*}"}"
+        _r="${_r%%[!0-9]*}"
+        printf '%s\n' "$_r"
+        break
+        ;;
+    esac
+  done < "$1"
 }
 
 first_i64() {
@@ -88,7 +98,7 @@ for spec in $APPS; do
     : > "$snap"
     while IFS= read -r df || [ -n "$df" ]; do
       [ -n "$df" ] || continue
-      sed '/^[[:space:]]*import /d' "$df" >> "$snap"
+      { while IFS= read -r _l || [ -n "$_l" ]; do _t="${_l#"${_l%%[! 	]*}"}"; case "$_t" in "import "*) ;; *) printf '%s\n' "$_l" ;; esac; done; } < "$df" >> "$snap"
     done < "$deps"
   else
     cp -f "$src" "$snap"

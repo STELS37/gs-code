@@ -119,7 +119,7 @@ if command -v strace >/dev/null 2>&1; then
   { "$PACK" u64 100; "$PACK" u64 2024; } | strace -f -o "$WORK/pilot.strace" "$ENV_EXEC" "$WORK/pilot.warm.elf" > "$WORK/pilot.strace.out" 2>/dev/null || true
   if grep -q "PR_SET_NO_NEW_PRIVS" "$WORK/pilot.strace" && grep -q "seccomp(" "$WORK/pilot.strace"; then
     # After seccomp() is installed, zero open/openat/socket/ptrace/bpf/mount/io_uring_setup/PROT_EXEC
-    if sed -n '/^seccomp(/,$ { /^seccomp(/d; p; }' "$WORK/pilot.strace" | grep -qE '^(open|openat|socket|execve|execveat|ptrace|bpf|mount|kexec_load|io_uring_setup)\(|PROT_EXEC'; then
+    if { _seen=0; while IFS= read -r _l || [ -n "$_l" ]; do case "$_l" in seccomp\(*) _seen=1; continue ;; esac; [ "$_seen" -eq 1 ] && printf '%s\n' "$_l"; done < "$WORK/pilot.strace"; } | grep -qE '^(open|openat|socket|execve|execveat|ptrace|bpf|mount|kexec_load|io_uring_setup)\(|PROT_EXEC'; then
       echo "GS_CAPABILITY_IO_SPEC_SMOKE=FAIL reason=forbidden_syscall_after_seccomp" >&2
       exit 1
     fi

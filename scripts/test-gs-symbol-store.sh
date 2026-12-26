@@ -72,7 +72,7 @@ SHA_RT="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/
 echo "$RT_OUT"
 
 # 4c. Real mutation + --backup + stdin '-' patch
-sed 's/200/250/' "$REPL" > "$TMPDIR_T/repl_mod.gs"
+{ while IFS= read -r _l || [ -n "$_l" ]; do case "$_l" in *200*) printf '%s\n' "250" ;; *) printf '%s\n' "$_l" ;; esac; done; } < "$REPL" > "$TMPDIR_T/repl_mod.gs"
 "$GS_CLI" patch "$WORK" mvpn_v326_transport - --backup < "$TMPDIR_T/repl_mod.gs" >/dev/null
 [ -f "${WORK}.bak" ] || { echo "FAIL: --backup did not create ${WORK}.bak" >&2; exit 1; }
 SHA_MOD="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$WORK")"

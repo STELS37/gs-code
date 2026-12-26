@@ -49,11 +49,32 @@ done
 [ -f "$SRC" ] || { echo "GS_EFFECT_ERROR: missing source file: $SRC" >&2; exit 1; }
 
 if [ "$MODE" = "--strip" ]; then
-  if ! grep -qE '^[[:space:]]*effect[[:space:]]*\(' "$SRC"; then
-    cp "$SRC" "$OUT"
-    exit 0
-  fi
-  sed -E '/^[[:space:]]*effect[[:space:]]*\([^)]*\)[[:space:]]*$/d; s/^[[:space:]]*effect[[:space:]]*\([^)]*\)[[:space:]]+fn[[:space:]]+/fn /' "$SRC" > "$OUT"
+  {
+    while IFS= read -r _line || [ -n "$_line" ]; do
+      _trim="$_line"
+      while :; do case "$_trim" in " "*|"	"*) _trim="${_trim#?}" ;; *) break ;; esac; done
+      case "$_trim" in
+        effect\(*|effect\ *\(*)
+          _after_p="${_trim#*)}"
+          _after_t="$_after_p"
+          while :; do case "$_after_t" in " "*|"	"*) _after_t="${_after_t#?}" ;; *) break ;; esac; done
+          case "$_trim" in
+            effect\(*\)*|effect\ *\(*\)*)
+              if [ -z "$_after_t" ]; then
+                continue
+              fi
+              case "$_after_t" in
+                fn\ *) printf '%s\n' "$_after_t" ;;
+                *) printf '%s\n' "$_line" ;;
+              esac
+              ;;
+            *) printf '%s\n' "$_line" ;;
+          esac
+          ;;
+        *) printf '%s\n' "$_line" ;;
+      esac
+    done
+  } < "$SRC" > "$OUT"
   exit 0
 fi
 

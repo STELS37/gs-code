@@ -135,7 +135,8 @@ _LAW_CMD="$WORK/run_law_extract.sh"
   printf '#!/bin/sh\nset -eu\nexec "$1" "$2" "$3" "$4"'
   while IFS= read -r _lf; do
     [ -n "$_lf" ] || continue
-    _lesc="$(printf '%s' "$_lf" | sed "s/'/'\\\\''/g")"
+    _sq_in="$_lf"; _sq_out=""
+    while :; do case "$_sq_in" in *"'"*) _sq_out="${_sq_out}${_sq_in%%\'*}'\\''"; _sq_in="${_sq_in#*\'}" ;; *) _lesc="${_sq_out}${_sq_in}"; break ;; esac; done
     printf " '%s'" "$_lesc"
   done < "$_LAW_ARGS"
   printf '\n'
