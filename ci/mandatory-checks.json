@@ -200,7 +200,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_check_phase0_moratorium.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ scripts/pure-gs/gs_check_phase0_moratorium.gs -nt \"$CAS\" ] || [ std/slice.gs -nt \"$CAS\" ] || [ std/slice.gs -nt \"$CAS\" ] || [ std/slice.gs -nt \"$CAS\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_check_phase0_moratorium.gs \"$CAS\" --dep std/slice.gs --dep std/slice.gs --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; exec env -i PATH=\"\" \"$CAS\" --self-test"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_check_phase0_moratorium.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ scripts/pure-gs/gs_check_phase0_moratorium.gs -nt \"$CAS\" ] || [ std/slice.gs -nt \"$CAS\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_check_phase0_moratorium.gs \"$CAS\" --dep std/slice.gs --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; exec env -i PATH=\"\" \"$CAS\" --self-test"
       ],
       "status": "active"
     },
