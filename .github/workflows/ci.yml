@@ -694,6 +694,36 @@ jobs:
           (cd selfhost-pure-gs/integrations/vcard4-pure-gs && sha256sum -c SHA256SUMS)
           V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/vcard4-pure-gs/vcard4_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
           [ "$V" = "1 40 40 0 1 1 1 1447244848" ] && echo "VCARD4_PURE_GS_GATE=PASS" || { echo "VCARD4_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Run DNS EDNS0 pure-GS gate
+        run: |
+          set -eu
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/dns-edns0-pure-gs/dns_edns0_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 40 40 0 1 1 1 1145983792" ] && echo "DNS_EDNS0_PURE_GS_GATE=PASS" || { echo "DNS_EDNS0_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Run HTTP CSP cache pure-GS gate
+        run: |
+          set -eu
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/http-csp-cache-pure-gs/http_csp_cache_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 40 40 0 1 1 1 1129533507" ] && echo "HTTP_CSP_CACHE_PURE_GS_GATE=PASS" || { echo "HTTP_CSP_CACHE_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Run L2 ARP/VLAN pure-GS gate
+        run: |
+          set -eu
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/l2-arp-vlan-pure-gs/l2_arp_vlan_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 40 40 0 1 1 1 1278365264" ] && echo "L2_ARP_VLAN_PURE_GS_GATE=PASS" || { echo "L2_ARP_VLAN_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Run RADIUS/Diameter pure-GS gate
+        run: |
+          set -eu
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/radius-diameter-pure-gs/radius_diameter_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 40 40 0 1 1 1 1380009028" ] && echo "RADIUS_DIAMETER_PURE_GS_GATE=PASS" || { echo "RADIUS_DIAMETER_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Run SCTP/DTLS pure-GS gate
+        run: |
+          set -eu
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/sctp-dtls-pure-gs/sctp_dtls_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 46 46 0 1 1 1 1396921412" ] && echo "SCTP_DTLS_PURE_GS_GATE=PASS" || { echo "SCTP_DTLS_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Run TCP options guard pure-GS gate
+        run: |
+          set -eu
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/tcp-opts-guard-pure-gs/tcp_opts_guard_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "0 42 42 0 28 1 1413697615 1" ] && echo "TCP_OPTS_GUARD_PURE_GS_GATE=PASS" || { echo "TCP_OPTS_GUARD_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
       - name: Run zero-Node pure-GS all-trees CI gate
         run: env -i PATH="" ./integration/all-trees-master-gate/gs_all_trees_ci_gate.elf .
   docs:
