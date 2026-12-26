@@ -768,6 +768,7 @@ static int          g_saw_std_kit = 0;
 
 static i64 read_file_raw(const char *path, u8 *buf, u64 cap, u64 *out_len);
 static int gs_src_has_pure_main(const u8 *buf, u64 len);
+static int gs_src_has_zero_arg_main(const u8 *buf, u64 len);
 static int gs_src_has_cli_trigger(const u8 *buf, u64 len);
 
 static const char *ef_apply_to_det_bundle(const char *src, const char *compile_src,
@@ -818,9 +819,23 @@ static void cmd_det_compile(int argc, char **argv, char **envp) {
                                                   gen_dir, envp, bundle_path,
                                                   sizeof(bundle_path), &has_temp, -1);
     int det_cli_entry = 0;
+    int det_pre_exp_cli = 0, det_pre_exp_regions = 0, det_pre_exp_geo = 0, det_pre_exp_res = 0;
     for (int i = 4; i < argc; i++) {
-        if (str_eq(argv[i], "--cli")) det_cli_entry = 1;
-        else if (str_eq(argv[i], "--no-cli")) det_cli_entry = 0;
+        if (str_eq(argv[i], "--cli")) { det_cli_entry = 1; det_pre_exp_cli = 1; }
+        else if (str_eq(argv[i], "--no-cli")) { det_cli_entry = 0; det_pre_exp_cli = 1; }
+        else if (str_eq(argv[i], "--regions")) det_pre_exp_regions = 1;
+        else if (str_eq(argv[i], "--geo")) det_pre_exp_geo = 1;
+        else if (str_eq(argv[i], "--scalar-result") || str_eq(argv[i], "--region-result")) det_pre_exp_res = 1;
+    }
+    int det_auto_cli = 0;
+    if (!g_saw_std_kit && !det_pre_exp_cli && !det_pre_exp_regions && !det_pre_exp_geo && !det_pre_exp_res) {
+        u64 _pre_slen = 0;
+        if (read_file_raw(compile_src, g_file_buf, sizeof(g_file_buf), &_pre_slen) == 0 &&
+            (gs_src_has_zero_arg_main(g_file_buf, _pre_slen) ||
+             gs_src_has_cli_trigger(g_file_buf, _pre_slen))) {
+            det_auto_cli = 1;
+            det_cli_entry = 1;
+        }
     }
     i32 det_ef_mask = 0;
     int det_has_fs = 0;
@@ -870,19 +885,21 @@ static void cmd_det_compile(int argc, char **argv, char **envp) {
     av1[n] = (char *)LAUNCHER_PATH; av2[n] = (char *)LAUNCHER_PATH; n++;
     av1[n] = (char *)compile_src;   av2[n] = (char *)compile_src;   n++;
     av1[n] = r1;                    av2[n] = r2;                    n++;
-    int det_exp_cli = 0, det_exp_regions = 0, det_exp_iso = 0, det_exp_res = 0;
+    int det_exp_cli = 0, det_exp_regions = 0, det_exp_scalars = 0, det_exp_iso = 0, det_exp_res = 0;
     for (int i = 4; i < argc && n < 25; i++) {
         if (str_eq(argv[i], "--no-imports") || str_eq(argv[i], "--legacy-gen") || str_eq(argv[i], "--json") || str_eq(argv[i], "--diag-json")) continue;
         if ((str_eq(argv[i], "--gen-dir") || str_eq(argv[i], "--dep")) && i + 1 < argc) { i++; continue; }
-        if (str_eq(argv[i], "--cli") || str_eq(argv[i], "--no-cli")) det_exp_cli = 1;
+        if (str_eq(argv[i], "--cli")) det_exp_cli = 1;
+        else if (str_eq(argv[i], "--no-cli")) { det_exp_cli = 1; continue; }
         else if (str_eq(argv[i], "--regions")) det_exp_regions = 1;
+        else if (str_eq(argv[i], "--scalars")) det_exp_scalars = 1;
         else if (str_eq(argv[i], "--isolate")) { det_exp_iso = 1; continue; }
         else if (str_eq(argv[i], "--no-isolate")) det_exp_iso = 1;
         else if (str_eq(argv[i], "--scalar-result") || str_eq(argv[i], "--region-result")) det_exp_res = 1;
         av1[n] = argv[i]; av2[n] = argv[i]; n++;
     }
     u64 _det_slen = 0;
-    if (!g_saw_std_kit && !det_exp_cli && !det_exp_regions &&
+    if (!g_saw_std_kit && !det_auto_cli && !det_exp_cli && !det_exp_regions &&
         read_file_raw(compile_src, g_file_buf, sizeof(g_file_buf), &_det_slen) == 0 &&
         !gs_src_has_cli_trigger(g_file_buf, _det_slen) &&
         gs_src_has_pure_main(g_file_buf, _det_slen)) {
@@ -890,6 +907,11 @@ static void cmd_det_compile(int argc, char **argv, char **envp) {
             "note: pure fn main() compiled in frame-ABI mode (--no-cli); "
             "pass --cli --regions 0 --scalars 0 (or import \"std/kit\") for standalone execution\n";
         gs_sys_write_all(2, dnote, sizeof(dnote) - 1);
+    }
+    if (det_auto_cli) {
+        if (!det_exp_cli && n < 31) { av1[n] = (char *)"--cli"; av2[n] = (char *)"--cli"; n++; }
+        if (!det_exp_regions && n < 30) { av1[n] = (char *)"--regions"; av2[n] = (char *)"--regions"; n++; av1[n] = (char *)"0"; av2[n] = (char *)"0"; n++; }
+        if (!det_exp_scalars && n < 30) { av1[n] = (char *)"--scalars"; av2[n] = (char *)"--scalars"; n++; av1[n] = (char *)"0"; av2[n] = (char *)"0"; n++; }
     }
     if (g_saw_std_kit) {
         if (!det_exp_cli && n < 31) { av1[n] = (char *)"--cli"; av2[n] = (char *)"--cli"; n++; }
@@ -4506,6 +4528,44 @@ static int gs_src_has_pure_main(const u8 *buf, u64 len) {
     return 0;
 }
 
+static int gs_src_has_zero_arg_main(const u8 *buf, u64 len) {
+    if (!buf || len == 0) return 0;
+    u64 i = 0;
+    while (i < len) {
+        if (buf[i] == '/' && i + 1 < len && buf[i + 1] == '/') {
+            while (i < len && buf[i] != '\n') i++;
+            continue;
+        }
+        if (buf[i] == '/' && i + 1 < len && buf[i + 1] == '*') {
+            i += 2;
+            while (i + 1 < len && !(buf[i] == '*' && buf[i + 1] == '/')) i++;
+            i = (i + 1 < len) ? i + 2 : len;
+            continue;
+        }
+        if (ef_is_ident_ch(buf[i])) {
+            u64 ws = i;
+            while (i < len && ef_is_ident_ch(buf[i])) i++;
+            if (ef_span_eq(buf, ws, i - ws, "fn")) {
+                u64 j = i;
+                while (j < len && (buf[j] == ' ' || buf[j] == '\t' || buf[j] == '\r' || buf[j] == '\n')) j++;
+                u64 ns = j;
+                while (j < len && ef_is_ident_ch(buf[j])) j++;
+                if (j > ns && ef_span_eq(buf, ns, j - ns, "main")) {
+                    while (j < len && (buf[j] == ' ' || buf[j] == '\t' || buf[j] == '\r' || buf[j] == '\n')) j++;
+                    if (j < len && buf[j] == '(') {
+                        j++;
+                        while (j < len && (buf[j] == ' ' || buf[j] == '\t' || buf[j] == '\r' || buf[j] == '\n')) j++;
+                        if (j < len && buf[j] == ')') return 1;
+                    }
+                }
+            }
+            continue;
+        }
+        i++;
+    }
+    return 0;
+}
+
 static int gs_src_has_cli_trigger(const u8 *buf, u64 len) {
     if (!buf || len == 0) return 0;
     u64 i = 0;
@@ -4660,6 +4720,7 @@ static void cmd_compile(int argc, char **argv, char **envp) {
     int explicit_isolate = 0;
     int explicit_cli = 0;
     int explicit_regions = 0;
+    int explicit_geo = 0;
     int explicit_result_scalar = 0;
     int wide_rpc = 0;
     int sys_fs_dir = 0;
@@ -4678,7 +4739,7 @@ static void cmd_compile(int argc, char **argv, char **envp) {
         else if (str_eq(argv[i], "--regions") && i + 1 < argc) { regions = argv[++i]; explicit_regions = 1; }
         else if (str_eq(argv[i], "--scalars") && i + 1 < argc) { scalars = argv[++i]; }
         else if (str_eq(argv[i], "--bool-mask") && i + 1 < argc) { bool_mask = argv[++i]; }
-        else if (str_eq(argv[i], "--geo") && i + 1 < argc) { geo = argv[++i]; }
+        else if (str_eq(argv[i], "--geo") && i + 1 < argc) { geo = argv[++i]; explicit_geo = 1; }
         else if (str_eq(argv[i], "--scalar-result")) { result_scalar = 1; explicit_result_scalar = 1; }
         else if (str_eq(argv[i], "--region-result")) { result_scalar = 0; explicit_result_scalar = 1; }
         else if (str_eq(argv[i], "--zero-owned")) { zero_owned = 1; }
@@ -4791,6 +4852,12 @@ static void cmd_compile(int argc, char **argv, char **envp) {
             g_bundle_len = ef_in_len;
         }
         if (ef_in && ef_in_len > 0) {
+            if (!explicit_cli && !cli_entry && !explicit_regions && !explicit_result_scalar &&
+                !explicit_geo && gs_src_has_zero_arg_main(ef_in, ef_in_len)) {
+                cli_entry = 1;
+                regions = "0";
+                scalars = "0";
+            }
             u64 ef_out_len = 0;
             g_ef_saw_getdents64 = 0;
             int ef_rc = ef_check_and_lower_source(ef_in, ef_in_len, &ef_out_len, src, &effect_mask);
