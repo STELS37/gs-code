@@ -1216,6 +1216,59 @@ if [ "$#" -ge 1 ]; then
   esac
 fi
 
+# GS_NATIVE_CLI_FASTPATH: thin POSIX handoff to zero-libc gs.elf (Phase 1)
+if [ "${GS_NATIVE_CLI:-1}" != "0" ] && [ -x /usr/local/libexec/gs/gs.elf ]; then
+  _gs_native="/usr/local/libexec/gs/gs.elf"
+  case "$CMD" in
+    status)
+      exec env -i PATH="" "$_gs_native" status "$@"
+      ;;
+    help|-h|--help)
+      if [ "${GS_NATIVE_CLI_HELP:-0}" = "1" ]; then
+        exec env -i PATH="" "$_gs_native" help
+      fi
+      ;;
+    doctor)
+      _gn_ok=1
+      _gn_root=""
+      for _gn_a in "$@"; do
+        case "$_gn_a" in
+          --fast) ;;
+          -*) _gn_ok=0; break ;;
+          *)
+            if [ -n "$_gn_root" ]; then _gn_ok=0; break; fi
+            _gn_root="$_gn_a"
+            ;;
+        esac
+      done
+      if [ "$_gn_ok" = "1" ]; then
+        if [ -n "$_gn_root" ]; then
+          exec env -i PATH="" "$_gs_native" doctor --fast "$_gn_root"
+        else
+          exec env -i PATH="" "$_gs_native" doctor --fast "$ROOT"
+        fi
+      fi
+      ;;
+    query|patch|graph|replay)
+      if [ -x /opt/gs-code-runtime/bin/gs_symstore_dag.elf ]; then
+        if [ -n "${1:-}" ] && [ -d "/refs" ]; then
+          exec env -i PATH="" "$_gs_native" "$CMD" "$@"
+        fi
+        case "${1:-}" in
+          --semantic|--json|--corpus|--store)
+            exec env -i PATH="" "$_gs_native" "$CMD" "$@"
+            ;;
+        esac
+      fi
+      ;;
+    build)
+      if [ "${GS_NATIVE_CLI_BUILD:-0}" = "1" ] && [ -x "$ROOT/.gs-cache/cas/gs_build.elf" ]; then
+        exec env -i PATH="" "$_gs_native" build "$@"
+      fi
+      ;;
+  esac
+fi
+
 case "$CMD" in
   help|-h|--help)
     usage

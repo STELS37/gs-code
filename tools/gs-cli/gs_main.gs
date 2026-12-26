@@ -2,10 +2,12 @@
 // Phase 1 native zero-libc pure-GS multicall CLI dispatcher (gs.elf).
 // Routes core subcommands directly via sys_execve or in-process AF_UNIX /run/gsd/gsd.sock (GHB3)
 // with ZERO /bin/sh fork/exec, ZERO libc, and empty envp (env -i PATH="").
+// Warm `doctor` caches gs_unified.elf output in <root>/.gs-cache/doctor.cache keyed by
+// bootstrap/gs-seed.x86_64.elf (st_ino, st_size, st_mtim.tv_sec, st_mtim.tv_nsec).
 //
 // Subcommands:
 //   status [sock] [key]  -> direct AF_UNIX GHB3 probe against /run/gsd/gsd.sock
-//   doctor [args...]     -> sys_execve /usr/local/libexec/gs/gs_unified.elf doctor [args...]
+//   doctor [--fast] [rt] -> cached (<5ms warm) or cold fork+exec gs_unified.elf doctor [rt]
 //   build  [args...]     -> sys_execve .gs-cache/cas/gs_build.elf (fallback: gs_unified.elf)
 //   query  [args...]     -> sys_execve /opt/gs-code-runtime/bin/gs_symstore_dag.elf query [args...]
 //   patch  [args...]     -> sys_execve /opt/gs-code-runtime/bin/gs_symstore_dag.elf patch [args...]
@@ -17,17 +19,15 @@
 //   verify [args...]     -> sys_execve /usr/local/libexec/gs/gs_unified.elf verify [args...]
 //   land   [args...]     -> sys_execve /usr/local/libexec/gs/gs_unified.elf land [args...]
 //   help | -h | --help   -> native usage summary (exit 0)
-//
-// Exit codes:
-//   0   = success
-//   2   = unknown subcommand / missing key file
-//   3   = socket/connect/io error on gsd.sock
-//   4   = short/EOF reply from gsd.sock
-//   5   = invalid GHB3 magic or reply MAC mismatch
-//   127 = target ELF missing or execve failed
 
 effect(mmap) fn gm_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 effect(mmap) fn gm_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+
+effect(mmap) fn gm_get_u32_le(b:int, o:int) -> int =
+  gm_ub(b, o) |
+  (gm_ub(b, o + 1) << 8) |
+  (gm_ub(b, o + 2) << 16) |
+  (gm_ub(b, o + 3) << 24);
 
 effect(mmap) fn gm_get_u64_le(b:int, o:int) -> int =
   gm_ub(b, o) |
@@ -44,7 +44,7 @@ effect(mmap) fn gm_put_u64_le(b:int, o:int, v:int) -> int =
   let c = gm_sb(b, o + 4, (v >> 32) & 255) + gm_sb(b, o + 5, (v >> 40) & 255) + gm_sb(b, o + 6, (v >> 48) & 255) + gm_sb(b, o + 7, (v >> 56) & 255) in
   (a + c) & 0;
 
-// ---- Short string comparators (NUL-terminated argv[1]) ----
+// ---- Short string comparators (NUL-terminated argv) ----
 effect(mmap) fn gm_eq2(p:int, a:int, b:int) -> int =
   (gm_ub(p, 0) == a && gm_ub(p, 1) == b && gm_ub(p, 2) == 0) ? 1 : 0;
 
@@ -61,9 +61,6 @@ effect(mmap) fn gm_eq6(p:int, a:int, b:int, c:int, d:int, e:int, f:int) -> int =
   (gm_ub(p, 0) == a && gm_ub(p, 1) == b && gm_ub(p, 2) == c && gm_ub(p, 3) == d && gm_ub(p, 4) == e && gm_ub(p, 5) == f && gm_ub(p, 6) == 0) ? 1 : 0;
 
 // ---- Route IDs ----
-// 0 = help, 1 = status (in-process GHB3 /run/gsd/gsd.sock),
-// 2 = doctor, 3 = build, 4 = query, 5 = patch, 6 = graph, 7 = replay,
-// 8 = run, 9 = test, 10 = check, 11 = verify, 12 = land, 99 = unknown
 effect(mmap) fn gm_route(argc:int) -> int =
   argc < 2 ? 0 : (
     let p = cli_argv_ptr(1) in
@@ -83,7 +80,7 @@ effect(mmap) fn gm_route(argc:int) -> int =
     99
   );
 
-// ---- C string writer helper ----
+// ---- C string copy helper (max 240 bytes) ----
 effect(mmap) fn gm_copy_lit_step(pos:int, i:int, ctx:int) -> int =
   let dst = gm_get_u64_le(ctx, 0) in
   let src = gm_get_u64_le(ctx, 8) in
@@ -94,15 +91,31 @@ effect(mmap) fn gm_copy_lit_step(pos:int, i:int, ctx:int) -> int =
              (let u = gm_sb(dst, pos, c) in pos + 1 + (u & 0))
   );
 
-effect(mmap) fn gm_copy_cstr(ctx:int, dst:int, src:int) -> int =
+effect(mmap) fn gm_copy_cstr_n(ctx:int, dst:int, src:int, maxn:int) -> int =
   let u0 = gm_put_u64_le(ctx, 0, dst) in
   let u1 = gm_put_u64_le(ctx, 8, src) in
   let u2 = gm_sb(ctx, 16, 0) in
-  iterate(gm_copy_lit_step, 107, 0 + ((u0 + u1 + u2) & 0), ctx);
+  let n = iterate(gm_copy_lit_step, maxn, 0 + ((u0 + u1 + u2) & 0), ctx) in
+  let u3 = gm_sb(dst, n, 0) in
+  n + (u3 & 0);
+
+effect(mmap) fn gm_copy_cstr(ctx:int, dst:int, src:int) -> int =
+  gm_copy_cstr_n(ctx, dst, src, 107);
+
+effect(mmap) fn gm_copy_bytes_step(pos:int, i:int, ctx:int) -> int =
+  let dst = gm_get_u64_le(ctx, 0) in
+  let src = gm_get_u64_le(ctx, 8) in
+  let n = gm_get_u64_le(ctx, 16) in
+  i >= n ? pos : (let u = gm_sb(dst, pos, gm_ub(src, i)) in pos + 1 + (u & 0));
+
+effect(mmap) fn gm_copy_bytes(ctx:int, dst:int, pos:int, src:int, n:int) -> int =
+  let u0 = gm_put_u64_le(ctx, 0, dst) in
+  let u1 = gm_put_u64_le(ctx, 8, src) in
+  let u2 = gm_put_u64_le(ctx, 16, n) in
+  iterate(gm_copy_bytes_step, n, pos + ((u0 + u1 + u2) & 0), ctx);
 
 // ---- Static path writers (NUL-terminated, zero libc) ----
 effect(mmap) fn gm_write_sock(dst:int) -> int =
-  // "/run/gsd/gsd.sock\0"
   let a = gm_sb(dst, 0, 47) + gm_sb(dst, 1, 114) + gm_sb(dst, 2, 117) + gm_sb(dst, 3, 110) in
   let b = gm_sb(dst, 4, 47) + gm_sb(dst, 5, 103) + gm_sb(dst, 6, 115) + gm_sb(dst, 7, 100) in
   let c = gm_sb(dst, 8, 47) + gm_sb(dst, 9, 103) + gm_sb(dst, 10, 115) + gm_sb(dst, 11, 100) in
@@ -111,7 +124,6 @@ effect(mmap) fn gm_write_sock(dst:int) -> int =
   17 + ((a + b + c + d + e) & 0);
 
 effect(mmap) fn gm_write_key(dst:int) -> int =
-  // "/var/lib/gsd/auth.key\0"
   let a = gm_sb(dst, 0, 47) + gm_sb(dst, 1, 118) + gm_sb(dst, 2, 97) + gm_sb(dst, 3, 114) in
   let b = gm_sb(dst, 4, 47) + gm_sb(dst, 5, 108) + gm_sb(dst, 6, 105) + gm_sb(dst, 7, 98) in
   let c = gm_sb(dst, 8, 47) + gm_sb(dst, 9, 103) + gm_sb(dst, 10, 115) + gm_sb(dst, 11, 100) in
@@ -121,7 +133,6 @@ effect(mmap) fn gm_write_key(dst:int) -> int =
   21 + ((a + b + c + d + e + f) & 0);
 
 effect(mmap) fn gm_write_unified_path(dst:int) -> int =
-  // "/usr/local/libexec/gs/gs_unified.elf\0"
   let a = gm_sb(dst, 0, 47) + gm_sb(dst, 1, 117) + gm_sb(dst, 2, 115) + gm_sb(dst, 3, 114) in
   let b = gm_sb(dst, 4, 47) + gm_sb(dst, 5, 108) + gm_sb(dst, 6, 111) + gm_sb(dst, 7, 99) in
   let c = gm_sb(dst, 8, 97) + gm_sb(dst, 9, 108) + gm_sb(dst, 10, 47) + gm_sb(dst, 11, 108) in
@@ -135,7 +146,6 @@ effect(mmap) fn gm_write_unified_path(dst:int) -> int =
   36 + ((a + b + c + d + e + f + g + h + k + m) & 0);
 
 effect(mmap) fn gm_write_symstore_path(dst:int) -> int =
-  // "/opt/gs-code-runtime/bin/gs_symstore_dag.elf\0"
   let a = gm_sb(dst, 0, 47) + gm_sb(dst, 1, 111) + gm_sb(dst, 2, 112) + gm_sb(dst, 3, 116) in
   let b = gm_sb(dst, 4, 47) + gm_sb(dst, 5, 103) + gm_sb(dst, 6, 115) + gm_sb(dst, 7, 45) in
   let c = gm_sb(dst, 8, 99) + gm_sb(dst, 9, 111) + gm_sb(dst, 10, 100) + gm_sb(dst, 11, 101) in
@@ -151,7 +161,6 @@ effect(mmap) fn gm_write_symstore_path(dst:int) -> int =
   44 + ((a + b + c + d + e + f + g + h + k + m + n + z) & 0);
 
 effect(mmap) fn gm_write_cas_build_path(dst:int) -> int =
-  // ".gs-cache/cas/gs_build.elf\0"
   let a = gm_sb(dst, 0, 46) + gm_sb(dst, 1, 103) + gm_sb(dst, 2, 115) + gm_sb(dst, 3, 45) in
   let b = gm_sb(dst, 4, 99) + gm_sb(dst, 5, 97) + gm_sb(dst, 6, 99) + gm_sb(dst, 7, 104) in
   let c = gm_sb(dst, 8, 101) + gm_sb(dst, 9, 47) + gm_sb(dst, 10, 99) + gm_sb(dst, 11, 97) in
@@ -162,7 +171,6 @@ effect(mmap) fn gm_write_cas_build_path(dst:int) -> int =
   26 + ((a + b + c + d + e + f + g) & 0);
 
 effect(mmap) fn gm_write_cas_test_path(dst:int) -> int =
-  // ".gs-cache/cas/gs_test_all.elf\0"
   let a = gm_sb(dst, 0, 46) + gm_sb(dst, 1, 103) + gm_sb(dst, 2, 115) + gm_sb(dst, 3, 45) in
   let b = gm_sb(dst, 4, 99) + gm_sb(dst, 5, 97) + gm_sb(dst, 6, 99) + gm_sb(dst, 7, 104) in
   let c = gm_sb(dst, 8, 101) + gm_sb(dst, 9, 47) + gm_sb(dst, 10, 99) + gm_sb(dst, 11, 97) in
@@ -172,6 +180,42 @@ effect(mmap) fn gm_write_cas_test_path(dst:int) -> int =
   let g = gm_sb(dst, 24, 108) + gm_sb(dst, 25, 46) + gm_sb(dst, 26, 101) + gm_sb(dst, 27, 108) in
   let h = gm_sb(dst, 28, 102) + gm_sb(dst, 29, 0) in
   29 + ((a + b + c + d + e + f + g + h) & 0);
+
+effect(mmap) fn gm_write_doctor_word(dst:int) -> int =
+  let a = gm_sb(dst, 0, 100) + gm_sb(dst, 1, 111) + gm_sb(dst, 2, 99) + gm_sb(dst, 3, 116) in
+  let b = gm_sb(dst, 4, 111) + gm_sb(dst, 5, 114) + gm_sb(dst, 6, 0) in
+  6 + ((a + b) & 0);
+
+effect(mmap) fn gm_build_suffix_seed(ctx:int, dst:int, root:int, rlen:int) -> int =
+  let p = gm_copy_bytes(ctx, dst, 0, root, rlen) in
+  let a = gm_sb(dst, p + 0, 47) + gm_sb(dst, p + 1, 98) + gm_sb(dst, p + 2, 111) + gm_sb(dst, p + 3, 111) in
+  let b = gm_sb(dst, p + 4, 116) + gm_sb(dst, p + 5, 115) + gm_sb(dst, p + 6, 116) + gm_sb(dst, p + 7, 114) in
+  let c = gm_sb(dst, p + 8, 97) + gm_sb(dst, p + 9, 112) + gm_sb(dst, p + 10, 47) + gm_sb(dst, p + 11, 103) in
+  let d = gm_sb(dst, p + 12, 115) + gm_sb(dst, p + 13, 45) + gm_sb(dst, p + 14, 115) + gm_sb(dst, p + 15, 101) in
+  let e = gm_sb(dst, p + 16, 101) + gm_sb(dst, p + 17, 100) + gm_sb(dst, p + 18, 46) + gm_sb(dst, p + 19, 120) in
+  let f = gm_sb(dst, p + 20, 56) + gm_sb(dst, p + 21, 54) + gm_sb(dst, p + 22, 95) + gm_sb(dst, p + 23, 54) in
+  let g = gm_sb(dst, p + 24, 52) + gm_sb(dst, p + 25, 46) + gm_sb(dst, p + 26, 101) + gm_sb(dst, p + 27, 108) in
+  let h = gm_sb(dst, p + 28, 102) + gm_sb(dst, p + 29, 0) in
+  p + 29 + ((a + b + c + d + e + f + g + h) & 0);
+
+effect(mmap) fn gm_build_suffix_cdir(ctx:int, dst:int, root:int, rlen:int) -> int =
+  let p = gm_copy_bytes(ctx, dst, 0, root, rlen) in
+  let a = gm_sb(dst, p + 0, 47) + gm_sb(dst, p + 1, 46) + gm_sb(dst, p + 2, 103) + gm_sb(dst, p + 3, 115) in
+  let b = gm_sb(dst, p + 4, 45) + gm_sb(dst, p + 5, 99) + gm_sb(dst, p + 6, 97) + gm_sb(dst, p + 7, 99) in
+  let c = gm_sb(dst, p + 8, 104) + gm_sb(dst, p + 9, 101) + gm_sb(dst, p + 10, 0) in
+  p + 10 + ((a + b + c) & 0);
+
+effect(mmap) fn gm_build_suffix_cfile(ctx:int, dst:int, root:int, rlen:int) -> int =
+  let p = gm_build_suffix_cdir(ctx, dst, root, rlen) in
+  let a = gm_sb(dst, p + 0, 47) + gm_sb(dst, p + 1, 100) + gm_sb(dst, p + 2, 111) + gm_sb(dst, p + 3, 99) in
+  let b = gm_sb(dst, p + 4, 116) + gm_sb(dst, p + 5, 111) + gm_sb(dst, p + 6, 114) + gm_sb(dst, p + 7, 46) in
+  let c = gm_sb(dst, p + 8, 99) + gm_sb(dst, p + 9, 97) + gm_sb(dst, p + 10, 99) + gm_sb(dst, p + 11, 104) in
+  let d = gm_sb(dst, p + 12, 101) + gm_sb(dst, p + 13, 0) in
+  p + 13 + ((a + b + c + d) & 0);
+
+effect(mmap) fn gm_write_dot(dst:int) -> int =
+  let a = gm_sb(dst, 0, 46) + gm_sb(dst, 1, 0) in
+  1 + (a & 0);
 
 // ---- GHB3 auth + formatting (matching tools/gs-swarm-daemon/gsd_sock_status.gs) ----
 effect(mmap) fn gm_mix64(x:int) -> int =
@@ -235,7 +279,6 @@ effect(mmap) fn gm_append_hex16(ctx:int, dst:int, pos:int, v:int) -> int =
   iterate(gm_append_hex16_step, 16, pos + ((u0 + u1) & 0), ctx);
 
 effect(mmap) fn gm_emit_status_hdr(dst:int) -> int =
-  // "GSD_STATUS_OK seq="
   let a = gm_sb(dst, 0, 71) + gm_sb(dst, 1, 83) + gm_sb(dst, 2, 68) + gm_sb(dst, 3, 95) in
   let b = gm_sb(dst, 4, 83) + gm_sb(dst, 5, 84) + gm_sb(dst, 6, 65) + gm_sb(dst, 7, 84) in
   let c = gm_sb(dst, 8, 85) + gm_sb(dst, 9, 83) + gm_sb(dst, 10, 95) + gm_sb(dst, 11, 79) in
@@ -321,8 +364,6 @@ effect(mmap) fn gm_fill_argv_step(acc:int, i:int, av:int) -> int =
   let u = gm_put_u64_le(av, (base_off + i) * 8, cli_argv_ptr(shift + i)) in
   acc + (u & 0);
 
-// mode: 0 = pass argv[1..] (for gs_unified.elf / gs_symstore_dag.elf),
-//       1 = pass argv[2..] (for direct gs_build.elf / gs_test_all.elf)
 effect(mmap, execve, exit_group)
 fn gm_exec_target(mem:int, bp:int, argc:int, mode:int) -> int =
   let av = mem + 2048 in
@@ -337,7 +378,6 @@ fn gm_exec_target(mem:int, bp:int, argc:int, mode:int) -> int =
   let ex = sys_execve(bp + ((u0 + u1 + u2 + u3) & 0), av, ev) in
   sys_exit(ex != 0 ? 127 : 0);
 
-// Try primary target path, if ENOENT/error fall back to secondary gs_unified.elf
 effect(mmap, execve, exit_group)
 fn gm_exec_with_fallback(mem:int, bp_primary:int, bp_fallback:int, argc:int) -> int =
   let av = mem + 2048 in
@@ -351,6 +391,125 @@ fn gm_exec_with_fallback(mem:int, bp_primary:int, bp_fallback:int, argc:int) -> 
   let _e1 = sys_execve(bp_primary + ((u0 + u1 + u2 + u3) & 0), av, ev) in
   gm_exec_target(mem, bp_fallback, argc, 0);
 
+// ---- Warm-cached doctor (<1ms warm hit, full gs_unified.elf on cold/seed change) ----
+// Cache format at <root>/.gs-cache/doctor.cache:
+//   [0..7]   magic = 0x4753444341434831 ("GSDCACH1")
+//   [8..15]  seed st_ino
+//   [16..23] seed st_size
+//   [24..31] seed st_mtim.tv_sec
+//   [32..39] seed st_mtim.tv_nsec
+//   [40..47] stdout len (1..512)
+//   [48..]   stdout bytes
+effect(mmap, fs_rw, read, write, close, fstat, mkdirat, pipe2, fork, dup2, execve, wait4, exit_group)
+fn gm_doctor_cached(mem:int, root_ptr:int) -> int =
+  let ctx = mem in
+  let bp = mem + 1024 in
+  let av = mem + 2048 in
+  let ev = mem + 3072 in
+  let d_root = mem + 4096 in
+  let d_seed = mem + 4352 in
+  let d_cdir = mem + 4672 in
+  let d_cfile = mem + 4992 in
+  let d_stat = mem + 5376 in
+  let d_cbuf = mem + 5632 in
+  let d_obuf = mem + 6400 in
+  let d_pipe = mem + 7168 in
+  let d_wstat = mem + 7200 in
+  let d_argdoc = mem + 7232 in
+  let magic = 5139586958627457073 in
+  let rlen = gm_copy_cstr_n(ctx, d_root, root_ptr, 200) in
+  let _bp_len = gm_write_unified_path(bp) in
+  let _sl = gm_build_suffix_seed(ctx, d_seed, d_root, rlen) in
+  let _cl = gm_build_suffix_cdir(ctx, d_cdir, d_root, rlen) in
+  let _fl = gm_build_suffix_cfile(ctx, d_cfile, d_root, rlen) in
+  let sfd = sys_openat(0 - 100, d_seed + ((_sl + _cl + _fl) & 0), 0, 0) in
+  let st_ok = sfd >= 0 ? (let fr = sys_fstat(sfd, d_stat) in let _sc = sys_close(sfd) in fr == 0 ? (1 + (_sc & 0)) : (0 + (_sc & 0))) : 0 in
+  let s_ino = st_ok == 1 ? gm_get_u64_le(d_stat, 8) : 0 in
+  let s_size = st_ok == 1 ? gm_get_u64_le(d_stat, 48) : 0 in
+  let s_msec = st_ok == 1 ? gm_get_u64_le(d_stat, 88) : 0 in
+  let s_mnsec = st_ok == 1 ? gm_get_u64_le(d_stat, 96) : 0 in
+  // Check warm cache hit
+  let cfd = st_ok == 1 ? sys_openat(0 - 100, d_cfile, 0, 0) : (0 - 1) in
+  let crd = cfd >= 0 ? (let rn = sys_read(cfd, d_cbuf, 560) in let _cc = sys_close(cfd) in rn + (_cc & 0)) : 0 in
+  let c_len = crd > 48 ? gm_get_u64_le(d_cbuf, 40) : 0 in
+  let hit = (
+    st_ok == 1 && crd > 48 &&
+    gm_get_u64_le(d_cbuf, 0) == magic &&
+    gm_get_u64_le(d_cbuf, 8) == s_ino &&
+    gm_get_u64_le(d_cbuf, 16) == s_size &&
+    gm_get_u64_le(d_cbuf, 24) == s_msec &&
+    gm_get_u64_le(d_cbuf, 32) == s_mnsec &&
+    c_len > 0 && c_len <= 512 && crd == 48 + c_len
+  ) ? 1 : 0 in
+  hit == 1 ? (
+    let _w = sys_write(1, d_cbuf + 48, c_len) in
+    sys_exit(_w == c_len ? 0 : 1)
+  ) : (
+    // Cold miss: pipe2 + fork + exec gs_unified.elf doctor <root>
+    let _dw = gm_write_doctor_word(d_argdoc) in
+    let u0 = gm_put_u64_le(av, 0, bp + (_bp_len & 0)) in
+    let u1 = gm_put_u64_le(av, 8, d_argdoc + (_dw & 0)) in
+    let u2 = gm_put_u64_le(av, 16, d_root) in
+    let u3 = gm_put_u64_le(av, 24, 0) in
+    let u4 = gm_put_u64_le(ev, 0, 0) in
+    let pr = sys_pipe2(d_pipe + ((u0 + u1 + u2 + u3 + u4) & 0), 0) in
+    pr < 0 ? (let ex = sys_execve(bp, av, ev) in sys_exit(ex != 0 ? 127 : 0)) : (
+      let rfd = gm_get_u32_le(d_pipe, 0) in
+      let wfd = gm_get_u32_le(d_pipe, 4) in
+      let pid = sys_fork() in
+      pid < 0 ? (
+        let _c0 = sys_close(rfd) in
+        let _c1 = sys_close(wfd + (_c0 & 0)) in
+        let ex = sys_execve(bp + (_c1 & 0), av, ev) in
+        sys_exit(ex != 0 ? 127 : 0)
+      ) :
+      pid == 0 ? (
+        let _c0 = sys_close(rfd) in
+        let _d1 = sys_dup2(wfd + (_c0 & 0), 1) in
+        let _c1 = sys_close(wfd + (_d1 & 0)) in
+        let ex = sys_execve(bp + (_c1 & 0), av, ev) in
+        sys_exit(127 + (ex & 0))
+      ) : (
+        let _c0 = sys_close(wfd) in
+        let got = sys_read(rfd + (_c0 & 0), d_obuf + 48, 512) in
+        let gsafe = got > 0 ? got : 0 in
+        let _c1 = sys_close(rfd + (got & 0)) in
+        let _zw = gm_put_u64_le(d_wstat + (_c1 & 0), 0, 0) in
+        let _wp = sys_wait4(pid + (_zw & 0), d_wstat, 0, 0) in
+        let rc = _wp < 0 ? 1 : ((gm_get_u32_le(d_wstat, 0) >> 8) & 255) in
+        let _wo = gsafe > 0 ? sys_write(1, d_obuf + 48, gsafe) : 0 in
+        let _save = (rc == 0 && st_ok == 1 && gsafe > 0 && gsafe <= 512) ? (
+          let _mk = sys_mkdirat(0 - 100, d_cdir, 493) in
+          let _h0 = gm_put_u64_le(d_obuf, 0, magic) in
+          let _h1 = gm_put_u64_le(d_obuf, 8, s_ino) in
+          let _h2 = gm_put_u64_le(d_obuf, 16, s_size) in
+          let _h3 = gm_put_u64_le(d_obuf, 24, s_msec) in
+          let _h4 = gm_put_u64_le(d_obuf, 32, s_mnsec) in
+          let _h5 = gm_put_u64_le(d_obuf, 40, gsafe) in
+          let wfd2 = sys_openat(0 - 100, d_cfile + ((_mk + _h0 + _h1 + _h2 + _h3 + _h4 + _h5) & 0), 577, 384) in
+          wfd2 >= 0 ? (let _wf = sys_write(wfd2, d_obuf, 48 + gsafe) in let _wc = sys_close(wfd2) in (_wf + _wc) & 0) : 0
+        ) : 0 in
+        sys_exit(rc + ((_wo + _save) & 0))
+      )
+    )
+  );
+
+effect(mmap, fs_rw, read, write, close, fstat, mkdirat, pipe2, fork, dup2, execve, wait4, exit_group)
+fn gm_do_doctor(mem:int, argc:int) -> int =
+  let bp = mem + 1024 in
+  let dot = mem + 7264 in
+  let _dl = gm_write_dot(dot) in
+  argc == 2 ? gm_doctor_cached(mem, dot + (_dl & 0)) : (
+    let a2 = cli_argv_ptr(2) in
+    let is_fast = gm_eq6(a2, 45, 45, 102, 97, 115, 116) in
+    (is_fast == 1 && argc == 3) ? gm_doctor_cached(mem, dot + (_dl & 0)) :
+    (is_fast == 1 && argc == 4 && gm_ub(cli_argv_ptr(3), 0) != 45) ? gm_doctor_cached(mem, cli_argv_ptr(3)) :
+    (argc == 3 && gm_ub(a2, 0) != 45) ? gm_doctor_cached(mem, a2) : (
+      let _p = gm_write_unified_path(bp) in
+      gm_exec_target(mem, bp + (_p & 0), argc, 0)
+    )
+  );
+
 effect(write, exit_group)
 fn gm_print_help() -> int =
   let msg = "gs (pure-GS zero-libc multicall CLI)\nUsage: gs <cmd> [args...]\nCommands: status [sock] [key] | doctor | build | run | test | check | verify | land | query | patch | graph | replay | help\n" in
@@ -363,15 +522,16 @@ fn gm_print_unknown() -> int =
   let w = sys_write(2, msg, 30) in
   sys_exit(2 + (w & 0));
 
-effect(mmap, net_tcp, fs_rw, read, write, close, execve, exit_group)
+effect(mmap, net_tcp, fs_rw, read, write, close, fstat, mkdirat, pipe2, fork, dup2, execve, wait4, exit_group)
 fn main() -> int =
-  let mem = sys_mmap_rw(8192) in
+  let mem = sys_mmap_rw(16384) in
   let argc = cli_argc() in
   let rt = gm_route(argc) in
   let bp = mem + 1024 in
   let fb = mem + 1536 in
   rt == 0 ? gm_print_help() :
   rt == 1 ? gm_do_status(mem, argc) :
+  rt == 2 ? gm_do_doctor(mem, argc) :
   rt == 3 ? (
     let _p1 = gm_write_cas_build_path(bp) in
     let _p2 = gm_write_unified_path(fb) in
@@ -386,7 +546,7 @@ fn main() -> int =
     let _p = gm_write_symstore_path(bp) in
     gm_exec_target(mem, bp + (_p & 0), argc, 0)
   ) :
-  (rt == 2 || rt == 8 || (rt >= 10 && rt <= 12)) ? (
+  (rt == 8 || (rt >= 10 && rt <= 12)) ? (
     let _p = gm_write_unified_path(bp) in
     gm_exec_target(mem, bp + (_p & 0), argc, 0)
   ) :
