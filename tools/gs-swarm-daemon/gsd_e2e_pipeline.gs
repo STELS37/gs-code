@@ -276,6 +276,122 @@ fn ge_emit_ok(mem:int) -> int =
   let w = sys_write(1, buf, 7) in
   (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w) & 0;
 
+
+// === Phase 2-3: Speculative Micro-Batch Bisect O(log K) & Proof-Carry Cache ===
+// Free arena slice inside sys_mmap_rw(262144):
+//   131072 .. 133119 : mixed P0/bulk 64-tx micro-batch table (64 * 32 B)
+//   133120 .. 133247 : bisect state/counters (probes, lo, hi, done)
+//   139264 .. 143359 : 64-slot proof-carry cache (64 * 64 B)
+
+effect(mmap)
+fn ge_sb_tx(mem:int, idx:int) -> int = mem + 131072 + (idx << 5);
+
+effect(mmap)
+fn ge_sb_init_step(acc:int, i:int, mem:int) -> int =
+  let tp = ge_sb_tx(mem, i) in
+  let w0 = ge_put_u64_le(tp, 0, 200 + i) in
+  let w1 = ge_put_u64_le(tp, 8, (i & 7) | ((i & 3) == 0 ? 16 : 0)) in
+  let w2 = ge_put_u64_le(tp, 16, 0) in
+  let w3 = ge_put_u64_le(tp, 24, 0) in
+  acc + ((w0 + w1 + w2 + w3) & 0) + 1;
+
+effect(mmap)
+fn ge_sb_probe_step(acc:int, off:int, ctx:int) -> int =
+  acc == 1 ? 1 :
+  (let mem = ge_get_u64_le(ctx, 0) in
+   let lo = ge_get_u64_le(ctx, 8) in
+   let tp = ge_sb_tx(mem, lo + off) in
+   (ge_get_u64_le(tp, 16) != 2 && ge_get_u64_le(tp, 24) == 1) ? 1 : 0);
+
+effect(mmap)
+fn ge_sb_probe(mem:int, lo:int, len:int) -> int =
+  let pr = ge_get_u64_le(mem, 133120) in
+  let wp = ge_put_u64_le(mem, 133120, pr + 1) in
+  let ctx = mem + 133168 in
+  let w0 = ge_put_u64_le(ctx, 0, mem) in
+  let w1 = ge_put_u64_le(ctx, 8, lo) in
+  iterate(ge_sb_probe_step, len, 0, ctx + ((wp + w0 + w1) & 0));
+
+effect(mmap)
+fn ge_sb_bisect_step(acc:int, step:int, mem:int) -> int =
+  ge_get_u64_le(mem, 133152) == 1 ? acc :
+  (let lo = ge_get_u64_le(mem, 133136) in
+   let hi = ge_get_u64_le(mem, 133144) in
+   hi - lo <= 1 ?
+     (let wi = ge_put_u64_le(ge_sb_tx(mem, lo), 16, 2) in
+      let wd = ge_put_u64_le(mem, 133152, 1) in
+      lo + ((wi + wd) & 0)) :
+     (let mid = (lo + hi) >> 1 in
+      ge_sb_probe(mem, lo, mid - lo) == 1 ?
+        (let wh = ge_put_u64_le(mem, 133144, mid) in acc + (wh & 0)) :
+        (let wl = ge_put_u64_le(mem, 133136, mid) in acc + (wl & 0))));
+
+effect(mmap)
+fn ge_sb_commit_step(acc:int, i:int, mem:int) -> int =
+  let tp = ge_sb_tx(mem, i) in
+  ge_get_u64_le(tp, 16) == 0 ?
+    (let w = ge_put_u64_le(tp, 16, 1) in acc + 1 + (w & 0)) : acc;
+
+effect(mmap)
+fn ge_sb_selftest(mem:int) -> int =
+  let wp = ge_put_u64_le(mem, 133120, 0) in
+  let wl = ge_put_u64_le(mem, 133136, 0) in
+  let wh = ge_put_u64_le(mem, 133144, 64) in
+  let wd = ge_put_u64_le(mem, 133152, 0) in
+  let ini = iterate(ge_sb_init_step, 64, 0, mem + ((wp + wl + wh + wd) & 0)) in
+  let pz = ge_put_u64_le(ge_sb_tx(mem + (ini & 0), 37), 24, 1) in
+  let iso = iterate(ge_sb_bisect_step, 12, -1, mem + (pz & 0)) in
+  let probes = ge_get_u64_le(mem, 133120) in
+  let com = iterate(ge_sb_commit_step, 64, 0, mem) in
+  (iso == 37 && probes <= 6 && com == 63 && ge_get_u64_le(ge_sb_tx(mem, 37), 16) == 2 && ge_get_u64_le(ge_sb_tx(mem, 0), 16) == 1) ? 1 : 0;
+
+effect(mmap)
+fn ge_pc_mix(a:int, b:int) -> int =
+  ((a ^ b) * 1099511628211) + 1469598103934665603;
+
+effect(mmap)
+fn ge_pc_key(sym:int, ep:int, deps:int) -> int =
+  ge_pc_mix(ge_pc_mix(sym, ep), deps);
+
+effect(mmap)
+fn ge_pc_proof(key:int, verdict:int) -> int =
+  ge_pc_mix(key ^ 306340664881, verdict);
+
+effect(mmap)
+fn ge_pc_slot(mem:int, key:int) -> int =
+  mem + 139264 + ((key & 63) << 6);
+
+effect(mmap)
+fn ge_pc_store(mem:int, sym:int, ep:int, deps:int, verdict:int) -> int =
+  let k = ge_pc_key(sym, ep, deps) in
+  let sp = ge_pc_slot(mem, k) in
+  let w0 = ge_put_u64_le(sp, 0, 1) in
+  let w1 = ge_put_u64_le(sp, 8, k) in
+  let w2 = ge_put_u64_le(sp, 16, ep) in
+  let w3 = ge_put_u64_le(sp, 24, verdict) in
+  let w4 = ge_put_u64_le(sp, 32, ge_pc_proof(k, verdict)) in
+  (w0 + w1 + w2 + w3 + w4) & 0;
+
+effect(mmap)
+fn ge_pc_lookup(mem:int, sym:int, ep:int, deps:int) -> int =
+  let k = ge_pc_key(sym, ep, deps) in
+  let sp = ge_pc_slot(mem, k) in
+  ge_get_u64_le(sp, 0) != 1 ? 1 :
+  (ge_get_u64_le(sp, 8) != k || ge_get_u64_le(sp, 16) != ep ? 1 :
+  (let v = ge_get_u64_le(sp, 24) in
+   ge_get_u64_le(sp, 32) != ge_pc_proof(k, v) ? 2 :
+   (v == 1 ? 0 : 1)));
+
+effect(mmap)
+fn ge_pc_selftest(mem:int, deps:int) -> int =
+  let s0 = ge_pc_store(mem, 42, 5, deps, 1) in
+  let hit = ge_pc_lookup(mem + (s0 & 0), 42, 5, deps) in
+  let miss_ep = ge_pc_lookup(mem, 42, 6, deps) in
+  let sp = ge_pc_slot(mem, ge_pc_key(42, 5, deps)) in
+  let tf = ge_put_u64_le(sp, 32, 1 ^ ge_get_u64_le(sp, 32)) in
+  let bad = ge_pc_lookup(mem + (tf & 0), 42, 5, deps) in
+  (hit == 0 && miss_ep == 1 && bad == 2) ? 1 : 0;
+
 effect(mmap, write, read, net_tcp, close, exit_group)
 fn main(argc:int) -> int =
   let mem = sys_mmap_rw(262144) in
@@ -324,6 +440,9 @@ fn main(argc:int) -> int =
   let gssr_ok = (gs_ok == 0 && gs_echo == 1 && gs_hm == 6 && gs_mg == 1 && gs_bg == 4) ? 1 : 0 in
   // 5. Real TCP loopback handshake (127.0.0.1:19475)
   let tcp = ge_tcp_rpc_e2e(mem, th1) in
-  let all_ok = (gcra_ok == 1 && gsd_ok == 1 && rbk_ok == 1 && gssr_ok == 1 && tcp == 1) ? 1 : 0 in
+  // 6. Speculative O(log K) bisect on mixed P0/bulk 64-tx batch + proof-carry cache
+  let bsp = ge_sb_selftest(mem) in
+  let pcv = ge_pc_selftest(mem, th1) in
+  let all_ok = (gcra_ok == 1 && gsd_ok == 1 && rbk_ok == 1 && gssr_ok == 1 && tcp == 1 && bsp == 1 && pcv == 1) ? 1 : 0 in
   let eo = all_ok == 1 ? ge_emit_ok(mem) : 0 in
   sys_exit((all_ok == 1 ? 0 : 1) + ((bb1 + bb2 + rbk + tm + rs_b + bm + rs_m + eo) & 0));
