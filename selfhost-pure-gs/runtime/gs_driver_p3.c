@@ -2615,25 +2615,34 @@ static void report_launcher_err(const char *src_path, const u8 *src_buf, u64 src
 
     const char *rep_file = src_path;
     u64 rep_line = 1, rep_col = 1, ln = 1;
+    int found_loc = 0;
     if (is_s1 && src_buf && src_len > 0) {
         u64 co = 1;
         const char *sh = hint;
         if (is_s1 == 1 && scan_first_syntax_issue(src_buf, src_len, &ln, &co, &sh)) {
-            /* syntax issue found */
+            found_loc = 1;
         } else {
             const char *sc = code;
-            if (scan_first_semantic_s1_issue(src_buf, src_len, &ln, &co, &sc, &sh)) code = sc;
+            if (scan_first_semantic_s1_issue(src_buf, src_len, &ln, &co, &sc, &sh)) {
+                code = sc;
+                found_loc = 1;
+            }
         }
         hint = sh;
         if (is_bundled) {
-            map_bundle_line(ln, &rep_file, &rep_line, src_path);
+            if (found_loc) {
+                map_bundle_line(ln, &rep_file, &rep_line, src_path);
+            } else {
+                rep_file = src_path;
+                rep_line = 1;
+            }
         } else {
             rep_line = ln;
         }
         rep_col = co;
     }
     emit_gs_err(code, rep_file, rep_line, rep_col, hint);
-    if (!g_diag_json && is_s1 && src_buf && src_len > 0) {
+    if (!g_diag_json && is_s1 && src_buf && src_len > 0 && (!is_bundled || found_loc)) {
         u64 cur_ln = 1, lstart = 0;
         for (u64 k = 0; k < src_len && cur_ln < ln; k++) {
             if (src_buf[k] == '\n') { cur_ln++; lstart = k + 1; }
