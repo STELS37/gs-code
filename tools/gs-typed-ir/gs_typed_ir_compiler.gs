@@ -83,6 +83,8 @@ fn op_select() -> int = 15;
 fn op_shl_imm() -> int = 16;
 fn op_and_imm() -> int = 17;
 fn op_shr_imm() -> int = 18;
+fn op_div() -> int = 19;
+fn op_rem() -> int = 28;
 fn op_f32_from_i64() -> int = 20;
 fn op_f32_to_i64() -> int = 21;
 fn op_f32_bits() -> int = 22;
@@ -687,6 +689,8 @@ fn parse_expr(m:int) -> int =
         (oc == 43) ? op_add() :
         (oc == 45) ? op_sub() :
         (oc == 42) ? op_mul() :
+        (oc == 47 && c2 != 47) ? op_div() :
+        (oc == 37) ? op_rem() :
         (oc == 38) ? op_and() :
         (oc == 124) ? op_or() :
         (oc == 94) ? op_xor() :
@@ -994,7 +998,7 @@ fn opt_copy_s(st:int, i:int, m:int) -> int =
       )
     ) : (
       let has_a = (op != op_const_i64() && op != op_arena()) ? 1 : 0 in
-      let has_b = ((op >= op_add() && op <= op_select()) ||
+      let has_b = ((op >= op_add() && op <= op_select()) || op == op_div() || op == op_rem() ||
                    (op >= op_f32_add() && op <= op_f32_div()) ||
                    op == op_store_i64() || op == op_store_f32() || op == op_store_i32() ||
                    op == op_slice_get_i64() || op == op_slice_set_i64() ||
@@ -1050,8 +1054,9 @@ fn opt_fold_s(st:int, i:int, m:int) -> int =
                p64(oc + dst * 16, 0, 0) in
       st + (_0 & 0)
     ) :
-    ((op >= op_add() && op <= op_gt()) && a < 256 && b < 256 &&
-     g64(oc + a * 16, 0) == 1 && g64(oc + b * 16, 0) == 1) ? (
+    (((op >= op_add() && op <= op_gt()) || op == op_div() || op == op_rem()) && a < 256 && b < 256 &&
+     g64(oc + a * 16, 0) == 1 && g64(oc + b * 16, 0) == 1 &&
+     ((op != op_div() && op != op_rem()) || (g64(oc + a * 16, 8) >= 0 && g64(oc + b * 16, 8) > 0))) ? (
       let va = g64(oc + a * 16, 8) in
       let vb = g64(oc + b * 16, 8) in
       let vr =
@@ -1063,6 +1068,8 @@ fn opt_fold_s(st:int, i:int, m:int) -> int =
         (op == op_xor()) ? (va ^ vb) :
         (op == op_shl()) ? (va << (vb & 63)) :
         (op == op_sar()) ? (va >> (vb & 63)) :
+        (op == op_div()) ? (va / vb) :
+        (op == op_rem()) ? (va % vb) :
         (op == op_eq()) ? ((va == vb) ? 1 : 0) :
         (op == op_ne()) ? ((va != vb) ? 1 : 0) :
         (op == op_lt()) ? ((va < vb) ? 1 : 0) :
@@ -1098,16 +1105,19 @@ fn opt_fold_s(st:int, i:int, m:int) -> int =
         st + (_k & 0)
       )
     ) :
-    ((op >= op_add() && op <= op_sar()) && a < 256 && b < 256 &&
+    (((op >= op_add() && op <= op_sar()) || op == op_div() || op == op_rem()) && a < 256 && b < 256 &&
      (g64(oc + a * 16, 0) == 1 || g64(oc + b * 16, 0) == 1)) ? (
-      let ca = (g64(oc + a * 16, 0) == 1) ? 1 : 0 in
+      let ta = g64(oc + a * 16, 0) in
+      let ca = (ta == 1) ? 1 : 0 in
+      let nn_a = (ta == 2 || (ta == 1 && g64(oc + a * 16, 8) >= 0)) ? 1 : 0 in
       let va = (ca != 0) ? g64(oc + a * 16, 8) : 0 in
       let cb = (g64(oc + b * 16, 0) == 1) ? 1 : 0 in
       let vb = (cb != 0) ? g64(oc + b * 16, 8) : 0 in
-      let zero_res = ((op == op_mul() || op == op_and()) && ((ca != 0 && va == 0) || (cb != 0 && vb == 0))) ? 1 : 0 in
+      let zero_res = (((op == op_mul() || op == op_and()) && ((ca != 0 && va == 0) || (cb != 0 && vb == 0))) ||
+                      (op == op_rem() && cb != 0 && vb == 1)) ? 1 : 0 in
       let copy_a = (((op == op_add() || op == op_sub() || op == op_or() || op == op_xor() ||
                       op == op_shl() || op == op_sar()) && cb != 0 && vb == 0) ||
-                    (op == op_mul() && cb != 0 && vb == 1)) ? 1 : 0 in
+                    ((op == op_mul() || op == op_div()) && cb != 0 && vb == 1)) ? 1 : 0 in
       let copy_b = (((op == op_add() || op == op_or() || op == op_xor()) && ca != 0 && va == 0) ||
                     (op == op_mul() && ca != 0 && va == 1)) ? 1 : 0 in
       let mul2_a = (op == op_mul() && cb != 0 && vb == 2) ? 1 : 0 in
@@ -1117,7 +1127,9 @@ fn opt_fold_s(st:int, i:int, m:int) -> int =
       let mb_a = (op == op_and() && cb != 0) ? mask_bits(vb) : 0 in
       let mb_b = (op == op_and() && ca != 0) ? mask_bits(va) : 0 in
       let lsh_a = (op == op_shl() && cb != 0 && vb >= 1 && vb <= 63) ? vb : 0 in
-      let rsh_a = (op == op_sar() && cb != 0 && vb >= 1 && vb <= 63) ? vb : 0 in
+      let rsh_a = ((op == op_sar() && cb != 0 && vb >= 1 && vb <= 63) ? vb :
+                   (op == op_div() && nn_a != 0 && cb != 0 && vb > 0) ? pow2_log(vb) : 0) in
+      let rem_mb = (op == op_rem() && nn_a != 0 && cb != 0 && vb > 0) ? pow2_log(vb) : 0 in
       (zero_res != 0) ? (
         let _0 = p32(p, 0, op_const_i64()) + p32(p, 12, 0) + p32(p, 16, 0) + p64(p, 24, 0) in
         let _1 = (dst < 256 && g32(m + o_defc(), dst * 4) == 1) ? (p64(oc + dst * 16, 0, 1) + p64(oc + dst * 16, 8, 0)) :
@@ -1163,13 +1175,22 @@ fn opt_fold_s(st:int, i:int, m:int) -> int =
       ) :
       (mb_a > 0) ? (
         let _0 = p32(p, 0, op_and_imm()) + p32(p, 16, 0) + p64(p, 24, mb_a) in
-        let _1 = (dst < 256) ? p64(oc + dst * 16, 0, 0) : 0 in
+        let _1 = (dst < 256 && g32(m + o_defc(), dst * 4) == 1) ? p64(oc + dst * 16, 0, 2) :
+                 (dst < 256) ? p64(oc + dst * 16, 0, 0) : 0 in
         let _2 = st_s(m, 72, st_g(m, 72) + 1) in
         st + ((_0 + _1 + _2) & 0)
       ) :
       (mb_b > 0) ? (
         let _0 = p32(p, 0, op_and_imm()) + p32(p, 12, b) + p32(p, 16, 0) + p64(p, 24, mb_b) in
-        let _1 = (dst < 256) ? p64(oc + dst * 16, 0, 0) : 0 in
+        let _1 = (dst < 256 && g32(m + o_defc(), dst * 4) == 1) ? p64(oc + dst * 16, 0, 2) :
+                 (dst < 256) ? p64(oc + dst * 16, 0, 0) : 0 in
+        let _2 = st_s(m, 72, st_g(m, 72) + 1) in
+        st + ((_0 + _1 + _2) & 0)
+      ) :
+      (rem_mb > 0 && rem_mb <= 31) ? (
+        let _0 = p32(p, 0, op_and_imm()) + p32(p, 16, 0) + p64(p, 24, rem_mb) in
+        let _1 = (dst < 256 && g32(m + o_defc(), dst * 4) == 1) ? p64(oc + dst * 16, 0, 2) :
+                 (dst < 256) ? p64(oc + dst * 16, 0, 0) : 0 in
         let _2 = st_s(m, 72, st_g(m, 72) + 1) in
         st + ((_0 + _1 + _2) & 0)
       ) :
@@ -1271,7 +1292,7 @@ fn opt_dce_s(st:int, k:int, m:int) -> int =
                    op == op_if() || op == op_else() || op == op_end_if() ||
                    op == op_while_begin() || op == op_while_end() ||
                    op == op_store_i64() || op == op_store_f32() ||
-                   op == op_store_i32() || op == op_slice_get_i64() || op == op_slice_set_i64() ||
+                   op == op_store_i32() || op == op_slice_get_i64() || op == op_slice_set_i64() || op == op_div() || op == op_rem() ||
                    op == op_v128_add_i32x4() || op == op_v128_add_f32x4()) ? 1 : 0 in
     let needed = (is_root != 0 || (dst < 256 && g32(lv, dst * 4) != 0)) ? 1 : 0 in
     (op == op_nop()) ? st :
@@ -1280,9 +1301,9 @@ fn opt_dce_s(st:int, k:int, m:int) -> int =
       st + _0
     ) : (
       let has_a = (op != op_const_i64() && op != op_arena()) ? 1 : 0 in
-      let has_b = ((op >= op_add() && op <= op_select()) ||
+      let has_b = ((op >= op_add() && op <= op_select()) || op == op_div() || op == op_rem() ||
                    (op >= op_f32_add() && op <= op_f32_div()) ||
-                   op == op_store_i64() || op == op_store_f32() || op == op_store_i32() || op == op_slice_get_i64() || op == op_slice_set_i64() ||
+                   op == op_store_i64() || op == op_store_f32() || op == op_store_i32() || op == op_slice_get_i64() || op == op_slice_set_i64() || op == op_div() || op == op_rem() ||
                    op == op_v128_add_i32x4() || op == op_v128_add_f32x4()) ? 1 : 0 in
       let has_c = (op == op_select() || op == op_slice_set_i64() || op == op_v128_add_i32x4() || op == op_v128_add_f32x4()) ? 1 : 0 in
       let _0 = (has_a != 0 && a < 256) ? p32(lv, a * 4, 1) : 0 in
@@ -1441,7 +1462,7 @@ fn opt_dstore_s(st:int, i:int, m:int) -> int =
       st + (_z & 0)
     ) : (
       let has_a = (op != op_const_i64() && op != op_arena()) ? 1 : 0 in
-      let has_b = ((op >= op_add() && op <= op_select()) ||
+      let has_b = ((op >= op_add() && op <= op_select()) || op == op_div() || op == op_rem() ||
                    (op >= op_f32_add() && op <= op_f32_div()) ||
                    op == op_store_i64() || op == op_store_f32() || op == op_store_i32() ||
                    op == op_slice_get_i64() || op == op_slice_set_i64() ||
@@ -1478,6 +1499,10 @@ fn is_licm_pure(op:int) -> int =
   (op == op_const_i64() || (op >= op_add() && op <= op_shr_imm())) ? 1 : 0;
 
 effect(mmap)
+fn is_licm_memw(op:int) -> int =
+  (op == op_store_i64() || op == op_store_f32() || op == op_store_i32() || op == op_slice_set_i64()) ? 1 : 0;
+
+effect(mmap)
 fn licm_writes_dst(op:int) -> int =
   (op != op_nop() && op != op_ret() && op != op_if() && op != op_else() &&
    op != op_end_if() && op != op_while_begin() && op != op_while_end() &&
@@ -1511,11 +1536,12 @@ fn licm_cnt_w_s(st:int, i:int, m:int) -> int =
     let p = m + o_ir() + i * 32 in
     let op = g32(p, 0) in
     let dst = g32(p, 8) in
+    let _mw = (is_licm_memw(op) != 0) ? st_s(m, 240, 1) : 0 in
     (licm_writes_dst(op) != 0 && dst < 256) ? (
       let ld = m + o_lastdef() in
       let _0 = p64(ld + dst * 8, 0, g64(ld + dst * 8, 0) + 1) in
-      st + (_0 & 0)
-    ) : st
+      st + ((_0 + _mw) & 0)
+    ) : (st + (_mw & 0))
   );
 
 effect(mmap)
@@ -1545,12 +1571,14 @@ fn licm_hoist_body_s(st:int, i:int, m:int) -> int =
     let c = g32(p, 20) in
     (op == op_if()) ? (let _0 = st_s(m, 232, ifd + 1) in st + (_0 & 0)) :
     (op == op_end_if()) ? (let _0 = st_s(m, 232, (ifd > 0) ? (ifd - 1) : 0) in st + (_0 & 0)) :
-    (ifd == 0 && is_licm_pure(op) != 0 && dst < 256) ? (
+    let has_mw = st_g(m, 240) in
+    let can_h = (is_licm_pure(op) != 0 || (has_mw == 0 && op == op_slice_get_i64())) ? 1 : 0 in
+    (ifd == 0 && can_h != 0 && dst < 256) ? (
       let ld = m + o_lastdef() in
       let dc = g32(m + o_defc(), dst * 4) in
       let wc = g64(ld + dst * 8, 0) in
       let has_a = (op != op_const_i64()) ? 1 : 0 in
-      let has_b = (op >= op_add() && op <= op_select()) ? 1 : 0 in
+      let has_b = ((op >= op_add() && op <= op_select()) || op == op_slice_get_i64()) ? 1 : 0 in
       let has_c = (op == op_select()) ? 1 : 0 in
       let ok_a = (has_a == 0 || (a < 256 && g64(ld + a * 8, 0) == 0)) ? 1 : 0 in
       let ok_b = (has_b == 0 || (b < 256 && g64(ld + b * 8, 0) == 0)) ? 1 : 0 in
@@ -1584,7 +1612,7 @@ fn opt_licm_s(st:int, i:int, m:int) -> int =
     let we = st_g(m, 200) in
     let nested = st_g(m, 216) in
     (we <= i || nested != 0) ? (st + (_fe & 0)) : (
-      let _z = zero_mem(m + o_lastdef(), 2048) + st_s(m, 232, 0) in
+      let _z = zero_mem(m + o_lastdef(), 2048) + st_s(m, 232, 0) + st_s(m, 240, 0) in
       let _cw = iterate(licm_cnt_w_s, we, _z, m) in
       let _hb = iterate(licm_hoist_body_s, we, _cw, m) in
       st + ((_fe + _hb) & 0)
@@ -1688,6 +1716,8 @@ fn x86_emit_s(st:int, i:int, m:int) -> int =
     (op == op_and_imm()) ? (let mask = (1 << imm) - 1 in let _0 = (imm <= 7) ? (x_ld_rax(m, a) + eb3(m, 72, 131, 224) + eb(m, mask) + x_st_rax(m, dst)) : (x_ld_rax(m, a) + eb3(m, 72, 129, 224) + ew32(m, mask) + x_st_rax(m, dst)) in st + _0) :
     (op == op_shr_imm()) ? (let _0 = x_ld_rax(m, a) + eb3(m, 72, 193, 248) + eb(m, imm & 63) + x_st_rax(m, dst) in st + _0) :
     (op == op_sar()) ? (let _0 = x_ld_rax(m, a) + x_ld_rcx(m, b) + eb3(m, 72, 211, 248) + x_st_rax(m, dst) in st + _0) :
+    (op == op_div()) ? (let _0 = x_ld_rax(m, a) + x_ld_rcx(m, b) + eb3(m, 72, 133, 201) + eb2(m, 117, 12) + eb(m, 184) + ew32(m, 60) + eb(m, 191) + ew32(m, 98) + eb2(m, 15, 5) + eb2(m, 72, 153) + eb3(m, 72, 247, 249) + x_st_rax(m, dst) in st + _0) :
+    (op == op_rem()) ? (let _0 = x_ld_rax(m, a) + x_ld_rcx(m, b) + eb3(m, 72, 133, 201) + eb2(m, 117, 12) + eb(m, 184) + ew32(m, 60) + eb(m, 191) + ew32(m, 98) + eb2(m, 15, 5) + eb2(m, 72, 153) + eb3(m, 72, 247, 249) + eb3(m, 72, 137, 208) + x_st_rax(m, dst) in st + _0) :
     (op >= op_eq() && op <= op_gt()) ? (
       let cc = (op == op_eq()) ? 148 : (op == op_ne()) ? 149 : (op == op_lt()) ? 156 : 159 in
       let _0 = x_ld_rax(m, a) + x_ld_rcx(m, b) + eb3(m, 72, 57, 200) +
@@ -1904,6 +1934,8 @@ fn a64_emit_s(st:int, i:int, m:int) -> int =
     (op == op_and_imm()) ? (let _0 = a_ld_x0(m, a) + ew32(m, 3544186880 | ((imm - 1) << 10)) + a_st_x0(m, dst) in st + _0) : // ubfm x0,x0,#0,#(k-1)
     (op == op_shr_imm()) ? (let sh = imm & 63 in let _0 = a_ld_x0(m, a) + ew32(m, 2470509568 | (sh << 16)) + a_st_x0(m, dst) in st + _0) : // asr x0,x0,#imm
     (op == op_sar()) ? (let _0 = a_ld_x0(m, a) + a_ld_x1(m, b) + ew32(m, 2596349952) + a_st_x0(m, dst) in st + _0) : // asrv x0,x0,x1
+    (op == op_div()) ? (let _0 = a_ld_x0(m, a) + a_ld_x1(m, b) + ew32(m, 3036676225) + ew32(m, 3531606952) + ew32(m, 3531607104) + ew32(m, 3556769793) + ew32(m, 2596342786) + ew32(m, 2852258784) + a_st_x0(m, dst) in st + _0) : // sdiv
+    (op == op_rem()) ? (let _0 = a_ld_x0(m, a) + a_ld_x1(m, b) + ew32(m, 3036676225) + ew32(m, 3531606952) + ew32(m, 3531607104) + ew32(m, 3556769793) + ew32(m, 2596342786) + ew32(m, 2600566848) + a_st_x0(m, dst) in st + _0) : // msub
     (op >= op_eq() && op <= op_gt()) ? (
       // cond: eq=0, ne=1, lt=11, gt=12; cset inverts cond (cond^1)
       let ic = (op == op_eq()) ? 1 : (op == op_ne()) ? 0 : (op == op_lt()) ? 10 : 13 in
@@ -2127,6 +2159,8 @@ fn wasm_emit_s(st:int, i:int, m:int) -> int =
     (op == op_shl_imm()) ? (let _0 = w_get(m, a) + eb(m, 66) + eb(m, imm & 63) + eb(m, 134) + w_set(m, dst) in st + _0) :
     (op == op_and_imm()) ? (let _0 = w_get(m, a) + eb(m, 66) + e_sleb(m, (1 << imm) - 1) + eb(m, 131) + w_set(m, dst) in st + _0) :
     (op == op_shr_imm()) ? (let _0 = w_get(m, a) + eb(m, 66) + eb(m, imm & 63) + eb(m, 135) + w_set(m, dst) in st + _0) :
+    (op == op_div()) ? (let _0 = w_get(m, a) + w_get(m, b) + eb(m, 127) + w_set(m, dst) in st + _0) :
+    (op == op_rem()) ? (let _0 = w_get(m, a) + w_get(m, b) + eb(m, 129) + w_set(m, dst) in st + _0) :
     (op >= op_eq() && op <= op_gt()) ? (
       let wb = (op == op_eq()) ? 81 : (op == op_ne()) ? 82 : (op == op_lt()) ? 83 : 85 in
       let _0 = w_get(m, a) + w_get(m, b) + eb2(m, wb, 173) + w_set(m, dst) in st + _0
