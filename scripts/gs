@@ -2241,9 +2241,21 @@ case "$CMD" in
       ensure_gs_canon
       ensure_gs_cas_tool gs_auto_seccomp_elf_pipeline "$ROOT/tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs"
       [ -f "$_ct_bin.sha256" ] || gs_write_cas_sha256 "$_ct_bin"
+      _gu_bin="$ROOT/.gs-cache/cas/gs_unified.elf"
+      if [ ! -x "$_gu_bin" ] || [ "$ROOT/scripts/pure-gs/gs_unified.gs" -nt "$_gu_bin" ] || [ "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs" -nt "$_gu_bin" ]; then
+        mkdir -p "$ROOT/.gs-cache/cas"
+        _gu_tmp="$_gu_bin.tmp.$$"
+        env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$ROOT/scripts/pure-gs/gs_unified.gs" "$_gu_tmp" --dep "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs" --dep "$ROOT/std/slice.gs" --cli --regions 0 --scalars 0 >/dev/null || { rm -f "$_gu_tmp"; echo "GS_VERIFY_STATIC=FAIL reason=GU_COMPILE" >&2; exit 1; }
+        chmod 755 "$_gu_tmp"
+        mv -f "$_gu_tmp" "$_gu_bin"
+        gs_write_cas_sha256 "$_gu_bin"
+      fi
+      [ -f "$_gu_bin.sha256" ] || gs_write_cas_sha256 "$_gu_bin"
+      _gu_sha=$(tr -d '[:space:]' < "$_gu_bin.sha256")
       ( GS_SANDBOX_MASK="$_vs_mask" exec_gs_sandboxed_cas "$_canon_bin" lint "$@" ) || exit $?
       ( GS_SANDBOX_MASK="$_vs_mask" exec_gs_sandboxed_cas "$_ct_bin" 2 "$_vs_mask" 0 0 >/dev/null ) || exit $?
-      printf 'GS_VERIFY_STATIC=PASS lint=OK effect=OK mask=%s\n' "$_vs_mask"
+      ( "$ROOT/scripts/gs" run-sandboxed --mask "$_vs_mask" --sha256 "$_gu_sha" --strict-dir --allow-nested-seccomp "$_gu_bin" passport-check "$ROOT" "$ROOT/apps/pure-gs/gs.projects.jsonl" >/dev/null ) || exit $?
+      printf 'GS_VERIFY_STATIC=PASS lint=OK effect=OK passport=OK mask=%s\n' "$_vs_mask"
       exit 0
     fi
     case "${1:-}" in
