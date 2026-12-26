@@ -1,0 +1,45 @@
+# GSD Owner-Window Cutover Runbook
+
+Concise operator packet for promoting the zero-libc `gsd` Unix-socket + WAL daemon on `de3` (and mirroring to `de2`).
+
+## 1. Pre-Flight (Read-Only)
+
+- Confirm mandatory catalogs are green on `origin/main`: `gsd-chaos-accept-cli` and `gsd-cutover-canary-cli` are wired in both `ci/mandatory-checks.json` and `evolution/ci-mandatory-catalog.json` (216 entries each, `BROKEN=0`).
+- Confirm toolchain parity before building:
+  - `de3`: live seed `/usr/local/libexec/gs/bootstrap/gs-seed.x86_64.elf` (133,592 B) and repo seed `/srv/projects/gs-code/bootstrap/gs-seed.x86_64.elf` (130,808 B); run compiler from `cwd=/srv/projects/gs-code` with `--det-compile <src.gs> <out.elf> --cli --no-isolate --regions 0 --scalars 0`.
+  - `de2`: pinned `/usr/local/libexec/gs/toolchain/gs-seed.x86_64.elf` (72,560 B, older `schema21d` driver, no full `bootstrap/stages/` checkout). Until `de2` toolchain is refreshed, ship deterministically built `x86_64` binaries from `de3` rather than compiling on `de2`.
+- Verify systemd template syntax (`systemd 257`):
+  - `systemd-analyze verify tools/gs-swarm-daemon/systemd/gsd.socket tools/gs-swarm-daemon/systemd/gsd.service`
+  - Only expected pre-install message: `/usr/local/bin/gsd is not executable: No such file or directory`.
+- Verify directories and permissions:
+  - `/var/lib/gsd` (WAL state directory) and `/run/gsd` (`RuntimeDirectory=gsd`, socket mode `0660`).
+
+## 2. Atomic Install
+
+1. Compile `gsd_main.gs`, `gsd_chaos_accept_cli.gs`, and `gsd_cutover_canary_cli.gs` deterministically twice (`DET=2/2`) into staging under `/usr/local/lib/gsd/releases/<tag>/`.
+2. Verify existing active release target (if any) is recorded for instant rollback.
+3. Flip symlink atomically: `ln -sfn /usr/local/lib/gsd/releases/<tag>/gsd /usr/local/bin/gsd.new && mv -Tf /usr/local/bin/gsd.new /usr/local/bin/gsd`.
+4. Install unit templates and hardening drop-in:
+   - `tools/gs-swarm-daemon/systemd/gsd.socket` -> `/etc/systemd/system/gsd.socket`
+   - `tools/gs-swarm-daemon/systemd/gsd.service` -> `/etc/systemd/system/gsd.service`
+   - `tools/gs-swarm-daemon/systemd/hardening.conf` -> `/etc/systemd/system/gsd.service.d/hardening.conf`
+5. `systemctl daemon-reload && systemctl enable --now gsd.socket && systemctl start gsd.service`.
+
+## 3. 2,000-Session Canary Gate
+
+Run the unified smoke against the active socket with a short `20 ms` epoll settle before sampling `fd_delta`:
+
+- Required pass thresholds:
+  - `gsd_chaos_accept_cli <ack_ok> <replayed> <dups> <lost> <wal_bounded> <rss_bounded> <fd_delta> <p95_us> 2000` exits `0` (`dups=0`, `lost=0`, `wal_bounded=1`, `rss_bounded=1`, `fd_delta=0`, `p95_us < 2000000`).
+  - `gsd_cutover_canary_cli <sock_act_ok> <health_ok> <rollback_us> <fd_delta> <det_ok>` exits `0` (`rollback_us < 100000`).
+- Reference baseline from isolated rehearsal on `de3`:
+  - `2,000/2,000` OK, `replayed=2000`, `dups=0`, `lost=0`, `FD_DELTA=0`, `p95=102 us`, `WAL=24,000 B`.
+  - Simulated health failure (`health_ok=0`) returns exit code `2`, rollback completes in `53 us`.
+
+## 4. Rollback (< 1 ms Atomic Flip)
+
+If either canary exits non-zero or `systemctl is-active gsd.service` fails:
+
+1. `ln -sfn <previous_release_bin> /usr/local/bin/gsd.new && mv -Tf /usr/local/bin/gsd.new /usr/local/bin/gsd` (sub-millisecond atomic rename; verified `33–53 us` in dry-run).
+2. `systemctl restart gsd.service` (or `systemctl stop gsd.service gsd.socket` if rolling back initial cutover).
+3. Verify `gsd.wal` replay integrity and confirm `fd_delta=0` before resuming traffic.
