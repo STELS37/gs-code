@@ -1,0 +1,387 @@
+// thanos_yaml_cfg_hdr_pure_gs_gate.gs
+// Pure-GS zero-libc ELF64 Thanos thanos.yaml object-store/compactor/ruler YAML config validator.
+// Validates allowlisted top-level keys (type, config, prefix, http_config, bucket,
+// endpoint, region, insecure, signature_version2, encrypt_sse, put_user_metadata,
+// part_size), boolean checks for insecure/signature_version2/encrypt_sse (true|false),
+// duplicate top-level key rejection, even-space indentation, # comments,
+// LF/CRLF, tab & control byte rejection.
+//
+// Memory layout in region 0 (8192 ints):
+//   0..511      input bytes
+//   1024        err (0 = OK)
+//   1025        state: 0=line_start(indent), 1=in_comment, 2=in_key,
+//                      3=in_val, 4=in_list_item
+//   1026        indent
+//   1027        cur_top (0=none, 1..12)
+//   1028        top_cnt
+//   1029        key_len
+//   1030        key_trim_len
+//   1031        val_started
+//   1032        val_trim_len
+//   1033        val_len
+//   1034        is_bool_key (1 for insecure, signature_version2, encrypt_sse)
+//   1040..1051  top_seen[0..11]
+//   1099        validate_buf boolean result (0/1)
+//   1100..1163  key_buf (max 64 bytes)
+//   1200..1327  val_buf (max 128 bytes)
+//   7000..7043  per-test pass/fail flags
+//   7936..7943  gate summary header (MAGIC = 0x54484E53 "THNS" = 1414024787)
+
+fn rd(s:ints, i:int) -> int = ints_get(s, i, 0);
+fn wr(s:ints, i:int, v:int) -> ints = ints_set(s, i, v);
+
+fn kb(s:ints, i:int) -> int = rd(s, 1100 + i);
+fn vb(s:ints, i:int) -> int = rd(s, 1200 + i);
+fn is_bad_ctrl(c:int) -> int = ((c < 32 && c != 10 && c != 13) || c >= 127) ? 1 : 0;
+
+fn clr_top_cb(s:ints, i:int, arg:int) -> ints = wr(s, 1040 + i, 0);
+fn clear_buf_cb(s:ints, i:int, arg:int) -> ints = wr(s, i, 0);
+
+fn reset_line(s:ints) -> ints =
+  let s1 = wr(s, 1025, 0) in
+  let s2 = wr(s1, 1026, 0) in
+  let s3 = wr(s2, 1029, 0) in
+  let s4 = wr(s3, 1030, 0) in
+  let s5 = wr(s4, 1031, 0) in
+  let s6 = wr(s5, 1032, 0) in
+  let s7 = wr(s6, 1033, 0) in
+  wr(s7, 1034, 0);
+
+fn reset_state(s:ints) -> ints =
+  let s1 = wr(s, 1024, 0) in
+  let s2 = wr(s1, 1027, 0) in
+  let s3 = wr(s2, 1028, 0) in
+  let s4 = reset_line(s3) in
+  iterate(clr_top_cb, 12, s4, 0);
+
+fn clear_all(s:ints) -> ints = reset_state(iterate(clear_buf_cb, 512, s, 0));
+
+// Top-level key matchers
+// 1: type (4)
+fn k_type(s:ints, l:int) -> int =
+  (l==4 && kb(s,0)==116 && kb(s,1)==121 && kb(s,2)==112 && kb(s,3)==101) ? 1 : 0;
+// 2: config (6)
+fn k_config(s:ints, l:int) -> int =
+  (l==6 && kb(s,0)==99 && kb(s,1)==111 && kb(s,2)==110 && kb(s,3)==102 && kb(s,4)==105 && kb(s,5)==103) ? 1 : 0;
+// 3: prefix (6)
+fn k_prefix(s:ints, l:int) -> int =
+  (l==6 && kb(s,0)==112 && kb(s,1)==114 && kb(s,2)==101 && kb(s,3)==102 && kb(s,4)==105 && kb(s,5)==120) ? 1 : 0;
+// 4: http_config (11)
+fn k_http_config(s:ints, l:int) -> int =
+  (l==11 && kb(s,0)==104 && kb(s,1)==116 && kb(s,2)==116 && kb(s,3)==112 && kb(s,4)==95 && kb(s,5)==99 && kb(s,6)==111 && kb(s,7)==110 && kb(s,8)==102 && kb(s,9)==105 && kb(s,10)==103) ? 1 : 0;
+// 5: bucket (6)
+fn k_bucket(s:ints, l:int) -> int =
+  (l==6 && kb(s,0)==98 && kb(s,1)==117 && kb(s,2)==99 && kb(s,3)==107 && kb(s,4)==101 && kb(s,5)==116) ? 1 : 0;
+// 6: endpoint (8)
+fn k_endpoint(s:ints, l:int) -> int =
+  (l==8 && kb(s,0)==101 && kb(s,1)==110 && kb(s,2)==100 && kb(s,3)==112 && kb(s,4)==111 && kb(s,5)==105 && kb(s,6)==110 && kb(s,7)==116) ? 1 : 0;
+// 7: region (6)
+fn k_region(s:ints, l:int) -> int =
+  (l==6 && kb(s,0)==114 && kb(s,1)==101 && kb(s,2)==103 && kb(s,3)==105 && kb(s,4)==111 && kb(s,5)==110) ? 1 : 0;
+// 8: insecure (8)
+fn k_insecure(s:ints, l:int) -> int =
+  (l==8 && kb(s,0)==105 && kb(s,1)==110 && kb(s,2)==115 && kb(s,3)==101 && kb(s,4)==99 && kb(s,5)==117 && kb(s,6)==114 && kb(s,7)==101) ? 1 : 0;
+// 9: signature_version2 (18)
+fn k_sigv2(s:ints, l:int) -> int =
+  (l==18 && kb(s,0)==115 && kb(s,1)==105 && kb(s,2)==103 && kb(s,3)==110 && kb(s,4)==97 && kb(s,5)==116 && kb(s,6)==117 && kb(s,7)==114 && kb(s,8)==101 && kb(s,9)==95 && kb(s,10)==118 && kb(s,11)==101 && kb(s,12)==114 && kb(s,13)==115 && kb(s,14)==105 && kb(s,15)==111 && kb(s,16)==110 && kb(s,17)==50) ? 1 : 0;
+// 10: encrypt_sse (11)
+fn k_encrypt_sse(s:ints, l:int) -> int =
+  (l==11 && kb(s,0)==101 && kb(s,1)==110 && kb(s,2)==99 && kb(s,3)==114 && kb(s,4)==121 && kb(s,5)==112 && kb(s,6)==116 && kb(s,7)==95 && kb(s,8)==115 && kb(s,9)==115 && kb(s,10)==101) ? 1 : 0;
+// 11: put_user_metadata (17)
+fn k_put_meta(s:ints, l:int) -> int =
+  (l==17 && kb(s,0)==112 && kb(s,1)==117 && kb(s,2)==116 && kb(s,3)==95 && kb(s,4)==117 && kb(s,5)==115 && kb(s,6)==101 && kb(s,7)==114 && kb(s,8)==95 && kb(s,9)==109 && kb(s,10)==101 && kb(s,11)==116 && kb(s,12)==97 && kb(s,13)==100 && kb(s,14)==97 && kb(s,15)==116 && kb(s,16)==97) ? 1 : 0;
+// 12: part_size (9)
+fn k_part_size(s:ints, l:int) -> int =
+  (l==9 && kb(s,0)==112 && kb(s,1)==97 && kb(s,2)==114 && kb(s,3)==116 && kb(s,4)==95 && kb(s,5)==115 && kb(s,6)==105 && kb(s,7)==122 && kb(s,8)==101) ? 1 : 0;
+
+fn resolve_top(s:ints, l:int) -> int =
+  k_type(s, l)==1 ? 1 :
+  k_config(s, l)==1 ? 2 :
+  k_prefix(s, l)==1 ? 3 :
+  k_http_config(s, l)==1 ? 4 :
+  k_bucket(s, l)==1 ? 5 :
+  k_endpoint(s, l)==1 ? 6 :
+  k_region(s, l)==1 ? 7 :
+  k_insecure(s, l)==1 ? 8 :
+  k_sigv2(s, l)==1 ? 9 :
+  k_encrypt_sse(s, l)==1 ? 10 :
+  k_put_meta(s, l)==1 ? 11 :
+  k_part_size(s, l)==1 ? 12 : 0;
+
+fn is_bool_tid(tid:int) -> int = (tid == 8 || tid == 9 || tid == 10) ? 1 : 0;
+
+fn is_bool_val(s:ints, l:int) -> int =
+  ((l==4 && vb(s,0)==116 && vb(s,1)==114 && vb(s,2)==117 && vb(s,3)==101)
+   || (l==5 && vb(s,0)==102 && vb(s,1)==97 && vb(s,2)==108 && vb(s,3)==115 && vb(s,4)==101)) ? 1 : 0;
+
+fn commit_colon(s:ints) -> ints =
+  let ind = rd(s, 1026) in
+  let kl = rd(s, 1030) in
+  kl == 0 ? wr(s, 1024, 11) :
+  ind == 0 ? (
+    let tid = resolve_top(s, kl) in
+    tid == 0 ? wr(s, 1024, 4) :
+    rd(s, 1040 + (tid - 1)) == 1 ? wr(s, 1024, 5) :
+    let s1 = wr(s, 1040 + (tid - 1), 1) in
+    let s2 = wr(s1, 1027, tid) in
+    let cnt = rd(s2, 1028) in
+    let s3 = wr(s2, 1028, cnt + 1) in
+    let s4 = wr(s3, 1034, is_bool_tid(tid)) in
+    wr(s4, 1025, 3)
+  ) : (
+    let ctop = rd(s, 1027) in
+    ctop == 0 ? wr(s, 1024, 7) :
+    (ind % 2) != 0 ? wr(s, 1024, 8) :
+    let s1 = wr(s, 1034, 0) in
+    wr(s1, 1025, 3)
+  );
+
+fn check_bool_end(s:ints) -> ints =
+  let vl = rd(s, 1032) in
+  is_bool_val(s, vl) == 1 ? s : wr(s, 1024, 9);
+
+fn finish_line(s:ints) -> ints =
+  let st = rd(s, 1025) in
+  let ind = rd(s, 1026) in
+  let is_bk = rd(s, 1034) in
+  let s1 = st == 2 ? wr(s, 1024, ind == 0 ? 6 : 10) :
+           (st == 3 && is_bk == 1) ? check_bool_end(s) : s in
+  reset_line(s1);
+
+fn step_val_byte(s:ints, c:int) -> ints =
+  let started = rd(s, 1031) in
+  (started == 0 && c == 32) ? s :
+  c == 35 ? wr(s, 1025, 1) :
+  let vl = rd(s, 1033) in
+  vl >= 128 ? wr(s, 1024, 9) :
+  let s0 = wr(s, 1031, 1) in
+  let s1 = wr(s0, 1200 + vl, c) in
+  let s2 = wr(s1, 1033, vl + 1) in
+  c == 32 ? s2 : wr(s2, 1032, vl + 1);
+
+fn step_byte(s:ints, c:int) -> ints =
+  let st = rd(s, 1025) in
+  c == 13 ? s :
+  c == 10 ? finish_line(s) :
+  c == 9 ? wr(s, 1024, 2) :
+  is_bad_ctrl(c) == 1 ? wr(s, 1024, 3) :
+  st == 1 ? s :
+  st == 4 ? s :
+  st == 0 ? (
+    c == 32 ? (let ind = rd(s, 1026) in wr(s, 1026, ind + 1)) :
+    c == 35 ? wr(s, 1025, 1) :
+    c == 45 ? (
+      let ind = rd(s, 1026) in
+      let ctop = rd(s, 1027) in
+      (ind == 0 || ctop == 0) ? wr(s, 1024, 7) :
+      (ind % 2) != 0 ? wr(s, 1024, 8) :
+      wr(s, 1025, 4)
+    ) :
+    c == 58 ? wr(s, 1024, 11) :
+    let s1 = wr(s, 1100, c) in
+    let s2 = wr(s1, 1029, 1) in
+    let s3 = wr(s2, 1030, 1) in
+    wr(s3, 1025, 2)
+  ) :
+  st == 2 ? (
+    c == 58 ? commit_colon(s) :
+    let kl = rd(s, 1029) in
+    kl >= 64 ? wr(s, 1024, 4) :
+    let s1 = wr(s, 1100 + kl, c) in
+    let s2 = wr(s1, 1029, kl + 1) in
+    c == 32 ? s2 : wr(s2, 1030, kl + 1)
+  ) :
+  step_val_byte(s, c);
+
+fn scan_cb(s:ints, i:int, n:int) -> ints =
+  rd(s, 1024) != 0 ? s :
+  i == n ? finish_line(s) :
+  step_byte(s, rd(s, i));
+
+fn validate_buf(s:ints, n:int) -> ints =
+  n <= 0 ? wr(s, 1099, 0) :
+  n > 512 ? wr(s, 1099, 0) :
+  let s1 = reset_state(s) in
+  let s2 = iterate(scan_cb, n + 1, s1, n) in
+  let res = (rd(s2, 1024) == 0 && rd(s2, 1028) >= 1) ? 1 : 0 in
+  wr(s2, 1099, res);
+
+// Byte emitters
+fn p1(s:ints, o:int, a:int) -> ints = wr(s, o, a);
+fn p2(s:ints, o:int, a:int, b:int) -> ints = wr(wr(s, o, a), o+1, b);
+fn p3(s:ints, o:int, a:int, b:int, c:int) -> ints = wr(p2(s, o, a, b), o+2, c);
+fn p4(s:ints, o:int, a:int, b:int, c:int, d:int) -> ints = wr(p3(s, o, a, b, c), o+3, d);
+fn p5(s:ints, o:int, a:int, b:int, c:int, d:int, e:int) -> ints = wr(p4(s, o, a, b, c, d), o+4, e);
+fn p6(s:ints, o:int, a:int, b:int, c:int, d:int, e:int, f:int) -> ints = wr(p5(s, o, a, b, c, d, e), o+5, f);
+fn p7(s:ints, o:int, a:int, b:int, c:int, d:int, e:int, f:int, g:int) -> ints = wr(p6(s, o, a, b, c, d, e, f), o+6, g);
+fn p8(s:ints, o:int, a:int, b:int, c:int, d:int, e:int, f:int, g:int, h:int) -> ints = wr(p7(s, o, a, b, c, d, e, f, g), o+7, h);
+
+// Top-level emitters
+// "type:\n" = 6
+fn put_type(s:ints, o:int) -> ints = p6(s, o, 116, 121, 112, 101, 58, 10);
+// "config:\n" = 8
+fn put_config(s:ints, o:int) -> ints = p8(s, o, 99, 111, 110, 102, 105, 103, 58, 10);
+// "prefix:\n" = 8
+fn put_prefix(s:ints, o:int) -> ints = p8(s, o, 112, 114, 101, 102, 105, 120, 58, 10);
+// "http_config:\n" = 13
+fn put_http_cfg(s:ints, o:int) -> ints =
+  p6(p7(s, o, 104, 116, 116, 112, 95, 99, 111), o+7, 110, 102, 105, 103, 58, 10);
+// "bucket:\n" = 8
+fn put_bucket(s:ints, o:int) -> ints = p8(s, o, 98, 117, 99, 107, 101, 116, 58, 10);
+// "endpoint:\n" = 10
+fn put_endpoint(s:ints, o:int) -> ints = p3(p7(s, o, 101, 110, 100, 112, 111, 105, 110), o+7, 116, 58, 10);
+// "region:\n" = 8
+fn put_region(s:ints, o:int) -> ints = p8(s, o, 114, 101, 103, 105, 111, 110, 58, 10);
+// "insecure: " = 10
+fn put_insec_p(s:ints, o:int) -> ints = p3(p7(s, o, 105, 110, 115, 101, 99, 117, 114), o+7, 101, 58, 32);
+// "signature_version2: " = 20
+fn put_sigv2_p(s:ints, o:int) -> ints =
+  p6(p7(p7(s, o, 115, 105, 103, 110, 97, 116, 117), o+7, 114, 101, 95, 118, 101, 114, 115), o+14, 105, 111, 110, 50, 58, 32);
+// "encrypt_sse: " = 13
+fn put_sse_p(s:ints, o:int) -> ints =
+  p6(p7(s, o, 101, 110, 99, 114, 121, 112, 116), o+7, 95, 115, 115, 101, 58, 32);
+// "put_user_metadata:\n" = 19
+fn put_meta(s:ints, o:int) -> ints =
+  p5(p7(p7(s, o, 112, 117, 116, 95, 117, 115, 101), o+7, 114, 95, 109, 101, 116, 97, 100), o+14, 97, 116, 97, 58, 10);
+// "part_size:\n" = 11
+fn put_partsz(s:ints, o:int) -> ints =
+  p4(p7(s, o, 112, 97, 114, 116, 95, 115, 105), o+7, 122, 101, 58, 10);
+
+fn eval_case(s:ints, tid:int, n:int, expect:int) -> ints =
+  let s0 = validate_buf(s, n) in
+  let got = rd(s0, 1099) in
+  let ok = got == expect ? 1 : 0 in
+  let s1 = wr(s0, 7000 + tid, ok) in
+  let prev = rd(s1, 7937) in
+  let s2 = wr(s1, 7937, prev + ok) in
+  (ok == 0 && rd(s2, 7939) == 999) ? wr(s2, 7939, tid) : s2;
+
+// 01..12: all 12 valid top-level keys
+fn t01(s:ints) -> ints = eval_case(put_type(clear_all(s), 0), 0, 6, 1);
+fn t02(s:ints) -> ints = eval_case(put_config(clear_all(s), 0), 1, 8, 1);
+fn t03(s:ints) -> ints = eval_case(put_prefix(clear_all(s), 0), 2, 8, 1);
+fn t04(s:ints) -> ints = eval_case(put_http_cfg(clear_all(s), 0), 3, 13, 1);
+fn t05(s:ints) -> ints = eval_case(put_bucket(clear_all(s), 0), 4, 8, 1);
+fn t06(s:ints) -> ints = eval_case(put_endpoint(clear_all(s), 0), 5, 10, 1);
+fn t07(s:ints) -> ints = eval_case(put_region(clear_all(s), 0), 6, 8, 1);
+fn t08(s:ints) -> ints = eval_case(p5(put_insec_p(clear_all(s), 0), 10, 116, 114, 117, 101, 10), 7, 15, 1);
+fn t09(s:ints) -> ints = eval_case(p6(put_sigv2_p(clear_all(s), 0), 20, 102, 97, 108, 115, 101, 10), 8, 26, 1);
+fn t10(s:ints) -> ints = eval_case(p5(put_sse_p(clear_all(s), 0), 13, 116, 114, 117, 101, 10), 9, 18, 1);
+fn t11(s:ints) -> ints = eval_case(put_meta(clear_all(s), 0), 10, 19, 1);
+fn t12(s:ints) -> ints = eval_case(put_partsz(clear_all(s), 0), 11, 11, 1);
+
+// 13: valid insecure: false\n (16)
+fn t13(s:ints) -> ints = eval_case(p6(put_insec_p(clear_all(s), 0), 10, 102, 97, 108, 115, 101, 10), 12, 16, 1);
+// 14: valid encrypt_sse: false # c\n (22)
+fn t14(s:ints) -> ints =
+  let s1 = p5(put_sse_p(clear_all(s), 0), 13, 102, 97, 108, 115, 101) in
+  eval_case(p5(s1, 18, 32, 35, 32, 99, 10), 13, 23, 1);
+// 15: valid insecure: true (no LF) (14)
+fn t15(s:ints) -> ints = eval_case(p4(put_insec_p(clear_all(s), 0), 10, 116, 114, 117, 101), 14, 14, 1);
+// 16: valid config:\n  b: s3\n (16)
+fn t16(s:ints) -> ints =
+  let s1 = put_config(clear_all(s), 0) in
+  eval_case(p8(s1, 8, 32, 32, 98, 58, 32, 115, 51, 10), 15, 16, 1);
+// 17: valid type: S3\n (8)
+fn t17(s:ints) -> ints = eval_case(p8(clear_all(s), 0, 116, 121, 112, 101, 58, 32, 83, 51), 16, 8, 1);
+// 18: valid CRLF config:\r\n  b: s3\r\n (18)
+fn t18(s:ints) -> ints =
+  let s1 = p8(clear_all(s), 0, 99, 111, 110, 102, 105, 103, 58, 13) in
+  let s2 = p8(s1, 8, 10, 32, 32, 98, 58, 32, 115, 51) in
+  eval_case(p2(s2, 16, 13, 10), 17, 18, 1);
+// 19: valid # comment\ntype:\n (16)
+fn t19(s:ints) -> ints =
+  let s1 = p8(clear_all(s), 0, 35, 32, 99, 111, 109, 109, 101, 110) in
+  let s2 = p2(s1, 8, 116, 10) in
+  eval_case(put_type(s2, 10), 18, 16, 1);
+// 20: valid type: # ok\n (11)
+fn t20(s:ints) -> ints =
+  let s1 = p5(clear_all(s), 0, 116, 121, 112, 101, 58) in
+  eval_case(p6(s1, 5, 32, 35, 32, 111, 107, 10), 19, 11, 1);
+// 21: valid http_config:\n  - a\n (19)
+fn t21(s:ints) -> ints =
+  let s1 = put_http_cfg(clear_all(s), 0) in
+  eval_case(p6(s1, 13, 32, 32, 45, 32, 97, 10), 20, 19, 1);
+// 22: valid multiple top keys type:\nbucket:\n (14)
+fn t22(s:ints) -> ints =
+  eval_case(put_bucket(put_type(clear_all(s), 0), 6), 21, 14, 1);
+// 23: valid 4-space nested mapping config:\n  a:\n    b: 1\n (22)
+fn t23(s:ints) -> ints =
+  let s1 = put_config(clear_all(s), 0) in
+  let s2 = p5(s1, 8, 32, 32, 97, 58, 10) in
+  let s3 = p8(s2, 13, 32, 32, 32, 32, 98, 58, 32, 49) in
+  eval_case(p1(s3, 21, 10), 22, 22, 1);
+// 24: valid blank lines + comment + region:\n (14)
+fn t24(s:ints) -> ints =
+  let s1 = p6(clear_all(s), 0, 10, 10, 35, 32, 99, 10) in
+  eval_case(put_region(s1, 6), 23, 14, 1);
+
+// 25: invalid empty input (0)
+fn t25(s:ints) -> ints = eval_case(clear_all(s), 24, 0, 0);
+// 26: invalid comment-only "# only\n" (7)
+fn t26(s:ints) -> ints = eval_case(p7(clear_all(s), 0, 35, 32, 111, 110, 108, 121, 10), 25, 7, 0);
+// 27: invalid unknown top-level key "foo:\n" (5)
+fn t27(s:ints) -> ints = eval_case(p5(clear_all(s), 0, 102, 111, 111, 58, 10), 26, 5, 0);
+// 28: invalid non-thanos key "server:\n" (8)
+fn t28(s:ints) -> ints = eval_case(p8(clear_all(s), 0, 115, 101, 114, 118, 101, 114, 58, 10), 27, 8, 0);
+// 29: invalid duplicate bucket:\nbucket:\n (16)
+fn t29(s:ints) -> ints = eval_case(put_bucket(put_bucket(clear_all(s), 0), 8), 28, 16, 0);
+// 30: invalid duplicate type:\ntype:\n (12)
+fn t30(s:ints) -> ints = eval_case(put_type(put_type(clear_all(s), 0), 6), 29, 12, 0);
+// 31: invalid insecure: yes\n (14)
+fn t31(s:ints) -> ints = eval_case(p4(put_insec_p(clear_all(s), 0), 10, 121, 101, 115, 10), 30, 14, 0);
+// 32: invalid signature_version2: 1\n (22)
+fn t32(s:ints) -> ints = eval_case(p2(put_sigv2_p(clear_all(s), 0), 20, 49, 10), 31, 22, 0);
+// 33: invalid encrypt_sse: \n (14)
+fn t33(s:ints) -> ints = eval_case(p1(put_sse_p(clear_all(s), 0), 13, 10), 32, 14, 0);
+// 34: invalid insecure: true1\n (16)
+fn t34(s:ints) -> ints = eval_case(p6(put_insec_p(clear_all(s), 0), 10, 116, 114, 117, 101, 49, 10), 33, 16, 0);
+// 35: invalid tab byte under config (14)
+fn t35(s:ints) -> ints =
+  let s1 = put_config(clear_all(s), 0) in
+  eval_case(p6(s1, 8, 9, 97, 58, 32, 49, 10), 34, 14, 0);
+// 36: invalid odd indentation (1 space) under config (13)
+fn t36(s:ints) -> ints =
+  let s1 = put_config(clear_all(s), 0) in
+  eval_case(p5(s1, 8, 32, 97, 58, 49, 10), 35, 13, 0);
+// 37: invalid odd indentation (3 spaces) under config (15)
+fn t37(s:ints) -> ints =
+  let s1 = put_config(clear_all(s), 0) in
+  eval_case(p7(s1, 8, 32, 32, 32, 97, 58, 49, 10), 36, 15, 0);
+// 38: invalid missing colon at top level "type\n" (5)
+fn t38(s:ints) -> ints = eval_case(p5(clear_all(s), 0, 116, 121, 112, 101, 10), 37, 5, 0);
+// 39: invalid missing colon in nested mapping "config:\n  foo\n" (14)
+fn t39(s:ints) -> ints =
+  let s1 = put_config(clear_all(s), 0) in
+  eval_case(p6(s1, 8, 32, 32, 102, 111, 111, 10), 38, 14, 0);
+// 40: invalid nested line before any top-level key "  a: 1\n" (7)
+fn t40(s:ints) -> ints = eval_case(p7(clear_all(s), 0, 32, 32, 97, 58, 32, 49, 10), 39, 7, 0);
+// 41: invalid empty key ": foo\n" (6)
+fn t41(s:ints) -> ints = eval_case(p6(clear_all(s), 0, 58, 32, 102, 111, 111, 10), 40, 6, 0);
+// 42: invalid control byte 0x01 (9)
+fn t42(s:ints) -> ints = eval_case(p1(put_config(clear_all(s), 0), 8, 1), 41, 9, 0);
+// 43: invalid DEL byte 0x7f (9)
+fn t43(s:ints) -> ints = eval_case(p1(put_config(clear_all(s), 0), 8, 127), 42, 9, 0);
+// 44: invalid oversized input (len = 513)
+fn t44(s:ints) -> ints = eval_case(clear_all(s), 43, 513, 0);
+
+fn run_part1(s:ints) -> ints = t11(t10(t09(t08(t07(t06(t05(t04(t03(t02(t01(s)))))))))));
+fn run_part2(s:ints) -> ints = t22(t21(t20(t19(t18(t17(t16(t15(t14(t13(t12(s)))))))))));
+fn run_part3(s:ints) -> ints = t33(t32(t31(t30(t29(t28(t27(t26(t25(t24(t23(s)))))))))));
+fn run_part4(s:ints) -> ints = t44(t43(t42(t41(t40(t39(t38(t37(t36(t35(t34(s)))))))))));
+
+fn main(s:ints) -> ints =
+  let h0 = wr(s, 7936, 0) in
+  let h1 = wr(h0, 7937, 0) in
+  let h2 = wr(h1, 7938, 44) in
+  let h3 = wr(h2, 7939, 999) in
+  let h4 = wr(h3, 7940, 1) in
+  let h5 = wr(h4, 7941, 1) in
+  let h6 = wr(h5, 7942, 1) in
+  let h7 = wr(h6, 7943, 1414024787) in
+  let r1 = run_part1(h7) in
+  let r2 = run_part2(r1) in
+  let r3 = run_part3(r2) in
+  let r4 = run_part4(r3) in
+  let passed = rd(r4, 7937) in
+  wr(r4, 7936, passed == 44 ? 1 : 0);
