@@ -32,7 +32,7 @@ fn tf_label_now(s:ints,id:int) -> ints
 fn tf_tok(s:ints,op:int,a:int,b:int,c:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = let i=ints_get(s, 2, 0),p=(11008+5*i),f=ints_get(s, 3, 0) in
-   i<0 || i>=180000 || f<1 || f>2048 ? ints_set(s, 0, 0) :
+   i<0 || i>=180000 || f<1 || f>(ints_len(s)==2097152?4095:2048) ? ints_set(s, 0, 0) :
    ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,p,op),p+1,a),p+2,b),p+3,c),p+4,f-1),2,i+1);
 fn tf_s5(s:ints,o:int,a:int,b:int,c:int,d:int,e:int) -> ints
  ensures ints_len(result)==ints_len(s)
