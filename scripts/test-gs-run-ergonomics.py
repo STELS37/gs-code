@@ -389,7 +389,27 @@ def main():
             assert errs[0] == errs[1], (mfn, errs)
         passed += 1
 
-        print(f"GS_RUN_ERGONOMICS=PASS checks={passed}/18 diag_exact_4class=4/4 multi_file_p5=PASS pillar5_gs_run=7/7 pillar5_det_7of7=PASS adv_gs_err_4=PASS native_activate_chain=PASS gs_err_det=PASS deep_line_gt20=PASS elf7_guard=PASS p5_helper_err_fmt=PASS task_a_calls=1/5_fields task_b_calls=1/3_fields")
+        # Check #19: Compact fail-closed docs/BACKEND_CAPABILITIES.md contract (3 targets)
+        bc_path = os.path.join(repo_root, "docs", "BACKEND_CAPABILITIES.md")
+        assert os.path.isfile(bc_path), bc_path
+        bc_txt = open(bc_path, "r", encoding="utf-8").read()
+        assert len(bc_txt.encode("utf-8")) < 16384 and len(bc_txt.splitlines()) < 100, (len(bc_txt), len(bc_txt.splitlines()))
+        for tok in ("x86_64-linux", "aarch64-linux", "wasm32", "fail-closed"):
+            assert (tok in bc_txt.lower() if tok == "fail-closed" else tok in bc_txt), tok
+        passed += 1
+
+        # Check #20: Deterministic bootstrap/gs-seed.x86_64.elf supply-chain-verify --json (2 runs, env -i PATH=/usr/bin:/bin)
+        sc_env = {"PATH": "/usr/bin:/bin"}
+        sc1 = subprocess.run([DRIVER, "supply-chain-verify", "--json"], cwd=repo_root, env=sc_env, capture_output=True, text=True)
+        sc2 = subprocess.run([DRIVER, "supply-chain-verify", "--json"], cwd=repo_root, env=sc_env, capture_output=True, text=True)
+        assert sc1.returncode == 0 and sc2.returncode == 0, (sc1.returncode, sc2.returncode, sc1.stderr, sc2.stderr)
+        assert sc1.stdout == sc2.stdout and sc1.stderr == sc2.stderr, (sc1.stdout, sc2.stdout)
+        scj = json.loads(sc1.stdout.strip())
+        assert scj.get("status") == "PASS" and scj.get("elf_ok") == 7 and scj.get("elf_expected") == 7, scj
+        assert int(scj.get("total_bytes", 9999999)) < 1048576 and scj.get("zero_libc") is True, scj
+        passed += 1
+
+        print(f"GS_RUN_ERGONOMICS=PASS checks={passed}/20 diag_exact_4class=4/4 multi_file_p5=PASS pillar5_gs_run=7/7 pillar5_det_7of7=PASS adv_gs_err_4=PASS native_activate_chain=PASS gs_err_det=PASS deep_line_gt20=PASS elf7_guard=PASS p5_helper_err_fmt=PASS backend_caps_doc=PASS supply_chain_det=PASS task_a_calls=1/5_fields task_b_calls=1/3_fields")
         return 0
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
