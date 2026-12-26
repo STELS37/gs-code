@@ -1,66 +1,289 @@
-// Pure-GS zero-libc Bump-Arena Runtime Prelude (Layer-1 compiler ergonomics).
-// Eliminates manual mmap offset bookkeeping across CLI tools, servers, and gates.
-// Header layout (first 64 bytes of mmap region):
-//   off  0: cap (u64)         — total arena capacity in bytes
-//   off  8: pos (u64)         — current bump cursor (starts at 64, 8-byte aligned)
-//   off 16: alloc_count (u64) — number of successful allocations
-//   off 24: hwm (u64)         — high-water mark (preserved across arena_reset)
+// std/arena.gs — std/kit Layer 2 core: syscalls, bump allocator, Slice{ptr,len}, StrBuf.
+// Pure-GS zero-libc; uses iterate(step_fn, count, init_acc, ctx) where step_fn(acc, i, ctx) -> acc.
+// Avoids colliding with shared_sha256_pure.gs helpers (rd_u*_le, s256_*).
 
-fn ar_rd_u32(b:int, off:int) -> int =
-  buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
+effect(openat) fn k_fx_openat(dirfd:int, p:int, flags:int, mode:int) -> int = sys_openat(dirfd, p, flags, mode);
+effect(close) fn k_fx_close(fd:int) -> int = sys_close(fd);
+effect(read) fn k_fx_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
+effect(write) fn k_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
+effect(fstat) fn k_fx_fstat(fd:int, st:int) -> int = sys_fstat(fd, st);
+effect(fstat) fn k_fx_flock(fd:int, op:int) -> int = sys_flock(fd, op);
+effect(mkdirat) fn k_fx_mkdirat(dirfd:int, p:int, mode:int) -> int = sys_mkdirat(dirfd, p, mode);
+effect(fsync) fn k_fx_fsync(fd:int) -> int = sys_fsync(fd);
+effect(rename) fn k_fx_rename(oldp:int, newp:int) -> int = sys_rename(oldp, newp);
+effect(unlinkat) fn k_fx_unlinkat(dirfd:int, p:int, flags:int) -> int = sys_unlinkat(dirfd, p, flags);
+effect(unlinkat) fn k_fx_symlinkat(tgt:int, dirfd:int, linkp:int) -> int = sys_symlinkat(tgt, dirfd, linkp);
+effect(openat) fn k_fx_getdents64(fd:int, buf:int, n:int) -> int = sys_getdents64(fd, buf, n);
+effect(proc) fn k_fx_fork() -> int = sys_fork();
+effect(proc) fn k_fx_pipe2(fds:int, flags:int) -> int = sys_pipe2(fds, flags);
+effect(proc) fn k_fx_dup2(oldfd:int, newfd:int) -> int = sys_dup2(oldfd, newfd);
+effect(proc) fn k_fx_execve(p:int, av:int, ep:int) -> int = sys_execve(p, av, ep);
+effect(proc) fn k_fx_wait4(pid:int, st:int, opts:int) -> int = sys_wait4(pid, st, opts, 0);
+effect(proc) fn k_fx_getpid() -> int = sys_getpid();
+effect(kill) fn k_fx_kill(pid:int, sig:int) -> int = sys_kill(pid, sig);
+effect(nanosleep) fn k_fx_nanosleep(req:int, rem:int) -> int = sys_nanosleep(req, rem);
+effect(clock_gettime) fn k_fx_clock_mono(ts:int) -> int = sys_clock_gettime(1, ts);
+effect(exit_group) fn k_fx_exit(code:int) -> int = sys_exit(code);
+effect(mmap) fn k_fx_mmap(sz:int) -> int = sys_mmap_rw(sz);
 
-fn ar_wr_u32(b:int, off:int, v:int) -> int =
-  let w0 = buf_set_byte(b, off, v & 255) in
-  let w1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
-  let w2 = buf_set_byte(b, off + 2, (v >> 16) & 255) in
-  let w3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
-  w0 + w1 + w2 + w3;
-
-fn ar_rd_u64(b:int, off:int) -> int =
-  ar_rd_u32(b, off) + (ar_rd_u32(b, off + 4) << 32);
-
-fn ar_wr_u64(b:int, off:int, v:int) -> int =
-  ar_wr_u32(b, off, v & 4294967295) + ar_wr_u32(b, off + 4, (v >> 32) & 4294967295);
-
-fn ar_align8(n:int) -> int = (n + 7) & (0 - 8);
+effect(mmap) fn kb(b:int, o:int) -> int = buf_byte(b, o) & 255;
+effect(mmap) fn ksb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
 effect(mmap)
-fn arena_init(cap:int) -> int =
-  cap < 64 ? 0 :
-  let a = sys_mmap_rw(cap) in
-  a <= 0 ? 0 :
-  let w0 = ar_wr_u64(a, 0, cap) in
-  let w1 = ar_wr_u64(a, 8, 64) in
-  let w2 = ar_wr_u64(a, 16, 0) in
-  let w3 = ar_wr_u64(a, 24, 64) in
-  a + (w0 + w1 + w2 + w3) * 0;
+fn k_put_u32_le(b:int, o:int, v:int) -> int =
+  let _0 = ksb(b, o, v & 255) in
+  let _1 = ksb(b, o + 1, (v >> 8) & 255) in
+  let _2 = ksb(b, o + 2, (v >> 16) & 255) in
+  let _3 = ksb(b, o + 3, (v >> 24) & 255) in
+  (_0 + _1 + _2 + _3) & 0;
 
-fn arena_cap(a:int) -> int = a <= 0 ? 0 : ar_rd_u64(a, 0);
-fn arena_used(a:int) -> int = a <= 0 ? 0 : ar_rd_u64(a, 8);
-fn arena_allocs(a:int) -> int = a <= 0 ? 0 : ar_rd_u64(a, 16);
-fn arena_hwm(a:int) -> int = a <= 0 ? 0 : ar_rd_u64(a, 24);
+effect(mmap)
+fn k_get_u32_le(b:int, o:int) -> int =
+  kb(b, o) | (kb(b, o + 1) << 8) | (kb(b, o + 2) << 16) | (kb(b, o + 3) << 24);
 
-fn arena_alloc(a:int, n:int) -> int =
-  a <= 0 || n <= 0 ? 0 :
-  let cap = ar_rd_u64(a, 0) in
-  let pos = ar_rd_u64(a, 8) in
-  let need = ar_align8(n) in
-  let next = pos + need in
-  next > cap || next < pos ? 0 :
-  let w1 = ar_wr_u64(a, 8, next) in
-  let cnt = ar_rd_u64(a, 16) in
-  let w2 = ar_wr_u64(a, 16, cnt + 1) in
-  let hwm = ar_rd_u64(a, 24) in
-  let w3 = next > hwm ? ar_wr_u64(a, 24, next) : 0 in
-  (a + pos) + (w1 + w2 + w3) * 0;
+effect(mmap)
+fn k_put_u64_le(b:int, o:int, v:int) -> int =
+  let _0 = k_put_u32_le(b, o, v & 4294967295) in
+  let _1 = k_put_u32_le(b, o + 4, (v >> 32) & 4294967295) in
+  (_0 + _1) & 0;
 
-fn arena_reset(a:int) -> int =
-  a <= 0 ? 0 :
-  let w1 = ar_wr_u64(a, 8, 64) in
-  64 + w1 * 0;
+effect(mmap)
+fn k_get_u64_le(b:int, o:int) -> int =
+  k_get_u32_le(b, o) | (k_get_u32_le(b, o + 4) << 32);
 
-fn ar_copy_step(acc:int, i:int, dst:int, src:int) -> int =
-  acc + buf_set_byte(dst, i, buf_byte(src, i));
+// --- Bump allocator (header 16 B: a+0=cap, a+8=cur) ---
+effect(mmap)
+fn arena_init(base:int, cap:int) -> int =
+  let _0 = k_put_u64_le(base, 0, cap) in
+  let _1 = k_put_u64_le(base, 8, 16) in
+  base + ((_0 + _1) & 0);
 
-fn arena_copy(dst:int, src:int, n:int) -> int =
-  n <= 0 ? 0 : iterate(ar_copy_step, n, 0, dst, src);
+effect(mmap)
+fn arena_alloc(a:int, sz:int) -> int =
+  let cap = k_get_u64_le(a, 0) in
+  let cur = k_get_u64_le(a, 8) in
+  let aligned = (sz + 7) & (0 - 8) in
+  cur + aligned > cap ? 0 :
+  let _u = k_put_u64_le(a, 8, cur + aligned) in
+  a + cur + (_u & 0);
+
+effect(mmap)
+fn arena_reset(a:int) -> int = k_put_u64_le(a, 8, 16);
+
+// --- Slice{ptr, len} (16 B: s+0=ptr, s+8=len) ---
+effect(mmap)
+fn slice_make(out:int, ptr:int, len:int) -> int =
+  let _0 = k_put_u64_le(out, 0, ptr) in
+  let _1 = k_put_u64_le(out, 8, len) in
+  out + ((_0 + _1) & 0);
+
+effect(mmap) fn slice_ptr(s:int) -> int = k_get_u64_le(s, 0);
+effect(mmap) fn slice_len(s:int) -> int = k_get_u64_le(s, 8);
+
+// --- Memory / string iterate(step_fn, count, acc, ctx) helpers ---
+effect(mmap)
+fn k_memset_s(dst:int, i:int, val:int) -> int =
+  let _w = ksb(dst, i, val) in dst + (_w & 0);
+
+effect(mmap)
+fn k_memset(dst:int, off:int, val:int, n:int) -> int =
+  n <= 0 ? 0 : (iterate(k_memset_s, n, dst + off, val) & 0);
+
+effect(mmap)
+fn k_memcpy_s(dst:int, i:int, src:int) -> int =
+  let _w = ksb(dst, i, kb(src, i)) in dst + (_w & 0);
+
+effect(mmap)
+fn k_memcpy(dst:int, doff:int, src:int, soff:int, n:int) -> int =
+  n <= 0 ? 0 : (iterate(k_memcpy_s, n, dst + doff, src + soff) & 0);
+
+effect(mmap)
+fn k_memeq_s(a:int, i:int, scr:int) -> int =
+  let b = k_get_u64_le(scr, 8) in
+  let _u = kb(a, i) != kb(b, i) ? k_put_u32_le(scr, 0, 0) : 0 in
+  a + (_u & 0);
+
+effect(mmap)
+fn k_memeq(a:int, aoff:int, b:int, boff:int, n:int, scr:int) -> int =
+  let _0 = k_put_u32_le(scr, 0, 1) in
+  let _1 = k_put_u64_le(scr, 8, b + boff) in
+  let _it = n > 0 ? iterate(k_memeq_s, n, a + aoff, scr + ((_0 + _1) & 0)) : 0 in
+  k_get_u32_le(scr, 0 + (_it & 0));
+
+effect(mmap)
+fn slice_eq(a:int, b:int, scr:int) -> int =
+  let la = slice_len(a) in
+  la != slice_len(b) ? 0 :
+  k_memeq(slice_ptr(a), 0, slice_ptr(b), 0, la, scr);
+
+effect(mmap)
+fn k_cstr_len_s(buf:int, i:int, scr:int) -> int =
+  let _u = k_get_u32_le(scr, 0) == 1 ? 0 :
+    kb(buf, i) == 0 ? k_put_u32_le(scr, 0, 1) :
+    k_put_u32_le(scr, 4, k_get_u32_le(scr, 4) + 1) in
+  buf + (_u & 0);
+
+effect(mmap)
+fn k_cstr_len(buf:int, off:int, maxn:int, scr:int) -> int =
+  let _0 = k_put_u32_le(scr, 0, 0) in
+  let _1 = k_put_u32_le(scr, 4, 0) in
+  let _it = maxn > 0 ? iterate(k_cstr_len_s, maxn, buf + off, scr + ((_0 + _1) & 0)) : 0 in
+  k_get_u32_le(scr, 4 + (_it & 0));
+
+effect(mmap)
+fn k_cstr_eq_s(a:int, i:int, scr:int) -> int =
+  let _u = k_get_u32_le(scr, 0) != 0 ? 0 :
+    let b = k_get_u64_le(scr, 8) in
+    let ca = kb(a, i) in
+    let cb = kb(b, i) in
+    ca != cb ? k_put_u32_le(scr, 0, 2) :
+    ca == 0 ? k_put_u32_le(scr, 0, 1) : 0 in
+  a + (_u & 0);
+
+effect(mmap)
+fn k_cstr_eq(a:int, aoff:int, b:int, boff:int, maxn:int, scr:int) -> int =
+  let _0 = k_put_u32_le(scr, 0, 0) in
+  let _1 = k_put_u64_le(scr, 8, b + boff) in
+  let _it = maxn > 0 ? iterate(k_cstr_eq_s, maxn, a + aoff, scr + ((_0 + _1) & 0)) : 0 in
+  k_get_u32_le(scr, 0 + (_it & 0)) == 1 ? 1 : 0;
+
+effect(mmap)
+fn k_put_cstr_s(dst:int, i:int, scr:int) -> int =
+  let _u = k_get_u32_le(scr, 0) == 1 ? 0 :
+    let src = k_get_u64_le(scr, 8) in
+    let c = kb(src, i) in
+    c == 0 ? k_put_u32_le(scr, 0, 1) :
+    let _w = ksb(dst, i, c) in
+    k_put_u32_le(scr, 4, i + 1 + (_w & 0)) in
+  dst + (_u & 0);
+
+effect(mmap)
+fn k_put_cstr(dst:int, off:int, src:int, soff:int, scr:int) -> int =
+  let _0 = k_put_u32_le(scr, 0, 0) in
+  let _1 = k_put_u32_le(scr, 4, 0) in
+  let _2 = k_put_u64_le(scr, 8, src + soff) in
+  let _it = iterate(k_put_cstr_s, 4096, dst + off, scr + ((_0 + _1 + _2) & 0)) in
+  off + k_get_u32_le(scr, 4 + (_it & 0));
+
+effect(mmap)
+fn k_put_dec_rev_s(scr:int, i:int, unused:int) -> int =
+  let v = k_get_u64_le(scr, 0) in
+  let cnt = k_get_u32_le(scr, 8) in
+  let _u = v == 0 && cnt > 0 ? 0 :
+    let d = v % 10 in
+    let _w = ksb(scr, 12 + cnt, 48 + d) in
+    let _v = k_put_u64_le(scr, 0, v / 10) in
+    k_put_u32_le(scr, 8, cnt + 1 + ((_w + _v) & 0)) in
+  scr + (_u & 0);
+
+effect(mmap)
+fn k_put_dec_copy_s(dst:int, i:int, scr:int) -> int =
+  let cnt = k_get_u32_le(scr, 8) in
+  let _w = ksb(dst, i, kb(scr, 12 + cnt - 1 - i)) in
+  dst + (_w & 0);
+
+effect(mmap)
+fn k_put_i64(buf:int, off:int, v:int, scr:int) -> int =
+  let neg = v < 0 ? 1 : 0 in
+  let av = v < 0 ? (0 - v) : v in
+  let o0 = neg == 1 ? (let _m = ksb(buf, off, 45) in off + 1 + (_m & 0)) : off in
+  let _0 = k_put_u64_le(scr, 0, av) in
+  let _1 = k_put_u32_le(scr, 8, 0) in
+  let _r = iterate(k_put_dec_rev_s, 20, scr + ((_0 + _1) & 0), 0) in
+  let cnt = k_get_u32_le(scr, 8 + (_r & 0)) in
+  let _c = iterate(k_put_dec_copy_s, cnt, buf + o0, scr) in
+  o0 + cnt + (_c & 0);
+
+// Parse signed integer at buf+off. scr (32 B): scr+0=acc(u64), scr+8=ok(u32), scr+12=done(u32)
+effect(mmap)
+fn k_parse_i64_s(buf:int, i:int, scr:int) -> int =
+  let _u = k_get_u32_le(scr, 12) == 1 ? 0 :
+    let c = kb(buf, i) in
+    c >= 48 && c <= 57 ?
+      let acc = k_get_u64_le(scr, 0) in
+      let _a = k_put_u64_le(scr, 0, acc * 10 + (c - 48)) in
+      k_put_u32_le(scr, 8, 1 + (_a & 0)) :
+      k_put_u32_le(scr, 12, 1) in
+  buf + (_u & 0);
+
+effect(mmap)
+fn k_parse_i64(buf:int, off:int, maxn:int, scr:int) -> int =
+  let neg = kb(buf, off) == 45 ? 1 : 0 in
+  let o0 = neg == 1 ? off + 1 : off in
+  let _0 = k_put_u64_le(scr, 0, 0) in
+  let _1 = k_put_u32_le(scr, 8, 0) in
+  let _2 = k_put_u32_le(scr, 12, 0) in
+  let _it = maxn > 0 ? iterate(k_parse_i64_s, maxn, buf + o0, scr + ((_0 + _1 + _2) & 0)) : 0 in
+  k_get_u32_le(scr, 8 + (_it & 0)) == 1 ?
+    (neg == 1 ? (0 - k_get_u64_le(scr, 0)) : k_get_u64_le(scr, 0)) : 0;
+
+// --- StrBuf (24 B header: sb+0=buf_ptr, sb+8=len, sb+16=cap) ---
+effect(mmap)
+fn sb_init(sb:int, buf:int, cap:int) -> int =
+  let _0 = k_put_u64_le(sb, 0, buf) in
+  let _1 = k_put_u64_le(sb, 8, 0) in
+  let _2 = k_put_u64_le(sb, 16, cap) in
+  sb + ((_0 + _1 + _2) & 0);
+
+effect(mmap) fn sb_ptr(sb:int) -> int = k_get_u64_le(sb, 0);
+effect(mmap) fn sb_len(sb:int) -> int = k_get_u64_le(sb, 8);
+effect(mmap) fn sb_cap(sb:int) -> int = k_get_u64_le(sb, 16);
+
+effect(mmap)
+fn sb_push_byte(sb:int, c:int) -> int =
+  let ln = sb_len(sb) in
+  ln >= sb_cap(sb) ? (0 - 1) :
+  let _w = ksb(sb_ptr(sb), ln, c) in
+  k_put_u64_le(sb, 8, ln + 1 + (_w & 0));
+
+effect(mmap)
+fn sb_push_slice(sb:int, ptr:int, n:int) -> int =
+  let ln = sb_len(sb) in
+  ln + n > sb_cap(sb) ? (0 - 1) :
+  let _c = k_memcpy(sb_ptr(sb), ln, ptr, 0, n) in
+  k_put_u64_le(sb, 8, ln + n + (_c & 0));
+
+effect(mmap)
+fn sb_push_cstr(sb:int, src:int, scr:int) -> int =
+  let n = k_cstr_len(src, 0, 4096, scr) in
+  sb_push_slice(sb, src, n);
+
+effect(mmap)
+fn sb_push_i64(sb:int, v:int, scr:int) -> int =
+  let ln = sb_len(sb) in
+  ln + 24 > sb_cap(sb) ? (0 - 1) :
+  let e = k_put_i64(sb_ptr(sb), ln, v, scr) in
+  k_put_u64_le(sb, 8, e);
+
+effect(mmap)
+fn sb_finish_cstr(sb:int) -> int =
+  let ln = sb_len(sb) in
+  let _z = ln < sb_cap(sb) ? ksb(sb_ptr(sb), ln, 0) : 0 in
+  sb_ptr(sb) + (_z & 0);
+
+// --- write_all_fd ---
+effect(write,mmap)
+fn k_write_all_s(buf:int, i:int, scr:int) -> int =
+  let err = k_get_u32_le(scr, 8) in
+  let rem = k_get_u32_le(scr, 4) in
+  let _u = err != 0 || rem == 0 ? 0 :
+    let w = k_fx_write(k_get_u32_le(scr, 12), buf + k_get_u32_le(scr, 0), rem) in
+    w <= 0 ? k_put_u32_le(scr, 8, 1) :
+    let _o = k_put_u32_le(scr, 0, k_get_u32_le(scr, 0) + w) in
+    k_put_u32_le(scr, 4, rem - w + (_o & 0)) in
+  buf + (_u & 0);
+
+effect(write,mmap)
+fn k_write_all_fd(fd:int, buf:int, off:int, n:int, scr:int) -> int =
+  n <= 0 ? 0 :
+  let _0 = k_put_u32_le(scr, 0, off) in
+  let _1 = k_put_u32_le(scr, 4, n) in
+  let _2 = k_put_u32_le(scr, 8, 0) in
+  let _3 = k_put_u32_le(scr, 12, fd) in
+  let _it = iterate(k_write_all_s, 64, buf, scr + ((_0 + _1 + _2 + _3) & 0)) in
+  let err = k_get_u32_le(scr, 8 + (_it & 0)) in
+  let rem = k_get_u32_le(scr, 4 + (_it & 0)) in
+  err == 0 && rem == 0 ? 0 : (0 - 1);
+
+effect(write,mmap)
+fn k_print_buf(buf:int, len:int, scr:int) -> int = k_write_all_fd(1, buf, 0, len, scr);
