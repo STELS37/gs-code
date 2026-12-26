@@ -187,20 +187,20 @@ effect(net_tcp, mmap) fn nd_set_sock_timeo(fd:int, tv:int, secs:int, usecs:int) 
 // --- Send HTTP/1.1 JSON response (always Connection: close) ---
 effect(net_tcp, write) fn nd_send_resp(cfd:int, code:int, polling:int) -> int =
   code == 201 ? (
-    let w1 = sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 75\r\n\r\n", 105) in
-    let w2 = sys_write(cfd, "{\"service\":\"notification-service\",\"status\":\"up\",\"pollingEnabled\":false}\n", 75) in
+    let w1 = sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 72\r\n\r\n", 104) in
+    let w2 = sys_write(cfd, "{\"service\":\"notification-service\",\"status\":\"up\",\"pollingEnabled\":false}\n", 72) in
     (w1 + w2) & 0
   ) : code == 202 ? (
-    let w1 = sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 74\r\n\r\n", 105) in
-    let w2 = sys_write(cfd, "{\"service\":\"notification-service\",\"status\":\"up\",\"pollingEnabled\":true}\n", 74) in
+    let w1 = sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 71\r\n\r\n", 104) in
+    let w2 = sys_write(cfd, "{\"service\":\"notification-service\",\"status\":\"up\",\"pollingEnabled\":true}\n", 71) in
     (w1 + w2) & 0
   ) : code == 203 ? (
-    let w1 = sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 48\r\n\r\n", 105) in
-    let w2 = sys_write(cfd, "{\"status\":200,\"data\":\"accepted\",\"markdown\":false}\n", 48) in
+    let w1 = sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 50\r\n\r\n", 104) in
+    let w2 = sys_write(cfd, "{\"status\":200,\"data\":\"accepted\",\"markdown\":false}\n", 50) in
     (w1 + w2) & 0
   ) : code == 204 ? (
-    let w1 = sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 47\r\n\r\n", 105) in
-    let w2 = sys_write(cfd, "{\"delivered\":true,\"messageId\":1,\"detail\":\"sent\"}\n", 47) in
+    let w1 = sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 49\r\n\r\n", 104) in
+    let w2 = sys_write(cfd, "{\"delivered\":true,\"messageId\":1,\"detail\":\"sent\"}\n", 49) in
     (w1 + w2) & 0
   ) : code == 400 ? (
     let w1 = sys_write(cfd, "HTTP/1.1 400 Bad Request\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: 24\r\n\r\n", 99) in
@@ -262,37 +262,74 @@ effect(mmap) fn nd_decide(req:int, rlen:int, mem:int, polling:int) -> int =
   );
 
 // --- Handle one accepted connection (always closes cfd) ---
+effect(net_tcp, read, mmap)
+fn nd_read_req_step(acc:int, i:int, rctx:int) -> int =
+  let done = nd_g64_le(rctx, 16) in
+  done != 0 ? acc : (
+    let cfd = nd_g64_le(rctx, 0) in
+    let req = nd_g64_le(rctx, 8) in
+    let rem = 32768 - acc in
+    rem <= 0 ? (let _d = nd_p64_le(rctx, 16, 1) in acc + (_d & 0)) : (
+      let nr = sys_read(cfd, req + acc, rem) in
+      nr == (0 - 11) || nr == (0 - 110) ? (
+        let _d = nd_p64_le(rctx, 16, 2) in
+        acc + (_d & 0) + (i & 0)
+      ) : nr <= 0 ? (
+        let _d = nd_p64_le(rctx, 16, 1) in
+        acc + (_d & 0)
+      ) : (
+        let ntot = acc + nr in
+        let hdr_end = nd_find_hdr_end(req, ntot, req + 39808) in
+        let _d = hdr_end >= 0 ? nd_p64_le(rctx, 16, 1) : 0 in
+        ntot + (_d & 0)
+      )
+    )
+  );
+
 effect(net_tcp, read, write, close, mmap)
 fn nd_handle_conn(cfd:int, mem:int, polling:int) -> int =
   let req = mem in
   let tv = mem + 39680 in
+  let rctx = mem + 39936 in
   let _to = nd_set_sock_timeo(cfd, tv, 1, 0) in
-  let rlen = sys_read(cfd, req, 32768 + (_to & 0)) in
-  let code = (rlen == (0 - 11) || rlen == (0 - 110)) ? 408 :
+  let _rc = nd_p64_le(rctx, 0, cfd) + nd_p64_le(rctx, 8, req) + nd_p64_le(rctx, 16, 0) in
+  let rlen = iterate(nd_read_req_step, 16, 0 + ((_to + _rc) & 0), rctx) in
+  let to = nd_g64_le(rctx, 16) == 2 ? 1 : 0 in
+  let code = (rlen == 0 && to == 1) ? 408 :
              (rlen <= 0 ? 400 : nd_decide(req, rlen, mem, polling)) in
   let _sr = nd_send_resp(cfd, code, polling) in
   sys_close(cfd + (_sr & 0));
 
-effect(net_tcp, read, write, close, mmap)
-fn nd_accept_step(acc:int, i:int, sctx:int) -> int =
-  let lfd = nd_g64_le(sctx, 0) in
-  let mem = nd_g64_le(sctx, 8) in
-  let polling = nd_g64_le(sctx, 16) in
-  let cfd = sys_accept(lfd, 0, 0) in
-  cfd < 0 ? acc : (
-    let _h = nd_handle_conn(cfd, mem, polling) in
-    acc + 1 + ((_h + i) & 0)
-  );
+effect(mmap, proc) fn nd_ignore_sigpipe(act:int) -> int =
+  let a = (nd_p64_le(act, 0, 1) + nd_p64_le(act, 8, 0) + nd_p64_le(act, 16, 0) + nd_p64_le(act, 24, 0)) & 0 in
+  sys_rt_sigaction(13, act + a, 0, 8);
 
 effect(net_tcp, read, write, close, mmap)
+fn nd_accept_step(acc:int, i:int, sctx:int) -> int =
+  nd_g64_le(sctx, 24) != 0 ? acc : (
+    let lfd = nd_g64_le(sctx, 0) in
+    let mem = nd_g64_le(sctx, 8) in
+    let polling = nd_g64_le(sctx, 16) in
+    let cfd = sys_accept(lfd, 0, 0) in
+    cfd == (0 - 4) ? (
+      let _d = nd_p64_le(sctx, 24, 1) in
+      acc + (_d & 0) + (i & 0)
+    ) : cfd < 0 ? acc : (
+      let _h = nd_handle_conn(cfd, mem, polling) in
+      acc + 1 + ((_h + i) & 0)
+    )
+  );
+
+effect(net_tcp, read, write, close, mmap, proc)
 fn nd_serve(mem:int, port:int, max_req:int, polling:int) -> int =
   let sa = mem + 40960 in
   let opt = mem + 41024 in
   let sctx = mem + 41216 in
+  let _sig = nd_ignore_sigpipe(mem + 40832) in
   let _f = nd_p16_le(sa, 0, 2) in
   let _p = nd_p16_be(sa, 2, port) in
   let _i = nd_sb(sa, 4, 127) + nd_sb(sa, 5, 0) + nd_sb(sa, 6, 0) + nd_sb(sa, 7, 1) in
-  let lfd = sys_socket(2, 1, 0 + ((_f + _p + _i) & 0)) in
+  let lfd = sys_socket(2, 1, 0 + ((_sig + _f + _p + _i) & 0)) in
   let _o = nd_p32_le(opt, 0, 1) in
   let _so = lfd >= 0 ? sys_setsockopt(lfd, 1, 2, opt + (_o & 0), 4) : 0 in
   let br = lfd >= 0 ? sys_bind(lfd, sa, 16 + (_so & 0)) : (0 - 1) in
@@ -301,11 +338,12 @@ fn nd_serve(mem:int, port:int, max_req:int, polling:int) -> int =
     let _w = sys_write(2, "NOTIF_HTTP_BIND_FAIL\n", 21) in
     2 + (_w & 0)
   ) : (
-    let _s = nd_p64_le(sctx, 0, lfd) + nd_p64_le(sctx, 8, mem) + nd_p64_le(sctx, 16, polling) in
+    let _s = nd_p64_le(sctx, 0, lfd) + nd_p64_le(sctx, 8, mem) + nd_p64_le(sctx, 16, polling) + nd_p64_le(sctx, 24, 0) in
     let _wr = sys_write(1, "NOTIF_HTTP_READY\n", 17) in
     let _ac = iterate(nd_accept_step, max_req, 0 + ((_s + _wr) & 0), sctx) in
     let _cl = sys_close(lfd) in
-    (_ac >= 0 && _cl == 0) ? 0 : 1
+    let _dw = nd_g64_le(sctx, 24) != 0 ? sys_write(1, "NOTIF_HTTP_DRAIN_OK\n", 20) : 0 in
+    (_ac >= 0 && _cl == 0) ? (0 + (_dw & 0)) : 1
   );
 
 // --- Self-test (no network) ---
@@ -333,7 +371,7 @@ effect(mmap) fn nd_is_selftest(p:int) -> int =
   (nd_ub(p, 0) == 45 && nd_ub(p, 1) == 45 && nd_ub(p, 2) == 115 && nd_ub(p, 3) == 101 &&
    nd_ub(p, 4) == 108 && nd_ub(p, 5) == 102 && nd_ub(p, 10) == 0) ? 1 : 0;
 
-effect(net_tcp, read, write, close, mmap, exit_group)
+effect(net_tcp, read, write, close, mmap, proc, exit_group)
 fn main() -> int =
   let mem = sys_mmap_rw(131072) in
   let argc = cli_argc() in
