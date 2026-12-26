@@ -64,3 +64,40 @@
 - **Single source of truth for multi-agent continuity**: `CONTINUATION.jsonl` tracks every active pure-GS project (`apps/pure-gs/*`, `exam-game-60fps`), core workstream, and engineering `idea` (`id`, `kind`, `status`, `path`, `last_state`, `next_step`, `ideas`, `verify`).
 - **On session start**: Read `CONTINUATION.jsonl` (or run pure-GS verifier: `./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_continuation.gs /tmp/gs_cont.elf --cli --regions 0 --scalars 0 && env -i PATH="" /tmp/gs_cont.elf next CONTINUATION.jsonl && rm -f /tmp/gs_cont.elf`) so you immediately see all active workstreams, projects, and next steps.
 - **Before stopping or pushing**: Update the relevant entry's `last_state` and `next_step` in `CONTINUATION.jsonl` (or append a new `kind:"idea"` / `"project"` / `"workstream"` line) so no engineering progress, architecture note, or idea is ever lost when another agent takes over. Verified automatically by `.githooks/pre-commit`.
+## 8. Pure-GS Golden Test & Control-Plane Python Replacement Map
+- **Rule**: Write every new test/script in pure `.gs` and run via `./scripts/gs test` or `./scripts/gs run`. One-off external oracle cross-checks stay strictly inside `.gs-cache/.oracle/`; only `.tsv` vectors + `.gs` go into Git. Do NOT add new `.py`/`.sh`/`.md` files.
+
+### Golden 23-Line Pure-GS Test (`DET=1`, zero-libc, `env -i PATH=""`)
+```gs
+// Golden pure-GS test template (zero-libc, DET=1, env -i PATH="")
+// Usage: ./scripts/gs run <file.gs>  (or compile via bootstrap/gs-seed.x86_64.elf)
+fn check_add(a:int, b:int, want:int) -> int =
+  ((a + b) == want) ? 1 : 0;
+
+fn check_clamp(x:int, lo:int, hi:int) -> int =
+  (x < lo) ? lo : ((x > hi) ? hi : x);
+
+fn check_hash_step(h:int, b:int) -> int =
+  ((h * 131) + b) % 1000000007;
+
+fn run_tests() -> int =
+  let t1 = check_add(20, 22, 42) in
+  let t2 = check_add(-5, 5, 0) in
+  let t3 = (check_clamp(-10, 0, 100) == 0) ? 1 : 0 in
+  let t4 = (check_clamp(150, 0, 100) == 100) ? 1 : 0 in
+  let t5 = (check_clamp(42, 0, 100) == 42) ? 1 : 0 in
+  let t6 = (check_hash_step(0, 65) == 65) ? 1 : 0 in
+  let t7 = (check_hash_step(65, 66) == 8581) ? 1 : 0 in
+  let passed = t1 + t2 + t3 + t4 + t5 + t6 + t7 in
+  (passed == 7) ? 0 : (100 + passed);
+
+fn main() -> int = run_tests();
+```
+
+### 4-Script Control-Plane Replacement Map (`ci/mandatory-checks.json` -> `dependencies: []`)
+| Python Script | Lines | Required `std/kit` / Runtime Primitives | Pure-GS Target |
+| --- | ---: | --- | --- |
+| `scripts/verify-mandatory-catalog.py` | 525 | `std/json` (parse/emit), `std/os-fs` (glob/read/atomic-write+flock), `std/proc` (`EF_PROC` exec), `std/sha256` | `tools/gs-canon/gs_mandatory_catalog.gs` |
+| `scripts/test-std-schema.py` | 702 | `std/schema_engine`, `std/sha256` (`SHA256SUMS`), `std/os-fs` (walk/read TSV), `std/proc` (`det-compile` 2-run + ELF check) | `tools/gs-canon/gs_schema_gate.gs` |
+| `scripts/gs-local-activate.py` | 374 | `std/sha256` (file digest), `std/os-fs` (atomic `rename`/symlink switch + JSON receipt), `std/proc` (confirm cmd), `EF_TIME` | `tools/gs-canon/gs_local_activate.gs` |
+| `scripts/gs-ci-catalog.py` | 442 | `std/json` (catalog parse), graph topo-sort + cycle check (pure GS), `std/os-fs`, `std/proc` (run `.gs` gates) | `tools/gs-canon/gs_ci_catalog.gs` |
