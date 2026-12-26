@@ -3074,6 +3074,10 @@ jobs:
         run: |
           H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/win-ne-hdr-pure-gs/win_ne_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
           [ "$H" = "b5e8d7ea958a2061edc91aff4c126f303434fc0f0a8ccc8a6ed6608e67ca4050" ] && echo "WIN_NE_HDR_PURE_GS_GATE=PASS" || { echo "WIN_NE_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify tandy-coco-bin-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/tandy-coco-bin-pure-gs/tandy_coco_bin_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "f56787ce0dd303dac3177810e70e74c7e277dbdcb221f25a765bf630a3d2a957" ] && echo "TANDY_COCO_BIN_PURE_GS_GATE=PASS" || { echo "TANDY_COCO_BIN_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
