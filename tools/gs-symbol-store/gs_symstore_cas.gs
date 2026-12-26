@@ -33,22 +33,19 @@ fn wr64_step(acc:int, i:int, b:int, off:int, v:int) -> int =
   acc + buf_set_byte(b, off + i, (v >> (i << 3)) & 255);
 
 // String & memory helpers (scalar slots: 72=stop, 80=len, 88=src, 96=dst, 104=cmp, 112=slen)
-effect(mmap)
-fn slen_step(b:int, i:int) -> int =
+effect(mmap) fn slen_step(b:int, i:int) -> int =
   let z = bslice_get_u64_le(b, 72) != 0 ? 0 :
     (buf_byte(b, bslice_get_u64_le(b, 88) + i) == 0 ? bslice_put_u64_le_ret(b, 72, 1) : bslice_put_u64_le_ret(b, 112, i + 1)) in
   b + (z & 0);
 
-effect(mmap)
-fn ssca_slen_q_step(b:int, i:int) -> int =
+effect(mmap) fn ssca_slen_q_step(b:int, i:int) -> int =
   bslice_get_u64_le(b, 72) != 0 ? b :
   (let w = buf_u64(b, bslice_get_u64_le(b, 88) + (i << 3)) in
    let m = (w - 72340172838076673) & (w ^ -1) & -9187201950435737472 in
    m != 0 ? (b + ((bslice_put_u64_le_ret(b, 72, 1) + bslice_put_u64_le_ret(b, 112, i << 3)) & 0)) :
             (b + (bslice_put_u64_le_ret(b, 112, (i + 1) << 3) & 0)));
 
-effect(mmap)
-fn slen_at(b:int, off:int, cap:int) -> int =
+effect(mmap) fn slen_at(b:int, off:int, cap:int) -> int =
   let nq = cap >> 3 in
   nq > 0 ?
     (let z0 = bslice_put_u64_le_ret(b, 72, 0) + bslice_put_u64_le_ret(b, 88, off) + bslice_put_u64_le_ret(b, 112, 0) in
@@ -64,8 +61,7 @@ fn slen_at(b:int, off:int, cap:int) -> int =
      let b1 = (cap > 0 ? iterate(slen_step, cap, b) : b) + (z1 & 0) in
      bslice_get_u64_le(b1, 112));
 
-effect(mmap)
-fn scopy_step(b:int, i:int) -> int =
+effect(mmap) fn scopy_step(b:int, i:int) -> int =
   let src = bslice_get_u64_le(b, 88) in
   let dst = bslice_get_u64_le(b, 96) in
   let z = bslice_get_u64_le(b, 72) != 0 ? 0 :
@@ -74,15 +70,13 @@ fn scopy_step(b:int, i:int) -> int =
               (buf_set_byte(b, dst + i, c) + bslice_put_u64_le_ret(b, 80, i + 1))) in
   b + (z & 0);
 
-effect(mmap)
-fn scopy_at(b:int, dst:int, src:int, cap:int) -> int =
+effect(mmap) fn scopy_at(b:int, dst:int, src:int, cap:int) -> int =
   let z = bslice_put_u64_le_ret(b, 72, 0) + bslice_put_u64_le_ret(b, 80, 0) + bslice_put_u64_le_ret(b, 88, src) + bslice_put_u64_le_ret(b, 96, dst) in
   let b1 = iterate(scopy_step, cap - 1, b) + (z & 0) in
   let len = bslice_get_u64_le(b1, 80) in
   (buf_set_byte(b1, dst + len, 0) & 0) + (b1);
 
-effect(mmap)
-fn seq_step(b:int, i:int) -> int =
+effect(mmap) fn seq_step(b:int, i:int) -> int =
   let z = bslice_get_u64_le(b, 72) != 0 ? 0 :
     (let ca = buf_byte(b, bslice_get_u64_le(b, 88) + i) in
      let cb = buf_byte(b, bslice_get_u64_le(b, 96) + i) in
@@ -90,26 +84,22 @@ fn seq_step(b:int, i:int) -> int =
                 (ca == 0 ? (bslice_put_u64_le_ret(b, 104, 1) + bslice_put_u64_le_ret(b, 72, 1)) : 0)) in
   b + (z & 0);
 
-effect(mmap)
-fn seq_at(b:int, a:int, bb:int, cap:int) -> int =
+effect(mmap) fn seq_at(b:int, a:int, bb:int, cap:int) -> int =
   let z = bslice_put_u64_le_ret(b, 72, 0) + bslice_put_u64_le_ret(b, 88, a) + bslice_put_u64_le_ret(b, 96, bb) + bslice_put_u64_le_ret(b, 104, 0) in
   let b1 = iterate(seq_step, cap, b) + (z & 0) in
   bslice_get_u64_le(b1, 104);
 
-effect(mmap)
-fn memeq_step(b:int, i:int) -> int =
+effect(mmap) fn memeq_step(b:int, i:int) -> int =
   let z = bslice_get_u64_le(b, 104) == 0 ? 0 :
     (buf_byte(b, bslice_get_u64_le(b, 88) + i) != buf_byte(b, bslice_get_u64_le(b, 96) + i) ? bslice_put_u64_le_ret(b, 104, 0) : 0) in
   b + (z & 0);
 
-effect(mmap)
-fn ssca_memeq_q_step(b:int, q:int) -> int =
+effect(mmap) fn ssca_memeq_q_step(b:int, q:int) -> int =
   bslice_get_u64_le(b, 104) == 0 ? b :
   (buf_u64(b, bslice_get_u64_le(b, 88) + (q << 3)) != buf_u64(b, bslice_get_u64_le(b, 96) + (q << 3)) ?
     ((bslice_put_u64_le_ret(b, 104, 0) & 0) + b) : b);
 
-effect(mmap)
-fn memeq_at(b:int, a:int, bb:int, n:int) -> int =
+effect(mmap) fn memeq_at(b:int, a:int, bb:int, n:int) -> int =
   let q = n >> 3 in
   let rem = n & 7 in
   let z = bslice_put_u64_le_ret(b, 88, a) + bslice_put_u64_le_ret(b, 96, bb) + bslice_put_u64_le_ret(b, 104, 1) in
@@ -120,8 +110,7 @@ fn memeq_at(b:int, a:int, bb:int, n:int) -> int =
    let b2 = iterate(memeq_step, rem, b1) + (z2 & 0) in
    bslice_get_u64_le(b2, 104));
 
-effect(mmap)
-fn scmp_step(b:int, i:int) -> int =
+effect(mmap) fn scmp_step(b:int, i:int) -> int =
   let z = bslice_get_u64_le(b, 72) != 0 ? 0 :
     (let ca = buf_byte(b, bslice_get_u64_le(b, 88) + i) in
      let cb = buf_byte(b, bslice_get_u64_le(b, 96) + i) in
@@ -129,27 +118,23 @@ fn scmp_step(b:int, i:int) -> int =
                 (ca == 0 ? (bslice_put_u64_le_ret(b, 104, 0) + bslice_put_u64_le_ret(b, 72, 1)) : 0)) in
   b + (z & 0);
 
-effect(mmap)
-fn scmp_at(b:int, a:int, bb:int, cap:int) -> int =
+effect(mmap) fn scmp_at(b:int, a:int, bb:int, cap:int) -> int =
   let z = bslice_put_u64_le_ret(b, 72, 0) + bslice_put_u64_le_ret(b, 88, a) + bslice_put_u64_le_ret(b, 96, bb) + bslice_put_u64_le_ret(b, 104, 0) in
   let b1 = iterate(scmp_step, cap, b) + (z & 0) in
   bslice_get_u64_le(b1, 104);
 
-effect(mmap)
-fn is_hex64_step(b:int, i:int) -> int =
+effect(mmap) fn is_hex64_step(b:int, i:int) -> int =
   let z = bslice_get_u64_le(b, 104) == 0 ? 0 :
     (is_hex_ch(buf_byte(b, bslice_get_u64_le(b, 88) + i)) == 0 ? bslice_put_u64_le_ret(b, 104, 0) : 0) in
   b + (z & 0);
 
-effect(mmap)
-fn is_hex8_ok(w:int) -> int =
+effect(mmap) fn is_hex8_ok(w:int) -> int =
   (is_hex_ch(w & 255) & is_hex_ch((w >> 8) & 255) &
    is_hex_ch((w >> 16) & 255) & is_hex_ch((w >> 24) & 255) &
    is_hex_ch((w >> 32) & 255) & is_hex_ch((w >> 40) & 255) &
    is_hex_ch((w >> 48) & 255) & is_hex_ch((w >> 56) & 255));
 
-effect(mmap)
-fn ssca_is_hex64_at(b:int, off:int, len:int) -> int =
+effect(mmap) fn ssca_is_hex64_at(b:int, off:int, len:int) -> int =
   len != 64 ? 0 :
   (is_hex8_ok(buf_u64(b, off)) & is_hex8_ok(buf_u64(b, off + 8)) &
    is_hex8_ok(buf_u64(b, off + 16)) & is_hex8_ok(buf_u64(b, off + 24)) &
@@ -159,16 +144,13 @@ fn ssca_is_hex64_at(b:int, off:int, len:int) -> int =
 effect(mmap)
 
 // Zero-fill n bytes
-effect(mmap)
-fn zero_step(b:int, i:int) -> int =
+effect(mmap) fn zero_step(b:int, i:int) -> int =
   (buf_set_byte(b, bslice_get_u64_le(b, 96) + i, 0) & 0) + (b);
 
-effect(mmap)
-fn zero_q_step(b:int, i:int) -> int =
+effect(mmap) fn zero_q_step(b:int, i:int) -> int =
   (buf_set_u64(b, bslice_get_u64_le(b, 96) + (i << 3), 0) & 0) + b;
 
-effect(mmap)
-fn zero_bytes(b:int, dst:int, n:int) -> int =
+effect(mmap) fn zero_bytes(b:int, dst:int, n:int) -> int =
   n <= 0 ? b :
   (let nq = n >> 3 in
    let rem = n & 7 in
@@ -179,8 +161,7 @@ fn zero_bytes(b:int, dst:int, n:int) -> int =
       (z2 & 0) + iterate(zero_step, rem, b1)) : b1);
 
 // ---- CLI argv helper ----
-effect(mmap)
-fn copy_argv_step(b:int, j:int) -> int =
+effect(mmap) fn copy_argv_step(b:int, j:int) -> int =
   bslice_get_u64_le(b, 72) != 0 ? b :
   (let c = cli_argv_byte(bslice_get_u64_le(b, 2024), j) in
    let dst = bslice_get_u64_le(b, 96) in
@@ -188,24 +169,20 @@ fn copy_argv_step(b:int, j:int) -> int =
                                buf_set_byte(b, dst + j, c)) in
    b + (z & 0));
 
-effect(mmap)
-fn copy_argv(b:int, idx:int, dst:int) -> int =
+effect(mmap) fn copy_argv(b:int, idx:int, dst:int) -> int =
   let z = bslice_put_u64_le_ret(b, 2024, idx) + bslice_put_u64_le_ret(b, 96, dst) + bslice_put_u64_le_ret(b, 72, 0) + buf_set_byte(b, dst + 511, 0) in
   iterate(copy_argv_step, 510, b) + (z & 0);
 
 // ---- Output buffer helpers (G_OUT at 65536, cap=131072, pos at slot 0) ----
-effect(mmap)
-fn out_reset(b:int) -> int =
+effect(mmap) fn out_reset(b:int) -> int =
   (bslice_put_u64_le_ret(b, 0, 0) & 0) + (b);
 
-effect(mmap)
-fn out_byte(b:int, ch:int) -> int =
+effect(mmap) fn out_byte(b:int, ch:int) -> int =
   let p = bslice_get_u64_le(b, 0) in
   p < 131070 ?
     (let z = buf_set_byte(b, 65536 + p, ch & 255) + bslice_put_u64_le_ret(b, 0, p + 1) in b + (z & 0)) : b;
 
-effect(mmap)
-fn out_bytes(b:int, src:int, len:int) -> int =
+effect(mmap) fn out_bytes(b:int, src:int, len:int) -> int =
   let p = bslice_get_u64_le(b, 0) in
   let n = p + len > 131070 ? (131070 - p) : len in
   n <= 0 ? b :
@@ -214,8 +191,7 @@ fn out_bytes(b:int, src:int, len:int) -> int =
 
 effect(mmap)
 
-effect(mmap)
-fn ssca_out_u64_rev(b:int, i:int) -> int =
+effect(mmap) fn ssca_out_u64_rev(b:int, i:int) -> int =
   let v = bslice_get_u64_le(b, 480) in
   let z = (v == 0 && i > 0) ? 0 :
     (let d = v - (v / 10) * 10 in
@@ -223,13 +199,11 @@ fn ssca_out_u64_rev(b:int, i:int) -> int =
      buf_set_byte(b, 15888 + i, 48 + d) + bslice_put_u64_le_ret(b, 480, nv) + bslice_put_u64_le_ret(b, 488, i + 1)) in
   b + (z & 0);
 
-effect(mmap)
-fn ssca_out_u64_emit(b:int, i:int) -> int =
+effect(mmap) fn ssca_out_u64_emit(b:int, i:int) -> int =
   let cnt = bslice_get_u64_le(b, 488) in
   i < cnt ? out_byte(b, buf_byte(b, 15888 + cnt - 1 - i)) : b;
 
-effect(mmap)
-fn out_i64(b:int, val:int) -> int =
+effect(mmap) fn out_i64(b:int, val:int) -> int =
   let b0 = val < 0 ? out_byte(b, 45) : b in
   let av = val < 0 ? (0 - val) : val in
   let z = bslice_put_u64_le_ret(b0, 480, av) + bslice_put_u64_le_ret(b0, 488, 0) in
@@ -238,15 +212,13 @@ fn out_i64(b:int, val:int) -> int =
   iterate(ssca_out_u64_emit, cnt, b1);
 
 // Append decimal i64 into arbitrary buffer at dst (NUL-terminated), returns new pos
-effect(mmap)
-fn buf_i64_emit(b:int, i:int) -> int =
+effect(mmap) fn buf_i64_emit(b:int, i:int) -> int =
   let cnt = bslice_get_u64_le(b, 488) in
   let dst = bslice_get_u64_le(b, 496) in
   i < cnt ?
     (let z = buf_set_byte(b, dst + i, buf_byte(b, 15888 + cnt - 1 - i)) in b + (z & 0)) : b;
 
-effect(mmap)
-fn buf_append_i64(b:int, dst:int, pos:int, val:int) -> int =
+effect(mmap) fn buf_append_i64(b:int, dst:int, pos:int, val:int) -> int =
   let p0 = val < 0 ? (let _b = buf_set_byte(b, dst + pos, 45) in pos + 1) : pos in
   let av = val < 0 ? (0 - val) : val in
   let z = bslice_put_u64_le_ret(b, 480, av) + bslice_put_u64_le_ret(b, 488, 0) + bslice_put_u64_le_ret(b, 496, dst + p0) in
@@ -257,8 +229,7 @@ fn buf_append_i64(b:int, dst:int, pos:int, val:int) -> int =
   (z1 & 0) + ((p0 + cnt));
 
 // ---- Write-all syscall helper ----
-effect(mmap, write)
-fn wr_all_step(b:int, _k:int) -> int =
+effect(mmap, write) fn wr_all_step(b:int, _k:int) -> int =
   let stop = bslice_get_u64_le(b, 1800) in
   let rem = bslice_get_u64_le(b, 1792) in
   let z = (stop != 0 || rem <= 0) ? 0 :
@@ -269,24 +240,21 @@ fn wr_all_step(b:int, _k:int) -> int =
               (bslice_put_u64_le_ret(b, 1784, off + n) + bslice_put_u64_le_ret(b, 1792, rem - n))) in
   b + (z & 0);
 
-effect(mmap, write)
-fn write_all(b:int, fd:int, src:int, len:int) -> int =
+effect(mmap, write) fn write_all(b:int, fd:int, src:int, len:int) -> int =
   len <= 0 ? 0 :
   (let z = bslice_put_u64_le_ret(b, 1776, fd) + bslice_put_u64_le_ret(b, 1784, src) + bslice_put_u64_le_ret(b, 1792, len) + bslice_put_u64_le_ret(b, 1800, 0) + bslice_put_u64_le_ret(b, 1808, 0) in
    let niter = (len / 4096) + 64 in
    let b1 = iterate(wr_all_step, niter, b) + (z & 0) in
    bslice_get_u64_le(b1, 1808));
 
-effect(mmap, write)
-fn out_flush(b:int, fd:int) -> int =
+effect(mmap, write) fn out_flush(b:int, fd:int) -> int =
   let p = bslice_get_u64_le(b, 0) in
   let rc = p > 0 ? write_all(b, fd, 65536, p) : 0 in
   let z = bslice_put_u64_le_ret(b, 0, 0) in
   b;
 
 // ---- Read-all syscall helper ----
-effect(mmap, read)
-fn rd_all_step(b:int, _k:int) -> int =
+effect(mmap, read) fn rd_all_step(b:int, _k:int) -> int =
   let stop = bslice_get_u64_le(b, 40) in
   let tot = bslice_get_u64_le(b, 32) in
   let cap = bslice_get_u64_le(b, 64) in
@@ -299,8 +267,7 @@ fn rd_all_step(b:int, _k:int) -> int =
      (n == 0 ? bslice_put_u64_le_ret(b, 40, 1) : bslice_put_u64_le_ret(b, 32, tot + n))) in
   b + (z & 0);
 
-effect(mmap, read)
-fn read_all(b:int, fd:int, dst:int, cap:int) -> int =
+effect(mmap, read) fn read_all(b:int, fd:int, dst:int, cap:int) -> int =
   cap <= 0 ? 0 :
   (let z = bslice_put_u64_le_ret(b, 32, 0) + bslice_put_u64_le_ret(b, 40, 0) + bslice_put_u64_le_ret(b, 48, fd) + bslice_put_u64_le_ret(b, 56, dst) + bslice_put_u64_le_ret(b, 64, cap) in
    let niter = (cap / 4096) + 64 in
@@ -310,19 +277,16 @@ fn read_all(b:int, fd:int, dst:int, cap:int) -> int =
 // ---- FIPS 180-4 SHA-256 (hex + raw32) ----
 effect(mmap)
 
-effect(mmap)
-fn sha_k_init_step(b:int, i:int) -> int =
+effect(mmap) fn sha_k_init_step(b:int, i:int) -> int =
   (bslice_put_u64_le_ret(b, 8519680 + (i << 3), sha256_k(i)) & 0) + b;
 
-effect(mmap)
-fn sha_ensure_k(b:int) -> int = b;
+effect(mmap) fn sha_ensure_k(b:int) -> int = b;
 
 effect(mmap)
 
 effect(mmap)
 
-effect(mmap)
-fn sha_r_step(b:int, i:int) -> int =
+effect(mmap) fn sha_r_step(b:int, i:int) -> int =
   let va = buf_u64(b, 320) in let vb = buf_u64(b, 328) in let vc = buf_u64(b, 336) in let vd = buf_u64(b, 344) in
   let ve = buf_u64(b, 352) in let vf = buf_u64(b, 360) in let vg = buf_u64(b, 368) in let vh = buf_u64(b, 376) in
   let s1 = (((ve >> 6) | (ve << 26)) ^ ((ve >> 11) | (ve << 21)) ^ ((ve >> 25) | (ve << 7))) & 4294967295 in
@@ -335,11 +299,9 @@ fn sha_r_step(b:int, i:int) -> int =
           buf_set_u64(b, 336, vb) + buf_set_u64(b, 328, va) + buf_set_u64(b, 320, (t1 + s0 + maj) & 4294967295) in
   b + (z & 0);
 
-effect(mmap)
-fn sha_load_w4_step(b:int, g:int, blk_off:int) -> int = sha_load_w4(b, blk_off, g);
+effect(mmap) fn sha_load_w4_step(b:int, g:int, blk_off:int) -> int = sha_load_w4(b, blk_off, g);
 
-effect(mmap)
-fn sha_compress(b:int, blk_off:int) -> int =
+effect(mmap) fn sha_compress(b:int, blk_off:int) -> int =
   let b1 = iterate(sha_load_w4_step, 4, b, blk_off) in
   let b2 = iterate(sha_ext_w4, 12, b1) in
   let h0 = buf_u64(b2, 256) in let h1 = buf_u64(b2, 264) in let h2 = buf_u64(b2, 272) in let h3 = buf_u64(b2, 280) in
@@ -357,16 +319,14 @@ fn sha_compress(b:int, blk_off:int) -> int =
            buf_set_u64(b4, 312, (h7 + buf_u64(b4, 376)) & 4294967295) in
   b4 + (za & 0);
 
-effect(mmap)
-fn sha_zero_tail(b:int, i:int) -> int =
+effect(mmap) fn sha_zero_tail(b:int, i:int) -> int =
   let bp = bslice_get_u64_le(b, 168) in
   let z = (bp + i < 64) ? buf_set_byte(b, 1024 + bp + i, 0) : 0 in
   b + (z & 0);
 
 effect(mmap)
 
-effect(mmap)
-fn sha_tail_copy(b:int, i:int) -> int =
+effect(mmap) fn sha_tail_copy(b:int, i:int) -> int =
   let src = bslice_get_u64_le(b, 176) in
   let slen = bslice_get_u64_le(b, 184) in
   let base = (slen / 64) * 64 in
@@ -374,8 +334,7 @@ fn sha_tail_copy(b:int, i:int) -> int =
   let z = i < rem ? buf_set_byte(b, 1024 + i, buf_byte(b, src + base + i)) : 0 in
   b + (z & 0);
 
-effect(mmap)
-fn hex_u64_w32(w:int) -> int =
+effect(mmap) fn hex_u64_w32(w:int) -> int =
   hex_ch((w >> 28) & 15) |
   (hex_ch((w >> 24) & 15) << 8) |
   (hex_ch((w >> 20) & 15) << 16) |
@@ -385,13 +344,11 @@ fn hex_u64_w32(w:int) -> int =
   (hex_ch((w >> 4) & 15) << 48) |
   (hex_ch(w & 15) << 56);
 
-effect(mmap)
-fn sha_emit_hex(b:int, i:int) -> int =
+effect(mmap) fn sha_emit_hex(b:int, i:int) -> int =
   let w = buf_u64(b, 256 + (i << 3)) in
   (buf_set_u64(b, 1664 + (i << 3), hex_u64_w32(w)) & 0) + b;
 
-effect(mmap)
-fn sha_emit_raw(b:int, i:int) -> int =
+effect(mmap) fn sha_emit_raw(b:int, i:int) -> int =
   let w0 = buf_u64(b, 256 + (i << 4)) in
   let w1 = buf_u64(b, 264 + (i << 4)) in
   let q =
@@ -405,8 +362,7 @@ fn sha_emit_raw(b:int, i:int) -> int =
     ((w1 & 255) << 56) in
   (buf_set_u64(b, 1728 + (i << 3), q) & 0) + b;
 
-effect(mmap)
-fn sha256_core_at(b:int, src:int, slen:int) -> int =
+effect(mmap) fn sha256_core_at(b:int, src:int, slen:int) -> int =
   let b = sha_ensure_k(b) in
   let z0 = buf_set_u64(b, 256, 1779033703) + buf_set_u64(b, 264, 3144134277) +
            buf_set_u64(b, 272, 1013904242) + buf_set_u64(b, 280, 2773480762) +
@@ -435,21 +391,18 @@ fn sha256_core_at(b:int, src:int, slen:int) -> int =
   let z2 = buf_set_u64(b4, 1024 + 56, be_bits) in
   sha_compress(b4 + (z2 & 0), 1024);
 
-effect(mmap)
-fn sha256_hex_at(b:int, src:int, slen:int, dst_hex:int) -> int =
+effect(mmap) fn sha256_hex_at(b:int, src:int, slen:int, dst_hex:int) -> int =
   let b1 = sha256_core_at(b, src, slen) in
   let b2 = iterate(sha_emit_hex, 8, b1) in
   let b3 = bslice_move_n(b2, dst_hex, b2, 1664, 64) in
   (buf_set_byte(b3, dst_hex + 64, 0) & 0) + (b3);
 
-effect(mmap)
-fn sha_st_blk(b:int,src:int,slen:int)->int=
+effect(mmap) fn sha_st_blk(b:int,src:int,slen:int)->int=
 let nb=slen>>6 in let tl=slen&63 in
 let b1=nb>0?iterate(sha_full_blk_step,nb,b+(buf_set_u64(b,176,src)&0)):b in
 tl>0?bslice_move_n(b1, 1024, b1, src+(nb<<6), tl)+(buf_set_u64(b1,192,tl)&0):b1;
 
-effect(mmap)
-fn ssca_sha256_raw_at(b:int, src:int, slen:int, dst_raw:int) -> int =
+effect(mmap) fn ssca_sha256_raw_at(b:int, src:int, slen:int, dst_raw:int) -> int =
   let b1 = sha256_core_at(b, src, slen) in
   let r0 = sha_emit_raw(b1, 0) in
   let r1 = sha_emit_raw(r0, 1) in
@@ -457,8 +410,7 @@ fn ssca_sha256_raw_at(b:int, src:int, slen:int, dst_raw:int) -> int =
   let b2 = sha_emit_raw(r2, 3) in
   bslice_move_n(b2, dst_raw, b2, 1728, 32);
 
-effect(mmap)
-fn ssca_hex_encode32_step(b:int, i:int) -> int =
+effect(mmap) fn ssca_hex_encode32_step(b:int, i:int) -> int =
   let src = bslice_get_u64_le(b, 88) in
   let dst = bslice_get_u64_le(b, 96) in
   let v = buf_byte(b, src + i) in
@@ -466,8 +418,7 @@ fn ssca_hex_encode32_step(b:int, i:int) -> int =
           buf_set_byte(b, dst + i * 2 + 1, hex_ch(v & 15)) in
   b + (z & 0);
 
-effect(mmap)
-fn hex_u64_be4(q:int) -> int =
+effect(mmap) fn hex_u64_be4(q:int) -> int =
   hex_ch((q >> 4) & 15) |
   (hex_ch(q & 15) << 8) |
   (hex_ch((q >> 12) & 15) << 16) |
@@ -477,8 +428,7 @@ fn hex_u64_be4(q:int) -> int =
   (hex_ch((q >> 28) & 15) << 48) |
   (hex_ch((q >> 24) & 15) << 56);
 
-effect(mmap)
-fn ssca_hex_encode32(b:int, src_raw:int, dst_hex:int) -> int =
+effect(mmap) fn ssca_hex_encode32(b:int, src_raw:int, dst_hex:int) -> int =
   let q0 = buf_u64(b, src_raw) in
   let q1 = buf_u64(b, src_raw + 8) in
   let q2 = buf_u64(b, src_raw + 16) in
@@ -496,14 +446,12 @@ fn ssca_hex_encode32(b:int, src_raw:int, dst_hex:int) -> int =
   (z & 0) + b;
 
 // ---- Time & sleep helpers (P_TS at 13968) ----
-effect(mmap, clock_gettime, nanosleep)
-fn now_ms(b:int) -> int =
+effect(mmap, clock_gettime, nanosleep) fn now_ms(b:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 13968, 0) + bslice_put_u64_le_ret(b, 13976, 0) in
   let rc = sys_clock_gettime(1, b + 13968) in
   rc < 0 ? 0 : (bslice_get_u64_le(b, 13968) * 1000 + bslice_get_u64_le(b, 13976) / 1000000);
 
-effect(mmap, clock_gettime, nanosleep)
-fn ssca_nanosleep_us(b:int, usec:int) -> int =
+effect(mmap, clock_gettime, nanosleep) fn ssca_nanosleep_us(b:int, usec:int) -> int =
   let sec = usec / 1000000 in
   let nsec = (usec - sec * 1000000) * 1000 in
   let z0 = bslice_put_u64_le_ret(b, 13968, sec) + bslice_put_u64_le_ret(b, 13976, nsec) in
@@ -525,23 +473,19 @@ effect(mmap, write)
 // mkdir_ok: 0 on success or -EEXIST (-17), -1 otherwise
 effect(mmap, fsync, mkdir, unlink, rename, getpid)
 
-effect(mmap)
-fn hex_nib(c:int) -> int =
+effect(mmap) fn hex_nib(c:int) -> int =
   (c >= 48 && c <= 57) ? (c - 48) : (c >= 97 && c <= 102 ? (c - 87) : 0);
 
-effect(mmap)
-fn shard_idx(b:int, hex_off:int) -> int =
+effect(mmap) fn shard_idx(b:int, hex_off:int) -> int =
   (hex_nib(buf_byte(b, hex_off)) << 4) | hex_nib(buf_byte(b, hex_off + 1));
 
-effect(mmap, fsync, mkdir, unlink, rename, getpid)
-fn mkdir_shard_cached(b:int, cache_base:int, hex_off:int, path_off:int) -> int =
+effect(mmap, fsync, mkdir, unlink, rename, getpid) fn mkdir_shard_cached(b:int, cache_base:int, hex_off:int, path_off:int) -> int =
   let slot = cache_base + (shard_idx(b, hex_off) << 3) in
   bslice_get_u64_le(b, slot) != 0 ? 0 :
   (let rc = mkdir_ok(b, path_off) in
    rc == 0 ? (bslice_put_u64_le_ret(b, slot, 1) & 0) : -1);
 
-effect(mmap, openat, write, unlink, close)
-fn write_obj_excl(b:int, final_off:int, data_off:int, len:int) -> int =
+effect(mmap, openat, write, unlink, close) fn write_obj_excl(b:int, final_off:int, data_off:int, len:int) -> int =
   let fd = sys_openat(-100, b + final_off, 655553, 384) in
   fd == -17 ? 1 :
   (fd < 0 ? -1 :
@@ -559,15 +503,13 @@ effect(mmap, openat, fsync, mkdir, unlink, rename, getpid, close)
 effect(mmap, openat)
 
 // fstat_size(b, fd) -> size >= 0 or -1 on error (uses P_STAT at 13712)
-effect(mmap, fstat, getdents64)
-fn ssca_fstat_size(b:int, fd:int) -> int =
+effect(mmap, fstat, getdents64) fn ssca_fstat_size(b:int, fd:int) -> int =
   let rc = sys_fstat(fd, b + 13712) in
   rc < 0 ? -1 : bslice_get_u64_le(b, 13712 + 48);
 
 // write_file_tmp(b, final_off, data_off, len, do_fsync_dir, dir_off) -> 0 on ok, -1 on err
 // Uses P_TMP at 12160
-effect(mmap, openat, write, fsync, mkdir, unlink, rename, getpid, close)
-fn write_file_atomic(b:int, dir_off:int, final_off:int, data_off:int, len:int, do_dir:int) -> int =
+effect(mmap, openat, write, fsync, mkdir, unlink, rename, getpid, close) fn write_file_atomic(b:int, dir_off:int, final_off:int, data_off:int, len:int, do_dir:int) -> int =
   let p0 = buf_app_cstr(b, 12160, 0, final_off, 500) in
   let p1 = buf_app_cstr(b, 12160, p0, 16392, 500) in
   let cpid = bslice_get_u64_le(b, 8524296) in
@@ -587,8 +529,7 @@ fn write_file_atomic(b:int, dir_off:int, final_off:int, data_off:int, len:int, d
         (do_dir > 0 ? (let b1 = fsync_dir(b, dir_off) in (b1 >= 0 ? 0 : 0)) : 0)));
 
 // write_file_atomic_len: fast atomic temp+rename when final_len is already known
-effect(mmap, openat, write, fsync, mkdir, unlink, rename, getpid, close)
-fn write_file_atomic_len(b:int, final_off:int, final_len:int, data_off:int, len:int) -> int =
+effect(mmap, openat, write, fsync, mkdir, unlink, rename, getpid, close) fn write_file_atomic_len(b:int, final_off:int, final_len:int, data_off:int, len:int) -> int =
   let zc = buf_copy(b + 12160, b + final_off, final_len) in
   let p0 = final_len + (zc & 0) in
   let p1 = buf_app_bytes(b, 12160, p0, 16392, 5, 500) in
@@ -606,8 +547,7 @@ fn write_file_atomic_len(b:int, final_off:int, final_len:int, data_off:int, len:
       rn < 0 ? (let u2 = sys_unlink(b + 12160) in -1) : 0));
 
 // read_small_file(b, path_off, dst_off, cap) -> returns size >= 0 on success, -1 IO/missing, -2 too large
-effect(mmap, openat, fstat, getdents64, read, close)
-fn ssca_read_small_file(b:int, path_off:int, dst_off:int, cap:int) -> int =
+effect(mmap, openat, fstat, getdents64, read, close) fn ssca_read_small_file(b:int, path_off:int, dst_off:int, cap:int) -> int =
   let fd = openat_ro_nf(b, path_off) in
   fd < 0 ? -1 :
   (let sz = ssca_fstat_size(b, fd) in
@@ -620,8 +560,7 @@ fn ssca_read_small_file(b:int, path_off:int, dst_off:int, cap:int) -> int =
 
 // read_ref_record(b, ref_path_off, sha_out, name_out, sig_out) -> 0 ok, -1 err
 // Uses P_REF_IN at 14352 (cap 1023)
-effect(mmap, openat, fstat, getdents64, read, close)
-fn ssca_read_ref_record(b:int, ref_path:int, sha_out:int, name_out:int, sig_out:int) -> int =
+effect(mmap, openat, fstat, getdents64, read, close) fn ssca_read_ref_record(b:int, ref_path:int, sha_out:int, name_out:int, sig_out:int) -> int =
   let z0 = buf_set_byte(b, sha_out, 0) + buf_set_byte(b, name_out, 0) + buf_set_byte(b, sig_out, 0) in
   let sz = ssca_read_small_file(b, ref_path, 14352, 1022) in
   (sz <= 0) ? -1 :
@@ -653,8 +592,7 @@ effect(mmap, fsync, mkdir, unlink, rename, getpid)
 
 // acquire_lease(b, lease_path) -> 0 ok, -1 busy/err (128 retries)
 // Scalar slots: 2088=lease_path, 2096=lease_res (0=pending, 1=ok, -1=err), 2104=pidlen
-effect(mmap, openat, write, close, clock_gettime, nanosleep)
-fn lease_step(b:int, attempt:int) -> int =
+effect(mmap, openat, write, close, clock_gettime, nanosleep) fn lease_step(b:int, attempt:int) -> int =
   let res = bslice_get_u64_le(b, 2096) in
   let z = res != 0 ? 0 :
     (let fd = sys_openat(-100, b + bslice_get_u64_le(b, 2088), 655553, 384) in
@@ -666,8 +604,7 @@ fn lease_step(b:int, attempt:int) -> int =
        (let b1 = ssca_nanosleep_us(b, 200 + attempt * 50) in (b1 >= 0 ? 0 : 0)))) in
   b + (z & 0);
 
-effect(mmap, openat, write, close, clock_gettime, nanosleep, getpid)
-fn ssca_acquire_lease(b:int, lease_path:int) -> int =
+effect(mmap, openat, write, close, clock_gettime, nanosleep, getpid) fn ssca_acquire_lease(b:int, lease_path:int) -> int =
   let pid = sys_getpid() in
   let pl0 = buf_append_i64(b, 15888, 0, pid) in
   let pl1 = buf_app_u8(b, 15888, pl0, 10, 60) in
@@ -678,8 +615,7 @@ fn ssca_acquire_lease(b:int, lease_path:int) -> int =
 // compute_sig_sha(b, body_off, body_len, sig_out)
 // Finds first non-empty non-//-comment line (trimmed of space/tab/cr)
 // Scalar slots: 2112=pos, 2120=found, 2128=body_off, 2136=body_len, 2144=sig_out
-effect(mmap)
-fn trim_l_step(b:int, i:int) -> int =
+effect(mmap) fn trim_l_step(b:int, i:int) -> int =
   let stop = bslice_get_u64_le(b, 2064) in
   let ls = bslice_get_u64_le(b, 2152) in
   let le = bslice_get_u64_le(b, 2160) in
@@ -689,8 +625,7 @@ fn trim_l_step(b:int, i:int) -> int =
      (c == 32 || c == 9) ? bslice_put_u64_le_ret(b, 2152, ls + 1) : bslice_put_u64_le_ret(b, 2064, 1)) in
   b + (z & 0);
 
-effect(mmap)
-fn trim_r_step(b:int, i:int) -> int =
+effect(mmap) fn trim_r_step(b:int, i:int) -> int =
   let stop = bslice_get_u64_le(b, 2064) in
   let ls = bslice_get_u64_le(b, 2152) in
   let le = bslice_get_u64_le(b, 2160) in
@@ -700,8 +635,7 @@ fn trim_r_step(b:int, i:int) -> int =
      (c == 32 || c == 9 || c == 13) ? bslice_put_u64_le_ret(b, 2160, le - 1) : bslice_put_u64_le_ret(b, 2064, 1)) in
   b + (z & 0);
 
-effect(mmap)
-fn ssca_sig_scan_step(b:int, _k:int) -> int =
+effect(mmap) fn ssca_sig_scan_step(b:int, _k:int) -> int =
   let found = bslice_get_u64_le(b, 2120) in
   let pos = bslice_get_u64_le(b, 2112) in
   let blen = bslice_get_u64_le(b, 2136) in
@@ -723,15 +657,13 @@ fn ssca_sig_scan_step(b:int, _k:int) -> int =
      (let z3 = bslice_put_u64_le_ret(b2, 2112, npos) in
       b2));
 
-effect(mmap)
-fn ssca_compute_sig_sha(b:int, body_off:int, body_len:int, sig_out:int) -> int =
+effect(mmap) fn ssca_compute_sig_sha(b:int, body_off:int, body_len:int, sig_out:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 2112, 0) + bslice_put_u64_le_ret(b, 2120, 0) + bslice_put_u64_le_ret(b, 2128, body_off) + bslice_put_u64_le_ret(b, 2136, body_len) + bslice_put_u64_le_ret(b, 2144, sig_out) in
   let b1 = iterate(ssca_sig_scan_step, 4096, b) + (z0 & 0) in
   bslice_get_u64_le(b1, 2120) != 0 ? b1 : sha256_hex_at(b1, body_off, body_len, sig_out);
 
 // make_shard2(b, dst, sha_off) -> writes sha[0..1], 0
-effect(mmap)
-fn ssca_make_shard2(b:int, dst:int, sha_off:int) -> int =
+effect(mmap) fn ssca_make_shard2(b:int, dst:int, sha_off:int) -> int =
   let z = buf_set_u64(b, dst, buf_u64(b, sha_off) & 65535) in
   b + (z & 0);
 
@@ -745,8 +677,7 @@ effect(mmap)
 //       P_SHARD_A(13696), P_SHARD_B(13704),
 //       P_DIR_A(10624)=obj_dir, P_DIR_B(11136)=ref_dir, P_DIR_C(11648)=lease_dir,
 //       P_PATH_A(9600)=lease_path, P_PATH_B(10112)=ref_path/obj_path
-effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep)
-fn do_cas_put(b:int, store:int, sym:int, body_off:int, body_len:int, expect_off:int, json_mode:int, quiet:int) -> int =
+effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep) fn do_cas_put(b:int, store:int, sym:int, body_off:int, body_len:int, expect_off:int, json_mode:int, quiet:int) -> int =
   ensure_store_dirs(b, store) != 0 ?
     (let e = quiet == 0 ? emit_err(b, 16428, store, 16441) : b in (e >= 0 ? 1 : 1)) :
   (let symlen = slen_at(b, sym, 256) in
@@ -834,21 +765,18 @@ fn do_cas_put(b:int, store:int, sym:int, body_off:int, body_len:int, expect_off:
 // ---- LiveSha hash table (G_LIVE_SHAS_HT at 8527872, 16384 * 8 B, slot = idx + 1, 0 = empty) ----
 // Scalar slots: 2176=g_ref_count, 2184=g_live_sha_count, 2192=target_sha, 2200=found, 3000=probe_slot, 3008=probe_done
 
-effect(mmap)
-fn lsha_hash(b:int, sha_off:int) -> int =
+effect(mmap) fn lsha_hash(b:int, sha_off:int) -> int =
   let a = buf_u64(b, sha_off) in
   let c = buf_u64(b, sha_off + 8) in
   ((a ^ (c >> 3)) + (a >> 17) + (c >> 29)) & 16383;
 
-effect(mmap)
-fn lsha_check_slot(b:int, t:int, slot:int) -> int =
+effect(mmap) fn lsha_check_slot(b:int, t:int, slot:int) -> int =
   let v = buf_u64(b, 8527872 + (slot << 3)) in
   v == 0 ? ((bslice_put_u64_le_ret(b, 3000, slot) & 0) + 2) :
   (let e = 7864320 + (v - 1) * 72 in
    (buf_u64(b, e) == buf_u64(b, t) && memeq_at(b, e, t, 64) != 0) ? 1 : 0);
 
-effect(mmap)
-fn ssca_lsha_find_step(b:int, _i:int) -> int =
+effect(mmap) fn ssca_lsha_find_step(b:int, _i:int) -> int =
   bslice_get_u64_le(b, 3008) != 0 ? b :
   (let slot = bslice_get_u64_le(b, 3000) in
    let r = lsha_check_slot(b, bslice_get_u64_le(b, 2192), slot) in
@@ -856,8 +784,7 @@ fn ssca_lsha_find_step(b:int, _i:int) -> int =
    r == 1 ? (((bslice_put_u64_le_ret(b, 2200, 1) + bslice_put_u64_le_ret(b, 3008, 1)) & 0) + b) :
    ((bslice_put_u64_le_ret(b, 3000, (slot + 1) & 16383) & 0) + b));
 
-effect(mmap)
-fn ssca_live_sha_contains(b:int, sha_off:int) -> int =
+effect(mmap) fn ssca_live_sha_contains(b:int, sha_off:int) -> int =
   let cnt = bslice_get_u64_le(b, 2184) in
   cnt <= 0 ? 0 :
   (let h = lsha_hash(b, sha_off) in
@@ -873,8 +800,7 @@ fn ssca_live_sha_contains(b:int, sha_off:int) -> int =
        let b1 = iterate(ssca_lsha_find_step, 16384, b) + (z & 0) in
        bslice_get_u64_le(b1, 2200))))));
 
-effect(mmap)
-fn ssca_live_sha_add(b:int, sha_off:int) -> int =
+effect(mmap) fn ssca_live_sha_add(b:int, sha_off:int) -> int =
   ssca_is_hex64_at(b, sha_off, 64) == 0 ? 0 :
   (let cnt = bslice_get_u64_le(b, 2184) in
    let b0 = cnt == 0 ? zero_bytes(b, 8527872, 131072) : b in
@@ -893,8 +819,7 @@ fn ssca_live_sha_add(b:int, sha_off:int) -> int =
 
 // collect_refs(b, store_off) -> 0 ok, -1 open err, -2 overflow
 // Scalar slots: 2208=rfd, 2216=n1, 2224=pos1, 2232=sfd, 2240=n2, 2248=pos2, 2256=stop1, 2264=stop2, 2272=err
-effect(mmap, openat, fstat, getdents64, read, close)
-fn ssca_cref_inner_entry(b:int, _k:int) -> int =
+effect(mmap, openat, fstat, getdents64, read, close) fn ssca_cref_inner_entry(b:int, _k:int) -> int =
   let stop2 = bslice_get_u64_le(b, 2264) in
   let pos2 = bslice_get_u64_le(b, 2248) in
   let n2 = bslice_get_u64_le(b, 2240) in
@@ -911,8 +836,7 @@ fn ssca_cref_inner_entry(b:int, _k:int) -> int =
        let z1 = rc == 0 ? bslice_put_u64_le_ret(b1, 2176, cnt + 1) : 0 in
        b1)) : b);
 
-effect(mmap, openat, fstat, getdents64, read, close)
-fn ssca_cref_inner_loop(b:int, _k:int) -> int =
+effect(mmap, openat, fstat, getdents64, read, close) fn ssca_cref_inner_loop(b:int, _k:int) -> int =
   let err = bslice_get_u64_le(b, 2272) in
   err != 0 ? b :
   (let n2 = sys_getdents64(bslice_get_u64_le(b, 2232), b + 49152, 16384) in
@@ -920,8 +844,7 @@ fn ssca_cref_inner_loop(b:int, _k:int) -> int =
    (let z = bslice_put_u64_le_ret(b, 2240, n2) + bslice_put_u64_le_ret(b, 2248, 0) + bslice_put_u64_le_ret(b, 2264, 0) in
     iterate(ssca_cref_inner_entry, 512, b)));
 
-effect(mmap, openat, fstat, getdents64, read, close)
-fn ssca_cref_outer_entry(b:int, _k:int) -> int =
+effect(mmap, openat, fstat, getdents64, read, close) fn ssca_cref_outer_entry(b:int, _k:int) -> int =
   let stop1 = bslice_get_u64_le(b, 2256) in
   let pos1 = bslice_get_u64_le(b, 2224) in
   let n1 = bslice_get_u64_le(b, 2216) in
@@ -938,16 +861,14 @@ fn ssca_cref_outer_entry(b:int, _k:int) -> int =
        let cl = sys_close(sfd) in
        b2)) : b);
 
-effect(mmap, openat, fstat, getdents64, read, close)
-fn ssca_cref_outer_loop(b:int, _k:int) -> int =
+effect(mmap, openat, fstat, getdents64, read, close) fn ssca_cref_outer_loop(b:int, _k:int) -> int =
   (bslice_get_u64_le(b, 2272) != 0) ? b :
   (let n1 = sys_getdents64(bslice_get_u64_le(b, 2208), b + 32768, 16384) in
    n1 <= 0 ? b :
    (let z = bslice_put_u64_le_ret(b, 2216, n1) + bslice_put_u64_le_ret(b, 2224, 0) + bslice_put_u64_le_ret(b, 2256, 0) in
     iterate(ssca_cref_outer_entry, 512, b)));
 
-effect(mmap, openat, fstat, getdents64, read, close)
-fn ssca_collect_refs(b:int, store:int) -> int =
+effect(mmap, openat, fstat, getdents64, read, close) fn ssca_collect_refs(b:int, store:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 2176, 0) + bslice_put_u64_le_ret(b, 2272, 0) in
   let b1 = (z0 & 0) + (build_path4(b, 10624, store, 16406, 0, 0)) in
   let rfd = sys_openat(-100, b1 + 10624, 720896, 0) in
@@ -960,8 +881,7 @@ fn ssca_collect_refs(b:int, store:int) -> int =
 // Shell sort G_REFS[0..g_ref_count) by name (+144)
 // Uses P_REF_OUT(15376) as 400-byte tmp slot!
 // Scalar slots: 2280=gap, 2288=i, 2296=j, 2304=stop
-effect(mmap)
-fn sort_inner_step(b:int, _k:int) -> int =
+effect(mmap) fn sort_inner_step(b:int, _k:int) -> int =
   let j = bslice_get_u64_le(b, 2296) in
   let gap = bslice_get_u64_le(b, 2280) in
   let stop = bslice_get_u64_le(b, 2304) in
@@ -972,8 +892,7 @@ fn sort_inner_step(b:int, _k:int) -> int =
       ((bslice_put_u64_le_ret(b1, 2296, j - gap) & 0) + b1)) :
      ((bslice_put_u64_le_ret(b, 2304, 1) & 0) + b));
 
-effect(mmap)
-fn sort_i_step(b:int, k:int) -> int =
+effect(mmap) fn sort_i_step(b:int, k:int) -> int =
   let gap = bslice_get_u64_le(b, 2280) in
   let cnt = bslice_get_u64_le(b, 2176) in
   let i = gap + k in
@@ -984,16 +903,14 @@ fn sort_i_step(b:int, k:int) -> int =
    let j = bslice_get_u64_le(b2, 2296) in
    bslice_move_n(b2, 11534336 + j * 400, b2, 15376, 400));
 
-effect(mmap)
-fn sort_gap_step(b:int, _k:int) -> int =
+effect(mmap) fn sort_gap_step(b:int, _k:int) -> int =
   let gap = bslice_get_u64_le(b, 2280) in
   gap <= 0 ? b :
   (let cnt = bslice_get_u64_le(b, 2176) in
    let b1 = iterate(sort_i_step, cnt - gap, b) in
    ((bslice_put_u64_le_ret(b1, 2280, gap / 2) & 0) + b1));
 
-effect(mmap)
-fn ssca_sort_refs_by_name(b:int) -> int =
+effect(mmap) fn ssca_sort_refs_by_name(b:int) -> int =
   let cnt = bslice_get_u64_le(b, 2176) in
   cnt <= 1 ? b :
   (let z = bslice_put_u64_le_ret(b, 2280, cnt / 2) in
@@ -1001,8 +918,7 @@ fn ssca_sort_refs_by_name(b:int) -> int =
 
 // count_suffix_files(b, root_sub, suf_off, emit_refs, json_mode) -> total count
 // Scalar slots: 2312=total, 2320=suf_off, 2328=emit_refs, 2336=json_mode
-effect(mmap, openat, fstat, getdents64, read, write, close)
-fn csf_inner_entry(b:int, _k:int) -> int =
+effect(mmap, openat, fstat, getdents64, read, write, close) fn csf_inner_entry(b:int, _k:int) -> int =
   let stop2 = bslice_get_u64_le(b, 2264) in
   let pos2 = bslice_get_u64_le(b, 2248) in
   let n2 = bslice_get_u64_le(b, 2240) in
@@ -1034,15 +950,13 @@ fn csf_inner_entry(b:int, _k:int) -> int =
              out_byte(x5, 10)))) : b in
       ((bslice_put_u64_le_ret(b1, 2312, tot + 1) & 0) + b1)) : b);
 
-effect(mmap, openat, fstat, getdents64, read, write, close)
-fn csf_inner_loop(b:int, _k:int) -> int =
+effect(mmap, openat, fstat, getdents64, read, write, close) fn csf_inner_loop(b:int, _k:int) -> int =
   let n2 = sys_getdents64(bslice_get_u64_le(b, 2232), b + 49152, 16384) in
   n2 <= 0 ? b :
   (let z = bslice_put_u64_le_ret(b, 2240, n2) + bslice_put_u64_le_ret(b, 2248, 0) + bslice_put_u64_le_ret(b, 2264, 0) in
    iterate(csf_inner_entry, 512, b));
 
-effect(mmap, openat, fstat, getdents64, read, write, close)
-fn csf_outer_entry(b:int, _k:int) -> int =
+effect(mmap, openat, fstat, getdents64, read, write, close) fn csf_outer_entry(b:int, _k:int) -> int =
   let stop1 = bslice_get_u64_le(b, 2256) in
   let pos1 = bslice_get_u64_le(b, 2224) in
   let n1 = bslice_get_u64_le(b, 2216) in
@@ -1059,15 +973,13 @@ fn csf_outer_entry(b:int, _k:int) -> int =
        let cl = sys_close(sfd) in
        b2)) : b);
 
-effect(mmap, openat, fstat, getdents64, read, write, close)
-fn csf_outer_loop(b:int, _k:int) -> int =
+effect(mmap, openat, fstat, getdents64, read, write, close) fn csf_outer_loop(b:int, _k:int) -> int =
   let n1 = sys_getdents64(bslice_get_u64_le(b, 2208), b + 32768, 16384) in
   n1 <= 0 ? b :
   (let z = bslice_put_u64_le_ret(b, 2216, n1) + bslice_put_u64_le_ret(b, 2224, 0) + bslice_put_u64_le_ret(b, 2256, 0) in
    iterate(csf_outer_entry, 512, b));
 
-effect(mmap, openat, fstat, getdents64, read, write, close)
-fn count_suffix_files(b:int, root_sub:int, suf_off:int, emit_refs:int, json_mode:int) -> int =
+effect(mmap, openat, fstat, getdents64, read, write, close) fn count_suffix_files(b:int, root_sub:int, suf_off:int, emit_refs:int, json_mode:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 2312, 0) + bslice_put_u64_le_ret(b, 2320, suf_off) + bslice_put_u64_le_ret(b, 2328, emit_refs) + bslice_put_u64_le_ret(b, 2336, json_mode) in
   let b0 = (z0 & 0) + (scopy_at(b, 10624, root_sub, 512)) in
   let rfd = sys_openat(-100, b0 + 10624, 720896, 0) in
@@ -1090,8 +1002,7 @@ fn count_suffix_files(b:int, root_sub:int, suf_off:int, emit_refs:int, json_mode
 // Sets slot 2344 = syms count
 // G_SNAP is at 1310720 (cap 1048576)
 // Scalar slots: 2344=syms, 2352=p, 2360=sz, 2368=verify, 2376=store, 2384=err
-effect(mmap, openat, fstat, getdents64, read, close)
-fn psnap_line_step(b:int, _k:int) -> int =
+effect(mmap, openat, fstat, getdents64, read, close) fn psnap_line_step(b:int, _k:int) -> int =
   let p = bslice_get_u64_le(b, 2352) in
   let sz = bslice_get_u64_le(b, 2360) in
   let err = bslice_get_u64_le(b, 2384) in
@@ -1120,8 +1031,7 @@ fn psnap_line_step(b:int, _k:int) -> int =
          ar < 0 ? ((bslice_put_u64_le_ret(b1, 2384, -4) & 0) + b1) :
          ((bslice_put_u64_le_ret(b1, 2344, bslice_get_u64_le(b1, 2344) + 1) & 0) + b1))))));
 
-effect(mmap, openat, fstat, getdents64, read, close)
-fn pin_snapshot_file(b:int, snap_path:int, verify_objects:int, store_off:int) -> int =
+effect(mmap, openat, fstat, getdents64, read, close) fn pin_snapshot_file(b:int, snap_path:int, verify_objects:int, store_off:int) -> int =
   let sz = ssca_read_small_file(b, snap_path, 1310720, 1048575) in
   sz < 0 ? -1 :
   (let z0 = bslice_put_u64_le_ret(b, 2344, 0) + bslice_put_u64_le_ret(b, 2352, 0) + bslice_put_u64_le_ret(b, 2360, sz) + bslice_put_u64_le_ret(b, 2368, verify_objects) + bslice_put_u64_le_ret(b, 2376, store_off) + bslice_put_u64_le_ret(b, 2384, 0) in
@@ -1130,8 +1040,7 @@ fn pin_snapshot_file(b:int, snap_path:int, verify_objects:int, store_off:int) ->
 
 // pin_all_snapshots(b, store_off) -> 0 ok, -1 err; sets slot 2392 = snap_count
 // Scalar slots: 2392=snap_count, 2400=dfd, 2408=n, 2416=pos, 2424=stop, 2432=err
-effect(mmap, openat, fstat, getdents64, read, close)
-fn palls_entry(b:int, _k:int) -> int =
+effect(mmap, openat, fstat, getdents64, read, close) fn palls_entry(b:int, _k:int) -> int =
   let stop = bslice_get_u64_le(b, 2424) in
   let pos = bslice_get_u64_le(b, 2416) in
   let n = bslice_get_u64_le(b, 2408) in
@@ -1145,16 +1054,14 @@ fn palls_entry(b:int, _k:int) -> int =
       rc < 0 ? ((bslice_put_u64_le_ret(b1, 2432, -1) & 0) + b1) :
       ((bslice_put_u64_le_ret(b1, 2392, bslice_get_u64_le(b1, 2392) + 1) & 0) + b1)) : b);
 
-effect(mmap, openat, fstat, getdents64, read, close)
-fn palls_loop(b:int, _k:int) -> int =
+effect(mmap, openat, fstat, getdents64, read, close) fn palls_loop(b:int, _k:int) -> int =
   bslice_get_u64_le(b, 2432) != 0 ? b :
   (let n = sys_getdents64(bslice_get_u64_le(b, 2400), b + 32768, 16384) in
    n <= 0 ? b :
    (let z = bslice_put_u64_le_ret(b, 2408, n) + bslice_put_u64_le_ret(b, 2416, 0) + bslice_put_u64_le_ret(b, 2424, 0) in
     iterate(palls_entry, 512, b)));
 
-effect(mmap, openat, fstat, getdents64, read, close)
-fn pin_all_snapshots(b:int, store_off:int) -> int =
+effect(mmap, openat, fstat, getdents64, read, close) fn pin_all_snapshots(b:int, store_off:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 2392, 0) + bslice_put_u64_le_ret(b, 2432, 0) + bslice_put_u64_le_ret(b, 2376, store_off) in
   let b1 = (z0 & 0) + (build_path4(b, 10624, store_off, 16418, 0, 0)) in
   let dfd = sys_openat(-100, b1 + 10624, 720896, 0) in
@@ -1165,8 +1072,7 @@ fn pin_all_snapshots(b:int, store_off:int) -> int =
    bslice_get_u64_le(b2, 2432));
 
 // load_have_file(b, path_off) -> 0 ok, -1 read err, -2 overflow
-effect(mmap, openat, fstat, getdents64, read, close)
-fn lhave_step(b:int, _k:int) -> int =
+effect(mmap, openat, fstat, getdents64, read, close) fn lhave_step(b:int, _k:int) -> int =
   let p = bslice_get_u64_le(b, 2352) in
   let sz = bslice_get_u64_le(b, 2360) in
   let err = bslice_get_u64_le(b, 2384) in
@@ -1181,8 +1087,7 @@ fn lhave_step(b:int, _k:int) -> int =
       let ar = ssca_live_sha_add(b1, 14096) in
       ar < 0 ? ((bslice_put_u64_le_ret(b1, 2384, -2) & 0) + b1) : b1) : b);
 
-effect(mmap, openat, fstat, getdents64, read, close)
-fn load_have_file(b:int, path_off:int) -> int =
+effect(mmap, openat, fstat, getdents64, read, close) fn load_have_file(b:int, path_off:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 2184, 0) in
   (path_off == 0 || buf_byte(b, path_off) == 0) ? 0 :
   (let sz = ssca_read_small_file(b, path_off, 1310720, 1048575) in
@@ -1194,8 +1099,7 @@ fn load_have_file(b:int, path_off:int) -> int =
 // bundle_append_rec(b, bpos_slot, bcap, rtype, id_off, id_len, data_off, data_len) -> 0 ok, -1 full
 // G_BUNDLE is at 2359296 (cap 4194304 - 32 = 4194272)
 // P_RAW32 is at 14032
-effect(mmap, openat, write, close)
-fn bundle_spill_v2(b:int, pos:int) -> int =
+effect(mmap, openat, write, close) fn bundle_spill_v2(b:int, pos:int) -> int =
   bslice_get_u64_le(b, 2656) == 0 ?
     (let p0 = buf_app_cstr(b, 12160, 0, 8704, 490) in
      let zb = buf_set_u64(b, 12160 + p0, 123615402943022) in
@@ -1209,8 +1113,7 @@ fn bundle_spill_v2(b:int, pos:int) -> int =
      wrc != 0 ? -1 :
      ((bslice_put_u64_le_ret(b, 2672, bslice_get_u64_le(b, 2672) + pos) + bslice_put_u64_le_ret(b, 2440, 0)) & 0));
 
-effect(mmap, openat, write, close)
-fn bundle_append_rec(b:int, rtype:int, id_off:int, id_len:int, data_off:int, data_len:int) -> int =
+effect(mmap, openat, write, close) fn bundle_append_rec(b:int, rtype:int, id_off:int, id_len:int, data_off:int, data_len:int) -> int =
   let pos0 = bslice_get_u64_le(b, 2440) in
   let need = 12 + id_len + data_len + 32 in
   let sp = pos0 + need > 4194272 ? ((bslice_put_u64_le_ret(b, 2576, 1) & 0) + bundle_spill_v2(b, pos0)) : 0 in
@@ -1232,8 +1135,7 @@ fn bundle_append_rec(b:int, rtype:int, id_off:int, id_len:int, data_off:int, dat
    let z1 = bslice_put_u64_le_ret(b4, 2440, pos + need) in
    0);
 
-effect(mmap, write)
-fn emit_sym_len_err(b:int) -> int =
+effect(mmap, write) fn emit_sym_len_err(b:int) -> int =
   let o = out_reset(b) in
   let o = out_byte(out_byte(out_byte(out_byte(out_byte(out_byte(out_byte(o, 71), 83), 95), 69), 82), 82), 124) in
   let o = out_byte(out_byte(out_byte(out_byte(out_byte(out_byte(out_byte(out_byte(out_byte(out_byte(o, 69), 95), 83), 89), 77), 95), 76), 69), 78), 124) in
@@ -1243,8 +1145,7 @@ fn emit_sym_len_err(b:int) -> int =
 // ---- cmd_put: put <store> <symbol> <file|-> [--expect-sha256 <hex|NONE>] [--json] ----
 // Uses arg0=2048.. -> actually CLI args are copied into 4096 + idx*512
 // Scalar slots: 2448=json_mode, 2456=expect_off, 2464=parse_err, 2472=skip_next
-effect(mmap, write)
-fn put_flag_step(b:int, i:int) -> int =
+effect(mmap, write) fn put_flag_step(b:int, i:int) -> int =
   let idx = 5 + i in
   let argc = cli_argc() in
   (bslice_get_u64_le(b, 2464) != 0 || idx >= argc) ? b :
@@ -1259,8 +1160,7 @@ fn put_flag_step(b:int, i:int) -> int =
       (let e = emit_err(b1, 16894, 12672, 16904) in
        ((bslice_put_u64_le_ret(e, 2464, 2) & 0) + e)))));
 
-effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep)
-fn cmd_put(b:int) -> int =
+effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep) fn cmd_put(b:int) -> int =
   cli_argc() < 5 ?
     (let rc = write_all(b, 2, 16916, 95) in
      2) :
@@ -1291,8 +1191,7 @@ fn cmd_put(b:int) -> int =
            do_cas_put(b4, 8192, 8704, 262144, sz, bslice_get_u64_le(b4, 2456), bslice_get_u64_le(b4, 2448), 0))))))));
 
 // ---- cmd_get: get <store> <symbol> [--sha-only|--json] ----
-effect(mmap)
-fn get_flag_step(b:int, i:int) -> int =
+effect(mmap) fn get_flag_step(b:int, i:int) -> int =
   let idx = 4 + i in
   let argc = cli_argc() in
   idx >= argc ? b :
@@ -1300,8 +1199,7 @@ fn get_flag_step(b:int, i:int) -> int =
    seq_at(b1, 12672, 17130, 16) != 0 ? ((bslice_put_u64_le_ret(b1, 2456, 1) & 0) + b1) :
    (seq_at(b1, 12672, 16887, 16) != 0 ? ((bslice_put_u64_le_ret(b1, 2448, 1) & 0) + b1) : b1));
 
-effect(mmap, openat, fstat, getdents64, read, write, close)
-fn cmd_get(b:int) -> int =
+effect(mmap, openat, fstat, getdents64, read, write, close) fn cmd_get(b:int) -> int =
   cli_argc() < 4 ?
     (let rc = write_all(b, 2, 17141, 68) in
      2) :
@@ -1342,8 +1240,7 @@ fn cmd_get(b:int) -> int =
          (let wr = sz > 0 ? write_all(b10, 1, 262144, sz) : 0 in 0))))));
 
 // ---- cmd_objects: objects <store_dir> ----
-effect(mmap, openat, fstat, getdents64, read, write, close)
-fn obj_inner_entry(b:int, _k:int) -> int =
+effect(mmap, openat, fstat, getdents64, read, write, close) fn obj_inner_entry(b:int, _k:int) -> int =
   let stop2 = bslice_get_u64_le(b, 2264) in
   let pos2 = bslice_get_u64_le(b, 2248) in
   let n2 = bslice_get_u64_le(b, 2240) in
@@ -1357,15 +1254,13 @@ fn obj_inner_entry(b:int, _k:int) -> int =
       let b1 = out_bytes(bf, name_off, 64) in
       out_byte(b1, 10)) : b);
 
-effect(mmap, openat, fstat, getdents64, read, close, write)
-fn obj_inner_loop(b:int, _k:int) -> int =
+effect(mmap, openat, fstat, getdents64, read, close, write) fn obj_inner_loop(b:int, _k:int) -> int =
   let n2 = sys_getdents64(bslice_get_u64_le(b, 2232), b + 49152, 16384) in
   n2 <= 0 ? b :
   (let z = bslice_put_u64_le_ret(b, 2240, n2) + bslice_put_u64_le_ret(b, 2248, 0) + bslice_put_u64_le_ret(b, 2264, 0) in
    iterate(obj_inner_entry, 512, b));
 
-effect(mmap, openat, fstat, getdents64, read, close, write)
-fn obj_outer_entry(b:int, _k:int) -> int =
+effect(mmap, openat, fstat, getdents64, read, close, write) fn obj_outer_entry(b:int, _k:int) -> int =
   let stop1 = bslice_get_u64_le(b, 2256) in
   let pos1 = bslice_get_u64_le(b, 2224) in
   let n1 = bslice_get_u64_le(b, 2216) in
@@ -1382,15 +1277,13 @@ fn obj_outer_entry(b:int, _k:int) -> int =
        let cl = sys_close(sfd) in
        b2)) : b);
 
-effect(mmap, openat, fstat, getdents64, read, close, write)
-fn obj_outer_loop(b:int, _k:int) -> int =
+effect(mmap, openat, fstat, getdents64, read, close, write) fn obj_outer_loop(b:int, _k:int) -> int =
   let n1 = sys_getdents64(bslice_get_u64_le(b, 2208), b + 32768, 16384) in
   n1 <= 0 ? b :
   (let z = bslice_put_u64_le_ret(b, 2216, n1) + bslice_put_u64_le_ret(b, 2224, 0) + bslice_put_u64_le_ret(b, 2256, 0) in
    iterate(obj_outer_entry, 512, b));
 
-effect(mmap, read)
-fn pack_skip_step(b:int, _k:int) -> int =
+effect(mmap, read) fn pack_skip_step(b:int, _k:int) -> int =
   let rem = buf_u64(b, 2648) in
   (rem <= 0 || buf_u64(b, 2656) != 0) ? b :
   (let chunk = rem > 262144 ? 262144 : rem in
@@ -1398,8 +1291,7 @@ fn pack_skip_step(b:int, _k:int) -> int =
    got <= 0 ? ((buf_set_u64(b, 2656, 1) & 0) + b) :
    ((buf_set_u64(b, 2648, rem - got) & 0) + b));
 
-effect(mmap, read, write)
-fn pack_obj_stream_step(b:int, _i:int) -> int =
+effect(mmap, read, write) fn pack_obj_stream_step(b:int, _i:int) -> int =
   buf_u64(b, 2656) != 0 ? b :
   (let pfd = buf_u64(b, 2640) in
    let h = read_all(b, pfd, 2359296, 12) in
@@ -1417,8 +1309,7 @@ fn pack_obj_stream_step(b:int, _i:int) -> int =
       let z0 = buf_set_u64(b1, 2648, data_len + 32) in
       iterate(pack_skip_step, 1024, b1 + (z0 & 0))))));
 
-effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close)
-fn cmd_objects(b:int) -> int =
+effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close) fn cmd_objects(b:int) -> int =
   cli_argc() < 3 ?
     (let rc = write_all(b, 2, 17282, 47) in
      2) :
@@ -1450,8 +1341,7 @@ fn cmd_objects(b:int) -> int =
 // === 03_snapshot_gc.gs ===
 // ---- cmd_snapshot: snapshot [create|list|verify] <store> [snap_sha] [--json] ----
 // Scalar slots: 2448=json_mode, 2480=has_vsha, 2488=snap_list_count, 2496=first, 2504=snap_pos
-effect(mmap)
-fn snap_arg_step(b:int, i:int) -> int =
+effect(mmap) fn snap_arg_step(b:int, i:int) -> int =
   let idx = bslice_get_u64_le(b, 2512) + i in
   idx >= cli_argc() ? b :
   (let b1 = copy_argv(b, idx, 12672) in
@@ -1460,8 +1350,7 @@ fn snap_arg_step(b:int, i:int) -> int =
      (let b2 = scopy_at(b1, 14224, 12672, 128) in
       ((bslice_put_u64_le_ret(b2, 2480, 1) & 0) + b2)) : b1));
 
-effect(mmap, openat, fstat, getdents64, read, close, write)
-fn snap_list_entry(b:int, _k:int) -> int =
+effect(mmap, openat, fstat, getdents64, read, close, write) fn snap_list_entry(b:int, _k:int) -> int =
   let stop = bslice_get_u64_le(b, 2424) in
   let pos = bslice_get_u64_le(b, 2416) in
   let n = bslice_get_u64_le(b, 2408) in
@@ -1481,15 +1370,13 @@ fn snap_list_entry(b:int, _k:int) -> int =
          out_byte(x1, 10)) in
       ((bslice_put_u64_le_ret(b1, 2488, bslice_get_u64_le(b1, 2488) + 1) & 0) + b1)) : b);
 
-effect(mmap, openat, fstat, getdents64, read, close, write)
-fn snap_list_loop(b:int, _k:int) -> int =
+effect(mmap, openat, fstat, getdents64, read, close, write) fn snap_list_loop(b:int, _k:int) -> int =
   let n = sys_getdents64(bslice_get_u64_le(b, 2400), b + 32768, 16384) in
   n <= 0 ? b :
   (let z = bslice_put_u64_le_ret(b, 2408, n) + bslice_put_u64_le_ret(b, 2416, 0) + bslice_put_u64_le_ret(b, 2424, 0) in
    iterate(snap_list_entry, 512, b));
 
-effect(mmap)
-fn snap_emit_step(b:int, i:int) -> int =
+effect(mmap) fn snap_emit_step(b:int, i:int) -> int =
   let err = bslice_get_u64_le(b, 2384) in
   err != 0 ? b :
   (let ent = 11534336 + i * 400 in
@@ -1505,8 +1392,7 @@ fn snap_emit_step(b:int, i:int) -> int =
     let p5 = buf_app_u8(b, 1310720, p4, 10, 1048575) in
     ((bslice_put_u64_le_ret(b, 2504, p5) & 0) + b)));
 
-effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close)
-fn cmd_snapshot_list(b:int) -> int =
+effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close) fn cmd_snapshot_list(b:int) -> int =
   let dfd = sys_openat(-100, b + 11648, 720896, 0) in
   dfd < 0 ? (let e = emit_err(b, 17330, 11648, 17341) in (e >= 0 ? 1 : 1)) :
   (let bo = out_reset(b) in
@@ -1520,8 +1406,7 @@ fn cmd_snapshot_list(b:int) -> int =
       out_cstr(x2, 16845)) : b2 in
    let fl = out_flush(b3, 1) in 0);
 
-effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close)
-fn cmd_snapshot_verify(b:int) -> int =
+effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close) fn cmd_snapshot_verify(b:int) -> int =
   let has_v = bslice_get_u64_le(b, 2480) in
   (has_v == 0 || ssca_is_hex64_at(b, 14224, slen_at(b, 14224, 128)) == 0) ?
     (let e = emit_err(b, 17373, has_v != 0 ? 14224 : 17387, 17388) in (e >= 0 ? 2 : 2)) :
@@ -1549,8 +1434,7 @@ fn cmd_snapshot_verify(b:int) -> int =
          out_byte(x4, 10)) in
       let fl = out_flush(bo1, 1) in 0))));
 
-effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close)
-fn cmd_snapshot_create(b:int) -> int =
+effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close) fn cmd_snapshot_create(b:int) -> int =
   ssca_collect_refs(b, 8192) != 0 ?
     (let e = emit_err(b, 17623, 8192, 17635) in (e >= 0 ? 1 : 1)) :
   (let b1 = ssca_sort_refs_by_name(b) in
@@ -1587,8 +1471,7 @@ fn cmd_snapshot_create(b:int) -> int =
         out_byte(x6, 10)) in
      let fl = out_flush(bo1, 1) in 0)));
 
-effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close)
-fn cmd_snapshot(b:int) -> int =
+effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close) fn cmd_snapshot(b:int) -> int =
   cli_argc() < 3 ?
     (let rc = write_all(b, 2, 17764, 85) in
      2) :
@@ -1614,8 +1497,7 @@ fn cmd_snapshot(b:int) -> int =
 // ---- cmd_gc: gc <store> [--dry-run] [--ignore-snapshots] [--json] ----
 // Scalar slots: 2448=json, 2520=dry_run, 2528=ignore_snaps, 2536=parse_err
 //               2544=scanned, 2552=live_found, 2560=deleted, 2568=freed_bytes, 2576=shard_dirty
-effect(mmap, write)
-fn gc_flag_step(b:int, i:int) -> int =
+effect(mmap, write) fn gc_flag_step(b:int, i:int) -> int =
   let idx = 3 + i in
   (bslice_get_u64_le(b, 2536) != 0 || idx >= cli_argc()) ? b :
   (let b1 = copy_argv(b, idx, 12672) in
@@ -1625,14 +1507,12 @@ fn gc_flag_step(b:int, i:int) -> int =
      (let e = emit_err(b1, 17936, 12672, 17947) in
       ((bslice_put_u64_le_ret(e, 2536, 2) & 0) + e)))));
 
-effect(mmap)
-fn gc_pin_refs_step(b:int, i:int) -> int =
+effect(mmap) fn gc_pin_refs_step(b:int, i:int) -> int =
   bslice_get_u64_le(b, 2536) != 0 ? b :
   (let ent = 11534336 + i * 400 in
    ssca_live_sha_add(b, ent) < 0 ? ((bslice_put_u64_le_ret(b, 2536, 1) & 0) + b) : b);
 
-effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, close)
-fn gc_inner_entry(b:int, _k:int) -> int =
+effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, close) fn gc_inner_entry(b:int, _k:int) -> int =
   let stop2 = bslice_get_u64_le(b, 2264) in
   let pos2 = bslice_get_u64_le(b, 2248) in
   let n2 = bslice_get_u64_le(b, 2240) in
@@ -1658,15 +1538,13 @@ fn gc_inner_entry(b:int, _k:int) -> int =
              (let z4 = bslice_put_u64_le_ret(b2, 2560, bslice_get_u64_le(b2, 2560) + 1) + bslice_put_u64_le_ret(b2, 2568, bslice_get_u64_le(b2, 2568) + sz) + bslice_put_u64_le_ret(b2, 2576, 1) in
               b2) : b2))) : b);
 
-effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, close)
-fn gc_inner_loop(b:int, _k:int) -> int =
+effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, close) fn gc_inner_loop(b:int, _k:int) -> int =
   let n2 = sys_getdents64(bslice_get_u64_le(b, 2232), b + 49152, 16384) in
   n2 <= 0 ? b :
   (let z = bslice_put_u64_le_ret(b, 2240, n2) + bslice_put_u64_le_ret(b, 2248, 0) + bslice_put_u64_le_ret(b, 2264, 0) in
    iterate(gc_inner_entry, 512, b));
 
-effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, close)
-fn gc_outer_entry(b:int, _k:int) -> int =
+effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, close) fn gc_outer_entry(b:int, _k:int) -> int =
   let stop1 = bslice_get_u64_le(b, 2256) in
   let pos1 = bslice_get_u64_le(b, 2224) in
   let n1 = bslice_get_u64_le(b, 2216) in
@@ -1683,15 +1561,13 @@ fn gc_outer_entry(b:int, _k:int) -> int =
        let cl = sys_close(sfd) in
        bslice_get_u64_le(b2, 2576) != 0 ? fsync_dir(b2, 11136) : b2)) : b);
 
-effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, close)
-fn gc_outer_loop(b:int, _k:int) -> int =
+effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, close) fn gc_outer_loop(b:int, _k:int) -> int =
   let n1 = sys_getdents64(bslice_get_u64_le(b, 2208), b + 32768, 16384) in
   n1 <= 0 ? b :
   (let z = bslice_put_u64_le_ret(b, 2216, n1) + bslice_put_u64_le_ret(b, 2224, 0) + bslice_put_u64_le_ret(b, 2256, 0) in
    iterate(gc_outer_entry, 512, b));
 
-effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close)
-fn cmd_gc(b:int) -> int =
+effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close) fn cmd_gc(b:int) -> int =
   cli_argc() < 3 ?
     (let rc = write_all(b, 2, 17987, 80) in
      2) :
@@ -1757,8 +1633,7 @@ fn cmd_gc(b:int) -> int =
 // Scalar slots: 2448=json, 2464=parse_err, 2472=skip_next, 2584=has_have, 2592=has_snap,
 //               2600=rec_count, 2608=obj_count, 2616=obj_skipped, 2624=ref_count, 2632=snap_count, 2640=err
 // Paths: 8192=store, 8704=bundle_path, 8960=have_path, 9472=snap_only
-effect(mmap, write)
-fn exp_flag_step(b:int, i:int) -> int =
+effect(mmap, write) fn exp_flag_step(b:int, i:int) -> int =
   let idx = 4 + i in
   (bslice_get_u64_le(b, 2464) != 0 || idx >= cli_argc()) ? b :
   (bslice_get_u64_le(b, 2472) != 0 ? ((bslice_put_u64_le_ret(b, 2472, 0) & 0) + b) :
@@ -1783,8 +1658,7 @@ fn exp_flag_step(b:int, i:int) -> int =
 // Scalar slots: 2800=canon_cnt, 2808=canon_has_prev, 2816=canon_pack_cur, 2824=canon_pack_scan_off,
 //               2832=canon_gap, 2840=canon_i, 2848=canon_j, 2856=canon_stop, 2872=canon_prev_rk
 
-effect(mmap)
-fn canon_push(b:int, sha_off:int, rk:int, src:int, dlen:int, poff:int) -> int =
+effect(mmap) fn canon_push(b:int, sha_off:int, rk:int, src:int, dlen:int, poff:int) -> int =
   let cnt = bslice_get_u64_le(b, 2800) in
   cnt >= 32768 ? ((bslice_put_u64_le_ret(b, 2640, 1) & 0) + b) :
   (let off = 8667136 + (cnt * 80) in
@@ -1793,8 +1667,7 @@ fn canon_push(b:int, sha_off:int, rk:int, src:int, dlen:int, poff:int) -> int =
    let z = bslice_put_u64_le_ret(b1, off + 64, meta) + bslice_put_u64_le_ret(b1, off + 72, poff) + bslice_put_u64_le_ret(b1, 2800, cnt + 1) in
    b1 + (z & 0));
 
-effect(mmap)
-fn canon_be64(b:int, off:int) -> int =
+effect(mmap) fn canon_be64(b:int, off:int) -> int =
   let w = buf_u64(b, off) in
   ((w & 255) << 56) | (((w >> 8) & 255) << 48) |
   (((w >> 16) & 255) << 40) | (((w >> 24) & 255) << 32) |
@@ -1802,8 +1675,7 @@ fn canon_be64(b:int, off:int) -> int =
   (((w >> 48) & 255) << 8) | ((w >> 56) & 255);
 
 // Returns 1 if a < b in canonical order: (rk asc, sha64 asc, src asc)
-effect(mmap)
-fn canon_sha_cmp(b:int, oa:int, ob:int) -> int =
+effect(mmap) fn canon_sha_cmp(b:int, oa:int, ob:int) -> int =
   let a0 = canon_be64(b, oa) in let b0 = canon_be64(b, ob) in
   a0 != b0 ? (a0 < b0 ? -1 : 1) :
   (let a1 = canon_be64(b, oa + 8) in let b1 = canon_be64(b, ob + 8) in
@@ -1821,8 +1693,7 @@ fn canon_sha_cmp(b:int, oa:int, ob:int) -> int =
         (let a7 = canon_be64(b, oa + 56) in let b7 = canon_be64(b, ob + 56) in
          a7 != b7 ? (a7 < b7 ? -1 : 1) : 0)))))));
 
-effect(mmap)
-fn canon_less(b:int, oa:int, ob:int) -> int =
+effect(mmap) fn canon_less(b:int, oa:int, ob:int) -> int =
   let ma = bslice_get_u64_le(b, oa + 64) in
   let mb = bslice_get_u64_le(b, ob + 64) in
   let rka = (ma >> 56) & 3 in
@@ -1832,8 +1703,7 @@ fn canon_less(b:int, oa:int, ob:int) -> int =
    c != 0 ? (c < 0 ? 1 : 0) :
    (((ma >> 62) & 1) < ((mb >> 62) & 1) ? 1 : 0));
 
-effect(mmap)
-fn canon_inner_step(b:int, _k:int) -> int =
+effect(mmap) fn canon_inner_step(b:int, _k:int) -> int =
   bslice_get_u64_le(b, 2856) != 0 ? b :
   (let gap = bslice_get_u64_le(b, 2832) in
    let j = bslice_get_u64_le(b, 2848) in
@@ -1846,8 +1716,7 @@ fn canon_inner_step(b:int, _k:int) -> int =
       ((bslice_put_u64_le_ret(b, 2856, 1) & 0) + b)));
 
 // Tiered tight-bound Shell sort (avoids 32768x32768 dead iterate() spins on small/medium stores)
-effect(mmap)
-fn canon_i_step(b:int, _k:int) -> int =
+effect(mmap) fn canon_i_step(b:int, _k:int) -> int =
   let cnt = bslice_get_u64_le(b, 2800) in
   let i = bslice_get_u64_le(b, 2840) in
   i >= cnt ? b :
@@ -1865,8 +1734,7 @@ fn canon_i_step(b:int, _k:int) -> int =
    let b3 = bslice_move_n(b2, 8667136 + (jend * 80), b2, 8666880, 80) in
    (bslice_put_u64_le_ret(b3, 2840, i + 1) & 0) + b3);
 
-effect(mmap)
-fn canon_gap_step(b:int, _k:int) -> int =
+effect(mmap) fn canon_gap_step(b:int, _k:int) -> int =
   let gap = bslice_get_u64_le(b, 2832) in
   gap <= 0 ? b :
   (let cnt = bslice_get_u64_le(b, 2800) in
@@ -1878,8 +1746,7 @@ fn canon_gap_step(b:int, _k:int) -> int =
              iterate(canon_i_step, 32768, bx))) in
    (bslice_put_u64_le_ret(b1, 2832, gap >> 1) & 0) + b1);
 
-effect(mmap)
-fn canon_sort(b:int) -> int =
+effect(mmap) fn canon_sort(b:int) -> int =
   let cnt = bslice_get_u64_le(b, 2800) in
   cnt <= 1 ? b :
   (let z = bslice_put_u64_le_ret(b, 2832, cnt >> 1) in
@@ -1888,8 +1755,7 @@ fn canon_sort(b:int) -> int =
    (cnt <= 4096 ? iterate(canon_gap_step, 13, bx) :
     iterate(canon_gap_step, 16, bx)));
 
-effect(mmap, read)
-fn exp_pack_skip_step(b:int, _k:int) -> int =
+effect(mmap, read) fn exp_pack_skip_step(b:int, _k:int) -> int =
   let rem = bslice_get_u64_le(b, 2696) in
   (rem <= 0 || bslice_get_u64_le(b, 2688) != 0) ? b :
   (let chunk = rem > 1048576 ? 1048576 : rem in
@@ -1898,8 +1764,7 @@ fn exp_pack_skip_step(b:int, _k:int) -> int =
    ((bslice_put_u64_le_ret(b, 2696, rem - got) & 0) + b));
 
 // Collect ALL valid 'O'(79), 'R'(82), 'S'(83) records from pack.gssp
-effect(mmap, read)
-fn exp_pack_obj_step(b:int, _i:int) -> int =
+effect(mmap, read) fn exp_pack_obj_step(b:int, _i:int) -> int =
   (bslice_get_u64_le(b, 2688) != 0 || bslice_get_u64_le(b, 2640) != 0) ? b :
   (let pfd = bslice_get_u64_le(b, 2680) in
    let scan_off = bslice_get_u64_le(b, 2824) in
@@ -1921,8 +1786,7 @@ fn exp_pack_obj_step(b:int, _i:int) -> int =
       let zs = bslice_put_u64_le_ret(b1, 2696, data_len + 32) + bslice_put_u64_le_ret(b1, 2824, scan_off + 76 + data_len + 32) in
       iterate(exp_pack_skip_step, 1024, b1 + (zs & 0))))));
 
-effect(mmap, openat, fstat, getdents64, read, write, close)
-fn exp_obj_inner_entry(b:int, _k:int) -> int =
+effect(mmap, openat, fstat, getdents64, read, write, close) fn exp_obj_inner_entry(b:int, _k:int) -> int =
   let stop2 = bslice_get_u64_le(b, 2264) in
   let pos2 = bslice_get_u64_le(b, 2248) in
   let n2 = bslice_get_u64_le(b, 2240) in
@@ -1934,16 +1798,14 @@ fn exp_obj_inner_entry(b:int, _k:int) -> int =
     slen_at(b, name_off, 80) == 68 && ssca_is_hex64_at(b, name_off, 64) != 0) ?
      canon_push(b + (z0 & 0), name_off, 0, 0, 0, 0) : b);
 
-effect(mmap, openat, fstat, getdents64, read, write, close)
-fn exp_obj_inner_loop(b:int, _k:int) -> int =
+effect(mmap, openat, fstat, getdents64, read, write, close) fn exp_obj_inner_loop(b:int, _k:int) -> int =
   (bslice_get_u64_le(b, 2640) != 0 || bslice_get_u64_le(b, 2720) != 0) ? b :
   (let n2 = sys_getdents64(bslice_get_u64_le(b, 2232), b + 49152, 16384) in
    n2 <= 0 ? ((bslice_put_u64_le_ret(b, 2720, 1) & 0) + b) :
    (let z = bslice_put_u64_le_ret(b, 2240, n2) + bslice_put_u64_le_ret(b, 2248, 0) + bslice_put_u64_le_ret(b, 2264, 0) in
     iterate(exp_obj_inner_entry, 512, b)));
 
-effect(mmap, openat, fstat, getdents64, read, write, close)
-fn exp_obj_outer_entry(b:int, _k:int) -> int =
+effect(mmap, openat, fstat, getdents64, read, write, close) fn exp_obj_outer_entry(b:int, _k:int) -> int =
   let stop1 = bslice_get_u64_le(b, 2256) in
   let pos1 = bslice_get_u64_le(b, 2224) in
   let n1 = bslice_get_u64_le(b, 2216) in
@@ -1960,16 +1822,14 @@ fn exp_obj_outer_entry(b:int, _k:int) -> int =
        let cl = sys_close(sfd) in
        b2)) : b);
 
-effect(mmap, openat, fstat, getdents64, read, write, close)
-fn exp_obj_outer_loop(b:int, _k:int) -> int =
+effect(mmap, openat, fstat, getdents64, read, write, close) fn exp_obj_outer_loop(b:int, _k:int) -> int =
   (bslice_get_u64_le(b, 2640) != 0 || bslice_get_u64_le(b, 2728) != 0) ? b :
   (let n1 = sys_getdents64(bslice_get_u64_le(b, 2208), b + 32768, 16384) in
    n1 <= 0 ? ((bslice_put_u64_le_ret(b, 2728, 1) & 0) + b) :
    (let z = bslice_put_u64_le_ret(b, 2216, n1) + bslice_put_u64_le_ret(b, 2224, 0) + bslice_put_u64_le_ret(b, 2256, 0) in
     iterate(exp_obj_outer_entry, 512, b)));
 
-effect(mmap, openat, fstat, getdents64, read, write, close)
-fn exp_ref_inner_entry(b:int, _k:int) -> int =
+effect(mmap, openat, fstat, getdents64, read, write, close) fn exp_ref_inner_entry(b:int, _k:int) -> int =
   let stop2 = bslice_get_u64_le(b, 2264) in
   let pos2 = bslice_get_u64_le(b, 2248) in
   let n2 = bslice_get_u64_le(b, 2240) in
@@ -1981,16 +1841,14 @@ fn exp_ref_inner_entry(b:int, _k:int) -> int =
     slen_at(b, name_off, 80) == 68 && ssca_is_hex64_at(b, name_off, 64) != 0) ?
      canon_push(b + (z0 & 0), name_off, 1, 0, 0, 0) : b);
 
-effect(mmap, openat, fstat, getdents64, read, write, close)
-fn exp_ref_inner_loop(b:int, _k:int) -> int =
+effect(mmap, openat, fstat, getdents64, read, write, close) fn exp_ref_inner_loop(b:int, _k:int) -> int =
   (bslice_get_u64_le(b, 2640) != 0 || bslice_get_u64_le(b, 2720) != 0) ? b :
   (let n2 = sys_getdents64(bslice_get_u64_le(b, 2232), b + 49152, 16384) in
    n2 <= 0 ? ((bslice_put_u64_le_ret(b, 2720, 1) & 0) + b) :
    (let z = bslice_put_u64_le_ret(b, 2240, n2) + bslice_put_u64_le_ret(b, 2248, 0) + bslice_put_u64_le_ret(b, 2264, 0) in
     iterate(exp_ref_inner_entry, 512, b)));
 
-effect(mmap, openat, fstat, getdents64, read, write, close)
-fn exp_ref_outer_entry(b:int, _k:int) -> int =
+effect(mmap, openat, fstat, getdents64, read, write, close) fn exp_ref_outer_entry(b:int, _k:int) -> int =
   let stop1 = bslice_get_u64_le(b, 2256) in
   let pos1 = bslice_get_u64_le(b, 2224) in
   let n1 = bslice_get_u64_le(b, 2216) in
@@ -2007,16 +1865,14 @@ fn exp_ref_outer_entry(b:int, _k:int) -> int =
        let cl = sys_close(sfd) in
        b2)) : b);
 
-effect(mmap, openat, fstat, getdents64, read, write, close)
-fn exp_ref_outer_loop(b:int, _k:int) -> int =
+effect(mmap, openat, fstat, getdents64, read, write, close) fn exp_ref_outer_loop(b:int, _k:int) -> int =
   (bslice_get_u64_le(b, 2640) != 0 || bslice_get_u64_le(b, 2728) != 0) ? b :
   (let n1 = sys_getdents64(bslice_get_u64_le(b, 2208), b + 32768, 16384) in
    n1 <= 0 ? ((bslice_put_u64_le_ret(b, 2728, 1) & 0) + b) :
    (let z = bslice_put_u64_le_ret(b, 2216, n1) + bslice_put_u64_le_ret(b, 2224, 0) + bslice_put_u64_le_ret(b, 2256, 0) in
     iterate(exp_ref_outer_entry, 512, b)));
 
-effect(mmap, openat, fstat, getdents64, read, write, close)
-fn exp_snap_entry(b:int, _k:int) -> int =
+effect(mmap, openat, fstat, getdents64, read, write, close) fn exp_snap_entry(b:int, _k:int) -> int =
   let stop = bslice_get_u64_le(b, 2424) in
   let pos = bslice_get_u64_le(b, 2416) in
   let n = bslice_get_u64_le(b, 2408) in
@@ -2028,8 +1884,7 @@ fn exp_snap_entry(b:int, _k:int) -> int =
     slen_at(b, name_off, 80) == 69 && ssca_is_hex64_at(b, name_off, 64) != 0) ?
      canon_push(b + (z0 & 0), name_off, 2, 0, 0, 0) : b);
 
-effect(mmap, openat, fstat, getdents64, read, write, close)
-fn exp_snap_loop(b:int, _k:int) -> int =
+effect(mmap, openat, fstat, getdents64, read, write, close) fn exp_snap_loop(b:int, _k:int) -> int =
   (bslice_get_u64_le(b, 2640) != 0 || bslice_get_u64_le(b, 2736) != 0) ? b :
   (let n = sys_getdents64(bslice_get_u64_le(b, 2400), b + 32768, 16384) in
    n <= 0 ? ((bslice_put_u64_le_ret(b, 2736, 1) & 0) + b) :
@@ -2037,8 +1892,7 @@ fn exp_snap_loop(b:int, _k:int) -> int =
     iterate(exp_snap_entry, 512, b)));
 
 // Helper: ensure pack.gssp fd (slot 2680) is positioned at poff
-effect(mmap, openat, read, close)
-fn canon_seek_pack(b:int, poff:int) -> int =
+effect(mmap, openat, read, close) fn canon_seek_pack(b:int, poff:int) -> int =
   let pfd0 = bslice_get_u64_le(b, 2680) in
   let cur0 = bslice_get_u64_le(b, 2816) in
   let b1 = (pfd0 >= 0 && poff < cur0) ?
@@ -2063,8 +1917,7 @@ fn canon_seek_pack(b:int, poff:int) -> int =
     (bslice_get_u64_le(b3, 2688) != 0 || bslice_get_u64_le(b3, 2696) != 0) ? ((bslice_put_u64_le_ret(b3, 2640, 1) & 0) + b3) :
     ((bslice_put_u64_le_ret(b3, 2816, poff) & 0) + b3)));
 
-effect(mmap, openat, fstat, read, write, close)
-fn canon_emit_step(b:int, i:int) -> int =
+effect(mmap, openat, fstat, read, write, close) fn canon_emit_step(b:int, i:int) -> int =
   (i >= bslice_get_u64_le(b, 2800) || bslice_get_u64_le(b, 2640) != 0) ? b :
   (let off = 8667136 + (i * 80) in
    let meta = bslice_get_u64_le(b, off + 64) in
@@ -2116,8 +1969,7 @@ fn canon_emit_step(b:int, i:int) -> int =
          bp + (zc & 0)))))));
 
 // Streaming GSSR0002 export finalizer (>4 MiB, no 4 MiB RAM cap)
-effect(mmap, read, write)
-fn exp_v2_fin_step(b:int, _k:int) -> int =
+effect(mmap, read, write) fn exp_v2_fin_step(b:int, _k:int) -> int =
   let rem = buf_u64(b, 2648) in
   (rem <= 0 || buf_u64(b, 2640) != 0) ? b :
   (let ch = rem > 4194304 ? 4194304 : rem in
@@ -2128,8 +1980,7 @@ fn exp_v2_fin_step(b:int, _k:int) -> int =
     wrc != 0 ? ((buf_set_u64(b1, 2640, 1) & 0) + b1) :
     ((buf_set_u64(b1, 2648, rem - g) & 0) + b1)));
 
-effect(mmap, openat, read, write, unlink, rename, close)
-fn exp_v2_stream_fin(b:int, rcnt:int, bpos:int) -> int =
+effect(mmap, openat, read, write, unlink, rename, close) fn exp_v2_stream_fin(b:int, rcnt:int, bpos:int) -> int =
   let bfd = bslice_get_u64_le(b, 2664) in
   let fw = bpos > 0 ? write_all(b, bfd, 2359296, bpos) : 0 in
   let cb = sys_close(bfd) in
@@ -2182,8 +2033,7 @@ fn exp_v2_stream_fin(b:int, rcnt:int, bpos:int) -> int =
         rn < 0 ? (let u2 = sys_unlink(f7 + 10112) in 1) :
         ((bslice_put_u64_le_ret(f7, 2672, slen + 32) & 0) + 0)))))));
 
-effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close)
-fn cmd_export(b:int) -> int =
+effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close) fn cmd_export(b:int) -> int =
   cli_argc() < 4 ?
     (let rc = write_all(b, 2, 18514, 109) in
      2) :
@@ -2305,8 +2155,7 @@ fn cmd_export(b:int) -> int =
 // ---- cmd_import: import <store_dir> <bundle_file> [--dry-run] [--json] ----
 // Scalar slots: 2448=json, 2464=parse_err, 2520=dry_run, 2648=payload_len, 2656=rec_count,
 //               2664=bp, 2672=ierr, 2680=obj_new, 2688=obj_dup, 2696=snap_new, 2704=ref_swapped, 2712=phase
-effect(mmap, write)
-fn imp_flag_step(b:int, i:int) -> int =
+effect(mmap, write) fn imp_flag_step(b:int, i:int) -> int =
   let idx = 4 + i in
   (bslice_get_u64_le(b, 2464) != 0 || idx >= cli_argc()) ? b :
   (let b1 = copy_argv(b, idx, 12672) in
@@ -2315,8 +2164,7 @@ fn imp_flag_step(b:int, i:int) -> int =
     (let e = emit_err(b1, 17936, 12672, 18825) in
      ((bslice_put_u64_le_ret(e, 2464, 2) & 0) + e))));
 
-effect(mmap, write)
-fn imp_val_step(b:int, _i:int) -> int =
+effect(mmap, write) fn imp_val_step(b:int, _i:int) -> int =
   buf_u64(b, 2672) != 0 ? b :
   (let p = buf_u64(b, 2664) in
    let plen = buf_u64(b, 2648) in
@@ -2340,8 +2188,7 @@ fn imp_val_step(b:int, _i:int) -> int =
         ((buf_set_u64(e, 2672, 3) & 0) + e)) :
        ((buf_set_u64(b, 2664, p2 + id_len + data_len + 32) & 0) + b)))));
 
-effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close)
-fn imp_apply_step(b:int, _i:int) -> int =
+effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close) fn imp_apply_step(b:int, _i:int) -> int =
   buf_u64(b, 2672) != 0 ? b :
   (let p = buf_u64(b, 2664) in
    let base = 2359296 + p in
@@ -2410,8 +2257,7 @@ fn imp_apply_step(b:int, _i:int) -> int =
          (let e = emit_err(b0, 16617, 11136, 16479) in ((buf_set_u64(e, 2672, 1) & 0) + e)) :
          ((buf_set_u64(b0, 2704, buf_u64(b0, 2704) + 1) & 0) + b0)))) : b0)));
 
-effect(mmap)
-fn imp_v2_count_step(b:int, _i:int) -> int =
+effect(mmap) fn imp_v2_count_step(b:int, _i:int) -> int =
   let p = buf_u64(b, 2664) in
   let base = 2359296 + p in
   let rtype = buf_byte(b, base) in
@@ -2422,8 +2268,7 @@ fn imp_v2_count_step(b:int, _i:int) -> int =
   let z1 = slot != 0 ? buf_set_u64(b, slot, buf_u64(b, slot) + 1) : 0 in
   ((z0 + z1) & 0) + b;
 
-effect(mmap,read,write)
-fn imp_v2_st_step(b:int,_k:int)->int=
+effect(mmap,read,write) fn imp_v2_st_step(b:int,_k:int)->int=
 let rem=buf_u64(b,2648) in
 (rem<=0||buf_u64(b,2656)!=0)?b:
 (let ch=rem>4194304?4194304:rem in
@@ -2434,8 +2279,7 @@ g<ch?((buf_set_u64(b,2656,3)&0)+b):
 (let b1=sha_st_blk(b,2359296,g) in
 let w=buf_u64(b1,2712)==0?write_all(b1,buf_u64(b1,2664),2359296,g):0 in
 w!=0?((buf_set_u64(b1,2656,1)&0)+b1):((buf_set_u64(b1,2648,rem-g)&0)+b1))));
-effect(mmap,read,write)
-fn imp_v2_st_val(b:int,_i:int)->int=
+effect(mmap,read,write) fn imp_v2_st_val(b:int,_i:int)->int=
 buf_u64(b,2656)!=0?b:
 (let fd=buf_u64(b,2640) in
 read_all(b,fd,2359296,12)<12?((buf_set_u64(b,2656,3)&0)+b):
@@ -2444,8 +2288,7 @@ read_all(b,fd,2359296,12)<12?((buf_set_u64(b,2656,3)&0)+b):
 ((read_all(b,fd,2359296+16,64)<64||ssca_is_hex64_at(b,2359296+16,64)==0)?((buf_set_u64(b,2656,3)&0)+b):
 (let sl=rt==79?2680:(rt==83?2696:2704) in
 iterate(imp_v2_st_step,1024,b+((buf_set_u64(b,sl,buf_u64(b,sl)+1)+buf_set_u64(b,2648,dl+32)+buf_set_u64(b,2672,1))&0))))));
-effect(mmap,openat,fstat,getdents64,fsync,mkdir,unlink,rename,getpid,read,write,close)
-fn imp_v2_stream(b:int,fsz:int)->int=
+effect(mmap,openat,fstat,getdents64,fsync,mkdir,unlink,rename,getpid,read,write,close) fn imp_v2_stream(b:int,fsz:int)->int=
 let fd=openat_ro_nf(b,8704) in
 fd<0?1:
 (let h=read_all(b,fd,2359296,64) in
@@ -2475,8 +2318,7 @@ let cv=sys_close(vfd) in
 buf_u64(b5,2656)!=0?(let u=dry==0?sys_unlink(b5+11136):0 in 3):
 (let rn=dry==0?sys_rename(b5+11136,b5+10112):0 in rn<0?(let u=sys_unlink(b5+11136) in 1):0)))))));
 
-effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close)
-fn cmd_import(b:int) -> int =
+effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close) fn cmd_import(b:int) -> int =
   cli_argc() < 4 ?
     (let rc = write_all(b, 2, 18999, 81) in
      2) :
@@ -2588,8 +2430,7 @@ fn cmd_import(b:int) -> int =
 // ---- cmd_stress_1000: stress-1000 <store_dir> [--json] ----
 // G_PIDS at 196608 (64 * 8), G_STATUS at 197120 (4 B), G_CHILD_SYM at 197184, G_CHILD_BODY at 197248
 // Scalar slots: 2448=json, 2720=t0, 2728=tx_ok, 2736=base, 2744=n, 2752=race_ok, 2760=race_conflict
-effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, fork, wait4, exit_group)
-fn s1000_fork_step(b:int, k:int) -> int =
+effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, fork, wait4, exit_group) fn s1000_fork_step(b:int, k:int) -> int =
   let id = bslice_get_u64_le(b, 2736) + k in
   let pid = sys_fork() in
   pid == 0 ?
@@ -2604,23 +2445,20 @@ fn s1000_fork_step(b:int, k:int) -> int =
      let ex = sys_exit(rc) in b) :
     ((bslice_put_u64_le_ret(b, 196608 + k * 8, pid) & 0) + b);
 
-effect(mmap, fork, wait4, getpid, exit_group)
-fn s1000_wait_step(b:int, k:int) -> int =
+effect(mmap, fork, wait4, getpid, exit_group) fn s1000_wait_step(b:int, k:int) -> int =
   let pid = bslice_get_u64_le(b, 196608 + k * 8) in
   let z0 = bslice_put_u32_le_ret(b, 197120, 1) in
   let wr = (z0 & 0) + ((pid > 0) ? (sys_wait4(pid, b + 197120, 0, 0)) : (-1)) in
   (wr > 0 && bslice_get_u32_le(b, 197120) == 0) ?
     ((bslice_put_u64_le_ret(b, 2728, bslice_get_u64_le(b, 2728) + 1) & 0) + b) : b;
 
-effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, fork, wait4, exit_group)
-fn s1000_batch_step(b:int, bi:int) -> int =
+effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, fork, wait4, exit_group) fn s1000_batch_step(b:int, bi:int) -> int =
   let base = bi * 40 in
   let z0 = bslice_put_u64_le_ret(b, 2736, base) + bslice_put_u64_le_ret(b, 2744, 40) in
   let b1 = iterate(s1000_fork_step, 40, b) + (z0 & 0) in
   iterate(s1000_wait_step, 40, b1);
 
-effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, fork, wait4, exit_group)
-fn s1000_race_fork_step(b:int, k:int) -> int =
+effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, fork, wait4, exit_group) fn s1000_race_fork_step(b:int, k:int) -> int =
   let pid = sys_fork() in
   pid == 0 ?
     (let q0 = buf_app_cstr(b, 197248, 0, 19386, 200) in
@@ -2630,8 +2468,7 @@ fn s1000_race_fork_step(b:int, k:int) -> int =
      let ex = sys_exit(rc) in b) :
     ((bslice_put_u64_le_ret(b, 196608 + k * 8, pid) & 0) + b);
 
-effect(mmap, fork, wait4, getpid, exit_group)
-fn s1000_race_wait_step(b:int, k:int) -> int =
+effect(mmap, fork, wait4, getpid, exit_group) fn s1000_race_wait_step(b:int, k:int) -> int =
   let pid = bslice_get_u64_le(b, 196608 + k * 8) in
   let z0 = bslice_put_u32_le_ret(b, 197120, -1) in
   let wr = (z0 & 0) + ((pid > 0) ? (sys_wait4(pid, b + 197120, 0, 0)) : (-1)) in
@@ -2640,8 +2477,7 @@ fn s1000_race_wait_step(b:int, k:int) -> int =
    ec == 0 ? ((bslice_put_u64_le_ret(b, 2752, bslice_get_u64_le(b, 2752) + 1) & 0) + b) :
    (ec == 3 ? ((bslice_put_u64_le_ret(b, 2760, bslice_get_u64_le(b, 2760) + 1) & 0) + b) : b));
 
-effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, fork, wait4, exit_group)
-fn cmd_stress_1000(b:int) -> int =
+effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, fork, wait4, exit_group) fn cmd_stress_1000(b:int) -> int =
   cli_argc() < 3 ?
     (let rc = write_all(b, 2, 19442, 60) in
      2) :
@@ -2700,160 +2536,111 @@ fn cmd_stress_1000(b:int) -> int =
     pass != 0 ? 0 : 1));
 
 // ---- Pool initializer placeholder (injected by assemble.py) ----
-effect(mmap)
-fn init_pool_0(b:int)->int=let z=buf_set_byte(b,16384,71)+buf_set_byte(b,16385,83)+buf_set_byte(b,16386,95)+buf_set_byte(b,16387,69)+buf_set_byte(b,16388,82)+buf_set_byte(b,16389,82)+buf_set_byte(b,16390,124)+buf_set_byte(b,16392,46)+buf_set_byte(b,16393,116)+buf_set_byte(b,16394,109)+buf_set_byte(b,16395,112)+buf_set_byte(b,16396,46)+buf_set_byte(b,16398,111)+buf_set_byte(b,16399,98)+buf_set_byte(b,16400,106)+buf_set_byte(b,16401,101)+buf_set_byte(b,16402,99)+buf_set_byte(b,16403,116)+buf_set_byte(b,16404,115)+buf_set_byte(b,16406,114)+buf_set_byte(b,16407,101)+buf_set_byte(b,16408,102)+buf_set_byte(b,16409,115)+buf_set_byte(b,16411,108)+buf_set_byte(b,16412,101)+buf_set_byte(b,16413,97)+buf_set_byte(b,16414,115)+buf_set_byte(b,16415,101)+buf_set_byte(b,16416,115)+buf_set_u64(b,16418,8390039475830484595)+buf_set_byte(b,16426,115)+buf_set_u64(b,16428,6864983707666833221)+buf_set_byte(b,16436,73)+buf_set_byte(b,16437,78)+buf_set_byte(b,16438,73)+buf_set_byte(b,16439,84)+buf_set_u64(b,16441,8391155445555095651)+buf_set_u64(b,16449,7886477430790386287)+buf_set_byte(b,16457,105)+buf_set_byte(b,16458,115)+buf_set_byte(b,16459,115)+buf_set_byte(b,16460,105)+buf_set_byte(b,16461,111)+buf_set_byte(b,16462,110)+buf_set_byte(b,16463,115)+buf_set_byte(b,16465,69)+buf_set_byte(b,16466,95)+buf_set_byte(b,16467,83)+buf_set_byte(b,16468,72)+buf_set_byte(b,16469,65)+buf_set_byte(b,16470,82)+buf_set_byte(b,16471,68) in b+(z&0);
+effect(mmap) fn init_pool_0(b:int)->int=let z=buf_set_byte(b,16384,71) + buf_set_byte(b,16385,83) + buf_set_byte(b,16386,95) + buf_set_byte(b,16387,69) + buf_set_byte(b,16388,82) + buf_set_byte(b,16389,82) + buf_set_byte(b,16390,124) + buf_set_byte(b,16392,46) + buf_set_byte(b,16393,116) + buf_set_byte(b,16394,109) + buf_set_byte(b,16395,112) + buf_set_byte(b,16396,46) + buf_set_byte(b,16398,111) + buf_set_byte(b,16399,98) + buf_set_byte(b,16400,106) + buf_set_byte(b,16401,101) + buf_set_byte(b,16402,99) + buf_set_byte(b,16403,116) + buf_set_byte(b,16404,115) + buf_set_byte(b,16406,114) + buf_set_byte(b,16407,101) + buf_set_byte(b,16408,102) + buf_set_byte(b,16409,115) + buf_set_byte(b,16411,108) + buf_set_byte(b,16412,101) + buf_set_byte(b,16413,97) + buf_set_byte(b,16414,115) + buf_set_byte(b,16415,101) + buf_set_byte(b,16416,115)+buf_set_u64(b,16418,8390039475830484595)+buf_set_byte(b,16426,115)+buf_set_u64(b,16428,6864983707666833221)+buf_set_byte(b,16436,73)+buf_set_byte(b,16437,78)+buf_set_byte(b,16438,73)+buf_set_byte(b,16439,84)+buf_set_u64(b,16441,8391155445555095651)+buf_set_u64(b,16449,7886477430790386287)+buf_set_byte(b,16457,105) + buf_set_byte(b,16458,115) + buf_set_byte(b,16459,115) + buf_set_byte(b,16460,105) + buf_set_byte(b,16461,111) + buf_set_byte(b,16462,110) + buf_set_byte(b,16463,115) + buf_set_byte(b,16465,69) + buf_set_byte(b,16466,95) + buf_set_byte(b,16467,83) + buf_set_byte(b,16468,72) + buf_set_byte(b,16469,65) + buf_set_byte(b,16470,82) + buf_set_byte(b,16471,68) in b+(z&0);
 
-effect(mmap)
-fn init_pool_1(b:int)->int=let z=buf_set_byte(b,16472,95)+buf_set_byte(b,16473,77)+buf_set_byte(b,16474,75)+buf_set_byte(b,16475,68)+buf_set_byte(b,16476,73)+buf_set_byte(b,16477,82)+buf_set_u64(b,16479,7594299786487228515)+buf_set_u64(b,16487,7305790156124941171)+buf_set_u64(b,16495,8243118247980720479)+buf_set_byte(b,16503,109)+buf_set_byte(b,16504,115)+buf_set_byte(b,16506,46)+buf_set_byte(b,16507,108)+buf_set_byte(b,16508,101)+buf_set_byte(b,16509,97)+buf_set_byte(b,16510,115)+buf_set_byte(b,16511,101)+buf_set_u64(b,16513,6864984746796801861)+buf_set_byte(b,16521,66)+buf_set_byte(b,16522,85)+buf_set_byte(b,16523,83)+buf_set_byte(b,16524,89)+buf_set_u64(b,16526,8751443476126918002)+buf_set_u64(b,16534,7021802722213978733)+buf_set_u64(b,16542,7957695015191409518)+buf_set_byte(b,16551,46)+buf_set_byte(b,16552,114)+buf_set_byte(b,16553,101)+buf_set_byte(b,16554,102)+buf_set_byte(b,16556,78)+buf_set_byte(b,16557,79) in b+(z&0);
+effect(mmap) fn init_pool_1(b:int)->int=let z=buf_set_byte(b,16472,95)+buf_set_byte(b,16473,77)+buf_set_byte(b,16474,75)+buf_set_byte(b,16475,68)+buf_set_byte(b,16476,73)+buf_set_byte(b,16477,82)+buf_set_u64(b,16479,7594299786487228515)+buf_set_u64(b,16487,7305790156124941171)+buf_set_u64(b,16495,8243118247980720479)+buf_set_byte(b,16503,109) + buf_set_byte(b,16504,115) + buf_set_byte(b,16506,46) + buf_set_byte(b,16507,108) + buf_set_byte(b,16508,101) + buf_set_byte(b,16509,97) + buf_set_byte(b,16510,115) + buf_set_byte(b,16511,101)+buf_set_u64(b,16513,6864984746796801861)+buf_set_byte(b,16521,66)+buf_set_byte(b,16522,85)+buf_set_byte(b,16523,83)+buf_set_byte(b,16524,89)+buf_set_u64(b,16526,8751443476126918002)+buf_set_u64(b,16534,7021802722213978733)+buf_set_u64(b,16542,7957695015191409518)+buf_set_byte(b,16551,46)+buf_set_byte(b,16552,114)+buf_set_byte(b,16553,101)+buf_set_byte(b,16554,102)+buf_set_byte(b,16556,78)+buf_set_byte(b,16557,79) in b+(z&0);
 
-effect(mmap)
-fn init_pool_2(b:int)->int=let z=buf_set_byte(b,16558,78)+buf_set_byte(b,16559,69)+buf_set_u64(b,16561,5711513563617779525)+buf_set_byte(b,16569,78)+buf_set_byte(b,16570,70)+buf_set_byte(b,16571,76)+buf_set_byte(b,16572,73)+buf_set_byte(b,16573,67)+buf_set_byte(b,16574,84)+buf_set_u64(b,16576,8313473806793205106)+buf_set_u64(b,16584,7953743336242834809)+buf_set_byte(b,16592,100)+buf_set_byte(b,16593,95)+buf_set_byte(b,16594,114)+buf_set_byte(b,16595,101)+buf_set_byte(b,16596,116)+buf_set_byte(b,16597,114)+buf_set_byte(b,16598,121)+buf_set_byte(b,16600,46)+buf_set_byte(b,16601,115)+buf_set_byte(b,16602,121)+buf_set_byte(b,16603,109)+buf_set_u64(b,16605,5933315806628634437)+buf_set_byte(b,16613,73)+buf_set_byte(b,16614,84)+buf_set_byte(b,16615,69)+buf_set_u64(b,16617,6292477859782090565)+buf_set_byte(b,16625,65)+buf_set_byte(b,16626,80)+buf_set_u64(b,16628,8319683848551211643)+buf_set_u64(b,16636,5281962940799531554) in b+(z&0);
+effect(mmap) fn init_pool_2(b:int)->int=let z=buf_set_byte(b,16558,78)+buf_set_byte(b,16559,69)+buf_set_u64(b,16561,5711513563617779525)+buf_set_byte(b,16569,78)+buf_set_byte(b,16570,70)+buf_set_byte(b,16571,76)+buf_set_byte(b,16572,73)+buf_set_byte(b,16573,67)+buf_set_byte(b,16574,84)+buf_set_u64(b,16576,8313473806793205106)+buf_set_u64(b,16584,7953743336242834809)+buf_set_byte(b,16592,100) + buf_set_byte(b,16593,95) + buf_set_byte(b,16594,114) + buf_set_byte(b,16595,101) + buf_set_byte(b,16596,116) + buf_set_byte(b,16597,114) + buf_set_byte(b,16598,121) + buf_set_byte(b,16600,46) + buf_set_byte(b,16601,115) + buf_set_byte(b,16602,121) + buf_set_byte(b,16603,109)+buf_set_u64(b,16605,5933315806628634437)+buf_set_byte(b,16613,73)+buf_set_byte(b,16614,84)+buf_set_byte(b,16615,69)+buf_set_u64(b,16617,6292477859782090565)+buf_set_byte(b,16625,65)+buf_set_byte(b,16626,80)+buf_set_u64(b,16628,8319683848551211643)+buf_set_u64(b,16636,5281962940799531554) in b+(z&0);
 
-effect(mmap)
-fn init_pool_3(b:int)->int=let z=buf_set_u64(b,16644,7092458523579916884)+buf_set_byte(b,16652,111)+buf_set_byte(b,16653,108)+buf_set_byte(b,16654,34)+buf_set_byte(b,16655,58)+buf_set_byte(b,16656,34)+buf_set_u64(b,16658,2483283786723372066)+buf_set_byte(b,16666,58)+buf_set_byte(b,16667,34)+buf_set_u64(b,16669,3833233334081825826)+buf_set_byte(b,16677,54)+buf_set_byte(b,16678,34)+buf_set_byte(b,16679,58)+buf_set_byte(b,16680,34)+buf_set_u64(b,16682,8313477139750071330)+buf_set_u64(b,16690,2466321362154840424)+buf_set_u64(b,16699,7453001534312426530)+buf_set_byte(b,16707,101)+buf_set_byte(b,16708,100)+buf_set_byte(b,16709,34)+buf_set_byte(b,16710,58)+buf_set_u64(b,16712,7521960708865597996)+buf_set_byte(b,16720,97)+buf_set_byte(b,16721,110)+buf_set_byte(b,16722,103)+buf_set_byte(b,16723,101)+buf_set_byte(b,16724,100)+buf_set_byte(b,16725,34)+buf_set_byte(b,16726,58)+buf_set_byte(b,16728,125)+buf_set_byte(b,16729,10) in b+(z&0);
+effect(mmap) fn init_pool_3(b:int)->int=let z=buf_set_u64(b,16644,7092458523579916884)+buf_set_byte(b,16652,111)+buf_set_byte(b,16653,108)+buf_set_byte(b,16654,34)+buf_set_byte(b,16655,58)+buf_set_byte(b,16656,34)+buf_set_u64(b,16658,2483283786723372066)+buf_set_byte(b,16666,58)+buf_set_byte(b,16667,34)+buf_set_u64(b,16669,3833233334081825826)+buf_set_byte(b,16677,54)+buf_set_byte(b,16678,34)+buf_set_byte(b,16679,58)+buf_set_byte(b,16680,34)+buf_set_u64(b,16682,8313477139750071330)+buf_set_u64(b,16690,2466321362154840424)+buf_set_u64(b,16699,7453001534312426530)+buf_set_byte(b,16707,101)+buf_set_byte(b,16708,100)+buf_set_byte(b,16709,34)+buf_set_byte(b,16710,58)+buf_set_u64(b,16712,7521960708865597996)+buf_set_byte(b,16720,97) + buf_set_byte(b,16721,110) + buf_set_byte(b,16722,103) + buf_set_byte(b,16723,101) + buf_set_byte(b,16724,100) + buf_set_byte(b,16725,34) + buf_set_byte(b,16726,58) + buf_set_byte(b,16728,125) + buf_set_byte(b,16729,10) in b+(z&0);
 
-effect(mmap)
-fn init_pool_4(b:int)->int=let z=buf_set_u64(b,16731,4845120313888822087)+buf_set_u64(b,16739,8751374047290150223)+buf_set_byte(b,16747,109)+buf_set_byte(b,16748,98)+buf_set_byte(b,16749,111)+buf_set_byte(b,16750,108)+buf_set_byte(b,16751,61)+buf_set_byte(b,16753,32)+buf_set_byte(b,16754,112)+buf_set_byte(b,16755,114)+buf_set_byte(b,16756,101)+buf_set_byte(b,16757,118)+buf_set_byte(b,16758,61)+buf_set_byte(b,16760,32)+buf_set_byte(b,16761,115)+buf_set_byte(b,16762,104)+buf_set_byte(b,16763,97)+buf_set_byte(b,16764,61)+buf_set_byte(b,16766,32)+buf_set_byte(b,16767,115)+buf_set_byte(b,16768,105)+buf_set_byte(b,16769,103)+buf_set_byte(b,16770,61)+buf_set_u64(b,16772,7234302100218864416)+buf_set_byte(b,16780,61)+buf_set_u64(b,16782,7018969280698016032)+buf_set_byte(b,16790,110)+buf_set_byte(b,16791,103)+buf_set_byte(b,16792,101)+buf_set_byte(b,16793,100)+buf_set_byte(b,16794,61)+buf_set_u64(b,16796,7813572100839645819)+buf_set_byte(b,16804,34)+buf_set_byte(b,16805,58)+buf_set_byte(b,16806,34)+buf_set_u64(b,16808,4189024306008828962)+buf_set_byte(b,16816,34)+buf_set_byte(b,16818,34) in b+(z&0);
+effect(mmap) fn init_pool_4(b:int)->int=let z=buf_set_u64(b,16731,4845120313888822087)+buf_set_u64(b,16739,8751374047290150223)+buf_set_byte(b,16747,109) + buf_set_byte(b,16748,98) + buf_set_byte(b,16749,111) + buf_set_byte(b,16750,108) + buf_set_byte(b,16751,61) + buf_set_byte(b,16753,32) + buf_set_byte(b,16754,112) + buf_set_byte(b,16755,114) + buf_set_byte(b,16756,101) + buf_set_byte(b,16757,118) + buf_set_byte(b,16758,61) + buf_set_byte(b,16760,32) + buf_set_byte(b,16761,115) + buf_set_byte(b,16762,104) + buf_set_byte(b,16763,97) + buf_set_byte(b,16764,61) + buf_set_byte(b,16766,32) + buf_set_byte(b,16767,115) + buf_set_byte(b,16768,105) + buf_set_byte(b,16769,103) + buf_set_byte(b,16770,61)+buf_set_u64(b,16772,7234302100218864416)+buf_set_byte(b,16780,61)+buf_set_u64(b,16782,7018969280698016032)+buf_set_byte(b,16790,110)+buf_set_byte(b,16791,103)+buf_set_byte(b,16792,101)+buf_set_byte(b,16793,100)+buf_set_byte(b,16794,61)+buf_set_u64(b,16796,7813572100839645819)+buf_set_byte(b,16804,34)+buf_set_byte(b,16805,58)+buf_set_byte(b,16806,34)+buf_set_u64(b,16808,4189024306008828962)+buf_set_byte(b,16816,34)+buf_set_byte(b,16818,34) in b+(z&0);
 
-effect(mmap)
-fn init_pool_5(b:int)->int=let z=buf_set_byte(b,16819,125)+buf_set_u64(b,16821,7813572100839645819)+buf_set_byte(b,16829,115)+buf_set_byte(b,16830,34)+buf_set_byte(b,16831,58)+buf_set_byte(b,16832,91)+buf_set_u64(b,16834,8389772277102816349)+buf_set_byte(b,16842,34)+buf_set_byte(b,16843,58)+buf_set_u64(b,16845,7809082816003187244)+buf_set_u64(b,16853,8462954442816447081)+buf_set_byte(b,16861,101)+buf_set_byte(b,16862,125)+buf_set_byte(b,16863,10)+buf_set_byte(b,16865,46)+buf_set_byte(b,16866,115)+buf_set_byte(b,16867,110)+buf_set_byte(b,16868,97)+buf_set_byte(b,16869,112)+buf_set_u64(b,16871,8386658464824634669)+buf_set_byte(b,16879,45)+buf_set_byte(b,16880,115)+buf_set_byte(b,16881,104)+buf_set_byte(b,16882,97)+buf_set_byte(b,16883,50)+buf_set_byte(b,16884,53)+buf_set_byte(b,16885,54)+buf_set_byte(b,16887,45)+buf_set_byte(b,16888,45)+buf_set_byte(b,16889,106)+buf_set_byte(b,16890,115)+buf_set_byte(b,16891,111)+buf_set_byte(b,16892,110)+buf_set_u64(b,16894,5927123331353567045)+buf_set_byte(b,16902,71)+buf_set_byte(b,16904,99)+buf_set_byte(b,16905,104)+buf_set_byte(b,16906,101) in b+(z&0);
+effect(mmap) fn init_pool_5(b:int)->int=let z=buf_set_byte(b,16819,125)+buf_set_u64(b,16821,7813572100839645819)+buf_set_byte(b,16829,115)+buf_set_byte(b,16830,34)+buf_set_byte(b,16831,58)+buf_set_byte(b,16832,91)+buf_set_u64(b,16834,8389772277102816349)+buf_set_byte(b,16842,34)+buf_set_byte(b,16843,58)+buf_set_u64(b,16845,7809082816003187244)+buf_set_u64(b,16853,8462954442816447081)+buf_set_byte(b,16861,101) + buf_set_byte(b,16862,125) + buf_set_byte(b,16863,10) + buf_set_byte(b,16865,46) + buf_set_byte(b,16866,115) + buf_set_byte(b,16867,110) + buf_set_byte(b,16868,97) + buf_set_byte(b,16869,112)+buf_set_u64(b,16871,8386658464824634669)+buf_set_byte(b,16879,45) + buf_set_byte(b,16880,115) + buf_set_byte(b,16881,104) + buf_set_byte(b,16882,97) + buf_set_byte(b,16883,50) + buf_set_byte(b,16884,53) + buf_set_byte(b,16885,54) + buf_set_byte(b,16887,45) + buf_set_byte(b,16888,45) + buf_set_byte(b,16889,106) + buf_set_byte(b,16890,115) + buf_set_byte(b,16891,111) + buf_set_byte(b,16892,110)+buf_set_u64(b,16894,5927123331353567045)+buf_set_byte(b,16902,71)+buf_set_byte(b,16904,99)+buf_set_byte(b,16905,104)+buf_set_byte(b,16906,101) in b+(z&0);
 
-effect(mmap)
-fn init_pool_6(b:int)->int=let z=buf_set_u64(b,16907,7306916068950240099)+buf_set_u64(b,16916,7431003592361866069)+buf_set_u64(b,16924,8031170949534670707)+buf_set_u64(b,16932,7290891708875629938)+buf_set_u64(b,16940,4332590889271584364)+buf_set_u64(b,16948,4332531446962943091)+buf_set_u64(b,16956,2323413683418265971)+buf_set_u64(b,16964,4480373979355899452)+buf_set_u64(b,16972,7309474571167292192)+buf_set_u64(b,16980,3833233334082565219) in b+(z&0);
+effect(mmap) fn init_pool_6(b:int)->int=let z=buf_set_u64(b,16907,7306916068950240099)+buf_set_u64(b,16916,7431003592361866069)+buf_set_u64(b,16924,8031170949534670707)+buf_set_u64(b,16932,7290891708875629938)+buf_set_u64(b,16940,4332590889271584364)+buf_set_u64(b,16948,4332531446962943091)+buf_set_u64(b,16956,2323413683418265971)+buf_set_u64(b,16964,4480373979355899452)+buf_set_u64(b,16972,7309474571167292192)+buf_set_u64(b,16980,3833233334082565219) in b+(z&0);
 
-effect(mmap)
-fn init_pool_7(b:int)->int=let z=buf_set_u64(b,16988,5655527609006301238)+buf_set_u64(b,16996,3268241539436203599)+buf_set_byte(b,17004,45)+buf_set_byte(b,17005,106)+buf_set_byte(b,17006,115)+buf_set_byte(b,17007,111)+buf_set_byte(b,17008,110)+buf_set_byte(b,17009,93)+buf_set_byte(b,17010,10)+buf_set_byte(b,17012,45)+buf_set_u64(b,17014,4703255955163930437)+buf_set_byte(b,17022,68)+buf_set_u64(b,17024,7310010072994968691)+buf_set_u64(b,17032,8245935278391256161)+buf_set_u64(b,17041,5641131625435455301)+buf_set_byte(b,17049,71)+buf_set_byte(b,17050,95)+buf_set_byte(b,17051,70)+buf_set_byte(b,17052,73)+buf_set_byte(b,17053,76)+buf_set_byte(b,17054,69)+buf_set_u64(b,17056,8026082400761374819)+buf_set_u64(b,17064,6874019606195829092)+buf_set_byte(b,17072,112) in b+(z&0);
+effect(mmap) fn init_pool_7(b:int)->int=let z=buf_set_u64(b,16988,5655527609006301238)+buf_set_u64(b,16996,3268241539436203599)+buf_set_byte(b,17004,45) + buf_set_byte(b,17005,106) + buf_set_byte(b,17006,115) + buf_set_byte(b,17007,111) + buf_set_byte(b,17008,110) + buf_set_byte(b,17009,93) + buf_set_byte(b,17010,10) + buf_set_byte(b,17012,45)+buf_set_u64(b,17014,4703255955163930437)+buf_set_byte(b,17022,68)+buf_set_u64(b,17024,7310010072994968691)+buf_set_u64(b,17032,8245935278391256161)+buf_set_u64(b,17041,5641131625435455301)+buf_set_byte(b,17049,71)+buf_set_byte(b,17050,95)+buf_set_byte(b,17051,70)+buf_set_byte(b,17052,73)+buf_set_byte(b,17053,76)+buf_set_byte(b,17054,69)+buf_set_u64(b,17056,8026082400761374819)+buf_set_u64(b,17064,6874019606195829092)+buf_set_byte(b,17072,112) in b+(z&0);
 
-effect(mmap)
-fn init_pool_8(b:int)->int=let z=buf_set_byte(b,17073,97)+buf_set_byte(b,17074,116)+buf_set_byte(b,17075,104)+buf_set_u64(b,17077,7018402022759363430)+buf_set_byte(b,17085,105)+buf_set_byte(b,17086,108)+buf_set_byte(b,17087,101)+buf_set_byte(b,17088,100)+buf_set_u64(b,17090,5503193523749609285)+buf_set_byte(b,17098,73)+buf_set_byte(b,17099,77)+buf_set_byte(b,17100,73)+buf_set_byte(b,17101,84)+buf_set_u64(b,17103,6873176040143348077)+buf_set_byte(b,17111,115)+buf_set_byte(b,17112,121)+buf_set_byte(b,17113,109)+buf_set_byte(b,17114,98)+buf_set_byte(b,17115,111)+buf_set_byte(b,17116,108)+buf_set_u64(b,17118,7593463006615397746)+buf_set_byte(b,17126,108)+buf_set_byte(b,17127,101)+buf_set_byte(b,17128,100)+buf_set_u64(b,17130,7957628962974412077)+buf_set_byte(b,17138,108)+buf_set_byte(b,17139,121)+buf_set_u64(b,17141,7431003592361866069)+buf_set_u64(b,17149,8031170949534670707)+buf_set_byte(b,17157,114)+buf_set_byte(b,17158,101) in b+(z&0);
+effect(mmap) fn init_pool_8(b:int)->int=let z=buf_set_byte(b,17073,97)+buf_set_byte(b,17074,116)+buf_set_byte(b,17075,104)+buf_set_u64(b,17077,7018402022759363430)+buf_set_byte(b,17085,105)+buf_set_byte(b,17086,108)+buf_set_byte(b,17087,101)+buf_set_byte(b,17088,100)+buf_set_u64(b,17090,5503193523749609285)+buf_set_byte(b,17098,73)+buf_set_byte(b,17099,77)+buf_set_byte(b,17100,73)+buf_set_byte(b,17101,84)+buf_set_u64(b,17103,6873176040143348077)+buf_set_byte(b,17111,115)+buf_set_byte(b,17112,121)+buf_set_byte(b,17113,109)+buf_set_byte(b,17114,98)+buf_set_byte(b,17115,111)+buf_set_byte(b,17116,108)+buf_set_u64(b,17118,7593463006615397746)+buf_set_byte(b,17126,108)+buf_set_byte(b,17127,101)+buf_set_byte(b,17128,100)+buf_set_u64(b,17130,7957628962974412077)+buf_set_byte(b,17138,108)+buf_set_byte(b,17139,121)+buf_set_u64(b,17141,7431003592361866069)+buf_set_u64(b,17149,8031170949534670707)+buf_set_byte(b,17157,114)+buf_set_byte(b,17158,101) in b+(z&0);
 
-effect(mmap)
-fn init_pool_9(b:int)->int=let z=buf_set_u64(b,17159,7380385139532063583)+buf_set_u64(b,17167,8391116640810788640)+buf_set_u64(b,17175,8751404610094461551)+buf_set_u64(b,17183,3268241407066727021)+buf_set_u64(b,17191,7813304644232835885)+buf_set_u64(b,17199,7957705966448639097)+buf_set_byte(b,17207,93)+buf_set_byte(b,17208,10)+buf_set_u64(b,17210,5712357993078480709)+buf_set_byte(b,17218,85)+buf_set_byte(b,17219,78)+buf_set_byte(b,17220,68)+buf_set_u64(b,17222,7953194692608096627)+buf_set_u64(b,17230,8391155458540270703)+buf_set_byte(b,17238,111)+buf_set_byte(b,17239,114)+buf_set_byte(b,17240,101) in b+(z&0);
+effect(mmap) fn init_pool_9(b:int)->int=let z=buf_set_u64(b,17159,7380385139532063583)+buf_set_u64(b,17167,8391116640810788640)+buf_set_u64(b,17175,8751404610094461551)+buf_set_u64(b,17183,3268241407066727021)+buf_set_u64(b,17191,7813304644232835885)+buf_set_u64(b,17199,7957705966448639097)+buf_set_byte(b,17207,93)+buf_set_byte(b,17208,10)+buf_set_u64(b,17210,5712357993078480709)+buf_set_byte(b,17218,85)+buf_set_byte(b,17219,78)+buf_set_byte(b,17220,68)+buf_set_u64(b,17222,7953194692608096627)+buf_set_u64(b,17230,8391155458540270703)+buf_set_byte(b,17238,111)+buf_set_byte(b,17239,114)+buf_set_byte(b,17240,101) in b+(z&0);
 
-effect(mmap)
-fn init_pool_10(b:int)->int=let z=buf_set_byte(b,17242,34)+buf_set_byte(b,17243,125)+buf_set_byte(b,17244,10)+buf_set_u64(b,17246,5788623409525251909)+buf_set_byte(b,17254,84)+buf_set_byte(b,17255,95)+buf_set_byte(b,17256,83)+buf_set_byte(b,17257,84)+buf_set_byte(b,17258,79)+buf_set_byte(b,17259,82)+buf_set_byte(b,17260,69)+buf_set_u64(b,17262,6874584755391916397)+buf_set_u64(b,17270,7088512308756505199)+buf_set_byte(b,17278,108)+buf_set_byte(b,17279,111)+buf_set_byte(b,17280,98)+buf_set_u64(b,17282,7431003592361866069)+buf_set_u64(b,17290,8031170949534670707)+buf_set_u64(b,17298,7290891708875629938)+buf_set_u64(b,17306,7162247753406375532)+buf_set_u64(b,17314,8245937481017488244)+buf_set_byte(b,17322,101)+buf_set_byte(b,17323,95)+buf_set_byte(b,17324,100) in b+(z&0);
+effect(mmap) fn init_pool_10(b:int)->int=let z=buf_set_byte(b,17242,34)+buf_set_byte(b,17243,125)+buf_set_byte(b,17244,10)+buf_set_u64(b,17246,5788623409525251909)+buf_set_byte(b,17254,84)+buf_set_byte(b,17255,95)+buf_set_byte(b,17256,83)+buf_set_byte(b,17257,84)+buf_set_byte(b,17258,79)+buf_set_byte(b,17259,82)+buf_set_byte(b,17260,69)+buf_set_u64(b,17262,6874584755391916397)+buf_set_u64(b,17270,7088512308756505199)+buf_set_byte(b,17278,108)+buf_set_byte(b,17279,111)+buf_set_byte(b,17280,98)+buf_set_u64(b,17282,7431003592361866069)+buf_set_u64(b,17290,8031170949534670707)+buf_set_u64(b,17298,7290891708875629938)+buf_set_u64(b,17306,7162247753406375532)+buf_set_u64(b,17314,8245937481017488244)+buf_set_byte(b,17322,101)+buf_set_byte(b,17323,95)+buf_set_byte(b,17324,100) in b+(z&0);
 
-effect(mmap)
-fn ssca_init_pool_11(b:int)->int=let z=buf_set_byte(b,17325,105)+buf_set_byte(b,17326,114)+buf_set_byte(b,17327,62)+buf_set_byte(b,17328,10)+buf_set_u64(b,17330,4926744758783795013)+buf_set_byte(b,17338,73)+buf_set_byte(b,17339,82)+buf_set_u64(b,17341,8031170889320590953)+buf_set_u64(b,17349,8391176327736026482)+buf_set_u64(b,17358,7526482966033408635)+buf_set_byte(b,17366,111)+buf_set_byte(b,17367,116)+buf_set_byte(b,17368,115)+buf_set_byte(b,17369,34)+buf_set_byte(b,17370,58)+buf_set_byte(b,17371,91)+buf_set_u64(b,17373,5643959504782647109)+buf_set_byte(b,17381,65)+buf_set_byte(b,17382,80)+buf_set_byte(b,17383,95)+buf_set_byte(b,17384,73)+buf_set_byte(b,17385,68)+buf_set_u64(b,17388,6874010810372289136)+buf_set_u64(b,17396,8313495814087324726)+buf_set_byte(b,17404,104)+buf_set_byte(b,17405,97)+buf_set_byte(b,17406,50)+buf_set_byte(b,17407,53)+buf_set_byte(b,17408,54)+buf_set_byte(b,17410,69)+buf_set_byte(b,17411,95) in b+(z&0);
+effect(mmap) fn ssca_init_pool_11(b:int)->int=let z=buf_set_byte(b,17325,105)+buf_set_byte(b,17326,114)+buf_set_byte(b,17327,62)+buf_set_byte(b,17328,10)+buf_set_u64(b,17330,4926744758783795013)+buf_set_byte(b,17338,73)+buf_set_byte(b,17339,82)+buf_set_u64(b,17341,8031170889320590953)+buf_set_u64(b,17349,8391176327736026482)+buf_set_u64(b,17358,7526482966033408635)+buf_set_byte(b,17366,111)+buf_set_byte(b,17367,116)+buf_set_byte(b,17368,115)+buf_set_byte(b,17369,34)+buf_set_byte(b,17370,58)+buf_set_byte(b,17371,91)+buf_set_u64(b,17373,5643959504782647109)+buf_set_byte(b,17381,65)+buf_set_byte(b,17382,80)+buf_set_byte(b,17383,95)+buf_set_byte(b,17384,73)+buf_set_byte(b,17385,68)+buf_set_u64(b,17388,6874010810372289136)+buf_set_u64(b,17396,8313495814087324726)+buf_set_byte(b,17404,104)+buf_set_byte(b,17405,97)+buf_set_byte(b,17406,50)+buf_set_byte(b,17407,53)+buf_set_byte(b,17408,54)+buf_set_byte(b,17410,69)+buf_set_byte(b,17411,95) in b+(z&0);
 
-effect(mmap)
-fn ssca_init_pool_12(b:int)->int=let z=buf_set_u64(b,17412,6001413050211585619)+buf_set_byte(b,17420,83)+buf_set_byte(b,17421,73)+buf_set_byte(b,17422,78)+buf_set_byte(b,17423,71)+buf_set_u64(b,17425,7958809881327528035)+buf_set_u64(b,17433,7592915518612533345)+buf_set_byte(b,17441,100)+buf_set_u64(b,17443,4854687164745867077)+buf_set_byte(b,17451,79)+buf_set_byte(b,17452,82)+buf_set_byte(b,17453,82)+buf_set_byte(b,17454,85)+buf_set_byte(b,17455,80)+buf_set_byte(b,17456,84)+buf_set_u64(b,17458,8390039475830484595)+buf_set_u64(b,17466,6860729572844401503)+buf_set_u64(b,17474,7521983764435790189)+buf_set_u64(b,17483,4926744758783795013)+buf_set_byte(b,17491,65)+buf_set_byte(b,17492,78)+buf_set_byte(b,17493,71)+buf_set_byte(b,17494,76)+buf_set_byte(b,17495,73) in b+(z&0);
+effect(mmap) fn ssca_init_pool_12(b:int)->int=let z=buf_set_u64(b,17412,6001413050211585619)+buf_set_byte(b,17420,83)+buf_set_byte(b,17421,73)+buf_set_byte(b,17422,78)+buf_set_byte(b,17423,71)+buf_set_u64(b,17425,7958809881327528035)+buf_set_u64(b,17433,7592915518612533345)+buf_set_byte(b,17441,100)+buf_set_u64(b,17443,4854687164745867077)+buf_set_byte(b,17451,79)+buf_set_byte(b,17452,82)+buf_set_byte(b,17453,82)+buf_set_byte(b,17454,85)+buf_set_byte(b,17455,80)+buf_set_byte(b,17456,84)+buf_set_u64(b,17458,8390039475830484595)+buf_set_u64(b,17466,6860729572844401503)+buf_set_u64(b,17474,7521983764435790189)+buf_set_u64(b,17483,4926744758783795013)+buf_set_byte(b,17491,65)+buf_set_byte(b,17492,78)+buf_set_byte(b,17493,71)+buf_set_byte(b,17494,76)+buf_set_byte(b,17495,73) in b+(z&0);
 
-effect(mmap)
-fn ssca_init_pool_13(b:int)->int=let z=buf_set_byte(b,17496,78)+buf_set_byte(b,17497,71)+buf_set_byte(b,17498,95)+buf_set_byte(b,17499,79)+buf_set_byte(b,17500,66)+buf_set_byte(b,17501,74)+buf_set_u64(b,17503,6874584755391916397)+buf_set_u64(b,17511,7164775599194924402)+buf_set_u64(b,17519,8025253429391615077)+buf_set_byte(b,17527,98)+buf_set_byte(b,17528,106)+buf_set_byte(b,17529,101)+buf_set_byte(b,17530,99)+buf_set_byte(b,17531,116)+buf_set_u64(b,17533,8319683848551211643)+buf_set_u64(b,17541,2462380803110353442)+buf_set_u64(b,17549,8390039475830484595)+buf_set_byte(b,17557,34)+buf_set_byte(b,17558,58)+buf_set_byte(b,17559,34)+buf_set_u64(b,17561,8026097854317734946)+buf_set_byte(b,17569,108)+buf_set_byte(b,17570,115)+buf_set_byte(b,17571,34)+buf_set_byte(b,17572,58)+buf_set_byte(b,17574,71)+buf_set_byte(b,17575,83)+buf_set_byte(b,17576,95)+buf_set_byte(b,17577,83)+buf_set_byte(b,17578,89)+buf_set_byte(b,17579,77) in b+(z&0);
+effect(mmap) fn ssca_init_pool_13(b:int)->int=let z=buf_set_byte(b,17496,78)+buf_set_byte(b,17497,71)+buf_set_byte(b,17498,95)+buf_set_byte(b,17499,79)+buf_set_byte(b,17500,66)+buf_set_byte(b,17501,74)+buf_set_u64(b,17503,6874584755391916397)+buf_set_u64(b,17511,7164775599194924402)+buf_set_u64(b,17519,8025253429391615077)+buf_set_byte(b,17527,98)+buf_set_byte(b,17528,106)+buf_set_byte(b,17529,101)+buf_set_byte(b,17530,99)+buf_set_byte(b,17531,116)+buf_set_u64(b,17533,8319683848551211643)+buf_set_u64(b,17541,2462380803110353442)+buf_set_u64(b,17549,8390039475830484595)+buf_set_byte(b,17557,34)+buf_set_byte(b,17558,58)+buf_set_byte(b,17559,34)+buf_set_u64(b,17561,8026097854317734946)+buf_set_byte(b,17569,108) + buf_set_byte(b,17570,115) + buf_set_byte(b,17571,34) + buf_set_byte(b,17572,58) + buf_set_byte(b,17574,71) + buf_set_byte(b,17575,83) + buf_set_byte(b,17576,95) + buf_set_byte(b,17577,83) + buf_set_byte(b,17578,89) + buf_set_byte(b,17579,77) in b+(z&0);
 
-effect(mmap)
-fn ssca_init_pool_14(b:int)->int=let z=buf_set_u64(b,17580,5643959509363676243)+buf_set_u64(b,17588,6223785909541883969)+buf_set_u64(b,17596,5426623529645331013)+buf_set_u64(b,17604,4410771375554851616)+buf_set_u64(b,17613,8317145080380617504)+buf_set_byte(b,17621,61)+buf_set_u64(b,17623,6007611989211373381)+buf_set_byte(b,17631,67)+buf_set_byte(b,17632,65)+buf_set_byte(b,17633,78)+buf_set_u64(b,17635,8391155445555095651)+buf_set_u64(b,17643,7596844060621763183)+buf_set_u64(b,17651,7309447140321751924)+buf_set_byte(b,17659,114)+buf_set_byte(b,17660,109)+buf_set_byte(b,17661,115)+buf_set_byte(b,17663,69) in b+(z&0);
+effect(mmap) fn ssca_init_pool_14(b:int)->int=let z=buf_set_u64(b,17580,5643959509363676243)+buf_set_u64(b,17588,6223785909541883969)+buf_set_u64(b,17596,5426623529645331013)+buf_set_u64(b,17604,4410771375554851616)+buf_set_u64(b,17613,8317145080380617504)+buf_set_byte(b,17621,61)+buf_set_u64(b,17623,6007611989211373381)+buf_set_byte(b,17631,67)+buf_set_byte(b,17632,65)+buf_set_byte(b,17633,78)+buf_set_u64(b,17635,8391155445555095651)+buf_set_u64(b,17643,7596844060621763183)+buf_set_u64(b,17651,7309447140321751924)+buf_set_byte(b,17659,114)+buf_set_byte(b,17660,109)+buf_set_byte(b,17661,115)+buf_set_byte(b,17663,69) in b+(z&0);
 
-effect(mmap)
-fn ssca_init_pool_15(b:int)->int=let z=buf_set_u64(b,17664,6219294408719618911)+buf_set_byte(b,17672,69)+buf_set_byte(b,17673,82)+buf_set_byte(b,17674,70)+buf_set_byte(b,17675,76)+buf_set_byte(b,17676,79)+buf_set_byte(b,17677,87)+buf_set_u64(b,17679,7310293708491157097)+buf_set_u64(b,17687,7020675722995920223)+buf_set_byte(b,17695,112)+buf_set_byte(b,17696,95)+buf_set_byte(b,17697,98)+buf_set_byte(b,17698,117)+buf_set_byte(b,17699,102)+buf_set_u64(b,17701,6295839045504425797)+buf_set_byte(b,17709,82)+buf_set_byte(b,17710,73)+buf_set_byte(b,17711,84)+buf_set_byte(b,17712,69)+buf_set_u64(b,17714,2482439370538361388)+buf_set_byte(b,17722,58)+buf_set_u64(b,17724,6076285368299115335)+buf_set_u64(b,17732,5782989516508058191)+buf_set_u64(b,17740,2327040757293074515) in b+(z&0);
+effect(mmap) fn ssca_init_pool_15(b:int)->int=let z=buf_set_u64(b,17664,6219294408719618911)+buf_set_byte(b,17672,69)+buf_set_byte(b,17673,82)+buf_set_byte(b,17674,70)+buf_set_byte(b,17675,76)+buf_set_byte(b,17676,79)+buf_set_byte(b,17677,87)+buf_set_u64(b,17679,7310293708491157097)+buf_set_u64(b,17687,7020675722995920223)+buf_set_byte(b,17695,112)+buf_set_byte(b,17696,95)+buf_set_byte(b,17697,98)+buf_set_byte(b,17698,117)+buf_set_byte(b,17699,102)+buf_set_u64(b,17701,6295839045504425797)+buf_set_byte(b,17709,82)+buf_set_byte(b,17710,73)+buf_set_byte(b,17711,84)+buf_set_byte(b,17712,69)+buf_set_u64(b,17714,2482439370538361388)+buf_set_byte(b,17722,58)+buf_set_u64(b,17724,6076285368299115335)+buf_set_u64(b,17732,5782989516508058191)+buf_set_u64(b,17740,2327040757293074515) in b+(z&0);
 
-effect(mmap)
-fn ssca_init_pool_16(b:int)->int=let z=buf_set_byte(b,17748,115)+buf_set_byte(b,17749,104)+buf_set_byte(b,17750,97)+buf_set_byte(b,17751,50)+buf_set_byte(b,17752,53)+buf_set_byte(b,17753,54)+buf_set_byte(b,17754,61)+buf_set_byte(b,17756,32)+buf_set_byte(b,17757,98)+buf_set_byte(b,17758,121)+buf_set_byte(b,17759,116)+buf_set_byte(b,17760,101)+buf_set_byte(b,17761,115)+buf_set_byte(b,17762,61)+buf_set_u64(b,17764,7431003592361866069)+buf_set_u64(b,17772,8031170949534670707)+buf_set_u64(b,17780,7290891708875629938)+buf_set_u64(b,17788,8318255638759106156)+buf_set_u64(b,17796,7310014388213411688)+buf_set_u64(b,17804,8391166445385774177)+buf_set_u64(b,17812,6735527320786138748)+buf_set_u64(b,17820,4496125626019953696)+buf_set_byte(b,17828,32)+buf_set_byte(b,17829,91) in b+(z&0);
+effect(mmap) fn ssca_init_pool_16(b:int)->int=let z=buf_set_byte(b,17748,115) + buf_set_byte(b,17749,104) + buf_set_byte(b,17750,97) + buf_set_byte(b,17751,50) + buf_set_byte(b,17752,53) + buf_set_byte(b,17753,54) + buf_set_byte(b,17754,61) + buf_set_byte(b,17756,32) + buf_set_byte(b,17757,98) + buf_set_byte(b,17758,121) + buf_set_byte(b,17759,116) + buf_set_byte(b,17760,101) + buf_set_byte(b,17761,115) + buf_set_byte(b,17762,61)+buf_set_u64(b,17764,7431003592361866069)+buf_set_u64(b,17772,8031170949534670707)+buf_set_u64(b,17780,7290891708875629938)+buf_set_u64(b,17788,8318255638759106156)+buf_set_u64(b,17796,7310014388213411688)+buf_set_u64(b,17804,8391166445385774177)+buf_set_u64(b,17812,6735527320786138748)+buf_set_u64(b,17820,4496125626019953696)+buf_set_byte(b,17828,32)+buf_set_byte(b,17829,91) in b+(z&0);
 
-effect(mmap)
-fn ssca_init_pool_17(b:int)->int=let z=buf_set_u64(b,17830,7018986873001438835)+buf_set_u64(b,17838,8030879302798745693)+buf_set_byte(b,17846,110)+buf_set_byte(b,17847,93)+buf_set_byte(b,17848,10)+buf_set_byte(b,17850,99)+buf_set_byte(b,17851,114)+buf_set_byte(b,17852,101)+buf_set_byte(b,17853,97)+buf_set_byte(b,17854,116)+buf_set_byte(b,17855,101)+buf_set_byte(b,17857,108)+buf_set_byte(b,17858,105)+buf_set_byte(b,17859,115)+buf_set_byte(b,17860,116)+buf_set_byte(b,17862,118)+buf_set_byte(b,17863,101)+buf_set_byte(b,17864,114)+buf_set_byte(b,17865,105)+buf_set_byte(b,17866,102)+buf_set_byte(b,17867,121)+buf_set_u64(b,17869,5927123331353567045)+buf_set_byte(b,17877,71)+buf_set_byte(b,17878,83)+buf_set_u64(b,17880,8390039475830484595)+buf_set_u64(b,17889,6874010810372289136)+buf_set_u64(b,17897,7594299760969741427)+buf_set_byte(b,17905,114)+buf_set_u64(b,17907,8462876649416043821)+buf_set_byte(b,17915,110)+buf_set_byte(b,17917,45) in b+(z&0);
+effect(mmap) fn ssca_init_pool_17(b:int)->int=let z=buf_set_u64(b,17830,7018986873001438835)+buf_set_u64(b,17838,8030879302798745693)+buf_set_byte(b,17846,110) + buf_set_byte(b,17847,93) + buf_set_byte(b,17848,10) + buf_set_byte(b,17850,99) + buf_set_byte(b,17851,114) + buf_set_byte(b,17852,101) + buf_set_byte(b,17853,97) + buf_set_byte(b,17854,116) + buf_set_byte(b,17855,101) + buf_set_byte(b,17857,108) + buf_set_byte(b,17858,105) + buf_set_byte(b,17859,115) + buf_set_byte(b,17860,116) + buf_set_byte(b,17862,118) + buf_set_byte(b,17863,101) + buf_set_byte(b,17864,114) + buf_set_byte(b,17865,105) + buf_set_byte(b,17866,102) + buf_set_byte(b,17867,121)+buf_set_u64(b,17869,5927123331353567045)+buf_set_byte(b,17877,71)+buf_set_byte(b,17878,83)+buf_set_u64(b,17880,8390039475830484595)+buf_set_u64(b,17889,6874010810372289136)+buf_set_u64(b,17897,7594299760969741427)+buf_set_byte(b,17905,114)+buf_set_u64(b,17907,8462876649416043821)+buf_set_byte(b,17915,110)+buf_set_byte(b,17917,45) in b+(z&0);
 
-effect(mmap)
-fn ssca_init_pool_18(b:int)->int=let z=buf_set_u64(b,17918,3271146527273740589)+buf_set_u64(b,17926,8390039475830484595)+buf_set_byte(b,17934,115)+buf_set_u64(b,17936,5496185142009552709)+buf_set_byte(b,17944,65)+buf_set_byte(b,17945,71)+buf_set_u64(b,17947,8242762890892112757)+buf_set_u64(b,17955,3255363033680194937)+buf_set_u64(b,17963,8299401230483875689)+buf_set_u64(b,17971,8319396906064175470)+buf_set_byte(b,17979,95)+buf_set_byte(b,17980,45)+buf_set_byte(b,17981,45)+buf_set_byte(b,17982,106)+buf_set_byte(b,17983,115)+buf_set_byte(b,17984,111)+buf_set_byte(b,17985,110)+buf_set_u64(b,17987,7431003592361866069)+buf_set_byte(b,17995,115)+buf_set_byte(b,17996,95)+buf_set_byte(b,17997,115)+buf_set_byte(b,17998,121)+buf_set_byte(b,17999,109)+buf_set_byte(b,18000,115) in b+(z&0);
+effect(mmap) fn ssca_init_pool_18(b:int)->int=let z=buf_set_u64(b,17918,3271146527273740589)+buf_set_u64(b,17926,8390039475830484595)+buf_set_byte(b,17934,115)+buf_set_u64(b,17936,5496185142009552709)+buf_set_byte(b,17944,65)+buf_set_byte(b,17945,71)+buf_set_u64(b,17947,8242762890892112757)+buf_set_u64(b,17955,3255363033680194937)+buf_set_u64(b,17963,8299401230483875689)+buf_set_u64(b,17971,8319396906064175470)+buf_set_byte(b,17979,95)+buf_set_byte(b,17980,45)+buf_set_byte(b,17981,45)+buf_set_byte(b,17982,106)+buf_set_byte(b,17983,115)+buf_set_byte(b,17984,111)+buf_set_byte(b,17985,110)+buf_set_u64(b,17987,7431003592361866069)+buf_set_byte(b,17995,115)+buf_set_byte(b,17996,95)+buf_set_byte(b,17997,115)+buf_set_byte(b,17998,121)+buf_set_byte(b,17999,109)+buf_set_byte(b,18000,115) in b+(z&0);
 
-effect(mmap)
-fn ssca_init_pool_19(b:int) -> int =
+effect(mmap) fn ssca_init_pool_19(b:int) -> int =
 
 // === 05_stress_pool_b.gs ===
-  let z = buf_set_byte(b, 18001, 116) + buf_set_byte(b, 18002, 111) + buf_set_byte(b, 18003, 114) + buf_set_byte(b, 18004, 101) + buf_set_byte(b, 18005, 95) + buf_set_byte(b, 18006, 99) + buf_set_byte(b, 18007, 97) + buf_set_byte(b, 18008, 115) + buf_set_byte(b, 18009, 46) + buf_set_byte(b, 18010, 101) + buf_set_byte(b, 18011, 108) + buf_set_byte(b, 18012, 102) + buf_set_byte(b, 18013, 32) + buf_set_byte(b, 18014, 103) + buf_set_byte(b, 18015, 99) + buf_set_byte(b, 18016, 32) + buf_set_byte(b, 18017, 60) + buf_set_byte(b, 18018, 115) + buf_set_byte(b, 18019, 116) + buf_set_byte(b, 18020, 111) + buf_set_byte(b, 18021, 114) + buf_set_byte(b, 18022, 101) + buf_set_byte(b, 18023, 62) + buf_set_byte(b, 18024, 32) + buf_set_byte(b, 18025, 91) + buf_set_byte(b, 18026, 45) + buf_set_byte(b, 18027, 45) + buf_set_byte(b, 18028, 100) + buf_set_byte(b, 18029, 114) + buf_set_byte(b, 18030, 121) + buf_set_byte(b, 18031, 45) + buf_set_byte(b, 18032, 114) + buf_set_byte(b, 18033, 117) + buf_set_byte(b, 18034, 110) + buf_set_byte(b, 18035, 93) + buf_set_byte(b, 18036, 32) + buf_set_byte(b, 18037, 91) + buf_set_byte(b, 18038, 45) + buf_set_byte(b, 18039, 45) + buf_set_byte(b, 18040, 105) + buf_set_byte(b, 18041, 103) + buf_set_byte(b, 18042, 110) + buf_set_byte(b, 18043, 111) + buf_set_byte(b, 18044, 114) + buf_set_byte(b, 18045, 101) + buf_set_byte(b, 18046, 45) + buf_set_byte(b, 18047, 115) + buf_set_byte(b, 18048, 110) + buf_set_byte(b, 18049, 97) + buf_set_byte(b, 18050, 112) + buf_set_byte(b, 18051, 115) + buf_set_byte(b, 18052, 104) + buf_set_byte(b, 18053, 111) + buf_set_byte(b, 18054, 116) + buf_set_byte(b, 18055, 115) + buf_set_byte(b, 18056, 93) + buf_set_byte(b, 18057, 32) + buf_set_byte(b, 18058, 91) + buf_set_byte(b, 18059, 45) + buf_set_byte(b, 18060, 45) + buf_set_byte(b, 18061, 106) + buf_set_byte(b, 18062, 115) + buf_set_byte(b, 18063, 111) + buf_set_byte(b, 18064, 110) + buf_set_byte(b, 18065, 93) + buf_set_byte(b, 18066, 10) + buf_set_byte(b, 18068, 69) + buf_set_byte(b, 18069, 95) + buf_set_byte(b, 18070, 71) + buf_set_byte(b, 18071, 67) + buf_set_byte(b, 18072, 95) + buf_set_byte(b, 18073, 76) + buf_set_byte(b, 18074, 73) + buf_set_byte(b, 18075, 77) + buf_set_byte(b, 18076, 73) + buf_set_byte(b, 18077, 84) + buf_set_byte(b, 18079, 116) + buf_set_byte(b, 18080, 111) + buf_set_byte(b, 18081, 111) + buf_set_byte(b, 18082, 95) in
+  let z = bsb_p8(b,18001,8314035648477687668) + bsb_p8(b,18009,2333822420763043118) + bsb_p8(b,18017,2323405999940334396) + bsb_p8(b,18025,8227365626489679195) + bsb_p8(b,18033,7578763617342680693) + bsb_p8(b,18041,7958754880228650599) + bsb_p8(b,18049,6733853889691611233) + bsb_p8(b,18057,7957705966448630560) + buf_set_byte(b,18065,93) + buf_set_byte(b,18066,10) + bsb_p8(b,18068,5569066386254683973) + buf_set_byte(b,18076,73) + buf_set_byte(b,18077,84) + buf_set_byte(b,18079,116) + buf_set_byte(b,18080,111) + buf_set_byte(b,18081,111) + buf_set_byte(b,18082,95) in
   b + (z & 0);
 
-effect(mmap)
-fn init_pool_20(b:int)->int=let z=buf_set_u64(b,18083,8532470126345085293)+buf_set_u64(b,18091,8315167131774246757)+buf_set_u64(b,18100,5791435887238930245)+buf_set_byte(b,18108,73)+buf_set_byte(b,18109,78)+buf_set_u64(b,18111,6878246180635176803)+buf_set_u64(b,18119,8390039475830484595)+buf_set_u64(b,18127,7596844060622614367)+buf_set_byte(b,18135,116)+buf_set_u64(b,18137,5279449435729780549)+buf_set_byte(b,18145,82)+buf_set_u64(b,18147,8319683848551211643)+buf_set_u64(b,18155,2462380803110353442)+buf_set_byte(b,18163,108)+buf_set_byte(b,18164,105)+buf_set_byte(b,18165,118)+buf_set_byte(b,18166,101) in b+(z&0);
+effect(mmap) fn init_pool_20(b:int)->int=let z=buf_set_u64(b,18083,8532470126345085293)+buf_set_u64(b,18091,8315167131774246757)+buf_set_u64(b,18100,5791435887238930245)+buf_set_byte(b,18108,73)+buf_set_byte(b,18109,78)+buf_set_u64(b,18111,6878246180635176803)+buf_set_u64(b,18119,8390039475830484595)+buf_set_u64(b,18127,7596844060622614367)+buf_set_byte(b,18135,116)+buf_set_u64(b,18137,5279449435729780549)+buf_set_byte(b,18145,82)+buf_set_u64(b,18147,8319683848551211643)+buf_set_u64(b,18155,2462380803110353442)+buf_set_byte(b,18163,108)+buf_set_byte(b,18164,105)+buf_set_byte(b,18165,118)+buf_set_byte(b,18166,101) in b+(z&0);
 
-effect(mmap)
-fn init_pool_21(b:int)->int=let z=buf_set_byte(b,18167,34)+buf_set_byte(b,18168,58)+buf_set_u64(b,18170,7234309796934984236)+buf_set_byte(b,18178,34)+buf_set_byte(b,18179,58)+buf_set_u64(b,18181,7526482966033408556)+buf_set_byte(b,18189,111)+buf_set_byte(b,18190,116)+buf_set_byte(b,18191,115)+buf_set_byte(b,18192,34)+buf_set_byte(b,18193,58)+buf_set_u64(b,18195,7308900609828266540)+buf_set_byte(b,18203,100)+buf_set_byte(b,18204,34)+buf_set_byte(b,18205,58)+buf_set_u64(b,18207,7310579611361092140)+buf_set_byte(b,18215,100)+buf_set_byte(b,18216,34)+buf_set_byte(b,18217,58)+buf_set_u64(b,18219,6873730417659617836)+buf_set_byte(b,18227,98)+buf_set_byte(b,18228,121)+buf_set_byte(b,18229,116)+buf_set_byte(b,18230,101)+buf_set_byte(b,18231,115)+buf_set_byte(b,18232,34)+buf_set_byte(b,18233,58)+buf_set_u64(b,18235,8462931624997429804)+buf_set_byte(b,18243,110)+buf_set_byte(b,18244,34)+buf_set_byte(b,18245,58)+buf_set_byte(b,18247,116)+buf_set_byte(b,18248,114)+buf_set_byte(b,18249,117)+buf_set_byte(b,18250,101)+buf_set_byte(b,18252,102)+buf_set_byte(b,18253,97)+buf_set_byte(b,18254,108) in b+(z&0);
+effect(mmap) fn init_pool_21(b:int)->int=let z=buf_set_byte(b,18167,34)+buf_set_byte(b,18168,58)+buf_set_u64(b,18170,7234309796934984236)+buf_set_byte(b,18178,34)+buf_set_byte(b,18179,58)+buf_set_u64(b,18181,7526482966033408556)+buf_set_byte(b,18189,111)+buf_set_byte(b,18190,116)+buf_set_byte(b,18191,115)+buf_set_byte(b,18192,34)+buf_set_byte(b,18193,58)+buf_set_u64(b,18195,7308900609828266540)+buf_set_byte(b,18203,100)+buf_set_byte(b,18204,34)+buf_set_byte(b,18205,58)+buf_set_u64(b,18207,7310579611361092140)+buf_set_byte(b,18215,100)+buf_set_byte(b,18216,34)+buf_set_byte(b,18217,58)+buf_set_u64(b,18219,6873730417659617836)+buf_set_byte(b,18227,98)+buf_set_byte(b,18228,121)+buf_set_byte(b,18229,116)+buf_set_byte(b,18230,101)+buf_set_byte(b,18231,115)+buf_set_byte(b,18232,34)+buf_set_byte(b,18233,58)+buf_set_u64(b,18235,8462931624997429804)+buf_set_byte(b,18243,110) + buf_set_byte(b,18244,34) + buf_set_byte(b,18245,58) + buf_set_byte(b,18247,116) + buf_set_byte(b,18248,114) + buf_set_byte(b,18249,117) + buf_set_byte(b,18250,101) + buf_set_byte(b,18252,102) + buf_set_byte(b,18253,97) + buf_set_byte(b,18254,108) in b+(z&0);
 
-effect(mmap)
-fn init_pool_22(b:int)->int=let z=buf_set_byte(b,18255,115)+buf_set_byte(b,18256,101)+buf_set_u64(b,18258,6076285368299115335)+buf_set_u64(b,18266,5709793876395774543)+buf_set_byte(b,18274,75)+buf_set_byte(b,18275,32)+buf_set_byte(b,18276,108)+buf_set_byte(b,18277,105)+buf_set_byte(b,18278,118)+buf_set_byte(b,18279,101)+buf_set_byte(b,18280,61)+buf_set_u64(b,18282,4423772258957881376)+buf_set_u64(b,18291,8027793262296068896)+buf_set_byte(b,18299,116)+buf_set_byte(b,18300,115)+buf_set_byte(b,18301,61)+buf_set_u64(b,18303,7234309796799935264)+buf_set_byte(b,18311,61)+buf_set_u64(b,18313,7234316355399672864)+buf_set_byte(b,18321,61)+buf_set_u64(b,18323,7088494725160920608)+buf_set_byte(b,18331,121)+buf_set_byte(b,18332,116)+buf_set_byte(b,18333,101)+buf_set_byte(b,18334,115)+buf_set_byte(b,18335,61)+buf_set_byte(b,18337,32)+buf_set_byte(b,18338,100)+buf_set_byte(b,18339,114)+buf_set_byte(b,18340,121)+buf_set_byte(b,18341,95) in b+(z&0);
+effect(mmap) fn init_pool_22(b:int)->int=let z=buf_set_byte(b,18255,115)+buf_set_byte(b,18256,101)+buf_set_u64(b,18258,6076285368299115335)+buf_set_u64(b,18266,5709793876395774543)+buf_set_byte(b,18274,75)+buf_set_byte(b,18275,32)+buf_set_byte(b,18276,108)+buf_set_byte(b,18277,105)+buf_set_byte(b,18278,118)+buf_set_byte(b,18279,101)+buf_set_byte(b,18280,61)+buf_set_u64(b,18282,4423772258957881376)+buf_set_u64(b,18291,8027793262296068896)+buf_set_byte(b,18299,116)+buf_set_byte(b,18300,115)+buf_set_byte(b,18301,61)+buf_set_u64(b,18303,7234309796799935264)+buf_set_byte(b,18311,61)+buf_set_u64(b,18313,7234316355399672864)+buf_set_byte(b,18321,61)+buf_set_u64(b,18323,7088494725160920608)+buf_set_byte(b,18331,121) + buf_set_byte(b,18332,116) + buf_set_byte(b,18333,101) + buf_set_byte(b,18334,115) + buf_set_byte(b,18335,61) + buf_set_byte(b,18337,32) + buf_set_byte(b,18338,100) + buf_set_byte(b,18339,114) + buf_set_byte(b,18340,121) + buf_set_byte(b,18341,95) in b+(z&0);
 
-effect(mmap)
-fn init_pool_23(b:int)->int=let z=buf_set_byte(b,18342,114)+buf_set_byte(b,18343,117)+buf_set_byte(b,18344,110)+buf_set_byte(b,18345,61)+buf_set_u64(b,18347,7596551603732445728)+buf_set_byte(b,18355,98)+buf_set_byte(b,18356,99)+buf_set_byte(b,18357,61)+buf_set_byte(b,18358,49)+buf_set_byte(b,18359,10)+buf_set_u64(b,18361,7362652524935392557)+buf_set_byte(b,18369,105)+buf_set_byte(b,18370,108)+buf_set_byte(b,18371,101)+buf_set_u64(b,18373,7526482966033411373)+buf_set_byte(b,18381,111)+buf_set_byte(b,18382,116)+buf_set_u64(b,18384,7018909692154180469)+buf_set_u64(b,18392,6874019606192547190)+buf_set_u64(b,18400,7526482966033411373)+buf_set_u64(b,18408,8030879302799029359)+buf_set_byte(b,18416,110)+buf_set_u64(b,18418,4995159709252017989)+buf_set_byte(b,18426,65) in b+(z&0);
+effect(mmap) fn init_pool_23(b:int)->int=let z=buf_set_byte(b,18342,114)+buf_set_byte(b,18343,117)+buf_set_byte(b,18344,110)+buf_set_byte(b,18345,61)+buf_set_u64(b,18347,7596551603732445728)+buf_set_byte(b,18355,98)+buf_set_byte(b,18356,99)+buf_set_byte(b,18357,61)+buf_set_byte(b,18358,49)+buf_set_byte(b,18359,10)+buf_set_u64(b,18361,7362652524935392557)+buf_set_byte(b,18369,105)+buf_set_byte(b,18370,108)+buf_set_byte(b,18371,101)+buf_set_u64(b,18373,7526482966033411373)+buf_set_byte(b,18381,111)+buf_set_byte(b,18382,116)+buf_set_u64(b,18384,7018909692154180469)+buf_set_u64(b,18392,6874019606192547190)+buf_set_u64(b,18400,7526482966033411373)+buf_set_u64(b,18408,8030879302799029359)+buf_set_byte(b,18416,110)+buf_set_u64(b,18418,4995159709252017989)+buf_set_byte(b,18426,65) in b+(z&0);
 
-effect(mmap)
-fn init_pool_24(b:int)->int=let z=buf_set_byte(b,18427,68)+buf_set_u64(b,18429,8391155445555095651)+buf_set_u64(b,18437,7310589493980263023)+buf_set_byte(b,18445,103)+buf_set_byte(b,18446,114)+buf_set_byte(b,18447,105)+buf_set_byte(b,18448,116)+buf_set_byte(b,18449,121)+buf_set_u64(b,18451,4993441190075588421)+buf_set_byte(b,18459,95)+buf_set_byte(b,18460,70)+buf_set_byte(b,18461,85)+buf_set_byte(b,18462,76)+buf_set_byte(b,18463,76)+buf_set_u64(b,18465,7310293708491157097)+buf_set_u64(b,18473,7959376078628285791)+buf_set_u64(b,18481,7310601558543395940)+buf_set_byte(b,18489,115)+buf_set_u64(b,18491,4995159692122677061)+buf_set_byte(b,18499,65)+buf_set_byte(b,18500,68)+buf_set_u64(b,18502,5935551075314786117)+buf_set_byte(b,18510,69)+buf_set_byte(b,18511,65) in b+(z&0);
+effect(mmap) fn init_pool_24(b:int)->int=let z=buf_set_byte(b,18427,68)+buf_set_u64(b,18429,8391155445555095651)+buf_set_u64(b,18437,7310589493980263023)+buf_set_byte(b,18445,103)+buf_set_byte(b,18446,114)+buf_set_byte(b,18447,105)+buf_set_byte(b,18448,116)+buf_set_byte(b,18449,121)+buf_set_u64(b,18451,4993441190075588421)+buf_set_byte(b,18459,95)+buf_set_byte(b,18460,70)+buf_set_byte(b,18461,85)+buf_set_byte(b,18462,76)+buf_set_byte(b,18463,76)+buf_set_u64(b,18465,7310293708491157097)+buf_set_u64(b,18473,7959376078628285791)+buf_set_u64(b,18481,7310601558543395940)+buf_set_byte(b,18489,115)+buf_set_u64(b,18491,4995159692122677061)+buf_set_byte(b,18499,65)+buf_set_byte(b,18500,68)+buf_set_u64(b,18502,5935551075314786117)+buf_set_byte(b,18510,69)+buf_set_byte(b,18511,65) in b+(z&0);
 
-effect(mmap)
-fn init_pool_25(b:int)->int=let z=buf_set_byte(b,18512,68)+buf_set_u64(b,18514,7431003592361866069)+buf_set_u64(b,18522,8031170949534670707)+buf_set_u64(b,18530,7290891708875629938)+buf_set_u64(b,18538,8245933105133676140)+buf_set_u64(b,18546,7310027691115946100)+buf_set_u64(b,18554,7078568166899147871)+buf_set_u64(b,18562,7594862710821777013)+buf_set_u64(b,18570,7506706023302718828)+buf_set_u64(b,18578,7308332182884677217)+buf_set_byte(b,18586,32)+buf_set_byte(b,18587,60)+buf_set_byte(b,18588,112)+buf_set_byte(b,18589,97)+buf_set_byte(b,18590,116)+buf_set_byte(b,18591,104)+buf_set_byte(b,18592,62) in b+(z&0);
+effect(mmap) fn init_pool_25(b:int)->int=let z=buf_set_byte(b,18512,68)+buf_set_u64(b,18514,7431003592361866069)+buf_set_u64(b,18522,8031170949534670707)+buf_set_u64(b,18530,7290891708875629938)+buf_set_u64(b,18538,8245933105133676140)+buf_set_u64(b,18546,7310027691115946100)+buf_set_u64(b,18554,7078568166899147871)+buf_set_u64(b,18562,7594862710821777013)+buf_set_u64(b,18570,7506706023302718828)+buf_set_u64(b,18578,7308332182884677217)+buf_set_byte(b,18586,32)+buf_set_byte(b,18587,60)+buf_set_byte(b,18588,112)+buf_set_byte(b,18589,97)+buf_set_byte(b,18590,116)+buf_set_byte(b,18591,104)+buf_set_byte(b,18592,62) in b+(z&0);
 
-effect(mmap)
-fn init_pool_26(b:int)->int=let z=buf_set_u64(b,18593,7020675506988851293)+buf_set_u64(b,18601,8303547497421763440)+buf_set_u64(b,18609,3255358300220186984)+buf_set_byte(b,18617,106)+buf_set_byte(b,18618,115)+buf_set_byte(b,18619,111)+buf_set_byte(b,18620,110)+buf_set_byte(b,18621,93)+buf_set_byte(b,18622,10)+buf_set_u64(b,18624,5070847942207233861)+buf_set_byte(b,18632,73)+buf_set_byte(b,18633,76)+buf_set_byte(b,18634,69)+buf_set_u64(b,18636,7018964934090647651)+buf_set_u64(b,18644,6874019606195823990)+buf_set_byte(b,18652,112)+buf_set_byte(b,18653,97)+buf_set_byte(b,18654,116)+buf_set_byte(b,18655,104)+buf_set_u64(b,18657,3544385890838336327)+buf_set_u64(b,18666,4993441190075588421)+buf_set_byte(b,18674,95)+buf_set_byte(b,18675,87)+buf_set_byte(b,18676,82) in b+(z&0);
+effect(mmap) fn init_pool_26(b:int)->int=let z=buf_set_u64(b,18593,7020675506988851293)+buf_set_u64(b,18601,8303547497421763440)+buf_set_u64(b,18609,3255358300220186984)+buf_set_byte(b,18617,106)+buf_set_byte(b,18618,115)+buf_set_byte(b,18619,111)+buf_set_byte(b,18620,110)+buf_set_byte(b,18621,93)+buf_set_byte(b,18622,10)+buf_set_u64(b,18624,5070847942207233861)+buf_set_byte(b,18632,73)+buf_set_byte(b,18633,76)+buf_set_byte(b,18634,69)+buf_set_u64(b,18636,7018964934090647651)+buf_set_u64(b,18644,6874019606195823990)+buf_set_byte(b,18652,112)+buf_set_byte(b,18653,97)+buf_set_byte(b,18654,116)+buf_set_byte(b,18655,104)+buf_set_u64(b,18657,3544385890838336327)+buf_set_u64(b,18666,4993441190075588421)+buf_set_byte(b,18674,95)+buf_set_byte(b,18675,87)+buf_set_byte(b,18676,82) in b+(z&0);
 
-effect(mmap)
-fn init_pool_27(b:int)->int=let z=buf_set_byte(b,18677,73)+buf_set_byte(b,18678,84)+buf_set_byte(b,18679,69)+buf_set_u64(b,18681,8319683848551211643)+buf_set_u64(b,18689,2462380803110353442)+buf_set_u64(b,18697,2482455789863330415)+buf_set_byte(b,18705,58)+buf_set_u64(b,18707,7309465793298899500)+buf_set_byte(b,18715,100)+buf_set_byte(b,18716,34)+buf_set_byte(b,18717,58)+buf_set_u64(b,18719,4189037487033819692)+buf_set_u64(b,18728,7308326720894018092)+buf_set_u64(b,18736,2465216336530797407)+buf_set_byte(b,18744,58)+buf_set_byte(b,18745,34)+buf_set_u64(b,18747,6876840936184359970)+buf_set_byte(b,18755,108)+buf_set_byte(b,18756,105)+buf_set_byte(b,18757,98)+buf_set_byte(b,18758,99)+buf_set_byte(b,18759,34)+buf_set_byte(b,18760,58)+buf_set_byte(b,18761,116) in b+(z&0);
+effect(mmap) fn init_pool_27(b:int)->int=let z=buf_set_byte(b,18677,73)+buf_set_byte(b,18678,84)+buf_set_byte(b,18679,69)+buf_set_u64(b,18681,8319683848551211643)+buf_set_u64(b,18689,2462380803110353442)+buf_set_u64(b,18697,2482455789863330415)+buf_set_byte(b,18705,58)+buf_set_u64(b,18707,7309465793298899500)+buf_set_byte(b,18715,100)+buf_set_byte(b,18716,34)+buf_set_byte(b,18717,58)+buf_set_u64(b,18719,4189037487033819692)+buf_set_u64(b,18728,7308326720894018092)+buf_set_u64(b,18736,2465216336530797407)+buf_set_byte(b,18744,58)+buf_set_byte(b,18745,34)+buf_set_u64(b,18747,6876840936184359970)+buf_set_byte(b,18755,108)+buf_set_byte(b,18756,105)+buf_set_byte(b,18757,98)+buf_set_byte(b,18758,99)+buf_set_byte(b,18759,34)+buf_set_byte(b,18760,58)+buf_set_byte(b,18761,116) in b+(z&0);
 
-effect(mmap)
-fn init_pool_28(b:int)->int=let z=buf_set_byte(b,18762,114)+buf_set_byte(b,18763,117)+buf_set_byte(b,18764,101)+buf_set_byte(b,18765,125)+buf_set_byte(b,18766,10)+buf_set_u64(b,18768,6076285368299115335)+buf_set_u64(b,18776,5715164982107525711)+buf_set_u64(b,18784,7092923445955875922)+buf_set_byte(b,18792,106)+buf_set_byte(b,18793,101)+buf_set_byte(b,18794,99)+buf_set_byte(b,18795,116)+buf_set_byte(b,18796,115)+buf_set_byte(b,18797,61)+buf_set_u64(b,18799,7234312004547867424)+buf_set_byte(b,18807,61)+buf_set_byte(b,18809,32)+buf_set_byte(b,18810,114)+buf_set_byte(b,18811,101)+buf_set_byte(b,18812,102)+buf_set_byte(b,18813,115)+buf_set_byte(b,18814,61)+buf_set_u64(b,18816,4410771375554851616)+buf_set_u64(b,18825,8242762890892112757)+buf_set_u64(b,18833,3255363033680194937)+buf_set_byte(b,18841,106)+buf_set_byte(b,18842,115)+buf_set_byte(b,18843,111)+buf_set_byte(b,18844,110)+buf_set_byte(b,18846,69)+buf_set_byte(b,18847,95) in b+(z&0);
+effect(mmap) fn init_pool_28(b:int)->int=let z=buf_set_byte(b,18762,114)+buf_set_byte(b,18763,117)+buf_set_byte(b,18764,101)+buf_set_byte(b,18765,125)+buf_set_byte(b,18766,10)+buf_set_u64(b,18768,6076285368299115335)+buf_set_u64(b,18776,5715164982107525711)+buf_set_u64(b,18784,7092923445955875922)+buf_set_byte(b,18792,106)+buf_set_byte(b,18793,101)+buf_set_byte(b,18794,99)+buf_set_byte(b,18795,116)+buf_set_byte(b,18796,115)+buf_set_byte(b,18797,61)+buf_set_u64(b,18799,7234312004547867424)+buf_set_byte(b,18807,61)+buf_set_byte(b,18809,32)+buf_set_byte(b,18810,114)+buf_set_byte(b,18811,101)+buf_set_byte(b,18812,102)+buf_set_byte(b,18813,115)+buf_set_byte(b,18814,61)+buf_set_u64(b,18816,4410771375554851616)+buf_set_u64(b,18825,8242762890892112757)+buf_set_u64(b,18833,3255363033680194937)+buf_set_byte(b,18841,106)+buf_set_byte(b,18842,115)+buf_set_byte(b,18843,111)+buf_set_byte(b,18844,110)+buf_set_byte(b,18846,69)+buf_set_byte(b,18847,95) in b+(z&0);
 
-effect(mmap)
-fn init_pool_29(b:int)->int=let z=buf_set_u64(b,18848,4854675117194499394)+buf_set_byte(b,18856,79)+buf_set_byte(b,18857,82)+buf_set_byte(b,18858,82)+buf_set_byte(b,18859,85)+buf_set_byte(b,18860,80)+buf_set_byte(b,18861,84)+buf_set_u64(b,18863,7310575174812004980)+buf_set_u64(b,18871,7237970023832248164)+buf_set_byte(b,18879,95)+buf_set_byte(b,18880,104)+buf_set_byte(b,18881,100)+buf_set_byte(b,18882,114)+buf_set_u64(b,18884,6873734845486755433)+buf_set_u64(b,18892,7088494781162284402)+buf_set_byte(b,18900,111)+buf_set_byte(b,18901,117)+buf_set_byte(b,18902,110)+buf_set_byte(b,18903,100)+buf_set_byte(b,18904,115)+buf_set_u64(b,18906,6879359929760509806)+buf_set_u64(b,18914,7592897939427779954)+buf_set_byte(b,18922,100)+buf_set_u64(b,18924,8313473879807059314) in b+(z&0);
+effect(mmap) fn init_pool_29(b:int)->int=let z=buf_set_u64(b,18848,4854675117194499394)+buf_set_byte(b,18856,79)+buf_set_byte(b,18857,82)+buf_set_byte(b,18858,82)+buf_set_byte(b,18859,85)+buf_set_byte(b,18860,80)+buf_set_byte(b,18861,84)+buf_set_u64(b,18863,7310575174812004980)+buf_set_u64(b,18871,7237970023832248164)+buf_set_byte(b,18879,95)+buf_set_byte(b,18880,104)+buf_set_byte(b,18881,100)+buf_set_byte(b,18882,114)+buf_set_u64(b,18884,6873734845486755433)+buf_set_u64(b,18892,7088494781162284402)+buf_set_byte(b,18900,111)+buf_set_byte(b,18901,117)+buf_set_byte(b,18902,110)+buf_set_byte(b,18903,100)+buf_set_byte(b,18904,115)+buf_set_u64(b,18906,6879359929760509806)+buf_set_u64(b,18914,7592897939427779954)+buf_set_byte(b,18922,100)+buf_set_u64(b,18924,8313473879807059314) in b+(z&0);
 
-effect(mmap)
-fn init_pool_30(b:int)->int=let z=buf_set_u64(b,18932,7596832832869261672)+buf_set_byte(b,18940,115)+buf_set_byte(b,18941,109)+buf_set_byte(b,18942,97)+buf_set_byte(b,18943,116)+buf_set_byte(b,18944,99)+buf_set_byte(b,18945,104)+buf_set_u64(b,18947,6878243912925736803)+buf_set_u64(b,18955,7020394290784199785)+buf_set_byte(b,18963,116)+buf_set_byte(b,18964,99)+buf_set_byte(b,18965,104)+buf_set_u64(b,18967,6876565001518935669)+buf_set_u64(b,18975,8385531473844987250)+buf_set_byte(b,18983,121)+buf_set_byte(b,18984,112)+buf_set_byte(b,18985,101)+buf_set_u64(b,18987,7309447110056044643)+buf_set_byte(b,18995,114)+buf_set_byte(b,18996,109)+buf_set_byte(b,18997,115)+buf_set_u64(b,18999,7431003592361866069)+buf_set_u64(b,19007,8031170949534670707)+buf_set_byte(b,19015,114) in b+(z&0);
+effect(mmap) fn init_pool_30(b:int)->int=let z=buf_set_u64(b,18932,7596832832869261672)+buf_set_byte(b,18940,115)+buf_set_byte(b,18941,109)+buf_set_byte(b,18942,97)+buf_set_byte(b,18943,116)+buf_set_byte(b,18944,99)+buf_set_byte(b,18945,104)+buf_set_u64(b,18947,6878243912925736803)+buf_set_u64(b,18955,7020394290784199785)+buf_set_byte(b,18963,116)+buf_set_byte(b,18964,99)+buf_set_byte(b,18965,104)+buf_set_u64(b,18967,6876565001518935669)+buf_set_u64(b,18975,8385531473844987250)+buf_set_byte(b,18983,121)+buf_set_byte(b,18984,112)+buf_set_byte(b,18985,101)+buf_set_u64(b,18987,7309447110056044643)+buf_set_byte(b,18995,114)+buf_set_byte(b,18996,109)+buf_set_byte(b,18997,115)+buf_set_u64(b,18999,7431003592361866069)+buf_set_u64(b,19007,8031170949534670707)+buf_set_byte(b,19015,114) in b+(z&0);
 
-effect(mmap)
-fn init_pool_31(b:int)->int=let z=buf_set_u64(b,19016,7810700201834012517)+buf_set_u64(b,19024,8390891584407281766)+buf_set_u64(b,19032,6874026229271575584)+buf_set_u64(b,19040,8458389159339518308)+buf_set_u64(b,19048,7811887588560364654)+buf_set_u64(b,19056,8242762890820468325)+buf_set_u64(b,19064,6566350985704385913)+buf_set_u64(b,19072,746874538170133805)+buf_set_u64(b,19081,4993441190075588421)+buf_set_byte(b,19089,95)+buf_set_byte(b,19090,82)+buf_set_byte(b,19091,69)+buf_set_byte(b,19092,65)+buf_set_byte(b,19093,68)+buf_set_byte(b,19095,99)+buf_set_byte(b,19096,104)+buf_set_byte(b,19097,101) in b+(z&0);
+effect(mmap) fn init_pool_31(b:int)->int=let z=buf_set_u64(b,19016,7810700201834012517)+buf_set_u64(b,19024,8390891584407281766)+buf_set_u64(b,19032,6874026229271575584)+buf_set_u64(b,19040,8458389159339518308)+buf_set_u64(b,19048,7811887588560364654)+buf_set_u64(b,19056,8242762890820468325)+buf_set_u64(b,19064,6566350985704385913)+buf_set_u64(b,19072,746874538170133805)+buf_set_u64(b,19081,4993441190075588421)+buf_set_byte(b,19089,95) + buf_set_byte(b,19090,82) + buf_set_byte(b,19091,69) + buf_set_byte(b,19092,65) + buf_set_byte(b,19093,68) + buf_set_byte(b,19095,99) + buf_set_byte(b,19096,104) + buf_set_byte(b,19097,101) in b+(z&0);
 
-effect(mmap)
-fn init_pool_32(b:int)->int=let z=buf_set_u64(b,19098,7810489104207932259)+buf_set_u64(b,19106,7016441593526771557)+buf_set_byte(b,19114,110)+buf_set_byte(b,19115,100)+buf_set_byte(b,19116,95)+buf_set_byte(b,19117,115)+buf_set_byte(b,19118,105)+buf_set_byte(b,19119,122)+buf_set_byte(b,19120,101)+buf_set_u64(b,19122,7595146418963374434)+buf_set_u64(b,19130,8462954603073199971)+buf_set_byte(b,19138,110)+buf_set_byte(b,19139,99)+buf_set_byte(b,19140,97)+buf_set_byte(b,19141,116)+buf_set_byte(b,19142,101)+buf_set_byte(b,19143,100)+buf_set_u64(b,19145,8313474953365058914)+buf_set_u64(b,19153,7596832832869261672)+buf_set_byte(b,19161,115)+buf_set_byte(b,19162,109)+buf_set_byte(b,19163,97)+buf_set_byte(b,19164,116)+buf_set_byte(b,19165,99)+buf_set_byte(b,19166,104)+buf_set_u64(b,19168,7453010347690127988)+buf_set_byte(b,19176,95)+buf_set_byte(b,19177,103)+buf_set_byte(b,19178,97)+buf_set_byte(b,19179,114)+buf_set_byte(b,19180,98) in b+(z&0);
+effect(mmap) fn init_pool_32(b:int)->int=let z=buf_set_u64(b,19098,7810489104207932259)+buf_set_u64(b,19106,7016441593526771557)+buf_set_byte(b,19114,110)+buf_set_byte(b,19115,100)+buf_set_byte(b,19116,95)+buf_set_byte(b,19117,115)+buf_set_byte(b,19118,105)+buf_set_byte(b,19119,122)+buf_set_byte(b,19120,101)+buf_set_u64(b,19122,7595146418963374434)+buf_set_u64(b,19130,8462954603073199971)+buf_set_byte(b,19138,110)+buf_set_byte(b,19139,99)+buf_set_byte(b,19140,97)+buf_set_byte(b,19141,116)+buf_set_byte(b,19142,101)+buf_set_byte(b,19143,100)+buf_set_u64(b,19145,8313474953365058914)+buf_set_u64(b,19153,7596832832869261672)+buf_set_byte(b,19161,115)+buf_set_byte(b,19162,109)+buf_set_byte(b,19163,97)+buf_set_byte(b,19164,116)+buf_set_byte(b,19165,99)+buf_set_byte(b,19166,104)+buf_set_u64(b,19168,7453010347690127988)+buf_set_byte(b,19176,95)+buf_set_byte(b,19177,103)+buf_set_byte(b,19178,97)+buf_set_byte(b,19179,114)+buf_set_byte(b,19180,98) in b+(z&0);
 
-effect(mmap)
-fn init_pool_33(b:int)->int=let z=buf_set_byte(b,19181,97)+buf_set_byte(b,19182,103)+buf_set_byte(b,19183,101)+buf_set_u64(b,19185,8319683848551211643)+buf_set_u64(b,19193,2462380803110353442)+buf_set_u64(b,19201,6877969026176934511)+buf_set_byte(b,19209,110)+buf_set_byte(b,19210,101)+buf_set_byte(b,19211,119)+buf_set_byte(b,19212,34)+buf_set_byte(b,19213,58)+buf_set_u64(b,19215,8386658438686384684)+buf_set_byte(b,19223,115)+buf_set_byte(b,19224,95)+buf_set_byte(b,19225,100)+buf_set_byte(b,19226,117)+buf_set_byte(b,19227,112)+buf_set_byte(b,19228,34)+buf_set_byte(b,19229,58)+buf_set_u64(b,19231,8313490320775062060)+buf_set_u64(b,19239,4189020990248870263)+buf_set_u64(b,19248,7526482966033408556)+buf_set_u64(b,19256,2483565244240327791)+buf_set_byte(b,19264,58) in b+(z&0);
+effect(mmap) fn init_pool_33(b:int)->int=let z=buf_set_byte(b,19181,97)+buf_set_byte(b,19182,103)+buf_set_byte(b,19183,101)+buf_set_u64(b,19185,8319683848551211643)+buf_set_u64(b,19193,2462380803110353442)+buf_set_u64(b,19201,6877969026176934511)+buf_set_byte(b,19209,110)+buf_set_byte(b,19210,101)+buf_set_byte(b,19211,119)+buf_set_byte(b,19212,34)+buf_set_byte(b,19213,58)+buf_set_u64(b,19215,8386658438686384684)+buf_set_byte(b,19223,115)+buf_set_byte(b,19224,95)+buf_set_byte(b,19225,100)+buf_set_byte(b,19226,117)+buf_set_byte(b,19227,112)+buf_set_byte(b,19228,34)+buf_set_byte(b,19229,58)+buf_set_u64(b,19231,8313490320775062060)+buf_set_u64(b,19239,4189020990248870263)+buf_set_u64(b,19248,7526482966033408556)+buf_set_u64(b,19256,2483565244240327791)+buf_set_byte(b,19264,58) in b+(z&0);
 
-effect(mmap)
-fn init_pool_34(b:int)->int=let z=buf_set_u64(b,19266,6076285368299115335)+buf_set_u64(b,19274,5715152904659489359)+buf_set_u64(b,19282,7092923445955875922)+buf_set_u64(b,19290,7308884194747442538)+buf_set_byte(b,19298,119)+buf_set_byte(b,19299,61)+buf_set_u64(b,19301,8319383698887831328)+buf_set_byte(b,19309,95)+buf_set_byte(b,19310,100)+buf_set_byte(b,19311,117)+buf_set_byte(b,19312,112)+buf_set_byte(b,19313,61)+buf_set_u64(b,19315,8607328262078951968)+buf_set_byte(b,19323,97)+buf_set_byte(b,19324,112)+buf_set_byte(b,19325,112)+buf_set_byte(b,19326,101)+buf_set_byte(b,19327,100)+buf_set_byte(b,19328,61)+buf_set_u64(b,19330,8027793262296068896)+buf_set_byte(b,19338,116)+buf_set_byte(b,19339,115)+buf_set_byte(b,19340,95)+buf_set_byte(b,19341,110)+buf_set_byte(b,19342,101)+buf_set_byte(b,19343,119)+buf_set_byte(b,19344,61)+buf_set_byte(b,19346,97)+buf_set_byte(b,19347,103)+buf_set_byte(b,19348,101)+buf_set_byte(b,19349,110) in b+(z&0);
+effect(mmap) fn init_pool_34(b:int)->int=let z=buf_set_u64(b,19266,6076285368299115335)+buf_set_u64(b,19274,5715152904659489359)+buf_set_u64(b,19282,7092923445955875922)+buf_set_u64(b,19290,7308884194747442538)+buf_set_byte(b,19298,119)+buf_set_byte(b,19299,61)+buf_set_u64(b,19301,8319383698887831328)+buf_set_byte(b,19309,95)+buf_set_byte(b,19310,100)+buf_set_byte(b,19311,117)+buf_set_byte(b,19312,112)+buf_set_byte(b,19313,61)+buf_set_u64(b,19315,8607328262078951968)+buf_set_byte(b,19323,97)+buf_set_byte(b,19324,112)+buf_set_byte(b,19325,112)+buf_set_byte(b,19326,101)+buf_set_byte(b,19327,100)+buf_set_byte(b,19328,61)+buf_set_u64(b,19330,8027793262296068896)+buf_set_byte(b,19338,116) + buf_set_byte(b,19339,115) + buf_set_byte(b,19340,95) + buf_set_byte(b,19341,110) + buf_set_byte(b,19342,101) + buf_set_byte(b,19343,119) + buf_set_byte(b,19344,61) + buf_set_byte(b,19346,97) + buf_set_byte(b,19347,103) + buf_set_byte(b,19348,101) + buf_set_byte(b,19349,110) in b+(z&0);
 
-effect(mmap)
-fn init_pool_35(b:int)->int=let z=buf_set_byte(b,19350,116)+buf_set_byte(b,19351,95)+buf_set_byte(b,19352,115)+buf_set_byte(b,19353,121)+buf_set_byte(b,19354,109)+buf_set_byte(b,19355,95)+buf_set_byte(b,19357,102)+buf_set_byte(b,19358,110)+buf_set_byte(b,19359,32)+buf_set_u64(b,19361,2317511500819494952)+buf_set_u64(b,19369,4404648453127290413)+buf_set_byte(b,19377,32)+buf_set_byte(b,19378,120)+buf_set_byte(b,19379,32)+buf_set_byte(b,19380,43)+buf_set_byte(b,19381,32)+buf_set_byte(b,19383,59)+buf_set_byte(b,19384,10)+buf_set_u64(b,19386,8241432705223388774)+buf_set_u64(b,19394,7454127485696172897)+buf_set_u64(b,19402,8389758855682749541)+buf_set_u64(b,19410,8389758743040827433)+buf_set_byte(b,19418,32)+buf_set_byte(b,19419,61)+buf_set_byte(b,19420,32)+buf_set_byte(b,19421,120)+buf_set_byte(b,19422,32)+buf_set_byte(b,19423,43)+buf_set_byte(b,19424,32)+buf_set_u64(b,19426,7305790164380639587)+buf_set_byte(b,19434,95) in b+(z&0);
+effect(mmap) fn init_pool_35(b:int)->int=let z=buf_set_byte(b,19350,116) + buf_set_byte(b,19351,95) + buf_set_byte(b,19352,115) + buf_set_byte(b,19353,121) + buf_set_byte(b,19354,109) + buf_set_byte(b,19355,95) + buf_set_byte(b,19357,102) + buf_set_byte(b,19358,110) + buf_set_byte(b,19359,32)+buf_set_u64(b,19361,2317511500819494952)+buf_set_u64(b,19369,4404648453127290413)+buf_set_byte(b,19377,32)+buf_set_byte(b,19378,120)+buf_set_byte(b,19379,32)+buf_set_byte(b,19380,43)+buf_set_byte(b,19381,32)+buf_set_byte(b,19383,59)+buf_set_byte(b,19384,10)+buf_set_u64(b,19386,8241432705223388774)+buf_set_u64(b,19394,7454127485696172897)+buf_set_u64(b,19402,8389758855682749541)+buf_set_u64(b,19410,8389758743040827433)+buf_set_byte(b,19418,32)+buf_set_byte(b,19419,61)+buf_set_byte(b,19420,32)+buf_set_byte(b,19421,120)+buf_set_byte(b,19422,32)+buf_set_byte(b,19423,43)+buf_set_byte(b,19424,32)+buf_set_u64(b,19426,7305790164380639587)+buf_set_byte(b,19434,95) in b+(z&0);
 
-effect(mmap)
-fn init_pool_36(b:int)->int=let z=buf_set_byte(b,19435,116)+buf_set_byte(b,19436,97)+buf_set_byte(b,19437,114)+buf_set_byte(b,19438,103)+buf_set_byte(b,19439,101)+buf_set_byte(b,19440,116)+buf_set_u64(b,19442,7431003592361866069)+buf_set_u64(b,19450,8031170949534670707)+buf_set_u64(b,19458,7290891708875629938)+buf_set_u64(b,19466,8315178131482764908)+buf_set_u64(b,19474,4332515825055509875)+buf_set_u64(b,19482,7594299760969741427)+buf_set_u64(b,19490,8316509334718660210)+buf_set_byte(b,19498,111)+buf_set_byte(b,19499,110)+buf_set_byte(b,19500,93)+buf_set_byte(b,19501,10)+buf_set_u64(b,19503,8319683848551211643)+buf_set_byte(b,19511,34)+buf_set_byte(b,19512,58)+buf_set_byte(b,19513,34)+buf_set_byte(b,19515,80)+buf_set_byte(b,19516,65)+buf_set_byte(b,19517,83) in b+(z&0);
+effect(mmap) fn init_pool_36(b:int)->int=let z=buf_set_byte(b,19435,116)+buf_set_byte(b,19436,97)+buf_set_byte(b,19437,114)+buf_set_byte(b,19438,103)+buf_set_byte(b,19439,101)+buf_set_byte(b,19440,116)+buf_set_u64(b,19442,7431003592361866069)+buf_set_u64(b,19450,8031170949534670707)+buf_set_u64(b,19458,7290891708875629938)+buf_set_u64(b,19466,8315178131482764908)+buf_set_u64(b,19474,4332515825055509875)+buf_set_u64(b,19482,7594299760969741427)+buf_set_u64(b,19490,8316509334718660210)+buf_set_byte(b,19498,111)+buf_set_byte(b,19499,110)+buf_set_byte(b,19500,93)+buf_set_byte(b,19501,10)+buf_set_u64(b,19503,8319683848551211643)+buf_set_byte(b,19511,34)+buf_set_byte(b,19512,58)+buf_set_byte(b,19513,34)+buf_set_byte(b,19515,80)+buf_set_byte(b,19516,65)+buf_set_byte(b,19517,83) in b+(z&0);
 
-effect(mmap)
-fn init_pool_37(b:int)->int=let z=buf_set_byte(b,19518,83)+buf_set_byte(b,19520,70)+buf_set_byte(b,19521,65)+buf_set_byte(b,19522,73)+buf_set_byte(b,19523,76)+buf_set_u64(b,19525,7741511255422282786)+buf_set_byte(b,19533,34)+buf_set_byte(b,19534,58)+buf_set_u64(b,19536,8390052584206115372)+buf_set_u64(b,19544,3472328300689517665)+buf_set_u64(b,19552,7021779718183789100)+buf_set_byte(b,19560,99)+buf_set_byte(b,19561,101)+buf_set_byte(b,19562,95)+buf_set_byte(b,19563,111)+buf_set_byte(b,19564,107)+buf_set_byte(b,19565,34)+buf_set_byte(b,19566,58)+buf_set_u64(b,19568,7021779718183789100)+buf_set_u64(b,19576,7811052028408325475)+buf_set_byte(b,19584,105)+buf_set_byte(b,19585,99)+buf_set_byte(b,19586,116)+buf_set_byte(b,19587,34)+buf_set_byte(b,19588,58)+buf_set_u64(b,19590,7311705477059519020)+buf_set_byte(b,19598,100)+buf_set_byte(b,19599,34)+buf_set_byte(b,19600,58)+buf_set_byte(b,19602,44)+buf_set_byte(b,19603,34) in b+(z&0);
+effect(mmap) fn init_pool_37(b:int)->int=let z=buf_set_byte(b,19518,83)+buf_set_byte(b,19520,70)+buf_set_byte(b,19521,65)+buf_set_byte(b,19522,73)+buf_set_byte(b,19523,76)+buf_set_u64(b,19525,7741511255422282786)+buf_set_byte(b,19533,34)+buf_set_byte(b,19534,58)+buf_set_u64(b,19536,8390052584206115372)+buf_set_u64(b,19544,3472328300689517665)+buf_set_u64(b,19552,7021779718183789100)+buf_set_byte(b,19560,99)+buf_set_byte(b,19561,101)+buf_set_byte(b,19562,95)+buf_set_byte(b,19563,111)+buf_set_byte(b,19564,107)+buf_set_byte(b,19565,34)+buf_set_byte(b,19566,58)+buf_set_u64(b,19568,7021779718183789100)+buf_set_u64(b,19576,7811052028408325475)+buf_set_byte(b,19584,105)+buf_set_byte(b,19585,99)+buf_set_byte(b,19586,116)+buf_set_byte(b,19587,34)+buf_set_byte(b,19588,58)+buf_set_u64(b,19590,7311705477059519020)+buf_set_byte(b,19598,100)+buf_set_byte(b,19599,34)+buf_set_byte(b,19600,58)+buf_set_byte(b,19602,44)+buf_set_byte(b,19603,34) in b+(z&0);
 
-effect(mmap)
-fn init_pool_38(b:int)->int=let z=buf_set_u64(b,19604,7809087158448383340)+buf_set_byte(b,19612,101)+buf_set_byte(b,19613,102)+buf_set_byte(b,19614,116)+buf_set_byte(b,19615,34)+buf_set_byte(b,19616,58)+buf_set_u64(b,19618,7310310183885152812)+buf_set_byte(b,19626,100)+buf_set_byte(b,19627,95)+buf_set_byte(b,19628,109)+buf_set_byte(b,19629,115)+buf_set_byte(b,19630,34)+buf_set_byte(b,19631,58)+buf_set_u64(b,19633,6076285368299115335)+buf_set_u64(b,19641,6868905614287131215)+buf_set_u64(b,19649,5999164402365902897)+buf_set_byte(b,19657,83)+buf_set_u64(b,19659,6076285368299115335)+buf_set_u64(b,19667,6868905614287131215)+buf_set_u64(b,19675,5278577466870345777)+buf_set_byte(b,19683,76)+buf_set_byte(b,19685,32)+buf_set_byte(b,19686,116)+buf_set_byte(b,19687,120) in b+(z&0);
+effect(mmap) fn init_pool_38(b:int)->int=let z=buf_set_u64(b,19604,7809087158448383340)+buf_set_byte(b,19612,101)+buf_set_byte(b,19613,102)+buf_set_byte(b,19614,116)+buf_set_byte(b,19615,34)+buf_set_byte(b,19616,58)+buf_set_u64(b,19618,7310310183885152812)+buf_set_byte(b,19626,100)+buf_set_byte(b,19627,95)+buf_set_byte(b,19628,109)+buf_set_byte(b,19629,115)+buf_set_byte(b,19630,34)+buf_set_byte(b,19631,58)+buf_set_u64(b,19633,6076285368299115335)+buf_set_u64(b,19641,6868905614287131215)+buf_set_u64(b,19649,5999164402365902897)+buf_set_byte(b,19657,83)+buf_set_u64(b,19659,6076285368299115335)+buf_set_u64(b,19667,6868905614287131215)+buf_set_u64(b,19675,5278577466870345777)+buf_set_byte(b,19683,76)+buf_set_byte(b,19685,32)+buf_set_byte(b,19686,116)+buf_set_byte(b,19687,120) in b+(z&0);
 
-effect(mmap)
-fn init_pool_39(b:int)->int=let z=buf_set_byte(b,19688,61)+buf_set_u64(b,19690,7017488035712348463)+buf_set_byte(b,19698,115)+buf_set_byte(b,19699,95)+buf_set_byte(b,19700,114)+buf_set_byte(b,19701,97)+buf_set_byte(b,19702,99)+buf_set_byte(b,19703,101)+buf_set_byte(b,19704,61)+buf_set_u64(b,19706,7234320753312557344)+buf_set_byte(b,19714,61)+buf_set_u64(b,19716,6877952602154560544)+buf_set_byte(b,19724,108)+buf_set_byte(b,19725,101)+buf_set_byte(b,19726,102)+buf_set_byte(b,19727,116)+buf_set_byte(b,19728,61)+buf_set_u64(b,19730,7234315302948594976)+buf_set_byte(b,19738,95)+buf_set_byte(b,19739,109)+buf_set_byte(b,19740,115)+buf_set_byte(b,19741,61)+buf_set_u64(b,19743,7431003592361866069)+buf_set_u64(b,19751,8031170949534670707)+buf_set_u64(b,19759,7290891708875629938)+buf_set_byte(b,19767,108)+buf_set_byte(b,19768,102)+buf_set_byte(b,19769,32)+buf_set_byte(b,19770,60)+buf_set_byte(b,19771,99)+buf_set_byte(b,19772,111) in b+(z&0);
+effect(mmap) fn init_pool_39(b:int)->int=let z=buf_set_byte(b,19688,61)+buf_set_u64(b,19690,7017488035712348463)+buf_set_byte(b,19698,115)+buf_set_byte(b,19699,95)+buf_set_byte(b,19700,114)+buf_set_byte(b,19701,97)+buf_set_byte(b,19702,99)+buf_set_byte(b,19703,101)+buf_set_byte(b,19704,61)+buf_set_u64(b,19706,7234320753312557344)+buf_set_byte(b,19714,61)+buf_set_u64(b,19716,6877952602154560544)+buf_set_byte(b,19724,108)+buf_set_byte(b,19725,101)+buf_set_byte(b,19726,102)+buf_set_byte(b,19727,116)+buf_set_byte(b,19728,61)+buf_set_u64(b,19730,7234315302948594976)+buf_set_byte(b,19738,95)+buf_set_byte(b,19739,109)+buf_set_byte(b,19740,115)+buf_set_byte(b,19741,61)+buf_set_u64(b,19743,7431003592361866069)+buf_set_u64(b,19751,8031170949534670707)+buf_set_u64(b,19759,7290891708875629938)+buf_set_byte(b,19767,108)+buf_set_byte(b,19768,102)+buf_set_byte(b,19769,32)+buf_set_byte(b,19770,60)+buf_set_byte(b,19771,99)+buf_set_byte(b,19772,111) in b+(z&0);
 
-effect(mmap)
-fn init_pool_40(b:int) -> int =
+effect(mmap) fn init_pool_40(b:int) -> int =
 
 // === 05_stress_pool_c.gs ===
-  let z = buf_set_byte(b, 19773, 109) + buf_set_byte(b, 19774, 109) + buf_set_byte(b, 19775, 97) + buf_set_byte(b, 19776, 110) + buf_set_byte(b, 19777, 100) + buf_set_byte(b, 19778, 62) + buf_set_byte(b, 19779, 32) + buf_set_byte(b, 19780, 91) + buf_set_byte(b, 19781, 97) + buf_set_byte(b, 19782, 114) + buf_set_byte(b, 19783, 103) + buf_set_byte(b, 19784, 115) + buf_set_byte(b, 19785, 46) + buf_set_byte(b, 19786, 46) + buf_set_byte(b, 19787, 46) + buf_set_byte(b, 19788, 93) + buf_set_byte(b, 19789, 10) + buf_set_byte(b, 19790, 32) + buf_set_byte(b, 19791, 32) + buf_set_byte(b, 19792, 105) + buf_set_byte(b, 19793, 110) + buf_set_byte(b, 19794, 105) + buf_set_byte(b, 19795, 116) + buf_set_byte(b, 19796, 32) + buf_set_byte(b, 19797, 60) + buf_set_byte(b, 19798, 115) + buf_set_byte(b, 19799, 116) + buf_set_byte(b, 19800, 111) + buf_set_byte(b, 19801, 114) + buf_set_byte(b, 19802, 101) + buf_set_byte(b, 19803, 95) + buf_set_byte(b, 19804, 100) + buf_set_byte(b, 19805, 105) + buf_set_byte(b, 19806, 114) + buf_set_byte(b, 19807, 62) + buf_set_byte(b, 19808, 10) + buf_set_byte(b, 19809, 32) + buf_set_byte(b, 19810, 32) + buf_set_byte(b, 19811, 112) + buf_set_byte(b, 19812, 117) + buf_set_byte(b, 19813, 116) + buf_set_byte(b, 19814, 32) + buf_set_byte(b, 19815, 60) + buf_set_byte(b, 19816, 115) + buf_set_byte(b, 19817, 116) + buf_set_byte(b, 19818, 111) + buf_set_byte(b, 19819, 114) + buf_set_byte(b, 19820, 101) + buf_set_byte(b, 19821, 95) + buf_set_byte(b, 19822, 100) + buf_set_byte(b, 19823, 105) + buf_set_byte(b, 19824, 114) + buf_set_byte(b, 19825, 62) + buf_set_byte(b, 19826, 32) + buf_set_byte(b, 19827, 60) + buf_set_byte(b, 19828, 115) + buf_set_byte(b, 19829, 121) + buf_set_byte(b, 19830, 109) + buf_set_byte(b, 19831, 98) + buf_set_byte(b, 19832, 111) + buf_set_byte(b, 19833, 108) + buf_set_byte(b, 19834, 62) + buf_set_byte(b, 19835, 32) + buf_set_byte(b, 19836, 60) + buf_set_byte(b, 19837, 102) + buf_set_byte(b, 19838, 105) + buf_set_byte(b, 19839, 108) + buf_set_byte(b, 19840, 101) + buf_set_byte(b, 19841, 124) + buf_set_byte(b, 19842, 45) + buf_set_byte(b, 19843, 62) + buf_set_byte(b, 19844, 32) + buf_set_byte(b, 19845, 91) + buf_set_byte(b, 19846, 45) + buf_set_byte(b, 19847, 45) + buf_set_byte(b, 19848, 101) + buf_set_byte(b, 19849, 120) + buf_set_byte(b, 19850, 112) + buf_set_byte(b, 19851, 101) + buf_set_byte(b, 19852, 99) in
+  let z = bsb_p8(b,19773,6566316857775713645) + bsb_p8(b,19781,6714354871495520865) + bsb_p8(b,19789,2338610029443162122) + bsb_p8(b,19797,7232611068750885692) + bsb_p8(b,19805,8462299021812068969) + bsb_p8(b,19813,7310027691115946100) + bsb_p8(b,19821,8303547265543922783) + bsb_p8(b,19829,4332531476976528761) + bsb_p8(b,19837,2323344470070552934) + bsb_p8(b,19845,7162254444798487899) in
   b + (z & 0);
 
-effect(mmap)
-fn init_pool_41(b:int)->int=let z=buf_set_u64(b,19853,3906083645759368564)+buf_set_u64(b,19861,5714641833718987808)+buf_set_u64(b,19869,3255358300220179790)+buf_set_u64(b,19877,2314861604869469034)+buf_set_u64(b,19885,8031170737588168039)+buf_set_u64(b,19893,2323420254750860658)+buf_set_u64(b,19901,4498092596370436924)+buf_set_u64(b,19909,3270009648336165664)+buf_set_u64(b,19917,7650821354608684655)+buf_set_u64(b,19925,7575089802126454643) in b+(z&0);
+effect(mmap) fn init_pool_41(b:int)->int=let z=buf_set_u64(b,19853,3906083645759368564)+buf_set_u64(b,19861,5714641833718987808)+buf_set_u64(b,19869,3255358300220179790)+buf_set_u64(b,19877,2314861604869469034)+buf_set_u64(b,19885,8031170737588168039)+buf_set_u64(b,19893,2323420254750860658)+buf_set_u64(b,19901,4498092596370436924)+buf_set_u64(b,19909,3270009648336165664)+buf_set_u64(b,19917,7650821354608684655)+buf_set_u64(b,19925,7575089802126454643) in b+(z&0);
 
-effect(mmap)
-fn init_pool_42(b:int)->int=let z=buf_set_u64(b,19933,8391116640877896814)+buf_set_u64(b,19941,4499774857514676847)+buf_set_u64(b,19949,7957705966448630560)+buf_set_u64(b,19957,7307761574781913693)+buf_set_u64(b,19965,8031170737588106339)+buf_set_u64(b,19973,738153185916446066)+buf_set_u64(b,19981,7526482966033408032)+buf_set_u64(b,19989,7018141365382968431)+buf_set_u64(b,19997,8967919654630352244)+buf_set_u64(b,20005,2332153662810514806) in b+(z&0);
+effect(mmap) fn init_pool_42(b:int)->int=let z=buf_set_u64(b,19933,8391116640877896814)+buf_set_u64(b,19941,4499774857514676847)+buf_set_u64(b,19949,7957705966448630560)+buf_set_u64(b,19957,7307761574781913693)+buf_set_u64(b,19965,8031170737588106339)+buf_set_u64(b,19973,738153185916446066)+buf_set_u64(b,19981,7526482966033408032)+buf_set_u64(b,19989,7018141365382968431)+buf_set_u64(b,19997,8967919654630352244)+buf_set_u64(b,20005,2332153662810514806) in b+(z&0);
 
-effect(mmap)
-fn init_pool_43(b:int)->int=let z=buf_set_u64(b,20013,7232611068750885692)+buf_set_u64(b,20021,7020675704337363561)+buf_set_u64(b,20029,6566350929651785584)+buf_set_u64(b,20037,746874538170133805)+buf_set_u64(b,20045,8391116640525688864)+buf_set_u64(b,20053,4499774857514676847)+buf_set_u64(b,20061,3276775978468989728)+buf_set_u64(b,20069,3255358300223337842)+buf_set_u64(b,20077,8299401230483875689)+buf_set_u64(b,20085,8319396906064175470) in b+(z&0);
+effect(mmap) fn init_pool_43(b:int)->int=let z=buf_set_u64(b,20013,7232611068750885692)+buf_set_u64(b,20021,7020675704337363561)+buf_set_u64(b,20029,6566350929651785584)+buf_set_u64(b,20037,746874538170133805)+buf_set_u64(b,20045,8391116640525688864)+buf_set_u64(b,20053,4499774857514676847)+buf_set_u64(b,20061,3276775978468989728)+buf_set_u64(b,20069,3255358300223337842)+buf_set_u64(b,20077,8299401230483875689)+buf_set_u64(b,20085,8319396906064175470) in b+(z&0);
 
-effect(mmap)
-fn init_pool_44(b:int)->int=let z=buf_set_u64(b,20093,8030879302798745693)+buf_set_u64(b,20101,8104338718104116590)+buf_set_u64(b,20109,8031170737588171375)+buf_set_u64(b,20117,2323420254750860658)+buf_set_u64(b,20125,6874019584856646204)+buf_set_u64(b,20133,3268241406949091686)+buf_set_u64(b,20141,7594807735407962157)+buf_set_u64(b,20149,7526748011915928940)+buf_set_u64(b,20157,7958754639319424318)+buf_set_u64(b,20165,4332590863373004897) in b+(z&0);
+effect(mmap) fn init_pool_44(b:int)->int=let z=buf_set_u64(b,20093,8030879302798745693)+buf_set_u64(b,20101,8104338718104116590)+buf_set_u64(b,20109,8031170737588171375)+buf_set_u64(b,20117,2323420254750860658)+buf_set_u64(b,20125,6874019584856646204)+buf_set_u64(b,20133,3268241406949091686)+buf_set_u64(b,20141,7594807735407962157)+buf_set_u64(b,20149,7526748011915928940)+buf_set_u64(b,20157,7958754639319424318)+buf_set_u64(b,20165,4332590863373004897) in b+(z&0);
 
-effect(mmap)
-fn init_pool_45(b:int)->int=let z=buf_set_u64(b,20173,3268241539438045299)+buf_set_u64(b,20181,2308760487878421037)+buf_set_u64(b,20189,2338619929465284896)+buf_set_u64(b,20197,7232611068750885692)+buf_set_u64(b,20205,7959375926825742953)+buf_set_u64(b,20213,7308332183723535460)+buf_set_u64(b,20221,8751167171131547710)+buf_set_u64(b,20229,3268241540244664877)+buf_set_u64(b,20237,2308760487878421037)+buf_set_u64(b,20245,3275088233577607968) in b+(z&0);
+effect(mmap) fn init_pool_45(b:int)->int=let z=buf_set_u64(b,20173,3268241539438045299)+buf_set_u64(b,20181,2308760487878421037)+buf_set_u64(b,20189,2338619929465284896)+buf_set_u64(b,20197,7232611068750885692)+buf_set_u64(b,20205,7959375926825742953)+buf_set_u64(b,20213,7308332183723535460)+buf_set_u64(b,20221,8751167171131547710)+buf_set_u64(b,20229,3268241540244664877)+buf_set_u64(b,20237,2308760487878421037)+buf_set_u64(b,20245,3275088233577607968) in b+(z&0);
 
-effect(mmap)
-fn init_pool_46(b:int)->int=let z=buf_set_u64(b,20253,8391116639666450481)+buf_set_u64(b,20261,4499774857514676847)+buf_set_u64(b,20269,7957705966448630560)+buf_set_byte(b,20277,93)+buf_set_byte(b,20278,10)+buf_set_byte(b,20280,45)+buf_set_byte(b,20281,45)+buf_set_byte(b,20282,104)+buf_set_byte(b,20283,101)+buf_set_byte(b,20284,108)+buf_set_byte(b,20285,112)+buf_set_byte(b,20287,45)+buf_set_byte(b,20288,104)+buf_set_byte(b,20290,104)+buf_set_byte(b,20291,101)+buf_set_byte(b,20292,108)+buf_set_byte(b,20293,112)+buf_set_byte(b,20295,105)+buf_set_byte(b,20296,110)+buf_set_byte(b,20297,105)+buf_set_byte(b,20298,116)+buf_set_u64(b,20300,6076285368299115335)+buf_set_u64(b,20308,6868905614287131215)+buf_set_u64(b,20316,741773688458268233)+buf_set_byte(b,20325,112)+buf_set_byte(b,20326,117)+buf_set_byte(b,20327,116)+buf_set_byte(b,20329,103)+buf_set_byte(b,20330,101)+buf_set_byte(b,20331,116)+buf_set_byte(b,20333,105)+buf_set_byte(b,20334,110)+buf_set_byte(b,20335,100)+buf_set_byte(b,20336,101)+buf_set_byte(b,20337,120)+buf_set_byte(b,20339,103)+buf_set_byte(b,20340,99)+buf_set_byte(b,20342,101) in b+(z&0);
+effect(mmap) fn init_pool_46(b:int)->int=let z=buf_set_u64(b,20253,8391116639666450481)+buf_set_u64(b,20261,4499774857514676847)+buf_set_u64(b,20269,7957705966448630560)+buf_set_byte(b,20277,93) + buf_set_byte(b,20278,10) + buf_set_byte(b,20280,45) + buf_set_byte(b,20281,45) + buf_set_byte(b,20282,104) + buf_set_byte(b,20283,101) + buf_set_byte(b,20284,108) + buf_set_byte(b,20285,112) + buf_set_byte(b,20287,45) + buf_set_byte(b,20288,104) + buf_set_byte(b,20290,104) + buf_set_byte(b,20291,101) + buf_set_byte(b,20292,108) + buf_set_byte(b,20293,112) + buf_set_byte(b,20295,105) + buf_set_byte(b,20296,110) + buf_set_byte(b,20297,105) + buf_set_byte(b,20298,116)+buf_set_u64(b,20300,6076285368299115335)+buf_set_u64(b,20308,6868905614287131215)+buf_set_u64(b,20316,741773688458268233)+buf_set_byte(b,20325,112) + buf_set_byte(b,20326,117) + buf_set_byte(b,20327,116) + buf_set_byte(b,20329,103) + buf_set_byte(b,20330,101) + buf_set_byte(b,20331,116) + buf_set_byte(b,20333,105) + buf_set_byte(b,20334,110) + buf_set_byte(b,20335,100) + buf_set_byte(b,20336,101) + buf_set_byte(b,20337,120) + buf_set_byte(b,20339,103) + buf_set_byte(b,20340,99) + buf_set_byte(b,20342,101) in b+(z&0);
 
-effect(mmap)
-fn init_pool_47(b:int)->int=let z=buf_set_byte(b,20343,120)+buf_set_byte(b,20344,112)+buf_set_byte(b,20345,111)+buf_set_byte(b,20346,114)+buf_set_byte(b,20347,116)+buf_set_byte(b,20349,105)+buf_set_byte(b,20350,109)+buf_set_byte(b,20351,112)+buf_set_byte(b,20352,111)+buf_set_byte(b,20353,114)+buf_set_byte(b,20354,116)+buf_set_u64(b,20356,3543615421270881395)+buf_set_byte(b,20364,48)+buf_set_byte(b,20365,48)+buf_set_byte(b,20366,48)+buf_set_u64(b,20368,6291333289803603781)+buf_set_byte(b,20376,78)+buf_set_byte(b,20377,95)+buf_set_byte(b,20378,67)+buf_set_byte(b,20379,77)+buf_set_byte(b,20380,68)+buf_set_u64(b,20382,7526756838666040690)+buf_set_byte(b,20390,95)+buf_set_byte(b,20391,45)+buf_set_byte(b,20392,45)+buf_set_byte(b,20393,104)+buf_set_byte(b,20394,101)+buf_set_byte(b,20395,108)+buf_set_byte(b,20396,112) in b+(z&0);
+effect(mmap) fn init_pool_47(b:int)->int=let z=buf_set_byte(b,20343,120) + buf_set_byte(b,20344,112) + buf_set_byte(b,20345,111) + buf_set_byte(b,20346,114) + buf_set_byte(b,20347,116) + buf_set_byte(b,20349,105) + buf_set_byte(b,20350,109) + buf_set_byte(b,20351,112) + buf_set_byte(b,20352,111) + buf_set_byte(b,20353,114) + buf_set_byte(b,20354,116)+buf_set_u64(b,20356,3543615421270881395)+buf_set_byte(b,20364,48)+buf_set_byte(b,20365,48)+buf_set_byte(b,20366,48)+buf_set_u64(b,20368,6291333289803603781)+buf_set_byte(b,20376,78)+buf_set_byte(b,20377,95)+buf_set_byte(b,20378,67)+buf_set_byte(b,20379,77)+buf_set_byte(b,20380,68)+buf_set_u64(b,20382,7526756838666040690)+buf_set_byte(b,20390,95)+buf_set_byte(b,20391,45)+buf_set_byte(b,20392,45)+buf_set_byte(b,20393,104)+buf_set_byte(b,20394,101)+buf_set_byte(b,20395,108)+buf_set_byte(b,20396,112) in b+(z&0);
 
-effect(mmap)
-fn init_pool(b:int) -> int =
+effect(mmap) fn init_pool(b:int) -> int =
   let p0 = init_pool_0(b) in
   let p1 = init_pool_1(p0) in
   let p2 = init_pool_2(p1) in
@@ -2905,8 +2692,7 @@ fn init_pool(b:int) -> int =
   p47;
 
 // ---- main ----
-effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, fork, wait4, exit_group)
-fn dispatch_main(b:int) -> int =
+effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, fork, wait4, exit_group) fn dispatch_main(b:int) -> int =
   let b0 = init_pool(b) in
   let argc = cli_argc() in
   argc < 2 ?
@@ -2939,7 +2725,6 @@ fn dispatch_main(b:int) -> int =
    (seq_at(b1, 12672, 20356, 16) != 0 ? cmd_stress_1000(b1) :
     (let e = emit_err(b1, 20368, 12672, 20382) in (e >= 0 ? 2 : 2)))))))))))));
 
-effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, fork, wait4, exit_group)
-fn main() -> int =
+effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, fork, wait4, exit_group) fn main() -> int =
   let b = sys_mmap_rw(14680064) in
   dispatch_main(b);

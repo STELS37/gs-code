@@ -320,3 +320,7 @@ fn find_nl_scr(b:int, scr:int, base:int, pos:int, end:int) -> int =
 effect(mmap)
 fn find_eq_scr(b:int, scr:int, base:int, pos:int, end:int) -> int =
   find_ch_scr(b, scr, base, pos, end, 61);
+
+effect(mmap)
+fn bsb_p8(b:int, o:int, v:int) -> int =
+  (buf_set_byte(b,o,v&255)+buf_set_byte(b,o+1,(v>>8)&255)+buf_set_byte(b,o+2,(v>>16)&255)+buf_set_byte(b,o+3,(v>>24)&255)+buf_set_byte(b,o+4,(v>>32)&255)+buf_set_byte(b,o+5,(v>>40)&255)+buf_set_byte(b,o+6,(v>>48)&255)+buf_set_byte(b,o+7,(v>>56)&255)) & 0;

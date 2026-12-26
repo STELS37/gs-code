@@ -8,6 +8,11 @@ import "std/slice.gs"
 //   gs_sha256sums_elf_guard.elf --selftest
 //   gs_sha256sums_elf_guard.elf --help
 
+
+effect(mmap)
+fn bsb_p8(b:int, o:int, v:int) -> int =
+  (buf_set_byte(b,o,v&255)+buf_set_byte(b,o+1,(v>>8)&255)+buf_set_byte(b,o+2,(v>>16)&255)+buf_set_byte(b,o+3,(v>>24)&255)+buf_set_byte(b,o+4,(v>>32)&255)+buf_set_byte(b,o+5,(v>>40)&255)+buf_set_byte(b,o+6,(v>>48)&255)+buf_set_byte(b,o+7,(v>>56)&255)) & 0;
+
 fn sget_step(acc:int, i:int, st:int, idx:int) -> int =
   acc | (buf_byte(st, idx * 8 + i) << (i << 3));
 
@@ -86,13 +91,7 @@ fn emit_u64(st:int, fd:int, v:int) -> int =
 effect(write, mem)
 fn emit_ok(st:int, refs:int) -> int =
   let z =
-    buf_set_byte(st, 4096, 71) + buf_set_byte(st, 4097, 83) + buf_set_byte(st, 4098, 95) +
-    buf_set_byte(st, 4099, 83) + buf_set_byte(st, 4100, 85) + buf_set_byte(st, 4101, 77) +
-    buf_set_byte(st, 4102, 83) + buf_set_byte(st, 4103, 95) + buf_set_byte(st, 4104, 69) +
-    buf_set_byte(st, 4105, 76) + buf_set_byte(st, 4106, 70) + buf_set_byte(st, 4107, 95) +
-    buf_set_byte(st, 4108, 79) + buf_set_byte(st, 4109, 75) + buf_set_byte(st, 4110, 32) +
-    buf_set_byte(st, 4111, 114) + buf_set_byte(st, 4112, 101) + buf_set_byte(st, 4113, 102) +
-    buf_set_byte(st, 4114, 115) + buf_set_byte(st, 4115, 61) in
+    bsb_p8(st,4096,6868918885536453447) + bsb_p8(st,4104,8223655723851467845) + buf_set_byte(st,4112,101) + buf_set_byte(st,4113,102) + buf_set_byte(st,4114,115) + buf_set_byte(st,4115,61) in
   let w = sys_write(1, st + 4096, 20) in
   let s1 = emit_u64(st + ((z + w) & 0), 1, refs) in
   emit_byte(s1, 1, 10);
@@ -100,15 +99,7 @@ fn emit_ok(st:int, refs:int) -> int =
 effect(write, mem)
 fn emit_fail(st:int, missing:int) -> int =
   let z =
-    buf_set_byte(st, 4096, 71) + buf_set_byte(st, 4097, 83) + buf_set_byte(st, 4098, 95) +
-    buf_set_byte(st, 4099, 83) + buf_set_byte(st, 4100, 85) + buf_set_byte(st, 4101, 77) +
-    buf_set_byte(st, 4102, 83) + buf_set_byte(st, 4103, 95) + buf_set_byte(st, 4104, 69) +
-    buf_set_byte(st, 4105, 76) + buf_set_byte(st, 4106, 70) + buf_set_byte(st, 4107, 95) +
-    buf_set_byte(st, 4108, 70) + buf_set_byte(st, 4109, 65) + buf_set_byte(st, 4110, 73) +
-    buf_set_byte(st, 4111, 76) + buf_set_byte(st, 4112, 32) + buf_set_byte(st, 4113, 109) +
-    buf_set_byte(st, 4114, 105) + buf_set_byte(st, 4115, 115) + buf_set_byte(st, 4116, 115) +
-    buf_set_byte(st, 4117, 105) + buf_set_byte(st, 4118, 110) + buf_set_byte(st, 4119, 103) +
-    buf_set_byte(st, 4120, 61) in
+    bsb_p8(st,4096,6868918885536453447) + bsb_p8(st,4104,5496996590684359749) + bsb_p8(st,4112,7453010377923194144) + buf_set_byte(st,4120,61) in
   let w = sys_write(1, st + 4096, 25) in
   let s1 = emit_u64(st + ((z + w) & 0), 1, missing) in
   emit_byte(s1, 1, 10);
@@ -116,14 +107,7 @@ fn emit_fail(st:int, missing:int) -> int =
 effect(write)
 fn emit_st_ok(st:int) -> int =
   let z =
-    buf_set_byte(st, 4096, 71) + buf_set_byte(st, 4097, 83) + buf_set_byte(st, 4098, 95) +
-    buf_set_byte(st, 4099, 83) + buf_set_byte(st, 4100, 85) + buf_set_byte(st, 4101, 77) +
-    buf_set_byte(st, 4102, 83) + buf_set_byte(st, 4103, 95) + buf_set_byte(st, 4104, 69) +
-    buf_set_byte(st, 4105, 76) + buf_set_byte(st, 4106, 70) + buf_set_byte(st, 4107, 95) +
-    buf_set_byte(st, 4108, 83) + buf_set_byte(st, 4109, 84) + buf_set_byte(st, 4110, 32) +
-    buf_set_byte(st, 4111, 50) + buf_set_byte(st, 4112, 47) + buf_set_byte(st, 4113, 50) +
-    buf_set_byte(st, 4114, 32) + buf_set_byte(st, 4115, 79) + buf_set_byte(st, 4116, 75) +
-    buf_set_byte(st, 4117, 10) in
+    bsb_p8(st,4096,6868918885536453447) + bsb_p8(st,4104,3611979618208599109) + buf_set_byte(st,4112,47) + buf_set_byte(st,4113,50) + buf_set_byte(st,4114,32) + buf_set_byte(st,4115,79) + buf_set_byte(st,4116,75) + buf_set_byte(st,4117,10) in
   let w = sys_write(1, st + 4096, 22) in
   st + ((z + w) & 0);
 

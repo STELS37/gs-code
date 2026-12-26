@@ -6,278 +6,151 @@ import "../shared_sha256_pure.gs";
 
 
 // ---- string literals ----
-effect(mmap)
-fn lit_cmd_verify_stack(b:int) -> int =
-  15 + ((wr_u64_le(b, 0, 8747795266263199021) + wr_u64_le(b, 8, 118074580955949)) & 0);
+effect(mmap) fn lit_cmd_verify_stack(b:int) -> int = 15 + ((wr_u64_le(b, 0, 8747795266263199021) + wr_u64_le(b, 8, 118074580955949)) & 0);
 
-effect(mmap)
-fn lit_cmd_doctor(b:int) -> int =
-  9 + ((wr_u64_le(b, 0, 8245937413158087981) + wr_u64_le(b, 8, 0)) & 0);
+effect(mmap) fn lit_cmd_doctor(b:int) -> int = 9 + ((wr_u64_le(b, 0, 8245937413158087981) + wr_u64_le(b, 8, 0)) & 0);
 
-effect(mmap)
-fn lit_cmd_json(b:int) -> int =
-  7 + ((wr_u64_le(b, 0, 121424956763437)) & 0);
+effect(mmap) fn lit_cmd_json(b:int) -> int = 7 + ((wr_u64_le(b, 0, 121424956763437)) & 0);
 
-effect(mmap)
-fn lit_cmd_sha256(b:int) -> int =
-  9 + ((wr_u64_le(b, 0, 3906083645759368493) + wr_u64_le(b, 8, 0)) & 0);
+effect(mmap) fn lit_cmd_sha256(b:int) -> int = 9 + ((wr_u64_le(b, 0, 3906083645759368493) + wr_u64_le(b, 8, 0)) & 0);
 
-effect(mmap)
-fn lit_cmd_check_elf64(b:int) -> int =
-  14 + ((wr_u64_le(b, 0, 3272818841408974125) + wr_u64_le(b, 8, 224250981477)) & 0);
+effect(mmap) fn lit_cmd_check_elf64(b:int) -> int = 14 + ((wr_u64_le(b, 0, 3272818841408974125) + wr_u64_le(b, 8, 224250981477)) & 0);
 
-effect(mmap)
-fn lit_launcher(b:int) -> int =
-  36 + ((wr_u64_le(b, 0, 7021802808247545698) + wr_u64_le(b, 8, 8315165955272683376) + wr_u64_le(b, 16, 7959375034532980527) + wr_u64_le(b, 24, 3328846629823670371) + wr_u64_le(b, 32, 6712421)) & 0);
+effect(mmap) fn lit_launcher(b:int) -> int = 36 + ((wr_u64_le(b, 0, 7021802808247545698) + wr_u64_le(b, 8, 8315165955272683376) + wr_u64_le(b, 16, 7959375034532980527) + wr_u64_le(b, 24, 3328846629823670371) + wr_u64_le(b, 32, 6712421)) & 0);
 
-effect(mmap)
-fn lit_s1(b:int) -> int =
-  59 + ((wr_u64_le(b, 0, 7021802808247545698) + wr_u64_le(b, 8, 8315165955272683376) + wr_u64_le(b, 16, 3271150899650719279) + wr_u64_le(b, 24, 7578825225730879347) + wr_u64_le(b, 32, 8751179571793327726) + wr_u64_le(b, 40, 8243105109760107053) + wr_u64_le(b, 48, 7290897292518321197) + wr_u64_le(b, 56, 26220)) & 0);
+effect(mmap) fn lit_s1(b:int) -> int = 59 + ((wr_u64_le(b, 0, 7021802808247545698) + wr_u64_le(b, 8, 8315165955272683376) + wr_u64_le(b, 16, 3271150899650719279) + wr_u64_le(b, 24, 7578825225730879347) + wr_u64_le(b, 32, 8751179571793327726) + wr_u64_le(b, 40, 8243105109760107053) + wr_u64_le(b, 48, 7290897292518321197) + wr_u64_le(b, 56, 26220)) & 0);
 
-effect(mmap)
-fn lit_s2(b:int) -> int =
-  60 + ((wr_u64_le(b, 0, 7021802808247545698) + wr_u64_le(b, 8, 8315165955272683376) + wr_u64_le(b, 16, 3271150899650719279) + wr_u64_le(b, 24, 7578825225730879347) + wr_u64_le(b, 32, 8751179571793327726) + wr_u64_le(b, 40, 7311150271015776813) + wr_u64_le(b, 48, 3348555440025513330) + wr_u64_le(b, 56, 6712421)) & 0);
+effect(mmap) fn lit_s2(b:int) -> int = 60 + ((wr_u64_le(b, 0, 7021802808247545698) + wr_u64_le(b, 8, 8315165955272683376) + wr_u64_le(b, 16, 3271150899650719279) + wr_u64_le(b, 24, 7578825225730879347) + wr_u64_le(b, 32, 8751179571793327726) + wr_u64_le(b, 40, 7311150271015776813) + wr_u64_le(b, 48, 3348555440025513330) + wr_u64_le(b, 56, 6712421)) & 0);
 
-effect(mmap)
-fn lit_s3(b:int) -> int =
-  51 + ((wr_u64_le(b, 0, 7021802808247545698) + wr_u64_le(b, 8, 8315165955272683376) + wr_u64_le(b, 16, 3271150899650719279) + wr_u64_le(b, 24, 8083227348857742706) + wr_u64_le(b, 32, 8245937412990726002) + wr_u64_le(b, 40, 7290897292518321197) + wr_u64_le(b, 48, 26220)) & 0);
+effect(mmap) fn lit_s3(b:int) -> int = 51 + ((wr_u64_le(b, 0, 7021802808247545698) + wr_u64_le(b, 8, 8315165955272683376) + wr_u64_le(b, 16, 3271150899650719279) + wr_u64_le(b, 24, 8083227348857742706) + wr_u64_le(b, 32, 8245937412990726002) + wr_u64_le(b, 40, 7290897292518321197) + wr_u64_le(b, 48, 26220)) & 0);
 
-effect(mmap)
-fn lit_s4(b:int) -> int =
-  49 + ((wr_u64_le(b, 0, 7021802808247545698) + wr_u64_le(b, 8, 8315165955272683376) + wr_u64_le(b, 16, 3271150899650719279) + wr_u64_le(b, 24, 7290593814440535410) + wr_u64_le(b, 32, 7795012310119246189) + wr_u64_le(b, 40, 7380385139617263209) + wr_u64_le(b, 48, 0)) & 0);
+effect(mmap) fn lit_s4(b:int) -> int = 49 + ((wr_u64_le(b, 0, 7021802808247545698) + wr_u64_le(b, 8, 8315165955272683376) + wr_u64_le(b, 16, 3271150899650719279) + wr_u64_le(b, 24, 7290593814440535410) + wr_u64_le(b, 32, 7795012310119246189) + wr_u64_le(b, 40, 7380385139617263209) + wr_u64_le(b, 48, 0)) & 0);
 
-effect(mmap)
-fn lit_s5(b:int) -> int =
-  52 + ((wr_u64_le(b, 0, 7021802808247545698) + wr_u64_le(b, 8, 8315165955272683376) + wr_u64_le(b, 16, 3271150899650719279) + wr_u64_le(b, 24, 7290593814440535410) + wr_u64_le(b, 32, 7308056219404297836) + wr_u64_le(b, 40, 3348555440025513330) + wr_u64_le(b, 48, 6712421)) & 0);
+effect(mmap) fn lit_s5(b:int) -> int = 52 + ((wr_u64_le(b, 0, 7021802808247545698) + wr_u64_le(b, 8, 8315165955272683376) + wr_u64_le(b, 16, 3271150899650719279) + wr_u64_le(b, 24, 7290593814440535410) + wr_u64_le(b, 32, 7308056219404297836) + wr_u64_le(b, 40, 3348555440025513330) + wr_u64_le(b, 48, 6712421)) & 0);
 
-effect(mmap)
-fn lit_usage_sha(b:int) -> int =
-  40 + ((wr_u64_le(b, 0, 7431003592361866069) + wr_u64_le(b, 8, 8243124888234385267) + wr_u64_le(b, 16, 2334672638660800607) + wr_u64_le(b, 24, 3906083645759368493) + wr_u64_le(b, 32, 738138905234521120)) & 0);
+effect(mmap) fn lit_usage_sha(b:int) -> int = 40 + ((wr_u64_le(b, 0, 7431003592361866069) + wr_u64_le(b, 8, 8243124888234385267) + wr_u64_le(b, 16, 2334672638660800607) + wr_u64_le(b, 24, 3906083645759368493) + wr_u64_le(b, 32, 738138905234521120)) & 0);
 
-effect(mmap)
-fn lit_usage_elf(b:int) -> int =
-  45 + ((wr_u64_le(b, 0, 7431003592361866069) + wr_u64_le(b, 8, 8243124888234385267) + wr_u64_le(b, 16, 2334672638660800607) + wr_u64_le(b, 24, 3272818841408974125) + wr_u64_le(b, 32, 7366798499094359141) + wr_u64_le(b, 40, 43996507241)) & 0);
+effect(mmap) fn lit_usage_elf(b:int) -> int = 45 + ((wr_u64_le(b, 0, 7431003592361866069) + wr_u64_le(b, 8, 8243124888234385267) + wr_u64_le(b, 16, 2334672638660800607) + wr_u64_le(b, 24, 3272818841408974125) + wr_u64_le(b, 32, 7366798499094359141) + wr_u64_le(b, 40, 43996507241)) & 0);
 
-effect(mmap)
-fn lit_usage_main(b:int) -> int =
-  330 + ((wr_u64_le(b, 0, 7431003592361866069) + wr_u64_le(b, 8, 8243124888234385267) + wr_u64_le(b, 16, 7810191068106810207) + wr_u64_le(b, 24, 8243124629378113641) + wr_u64_le(b, 32, 7161132920528791145) + wr_u64_le(b, 40, 8386669407139363947) + wr_u64_le(b, 48, 8676578501328663151) + wr_u64_le(b, 56, 8389759083182122085) + wr_u64_le(b, 64, 8030879302798745693) + wr_u64_le(b, 72, 2314885530817027438) + wr_u64_le(b, 80, 7598245882448257056) + wr_u64_le(b, 88, 7310027617769514358) + wr_u64_le(b, 96, 7218475394975687519) + wr_u64_le(b, 104, 7597692896546747493) + wr_u64_le(b, 112, 3342641187694601580) + wr_u64_le(b, 120, 8391735784704471911) + wr_u64_le(b, 128, 7375524267127760174) + wr_u64_le(b, 136, 2314861604952826220) + wr_u64_le(b, 144, 6877954443600470048) + wr_u64_le(b, 152, 7160567712646263396) + wr_u64_le(b, 160, 2335517055826358895) + wr_u64_le(b, 168, 8391178552680262957) + wr_u64_le(b, 176, 7022364554200899954) + wr_u64_le(b, 184, 6733560272691357031) + wr_u64_le(b, 192, 2314885530818453514) + wr_u64_le(b, 200, 7311146985113744231) + wr_u64_le(b, 208, 7160553474711838578) + wr_u64_le(b, 216, 8316297128202758508) + wr_u64_le(b, 224, 4332589768105012596) + wr_u64_le(b, 232, 738154275932435059) + wr_u64_le(b, 240, 7430974707511336992) + wr_u64_le(b, 248, 8243124888234385267) + wr_u64_le(b, 256, 7810191068106810207) + wr_u64_le(b, 264, 3630297618525790313) + wr_u64_le(b, 272, 7308332183131797045) + wr_u64_le(b, 280, 2314885530818447934) + wr_u64_le(b, 288, 8532476744453809952) + wr_u64_le(b, 296, 6874026228985066085) + wr_u64_le(b, 304, 7521905474479418467) + wr_u64_le(b, 312, 3919939707482104677) + wr_u64_le(b, 320, 4496119002941890612) + wr_u64_le(b, 328, 10)) & 0);
+effect(mmap) fn lit_usage_main(b:int) -> int = 330 + ((wr_u64_le(b, 0, 7431003592361866069) + wr_u64_le(b, 8, 8243124888234385267) + wr_u64_le(b, 16, 7810191068106810207) + wr_u64_le(b, 24, 8243124629378113641) + wr_u64_le(b, 32, 7161132920528791145) + wr_u64_le(b, 40, 8386669407139363947) + wr_u64_le(b, 48, 8676578501328663151) + wr_u64_le(b, 56, 8389759083182122085) + wr_u64_le(b, 64, 8030879302798745693) + wr_u64_le(b, 72, 2314885530817027438) + wr_u64_le(b, 80, 7598245882448257056) + wr_u64_le(b, 88, 7310027617769514358) + wr_u64_le(b, 96, 7218475394975687519) + wr_u64_le(b, 104, 7597692896546747493) + wr_u64_le(b, 112, 3342641187694601580) + wr_u64_le(b, 120, 8391735784704471911) + wr_u64_le(b, 128, 7375524267127760174) + wr_u64_le(b, 136, 2314861604952826220) + wr_u64_le(b, 144, 6877954443600470048) + wr_u64_le(b, 152, 7160567712646263396) + wr_u64_le(b, 160, 2335517055826358895) + wr_u64_le(b, 168, 8391178552680262957) + wr_u64_le(b, 176, 7022364554200899954) + wr_u64_le(b, 184, 6733560272691357031) + wr_u64_le(b, 192, 2314885530818453514) + wr_u64_le(b, 200, 7311146985113744231) + wr_u64_le(b, 208, 7160553474711838578) + wr_u64_le(b, 216, 8316297128202758508) + wr_u64_le(b, 224, 4332589768105012596) + wr_u64_le(b, 232, 738154275932435059) + wr_u64_le(b, 240, 7430974707511336992) + wr_u64_le(b, 248, 8243124888234385267) + wr_u64_le(b, 256, 7810191068106810207) + wr_u64_le(b, 264, 3630297618525790313) + wr_u64_le(b, 272, 7308332183131797045) + wr_u64_le(b, 280, 2314885530818447934) + wr_u64_le(b, 288, 8532476744453809952) + wr_u64_le(b, 296, 6874026228985066085) + wr_u64_le(b, 304, 7521905474479418467) + wr_u64_le(b, 312, 3919939707482104677) + wr_u64_le(b, 320, 4496119002941890612) + wr_u64_le(b, 328, 10)) & 0);
 
-effect(mmap)
-fn lit_vs_pass(b:int) -> int =
-  33 + ((wr_u64_le(b, 0, 4996261454297387847) + wr_u64_le(b, 8, 4707479178856914770) + wr_u64_le(b, 16, 2329296972264852291) + wr_u64_le(b, 24, 8243109469235798380) + wr_u64_le(b, 32, 61)) & 0);
+effect(mmap) fn lit_vs_pass(b:int) -> int = 33 + ((wr_u64_le(b, 0, 4996261454297387847) + wr_u64_le(b, 8, 4707479178856914770) + wr_u64_le(b, 16, 2329296972264852291) + wr_u64_le(b, 24, 8243109469235798380) + wr_u64_le(b, 32, 61)) & 0);
 
-effect(mmap)
-fn lit_vs_fail(b:int) -> int =
-  33 + ((wr_u64_le(b, 0, 4996261454297387847) + wr_u64_le(b, 8, 4707479178856914770) + wr_u64_le(b, 16, 2327315652143827779) + wr_u64_le(b, 24, 8243109469235798380) + wr_u64_le(b, 32, 61)) & 0);
+effect(mmap) fn lit_vs_fail(b:int) -> int = 33 + ((wr_u64_le(b, 0, 4996261454297387847) + wr_u64_le(b, 8, 4707479178856914770) + wr_u64_le(b, 16, 2327315652143827779) + wr_u64_le(b, 24, 8243109469235798380) + wr_u64_le(b, 32, 61)) & 0);
 
-effect(mmap)
-fn lit_vs_mid(b:int) -> int =
-  14 + ((wr_u64_le(b, 0, 6860516460057534530) + wr_u64_le(b, 8, 67535700782964)) & 0);
+effect(mmap) fn lit_vs_mid(b:int) -> int = 14 + ((wr_u64_le(b, 0, 6860516460057534530) + wr_u64_le(b, 8, 67535700782964)) & 0);
 
-effect(mmap)
-fn lit_vs_tc(b:int) -> int =
-  5 + ((wr_u64_le(b, 0, 263661559874)) & 0);
+effect(mmap) fn lit_vs_tc(b:int) -> int = 5 + ((wr_u64_le(b, 0, 263661559874)) & 0);
 
-effect(mmap)
-fn lit_vs_j_pre(b:int) -> int =
-  33 + ((wr_u64_le(b, 0, 4189022085448540795) + wr_u64_le(b, 8, 3276762806965597730) + wr_u64_le(b, 16, 2462380940888994931) + wr_u64_le(b, 24, 4189037551708894323) + wr_u64_le(b, 32, 34)) & 0);
+effect(mmap) fn lit_vs_j_pre(b:int) -> int = 33 + ((wr_u64_le(b, 0, 4189022085448540795) + wr_u64_le(b, 8, 3276762806965597730) + wr_u64_le(b, 16, 2462380940888994931) + wr_u64_le(b, 24, 4189037551708894323) + wr_u64_le(b, 32, 34)) & 0);
 
-effect(mmap)
-fn lit_pass(b:int) -> int =
-  4 + ((wr_u64_le(b, 0, 1397965136)) & 0);
+effect(mmap) fn lit_pass(b:int) -> int = 4 + ((wr_u64_le(b, 0, 1397965136)) & 0);
 
-effect(mmap)
-fn lit_fail(b:int) -> int =
-  4 + ((wr_u64_le(b, 0, 1279869254)) & 0);
+effect(mmap) fn lit_fail(b:int) -> int = 4 + ((wr_u64_le(b, 0, 1279869254)) & 0);
 
-effect(mmap)
-fn lit_vs_j_lb(b:int) -> int =
-  19 + ((wr_u64_le(b, 0, 7164793118479494178) + wr_u64_le(b, 8, 7310601558544246120) + wr_u64_le(b, 16, 3809907)) & 0);
+effect(mmap) fn lit_vs_j_lb(b:int) -> int = 19 + ((wr_u64_le(b, 0, 7164793118479494178) + wr_u64_le(b, 8, 7310601558544246120) + wr_u64_le(b, 16, 3809907)) & 0);
 
-effect(mmap)
-fn lit_vs_j_lz(b:int) -> int =
-  22 + ((wr_u64_le(b, 0, 7521977253063565868) + wr_u64_le(b, 8, 6876840936188375653) + wr_u64_le(b, 16, 63919370692972)) & 0);
+effect(mmap) fn lit_vs_j_lz(b:int) -> int = 22 + ((wr_u64_le(b, 0, 7521977253063565868) + wr_u64_le(b, 8, 6876840936188375653) + wr_u64_le(b, 16, 63919370692972)) & 0);
 
-effect(mmap)
-fn lit_vs_j_sp(b:int) -> int =
-  18 + ((wr_u64_le(b, 0, 8315165955272679980) + wr_u64_le(b, 8, 8389754702135455839) + wr_u64_le(b, 16, 14882)) & 0);
+effect(mmap) fn lit_vs_j_sp(b:int) -> int = 18 + ((wr_u64_le(b, 0, 8315165955272679980) + wr_u64_le(b, 8, 8389754702135455839) + wr_u64_le(b, 16, 14882)) & 0);
 
-effect(mmap)
-fn lit_vs_j_sz(b:int) -> int =
-  20 + ((wr_u64_le(b, 0, 8315165955272679980) + wr_u64_le(b, 8, 7596551603732445791) + wr_u64_le(b, 16, 975332194)) & 0);
+effect(mmap) fn lit_vs_j_sz(b:int) -> int = 20 + ((wr_u64_le(b, 0, 8315165955272679980) + wr_u64_le(b, 8, 7596551603732445791) + wr_u64_le(b, 16, 975332194)) & 0);
 
-effect(mmap)
-fn lit_vs_j_sb(b:int) -> int =
-  15 + ((wr_u64_le(b, 0, 6860516460057535020) + wr_u64_le(b, 8, 16363427667933538)) & 0);
+effect(mmap) fn lit_vs_j_sb(b:int) -> int = 15 + ((wr_u64_le(b, 0, 6860516460057535020) + wr_u64_le(b, 8, 16363427667933538)) & 0);
 
-effect(mmap)
-fn lit_vs_j_tc(b:int) -> int =
-  10 + ((wr_u64_le(b, 0, 2481595954557624876) + wr_u64_le(b, 8, 8762)) & 0);
+effect(mmap) fn lit_vs_j_tc(b:int) -> int = 10 + ((wr_u64_le(b, 0, 2481595954557624876) + wr_u64_le(b, 8, 8762)) & 0);
 
-effect(mmap)
-fn lit_elf_pass(b:int) -> int =
-  27 + ((wr_u64_le(b, 0, 4997411414374501445) + wr_u64_le(b, 8, 4414444942334578514) + wr_u64_le(b, 16, 8392847271558070608) + wr_u64_le(b, 24, 4027237)) & 0);
+effect(mmap) fn lit_elf_pass(b:int) -> int = 27 + ((wr_u64_le(b, 0, 4997411414374501445) + wr_u64_le(b, 8, 4414444942334578514) + wr_u64_le(b, 16, 8392847271558070608) + wr_u64_le(b, 24, 4027237)) & 0);
 
-effect(mmap)
-fn lit_elf_fail(b:int) -> int =
-  27 + ((wr_u64_le(b, 0, 4997411414374501445) + wr_u64_le(b, 8, 4414444942334578514) + wr_u64_le(b, 16, 8392847271439974726) + wr_u64_le(b, 24, 4027237)) & 0);
+effect(mmap) fn lit_elf_fail(b:int) -> int = 27 + ((wr_u64_le(b, 0, 4997411414374501445) + wr_u64_le(b, 8, 4414444942334578514) + wr_u64_le(b, 16, 8392847271439974726) + wr_u64_le(b, 24, 4027237)) & 0);
 
-effect(mmap)
-fn lit_elf_sha(b:int) -> int =
-  8 + ((wr_u64_le(b, 0, 4410771375554851616)) & 0);
+effect(mmap) fn lit_elf_sha(b:int) -> int = 8 + ((wr_u64_le(b, 0, 4410771375554851616)) & 0);
 
-effect(mmap)
-fn lit_err_pre(b:int) -> int =
-  4 + ((wr_u64_le(b, 0, 1532121669)) & 0);
+effect(mmap) fn lit_err_pre(b:int) -> int = 4 + ((wr_u64_le(b, 0, 1532121669)) & 0);
 
-effect(mmap)
-fn lit_err_mid(b:int) -> int =
-  3 + ((wr_u64_le(b, 0, 2112093)) & 0);
+effect(mmap) fn lit_err_mid(b:int) -> int = 3 + ((wr_u64_le(b, 0, 2112093)) & 0);
 
-effect(mmap)
-fn lit_err_sep(b:int) -> int =
-  2 + ((wr_u64_le(b, 0, 8250)) & 0);
+effect(mmap) fn lit_err_sep(b:int) -> int = 2 + ((wr_u64_le(b, 0, 8250)) & 0);
 
-effect(mmap)
-fn lit_err_code(b:int) -> int =
-  7 + ((wr_u64_le(b, 0, 17281455619254304)) & 0);
+effect(mmap) fn lit_err_code(b:int) -> int = 7 + ((wr_u64_le(b, 0, 17281455619254304)) & 0);
 
-effect(mmap)
-fn lit_err_suf(b:int) -> int =
-  2 + ((wr_u64_le(b, 0, 2601)) & 0);
+effect(mmap) fn lit_err_suf(b:int) -> int = 2 + ((wr_u64_le(b, 0, 2601)) & 0);
 
-effect(mmap)
-fn lit_op_sha(b:int) -> int =
-  6 + ((wr_u64_le(b, 0, 59602106411123)) & 0);
+effect(mmap) fn lit_op_sha(b:int) -> int = 6 + ((wr_u64_le(b, 0, 59602106411123)) & 0);
 
-effect(mmap)
-fn lit_op_elf(b:int) -> int =
-  11 + ((wr_u64_le(b, 0, 7810699067996334179) + wr_u64_le(b, 8, 3421798)) & 0);
+effect(mmap) fn lit_op_elf(b:int) -> int = 11 + ((wr_u64_le(b, 0, 7810699067996334179) + wr_u64_le(b, 8, 3421798)) & 0);
 
-effect(mmap)
-fn lit_op_vs(b:int) -> int =
-  12 + ((wr_u64_le(b, 0, 8299423169076422006) + wr_u64_le(b, 8, 1801675124)) & 0);
+effect(mmap) fn lit_op_vs(b:int) -> int = 12 + ((wr_u64_le(b, 0, 8299423169076422006) + wr_u64_le(b, 8, 1801675124)) & 0);
 
-effect(mmap)
-fn lit_e_eperm(b:int) -> int =
-  5 + ((wr_u64_le(b, 0, 332092756037)) & 0);
+effect(mmap) fn lit_e_eperm(b:int) -> int = 5 + ((wr_u64_le(b, 0, 332092756037)) & 0);
 
-effect(mmap)
-fn lit_e_enoent(b:int) -> int =
-  6 + ((wr_u64_le(b, 0, 92695147007557)) & 0);
+effect(mmap) fn lit_e_enoent(b:int) -> int = 6 + ((wr_u64_le(b, 0, 92695147007557)) & 0);
 
-effect(mmap)
-fn lit_e_eio(b:int) -> int =
-  3 + ((wr_u64_le(b, 0, 5196101)) & 0);
+effect(mmap) fn lit_e_eio(b:int) -> int = 3 + ((wr_u64_le(b, 0, 5196101)) & 0);
 
-effect(mmap)
-fn lit_e_eacces(b:int) -> int =
-  6 + ((wr_u64_le(b, 0, 91556946329925)) & 0);
+effect(mmap) fn lit_e_eacces(b:int) -> int = 6 + ((wr_u64_le(b, 0, 91556946329925)) & 0);
 
-effect(mmap)
-fn lit_e_eexist(b:int) -> int =
-  6 + ((wr_u64_le(b, 0, 92716689540421)) & 0);
+effect(mmap) fn lit_e_eexist(b:int) -> int = 6 + ((wr_u64_le(b, 0, 92716689540421)) & 0);
 
-effect(mmap)
-fn lit_e_enotdir(b:int) -> int =
-  7 + ((wr_u64_le(b, 0, 23161505911361093)) & 0);
+effect(mmap) fn lit_e_enotdir(b:int) -> int = 7 + ((wr_u64_le(b, 0, 23161505911361093)) & 0);
 
-effect(mmap)
-fn lit_e_eisdir(b:int) -> int =
-  6 + ((wr_u64_le(b, 0, 90474632399173)) & 0);
+effect(mmap) fn lit_e_eisdir(b:int) -> int = 6 + ((wr_u64_le(b, 0, 90474632399173)) & 0);
 
-effect(mmap)
-fn lit_e_einval(b:int) -> int =
-  6 + ((wr_u64_le(b, 0, 83843504556357)) & 0);
+effect(mmap) fn lit_e_einval(b:int) -> int = 6 + ((wr_u64_le(b, 0, 83843504556357)) & 0);
 
-effect(mmap)
-fn lit_e_efbig(b:int) -> int =
-  5 + ((wr_u64_le(b, 0, 306171758149)) & 0);
+effect(mmap) fn lit_e_efbig(b:int) -> int = 5 + ((wr_u64_le(b, 0, 306171758149)) & 0);
 
-effect(mmap)
-fn lit_e_eloop(b:int) -> int =
-  5 + ((wr_u64_le(b, 0, 344927980613)) & 0);
+effect(mmap) fn lit_e_eloop(b:int) -> int = 5 + ((wr_u64_le(b, 0, 344927980613)) & 0);
 
-effect(mmap)
-fn lit_e_sz(b:int) -> int =
-  10 + ((wr_u64_le(b, 0, 5569066386289477971) + wr_u64_le(b, 8, 21577)) & 0);
+effect(mmap) fn lit_e_sz(b:int) -> int = 10 + ((wr_u64_le(b, 0, 5569066386289477971) + wr_u64_le(b, 8, 21577)) & 0);
 
-effect(mmap)
-fn lit_e_sr(b:int) -> int =
-  10 + ((wr_u64_le(b, 0, 4995159752470120531) + wr_u64_le(b, 8, 17473)) & 0);
+effect(mmap) fn lit_e_sr(b:int) -> int = 10 + ((wr_u64_le(b, 0, 4995159752470120531) + wr_u64_le(b, 8, 17473)) & 0);
 
-effect(mmap)
-fn lit_e_io(b:int) -> int =
-  8 + ((wr_u64_le(b, 0, 5931049747574902601)) & 0);
+effect(mmap) fn lit_e_io(b:int) -> int = 8 + ((wr_u64_le(b, 0, 5931049747574902601)) & 0);
 
 // ---- arena layout (m = 8 MiB) ----
-effect(mmap)
-fn o_s256(m:int) -> int = m;
-effect(mmap)
-fn gdcc18_o_tmp(m:int) -> int = m + 4096;
-effect(mmap)
-fn gdcc18_o_out(m:int) -> int = m + 8192;
-effect(mmap)
-fn gdcc18_o_stat(m:int) -> int = m + 24576;
-effect(mmap)
-fn o_tc(m:int) -> int = m + 25600;
-effect(mmap)
-fn o_tc_hex(m:int) -> int = m + 26624;
-effect(mmap)
-fn o_path(m:int) -> int = m + 27648;
-effect(mmap)
-fn gdcc18_o_fbuf(m:int) -> int = m + 65536;
+effect(mmap) fn o_s256(m:int) -> int = m;
+effect(mmap) fn gdcc18_o_tmp(m:int) -> int = m + 4096;
+effect(mmap) fn gdcc18_o_out(m:int) -> int = m + 8192;
+effect(mmap) fn gdcc18_o_stat(m:int) -> int = m + 24576;
+effect(mmap) fn o_tc(m:int) -> int = m + 25600;
+effect(mmap) fn o_tc_hex(m:int) -> int = m + 26624;
+effect(mmap) fn o_path(m:int) -> int = m + 27648;
+effect(mmap) fn gdcc18_o_fbuf(m:int) -> int = m + 65536;
 fn gdcc18_fbuf_cap() -> int = 4194304;
 
 // ---- basic buffer & cstr helpers ----
-effect(mmap)
-fn gdcc18_wr_u32_le(b:int, o:int, v:int) -> int =
+effect(mmap) fn gdcc18_wr_u32_le(b:int, o:int, v:int) -> int =
   let _0 = buf_set_byte(b, o, v & 255) in
   let _1 = buf_set_byte(b, o + 1, (v >> 8) & 255) in
   let _2 = buf_set_byte(b, o + 2, (v >> 16) & 255) in
   let _3 = buf_set_byte(b, o + 3, (v >> 24) & 255) in
   (_0 + _1 + _2 + _3) & 0;
 
-effect(mmap)
-fn gdcc18_cstr_len_step(len:int, i:int, p:int) -> int =
-  len < i ? len : (buf_byte(p, i) == 0 ? i : i + 1);
-effect(mmap)
-fn cstr_len(p:int) -> int =
-  iterate(gdcc18_cstr_len_step, 4096, 0, p);
+effect(mmap) fn gdcc18_cstr_len_step(len:int, i:int, p:int) -> int = len < i ? len : (buf_byte(p, i) == 0 ? i : i + 1);
+effect(mmap) fn cstr_len(p:int) -> int = iterate(gdcc18_cstr_len_step, 4096, 0, p);
 
-effect(mmap)
-fn gdcc18_cstr_eq_step(ok:int, i:int, a:int, b:int) -> int =
+effect(mmap) fn gdcc18_cstr_eq_step(ok:int, i:int, a:int, b:int) -> int =
   ok != 1 ? ok :
   let ca = buf_byte(a, i) in
   let cb = buf_byte(b, i) in
   ca != cb ? 0 : (ca == 0 ? 2 : 1);
-effect(mmap)
-fn gdcc18_cstr_eq(a:int, b:int) -> int =
-  iterate(gdcc18_cstr_eq_step, 512, 1, a, b) == 2 ? 1 : 0;
+effect(mmap) fn gdcc18_cstr_eq(a:int, b:int) -> int = iterate(gdcc18_cstr_eq_step, 512, 1, a, b) == 2 ? 1 : 0;
 
-effect(mmap)
-fn gdcc18_mem_copy_step(acc:int, i:int, dst:int, src:int) -> int =
-  acc + (buf_set_byte(dst, i, buf_byte(src, i)) & 0);
-effect(mmap)
-fn gdcc18_mem_copy(dst:int, src:int, n:int) -> int =
-  n <= 0 ? 0 : iterate(gdcc18_mem_copy_step, n, 0, dst, src);
+effect(mmap) fn gdcc18_mem_copy_step(acc:int, i:int, dst:int, src:int) -> int = acc + (buf_set_byte(dst, i, buf_byte(src, i)) & 0);
+effect(mmap) fn gdcc18_mem_copy(dst:int, src:int, n:int) -> int = n <= 0 ? 0 : iterate(gdcc18_mem_copy_step, n, 0, dst, src);
 
-effect(mmap)
-fn gdcc18_sbuf_raw(b:int, pos:int, src:int, n:int) -> int =
+effect(mmap) fn gdcc18_sbuf_raw(b:int, pos:int, src:int, n:int) -> int =
   let _c = gdcc18_mem_copy(b + pos, src, n) in
   pos + n + (_c & 0);
 
-effect(mmap)
-fn gdcc18_sbuf_cstr(b:int, pos:int, src:int) -> int =
-  gdcc18_sbuf_raw(b, pos, src, cstr_len(src));
+effect(mmap) fn gdcc18_sbuf_cstr(b:int, pos:int, src:int) -> int = gdcc18_sbuf_raw(b, pos, src, cstr_len(src));
 
-effect(mmap)
-fn gdcc18_sbuf_byte(b:int, pos:int, ch:int) -> int =
+effect(mmap) fn gdcc18_sbuf_byte(b:int, pos:int, ch:int) -> int =
   let _w = buf_set_byte(b, pos, ch) in
   pos + 1 + (_w & 0);
 
-effect(mmap)
-fn gdcc18_fmt_u64_rev_step(st:int, _i:int, tmp:int) -> int =
+effect(mmap) fn gdcc18_fmt_u64_rev_step(st:int, _i:int, tmp:int) -> int =
   let n = st & 63 in
   let v = st >> 6 in
   (v == 0 && n > 0) ? st :
@@ -285,36 +158,29 @@ fn gdcc18_fmt_u64_rev_step(st:int, _i:int, tmp:int) -> int =
   let _w = buf_set_byte(tmp, n, 48 + d) in
   ((v / 10) << 6) | ((n + 1) + (_w & 0));
 
-effect(mmap)
-fn gdcc18_fmt_u64_copy_step(acc:int, i:int, dst:int, pos:int, tmp:int, n:int) -> int =
+effect(mmap) fn gdcc18_fmt_u64_copy_step(acc:int, i:int, dst:int, pos:int, tmp:int, n:int) -> int =
   acc + (buf_set_byte(dst, pos + i, buf_byte(tmp, n - 1 - i)) & 0);
 
-effect(mmap)
-fn gdcc18_sbuf_u64(dst:int, pos:int, v:int, tmp:int) -> int =
+effect(mmap) fn gdcc18_sbuf_u64(dst:int, pos:int, v:int, tmp:int) -> int =
   let st = iterate(gdcc18_fmt_u64_rev_step, 24, v << 6, tmp) in
   let n = st & 63 in
   let _c = iterate(gdcc18_fmt_u64_copy_step, n, 0, dst, pos, tmp, n) in
   pos + n + (_c & 0);
 
-effect(mmap)
-fn sbuf_i64(dst:int, pos:int, v:int, tmp:int) -> int =
+effect(mmap) fn sbuf_i64(dst:int, pos:int, v:int, tmp:int) -> int =
   v < 0 ? gdcc18_sbuf_u64(dst, gdcc18_sbuf_byte(dst, pos, 45), 0 - v, tmp) :
   gdcc18_sbuf_u64(dst, pos, v, tmp);
 
-effect(write)
-fn gdcc18_write_all(fd:int, buf:int, n:int) -> int =
-  n <= 0 ? 0 : sys_write(fd, buf, n);
+effect(write) fn gdcc18_write_all(fd:int, buf:int, n:int) -> int = n <= 0 ? 0 : sys_write(fd, buf, n);
 
 // ---- ELF64 zero-libc verifier ----
-effect(mmap)
-fn elf_phdr_step(st:int, i:int, fb:int, phoff:int, phentsz:int) -> int =
+effect(mmap) fn elf_phdr_step(st:int, i:int, fb:int, phoff:int, phentsz:int) -> int =
   st < 0 ? st :
   let pt = rd_u32_le(fb, phoff + i * phentsz) in
   (pt == 2 || pt == 3) ? -1 :
   pt == 1 ? 1 : st;
 
-effect(mmap)
-fn verify_elf64_zero_libc(fb:int, sz:int) -> int =
+effect(mmap) fn verify_elf64_zero_libc(fb:int, sz:int) -> int =
   sz < 64 ? 0 :
   (buf_byte(fb, 0) != 127 || buf_byte(fb, 1) != 69 || buf_byte(fb, 2) != 76 || buf_byte(fb, 3) != 70) ? 0 :
   (buf_byte(fb, 4) != 2 || buf_byte(fb, 5) != 1) ? 0 :
@@ -330,8 +196,7 @@ fn verify_elf64_zero_libc(fb:int, sz:int) -> int =
   iterate(elf_phdr_step, phnum, 0, fb, phoff, phentsz) == 1 ? 1 : 0;
 
 // ---- I/O & SHA-256 ----
-effect(mmap, openat, read, close, fstat)
-fn gdcc18_read_loop_step(st:int, _i:int, fd:int, buf:int, target:int) -> int =
+effect(mmap, openat, read, close, fstat) fn gdcc18_read_loop_step(st:int, _i:int, fd:int, buf:int, target:int) -> int =
   st < 0 ? st :
   st >= target ? st :
   let rem = target - st in
@@ -339,8 +204,7 @@ fn gdcc18_read_loop_step(st:int, _i:int, fd:int, buf:int, target:int) -> int =
   let got = sys_read(fd, buf + st, chunk) in
   got < 0 ? got : (got == 0 ? st : st + got);
 
-effect(mmap, openat, read, close, fstat)
-fn read_file_and_hash(m:int, path:int) -> int =
+effect(mmap, openat, read, close, fstat) fn read_file_and_hash(m:int, path:int) -> int =
   let fd = sys_openat(-100, path, 131072, 0) in
   fd < 0 ? fd :
   let st = gdcc18_o_stat(m) in
@@ -358,8 +222,7 @@ fn read_file_and_hash(m:int, path:int) -> int =
   let _f = s256_final_hex(c) in
   sz + ((_cl + _i + _u + _f) & 0);
 
-effect(mmap)
-fn emit_errno_name(b:int, pos:int, rc:int) -> int =
+effect(mmap) fn emit_errno_name(b:int, pos:int, rc:int) -> int =
   rc == -2002 ? (pos + lit_e_sz(b + pos)) :
   rc == -2003 ? (pos + lit_e_sr(b + pos)) :
   rc == -2 ? (pos + lit_e_enoent(b + pos)) :
@@ -374,8 +237,7 @@ fn emit_errno_name(b:int, pos:int, rc:int) -> int =
   rc == -40 ? (pos + lit_e_eloop(b + pos)) :
   (pos + lit_e_io(b + pos));
 
-effect(mmap, write)
-fn report_io_err(m:int, op_kind:int, path:int, rc:int) -> int =
+effect(mmap, write) fn report_io_err(m:int, op_kind:int, path:int, rc:int) -> int =
   let b = gdcc18_o_out(m) in
   let tmp = gdcc18_o_tmp(m) in
   let p0 = lit_err_pre(b) in
@@ -393,8 +255,7 @@ fn report_io_err(m:int, op_kind:int, path:int, rc:int) -> int =
   1 + (_w & 0);
 
 // ---- cmd_sha256 ----
-effect(mmap, openat, read, write, close, fstat)
-fn cmd_sha256(m:int, path:int) -> int =
+effect(mmap, openat, read, write, close, fstat) fn cmd_sha256(m:int, path:int) -> int =
   let sz = read_file_and_hash(m, path) in
   sz < 0 ? report_io_err(m, 1, path, sz) :
   let b = gdcc18_o_out(m) in
@@ -407,8 +268,7 @@ fn cmd_sha256(m:int, path:int) -> int =
   0 + (_w & 0);
 
 // ---- cmd_check_elf64 ----
-effect(mmap, openat, read, write, close, fstat)
-fn cmd_check_elf64(m:int, path:int) -> int =
+effect(mmap, openat, read, write, close, fstat) fn cmd_check_elf64(m:int, path:int) -> int =
   let sz = read_file_and_hash(m, path) in
   sz < 0 ? report_io_err(m, 2, path, sz) :
   let ok = verify_elf64_zero_libc(gdcc18_o_fbuf(m), sz) in
@@ -422,16 +282,14 @@ fn cmd_check_elf64(m:int, path:int) -> int =
   (ok == 1 ? 0 : 1) + (_w & 0);
 
 // ---- cmd_verify_stack ----
-effect(mmap)
-fn load_stage_path(p:int, idx:int) -> int =
+effect(mmap) fn load_stage_path(p:int, idx:int) -> int =
   idx == 0 ? lit_s1(p) :
   idx == 1 ? lit_s2(p) :
   idx == 2 ? lit_s3(p) :
   idx == 3 ? lit_s4(p) :
   lit_s5(p);
 
-effect(mmap, openat, read, close, fstat)
-fn vs_stage_step(st:int, idx:int, m:int) -> int =
+effect(mmap, openat, read, close, fstat) fn vs_stage_step(st:int, idx:int, m:int) -> int =
   // st packs: stages_present (bits 0..7) | stages_zero_libc (bits 8..15) | tc_pos (bits 16..31) | total_bytes (bits 32..63)
   let pbuf = o_path(m) in
   let _pl = load_stage_path(pbuf, idx) in
@@ -445,8 +303,7 @@ fn vs_stage_step(st:int, idx:int, m:int) -> int =
   let _cp = gdcc18_mem_copy(o_tc(m) + tcp, o_s256(m) + 240, 64) in
   ((sp + 1) | ((szo + ok) << 8) | ((tcp + 64) << 16) | ((tot + sz) << 32)) + (_cp & 0);
 
-effect(mmap, openat, read, write, close, fstat)
-fn cmd_verify_stack(m:int, json_mode:int) -> int =
+effect(mmap, openat, read, write, close, fstat) fn cmd_verify_stack(m:int, json_mode:int) -> int =
   let lpath = o_path(m) in
   let _lp = lit_launcher(lpath) in
   let lsz = read_file_and_hash(m, lpath + (_lp & 0)) in
@@ -495,185 +352,95 @@ fn cmd_verify_stack(m:int, json_mode:int) -> int =
   let _w = gdcc18_write_all(1, b, len + _dep) in
   (ok == 1 ? 0 : 1) + (_w & 0);
 
-effect(mmap)
-fn lit_cmd_det_compile(b:int) -> int =
-  14 + ((wr_u64_le(b, 0, 8026308938844876077) + wr_u64_le(b, 8, 435610546285)) & 0);
+effect(mmap) fn lit_cmd_det_compile(b:int) -> int = 14 + ((wr_u64_le(b, 0, 8026308938844876077) + wr_u64_le(b, 8, 435610546285)) & 0);
 
-effect(mmap)
-fn lit_cmd_bootstrap(b:int) -> int =
-  12 + ((wr_u64_le(b, 0, 8391178552680262957) + wr_u64_le(b, 8, 7364978)) & 0);
+effect(mmap) fn lit_cmd_bootstrap(b:int) -> int = 12 + ((wr_u64_le(b, 0, 8391178552680262957) + wr_u64_le(b, 8, 7364978)) & 0);
 
-effect(mmap)
-fn lit_usage_det(b:int) -> int =
-  68 + ((wr_u64_le(b, 0, 7431003592361866069) + wr_u64_le(b, 8, 8243124888234385267) + wr_u64_le(b, 16, 7810191068106810207) + wr_u64_le(b, 24, 3275354309934260329) + wr_u64_le(b, 32, 2334391181975056227) + wr_u64_le(b, 40, 4500053901607859004) + wr_u64_le(b, 48, 7810700206465301536) + wr_u64_le(b, 56, 7449354445518814822) + wr_u64_le(b, 64, 679283)) & 0);
+effect(mmap) fn lit_usage_det(b:int) -> int = 68 + ((wr_u64_le(b, 0, 7431003592361866069) + wr_u64_le(b, 8, 8243124888234385267) + wr_u64_le(b, 16, 7810191068106810207) + wr_u64_le(b, 24, 3275354309934260329) + wr_u64_le(b, 32, 2334391181975056227) + wr_u64_le(b, 40, 4500053901607859004) + wr_u64_le(b, 48, 7810700206465301536) + wr_u64_le(b, 56, 7449354445518814822) + wr_u64_le(b, 64, 679283)) & 0);
 
-effect(mmap)
-fn lit_def_stages(b:int) -> int =
-  17 + ((wr_u64_le(b, 0, 7021802808247545698) + wr_u64_le(b, 8, 8315165955272683376) + wr_u64_le(b, 16, 0)) & 0);
+effect(mmap) fn lit_def_stages(b:int) -> int = 17 + ((wr_u64_le(b, 0, 7021802808247545698) + wr_u64_le(b, 8, 8315165955272683376) + wr_u64_le(b, 16, 0)) & 0);
 
-effect(mmap)
-fn lit_env_pfx(b:int) -> int =
-  21 + ((wr_u64_le(b, 0, 5207933879735767879) + wr_u64_le(b, 8, 6867502654630941519) + wr_u64_le(b, 16, 1028802884)) & 0);
+effect(mmap) fn lit_env_pfx(b:int) -> int = 21 + ((wr_u64_le(b, 0, 5207933879735767879) + wr_u64_le(b, 8, 6867502654630941519) + wr_u64_le(b, 16, 1028802884)) & 0);
 
-effect(mmap)
-fn lit_suf_d1(b:int) -> int =
-  4 + ((wr_u64_le(b, 0, 3236910)) & 0);
+effect(mmap) fn lit_suf_d1(b:int) -> int = 4 + ((wr_u64_le(b, 0, 3236910)) & 0);
 
-effect(mmap)
-fn lit_suf_d2(b:int) -> int =
-  4 + ((wr_u64_le(b, 0, 3302446)) & 0);
+effect(mmap) fn lit_suf_d2(b:int) -> int = 4 + ((wr_u64_le(b, 0, 3302446)) & 0);
 
-effect(mmap)
-fn lit_atlas_name(b:int) -> int =
-  36 + ((wr_u64_le(b, 0, 8227343653525545326) + wr_u64_le(b, 8, 7955940126166573925) + wr_u64_le(b, 16, 8028075781285639283) + wr_u64_le(b, 24, 3347126066503298414) + wr_u64_le(b, 32, 3289971)) & 0);
+effect(mmap) fn lit_atlas_name(b:int) -> int = 36 + ((wr_u64_le(b, 0, 8227343653525545326) + wr_u64_le(b, 8, 7955940126166573925) + wr_u64_le(b, 16, 8028075781285639283) + wr_u64_le(b, 24, 3347126066503298414) + wr_u64_le(b, 32, 3289971)) & 0);
 
-effect(mmap)
-fn lit_b_s1(b:int) -> int =
-  42 + ((wr_u64_le(b, 0, 8299401247563473262) + wr_u64_le(b, 8, 7955940130210084207) + wr_u64_le(b, 16, 3276776026909074806) + wr_u64_le(b, 24, 3274791361041757538) + wr_u64_le(b, 32, 7810700223645116780) + wr_u64_le(b, 40, 102)) & 0);
+effect(mmap) fn lit_b_s1(b:int) -> int = 42 + ((wr_u64_le(b, 0, 8299401247563473262) + wr_u64_le(b, 8, 7955940130210084207) + wr_u64_le(b, 16, 3276776026909074806) + wr_u64_le(b, 24, 3274791361041757538) + wr_u64_le(b, 32, 7810700223645116780) + wr_u64_le(b, 40, 102)) & 0);
 
-effect(mmap)
-fn lit_b_s2(b:int) -> int =
-  43 + ((wr_u64_le(b, 0, 8299401247563473262) + wr_u64_le(b, 8, 7955940130210084207) + wr_u64_le(b, 16, 3276776026909074806) + wr_u64_le(b, 24, 8243124901069940082) + wr_u64_le(b, 32, 7290897292518321197) + wr_u64_le(b, 40, 26220)) & 0);
+effect(mmap) fn lit_b_s2(b:int) -> int = 43 + ((wr_u64_le(b, 0, 8299401247563473262) + wr_u64_le(b, 8, 7955940130210084207) + wr_u64_le(b, 16, 3276776026909074806) + wr_u64_le(b, 24, 8243124901069940082) + wr_u64_le(b, 32, 7290897292518321197) + wr_u64_le(b, 40, 26220)) & 0);
 
-effect(mmap)
-fn lit_b_s3(b:int) -> int =
-  34 + ((wr_u64_le(b, 0, 8227343653525545326) + wr_u64_le(b, 8, 8246140827155260261) + wr_u64_le(b, 16, 3274802424726252143) + wr_u64_le(b, 24, 7810700223645116780) + wr_u64_le(b, 32, 102)) & 0);
+effect(mmap) fn lit_b_s3(b:int) -> int = 34 + ((wr_u64_le(b, 0, 8227343653525545326) + wr_u64_le(b, 8, 8246140827155260261) + wr_u64_le(b, 16, 3274802424726252143) + wr_u64_le(b, 24, 7810700223645116780) + wr_u64_le(b, 32, 102)) & 0);
 
-effect(mmap)
-fn lit_b_s4(b:int) -> int =
-  32 + ((wr_u64_le(b, 0, 8227343653525545326) + wr_u64_le(b, 8, 7882756632221803365) + wr_u64_le(b, 16, 7596496640818836585) + wr_u64_le(b, 24, 28829629451629934)) & 0);
+effect(mmap) fn lit_b_s4(b:int) -> int = 32 + ((wr_u64_le(b, 0, 8227343653525545326) + wr_u64_le(b, 8, 7882756632221803365) + wr_u64_le(b, 16, 7596496640818836585) + wr_u64_le(b, 24, 28829629451629934)) & 0);
 
-effect(mmap)
-fn lit_b_s5(b:int) -> int =
-  35 + ((wr_u64_le(b, 0, 8227343653525545326) + wr_u64_le(b, 8, 7810699038183875429) + wr_u64_le(b, 16, 8243112814930832742) + wr_u64_le(b, 24, 7290897292518321197) + wr_u64_le(b, 32, 26220)) & 0);
+effect(mmap) fn lit_b_s5(b:int) -> int = 35 + ((wr_u64_le(b, 0, 8227343653525545326) + wr_u64_le(b, 8, 7810699038183875429) + wr_u64_le(b, 16, 8243112814930832742) + wr_u64_le(b, 24, 7290897292518321197) + wr_u64_le(b, 32, 26220)) & 0);
 
-effect(mmap)
-fn lit_src_s1(b:int) -> int =
-  41 + ((wr_u64_le(b, 0, 7380385434744091251) + wr_u64_le(b, 8, 8462108872506830696) + wr_u64_le(b, 16, 7311152443094819698) + wr_u64_le(b, 24, 8458373049789412462) + wr_u64_le(b, 32, 8315666305825139817) + wr_u64_le(b, 40, 0)) & 0);
+effect(mmap) fn lit_src_s1(b:int) -> int = 41 + ((wr_u64_le(b, 0, 7380385434744091251) + wr_u64_le(b, 8, 8462108872506830696) + wr_u64_le(b, 16, 7311152443094819698) + wr_u64_le(b, 24, 8458373049789412462) + wr_u64_le(b, 32, 8315666305825139817) + wr_u64_le(b, 40, 0)) & 0);
 
-effect(mmap)
-fn lit_src_s2(b:int) -> int =
-  42 + ((wr_u64_le(b, 0, 7380385434744091251) + wr_u64_le(b, 8, 8462108872506830696) + wr_u64_le(b, 16, 7311152443094819698) + wr_u64_le(b, 24, 7309955144809935982) + wr_u64_le(b, 32, 7435005814939348851) + wr_u64_le(b, 40, 115)) & 0);
+effect(mmap) fn lit_src_s2(b:int) -> int = 42 + ((wr_u64_le(b, 0, 7380385434744091251) + wr_u64_le(b, 8, 8462108872506830696) + wr_u64_le(b, 16, 7311152443094819698) + wr_u64_le(b, 24, 7309955144809935982) + wr_u64_le(b, 32, 7435005814939348851) + wr_u64_le(b, 40, 115)) & 0);
 
-effect(mmap)
-fn lit_src_s3(b:int) -> int =
-  33 + ((wr_u64_le(b, 0, 7380385434744091251) + wr_u64_le(b, 8, 7162256330545393512) + wr_u64_le(b, 16, 7669474516558705263) + wr_u64_le(b, 24, 8315666305993958245) + wr_u64_le(b, 32, 0)) & 0);
+effect(mmap) fn lit_src_s3(b:int) -> int = 33 + ((wr_u64_le(b, 0, 7380385434744091251) + wr_u64_le(b, 8, 7162256330545393512) + wr_u64_le(b, 16, 7669474516558705263) + wr_u64_le(b, 24, 8315666305993958245) + wr_u64_le(b, 32, 0)) & 0);
 
-effect(mmap)
-fn lit_src_s4(b:int) -> int =
-  31 + ((wr_u64_le(b, 0, 7380385434744091251) + wr_u64_le(b, 8, 7162256330545393512) + wr_u64_le(b, 16, 8388356062274941551) + wr_u64_le(b, 24, 126886998074740)) & 0);
+effect(mmap) fn lit_src_s4(b:int) -> int = 31 + ((wr_u64_le(b, 0, 7380385434744091251) + wr_u64_le(b, 8, 7162256330545393512) + wr_u64_le(b, 16, 8388356062274941551) + wr_u64_le(b, 24, 126886998074740)) & 0);
 
-effect(mmap)
-fn lit_src_s5(b:int) -> int =
-  34 + ((wr_u64_le(b, 0, 7380385434744091251) + wr_u64_le(b, 8, 7162256330545393512) + wr_u64_le(b, 16, 3271421361140298351) + wr_u64_le(b, 24, 7435005814754929004) + wr_u64_le(b, 32, 115)) & 0);
+effect(mmap) fn lit_src_s5(b:int) -> int = 34 + ((wr_u64_le(b, 0, 7380385434744091251) + wr_u64_le(b, 8, 7162256330545393512) + wr_u64_le(b, 16, 3271421361140298351) + wr_u64_le(b, 24, 7435005814754929004) + wr_u64_le(b, 32, 115)) & 0);
 
-effect(mmap)
-fn lit_opt_ord(b:int) -> int =
-  10 + ((wr_u64_le(b, 0, 7020664749254716717) + wr_u64_le(b, 8, 108)) & 0);
+effect(mmap) fn lit_opt_ord(b:int) -> int = 10 + ((wr_u64_le(b, 0, 7020664749254716717) + wr_u64_le(b, 8, 108)) & 0);
 
-effect(mmap)
-fn lit_val_m1(b:int) -> int =
-  3 + ((wr_u64_le(b, 0, 12589)) & 0);
+effect(mmap) fn lit_val_m1(b:int) -> int = 3 + ((wr_u64_le(b, 0, 12589)) & 0);
 
-effect(mmap)
-fn lit_opt_reg(b:int) -> int =
-  10 + ((wr_u64_le(b, 0, 7957694959391485229) + wr_u64_le(b, 8, 115)) & 0);
+effect(mmap) fn lit_opt_reg(b:int) -> int = 10 + ((wr_u64_le(b, 0, 7957694959391485229) + wr_u64_le(b, 8, 115)) & 0);
 
-effect(mmap)
-fn lit_val_2(b:int) -> int =
-  2 + ((wr_u64_le(b, 0, 50)) & 0);
+effect(mmap) fn lit_val_2(b:int) -> int = 2 + ((wr_u64_le(b, 0, 50)) & 0);
 
-effect(mmap)
-fn lit_opt_sca(b:int) -> int =
-  10 + ((wr_u64_le(b, 0, 8241987958600838445) + wr_u64_le(b, 8, 115)) & 0);
+effect(mmap) fn lit_opt_sca(b:int) -> int = 10 + ((wr_u64_le(b, 0, 8241987958600838445) + wr_u64_le(b, 8, 115)) & 0);
 
-effect(mmap)
-fn lit_val_0(b:int) -> int =
-  2 + ((wr_u64_le(b, 0, 48)) & 0);
+effect(mmap) fn lit_val_0(b:int) -> int = 2 + ((wr_u64_le(b, 0, 48)) & 0);
 
-effect(mmap)
-fn lit_val_8(b:int) -> int =
-  2 + ((wr_u64_le(b, 0, 56)) & 0);
+effect(mmap) fn lit_val_8(b:int) -> int = 2 + ((wr_u64_le(b, 0, 56)) & 0);
 
-effect(mmap)
-fn lit_opt_geo(b:int) -> int =
-  6 + ((wr_u64_le(b, 0, 478442630445)) & 0);
+effect(mmap) fn lit_opt_geo(b:int) -> int = 6 + ((wr_u64_le(b, 0, 478442630445)) & 0);
 
-effect(mmap)
-fn lit_geo_12(b:int) -> int =
-  17 + ((wr_u64_le(b, 0, 3185223832935412020) + wr_u64_le(b, 8, 3185794488126943281) + wr_u64_le(b, 16, 48)) & 0);
+effect(mmap) fn lit_geo_12(b:int) -> int = 17 + ((wr_u64_le(b, 0, 3185223832935412020) + wr_u64_le(b, 8, 3185794488126943281) + wr_u64_le(b, 16, 48)) & 0);
 
-effect(mmap)
-fn lit_geo_3(b:int) -> int =
-  17 + ((wr_u64_le(b, 0, 3185223832935412020) + wr_u64_le(b, 8, 3184097920075970355) + wr_u64_le(b, 16, 48)) & 0);
+effect(mmap) fn lit_geo_3(b:int) -> int = 17 + ((wr_u64_le(b, 0, 3185223832935412020) + wr_u64_le(b, 8, 3184097920075970355) + wr_u64_le(b, 16, 48)) & 0);
 
-effect(mmap)
-fn lit_geo_4(b:int) -> int =
-  17 + ((wr_u64_le(b, 0, 3185223832935412020) + wr_u64_le(b, 8, 3184097920076101937) + wr_u64_le(b, 16, 48)) & 0);
+effect(mmap) fn lit_geo_4(b:int) -> int = 17 + ((wr_u64_le(b, 0, 3185223832935412020) + wr_u64_le(b, 8, 3184097920076101937) + wr_u64_le(b, 16, 48)) & 0);
 
-effect(mmap)
-fn lit_geo_5(b:int) -> int =
-  18 + ((wr_u64_le(b, 0, 3184666372000526386) + wr_u64_le(b, 8, 3185787869531945009) + wr_u64_le(b, 16, 48)) & 0);
+effect(mmap) fn lit_geo_5(b:int) -> int = 18 + ((wr_u64_le(b, 0, 3184666372000526386) + wr_u64_le(b, 8, 3185787869531945009) + wr_u64_le(b, 16, 48)) & 0);
 
-effect(mmap)
-fn lit_opt_rr(b:int) -> int =
-  16 + ((wr_u64_le(b, 0, 7957694959391485229) + wr_u64_le(b, 8, 32770349001437741)) & 0);
+effect(mmap) fn lit_opt_rr(b:int) -> int = 16 + ((wr_u64_le(b, 0, 7957694959391485229) + wr_u64_le(b, 8, 32770349001437741)) & 0);
 
-effect(mmap)
-fn lit_opt_zo(b:int) -> int =
-  13 + ((wr_u64_le(b, 0, 8011181849281441069) + wr_u64_le(b, 8, 1684369015)) & 0);
+effect(mmap) fn lit_opt_zo(b:int) -> int = 13 + ((wr_u64_le(b, 0, 8011181849281441069) + wr_u64_le(b, 8, 1684369015)) & 0);
 
-effect(mmap)
-fn lit_dc_j_pre(b:int) -> int =
-  33 + ((wr_u64_le(b, 0, 4189022085448540795) + wr_u64_le(b, 8, 7885630519426507810) + wr_u64_le(b, 16, 8296241989811988848) + wr_u64_le(b, 24, 2466321625225912692) + wr_u64_le(b, 32, 0)) & 0);
+effect(mmap) fn lit_dc_j_pre(b:int) -> int = 33 + ((wr_u64_le(b, 0, 4189022085448540795) + wr_u64_le(b, 8, 7885630519426507810) + wr_u64_le(b, 16, 8296241989811988848) + wr_u64_le(b, 24, 2466321625225912692) + wr_u64_le(b, 32, 0)) & 0);
 
-effect(mmap)
-fn lit_dc_j_b(b:int) -> int =
-  11 + ((wr_u64_le(b, 0, 8315180351695760418) + wr_u64_le(b, 8, 14882)) & 0);
+effect(mmap) fn lit_dc_j_b(b:int) -> int = 11 + ((wr_u64_le(b, 0, 8315180351695760418) + wr_u64_le(b, 8, 14882)) & 0);
 
-effect(mmap)
-fn lit_dc_j_d(b:int) -> int =
-  8 + ((wr_u64_le(b, 0, 16363431961829932)) & 0);
+effect(mmap) fn lit_dc_j_d(b:int) -> int = 8 + ((wr_u64_le(b, 0, 16363431961829932)) & 0);
 
-effect(mmap)
-fn lit_dc_j_z(b:int) -> int =
-  14 + ((wr_u64_le(b, 0, 7809082816003187244) + wr_u64_le(b, 8, 249685041769)) & 0);
+effect(mmap) fn lit_dc_j_z(b:int) -> int = 14 + ((wr_u64_le(b, 0, 7809082816003187244) + wr_u64_le(b, 8, 249685041769)) & 0);
 
-effect(mmap)
-fn lit_dc_j_s(b:int) -> int =
-  12 + ((wr_u64_le(b, 0, 3906083645759365676) + wr_u64_le(b, 8, 2243106)) & 0);
+effect(mmap) fn lit_dc_j_s(b:int) -> int = 12 + ((wr_u64_le(b, 0, 3906083645759365676) + wr_u64_le(b, 8, 2243106)) & 0);
 
-effect(mmap)
-fn lit_boot_pfx(b:int) -> int =
-  19 + ((wr_u64_le(b, 0, 3275074807475827759) + wr_u64_le(b, 8, 8029744607739934064) + wr_u64_le(b, 16, 11636)) & 0);
+effect(mmap) fn lit_boot_pfx(b:int) -> int = 19 + ((wr_u64_le(b, 0, 3275074807475827759) + wr_u64_le(b, 8, 8029744607739934064) + wr_u64_le(b, 16, 11636)) & 0);
 
-effect(mmap)
-fn lit_gen1_name(b:int) -> int =
-  5 + ((wr_u64_le(b, 0, 829318503)) & 0);
+effect(mmap) fn lit_gen1_name(b:int) -> int = 5 + ((wr_u64_le(b, 0, 829318503)) & 0);
 
-effect(mmap)
-fn lit_gen2_name(b:int) -> int =
-  5 + ((wr_u64_le(b, 0, 846095719)) & 0);
+effect(mmap) fn lit_gen2_name(b:int) -> int = 5 + ((wr_u64_le(b, 0, 846095719)) & 0);
 
-effect(mmap)
-fn lit_fp_ok(b:int) -> int =
-  16 + ((wr_u64_le(b, 0, 5715172673958988102) + wr_u64_le(b, 8, 9090003528601161)) & 0);
+effect(mmap) fn lit_fp_ok(b:int) -> int = 16 + ((wr_u64_le(b, 0, 5715172673958988102) + wr_u64_le(b, 8, 9090003528601161)) & 0);
 
-effect(mmap)
-fn lit_fp_mid(b:int) -> int =
-  10 + ((wr_u64_le(b, 0, 3906083645759365186) + wr_u64_le(b, 8, 61)) & 0);
+effect(mmap) fn lit_fp_mid(b:int) -> int = 10 + ((wr_u64_le(b, 0, 3906083645759365186) + wr_u64_le(b, 8, 61)) & 0);
 
-effect(mmap)
-fn lit_fp_mismatch(b:int) -> int =
-  26 + ((wr_u64_le(b, 0, 5715117698377599302) + wr_u64_le(b, 8, 5571877759591140937) + wr_u64_le(b, 16, 8245921731576026177) + wr_u64_le(b, 24, 32)) & 0);
+effect(mmap) fn lit_fp_mismatch(b:int) -> int = 26 + ((wr_u64_le(b, 0, 5715117698377599302) + wr_u64_le(b, 8, 5571877759591140937) + wr_u64_le(b, 16, 8245921731576026177) + wr_u64_le(b, 24, 32)) & 0);
 
-effect(mmap)
-fn lit_boot_done(b:int) -> int =
-  43 + ((wr_u64_le(b, 0, 5784104472570643802) + wr_u64_le(b, 8, 6870596709979016773) + wr_u64_le(b, 16, 6076287494088574291) + wr_u64_le(b, 24, 5932458230726738527) + wr_u64_le(b, 32, 3401660601374560321) + wr_u64_le(b, 40, 2613)) & 0);
+effect(mmap) fn lit_boot_done(b:int) -> int = 43 + ((wr_u64_le(b, 0, 5784104472570643802) + wr_u64_le(b, 8, 6870596709979016773) + wr_u64_le(b, 16, 6076287494088574291) + wr_u64_le(b, 24, 5932458230726738527) + wr_u64_le(b, 32, 3401660601374560321) + wr_u64_le(b, 40, 2613)) & 0);
 
-effect(mmap)
-fn lit_boot_fail(b:int) -> int =
-  63 + ((wr_u64_le(b, 0, 5006967399033819975) + wr_u64_le(b, 8, 5932458230726738527) + wr_u64_le(b, 16, 8956614303635427393) + wr_u64_le(b, 24, 8458427939285988467) + wr_u64_le(b, 32, 7016452567133875305) + wr_u64_le(b, 40, 7307199781571488884) + wr_u64_le(b, 48, 7306916073211652963) + wr_u64_le(b, 56, 11486510735219)) & 0);
+effect(mmap) fn lit_boot_fail(b:int) -> int = 63 + ((wr_u64_le(b, 0, 5006967399033819975) + wr_u64_le(b, 8, 5932458230726738527) + wr_u64_le(b, 16, 8956614303635427393) + wr_u64_le(b, 24, 8458427939285988467) + wr_u64_le(b, 32, 7016452567133875305) + wr_u64_le(b, 40, 7307199781571488884) + wr_u64_le(b, 48, 7306916073211652963) + wr_u64_le(b, 56, 11486510735219)) & 0);
 
 
 // ---- extended arena layout for --det-compile & --bootstrap ----
@@ -695,34 +462,25 @@ fn o_g2p(m:int) -> int = m + 6304768;
 fn o_sdir(m:int) -> int = m + 6310000;
 fn o_fb(m:int, slot:int) -> int = m + 6305792 + slot * 256;
 
-effect(mmap)
-fn cstr_copy_at_step(st:int, idx:int, dst:int, src:int) -> int =
+effect(mmap) fn cstr_copy_at_step(st:int, idx:int, dst:int, src:int) -> int =
   (st & 1) == 1 ? st :
   let pos = st >> 1 in
   let ch = buf_byte(src, idx) in
   let _w = buf_set_byte(dst, pos + idx, ch) in
   ch == 0 ? (1 | ((pos + idx) << 1)) + (_w & 0) : st + (_w & 0);
 
-effect(mmap)
-fn cstr_cat_into(dst:int, pos:int, src:int, cap:int) -> int =
-  iterate(cstr_copy_at_step, cap, pos << 1, dst, src) >> 1;
+effect(mmap) fn cstr_cat_into(dst:int, pos:int, src:int, cap:int) -> int = iterate(cstr_copy_at_step, cap, pos << 1, dst, src) >> 1;
 
-effect(mmap)
-fn join_slash(dst:int, a:int, b:int) -> int =
+effect(mmap) fn join_slash(dst:int, a:int, b:int) -> int =
   let p0 = cstr_cat_into(dst, 0, a, 512) in
   let _s = buf_set_byte(dst, p0, 47) in
   cstr_cat_into(dst, p0 + 1 + (_s & 0), b, 512);
 
-effect(mmap)
-fn gdcc18_mem_eq_step(st:int, idx:int, a:int, b:int) -> int =
-  st == 0 ? 0 : (buf_byte(a, idx) == buf_byte(b, idx) ? 1 : 0);
+effect(mmap) fn gdcc18_mem_eq_step(st:int, idx:int, a:int, b:int) -> int = st == 0 ? 0 : (buf_byte(a, idx) == buf_byte(b, idx) ? 1 : 0);
 
-effect(mmap)
-fn mem_eq_n(a:int, b:int, n:int) -> int =
-  iterate(gdcc18_mem_eq_step, n, 1, a, b);
+effect(mmap) fn mem_eq_n(a:int, b:int, n:int) -> int = iterate(gdcc18_mem_eq_step, n, 1, a, b);
 
-effect(mmap, openat, read, write, close, fstat)
-fn copy_file_nofollow(m:int, src:int, dst:int) -> int =
+effect(mmap, openat, read, write, close, fstat) fn copy_file_nofollow(m:int, src:int, dst:int) -> int =
   let sz = read_file_and_hash(m, src) in
   sz < 0 ? sz :
   let wfd = sys_openat(-100, dst, 131649, 384) in
@@ -731,8 +489,7 @@ fn copy_file_nofollow(m:int, src:int, dst:int) -> int =
   let _cw = sys_close(wfd) in
   (w == sz ? sz : -5) + (_cw & 0);
 
-effect(fork, execve, wait4, exit_group, mmap)
-fn run_child_wait(m:int, path:int, av:int, ep:int) -> int =
+effect(fork, execve, wait4, exit_group, mmap) fn run_child_wait(m:int, path:int, av:int, ep:int) -> int =
   let pid = sys_fork() in
   pid < 0 ? -1 :
   pid == 0 ? (let _ex = sys_execve(path, av, ep) in sys_exit(127 + (_ex & 0))) :
@@ -742,8 +499,7 @@ fn run_child_wait(m:int, path:int, av:int, ep:int) -> int =
    (let st = rd_u64_le(gdcc18_o_wst(m), 0) & 65535 in
     (st & 127) == 0 ? ((st >> 8) & 255) : (128 + (st & 127))));
 
-effect(mmap)
-fn v2_detect_err_stage_step(acc:int, i:int, cfg:int) -> int =
+effect(mmap) fn v2_detect_err_stage_step(acc:int, i:int, cfg:int) -> int =
   acc != 0 ? acc : (
     let b = rd_u64_le(cfg, 0) in
     let n = rd_u64_le(cfg, 8) in
@@ -756,22 +512,19 @@ fn v2_detect_err_stage_step(acc:int, i:int, cfg:int) -> int =
     )
   );
 
-effect(mmap)
-fn v2_detect_err_stage(b:int, n:int, tmp:int) -> int =
+effect(mmap) fn v2_detect_err_stage(b:int, n:int, tmp:int) -> int =
   n < 6 ? 0 : (
     let _w = wr_u64_le(tmp, 0, b) + wr_u64_le(tmp, 8, n) in
     iterate(v2_detect_err_stage_step, n - 5, 0, tmp) + (_w & 0)
   );
 
-effect(mmap, read, write, close)
-fn v2_drain_err_step(acc:int, _i:int, rfd:int, ebuf:int, cap:int) -> int =
+effect(mmap, read, write, close) fn v2_drain_err_step(acc:int, _i:int, rfd:int, ebuf:int, cap:int) -> int =
   acc >= cap ? acc : (
     let n = sys_read(rfd, ebuf + acc, cap - acc) in
     n <= 0 ? acc : (acc + n)
   );
 
-effect(fork, execve, wait4, pipe2, dup2, read, write, close, exit_group, mmap)
-fn run_child_wait_err(m:int, path:int, av:int, ep:int) -> int =
+effect(fork, execve, wait4, pipe2, dup2, read, write, close, exit_group, mmap) fn run_child_wait_err(m:int, path:int, av:int, ep:int) -> int =
   let pf = gdcc18_o_wst(m) + 16 in
   let pr = sys_pipe2(pf, 0) in
   pr < 0 ? run_child_wait(m, path, av, ep) : (
@@ -801,34 +554,28 @@ fn run_child_wait_err(m:int, path:int, av:int, ep:int) -> int =
     )
   );
 
-effect(mmap)
-fn set_gen_env(m:int, gen_dir:int) -> int =
+effect(mmap) fn set_gen_env(m:int, gen_dir:int) -> int =
   let es = o_envstr(m) in
   let _p1 = cstr_cat_into(es, lit_env_pfx(es) - 1, gen_dir, 512) in
   let ep = o_ep(m) in
   (wr_u64_le(ep, 0, es) + wr_u64_le(ep, 8, 0) + _p1) & 0;
 
-effect(mmap)
-fn set_nocache_env(m:int) -> int =
+effect(mmap) fn set_nocache_env(m:int) -> int =
   let b = o_envstr(m) + 640 in
   let u = wr_u64_le(b, 0, 4702707230126854983) + buf_set_byte(b, 8, 67) + buf_set_byte(b, 9, 72) + buf_set_byte(b, 10, 69) + buf_set_byte(b, 11, 61) + buf_set_byte(b, 12, 49) + buf_set_byte(b, 13, 0) in
   let ep = o_ep(m) in
   (wr_u64_le(ep, 8, b) + wr_u64_le(ep, 16, 0) + u) & 0;
 
-effect(mmap)
-fn load_stage_bin_name(b:int, idx:int) -> int =
+effect(mmap) fn load_stage_bin_name(b:int, idx:int) -> int =
   idx == 0 ? lit_b_s1(b) : idx == 1 ? lit_b_s2(b) : idx == 2 ? lit_b_s3(b) : idx == 3 ? lit_b_s4(b) : lit_b_s5(b);
 
-effect(mmap)
-fn load_stage_src_name(b:int, idx:int) -> int =
+effect(mmap) fn load_stage_src_name(b:int, idx:int) -> int =
   idx == 0 ? lit_src_s1(b) : idx == 1 ? lit_src_s2(b) : idx == 2 ? lit_src_s3(b) : idx == 3 ? lit_src_s4(b) : lit_src_s5(b);
 
-effect(mmap)
-fn copy_extra_arg_step(st:int, i:int, av:int, argc:int) -> int =
+effect(mmap) fn copy_extra_arg_step(st:int, i:int, av:int, argc:int) -> int =
   (4 + i) >= argc ? st : (3 + i + 1) + (wr_u64_le(av, (3 + i) * 8, cli_argv_ptr(4 + i)) & 0);
 
-effect(mmap, write)
-fn emit_det_compile_json(m:int, ok:int, sz:int, det:int, zlibc:int, hptr:int) -> int =
+effect(mmap, write) fn emit_det_compile_json(m:int, ok:int, sz:int, det:int, zlibc:int, hptr:int) -> int =
   let b = gdcc18_o_out(m) in
   let tmp = gdcc18_o_tmp(m) in
   let p0 = lit_dc_j_pre(b) - 1 in
@@ -846,17 +593,13 @@ fn emit_det_compile_json(m:int, ok:int, sz:int, det:int, zlibc:int, hptr:int) ->
 
 
 // ---- compact pure-GS --dep bundler (10 fns) ----
-effect(mmap)
-fn bnd_has_dep_step(st:int, i:int, tmp:int, argc:int) -> int =
-  st == 1 ? 1 : i >= argc ? 0 : gdcc18_cstr_eq(cli_argv_ptr(i), tmp) == 1 ? 1 : 0;
+effect(mmap) fn bnd_has_dep_step(st:int, i:int, tmp:int, argc:int) -> int = st == 1 ? 1 : i >= argc ? 0 : gdcc18_cstr_eq(cli_argv_ptr(i), tmp) == 1 ? 1 : 0;
 
-effect(mmap)
-fn bnd_find_step(st:int, i:int, m:int, path:int) -> int =
+effect(mmap) fn bnd_find_step(st:int, i:int, m:int, path:int) -> int =
   st >= 0 ? st : i >= rd_u64_le(m + 6320000, 0) ? -1 :
   gdcc18_cstr_eq(m + 6320128 + i * 512, path) == 1 ? i : -1;
 
-effect(mmap)
-fn bnd_add_mod(m:int, path:int) -> int =
+effect(mmap) fn bnd_add_mod(m:int, path:int) -> int =
   let cnt = rd_u64_le(m + 6320000, 0) in
   let found = cnt > 0 ? iterate(bnd_find_step, cnt, -1, m, path) : -1 in
   found >= 0 ? found : cnt >= 64 ? -1 :
@@ -865,16 +608,14 @@ fn bnd_add_mod(m:int, path:int) -> int =
   let _wc = wr_u64_le(m + 6320000, 0, cnt + 1) in
   cnt + ((_cp + _em + _wc) & 0);
 
-effect(mmap)
-fn bnd_find_nl_step(st:int, i:int, buf:int, sz:int) -> int =
+effect(mmap) fn bnd_find_nl_step(st:int, i:int, buf:int, sz:int) -> int =
   (st & 1) == 1 ? st :
   let p = st >> 1 in
   p >= sz ? (sz << 1) | 1 :
   let c = buf_byte(buf, p) in
   (c == 10 || c == 0) ? (p << 1) | 1 : ((p + 1) << 1);
 
-effect(mmap)
-fn bnd_copy_imp_step(st:int, i:int, dst:int, buf:int, lim:int) -> int =
+effect(mmap) fn bnd_copy_imp_step(st:int, i:int, dst:int, buf:int, lim:int) -> int =
   (st & 1) == 1 ? st :
   let k = st >> 1 in
   let p = lim & 4294967295 in
@@ -885,13 +626,11 @@ fn bnd_copy_imp_step(st:int, i:int, dst:int, buf:int, lim:int) -> int =
   ((k + 1) << 1) + (buf_set_byte(dst, k, c) & 0);
 
 // ---- pure-GS std/manifest.tsv alias resolver (scratch: m+6422528..6489120) ----
-effect(mmap)
-fn bnd_mf_match_step(st:int, i:int, mbuf:int, key:int, pos:int) -> int =
+effect(mmap) fn bnd_mf_match_step(st:int, i:int, mbuf:int, key:int, pos:int) -> int =
   st != 1 ? st :
   buf_byte(mbuf, pos + i) == buf_byte(key, i) ? 1 : 0;
 
-effect(mmap)
-fn bnd_mf_copy_col_step(st:int, i:int, mbuf:int, dst:int, pl:int) -> int =
+effect(mmap) fn bnd_mf_copy_col_step(st:int, i:int, mbuf:int, dst:int, pl:int) -> int =
   (st & 1) == 1 ? st :
   let k = st >> 1 in
   let p = (pl & 4294967295) + k in
@@ -901,8 +640,7 @@ fn bnd_mf_copy_col_step(st:int, i:int, mbuf:int, dst:int, pl:int) -> int =
   (c == 9 || c == 10 || c == 13 || c == 0) ? ((k << 1) | 1) :
   ((k + 1) << 1) + (buf_set_byte(dst, k, c) & 0);
 
-effect(mmap)
-fn bnd_mf_scan_step(st:int, i:int, m:int, msz:int) -> int =
+effect(mmap) fn bnd_mf_scan_step(st:int, i:int, m:int, msz:int) -> int =
   // st: bit 0 = found, bits 1..32 = pos
   (st & 1) == 1 ? st :
   let pos = st >> 1 in
@@ -922,8 +660,7 @@ fn bnd_mf_scan_step(st:int, i:int, m:int, msz:int) -> int =
   ) : 0 in
   found == 1 ? ((pos << 1) | 1) : ((nl < msz ? nl + 1 : msz) << 1);
 
-effect(mmap, openat, read, close)
-fn bnd_try_std_manifest(m:int, imp:int, ln:int) -> int =
+effect(mmap, openat, read, close) fn bnd_try_std_manifest(m:int, imp:int, ln:int) -> int =
   let klen = (ln >= 3 && buf_byte(imp, ln - 3) == 46 && buf_byte(imp, ln - 2) == 103 && buf_byte(imp, ln - 1) == 115) ? (ln - 3) : ln in
   klen <= 0 || klen > 200 ? 0 :
   let mp = m + 6488592 in
@@ -946,8 +683,7 @@ fn bnd_try_std_manifest(m:int, imp:int, ln:int) -> int =
   let _tc = sys_close(tfd) in
   bnd_add_mod(m, dst) + 1 + (_tc & 0);
 
-effect(mmap, openat, read, close, fstat)
-fn bnd_scan_imports_step(pos:int, i:int, m:int, sz:int) -> int =
+effect(mmap, openat, read, close, fstat) fn bnd_scan_imports_step(pos:int, i:int, m:int, sz:int) -> int =
   pos >= sz ? sz :
   let buf = gdcc18_o_fbuf(m) in
   let nl = iterate(bnd_find_nl_step, 1024, pos << 1, buf, sz) >> 1 in
@@ -990,29 +726,23 @@ fn bnd_scan_imports_step(pos:int, i:int, m:int, sz:int) -> int =
   (nl < sz ? nl + 1 : sz) + (_r & 0);
 
 // ---- compact pure-GS effect(...) lowering + auto-CLI flag helpers ----
-effect(mmap)
-fn bnd_copy_lit(dst:int, off:int, s:int, n:int) -> int =
+effect(mmap) fn bnd_copy_lit(dst:int, off:int, s:int, n:int) -> int =
   let _c = gdcc18_mem_copy(dst + off, s, n) in
   off + n + (_c & 0);
 
-effect(mmap)
-fn bnd_put_comma(dst:int, off:int, need:int) -> int =
+effect(mmap) fn bnd_put_comma(dst:int, off:int, need:int) -> int =
   need == 0 ? off :
   let _w = buf_set_byte(dst, off, 44) + buf_set_byte(dst, off + 1, 32) in
   off + 2 + (_w & 0);
 
-effect(mmap)
-fn bnd_put_cstr_z(dst:int, off:int, s:int, n:int) -> int =
+effect(mmap) fn bnd_put_cstr_z(dst:int, off:int, s:int, n:int) -> int =
   let _c = gdcc18_mem_copy(dst + off, s, n) in
   let _z = buf_set_byte(dst, off + n, 0) in
   off + n + 1 + ((_c + _z) & 0);
 
-effect(mmap)
-fn bnd_tok_byte_eq(buf:int, off:int, len:int, i:int, ch:int) -> int =
-  i < len && buf_byte(buf, off + i) == ch ? 1 : 0;
+effect(mmap) fn bnd_tok_byte_eq(buf:int, off:int, len:int, i:int, ch:int) -> int = i < len && buf_byte(buf, off + i) == ch ? 1 : 0;
 
-effect(mmap)
-fn bnd_tok_eq(buf:int, off:int, len:int, n:int, w0:int, w1:int) -> int =
+effect(mmap) fn bnd_tok_eq(buf:int, off:int, len:int, n:int, w0:int, w1:int) -> int =
   len != n ? 0 :
   let ok0 = (n >= 1 && buf_byte(buf, off + 0) != (w0 & 255)) ||
             (n >= 2 && buf_byte(buf, off + 1) != ((w0 >> 8) & 255)) ||
@@ -1029,9 +759,7 @@ fn bnd_tok_eq(buf:int, off:int, len:int, n:int, w0:int, w1:int) -> int =
             (n >= 13 && buf_byte(buf, off + 12) != ((w1 >> 32) & 255)) ? 0 : 1 in
   (ok0 == 1 && ok1 == 1) ? 1 : 0;
 
-effect(mmap)
-fn bnd_tok_bit(buf:int, off:int, len:int) -> int =
-  // low 12 = lattice mask; 16384 = --sys-fs-dir; 65536 = pure; 131072 = other; 262144 = needs lowering
+effect(mmap) fn bnd_tok_bit(buf:int, off:int, len:int) -> int = // low 12 = lattice mask; 16384 = --sys-fs-dir; 65536 = pure; 131072 = other; 262144 = needs lowering
   bnd_tok_eq(buf, off, len, 4, 1701999984, 0) == 1 ? 65536 :
   bnd_tok_eq(buf, off, len, 4, 1701669236, 0) == 1 ? 262152 :
   bnd_tok_eq(buf, off, len, 5, 478660227942, 0) == 1 ? 262160 :
@@ -1069,31 +797,27 @@ fn bnd_tok_bit(buf:int, off:int, len:int) -> int =
   bnd_tok_eq(buf, off, len, 6, 128026086171489, 0) == 1 ? 64 :
   131072;
 
-effect(mmap)
-fn bnd_find_rp_step(st:int, i:int, buf:int, rp_lim:int) -> int =
+effect(mmap) fn bnd_find_rp_step(st:int, i:int, buf:int, rp_lim:int) -> int =
   (st & 1) == 1 ? st :
   let p = st >> 1 in
   p >= rp_lim ? (rp_lim << 1) | 1 :
   buf_byte(buf, p) == 41 ? (p << 1) | 1 : ((p + 1) << 1);
 
-effect(mmap)
-fn bnd_skip_ws_step(st:int, i:int, buf:int, lim:int) -> int =
+effect(mmap) fn bnd_skip_ws_step(st:int, i:int, buf:int, lim:int) -> int =
   (st & 1) == 1 ? st :
   let p = st >> 1 in
   p >= lim ? (p << 1) | 1 :
   let c = buf_byte(buf, p) in
   (c == 32 || c == 9) ? ((p + 1) << 1) : (p << 1) | 1;
 
-effect(mmap)
-fn bnd_find_tok_end_step(st:int, i:int, buf:int, lim:int) -> int =
+effect(mmap) fn bnd_find_tok_end_step(st:int, i:int, buf:int, lim:int) -> int =
   (st & 1) == 1 ? st :
   let p = st >> 1 in
   p >= lim ? (p << 1) | 1 :
   let c = buf_byte(buf, p) in
   (c == 44 || c == 32 || c == 9 || c == 41) ? (p << 1) | 1 : ((p + 1) << 1);
 
-effect(mmap)
-fn bnd_scan_eff_toks_step(st:int, i:int, buf:int, lim:int) -> int =
+effect(mmap) fn bnd_scan_eff_toks_step(st:int, i:int, buf:int, lim:int) -> int =
   // st: low 32 = cur pos, high 32 = acc bits
   let pos = st & 4294967295 in
   let acc = st >> 32 in
@@ -1107,8 +831,7 @@ fn bnd_scan_eff_toks_step(st:int, i:int, buf:int, lim:int) -> int =
   let nxt = p1 < lim && buf_byte(buf, p1) == 44 ? p1 + 1 : p1 in
   nxt | ((acc | tb) << 32);
 
-effect(mmap)
-fn bnd_append_eff_sys(dst:int, off:int, bits:int) -> int =
+effect(mmap) fn bnd_append_eff_sys(dst:int, off:int, bits:int) -> int =
   let o0 = off in
   let o1 = (bits & 48) != 0 ? (
     let p = bnd_put_comma(dst, o0, o0 > 7 ? 1 : 0) in
@@ -1178,8 +901,7 @@ fn bnd_append_eff_sys(dst:int, off:int, bits:int) -> int =
   let _w_eg = wr_u64_le(dst, p_eg, 8030594745227638885) + wr_u64_le(dst, p_eg + 8, 28789) in
   p_eg + 10 + (_w_eg & 0);
 
-effect(mmap, openat, read, write, close, fstat)
-fn bnd_emit_eff_line(m:int, out_fd:int, buf:int, pos:int, nl:int, sz:int) -> int =
+effect(mmap, openat, read, write, close, fstat) fn bnd_emit_eff_line(m:int, out_fd:int, buf:int, pos:int, nl:int, sz:int) -> int =
   let has_nl = nl < sz ? 1 : 0 in
   let rp = iterate(bnd_find_rp_step, 512, (pos + 7) << 1, buf, nl) >> 1 in
   rp >= nl ? gdcc18_write_all(out_fd, buf + pos, nl - pos + has_nl) :
@@ -1206,8 +928,7 @@ fn bnd_emit_eff_line(m:int, out_fd:int, buf:int, pos:int, nl:int, sz:int) -> int
   let p5 = p4 + has_nl + (_nlw & 0) in
   gdcc18_write_all(out_fd, dst, p5) + ((_um + _ign_hp) & 0);
 
-effect(mmap)
-fn bnd_find_sock_step(st:int, i:int, buf:int, pl:int) -> int =
+effect(mmap) fn bnd_find_sock_step(st:int, i:int, buf:int, pl:int) -> int =
   st == 1 ? 1 :
   let pos = pl & 4294967295 in
   let p = pos + i in
@@ -1216,8 +937,7 @@ fn bnd_find_sock_step(st:int, i:int, buf:int, pl:int) -> int =
    buf_byte(buf, p + 6) == 99 && buf_byte(buf, p + 7) == 107 && buf_byte(buf, p + 8) == 101 &&
    buf_byte(buf, p + 9) == 116 && buf_byte(buf, p + 10) == 40) ? 1 : 0;
 
-effect(mmap)
-fn bnd_find_gd_step(st:int, i:int, buf:int, pl:int) -> int =
+effect(mmap) fn bnd_find_gd_step(st:int, i:int, buf:int, pl:int) -> int =
   st == 1 ? 1 :
   let pos = pl & 4294967295 in
   let p = pos + i in
@@ -1227,8 +947,7 @@ fn bnd_find_gd_step(st:int, i:int, buf:int, pl:int) -> int =
    buf_byte(buf, p + 9) == 110 && buf_byte(buf, p + 10) == 116 && buf_byte(buf, p + 11) == 115 &&
    buf_byte(buf, p + 12) == 54 && buf_byte(buf, p + 13) == 52 && buf_byte(buf, p + 14) == 40) ? 1 : 0;
 
-effect(mmap, openat, read, write, close, fstat)
-fn bnd_emit_lines_step(pos:int, i:int, m:int, out_fd:int, sz:int) -> int =
+effect(mmap, openat, read, write, close, fstat) fn bnd_emit_lines_step(pos:int, i:int, m:int, out_fd:int, sz:int) -> int =
   pos >= sz ? sz :
   let buf = gdcc18_o_fbuf(m) in
   let nl = iterate(bnd_find_nl_step, 4096, pos << 1, buf, sz) >> 1 in
@@ -1251,16 +970,14 @@ fn bnd_emit_lines_step(pos:int, i:int, m:int, out_fd:int, sz:int) -> int =
     gdcc18_write_all(out_fd, buf + pos, nl - pos + (nl < sz ? 1 : 0)) + (_ugd & 0) in
   (nl < sz ? nl + 1 : sz) + (_w & 0);
 
-effect(mmap, openat, read, close, fstat)
-fn bnd_scan_all_step(st:int, i:int, m:int) -> int =
+effect(mmap, openat, read, close, fstat) fn bnd_scan_all_step(st:int, i:int, m:int) -> int =
   i >= rd_u64_le(m + 6320000, 0) ? st :
   let _ci = wr_u64_le(m + 6354440, 0, i) in
   let sz = read_file_and_hash(m, m + 6320128 + i * 512) in
   sz <= 0 ? (st + (_ci & 0)) :
   iterate(bnd_scan_imports_step, 8192, 0, m, sz) + ((st + _ci) & 0);
 
-effect(mmap, openat, read, write, close, fstat)
-fn bnd_emit_step(acc:int, i:int, m:int, out_fd:int, lim:int) -> int =
+effect(mmap, openat, read, write, close, fstat) fn bnd_emit_step(acc:int, i:int, m:int, out_fd:int, lim:int) -> int =
   let base = lim & 65535 in
   let ntot = (lim >> 16) & 65535 in
   let idx = (lim >> 32) != 0 ? base - i : base + i in
@@ -1275,15 +992,13 @@ fn bnd_emit_step(acc:int, i:int, m:int, out_fd:int, lim:int) -> int =
   let _wn = gdcc18_write_all(out_fd, gdcc18_o_tmp(m) + 2048 + (_nb & 0), 1) in
   acc + ((_mk + _e + _wn) & 0);
 
-effect(mmap)
-fn bnd_seed_deps_step(st:int, i:int, m:int, argc:int, start_idx:int) -> int =
+effect(mmap) fn bnd_seed_deps_step(st:int, i:int, m:int, argc:int, start_idx:int) -> int =
   let idx = start_idx + i in
   idx + 1 >= argc ? st :
   gdcc18_cstr_eq(cli_argv_ptr(idx), gdcc18_o_tmp(m) + 1024) == 1 ?
     bnd_add_mod(m, cli_argv_ptr(idx + 1)) + (st & 0) : st;
 
-effect(mmap, openat, read, write, close, fstat, getpid)
-fn bnd_prepare(m:int, src:int, start_idx:int, argc:int) -> int =
+effect(mmap, openat, read, write, close, fstat, getpid) fn bnd_prepare(m:int, src:int, start_idx:int, argc:int) -> int =
   let flg = gdcc18_o_tmp(m) + 1024 in
   let _lf = buf_set_byte(flg, 0, 45) + buf_set_byte(flg, 1, 45) + buf_set_byte(flg, 2, 100) + buf_set_byte(flg, 3, 101) + buf_set_byte(flg, 4, 112) + buf_set_byte(flg, 5, 0) in
   let _dep_ign = (_lf & 0) in
@@ -1304,8 +1019,7 @@ fn bnd_prepare(m:int, src:int, start_idx:int, argc:int) -> int =
   let _cl = sys_close(out_fd) in
   1 + ((_e1 + _e2 + _cl) & 0);
 
-effect(mmap)
-fn copy_nodep_step(st:int, i:int, m:int, start_idx:int, argc:int) -> int =
+effect(mmap) fn copy_nodep_step(st:int, i:int, m:int, start_idx:int, argc:int) -> int =
   let cur = st & 65535 in
   let out_n = (st >> 16) & 65535 in
   cur >= argc ? st :
@@ -1316,8 +1030,7 @@ fn copy_nodep_step(st:int, i:int, m:int, start_idx:int, argc:int) -> int =
     let _w = wr_u64_le(o_av(m), out_n * 8, cli_argv_ptr(cur)) in
     ((cur + 1) | ((out_n + 1) << 16)) + (_w & 0);
 
-effect(mmap)
-fn bnd_scan_flags_step(st:int, i:int, av:int, n:int) -> int =
+effect(mmap) fn bnd_scan_flags_step(st:int, i:int, av:int, n:int) -> int =
   // bit 0 = has --cli, bit 1 = has --effect-mask
   3 + i >= n ? st :
   let p = rd_u64_le(av, (3 + i) * 8) in
@@ -1330,8 +1043,7 @@ fn bnd_scan_flags_step(st:int, i:int, av:int, n:int) -> int =
     buf_byte(p, 12) == 107 && buf_byte(p, 13) == 0) ? 2 : 0 in
   st | h_cli | h_eff;
 
-effect(mmap)
-fn bnd_append_auto_cli(m:int, av:int, next_idx:int, use_bnd:int) -> int =
+effect(mmap) fn bnd_append_auto_cli(m:int, av:int, next_idx:int, use_bnd:int) -> int =
   let raw_eff = rd_u64_le(m + 6354432, 0) in
   let eff_mask = raw_eff & 4095 in
   let has_sfd = ((raw_eff & 16384) != 0 && (eff_mask & 48) != 0) ? 1 : 0 in
@@ -1374,8 +1086,7 @@ fn bnd_append_auto_cli(m:int, av:int, next_idx:int, use_bnd:int) -> int =
 
 
 // ---- Wave 3: automatic std/*.gs retry via gs_dep_resolver.elf on E_S1_PARSE ----
-effect(mmap)
-fn v2_lit_dep_resolver_path(b:int) -> int =
+effect(mmap) fn v2_lit_dep_resolver_path(b:int) -> int =
   // "/usr/local/libexec/gs/gs_dep_resolver.elf\0" (41 chars + NUL)
   let _w =
     wr_u64_le(b, 0, 7165064483209180463) +
@@ -1386,8 +1097,7 @@ fn v2_lit_dep_resolver_path(b:int) -> int =
     buf_set_byte(b, 40, 102) + buf_set_byte(b, 41, 0) in
   41 + (_w & 0);
 
-effect(mmap)
-fn v2_lit_autodep_msg(b:int) -> int =
+effect(mmap) fn v2_lit_autodep_msg(b:int) -> int =
   // "AUTO_DEP: resolved " (19 bytes)
   let _w =
     wr_u64_le(b, 0, 5784104472570778945) +
@@ -1395,16 +1105,14 @@ fn v2_lit_autodep_msg(b:int) -> int =
     buf_set_byte(b, 16, 101) + buf_set_byte(b, 17, 100) + buf_set_byte(b, 18, 32) in
   19 + (_w & 0);
 
-effect(mmap)
-fn v2_lit_autodep_suf(b:int) -> int =
+effect(mmap) fn v2_lit_autodep_suf(b:int) -> int =
   // " std/*.gs\n" (10 bytes)
   let _w =
     wr_u64_le(b, 0, 7434926417872450336) +
     buf_set_byte(b, 8, 115) + buf_set_byte(b, 9, 10) in
   10 + (_w & 0);
 
-effect(mmap, fork, execve, wait4, pipe2, dup2, read, close, exit_group)
-fn v2_run_dep_resolver(m:int, srcp:int, obuf:int) -> int =
+effect(mmap, fork, execve, wait4, pipe2, dup2, read, close, exit_group) fn v2_run_dep_resolver(m:int, srcp:int, obuf:int) -> int =
   let pbin = m + 7014000 in
   let _pb = v2_lit_dep_resolver_path(pbin) in
   let av = m + 7014128 in
@@ -1434,12 +1142,9 @@ fn v2_run_dep_resolver(m:int, srcp:int, obuf:int) -> int =
     )
   );
 
-effect(mmap)
-fn v2_clear_emit_step(acc:int, i:int, m:int, ntot:int) -> int =
-  i >= ntot ? acc : (acc + (wr_u64_le(m + 6352896, i * 8, 0) & 0));
+effect(mmap) fn v2_clear_emit_step(acc:int, i:int, m:int, ntot:int) -> int = i >= ntot ? acc : (acc + (wr_u64_le(m + 6352896, i * 8, 0) & 0));
 
-effect(mmap)
-fn v2_parse_autodep_step(st:int, _i:int, m:int, obuf:int, olen:int) -> int =
+effect(mmap) fn v2_parse_autodep_step(st:int, _i:int, m:int, obuf:int, olen:int) -> int =
   let pos = st & 65535 in
   let added = (st >> 16) & 65535 in
   pos >= olen ? st : (
@@ -1464,8 +1169,7 @@ fn v2_parse_autodep_step(st:int, _i:int, m:int, obuf:int, olen:int) -> int =
     nxt | ((added + na) << 16)
   );
 
-effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, pipe2, dup2, exit_group)
-fn v2_retry_with_autodep(m:int, srcp:int, lbin:int, av:int) -> int =
+effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, pipe2, dup2, exit_group) fn v2_retry_with_autodep(m:int, srcp:int, lbin:int, av:int) -> int =
   let obuf = m + 7014256 in
   let olen = v2_run_dep_resolver(m, srcp, obuf) in
   olen <= 0 ? -1 : (
@@ -1495,24 +1199,15 @@ fn v2_retry_with_autodep(m:int, srcp:int, lbin:int, av:int) -> int =
 
 
 // ---- Resolve bootstrap/stages relative to /proc/self/exe (fallback to CWD) ----
-effect(mmap)
-fn lit_proc_self_exe(b:int) -> int =
-  14 + ((wr_u64_le(b, 0, 7310238724270485551) + wr_u64_le(b, 8, 111567768086124)) & 0);
+effect(mmap) fn lit_proc_self_exe(b:int) -> int = 14 + ((wr_u64_le(b, 0, 7310238724270485551) + wr_u64_le(b, 8, 111567768086124)) & 0);
 
-effect(mmap)
-fn lit_slash_stages(b:int) -> int =
-  7 + (wr_u64_le(b, 0, 32481117012783919) & 0);
+effect(mmap) fn lit_slash_stages(b:int) -> int = 7 + (wr_u64_le(b, 0, 32481117012783919) & 0);
 
-effect(mmap)
-fn lit_slash_stages_launcher(b:int) -> int =
-  26 + ((wr_u64_le(b, 0, 3419188036795396911) + wr_u64_le(b, 8, 7164793118483510119) + wr_u64_le(b, 16, 7290820304978470248) + wr_u64_le(b, 24, 26220)) & 0);
+effect(mmap) fn lit_slash_stages_launcher(b:int) -> int = 26 + ((wr_u64_le(b, 0, 3419188036795396911) + wr_u64_le(b, 8, 7164793118483510119) + wr_u64_le(b, 16, 7290820304978470248) + wr_u64_le(b, 24, 26220)) & 0);
 
-effect(mmap)
-fn gdcc18_find_last_slash_step(last:int, i:int, buf:int, n:int) -> int =
-  i >= n ? last : (buf_byte(buf, i) == 47 ? i : last);
+effect(mmap) fn gdcc18_find_last_slash_step(last:int, i:int, buf:int, n:int) -> int = i >= n ? last : (buf_byte(buf, i) == 47 ? i : last);
 
-effect(mmap, readlink)
-fn resolve_self_stages_dir(m:int, dst:int) -> int =
+effect(mmap, readlink) fn resolve_self_stages_dir(m:int, dst:int) -> int =
   let p = m + 7020000 in
   let exe = m + 7020032 in
   let _lp = lit_proc_self_exe(p) in
@@ -1527,8 +1222,7 @@ fn resolve_self_stages_dir(m:int, dst:int) -> int =
     )
   );
 
-effect(mmap, readlink)
-fn resolve_self_launcher_path(m:int, dst:int) -> int =
+effect(mmap, readlink) fn resolve_self_launcher_path(m:int, dst:int) -> int =
   let p = m + 7020000 in
   let exe = m + 7020032 in
   let _lp = lit_proc_self_exe(p) in
@@ -1543,8 +1237,7 @@ fn resolve_self_launcher_path(m:int, dst:int) -> int =
     )
   );
 
-effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, pipe2, dup2, unlinkat, rename, readlink, getpid, exit_group)
-fn cmd_det_compile(m:int, argc:int) -> int =
+effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, pipe2, dup2, unlinkat, rename, readlink, getpid, exit_group) fn cmd_det_compile(m:int, argc:int) -> int =
   argc < 4 ? (2 + (gdcc18_write_all(2, gdcc18_o_out(m), lit_usage_det(gdcc18_o_out(m)) - 1) & 0)) :
   let lbin = o_lbin(m) in
   let _lb = resolve_self_launcher_path(m, lbin) in
@@ -1587,31 +1280,24 @@ fn cmd_det_compile(m:int, argc:int) -> int =
   let _fin = ok == 1 ? sys_rename(p1, cli_argv_ptr(3)) : sys_unlinkat(-100, p1, 0) in
   emit_det_compile_json(m, ok, sz1 > 0 ? sz1 : 0, det, zok, o_h1(m)) + ((_c1 + _c2 + _u2 + _fin) & 0);
 
-effect(mmap)
-fn lit_cmd_fp(b:int) -> int =
-  14 + ((wr_u64_le(b, 0, 3270850797216607533) + wr_u64_le(b, 8, 500068609904)) & 0);
+effect(mmap) fn lit_cmd_fp(b:int) -> int = 14 + ((wr_u64_le(b, 0, 3270850797216607533) + wr_u64_le(b, 8, 500068609904)) & 0);
 
-effect(mmap)
-fn lit_cmd_ld(b:int) -> int =
-  12 + ((wr_u64_le(b, 0, 7218553816783531309) + wr_u64_le(b, 8, 7565413)) & 0);
+effect(mmap) fn lit_cmd_ld(b:int) -> int = 12 + ((wr_u64_le(b, 0, 7218553816783531309) + wr_u64_le(b, 8, 7565413)) & 0);
 
-effect(mmap)
-fn gdcc18_lit_usage_ld(b:int) -> int =
+effect(mmap) fn gdcc18_lit_usage_ld(b:int) -> int =
   48 + ((wr_u64_le(b, 0, 7431003592361866069) + wr_u64_le(b, 8, 8243124888234385267) + wr_u64_le(b, 16, 7810191068106810207) + wr_u64_le(b, 24, 8391166444056682601) + wr_u64_le(b, 32, 8303547493143372845) + wr_u64_le(b, 40, 2883415140361074)) & 0);
 
 
 fn o_pids(m:int) -> int = m + 6311024;
 fn o_sarg(m:int, idx:int) -> int = m + 6311552 + idx * 512;
 
-effect(fork, execve, exit_group, mmap)
-fn spawn_child_async(path:int, av:int, ep:int) -> int =
+effect(fork, execve, exit_group, mmap) fn spawn_child_async(path:int, av:int, ep:int) -> int =
   let pid = sys_fork() in
   pid < 0 ? -1 :
   pid == 0 ? (let _ex = sys_execve(path, av, ep) in sys_exit(127 + (_ex & 0))) :
   pid;
 
-effect(mmap, openat, read, write, close, fstat, fork, execve, unlinkat, exit_group)
-fn spawn_stage_step(ok_acc:int, idx:int, m:int, in_gen:int, out_gen:int) -> int =
+effect(mmap, openat, read, write, close, fstat, fork, execve, unlinkat, exit_group) fn spawn_stage_step(ok_acc:int, idx:int, m:int, in_gen:int, out_gen:int) -> int =
   let lbin = o_lbin(m) in
   let _lb = lit_launcher(lbin) in
   let _env = set_gen_env(m, in_gen) in
@@ -1639,8 +1325,7 @@ fn spawn_stage_step(ok_acc:int, idx:int, m:int, in_gen:int, out_gen:int) -> int 
   let _wp = wr_u64_le(o_pids(m), idx * 8, pid) in
   (ok_acc == 1 && pid > 0) ? 1 + (_wp & 0) : 0 + (_wp & 0);
 
-effect(mmap, wait4)
-fn wait_stage_step(ok_acc:int, idx:int, m:int) -> int =
+effect(mmap, wait4) fn wait_stage_step(ok_acc:int, idx:int, m:int) -> int =
   let pid = rd_u64_le(o_pids(m), idx * 8) in
   pid <= 0 ? 0 :
   let _z = wr_u64_le(gdcc18_o_wst(m), 0, 0) in
@@ -1649,8 +1334,7 @@ fn wait_stage_step(ok_acc:int, idx:int, m:int) -> int =
   let st = rd_u64_le(gdcc18_o_wst(m), 0) & 65535 in
   ((st & 127) == 0 && ((st >> 8) & 255) == 0 && ok_acc == 1) ? 1 : 0;
 
-effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, mkdirat, exit_group)
-fn build_gen_seq(m:int, in_gen:int, out_gen:int) -> int =
+effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, mkdirat, exit_group) fn build_gen_seq(m:int, in_gen:int, out_gen:int) -> int =
   let mk = sys_mkdirat(-100, out_gen, 448) in
   (mk < 0 && mk != -17) ? 0 :
   let an = gdcc18_o_tmp(m) in
@@ -1662,27 +1346,23 @@ fn build_gen_seq(m:int, in_gen:int, out_gen:int) -> int =
   let wt_ok = iterate(wait_stage_step, 5, sp_ok, m) in
   wt_ok;
 
-effect(mmap)
-fn ld_match_import(fb:int, pos:int) -> int =
+effect(mmap) fn ld_match_import(fb:int, pos:int) -> int =
   (buf_byte(fb, pos) == 105 && buf_byte(fb, pos + 1) == 109 && buf_byte(fb, pos + 2) == 112 &&
    buf_byte(fb, pos + 3) == 111 && buf_byte(fb, pos + 4) == 114 && buf_byte(fb, pos + 5) == 116 &&
    buf_byte(fb, pos + 6) == 32) ? 1 : 0;
 
-effect(mmap)
-fn ld_find_nl_step(st:int, idx:int, fb:int, sz:int) -> int =
+effect(mmap) fn ld_find_nl_step(st:int, idx:int, fb:int, sz:int) -> int =
   (st & 1) == 1 ? st :
   let pos = st >> 1 in
   (pos + idx >= sz || buf_byte(fb, pos + idx) == 10) ? (1 | ((pos + idx) << 1)) : st;
 
-effect(mmap, write)
-fn ld_scan_step(pos:int, _i:int, fb:int, sz:int) -> int =
+effect(mmap, write) fn ld_scan_step(pos:int, _i:int, fb:int, sz:int) -> int =
   pos >= sz ? sz :
   let nl = iterate(ld_find_nl_step, 512, pos << 1, fb, sz) >> 1 in
   let _w = ((nl - pos) >= 8 && ld_match_import(fb, pos) == 1) ? gdcc18_write_all(1, fb + pos, nl - pos + (nl < sz ? 1 : 0)) : 0 in
   (nl < sz ? nl + 1 : sz) + (_w & 0);
 
-effect(mmap, openat, read, write, close, fstat)
-fn gdcc18_cmd_list_deps(m:int, argc:int) -> int =
+effect(mmap, openat, read, write, close, fstat) fn gdcc18_cmd_list_deps(m:int, argc:int) -> int =
   argc < 3 ? (2 + (gdcc18_write_all(2, gdcc18_o_out(m), gdcc18_lit_usage_ld(gdcc18_o_out(m)) - 1) & 0)) :
   let sz = read_file_and_hash(m, cli_argv_ptr(2)) in
   sz < 0 ? 1 :
@@ -1690,8 +1370,7 @@ fn gdcc18_cmd_list_deps(m:int, argc:int) -> int =
   0 + (_e & 0);
 
 
-effect(mmap, openat, read, write, close, fstat)
-fn verify_boot_step(ok_acc:int, idx:int, m:int, gen1:int, gen2:int) -> int =
+effect(mmap, openat, read, write, close, fstat) fn verify_boot_step(ok_acc:int, idx:int, m:int, gen1:int, gen2:int) -> int =
   ok_acc == 0 ? 0 :
   let bn = gdcc18_o_tmp(m) in
   let _bn = load_stage_bin_name(bn, idx) in
@@ -1713,21 +1392,18 @@ fn verify_boot_step(ok_acc:int, idx:int, m:int, gen1:int, gen2:int) -> int =
    let l6 = gdcc18_sbuf_byte(b, gdcc18_sbuf_raw(b, l4, o_h2(m), 64), 10) in
    1 + ((_c1 + _c2 + gdcc18_write_all(1, b, l6)) & 0));
 
-effect(mmap, unlinkat)
-fn cleanup_gen_step(_s:int, idx:int, m:int, gdir:int) -> int =
+effect(mmap, unlinkat) fn cleanup_gen_step(_s:int, idx:int, m:int, gdir:int) -> int =
   let bn = gdcc18_o_tmp(m) in
   let _j = join_slash(o_p1(m), gdir, bn + (load_stage_bin_name(bn, idx) & 0)) in
   sys_unlinkat(-100, o_p1(m) + (_j & 0), 0) & 0;
 
-effect(mmap, unlinkat)
-fn cleanup_gen_dir(m:int, gdir:int) -> int =
+effect(mmap, unlinkat) fn cleanup_gen_dir(m:int, gdir:int) -> int =
   let _r = iterate(cleanup_gen_step, 5, 0, m, gdir) in
   let an = gdcc18_o_tmp(m) in
   let _j = join_slash(o_p1(m), gdir, an + (lit_atlas_name(an) & 0)) in
   (_r + sys_unlinkat(-100, o_p1(m) + (_j & 0), 0) + sys_unlinkat(-100, gdir, 512)) & 0;
 
-effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, mkdirat, getpid, exit_group)
-fn gdcc18_cmd_bootstrap(m:int, argc:int) -> int =
+effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, mkdirat, getpid, exit_group) fn gdcc18_cmd_bootstrap(m:int, argc:int) -> int =
   let sdir = o_sdir(m) in
   let _sd = (argc >= 3 && buf_byte(cli_argv_ptr(2), 0) != 45) ? cstr_cat_into(sdir, 0, cli_argv_ptr(2), 512) : (lit_def_stages(sdir) - 1) in
   let work = o_work(m) in
@@ -1748,16 +1424,11 @@ fn gdcc18_cmd_bootstrap(m:int, argc:int) -> int =
 
 // ---- main ----
 // Stage 2.2: --diag=json flag, i64 idiv/mod guards, 7+ arg frame offsets, multiline 64-arg sig check.
-effect(mmap)
-fn lit_cmd_diag_json(b:int) -> int =
-  11 + ((wr_u64_le(b, 0, 7655388609677372717) + gdcc18_wr_u32_le(b, 8, 7237491)) & 0);
+effect(mmap) fn lit_cmd_diag_json(b:int) -> int = 11 + ((wr_u64_le(b, 0, 7655388609677372717) + gdcc18_wr_u32_le(b, 8, 7237491)) & 0);
 
-effect(mmap)
-fn lit_cmd_diag_json_dash(b:int) -> int =
-  11 + ((wr_u64_le(b, 0, 7650885010050002221) + gdcc18_wr_u32_le(b, 8, 7237491)) & 0);
+effect(mmap) fn lit_cmd_diag_json_dash(b:int) -> int = 11 + ((wr_u64_le(b, 0, 7650885010050002221) + gdcc18_wr_u32_le(b, 8, 7237491)) & 0);
 
-effect(mmap)
-fn dcli_is_diag_json(ptr:int, tmp:int) -> int =
+effect(mmap) fn dcli_is_diag_json(ptr:int, tmp:int) -> int =
   gdcc18_cstr_eq(ptr, tmp + (lit_cmd_diag_json(tmp) & 0)) == 1 ? 1 :
   gdcc18_cstr_eq(ptr, tmp + (lit_cmd_diag_json_dash(tmp) & 0));
 
@@ -1772,149 +1443,80 @@ fn dcli_arg_stack_offset(arity:int, i:int) -> int =
 fn dcli_fn_sig_valid_multiline(has_arrow:int, has_eq:int, param_count:int) -> int =
   (has_arrow == 1 && has_eq == 1 && param_count >= 0 && param_count <= 64) ? 1 : 0;
 
-effect(mmap)
-fn lit_cmd_help(b:int) -> int =
-  7 + ((buf_set_byte(b, 0, 45) + buf_set_byte(b, 1, 45) + buf_set_byte(b, 2, 104) + buf_set_byte(b, 3, 101) + buf_set_byte(b, 4, 108) + buf_set_byte(b, 5, 112) + buf_set_byte(b, 6, 0)) & 0);
+effect(mmap) fn lit_cmd_help(b:int) -> int = 7 + ((buf_set_byte(b, 0, 45) + buf_set_byte(b, 1, 45) + buf_set_byte(b, 2, 104) + buf_set_byte(b, 3, 101) + buf_set_byte(b, 4, 108) + buf_set_byte(b, 5, 112) + buf_set_byte(b, 6, 0)) & 0);
 
-effect(mmap)
-fn lit_cmd_h(b:int) -> int =
-  3 + ((buf_set_byte(b, 0, 45) + buf_set_byte(b, 1, 104) + buf_set_byte(b, 2, 0)) & 0);
+effect(mmap) fn lit_cmd_h(b:int) -> int = 3 + ((buf_set_byte(b, 0, 45) + buf_set_byte(b, 1, 104) + buf_set_byte(b, 2, 0)) & 0);
 
-effect(mmap)
-fn lit_cmd_version(b:int) -> int =
-  10 + ((wr_u64_le(b, 0, 8028074745930329389) + buf_set_byte(b, 8, 110) + buf_set_byte(b, 9, 0)) & 0);
+effect(mmap) fn lit_cmd_version(b:int) -> int = 10 + ((wr_u64_le(b, 0, 8028074745930329389) + buf_set_byte(b, 8, 110) + buf_set_byte(b, 9, 0)) & 0);
 
-effect(mmap)
-fn lit_cmd_compile(b:int) -> int =
-  10 + ((wr_u64_le(b, 0, 7811898643973352749) + buf_set_byte(b, 8, 101) + buf_set_byte(b, 9, 0)) & 0);
+effect(mmap) fn lit_cmd_compile(b:int) -> int = 10 + ((wr_u64_le(b, 0, 7811898643973352749) + buf_set_byte(b, 8, 101) + buf_set_byte(b, 9, 0)) & 0);
 
-effect(mmap)
-fn lit_cmd_build(b:int) -> int =
-  6 + ((buf_set_byte(b, 0, 98) + buf_set_byte(b, 1, 117) + buf_set_byte(b, 2, 105) + buf_set_byte(b, 3, 108) + buf_set_byte(b, 4, 100) + buf_set_byte(b, 5, 0)) & 0);
+effect(mmap) fn lit_cmd_build(b:int) -> int = 6 + ((buf_set_byte(b, 0, 98) + buf_set_byte(b, 1, 117) + buf_set_byte(b, 2, 105) + buf_set_byte(b, 3, 108) + buf_set_byte(b, 4, 100) + buf_set_byte(b, 5, 0)) & 0);
 
-effect(mmap)
-fn lit_ver_str(b:int) -> int =
-  53 + ((wr_u64_le(b, 0, 7598817722878686055) + wr_u64_le(b, 8, 8247621577159237987) + wr_u64_le(b, 16, 3905313708630814053) + wr_u64_le(b, 24, 7795009067167655968) + wr_u64_le(b, 32, 8532476743395795561) + wr_u64_le(b, 40, 3271146527085392485) + buf_set_byte(b, 48, 99) + buf_set_byte(b, 49, 108) + buf_set_byte(b, 50, 105) + buf_set_byte(b, 51, 41) + buf_set_byte(b, 52, 10)) & 0);
+effect(mmap) fn lit_ver_str(b:int) -> int = 53 + ((wr_u64_le(b, 0, 7598817722878686055) + wr_u64_le(b, 8, 8247621577159237987) + wr_u64_le(b, 16, 3905313708630814053) + wr_u64_le(b, 24, 7795009067167655968) + wr_u64_le(b, 32, 8532476743395795561) + wr_u64_le(b, 40, 3271146527085392485) + buf_set_byte(b, 48, 99) + buf_set_byte(b, 49, 108) + buf_set_byte(b, 50, 105) + buf_set_byte(b, 51, 41) + buf_set_byte(b, 52, 10)) & 0);
 
-effect(mmap)
-fn lit_seed_path(b:int) -> int =
-  29 + ((wr_u64_le(b, 0, 7021802808247545698) + wr_u64_le(b, 8, 7306372609525362544) + wr_u64_le(b, 16, 3762299225194901092) + buf_set_byte(b, 24, 46) + buf_set_byte(b, 25, 101) + buf_set_byte(b, 26, 108) + buf_set_byte(b, 27, 102) + buf_set_byte(b, 28, 0)) & 0);
+effect(mmap) fn lit_seed_path(b:int) -> int = 29 + ((wr_u64_le(b, 0, 7021802808247545698) + wr_u64_le(b, 8, 7306372609525362544) + wr_u64_le(b, 16, 3762299225194901092) + buf_set_byte(b, 24, 46) + buf_set_byte(b, 25, 101) + buf_set_byte(b, 26, 108) + buf_set_byte(b, 27, 102) + buf_set_byte(b, 28, 0)) & 0);
 
-effect(mmap)
-fn lit_cmd_run(b:int) -> int =
-  4 + ((buf_set_byte(b, 0, 114) + buf_set_byte(b, 1, 117) + buf_set_byte(b, 2, 110) + buf_set_byte(b, 3, 0)) & 0);
+effect(mmap) fn lit_cmd_run(b:int) -> int = 4 + ((buf_set_byte(b, 0, 114) + buf_set_byte(b, 1, 117) + buf_set_byte(b, 2, 110) + buf_set_byte(b, 3, 0)) & 0);
 
-effect(mmap)
-fn lit_cmd_test(b:int) -> int =
-  5 + ((buf_set_byte(b, 0, 116) + buf_set_byte(b, 1, 101) + buf_set_byte(b, 2, 115) + buf_set_byte(b, 3, 116) + buf_set_byte(b, 4, 0)) & 0);
+effect(mmap) fn lit_cmd_test(b:int) -> int = 5 + ((buf_set_byte(b, 0, 116) + buf_set_byte(b, 1, 101) + buf_set_byte(b, 2, 115) + buf_set_byte(b, 3, 116) + buf_set_byte(b, 4, 0)) & 0);
 
-effect(mmap)
-fn lit_rt_pre(b:int) -> int =
-  11 + ((wr_u64_le(b, 0, 6877954509372224559) + buf_set_byte(b, 8, 114) + buf_set_byte(b, 9, 116) + buf_set_byte(b, 10, 95)) & 0);
+effect(mmap) fn lit_rt_pre(b:int) -> int = 11 + ((wr_u64_le(b, 0, 6877954509372224559) + buf_set_byte(b, 8, 114) + buf_set_byte(b, 9, 116) + buf_set_byte(b, 10, 95)) & 0);
 
-effect(mmap)
-fn lit_rt_suf(b:int) -> int =
-  5 + ((buf_set_byte(b, 0, 46) + buf_set_byte(b, 1, 101) + buf_set_byte(b, 2, 108) + buf_set_byte(b, 3, 102) + buf_set_byte(b, 4, 0)) & 0);
+effect(mmap) fn lit_rt_suf(b:int) -> int = 5 + ((buf_set_byte(b, 0, 46) + buf_set_byte(b, 1, 101) + buf_set_byte(b, 2, 108) + buf_set_byte(b, 3, 102) + buf_set_byte(b, 4, 0)) & 0);
 
-effect(mmap)
-fn lit_doc_t1(b:int) -> int =
-  10 + ((wr_u64_le(b, 0, 5716267834768577351) + buf_set_byte(b, 8, 82) + buf_set_byte(b, 9, 61)) & 0);
+effect(mmap) fn lit_doc_t1(b:int) -> int = 10 + ((wr_u64_le(b, 0, 5716267834768577351) + buf_set_byte(b, 8, 82) + buf_set_byte(b, 9, 61)) & 0);
 
-effect(mmap)
-fn lit_doc_t2(b:int) -> int =
-  29 + ((wr_u64_le(b, 0, 7310254125838462240) + wr_u64_le(b, 8, 7022359143661790828) + wr_u64_le(b, 16, 7306372553439014505) + buf_set_byte(b, 24, 100) + buf_set_byte(b, 25, 95) + buf_set_byte(b, 26, 111) + buf_set_byte(b, 27, 107) + buf_set_byte(b, 28, 61)) & 0);
+effect(mmap) fn lit_doc_t2(b:int) -> int = 29 + ((wr_u64_le(b, 0, 7310254125838462240) + wr_u64_le(b, 8, 7022359143661790828) + wr_u64_le(b, 16, 7306372553439014505) + buf_set_byte(b, 24, 100) + buf_set_byte(b, 25, 95) + buf_set_byte(b, 26, 111) + buf_set_byte(b, 27, 107) + buf_set_byte(b, 28, 61)) & 0);
 
-effect(mmap)
-fn lit_doc_t3(b:int) -> int =
-  12 + ((wr_u64_le(b, 0, 8746658311109440288) + buf_set_byte(b, 8, 116) + buf_set_byte(b, 9, 101) + buf_set_byte(b, 10, 115) + buf_set_byte(b, 11, 61)) & 0);
+effect(mmap) fn lit_doc_t3(b:int) -> int = 12 + ((wr_u64_le(b, 0, 8746658311109440288) + buf_set_byte(b, 8, 116) + buf_set_byte(b, 9, 101) + buf_set_byte(b, 10, 115) + buf_set_byte(b, 11, 61)) & 0);
 
-effect(mmap)
-fn lit_doc_t4(b:int) -> int =
-  13 + ((wr_u64_le(b, 0, 7526464287068746528) + buf_set_byte(b, 8, 97) + buf_set_byte(b, 9, 50) + buf_set_byte(b, 10, 53) + buf_set_byte(b, 11, 54) + buf_set_byte(b, 12, 61)) & 0);
+effect(mmap) fn lit_doc_t4(b:int) -> int = 13 + ((wr_u64_le(b, 0, 7526464287068746528) + buf_set_byte(b, 8, 97) + buf_set_byte(b, 9, 50) + buf_set_byte(b, 10, 53) + buf_set_byte(b, 11, 54) + buf_set_byte(b, 12, 61)) & 0);
 
-effect(mmap)
-fn lit_doc_t5(b:int) -> int =
-  58 + ((wr_u64_le(b, 0, 7307199721475501088) + wr_u64_le(b, 8, 8391178552680267122) + wr_u64_le(b, 16, 7449363296713466226) + wr_u64_le(b, 24, 7020090868420801381) + wr_u64_le(b, 32, 8097316434904051317) + wr_u64_le(b, 40, 7020021543441083954) + wr_u64_le(b, 48, 8025258840866123381) + buf_set_byte(b, 56, 107) + buf_set_byte(b, 57, 61)) & 0);
+effect(mmap) fn lit_doc_t5(b:int) -> int = 58 + ((wr_u64_le(b, 0, 7307199721475501088) + wr_u64_le(b, 8, 8391178552680267122) + wr_u64_le(b, 16, 7449363296713466226) + wr_u64_le(b, 24, 7020090868420801381) + wr_u64_le(b, 32, 8097316434904051317) + wr_u64_le(b, 40, 7020021543441083954) + wr_u64_le(b, 48, 8025258840866123381) + buf_set_byte(b, 56, 107) + buf_set_byte(b, 57, 61)) & 0);
 
-effect(mmap)
-fn lit_doc_t6(b:int) -> int =
-  36 + ((wr_u64_le(b, 0, 8244230953915213600) + wr_u64_le(b, 8, 8247343761545191997) + wr_u64_le(b, 16, 7306916073208508513) + wr_u64_le(b, 24, 8315165955272679539) + buf_set_byte(b, 32, 95) + buf_set_byte(b, 33, 111) + buf_set_byte(b, 34, 107) + buf_set_byte(b, 35, 61)) & 0);
+effect(mmap) fn lit_doc_t6(b:int) -> int = 36 + ((wr_u64_le(b, 0, 8244230953915213600) + wr_u64_le(b, 8, 8247343761545191997) + wr_u64_le(b, 16, 7306916073208508513) + wr_u64_le(b, 24, 8315165955272679539) + buf_set_byte(b, 32, 95) + buf_set_byte(b, 33, 111) + buf_set_byte(b, 34, 107) + buf_set_byte(b, 35, 61)) & 0);
 
-effect(mmap)
-fn lit_doc_t7(b:int) -> int =
-  16 + ((wr_u64_le(b, 0, 7813869003232785711) + wr_u64_le(b, 8, 4426591350835863417)) & 0);
+effect(mmap) fn lit_doc_t7(b:int) -> int = 16 + ((wr_u64_le(b, 0, 7813869003232785711) + wr_u64_le(b, 8, 4426591350835863417)) & 0);
 
-effect(mmap)
-fn lit_doc_t8(b:int) -> int =
-  8 + ((wr_u64_le(b, 0, 4425753514352600352)) & 0);
+effect(mmap) fn lit_doc_t8(b:int) -> int = 8 + ((wr_u64_le(b, 0, 4425753514352600352)) & 0);
 
-effect(mmap)
-fn lit_doc_t9(b:int) -> int =
-  15 + ((wr_u64_le(b, 0, 7809651250875610927) + buf_set_byte(b, 8, 95) + buf_set_byte(b, 9, 98) + buf_set_byte(b, 10, 121) + buf_set_byte(b, 11, 116) + buf_set_byte(b, 12, 101) + buf_set_byte(b, 13, 115) + buf_set_byte(b, 14, 61)) & 0);
+effect(mmap) fn lit_doc_t9(b:int) -> int = 15 + ((wr_u64_le(b, 0, 7809651250875610927) + buf_set_byte(b, 8, 95) + buf_set_byte(b, 9, 98) + buf_set_byte(b, 10, 121) + buf_set_byte(b, 11, 116) + buf_set_byte(b, 12, 101) + buf_set_byte(b, 13, 115) + buf_set_byte(b, 14, 61)) & 0);
 
-effect(mmap)
-fn lit_doc_t10(b:int) -> int =
-  11 + ((wr_u64_le(b, 0, 7596551603732445728) + buf_set_byte(b, 8, 98) + buf_set_byte(b, 9, 99) + buf_set_byte(b, 10, 61)) & 0);
+effect(mmap) fn lit_doc_t10(b:int) -> int = 11 + ((wr_u64_le(b, 0, 7596551603732445728) + buf_set_byte(b, 8, 98) + buf_set_byte(b, 9, 99) + buf_set_byte(b, 10, 61)) & 0);
 
-effect(mmap)
-fn lit_doc_j1(b:int) -> int =
-  11 + ((wr_u64_le(b, 0, 8319683848551211643) + buf_set_byte(b, 8, 34) + buf_set_byte(b, 9, 58) + buf_set_byte(b, 10, 34)) & 0);
+effect(mmap) fn lit_doc_j1(b:int) -> int = 11 + ((wr_u64_le(b, 0, 8319683848551211643) + buf_set_byte(b, 8, 34) + buf_set_byte(b, 9, 58) + buf_set_byte(b, 10, 34)) & 0);
 
-effect(mmap)
-fn lit_doc_j2(b:int) -> int =
-  36 + ((wr_u64_le(b, 0, 2478497599672429602) + wr_u64_le(b, 8, 7146480799451390522) + wr_u64_le(b, 16, 7234309775326211695) + wr_u64_le(b, 24, 6873730417671941154) + buf_set_byte(b, 32, 111) + buf_set_byte(b, 33, 107) + buf_set_byte(b, 34, 34) + buf_set_byte(b, 35, 58)) & 0);
+effect(mmap) fn lit_doc_j2(b:int) -> int = 36 + ((wr_u64_le(b, 0, 2478497599672429602) + wr_u64_le(b, 8, 7146480799451390522) + wr_u64_le(b, 16, 7234309775326211695) + wr_u64_le(b, 24, 6873730417671941154) + buf_set_byte(b, 32, 111) + buf_set_byte(b, 33, 107) + buf_set_byte(b, 34, 34) + buf_set_byte(b, 35, 58)) & 0);
 
-effect(mmap)
-fn lit_doc_j3(b:int) -> int =
-  14 + ((wr_u64_le(b, 0, 7088494725160968748) + buf_set_byte(b, 8, 121) + buf_set_byte(b, 9, 116) + buf_set_byte(b, 10, 101) + buf_set_byte(b, 11, 115) + buf_set_byte(b, 12, 34) + buf_set_byte(b, 13, 58)) & 0);
+effect(mmap) fn lit_doc_j3(b:int) -> int = 14 + ((wr_u64_le(b, 0, 7088494725160968748) + buf_set_byte(b, 8, 121) + buf_set_byte(b, 9, 116) + buf_set_byte(b, 10, 101) + buf_set_byte(b, 11, 115) + buf_set_byte(b, 12, 34) + buf_set_byte(b, 13, 58)) & 0);
 
-effect(mmap)
-fn lit_doc_j4(b:int) -> int =
-  16 + ((wr_u64_le(b, 0, 8313473823805743660) + wr_u64_le(b, 8, 2466321362154840424)) & 0);
+effect(mmap) fn lit_doc_j4(b:int) -> int = 16 + ((wr_u64_le(b, 0, 8313473823805743660) + wr_u64_le(b, 8, 2466321362154840424)) & 0);
 
-effect(mmap)
-fn lit_doc_j5(b:int) -> int =
-  65 + ((wr_u64_le(b, 0, 7164793118479494178) + wr_u64_le(b, 8, 8026015119009015144) + wr_u64_le(b, 16, 3418339261382095983) + wr_u64_le(b, 24, 7435288389175309427) + wr_u64_le(b, 32, 7521977253063581555) + wr_u64_le(b, 40, 7810699922912539237) + wr_u64_le(b, 48, 7959375033504899686) + wr_u64_le(b, 56, 2480198475529414755) + buf_set_byte(b, 64, 58)) & 0);
+effect(mmap) fn lit_doc_j5(b:int) -> int = 65 + ((wr_u64_le(b, 0, 7164793118479494178) + wr_u64_le(b, 8, 8026015119009015144) + wr_u64_le(b, 16, 3418339261382095983) + wr_u64_le(b, 24, 7435288389175309427) + wr_u64_le(b, 32, 7521977253063581555) + wr_u64_le(b, 40, 7810699922912539237) + wr_u64_le(b, 48, 7959375033504899686) + wr_u64_le(b, 56, 2480198475529414755) + buf_set_byte(b, 64, 58)) & 0);
 
-effect(mmap)
-fn lit_doc_j6(b:int) -> int =
-  42 + ((wr_u64_le(b, 0, 7594299799405797932) + wr_u64_le(b, 8, 8390047098086236786) + wr_u64_le(b, 16, 8391102690439099507) + wr_u64_le(b, 24, 8296241990046410593) + wr_u64_le(b, 32, 7741511233700323700) + buf_set_byte(b, 40, 34) + buf_set_byte(b, 41, 58)) & 0);
+effect(mmap) fn lit_doc_j6(b:int) -> int = 42 + ((wr_u64_le(b, 0, 7594299799405797932) + wr_u64_le(b, 8, 8390047098086236786) + wr_u64_le(b, 16, 8391102690439099507) + wr_u64_le(b, 24, 8296241990046410593) + wr_u64_le(b, 32, 7741511233700323700) + buf_set_byte(b, 40, 34) + buf_set_byte(b, 41, 58)) & 0);
 
-effect(mmap)
-fn lit_doc_j7(b:int) -> int =
-  37 + ((wr_u64_le(b, 0, 8315165955272679980) + wr_u64_le(b, 8, 7310577382458942815) + wr_u64_le(b, 16, 8463145698026201700) + wr_u64_le(b, 24, 7018969280967110768) + buf_set_byte(b, 32, 105) + buf_set_byte(b, 33, 110) + buf_set_byte(b, 34, 34) + buf_set_byte(b, 35, 58) + buf_set_byte(b, 36, 34)) & 0);
+effect(mmap) fn lit_doc_j7(b:int) -> int = 37 + ((wr_u64_le(b, 0, 8315165955272679980) + wr_u64_le(b, 8, 7310577382458942815) + wr_u64_le(b, 16, 8463145698026201700) + wr_u64_le(b, 24, 7018969280967110768) + buf_set_byte(b, 32, 105) + buf_set_byte(b, 33, 110) + buf_set_byte(b, 34, 34) + buf_set_byte(b, 35, 58) + buf_set_byte(b, 36, 34)) & 0);
 
-effect(mmap)
-fn lit_doc_j8(b:int) -> int =
-  11 + ((wr_u64_le(b, 0, 8025245676736752674) + buf_set_byte(b, 8, 107) + buf_set_byte(b, 9, 34) + buf_set_byte(b, 10, 58)) & 0);
+effect(mmap) fn lit_doc_j8(b:int) -> int = 11 + ((wr_u64_le(b, 0, 8025245676736752674) + buf_set_byte(b, 8, 107) + buf_set_byte(b, 9, 34) + buf_set_byte(b, 10, 58)) & 0);
 
-effect(mmap)
-fn lit_doc_j9(b:int) -> int =
-  32 + ((wr_u64_le(b, 0, 8675445150708998700) + wr_u64_le(b, 8, 4189020990315128176) + wr_u64_le(b, 16, 7809651250875739191) + wr_u64_le(b, 24, 4189037482990985823)) & 0);
+effect(mmap) fn lit_doc_j9(b:int) -> int = 32 + ((wr_u64_le(b, 0, 8675445150708998700) + wr_u64_le(b, 8, 4189020990315128176) + wr_u64_le(b, 16, 7809651250875739191) + wr_u64_le(b, 24, 4189037482990985823)) & 0);
 
-effect(mmap)
-fn lit_doc_j10(b:int) -> int =
-  38 + ((wr_u64_le(b, 0, 8746658362581787180) + wr_u64_le(b, 8, 3760559814610216308) + wr_u64_le(b, 16, 7307127968692122936) + wr_u64_le(b, 24, 7088504663883015265) + buf_set_byte(b, 32, 121) + buf_set_byte(b, 33, 116) + buf_set_byte(b, 34, 101) + buf_set_byte(b, 35, 115) + buf_set_byte(b, 36, 34) + buf_set_byte(b, 37, 58)) & 0);
+effect(mmap) fn lit_doc_j10(b:int) -> int = 38 + ((wr_u64_le(b, 0, 8746658362581787180) + wr_u64_le(b, 8, 3760559814610216308) + wr_u64_le(b, 16, 7307127968692122936) + wr_u64_le(b, 24, 7088504663883015265) + buf_set_byte(b, 32, 121) + buf_set_byte(b, 33, 116) + buf_set_byte(b, 34, 101) + buf_set_byte(b, 35, 115) + buf_set_byte(b, 36, 34) + buf_set_byte(b, 37, 58)) & 0);
 
-effect(mmap)
-fn lit_doc_j11(b:int) -> int =
-  13 + ((wr_u64_le(b, 0, 7809082816003187244) + buf_set_byte(b, 8, 105) + buf_set_byte(b, 9, 98) + buf_set_byte(b, 10, 99) + buf_set_byte(b, 11, 34) + buf_set_byte(b, 12, 58)) & 0);
+effect(mmap) fn lit_doc_j11(b:int) -> int = 13 + ((wr_u64_le(b, 0, 7809082816003187244) + buf_set_byte(b, 8, 105) + buf_set_byte(b, 9, 98) + buf_set_byte(b, 10, 99) + buf_set_byte(b, 11, 34) + buf_set_byte(b, 12, 58)) & 0);
 
-effect(mmap)
-fn gdccw16_lit_true(b:int) -> int =
+effect(mmap) fn gdccw16_lit_true(b:int) -> int =
   4 + ((buf_set_byte(b, 0, 116) + buf_set_byte(b, 1, 114) + buf_set_byte(b, 2, 117) + buf_set_byte(b, 3, 101)) & 0);
 
-effect(mmap)
-fn gdccw16_lit_false(b:int) -> int =
+effect(mmap) fn gdccw16_lit_false(b:int) -> int =
   5 + ((buf_set_byte(b, 0, 102) + buf_set_byte(b, 1, 97) + buf_set_byte(b, 2, 108) + buf_set_byte(b, 3, 115) + buf_set_byte(b, 4, 101)) & 0);
 
 
-effect(mmap, write)
-fn sbuf_bool(b:int, pos:int, v:int) -> int =
-  pos + (v == 1 ? gdccw16_lit_true(b + pos) : gdccw16_lit_false(b + pos));
+effect(mmap, write) fn sbuf_bool(b:int, pos:int, v:int) -> int = pos + (v == 1 ? gdccw16_lit_true(b + pos) : gdccw16_lit_false(b + pos));
 
-effect(mmap, openat, read, write, close, fstat)
-fn cmd_doctor(m:int, json_mode:int) -> int =
+effect(mmap, openat, read, write, close, fstat) fn cmd_doctor(m:int, json_mode:int) -> int =
   let spath = o_path(m) in
   let _sp = lit_seed_path(spath) in
   let ssz = read_file_and_hash(m, spath + (_sp & 0)) in
@@ -1986,12 +1588,10 @@ fn cmd_doctor(m:int, json_mode:int) -> int =
   let _w = gdcc18_write_all(1, b, len + _dep) in
   (ok == 1 ? 0 : 1) + (_w & 0);
 
-effect(mmap)
-fn copy_rt_arg_step(st:int, i:int, av:int, argc:int) -> int =
+effect(mmap) fn copy_rt_arg_step(st:int, i:int, av:int, argc:int) -> int =
   (3 + i) >= argc ? st : (3 + i + 1) + (wr_u64_le(av, (3 + i) * 8, cli_argv_ptr(3 + i)) & 0);
 
-effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, getpid, exit_group)
-fn cmd_run_test(m:int, argc:int) -> int =
+effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, getpid, exit_group) fn cmd_run_test(m:int, argc:int) -> int =
   argc < 3 ? (2 + (gdcc18_write_all(2, gdcc18_o_out(m), lit_usage_main(gdcc18_o_out(m)) - 1) & 0)) :
   let lbin = o_lbin(m) in
   let _lb = lit_launcher(lbin) in
@@ -2021,345 +1621,175 @@ fn cmd_run_test(m:int, argc:int) -> int =
 
 
 // ---- Pure-GS Bootstrap v2: activate / rollback / verify-receipts ----
-effect(mmap)
-fn lit_cmd_activate(b:int) -> int =
-  8 + ((wr_u64_le(b, 0, 7310575256332428129) + buf_set_byte(b, 8, 0)) & 0);
-
-effect(mmap)
-fn lit_cmd_activate2(b:int) -> int =
-  10 + ((wr_u64_le(b, 0, 7022916617535302957) + wr_u64_le(b, 8, 25972)) & 0);
-
-effect(mmap)
-fn lit_cmd_rollback(b:int) -> int =
-  8 + ((wr_u64_le(b, 0, 7738135660106379122) + buf_set_byte(b, 8, 0)) & 0);
-
-effect(mmap)
-fn lit_cmd_rollback2(b:int) -> int =
-  10 + ((wr_u64_le(b, 0, 7017290382378675501) + wr_u64_le(b, 8, 27491)) & 0);
-
-effect(mmap)
-fn lit_cmd_vrec(b:int) -> int =
-  15 + ((wr_u64_le(b, 0, 8227365575038494070) + wr_u64_le(b, 8, 32497648475136869)) & 0);
-
-effect(mmap)
-fn lit_cmd_vrec2(b:int) -> int =
-  17 + ((wr_u64_le(b, 0, 8747795266263199021) + wr_u64_le(b, 8, 8390321989971440173) + wr_u64_le(b, 16, 115)) & 0);
-
-effect(mmap)
-fn lit_flag_cas_dir(b:int) -> int =
-  9 + ((wr_u64_le(b, 0, 7594244845231877421) + wr_u64_le(b, 8, 114)) & 0);
-
-effect(mmap)
-fn lit_def_cas_dir(b:int) -> int =
-  13 + ((wr_u64_le(b, 0, 7521962881231054638) + wr_u64_le(b, 8, 495555129189)) & 0);
-
-effect(mmap)
-fn lit_suf_current(b:int) -> int =
-  8 + ((wr_u64_le(b, 0, 8389754698058785583) + buf_set_byte(b, 8, 0)) & 0);
-
-effect(mmap)
-fn lit_suf_receipts(b:int) -> int =
-  15 + ((wr_u64_le(b, 0, 8390321989971440175) + wr_u64_le(b, 8, 30520722441514611)) & 0);
-
-effect(mmap)
-fn lit_suf_cur_tmp(b:int) -> int =
-  14 + ((wr_u64_le(b, 0, 7954890152741121583) + wr_u64_le(b, 8, 51060407545460)) & 0);
-
-effect(mmap)
-fn lit_k_op(b:int) -> int =
-  6 + ((wr_u64_le(b, 0, 37633081241378)) & 0);
-
-effect(mmap)
-fn lit_k_req_id(b:int) -> int =
-  14 + ((wr_u64_le(b, 0, 8391162085809418786) + wr_u64_le(b, 8, 37633080453471)) & 0);
-
-effect(mmap)
-fn lit_k_prev(b:int) -> int =
-  8 + ((wr_u64_le(b, 0, 2466321637842251810) + buf_set_byte(b, 8, 0)) & 0);
-
-effect(mmap)
-fn lit_k_new(b:int) -> int =
-  7 + ((wr_u64_le(b, 0, 9634068914597410)) & 0);
-
-effect(mmap)
-fn lit_k_cas_dir(b:int) -> int =
-  11 + ((wr_u64_le(b, 0, 8244230953998836514) + wr_u64_le(b, 8, 2243106)) & 0);
-
-effect(mmap)
-fn lit_k_prev_rec(b:int) -> int =
-  23 + ((wr_u64_le(b, 0, 7310010107288514594) + wr_u64_le(b, 8, 7526464355973031267) + wr_u64_le(b, 16, 9634067820917345)) & 0);
-
-effect(mmap)
-fn lit_v_activate(b:int) -> int =
-  8 + ((wr_u64_le(b, 0, 7310575256332428129) + buf_set_byte(b, 8, 0)) & 0);
-
-effect(mmap)
-fn lit_v_none(b:int) -> int =
-  4 + ((wr_u64_le(b, 0, 1701736302)) & 0);
-
-effect(mmap)
-fn lit_err_dc_eff(b:int) -> int =
-  46 + ((wr_u64_le(b, 0, 3275354310708449861) + wr_u64_le(b, 8, 6729904418288660323) + wr_u64_le(b, 16, 4989255444236279866) + wr_u64_le(b, 24, 6869189296457663839) + wr_u64_le(b, 32, 5713190241726056790) + wr_u64_le(b, 40, 67282331115598)) & 0);
-
-effect(mmap)
-fn lit_err_dc_s1(b:int) -> int =
-  36 + ((wr_u64_le(b, 0, 3275354309718594117) + wr_u64_le(b, 8, 2334391181975056227) + wr_u64_le(b, 16, 6007596557931933539) + wr_u64_le(b, 24, 2325356395354939185) + wr_u64_le(b, 32, 1026646898)) & 0);
-
-effect(mmap)
-fn lit_err_dc_s2(b:int) -> int =
-  38 + ((wr_u64_le(b, 0, 3275354309718594117) + wr_u64_le(b, 8, 2334391181975056227) + wr_u64_le(b, 16, 6007596557931933539) + wr_u64_le(b, 24, 6218432404555718450) + wr_u64_le(b, 32, 67282331115589)) & 0);
-
-effect(mmap)
-fn lit_err_dc_s3(b:int) -> int =
-  38 + ((wr_u64_le(b, 0, 3275354309718594117) + wr_u64_le(b, 8, 2334391181975056227) + wr_u64_le(b, 16, 6007596557931933539) + wr_u64_le(b, 24, 4847362278478077747) + wr_u64_le(b, 32, 67282331115604)) & 0);
-
-effect(mmap)
-fn lit_err_dc_s5(b:int) -> int =
-  35 + ((wr_u64_le(b, 0, 3275354309718594117) + wr_u64_le(b, 8, 2334391181975056227) + wr_u64_le(b, 16, 6007596557931933539) + wr_u64_le(b, 24, 8223655719187799861) + wr_u64_le(b, 32, 4010339)) & 0);
-
-effect(mmap)
-fn lit_err_dc_hs1(b:int) -> int =
-  48 + ((wr_u64_le(b, 0, 7521923372916762656) + wr_u64_le(b, 8, 8389776692266885989) + wr_u64_le(b, 16, 8751724920987154529) + wr_u64_le(b, 24, 7378408509615859056) + wr_u64_le(b, 32, 7957404654212703590) + wr_u64_le(b, 40, 751660686532244591)) & 0);
-
-effect(mmap)
-fn lit_err_dc_hs2(b:int) -> int =
-  40 + ((wr_u64_le(b, 0, 7521923372916762656) + wr_u64_le(b, 8, 8030038434941461349) + wr_u64_le(b, 16, 8751443446010442866) + wr_u64_le(b, 24, 8315178041176187501) + wr_u64_le(b, 32, 751660686533553263)) & 0);
-
-effect(mmap)
-fn lit_err_dc_hs3(b:int) -> int =
-  46 + ((wr_u64_le(b, 0, 7521923372916762656) + wr_u64_le(b, 8, 8026370502805906277) + wr_u64_le(b, 16, 7307775882664305778) + wr_u64_le(b, 24, 8245914370658890851) + wr_u64_le(b, 32, 7809086059004783711) + wr_u64_le(b, 40, 11490990583145)) & 0);
-
-effect(mmap)
-fn lit_err_dc_hs5(b:int) -> int =
-  35 + ((wr_u64_le(b, 0, 7521923372916762656) + wr_u64_le(b, 8, 3919939708320965477) + wr_u64_le(b, 16, 7160560054501662516) + wr_u64_le(b, 24, 7955997360934579823) + wr_u64_le(b, 32, 684916)) & 0);
-
-effect(mmap)
-fn lit_err_dc_s4(b:int) -> int =
-  37 + ((wr_u64_le(b, 0, 3275354310708449861) + wr_u64_le(b, 8, 6729904418288660323) + wr_u64_le(b, 16, 4989255444236279866) + wr_u64_le(b, 24, 6073470532831171423) + wr_u64_le(b, 32, 262821605920)) & 0);
-
-effect(mmap)
-fn lit_err_dc_rc2(b:int) -> int =
-  5 + ((wr_u64_le(b, 0, 262838383136)) & 0);
-
-effect(mmap)
-fn lit_err_dc_src(b:int) -> int =
-  5 + ((wr_u64_le(b, 0, 263661450016)) & 0);
-
-effect(mmap)
-fn lit_err_dc_heff(b:int) -> int =
-  36 + ((wr_u64_le(b, 0, 7521923372916762656) + wr_u64_le(b, 8, 7306640031033811813) + wr_u64_le(b, 16, 6875716118395188323) + wr_u64_le(b, 24, 7017579609837236847) + wr_u64_le(b, 32, 175336556)) & 0);
-
-effect(mmap)
-fn lit_err_dc_hs4(b:int) -> int =
-  45 + ((wr_u64_le(b, 0, 7521923372916762656) + wr_u64_le(b, 8, 7304614790744990565) + wr_u64_le(b, 16, 7160567712613427565) + wr_u64_le(b, 24, 7955997360934579823) + wr_u64_le(b, 32, 8101799199762248564) + wr_u64_le(b, 40, 44650753891)) & 0);
-
-effect(mmap)
-fn lit_err_dc_clinoeff(b:int) -> int =
-  43 + ((wr_u64_le(b, 0, 3275354310708449861) + wr_u64_le(b, 8, 6729904418288660323) + wr_u64_le(b, 16, 4989255444236279866) + wr_u64_le(b, 24, 6867794127921890143) + wr_u64_le(b, 32, 8223665567480301125) + wr_u64_le(b, 40, 4010339)) & 0);
-
-effect(mmap)
-fn lit_err_dc_hclinoeff(b:int) -> int =
-  34 + ((wr_u64_le(b, 0, 7233130046811629600) + wr_u64_le(b, 8, 8386658421572984676) + wr_u64_le(b, 16, 8101820030086442847) + wr_u64_le(b, 24, 7020098479140397919) + wr_u64_le(b, 32, 2663)) & 0);
-
-effect(mmap)
-fn lit_ea_hex(b:int) -> int =
-  77 + ((wr_u64_le(b, 0, 7598807741075968581) + wr_u64_le(b, 8, 7142773181818102134) + wr_u64_le(b, 16, 3833233334085841761) + wr_u64_le(b, 24, 8531260684843950134) + wr_u64_le(b, 32, 8313474914877531241) + wr_u64_le(b, 40, 8461454692091847016) + wr_u64_le(b, 48, 3762230158524707955) + wr_u64_le(b, 56, 7017578424494418976) + wr_u64_le(b, 64, 7142841385943590259) + wr_u64_le(b, 72, 44886548840)) & 0);
-
-effect(mmap)
-fn lit_ea_cas(b:int) -> int =
-  70 + ((wr_u64_le(b, 0, 7598807741075968581) + wr_u64_le(b, 8, 4836930172604408182) + wr_u64_le(b, 16, 7379557499027870529) + wr_u64_le(b, 24, 8319108854100288353) + wr_u64_le(b, 32, 5989913326013345385) + wr_u64_le(b, 40, 7863344551491879240) + wr_u64_le(b, 48, 2335225758293521257) + wr_u64_le(b, 56, 7810136122438280744) + wr_u64_le(b, 64, 11172894307183)) & 0);
-
-effect(mmap)
-fn lit_ea_sym(b:int) -> int =
-  44 + ((wr_u64_le(b, 0, 7598807741075968581) + wr_u64_le(b, 8, 6998657993742246262) + wr_u64_le(b, 16, 8751374112253636468) + wr_u64_le(b, 24, 7309952885589634157) + wr_u64_le(b, 32, 7593462736050020718) + wr_u64_le(b, 40, 174351724)) & 0);
-
-effect(mmap)
-fn lit_ea_rec(b:int) -> int =
-  40 + ((wr_u64_le(b, 0, 7598807741075968581) + wr_u64_le(b, 8, 7358945963931885942) + wr_u64_le(b, 16, 8031079651078859105) + wr_u64_le(b, 24, 2334111888841924896) + wr_u64_le(b, 32, 753350635652605298) + buf_set_byte(b, 40, 0)) & 0);
-
-effect(mmap)
-fn lit_ea_use(b:int) -> int =
-  110 + ((wr_u64_le(b, 0, 7431003592361866101) + wr_u64_le(b, 8, 6998704207590272371) + wr_u64_le(b, 16, 2334399943808742499) + wr_u64_le(b, 24, 7018986873051767612) + wr_u64_le(b, 32, 8026325070084715826) + wr_u64_le(b, 40, 7232625306533983086) + wr_u64_le(b, 48, 7599372730147697257) + wr_u64_le(b, 56, 7526464291330745700) + wr_u64_le(b, 64, 8240215394773971553) + wr_u64_le(b, 72, 7592915535742202213) + wr_u64_le(b, 80, 7017502317198990692) + wr_u64_le(b, 88, 7222683578161966451) + wr_u64_le(b, 96, 3255358300220191337) + wr_u64_le(b, 104, 11396401034090)) & 0);
-
-effect(mmap)
-fn lit_er_use(b:int) -> int =
-  48 + ((wr_u64_le(b, 0, 7431003592361866101) + wr_u64_le(b, 8, 8223683306235047283) + wr_u64_le(b, 16, 2336070101635984495) + wr_u64_le(b, 24, 7308626908926665532) + wr_u64_le(b, 32, 6566316917821562738) + wr_u64_le(b, 40, 746874538170133805) + buf_set_byte(b, 48, 0)) & 0);
-
-effect(mmap)
-fn lit_er_cur(b:int) -> int =
-  39 + ((wr_u64_le(b, 0, 7812741990530044485) + wr_u64_le(b, 8, 7142773181917651298) + wr_u64_le(b, 16, 8295758531113677429) + wr_u64_le(b, 24, 7863403071348174201) + wr_u64_le(b, 32, 2928473680343913)) & 0);
-
-effect(mmap)
-fn lit_er_prev(b:int) -> int =
-  47 + ((wr_u64_le(b, 0, 7812741990530044485) + wr_u64_le(b, 8, 7935406716334858594) + wr_u64_le(b, 16, 8028077988848345199) + wr_u64_le(b, 24, 7598542776403260277) + wr_u64_le(b, 32, 7309940803757960815) + wr_u64_le(b, 40, 2941693706462563)) & 0);
-
-effect(mmap)
-fn lit_er_cas(b:int) -> int =
-  65 + ((wr_u64_le(b, 0, 7812741990530044485) + wr_u64_le(b, 8, 8079521904410714466) + wr_u64_le(b, 16, 2338341752906605938) + wr_u64_le(b, 24, 7598824232760590659) + wr_u64_le(b, 32, 8316298173075382630) + wr_u64_le(b, 40, 2338053341523634547) + wr_u64_le(b, 48, 2321101147579959379) + wr_u64_le(b, 56, 7521983764435790189) + wr_u64_le(b, 64, 10)) & 0);
-
-effect(mmap)
-fn lit_er_sym(b:int) -> int =
-  44 + ((wr_u64_le(b, 0, 7812741990530044485) + wr_u64_le(b, 8, 6998657993841795426) + wr_u64_le(b, 16, 8751374112253636468) + wr_u64_le(b, 24, 7309952885589634157) + wr_u64_le(b, 32, 7593462736050020718) + wr_u64_le(b, 40, 174351724)) & 0);
-
-effect(mmap)
-fn lit_er_rec(b:int) -> int =
-  40 + ((wr_u64_le(b, 0, 7812741990530044485) + wr_u64_le(b, 8, 7358945964031435106) + wr_u64_le(b, 16, 8031079651078859105) + wr_u64_le(b, 24, 2334111888841924896) + wr_u64_le(b, 32, 753350635652605298) + buf_set_byte(b, 40, 0)) & 0);
-
-effect(mmap)
-fn lit_ev_use(b:int) -> int =
-  55 + ((wr_u64_le(b, 0, 7431003592361866101) + wr_u64_le(b, 8, 8511913682386759027) + wr_u64_le(b, 16, 7309955144608215653) + wr_u64_le(b, 24, 4332589785469773155) + wr_u64_le(b, 32, 8243115044186779491) + wr_u64_le(b, 40, 3268241407166997599) + wr_u64_le(b, 48, 2917478664727085)) & 0);
-
-effect(mmap)
-fn lit_ev_miss(b:int) -> int =
-  54 + ((wr_u64_le(b, 0, 7598247080340116037) + wr_u64_le(b, 8, 7594585633988639078) + wr_u64_le(b, 16, 7309940580223775856) + wr_u64_le(b, 24, 7651179760888407395) + wr_u64_le(b, 32, 8316298172941889395) + wr_u64_le(b, 40, 2338053341523634547) + wr_u64_le(b, 48, 11516760845669)) & 0);
-
-effect(mmap)
-fn lit_ev_brk(b:int) -> int =
-  42 + ((wr_u64_le(b, 0, 7598247080340116037) + wr_u64_le(b, 8, 7594585633988639078) + wr_u64_le(b, 16, 7521891237686899824) + wr_u64_le(b, 24, 7018141360103254369) + wr_u64_le(b, 32, 7956009103373967467) + wr_u64_le(b, 40, 8293)) & 0);
-
-effect(mmap)
-fn lit_ga_ok(b:int) -> int =
-  26 + ((wr_u64_le(b, 0, 6217593408397988679) + wr_u64_le(b, 8, 8223655723280979009) + wr_u64_le(b, 16, 7592915535742202213) + wr_u64_le(b, 24, 15716)) & 0);
-
-effect(mmap)
-fn lit_ga_idem(b:int) -> int =
-  34 + ((wr_u64_le(b, 0, 6217593408397988679) + wr_u64_le(b, 8, 5567931595664741441) + wr_u64_le(b, 16, 8223665614725861200) + wr_u64_le(b, 24, 7592915535742202213) + wr_u64_le(b, 32, 15716)) & 0);
-
-effect(mmap)
-fn lit_ga_cons(b:int) -> int =
-  10 + ((wr_u64_le(b, 0, 7308626908926665504) + wr_u64_le(b, 8, 15730)) & 0);
-
-effect(mmap)
-fn lit_ga_art(b:int) -> int =
-  10 + ((wr_u64_le(b, 0, 7161117485607051552) + wr_u64_le(b, 8, 15732)) & 0);
-
-effect(mmap)
-fn lit_ga_act(b:int) -> int =
-  8 + ((wr_u64_le(b, 0, 4424072404257693984) + buf_set_byte(b, 8, 0)) & 0);
-
-effect(mmap)
-fn lit_ga_prev(b:int) -> int =
-  6 + ((wr_u64_le(b, 0, 67578717433888)) & 0);
-
-effect(mmap)
-fn lit_ga_new(b:int) -> int =
-  5 + ((wr_u64_le(b, 0, 263996141088)) & 0);
-
-effect(mmap)
-fn lit_ga_bytes(b:int) -> int =
-  7 + ((wr_u64_le(b, 0, 17296853162353184)) & 0);
-
-effect(mmap)
-fn lit_gr_ok(b:int) -> int =
-  24 + ((wr_u64_le(b, 0, 4777277208301359943) + wr_u64_le(b, 8, 7142791812712448833) + wr_u64_le(b, 16, 4427712904454958703) + buf_set_byte(b, 24, 0)) & 0);
-
-effect(mmap)
-fn lit_gv_ok(b:int) -> int =
-  33 + ((wr_u64_le(b, 0, 5064669713710142279) + wr_u64_le(b, 8, 5785231351562264409) + wr_u64_le(b, 16, 2329296972264854356) + wr_u64_le(b, 24, 8243115044186779491) + wr_u64_le(b, 32, 61)) & 0);
-
-effect(mmap)
-fn lit_gv_lines(b:int) -> int =
-  7 + ((wr_u64_le(b, 0, 17296853060643872)) & 0);
-
-effect(mmap)
-fn lit_gv_head(b:int) -> int =
-  6 + ((wr_u64_le(b, 0, 67501340059680)) & 0);
-
-effect(mmap)
-fn lit_ja_ok(b:int) -> int =
-  27 + ((wr_u64_le(b, 0, 8319683848551211643) + wr_u64_le(b, 8, 2462380803110353442) + wr_u64_le(b, 16, 8243115044186779491) + wr_u64_le(b, 24, 2243106)) & 0);
-
-effect(mmap)
-fn lit_ja_idem(b:int) -> int =
-  37 + ((wr_u64_le(b, 0, 8319683848551211643) + wr_u64_le(b, 8, 5786357255828027938) + wr_u64_le(b, 16, 2462380841750582351) + wr_u64_le(b, 24, 6878249410500846962) + wr_u64_le(b, 32, 147004220521)) & 0);
-
-effect(mmap)
-fn lit_ja_art(b:int) -> int =
-  14 + ((wr_u64_le(b, 0, 7379557499027991586) + wr_u64_le(b, 8, 37633081500513)) & 0);
-
-effect(mmap)
-fn lit_ja_act(b:int) -> int =
-  12 + ((wr_u64_le(b, 0, 8532478939210329122) + wr_u64_le(b, 8, 574235237)) & 0);
-
-effect(mmap)
-fn lit_ja_cons(b:int) -> int =
-  14 + ((wr_u64_le(b, 0, 8463229549442903074) + wr_u64_le(b, 8, 37633081369965)) & 0);
-
-effect(mmap)
-fn lit_ja_rep(b:int) -> int =
-  19 + ((wr_u64_le(b, 0, 7020109500172610594) + wr_u64_le(b, 8, 8462954442816513401) + wr_u64_le(b, 16, 687461)) & 0);
-
-effect(mmap)
-fn lit_ja_prev(b:int) -> int =
-  10 + ((wr_u64_le(b, 0, 2483283786723372066) + wr_u64_le(b, 8, 8762)) & 0);
-
-effect(mmap)
-fn lit_ja_new(b:int) -> int =
-  9 + ((wr_u64_le(b, 0, 4189041880931118114) + wr_u64_le(b, 8, 34)) & 0);
-
-effect(mmap)
-fn lit_ja_end(b:int) -> int =
-  3 + ((wr_u64_le(b, 0, 687394)) & 0);
-
-effect(mmap)
-fn lit_jv_ok(b:int) -> int =
-  29 + ((wr_u64_le(b, 0, 8319683848551211643) + wr_u64_le(b, 8, 2473412160338934306) + wr_u64_le(b, 16, 7887337240561656364) + wr_u64_le(b, 24, 147004224101)) & 0);
-
-effect(mmap)
-fn lit_jv_lines(b:int) -> int =
-  10 + ((wr_u64_le(b, 0, 8315173686074289186) + wr_u64_le(b, 8, 14882)) & 0);
-
-effect(mmap)
-fn lit_jv_head(b:int) -> int =
-  9 + ((wr_u64_le(b, 0, 4189020972883911212) + wr_u64_le(b, 8, 34)) & 0);
-
-effect(mmap)
-fn lit_jv_fail(b:int) -> int =
-  98 + ((wr_u64_le(b, 0, 8319683848551211643) + wr_u64_le(b, 8, 2471430840217909794) + wr_u64_le(b, 16, 4189022085447885356) + wr_u64_le(b, 24, 6075436459152986658) + wr_u64_le(b, 32, 4782627405825590111) + wr_u64_le(b, 40, 7215378078804034898) + wr_u64_le(b, 48, 2466321594958574693) + wr_u64_le(b, 56, 7162256536736461424) + wr_u64_le(b, 64, 7018986873069529445) + wr_u64_le(b, 72, 7886763289868645682) + wr_u64_le(b, 80, 7143320485254886497) + wr_u64_le(b, 88, 2482157865430904431) + wr_u64_le(b, 96, 8762)) & 0);
-
-effect(mmap)
-fn lit_jv_line(b:int) -> int =
-  9 + ((wr_u64_le(b, 0, 2478508569002126370) + wr_u64_le(b, 8, 58)) & 0);
-
-effect(mmap)
-fn lit_jv_fend(b:int) -> int =
-  2 + ((wr_u64_le(b, 0, 2685)) & 0);
-
-effect(mmap)
-fn lit_rl_p1(b:int) -> int =
-  31 + ((wr_u64_le(b, 0, 6999220690476802683) + wr_u64_le(b, 8, 2478515131884598371) + wr_u64_le(b, 16, 8315181416903221804) + wr_u64_le(b, 24, 9634068596088692)) & 0);
-
-effect(mmap)
-fn lit_rl_p2(b:int) -> int =
-  28 + ((wr_u64_le(b, 0, 7165919078633319458) + wr_u64_le(b, 8, 2482434898015167077) + wr_u64_le(b, 16, 7594299820813263404) + wr_u64_le(b, 24, 574235250)) & 0);
-
-effect(mmap)
-fn lit_rl_p3(b:int) -> int =
-  14 + ((wr_u64_le(b, 0, 8463229549442903074) + wr_u64_le(b, 8, 37633081369965)) & 0);
-
-effect(mmap)
-fn lit_rl_p4(b:int) -> int =
-  10 + ((wr_u64_le(b, 0, 2483283786723372066) + wr_u64_le(b, 8, 8762)) & 0);
-
-effect(mmap)
-fn lit_rl_p5(b:int) -> int =
-  9 + ((wr_u64_le(b, 0, 4189041880931118114) + wr_u64_le(b, 8, 34)) & 0);
-
-effect(mmap)
-fn lit_rl_p6(b:int) -> int =
-  21 + ((wr_u64_le(b, 0, 7306080452725582882) + wr_u64_le(b, 8, 3630297619368338286) + wr_u64_le(b, 16, 147004208693)) & 0);
-
-effect(mmap)
-fn lit_rl_p7(b:int) -> int =
-  25 + ((wr_u64_le(b, 0, 6878797023036976162) + wr_u64_le(b, 8, 6878246128876479858) + wr_u64_le(b, 16, 4188970205514393715) + wr_u64_le(b, 24, 34)) & 0);
-
-effect(mmap)
-fn lit_rl_p8(b:int) -> int =
-  10 + ((wr_u64_le(b, 0, 8315180351695760418) + wr_u64_le(b, 8, 14882)) & 0);
-
-effect(mmap)
-fn lit_rr_p1(b:int) -> int =
-  43 + ((wr_u64_le(b, 0, 8224199789121577595) + wr_u64_le(b, 8, 2480185289711840367) + wr_u64_le(b, 16, 7305808869231632940) + wr_u64_le(b, 24, 3180231148989200930) + wr_u64_le(b, 32, 8244230953998836514) + wr_u64_le(b, 40, 2243106)) & 0);
+effect(mmap) fn lit_cmd_activate(b:int) -> int = 8 + ((wr_u64_le(b, 0, 7310575256332428129) + buf_set_byte(b, 8, 0)) & 0);
+
+effect(mmap) fn lit_cmd_activate2(b:int) -> int = 10 + ((wr_u64_le(b, 0, 7022916617535302957) + wr_u64_le(b, 8, 25972)) & 0);
+
+effect(mmap) fn lit_cmd_rollback(b:int) -> int = 8 + ((wr_u64_le(b, 0, 7738135660106379122) + buf_set_byte(b, 8, 0)) & 0);
+
+effect(mmap) fn lit_cmd_rollback2(b:int) -> int = 10 + ((wr_u64_le(b, 0, 7017290382378675501) + wr_u64_le(b, 8, 27491)) & 0);
+
+effect(mmap) fn lit_cmd_vrec(b:int) -> int = 15 + ((wr_u64_le(b, 0, 8227365575038494070) + wr_u64_le(b, 8, 32497648475136869)) & 0);
+
+effect(mmap) fn lit_cmd_vrec2(b:int) -> int = 17 + ((wr_u64_le(b, 0, 8747795266263199021) + wr_u64_le(b, 8, 8390321989971440173) + wr_u64_le(b, 16, 115)) & 0);
+
+effect(mmap) fn lit_flag_cas_dir(b:int) -> int = 9 + ((wr_u64_le(b, 0, 7594244845231877421) + wr_u64_le(b, 8, 114)) & 0);
+
+effect(mmap) fn lit_def_cas_dir(b:int) -> int = 13 + ((wr_u64_le(b, 0, 7521962881231054638) + wr_u64_le(b, 8, 495555129189)) & 0);
+
+effect(mmap) fn lit_suf_current(b:int) -> int = 8 + ((wr_u64_le(b, 0, 8389754698058785583) + buf_set_byte(b, 8, 0)) & 0);
+
+effect(mmap) fn lit_suf_receipts(b:int) -> int = 15 + ((wr_u64_le(b, 0, 8390321989971440175) + wr_u64_le(b, 8, 30520722441514611)) & 0);
+
+effect(mmap) fn lit_suf_cur_tmp(b:int) -> int = 14 + ((wr_u64_le(b, 0, 7954890152741121583) + wr_u64_le(b, 8, 51060407545460)) & 0);
+
+effect(mmap) fn lit_k_op(b:int) -> int = 6 + ((wr_u64_le(b, 0, 37633081241378)) & 0);
+
+effect(mmap) fn lit_k_req_id(b:int) -> int = 14 + ((wr_u64_le(b, 0, 8391162085809418786) + wr_u64_le(b, 8, 37633080453471)) & 0);
+
+effect(mmap) fn lit_k_prev(b:int) -> int = 8 + ((wr_u64_le(b, 0, 2466321637842251810) + buf_set_byte(b, 8, 0)) & 0);
+
+effect(mmap) fn lit_k_new(b:int) -> int = 7 + ((wr_u64_le(b, 0, 9634068914597410)) & 0);
+
+effect(mmap) fn lit_k_cas_dir(b:int) -> int = 11 + ((wr_u64_le(b, 0, 8244230953998836514) + wr_u64_le(b, 8, 2243106)) & 0);
+
+effect(mmap) fn lit_k_prev_rec(b:int) -> int = 23 + ((wr_u64_le(b, 0, 7310010107288514594) + wr_u64_le(b, 8, 7526464355973031267) + wr_u64_le(b, 16, 9634067820917345)) & 0);
+
+effect(mmap) fn lit_v_activate(b:int) -> int = 8 + ((wr_u64_le(b, 0, 7310575256332428129) + buf_set_byte(b, 8, 0)) & 0);
+
+effect(mmap) fn lit_v_none(b:int) -> int = 4 + ((wr_u64_le(b, 0, 1701736302)) & 0);
+
+effect(mmap) fn lit_err_dc_eff(b:int) -> int = 46 + ((wr_u64_le(b, 0, 3275354310708449861) + wr_u64_le(b, 8, 6729904418288660323) + wr_u64_le(b, 16, 4989255444236279866) + wr_u64_le(b, 24, 6869189296457663839) + wr_u64_le(b, 32, 5713190241726056790) + wr_u64_le(b, 40, 67282331115598)) & 0);
+
+effect(mmap) fn lit_err_dc_s1(b:int) -> int = 36 + ((wr_u64_le(b, 0, 3275354309718594117) + wr_u64_le(b, 8, 2334391181975056227) + wr_u64_le(b, 16, 6007596557931933539) + wr_u64_le(b, 24, 2325356395354939185) + wr_u64_le(b, 32, 1026646898)) & 0);
+
+effect(mmap) fn lit_err_dc_s2(b:int) -> int = 38 + ((wr_u64_le(b, 0, 3275354309718594117) + wr_u64_le(b, 8, 2334391181975056227) + wr_u64_le(b, 16, 6007596557931933539) + wr_u64_le(b, 24, 6218432404555718450) + wr_u64_le(b, 32, 67282331115589)) & 0);
+
+effect(mmap) fn lit_err_dc_s3(b:int) -> int = 38 + ((wr_u64_le(b, 0, 3275354309718594117) + wr_u64_le(b, 8, 2334391181975056227) + wr_u64_le(b, 16, 6007596557931933539) + wr_u64_le(b, 24, 4847362278478077747) + wr_u64_le(b, 32, 67282331115604)) & 0);
+
+effect(mmap) fn lit_err_dc_s5(b:int) -> int = 35 + ((wr_u64_le(b, 0, 3275354309718594117) + wr_u64_le(b, 8, 2334391181975056227) + wr_u64_le(b, 16, 6007596557931933539) + wr_u64_le(b, 24, 8223655719187799861) + wr_u64_le(b, 32, 4010339)) & 0);
+
+effect(mmap) fn lit_err_dc_hs1(b:int) -> int = 48 + ((wr_u64_le(b, 0, 7521923372916762656) + wr_u64_le(b, 8, 8389776692266885989) + wr_u64_le(b, 16, 8751724920987154529) + wr_u64_le(b, 24, 7378408509615859056) + wr_u64_le(b, 32, 7957404654212703590) + wr_u64_le(b, 40, 751660686532244591)) & 0);
+
+effect(mmap) fn lit_err_dc_hs2(b:int) -> int = 40 + ((wr_u64_le(b, 0, 7521923372916762656) + wr_u64_le(b, 8, 8030038434941461349) + wr_u64_le(b, 16, 8751443446010442866) + wr_u64_le(b, 24, 8315178041176187501) + wr_u64_le(b, 32, 751660686533553263)) & 0);
+
+effect(mmap) fn lit_err_dc_hs3(b:int) -> int = 46 + ((wr_u64_le(b, 0, 7521923372916762656) + wr_u64_le(b, 8, 8026370502805906277) + wr_u64_le(b, 16, 7307775882664305778) + wr_u64_le(b, 24, 8245914370658890851) + wr_u64_le(b, 32, 7809086059004783711) + wr_u64_le(b, 40, 11490990583145)) & 0);
+
+effect(mmap) fn lit_err_dc_hs5(b:int) -> int = 35 + ((wr_u64_le(b, 0, 7521923372916762656) + wr_u64_le(b, 8, 3919939708320965477) + wr_u64_le(b, 16, 7160560054501662516) + wr_u64_le(b, 24, 7955997360934579823) + wr_u64_le(b, 32, 684916)) & 0);
+
+effect(mmap) fn lit_err_dc_s4(b:int) -> int = 37 + ((wr_u64_le(b, 0, 3275354310708449861) + wr_u64_le(b, 8, 6729904418288660323) + wr_u64_le(b, 16, 4989255444236279866) + wr_u64_le(b, 24, 6073470532831171423) + wr_u64_le(b, 32, 262821605920)) & 0);
+
+effect(mmap) fn lit_err_dc_rc2(b:int) -> int = 5 + ((wr_u64_le(b, 0, 262838383136)) & 0);
+
+effect(mmap) fn lit_err_dc_src(b:int) -> int = 5 + ((wr_u64_le(b, 0, 263661450016)) & 0);
+
+effect(mmap) fn lit_err_dc_heff(b:int) -> int = 36 + ((wr_u64_le(b, 0, 7521923372916762656) + wr_u64_le(b, 8, 7306640031033811813) + wr_u64_le(b, 16, 6875716118395188323) + wr_u64_le(b, 24, 7017579609837236847) + wr_u64_le(b, 32, 175336556)) & 0);
+
+effect(mmap) fn lit_err_dc_hs4(b:int) -> int = 45 + ((wr_u64_le(b, 0, 7521923372916762656) + wr_u64_le(b, 8, 7304614790744990565) + wr_u64_le(b, 16, 7160567712613427565) + wr_u64_le(b, 24, 7955997360934579823) + wr_u64_le(b, 32, 8101799199762248564) + wr_u64_le(b, 40, 44650753891)) & 0);
+
+effect(mmap) fn lit_err_dc_clinoeff(b:int) -> int = 43 + ((wr_u64_le(b, 0, 3275354310708449861) + wr_u64_le(b, 8, 6729904418288660323) + wr_u64_le(b, 16, 4989255444236279866) + wr_u64_le(b, 24, 6867794127921890143) + wr_u64_le(b, 32, 8223665567480301125) + wr_u64_le(b, 40, 4010339)) & 0);
+
+effect(mmap) fn lit_err_dc_hclinoeff(b:int) -> int = 34 + ((wr_u64_le(b, 0, 7233130046811629600) + wr_u64_le(b, 8, 8386658421572984676) + wr_u64_le(b, 16, 8101820030086442847) + wr_u64_le(b, 24, 7020098479140397919) + wr_u64_le(b, 32, 2663)) & 0);
+
+effect(mmap) fn lit_ea_hex(b:int) -> int = 77 + ((wr_u64_le(b, 0, 7598807741075968581) + wr_u64_le(b, 8, 7142773181818102134) + wr_u64_le(b, 16, 3833233334085841761) + wr_u64_le(b, 24, 8531260684843950134) + wr_u64_le(b, 32, 8313474914877531241) + wr_u64_le(b, 40, 8461454692091847016) + wr_u64_le(b, 48, 3762230158524707955) + wr_u64_le(b, 56, 7017578424494418976) + wr_u64_le(b, 64, 7142841385943590259) + wr_u64_le(b, 72, 44886548840)) & 0);
+
+effect(mmap) fn lit_ea_cas(b:int) -> int = 70 + ((wr_u64_le(b, 0, 7598807741075968581) + wr_u64_le(b, 8, 4836930172604408182) + wr_u64_le(b, 16, 7379557499027870529) + wr_u64_le(b, 24, 8319108854100288353) + wr_u64_le(b, 32, 5989913326013345385) + wr_u64_le(b, 40, 7863344551491879240) + wr_u64_le(b, 48, 2335225758293521257) + wr_u64_le(b, 56, 7810136122438280744) + wr_u64_le(b, 64, 11172894307183)) & 0);
+
+effect(mmap) fn lit_ea_sym(b:int) -> int = 44 + ((wr_u64_le(b, 0, 7598807741075968581) + wr_u64_le(b, 8, 6998657993742246262) + wr_u64_le(b, 16, 8751374112253636468) + wr_u64_le(b, 24, 7309952885589634157) + wr_u64_le(b, 32, 7593462736050020718) + wr_u64_le(b, 40, 174351724)) & 0);
+
+effect(mmap) fn lit_ea_rec(b:int) -> int = 40 + ((wr_u64_le(b, 0, 7598807741075968581) + wr_u64_le(b, 8, 7358945963931885942) + wr_u64_le(b, 16, 8031079651078859105) + wr_u64_le(b, 24, 2334111888841924896) + wr_u64_le(b, 32, 753350635652605298) + buf_set_byte(b, 40, 0)) & 0);
+
+effect(mmap) fn lit_ea_use(b:int) -> int = 110 + ((wr_u64_le(b, 0, 7431003592361866101) + wr_u64_le(b, 8, 6998704207590272371) + wr_u64_le(b, 16, 2334399943808742499) + wr_u64_le(b, 24, 7018986873051767612) + wr_u64_le(b, 32, 8026325070084715826) + wr_u64_le(b, 40, 7232625306533983086) + wr_u64_le(b, 48, 7599372730147697257) + wr_u64_le(b, 56, 7526464291330745700) + wr_u64_le(b, 64, 8240215394773971553) + wr_u64_le(b, 72, 7592915535742202213) + wr_u64_le(b, 80, 7017502317198990692) + wr_u64_le(b, 88, 7222683578161966451) + wr_u64_le(b, 96, 3255358300220191337) + wr_u64_le(b, 104, 11396401034090)) & 0);
+
+effect(mmap) fn lit_er_use(b:int) -> int = 48 + ((wr_u64_le(b, 0, 7431003592361866101) + wr_u64_le(b, 8, 8223683306235047283) + wr_u64_le(b, 16, 2336070101635984495) + wr_u64_le(b, 24, 7308626908926665532) + wr_u64_le(b, 32, 6566316917821562738) + wr_u64_le(b, 40, 746874538170133805) + buf_set_byte(b, 48, 0)) & 0);
+
+effect(mmap) fn lit_er_cur(b:int) -> int = 39 + ((wr_u64_le(b, 0, 7812741990530044485) + wr_u64_le(b, 8, 7142773181917651298) + wr_u64_le(b, 16, 8295758531113677429) + wr_u64_le(b, 24, 7863403071348174201) + wr_u64_le(b, 32, 2928473680343913)) & 0);
+
+effect(mmap) fn lit_er_prev(b:int) -> int = 47 + ((wr_u64_le(b, 0, 7812741990530044485) + wr_u64_le(b, 8, 7935406716334858594) + wr_u64_le(b, 16, 8028077988848345199) + wr_u64_le(b, 24, 7598542776403260277) + wr_u64_le(b, 32, 7309940803757960815) + wr_u64_le(b, 40, 2941693706462563)) & 0);
+
+effect(mmap) fn lit_er_cas(b:int) -> int = 65 + ((wr_u64_le(b, 0, 7812741990530044485) + wr_u64_le(b, 8, 8079521904410714466) + wr_u64_le(b, 16, 2338341752906605938) + wr_u64_le(b, 24, 7598824232760590659) + wr_u64_le(b, 32, 8316298173075382630) + wr_u64_le(b, 40, 2338053341523634547) + wr_u64_le(b, 48, 2321101147579959379) + wr_u64_le(b, 56, 7521983764435790189) + wr_u64_le(b, 64, 10)) & 0);
+
+effect(mmap) fn lit_er_sym(b:int) -> int = 44 + ((wr_u64_le(b, 0, 7812741990530044485) + wr_u64_le(b, 8, 6998657993841795426) + wr_u64_le(b, 16, 8751374112253636468) + wr_u64_le(b, 24, 7309952885589634157) + wr_u64_le(b, 32, 7593462736050020718) + wr_u64_le(b, 40, 174351724)) & 0);
+
+effect(mmap) fn lit_er_rec(b:int) -> int = 40 + ((wr_u64_le(b, 0, 7812741990530044485) + wr_u64_le(b, 8, 7358945964031435106) + wr_u64_le(b, 16, 8031079651078859105) + wr_u64_le(b, 24, 2334111888841924896) + wr_u64_le(b, 32, 753350635652605298) + buf_set_byte(b, 40, 0)) & 0);
+
+effect(mmap) fn lit_ev_use(b:int) -> int = 55 + ((wr_u64_le(b, 0, 7431003592361866101) + wr_u64_le(b, 8, 8511913682386759027) + wr_u64_le(b, 16, 7309955144608215653) + wr_u64_le(b, 24, 4332589785469773155) + wr_u64_le(b, 32, 8243115044186779491) + wr_u64_le(b, 40, 3268241407166997599) + wr_u64_le(b, 48, 2917478664727085)) & 0);
+
+effect(mmap) fn lit_ev_miss(b:int) -> int = 54 + ((wr_u64_le(b, 0, 7598247080340116037) + wr_u64_le(b, 8, 7594585633988639078) + wr_u64_le(b, 16, 7309940580223775856) + wr_u64_le(b, 24, 7651179760888407395) + wr_u64_le(b, 32, 8316298172941889395) + wr_u64_le(b, 40, 2338053341523634547) + wr_u64_le(b, 48, 11516760845669)) & 0);
+
+effect(mmap) fn lit_ev_brk(b:int) -> int = 42 + ((wr_u64_le(b, 0, 7598247080340116037) + wr_u64_le(b, 8, 7594585633988639078) + wr_u64_le(b, 16, 7521891237686899824) + wr_u64_le(b, 24, 7018141360103254369) + wr_u64_le(b, 32, 7956009103373967467) + wr_u64_le(b, 40, 8293)) & 0);
+
+effect(mmap) fn lit_ga_ok(b:int) -> int = 26 + ((wr_u64_le(b, 0, 6217593408397988679) + wr_u64_le(b, 8, 8223655723280979009) + wr_u64_le(b, 16, 7592915535742202213) + wr_u64_le(b, 24, 15716)) & 0);
+
+effect(mmap) fn lit_ga_idem(b:int) -> int = 34 + ((wr_u64_le(b, 0, 6217593408397988679) + wr_u64_le(b, 8, 5567931595664741441) + wr_u64_le(b, 16, 8223665614725861200) + wr_u64_le(b, 24, 7592915535742202213) + wr_u64_le(b, 32, 15716)) & 0);
+
+effect(mmap) fn lit_ga_cons(b:int) -> int = 10 + ((wr_u64_le(b, 0, 7308626908926665504) + wr_u64_le(b, 8, 15730)) & 0);
+
+effect(mmap) fn lit_ga_art(b:int) -> int = 10 + ((wr_u64_le(b, 0, 7161117485607051552) + wr_u64_le(b, 8, 15732)) & 0);
+
+effect(mmap) fn lit_ga_act(b:int) -> int = 8 + ((wr_u64_le(b, 0, 4424072404257693984) + buf_set_byte(b, 8, 0)) & 0);
+
+effect(mmap) fn lit_ga_prev(b:int) -> int = 6 + ((wr_u64_le(b, 0, 67578717433888)) & 0);
+
+effect(mmap) fn lit_ga_new(b:int) -> int = 5 + ((wr_u64_le(b, 0, 263996141088)) & 0);
+
+effect(mmap) fn lit_ga_bytes(b:int) -> int = 7 + ((wr_u64_le(b, 0, 17296853162353184)) & 0);
+
+effect(mmap) fn lit_gr_ok(b:int) -> int = 24 + ((wr_u64_le(b, 0, 4777277208301359943) + wr_u64_le(b, 8, 7142791812712448833) + wr_u64_le(b, 16, 4427712904454958703) + buf_set_byte(b, 24, 0)) & 0);
+
+effect(mmap) fn lit_gv_ok(b:int) -> int = 33 + ((wr_u64_le(b, 0, 5064669713710142279) + wr_u64_le(b, 8, 5785231351562264409) + wr_u64_le(b, 16, 2329296972264854356) + wr_u64_le(b, 24, 8243115044186779491) + wr_u64_le(b, 32, 61)) & 0);
+
+effect(mmap) fn lit_gv_lines(b:int) -> int = 7 + ((wr_u64_le(b, 0, 17296853060643872)) & 0);
+
+effect(mmap) fn lit_gv_head(b:int) -> int = 6 + ((wr_u64_le(b, 0, 67501340059680)) & 0);
+
+effect(mmap) fn lit_ja_ok(b:int) -> int = 27 + ((wr_u64_le(b, 0, 8319683848551211643) + wr_u64_le(b, 8, 2462380803110353442) + wr_u64_le(b, 16, 8243115044186779491) + wr_u64_le(b, 24, 2243106)) & 0);
+
+effect(mmap) fn lit_ja_idem(b:int) -> int = 37 + ((wr_u64_le(b, 0, 8319683848551211643) + wr_u64_le(b, 8, 5786357255828027938) + wr_u64_le(b, 16, 2462380841750582351) + wr_u64_le(b, 24, 6878249410500846962) + wr_u64_le(b, 32, 147004220521)) & 0);
+
+effect(mmap) fn lit_ja_art(b:int) -> int = 14 + ((wr_u64_le(b, 0, 7379557499027991586) + wr_u64_le(b, 8, 37633081500513)) & 0);
+
+effect(mmap) fn lit_ja_act(b:int) -> int = 12 + ((wr_u64_le(b, 0, 8532478939210329122) + wr_u64_le(b, 8, 574235237)) & 0);
+
+effect(mmap) fn lit_ja_cons(b:int) -> int = 14 + ((wr_u64_le(b, 0, 8463229549442903074) + wr_u64_le(b, 8, 37633081369965)) & 0);
+
+effect(mmap) fn lit_ja_rep(b:int) -> int = 19 + ((wr_u64_le(b, 0, 7020109500172610594) + wr_u64_le(b, 8, 8462954442816513401) + wr_u64_le(b, 16, 687461)) & 0);
+
+effect(mmap) fn lit_ja_prev(b:int) -> int = 10 + ((wr_u64_le(b, 0, 2483283786723372066) + wr_u64_le(b, 8, 8762)) & 0);
+
+effect(mmap) fn lit_ja_new(b:int) -> int = 9 + ((wr_u64_le(b, 0, 4189041880931118114) + wr_u64_le(b, 8, 34)) & 0);
+
+effect(mmap) fn lit_ja_end(b:int) -> int = 3 + ((wr_u64_le(b, 0, 687394)) & 0);
+
+effect(mmap) fn lit_jv_ok(b:int) -> int = 29 + ((wr_u64_le(b, 0, 8319683848551211643) + wr_u64_le(b, 8, 2473412160338934306) + wr_u64_le(b, 16, 7887337240561656364) + wr_u64_le(b, 24, 147004224101)) & 0);
+
+effect(mmap) fn lit_jv_lines(b:int) -> int = 10 + ((wr_u64_le(b, 0, 8315173686074289186) + wr_u64_le(b, 8, 14882)) & 0);
+
+effect(mmap) fn lit_jv_head(b:int) -> int = 9 + ((wr_u64_le(b, 0, 4189020972883911212) + wr_u64_le(b, 8, 34)) & 0);
+
+effect(mmap) fn lit_jv_fail(b:int) -> int = 98 + ((wr_u64_le(b, 0, 8319683848551211643) + wr_u64_le(b, 8, 2471430840217909794) + wr_u64_le(b, 16, 4189022085447885356) + wr_u64_le(b, 24, 6075436459152986658) + wr_u64_le(b, 32, 4782627405825590111) + wr_u64_le(b, 40, 7215378078804034898) + wr_u64_le(b, 48, 2466321594958574693) + wr_u64_le(b, 56, 7162256536736461424) + wr_u64_le(b, 64, 7018986873069529445) + wr_u64_le(b, 72, 7886763289868645682) + wr_u64_le(b, 80, 7143320485254886497) + wr_u64_le(b, 88, 2482157865430904431) + wr_u64_le(b, 96, 8762)) & 0);
+
+effect(mmap) fn lit_jv_line(b:int) -> int = 9 + ((wr_u64_le(b, 0, 2478508569002126370) + wr_u64_le(b, 8, 58)) & 0);
+
+effect(mmap) fn lit_jv_fend(b:int) -> int = 2 + ((wr_u64_le(b, 0, 2685)) & 0);
+
+effect(mmap) fn lit_rl_p1(b:int) -> int = 31 + ((wr_u64_le(b, 0, 6999220690476802683) + wr_u64_le(b, 8, 2478515131884598371) + wr_u64_le(b, 16, 8315181416903221804) + wr_u64_le(b, 24, 9634068596088692)) & 0);
+
+effect(mmap) fn lit_rl_p2(b:int) -> int = 28 + ((wr_u64_le(b, 0, 7165919078633319458) + wr_u64_le(b, 8, 2482434898015167077) + wr_u64_le(b, 16, 7594299820813263404) + wr_u64_le(b, 24, 574235250)) & 0);
+
+effect(mmap) fn lit_rl_p3(b:int) -> int = 14 + ((wr_u64_le(b, 0, 8463229549442903074) + wr_u64_le(b, 8, 37633081369965)) & 0);
+
+effect(mmap) fn lit_rl_p4(b:int) -> int = 10 + ((wr_u64_le(b, 0, 2483283786723372066) + wr_u64_le(b, 8, 8762)) & 0);
+
+effect(mmap) fn lit_rl_p5(b:int) -> int = 9 + ((wr_u64_le(b, 0, 4189041880931118114) + wr_u64_le(b, 8, 34)) & 0);
+
+effect(mmap) fn lit_rl_p6(b:int) -> int = 21 + ((wr_u64_le(b, 0, 7306080452725582882) + wr_u64_le(b, 8, 3630297619368338286) + wr_u64_le(b, 16, 147004208693)) & 0);
+
+effect(mmap) fn lit_rl_p7(b:int) -> int = 25 + ((wr_u64_le(b, 0, 6878797023036976162) + wr_u64_le(b, 8, 6878246128876479858) + wr_u64_le(b, 16, 4188970205514393715) + wr_u64_le(b, 24, 34)) & 0);
+
+effect(mmap) fn lit_rl_p8(b:int) -> int = 10 + ((wr_u64_le(b, 0, 8315180351695760418) + wr_u64_le(b, 8, 14882)) & 0);
+
+effect(mmap) fn lit_rr_p1(b:int) -> int = 43 + ((wr_u64_le(b, 0, 8224199789121577595) + wr_u64_le(b, 8, 2480185289711840367) + wr_u64_le(b, 16, 7305808869231632940) + wr_u64_le(b, 24, 3180231148989200930) + wr_u64_le(b, 32, 8244230953998836514) + wr_u64_le(b, 40, 2243106)) & 0);
 
 
 fn o_v2_art(m:int) -> int = m + 7000000;
@@ -2380,57 +1810,47 @@ fn o_v2_lit2(m:int) -> int = m + 7008704;
 fn o_v2_lit3(m:int) -> int = m + 7009216;
 fn o_v2_op(m:int) -> int = m + 7009728;
 
-effect(mmap)
-fn gdcc18_is_hex64_step(ok:int, i:int, s:int) -> int =
+effect(mmap) fn gdcc18_is_hex64_step(ok:int, i:int, s:int) -> int =
   ok == 0 ? 0 :
   let c = buf_byte(s, i) in
   ((c >= 48 && c <= 57) || (c >= 97 && c <= 102)) ? 1 : 0;
 
-effect(mmap)
-fn is_hex64(s:int) -> int =
+effect(mmap) fn is_hex64(s:int) -> int =
   s == 0 ? 0 :
   cstr_len(s) != 64 ? 0 :
   iterate(gdcc18_is_hex64_step, 64, 1, s);
 
-effect(mmap)
-fn v2_fill_zero64_step(acc:int, i:int, dst:int) -> int =
-  acc + (buf_set_byte(dst, i, 48) & 0);
+effect(mmap) fn v2_fill_zero64_step(acc:int, i:int, dst:int) -> int = acc + (buf_set_byte(dst, i, 48) & 0);
 
-effect(mmap)
-fn v2_fill_zero64(dst:int) -> int =
+effect(mmap) fn v2_fill_zero64(dst:int) -> int =
   let _z = iterate(v2_fill_zero64_step, 64, 0, dst) in
   let _n = buf_set_byte(dst, 64, 0) in
   64 + ((_z + _n) & 0);
 
-effect(mmap)
-fn v2_basename_step(last:int, i:int, s:int) -> int =
+effect(mmap) fn v2_basename_step(last:int, i:int, s:int) -> int =
   let c = buf_byte(s, i) in
   c == 0 ? last :
   c == 47 ? (i + 1) : last;
 
-effect(mmap)
-fn v2_basename(s:int) -> int =
+effect(mmap) fn v2_basename(s:int) -> int =
   let l = cstr_len(s) in
   let off = l <= 0 ? 0 : iterate(v2_basename_step, l, 0, s) in
   s + off;
 
-effect(mmap)
-fn v2_join2(dst:int, dir:int, suf:int) -> int =
+effect(mmap) fn v2_join2(dst:int, dir:int, suf:int) -> int =
   let p0 = cstr_cat_into(dst, 0, dir, 480) in
   let p1 = cstr_cat_into(dst, p0, suf, 511) in
   let _n = buf_set_byte(dst, p1, 0) in
   p1 + (_n & 0);
 
-effect(mmap)
-fn v2_join_slash(dst:int, dir:int, name:int) -> int =
+effect(mmap) fn v2_join_slash(dst:int, dir:int, name:int) -> int =
   let p0 = cstr_cat_into(dst, 0, dir, 440) in
   let p1 = gdcc18_sbuf_byte(dst, p0, 47) in
   let p2 = cstr_cat_into(dst, p1, name, 511) in
   let _n = buf_set_byte(dst, p2, 0) in
   p2 + (_n & 0);
 
-effect(mmap)
-fn v2_hash_buf_hex(m:int, ptr:int, len:int, out_hex:int) -> int =
+effect(mmap) fn v2_hash_buf_hex(m:int, ptr:int, len:int, out_hex:int) -> int =
   let c = o_s256(m) in
   let _i = s256_init(c) in
   let _u = sha256_feed_fast(c, ptr, len) in
@@ -2439,14 +1859,12 @@ fn v2_hash_buf_hex(m:int, ptr:int, len:int, out_hex:int) -> int =
   let _n = buf_set_byte(out_hex, 64, 0) in
   64 + ((_i + _u + _f + _c + _n) & 0);
 
-effect(mmap)
-fn v2_find_key_step(found:int, i:int, buf:int, blen:int, key:int, klen:int) -> int =
+effect(mmap) fn v2_find_key_step(found:int, i:int, buf:int, blen:int, key:int, klen:int) -> int =
   found >= 0 ? found :
   (i + klen > blen) ? -1 :
   mem_eq_n(buf + i, key, klen) == 1 ? (i + klen) : -1;
 
-effect(mmap)
-fn v2_copy_until_q_step(st:int, i:int, src:int, rem:int, out:int, cap:int) -> int =
+effect(mmap) fn v2_copy_until_q_step(st:int, i:int, src:int, rem:int, out:int, cap:int) -> int =
   st < 0 ? st :
   let done = (st >> 16) & 1 in
   done == 1 ? st :
@@ -2457,8 +1875,7 @@ fn v2_copy_until_q_step(st:int, i:int, src:int, rem:int, out:int, cap:int) -> in
   let _w = buf_set_byte(out, pos, ch) in
   (pos + 1) + (_w & 0);
 
-effect(mmap)
-fn v2_extract_json_str(buf:int, blen:int, key:int, out:int, cap:int) -> int =
+effect(mmap) fn v2_extract_json_str(buf:int, blen:int, key:int, out:int, cap:int) -> int =
   let klen = cstr_len(key) in
   klen <= 0 || blen < klen ? -1 :
   let start = iterate(v2_find_key_step, blen - klen + 1, -1, buf, blen, key, klen) in
@@ -2469,8 +1886,7 @@ fn v2_extract_json_str(buf:int, blen:int, key:int, out:int, cap:int) -> int =
   let _z = buf_set_byte(out, n, 0) in
   n + (_z & 0);
 
-effect(mmap, openat, read, close, fstat)
-fn v2_read_file_raw(m:int, path:int) -> int =
+effect(mmap, openat, read, close, fstat) fn v2_read_file_raw(m:int, path:int) -> int =
   let fd = sys_openat(-100, path, 131072, 0) in
   fd < 0 ? fd :
   let st = gdcc18_o_stat(m) in
@@ -2484,16 +1900,14 @@ fn v2_read_file_raw(m:int, path:int) -> int =
   let _z = buf_set_byte(gdcc18_o_fbuf(m), got, 0) in
   got + ((_cl + _z) & 0);
 
-effect(mmap, openat, write, close)
-fn v2_append_file(path:int, buf:int, len:int) -> int =
+effect(mmap, openat, write, close) fn v2_append_file(path:int, buf:int, len:int) -> int =
   let fd = sys_openat(-100, path, 1089, 420) in
   fd < 0 ? fd :
   let w = gdcc18_write_all(fd, buf, len) in
   let _cl = sys_close(fd) in
   w == len ? 0 : (-1 + (_cl & 0));
 
-effect(mmap, symlink, rename, unlinkat, getpid)
-fn v2_atomic_symlink(m:int, cons_dir:int, target:int) -> int =
+effect(mmap, symlink, rename, unlinkat, getpid) fn v2_atomic_symlink(m:int, cons_dir:int, target:int) -> int =
   let tmp = o_v2_tmp(m) in
   let lnk = o_v2_lnk(m) in
   let _ls = lit_suf_cur_tmp(o_v2_lit(m)) in
@@ -2509,18 +1923,15 @@ fn v2_atomic_symlink(m:int, cons_dir:int, target:int) -> int =
   rr < 0 ? (rr + (sys_unlinkat(-100, tmp, 0) & 0)) :
   0 + ((_ls + _z + _lc + _jl + _u) & 0);
 
-effect(mmap)
-fn v2_next_nl_step(pos:int, _i:int, buf:int, len:int) -> int =
+effect(mmap) fn v2_next_nl_step(pos:int, _i:int, buf:int, len:int) -> int =
   pos >= len ? len :
   buf_byte(buf, pos) == 10 ? pos : pos + 1;
 
-effect(mmap)
-fn v2_line_end(buf:int, start:int, len:int) -> int =
+effect(mmap) fn v2_line_end(buf:int, start:int, len:int) -> int =
   let nl = iterate(v2_next_nl_step, len - start + 1, start, buf, len) in
   nl;
 
-effect(mmap)
-fn v2_last_line_step(st:int, _i:int, buf:int, len:int) -> int =
+effect(mmap) fn v2_last_line_step(st:int, _i:int, buf:int, len:int) -> int =
   let cur = st & 16777215 in
   let last_s = (st >> 24) & 16777215 in
   cur >= len ? st :
@@ -2529,8 +1940,7 @@ fn v2_last_line_step(st:int, _i:int, buf:int, len:int) -> int =
   nl == cur ? (le | (last_s << 24)) :
   (le | (cur << 24));
 
-effect(mmap, openat, read, close, fstat)
-fn v2_last_receipt_hash(m:int, rec_path:int, out_hex:int) -> int =
+effect(mmap, openat, read, close, fstat) fn v2_last_receipt_hash(m:int, rec_path:int, out_hex:int) -> int =
   let n = v2_read_file_raw(m, rec_path) in
   n <= 0 ? v2_fill_zero64(out_hex) :
   let fb = gdcc18_o_fbuf(m) in
@@ -2541,8 +1951,7 @@ fn v2_last_receipt_hash(m:int, rec_path:int, out_hex:int) -> int =
   nl <= last_s ? v2_fill_zero64(out_hex) :
   v2_hash_buf_hex(m, fb + last_s, le - last_s, out_hex);
 
-effect(mmap)
-fn v2_has_rid_step(st:int, _i:int, m:int, fb:int, len:int, rid:int) -> int =
+effect(mmap) fn v2_has_rid_step(st:int, _i:int, m:int, fb:int, len:int, rid:int) -> int =
   let found = (st >> 32) & 1 in
   found == 1 ? st :
   let cur = st & 16777215 in
@@ -2554,15 +1963,13 @@ fn v2_has_rid_step(st:int, _i:int, m:int, fb:int, len:int, rid:int) -> int =
   let gl = v2_extract_json_str(fb + cur, nl - cur, o_v2_lit(m), o_v2_got(m), 255) in
   (gl >= 0 && gdcc18_cstr_eq(o_v2_got(m), rid) == 1) ? (le | (1 << 32)) : le;
 
-effect(mmap, openat, read, close, fstat)
-fn v2_has_request_id(m:int, rec_path:int, rid:int) -> int =
+effect(mmap, openat, read, close, fstat) fn v2_has_request_id(m:int, rec_path:int, rid:int) -> int =
   let n = v2_read_file_raw(m, rec_path) in
   n <= 0 ? 0 :
   let st = iterate(v2_has_rid_step, 4096, 0, m, gdcc18_o_fbuf(m), n, rid) in
   (st >> 32) & 1;
 
-effect(mmap)
-fn v2_find_prev_step(st:int, _i:int, m:int, fb:int, len:int) -> int =
+effect(mmap) fn v2_find_prev_step(st:int, _i:int, m:int, fb:int, len:int) -> int =
   let cur = st & 16777215 in
   let ok = (st >> 24) & 1 in
   cur >= len ? st :
@@ -2582,8 +1989,7 @@ fn v2_find_prev_step(st:int, _i:int, m:int, fb:int, len:int) -> int =
     le | (1 << 24) + ((_cp + cl + _lk1 + _lk2 + _lk3) & 0)
   ) : (le | (ok << 24) + ((_lk1 + _lk2 + _lk3) & 0));
 
-effect(mmap)
-fn v2_parse_act_flags_step(st:int, i:int, argc:int) -> int =
+effect(mmap) fn v2_parse_act_flags_step(st:int, i:int, argc:int) -> int =
   let skip = st & 1 in
   let jm = (st >> 1) & 1 in
   let cas_i = (st >> 2) & 255 in
@@ -2597,14 +2003,12 @@ fn v2_parse_act_flags_step(st:int, i:int, argc:int) -> int =
     (1 | (jm << 1) | ((idx + 1) << 2)) :
   st;
 
-effect(mmap)
-fn v2_has_json_flag(argc:int, start:int) -> int =
+effect(mmap) fn v2_has_json_flag(argc:int, start:int) -> int =
   argc <= start ? 0 :
   let st = iterate(v2_parse_act_flags_step, argc - start, 0, argc) in
   (st >> 1) & 1;
 
-effect(mmap, write)
-fn v2_diag_dc_fail(m:int, use_bnd:int, rc1:int, rc2:int, srcp:int) -> int =
+effect(mmap, write) fn v2_diag_dc_fail(m:int, use_bnd:int, rc1:int, rc2:int, srcp:int) -> int =
   let b = o_v2_jb(m) in
   let stg = rd_u64_le(gdcc18_o_wst(m) + 32, 0) in
   let p0 = rc1 == 52 ? lit_err_dc_clinoeff(b) :
@@ -2628,8 +2032,7 @@ fn v2_diag_dc_fail(m:int, use_bnd:int, rc1:int, rc2:int, srcp:int) -> int =
   0 + (_w & 0);
 
 // ---- cmd_activate ----
-effect(mmap, openat, read, write, close, fstat, mkdirat, symlink, readlink, rename, unlinkat, getpid)
-fn cmd_activate(m:int, argc:int) -> int =
+effect(mmap, openat, read, write, close, fstat, mkdirat, symlink, readlink, rename, unlinkat, getpid) fn cmd_activate(m:int, argc:int) -> int =
   argc < 5 ? (let _w = gdcc18_write_all(2, gdcc18_o_out(m), lit_ea_use(gdcc18_o_out(m))) in 2 + (_w & 0)) :
   let cas_sha = cli_argv_ptr(2) in
   let cons_dir = cli_argv_ptr(3) in
@@ -2733,8 +2136,7 @@ fn cmd_activate(m:int, argc:int) -> int =
   0 + ((_w + _pz + _ph + _dc) & 0);
 
 // ---- cmd_rollback ----
-effect(mmap, openat, read, write, close, fstat, symlink, readlink, rename, unlinkat, getpid)
-fn cmd_rollback(m:int, argc:int) -> int =
+effect(mmap, openat, read, write, close, fstat, symlink, readlink, rename, unlinkat, getpid) fn cmd_rollback(m:int, argc:int) -> int =
   argc < 3 ? (let _w = gdcc18_write_all(2, gdcc18_o_out(m), lit_er_use(gdcc18_o_out(m))) in 2 + (_w & 0)) :
   let cons_dir = cli_argv_ptr(2) in
   let jm = (argc >= 4 && buf_byte(cli_argv_ptr(3), 0) == 45 && buf_byte(cli_argv_ptr(3), 2) == 106) ? 1 : 0 in
@@ -2802,8 +2204,7 @@ fn cmd_rollback(m:int, argc:int) -> int =
   0 + ((_w + _ph + _cz + _defc) & 0);
 
 // ---- cmd_verify_receipts ----
-effect(mmap)
-fn v2_verify_step(st:int, _i:int, m:int, fb:int, len:int) -> int =
+effect(mmap) fn v2_verify_step(st:int, _i:int, m:int, fb:int, len:int) -> int =
   let cur = st & 16777215 in
   let lines = (st >> 24) & 65535 in
   let bad = (st >> 40) & 1 in
@@ -2820,8 +2221,7 @@ fn v2_verify_step(st:int, _i:int, m:int, fb:int, len:int) -> int =
   let _nh = v2_hash_buf_hex(m, fb + cur, le - cur, o_v2_exp(m)) in
   (le | (lnum << 24)) + ((_nh + _lk) & 0);
 
-effect(mmap, openat, read, write, close, fstat)
-fn cmd_verify_receipts(m:int, argc:int) -> int =
+effect(mmap, openat, read, write, close, fstat) fn cmd_verify_receipts(m:int, argc:int) -> int =
   argc < 3 ? (let _w = gdcc18_write_all(2, gdcc18_o_out(m), lit_ev_use(gdcc18_o_out(m))) in 2 + (_w & 0)) :
   let cons_dir = cli_argv_ptr(2) in
   let jm = (argc >= 4 && buf_byte(cli_argv_ptr(3), 0) == 45 && buf_byte(cli_argv_ptr(3), 2) == 106) ? 1 : 0 in
@@ -2871,40 +2271,26 @@ fn cmd_verify_receipts(m:int, argc:int) -> int =
     0 + ((_w + _ez) & 0)
   );
 
-effect(mmap)
-fn lit_cmd_supply_chain(b:int) -> int =
-  20 + ((wr_u64_le(b, 0, 7146501690356692339) + wr_u64_le(b, 8, 8243124630469566824) + gdcc18_wr_u32_le(b, 16, 7956073)) & 0);
+effect(mmap) fn lit_cmd_supply_chain(b:int) -> int = 20 + ((wr_u64_le(b, 0, 7146501690356692339) + wr_u64_le(b, 8, 8243124630469566824) + gdcc18_wr_u32_le(b, 16, 7956073)) & 0);
 
-effect(mmap)
-fn lit_cmd_receipts_all(b:int) -> int =
-  20 + ((wr_u64_le(b, 0, 8319398009635038578) + wr_u64_le(b, 8, 3276762806965597741) + gdcc18_wr_u32_le(b, 16, 7105633)) & 0);
+effect(mmap) fn lit_cmd_receipts_all(b:int) -> int = 20 + ((wr_u64_le(b, 0, 8319398009635038578) + wr_u64_le(b, 8, 3276762806965597741) + gdcc18_wr_u32_le(b, 16, 7105633)) & 0);
 
-effect(mmap)
-fn lit_scv_json_ok(b:int) -> int =
-  48 + ((wr_u64_le(b, 0, 4189022085448540795) + wr_u64_le(b, 8, 3276769434067628834) + wr_u64_le(b, 16, 7311080997320222819) + wr_u64_le(b, 24, 8296241990147139954) + wr_u64_le(b, 32, 2466321625225912692) + wr_u64_le(b, 40, 2952336147431760)) & 0);
+effect(mmap) fn lit_scv_json_ok(b:int) -> int = 48 + ((wr_u64_le(b, 0, 4189022085448540795) + wr_u64_le(b, 8, 3276769434067628834) + wr_u64_le(b, 16, 7311080997320222819) + wr_u64_le(b, 24, 8296241990147139954) + wr_u64_le(b, 32, 2466321625225912692) + wr_u64_le(b, 40, 2952336147431760)) & 0);
 
-effect(mmap)
-fn lit_rva_json_ok(b:int) -> int =
-  48 + ((wr_u64_le(b, 0, 4189022085448540795) + wr_u64_le(b, 8, 8390321989971440162) + wr_u64_le(b, 16, 8747795266263199091) + wr_u64_le(b, 24, 8296241989929427245) + wr_u64_le(b, 32, 2466321625225912692) + wr_u64_le(b, 40, 2952336147431760)) & 0);
+effect(mmap) fn lit_rva_json_ok(b:int) -> int = 48 + ((wr_u64_le(b, 0, 4189022085448540795) + wr_u64_le(b, 8, 8390321989971440162) + wr_u64_le(b, 16, 8747795266263199091) + wr_u64_le(b, 24, 8296241989929427245) + wr_u64_le(b, 32, 2466321625225912692) + wr_u64_le(b, 40, 2952336147431760)) & 0);
 
-effect(mmap)
-fn lit_rva_fail(b:int) -> int =
-  48 + ((wr_u64_le(b, 0, 4189022085448540795) + wr_u64_le(b, 8, 8390321989971440162) + wr_u64_le(b, 16, 8747795266263199091) + wr_u64_le(b, 24, 8296241989929427245) + wr_u64_le(b, 32, 2466321625225912692) + wr_u64_le(b, 40, 2952336029335878)) & 0);
+effect(mmap) fn lit_rva_fail(b:int) -> int = 48 + ((wr_u64_le(b, 0, 4189022085448540795) + wr_u64_le(b, 8, 8390321989971440162) + wr_u64_le(b, 16, 8747795266263199091) + wr_u64_le(b, 24, 8296241989929427245) + wr_u64_le(b, 32, 2466321625225912692) + wr_u64_le(b, 40, 2952336029335878)) & 0);
 
-effect(mmap)
-fn lit_stages_sums(b:int) -> int =
-  28 + ((wr_u64_le(b, 0, 7021802808247545698) + wr_u64_le(b, 8, 8315165955272683376) + wr_u64_le(b, 16, 5996038443850289967) + gdcc18_wr_u32_le(b, 24, 5459285)) & 0);
+effect(mmap) fn lit_stages_sums(b:int) -> int = 28 + ((wr_u64_le(b, 0, 7021802808247545698) + wr_u64_le(b, 8, 8315165955272683376) + wr_u64_le(b, 16, 5996038443850289967) + gdcc18_wr_u32_le(b, 24, 5459285)) & 0);
 
 
-effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, mkdirat, getpid, exit_group)
-fn cmd_supply_chain_verify(m:int, argc:int) -> int =
+effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, mkdirat, getpid, exit_group) fn cmd_supply_chain_verify(m:int, argc:int) -> int =
   let rc = cmd_verify_stack(m, 1) in
   rc != 0 ? rc :
   (let _w = gdcc18_write_all(1, gdcc18_o_out(m), lit_scv_json_ok(gdcc18_o_out(m)) - 1) in
    0 + (_w & 0));
 
-effect(mmap, openat, read, write, close, fstat)
-fn cmd_receipts_verify_all(m:int, argc:int) -> int =
+effect(mmap, openat, read, write, close, fstat) fn cmd_receipts_verify_all(m:int, argc:int) -> int =
   argc >= 3 ? cmd_verify_receipts(m, argc) :
   (let p = gdcc18_o_tmp(m) in
    let _lp = lit_stages_sums(p) in
@@ -2915,61 +2301,42 @@ fn cmd_receipts_verify_all(m:int, argc:int) -> int =
 
 
 // ---- native --bundle <bundle> <entry> <out> extractor (pure-GS + SHA-256) ----
-effect(mmap)
-fn gdcc18_lit_cmd_bundle(b:int) -> int =
-  9 + ((wr_u64_le(b, 0, 7308326720894020909) + buf_set_byte(b, 8, 0)) & 0);
+effect(mmap) fn gdcc18_lit_cmd_bundle(b:int) -> int = 9 + ((wr_u64_le(b, 0, 7308326720894020909) + buf_set_byte(b, 8, 0)) & 0);
 
-effect(mmap)
-fn lit_bnd_magic(b:int) -> int =
-  9 + ((wr_u64_le(b, 0, 4993441190075585351) + buf_set_byte(b, 8, 10)) & 0);
+effect(mmap) fn lit_bnd_magic(b:int) -> int = 9 + ((wr_u64_le(b, 0, 4993441190075585351) + buf_set_byte(b, 8, 10)) & 0);
 
-effect(mmap)
-fn lit_bnd_use(b:int) -> int =
-  67 + ((wr_u64_le(b, 0, 7431003592361866069) + wr_u64_le(b, 8, 8243124888234385267) + wr_u64_le(b, 16, 7810191068106810207) + wr_u64_le(b, 24, 7236850715756142697) + wr_u64_le(b, 32, 7236850716006966636) + wr_u64_le(b, 40, 7959376164239074668) + wr_u64_le(b, 48, 7954830426003303524) + wr_u64_le(b, 56, 8462048334037217908) + buf_set_byte(b, 64, 116) + buf_set_byte(b, 65, 62) + buf_set_byte(b, 66, 10)) & 0);
+effect(mmap) fn lit_bnd_use(b:int) -> int = 67 + ((wr_u64_le(b, 0, 7431003592361866069) + wr_u64_le(b, 8, 8243124888234385267) + wr_u64_le(b, 16, 7810191068106810207) + wr_u64_le(b, 24, 7236850715756142697) + wr_u64_le(b, 32, 7236850716006966636) + wr_u64_le(b, 40, 7959376164239074668) + wr_u64_le(b, 48, 7954830426003303524) + wr_u64_le(b, 56, 8462048334037217908) + buf_set_byte(b, 64, 116) + buf_set_byte(b, 65, 62) + buf_set_byte(b, 66, 10)) & 0);
 
-effect(mmap)
-fn lit_bnd_miss(b:int) -> int =
-  29 + ((wr_u64_le(b, 0, 7236850716530332229) + wr_u64_le(b, 8, 8389754344930370924) + wr_u64_le(b, 16, 7376742736598104434) + gdcc18_wr_u32_le(b, 24, 1684960623) + buf_set_byte(b, 28, 10)) & 0);
+effect(mmap) fn lit_bnd_miss(b:int) -> int = 29 + ((wr_u64_le(b, 0, 7236850716530332229) + wr_u64_le(b, 8, 8389754344930370924) + wr_u64_le(b, 16, 7376742736598104434) + gdcc18_wr_u32_le(b, 24, 1684960623) + buf_set_byte(b, 28, 10)) & 0);
 
-effect(mmap)
-fn lit_bnd_sha(b:int) -> int =
-  29 + ((wr_u64_le(b, 0, 7236850716530332229) + wr_u64_le(b, 8, 7018986601512265068) + wr_u64_le(b, 16, 7886763290925610290) + gdcc18_wr_u32_le(b, 24, 1751348321) + buf_set_byte(b, 28, 10)) & 0);
+effect(mmap) fn lit_bnd_sha(b:int) -> int = 29 + ((wr_u64_le(b, 0, 7236850716530332229) + wr_u64_le(b, 8, 7018986601512265068) + wr_u64_le(b, 16, 7886763290925610290) + gdcc18_wr_u32_le(b, 24, 1751348321) + buf_set_byte(b, 28, 10)) & 0);
 
-effect(mmap)
-fn lit_bnd_io(b:int) -> int =
-  22 + ((wr_u64_le(b, 0, 7236850716530332229) + wr_u64_le(b, 8, 6876830743157106028) + gdcc18_wr_u32_le(b, 16, 1869771365) + buf_set_byte(b, 20, 114) + buf_set_byte(b, 21, 10)) & 0);
+effect(mmap) fn lit_bnd_io(b:int) -> int = 22 + ((wr_u64_le(b, 0, 7236850716530332229) + wr_u64_le(b, 8, 6876830743157106028) + gdcc18_wr_u32_le(b, 16, 1869771365) + buf_set_byte(b, 20, 114) + buf_set_byte(b, 21, 10)) & 0);
 
-effect(mmap)
-fn bnd_find_tab_step(found:int, i:int, buf:int, end:int) -> int =
+effect(mmap) fn bnd_find_tab_step(found:int, i:int, buf:int, end:int) -> int =
   found >= 0 ? found :
   i >= end ? found :
   buf_byte(buf, i) == 9 ? i : found;
 
-effect(mmap)
-fn bnd_find_tab(buf:int, start:int, end:int) -> int =
+effect(mmap) fn bnd_find_tab(buf:int, start:int, end:int) -> int =
   start >= end ? -1 :
   let r = iterate(bnd_find_tab_step, 1024, -1, buf + start, end - start) in
   r < 0 ? -1 : start + r;
 
-effect(mmap)
-fn bnd_parse_u64_step(acc:int, i:int, buf:int, len:int) -> int =
+effect(mmap) fn bnd_parse_u64_step(acc:int, i:int, buf:int, len:int) -> int =
   i >= len ? acc :
   let c = buf_byte(buf, i) in
   (c < 48 || c > 57) ? acc : (acc * 10 + (c - 48));
 
-effect(mmap)
-fn bnd_parse_u64(buf:int, start:int, end:int) -> int =
+effect(mmap) fn bnd_parse_u64(buf:int, start:int, end:int) -> int =
   start >= end ? -1 :
   let len = end - start in
   len > 20 ? -1 :
   iterate(bnd_parse_u64_step, 20, 0, buf + start, len);
 
-effect(mmap)
-fn bnd_line_end(buf:int, start:int, len:int) -> int =
-  iterate(v2_next_nl_step, 1024, start, buf, len);
+effect(mmap) fn bnd_line_end(buf:int, start:int, len:int) -> int = iterate(v2_next_nl_step, 1024, start, buf, len);
 
-effect(mmap)
-fn bnd_scan_step(st:int, _i:int, m:int, flen:int, tgt:int, tlen:int) -> int =
+effect(mmap) fn bnd_scan_step(st:int, _i:int, m:int, flen:int, tgt:int, tlen:int) -> int =
   let fb = rd_u64_le(o_v2_tmp(m), 16) in
   let status = (st >> 28) & 3 in
   status != 0 ? st :
@@ -2997,8 +2364,7 @@ fn bnd_scan_step(st:int, _i:int, m:int, flen:int, tgt:int, tlen:int) -> int =
     (cur | (1 << 28)) + ((_hh + _w0 + _w1) & 0)
   ) : nxt;
 
-effect(mmap, openat, read, write, close, fstat)
-fn cmd_bundle_extract(m:int, argc:int) -> int =
+effect(mmap, openat, read, write, close, fstat) fn cmd_bundle_extract(m:int, argc:int) -> int =
   argc < 5 ? (let _w = gdcc18_write_all(2, gdcc18_o_out(m), lit_bnd_use(gdcc18_o_out(m))) in 2 + (_w & 0)) :
   let bpath = cli_argv_ptr(2) in
   let entry = cli_argv_ptr(3) in
@@ -3035,8 +2401,7 @@ fn cmd_bundle_extract(m:int, argc:int) -> int =
   nw != dlen ? (let _w = gdcc18_write_all(2, gdcc18_o_out(m), lit_bnd_io(gdcc18_o_out(m))) in 1 + ((_w + _cl + _lm) & 0)) :
   0 + ((_cl + _lm) & 0);
 
-effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, pipe2, dup2, unlinkat, rename, mkdirat, symlink, readlink, getpid, exit_group)
-fn main(argc_in:int) -> int =
+effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, pipe2, dup2, unlinkat, rename, mkdirat, symlink, readlink, getpid, exit_group) fn main(argc_in:int) -> int =
   let m = sys_mmap_rw(8388608) in
   m <= 0 ? sys_exit(1) :
   let argc = cli_argc() in
