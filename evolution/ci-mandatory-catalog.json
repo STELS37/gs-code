@@ -1,0 +1,736 @@
+{
+  "schema_version": "gs-ci-catalog/v1",
+  "generated_at": "2026-12-26",
+  "legacy_baseline": {
+    "legacy_ci_lines": 7625,
+    "legacy_named_steps": 1222,
+    "legacy_precommit_lines": 1476,
+    "legacy_hdr_pure_gs_steps": 1778,
+    "collapse_commit": "ee4534f7",
+    "note": "Explicit mapping from pre-collapse ci.yml obligations to fail-closed declarative checks."
+  },
+  "obligation_mapping": {
+    "phase0_moratorium": {
+      "status": "covered",
+      "covered_by": [
+        "phase0-moratorium-selftest"
+      ]
+    },
+    "ci_obligation_integrity": {
+      "status": "covered",
+      "covered_by": [
+        "ci-mandatory-catalog-selftest"
+      ]
+    },
+    "continuous_evolution_activation": {
+      "status": "covered",
+      "covered_by": [
+        "gs-activate-selftest"
+      ]
+    },
+    "std_modules_contracts": {
+      "status": "covered",
+      "covered_by": [
+        "test-std-integration-tier2",
+        "test-std-schema",
+        "test-std-service-dispatch-fuzz",
+        "test-std-service-stack",
+        "test-std-services",
+        "test-std-src-tier2-wave2",
+        "test-std-src-tier2-wave3"
+      ]
+    },
+    "phase1_ir_cli": {
+      "status": "covered",
+      "covered_by": [
+        "test-phase1-ir-cli"
+      ]
+    },
+    "phase3_symbol_store_txlog": {
+      "status": "covered",
+      "covered_by": [
+        "gs-symbol-store-selftest",
+        "test-phase3-gs-cli-wiring",
+        "test-phase3-symbol-store",
+        "test-phase3-txlog-recovery"
+      ]
+    },
+    "phase4_mutation_prc1": {
+      "status": "covered",
+      "covered_by": [
+        "gs-proof-receipt-selftest",
+        "test-phase4-mutation-runner",
+        "test-phase4-prc1-replay"
+      ]
+    },
+    "phase5_target_abi_layout": {
+      "status": "covered",
+      "covered_by": [
+        "test-phase5-arena-scorer",
+        "test-phase5-target-abi",
+        "test-phase5-target-header",
+        "test-phase5-target-layout"
+      ]
+    },
+    "legacy_hdr_pure_gs_enumerations": {
+      "status": "retired_by_moratorium",
+      "legacy_step_count": 1778,
+      "reason": "Phase 0 Kill-List moratorium halts manual per-gate *-hdr-pure-gs enumeration in ci.yml/pre-commit."
+    },
+    "legacy_missing_derived_elf_gates": {
+      "status": "retired_by_moratorium",
+      "reason": "Derived .elf binaries evicted from git; bootstrap/ keeps strictly 7 minimal ELFs and suites compile into /tmp/ or .gs-cache/cas/."
+    }
+  },
+  "checks": [
+    {
+      "id": "phase0-moratorium-selftest",
+      "source": "scripts/check-phase0-moratorium.sh",
+      "tool": "sh",
+      "inputs": [
+        "scripts/check-phase0-moratorium.sh"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "kill_list_file_added",
+        "ci_yml_bloated_gt_40",
+        "pre_commit_bloated_gt_45"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "phase0_moratorium"
+      ],
+      "command": [
+        "sh",
+        "scripts/check-phase0-moratorium.sh",
+        "--self-test"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "ci-mandatory-catalog-selftest",
+      "source": "scripts/gs-ci-catalog.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/gs-ci-catalog.py"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "false_green_missing_check",
+        "duplicate_check_id",
+        "stale_check_ignored",
+        "dependency_cycle_ignored"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
+        "python3",
+        "scripts/gs-ci-catalog.py",
+        "--self-test"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "gs-activate-selftest",
+      "source": "scripts/gs-activate.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/gs-activate.py"
+      ],
+      "depends_on": [
+        "ci-mandatory-catalog-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "non_atomic_switchover",
+        "lost_response_duplicate",
+        "missing_rollback_on_bad_probe",
+        "skipped_hold_on_bad_evidence"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "continuous_evolution_activation"
+      ],
+      "command": [
+        "python3",
+        "scripts/gs-activate.py",
+        "--self-test"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "gs-symbol-store-selftest",
+      "source": "scripts/gs-symbol-store.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/gs-symbol-store.py"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "merkle_root_mismatch",
+        "corrupt_shard_accepted"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "phase3_symbol_store_txlog"
+      ],
+      "command": [
+        "python3",
+        "scripts/gs-symbol-store.py",
+        "--self-test"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "gs-proof-receipt-selftest",
+      "source": "scripts/gs-proof-receipt.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/gs-proof-receipt.py",
+        "std/proof_receipt.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "prc1_tamper_accepted",
+        "missing_driver_fallback"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "phase4_mutation_prc1"
+      ],
+      "command": [
+        "python3",
+        "scripts/gs-proof-receipt.py",
+        "--self-test"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "test-phase1-ir-cli",
+      "source": "scripts/test-phase1-ir-cli.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-phase1-ir-cli.py"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "ir_unknown_kind_accepted",
+        "ssa_dup_def_missed",
+        "seccomp_widening_allowed",
+        "non_deterministic_elf"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "phase1_ir_cli"
+      ],
+      "command": [
+        "python3",
+        "scripts/test-phase1-ir-cli.py"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "test-phase3-gs-cli-wiring",
+      "source": "scripts/test-phase3-gs-cli-wiring.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-phase3-gs-cli-wiring.py"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "cli_dispatch_mismatch",
+        "missing_symbol_store_hook"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "phase3_symbol_store_txlog"
+      ],
+      "command": [
+        "python3",
+        "scripts/test-phase3-gs-cli-wiring.py"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "test-phase3-symbol-store",
+      "source": "scripts/test-phase3-symbol-store.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-phase3-symbol-store.py"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "stale_cas_commit",
+        "divergent_conflict_lost",
+        "bad_lock_order",
+        "effect_widening"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "phase3_symbol_store_txlog"
+      ],
+      "command": [
+        "python3",
+        "scripts/test-phase3-symbol-store.py"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "test-phase3-txlog-recovery",
+      "source": "scripts/test-phase3-txlog-recovery.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-phase3-txlog-recovery.py"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "truncated_txlog_accepted",
+        "corrupted_hash_accepted",
+        "seq_gap_missed",
+        "replay_root_mismatch"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "phase3_symbol_store_txlog"
+      ],
+      "command": [
+        "python3",
+        "scripts/test-phase3-txlog-recovery.py"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "test-phase4-mutation-runner",
+      "source": "scripts/test-phase4-mutation-runner.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-phase4-mutation-runner.py"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "mutant_survived_gt_5pct",
+        "non_deterministic_baseline",
+        "prc_receipt_invalid"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "phase4_mutation_prc1"
+      ],
+      "command": [
+        "python3",
+        "scripts/test-phase4-mutation-runner.py"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "test-phase4-prc1-replay",
+      "source": "scripts/test-phase4-prc1-replay.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-phase4-prc1-replay.py"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "receipt_replay_mismatch",
+        "forged_witness_accepted"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "phase4_mutation_prc1"
+      ],
+      "command": [
+        "python3",
+        "scripts/test-phase4-prc1-replay.py"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "test-phase5-arena-scorer",
+      "source": "scripts/test-phase5-arena-scorer.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-phase5-arena-scorer.py"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "arena_score_drift",
+        "blind_ab_leak"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "phase5_target_abi_layout"
+      ],
+      "command": [
+        "python3",
+        "scripts/test-phase5-arena-scorer.py"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "test-phase5-target-abi",
+      "source": "scripts/test-phase5-target-abi.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-phase5-target-abi.py"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "abi_signature_drift",
+        "cross_std_collision",
+        "dynamic_libc_leak"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "phase5_target_abi_layout"
+      ],
+      "command": [
+        "python3",
+        "scripts/test-phase5-target-abi.py"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "test-phase5-target-header",
+      "source": "scripts/test-phase5-target-header.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-phase5-target-header.py"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "target_header_layout_drift",
+        "non_deterministic_header"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "phase5_target_abi_layout"
+      ],
+      "command": [
+        "python3",
+        "scripts/test-phase5-target-header.py"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "test-phase5-target-layout",
+      "source": "scripts/test-phase5-target-layout.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-phase5-target-layout.py"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "multiarch_layout_mismatch",
+        "uleb128_encoding_bug"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "phase5_target_abi_layout"
+      ],
+      "command": [
+        "python3",
+        "scripts/test-phase5-target-layout.py"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "test-std-integration-tier2",
+      "source": "scripts/test-std-integration-tier2.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-std-integration-tier2.py"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "tier2_parity_regression",
+        "non_deterministic_elf"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "std_modules_contracts"
+      ],
+      "command": [
+        "python3",
+        "scripts/test-std-integration-tier2.py"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "test-std-schema",
+      "source": "scripts/test-std-schema.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-std-schema.py"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "schema_parse_failure",
+        "schema_contract_drift"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "std_modules_contracts"
+      ],
+      "command": [
+        "python3",
+        "scripts/test-std-schema.py"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "test-std-service-dispatch-fuzz",
+      "source": "scripts/test-std-service-dispatch-fuzz.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-std-service-dispatch-fuzz.py"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "dispatch_fuzz_crash",
+        "invalid_opcode_accepted"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "std_modules_contracts"
+      ],
+      "command": [
+        "python3",
+        "scripts/test-std-service-dispatch-fuzz.py"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "test-std-service-stack",
+      "source": "scripts/test-std-service-stack.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-std-service-stack.py"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "service_stack_contract_regression",
+        "collision_detected"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "std_modules_contracts"
+      ],
+      "command": [
+        "python3",
+        "scripts/test-std-service-stack.py"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "test-std-services",
+      "source": "scripts/test-std-services.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-std-services.py"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "service_contract_regression",
+        "dynamic_libc_leak"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "std_modules_contracts"
+      ],
+      "command": [
+        "python3",
+        "scripts/test-std-services.py"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "test-std-src-tier2-wave2",
+      "source": "scripts/test-std-src-tier2-wave2.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-std-src-tier2-wave2.py"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "hardcoded_host_path",
+        "tier2_wave2_policy_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "std_modules_contracts"
+      ],
+      "command": [
+        "python3",
+        "scripts/test-std-src-tier2-wave2.py"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "test-std-src-tier2-wave3",
+      "source": "scripts/test-std-src-tier2-wave3.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-std-src-tier2-wave3.py"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "hardcoded_host_path",
+        "tier2_wave3_policy_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "std_modules_contracts"
+      ],
+      "command": [
+        "python3",
+        "scripts/test-std-src-tier2-wave3.py"
+      ],
+      "status": "active"
+    }
+  ]
+}

@@ -7,7 +7,7 @@ import struct
 import subprocess
 from pathlib import Path
 
-ROOT = Path("/srv/projects/gs-code")
+ROOT = Path(__file__).resolve().parent.parent
 STD_DIR = ROOT / "std"
 LAYOUT_GS = STD_DIR / "target_layout.gs"
 HDR_GS = STD_DIR / "target_header.gs"

@@ -18,7 +18,16 @@ import subprocess
 import sys
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-DRIVER = os.path.join(REPO, "selfhost-pure-gs", "bin", "gs_driver_p3.elf")
+DRIVER = next(
+    (
+        c for c in (
+            os.path.join(REPO, ".gs-cache", "cas", "gs_driver_p3.elf"),
+            os.path.join(REPO, "selfhost-pure-gs", "bin", "gs_driver_p3.elf"),
+        )
+        if os.path.isfile(c) and os.access(c, os.X_OK)
+    ),
+    os.path.join(REPO, "scripts", "gs-selfhost-compile.sh"),
+)
 STD_PRC = os.path.join(REPO, "std", "proof_receipt.gs")
 
 PRC_MAGIC = 1347568433  # ASCII "PRC1"
@@ -119,17 +128,30 @@ def compile_and_run_prc(harness_main_body: str, tmpdir: str, tag: str) -> tuple[
         f.write("\n")
         f.write(f"fn main(x:int) -> int =\n{harness_main_body}\n")
 
-    cmd = [
-        DRIVER,
-        "--det-compile",
-        src_path,
-        elf_path,
-        "--no-isolate",
-        "--regions",
-        "0",
-        "--scalars",
-        "0",
-    ]
+    if DRIVER.endswith(".sh"):
+        cmd = [
+            "bash",
+            DRIVER,
+            src_path,
+            elf_path,
+            "--no-isolate",
+            "--regions",
+            "0",
+            "--scalars",
+            "0",
+        ]
+    else:
+        cmd = [
+            DRIVER,
+            "--det-compile",
+            src_path,
+            elf_path,
+            "--no-isolate",
+            "--regions",
+            "0",
+            "--scalars",
+            "0",
+        ]
     comp = subprocess.run(cmd, cwd=REPO, capture_output=True, text=True, timeout=30)
     if comp.returncode != 0:
         raise RuntimeError(f"det-compile failed ({comp.returncode}): {(comp.stdout + comp.stderr).strip()}")
