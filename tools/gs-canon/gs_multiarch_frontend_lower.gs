@@ -506,9 +506,6 @@ effect(mmap) fn fe_path_w32(p:int) -> int = let _0 = fe_b4(p, 0, 47, 116, 109, 1
 effect(openat,read,close) fn fe_read_file(path:int, buf:int, maxn:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   (fd < 0) ? (0 - 1) : (let n = sys_read(fd, buf, maxn) in let _cl = sys_close(fd) in n + (_cl & 0));
-effect(openat,write,fsync,close) fn fe_write_file(path:int, buf:int, n:int) -> int =
-  let fd = sys_openat(0 - 100, path, 577, 493) in
-  (fd < 0) ? (0 - 1) : (let wr = sys_write(fd, buf, n) in let _fs = sys_fsync(fd) in let _cl = sys_close(fd) in ((wr == n) ? 0 : (0 - 2)) + ((_fs + _cl) & 0));
 effect(mmap,write) fn fe_print_ok(out:int) -> int =
   let _0 = fe_b4(out, 0, 70, 69, 95, 73) in let _1 = fe_b4(out, _0, 82, 95, 79, 75) in
   let _2 = fe_eb(out, _1, 10) in sys_write(1, out, _2);
@@ -542,9 +539,9 @@ effect(mmap,openat,read,write,fsync,close,exit_group) fn main(argc:int) -> int =
           let la = fe_emit_aarch64(ba, ir, n_ir, data, exp_tag, st) in
           let lx = fe_emit_x86_64(bx + (la & 0), ir, n_ir, data, exp_tag, st) in
           let lw = fe_emit_wasm32(bw + (lx & 0), ir, n_ir, data, st) in
-          (fe_write_file(fe_path_a64(mem + 12288), ba, la) != 0) ? sys_exit(21) :
-          (fe_write_file(fe_path_x64(mem + 12416), bx, lx) != 0) ? sys_exit(22) :
-          (fe_write_file(fe_path_w32(mem + 12544), bw, lw) != 0) ? sys_exit(23) :
+          (a64_write_file(fe_path_a64(mem + 12288), ba, la) != 0) ? sys_exit(21) :
+          (a64_write_file(fe_path_x64(mem + 12416), bx, lx) != 0) ? sys_exit(22) :
+          (a64_write_file(fe_path_w32(mem + 12544), bw, lw) != 0) ? sys_exit(23) :
           let _w0 = fe_print_ok(mem + 12800) in sys_exit((_w0 == 9) ? 0 : 24)
         )
       )

@@ -1,29 +1,11 @@
+import "fleet_watchdog_core.gs"
 // Pure-GS zero-libc replacement for /usr/local/libexec/codex-topics-opencode-server.sh
 // Replaces bash + python3 secrets.token_urlsafe(48) wrapper for codex-topics-opencode.service.
 import "std/slice.gs"
 
 effect(mmap) fn oc_sb(dst:int, off:int, v:int) -> int = buf_set_byte(dst, off, v);
 
-effect(mmap) fn oc_put64(buf:int, off:int, v:int) -> int =
-  let b0 = buf_set_byte(buf, off, v & 255) in
-  let b1 = buf_set_byte(buf, off + 1, (v >> 8) & 255) in
-  let b2 = buf_set_byte(buf, off + 2, (v >> 16) & 255) in
-  let b3 = buf_set_byte(buf, off + 3, (v >> 24) & 255) in
-  let b4 = buf_set_byte(buf, off + 4, (v >> 32) & 255) in
-  let b5 = buf_set_byte(buf, off + 5, (v >> 40) & 255) in
-  let b6 = buf_set_byte(buf, off + 6, (v >> 48) & 255) in
-  let b7 = buf_set_byte(buf, off + 7, (v >> 56) & 255) in
-  (b0 + b1 + b2 + b3 + b4 + b5 + b6 + b7) & 0;
 
-effect(mmap) fn oc_get64(buf:int, off:int) -> int =
-  (buf_byte(buf, off) & 255) |
-  ((buf_byte(buf, off + 1) & 255) << 8) |
-  ((buf_byte(buf, off + 2) & 255) << 16) |
-  ((buf_byte(buf, off + 3) & 255) << 24) |
-  ((buf_byte(buf, off + 4) & 255) << 32) |
-  ((buf_byte(buf, off + 5) & 255) << 40) |
-  ((buf_byte(buf, off + 6) & 255) << 48) |
-  ((buf_byte(buf, off + 7) & 255) << 56);
 
 // Base64url alphabet (RFC 4648 §5, matches Python secrets.token_urlsafe).
 fn oc_b64u_ch(x:int) -> int =
@@ -33,8 +15,8 @@ fn oc_b64u_ch(x:int) -> int =
   x == 62 ? 45 : 95;
 
 effect(mmap) fn oc_b64u_step(acc:int, i:int, cfg:int) -> int =
-  let src = oc_get64(cfg, 0) in
-  let dst = oc_get64(cfg, 8) in
+  let src = fw_get64(cfg, 0) in
+  let dst = fw_get64(cfg, 8) in
   let si = i * 3 in
   let di = i * 4 in
   let a = buf_byte(src, si) & 255 in
@@ -47,8 +29,8 @@ effect(mmap) fn oc_b64u_step(acc:int, i:int, cfg:int) -> int =
   acc + ((w0 + w1 + w2 + w3) & 0);
 
 effect(mmap) fn oc_b64u_48(src:int, dst:int, cfg:int) -> int =
-  let u0 = oc_put64(cfg, 0, src) in
-  let u1 = oc_put64(cfg, 8, dst) in
+  let u0 = fw_put64(cfg, 0, src) in
+  let u1 = fw_put64(cfg, 8, dst) in
   64 + (iterate(oc_b64u_step, 16, (u0 + u1) & 0, cfg) & 0);
 
 effect(mmap) fn oc_is_b64u_step(acc:int, i:int, ptr:int) -> int =
@@ -80,16 +62,16 @@ effect(mmap) fn oc_is_oc_key(p:int) -> int =
   ) : 0;
 
 effect(mmap) fn oc_env_scan_step(acc:int, i:int, cfg:int) -> int =
-  let raw = oc_get64(cfg, 0) in
-  let elen = oc_get64(cfg, 8) in
-  let envp = oc_get64(cfg, 16) in
+  let raw = fw_get64(cfg, 0) in
+  let elen = fw_get64(cfg, 8) in
+  let envp = fw_get64(cfg, 16) in
   let pos = acc & 4294967295 in
   let cnt = acc >> 32 in
   (pos >= elen || cnt >= 240) ? acc : (
     let entry = raw + pos in
     let nxt = oc_cstr_len(entry) in
     let is_dup = oc_is_oc_key(entry) in
-    let w = is_dup == 0 ? oc_put64(envp, cnt * 8, entry) : 0 in
+    let w = is_dup == 0 ? fw_put64(envp, cnt * 8, entry) : 0 in
     let ncnt = is_dup == 0 ? (cnt + 1) : cnt in
     let npos = pos + nxt + 1 in
     ((ncnt << 32) | npos) + (w & 0)
@@ -266,9 +248,9 @@ effect(mmap, openat, read, write, close, mkdirat, unlinkat, execve, fs_ro, fs_rw
           let enr = efd >= 0 ? sys_read(efd, eraw, 32760) : 0 in
           let ecl = efd >= 0 ? sys_close(efd) : 0 in
           let eterm = enr > 0 ? oc_sb(eraw, enr, 0) : 0 in
-          let c0 = oc_put64(cfg, 0, eraw) in
-          let c1 = oc_put64(cfg, 8, enr > 0 ? enr : 0) in
-          let c2 = oc_put64(cfg, 16, envp) in
+          let c0 = fw_put64(cfg, 0, eraw) in
+          let c1 = fw_put64(cfg, 8, enr > 0 ? enr : 0) in
+          let c2 = fw_put64(cfg, 16, envp) in
           let scan = enr > 0 ? iterate(oc_env_scan_step, 240, (c0 + c1 + c2 + ecl + eterm) & 0, cfg) : 0 in
           let ecnt = scan >> 32 in
 
@@ -276,21 +258,21 @@ effect(mmap, openat, read, write, close, mkdirat, unlinkat, execve, fs_ro, fs_rw
           let x1 = oc_w_env_u1(env_s1) in
           let x2 = oc_w_env_p0(env_s2, raw, cfg) in
           let x3 = oc_w_env_p1(env_s3, raw, cfg) in
-          let pe0 = oc_put64(envp, ecnt * 8, env_s0 + (x0 & 0)) in
-          let pe1 = oc_put64(envp, (ecnt + 1) * 8, env_s1 + (x1 & 0)) in
-          let pe2 = oc_put64(envp, (ecnt + 2) * 8, env_s2 + (x2 & 0)) in
-          let pe3 = oc_put64(envp, (ecnt + 3) * 8, env_s3 + (x3 & 0)) in
-          let pe4 = oc_put64(envp, (ecnt + 4) * 8, 0) in
+          let pe0 = fw_put64(envp, ecnt * 8, env_s0 + (x0 & 0)) in
+          let pe1 = fw_put64(envp, (ecnt + 1) * 8, env_s1 + (x1 & 0)) in
+          let pe2 = fw_put64(envp, (ecnt + 2) * 8, env_s2 + (x2 & 0)) in
+          let pe3 = fw_put64(envp, (ecnt + 3) * 8, env_s3 + (x3 & 0)) in
+          let pe4 = fw_put64(envp, (ecnt + 4) * 8, 0) in
 
           let b0 = oc_w_bin(binp) in
           let ax = oc_w_args(arg1, arg2, arg3, arg4, arg5) in
-          let pa0 = oc_put64(argv, 0, binp + (b0 & 0)) in
-          let pa1 = oc_put64(argv, 8, arg1 + (ax & 0)) in
-          let pa2 = oc_put64(argv, 16, arg2) in
-          let pa3 = oc_put64(argv, 24, arg3) in
-          let pa4 = oc_put64(argv, 32, arg4) in
-          let pa5 = oc_put64(argv, 40, arg5) in
-          let pa6 = oc_put64(argv, 48, 0) in
+          let pa0 = fw_put64(argv, 0, binp + (b0 & 0)) in
+          let pa1 = fw_put64(argv, 8, arg1 + (ax & 0)) in
+          let pa2 = fw_put64(argv, 16, arg2) in
+          let pa3 = fw_put64(argv, 24, arg3) in
+          let pa4 = fw_put64(argv, 32, arg4) in
+          let pa5 = fw_put64(argv, 40, arg5) in
+          let pa6 = fw_put64(argv, 48, 0) in
           let ex = sys_execve(binp + ((pe0 + pe1 + pe2 + pe3 + pe4 + pa0 + pa1 + pa2 + pa3 + pa4 + pa5 + pa6) & 0), argv, envp) in
           sys_exit(ex != 0 ? 127 : 0)
         )

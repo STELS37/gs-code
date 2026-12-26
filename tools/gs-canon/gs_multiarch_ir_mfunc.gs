@@ -494,9 +494,6 @@ effect(mmap) fn mf_emit_wasm32(b:int, ir:int, n_ir:int, data:int, st:int) -> int
 effect(mmap) fn mf_path_a64(p:int) -> int = let _0 = mf_b4(p, 0, 47, 116, 109, 112) in let _1 = mf_b4(p, _0, 47, 103, 115, 95) in let _2 = mf_b4(p, _1, 109, 102, 95, 97) in let _3 = mf_b4(p, _2, 54, 52, 46, 101) in let _4 = mf_b3(p, _3, 108, 102, 0) in p + (_4 & 0);
 effect(mmap) fn mf_path_x64(p:int) -> int = let _0 = mf_b4(p, 0, 47, 116, 109, 112) in let _1 = mf_b4(p, _0, 47, 103, 115, 95) in let _2 = mf_b4(p, _1, 109, 102, 95, 120) in let _3 = mf_b4(p, _2, 54, 52, 46, 101) in let _4 = mf_b3(p, _3, 108, 102, 0) in p + (_4 & 0);
 effect(mmap) fn mf_path_w32(p:int) -> int = let _0 = mf_b4(p, 0, 47, 116, 109, 112) in let _1 = mf_b4(p, _0, 47, 103, 115, 95) in let _2 = mf_b4(p, _1, 109, 102, 95, 119) in let _3 = mf_b4(p, _2, 51, 50, 46, 119) in let _4 = mf_b4(p, _3, 97, 115, 109, 0) in p + (_4 & 0);
-effect(openat,write,fsync,close) fn mf_write_file(path:int, buf:int, n:int) -> int =
-  let fd = sys_openat(0 - 100, path, 577, 493) in
-  (fd < 0) ? (0 - 1) : (let wr = sys_write(fd, buf, n) in let _fs = sys_fsync(fd) in let _cl = sys_close(fd) in ((wr == n) ? 0 : (0 - 2)) + ((_fs + _cl) & 0));
 effect(mmap,write) fn mf_print_ok(out:int) -> int =
   let _0 = mf_b4(out, 0, 77, 70, 95, 73) in let _1 = mf_b4(out, _0, 82, 95, 79, 75) in
   let _2 = mf_eb(out, _1, 10) in sys_write(1, out, _2);
@@ -524,9 +521,9 @@ effect(mmap,openat,write,fsync,close,exit_group) fn main(argc:int) -> int =
       let la = mf_emit_aarch64(ba, ir, n_ir, data, exp_tag, st) in
       let lx = mf_emit_x86_64(bx + (la & 0), ir, n_ir, data, exp_tag, st) in
       let lw = mf_emit_wasm32(bw + (lx & 0), ir, n_ir, data, st) in
-      (mf_write_file(mf_path_a64(mem + 12288), ba, la) != 0) ? sys_exit(21) :
-      (mf_write_file(mf_path_x64(mem + 12416), bx, lx) != 0) ? sys_exit(22) :
-      (mf_write_file(mf_path_w32(mem + 12544), bw, lw) != 0) ? sys_exit(23) :
+      (a64_write_file(mf_path_a64(mem + 12288), ba, la) != 0) ? sys_exit(21) :
+      (a64_write_file(mf_path_x64(mem + 12416), bx, lx) != 0) ? sys_exit(22) :
+      (a64_write_file(mf_path_w32(mem + 12544), bw, lw) != 0) ? sys_exit(23) :
       let _w0 = mf_print_ok(mem + 12800) in sys_exit((_w0 == 9) ? 0 : 24)
     )
   );

@@ -1,3 +1,4 @@
+import "gs_a64_enc_common.gs"
 // tools/gs-canon/gs_multiarch_buf_parity.gs
 // Contour 4 / P5 Multi-Arch buffer/slice parity gate (pure-GS, zero-libc).
 // Shared scenarios across pure-GS oracle, aarch64-linux (QEMU), x86_64-linux (native), wasm32 (Node):
@@ -493,9 +494,6 @@ effect(mmap) fn mb_verify_elf64(b:int, mach:int, want:int) -> int =
 effect(mmap) fn mb_path_a64(p:int) -> int = let _0 = mb_b4(p, 0, 47, 116, 109, 112) in let _1 = mb_b4(p, _0, 47, 103, 115, 95) in let _2 = mb_b4(p, _1, 112, 53, 95, 97) in let _3 = mb_b4(p, _2, 54, 52, 46, 101) in let _4 = mb_b3(p, _3, 108, 102, 0) in p + (_4 & 0);
 effect(mmap) fn mb_path_x64(p:int) -> int = let _0 = mb_b4(p, 0, 47, 116, 109, 112) in let _1 = mb_b4(p, _0, 47, 103, 115, 95) in let _2 = mb_b4(p, _1, 112, 53, 95, 120) in let _3 = mb_b4(p, _2, 54, 52, 46, 101) in let _4 = mb_b3(p, _3, 108, 102, 0) in p + (_4 & 0);
 effect(mmap) fn mb_path_wasm(p:int) -> int = let _0 = mb_b4(p, 0, 47, 116, 109, 112) in let _1 = mb_b4(p, _0, 47, 103, 115, 95) in let _2 = mb_b4(p, _1, 112, 53, 95, 119) in let _3 = mb_b4(p, _2, 51, 50, 46, 119) in let _4 = mb_b4(p, _3, 97, 115, 109, 0) in p + (_4 & 0);
-effect(openat,write,fsync,close) fn mb_write_file(path:int, buf:int, n:int) -> int =
-  let fd = sys_openat(0 - 100, path, 577, 493) in
-  (fd < 0) ? (0 - 1) : (let wr = sys_write(fd, buf, n) in let _fs = sys_fsync(fd) in let _cl = sys_close(fd) in ((wr == n) ? 0 : (0 - 2)) + ((_fs + _cl) & 0));
 effect(mmap,write) fn mb_print_ok(out:int) -> int =
   let _0 = mb_b4(out, 0, 80, 53, 95, 66) in let _1 = mb_b4(out, _0, 85, 70, 95, 69) in
   let _2 = mb_b4(out, _1, 77, 73, 84, 61) in let _3 = mb_b4(out, _2, 80, 65, 83, 83) in
@@ -513,9 +511,9 @@ effect(mmap,openat,write,fsync,close,exit_group) fn main(argc:int) -> int =
       (la != 616 || mb_verify_elf64(ba, 183, la) != 1) ? sys_exit(21) :
       (lx != 580 || mb_verify_elf64(bx, 62, lx) != 1) ? sys_exit(22) :
       (lw != 436 || mb_u8(bw, 0) != 0 || mb_u8(bw, 1) != 97 || mb_u8(bw, 2) != 115 || mb_u8(bw, 3) != 109 || mb_g32(bw, 4) != 1) ? sys_exit(23) :
-      (mb_write_file(mb_path_a64(mem + 3072), ba, la) != 0) ? sys_exit(24) :
-      (mb_write_file(mb_path_x64(mem + 3200), bx, lx) != 0) ? sys_exit(25) :
-      (mb_write_file(mb_path_wasm(mem + 3328), bw, lw) != 0) ? sys_exit(26) :
+      (a64_write_file(mb_path_a64(mem + 3072), ba, la) != 0) ? sys_exit(24) :
+      (a64_write_file(mb_path_x64(mem + 3200), bx, lx) != 0) ? sys_exit(25) :
+      (a64_write_file(mb_path_wasm(mem + 3328), bw, lw) != 0) ? sys_exit(26) :
       let wr = mb_print_ok(mem + 3584) in sys_exit((wr == 17) ? 0 : 27)
     )
   );

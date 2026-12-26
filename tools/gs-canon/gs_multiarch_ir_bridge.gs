@@ -299,9 +299,6 @@ effect(mmap) fn ir_emit_wasm32(b:int, ir:int, n_ir:int, data:int, st:int) -> int
 effect(mmap) fn ir_path_a64(p:int) -> int = let _0 = ir_b4(p, 0, 47, 116, 109, 112) in let _1 = ir_b4(p, _0, 47, 103, 115, 95) in let _2 = ir_b4(p, _1, 105, 114, 95, 97) in let _3 = ir_b4(p, _2, 54, 52, 46, 101) in let _4 = ir_b3(p, _3, 108, 102, 0) in p + (_4 & 0);
 effect(mmap) fn ir_path_x64(p:int) -> int = let _0 = ir_b4(p, 0, 47, 116, 109, 112) in let _1 = ir_b4(p, _0, 47, 103, 115, 95) in let _2 = ir_b4(p, _1, 105, 114, 95, 120) in let _3 = ir_b4(p, _2, 54, 52, 46, 101) in let _4 = ir_b3(p, _3, 108, 102, 0) in p + (_4 & 0);
 effect(mmap) fn ir_path_w32(p:int) -> int = let _0 = ir_b4(p, 0, 47, 116, 109, 112) in let _1 = ir_b4(p, _0, 47, 103, 115, 95) in let _2 = ir_b4(p, _1, 105, 114, 95, 119) in let _3 = ir_b4(p, _2, 51, 50, 46, 119) in let _4 = ir_b4(p, _3, 97, 115, 109, 0) in p + (_4 & 0);
-effect(openat,write,fsync,close) fn ir_write_file(path:int, buf:int, n:int) -> int =
-  let fd = sys_openat(0 - 100, path, 577, 493) in
-  (fd < 0) ? (0 - 1) : (let wr = sys_write(fd, buf, n) in let _fs = sys_fsync(fd) in let _cl = sys_close(fd) in ((wr == n) ? 0 : (0 - 2)) + ((_fs + _cl) & 0));
 effect(mmap,write) fn ir_print_ok(out:int) -> int =
   let _0 = ir_b4(out, 0, 73, 82, 95, 66) in let _1 = ir_b4(out, _0, 82, 73, 68, 71) in
   let _2 = ir_b4(out, _1, 69, 95, 79, 75) in let _3 = ir_eb(out, _2, 10) in sys_write(1, out, _3);
@@ -318,9 +315,9 @@ effect(mmap,openat,write,fsync,close,exit_group) fn main(argc:int) -> int =
       let la = ir_emit_aarch64(ba, ir, n_ir, data, st) in
       let lx = ir_emit_x86_64(bx + (la & 0), ir, n_ir, data, st) in
       let lw = ir_emit_wasm32(bw + (lx & 0), ir, n_ir, data, st) in
-      (ir_write_file(ir_path_a64(mem + 6144), ba, la) != 0) ? sys_exit(21) :
-      (ir_write_file(ir_path_x64(mem + 6272), bx, lx) != 0) ? sys_exit(22) :
-      (ir_write_file(ir_path_w32(mem + 6400), bw, lw) != 0) ? sys_exit(23) :
+      (a64_write_file(ir_path_a64(mem + 6144), ba, la) != 0) ? sys_exit(21) :
+      (a64_write_file(ir_path_x64(mem + 6272), bx, lx) != 0) ? sys_exit(22) :
+      (a64_write_file(ir_path_w32(mem + 6400), bw, lw) != 0) ? sys_exit(23) :
       let _w0 = ir_print_ok(mem + 6660) in sys_exit((_w0 == 13) ? 0 : 24)
     )
   );

@@ -1,3 +1,4 @@
+import "fleet_watchdog_core.gs"
 // Pure-GS zero-libc replacement for /srv/projects/mexc/tools/browser_daemon.sh
 // Prepares /srv/data/mexc/chrome-profile (0700), checks CDP port 19224 (0x4B18) in /proc/net/tcp{,6},
 // preserves caller environment from /proc/self/environ, and execve()s Chromium directly.
@@ -5,37 +6,8 @@ import "std/slice.gs"
 
 effect(mmap) fn mb_sb(dst:int, off:int, v:int) -> int = buf_set_byte(dst, off, v);
 
-effect(mmap) fn mb_put64(buf:int, off:int, v:int) -> int =
-  let b0 = buf_set_byte(buf, off, v & 255) in
-  let b1 = buf_set_byte(buf, off + 1, (v >> 8) & 255) in
-  let b2 = buf_set_byte(buf, off + 2, (v >> 16) & 255) in
-  let b3 = buf_set_byte(buf, off + 3, (v >> 24) & 255) in
-  let b4 = buf_set_byte(buf, off + 4, (v >> 32) & 255) in
-  let b5 = buf_set_byte(buf, off + 5, (v >> 40) & 255) in
-  let b6 = buf_set_byte(buf, off + 6, (v >> 48) & 255) in
-  let b7 = buf_set_byte(buf, off + 7, (v >> 56) & 255) in
-  (b0 + b1 + b2 + b3 + b4 + b5 + b6 + b7) & 0;
 
-effect(mmap) fn mb_get64(buf:int, off:int) -> int =
-  (buf_byte(buf, off) & 255) |
-  ((buf_byte(buf, off + 1) & 255) << 8) |
-  ((buf_byte(buf, off + 2) & 255) << 16) |
-  ((buf_byte(buf, off + 3) & 255) << 24) |
-  ((buf_byte(buf, off + 4) & 255) << 32) |
-  ((buf_byte(buf, off + 5) & 255) << 40) |
-  ((buf_byte(buf, off + 6) & 255) << 48) |
-  ((buf_byte(buf, off + 7) & 255) << 56);
 
-effect(mmap) fn mb_is_selftest(argc:int) -> int =
-  argc < 2 ? 0 : (
-    let a = cli_argv_ptr(1) in
-    (buf_byte(a, 0) & 255) == 45 && (buf_byte(a, 1) & 255) == 45 &&
-    (buf_byte(a, 2) & 255) == 115 && (buf_byte(a, 3) & 255) == 101 &&
-    (buf_byte(a, 4) & 255) == 108 && (buf_byte(a, 5) & 255) == 102 &&
-    (buf_byte(a, 6) & 255) == 116 && (buf_byte(a, 7) & 255) == 101 &&
-    (buf_byte(a, 8) & 255) == 115 && (buf_byte(a, 9) & 255) == 116 &&
-    (buf_byte(a, 10) & 255) == 0 ? 1 : 0
-  );
 
 // Match ":4B18 " (port 19224 in uppercase hex) followed on the same line by state " 0A " (TCP_LISTEN).
 effect(mmap) fn mb_hex4_is_19224(p:int, off:int) -> int =
@@ -48,8 +20,8 @@ effect(mmap) fn mb_hex4_is_19224(p:int, off:int) -> int =
 effect(mmap) fn mb_find_listen_step(acc:int, i:int, cfg:int) -> int =
   let found = acc >> 32 in
   found != 0 ? acc : (
-    let buf = mb_get64(cfg, 0) in
-    let n = mb_get64(cfg, 8) in
+    let buf = fw_get64(cfg, 0) in
+    let n = fw_get64(cfg, 8) in
     let pos = acc & 4294967295 in
     pos >= n ? ((2 << 32) | pos) : (
       let c = buf_byte(buf, pos) & 255 in
@@ -65,8 +37,8 @@ effect(mmap) fn mb_find_listen_step(acc:int, i:int, cfg:int) -> int =
 effect(mmap) fn mb_scan_tcp_step(acc:int, i:int, cfg:int) -> int =
   let found = acc >> 32 in
   found != 0 ? acc : (
-    let buf = mb_get64(cfg, 0) in
-    let n = mb_get64(cfg, 8) in
+    let buf = fw_get64(cfg, 0) in
+    let n = fw_get64(cfg, 8) in
     let pos = acc & 4294967295 in
     pos + 6 >= n ? acc : (
       let c = buf_byte(buf, pos) & 255 in
@@ -78,16 +50,16 @@ effect(mmap) fn mb_scan_tcp_step(acc:int, i:int, cfg:int) -> int =
   );
 
 effect(mmap) fn mb_has_port_19224(buf:int, n:int, cfg:int) -> int =
-  let c0 = mb_put64(cfg, 0, buf) in
-  let c1 = mb_put64(cfg, 8, n) in
+  let c0 = fw_put64(cfg, 0, buf) in
+  let c1 = fw_put64(cfg, 8, n) in
   let r = iterate(mb_scan_tcp_step, 32000, (c0 + c1) & 0, cfg) in
   (r >> 32) == 1 ? 1 : 0;
 
 effect(mmap) fn mb_env_next_nul_step(acc:int, i:int, cfg:int) -> int =
   let done = acc >> 32 in
   done != 0 ? acc : (
-    let raw = mb_get64(cfg, 0) in
-    let elen = mb_get64(cfg, 8) in
+    let raw = fw_get64(cfg, 0) in
+    let elen = fw_get64(cfg, 8) in
     let pos = acc & 4294967295 in
     pos >= elen ? ((1 << 32) | pos) : (
       (buf_byte(raw, pos) & 255) == 0 ? ((1 << 32) | pos) : (pos + 1)
@@ -95,13 +67,13 @@ effect(mmap) fn mb_env_next_nul_step(acc:int, i:int, cfg:int) -> int =
   );
 
 effect(mmap) fn mb_env_scan_step(acc:int, i:int, cfg:int) -> int =
-  let raw = mb_get64(cfg, 0) in
-  let elen = mb_get64(cfg, 8) in
-  let envp = mb_get64(cfg, 16) in
+  let raw = fw_get64(cfg, 0) in
+  let elen = fw_get64(cfg, 8) in
+  let envp = fw_get64(cfg, 16) in
   let pos = acc & 4294967295 in
   let cnt = acc >> 32 in
   pos >= elen || cnt >= 240 ? acc : (
-    let wp = mb_put64(envp, cnt * 8, raw + pos) in
+    let wp = fw_put64(envp, cnt * 8, raw + pos) in
     let nul = iterate(mb_env_next_nul_step, 4096, pos + (wp & 0), cfg) & 4294967295 in
     ((cnt + 1) << 32) | (nul + 1)
   );
@@ -268,9 +240,9 @@ effect(mmap) fn mb_w_a17(d:int)->int =
   (c0 + c1 + c2) & 0;
 
 effect(mmap) fn mb_copy_tail_step(acc:int, i:int, cfg:int) -> int =
-  let tbuf = mb_get64(cfg, 24) in
-  let src_off = mb_get64(cfg, 32) in
-  let len = mb_get64(cfg, 40) in
+  let tbuf = fw_get64(cfg, 24) in
+  let src_off = fw_get64(cfg, 32) in
+  let len = fw_get64(cfg, 40) in
   i >= len ? acc : (
     let w = buf_set_byte(tbuf, i, buf_byte(tbuf, src_off + i) & 255) in
     acc + (w & 0)
@@ -280,16 +252,16 @@ effect(mmap, read, fs_ro, proc) fn mb_read_tcp_chunk_step(acc:int, i:int, cfg:in
   let state = acc >> 32 in
   state != 0 ? acc : (
     let carry = acc & 4294967295 in
-    let fd = mb_get64(cfg, 16) in
-    let tbuf = mb_get64(cfg, 24) in
+    let fd = fw_get64(cfg, 16) in
+    let tbuf = fw_get64(cfg, 24) in
     let nr = sys_read(fd, tbuf + carry, 31800) in
     nr <= 0 ? ((2 << 32) | carry) : (
       let total = carry + nr in
       let hit = mb_has_port_19224(tbuf, total, cfg) in
       hit == 1 ? ((1 << 32) | total) : (
         total <= 128 ? total : (
-          let s0 = mb_put64(cfg, 32, total - 128) in
-          let s1 = mb_put64(cfg, 40, 128) in
+          let s0 = fw_put64(cfg, 32, total - 128) in
+          let s1 = fw_put64(cfg, 40, 128) in
           let cp = iterate(mb_copy_tail_step, 128, (s0 + s1) & 0, cfg) in
           128 + (cp & 0)
         )
@@ -300,15 +272,15 @@ effect(mmap, read, fs_ro, proc) fn mb_read_tcp_chunk_step(acc:int, i:int, cfg:in
 effect(mmap, openat, read, close, fs_ro, proc) fn mb_check_proc_tcp(path:int, tbuf:int, cfg:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? 0 : (
-    let c16 = mb_put64(cfg, 16, fd) in
-    let c24 = mb_put64(cfg, 24, tbuf) in
+    let c16 = fw_put64(cfg, 16, fd) in
+    let c24 = fw_put64(cfg, 24, tbuf) in
     let res = iterate(mb_read_tcp_chunk_step, 512, (c16 + c24) & 0, cfg) in
     let cl = sys_close(fd) in
     (res >> 32) == 1 ? (1 + (cl & 0)) : (0 + (cl & 0))
   );
 
 effect(mmap) fn mb_fill_pad_step(acc:int, i:int, cfg:int) -> int =
-  let tbuf = mb_get64(cfg, 24) in
+  let tbuf = fw_get64(cfg, 24) in
   let w = buf_set_byte(tbuf, i, 32) in
   acc + (w & 0);
 
@@ -320,14 +292,14 @@ effect(mmap, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, ex
   let hit = mb_has_port_19224(tbuf, 16 + ((w0 + w1 + w2) & 0), cfg) in
   let m0 = mb_sb(tbuf, 13, 54) in
   let miss = mb_has_port_19224(tbuf, 16 + (m0 & 0), cfg) in
-  let p0 = mb_put64(cfg, 24, tbuf) in
+  let p0 = fw_put64(cfg, 24, tbuf) in
   let pf = iterate(mb_fill_pad_step, 31796, p0 & 0, cfg) in
   let q0 = mb_sb(tbuf, 31796, 58) + mb_sb(tbuf, 31797, 52) + mb_sb(tbuf, 31798, 66) + mb_sb(tbuf, 31799, 49) + mb_sb(tbuf, 31800, 56) + mb_sb(tbuf, 31801, 32) in
   let q1 = mb_sb(tbuf, 31802, 48) + mb_sb(tbuf, 31803, 48) + mb_sb(tbuf, 31804, 58) + mb_sb(tbuf, 31805, 48) + mb_sb(tbuf, 31806, 48) + mb_sb(tbuf, 31807, 32) in
   let q2 = mb_sb(tbuf, 31808, 48) + mb_sb(tbuf, 31809, 65) + mb_sb(tbuf, 31810, 32) + mb_sb(tbuf, 31811, 10) in
   let bhit = mb_has_port_19224(tbuf, 31812 + ((pf + q0 + q1 + q2) & 0), cfg) in
-  let o0 = mb_put64(cfg, 32, 31812 - 128) in
-  let o1 = mb_put64(cfg, 40, 128) in
+  let o0 = fw_put64(cfg, 32, 31812 - 128) in
+  let o1 = fw_put64(cfg, 40, 128) in
   let ocp = iterate(mb_copy_tail_step, 128, (o0 + o1) & 0, cfg) in
   let ohit = mb_has_port_19224(tbuf, 128 + (ocp & 0), cfg) in
   hit != 1 || miss != 0 || bhit != 1 || ohit != 1 ? sys_exit(11) : (
@@ -353,13 +325,13 @@ effect(mmap, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, ex
   let s13 = mb_w_a13(abuf + 1152) in let s14 = mb_w_a14(abuf + 1248) in let s15 = mb_w_a15(abuf + 1344) in
   let s16 = mb_w_a16(abuf + 1440) in let s17 = mb_w_a17(abuf + 1536) in
   let ws = (s1 + s2 + s3 + s4 + s5 + s6 + s7 + s8 + s9 + s10 + s11 + s12 + s13 + s14 + s15 + s16 + s17) & 0 in
-  let p0 = mb_put64(argv, 0, bin + ws) in
-  let p1 = mb_put64(argv, 8, abuf + 0) in let p2 = mb_put64(argv, 16, abuf + 96) in let p3 = mb_put64(argv, 24, abuf + 192) in
-  let p4 = mb_put64(argv, 32, abuf + 288) in let p5 = mb_put64(argv, 40, abuf + 384) in let p6 = mb_put64(argv, 48, abuf + 480) in
-  let p7 = mb_put64(argv, 56, abuf + 576) in let p8 = mb_put64(argv, 64, abuf + 672) in let p9 = mb_put64(argv, 72, abuf + 768) in
-  let p10 = mb_put64(argv, 80, abuf + 864) in let p11 = mb_put64(argv, 88, abuf + 960) in let p12 = mb_put64(argv, 96, abuf + 1056) in
-  let p13 = mb_put64(argv, 104, abuf + 1152) in let p14 = mb_put64(argv, 112, abuf + 1248) in let p15 = mb_put64(argv, 120, abuf + 1344) in
-  let p16 = mb_put64(argv, 128, abuf + 1440) in let p17 = mb_put64(argv, 136, abuf + 1536) in let p18 = mb_put64(argv, 144, 0) in
+  let p0 = fw_put64(argv, 0, bin + ws) in
+  let p1 = fw_put64(argv, 8, abuf + 0) in let p2 = fw_put64(argv, 16, abuf + 96) in let p3 = fw_put64(argv, 24, abuf + 192) in
+  let p4 = fw_put64(argv, 32, abuf + 288) in let p5 = fw_put64(argv, 40, abuf + 384) in let p6 = fw_put64(argv, 48, abuf + 480) in
+  let p7 = fw_put64(argv, 56, abuf + 576) in let p8 = fw_put64(argv, 64, abuf + 672) in let p9 = fw_put64(argv, 72, abuf + 768) in
+  let p10 = fw_put64(argv, 80, abuf + 864) in let p11 = fw_put64(argv, 88, abuf + 960) in let p12 = fw_put64(argv, 96, abuf + 1056) in
+  let p13 = fw_put64(argv, 104, abuf + 1152) in let p14 = fw_put64(argv, 112, abuf + 1248) in let p15 = fw_put64(argv, 120, abuf + 1344) in
+  let p16 = fw_put64(argv, 128, abuf + 1440) in let p17 = fw_put64(argv, 136, abuf + 1536) in let p18 = fw_put64(argv, 144, 0) in
   (p0 + p1 + p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9 + p10 + p11 + p12 + p13 + p14 + p15 + p16 + p17 + p18) & 0;
 
 effect(mmap, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, exit_group) fn mb_exec_chromium(mem:int, cfg:int, bin:int) -> int =
@@ -373,12 +345,12 @@ effect(mmap, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, ex
   let enr = efd >= 0 ? sys_read(efd, eraw, 24000) : 0 in
   let ecl = efd >= 0 ? sys_close(efd) : 0 in
   let eterm = enr > 0 ? mb_sb(eraw, enr, 0) : 0 in
-  let c0 = mb_put64(cfg, 0, eraw) in
-  let c1 = mb_put64(cfg, 8, enr > 0 ? enr : 0) in
-  let c2 = mb_put64(cfg, 16, envp) in
+  let c0 = fw_put64(cfg, 0, eraw) in
+  let c1 = fw_put64(cfg, 8, enr > 0 ? enr : 0) in
+  let c2 = fw_put64(cfg, 16, envp) in
   let scan = enr > 0 ? iterate(mb_env_scan_step, 240, (c0 + c1 + c2 + ecl + eterm) & 0, cfg) : 0 in
   let ecnt = scan >> 32 in
-  let pe_end = mb_put64(envp, ecnt * 8, 0) in
+  let pe_end = fw_put64(envp, ecnt * 8, 0) in
   let af = mb_fill_argv(argv, abuf, bin) in
   let ex = sys_execve(bin + ((pe_end + af) & 0), argv, envp) in
   sys_exit(ex != 0 ? 127 : 0);
@@ -415,4 +387,4 @@ effect(mmap, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, ex
   let mem = sys_mmap_rw(65536) in
   let cfg = mem in
   let argc = cli_argc() in
-  mb_is_selftest(argc) == 1 ? mb_run_selftest(mem, cfg) : mb_run_exec(mem, cfg);
+  fw_is_selftest(argc) == 1 ? mb_run_selftest(mem, cfg) : mb_run_exec(mem, cfg);
