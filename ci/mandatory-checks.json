@@ -6886,7 +6886,7 @@
       "id": "gs-fleet-watchdog-core",
       "category": "ops-watchdog",
       "source": "tools/gs-fleet-watchdog/fleet_watchdog_core.gs",
-      "tool": "gs-native",
+      "tool": "gs-code",
       "inputs": [
         "tools/gs-fleet-watchdog/fleet_watchdog_core.gs"
       ],
@@ -6905,7 +6905,7 @@
       "command": [
         "sh",
         "-c",
-        "OUT=\"${GS_CAS_DIR:-.gs-cache/cas}/fleet_watchdog_core.elf\"; mkdir -p \"$(dirname \"$OUT\")\"; src/generated/gs-native-linux.elf tools/gs-fleet-watchdog/fleet_watchdog_core.gs solve > \"$OUT\" && chmod +x \"$OUT\"; env -i PATH=\"\" \"$OUT\" </dev/null >/dev/null 2>&1; test $? -eq 2"
+        "OUT=\"${GS_CAS_DIR:-.gs-cache/cas}/fleet_watchdog_core.elf\"; mkdir -p \"$(dirname \"$OUT\")\"; gs-code native-linux tools/gs-fleet-watchdog/fleet_watchdog_core.gs solve \"$OUT\" >/dev/null && chmod +x \"$OUT\"; env -i PATH=\"\" \"$OUT\" </dev/null >/dev/null 2>&1; test $? -eq 2"
       ],
       "status": "active"
     },
