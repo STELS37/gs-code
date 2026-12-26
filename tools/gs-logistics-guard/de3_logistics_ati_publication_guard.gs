@@ -1,0 +1,83 @@
+// tools/gs-logistics-guard/de3_logistics_ati_publication_guard.gs
+// DE3-LOGISTICS-HIGH-FREQ-TIMERS-BATCH9 (salt=137461)
+// Pure-GS zero-libc O_NOFOLLOW pre-check guard for logistics-ati-publication.timer (1min).
+// Verifies manager_registry.json (O_NOFOLLOW, JSON '{') and ati_publication_sync.py.
+// Modes:
+//   --selftest
+//   (no args)    -> canonical de3 paths
+//   <shared_dir> -> explicit directory containing manager_registry.json (testing/parity)
+// Exit: 0=PRECHECK_OK/PASS, 1=DRIFT (fallback to Python), 2=IO_ERR/ARGS_ERR.
+
+effect(mmap) fn lap_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+effect(mmap) fn lap_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
+
+effect(mmap) fn lap_is_selftest(p:int) -> int =
+  (lap_ub(p, 0) == 45 && lap_ub(p, 1) == 45 && lap_ub(p, 2) == 115 &&
+   lap_ub(p, 3) == 101 && lap_ub(p, 4) == 108 && lap_ub(p, 5) == 102 &&
+   lap_ub(p, 6) == 116 && lap_ub(p, 7) == 101 && lap_ub(p, 8) == 115 &&
+   lap_ub(p, 9) == 116 && lap_ub(p, 10) == 0) ? 1 : 0;
+
+effect(mmap) fn lap_is_json_obj(b:int, n:int) -> int =
+  (n >= 2 && lap_ub(b, 0) == 123) ? 1 : 0;
+
+effect(openat, read, close, mmap) fn lap_check_reg_fd(rfd:int, buf:int) -> int =
+  let fd = sys_openat(rfd, "manager_registry.json\0", 131072, 0) in
+  fd < 0 ? 1 : (
+    let n = sys_read(fd, buf, 64) in
+    let _c = sys_close(fd) in
+    (n < 2 ? 1 : (lap_is_json_obj(buf, n) == 1 ? 0 : 1)) + (_c & 0)
+  );
+
+effect(openat, read, close) fn lap_check_opt0(buf:int) -> int =
+  let dfd = sys_openat(0 - 100, "/opt/logistics-manager-topology/current/Office Managers/Logistics Managers/shared/engine/src\0", 196608, 0) in
+  dfd < 0 ? 1 : (
+    let fd = sys_openat(dfd, "ati_publication_sync.py\0", 131072, 0) in
+    let _cd = sys_close(dfd) in
+    fd < 0 ? (1 + (_cd & 0)) : (
+      let n = sys_read(fd, buf, 64) in
+      let _c = sys_close(fd) in
+      (n > 0 ? 0 : 1) + ((_c + _cd) & 0)
+    )
+  );
+
+effect(openat, read, close, mmap, write, exit_group) fn lap_check_root(rfd:int, check_opt:int, buf:int) -> int =
+  rfd < 0 ? (
+    let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_logistics_ati_publication_guard\",\"salt\":137461,\"state\":\"IO_ERR\"}\n", 90) in
+    sys_exit(2 + (w & 0))
+  ) : (
+    let c0 = lap_check_reg_fd(rfd, buf) in
+    let _cd = sys_close(rfd) in
+    let c_all = (c0 == 0 && check_opt == 1) ? lap_check_opt0(buf) : c0 in
+    c_all == 0 ? (
+      let w = sys_write(1, "{\"ok\":true,\"guard\":\"de3_logistics_ati_publication_guard\",\"salt\":137461,\"state\":\"PRECHECK_OK\"}\n", 94) in
+      sys_exit(0 + ((w + _cd) & 0))
+    ) : (
+      let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_logistics_ati_publication_guard\",\"salt\":137461,\"state\":\"DRIFT\"}\n", 89) in
+      sys_exit(1 + ((w + _cd) & 0))
+    )
+  );
+
+effect(mmap, write, exit_group) fn lap_selftest(buf:int) -> int =
+  let _m0 = lap_sb(buf, 0, 123) in
+  let _m1 = lap_sb(buf, 1, 125) in
+  let ok0 = lap_is_json_obj(buf, 2 + ((_m0 + _m1) & 0)) in
+  let _b0 = lap_sb(buf, 0, 91) in
+  let bad0 = lap_is_json_obj(buf, 2 + (_b0 & 0)) in
+  (ok0 == 1 && bad0 == 0) ? (
+    let w = sys_write(1, "{\"ok\":true,\"guard\":\"de3_logistics_ati_publication_guard\",\"salt\":137461,\"selftest\":\"PASS\"}\n", 90) in
+    sys_exit(0 + (w & 0))
+  ) : (
+    let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_logistics_ati_publication_guard\",\"salt\":137461,\"selftest\":\"FAIL\"}\n", 91) in
+    sys_exit(1 + (w & 0))
+  );
+
+effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
+  let buf = sys_mmap_rw(8192) in
+  buf <= 0 ? sys_exit(2) :
+  let argc = cli_argc() in
+  (argc == 2 && lap_is_selftest(cli_argv_ptr(1)) == 1) ? lap_selftest(buf) :
+  argc == 1 ? lap_check_root(sys_openat(0 - 100, "/a0/usr/projects/Office Managers/Logistics Managers/shared\0", 196608, 0), 1, buf) :
+  argc == 2 ? lap_check_root(sys_openat(0 - 100, cli_argv_ptr(1), 196608, 0), 0, buf) : (
+    let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_logistics_ati_publication_guard\",\"salt\":137461,\"state\":\"ARGS_ERR\"}\n", 92) in
+    sys_exit(2 + (w & 0))
+  );
