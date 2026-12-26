@@ -128,7 +128,6 @@ fi
 _GS_ROOT="$SCRIPT_DIR/.."
 _GS_CAS="${GS_CAS_DIR:-$_GS_ROOT/.gs-cache/cas}"
 _gs_res_elf() { for _c in "$_GS_CAS/$1" "$_GS_ROOT/bootstrap/stages/$1" "$_GS_ROOT/.gs-cache/$1"; do [ -x "$_c" ] && { printf "%s\n" "$_c"; return 0; }; done; printf "%s\n" "$_GS_ROOT/bootstrap/gs-seed.x86_64.elf"; }
-LAUNCHER_P2=$(_gs_res_elf gs_launcher_p2.elf)
 DRIVER_P3=$(_gs_res_elf gs_driver_p3.elf)
 # Route compiles (including --dep, --region-result, and direct import std/*) through zero-libc gs_driver_p3.elf --compile.
 if [ "${GS_NO_FAST_LAUNCHER:-0}" != "1" ] && [ -x "$DRIVER_P3" ]; then
@@ -154,22 +153,6 @@ if [ "${GS_NO_FAST_LAUNCHER:-0}" != "1" ] && [ -x "$DRIVER_P3" ]; then
     exit $?
   fi
   GS_SELFHOST_GEN_DIR="$GEN_DIR" exec "$DRIVER_P3" --compile "$@"
-fi
-if [ -z "$DEPS" ] && [ "$RESULT_SCALAR" = "1" ] && [ "${GS_NO_FAST_LAUNCHER:-0}" != "1" ] && [ -x "$LAUNCHER_P2" ]; then
-  set -- "$SRC" "$OUT" --ordinal "$ORDINAL" --regions "$REGIONS" --scalars "$SCALARS" \
-    --bool-mask "$BOOL_MASK" --geo "$GEO0,$GEO1,$GEO2,$GEO3,$GEO4,$GEO5,$GEO6,$GEO7"
-  if [ "$RESULT_SCALAR" = "1" ]; then set -- "$@" --scalar-result; else set -- "$@" --region-result; fi
-  if [ "$ZERO_OWNED" = "1" ]; then set -- "$@" --zero-owned; fi
-  if [ "$ISOLATE" = "0" ]; then set -- "$@" --no-isolate; fi
-  if [ "$CLI" = "1" ]; then set -- "$@" --cli; fi
-  if [ "$WIDE_RPC" = "1" ]; then set -- "$@" --wide-rpc; fi
-  if [ "$SYS_FS_DIR" = "1" ]; then set -- "$@" --sys-fs-dir; fi
-  if [ "$SYS_CRYPTO" = "1" ]; then set -- "$@" --sys-crypto; fi
-  if [ -n "$SEM_TMP_SRC" ]; then
-    GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER_P2" "$@"
-    exit $?
-  fi
-  GS_SELFHOST_GEN_DIR="$GEN_DIR" exec "$LAUNCHER_P2" "$@"
 fi
 
 BUILDER="$GEN_DIR/native-source-inventory-builder-linux.elf"
@@ -222,9 +205,9 @@ CORE_UTIL="$(_gs_res_helper gs_core_util.elf)"
 gs_rm_rf() { if [ -n "$FS_OPS" ]; then "$FS_OPS" rm -rf "$@"; else rm -rf "$@"; fi; }
 gs_chmod() { if [ -n "$FS_OPS" ]; then "$FS_OPS" chmod "$@"; else chmod "$@"; fi; }
 gs_mktemp_d() { if [ -n "$MKTEMP" ]; then "$MKTEMP" -d "$@"; else mktemp -d "$@"; fi; }
-gs_env_exec() { if [ -n "$ENV_EXEC" ]; then gs_env_exec "$@"; else env -i PATH="" "$@"; fi; }
-gs_cat() { if [ -n "$CORE_UTIL" ]; then gs_cat "$@"; else cat "$@"; fi; }
-gs_dd() { if [ -n "$CORE_UTIL" ]; then gs_dd "$@"; else dd "$@"; fi; }
+gs_env_exec() { if [ -n "$ENV_EXEC" ]; then "$ENV_EXEC" "$@"; else env -i PATH="" "$@"; fi; }
+gs_cat() { if [ -n "$CORE_UTIL" ]; then "$CORE_UTIL" cat "$@"; else cat "$@"; fi; }
+gs_dd() { if [ -n "$CORE_UTIL" ]; then "$CORE_UTIL" dd "$@"; else dd "$@"; fi; }
 gs_u8_to_i32() {
   if [ -n "$U8_TO_I32" ]; then
     gs_env_exec "$U8_TO_I32"
