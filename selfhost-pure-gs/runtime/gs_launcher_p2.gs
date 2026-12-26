@@ -98,6 +98,7 @@ fn S_ERR_WOP(m:int) -> int = m + 9200;
 fn S_ERR_COP(m:int) -> int = m + 9216;
 fn S_NL(m:int) -> int = m + 9232;
 fn S_ERR_CLI_NO_EFF(m:int) -> int = m + 9248;
+fn S_OPT_ISO(m:int) -> int = m + 9312;
 fn S_B_BND(m:int) -> int = m + 9344;
 fn S_CMD_BND(m:int) -> int = m + 9376;
 fn S_ERR_BND(m:int) -> int = m + 9392;
@@ -250,6 +251,12 @@ fn init_S_OPT_NI(m:int) -> int =
   let _w1 = wr32(m, 8380, 1869834541) in
   let _w2 = wr32(m, 8384, 1702125932) in
   let _w3 = wr_b(m, 8388, 0) in m + ((_w0+_w1+_w2+_w3) & 0);
+effect(mmap)
+fn init_S_OPT_ISO(m:int) -> int =
+  let _w0 = wr32(m, 9312, 1936272685) in
+  let _w1 = wr32(m, 9316, 1952541807) in
+  let _w2 = wr_b(m, 9320, 101) in
+  let _w3 = wr_b(m, 9321, 0) in m + ((_w0+_w1+_w2+_w3) & 0);
 effect(mmap)
 fn init_S_OPT_CLI(m:int) -> int =
   let _w0 = wr32(m, 8392, 1818438957) in
@@ -584,6 +591,7 @@ fn init_strings(m:int) -> int =
   let _s = init_S_OPT_RR(_s) in
   let _s = init_S_OPT_ZO(_s) in
   let _s = init_S_OPT_NI(_s) in
+  let _s = init_S_OPT_ISO(_s) in
   let _s = init_S_OPT_CLI(_s) in
   let _s = init_S_OPT_WR(_s) in
   let _s = init_S_OPT_FD(_s) in
@@ -1144,6 +1152,7 @@ fn parse_arg_step(m:int, _k:int) -> int =
   (s_eq(a, S_OPT_RR(m), m) == 1)  ? wr64(wr64(m, 32, 0), 128, i + 1) :
   (s_eq(a, S_OPT_ZO(m), m) == 1)  ? wr64(wr64(m, 40, 1), 128, i + 1) :
   (s_eq(a, S_OPT_NI(m), m) == 1)  ? wr64(wr64(m, 48, 0), 128, i + 1) :
+  (s_eq(a, S_OPT_ISO(m), m) == 1) ? wr64(wr64(m, 48, 1), 128, i + 1) :
   (s_eq(a, S_OPT_CLI(m), m) == 1) ? wr64(wr64(m, 64, 1), 128, i + 1) :
   (s_eq(a, S_OPT_WR(m), m) == 1)  ? wr64(wr64(m, 72, 1), 128, i + 1) :
   (s_eq(a, S_OPT_FD(m), m) == 1)  ? wr64(wr64(m, 80, 1), 128, i + 1) :
@@ -1343,16 +1352,18 @@ fn run_pipeline(m:int) -> int =
   let _e1 = expand_src_u32(s1_in + 32, rd64(_sl, 144), src_len, _sl) in
   let s1_out_len0 = run_stage_memfd(o_ps1(_sl), s1_fd, s1_in + ((_h1 + _e1) & 0), s1_in_len, _sl, 176) in
   let s1_bad0 = (s1_out_len0 < 8192 || rd_i32(rd64(m, 176), 0) != 1) ? 1 : 0 in
-  let s1_out_len1 = (s1_bad0 == 1 && s1_cap != 4194304) ? (let _f1 = wr64(s1_in, 0, 4194304) in run_stage_memfd(o_ps1(_sl), s1_fd, s1_in + (_f1 & 0), s1_in_len, _sl, 176)) : s1_out_len0 in
-  let s1_out_len = ((s1_out_len1 < 8192 || rd_i32(rd64(m, 176), 0) != 1) && s1_cap == 2097152) ? (let _f2 = wr64(s1_in, 0, 1048576) in run_stage_memfd(o_ps1(_sl), s1_fd, s1_in + (_f2 & 0), s1_in_len, _sl, 176)) : s1_out_len1 in
+  let s1_out_len1 = (s1_bad0 == 1 && s1_cap < 2097152) ? (let _f1 = wr64(s1_in, 0, 2097152) in run_stage_memfd(o_ps1(_sl), s1_fd, s1_in + (_f1 & 0), s1_in_len, _sl, 176)) : s1_out_len0 in
+  let s1_bad1 = (s1_out_len1 < 8192 || rd_i32(rd64(m, 176), 0) != 1) ? 1 : 0 in
+  let s1_out_len = (s1_bad1 == 1 && s1_cap < 4194304) ? (let _f2 = wr64(s1_in, 0, 4194304) in run_stage_memfd(o_ps1(_sl), s1_fd, s1_in + (_f2 & 0), s1_in_len, _sl, 176)) : s1_out_len1 in
   let s1_out = rd64(m, 176) in
   (s1_out_len < 8192 || rd_i32(s1_out, 0) != 1 || rd_i32(s1_out, 4) <= 0) ? die(S_ERR_S1(m), 1, m) :
   let s1_words = rd_i32(s1_out, 4) in
   let s2_cap = (s1_words > 200000 || src_len > 30000) ? 4194304 : 1048576 in
   let s2_out_len0 = run_s2_cap(m, s1_out, s1_words, s2_cap) in
   let s2_bad0 = (s2_out_len0 < 8192 || rd_i32(rd64(m, 200), 0) != 1) ? 1 : 0 in
-  let s2_out_len1 = (s2_bad0 == 1 && s2_cap != 4194304) ? run_s2_cap(m, s1_out, s1_words, 4194304) : s2_out_len0 in
-  let s2_out_len = ((s2_out_len1 < 8192 || rd_i32(rd64(m, 200), 0) != 1) && s2_cap == 2097152) ? run_s2_cap(m, s1_out, s1_words, 1048576) : s2_out_len1 in
+  let s2_out_len1 = (s2_bad0 == 1 && s2_cap < 2097152) ? run_s2_cap(m, s1_out, s1_words, 2097152) : s2_out_len0 in
+  let s2_bad1 = (s2_out_len1 < 8192 || rd_i32(rd64(m, 200), 0) != 1) ? 1 : 0 in
+  let s2_out_len = (s2_bad1 == 1 && s2_cap < 4194304) ? run_s2_cap(m, s1_out, s1_words, 4194304) : s2_out_len1 in
   let s2_out = rd64(m, 200) in
   let s2_words = (s2_out_len >= 8192) ? rd_i32(s2_out, 4) : 0 in
   (s2_out_len < 8192 || rd_i32(s2_out, 0) != 1 || s2_words < 1 || s2_words > 3700000) ? die(S_ERR_S2(m), 1, m) :
@@ -1366,7 +1377,7 @@ fn main(argc_in:int) -> int =
   let m0 = init_strings(m) in
   let argc = cli_argc() in
   (argc < 3) ? die(S_USAGE(m0), 2, m0) :
-  let _st = wr64(wr64(wr64(wr64(wr64(wr64(wr64(wr64(wr64(wr64(wr64(wr64(wr64(wr64(wr64(wr64(m0, 0, -1), 8, 1), 16, 0), 24, 0), 32, 1), 40, 0), 48, 1), 56, 0), 64, 0), 72, 0), 80, 0), 88, 0), 104, argc), 112, cli_argv_ptr(1)), 120, cli_argv_ptr(2)), 128, 3) in
+  let _st = wr64(wr64(wr64(wr64(wr64(wr64(wr64(wr64(wr64(wr64(wr64(wr64(wr64(wr64(wr64(wr64(m0, 0, -1), 8, 1), 16, 0), 24, 0), 32, 1), 40, 0), 48, 0), 56, 0), 64, 0), 72, 0), 80, 0), 88, 0), 104, argc), 112, cli_argv_ptr(1)), 120, cli_argv_ptr(2)), 128, 3) in
   let _pd = wr64(_st, 136, 0) in
   let _g0 = wr64(o_geo(m0), 0, 32) in
   let _pa = iterate(parse_arg_step, argc, _pd + (_g0 & 0)) in
