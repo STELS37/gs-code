@@ -1,3 +1,5 @@
+import "std/slice.gs"
+
 // Pure-GS zero-libc CLI replacement for tools/gs-arena/gs-arena.sh
 // Compiled with: selfhost-pure-gs/bin/gs_driver_p3.elf --det-compile tools/gs-arena/gs_arena.gs tools/gs-arena/gs_arena.elf --cli --no-isolate --regions 0 --scalars 0
 

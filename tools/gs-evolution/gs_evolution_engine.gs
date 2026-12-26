@@ -1,3 +1,5 @@
+import "std/slice.gs"
+
 // Pure-GS Zero-Libc Collective Function Evolution Engine (Phase 2)
 // Content-addressed function registry + bit-exact equivalence gate + live benchmark + automatic caller upgrade.
 // Zero libc, zero shell, deterministic (DET=2/2).

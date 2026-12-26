@@ -1,3 +1,5 @@
+import "std/slice.gs"
+
 // tools/gs-canon/gs_target_router.gs
 // Migrated rd32/rd64/wr32/wr64/cstr_len onto std/slice.gs (--dep std/slice.gs).
 // Pure-GS Zero-Libc Multi-Target Capability Router (DET=1, zero_libc=1)

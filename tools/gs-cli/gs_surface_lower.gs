@@ -1,3 +1,5 @@
+import "std/slice.gs"
+
 // gs_surface_lower.gs — GS v3 Surface Lowerer (compile-time, zero-libc, iterate-only)
 // Supports:
 //   - enum <E> { Var = Int, ... }           -> _COUNT, _is_valid

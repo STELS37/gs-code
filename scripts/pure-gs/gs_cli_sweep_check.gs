@@ -1,3 +1,5 @@
+import "std/slice.gs"
+
 // Pure-GS zero-libc CLI Sweep Differential Parity Orchestrator (scripts/pure-gs/gs_cli_sweep_check.elf).
 // Replaces scripts/gs-cli-sweep-check.sh with standalone deterministic ELF64 (0 libc, 0 sh).
 // Invokes scripts/pure-gs/gs_build_cli.elf directly (fixing the legacy `sh -n gs_build_cli.elf` bug).

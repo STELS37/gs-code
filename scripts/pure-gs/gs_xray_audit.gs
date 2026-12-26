@@ -1,3 +1,5 @@
+import "std/slice.gs"
+
 // Pure-GS zero-libc semantic audit analyzer for gs-xray.sh audit (zero recursion).
 // Usage: gs_xray_audit.elf <0|1> <file1> [file2 ...]
 

@@ -1,3 +1,5 @@
+import "std/slice.gs"
+
 // Pure-GS zero-libc deterministic multi-part symstore linker
 // Migrated rd64/wr64/rd32/wr32/copy_bytes onto std/slice.gs (--dep std/slice.gs).
 // Commands:

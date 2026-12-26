@@ -1,3 +1,5 @@
+import "std/slice.gs"
+
 // Pure-GS zero-libc policy core for scripts/gs-contracts.sh
 // Slots (8-byte aligned): 0=val, 8=done, 16=bad, 24=len, 32=arg_idx
 effect(write) fn fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);

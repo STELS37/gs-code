@@ -1,3 +1,5 @@
+import "std/slice.gs"
+
 // Pure-GS zero-libc Transactional OCC Symbol Store (Contour 1)
 // Migrated rd64/wr64/rd32/wr32/copy_bytes onto std/slice.gs (--dep std/slice.gs).
 // Implements: init, lease, release, commit, batch-commit, materialize, gc, land, selftest

@@ -1,3 +1,5 @@
+import "std/slice.gs"
+
 // Pure-GS zero-libc replacement for scripts/gs-contracts.sh
 // Usage: gs_contracts.elf [--self-test | <repo-root>]
 

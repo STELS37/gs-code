@@ -1,3 +1,5 @@
+import "std/slice.gs"
+
 // Pure-GS zero-libc master gate aggregating all 14 Batches 1-5 scripts/pure-gs/*_policy.elf cores
 effect(write)
 fn fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);

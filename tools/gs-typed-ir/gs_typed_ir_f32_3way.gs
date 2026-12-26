@@ -1,3 +1,5 @@
+import "std/slice.gs"
+
 // tools/gs-typed-ir/gs_typed_ir_f32_3way.gs
 // Phase 2 Revolution Core: Unified Typed IR (GSTI1) -> 3-Way Hardware IEEE-754 f32 + i32 Compiler
 // Targets: x86_64 Linux ELF64 (SSE2 f32 + ALU), AArch64 Linux ELF64 (ARMv8 FP + ALU), WASM32 (.wasm)

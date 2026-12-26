@@ -1,3 +1,5 @@
+import "std/slice.gs"
+
 // Pure-GS zero-libc port of tools/gs-std-dedup/gs_std_dedup.c + gs_alpha_dedup.h
 // Deterministic standalone ELF64 CLI binary (INTERP=0 DYN_SEC=0 NEEDED=0).
 // Migrated wr32/wr64/rd32/rd64 onto std/slice.gs (--dep std/slice.gs).

@@ -1,3 +1,5 @@
+import "std/slice.gs"
+
 // tools/gs-canon/gs_verify_phase1_and_ui.gs
 // Build: cat std/arena.gs std/slice.gs tools/gs-canon/gs_verify_phase1_and_ui.gs
 // Pure-GS zero-libc unified verifier for Batch 3 CI gates:

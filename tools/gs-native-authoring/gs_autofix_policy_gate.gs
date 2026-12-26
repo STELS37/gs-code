@@ -1,3 +1,5 @@
+import "std/slice.gs"
+
 // Pure-GS zero-libc CLI & policy verifier for tools/gs-native-authoring/gs-autofix.sh
 // Compiled with: selfhost-pure-gs/bin/gs_driver_p3.elf --det-compile tools/gs-native-authoring/gs_autofix_policy_gate.gs tools/gs-native-authoring/gs_autofix_policy_gate.elf --cli --no-isolate
 

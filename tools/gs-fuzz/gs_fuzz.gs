@@ -1,3 +1,5 @@
+import "std/slice.gs"
+
 // tools/gs-fuzz/gs_fuzz.gs — Pure-GS Zero-Libc Deterministic Mutation Fuzzer (EF_PROC)
 // Migrated rd32/rd64/wr32/wr64 onto std/slice.gs (--dep std/slice.gs).
 // Usage:

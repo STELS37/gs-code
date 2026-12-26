@@ -1,3 +1,5 @@
+import "std/slice.gs"
+
 // tools/gsd/gs_rpc_sandbox_ipc_stress.gs
 // Master Plan v2.0 Principle 5 — Live Concurrent Loopback IPC & Sandbox Policy Isolation Matrix
 // Zero-libc pure-GS standalone ELF64 (bootstrap/gs-seed.x86_64.elf --compile --cli --no-isolate --scalar-result).

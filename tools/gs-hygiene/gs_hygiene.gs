@@ -1,3 +1,5 @@
+import "std/slice.gs"
+
 // tools/gs-hygiene/gs_hygiene.gs — Pure-GS Zero-Libc Canonical Hygiene & Budget Enforcer
 // Migrated rd32/rd64/wr32/wr64 onto std/slice.gs (--dep std/slice.gs).
 // Usage:

@@ -1,3 +1,5 @@
+import "std/slice.gs"
+
 // Pure-GS zero-libc unified test-runner orchestrator (replaces scripts/gs-test-all.sh).
 // Directly runs:
 //   - Embedded 154 B zero-libc Landlock ABI probe (syscall 444, fail-closed)

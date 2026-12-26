@@ -1,3 +1,5 @@
+import "std/slice.gs"
+
 // Pure-GS zero-libc symbol impact analyzer (zero recursion).
 // Usage: gs_impact.elf <file.gs> <symbol> [--json]
 

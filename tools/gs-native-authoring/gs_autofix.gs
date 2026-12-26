@@ -1,3 +1,5 @@
+import "std/slice.gs"
+
 // Pure-GS zero-libc Authoring Kernel v2 CLI (tools/gs-native-authoring/gs_autofix.elf).
 // Replaces tools/gs-native-authoring/gs-autofix.sh with standalone deterministic ELF64 (0 libc, 0 sh).
 // Usage:

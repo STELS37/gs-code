@@ -1,3 +1,5 @@
+import "std/slice.gs"
+
 // Pure-GS zero-libc Pillar-5 Semantic Lowering & Static Verification Pass
 // Replaces awk analyzer in scripts/gs-semantic-lower.sh.
 // CLI: gs_semantic_lower.elf <lower|check|check-topology> <in_file> [schema1 ...]

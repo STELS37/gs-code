@@ -1,3 +1,5 @@
+import "std/slice.gs"
+
 // std/arena.gs — std/kit Layer 2 core: syscalls, bump allocator, Slice{ptr,len}, StrBuf.
 // Pure-GS zero-libc; uses iterate(step_fn, count, init_acc, ctx) where step_fn(acc, i, ctx) -> acc.
 // Avoids colliding with shared_sha256_pure.gs helpers (rd_u*_le, s256_*).

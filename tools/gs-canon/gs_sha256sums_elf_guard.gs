@@ -1,3 +1,5 @@
+import "std/slice.gs"
+
 // Pure-GS zero-libc SHA256SUMS evicted-.elf guard
 // Verifies that every "<64-hex>  [*]<path>.elf" entry in a SHA256SUMS manifest
 // resolves to an existing file relative to the manifest directory.

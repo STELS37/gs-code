@@ -1,3 +1,5 @@
+import "std/slice.gs"
+
 // Pure-GS zero-libc whole-program X-Ray & impact analyzer for gs-xray.sh (zero recursion).
 // Usage: gs_xray_map.elf <map|impact> <0|1> <entry_display> <target_fn> <file1> [file2 ...]
 

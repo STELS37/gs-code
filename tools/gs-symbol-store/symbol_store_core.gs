@@ -1,3 +1,5 @@
+import "std/slice.gs"
+
 // Pure-GS zero-libc replacement for tools/gs-symbol-store/symbol_store_core.c
 // Migrated rd64/wr64/rd32/copy_bytes onto std/slice.gs (--dep std/slice.gs).
 // Implements: index, query, deps, graph, invalidate, patch (FIPS 180-4 SHA-256, flat mmap arena)

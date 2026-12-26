@@ -1,3 +1,5 @@
+import "std/slice.gs"
+
 // tools/gs-canon/gs_verify_domain_e2e.gs — Pure-GS zero-libc verifier for Cluster A Domain E2E gates.
 // Replaces python3 scripts/verify-e2e-triad.py modes:
 //   --selftest-sec-guard

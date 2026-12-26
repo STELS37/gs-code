@@ -1,3 +1,5 @@
+import "std/slice.gs"
+
 // Pure-GS zero-libc contract test suite for tools/gs-canon/gs_continuation.elf
 // Migrated rd32/rd64/wr32/wr64/cstr_len onto std/slice.gs (--dep std/slice.gs).
 // Replaces scripts/test-gs-swarm-handoff-v2.py (zero Python, zero libc, env={})

@@ -1,3 +1,5 @@
+import "std/slice.gs"
+
 // Pure-GS zero-libc Capability-Based I/O Runtime CLI (tools/gs-cap-runtime/gs_cap.elf).
 // Replaces tools/gs-cap-runtime/gs-cap.sh with standalone deterministic ELF64 (0 libc, 0 sh).
 // Subcommands:

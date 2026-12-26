@@ -1,3 +1,5 @@
+import "std/slice.gs"
+
 // tools/gs-canon/gs_verify_e2e_triad.gs — Pure-GS zero-libc E2E triad verifier.
 // Replaces scripts/verify-e2e-triad.py (zero python3 dependency, works under env -i PATH="").
 // Verifies:

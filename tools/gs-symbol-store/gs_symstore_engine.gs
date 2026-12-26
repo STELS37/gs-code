@@ -1,3 +1,5 @@
+import "std/slice.gs"
+
 
 effect(mmap, openat, read, write, close, rename, mkdir, exit_group)
 fn rd64_step(acc:int, i:int, b:int, off:int) -> int =

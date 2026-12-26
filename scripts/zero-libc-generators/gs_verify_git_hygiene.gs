@@ -1,3 +1,5 @@
+import "std/slice.gs"
+
 fn rd_u16_le(b:int, o:int) -> int =
   buf_byte(b, o) + buf_byte(b, o + 1) * 256;
 
