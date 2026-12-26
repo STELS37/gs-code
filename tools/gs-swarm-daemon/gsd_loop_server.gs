@@ -2495,7 +2495,7 @@ fn ge_mesh_d_step(done:int, i:int, dctx:int) -> int =
            let _ck = ge_mesh_ckp_save(mem, key, dctx) in
            let r_seq = (r_meta >> 32) & 65535 in
            let _ap = (wa == 32 && r_seq > cur_seq) ? ge_mesh_peers_autopoll(mem, dctx + ((_ca + _ck) & 0)) : 0 in
-           wa == 32 ? (0 + ((_a0 + _a1 + _a2 + _a3 + _ca + _s0 + _s1 + _s2 + _s3 + _ck + _ap) & 0)) : 2) :
+           0 + ((wa + _a0 + _a1 + _a2 + _a3 + _ca + _s0 + _s1 + _s2 + _s3 + _ck + _ap) & 0)) :
         (magic == 1212697416 ?
           (let tx = mem + 106496 in
            let flen = ge_s02_build_frame(mem, tx, cur_seq, 3, cur_th, cur_seq + 30) in
@@ -2515,7 +2515,7 @@ fn ge_mesh_d_step(done:int, i:int, dctx:int) -> int =
            let _s3 = ge_put_u64_le(dctx, 80, n_th) in
            let _s4 = ge_put_u64_le(dctx, 104, ge_get_u64_le(dctx, 104) + flen) in
            let _ck = ge_mesh_ckp_save(mem, key, dctx) in
-           wb == flen ? (0 + ((_h0 + _h1 + _h2 + _h3 + _ca + _s0 + _s1 + _s2 + _s3 + _s4 + _ck) & 0)) : 2) :
+           0 + ((wb + _h0 + _h1 + _h2 + _h3 + _ca + _s0 + _s1 + _s2 + _s3 + _s4 + _ck) & 0)) :
         (magic == 1212697418 ?
           (let req_seq = (r_meta >> 32) & 65535 in
            req_seq >= cur_seq ?
@@ -2549,9 +2549,8 @@ fn ge_mesh_d_step(done:int, i:int, dctx:int) -> int =
          let _a3 = ge_put_u64_le(ack_f, 24, a_tag) in
          let _wa = ge_s02_write_all(afd, ack_f, 32, mem + 78500) in
          let _ca = sys_close(afd) in
-         let _s0 = ge_put_u64_le(dctx, 40, nt) in
-         let _s1 = ge_put_u64_le(dctx, 48, nk) in
-         1 + ((_a0 + _a1 + _a2 + _a3 + _wa + _ca + _s0 + _s1) & 0)))))))))));
+         let is_stop = (r_val & 128) != 0 ? 1 : 0 in
+         is_stop + ((_a0 + _a1 + _a2 + _a3 + _wa + _ca) & 0)))))))))));
 
 effect(mmap, net_tcp, read, write, close, exit_group, fs_rw)
 fn ge_xnode_mesh_daemon(mem:int, req:int) -> int =
