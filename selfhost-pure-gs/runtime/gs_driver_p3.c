@@ -374,24 +374,6 @@ static i64 spawn_launcher(char *const argv[]) {
     return pid;
 }
 
-static i64 spawn_launcher_quiet(char *const argv[]) {
-    char *envp[3];
-    envp[0] = (char *)ENV_PATH;
-    envp[1] = (char *)ENV_GEN;
-    envp[2] = 0;
-    i64 pid = gs_sys_fork();
-    if (pid == 0) {
-        i64 dn = gs_sys_openat(AT_FDCWD, "/dev/null", 1 /* O_WRONLY */, 0);
-        if (dn >= 0) {
-            gs_sys_dup2((i32)dn, 2);
-            if (dn > 2) gs_sys_close((i32)dn);
-        }
-        gs_sys_execve(LAUNCHER_PATH, argv, envp);
-        gs_sys_exit_group(127);
-    }
-    return pid;
-}
-
 static int wait_exit_ok(i64 pid) {
     if (pid <= 0) return 0;
     i32 st = 0;
@@ -513,6 +495,7 @@ static void cmd_fixed_point(int json_mode, char **envp) {
 
 static const char *env_find(char **envp, const char *key);
 static int file_exists_nofollow(const char *path);
+static int g_diag_json = 0;
 static void emit_gs_err(const char *code, const char *file, u64 line, u64 col, const char *hint);
 static void report_det_compile_err(const char *src, const char *gen_dir, char *const av[], int has_temp);
 
@@ -554,103 +537,6 @@ static int gs_known_intrinsic(const u8 *buf, u64 pos, u64 len) {
     return ef_intrinsic_req(buf, pos, len) != 0 || gs_pure_builtin_skip(buf + pos, len);
 }
 
-static char gs_diag_hint[256];
-
-static int gs_pfx_match(const u8 *s, u64 len, const char *pfx) {
-    u64 pl = gs_cstr_len(pfx);
-    if (len < pl) return 0;
-    return gs_mem_eq(s, (const u8 *)pfx, pl);
-}
-
-static const char *gs_std_hint_for_sym(const u8 *s, u64 len) {
-    static const struct { const char *pfx; const char *mod; } tbl[] = {
-        { "std_sha256_", "std/sha256" }, { "sha256_", "std/sha256" },
-        { "std_hmac_",   "std/hmac"   }, { "hmac_",   "std/hmac"   },
-        { "std_json_",   "std/json"   }, { "json_",   "std/json"   },
-        { "std_arena_",  "std/arena"  }, { "arena_",  "std/arena"  },
-        { "std_fs_",     "std/fs"     }, { "fs_",     "std/fs"     },
-        { "std_exec_",   "std/exec"   }, { "exec_",   "std/exec"   },
-        { "std_url_",    "std/url"    }, { "url_",    "std/url"    },
-        { "std_tls13_",  "std/tls13"  }, { "tls13_",  "std/tls13"  },
-        { "std_http_",   "std/http"   }, { "http_",   "std/http"   },
-        { "std_dns_",    "std/dns"    }, { "dns_",    "std/dns"    },
-        { "std_x509_",   "std/x509"   }, { "x509_",   "std/x509"   },
-        { "std_base64_", "std/base64" }, { "std_b64_", "std/base64" }, { "base64_", "std/base64" },
-        { "std_crc32_",  "std/crc32"  }, { "crc32_",  "std/crc32"  },
-        { "std_fnv_",    "std/fnv1a"  }, { "fnv1a_",  "std/fnv1a"  },
-        { "std_hex_",    "std/hex"    },
-        { "std_utf8_",   "std/utf8"   },
-        { "std_csv_",    "std/csv"    },
-        { "std_args_",   "std/args"   },
-        { "std_test_",   "std/test"   },
-        { "swarm_",      "std/swarm_epoch" },
-        { "symstore_",   "std/symstore" },
-        { 0, 0 }
-    };
-    for (int i = 0; tbl[i].pfx; i++) {
-        if (gs_pfx_match(s, len, tbl[i].pfx)) return tbl[i].mod;
-    }
-    return 0;
-}
-
-static int gs_count_paren_arity(const u8 *buf, u64 len, u64 open_pos) {
-    if (open_pos >= len || buf[open_pos] != '(') return -1;
-    int depth = 1;
-    int commas = 0;
-    int has_tok = 0;
-    int in_str = 0;
-    for (u64 k = open_pos + 1; k < len; k++) {
-        u8 c = buf[k];
-        if (in_str) {
-            if (c == '\\' && k + 1 < len) { k++; continue; }
-            if (c == '"') in_str = 0;
-            continue;
-        }
-        if (c == '"') { in_str = 1; if (depth == 1) has_tok = 1; continue; }
-        if (c == '/' && k + 1 < len && buf[k + 1] == '/') {
-            while (k < len && buf[k] != '\n') k++;
-            continue;
-        }
-        if (c == '(' || c == '[' || c == '{') {
-            if (depth == 1) has_tok = 1;
-            depth++;
-            continue;
-        }
-        if (c == ')' || c == ']' || c == '}') {
-            depth--;
-            if (depth == 0) return has_tok ? (commas + 1) : 0;
-            continue;
-        }
-        if (depth == 1) {
-            if (c == ',') commas++;
-            else if (c != ' ' && c != '\t' && c != '\r' && c != '\n') has_tok = 1;
-        }
-    }
-    return -1;
-}
-
-static u64 gs_diag_append(char *dst, u64 pos, u64 cap, const char *s) {
-    while (*s && pos + 1 < cap) dst[pos++] = *s++;
-    dst[pos] = 0;
-    return pos;
-}
-
-static u64 gs_diag_append_n(char *dst, u64 pos, u64 cap, const u8 *s, u64 n) {
-    for (u64 i = 0; i < n && pos + 1 < cap; i++) dst[pos++] = (char)s[i];
-    dst[pos] = 0;
-    return pos;
-}
-
-static u64 gs_diag_append_u64(char *dst, u64 pos, u64 cap, u64 v) {
-    char tmp[24];
-    int n = 0;
-    if (v == 0) tmp[n++] = '0';
-    else { while (v > 0) { tmp[n++] = (char)('0' + (v % 10)); v /= 10; } }
-    while (n > 0 && pos + 1 < cap) dst[pos++] = tmp[--n];
-    dst[pos] = 0;
-    return pos;
-}
-
 static int scan_first_semantic_s1_issue(const u8 *buf, u64 len, u64 *out_line, u64 *out_col, const char **out_code, const char **out_hint) {
     u64 line = 1, col = 1;
     int in_str = 0, in_line = 0;
@@ -689,54 +575,17 @@ static int scan_first_semantic_s1_issue(const u8 *buf, u64 len, u64 *out_line, u
                 int is_decl = (st >= 3 && buf[st - 1] == ' ' && buf[st - 2] == 'n' && buf[st - 3] == 'f');
                 if (!is_decl) {
                     int defined = 0;
-                    int decl_arity = -1;
-                    int any_match = 0;
-                    int call_arity = gs_count_paren_arity(buf, len, j);
                     for (u64 k = 0; k + 3 + idlen <= len; k++) {
                         if (buf[k] == 'f' && buf[k + 1] == 'n' && buf[k + 2] == ' ' &&
-                            (k == 0 || !is_ident_ch(buf[k - 1])) &&
                             gs_mem_eq(buf + k + 3, buf + st, idlen)) {
                             u64 e = k + 3 + idlen;
-                            if (e < len && !is_ident_ch(buf[e])) {
-                                defined = 1;
-                                while (e < len && (buf[e] == ' ' || buf[e] == '\t')) e++;
-                                if (e < len && buf[e] == '(') {
-                                    int da = gs_count_paren_arity(buf, len, e);
-                                    if (da >= 0) {
-                                        if (decl_arity < 0) decl_arity = da;
-                                        if (da == call_arity) any_match = 1;
-                                    }
-                                } else {
-                                    any_match = 1;
-                                }
-                            }
+                            if (e < len && !is_ident_ch(buf[e])) { defined = 1; break; }
                         }
                     }
                     if (!defined) {
-                        u64 p = 0;
-                        p = gs_diag_append(gs_diag_hint, p, sizeof(gs_diag_hint), "undefined_symbol:");
-                        p = gs_diag_append_n(gs_diag_hint, p, sizeof(gs_diag_hint), buf + st, idlen);
-                        const char *smod = gs_std_hint_for_sym(buf + st, idlen);
-                        if (smod) {
-                            p = gs_diag_append(gs_diag_hint, p, sizeof(gs_diag_hint), ";try_import=");
-                            p = gs_diag_append(gs_diag_hint, p, sizeof(gs_diag_hint), smod);
-                        }
                         *out_line = line; *out_col = scol;
                         *out_code = "E_UNDEFINED_SYMBOL";
-                        *out_hint = gs_diag_hint;
-                        return 1;
-                    }
-                    if (call_arity >= 0 && decl_arity >= 0 && !any_match) {
-                        u64 p = 0;
-                        p = gs_diag_append(gs_diag_hint, p, sizeof(gs_diag_hint), "arity_mismatch:");
-                        p = gs_diag_append_n(gs_diag_hint, p, sizeof(gs_diag_hint), buf + st, idlen);
-                        p = gs_diag_append(gs_diag_hint, p, sizeof(gs_diag_hint), ":got=");
-                        p = gs_diag_append_u64(gs_diag_hint, p, sizeof(gs_diag_hint), (u64)call_arity);
-                        p = gs_diag_append(gs_diag_hint, p, sizeof(gs_diag_hint), ":expected=");
-                        p = gs_diag_append_u64(gs_diag_hint, p, sizeof(gs_diag_hint), (u64)decl_arity);
-                        *out_line = line; *out_col = scol;
-                        *out_code = "E_ARITY";
-                        *out_hint = gs_diag_hint;
+                        *out_hint = "check_undefined_symbol_or_import";
                         return 1;
                     }
                 }
@@ -769,6 +618,7 @@ static void cmd_det_compile(int argc, char **argv, char **envp) {
         if (str_eq(argv[i], "--no-imports")) { resolve_imports = 0; }
         else if (str_eq(argv[i], "--gen-dir") && i + 1 < argc) { gen_dir = argv[++i]; }
         else if (str_eq(argv[i], "--legacy-gen")) { gen_dir = "src/generated"; }
+        else if (str_eq(argv[i], "--json") || str_eq(argv[i], "--diag-json")) { g_diag_json = 1; }
         else if (str_eq(argv[i], "--dep") && i + 1 < argc) {
             if (dep_cnt >= 256) {
                 emit_gs_err("E_DEP_LIMIT", argv[i + 1], 1, 1, "max_256_explicit_deps");
@@ -827,8 +677,8 @@ static void cmd_det_compile(int argc, char **argv, char **envp) {
     av1[n] = 0; av2[n] = 0;
 
     i64 t0 = now_ms();
-    i64 p1 = spawn_launcher_quiet(av1);
-    i64 p2 = spawn_launcher_quiet(av2);
+    i64 p1 = spawn_launcher(av1);
+    i64 p2 = spawn_launcher(av2);
     int ok1 = wait_exit_ok(p1);
     int ok2 = wait_exit_ok(p2);
     i64 elapsed = now_ms() - t0;
@@ -1475,22 +1325,336 @@ static void cstr_join_norm(char *dst, u64 cap, const char *base_dir, const char 
     cstr_norm_path(dst, cap, raw);
 }
 
+
+static void diag_append_json_str(Arena *ea, const char *s) {
+    gs_arena_append_u8(ea, '"');
+    if (s) {
+        for (u64 i = 0; s[i]; i++) {
+            u8 c = (u8)s[i];
+            if (c == '"' || c == '\\') {
+                gs_arena_append_u8(ea, '\\');
+                gs_arena_append_u8(ea, c);
+            } else if (c == '\n') {
+                gs_arena_append_cstr(ea, "\\n");
+            } else if (c == '\r') {
+                gs_arena_append_cstr(ea, "\\r");
+            } else if (c == '\t') {
+                gs_arena_append_cstr(ea, "\\t");
+            } else if (c >= 32) {
+                gs_arena_append_u8(ea, c);
+            }
+        }
+    }
+    gs_arena_append_u8(ea, '"');
+}
+
+static void diag_enrich_fields(const char *code, const char *hint,
+                               const char **expected, const char **actual,
+                               const char **counterexample,
+                               const char **fix0, const char **fix1) {
+    *expected = "valid_gs_module";
+    *actual = hint ? hint : "unknown_error";
+    *counterexample = "";
+    *fix0 = "review_source_at_reported_line_col";
+    *fix1 = "run_gs_driver_normalize";
+
+    if (str_eq(code, "E_S1_PARSE")) {
+        if (hint && str_eq(hint, "missing_semicolon")) {
+            *expected = "semicolon_before_next_fn";
+            *actual = "missing_semicolon";
+            *counterexample = "fn a() -> int = 1\nfn b() -> int = 2;";
+            *fix0 = "append_semicolon_at_end_of_fn_body";
+            *fix1 = "run_normalize_to_canonicalize_layout";
+        } else if (hint && str_eq(hint, "bad_fn_signature")) {
+            *expected = "fn name(params) -> ret = body;";
+            *actual = "malformed_fn_header";
+            *counterexample = "fn broken(x:int) x + 1;";
+            *fix0 = "add_return_arrow_and_equals_in_fn_header";
+            *fix1 = "verify_parameter_type_annotations";
+        } else if (hint && str_eq(hint, "unclosed_paren")) {
+            *expected = "matching_closing_paren";
+            *actual = "unclosed_paren";
+            *counterexample = "(x + 1;";
+            *fix0 = "insert_missing_closing_paren";
+            *fix1 = "check_nested_expression_balance";
+        } else if (hint && str_eq(hint, "unclosed_brace")) {
+            *expected = "matching_closing_brace";
+            *actual = "unclosed_brace";
+            *fix0 = "insert_missing_closing_brace";
+        } else if (hint && str_eq(hint, "unterminated_string_literal")) {
+            *expected = "closing_double_quote";
+            *actual = "unterminated_string";
+            *fix0 = "close_string_literal_before_newline";
+        } else if (hint && str_eq(hint, "unstripped_effect_annotation")) {
+            *expected = "valid_effect_capability_lowered";
+            *actual = "raw_effect_annotation";
+            *fix0 = "compile_via_gs_driver_p3_effect_pass";
+            *fix1 = "run_normalize_to_canonicalize_effects";
+        } else {
+            *expected = "valid_s1_syntax";
+        }
+    } else if (str_eq(code, "E_S2_RESOLVE")) {
+        *expected = "resolved_symbol_and_matching_arity";
+        *actual = hint ? hint : "unresolved_symbol_or_type_mismatch";
+        *counterexample = "fn main() -> int = undefined_fn(1);";
+        *fix0 = "declare_or_import_missing_symbol";
+        *fix1 = "verify_argument_count_and_types";
+    } else if (str_eq(code, "E_S3_PROJECT") || str_eq(code, "E_BUNDLE_OVERFLOW") || str_eq(code, "E_DEP_LIMIT")) {
+        *expected = "ast_span_and_bundle_within_bounds";
+        *actual = hint ? hint : "bounds_or_capacity_exceeded";
+        *fix0 = "split_module_under_60kb_limit";
+        *fix1 = "reduce_transitive_import_fanout";
+    } else if (str_eq(code, "E_EFFECT_VIOLATION") || str_eq(code, "E_EFFECT_UNKNOWN") || str_eq(code, "E_EFFECT_MISSING")) {
+        *expected = "declared_effect_set_covering_all_callees";
+        *actual = hint ? hint : "missing_or_unknown_effect";
+        *counterexample = "fn f(fd:int) -> int = sys_write(fd, 0, 1);";
+        *fix0 = "add_effect_annotation_matching_required_capability";
+        *fix1 = "run_normalize_to_sort_and_dedup_effects";
+    } else if (str_eq(code, "E_S4_EMIT") || str_eq(code, "E_S5_LINK")) {
+        *expected = "valid_elf64_abi_and_entrypoint";
+        *actual = hint ? hint : "abi_or_link_constraint_violation";
+        *fix0 = "verify_main_signature_and_cli_flag";
+        *fix1 = "check_zero_libc_segment_layout";
+    } else if (str_eq(code, "E_MISSING_FILE") || str_eq(code, "E_IO_READ") || str_eq(code, "E_IO_WRITE")) {
+        *expected = "accessible_file_path";
+        *actual = hint ? hint : "io_error";
+        *fix0 = "verify_path_exists_and_permissions";
+    }
+}
+
 static void emit_gs_err(const char *code, const char *file, u64 line, u64 col, const char *hint) {
-    u8 ebuf[1024];
+    u8 ebuf[2048];
     Arena ea;
     gs_arena_init(&ea, ebuf, sizeof(ebuf));
-    gs_arena_append_cstr(&ea, "GS_ERR|");
-    gs_arena_append_cstr(&ea, code);
-    gs_arena_append_u8(&ea, '|');
-    gs_arena_append_cstr(&ea, file ? file : "?");
-    gs_arena_append_u8(&ea, ':');
-    gs_arena_append_i64_dec(&ea, (i64)(line > 0 ? line : 1));
-    gs_arena_append_u8(&ea, ':');
-    gs_arena_append_i64_dec(&ea, (i64)(col > 0 ? col : 1));
-    gs_arena_append_u8(&ea, '|');
-    gs_arena_append_cstr(&ea, hint);
-    gs_arena_append_u8(&ea, '\n');
+    if (g_diag_json) {
+        const char *expected = 0, *actual = 0, *cex = 0, *fix0 = 0, *fix1 = 0;
+        diag_enrich_fields(code, hint, &expected, &actual, &cex, &fix0, &fix1);
+        gs_arena_append_cstr(&ea, "{\"code\":");
+        diag_append_json_str(&ea, code);
+        gs_arena_append_cstr(&ea, ",\"file\":");
+        diag_append_json_str(&ea, file ? file : "?");
+        gs_arena_append_cstr(&ea, ",\"line\":");
+        gs_arena_append_i64_dec(&ea, (i64)(line > 0 ? line : 1));
+        gs_arena_append_cstr(&ea, ",\"col\":");
+        gs_arena_append_i64_dec(&ea, (i64)(col > 0 ? col : 1));
+        gs_arena_append_cstr(&ea, ",\"expected\":");
+        diag_append_json_str(&ea, expected);
+        gs_arena_append_cstr(&ea, ",\"actual\":");
+        diag_append_json_str(&ea, actual);
+        gs_arena_append_cstr(&ea, ",\"counterexample\":");
+        diag_append_json_str(&ea, cex);
+        gs_arena_append_cstr(&ea, ",\"fixes\":[");
+        diag_append_json_str(&ea, fix0);
+        if (fix1 && fix1[0]) {
+            gs_arena_append_u8(&ea, ',');
+            diag_append_json_str(&ea, fix1);
+        }
+        gs_arena_append_cstr(&ea, "]}\n");
+    } else {
+        gs_arena_append_cstr(&ea, "GS_ERR|");
+        gs_arena_append_cstr(&ea, code);
+        gs_arena_append_u8(&ea, '|');
+        gs_arena_append_cstr(&ea, file ? file : "?");
+        gs_arena_append_u8(&ea, ':');
+        gs_arena_append_i64_dec(&ea, (i64)(line > 0 ? line : 1));
+        gs_arena_append_u8(&ea, ':');
+        gs_arena_append_i64_dec(&ea, (i64)(col > 0 ? col : 1));
+        gs_arena_append_u8(&ea, '|');
+        gs_arena_append_cstr(&ea, hint);
+        gs_arena_append_u8(&ea, '\n');
+    }
     gs_sys_write_all(2, ea.base, ea.pos);
+}
+
+static int norm_str_cmp(const char *a, u64 al, const char *b, u64 bl) {
+    u64 m = al < bl ? al : bl;
+    for (u64 i = 0; i < m; i++) {
+        if ((u8)a[i] != (u8)b[i]) return ((u8)a[i] < (u8)b[i]) ? -1 : 1;
+    }
+    return (al < bl) ? -1 : ((al > bl) ? 1 : 0);
+}
+
+static u64 norm_canon_effect_line(const char *in, u64 len, char *out, u64 cap, int *canon_cnt) {
+    /* Canonicalize `effect(b, a, a)` -> `effect(a,b)` */
+    if (len < 8 || norm_str_cmp(in, 7, "effect(", 7) != 0) return 0;
+    u64 close_pos = len;
+    for (u64 i = 7; i < len; i++) {
+        if (in[i] == ')') { close_pos = i; break; }
+    }
+    if (close_pos >= len) return 0;
+    char toks[16][32];
+    u64 tlen[16];
+    int ntok = 0;
+    u64 p = 7;
+    while (p < close_pos && ntok < 16) {
+        while (p < close_pos && (in[p] == ' ' || in[p] == '\t' || in[p] == ',')) p++;
+        u64 s = p;
+        while (p < close_pos && in[p] != ',' && in[p] != ' ' && in[p] != '\t') p++;
+        u64 tl = p - s;
+        if (tl > 0 && tl < 32) {
+            int dup = 0;
+            for (int k = 0; k < ntok; k++) {
+                if (tlen[k] == tl && norm_str_cmp(toks[k], tlen[k], in + s, tl) == 0) { dup = 1; break; }
+            }
+            if (!dup) {
+                for (u64 k = 0; k < tl; k++) toks[ntok][k] = in[s + k];
+                toks[ntok][tl] = 0;
+                tlen[ntok] = tl;
+                ntok++;
+            }
+        }
+    }
+    /* Insertion sort tokens */
+    for (int i = 1; i < ntok; i++) {
+        char tmp[32]; u64 tl = tlen[i];
+        for (u64 k = 0; k <= tl; k++) tmp[k] = toks[i][k];
+        int j = i - 1;
+        while (j >= 0 && norm_str_cmp(toks[j], tlen[j], tmp, tl) > 0) {
+            for (u64 k = 0; k <= tlen[j]; k++) toks[j + 1][k] = toks[j][k];
+            tlen[j + 1] = tlen[j];
+            j--;
+        }
+        for (u64 k = 0; k <= tl; k++) toks[j + 1][k] = tmp[k];
+        tlen[j + 1] = tl;
+    }
+    u64 o = 0;
+    const char *pfx = "effect(";
+    for (u64 k = 0; k < 7 && o < cap; k++) out[o++] = pfx[k];
+    for (int i = 0; i < ntok; i++) {
+        if (i > 0 && o < cap) out[o++] = ',';
+        for (u64 k = 0; k < tlen[i] && o < cap; k++) out[o++] = toks[i][k];
+    }
+    if (o < cap) out[o++] = ')';
+    for (u64 k = close_pos + 1; k < len && o < cap; k++) out[o++] = in[k];
+    if (o != len || norm_str_cmp(in, len, out, o) != 0) (*canon_cnt)++;
+    return o;
+}
+
+static i64 read_file_raw(const char *path, u8 *buf, u64 cap, u64 *out_len);
+static int run_normalize_cmd(int argc, char **argv) {
+    const char *src = 0, *out_path = 0;
+    int in_place = 0;
+    for (int i = 2; i < argc; i++) {
+        if (str_eq(argv[i], "--json")) g_diag_json = 1;
+        else if (str_eq(argv[i], "--in-place")) in_place = 1;
+        else if (!src) src = argv[i];
+        else if (!out_path) out_path = argv[i];
+    }
+    if (!src) {
+        emit_gs_err("E_MISSING_FILE", "?", 1, 1, "usage_normalize_src_out_or_in_place");
+        return 2;
+    }
+    u64 slen = 0;
+    if (read_file_raw(src, g_file_buf, sizeof(g_file_buf), &slen) < 0) {
+        emit_gs_err("E_MISSING_FILE", src, 1, 1, "check_source_file_path");
+        return 1;
+    }
+    /* Split lines in place over g_file_buf -> emit normalized into g_bundle_buf */
+    u64 op = 0;
+    int imports_sorted = 0, effects_canon = 0, blank_run = 0;
+    /* Collect leading import lines first (up to 128) */
+    const char *imp_ptr[128]; u64 imp_len[128]; int nimp = 0;
+    u64 pos = 0;
+    while (pos < slen && nimp < 128) {
+        u64 ls = pos;
+        while (pos < slen && g_file_buf[pos] != '\n') pos++;
+        u64 le = pos;
+        while (le > ls && (g_file_buf[le - 1] == ' ' || g_file_buf[le - 1] == '\t' || g_file_buf[le - 1] == '\r')) le--;
+        if (pos < slen && g_file_buf[pos] == '\n') pos++;
+        u64 ll = le - ls;
+        if (ll >= 7 && norm_str_cmp((const char *)(g_file_buf + ls), 7, "import ", 7) == 0) {
+            imp_ptr[nimp] = (const char *)(g_file_buf + ls);
+            imp_len[nimp] = ll;
+            nimp++;
+        } else {
+            pos = ls;
+            break;
+        }
+    }
+    if (nimp > 1) {
+        for (int i = 1; i < nimp; i++) {
+            const char *kp = imp_ptr[i]; u64 kl = imp_len[i];
+            int j = i - 1;
+            while (j >= 0 && norm_str_cmp(imp_ptr[j], imp_len[j], kp, kl) > 0) {
+                imp_ptr[j + 1] = imp_ptr[j];
+                imp_len[j + 1] = imp_len[j];
+                j--;
+                imports_sorted = 1;
+            }
+            imp_ptr[j + 1] = kp; imp_len[j + 1] = kl;
+        }
+    }
+    for (int i = 0; i < nimp; i++) {
+        if (i > 0 && imp_len[i] == imp_len[i - 1] && norm_str_cmp(imp_ptr[i], imp_len[i], imp_ptr[i - 1], imp_len[i - 1]) == 0) {
+            imports_sorted = 1;
+            continue;
+        }
+        if (op + imp_len[i] + 1 < IMP_BUNDLE_CAP) {
+            gs_mem_copy(g_bundle_buf + op, (const u8 *)imp_ptr[i], imp_len[i]);
+            op += imp_len[i];
+            g_bundle_buf[op++] = '\n';
+        }
+    }
+    /* Remaining lines: CRLF->LF, trim trailing ws, collapse blank runs, canonicalize effect(...) */
+    char ebuf[1024];
+    while (pos < slen) {
+        u64 ls = pos;
+        while (pos < slen && g_file_buf[pos] != '\n') pos++;
+        u64 le = pos;
+        while (le > ls && (g_file_buf[le - 1] == ' ' || g_file_buf[le - 1] == '\t' || g_file_buf[le - 1] == '\r')) le--;
+        if (pos < slen && g_file_buf[pos] == '\n') pos++;
+        u64 ll = le - ls;
+        if (ll == 0) {
+            if (blank_run >= 1) continue;
+            blank_run++;
+            if (op + 1 < IMP_BUNDLE_CAP) g_bundle_buf[op++] = '\n';
+            continue;
+        }
+        blank_run = 0;
+        u64 el = norm_canon_effect_line((const char *)(g_file_buf + ls), ll, ebuf, sizeof(ebuf), &effects_canon);
+        if (el > 0) {
+            if (op + el + 1 < IMP_BUNDLE_CAP) {
+                gs_mem_copy(g_bundle_buf + op, (const u8 *)ebuf, el);
+                op += el;
+                g_bundle_buf[op++] = '\n';
+            }
+        } else {
+            if (op + ll + 1 < IMP_BUNDLE_CAP) {
+                gs_mem_copy(g_bundle_buf + op, g_file_buf + ls, ll);
+                op += ll;
+                g_bundle_buf[op++] = '\n';
+            }
+        }
+    }
+    int changed = (op != slen || norm_str_cmp((const char *)g_file_buf, slen, (const char *)g_bundle_buf, op) != 0) ? 1 : 0;
+    const char *dst = in_place ? src : out_path;
+    if (dst) {
+        i64 fd = gs_sys_openat(AT_FDCWD, dst, (1 | 64 | 512), 0644);
+        if (fd < 0) {
+            emit_gs_err("E_IO_WRITE", dst, 1, 1, "check_output_directory_and_permissions");
+            return 1;
+        }
+        gs_sys_write_all(fd, g_bundle_buf, op);
+        gs_sys_close(fd);
+    }
+    if (g_diag_json) {
+        u8 jb[512]; Arena ja; gs_arena_init(&ja, jb, sizeof(jb));
+        gs_arena_append_cstr(&ja, "{\"ok\":true,\"cmd\":\"normalize\",\"changed\":");
+        gs_arena_append_cstr(&ja, changed ? "true" : "false");
+        gs_arena_append_cstr(&ja, ",\"bytes_in\":");
+        gs_arena_append_i64_dec(&ja, (i64)slen);
+        gs_arena_append_cstr(&ja, ",\"bytes_out\":");
+        gs_arena_append_i64_dec(&ja, (i64)op);
+        gs_arena_append_cstr(&ja, ",\"imports_sorted\":");
+        gs_arena_append_i64_dec(&ja, (i64)imports_sorted);
+        gs_arena_append_cstr(&ja, ",\"effects_canon\":");
+        gs_arena_append_i64_dec(&ja, (i64)effects_canon);
+        gs_arena_append_cstr(&ja, "}\n");
+        gs_sys_write_all(1, ja.base, ja.pos);
+    } else if (!dst) {
+        gs_sys_write_all(1, g_bundle_buf, op);
+    }
+    return 0;
 }
 
 static void map_bundle_line(u64 bline, const char **out_file, u64 *out_line, const char *fallback_src) {
@@ -2159,7 +2323,6 @@ static void report_launcher_err(const char *src_path, const u8 *src_buf, u64 src
 
     const char *rep_file = src_path;
     u64 rep_line = 1, rep_col = 1;
-    u64 snippet_ln = 0;
     if (is_s1 && src_buf && src_len > 0) {
         u64 ln = 1, co = 1;
         const char *sh = hint;
@@ -2168,7 +2331,6 @@ static void report_launcher_err(const char *src_path, const u8 *src_buf, u64 src
             if (scan_first_semantic_s1_issue(src_buf, src_len, &ln, &co, &sc, &sh)) code = sc;
         }
         hint = sh;
-        snippet_ln = ln;
         if (is_bundled) {
             map_bundle_line(ln, &rep_file, &rep_line, src_path);
         } else {
@@ -2177,29 +2339,6 @@ static void report_launcher_err(const char *src_path, const u8 *src_buf, u64 src
         rep_col = co;
     }
     emit_gs_err(code, rep_file, rep_line, rep_col, hint);
-    if (snippet_ln > 0 && src_buf && src_len > 0) {
-        u64 cur_ln = 1, lstart = 0;
-        for (u64 k = 0; k < src_len && cur_ln < snippet_ln; k++) {
-            if (src_buf[k] == '\n') { cur_ln++; lstart = k + 1; }
-        }
-        if (cur_ln == snippet_ln && lstart < src_len) {
-            u64 lend = lstart;
-            while (lend < src_len && src_buf[lend] != '\n' && src_buf[lend] != '\r') lend++;
-            while (lstart < lend && (src_buf[lstart] == ' ' || src_buf[lstart] == '\t')) lstart++;
-            if (lend > lstart) {
-                char sbuf[160];
-                u64 sp = 0;
-                sp = gs_diag_append(sbuf, sp, sizeof(sbuf), "  ");
-                sp = gs_diag_append_u64(sbuf, sp, sizeof(sbuf), rep_line);
-                sp = gs_diag_append(sbuf, sp, sizeof(sbuf), " | ");
-                u64 copy_n = lend - lstart;
-                if (copy_n > 110) copy_n = 110;
-                sp = gs_diag_append_n(sbuf, sp, sizeof(sbuf), src_buf + lstart, copy_n);
-                sp = gs_diag_append(sbuf, sp, sizeof(sbuf), "\n");
-                gs_sys_write_all(2, sbuf, sp);
-            }
-        }
-    }
 }
 
 static int run_launcher_capture_err(char *const av[], char *const ep[]);
@@ -4095,6 +4234,7 @@ static void cmd_compile(int argc, char **argv, char **envp) {
         else if (str_eq(argv[i], "--no-imports")) { resolve_imports = 0; }
         else if (str_eq(argv[i], "--gen-dir") && i + 1 < argc) { gen_dir = argv[++i]; }
         else if (str_eq(argv[i], "--legacy-gen")) { gen_dir = "src/generated"; }
+        else if (str_eq(argv[i], "--json") || str_eq(argv[i], "--diag-json")) { g_diag_json = 1; }
         else if (str_eq(argv[i], "--dep") && i + 1 < argc) {
             if (dep_cnt >= 256) {
                 emit_gs_err("E_DEP_LIMIT", argv[i + 1], 1, 1, "max_256_explicit_deps");
@@ -6782,7 +6922,11 @@ void gs_driver_main(int argc, char **argv, char **envp) {
     }
     int json_mode = 0;
     for (int i = 1; i < argc; i++) {
-        if (str_eq(argv[i], "--json")) json_mode = 1;
+        if (str_eq(argv[i], "--json")) { json_mode = 1; g_diag_json = 1; }
+        else if (str_eq(argv[i], "--diag-json")) g_diag_json = 1;
+    }
+    if (argc >= 2 && str_eq(argv[1], "--normalize")) {
+        gs_sys_exit_group(run_normalize_cmd(argc, argv));
     }
     if (argc < 2 || str_eq(argv[1], "--verify-stack") || str_eq(argv[1], "verify") || str_eq(argv[1], "verify-stack") || str_eq(argv[1], "--json")) {
         cmd_verify_stack(json_mode);
