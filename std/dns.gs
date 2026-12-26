@@ -368,3 +368,14 @@ fn std_dns_ds_dnskey_pair_ok(ds_alg:int, dk_alg:int, ds_digest:int, dk_flags:int
 fn std_dns_svcb_prio_alpn_ok(svc_priority:int, alpn_len:int, has_ipv4hint:int, has_ipv6hint:int) -> int =
   (svc_priority < 0 || svc_priority > 65535 || alpn_len < 0 || alpn_len > 255) ? 0 :
   (svc_priority == 0) ? ((alpn_len == 0 && has_ipv4hint == 0 && has_ipv6hint == 0) ? 1 : 0) : 1;
+
+// RFC 2782 SRV (33) / RFC 3403 NAPTR (35) priority-weight-port bounds check.
+fn std_dns_naptr_srv_bounds_ok(rtype:int, prio_order:int, weight_pref:int, port:int) -> int =
+  (prio_order < 0 || prio_order > 65535 || weight_pref < 0 || weight_pref > 65535) ? 0 :
+  (rtype == 33) ? ((port >= 1 && port <= 65535) ? 1 : 0) :
+  (rtype == 35) ? ((port == 0) ? 1 : 0) : 0;
+
+// RFC 6891 EDNS0 OPT (41) UDP payload size [512, 4096], ext_rcode=0, ver=0.
+fn std_dns_edns0_udp_size_ok(rtype:int, udp_payload:int, ext_rcode:int, ver:int) -> int =
+  (rtype != 41 || ext_rcode != 0 || ver != 0) ? 0 :
+  (udp_payload >= 512 && udp_payload <= 4096) ? 1 : 0;

@@ -245,3 +245,12 @@ fn x509_nc_perm_excl_match_ok(perm_labels:int, excl_labels:int, host_labels:int,
 fn x509_ku_bc_sign_ok(is_ca:int, ku_bits:int) -> int =
   (is_ca == 0) ? (((ku_bits & 4) == 0) ? 1 : 0) :
   ((ku_bits & 4) != 0 && (ku_bits & 2) != 0) ? 1 : 0;
+
+// RFC 6960 OCSP CertStatus (0=good) & freshness window (nextUpdate > thisUpdate).
+fn x509_ocsp_status_fresh_ok(cert_status:int, this_update:int, next_update:int, now_ts:int) -> int =
+  (cert_status != 0 || this_update < 0 || next_update <= this_update) ? 0 :
+  (now_ts >= this_update && now_ts <= next_update) ? 1 : 0;
+
+// RFC 6962 CT SCT v1 (ver==0) logID (32B) and timestamp bounds check.
+fn x509_ct_sct_v1_bounds_ok(sct_ver:int, log_id_len:int, ts_ms:int, now_ms:int) -> int =
+  (sct_ver != 0 || log_id_len != 32 || ts_ms <= 0 || now_ms < ts_ms) ? 0 : 1;
