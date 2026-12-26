@@ -1426,6 +1426,32 @@
       "expected_result": "exit 0 and MULTI_TARGET_ROUTER_EXAM_PASS (x86_64==wasm32 4/4 exact, aarch64 QEMU exit_u8 exact, det=2/2 each, fail-closed 5/5)",
       "real_failure_mode": "regression in Multi-Target Capability Router fail-closed gating or cross-target determinism/parity across x86_64-linux, wasm32-mvp, and aarch64-linux",
       "mandatory": true
+    },
+    {
+      "id": "test-unified-typed-ir-bridge",
+      "category": "phase5-multiarch-arena",
+      "source": "scripts/test-unified-typed-ir-bridge.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-unified-typed-ir-bridge.py",
+        "scripts/gs_typed_ir.py",
+        "scripts/gs_mini_lower.py",
+        "src/selfhost/unified-type-graph-6stage.gs",
+        "ci/platform-capabilities.json"
+      ],
+      "dependencies": [
+        "python3",
+        "node",
+        "qemu-aarch64",
+        "readelf"
+      ],
+      "cmd": [
+        "python3",
+        "scripts/test-unified-typed-ir-bridge.py"
+      ],
+      "expected_result": "exit 0 and PASS: GS-UNIFIED-TYPED-IR-PLUGGABLE-BACKENDS-BRIDGE schema=gs-typed-ir/v1 det=2/2 cap_gates=5/5 zero_libc=0/0/0 parity=16B+2neg+oob",
+      "real_failure_mode": "Typed IR schema/type misalignment with unified-type-graph-6stage.gs, capability gate bypass before codegen, non-deterministic IR or backend output, or wasm32/aarch64 Frame-RPC parity regression",
+      "mandatory": true
     }
   ]
 }
