@@ -184469,7 +184469,7 @@ fn gs_replay_store_engine_eval(mode:int, seq:int, op_code:int, payload:int, expe
     ((mode == 3) ? rp_check_trunc(seq, snap_or_len) :
     ((mode == 4) ? rp_rollback_decision(seq, snap_or_len, expected_hash) : 11)))));
 
-integration/pkg-cli-gs/guide.json 75826 38989f9ecd5f098ff68b533ea59bbcb7aae0e4cbc7eae79091f3166567c64034
+integration/pkg-cli-gs/guide.json	75826	38989f9ecd5f098ff68b533ea59bbcb7aae0e4cbc7eae79091f3166567c64034
 {
   "schema": "gs-code/agent-guide-v1",
   "version": "0.5.0",
