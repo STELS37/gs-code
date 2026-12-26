@@ -5149,7 +5149,7 @@ effect(mmap) fn gu_put_slash(dst:int, off:int) -> int =
   off + 1 + (buf_set_u64(dst, off, 47) & 0);
 
 effect(mmap) fn gu_put_str_seed(dst:int, off:int) -> int =
-  let _p = buf_set_u64(dst, off + 0, 8247343761545191983) + buf_set_u64(dst, off + 8, 7310236593828098145) + buf_set_u64(dst, off + 16, 3917909816997995621) + buf_set_u64(dst, off + 24, 439041101364) in
+  let _p = buf_set_u64(dst, off + 0, 8247343761545191983) + buf_set_u64(dst, off + 8, 7310236593828098145) + buf_set_u64(dst, off + 16, 3917909816997995621) + buf_set_u64(dst, off + 24, 439905234484) in
   off + 29 + (_p & 0);
 
 effect(mmap) fn gu_put_str_stages(dst:int, off:int) -> int =
