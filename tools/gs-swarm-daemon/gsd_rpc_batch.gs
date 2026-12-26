@@ -1,6 +1,6 @@
 // gsd_rpc_batch.gs — Pure-GS zero-libc GSD1 RPC dispatcher + green micro-batch collector
 // Master Plan v2.0 Contour 1 / Phase 1-3:
-//   - Reuses GSD1 8-byte wire format from std/gsd_sock_client.gs (magic='GSD1', op, 0, BE16 len)
+//   - Reuses GSD1 8-byte wire format from std/gsd_sock.gs (magic='GSD1', op, 0, BE16 len)
 //   - Dispatches ops: context(1), ?hole(2), eval(3), batch_impact(4),
 //                     occ_submit(5), lease_op(6), tree_head(7)
 //   - Aligned with tools/gs-symbol-store/gs_swarm_occ_lease.gs:
@@ -241,7 +241,7 @@ fn gr_lease_exec(mem:int, subop:int, key:int, owner:int, arg:int) -> int =
     exp > (now + arg) ? 1 : 0
   ) : 0;
 
-// batch_impact aggregator matching std/gsd_sock_client.gs
+// batch_impact aggregator matching std/gsd_sock.gs
 effect(mmap)
 fn gr_agg_step(acc:int, i:int, codes_buf:int) -> int =
   let c = buf_byte(codes_buf, i) & 255 in

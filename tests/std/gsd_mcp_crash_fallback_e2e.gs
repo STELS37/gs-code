@@ -1,5 +1,5 @@
 // std/gsd_mcp_crash_fallback_e2e.gs — Live E2E connecting gs mcp v2 batch impact
-// (mirroring gmo_batch_impact_aggregate from std/gmc-oracle-parts/gmc_oracle_p02.gs)
+// (mirroring gmo_batch_impact_aggregate from std/gmc_oracle.gs)
 // to a real Linux epoll GSD1 daemon (sys_epoll_create1/ctl/wait, bind(0)+getsockname)
 // with: (1) healthy op=4 batch_impact (all-pass + partial-fail), (2) active daemon
 // malformed-frame fail-closed reject (status=99, NO fallback), (3) mid-session SIGKILL

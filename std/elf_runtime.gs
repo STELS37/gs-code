@@ -1,0 +1,46 @@
+// Consolidated domain module: std/elf_runtime.gs
+// Members: std/elf-http.gs, std/elf-stream.gs, std/elf-websocket.gs, std/elf.gs
+
+// === begin std/elf-http.gs ===
+// Canonical GS Standard Library: std/elf-http (ABI v1)
+// Scalar contract facade matching src/selfhost/elf-http.gs (no duplicated engine).
+import std/elf
+
+fn std_elf_http_default_port() -> int = 8080;
+fn std_elf_http_max_header_bytes() -> int = 8192;
+
+fn std_elf_http_frame_bytes(body_bytes:int) -> int =
+  120 + (body_bytes > 0 ? body_bytes : 0);
+// === end std/elf-http.gs ===
+
+// === begin std/elf-stream.gs ===
+// Canonical GS Standard Library: std/elf-stream (ABI v1)
+// Scalar contract facade matching src/selfhost/elf-stream.gs (no duplicated engine).
+import std/elf
+
+fn std_elf_stream_buffer_bytes(chunks:int) -> int =
+  std_max(1, chunks) * 4096;
+// === end std/elf-stream.gs ===
+
+// === begin std/elf-websocket.gs ===
+// Canonical GS Standard Library: std/elf-websocket (ABI v1)
+// Scalar contract facade matching src/selfhost/elf-websocket.gs (no duplicated engine).
+import std/elf-stream
+
+fn std_elf_ws_magic_len() -> int = 36;
+fn std_elf_ws_header_bytes() -> int = 14;
+
+fn std_elf_ws_frame_bytes(payload_bytes:int) -> int =
+  std_elf_ws_header_bytes() + std_max(0, payload_bytes);
+// === end std/elf-websocket.gs ===
+
+// === begin std/elf.gs ===
+// Canonical GS Standard Library: std/elf (ABI v1)
+// Scalar contract facade matching src/selfhost/elf.gs (no duplicated engine).
+import std/binary
+
+fn std_elf64_phdr_bytes() -> int = 56;
+fn std_elf64_total_size(code_bytes:int) -> int =
+  120 + std_max(0, code_bytes);
+// === end std/elf.gs ===
+

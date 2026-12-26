@@ -1,3 +1,45 @@
+// Consolidated domain module: std/service_core.gs
+// Members: std/service_descriptor.gs, std/service_dispatch.gs, std/service_error.gs, std/service_frame.gs
+
+// === begin std/service_descriptor.gs ===
+import std/hdr_status
+import std/frame_envelope_schema
+// std/service_descriptor.gs — Canonical GSE4 Service Descriptor Validator (Pure-GS, Zero-Libc)
+// Validates a complete service contract: service_id, ops table bounds, capability mask,
+// max req/resp bytes, timeout_ms, error code mask, and deterministic descriptor fingerprint.
+
+fn sdesc_magic() -> int = 1196639044; // "GSD4"
+fn sdesc_max_timeout_ms() -> int = 60000;
+
+
+// Validate top-level service descriptor invariants (fail-closed)
+fn sdesc_validate(service_id: int, ops_count: int, cap_mask: int,
+                  max_req: int, max_resp: int, timeout_ms: int, err_mask: int) -> int =
+  service_id <= 0 ? gs_c_1() :
+  (ops_count < 1 || ops_count > gs_c_64() ? gs_c_2() :
+  (fschema_cap_mask_ok(cap_mask) == 0 ? gs_c_3() :
+  (max_req < 0 || max_req > gs_c_64() ||
+   max_resp < 0 || max_resp > gs_c_64() ? gs_c_4() :
+  (timeout_ms < 1 || timeout_ms > sdesc_max_timeout_ms() ? gs_c_5() :
+  (err_mask < 0 || (err_mask & 255) != err_mask ? gs_c_6() :
+  0)))));
+
+// Deterministic descriptor fingerprint (collision-sensitive mixing over all contract fields)
+fn sdesc_fingerprint(service_id: int, ops_count: int, cap_mask: int,
+                     max_req: int, max_resp: int, timeout_ms: int, err_mask: int) -> int =
+  sdesc_magic() ^ (1 * 31) ^ (service_id * 131) ^ (ops_count * 17) ^
+  (cap_mask * 29) ^ (max_req * 37) ^ (max_resp * 41) ^ (timeout_ms * 43) ^ (err_mask * 47);
+
+// Validate a single operation entry (op_id > 0, req_cap subset of svc cap_mask, bounded sizes)
+fn sdesc_op_ok(op_id: int, req_cap: int, svc_cap: int, op_req: int, max_req: int,
+               op_resp: int, max_resp: int, op_timeout_ms: int, svc_timeout_ms: int) -> int =
+  op_id > 0 && req_cap >= 0 && (svc_cap & req_cap) == req_cap &&
+  op_req >= 0 && op_req <= max_req &&
+  op_resp >= 0 && op_resp <= max_resp &&
+  op_timeout_ms >= 1 && op_timeout_ms <= svc_timeout_ms ? 1 : 0;
+// === end std/service_descriptor.gs ===
+
+// === begin std/service_dispatch.gs ===
 // Canonical GS Standard Library: std/service_dispatch (ABI v1)
 // Unified pure-GS zero-libc service dispatcher finite-state machine combining:
 //   - std/service_frame.gs  (envelope magic/version/bounds/checksum/seq/backpressure: 601..608, 699)
@@ -226,4 +268,183 @@ fn sdsp_selftest(seed: int) -> int =
   let e9 = ((w_bp & 65535) == 606 && ((w_bp >> 16) & 15) == 1 && ((w_bp >> 20) & 1023) == 429 && ((w_bp >> 30) & 15) == 8) ? 0 : 256 in
   let e10 = ((w_unk & 65535) == 999 && ((w_unk >> 16) & 15) == 2 && ((w_unk >> 20) & 1023) == 500 && ((w_unk >> 30) & 15) == 7 && ((w_unk >> 34) & 15) == 15) ? 0 : 512 in
   e1 | e2 | e3 | e4 | e5 | e6 | e7 | e8 | e9 | e10;
+// === end std/service_dispatch.gs ===
+
+// === begin std/service_error.gs ===
+// Canonical GS Standard Library: std/service_error (ABI v1)
+// Unified error taxonomy across system services:
+//   domain 0 = OK (code 0)
+//   domain 1 = IO      (std/io_contract.gs: 1..4)
+//   domain 2 = SCHEMA  (std/schema.gs: 101..107, 201)
+//   domain 3 = NET     (std/net_contract.gs: 301..308, 399)
+//   domain 4 = HTTP    (std/http_contract.gs: 401..408, 499)
+//   domain 5 = KV      (std/kv_contract.gs: 501..508, 599)
+//   domain 6 = FRAME   (std/service_frame.gs: 601..608, 699)
+//   domain 99 = UNKNOWN (fail-closed)
+//
+// Severity levels:
+//   0 = OK
+//   1 = TRANSIENT (retryable)
+//   2 = CLIENT_OR_EOF (non-retryable, safe drop)
+//   3 = SECURITY_OR_INTEGRITY (fail-closed hard reject)
+//   4 = FATAL_INTERNAL (fail-closed abort)
+//
+// Fail-closed disposition:
+//   0 = PROCEED (code == 0)
+//   1 = RETRY_WITH_BACKOFF (transient retryable)
+//   2 = REJECT_CLOSED (hard reject / drop / abort)
+
+// ---- Domain lookup ----
+fn serr_domain(code: int) -> int =
+  (code == 0) ? 0 :
+  ((code >= 1) && (code <= 4)) ? 1 :
+  (((code >= 101) && (code <= 107)) || (code == 201)) ? 2 :
+  (((code >= 301) && (code <= 308)) || (code == 399)) ? 3 :
+  (((code >= 401) && (code <= 408)) || (code == 499)) ? 4 :
+  (((code >= 501) && (code <= 508)) || (code == 599)) ? 5 :
+  (((code >= 601) && (code <= 608)) || (code == 699)) ? 6 : 99;
+
+// ---- Exact known-code predicate (1 = known, 0 = unknown/fail-closed) ----
+fn serr_is_known(code: int) -> int =
+  (serr_domain(code) != 99) ? 1 : 0;
+
+// ---- Retryability (1 = retryable transient, 0 = non-retryable fail-closed) ----
+fn serr_retryable(code: int) -> int =
+  ((code == 1) || (code == 3) || (code == 306) || (code == 307) || (code == 606)) ? 1 : 0;
+
+// ---- Severity classification ----
+fn serr_severity(code: int) -> int =
+  (code == 0) ? 0 :
+  (serr_retryable(code) == 1) ? 1 :
+  ((code == 405) || (code == 406) || (code == 501) || (code == 505) || (code == 508) ||
+   (code == 601) || (code == 605) || (code == 608)) ? 3 :
+  ((code == 4) || (code == 201) || (code == 302) || (code == 399) ||
+   (code == 499) || (code == 507) || (code == 599) || (code == 699) ||
+   (serr_is_known(code) == 0)) ? 4 : 2;
+
+// ---- Fail-closed disposition ----
+fn serr_fail_closed(code: int) -> int =
+  (code == 0) ? 0 :
+  (serr_retryable(code) == 1) ? 1 : 2;
+
+// ---- Canonical HTTP status mapping ----
+fn serr_http_status(code: int) -> int =
+  (code == 0) ? 200 :
+  (code == 1) ? 503 :
+  (code == 2) ? 502 :
+  (code == 3) ? 504 :
+  (code == 4) ? 500 :
+  ((code >= 101) && (code <= 107)) ? 400 :
+  (code == 201) ? 501 :
+  (code == 306) ? 429 :
+  (code == 307) ? 504 :
+  ((code >= 301) && (code <= 308)) ? 400 :
+  (code == 399) ? 501 :
+  (code == 407) ? 413 :
+  ((code >= 401) && (code <= 408)) ? 400 :
+  (code == 499) ? 501 :
+  ((code == 505) || (code == 508)) ? 409 :
+  (code == 507) ? 500 :
+  ((code >= 501) && (code <= 506)) ? 400 :
+  (code == 599) ? 501 :
+  (code == 606) ? 429 :
+  (code == 608) ? 409 :
+  ((code >= 601) && (code <= 607)) ? 400 :
+  (code == 699) ? 501 : 500;
+
+// ---- Domain-code normalization (returns code if valid pair, else 999) ----
+fn serr_normalize(domain: int, code: int) -> int =
+  (code == 0) ? 0 :
+  ((domain >= 1) && (domain <= 6) && (serr_domain(code) == domain)) ? code : 999;
+
+// ---- Self-test (returns 0 on full PASS, non-zero bitmask on failure) ----
+fn serr_selftest(seed: int) -> int =
+  let z = seed & 0 in
+  let e1 = (serr_domain(z) == 0 && serr_domain(1) == 1 && serr_domain(101) == 2 && serr_domain(301) == 3 && serr_domain(401) == 4 && serr_domain(501) == 5 && serr_domain(601) == 6 && serr_domain(777) == 99) ? 0 : 1 in
+  let e2 = (serr_is_known(0) == 1 && serr_is_known(406) == 1 && serr_is_known(608) == 1 && serr_is_known(999) == 0 && serr_is_known(-1) == 0) ? 0 : 2 in
+  let e3 = (serr_retryable(1) == 1 && serr_retryable(3) == 1 && serr_retryable(306) == 1 && serr_retryable(606) == 1 && serr_retryable(406) == 0 && serr_retryable(505) == 0) ? 0 : 4 in
+  let e4 = (serr_severity(0) == 0 && serr_severity(306) == 1 && serr_severity(401) == 2 && serr_severity(406) == 3 && serr_severity(505) == 3 && serr_severity(507) == 4 && serr_severity(777) == 4) ? 0 : 8 in
+  let e5 = (serr_fail_closed(0) == 0 && serr_fail_closed(307) == 1 && serr_fail_closed(405) == 2 && serr_fail_closed(777) == 2) ? 0 : 16 in
+  let e6 = (serr_http_status(0) == 200 && serr_http_status(306) == 429 && serr_http_status(606) == 429 && serr_http_status(407) == 413 && serr_http_status(505) == 409 && serr_http_status(777) == 500) ? 0 : 32 in
+  let e7 = (serr_normalize(4, 406) == 406 && serr_normalize(3, 406) == 999 && serr_normalize(5, 0) == 0) ? 0 : 64 in
+  e1 | e2 | e3 | e4 | e5 | e6 | e7;
+// === end std/service_error.gs ===
+
+// === begin std/service_frame.gs ===
+// Canonical GS Standard Library: std/service_frame (ABI v1)
+// Unified framing/envelope for RPC/HTTP/KV system service calls:
+// magic/version validation, service_id & flags mask checks, bounds/truncation,
+// deterministic non-zero checksum verification, sequence monotonicity, and
+// backpressure propagation.
+//
+// Error codes (fail-closed, unified with std/service_error.gs):
+//   0   = OK
+//   601 = invalid frame magic (expected 1196639826 == "GSFR" / 0x47534652)
+//   602 = unsupported envelope version (expected 1)
+//   603 = invalid service_id (1=RPC, 2=HTTP, 3=KV, 4=IO_CTRL) or forbidden flags
+//   604 = payload length out of bounds (0..16777216)
+//   605 = checksum mismatch or zero checksum
+//   606 = backpressure hard reject (depth >= max_depth or peer_bp != 0)
+//   607 = truncated frame (avail_bytes < header_bytes + payload_len)
+//   608 = sequence monotonicity / replay violation (prev_seq < 0 or next_seq <= prev_seq)
+//   699 = unknown op
+
+// ---- Constants ----
+
+// ---- Flags validator (bits 0..3 only; fail-closed on negative or unknown bits) ----
+
+// ---- Envelope header validator ----
+fn sfrm_check_envelope(magic: int, version: int, svc_id: int, flags: int) -> int =
+  (magic != 1196639826) ? 601 :
+  (version != 1) ? 602 :
+  ((((svc_id) >= 1) && ((svc_id) <= 4) ? 1 : 0) == 0) ? 603 :
+  ((((flags) >= 0) && (((flags) & 15) == (flags)) ? 1 : 0) == 0) ? 603 : 0;
+
+// ---- Payload bounds & truncation validator ----
+fn sfrm_check_bounds(svc_id: int, payload_len: int, avail_bytes: int, flags: int) -> int =
+  ((((svc_id) >= 1) && ((svc_id) <= 4) ? 1 : 0) == 0) ? 603 :
+  ((((flags) >= 0) && (((flags) & 15) == (flags)) ? 1 : 0) == 0) ? 603 :
+  ((payload_len < 0) || (payload_len > 16777216)) ? 604 :
+  (avail_bytes < (32 + payload_len)) ? 607 : 0;
+
+// ---- Deterministic non-zero 31-bit envelope checksum ----
+fn sfrm_checksum(svc_id: int, version: int, seq: int, payload_len: int, flags: int) -> int =
+  let h0 = 2166136261 in
+  let h1 = ((h0 ^ (svc_id + 17)) * 16777619) & 2147483647 in
+  let h2 = ((h1 ^ (version + 31)) * 16777619) & 2147483647 in
+  let h3 = ((h2 ^ (seq + 131)) * 16777619) & 2147483647 in
+  let h4 = ((h3 ^ (payload_len + 257)) * 16777619) & 2147483647 in
+  let h5 = ((h4 ^ (flags + 521)) * 16777619) & 2147483647 in
+  (h5 == 0) ? 1 : h5;
+
+// ---- Checksum & sequence monotonicity validator ----
+fn sfrm_check_integrity(expected_ck: int, actual_ck: int, prev_seq: int, next_seq: int) -> int =
+  ((expected_ck == 0) || (actual_ck == 0) || (expected_ck != actual_ck)) ? 605 :
+  ((prev_seq < 0) || (next_seq <= prev_seq)) ? 608 : 0;
+
+// ---- Backpressure propagation validator ----
+// Returns: 0 = OK, 1 = SHED_SOFT (>= 80% queue depth), 606 = REJECT_HARD (full or peer_bp != 0)
+fn sfrm_check_backpressure(depth: int, max_depth: int, peer_bp: int, flags: int) -> int =
+  ((((flags) >= 0) && (((flags) & 15) == (flags)) ? 1 : 0) == 0) ? 603 :
+  ((max_depth <= 0) || (depth < 0)) ? 606 :
+  ((peer_bp != 0) || (depth >= max_depth) || ((flags & 4) != 0)) ? 606 :
+  ((depth * 10) >= (max_depth * 8)) ? 1 : 0;
+
+// ---- Combined envelope + bounds validator (<=6 args) ----
+fn sfrm_check_full_header(magic: int, version: int, svc_id: int, payload_len: int, avail_bytes: int, flags: int) -> int =
+  let e = sfrm_check_envelope(magic, version, svc_id, flags) in
+  (e != 0) ? e : sfrm_check_bounds(svc_id, payload_len, avail_bytes, flags);
+
+// ---- Self-test (returns 0 on full PASS, non-zero bitmask on failure) ----
+fn sfrm_selftest(seed: int) -> int =
+  let z = seed & 0 in
+  let m = 1196639826 in
+  let ck = sfrm_checksum(1, 1, 10, 64, 0) in
+  let e1 = (sfrm_check_envelope(m, 1, 1, z) == 0 && sfrm_check_envelope(123, 1, 1, 0) == 601 && sfrm_check_envelope(m, 2, 1, 0) == 602 && sfrm_check_envelope(m, 1, 9, 0) == 603 && sfrm_check_envelope(m, 1, 1, 16) == 603) ? 0 : 1 in
+  let e2 = (sfrm_check_bounds(2, 64, 96, 0) == 0 && sfrm_check_bounds(2, 64, 95, 0) == 607 && sfrm_check_bounds(2, -1, 96, 0) == 604) ? 0 : 2 in
+  let e3 = (ck > 0 && sfrm_check_integrity(ck, ck, 9, 10) == 0 && sfrm_check_integrity(ck, ck + 1, 9, 10) == 605 && sfrm_check_integrity(0, 0, 9, 10) == 605 && sfrm_check_integrity(ck, ck, 10, 10) == 608) ? 0 : 4 in
+  let e4 = (sfrm_check_backpressure(10, 100, 0, 0) == 0 && sfrm_check_backpressure(80, 100, 0, 0) == 1 && sfrm_check_backpressure(100, 100, 0, 0) == 606 && sfrm_check_backpressure(10, 100, 1, 0) == 606 && sfrm_check_backpressure(10, 100, 0, 4) == 606) ? 0 : 8 in
+  let e5 = (sfrm_check_full_header(m, 1, 3, 16, 48, 2) == 0 && sfrm_check_full_header(m, 1, 3, 16, 47, 2) == 607) ? 0 : 16 in
+  e1 | e2 | e3 | e4 | e5;
+// === end std/service_frame.gs ===
 

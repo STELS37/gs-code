@@ -3492,7 +3492,7 @@
     {
       "id": "gs-mcp-v2-cocompiler-oracle-e2e",
       "category": "mcp-oracle",
-      "source": "std/gmc-oracle-parts/gmc_oracle_p01.gs",
+      "source": "std/gmc_oracle.gs",
       "tool": "gs-seed",
       "inputs": [
         "std/gmc_core.gs",
@@ -3500,8 +3500,8 @@
         "std/gs_multicall.gs",
         "std/swarm_epoch.gs",
         "tools/gs-canon/gs_impact.gs",
-        "std/gmc-oracle-parts/gmc_oracle_p01.gs",
-        "std/gmc-oracle-parts/gmc_oracle_p02.gs"
+        "std/gmc_oracle.gs",
+        "std/gmc_oracle.gs"
       ],
       "depends_on": [],
       "expected": {
@@ -3524,7 +3524,7 @@
       "command": [
         "sh",
         "-c",
-        "TMPD=$(mktemp -d /tmp/gs_mcp_gate_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; mkdir -p .gs-cache/cas; if [ ! -x .gs-cache/cas/gs_impact.elf ] || [ tools/gs-canon/gs_impact.gs -nt .gs-cache/cas/gs_impact.elf ]; then env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_impact.gs .gs-cache/cas/gs_impact.elf --cli --regions 0 --scalars 0 >/dev/null && chmod 755 .gs-cache/cas/gs_impact.elf; fi; cat std/gmc_core.gs std/gmc-oracle-parts/gmc_oracle_p01.gs std/gmc-oracle-parts/gmc_oracle_p02.gs std/gmc_mcp.gs std/gs_multicall.gs > \"$TMPD/gmc.gs\"; env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --compile \"$TMPD/gmc.gs\" \"$TMPD/gmc.elf\" --cli >/dev/null; printf 'fn target_multi(a: int, b: int, c: int) -> int = eff_combine(a, b, c) + 5;\\nfn law_target_multi(a: int, b: int, c: int) -> int = target_multi(a, b, c) == 42 ? 1 : 0;\\n' > \"$TMPD/eff.gs\"; printf 'fn dep_base(x: int) -> int = x + 1;\\n' > \"$TMPD/dep_base.gs\"; printf 'fn dep_caller(x: int) -> int = dep_base(x) * 2;\\n' > \"$TMPD/dep_caller.gs\"; printf 'fn dep_caller2(x: int) -> int = dep_base(x) + 10;\\nfn law_caller2(x: int) -> int = dep_caller2(x) == 17 ? 1 : 0;\\n' > \"$TMPD/dep_caller2.gs\"; printf 'fn dep_caller_bad(x: int) -> int = dep_base(x, 9);\\n' > \"$TMPD/dep_caller_bad.gs\"; R1=$(printf '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"gs_eval\",\"arguments\":{\"path\":\"std/swarm_epoch.gs\",\"symbol\":\"swarm_shard_id\",\"args\":\"261\"}}}\\n' | env -i PATH=\"\" \"$TMPD/gmc.elf\" mcp); R2=$(printf '{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"gs_verify_laws\",\"arguments\":{\"path\":\"std/swarm_epoch.gs\",\"symbol\":\"swarm_occ_decide\",\"args\":\"10, 10, 20\"}}}\\n' | env -i PATH=\"\" \"$TMPD/gmc.elf\" mcp); R3=$(printf '{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"gs_verify_laws\",\"arguments\":{\"path\":\"std/swarm_epoch.gs\",\"symbol\":\"swarm_occ_decide\",\"args\":\"10, 99, 20\"}}}\\n' | env -i PATH=\"\" \"$TMPD/gmc.elf\" mcp); R4=$(printf '{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"gs_eval\",\"arguments\":{\"path\":\"%s/eff.gs\",\"symbol\":\"target_multi\",\"args\":\"4, 7, 9\"}}}\\n' \"$TMPD\" | env -i PATH=\"\" \"$TMPD/gmc.elf\" mcp); R5=$(printf '{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/call\",\"params\":{\"name\":\"gs_eval\",\"arguments\":{\"path\":\"%s/eff.gs\",\"symbol\":\"target_multi\",\"args\":\"4, 7, 9\",\"mock_effects\":\"fn eff_scale(x: int, y: int) -> int =\\\\tx * y;\\\\r\\\\nfn eff_combine(a: int, b: int, c: int) -> int = eff_scale(a, b) + c;\"}}}\\n' \"$TMPD\" | env -i PATH=\"\" \"$TMPD/gmc.elf\" mcp); R6=$(printf '{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"tools/call\",\"params\":{\"name\":\"gs_verify_laws\",\"arguments\":{\"path\":\"%s/eff.gs\",\"symbol\":\"law_target_multi\",\"args\":\"4, 7, 9\",\"mock_effects\":\"fn eff_scale(x: int, y: int) -> int = x * y;\\\\nfn eff_combine(a: int, b: int, c: int) -> int = eff_scale(a, b) + c;\"}}}\\n' \"$TMPD\" | env -i PATH=\"\" \"$TMPD/gmc.elf\" mcp); R7=$(printf '{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"tools/call\",\"params\":{\"name\":\"gs_verify_laws\",\"arguments\":{\"path\":\"%s/eff.gs\",\"symbol\":\"law_target_multi\",\"args\":\"4, 7, 9\",\"mock_effects\":\"fn eff_combine(a: int, b: int, c: int) -> int = a + b + c;\"}}}\\n' \"$TMPD\" | env -i PATH=\"\" \"$TMPD/gmc.elf\" mcp); R8=$(printf '{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"tools/call\",\"params\":{\"name\":\"gs_sym_impact\",\"arguments\":{\"symbol\":\"dep_base\",\"path\":\"%s/dep_base.gs\",\"store\":\"%s/dep_caller.gs\"}}}\\n' \"$TMPD\" \"$TMPD\" | env -i PATH=\"\" \"$TMPD/gmc.elf\" mcp); R9=$(printf '{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"tools/call\",\"params\":{\"name\":\"gs_sym_impact\",\"arguments\":{\"symbol\":\"no_such_sym\",\"path\":\"%s/dep_base.gs\",\"store\":\"%s/dep_caller.gs\"}}}\\n' \"$TMPD\" \"$TMPD\" | env -i PATH=\"\" \"$TMPD/gmc.elf\" mcp); R10=$(printf '{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"tools/call\",\"params\":{\"name\":\"gs_eval\",\"arguments\":{\"path\":\"%s/dep_caller.gs\",\"symbol\":\"dep_caller\",\"args\":\"4\"}}}\\n' \"$TMPD\" | env -i PATH=\"\" \"$TMPD/gmc.elf\" mcp); R11=$(printf '{\"jsonrpc\":\"2.0\",\"id\":11,\"method\":\"tools/call\",\"params\":{\"name\":\"gs_eval\",\"arguments\":{\"path\":\"%s/dep_caller.gs\",\"symbol\":\"dep_caller\",\"args\":\"4\",\"mock_effects\":\"fn dep_base(x: int) -> int = x + 3;\"}}}\\n' \"$TMPD\" | env -i PATH=\"\" \"$TMPD/gmc.elf\" mcp); R12=$(printf '{\"jsonrpc\":\"2.0\",\"id\":12,\"method\":\"tools/call\",\"params\":{\"name\":\"gs_sym_impact\",\"arguments\":{\"symbol\":\"dep_base\",\"path\":\"%s/dep_base.gs\",\"store\":\"%s/dep_caller2.gs\"}}}\\n' \"$TMPD\" \"$TMPD\" | env -i PATH=\"\" \"$TMPD/gmc.elf\" mcp); R13=$(printf '{\"jsonrpc\":\"2.0\",\"id\":13,\"method\":\"tools/call\",\"params\":{\"name\":\"gs_verify_laws\",\"arguments\":{\"path\":\"%s/dep_caller2.gs\",\"symbol\":\"law_caller2\",\"args\":\"4\",\"mock_effects\":\"fn dep_base(x: int) -> int = x + 3;\"}}}\\n' \"$TMPD\" | env -i PATH=\"\" \"$TMPD/gmc.elf\" mcp); R14=$(printf '{\"jsonrpc\":\"2.0\",\"id\":14,\"method\":\"tools/call\",\"params\":{\"name\":\"gs_verify_laws\",\"arguments\":{\"path\":\"%s/dep_caller2.gs\",\"symbol\":\"law_caller2\",\"args\":\"4\",\"mock_effects\":\"fn dep_base(x: int) -> int = x + 9;\"}}}\\n' \"$TMPD\" | env -i PATH=\"\" \"$TMPD/gmc.elf\" mcp); R15=$(printf '{\"jsonrpc\":\"2.0\",\"id\":15,\"method\":\"tools/call\",\"params\":{\"name\":\"gs_sym_impact\",\"arguments\":{\"symbol\":\"dep_base\",\"path\":\"%s/dep_base.gs\",\"store\":\"%s/dep_caller_bad.gs\"}}}\\n' \"$TMPD\" \"$TMPD\" | env -i PATH=\"\" \"$TMPD/gmc.elf\" mcp); printf \"%s\" \"$R1\" | grep -q '\"exit_code\":5' && printf \"%s\" \"$R2\" | grep -q '\"exit_code\":0' && printf \"%s\" \"$R3\" | grep -q '\"exit_code\":1' && printf \"%s\" \"$R4\" | grep -q '\"exit_code\":1' && printf \"%s\" \"$R4\" | grep -q 'E_UNDEFINED_SYMBOL' && printf \"%s\" \"$R4\" | grep -q 'undefined_symbol:eff_combine' && printf \"%s\" \"$R5\" | grep -q '\"exit_code\":42' && printf \"%s\" \"$R6\" | grep -q '\"exit_code\":0' && printf \"%s\" \"$R7\" | grep -q '\"exit_code\":1' && printf \"%s\" \"$R8\" | grep -q '\"exit_code\":0' && printf \"%s\" \"$R8\" | grep -q 'GS_IMP_OK d= 1 r= 1 f= 2' && printf \"%s\" \"$R9\" | grep -q 'GS_IMP_OK d= 0 r= 0 f= 0' && printf \"%s\" \"$R10\" | grep -q '\"exit_code\":1' && printf \"%s\" \"$R10\" | grep -q 'undefined_symbol:dep_base' && printf \"%s\" \"$R11\" | grep -q '\"exit_code\":14' && printf \"%s\" \"$R12\" | grep -q '\"exit_code\":0' && printf \"%s\" \"$R12\" | grep -q 'GS_IMP_OK d= 1 r= 1 f= 2' && printf \"%s\" \"$R13\" | grep -q '\"exit_code\":0' && printf \"%s\" \"$R14\" | grep -q '\"exit_code\":1' && test ! -e /tmp/gs_mcp_harness.gs && test ! -e /tmp/gs_mcp_harness.elf && printf \"%s\" \"$R8\" | grep -q 'GS_BATCH_IMP tot=2 pass=2 fail=0' && printf \"%s\" \"$R9\" | grep -q 'GS_BATCH_IMP tot=0 pass=0 fail=0' && printf \"%s\" \"$R12\" | grep -q 'GS_BATCH_IMP tot=2 pass=2 fail=0' && printf \"%s\" \"$R15\" | grep -q '\"exit_code\":1' && printf \"%s\" \"$R15\" | grep -q 'GS_BATCH_IMP tot=2 pass=1 fail=1' && test ! -e /tmp/gs_mcp_harness_chk.gs && test ! -e /tmp/.gmc_v2_chk.elf && echo \"GS_MCP_V2_IMPACT_AND_AUTOREPAIR_PASS\""
+        "TMPD=$(mktemp -d /tmp/gs_mcp_gate_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; mkdir -p .gs-cache/cas; if [ ! -x .gs-cache/cas/gs_impact.elf ] || [ tools/gs-canon/gs_impact.gs -nt .gs-cache/cas/gs_impact.elf ]; then env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_impact.gs .gs-cache/cas/gs_impact.elf --cli --regions 0 --scalars 0 >/dev/null && chmod 755 .gs-cache/cas/gs_impact.elf; fi; cat std/gmc_core.gs std/gmc_oracle.gs std/gmc_oracle.gs std/gmc_mcp.gs std/gs_multicall.gs > \"$TMPD/gmc.gs\"; env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --compile \"$TMPD/gmc.gs\" \"$TMPD/gmc.elf\" --cli >/dev/null; printf 'fn target_multi(a: int, b: int, c: int) -> int = eff_combine(a, b, c) + 5;\\nfn law_target_multi(a: int, b: int, c: int) -> int = target_multi(a, b, c) == 42 ? 1 : 0;\\n' > \"$TMPD/eff.gs\"; printf 'fn dep_base(x: int) -> int = x + 1;\\n' > \"$TMPD/dep_base.gs\"; printf 'fn dep_caller(x: int) -> int = dep_base(x) * 2;\\n' > \"$TMPD/dep_caller.gs\"; printf 'fn dep_caller2(x: int) -> int = dep_base(x) + 10;\\nfn law_caller2(x: int) -> int = dep_caller2(x) == 17 ? 1 : 0;\\n' > \"$TMPD/dep_caller2.gs\"; printf 'fn dep_caller_bad(x: int) -> int = dep_base(x, 9);\\n' > \"$TMPD/dep_caller_bad.gs\"; R1=$(printf '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"gs_eval\",\"arguments\":{\"path\":\"std/swarm_epoch.gs\",\"symbol\":\"swarm_shard_id\",\"args\":\"261\"}}}\\n' | env -i PATH=\"\" \"$TMPD/gmc.elf\" mcp); R2=$(printf '{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"gs_verify_laws\",\"arguments\":{\"path\":\"std/swarm_epoch.gs\",\"symbol\":\"swarm_occ_decide\",\"args\":\"10, 10, 20\"}}}\\n' | env -i PATH=\"\" \"$TMPD/gmc.elf\" mcp); R3=$(printf '{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"gs_verify_laws\",\"arguments\":{\"path\":\"std/swarm_epoch.gs\",\"symbol\":\"swarm_occ_decide\",\"args\":\"10, 99, 20\"}}}\\n' | env -i PATH=\"\" \"$TMPD/gmc.elf\" mcp); R4=$(printf '{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"gs_eval\",\"arguments\":{\"path\":\"%s/eff.gs\",\"symbol\":\"target_multi\",\"args\":\"4, 7, 9\"}}}\\n' \"$TMPD\" | env -i PATH=\"\" \"$TMPD/gmc.elf\" mcp); R5=$(printf '{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/call\",\"params\":{\"name\":\"gs_eval\",\"arguments\":{\"path\":\"%s/eff.gs\",\"symbol\":\"target_multi\",\"args\":\"4, 7, 9\",\"mock_effects\":\"fn eff_scale(x: int, y: int) -> int =\\\\tx * y;\\\\r\\\\nfn eff_combine(a: int, b: int, c: int) -> int = eff_scale(a, b) + c;\"}}}\\n' \"$TMPD\" | env -i PATH=\"\" \"$TMPD/gmc.elf\" mcp); R6=$(printf '{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"tools/call\",\"params\":{\"name\":\"gs_verify_laws\",\"arguments\":{\"path\":\"%s/eff.gs\",\"symbol\":\"law_target_multi\",\"args\":\"4, 7, 9\",\"mock_effects\":\"fn eff_scale(x: int, y: int) -> int = x * y;\\\\nfn eff_combine(a: int, b: int, c: int) -> int = eff_scale(a, b) + c;\"}}}\\n' \"$TMPD\" | env -i PATH=\"\" \"$TMPD/gmc.elf\" mcp); R7=$(printf '{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"tools/call\",\"params\":{\"name\":\"gs_verify_laws\",\"arguments\":{\"path\":\"%s/eff.gs\",\"symbol\":\"law_target_multi\",\"args\":\"4, 7, 9\",\"mock_effects\":\"fn eff_combine(a: int, b: int, c: int) -> int = a + b + c;\"}}}\\n' \"$TMPD\" | env -i PATH=\"\" \"$TMPD/gmc.elf\" mcp); R8=$(printf '{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"tools/call\",\"params\":{\"name\":\"gs_sym_impact\",\"arguments\":{\"symbol\":\"dep_base\",\"path\":\"%s/dep_base.gs\",\"store\":\"%s/dep_caller.gs\"}}}\\n' \"$TMPD\" \"$TMPD\" | env -i PATH=\"\" \"$TMPD/gmc.elf\" mcp); R9=$(printf '{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"tools/call\",\"params\":{\"name\":\"gs_sym_impact\",\"arguments\":{\"symbol\":\"no_such_sym\",\"path\":\"%s/dep_base.gs\",\"store\":\"%s/dep_caller.gs\"}}}\\n' \"$TMPD\" \"$TMPD\" | env -i PATH=\"\" \"$TMPD/gmc.elf\" mcp); R10=$(printf '{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"tools/call\",\"params\":{\"name\":\"gs_eval\",\"arguments\":{\"path\":\"%s/dep_caller.gs\",\"symbol\":\"dep_caller\",\"args\":\"4\"}}}\\n' \"$TMPD\" | env -i PATH=\"\" \"$TMPD/gmc.elf\" mcp); R11=$(printf '{\"jsonrpc\":\"2.0\",\"id\":11,\"method\":\"tools/call\",\"params\":{\"name\":\"gs_eval\",\"arguments\":{\"path\":\"%s/dep_caller.gs\",\"symbol\":\"dep_caller\",\"args\":\"4\",\"mock_effects\":\"fn dep_base(x: int) -> int = x + 3;\"}}}\\n' \"$TMPD\" | env -i PATH=\"\" \"$TMPD/gmc.elf\" mcp); R12=$(printf '{\"jsonrpc\":\"2.0\",\"id\":12,\"method\":\"tools/call\",\"params\":{\"name\":\"gs_sym_impact\",\"arguments\":{\"symbol\":\"dep_base\",\"path\":\"%s/dep_base.gs\",\"store\":\"%s/dep_caller2.gs\"}}}\\n' \"$TMPD\" \"$TMPD\" | env -i PATH=\"\" \"$TMPD/gmc.elf\" mcp); R13=$(printf '{\"jsonrpc\":\"2.0\",\"id\":13,\"method\":\"tools/call\",\"params\":{\"name\":\"gs_verify_laws\",\"arguments\":{\"path\":\"%s/dep_caller2.gs\",\"symbol\":\"law_caller2\",\"args\":\"4\",\"mock_effects\":\"fn dep_base(x: int) -> int = x + 3;\"}}}\\n' \"$TMPD\" | env -i PATH=\"\" \"$TMPD/gmc.elf\" mcp); R14=$(printf '{\"jsonrpc\":\"2.0\",\"id\":14,\"method\":\"tools/call\",\"params\":{\"name\":\"gs_verify_laws\",\"arguments\":{\"path\":\"%s/dep_caller2.gs\",\"symbol\":\"law_caller2\",\"args\":\"4\",\"mock_effects\":\"fn dep_base(x: int) -> int = x + 9;\"}}}\\n' \"$TMPD\" | env -i PATH=\"\" \"$TMPD/gmc.elf\" mcp); R15=$(printf '{\"jsonrpc\":\"2.0\",\"id\":15,\"method\":\"tools/call\",\"params\":{\"name\":\"gs_sym_impact\",\"arguments\":{\"symbol\":\"dep_base\",\"path\":\"%s/dep_base.gs\",\"store\":\"%s/dep_caller_bad.gs\"}}}\\n' \"$TMPD\" \"$TMPD\" | env -i PATH=\"\" \"$TMPD/gmc.elf\" mcp); printf \"%s\" \"$R1\" | grep -q '\"exit_code\":5' && printf \"%s\" \"$R2\" | grep -q '\"exit_code\":0' && printf \"%s\" \"$R3\" | grep -q '\"exit_code\":1' && printf \"%s\" \"$R4\" | grep -q '\"exit_code\":1' && printf \"%s\" \"$R4\" | grep -q 'E_UNDEFINED_SYMBOL' && printf \"%s\" \"$R4\" | grep -q 'undefined_symbol:eff_combine' && printf \"%s\" \"$R5\" | grep -q '\"exit_code\":42' && printf \"%s\" \"$R6\" | grep -q '\"exit_code\":0' && printf \"%s\" \"$R7\" | grep -q '\"exit_code\":1' && printf \"%s\" \"$R8\" | grep -q '\"exit_code\":0' && printf \"%s\" \"$R8\" | grep -q 'GS_IMP_OK d= 1 r= 1 f= 2' && printf \"%s\" \"$R9\" | grep -q 'GS_IMP_OK d= 0 r= 0 f= 0' && printf \"%s\" \"$R10\" | grep -q '\"exit_code\":1' && printf \"%s\" \"$R10\" | grep -q 'undefined_symbol:dep_base' && printf \"%s\" \"$R11\" | grep -q '\"exit_code\":14' && printf \"%s\" \"$R12\" | grep -q '\"exit_code\":0' && printf \"%s\" \"$R12\" | grep -q 'GS_IMP_OK d= 1 r= 1 f= 2' && printf \"%s\" \"$R13\" | grep -q '\"exit_code\":0' && printf \"%s\" \"$R14\" | grep -q '\"exit_code\":1' && test ! -e /tmp/gs_mcp_harness.gs && test ! -e /tmp/gs_mcp_harness.elf && printf \"%s\" \"$R8\" | grep -q 'GS_BATCH_IMP tot=2 pass=2 fail=0' && printf \"%s\" \"$R9\" | grep -q 'GS_BATCH_IMP tot=0 pass=0 fail=0' && printf \"%s\" \"$R12\" | grep -q 'GS_BATCH_IMP tot=2 pass=2 fail=0' && printf \"%s\" \"$R15\" | grep -q '\"exit_code\":1' && printf \"%s\" \"$R15\" | grep -q 'GS_BATCH_IMP tot=2 pass=1 fail=1' && test ! -e /tmp/gs_mcp_harness_chk.gs && test ! -e /tmp/.gmc_v2_chk.elf && echo \"GS_MCP_V2_IMPACT_AND_AUTOREPAIR_PASS\""
       ],
       "status": "active"
     },
@@ -3636,15 +3636,15 @@
     },
     {
       "id": "gsd-sock-client-selftest",
-      "source": "std/gsd_sock_client.gs",
+      "source": "std/gsd_sock.gs",
       "tool": "gs-seed",
       "command": [
         "sh",
         "-c",
-        "TMPD=$(mktemp -d /tmp/gs_gsd_sock_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile std/gsd_sock_client.gs \"$TMPD/c1.elf\" --cli --regions 0 --scalars 0 >/dev/null && env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile std/gsd_sock_client.gs \"$TMPD/c2.elf\" --cli --regions 0 --scalars 0 >/dev/null && test \"$(sha256sum \"$TMPD/c1.elf\" | cut -d\" \" -f1)\" = \"$(sha256sum \"$TMPD/c2.elf\" | cut -d\" \" -f1)\" && chmod 755 \"$TMPD/c1.elf\" && env -i PATH=\"\" \"$TMPD/c1.elf\" && echo \"GSD_SOCK_CLIENT_SELFTEST_PASS\""
+        "TMPD=$(mktemp -d /tmp/gs_gsd_sock_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile std/gsd_sock.gs \"$TMPD/c1.elf\" --cli --regions 0 --scalars 0 >/dev/null && env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile std/gsd_sock.gs \"$TMPD/c2.elf\" --cli --regions 0 --scalars 0 >/dev/null && test \"$(sha256sum \"$TMPD/c1.elf\" | cut -d\" \" -f1)\" = \"$(sha256sum \"$TMPD/c2.elf\" | cut -d\" \" -f1)\" && chmod 755 \"$TMPD/c1.elf\" && env -i PATH=\"\" \"$TMPD/c1.elf\" && echo \"GSD_SOCK_CLIENT_SELFTEST_PASS\""
       ],
       "inputs": [
-        "std/gsd_sock_client.gs"
+        "std/gsd_sock.gs"
       ],
       "depends_on": [],
       "expected": {
@@ -3711,15 +3711,15 @@
     },
     {
       "id": "gsd-sock-loopback-e2e",
-      "source": "std/gsd_sock_loopback.gs",
+      "source": "std/gsd_sock.gs",
       "tool": "gs-seed",
       "command": [
         "sh",
         "-c",
-        "TMPD=$(mktemp -d /tmp/gs_gsd_lb_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile std/gsd_sock_loopback.gs \"$TMPD/lb1.elf\" --cli --regions 0 --scalars 0 >/dev/null && env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile std/gsd_sock_loopback.gs \"$TMPD/lb2.elf\" --cli --regions 0 --scalars 0 >/dev/null && test \"$(sha256sum \"$TMPD/lb1.elf\" | cut -d\" \" -f1)\" = \"$(sha256sum \"$TMPD/lb2.elf\" | cut -d\" \" -f1)\" && chmod 755 \"$TMPD/lb1.elf\" && env -i PATH=\"\" \"$TMPD/lb1.elf\" | grep -q \"GSD1_RTT_US=\" && echo \"GSD1_LOOPBACK_E2E_PASS\""
+        "TMPD=$(mktemp -d /tmp/gs_gsd_lb_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile std/gsd_sock.gs \"$TMPD/lb1.elf\" --cli --regions 0 --scalars 0 >/dev/null && env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile std/gsd_sock.gs \"$TMPD/lb2.elf\" --cli --regions 0 --scalars 0 >/dev/null && test \"$(sha256sum \"$TMPD/lb1.elf\" | cut -d\" \" -f1)\" = \"$(sha256sum \"$TMPD/lb2.elf\" | cut -d\" \" -f1)\" && chmod 755 \"$TMPD/lb1.elf\" && env -i PATH=\"\" \"$TMPD/lb1.elf\" | grep -q \"GSD1_RTT_US=\" && echo \"GSD1_LOOPBACK_E2E_PASS\""
       ],
       "inputs": [
-        "std/gsd_sock_loopback.gs"
+        "std/gsd_sock.gs"
       ],
       "depends_on": [],
       "expected": {
@@ -4361,10 +4361,10 @@
     {
       "id": "gsd-sock-burst-p99-e2e",
       "category": "gsd-transport",
-      "source": "std/gsd_sock_burst.gs",
+      "source": "std/gsd_sock.gs",
       "tool": "gs-seed",
       "inputs": [
-        "std/gsd_sock_burst.gs",
+        "std/gsd_sock.gs",
         "tools/gs-swarm-daemon/gsd_rpc_batch.gs"
       ],
       "depends_on": [],
@@ -4381,7 +4381,7 @@
       "command": [
         "sh",
         "-c",
-        "TMPD=$(mktemp -d /tmp/gsd_burst_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile std/gsd_sock_burst.gs \"$TMPD/burst.elf\" --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$TMPD/burst.elf\" && OUT=$(env -i PATH=\"\" \"$TMPD/burst.elf\") && printf '%s\\n' \"$OUT\" | grep -q 'GSD1_BURST_N=100 ' && echo \"$OUT GSD1_BURST_P99_PASS\""
+        "TMPD=$(mktemp -d /tmp/gsd_burst_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile std/gsd_sock.gs \"$TMPD/burst.elf\" --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$TMPD/burst.elf\" && OUT=$(env -i PATH=\"\" \"$TMPD/burst.elf\") && printf '%s\\n' \"$OUT\" | grep -q 'GSD1_BURST_N=100 ' && echo \"$OUT GSD1_BURST_P99_PASS\""
       ],
       "status": "active",
       "verified_at": "2026-12-26",
@@ -4689,7 +4689,7 @@
       "tool": "gs-seed",
       "inputs": [
         "tests/std/gsd_mcp_crash_fallback_e2e.gs",
-        "std/gmc-oracle-parts/gmc_oracle_p02.gs",
+        "std/gmc_oracle.gs",
         "tools/gs-swarm-daemon/gsd_loop_server.gs"
       ],
       "depends_on": [],
@@ -5385,8 +5385,8 @@
         "std/gs_multicall.gs",
         "std/gmc_core.gs",
         "std/gmc_mcp.gs",
-        "std/gmc-oracle-parts/gmc_oracle_p01.gs",
-        "std/gmc-oracle-parts/gmc_oracle_p02.gs",
+        "std/gmc_oracle.gs",
+        "std/gmc_oracle.gs",
         "tools/gs-swarm-daemon/gsd_loop_server.gs",
         "std/swarm_epoch.gs"
       ],
@@ -5404,7 +5404,7 @@
       "command": [
         "sh",
         "-c",
-        "TMPD=$(mktemp -d /tmp/gsd_slot50_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; cat std/gmc_core.gs std/gmc-oracle-parts/gmc_oracle_p01.gs std/gmc-oracle-parts/gmc_oracle_p02.gs std/gmc_mcp.gs std/gs_multicall.gs > \"$TMPD/gmc.gs\" && env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile \"$TMPD/gmc.gs\" \"$TMPD/gmc.elf\" --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$TMPD/gmc.elf\" && printf '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"gs_eval\",\"arguments\":{\"path\":\"std/swarm_epoch.gs\",\"symbol\":\"swarm_shard_id\",\"args\":\"261\"}}}\\n' | env -i PATH=\"\" \"$TMPD/gmc.elf\" mcp --gsd-port 1 | grep -q '\"exit_code\":5' && echo 'GSD_GMC_SLOT50_E2E=PASS'"
+        "TMPD=$(mktemp -d /tmp/gsd_slot50_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; cat std/gmc_core.gs std/gmc_oracle.gs std/gmc_oracle.gs std/gmc_mcp.gs std/gs_multicall.gs > \"$TMPD/gmc.gs\" && env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile \"$TMPD/gmc.gs\" \"$TMPD/gmc.elf\" --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$TMPD/gmc.elf\" && printf '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"gs_eval\",\"arguments\":{\"path\":\"std/swarm_epoch.gs\",\"symbol\":\"swarm_shard_id\",\"args\":\"261\"}}}\\n' | env -i PATH=\"\" \"$TMPD/gmc.elf\" mcp --gsd-port 1 | grep -q '\"exit_code\":5' && echo 'GSD_GMC_SLOT50_E2E=PASS'"
       ],
       "status": "active",
       "title": "gmc.elf persistent slot-50 GSD1 TCP loopback (--gsd-port) strict E2E",
@@ -6094,10 +6094,10 @@
         "std/slice.gs",
         "std/io.gs",
         "std/net_core_proto.gs",
-        "std/http.gs",
+        "std/http_core.gs",
         "std/codec_json.gs",
         "std/net_dns.gs",
-        "std/wal.gs"
+        "std/kv_wal_core.gs"
       ],
       "depends_on": [],
       "expected": {
@@ -6108,7 +6108,7 @@
       "verified_at": "2026-12-26",
       "max_age_days": 30,
       "mandatory": true,
-      "command": "TMP=$(mktemp /tmp/gs_k4c_XXXXXX.elf) && trap 'rm -f \"$TMP\"' EXIT && ./bootstrap/gs-seed.x86_64.elf --det-compile integration/contour4-ref-daemon/canonical_stack_seccomp_gate.gs \"$TMP\" --dep std/arena.gs --dep std/slice.gs --dep std/io.gs --dep std/net_core_proto.gs --dep std/http.gs --dep std/codec_json.gs --dep std/net_dns.gs --dep std/wal.gs --cli --regions 0 --scalars 0 && env -i PATH=\"\" \"$TMP\"",
+      "command": "TMP=$(mktemp /tmp/gs_k4c_XXXXXX.elf) && trap 'rm -f \"$TMP\"' EXIT && ./bootstrap/gs-seed.x86_64.elf --det-compile integration/contour4-ref-daemon/canonical_stack_seccomp_gate.gs \"$TMP\" --dep std/arena.gs --dep std/slice.gs --dep std/io.gs --dep std/net_core_proto.gs --dep std/http_core.gs --dep std/codec_json.gs --dep std/net_dns.gs --dep std/kv_wal_core.gs --cli --regions 0 --scalars 0 && env -i PATH=\"\" \"$TMP\"",
       "status": "active",
       "tool": "gs-seed",
       "legacy_obligations": [],
@@ -6290,9 +6290,9 @@
         "examples/pure-gs/examples_bench_master_gate.gs",
         "scripts/pure-gs/gs_retired_wrappers_gate.gs",
         "benchmarks/agentic-arena/gs_arena_1000_integrity_gate.gs",
-        "std/service_frame.gs",
-        "std/service_error.gs",
-        "std/service_dispatch.gs"
+        "std/service_core.gs",
+        "std/service_core.gs",
+        "std/service_core.gs"
       ],
       "depends_on": [],
       "expected": {
@@ -6303,7 +6303,7 @@
       "verified_at": "2026-12-26",
       "max_age_days": 30,
       "mandatory": true,
-      "command": "T1=$(mktemp /tmp/gs_plr_XXXXXX.elf); T2=$(mktemp /tmp/gs_ex_XXXXXX.elf); TO=$(mktemp /tmp/gs_exo_XXXXXX.bin); trap 'rm -f \"$T1\" \"$T2\" \"$TO\"' EXIT; ./bootstrap/gs-seed.x86_64.elf --det-compile integration/pure_lib_contract_runner.gs \"$T1\" --dep scripts/pure-gs/gs_retired_wrappers_gate.gs --dep benchmarks/agentic-arena/gs_arena_1000_integrity_gate.gs --dep std/service_frame.gs --dep std/service_error.gs --dep std/service_dispatch.gs --cli --regions 0 --scalars 0 >/dev/null && env -i PATH=\"\" \"$T1\" && ./bootstrap/gs-seed.x86_64.elf --det-compile examples/pure-gs/examples_bench_master_gate.gs \"$T2\" --ordinal -1 --regions 1 --scalars 0 --geo 64,0,0,0,0,0,0,0 --region-result >/dev/null && { printf \"\\100\\000\\000\\000\\000\\000\\000\\000\\000\\000\\000\\000\"; for idx in 1 2 3 4 5 6 7 8 9 10; do printf \"\\001\\000\\000\\000\"; done; dd if=/dev/zero bs=212 count=1 2>/dev/null; } | env -i PATH=\"\" \"$T2\" > \"$TO\" && [ \"$(od -An -t d4 -j 0 -N 8 \"$TO\" | tr -s \" \")\" = \" 0 10\" ] && { printf \"\\100\\000\\000\\000\\000\\000\\000\\000\\000\\000\\000\\000\"; for idx in 1 2 3 4 5 6 7 8 9; do printf \"\\001\\000\\000\\000\"; done; dd if=/dev/zero bs=216 count=1 2>/dev/null; } | env -i PATH=\"\" \"$T2\" > \"$TO\" && [ \"$(od -An -t d4 -j 0 -N 8 \"$TO\" | tr -s \" \")\" = \" 1 9\" ] && { printf \"\\100\\000\\000\\000\\000\\000\\000\\000\\001\\000\\000\\000\"; for idx in 1 2 3 4 5 6 7; do printf \"\\001\\000\\000\\000\"; done; dd if=/dev/zero bs=224 count=1 2>/dev/null; } | env -i PATH=\"\" \"$T2\" > \"$TO\" && [ \"$(od -An -t d4 -j 0 -N 8 \"$TO\" | tr -s \" \")\" = \" 0 7\" ] && { printf \"\\100\\000\\000\\000\\000\\000\\000\\000\\011\\000\\000\\000\"; for idx in 1 2 3 4 5 6 7 8 9 10; do printf \"\\001\\000\\000\\000\"; done; dd if=/dev/zero bs=212 count=1 2>/dev/null; } | env -i PATH=\"\" \"$T2\" > \"$TO\" && [ \"$(od -An -t d4 -j 0 -N 8 \"$TO\" | tr -s \" \")\" = \" 2 -1\" ]",
+      "command": "T1=$(mktemp /tmp/gs_plr_XXXXXX.elf); T2=$(mktemp /tmp/gs_ex_XXXXXX.elf); TO=$(mktemp /tmp/gs_exo_XXXXXX.bin); trap 'rm -f \"$T1\" \"$T2\" \"$TO\"' EXIT; ./bootstrap/gs-seed.x86_64.elf --det-compile integration/pure_lib_contract_runner.gs \"$T1\" --dep scripts/pure-gs/gs_retired_wrappers_gate.gs --dep benchmarks/agentic-arena/gs_arena_1000_integrity_gate.gs --dep std/service_core.gs --dep std/service_core.gs --dep std/service_core.gs --cli --regions 0 --scalars 0 >/dev/null && env -i PATH=\"\" \"$T1\" && ./bootstrap/gs-seed.x86_64.elf --det-compile examples/pure-gs/examples_bench_master_gate.gs \"$T2\" --ordinal -1 --regions 1 --scalars 0 --geo 64,0,0,0,0,0,0,0 --region-result >/dev/null && { printf \"\\100\\000\\000\\000\\000\\000\\000\\000\\000\\000\\000\\000\"; for idx in 1 2 3 4 5 6 7 8 9 10; do printf \"\\001\\000\\000\\000\"; done; dd if=/dev/zero bs=212 count=1 2>/dev/null; } | env -i PATH=\"\" \"$T2\" > \"$TO\" && [ \"$(od -An -t d4 -j 0 -N 8 \"$TO\" | tr -s \" \")\" = \" 0 10\" ] && { printf \"\\100\\000\\000\\000\\000\\000\\000\\000\\000\\000\\000\\000\"; for idx in 1 2 3 4 5 6 7 8 9; do printf \"\\001\\000\\000\\000\"; done; dd if=/dev/zero bs=216 count=1 2>/dev/null; } | env -i PATH=\"\" \"$T2\" > \"$TO\" && [ \"$(od -An -t d4 -j 0 -N 8 \"$TO\" | tr -s \" \")\" = \" 1 9\" ] && { printf \"\\100\\000\\000\\000\\000\\000\\000\\000\\001\\000\\000\\000\"; for idx in 1 2 3 4 5 6 7; do printf \"\\001\\000\\000\\000\"; done; dd if=/dev/zero bs=224 count=1 2>/dev/null; } | env -i PATH=\"\" \"$T2\" > \"$TO\" && [ \"$(od -An -t d4 -j 0 -N 8 \"$TO\" | tr -s \" \")\" = \" 0 7\" ] && { printf \"\\100\\000\\000\\000\\000\\000\\000\\000\\011\\000\\000\\000\"; for idx in 1 2 3 4 5 6 7 8 9 10; do printf \"\\001\\000\\000\\000\"; done; dd if=/dev/zero bs=212 count=1 2>/dev/null; } | env -i PATH=\"\" \"$T2\" > \"$TO\" && [ \"$(od -An -t d4 -j 0 -N 8 \"$TO\" | tr -s \" \")\" = \" 2 -1\" ]",
       "status": "active",
       "tool": "gs-seed",
       "legacy_obligations": [],

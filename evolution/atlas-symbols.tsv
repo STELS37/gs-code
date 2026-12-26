@@ -539,15 +539,15 @@ std/cli_text_util.gs:5	std_diff_bounds_ok	(a_lines:int, b_lines:int)->int	-
 std/cli_text_util.gs:8	std_diff_edit_distance_from_lcs	(a_lines:int, b_lines:int, lcs_len:int)->int	-
 std/cli_text_util.gs:11	std_diff_is_identical	(a_lines:int, b_lines:int, lcs_len:int)->int	-
 std/durable-queue.gs:6	std_dq_table_words	()->int	-
-std/elf-http.gs:5	std_elf_http_default_port	()->int	-
-std/elf-http.gs:6	std_elf_http_max_header_bytes	()->int	-
-std/elf-http.gs:8	std_elf_http_frame_bytes	(body_bytes:int)->int	-
-std/elf-stream.gs:5	std_elf_stream_buffer_bytes	(chunks:int)->int	-
-std/elf-websocket.gs:5	std_elf_ws_magic_len	()->int	-
-std/elf-websocket.gs:6	std_elf_ws_header_bytes	()->int	-
-std/elf-websocket.gs:8	std_elf_ws_frame_bytes	(payload_bytes:int)->int	-
-std/elf.gs:5	std_elf64_phdr_bytes	()->int	-
-std/elf.gs:6	std_elf64_total_size	(code_bytes:int)->int	-
+std/elf_runtime.gs:5	std_elf_http_default_port	()->int	-
+std/elf_runtime.gs:6	std_elf_http_max_header_bytes	()->int	-
+std/elf_runtime.gs:8	std_elf_http_frame_bytes	(body_bytes:int)->int	-
+std/elf_runtime.gs:5	std_elf_stream_buffer_bytes	(chunks:int)->int	-
+std/elf_runtime.gs:5	std_elf_ws_magic_len	()->int	-
+std/elf_runtime.gs:6	std_elf_ws_header_bytes	()->int	-
+std/elf_runtime.gs:8	std_elf_ws_frame_bytes	(payload_bytes:int)->int	-
+std/elf_runtime.gs:5	std_elf64_phdr_bytes	()->int	-
+std/elf_runtime.gs:6	std_elf64_total_size	(code_bytes:int)->int	-
 std/exec.gs:8	exec_tail_max_bytes	()->int	-
 std/exec.gs:9	exec_o_nonblock	()->int	-
 std/exec.gs:10	exec_e_timeout_rc	()->int	-
@@ -678,151 +678,151 @@ std/gcra_admission.gs:59	gcra_selftest	()->int	-
 std/gcra_admission.gs:74	main	()->int	-
 std/fs_path_archive.gs:6	std_glob_is_meta	(b:int)->int	-
 std/fs_path_archive.gs:8	std_glob_in_range	(c:int, lo:int, hi:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:3	gmo_oc	(st:int, ch:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:12	gmo_o2	(st:int, a:int, b:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:13	gmo_o3	(st:int, a:int, b:int, c:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:14	gmo_o4	(st:int, a:int, b:int, c:int, d:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:15	gmo_emit_ok_pfx	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:26	gmo_emit_ok_sfx	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:29	gmo_emit_open_err	(st:int, path_ptr:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:43	gmo_emit_spec_body_c0	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:57	gmo_emit_spec_body_c1	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:71	gmo_emit_spec_body_c2	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:85	gmo_emit_spec_body_c3	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:99	gmo_emit_spec_body_c4	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:113	gmo_emit_spec_body_c5	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:127	gmo_emit_spec_body_c6	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:141	gmo_emit_spec_body_c7	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:155	gmo_emit_spec_body_c8	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:169	gmo_emit_spec_body_c9	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:183	gmo_emit_spec_body_c10	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:197	gmo_emit_spec_body_c11	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:211	gmo_emit_spec_body_c12	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:225	gmo_emit_spec_body_c13	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:239	gmo_emit_spec_body_c14	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:253	gmo_emit_spec_body_c15	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:267	gmo_emit_spec_body_c16	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:281	gmo_emit_spec_body_c17	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:295	gmo_emit_spec_body_c18	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:309	gmo_emit_spec_body_c19	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:323	gmo_emit_spec_body_c20	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:337	gmo_emit_spec_body_c21	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:351	gmo_emit_spec_body_c22	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:365	gmo_emit_spec_body_c23	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:379	gmo_emit_spec_body_c24	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:393	gmo_emit_spec_body_c25	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:407	gmo_emit_spec_body_c26	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:421	gmo_emit_spec_body_c27	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:435	gmo_emit_spec_body_c28	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:449	gmo_emit_spec_body_c29	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:463	gmo_emit_spec_body_c30	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:477	gmo_emit_spec_body_c31	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:491	gmo_emit_spec_body_c32	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:503	gmo_emit_spec_body_g0	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:515	gmo_emit_spec_body_g1	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:527	gmo_emit_spec_body_g2	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:539	gmo_emit_spec_body_c33	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:553	gmo_emit_spec_body_c34	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:567	gmo_emit_spec_body_c35	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:580	gmo_emit_spec_body_g3	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:588	gmo_emit_spec_body	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:594	gmo_handle_spec_mcp	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:600	gmo_handle_spec_cli	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:603	gmo_sb	(st:int, off:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:605	gmo_read_file_step	(acc:int, i:int, st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:613	gmo_is_decl	(st:int, off:int, llen:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:625	gmo_find_nl_step	(found:int, i:int, st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:631	gmo_find_eq_step	(found:int, i:int, st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:637	gmo_emit_slice_step	(acc:int, i:int, st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:642	gmo_emit_sig_line	(st:int, ls:int, slen:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:646	gmo_match_at_step	(ok:int, j:int, st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:652	gmo_sub_step	(found:int, i:int, st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:658	gmo_line_matches	(st:int, ls:int, slen:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:666	gmo_emit_with_eff	(st:int, ls:int, slen:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:673	gmo_process_line	(st:int, ls:int, le:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:685	gmo_scan_step	(acc:int, i:int, st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:698	gmo_scan_file	(st:int, path_ptr:int, json_mode:int, filter_mode:int, q_len:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:716	gmo_handle_context_mcp	(st:int, path_ptr:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:721	gmo_handle_hole_mcp	(st:int, path_ptr:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:726	gmo_copy_cli_q_step	(acc:int, i:int, st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:733	gmo_handle_hole_cli	(st:int, path_ptr:int, q_ptr:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:738	gmo_tool_eq_spec	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:742	gmo_tool_eq_context	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:747	gmo_tool_eq_hole	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:751	gmo_match_query_key	(st:int, p:int, endp:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:760	gmo_put_v2_driver_path	(st:int, off:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:817	gmo_put_flag_compile	(st:int, off:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:828	gmo_put_flag_diag_json	(st:int, off:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:841	gmo_put_flag_normalize	(st:int, off:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:854	gmo_put_flag_json	(st:int, off:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:862	gmo_put_tmp_chk_elf	(st:int, off:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:884	gmo_tool_eq_normalize	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:887	gmo_tool_eq_verify_laws	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:890	gmo_tool_eq_eval	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:893	gmo_is_gs_ext	(p:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:897	gmo_put_seed_rel	(st:int, off:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:928	gmo_put_seed_up	(st:int, off:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:962	gmo_put_seed_abs	(st:int, off:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:1015	gmo_put_flag_compile_s	(st:int, off:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:1026	gmo_put_harness_gs	(st:int, off:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:1051	gmo_put_harness_elf	(st:int, off:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:1077	gmo_put_flag_cli	(st:int, off:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:1085	gmo_put_flag_no_isolate	(st:int, off:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:1100	gmo_put_eval_pfx	(st:int, off:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:1195	gmo_put_eval_sfx	(st:int, off:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:1202	gmo_put_law_sfx	(st:int, off:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:1222	gmo_put_zero_arg	(st:int, off:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:1227	gmo_probe_file_ok	(st:int, off:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:1231	gmo_resolve_seed_path	(st:int, off:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:1237	gmo_append_b	(st:int, pos:int, b:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:1239	gmo_append_cstr_step	(pos:int, i:int, st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:1244	gmo_append_cstr	(st:int, pos:int, src_ptr:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:1249	gmo_write_harness_step	(acc:int, i:int, st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:1256	gmo_capture_bin	(st:int, bin_ptr:int, timeout_ms:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:1290	gmo_capture_compile_harness	(st:int, src_ptr:int, out_ptr:int, timeout_ms:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:1334	gmo_put_harness_chk_gs	(st:int, off:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p01.gs:1362	gmo_put_pure_eval_pfx	(st:int, off:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p02.gs:3	gmo_put_pure_eval_sfx	(st:int, off:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p02.gs:8	gmo_put_pure_law_sfx	(st:int, off:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p02.gs:27	gmo_wipe_file	(st:int, path_ptr:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p02.gs:31	gmo_capture_det_compile_diag	(st:int, src_ptr:int, out_ptr:int, timeout_ms:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p02.gs:72	gmo_fallback_diag_mcp	(st:int, cs:int, tm2:int, sym_ptr:int, aptr:int, is_law:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p02.gs:90	gmo_emit_and_wipe_harness	(st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p02.gs:96	gmo_run_harness_mcp	(st:int, path_ptr:int, has_sym:int, sym_ptr:int, has_args:int, args_ptr:int, h...)->int	-
-std/gmc-oracle-parts/gmc_oracle_p02.gs:130	gmo_capture_v2	(st:int, f1:int, a1:int, a2:int, f2:int, timeout_ms:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p02.gs:169	gmo_run_check_json	(st:int, path_ptr:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p02.gs:175	gmo_run_normalize_json	(st:int, path_ptr:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p02.gs:179	gmo_is_law_line	(st:int, off:int, llen:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p02.gs:181	gmo_is_eff_line	(st:int, off:int, llen:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p02.gs:183	gmo_law_scan_step	(acc:int, i:int, st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p02.gs:198	gmo_handle_verify_laws_core	(st:int, path_ptr:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p02.gs:216	gmo_emit_cap_esc_byte	(st:int, b:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p02.gs:223	gmo_emit_cap_esc_step	(st:int, i:int, cap_len:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p02.gs:225	gmo_emit_laws_json	(st:int, is_mcp:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p02.gs:251	gmo_handle_verify_laws_mcp	(st:int, path_ptr:int, has_sym:int, sym_ptr:int, has_args:int, args_ptr:int, h...)->int	-
-std/gmc-oracle-parts/gmc_oracle_p02.gs:254	gmo_handle_verify_laws_cli	(st:int, path_ptr:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p02.gs:257	gmo_handle_normalize_mcp	(st:int, path_ptr:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p02.gs:260	gmo_handle_eval_mcp	(st:int, path_ptr:int, has_sym:int, sym_ptr:int, has_args:int, args_ptr:int, h...)->int	-
-std/gmc-oracle-parts/gmc_oracle_p02.gs:263	gmo_handle_check_auto_mcp	(st:int, path_ptr:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p02.gs:267	gmo_agg_step	(acc:int, i:int, codes_buf:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p02.gs:274	gmo_batch_impact_aggregate	(codes_buf:int, count:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p02.gs:277	gmo_copy_bytes_step	(st:int, i:int, spec:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p02.gs:281	gmo_copy_cstr_step	(st:int, i:int, spec:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p02.gs:286	gmo_imp_find_nl_step	(acc:int, i:int, st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p02.gs:290	gmo_imp_is_summary	(st:int, pos:int, llen:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p02.gs:301	gmo_imp_tok_step	(acc:int, i:int, st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p02.gs:309	gmo_imp_eq_step	(acc:int, i:int, st:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p02.gs:311	gmo_imp_paths_eq	(st:int, dlen:int, tlen:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p02.gs:314	gmo_imp_copy_fd_step	(st:int, i:int, fd_in:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p02.gs:321	gmo_imp_append_file	(st:int, fd_out:int, path_ptr:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p02.gs:329	gmo_imp_build_pair	(st:int, tgt_ptr:int, dep_ptr:int, out_ptr:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p02.gs:339	gmo_imp_check_one	(st:int, dlen:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p02.gs:351	gmo_imp_batch_step	(st:int, i:int, dummy:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p02.gs:374	gmo_imp_emit_u_cap	(st:int, pos:int, v:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p02.gs:379	gmo_imp_append_summary	(st:int, base:int, tot:int, pass:int, fail:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p02.gs:418	gmo_gsd_copy_code_step	(st:int, i:int, spec:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p02.gs:423	gmo_gsd_batch_impact_transport	(st:int, sock_fd:int, codes_buf:int, count:int)->int	-
-std/gmc-oracle-parts/gmc_oracle_p02.gs:454	gmo_handle_impact_batch_mcp	(st:int, has_store:int)->int	-
+std/gmc_oracle.gs:3	gmo_oc	(st:int, ch:int)->int	-
+std/gmc_oracle.gs:12	gmo_o2	(st:int, a:int, b:int)->int	-
+std/gmc_oracle.gs:13	gmo_o3	(st:int, a:int, b:int, c:int)->int	-
+std/gmc_oracle.gs:14	gmo_o4	(st:int, a:int, b:int, c:int, d:int)->int	-
+std/gmc_oracle.gs:15	gmo_emit_ok_pfx	(st:int)->int	-
+std/gmc_oracle.gs:26	gmo_emit_ok_sfx	(st:int)->int	-
+std/gmc_oracle.gs:29	gmo_emit_open_err	(st:int, path_ptr:int)->int	-
+std/gmc_oracle.gs:43	gmo_emit_spec_body_c0	(st:int)->int	-
+std/gmc_oracle.gs:57	gmo_emit_spec_body_c1	(st:int)->int	-
+std/gmc_oracle.gs:71	gmo_emit_spec_body_c2	(st:int)->int	-
+std/gmc_oracle.gs:85	gmo_emit_spec_body_c3	(st:int)->int	-
+std/gmc_oracle.gs:99	gmo_emit_spec_body_c4	(st:int)->int	-
+std/gmc_oracle.gs:113	gmo_emit_spec_body_c5	(st:int)->int	-
+std/gmc_oracle.gs:127	gmo_emit_spec_body_c6	(st:int)->int	-
+std/gmc_oracle.gs:141	gmo_emit_spec_body_c7	(st:int)->int	-
+std/gmc_oracle.gs:155	gmo_emit_spec_body_c8	(st:int)->int	-
+std/gmc_oracle.gs:169	gmo_emit_spec_body_c9	(st:int)->int	-
+std/gmc_oracle.gs:183	gmo_emit_spec_body_c10	(st:int)->int	-
+std/gmc_oracle.gs:197	gmo_emit_spec_body_c11	(st:int)->int	-
+std/gmc_oracle.gs:211	gmo_emit_spec_body_c12	(st:int)->int	-
+std/gmc_oracle.gs:225	gmo_emit_spec_body_c13	(st:int)->int	-
+std/gmc_oracle.gs:239	gmo_emit_spec_body_c14	(st:int)->int	-
+std/gmc_oracle.gs:253	gmo_emit_spec_body_c15	(st:int)->int	-
+std/gmc_oracle.gs:267	gmo_emit_spec_body_c16	(st:int)->int	-
+std/gmc_oracle.gs:281	gmo_emit_spec_body_c17	(st:int)->int	-
+std/gmc_oracle.gs:295	gmo_emit_spec_body_c18	(st:int)->int	-
+std/gmc_oracle.gs:309	gmo_emit_spec_body_c19	(st:int)->int	-
+std/gmc_oracle.gs:323	gmo_emit_spec_body_c20	(st:int)->int	-
+std/gmc_oracle.gs:337	gmo_emit_spec_body_c21	(st:int)->int	-
+std/gmc_oracle.gs:351	gmo_emit_spec_body_c22	(st:int)->int	-
+std/gmc_oracle.gs:365	gmo_emit_spec_body_c23	(st:int)->int	-
+std/gmc_oracle.gs:379	gmo_emit_spec_body_c24	(st:int)->int	-
+std/gmc_oracle.gs:393	gmo_emit_spec_body_c25	(st:int)->int	-
+std/gmc_oracle.gs:407	gmo_emit_spec_body_c26	(st:int)->int	-
+std/gmc_oracle.gs:421	gmo_emit_spec_body_c27	(st:int)->int	-
+std/gmc_oracle.gs:435	gmo_emit_spec_body_c28	(st:int)->int	-
+std/gmc_oracle.gs:449	gmo_emit_spec_body_c29	(st:int)->int	-
+std/gmc_oracle.gs:463	gmo_emit_spec_body_c30	(st:int)->int	-
+std/gmc_oracle.gs:477	gmo_emit_spec_body_c31	(st:int)->int	-
+std/gmc_oracle.gs:491	gmo_emit_spec_body_c32	(st:int)->int	-
+std/gmc_oracle.gs:503	gmo_emit_spec_body_g0	(st:int)->int	-
+std/gmc_oracle.gs:515	gmo_emit_spec_body_g1	(st:int)->int	-
+std/gmc_oracle.gs:527	gmo_emit_spec_body_g2	(st:int)->int	-
+std/gmc_oracle.gs:539	gmo_emit_spec_body_c33	(st:int)->int	-
+std/gmc_oracle.gs:553	gmo_emit_spec_body_c34	(st:int)->int	-
+std/gmc_oracle.gs:567	gmo_emit_spec_body_c35	(st:int)->int	-
+std/gmc_oracle.gs:580	gmo_emit_spec_body_g3	(st:int)->int	-
+std/gmc_oracle.gs:588	gmo_emit_spec_body	(st:int)->int	-
+std/gmc_oracle.gs:594	gmo_handle_spec_mcp	(st:int)->int	-
+std/gmc_oracle.gs:600	gmo_handle_spec_cli	(st:int)->int	-
+std/gmc_oracle.gs:603	gmo_sb	(st:int, off:int)->int	-
+std/gmc_oracle.gs:605	gmo_read_file_step	(acc:int, i:int, st:int)->int	-
+std/gmc_oracle.gs:613	gmo_is_decl	(st:int, off:int, llen:int)->int	-
+std/gmc_oracle.gs:625	gmo_find_nl_step	(found:int, i:int, st:int)->int	-
+std/gmc_oracle.gs:631	gmo_find_eq_step	(found:int, i:int, st:int)->int	-
+std/gmc_oracle.gs:637	gmo_emit_slice_step	(acc:int, i:int, st:int)->int	-
+std/gmc_oracle.gs:642	gmo_emit_sig_line	(st:int, ls:int, slen:int)->int	-
+std/gmc_oracle.gs:646	gmo_match_at_step	(ok:int, j:int, st:int)->int	-
+std/gmc_oracle.gs:652	gmo_sub_step	(found:int, i:int, st:int)->int	-
+std/gmc_oracle.gs:658	gmo_line_matches	(st:int, ls:int, slen:int)->int	-
+std/gmc_oracle.gs:666	gmo_emit_with_eff	(st:int, ls:int, slen:int)->int	-
+std/gmc_oracle.gs:673	gmo_process_line	(st:int, ls:int, le:int)->int	-
+std/gmc_oracle.gs:685	gmo_scan_step	(acc:int, i:int, st:int)->int	-
+std/gmc_oracle.gs:698	gmo_scan_file	(st:int, path_ptr:int, json_mode:int, filter_mode:int, q_len:int)->int	-
+std/gmc_oracle.gs:716	gmo_handle_context_mcp	(st:int, path_ptr:int)->int	-
+std/gmc_oracle.gs:721	gmo_handle_hole_mcp	(st:int, path_ptr:int)->int	-
+std/gmc_oracle.gs:726	gmo_copy_cli_q_step	(acc:int, i:int, st:int)->int	-
+std/gmc_oracle.gs:733	gmo_handle_hole_cli	(st:int, path_ptr:int, q_ptr:int)->int	-
+std/gmc_oracle.gs:738	gmo_tool_eq_spec	(st:int)->int	-
+std/gmc_oracle.gs:742	gmo_tool_eq_context	(st:int)->int	-
+std/gmc_oracle.gs:747	gmo_tool_eq_hole	(st:int)->int	-
+std/gmc_oracle.gs:751	gmo_match_query_key	(st:int, p:int, endp:int)->int	-
+std/gmc_oracle.gs:760	gmo_put_v2_driver_path	(st:int, off:int)->int	-
+std/gmc_oracle.gs:817	gmo_put_flag_compile	(st:int, off:int)->int	-
+std/gmc_oracle.gs:828	gmo_put_flag_diag_json	(st:int, off:int)->int	-
+std/gmc_oracle.gs:841	gmo_put_flag_normalize	(st:int, off:int)->int	-
+std/gmc_oracle.gs:854	gmo_put_flag_json	(st:int, off:int)->int	-
+std/gmc_oracle.gs:862	gmo_put_tmp_chk_elf	(st:int, off:int)->int	-
+std/gmc_oracle.gs:884	gmo_tool_eq_normalize	(st:int)->int	-
+std/gmc_oracle.gs:887	gmo_tool_eq_verify_laws	(st:int)->int	-
+std/gmc_oracle.gs:890	gmo_tool_eq_eval	(st:int)->int	-
+std/gmc_oracle.gs:893	gmo_is_gs_ext	(p:int)->int	-
+std/gmc_oracle.gs:897	gmo_put_seed_rel	(st:int, off:int)->int	-
+std/gmc_oracle.gs:928	gmo_put_seed_up	(st:int, off:int)->int	-
+std/gmc_oracle.gs:962	gmo_put_seed_abs	(st:int, off:int)->int	-
+std/gmc_oracle.gs:1015	gmo_put_flag_compile_s	(st:int, off:int)->int	-
+std/gmc_oracle.gs:1026	gmo_put_harness_gs	(st:int, off:int)->int	-
+std/gmc_oracle.gs:1051	gmo_put_harness_elf	(st:int, off:int)->int	-
+std/gmc_oracle.gs:1077	gmo_put_flag_cli	(st:int, off:int)->int	-
+std/gmc_oracle.gs:1085	gmo_put_flag_no_isolate	(st:int, off:int)->int	-
+std/gmc_oracle.gs:1100	gmo_put_eval_pfx	(st:int, off:int)->int	-
+std/gmc_oracle.gs:1195	gmo_put_eval_sfx	(st:int, off:int)->int	-
+std/gmc_oracle.gs:1202	gmo_put_law_sfx	(st:int, off:int)->int	-
+std/gmc_oracle.gs:1222	gmo_put_zero_arg	(st:int, off:int)->int	-
+std/gmc_oracle.gs:1227	gmo_probe_file_ok	(st:int, off:int)->int	-
+std/gmc_oracle.gs:1231	gmo_resolve_seed_path	(st:int, off:int)->int	-
+std/gmc_oracle.gs:1237	gmo_append_b	(st:int, pos:int, b:int)->int	-
+std/gmc_oracle.gs:1239	gmo_append_cstr_step	(pos:int, i:int, st:int)->int	-
+std/gmc_oracle.gs:1244	gmo_append_cstr	(st:int, pos:int, src_ptr:int)->int	-
+std/gmc_oracle.gs:1249	gmo_write_harness_step	(acc:int, i:int, st:int)->int	-
+std/gmc_oracle.gs:1256	gmo_capture_bin	(st:int, bin_ptr:int, timeout_ms:int)->int	-
+std/gmc_oracle.gs:1290	gmo_capture_compile_harness	(st:int, src_ptr:int, out_ptr:int, timeout_ms:int)->int	-
+std/gmc_oracle.gs:1334	gmo_put_harness_chk_gs	(st:int, off:int)->int	-
+std/gmc_oracle.gs:1362	gmo_put_pure_eval_pfx	(st:int, off:int)->int	-
+std/gmc_oracle.gs:3	gmo_put_pure_eval_sfx	(st:int, off:int)->int	-
+std/gmc_oracle.gs:8	gmo_put_pure_law_sfx	(st:int, off:int)->int	-
+std/gmc_oracle.gs:27	gmo_wipe_file	(st:int, path_ptr:int)->int	-
+std/gmc_oracle.gs:31	gmo_capture_det_compile_diag	(st:int, src_ptr:int, out_ptr:int, timeout_ms:int)->int	-
+std/gmc_oracle.gs:72	gmo_fallback_diag_mcp	(st:int, cs:int, tm2:int, sym_ptr:int, aptr:int, is_law:int)->int	-
+std/gmc_oracle.gs:90	gmo_emit_and_wipe_harness	(st:int)->int	-
+std/gmc_oracle.gs:96	gmo_run_harness_mcp	(st:int, path_ptr:int, has_sym:int, sym_ptr:int, has_args:int, args_ptr:int, h...)->int	-
+std/gmc_oracle.gs:130	gmo_capture_v2	(st:int, f1:int, a1:int, a2:int, f2:int, timeout_ms:int)->int	-
+std/gmc_oracle.gs:169	gmo_run_check_json	(st:int, path_ptr:int)->int	-
+std/gmc_oracle.gs:175	gmo_run_normalize_json	(st:int, path_ptr:int)->int	-
+std/gmc_oracle.gs:179	gmo_is_law_line	(st:int, off:int, llen:int)->int	-
+std/gmc_oracle.gs:181	gmo_is_eff_line	(st:int, off:int, llen:int)->int	-
+std/gmc_oracle.gs:183	gmo_law_scan_step	(acc:int, i:int, st:int)->int	-
+std/gmc_oracle.gs:198	gmo_handle_verify_laws_core	(st:int, path_ptr:int)->int	-
+std/gmc_oracle.gs:216	gmo_emit_cap_esc_byte	(st:int, b:int)->int	-
+std/gmc_oracle.gs:223	gmo_emit_cap_esc_step	(st:int, i:int, cap_len:int)->int	-
+std/gmc_oracle.gs:225	gmo_emit_laws_json	(st:int, is_mcp:int)->int	-
+std/gmc_oracle.gs:251	gmo_handle_verify_laws_mcp	(st:int, path_ptr:int, has_sym:int, sym_ptr:int, has_args:int, args_ptr:int, h...)->int	-
+std/gmc_oracle.gs:254	gmo_handle_verify_laws_cli	(st:int, path_ptr:int)->int	-
+std/gmc_oracle.gs:257	gmo_handle_normalize_mcp	(st:int, path_ptr:int)->int	-
+std/gmc_oracle.gs:260	gmo_handle_eval_mcp	(st:int, path_ptr:int, has_sym:int, sym_ptr:int, has_args:int, args_ptr:int, h...)->int	-
+std/gmc_oracle.gs:263	gmo_handle_check_auto_mcp	(st:int, path_ptr:int)->int	-
+std/gmc_oracle.gs:267	gmo_agg_step	(acc:int, i:int, codes_buf:int)->int	-
+std/gmc_oracle.gs:274	gmo_batch_impact_aggregate	(codes_buf:int, count:int)->int	-
+std/gmc_oracle.gs:277	gmo_copy_bytes_step	(st:int, i:int, spec:int)->int	-
+std/gmc_oracle.gs:281	gmo_copy_cstr_step	(st:int, i:int, spec:int)->int	-
+std/gmc_oracle.gs:286	gmo_imp_find_nl_step	(acc:int, i:int, st:int)->int	-
+std/gmc_oracle.gs:290	gmo_imp_is_summary	(st:int, pos:int, llen:int)->int	-
+std/gmc_oracle.gs:301	gmo_imp_tok_step	(acc:int, i:int, st:int)->int	-
+std/gmc_oracle.gs:309	gmo_imp_eq_step	(acc:int, i:int, st:int)->int	-
+std/gmc_oracle.gs:311	gmo_imp_paths_eq	(st:int, dlen:int, tlen:int)->int	-
+std/gmc_oracle.gs:314	gmo_imp_copy_fd_step	(st:int, i:int, fd_in:int)->int	-
+std/gmc_oracle.gs:321	gmo_imp_append_file	(st:int, fd_out:int, path_ptr:int)->int	-
+std/gmc_oracle.gs:329	gmo_imp_build_pair	(st:int, tgt_ptr:int, dep_ptr:int, out_ptr:int)->int	-
+std/gmc_oracle.gs:339	gmo_imp_check_one	(st:int, dlen:int)->int	-
+std/gmc_oracle.gs:351	gmo_imp_batch_step	(st:int, i:int, dummy:int)->int	-
+std/gmc_oracle.gs:374	gmo_imp_emit_u_cap	(st:int, pos:int, v:int)->int	-
+std/gmc_oracle.gs:379	gmo_imp_append_summary	(st:int, base:int, tot:int, pass:int, fail:int)->int	-
+std/gmc_oracle.gs:418	gmo_gsd_copy_code_step	(st:int, i:int, spec:int)->int	-
+std/gmc_oracle.gs:423	gmo_gsd_batch_impact_transport	(st:int, sock_fd:int, codes_buf:int, count:int)->int	-
+std/gmc_oracle.gs:454	gmo_handle_impact_batch_mcp	(st:int, has_store:int)->int	-
 std/gmc_core.gs:2	gmc_ub	(p:int, off:int)->int	-
 std/gmc_core.gs:3	gmc_wr_b	(p:int, off:int, v:int)->int	-
 std/gmc_core.gs:5	gmc_rd32	(p:int, off:int)->int	-
@@ -1075,57 +1075,57 @@ std/gsd_admission_exporter.gs:37	step128	(h: int, s: int, r: int, b: int)->int	-
 std/gsd_admission_exporter.gs:39	step192	(h: int, s: int, r: int, b: int)->int	-
 std/gsd_admission_exporter.gs:42	recover_epoch_head	(start_seq: int, remaining: int, base_head: int, prev_hash: int, foreign_cnt: ...)->int	-
 std/gsd_admission_exporter.gs:47	solve	(start_seq: int, remaining: int, base_head: int, prev_hash: int, foreign_cnt: ...)->int	-
-std/gsd_sock_burst.gs:6	gb_ub	(p:int, off:int)->int	mmap
-std/gsd_sock_burst.gs:7	gb_wb	(p:int, off:int, v:int)->int	mmap
-std/gsd_sock_burst.gs:10	gb_rd32	(p:int, off:int)->int	mmap
-std/gsd_sock_burst.gs:13	gb_rd64	(p:int, off:int)->int	mmap
-std/gsd_sock_burst.gs:16	gb_wr64	(p:int, off:int, v:int)->int	mmap
-std/gsd_sock_burst.gs:26	gb_zero_step	(p:int, i:int, n:int)->int	mmap
-std/gsd_sock_burst.gs:30	gb_init_sa	(sa:int)->int	mmap, proc
-std/gsd_sock_burst.gs:39	gb_frame_hdr	(buf:int, op:int, plen:int)->int	mmap
-std/gsd_sock_burst.gs:49	gb_validate_frame	(buf:int, n:int)->int	mmap
-std/gsd_sock_burst.gs:55	gb_agg_step	(acc:int, i:int, codes_buf:int)->int	mmap
-std/gsd_sock_burst.gs:64	gb_dispatch	(in_buf:int, n:int, out_buf:int)->int	mmap
-std/gsd_sock_burst.gs:92	gb_one_req	(mem:int, i:int, fds:int)->int	-
-std/gsd_sock_burst.gs:127	gb_bubble_inner	(lats:int, j:int, limit:int)->int	mmap
-std/gsd_sock_burst.gs:135	gb_sort_outer	(lats:int, i:int, n:int)->int	mmap
-std/gsd_sock_burst.gs:138	gb_digits_step	(st:int, i:int, buf:int)->int	mmap
-std/gsd_sock_burst.gs:148	gb_emit_u64	(mem:int, v:int)->int	mmap, write
-std/gsd_sock_burst.gs:158	gb_emit_str_lit	(buf:int, n:int)->int	mmap, write
-std/gsd_sock_burst.gs:161	gb_emit_stats	(mem:int, p50:int, p99:int, mx:int)->int	mmap, write
-std/gsd_sock_burst.gs:186	main	(argc_dummy:int)->int	mmap, net_tcp, read, write, close, clock_gettime, proc
-std/gsd_sock_client.gs:4	gsd_ub	(p:int, off:int)->int	mem
-std/gsd_sock_client.gs:5	gsd_wb	(p:int, off:int, v:int)->int	mem
-std/gsd_sock_client.gs:8	gsd_zero_step	(p:int, i:int, n:int)->int	mem
-std/gsd_sock_client.gs:11	gsd_copy_step	(dst:int, i:int, src:int)->int	mem
-std/gsd_sock_client.gs:14	gsd_af_unix	()->int	-
-std/gsd_sock_client.gs:15	gsd_af_inet	()->int	-
-std/gsd_sock_client.gs:16	gsd_max_sun_path	()->int	-
-std/gsd_sock_client.gs:17	gsd_max_rpc_payload	()->int	-
-std/gsd_sock_client.gs:19	gsd_op_context	()->int	-
-std/gsd_sock_client.gs:20	gsd_op_hole	()->int	-
-std/gsd_sock_client.gs:21	gsd_op_eval	()->int	-
-std/gsd_sock_client.gs:22	gsd_op_batch_impact	()->int	-
-std/gsd_sock_client.gs:24	gsd_build_sockaddr_un	(buf:int, path_ptr:int, path_len:int)->int	mem
-std/gsd_sock_client.gs:34	gsd_build_sockaddr_in_lo	(buf:int, port:int)->int	mem
-std/gsd_sock_client.gs:47	gsd_encode_rpc_frame	(out:int, op_id:int, payload_ptr:int, payload_len:int)->int	mem
-std/gsd_sock_client.gs:61	gsd_classify_dial_err	(ret:int)->int	-
-std/gsd_sock_client.gs:67	gsd_agg_step	(acc:int, i:int, codes_buf:int)->int	mem
-std/gsd_sock_client.gs:75	gsd_batch_impact_aggregate	(codes_buf:int, count:int)->int	mem
-std/gsd_sock_client.gs:79	gsd_fill_test_path	(p:int)->int	mem
-std/gsd_sock_client.gs:94	main	(argc_dummy:int)->int	mem
-std/gsd_sock_loopback.gs:5	gl_ub	(p:int, off:int)->int	mmap
-std/gsd_sock_loopback.gs:6	gl_wb	(p:int, off:int, v:int)->int	mmap
-std/gsd_sock_loopback.gs:9	gl_rd32_le	(p:int, off:int)->int	mmap
-std/gsd_sock_loopback.gs:12	gl_rd64_le	(p:int, off:int)->int	mmap
-std/gsd_sock_loopback.gs:15	gl_put_u64_le	(buf:int, off:int, v:int)->int	mmap
-std/gsd_sock_loopback.gs:25	gl_zero_step	(p:int, i:int, n:int)->int	mmap
-std/gsd_sock_loopback.gs:29	gl_init_sa	(sa:int)->int	mmap
-std/gsd_sock_loopback.gs:36	gl_build_req	(buf:int)->int	mmap
-std/gsd_sock_loopback.gs:60	gl_validate_frame	(buf:int, n:int)->int	mmap
-std/gsd_sock_loopback.gs:66	gl_emit_digits_step	(st:int, i:int, buf:int)->int	mmap
-std/gsd_sock_loopback.gs:76	gl_emit_rtt_line	(mem:int, rtt_us:int)->int	mmap, write
-std/gsd_sock_loopback.gs:103	main	(argc_dummy:int)->int	-
+std/gsd_sock.gs:6	gb_ub	(p:int, off:int)->int	mmap
+std/gsd_sock.gs:7	gb_wb	(p:int, off:int, v:int)->int	mmap
+std/gsd_sock.gs:10	gb_rd32	(p:int, off:int)->int	mmap
+std/gsd_sock.gs:13	gb_rd64	(p:int, off:int)->int	mmap
+std/gsd_sock.gs:16	gb_wr64	(p:int, off:int, v:int)->int	mmap
+std/gsd_sock.gs:26	gb_zero_step	(p:int, i:int, n:int)->int	mmap
+std/gsd_sock.gs:30	gb_init_sa	(sa:int)->int	mmap, proc
+std/gsd_sock.gs:39	gb_frame_hdr	(buf:int, op:int, plen:int)->int	mmap
+std/gsd_sock.gs:49	gb_validate_frame	(buf:int, n:int)->int	mmap
+std/gsd_sock.gs:55	gb_agg_step	(acc:int, i:int, codes_buf:int)->int	mmap
+std/gsd_sock.gs:64	gb_dispatch	(in_buf:int, n:int, out_buf:int)->int	mmap
+std/gsd_sock.gs:92	gb_one_req	(mem:int, i:int, fds:int)->int	-
+std/gsd_sock.gs:127	gb_bubble_inner	(lats:int, j:int, limit:int)->int	mmap
+std/gsd_sock.gs:135	gb_sort_outer	(lats:int, i:int, n:int)->int	mmap
+std/gsd_sock.gs:138	gb_digits_step	(st:int, i:int, buf:int)->int	mmap
+std/gsd_sock.gs:148	gb_emit_u64	(mem:int, v:int)->int	mmap, write
+std/gsd_sock.gs:158	gb_emit_str_lit	(buf:int, n:int)->int	mmap, write
+std/gsd_sock.gs:161	gb_emit_stats	(mem:int, p50:int, p99:int, mx:int)->int	mmap, write
+std/gsd_sock.gs:186	main	(argc_dummy:int)->int	mmap, net_tcp, read, write, close, clock_gettime, proc
+std/gsd_sock.gs:4	gsd_ub	(p:int, off:int)->int	mem
+std/gsd_sock.gs:5	gsd_wb	(p:int, off:int, v:int)->int	mem
+std/gsd_sock.gs:8	gsd_zero_step	(p:int, i:int, n:int)->int	mem
+std/gsd_sock.gs:11	gsd_copy_step	(dst:int, i:int, src:int)->int	mem
+std/gsd_sock.gs:14	gsd_af_unix	()->int	-
+std/gsd_sock.gs:15	gsd_af_inet	()->int	-
+std/gsd_sock.gs:16	gsd_max_sun_path	()->int	-
+std/gsd_sock.gs:17	gsd_max_rpc_payload	()->int	-
+std/gsd_sock.gs:19	gsd_op_context	()->int	-
+std/gsd_sock.gs:20	gsd_op_hole	()->int	-
+std/gsd_sock.gs:21	gsd_op_eval	()->int	-
+std/gsd_sock.gs:22	gsd_op_batch_impact	()->int	-
+std/gsd_sock.gs:24	gsd_build_sockaddr_un	(buf:int, path_ptr:int, path_len:int)->int	mem
+std/gsd_sock.gs:34	gsd_build_sockaddr_in_lo	(buf:int, port:int)->int	mem
+std/gsd_sock.gs:47	gsd_encode_rpc_frame	(out:int, op_id:int, payload_ptr:int, payload_len:int)->int	mem
+std/gsd_sock.gs:61	gsd_classify_dial_err	(ret:int)->int	-
+std/gsd_sock.gs:67	gsd_agg_step	(acc:int, i:int, codes_buf:int)->int	mem
+std/gsd_sock.gs:75	gsd_batch_impact_aggregate	(codes_buf:int, count:int)->int	mem
+std/gsd_sock.gs:79	gsd_fill_test_path	(p:int)->int	mem
+std/gsd_sock.gs:94	main	(argc_dummy:int)->int	mem
+std/gsd_sock.gs:5	gl_ub	(p:int, off:int)->int	mmap
+std/gsd_sock.gs:6	gl_wb	(p:int, off:int, v:int)->int	mmap
+std/gsd_sock.gs:9	gl_rd32_le	(p:int, off:int)->int	mmap
+std/gsd_sock.gs:12	gl_rd64_le	(p:int, off:int)->int	mmap
+std/gsd_sock.gs:15	gl_put_u64_le	(buf:int, off:int, v:int)->int	mmap
+std/gsd_sock.gs:25	gl_zero_step	(p:int, i:int, n:int)->int	mmap
+std/gsd_sock.gs:29	gl_init_sa	(sa:int)->int	mmap
+std/gsd_sock.gs:36	gl_build_req	(buf:int)->int	mmap
+std/gsd_sock.gs:60	gl_validate_frame	(buf:int, n:int)->int	mmap
+std/gsd_sock.gs:66	gl_emit_digits_step	(st:int, i:int, buf:int)->int	mmap
+std/gsd_sock.gs:76	gl_emit_rtt_line	(mem:int, rtt_us:int)->int	mmap, write
+std/gsd_sock.gs:103	main	(argc_dummy:int)->int	-
 std/gssr_worker_dispatch.gs:23	gwd_magic_lo	()->int	-
 std/gssr_worker_dispatch.gs:24	gwd_magic_hi	()->int	-
 std/gssr_worker_dispatch.gs:28	gwd_hash_step	(acc:int, i:int, ctx:int)->int	-
@@ -1189,17 +1189,17 @@ std/http_proto_frames.gs:5	std_http_resp_ok	()->int	-
 std/http_proto_frames.gs:6	std_http_resp_bad_request	()->int	-
 std/http_proto_frames.gs:7	std_http_resp_not_found	()->int	-
 std/http_proto_frames.gs:9	std_http_resp_is_success	(status:int)->int	-
-std/http-server.gs:6	std_http_srv_valid_route_id	(id:int)->int	-
-std/http.gs:4	std_http_lower	(c:int)->int	-
-std/http.gs:7	std_http_value_char	(c:int)->int	-
-std/http.gs:10	std_http_descriptor_capacity	(words:int)->int	-
-std/http.gs:13	std_http_max_hdr_bytes	()->int	-
-std/http.gs:14	std_http_max_body_bytes	()->int	-
-std/http.gs:19	std_http_hdr_end_step	(acc:int, i:int, base:int, len:int)->int	-
-std/http.gs:29	std_http_find_hdr_end	(base:int, len:int)->int	-
-std/http.gs:38	std_http_check_framing	(has_cl:int, has_te:int, cl_count:int, cl_val:int, max_body:int)->int	-
-std/http.gs:46	std_http_hdr_eq_ci_step	(ok:int, i:int, base:int, len:int, off:int, pat:int, plen:int)->int	-
-std/http.gs:51	std_http_hdr_eq_ci	(base:int, len:int, off:int, pat:int, plen:int)->int	-
+std/http_core.gs:6	std_http_srv_valid_route_id	(id:int)->int	-
+std/http_core.gs:4	std_http_lower	(c:int)->int	-
+std/http_core.gs:7	std_http_value_char	(c:int)->int	-
+std/http_core.gs:10	std_http_descriptor_capacity	(words:int)->int	-
+std/http_core.gs:13	std_http_max_hdr_bytes	()->int	-
+std/http_core.gs:14	std_http_max_body_bytes	()->int	-
+std/http_core.gs:19	std_http_hdr_end_step	(acc:int, i:int, base:int, len:int)->int	-
+std/http_core.gs:29	std_http_find_hdr_end	(base:int, len:int)->int	-
+std/http_core.gs:38	std_http_check_framing	(has_cl:int, has_te:int, cl_count:int, cl_val:int, max_body:int)->int	-
+std/http_core.gs:46	std_http_hdr_eq_ci_step	(ok:int, i:int, base:int, len:int, off:int, pat:int, plen:int)->int	-
+std/http_core.gs:51	std_http_hdr_eq_ci	(base:int, len:int, off:int, pat:int, plen:int)->int	-
 std/http_proto_frames.gs:6	std_http1_max_header_bytes	()->int	-
 std/http_proto_frames.gs:7	std_http1_max_chunk_size	()->int	-
 std/http_proto_frames.gs:9	std_http1_is_keepalive	(version_minor:int, conn_close:int)->int	-
@@ -1219,79 +1219,79 @@ std/http_proto_frames.gs:14	hpack_fits_table	(name_len: int, val_len: int, table
 std/http_proto_frames.gs:18	hpack_static_method_index	(is_post: bool)->int	-
 std/http_proto_frames.gs:7	h3f_is_forbidden_h2	(ftype: int)->bool	-
 std/http_proto_frames.gs:10	h3f_validate_frame	(ftype: int, flen: int, is_control_stream: bool, max_len: int)->int	-
-std/http_contract.gs:19	httpc_max_hdr_count	()->int	-
-std/http_contract.gs:20	httpc_valid_method	(method_id: int)->int	-
-std/http_contract.gs:23	httpc_valid_version	(ver: int)->int	-
-std/http_contract.gs:26	httpc_method_allows_body	(method_id: int)->int	-
-std/http_contract.gs:30	httpc_check_request_line	(method_id: int, ver: int, target_len: int, target_flags: int)->int	-
-std/http_contract.gs:37	httpc_check_headers	(hdr_count: int, hdr_bytes: int, hdr_flags: int)->int	-
-std/http_contract.gs:45	httpc_check_framing	(has_cl: int, cl_count: int, cl_val: int, has_te: int, te_mode: int)->int	-
-std/http_contract.gs:54	httpc_check_body	(method_id: int, content_len: int, max_body: int, flags: int)->int	-
-std/http_contract.gs:62	httpc_status_forbids_body	(code: int)->int	-
-std/http_contract.gs:65	httpc_check_status	(code: int, has_body: int, is_head: int)->int	-
-std/http_contract.gs:71	httpc_selftest	(seed: int)->int	-
-std/http_engine.gs:13	he_rd	(s:ints, i:int)->int	-
-std/http_engine.gs:14	he_wr	(s:ints, i:int, v:int)->ints	-
-std/http_engine.gs:15	he_rb	(s:ints, i:int)->int	-
-std/http_engine.gs:17	he_zero_step	(s:ints, i:int, base:int)->ints	-
-std/http_engine.gs:18	he_zero_range	(s:ints, base:int, n:int)->ints	-
-std/http_engine.gs:20	he_get_u16_be	(s:ints, off:int)->int	-
-std/http_engine.gs:23	he_get_u24_be	(s:ints, off:int)->int	-
-std/http_engine.gs:26	he_get_u32_be_masked	(s:ints, off:int)->int	-
-std/http_engine.gs:29	he_put_u24_be	(s:ints, dst:int, v:int)->ints	-
-std/http_engine.gs:32	he_put_u32_be	(s:ints, dst:int, v:int)->ints	-
-std/http_engine.gs:45	h1_fail	(s:ints, code:int)->ints	-
-std/http_engine.gs:48	h1_find_byte_step	(s:ints, i:int, base:int, end_p:int, needle:int, dst:int)->ints	-
-std/http_engine.gs:53	h1_find_byte	(s:ints, from:int, end_p:int, needle:int, dst:int)->ints	-
-std/http_engine.gs:56	h1_find_crlf_step	(s:ints, i:int, from:int, end_p:int, dst:int)->ints	-
-std/http_engine.gs:61	h1_find_crlf	(s:ints, from:int, end_p:int, dst:int)->ints	-
-std/http_engine.gs:65	h1_match_lit_http	(s:ints, off:int)->int	-
-std/http_engine.gs:70	h1_parse_ver	(s:ints, off:int)->int	-
-std/http_engine.gs:75	h1_is_digit	(b:int)->int	-
-std/http_engine.gs:77	h1_parse_u32_step	(s:ints, i:int, from:int, len:int, dst:int)->ints	-
-std/http_engine.gs:85	h1_parse_u32	(s:ints, from:int, to:int, dst:int)->ints	-
-std/http_engine.gs:89	h1_eq_ci_4	(s:ints, off:int, a:int, b:int, c:int, d:int)->int	-
-std/http_engine.gs:93	h1_eq_ci_chunked	(s:ints, off:int, len:int)->int	-
-std/http_engine.gs:100	h1_eq_ci_close	(s:ints, off:int, len:int)->int	-
-std/http_engine.gs:104	h1_eq_ci_keepalive	(s:ints, off:int, len:int)->int	-
-std/http_engine.gs:111	h1_eq_ci_ws	(s:ints, off:int, len:int)->int	-
-std/http_engine.gs:118	h1_name_kind	(s:ints, from:int, len:int)->int	-
-std/http_engine.gs:139	h1_chk_tchar_step	(s:ints, i:int, from:int, dst:int)->ints	-
-std/http_engine.gs:142	h1_chk_vchar_step	(s:ints, i:int, from:int, dst:int)->ints	-
-std/http_engine.gs:145	h1_trim_l_step	(s:ints, i:int, end_p:int, dst:int)->ints	-
-std/http_engine.gs:150	h1_trim_r_step	(s:ints, i:int, start_p:int, dst:int)->ints	-
-std/http_engine.gs:155	h1_apply_cl_done	(s:ints, end_p:int)->ints	-
-std/http_engine.gs:163	h1_apply_hdr	(s:ints, kind:int, vs:int, ve:int, le:int)->ints	-
-std/http_engine.gs:182	h1_hdr_after_val	(s:ints, kind:int, vs:int, ve:int, le:int)->ints	-
-std/http_engine.gs:186	h1_hdr_after_trim	(s:ints, kind:int, le:int)->ints	-
-std/http_engine.gs:193	h1_hdr_after_name	(s:ints, ls:int, col:int, le:int, nlen:int)->ints	-
-std/http_engine.gs:201	h1_hdr_after_col	(s:ints, ls:int, le:int)->ints	-
-std/http_engine.gs:208	h1_hdr_after_crlf	(s:ints, ls:int)->ints	-
-std/http_engine.gs:217	h1_hdr_step	(s:ints, i:int, end_p:int)->ints	-
-std/http_engine.gs:222	h1_parse_resp_start	(s:ints, ls:int, le:int, end_p:int)->ints	-
-std/http_engine.gs:237	h1_req_after_sp2	(s:ints, ls:int, sp1:int, le:int, end_p:int)->ints	-
-std/http_engine.gs:245	h1_req_after_meth	(s:ints, ls:int, sp1:int, le:int, end_p:int)->ints	-
-std/http_engine.gs:249	h1_req_after_sp1	(s:ints, ls:int, le:int, end_p:int)->ints	-
-std/http_engine.gs:255	h1_after_start_crlf	(s:ints, base:int, end_p:int)->ints	-
-std/http_engine.gs:262	http1_parse	(s:ints, base:int, len:int)->ints	-
-std/http_engine.gs:273	ws_fail	(s:ints, code:int)->ints	-
-std/http_engine.gs:276	ws_unmask_step	(s:ints, i:int, src:int, dst:int)->ints	-
-std/http_engine.gs:298	ws_decode_frame	(s:ints, base:int, len:int, out_dst:int)->ints	-
-std/http_engine.gs:315	ws_encode_copy	(s:ints, i:int, src:int, dst:int)->ints	-
-std/http_engine.gs:318	ws_enc_small	(s:ints, b0:int, src:int, plen:int, dst:int)->ints	-
-std/http_engine.gs:323	ws_enc_ext16	(s:ints, b0:int, src:int, plen:int, dst:int)->ints	-
-std/http_engine.gs:328	ws_encode_frame	(s:ints, fin:int, op:int, src:int, plen:int, dst:int)->ints	-
-std/http_engine.gs:340	h2_decode_header	(s:ints, base:int, len:int, max_frame:int)->ints	-
-std/http_engine.gs:355	h2_encode_header	(s:ints, dst:int, flen:int, ftype:int, flags:int, sid:int, max_frame:int)->ints	-
-std/http_service.gs:8	std_http_svc_max_keepalive_reqs	()->int	-
-std/http_service.gs:9	std_http_svc_idle_timeout_ms	()->int	-
-std/http_service.gs:11	std_http_svc_valid_state	(st:int)->int	-
-std/http_service.gs:15	std_http_svc_transition_ok	(from_st:int, to_st:int)->int	-
-std/http_service.gs:28	std_http_svc_keepalive_allowed	(ver:int, conn_close_hdr:int, resp_status:int, framing_ok:int, req_count:int, ...)->int	-
-std/http_service.gs:37	std_http_svc_error_status	(err:int)->int	-
-std/http_service.gs:50	std_http_svc_check_request	(method_id:int, ver:int, target_len:int, hdr_count:int, hdr_bytes:int, has_cl:...)->int	-
-std/http_service.gs:63	std_http_svc_next_after_body	(bytes_read:int, content_len:int, max_body:int)->int	-
-std/http_service.gs:69	std_http_svc_resp_ok	(status_code:int, body_len:int, is_head:int)->int	-
+std/http_core.gs:19	httpc_max_hdr_count	()->int	-
+std/http_core.gs:20	httpc_valid_method	(method_id: int)->int	-
+std/http_core.gs:23	httpc_valid_version	(ver: int)->int	-
+std/http_core.gs:26	httpc_method_allows_body	(method_id: int)->int	-
+std/http_core.gs:30	httpc_check_request_line	(method_id: int, ver: int, target_len: int, target_flags: int)->int	-
+std/http_core.gs:37	httpc_check_headers	(hdr_count: int, hdr_bytes: int, hdr_flags: int)->int	-
+std/http_core.gs:45	httpc_check_framing	(has_cl: int, cl_count: int, cl_val: int, has_te: int, te_mode: int)->int	-
+std/http_core.gs:54	httpc_check_body	(method_id: int, content_len: int, max_body: int, flags: int)->int	-
+std/http_core.gs:62	httpc_status_forbids_body	(code: int)->int	-
+std/http_core.gs:65	httpc_check_status	(code: int, has_body: int, is_head: int)->int	-
+std/http_core.gs:71	httpc_selftest	(seed: int)->int	-
+std/http_core.gs:13	he_rd	(s:ints, i:int)->int	-
+std/http_core.gs:14	he_wr	(s:ints, i:int, v:int)->ints	-
+std/http_core.gs:15	he_rb	(s:ints, i:int)->int	-
+std/http_core.gs:17	he_zero_step	(s:ints, i:int, base:int)->ints	-
+std/http_core.gs:18	he_zero_range	(s:ints, base:int, n:int)->ints	-
+std/http_core.gs:20	he_get_u16_be	(s:ints, off:int)->int	-
+std/http_core.gs:23	he_get_u24_be	(s:ints, off:int)->int	-
+std/http_core.gs:26	he_get_u32_be_masked	(s:ints, off:int)->int	-
+std/http_core.gs:29	he_put_u24_be	(s:ints, dst:int, v:int)->ints	-
+std/http_core.gs:32	he_put_u32_be	(s:ints, dst:int, v:int)->ints	-
+std/http_core.gs:45	h1_fail	(s:ints, code:int)->ints	-
+std/http_core.gs:48	h1_find_byte_step	(s:ints, i:int, base:int, end_p:int, needle:int, dst:int)->ints	-
+std/http_core.gs:53	h1_find_byte	(s:ints, from:int, end_p:int, needle:int, dst:int)->ints	-
+std/http_core.gs:56	h1_find_crlf_step	(s:ints, i:int, from:int, end_p:int, dst:int)->ints	-
+std/http_core.gs:61	h1_find_crlf	(s:ints, from:int, end_p:int, dst:int)->ints	-
+std/http_core.gs:65	h1_match_lit_http	(s:ints, off:int)->int	-
+std/http_core.gs:70	h1_parse_ver	(s:ints, off:int)->int	-
+std/http_core.gs:75	h1_is_digit	(b:int)->int	-
+std/http_core.gs:77	h1_parse_u32_step	(s:ints, i:int, from:int, len:int, dst:int)->ints	-
+std/http_core.gs:85	h1_parse_u32	(s:ints, from:int, to:int, dst:int)->ints	-
+std/http_core.gs:89	h1_eq_ci_4	(s:ints, off:int, a:int, b:int, c:int, d:int)->int	-
+std/http_core.gs:93	h1_eq_ci_chunked	(s:ints, off:int, len:int)->int	-
+std/http_core.gs:100	h1_eq_ci_close	(s:ints, off:int, len:int)->int	-
+std/http_core.gs:104	h1_eq_ci_keepalive	(s:ints, off:int, len:int)->int	-
+std/http_core.gs:111	h1_eq_ci_ws	(s:ints, off:int, len:int)->int	-
+std/http_core.gs:118	h1_name_kind	(s:ints, from:int, len:int)->int	-
+std/http_core.gs:139	h1_chk_tchar_step	(s:ints, i:int, from:int, dst:int)->ints	-
+std/http_core.gs:142	h1_chk_vchar_step	(s:ints, i:int, from:int, dst:int)->ints	-
+std/http_core.gs:145	h1_trim_l_step	(s:ints, i:int, end_p:int, dst:int)->ints	-
+std/http_core.gs:150	h1_trim_r_step	(s:ints, i:int, start_p:int, dst:int)->ints	-
+std/http_core.gs:155	h1_apply_cl_done	(s:ints, end_p:int)->ints	-
+std/http_core.gs:163	h1_apply_hdr	(s:ints, kind:int, vs:int, ve:int, le:int)->ints	-
+std/http_core.gs:182	h1_hdr_after_val	(s:ints, kind:int, vs:int, ve:int, le:int)->ints	-
+std/http_core.gs:186	h1_hdr_after_trim	(s:ints, kind:int, le:int)->ints	-
+std/http_core.gs:193	h1_hdr_after_name	(s:ints, ls:int, col:int, le:int, nlen:int)->ints	-
+std/http_core.gs:201	h1_hdr_after_col	(s:ints, ls:int, le:int)->ints	-
+std/http_core.gs:208	h1_hdr_after_crlf	(s:ints, ls:int)->ints	-
+std/http_core.gs:217	h1_hdr_step	(s:ints, i:int, end_p:int)->ints	-
+std/http_core.gs:222	h1_parse_resp_start	(s:ints, ls:int, le:int, end_p:int)->ints	-
+std/http_core.gs:237	h1_req_after_sp2	(s:ints, ls:int, sp1:int, le:int, end_p:int)->ints	-
+std/http_core.gs:245	h1_req_after_meth	(s:ints, ls:int, sp1:int, le:int, end_p:int)->ints	-
+std/http_core.gs:249	h1_req_after_sp1	(s:ints, ls:int, le:int, end_p:int)->ints	-
+std/http_core.gs:255	h1_after_start_crlf	(s:ints, base:int, end_p:int)->ints	-
+std/http_core.gs:262	http1_parse	(s:ints, base:int, len:int)->ints	-
+std/http_core.gs:273	ws_fail	(s:ints, code:int)->ints	-
+std/http_core.gs:276	ws_unmask_step	(s:ints, i:int, src:int, dst:int)->ints	-
+std/http_core.gs:298	ws_decode_frame	(s:ints, base:int, len:int, out_dst:int)->ints	-
+std/http_core.gs:315	ws_encode_copy	(s:ints, i:int, src:int, dst:int)->ints	-
+std/http_core.gs:318	ws_enc_small	(s:ints, b0:int, src:int, plen:int, dst:int)->ints	-
+std/http_core.gs:323	ws_enc_ext16	(s:ints, b0:int, src:int, plen:int, dst:int)->ints	-
+std/http_core.gs:328	ws_encode_frame	(s:ints, fin:int, op:int, src:int, plen:int, dst:int)->ints	-
+std/http_core.gs:340	h2_decode_header	(s:ints, base:int, len:int, max_frame:int)->ints	-
+std/http_core.gs:355	h2_encode_header	(s:ints, dst:int, flen:int, ftype:int, flags:int, sid:int, max_frame:int)->ints	-
+std/http_core.gs:8	std_http_svc_max_keepalive_reqs	()->int	-
+std/http_core.gs:9	std_http_svc_idle_timeout_ms	()->int	-
+std/http_core.gs:11	std_http_svc_valid_state	(st:int)->int	-
+std/http_core.gs:15	std_http_svc_transition_ok	(from_st:int, to_st:int)->int	-
+std/http_core.gs:28	std_http_svc_keepalive_allowed	(ver:int, conn_close_hdr:int, resp_status:int, framing_ok:int, req_count:int, ...)->int	-
+std/http_core.gs:37	std_http_svc_error_status	(err:int)->int	-
+std/http_core.gs:50	std_http_svc_check_request	(method_id:int, ver:int, target_len:int, hdr_count:int, hdr_bytes:int, has_cl:...)->int	-
+std/http_core.gs:63	std_http_svc_next_after_body	(bytes_read:int, content_len:int, max_body:int)->int	-
+std/http_core.gs:69	std_http_svc_resp_ok	(status_code:int, body_len:int, is_head:int)->int	-
 std/idl_emitter.gs:10	idl_magic	()->int	-
 std/idl_emitter.gs:13	idl_target_mask_ok	(mask: int)->int	-
 std/idl_emitter.gs:37	idl_max_budget_bytes	(target_mask: int, max_req: int)->int	-
@@ -1541,80 +1541,80 @@ std/crypto_extra.gs:5	std_keccak_state_words	()->int	-
 std/crypto_extra.gs:6	std_keccak_lanes	()->int	-
 std/crypto_extra.gs:7	std_keccak_rounds	()->int	-
 std/crypto_extra.gs:9	std_keccak_row_start	(i:int)->int	-
-std/kv.gs:21	std_kv_is_key_char	(b:int)->int	-
-std/kv.gs:23	std_kv_fail	(s:ints, err:int, pos:int)->ints	-
-std/kv.gs:27	std_kv_eq_step	(s:ints, i:int, off:int, a:int, b:int)->ints	-
-std/kv.gs:32	std_kv_dup_step	(s:ints, idx:int, off:int, kstart:int, klen:int)->ints	-
-std/kv.gs:40	std_kv_do_record	(s:ints, n:int, kstart:int, klen:int)->ints	-
-std/kv.gs:44	std_kv_record_key	(s:ints, off:int, kstart:int, klen:int, pos:int)->ints	-
-std/kv.gs:52	std_kv_step	(s:ints, i:int, off:int)->ints	-
-std/kv.gs:105	std_kv_finalize	(s:ints, len:int)->ints	-
-std/kv.gs:112	std_kv_parse_run	(s:ints, off:int, len:int)->ints	-
-std/kv.gs:117	std_kv_is_ctrl	(b:int)->int	-
-std/kv_contract.gs:19	kvc_magic	()->int	-
-std/kv_contract.gs:20	kvc_max_scan_limit	()->int	-
-std/kv_contract.gs:23	kvc_valid_op	(op_type: int)->int	-
-std/kv_contract.gs:27	kvc_check_frame_header	(magic: int, version: int, op_type: int, flags: int)->int	-
-std/kv_contract.gs:34	kvc_check_frame_bounds	(op_type: int, key_len: int, val_len: int, avail_bytes: int)->int	-
-std/kv_contract.gs:42	kvc_check_crc_and_seq	(expected_crc: int, actual_crc: int, prev_seq: int, next_seq: int)->int	-
-std/kv_contract.gs:47	kvc_check_scan	(key_len: int, limit: int, max_bytes: int, flags: int)->int	-
-std/kv_contract.gs:55	kvc_valid_state	(st: int)->int	-
-std/kv_contract.gs:58	kvc_check_state_transition	(from_st: int, to_st: int)->int	-
-std/kv_contract.gs:70	kvc_selftest	(seed: int)->int	-
-std/kv_wal.gs:9	std_kv_wal_rec_total_bytes	(op_type:int, key_len:int, val_len:int)->int	-
-std/kv_wal.gs:16	std_kv_wal_rec_aligned_bytes	(total_bytes:int)->int	-
-std/kv_wal.gs:21	std_kv_wal_checksum_step	(acc:int, word:int)->int	-
-std/kv_wal.gs:25	std_kv_wal_mmap_offset_valid	(offset:int, rec_bytes:int, file_size:int)->int	-
-std/kv_wal.gs:31	std_kv_wal_verify_record	(magic:int, version:int, op_type:int, flags:int, key_len:int, val_len:int, ava...)->int	-
-std/kv_wal.gs:43	std_kv_wal_replay_step	(state:int, verify_rc:int, eof:int, offset:int, rec_bytes:int, file_size:int)->int	-
-std/kv_wal.gs:51	std_kv_wal_should_checkpoint	(dirty_bytes:int, max_dirty_bytes:int, rec_count:int, max_recs:int)->int	-
-std/kv_wal_engine.gs:43	kw_rb	(s:ints, i:int)->int	-
-std/kv_wal_engine.gs:45	kw_zero_step	(s:ints, i:int, base:int)->ints	-
-std/kv_wal_engine.gs:46	kw_zero_range	(s:ints, base:int, n:int)->ints	-
-std/kv_wal_engine.gs:48	kw_put_u16_le	(s:ints, dst:int, v:int)->ints	-
-std/kv_wal_engine.gs:51	kw_put_u32_le	(s:ints, dst:int, v:int)->ints	-
-std/kv_wal_engine.gs:55	kw_put_u32_halves_le	(s:ints, dst:int, lo16:int, hi16:int)->ints	-
-std/kv_wal_engine.gs:58	kw_get_u16_le	(s:ints, off:int)->int	-
-std/kv_wal_engine.gs:61	kw_get_u32_le	(s:ints, off:int)->int	-
-std/kv_wal_engine.gs:65	kw_crc_poly_lo	()->int	-
-std/kv_wal_engine.gs:66	kw_crc_poly_hi	()->int	-
-std/kv_wal_engine.gs:68	kw_crc_bit_lo	(lo:int, hi:int)->int	-
-std/kv_wal_engine.gs:72	kw_crc_bit_hi	(lo:int, hi:int)->int	-
-std/kv_wal_engine.gs:76	kw_crc_step_bit	(s:ints, i:int, dst_lo:int, dst_hi:int)->ints	-
-std/kv_wal_engine.gs:81	kw_crc_step_byte	(s:ints, i:int, base:int, dst_lo:int, dst_hi:int)->ints	-
-std/kv_wal_engine.gs:87	wal_crc32c	(s:ints, base:int, n:int, dst_lo:int, dst_hi:int)->ints	-
-std/kv_wal_engine.gs:94	kw_copy_step	(s:ints, i:int, src:int, dst:int)->ints	-
-std/kv_wal_engine.gs:97	wal_append_after_crc	(s:ints, dst:int, body_len:int)->ints	-
-std/kv_wal_engine.gs:117	kw_stop	(s:ints, err:int, is_trunc:int)->ints	-
-std/kv_wal_engine.gs:120	kw_inc_slot	(s:ints, slot:int)->ints	-
-std/kv_wal_engine.gs:123	kw_commit_rec	(s:ints, rec_total:int, op:int, epoch:int, seq:int)->ints	-
-std/kv_wal_engine.gs:148	kw_scan_body	(s:ints, base:int, buf_len:int, pos:int)->ints	-
-std/kv_wal_engine.gs:170	kw_scan_step	(s:ints, i:int, base:int, buf_len:int)->ints	-
-std/kv_wal_engine.gs:174	wal_recover_scan	(s:ints, base:int, buf_len:int, max_records:int)->ints	-
-std/kv_wal_engine.gs:194	kw_fnv_step_byte	(s:ints, i:int, base:int, dst_lo:int, dst_hi:int)->ints	-
-std/kv_wal_engine.gs:203	wal_fnv1a	(s:ints, base:int, n:int, dst_lo:int, dst_hi:int)->ints	-
-std/kv_wal_engine.gs:208	kw_cwr	(s:ints, idx:int, v:int, en:int)->ints	-
-std/kv_wal_engine.gs:212	kw_cwr_from	(s:ints, dst:int, src:int, en:int)->ints	-
-std/kv_wal_engine.gs:217	kw_cadd	(s:ints, idx:int, delta:int, en:int)->ints	-
-std/kv_wal_engine.gs:227	kv_idemp_init	(s:ints, wal_cap:int)->ints	-
-std/kv_wal_engine.gs:232	kv_idemp_set_kv	(s:ints, k_off:int, k_len:int, v_off:int, v_len:int)->ints	-
-std/kv_wal_engine.gs:235	kv_rcpt_find_step	(s:ints, i:int, req_id:int)->ints	-
-std/kv_wal_engine.gs:241	kv_rcpt_find	(s:ints, req_id:int)->ints	-
-std/kv_wal_engine.gs:244	kv_idemp_replay_if	(s:ints, idx:int, en:int)->ints	-
-std/kv_wal_engine.gs:255	kv_idemp_commit_if	(s:ints, seq:int, wal_off:int, slot:int, en:int)->ints	-
-std/kv_wal_engine.gs:280	kv_idemp_wal_if	(s:ints, slot:int, en:int)->ints	-
-std/kv_wal_engine.gs:294	kv_idemp_dispatch	(s:ints, req_id:int)->ints	-
-std/kv_wal_engine.gs:306	kv_idemp_put	(s:ints, wal_base:int, req_id:int, epoch:int, rev:int)->ints	-
-std/kv_wal_engine.gs:313	kv_snap_init	(s:ints)->ints	-
-std/kv_wal_engine.gs:318	kv_snap_store_slot	(s:ints, slot:int, rev:int, src:int, len:int)->ints	-
-std/kv_wal_engine.gs:330	kv_snap_set_active	(s:ints, rev:int)->ints	-
-std/kv_wal_engine.gs:333	kv_snap_slot_for	(s:ints, rev:int)->int	-
-std/kv_wal_engine.gs:337	kv_snap_pin	(s:ints, rev:int)->ints	-
-std/kv_wal_engine.gs:344	kv_snap_unpin	(s:ints, rev:int)->ints	-
-std/kv_wal_engine.gs:353	kv_snap_read	(s:ints, rev:int, dst_off:int)->ints	-
-std/kv_wal_engine.gs:368	kv_snap_read_active	(s:ints, dst_off:int)->ints	-
-std/kv_wal_engine.gs:389	kv_mig_apply	(s:ints, slot:int, target_rev:int, len:int, err:int)->ints	-
-std/kv_wal_engine.gs:408	kv_migrate_activate	(s:ints, slot:int, target_rev:int, src:int, cand_len:int)->ints	-
+std/kv_wal_core.gs:21	std_kv_is_key_char	(b:int)->int	-
+std/kv_wal_core.gs:23	std_kv_fail	(s:ints, err:int, pos:int)->ints	-
+std/kv_wal_core.gs:27	std_kv_eq_step	(s:ints, i:int, off:int, a:int, b:int)->ints	-
+std/kv_wal_core.gs:32	std_kv_dup_step	(s:ints, idx:int, off:int, kstart:int, klen:int)->ints	-
+std/kv_wal_core.gs:40	std_kv_do_record	(s:ints, n:int, kstart:int, klen:int)->ints	-
+std/kv_wal_core.gs:44	std_kv_record_key	(s:ints, off:int, kstart:int, klen:int, pos:int)->ints	-
+std/kv_wal_core.gs:52	std_kv_step	(s:ints, i:int, off:int)->ints	-
+std/kv_wal_core.gs:105	std_kv_finalize	(s:ints, len:int)->ints	-
+std/kv_wal_core.gs:112	std_kv_parse_run	(s:ints, off:int, len:int)->ints	-
+std/kv_wal_core.gs:117	std_kv_is_ctrl	(b:int)->int	-
+std/kv_wal_core.gs:19	kvc_magic	()->int	-
+std/kv_wal_core.gs:20	kvc_max_scan_limit	()->int	-
+std/kv_wal_core.gs:23	kvc_valid_op	(op_type: int)->int	-
+std/kv_wal_core.gs:27	kvc_check_frame_header	(magic: int, version: int, op_type: int, flags: int)->int	-
+std/kv_wal_core.gs:34	kvc_check_frame_bounds	(op_type: int, key_len: int, val_len: int, avail_bytes: int)->int	-
+std/kv_wal_core.gs:42	kvc_check_crc_and_seq	(expected_crc: int, actual_crc: int, prev_seq: int, next_seq: int)->int	-
+std/kv_wal_core.gs:47	kvc_check_scan	(key_len: int, limit: int, max_bytes: int, flags: int)->int	-
+std/kv_wal_core.gs:55	kvc_valid_state	(st: int)->int	-
+std/kv_wal_core.gs:58	kvc_check_state_transition	(from_st: int, to_st: int)->int	-
+std/kv_wal_core.gs:70	kvc_selftest	(seed: int)->int	-
+std/kv_wal_core.gs:9	std_kv_wal_rec_total_bytes	(op_type:int, key_len:int, val_len:int)->int	-
+std/kv_wal_core.gs:16	std_kv_wal_rec_aligned_bytes	(total_bytes:int)->int	-
+std/kv_wal_core.gs:21	std_kv_wal_checksum_step	(acc:int, word:int)->int	-
+std/kv_wal_core.gs:25	std_kv_wal_mmap_offset_valid	(offset:int, rec_bytes:int, file_size:int)->int	-
+std/kv_wal_core.gs:31	std_kv_wal_verify_record	(magic:int, version:int, op_type:int, flags:int, key_len:int, val_len:int, ava...)->int	-
+std/kv_wal_core.gs:43	std_kv_wal_replay_step	(state:int, verify_rc:int, eof:int, offset:int, rec_bytes:int, file_size:int)->int	-
+std/kv_wal_core.gs:51	std_kv_wal_should_checkpoint	(dirty_bytes:int, max_dirty_bytes:int, rec_count:int, max_recs:int)->int	-
+std/kv_wal_core.gs:43	kw_rb	(s:ints, i:int)->int	-
+std/kv_wal_core.gs:45	kw_zero_step	(s:ints, i:int, base:int)->ints	-
+std/kv_wal_core.gs:46	kw_zero_range	(s:ints, base:int, n:int)->ints	-
+std/kv_wal_core.gs:48	kw_put_u16_le	(s:ints, dst:int, v:int)->ints	-
+std/kv_wal_core.gs:51	kw_put_u32_le	(s:ints, dst:int, v:int)->ints	-
+std/kv_wal_core.gs:55	kw_put_u32_halves_le	(s:ints, dst:int, lo16:int, hi16:int)->ints	-
+std/kv_wal_core.gs:58	kw_get_u16_le	(s:ints, off:int)->int	-
+std/kv_wal_core.gs:61	kw_get_u32_le	(s:ints, off:int)->int	-
+std/kv_wal_core.gs:65	kw_crc_poly_lo	()->int	-
+std/kv_wal_core.gs:66	kw_crc_poly_hi	()->int	-
+std/kv_wal_core.gs:68	kw_crc_bit_lo	(lo:int, hi:int)->int	-
+std/kv_wal_core.gs:72	kw_crc_bit_hi	(lo:int, hi:int)->int	-
+std/kv_wal_core.gs:76	kw_crc_step_bit	(s:ints, i:int, dst_lo:int, dst_hi:int)->ints	-
+std/kv_wal_core.gs:81	kw_crc_step_byte	(s:ints, i:int, base:int, dst_lo:int, dst_hi:int)->ints	-
+std/kv_wal_core.gs:87	wal_crc32c	(s:ints, base:int, n:int, dst_lo:int, dst_hi:int)->ints	-
+std/kv_wal_core.gs:94	kw_copy_step	(s:ints, i:int, src:int, dst:int)->ints	-
+std/kv_wal_core.gs:97	wal_append_after_crc	(s:ints, dst:int, body_len:int)->ints	-
+std/kv_wal_core.gs:117	kw_stop	(s:ints, err:int, is_trunc:int)->ints	-
+std/kv_wal_core.gs:120	kw_inc_slot	(s:ints, slot:int)->ints	-
+std/kv_wal_core.gs:123	kw_commit_rec	(s:ints, rec_total:int, op:int, epoch:int, seq:int)->ints	-
+std/kv_wal_core.gs:148	kw_scan_body	(s:ints, base:int, buf_len:int, pos:int)->ints	-
+std/kv_wal_core.gs:170	kw_scan_step	(s:ints, i:int, base:int, buf_len:int)->ints	-
+std/kv_wal_core.gs:174	wal_recover_scan	(s:ints, base:int, buf_len:int, max_records:int)->ints	-
+std/kv_wal_core.gs:194	kw_fnv_step_byte	(s:ints, i:int, base:int, dst_lo:int, dst_hi:int)->ints	-
+std/kv_wal_core.gs:203	wal_fnv1a	(s:ints, base:int, n:int, dst_lo:int, dst_hi:int)->ints	-
+std/kv_wal_core.gs:208	kw_cwr	(s:ints, idx:int, v:int, en:int)->ints	-
+std/kv_wal_core.gs:212	kw_cwr_from	(s:ints, dst:int, src:int, en:int)->ints	-
+std/kv_wal_core.gs:217	kw_cadd	(s:ints, idx:int, delta:int, en:int)->ints	-
+std/kv_wal_core.gs:227	kv_idemp_init	(s:ints, wal_cap:int)->ints	-
+std/kv_wal_core.gs:232	kv_idemp_set_kv	(s:ints, k_off:int, k_len:int, v_off:int, v_len:int)->ints	-
+std/kv_wal_core.gs:235	kv_rcpt_find_step	(s:ints, i:int, req_id:int)->ints	-
+std/kv_wal_core.gs:241	kv_rcpt_find	(s:ints, req_id:int)->ints	-
+std/kv_wal_core.gs:244	kv_idemp_replay_if	(s:ints, idx:int, en:int)->ints	-
+std/kv_wal_core.gs:255	kv_idemp_commit_if	(s:ints, seq:int, wal_off:int, slot:int, en:int)->ints	-
+std/kv_wal_core.gs:280	kv_idemp_wal_if	(s:ints, slot:int, en:int)->ints	-
+std/kv_wal_core.gs:294	kv_idemp_dispatch	(s:ints, req_id:int)->ints	-
+std/kv_wal_core.gs:306	kv_idemp_put	(s:ints, wal_base:int, req_id:int, epoch:int, rev:int)->ints	-
+std/kv_wal_core.gs:313	kv_snap_init	(s:ints)->ints	-
+std/kv_wal_core.gs:318	kv_snap_store_slot	(s:ints, slot:int, rev:int, src:int, len:int)->ints	-
+std/kv_wal_core.gs:330	kv_snap_set_active	(s:ints, rev:int)->ints	-
+std/kv_wal_core.gs:333	kv_snap_slot_for	(s:ints, rev:int)->int	-
+std/kv_wal_core.gs:337	kv_snap_pin	(s:ints, rev:int)->ints	-
+std/kv_wal_core.gs:344	kv_snap_unpin	(s:ints, rev:int)->ints	-
+std/kv_wal_core.gs:353	kv_snap_read	(s:ints, rev:int, dst_off:int)->ints	-
+std/kv_wal_core.gs:368	kv_snap_read_active	(s:ints, dst_off:int)->ints	-
+std/kv_wal_core.gs:389	kv_mig_apply	(s:ints, slot:int, target_rev:int, len:int, err:int)->ints	-
+std/kv_wal_core.gs:408	kv_migrate_activate	(s:ints, slot:int, target_rev:int, src:int, cand_len:int)->ints	-
 std/math.gs:3	std_abs	(x:int)->int	-
 std/math.gs:4	std_min	(a:int, b:int)->int	-
 std/math.gs:5	std_max	(a:int, b:int)->int	-
@@ -2175,44 +2175,44 @@ std/seccomp_bpf_insn.gs:8	scbpf_validate_ld_abs	(k: int)->int	-
 std/seccomp_bpf_insn.gs:11	scbpf_validate_jmp	(pc: int, jt: int, jf: int, n_insns: int)->int	-
 std/seccomp_bpf_insn.gs:14	scbpf_valid_action	(act: int)->bool	-
 std/seccomp_bpf_insn.gs:18	scbpf_validate_ret	(act: int)->int	-
-std/service_descriptor.gs:7	sdesc_magic	()->int	-
-std/service_descriptor.gs:8	sdesc_max_timeout_ms	()->int	-
-std/service_dispatch.gs:34	sdsp_magic	()->int	-
-std/service_dispatch.gs:35	sdsp_valid_svc	(svc_id: int)->int	-
-std/service_dispatch.gs:38	sdsp_valid_flags	(flags: int)->int	-
-std/service_dispatch.gs:41	sdsp_valid_state	(st: int)->int	-
-std/service_dispatch.gs:45	sdsp_fsm_transition	(from_st: int, to_st: int)->int	-
-std/service_dispatch.gs:58	sdsp_err_domain	(code: int)->int	-
-std/service_dispatch.gs:67	sdsp_err_retryable	(code: int)->int	-
-std/service_dispatch.gs:70	sdsp_err_http_status	(code: int)->int	-
-std/service_dispatch.gs:94	sdsp_norm_code	(raw_code: int)->int	-
-std/service_dispatch.gs:99	sdsp_ingest_frame	(magic: int, version: int, svc_id: int, payload_len: int, avail_bytes: int, fl...)->int	-
-std/service_dispatch.gs:109	sdsp_check_bp_and_seq	(depth: int, max_depth: int, peer_bp: int, flags: int, prev_seq: int, next_seq...)->int	-
-std/service_dispatch.gs:117	sdsp_net_trans_ok	(from_st: int, to_st: int)->int	-
-std/service_dispatch.gs:128	sdsp_route_net	(fam: int, port: int, addr_len: int, mtu: int, from_st: int, to_st: int)->int	-
-std/service_dispatch.gs:141	sdsp_route_http	(method_id: int, ver: int, target_len: int, hdr_bytes: int, hdr_flags: int, co...)->int	-
-std/service_dispatch.gs:151	sdsp_kv_trans_ok	(from_st: int, to_st: int)->int	-
-std/service_dispatch.gs:162	sdsp_route_kv	(op_type: int, key_len: int, val_len: int, avail_bytes: int, from_st: int, to_...)->int	-
-std/service_dispatch.gs:171	sdsp_route_io	(fd: int, rw_len: int, cap: int, timeout_ms: int, epoll_op: int, raw_rc: int)->int	-
-std/service_dispatch.gs:183	sdsp_pack_response	(norm_code: int, disp: int, http_status: int, next_st: int, dom: int)->int	-
-std/service_dispatch.gs:191	sdsp_normalize_response	(svc_id: int, raw_code: int, cur_st: int, peer_bp: int, retry_cnt: int, max_re...)->int	-
-std/service_dispatch.gs:205	sdsp_dispatch_pipeline	(svc_id: int, payload_len: int, avail_bytes: int, depth: int, max_depth: int, ...)->int	-
-std/service_dispatch.gs:212	sdsp_selftest	(seed: int)->int	-
-std/service_error.gs:25	serr_domain	(code: int)->int	-
-std/service_error.gs:35	serr_is_known	(code: int)->int	-
-std/service_error.gs:39	serr_retryable	(code: int)->int	-
-std/service_error.gs:43	serr_severity	(code: int)->int	-
-std/service_error.gs:53	serr_fail_closed	(code: int)->int	-
-std/service_error.gs:58	serr_http_status	(code: int)->int	-
-std/service_error.gs:83	serr_normalize	(domain: int, code: int)->int	-
-std/service_error.gs:88	serr_selftest	(seed: int)->int	-
-std/service_frame.gs:24	sfrm_check_envelope	(magic: int, version: int, svc_id: int, flags: int)->int	-
-std/service_frame.gs:31	sfrm_check_bounds	(svc_id: int, payload_len: int, avail_bytes: int, flags: int)->int	-
-std/service_frame.gs:38	sfrm_checksum	(svc_id: int, version: int, seq: int, payload_len: int, flags: int)->int	-
-std/service_frame.gs:48	sfrm_check_integrity	(expected_ck: int, actual_ck: int, prev_seq: int, next_seq: int)->int	-
-std/service_frame.gs:54	sfrm_check_backpressure	(depth: int, max_depth: int, peer_bp: int, flags: int)->int	-
-std/service_frame.gs:61	sfrm_check_full_header	(magic: int, version: int, svc_id: int, payload_len: int, avail_bytes: int, fl...)->int	-
-std/service_frame.gs:66	sfrm_selftest	(seed: int)->int	-
+std/service_core.gs:7	sdesc_magic	()->int	-
+std/service_core.gs:8	sdesc_max_timeout_ms	()->int	-
+std/service_core.gs:34	sdsp_magic	()->int	-
+std/service_core.gs:35	sdsp_valid_svc	(svc_id: int)->int	-
+std/service_core.gs:38	sdsp_valid_flags	(flags: int)->int	-
+std/service_core.gs:41	sdsp_valid_state	(st: int)->int	-
+std/service_core.gs:45	sdsp_fsm_transition	(from_st: int, to_st: int)->int	-
+std/service_core.gs:58	sdsp_err_domain	(code: int)->int	-
+std/service_core.gs:67	sdsp_err_retryable	(code: int)->int	-
+std/service_core.gs:70	sdsp_err_http_status	(code: int)->int	-
+std/service_core.gs:94	sdsp_norm_code	(raw_code: int)->int	-
+std/service_core.gs:99	sdsp_ingest_frame	(magic: int, version: int, svc_id: int, payload_len: int, avail_bytes: int, fl...)->int	-
+std/service_core.gs:109	sdsp_check_bp_and_seq	(depth: int, max_depth: int, peer_bp: int, flags: int, prev_seq: int, next_seq...)->int	-
+std/service_core.gs:117	sdsp_net_trans_ok	(from_st: int, to_st: int)->int	-
+std/service_core.gs:128	sdsp_route_net	(fam: int, port: int, addr_len: int, mtu: int, from_st: int, to_st: int)->int	-
+std/service_core.gs:141	sdsp_route_http	(method_id: int, ver: int, target_len: int, hdr_bytes: int, hdr_flags: int, co...)->int	-
+std/service_core.gs:151	sdsp_kv_trans_ok	(from_st: int, to_st: int)->int	-
+std/service_core.gs:162	sdsp_route_kv	(op_type: int, key_len: int, val_len: int, avail_bytes: int, from_st: int, to_...)->int	-
+std/service_core.gs:171	sdsp_route_io	(fd: int, rw_len: int, cap: int, timeout_ms: int, epoll_op: int, raw_rc: int)->int	-
+std/service_core.gs:183	sdsp_pack_response	(norm_code: int, disp: int, http_status: int, next_st: int, dom: int)->int	-
+std/service_core.gs:191	sdsp_normalize_response	(svc_id: int, raw_code: int, cur_st: int, peer_bp: int, retry_cnt: int, max_re...)->int	-
+std/service_core.gs:205	sdsp_dispatch_pipeline	(svc_id: int, payload_len: int, avail_bytes: int, depth: int, max_depth: int, ...)->int	-
+std/service_core.gs:212	sdsp_selftest	(seed: int)->int	-
+std/service_core.gs:25	serr_domain	(code: int)->int	-
+std/service_core.gs:35	serr_is_known	(code: int)->int	-
+std/service_core.gs:39	serr_retryable	(code: int)->int	-
+std/service_core.gs:43	serr_severity	(code: int)->int	-
+std/service_core.gs:53	serr_fail_closed	(code: int)->int	-
+std/service_core.gs:58	serr_http_status	(code: int)->int	-
+std/service_core.gs:83	serr_normalize	(domain: int, code: int)->int	-
+std/service_core.gs:88	serr_selftest	(seed: int)->int	-
+std/service_core.gs:24	sfrm_check_envelope	(magic: int, version: int, svc_id: int, flags: int)->int	-
+std/service_core.gs:31	sfrm_check_bounds	(svc_id: int, payload_len: int, avail_bytes: int, flags: int)->int	-
+std/service_core.gs:38	sfrm_checksum	(svc_id: int, version: int, seq: int, payload_len: int, flags: int)->int	-
+std/service_core.gs:48	sfrm_check_integrity	(expected_ck: int, actual_ck: int, prev_seq: int, next_seq: int)->int	-
+std/service_core.gs:54	sfrm_check_backpressure	(depth: int, max_depth: int, peer_bp: int, flags: int)->int	-
+std/service_core.gs:61	sfrm_check_full_header	(magic: int, version: int, svc_id: int, payload_len: int, avail_bytes: int, fl...)->int	-
+std/service_core.gs:66	sfrm_selftest	(seed: int)->int	-
 std/session_loop.gs:25	sloop_wr_b	(p:int, o:int, v:int)->int	-
 std/session_loop.gs:30	sloop_rd_u32	(p:int, o:int)->int	-
 std/session_loop.gs:37	sloop_rd_i32	(p:int, o:int)->int	-
@@ -2642,21 +2642,21 @@ std/codec_json.gs:105	std_val_u64_run	(s:ints, off:int, len:int)->ints	-
 std/codec_json.gs:113	std_val_pos_int_run	(s:ints, off:int, len:int)->ints	-
 std/codec_json.gs:119	std_val_slug_step	(s:ints, i:int, off:int, len:int)->ints	-
 std/codec_json.gs:126	std_val_slug_run	(s:ints, off:int, len:int)->ints	-
-std/wal.gs:10	std_wal_magic_u32	()->int	-
-std/wal.gs:11	std_wal_hdr_size	()->int	-
-std/wal.gs:12	std_wal_max_payload	()->int	-
-std/wal.gs:14	std_wal_mix	(h:int, b:int)->int	-
-std/wal.gs:18	std_wal_hash_step	(h:int, i:int, ptr:int)->int	-
-std/wal.gs:22	std_wal_compute_tag	(frame_ptr:int, frame_len:int, payload_len:int)->int	-
-std/wal.gs:30	std_wal_write_u32_le	(ptr:int, len:int, off:int, v:int)->int	-
-std/wal.gs:38	std_wal_read_u32_le	(ptr:int, len:int, off:int)->int	-
-std/wal.gs:46	std_wal_write_u64_le	(ptr:int, len:int, off:int, v:int)->int	-
-std/wal.gs:52	std_wal_read_u64_le	(ptr:int, len:int, off:int)->int	-
-std/wal.gs:62	std_wal_encode_frame	(out_ptr:int, out_cap:int, seq:int, prev_tag:int, pay_ptr:int, pay_len:int)->int	-
-std/wal.gs:81	std_wal_verify_frame	(frame_ptr:int, frame_len:int, expected_seq:int, expected_prev_tag:int)->int	-
-std/wal.gs:99	std_wal_chain_step	(base_ptr:int, i:int, scr:int)->int	-
-std/wal.gs:115	std_wal_verify_chain	(base_ptr:int, total_len:int, count:int, start_seq:int, genesis_tag:int, scrat...)->int	-
-std/wal_frame.gs:5	wal_magic	()->int	-
+std/kv_wal_core.gs:10	std_wal_magic_u32	()->int	-
+std/kv_wal_core.gs:11	std_wal_hdr_size	()->int	-
+std/kv_wal_core.gs:12	std_wal_max_payload	()->int	-
+std/kv_wal_core.gs:14	std_wal_mix	(h:int, b:int)->int	-
+std/kv_wal_core.gs:18	std_wal_hash_step	(h:int, i:int, ptr:int)->int	-
+std/kv_wal_core.gs:22	std_wal_compute_tag	(frame_ptr:int, frame_len:int, payload_len:int)->int	-
+std/kv_wal_core.gs:30	std_wal_write_u32_le	(ptr:int, len:int, off:int, v:int)->int	-
+std/kv_wal_core.gs:38	std_wal_read_u32_le	(ptr:int, len:int, off:int)->int	-
+std/kv_wal_core.gs:46	std_wal_write_u64_le	(ptr:int, len:int, off:int, v:int)->int	-
+std/kv_wal_core.gs:52	std_wal_read_u64_le	(ptr:int, len:int, off:int)->int	-
+std/kv_wal_core.gs:62	std_wal_encode_frame	(out_ptr:int, out_cap:int, seq:int, prev_tag:int, pay_ptr:int, pay_len:int)->int	-
+std/kv_wal_core.gs:81	std_wal_verify_frame	(frame_ptr:int, frame_len:int, expected_seq:int, expected_prev_tag:int)->int	-
+std/kv_wal_core.gs:99	std_wal_chain_step	(base_ptr:int, i:int, scr:int)->int	-
+std/kv_wal_core.gs:115	std_wal_verify_chain	(base_ptr:int, total_len:int, count:int, start_seq:int, genesis_tag:int, scrat...)->int	-
+std/kv_wal_core.gs:5	wal_magic	()->int	-
 std/wire.gs:6	std_wire_padded_words	(byte_len:int)->int	-
 std/crypto_extra.gs:6	std_x25519_valid_mode	(mode:int)->int	-
 tools/gs-arena/arena-parts/gs_arena_p01.gs:4	ub	(p:int, i:int)->int	-

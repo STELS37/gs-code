@@ -3,7 +3,7 @@
 //   p95 submit->land < 2s, 0% false conflicts, >= 100 tx/s, CPU ms/symbol, warm replay
 // Protocol modeled on 64-shard OCC + advisory TTL-lease + TREE_HEAD Merkle snapshot
 // + Tier-1 contract-bump blast-radius revalidation + GSD1 8-byte wire framing
-// (std/gsd_sock_client.gs / tools/gs-swarm-daemon/gsd_rpc_batch.gs).
+// (std/gsd_sock.gs / tools/gs-swarm-daemon/gsd_rpc_batch.gs).
 //
 // CLI flags:
 //   (none) / --bench      : run 1000-writer in-memory chaos + real clock_gettime SLO metrics
@@ -237,7 +237,7 @@ effect(mmap, clock_gettime) fn run_writer_step(acc:int, i:int, b:int) -> int =
   let _mx = dt > prev_max ? ctr_set(b + (_mn & 0), 112, dt) : 0 in
   acc + ok + (_ls & 0) + (_mx & 0);
 
-// Exact 48-byte GSD1 wire frame (8 B header matching std/gsd_sock_client.gs + 40 B payload):
+// Exact 48-byte GSD1 wire frame (8 B header matching std/gsd_sock.gs + 40 B payload):
 //   [0..3]  = 'G','S','D','1'
 //   [4]     = op_id (5 = occ_submit)
 //   [5]     = 0

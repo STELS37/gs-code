@@ -1,9 +1,9 @@
 // Standalone zero-libc pure-GS contract runner for pure library gates:
 //   1. scripts/pure-gs/gs_retired_wrappers_gate.gs (4-int scalar ABI)
 //   2. benchmarks/agentic-arena/gs_arena_1000_integrity_gate.gs (8-int scalar ABI)
-//   3. std/service_frame.gs (frame envelope, bounds, integrity, backpressure)
-//   4. std/service_error.gs (error taxonomy, retryability, severity, fail-closed, HTTP)
-//   5. std/service_dispatch.gs (FSM, frame ingest, net/http/kv/io routing, pipeline)
+//   3. std/service_core.gs (frame envelope, bounds, integrity, backpressure)
+//   4. std/service_core.gs (error taxonomy, retryability, severity, fail-closed, HTTP)
+//   5. std/service_core.gs (FSM, frame ingest, net/http/kv/io routing, pipeline)
 // (examples/pure-gs/examples_bench_master_gate.gs is verified live via Frame-ABI v1 in the catalog command.)
 // Verifies 20 positive acceptance and fail-closed rejection checks.
 
