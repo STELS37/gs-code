@@ -25,3 +25,17 @@ Verified under `env -i PATH=""` with `152/152 (100.0%)` negative mutations.
 - `sh scripts/gs office-math-gate`: `PASS` (`selftest=0`, `om_gov_failclosed=-1`, `om_gov_emerg=9001`, `tender_offer=0`) with `74/74` `tender_offer_authority_contract.gs` (`33,927 B`, `DET=1`, `zero_libc=1`) and `apps/pure-gs/office-managers-os/main.gs` (`145,223 B`, `DET=1`, `zero_libc=1`).
 - Negative fuzz across cutover layers: `11/11` (`401..403`, `501..504`, `601..604`, zero silent pass).
 - `scripts/gs-activate.py` `--receipt-ref` lifecycle: `rev7 -> rev8 -> replay (replayed=true) -> HOLD -> rolled_back -> verify-receipts PASS (lines=4)` (live prod Office `902e6305` and `office-mail-runtime/current` untouched).
+
+### MP-6m Post-Refresh Re-Attestation Baseline & Cutover Verification Checklist
+- **Verified at `origin/main`**: `` (live prod Office `902e6305` and `office-mail-runtime/current` untouched).
+- **`tender_offer_authority_contract.gs` (2× DET=1, zero_libc=1)**: ` B`, `sha256=`, `74/74 PASS`, `OUT_SHA=`.
+- **`apps/pure-gs/office-managers-os/main.gs` (2× DET=1, zero_libc=1)**: ` B`, `sha256=`.
+- **`sh scripts/gs office-math-gate`**: ``.
+- **Landlock ABI=6 & lifecycle (`scripts/gs-activate.py`)**: `--landlock-check PASS`, `--self-test `.
+- **One-command re-attestation checklist**:
+  ```sh
+  ./bootstrap/gs-seed.x86_64.elf supply-chain-verify --json && \
+    python3 scripts/gs-activate.py --landlock-check && \
+    python3 scripts/gs-activate.py --self-test && \
+    sh scripts/gs office-math-gate
+  ```
