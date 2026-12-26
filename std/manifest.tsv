@@ -240,3 +240,6 @@ std/kv_contract	std/kv_contract.gs	storage	1	-	Embedded WAL/KV frame, CRC/length
 std/net_contract	std/net_contract.gs	net	1	-	TCP/Unix socket state machine, address/port/MTU & backpressure contract	tier1
 std/proof_receipt	std/proof_receipt.gs	security	1	-	Proof-Carrying Diff Receipt (PRC1 v1) & >95% mutation threshold contract	tier1
 std/probe_proc	std/probe_proc.gs	os	1	std/proc	Pure-GS zero-libc integration probe for std/proc syscall ABI	tier2
+std/io	std/io.gs	io	1	std/hdr_status,std/io_contract	Pure-GS zero-libc epoll event loop & non-blocking buffer foundation (reuses std/io_contract)	tier1
+std/net	std/net.gs	net	1	std/hdr_status,std/net_contract	Pure-GS zero-libc TCP/UDP/Unix socket helpers & typed error results (reuses std/net_contract)	tier1
+std/verify_io_net_gate	std/verify_io_net_gate.gs	core	1	std/io,std/net	Pure-GS zero-libc gate for std/io & std/net (64 checks, reuses io_contract & net_contract selftests)	tier2

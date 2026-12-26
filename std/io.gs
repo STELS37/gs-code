@@ -1,0 +1,91 @@
+// std/io.gs — Pure-GS zero-libc epoll event loop & non-blocking buffer foundation.
+// Reuses std/io_contract.gs (zero duplication) and aligns with src/selfhost/cap-io-policy.gs.
+
+import std/hdr_status;
+import std/io_contract;
+
+// Linux x86_64 I/O & event-loop syscall numbers
+fn std_io_sys_read() -> int = 0;
+fn std_io_sys_write() -> int = 1;
+fn std_io_sys_close() -> int = 3;
+fn std_io_sys_clock_gettime() -> int = 228;
+fn std_io_sys_epoll_wait() -> int = 232;
+fn std_io_sys_epoll_ctl() -> int = 233;
+fn std_io_sys_epoll_pwait() -> int = 281;
+fn std_io_sys_eventfd2() -> int = 290;
+fn std_io_sys_epoll_create1() -> int = 291;
+
+// Open / epoll / eventfd flags
+fn std_io_o_nonblock() -> int = 2048;
+fn std_io_epoll_cloexec() -> int = 524288;
+fn std_io_efd_semaphore() -> int = 1;
+fn std_io_efd_nonblock() -> int = 2048;
+fn std_io_efd_cloexec() -> int = 524288;
+
+// epoll_ctl operations
+fn std_io_epoll_ctl_add() -> int = 1;
+fn std_io_epoll_ctl_del() -> int = 2;
+fn std_io_epoll_ctl_mod() -> int = 3;
+
+// Validate epoll_create1 flags: only 0 or EPOLL_CLOEXEC allowed.
+fn std_io_epoll_create_flags_valid(flags:int) -> int =
+  (flags == 0 || flags == 524288) ? 1 : 0;
+
+// Validate eventfd2 flags: subset of EFD_SEMAPHORE(1) | EFD_NONBLOCK(2048) | EFD_CLOEXEC(524288) = 526337.
+// Uses positive mask equality instead of bitwise NOT (~) to avoid signed-width quirks.
+fn std_io_eventfd_flags_valid(flags:int) -> int =
+  (flags >= 0 && (flags & 526337) == flags) ? 1 : 0;
+
+// Validate epoll_ctl arguments reusing io_valid_epoll_op & io_valid_events_mask.
+fn std_io_epoll_ctl_args_valid(epfd:int, op:int, fd:int, events:int) -> int =
+  io_valid_epoll_op(epfd, op, fd) == 0 ? 0 :
+  (op == 1 || op == 3) ? ((events > 0 && io_valid_events_mask(events) == 1) ? 1 : 0) : 1;
+
+// Validate epoll_wait arguments reusing io_valid_fd & io_valid_timeout_ms.
+// maxevents bounded to [1, 1024].
+fn std_io_epoll_wait_args_valid(epfd:int, maxevents:int, timeout_ms:int) -> int =
+  io_valid_fd(epfd) == 0 ? 0 :
+  (maxevents < 1 || maxevents > 1024) ? 0 :
+  io_valid_timeout_ms(timeout_ms);
+
+// Hard-denied syscalls across all capability profiles (matches cap-io-policy.gs).
+fn std_io_cap_hard_denied(nr:int) -> int =
+  (nr == 59 || nr == 322 || nr == 101 || nr == 321 || nr == 165 || nr == 246 || nr == 425) ? 1 : 0;
+
+// Fail-closed capability check for cap:event-loop (epoll_create1/ctl/wait/pwait, clock_gettime, close).
+fn std_io_cap_event_loop_allows(nr:int) -> int =
+  std_io_cap_hard_denied(nr) == 1 ? 0 :
+  (nr == 291 || nr == 233 || nr == 232 || nr == 281 || nr == 228 || nr == 3) ? 1 : 0;
+
+// Error classification helpers reusing io_err_eagain().
+fn std_io_is_wouldblock(ret:int) -> int =
+  ret == (0 - io_err_eagain()) ? 1 : 0;
+
+fn std_io_is_retryable(ret:int) -> int =
+  (ret == (0 - io_err_eagain()) || ret == (0 - 4)) ? 1 : 0;
+
+// Linear non-blocking buffer accounting helpers.
+fn std_io_buf_pending(head:int, tail:int, cap:int) -> int =
+  (cap <= 0 || head < 0 || tail < head || tail > cap) ? (0 - 1) : (tail - head);
+
+fn std_io_buf_avail(tail:int, cap:int) -> int =
+  (cap <= 0 || tail < 0 || tail > cap) ? (0 - 1) : (cap - tail);
+
+// Should compact buffer head back to 0? Returns 1 when empty (head == tail > 0) or head >= cap/2.
+fn std_io_buf_should_compact(head:int, tail:int, cap:int) -> int =
+  (cap <= 0 || head < 0 || tail < head || tail > cap) ? 0 :
+  (head > 0 && (head == tail || head * 2 >= cap)) ? 1 : 0;
+
+// Compute new tail after a non-blocking read syscall result.
+// Returns new tail on progress/EOF/WOULDBLOCK/EINTR, or -1 on fatal/overflow.
+fn std_io_nb_read_step(tail:int, cap:int, ret:int) -> int =
+  (cap <= 0 || tail < 0 || tail > cap) ? (0 - 1) :
+  ret > 0 ? (tail + ret <= cap ? tail + ret : (0 - 1)) :
+  (ret == 0 || ret == (0 - io_err_eagain()) || ret == (0 - 4)) ? tail : (0 - 1);
+
+// Compute new head after a non-blocking write syscall result.
+// Returns new head on progress/WOULDBLOCK/EINTR, or -1 on fatal/underflow.
+fn std_io_nb_write_step(head:int, tail:int, cap:int, ret:int) -> int =
+  (cap <= 0 || head < 0 || tail < head || tail > cap) ? (0 - 1) :
+  ret > 0 ? (head + ret <= tail ? head + ret : (0 - 1)) :
+  (ret == (0 - io_err_eagain()) || ret == (0 - 4)) ? head : (0 - 1);
