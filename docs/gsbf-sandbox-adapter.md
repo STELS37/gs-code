@@ -16,11 +16,13 @@ Pure-GS, zero-libc launcher and validator consuming framed `GSBF` v1 single-prof
 - `mode=1`: validate `GSBF` from `stdin`, emit static zero-libc ELF64 sandbox (`x86_64` for `arch=0`, `AArch64` for `arch=1`) that installs `prctl(PR_SET_NO_NEW_PRIVS, 1)` + `seccomp(SECCOMP_SET_MODE_FILTER, 0, &fprog)` and runs allowed `write(1, "GSBF_SANDBOX_ALLOW_OK\n", 22)` + `exit_group(0)`.
 - `mode=2 <nr>`: validate `GSBF` from `stdin`, emit static zero-libc ELF64 sandbox (`x86_64` for `arch=0`, `AArch64` for `arch=1`) that installs the filter and executes `syscall(nr)` (exits `99` only if not killed by `SIGSYS`).
 - `mode=3`: preflight validation only (no ELF emission) -> prints `GSBF_VALID_OK` (`rc=0`).
+- `mode=4 <target_path>`: validate `GSBF` from `stdin` + fail-closed path/symlink checks (`1..255` B, no control bytes, no `..`, no trailing `/`, opened with `O_RDONLY | O_NOFOLLOW | O_CLOEXEC`, verifies ELF64 LE magic + `e_type in {ET_EXEC, ET_DYN}` + `e_machine` matching `GSBF` `arch`), emit static zero-libc wrapper ELF64 (`x86_64` or `AArch64`) that installs `prctl(PR_SET_NO_NEW_PRIVS, 1)` + `seccomp(SECCOMP_SET_MODE_FILTER, 0, &fprog)` and then executes `execve(target_path, NULL, NULL)` so the payload inherits the filter with zero bypass.
 
 ## Exit Codes
 - `0`: success
-- `52`: fail-closed rejection (empty input, truncated header, bad magic, bad version/`arch`, arch mismatch on `mode=1`/`mode=2`, `payload_bytes != n_insns * 8`, truncated payload, trailing extra bytes, or unknown mode)
+- `52`: fail-closed rejection (empty input, truncated header, bad magic, bad version/`arch`, arch mismatch on `mode=1`/`mode=2`/`mode=4`, `payload_bytes != n_insns * 8`, truncated payload, trailing extra bytes, invalid/traversal/symlink/non-ELF `target_path`, or unknown mode)
 - `53`: kernel refused `prctl(PR_SET_NO_NEW_PRIVS)` or `seccomp(SECCOMP_SET_MODE_FILTER)` inside generated sandbox
+- `54`: `execve(target_path, NULL, NULL)` failed inside generated `mode=4` wrapper
 - `SIGSYS` (`31`): denied syscall trapped by kernel seccomp filter
 
 ## Integration Pattern for `gsd` and CLI Utilities
