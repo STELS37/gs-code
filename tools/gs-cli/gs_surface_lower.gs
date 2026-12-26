@@ -238,6 +238,35 @@ fn find_struct_align(b:int, off:int, len:int) -> int =
   let idx = find_struct_idx(b, off, len) in
   idx < 0 ? -1 : rd32(b, 2048 + idx * 16 + 12);
 
+effect(mmap)
+fn find_enum_step(acc:int, idx:int, b:int) -> int =
+  let ne = rd64(b, 160) in
+  (acc >= 0 || idx >= ne) ? acc : (
+    let ent = 5120 + idx * 16 in
+    slice_eq(b, rd64(b, 640), rd64(b, 648), rd32(b, ent), rd32(b, ent + 4)) == 1 ?
+      idx : -1
+  );
+
+effect(mmap)
+fn find_enum_count(b:int, off:int, len:int) -> int =
+  let idx = iterate(find_enum_step, 16, -1, sq(b, wr64(b, 640, off) + wr64(b, 648, len))) in
+  idx < 0 ? -1 : rd32(b, 5120 + idx * 16 + 8);
+
+effect(mmap, write)
+fn emit_match_paren_step(b:int, i:int) -> int =
+  i < rd64(b, 608) ? sq(b, sys_write(rd64(b, 192), ")", 1)) : b;
+
+effect(mmap, write)
+fn emit_match_end(b:int) -> int =
+  let fd = rd64(b, 192) in
+  let arms = rd64(b, 608) in
+  let exp = rd64(b, 632) in
+  let b1 = sq(b, sys_write(fd, "-1", 2)) in
+  let b2 = iterate(emit_match_paren_step, 64, b1) in
+  let b3 = sq(b2, sys_write(fd, ";\n", 2)) in
+  let b4 = b_wr64(b3, 600, 0) in
+  (exp > 0 && arms < exp) ? b_wr64(b4, 24, 8) : b4;
+
 // Type widths: u8=1, u16=2, u32=4, u64=8, i64=8
 effect(mmap)
 fn type_width(b:int, o:int, l:int) -> int =
@@ -399,7 +428,10 @@ fn emit_enum_end(b:int) -> int =
   let cnt = rd64(b, 72) in
   let mn = rd64(b, 80) in
   let mx = rd64(b, 88) in
-  let b1 = sq(b, wr64(b, 160, rd64(b, 160) + 1) + wr64(b, 64, 0)) in
+  let old_ne = rd64(b, 160) in
+  let ent = 5120 + old_ne * 16 in
+  let b0 = sq(b, wr32(b, ent, en_off) + wr32(b, ent + 4, en_len) + wr32(b, ent + 8, cnt) + wr32(b, ent + 12, 0)) in
+  let b1 = sq(b0, wr64(b0, 160, old_ne + 1) + wr64(b0, 64, 0)) in
   let _0 = sys_write(fd, "effect(pure)\nfn ", 16) in
   let b2 = emit_slice(sq(b1, _0), en_off, en_len) in
   let _1 = sys_write(fd, "_COUNT() -> int = ", 18) in
@@ -488,7 +520,9 @@ fn parse_line(b:int, ls:int, le:int) -> int =
       c0 == 125 ? (
         rd64(b, 56) == 1 ? emit_struct_end(b) : (
           rd64(b, 64) == 1 ? emit_enum_end(b) : (
-            rd64(b, 144) == 1 ? emit_flagset_end(b) : b
+            rd64(b, 144) == 1 ? emit_flagset_end(b) : (
+              rd64(b, 600) == 1 ? emit_match_end(b) : b
+            )
           )
         )
       ) : (
@@ -546,8 +580,39 @@ fn parse_line(b:int, ls:int, le:int) -> int =
                 sq(b4, sys_write(fd, ";\n", 2))
               ) : b_wr64(b, 24, 6)
             ) : (
+              rd64(b, 600) == 1 ? (
+                let v_end = scan_id(b, p0, le) in
+                let p1 = skip_ws(b, v_end, le) in
+                (p1 < le && gb(b, 8192 + p1) == 61) ? (
+                  let n_start = skip_ws(b, p1 + 1, le) in
+                  let val = scan_int(b, n_start, le) in
+                  let en_off = rd64(b, 616) in
+                  let en_len = rd64(b, 624) in
+                  let b1 = b_wr64(b, 608, rd64(b, 608) + 1) in
+                  let _0 = sys_write(fd, "  v == ", 7) in
+                  let b2 = emit_slice(sq(b1, _0), en_off, en_len) in
+                  let _1 = sys_write(fd, "_", 1) in
+                  let b3 = emit_slice(sq(b2, _1), p0, v_end - p0) in
+                  let _2 = sys_write(fd, "() ? ", 5) in
+                  let b4 = emit_int(sq(b3, _2), val) in
+                  sq(b4, sys_write(fd, " : (\n", 5))
+                ) : b_wr64(b, 24, 9)
+              ) : (
               let k_end = scan_id(b, p0, le) in
               let klen = k_end - p0 in
+              is_kw5(b, p0, klen, 109, 97, 116, 99, 104) == 1 ? (
+                let fn_s = skip_ws(b, k_end, le) in
+                let fn_e = scan_id(b, fn_s, le) in
+                let en_s = skip_ws(b, fn_e, le) in
+                let en_e = scan_id(b, en_s, le) in
+                let ecnt = find_enum_count(b, en_s, en_e - en_s) in
+                ecnt <= 0 ? b_wr64(b, 24, 10) : (
+                  let b1 = sq(b, wr64(b, 600, 1) + wr64(b, 608, 0) + wr64(b, 616, en_s) + wr64(b, 624, en_e - en_s) + wr64(b, 632, ecnt)) in
+                  let _0 = sys_write(fd, "effect(pure)\nfn ", 16) in
+                  let b2 = emit_slice(sq(b1, _0), fn_s, fn_e - fn_s) in
+                  sq(b2, sys_write(fd, "(v:int) -> int =\n", 17))
+                )
+              ) : (
               is_kw6(b, p0, klen, 115, 116, 114, 117, 99, 116) == 1 ? (
                 let n_s = skip_ws(b, k_end, le) in
                 let n_e = scan_id(b, n_s, le) in
@@ -627,6 +692,8 @@ fn parse_line(b:int, ls:int, le:int) -> int =
                   )
                 )
               )
+              )
+              )
             )
           )
         )
@@ -655,8 +722,8 @@ fn cmd_lower(b:int) -> int =
                wr64(b, 112, 0) + wr64(b, 120, n) + wr64(b, 128, 0) +
                wr64(b, 136, 1) + wr64(b, 144, 0) + wr64(b, 152, 0) +
                wr64(b, 160, 0) + wr64(b, 176, 0) + wr64(b, 184, 0) +
-               wr64(b, 192, fd) in
-      let _hdr = _z != 999999999 ? sys_write(fd, "// Generated by gs_surface_lower (zero-libc, aligned, nested, array, flagset)\n", 78) : 0 in
+               wr64(b, 192, fd) + wr64(b, 600, 0) + wr64(b, 608, 0) + wr64(b, 632, 0) in
+      let _hdr = _z != 999999999 ? sys_write(fd, "// Generated by gs_surface_lower (zero-libc, aligned, nested, array, flagset, enum, match)\n", 91) : 0 in
       let b1 = iterate(lower_line_step, 512, sq(b, _hdr)) in
       let err = rd64(b1, 24) in
       let _c = sys_close(fd) in
@@ -670,6 +737,12 @@ effect(pure)
 fn st_find_run(init:int) -> int =
   let r = iterate(st_find_step, 64, init) in
   r < 0 ? (0 - r - 1) : r;
+
+effect(pure)
+fn st_match_demo(v:int) -> int =
+  v == 0 ? 100 : (
+  v == 1 ? 200 : (
+  -1));
 
 effect(mmap, openat, read, write, close, exit)
 fn main() -> int =
@@ -685,7 +758,8 @@ fn main() -> int =
     is_st == 1 ? (
       let al_ok = (align_up(1, 4) == 4 && align_up(12, 8) == 16 && align_up(8, 4) == 8 && align_up(3, 1) == 3) ? 1 : 0 in
       let bm_ok = (bit_mask(0) == 1 && bit_mask(6) == 64 && bit_mask(63) == 0) ? 1 : 0 in
-      (st_find_run(0) == 70 && al_ok == 1 && bm_ok == 1) ? (
+      let mt_ok = (st_match_demo(0) == 100 && st_match_demo(1) == 200 && st_match_demo(99) == -1 && st_match_demo(-1) == -1) ? 1 : 0 in
+      (st_find_run(0) == 70 && al_ok == 1 && bm_ok == 1 && mt_ok == 1) ? (
         sys_exit(sq(0, sys_write(1, "SURFACE_SELFTEST=PASS\n", 22)))
       ) : (
         sys_exit(sq(1, sys_write(1, "SURFACE_SELFTEST=FAIL\n", 22)))
