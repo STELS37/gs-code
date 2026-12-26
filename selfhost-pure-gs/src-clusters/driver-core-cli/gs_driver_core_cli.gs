@@ -598,7 +598,7 @@ fn lit_opt_geo(b:int) -> int =
 
 effect(mmap)
 fn lit_geo_12(b:int) -> int =
-  17 + ((wr_u64_le(b, 0, 3185794488126943281) + wr_u64_le(b, 8, 3471211226807415349) + wr_u64_le(b, 16, 0)) & 0);
+  17 + ((wr_u64_le(b, 0, 3184666372000526386) + wr_u64_le(b, 8, 3471211226807415349) + wr_u64_le(b, 16, 0)) & 0);
 
 effect(mmap)
 fn lit_geo_3(b:int) -> int =
@@ -1381,7 +1381,7 @@ fn spawn_stage_step(ok_acc:int, idx:int, m:int, in_gen:int, out_gen:int) -> int 
     + wr_u64_le(av, 56, o_fb(m, 4) + (lit_opt_sca(o_fb(m, 4)) & 0))
     + wr_u64_le(av, 64, o_fb(m, 5) + ((idx == 0 ? lit_val_2(o_fb(m, 5)) : (idx == 1 ? lit_val_8(o_fb(m, 5)) : lit_val_0(o_fb(m, 5)))) & 0))
     + wr_u64_le(av, 72, o_fb(m, 6) + (lit_opt_geo(o_fb(m, 6)) & 0))
-    + wr_u64_le(av, 80, o_fb(m, 7) + (((idx == 0 || idx == 1) ? lit_geo_12(o_fb(m, 7)) : (idx == 2 ? lit_geo_3(o_fb(m, 7)) : (idx == 3 ? lit_geo_4(o_fb(m, 7)) : lit_geo_5(o_fb(m, 7))))) & 0))
+    + wr_u64_le(av, 80, o_fb(m, 7) + ((idx == 0 ? lit_geo_12(o_fb(m, 7)) : ((idx == 1 || idx == 3) ? lit_geo_4(o_fb(m, 7)) : (idx == 2 ? lit_geo_3(o_fb(m, 7)) : lit_geo_5(o_fb(m, 7))))) & 0))
     + wr_u64_le(av, 88, o_fb(m, 8) + (lit_opt_rr(o_fb(m, 8)) & 0))
     + wr_u64_le(av, 96, o_fb(m, 9) + (lit_opt_zo(o_fb(m, 9)) & 0))
     + wr_u64_le(av, 104, 0) + _env + _rm) & 0 in
