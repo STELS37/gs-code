@@ -36,7 +36,7 @@
     },
     "cli": [
       "node",
-      "src/cli.mjs",
+      "std/gs_cli_router.gs",
       "guide",
       "selfhost"
     ],
@@ -80,13 +80,13 @@
     "root": "Run installation once from the GS Code source release root.",
     "createProject": [
       "node",
-      "src/cli.mjs",
+      "std/gs_cli_router.gs",
       "native-store-init",
       "<project-directory>"
     ],
     "initializeAndConnect": [
       "node",
-      "src/cli.mjs",
+      "std/gs_cli_router.gs",
       "init",
       "<project-directory>"
     ],
@@ -97,7 +97,7 @@
     ],
     "importSource": [
       "node",
-      "src/cli.mjs",
+      "std/gs_cli_router.gs",
       "native-store-init",
       "<project-directory>",
       "<source.gs>",
@@ -105,7 +105,7 @@
     ],
     "connect": [
       "node",
-      "src/cli.mjs",
+      "std/gs_cli_router.gs",
       "guide",
       "connect",
       "<project-directory>"
@@ -211,7 +211,7 @@
       "docs": "docs/ARCHITECTURE.md#independent-task-intent",
       "command": [
         "node",
-        "src/mcp-stdio.mjs",
+        "integration/native-mcp-zero-libc/gs_mcp_stdio.gs",
         "--native-graph",
         "examples/native-wallet.gs"
       ]
@@ -256,7 +256,7 @@
       "docs": "docs/ARCHITECTURE.md#physical-memory-effect-graph",
       "command": [
         "node",
-        "src/mcp-stdio.mjs",
+        "integration/native-mcp-zero-libc/gs_mcp_stdio.gs",
         "--native-physical",
         "examples/native-physical.gs"
       ]
@@ -318,7 +318,7 @@
       "docs": "docs/ARCHITECTURE.md#native-tensor-computation",
       "command": [
         "node",
-        "src/mcp-stdio.mjs",
+        "integration/native-mcp-zero-libc/gs_mcp_stdio.gs",
         "--native-tensor",
         "examples/native-tensor-transformer.gs"
       ]
@@ -363,7 +363,7 @@
       "docs": "docs/ARCHITECTURE.md#pretrained-language-model-execution",
       "command": [
         "node",
-        "src/mcp-stdio.mjs",
+        "integration/native-mcp-zero-libc/gs_mcp_stdio.gs",
         "--native-llama2c",
         "<checkpoint.bin>",
         "--tokenizer",
@@ -414,7 +414,7 @@
       "docs": "docs/ARCHITECTURE.md#dynamic-language-dispatch",
       "command": [
         "node",
-        "src/mcp-stdio.mjs",
+        "integration/native-mcp-zero-libc/gs_mcp_stdio.gs",
         "--native-gguf",
         "<model.gguf>"
       ]
@@ -453,7 +453,7 @@
       "docs": "docs/ARCHITECTURE.md",
       "command": [
         "node",
-        "src/mcp-stdio.mjs",
+        "integration/native-mcp-zero-libc/gs_mcp_stdio.gs",
         "--native-state",
         "examples/native-ledger-state.gs",
         "--state-store",
@@ -491,7 +491,7 @@
       "docs": "docs/ARCHITECTURE.md",
       "command": [
         "node",
-        "src/mcp-stdio.mjs",
+        "integration/native-mcp-zero-libc/gs_mcp_stdio.gs",
         "--native-relations",
         "examples/native-logistics-relations.gs"
       ]
@@ -541,7 +541,7 @@
       "docs": "docs/generated/index.md",
       "command": [
         "node",
-        "src/mcp-stdio.mjs",
+        "integration/native-mcp-zero-libc/gs_mcp_stdio.gs",
         "--manifest",
         "examples/wallet/gs-code.json"
       ]
@@ -618,7 +618,7 @@
       "docs": "docs/EVOLUTION.md",
       "command": [
         "node",
-        "src/mcp-stdio.mjs",
+        "integration/native-mcp-zero-libc/gs_mcp_stdio.gs",
         "--evolution-store",
         "<research-directory>",
         "--catalog",
@@ -656,7 +656,7 @@
       "runtime": "Linux read/write/exit syscalls; no interpreter or libc",
       "compile": [
         "node",
-        "src/cli.mjs",
+        "std/gs_cli_router.gs",
         "native-linux",
         "examples/native-machine.gs",
         "cross",
@@ -664,7 +664,7 @@
       ],
       "verify": [
         "node",
-        "src/cli.mjs",
+        "std/gs_cli_router.gs",
         "native-linux-check",
         "examples/native-machine.gs",
         "cross",
@@ -965,7 +965,7 @@
         "state": "src/selfhost/deployment-state.gs",
         "sign": [
           "node",
-          "src/cli.mjs",
+          "std/gs_cli_router.gs",
           "native-linux-sign",
           "program.gs",
           "f",
@@ -975,7 +975,7 @@
         ],
         "verify": [
           "node",
-          "src/cli.mjs",
+          "std/gs_cli_router.gs",
           "native-linux-signature-check",
           "program.gs",
           "f",
@@ -985,7 +985,7 @@
         ],
         "store": [
           "node",
-          "src/cli.mjs",
+          "std/gs_cli_router.gs",
           "native-deployment",
           "directory",
           "trust.json",
@@ -1081,7 +1081,7 @@
         },
         "lexical": [
           "node",
-          "src/cli.mjs",
+          "std/gs_cli_router.gs",
           "native-linux",
           "src/selfhost/lexical.gs",
           "lexical_trace",
@@ -1094,13 +1094,13 @@
           "format": "gs-code/native-linux-frontend-v1",
           "compile": [
             "node",
-            "src/cli.mjs",
+            "std/gs_cli_router.gs",
             "native-linux-frontend",
             "gs-frontend"
           ],
           "verify": [
             "node",
-            "src/cli.mjs",
+            "std/gs_cli_router.gs",
             "native-linux-frontend-check",
             "gs-frontend"
           ],
@@ -1118,14 +1118,14 @@
             "mode": "compiler",
             "compile": [
               "node",
-              "src/cli.mjs",
+              "std/gs_cli_router.gs",
               "native-linux-frontend",
               "gs-compiler",
               "--compiler"
             ],
             "verify": [
               "node",
-              "src/cli.mjs",
+              "std/gs_cli_router.gs",
               "native-linux-frontend-check",
               "gs-compiler",
               "--compiler"
@@ -1154,14 +1154,14 @@
               ],
               "compile": [
                 "node",
-                "src/cli.mjs",
+                "std/gs_cli_router.gs",
                 "native-linux-frontend",
                 "gs-native",
                 "--command"
               ],
               "verify": [
                 "node",
-                "src/cli.mjs",
+                "std/gs_cli_router.gs",
                 "native-linux-frontend-check",
                 "gs-native",
                 "--command"
@@ -1192,14 +1192,14 @@
               "mode": "compiler-observe",
               "compile": [
                 "node",
-                "src/cli.mjs",
+                "std/gs_cli_router.gs",
                 "native-linux-frontend",
                 "gs-observe",
                 "--observe"
               ],
               "verify": [
                 "node",
-                "src/cli.mjs",
+                "std/gs_cli_router.gs",
                 "native-linux-frontend-check",
                 "gs-observe",
                 "--observe"
@@ -1207,7 +1207,7 @@
               "input": "u64-le unit count, declaration ordinal, result coordinate ordinal, then s32-le units",
               "check": [
                 "node",
-                "src/cli.mjs",
+                "std/gs_cli_router.gs",
                 "native-machine-check",
                 "source.gs",
                 "f",
@@ -1220,7 +1220,7 @@
               "executable": {
                 "compile": [
                   "node",
-                  "src/cli.mjs",
+                  "std/gs_cli_router.gs",
                   "native-linux",
                   "source.gs",
                   "f",
@@ -1230,7 +1230,7 @@
                 ],
                 "verify": [
                   "node",
-                  "src/cli.mjs",
+                  "std/gs_cli_router.gs",
                   "native-linux-check",
                   "source.gs",
                   "f",
@@ -1250,14 +1250,14 @@
               "mode": "compiler-region",
               "compile": [
                 "node",
-                "src/cli.mjs",
+                "std/gs_cli_router.gs",
                 "native-linux-frontend",
                 "gs-region-compiler",
                 "--region"
               ],
               "verify": [
                 "node",
-                "src/cli.mjs",
+                "std/gs_cli_router.gs",
                 "native-linux-frontend-check",
                 "gs-region-compiler",
                 "--region"
@@ -1265,7 +1265,7 @@
               "input": "same two-word source header; raw SysV input lanes interleave scalars with pointer/count pairs",
               "check": [
                 "node",
-                "src/cli.mjs",
+                "std/gs_cli_router.gs",
                 "native-machine-region-check",
                 "source.gs",
                 "f",
@@ -1279,7 +1279,7 @@
               "executable": {
                 "compile": [
                   "node",
-                  "src/cli.mjs",
+                  "std/gs_cli_router.gs",
                   "native-linux",
                   "source.gs",
                   "f",
@@ -1288,7 +1288,7 @@
                 ],
                 "verify": [
                   "node",
-                  "src/cli.mjs",
+                  "std/gs_cli_router.gs",
                   "native-linux-check",
                   "source.gs",
                   "f",
@@ -1368,7 +1368,7 @@
         "example": "examples/native-ledger-synthesis.gs",
         "launch": [
           "node",
-          "src/cli.mjs",
+          "std/gs_cli_router.gs",
           "native-app-serve",
           "examples/native-ledger-synthesis.gs",
           "ledger-state",
@@ -1515,13 +1515,13 @@
       },
       "inspect": [
         "node",
-        "src/cli.mjs",
+        "std/gs_cli_router.gs",
         "native-app-ir",
         "examples/native-ledger-app.gs"
       ],
       "initialize": [
         "node",
-        "src/cli.mjs",
+        "std/gs_cli_router.gs",
         "native-app-init",
         "examples/native-ledger-app.gs",
         "ledger.sqlite",
@@ -1529,7 +1529,7 @@
       ],
       "browser": [
         "node",
-        "src/cli.mjs",
+        "std/gs_cli_router.gs",
         "native-app-serve",
         "examples/native-ledger-app.gs",
         "ledger.sqlite",
@@ -1537,14 +1537,14 @@
       ],
       "terminal": [
         "node",
-        "src/cli.mjs",
+        "std/gs_cli_router.gs",
         "native-app-terminal",
         "examples/native-ledger-app.gs",
         "ledger.sqlite"
       ],
       "desktop": [
         "node",
-        "src/cli.mjs",
+        "std/gs_cli_router.gs",
         "native-app-desktop",
         "examples/native-ledger-app.gs",
         "ledger.sqlite"
@@ -1647,7 +1647,7 @@
         "browserFragment": "#renderer=raster",
         "export": [
           "node",
-          "src/cli.mjs",
+          "std/gs_cli_router.gs",
           "native-app-raster",
           "examples/native-affine-app.gs",
           "drawing.sqlite",
@@ -1850,14 +1850,14 @@
           "source": "src/native-checkpoint-query.mjs",
           "checkpoint": [
             "node",
-            "src/cli.mjs",
+            "std/gs_cli_router.gs",
             "native-app-checkpoint",
             "model.gs",
             "state-directory"
           ],
           "query": [
             "node",
-            "src/cli.mjs",
+            "std/gs_cli_router.gs",
             "native-app-checkpoint-query",
             "model.gs",
             "state-directory",
@@ -1937,7 +1937,7 @@
     "localStore": "Engineering MCP modes use a shared per-user local evolution store by default, with the installed community catalog loaded on research demand. Select another store with --evolution-store or GS_CODE_EVOLUTION_STORE. Configure GS_CODE_EVOLUTION_PEERS as a JSON array of chosen peer URLs or catalog directories for demand-driven research synchronization. GS_CODE_EVOLUTION_KNOWLEDGE_PEERS selects knowledge-only peers for repair-demand discovery; GS_CODE_EVOLUTION_KNOWLEDGE_CATALOG selects a publication directory for accepted mathematical identities.",
     "setup": [
       "node",
-      "src/mcp-stdio.mjs",
+      "integration/native-mcp-zero-libc/gs_mcp_stdio.gs",
       "--native-graph",
       "examples/native-wallet.gs"
     ],
@@ -1949,7 +1949,7 @@
     "commands": [
       [
         "node",
-        "src/cli.mjs",
+        "std/gs_cli_router.gs",
         "native-check",
         "examples/native-wallet.gs",
         "--solver",
@@ -1957,7 +1957,7 @@
       ],
       [
         "node",
-        "src/cli.mjs",
+        "std/gs_cli_router.gs",
         "native-machine",
         "examples/native-machine.gs",
         "cross",
@@ -1966,7 +1966,7 @@
       ],
       [
         "node",
-        "src/cli.mjs",
+        "std/gs_cli_router.gs",
         "guide"
       ]
     ]
