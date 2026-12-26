@@ -162,3 +162,9 @@
 .gs-cache/cas/verify_stdlib_p3_gate.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	.gs-cache/cas/.src_verify_stdlib_p3_gate.gs	.gs-cache/cas/verify_stdlib_p3_gate.elf
 .gs-cache/cas/.src_verify_stdlib_p4_gate.gs	default	0	./bootstrap/gs-seed.x86_64.elf	--bundle	tests/tests-archive.gsbundle	tests/std/verify_stdlib_p4_gate.gs	.gs-cache/cas/.src_verify_stdlib_p4_gate.gs
 .gs-cache/cas/verify_stdlib_p4_gate.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	.gs-cache/cas/.src_verify_stdlib_p4_gate.gs	.gs-cache/cas/verify_stdlib_p4_gate.elf
+.gs-cache/cas/.src_effect_all7_lattices_e2e.gs	default	0	./bootstrap/gs-seed.x86_64.elf	--bundle	tests/tests-archive.gsbundle	tests/std/effect_all7_lattices_e2e.gs	.gs-cache/cas/.src_effect_all7_lattices_e2e.gs
+.gs-cache/cas/effect_all7_lattices_e2e.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	.gs-cache/cas/.src_effect_all7_lattices_e2e.gs	.gs-cache/cas/effect_all7_lattices_e2e.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/.src_gsd_mcp_crash_fallback_e2e.gs	default	0	./bootstrap/gs-seed.x86_64.elf	--bundle	tests/tests-archive.gsbundle	tests/std/gsd_mcp_crash_fallback_e2e.gs	.gs-cache/cas/.src_gsd_mcp_crash_fallback_e2e.gs
+.gs-cache/cas/gsd_mcp_crash_fallback_e2e.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	.gs-cache/cas/.src_gsd_mcp_crash_fallback_e2e.gs	.gs-cache/cas/gsd_mcp_crash_fallback_e2e.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/.src_gsd_two_proc_e2e.gs	default	0	./bootstrap/gs-seed.x86_64.elf	--bundle	tests/tests-archive.gsbundle	tests/std/gsd_two_proc_e2e.gs	.gs-cache/cas/.src_gsd_two_proc_e2e.gs
+.gs-cache/cas/gsd_two_proc_e2e.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	.gs-cache/cas/.src_gsd_two_proc_e2e.gs	.gs-cache/cas/gsd_two_proc_e2e.elf	--cli	--regions	0	--scalars	0

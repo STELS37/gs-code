@@ -235,3 +235,6 @@ verify_io_net_gate	default	0	.gs-cache/cas/verify_io_net_gate.elf
 verify_stdlib_p3_gate	default	0	.gs-cache/cas/verify_stdlib_p3_gate.elf
 verify_stdlib_p4_gate	default	0	.gs-cache/cas/verify_stdlib_p4_gate.elf
 vpn-chacha-quic-x509	default	0	.gs-cache/cas/vpn_chacha_quic_x509.elf
+effect_all7_lattices_e2e	default	42	.gs-cache/cas/effect_all7_lattices_e2e.elf
+gsd-mcp-crash-fallback-e2e	default	0	.gs-cache/cas/gsd_mcp_crash_fallback_e2e.elf
+gsd-two-proc-e2e	default	0	.gs-cache/cas/gsd_two_proc_e2e.elf
