@@ -824,7 +824,18 @@ effect(mmap, openat, fstat, getdents64, read, close) fn ssd_read_ref_record(b:in
     let q3 = (p3 < sz && buf_byte(b3, 14352 + p3) == 9) ? (p3 + 1) : -1 in
     let csz = q3 >= 0 ? parse_dec_at(b3, 14352, q3, sz) : -1 in
     let z5 = (buf_set_u64(b3, 3040, csz) & 0) in
-    0));
+    let p4s = q3 >= 0 ? find_tab_or_nl(b3, 14352, q3, sz) : p3 in
+    let q4 = (q3 >= 0 && p4s < sz && buf_byte(b3, 14352 + p4s) == 9) ? (p4s + 1) : -1 in
+    let p5s = q4 >= 0 ? find_tab_or_nl(b3, 14352, q4, sz) : p4s in
+    let has_c5 = (q4 >= 0 && (p5s - q4) == 64) ? 1 : 0 in
+    let b4 = has_c5 != 0 ? bslice_move_n(b3, 36512768, b3, 14352 + q4, 64) : bslice_move_n(b3, 36512768, b3, sha_out, 64) in
+    let z6 = buf_set_byte(b4, 36512768 + 64, 0) in
+    let q5 = (q4 >= 0 && p5s < sz && buf_byte(b4, 14352 + p5s) == 9) ? (p5s + 1) : -1 in
+    let p6s = q5 >= 0 ? find_tab_or_nl(b4, 14352, q5, sz) : p5s in
+    let has_c6 = (q5 >= 0 && (p6s - q5) == 64) ? 1 : 0 in
+    let b5 = has_c6 != 0 ? bslice_move_n(b4, 36512848, b4, 14352 + q5, 64) : bslice_move_n(b4, 36512848, b4, sha_out, 64) in
+    let z7 = buf_set_byte(b5, 36512848 + 64, 0) + buf_set_u64(b5, 3744, (has_c5 != 0 && has_c6 != 0) ? 6 : 4) in
+    ((z5 | z6 | z7) & 0)));
 
 
 // ensure_store_dirs(b, store_off) -> 0 ok, -1 err (uses P_PATH_A at 9600)
@@ -3894,7 +3905,12 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
          let p4 = buf_app_bytes(b_txw, 15376, p3, 13056, 64, 508) in
          let p4t = buf_app_u8(b_txw, 15376, p4, 9, 508) in
          let p4s = buf_append_i64(b_txw, 15376, p4t, prop_len) in
-         let p5 = buf_app_u8(b_txw, 15376, p4s, 10, 510) in
+         let b_ex = ssd_exec_sha256_at(b_txw, data_off, prop_len, 36512768) in
+         let p4u = buf_app_u8(b_ex, 15376, p4s, 9, 508) in
+         let p4e = buf_app_bytes(b_ex, 15376, p4u, 36512768, 64, 508) in
+         let p4v = buf_app_u8(b_ex, 15376, p4e, 9, 508) in
+         let p4m = buf_app_bytes(b_ex, 15376, p4v, 36512848, 64, 508) in
+         let p5 = buf_app_u8(b_ex, 15376, p4m, 10, 510) in
          let rw_rc = (prechecked != 0 && has_prev == 0) ? write_obj_excl_lazy(b_txw, 11136, 10112, 15376, p5, do_sync, 0, 8999000) : write_file_atomic_fast(b_txw, 11136, 10112, 15376, p5, do_sync) in
          let z_rb = (prechecked != 0 && rw_rc != 0) ? buf_set_u64(b_txw, 3584, tx_base) : 0 in
          let ul = buf_u64(b_txw, 3608) != 0 ? (z_rb & 0) : sys_unlink(b_txw + 9600 + (z_rb & 0)) in
@@ -4308,19 +4324,25 @@ effect(mmap) fn ssd_exec_norm_step(b:int, _k:int) -> int =
    let ls = buf_u64(b2, 2152) in
    let le = buf_u64(b2, 2160) in
    let is_exec = (ls < le && (le - ls < 2 || buf_byte(b2, src + ls) != 47 || buf_byte(b2, src + ls + 1) != 47)) ? 1 : 0 in
+   let is_meta = (ls < le && is_exec == 0) ? 1 : 0 in
    let olen = buf_u64(b2, 3712) in
+   let mlen = buf_u64(b2, 3752) in
    let llen = le - ls in
    let can_fit = (is_exec != 0 && (olen + llen + 1) <= buf_u64(b2, 3736)) ? 1 : 0 in
    let b3 = can_fit != 0 ? bslice_move_n(b2, 36700160 + olen, b2, src + ls, llen) : b2 in
    let z2 = can_fit != 0 ? (buf_set_byte(b3, 36700160 + olen + llen, 10) + buf_set_u64(b3, 3712, olen + llen + 1)) : 0 in
-   let z3 = buf_set_u64(b3, 3704, npos) in
-   b3 + ((z2 | z3) & 0));
+   let m_fit = (is_meta != 0 && (mlen + llen + 1) <= 131000) ? 1 : 0 in
+   let b4 = m_fit != 0 ? bslice_move_n(b3, 36520000 + mlen, b3, src + ls, llen) : b3 in
+   let zm = m_fit != 0 ? (buf_set_byte(b4, 36520000 + mlen + llen, 10) + buf_set_u64(b4, 3752, mlen + llen + 1)) : 0 in
+   let z3 = buf_set_u64(b4, 3704, npos) in
+   b4 + ((z2 | zm | z3) & 0));
 
-/// Compute SHA-256 hex digest of normalized executable source lines (ignoring blank and // or /// lines).
+/// Compute SHA-256 hex digest of normalized executable source lines (and meta_sha at 36512848).
 effect(mmap) fn ssd_exec_sha256_at(b:int, src:int, slen:int, dst_hex:int) -> int =
-  let z0 = buf_set_u64(b, 3704, 0) + buf_set_u64(b, 3712, 0) + buf_set_u64(b, 3720, src) + buf_set_u64(b, 3728, slen) + buf_set_u64(b, 3736, 1048000) in
+  let z0 = buf_set_u64(b, 3704, 0) + buf_set_u64(b, 3712, 0) + buf_set_u64(b, 3752, 0) + buf_set_u64(b, 3720, src) + buf_set_u64(b, 3728, slen) + buf_set_u64(b, 3736, 1048000) in
   let b1 = iterate(ssd_exec_norm_step, 4096, b + (z0 & 0)) in
-  sha256_hex_at(b1, 36700160, buf_u64(b1, 3712), dst_hex);
+  let b2 = sha256_hex_at(b1, 36520000, buf_u64(b1, 3752), 36512848) in
+  sha256_hex_at(b2, 36700160, buf_u64(b2, 3712), dst_hex);
 
 /// Check whether CLI argv[1] equals --exec-sha-selftest with strict NUL termination.
 effect(mmap) fn ssd_is_exec_sha_st(b:int) -> int =
