@@ -34,7 +34,7 @@
 //   0x10000 (65536)   : lbuf (192 KiB)
 //   0x40000 (262144)  : fbuf (512 KiB)
 
-effect(openat) fn w27_cpi_fx_open_ro(p:int) -> int = sys_openat(0 - 100, p, 0, 0);
+effect(openat) fn w27_cpi_fx_open_ro(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
 effect(read)   fn w27_cpi_fx_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
 effect(write)  fn w27_cpi_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 effect(close)  fn w27_cpi_fx_close(fd:int) -> int = sys_close(fd);
