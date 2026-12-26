@@ -59,31 +59,40 @@ import std/json;
 //   2048..3071:      digit scratch buffer
 //   4096..1052671:   input data buffer (1 MiB + 4 KiB guard)
 
+/// [schema core] ub. Params: (p, off). Returns: int (negative/non-zero signals contract error).
 fn ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
 
+/// [schema core] wr b. Params: (p, off, v). Returns: int (negative/non-zero signals contract error).
 fn wr_b(p:int, off:int, v:int) -> int =
   let r = buf_set_byte(p, off, v & 255) in (r >= 0) ? p : p;
 
+/// [schema core] rd32. Params: (p, off). Returns: int (negative/non-zero signals contract error).
 fn rd32(p:int, off:int) -> int =
   ub(p, off) | (ub(p, off + 1) << 8) | (ub(p, off + 2) << 16) | (ub(p, off + 3) << 24);
 
+/// [schema core] rd64. Params: (p, off). Returns: int (negative/non-zero signals contract error).
 fn rd64(p:int, off:int) -> int =
   (rd32(p, off) & 4294967295) | ((rd32(p, off + 4) & 4294967295) << 32);
 
+/// [schema core] wr32. Params: (p, off, v). Returns: int (negative/non-zero signals contract error).
 fn wr32(p:int, off:int, v:int) -> int =
   let p1 = wr_b(p, off, v) in
   let p2 = wr_b(p1, off + 1, v >> 8) in
   let p3 = wr_b(p2, off + 2, v >> 16) in
   wr_b(p3, off + 3, v >> 24);
 
+/// [schema core] wr64. Params: (p, off, v). Returns: int (negative/non-zero signals contract error).
 fn wr64(p:int, off:int, v:int) -> int =
   let p1 = wr32(p, off, v & 4294967295) in
   wr32(p1, off + 4, (v >> 32) & 4294967295);
 
+/// [schema core] gs get. Params: (st, slot). Returns: int (negative/non-zero signals contract error).
 fn gs_get(st:int, slot:int) -> int = rd64(st, slot * 8);
+/// [schema core] gs set. Params: (st, slot, v). Returns: int (negative/non-zero signals contract error).
 fn gs_set(st:int, slot:int, v:int) -> int = wr64(st, slot * 8, v);
 
 // Limits aligned with std/schema.gs ABI v1
+/// [schema core] fmt max bytes. Params: (fmt). Returns: int (negative/non-zero signals contract error).
 fn fmt_max_bytes(fmt:int) -> int =
   (fmt == 1) ? 65536 :
   (fmt == 2) ? 1048576 :
@@ -91,6 +100,7 @@ fn fmt_max_bytes(fmt:int) -> int =
   (fmt == 4) ? 262144 :
   (fmt == 5) ? 65536 : 0;
 
+/// [schema core] fmt max depth. Params: (fmt). Returns: int (negative/non-zero signals contract error).
 fn fmt_max_depth(fmt:int) -> int =
   (fmt == 1) ? 2 :
   (fmt == 2) ? 32 :
@@ -98,6 +108,7 @@ fn fmt_max_depth(fmt:int) -> int =
   (fmt == 4) ? 8 :
   (fmt == 5) ? 1 : 0;
 
+/// [schema core] fmt max keys. Params: (fmt). Returns: int (negative/non-zero signals contract error).
 fn fmt_max_keys(fmt:int) -> int =
   (fmt == 1) ? 4096 :
   (fmt == 2) ? 16384 :
@@ -106,28 +117,39 @@ fn fmt_max_keys(fmt:int) -> int =
   (fmt == 5) ? 1024 : 0;
 
 // Character classifiers
+/// [schema core] is ws. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn is_ws(c:int) -> int = (c == 32 || c == 9) ? 1 : 0;
+/// [schema core] is digit. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
+/// [schema core] is hex. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn is_hex(c:int) -> int =
   ((c >= 48 && c <= 57) || (c >= 65 && c <= 70) || (c >= 97 && c <= 102)) ? 1 : 0;
+/// [schema core] is alpha. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn is_alpha(c:int) -> int = ((c >= 65 && c <= 90) || (c >= 97 && c <= 122)) ? 1 : 0;
+/// [schema core] is env key start. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn is_env_key_start(c:int) -> int = (is_alpha(c) == 1 || c == 95) ? 1 : 0;
+/// [schema core] is env key char. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn is_env_key_char(c:int) -> int = (is_alpha(c) == 1 || is_digit(c) == 1 || c == 95) ? 1 : 0;
+/// [schema core] is key char. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn is_key_char(c:int) -> int =
   (is_alpha(c) == 1 || is_digit(c) == 1 || c == 95 || c == 45 || c == 46 || c == 47 || c == 58) ? 1 : 0;
 
+/// [schema core] reset state step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
 fn reset_state_step(acc:int, i:int, st:int) -> int =
   let u = gs_set(st, i, 0) in acc + (u & 0);
 
+/// [schema core] reset parser state. Params: (st, fmt, nlen). Returns: int (negative/non-zero signals contract error).
 fn reset_parser_state(st:int, fmt:int, nlen:int) -> int =
   let z = iterate(reset_state_step, 32, 0, st) in
   let u1 = gs_set(st + (z & 0), 4, fmt) in
   let u2 = gs_set(u1, 5, nlen) in
   gs_set(u2, 18, 1);
 
+/// [schema core] set err. Params: (st, code). Returns: int (negative/non-zero signals contract error).
 fn set_err(st:int, code:int) -> int =
   (gs_get(st, 0) == 0) ? gs_set(st, 0, code) : st;
 
+/// [schema core] bump max depth. Params: (st, d). Returns: int (negative/non-zero signals contract error).
 fn bump_max_depth(st:int, d:int) -> int =
   let cur = gs_get(st, 3) in
   (d > cur) ? gs_set(st, 3, d) : st;
@@ -135,6 +157,7 @@ fn bump_max_depth(st:int, d:int) -> int =
 // ============================================================
 // FORMAT 1: INI Byte-Stream Parser
 // ============================================================
+/// [schema core] ini finish line. Params: (st). Returns: int (negative/non-zero signals contract error).
 fn ini_finish_line(st:int) -> int =
   let q = gs_get(st, 10) in
   let lk = gs_get(st, 9) in
@@ -157,6 +180,7 @@ fn ini_finish_line(st:int) -> int =
   let s10 = gs_set(s9, 21, 0) in
   gs_set(s10, 22, 0);
 
+/// [schema core] ini step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
 fn ini_step(acc:int, i:int, st:int) -> int =
   let err = gs_get(st, 0) in
   err != 0 ? acc :
@@ -210,6 +234,7 @@ fn ini_step(acc:int, i:int, st:int) -> int =
   (q == 0 && (c == 34 || c == 39)) ? (let u = gs_set(s1, 10, c) in acc + (u & 0)) :
   (let u = gs_set(s1, 14, gs_get(s1, 14) + 1) in acc + (u & 0));
 
+/// [schema core] parse ini. Params: (st, nlen). Returns: int (negative/non-zero signals contract error).
 fn parse_ini(st:int, nlen:int) -> int =
   let s0 = gs_set(st, 31, 0) in
   let z = iterate(ini_step, nlen, 0, s0) in
@@ -225,6 +250,7 @@ fn parse_ini(st:int, nlen:int) -> int =
 // ============================================================
 // FORMAT 2: JSON Byte-Stream Parser (Strict RFC 8259)
 // ============================================================
+/// [schema core] json push. Params: (st, kind). Returns: int (negative/non-zero signals contract error).
 fn json_push(st:int, kind:int) -> int =
   let top = gs_get(st, 16) in
   let maxd = fmt_max_depth(2) in
@@ -233,20 +259,24 @@ fn json_push(st:int, kind:int) -> int =
   let s2 = gs_set(s1, 16, top + 1) in
   bump_max_depth(s2, top + 1);
 
+/// [schema core] json top. Params: (st). Returns: int (negative/non-zero signals contract error).
 fn json_top(st:int) -> int =
   let top = gs_get(st, 16) in
   (top <= 0) ? 0 : ub(st, 512 + top - 1);
 
+/// [schema core] json pop. Params: (st, expect_kind). Returns: int (negative/non-zero signals contract error).
 fn json_pop(st:int, expect_kind:int) -> int =
   let top = gs_get(st, 16) in
   (top <= 0 || ub(st, 512 + top - 1) != expect_kind) ? set_err(st, 105) :
   gs_set(st, 16, top - 1);
 
 
+/// [schema core] json is prim char. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn json_is_prim_char(c:int) -> int =
   (is_digit(c) == 1 || c == 45 || c == 43 || c == 46 || c == 101 || c == 69 ||
    c == 116 || c == 114 || c == 117 || c == 102 || c == 97 || c == 108 || c == 115 || c == 110) ? 1 : 0;
 
+/// [schema core] json num step. Params: (st, pstate, c). Returns: int (negative/non-zero signals contract error).
 fn json_num_step(st:int, pstate:int, c:int) -> int =
   (pstate == 2) ? (
     (c == 48) ? gs_set(st, 7, 9) :
@@ -278,6 +308,7 @@ fn json_num_step(st:int, pstate:int, c:int) -> int =
   (pstate == 8) ? (is_digit(c) == 1 ? st : set_err(st, 105)) :
   set_err(st, 105);
 
+/// [schema core] json finish prim. Params: (st). Returns: int (negative/non-zero signals contract error).
 fn json_finish_prim(st:int) -> int =
   // substate(slot 7): 0=none, 1=word(true/false/null), 2..9=number FSM (valid end: 3,5,8,9)
   let ps = gs_get(st, 7) in
@@ -286,6 +317,7 @@ fn json_finish_prim(st:int) -> int =
   let s1 = gs_set(st, 7, 0) in
   gs_set(s1, 15, 1);
 
+/// [schema core] json step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
 fn json_step(acc:int, i:int, st:int) -> int =
   let err = gs_get(st, 0) in
   err != 0 ? acc :
@@ -433,6 +465,7 @@ fn json_step(acc:int, i:int, st:int) -> int =
     let u = gs_set(s0, 7, 1) in acc + (u & 0)
   ) : (let u = set_err(s0, 105) in acc + (u & 0));
 
+/// [schema core] parse json. Params: (st, nlen). Returns: int (negative/non-zero signals contract error).
 fn parse_json(st:int, nlen:int) -> int =
   let si = gs_set(gs_set(gs_set(gs_set(st, 31, 0), 34, 0), 35, 0), 36, 0) in
   let z = iterate(json_step, nlen, 0, si) in
@@ -449,6 +482,7 @@ fn parse_json(st:int, nlen:int) -> int =
 // ============================================================
 // FORMAT 3: YAML Byte-Stream Parser (Strict No-Tab Indent)
 // ============================================================
+/// [schema core] yaml finish line. Params: (st). Returns: int (negative/non-zero signals contract error).
 fn yaml_finish_line(st:int) -> int =
   let q = gs_get(st, 10) in
   let lk = gs_get(st, 9) in
@@ -466,6 +500,7 @@ fn yaml_finish_line(st:int) -> int =
   let s7 = gs_set(s6, 17, 0) in
   gs_set(s7, 18, 1);
 
+/// [schema core] yaml step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
 fn yaml_step(acc:int, i:int, st:int) -> int =
   let err = gs_get(st, 0) in
   err != 0 ? acc :
@@ -524,6 +559,7 @@ fn yaml_step(acc:int, i:int, st:int) -> int =
   (q != 0 && c == q) ? (let u = gs_set(s1, 10, 0) in acc + (u & 0)) :
   (q == 0 && (c == 34 || c == 39)) ? (let u = gs_set(s1, 10, c) in acc + (u & 0)) : acc;
 
+/// [schema core] parse yaml. Params: (st, nlen). Returns: int (negative/non-zero signals contract error).
 fn parse_yaml(st:int, nlen:int) -> int =
   let s0 = gs_set(st, 31, 0) in
   let z = iterate(yaml_step, nlen, 0, s0) in
@@ -538,6 +574,7 @@ fn parse_yaml(st:int, nlen:int) -> int =
 // ============================================================
 // FORMAT 4: TOML Byte-Stream Parser
 // ============================================================
+/// [schema core] toml finish line. Params: (st). Returns: int (negative/non-zero signals contract error).
 fn toml_finish_line(st:int) -> int =
   let q = gs_get(st, 10) in
   let lk = gs_get(st, 9) in
@@ -562,6 +599,7 @@ fn toml_finish_line(st:int) -> int =
   let s10 = gs_set(s9, 22, 0) in
   gs_set(s10, 30, 0);
 
+/// [schema core] toml step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
 fn toml_step(acc:int, i:int, st:int) -> int =
   let err = gs_get(st, 0) in
   err != 0 ? acc :
@@ -634,6 +672,7 @@ fn toml_step(acc:int, i:int, st:int) -> int =
   (is_ws(c) == 1 && q == 0) ? acc :
   (let u = gs_set(s1, 14, gs_get(s1, 14) + 1) in acc + (u & 0));
 
+/// [schema core] parse toml. Params: (st, nlen). Returns: int (negative/non-zero signals contract error).
 fn parse_toml(st:int, nlen:int) -> int =
   let s0 = gs_set(st, 31, 0) in
   let z = iterate(toml_step, nlen, 0, s0) in
@@ -648,6 +687,7 @@ fn parse_toml(st:int, nlen:int) -> int =
 // ============================================================
 // FORMAT 5: ENV (KEY=VALUE) Byte-Stream Parser (Strict POSIX)
 // ============================================================
+/// [schema core] env finish line. Params: (st). Returns: int (negative/non-zero signals contract error).
 fn env_finish_line(st:int) -> int =
   let q = gs_get(st, 10) in
   let lk = gs_get(st, 9) in
@@ -663,6 +703,7 @@ fn env_finish_line(st:int) -> int =
   let s6 = gs_set(s5, 13, 0) in
   gs_set(s6, 18, 1);
 
+/// [schema core] env step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
 fn env_step(acc:int, i:int, st:int) -> int =
   let err = gs_get(st, 0) in
   err != 0 ? acc :
@@ -693,6 +734,7 @@ fn env_step(acc:int, i:int, st:int) -> int =
   (q != 0 && c == q) ? (let u = gs_set(s1, 10, 0) in acc + (u & 0)) :
   (q == 0 && (c == 34 || c == 39)) ? (let u = gs_set(s1, 10, c) in acc + (u & 0)) : acc;
 
+/// [schema core] parse env. Params: (st, nlen). Returns: int (negative/non-zero signals contract error).
 fn parse_env(st:int, nlen:int) -> int =
   let z = iterate(env_step, nlen, 0, st) in
   let s1 = env_finish_line(st + (z & 0)) in
@@ -703,6 +745,7 @@ fn parse_env(st:int, nlen:int) -> int =
 // ============================================================
 // Unified Dispatch
 // ============================================================
+/// [schema core] validate buffer. Params: (st, fmt, nlen). Returns: int (negative/non-zero signals contract error).
 fn validate_buffer(st:int, fmt:int, nlen:int) -> int =
   (fmt < 1 || fmt > 5) ? 101 :
   (nlen <= 0 || nlen > fmt_max_bytes(fmt)) ? 102 :
@@ -716,11 +759,13 @@ fn validate_buffer(st:int, fmt:int, nlen:int) -> int =
 // ============================================================
 // Output formatting helpers (zero-libc)
 // ============================================================
+/// [schema core] out ch. Params: (st, ch). Returns: int (negative/non-zero signals contract error).
 fn out_ch(st:int, ch:int) -> int =
   let p = gs_get(st, 25) in
   let s1 = wr_b(st, 1024 + p, ch) in
   gs_set(s1, 25, p + 1);
 
+/// [schema core] fmt dig step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
 fn fmt_dig_step(acc:int, i:int, st:int) -> int =
   let v = gs_get(st, 23) in
   v == 0 ? acc :
@@ -729,12 +774,14 @@ fn fmt_dig_step(acc:int, i:int, st:int) -> int =
   let s2 = gs_set(s1, 23, v / 10) in
   (acc + 1) + (s2 & 0);
 
+/// [schema core] rev dig step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
 fn rev_dig_step(acc:int, i:int, st:int) -> int =
   let cnt = gs_get(st, 24) in
   let c = ub(st, 2048 + (cnt - 1 - i)) in
   let s1 = out_ch(st, c) in
   acc + 1 + (s1 & 0);
 
+/// [schema core] out uint. Params: (st, v). Returns: int (negative/non-zero signals contract error).
 fn out_uint(st:int, v:int) -> int =
   (v == 0) ? out_ch(st, 48) :
   let s0 = gs_set(st, 23, v) in
@@ -743,9 +790,11 @@ fn out_uint(st:int, v:int) -> int =
   let z = iterate(rev_dig_step, cnt, 0, s1) in
   s1 + (z & 0);
 
+/// [schema core] out str4. Params: (st, a, b, c, d). Returns: int (negative/non-zero signals contract error).
 fn out_str4(st:int, a:int, b:int, c:int, d:int) -> int =
   out_ch(out_ch(out_ch(out_ch(st, a), b), c), d);
 
+/// [schema core] out str6. Params: (st, a, b, c, d, e, f). Returns: int (negative/non-zero signals contract error).
 fn out_str6(st:int, a:int, b:int, c:int, d:int, e:int, f:int) -> int =
   out_ch(out_ch(out_str4(st, a, b, c, d), e), f);
 

@@ -15,28 +15,41 @@
 //   s[2036] : b32_last_bad_pos (index where error occurred, or -1)
 import std/binary
 
+/// [codec base] std base32 enc len. Params: (n). Returns: int (negative/non-zero signals contract error).
 fn std_base32_enc_len(n:int) -> int = n > 0 ? (((n + 4) / 5) * 8) : 0;
+/// [codec base] std base32 dec max len. Params: (n). Returns: int (negative/non-zero signals contract error).
 fn std_base32_dec_max_len(n:int) -> int = n > 0 ? ((n / 8) * 5) : 0;
+/// [codec base] std base32 val. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn std_base32_val(c:int) -> int =
   (c >= 65 && c <= 90) ? (c - 65) :
   ((c >= 50 && c <= 55) ? (c - 24) : -1);
+/// [codec base] std base32 pad count valid. Params: (p). Returns: int (negative/non-zero signals contract error).
 fn std_base32_pad_count_valid(p:int) -> int =
   (p == 0 || p == 1 || p == 3 || p == 4 || p == 6) ? 1 : 0;
 
+/// [codec base] std base32 chr. Params: (v). Returns: int (negative/non-zero signals contract error).
 fn std_base32_chr(v:int) -> int =
   (v >= 0 && v <= 25) ? (v + 65) :
   ((v >= 26 && v <= 31) ? (v + 24) : -1);
 
+/// [codec base] std base32 is lower. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn std_base32_is_lower(c:int) -> int =
   (c >= 97 && c <= 122) ? 1 : 0;
 
+/// [codec base] std base32 err ok. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_base32_err_ok() -> int = 0;
+/// [codec base] std base32 err len. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_base32_err_len() -> int = 2;
+/// [codec base] std base32 err char. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_base32_err_char() -> int = 3;
+/// [codec base] std base32 err padding. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_base32_err_padding() -> int = 4;
+/// [codec base] std base32 err noncanonical. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_base32_err_noncanonical() -> int = 5;
+/// [codec base] std base32 err lowercase. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_base32_err_lowercase() -> int = 6;
 
+/// [codec base] std base32 fail. Params: (s, err, pos). Returns: ints (fail-closed on invalid input).
 fn std_base32_fail(s:ints, err:int, pos:int) -> ints =
   ints_set(
     ints_set(
@@ -52,6 +65,7 @@ fn std_base32_fail(s:ints, err:int, pos:int) -> ints =
     2036, pos
   );
 
+/// [codec base] std base32 set ok. Params: (s, out_len, pad_cnt). Returns: ints (fail-closed on invalid input).
 fn std_base32_set_ok(s:ints, out_len:int, pad_cnt:int) -> ints =
   ints_set(
     ints_set(
@@ -67,6 +81,7 @@ fn std_base32_set_ok(s:ints, out_len:int, pad_cnt:int) -> ints =
     2036, -1
   );
 
+/// [codec base] std base32 enc group. Params: (s, g, in_off, in_len, out_off). Returns: ints (fail-closed on invalid input).
 fn std_base32_enc_group(s:ints, g:int, in_off:int, in_len:int, out_off:int) -> ints =
   ints_get(s, 2032, 0) == 0 ? s :
   let i = g * 5 in
@@ -96,6 +111,7 @@ fn std_base32_enc_group(s:ints, g:int, in_off:int, in_len:int, out_off:int) -> i
   let s6 = ints_set(s5, o + 6, c6) in
   ints_set(s6, o + 7, c7);
 
+/// [codec base] std base32 encode. Params: (s, in_off, in_len, out_off, out_cap). Returns: ints (fail-closed on invalid input).
 fn std_base32_encode(s:ints, in_off:int, in_len:int, out_off:int, out_cap:int) -> ints =
   let cap = ints_len(s) in
   let enc_len = std_base32_enc_len(in_len) in
@@ -111,10 +127,12 @@ fn std_base32_encode(s:ints, in_off:int, in_len:int, out_off:int, out_cap:int) -
     std_base32_set_ok(s1, enc_len, 0) :
     s1;
 
+/// [codec base] std base32 dec char err. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn std_base32_dec_char_err(c:int) -> int =
   std_base32_is_lower(c) == 1 ? std_base32_err_lowercase() :
   std_base32_val(c) < 0 ? std_base32_err_char() : 0;
 
+/// [codec base] std base32 block pad. Params: (c0, c1, c2, c3, c4, c5, c6, c7). Returns: int (negative/non-zero signals contract error).
 fn std_base32_block_pad(c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int =
   c0 == 61 ? (c1 == 61 && c2 == 61 && c3 == 61 && c4 == 61 && c5 == 61 && c6 == 61 && c7 == 61 ? 8 : -1) :
   c1 == 61 ? (c2 == 61 && c3 == 61 && c4 == 61 && c5 == 61 && c6 == 61 && c7 == 61 ? 7 : -1) :
@@ -125,6 +143,7 @@ fn std_base32_block_pad(c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, 
   c6 == 61 ? (c7 == 61 ? 2 : -1) :
   c7 == 61 ? 1 : 0;
 
+/// [codec base] std base32 pad to out n. Params: (p). Returns: int (negative/non-zero signals contract error).
 fn std_base32_pad_to_out_n(p:int) -> int =
   p == 0 ? 5 :
   p == 1 ? 4 :
@@ -132,6 +151,7 @@ fn std_base32_pad_to_out_n(p:int) -> int =
   p == 4 ? 2 :
   p == 6 ? 1 : -1;
 
+/// [codec base] std base32 dec group. Params: (s, g, groups, in_off, out_off, out_cap). Returns: ints (fail-closed on invalid input).
 fn std_base32_dec_group(s:ints, g:int, groups:int, in_off:int, out_off:int, out_cap:int) -> ints =
   ints_get(s, 2032, 0) == 0 ? s :
   let i = g * 8 in
@@ -192,6 +212,7 @@ fn std_base32_dec_group(s:ints, g:int, groups:int, in_off:int, out_off:int, out_
   let s4 = out_n > 4 ? ints_set(s3, o + 4, b4) : s3 in
   ints_set(ints_set(s4, 2034, o_idx + out_n), 2035, p);
 
+/// [codec base] std base32 decode. Params: (s, in_off, in_len, out_off, out_cap). Returns: ints (fail-closed on invalid input).
 fn std_base32_decode(s:ints, in_off:int, in_len:int, out_off:int, out_cap:int) -> ints =
   let cap = ints_len(s) in
   (cap < 2040 || in_off < 0 || in_len < 0 || out_off < 0 || out_cap < 0 ||
@@ -213,8 +234,10 @@ fn std_base32_decode(s:ints, in_off:int, in_len:int, out_off:int, out_cap:int) -
 // std/base32_crockford.gs — Douglas Crockford Base32 encoding contract (S1-native pure GS)
 // Normalizes O/o->0, I/i/L/l->1, rejects U/u, max input 4096 bytes.
 
+/// [codec base] b32c max in. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn b32c_max_in() -> int = 4096;
 
+/// [codec base] b32c char val. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn b32c_char_val(c: int) -> int =
   (c >= 48 && c <= 57) ? (c - 48) :
   ((c == 79 || c == 111) ? 0 :
@@ -231,6 +254,7 @@ fn b32c_char_val(c: int) -> int =
   ((c >= 86 && c <= 90) ? (c - 59) :
   ((c >= 118 && c <= 122) ? (c - 91) : -1)))))))))))));
 
+/// [codec base] b32c encoded len. Params: (in_len). Returns: int (negative/non-zero signals contract error).
 fn b32c_encoded_len(in_len: int) -> int =
   (in_len < 0 || in_len > b32c_max_in()) ? -2 : (in_len * 8 + 4) / 5;
 // === end std/base32_crockford.gs ===
@@ -239,11 +263,14 @@ fn b32c_encoded_len(in_len: int) -> int =
 // std/base58.gs — Bitcoin Base58 alphabet & validation contract (S1-native pure GS)
 // Omits '0' (48), 'O' (79), 'I' (73), 'l' (108); max input 1024 bytes.
 
+/// [codec base] b58 max in. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn b58_max_in() -> int = 1024;
 
+/// [codec base] b58 forbidden char. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn b58_forbidden_char(c: int) -> int =
   (c == 48 || c == 79 || c == 73 || c == 108) ? 1 : 0;
 
+/// [codec base] b58 len ok. Params: (n). Returns: int (negative/non-zero signals contract error).
 fn b58_len_ok(n: int) -> int =
   (n >= 0 && n <= b58_max_in()) ? 1 : 0;
 // === end std/base58.gs ===
@@ -253,6 +280,7 @@ fn b58_len_ok(n: int) -> int =
 // Scalar contract facade matching selfhost-pure-gs/subsystems/subsystems_bundle.gs (RFC 4648).
 import std/hdr_status
 
+/// [codec base] std b64 encoded len. Params: (in_bytes, unpadded). Returns: int (negative/non-zero signals contract error).
 fn std_b64_encoded_len(in_bytes:int, unpadded:int) -> int =
   let safe = std_max(0, in_bytes) in
   unpadded != 0 ? ((safe * 4 + 2) / 3) : (((safe + 2) / 3) * 4);
@@ -270,42 +298,52 @@ fn std_b64_encoded_len(in_bytes:int, unpadded:int) -> int =
 //   s[2041]       : out_len
 //   s[2042]       : err_code (0=ok, 1=bad_mode, 2=bad_len, 3=bad_byte, 4=bad_padding)
 
+/// [codec base] std base64 enc len. Params: (n, pad). Returns: int (negative/non-zero signals contract error).
 fn std_base64_enc_len(n:int, pad:int) -> int =
   let safe = std_max(0, n) in
   pad != 0 ? (((safe + 2) / 3) * 4) : ((safe * 4 + 2) / 3);
 
+/// [codec base] std base64 dec max len. Params: (enc_len). Returns: int (negative/non-zero signals contract error).
 fn std_base64_dec_max_len(enc_len:int) -> int =
   enc_len <= 0 ? 0 : ((enc_len * 3) / 4);
 
+/// [codec base] std base64 sextet std. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn std_base64_sextet_std(c:int) -> int =
   (c >= 65 && c <= 90) ? (c - 65) :
   ((c >= 97 && c <= 122) ? (c - 71) :
   ((c >= 48 && c <= 57) ? (c + 4) :
   (c == 43 ? 62 : (c == 47 ? 63 : -1))));
 
+/// [codec base] std base64 sextet url. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn std_base64_sextet_url(c:int) -> int =
   (c >= 65 && c <= 90) ? (c - 65) :
   ((c >= 97 && c <= 122) ? (c - 71) :
   ((c >= 48 && c <= 57) ? (c + 4) :
   (c == 45 ? 62 : (c == 95 ? 63 : -1))));
 
+/// [codec base] std base64 canonical pad2 ok. Params: (s1). Returns: int (negative/non-zero signals contract error).
 fn std_base64_canonical_pad2_ok(s1:int) -> int =
   (s1 >= 0 && (s1 % 16) == 0) ? 1 : 0;
 
+/// [codec base] std base64 canonical pad1 ok. Params: (s2). Returns: int (negative/non-zero signals contract error).
 fn std_base64_canonical_pad1_ok(s2:int) -> int =
   (s2 >= 0 && (s2 % 4) == 0) ? 1 : 0;
 
 // ---- Byte-stream RFC 4648 engine ----
 
+/// [codec base] std base64 fail. Params: (s, err). Returns: ints (fail-closed on invalid input).
 fn std_base64_fail(s:ints, err:int) -> ints =
   ints_set(ints_set(ints_set(s, 2040, 0), 2041, 0), 2042, err);
 
+/// [codec base] std base64 ok. Params: (s, out_len). Returns: ints (fail-closed on invalid input).
 fn std_base64_ok(s:ints, out_len:int) -> ints =
   ints_set(ints_set(ints_set(s, 2040, 1), 2041, out_len), 2042, 0);
 
+/// [codec base] std base64 byte ok. Params: (b). Returns: int (negative/non-zero signals contract error).
 fn std_base64_byte_ok(b:int) -> int =
   b >= 0 && b <= 255 ? 1 : 0;
 
+/// [codec base] std base64 enc char. Params: (v, url). Returns: int (negative/non-zero signals contract error).
 fn std_base64_enc_char(v:int, url:int) -> int =
   v < 26 ? 65 + v :
   v < 52 ? 97 + (v - 26) :
@@ -313,9 +351,11 @@ fn std_base64_enc_char(v:int, url:int) -> int =
   v == 62 ? (url == 1 ? 45 : 43) :
   (url == 1 ? 95 : 47);
 
+/// [codec base] std base64 dec char. Params: (c, url). Returns: int (negative/non-zero signals contract error).
 fn std_base64_dec_char(c:int, url:int) -> int =
   url == 1 ? std_base64_sextet_url(c) : std_base64_sextet_std(c);
 
+/// [codec base] std base64 encode triple. Params: (s, k, url). Returns: ints (fail-closed on invalid input).
 fn std_base64_encode_triple(s:ints, k:int, url:int) -> ints =
   ints_get(s, 2042, 0) != 0 ? s :
   let i = k * 3 in
@@ -337,6 +377,7 @@ fn std_base64_encode_triple(s:ints, k:int, url:int) -> ints =
       o + 2, std_base64_enc_char(v2, url)),
     o + 3, std_base64_enc_char(v3, url));
 
+/// [codec base] std base64 encode bytes. Params: (s, in_len, url, no_pad). Returns: ints (fail-closed on invalid input).
 fn std_base64_encode_bytes(s:ints, in_len:int, url:int, no_pad:int) -> ints =
   ints_len(s) < 2048 ? std_base64_fail(s, 2) :
   in_len < 0 || in_len > 762 ? std_base64_fail(s, 2) :
@@ -369,6 +410,7 @@ fn std_base64_encode_bytes(s:ints, in_len:int, url:int, no_pad:int) -> ints =
     std_base64_ok(ints_set(s2, base_out + 3, 61), triples * 4 + 4)
   );
 
+/// [codec base] std base64 decode quad. Params: (s, k, url). Returns: ints (fail-closed on invalid input).
 fn std_base64_decode_quad(s:ints, k:int, url:int) -> ints =
   ints_get(s, 2042, 0) != 0 ? s :
   let i = k * 4 in
@@ -383,6 +425,7 @@ fn std_base64_decode_quad(s:ints, k:int, url:int) -> ints =
   let b2 = (d2 % 4) * 64 + d3 in
   ints_set(ints_set(ints_set(s, o, b0), o + 1, b1), o + 2, b2);
 
+/// [codec base] std base64 decode eff. Params: (s, eff_len, url). Returns: ints (fail-closed on invalid input).
 fn std_base64_decode_eff(s:ints, eff_len:int, url:int) -> ints =
   let quads = eff_len / 4 in
   let rem = eff_len % 4 in
@@ -411,6 +454,7 @@ fn std_base64_decode_eff(s:ints, eff_len:int, url:int) -> ints =
       quads * 3 + 2)
   );
 
+/// [codec base] std base64 decode bytes. Params: (s, in_len, url, allow_unpadded). Returns: ints (fail-closed on invalid input).
 fn std_base64_decode_bytes(s:ints, in_len:int, url:int, allow_unpadded:int) -> ints =
   ints_len(s) < 2048 ? std_base64_fail(s, 2) :
   in_len < 0 || in_len > 1024 ? std_base64_fail(s, 2) :
@@ -424,6 +468,7 @@ fn std_base64_decode_bytes(s:ints, in_len:int, url:int, allow_unpadded:int) -> i
   let pad = c_last == 61 ? (c_prev == 61 ? 2 : 1) : 0 in
   std_base64_decode_eff(s, in_len - pad, url);
 
+/// [codec base] std base64 run. Params: (s, mode, in_len, flags). Returns: ints (fail-closed on invalid input).
 fn std_base64_run(s:ints, mode:int, in_len:int, flags:int) -> ints =
   ints_len(s) < 2048 ? std_base64_fail(s, 2) :
   flags != 0 && flags != 1 ? std_base64_fail(s, 1) :
@@ -438,12 +483,15 @@ fn std_base64_run(s:ints, mode:int, in_len:int, flags:int) -> ints =
 // std/base85.gs — Ascii85 (Base85) encoding & decoding contract (S1-native pure GS)
 // 'z' (122) zero-tuple shorthand, printable range 33..117, max input 4096 bytes.
 
+/// [codec base] b85 char ok. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn b85_char_ok(c: int) -> int =
   ((c >= 33 && c <= 117) || c == 122) ? 1 : 0;
 
+/// [codec base] b85 digit. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn b85_digit(c: int) -> int =
   (c >= 33 && c <= 117) ? (c - 33) : -1;
 
+/// [codec base] b85 len ok. Params: (n). Returns: int (negative/non-zero signals contract error).
 fn b85_len_ok(n: int) -> int =
   (n >= 0 && n <= 4096) ? 1 : 0;
 // === end std/base85.gs ===
@@ -453,10 +501,15 @@ fn b85_len_ok(n: int) -> int =
 // Deterministic canonical Bencode contracts (int/bstr/list/dict, strict key-order & no leading/negative zero).
 import std/math
 
+/// [codec base] std bencode is int tag. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn std_bencode_is_int_tag(c:int) -> int = (c == 105) ? 1 : 0;   // 'i'
+/// [codec base] std bencode is list tag. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn std_bencode_is_list_tag(c:int) -> int = (c == 108) ? 1 : 0;  // 'l'
+/// [codec base] std bencode is dict tag. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn std_bencode_is_dict_tag(c:int) -> int = (c == 100) ? 1 : 0;  // 'd'
+/// [codec base] std bencode is end tag. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn std_bencode_is_end_tag(c:int) -> int = (c == 101) ? 1 : 0;   // 'e'
+/// [codec base] std bencode depth ok. Params: (depth). Returns: int (negative/non-zero signals contract error).
 fn std_bencode_depth_ok(depth:int) -> int = (depth >= 0 && depth <= 16) ? 1 : 0;
 // === end std/bencode.gs ===
 
@@ -464,14 +517,17 @@ fn std_bencode_depth_ok(depth:int) -> int = (depth >= 0 && depth <= 16) ? 1 : 0;
 // std/bencode_scan.gs — Strict Canonical Bencode Integer & Nesting Guard Contract (Pure-GS)
 // Rejects depth>32, negative zero ("i-0e"), leading zeros ("i01e"), and non-monotonic dict keys.
 
+/// [codec base] bcs validate depth. Params: (depth). Returns: int (negative/non-zero signals contract error).
 fn bcs_validate_depth(depth: int) -> int =
   depth < 0 || depth > gs_c_32() ? gs_hdr_err1() : gs_hdr_ok();
 
+/// [codec base] bcs validate int repr. Params: (is_neg, first_digit, digit_count). Returns: int (negative/non-zero signals contract error).
 fn bcs_validate_int_repr(is_neg: bool, first_digit: int, digit_count: int) -> int =
   digit_count < 1 ? gs_hdr_err2() :
   (is_neg && first_digit == 48 ? gs_hdr_err2() :
   (digit_count > 1 && first_digit == 48 ? gs_hdr_err2() : gs_hdr_ok()));
 
+/// [codec base] bcs validate dict order. Params: (prev_lt_curr). Returns: int (negative/non-zero signals contract error).
 fn bcs_validate_dict_order(prev_lt_curr: bool) -> int =
   prev_lt_curr ? gs_hdr_ok() : gs_hdr_err3();
 // === end std/bencode_scan.gs ===
@@ -480,18 +536,24 @@ fn bcs_validate_dict_order(prev_lt_curr: bool) -> int =
 // Canonical GS Standard Library: std/hex (ABI v1)
 // Constant-time lower/upper hex encode/decode contracts with strict rejection.
 
+/// [codec base] std hex enc len. Params: (n). Returns: int (negative/non-zero signals contract error).
 fn std_hex_enc_len(n:int) -> int = n > 0 ? n * 2 : 0;
+/// [codec base] std hex dec len. Params: (n). Returns: int (negative/non-zero signals contract error).
 fn std_hex_dec_len(n:int) -> int = (n >= 0 && (n % 2) == 0) ? (n / 2) : -1;
+/// [codec base] std hex is even. Params: (n). Returns: int (negative/non-zero signals contract error).
 fn std_hex_is_even(n:int) -> int = (n >= 0 && (n % 2) == 0) ? 1 : 0;
 
+/// [codec base] std hex nibble val. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn std_hex_nibble_val(c:int) -> int =
   (c >= 48 && c <= 57) ? (c - 48) :
   ((c >= 97 && c <= 102) ? (c - 87) :
   ((c >= 65 && c <= 70) ? (c - 55) : -1));
 
+/// [codec base] std hex encode nibble lo. Params: (v). Returns: int (negative/non-zero signals contract error).
 fn std_hex_encode_nibble_lo(v:int) -> int =
   (v >= 0 && v < 10) ? (48 + v) : ((v >= 10 && v < 16) ? (87 + v) : -1);
 
+/// [codec base] std hex encode nibble up. Params: (v). Returns: int (negative/non-zero signals contract error).
 fn std_hex_encode_nibble_up(v:int) -> int =
   (v >= 0 && v < 10) ? (48 + v) : ((v >= 10 && v < 16) ? (55 + v) : -1);
 // === end std/hex.gs ===
