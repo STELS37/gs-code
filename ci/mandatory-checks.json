@@ -5777,7 +5777,10 @@
       "status": "active",
       "category": "runtime",
       "tool": "gs-seed",
-      "legacy_obligations": []
+      "legacy_obligations": [],
+      "net_test_argv": [
+        ".gs-cache/cas/gs_mcp_gsd_wg_quorum.elf"
+      ]
     },
     {
       "id": "aarch64-kernel-61-runner-gate",
@@ -6038,7 +6041,10 @@
       "status": "active",
       "tool": "gs-seed",
       "legacy_obligations": [],
-      "category": "runtime"
+      "category": "runtime",
+      "direct_argv": [
+        ".gs-cache/cas/p5_suite_gate.elf"
+      ]
     },
     {
       "id": "gs-test-gsd-epoll-sig-loopback",
@@ -6067,7 +6073,10 @@
       "status": "active",
       "tool": "gs-seed",
       "legacy_obligations": [],
-      "category": "runtime"
+      "category": "runtime",
+      "net_test_argv": [
+        ".gs-cache/cas/gs_test_gsd_epoll_sig_loopback.elf"
+      ]
     },
     {
       "id": "gs-test-gsd-loopback-sig-poll",
@@ -6096,7 +6105,10 @@
       "status": "active",
       "tool": "gs-seed",
       "legacy_obligations": [],
-      "category": "runtime"
+      "category": "runtime",
+      "net_test_argv": [
+        ".gs-cache/cas/gs_test_gsd_loopback_sig_poll.elf"
+      ]
     },
     {
       "id": "gs-test-sigaction-e2e",
@@ -6125,7 +6137,10 @@
       "status": "active",
       "tool": "gs-seed",
       "legacy_obligations": [],
-      "category": "runtime"
+      "category": "runtime",
+      "direct_argv": [
+        ".gs-cache/cas/gs_test_sigaction_e2e.elf"
+      ]
     },
     {
       "id": "integration-c-closure-gate",
@@ -8388,6 +8403,7 @@
       "name": "gs_ci_catalog.elf",
       "out": ".gs-cache/cas/gs_ci_catalog.elf",
       "sources": [
+        "std/slice.gs",
         "tools/gs-canon/gs_ci_catalog.gs"
       ],
       "flags": [
@@ -8609,6 +8625,103 @@
         "--det-compile",
         "--cli",
         "--no-isolate",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "gs_ci_catalog.elf",
+      "out": ".gs-cache/cas/gs_ci_catalog.elf",
+      "sources": [
+        "std/slice.gs",
+        "tools/gs-canon/gs_ci_catalog.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "p5_suite_gate.elf",
+      "out": ".gs-cache/cas/p5_suite_gate.elf",
+      "sources": [
+        "pillar5/gate/p5_suite_gate.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "gs_test_sigaction_e2e.elf",
+      "out": ".gs-cache/cas/gs_test_sigaction_e2e.elf",
+      "sources": [
+        "scripts/pure-gs/gs_test_sigaction_e2e.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "gs_mcp_gsd_wg_quorum.elf",
+      "out": ".gs-cache/cas/gs_mcp_gsd_wg_quorum.elf",
+      "sources": [
+        "integration/native-mcp-zero-libc/gs_mcp_gsd_wg_quorum.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "gs_test_gsd_epoll_sig_loopback.elf",
+      "out": ".gs-cache/cas/gs_test_gsd_epoll_sig_loopback.elf",
+      "sources": [
+        "scripts/pure-gs/gs_test_gsd_epoll_sig_loopback.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "gs_test_gsd_loopback_sig_poll.elf",
+      "out": ".gs-cache/cas/gs_test_gsd_loopback_sig_poll.elf",
+      "sources": [
+        "scripts/pure-gs/gs_test_gsd_loopback_sig_poll.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
         "--regions",
         "0",
         "--scalars",
