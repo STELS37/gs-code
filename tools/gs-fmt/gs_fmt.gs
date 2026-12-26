@@ -271,7 +271,8 @@ fn w22_gs_fmt_16aa5b_read_all_step(acc:int, i:int, st:int) -> int =
   n <= 0 ? (let u = w22_gs_fmt_16aa5b_sset(st, 24, 1) in acc + (u & 0)) : acc + n;
 
 fn w22_gs_fmt_16aa5b_is_selftest_arg(p:int) -> int =
-  (w27_fmt_ub(p, 0) == 45 && w27_fmt_ub(p, 1) == 45 && w27_fmt_ub(p, 2) == 115 && w27_fmt_ub(p, 3) == 101) ? 1 : 0;
+  
+  (w27_fmt_ub(p, 0) == 45 && w27_fmt_ub(p, 1) == 45 && w27_fmt_ub(p, 2) == 115 && w27_fmt_ub(p, 3) == 101 && w27_fmt_ub(p, 4) == 108 && w27_fmt_ub(p, 5) == 102 && w27_fmt_ub(p, 6) == 116 && w27_fmt_ub(p, 7) == 101 && w27_fmt_ub(p, 8) == 115 && w27_fmt_ub(p, 9) == 116 && w27_fmt_ub(p, 10) == 0) ? 1 : 0;
 
 effect(openat, read, close, write, mmap, exit_group)
 fn main(argc_dummy:int) -> int =

@@ -48,7 +48,8 @@ fn w24_rob_ob_put_int(st:int, v:int) -> int =
 
 fn w24_rob_st_check(st:int, cond:int) -> int = cond == 1 ? sset(st, 7, w24_rob_sget(st, 7) + 1) : sset(st, 8, w24_rob_sget(st, 8) + 1);
 
-fn w24_rob_is_selftest_arg(p:int) -> int = (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 115 && ub(p, 3) == 101) ? 1 : 0;
+fn w24_rob_is_selftest_arg(p:int) -> int = 
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 115 && ub(p, 3) == 101 && ub(p, 4) == 108 && ub(p, 5) == 102 && ub(p, 6) == 116 && ub(p, 7) == 101 && ub(p, 8) == 115 && ub(p, 9) == 116 && ub(p, 10) == 0) ? 1 : 0;
 
 fn fnv_step_cb(h:int, i:int, buf:int) -> int =
   let x = h ^ ub(buf, i) in
@@ -507,9 +508,11 @@ fn prebuild_cas_cli(st:int, s1:int, s2:int, out_elf:int) -> int =
   let fl = emit_cas_status(st1, ok, tot) in
   (ok == 1 ? 0 : 1) + (fl & 0);
 
-fn is_prebuild_cas_arg(p:int) -> int = (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 112 && ub(p, 3) == 114 && ub(p, 4) == 101) ? 1 : 0;
+fn is_prebuild_cas_arg(p:int) -> int = 
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 112 && ub(p, 3) == 114 && ub(p, 4) == 101 && ub(p, 5) == 98 && ub(p, 6) == 117 && ub(p, 7) == 105 && ub(p, 8) == 108 && ub(p, 9) == 100 && ub(p, 10) == 45 && ub(p, 11) == 99 && ub(p, 12) == 97 && ub(p, 13) == 115 && ub(p, 14) == 0) ? 1 : 0;
 
-fn is_verify_cas_arg(p:int) -> int = (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 118 && ub(p, 3) == 101 && ub(p, 4) == 114) ? 1 : 0;
+fn is_verify_cas_arg(p:int) -> int = 
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 118 && ub(p, 3) == 101 && ub(p, 4) == 114 && ub(p, 5) == 105 && ub(p, 6) == 102 && ub(p, 7) == 121 && ub(p, 8) == 45 && ub(p, 9) == 99 && ub(p, 10) == 97 && ub(p, 11) == 115 && ub(p, 12) == 0) ? 1 : 0;
 
 fn verify_bin_2run(st:int, bin:int) -> int =
   let rc1 = run_once(st, bin) in
@@ -528,7 +531,8 @@ fn verify_arg_step(acc:int, idx:int, st:int) -> int =
   let bin = cli_argv_ptr(idx + 2) in
   let u = verify_bin_2run(st, bin) in acc + (u & 0);
 
-fn is_direct_exec_arg(p:int) -> int = (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 100 && ub(p, 3) == 105 && ub(p, 4) == 114) ? 1 : 0;
+fn is_direct_exec_arg(p:int) -> int = 
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 100 && ub(p, 3) == 105 && ub(p, 4) == 114 && ub(p, 5) == 101 && ub(p, 6) == 99 && ub(p, 7) == 116 && ub(p, 8) == 45 && ub(p, 9) == 101 && ub(p, 10) == 120 && ub(p, 11) == 101 && ub(p, 12) == 99 && ub(p, 13) == 0) ? 1 : 0;
 
 fn is_run_tsv_arg(p:int) -> int =
   (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 114 && ub(p, 3) == 117 &&

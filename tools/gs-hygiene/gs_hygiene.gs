@@ -199,12 +199,15 @@ effect(read, mmap) fn read_stdin_step(acc:int, i:int, st:int) -> int =
   let n = sys_read(0, st + 4096 + acc, chunk) in
   n <= 0 ? (let u = sset(st, 3, 1) in acc + (u & 0)) : acc + n;
 
-fn w24_rob_is_selftest_arg(p:int) -> int = (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 115) ? 1 : 0;
+fn w24_rob_is_selftest_arg(p:int) -> int = 
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 115 && ub(p, 3) == 101 && ub(p, 4) == 108 && ub(p, 5) == 102 && ub(p, 6) == 116 && ub(p, 7) == 101 && ub(p, 8) == 115 && ub(p, 9) == 116 && ub(p, 10) == 0) ? 1 : 0;
 
-// "audit-tmp" -> byte 6 == 't' (116); "audit-tree" -> byte 6 == 't' & byte 7 == 'r' (114)
-fn is_audit_tmp(p:int) -> int = (ub(p, 0) == 97 && ub(p, 6) == 116 && ub(p, 7) == 109) ? 1 : 0;
+// Exact null-terminated CLI subcommand matches.
+fn is_audit_tmp(p:int) -> int = 
+  (ub(p, 0) == 97 && ub(p, 1) == 117 && ub(p, 2) == 100 && ub(p, 3) == 105 && ub(p, 4) == 116 && ub(p, 5) == 45 && ub(p, 6) == 116 && ub(p, 7) == 109 && ub(p, 8) == 112 && ub(p, 9) == 0) ? 1 : 0;
 
-fn is_audit_tree(p:int) -> int = (ub(p, 0) == 97 && ub(p, 6) == 116 && ub(p, 7) == 114) ? 1 : 0;
+fn is_audit_tree(p:int) -> int = 
+  (ub(p, 0) == 97 && ub(p, 1) == 117 && ub(p, 2) == 100 && ub(p, 3) == 105 && ub(p, 4) == 116 && ub(p, 5) == 45 && ub(p, 6) == 116 && ub(p, 7) == 114 && ub(p, 8) == 101 && ub(p, 9) == 101 && ub(p, 10) == 0) ? 1 : 0;
 
 effect(openat, read, getdents64, close, write, mmap, exit_group) fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
