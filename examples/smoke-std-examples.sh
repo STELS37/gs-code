@@ -56,6 +56,12 @@ fi
 "$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT/scripts/pure-gs/gs_release_seal.elf" --sums "$TMP_SVC_ROOT/smoke_ex_svc" >/dev/null
 OPS_ORACLE="$ROOT/examples/zero-libc/ops_policy_oracle_gs.elf"
 [ -x "$OPS_ORACLE" ] || { echo "EXAMPLES_STD_SMOKE=FAIL (missing ops_policy_oracle_gs.elf)" >&2; exit 1; }
-python3 -c 'import struct,subprocess,sys; c=int(sys.argv[2]); inp=struct.pack("<q",64)+struct.pack("<64i",6,c,1,1,1,*([0]*59)); p=subprocess.run([sys.argv[1]],input=inp,capture_output=True,env={"PATH":""},check=True); rc,v=struct.unpack("<2i",p.stdout[:8]); sys.exit(0 if (rc==0 and v==c) else 1)' "$OPS_ORACLE" "$CHECKED"
+_p32() { _v="$1"; printf "\\$(printf '%03o' $((_v & 255)))\\$(printf '%03o' $(((_v >> 8) & 255)))\\$(printf '%03o' $(((_v >> 16) & 255)))\\$(printf '%03o' $(((_v >> 24) & 255)))"; }
+_sres="$( { _p32 64; _p32 0; _p32 6; _p32 "$CHECKED"; _p32 1; _p32 1; _p32 1; dd if=/dev/zero bs=236 count=1 2>/dev/null; } | env -i PATH="" "$OPS_ORACLE" | od -An -v -N 8 -t d4 | tr -s ' ' )"
+set -- $_sres
+if [ "${1:-2}" != "0" ] || [ "${2:-0}" != "$CHECKED" ]; then
+  echo "EXAMPLES_STD_SMOKE=FAIL (ops oracle rc=${1:-?} v=${2:-?} expected=$CHECKED)" >&2
+  exit 1
+fi
 
 echo "EXAMPLES_STD_SMOKE=PASS (examples=$CHECKED hello=OK new_service=OK zero_libc=1)"

@@ -273,14 +273,19 @@ check_regression() {
   [ -x "$_ops_oracle" ] || { echo "GS_ARENA_REGRESSION=FAIL reason=missing_ops_oracle path=$_ops_oracle" >&2; exit 1; }
   _bytes_limit=$(( _b_bytes + (_b_bytes * MAX_BYTES_PCT) / 100 ))
   _bytes_delta=$(( _c_bytes - _b_bytes ))
-  if ! python3 -c 'import struct,subprocess,sys; c,b,p=map(int,sys.argv[2:5]); inp=struct.pack("<q",64)+struct.pack("<64i",0,c,b,p,*([0]*60)); r=subprocess.run([sys.argv[1]],input=inp,capture_output=True,env={"PATH":""},check=True); rc,_=struct.unpack("<2i",r.stdout[:8]); sys.exit(0 if rc==0 else 1)' "$_ops_oracle" "$_c_bytes" "$_b_bytes" "$MAX_BYTES_PCT"; then
+  _p32() { _v="$1"; printf "\\$(printf '%03o' $((_v & 255)))\\$(printf '%03o' $(((_v >> 8) & 255)))\\$(printf '%03o' $(((_v >> 16) & 255)))\\$(printf '%03o' $(((_v >> 24) & 255)))"; }
+  _r1="$( { _p32 64; _p32 0; _p32 0; _p32 "$_c_bytes"; _p32 "$_b_bytes"; _p32 "$MAX_BYTES_PCT"; dd if=/dev/zero bs=240 count=1 2>/dev/null; } | env -i PATH="" "$_ops_oracle" | od -An -v -N 8 -t d4 | tr -s ' ' )"
+  set -- $_r1
+  if [ "${1:-2}" != "0" ]; then
     echo "GS_ARENA_REGRESSION=FAIL reason=elf_bytes_growth candidate=$_c_bytes limit=$_bytes_limit baseline=$_b_bytes delta=$_bytes_delta" >&2
     exit 1
   fi
 
   _score_floor=$(( _b_score - MAX_SCORE_DROP ))
   _score_delta=$(( _c_score - _b_score ))
-  if ! python3 -c 'import struct,subprocess,sys; c,b,d=map(int,sys.argv[2:5]); inp=struct.pack("<q",64)+struct.pack("<64i",1,c,b,d,*([0]*60)); r=subprocess.run([sys.argv[1]],input=inp,capture_output=True,env={"PATH":""},check=True); rc,_=struct.unpack("<2i",r.stdout[:8]); sys.exit(0 if rc==0 else 1)' "$_ops_oracle" "$_c_score" "$_b_score" "$MAX_SCORE_DROP"; then
+  _r2="$( { _p32 64; _p32 0; _p32 1; _p32 "$_c_score"; _p32 "$_b_score"; _p32 "$MAX_SCORE_DROP"; dd if=/dev/zero bs=240 count=1 2>/dev/null; } | env -i PATH="" "$_ops_oracle" | od -An -v -N 8 -t d4 | tr -s ' ' )"
+  set -- $_r2
+  if [ "${1:-2}" != "0" ]; then
     echo "GS_ARENA_REGRESSION=FAIL reason=score_drop candidate=$_c_score floor=$_score_floor baseline=$_b_score delta=$_score_delta" >&2
     exit 1
   fi
