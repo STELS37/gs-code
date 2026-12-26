@@ -87,7 +87,7 @@ effect(mmap)
 fn gr_init_tables(b:int) -> int =
   let z0 = gr_wr64(b, 2560, 0) + gr_wr64(b, 2568, 0) + gr_wr64(b, 2576, 0) + gr_wr64(b, 2584, 0) in
   let z1 = gr_wr64(b, 2592, 0) + gr_wr64(b, 2600, 0) + gr_wr64(b, 2608, 0) + gr_wr64(b, 2616, 0) in
-  let z2 = gr_wr64(b, 2744, 0) + gr_wr64(b, 2752, 0) + gr_wr64(b, 2720, 0) + gr_wr64(b, 28736, 0) in
+  let z2 = gr_wr64(b, 2744, 0) + gr_wr64(b, 2752, 0) + gr_wr64(b, 2720, 0) + gr_wr64(b, 28736, 0) + gr_wr64(b, 30712, 0) in
   iterate(gr_init_slot_step, 64, b + (z0 + z1 + z2) * 0);
 
 effect(mmap)
@@ -455,6 +455,123 @@ fn put_u64(b:int, pos:int, v:int) -> int =
     gr_rd64(b2, 30256)
   );
 
+// ---- Explicit opt-in flip hook (resident daemon & MCP v2) ----
+// Returns 1 (AF_UNIX abstract-socket fast path) only when opt_in==1 && bootstrap_ready==1,
+// 0 (AF_INET loopback safe default) when disabled, or -22 (fail-closed EINVAL) on invalid flags.
+fn gr_transport_flip_mode(opt_in:int, bootstrap_ready:int) -> int =
+  ((opt_in != 0 && opt_in != 1) || (bootstrap_ready != 0 && bootstrap_ready != 1)) ? -22 :
+  ((opt_in == 1 && bootstrap_ready == 1) ? 1 : 0);
+
+// ---- Bounded GST1 telemetry percentile export ring (8 x 48B @ slab 30720..31103, zero alloc) ----
+effect(mmap)
+fn gr_wr_u64_be(b:int, off:int, v:int) -> int =
+  let z0 = gr_wr_u32_be(b, off, (v >> 32) & 4294967295) in
+  let z1 = gr_wr_u32_be(b, off + 4, v & 4294967295) in
+  (z0 + z1) * 0;
+
+effect(mmap)
+fn gr_rd_u64_be(b:int, off:int) -> int =
+  (gr_rd_u32_be(b, off) << 32) | gr_rd_u32_be(b, off + 4);
+
+effect(mmap)
+fn gr_tlm_export_push(b:int, p50:int, p95:int, p99:int, mode:int) -> int =
+  let seq = gr_rd64(b, 30712) + 1 in
+  let zseq = gr_wr64(b, 30712, seq) in
+  let off = 30720 + ((seq - 1) & 7) * 48 in
+  let ok_rpc = gr_rd64(b, 2616) in
+  let bad_rpc = gr_rd64(b, 2744) in
+  let qd = gr_rd64(b, 2560) in
+  let pk = gr_rd64(b, 2568) in
+  let eofs = gr_rd64(b, 2600) in
+  let vok = gr_rd64(b, 2752) in
+  let fdh = (qd == 0 && eofs == vok) ? 1 : 0 in
+  let flags = (fdh & 1) | ((mode == 1 ? 1 : 0) << 1) in
+  let m0 = buf_set_byte(b, off, 71) in
+  let m1 = buf_set_byte(b, off + 1, 83) in
+  let m2 = buf_set_byte(b, off + 2, 84) in
+  let m3 = buf_set_byte(b, off + 3, 49) in
+  let w0 = gr_wr_u16_be(b, off + 4, 1) + gr_wr_u16_be(b, off + 6, flags) in
+  let w1 = gr_wr_u32_be(b, off + 8, seq) + gr_wr_u32_be(b, off + 12, ok_rpc) + gr_wr_u32_be(b, off + 16, bad_rpc) in
+  let w2 = gr_wr_u16_be(b, off + 20, qd) + gr_wr_u16_be(b, off + 22, pk) in
+  let w3 = gr_wr_u64_be(b, off + 24, p50) + gr_wr_u64_be(b, off + 32, p95) + gr_wr_u64_be(b, off + 40, p99) in
+  off + (zseq + m0 + m1 + m2 + m3 + w0 + w1 + w2 + w3) * 0;
+
+effect(mmap)
+fn gr_tlm_verify_frame(b:int, off:int) -> int =
+  let mok = ((buf_byte(b, off) & 255) == 71 && (buf_byte(b, off + 1) & 255) == 83 &&
+             (buf_byte(b, off + 2) & 255) == 84 && (buf_byte(b, off + 3) & 255) == 49) ? 1 : 0 in
+  let ver = gr_rd_u16_be(b, off + 4) in
+  let flags = gr_rd_u16_be(b, off + 6) in
+  let seq = gr_rd_u32_be(b, off + 8) in
+  let ok = gr_rd_u32_be(b, off + 12) in
+  let rej = gr_rd_u32_be(b, off + 16) in
+  let qd = gr_rd_u16_be(b, off + 20) in
+  let pk = gr_rd_u16_be(b, off + 22) in
+  let p50 = gr_rd_u64_be(b, off + 24) in
+  let p95 = gr_rd_u64_be(b, off + 32) in
+  let p99 = gr_rd_u64_be(b, off + 40) in
+  (mok == 1 && ver == 1 && flags == 3 && seq == 1 && ok == 28 && rej == 2 && qd == 0 && pk == 30 && p50 >= 0 && p95 >= p50 && p99 >= p95) ? 1 : 0;
+
+effect(write, mmap)
+fn emit_tlm_stream(b:int, off:int) -> int =
+  let flags = gr_rd_u16_be(b, off + 6) in
+  let seq = gr_rd_u32_be(b, off + 8) in
+  let rej = gr_rd_u32_be(b, off + 16) in
+  let qd = gr_rd_u16_be(b, off + 20) in
+  let pk = gr_rd_u16_be(b, off + 22) in
+  let p50 = gr_rd_u64_be(b, off + 24) in
+  let p95 = gr_rd_u64_be(b, off + 32) in
+  let p99 = gr_rd_u64_be(b, off + 40) in
+  let p = put_ch(b, 0, 71) in   // G
+  let p = put_ch(b, p, 83) in   // S
+  let p = put_ch(b, p, 84) in   // T
+  let p = put_ch(b, p, 49) in   // 1
+  let p = put_ch(b, p, 58) in   // :
+  let p = put_ch(b, p, 83) in   // S=
+  let p = put_ch(b, p, 61) in
+  let p = put_2d(b, p, seq) in
+  let p = put_ch(b, p, 32) in
+  let p = put_ch(b, p, 77) in   // M=
+  let p = put_ch(b, p, 61) in
+  let p = put_ch(b, p, 48 + ((flags >> 1) & 1)) in
+  let p = put_ch(b, p, 32) in
+  let p = put_ch(b, p, 81) in   // Q=
+  let p = put_ch(b, p, 61) in
+  let p = put_2d(b, p, qd) in
+  let p = put_ch(b, p, 32) in
+  let p = put_ch(b, p, 80) in   // PK=
+  let p = put_ch(b, p, 75) in
+  let p = put_ch(b, p, 61) in
+  let p = put_2d(b, p, pk) in
+  let p = put_ch(b, p, 32) in
+  let p = put_ch(b, p, 82) in   // R=
+  let p = put_ch(b, p, 61) in
+  let p = put_2d(b, p, rej) in
+  let p = put_ch(b, p, 32) in
+  let p = put_ch(b, p, 70) in   // F=
+  let p = put_ch(b, p, 61) in
+  let p = put_ch(b, p, 48 + (flags & 1)) in
+  let p = put_ch(b, p, 32) in
+  let p = put_ch(b, p, 80) in   // P50=
+  let p = put_ch(b, p, 53) in
+  let p = put_ch(b, p, 48) in
+  let p = put_ch(b, p, 61) in
+  let p = put_u64(b, p, p50) in
+  let p = put_ch(b, p, 32) in
+  let p = put_ch(b, p, 80) in   // P95=
+  let p = put_ch(b, p, 57) in
+  let p = put_ch(b, p, 53) in
+  let p = put_ch(b, p, 61) in
+  let p = put_u64(b, p, p95) in
+  let p = put_ch(b, p, 32) in
+  let p = put_ch(b, p, 80) in   // P99=
+  let p = put_ch(b, p, 57) in
+  let p = put_ch(b, p, 57) in
+  let p = put_ch(b, p, 61) in
+  let p = put_u64(b, p, p99) in
+  let p = put_ch(b, p, 10) in
+  sys_write(1, b + 3072, p);
+
 effect(write, mmap)
 fn emit_summary(b:int, p50:int, p95:int, p99:int) -> int =
   let ok_rpc = gr_rd64(b, 2616) in
@@ -541,9 +658,15 @@ fn main(x:int) -> int =
         let eofs = gr_rd64(b4, 2600) in
         let active = gr_rd64(b4, 2560) in
         let peak = gr_rd64(b4, 2568) in
+        let m_on = gr_transport_flip_mode(1, 1) in
+        let m_off = gr_transport_flip_mode(0, 1) in
+        let m_neg = gr_transport_flip_mode(2, 1) in
+        let toff = gr_tlm_export_push(b4, p50, p95, p99, m_on) in
+        let tok = gr_tlm_verify_frame(b4, toff) in
         let w = emit_summary(b4, p50, p95, p99) in
+        let wt = emit_tlm_stream(b4, toff) in
         let rem = gr_shutdown_all(b4, efd, lfd) in
-        (ok_rpc == 28 && bad_rpc == 2 && clients_ok == 30 && eofs == 30 && active == 0 && rem == 0 && lcnt == 30 && p50 >= 0 && p95 >= p50 && p99 >= p95) ? (0 + (w + zs) * 0) : (20 + (w + zs) * 0)
+        (ok_rpc == 28 && bad_rpc == 2 && clients_ok == 30 && eofs == 30 && active == 0 && rem == 0 && lcnt == 30 && m_on == 1 && m_off == 0 && m_neg == -22 && tok == 1) ? (0 + (w + wt + zs) * 0) : (20 + (w + wt + zs) * 0)
       )
     )
   );
