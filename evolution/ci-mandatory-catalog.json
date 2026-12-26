@@ -3853,6 +3853,13 @@
         "TMPD=$(mktemp -d /tmp/gs_vp_gate_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; SEED=./bootstrap/gs-seed.x86_64.elf; DEPS=\"--dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --dep std/hash_io.gs --dep std/slice.gs\"; env -i PATH=\"\" \"$SEED\" --det-compile scripts/zero-libc-generators/gs_verify_provenance.gs \"$TMPD/vp1.elf\" $DEPS --cli --regions 0 --scalars 0 >/dev/null && env -i PATH=\"\" \"$SEED\" --det-compile scripts/zero-libc-generators/gs_verify_provenance.gs \"$TMPD/vp2.elf\" $DEPS --cli --regions 0 --scalars 0 >/dev/null && cmp -s \"$TMPD/vp1.elf\" \"$TMPD/vp2.elf\" && chmod +x \"$TMPD/vp1.elf\" && OUT=$(env -i PATH=\"\" \"$TMPD/vp1.elf\") && printf '%s\\n' \"$OUT\" | grep -q '\"ok\":true,\"entries\":7,\"pass\":7,\"fail\":0' && printf '%s\\n' \"$OUT\""
       ],
       "category": "integrity"
+    },
+    {
+      "id": "gs-mcp-v2-bus-handler-gate",
+      "source": "integration/native-mcp-zero-libc/gs_mcp_v2_bus_handler_gate.gs",
+      "mode": "det2_no_isolate_zero_libc",
+      "timeout_s": 30,
+      "enabled": true
     }
   ]
 }

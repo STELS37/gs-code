@@ -5251,6 +5251,17 @@
       "failure_tags": [
         "provenance_verify_fail"
       ]
+    },
+    {
+      "id": "gs-mcp-v2-bus-handler-gate",
+      "source": "integration/native-mcp-zero-libc/gs_mcp_v2_bus_handler_gate.gs",
+      "class": "contour1_mcp_v2",
+      "flags": [
+        "--no-isolate"
+      ],
+      "det": 2,
+      "zero_libc": true,
+      "required": true
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",
