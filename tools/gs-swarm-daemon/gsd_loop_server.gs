@@ -2243,6 +2243,39 @@ fn ge_mesh_pull_one(mem:int, dctx:int, sa:int, key:int, nid:int, am:int, nt:int,
         let _ck = ge_mesh_ckp_save(mem, key, dctx + ((_s0 + _s1 + _s2 + _s3 + _s4) & 0)) in
         1 + ((_cc + _ck) & 0)))))));
 
+// Bounded burst pull context at mem+119000 (80B): [0]=mem [8]=dctx [16]=sa [24]=key [32]=nid [40]=am [48]=nt [56]=nk [64]=p_seq [72]=done
+effect(mmap, net_tcp, read, write, close, fs_rw)
+fn ge_mesh_pull_burst_step(acc:int, idx:int, bctx:int) -> int =
+  ge_get_u64_le(bctx, 72) != 0 ? acc :
+  (let dctx = ge_get_u64_le(bctx, 8) in
+   let p_seq = ge_get_u64_le(bctx, 64) in
+   let l_seq = ge_get_u64_le(dctx, 72) in
+   l_seq >= p_seq ? (let _d = ge_put_u64_le(bctx, 72, 1) in acc + (_d & 0)) :
+   (let mem = ge_get_u64_le(bctx, 0) in
+    let sa = ge_get_u64_le(bctx, 16) in
+    let key = ge_get_u64_le(bctx, 24) in
+    let nid = ge_get_u64_le(bctx, 32) in
+    let am = ge_get_u64_le(bctx, 40) in
+    let nt = ge_get_u64_le(bctx, 48) in
+    let nk = ge_get_u64_le(bctx, 56) in
+    let pr = ge_mesh_pull_one(mem, dctx, sa, key, nid, am, nt, nk) in
+    pr == 1 ? (acc + 1) : (let _d = ge_put_u64_le(bctx, 72, 1) in acc + (_d & 0))));
+
+effect(mmap, net_tcp, read, write, close, fs_rw)
+fn ge_mesh_pull_burst(mem:int, dctx:int, sa:int, key:int, nid:int, am:int, nt:int, nk:int, p_seq:int) -> int =
+  let bctx = mem + 119000 in
+  let _b0 = ge_put_u64_le(bctx, 0, mem) in
+  let _b1 = ge_put_u64_le(bctx, 8, dctx) in
+  let _b2 = ge_put_u64_le(bctx, 16, sa) in
+  let _b3 = ge_put_u64_le(bctx, 24, key) in
+  let _b4 = ge_put_u64_le(bctx, 32, nid) in
+  let _b5 = ge_put_u64_le(bctx, 40, am) in
+  let _b6 = ge_put_u64_le(bctx, 48, nt) in
+  let _b7 = ge_put_u64_le(bctx, 56, nk) in
+  let _b8 = ge_put_u64_le(bctx, 64, p_seq) in
+  let _b9 = ge_put_u64_le(bctx, 72, 0) in
+  iterate(ge_mesh_pull_burst_step, 8, 0, bctx + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9) & 0));
+
 effect(mmap, net_tcp, read, write, close, fs_rw)
 fn ge_mesh_peer_probe_step(acc:int, idx:int, pctx:int) -> int =
   let cnt = ge_get_u64_le(pctx, 16) in
@@ -2312,7 +2345,7 @@ fn ge_mesh_peer_probe_step(acc:int, idx:int, pctx:int) -> int =
            let p_seq = (a1 >> 32) & 65535 in
            let l_seq = ge_get_u64_le(dctx, 72) in
            let _ck = adv != 0 ? ge_mesh_ckp_save(mem, key, dctx + ((_u0 + _u1) & 0)) : 0 in
-           let _pl = p_seq > l_seq ? ge_mesh_pull_one(mem, dctx + ((_u0 + _u1 + _ck) & 0), sa, key, nid, am, nt, nk) : 0 in
+           let _pl = p_seq > l_seq ? ge_mesh_pull_burst(mem, dctx + ((_u0 + _u1 + _ck) & 0), sa, key, nid, am, nt, nk, p_seq) : 0 in
            acc + 1 + ((_z0 + _z1 + _u0 + _u1 + _ck + _pl) & 0)) :
           (let _bf = ge_mesh_backoff_fail(boff, fails, tick) in acc + (_bf & 0))))))));
 
