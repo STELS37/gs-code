@@ -1,6 +1,9 @@
 // Pure-GS zero-libc serialized landing gate
-// Validates append-only FNV-1a-60 hash-chained txlog under exclusive lockfile
-// and atomically materializes targets (tmp -> fsync -> close -> rename).
+// Supports two txlog formats under exclusive lockfile (O_CREAT|O_EXCL|O_NOFOLLOW|O_CLOEXEC, 0600):
+//   1. Hash-chained TSV: <seq>\t<prev_hex16>\t<hash_hex16>\t<target_path>\t<payload>\n
+//      Atomic materialization: <target>.tmp -> fsync -> close -> rename.
+//   2. Symbol-store JSONL (gs_symstore_occ.gs txlog.jsonl):
+//      {"ok":true,"sym":"<sym>","base":"<base>","sha":"<sha64>"}\n
 
 fn sget_step(acc:int, i:int, st:int, idx:int) -> int =
   acc | (buf_byte(st, idx * 8 + i) << (i << 3));
@@ -44,6 +47,9 @@ fn hex_val(c:int) -> int =
   ((c >= 97 && c <= 102) ? (c - 87) :
   ((c >= 65 && c <= 70) ? (c - 55) : (0 - 1)));
 
+fn is_hex_byte(c:int) -> int =
+  hex_val(c) >= 0 ? 1 : 0;
+
 effect(mmap)
 fn fmt_hex16_step(st:int, i:int, off:int, v:int) -> int =
   let sh = (15 - i) << 2 in
@@ -61,6 +67,12 @@ fn parse_hex16_step(acc:int, i:int, st:int, off:int) -> int =
 
 fn parse_hex16(st:int, off:int) -> int =
   iterate(parse_hex16_step, 16, 0, st, off);
+
+fn check_hex64_step(ok:int, i:int, st:int, off:int) -> int =
+  ok == 0 ? 0 : is_hex_byte(buf_byte(st, off + i));
+
+fn check_hex64(st:int, off:int) -> int =
+  iterate(check_hex64_step, 64, 1, st, off);
 
 fn parse_dec_step(acc:int, i:int, st:int, off:int, len:int) -> int =
   (i >= len || acc < 0) ? acc :
@@ -332,6 +344,79 @@ fn find_byte(st:int, base:int, pos:int, limit:int, ch:int) -> int =
   let r = sget(st2, 0) in
   r > 0 ? (r - 1) : limit;
 
+fn jsonl_has_ok_true(st:int, base:int, ls:int, le:int) -> int =
+  (le - ls >= 12 &&
+   buf_byte(st, base + ls) == 123 &&
+   buf_byte(st, base + ls + 1) == 34 &&
+   buf_byte(st, base + ls + 2) == 111 &&
+   buf_byte(st, base + ls + 3) == 107 &&
+   buf_byte(st, base + ls + 4) == 34 &&
+   buf_byte(st, base + ls + 5) == 58 &&
+   buf_byte(st, base + ls + 6) == 116 &&
+   buf_byte(st, base + ls + 7) == 114 &&
+   buf_byte(st, base + ls + 8) == 117 &&
+   buf_byte(st, base + ls + 9) == 101 &&
+   buf_byte(st, base + le - 1) == 125) ? 1 : 0;
+
+fn match_sha_key_step(st:int, i:int, base:int, le:int) -> int =
+  sget(st, 0) != 0 ? st :
+  (let p = sget(st, 1) + i in
+   p + 8 > le ? sset(st, 0, le + 1) :
+   ((buf_byte(st, base + p) == 44 &&
+     buf_byte(st, base + p + 1) == 34 &&
+     buf_byte(st, base + p + 2) == 115 &&
+     buf_byte(st, base + p + 3) == 104 &&
+     buf_byte(st, base + p + 4) == 97 &&
+     buf_byte(st, base + p + 5) == 34 &&
+     buf_byte(st, base + p + 6) == 58 &&
+     buf_byte(st, base + p + 7) == 34) ? sset(st, 0, p + 1) : st));
+
+fn match_sym_key_step(st:int, i:int, base:int, le:int) -> int =
+  sget(st, 0) != 0 ? st :
+  (let p = sget(st, 1) + i in
+   p + 8 > le ? sset(st, 0, le + 1) :
+   ((buf_byte(st, base + p) == 44 &&
+     buf_byte(st, base + p + 1) == 34 &&
+     buf_byte(st, base + p + 2) == 115 &&
+     buf_byte(st, base + p + 3) == 121 &&
+     buf_byte(st, base + p + 4) == 109 &&
+     buf_byte(st, base + p + 5) == 34 &&
+     buf_byte(st, base + p + 6) == 58 &&
+     buf_byte(st, base + p + 7) == 34) ? sset(st, 0, p + 1) : st));
+
+fn match_base_key_step(st:int, i:int, base:int, le:int) -> int =
+  sget(st, 0) != 0 ? st :
+  (let p = sget(st, 1) + i in
+   p + 9 > le ? sset(st, 0, le + 1) :
+   ((buf_byte(st, base + p) == 44 &&
+     buf_byte(st, base + p + 1) == 34 &&
+     buf_byte(st, base + p + 2) == 98 &&
+     buf_byte(st, base + p + 3) == 97 &&
+     buf_byte(st, base + p + 4) == 115 &&
+     buf_byte(st, base + p + 5) == 101 &&
+     buf_byte(st, base + p + 6) == 34 &&
+     buf_byte(st, base + p + 7) == 58 &&
+     buf_byte(st, base + p + 8) == 34) ? sset(st, 0, p + 1) : st));
+
+effect(mmap)
+fn validate_jsonl_line(st:int, base:int, ls:int, le:int) -> int =
+  jsonl_has_ok_true(st, base, ls, le) == 0 ? 0 :
+  (let rem = le - ls in
+   let st1 = sset(sset(st, 0, 0), 1, ls) in
+   let s_sym = iterate(match_sym_key_step, rem, st1, base, le) in
+   let r_sym = sget(s_sym, 0) in
+   let sym_ok = (r_sym > 0 && r_sym - 1 < le && buf_byte(s_sym, base + r_sym - 1 + 8) != 34) ? 1 : 0 in
+   let st2 = sset(sset(s_sym, 0, 0), 1, ls) in
+   let s_base = iterate(match_base_key_step, rem, st2, base, le) in
+   let r_base = sget(s_base, 0) in
+   let base_ok = (r_base > 0 && r_base - 1 < le && buf_byte(s_base, base + r_base - 1 + 9) != 34) ? 1 : 0 in
+   let st3 = sset(sset(s_base, 0, 0), 1, ls) in
+   let s_sha = iterate(match_sha_key_step, rem, st3, base, le) in
+   let r_sha = sget(s_sha, 0) in
+   let sha_s = r_sha > 0 ? (r_sha - 1 + 8) : le in
+   let sha_ok = (sha_s + 65 <= le && check_hex64(s_sha, base + sha_s) == 1 && buf_byte(s_sha, base + sha_s + 64) == 34) ? 1 : 0 in
+   (sym_ok == 1 && base_ok == 1 && sha_ok == 1) ? 1 : 0);
+
 fn compute_entry_hash(st:int, base:int, seq_s:int, seq_len:int, prev_s:int, tgt_s:int, tgt_len:int, pay_s:int, pay_len:int) -> int =
   let h0 = fnv_init() in
   let h1 = fnv_buf(h0, st, base + seq_s, seq_len) in
@@ -343,7 +428,7 @@ fn compute_entry_hash(st:int, base:int, seq_s:int, seq_len:int, prev_s:int, tgt_
   fnv_buf(h6, st, base + pay_s, pay_len);
 
 effect(openat, read, close, mmap, write)
-fn process_line(st:int, ls:int, le:int, mode:int) -> int =
+fn process_tsv_line(st:int, ls:int, le:int, mode:int) -> int =
   let base = 32768 in
   let t1 = find_byte(st, base, ls, le, 9) in
   let t2 = t1 < le ? find_byte(st, base, t1 + 1, le, 9) : le in
@@ -377,6 +462,15 @@ fn process_line(st:int, ls:int, le:int, mode:int) -> int =
      (let wr = atomic_write_file(st2 + (z & 0), 2560, base + pay_s, pay_len) in
       wr < 0 ? sset(st2, 11, 0) :
       sset(st2, 2, sget(st2, 2) + 1)))));
+
+effect(openat, read, close, mmap, write)
+fn process_line(st:int, ls:int, le:int, mode:int) -> int =
+  let first = buf_byte(st, 32768 + ls) in
+  first == 123 ?
+    (validate_jsonl_line(st, 32768, ls, le) == 0 ?
+      sset(sset(st, 11, 0), 5, 1) :
+      (mode == 0 ? st : sset(st, 3, sget(st, 3) + 1))) :
+    process_tsv_line(st, ls, le, mode);
 
 effect(openat, read, close, mmap, write)
 fn txlog_pass_step(st:int, i:int, mode:int) -> int =

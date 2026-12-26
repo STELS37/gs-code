@@ -65,6 +65,7 @@ Commands:
   evolve       Unified evolve: native CAS (<app.gs> [--class N] [--no-scalar-result]|--rollback) or impact (--symbol/--json)
   evolve-apply Unified passport-driven evolution engine (native pure-GS CAS exec_evolve)
   handoff      Deterministic handoff card JSON/text (pure-GS tools/gs-canon/gs_continuation.gs)
+  land         Serialized lockfile + txlog landing gate (pure-GS tools/gs-symbol-store/gs_land.gs)
 EOF
 }
 
@@ -837,6 +838,23 @@ ensure_gs_canon() {
   fi
 }
 
+ensure_gs_land() {
+  _land_src="$ROOT/tools/gs-symbol-store/gs_land.gs"
+  _land_seed="$ROOT/bootstrap/gs-seed.x86_64.elf"
+  _land_bin="$ROOT/.gs-cache/cas/gs_land.elf"
+  if [ ! -x "$_land_bin" ] || [ "$_land_src" -nt "$_land_bin" ]; then
+    mkdir -p "$ROOT/.gs-cache/cas"
+    _land_tmp="$_land_bin.tmp.$"
+    env -i PATH="" "$_land_seed" --det-compile "$_land_src" "$_land_tmp" --no-isolate --cli --regions 0 --scalars 0 >/dev/null || {
+      rm -f "$_land_tmp"
+      echo "GS_LAND=FAIL reason=COMPILE_ERROR" >&2
+      exit 1
+    }
+    chmod 755 "$_land_tmp"
+    mv -f "$_land_tmp" "$_land_bin"
+  fi
+}
+
 ensure_gs_impact() {
   _imp_src="$ROOT/tools/gs-canon/gs_impact.gs"
   _imp_seed="$ROOT/bootstrap/gs-seed.x86_64.elf"
@@ -1315,6 +1333,10 @@ case "$CMD" in
     ;;
   sym-replay)
     exec_symstore_dag replay "$@"
+    ;;
+  land)
+    ensure_gs_land
+    exec env -i PATH="" "$_land_bin" "$@"
     ;;
   graph)
     if [ -n "${1:-}" ] && [ -d "${1}/refs" ]; then
