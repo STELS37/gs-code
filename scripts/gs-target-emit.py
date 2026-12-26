@@ -505,6 +505,21 @@ def main() -> int:
         default=None,
         help="Emit executable vertical slice (wasm32-mvp or aarch64-linux-elf64) under /tmp/.",
     )
+    parser.add_argument(
+        "--input",
+        default=None,
+        help="Path to a .gs source file to compile into executable wasm32-mvp or aarch64-linux-elf64 under /tmp/.",
+    )
+    parser.add_argument(
+        "--entry",
+        default=None,
+        help="Entry function name for --input when targeting aarch64-linux-elf64 (defaults to last fn).",
+    )
+    parser.add_argument(
+        "--args",
+        default=None,
+        help="Comma-separated integer arguments for --input --entry on aarch64-linux-elf64 (e.g. '19,23').",
+    )
     parser.add_argument("--exec-a", type=int, default=19, help="Operand a (0..65535 for aarch64 movz)")
     parser.add_argument("--exec-b", type=int, default=23, help="Operand b (0..65535 for aarch64 movz)")
     parser.add_argument("--json", action="store_true", help="Print JSON summary")
@@ -513,6 +528,80 @@ def main() -> int:
 
     if args.self_test:
         return run_self_test()
+
+    if args.input is not None:
+        if str(Path(__file__).resolve().parent) not in sys.path:
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from gs_mini_lower import LowerError, compile_gs_to_aarch64_elf64, compile_gs_to_wasm32
+
+        if args.target == "all":
+            lower_targets = ["aarch64-linux-elf64", "wasm32-mvp"]
+        else:
+            canonical = ALIASES.get(args.target)
+            if canonical not in ("aarch64-linux-elf64", "wasm32-mvp"):
+                print(
+                    f"ERROR: --input supports aarch64-linux-elf64 or wasm32-mvp, got '{args.target}'",
+                    file=sys.stderr,
+                )
+                return 2
+            lower_targets = [canonical]
+
+        in_path = Path(args.input)
+        if not in_path.is_file():
+            print(f"ERROR: --input file not found: {in_path}", file=sys.stderr)
+            return 2
+        src_text = in_path.read_text(encoding="utf-8")
+
+        entry_args: list[int] = []
+        if args.args is not None and args.args.strip() != "":
+            try:
+                entry_args = [int(x.strip(), 0) for x in args.args.split(",")]
+            except ValueError as exc:
+                print(f"ERROR: invalid --args {args.args!r}: {exc}", file=sys.stderr)
+                return 2
+
+        out_dir = (
+            ensure_under_tmp(Path(args.out_dir))
+            if args.out_dir is not None
+            else ensure_under_tmp(Path(tempfile.mkdtemp(prefix="gs-lower-", dir="/tmp")))
+        )
+        out_dir.mkdir(parents=True, exist_ok=True)
+        stem = in_path.stem
+        lower_results = []
+        try:
+            for tname in lower_targets:
+                if tname == "wasm32-mvp":
+                    blob, meta = compile_gs_to_wasm32(src_text)
+                    out_path = out_dir / f"{stem}.wasm"
+                    out_path.write_bytes(blob)
+                else:
+                    blob, meta = compile_gs_to_aarch64_elf64(src_text, entry=args.entry, entry_args=entry_args)
+                    out_path = out_dir / f"{stem}.aarch64.elf"
+                    out_path.write_bytes(blob)
+                    os.chmod(out_path, 0o755)
+                h = sha256_bytes(blob)
+                lower_results.append({
+                    "target": tname,
+                    "input": str(in_path),
+                    "bytes": len(blob),
+                    "sha256_12": h[:12],
+                    "sha256": h,
+                    "output_path": str(out_path),
+                    "meta": meta,
+                })
+        except LowerError as exc:
+            print(f"ERROR: lowering failed: {exc}", file=sys.stderr)
+            return 2
+
+        if args.json:
+            print(json.dumps(lower_results, indent=2))
+        else:
+            for r in lower_results:
+                print(
+                    f"OK lower target={r['target']} input={in_path.name} "
+                    f"bytes={r['bytes']} sha256_12={r['sha256_12']} path={r['output_path']}"
+                )
+        return 0
 
     if args.emit_exec_op is not None:
         if args.target == "all":
