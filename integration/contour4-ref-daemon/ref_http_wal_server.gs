@@ -248,10 +248,12 @@ fn srv_run_parent(sfd:int, cfd:int, pid:int, mem:int) -> int =
   let is_s1 = srv_is_smuggle(req1, nr1) in
   let wbuf = mem + 3072 in
   let wlen = srv_wal_pack(wbuf, 1, resp200 + 17 + (is_s1 & 0), 12) in
+  let wlen2 = srv_wal_pack(wbuf + wlen, 2, resp200 + 17 + (is_s1 & 0), 12) in
+  let wtot = wlen + wlen2 in
   let p = srv_wal_path(mem + 3584) in
-  let wfd = sys_openat(0 - 100, p + (wlen & 0), 577, 420) in
+  let wfd = sys_openat(0 - 100, p + (wtot & 0), 577, 420) in
   (wfd < 0) ? sys_exit(32) :
-  let _ww = sys_write(wfd, wbuf, wlen) in
+  let _ww = sys_write(wfd, wbuf, wtot) in
   let _ws = sys_fsync(wfd + (_ww & 0)) in
   let _wc = sys_close(wfd + (_ws & 0)) in
   let _sw1 = sys_write(sfd + (_wc & 0), resp200 + (is_s1 & 0), l200) in
@@ -269,11 +271,13 @@ fn srv_run_parent(sfd:int, cfd:int, pid:int, mem:int) -> int =
   let rbuf = mem + 5632 in
   let rfd = sys_openat(0 - 100, p + (stv & 0), 0, 0) in
   (rfd < 0) ? sys_exit(34) :
-  let rr = sys_read(rfd, rbuf, wlen) in
+  let rr = sys_read(rfd, rbuf, wtot) in
   let _rc = sys_close(rfd + (rr & 0)) in
-  (rr != wlen || srv_wal_verify(rbuf + (_rc & 0), 1) != 1 || is_s1 != 0 || is_s2 != 1) ? sys_exit(35) :
+  (rr != wtot || srv_wal_verify(rbuf + (_rc & 0), 1) != 1 || srv_wal_verify(rbuf + wlen, 2) != 1 || is_s1 != 0 || is_s2 != 1) ? sys_exit(35) :
   let _flip = srv_sb(rbuf, 16, srv_u8(rbuf, 16) ^ 255) in
   (srv_wal_verify(rbuf + (_flip & 0), 1) != 0) ? sys_exit(36) :
+  let _flip2 = srv_sb(rbuf + wlen, 16, srv_u8(rbuf + wlen, 16) ^ 255) in
+  (srv_wal_verify(rbuf + wlen + (_flip2 & 0), 2) != 0) ? sys_exit(38) :
   let _pr = srv_print_pass(mem + 6144) in
   sys_exit((_pr == 29) ? 0 : 41);
 

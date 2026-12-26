@@ -385,6 +385,11 @@ op==139 && n==3 ? tf_node(tf_node(tf_node(tf_p0(s,395),c),b),a) :
 op==140 && n==3 ? tf_node(tf_node(tf_node(tf_p0(s,396),c),b),a) :
 op==141 && n==3 ? tf_node(tf_node(tf_node(tf_p0(s,397),c),b),a) :
 op==142 && n==5 ? (let d=tf_n(g,id,9),e=tf_n(g,id,10) in tf_node(tf_node(tf_node(tf_node(tf_node(tf_p0(s,398),e),d),c),b),a)) :
+op==143 && n==4 ? (let d=tf_n(g,id,9) in tf_node(tf_node(tf_node(tf_node(tf_p0(s,399),d),c),b),a)) :
+op==144 && n==5 ? (let d=tf_n(g,id,9),e=tf_n(g,id,10) in tf_node(tf_node(tf_node(tf_node(tf_node(tf_p0(s,400),e),d),c),b),a)) :
+op==145 && n==1 ? tf_node(tf_p0(s,401),a) :
+op==146 && n==4 ? (let d=tf_n(g,id,9) in tf_node(tf_node(tf_node(tf_node(tf_p0(s,402),d),c),b),a)) :
+op==147 && n==4 ? (let d=tf_n(g,id,9) in tf_node(tf_node(tf_node(tf_node(tf_p0(s,403),d),c),b),a)) :
    (op==42 && ty==3 && ((tf_n(g,id,3)>=0-1 && tf_n(g,id,3)<=4) || ints_get(g, 4, 0)==-1) ? (let __lv1071_0=tf_n(g,id,3) in
    b>0 && c>0 && tf_f(g,ints_get(s, 3, 0),3)==3 ? (__lv1071_0==0-1 ? tf_node(tf_node(tf_job(s,8,0,0,0,0),c),b) : tf_n(g,id,12)==1 && __lv1071_0>=1 && __lv1071_0<=4 ? iterate(tf_concat_elem,__lv1071_0,s,g,id) : s) : s) :
    op==47 && ty==3 ? s :
@@ -608,6 +613,11 @@ k==139 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),395) :
 k==140 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),396) :
 k==141 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),397) :
 k==142 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, 912000+(tf_n(g,id,9)-ints_get(s, 6, 0)), 0)),32,np+ints_get(s, 912000+(tf_n(g,id,10)-ints_get(s, 6, 0)), 0)),398) :
+k==143 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, 912000+(tf_n(g,id,9)-ints_get(s, 6, 0)), 0)),399) :
+k==144 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, 912000+(tf_n(g,id,9)-ints_get(s, 6, 0)), 0)),32,np+ints_get(s, 912000+(tf_n(g,id,10)-ints_get(s, 6, 0)), 0)),400) :
+k==145 ? tf_t0(tf_t1(s,32,a),401) :
+k==146 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, 912000+(tf_n(g,id,9)-ints_get(s, 6, 0)), 0)),402) :
+k==147 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, 912000+(tf_n(g,id,9)-ints_get(s, 6, 0)), 0)),403) :
   k==37 || k==30 ? tf_t1(s,k==30?66:32,k==30?tf_n(g,id,3):c) :
   k==38 ? (tf_n(g,id,1)==5 ? tf_ld2(s,b) : tf_t1(s,32,b)) :
   k==12 ? tf_t0(tf_t1(tf_t0(s,66),32,a),125) :
