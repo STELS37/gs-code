@@ -297,7 +297,35 @@ def main():
             ("effect_widen", "fn main(x:int) -> int = symstore_check_effect_narrow(1 + (x & 0), 17);", 308),
             ("bad_tx_flags", "fn main(x:int) -> int = symstore_validate_tx(10 + (x & 0), 10, 11, 12, 13, 1);", 309),
             ("bad_cli_op", "fn main(x:int) -> int = symstore_cli_check(99 + (x & 0), 1, 0, 1);", 310),
+            ("bad_shard_id", "fn main(x:int) -> int = symstore_check_lock_order(64 + (x & 0), 1);", 311),
+            ("bad_lock_order", "fn main(x:int) -> int = symstore_check_lock_order(12 + (x & 0), 3);", 312),
+            ("reentrant_lock_order", "fn main(x:int) -> int = symstore_check_lock_order(5 + (x & 0), 5);", 312),
+            ("bad_txlog_replay_seq", "fn main(x:int) -> int = symstore_validate_txlog_record(7 + (x & 0), 2, 2, 11, 12, 13);", 313),
+            ("bad_txlog_shard", "fn main(x:int) -> int = symstore_validate_txlog_record(64 + (x & 0), 2, 1, 11, 12, 13);", 311),
+            ("replay_step_stale_root", "fn main(x:int) -> int = symstore_replay_step_ok(1 + (x & 0), 2, 11, 13);", 304),
+            ("replay_step_nonmono", "fn main(x:int) -> int = symstore_replay_step_ok(2 + (x & 0), 2, 11, 11);", 313),
+            ("shard_lock_first_bad", "fn main(x:int) -> int = symstore_shard_lock_first(0 - 1 + (x & 0), 3);", 311),
         ]
+        # Positive compiled checks for 64-shard routing, lock ordering & txlog replay
+        pos_cases = [
+            ("shard_route_pos", "fn main(x:int) -> int = sym_shard_id(65 + (x & 0));", 1),
+            ("shard_route_neg", "fn main(x:int) -> int = sym_shard_id(0 - 1 + (x & 0));", 63),
+            ("shard_lock_first", "fn main(x:int) -> int = symstore_shard_lock_first(12 + (x & 0), 3);", 3),
+            ("shard_lock_second", "fn main(x:int) -> int = symstore_shard_lock_second(12 + (x & 0), 3);", 12),
+            ("shard_lock_ok", "fn main(x:int) -> int = symstore_check_lock_order(3 + (x & 0), 12);", 0),
+            ("txlog_record_ok", "fn main(x:int) -> int = symstore_validate_txlog_record(7 + (x & 0), 2, 1, 11, 12, 13);", 0),
+            ("replay_step_ok", "fn main(x:int) -> int = symstore_replay_step_ok(1 + (x & 0), 2, 11, 11);", 0),
+        ]
+        pos_results = {}
+        for name, repl, exp_rc in pos_cases:
+            t_gs = f"/tmp/gs_p3_pos_{name}.gs"
+            t_elf = f"/tmp/gs_p3_pos_{name}.elf"
+            tmp_files.extend([t_gs, t_elf])
+            with open(t_gs, "w", encoding="utf-8") as f:
+                f.write(src_text.replace(anchor, repl, 1))
+            det_compile(t_gs, t_elf)
+            got = run_isolated(t_elf, exp_rc)
+            pos_results[name] = {"rc": got, "expected": exp_rc}
         neg_results = {}
         for name, repl, exp_rc in neg_cases:
             t_gs = f"/tmp/gs_p3_neg_{name}.gs"
@@ -322,6 +350,8 @@ def main():
             "needed": needed,
             "selftest_rc": 0,
             **arity_stats,
+            "positive_pass": len(pos_results),
+            "positive_tests": pos_results,
             "negative_pass": len(neg_results),
             "negative_tests": neg_results,
             "concurrency_sim": sim,

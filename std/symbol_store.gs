@@ -1,6 +1,7 @@
-// std/symbol_store.gs — Phase 3 symbol-native Merkle-DAG store contract (pure-GS, zero-libc).
-// Defines deterministic symbol hashing/canonicalization, Merkle node & edge validation,
-// CAS transaction validation, conflict detection, and gs query/patch CLI dispatch.
+// std/symbol_store.gs — Phase 3 symbol-native 64-shard Merkle-DAG store contract (pure-GS, zero-libc).
+// Defines deterministic symbol hashing/canonicalization, 64-shard routing, canonical shard lock ordering,
+// txlog record validation & replay monotonicity, Merkle node & edge validation, CAS transaction checks,
+// conflict detection, and gs query/patch CLI dispatch.
 // Zero duplicate functions across std/*.gs, <= 6 parameters per function.
 // Compiled & tested in /tmp/ only (Phase 0 moratorium: 0 .elf in Git).
 
@@ -16,6 +17,9 @@ fn symstore_err_cycle() -> int = 307;
 fn symstore_err_effect_widen() -> int = 308;
 fn symstore_err_bad_tx() -> int = 309;
 fn symstore_err_bad_cli() -> int = 310;
+fn symstore_err_bad_shard() -> int = 311;
+fn symstore_err_bad_lock_order() -> int = 312;
+fn symstore_err_txlog_replay() -> int = 313;
 
 // ---- Symbol node kinds (1..8) ----
 fn symstore_kind_fn() -> int = 1;
@@ -41,6 +45,7 @@ fn symstore_hash_mul() -> int = 65599;
 fn symstore_max_arity() -> int = 6;
 fn symstore_max_edges() -> int = 4096;
 fn symstore_eff_all_mask() -> int = 127;
+fn symstore_shard_count() -> int = 64;
 
 // ---- CLI op codes ----
 fn symstore_op_query() -> int = 1;
@@ -82,6 +87,46 @@ fn symstore_combine_pair(left_h:int, right_h:int) -> int =
   let h0 = symstore_mix_step(911382323, lo) in
   let h1 = symstore_mix_step(h0, hi) in
   (h1 == 0) ? 1 : h1;
+
+// ---- 64-shard routing, lock ordering & deterministic txlog validation ----
+fn sym_shard_id(sym_id:int) -> int =
+  let sc = symstore_shard_count() in
+  let r = sym_id % sc in
+  (r < 0) ? (r + sc) : r;
+
+fn symstore_valid_shard_id(shard_id:int) -> int =
+  (shard_id >= 0 && shard_id < symstore_shard_count()) ? 1 : 0;
+
+fn symstore_shard_lock_first(shard_a:int, shard_b:int) -> int =
+  (symstore_valid_shard_id(shard_a) == 0 || symstore_valid_shard_id(shard_b) == 0) ? symstore_err_bad_shard() :
+  (shard_a <= shard_b) ? shard_a : shard_b;
+
+fn symstore_shard_lock_second(shard_a:int, shard_b:int) -> int =
+  (symstore_valid_shard_id(shard_a) == 0 || symstore_valid_shard_id(shard_b) == 0) ? symstore_err_bad_shard() :
+  (shard_a <= shard_b) ? shard_b : shard_a;
+
+fn symstore_check_lock_order(held_shard:int, next_shard:int) -> int =
+  (symstore_valid_shard_id(held_shard) == 0 || symstore_valid_shard_id(next_shard) == 0) ? symstore_err_bad_shard() :
+  (held_shard < next_shard) ? symstore_ok() :
+  symstore_err_bad_lock_order();
+
+fn symstore_txlog_hash(shard_id:int, seq:int, tx_hash:int, new_root:int) -> int =
+  let h0 = symstore_mix_step(334214459, shard_id) in
+  let h1 = symstore_mix_step(h0, seq) in
+  let h2 = symstore_mix_step(h1, tx_hash) in
+  let h3 = symstore_mix_step(h2, new_root) in
+  (h3 == 0) ? 1 : h3;
+
+fn symstore_validate_txlog_record(shard_id:int, seq:int, prev_seq:int, tx_hash:int, base_root:int, new_root:int) -> int =
+  (symstore_valid_shard_id(shard_id) == 0) ? symstore_err_bad_shard() :
+  (symstore_valid_hash(tx_hash) == 0 || symstore_valid_hash(base_root) == 0 || symstore_valid_hash(new_root) == 0) ? symstore_err_bad_hash() :
+  (prev_seq < 0 || seq != prev_seq + 1) ? symstore_err_txlog_replay() :
+  symstore_ok();
+
+fn symstore_replay_step_ok(prev_seq:int, next_seq:int, prev_root:int, rec_base_root:int) -> int =
+  (prev_seq < 0 || next_seq != prev_seq + 1) ? symstore_err_txlog_replay() :
+  (prev_root != rec_base_root) ? symstore_err_stale_cas() :
+  symstore_ok();
 
 // ---- Kind, hash, node & edge validators ----
 fn symstore_valid_node_kind(k:int) -> int =
@@ -178,6 +223,9 @@ fn symstore_selftest(seed:int) -> int =
   let t9 = (symstore_detect_conflict(h1, 10, 20, h3, 10, 30) == 0 && symstore_detect_conflict(h1, 10, 20, h1, 10, 20) == 0 && symstore_detect_conflict(h1, 10, 20, h1, 10, 30) == 305 && symstore_detect_conflict(h1, 10, 20, h1, 11, 30) == 304) ? 0 : 256 in
   let t10 = (symstore_can_commit(0, 0, 0, 0) == 0 && symstore_can_commit(0, 305, 0, 0) == 305 && symstore_can_commit(0, 0, 1, 0) == 307 && symstore_can_commit(0, 0, 0, 308) == 308) ? 0 : 512 in
   let t11 = (symstore_cli_check(symstore_op_query(), 1, 0, 1) == 0 && symstore_cli_check(symstore_op_patch(), 3, 0, 1) == 0 && symstore_cli_check(symstore_op_patch(), 2, 0, 1) == 310 && symstore_cli_check(99, 1, 0, 1) == 310) ? 0 : 1024 in
-  t1 | t2 | t3 | t4 | t5 | t6 | t7 | t8 | t9 | t10 | t11;
+  let t12 = (sym_shard_id(0) == 0 && sym_shard_id(64) == 0 && sym_shard_id(65) == 1 && sym_shard_id(127) == 63 && sym_shard_id(0 - 1) == 63 && symstore_valid_shard_id(63) == 1 && symstore_valid_shard_id(64) == 0) ? 0 : 2048 in
+  let t13 = (symstore_shard_lock_first(12, 3) == 3 && symstore_shard_lock_second(12, 3) == 12 && symstore_check_lock_order(3, 12) == 0 && symstore_check_lock_order(12, 3) == 312 && symstore_check_lock_order(5, 5) == 312 && symstore_check_lock_order(64, 1) == 311) ? 0 : 4096 in
+  let t14 = (symstore_validate_txlog_record(7, 2, 1, h1, h2, h3) == 0 && symstore_validate_txlog_record(64, 2, 1, h1, h2, h3) == 311 && symstore_validate_txlog_record(7, 2, 2, h1, h2, h3) == 313 && symstore_replay_step_ok(1, 2, h1, h1) == 0 && symstore_replay_step_ok(2, 2, h1, h1) == 313 && symstore_replay_step_ok(1, 2, h1, h3) == 304 && symstore_valid_hash(symstore_txlog_hash(7, 2, h1, h3)) == 1) ? 0 : 8192 in
+  t1 | t2 | t3 | t4 | t5 | t6 | t7 | t8 | t9 | t10 | t11 | t12 | t13 | t14;
 
 fn main(x:int) -> int = symstore_selftest(x);
