@@ -233,3 +233,24 @@ GS_PINS_LIST=OK pins_dir=/tmp/mp6aa_cas2.RTfykK/pins total=4 live=4 missing=0`
   - Guard `103`: snapshot monotonic epoch & delta cap (`new_epoch > base_epoch`, `0 <= delta_bytes <= max_delta`).
   - Guard `104`: fair-share weighted allocation bound (`share == total * weight / sum_weights`, `sum_weights > 0`, `weight <= sum_weights`).
   - Guard `105`: Lamport logical clock merge (`next_ts == max(local_ts, remote_ts) + 1`).
+
+### MP-6ab — Attest `MP-2s`, Game Exam v4, `verify_dns_tls_gate`, `test-std-schema.py` & 2-Line Chain Tamper Rejection
+
+- **Verified base commit**: `d9e04137aff5b4da867df66f732cccad5d44aa90` (`STELS37/gs-code` `origin/main`, isolated shallow clone on `de2-netcup`, prod untouched).
+- **Cold Gate Results**:
+  - `office-math-gate`: `PASS` (`mp2f..mp2s=0`, incl. `mp2s=0`).
+  - `std/game_loop_contract.gs`: `elf_bytes=29735`, `rc=2`.
+  - `std/verify_dns_tls_gate.gs`: `PASS: gs-gate std/verify_dns_tls_gate.gs (rc=0, env={}, elf_bytes=167186)`.
+  - `scripts/test-std-schema.py`: `TEST_STD_SCHEMA_ENGINE=PASS det=1 zero_libc=1 sums=273 manifest=267 imports=14 neg_guard=6/6 selftest=20/20 vectors=334/334 sha256=9326845bac9e3f95 `.
+- **Quad-Domain CAS (`env -i PATH=""` native `bootstrap/gs-seed.x86_64.elf`)**:
+  - `supply-chain-verify --json --strict-headroom`: `{"status":"PASS","elf_ok":7,"elf_expected":7,"total_bytes":711912,"cap_bytes":1048576,"headroom_bytes":336664,"headroom_warn":false,"zero_libc":true}`
+  - `pins-list`: `total=4 live=4 missing=0` (2-line chain on `game_consumer`, `receipts=2`).
+  - `receipts-verify-all --json`: `{"status":"PASS","total":4,"pass":4,"fail":0,"consumers":[{"consumer":"/tmp/mp6ab_run.2lOETz/schema_consumer","status":"PASS","lines":1,"head":"eb001cc78a3b8223e1effec937edc915b598fd1e015ca59c8e6cd47224f2d4e1"},{"consumer":"/tmp/mp6ab_run.2lOETz/dns_consumer","status":"PASS","lines":1,"head":"9ea88f15e523d4ac03328d3e8fb54856ea4fa6b40a80b685b0998ce78af95c27"},{"consumer":"/tmp/mp6ab_run.2lOETz/game_consumer","status":"PASS","lines":2,"head":"18bf724154721274674a19b84828ebf08c78245337d2e07ea89ae5897e43be0f"},{"consumer":"/tmp/mp6ab_run.2lOETz/office_consumer","status":"PASS","lines":1,"head":"cbee52b159d70345ed732c675a58fd9db4287f6e71491b73cb46ec69d610005b"}]}`
+  - `cache-stats --json`: `{"status":"OK","dir":"/tmp/mp6ab_run.2lOETz/cas","exists":true,"files":5,"valid":5,"corrupt":0,"non_cas":0,"total_bytes":105858}`
+  - **2-line chain tamper rejection (`game_consumer_bad`, line 1 `mp6ab-game-1` -> `mp6ab-BAD1`)**: `rc=1` (`{"status":"FAIL","code":"RECEIPT_CHAIN_BREAK","detail":"prev_receipt_sha256 mismatch","consumer":"/tmp/mp6ab_run.2lOETz/game_consumer_bad","line":2}`).
+  - **Quota-GC dry-run**: `{"status":"OK","dir":"/tmp/mp6ab_run.2lOETz/cas","exists":true,"scanned":7,"kept":6,"pins_consumers":4,"pinned_kept":5,"removed_corrupt":0,"removed_tmp":1,"bytes_freed":10,"dry_run":true}`
+  - **Quota-GC (`--max-bytes 1 --min-age 0`)**: `{"status":"OK","dir":"/tmp/mp6ab_run.2lOETz/cas","exists":true,"scanned":7,"kept":5,"pins_consumers":4,"pinned_kept":5,"removed_corrupt":0,"removed_tmp":1,"bytes_freed":37,"max_bytes":1,"evicted_quota":1,"min_age":0,"skipped_min_age":0,"dry_run":false}`
+  - **Post-GC `receipts-verify-all --json`**: `{"status":"PASS","total":4,"pass":4,"fail":0,"consumers":[{"consumer":"/tmp/mp6ab_run.2lOETz/schema_consumer","status":"PASS","lines":1,"head":"eb001cc78a3b8223e1effec937edc915b598fd1e015ca59c8e6cd47224f2d4e1"},{"consumer":"/tmp/mp6ab_run.2lOETz/dns_consumer","status":"PASS","lines":1,"head":"9ea88f15e523d4ac03328d3e8fb54856ea4fa6b40a80b685b0998ce78af95c27"},{"consumer":"/tmp/mp6ab_run.2lOETz/game_consumer","status":"PASS","lines":2,"head":"18bf724154721274674a19b84828ebf08c78245337d2e07ea89ae5897e43be0f"},{"consumer":"/tmp/mp6ab_run.2lOETz/office_consumer","status":"PASS","lines":1,"head":"cbee52b159d70345ed732c675a58fd9db4287f6e71491b73cb46ec69d610005b"}]}`
+- **Moratorium & Drift Check**:
+  - `ELF_COUNT=9`, `WASM_COUNT=0`, `PY_COUNT=69`, `CI_LINES=33`, `PRECOMMIT_LINES=35`.
+  - Stray ELFs seen at verification base: `examples/servers-session-worker/kv_core.elf examples/servers-session-worker/kv_session.elf ` (left untouched).
