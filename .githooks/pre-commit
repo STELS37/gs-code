@@ -3188,3 +3188,14 @@ test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 co
 test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/stylelint-json-cfg-hdr-pure-gs/stylelint_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "6d3fd716e7d1da97a2a27525258fdf393ff3ca5ff87412946bad440222a727a8" || exit 1
 # webmanifest-json-hdr-pure-gs (nw=8192, 33ms)
 test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/webmanifest-json-hdr-pure-gs/webmanifest_json_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "a8caaa90a119a3ec4e6c921578ef070a161de064d8624e8a8a79b39e3d1846c5" || exit 1
+
+# crypttab-linux-hdr-pure-gs (nw=4096, 68ms)
+test "$( (printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/crypttab-linux-hdr-pure-gs/crypttab_linux_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "7e5ac5f70727b42e29b267404a8a33d2cf5c3922e87b26a5e82238e81f07cd44" || exit 1
+# dnsmasq-conf-hdr-pure-gs (nw=8192, 29ms)
+test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/dnsmasq-conf-hdr-pure-gs/dnsmasq_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "01ab7ad2263ebc0826998c316277904c47d6ac6c024fd365d4c4c1641460cb53" || exit 1
+# logind-conf-ini-hdr-pure-gs (nw=8192, 1138ms)
+test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/logind-conf-ini-hdr-pure-gs/logind_conf_ini_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "f7da1b5753b7149275c7a6325837eb8c7d2b638d056e28a327990a124ee55ec8" || exit 1
+# nx-json-cfg-hdr-pure-gs (nw=8192, 17ms)
+test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/nx-json-cfg-hdr-pure-gs/nx_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "972197062b43f355b21699ab50054ea2e960ff18f8b708a0be1935f94ea378e2" || exit 1
+# services-etc-iana-hdr-pure-gs (nw=8192, 8ms)
+test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/services-etc-iana-hdr-pure-gs/services_etc_iana_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "5e88f74b4fbd9d9ebad6f5dceea4d027b8f41ef3510d36ccdafff8028bb099c9" || exit 1
