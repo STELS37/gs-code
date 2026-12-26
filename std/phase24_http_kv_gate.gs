@@ -3054,15 +3054,30 @@ fn v21_rep(s:ints, id:int, lterm:int, rterm:int, cidx:int, aidx:int, lease:int, 
            cidx < aidx ? -4 : 0 in
   rec(s, id, rc == want ? 1 : 0);
 
+fn v22_http(s:ints, id:int, has_expect:int, has_cl:int, te_chunked:int, trailer_ok:int, method_safe:int, want:int) -> ints =
+  let rc = (has_expect != 0 && method_safe != 0) ? 400 :
+           (has_expect != 0 && has_cl == 0 && te_chunked == 0) ? 417 :
+           (te_chunked != 0 && trailer_ok == 0) ? 400 :
+           has_expect != 0 ? 100 : 200 in
+  rec(s, id, rc == want ? 1 : 0);
+
+fn v22_kv(s:ints, id:int, leader_term:int, prev_term:int, prev_idx:int, snap_idx:int, commit_idx:int, want:int) -> ints =
+  let rc = (prev_idx < 0 || snap_idx < 0 || commit_idx < 0 || leader_term < 0 || prev_term < 0) ? -5 :
+           prev_term > leader_term ? -1 :
+           prev_idx < snap_idx ? -2 :
+           commit_idx < snap_idx ? -3 :
+           (prev_idx == snap_idx && prev_term == 0 && leader_term > 0) ? -4 : 0 in
+  rec(s, id, rc == want ? 1 : 0);
+
 fn finish(s:ints) -> ints =
   let s1 = iterate(sum_step, 32, he_wr(s, 1598, 0), 0, 1598) in
-  let s2 = iterate(sum_step, 436, he_wr(s1, 1597, 0), 32, 1597) in
+  let s2 = iterate(sum_step, 448, he_wr(s1, 1597, 0), 32, 1597) in
   let http_ok = he_rd(s2, 1598) == 32 ? 1 : 0 in
-  let kv_ok = he_rd(s2, 1597) == 436 ? 1 : 0 in
+  let kv_ok = he_rd(s2, 1597) == 448 ? 1 : 0 in
   let passed = he_rd(s2, 1598) + he_rd(s2, 1597) in
-  let ok = (passed == 468 && http_ok == 1 && kv_ok == 1) ? 1 : 0 in
+  let ok = (passed == 480 && http_ok == 1 && kv_ok == 1) ? 1 : 0 in
   he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(s2,
-    7936, ok), 7937, passed), 7938, 468), 7940, http_ok), 7941, kv_ok), 7942, 1), 7943, 1345467463);
+    7936, ok), 7937, passed), 7938, 480), 7940, http_ok), 7941, kv_ok), 7942, 1), 7943, 1345467463);
 
 fn main(s:ints) -> ints =
   let s0 = he_zero_range(s, 7936, 24) in
@@ -3182,4 +3197,18 @@ fn main(s:ints) -> ints =
     466, 10, 10, 0, 0, 1, 0),
     467, 10, 11, 90, 95, 0, -1),
     468, 10, 10, 50, -1, 1, -5) in
-  finish(s36);
+  let s37 = v22_http(v22_http(v22_http(v22_http(v22_http(v22_http(s36,
+    469, 0, 1, 0, 1, 0, 200),
+    470, 1, 0, 0, 1, 1, 400),
+    471, 1, 0, 0, 1, 0, 417),
+    472, 0, 0, 1, 0, 0, 400),
+    473, 1, 1, 0, 1, 0, 100),
+    474, 1, 0, 1, 1, 0, 100) in
+  let s38 = v22_kv(v22_kv(v22_kv(v22_kv(v22_kv(v22_kv(s37,
+    475, 5, 5, 120, 100, 115, 0),
+    476, 5, 6, 120, 100, 115, -1),
+    477, 5, 5, 99, 100, 100, -2),
+    478, 5, 5, 120, 100, 99, -3),
+    479, 5, 0, 100, 100, 100, -4),
+    480, 5, 5, -1, 100, 100, -5) in
+  finish(s38);
