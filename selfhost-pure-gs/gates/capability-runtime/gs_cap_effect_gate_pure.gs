@@ -72,183 +72,21 @@ fn fx_close(fd:int) -> int = sys_close(fd);
 // [712..719]   : src_len (u64)
 // [720..727]   : cur_off (u64)
 
-fn sha_init_k(m:int) -> int =
-  let m = wr32(m, 0, 1116352408) in
-  let m = wr32(m, 4, 1899447441) in
-  let m = wr32(m, 8, 3049323471) in
-  let m = wr32(m, 12, 3921009573) in
-  let m = wr32(m, 16, 961987163) in
-  let m = wr32(m, 20, 1508970993) in
-  let m = wr32(m, 24, 2453635748) in
-  let m = wr32(m, 28, 2870763221) in
-  let m = wr32(m, 32, 3624381080) in
-  let m = wr32(m, 36, 310598401) in
-  let m = wr32(m, 40, 607225278) in
-  let m = wr32(m, 44, 1426881987) in
-  let m = wr32(m, 48, 1925078388) in
-  let m = wr32(m, 52, 2162078206) in
-  let m = wr32(m, 56, 2614888103) in
-  let m = wr32(m, 60, 3248222580) in
-  let m = wr32(m, 64, 3835390401) in
-  let m = wr32(m, 68, 4022224774) in
-  let m = wr32(m, 72, 264347078) in
-  let m = wr32(m, 76, 604807628) in
-  let m = wr32(m, 80, 770255983) in
-  let m = wr32(m, 84, 1249150122) in
-  let m = wr32(m, 88, 1555081692) in
-  let m = wr32(m, 92, 1996064986) in
-  let m = wr32(m, 96, 2554220882) in
-  let m = wr32(m, 100, 2821834349) in
-  let m = wr32(m, 104, 2952996808) in
-  let m = wr32(m, 108, 3210313671) in
-  let m = wr32(m, 112, 3336571891) in
-  let m = wr32(m, 116, 3584528711) in
-  let m = wr32(m, 120, 113926993) in
-  let m = wr32(m, 124, 338241895) in
-  let m = wr32(m, 128, 666307205) in
-  let m = wr32(m, 132, 773529912) in
-  let m = wr32(m, 136, 1294757372) in
-  let m = wr32(m, 140, 1396182291) in
-  let m = wr32(m, 144, 1695183700) in
-  let m = wr32(m, 148, 1986661051) in
-  let m = wr32(m, 152, 2177026350) in
-  let m = wr32(m, 156, 2456956037) in
-  let m = wr32(m, 160, 2730485921) in
-  let m = wr32(m, 164, 2820302411) in
-  let m = wr32(m, 168, 3259730800) in
-  let m = wr32(m, 172, 3345764771) in
-  let m = wr32(m, 176, 3516065817) in
-  let m = wr32(m, 180, 3600352804) in
-  let m = wr32(m, 184, 4094571909) in
-  let m = wr32(m, 188, 275423344) in
-  let m = wr32(m, 192, 430227734) in
-  let m = wr32(m, 196, 506948616) in
-  let m = wr32(m, 200, 659060556) in
-  let m = wr32(m, 204, 883997877) in
-  let m = wr32(m, 208, 958139571) in
-  let m = wr32(m, 212, 1322822218) in
-  let m = wr32(m, 216, 1537002063) in
-  let m = wr32(m, 220, 1747873779) in
-  let m = wr32(m, 224, 1955562222) in
-  let m = wr32(m, 228, 2024104815) in
-  let m = wr32(m, 232, 2227730452) in
-  let m = wr32(m, 236, 2361852424) in
-  let m = wr32(m, 240, 2428436474) in
-  let m = wr32(m, 244, 2756734187) in
-  let m = wr32(m, 248, 3204031479) in
-  let m = wr32(m, 252, 3329325298) in
-  m;
-
-fn sha_init_h(m:int) -> int =
-  let m = wr32(m, 512+0, 1779033703) in
-  let m = wr32(m, 512+4, 3144134277) in
-  let m = wr32(m, 512+8, 1013904242) in
-  let m = wr32(m, 512+12, 2773480762) in
-  let m = wr32(m, 512+16, 1359893119) in
-  let m = wr32(m, 512+20, 2600822924) in
-  let m = wr32(m, 512+24, 528734635) in
-  let m = wr32(m, 512+28, 1541459225) in
-  m;
-
-fn sha_load_w_step(m:int, i:int) -> int =
-  (i < 16) ? wr32(m, 256 + i*4, rd32_be(m, 576 + i*4)) :
-  let w15 = rd32(m, 256 + (i-15)*4) in
-  let w2  = rd32(m, 256 + (i-2)*4) in
-  let w16 = rd32(m, 256 + (i-16)*4) in
-  let w7  = rd32(m, 256 + (i-7)*4) in
-  let s0 = rotr32(w15, 7) ^ rotr32(w15, 18) ^ (w15 >> 3) in
-  let s1 = rotr32(w2, 17) ^ rotr32(w2, 19) ^ (w2 >> 10) in
-  wr32(m, 256 + i*4, (w16 + s0 + w7 + s1) & 4294967295);
-
-fn sha_round_step(m:int, i:int) -> int =
-  let a = rd32(m, 544) in
-  let b = rd32(m, 548) in
-  let c = rd32(m, 552) in
-  let d = rd32(m, 556) in
-  let e = rd32(m, 560) in
-  let f = rd32(m, 564) in
-  let g = rd32(m, 568) in
-  let h = rd32(m, 572) in
-  let S1 = rotr32(e, 6) ^ rotr32(e, 11) ^ rotr32(e, 25) in
-  let ch = (e & f) ^ (((e ^ 4294967295) & g) & 4294967295) in
-  let ki = rd32(m, i*4) in
-  let wi = rd32(m, 256 + i*4) in
-  let t1 = (h + S1 + ch + ki + wi) & 4294967295 in
-  let S0 = rotr32(a, 2) ^ rotr32(a, 13) ^ rotr32(a, 22) in
-  let maj = (a & b) ^ (a & c) ^ (b & c) in
-  let t2 = (S0 + maj) & 4294967295 in
-  let m1 = wr32(m, 572, g) in
-  let m2 = wr32(m1, 568, f) in
-  let m3 = wr32(m2, 564, e) in
-  let m4 = wr32(m3, 560, (d + t1) & 4294967295) in
-  let m5 = wr32(m4, 556, c) in
-  let m6 = wr32(m5, 552, b) in
-  let m7 = wr32(m6, 548, a) in
-  wr32(m7, 544, (t1 + t2) & 4294967295);
-
-fn sha_copy_h_to_w(m:int, i:int) -> int =
-  wr32(m, 544 + i*4, rd32(m, 512 + i*4));
-
-fn sha_add_w_to_h(m:int, i:int) -> int =
-  wr32(m, 512 + i*4, (rd32(m, 512 + i*4) + rd32(m, 544 + i*4)) & 4294967295);
-
-fn sha_compress(m:int) -> int =
-  let m1 = iterate(sha_load_w_step, 64, m) in
-  let m2 = iterate(sha_copy_h_to_w, 8, m1) in
-  let m3 = iterate(sha_round_step, 64, m2) in
-  iterate(sha_add_w_to_h, 8, m3);
-
-fn sha_zero_blk(m:int, i:int) -> int =
-  wr_b(m, 576 + i, 0);
-
-fn sha_fill_blk_byte(m:int, i:int) -> int =
-  let src = rd64(m, 704) in
-  let slen = rd64(m, 712) in
-  let off = rd64(m, 720) in
-  let pos = off + i in
-  let bv = (pos < slen) ? ub(src, pos) : ((pos == slen) ? 128 : 0) in
-  wr_b(m, 576 + i, bv);
-
-fn sha_block_step(m:int, blk_idx:int) -> int =
-  let off = rd64(m, 720) in
-  let slen = rd64(m, 712) in
-  let total_blks = (slen + 9 + 63) / 64 in
-  (blk_idx >= total_blks) ? m :
-  let m1 = iterate(sha_fill_blk_byte, 64, m) in
-  let m2 = (blk_idx == total_blks - 1) ?
-    let bits = slen * 8 in
-    let m2a = wr32_be(m1, 576 + 56, (bits >> 32) & 4294967295) in
-    wr32_be(m2a, 576 + 60, bits & 4294967295)
-    : m1 in
-  let m3 = sha_compress(m2) in
-  wr64(m3, 720, off + 64);
-
+// Uses selfhost-pure-gs/src-clusters/shared_sha256_pure.gs via --dep.
+effect(mmap)
 fn hex_nib(n:int) -> int = (n < 10) ? (48 + n) : (87 + n);
 
-fn sha_hex_step(m:int, i:int) -> int =
-  let w = rd32(m, 512 + i*4) in
-  let b0 = (w >> 24) & 255 in
-  let b1 = (w >> 16) & 255 in
-  let b2 = (w >> 8) & 255 in
-  let b3 = w & 255 in
-  let o = 640 + i*8 in
-  let m1 = wr_b(m, o,   hex_nib(b0 >> 4)) in
-  let m2 = wr_b(m1, o+1, hex_nib(b0 & 15)) in
-  let m3 = wr_b(m2, o+2, hex_nib(b1 >> 4)) in
-  let m4 = wr_b(m3, o+3, hex_nib(b1 & 15)) in
-  let m5 = wr_b(m4, o+4, hex_nib(b2 >> 4)) in
-  let m6 = wr_b(m5, o+5, hex_nib(b2 & 15)) in
-  let m7 = wr_b(m6, o+6, hex_nib(b3 >> 4)) in
-  wr_b(m7, o+7, hex_nib(b3 & 15));
+fn sha_cp_hex64_step(acc:int, i:int, sha:int) -> int =
+  let _w = buf_set_byte(sha, 640 + i, buf_byte(sha, 240 + i)) in
+  acc + (_w & 0);
 
-// Compute SHA-256 of src[0..slen-1], output 64 ASCII hex bytes at sha+640
+effect(mmap)
 fn sha256_hex(sha:int, src:int, slen:int) -> int =
-  let m1 = sha_init_k(sha) in
-  let m2 = sha_init_h(m1) in
-  let m3 = wr64(wr64(wr64(m2, 704, src), 712, slen), 720, 0) in
-  let nblks = (slen + 9 + 63) / 64 in
-  let m4 = iterate(sha_block_step, nblks, m3) in
-  iterate(sha_hex_step, 8, m4);
+  let _i = s256_init(sha) in
+  let _u = s256_update(sha + (_i & 0), src, slen) in
+  let _f = s256_final_hex(sha + (_u & 0)) in
+  let _c = iterate(sha_cp_hex64_step, 64, 0, sha + (_f & 0)) in
+  sha + (_c & 0);
 
 // --- Hex & decimal output ---
 effect(write)
