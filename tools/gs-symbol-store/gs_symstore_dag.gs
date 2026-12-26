@@ -25,11 +25,13 @@
 // String & memory helpers (scalar slots: 72=stop, 80=len, 88=src, 96=dst, 104=cmp, 112=slen)
 import "gs_symstore_cas_common.gs";
 
+/// Advance one byte step while measuring NUL-terminated string length.
 effect(mmap) fn slen_step(b:int, i:int) -> int =
   let z = buf_u64(b, 72) != 0 ? 0 :
     (buf_byte(b, buf_u64(b, 88) + i) == 0 ? (buf_set_u64(b, 72, 1) & 0) : (buf_set_u64(b, 112, i + 1) & 0)) in
   b + (z & 0);
 
+/// Advance one 8-byte SWAR step while measuring string length.
 effect(mmap) fn ssd_slen_q_step(b:int, i:int) -> int =
   buf_u64(b, 72) != 0 ? b :
   (let w = buf_u64(b, buf_u64(b, 88) + (i << 3)) in
@@ -37,6 +39,7 @@ effect(mmap) fn ssd_slen_q_step(b:int, i:int) -> int =
    m != 0 ? (b + ((buf_set_u64(b, 72, 1) + buf_set_u64(b, 112, i << 3)) & 0)) :
             (b + (buf_set_u64(b, 112, (i + 1) << 3) & 0)));
 
+/// Return the length of a NUL-terminated string at buffer offset.
 effect(mmap) fn slen_at(b:int, off:int, cap:int) -> int =
   let nq = cap >> 3 in
   nq > 0 ?
@@ -53,6 +56,7 @@ effect(mmap) fn slen_at(b:int, off:int, cap:int) -> int =
      let b1 = (cap > 0 ? iterate(slen_step, cap, b) : b) + (z1 & 0) in
      buf_u64(b1, 112));
 
+/// Copy bytes in 4-byte chunks between buffer offsets.
 effect(mmap) fn copy_bytes_4(b:int, i:int) -> int =
   let o = i << 2 in
   let d = buf_u64(b, 96) + o in
@@ -63,10 +67,12 @@ effect(mmap) fn copy_bytes_4(b:int, i:int) -> int =
           buf_set_byte(b, d + 3, buf_byte(b, s + 3)) in
   b + (z & 0);
 
+/// Copy one byte step between memory buffer offsets.
 effect(mmap) fn ssd_copy_bytes_step(b:int, i:int) -> int =
   let z = buf_set_byte(b, buf_u64(b, 96) + i, buf_byte(b, buf_u64(b, 88) + i)) in
   b + (z & 0);
 
+/// Copy one byte step of a NUL-terminated string.
 effect(mmap) fn scopy_step(b:int, i:int) -> int =
   let src = buf_u64(b, 88) in
   let dst = buf_u64(b, 96) in
@@ -76,12 +82,14 @@ effect(mmap) fn scopy_step(b:int, i:int) -> int =
               (buf_set_byte(b, dst + i, c) + (buf_set_u64(b, 80, i + 1) & 0))) in
   b + (z & 0);
 
+/// Copy a NUL-terminated string between buffer offsets and return bytes copied.
 effect(mmap) fn scopy_at(b:int, dst:int, src:int, cap:int) -> int =
   let z = buf_set_u64(b, 72, 0) + buf_set_u64(b, 80, 0) + buf_set_u64(b, 88, src) + buf_set_u64(b, 96, dst) in
   let b1 = iterate(scopy_step, cap - 1, b) + (z & 0) in
   let len = buf_u64(b1, 80) in
   (buf_set_byte(b1, dst + len, 0) & 0) + (b1);
 
+/// Compare one byte step for NUL-terminated string equality.
 effect(mmap) fn seq_step(b:int, i:int) -> int =
   let z = buf_u64(b, 72) != 0 ? 0 :
     (let ca = buf_byte(b, buf_u64(b, 88) + i) in
@@ -90,6 +98,7 @@ effect(mmap) fn seq_step(b:int, i:int) -> int =
                 (ca == 0 ? (buf_set_u64(b, 104, 1) + buf_set_u64(b, 72, 1)) : 0)) in
   b + (z & 0);
 
+/// Compare one 8-byte chunk step for string equality.
 effect(mmap) fn seq_q_step(b:int, i:int) -> int =
   buf_u64(b, 72) != 0 ? b :
   (let o = i << 3 in
@@ -102,6 +111,7 @@ effect(mmap) fn seq_q_step(b:int, i:int) -> int =
      (m != 0 ? (b + ((buf_set_u64(b, 72, 1) + buf_set_u64(b, 104, 1)) & 0)) :
                (b + (buf_set_u64(b, 112, o + 8) & 0))));
 
+/// Return 1 if two NUL-terminated strings at buffer offsets are equal, else 0.
 effect(mmap) fn seq_at(b:int, a:int, bb:int, cap:int) -> int =
   let nq = cap >> 3 in
   nq > 0 ?
@@ -120,16 +130,19 @@ effect(mmap) fn seq_at(b:int, a:int, bb:int, cap:int) -> int =
      let b1 = (cap > 0 ? iterate(seq_step, cap, b) : b) + (z1 & 0) in
      buf_u64(b1, 104));
 
+/// Compare one byte step for fixed-length memory equality.
 effect(mmap) fn memeq_step(b:int, i:int) -> int =
   let z = buf_u64(b, 104) == 0 ? 0 :
     (buf_byte(b, buf_u64(b, 88) + i) != buf_byte(b, buf_u64(b, 96) + i) ? buf_set_u64(b, 104, 0) : 0) in
   b + (z & 0);
 
+/// Compare one 8-byte chunk step for fixed-length memory equality.
 effect(mmap) fn ssd_memeq_q_step(b:int, q:int) -> int =
   buf_u64(b, 104) == 0 ? b :
   (buf_u64(b, buf_u64(b, 88) + (q << 3)) != buf_u64(b, buf_u64(b, 96) + (q << 3)) ?
     (((buf_set_u64(b, 104, 0) & 0) & 0) + b) : b);
 
+/// Return 1 if two fixed-length byte slices at buffer offsets are equal, else 0.
 effect(mmap) fn memeq_at(b:int, a:int, bb:int, n:int) -> int =
   let q = n >> 3 in
   let rem = n & 7 in
@@ -141,6 +154,7 @@ effect(mmap) fn memeq_at(b:int, a:int, bb:int, n:int) -> int =
    let b2 = iterate(memeq_step, rem, b1) + (z2 & 0) in
    buf_u64(b2, 104));
 
+/// Compare one byte step for lexicographic string ordering.
 effect(mmap) fn scmp_step(b:int, i:int) -> int =
   let z = buf_u64(b, 72) != 0 ? 0 :
     (let ca = buf_byte(b, buf_u64(b, 88) + i) in
@@ -149,16 +163,19 @@ effect(mmap) fn scmp_step(b:int, i:int) -> int =
                 (ca == 0 ? (buf_set_u64(b, 104, 0) + buf_set_u64(b, 72, 1)) : 0)) in
   b + (z & 0);
 
+/// Compare two NUL-terminated strings lexicographically at buffer offsets.
 effect(mmap) fn scmp_at(b:int, a:int, bb:int, cap:int) -> int =
   let z = buf_set_u64(b, 72, 0) + buf_set_u64(b, 88, a) + buf_set_u64(b, 96, bb) + buf_set_u64(b, 104, 0) in
   let b1 = iterate(scmp_step, cap, b) + (z & 0) in
   buf_u64(b1, 104);
 
+/// Validate one character step as lowercase hexadecimal.
 effect(mmap) fn is_hex64_step(b:int, i:int) -> int =
   let z = buf_u64(b, 104) == 0 ? 0 :
     (is_hex_ch(buf_byte(b, buf_u64(b, 88) + i)) == 0 ? (buf_set_u64(b, 104, 0) & 0) : 0) in
   b + (z & 0);
 
+/// Return 1 if 64 bytes at offset form a valid lowercase hex SHA-256 string.
 effect(mmap) fn ssd_is_hex64_at(b:int, off:int, len:int) -> int =
   len != 64 ? 0 :
   (let z = (buf_set_u64(b, 88, off) & 0) + (buf_set_u64(b, 104, 1) & 0) in
@@ -168,12 +185,15 @@ effect(mmap) fn ssd_is_hex64_at(b:int, off:int, len:int) -> int =
 effect(mmap)
 
 // Zero-fill n bytes
+/// Zero one 8-byte chunk inside a memory buffer.
 fn ssd_zero_q_step(b:int, i:int) -> int =
   (buf_set_u64(b, buf_u64(b, 96) + (i << 3), 0) & 0) + b;
 
+/// Zero one byte inside a memory buffer.
 effect(mmap) fn zero_step(b:int, i:int) -> int =
   (buf_set_byte(b, buf_u64(b, 96) + i, 0) & 0) + b;
 
+/// Zero a contiguous byte range inside a memory buffer.
 effect(mmap) fn zero_bytes(b:int, dst:int, n:int) -> int =
   n <= 0 ? b :
   (let nq = n >> 3 in
@@ -185,6 +205,7 @@ effect(mmap) fn zero_bytes(b:int, dst:int, n:int) -> int =
       (z2 & 0) + iterate(zero_step, rem, b1)) : b1);
 
 // ---- CLI argv helper ----
+/// Copy one byte step of a CLI argv string into a destination buffer.
 effect(mmap) fn copy_argv_step_at(b:int, j:int, base:int) -> int =
   buf_u64(b, 72) != 0 ? b :
   (let k = base + j in
@@ -194,10 +215,14 @@ effect(mmap) fn copy_argv_step_at(b:int, j:int, base:int) -> int =
                                buf_set_byte(b, dst + k, c)) in
    b + (z & 0));
 
+/// Buffer copy helper: argv t1.
 effect(mmap) fn copy_argv_t1(b:int, j:int) -> int = copy_argv_step_at(b, j, 0);
+/// Buffer copy helper: argv t2.
 effect(mmap) fn copy_argv_t2(b:int, j:int) -> int = copy_argv_step_at(b, j, 32);
+/// Buffer copy helper: argv t3.
 effect(mmap) fn copy_argv_t3(b:int, j:int) -> int = copy_argv_step_at(b, j, 128);
 
+/// Copy a NUL-terminated CLI argument string into a bounded buffer.
 effect(mmap) fn copy_argv(b:int, idx:int, dst:int) -> int =
   let z = (buf_set_u64(b, 2024, idx) & 0) + (buf_set_u64(b, 96, dst) & 0) + (buf_set_u64(b, 72, 0) & 0) + buf_set_byte(b, dst + 511, 0) in
   let b1 = iterate(copy_argv_t1, 32, b) + (z & 0) in
@@ -207,14 +232,17 @@ effect(mmap) fn copy_argv(b:int, idx:int, dst:int) -> int =
    iterate(copy_argv_t3, 382, b2));
 
 // ---- Output buffer helpers (G_OUT at 65536, cap=131072, pos at slot 0) ----
+/// Output formatting helper: reset.
 effect(mmap) fn out_reset(b:int) -> int =
   ((buf_set_u64(b, 0, 0) & 0) & 0) + (b);
 
+/// Output formatting helper: byte.
 effect(mmap) fn out_byte(b:int, ch:int) -> int =
   let p = buf_u64(b, 0) in
   p < 131070 ?
     (let z = buf_set_byte(b, 65536 + p, ch & 255) + (buf_set_u64(b, 0, p + 1) & 0) in b + (z & 0)) : b;
 
+/// Output formatting helper: bytes.
 effect(mmap) fn out_bytes(b:int, src:int, len:int) -> int =
   let p = buf_u64(b, 0) in
   let n = p + len > 131070 ? (131070 - p) : len in
@@ -224,6 +252,7 @@ effect(mmap) fn out_bytes(b:int, src:int, len:int) -> int =
 
 effect(mmap)
 
+/// Symstore DAG helper: out u64 rev.
 fn ssd_out_u64_rev(b:int, i:int) -> int =
   let v = buf_u64(b, 480) in
   let z = (v == 0 && i > 0) ? 0 :
@@ -232,10 +261,12 @@ fn ssd_out_u64_rev(b:int, i:int) -> int =
      buf_set_byte(b, 15888 + i, 48 + d) + (buf_set_u64(b, 480, nv) & 0) + (buf_set_u64(b, 488, i + 1) & 0)) in
   b + (z & 0);
 
+/// Symstore DAG helper: out u64 emit.
 effect(mmap) fn ssd_out_u64_emit(b:int, i:int) -> int =
   let cnt = buf_u64(b, 488) in
   i < cnt ? out_byte(b, buf_byte(b, 15888 + cnt - 1 - i)) : b;
 
+/// Output formatting helper: i64.
 effect(mmap) fn out_i64(b:int, val:int) -> int =
   let b0 = val < 0 ? out_byte(b, 45) : b in
   let av = val < 0 ? (0 - val) : val in
@@ -245,12 +276,14 @@ effect(mmap) fn out_i64(b:int, val:int) -> int =
   iterate(ssd_out_u64_emit, cnt, b1);
 
 // Append decimal i64 into arbitrary buffer at dst (NUL-terminated), returns new pos
+/// Buffer accessor helper: i64 emit.
 effect(mmap) fn buf_i64_emit(b:int, i:int) -> int =
   let cnt = buf_u64(b, 488) in
   let dst = buf_u64(b, 496) in
   i < cnt ?
     (let z = buf_set_byte(b, dst + i, buf_byte(b, 15888 + cnt - 1 - i)) in b + (z & 0)) : b;
 
+/// Buffer accessor helper: append i64.
 effect(mmap) fn buf_append_i64(b:int, dst:int, pos:int, val:int) -> int =
   let p0 = val < 0 ? (let _b = buf_set_byte(b, dst + pos, 45) in pos + 1) : pos in
   let av = val < 0 ? (0 - val) : val in
@@ -262,6 +295,7 @@ effect(mmap) fn buf_append_i64(b:int, dst:int, pos:int, val:int) -> int =
   (z1 & 0) + ((p0 + cnt));
 
 // ---- Write-all syscall helper ----
+/// Symstore DAG internal helper: wr all step.
 effect(mmap, write) fn wr_all_step(b:int, _k:int) -> int =
   let stop = buf_u64(b, 1800) in
   let rem = buf_u64(b, 1792) in
@@ -273,6 +307,7 @@ effect(mmap, write) fn wr_all_step(b:int, _k:int) -> int =
               (buf_set_u64(b, 1784, off + n) + buf_set_u64(b, 1792, rem - n))) in
   b + (z & 0);
 
+/// Output write helper: all.
 effect(mmap, write) fn write_all(b:int, fd:int, src:int, len:int) -> int =
   len <= 0 ? 0 :
   (let z = buf_set_u64(b, 1776, fd) + buf_set_u64(b, 1784, src) + buf_set_u64(b, 1792, len) + buf_set_u64(b, 1800, 0) + buf_set_u64(b, 1808, 0) in
@@ -280,13 +315,16 @@ effect(mmap, write) fn write_all(b:int, fd:int, src:int, len:int) -> int =
    let b1 = iterate(wr_all_step, niter, b) + (z & 0) in
    buf_u64(b1, 1808));
 
+/// Symstore DAG helper: ends with at.
 fn ssd_ends_with_at(b:int, s_off:int, suf_off:int) -> int =
   let ls = slen_at(b, s_off, 512) in
   let lf = slen_at(b, suf_off, 64) in
   lf > ls ? 0 : memeq_at(b, s_off + ls - lf, suf_off, lf);
+/// Output formatting helper: cstr.
 effect(mmap, write) fn out_cstr(b:int, src:int) -> int =
   let len = slen_at(b, src, 2048) in
   out_bytes(b, src, len);
+/// JSON/text emission helper: err.
 effect(mmap, write) fn emit_err(b:int, code:int, target:int, hint:int) -> int =
   let p0 = buf_app_cstr(b, 15952, 0, 16384, 508) in
   let p1 = buf_app_cstr(b, 15952, p0, code, 508) in
@@ -298,6 +336,7 @@ effect(mmap, write) fn emit_err(b:int, code:int, target:int, hint:int) -> int =
   let rc = write_all(b, 2, 15952, p6) in
   b;
 
+/// Output formatting helper: flush.
 effect(mmap, write) fn out_flush(b:int, fd:int) -> int =
   let p = buf_u64(b, 0) in
   let rc = p > 0 ? write_all(b, fd, 65536, p) : 0 in
@@ -305,6 +344,7 @@ effect(mmap, write) fn out_flush(b:int, fd:int) -> int =
   b;
 
 // ---- Read-all syscall helper ----
+/// Symstore DAG internal helper: rd all step.
 effect(mmap, read) fn rd_all_step(b:int, _k:int) -> int =
   let stop = buf_u64(b, 40) in
   let tot = buf_u64(b, 32) in
@@ -318,6 +358,7 @@ effect(mmap, read) fn rd_all_step(b:int, _k:int) -> int =
      (n == 0 ? buf_set_u64(b, 40, 1) : buf_set_u64(b, 32, tot + n))) in
   b + (z & 0);
 
+/// File/buffer read helper: all.
 effect(mmap, read) fn read_all(b:int, fd:int, dst:int, cap:int) -> int =
   cap <= 0 ? 0 :
   (let z = buf_set_u64(b, 32, 0) + buf_set_u64(b, 40, 0) + buf_set_u64(b, 48, fd) + buf_set_u64(b, 56, dst) + buf_set_u64(b, 64, cap) in
@@ -328,29 +369,35 @@ effect(mmap, read) fn read_all(b:int, fd:int, dst:int, cap:int) -> int =
 // ---- FIPS 180-4 SHA-256 (hex + raw32) ----
 effect(mmap)
 
+/// Symstore DAG helper: sha k init step.
 fn ssd_sha_k_init_step(b:int, i:int) -> int =
   (buf_set_u64(b, 19000 + i * 8, sha256_k(i)) & 0) + (b);
 
 // Phase 3.5/3.6/3.11: "TREE_HEAD\0" at 19550, ".mcache\0" at 19564, ".scache\0" at 19576, "REFS_INDEX\0" at 19584
+/// Symstore DAG internal helper: p35 put strs.
 effect(mmap) fn p35_put_strs(b:int) -> int =
   let z =
     bsb_p8(b,19550,4703244959879615060) + buf_set_byte(b,19558,68) + buf_set_byte(b,19559,0) + bsb_p8(b,19564,28543748692733230) + bsb_p8(b,19576,28543748692734766) + bsb_p8(b,19584,4921952116530365778) + buf_set_byte(b,19592,69) + buf_set_byte(b,19593,88) + buf_set_byte(b,19594,0) in
   b + (z & 0);
 
+/// Initialize constant string/state for sha256 k.
 effect(mmap) fn init_sha256_k(b:int) -> int =
   p35_put_strs(iterate(ssd_sha_k_init_step, 64, b));
 
 // Fast 8-byte equality check (scalars: 2960=a, 2968=b, 2976=ok)
+/// Symstore DAG internal helper: memeq8 q step.
 effect(mmap) fn memeq8_q_step(b:int, q:int) -> int =
   buf_u64(b, 2976) == 0 ? b :
   (buf_u64(b, buf_u64(b, 2960) + q * 8) != buf_u64(b, buf_u64(b, 2968) + q * 8) ?
     (((buf_set_u64(b, 2976, 0) & 0) & 0) + b) : b);
 
+/// Symstore DAG internal helper: memeq8 t step.
 effect(mmap) fn memeq8_t_step(b:int, i:int) -> int =
   buf_u64(b, 2976) == 0 ? b :
   (buf_byte(b, buf_u64(b, 2960) + i) != buf_byte(b, buf_u64(b, 2968) + i) ?
     ((buf_set_u64(b, 2976, 0) & 0) + b) : b);
 
+/// Symstore DAG internal helper: memeq fast.
 effect(mmap) fn memeq_fast(b:int, a:int, c:int, len:int) -> int =
   let q = len / 8 in
   let rem = len - q * 8 in
@@ -364,18 +411,22 @@ effect(mmap) fn memeq_fast(b:int, a:int, c:int, len:int) -> int =
 
 // Phase 3.7: 2-lane 32-bit integrity tag (16 lowercase hex chars) over tree_root(64) + ":" + sums_sha(64)
 // Uses scalars 2984 (h1), 2992 (h2), 3000 (src_off). Completely safe in signed 64-bit GS ints.
+/// Object tag/metadata helper: byte.
 effect(mmap) fn tag_byte(b:int, c:int) -> int =
   let h1 = ((buf_u64(b, 2984) ^ c) * 16777619) & 4294967295 in
   let h2 = (((buf_u64(b, 2992) + c) * 2246822519) ^ (h1 >> 13)) & 4294967295 in
   let z = (buf_set_u64(b, 2984, h1) & 0) + (buf_set_u64(b, 2992, h2) & 0) in
   b + (z & 0);
 
+/// Object tag/metadata helper: step64.
 effect(mmap) fn tag_step64(b:int, i:int) -> int =
   tag_byte(b, buf_byte(b, buf_u64(b, 3000) + i));
 
+/// Object tag/metadata helper: nibble hex.
 fn tag_nibble_hex(n:int) -> int =
   n < 10 ? (48 + n) : (87 + n);
 
+/// Object tag/metadata helper: emit hex8.
 effect(mmap) fn tag_emit_hex8(b:int, v:int, dst:int) -> int =
   let z =
     buf_set_byte(b, dst,     tag_nibble_hex((v >> 28) & 15)) +
@@ -388,6 +439,7 @@ effect(mmap) fn tag_emit_hex8(b:int, v:int, dst:int) -> int =
     buf_set_byte(b, dst + 7, tag_nibble_hex(v & 15)) in
   b + (z & 0);
 
+/// Symstore DAG internal helper: scache compute tag.
 effect(mmap) fn scache_compute_tag(b:int, tree_off:int, sums_off:int, dst_off:int) -> int =
   let z0 = buf_set_u64(b, 2984, 2166136261) + buf_set_u64(b, 2992, 3266489917) + buf_set_u64(b, 3000, tree_off) in
   let b1 = iterate(tag_step64, 64, b) + (z0 & 0) in
@@ -403,6 +455,7 @@ effect(mmap)
 // 4x unrolled SHA-256 message schedule extension (12 iterations instead of 48)
 
 // 8x unrolled register-resident SHA-256 round (8 iterations instead of 16; cuts a..h memory traffic by 87.5%)
+/// Symstore DAG helper: sha round8.
 fn ssd_sha_round8(b:int, g:int) -> int =
   let i0 = g * 8 in
   let ko = 19000 + i0 * 8 in
@@ -445,6 +498,7 @@ fn ssd_sha_round8(b:int, g:int) -> int =
           buf_set_u64(b, 344, a5) + buf_set_u64(b, 336, a6) + buf_set_u64(b, 328, a7) + buf_set_u64(b, 320, a8) in
   b + (z & 0);
 
+/// SHA-256 digest helper: sha compress.
 effect(mmap) fn sha_compress(b:int, blk_off:int) -> int =
   let l0 = sha_load_w4(b, blk_off, 0) in
   let l1 = sha_load_w4(l0, blk_off, 1) in
@@ -471,19 +525,23 @@ effect(mmap) fn sha_compress(b:int, blk_off:int) -> int =
            buf_set_u64(b4, 312, (h7 + buf_u64(b4, 376)) & 4294967295) in
   b4 + (za & 0);
 
+/// Symstore DAG helper: sha full blk step.
 fn ssd_sha_full_blk_step(b:int, i:int) -> int =
   sha_compress(b, buf_u64(b, 176) + (i << 6));
 
+/// SHA-256 digest helper: sha zero tail.
 effect(mmap) fn sha_zero_tail(b:int, i:int) -> int =
   let z = buf_set_byte(b, buf_u64(b, 168) + i, 0) in
   b + (z & 0);
 
 effect(mmap)
 
+/// SHA-256 digest helper: sha tail copy.
 fn sha_tail_copy(b:int, i:int) -> int =
   let z = buf_set_byte(b, 1024 + i, buf_byte(b, buf_u64(b, 176) + i)) in
   b + (z & 0);
 
+/// SHA-256 digest helper: sha emit hex.
 effect(mmap) fn sha_emit_hex(b:int, i:int) -> int =
   let w = buf_u64(b, 256 + (i << 3)) in
   let p = buf_u64(b, 160) + (i << 3) in
@@ -494,6 +552,7 @@ effect(mmap) fn sha_emit_hex(b:int, i:int) -> int =
   let hw = c0 | (c1 << 8) | (c2 << 16) | (c3 << 24) | (c4 << 32) | (c5 << 40) | (c6 << 48) | (c7 << 56) in
   b + (buf_set_u64(b, p, hw) & 0);
 
+/// SHA-256 digest helper: sha emit raw.
 effect(mmap) fn sha_emit_raw(b:int, i:int) -> int =
   let w = buf_u64(b, 256 + i * 8) in
   let p = 1728 + i * 4 in
@@ -504,6 +563,7 @@ effect(mmap) fn sha_emit_raw(b:int, i:int) -> int =
     buf_set_byte(b, p + 3, w & 255) in
   b + (z & 0);
 
+/// SHA-256 digest helper: sha256 core at.
 effect(mmap) fn sha256_core_at(b:int, src:int, slen:int) -> int =
   let z0 = buf_set_u64(b, 256, 1779033703) + buf_set_u64(b, 264, 3144134277) +
            buf_set_u64(b, 272, 1013904242) + buf_set_u64(b, 280, 2773480762) +
@@ -533,17 +593,20 @@ effect(mmap) fn sha256_core_at(b:int, src:int, slen:int) -> int =
     buf_set_byte(b4, 1024 + 62, (bits >> 8) & 255) + buf_set_byte(b4, 1024 + 63, bits & 255) in
   (z2 & 0) + (sha_compress(b4, 1024));
 
+/// SHA-256 digest helper: sha256 hex at.
 effect(mmap) fn sha256_hex_at(b:int, src:int, slen:int, dst_hex:int) -> int =
   let b1 = sha256_core_at(b, src, slen) in
   let z0 = buf_set_u64(b1, 160, dst_hex) in
   let b2 = iterate(sha_emit_hex, 8, b1) + (z0 & 0) in
   (buf_set_byte(b2, dst_hex + 64, 0) & 0) + (b2);
 
+/// Symstore DAG helper: sha256 raw at.
 effect(mmap) fn ssd_sha256_raw_at(b:int, src:int, slen:int, dst_raw:int) -> int =
   let b1 = sha256_core_at(b, src, slen) in
   let b2 = iterate(sha_emit_raw, 8, b1) in
   bslice_move_n(b2, dst_raw, b2, 1728, 32);
 
+/// Symstore DAG helper: hex encode32 step.
 effect(mmap) fn ssd_hex_encode32_step(b:int, i:int) -> int =
   let src = buf_u64(b, 88) in
   let dst = buf_u64(b, 96) in
@@ -552,17 +615,20 @@ effect(mmap) fn ssd_hex_encode32_step(b:int, i:int) -> int =
           buf_set_byte(b, dst + i * 2 + 1, hex_ch(v & 15)) in
   b + (z & 0);
 
+/// Symstore DAG helper: hex encode32.
 effect(mmap) fn ssd_hex_encode32(b:int, src_raw:int, dst_hex:int) -> int =
   let z = (buf_set_u64(b, 88, src_raw) & 0) + (buf_set_u64(b, 96, dst_hex) & 0) in
   let b1 = iterate(ssd_hex_encode32_step, 32, b) + (z & 0) in
   (buf_set_byte(b1, dst_hex + 64, 0) & 0) + (b1);
 
 // ---- Time & sleep helpers (P_TS at 13968) ----
+/// Symstore DAG internal helper: now ms.
 effect(mmap, clock_gettime, nanosleep) fn now_ms(b:int) -> int =
   let z0 = (buf_set_u64(b, 13968, 0) & 0) + (buf_set_u64(b, 13976, 0) & 0) in
   let rc = sys_clock_gettime(1, b + 13968) in
   rc < 0 ? 0 : (buf_u64(b, 13968) * 1000 + buf_u64(b, 13976) / 1000000);
 
+/// Symstore DAG helper: nanosleep us.
 effect(mmap, clock_gettime, nanosleep) fn ssd_nanosleep_us(b:int, usec:int) -> int =
   let sec = usec / 1000000 in
   let nsec = (usec - sec * 1000000) * 1000 in
@@ -584,6 +650,7 @@ effect(mmap, write)
 effect(mmap, fsync, mkdir, unlink, rename, getpid)
 
 // Fast store-prefixed path builders using cached store len at slot 3592
+/// Symstore DAG internal helper: build store dir.
 fn build_store_dir(b:int, dst:int, sub_off:int, sub_len:int, shard_off:int) -> int =
   let sl = buf_u64(b, 3592) in
   let n = sl > 0 ? sl : slen_at(b, 8192, 512) in
@@ -597,6 +664,7 @@ fn build_store_dir(b:int, dst:int, sub_off:int, sub_len:int, shard_off:int) -> i
            buf_set_byte(b2, dst + p + 3, 0) in
   b2 + (z2 & 0);
 
+/// Symstore DAG internal helper: build store file.
 effect(mmap) fn build_store_file(b:int, dst:int, sub_off:int, sub_len:int, shard_off:int, sha_off:int, suf_off:int, suf_len:int) -> int =
   let sl = buf_u64(b, 3592) in
   let n = sl > 0 ? sl : slen_at(b, 8192, 512) in
@@ -623,12 +691,14 @@ effect(mmap, openat, fsync, mkdir, unlink, rename, getpid, close)
 effect(mmap, openat)
 
 // fstat_size(b, fd) -> size >= 0 or -1 on error (uses P_STAT at 13712)
+/// Symstore DAG helper: fstat size.
 effect(mmap, fstat, getdents64) fn ssd_fstat_size(b:int, fd:int) -> int =
   let rc = sys_fstat(fd, b + 13712) in
   rc < 0 ? -1 : buf_u64(b, 13712 + 48);
 
 // write_file_tmp(b, final_off, data_off, len, do_fsync_dir, dir_off) -> 0 on ok, -1 on err
 // Uses P_TMP at 12160
+/// Output write helper: file atomic.
 effect(mmap, openat, write, fsync, mkdir, unlink, rename, getpid, close) fn write_file_atomic(b:int, dir_off:int, final_off:int, data_off:int, len:int, do_dir:int) -> int =
   let p0 = buf_app_cstr(b, 12160, 0, final_off, 500) in
   let p1 = buf_app_cstr(b, 12160, p0, 16392, 500) in
@@ -649,6 +719,7 @@ effect(mmap, openat, write, fsync, mkdir, unlink, rename, getpid, close) fn writ
 
 // Fast atomic temp-file + rename for group-commit / persistent serve mode
 // Uses P_TMP at 12160; when do_sync==0 skips per-tx fsync & dir fsync (fsync deferred to dag-commit)
+/// Output write helper: obj excl.
 effect(mmap, openat, write, fsync, unlink, close) fn write_obj_excl(b:int, final_off:int, data_off:int, len:int, do_sync:int, allow_exist:int) -> int =
   let fd = sys_openat(-100, b + final_off, 655553, 384) in
   fd == -17 ? (allow_exist != 0 ? 0 : 3) :
@@ -660,6 +731,7 @@ effect(mmap, openat, write, fsync, unlink, close) fn write_obj_excl(b:int, final
        let c2 = sys_close(fd) in
        (fs + c2) >= -4096 ? 0 : 0)));
 
+/// Output write helper: file atomic fast.
 effect(mmap, openat, write, fsync, mkdir, unlink, rename, getpid, close) fn write_file_atomic_fast(b:int, dir_off:int, final_off:int, data_off:int, len:int, do_sync:int) -> int =
   let p0 = buf_app_cstr(b, 12160, 0, final_off, 500) in
   let p1 = buf_app_bytes(b, 12160, p0, 16392, 5, 500) in
@@ -683,6 +755,7 @@ effect(mmap, openat, write, fsync, mkdir, unlink, rename, getpid, close) fn writ
 
 // read_small_file(b, path_off, dst_off, cap) -> returns size >= 0 on success, -1 IO/missing
 // Flat openat -> read -> stash -> close (no fstat, no nested ternary close before read_all)
+/// Symstore DAG helper: read small file.
 effect(mmap, openat, read, close) fn ssd_read_small_file(b:int, path_off:int, dst_off:int, cap:int) -> int =
   let fd = openat_ro_nf(b, path_off) in
   fd < 0 ? -1 :
@@ -692,6 +765,7 @@ effect(mmap, openat, read, close) fn ssd_read_small_file(b:int, path_off:int, ds
    (let r = buf_u64(b, 3056) in r < 0 ? -1 : r));
 
 // read_ref_fast(b, path_off, dst_off, cap) -> single openat+read+close (no fstat syscall, zero FD leak)
+/// File/buffer read helper: ref fast.
 effect(mmap, openat, read, close) fn read_ref_fast(b:int, path_off:int, dst_off:int, cap:int) -> int =
   let fd = openat_ro_nf(b, path_off) in
   fd < 0 ? -1 :
@@ -702,6 +776,7 @@ effect(mmap, openat, read, close) fn read_ref_fast(b:int, path_off:int, dst_off:
 
 // Parse non-negative decimal i64 from b[base+pos..end); returns -1 if empty/non-digit
 // Scalar slots: 3008=base, 3016=pos, 3024=end, 3032=acc, 3040=out_sz, 3048=digits
+/// Symstore DAG internal helper: parse dec step.
 effect(mmap) fn parse_dec_step(b:int, _i:int) -> int =
   let pos = buf_u64(b, 3016) in
   let end = buf_u64(b, 3024) in
@@ -713,6 +788,7 @@ effect(mmap) fn parse_dec_step(b:int, _i:int) -> int =
       (z & 0) + b) :
      ((buf_set_u64(b, 3016, end) & 0) + b));
 
+/// Symstore DAG internal helper: parse dec at.
 effect(mmap) fn parse_dec_at(b:int, base:int, pos:int, end:int) -> int =
   let z = buf_set_u64(b, 3008, base) + buf_set_u64(b, 3016, pos) + buf_set_u64(b, 3024, end) + buf_set_u64(b, 3032, 0) + buf_set_u64(b, 3048, 0) in
   let b1 = iterate(parse_dec_step, 20, b) + (z & 0) in
@@ -720,6 +796,7 @@ effect(mmap) fn parse_dec_at(b:int, base:int, pos:int, end:int) -> int =
 
 // read_ref_record(b, ref_path_off, sha_out, name_out, sig_out) -> 0 ok, -1 err
 // Uses P_REF_IN at 14352 (cap 1023)
+/// Symstore DAG helper: read ref record.
 effect(mmap, openat, fstat, getdents64, read, close) fn ssd_read_ref_record(b:int, ref_path:int, sha_out:int, name_out:int, sig_out:int) -> int =
   let z0 = buf_set_byte(b, sha_out, 0) + buf_set_byte(b, name_out, 0) + buf_set_byte(b, sig_out, 0) in
   let sz = read_ref_fast(b, ref_path, 14352, 1022) in
@@ -755,6 +832,7 @@ effect(mmap, fsync, mkdir, unlink, rename, getpid)
 
 // acquire_lease(b, lease_path) -> 0 ok, -1 busy/err (128 retries)
 // Scalar slots: 2088=lease_path, 2096=lease_res (0=pending, 1=ok, -1=err), 2104=pidlen
+/// Symstore DAG internal helper: lease step.
 effect(mmap, openat, write, close, clock_gettime, nanosleep) fn lease_step(b:int, attempt:int) -> int =
   let res = buf_u64(b, 2096) in
   let z = res != 0 ? 0 :
@@ -767,6 +845,7 @@ effect(mmap, openat, write, close, clock_gettime, nanosleep) fn lease_step(b:int
        (let b1 = ssd_nanosleep_us(b, 200 + attempt * 50) in (b1 >= 0 ? 0 : 0)))) in
   b + (z & 0);
 
+/// Symstore DAG helper: acquire lease.
 effect(mmap, openat, write, close, clock_gettime, nanosleep, getpid) fn ssd_acquire_lease(b:int, lease_path:int) -> int =
   let cpid = buf_u64(b, 3600) in
   let pid = cpid > 0 ? cpid : sys_getpid() in
@@ -784,6 +863,7 @@ effect(mmap, openat, write, close, clock_gettime, nanosleep, getpid) fn ssd_acqu
 // compute_sig_sha(b, body_off, body_len, sig_out)
 // Finds first non-empty non-//-comment line (trimmed of space/tab/cr)
 // Scalar slots: 2112=pos, 2120=found, 2128=body_off, 2136=body_len, 2144=sig_out
+/// Symstore DAG internal helper: trim l step.
 effect(mmap) fn trim_l_step(b:int, i:int) -> int =
   let stop = buf_u64(b, 2064) in
   let ls = buf_u64(b, 2152) in
@@ -794,6 +874,7 @@ effect(mmap) fn trim_l_step(b:int, i:int) -> int =
      (c == 32 || c == 9) ? (buf_set_u64(b, 2152, ls + 1) & 0) : (buf_set_u64(b, 2064, 1) & 0)) in
   b + (z & 0);
 
+/// Symstore DAG internal helper: trim r step.
 effect(mmap) fn trim_r_step(b:int, i:int) -> int =
   let stop = buf_u64(b, 2064) in
   let ls = buf_u64(b, 2152) in
@@ -804,6 +885,7 @@ effect(mmap) fn trim_r_step(b:int, i:int) -> int =
      (c == 32 || c == 9 || c == 13) ? (buf_set_u64(b, 2160, le - 1) & 0) : (buf_set_u64(b, 2064, 1) & 0)) in
   b + (z & 0);
 
+/// Symstore DAG helper: sig scan step.
 effect(mmap) fn ssd_sig_scan_step(b:int, _k:int) -> int =
   let found = buf_u64(b, 2120) in
   let pos = buf_u64(b, 2112) in
@@ -830,6 +912,7 @@ effect(mmap) fn ssd_sig_scan_step(b:int, _k:int) -> int =
   let z2 = is_ok != 0 ? (buf_set_u64(b3, 2120, 1) + buf_set_u64(b3, 2112, npos)) : (active != 0 ? buf_set_u64(b3, 2112, npos) : 0) in
   b3 + (z2 & 0);
 
+/// Symstore DAG helper: compute sig sha.
 effect(mmap) fn ssd_compute_sig_sha(b:int, body_off:int, body_len:int, sig_out:int) -> int =
   let z0 = buf_set_u64(b, 2112, 0) + buf_set_u64(b, 2120, 0) + buf_set_u64(b, 2128, body_off) + buf_set_u64(b, 2136, body_len) + buf_set_u64(b, 2144, sig_out) + buf_set_u64(b, 2168, 0) in
   let b1 = ssd_sig_scan_step(b + (z0 & 0), 0) in
@@ -841,6 +924,7 @@ effect(mmap) fn ssd_compute_sig_sha(b:int, body_off:int, body_len:int, sig_out:i
        (let b3 = iterate(ssd_sig_scan_step, 4088, b2) in
         buf_u64(b3, 2120) != 0 ? b3 : sha256_hex_at(b3, body_off, body_len, sig_out)));
 
+/// Symstore DAG internal helper: compute sig sha reuse.
 effect(mmap) fn compute_sig_sha_reuse(b:int, body_off:int, body_len:int, body_sha_off:int, sig_out:int) -> int =
   let z0 = buf_set_u64(b, 2112, 0) + buf_set_u64(b, 2120, 0) + buf_set_u64(b, 2128, body_off) + buf_set_u64(b, 2136, body_len) + buf_set_u64(b, 2144, sig_out) + buf_set_u64(b, 2168, body_sha_off) in
   let b1 = ssd_sig_scan_step(b + (z0 & 0), 0) in
@@ -856,6 +940,7 @@ effect(mmap) fn compute_sig_sha_reuse(b:int, body_off:int, body_len:int, body_sh
            buf_u64(b3, 2120) != 0 ? b3 : bslice_move_n(b3, sig_out, b3, body_sha_off, 65))));
 
 // make_shard2(b, dst, sha_off) -> writes sha[0..1], 0
+/// Symstore DAG helper: make shard2.
 effect(mmap) fn ssd_make_shard2(b:int, dst:int, sha_off:int) -> int =
   let z = buf_set_byte(b, dst, buf_byte(b, sha_off)) +
           buf_set_byte(b, dst + 1, buf_byte(b, sha_off + 1)) +
@@ -874,6 +959,7 @@ effect(mmap)
 //       P_PATH_A(9600)=lease_path, P_PATH_B(10112)=ref_path/obj_path
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep)
 
+/// Symstore DAG helper: lsha find step.
 fn ssd_lsha_find_step(b:int, i:int) -> int =
   let found = buf_u64(b, 2200) in
   let z = found != 0 ? 0 :
@@ -882,6 +968,7 @@ fn ssd_lsha_find_step(b:int, i:int) -> int =
      (buf_byte(b, e) == buf_byte(b, t) && memeq_at(b, e, t, 64) != 0) ? (buf_set_u64(b, 2200, 1) & 0) : 0) in
   b + (z & 0);
 
+/// Symstore DAG helper: live sha contains.
 effect(mmap) fn ssd_live_sha_contains(b:int, sha_off:int) -> int =
   let cnt = buf_u64(b, 2184) in
   cnt <= 0 ? 0 :
@@ -890,6 +977,7 @@ effect(mmap) fn ssd_live_sha_contains(b:int, sha_off:int) -> int =
    buf_u64(b1, 2200));
 
 // live_sha_add(b, sha_off) -> 1 added, 0 dup/invalid, -1 overflow
+/// Symstore DAG helper: live sha add.
 effect(mmap) fn ssd_live_sha_add(b:int, sha_off:int) -> int =
   ssd_is_hex64_at(b, sha_off, 64) == 0 ? 0 :
   (ssd_live_sha_contains(b, sha_off) != 0 ? 0 :
@@ -905,6 +993,7 @@ effect(mmap) fn ssd_live_sha_add(b:int, sha_off:int) -> int =
 
 // collect_refs(b, store_off) -> 0 ok, -1 open err, -2 overflow
 // Scalar slots: 2208=rfd, 2216=n1, 2224=pos1, 2232=sfd, 2240=n2, 2248=pos2, 2256=stop1, 2264=stop2, 2272=err
+/// Symstore DAG helper: cref inner entry.
 effect(mmap, openat, fstat, getdents64, read, close) fn ssd_cref_inner_entry(b:int, _k:int) -> int =
   let stop2 = buf_u64(b, 2264) in
   let pos2 = buf_u64(b, 2248) in
@@ -923,6 +1012,7 @@ effect(mmap, openat, fstat, getdents64, read, close) fn ssd_cref_inner_entry(b:i
        let z1 = rc == 0 ? buf_set_u64(b1, 2176, cnt + 1) : 0 in
        b1)) : b);
 
+/// Symstore DAG helper: cref inner loop.
 effect(mmap, openat, fstat, getdents64, read, close) fn ssd_cref_inner_loop(b:int, _k:int) -> int =
   (buf_u64(b, 2272) != 0 || buf_u64(b, 2264) != 0) ? b :
   (let n2 = sys_getdents64(buf_u64(b, 2232), b + 49152, 16384) in
@@ -933,6 +1023,7 @@ effect(mmap, openat, fstat, getdents64, read, close) fn ssd_cref_inner_loop(b:in
     let b1 = (z0 >= 0 && z1 >= 0 && z2 >= 0) ? iterate(ssd_cref_inner_entry, 512, b) : b in
     b1));
 
+/// Symstore DAG helper: cref outer entry.
 effect(mmap, openat, fstat, getdents64, read, close) fn ssd_cref_outer_entry(b:int, _k:int) -> int =
   let stop1 = buf_u64(b, 2256) in
   let pos1 = buf_u64(b, 2224) in
@@ -950,6 +1041,7 @@ effect(mmap, openat, fstat, getdents64, read, close) fn ssd_cref_outer_entry(b:i
        let cl = sys_close(sfd) in
        b2)) : b);
 
+/// Symstore DAG helper: cref outer loop.
 effect(mmap, openat, fstat, getdents64, read, close) fn ssd_cref_outer_loop(b:int, _k:int) -> int =
   (buf_u64(b, 2272) != 0) ? b :
   (let n1 = sys_getdents64(buf_u64(b, 2208), b + 32768, 16384) in
@@ -960,6 +1052,7 @@ effect(mmap, openat, fstat, getdents64, read, close) fn ssd_cref_outer_loop(b:in
     let b1 = (z0 >= 0 && z1 >= 0 && z2 >= 0) ? iterate(ssd_cref_outer_entry, 512, b) : b in
     b1));
 
+/// Symstore DAG helper: collect refs.
 effect(mmap, openat, fstat, getdents64, read, close) fn ssd_collect_refs(b:int, store:int) -> int =
   let z0 = (buf_set_u64(b, 2176, 0) & 0) + (buf_set_u64(b, 2272, 0) & 0) in
   let b1 = (z0 & 0) + (build_path4(b, 10624, store, 16406, 0, 0)) in
@@ -973,15 +1066,18 @@ effect(mmap, openat, fstat, getdents64, read, close) fn ssd_collect_refs(b:int, 
 // Fast Comb Sort on 8-byte indices (swap-only permutation, zero duplicates, O(N log N) typical)
 // Array: IDX_A=4718592 (32 KiB), REFS_TMP=4784128 (1.3 MiB, in G_BUNDLE)
 // Slots: 2280=gap, 2288=swapped, 2296=done
+/// Content-store helper: init step.
 effect(mmap) fn cs_init_step(b:int, k:int) -> int =
   let z = (buf_set_u64(b, 4718592 + k * 8, k) & 0) in
   b;
 
+/// Symstore DAG internal helper: name prefix7.
 fn name_prefix7(b:int, a:int) -> int =
   (buf_byte(b, a) << 48) | (buf_byte(b, a + 1) << 40) | (buf_byte(b, a + 2) << 32) |
   (buf_byte(b, a + 3) << 24) | (buf_byte(b, a + 4) << 16) | (buf_byte(b, a + 5) << 8) |
   buf_byte(b, a + 6);
 
+/// Content-store helper: pair step.
 effect(mmap) fn cs_pair_step(b:int, k:int) -> int =
   let gap = buf_u64(b, 2280) in
   let ia = buf_u64(b, 4718592 + k * 8) in
@@ -999,6 +1095,7 @@ effect(mmap) fn cs_pair_step(b:int, k:int) -> int =
      let z3 = (buf_set_u64(b, 2288, 1) & 0) in
      b) : b;
 
+/// Content-store helper: pass step.
 effect(mmap) fn cs_pass_step(b:int, _p:int) -> int =
   let done = buf_u64(b, 2296) in
   done != 0 ? b :
@@ -1013,23 +1110,28 @@ effect(mmap) fn cs_pass_step(b:int, _p:int) -> int =
    (gap == 1 && buf_u64(b1, 2288) == 0) ?
      (let z3 = (buf_set_u64(b1, 2296, 1) & 0) in b1) : b1);
 
+/// Symstore DAG internal helper: copy320 q step.
 effect(mmap) fn copy320_q_step(b:int, q:int) -> int =
   let v = buf_u64(b, buf_u64(b, 88) + q * 8) in
   let z = (buf_set_u64(b, buf_u64(b, 96) + q * 8, v) & 0) in
   b;
 
+/// Symstore DAG internal helper: copy320 fast.
 effect(mmap) fn copy320_fast(b:int, dst:int, src:int) -> int =
   let z1 = (buf_set_u64(b, 96, dst) & 0) in
   let z2 = (buf_set_u64(b, 88, src) & 0) in
   iterate(copy320_q_step, 40, b);
 
+/// Content-store helper: gather step.
 effect(mmap) fn cs_gather_step(b:int, k:int) -> int =
   let orig = buf_u64(b, 4718592 + k * 8) in
   copy320_fast(b, 4784128 + k * 320, 6553600 + orig * 320);
 
+/// Content-store helper: copy back.
 effect(mmap) fn cs_copy_back(b:int, k:int) -> int =
   copy320_fast(b, 6553600 + k * 320, 4784128 + k * 320);
 
+/// Symstore DAG helper: sort refs by name.
 effect(mmap) fn ssd_sort_refs_by_name(b:int) -> int =
   let cnt = buf_u64(b, 2176) in
   cnt <= 1 ? b :
@@ -1043,87 +1145,108 @@ effect(mmap) fn ssd_sort_refs_by_name(b:int) -> int =
 
 // count_suffix_files(b, root_sub, suf_off, emit_refs, json_mode) -> total count
 
+/// Initialize constant string/state for pool 0.
 effect(mmap) fn init_pool_0(b:int) -> int =
   let z = buf_set_byte(b,16384,71) + buf_set_byte(b,16385,83) + buf_set_byte(b,16386,95) + buf_set_byte(b,16387,69) + buf_set_byte(b,16388,82) + buf_set_byte(b,16389,82) + buf_set_byte(b,16390,124) + buf_set_byte(b,16392,46) + buf_set_byte(b,16393,116) + buf_set_byte(b,16394,109) + buf_set_byte(b,16395,112) + buf_set_byte(b,16396,46) + buf_set_byte(b,16398,111) + buf_set_byte(b,16399,98) + buf_set_byte(b,16400,106) + buf_set_byte(b,16401,101) + buf_set_byte(b,16402,99) + buf_set_byte(b,16403,116) + buf_set_byte(b,16404,115) + buf_set_byte(b,16406,114) + buf_set_byte(b,16407,101) + buf_set_byte(b,16408,102) + buf_set_byte(b,16409,115) + buf_set_byte(b,16411,108) + buf_set_byte(b,16412,101) + buf_set_byte(b,16413,97) + buf_set_byte(b,16414,115) + buf_set_byte(b,16415,101) + buf_set_byte(b,16416,115) + bsb_p8(b,16418,8390039475830484595) + buf_set_byte(b,16426,115) + buf_set_byte(b,16551,46) + buf_set_byte(b,16552,114) + buf_set_byte(b,16553,101) + buf_set_byte(b,16554,102) + buf_set_byte(b,16600,105) + buf_set_byte(b,16601,110) + buf_set_byte(b,16602,105) + buf_set_byte(b,16603,116) + buf_set_byte(b,16605,99) + buf_set_byte(b,16606,97) + buf_set_byte(b,16607,115) + buf_set_byte(b,16608,45) + buf_set_byte(b,16609,112) + buf_set_byte(b,16610,117) + buf_set_byte(b,16611,116) + buf_set_byte(b,16613,100) + buf_set_byte(b,16614,105) + buf_set_byte(b,16615,102) + buf_set_byte(b,16616,102) + buf_set_byte(b,16618,100) + buf_set_byte(b,16619,97) + buf_set_byte(b,16620,103) + buf_set_byte(b,16621,45) + buf_set_byte(b,16622,99) + buf_set_byte(b,16623,111) + buf_set_byte(b,16624,109) in
   b + (z & 0);
 
+/// Initialize constant string/state for pool 1.
 effect(mmap) fn init_pool_1(b:int) -> int =
 
   let z = buf_set_byte(b, 16625, 109) + buf_set_byte(b, 16626, 105) + buf_set_byte(b, 16627, 116) + (buf_set_u64(b, 16629, 7809639168886464877) & 0) + buf_set_byte(b,16637,105) + buf_set_byte(b,16638,122) + buf_set_byte(b,16639,101) + buf_set_byte(b,16641,45) + buf_set_byte(b,16642,45) + buf_set_byte(b,16643,104) + buf_set_byte(b,16644,101) + buf_set_byte(b,16645,108) + buf_set_byte(b,16646,112) + buf_set_byte(b,16648,45) + buf_set_byte(b,16649,104) + buf_set_byte(b,16651,45) + buf_set_byte(b,16652,45) + buf_set_byte(b,16653,106) + buf_set_byte(b,16654,115) + buf_set_byte(b,16655,111) + buf_set_byte(b,16656,110) + (buf_set_u64(b, 16658, 8386658464824634669) & 0) + buf_set_byte(b, 16666, 45) + buf_set_byte(b, 16667, 115) + buf_set_byte(b, 16668, 104) + buf_set_byte(b, 16669, 97) + buf_set_byte(b, 16670, 50) + buf_set_byte(b, 16671, 53) + buf_set_byte(b, 16672, 54) + (buf_set_u64(b, 16674, 8389754697773231405) & 0) + buf_set_byte(b,16683,78) + buf_set_byte(b,16684,79) + buf_set_byte(b,16685,78) + buf_set_byte(b,16686,69) + buf_set_byte(b,16688,72) + buf_set_byte(b,16689,69) + buf_set_byte(b,16690,65) + buf_set_byte(b,16691,68) + buf_set_byte(b,16693,100) + buf_set_byte(b,16694,97) + buf_set_byte(b,16695,103) + buf_set_byte(b,16697,46) + buf_set_byte(b,16698,115) in
   b + (z & 0);
 
+/// Initialize constant string/state for pool 2.
 effect(mmap) fn init_pool_2(b:int) -> int =
   let z = buf_set_byte(b,16699,121) + buf_set_byte(b,16700,109) + buf_set_byte(b,16702,46) + buf_set_byte(b,16703,108) + buf_set_byte(b,16704,101) + buf_set_byte(b,16705,97) + buf_set_byte(b,16706,115) + buf_set_byte(b,16707,101) + buf_set_byte(b,16709,46) + buf_set_byte(b,16710,115) + buf_set_byte(b,16711,110) + buf_set_byte(b,16712,97) + buf_set_byte(b,16713,112) + buf_set_byte(b,16715,46) + buf_set_byte(b,16716,100) + buf_set_byte(b,16717,97) + buf_set_byte(b,16718,103) + (buf_set_u64(b, 16720, 6148317518395164755) & 0) + buf_set_byte(b, 16728, 77) + buf_set_byte(b, 16729, 83) + (buf_set_u64(b, 16731, 7163384699739268467) & 0) + (buf_set_u64(b, 16739, 8371761134200318303) & 0) + buf_set_byte(b, 16747, 115) + buf_set_byte(b, 16748, 118) + (buf_set_u64(b, 16750, 5935539027881117005) & 0) + buf_set_byte(b,16758,79) + buf_set_byte(b,16759,79) + buf_set_byte(b,16760,84) + buf_set_byte(b,16762,69) + buf_set_byte(b,16763,95) + buf_set_byte(b,16764,77) + buf_set_byte(b,16765,75) + buf_set_byte(b,16766,68) + buf_set_byte(b,16767,73) + buf_set_byte(b,16768,82) + buf_set_byte(b,16770,69) in
   b + (z & 0);
 
+/// Initialize constant string/state for pool 3.
 effect(mmap) fn init_pool_3(b:int) -> int =
   let z = (buf_set_u64(b, 16771, 4782617553170418783) & 0) + buf_set_byte(b,16779,85) + buf_set_byte(b,16780,83) + buf_set_byte(b,16781,89) + buf_set_byte(b,16783,69) + buf_set_byte(b,16784,95) + buf_set_byte(b,16785,73) + buf_set_byte(b,16786,79) + buf_set_byte(b,16788,69) + buf_set_byte(b,16789,95) + buf_set_byte(b,16790,65) + buf_set_byte(b,16791,82) + buf_set_byte(b,16792,71) + (buf_set_u64(b, 16794, 5712357993078480709) & 0) + buf_set_byte(b, 16802, 85) + buf_set_byte(b, 16803, 78) + buf_set_byte(b, 16804, 68) + (buf_set_u64(b, 16806, 6291333289803603781) & 0) + buf_set_byte(b, 16814, 78) + buf_set_byte(b, 16815, 95) + buf_set_byte(b, 16816, 67) + buf_set_byte(b, 16817, 77) + buf_set_byte(b, 16818, 68) + (buf_set_u64(b, 16820, 8391155445555095651) & 0) + (buf_set_u64(b, 16828, 7886477430790386287) & 0) + buf_set_byte(b, 16836, 105) + buf_set_byte(b, 16837, 115) + buf_set_byte(b, 16838, 115) + buf_set_byte(b, 16839, 105) in
   b + (z & 0);
 
+/// Initialize constant string/state for pool 4.
 effect(mmap) fn init_pool_4(b:int) -> int =
   let z = buf_set_byte(b, 16840, 111) + buf_set_byte(b, 16841, 110) + buf_set_byte(b, 16842, 115) + (buf_set_u64(b, 16844, 7017557619589277042) & 0) + buf_set_byte(b, 16852, 115) + (buf_set_u64(b, 16854, 7526756838666040690) & 0) + buf_set_byte(b, 16862, 95) + buf_set_byte(b, 16863, 45) + buf_set_byte(b, 16864, 45) + buf_set_byte(b, 16865, 104) + buf_set_byte(b, 16866, 101) + buf_set_byte(b, 16867, 108) + buf_set_byte(b, 16868, 112) + (buf_set_u64(b, 16870, 8313473806793205106) & 0) + (buf_set_u64(b, 16878, 7953743336242834809) & 0) + buf_set_byte(b, 16886, 100) + buf_set_byte(b, 16887, 95) + buf_set_byte(b, 16888, 109) + buf_set_byte(b, 16889, 101) + buf_set_byte(b, 16890, 114) + buf_set_byte(b, 16891, 103) + buf_set_byte(b, 16892, 101) + (buf_set_u64(b, 16894, 7431003592361866069) & 0) + buf_set_byte(b, 16902, 115) + buf_set_byte(b, 16903, 95) + buf_set_byte(b, 16904, 115) + buf_set_byte(b, 16905, 121) + buf_set_byte(b, 16906, 109) + buf_set_byte(b, 16907, 115) in
   b + (z & 0);
 
+/// Initialize constant string/state for pool 5.
 effect(mmap) fn init_pool_5(b:int) -> int =
   let z = (buf_set_u64(b, 16908, 7449345619534180212) & 0) + (buf_set_u64(b, 16916, 8026325070759355694) & 0) + (buf_set_u64(b, 16924, 6566316857775713645) & 0) + (buf_set_u64(b, 16932, 6714354871495520865) & 0) + (buf_set_u64(b, 16940, 2338610029443162122) & 0) + (buf_set_u64(b, 16948, 7232611068750885692) & 0) + (buf_set_u64(b, 16956, 7017487966356271721) & 0) + (buf_set_u64(b, 16964, 8303547497522933107) & 0) in
   b + (z & 0);
 
+/// Initialize constant string/state for pool 6.
 effect(mmap) fn init_pool_6(b:int) -> int =
   let z = (buf_set_u64(b, 16972, 8244230953765072756) & 0) + (buf_set_u64(b, 16980, 8026097854319435838) & 0) + (buf_set_u64(b, 16988, 7308332183131799148) & 0) + (buf_set_u64(b, 16996, 7309474571167277118) & 0) + (buf_set_u64(b, 17004, 3833233334082565219) & 0) + (buf_set_u64(b, 17012, 5655527609006301238) & 0) + (buf_set_u64(b, 17020, 3255358299700547151) & 0) + (buf_set_u64(b, 17028, 2314861604869469034) & 0) in
   b + (z & 0);
 
+/// Initialize constant string/state for pool 7.
 effect(mmap) fn init_pool_7(b:int) -> int =
   let z = (buf_set_u64(b, 17036, 8391116640575973732) & 0) + (buf_set_u64(b, 17044, 4499774857514676847) & 0) + (buf_set_u64(b, 17052, 7813572100839652384) & 0) + (buf_set_u64(b, 17060, 8030040672901537854) & 0) + (buf_set_u64(b, 17068, 7308332183723468147) & 0) + (buf_set_u64(b, 17076, 8030879302798745662) & 0) + (buf_set_u64(b, 17084, 7449345347786792302) & 0) + (buf_set_u64(b, 17092, 2338610025220498221) & 0) in
   b + (z & 0);
 
+/// Initialize constant string/state for pool 8.
 effect(mmap) fn init_pool_8(b:int) -> int =
   let z = (buf_set_u64(b, 17100, 7232611068750885692) & 0) + (buf_set_u64(b, 17108, 8083166775606145641) & 0) + (buf_set_u64(b, 17116, 8303547497404789345) & 0) + (buf_set_u64(b, 17124, 8954353724944048488) & 0) + (buf_set_u64(b, 17132, 6566350778738298702) & 0) + (buf_set_u64(b, 17140, 746874538170133805) & 0) + (buf_set_u64(b, 17148, 7598247071852601376) & 0) + (buf_set_u64(b, 17156, 8303547433181867105) & 0) in
   b + (z & 0);
 
+/// Initialize constant string/state for pool 9.
 effect(mmap) fn init_pool_9(b:int) -> int =
   let z = (buf_set_u64(b, 17164, 8244230953765072756) & 0) + (buf_set_u64(b, 17172, 7232627574306512958) & 0) + (buf_set_u64(b, 17180, 7650821211378578025) & 0) + buf_set_byte(b, 17188, 115) + buf_set_byte(b, 17189, 111) + buf_set_byte(b, 17190, 110) + buf_set_byte(b, 17191, 93) + buf_set_byte(b, 17192, 10) + (buf_set_u64(b, 17194, 6076285368299115335) & 0) + (buf_set_u64(b, 17202, 6865527918861570639) & 0) + (buf_set_u64(b, 17210, 741773688458268233) & 0) + (buf_set_u64(b, 17219, 8319683848551211643) & 0) + buf_set_byte(b, 17227, 34) + buf_set_byte(b, 17228, 58) + buf_set_byte(b, 17229, 34) in
   b + (z & 0);
 
+/// Initialize constant string/state for pool 10.
 effect(mmap) fn init_pool_10(b:int) -> int =
   let z = (buf_set_u64(b, 17230, 3180196960683249475) & 0) + (buf_set_u64(b, 17238, 2480479963308454690) & 0) + buf_set_byte(b, 17246, 58) + buf_set_byte(b, 17247, 34) + (buf_set_u64(b, 17249, 2483283786723372066) & 0) + buf_set_byte(b, 17257, 58) + buf_set_byte(b, 17258, 34) + (buf_set_u64(b, 17260, 3833233334081825826) & 0) + buf_set_byte(b, 17268, 54) + buf_set_byte(b, 17269, 34) + buf_set_byte(b, 17270, 58) + buf_set_byte(b, 17271, 34) + (buf_set_u64(b, 17273, 8313477139750071330) & 0) + (buf_set_u64(b, 17281, 2466321362154840424) & 0) + (buf_set_u64(b, 17290, 7453001534312426530) & 0) in
   b + (z & 0);
 
+/// Symstore DAG helper: init pool 11.
 effect(mmap) fn ssd_init_pool_11(b:int) -> int =
   let z = buf_set_byte(b, 17298, 101) + buf_set_byte(b, 17299, 100) + buf_set_byte(b, 17300, 34) + buf_set_byte(b, 17301, 58) + (buf_set_u64(b, 17303, 7521960708865597996) & 0) + buf_set_byte(b, 17311, 97) + buf_set_byte(b, 17312, 110) + buf_set_byte(b, 17313, 103) + buf_set_byte(b, 17314, 101) + buf_set_byte(b, 17315, 100) + buf_set_byte(b, 17316, 34) + buf_set_byte(b, 17317, 58) + (buf_set_u64(b, 17319, 7160557803799718946) & 0) + (buf_set_u64(b, 17327, 4189020990097744232) & 0) + buf_set_byte(b, 17336, 125) + buf_set_byte(b, 17337, 10) + (buf_set_u64(b, 17339, 8319683848551211643) & 0) + (buf_set_u64(b, 17347, 5999150255095036450) & 0) + (buf_set_u64(b, 17355, 4848490338686288735) & 0) + buf_set_byte(b, 17363, 84) + buf_set_byte(b, 17364, 34) + buf_set_byte(b, 17365, 44) in
   b + (z & 0);
 
+/// Symstore DAG helper: init pool 12.
 effect(mmap) fn ssd_init_pool_12(b:int) -> int =
   let z = (buf_set_u64(b, 17366, 2480479963308454690) & 0) + buf_set_byte(b, 17374, 58) + buf_set_byte(b, 17375, 34) + (buf_set_u64(b, 17377, 7162254444797766690) & 0) + (buf_set_u64(b, 17385, 3630297619368273268) & 0) + buf_set_byte(b, 17393, 53) + buf_set_byte(b, 17394, 54) + buf_set_byte(b, 17395, 34) + buf_set_byte(b, 17396, 58) + buf_set_byte(b, 17397, 34) + (buf_set_u64(b, 17399, 7022647164134370338) & 0) + (buf_set_u64(b, 17407, 3906083645759381356) & 0) + buf_set_byte(b, 17415, 34) + buf_set_byte(b, 17416, 58) + buf_set_byte(b, 17417, 34) + (buf_set_u64(b, 17419, 8030040672899836962) & 0) + buf_set_byte(b, 17427, 115) + buf_set_byte(b, 17428, 101) + buf_set_byte(b, 17429, 100) + buf_set_byte(b, 17430, 95) + buf_set_byte(b, 17431, 115) + buf_set_byte(b, 17432, 104) in
   b + (z & 0);
 
+/// Symstore DAG helper: init pool 13.
 effect(mmap) fn ssd_init_pool_13(b:int) -> int =
   let z = buf_set_byte(b, 17433, 97) + buf_set_byte(b, 17434, 50) + buf_set_byte(b, 17435, 53) + buf_set_byte(b, 17436, 54) + buf_set_byte(b, 17437, 34) + buf_set_byte(b, 17438, 58) + buf_set_byte(b, 17439, 34) + (buf_set_u64(b, 17441, 7022647164134370338) & 0) + (buf_set_u64(b, 17449, 7526464300021669740) & 0) + buf_set_byte(b, 17457, 97) + buf_set_byte(b, 17458, 50) + buf_set_byte(b, 17459, 53) + buf_set_byte(b, 17460, 54) + buf_set_byte(b, 17461, 34) + buf_set_byte(b, 17462, 58) + buf_set_byte(b, 17463, 34) + (buf_set_u64(b, 17465, 8030040672899836962) & 0) + (buf_set_u64(b, 17473, 6874579300446922099) & 0) + (buf_set_u64(b, 17481, 4188970205514393715) & 0) + buf_set_byte(b, 17489, 34) + (buf_set_u64(b, 17491, 2482445941771608620) & 0) + buf_set_byte(b, 17499, 58) in
   b + (z & 0);
 
+/// Symstore DAG helper: init pool 14.
 effect(mmap) fn ssd_init_pool_14(b:int) -> int =
   let z = buf_set_byte(b, 17500, 91) + buf_set_byte(b, 17502, 93) + buf_set_byte(b, 17503, 125) + buf_set_byte(b, 17504, 10) + (buf_set_u64(b, 17506, 8319683848551211643) & 0) + (buf_set_u64(b, 17514, 2469738726148946466) & 0) + (buf_set_u64(b, 17522, 7813572100839645740) & 0) + buf_set_byte(b, 17530, 34) + buf_set_byte(b, 17531, 58) + buf_set_byte(b, 17532, 34) + (buf_set_u64(b, 17534, 4189022128297484923) & 0) + (buf_set_u64(b, 17543, 7863911818931937836) & 0) + (buf_set_u64(b, 17551, 8386653730491229295) & 0) + buf_set_byte(b,17559,117) + buf_set_byte(b,17560,97) + buf_set_byte(b,17561,108) + buf_set_byte(b,17562,34) + buf_set_byte(b,17563,58) + buf_set_byte(b,17564,34) + buf_set_byte(b,17566,44) + buf_set_byte(b,17567,34) + buf_set_byte(b,17568,111) in
   b + (z & 0);
 
+/// Symstore DAG helper: init pool 15.
 effect(mmap) fn ssd_init_pool_15(b:int) -> int =
   let z = (buf_set_u64(b, 17569, 2478216063309455984) & 0) + (buf_set_u64(b, 17577, 7809652371581116972) & 0) + buf_set_byte(b, 17585, 34) + buf_set_byte(b, 17586, 58) + buf_set_byte(b, 17587, 34) + (buf_set_u64(b, 17589, 7215393472590586412) & 0) + (buf_set_u64(b, 17597, 8386653730491231333) & 0) + buf_set_byte(b, 17605, 117) + buf_set_byte(b, 17606, 97) + buf_set_byte(b, 17607, 108) + buf_set_byte(b, 17608, 34) + buf_set_byte(b, 17609, 58) + buf_set_byte(b, 17610, 34) + (buf_set_u64(b, 17612, 8030040672899836962) & 0) + buf_set_byte(b,17620,115) + buf_set_byte(b,17621,101) + buf_set_byte(b,17622,100) + buf_set_byte(b,17623,34) + buf_set_byte(b,17624,58) + buf_set_byte(b,17625,34) + buf_set_byte(b,17627,34) + buf_set_byte(b,17628,125) + buf_set_byte(b,17630,123) + buf_set_byte(b,17631,34) + buf_set_byte(b,17632,115) + buf_set_byte(b,17633,116) + buf_set_byte(b,17634,97) + buf_set_byte(b,17635,116) + buf_set_byte(b,17636,117) in
   b + (z & 0);
 
+/// Symstore DAG helper: init pool 16.
 effect(mmap) fn ssd_init_pool_16(b:int) -> int =
   let z = (buf_set_u64(b, 17637, 6865527917837427315) & 0) + (buf_set_u64(b, 17645, 3180196960683249475) & 0) + (buf_set_u64(b, 17653, 2482725213296354082) & 0) + buf_set_byte(b, 17661, 58) + buf_set_byte(b, 17662, 34) + (buf_set_u64(b, 17664, 7954890079638531106) & 0) + buf_set_byte(b, 17672, 116) + buf_set_byte(b, 17673, 34) + buf_set_byte(b, 17674, 58) + buf_set_byte(b, 17675, 34) + (buf_set_u64(b, 17677, 6874011948500003874) & 0) + buf_set_byte(b, 17685, 114) + buf_set_byte(b, 17686, 111) + buf_set_byte(b, 17687, 111) + buf_set_byte(b, 17688, 116) + buf_set_byte(b, 17689, 34) + buf_set_byte(b, 17690, 58) + buf_set_byte(b, 17691, 34) + (buf_set_u64(b, 17693, 8026097854317734946) & 0) + buf_set_byte(b, 17701, 108) + buf_set_byte(b, 17702, 115) + buf_set_byte(b, 17703, 34) in
   b + (z & 0);
 
+/// Symstore DAG helper: init pool 17.
 effect(mmap) fn ssd_init_pool_17(b:int) -> int =
   let z = buf_set_byte(b, 17704, 58) + (buf_set_u64(b, 17706, 8319683848551211643) & 0) + (buf_set_u64(b, 17714, 5928237123946822178) & 0) + (buf_set_u64(b, 17722, 2469174749784981833) & 0) + (buf_set_u64(b, 17730, 7813572100839645740) & 0) + buf_set_byte(b, 17738, 115) + buf_set_byte(b, 17739, 34) + buf_set_byte(b, 17740, 58) + (buf_set_u64(b, 17742, 8241417329497612844) & 0) + buf_set_byte(b, 17750, 111) + buf_set_byte(b, 17751, 111) + buf_set_byte(b, 17752, 116) + buf_set_byte(b, 17753, 34) + buf_set_byte(b, 17754, 58) + buf_set_byte(b, 17755, 34) + (buf_set_u64(b, 17757, 3833233334081825826) & 0) + buf_set_byte(b, 17765, 54) + buf_set_byte(b, 17766, 115) + buf_set_byte(b, 17767, 117) + buf_set_byte(b, 17768, 109) + buf_set_byte(b, 17769, 115) + buf_set_byte(b, 17770, 95) in
   b + (z & 0);
 
+/// Symstore DAG helper: init pool 18.
 effect(mmap) fn ssd_init_pool_18(b:int) -> int =
   let z = (buf_set_u64(b, 17771, 4188970205514393715) & 0) + buf_set_byte(b, 17779, 34) + (buf_set_u64(b, 17781, 7953758699403750434) & 0) + (buf_set_u64(b, 17789, 7306085894352759156) & 0) + (buf_set_u64(b, 17797, 3906083645759381368) & 0) + buf_set_byte(b,17805,34) + buf_set_byte(b,17806,58) + buf_set_byte(b,17807,34) + buf_set_byte(b,17809,34) + buf_set_byte(b,17810,125) + buf_set_byte(b,17811,10) + buf_set_byte(b,17813,112) + buf_set_byte(b,17814,97) + buf_set_byte(b,17815,114) + buf_set_byte(b,17816,101) + buf_set_byte(b,17817,110) + buf_set_byte(b,17818,116) + buf_set_byte(b,17819,58) + buf_set_byte(b,17821,10) + buf_set_byte(b,17822,116) + buf_set_byte(b,17823,114) + buf_set_byte(b,17824,101) + buf_set_byte(b,17825,101) + buf_set_byte(b,17826,58) + (buf_set_u64(b, 17828, 8317145080380617482) & 0) + buf_set_byte(b, 17836, 58) + buf_set_byte(b, 17838, 10) + buf_set_byte(b, 17840, 115) + buf_set_byte(b, 17841, 121) in
   b + (z & 0);
 
+/// Symstore DAG helper: init pool 19.
 effect(mmap) fn ssd_init_pool_19(b:int) -> int =
   let z = (buf_set_u64(b, 17842, 7237123013449048685) & 0) + (buf_set_u64(b, 17850, 3630297617925500021) & 0) + (buf_set_u64(b, 17858, 8313477139748435509) & 0) + (buf_set_u64(b, 17866, 8746563554732302696) & 0) + buf_set_byte(b,17874,116) + buf_set_byte(b,17875,101) + buf_set_byte(b,17876,115) + buf_set_byte(b,17877,10) + buf_set_byte(b,17879,32) + buf_set_byte(b,17880,32) + buf_set_byte(b,17882,114) + buf_set_byte(b,17883,111) + buf_set_byte(b,17884,111) + buf_set_byte(b,17885,116) in
   b + (z & 0);
 
+/// Initialize constant string/state for pool.
 effect(mmap) fn init_pool(b:int) -> int =
   let p0 = init_pool_0(b) in
   let p1 = init_pool_1(p0) in
@@ -1149,6 +1272,7 @@ effect(mmap) fn init_pool(b:int) -> int =
 
 // ---- Phase 3.1: Merkle-DAG, Structured Conflict Diff, Manifest Materialization ----
 
+/// Output formatting helper: json esc step.
 effect(mmap) fn out_json_esc_step(b:int, i:int) -> int =
   let ch = buf_byte(b, buf_u64(b, 2600) + i) in
   ch == 34 ? (let x = out_byte(b, 92) in out_byte(x, 34)) :
@@ -1158,6 +1282,7 @@ effect(mmap) fn out_json_esc_step(b:int, i:int) -> int =
   ch < 32  ? out_byte(b, 32) :
   out_byte(b, ch);
 
+/// Output formatting helper: json esc bytes.
 effect(mmap) fn out_json_esc_bytes(b:int, src:int, len:int) -> int =
   let z = (buf_set_u64(b, 2600, src) & 0) + (buf_set_u64(b, 2608, len) & 0) in
   (z & 0) + ((len > 0) ? (iterate(out_json_esc_step, len, b)) : (b));
@@ -1165,6 +1290,7 @@ effect(mmap) fn out_json_esc_bytes(b:int, src:int, len:int) -> int =
 // Scalar slots for diff:
 //   2624=act_pos, 2632=act_len, 2640=prop_pos, 2648=prop_len
 //   2656=line_no, 2664=hunk_cnt, 2672=done
+/// Symstore DAG internal helper: diff emit step.
 effect(mmap) fn diff_emit_step(b:int, _k:int) -> int =
   let done = buf_u64(b, 2672) in
   let ap = buf_u64(b, 2624) in
@@ -1202,17 +1328,20 @@ effect(mmap) fn diff_emit_step(b:int, _k:int) -> int =
     let z2 = buf_set_u64(b7, 2664, hc + 1) in
     b7));
 
+/// JSON/text emission helper: conflict hunks.
 effect(mmap) fn emit_conflict_hunks(b:int, act_len:int, prop_len:int) -> int =
   let z = buf_set_u64(b, 2624, 0) + buf_set_u64(b, 2632, act_len) +
           buf_set_u64(b, 2640, 0) + buf_set_u64(b, 2648, prop_len) +
           buf_set_u64(b, 2656, 0) + buf_set_u64(b, 2664, 0) + buf_set_u64(b, 2672, 0) in
   iterate(diff_emit_step, 4096, b) + (z & 0);
 
+/// Symstore DAG internal helper: ensure dag dirs.
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group) fn ensure_dag_dirs(b:int, store:int) -> int =
   ensure_store_dirs(b, store) != 0 ? -1 :
   (let b1 = build_path4(b, 11648, store, 16693, 0, 0) in
    mkdir_ok(b1, 11648));
 
+/// File/buffer read helper: file into.
 effect(mmap, openat, fstat, read, close) fn read_file_into(b:int, path_off:int, dst_off:int, cap:int) -> int =
   let fd = openat_ro_nf(b, path_off) in
   fd < 0 ? -1 :
@@ -1223,6 +1352,7 @@ effect(mmap, openat, fstat, read, close) fn read_file_into(b:int, path_off:int, 
     nr >= 0 ? nr : -1));
 
 // Read current object bytes into G_ACT (2359296) given act_sha_hex at 13184
+/// Symstore DAG internal helper: load actual obj.
 effect(mmap, openat, fstat, read, close) fn load_actual_obj(b:int, store:int) -> int =
   let b1 = ssd_make_shard2(b, 13704, 13184) in
   let b2 = make_sha_file(b1, 12672, 13184, 16697) in
@@ -1230,6 +1360,7 @@ effect(mmap, openat, fstat, read, close) fn load_actual_obj(b:int, store:int) ->
   read_file_into(b3, 8704, 2359296, 1048576);
 
 // cas-put <store> <symbol> <file> --expect-sha256 <hex|NONE> [--json]
+/// Execute symstore CLI subcommand: cas put.
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group) fn cmd_cas_put(b:int) -> int =
   let argc = cli_argc() in
   argc < 7 ? (let e = emit_err(b, 16788, 16605, 16854) in (e >= 0 ? 2 : 2)) :
@@ -1332,6 +1463,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
           0)))))))));
 
 // diff <store> <symbol> <proposed_file> [--json]
+/// Execute symstore CLI subcommand: diff.
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group) fn cmd_diff(b:int) -> int =
   let argc = cli_argc() in
   argc < 5 ? (let e = emit_err(b, 16788, 16613, 16854) in (e >= 0 ? 2 : 2)) :
@@ -1373,6 +1505,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
 // Emit sorted G_REFS into G_SNAP (1310720)
 // Scalar 2504 = snap_pos
 // Phase 3.4: fast 8-byte SHA64 append + adaptive short-cap cstr append
+/// Buffer accessor helper: app sha64 fast.
 effect(mmap) fn buf_app_sha64_fast(b:int, dst:int, pos:int, src:int, cap:int) -> int =
   pos + 64 > cap ? buf_app_bytes(b, dst, pos, src, 64, cap) :
   (let d = dst + pos in
@@ -1387,16 +1520,19 @@ effect(mmap) fn buf_app_sha64_fast(b:int, dst:int, pos:int, src:int, cap:int) ->
    let z8 = buf_set_byte(b, d + 64, 0) + (z7 & 0) in
    (pos + 64));
 
+/// Symstore DAG internal helper: slen fast.
 effect(mmap) fn slen_fast(b:int, src:int) -> int =
   let b15 = buf_byte(b, src + 15) in
   b15 == 0 ? slen_at(b, src, 16) :
   (buf_byte(b, src + 31) == 0 ? slen_at(b, src, 32) :
    (buf_byte(b, src + 63) == 0 ? slen_at(b, src, 64) : slen_at(b, src, 512)));
 
+/// Buffer accessor helper: app cstr fast.
 effect(mmap) fn buf_app_cstr_fast(b:int, dst:int, pos:int, src:int, cap:int) -> int =
   let len = slen_fast(b, src) in
   buf_app_bytes(b, dst, pos, src, len, cap);
 
+/// Symstore DAG internal helper: snap emit row.
 effect(mmap) fn snap_emit_row(b:int, i:int) -> int =
   let pos = buf_u64(b, 2504) in
   let ent = 6553600 + i * 320 in
@@ -1410,6 +1546,7 @@ effect(mmap) fn snap_emit_row(b:int, i:int) -> int =
 
 // Emit SHA256SUMS into G_SNAP (1310720)
 // Scalar 2504 = sums_pos
+/// Symstore DAG internal helper: sums emit row.
 effect(mmap) fn sums_emit_row(b:int, i:int) -> int =
   let pos = buf_u64(b, 2504) in
   let ent = 6553600 + i * 320 in
@@ -1421,12 +1558,14 @@ effect(mmap) fn sums_emit_row(b:int, i:int) -> int =
   ((buf_set_u64(b, 2504, p4) & 0) & 0) + (b);
 
 // Find last '.' or '/' in symbol name for module extraction
+/// Symstore DAG internal helper: mod split step.
 effect(mmap) fn mod_split_step(b:int, i:int) -> int =
   let ch = buf_byte(b, buf_u64(b, 2680) + i) in
   (ch == 46 || ch == 47) ? (((buf_set_u64(b, 2688, i) & 0) & 0) + b) : b;
 
 // Emit semantic_index.tsv into G_IDX (3407872)
 // Scalar 2512 = idx_pos
+/// Symstore DAG internal helper: idx emit row.
 effect(mmap, openat, fstat, close) fn idx_emit_row(b:int, i:int) -> int =
   let pos = buf_u64(b, 2512) in
   let ent = 6553600 + i * 320 in
@@ -1462,6 +1601,7 @@ effect(mmap, openat, fstat, close) fn idx_emit_row(b:int, i:int) -> int =
 // Phase 3.11: Sorted flat Ref Bundle Cache (<store>/dag/REFS_INDEX)
 // Format: <sha64>\t<name>\t<sig64>\t<obj_size_or_empty>\n
 // Scalar slots: 3064=pos, 3072=len, 3080=cnt, 3088=ok, 3096=ridx_verified
+/// Symstore DAG internal helper: ridx emit row.
 effect(mmap) fn ridx_emit_row(b:int, i:int) -> int =
   let pos = buf_u64(b, 2504) in
   let ent = 6553600 + i * 320 in
@@ -1476,6 +1616,7 @@ effect(mmap) fn ridx_emit_row(b:int, i:int) -> int =
   let p8 = buf_app_u8(b, 1310720, p7, 10, 1048570) in
   ((buf_set_u64(b, 2504, p8) & 0) & 0) + (b);
 
+/// Symstore DAG internal helper: ridx parse step.
 effect(mmap) fn ridx_parse_step(b:int, iter_i:int) -> int =
   let ok = buf_u64(b, 3088) in
   let pos = buf_u64(b, 3064) in
@@ -1515,6 +1656,7 @@ effect(mmap) fn ridx_parse_step(b:int, iter_i:int) -> int =
 
 effect(mmap, openat, read, close)
 
+/// Symstore DAG internal helper: load refs index.
 fn load_refs_index(b:int, store:int) -> int =
   let b1 = build_path4(b, 10112, store, 16693, 19584, 0) in
   let sz = read_ref_fast(b1, 10112, 1310720, 1048000) in
@@ -1526,6 +1668,7 @@ fn load_refs_index(b:int, store:int) -> int =
    let cnt = buf_u64(b2, 3080) in
    (ok == 1 && pos == sz && cnt > 0) ? (let _w = buf_set_u64(b2, 2176, cnt) in 0) : -1);
 
+/// Execute symstore CLI subcommand: dag commit.
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group) fn cmd_dag_commit(b:int) -> int =
   let argc = cli_argc() in
   argc < 3 ? (let e = emit_err(b, 16788, 16618, 16854) in (e >= 0 ? 2 : 2)) :
@@ -1608,6 +1751,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
          0))))))));
 
 // materialize <store> <out_dir> [--json]
+/// Symstore DAG helper: cmd materialize.
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group) fn ssd_cmd_materialize(b:int) -> int =
   let argc = cli_argc() in
   argc < 4 ? (let e = emit_err(b, 16788, 16629, 16854) in (e >= 0 ? 2 : 2)) :
@@ -1714,6 +1858,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
 
 // Persistent batch/serve helpers (pure-GS, zero-libc)
 // Pool extras: 17900="serve\0", 17910="--no-fsync\0", 17924="QUIT\0", 17932="CAS_PUT\0"
+/// Initialize constant string/state for serve strs.
 effect(mmap) fn init_serve_strs(b:int) -> int =
   let z =
     buf_set_byte(b,17900,115) + buf_set_byte(b,17901,101) + buf_set_byte(b,17902,114) + buf_set_byte(b,17903,118) + buf_set_byte(b,17904,101) + buf_set_byte(b,17905,0) + bsb_p8(b,17910,8751450846240058669) + buf_set_byte(b,17918,110) + buf_set_byte(b,17919,99) + buf_set_byte(b,17920,0) + buf_set_byte(b,17924,81) + buf_set_byte(b,17925,85) + buf_set_byte(b,17926,73) + buf_set_byte(b,17927,84) + buf_set_byte(b,17928,0) + bsb_p8(b,17932,23737701728731459) in
@@ -1743,6 +1888,7 @@ effect(mmap) fn init_serve_strs(b:int) -> int =
 //   18720="office\0"
 //   18732="dag\0"
 
+/// Symstore P33 store/txlog helper: put str.
 effect(mmap) fn p33_put_str(b:int, off:int, c0:int, c1:int, c2:int, c3:int) -> int =
   let z0 = buf_set_byte(b, off, c0) in
   let z1 = buf_set_byte(b, off + 1, c1) + (z0 & 0) in
@@ -1750,17 +1896,20 @@ effect(mmap) fn p33_put_str(b:int, off:int, c0:int, c1:int, c2:int, c3:int) -> i
   let z3 = buf_set_byte(b, off + 3, c3) + (z2 & 0) in
   b + (z3 & 0);
 
+/// Symstore P33 store/txlog helper: put s tax.
 effect(mmap) fn p33_put_s_tax(b:int) -> int =
   let b1 = p33_put_str(b, 18000, 116, 97, 120, 95) in
   let b2 = p33_put_str(b1, 18004, 109, 111, 100, 101) in
   (buf_set_byte(b2, 18008, 0) & 0) + (b2);
 
+/// Symstore P33 store/txlog helper: put s rate.
 effect(mmap) fn p33_put_s_rate(b:int) -> int =
   let b1 = p33_put_str(b, 18012, 114, 97, 116, 101) in
   let b2 = p33_put_str(b1, 18016, 95, 117, 110, 105) in
   let z = buf_set_byte(b2, 18020, 116) in
   let _b0 = buf_set_byte(b2, 18021, 0) in b2;
 
+/// Symstore P33 store/txlog helper: put s tol.
 effect(mmap) fn p33_put_s_tol(b:int) -> int =
   let b1 = p33_put_str(b, 18024, 48, 46, 48, 49) in
   let b2 = (buf_set_byte(b1, 18028, 0) & 0) + (b1) in
@@ -1769,6 +1918,7 @@ effect(mmap) fn p33_put_s_tol(b:int) -> int =
   let z = buf_set_byte(b4, 18056, 101) in
   let _b0 = buf_set_byte(b4, 18057, 0) in b4;
 
+/// Symstore P33 store/txlog helper: put s toa.
 effect(mmap) fn p33_put_s_toa(b:int) -> int =
   let b1 = p33_put_str(b, 18032, 84, 69, 78, 68) in
   let b2 = p33_put_str(b1, 18036, 69, 82, 95, 79) in
@@ -1776,6 +1926,7 @@ effect(mmap) fn p33_put_s_toa(b:int) -> int =
   let z = buf_set_byte(b3, 18044, 95) in
   let _b0 = buf_set_byte(b3, 18045, 0) in b3;
 
+/// Symstore P33 store/txlog helper: put s cmds.
 effect(mmap) fn p33_put_s_cmds(b:int) -> int =
   let b1 = p33_put_str(b, 18060, 81, 85, 69, 82) in
   let z1 = buf_set_byte(b1, 18064, 89) in
@@ -1792,6 +1943,7 @@ effect(mmap) fn p33_put_s_cmds(b:int) -> int =
   let z6 = buf_set_byte(b7, 18089, 116) + (z5 & 0) in
   let _b3 = buf_set_byte(b7, 18090, 0) in b7;
 
+/// Symstore P34 helper: put 401a.
 effect(mmap) fn p34_put_401a(b:int) -> int =
   let z0 = buf_set_byte(b, 18800, 116) in
   let z1 = buf_set_byte(b, 18801, 111) + (z0 & 0) in
@@ -1810,6 +1962,7 @@ effect(mmap) fn p34_put_401a(b:int) -> int =
   let z14 = buf_set_byte(b, 18814, 0) + (z13 & 0) in
   b + (z14 & 0);
 
+/// Symstore P34 helper: put 401b.
 effect(mmap) fn p34_put_401b(b:int) -> int =
   let z0 = buf_set_byte(b, 18824, 108) in
   let z1 = buf_set_byte(b, 18825, 111) + (z0 & 0) in
@@ -1824,6 +1977,7 @@ effect(mmap) fn p34_put_401b(b:int) -> int =
   let z10 = buf_set_byte(b, 18834, 0) + (z9 & 0) in
   b + (z10 & 0);
 
+/// Symstore P34 helper: put 501a.
 effect(mmap) fn p34_put_501a(b:int) -> int =
   let z0 = buf_set_byte(b, 18840, 116) in
   let z1 = buf_set_byte(b, 18841, 111) + (z0 & 0) in
@@ -1846,6 +2000,7 @@ effect(mmap) fn p34_put_501a(b:int) -> int =
   let z18 = buf_set_byte(b, 18858, 0) + (z17 & 0) in
   b + (z18 & 0);
 
+/// Symstore P34 helper: put 501b.
 effect(mmap) fn p34_put_501b(b:int) -> int =
   let z0 = buf_set_byte(b, 18864, 120) in
   let z1 = buf_set_byte(b, 18865, 114) + (z0 & 0) in
@@ -1859,6 +2014,7 @@ effect(mmap) fn p34_put_501b(b:int) -> int =
   let z9 = buf_set_byte(b, 18873, 0) + (z8 & 0) in
   b + (z9 & 0);
 
+/// Symstore P34 helper: put 601a.
 effect(mmap) fn p34_put_601a(b:int) -> int =
   let z0 = buf_set_byte(b, 18880, 116) in
   let z1 = buf_set_byte(b, 18881, 111) + (z0 & 0) in
@@ -1879,6 +2035,7 @@ effect(mmap) fn p34_put_601a(b:int) -> int =
   let z16 = buf_set_byte(b, 18896, 0) + (z15 & 0) in
   b + (z16 & 0);
 
+/// Symstore P34 helper: put 601b.
 effect(mmap) fn p34_put_601b(b:int) -> int =
   let z0 = buf_set_byte(b, 18904, 73) in
   let z1 = buf_set_byte(b, 18905, 110) + (z0 & 0) in
@@ -1894,6 +2051,7 @@ effect(mmap) fn p34_put_601b(b:int) -> int =
   let z11 = buf_set_byte(b, 18915, 0) + (z10 & 0) in
   b + (z11 & 0);
 
+/// Symstore P34 helper: put all.
 effect(mmap) fn p34_put_all(b:int) -> int =
   let b1 = p34_put_401a(b) in
   let b2 = p34_put_401b(b1) in
@@ -1902,21 +2060,25 @@ effect(mmap) fn p34_put_all(b:int) -> int =
   let b5 = p34_put_601a(b4) in
   p34_put_601b(b5);
 
+/// Symstore P34 helper: lit inv tx.
 effect(mmap) fn p34_lit_inv_tx(b:int) -> int =
   let c0 = p33_out_u64(b, 7809079444754102388, 8) in
   let c1 = p33_out_u64(c0, 6859316708959282031, 8) in
   p33_out_u64(c1, 3354676, 3);
 
+/// Symstore P34 helper: lit inv pdf.
 effect(mmap) fn p34_lit_inv_pdf(b:int) -> int =
   let c0 = p33_out_u64(b, 7088441725163037808, 8) in
   let c1 = p33_out_u64(c0, 3845906330709945961, 8) in
   p33_out_u64(c1, 57381658505520, 6);
 
+/// Symstore P34 helper: lit inv smtp.
 effect(mmap) fn p34_lit_inv_smtp(b:int) -> int =
   let c0 = p33_out_u64(b, 7020383252769959283, 8) in
   let c1 = p33_out_u64(c0, 3474068827429822320, 8) in
   p33_out_u64(c1, 52, 1);
 
+/// Symstore P33 store/txlog helper: put s tags.
 effect(mmap) fn p33_put_s_tags(b:int) -> int =
   let b1 = p33_put_str(b, 18704, 116, 111, 97, 95) in
   let b2 = (buf_set_byte(b1, 18708, 0) & 0) + (b1) in
@@ -1940,8 +2102,10 @@ effect(mmap) fn p33_put_s_tags(b:int) -> int =
   let z7 = buf_set_byte(b13, 18182, 108) + (z6 & 0) in
   let _b2 = buf_set_byte(b13, 18183, 0) in b13;
 
+/// Symstore P33 store/txlog helper: write cstr step.
 effect(mmap) fn p33_write_cstr_step(b:int, _k:int) -> int = b;
 
+/// Initialize constant string/state for p33 strs.
 effect(mmap) fn init_p33_strs(b:int) -> int =
   let b1 = p33_put_s_tax(b) in
   let b2 = p33_put_s_rate(b1) in
@@ -1953,6 +2117,7 @@ effect(mmap) fn init_p33_strs(b:int) -> int =
   b6;
 
 // Substring match at exact offset: does buf[off .. off+plen) == buf[pat .. pat+plen)?
+/// Symstore P33 store/txlog helper: eq step.
 effect(mmap) fn p33_eq_step(b:int, k:int) -> int =
   let ok = buf_u64(b, 2768) in
   ok == 0 ? b :
@@ -1961,6 +2126,7 @@ effect(mmap) fn p33_eq_step(b:int, k:int) -> int =
    buf_byte(b, off + k) != buf_byte(b, pat + k) ?
      (((buf_set_u64(b, 2768, 0) & 0) & 0) + b) : b);
 
+/// Symstore P33 store/txlog helper: eq at.
 effect(mmap) fn p33_eq_at(b:int, off:int, pat:int, plen:int) -> int =
   let z1 = (buf_set_u64(b, 2768, 1) & 0) in
   let z2 = (buf_set_u64(b, 2776, off) & 0) + (z1 & 0) in
@@ -1969,6 +2135,7 @@ effect(mmap) fn p33_eq_at(b:int, off:int, pat:int, plen:int) -> int =
   buf_u64(b1, 2768);
 
 // Compute FNV-1a 64-bit hash of a line [lo..hi) and mix into slots (hash=2800, cnt=2808)
+/// Symstore P33 store/txlog helper: mix byte step.
 effect(mmap) fn p33_mix_byte_step(b:int, k:int) -> int =
   let lo = buf_u64(b, 2816) in
   let hi = buf_u64(b, 2824) in
@@ -1980,6 +2147,7 @@ effect(mmap) fn p33_mix_byte_step(b:int, k:int) -> int =
    (((buf_set_u64(b, 2800, h1) & 0) & 0) + b));
 
 // Check if buf[lo..hi) contains needle[0..nlen)
+/// Symstore P33 store/txlog helper: find step.
 effect(mmap) fn p33_find_step(b:int, k:int) -> int =
   buf_u64(b, 2832) != 0 ? b :
   (let lo = buf_u64(b, 2816) in
@@ -1990,6 +2158,7 @@ effect(mmap) fn p33_find_step(b:int, k:int) -> int =
     p33_eq_at(b, lo + k, pat, nlen) != 0 ?
       (((buf_set_u64(b, 2832, 1) & 0) & 0) + b) : b));
 
+/// Symstore P33 store/txlog helper: line has.
 effect(mmap) fn p33_line_has(b:int, lo:int, hi:int, pat:int, nlen:int) -> int =
   (hi - lo < nlen) ? 0 :
   (let z1 = buf_set_u64(b, 2832, 0) in
@@ -2005,6 +2174,7 @@ effect(mmap) fn p33_line_has(b:int, lo:int, hi:int, pat:int, nlen:int) -> int =
 // Scan buffer [base..base+len) line-by-line, hashing lines matching needle (pat, nlen)
 // Writes count to slot 2808, hash to slot 2800
 // Uses 2856=cur_pos, 2864=buf_end, 2872=line_end_found, 2880=line_end
+/// Symstore P33 store/txlog helper: lend step.
 effect(mmap) fn p33_lend_step(b:int, k:int) -> int =
   buf_u64(b, 2872) != 0 ? b :
   (let cur = buf_u64(b, 2856) in
@@ -2015,6 +2185,7 @@ effect(mmap) fn p33_lend_step(b:int, k:int) -> int =
       let z2 = (buf_set_u64(b, 2880, pos) & 0) + (z1 & 0) in
       b) : b);
 
+/// Symstore P33 store/txlog helper: scan line step.
 effect(mmap) fn p33_scan_line_step(b:int, _li:int) -> int =
   let cur = buf_u64(b, 2856) in
   let end = buf_u64(b, 2864) in
@@ -2037,6 +2208,7 @@ effect(mmap) fn p33_scan_line_step(b:int, _li:int) -> int =
    let next = le < end ? le + 1 : end in
    ((buf_set_u64(b1, 2856, next) & 0) + b1));
 
+/// Symstore P33 store/txlog helper: inv digest.
 effect(mmap) fn p33_inv_digest(b:int, base:int, len:int, pat:int, nlen:int) -> int =
   let z1 = buf_set_u64(b, 2800, 14695981039346656037) in
   let z2 = buf_set_u64(b, 2808, 0) + (z1 & 0) in
@@ -2048,6 +2220,7 @@ effect(mmap) fn p33_inv_digest(b:int, base:int, len:int, pat:int, nlen:int) -> i
   buf_u64(b1, 2808);
 
 // Returns 0=clean, 1=tax_mode, 2=rate_unit, 3=tolerance, 4=tender_offer_authority_codes
+/// Symstore P33 store/txlog helper: check one inv.
 effect(mmap) fn p33_check_one_inv(b:int, act_len:int, prop_len:int, pat:int, nlen:int) -> int =
   let ac = p33_inv_digest(b, 2359296, act_len, pat, nlen) in
   let ah = ac >= 0 ? buf_u64(b, 2800) : 0 in
@@ -2055,6 +2228,7 @@ effect(mmap) fn p33_check_one_inv(b:int, act_len:int, prop_len:int, pat:int, nle
   let ph = pc >= 0 ? buf_u64(b, 2800) : 0 in
   (ac != pc || ah != ph) ? 1 : 0;
 
+/// Symstore DAG internal helper: check business invariants.
 effect(mmap) fn check_business_invariants(b:int, act_len:int, prop_len:int) -> int =
   act_len <= 0 ? 0 :
   (p33_check_one_inv(b, act_len, prop_len, 18000, 8) != 0 ? 1 :
@@ -2069,9 +2243,11 @@ effect(mmap) fn check_business_invariants(b:int, act_len:int, prop_len:int) -> i
            (p33_check_one_inv(b, act_len, prop_len, 18880, 16) != 0 ? 7 :
             (p33_check_one_inv(b, act_len, prop_len, 18904, 11) != 0 ? 7 : 0)))))))))));
 
+/// Symstore P33 store/txlog helper: out u8.
 effect(mmap) fn p33_out_u8(b:int, ch:int) -> int =
   out_byte(b, ch);
 
+/// Symstore P33 store/txlog helper: out u64.
 effect(mmap) fn p33_out_u64(b:int, w:int, n:int) -> int =
   let b0 = p33_out_u8(b, w & 255) in
   let b1 = n > 1 ? p33_out_u8(b0, (w >> 8) & 255) : b0 in
@@ -2082,6 +2258,7 @@ effect(mmap) fn p33_out_u64(b:int, w:int, n:int) -> int =
   let b6 = n > 6 ? p33_out_u8(b5, (w >> 48) & 255) : b5 in
   n > 7 ? p33_out_u8(b6, (w >> 56) & 255) : b6;
 
+/// Symstore P33 store/txlog helper: lit inv h.
 effect(mmap) fn p33_lit_inv_h(b:int) -> int =
   let c0 = p33_out_u64(b, 8319683848551211643, 8) in
   let c1 = p33_out_u64(c0, 6218988808975825442, 8) in
@@ -2090,27 +2267,33 @@ effect(mmap) fn p33_lit_inv_h(b:int) -> int =
   let c4 = p33_out_u64(c3, 7813572100839645740, 8) in
   p33_out_u64(c4, 2243106, 3);
 
+/// Symstore P33 store/txlog helper: lit inv m1.
 effect(mmap) fn p33_lit_inv_m1(b:int) -> int =
   let c0 = p33_out_u64(b, 8241999009647045666, 8) in
   p33_out_u64(c0, 9634068864852329, 7);
 
+/// Symstore P33 store/txlog helper: lit inv tax.
 effect(mmap) fn p33_lit_inv_tax(b:int) -> int =
   p33_out_u64(b, 7306087011045630324, 8);
 
+/// Symstore P33 store/txlog helper: lit inv rate.
 effect(mmap) fn p33_lit_inv_rate(b:int) -> int =
   let c0 = p33_out_u64(b, 7597138674005074290, 8) in
   p33_out_u64(c0, 116, 1);
 
+/// Symstore P33 store/txlog helper: lit inv tol.
 effect(mmap) fn p33_lit_inv_tol(b:int) -> int =
   let c0 = p33_out_u64(b, 7164771201148809076, 8) in
   p33_out_u64(c0, 101, 1);
 
+/// Symstore P33 store/txlog helper: lit inv toa.
 effect(mmap) fn p33_lit_inv_toa(b:int) -> int =
   let c0 = p33_out_u64(b, 8025258840799733108, 8) in
   let c1 = p33_out_u64(c0, 8391720543243822694, 8) in
   let c2 = p33_out_u64(c1, 7160575473434652520, 8) in
   p33_out_u64(c2, 1936024687, 4);
 
+/// Symstore P33 store/txlog helper: lit inv m2.
 effect(mmap) fn p33_lit_inv_m2(b:int) -> int =
   let c0 = p33_out_u64(b, 8030869648866159650, 8) in
   let c1 = p33_out_u64(c0, 8241983636769481326, 8) in
@@ -2121,31 +2304,37 @@ effect(mmap) fn p33_lit_inv_m2(b:int) -> int =
   let c6 = p33_out_u64(c5, 8313482602987414369, 8) in
   p33_out_u64(c6, 2466321362154840424, 8);
 
+/// Symstore P33 store/txlog helper: lit inv m3.
 effect(mmap) fn p33_lit_inv_m3(b:int) -> int =
   let c0 = p33_out_u64(b, 8030040672899836962, 8) in
   let c1 = p33_out_u64(c0, 3630297619368273267, 8) in
   p33_out_u64(c1, 147004208693, 5);
 
+/// Symstore P33 store/txlog helper: lit end.
 effect(mmap) fn p33_lit_end(b:int) -> int =
   let o0 = p33_out_u8(b, 34) in
   let o1 = p33_out_u8(o0, 125) in
   let o2 = p33_out_u8(o1, 10) in
   o2;
 
+/// Symstore P33 store/txlog helper: lit q h.
 effect(mmap) fn p33_lit_q_h(b:int) -> int =
   let c0 = p33_out_u64(b, 8319683848551211643, 8) in
   let c1 = p33_out_u64(c0, 6436283050201594402, 8) in
   let c2 = p33_out_u64(c1, 8751376073860271967, 8) in
   p33_out_u64(c2, 9634068730700397, 7);
 
+/// Symstore P33 store/txlog helper: lit q m1.
 effect(mmap) fn p33_lit_q_m1(b:int) -> int =
   let c0 = p33_out_u64(b, 3833233334081825826, 8) in
   p33_out_u64(c0, 574235190, 4);
 
+/// Symstore P33 store/txlog helper: lit q m2.
 effect(mmap) fn p33_lit_q_m2(b:int) -> int =
   let c0 = p33_out_u64(b, 8313477139750071330, 8) in
   p33_out_u64(c0, 2466321362154840424, 8);
 
+/// Symstore P33 store/txlog helper: lit q miss.
 effect(mmap) fn p33_lit_q_miss(b:int) -> int =
   let c0 = p33_out_u64(b, 8319683848551211643, 8) in
   let c1 = p33_out_u64(c0, 6075160593434819106, 8) in
@@ -2153,27 +2342,32 @@ effect(mmap) fn p33_lit_q_miss(b:int) -> int =
   let c3 = p33_out_u64(c2, 2480479963308454690, 8) in
   p33_out_u64(c3, 8762, 2);
 
+/// Symstore P33 store/txlog helper: lit imp h.
 effect(mmap) fn p33_lit_imp_h(b:int) -> int =
   let c0 = p33_out_u64(b, 8319683848551211643, 8) in
   let c1 = p33_out_u64(c0, 4846242966897048098, 8) in
   let c2 = p33_out_u64(c1, 8296241989373878100, 8) in
   p33_out_u64(c2, 2466321595059301753, 8);
 
+/// Symstore P33 store/txlog helper: lit imp dom.
 effect(mmap) fn p33_lit_imp_dom(b:int) -> int =
   let c0 = p33_out_u64(b, 7593470771912125474, 8) in
   p33_out_u64(c0, 574235246, 4);
 
+/// Symstore P33 store/txlog helper: lit imp om.
 effect(mmap) fn p33_lit_imp_om(b:int) -> int =
   let c0 = p33_out_u64(b, 7867055601730610799, 8) in
   let c1 = p33_out_u64(c0, 7092436507766060129, 8) in
   let c2 = p33_out_u64(c1, 7434722157884830309, 8) in
   p33_out_u64(c2, 6648929, 3);
 
+/// Symstore P33 store/txlog helper: lit imp os.
 effect(mmap) fn p33_lit_imp_os(b:int) -> int =
   let c0 = p33_out_u64(b, 7867055601730610799, 8) in
   let c1 = p33_out_u64(c0, 3275087133880184417, 8) in
   p33_out_u64(c1, 29551, 2);
 
+/// Symstore P33 store/txlog helper: lit imp std.
 effect(mmap) fn p33_lit_imp_std(b:int) -> int =
   let o0 = p33_out_u8(b, 115) in
   let o1 = p33_out_u8(o0, 116) in
@@ -2183,9 +2377,11 @@ effect(mmap) fn p33_lit_imp_std(b:int) -> int =
   let o5 = p33_out_u8(o4, 98) in
   o5;
 
+/// Symstore P33 store/txlog helper: lit imp sym.
 effect(mmap) fn p33_lit_imp_sym(b:int) -> int =
   p33_out_u64(b, 7310027691119180147, 8);
 
+/// Symstore P33 store/txlog helper: lit imp gen.
 effect(mmap) fn p33_lit_imp_gen(b:int) -> int =
   let o0 = p33_out_u8(b, 103) in
   let o1 = p33_out_u8(o0, 101) in
@@ -2196,6 +2392,7 @@ effect(mmap) fn p33_lit_imp_gen(b:int) -> int =
   let o6 = p33_out_u8(o5, 108) in
   o6;
 
+/// Symstore P33 store/txlog helper: lit imp invs on.
 effect(mmap) fn p33_lit_imp_invs_on(b:int) -> int =
   let c0 = p33_out_u64(b, 7310012246411848738, 8) in
   let c1 = p33_out_u64(c0, 7598242682613882724, 8) in
@@ -2220,6 +2417,7 @@ effect(mmap) fn p33_lit_imp_invs_on(b:int) -> int =
   let c20 = p33_out_u64(c19, 4189020990299139171, 8) in
   p33_out_u64(c20, 687409, 3);
 
+/// Symstore P33 store/txlog helper: lit imp invs off.
 effect(mmap) fn p33_lit_imp_invs_off(b:int) -> int =
   let c0 = p33_out_u64(b, 7310012246411848738, 8) in
   let c1 = p33_out_u64(c0, 7598242682613882724, 8) in
@@ -2228,6 +2426,7 @@ effect(mmap) fn p33_lit_imp_invs_off(b:int) -> int =
   let c4 = p33_out_u64(c3, 3475127877063896940, 8) in
   p33_out_u64(c4, 2685, 2);
 
+/// JSON/text emission helper: invariant conflict.
 effect(mmap, write) fn emit_invariant_conflict(b:int, inv_id:int) -> int =
   let bo = out_reset(b) in
   let bo1 = p33_lit_inv_h(bo) in
@@ -2248,6 +2447,7 @@ effect(mmap, write) fn emit_invariant_conflict(b:int, inv_id:int) -> int =
 
 // Domain classification for symbol at 8500000:
 // 1=office-math-membership-gate, 2=office-managers-os, 3=stdlib, 4=symstore, 0=general
+/// Symstore P33 store/txlog helper: classify domain.
 effect(mmap) fn p33_classify_domain(b:int) -> int =
   let sl = slen_at(b, 8500000, 256) in
   p33_line_has(b, 8500000, 8500000 + sl, 18704, 4) != 0 ? 1 :
@@ -2255,6 +2455,7 @@ effect(mmap) fn p33_classify_domain(b:int) -> int =
    (p33_line_has(b, 8500000, 8500000 + sl, 18712, 4) != 0 ? 3 :
     (p33_line_has(b, 8500000, 8500000 + sl, 18732, 3) != 0 ? 4 : 0)));
 
+/// Symstore IPC/server handler helper: query sym.
 effect(mmap, openat, fstat, getdents64, read, write, close) fn serve_query_sym(b:int) -> int =
   let symlen = slen_at(b, 8500000, 256) in
   let b6 = sha256_hex_at(b, 8500000, symlen, 12800) in
@@ -2279,6 +2480,7 @@ effect(mmap, openat, fstat, getdents64, read, write, close) fn serve_query_sym(b
      let fl = out_flush(bo7, 1) in
      0);
 
+/// Symstore IPC/server handler helper: impact sym.
 effect(mmap, write) fn serve_impact_sym(b:int) -> int =
   let dom = p33_classify_domain(b) in
 
@@ -2294,6 +2496,7 @@ effect(mmap, write) fn serve_impact_sym(b:int) -> int =
   let fl = out_flush(bo5, 1) in
   0;
 
+/// Execute symstore CLI subcommand: impact.
 effect(mmap, write) fn cmd_impact(b:int) -> int =
   let argc = cli_argc() in
   argc < 4 ? (let e = emit_err(b, 16788, 18084, 16854) in (e >= 0 ? 2 : 2)) :
@@ -2303,6 +2506,7 @@ effect(mmap, write) fn cmd_impact(b:int) -> int =
 
 // Read one '\n'-terminated line from stdin (fd=0) into 8502000 (cap 1023)
 // Returns length >= 0 on success, -1 on EOF with 0 bytes
+/// Symstore IPC/server handler helper: rl step.
 effect(mmap, read) fn serve_rl_step(b:int, i:int) -> int =
   let done = buf_u64(b, 2700) in
   done != 0 ? b :
@@ -2318,6 +2522,7 @@ effect(mmap, read) fn serve_rl_step(b:int, i:int) -> int =
     (let z = buf_set_u64(b, 2708, i + 1) in
      b)));
 
+/// Symstore IPC/server handler helper: read line.
 effect(mmap, read) fn serve_read_line(b:int) -> int =
   let z0 = (buf_set_u64(b, 2700, 0) & 0) + (buf_set_u64(b, 2708, 0) & 0) in
   let b1 = iterate(serve_rl_step, 1020, b) + (z0 & 0) in
@@ -2325,6 +2530,7 @@ effect(mmap, read) fn serve_read_line(b:int) -> int =
   n >= 0 ? (let z1 = buf_set_byte(b1, 8502000 + n, 0) in n + (z1 & 0)) : -1;
 
 // Extract token starting at pos into dst (space/tab/NUL terminated), returns next pos
+/// Symstore IPC/server handler helper: tok step.
 effect(mmap) fn serve_tok_step(b:int, k:int) -> int =
   let done = buf_u64(b, 2724) in
   done != 0 ? b :
@@ -2337,11 +2543,13 @@ effect(mmap) fn serve_tok_step(b:int, k:int) -> int =
      (let z = buf_set_byte(b, dst + k, ch) + (buf_set_u64(b, 2740, pos + k + 1) & 0) in
       b));
 
+/// Symstore IPC/server handler helper: skip ws step.
 effect(mmap) fn serve_skip_ws_step(b:int, k:int) -> int =
   let p0 = buf_u64(b, 2716) in
   let ch = buf_byte(b, 8502000 + p0) in
   (ch == 32 || ch == 9) ? (let z = (buf_set_u64(b, 2716, p0 + 1) & 0) in b + (z & 0)) : b;
 
+/// Symstore IPC/server handler helper: next tok.
 effect(mmap) fn serve_next_tok(b:int, pos:int, dst:int) -> int =
   let z0 = buf_set_u64(b, 2716, pos) in
   let bs = iterate(serve_skip_ws_step, 32, b) + (z0 & 0) in
@@ -2355,6 +2563,7 @@ effect(mmap) fn serve_next_tok(b:int, pos:int, dst:int) -> int =
 
 // Execute one CAS_PUT inside persistent serve worker using pre-initialized store dir at 8192
 // Inputs: 8500000=symbol, 14480=file, 15104=expect_sha256, do_sync=buf_u64(b, 2748)
+/// Symstore IPC/server handler helper: cas put.
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group) fn serve_cas_put(b:int) -> int =
   let do_sync = buf_u64(b, 2748) in
   let prop_len = read_file_into(b, 14480, 262144, 1048576) in
@@ -2453,6 +2662,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
         let fl = out_flush(bo13, 1) in
         0)))))));
 
+/// Symstore DAG helper: serve one step.
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group) fn ssd_serve_one_step(b:int, iter_i:int) -> int =
   buf_u64(b, 2756) != 0 ? b :
   (let n = serve_read_line(b) in
@@ -2480,6 +2690,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
         b))))))));
 
 // ===== ARCH-3: Semantic Impact & Graph Engine (REFS_INDEX + fail-closed) =====
+/// Symstore DAG v3 helper: s query.
 effect(mmap) fn a3_s_query(b:int) -> int =
   let z0 = buf_set_byte(b, 20500, 113) in
   let z1 = buf_set_byte(b, 20501, 117) + (z0 & 0) in
@@ -2488,6 +2699,7 @@ effect(mmap) fn a3_s_query(b:int) -> int =
   let z4 = buf_set_byte(b, 20504, 121) + (z3 & 0) in
   let z5 = buf_set_byte(b, 20505, 0) + (z4 & 0) in
   b + (z5 & 0);
+/// Symstore DAG v3 helper: s graph.
 effect(mmap) fn a3_s_graph(b:int) -> int =
   let z0 = buf_set_byte(b, 20512, 103) in
   let z1 = buf_set_byte(b, 20513, 114) + (z0 & 0) in
@@ -2496,6 +2708,7 @@ effect(mmap) fn a3_s_graph(b:int) -> int =
   let z4 = buf_set_byte(b, 20516, 104) + (z3 & 0) in
   let z5 = buf_set_byte(b, 20517, 0) + (z4 & 0) in
   b + (z5 & 0);
+/// Symstore DAG v3 helper: s tsv.
 effect(mmap) fn a3_s_tsv(b:int) -> int =
   let z0 = buf_set_byte(b, 20524, 45) in
   let z1 = buf_set_byte(b, 20525, 45) + (z0 & 0) in
@@ -2504,6 +2717,7 @@ effect(mmap) fn a3_s_tsv(b:int) -> int =
   let z4 = buf_set_byte(b, 20528, 118) + (z3 & 0) in
   let z5 = buf_set_byte(b, 20529, 0) + (z4 & 0) in
   b + (z5 & 0);
+/// Symstore DAG v3 helper: s sum.
 effect(mmap) fn a3_s_sum(b:int) -> int =
   let z0 = buf_set_byte(b, 20536, 45) in
   let z1 = buf_set_byte(b, 20537, 45) + (z0 & 0) in
@@ -2516,6 +2730,7 @@ effect(mmap) fn a3_s_sum(b:int) -> int =
   let z8 = buf_set_byte(b, 20544, 121) + (z7 & 0) in
   let z9 = buf_set_byte(b, 20545, 0) + (z8 & 0) in
   b + (z9 & 0);
+/// Symstore DAG v3 helper: s json.
 effect(mmap) fn a3_s_json(b:int) -> int =
   let z0 = buf_set_byte(b, 20552, 45) in
   let z1 = buf_set_byte(b, 20553, 45) + (z0 & 0) in
@@ -2525,6 +2740,7 @@ effect(mmap) fn a3_s_json(b:int) -> int =
   let z5 = buf_set_byte(b, 20557, 110) + (z4 & 0) in
   let z6 = buf_set_byte(b, 20558, 0) + (z5 & 0) in
   b + (z6 & 0);
+/// Symstore DAG v3 helper: s ns off.
 effect(mmap) fn a3_s_ns_off(b:int) -> int =
   let z0 = buf_set_byte(b, 20564, 111) in
   let z1 = buf_set_byte(b, 20565, 102) + (z0 & 0) in
@@ -2536,6 +2752,7 @@ effect(mmap) fn a3_s_ns_off(b:int) -> int =
   let z7 = buf_set_byte(b, 20571, 58) + (z6 & 0) in
   let z8 = buf_set_byte(b, 20572, 0) + (z7 & 0) in
   b + (z8 & 0);
+/// Symstore DAG v3 helper: s ns gam.
 effect(mmap) fn a3_s_ns_gam(b:int) -> int =
   let z0 = buf_set_byte(b, 20576, 103) in
   let z1 = buf_set_byte(b, 20577, 97) + (z0 & 0) in
@@ -2545,6 +2762,7 @@ effect(mmap) fn a3_s_ns_gam(b:int) -> int =
   let z5 = buf_set_byte(b, 20581, 58) + (z4 & 0) in
   let z6 = buf_set_byte(b, 20582, 0) + (z5 & 0) in
   b + (z6 & 0);
+/// Symstore DAG v3 helper: s ns srv.
 effect(mmap) fn a3_s_ns_srv(b:int) -> int =
   let z0 = buf_set_byte(b, 20588, 115) in
   let z1 = buf_set_byte(b, 20589, 101) + (z0 & 0) in
@@ -2556,6 +2774,7 @@ effect(mmap) fn a3_s_ns_srv(b:int) -> int =
   let z7 = buf_set_byte(b, 20595, 58) + (z6 & 0) in
   let z8 = buf_set_byte(b, 20596, 0) + (z7 & 0) in
   b + (z8 & 0);
+/// Symstore DAG v3 helper: s ns std.
 effect(mmap) fn a3_s_ns_std(b:int) -> int =
   let z0 = buf_set_byte(b, 20600, 115) in
   let z1 = buf_set_byte(b, 20601, 116) + (z0 & 0) in
@@ -2564,6 +2783,7 @@ effect(mmap) fn a3_s_ns_std(b:int) -> int =
   let z4 = buf_set_byte(b, 20604, 58) + (z3 & 0) in
   let z5 = buf_set_byte(b, 20605, 0) + (z4 & 0) in
   b + (z5 & 0);
+/// Symstore DAG v3 helper: s ns sym.
 effect(mmap) fn a3_s_ns_sym(b:int) -> int =
   let z0 = buf_set_byte(b, 20612, 115) in
   let z1 = buf_set_byte(b, 20613, 121) + (z0 & 0) in
@@ -2577,6 +2797,7 @@ effect(mmap) fn a3_s_ns_sym(b:int) -> int =
   let z9 = buf_set_byte(b, 20621, 58) + (z8 & 0) in
   let z10 = buf_set_byte(b, 20622, 0) + (z9 & 0) in
   b + (z10 & 0);
+/// Symstore DAG v3 helper: s d off.
 effect(mmap) fn a3_s_d_off(b:int) -> int =
   let z0 = buf_set_byte(b, 20628, 111) in
   let z1 = buf_set_byte(b, 20629, 102) + (z0 & 0) in
@@ -2586,6 +2807,7 @@ effect(mmap) fn a3_s_d_off(b:int) -> int =
   let z5 = buf_set_byte(b, 20633, 101) + (z4 & 0) in
   let z6 = buf_set_byte(b, 20634, 0) + (z5 & 0) in
   b + (z6 & 0);
+/// Symstore DAG v3 helper: s d gam.
 effect(mmap) fn a3_s_d_gam(b:int) -> int =
   let z0 = buf_set_byte(b, 20640, 103) in
   let z1 = buf_set_byte(b, 20641, 97) + (z0 & 0) in
@@ -2593,6 +2815,7 @@ effect(mmap) fn a3_s_d_gam(b:int) -> int =
   let z3 = buf_set_byte(b, 20643, 101) + (z2 & 0) in
   let z4 = buf_set_byte(b, 20644, 0) + (z3 & 0) in
   b + (z4 & 0);
+/// Symstore DAG v3 helper: s d srv.
 effect(mmap) fn a3_s_d_srv(b:int) -> int =
   let z0 = buf_set_byte(b, 20652, 115) in
   let z1 = buf_set_byte(b, 20653, 101) + (z0 & 0) in
@@ -2602,6 +2825,7 @@ effect(mmap) fn a3_s_d_srv(b:int) -> int =
   let z5 = buf_set_byte(b, 20657, 114) + (z4 & 0) in
   let z6 = buf_set_byte(b, 20658, 0) + (z5 & 0) in
   b + (z6 & 0);
+/// Symstore DAG v3 helper: s d std.
 effect(mmap) fn a3_s_d_std(b:int) -> int =
   let z0 = buf_set_byte(b, 20664, 115) in
   let z1 = buf_set_byte(b, 20665, 116) + (z0 & 0) in
@@ -2611,6 +2835,7 @@ effect(mmap) fn a3_s_d_std(b:int) -> int =
   let z5 = buf_set_byte(b, 20669, 98) + (z4 & 0) in
   let z6 = buf_set_byte(b, 20670, 0) + (z5 & 0) in
   b + (z6 & 0);
+/// Symstore DAG v3 helper: s d sym.
 effect(mmap) fn a3_s_d_sym(b:int) -> int =
   let z0 = buf_set_byte(b, 20676, 115) in
   let z1 = buf_set_byte(b, 20677, 121) + (z0 & 0) in
@@ -2622,6 +2847,7 @@ effect(mmap) fn a3_s_d_sym(b:int) -> int =
   let z7 = buf_set_byte(b, 20683, 101) + (z6 & 0) in
   let z8 = buf_set_byte(b, 20684, 0) + (z7 & 0) in
   b + (z8 & 0);
+/// Symstore DAG v3 helper: s d oth.
 effect(mmap) fn a3_s_d_oth(b:int) -> int =
   let z0 = buf_set_byte(b, 20692, 111) in
   let z1 = buf_set_byte(b, 20693, 116) + (z0 & 0) in
@@ -2630,6 +2856,7 @@ effect(mmap) fn a3_s_d_oth(b:int) -> int =
   let z4 = buf_set_byte(b, 20696, 114) + (z3 & 0) in
   let z5 = buf_set_byte(b, 20697, 0) + (z4 & 0) in
   b + (z5 & 0);
+/// Symstore DAG v3 helper: s none.
 effect(mmap) fn a3_s_none(b:int) -> int =
   let z0 = buf_set_byte(b, 20704, 78) in
   let z1 = buf_set_byte(b, 20705, 79) + (z0 & 0) in
@@ -2637,6 +2864,7 @@ effect(mmap) fn a3_s_none(b:int) -> int =
   let z3 = buf_set_byte(b, 20707, 69) + (z2 & 0) in
   let z4 = buf_set_byte(b, 20708, 0) + (z3 & 0) in
   b + (z4 & 0);
+/// Initialize constant string/state for arch3 strs.
 effect(mmap) fn init_arch3_strs(b:int) -> int =
   let a0 = a3_s_query(b) in
   let a1 = a3_s_graph(a0) in
@@ -2657,6 +2885,7 @@ effect(mmap) fn init_arch3_strs(b:int) -> int =
   let a16 = a3_s_none(a15) in
   a16;
 
+/// Symstore DAG v3 helper: l err nf j.
 effect(mmap) fn a3_l_err_nf_j(b:int) -> int =
   let c0 = p33_out_u64(b, 8319683848551211643, 8) in
   let c1 = p33_out_u64(c0, 5931049747570899490, 8) in
@@ -2665,11 +2894,13 @@ effect(mmap) fn a3_l_err_nf_j(b:int) -> int =
   let c4 = p33_out_u64(c3, 5070864405036485711, 8) in
   let c5 = p33_out_u64(c4, 8152126801180513615, 8) in
   p33_out_u64(c5, 9634068949001589, 7);
+/// Symstore DAG v3 helper: l err nf t.
 effect(mmap) fn a3_l_err_nf_t(b:int) -> int =
   let c0 = p33_out_u64(b, 6864903456118952517, 8) in
   let c1 = p33_out_u64(c0, 5647316361044384083, 8) in
   let c2 = p33_out_u64(c1, 4921965241733960783, 8) in
   p33_out_u64(c2, 9, 1);
+/// Symstore DAG v3 helper: l q ex j1.
 effect(mmap) fn a3_l_q_ex_j1(b:int) -> int =
   let c0 = p33_out_u64(b, 8319683848551211643, 8) in
   let c1 = p33_out_u64(c0, 6436283050201594402, 8) in
@@ -2677,13 +2908,16 @@ effect(mmap) fn a3_l_q_ex_j1(b:int) -> int =
   let c3 = p33_out_u64(c2, 7023474816562914660, 8) in
   let c4 = p33_out_u64(c3, 7888462812922672227, 8) in
   p33_out_u64(c4, 37633080979298, 6);
+/// Symstore DAG v3 helper: l q sz.
 effect(mmap) fn a3_l_q_sz(b:int) -> int =
   let c0 = p33_out_u64(b, 2478521763259100194, 8) in
   p33_out_u64(c0, 58, 1);
+/// Symstore DAG v3 helper: l q hit.
 effect(mmap) fn a3_l_q_hit(b:int) -> int =
   let c0 = p33_out_u64(b, 7592914380395782700, 8) in
   let c1 = p33_out_u64(c0, 8388350540205352046, 8) in
   p33_out_u64(c1, 14882, 2);
+/// Symstore DAG v3 helper: l q px j1.
 effect(mmap) fn a3_l_q_px_j1(b:int) -> int =
   let c0 = p33_out_u64(b, 8319683848551211643, 8) in
   let c1 = p33_out_u64(c0, 6436283050201594402, 8) in
@@ -2691,41 +2925,51 @@ effect(mmap) fn a3_l_q_px_j1(b:int) -> int =
   let c3 = p33_out_u64(c2, 7310028437482268004, 8) in
   let c4 = p33_out_u64(c3, 8462582747758094694, 8) in
   p33_out_u64(c4, 37633081832037, 6);
+/// Symstore DAG v3 helper: l q mat.
 effect(mmap) fn a3_l_q_mat(b:int) -> int =
   let c0 = p33_out_u64(b, 7521983764430466082, 8) in
   p33_out_u64(c0, 975332453, 4);
+/// Symstore DAG v3 helper: l q syms.
 effect(mmap) fn a3_l_q_syms(b:int) -> int =
   let c0 = p33_out_u64(b, 7813572100839645740, 8) in
   p33_out_u64(c0, 1530536563, 4);
+/// Symstore DAG v3 helper: l imp j1.
 effect(mmap) fn a3_l_imp_j1(b:int) -> int =
   let c0 = p33_out_u64(b, 8319683848551211643, 8) in
   let c1 = p33_out_u64(c0, 4846242966897048098, 8) in
   let c2 = p33_out_u64(c1, 7092458523579916884, 8) in
   p33_out_u64(c2, 147004222575, 5);
+/// Symstore DAG v3 helper: l imp dep.
 effect(mmap) fn a3_l_imp_dep(b:int) -> int =
   let c0 = p33_out_u64(b, 8386658473162842668, 8) in
   let c1 = p33_out_u64(c0, 7306085877458232415, 8) in
   p33_out_u64(c1, 249686094958, 5);
+/// Symstore DAG v3 helper: l imp ns.
 effect(mmap) fn a3_l_imp_ns(b:int) -> int =
   let c0 = p33_out_u64(b, 8102931675030102572, 8) in
   let c1 = p33_out_u64(c0, 7092458524607079265, 8) in
   p33_out_u64(c1, 249686092911, 5);
+/// Symstore DAG v3 helper: l imp tot.
 effect(mmap) fn a3_l_imp_tot(b:int) -> int =
   let c0 = p33_out_u64(b, 6875977883801887276, 8) in
   let c1 = p33_out_u64(c0, 2482447045259786611, 8) in
   p33_out_u64(c1, 58, 1);
+/// Symstore DAG v3 helper: l imp bps.
 effect(mmap) fn a3_l_imp_bps(b:int) -> int =
   let c0 = p33_out_u64(b, 6878249393168982572, 8) in
   let c1 = p33_out_u64(c0, 7088511286621004146, 8) in
   p33_out_u64(c1, 975336304, 4);
+/// Symstore DAG v3 helper: l imp gates.
 effect(mmap) fn a3_l_imp_gates(b:int) -> int =
   let c0 = p33_out_u64(b, 8386658421572706860, 8) in
   let c1 = p33_out_u64(c0, 8315180248704443493, 8) in
   p33_out_u64(c1, 5978658, 3);
+/// Symstore DAG v3 helper: l imp invs.
 effect(mmap) fn a3_l_imp_invs(b:int) -> int =
   let c0 = p33_out_u64(b, 8241999009647045725, 8) in
   let c1 = p33_out_u64(c0, 8386088930619842921, 8) in
   p33_out_u64(c1, 6573604450993795679, 8);
+/// Symstore DAG v3 helper: l g j1.
 effect(mmap) fn a3_l_g_j1(b:int) -> int =
   let c0 = p33_out_u64(b, 8319683848551211643, 8) in
   let c1 = p33_out_u64(c0, 5210736590504213026, 8) in
@@ -2733,65 +2977,81 @@ effect(mmap) fn a3_l_g_j1(b:int) -> int =
   let c3 = p33_out_u64(c2, 7809651250875739170, 8) in
   let c4 = p33_out_u64(c3, 8317145080380617567, 8) in
   p33_out_u64(c4, 14882, 2);
+/// Symstore DAG v3 helper: l g bytes.
 effect(mmap) fn a3_l_g_bytes(b:int) -> int =
   let c0 = p33_out_u64(b, 6875977883801887276, 8) in
   p33_out_u64(c0, 16363427667933538, 7);
+/// Symstore DAG v3 helper: l g root.
 effect(mmap) fn a3_l_g_root(b:int) -> int =
   let c0 = p33_out_u64(b, 8241417329497612844, 8) in
   p33_out_u64(c0, 37633081503599, 6);
+/// Symstore DAG v3 helper: l g hit.
 effect(mmap) fn a3_l_g_hit(b:int) -> int =
   let c0 = p33_out_u64(b, 6877953641817451554, 8) in
   let c1 = p33_out_u64(c0, 7595425742262136425, 8) in
   p33_out_u64(c1, 3809908, 3);
+/// Symstore DAG v3 helper: l g doms.
 effect(mmap) fn a3_l_g_doms(b:int) -> int =
   let c0 = p33_out_u64(b, 7955997339374854700, 8) in
   let c1 = p33_out_u64(c0, 7378707233380115059, 8) in
   p33_out_u64(c1, 249685173097, 5);
+/// Symstore DAG v3 helper: l g gam.
 effect(mmap) fn a3_l_g_gam(b:int) -> int =
   p33_out_u64(b, 4189022123867972140, 8);
+/// Symstore DAG v3 helper: l g srv.
 effect(mmap) fn a3_l_g_srv(b:int) -> int =
   let c0 = p33_out_u64(b, 8243124926671954476, 8) in
   p33_out_u64(c0, 14882, 2);
+/// Symstore DAG v3 helper: l g std.
 effect(mmap) fn a3_l_g_std(b:int) -> int =
   let c0 = p33_out_u64(b, 7091318266977788460, 8) in
   p33_out_u64(c0, 14882, 2);
+/// Symstore DAG v3 helper: l g sym.
 effect(mmap) fn a3_l_g_sym(b:int) -> int =
   let c0 = p33_out_u64(b, 8031170949534655020, 8) in
   p33_out_u64(c0, 975332722, 4);
+/// Symstore DAG v3 helper: l g oth.
 effect(mmap) fn a3_l_g_oth(b:int) -> int =
   let c0 = p33_out_u64(b, 2482157843939009068, 8) in
   p33_out_u64(c0, 58, 1);
+/// Symstore DAG v3 helper: l gates off.
 effect(mmap) fn a3_l_gates_off(b:int) -> int =
   let c0 = p33_out_u64(b, 3271130008695238434, 8) in
   let c1 = p33_out_u64(c0, 8386097425864221037, 8) in
   let c2 = p33_out_u64(c1, 8317437622224691813, 8) in
   let c3 = p33_out_u64(c2, 7449345404785815412, 8) in
   p33_out_u64(c3, 34, 1);
+/// Symstore DAG v3 helper: l gates gam.
 effect(mmap) fn a3_l_gates_gam(b:int) -> int =
   let c0 = p33_out_u64(b, 8028842149344798498, 8) in
   let c1 = p33_out_u64(c0, 8247338242306568303, 8) in
   let c2 = p33_out_u64(c1, 8751376073862964065, 8) in
   let c3 = p33_out_u64(c2, 7218537319915352941, 8) in
   p33_out_u64(c3, 2254689, 3);
+/// Symstore DAG v3 helper: l gates srv.
 effect(mmap) fn a3_l_gates_srv(b:int) -> int =
   let c0 = p33_out_u64(b, 8532963879996909602, 8) in
   let c1 = p33_out_u64(c0, 2462380915404400429, 8) in
   let c2 = p33_out_u64(c1, 7310027691119180147, 8) in
   p33_out_u64(c2, 147763323949, 5);
+/// Symstore DAG v3 helper: l gates std.
 effect(mmap) fn a3_l_gates_std(b:int) -> int =
   let c0 = p33_out_u64(b, 3270292193687139106, 8) in
   let c1 = p33_out_u64(c0, 7163384699739268467, 8) in
   let c2 = p33_out_u64(c1, 3180236663748978989, 8) in
   let c3 = p33_out_u64(c2, 8245937481845404450, 8) in
   p33_out_u64(c3, 37827410931045, 6);
+/// Symstore DAG v3 helper: l gates sym.
 effect(mmap) fn a3_l_gates_sym(b:int) -> int =
   let c0 = p33_out_u64(b, 8245937481845404450, 8) in
   let c1 = p33_out_u64(c0, 2462380923675749733, 8) in
   let c2 = p33_out_u64(c1, 7310027691119180147, 8) in
   p33_out_u64(c2, 147964650285, 5);
+/// Symstore DAG v3 helper: l gates oth.
 effect(mmap) fn a3_l_gates_oth(b:int) -> int =
   let c0 = p33_out_u64(b, 8245937481845404450, 8) in
   p33_out_u64(c0, 37827410931045, 6);
+/// Symstore DAG v3 helper: l invs off.
 effect(mmap) fn a3_l_invs_off(b:int) -> int =
   let c0 = p33_out_u64(b, 6875977896418636834, 8) in
   let c1 = p33_out_u64(c0, 3544390491168796524, 8) in
@@ -2805,12 +3065,14 @@ effect(mmap) fn a3_l_invs_off(b:int) -> int =
   let c9 = p33_out_u64(c8, 8385544629213426277, 8) in
   let c10 = p33_out_u64(c9, 6874028368130439265, 8) in
   p33_out_u64(c10, 2477383815638314868, 8);
+/// Symstore DAG v3 helper: l invs gam.
 effect(mmap) fn a3_l_invs_gam(b:int) -> int =
   let c0 = p33_out_u64(b, 8458427964989207586, 8) in
   let c1 = p33_out_u64(c0, 3835220112959694692, 8) in
   let c2 = p33_out_u64(c1, 8243122671792040994, 8) in
   let c3 = p33_out_u64(c2, 3629740167141419373, 8) in
   p33_out_u64(c3, 577664370, 4);
+/// Symstore DAG v3 helper: l invs srv.
 effect(mmap) fn a3_l_invs_srv(b:int) -> int =
   let c0 = p33_out_u64(b, 3616726098305774114, 8) in
   let c1 = p33_out_u64(c0, 7596560365516583775, 8) in
@@ -2819,12 +3081,14 @@ effect(mmap) fn a3_l_invs_srv(b:int) -> int =
   let c4 = p33_out_u64(c3, 8800645148076895845, 8) in
   let c5 = p33_out_u64(c4, 7161402271651033701, 8) in
   p33_out_u64(c5, 147747267935, 5);
+/// Symstore DAG v3 helper: l invs std.
 effect(mmap) fn a3_l_invs_std(b:int) -> int =
   let c0 = p33_out_u64(b, 8315720126279544866, 8) in
   let c1 = p33_out_u64(c0, 3180225711749292895, 8) in
   let c2 = p33_out_u64(c1, 7596853926513959970, 8) in
   let c3 = p33_out_u64(c2, 8462882035222145390, 8) in
   p33_out_u64(c3, 8814, 2);
+/// Symstore DAG v3 helper: l invs sym.
 effect(mmap) fn a3_l_invs_sym(b:int) -> int =
   let c0 = p33_out_u64(b, 7451597419581629218, 8) in
   let c1 = p33_out_u64(c0, 7598242656593146725, 8) in
@@ -2834,6 +3098,7 @@ effect(mmap) fn a3_l_invs_sym(b:int) -> int =
   let c5 = p33_out_u64(c4, 8675450682576171878, 8) in
   let c6 = p33_out_u64(c5, 8391166475216315231, 8) in
   p33_out_u64(c6, 148065447525, 5);
+/// Symstore DAG v3 helper: l invs oth.
 effect(mmap) fn a3_l_invs_oth(b:int) -> int =
   let o0 = p33_out_u8(b, 34) in
   let o1 = p33_out_u8(o0, 99) in
@@ -2858,6 +3123,7 @@ effect(mmap) fn a3_l_invs_oth(b:int) -> int =
   o18;
 
 // Classify symbol at off into: 1=office, 2=game, 3=server, 4=stdlib, 5=symstore, 0=other
+/// Symstore DAG v3 helper: classify ns.
 effect(mmap) fn a3_classify_ns(b:int, off:int) -> int =
   let sl = slen_at(b, off, 160) in
   (sl >= 8 && p33_eq_at(b, off, 20564, 8) != 0) ? 1 :
@@ -2870,6 +3136,7 @@ effect(mmap) fn a3_classify_ns(b:int, off:int) -> int =
         (p33_line_has(b, off, off + sl, 18712, 4) != 0 ? 4 :
          (p33_line_has(b, off, off + sl, 18732, 3) != 0 ? 5 : 0))))))));
 
+/// Symstore DAG v3 helper: out dom name.
 effect(mmap) fn a3_out_dom_name(b:int, dom:int) -> int =
   dom == 1 ? out_cstr(b, 20628) :
   (dom == 2 ? out_cstr(b, 20640) :
@@ -2877,6 +3144,7 @@ effect(mmap) fn a3_out_dom_name(b:int, dom:int) -> int =
     (dom == 4 ? out_cstr(b, 20664) :
      (dom == 5 ? out_cstr(b, 20676) : out_cstr(b, 20692)))));
 
+/// Symstore DAG v3 helper: out gates.
 effect(mmap) fn a3_out_gates(b:int, dom:int) -> int =
   dom == 1 ? a3_l_gates_off(b) :
   (dom == 2 ? a3_l_gates_gam(b) :
@@ -2884,6 +3152,7 @@ effect(mmap) fn a3_out_gates(b:int, dom:int) -> int =
     (dom == 4 ? a3_l_gates_std(b) :
      (dom == 5 ? a3_l_gates_sym(b) : a3_l_gates_oth(b)))));
 
+/// Symstore DAG v3 helper: out invs.
 effect(mmap) fn a3_out_invs(b:int, dom:int) -> int =
   dom == 1 ? a3_l_invs_off(b) :
   (dom == 2 ? a3_l_invs_gam(b) :
@@ -2892,6 +3161,7 @@ effect(mmap) fn a3_out_invs(b:int, dom:int) -> int =
      (dom == 5 ? a3_l_invs_sym(b) : a3_l_invs_oth(b)))));
 
 // Rebuild sorted <store>/dag/REFS_INDEX atomically from G_REFS (cnt > 0)
+/// Symstore DAG v3 helper: rebuild refs index.
 effect(mmap, openat, write, fsync, mkdir, unlink, rename, getpid, close) fn a3_rebuild_refs_index(b:int, store:int, cnt:int) -> int =
   cnt <= 0 ? 0 :
   (let z0 = (buf_set_u64(b, 2504, 0) & 0) in
@@ -2902,6 +3172,7 @@ effect(mmap, openat, write, fsync, mkdir, unlink, rename, getpid, close) fn a3_r
    ri_len > 0 ? write_file_atomic(b_p, 11648, 10112, 1310720, ri_len, 0) : 0);
 
 // Load refs using fast REFS_INDEX first (1 openat+read+close), fallback to collect_refs+sort+auto-refresh
+/// Symstore DAG v3 helper: load store refs.
 effect(mmap, openat, fstat, getdents64, read, write, fsync, mkdir, unlink, rename, getpid, close) fn a3_load_store_refs(b:int, store:int) -> int =
   load_refs_index(b, store) == 0 ?
     (let _w = (buf_set_u64(b, 3200, 1) & 0) in buf_u64(b, 2176)) :
@@ -2914,6 +3185,7 @@ effect(mmap, openat, fstat, getdents64, read, write, fsync, mkdir, unlink, renam
         cnt));
 
 // Single pass over G_REFS to gather exact_idx, match_cnt, domain stats, total_bytes
+/// Symstore DAG v3 helper: scan step.
 effect(mmap) fn a3_scan_step(b:int, i:int) -> int =
   let tot = buf_u64(b, 2176) in
   i >= tot ? b :
@@ -2931,6 +3203,7 @@ effect(mmap) fn a3_scan_step(b:int, i:int) -> int =
    let z3 = (z2 & 0) + ((px_hit != 0) ? (buf_set_u64(b, 3216, buf_u64(b, 3216) + 1)) : (0)) in
    (z3 & 0) + b);
 
+/// Symstore DAG v3 helper: emit px step.
 effect(mmap) fn a3_emit_px_step(b:int, i:int) -> int =
   let tot = buf_u64(b, 2176) in
   let em = buf_u64(b, 3312) in
@@ -2948,6 +3221,7 @@ effect(mmap) fn a3_emit_px_step(b:int, i:int) -> int =
        p33_out_u8(x2, 34)) in
     (((buf_set_u64(b2, 3312, em + 1) & 0) & 0) + b2)));
 
+/// Symstore DAG v3 helper: emit not found.
 effect(mmap, write) fn a3_emit_not_found(b:int, tsv:int) -> int =
   let bo = out_reset(b) in
   let bo1 = tsv != 0 ? a3_l_err_nf_t(bo) : a3_l_err_nf_j(bo) in
@@ -2956,12 +3230,14 @@ effect(mmap, write) fn a3_emit_not_found(b:int, tsv:int) -> int =
   let fl = out_flush(bo3, 1) in
   1;
 
+/// Symstore DAG v3 helper: check tsv.
 effect(mmap) fn a3_check_tsv(b:int, argc:int, idx:int) -> int =
   argc <= idx ? 0 :
   (let b1 = copy_argv(b, idx, 12672) in
    seq_at(b1, 12672, 20524, 16) != 0 ? 1 : 0);
 
 // query <store> <symbol|prefix> [--json|--tsv]
+/// Execute symstore CLI subcommand: query.
 effect(mmap, openat, fstat, getdents64, read, write, fsync, mkdir, unlink, rename, getpid, close) fn cmd_query(b:int) -> int =
   let argc = cli_argc() in
   argc < 4 ? (let e = emit_err(b, 16788, 20500, 16854) in (e >= 0 ? 2 : 2)) :
@@ -3062,6 +3338,7 @@ effect(mmap, openat, fstat, getdents64, read, write, fsync, mkdir, unlink, renam
         0))));
 
 // impact <store> <symbol> [--json|--tsv] (fail-closed E_SYMBOL_NOT_FOUND)
+/// Execute symstore CLI subcommand: impact v2.
 effect(mmap, openat, fstat, getdents64, read, write, fsync, mkdir, unlink, rename, getpid, close) fn cmd_impact_v2(b:int) -> int =
   let argc = cli_argc() in
   argc < 4 ? (let e = emit_err(b, 16788, 18084, 16854) in (e >= 0 ? 2 : 2)) :
@@ -3141,6 +3418,7 @@ effect(mmap, openat, fstat, getdents64, read, write, fsync, mkdir, unlink, renam
        let fl = out_flush(a27, 1) in
        0)));
 
+/// Symstore DAG v3 helper: emit store nf.
 effect(fs_rw, mmap) fn a3_emit_store_nf(b:int, tsv:int) -> int =
   let bo = out_reset(b) in
   tsv != 0 ?
@@ -3223,6 +3501,7 @@ effect(fs_rw, mmap) fn a3_emit_store_nf(b:int, tsv:int) -> int =
    1);
 
 // graph <store> [--summary] [--json|--tsv]
+/// Execute symstore CLI subcommand: graph.
 effect(mmap, openat, fstat, getdents64, read, write, fsync, mkdir, unlink, rename, getpid, close) fn cmd_graph(b:int) -> int =
   let argc = cli_argc() in
   argc < 3 ? (let e = emit_err(b, 16788, 20512, 16854) in (e >= 0 ? 2 : 2)) :
@@ -3303,6 +3582,7 @@ effect(mmap, openat, fstat, getdents64, read, write, fsync, mkdir, unlink, renam
       0)));
 
 // serve <store> [--no-fsync]
+/// Execute symstore CLI subcommand: serve.
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group) fn cmd_serve(b:int) -> int =
   let argc = cli_argc() in
   argc < 3 ? (let e = emit_err(b, 16788, 17900, 16854) in (e >= 0 ? 2 : 2)) :
@@ -3317,28 +3597,37 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
 // CONTOUR 1: Transactional OCC Write Engine (lease|commit|batch-commit|gc)
 // Strings stored at free pool offsets 20736..21240
 // ===========================================================================
+/// Initialize constant string/state for occ strs 0.
 effect(mmap) fn init_occ_strs_0(b:int) -> int =
   let z = buf_set_byte(b,20736,108) + buf_set_byte(b,20737,101) + buf_set_byte(b,20738,97) + buf_set_byte(b,20739,115) + buf_set_byte(b,20740,101) + buf_set_byte(b,20741,0) + buf_set_byte(b,20744,99) + buf_set_byte(b,20745,111) + buf_set_byte(b,20746,109) + buf_set_byte(b,20747,109) + buf_set_byte(b,20748,105) + buf_set_byte(b,20749,116) + buf_set_byte(b,20750,0) + bsb_p8(b,20752,8026308887272776034) + buf_set_byte(b,20760,109) + buf_set_byte(b,20761,109) + buf_set_byte(b,20762,105) + buf_set_byte(b,20763,116) + buf_set_byte(b,20764,0) + buf_set_byte(b,20768,103) + buf_set_byte(b,20769,99) + buf_set_byte(b,20770,0) + buf_set_byte(b,20776,45) + buf_set_byte(b,20777,45) + buf_set_byte(b,20778,98) + buf_set_byte(b,20779,97) + buf_set_byte(b,20780,115) + buf_set_byte(b,20781,101) + buf_set_byte(b,20782,0) + buf_set_byte(b,20784,116) + buf_set_byte(b,20785,120) + buf_set_byte(b,20786,108) + buf_set_byte(b,20787,111) + buf_set_byte(b,20788,103) + buf_set_byte(b,20789,0) + bsb_p8(b,20792,8316510683678931060) + buf_set_byte(b,20800,111) + buf_set_byte(b,20801,110) + buf_set_byte(b,20802,108) + buf_set_byte(b,20803,0) + buf_set_byte(b,20808,45) + buf_set_byte(b,20809,45) in
   b + (z & 0);
+/// Initialize constant string/state for occ strs 1.
 effect(mmap) fn init_occ_strs_1(b:int) -> int =
   let z = bsb_p8(b,20810,31091380687827556) + bsb_p8(b,20824,7791854224894009979) + bsb_p8(b,20832,8296241989812445541) + buf_set_byte(b,20840,121) + buf_set_byte(b,20841,109) + buf_set_byte(b,20842,34) + buf_set_byte(b,20843,58) + buf_set_byte(b,20844,34) + buf_set_byte(b,20845,0) + bsb_p8(b,20852,2478514032032754722) + buf_set_byte(b,20860,58) + buf_set_byte(b,20861,34) + buf_set_byte(b,20862,0) + bsb_p8(b,20868,3547185501329042466) + buf_set_byte(b,20876,125) + buf_set_byte(b,20877,10) + buf_set_byte(b,20878,0) + buf_set_byte(b,20884,123) + buf_set_byte(b,20885,34) + buf_set_byte(b,20886,111) + buf_set_byte(b,20887,112) in
   b + (z & 0);
+/// Initialize constant string/state for occ strs 2.
 effect(mmap) fn init_occ_strs_2(b:int) -> int =
   let z = bsb_p8(b,20888,7596848471615879714) + bsb_p8(b,20896,2480772505152529012) + buf_set_byte(b,20904,58) + buf_set_byte(b,20905,34) + buf_set_byte(b,20906,0) + bsb_p8(b,20912,4189041880931118114) + buf_set_byte(b,20920,34) + buf_set_byte(b,20921,0) + bsb_p8(b,20928,7453295172921732130) + bsb_p8(b,20936,2480198212358584866) + buf_set_byte(b,20944,58) + buf_set_byte(b,20945,49) + buf_set_byte(b,20946,125) + buf_set_byte(b,20947,10) + buf_set_byte(b,20948,0) + buf_set_byte(b,20956,123) + buf_set_byte(b,20957,34) + buf_set_byte(b,20958,111) + buf_set_byte(b,20959,112) + buf_set_byte(b,20960,34) + buf_set_byte(b,20961,58) in
   b + (z & 0);
+/// Initialize constant string/state for occ strs 3.
 effect(mmap) fn init_occ_strs_3(b:int) -> int =
   let z = bsb_p8(b,20962,2482725213296354082) + bsb_p8(b,20970,2482168881970749996) + bsb_p8(b,20978,5281673765149942330) + bsb_p8(b,20986,7888462812922664003) + buf_set_byte(b,20994,34) + buf_set_byte(b,20995,58) + buf_set_byte(b,20996,34) + buf_set_byte(b,20997,0) + bsb_p8(b,21004,7162254444797766690) + buf_set_byte(b,21012,116) + buf_set_byte(b,21013,34) + buf_set_byte(b,21014,58) + buf_set_byte(b,21015,34) + buf_set_byte(b,21016,0) + buf_set_byte(b,21024,34) + buf_set_byte(b,21025,44) + buf_set_byte(b,21026,34) + buf_set_byte(b,21027,97) + buf_set_byte(b,21028,99) + buf_set_byte(b,21029,116) + buf_set_byte(b,21030,117) in
   b + (z & 0);
+/// Initialize constant string/state for occ strs 4.
 effect(mmap) fn init_occ_strs_4(b:int) -> int =
   let z = buf_set_byte(b,21031,97) + buf_set_byte(b,21032,108) + buf_set_byte(b,21033,34) + buf_set_byte(b,21034,58) + buf_set_byte(b,21035,34) + buf_set_byte(b,21036,0) + bsb_p8(b,21044,3475127907291114530) + buf_set_byte(b,21052,125) + buf_set_byte(b,21053,10) + buf_set_byte(b,21054,0) + bsb_p8(b,21060,7143335878552658555) + bsb_p8(b,21068,2462380979645148527) + buf_set_byte(b,21076,115) + buf_set_byte(b,21077,121) + buf_set_byte(b,21078,109) + buf_set_byte(b,21079,34) + buf_set_byte(b,21080,58) + buf_set_byte(b,21081,34) + buf_set_byte(b,21082,0) + bsb_p8(b,21088,3833233334081825826) + buf_set_byte(b,21096,54) + buf_set_byte(b,21097,34) + buf_set_byte(b,21098,58) + buf_set_byte(b,21099,34) + buf_set_byte(b,21100,0) + buf_set_byte(b,21108,34) + buf_set_byte(b,21109,44) + buf_set_byte(b,21110,34) in
   b + (z & 0);
+/// Initialize constant string/state for occ strs 5.
 effect(mmap) fn init_occ_strs_5(b:int) -> int =
   let z = buf_set_byte(b,21111,115) + buf_set_byte(b,21112,105) + buf_set_byte(b,21113,103) + buf_set_byte(b,21114,34) + buf_set_byte(b,21115,58) + buf_set_byte(b,21116,34) + buf_set_byte(b,21117,0) + bsb_p8(b,21124,8315180351695760418) + buf_set_byte(b,21132,34) + buf_set_byte(b,21133,58) + buf_set_byte(b,21134,0) + buf_set_byte(b,21140,125) + buf_set_byte(b,21141,10) + buf_set_byte(b,21142,0) + bsb_p8(b,21148,7071278284514730619) + bsb_p8(b,21156,7885630519225054305) + bsb_p8(b,21164,7741443857425131885) + buf_set_byte(b,21172,34) + buf_set_byte(b,21173,58) + buf_set_byte(b,21174,0) + bsb_p8(b,21180,4189029803269431852) in
   b + (z & 0);
+/// Initialize constant string/state for occ strs 6.
 effect(mmap) fn init_occ_strs_6(b:int) -> int =
   let z = buf_set_byte(b,21188,0) + buf_set_byte(b,21192,125) + buf_set_byte(b,21193,10) + buf_set_byte(b,21194,0) + bsb_p8(b,21200,7431566254704370299) + bsb_p8(b,21208,6879655680180757091) + buf_set_byte(b,21216,114) + buf_set_byte(b,21217,117) + buf_set_byte(b,21218,110) + buf_set_byte(b,21219,34) + buf_set_byte(b,21220,58) + buf_set_byte(b,21221,0) + bsb_p8(b,21228,9021055448105558572) + buf_set_byte(b,21236,10) + buf_set_byte(b,21237,0) + bsb_p8(b,21240,5283357151795437381) + buf_set_byte(b,21248,65) + buf_set_byte(b,21249,78) + buf_set_byte(b,21250,84) + buf_set_byte(b,21251,0) + bsb_p8(b,21260,8389776692267739494) + bsb_p8(b,21268,7162243372376094817) + bsb_p8(b,21276,7021802786688032628) + buf_set_byte(b,21284,99) + buf_set_byte(b,21285,116) + buf_set_byte(b,21286,0) in
   b + (z & 0);
+/// Initialize constant string/state for occ strs.
 effect(mmap) fn init_occ_strs(b:int) -> int = init_occ_strs_6(init_occ_strs_5(init_occ_strs_4(init_occ_strs_3(init_occ_strs_2(init_occ_strs_1(init_occ_strs_0(b)))))));
+/// Symstore DAG internal helper: append file sync.
 effect(mmap, openat, write, fsync, close) fn append_file_sync(b:int, path_off:int, data_off:int, len:int, do_sync:int) -> int =
   let fd = sys_openat(-100, b + path_off, 656449, 384) in
   fd < 0 ? -1 :
@@ -3351,12 +3640,15 @@ effect(mmap, openat, write, fsync, close) fn append_file_sync(b:int, path_off:in
 // Scalar slots (free in gs_symstore_dag.gs):
 //   3432=paren, 3440=brace, 3448=brack, 3456=in_str, 3464=in_cmt, 3472=esc,
 //   3480=err, 3488=src_off, 3496=fn_cnt, 3504=arrow_cnt, 3512=in_eff, 3520=src_len, 3528=eff_chars
+/// Symstore DAG helper: is id ch.
 effect(mmap) fn ssd_is_id_ch(c:int) -> int =
   ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57) || c == 95) ? 1 : 0;
 
+/// Symstore DAG helper: is eff ch.
 fn ssd_is_eff_ch(c:int) -> int =
   (ssd_is_id_ch(c) != 0 || c == 44 || c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
 
+/// Symstore DAG helper: ver step.
 effect(mmap) fn ssd_ver_step(b:int, i:int) -> int =
   let err = buf_u64(b, 3480) in
   err != 0 ? b :
@@ -3412,6 +3704,7 @@ effect(mmap) fn ssd_ver_step(b:int, i:int) -> int =
    let zm = buf_set_u64(b, 3536, buf_u64(b, 3464) | buf_u64(b, 3456) | buf_u64(b, 3512)) in
    b + ((z_tok + z + zm) & 0))));
 
+/// Symstore DAG internal helper: ver has sp.
 fn ver_has_sp(q:int) -> int =
   let m = 9259542123273814144 in
   let o = 72340172838076673 in
@@ -3442,6 +3735,7 @@ fn ver_has_sp(q:int) -> int =
      ((q >> 40) & 16777215) == 6710885 || ((q >> 32) & 4294967295) == 1701209701 ||
      ((q >> 24) & 1099511627775) == 426902972005 || ((q >> 16) & 281474976710655) == 127970251794021) ? 1 : 0));
 
+/// Symstore DAG internal helper: ver step8.
 effect(mmap) fn ver_step8(b:int, g:int) -> int =
   let err = buf_u64(b, 3480) in
   err != 0 ? b :
@@ -3456,6 +3750,7 @@ effect(mmap) fn ver_step8(b:int, g:int) -> int =
    sp == 0 ? b :
    ssd_ver_step(ssd_ver_step(ssd_ver_step(ssd_ver_step(ssd_ver_step(ssd_ver_step(ssd_ver_step(ssd_ver_step(b, i), i + 1), i + 2), i + 3), i + 4), i + 5), i + 6), i + 7));
 
+/// Verify GS source syntax/structure invariants before committing a symbol object.
 effect(mmap) fn ssd_verify_gs_source(b:int, src_off:int, len:int) -> int =
   len <= 0 ? -1 :
   (let z = buf_set_u64(b, 3432, 0) + buf_set_u64(b, 3440, 0) + buf_set_u64(b, 3448, 0) +
@@ -3484,6 +3779,7 @@ effect(mmap) fn ssd_verify_gs_source(b:int, src_off:int, len:int) -> int =
     buf_u64(b1, 3432) == 0 && buf_u64(b1, 3440) == 0 && buf_u64(b1, 3448) == 0 &&
     buf_u64(b1, 3504) >= buf_u64(b1, 3496)) ? 0 : -1);
 
+/// Atomically write a content-addressed object file exclusively if not already present.
 effect(time, mmap, openat, write, fsync, mkdir, unlink, rename, getpid, close, proc) fn write_obj_excl_lazy(b:int, dir_off:int, final_off:int, data_off:int, len:int, do_sync:int, allow_exist:int, bm_off:int) -> int =
   let fd0 = sys_openat(-100, b + final_off, 655553, 384) in
   let fd = (fd0 == -2) ?
@@ -3499,6 +3795,7 @@ effect(time, mmap, openat, write, fsync, mkdir, unlink, rename, getpid, close, p
        let c2 = sys_close(fd) in
        (fs + c2) >= -4096 ? 0 : 0)));
 
+/// Ensure content-addressed shard subdirectories exist before writing objects.
 effect(time, mmap, fsync, mkdir, unlink, rename, getpid) fn ensure_shard_dirs_fast(b:int, prechecked:int) -> int =
   let sc0 = buf_byte(b, 12800) in
   let sc1 = buf_byte(b, 12801) in
@@ -3514,6 +3811,7 @@ effect(time, mmap, fsync, mkdir, unlink, rename, getpid) fn ensure_shard_dirs_fa
              ((need_s != 0 && mk_s == 0 && prechecked != 0) ? buf_set_byte(b, 8999000 + s_idx, 1) : 0) in
   ((mk_o != 0 || mk_s != 0) ? -1 : 0) + (z_mk & 0);
 
+/// Execute optimistic concurrency control commit for a symbol update.
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group) fn occ_commit_core(b:int, emit_json:int, do_sync:int, prechecked:int) -> int =
   let bi = prechecked != 0 ? buf_u64(b, 3576) : 512 in
   let meta = 9000000 + (bi << 8) in
@@ -3611,6 +3909,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
             let bo7 = out_cstr(bo6, 20928) in let fl = out_flush(bo7, 1) in
             0) : 0))))))))));
 
+/// Execute the lease subcommand acquiring or renewing a symbol write lease.
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group) fn ssd_cmd_lease(b:int) -> int =
   let argc = cli_argc() in
   argc < 4 ? (let e = emit_err(b, 16788, 20736, 16854) in (e >= 0 ? 2 : 2)) :
@@ -3640,6 +3939,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
       let bo5 = out_cstr(bo4, 20868) in let fl = out_flush(bo5, 1) in
       0))));
 
+/// Execute the occ-commit subcommand applying a single guarded symbol update.
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group) fn cmd_occ_commit(b:int) -> int =
   let argc = cli_argc() in
   argc < 7 ? (let e = emit_err(b, 16788, 20744, 16854) in (e >= 0 ? 2 : 2)) :
@@ -3653,6 +3953,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
     occ_commit_core(b5, 1, 1, 0)));
 
 // Pass 1: fail-closed validation of source parse/effect invariants + OCC base for ALL entries
+/// Validate one record inside a batch commit request.
 effect(mmap, openat, fstat, read, close) fn ssd_batch_val_step(b:int, i:int) -> int =
   let err = buf_u64(b, 3424) in
   let argc = buf_u64(b, 3400) in
@@ -3679,6 +3980,7 @@ effect(mmap, openat, fstat, read, close) fn ssd_batch_val_step(b:int, i:int) -> 
        let c2 = bslice_move_n(c1, meta + 88, c1, 12928, 65) in
        bslice_move_n(c2, meta + 152, c2, 13056, 65))))));
 
+/// Commit one validated symbol record during batch commit processing.
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group) fn batch_commit_step(b:int, i:int) -> int =
   let argc = buf_u64(b, 3400) in
   let idx = 3 + i * 3 in
@@ -3691,6 +3993,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
    let z = rc == 0 ? (buf_set_u64(b3, 3416, buf_u64(b3, 3416) + 1) & 0) : (buf_set_u64(b3, 3424, buf_u64(b3, 3424) + 1) & 0) in
    b3 + (z & 0));
 
+/// Execute the batch-commit subcommand for multi-symbol atomic updates.
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group) fn ssd_cmd_batch_commit(b:int) -> int =
   let argc = cli_argc() in
   (argc < 6 || (((argc - 3) / 3) * 3) != (argc - 3)) ? (let e = emit_err(b, 16788, 20752, 16854) in (e >= 0 ? 2 : 2)) :
@@ -3736,6 +4039,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
       let bo5 = out_cstr(bo4, 21192) in let fl = out_flush(bo5, 1) in
       fail_f == 0 ? 0 : 3))));
 
+/// Execute the gc subcommand pruning unreferenced symbol-store objects.
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group) fn cmd_gc(b:int) -> int =
   let argc = cli_argc() in
   argc < 3 ? (let e = emit_err(b, 16788, 20768, 16854) in (e >= 0 ? 2 : 2)) :
@@ -3750,6 +4054,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
 
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
 
+/// Initialize constant string literals used by packfile commit and materialization.
 effect(mmap) fn init_pack_strs(b:int) -> int =
   let z = (buf_set_u64(b, 21300, 7453294854947430768) & 0) + buf_set_byte(b, 21308, 0) +
           (buf_set_u64(b, 21316, 8026308887272776034) & 0) + (buf_set_u64(b, 21324, 7161128223024704877) & 0) + buf_set_byte(b, 21332, 107) + buf_set_byte(b, 21333, 0) +
@@ -3758,6 +4063,7 @@ effect(mmap) fn init_pack_strs(b:int) -> int =
           (buf_set_u64(b, 21400, 4189034201484567084) & 0) + buf_set_byte(b, 21408, 0) in
   b + (z & 0);
 
+/// Insert one key-value slot step into the packfile hash table.
 effect(mmap) fn pack_ht_put_s(b:int, i:int) -> int =
   buf_u64(b, 3688) != 0 ? b :
   (let sl = 33554432 + (((buf_u64(b, 3664) + i) & 16383) << 7) in
@@ -3767,11 +4073,13 @@ effect(mmap) fn pack_ht_put_s(b:int, i:int) -> int =
       let c2 = bslice_move_n(c1, sl + 64, c1, buf_u64(c1, 3680), 64) in
       c2 + ((buf_set_u64(c2, 3688, 1) & 0) & 0)) : b);
 
+/// Insert a symbol hash entry into the packfile lookup hash table.
 effect(mmap) fn pack_ht_put(b:int, sym_off:int, body_off:int) -> int =
   let z = buf_set_u64(b, 3664, buf_u64(b, sym_off) & 16383) + buf_set_u64(b, 3672, sym_off) + buf_set_u64(b, 3680, body_off) + buf_set_u64(b, 3688, 0) in
   let b1 = pack_ht_put_s(b + (z & 0), 0) in
   buf_u64(b1, 3688) != 0 ? b1 : iterate(pack_ht_put_s, 255, b1);
 
+/// Probe one slot step in the packfile hash table.
 effect(mmap) fn pack_ht_get_s(b:int, i:int) -> int =
   buf_u64(b, 3688) != 0 ? b :
   (let sl = 33554432 + (((buf_u64(b, 3664) + i) & 16383) << 7) in
@@ -3782,12 +4090,14 @@ effect(mmap) fn pack_ht_get_s(b:int, i:int) -> int =
       let z = buf_set_byte(c1, oo + 64, 0) + (buf_set_u64(c1, 3688, 1) & 0) in
       c1 + (z & 0)) : b));
 
+/// Look up a symbol hash entry in the packfile lookup hash table.
 effect(mmap) fn pack_ht_get(b:int, sym_off:int, out_off:int) -> int =
   let z = buf_set_u64(b, 3664, buf_u64(b, sym_off) & 16383) + buf_set_u64(b, 3672, sym_off) + buf_set_u64(b, 3680, out_off) + buf_set_u64(b, 3688, 0) in
   let b0 = pack_ht_get_s(b + (z & 0), 0) in
   let b1 = buf_u64(b0, 3688) != 0 ? b0 : iterate(pack_ht_get_s, 255, b0) in
   buf_u64(b1, 3688) == 1 ? 1 : 0;
 
+/// Read one record step from a symbol-store packfile.
 effect(mmap) fn pack_load_s(b:int, _i:int) -> int =
   buf_u64(b, 3656) != 0 ? b :
   (let pos = buf_u64(b, 3632) in
@@ -3800,11 +4110,13 @@ effect(mmap) fn pack_load_s(b:int, _i:int) -> int =
      (let bp = pack_ht_put(b, pos + 24, pos + 88) in
       bp + (buf_set_u64(bp, 3632, pos + 216 + sl + bl) & 0)))));
 
+/// Load and parse a record from the symbol-store packfile.
 effect(mmap) fn pack_load_rec(b:int, pos:int, end:int) -> int =
   let z = (buf_set_u64(b, 3632, pos) & 0) + (buf_set_u64(b, 3640, end) & 0) + (buf_set_u64(b, 3656, 0) & 0) in
   let b1 = iterate(pack_load_s, 20000, b + (z & 0)) in
   buf_u64(b1, 3656) < 0 ? -1 : 0;
 
+/// Append a committed symbol record into the packfile and txlog.
 effect(mmap, openat, write, fsync, close) fn pack_commit_emit(b:int, data_off:int, prop_len:int, prev_str:int) -> int =
   seq_at(b, 15104, prev_str, 128) == 0 ? (b + (buf_set_u64(b, 3424, buf_u64(b, 3424) + 1) & 0)) :
   (let symlen = slen_at(b, 8500000, 256) in
@@ -3847,6 +4159,7 @@ effect(mmap, openat, write, fsync, close) fn pack_commit_emit(b:int, data_off:in
     let bc = bslice_move_n(c6, 9131072 + txb, c6, 15376, t10) in
     let zf = buf_set_u64(bc, 3584, txb + t10) + buf_set_u64(bc, 3416, buf_u64(bc, 3416) + 1) in
     bc + ((zf | tx_fl) & 0)));
+/// Process one symbol entry during batch-commit-pack execution.
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group) fn pack_commit_step(b:int, i:int) -> int =
   let argc = buf_u64(b, 3400) in
   let idx = 3 + i * 3 in
@@ -3886,6 +4199,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
     let prev_str = has_prev != 0 ? 13184 : 16683 in
     pack_commit_emit(b8, data_off, prop_len, prev_str)));
 
+/// Finalize packfile batch commit by flushing txlog and summary JSON.
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group) fn cmd_batch_commit_pack_tail(b_lp:int, n:int) -> int =
   let z_bl = (buf_set_u64(b_lp, 3608, 1) & 0) in
   let b2_raw = n > 0 ? iterate(pack_commit_step, n, b_lp + (z_bl & 0)) : b_lp in
@@ -3909,6 +4223,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
   let bo5 = out_cstr(bo4, 21192) in let fl = out_flush(bo5, 1) in
   fail_f == 0 ? 0 : 3;
 
+/// Execute the batch-commit-pack subcommand writing packed records atomically.
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group) fn cmd_batch_commit_pack(b:int) -> int =
   let argc = cli_argc() in
   (argc < 6 || (((argc - 3) / 3) * 3) != (argc - 3)) ? (let e = emit_err(b, 16788, 21316, 16854) in (e >= 0 ? 2 : 2)) :
@@ -3934,6 +4249,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
       lrc != 0 ? (let ul = sys_unlink(b_lp + 9600) in 1) :
       (cmd_batch_commit_pack_tail(b_lp, n))))));
 
+/// Materialize one packfile record step to its shard object path.
 effect(time, mmap, openat, write, fsync, mkdir, unlink, rename, getpid, close, proc) fn mat_pack_s(b:int, _i:int) -> int =
   buf_u64(b, 3696) != 0 ? b :
   (let pos = buf_u64(b, 3632) in
@@ -3956,6 +4272,7 @@ effect(time, mmap, openat, write, fsync, mkdir, unlink, rename, getpid, close, p
       let z = buf_set_u64(b14, 3632, pos + 216 + sl + bl) + ((ow == 0 && rw == 0) ? buf_set_u64(b14, 3648, buf_u64(b14, 3648) + 1) : buf_set_u64(b14, 3656, buf_u64(b14, 3656) + 1)) in
       b14 + (z & 0)))));
 
+/// Execute the materialize-pack subcommand unpacking stored records to objects.
 effect(time, mmap, openat, fstat, read, write, fsync, mkdir, unlink, rename, getpid, close, proc) fn cmd_materialize_pack(b:int) -> int =
   let argc = cli_argc() in
   argc < 3 ? (let e = emit_err(b, 16788, 21340, 16854) in (e >= 0 ? 2 : 2)) :
@@ -3972,6 +4289,7 @@ effect(time, mmap, openat, fstat, read, write, fsync, mkdir, unlink, rename, get
      let bo3 = out_cstr(bo2, 21400) in let bo4 = out_i64(bo3, buf_u64(b2, 3656)) in
      let bo5 = out_cstr(bo4, 21192) in let fl = out_flush(bo5, 1) in 0)));
 
+/// Dispatch parsed symbol-store DAG subcommands (init, lease, commit, batch, pack, gc, serve).
 fn ssd_dispatch_main(b:int) -> int =
   let b0 = init_pack_strs(init_occ_strs(init_sha256_k(init_arch3_strs(init_p33_strs(init_serve_strs(init_pool(b))))))) in
   let argc = cli_argc() in
@@ -4003,6 +4321,7 @@ fn ssd_dispatch_main(b:int) -> int =
   (seq_at(b1, 12672, 21340, 20) != 0 ? cmd_materialize_pack(b1) :
    (let e = emit_err(b1, 16806, 12672, 16854) in (e >= 0 ? 2 : 2))))))))))))))))));
 
+/// Symbol-store DAG CLI entrypoint initializing arena storage and dispatching store commands.
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group) fn main() -> int =
   let b = sys_mmap_rw(37748736) in
   ssd_dispatch_main(b);
