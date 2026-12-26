@@ -193,6 +193,49 @@ fn main() -> int =
   ok == 1 ? 0 : 1;
 ```
 
+### L2-6. Строки, байты и `u32` — `std/arena.gs` + `std/slice.gs` + `std/bits.gs`
+- **Команда сборки:** `./bootstrap/gs-seed.x86_64.elf --det-compile ex_str.gs /tmp/ex_str.elf --cli --regions 0 --scalars 0`
+- **Проверено:** `DET=2/2`, `zero_libc=1`, `3998 B`, `RC=0`, `sha256=61a0f9098de97ae54926b9700d8e25e2783bff96ea0e842c63456a5c2931cdd3`
+```gs
+import "std/arena.gs"
+import "std/slice.gs"
+import "std/bits.gs"
+effect(mmap)
+fn main() -> int =
+  let b = sys_mmap_rw(4096) in
+  let _0 = ksb(b, 0, 103) in let _1 = ksb(b, 1, 115) in
+  let _2 = ksb(b, 2, 45) in let _3 = ksb(b, 3, 111) in let _4 = ksb(b, 4, 107) in
+  let h = u32_or(u32_and(1, 255) << 8, 42) in
+  (b >= 0 && kb(b, 0) == 103 && kb(b, 4) == 107 && h == 298 && ((_0 + _1 + _2 + _3 + _4) & 0) == 0) ? 0 : 1;
+```
+
+### L2-7. JSON и конфиги (`.env` / INI) — `std/codec_json.gs` + `std/codec_config.gs`
+- **Команда сборки:** `./bootstrap/gs-seed.x86_64.elf --det-compile ex_cfg.gs /tmp/ex_cfg.elf --cli --regions 0 --scalars 0`
+- **Проверено:** `DET=2/2`, `zero_libc=1`, `2270 B`, `RC=0`, `sha256=9cf3895fdbc4b516acacbb696e2c24066ea82838cce9cb0076aaa58fee278609`
+```gs
+import "std/codec_json.gs"
+import "std/codec_config.gs"
+fn main() -> int =
+  let a = std_jint_fits_i64(10) in
+  let b = dotenv_key_start_ok(65) in
+  let c = std_ini_is_comment(35) in
+  (a == 1 && b == 1 && c == 1) ? 0 : 1;
+```
+
+### L2-8. Сокеты и сетевые контракты (UDP/IPv4/MTU) — `std/net_contract.gs` + `std/net_core_proto.gs`
+- **Команда сборки:** `./bootstrap/gs-seed.x86_64.elf --det-compile ex_udp.gs /tmp/ex_udp.elf --cli --regions 0 --scalars 0`
+- **Проверено:** `DET=2/2`, `zero_libc=1`, `13838 B`, `RC=0`, `sha256=e69b398c0665fccb63a4e497208eba1a21eb4a86a07f65299ddf09a69a8fe4c6`
+```gs
+import "std/net_contract.gs"
+import "std/net_core_proto.gs"
+fn main() -> int =
+  let addr_ok = netc_check_ipv4_port(127, 0, 0, 1, 5353) in
+  let port_ok = std_net_is_port(5353) in
+  let mtu_ok = netc_check_mtu(2, 1500) in
+  let st_ok = netc_selftest(1) in
+  (addr_ok == 0 && port_ok == 1 && mtu_ok == 0 && st_ok == 0) ? 0 : 1;
+```
+
 ### Примечание по `std/kit.gs`, `std/fs_io.gs` и `std/hash_io.gs`
 - `std/kit.gs` является зонтичным файлом для 7 модулей (`arena`, `cli_text_util`, `fs_io`, `codec_json`, `hash_io`, `exec`, `test`).
 - `std/fs_io.gs` и `std/hash_io.gs` требуют примитивов уровня ядра/рантайма (`k_*`, `sha256_init` и явной передачи `--dep std/hash_io.gs`), поэтому не собираются как изолированный однострочник без соответствующей обвязки.
@@ -209,3 +252,7 @@ fn main() -> int =
 | Попытка использовать `X25519`/`ECDSA`/`Ed25519` | Нарушение политики **PQC-Only** | Использовать только `ML-KEM-768/1024`, `ML-DSA-65/87`, `SLH-DSA` |
 | Вызов `sys_mmap` / `std/fs_io.gs` без `effect(...)` | Строгая проверка эффектов | Объявлять `effect(mmap)` (или нужную маску `openat,mmap`) перед `fn` |
 | Прямая трактовка статуса `wait4` как `exit code` | Сырой статус содержит код и сигнал | Разбирать через `std_proc_wifexited(s)` / `std_proc_wtermsig(s)` из `std/proc.gs` |
+
+## Заметки по запуску и блокерам (Срез 4)
+- **Отказы `E_CLI_NO_EFF` / `S_ERR_205`:** обработчик `init_S_ERR_205` расположен в `selfhost-pure-gs/runtime/gs_launcher_p2.gs:521`. При сборке Layer-2/примеров с `sys_mmap_rw` и `ksb`/`kb` объявляйте `effect(mmap)` (или `openat,mmap` для `fs_io.gs`) и передавайте `--cli --regions 0 --scalars 0` явно.
+- **Блокер `std_tls13_x25519_key_share_bytes()`:** в репозитории отсутствует штатный инструмент перепаковки `integration/suite-packs.gsbundle` (есть только `gs_driver_bundler.gs` для драйвера S1). Запечатанная SHA-256 запись `tls13_handshake_gate.gs` (`integration/suite-packs.gsbundle:155967`, `ab972116...246c`) не изменялась во избежание поломки целостности бандла; функция `std_tls13_x25519_key_share_bytes()` в `std/net_tls.gs` оставлена до появления штатной перепаковки бандлов.
