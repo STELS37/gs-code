@@ -3681,12 +3681,87 @@ fn run_g43c(s:ints) -> ints =
   // 848: QUIC transport_params length out of bounds (<0 or >65535) -> decode_error (50)
   wr(c4, 8791, (p25ar_exp_alert(1, 12, 32, 32, 0 - 1)==50 && p25ar_exp_alert(1, 12, 32, 32, 65536)==50) ? 1 : 0);
 
+// p25as_ccs_alert: RFC 8446 s5 / App D.4 ChangeCipherSpec middlebox compat guard
+fn p25as_ccs_alert(ccs_len:int, ccs_byte:int, ccs_count:int, hs_done:int, in_early:int) -> int =
+  (hs_done != 0) ? 10 :
+  (in_early != 0) ? 10 :
+  (ccs_len != 1) ? 50 :
+  (ccs_byte != 1) ? 47 :
+  (ccs_count > 1) ? 10 : 0;
+
+// p25as_cs_alert: RFC 8446 App B.4 cipher suite & AEAD key/iv/tag length invariants
+fn p25as_cs_alert(cs:int, key_len:int, iv_len:int, tag_len:int, offered:int) -> int =
+  (cs != 4865 && cs != 4866 && cs != 4867 && cs != 4868 && cs != 4869) ? 47 :
+  (offered == 0) ? 47 :
+  ((cs == 4865 || cs == 4868 || cs == 4869) && key_len != 16) ? 80 :
+  ((cs == 4866 || cs == 4867) && key_len != 32) ? 80 :
+  (iv_len != 12) ? 80 :
+  (cs == 4869 && tag_len != 8) ? 80 :
+  (cs != 4869 && tag_len != 16) ? 80 : 0;
+
+// p25as_ch2_alert: RFC 8446 s4.1.2/s4.1.3/s4.1.4 HRR sentinel & ClientHello2 stability
+fn p25as_ch2_alert(hrr_magic_ok:int, legacy_sid_match:int, cs_match:int, random_match:int, ch2_len_ok:int) -> int =
+  (hrr_magic_ok == 0) ? 47 :
+  (legacy_sid_match == 0) ? 47 :
+  (cs_match == 0) ? 47 :
+  (random_match == 0) ? 47 :
+  (ch2_len_ok == 0) ? 50 : 0;
+
+// g44a: checks 849..855 -> s[8792..8798] (ChangeCipherSpec App D.4)
+fn run_g44a(s:ints) -> ints =
+  // 849: valid single compat CCS (len=1, byte=0x01, count=1) during handshake
+  let c0 = wr(s, 8792, (p25as_ccs_alert(1, 1, 1, 0, 0)==0) ? 1 : 0) in
+  // 850: CCS after handshake finished -> unexpected_message (10)
+  let c1 = wr(c0, 8793, (p25as_ccs_alert(1, 1, 1, 1, 0)==10) ? 1 : 0) in
+  // 851: CCS inside early_data flight -> unexpected_message (10)
+  let c2 = wr(c1, 8794, (p25as_ccs_alert(1, 1, 1, 0, 1)==10) ? 1 : 0) in
+  // 852: malformed CCS length (0, 2) -> decode_error (50)
+  let c3 = wr(c2, 8795, (p25as_ccs_alert(0, 1, 1, 0, 0)==50 && p25as_ccs_alert(2, 1, 1, 0, 0)==50) ? 1 : 0) in
+  // 853: invalid CCS payload byte (0, 2) -> illegal_parameter (47)
+  let c4 = wr(c3, 8796, (p25as_ccs_alert(1, 0, 1, 0, 0)==47 && p25as_ccs_alert(1, 2, 1, 0, 0)==47) ? 1 : 0) in
+  // 854: duplicate CCS in handshake (count=2) -> unexpected_message (10)
+  let c5 = wr(c4, 8797, (p25as_ccs_alert(1, 1, 2, 0, 0)==10) ? 1 : 0) in
+  // 855: zero CCS (count=0) is valid
+  wr(c5, 8798, (p25as_ccs_alert(1, 1, 0, 0, 0)==0) ? 1 : 0);
+
+// g44b: checks 856..862 -> s[8799..8805] (TLS 1.3 cipher suites & AEAD params)
+fn run_g44b(s:ints) -> ints =
+  // 856: valid AES-128-GCM (0x1301=4865) & AES-256-GCM (0x1302=4866)
+  let c0 = wr(s, 8799, (p25as_cs_alert(4865, 16, 12, 16, 1)==0 && p25as_cs_alert(4866, 32, 12, 16, 1)==0) ? 1 : 0) in
+  // 857: valid ChaCha20-Poly1305 (0x1303=4867) & AES-128-CCM-8 (0x1305=4869)
+  let c1 = wr(c0, 8800, (p25as_cs_alert(4867, 32, 12, 16, 1)==0 && p25as_cs_alert(4869, 16, 12, 8, 1)==0) ? 1 : 0) in
+  // 858: legacy TLS 1.2 cipher suite (0xC02F=49199) rejected -> illegal_parameter (47)
+  let c2 = wr(c1, 8801, (p25as_cs_alert(49199, 16, 12, 16, 1)==47) ? 1 : 0) in
+  // 859: unoffered TLS 1.3 cipher suite -> illegal_parameter (47)
+  let c3 = wr(c2, 8802, (p25as_cs_alert(4866, 32, 12, 16, 0)==47) ? 1 : 0) in
+  // 860: wrong key length for AES-128-GCM (32) or AES-256-GCM (16) -> internal_error (80)
+  let c4 = wr(c3, 8803, (p25as_cs_alert(4865, 32, 12, 16, 1)==80 && p25as_cs_alert(4866, 16, 12, 16, 1)==80) ? 1 : 0) in
+  // 861: wrong nonce/IV length (8, 16) -> internal_error (80)
+  let c5 = wr(c4, 8804, (p25as_cs_alert(4865, 16, 8, 16, 1)==80 && p25as_cs_alert(4867, 32, 16, 16, 1)==80) ? 1 : 0) in
+  // 862: wrong AEAD tag length for CCM-8 (16) or GCM (8) -> internal_error (80)
+  wr(c5, 8805, (p25as_cs_alert(4869, 16, 12, 16, 1)==80 && p25as_cs_alert(4865, 16, 12, 8, 1)==80) ? 1 : 0);
+
+// g44c: checks 863..868 -> s[8806..8811] (HRR sentinel & ClientHello2 stability)
+fn run_g44c(s:ints) -> ints =
+  // 863: valid HRR sentinel and stable ClientHello2
+  let c0 = wr(s, 8806, (p25as_ch2_alert(1, 1, 1, 1, 1)==0) ? 1 : 0) in
+  // 864: missing/bad HRR SHA-256 sentinel -> illegal_parameter (47)
+  let c1 = wr(c0, 8807, (p25as_ch2_alert(0, 1, 1, 1, 1)==47) ? 1 : 0) in
+  // 865: legacy_session_id_echo mutated in CH2 -> illegal_parameter (47)
+  let c2 = wr(c1, 8808, (p25as_ch2_alert(1, 0, 1, 1, 1)==47) ? 1 : 0) in
+  // 866: cipher_suites mutated in CH2 -> illegal_parameter (47)
+  let c3 = wr(c2, 8809, (p25as_ch2_alert(1, 1, 0, 1, 1)==47) ? 1 : 0) in
+  // 867: client random mutated in CH2 -> illegal_parameter (47)
+  let c4 = wr(c3, 8810, (p25as_ch2_alert(1, 1, 1, 0, 1)==47) ? 1 : 0) in
+  // 868: malformed CH2 length -> decode_error (50)
+  wr(c4, 8811, (p25as_ch2_alert(1, 1, 1, 1, 0)==50) ? 1 : 0);
+
 fn finalize_summary(s:ints) -> ints =
-  let s1 = wr(wr(wr(s, 7937, 0), 7938, 848), 7939, 0) in
-  let s2 = iterate(sum_step, 848, s1) in
+  let s1 = wr(wr(wr(s, 7937, 0), 7938, 868), 7939, 0) in
+  let s2 = iterate(sum_step, 868, s1) in
   let passed = rd(s2, 7937) in
   let lf = rd(s2, 7939) in
-  let s3 = wr(s2, 7936, (passed == 848 && lf == 0) ? 1 : 0) in
+  let s3 = wr(s2, 7936, (passed == 868 && lf == 0) ? 1 : 0) in
   let s4 = group_all_ok_run(s3, 1, 16, 7940) in
   let s5 = group_all_ok_run(s4, 17, 16, 7941) in
   let s6 = group_all_ok_run(s5, 33, 16, 7942) in
@@ -3730,7 +3805,8 @@ fn finalize_summary(s:ints) -> ints =
   let s44 = group_all_ok_run(s43, 789, 20, 9253) in
   let s45 = group_all_ok_run(s44, 809, 20, 9254) in
   let s46 = group_all_ok_run(s45, 829, 20, 9255) in
-  wr(s46, 7943, 1412510567); // 0x54313367 "T13g"
+  let s47 = group_all_ok_run(s46, 849, 20, 9256) in
+  wr(s47, 7943, 1412510567); // 0x54313367 "T13g"
 
 fn main(s:ints) -> ints =
   let z = zero_range(s, 7936, 1344) in
@@ -3777,4 +3853,5 @@ fn main(s:ints) -> ints =
   let z21 = run_g41c(run_g41b(run_g41a(z20))) in
   let z22 = run_g42c(run_g42b(run_g42a(z21))) in
   let z23 = run_g43c(run_g43b(run_g43a(z22))) in
-  finalize_summary(z23);
+  let z24 = run_g44c(run_g44b(run_g44a(z23))) in
+  finalize_summary(z24);
