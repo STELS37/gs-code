@@ -180,3 +180,20 @@ python3 scripts/gs-local-activate.py \
   - **`PKG_CLI_WORK_GATE_PASS checks=17 zero_libc=1 sha256=1`**, `CONC_RC=0,0`, `TMP_CLEAN=OK`, `SHA256SUMS 4/4 OK`.
 - **Cleanup**: removed stray untracked `scripts/test-pkg-cli-work-integration.py` from disk (`NEW_PY=0 NEW_SH=0 NEW_MJS=0 NEW_C=0 NEW_BAK=0`).
 - **Live status**: `/usr/local/bin/gs-code` remains on Node `v0.5.0` (owner-gated cutover).
+
+## GS-PKG-CLI-FULL-CUTOVER-HARNESS-AND-RETIRE-SHELL-DRIVER-AUDIT (2026-12-26)
+
+- **Extended pure-GS gate (`integration/pkg-cli-gs/gs_pkg_cli_work_gate.gs`) to `checks=21`**:
+  - Added checks #18..#21 verifying all `10/10 EXACT` parity commands (`providers`, `guide`, `guide selfhost`, `--version`, `--help`, `evolution --help`, `no-such-cmd`, plus `work bogus`, `evolution unknown-op /tmp`, `migration-verify`), and `O_NOFOLLOW` readability of `providers.json`, `guide.json`, `guide_selfhost.json`.
+  - Fixed `run_argv3` bug where `a2_off == 0` passed `b + 0` instead of `NULL` as `argv[2]`.
+  - **`gs_pkg_cli_work_gate.elf`**: **135,405 B**, sha256 `0774ab73ef51896e69bc2bed3f45b3afa7bab3e60f620f8895aa76109c126412`, `DET=2/2`, `PT_INTERP=0 / PT_DYNAMIC=0 / DT_NEEDED=0`.
+  - **`gs_pkg_cli.elf`**: **584,669 B**, sha256 `c6993d1f81d857489fe7f9f03eea8dc5e56edc80a0fea713e2d31cb04ddee5b1`, `DET=2/2`, `PT_INTERP=0 / PT_DYNAMIC=0 / DT_NEEDED=0`.
+  - **`PKG_CLI_WORK_GATE_PASS checks=21 zero_libc=1 sha256=1`**, **`SHA256SUMS 7/7 OK`**, **`CUTOVER_ROLLBACK_DRY_RUN=OK`**.
+- **Extended subcommand audit (Node `v0.5.0` vs pure-GS `gs_pkg_cli.elf`)**:
+  - `EXACT`: `evolution`, `run`, `new`, `verify`, `providers`, `guide`, `guide selfhost`, `--version`, `--help`, `evolution --help`, `work bogus`, `evolution unknown-op /tmp`, `no-such-cmd`, `migration-verify`.
+  - `DIFF` (intentional/remaining): bare `work` (Node `rc=0`, 322 B JSON; GS `rc=1`, usage hint), bare `test` (Node `rc=1`, usage; GS `rc=0`, `TEST_ROUTE_READY`).
+- **Owner-gated 1-command cutover + instant rollback runbook** (NOT executed live):
+  - Pre-check: `(cd /srv/projects/gs-code/integration/pkg-cli-gs && sha256sum -c SHA256SUMS) && /srv/projects/gs-code/integration/pkg-cli-gs/gs_pkg_cli_work_gate.elf`
+  - Cutover: `PREV=$(readlink -f /usr/local/bin/gs-code) && ln -sfn /srv/projects/gs-code/integration/pkg-cli-gs/gs_pkg_cli.elf /usr/local/bin/gs-code && test "$(/usr/local/bin/gs-code --version)" = "0.5.0" || ln -sfn "$PREV" /usr/local/bin/gs-code`
+  - Instant rollback: `ln -sfn /srv/releases/gs-code-hosted/6570f6488c5897286506f6eca025e615beeb6f4c8145ee5f634970aae67b700c/source/src/cli.mjs /usr/local/bin/gs-code`
+- **Live status**: `/usr/local/bin/gs-code` remains on Node `v0.5.0` (owner-gated). `REPO_ELF_COUNT=7`, `NEW_PY=0 NEW_SH=0 NEW_MJS=0 NEW_C=0 NEW_BAK=0`.

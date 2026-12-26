@@ -1439,7 +1439,7 @@ effect(mmap, openat, close, proc, exit_group)
 fn run_argv3(b:int, a1_off:int, a2_off:int, a3_off:int) -> int =
   let a0 = wr64(b, 81920, b + 4400) in
   let a1 = wr64(a0, 81928, b + a1_off) in
-  let a2 = wr64(a1, 81936, b + a2_off) in
+  let a2 = wr64(a1, 81936, a2_off > 0 ? (b + a2_off) : 0) in
   let a3 = wr64(a2, 81944, a3_off > 0 ? (b + a3_off) : 0) in
   let a4 = wr64(a3, 81952, 0) in
   let e0 = wr64(a4, 82000, b + 88) in
@@ -1587,8 +1587,36 @@ fn run_all(b:int) -> int =
                                   (rc17 != 0 || o17 <= 0 || leftover >= 0 ||
                                    buf_contains(mh2 + (lc & 0), 73728, o17, 705232, 18) != 1 ||
                                    buf_contains(mh2, 73728, o17, 705264, 18) != 1) ? fail_step(mh2, 17) : (
-                                    let ok = fx_write(1, mh2 + 4264, 54) in
-                                    fx_exit(ok >= 0 ? 0 : 1)
+                                    let _ip10 = init_parity10(mh2) in
+                                    let _ib21 = init_banner21(mh2 + (_ip10 & 0)) in
+                                    let p10b = mh2 + ((_ip10 + _ib21) & 0) in
+                                    // 18. providers + O_NOFOLLOW snapshot integrity
+                                    let rc18 = run_argv3(p10b, 705360, 0, 0) in
+                                    let fd_pr = fx_open_nf(p10b + 705464) in
+                                    let fd_gd = fx_open_nf(p10b + 705512) in
+                                    let fd_gs = fx_open_nf(p10b + 705560) in
+                                    let c_pr = fd_pr >= 0 ? fx_close(fd_pr) : 0 in
+                                    let c_gd = fd_gd >= 0 ? fx_close(fd_gd) : 0 in
+                                    let c_gs = fd_gs >= 0 ? fx_close(fd_gs) : 0 in
+                                    (rc18 != 0 || fd_pr < 0 || fd_gd < 0 || fd_gs < 0 || ((c_pr + c_gd + c_gs) == 999999999)) ? fail_step(p10b, 18) : (
+                                      // 19. guide (rc==0)
+                                      let rc19 = run_argv3(p10b, 705376, 0, 0) in
+                                      rc19 != 0 ? fail_step(p10b, 19) : (
+                                        // 20. guide selfhost (rc==0)
+                                        let rc20 = run_argv3(p10b, 705376, 705392, 0) in
+                                        rc20 != 0 ? fail_step(p10b, 20) : (
+                                          // 21. --version, --help, evolution --help, no-such-cmd
+                                          let rc21a = run_argv3(p10b, 705408, 0, 0) in
+                                          let rc21b = run_argv3(p10b, 705424, 0, 0) in
+                                          let rc21c = run_argv3(p10b, 705096, 705424, 0) in
+                                          let rc21d = run_argv3(p10b, 705440, 0, 0) in
+                                          (rc21a != 0 || rc21b != 0 || rc21c != 0 || rc21d != 1) ? fail_step(p10b, 21) : (
+                                            let ok = fx_write(1, p10b + 4264, 54) in
+                                            fx_exit(ok >= 0 ? 0 : 1)
+                                          )
+                                        )
+                                      )
+                                    )
                                   )
                                 )
                               )
@@ -1606,6 +1634,47 @@ fn run_all(b:int) -> int =
       )
     )
   );
+
+effect(mmap)
+fn init_parity10(b:int) -> int =
+  let p0 = wr64(b, 705360, 8243105097092919920) in
+  let p1 = wr64(p0, 705368, 115) in
+  let p2 = wr64(p1, 705376, 435476329831) in
+  let p3 = wr64(p2, 705392, 8391173024907027827) in
+  let p4 = wr64(p3, 705400, 0) in
+  let p5 = wr64(p4, 705408, 8028074745930329389) in
+  let p6 = wr64(p5, 705416, 110) in
+  let p7 = wr64(p6, 705424, 123610860105005) in
+  let p8 = wr64(p7, 705440, 3271974485379346286) in
+  let p9 = wr64(p8, 705448, 6581603) in
+  let p10 = wr64(p9, 705464, 8386109769549901417) in
+  let p11 = wr64(p10, 705472, 3271701783884230505) in
+  let p12 = wr64(p11, 705480, 8083806743134039139) in
+  let p13 = wr64(p12, 705488, 8318822943647231858) in
+  let p14 = wr64(p13, 705496, 474316237358) in
+  let p15 = wr64(p14, 705512, 8386109769549901417) in
+  let p16 = wr64(p15, 705520, 3271701783884230505) in
+  let p17 = wr64(p16, 705528, 7435288396792687715) in
+  let p18 = wr64(p17, 705536, 8030879308033845621) in
+  let p19 = wr64(p18, 705544, 110) in
+  let p20 = wr64(p19, 705560, 8386109769549901417) in
+  let p21 = wr64(p20, 705568, 3271701783884230505) in
+  let p22 = wr64(p21, 705576, 7435288396792687715) in
+  let p23 = wr64(p22, 705584, 7810775982304160117) in
+  let p24 = wr64(p23, 705592, 8316510739580807270) in
+  let p25 = wr64(p24, 705600, 28271) in
+  p0 + p1 + p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9 + p10 + p11 + p12 + p13 + p14 + p15 + p16 + p17 + p18 + p19 + p20 + p21 + p22 + p23 + p24 + p25;
+
+effect(mmap)
+fn init_banner21(b:int) -> int =
+  let b0 = wr64(b, 4264, 6866102959148059472) in
+  let b1 = wr64(b0, 4272, 6071212247283289943) in
+  let b2 = wr64(b1, 4280, 7142800626052783941) in
+  let b3 = wr64(b2, 4288, 3544963422626211176) in
+  let b4 = wr64(b3, 4296, 7596551603732445728) in
+  let b5 = wr64(b4, 4304, 7018986601359172450) in
+  let b6 = wr64(b5, 4312, 11206596638002) in
+  b0 + b1 + b2 + b3 + b4 + b5 + b6;
 
 effect(mmap, openat, mkdirat, unlinkat, read, write, close, proc, exit_group)
 fn main() -> int =
