@@ -124,7 +124,7 @@ fn rs_span_go2(s:ints,i:int,g:ints,op:int,h:int,count:int,ne0:int,f_66_as:int,ca
   ensures ints_len(result)==ints_len(s)
   = let f_rcx=f_66_as==0 && op==66 && (nop==54 || (nop>=70 && nop<=90 && nop!=80) || (nop>=106 && nop<=108) || (nop>=113 && nop<=114) || (nop>=124 && nop<=137)) ? 1 : 0,
         f_81_4=op>=81 && op<=89 && ((nop==4 || nop==13) || (i+3<count && rs_tg(s,i+3)==0 && rs_is_and5(g,i+1,nop,rs_tok(g,i+1,3),count)==1)) ? 1 : 0,
-        f_drop=f_66_as==0 && f_81_4==0 && f_rcx==0 && can_nxt==1 && rs_is_pin_op(op,x)!=1 && (op==27 || op==29 || op==34 || op==40 || op==66 || op==69 || (op>=70 && op<=90 && op!=80) || (op>=106 && op<=108) || op>=113 && op<=114 || (op>=124 && op<=137) || op==167 || op>=172 && op<=173 || op==303) && ((rs_is_pin_op(nop,rs_tok(g,i+1,1))!=1 && (nop==4 || nop==13 || nop==26 || (nop==33 && op!=66 && op!=124 && op!=125) || nop==34 || nop==40 || nop==69 || nop==80 || nop==167 || nop>=172 && nop<=173 || nop==305) && (nop!=26 || i+2<count)) || (op!=124 && op!=125 && (nop==124 || rs_is_66_as_pair(s,g,i,count)==1))) ? 1 : 0
+        f_drop=f_66_as==0 && f_81_4==0 && f_rcx==0 && can_nxt==1 && rs_is_pin_op(op,x)!=1 && (op==27 || op==29 || op==34 || op==40 || op==66 || op==69 || (op>=70 && op<=90 && op!=80) || (op>=106 && op<=108) || op>=113 && op<=114 || (op>=124 && op<=137) || op==167 || op>=172 && op<=173 || op==303 || ((op==405 || op==406 || op==410) && nop==33)) && ((rs_is_pin_op(nop,rs_tok(g,i+1,1))!=1 && (nop==4 || nop==13 || nop==26 || (nop==33 && (op!=66 || x<0 || x>127 || rs_tok(g,i,2)!=0) && op!=124 && op!=125) || nop==34 || nop==40 || nop==69 || nop==80 || nop==167 || nop>=172 && nop<=173 || nop==305) && (nop!=26 || i+2<count)) || (op!=124 && op!=125 && (nop==124 || rs_is_66_as_pair(s,g,i,count)==1))) ? 1 : 0
     in (let praw__97065=i>0 ? rs_rw(s,i-1) : 0 in
     rs_span_end_b(s,g,i,op,h,count,ne0,f_66_as,f_rcx,f_81_4,f_drop,op>=124 && op<=126 && rs_p66as(s,i)==1 ? 1 : 0,praw__97065,(praw__97065 & 16777215)>=4194304 ? 1 : 0));
 
@@ -343,6 +343,9 @@ fn rs_write_op_go(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int,p:int,a
     op==22 ? ints_set(s,262144+p,81) :
     op==27 ? rs_emit_rodata_lea(s,p,x,rs_get(s,11)) :
     op==394 ? rs_b2(rs_s4(rs_s4(s,262144+p,94,95,184,5),262144+p+4,0,0,0,15),262144+p+8,5,80) :
+    op==405 && dr==1 ? rs_b2(rs_s4(s,262144+p,94,95,72,139),262144+p+4,4,55) :
+    op==406 && dr==1 ? rs_s3(rs_s4(s,262144+p,88,94,95,72),262144+p+4,137,4,55) :
+    op==410 && dr==1 ? ints_set(rs_s4(s,262144+p,89,88,72,211),262144+p+4,248) :
     op>=308 && op<=413 ? rs_emit_cli(s,262144+p,op) :
     rs_is_pin_op(op,x)==1 ? (op>=32&&op<=33 ? (x==0 ? ints_set(s,262144+p,op==32?83:91) : rs_b2(s,262144+p,65,(op==32?83:91)+x)) : rs_put_i32(s,262144+p,(x==0?72:76)+35584+(28+8*x)*65536+603979776)) :
     op==307 ? rs_b1w(iterate(rs_fill,n,s,g,rs_get(s,4),262144+p),262144+p+n,232,rs_get(s,12)+22-(p+n+5)) :
