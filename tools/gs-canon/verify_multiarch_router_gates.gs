@@ -1,3 +1,5 @@
+import std/kit
+
 // tools/gs-canon/verify_multiarch_router_gates.gs — Pure-GS zero-libc verifier
 // for multiarch capabilities, live cross-arch runtimes (node, qemu-aarch64),
 // and golden vectors (replaces Python test-multiarch-target-emit-caps).
