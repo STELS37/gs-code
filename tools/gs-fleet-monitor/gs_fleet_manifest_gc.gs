@@ -1917,8 +1917,184 @@ fn fg_do_fsgc(mem:int, apply:int) -> int =
     )
   );
 
+// --- Native pure-GS zero-libc --tmp-media-gc (telegram_to_max cleanup) ---
+effect(mmap) fn fg_eq_tm_gc(p:int) -> int =
+  fg_ub(p, 0) == 45 && fg_ub(p, 1) == 45 && fg_ub(p, 2) == 116 && fg_ub(p, 3) == 109 &&
+  fg_ub(p, 4) == 112 && fg_ub(p, 5) == 45 && fg_ub(p, 6) == 109 && fg_ub(p, 7) == 101 &&
+  fg_ub(p, 8) == 100 && fg_ub(p, 9) == 105 && fg_ub(p, 10) == 97 && fg_ub(p, 11) == 45 &&
+  fg_ub(p, 12) == 103 && fg_ub(p, 13) == 99 && fg_ub(p, 14) == 0 ? 1 : 0;
+
+effect(mmap) fn fg_eq_tm_chk(p:int) -> int =
+  fg_ub(p, 0) == 45 && fg_ub(p, 1) == 45 && fg_ub(p, 2) == 116 && fg_ub(p, 3) == 109 &&
+  fg_ub(p, 4) == 112 && fg_ub(p, 5) == 45 && fg_ub(p, 6) == 109 && fg_ub(p, 7) == 101 &&
+  fg_ub(p, 8) == 100 && fg_ub(p, 9) == 105 && fg_ub(p, 10) == 97 && fg_ub(p, 11) == 45 &&
+  fg_ub(p, 12) == 99 && fg_ub(p, 13) == 104 && fg_ub(p, 14) == 101 && fg_ub(p, 15) == 99 &&
+  fg_ub(p, 16) == 107 && fg_ub(p, 17) == 45 && fg_ub(p, 18) == 112 && fg_ub(p, 19) == 97 &&
+  fg_ub(p, 20) == 116 && fg_ub(p, 21) == 104 && fg_ub(p, 22) == 0 ? 1 : 0;
+
+effect(mmap) fn fg_eq_dry_run(p:int) -> int =
+  fg_ub(p, 0) == 45 && fg_ub(p, 1) == 45 && fg_ub(p, 2) == 100 && fg_ub(p, 3) == 114 &&
+  fg_ub(p, 4) == 121 && fg_ub(p, 5) == 45 && fg_ub(p, 6) == 114 && fg_ub(p, 7) == 117 &&
+  fg_ub(p, 8) == 110 && fg_ub(p, 9) == 0 ? 1 : 0;
+
+effect(mmap) fn fg_eq_max_age_h(p:int) -> int =
+  fg_ub(p, 0) == 45 && fg_ub(p, 1) == 45 && fg_ub(p, 2) == 109 && fg_ub(p, 3) == 97 &&
+  fg_ub(p, 4) == 120 && fg_ub(p, 5) == 45 && fg_ub(p, 6) == 97 && fg_ub(p, 7) == 103 &&
+  fg_ub(p, 8) == 101 && fg_ub(p, 9) == 45 && fg_ub(p, 10) == 104 && fg_ub(p, 11) == 111 &&
+  fg_ub(p, 12) == 117 && fg_ub(p, 13) == 114 && fg_ub(p, 14) == 115 && fg_ub(p, 15) == 0 ? 1 : 0;
+
+effect(mmap) fn fg_put_tm_dir(b:int) -> int =
+  let _a = fg_sb(b, 0, 47) + fg_sb(b, 1, 118) + fg_sb(b, 2, 97) + fg_sb(b, 3, 114) +
+           fg_sb(b, 4, 47) + fg_sb(b, 5, 116) + fg_sb(b, 6, 109) + fg_sb(b, 7, 112) +
+           fg_sb(b, 8, 47) + fg_sb(b, 9, 116) + fg_sb(b, 10, 101) + fg_sb(b, 11, 108) +
+           fg_sb(b, 12, 101) + fg_sb(b, 13, 103) + fg_sb(b, 14, 114) + fg_sb(b, 15, 97) +
+           fg_sb(b, 16, 109) + fg_sb(b, 17, 95) + fg_sb(b, 18, 116) + fg_sb(b, 19, 111) +
+           fg_sb(b, 20, 95) + fg_sb(b, 21, 109) + fg_sb(b, 22, 97) + fg_sb(b, 23, 120) +
+           fg_sb(b, 24, 47) + fg_sb(b, 25, 116) + fg_sb(b, 26, 109) + fg_sb(b, 27, 112) +
+           fg_sb(b, 28, 95) + fg_sb(b, 29, 109) + fg_sb(b, 30, 101) + fg_sb(b, 31, 100) +
+           fg_sb(b, 32, 105) + fg_sb(b, 33, 97) + fg_sb(b, 34, 0) in
+  34 + (_a & 0);
+
+effect(mmap) fn fg_cstr_eq_step(acc:int, i:int, cfg:int) -> int =
+  let a = buf_u64(cfg, 0) in let b = buf_u64(cfg, 8) in
+  let ca = fg_ub(a, i) in let cb = fg_ub(b, i) in
+  acc != 1 ? acc : (ca != cb ? 0 : (ca == 0 ? 2 : 1));
+
+effect(mmap) fn fg_cstr_eq(a:int, b:int, cfg:int) -> int =
+  let _z = buf_set_u64(cfg, 0, a) + buf_set_u64(cfg, 8, b) in
+  let r = iterate(fg_cstr_eq_step, 128, 1, cfg + (_z & 0)) in
+  r == 2 ? 1 : 0;
+
+effect(mmap) fn fg_parse_hours_step(acc:int, i:int, p:int) -> int =
+  let done = (acc >> 60) & 1 in
+  done == 1 ? acc : (
+    let c = fg_ub(p, i) in
+    c >= 48 && c <= 57 ? ((acc & 1048575) * 10 + (c - 48)) : (acc | (1 << 60))
+  );
+
+effect(mmap) fn fg_parse_hours(p:int) -> int =
+  let r = iterate(fg_parse_hours_step, 8, 0, p) in
+  let v = r & 1048575 in v > 87600 ? 87600 : v;
+
+effect(mmap) fn fg_tm_arg_step(st:int, i:int, argc:int) -> int =
+  let idx = i + 2 in
+  idx >= argc ? st : (
+    let sk = (st >> 40) & 1 in
+    sk == 1 ? (st & (0 - 1 - (1 << 40))) : (
+      let ap = cli_argv_ptr(idx) in
+      fg_eq_dry_run(ap) == 1 ? (st | 1) : (
+        fg_eq_max_age_h(ap) == 1 && idx + 1 < argc ? (
+          (st & 1) | (fg_parse_hours(cli_argv_ptr(idx + 1)) << 16) | (1 << 40)
+        ) : st
+      )
+    )
+  );
+
+effect(mmap) fn fg_tm_s_is_reg(sb:int) -> int =
+  (buf_u64(sb, 24) & 61440) == 32768 ? 1 : 0;
+
+effect(mmap, fs_ro, fs_rw, openat, read, close, getdents64, time)
+fn fg_tm_check_path(path:int, mem:int) -> int =
+  let ref = mem + 350000 in
+  let _r = fg_put_tm_dir(ref) in
+  fg_cstr_eq(path, ref + (_r & 0), mem + 350128) == 0 ? (
+    let w = sys_write(1, "TM_CHECK=BLOCKED_ALLOWLIST\n", 27) in 78 + (w & 0)
+  ) : (
+    let sb = mem + 350256 in
+    let lr = sys_lstat(path, sb) in
+    lr == 0 && fg_s_is_lnk(sb) == 1 ? (
+      let w = sys_write(1, "TM_CHECK=BLOCKED_SYMLINK\n", 25) in 79 + (w & 0)
+    ) : (
+      fg_is_mounted_under(path, mem) == 1 ? (
+        let w = sys_write(1, "TM_CHECK=BLOCKED_MOUNT\n", 23) in 79 + (w & 0)
+      ) : (
+        let w = sys_write(1, "TM_CHECK=SAFE\n", 14) in 0 + (w & 0)
+      )
+    )
+  );
+
+effect(mmap, fs_ro, fs_rw, openat, read, close, getdents64, time)
+fn fg_tm_scan_step(off:int, i:int, cfg:int) -> int =
+  let nb = buf_u64(cfg, 8) in
+  off + 19 >= nb ? nb : (
+    let db = buf_u64(cfg, 0) in
+    let rl = fg_u16(db, off + 16) in
+    rl < 20 || off + rl > nb ? nb : (
+      let np = db + off + 19 in
+      let nl = fg_cstr_len(np) in
+      let is_dot = (nl == 1 && fg_ub(np, 0) == 46) || (nl == 2 && fg_ub(np, 0) == 46 && fg_ub(np, 1) == 46) ? 1 : 0 in
+      let z = is_dot == 1 ? 0 : (
+        let mem = buf_u64(cfg, 16) in
+        let fp = mem + 350512 in let sb = mem + 350256 in
+        let _j = fg_join2(fp, mem + 350000, 34, np, nl, mem + 350128) in
+        let lr = sys_lstat(fp + (_j & 0), sb) in
+        let ok = lr == 0 && fg_tm_s_is_reg(sb) == 1 && buf_u64(sb, 0) == buf_u64(cfg, 24) && buf_u64(sb, 88) <= buf_u64(cfg, 32) ? 1 : 0 in
+        ok == 1 ? (
+          let sz = buf_u64(sb, 48) in
+          let ur = buf_u64(cfg, 40) == 0 ? sys_unlinkat(buf_u64(cfg, 48), np, 0) : 0 in
+          ur == 0 ? (buf_set_u64(mem, 351000, buf_u64(mem, 351000) + 1) + buf_set_u64(mem, 351008, buf_u64(mem, 351008) + (sz > 0 ? sz : 0))) : 0
+        ) : 0
+      ) in
+      off + rl + (z & 0)
+    )
+  );
+
+effect(mmap, fs_ro, fs_rw, openat, read, close, getdents64, time)
+fn fg_tm_emit(ob:int, dry:int, rem:int, freed:int, sc:int) -> int =
+  let o0 = dry == 1 ? (
+    fg_sb(ob,0,119)+fg_sb(ob,1,111)+fg_sb(ob,2,117)+fg_sb(ob,3,108)+fg_sb(ob,4,100)+
+    fg_sb(ob,5,95)+fg_sb(ob,6,114)+fg_sb(ob,7,101)+fg_sb(ob,8,109)+fg_sb(ob,9,111)+
+    fg_sb(ob,10,118)+fg_sb(ob,11,101)+fg_sb(ob,12,95)+fg_sb(ob,13,102)+fg_sb(ob,14,105)+
+    fg_sb(ob,15,108)+fg_sb(ob,16,101)+fg_sb(ob,17,115)+fg_sb(ob,18,61)
+  ) : (
+    fg_sb(ob,0,114)+fg_sb(ob,1,101)+fg_sb(ob,2,109)+fg_sb(ob,3,111)+fg_sb(ob,4,118)+
+    fg_sb(ob,5,101)+fg_sb(ob,6,100)+fg_sb(ob,7,95)+fg_sb(ob,8,102)+fg_sb(ob,9,105)+
+    fg_sb(ob,10,108)+fg_sb(ob,11,101)+fg_sb(ob,12,115)+fg_sb(ob,13,61)
+  ) in
+  let p1 = fg_wr_dec_f(ob, (dry == 1 ? 19 : 14) + (o0 & 0), rem, sc) in
+  let _s = fg_sb(ob,p1,32)+fg_sb(ob,p1+1,102)+fg_sb(ob,p1+2,114)+fg_sb(ob,p1+3,101)+
+           fg_sb(ob,p1+4,101)+fg_sb(ob,p1+5,100)+fg_sb(ob,p1+6,95)+fg_sb(ob,p1+7,103)+
+           fg_sb(ob,p1+8,105)+fg_sb(ob,p1+9,98)+fg_sb(ob,p1+10,61) in
+  let cents = (freed * 100 + 536870912) / 1073741824 in
+  let gd = cents % 100 in
+  let p2 = fg_wr_dec_f(ob, p1 + 11 + (_s & 0), cents / 100, sc) in
+  let _d = fg_sb(ob,p2,46)+fg_sb(ob,p2+1,48+(gd/10))+fg_sb(ob,p2+2,48+(gd%10))+fg_sb(ob,p2+3,10) in
+  p2 + 4 + (_d & 0);
+
+effect(mmap, fs_ro, fs_rw, openat, read, close, getdents64, time)
+fn fg_do_tmp_media_gc(argc:int, mem:int) -> int =
+  let st = iterate(fg_tm_arg_step, 8, 6 << 16, argc) in
+  let dry = st & 1 in let hours = (st >> 16) & 1048575 in
+  let dir = mem + 350000 in let dsb = mem + 350256 in
+  let _pd = fg_put_tm_dir(dir) in
+  let lrd = sys_lstat(dir + (_pd & 0), dsb) in
+  lrd < 0 ? (let ol = fg_tm_emit(mem+351200, dry, 0, 0, mem+350128) in let w = sys_write(1, mem+351200, ol) in w == ol ? 0 : 1) : (
+    fg_s_is_lnk(dsb) == 1 ? (let w = sys_write(2, "TM_GC_BLOCKED_SYMLINK\n", 22) in 79 + (w & 0)) : (
+      fg_is_mounted_under(dir, mem) == 1 ? (let w = sys_write(2, "TM_GC_BLOCKED_MOUNT\n", 20) in 79 + (w & 0)) : (
+        let dfd = sys_openat(0 - 100, dir, 196608, 0) in
+        dfd < 0 ? (let w = sys_write(2, "TM_GC_OPEN_FAILED\n", 18) in 79 + (w & 0)) : (
+          let ts = mem + 350400 in let _ct = sys_clock_gettime(0, ts) in
+          let cutoff = buf_u64(ts, 0) - hours * 3600 in
+          let _z = buf_set_u64(mem, 351000, 0) + buf_set_u64(mem, 351008, 0) in
+          let db = mem + 352000 in let nb = sys_getdents64(dfd, db + ((_ct + _z) & 0), 16384) in
+          let cfg = mem + 350160 in
+          let _c = buf_set_u64(cfg,0,db)+buf_set_u64(cfg,8,nb>0?nb:0)+buf_set_u64(cfg,16,mem)+buf_set_u64(cfg,24,buf_u64(dsb,0))+buf_set_u64(cfg,32,cutoff)+buf_set_u64(cfg,40,dry)+buf_set_u64(cfg,48,dfd) in
+          let _sc = nb > 0 ? iterate(fg_tm_scan_step, 512, 0, cfg + (_c & 0)) : 0 in
+          let _cl = sys_close(dfd) in
+          let ol = fg_tm_emit(mem+351200, dry, buf_u64(mem,351000), buf_u64(mem,351008), mem+350128) in
+          let w = sys_write(1, (mem+351200) + ((_sc + _cl) & 0), ol) in
+          w == ol ? 0 : 1
+        )
+      )
+    )
+  );
+
 effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time, fork, execve, wait4, exit_group)
 fn fg_run_default_or_fsgc(argc:int, mem:int) -> int =
+  let is_tc = argc >= 3 ? fg_eq_tm_chk(cli_argv_ptr(1)) : 0 in
+  is_tc == 1 ? sys_exit(fg_tm_check_path(cli_argv_ptr(2), mem)) : (
+  let is_tm = argc >= 2 ? fg_eq_tm_gc(cli_argv_ptr(1)) : 0 in
+  is_tm == 1 ? sys_exit(fg_do_tmp_media_gc(argc, mem)) : (
   let is_cp = argc >= 3 ? fg_eq_chkpath_flag(cli_argv_ptr(1)) : 0 in
   is_cp == 1 ? sys_exit(fg_fsgc_check_path(cli_argv_ptr(2), mem)) : (
   let is_fg = argc >= 2 ? fg_eq_fsgc_flag(cli_argv_ptr(1)) : 0 in
@@ -1944,6 +2120,8 @@ fn fg_run_default_or_fsgc(argc:int, mem:int) -> int =
       let w = sys_write(1, ob + ((u0 + u1 + cl) & 0), ml) in
       sys_exit(w == ml ? 0 : 1)
     )
+  )
+  )
   )
   );
 
