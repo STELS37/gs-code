@@ -444,8 +444,25 @@ def main() -> None:
         ("adv-json-key-without-val", "json", b'{"a":}\n', 105),
         ("adv-json-mismatched-bracket", "json", b'{"a":[1,2}\n', 105),
         ("adv-json-empty-obj-arr-ok", "json", b'{"o":{},"a":[]}\n', None),
+        ("live-doctor-json-v23", "json", subprocess.run(["env", "-i", "PATH=", str(ROOT / "bootstrap/gs-seed.x86_64.elf"), "doctor", "--json"], capture_output=True, check=False).stdout, None),
+        ("live-rva-json-v23", "json", subprocess.run(["env", "-i", "PATH=", str(ROOT / "bootstrap/gs-seed.x86_64.elf"), "receipts-verify-all", "--json"], capture_output=True, check=False).stdout, None),
+        ("rfc-json-ctrl-0x00", "json", b'{"a":"\x00"}\n', 106),
+        ("rfc-json-ctrl-0x02", "json", b'{"a":"\x02"}\n', 106),
+        ("rfc-json-ctrl-0x0e", "json", b'{"a":"\x0e"}\n', 106),
+        ("rfc-json-ctrl-0x1b", "json", b'{"a":"\x1b"}\n', 106),
+        ("rfc-json-u-bad-first", "json", rb'{"a":"\uZ000"}' + b"\n", 105),
+        ("rfc-json-u-bad-last", "json", rb'{"a":"\u000Z"}' + b"\n", 105),
+        ("rfc-json-u-valid-lower", "json", rb'{"a":"\u00ff\uabcd"}' + b"\n", None),
+        ("rfc-json-neg-zero-ok", "json", b'[-0,-0.0,-0e0,-0E+0]\n', None),
+        ("rfc-json-sci-bounds-ok", "json", b'[1e+0,0e0,1e308,1E-308]\n', None),
+        ("rfc-json-dup-keys-ok", "json", b'{"k":1,"k":2,"k":3}\n', None),
+        ("rfc-json-nest-obj-32-ok", "json", b'{"a":' * 32 + b'1' + b'}' * 32, None),
+        ("rfc-json-nest-obj-33-err", "json", b'{"a":' * 33 + b'1' + b'}' * 33, 104),
+        ("rfc-json-trail-bs-quote", "json", rb'{"a":"x\"', 106),
+        ("rfc-json-trail-bs-eof", "json", rb'{"a":"x\\', 106),
+        ("rfc-json-bad-esc-single", "json", rb'{"a":"\'"' + b"}\n", 105),
     ]
-    assert len(vectors) >= 212, f"expected >=212 vectors, got {len(vectors)}"
+    assert len(vectors) >= 230, f"expected >=230 vectors, got {len(vectors)}"
     with tempfile.TemporaryDirectory(prefix="gs_schema_engine_") as td:
         for idx, (label, fmt, body, expect_code) in enumerate(vectors):
             p = Path(td) / f"v{idx}_{label}.dat"
