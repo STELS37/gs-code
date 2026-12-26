@@ -448,54 +448,116 @@ effect(mmap) fn append_dec(mem:int, dst:int, pos:int, val:int) -> int =
   let r = iterate(rev_step, cnt, 0 + (u & 0), mem) in
   pos + cnt + (r & 0);
 
-effect(mmap, net_tcp, socket, connect, fs_ro, fs_rw, read, write, close)
-fn run_fetch(mem:int, ip_ptr:int, port:int, key_hex:int, out_elf:int, key_path:int) -> int =
+// Parse idx-th comma-separated peer from spec ("ip" or "ip:port") into out_ip (null-terminated).
+// Returns effective port (>0), or 0 if idx is past end of list.
+effect(mmap) fn skip_comma_step(st:int, i:int, ctx:int) -> int =
+  let done = (st >> 15) & 1 in
+  done == 1 ? st : (
+    let spec = rd64(ctx, 0) in
+    let want = rd64(ctx, 8) in
+    let cur_idx = st >> 16 in
+    let c = ub(spec, i) in
+    c == 0 ? ((1 << 15) | (cur_idx << 16) | i) :
+    cur_idx == want ? ((1 << 15) | (cur_idx << 16) | i) :
+    c == 44 ? (((cur_idx + 1) << 16) | (i + 1)) :
+    ((cur_idx << 16) | (i + 1))
+  );
+
+effect(mmap) fn copy_peer_ip_step(st:int, i:int, ctx:int) -> int =
+  let done = (st >> 16) & 1 in
+  done == 1 ? st : (
+    let spec = rd64(ctx, 0) in
+    let out_ip = rd64(ctx, 8) in
+    let start = rd64(ctx, 16) in
+    let pos = st & 65535 in
+    let c = ub(spec, start + i) in
+    (c == 0 || c == 44 || c == 58) ? (
+      let _z = sb(out_ip, pos, 0) in
+      (1 << 16) | pos | (_z & 0)
+    ) : (
+      let _s = sb(out_ip, pos, c) in
+      ((pos + 1) & 65535) | (_s & 0)
+    )
+  );
+
+effect(mmap) fn parse_peer_port_step(st:int, i:int, ctx:int) -> int =
+  let done = (st >> 32) & 1 in
+  done == 1 ? st : (
+    let spec = rd64(ctx, 0) in
+    let start = rd64(ctx, 16) in
+    let p = st & 4294967295 in
+    let c = ub(spec, start + i) in
+    (c == 0 || c == 44) ? ((1 << 32) | p) :
+    (c >= 48 && c <= 57) ? ((p * 10 + (c - 48)) & 4294967295) :
+    ((1 << 32) | p)
+  );
+
+effect(mmap) fn split_peer_at(mem:int, spec:int, idx:int, out_ip:int, def_port:int) -> int =
+  let ctx = mem + 5568 in
+  let _u0 = wr64(ctx, 0, spec) + wr64(ctx, 8, idx) in
+  let s0 = iterate(skip_comma_step, 512, 0 + (_u0 & 0), ctx) in
+  let cur_idx = s0 >> 16 in
+  let start = s0 & 32767 in
+  (cur_idx != idx || ub(spec, start) == 0) ? 0 : (
+    let _u1 = wr64(ctx, 0, spec) + wr64(ctx, 8, out_ip) + wr64(ctx, 16, start) in
+    let s1 = iterate(copy_peer_ip_step, 64, 0 + (_u1 & 0), ctx) in
+    let ip_len = s1 & 65535 in
+    ip_len == 0 ? 0 : (
+      ub(spec, start + ip_len) != 58 ? def_port : (
+        let _u2 = wr64(ctx, 16, start + ip_len + 1) in
+        let s2 = iterate(parse_peer_port_step, 8, 0 + (_u2 & 0), ctx) in
+        let p = s2 & 4294967295 in
+        p > 0 ? p : def_port
+      )
+    )
+  );
+
+effect(mmap, net_tcp, socket, connect, fs_rw, read, write, close)
+fn fetch_one_peer(mem:int, ip_ptr:int, port:int, key_hex:int, out_elf:int, peer_idx:int) -> int =
   let tamper = rd64(mem, 6056) in
-  is_hex32(key_hex) != 1 ? 20 :
-  let _rk = pk_init_rc(mem + 4096) in
-  let _kf = read_key_eff(mem, key_path, mem + 6016) in
-  _kf != 0 ? (21 + (_rk & 0)) : (
-    let fd = sys_socket(2, 1, 0) in
-    fd < 0 ? 22 : (
-      let sa = mem + 128 in
-      let _sa = make_sockaddr_in(mem, sa, ip_ptr, port) in
-      let cr = sys_connect(fd, sa + (_sa & 0), 16) in
-      cr != 0 ? (let _c = sys_close(fd) in 22 + (_c & 0)) : (
-        let req = mem + 5760 in
-        let resp = mem + 5824 in
-        let ctx = mem + 5568 in
-        let _q = write_q_magic(req) + copy_b(ctx, req + 8, key_hex, 32) in
-        let _wq = wr64(ctx, 0, fd) + wr64(ctx, 8, req) + wr64(ctx, 16, 40) + sb(ctx, 24, 0) in
-        let _sq = iterate(write_exact_step, 8, 0 + ((_q + _wq) & 0), ctx) in
-        let _rh = wr64(ctx, 0, fd) + wr64(ctx, 8, resp) + wr64(ctx, 16, 104) + sb(ctx, 24, 0) in
-        let hn = iterate(read_exact_step, 16, 0 + ((_sq + _rh) & 0), ctx) in
-        (hn != 104 || eq_r_magic(resp) != 1 || rd64(resp, 8) != 200) ? (let _c = sys_close(fd) in 23 + (_c & 0)) : (
-          let sz = rd64(resp, 16) in
-          (sz < 120 || sz > 1048576) ? (let _c = sys_close(fd) in 23 + (_c & 0)) : (
-            let elf_buf = mem + 16384 in
-            let _re = wr64(ctx, 0, fd) + wr64(ctx, 8, elf_buf) + wr64(ctx, 16, sz) + sb(ctx, 24, 0) in
-            let en = iterate(read_exact_step, 128, 0 + (_re & 0), ctx) in
-            let _cl = sys_close(fd) in
-            en != sz ? (23 + (_cl & 0)) : (
-              let _tb = tamper == 2 ? sb(elf_buf, 0, ub(elf_buf, 0) ^ 1) : 0 in
-              let _ts = tamper == 1 ? sb(resp, 56, ub(resp, 56) ^ 1) : 0 in
-              let exp_sh = mem + 6400 in
-              let exp_tg = mem + 6464 in
-              let _sh = shake256_32(mem, elf_buf + ((_tb + _ts) & 0), sz, exp_sh) in
-              (ct_eq32(ctx, exp_sh, resp + 24) != 1 || is_valid_elf64(elf_buf, sz) != 1) ? (24 + ((_sh + _cl) & 0)) : (
-                let _tg = compute_pqc_tag(mem, mem + 6016, sz, key_hex, exp_sh, exp_tg) in
-                ct_eq32(ctx, exp_tg, resp + 56) != 1 ? (25 + (_tg & 0)) : (
-                  let wr = write_file_all(mem, out_elf, elf_buf, sz, 493) in
-                  wr != 0 ? 26 : (
-                    let o = mem + 1024 in
-                    let _w1 = sys_write(1, "GSD_CAS_FETCH=OK bytes=", 23) in
-                    let p1 = append_dec(mem, o, 0, sz) in
-                    let _w2 = sys_write(1, o, p1) in
-                    let _w3 = sys_write(1, " pqc=SHAKE256 key=", 18) in
-                    let _w4 = sys_write(1, key_hex, 32) in
-                    let _w5 = sys_write(1, "\n", 1) in
-                    (_w1 + _w2 + _w3 + _w4 + _w5) & 0
-                  )
+  let fd = sys_socket(2, 1, 0) in
+  fd < 0 ? 22 : (
+    let sa = mem + 128 in
+    let _sa = make_sockaddr_in(mem, sa, ip_ptr, port) in
+    let cr = sys_connect(fd, sa + (_sa & 0), 16) in
+    cr != 0 ? (let _c = sys_close(fd) in 22 + (_c & 0)) : (
+      let req = mem + 5760 in
+      let resp = mem + 5824 in
+      let ctx = mem + 5568 in
+      let _q = write_q_magic(req) + copy_b(ctx, req + 8, key_hex, 32) in
+      let _wq = wr64(ctx, 0, fd) + wr64(ctx, 8, req) + wr64(ctx, 16, 40) + sb(ctx, 24, 0) in
+      let _sq = iterate(write_exact_step, 8, 0 + ((_q + _wq) & 0), ctx) in
+      let _rh = wr64(ctx, 0, fd) + wr64(ctx, 8, resp) + wr64(ctx, 16, 104) + sb(ctx, 24, 0) in
+      let hn = iterate(read_exact_step, 16, 0 + ((_sq + _rh) & 0), ctx) in
+      (hn != 104 || eq_r_magic(resp) != 1 || rd64(resp, 8) != 200) ? (let _c = sys_close(fd) in 23 + (_c & 0)) : (
+        let sz = rd64(resp, 16) in
+        (sz < 120 || sz > 1048576) ? (let _c = sys_close(fd) in 23 + (_c & 0)) : (
+          let elf_buf = mem + 16384 in
+          let _re = wr64(ctx, 0, fd) + wr64(ctx, 8, elf_buf) + wr64(ctx, 16, sz) + sb(ctx, 24, 0) in
+          let en = iterate(read_exact_step, 128, 0 + (_re & 0), ctx) in
+          let _cl = sys_close(fd) in
+          en != sz ? (23 + (_cl & 0)) : (
+            let _tb = tamper == 2 ? sb(elf_buf, 0, ub(elf_buf, 0) ^ 1) : 0 in
+            let _ts = tamper == 1 ? sb(resp, 56, ub(resp, 56) ^ 1) : 0 in
+            let exp_sh = mem + 6400 in
+            let exp_tg = mem + 6464 in
+            let _sh = shake256_32(mem, elf_buf + ((_tb + _ts) & 0), sz, exp_sh) in
+            (ct_eq32(ctx, exp_sh, resp + 24) != 1 || is_valid_elf64(elf_buf, sz) != 1) ? (24 + ((_sh + _cl) & 0)) : (
+              let _tg = compute_pqc_tag(mem, mem + 6016, sz, key_hex, exp_sh, exp_tg) in
+              ct_eq32(ctx, exp_tg, resp + 56) != 1 ? (25 + (_tg & 0)) : (
+                let wr = write_file_all(mem, out_elf, elf_buf, sz, 493) in
+                wr != 0 ? 26 : (
+                  let o = mem + 1024 in
+                  let _w1 = sys_write(1, "GSD_CAS_FETCH=OK bytes=", 23) in
+                  let p1 = append_dec(mem, o, 0, sz) in
+                  let _w2 = sys_write(1, o, p1) in
+                  let _w3 = sys_write(1, " pqc=SHAKE256 key=", 18) in
+                  let _w4 = sys_write(1, key_hex, 32) in
+                  let _w5 = sys_write(1, " peer=", 6) in
+                  let p2 = append_dec(mem, o, 0, peer_idx) in
+                  let _w6 = sys_write(1, o, p2) in
+                  let _w7 = sys_write(1, "\n", 1) in
+                  (_w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7) & 0
                 )
               )
             )
@@ -503,6 +565,28 @@ fn run_fetch(mem:int, ip_ptr:int, port:int, key_hex:int, out_elf:int, key_path:i
         )
       )
     )
+  );
+
+effect(mmap, net_tcp, socket, connect, fs_rw, read, write, close)
+fn fetch_peer_step(st:int, i:int, mem:int) -> int =
+  (st == 0 || st == 24 || st == 25 || st == 26) ? st : (
+    let spec = rd64(mem, 6064) in
+    let def_port = rd64(mem, 6072) in
+    let key_hex = rd64(mem, 6080) in
+    let out_elf = rd64(mem, 6088) in
+    let ip_buf = mem + 6144 in
+    let p = split_peer_at(mem, spec, i, ip_buf, def_port) in
+    p <= 0 ? st : fetch_one_peer(mem, ip_buf, p, key_hex, out_elf, i)
+  );
+
+effect(mmap, net_tcp, socket, connect, fs_ro, fs_rw, read, write, close)
+fn run_fetch(mem:int, ip_ptr:int, port:int, key_hex:int, out_elf:int, key_path:int) -> int =
+  is_hex32(key_hex) != 1 ? 20 :
+  let _rk = pk_init_rc(mem + 4096) in
+  let _kf = read_key_eff(mem, key_path, mem + 6016) in
+  _kf != 0 ? (21 + (_rk & 0)) : (
+    let _u = wr64(mem, 6064, ip_ptr) + wr64(mem, 6072, port) + wr64(mem, 6080, key_hex) + wr64(mem, 6088, out_elf) in
+    iterate(fetch_peer_step, 8, 22 + (_u & 0), mem)
   );
 
 // ---- Mode 0 (legacy compatible): AF_UNIX Authenticated GHB3 Probe ----

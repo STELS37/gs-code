@@ -293,12 +293,13 @@ effect(mmap) fn put_fetch_flag(p:int) -> int =
   (sb(p, 0, 45) + sb(p, 1, 45) + sb(p, 2, 102) + sb(p, 3, 101) +
    sb(p, 4, 116) + sb(p, 5, 99) + sb(p, 6, 104) + sb(p, 7, 0)) & 0;
 
-// Spawn zero-shell PQC-Only SHAKE256 CAS fetch from peer
-effect(mmap, proc, fork, execve, wait4, exit_group)
+// Spawn zero-shell PQC-Only SHAKE256 CAS fetch from peer(s)
+// Note: net_tcp/socket/connect must be in effect() so inherited seccomp-BPF allows AF_INET in child.
+effect(mmap, net_tcp, socket, connect, proc, fork, execve, wait4, exit_group)
 fn spawn_peer_fetch(base:int, ip_ptr:int, port_ptr:int, key_ptr:int, cpath:int, kfile_ptr:int) -> int =
   let bp = base + 3072 in
   let ff = base + 3136 in
-  let u0 = put_bridge_path(bp) + put_fetch_flag(ff) in
+  let u0 = put_bridge_path(bp) + put_fetch_flag(ff) + sb(key_ptr, 32, 0) in
   let av = base + 3200 in
   let ev = base + 3328 in
   let a0 = wr64(av, 0, bp) + wr64(av, 8, ff) + wr64(av, 16, ip_ptr) + wr64(av, 24, port_ptr) in
@@ -312,8 +313,9 @@ fn spawn_peer_fetch(base:int, ip_ptr:int, port_ptr:int, key_ptr:int, cpath:int, 
   ) : (
     let ws = base + 96 in
     let wp = sys_wait4(pid, ws, 0, 0) in
-    let st = ub(ws, 0) | (ub(ws, 1) << 8) in
-    (wp > 0 && st == 0) ? 0 : (0 - 11)
+    let sig = ub(ws, 0) & 127 in
+    let code = ub(ws, 1) in
+    wp <= 0 ? (0 - 11) : sig != 0 ? (128 + sig) : code
   );
 
 effect(mmap, write)
@@ -345,7 +347,7 @@ fn print_remote_hit(base:int, elapsed_us:int, nbytes:int, key_ptr:int) -> int =
   let w = sys_write(1, m + ((p0 + p1 + p2 + p4 + p6 + p8) & 0), total) in
   w == total ? 0 : 1;
 
-effect(mmap, fs_ro, fs_rw, read, write, mkdirat, proc, fork, execve, wait4, time, clock_gettime, exit_group)
+effect(mmap, net_tcp, socket, connect, fs_ro, fs_rw, read, write, mkdirat, proc, fork, execve, wait4, time, clock_gettime, exit_group)
 fn main(unused:int) -> int =
   let argc = cli_argc() in
   let base = sys_mmap_rw(2097152) in
@@ -379,6 +381,7 @@ fn main(unused:int) -> int =
     let mk = sys_mkdir(cdir_path, 493) in
     let has_peer = (argc >= 8 && is_peer_flag(cli_argv_ptr(4)) == 1) ? 1 : 0 in
     let prc = has_peer == 1 ? spawn_peer_fetch(base + (mk & 0), cli_argv_ptr(5), cli_argv_ptr(6), key_ptr, cpath, cli_argv_ptr(7)) : (0 - 1) in
+    (prc == 24 || prc == 25) ? sys_exit(prc) :
     let rsz = prc == 0 ? read_file_all(base, cpath, elf_buf, 1048576) : 0 in
     is_valid_elf64(elf_buf, rsz) == 1 ? (
       let wr = write_file_all(out_path, elf_buf, rsz, 493) in
