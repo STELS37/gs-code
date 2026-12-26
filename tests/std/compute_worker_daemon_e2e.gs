@@ -1,6 +1,40 @@
 // std/compute_worker_daemon_e2e.gs — Pure-GS Zero-Libc Phase 3 Networked Compute-Worker Daemon E2E
 import std/arena
-import std/kv_wal
+
+// === Inlined pure-arena/scalar leaf helpers (decoupled from consolidated std/* modules) ===
+/// KV write-ahead log (WAL) core: kvc valid op. params: (op_type: int); returns `int` (pure/deterministic contract; check caller bounds).
+fn kvc_valid_op(op_type: int) -> int =
+  ((op_type >= 1) && (op_type <= 4)) ? 1 : 0;
+/// KV write-ahead log (WAL) core: kvc check crc and seq. params: (expected_crc: int, actual_crc: int, prev_seq: int, next_seq: int); returns `int` (pure/deterministic contract; check caller bounds).
+fn kvc_check_crc_and_seq(expected_crc: int, actual_crc: int, prev_seq: int, next_seq: int) -> int =
+  ((expected_crc == 0) || (actual_crc == 0) || (expected_crc != actual_crc)) ? 505 :
+  ((prev_seq < 0) || (next_seq <= prev_seq)) ? 508 : 0;
+/// KV write-ahead log (WAL) core: kvc check frame bounds. params: (op_type: int, key_len: int, val_len: int, avail_bytes: int); returns `int` (pure/deterministic contract; check caller bounds).
+fn kvc_check_frame_bounds(op_type: int, key_len: int, val_len: int, avail_bytes: int) -> int =
+  (kvc_valid_op(op_type) == 0) ? 503 :
+  ((key_len <= 0) || (key_len > 4096)) ? 504 :
+  ((val_len < 0) || (val_len > 16777216)) ? 504 :
+  (((op_type == 1) || (op_type == 3)) && (val_len != 0)) ? 504 :
+  (avail_bytes < (24 + key_len + val_len)) ? 506 : 0;
+/// KV write-ahead log (WAL) core: kvc check frame header. params: (magic: int, version: int, op_type: int, flags: int); returns `int` (pure/deterministic contract; check caller bounds).
+fn kvc_check_frame_header(magic: int, version: int, op_type: int, flags: int) -> int =
+  (magic != kvc_magic()) ? 501 :
+  (version != 1) ? 502 :
+  (kvc_valid_op(op_type) == 0) ? 503 :
+  (flags != 0) ? 503 : 0;
+/// KV write-ahead log (WAL) core: std kv wal verify record. params: (magic:int, version:int, op_type:int, flags:int, key_len:int, val_len:int, avail_bytes:int, expected_crc:int, actual_crc:int, prev_seq:int, next_seq:int); returns `int` (pure/deterministic contract; check caller bounds).
+fn std_kv_wal_verify_record(magic:int, version:int, op_type:int, flags:int, key_len:int, val_len:int, avail_bytes:int, expected_crc:int, actual_crc:int, prev_seq:int, next_seq:int) -> int =
+  let e1 = kvc_check_frame_header(magic, version, op_type, flags) in
+  e1 != 0 ? e1 :
+  let e2 = kvc_check_frame_bounds(op_type, key_len, val_len, avail_bytes) in
+  e2 != 0 ? e2 :
+  kvc_check_crc_and_seq(expected_crc, actual_crc, prev_seq, next_seq);
+/// KV write-ahead log (WAL) core: kvc magic. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
+fn kvc_magic() -> int = 1196641110;
+/// [bits] u32. Params: (x). Returns: int (negative/non-zero signals contract error).
+fn u32(x:int) -> int = x & 4294967295;
+// === End inlined leaf helpers ===
+
 
 fn cwd_magic_lo() -> int = 1381192519; // "GSSR" LE u32
 fn cwd_magic_hi() -> int = 825241648;  // "0001" LE u32
