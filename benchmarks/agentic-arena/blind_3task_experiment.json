@@ -523,5 +523,144 @@
     "runtime_parity_arena": true,
     "runtime_parity_ship": true,
     "llm_api_scores": null
+  },
+  "mp4j_nop167_root_cause": {
+    "base_head": "16a1893b6c2576b2d3a517396a10cb9948b49181",
+    "status": "ROOT_CAUSE_PROVEN_NO_UNSAFE_S4_MUTATION",
+    "mirror_identical": true,
+    "selfhost_fixed_point_g2_eq_g3": "5/5_PASS",
+    "root_cause_summary": "op=167 is a two-path opcode in src/selfhost/record-emitter.gs: rs_write_op_hi_go:280 (sk==0 fast path) emits 58 89 c0 50 (pop %rax; mov %eax,%eax; push %rax), while the template fallback at rs_write_op_go:315-316 only handles sk==1 for rs_is_l12 (op==124). Across S1-S5 there are 301 ff 75 disp8 59 58 4c 8d 40 04 49 39 f0 ... sites (pop %rcx; pop %rax; bounds-checked 32-bit store). Enabling nop==167 in f_drop rewrote op=32 to 48 8b 45 disp8 (mov %rax) without skipping 59 58 (+80 B in S1, ERR S1). Enabling nop==167 in f_rcx rewrote all 301/308 ff 75 XX 59 sites to 48 8b 4d disp8 (mov %rcx), but left 59 unskipped (+96 B in S1, ERR S1 on g2->g3). Testing nop==26 and nop==305 individually in f_drop also failed S4 compilation (ERR S1).",
+    "nop167_rejected_experiments": {
+      "f_drop_nop167": {
+        "s1_bytes_before": 107487,
+        "s1_bytes_after": 107567,
+        "delta_bytes": 80,
+        "new_488b45_59584c8d_sites": 68,
+        "result": "FAIL_ERR_S1"
+      },
+      "f_rcx_nop167": {
+        "s1_bytes_before": 107471,
+        "s1_bytes_after": 107567,
+        "delta_bytes": 96,
+        "stages_pp59_before": 308,
+        "stages_pp59_after": 7,
+        "stages_pp59_rewritten": 301,
+        "result": "FAIL_ERR_S1_G2_TO_G3"
+      },
+      "f_drop_nop26": {
+        "result": "FAIL_ERR_S1_G1_S4_BUILD"
+      },
+      "f_drop_nop305": {
+        "result": "FAIL_ERR_S1_G1_S4_BUILD"
+      }
+    },
+    "stage_audit_totals": {
+      "pp_58": 1941,
+      "pp_59": 308,
+      "pp_59584c8d_nop167": 301
+    },
+    "stage_audit": {
+      "native-source-inventory-builder-linux.elf": {
+        "size_g0": 107471,
+        "size_g3": 107487,
+        "pp_58": 148,
+        "pp_59": 71,
+        "pp_59584c8d_nop167": 68,
+        "sha256_g3": "3d5dc8eee91015e4ade1b69763ff1b18c9b6e2aef023ab4be3d34c92b6ba2419"
+      },
+      "native-source-inventory-resolver-linux.elf": {
+        "size_g0": 48847,
+        "size_g3": 48863,
+        "pp_58": 405,
+        "pp_59": 45,
+        "pp_59584c8d_nop167": 44,
+        "sha256_g3": "b6c1764bab87e99ed951227553c9e67b1648e4d757ac33a354a785aec8b15305"
+      },
+      "native-record-projector-linux.elf": {
+        "size_g0": 105263,
+        "size_g3": 105311,
+        "pp_58": 577,
+        "pp_59": 104,
+        "pp_59584c8d_nop167": 104,
+        "sha256_g3": "9e9c0a758666728a8e5c32ab6686e20091132828537a61894982237712e3cdcc"
+      },
+      "native-record-emitter-linux.elf": {
+        "size_g0": 103535,
+        "size_g3": 103967,
+        "pp_58": 581,
+        "pp_59": 59,
+        "pp_59584c8d_nop167": 56,
+        "sha256_g3": "6adb355fe4c8071c3736fa77b12d5bdd8d32a592244a6ad3d69985864e6a2f81"
+      },
+      "native-record-elf-linker-linux.elf": {
+        "size_g0": 290111,
+        "size_g3": 290111,
+        "pp_58": 230,
+        "pp_59": 29,
+        "pp_59584c8d_nop167": 29,
+        "sha256_g3": "eb5f9de9ebd8614eda005331caea786e598128aec5e94711099ba368c079accd"
+      }
+    },
+    "gs_agentic_arena": {
+      "g0": {
+        "wall_med_ms": 3026.35,
+        "utime_med_ms": 2928.58,
+        "runs_wall_ms": [
+          3048.4,
+          3026.3,
+          2976.0
+        ],
+        "size_bytes": 256874,
+        "sha256": "1ef85ae6e77f33230e8f4509007bcdf11fd3f1daf1dec8763e0a77e00f82e4ac"
+      },
+      "g3": {
+        "wall_med_ms": 3056.66,
+        "utime_med_ms": 2977.34,
+        "runs_wall_ms": [
+          3043.7,
+          3056.7,
+          3083.2
+        ],
+        "size_bytes": 257242,
+        "sha256": "9b81667b0efe3655f2ed8e3d50f5c490f797be54307dbe2d155e2f2c10e4eb48"
+      },
+      "runtime_parity": [
+        0,
+        "d86e8112f3c4c4442126f8e9f44f16867da487f29052bf91b810457db34209a4",
+        8
+      ],
+      "runtime_parity_ok": true
+    },
+    "ship": {
+      "g0": {
+        "wall_med_ms": 31.66,
+        "utime_med_ms": 29.67,
+        "runs_wall_ms": [
+          31.6,
+          31.7,
+          42.9
+        ],
+        "size_bytes": 1847,
+        "sha256": "930a6858ca96588a9550836ed1b1f88b95a930ab839b7db48126c6da86a53fe4"
+      },
+      "g3": {
+        "wall_med_ms": 36.86,
+        "utime_med_ms": 31.89,
+        "runs_wall_ms": [
+          36.9,
+          48.6,
+          27.5
+        ],
+        "size_bytes": 1847,
+        "sha256": "930a6858ca96588a9550836ed1b1f88b95a930ab839b7db48126c6da86a53fe4"
+      },
+      "runtime_parity": [
+        0,
+        "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+        8
+      ],
+      "runtime_parity_ok": true
+    },
+    "llm_api_scores": null
   }
 }
