@@ -11889,391 +11889,391 @@ selfhost-pure-gs/gates/parity-3775/parity_3775_runner_pure.gs:776	p3775_parse_ar
 selfhost-pure-gs/gates/parity-3775/parity_3775_runner_pure.gs:802	w27_p3775_spawn_step	(st:int, w:int) -> int	-	Spawn workers step
 selfhost-pure-gs/gates/parity-3775/parity_3775_runner_pure.gs:857	w27_p3775_reap_step	(st:int, w:int) -> int	-	Reap workers step
 selfhost-pure-gs/gates/parity-3775/parity_3775_runner_pure.gs:884	main	() -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:13	w22_tls13_core_p25al_gate_8f31bc_rd	(s:ints, i:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:14	w22_tls13_core_p25al_gate_8f31bc_wr	(s:ints, i:int, v:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:15	R_A	() -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:16	R_B	() -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:17	R_OK	() -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:18	R_DST	() -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:20	w4	(s:ints, off:int, b0:int, b1:int, b2:int, b3:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:22	w22_tls13_core_p25al_gate_8f31bc_zero_step	(s:ints, i:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:23	w22_tls13_core_p25al_gate_8f31bc_zero_range	(s:ints, dst:int, n:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:25	w22_tls13_core_p25al_gate_8f31bc_copy_step	(s:ints, i:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:27	copy_n	(s:ints, src:int, dst:int, n:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:29	ct_eq_step	(s:ints, i:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:33	ct_eq_n_run	(s:ints, a:int, b:int, n:int, dst:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:37	is_zero_step	(s:ints, i:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:39	is_zero_n_run	(s:ints, off:int, n:int, dst:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:44	sha256_to	(s:ints, msg_off:int, msg_len:int, out_off:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:46	hmac_to	(s:ints, key_off:int, key_len:int, msg_off:int, msg_len:int, out_off:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:48	hkdf_extract_to	(s:ints, salt_off:int, salt_len:int, ikm_off:int, ikm_len:int, out_off:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:50	chacha_xor_to	(s:ints, key_off:int, nonce_off:int, ctr:int, in_off:int, in_len:int, out_off:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:53	write_label	(s:ints, off:int, tag:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:68	label_full_len	(tag:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:74	expand_label_run	(s:ints, sec_off:int, out_len:int, tag:int, ctx_off:int, ctx_len:int, out_off:int) -> ints	-	Staging strictly inside [2048..3487] per std/crypto_kdf_mac.gs contract
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:86	derive_nonce	(s:ints, iv_off:int, seq:int, out_off:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:90	poly1305_aead_16	(s:ints, key_off:int, nonce_off:int, aad_off:int, ct_off:int, tag_out:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:98	z0_reset	(s:ints) -> ints	-	0-RTT ring cache s[5200..5203], count=5204
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:99	z0_admit	(s:ints, flags:int, age:int, sz:int, tid:int, dst:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:115	eoed_step_ok	(cur:int, nxt:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:120	ticket_gen_ok	(prev_g:int, new_g:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:121	ticket_lifetime_ok	(lt:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:123	is_hrr_sentinel_bytes	(s:ints, off:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:129	ep_alert_to_http_status	(desc:int) -> int	-	edge-proxy alert-to-HTTP-status mapping
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:136	w22_tls13_core_p25al_gate_8f31bc_ep_ingress_decide_full	(dns_rc:int, tls_rc:int, tls13_rc:int, x509_rc:int,	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:147	put_hrr_sentinel	(s:ints, d:int) -> ints	-	Vectors
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:156	put_ch1	(s:ints, d:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:159	put_hrr	(s:ints, d:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:162	put_ch2	(s:ints, d:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:165	put_sh	(s:ints, d:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:168	put_ee	(s:ints, d:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:171	put_ctm	(s:ints, d:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:174	put_cv	(s:ints, d:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:177	put_kex_neg	(s:ints, d:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:186	put_exp_hrr_tr	(s:ints, d:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:195	put_exp_c_ap_0	(s:ints, d:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:204	put_exp_c_ap_1	(s:ints, d:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:213	put_exp_c_ap_2	(s:ints, d:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:222	put_pt_e2	(s:ints, d:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:227	put_exp_ct_e2	(s:ints, d:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:232	put_exp_tag_e2	(s:ints, d:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:237	put_exp_res_master	(s:ints, d:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:246	put_exp_psk0	(s:ints, d:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:255	put_exp_psk1	(s:ints, d:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:264	put_exp_psk2	(s:ints, d:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:273	put_exp_binder2	(s:ints, d:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:284	not_dst	(s:ints, src:int, dst:int) -> ints	-	Group 1: Strict 0-RTT early_data, max_early_data_size & EOED (checks 1..16 -> 7944..7959)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:285	ok3_dst	(s:ints, a:int, b:int, c:int, dst:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:286	run_g1	(s:ints) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:303	run_g1b	(s:ints) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:320	run_g2a	(s:ints) -> ints	-	Group 2: Key schedule + Dual-Epoch KeyUpdate 0->1->2 + Zeroization + AEAD (checks 17..32 -> 7960..7975)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:345	run_g2b	(s:ints) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:367	run_g2c	(s:ints) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:395	run_g3a	(s:ints) -> ints	-	Group 3: Session-resumption ticket rotation 0->1->2 (checks 33..48 -> 7976..7991)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:412	run_g3b	(s:ints) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:442	run_g4a	(s:ints) -> ints	-	Group 4: HRR message_hash, framing & X.509 validity (checks 49..64 -> 7992..8007)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:466	run_g4b	(s:ints) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:482	run_g5a	(s:ints) -> ints	-	Group 5: edge-proxy alert-to-HTTP-status mapping & 7-stage matrix (checks 65..88 -> 8008..8031)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:498	run_g5b	(s:ints) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:513	w22_tls13_core_p25al_gate_8f31bc_sum_step	(s:ints, i:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:520	group_ok_step	(st:ints, idx:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:524	group_all_ok_run	(s:ints, start_id:int, count:int, dst:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:533	ku_epoch_ok	(cur:int, rx:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:534	ku_flag_ok	(upd_req:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:538	ep_alert_http_p25g	(code:int) -> int	-	Full edge-proxy alert/condition -> HTTP status mapper
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:549	eq_dst	(s:ints, a:int, b:int, dst:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:550	eq4_dst	(s:ints, a:int, b:int, c:int, d:int, dst:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:552	pat_101_dst	(s:ints, a:int, b:int, c:int, dst:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:553	ok2_dst	(s:ints, a:int, b:int, dst:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:554	zero2_dst	(s:ints, a:int, b:int, dst:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:555	zero4_dst	(s:ints, a:int, b:int, c:int, d:int, dst:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:557	z0_cnt_eq_dst	(s:ints, expect:int, dst:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:560	run_g6a	(s:ints) -> ints	-	89..96: KeyUpdate negative & boundary cases
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:586	run_g6b	(s:ints) -> ints	-	97..102: 0-RTT anti-replay ring wraparound & ticket ID collisions
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:620	run_g6c	(s:ints) -> ints	-	103..108: Full edge-proxy alert->HTTP matrix
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:632	frag_valid_ok	(in_frag:int, ct:int, frag_len:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:636	frag_accum_ok	(acc:int, add_len:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:639	inner_pt_ok	(inner_len:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:641	psk_resume_ok	(age:int, max_lt:int, ciph_a:int, ciph_b:int, alpn_ok:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:645	ep_sess_reset	(s:ints) -> ints	-	4-slot edge-proxy session table at s[5500..5503], count at s[5504]
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:646	ep_sess_insert	(s:ints, sid:int, dst:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:660	ep_sess_has	(s:ints, sid:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:662	ep_sess_has_dst	(s:ints, sid:int, dst:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:663	ep_sess_cnt_eq_dst	(s:ints, expect:int, dst:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:666	ep_alert_storm_http	(alert_cnt:int, code:int) -> int	-	Alert-storm throttle: >5 fatal alerts in window -> HTTP 429
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:669	flip_bit_dst	(s:ints, off:int, dst:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:673	run_g7a	(s:ints) -> ints	-	109..114: Fragment reassembly boundaries
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:682	run_g7b	(s:ints) -> ints	-	115..121: PSK/ticket adversarial matrix
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:716	run_g7c	(s:ints) -> ints	-	122..128: edge-proxy session table wraparound & alert-storm throttling
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:748	seq_guard	(seq:int, soft_lim:int, hard_lim:int, rotated:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:754	post_hs_cert_ok	(ctx_match:int, cert_len:int, sig_ok:int, required:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:759	alpn_select	(offered_mask:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:763	alpn_alert_code	(offered_mask:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:766	ep_alpn_http	(offered_mask:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:769	write_downgrd_sentinel	(s:ints, off:int, last_byte:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:779	is_downgrd_sentinel	(s:ints, off:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:784	ep_downgrd_http	(sentinel_hit:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:788	run_g8a	(s:ints) -> ints	-	129..135: per-record sequence/nonce exhaustion guard
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:810	run_g8b	(s:ints) -> ints	-	136..142: post-handshake authentication (RFC 8446 §4.6.2)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:836	run_g8c	(s:ints) -> ints	-	143..148: edge-proxy ALPN negotiation/mismatch & TLS 1.2 downgrade sentinel
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:855	ed_window_check	(seq:int, base_seq:int, age:int, max_age:int, ed_bytes:int, max_ed:int, seen_mask:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:861	ed_window_mark	(seen_mask:int, seq:int, base_seq:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:864	ku_bidir_ok	(c_before:int, s_before:int, c_after:int, s_after:int, req_flag:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:869	ku_epoch_rec_ok	(rec_epoch:int, cur_epoch:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:872	inner_pt_limit_ok	(inner_len:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:875	inner_ct_valid	(ct:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:878	inner_find_ct_pos	(s:ints, off:int, idx:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:889	run_g9a	(s:ints) -> ints	-	149..155: 0-RTT EarlyData anti-replay strike register/window
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:918	run_g9b	(s:ints) -> ints	-	156..162: bidirectional KeyUpdate epoch rollover & zeroization
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:942	run_g9c	(s:ints) -> ints	-	163..168: inner plaintext padding edge cases (RFC 8446 §5.4)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:968	write_hrr_prefix	(s:ints, off:int, b7:int) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:979	is_hrr_prefix	(s:ints, off:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:984	hrr_loop_ok	(hrr_count:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:987	key_share_group_ok	(grp:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:990	hrr_key_share_change_ok	(offered:int, selected:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:993	hrr_cookie_req_ok	(required:int, present:int, match_ok:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:996	close_state_ok	(fin:int, close_notify:int, rem_bytes:int, after_close_app:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1001	ep_drain_http	(draining:int, is_new_hs:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1004	ticket_grace_ok	(ticket_ep:int, cur_ep:int, age:int, grace:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1009	run_g10a	(s:ints) -> ints	-	169..175: HRR sentinel, cookie echo & key_share group mismatch
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1038	run_g10b	(s:ints) -> ints	-	176..182: close_notify vs truncation attack & fatal alert zeroization
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1061	run_g10c	(s:ints) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1081	nst_lifetime_ok	(lifetime:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1084	nst_issue_ok	(lifetime:int, age_add:int, ticket_len:int, prev_nonce:int, cur_nonce:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1087	ocsp_ok	(present:int, must_staple:int, status:int, now_ts:int, next_update:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1091	ocsp_http	(ok:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1094	sni_route_alert	(match_kind:int, allow_default:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1099	sni_route_http	(match_kind:int, allow_default:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1103	run_g11a	(s:ints) -> ints	-	189..195: NewSessionTicket issuance bounds
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1124	run_g11b	(s:ints) -> ints	-	196..202: OCSP stapling status extension
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1144	run_g11c	(s:ints) -> ints	-	203..208: edge-proxy SNI virtual-host routing
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1164	fin_appdata_alert	(fin_seen:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1167	fin_dup_alert	(already_complete:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1170	fin_verify_alert	(match_ok:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1173	eoed_alert	(early_accepted:int, encrypted:int, cur_state:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1176	ep_conn_http	(ip_rate:int, max_rate:int, active:int, max_conns:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1180	ep_conn_release	(active:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1184	run_g12a	(s:ints) -> ints	-	209..215: strict Finished verify_data transcript check
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1209	run_g12b	(s:ints) -> ints	-	216..222: EndOfEarlyData state-machine transition
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1230	run_g12c	(s:ints) -> ints	-	223..228: edge-proxy per-IP rate-limit & concurrent-connection cap
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1247	ku_enum_alert	(req:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1250	ku_peer_reply_needed	(req:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1253	ku_state_ok	(hs_done:int, req:int, seq_after:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1258	hrr_second_alert	(hrr_seen:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1261	hrr_cookie_ext_alert	(required:int, present:int, match_ok:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1264	ep_grace_http	(mode:int, is_new_hs:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1269	ep_grace_conn_close	(mode:int, is_new_hs:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1272	ep_next_drain_mode	(cur_mode:int, active_conns:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1276	run_g13a	(s:ints) -> ints	-	229..235: KeyUpdate RFC 8446 §4.6.3
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1299	run_g13b	(s:ints) -> ints	-	236..242: HelloRetryRequest RFC 8446 §4.1.4
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1318	run_g13c	(s:ints) -> ints	-	243..248: edge-proxy graceful drain
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1334	p25o_abs_diff	(a:int, b:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1338	p25o_zrtt_decision	(seen_mask:int, ticket_bit:int, client_age_ms:int, server_age_ms:int, max_lifetime_ms:int, max_skew_ms:int) -> int	-	Returns 0=accept 0-RTT, 1=reject & fallback to 1-RTT
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1344	p25o_zrtt_next_seen	(seen_mask:int, ticket_bit:int, client_age_ms:int, server_age_ms:int, max_lifetime_ms:int, max_skew_ms:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1347	p25o_zrtt_fallback_1rtt	(decision:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1352	p25o_pha_alert	(hs_done:int, pending:int, req_len:int, resp_len:int, ctx_eq:int) -> int	-	Returns alert code: 0=ok, 10=unexpected_message, 47=illegal_parameter
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1357	p25o_pha_next_pending	(hs_done:int, pending:int, req_len:int, resp_len:int, ctx_eq:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1362	p25o_ka_should_close	(idle_ms:int, timeout_ms:int, reqs_done:int, max_reqs:int) -> int	-	Returns 1 if Connection: close must be sent & clean close_notify triggered, else 0 (keep-alive)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1366	p25o_ka_http_status	(idle_ms:int, timeout_ms:int, reqs_done:int, max_reqs:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1370	p25o_ka_close_notify	(should_close:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1374	run_g14a	(s:ints) -> ints	-	249..255: 0-RTT anti-replay strike-register & obfuscated ticket-age skew window (|delta_age| <= 10s)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1400	run_g14b	(s:ints) -> ints	-	256..262: Post-Handshake Authentication (CertificateRequest + certificate_request_context echo)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1427	run_g14c	(s:ints) -> ints	-	263..268: edge-proxy keep-alive idle timeout & max-requests-per-conn recycling
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1446	p25p_alpn_alert	(offered_mask:int, selected:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1451	p25p_alpn_http	(offered_mask:int, selected:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1454	p25p_lsid_echo_alert	(c_len:int, e_len:int, bytes_eq:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1459	p25p_ed_budget_alert	(used:int, add_len:int, max_ed:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1463	p25p_ed_budget_next	(used:int, add_len:int, max_ed:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1467	run_g15a	(s:ints) -> ints	-	269..275: ALPN negotiation (RFC 7301)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1484	run_g15b	(s:ints) -> ints	-	276..282: legacy_session_id_echo (RFC 8446 §4.1.3)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1510	run_g15c	(s:ints) -> ints	-	283..288: max_early_data_size (RFC 8446 §4.6.1)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1530	p25q_sv_alert	(vec_len:int, offer_mask:int, selected_ver:int) -> int	-	Returns alert code: 0=ok (0x0304 selected), 50=decode_error (empty/odd/invalid len), 70=protocol_version
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1537	p25q_sigalg_ok	(scheme:int) -> int	-	Returns 1 if scheme is modern allowed TLS 1.3 cert sigalg, else 0
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1542	p25q_sigalg_alert	(s0:int, s1:int) -> int	-	Returns alert code: 0=ok, 40=handshake_failure
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1547	p25q_smuggle_http	(has_cl:int, has_te:int, dup_cl:int, cl1:int, cl2:int, bare_cr:int, bare_lf:int) -> int	-	Returns HTTP status: 200=ok, 400=smuggling/malformed header reject
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1553	p25q_smuggle_close	(status:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1557	run_g16a	(s:ints) -> ints	-	289..295: supported_versions (RFC 8446 §4.2.1)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1574	run_g16b	(s:ints) -> ints	-	296..302: signature_algorithms_cert (RFC 8446 §4.2.3)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1591	run_g16c	(s:ints) -> ints	-	303..308: edge-proxy request-smuggling guards
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1617	p25r_ks_alert	(group:int, key_len:int, dup_group:int, hrr_count:int) -> int	-	Returns alert code: 0=ok, 10=unexpected_message (>1 HRR loop), 47=illegal_parameter
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1625	p25r_psk_mode_ok	(mode:int, require_pfs:int) -> int	-	Returns alert code: 0=ok, 47=illegal_parameter
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1628	p25r_psk_modes_alert	(count:int, m0:int, m1:int, dup_mode:int, require_pfs:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1634	p25r_nst_alert	(lifetime_s:int, prev_nonce:int, cur_nonce:int) -> int	-	Returns alert code: 0=ok, 47=illegal_parameter
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1638	p25r_nst_next_nonce	(lifetime_s:int, prev_nonce:int, cur_nonce:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1642	run_g17a	(s:ints) -> ints	-	309..315: key_share (RFC 8446 §4.2.8)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1659	run_g17b	(s:ints) -> ints	-	316..322: psk_key_exchange_modes (RFC 8446 §4.2.9)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1676	run_g17c	(s:ints) -> ints	-	323..328: NewSessionTicket bounds (RFC 8446 §4.6.1)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1697	p25s_rsl_alert	(limit:int) -> int	-	Returns alert code: 0=ok, 47=illegal_parameter
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1702	p25s_rsl_pt_alert	(limit:int, pt_len:int) -> int	-	Returns alert code: 0=ok, 22=record_overflow, 47=illegal_parameter
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1709	p25s_ku_alert	(req_update:int, gen:int, max_updates:int) -> int	-	Returns alert code: 0=ok, 10=unexpected_message (cap), 47=illegal_parameter
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1714	p25s_ku_next_gen	(req_update:int, gen:int, max_updates:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1719	p25s_sni_alert	(name_len:int, trailing_dot:int, is_ip:int, has_ctrl:int, host_known:int) -> int	-	Returns alert code: 0=ok, 47=illegal_parameter, 112=unrecognized_name
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1724	run_g18a	(s:ints) -> ints	-	329..335: record_size_limit (RFC 8449)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1741	run_g18b	(s:ints) -> ints	-	336..342: KeyUpdate (RFC 8446 §4.6.3)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1761	run_g18c	(s:ints) -> ints	-	343..348: server_name / SNI canonicalization (RFC 6066)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1780	p25t_sv_downgrd_alert	(offer_mask:int, selected_ver:int, sentinel:int) -> int	-	Returns alert code: 0=ok, 47=illegal_parameter (sentinel), 70=protocol_version
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1788	p25t_sigalg_strict_alert	(scheme:int) -> int	-	Unknown/invalid rejected (47)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1794	p25t_alpn_bounds_alert	(list_count:int, proto_len:int, offered_mask:int, selected:int) -> int	-	Returns alert code: 0=ok, 47=illegal_parameter, 120=no_application_protocol
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1800	run_g19a	(s:ints) -> ints	-	349..355: supported_versions & downgrade sentinel bytes
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1817	run_g19b	(s:ints) -> ints	-	356..362: signature_algorithms (RFC 8446 §4.2.3)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1834	run_g19c	(s:ints) -> ints	-	363..368: ALPN list bounds & negotiation (RFC 7301)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1854	p25u_sg_alert	(group:int) -> int	-	Unknown/zero/negative rejected (47)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1860	p25u_cv_alert	(ctx_ok:int, tr_len:int, sigalg_in_set:int, sig_len:int, sig_ok:int) -> int	-	Returns alert code: 0=ok, 47=illegal_parameter, 51=decrypt_error
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1866	p25u_hrr_alert	(magic_ok:int, hrr_count:int, has_cookie:int, group_changed:int) -> int	-	Returns alert code: 0=ok, 10=unexpected_message (2nd HRR loop), 47=illegal_parameter
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1870	p25u_hrr_next_count	(magic_ok:int, hrr_count:int, has_cookie:int, group_changed:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1874	run_g20a	(s:ints) -> ints	-	369..375: supported_groups (RFC 8446 §4.2.7)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1891	run_g20b	(s:ints) -> ints	-	376..382: CertificateVerify (RFC 8446 §4.4.3)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1913	run_g20c	(s:ints) -> ints	-	383..388: HelloRetryRequest (RFC 8446 §4.1.4)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1931	p25v_fin_alert	(cv_done:int, digest_len:int, mac_ok:int) -> int	-	Returns alert code: 0=ok, 10=unexpected_message (no prior CV), 50=decode_error (bad len), 51=decrypt_error
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1938	p25v_eoe_alert	(early_accepted:int, eoe_seen:int, body_len:int) -> int	-	Returns alert code: 0=ok, 10=unexpected_message (not 0-RTT or dup), 50=decode_error (non-empty body)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1942	p25v_eoe_next_seen	(early_accepted:int, eoe_seen:int, body_len:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1947	p25v_close_status	(closed:int, eof_seen:int, app_data:int, alert_level:int, alert_desc:int) -> int	-	Returns: 0=clean_close_notify, 1=open_ok, 2=unexpected_eof, 10=unexpected_message (post-close app_data)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1953	run_g21a	(s:ints) -> ints	-	389..395: Finished MAC verification (RFC 8446 §4.4.4)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1975	run_g21b	(s:ints) -> ints	-	396..402: EndOfEarlyData (RFC 8446 §4.5)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1993	run_g21c	(s:ints) -> ints	-	403..408: close_notify & record truncation defense (RFC 8446 §6.1)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2015	p25w_ee_ext_alert	(ext_type:int, dup:int) -> int	-	Returns alert code: 0=ok, 47=illegal_parameter
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2021	p25w_cert_chain_alert	(unsolicited:int, ctx_len:int, chain_len:int, cert_size:int) -> int	-	Returns alert code: 0=ok, 47=illegal_parameter (non-empty ctx on unsolicited server cert), 50=decode_error
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2026	p25w_abs_diff	(a:int, b:int) -> int	-	0-RTT anti-replay ticket-age window (RFC 8446 §4.2.11.1 / §8)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2030	p25w_zrtt_age_reject	(client_age_ms:int, server_age_ms:int, seen_mask:int, nonce_bit:int) -> int	-	Returns 0=accept 0-RTT, 1=reject (stale/skew/replay)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2035	p25w_zrtt_age_next	(client_age_ms:int, server_age_ms:int, seen_mask:int, nonce_bit:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2039	run_g22a	(s:ints) -> ints	-	409..415: EncryptedExtensions (RFC 8446 §4.3.1)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2056	run_g22b	(s:ints) -> ints	-	416..422: Certificate chain bounds (RFC 8446 §4.4.2)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2073	run_g22c	(s:ints) -> ints	-	423..428: 0-RTT anti-replay ticket-age window (RFC 8446 §4.2.11.1 / §8)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2093	p25x_ku_epoch_alert	(req:int, cur_epoch:int, next_epoch:int) -> int	-	g23a: KeyUpdate (RFC 8446 s4.6.3)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2098	run_g23a	(s:ints) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2115	p25x_nst_full_alert	(post_finished:int, lifetime:int, ticket_len:int, nonce_len:int) -> int	-	g23b: NewSessionTicket (RFC 8446 s4.6.1)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2120	run_g23b	(s:ints) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2137	p25x_rsl_ct_alert	(limit:int, ct_len:int) -> int	-	g23c: record_size_limit (RFC 8449) & AEAD ciphertext cap
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2142	run_g23c	(s:ints) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2163	p25y_pha_alert	(pha_offered:int, post_finished:int, ctx_len:int) -> int	-	or > 255 or invalid offered flag.
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2169	run_g24a	(s:ints) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2188	p25y_cookie_hrr_alert	(cookie_len:int, echoed_len:int, sent_hash:int, echo_hash:int) -> int	-	cookie dropped on retry, or hash echo mismatch.
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2193	run_g24b	(s:ints) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2215	p25y_sig_cert_alert	(scheme:int) -> int	-	Unknown / negative schemes rejected with illegal_parameter alert 47.
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2219	run_g24c	(s:ints) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2241	p25z_alpn_alert	(offered_mask:int, selected:int, dup_count:int) -> int	-	120 (no_application_protocol) if selected protocol was not offered.
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2246	run_g25a	(s:ints) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2266	p25z_sni_alert	(len:int, trailing_dot:int, is_ip:int, has_ctrl:int, dup_count:int, matched:int) -> int	-	112 (unrecognized_name) if hostname not recognized.
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2271	run_g25b	(s:ints) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2291	p25z_ocsp_alert	(requested:int, status:int, this_upd:int, now:int, next_upd:int) -> int	-	47 (illegal_parameter) for invalid flags/times or non-good status / stale window.
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2297	run_g25c	(s:ints) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2318	p25aa_early_data_alert	(data_len:int, max_size:int, replay:int, age_ms:int, idempotent:int) -> int	-	47 (illegal_parameter) if data_len > max_size, negative sizes, or stale ticket age (>10000 ms).
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2323	run_g26a	(s:ints) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2343	p25aa_psk_mode_alert	(offered_mask:int, selected_mode:int, dup_count:int) -> int	-	Returns 0 if valid, 47 (illegal_parameter) for empty/dup/invalid/mismatch/disallowed modes.
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2348	run_g26b	(s:ints) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2369	p25aa_inner_pt_alert	(content_len:int, pad_len:int, inner_ct:int) -> int	-	47 (illegal_parameter) if negative lengths.
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2375	run_g26c	(s:ints) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2397	p25ab_group_alert	(offered_mask:int, selected_group:int, dup_count:int) -> int	-	40 (handshake_failure) for weak/unknown selected_group.
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2403	run_g27a	(s:ints) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2425	p25ab_cert_verify_alert	(role:int, ctx_role:int, key_type:int, scheme:int, sig_len:int, sig_ok:int) -> int	-	or invalid sig_ok flag; 47 (illegal_parameter) for scheme/key_type mismatch or unknown role.
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2433	run_g27b	(s:ints) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2454	p25ab_ext_order_alert	(is_ch:int, ext_count:int, dup_count:int, psk_present:int, psk_idx:int) -> int	-	or pre_shared_key not strictly the final extension in ClientHello (psk_idx != ext_count - 1).
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2460	run_g27c	(s:ints) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2484	p25ac_sigcert_chain_alert	(list_len:int, scheme:int, chain_match:int) -> int	-	40 (handshake_failure) for legacy/weak scheme or chain mismatch.
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2490	run_g28a	(s:ints) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2510	p25ac_ku_dir_alert	(dir:int, cur_epoch:int, next_epoch:int, cur_key_hash:int, next_key_hash:int) -> int	-	10 (unexpected_message) if next_epoch != cur_epoch + 1 or key_hash reused (next_key_hash == cur_key_hash).
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2516	run_g28b	(s:ints) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2536	p25ac_nst_age_alert	(lifetime:int, ticket_len:int, nonce_len:int, ticket_age_ms:int, age_add:int) -> int	-	50 (decode_error) for zero/negative ticket_len or nonce_len.
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2542	run_g28c	(s:ints) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2562	p25ad_hrr_loop_alert	(hrr_count:int, sent_cookie_hash:int, echo_cookie_hash:int, orig_group:int, retry_group:int) -> int	-	47 (illegal_parameter) for negative counts, cookie hash mismatch, or unchanged key_share group.
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2568	run_g29a	(s:ints) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2588	p25ad_zrtt_nst_alert	(early_len:int, max_early:int, age_s:int, lifetime_s:int, ticket_cs:int, ch_cs:int) -> int	-	or cipher suite mismatch between PSK ticket and ClientHello.
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2594	run_g29b	(s:ints) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2615	p25ad_close_alert	(close_seen:int, fatal_seen:int, event:int) -> int	-	47 (illegal_parameter) for invalid flags/event.
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2622	run_g29c	(s:ints) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2642	p25ae_rsl_frag_alert	(limit:int, frag_len:int) -> int	-	22 (record_overflow) if frag_len > limit.
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2646	run_g30a	(s:ints) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2666	p25ae_pha_dir_alert	(dir:int, pha_offered:int, ctx_len:int, sent_ctx_hash:int, echo_ctx_hash:int) -> int	-	47 (illegal_parameter) for invalid flags, empty/oversized context, or context hash mismatch.
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2672	run_g30b	(s:ints) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2692	p25ae_eoed_alert	(dir:int, zrtt_accepted:int, eoed_seen:int, is_finished:int) -> int	-	missing EOED before Finished when 0-RTT accepted, or duplicate EOED; 47 for invalid flags.
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2699	run_g30c	(s:ints) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2720	p25af_ks_alert	(supported_mask:int, group:int, dup_count:int, ke_len:int) -> int	-	supported_mask: bit 0=x25519 (29), bit 1=secp256r1 (23), bit 2=secp384r1 (24).
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2726	run_g31a	(s:ints) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2747	p25af_downgrade_alert	(negotiated_tls13:int, sentinel_kind:int) -> int	-	Returns 0 if clean, 47 (illegal_parameter) if downgrade sentinel detected or invalid flag.
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2751	run_g31b	(s:ints) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2771	p25af_comp_cert_alert	(offered_mask:int, alg:int, comp_len:int, uncomp_len:int) -> int	-	or decompression ratio exceeding 20x.
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2781	run_g31c	(s:ints) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2806	p25ag_ocsp_age_alert	(status:int, this_upd:int, now:int, next_upd:int, max_age_s:int) -> int	-	thisUpdate > now, now > nextUpdate, or (nextUpdate - thisUpdate) > max_age_s.
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2812	run_g32a	(s:ints) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2832	p25ag_transcript_alert	(hash_len:int, expected_len:int, is_zero:int, msg_order_ok:int, hash_match:int) -> int	-	51 (decrypt_error) if hash_len != expected_len, is_zero == 1, or hash_match != 1.
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2837	run_g32b	(s:ints) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2858	p25ag_mfl_rsl_alert	(mfl_present:int, mfl_enum:int, rsl_present:int, rsl_val:int) -> int	-	invalid enum values (!= 1..4), or out-of-range record_size_limit.
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2864	run_g32c	(s:ints) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2883	p25ah_is_legacy_cert_sigalg	(alg:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2887	p25ah_is_valid_cert_sigalg	(alg:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2890	p25ah_sigalg_cert_alert	(list_len:int, alg0:int, alg1:int, has_legacy:int, has_dup:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2897	p25ah_alpn_alert	(client_count:int, c0:int, c1:int, c2:int, srv_count:int, srv_id:int, srv_len:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2905	p25ah_nst_replay_alert	(lifetime:int, nonce_len:int, nonce_val:int, prev_nonce:int, age_add:int, obf_age:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2914	run_g33a	(s:ints) -> ints	-	g33a: checks 629..635 -> s[8572..8578] (signature_algorithms_cert, RFC 8446 s4.2.3)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2931	run_g33b	(s:ints) -> ints	-	g33b: checks 636..642 -> s[8579..8585] (ALPN protocol selection, RFC 7301)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2948	run_g33c	(s:ints) -> ints	-	g33c: checks 643..648 -> s[8586..8591] (NewSessionTicket nonce & max_ticket_age, RFC 8446 s4.6.1)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2966	p25ai_hb_alert	(ext_type:int, hb_mode:int, rec_ctype:int, hb_payload_len:int, rec_len:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2973	p25ai_legacy_alert	(ext_type:int, reneg_len:int, cipher_suite:int, comp_method:int, legacy_ver:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2984	p25ai_hdr_alert	(dup_ext:int, opaque_type:int, rec_len:int, msg_len:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2992	run_g34a	(s:ints) -> ints	-	g34a: checks 649..655 -> s[8592..8598] (heartbeat RFC 6520 strict prohibition)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3009	run_g34b	(s:ints) -> ints	-	g34b: checks 656..662 -> s[8599..8605] (renegotiation_info & legacy downgrade prohibition)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3026	run_g34c	(s:ints) -> ints	-	g34c: checks 663..668 -> s[8606..8611] (malformed header & duplicate extension guard)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3045	p25aj_ku_alert	(msg_len:int, upd_req:int, cur_epoch:int, in_handshake:int, has_pending:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3052	p25aj_early_alert	(max_early:int, sent_bytes:int, has_psk:int, is_replay:int, eoed_seen:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3059	p25aj_pha_alert	(pha_ext_offered:int, in_handshake:int, ctx_len:int, dup_ctx:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3066	run_g35a	(s:ints) -> ints	-	g35a: checks 669..675 -> s[8612..8618] (strict KeyUpdate bounds, RFC 8446 s4.6.3)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3083	run_g35b	(s:ints) -> ints	-	g35b: checks 676..682 -> s[8619..8625] (early_data max size & anti-replay, RFC 8446 s4.2.10)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3100	run_g35c	(s:ints) -> ints	-	g35c: checks 683..688 -> s[8626..8631] (post_handshake_auth & cert_req_context, RFC 8446 s4.2.6/4.6.2)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3118	p25ak_sni_alert	(name_type:int, host_len:int, has_dup:int, has_ctrl_or_nul:int, known_host:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3124	p25ak_sv_alert	(is_server_hello:int, list_len:int, sel_ver:int, has_t13:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3129	p25ak_cookie_psk_alert	(has_cookie:int, cookie_len:int, has_psk_modes:int, mode0:int, mode1:int, dup_mode:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3135	run_g36a	(s:ints) -> ints	-	g36a: checks 689..695 -> s[8632..8638] (server_name SNI strict bounds, RFC 6066)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3152	run_g36b	(s:ints) -> ints	-	g36b: checks 696..702 -> s[8639..8645] (supported_versions, RFC 8446 s4.2.1)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3169	run_g36c	(s:ints) -> ints	-	g36c: checks 703..708 -> s[8646..8651] (cookie & psk_key_exchange_modes, RFC 8446 s4.2.2/4.2.9)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3187	p25al_sigalg_ok	(alg:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3190	p25al_sa_alert	(ch_len:int, c0:int, c1:int, sh_alg:int, has_dup:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3196	p25al_ks_alert	(ch_g0:int, ch_g1:int, sh_g:int, dup_share:int, kex_len:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3202	p25al_rsl_pad_alert	(has_rsl:int, rsl_val:int, has_mfl:int, pad_len:int, pad_nonzero:int) -> int	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3209	run_g37a	(s:ints) -> ints	-	g37a: checks 709..715 -> s[8652..8658] (signature_algorithms CH vs SH, RFC 8446 s4.2.3)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3226	run_g37b	(s:ints) -> ints	-	g37b: checks 716..722 -> s[8659..8665] (key_share CH/SH, RFC 8446 s4.2.8)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3243	run_g37c	(s:ints) -> ints	-	g37c: checks 723..728 -> s[8666..8671] (record_size_limit RFC 8449 & padding RFC 7685)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3258	p25am_psk_alert	(modes_len:int, mode0:int, id_cnt:int, binder_cnt:int, is_last_ext:int, binder_ok:int) -> int	-	p25am_psk_alert: RFC 8446 s4.2.9/s4.2.11 psk_key_exchange_modes + pre_shared_key invariants
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3267	p25am_ed_alert	(ed_present:int, psk_offered:int, max_ed:int, ed_len:int, age_skew_ms:int) -> int	-	p25am_ed_alert: RFC 8446 s4.2.10/s4.6.1 early_data + max_early_data_size + ticket_age skew
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3274	p25am_ph_alert	(hs_done:int, msg_type:int, lifetime:int, ku_req:int, has_early:int) -> int	-	p25am_ph_alert: RFC 8446 s4.6.1/s4.6.3 post-handshake NewSessionTicket / KeyUpdate bounds
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3282	run_g38a	(s:ints) -> ints	-	g38a: checks 729..735 -> s[8672..8678] (PSK modes & pre_shared_key invariants)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3299	run_g38b	(s:ints) -> ints	-	g38b: checks 736..742 -> s[8679..8685] (early_data & anti-replay skew window)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3316	run_g38c	(s:ints) -> ints	-	g38c: checks 743..748 -> s[8686..8691] (post-handshake NST / KeyUpdate bounds)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3331	p25an_ca_oid_alert	(in_ch:int, ca_len:int, dn_len:int, oid_filter_in_ch:int, oid_len:int, val_len:int) -> int	-	p25an_ca_oid_alert: RFC 8446 s4.2.4/s4.2.5 certificate_authorities & oid_filters bounds
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3340	p25an_sv_alert	(ch_len:int, offers_13:int, sh_ver:int, legacy_downgrade_sig:int, is_hrr:int) -> int	-	p25an_sv_alert: RFC 8446 s4.2.1/s4.1.3 supported_versions negotiation & downgrade sentinel
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3348	p25an_hrr_cookie_alert	(hrr_count:int, cookie_len:int, cookie_echo_match:int, ch2_group_match:int, transcript_msg_hash_ok:int) -> int	-	p25an_hrr_cookie_alert: RFC 8446 s4.1.4/s4.2.2/s4.4.1 HRR cookie & single-HRR guard
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3356	run_g39a	(s:ints) -> ints	-	g39a: checks 749..755 -> s[8692..8698] (certificate_authorities & oid_filters)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3373	run_g39b	(s:ints) -> ints	-	g39b: checks 756..762 -> s[8699..8705] (supported_versions & downgrade sentinel)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3390	run_g39c	(s:ints) -> ints	-	g39c: checks 763..768 -> s[8706..8711] (HRR cookie & single-HRR guard)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3405	p25ao_cv_alert	(after_cert:int, scheme:int, offered:int, sig_len:int, sig_ok:int) -> int	-	p25ao_cv_alert: RFC 8446 s4.4.3 CertificateVerify scheme, context & signature bounds
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3413	p25ao_fin_alert	(state_ok:int, hash_len:int, vd_len:int, mac_match:int, extra_hs:int) -> int	-	p25ao_fin_alert: RFC 8446 s4.4.4/s7.1 Finished verify_data length & MAC match
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3421	p25ao_close_alert	(alert_len:int, level:int, desc:int, eof_seen:int, close_notify_seen:int) -> int	-	p25ao_close_alert: RFC 8446 s6.1/s6.2 alert framing & close_notify EOF truncation guard
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3428	run_g40a	(s:ints) -> ints	-	g40a: checks 769..775 -> s[8712..8718] (CertificateVerify RFC 8446 s4.4.3)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3445	run_g40b	(s:ints) -> ints	-	g40b: checks 776..782 -> s[8719..8725] (Finished verify_data & key-schedule ordering)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3462	run_g40c	(s:ints) -> ints	-	g40c: checks 783..788 -> s[8726..8731] (Alert framing & close_notify truncation guard)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3477	p25ap_alpn_alert	(list_len:int, proto_len:int, ee_proto_cnt:int, ee_offered:int, proto_zero_cnt:int) -> int	-	p25ap_alpn_alert: RFC 7301 ALPN protocol_name_list & EE selection invariants
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3485	p25ap_sni_alert	(name_type:int, host_len:int, dup_host_type:int, is_ip_lit:int, has_nul:int) -> int	-	p25ap_sni_alert: RFC 6066 s3 SNI server_name host_name strictness
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3493	p25ap_rec_alert	(ctype:int, legacy_ver:int, ct_len:int, seq_near_max:int, inner_ctype:int) -> int	-	p25ap_rec_alert: RFC 8446 s5.1/s5.2/s5.3 record layer framing & seq_num overflow guard
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3501	run_g41a	(s:ints) -> ints	-	g41a: checks 789..795 -> s[8732..8738] (ALPN RFC 7301)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3518	run_g41b	(s:ints) -> ints	-	g41b: checks 796..802 -> s[8739..8745] (SNI RFC 6066 s3)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3535	run_g41c	(s:ints) -> ints	-	g41c: checks 803..808 -> s[8746..8751] (Record layer framing & seq_num overflow)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3550	p25aq_ocsp_alert	(status_type:int, resp_len:int, in_sh:int, offered:int, status_code:int) -> int	-	p25aq_ocsp_alert: RFC 6066 s8 / RFC 8446 s4.4.2.1 status_request OCSP stapling bounds
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3558	p25aq_sct_alert	(list_len:int, entry_len:int, sct_ver:int, offered:int, in_ch_nonempty:int) -> int	-	p25aq_sct_alert: RFC 6962 s3.3.1 signed_certificate_timestamp list & entry framing
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3566	p25aq_cc_alert	(alg:int, offered:int, comp_len:int, uncomp_len:int, max_uncomp:int) -> int	-	p25aq_cc_alert: RFC 8879 compress_certificate algorithm & decompression bomb guard
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3574	run_g42a	(s:ints) -> ints	-	g42a: checks 809..815 -> s[8752..8758] (status_request OCSP stapling)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3594	run_g42b	(s:ints) -> ints	-	g42b: checks 816..822 -> s[8759..8765] (signed_certificate_timestamp RFC 6962)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3611	run_g42c	(s:ints) -> ints	-	g42c: checks 823..828 -> s[8766..8771] (compress_certificate RFC 8879)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3626	p25ar_ee_alert	(ee_len:int, has_sh_only_ext:int, has_dup_ext:int, unoffered_ext:int, after_sh:int) -> int	-	p25ar_ee_alert: RFC 8446 s4.3.1 EncryptedExtensions placement, duplicates & bounds
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3634	p25ar_pha_alert	(is_pha:int, client_offered_pha:int, ctx_len:int, cert_list_len:int, is_in_flight_hs:int) -> int	-	p25ar_pha_alert: RFC 8446 s4.2.6/s4.3.2/s4.6.2 CertificateRequest & post_handshake_auth
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3642	p25ar_exp_alert	(hs_done:int, label_len:int, out_len:int, hash_len:int, quic_tp_len:int) -> int	-	p25ar_exp_alert: RFC 8446 s7.5 Exporter & RFC 9001 s8.2 QUIC transport_params bounds
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3650	run_g43a	(s:ints) -> ints	-	g43a: checks 829..835 -> s[8772..8778] (EncryptedExtensions RFC 8446 s4.3.1)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3667	run_g43b	(s:ints) -> ints	-	g43b: checks 836..842 -> s[8779..8785] (CertificateRequest & post_handshake_auth)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3684	run_g43c	(s:ints) -> ints	-	g43c: checks 843..848 -> s[8786..8791] (TLS 1.3 Exporter & QUIC transport_params)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3699	p25as_ccs_alert	(ccs_len:int, ccs_byte:int, ccs_count:int, hs_done:int, in_early:int) -> int	-	p25as_ccs_alert: RFC 8446 s5 / App D.4 ChangeCipherSpec middlebox compat guard
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3707	p25as_cs_alert	(cs:int, key_len:int, iv_len:int, tag_len:int, offered:int) -> int	-	p25as_cs_alert: RFC 8446 App B.4 cipher suite & AEAD key/iv/tag length invariants
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3717	p25as_ch2_alert	(hrr_magic_ok:int, legacy_sid_match:int, cs_match:int, random_match:int, ch2_len_ok:int) -> int	-	p25as_ch2_alert: RFC 8446 s4.1.2/s4.1.3/s4.1.4 HRR sentinel & ClientHello2 stability
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3725	run_g44a	(s:ints) -> ints	-	g44a: checks 849..855 -> s[8792..8798] (ChangeCipherSpec App D.4)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3742	run_g44b	(s:ints) -> ints	-	g44b: checks 856..862 -> s[8799..8805] (TLS 1.3 cipher suites & AEAD params)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3759	run_g44c	(s:ints) -> ints	-	g44c: checks 863..868 -> s[8806..8811] (HRR sentinel & ClientHello2 stability)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3774	p25at_ku_ratchet_alert	(ku_gen:int, max_ku_gen:int, req_val:int, closed:int, peer_reply_pending:int) -> int	-	p25at_ku_ratchet_alert: RFC 8446 s4.6.3/s7.2 KeyUpdate generation & post-close write guard
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3781	p25at_nst_alert	(nonce_len:int, dup_nonce:int, ticket_len:int, lifetime:int, max_ed:int) -> int	-	p25at_nst_alert: RFC 8446 s4.6.1/s4.2.10 NewSessionTicket nonce & ticket bounds
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3789	p25at_inner_alert	(pt_len:int, all_zero:int, inner_ctype:int, pad_len:int, max_pt:int) -> int	-	p25at_inner_alert: RFC 8446 s5.2/s5.4 TLSInnerPlaintext unpadding & content_type scan
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3796	run_g45a	(s:ints) -> ints	-	g45a: checks 869..875 -> s[8812..8818] (KeyUpdate ratchet & post-close guard)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3813	run_g45b	(s:ints) -> ints	-	g45b: checks 876..882 -> s[8819..8825] (NewSessionTicket nonce & bounds)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3830	run_g45c	(s:ints) -> ints	-	g45c: checks 883..888 -> s[8826..8831] (TLSInnerPlaintext unpadding)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3845	p25au_eoed_alert	(early_accepted:int, eoed_len:int, eoed_count:int, after_server_fin:int, data_after_eoed:int) -> int	-	p25au_eoed_alert: RFC 8446 s4.5/s7.1 EndOfEarlyData ordering & post-EOED guard
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3853	p25au_cert_alert	(chain_depth:int, cert_type:int, entry_len:int, bad_ext:int, time_ok:int) -> int	-	p25au_cert_alert: RFC 8446 s4.4.2 Certificate chain depth, ctx & entry bounds
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3861	p25au_legacy_ext_alert	(has_reneg:int, has_heartbeat:int, has_legacy_ticket:int, has_npn:int, has_comp_meth:int) -> int	-	p25au_legacy_ext_alert: RFC 8446 s4.1.2/s4.2 legacy extension rejection in TLS 1.3
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3869	run_g46a	(s:ints) -> ints	-	g46a: checks 889..895 -> s[8832..8838] (EndOfEarlyData RFC 8446 s4.5)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3886	run_g46b	(s:ints) -> ints	-	g46b: checks 896..902 -> s[8839..8845] (Certificate chain bounds RFC 8446 s4.4.2)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3903	run_g46c	(s:ints) -> ints	-	g46c: checks 903..908 -> s[8846..8851] (Legacy extension prohibitions in TLS 1.3)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3918	p25av_replay_alert	(is_0rtt:int, ticket_seen:int, cache_full:int, age_diff_ms:int, binder_valid:int) -> int	-	p25av_replay_alert: RFC 8446 s4.2.11/s8.2 0-RTT anti-replay cache & skew guard
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3926	p25av_mfl_alert	(mfl_code:int, pt_len:int, in_sh_and_ee:int, mfl_mismatch:int, has_rsl:int) -> int	-	p25av_mfl_alert: RFC 6066 s4 max_fragment_length negotiated bounds
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3937	p25av_dc_alert	(ttl_sec:int, key_usage_ok:int, expected_alg_ok:int, offered:int, sig_ok:int) -> int	-	p25av_dc_alert: RFC 9345 delegated_credentials TTL, usage & algorithm invariants
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3945	run_g47a	(s:ints) -> ints	-	g47a: checks 909..915 -> s[8852..8858] (0-RTT anti-replay cache)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3962	run_g47b	(s:ints) -> ints	-	g47b: checks 916..922 -> s[8859..8865] (max_fragment_length RFC 6066 s4)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3979	run_g47c	(s:ints) -> ints	-	g47c: checks 923..928 -> s[8866..8871] (delegated_credentials RFC 9345)
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3993	finalize_summary	(s:ints) -> ints	-	-
-selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:4048	main	(s:ints) -> ints	-	-
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:14	w22_tls13_core_p25al_gate_8f31bc_rd	(s:ints, i:int) -> int	-	Read one byte from the TLS 1.3 gate region buffer.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:16	w22_tls13_core_p25al_gate_8f31bc_wr	(s:ints, i:int, v:int) -> ints	-	Write one byte into the TLS 1.3 gate region buffer.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:18	R_A	() -> int	-	Return the base region offset for operand buffer A.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:20	R_B	() -> int	-	Return the base region offset for operand buffer B.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:22	R_OK	() -> int	-	Return the base region offset for the gate pass/ok accumulator.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:24	R_DST	() -> int	-	Return the base region offset for destination scratch buffer.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:27	w4	(s:ints, off:int, b0:int, b1:int, b2:int, b3:int) -> ints	-	Write 4 bytes at the given offset in the integer region buffer.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:30	w22_tls13_core_p25al_gate_8f31bc_zero_step	(s:ints, i:int) -> ints	-	Zero one byte step inside the TLS 1.3 gate region buffer.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:32	w22_tls13_core_p25al_gate_8f31bc_zero_range	(s:ints, dst:int, n:int) -> ints	-	Zero n consecutive bytes in the TLS 1.3 gate region buffer.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:35	w22_tls13_core_p25al_gate_8f31bc_copy_step	(s:ints, i:int) -> ints	-	Copy one byte step inside the TLS 1.3 gate region buffer.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:38	copy_n	(s:ints, src:int, dst:int, n:int) -> ints	-	Copy n bytes from src offset to dst offset inside the region buffer.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:41	ct_eq_step	(s:ints, i:int) -> ints	-	Constant-time equality comparison step accumulating byte XOR differences.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:46	ct_eq_n_run	(s:ints, a:int, b:int, n:int, dst:int) -> ints	-	Compare two n-byte slices in constant time and store the equality flag at dst.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:51	is_zero_step	(s:ints, i:int) -> ints	-	Accumulate OR of one byte to check whether a slice is all zeroes.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:54	is_zero_n_run	(s:ints, off:int, n:int, dst:int) -> ints	-	Check whether an n-byte slice is all zeroes and store the result at dst.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:60	sha256_to	(s:ints, msg_off:int, msg_len:int, out_off:int) -> ints	-	Compute SHA-256 over a message slice and write the 32-byte digest to out_off.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:63	hmac_to	(s:ints, key_off:int, key_len:int, msg_off:int, msg_len:int, out_off:int) -> ints	-	Compute HMAC-SHA-256 over a message slice with the given key slice.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:66	hkdf_extract_to	(s:ints, salt_off:int, salt_len:int, ikm_off:int, ikm_len:int, out_off:int) -> ints	-	Compute HKDF-Extract using HMAC-SHA-256 with salt and IKM slices.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:69	chacha_xor_to	(s:ints, key_off:int, nonce_off:int, ctr:int, in_off:int, in_len:int, out_off:int) -> ints	-	Apply ChaCha20 XOR keystream transformation to a slice.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:73	write_label	(s:ints, off:int, tag:int) -> ints	-	Encode a TLS 1.3 HkdfLabel prefix into the destination buffer.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:89	label_full_len	(tag:int) -> int	-	Compute the encoded byte length of a TLS 1.3 HkdfLabel structure.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:96	expand_label_run	(s:ints, sec_off:int, out_len:int, tag:int, ctx_off:int, ctx_len:int, out_off:int) -> ints	-	Execute TLS 1.3 HKDF-Expand-Label derivation into the output offset.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:109	derive_nonce	(s:ints, iv_off:int, seq:int, out_off:int) -> ints	-	Derive a 12-byte TLS 1.3 AEAD per-record nonce from IV and sequence number.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:114	poly1305_aead_16	(s:ints, key_off:int, nonce_off:int, aad_off:int, ct_off:int, tag_out:int) -> ints	-	Compute a 16-byte Poly1305 AEAD tag over ciphertext and AAD.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:123	z0_reset	(s:ints) -> ints	-	Reset 0-RTT anti-replay admission state.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:125	z0_admit	(s:ints, flags:int, age:int, sz:int, tid:int, dst:int) -> ints	-	Validate and admit a 0-RTT early-data ticket against anti-replay state.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:142	eoed_step_ok	(cur:int, nxt:int) -> int	-	Validate EndOfEarlyData handshake ordering step.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:148	ticket_gen_ok	(prev_g:int, new_g:int) -> int	-	Validate NewSessionTicket generation constraints.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:150	ticket_lifetime_ok	(lt:int) -> int	-	Validate that a TLS 1.3 session ticket lifetime is within RFC 8446 bounds.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:153	is_hrr_sentinel_bytes	(s:ints, off:int) -> int	-	Check whether 32 bytes match the RFC 8446 HelloRetryRequest random sentinel.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:160	ep_alert_to_http_status	(desc:int) -> int	-	Validate TLS 1.3 endpoint state rule: alert to http status.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:168	w22_tls13_core_p25al_gate_8f31bc_ep_ingress_decide_full	(dns_rc:int, tls_rc:int, tls13_rc:int, x509_rc:int,	-	TLS 1.3 core gate helper: w22 tls13 core p25al gate 8f31bc ep ingress decide full.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:180	put_hrr_sentinel	(s:ints, d:int) -> ints	-	Write TLS 1.3 fixture bytes for hrr sentinel into region buffer.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:190	put_ch1	(s:ints, d:int) -> ints	-	Write TLS 1.3 fixture bytes for ch1 into region buffer.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:194	put_hrr	(s:ints, d:int) -> ints	-	Write TLS 1.3 fixture bytes for hrr into region buffer.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:198	put_ch2	(s:ints, d:int) -> ints	-	Write TLS 1.3 fixture bytes for ch2 into region buffer.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:202	put_sh	(s:ints, d:int) -> ints	-	Write TLS 1.3 fixture bytes for sh into region buffer.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:206	put_ee	(s:ints, d:int) -> ints	-	Write TLS 1.3 fixture bytes for ee into region buffer.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:210	put_ctm	(s:ints, d:int) -> ints	-	Write TLS 1.3 fixture bytes for ctm into region buffer.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:214	put_cv	(s:ints, d:int) -> ints	-	Write TLS 1.3 fixture bytes for cv into region buffer.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:218	put_kex_neg	(s:ints, d:int) -> ints	-	Write TLS 1.3 fixture bytes for kex neg into region buffer.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:228	put_exp_hrr_tr	(s:ints, d:int) -> ints	-	Write TLS 1.3 fixture bytes for exp hrr tr into region buffer.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:238	put_exp_c_ap_0	(s:ints, d:int) -> ints	-	Write TLS 1.3 fixture bytes for exp c ap 0 into region buffer.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:248	put_exp_c_ap_1	(s:ints, d:int) -> ints	-	Write TLS 1.3 fixture bytes for exp c ap 1 into region buffer.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:258	put_exp_c_ap_2	(s:ints, d:int) -> ints	-	Write TLS 1.3 fixture bytes for exp c ap 2 into region buffer.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:268	put_pt_e2	(s:ints, d:int) -> ints	-	Write TLS 1.3 fixture bytes for pt e2 into region buffer.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:274	put_exp_ct_e2	(s:ints, d:int) -> ints	-	Write TLS 1.3 fixture bytes for exp ct e2 into region buffer.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:280	put_exp_tag_e2	(s:ints, d:int) -> ints	-	Write TLS 1.3 fixture bytes for exp tag e2 into region buffer.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:286	put_exp_res_master	(s:ints, d:int) -> ints	-	Write TLS 1.3 fixture bytes for exp res master into region buffer.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:296	put_exp_psk0	(s:ints, d:int) -> ints	-	Write TLS 1.3 fixture bytes for exp psk0 into region buffer.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:306	put_exp_psk1	(s:ints, d:int) -> ints	-	Write TLS 1.3 fixture bytes for exp psk1 into region buffer.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:316	put_exp_psk2	(s:ints, d:int) -> ints	-	Write TLS 1.3 fixture bytes for exp psk2 into region buffer.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:326	put_exp_binder2	(s:ints, d:int) -> ints	-	Write TLS 1.3 fixture bytes for exp binder2 into region buffer.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:338	not_dst	(s:ints, src:int, dst:int) -> ints	-	TLS 1.3 core gate helper: not dst.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:340	ok3_dst	(s:ints, a:int, b:int, c:int, dst:int) -> ints	-	TLS 1.3 core gate helper: ok3 dst.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:342	run_g1	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 1 and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:360	run_g1b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 1b and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:378	run_g2a	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 2a and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:404	run_g2b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 2b and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:427	run_g2c	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 2c and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:456	run_g3a	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 3a and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:474	run_g3b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 3b and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:505	run_g4a	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 4a and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:530	run_g4b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 4b and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:547	run_g5a	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 5a and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:564	run_g5b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 5b and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:580	w22_tls13_core_p25al_gate_8f31bc_sum_step	(s:ints, i:int) -> ints	-	TLS 1.3 core gate helper: w22 tls13 core p25al gate 8f31bc sum step.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:588	group_ok_step	(st:ints, idx:int) -> ints	-	TLS 1.3 core gate helper: group ok step.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:593	group_all_ok_run	(s:ints, start_id:int, count:int, dst:int) -> ints	-	TLS 1.3 core gate helper: group all ok run.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:603	ku_epoch_ok	(cur:int, rx:int) -> int	-	TLS 1.3 KeyUpdate helper: epoch ok.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:605	ku_flag_ok	(upd_req:int) -> int	-	TLS 1.3 KeyUpdate helper: flag ok.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:610	ep_alert_http_p25g	(code:int) -> int	-	Validate TLS 1.3 endpoint state rule: alert http p25g.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:622	eq_dst	(s:ints, a:int, b:int, dst:int) -> ints	-	TLS 1.3 core gate helper: eq dst.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:624	eq4_dst	(s:ints, a:int, b:int, c:int, d:int, dst:int) -> ints	-	TLS 1.3 core gate helper: eq4 dst.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:627	pat_101_dst	(s:ints, a:int, b:int, c:int, dst:int) -> ints	-	TLS 1.3 core gate helper: pat 101 dst.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:629	ok2_dst	(s:ints, a:int, b:int, dst:int) -> ints	-	TLS 1.3 core gate helper: ok2 dst.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:631	zero2_dst	(s:ints, a:int, b:int, dst:int) -> ints	-	TLS 1.3 core gate helper: zero2 dst.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:633	zero4_dst	(s:ints, a:int, b:int, c:int, d:int, dst:int) -> ints	-	TLS 1.3 core gate helper: zero4 dst.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:636	z0_cnt_eq_dst	(s:ints, expect:int, dst:int) -> ints	-	TLS 1.3 core gate helper: z0 cnt eq dst.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:640	run_g6a	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 6a and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:667	run_g6b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 6b and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:702	run_g6c	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 6c and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:715	frag_valid_ok	(in_frag:int, ct:int, frag_len:int) -> int	-	TLS 1.3 core gate helper: frag valid ok.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:720	frag_accum_ok	(acc:int, add_len:int) -> int	-	TLS 1.3 core gate helper: frag accum ok.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:724	inner_pt_ok	(inner_len:int) -> int	-	TLS 1.3 inner plaintext helper: pt ok.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:727	psk_resume_ok	(age:int, max_lt:int, ciph_a:int, ciph_b:int, alpn_ok:int) -> int	-	TLS 1.3 core gate helper: psk resume ok.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:732	ep_sess_reset	(s:ints) -> ints	-	Validate TLS 1.3 endpoint state rule: sess reset.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:734	ep_sess_insert	(s:ints, sid:int, dst:int) -> ints	-	Validate TLS 1.3 endpoint state rule: sess insert.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:749	ep_sess_has	(s:ints, sid:int) -> int	-	Validate TLS 1.3 endpoint state rule: sess has.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:752	ep_sess_has_dst	(s:ints, sid:int, dst:int) -> ints	-	Validate TLS 1.3 endpoint state rule: sess has dst.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:754	ep_sess_cnt_eq_dst	(s:ints, expect:int, dst:int) -> ints	-	Validate TLS 1.3 endpoint state rule: sess cnt eq dst.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:758	ep_alert_storm_http	(alert_cnt:int, code:int) -> int	-	Validate TLS 1.3 endpoint state rule: alert storm http.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:762	flip_bit_dst	(s:ints, off:int, dst:int) -> ints	-	TLS 1.3 core gate helper: flip bit dst.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:767	run_g7a	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 7a and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:777	run_g7b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 7b and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:812	run_g7c	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 7c and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:845	seq_guard	(seq:int, soft_lim:int, hard_lim:int, rotated:int) -> int	-	TLS 1.3 core gate helper: seq guard.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:852	post_hs_cert_ok	(ctx_match:int, cert_len:int, sig_ok:int, required:int) -> int	-	TLS 1.3 core gate helper: post hs cert ok.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:858	alpn_select	(offered_mask:int) -> int	-	TLS 1.3 core gate helper: alpn select.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:863	alpn_alert_code	(offered_mask:int) -> int	-	TLS 1.3 core gate helper: alpn alert code.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:867	ep_alpn_http	(offered_mask:int) -> int	-	Validate TLS 1.3 endpoint state rule: alpn http.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:871	write_downgrd_sentinel	(s:ints, off:int, last_byte:int) -> ints	-	Write encoded field for downgrd sentinel into region buffer.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:882	is_downgrd_sentinel	(s:ints, off:int) -> int	-	Check predicate: downgrd sentinel.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:888	ep_downgrd_http	(sentinel_hit:int) -> int	-	Validate TLS 1.3 endpoint state rule: downgrd http.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:893	run_g8a	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 8a and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:916	run_g8b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 8b and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:943	run_g8c	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 8c and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:963	ed_window_check	(seq:int, base_seq:int, age:int, max_age:int, ed_bytes:int, max_ed:int, seen_mask:int) -> int	-	TLS 1.3 core gate helper: ed window check.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:970	ed_window_mark	(seen_mask:int, seq:int, base_seq:int) -> int	-	TLS 1.3 core gate helper: ed window mark.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:974	ku_bidir_ok	(c_before:int, s_before:int, c_after:int, s_after:int, req_flag:int) -> int	-	TLS 1.3 KeyUpdate helper: bidir ok.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:980	ku_epoch_rec_ok	(rec_epoch:int, cur_epoch:int) -> int	-	TLS 1.3 KeyUpdate helper: epoch rec ok.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:984	inner_pt_limit_ok	(inner_len:int) -> int	-	TLS 1.3 inner plaintext helper: pt limit ok.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:988	inner_ct_valid	(ct:int) -> int	-	TLS 1.3 inner plaintext helper: ct valid.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:992	inner_find_ct_pos	(s:ints, off:int, idx:int) -> int	-	TLS 1.3 inner plaintext helper: find ct pos.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1004	run_g9a	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 9a and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1034	run_g9b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 9b and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1059	run_g9c	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 9c and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1086	write_hrr_prefix	(s:ints, off:int, b7:int) -> ints	-	Write encoded field for hrr prefix into region buffer.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1098	is_hrr_prefix	(s:ints, off:int) -> int	-	Check predicate: hrr prefix.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1104	hrr_loop_ok	(hrr_count:int) -> int	-	TLS 1.3 HelloRetryRequest helper: loop ok.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1108	key_share_group_ok	(grp:int) -> int	-	TLS 1.3 core gate helper: key share group ok.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1112	hrr_key_share_change_ok	(offered:int, selected:int) -> int	-	TLS 1.3 HelloRetryRequest helper: key share change ok.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1116	hrr_cookie_req_ok	(required:int, present:int, match_ok:int) -> int	-	TLS 1.3 HelloRetryRequest helper: cookie req ok.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1120	close_state_ok	(fin:int, close_notify:int, rem_bytes:int, after_close_app:int) -> int	-	TLS 1.3 core gate helper: close state ok.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1126	ep_drain_http	(draining:int, is_new_hs:int) -> int	-	Validate TLS 1.3 endpoint state rule: drain http.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1130	ticket_grace_ok	(ticket_ep:int, cur_ep:int, age:int, grace:int) -> int	-	TLS 1.3 core gate helper: ticket grace ok.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1136	run_g10a	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 10a and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1166	run_g10b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 10b and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1190	run_g10c	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 10c and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1211	nst_lifetime_ok	(lifetime:int) -> int	-	TLS 1.3 core gate helper: nst lifetime ok.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1215	nst_issue_ok	(lifetime:int, age_add:int, ticket_len:int, prev_nonce:int, cur_nonce:int) -> int	-	TLS 1.3 core gate helper: nst issue ok.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1219	ocsp_ok	(present:int, must_staple:int, status:int, now_ts:int, next_update:int) -> int	-	TLS 1.3 core gate helper: ocsp ok.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1224	ocsp_http	(ok:int) -> int	-	TLS 1.3 core gate helper: ocsp http.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1228	sni_route_alert	(match_kind:int, allow_default:int) -> int	-	TLS 1.3 core gate helper: sni route alert.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1234	sni_route_http	(match_kind:int, allow_default:int) -> int	-	TLS 1.3 core gate helper: sni route http.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1239	run_g11a	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 11a and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1261	run_g11b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 11b and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1282	run_g11c	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 11c and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1303	fin_appdata_alert	(fin_seen:int) -> int	-	TLS 1.3 core gate helper: fin appdata alert.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1307	fin_dup_alert	(already_complete:int) -> int	-	TLS 1.3 core gate helper: fin dup alert.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1311	fin_verify_alert	(match_ok:int) -> int	-	TLS 1.3 core gate helper: fin verify alert.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1315	eoed_alert	(early_accepted:int, encrypted:int, cur_state:int) -> int	-	TLS 1.3 core gate helper: eoed alert.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1319	ep_conn_http	(ip_rate:int, max_rate:int, active:int, max_conns:int) -> int	-	Validate TLS 1.3 endpoint state rule: conn http.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1324	ep_conn_release	(active:int) -> int	-	Validate TLS 1.3 endpoint state rule: conn release.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1329	run_g12a	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 12a and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1355	run_g12b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 12b and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1377	run_g12c	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 12c and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1395	ku_enum_alert	(req:int) -> int	-	TLS 1.3 KeyUpdate helper: enum alert.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1399	ku_peer_reply_needed	(req:int) -> int	-	TLS 1.3 KeyUpdate helper: peer reply needed.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1403	ku_state_ok	(hs_done:int, req:int, seq_after:int) -> int	-	TLS 1.3 KeyUpdate helper: state ok.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1409	hrr_second_alert	(hrr_seen:int) -> int	-	TLS 1.3 HelloRetryRequest helper: second alert.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1413	hrr_cookie_ext_alert	(required:int, present:int, match_ok:int) -> int	-	TLS 1.3 HelloRetryRequest helper: cookie ext alert.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1417	ep_grace_http	(mode:int, is_new_hs:int) -> int	-	Validate TLS 1.3 endpoint state rule: grace http.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1423	ep_grace_conn_close	(mode:int, is_new_hs:int) -> int	-	Validate TLS 1.3 endpoint state rule: grace conn close.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1427	ep_next_drain_mode	(cur_mode:int, active_conns:int) -> int	-	Validate TLS 1.3 endpoint state rule: next drain mode.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1432	run_g13a	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 13a and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1456	run_g13b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 13b and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1476	run_g13c	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 13c and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1493	p25o_abs_diff	(a:int, b:int) -> int	-	TLS 1.3 P25O gate helper for abs diff.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1498	p25o_zrtt_decision	(seen_mask:int, ticket_bit:int, client_age_ms:int, server_age_ms:int, max_lifetime_ms:int, max_skew_ms:int) -> int	-	TLS 1.3 P25O gate helper for zrtt decision.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1505	p25o_zrtt_next_seen	(seen_mask:int, ticket_bit:int, client_age_ms:int, server_age_ms:int, max_lifetime_ms:int, max_skew_ms:int) -> int	-	TLS 1.3 P25O gate helper for zrtt next seen.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1509	p25o_zrtt_fallback_1rtt	(decision:int) -> int	-	TLS 1.3 P25O gate helper for zrtt fallback 1rtt.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1515	p25o_pha_alert	(hs_done:int, pending:int, req_len:int, resp_len:int, ctx_eq:int) -> int	-	Verify TLS 1.3 P25O fatal alert condition for pha.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1521	p25o_pha_next_pending	(hs_done:int, pending:int, req_len:int, resp_len:int, ctx_eq:int) -> int	-	TLS 1.3 P25O gate helper for pha next pending.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1527	p25o_ka_should_close	(idle_ms:int, timeout_ms:int, reqs_done:int, max_reqs:int) -> int	-	TLS 1.3 P25O gate helper for ka should close.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1532	p25o_ka_http_status	(idle_ms:int, timeout_ms:int, reqs_done:int, max_reqs:int) -> int	-	TLS 1.3 P25O gate helper for ka http status.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1537	p25o_ka_close_notify	(should_close:int) -> int	-	TLS 1.3 P25O gate helper for ka close notify.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1542	run_g14a	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 14a and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1569	run_g14b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 14b and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1597	run_g14c	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 14c and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1617	p25p_alpn_alert	(offered_mask:int, selected:int) -> int	-	Verify TLS 1.3 P25P fatal alert condition for alpn.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1623	p25p_alpn_http	(offered_mask:int, selected:int) -> int	-	TLS 1.3 P25P gate helper for alpn http.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1627	p25p_lsid_echo_alert	(c_len:int, e_len:int, bytes_eq:int) -> int	-	Verify TLS 1.3 P25P fatal alert condition for lsid echo.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1633	p25p_ed_budget_alert	(used:int, add_len:int, max_ed:int) -> int	-	Verify TLS 1.3 P25P fatal alert condition for ed budget.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1638	p25p_ed_budget_next	(used:int, add_len:int, max_ed:int) -> int	-	TLS 1.3 P25P gate helper for ed budget next.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1643	run_g15a	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 15a and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1661	run_g15b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 15b and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1688	run_g15c	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 15c and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1709	p25q_sv_alert	(vec_len:int, offer_mask:int, selected_ver:int) -> int	-	Verify TLS 1.3 P25Q fatal alert condition for sv.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1717	p25q_sigalg_ok	(scheme:int) -> int	-	TLS 1.3 P25Q gate helper for sigalg ok.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1723	p25q_sigalg_alert	(s0:int, s1:int) -> int	-	Verify TLS 1.3 P25Q fatal alert condition for sigalg.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1729	p25q_smuggle_http	(has_cl:int, has_te:int, dup_cl:int, cl1:int, cl2:int, bare_cr:int, bare_lf:int) -> int	-	TLS 1.3 P25Q gate helper for smuggle http.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1736	p25q_smuggle_close	(status:int) -> int	-	TLS 1.3 P25Q gate helper for smuggle close.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1741	run_g16a	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 16a and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1759	run_g16b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 16b and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1777	run_g16c	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 16c and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1804	p25r_ks_alert	(group:int, key_len:int, dup_group:int, hrr_count:int) -> int	-	Verify TLS 1.3 P25R fatal alert condition for ks.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1813	p25r_psk_mode_ok	(mode:int, require_pfs:int) -> int	-	TLS 1.3 P25R gate helper for psk mode ok.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1817	p25r_psk_modes_alert	(count:int, m0:int, m1:int, dup_mode:int, require_pfs:int) -> int	-	Verify TLS 1.3 P25R fatal alert condition for psk modes.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1824	p25r_nst_alert	(lifetime_s:int, prev_nonce:int, cur_nonce:int) -> int	-	Verify TLS 1.3 P25R fatal alert condition for nst.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1829	p25r_nst_next_nonce	(lifetime_s:int, prev_nonce:int, cur_nonce:int) -> int	-	TLS 1.3 P25R gate helper for nst next nonce.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1834	run_g17a	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 17a and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1852	run_g17b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 17b and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1870	run_g17c	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 17c and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1892	p25s_rsl_alert	(limit:int) -> int	-	Verify TLS 1.3 P25S fatal alert condition for rsl.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1898	p25s_rsl_pt_alert	(limit:int, pt_len:int) -> int	-	Verify TLS 1.3 P25S fatal alert condition for rsl pt.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1906	p25s_ku_alert	(req_update:int, gen:int, max_updates:int) -> int	-	Verify TLS 1.3 P25S fatal alert condition for ku.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1912	p25s_ku_next_gen	(req_update:int, gen:int, max_updates:int) -> int	-	TLS 1.3 P25S gate helper for ku next gen.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1918	p25s_sni_alert	(name_len:int, trailing_dot:int, is_ip:int, has_ctrl:int, host_known:int) -> int	-	Verify TLS 1.3 P25S fatal alert condition for sni.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1924	run_g18a	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 18a and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1942	run_g18b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 18b and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1963	run_g18c	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 18c and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1983	p25t_sv_downgrd_alert	(offer_mask:int, selected_ver:int, sentinel:int) -> int	-	Verify TLS 1.3 P25T fatal alert condition for sv downgrd.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1992	p25t_sigalg_strict_alert	(scheme:int) -> int	-	Verify TLS 1.3 P25T fatal alert condition for sigalg strict.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:1999	p25t_alpn_bounds_alert	(list_count:int, proto_len:int, offered_mask:int, selected:int) -> int	-	Verify TLS 1.3 P25T fatal alert condition for alpn bounds.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2006	run_g19a	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 19a and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2024	run_g19b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 19b and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2042	run_g19c	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 19c and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2063	p25u_sg_alert	(group:int) -> int	-	Verify TLS 1.3 P25U fatal alert condition for sg.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2070	p25u_cv_alert	(ctx_ok:int, tr_len:int, sigalg_in_set:int, sig_len:int, sig_ok:int) -> int	-	Verify TLS 1.3 P25U fatal alert condition for cv.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2077	p25u_hrr_alert	(magic_ok:int, hrr_count:int, has_cookie:int, group_changed:int) -> int	-	Verify TLS 1.3 P25U fatal alert condition for hrr.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2082	p25u_hrr_next_count	(magic_ok:int, hrr_count:int, has_cookie:int, group_changed:int) -> int	-	TLS 1.3 P25U gate helper for hrr next count.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2087	run_g20a	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 20a and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2105	run_g20b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 20b and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2128	run_g20c	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 20c and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2147	p25v_fin_alert	(cv_done:int, digest_len:int, mac_ok:int) -> int	-	Verify TLS 1.3 P25V fatal alert condition for fin.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2155	p25v_eoe_alert	(early_accepted:int, eoe_seen:int, body_len:int) -> int	-	Verify TLS 1.3 P25V fatal alert condition for eoe.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2160	p25v_eoe_next_seen	(early_accepted:int, eoe_seen:int, body_len:int) -> int	-	TLS 1.3 P25V gate helper for eoe next seen.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2166	p25v_close_status	(closed:int, eof_seen:int, app_data:int, alert_level:int, alert_desc:int) -> int	-	TLS 1.3 P25V gate helper for close status.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2173	run_g21a	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 21a and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2196	run_g21b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 21b and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2215	run_g21c	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 21c and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2238	p25w_ee_ext_alert	(ext_type:int, dup:int) -> int	-	Verify TLS 1.3 P25W fatal alert condition for ee ext.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2245	p25w_cert_chain_alert	(unsolicited:int, ctx_len:int, chain_len:int, cert_size:int) -> int	-	Verify TLS 1.3 P25W fatal alert condition for cert chain.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2251	p25w_abs_diff	(a:int, b:int) -> int	-	TLS 1.3 P25W gate helper for abs diff.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2256	p25w_zrtt_age_reject	(client_age_ms:int, server_age_ms:int, seen_mask:int, nonce_bit:int) -> int	-	TLS 1.3 P25W gate helper for zrtt age reject.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2262	p25w_zrtt_age_next	(client_age_ms:int, server_age_ms:int, seen_mask:int, nonce_bit:int) -> int	-	TLS 1.3 P25W gate helper for zrtt age next.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2267	run_g22a	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 22a and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2285	run_g22b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 22b and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2303	run_g22c	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 22c and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2324	p25x_ku_epoch_alert	(req:int, cur_epoch:int, next_epoch:int) -> int	-	Verify TLS 1.3 P25X fatal alert condition for ku epoch.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2330	run_g23a	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 23a and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2348	p25x_nst_full_alert	(post_finished:int, lifetime:int, ticket_len:int, nonce_len:int) -> int	-	Verify TLS 1.3 P25X fatal alert condition for nst full.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2354	run_g23b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 23b and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2372	p25x_rsl_ct_alert	(limit:int, ct_len:int) -> int	-	Verify TLS 1.3 P25X fatal alert condition for rsl ct.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2378	run_g23c	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 23c and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2400	p25y_pha_alert	(pha_offered:int, post_finished:int, ctx_len:int) -> int	-	Verify TLS 1.3 P25Y fatal alert condition for pha.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2407	run_g24a	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 24a and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2427	p25y_cookie_hrr_alert	(cookie_len:int, echoed_len:int, sent_hash:int, echo_hash:int) -> int	-	Verify TLS 1.3 P25Y fatal alert condition for cookie hrr.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2433	run_g24b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 24b and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2456	p25y_sig_cert_alert	(scheme:int) -> int	-	Verify TLS 1.3 P25Y fatal alert condition for sig cert.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2461	run_g24c	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 24c and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2484	p25z_alpn_alert	(offered_mask:int, selected:int, dup_count:int) -> int	-	Verify TLS 1.3 P25Z fatal alert condition for alpn.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2490	run_g25a	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 25a and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2511	p25z_sni_alert	(len:int, trailing_dot:int, is_ip:int, has_ctrl:int, dup_count:int, matched:int) -> int	-	Verify TLS 1.3 P25Z fatal alert condition for sni.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2517	run_g25b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 25b and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2538	p25z_ocsp_alert	(requested:int, status:int, this_upd:int, now:int, next_upd:int) -> int	-	Verify TLS 1.3 P25Z fatal alert condition for ocsp.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2545	run_g25c	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 25c and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2567	p25aa_early_data_alert	(data_len:int, max_size:int, replay:int, age_ms:int, idempotent:int) -> int	-	Verify TLS 1.3 P25AA fatal alert condition for early data.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2573	run_g26a	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 26a and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2594	p25aa_psk_mode_alert	(offered_mask:int, selected_mode:int, dup_count:int) -> int	-	Verify TLS 1.3 P25AA fatal alert condition for psk mode.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2600	run_g26b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 26b and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2622	p25aa_inner_pt_alert	(content_len:int, pad_len:int, inner_ct:int) -> int	-	Verify TLS 1.3 P25AA fatal alert condition for inner pt.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2629	run_g26c	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 26c and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2652	p25ab_group_alert	(offered_mask:int, selected_group:int, dup_count:int) -> int	-	Verify TLS 1.3 P25AB fatal alert condition for group.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2659	run_g27a	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 27a and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2682	p25ab_cert_verify_alert	(role:int, ctx_role:int, key_type:int, scheme:int, sig_len:int, sig_ok:int) -> int	-	Verify TLS 1.3 P25AB fatal alert condition for cert verify.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2691	run_g27b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 27b and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2713	p25ab_ext_order_alert	(is_ch:int, ext_count:int, dup_count:int, psk_present:int, psk_idx:int) -> int	-	Verify TLS 1.3 P25AB fatal alert condition for ext order.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2720	run_g27c	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 27c and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2745	p25ac_sigcert_chain_alert	(list_len:int, scheme:int, chain_match:int) -> int	-	Verify TLS 1.3 P25AC fatal alert condition for sigcert chain.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2752	run_g28a	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 28a and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2773	p25ac_ku_dir_alert	(dir:int, cur_epoch:int, next_epoch:int, cur_key_hash:int, next_key_hash:int) -> int	-	Verify TLS 1.3 P25AC fatal alert condition for ku dir.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2780	run_g28b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 28b and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2801	p25ac_nst_age_alert	(lifetime:int, ticket_len:int, nonce_len:int, ticket_age_ms:int, age_add:int) -> int	-	Verify TLS 1.3 P25AC fatal alert condition for nst age.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2808	run_g28c	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 28c and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2829	p25ad_hrr_loop_alert	(hrr_count:int, sent_cookie_hash:int, echo_cookie_hash:int, orig_group:int, retry_group:int) -> int	-	Verify TLS 1.3 P25AD fatal alert condition for hrr loop.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2836	run_g29a	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 29a and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2857	p25ad_zrtt_nst_alert	(early_len:int, max_early:int, age_s:int, lifetime_s:int, ticket_cs:int, ch_cs:int) -> int	-	Verify TLS 1.3 P25AD fatal alert condition for zrtt nst.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2864	run_g29b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 29b and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2886	p25ad_close_alert	(close_seen:int, fatal_seen:int, event:int) -> int	-	Verify TLS 1.3 P25AD fatal alert condition for close.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2894	run_g29c	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 29c and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2915	p25ae_rsl_frag_alert	(limit:int, frag_len:int) -> int	-	Verify TLS 1.3 P25AE fatal alert condition for rsl frag.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2920	run_g30a	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 30a and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2941	p25ae_pha_dir_alert	(dir:int, pha_offered:int, ctx_len:int, sent_ctx_hash:int, echo_ctx_hash:int) -> int	-	Verify TLS 1.3 P25AE fatal alert condition for pha dir.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2948	run_g30b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 30b and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2969	p25ae_eoed_alert	(dir:int, zrtt_accepted:int, eoed_seen:int, is_finished:int) -> int	-	Verify TLS 1.3 P25AE fatal alert condition for eoed.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2977	run_g30c	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 30c and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:2999	p25af_ks_alert	(supported_mask:int, group:int, dup_count:int, ke_len:int) -> int	-	Verify TLS 1.3 P25AF fatal alert condition for ks.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3006	run_g31a	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 31a and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3028	p25af_downgrade_alert	(negotiated_tls13:int, sentinel_kind:int) -> int	-	Verify TLS 1.3 P25AF fatal alert condition for downgrade.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3033	run_g31b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 31b and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3054	p25af_comp_cert_alert	(offered_mask:int, alg:int, comp_len:int, uncomp_len:int) -> int	-	Verify TLS 1.3 P25AF fatal alert condition for comp cert.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3065	run_g31c	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 31c and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3091	p25ag_ocsp_age_alert	(status:int, this_upd:int, now:int, next_upd:int, max_age_s:int) -> int	-	Verify TLS 1.3 P25AG fatal alert condition for ocsp age.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3098	run_g32a	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 32a and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3119	p25ag_transcript_alert	(hash_len:int, expected_len:int, is_zero:int, msg_order_ok:int, hash_match:int) -> int	-	Verify TLS 1.3 P25AG fatal alert condition for transcript.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3125	run_g32b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 32b and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3147	p25ag_mfl_rsl_alert	(mfl_present:int, mfl_enum:int, rsl_present:int, rsl_val:int) -> int	-	Verify TLS 1.3 P25AG fatal alert condition for mfl rsl.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3154	run_g32c	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 32c and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3174	p25ah_is_legacy_cert_sigalg	(alg:int) -> int	-	TLS 1.3 P25AH gate helper for is legacy cert sigalg.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3179	p25ah_is_valid_cert_sigalg	(alg:int) -> int	-	TLS 1.3 P25AH gate helper for is valid cert sigalg.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3183	p25ah_sigalg_cert_alert	(list_len:int, alg0:int, alg1:int, has_legacy:int, has_dup:int) -> int	-	Verify TLS 1.3 P25AH fatal alert condition for sigalg cert.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3191	p25ah_alpn_alert	(client_count:int, c0:int, c1:int, c2:int, srv_count:int, srv_id:int, srv_len:int) -> int	-	Verify TLS 1.3 P25AH fatal alert condition for alpn.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3200	p25ah_nst_replay_alert	(lifetime:int, nonce_len:int, nonce_val:int, prev_nonce:int, age_add:int, obf_age:int) -> int	-	Verify TLS 1.3 P25AH fatal alert condition for nst replay.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3210	run_g33a	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 33a and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3228	run_g33b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 33b and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3246	run_g33c	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 33c and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3265	p25ai_hb_alert	(ext_type:int, hb_mode:int, rec_ctype:int, hb_payload_len:int, rec_len:int) -> int	-	Verify TLS 1.3 P25AI fatal alert condition for hb.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3273	p25ai_legacy_alert	(ext_type:int, reneg_len:int, cipher_suite:int, comp_method:int, legacy_ver:int) -> int	-	Verify TLS 1.3 P25AI fatal alert condition for legacy.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3285	p25ai_hdr_alert	(dup_ext:int, opaque_type:int, rec_len:int, msg_len:int) -> int	-	Verify TLS 1.3 P25AI fatal alert condition for hdr.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3294	run_g34a	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 34a and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3312	run_g34b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 34b and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3330	run_g34c	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 34c and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3350	p25aj_ku_alert	(msg_len:int, upd_req:int, cur_epoch:int, in_handshake:int, has_pending:int) -> int	-	Verify TLS 1.3 P25AJ fatal alert condition for ku.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3358	p25aj_early_alert	(max_early:int, sent_bytes:int, has_psk:int, is_replay:int, eoed_seen:int) -> int	-	Verify TLS 1.3 P25AJ fatal alert condition for early.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3366	p25aj_pha_alert	(pha_ext_offered:int, in_handshake:int, ctx_len:int, dup_ctx:int) -> int	-	Verify TLS 1.3 P25AJ fatal alert condition for pha.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3374	run_g35a	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 35a and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3392	run_g35b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 35b and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3410	run_g35c	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 35c and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3429	p25ak_sni_alert	(name_type:int, host_len:int, has_dup:int, has_ctrl_or_nul:int, known_host:int) -> int	-	Verify TLS 1.3 P25AK fatal alert condition for sni.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3436	p25ak_sv_alert	(is_server_hello:int, list_len:int, sel_ver:int, has_t13:int) -> int	-	Verify TLS 1.3 P25AK fatal alert condition for sv.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3442	p25ak_cookie_psk_alert	(has_cookie:int, cookie_len:int, has_psk_modes:int, mode0:int, mode1:int, dup_mode:int) -> int	-	Verify TLS 1.3 P25AK fatal alert condition for cookie psk.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3449	run_g36a	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 36a and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3467	run_g36b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 36b and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3485	run_g36c	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 36c and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3504	p25al_sigalg_ok	(alg:int) -> int	-	TLS 1.3 P25AL gate helper for sigalg ok.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3508	p25al_sa_alert	(ch_len:int, c0:int, c1:int, sh_alg:int, has_dup:int) -> int	-	Verify TLS 1.3 P25AL fatal alert condition for sa.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3515	p25al_ks_alert	(ch_g0:int, ch_g1:int, sh_g:int, dup_share:int, kex_len:int) -> int	-	Verify TLS 1.3 P25AL fatal alert condition for ks.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3522	p25al_rsl_pad_alert	(has_rsl:int, rsl_val:int, has_mfl:int, pad_len:int, pad_nonzero:int) -> int	-	Verify TLS 1.3 P25AL fatal alert condition for rsl pad.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3530	run_g37a	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 37a and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3548	run_g37b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 37b and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3566	run_g37c	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 37c and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3582	p25am_psk_alert	(modes_len:int, mode0:int, id_cnt:int, binder_cnt:int, is_last_ext:int, binder_ok:int) -> int	-	Verify TLS 1.3 P25AM fatal alert condition for psk.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3592	p25am_ed_alert	(ed_present:int, psk_offered:int, max_ed:int, ed_len:int, age_skew_ms:int) -> int	-	Verify TLS 1.3 P25AM fatal alert condition for ed.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3600	p25am_ph_alert	(hs_done:int, msg_type:int, lifetime:int, ku_req:int, has_early:int) -> int	-	Verify TLS 1.3 P25AM fatal alert condition for ph.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3609	run_g38a	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 38a and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3627	run_g38b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 38b and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3645	run_g38c	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 38c and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3661	p25an_ca_oid_alert	(in_ch:int, ca_len:int, dn_len:int, oid_filter_in_ch:int, oid_len:int, val_len:int) -> int	-	Verify TLS 1.3 P25AN fatal alert condition for ca oid.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3671	p25an_sv_alert	(ch_len:int, offers_13:int, sh_ver:int, legacy_downgrade_sig:int, is_hrr:int) -> int	-	Verify TLS 1.3 P25AN fatal alert condition for sv.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3680	p25an_hrr_cookie_alert	(hrr_count:int, cookie_len:int, cookie_echo_match:int, ch2_group_match:int, transcript_msg_hash_ok:int) -> int	-	Verify TLS 1.3 P25AN fatal alert condition for hrr cookie.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3689	run_g39a	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 39a and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3707	run_g39b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 39b and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3725	run_g39c	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 39c and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3741	p25ao_cv_alert	(after_cert:int, scheme:int, offered:int, sig_len:int, sig_ok:int) -> int	-	Verify TLS 1.3 P25AO fatal alert condition for cv.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3750	p25ao_fin_alert	(state_ok:int, hash_len:int, vd_len:int, mac_match:int, extra_hs:int) -> int	-	Verify TLS 1.3 P25AO fatal alert condition for fin.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3759	p25ao_close_alert	(alert_len:int, level:int, desc:int, eof_seen:int, close_notify_seen:int) -> int	-	Verify TLS 1.3 P25AO fatal alert condition for close.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3767	run_g40a	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 40a and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3785	run_g40b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 40b and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3803	run_g40c	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 40c and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3819	p25ap_alpn_alert	(list_len:int, proto_len:int, ee_proto_cnt:int, ee_offered:int, proto_zero_cnt:int) -> int	-	Verify TLS 1.3 P25AP fatal alert condition for alpn.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3828	p25ap_sni_alert	(name_type:int, host_len:int, dup_host_type:int, is_ip_lit:int, has_nul:int) -> int	-	Verify TLS 1.3 P25AP fatal alert condition for sni.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3837	p25ap_rec_alert	(ctype:int, legacy_ver:int, ct_len:int, seq_near_max:int, inner_ctype:int) -> int	-	Verify TLS 1.3 P25AP fatal alert condition for rec.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3846	run_g41a	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 41a and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3864	run_g41b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 41b and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3882	run_g41c	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 41c and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3898	p25aq_ocsp_alert	(status_type:int, resp_len:int, in_sh:int, offered:int, status_code:int) -> int	-	Verify TLS 1.3 P25AQ fatal alert condition for ocsp.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3907	p25aq_sct_alert	(list_len:int, entry_len:int, sct_ver:int, offered:int, in_ch_nonempty:int) -> int	-	Verify TLS 1.3 P25AQ fatal alert condition for sct.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3916	p25aq_cc_alert	(alg:int, offered:int, comp_len:int, uncomp_len:int, max_uncomp:int) -> int	-	Verify TLS 1.3 P25AQ fatal alert condition for cc.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3925	run_g42a	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 42a and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3946	run_g42b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 42b and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3964	run_g42c	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 42c and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3980	p25ar_ee_alert	(ee_len:int, has_sh_only_ext:int, has_dup_ext:int, unoffered_ext:int, after_sh:int) -> int	-	Verify TLS 1.3 P25AR fatal alert condition for ee.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3989	p25ar_pha_alert	(is_pha:int, client_offered_pha:int, ctx_len:int, cert_list_len:int, is_in_flight_hs:int) -> int	-	Verify TLS 1.3 P25AR fatal alert condition for pha.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:3998	p25ar_exp_alert	(hs_done:int, label_len:int, out_len:int, hash_len:int, quic_tp_len:int) -> int	-	Verify TLS 1.3 P25AR fatal alert condition for exp.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:4007	run_g43a	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 43a and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:4025	run_g43b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 43b and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:4043	run_g43c	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 43c and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:4059	p25as_ccs_alert	(ccs_len:int, ccs_byte:int, ccs_count:int, hs_done:int, in_early:int) -> int	-	Verify TLS 1.3 P25AS fatal alert condition for ccs.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:4068	p25as_cs_alert	(cs:int, key_len:int, iv_len:int, tag_len:int, offered:int) -> int	-	Verify TLS 1.3 P25AS fatal alert condition for cs.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:4079	p25as_ch2_alert	(hrr_magic_ok:int, legacy_sid_match:int, cs_match:int, random_match:int, ch2_len_ok:int) -> int	-	Verify TLS 1.3 P25AS fatal alert condition for ch2.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:4088	run_g44a	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 44a and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:4106	run_g44b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 44b and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:4124	run_g44c	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 44c and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:4140	p25at_ku_ratchet_alert	(ku_gen:int, max_ku_gen:int, req_val:int, closed:int, peer_reply_pending:int) -> int	-	Verify TLS 1.3 P25AT fatal alert condition for ku ratchet.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:4148	p25at_nst_alert	(nonce_len:int, dup_nonce:int, ticket_len:int, lifetime:int, max_ed:int) -> int	-	Verify TLS 1.3 P25AT fatal alert condition for nst.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:4157	p25at_inner_alert	(pt_len:int, all_zero:int, inner_ctype:int, pad_len:int, max_pt:int) -> int	-	Verify TLS 1.3 P25AT fatal alert condition for inner.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:4165	run_g45a	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 45a and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:4183	run_g45b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 45b and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:4201	run_g45c	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 45c and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:4217	p25au_eoed_alert	(early_accepted:int, eoed_len:int, eoed_count:int, after_server_fin:int, data_after_eoed:int) -> int	-	Verify TLS 1.3 P25AU fatal alert condition for eoed.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:4226	p25au_cert_alert	(chain_depth:int, cert_type:int, entry_len:int, bad_ext:int, time_ok:int) -> int	-	Verify TLS 1.3 P25AU fatal alert condition for cert.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:4235	p25au_legacy_ext_alert	(has_reneg:int, has_heartbeat:int, has_legacy_ticket:int, has_npn:int, has_comp_meth:int) -> int	-	Verify TLS 1.3 P25AU fatal alert condition for legacy ext.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:4244	run_g46a	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 46a and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:4262	run_g46b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 46b and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:4280	run_g46c	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 46c and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:4296	p25av_replay_alert	(is_0rtt:int, ticket_seen:int, cache_full:int, age_diff_ms:int, binder_valid:int) -> int	-	Verify TLS 1.3 P25AV fatal alert condition for replay.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:4305	p25av_mfl_alert	(mfl_code:int, pt_len:int, in_sh_and_ee:int, mfl_mismatch:int, has_rsl:int) -> int	-	Verify TLS 1.3 P25AV fatal alert condition for mfl.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:4317	p25av_dc_alert	(ttl_sec:int, key_usage_ok:int, expected_alg_ok:int, offered:int, sig_ok:int) -> int	-	Verify TLS 1.3 P25AV fatal alert condition for dc.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:4326	run_g47a	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 47a and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:4344	run_g47b	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 47b and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:4362	run_g47c	(s:ints) -> ints	-	Run TLS 1.3 P25AL verification group 47c and update pass/fail counters.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:4377	finalize_summary	(s:ints) -> ints	-	Aggregate TLS 1.3 P25AL gate pass/fail counters and commit the final summary header.
+selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs:4433	main	(s:ints) -> ints	-	TLS 1.3 core P25AL gate entrypoint executing all test groups and writing the summary record.
 selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25aw_ext_gate.gs:12	wr	(s:ints, i:int, v:int) -> ints	-	-
 selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25aw_ext_gate.gs:13	rd	(s:ints, i:int) -> int	-	-
 selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25aw_ext_gate.gs:16	p25aw_ech_alert	(outer_ok:int, inner_ok:int, enc_len:int, payload_len:int, offered:int, accepted:int, config_match:int) -> int	-	ECH outer/inner bounds (draft-ietf-tls-esni)
@@ -27223,7 +27223,7 @@ tools/gs-cli/gs_main.gs:5057	gm_sr_scan_step	(pos:int, _i:int, ctx:int) -> int	m
 tools/gs-cli/gs_main.gs:5089	gm_do_brief_swarm	(mem:int, argc:int, base:int, root_ptr:int, mode:int) -> int	mmap, fs_rw, read, write, close, exit_group	Handle "gs brief --swarm-ready" (mode=0) and "gs brief --swarm-free" (mode=1) using a dedicated 64 KiB mmap buffer (fail-closed >= cap).
 tools/gs-cli/gs_main.gs:5129	gm_brief_is_status	(p:int) -> int	mmap	Match exact NUL-terminated "--status" CLI flag.
 tools/gs-cli/gs_main.gs:5133	gm_st_kind	(p:int, l:int) -> int	mmap	Return 1..5 if slice [p..p+l) matches DONE, IN_PROGRESS, REVIEW, BLOCKED, or OPEN, else 0.
-tools/gs-cli/gs_main.gs:5141	gm_st_scan_step	(pos:int, _i:int, ctx:int) -> int	mmap	Scan one roadmap row and accumulate DONE/IN_PROGRESS/REVIEW/BLOCKED/OPEN/SWARM_READY (ctx+56) and SWARM_FREE (ctx+256).
+tools/gs-cli/gs_main.gs:5141	gm_st_scan_step	(pos:int, _i:int, ctx:int) -> int	mmap	Scan one roadmap row and accumulate DONE/IN_PROGRESS/REVIEW/BLOCKED/OPEN/SWARM_READY (ctx+56) and SWARM_FREE (ctx+1024).
 tools/gs-cli/gs_main.gs:5166	gm_brief_is_json	(p:int) -> int	mmap	Return 1 when ptr matches exact NUL-terminated "--json".
 tools/gs-cli/gs_main.gs:5172	gm_st_jbyte_step	(i:int, _k:int, ctx:int) -> int	mmap, write	Emit one byte of doc_cov as JSON-safe content (escaping quote and backslash, dropping CR).
 tools/gs-cli/gs_main.gs:5185	gm_st_doc_cov_step	(pos:int, _i:int, ctx:int) -> int	mmap, write	Print the first line in atlas-boot.txt containing "symbols=", plain or JSON-escaped per ctx+24.

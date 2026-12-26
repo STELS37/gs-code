@@ -4,10 +4,10 @@ std_modules	92
 parts_dirs	0
 foreign_files	0
 symbols	34851
-documented_symbols	9387
+documented_symbols	9578
 code_debt_tags	0
 roadmap_done	18
-roadmap_open	2
+roadmap_open	5
 dangling_roadmap_refs	0
 callers	118321
 unused_files	0

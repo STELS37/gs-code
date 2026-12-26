@@ -12,7 +12,7 @@ Commands:
 
 Live Codebase Snapshot:
   gs_files=658 | std/*.gs=92 | *-parts/=0 | foreign=0
-  symbols=34851 (documented=9387, doc_cov=26.9%) | debt_tags=0 | callers=118321 | dangling_refs=0 | unused=0
+  symbols=34851 (documented=9578, doc_cov=27.4%) | debt_tags=0 | callers=118321 | dangling_refs=0 | unused=0
   roadmap: DONE=18 IN_PROGRESS=13 REVIEW=0 BLOCKED=0 OPEN=5 | schema=v10(id,status,target_path,gate,title,metric_target,evidence_sha,verify_ref,depends_on,owner_lock)
 
 Invariants:
