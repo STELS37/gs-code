@@ -3573,6 +3573,12 @@ jobs:
       - name: Verify resolv-conf-dns-hdr-pure-gs (CI+pre-commit)
         run: |
           test "$( (printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/resolv-conf-dns-hdr-pure-gs/resolv_conf_dns_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "9a585cd62ce2005989ac6e536200cba6885a7f1369ddaa0fd7021c7ebabc7d09"
+      - name: Verify logfmt-kv-line-hdr-pure-gs (CI+pre-commit)
+        run: |
+          test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/logfmt-kv-line-hdr-pure-gs/logfmt_kv_line_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "b2275d015837a417823eaf53937f0175941fe002ae1186288cdcacb10a1f011d"
+      - name: Verify postgres-pg-hba-conf-hdr-pure-gs (CI+pre-commit)
+        run: |
+          test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/postgres-pg-hba-conf-hdr-pure-gs/postgres_pg_hba_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "4ba00419be922e0a3925552826c40b80cf3b93c9181fc1dc681b248255733612"
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
