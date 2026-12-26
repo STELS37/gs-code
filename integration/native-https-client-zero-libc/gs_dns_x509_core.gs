@@ -25,31 +25,18 @@ fn rd64(b:int, off:int) -> int =
   | (buf_byte(b, off + 6) << 48)
   | (buf_byte(b, off + 7) << 56);
 
+// Migrated onto std/slice.gs zero-copy primitives (--dep std/slice.gs).
 effect(mmap)
 fn put_u16(b:int, off:int, v:int) -> int =
-  let _c0 = buf_set_byte(b, off, (v >> 8) & 255) in
-  let _c1 = buf_set_byte(b, off + 1, v & 255) in
-  (_c0 + _c1) != 999999999 ? 0 : 0;
+  bslice_put_u16_be(b, off, v);
 
 effect(mmap)
 fn get_u16(b:int, off:int) -> int =
-  (buf_byte(b, off) << 8) | buf_byte(b, off + 1);
-
-effect(mmap)
-fn buf_zero_step(b:int, _k:int) -> int =
-  let i = rd64(b, 16) in
-  let n = rd64(b, 8) in
-  i >= n ? b : (
-    let _c = buf_set_byte(b, rd64(b, 0) + i, 0) in
-    let _n = wr64(b, 16, i + 1) in
-    (_c + _n) != 999999999 ? b : b
-  );
+  bslice_get_u16_be(b, off);
 
 effect(mmap)
 fn buf_zero(b:int, off:int, n:int) -> int =
-  let _z = wr64(b, 0, off) + wr64(b, 8, n) + wr64(b, 16, 0) in
-  let bm = iterate(buf_zero_step, n, b) in
-  rd64(bm, 16) >= 0 ? 0 : 0;
+  bslice_fill(b, off, n, 0);
 
 effect(mmap)
 fn argv_len_step(b:int, _k:int) -> int =
@@ -58,15 +45,15 @@ fn argv_len_step(b:int, _k:int) -> int =
     let i = rd64(b, 8) in
     let idx = rd64(b, 0) in
     let c = cli_argv_byte(idx, i) in
-    c == 0 ? (let _d = wr64(b, 16, 1) in b) : (
-      let _n = wr64(b, 8, i + 1) in b
+    c == 0 ? (let _d = wr64(b, 16, 1) in (b + (_d & 0))) : (
+      let _n = wr64(b, 8, i + 1) in b + (_n & 0)
     )
   );
 
 effect(mmap)
 fn argv_len(b:int, idx:int) -> int =
   let _z = wr64(b, 0, idx) + wr64(b, 8, 0) + wr64(b, 16, 0) in
-  let bm = iterate(argv_len_step, 512, b) in
+  let bm = iterate(argv_len_step, 512, b + (_z & 0)) in
   rd64(bm, 8);
 
 effect(mmap)
@@ -92,25 +79,13 @@ fn copy_argv_step(b:int, _k:int) -> int =
 effect(mmap)
 fn copy_argv(b:int, idx:int, dst:int, cap:int) -> int =
   let _z = wr64(b, 0, idx) + wr64(b, 8, dst) + wr64(b, 32, cap) + wr64(b, 16, 0) + wr64(b, 24, 0) in
-  let bm = iterate(copy_argv_step, cap + 1, b) in
+  let bm = iterate(copy_argv_step, cap + 1, b + (_z & 0)) in
   rd64(bm, 16);
 
 effect(mmap)
-fn mem_copy_step(b:int, _k:int) -> int =
-  let i = rd64(b, 24) in
-  let n = rd64(b, 16) in
-  i >= n ? b : (
-    let v = buf_byte(b, rd64(b, 0) + i) in
-    let _w = buf_set_byte(b, rd64(b, 8) + i, v) in
-    let _n = wr64(b, 24, i + 1) in
-    (_w + _n) != 999999999 ? b : b
-  );
-
-effect(mmap)
 fn mem_copy(b:int, src:int, dst:int, n:int) -> int =
-  let _z = wr64(b, 0, src) + wr64(b, 8, dst) + wr64(b, 16, n) + wr64(b, 24, 0) in
-  let bm = iterate(mem_copy_step, n, b) in
-  rd64(bm, 24);
+  let _c = bslice_copy_n(b, dst, b, src, n) in
+  n + (_c & 0);
 
 fn to_lower(c:int) -> int =
   (c >= 65 && c <= 90) ? (c + 32) : c;
@@ -160,7 +135,7 @@ fn rev_copy_step(b:int, _k:int) -> int =
 effect(mmap, write)
 fn print_u64(b:int, fd:int, v:int) -> int =
   let _z = wr64(b, 0, v) + wr64(b, 8, 0) + wr64(b, 16, 0) in
-  let bm = iterate(fmt_u64_step, 24, b) in
+  let bm = iterate(fmt_u64_step, 24, b + (_z & 0)) in
   let n = rd64(bm, 8) in
   let _r = wr64(bm, 24, 0) in
   let br = iterate(rev_copy_step, n, bm) in
@@ -183,7 +158,7 @@ fn hex_enc_step(b:int, _k:int) -> int =
 effect(mmap)
 fn hex_enc(b:int, src:int, dst:int, n:int) -> int =
   let _z = wr64(b, 0, src) + wr64(b, 8, dst) + wr64(b, 16, n) + wr64(b, 24, 0) in
-  let bm = iterate(hex_enc_step, n, b) in
+  let bm = iterate(hex_enc_step, n, b + (_z & 0)) in
   rd64(bm, 24) * 2;
 
 // --- parse_ipv4 ---
@@ -199,19 +174,19 @@ fn parse_ipv4_step(b:int, _k:int) -> int =
     let ok_d = (c >= 48 && c <= 57) ? 1 : 0 in
     ok_d != 0 ? (
       let nv = val * 10 + (c - 48) in
-      nv > 255 ? (let _f = wr64(b, 48, 2) in b) : (
+      nv > 255 ? (let _f = wr64(b, 48, 2) in (b + (_f & 0))) : (
         let _u = wr64(b, 8, i + 1) + wr64(b, 24, digits + 1) + wr64(b, 32, nv) in
-        b
+        b + (_u & 0)
       )
     ) : (
       (c == 46 || c == 0) ? (
-        (digits == 0 || part >= 4) ? (let _f = wr64(b, 48, 2) in b) : (
+        (digits == 0 || part >= 4) ? (let _f = wr64(b, 48, 2) in (b + (_f & 0))) : (
           let _o = buf_set_byte(b, 64 + part, val) in
           let _u = wr64(b, 16, part + 1) + wr64(b, 24, 0) + wr64(b, 32, 0) + wr64(b, 8, i + 1) in
           let _f = c == 0 ? wr64(b, 48, 1) : 0 in
           (_o + _u + _f) != 999999999 ? b : b
         )
-      ) : (let _f = wr64(b, 48, 2) in b)
+      ) : (let _f = wr64(b, 48, 2) in (b + (_f & 0)))
     )
   );
 
@@ -219,7 +194,7 @@ fn parse_ipv4_step(b:int, _k:int) -> int =
 effect(mmap)
 fn parse_ipv4(b:int, off:int) -> int =
   let _z = wr64(b, 0, off) + wr64(b, 8, 0) + wr64(b, 16, 0) + wr64(b, 24, 0) + wr64(b, 32, 0) + wr64(b, 48, 0) in
-  let bm = iterate(parse_ipv4_step, 32, b) in
+  let bm = iterate(parse_ipv4_step, 32, b + (_z & 0)) in
   let st = rd64(bm, 48) in
   let part = rd64(bm, 16) in
   (st == 1 && part == 4) ? (
@@ -233,11 +208,11 @@ fn parse_u64_step(b:int, _k:int) -> int =
   done != 0 ? b : (
     let i = rd64(b, 8) in
     let c = buf_byte(b, rd64(b, 0) + i) in
-    c == 0 ? (let _f = wr64(b, 24, i > 0 ? 1 : 2) in b) : (
-      (c < 48 || c > 57) ? (let _f = wr64(b, 24, 2) in b) : (
+    c == 0 ? (let _f = wr64(b, 24, i > 0 ? 1 : 2) in (b + (_f & 0))) : (
+      (c < 48 || c > 57) ? (let _f = wr64(b, 24, 2) in (b + (_f & 0))) : (
         let v = rd64(b, 16) in
         let _u = wr64(b, 16, v * 10 + (c - 48)) + wr64(b, 8, i + 1) in
-        b
+        b + (_u & 0)
       )
     )
   );
@@ -245,26 +220,14 @@ fn parse_u64_step(b:int, _k:int) -> int =
 effect(mmap)
 fn parse_u64(b:int, off:int) -> int =
   let _z = wr64(b, 0, off) + wr64(b, 8, 0) + wr64(b, 16, 0) + wr64(b, 24, 0) in
-  let bm = iterate(parse_u64_step, 32, b) in
+  let bm = iterate(parse_u64_step, 32, b + (_z & 0)) in
   rd64(bm, 24) == 1 ? rd64(bm, 16) : -1;
 
 // --- RFC 1035 DNS QNAME encoder & A-record query builder ---
 effect(mmap)
-fn cstr_len_step(b:int, _k:int) -> int =
-  let done = rd64(b, 16) in
-  done != 0 ? b : (
-    let i = rd64(b, 8) in
-    let c = buf_byte(b, rd64(b, 0) + i) in
-    c == 0 ? (let _f = wr64(b, 16, 1) in b) : (
-      let _u = wr64(b, 8, i + 1) in b
-    )
-  );
-
-effect(mmap)
 fn cstr_len(b:int, off:int, cap:int) -> int =
-  let _z = wr64(b, 0, off) + wr64(b, 8, 0) + wr64(b, 16, 0) in
-  let bm = iterate(cstr_len_step, cap, b) in
-  rd64(bm, 8);
+  let idx = bslice_find_u8(b, off, cap, 0) in
+  idx < 0 ? cap : idx;
 
 effect(mmap)
 fn dns_qname_step(b:int, _k:int) -> int =
@@ -279,7 +242,7 @@ fn dns_qname_step(b:int, _k:int) -> int =
     let lab_len = rd64(b, 136) in
     i >= hlen ? (
       // finalize last label
-      (lab_len == 0 || lab_len > 63 || p + 1 > cap) ? (let _f = wr64(b, 128, 2) in b) : (
+      (lab_len == 0 || lab_len > 63 || p + 1 > cap) ? (let _f = wr64(b, 128, 2) in (b + (_f & 0))) : (
         let _w0 = buf_set_byte(b, out + lab_pos, lab_len) in
         let _w1 = buf_set_byte(b, out + p, 0) in
         let _u = wr64(b, 112, p + 1) + wr64(b, 128, 1) in
@@ -288,7 +251,7 @@ fn dns_qname_step(b:int, _k:int) -> int =
     ) : (
       let c = buf_byte(b, rd64(b, 72) + i) in
       c == 46 ? (
-        (lab_len == 0 || lab_len > 63 || p + 2 > cap) ? (let _f = wr64(b, 128, 2) in b) : (
+        (lab_len == 0 || lab_len > 63 || p + 2 > cap) ? (let _f = wr64(b, 128, 2) in (b + (_f & 0))) : (
           let _w = buf_set_byte(b, out + lab_pos, lab_len) in
           let _u = wr64(b, 120, p) + wr64(b, 112, p + 1) + wr64(b, 136, 0) + wr64(b, 88, i + 1) in
           // If trailing dot at end of host, next step finishes? C loop stops when i == hlen!
@@ -300,7 +263,7 @@ fn dns_qname_step(b:int, _k:int) -> int =
           (_w + _u + _f) != 999999999 ? b : b
         )
       ) : (
-        (lab_len >= 63 || p + 2 > cap) ? (let _f = wr64(b, 128, 2) in b) : (
+        (lab_len >= 63 || p + 2 > cap) ? (let _f = wr64(b, 128, 2) in (b + (_f & 0))) : (
           let _w = buf_set_byte(b, out + p, c) in
           let _u = wr64(b, 112, p + 1) + wr64(b, 136, lab_len + 1) + wr64(b, 88, i + 1) in
           (_w + _u) != 999999999 ? b : b
@@ -317,7 +280,7 @@ fn dns_encode_qname(b:int, host_off:int, out_off:int, cap:int) -> int =
     let _z = wr64(b, 72, host_off) + wr64(b, 80, hlen) + wr64(b, 88, 0)
            + wr64(b, 96, out_off) + wr64(b, 104, cap) + wr64(b, 112, 1)
            + wr64(b, 120, 0) + wr64(b, 128, 0) + wr64(b, 136, 0) in
-    let bm = iterate(dns_qname_step, 260, b) in
+    let bm = iterate(dns_qname_step, 260, b + (_z & 0)) in
     rd64(bm, 128) == 1 ? rd64(bm, 112) : 0
   );
 
@@ -344,7 +307,7 @@ fn dns_skip_step(b:int, _k:int) -> int =
     let len = rd64(b, 152) in
     let cur = rd64(b, 160) in
     let jumped = rd64(b, 168) in
-    cur >= len ? (let _f = wr64(b, 184, 2) in b) : (
+    cur >= len ? (let _f = wr64(b, 184, 2) in (b + (_f & 0))) : (
       let byte = buf_byte(b, pkt + cur) in
       byte == 0 ? (
         let _n = jumped == 0 ? wr64(b, 176, cur + 1) : 0 in
@@ -352,18 +315,18 @@ fn dns_skip_step(b:int, _k:int) -> int =
         (_n + _f) != 999999999 ? b : b
       ) : (
         (byte & 192) == 192 ? (
-          cur + 1 >= len ? (let _f = wr64(b, 184, 2) in b) : (
+          cur + 1 >= len ? (let _f = wr64(b, 184, 2) in (b + (_f & 0))) : (
             let ptr = ((byte & 63) << 8) | buf_byte(b, pkt + cur + 1) in
-            ptr >= len ? (let _f = wr64(b, 184, 2) in b) : (
+            ptr >= len ? (let _f = wr64(b, 184, 2) in (b + (_f & 0))) : (
               let _n = jumped == 0 ? (wr64(b, 176, cur + 2) + wr64(b, 168, 1)) : 0 in
               let _c = wr64(b, 160, ptr) in
               (_n + _c) != 999999999 ? b : b
             )
           )
         ) : (
-          (byte & 192) != 0 ? (let _f = wr64(b, 184, 2) in b) : (
-            cur + 1 + byte > len ? (let _f = wr64(b, 184, 2) in b) : (
-              let _c = wr64(b, 160, cur + 1 + byte) in b
+          (byte & 192) != 0 ? (let _f = wr64(b, 184, 2) in (b + (_f & 0))) : (
+            cur + 1 + byte > len ? (let _f = wr64(b, 184, 2) in (b + (_f & 0))) : (
+              let _c = wr64(b, 160, cur + 1 + byte) in b + (_c & 0)
             )
           )
         )
@@ -375,7 +338,7 @@ fn dns_skip_step(b:int, _k:int) -> int =
 effect(mmap)
 fn dns_skip_name(b:int, pkt_off:int, len:int, off:int) -> int =
   let _z = wr64(b, 144, pkt_off) + wr64(b, 152, len) + wr64(b, 160, off) + wr64(b, 168, 0) + wr64(b, 176, 0) + wr64(b, 184, 0) in
-  let bm = iterate(dns_skip_step, 32, b) in
+  let bm = iterate(dns_skip_step, 32, b + (_z & 0)) in
   rd64(bm, 184) == 1 ? rd64(bm, 176) : -1;
 
 // Slots for answer parsing: 192(p), 200(i), 208(an), 216(st: 0=run,1=found,2=err), 224(ip_off)
@@ -390,8 +353,8 @@ fn dns_qd_step(b:int, _k:int) -> int =
       let len = rd64(b, 152) in
       let p0 = rd64(b, 192) in
       let p1 = dns_skip_name(b, pkt, len, p0) in
-      (p1 < 0 || p1 + 4 > len) ? (let _f = wr64(b, 216, 2) in b) : (
-        let _u = wr64(b, 192, p1 + 4) + wr64(b, 200, i + 1) in b
+      (p1 < 0 || p1 + 4 > len) ? (let _f = wr64(b, 216, 2) in (b + (_f & 0))) : (
+        let _u = wr64(b, 192, p1 + 4) + wr64(b, 200, i + 1) in b + (_u & 0)
       )
     )
   );
@@ -407,19 +370,19 @@ fn dns_an_step(b:int, _k:int) -> int =
       let len = rd64(b, 152) in
       let p0 = rd64(b, 192) in
       let p1 = dns_skip_name(b, pkt, len, p0) in
-      (p1 < 0 || p1 + 10 > len) ? (let _f = wr64(b, 216, 2) in b) : (
+      (p1 < 0 || p1 + 10 > len) ? (let _f = wr64(b, 216, 2) in (b + (_f & 0))) : (
         let rtype = get_u16(b, pkt + p1) in
         let rclass = get_u16(b, pkt + p1 + 2) in
         let rdlen = get_u16(b, pkt + p1 + 8) in
         let p2 = p1 + 10 in
-        p2 + rdlen > len ? (let _f = wr64(b, 216, 2) in b) : (
+        p2 + rdlen > len ? (let _f = wr64(b, 216, 2) in (b + (_f & 0))) : (
           (rtype == 1 && rclass == 1 && rdlen == 4) ? (
             let ip_off = rd64(b, 224) in
             let _c = mem_copy(b, pkt + p2, ip_off, 4) in
             let _f = wr64(b, 216, 1) in
             (_c + _f) != 999999999 ? b : b
           ) : (
-            let _u = wr64(b, 192, p2 + rdlen) + wr64(b, 200, i + 1) in b
+            let _u = wr64(b, 192, p2 + rdlen) + wr64(b, 200, i + 1) in b + (_u & 0)
           )
         )
       )
@@ -437,10 +400,10 @@ fn dns_parse_a_response(b:int, pkt_off:int, len:int, expect_txid:int, ip_off:int
         let an = get_u16(b, pkt_off + 6) in
         an == 0 ? 0 : (
           let _z = wr64(b, 144, pkt_off) + wr64(b, 152, len) + wr64(b, 192, 12) + wr64(b, 200, 0) + wr64(b, 208, qd) + wr64(b, 216, 0) + wr64(b, 224, ip_off) in
-          let b1 = iterate(dns_qd_step, qd, b) in
+          let b1 = iterate(dns_qd_step, qd, b + (_z & 0)) in
           rd64(b1, 216) != 0 ? 0 : (
             let _z2 = wr64(b1, 200, 0) + wr64(b1, 208, an) in
-            let b2 = iterate(dns_an_step, an, b1) in
+            let b2 = iterate(dns_an_step, an, b1 + (_z2 & 0)) in
             rd64(b2, 216) == 1 ? 1 : 0
           )
         )
@@ -458,7 +421,7 @@ fn der_len_step(b:int, _k:int) -> int =
     let vlen = rd64(b, 24) in
     let byte = buf_byte(b, rd64(b, 0) + 2 + i) in
     let _u = wr64(b, 24, (vlen << 8) | byte) + wr64(b, 16, i + 1) in
-    b
+    b + (_u & 0)
   );
 
 effect(mmap)
@@ -476,7 +439,7 @@ fn der_read_tlv(b:int, buf_off:int, len:int, out_off:int) -> int =
       let nlen = lb & 127 in
       (nlen == 0 || nlen > 4 || len < 2 + nlen) ? 0 : (
         let _z = wr64(b, 0, buf_off) + wr64(b, 8, nlen) + wr64(b, 16, 0) + wr64(b, 24, 0) in
-        let bm = iterate(der_len_step, nlen, b) in
+        let bm = iterate(der_len_step, nlen, b + (_z & 0)) in
         let vlen = rd64(bm, 24) in
         let off = 2 + nlen in
         (off + vlen > len) ? 0 : (
@@ -501,7 +464,7 @@ fn ydays_step(b:int, _k:int) -> int =
   yr >= target ? b : (
     let days = rd64(b, 16) + 365 + is_leap_year(yr) in
     let _u = wr64(b, 0, yr + 1) + wr64(b, 16, days) in
-    b
+    b + (_u & 0)
   );
 
 effect(mmap)
@@ -512,7 +475,7 @@ fn mdays_step(b:int, _k:int) -> int =
     let y = rd64(b, 24) in
     let days = rd64(b, 16) + mdays_of(m, y) in
     let _u = wr64(b, 0, m + 1) + wr64(b, 16, days) in
-    b
+    b + (_u & 0)
   );
 
 effect(mmap)
@@ -520,10 +483,10 @@ fn ymdhms_to_unix(b:int, y:int, mo:int, d:int, hh:int, mm:int, ss:int) -> int =
   (y < 1970 || y > 2200 || mo < 1 || mo > 12 || d < 1 || hh > 23 || mm > 59 || ss > 59) ? 0 : (
     d > mdays_of(mo, y) ? 0 : (
       let _z1 = wr64(b, 0, 1970) + wr64(b, 8, y) + wr64(b, 16, 0) in
-      let b1 = iterate(ydays_step, y - 1970, b) in
+      let b1 = iterate(ydays_step, y - 1970, b + (_z1 & 0)) in
       let d1 = rd64(b1, 16) in
       let _z2 = wr64(b1, 0, 1) + wr64(b1, 8, mo) + wr64(b1, 16, d1) + wr64(b1, 24, y) in
-      let b2 = iterate(mdays_step, mo - 1, b1) in
+      let b2 = iterate(mdays_step, mo - 1, b1 + (_z2 & 0)) in
       let days = rd64(b2, 16) + (d - 1) in
       days * 86400 + hh * 3600 + mm * 60 + ss
     )
@@ -574,8 +537,8 @@ fn strcaseeq_step(b:int, _k:int) -> int =
     i >= n ? b : (
       let ca = to_lower(buf_byte(b, rd64(b, 0) + i)) in
       let cb = to_lower(buf_byte(b, rd64(b, 8) + i)) in
-      ca != cb ? (let _f = wr64(b, 24, 1) in b) : (
-        let _u = wr64(b, 16, i + 1) in b
+      ca != cb ? (let _f = wr64(b, 24, 1) in (b + (_f & 0))) : (
+        let _u = wr64(b, 16, i + 1) in b + (_u & 0)
       )
     )
   );
@@ -584,7 +547,7 @@ effect(mmap)
 fn strcaseeq_n(b:int, aoff:int, alen:int, boff:int, blen:int) -> int =
   alen != blen ? 0 : (
     let _z = wr64(b, 0, aoff) + wr64(b, 8, boff) + wr64(b, 32, alen) + wr64(b, 16, 0) + wr64(b, 24, 0) in
-    let bm = iterate(strcaseeq_step, alen, b) in
+    let bm = iterate(strcaseeq_step, alen, b + (_z & 0)) in
     rd64(bm, 24) == 0 ? 1 : 0
   );
 
@@ -595,8 +558,8 @@ fn has_dot_step(b:int, _k:int) -> int =
     let i = rd64(b, 8) in
     let n = rd64(b, 32) in
     i >= n ? b : (
-      buf_byte(b, rd64(b, 0) + i) == 46 ? (let _f = wr64(b, 16, 1) in b) : (
-        let _u = wr64(b, 8, i + 1) in b
+      buf_byte(b, rd64(b, 0) + i) == 46 ? (let _f = wr64(b, 16, 1) in (b + (_f & 0))) : (
+        let _u = wr64(b, 8, i + 1) in b + (_u & 0)
       )
     )
   );
@@ -609,7 +572,7 @@ fn san_hostname_match(b:int, poff:int, plen:int, hoff:int, hlen:int) -> int =
       hlen <= slen ? 0 : (
         let pre = hlen - slen in
         let _z = wr64(b, 0, hoff) + wr64(b, 8, 0) + wr64(b, 32, pre) + wr64(b, 16, 0) in
-        let bm = iterate(has_dot_step, pre, b) in
+        let bm = iterate(has_dot_step, pre, b + (_z & 0)) in
         rd64(bm, 16) != 0 ? 0 : strcaseeq_n(b, poff + 1, slen, hoff + pre, slen)
       )
     ) : strcaseeq_n(b, poff, plen, hoff, hlen)

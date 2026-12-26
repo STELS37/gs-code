@@ -86,19 +86,10 @@ effect(mmap)
 fn mem_copy(b:int, dst:int, src:int, n:int) -> int =
   let _s0 = wr64(b, 16376, dst) in ((let _s1 = wr64(b, 16368, src) in ((let _s2 = wr64(b, 16336, n) in ((let _s3 = wr64(b, 16496, 0) in ((let _s4 = iterate(mem_copy_step, n, b) in ((b) + (_s4 & 0))) + (_s3 & 0))) + (_s2 & 0))) + (_s1 & 0))) + (_s0 & 0));
 
-effect(mmap)
-fn mem_eq_step(b:int, _iter_i:int) -> int =
-  let i = rd64(b, 16496) in
-  let n = rd64(b, 16336) in
-  (i < n ? (
-    let a = rd8(b, rd64(b, 16368) + i) in
-    let c = rd8(b, rd64(b, 16376) + i) in
-  let _s0 = (a != c ? wr64(b, 16360, 0) : 0) in ((let _s1 = wr64(b, 16496, i + 1) in ((b) + (_s1 & 0))) + (_s0 & 0))
-  ) : b);
-
+// Migrated onto std/slice.gs zero-copy primitive (--dep std/slice.gs).
 effect(mmap)
 fn mem_eq(b:int, a:int, c:int, n:int) -> int =
-  let _s0 = wr64(b, 16368, a) in ((let _s1 = wr64(b, 16376, c) in ((let _s2 = wr64(b, 16336, n) in ((let _s3 = wr64(b, 16496, 0) in ((let _s4 = wr64(b, 16360, 1) in ((let _s5 = iterate(mem_eq_step, n, b) in ((rd64(b, 16360)) + (_s5 & 0))) + (_s4 & 0))) + (_s3 & 0))) + (_s2 & 0))) + (_s1 & 0))) + (_s0 & 0));
+  bslice_eq_n(b, a, b, c, n, b + 16352);
 
 effect(mmap)
 fn init_sbox(b:int) -> int =
