@@ -367,6 +367,33 @@ let u1 = buf_set_u64(tv, 8, usecs) in
 let r1 = sys_setsockopt(fd, 1, 20, tv + ((u0 + u1) & 0), 16) in
 let r2 = sys_setsockopt(fd, 1, 21, tv + ((u0 + u1) & 0), 16) in
 (r1 + r2) & 0;
+effect(net_tcp, write, mmap)
+fn gh_write_all_step(acc:int, i:int, wctx:int) -> int =
+let err = buf_u64(wctx, 32) in
+let off = buf_u64(wctx, 24) in
+let total = buf_u64(wctx, 16) in
+(err != 0 || off >= total) ? acc : (
+let fd = buf_u64(wctx, 0) in
+let buf = buf_u64(wctx, 8) in
+let nw = sys_write(fd, buf + off, total - off) in
+nw > 0 ? (
+let _o = buf_set_u64(wctx, 24, off + nw) in
+acc + nw + (_o & 0) + (i & 0)
+) :
+(nw == (0 - 4) || nw == (0 - 11)) ? acc : (
+let _e = buf_set_u64(wctx, 32, 1) in
+acc + (_e & 0)
+)
+);
+effect(net_tcp, write, mmap)
+fn gh_write_all(fd:int, buf:int, len:int, wctx:int) -> int =
+len <= 0 ? 0 : (
+let _init = buf_set_u64(wctx, 0, fd) + buf_set_u64(wctx, 8, buf) + buf_set_u64(wctx, 16, len) + buf_set_u64(wctx, 24, 0) + buf_set_u64(wctx, 32, 0) in
+let _n = iterate(gh_write_all_step, 32, 0 + (_init & 0), wctx) in
+let err = buf_u64(wctx, 32) in
+let off = buf_u64(wctx, 24) in
+(err == 0 && off == len) ? (off + (_n & 0)) : (0 - 1)
+);
 effect(net_tcp, read, write, mmap)
 fn gh_proxy_pump_step(acc:int, i:int, pctx:int) -> int =
 let done = buf_u64(pctx, 24) in
@@ -383,8 +410,11 @@ nr <= 0 ? (
 let _d = buf_set_u64(pctx, 24, 1) in
 acc + (_d & 0)
 ) : (
-let _wf = sys_write(cfd, buf, nr) in
-acc + nr + (_wf & 0)
+let wf = gh_write_all(cfd, buf, nr, pctx + 32) in
+wf < 0 ? (
+let _d = buf_set_u64(pctx, 24, 1) in
+acc + (_d & 0)
+) : (acc + wf)
 )
 );
 effect(net_tcp, read, write, close, mmap)
@@ -405,12 +435,17 @@ let _cl = sys_close(ufd) in
 (cr == (0 - 110) || cr == (0 - 11)) ? (504 + (_cl & 0)) : (502 + (_cl & 0))
 ) : (
 let hdr_split = (nl0 >= 0 && nl0 < rlen) ? (nl0 + 1) : rlen in
-let _w0 = sys_write(ufd, req, hdr_split) in
+let wctx = pctx + 32 in
+let _w0 = gh_write_all(ufd, req, hdr_split, wctx) in
 let _w1 = sys_write(ufd, "X-Request-Id: ", 14) in
 let _w2 = rid_ok == 1 ? sys_write(ufd, rid_buf, rid_len) : sys_write(ufd, "gw-132461-gen", 13) in
 let _w3 = sys_write(ufd, "\r\nX-Gateway-Engine: gs-zero-libc\r\n", 34) in
 let _w4 = is_rw == 1 ? sys_write(ufd, "X-Gateway-Rewrite: /api/\r\n", 26) : 0 in
-let _w5 = hdr_split < rlen ? sys_write(ufd, req + hdr_split, rlen - hdr_split) : 0 in
+let _w5 = hdr_split < rlen ? gh_write_all(ufd, req + hdr_split, rlen - hdr_split, wctx) : 0 in
+(_w0 < 0 || _w5 < 0) ? (
+let _cl = sys_close(ufd) in
+502 + ((_w1 + _w2 + _w3 + _w4 + _cl) & 0)
+) : (
 let _pc = buf_set_u64(pctx, 0, ufd) + buf_set_u64(pctx, 8, cfd) + buf_set_u64(pctx, 16, up_resp) + buf_set_u64(pctx, 24, 0) in
 let total = iterate(gh_proxy_pump_step, 16, 0 + ((_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _pc) & 0), pctx) in
 let timed_out = buf_u64(pctx, 24) == 2 ? 1 : 0 in
@@ -418,6 +453,7 @@ let _cl = sys_close(ufd) in
 (total == 0 && timed_out == 1) ? (504 + (_cl & 0)) :
 total <= 0 ? (502 + (_cl & 0)) :
 (_cl & 0)
+)
 )
 );
 effect(mmap) fn gh_is_post(req:int, sp1:int) -> int =

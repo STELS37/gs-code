@@ -397,13 +397,32 @@ effect(net_tcp, close, mmap) fn mh_probe_gsd(mem:int, sp:int, ctx:int) -> int =
    let _cl = sys_close(ufd + (rc & 0)) in
    rc == 0 ? (1 + (_cl & 0)) : (0 + (_cl & 0)));
 
-effect(write) fn mh_write_all(fd:int, buf:int, total:int) -> int = total <= 0 ? 0 : sys_write(fd, buf, total);
+effect(write, mmap) fn mh_write_all_step(acc:int, i:int, wctx:int) -> int =
+  let err = mh_get64(wctx, 32) in
+  let off = mh_get64(wctx, 24) in
+  let total = mh_get64(wctx, 16) in
+  (err != 0 || off >= total) ? acc : (
+    let fd = mh_get64(wctx, 0) in
+    let buf = mh_get64(wctx, 8) in
+    let nw = sys_write(fd, buf + off, total - off) in
+    nw > 0 ? (let _o = mh_put64(wctx, 24, off + nw) in acc + nw + (_o & 0) + (i & 0)) :
+    (nw == (0 - 4) || nw == (0 - 11)) ? acc : (let _e = mh_put64(wctx, 32, 1) in acc + (_e & 0))
+  );
+effect(write, mmap) fn mh_write_all(fd:int, buf:int, total:int) -> int =
+  total <= 0 ? 0 : (
+    let wctx = buf + 49088 in
+    let _i = mh_put64(wctx, 0, fd) + mh_put64(wctx, 8, buf) + mh_put64(wctx, 16, total) + mh_put64(wctx, 24, 0) + mh_put64(wctx, 32, 0) in
+    let _n = iterate(mh_write_all_step, 32, 0 + (_i & 0), wctx) in
+    let err = mh_get64(wctx, 32) in
+    let off = mh_get64(wctx, 24) in
+    (err == 0 && off == total) ? (off + (_n & 0)) : (0 - 1)
+  );
 
 effect(mmap) fn mh_jrpc_head(jbuf:int, idv:int, ctx:int, sp:int) -> int =
   let p0 = mh_append(jbuf, 0, sp + 544, 22, ctx) in let p1 = idv < 0 ? mh_append(jbuf, p0, sp + 568, 4, ctx) : mh_put_dec(jbuf, p0, idv, ctx) in
   mh_append(jbuf, p1, sp + 576, 1, ctx);
 
-effect(write) fn mh_send_ret(cfd:int, tx:int, hl:int, rv:int) -> int =
+effect(write, mmap) fn mh_send_ret(cfd:int, tx:int, hl:int, rv:int) -> int =
   let _w = mh_write_all(cfd, tx, hl) in rv + (_w & 0);
 
 
