@@ -1341,6 +1341,133 @@ fn ga_do_opt_guard(mem:int, argc:int, base:int) -> int =
     )
   );
 
+
+fn ga_is_dispatch(p:int) -> int = ((ga_ub(p,0)==100 && ga_ub(p,1)==105 && ga_ub(p,2)==115 && ga_ub(p,3)==112 && ga_ub(p,4)==97 && ga_ub(p,5)==116 && ga_ub(p,6)==99 && ga_ub(p,7)==104 && ga_ub(p,8)==0)) ? 1 : 0;
+fn ga_is_help_cmd(p:int) -> int = ((ga_ub(p,0)==104 && ga_ub(p,1)==101 && ga_ub(p,2)==108 && ga_ub(p,3)==112 && ga_ub(p,4)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==104 && ga_ub(p,2)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==104 && ga_ub(p,3)==101 && ga_ub(p,4)==108 && ga_ub(p,5)==112 && ga_ub(p,6)==0)) ? 1 : 0;
+fn ga_is_gs_no_root(p:int) -> int = ((ga_ub(p,0)==115 && ga_ub(p,1)==116 && ga_ub(p,2)==97 && ga_ub(p,3)==116 && ga_ub(p,4)==117 && ga_ub(p,5)==115 && ga_ub(p,6)==0) || (ga_ub(p,0)==110 && ga_ub(p,1)==101 && ga_ub(p,2)==119 && ga_ub(p,3)==0)) ? 1 : 0;
+fn ga_is_doctor_cmd(p:int) -> int = ((ga_ub(p,0)==100 && ga_ub(p,1)==111 && ga_ub(p,2)==99 && ga_ub(p,3)==116 && ga_ub(p,4)==111 && ga_ub(p,5)==114 && ga_ub(p,6)==0)) ? 1 : 0;
+fn ga_is_doctor_ok(p:int) -> int = ((ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==102 && ga_ub(p,3)==97 && ga_ub(p,4)==115 && ga_ub(p,5)==116 && ga_ub(p,6)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==106 && ga_ub(p,3)==115 && ga_ub(p,4)==111 && ga_ub(p,5)==110 && ga_ub(p,6)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==118 && ga_ub(p,3)==101 && ga_ub(p,4)==114 && ga_ub(p,5)==105 && ga_ub(p,6)==102 && ga_ub(p,7)==121 && ga_ub(p,8)==45 && ga_ub(p,9)==114 && ga_ub(p,10)==117 && ga_ub(p,11)==110 && ga_ub(p,12)==116 && ga_ub(p,13)==105 && ga_ub(p,14)==109 && ga_ub(p,15)==101 && ga_ub(p,16)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==118 && ga_ub(p,3)==101 && ga_ub(p,4)==114 && ga_ub(p,5)==98 && ga_ub(p,6)==111 && ga_ub(p,7)==115 && ga_ub(p,8)==101 && ga_ub(p,9)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==113 && ga_ub(p,3)==117 && ga_ub(p,4)==105 && ga_ub(p,5)==101 && ga_ub(p,6)==116 && ga_ub(p,7)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==115 && ga_ub(p,3)==116 && ga_ub(p,4)==114 && ga_ub(p,5)==105 && ga_ub(p,6)==99 && ga_ub(p,7)==116 && ga_ub(p,8)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==102 && ga_ub(p,3)==117 && ga_ub(p,4)==108 && ga_ub(p,5)==108 && ga_ub(p,6)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==97 && ga_ub(p,3)==108 && ga_ub(p,4)==108 && ga_ub(p,5)==0)) ? 1 : 0;
+fn ga_is_gs_root_a(p:int) -> int = ((ga_ub(p,0)==99 && ga_ub(p,1)==111 && ga_ub(p,2)==109 && ga_ub(p,3)==112 && ga_ub(p,4)==105 && ga_ub(p,5)==108 && ga_ub(p,6)==101 && ga_ub(p,7)==0) || (ga_ub(p,0)==109 && ga_ub(p,1)==99 && ga_ub(p,2)==112 && ga_ub(p,3)==0) || (ga_ub(p,0)==111 && ga_ub(p,1)==51 && ga_ub(p,2)==50 && ga_ub(p,3)==0) || (ga_ub(p,0)==98 && ga_ub(p,1)==117 && ga_ub(p,2)==105 && ga_ub(p,3)==108 && ga_ub(p,4)==100 && ga_ub(p,5)==0)) ? 1 : 0;
+fn ga_is_gs_root_b(p:int) -> int = ((ga_ub(p,0)==118 && ga_ub(p,1)==101 && ga_ub(p,2)==114 && ga_ub(p,3)==105 && ga_ub(p,4)==102 && ga_ub(p,5)==121 && ga_ub(p,6)==0) || (ga_ub(p,0)==99 && ga_ub(p,1)==105 && ga_ub(p,2)==45 && ga_ub(p,3)==103 && ga_ub(p,4)==114 && ga_ub(p,5)==97 && ga_ub(p,6)==112 && ga_ub(p,7)==104 && ga_ub(p,8)==0) || (ga_ub(p,0)==112 && ga_ub(p,1)==114 && ga_ub(p,2)==111 && ga_ub(p,3)==111 && ga_ub(p,4)==102 && ga_ub(p,5)==45 && ga_ub(p,6)==115 && ga_ub(p,7)==117 && ga_ub(p,8)==109 && ga_ub(p,9)==109 && ga_ub(p,10)==97 && ga_ub(p,11)==114 && ga_ub(p,12)==121 && ga_ub(p,13)==0) || (ga_ub(p,0)==111 && ga_ub(p,1)==102 && ga_ub(p,2)==102 && ga_ub(p,3)==105 && ga_ub(p,4)==99 && ga_ub(p,5)==101 && ga_ub(p,6)==45 && ga_ub(p,7)==109 && ga_ub(p,8)==97 && ga_ub(p,9)==116 && ga_ub(p,10)==104 && ga_ub(p,11)==45 && ga_ub(p,12)==103 && ga_ub(p,13)==97 && ga_ub(p,14)==116 && ga_ub(p,15)==101 && ga_ub(p,16)==0)) ? 1 : 0;
+fn ga_is_apps_cmd(p:int) -> int = ((ga_ub(p,0)==97 && ga_ub(p,1)==112 && ga_ub(p,2)==112 && ga_ub(p,3)==115 && ga_ub(p,4)==0)) ? 1 : 0;
+fn ga_is_pins_cmd(p:int) -> int = ((ga_ub(p,0)==112 && ga_ub(p,1)==105 && ga_ub(p,2)==110 && ga_ub(p,3)==115 && ga_ub(p,4)==45 && ga_ub(p,5)==108 && ga_ub(p,6)==105 && ga_ub(p,7)==115 && ga_ub(p,8)==116 && ga_ub(p,9)==0) || (ga_ub(p,0)==112 && ga_ub(p,1)==105 && ga_ub(p,2)==110 && ga_ub(p,3)==115 && ga_ub(p,4)==45 && ga_ub(p,5)==112 && ga_ub(p,6)==114 && ga_ub(p,7)==117 && ga_ub(p,8)==110 && ga_ub(p,9)==101 && ga_ub(p,10)==0)) ? 1 : 0;
+fn ga_is_seed_a(p:int) -> int = ((ga_ub(p,0)==97 && ga_ub(p,1)==99 && ga_ub(p,2)==116 && ga_ub(p,3)==105 && ga_ub(p,4)==118 && ga_ub(p,5)==97 && ga_ub(p,6)==116 && ga_ub(p,7)==101 && ga_ub(p,8)==0) || (ga_ub(p,0)==114 && ga_ub(p,1)==111 && ga_ub(p,2)==108 && ga_ub(p,3)==108 && ga_ub(p,4)==98 && ga_ub(p,5)==97 && ga_ub(p,6)==99 && ga_ub(p,7)==107 && ga_ub(p,8)==0) || (ga_ub(p,0)==118 && ga_ub(p,1)==101 && ga_ub(p,2)==114 && ga_ub(p,3)==105 && ga_ub(p,4)==102 && ga_ub(p,5)==121 && ga_ub(p,6)==45 && ga_ub(p,7)==114 && ga_ub(p,8)==101 && ga_ub(p,9)==99 && ga_ub(p,10)==101 && ga_ub(p,11)==105 && ga_ub(p,12)==112 && ga_ub(p,13)==116 && ga_ub(p,14)==115 && ga_ub(p,15)==0) || (ga_ub(p,0)==99 && ga_ub(p,1)==97 && ga_ub(p,2)==99 && ga_ub(p,3)==104 && ga_ub(p,4)==101 && ga_ub(p,5)==45 && ga_ub(p,6)==115 && ga_ub(p,7)==116 && ga_ub(p,8)==97 && ga_ub(p,9)==116 && ga_ub(p,10)==115 && ga_ub(p,11)==0)) ? 1 : 0;
+fn ga_is_seed_b(p:int) -> int = ((ga_ub(p,0)==115 && ga_ub(p,1)==117 && ga_ub(p,2)==112 && ga_ub(p,3)==112 && ga_ub(p,4)==108 && ga_ub(p,5)==121 && ga_ub(p,6)==45 && ga_ub(p,7)==99 && ga_ub(p,8)==104 && ga_ub(p,9)==97 && ga_ub(p,10)==105 && ga_ub(p,11)==110 && ga_ub(p,12)==45 && ga_ub(p,13)==118 && ga_ub(p,14)==101 && ga_ub(p,15)==114 && ga_ub(p,16)==105 && ga_ub(p,17)==102 && ga_ub(p,18)==121 && ga_ub(p,19)==0) || (ga_ub(p,0)==114 && ga_ub(p,1)==101 && ga_ub(p,2)==99 && ga_ub(p,3)==101 && ga_ub(p,4)==105 && ga_ub(p,5)==112 && ga_ub(p,6)==116 && ga_ub(p,7)==115 && ga_ub(p,8)==45 && ga_ub(p,9)==118 && ga_ub(p,10)==101 && ga_ub(p,11)==114 && ga_ub(p,12)==105 && ga_ub(p,13)==102 && ga_ub(p,14)==121 && ga_ub(p,15)==45 && ga_ub(p,16)==97 && ga_ub(p,17)==108 && ga_ub(p,18)==108 && ga_ub(p,19)==0) || (ga_ub(p,0)==99 && ga_ub(p,1)==97 && ga_ub(p,2)==99 && ga_ub(p,3)==104 && ga_ub(p,4)==101 && ga_ub(p,5)==45 && ga_ub(p,6)==103 && ga_ub(p,7)==99 && ga_ub(p,8)==0)) ? 1 : 0;
+
+effect(mmap)
+fn ga_copy_av_step(acc:int, i:int, ctx:int) -> int =
+  let av = ga_get_u64_le(ctx, 0) in
+  let out_off = ga_get_u64_le(ctx, 8) in
+  let src_base = ga_get_u64_le(ctx, 16) in
+  let _w = ga_put_u64_le(av, (out_off + i) * 8, cli_argv_ptr(src_base + i)) in
+  acc + 1 + (_w & 0);
+
+effect(mmap, fs_rw, write, execve, exit_group)
+fn ga_exec_gs(mem:int, root_ptr:int, cmd:int, argc:int, base:int, with_root:int) -> int =
+  let bin = mem + 13000 in
+  let _s = ga_sb(bin,0,47) + ga_sb(bin,1,117) + ga_sb(bin,2,115) + ga_sb(bin,3,114) + ga_sb(bin,4,47) + ga_sb(bin,5,108) + ga_sb(bin,6,111) + ga_sb(bin,7,99) + ga_sb(bin,8,97) + ga_sb(bin,9,108) + ga_sb(bin,10,47) + ga_sb(bin,11,108) + ga_sb(bin,12,105) + ga_sb(bin,13,98) + ga_sb(bin,14,101) + ga_sb(bin,15,120) + ga_sb(bin,16,101) + ga_sb(bin,17,99) + ga_sb(bin,18,47) + ga_sb(bin,19,103) + ga_sb(bin,20,115) + ga_sb(bin,21,47) + ga_sb(bin,22,103) + ga_sb(bin,23,115) + ga_sb(bin,24,46) + ga_sb(bin,25,101) + ga_sb(bin,26,108) + ga_sb(bin,27,102) + ga_sb(bin,28,0) in
+  let ok1 = ga_file_exists(bin + (_s & 0)) in
+  let _s2 = ok1 == 1 ? _s : (
+    let p1 = ga_cat_cstr(mem + 64, bin, 0, root_ptr) in
+    let _suf = mem + 12400 in
+    let _sw = ga_sb(_suf,0,47) + ga_sb(_suf,1,46) + ga_sb(_suf,2,103) + ga_sb(_suf,3,115) + ga_sb(_suf,4,45) + ga_sb(_suf,5,99) + ga_sb(_suf,6,97) + ga_sb(_suf,7,99) + ga_sb(_suf,8,104) + ga_sb(_suf,9,101) + ga_sb(_suf,10,47) + ga_sb(_suf,11,99) + ga_sb(_suf,12,97) + ga_sb(_suf,13,115) + ga_sb(_suf,14,47) + ga_sb(_suf,15,103) + ga_sb(_suf,16,115) + ga_sb(_suf,17,46) + ga_sb(_suf,18,101) + ga_sb(_suf,19,108) + ga_sb(_suf,20,102) + ga_sb(_suf,21,0) in
+    ga_cat_cstr(mem + 64, bin, p1, _suf + (_sw & 0))
+  ) in
+  ga_file_exists(bin + (_s2 & 0)) == 0 ? sys_exit(127) : (
+    let av = mem + 14000 in
+    let _a0 = ga_put_u64_le(av, 0, bin) in
+    let _a1 = ga_put_u64_le(av, 8, cmd) in
+    let rf = mem + 12464 in
+    let _rfw = ga_sb(rf,0,45) + ga_sb(rf,1,45) + ga_sb(rf,2,114) + ga_sb(rf,3,111) + ga_sb(rf,4,111) + ga_sb(rf,5,116) + ga_sb(rf,6,0) in
+    let out_off = with_root == 1 ? (
+      let _ar = ga_put_u64_le(av, 16, rf + (_rfw & 0)) + ga_put_u64_le(av, 24, root_ptr) in
+      4 + (_ar & 0)
+    ) : 2 in
+    let cnt = argc > base ? (argc - base) : 0 in
+    let cap = cnt > 60 ? 60 : cnt in
+    let ctx = mem + 12500 in
+    let _pc = ga_put_u64_le(ctx, 0, av) + ga_put_u64_le(ctx, 8, out_off) + ga_put_u64_le(ctx, 16, base) in
+    let _cp = iterate(ga_copy_av_step, cap, 0 + (_pc & 0), ctx) in
+    let _az = ga_put_u64_le(av, (out_off + cap) * 8, 0) in
+    let _ex = sys_execve(bin, av + ((_a0 + _a1 + _cp + _az) & 0), 0) in
+    sys_exit(127 + (_ex & 0))
+  );
+
+effect(mmap, fs_rw, write, execve, exit_group)
+fn ga_exec_seed(mem:int, root_ptr:int, cmd:int, argc:int, base:int, is_apps:int) -> int =
+  let bin = mem + 13000 in
+  let p1 = ga_cat_cstr(mem + 64, bin, 0, root_ptr) in
+  let suf = mem + 12400 in
+  let _sw = ga_sb(suf,0,47) + ga_sb(suf,1,98) + ga_sb(suf,2,111) + ga_sb(suf,3,111) + ga_sb(suf,4,116) + ga_sb(suf,5,115) + ga_sb(suf,6,116) + ga_sb(suf,7,114) + ga_sb(suf,8,97) + ga_sb(suf,9,112) + ga_sb(suf,10,47) + ga_sb(suf,11,103) + ga_sb(suf,12,115) + ga_sb(suf,13,45) + ga_sb(suf,14,115) + ga_sb(suf,15,101) + ga_sb(suf,16,101) + ga_sb(suf,17,100) + ga_sb(suf,18,46) + ga_sb(suf,19,120) + ga_sb(suf,20,56) + ga_sb(suf,21,54) + ga_sb(suf,22,95) + ga_sb(suf,23,54) + ga_sb(suf,24,52) + ga_sb(suf,25,46) + ga_sb(suf,26,101) + ga_sb(suf,27,108) + ga_sb(suf,28,102) + ga_sb(suf,29,0) in
+  let _p2 = ga_cat_cstr(mem + 64, bin, p1, suf + (_sw & 0)) in
+  ga_file_exists(bin + (_p2 & 0)) == 0 ? sys_exit(1) : (
+    let av = mem + 14000 in
+    let _a0 = ga_put_u64_le(av, 0, bin) in
+    let sc = mem + 12464 in
+    let _scw = ga_sb(sc,0,115) + ga_sb(sc,1,117) + ga_sb(sc,2,112) + ga_sb(sc,3,112) + ga_sb(sc,4,108) + ga_sb(sc,5,121) + ga_sb(sc,6,45) + ga_sb(sc,7,99) + ga_sb(sc,8,104) + ga_sb(sc,9,97) + ga_sb(sc,10,105) + ga_sb(sc,11,110) + ga_sb(sc,12,45) + ga_sb(sc,13,118) + ga_sb(sc,14,101) + ga_sb(sc,15,114) + ga_sb(sc,16,105) + ga_sb(sc,17,102) + ga_sb(sc,18,121) + ga_sb(sc,19,0) in
+    let _ex = is_apps == 1 ? (
+      let _a1 = ga_put_u64_le(av, 8, sc + (_scw & 0)) + ga_put_u64_le(av, 16, root_ptr) + ga_put_u64_le(av, 24, 0) in
+      sys_execve(bin, av + ((_a0 + _a1) & 0), 0)
+    ) : (
+      let _a1 = ga_put_u64_le(av, 8, cmd) in
+      let cnt = argc > base ? (argc - base) : 0 in
+      let cap = cnt > 60 ? 60 : cnt in
+      let ctx = mem + 12500 in
+      let _pc = ga_put_u64_le(ctx, 0, av) + ga_put_u64_le(ctx, 8, 2) + ga_put_u64_le(ctx, 16, base) in
+      let _cp = iterate(ga_copy_av_step, cap, 0 + (_pc & 0), ctx) in
+      let _az = ga_put_u64_le(av, (2 + cap) * 8, 0) in
+      sys_execve(bin, av + ((_a0 + _a1 + _cp + _az) & 0), 0)
+    ) in
+    sys_exit(127 + (_ex & 0))
+  );
+
+effect(mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group)
+fn ga_do_dispatch(mem:int, argc:int, base:int, root_ptr:int) -> int =
+  argc <= base ? (
+    let hb = mem + 12368 in
+    let _hw = ga_sb(hb,0,104) + ga_sb(hb,1,101) + ga_sb(hb,2,108) + ga_sb(hb,3,112) + ga_sb(hb,4,0) in
+    ga_exec_gs(mem, root_ptr, hb + (_hw & 0), argc, base, 0)
+  ) : (
+    let cmd = cli_argv_ptr(base) in
+    let abase = base + 1 in
+    ga_is_help_cmd(cmd) == 1 ? (
+      let hb = mem + 12368 in
+      let _hw = ga_sb(hb,0,104) + ga_sb(hb,1,101) + ga_sb(hb,2,108) + ga_sb(hb,3,112) + ga_sb(hb,4,0) in
+      ga_exec_gs(mem, root_ptr, hb + (_hw & 0), argc, argc, 0)
+    ) :
+    ga_is_gs_no_root(cmd) == 1 ? ga_exec_gs(mem, root_ptr, cmd, argc, abase, 0) :
+    ga_is_doctor_cmd(cmd) == 1 ? (
+      (argc > abase && ga_ub(cli_argv_ptr(abase), 0) == 45 && ga_is_doctor_ok(cli_argv_ptr(abase)) == 0) ? (
+        let a = cli_argv_ptr(abase) in
+        let _w = sys_write(2, "ERR: unknown doctor option '", 28) + sys_write(2, a, ga_strlen(mem + 64, a)) + sys_write(2, "'\n", 2) in
+        sys_exit(2 + (_w & 0))
+      ) : ga_exec_gs(mem, root_ptr, cmd, argc, abase, 1)
+    ) :
+    (ga_is_gs_root_a(cmd) == 1 || ga_is_gs_root_b(cmd) == 1) ? ga_exec_gs(mem, root_ptr, cmd, argc, abase, 1) :
+    ga_is_apps_cmd(cmd) == 1 ? ga_exec_seed(mem, root_ptr, cmd, argc, abase, 1) :
+    ga_is_pins_cmd(cmd) == 1 ? (
+      let cnt = argc > abase ? (argc - abase) : 0 in
+      let bad = iterate(ga_opt_guard_step, cnt, (0 - 1), abase) in
+      bad >= 0 ? (
+        let a = cli_argv_ptr(abase + bad) in
+        let _w = sys_write(2, "ERR: unknown ", 13) + sys_write(2, cmd, ga_strlen(mem + 64, cmd)) + sys_write(2, " option '", 9) + sys_write(2, a, ga_strlen(mem + 64, a)) + sys_write(2, "'\n", 2) in
+        sys_exit(2 + (_w & 0))
+      ) : ga_exec_seed(mem, root_ptr, cmd, argc, abase, 0)
+    ) :
+    (ga_is_seed_a(cmd) == 1 || ga_is_seed_b(cmd) == 1) ? ga_exec_seed(mem, root_ptr, cmd, argc, abase, 0) :
+    ga_is_check(cmd) == 1 ? ga_do_check(mem, argc, abase, root_ptr) :
+    (ga_is_lint(cmd) == 1 || ga_is_audit_tmp(cmd) == 1 || ga_is_exec_det(cmd) == 1) ? ga_do_lint(mem, argc, abase, root_ptr, cmd) :
+    ga_is_target_route(cmd) == 1 ? ga_do_target_route(mem, argc, abase, root_ptr) :
+    ga_is_infer_abi(cmd) == 1 ? ga_do_infer_abi(mem, argc, abase) :
+    ga_is_dx_run(cmd) == 1 ? ga_do_dx_run(mem, argc, abase, root_ptr) :
+    ga_is_dx_test(cmd) == 1 ? ga_do_dx_test(mem, argc, abase, root_ptr) :
+    ga_is_opt_guard(cmd) == 1 ? ga_do_opt_guard(mem, argc, abase) :
+    (
+      let _w = sys_write(2, "Unknown command: ", 17) + sys_write(2, cmd, ga_strlen(mem + 64, cmd)) + sys_write(2, "\n", 1) in
+      sys_exit(2 + (_w & 0))
+    )
+  );
+
 effect(mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group)
 fn main(_argc0:int) -> int =
   let argc = cli_argc() in
@@ -1362,6 +1489,7 @@ fn main(_argc0:int) -> int =
     ga_is_dx_run(cmd) == 1 ? ga_do_dx_run(mem, argc, base, root_ptr) :
     ga_is_dx_test(cmd) == 1 ? ga_do_dx_test(mem, argc, base, root_ptr) :
     ga_is_opt_guard(cmd) == 1 ? ga_do_opt_guard(mem, argc, base) :
+    ga_is_dispatch(cmd) == 1 ? ga_do_dispatch(mem, argc, base, root_ptr) :
     (
       let _w = sys_write(2, "ERR: unknown gs_aux command\n", 28) in
       sys_exit(2 + (_w & 0))
