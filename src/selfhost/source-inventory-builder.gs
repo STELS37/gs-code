@@ -3,6 +3,9 @@
 // S1 cap codes (s[0] != 1, fail-closed): -101 E_S1_CAP_EXCEEDED:row_effect_cap(nr>=8192), -102 E_S1_CAP_EXCEEDED:inventory_out_buf(oc>375000), -103 E_S1_CAP_EXCEEDED:ir_row_cap(tr>33600), -104 E_S1_CAP_EXCEEDED:literal_pool_cap(pl>131072), -105 E_S1_CAP_EXCEEDED:oc_plus_pl_buf(oc+pl>380000).
 fn ib_g(s:ints,i:int) -> int = ints_get(s,i,-1);
 fn ib_fail(s:ints) -> ints = ints_set(s,0,0);
+fn ib_d1(s:ints,o:int) -> int = ints_len(s)==2097152 ? o+524288 : o;
+fn ib_d2(s:ints,o:int) -> int = ints_len(s)==2097152 ? o+560000 : o;
+fn ib_d3(s:ints,o:int) -> int = ints_len(s)==2097152 ? o+960000 : o;
 fn ib_eq_step(ok:int,i:int,src:ints,a:int,b:int) -> int =
   ok==1&&ints_get(src,a+i,-1)==ints_get(src,b+i,-2) ? 1 : 0;
 fn ib_eq(src:ints,a:int,al:int,b:int,bl:int) -> bool =
@@ -161,14 +164,14 @@ fn ib_builtin(src:ints,p:int,l:int) -> int =
      l==10&&ib_p3(src,p+3)==1930975&&ib_p3(src,p+6)==1716204&&ints_get(src,p+9,-1)==105 ? 135 : 1) :
   a==1882739&&l==7&&ib_p3(src,p+3)==1668703&&ints_get(src,p+6,-1)==110 ? 126 : 1;
 fn ib_tok(s:ints,k:int,p:int,l:int) -> ints =
-  let tc=ints_get(s,2,-1),at=520000+3*tc in
-  ints_get(s,0,-1)!=1||tc>=131000 ? ints_set(s,0,0) :
+  let tc=ints_get(s,2,-1),at=ib_d2(s,520000)+3*tc in
+  ints_get(s,0,-1)!=1||tc>=(ints_len(s)==2097152?262000:131000) ? ints_set(s,0,0) :
   ints_set(ib_s3(s,at,k,p,l),2,tc+1);
 
 fn ib_tok0(s:ints,k:int,p:int,l:int) -> ints = ib_tok(ints_set(s,4,0),k,p,l);
 fn ib_adv(s:ints,t:int,m:int) -> ints = ib_set2(s,11,t,13,m);
-fn ib_tk(s:ints,t:int,f:int) -> int = ib_g(s,520000+f+3*t);
-fn ib_vt(s:ints,v:int) -> int = ib_g(s,488000+v-1);
+fn ib_tk(s:ints,t:int,f:int) -> int = ib_g(s,ib_d2(s,520000)+f+3*t);
+fn ib_vt(s:ints,v:int) -> int = ib_g(s,ib_d2(s,488000)+v-1);
 fn ib_c(src:ints,p:int) -> int = ib_g(src,p);
 fn ib_vpop(s:ints,v:int) -> ints = ints_set(s,14,v-1);
 fn ib_vp(s:ints,v:int,k:int) -> ints = ints_set(s,14,v-k);
@@ -210,36 +213,36 @@ fn ib_lex_end_go(s:ints,src:ints,n:int,st:int,p:int) -> ints =
 fn ib_type_code_src(src:ints,tk:int,tp:int,tl:int) -> int =
   tk==1 ? ((tl==4&&ib_p3(src,tp)==1979124&&ints_get(src,tp+3,-1)==116) ? 5 : tl==3&&ib_p3(src,tp)==1864435 ? 6 : 0) : (tk==15 ? 1 : tk==16 ? 2 : tk==17 ? 4 : 0);
 
-fn ib_pf_at(fi:int,k:int,m:int) -> int = k<12 ? 380008+48*fi+12*m+k : 431988+8192*m+8*fi+k;
+fn ib_pf_at(s:ints,fi:int,k:int,m:int) -> int = ib_d1(s, k<12 ? 380008+48*fi+12*m+k : 431988+8192*m+8*fi+k);
 fn ib_pdec_step(acc:int,i:int,src:ints,p:int) -> int = acc*10+(ib_c(src,p+i)-48);
 fn ib_pdec(src:ints,p:int,l:int) -> int = iterate(ib_pdec_step,l,0,src,p);
 fn ib_is_stride(src:ints,p:int,l:int) -> bool = l==6&&ib_p3(src,p)==1882739&&ib_p3(src,p+3)==1667689;
 fn ib_fld_bump(s:ints,kd:int,sc:int) -> ints =
-  kd==4&&sc>0 ? ints_set(s,916710+4*(sc-1)+3,ints_get(s,916710+4*(sc-1)+3,-1)+1) : s;
+  kd==4&&sc>0 ? ints_set(s,ib_d3(s,916710)+4*(sc-1)+3,ints_get(s,ib_d3(s,916710)+4*(sc-1)+3,-1)+1) : s;
 fn ib_fld_commit(s:ints,off:int,sh:int,w:int) -> ints =
-  let fdc=ints_get(s,29,-1),fb=913000+8*fdc,kd=ints_get(s,915000,-1),sc=ints_get(s,916700,-1) in
+  let fdc=ints_get(s,29,-1),fb=ib_d3(s,913000)+8*fdc,kd=ints_get(s,ib_d3(s,915000),-1),sc=ints_get(s,ib_d3(s,916700),-1) in
   fdc>=250 ? ints_set(s,0,0) :
-  ib_fld_bump(ints_set(ib_s4(ib_s4(s,fb,ints_get(s,915001,-1),ints_get(s,915004,-1),ints_get(s,915005,-1),off),fb+4,sh,w,ints_get(s,915002,-1),kd),29,fdc+1),kd,sc);
+  ib_fld_bump(ints_set(ib_s4(ib_s4(s,fb,ints_get(s,ib_d3(s,915001),-1),ints_get(s,ib_d3(s,915004),-1),ints_get(s,ib_d3(s,915005),-1),off),fb+4,sh,w,ints_get(s,ib_d3(s,915002),-1),kd),29,fdc+1),kd,sc);
 fn ib_find_fld_step(found:int,k:int,s:ints,src:ints,p:int,l:int) -> int =
   found>=0 ? found :
-  let fb=913000+8*k,fl=ints_get(s,fb+2,-1) in
+  let fb=ib_d3(s,913000)+8*k,fl=ints_get(s,fb+2,-1) in
   fl==l&&ib_eq(src,ints_get(s,fb+1,-1),fl,p,l) ? k : -1;
 fn ib_find_fld(s:ints,src:ints,p:int,l:int) -> int =
   let fdc=ints_get(s,29,-1) in
   fdc<=0 ? -1 : iterate(ib_find_fld_step,fdc,-1,s,src,p,l);
 fn ib_find_struct_step(found:int,k:int,s:ints,src:ints,p:int,l:int) -> int =
   found>=0 ? found :
-  let sb=916710+4*k,sl=ints_get(s,sb+1,-1) in
+  let sb=ib_d3(s,916710)+4*k,sl=ints_get(s,sb+1,-1) in
   sl==l&&ib_eq(src,ints_get(s,sb,-1),sl,p,l) ? k : -1;
 fn ib_find_struct(s:ints,src:ints,p:int,l:int) -> int =
-  let sc=ints_get(s,916700,-1) in
+  let sc=ints_get(s,ib_d3(s,916700),-1) in
   sc<=0 ? -1 : iterate(ib_find_struct_step,sc,-1,s,src,p,l);
 fn ib_find_sfld_step(found:int,k:int,s:ints,src:ints,f0:int,p:int,l:int) -> int =
   found>=0 ? found :
-  let fi=f0+k,fb=913000+8*fi,fl=ints_get(s,fb+2,-1) in
+  let fi=f0+k,fb=ib_d3(s,913000)+8*fi,fl=ints_get(s,fb+2,-1) in
   fl==l&&ib_eq(src,ints_get(s,fb+1,-1),fl,p,l) ? fi : -1;
 fn ib_find_sfld(s:ints,src:ints,si:int,p:int,l:int) -> int =
-  let sb=916710+4*si,f0=ints_get(s,sb+2,-1),fc=ints_get(s,sb+3,-1) in
+  let sb=ib_d3(s,916710)+4*si,f0=ints_get(s,sb+2,-1),fc=ints_get(s,sb+3,-1) in
   fc<=0 ? -1 : iterate(ib_find_sfld_step,fc,-1,s,src,f0,p,l);
 fn ib_emit_sget(s:ints,base:int,off:int) -> ints =
   ib_emit_rc(s,161,base,off*8);
@@ -247,7 +250,7 @@ fn ib_emit_sset(s:ints,base:int,off:int,val:int) -> ints =
   let ro=ints_get(s,17,-1)+1 in
   ib_row_alloc(ib_vpop1(ib_emit_c64(s,off*8)),162,base,ro,val,0);
 fn ib_struct_copy_step(s:ints,k:int,si:int,rptr:int,base:int) -> ints =
-  let fi=ints_get(s,916710+4*si+2,-1)+k,off=ints_get(s,913000+8*fi+3,-1),rv=ints_get(s,17,-1)+2 in
+  let fi=ints_get(s,ib_d3(s,916710)+4*si+2,-1)+k,off=ints_get(s,ib_d3(s,913000)+8*fi+3,-1),rv=ints_get(s,17,-1)+2 in
   ib_vpop1(ib_emit_sset(ib_vpop1(ib_emit_sget(s,base,off)),rptr,off,rv));
 fn ib_emit_c64(s:ints,v:int) -> ints =
   let oc=ints_get(s,8,-1),s0=ib_row_alloc(s,2,0,0,0,0) in
@@ -271,7 +274,7 @@ fn ib_emit_fld_get_fin(s:ints,base:int,r_idx:int,sh:int,w:int,kd:int) -> ints =
 fn ib_emit_fld_get2(s:ints,base:int,sh:int,w:int,kd:int) -> ints =
   ib_emit_fld_get_fin(ib_emit_c64(s,0),base,ib_vt(s,ints_get(s,14,-1)),sh,w,kd);
 fn ib_emit_fld_get(s:ints,base:int,idx:int,fi:int) -> ints =
-  let fb=913000+8*fi,off=ints_get(s,fb+3,-1),sh=ints_get(s,fb+4,-1),w=ints_get(s,fb+5,-1),st=ints_get(s,fb+6,-1),kd=ints_get(s,fb+7,-1) in
+  let fb=ib_d3(s,913000)+8*fi,off=ints_get(s,fb+3,-1),sh=ints_get(s,fb+4,-1),w=ints_get(s,fb+5,-1),st=ints_get(s,fb+6,-1),kd=ints_get(s,fb+7,-1) in
   kd==4 ? ib_emit_sget(s,base,off) :
   ib_emit_fld_get2(ib_emit_fld_idx(s,idx,off,st),base,sh,w,kd);
 fn ib_emit_bf_set_end(s:ints,base:int,r_idx:int) -> ints =
@@ -296,24 +299,24 @@ fn ib_emit_fld_set2(s:ints,base:int,val:int,sh:int,w:int,kd:int) -> ints =
   let r_idx=ib_vt(s,ints_get(s,14,-1)) in
   kd!=3 ? ib_row_alloc(ib_vpop1(s),23,base,r_idx,val,0) : ib_emit_bf_set(s,base,r_idx,val,sh,w);
 fn ib_emit_fld_set(s:ints,base:int,idx:int,fi:int,val:int) -> ints =
-  let fb=913000+8*fi,off=ints_get(s,fb+3,-1),sh=ints_get(s,fb+4,-1),w=ints_get(s,fb+5,-1),st=ints_get(s,fb+6,-1),kd=ints_get(s,fb+7,-1) in
+  let fb=ib_d3(s,913000)+8*fi,off=ints_get(s,fb+3,-1),sh=ints_get(s,fb+4,-1),w=ints_get(s,fb+5,-1),st=ints_get(s,fb+6,-1),kd=ints_get(s,fb+7,-1) in
   kd==4 ? ib_emit_sset(s,base,off,val) :
   ib_emit_fld_set2(ib_emit_fld_idx(s,idx,off,st),base,val,sh,w,kd);
 fn ib_scan_rec(s:ints,src:ints,st:int,tk:int,tp:int,tl:int) -> ints =
-  st==20 ? (tk==1 ? (let sc=ints_get(s,916700,-1),kd=ints_get(s,915000,-1),f0=ints_get(s,29,-1) in
+  st==20 ? (tk==1 ? (let sc=ints_get(s,ib_d3(s,916700),-1),kd=ints_get(s,ib_d3(s,915000),-1),f0=ints_get(s,29,-1) in
     kd==4&&sc>=32 ? ints_set(s,0,0) :
-    kd==4 ? ints_set(ib_s4(ints_set(ib_s2(s,915008,tp,tl),20,21),916710+4*sc,tp,tl,f0,0),916700,sc+1) :
-    ints_set(ib_s2(s,915008,tp,tl),20,21)) : ints_set(s,0,0)) :
-  st==21 ? (tk==61 ? ints_set(ints_set(s,915003,0),20,22) : tk==1&&ib_is_stride(src,tp,tl) ? ints_set(s,20,26) : ints_set(s,0,0)) :
-  st==26 ? (tk==2 ? ints_set(ints_set(s,915002,ib_pdec(src,tp,tl)),20,21) : ints_set(s,0,0)) :
-  st==22 ? (tk==62 ? ints_set(s,20,0) : tk==22||tk==24 ? s : tk==1 ? ints_set(ib_s2(s,915004,tp,tl),20,23) : ints_set(s,0,0)) :
+    kd==4 ? ints_set(ib_s4(ints_set(ib_s2(s,ib_d3(s,915008),tp,tl),20,21),ib_d3(s,916710)+4*sc,tp,tl,f0,0),ib_d3(s,916700),sc+1) :
+    ints_set(ib_s2(s,ib_d3(s,915008),tp,tl),20,21)) : ints_set(s,0,0)) :
+  st==21 ? (tk==61 ? ints_set(ints_set(s,ib_d3(s,915003),0),20,22) : tk==1&&ib_is_stride(src,tp,tl) ? ints_set(s,20,26) : ints_set(s,0,0)) :
+  st==26 ? (tk==2 ? ints_set(ints_set(s,ib_d3(s,915002),ib_pdec(src,tp,tl)),20,21) : ints_set(s,0,0)) :
+  st==22 ? (tk==62 ? ints_set(s,20,0) : tk==22||tk==24 ? s : tk==1 ? ints_set(ib_s2(s,ib_d3(s,915004),tp,tl),20,23) : ints_set(s,0,0)) :
   st==23 ? (tk==23 ? ints_set(s,20,24) : ints_set(s,0,0)) :
-  st==24 ? (tk==2 ? ints_set(ints_set(s,915006,ib_pdec(src,tp,tl)),20,25) :
-    (tk>=15&&tk<=17||tk==1) ? (let ao=ints_get(s,915003,-1) in ints_set(ints_set(ib_fld_commit(s,ao,0,64),915003,ao+1),20,22)) : ints_set(s,0,0)) :
-  st==25 ? (let n1=ints_get(s,915006,-1),kd=ints_get(s,915000,-1) in
+  st==24 ? (tk==2 ? ints_set(ints_set(s,ib_d3(s,915006),ib_pdec(src,tp,tl)),20,25) :
+    (tk>=15&&tk<=17||tk==1) ? (let ao=ints_get(s,ib_d3(s,915003),-1) in ints_set(ints_set(ib_fld_commit(s,ao,0,64),ib_d3(s,915003),ao+1),20,22)) : ints_set(s,0,0)) :
+  st==25 ? (let n1=ints_get(s,ib_d3(s,915006),-1),kd=ints_get(s,ib_d3(s,915000),-1) in
     tk==60 ? ints_set(s,20,27) :
     tk==22||tk==24||tk==62 ? ints_set((kd==3 ? ib_fld_commit(s,0,n1,1) : ib_fld_commit(s,n1,0,64)),20,tk==62?0:22) : ints_set(s,0,0)) :
-  st==27 ? (tk==60 ? s : tk==2 ? (let n1=ints_get(s,915006,-1),n2=ib_pdec(src,tp,tl) in
+  st==27 ? (tk==60 ? s : tk==2 ? (let n1=ints_get(s,ib_d3(s,915006),-1),n2=ib_pdec(src,tp,tl) in
     n2<n1||n2>=64 ? ints_set(s,0,0) : ints_set(ib_fld_commit(s,0,n1,n2-n1+1),20,22)) : ints_set(s,0,0)) :
   ints_set(s,0,0);
 fn ib_scan_st9_go(s:ints,tk:int,ti:int,fb:int,fc:int,pd:int,ld:int) -> ints =
@@ -329,15 +332,15 @@ fn ib_scan_st9_go(s:ints,tk:int,ti:int,fb:int,fc:int,pd:int,ld:int) -> ints =
   tk==24 ? ((ld&65535)>0 ? ints_set(s,28,ld-1) : ld>=65536 ? s : ints_set(ib_set2(s,fb+5,ints_get(s,fb+4,-1)>0 ? ti : 0,5,fc+1),20,0)) : s;
 
 fn ib_scan_lo(s:ints,src:ints,ti:int,st:int,tk:int,tp:int,tl:int,fc:int,fb:int,ar:int) -> ints =
-  st==2||st==4||st==6 ? (tk==(st==2?20:st+19) ? ints_set(s,20,st==6?8:st+1) : st==6&&tk==53 ? ib_set2(s,915011,6,20,30) : ints_set(s,0,0)) :
-  st==3 ? (tk==21 ? ints_set(s,20,6) : tk==1 ? ints_set(ar<20 ? ib_set2(s,ib_pf_at(fc,ar,1),tp,ib_pf_at(fc,ar,2),tl) : s,20,4) : ints_set(s,0,0)) :
+  st==2||st==4||st==6 ? (tk==(st==2?20:st+19) ? ints_set(s,20,st==6?8:st+1) : st==6&&tk==53 ? ib_set2(s,ib_d3(s,915011),6,20,30) : ints_set(s,0,0)) :
+  st==3 ? (tk==21 ? ints_set(s,20,6) : tk==1 ? ints_set(ar<20 ? ib_set2(s,ib_pf_at(s,fc,ar,1),tp,ib_pf_at(s,fc,ar,2),tl) : s,20,4) : ints_set(s,0,0)) :
   (st==5||st==8 ? (let tc=ib_type_code_src(src,tk,tp,tl) in
-  st==5 ? ints_set(ar<20 ? ib_set2(s,ib_pf_at(fc,ar,0),tc,fb+2,ar+1) : ints_set(s,fb+2,ar+1),20,tc==6 ? 11 : 7) :
+  st==5 ? ints_set(ar<20 ? ib_set2(s,ib_pf_at(s,fc,ar,0),tc,fb+2,ar+1) : ints_set(s,fb+2,ar+1),20,tc==6 ? 11 : 7) :
   ints_set(ints_set(ib_set2(ib_s2(s,fb+3,tc,0),21,0,26,0),28,0),20,tc==6 ? 12 : 9)) :
   st>=11&&st<=12 ? (tk==21 ? ints_set(s,20,st==11?7:9) : s) :
   st==7 ? (tk>=21&&tk<=22 ? ints_set(s,20,tk==22?3:6) : ints_set(s,0,0)) :
   st==9 ? (ib_scan_st9_go(s,tk,ti,fb,fc,ints_get(s,21,-1),ints_get(s,28,-1))) :
-  st==10 ? (let pd=ints_get(s,21,-1),ld=ints_get(s,28,-1),pv=(ti>0?ints_get(s,520000+3*(ti-1),-1):0) in (tk==24||tk==21||tk==22||tk==62||tk==64)&&pv>=26&&pv<=47 ? ints_set(s,0,0) : tk>=20&&tk<=21 ? ints_set(s,21,tk==20 ? pd+1 : pd>0 ? pd-1 : 0) : pd!=0 ? s : tk==11 ? ints_set(s,28,ld+1) : tk==61 ? ints_set(s,28,ld+65536) : tk==12 ? ints_set(s,28,(ld&65535)>0 ? ld-1 : ld) : tk==62 ? ints_set(s,28,ld>=65536 ? ld-65536 : ld) : tk==24 ? ((ld&65535)>0 ? ints_set(s,28,ld-1) : ld>=65536 ? s : ints_set(ib_set2(s,fb+5,ti,5,fc+1),20,0)) : s) :
+  st==10 ? (let pd=ints_get(s,21,-1),ld=ints_get(s,28,-1),pv=(ti>0?ints_get(s,ib_d2(s,520000)+3*(ti-1),-1):0) in (tk==24||tk==21||tk==22||tk==62||tk==64)&&pv>=26&&pv<=47 ? ints_set(s,0,0) : tk>=20&&tk<=21 ? ints_set(s,21,tk==20 ? pd+1 : pd>0 ? pd-1 : 0) : pd!=0 ? s : tk==11 ? ints_set(s,28,ld+1) : tk==61 ? ints_set(s,28,ld+65536) : tk==12 ? ints_set(s,28,(ld&65535)>0 ? ld-1 : ld) : tk==62 ? ints_set(s,28,ld>=65536 ? ld-65536 : ld) : tk==24 ? ((ld&65535)>0 ? ints_set(s,28,ld-1) : ld>=65536 ? s : ints_set(ib_set2(s,fb+5,ti,5,fc+1),20,0)) : s) :
   ints_set(s,0,0));
 
 fn ib_b7(v:int) -> int = v>=0&&v<128 ? v : 0;
@@ -345,7 +348,7 @@ fn ib_fn_slot(src:ints,p:int,l:int) -> int =
   (ib_b7(ints_get(src,p,-1))*31+ib_b7(ints_get(src,p+l-1,-1))*17+ib_b7(ints_get(src,p+(l>=3?2:0),-1))*13+ib_b7(l)*7) & 4095;
 fn ib_fn_reg(s:ints,src:ints,fc:int,fb:int,tp:int,tl:int) -> ints =
   let sl=ib_fn_slot(src,tp,tl),s1=ints_set(ib_s2(s,fb,tp,tl),fb+7,fc+2) in
-  ints_set(sl>=0&&sl<4096 ? ints_set(s1,464000+sl,fc+1) : s1,20,2);
+  ints_set(sl>=0&&sl<4096 ? ints_set(s1,ib_d1(s,464000)+sl,fc+1) : s1,20,2);
 fn ib_eff_bit(src:ints,p:int,l:int) -> int =
   let a=ib_p3(src,p) in
   l==3 ? (a==1767778 ? 64 : 0) :
@@ -367,28 +370,28 @@ fn ib_eff_bit(src:ints,p:int,l:int) -> int =
   l==15 ? (a==1832547&&ib_p3(src,p+3)==1570275&&ib_p3(src,p+6)==1814766&&ib_p3(src,p+9)==1784303&&ib_p3(src,p+12)==1848037 ? 128 : 0) : 0;
 fn ib_scan_eff(s:ints,src:ints,st:int,tk:int,tp:int,tl:int) -> ints =
   st==30 ? (tk==20 ? ints_set(s,20,31) : ints_set(s,0,0)) :
-  st==31 ? (tk==21 ? ib_set2(s,20,ints_get(s,915011,-1),915011,0) : tk==1 ? (let b=ib_eff_bit(src,tp,tl) in b==0 ? ints_set(s,0,0) : ints_set(ints_set(s,915010,ints_get(s,915010,-1)|b),20,32)) : ints_set(s,0,0)) :
-  st==33 ? (tk==1 ? (let b=ib_eff_bit(src,tp,tl) in b==0 ? ints_set(s,0,0) : ints_set(ints_set(s,915010,ints_get(s,915010,-1)|b),20,32)) : ints_set(s,0,0)) :
-  tk==22 ? ints_set(s,20,33) : tk==21 ? ib_set2(s,20,ints_get(s,915011,-1),915011,0) : ints_set(s,0,0);
+  st==31 ? (tk==21 ? ib_set2(s,20,ints_get(s,ib_d3(s,915011),-1),ib_d3(s,915011),0) : tk==1 ? (let b=ib_eff_bit(src,tp,tl) in b==0 ? ints_set(s,0,0) : ints_set(ints_set(s,ib_d3(s,915010),ints_get(s,ib_d3(s,915010),-1)|b),20,32)) : ints_set(s,0,0)) :
+  st==33 ? (tk==1 ? (let b=ib_eff_bit(src,tp,tl) in b==0 ? ints_set(s,0,0) : ints_set(ints_set(s,ib_d3(s,915010),ints_get(s,ib_d3(s,915010),-1)|b),20,32)) : ints_set(s,0,0)) :
+  tk==22 ? ints_set(s,20,33) : tk==21 ? ib_set2(s,20,ints_get(s,ib_d3(s,915011),-1),ib_d3(s,915011),0) : ints_set(s,0,0);
 // Native enum table & exhaustive match lowering (state 916200..917499)
 // 916200=ec(<=16) 916201=vc(<=64) 916202=cur_ei 916203=cur_tag 916204=md(<=16)
 // 916210+4*ei=(np,nl,start_vi,count)  916280+4*vi=(np,nl,eid,tag)  916550+4*md=(subj,eid,seen,cnt)
 fn ib_find_var_step(found:int,k:int,s:ints,src:ints,p:int,l:int) -> int =
   found>=0 ? found :
-  let vb=916280+4*k,vl=ints_get(s,vb+1,-1) in
+  let vb=ib_d3(s,916280)+4*k,vl=ints_get(s,vb+1,-1) in
   vl==l&&ib_eq(src,ints_get(s,vb,-1),vl,p,l) ? k : -1;
 fn ib_find_var(s:ints,src:ints,p:int,l:int) -> int =
-  let vc=ints_get(s,916201,-1) in
+  let vc=ints_get(s,ib_d3(s,916201),-1) in
   vc<=0 ? -1 : iterate(ib_find_var_step,vc,-1,s,src,p,l);
 fn ib_enum_add_var(s:ints,tp:int,tl:int) -> ints =
-  let vc=ints_get(s,916201,-1),ei=ints_get(s,916202,-1),tg=ints_get(s,916203,-1),eb=916210+4*ei in
+  let vc=ints_get(s,ib_d3(s,916201),-1),ei=ints_get(s,ib_d3(s,916202),-1),tg=ints_get(s,ib_d3(s,916203),-1),eb=ib_d3(s,916210)+4*ei in
   vc>=64||tg>=60 ? ints_set(s,0,0) :
-  ints_set(ib_set2(ib_s4(ib_set2(s,916201,vc+1,916203,tg+1),916280+4*vc,tp,tl,ei,tg),eb+3,ints_get(s,eb+3,-1)+1,0,1),20,43);
+  ints_set(ib_set2(ib_s4(ib_set2(s,ib_d3(s,916201),vc+1,ib_d3(s,916203),tg+1),ib_d3(s,916280)+4*vc,tp,tl,ei,tg),eb+3,ints_get(s,eb+3,-1)+1,0,1),20,43);
 fn ib_scan_enum(s:ints,st:int,tk:int,tp:int,tl:int) -> ints =
   st==41 ? (
-    tk==1 ? (let ec=ints_get(s,916200,-1) in
+    tk==1 ? (let ec=ints_get(s,ib_d3(s,916200),-1) in
       ec>=16 ? ints_set(s,0,0) :
-      ib_s4(ib_set2(ib_set2(s,916200,ec+1,916202,ec),916203,0,21,1),916210+4*ec,tp,tl,ints_get(s,916201,-1),0)) :
+      ib_s4(ib_set2(ib_set2(s,ib_d3(s,916200),ec+1,ib_d3(s,916202),ec),ib_d3(s,916203),0,21,1),ib_d3(s,916210)+4*ec,tp,tl,ints_get(s,ib_d3(s,916201),-1),0)) :
     tk==61 ? ints_set(s,20,42) :
     tk==24 ? ints_set(s,20,0) : s
   ) :
@@ -406,37 +409,37 @@ fn ib_scan_tok_go(s:ints,src:ints,ti:int,st:int,tk:int,tp:int,tl:int,fc:int,fb:i
   st>=40 ? ib_scan_decl(s,st,tk,tp,tl) :
   st>=30 ? ib_scan_eff(s,src,st,tk,tp,tl) :
   st>=20 ? ib_scan_rec(s,src,st,tk,tp,tl) :
-  st==0 ? (tk==10&&fc<1024 ? ints_set(ib_set2(s,fb+2,0,fb+6,0),20,1) : (tk>=50&&tk<=52)||tk==66 ? ints_set(ib_s4(s,915000,tk==66?4:tk-49,ints_get(s,915001,-1)+1,1,0),20,20) : tk==53 ? ints_set(s,20,30) : tk==54 ? ints_set(ints_set(s,21,0),20,40) : tk==55 ? ints_set(ints_set(s,21,0),20,41) : tk==24 ? s : ints_set(s,0,0)) :
+  st==0 ? (tk==10&&fc<1024 ? ints_set(ib_set2(s,fb+2,0,fb+6,0),20,1) : (tk>=50&&tk<=52)||tk==66 ? ints_set(ib_s4(s,ib_d3(s,915000),tk==66?4:tk-49,ints_get(s,ib_d3(s,915001),-1)+1,1,0),20,20) : tk==53 ? ints_set(s,20,30) : tk==54 ? ints_set(ints_set(s,21,0),20,40) : tk==55 ? ints_set(ints_set(s,21,0),20,41) : tk==24 ? s : ints_set(s,0,0)) :
   st==1 ? (tk==1 ? ib_fn_reg(s,src,fc,fb,tp,tl) : ints_set(s,0,0)) :
   ib_scan_lo(s,src,ti,st,tk,tp,tl,fc,fb,ints_get(s,fb+2,-1));
 
 fn ib_scan_tok(s:ints,ti:int,src:ints) -> ints =
   ints_get(s,0,-1)!=1 ? s :
-  let st=ints_get(s,20,-1),fc=ints_get(s,5,-1),fb=380000+48*fc,tk=ints_get(s,520000+(0)+3*(ti),-1) in
+  let st=ints_get(s,20,-1),fc=ints_get(s,5,-1),fb=ib_d1(s,380000)+48*fc,tk=ints_get(s,ib_d2(s,520000)+(0)+3*(ti),-1) in
   st==9 ? ib_scan_st9_go(s,tk,ti,fb,fc,ints_get(s,21,-1),ints_get(s,28,-1)) :
-  ib_scan_tok_go(s,src,ti,st,tk,ints_get(s,520000+(1)+3*(ti),-1),ints_get(s,520000+(2)+3*(ti),-1),fc,fb);
+  ib_scan_tok_go(s,src,ti,st,tk,ints_get(s,ib_d2(s,520000)+(1)+3*(ti),-1),ints_get(s,ib_d2(s,520000)+(2)+3*(ti),-1),fc,fb);
 fn ib_find_fn_step(found:int,fi:int,s:ints,src:ints) -> int =
   found>=0 ? found :
-  let fb=380000+48*fi,l=ints_get(s,23,-1) in
+  let fb=ib_d1(s,380000)+48*fi,l=ints_get(s,23,-1) in
   ints_get(s,fb+1,-1)==l&&ib_eq(src,ints_get(s,fb,-1),l,ints_get(s,22,-1),l) ? fi : -1;
 fn ib_fn_chk(s:ints,src:ints,c:int) -> int =
-  c>=0&&c<ints_get(s,5,-1)&&ib_eq(src,ints_get(s,380000+48*c,-1),ints_get(s,380000+48*c+1,-1),ints_get(s,22,-1),ints_get(s,23,-1)) ? c :
+  c>=0&&c<ints_get(s,5,-1)&&ib_eq(src,ints_get(s,ib_d1(s,380000)+48*c,-1),ints_get(s,ib_d1(s,380000)+48*c+1,-1),ints_get(s,22,-1),ints_get(s,23,-1)) ? c :
   iterate(ib_find_fn_step,ints_get(s,5,-1),-1,s,src);
 fn ib_find_fn_go(s:ints,src:ints) -> int =
   let sl=ib_fn_slot(src,ints_get(s,22,-1),ints_get(s,23,-1)) in
-  sl>=0&&sl<4096 ? ib_fn_chk(s,src,ints_get(s,464000+sl,-1)-1) : iterate(ib_find_fn_step,ints_get(s,5,-1),-1,s,src);
+  sl>=0&&sl<4096 ? ib_fn_chk(s,src,ints_get(s,ib_d1(s,464000)+sl,-1)-1) : iterate(ib_find_fn_step,ints_get(s,5,-1),-1,s,src);
 
 fn ib_find_param_step(found:int,k:int,s:ints,src:ints,fi:int,p:int,l:int) -> int =
   found>=0 ? found :
-  let bl=ints_get(s,ib_pf_at(fi,k,2),-1) in
-  bl==l&&ib_eq(src,ints_get(s,ib_pf_at(fi,k,1),-1),bl,p,l) ? k : -1;
+  let bl=ints_get(s,ib_pf_at(s,fi,k,2),-1) in
+  bl==l&&ib_eq(src,ints_get(s,ib_pf_at(s,fi,k,1),-1),bl,p,l) ? k : -1;
 fn ib_find_param_go(s:ints,src:ints) -> int =
-  let fi=ints_get(s,10,-1),fb=380000+48*fi in
+  let fi=ints_get(s,10,-1),fb=ib_d1(s,380000)+48*fi in
   iterate(ib_find_param_step,ints_get(s,fb+2,-1),-1,s,src,fi,ints_get(s,22,-1),ints_get(s,23,-1));
 
 fn ib_find_env_step(found:int,i:int,s:ints,src:ints,p:int,l:int,esp:int) -> int =
   found>=0 ? found :
-  let eb=460000+3*(esp-1-i),bl=ints_get(s,eb+1,-1) in
+  let eb=ib_d1(s,460000)+3*(esp-1-i),bl=ints_get(s,eb+1,-1) in
   bl==l&&ib_eq(src,ints_get(s,eb,-1),bl,p,l) ? ints_get(s,eb+2,-1) : -1;
 fn ib_find_env_go(s:ints,src:ints) -> int =
   let esp=ints_get(s,16,-1),r=iterate(ib_find_env_step,esp,-1,s,src,ints_get(s,22,-1),ints_get(s,23,-1),esp) in
@@ -446,16 +449,16 @@ fn ib_queue_fn_go(s:ints,fi:int,fb:int,qc:int) -> ints =
   fi<0||fi>=ints_get(s,5,-1) ? ints_set(s,0,0) :
   ints_get(s,fb+6,-1)==1 ? s :
   qc>=1024 ? ints_set(s,0,0) :
-  ints_set(ib_set2(s,fb+6,1,430000+qc,fi),6,qc+1);
+  ints_set(ib_set2(s,fb+6,1,ib_d1(s,430000)+qc,fi),6,qc+1);
 
 fn ib_queue_fn(s:ints,fi:int) -> ints =
-  ib_queue_fn_go(s,fi,380000+48*fi,ints_get(s,6,-1));
+  ib_queue_fn_go(s,fi,ib_d1(s,380000)+48*fi,ints_get(s,6,-1));
 fn ib_vpush(s:ints,r:int) -> ints =
   let sp=ints_get(s,14,-1) in
-  sp>=8192 ? ints_set(s,0,0) : ib_set2(s,488000+sp,r,14,sp+1);
+  sp>=(ints_len(s)==2097152?16384:8192) ? ints_set(s,0,0) : ib_set2(s,ib_d2(s,488000)+sp,r,14,sp+1);
 
 fn ib_opush(s:ints,tag:int,a1:int,a2:int,a3:int) -> ints =
-  let sp=ints_get(s,15,-1),at=455000+4*sp in
+  let sp=ints_get(s,15,-1),at=ib_d1(s,455000)+4*sp in
   sp>=1024 ? ints_set(s,0,0) :
   ints_set(ib_s4(s,at,tag,a1,a2,a3),15,sp+1);
 
@@ -467,11 +470,11 @@ fn ib_s5(s:ints,o:int,a:int,b:int,c:int,d:int,e:int) -> ints = ints_set(ib_s4(s,
 
 fn ib_row_alloc(s:ints,t:int,w1:int,w2:int,w3:int,w4:int) -> ints =
   let nr=ints_get(s,17,-1),oc=ints_get(s,8,-1),
-      ef=(t>=62&&t<=156)||(t>=160&&t<=162)||(t>=170&&t<=172)||((t>=3&&t<=15||t>=47&&t<=53)&&((w1>0&&w1<8192&&ints_get(s,473300+w1,-1)!=0)||(t!=6&&t!=15&&w2>0&&w2<8192&&ints_get(s,473300+w2,-1)!=0)))||(t==16&&((w1>0&&w1<8192&&ints_get(s,473300+w1,-1)!=0)||(w2>0&&w2<8192&&ints_get(s,473300+w2,-1)!=0)||(w3>0&&w3<8192&&ints_get(s,473300+w3,-1)!=0))) ? 1 : 0 in
-  ints_get(s,0,-1)!=1 ? ints_set(s,0,0) : nr>=8192 ? ints_set(s,0,-101) : oc+11>375000 ? ints_set(s,0,-102) :
+      ef=(t>=62&&t<=156)||(t>=160&&t<=162)||(t>=170&&t<=172)||((t>=3&&t<=15||t>=47&&t<=53)&&((w1>0&&w1<(ints_len(s)==2097152?32768:8192)&&ints_get(s,ib_d1(s,473300)+w1,-1)!=0)||(t!=6&&t!=15&&w2>0&&w2<(ints_len(s)==2097152?32768:8192)&&ints_get(s,ib_d1(s,473300)+w2,-1)!=0)))||(t==16&&((w1>0&&w1<(ints_len(s)==2097152?32768:8192)&&ints_get(s,ib_d1(s,473300)+w1,-1)!=0)||(w2>0&&w2<(ints_len(s)==2097152?32768:8192)&&ints_get(s,ib_d1(s,473300)+w2,-1)!=0)||(w3>0&&w3<(ints_len(s)==2097152?32768:8192)&&ints_get(s,ib_d1(s,473300)+w3,-1)!=0))) ? 1 : 0 in
+  ints_get(s,0,-1)!=1 ? ints_set(s,0,0) : nr>=(ints_len(s)==2097152?32768:8192) ? ints_set(s,0,-101) : oc+11>(ints_len(s)==2097152?768000:375000) ? ints_set(s,0,-102) :
   ib_vpush(ints_set(ints_set(ib_set2(
     ib_s4(ib_s2(ib_s5(s,oc,t,w1,w2,w3,w4),oc+5,0,0),oc+7,0,0,0,0),
-    17,nr+1,9,ints_get(s,9,-1)+1),8,oc+11),473300+nr+1,ef),nr+1);
+    17,nr+1,9,ints_get(s,9,-1)+1),8,oc+11),ib_d1(s,473300)+nr+1,ef),nr+1);
 fn ib_rap(s:ints,v:int,t:int,w1:int,w2:int) -> ints = (ib_row_alloc((ib_vp(s,v,2)),t,w1,w2,0,0));
 fn ib_rapk(s:ints,v:int,k:int,t:int,w1:int,w2:int) -> ints = (ib_row_alloc((ib_vp(s,v,k)),t,w1,w2,0,0));
 fn ib_rap3w(s:ints,v:int,t:int,w1:int,w2:int,w3:int) -> ints = ib_row_alloc(ib_vp(s,v,3),t,w1,w2,w3,0);
@@ -492,24 +495,24 @@ fn ib_emit_int_go(s:ints,src:ints,p:int,l:int,oc:int) -> ints =
 
 
 fn ib_let_seq_step(s:ints,k:int,esp:int) -> ints =
-  let r=ints_get(s,460000+3*(esp-1-k)+2,-1),vsp=ints_get(s,14,-1) in
-  ints_get(s,0,-1)!=1||r<1||r>=8192||ints_get(s,473300+r,-1)==0||vsp<1 ? s :
+  let r=ints_get(s,ib_d1(s,460000)+3*(esp-1-k)+2,-1),vsp=ints_get(s,14,-1) in
+  ints_get(s,0,-1)!=1||r<1||r>=(ints_len(s)==2097152?32768:8192)||ints_get(s,ib_d1(s,473300)+r,-1)==0||vsp<1 ? s :
   ib_row_alloc(ib_vpop(s,vsp),160,r,ib_vt(s,vsp),0,0);
 fn ib_reduce_go(s:ints,min_prec:int,osp:int,vsp:int,tag:int,a1:int,a2:int) -> ints =
   let b1=tag==1&&a2>=min_prec,b6=tag==6&&min_prec<=0,bf=(tag==12||tag==13)&&min_prec<=0,want=b1 ? 2 : tag==2||b6||bf ? 1 : 0 in
   want>0&&vsp<want ? ints_set(s,0,0) :
-  b1 ? ib_rap(ib_opop(s,osp),vsp,(a1>=36&&a1<=38 ? a1-33 : a1>=32&&a1<=35 ? a1-25 : a1>=30&&a1<=31 ? a1-19 : a1>=28&&a1<=29 ? 42-a1 : a1==40 ? 49 : a1==41 ? 52 : a1==42 ? 47 : a1==43 ? 48 : a1==44 ? 50 : a1==45 ? 51 : a1==46 ? 53 : 0),ints_get(s,488000+vsp-2,-1),ib_vt(s,vsp)) :
+  b1 ? ib_rap(ib_opop(s,osp),vsp,(a1>=36&&a1<=38 ? a1-33 : a1>=32&&a1<=35 ? a1-25 : a1>=30&&a1<=31 ? a1-19 : a1>=28&&a1<=29 ? 42-a1 : a1==40 ? 49 : a1==41 ? 52 : a1==42 ? 47 : a1==43 ? 48 : a1==44 ? 50 : a1==45 ? 51 : a1==46 ? 53 : 0),ints_get(s,ib_d2(s,488000)+vsp-2,-1),ib_vt(s,vsp)) :
   tag==2 ? (ib_row_alloc((ib_vpop(ib_opop(s,osp),vsp)),(a1==37 ? 6 : 15),(ib_vt(s,vsp)),0,0,0)) :
   b6 ? ib_row_alloc(ib_vpop(ib_opop(s,osp),vsp),16,a1,a2,ib_vt(s,vsp),0) :
-  bf ? ib_emit_fld_set(ib_vpop(ib_opop(s,osp),vsp),a1,(tag==13 ? ints_get(s,455000+4*(osp-1)+3,-1) : 0),a2,ib_vt(s,vsp)) :
+  bf ? ib_emit_fld_set(ib_vpop(ib_opop(s,osp),vsp),a1,(tag==13 ? ints_get(s,ib_d1(s,455000)+4*(osp-1)+3,-1) : 0),a2,ib_vt(s,vsp)) :
   tag==20&&min_prec<=0 ? (vsp<1 ? ints_set(s,0,0) : ib_row_alloc(ib_vpop(ib_opop(s,osp),vsp),171,ib_vt(s,vsp),0,0,0)) :
   tag==8&&min_prec==0 ? (let esp=ints_get(s,16,-1),n=esp-a1 in
     ints_set(n>0 ? iterate(ib_let_seq_step,n,ib_opop(s,osp),esp) : ib_opop(s,osp),16,a1)) : s;
 
 fn ib_can_reduce(s:ints,min_prec:int) -> int =
-  let osp=ints_get(s,15,-1),at=455000+4*(osp-1) in
+  let osp=ints_get(s,15,-1),at=ib_d1(s,455000)+4*(osp-1) in
   ints_get(s,0,-1)==1&&osp>0&&((ints_get(s,at,-1)==1&&ints_get(s,at+2,-1)>=min_prec)||ints_get(s,at,-1)==2||((ints_get(s,at,-1)==6||ints_get(s,at,-1)==12||ints_get(s,at,-1)==13||ints_get(s,at,-1)==20)&&min_prec<=0)||(ints_get(s,at,-1)==8&&min_prec==0)) ? 1 : 0;
-fn ib_reduce_step(s:ints,k:int,min_prec:int) -> ints = (let osp=ib_g(s,15),at=455000+4*(osp-1) in
+fn ib_reduce_step(s:ints,k:int,min_prec:int) -> ints = (let osp=ib_g(s,15),at=ib_d1(s,455000)+4*(osp-1) in
   ints_get(s,0,-1)!=1||osp<=0 ? s :
   ib_reduce_go(s,min_prec,osp,ints_get(s,14,-1),ints_get(s,at,-1),ints_get(s,at+1,-1),ints_get(s,at+2,-1)));
 fn ib_reduce_deep(s:ints,min_prec:int) -> ints =
@@ -528,7 +531,7 @@ fn ib_copy_arg(s:ints,k:int,base:int,vbase:int) -> ints =
 fn ib_emit_call_ext(s:ints,argc:int,oc:int,vb:int) -> ints =
   let nr=ints_get(s,17,-1),oc2=oc+11 in
   ints_get(s,0,-1)!=1||argc<=8 ? s :
-  nr>=8192 ? ints_set(s,0,-101) : oc2+11>375000 ? ints_set(s,0,-102) :
+  nr>=(ints_len(s)==2097152?32768:8192) ? ints_set(s,0,-101) : oc2+11>(ints_len(s)==2097152?768000:375000) ? ints_set(s,0,-102) :
   iterate(ib_copy_arg,argc-8,
     ints_set(ib_set2(iterate(ib_zero_at,11,s,oc2),17,nr+1,9,ints_get(s,9,-1)+1),8,oc2+11),
     oc2+1,vb+8);
@@ -571,46 +574,46 @@ fn ib_emit_ck2568(s:ints,ck:int,a0:int,a1:int,r0:int,vsp:int) -> ints =
 // FN_EFF[fi] lives at s[472256+fi] (fi in 0..1023), changed flag at s[473280].
 fn ib_find_fn_at_step(found:int,fi:int,s:ints,src:ints,tp:int,tl:int) -> int =
   found>=0 ? found :
-  let fb=380000+48*fi in
+  let fb=ib_d1(s,380000)+48*fi in
   ints_get(s,fb+1,-1)==tl&&ib_eq(src,ints_get(s,fb,-1),tl,tp,tl) ? fi : -1;
 fn ib_find_fn_at(s:ints,src:ints,tp:int,tl:int) -> int =
-  let sl=ib_fn_slot(src,tp,tl), c=sl>=0&&sl<4096 ? ints_get(s,464000+sl,-1)-1 : -1 in
-  c>=0&&c<ints_get(s,5,-1)&&ib_eq(src,ints_get(s,380000+48*c,-1),ints_get(s,380000+48*c+1,-1),tp,tl) ? c :
+  let sl=ib_fn_slot(src,tp,tl), c=sl>=0&&sl<4096 ? ints_get(s,ib_d1(s,464000)+sl,-1)-1 : -1 in
+  c>=0&&c<ints_get(s,5,-1)&&ib_eq(src,ints_get(s,ib_d1(s,380000)+48*c,-1),ints_get(s,ib_d1(s,380000)+48*c+1,-1),tp,tl) ? c :
   iterate(ib_find_fn_at_step,ints_get(s,5,-1),-1,s,src,tp,tl);
 fn ib_eff_direct_tok(acc:int,k:int,s:ints,src:ints,b0:int) -> int =
   acc!=0 ? 1 :
-  let ti=b0+k, tk=ints_get(s,520000+(0)+3*(ti),-1) in
-  tk==1 && ti+1<ints_get(s,2,-1) && ints_get(s,520000+(0)+3*(ti+1),-1)==20 ?
-    (let ck=ib_builtin(src,ints_get(s,520000+(1)+3*(ti),-1),ints_get(s,520000+(2)+3*(ti),-1)) in (ck>=31&&ck<=125)||(ck>=127&&ck<=136) ? 1 : 0) : 0;
+  let ti=b0+k, tk=ints_get(s,ib_d2(s,520000)+(0)+3*(ti),-1) in
+  tk==1 && ti+1<ints_get(s,2,-1) && ints_get(s,ib_d2(s,520000)+(0)+3*(ti+1),-1)==20 ?
+    (let ck=ib_builtin(src,ints_get(s,ib_d2(s,520000)+(1)+3*(ti),-1),ints_get(s,ib_d2(s,520000)+(2)+3*(ti),-1)) in (ck>=31&&ck<=125)||(ck>=127&&ck<=136) ? 1 : 0) : 0;
 fn ib_eff_init_fn(s:ints,fi:int,src:ints) -> ints =
-  let fb=380000+48*fi, b0=ints_get(s,fb+4,-1), b1=ints_get(s,fb+5,-1),
+  let fb=ib_d1(s,380000)+48*fi, b0=ints_get(s,fb+4,-1), b1=ints_get(s,fb+5,-1),
       ef=(b0>0&&b1>=b0) ? iterate(ib_eff_direct_tok,b1-b0+1,0,s,src,b0) : 0 in
-  ints_set(s,472256+fi,ef);
+  ints_set(s,ib_d1(s,472256)+fi,ef);
 fn ib_eff_prop_tok(acc:int,k:int,s:ints,src:ints,b0:int) -> int =
   acc!=0 ? 1 :
-  let ti=b0+k, tk=ints_get(s,520000+(0)+3*(ti),-1) in
-  tk==1 && ti+1<ints_get(s,2,-1) && ints_get(s,520000+(0)+3*(ti+1),-1)==20 ?
-    (let tp=ints_get(s,520000+(1)+3*(ti),-1), tl=ints_get(s,520000+(2)+3*(ti),-1), ck=ib_builtin(src,tp,tl) in
-     ck==5||ck==30 ? (ti+2<ints_get(s,2,-1)&&ints_get(s,520000+(0)+3*(ti+2),-1)==1 ? (let cfi=ib_find_fn_at(s,src,ints_get(s,520000+(1)+3*(ti+2),-1),ints_get(s,520000+(2)+3*(ti+2),-1)) in cfi>=0&&ints_get(s,472256+cfi,-1)!=0 ? 1 : 0) : 0) :
+  let ti=b0+k, tk=ints_get(s,ib_d2(s,520000)+(0)+3*(ti),-1) in
+  tk==1 && ti+1<ints_get(s,2,-1) && ints_get(s,ib_d2(s,520000)+(0)+3*(ti+1),-1)==20 ?
+    (let tp=ints_get(s,ib_d2(s,520000)+(1)+3*(ti),-1), tl=ints_get(s,ib_d2(s,520000)+(2)+3*(ti),-1), ck=ib_builtin(src,tp,tl) in
+     ck==5||ck==30 ? (ti+2<ints_get(s,2,-1)&&ints_get(s,ib_d2(s,520000)+(0)+3*(ti+2),-1)==1 ? (let cfi=ib_find_fn_at(s,src,ints_get(s,ib_d2(s,520000)+(1)+3*(ti+2),-1),ints_get(s,ib_d2(s,520000)+(2)+3*(ti+2),-1)) in cfi>=0&&ints_get(s,ib_d1(s,472256)+cfi,-1)!=0 ? 1 : 0) : 0) :
      ck>=2 ? 0 :
      let cfi=ib_find_fn_at(s,src,tp,tl) in
-     cfi>=0 && ints_get(s,472256+cfi,-1)!=0 ? 1 : 0) : 0;
+     cfi>=0 && ints_get(s,ib_d1(s,472256)+cfi,-1)!=0 ? 1 : 0) : 0;
 fn ib_eff_prop_fn(s:ints,fi:int,src:ints) -> ints =
-  ints_get(s,472256+fi,-1)!=0 ? s :
-  let fb=380000+48*fi, b0=ints_get(s,fb+4,-1), b1=ints_get(s,fb+5,-1),
+  ints_get(s,ib_d1(s,472256)+fi,-1)!=0 ? s :
+  let fb=ib_d1(s,380000)+48*fi, b0=ints_get(s,fb+4,-1), b1=ints_get(s,fb+5,-1),
       ef=(b0>0&&b1>=b0) ? iterate(ib_eff_prop_tok,b1-b0+1,0,s,src,b0) : 0 in
-  ef!=0 ? ib_set2(s,472256+fi,1,473280,1) : s;
+  ef!=0 ? ib_set2(s,ib_d1(s,472256)+fi,1,ib_d1(s,473280),1) : s;
 fn ib_eff_prop_pass(s:ints,k:int,src:ints) -> ints =
-  ints_get(s,473280,-1)==0 ? s :
-  iterate(ib_eff_prop_fn,ints_get(s,5,-1),ints_set(s,473280,0),src);
+  ints_get(s,ib_d1(s,473280),-1)==0 ? s :
+  iterate(ib_eff_prop_fn,ints_get(s,5,-1),ints_set(s,ib_d1(s,473280),0),src);
 fn ib_eff_prop_all(s:ints,src:ints) -> ints =
-  iterate(ib_eff_prop_pass,16,ints_set(iterate(ib_eff_init_fn,ints_get(s,5,-1),s,src),473280,1),src);
+  iterate(ib_eff_prop_pass,16,ints_set(iterate(ib_eff_init_fn,ints_get(s,5,-1),s,src),ib_d1(s,473280),1),src);
 fn ib_arg_eff_step(s:ints,k:int,vb:int,dst:int) -> ints =
   let ar=ints_get(s,vb+k,-1) in
-  ar>0&&ar<8192&&ints_get(s,473300+ar,-1)!=0 ? ints_set(s,dst,1) : s;
+  ar>0&&ar<(ints_len(s)==2097152?32768:8192)&&ints_get(s,ib_d1(s,473300)+ar,-1)!=0 ? ints_set(s,dst,1) : s;
 fn ib_emit_call_mark_eff(s:ints,callee:int,argc:int,vb:int) -> ints =
-  let dst=473300+ints_get(s,17,-1),
-      s1=callee>=0&&callee<1024&&ints_get(s,472256+callee,-1)!=0 ? ints_set(s,dst,1) : s in
+  let dst=ib_d1(s,473300)+ints_get(s,17,-1),
+      s1=callee>=0&&callee<1024&&ints_get(s,ib_d1(s,472256)+callee,-1)!=0 ? ints_set(s,dst,1) : s in
   argc>0 ? iterate(ib_arg_eff_step,argc,s1,vb,dst) : s1;
 fn ib_emit_call_mid_b(s:ints,ck:int,callee:int,argc:int,vsp:int,vb:int,oc:int,need:int) -> ints =
   need>0 ? (argc!=need ? ints_set(s,0,0) : (ck==2&&ints_get(s,0,-1)!=1 ? s :
@@ -625,9 +628,9 @@ fn ib_emit_call_mid_b(s:ints,ck:int,callee:int,argc:int,vsp:int,vb:int,oc:int,ne
   argc!=2 ? ints_set(s,0,0) : ib_ck18_go(s,ck,vsp,ints_get(s,vb,-1),ints_get(s,vb+1,-1),ints_get(s,17,-1)+1)) :
   ck>=25&&ck<=26||ck==28 ? (argc!=2 ? ints_set(s,0,0) : ib_emit_ck2568(s,ck,ints_get(s,vb,-1),ints_get(s,vb+1,-1),ints_get(s,17,-1)+1,vsp)) :
   ck==27 ? (argc!=3 ? ints_set(s,0,0) : ib_emit_ck27(s,ints_get(s,vb,-1),ints_get(s,vb+1,-1),ints_get(s,vb+2,-1),ints_get(s,17,-1)+1,vsp)) :
-  (ib_emit_call_go(ib_emit_call_mark_eff(ib_row_alloc(ints_set(s,14,(vsp)-(argc)),ck==5 ? 61 : ck==30 ? 46 : 19,ints_get(s,380000+48*callee+7,-1),argc,ints_get(s,vb,-1),0),callee,argc,vb),argc,oc,vb)));
+  (ib_emit_call_go(ib_emit_call_mark_eff(ib_row_alloc(ints_set(s,14,(vsp)-(argc)),ck==5 ? 61 : ck==30 ? 46 : 19,ints_get(s,ib_d1(s,380000)+48*callee+7,-1),argc,ints_get(s,vb,-1),0),callee,argc,vb),argc,oc,vb)));
 fn ib_emit_cli(s:ints,ck:int,argc:int,vsp:int,vb:int) -> ints =
-  let eff=ints_get(s,915010,-1) in
+  let eff=ints_get(s,ib_d3(s,915010),-1) in
   ck==31 ? (argc!=0 ? ints_set(s,0,0) : ib_row_alloc(s,62,0,0,0,0)) :
   ck==32 ? (argc!=2 ? ints_set(s,0,0) : ib_row_alloc(ints_set(s,14,(vsp)-(2)),63,ints_get(s,vb,-1),ints_get(s,vb+1,-1),0,0)) :
   ck==38 ? (argc!=1 ? ints_set(s,0,0) : ib_row_alloc(ints_set(s,14,(vsp)-(1)),69,ints_get(s,vb,-1),0,0,0)) :
@@ -743,11 +746,11 @@ fn ib_emit_str_len(s:ints,argc:int,vsp:int,vb:int) -> ints =
   ib_s2(ints_set(ib_row_alloc(ints_set(s,14,vsp-1),2,0,0,0,0),oc+5,l>>16),oc+3,l&255,(l>>8)&255);
 fn ib_emit_call(s:ints,ck:int,callee:int,argc:int) -> ints =
   let vsp=ints_get(s,14,-1) in
-  (ck>=31&&ck<=125)||(ck>=127&&ck<=136) ? (vsp<argc ? ints_set(s,0,0) : ib_emit_cli(s,ck,argc,vsp,488000+vsp-argc)) :
-  ck==126 ? ib_emit_str_len(s,argc,vsp,488000+vsp-argc) :
+  (ck>=31&&ck<=125)||(ck>=127&&ck<=136) ? (vsp<argc ? ints_set(s,0,0) : ib_emit_cli(s,ck,argc,vsp,ib_d2(s,488000)+vsp-argc)) :
+  ck==126 ? ib_emit_str_len(s,argc,vsp,ib_d2(s,488000)+vsp-argc) :
   vsp<argc||argc<1 ? ints_set(s,0,0) :
   ck==15 ? (ib_row_alloc((ints_set(s,14,(vsp)-(argc))),30,argc-1,0,0,0)) :
-  let vb=488000+vsp-argc,oc=ints_get(s,8,-1) in
+  let vb=ib_d2(s,488000)+vsp-argc,oc=ints_get(s,8,-1) in
   ck==21 ? ib_emit_ck21(s,vsp,vb,oc,argc) :
   argc>18 ? ints_set(s,0,0) :
   (ib_emit_call_mid_b(s,ck,callee,argc,vsp,vb,oc,ck==2||ck==10||ck==16 ? 1 : ck==13||ck==29||(ck>=6&&ck<=9) ? 2 : ck>=3&&ck<=4||ck==12||ck==14||ck==17 ? 3 : 0));
@@ -768,7 +771,7 @@ fn ib_ints_close(s:ints,base:int,nm:int,nnz:int,ti:int) -> ints =
 
 fn ib_isave_s1(s0:ints,z:bool,base:int,nz:int,m:int,r:int) -> ints = z ? s0 : ib_s2(s0,base+2*nz,m,r);
 fn ib_ints_save_go(s:ints,at:int,base:int,m:int,nz:int,r:int,close:int,ti:int,z:bool,nnz:int,nm:int,vsp:int) -> ints =
- !z&&base+2*nz+2>=452000 ? ints_set(s,0,0) :
+ !z&&base+2*nz+2>=ib_d1(s,452000) ? ints_set(s,0,0) :
  close==0 ? ib_adv(ib_s2(ib_isave_s1(ib_vpop(s,vsp),z,base,nz,m,r),at+2,nm,nnz),ti+1,0) :
  ib_ints_close(ib_isave_s1(ib_vpop(s,vsp),z,base,nz,m,r),base,nm,nnz,ti);
 
@@ -806,7 +809,7 @@ fn ib_ints_finish_go(s:ints,base:int,idx:int,def:int,m:int,nz:int) -> ints =
 fn ib_ints_finish_get(s:ints,base:int,m:int,nz:int) -> ints =
   let vsp=ints_get(s,14,-1) in
   vsp<3 ? ints_set(s,0,0) :
-  let idx=ints_get(s,488000+vsp-2,-1),def=ib_vt(s,vsp),s0=ints_set(s,14,(vsp)-(3)) in
+  let idx=ints_get(s,ib_d2(s,488000)+vsp-2,-1),def=ib_vt(s,vsp),s0=ints_set(s,14,(vsp)-(3)) in
   m==0 ? ib_vpush(s0,def) : ib_ints_finish_go(s0,base,idx,def,m,nz);
 
 // Expression parser steps (prefix & infix)
@@ -817,27 +820,27 @@ fn ib_parse_iter(s:ints,src:ints,ti:int,ck:int) -> ints =
 
 
 fn ib_parse_ident_go(s:ints,src:ints,ti:int,tp:int,tl:int) -> ints =
-  let nextk=ti+1<ints_get(s,12,-1) ? ints_get(s,520000+(0)+3*(ti+1),-1) : 0 in
+  let nextk=ti+1<ints_get(s,12,-1) ? ints_get(s,ib_d2(s,520000)+(0)+3*(ti+1),-1) : 0 in
   nextk==61&&ib_find_struct(s,src,tp,tl)>=0 ? (let si=ib_find_struct(s,src,tp,tl) in
-    (ints_get(s,915010,-1)&64)==0 ? ints_set(s,0,0) :
+    (ints_get(s,ib_d3(s,915010),-1)&64)==0 ? ints_set(s,0,0) :
     let r4=ints_get(s,17,-1)+1,rp=r4+1 in
     ib_adv(ib_opush(ib_vpop1(ib_row_alloc(ib_vpop1(ib_emit_c64(s,4096)),73,r4,0,0,0)),22,si,rp,0),ti+2,0)) :
   nextk==20 ? (let ck=ib_builtin(src,tp,tl) in
   ck==5||ck==30 ? (
-    ti+3>=ints_get(s,12,-1)||ints_get(s,520000+(0)+3*(ti+2),-1)!=1||ints_get(s,520000+(0)+3*(ti+3),-1)!=22 ? ints_set(s,0,0) :
-    ib_parse_iter(ib_s2(s,22,ints_get(s,520000+(1)+3*(ti+2),-1),ints_get(s,520000+(2)+3*(ti+2),-1)),src,ti,ck)
+    ti+3>=ints_get(s,12,-1)||ints_get(s,ib_d2(s,520000)+(0)+3*(ti+2),-1)!=1||ints_get(s,ib_d2(s,520000)+(0)+3*(ti+3),-1)!=22 ? ints_set(s,0,0) :
+    ib_parse_iter(ib_s2(s,22,ints_get(s,ib_d2(s,520000)+(1)+3*(ti+2),-1),ints_get(s,ib_d2(s,520000)+(2)+3*(ti+2),-1)),src,ti,ck)
   ) :
   ck>=2 ? ib_adv(ib_opush(s,4,ck,0,0),ti+2,0) :
   let cfi=ib_find_fn_go(s,src) in
   cfi<0 ? ints_set(s,0,0) : ib_adv(ib_opush(ib_queue_fn(s,cfi),4,1,cfi,0),ti+2,0)) : (let er=ib_find_env_go(s,src) in
   er>0 ? ib_adv(ib_vpush(s,er),ti+1,1) :
-  let osp=ints_get(s,15,-1),at=455000+4*(osp-1) in
+  let osp=ints_get(s,15,-1),at=ib_d1(s,455000)+4*(osp-1) in
   osp>0&&ints_get(s,at,-1)==4&&ints_get(s,at+1,-1)==15&&ints_get(s,at+3,-1)==0&&(tl==4&&ib_p3(src,tp)==1979124&&ints_get(src,tp+3,-1)==116) ?
     ib_adv((ib_row_alloc(s,41,5,0,0,0)),ti+1,1) :
   let pi=ib_find_param_go(s,src),pr=pi>=0 ? ints_get(s,30+pi,-1) : 0 in
-  pi<0 ? (let vi=ib_find_var(s,src,tp,tl) in vi<0 ? ints_set(s,0,0) : ib_adv(ib_emit_c64(s,ints_get(s,916280+4*vi+3,-1)),ti+1,1)) :
+  pi<0 ? (let vi=ib_find_var(s,src,tp,tl) in vi<0 ? ints_set(s,0,0) : ib_adv(ib_emit_c64(s,ints_get(s,ib_d3(s,916280)+4*vi+3,-1)),ti+1,1)) :
   pr>0 ? ib_adv(ib_vpush(s,pr),ti+1,1) :
-  ib_adv(ints_set(ib_row_alloc(s,1,pi,0,0,ints_get(s,ib_pf_at(ib_g(s,10),pi,0),-1)),30+pi,ints_get(s,17,-1)+1),ti+1,1));
+  ib_adv(ints_set(ib_row_alloc(s,1,pi,0,0,ints_get(s,ib_pf_at(s,ib_g(s,10),pi,0),-1)),30+pi,ints_get(s,17,-1)+1),ti+1,1));
 fn ib_unesc_byte(c:int) -> int =
   c==110 ? 10 : c==114 ? 13 : c==116 ? 9 : c==48 ? 0 : c;
 
@@ -855,27 +858,27 @@ fn ib_lit_eq_step(acc:int,k:int,s:ints,pa:int,pb:int) -> int =
 
 fn ib_emit_text_dedup(s1:ints,lcur:int,olen:int) -> ints =
   olen==0 ? ib_row_alloc(s1,40,0,0,0,0) :
-  let h=ib_lit_hash(s1,917504+lcur,olen), ent=915100+2*h,
+  let h=ib_lit_hash(s1,ib_d3(s1,917504)+lcur,olen), ent=ib_d3(s1,915100)+2*h,
       mo1=ints_get(s1,ent,-1), ml=ints_get(s1,ent+1,-1) in
-  mo1>0&&ml==olen&&iterate(ib_lit_eq_step,olen,1,s1,917504+(mo1-1),917504+lcur)==1 ?
+  mo1>0&&ml==olen&&iterate(ib_lit_eq_step,olen,1,s1,ib_d3(s1,917504)+(mo1-1),ib_d3(s1,917504)+lcur)==1 ?
     ib_row_alloc(s1,40,mo1-1,olen,0,0) :
-  ib_row_alloc(ints_set(ib_s2(s1,ent,lcur+1,olen),917503,lcur+olen),40,lcur,olen,0,0);
+  ib_row_alloc(ints_set(ib_s2(s1,ent,lcur+1,olen),ib_d3(s1,917503),lcur+olen),40,lcur,olen,0,0);
 
 fn ib_emit_text(s:ints,src:ints,tp:int,tl:int) -> ints =
-  let raw_len=tl>=2 ? tl-2 : 0, lcur=ints_get(s,917503,-1) in
+  let raw_len=tl>=2 ? tl-2 : 0, lcur=ints_get(s,ib_d3(s,917503),-1) in
   lcur<0||lcur+raw_len>131072 ? ints_set(s,0,0) :
-  let s1=iterate(ib_copy_lit_step,raw_len,ib_set2(s,24,0,25,0),src,tp+1,917504+lcur),
+  let s1=iterate(ib_copy_lit_step,raw_len,ib_set2(s,24,0,25,0),src,tp+1,ib_d3(s,917504)+lcur),
       olen=ints_get(s1,24,-1) in
   ib_emit_text_dedup(s1,lcur,olen);
 
 fn ib_pfx_17_go(s:ints,ti:int,osp:int,at:int,base:int) -> ints =
-  ti+1>=ints_get(s,12,-1)||ints_get(s,520000+(0)+3*(ti+1),-1)!=20 ? ints_set(s,0,0) :
-  osp>0&&ints_get(s,at,-1)==4&&ints_get(s,at+1,-1)==3&&ints_get(s,at+3,-1)==0&&base+4<452000 ?
+  ti+1>=ints_get(s,12,-1)||ints_get(s,ib_d2(s,520000)+(0)+3*(ti+1),-1)!=20 ? ints_set(s,0,0) :
+  osp>0&&ints_get(s,at,-1)==4&&ints_get(s,at+1,-1)==3&&ints_get(s,at+3,-1)==0&&base+4<ib_d1(s,452000) ?
     ib_adv(ib_opush(ib_s4(s,at,9,base,0,0),10,base,0,0),ti+2,0) :
   ib_adv(ib_opush(s,4,21,0,0),ti+2,0);
 
 fn ib_pfx_21_go(s:ints,ti:int,osp:int,tag:int,a1:int,a2:int,a3:int) -> ints =
-  tag==10&&a2==0&&a3==0 ? ib_adv((osp>=2&&ints_get(s,455000+4*(osp-2),-1)==9 ? ib_vpush(ib_opop(ib_s2(s,a1-2,0,0),osp),0) : (ib_row_alloc((ib_opop(ib_s2(s,a1-2,0,0),osp)),42,0,0,0,0))),ti+1,1) :
+  tag==10&&a2==0&&a3==0 ? ib_adv((osp>=2&&ints_get(s,ib_d1(s,455000)+4*(osp-2),-1)==9 ? ib_vpush(ib_opop(ib_s2(s,a1-2,0,0),osp),0) : (ib_row_alloc((ib_opop(ib_s2(s,a1-2,0,0),osp)),42,0,0,0,0))),ti+1,1) :
   tag==4&&a1==21&&a3==0 ? ib_adv((ib_row_alloc((ib_opop(s,osp)),42,0,0,0,0)),ti+1,1) :
   tag==4&&a1==31&&a3==0 ? ib_adv(ib_emit_call(ib_opop(s,osp),31,0,0),ti+1,1) :
   tag==4&&a1==50&&a3==0 ? ib_adv(ib_emit_call(ib_opop(s,osp),50,0,0),ti+1,1) :
@@ -884,7 +887,7 @@ fn ib_pfx_21_go(s:ints,ti:int,osp:int,tag:int,a1:int,a2:int,a3:int) -> ints =
   tag==4&&a1==81&&a3==0 ? ib_adv(ib_emit_call(ib_opop(s,osp),81,0,0),ti+1,1) :
   tag==4&&a1==85&&a3==0 ? ib_adv(ib_emit_call(ib_opop(s,osp),85,0,0),ti+1,1) :
   tag==4&&a1==89&&a3==0 ? ib_adv(ib_emit_call(ib_opop(s,osp),89,0,0),ti+1,1) :
-  tag==4&&a1==1&&a3==0&&ints_get(s,380000+48*a2+2,-1)==0 ?
+  tag==4&&a1==1&&a3==0&&ints_get(s,ib_d1(s,380000)+48*a2+2,-1)==0 ?
     ib_adv(ib_emit_call((ib_row_alloc((ib_opop(s,osp)),2,0,0,0,0)),1,a2,1),ti+1,1) : ints_set(s,0,0);
 
 fn ib_pfx_21_b(s:ints,ti:int,osp:int,at:int) -> ints =
@@ -893,10 +896,10 @@ fn ib_pfx_21_b(s:ints,ti:int,osp:int,at:int) -> ints =
 fn ib_struct_pfx(s:ints,src:ints,ti:int,tk:int,tp:int,tl:int,osp:int,at:int) -> ints =
   let si=ints_get(s,at+1,-1),rp=ints_get(s,at+2,-1),ed=ints_get(s,12,-1) in
   tk==62 ? ib_adv(ib_vpush(ib_opop(s,osp),rp),ti+1,1) :
-  tk==1&&ti+1<ed&&ints_get(s,520000+3*(ti+1),-1)==23 ?
+  tk==1&&ti+1<ed&&ints_get(s,ib_d2(s,520000)+3*(ti+1),-1)==23 ?
     (let fi=ib_find_sfld(s,src,si,tp,tl) in fi<0 ? ints_set(s,0,0) :
      ib_adv(ib_s4(s,at,23,si,rp,fi),ti+2,0)) :
-  tk==60&&ti+1<ed&&ints_get(s,520000+3*(ti+1),-1)==60 ?
+  tk==60&&ti+1<ed&&ints_get(s,ib_d2(s,520000)+3*(ti+1),-1)==60 ?
     ib_adv(ib_s4(s,at,24,si,rp,0),ti+2,0) :
   ints_set(s,0,0);
 fn ib_struct_delim_fin(s:ints,ti:int,tk:int,osp:int,at:int,si:int,rp:int) -> ints =
@@ -904,36 +907,36 @@ fn ib_struct_delim_fin(s:ints,ti:int,tk:int,osp:int,at:int,si:int,rp:int) -> int
   ib_adv(ib_vpush(ib_opop(s,osp),rp),ti+1,1);
 fn ib_struct_delim_go(s:ints,ti:int,tk:int,osp:int,at:int,tag:int,si:int,rp:int,fi:int,val:int) -> ints =
   ib_struct_delim_fin(
-    tag==23 ? ib_vpop1(ib_emit_sset(s,rp,ints_get(s,913000+8*fi+3,-1),val)) :
-    (ints_get(s,916710+4*si+3,-1)>0 ? iterate(ib_struct_copy_step,ints_get(s,916710+4*si+3,-1),s,si,rp,val) : s),
+    tag==23 ? ib_vpop1(ib_emit_sset(s,rp,ints_get(s,ib_d3(s,913000)+8*fi+3,-1),val)) :
+    (ints_get(s,ib_d3(s,916710)+4*si+3,-1)>0 ? iterate(ib_struct_copy_step,ints_get(s,ib_d3(s,916710)+4*si+3,-1),s,si,rp,val) : s),
     ti,tk,osp,at,si,rp);
 fn ib_struct_delim(s:ints,ti:int,tk:int,osp:int,vsp:int,at:int,tag:int,si:int,rp:int,fi:int) -> ints =
   vsp<1 ? ints_set(s,0,0) :
   ib_struct_delim_go(ib_vpop(s,vsp),ti,tk,osp,at,tag,si,rp,fi,ib_vt(s,vsp));
 fn ib_parse_pfx_go(s:ints,src:ints,ti:int,tk:int,tp:int,tl:int) -> ints =
   let osp0=ints_get(s,15,-1) in
-  osp0>0&&ints_get(s,455000+4*(osp0-1),-1)==22 ? ib_struct_pfx(s,src,ti,tk,tp,tl,osp0,455000+4*(osp0-1)) :
+  osp0>0&&ints_get(s,ib_d1(s,455000)+4*(osp0-1),-1)==22 ? ib_struct_pfx(s,src,ti,tk,tp,tl,osp0,ib_d1(s,455000)+4*(osp0-1)) :
   tk>=2&&tk<=3||tk>=13&&tk<=14 ? ib_adv(tk==2?(let oc=ints_get(s,8,-1) in
   ib_emit_int_go((ib_row_alloc(s,2,0,0,0,0)),src,tp,tl,oc)):tk==3?ib_emit_text(s,src,tp,tl):(ib_row_alloc(s,(31-tk),0,0,0,0)),ti+1,1) :
   tk==1 ? (ib_parse_ident_go(ib_s2(s,22,tp,tl),src,ti,tp,tl)) :
-  tk==20||tk==37||tk==39||tk==11 ? (tk==11 ? (ti+2>=ints_get(s,12,-1)||ints_get(s,520000+(0)+3*(ti+1),-1)!=1||ints_get(s,520000+(0)+3*(ti+2),-1)!=26 ? ints_set(s,0,0) : ib_adv(ib_opush(s,7,ints_get(s,16,-1),ints_get(s,520000+(1)+3*(ti+1),-1),ints_get(s,520000+(2)+3*(ti+1),-1)),ti+3,0)) :
+  tk==20||tk==37||tk==39||tk==11 ? (tk==11 ? (ti+2>=ints_get(s,12,-1)||ints_get(s,ib_d2(s,520000)+(0)+3*(ti+1),-1)!=1||ints_get(s,ib_d2(s,520000)+(0)+3*(ti+2),-1)!=26 ? ints_set(s,0,0) : ib_adv(ib_opush(s,7,ints_get(s,16,-1),ints_get(s,ib_d2(s,520000)+(1)+3*(ti+1),-1),ints_get(s,ib_d2(s,520000)+(2)+3*(ti+1),-1)),ti+3,0)) :
   ib_adv(ib_opush(s,tk==20?3:2,tk==20?0:tk,tk==20?0:70,0),ti+1,0)) :
   tk==17 ? (let osp=ints_get(s,15,-1) in
-  ib_pfx_17_go(s,ti,osp,455000+4*(osp-1),ints_get(s,27,-1)+2)) :
+  ib_pfx_17_go(s,ti,osp,ib_d1(s,455000)+4*(osp-1),ints_get(s,27,-1)+2)) :
   tk==56 ? ib_adv(ib_opush(s,15,0,0,0),ti+1,0) :
   tk==57 ? ib_adv(ib_opush(s,17,0,0,0),ti+1,0) :
   tk==58 ? ib_adv(ib_opush(s,18,0,0,0),ti+1,0) :
-  tk==59 ? (let nt=(ti+1<ints_get(s,12,-1)?ints_get(s,520000+3*(ti+1),-1):0) in
+  tk==59 ? (let nt=(ti+1<ints_get(s,12,-1)?ints_get(s,ib_d2(s,520000)+3*(ti+1),-1):0) in
     nt==24||nt==62||nt==22||nt==21 ? ib_emit_break0(s,ti) :
     ib_adv(ib_opush(s,20,0,0,0),ti+1,0)) :
   tk==65 ? ib_adv(ib_row_alloc(s,172,0,0,0,0),ti+1,1) :
-  tk==61 ? (let osp=ints_get(s,15,-1) in osp>0&&ints_get(s,455000+4*(osp-1),-1)==17 ?
-    ib_adv(ib_opush(ints_set(s,455000+4*(osp-1),19),14,ints_get(s,16,-1),0,0),ti+1,0) :
+  tk==61 ? (let osp=ints_get(s,15,-1) in osp>0&&ints_get(s,ib_d1(s,455000)+4*(osp-1),-1)==17 ?
+    ib_adv(ib_opush(ints_set(s,ib_d1(s,455000)+4*(osp-1),19),14,ints_get(s,16,-1),0,0),ti+1,0) :
     ib_adv(ib_opush(s,14,ints_get(s,16,-1),0,0),ti+1,0)) :
-  tk==21 ? (let sp=ints_get(s,15,-1) in ib_pfx_21_b(s,ti,sp,455000+4*(sp-1))) : ints_set(s,0,0);
+  tk==21 ? (let sp=ints_get(s,15,-1) in ib_pfx_21_b(s,ti,sp,ib_d1(s,455000)+4*(sp-1))) : ints_set(s,0,0);
 
 fn ib_env_push(s:ints,p:int,l:int,r:int) -> ints =
-  let esp=ints_get(s,16,-1),at=460000+3*esp in
+  let esp=ints_get(s,16,-1),at=ib_d1(s,460000)+3*esp in
   esp>=512 ? ints_set(s,0,0) : ints_set(ib_s3(s,at,p,l,r),16,esp+1);
 
 fn ib_ep_vpop(s:ints,vsp:int,a2:int,a3:int) -> ints =
@@ -941,21 +944,21 @@ fn ib_ep_vpop(s:ints,vsp:int,a2:int,a3:int) -> ints =
 
 fn ib_infix_dot(s:ints,src:ints,ti:int) -> ints =
   let vsp=ints_get(s,14,-1) in
-  vsp<1||ti+1>=ints_get(s,12,-1)||ints_get(s,520000+(0)+3*(ti+1),-1)!=1 ? ints_set(s,0,0) :
-  let fi=ib_find_fld(s,src,ints_get(s,520000+(1)+3*(ti+1),-1),ints_get(s,520000+(2)+3*(ti+1),-1)) in
+  vsp<1||ti+1>=ints_get(s,12,-1)||ints_get(s,ib_d2(s,520000)+(0)+3*(ti+1),-1)!=1 ? ints_set(s,0,0) :
+  let fi=ib_find_fld(s,src,ints_get(s,ib_d2(s,520000)+(1)+3*(ti+1),-1),ints_get(s,ib_d2(s,520000)+(2)+3*(ti+1),-1)) in
   fi<0 ? ints_set(s,0,0) :
   let base=ib_vt(s,vsp),s0=ib_vpop(s,vsp) in
-  ti+2<ints_get(s,12,-1)&&ints_get(s,520000+(0)+3*(ti+2),-1)==26 ? ib_adv(ib_opush(s0,12,base,fi,0),ti+3,0) :
+  ti+2<ints_get(s,12,-1)&&ints_get(s,ib_d2(s,520000)+(0)+3*(ti+2),-1)==26 ? ib_adv(ib_opush(s0,12,base,fi,0),ti+3,0) :
   ib_adv(ib_emit_fld_get(s0,base,0,fi),ti+2,1);
 fn ib_infix_lbr(s:ints,ti:int) -> ints =
   let vsp=ints_get(s,14,-1) in
   vsp<1 ? ints_set(s,0,0) : ib_adv(ib_opush(ib_vpop(s,vsp),11,ib_vt(s,vsp),0,0),ti+1,0);
 fn ib_delim_rbr(s:ints,src:ints,ti:int,osp:int,vsp:int,a1:int) -> ints =
-  vsp<1||ti+2>=ints_get(s,12,-1)||ints_get(s,520000+(0)+3*(ti+1),-1)!=60||ints_get(s,520000+(0)+3*(ti+2),-1)!=1 ? ints_set(s,0,0) :
-  let fi=ib_find_fld(s,src,ints_get(s,520000+(1)+3*(ti+2),-1),ints_get(s,520000+(2)+3*(ti+2),-1)) in
+  vsp<1||ti+2>=ints_get(s,12,-1)||ints_get(s,ib_d2(s,520000)+(0)+3*(ti+1),-1)!=60||ints_get(s,ib_d2(s,520000)+(0)+3*(ti+2),-1)!=1 ? ints_set(s,0,0) :
+  let fi=ib_find_fld(s,src,ints_get(s,ib_d2(s,520000)+(1)+3*(ti+2),-1),ints_get(s,ib_d2(s,520000)+(2)+3*(ti+2),-1)) in
   fi<0 ? ints_set(s,0,0) :
   let idx=ib_vt(s,vsp),s0=ib_vpop(ib_opop(s,osp),vsp) in
-  ti+3<ints_get(s,12,-1)&&ints_get(s,520000+(0)+3*(ti+3),-1)==26 ? ib_adv(ib_opush(s0,13,a1,fi,idx),ti+4,0) :
+  ti+3<ints_get(s,12,-1)&&ints_get(s,ib_d2(s,520000)+(0)+3*(ti+3),-1)==26 ? ib_adv(ib_opush(s0,13,a1,fi,idx),ti+4,0) :
   ib_adv(ib_emit_fld_get(s0,a1,idx,fi),ti+3,1);
 fn ib_match_arm_fin(sc:ints,md1:int,rc:int,ti:int) -> ints =
   ib_adv(ib_opush(ib_vpop1(sc),16,md1,rc,0),ti+3,0);
@@ -963,35 +966,35 @@ fn ib_match_arm_push(s:ints,md1:int,subj:int,tg:int,is_last:int,ti:int) -> ints 
   is_last==1 ? ib_adv(ib_opush(s,16,md1,0,0),ti+3,0) :
   ib_match_arm_fin(ib_emit_rc(s,11,subj,tg),md1,ints_get(s,17,-1)+2,ti);
 fn ib_match_open_v(s:ints,ti:int,vi:int,subj:int,md:int) -> ints =
-  let eid=ints_get(s,916280+4*vi+2,-1),tg=ints_get(s,916280+4*vi+3,-1),cnt=ints_get(s,916210+4*eid+3,-1),
-      all=(1<<cnt)-1,bit=1<<tg,s1=ints_set(ib_s4(s,916550+4*md,subj,eid,bit,cnt),916204,md+1) in
+  let eid=ints_get(s,ib_d3(s,916280)+4*vi+2,-1),tg=ints_get(s,ib_d3(s,916280)+4*vi+3,-1),cnt=ints_get(s,ib_d3(s,916210)+4*eid+3,-1),
+      all=(1<<cnt)-1,bit=1<<tg,s1=ints_set(ib_s4(s,ib_d3(s,916550)+4*md,subj,eid,bit,cnt),ib_d3(s,916204),md+1) in
   ib_match_arm_push(s1,md+1,subj,tg,bit==all ? 1 : 0,ti);
 fn ib_while_open(s:ints,ti:int,osp:int,vsp:int) -> ints =
-  let cond=ib_vt(s,vsp),at=455000+4*(osp-1),esp=ints_get(s,16,-1) in
+  let cond=ib_vt(s,vsp),at=ib_d1(s,455000)+4*(osp-1),esp=ints_get(s,16,-1) in
   ib_adv(ib_opush(ib_set2(ib_vpop(s,vsp),at,21,at+1,cond),14,esp,0,0),ti+1,0);
 fn ib_match_open(s:ints,src:ints,ti:int) -> ints =
-  let osp=ints_get(s,15,-1),vsp=ints_get(s,14,-1),md=ints_get(s,916204,-1),ed=ints_get(s,12,-1) in
-  osp>=1&&ints_get(s,455000+4*(osp-1),-1)==18&&vsp>=1 ? ib_while_open(s,ti,osp,vsp) :
-  osp<1||ints_get(s,455000+4*(osp-1),-1)!=15||vsp<1||md>=16||ti+2>=ed||ints_get(s,520000+(0)+3*(ti+1),-1)!=1||ints_get(s,520000+(0)+3*(ti+2),-1)!=47 ? ints_set(s,0,0) :
-  let vi=ib_find_var(s,src,ints_get(s,520000+(1)+3*(ti+1),-1),ints_get(s,520000+(2)+3*(ti+1),-1)) in
+  let osp=ints_get(s,15,-1),vsp=ints_get(s,14,-1),md=ints_get(s,ib_d3(s,916204),-1),ed=ints_get(s,12,-1) in
+  osp>=1&&ints_get(s,ib_d1(s,455000)+4*(osp-1),-1)==18&&vsp>=1 ? ib_while_open(s,ti,osp,vsp) :
+  osp<1||ints_get(s,ib_d1(s,455000)+4*(osp-1),-1)!=15||vsp<1||md>=16||ti+2>=ed||ints_get(s,ib_d2(s,520000)+(0)+3*(ti+1),-1)!=1||ints_get(s,ib_d2(s,520000)+(0)+3*(ti+2),-1)!=47 ? ints_set(s,0,0) :
+  let vi=ib_find_var(s,src,ints_get(s,ib_d2(s,520000)+(1)+3*(ti+1),-1),ints_get(s,ib_d2(s,520000)+(2)+3*(ti+1),-1)) in
   vi<0 ? ints_set(s,0,0) :
   ib_match_open_v(ib_vpop(ib_opop(s,osp),vsp),ti,vi,ib_vt(s,vsp),md);
 fn ib_match_comma_v(s:ints,ti:int,osp:int,vsp:int,md1:int,rc:int,vi:int) -> ints =
-  let mb=916550+4*(md1-1),subj=ints_get(s,mb,-1),eid=ints_get(s,mb+1,-1),seen=ints_get(s,mb+2,-1),cnt=ints_get(s,mb+3,-1),
-      veid=ints_get(s,916280+4*vi+2,-1),tg=ints_get(s,916280+4*vi+3,-1),bit=1<<tg,all=(1<<cnt)-1,nseen=seen|bit in
+  let mb=ib_d3(s,916550)+4*(md1-1),subj=ints_get(s,mb,-1),eid=ints_get(s,mb+1,-1),seen=ints_get(s,mb+2,-1),cnt=ints_get(s,mb+3,-1),
+      veid=ints_get(s,ib_d3(s,916280)+4*vi+2,-1),tg=ints_get(s,ib_d3(s,916280)+4*vi+3,-1),bit=1<<tg,all=(1<<cnt)-1,nseen=seen|bit in
   veid!=eid||(seen&bit)!=0 ? ints_set(s,0,0) :
   let rthen=ib_vt(s,vsp),s1=ib_opush(ib_vpop(ib_opop(ints_set(s,mb+2,nseen),osp),vsp),6,rc,rthen,0) in
   ib_match_arm_push(s1,md1,subj,tg,nseen==all ? 1 : 0,ti);
 fn ib_match_comma(s:ints,src:ints,ti:int,osp:int,vsp:int,md1:int,rc:int) -> ints =
   let ed=ints_get(s,12,-1) in
-  vsp<1||rc<=0||ti+2>=ed||ints_get(s,520000+(0)+3*(ti+1),-1)!=1||ints_get(s,520000+(0)+3*(ti+2),-1)!=47 ? ints_set(s,0,0) :
-  let vi=ib_find_var(s,src,ints_get(s,520000+(1)+3*(ti+1),-1),ints_get(s,520000+(2)+3*(ti+1),-1)) in
+  vsp<1||rc<=0||ti+2>=ed||ints_get(s,ib_d2(s,520000)+(0)+3*(ti+1),-1)!=1||ints_get(s,ib_d2(s,520000)+(0)+3*(ti+2),-1)!=47 ? ints_set(s,0,0) :
+  let vi=ib_find_var(s,src,ints_get(s,ib_d2(s,520000)+(1)+3*(ti+1),-1),ints_get(s,ib_d2(s,520000)+(2)+3*(ti+1),-1)) in
   vi<0 ? ints_set(s,0,0) :
   ib_match_comma_v(s,ti,osp,vsp,md1,rc,vi);
 fn ib_match_close(s:ints,ti:int,osp:int,vsp:int,md1:int,rc:int) -> ints =
-  let mb=916550+4*(md1-1),seen=ints_get(s,mb+2,-1),cnt=ints_get(s,mb+3,-1),all=(1<<cnt)-1 in
+  let mb=ib_d3(s,916550)+4*(md1-1),seen=ints_get(s,mb+2,-1),cnt=ints_get(s,mb+3,-1),all=(1<<cnt)-1 in
   vsp<1||rc!=0||seen!=all ? ints_set(s,0,0) :
-  let s1=ints_set(ib_opop(s,osp),916204,md1-1),
+  let s1=ints_set(ib_opop(s,osp),ib_d3(s,916204),md1-1),
       s2=cnt>1 ? iterate(ib_reduce_step,cnt-1,s1,0) : s1 in
   ib_adv(s2,ti+1,1);
 fn ib_delim_hi(s:ints,src:ints,ti:int,tk:int,osp:int,vsp:int,at:int,tag:int,a1:int,a2:int,a3:int) -> ints =
@@ -1003,8 +1006,8 @@ fn ib_delim_hi(s:ints,src:ints,ti:int,tk:int,osp:int,vsp:int,at:int,tag:int,a1:i
   (tk==22 ? (
     tag==16 ? ib_match_comma(s,src,ti,osp,vsp,a1,a2) :
     tag==4||tag==9 ? ib_adv(ints_set(s,at+3,a3+1),ti+1,0) :
-    tag==7&&vsp>=1&&ti+2<ints_get(s,12,-1)&&ints_get(s,520000+(0)+3*(ti+1),-1)==1&&ints_get(s,520000+(0)+3*(ti+2),-1)==26 ?
-      (let s1=ib_ep_vpop(s,vsp,a2,a3) in ib_adv(ib_s2(s1,at+2,ints_get(s1,520000+(1)+3*(ti+1),-1),ints_get(s1,520000+(2)+3*(ti+1),-1)),ti+3,0)) : ints_set(s,0,0)
+    tag==7&&vsp>=1&&ti+2<ints_get(s,12,-1)&&ints_get(s,ib_d2(s,520000)+(0)+3*(ti+1),-1)==1&&ints_get(s,ib_d2(s,520000)+(0)+3*(ti+2),-1)==26 ?
+      (let s1=ib_ep_vpop(s,vsp,a2,a3) in ib_adv(ib_s2(s1,at+2,ints_get(s1,ib_d2(s,520000)+(1)+3*(ti+1),-1),ints_get(s1,ib_d2(s,520000)+(2)+3*(ti+1),-1)),ti+3,0)) : ints_set(s,0,0)
   ) :
   tk==12||(tk==24&&tag==7) ? (tag!=7||vsp<1 ? ints_set(s,0,0) : ib_adv(ints_set(ib_ep_vpop(s,vsp,a2,a3),at,8),ti+1,0)) :
   tk==62 ? (tag==16 ? ib_match_close(s,ti,osp,vsp,a1,a2) : tag!=14||vsp<1 ? ints_set(s,0,0) : ib_close_loop(s,ti,osp)) :
@@ -1036,14 +1039,14 @@ fn ib_close_while(s:ints,ti:int,o1:int,v1:int,ca:int) -> ints =
 fn ib_close_loop(s:ints,ti:int,osp:int) -> ints =
   let s0=ib_opop(s,osp),o1=ints_get(s0,15,-1),v1=ints_get(s0,14,-1) in
   o1<1||v1<1 ? ib_adv(s0,ti+1,1) :
-  let tg=ints_get(s0,455000+4*(o1-1),-1),ca=ints_get(s0,455000+4*(o1-1)+1,-1) in
+  let tg=ints_get(s0,ib_d1(s,455000)+4*(o1-1),-1),ca=ints_get(s0,ib_d1(s,455000)+4*(o1-1)+1,-1) in
   tg==19 ? (let b=ib_vt(s0,v1) in ib_adv(ib_row_alloc(ib_vpop(ib_opop(s0,o1),v1),170,b,0,0,0),ti+1,1)) :
   tg==21 ? ib_close_while(s0,ti,o1,v1,ca) :
   ib_adv(s0,ti+1,1);
 fn ib_parse_delim_b(s:ints,src:ints,ti:int,tk:int,osp:int,vsp:int,at:int) -> ints =
   osp>0 ? ib_delim_hi(s,src,ti,tk,osp,vsp,at,ints_get(s,at,-1),ints_get(s,at+1,-1),ints_get(s,at+2,-1),ints_get(s,at+3,-1)) : ib_delim_hi(s,src,ti,tk,0,vsp,at,0,0,0,0);
 fn ib_parse_delim_go(s:ints,src:ints,ti:int,tk:int) -> ints =
-  let sp=ints_get(s,15,-1) in ib_parse_delim_b(s,src,ti,tk,sp,ints_get(s,14,-1),455000+4*(sp-1));
+  let sp=ints_get(s,15,-1) in ib_parse_delim_b(s,src,ti,tk,sp,ints_get(s,14,-1),ib_d1(s,455000)+4*(sp-1));
 fn ib_parse_qmark(s:ints,ti:int) -> ints =
   let vsp=ints_get(s,14,-1) in
   vsp<1 ? ints_set(s,0,0) :
@@ -1051,12 +1054,12 @@ fn ib_parse_qmark(s:ints,ti:int) -> ints =
 
 fn ib_in_blk_step(st:int,k:int,s:ints) -> int =
   st<=0 ? st :
-  let tg=ints_get(s,455000+4*(st-1),-1) in
+  let tg=ints_get(s,ib_d1(s,455000)+4*(st-1),-1) in
   tg==8 ? st-1 : tg==14 ? -1 : 0;
 fn ib_in_block(s:ints,o1:int) -> bool =
-  o1>=2&&ints_get(s,455000+4*(o1-1),-1)==8&&iterate(ib_in_blk_step,64,o1,s)==-1;
+  o1>=2&&ints_get(s,ib_d1(s,455000)+4*(o1-1),-1)==8&&iterate(ib_in_blk_step,64,o1,s)==-1;
 fn ib_parse_infix(s:ints,src:ints,ti:int) -> ints =
-  let tk=ints_get(s,520000+(0)+3*(ti),-1),pr=(tk>=28&&tk<=38 ? (tk>=36 ? (tk==38?60:50) : tk>=32 ? 40 : tk>=30 ? 30 : 10*(tk-27)) : tk==44 ? 22 : tk==45 ? 23 : tk==40 ? 25 : tk==41||tk==46 ? 45 : tk>=42&&tk<=43 ? 60 : 0) in
+  let tk=ints_get(s,ib_d2(s,520000)+(0)+3*(ti),-1),pr=(tk>=28&&tk<=38 ? (tk>=36 ? (tk==38?60:50) : tk>=32 ? 40 : tk>=30 ? 30 : 10*(tk-27)) : tk==44 ? 22 : tk==45 ? 23 : tk==40 ? 25 : tk==41||tk==46 ? 45 : tk>=42&&tk<=43 ? 60 : 0) in
   tk==60 ? ib_infix_dot(ib_reduce(s,70),src,ti) :
   tk==63 ? ib_infix_lbr(ib_reduce(s,70),ti) :
   pr>0 ? ib_adv(ib_opush(ib_reduce(s,pr),1,tk,pr,0),ti+1,0) :
@@ -1067,18 +1070,18 @@ fn ib_parse_infix(s:ints,src:ints,ti:int) -> ints =
 fn ib_parse_step(s:ints,k:int,src:ints) -> ints =
   let ti=ints_get(s,11,-1),ed=ints_get(s,12,-1) in
   ints_get(s,0,-1)!=1||ti>ed ? s :
-  ints_get(s,13,-1)==0 ? (ib_parse_pfx_go(s,src,ti,ints_get(s,520000+(0)+3*(ti),-1),ints_get(s,520000+(1)+3*(ti),-1),ints_get(s,520000+(2)+3*(ti),-1))) : ib_parse_infix(s,src,ti);
+  ints_get(s,13,-1)==0 ? (ib_parse_pfx_go(s,src,ti,ints_get(s,ib_d2(s,520000)+(0)+3*(ti),-1),ints_get(s,ib_d2(s,520000)+(1)+3*(ti),-1),ints_get(s,ib_d2(s,520000)+(2)+3*(ti),-1))) : ib_parse_infix(s,src,ti);
 
 // Compile one queued function into 61423 format
 fn ib_write_ptypes(s:ints,k:int,hdr:int) -> ints =
-  let t=ints_get(s,ib_pf_at(ib_g(s,10),k,0),-1),off=k%6,
+  let t=ints_get(s,ib_pf_at(s,ib_g(s,10),k,0),-1),off=k%6,
       idx=hdr+9+off,v=k<6 ? t : ints_get(s,idx,-1)+(k<12 ? 8 : k<18 ? 64 : 512)*t in
   ib_set2(s,30+k,0,idx,v);
 
 fn ib_compile_fn_done(s:ints,hdr:int) -> ints =
   let n=ints_get(s,17,-1) in
   ints_get(s,0,-1)!=1||n<1||ints_get(s,14,-1)!=1 ? ints_set(s,0,0) :
-  ib_s2(s,hdr+5,n,ints_get(s,488000,-1));
+  ib_s2(s,hdr+5,n,ints_get(s,ib_d2(s,488000),-1));
 
 fn ib_cfn_s1(s0:ints,hdr:int,ar:int,fi:int) -> ints =
   ar==0 ? ints_set(s0,hdr+9,1) : iterate(ib_write_ptypes,ar,ints_set(s0,10,fi),hdr);
@@ -1086,27 +1089,27 @@ fn ib_compile_fn_run(s:ints,src:ints,fi:int,fb:int,hdr:int,ar:int,b0:int,b1:int)
   let ear=ar==0 ? 1 : ar in
   ib_compile_fn_done(
     iterate(ib_parse_step,b1-b0+1,
-      ib_set2(ib_s5(ib_s4(ib_cfn_s1(ib_s2(ib_s5(s,hdr,ints_get(s,fb+7,-1),0,0,2,hdr-2048+15),hdr+7,ear,ints_get(s,fb+3,-1)),hdr,ar,fi),10,fi,b0,b1,0),13,0,0,0,0,0),8,hdr+15,27,449000),
+      ib_set2(ib_s5(ib_s4(ib_cfn_s1(ib_s2(ib_s5(s,hdr,ints_get(s,fb+7,-1),0,0,2,hdr-2048+15),hdr+7,ear,ints_get(s,fb+3,-1)),hdr,ar,fi),10,fi,b0,b1,0),13,0,0,0,0,0),8,hdr+15,27,ib_d1(s,449000)),
       src),
     hdr);
 
 fn ib_compile_fn(s:ints,q:int,src:ints) -> ints =
   ints_get(s,0,-1)!=1||q>=ints_get(s,6,-1) ? s :
-  let fi=ints_get(s,430000+q,-1),fb=380000+48*fi,hdr=ints_get(s,8,-1),ar=ints_get(s,fb+2,-1),
+  let fi=ints_get(s,ib_d1(s,430000)+q,-1),fb=ib_d1(s,380000)+48*fi,hdr=ints_get(s,8,-1),ar=ints_get(s,fb+2,-1),
       b0=ints_get(s,fb+4,-1),b1=ints_get(s,fb+5,-1) in
-  hdr+15>375000 ? ints_set(s,0,-102) : ar<0||ar>20||b0<=0||b1<b0 ? ints_set(s,0,0) :
+  hdr+15>(ints_len(s)==2097152?768000:375000) ? ints_set(s,0,-102) : ar<0||ar>20||b0<=0||b1<b0 ? ints_set(s,0,0) :
   ib_compile_fn_run(s,src,fi,fb,hdr,ar,b0,b1);
 fn ib_copy_pool_out(s:ints,k:int,oc:int) -> ints =
-  ints_set(s,oc+k,ints_get(s,917504+k,-1));
+  ints_set(s,oc+k,ints_get(s,ib_d3(s,917504)+k,-1));
 
 fn ib_finish(s:ints) -> ints =
   ints_get(s,0,-1)!=1 ? s :
   let qc=ints_get(s,6,-1),tr=ints_get(s,9,-1),oc=ints_get(s,8,-1),ln=oc-2048,
-      pl=ints_get(s,917503,-1),tot=ln+pl,
-      tfi=ints_get(s,21,-1),esym=ints_get(s,380000+48*tfi+7,-1) in
-  tr>33600 ? ints_set(s,0,-103) : pl>131072 ? ints_set(s,0,-104) : oc+pl>380000 ? ints_set(s,0,-105) : qc<1||tr<1||pl<0||8+15*qc+11*tr!=ln ? ints_set(s,0,0) :
+      pl=ints_get(s,ib_d3(s,917503),-1),tot=ln+pl,
+      tfi=ints_get(s,21,-1),esym=ints_get(s,ib_d1(s,380000)+48*tfi+7,-1) in
+  tr>(ints_len(s)==2097152?65536:33600) ? ints_set(s,0,-103) : pl>(ints_len(s)==2097152?200000:131072) ? ints_set(s,0,-104) : oc+pl>(ints_len(s)==2097152?900000:380000) ? ints_set(s,0,-105) : qc<1||tr<1||pl<0||8+15*qc+11*tr!=ln ? ints_set(s,0,0) :
   let s1=iterate(ib_copy_pool_out,pl,s,oc) in
-  ints_set(ib_s4(ib_s4(s1,2048,61423,1+(ints_get(s,915010,-1)<<8),qc,tr),2052,esym,tot,ints_get(s,5,-1)+2,pl),1,tot);
+  ints_set(ib_s4(ib_s4(s1,2048,61423,1+(ints_get(s,ib_d3(s,915010),-1)<<8),qc,tr),2052,esym,tot,ints_get(s,5,-1)+2,pl),1,tot);
 
 fn ib_build_after_scan(s:ints,src:ints,ordinal:int) -> ints =
   let fc=ints_get(s,5,-1),tfi=ordinal<0 ? fc-1 : ordinal in
@@ -1120,5 +1123,5 @@ fn ib_lex_finish(s0:ints,src:ints,n:int,ordinal:int) -> ints =
   ib_after_lex((ints_get(s0,0,-1)!=1 ? s0 : ib_lex_end_go(s0,src,n,ints_get(s0,4,-1),ints_get(s0,19,-1))),src,ordinal);
 
 fn gs_source_inventory_build(s:ints,src:ints,n:int,ordinal:int) -> ints =
-  ints_len(s)!=1048576||n<1||n>ints_len(src)||n>524288 ? ints_set(s,0,0) :
-  ib_lex_finish(iterate(ib_lex_byte,n,ints_set(ib_set2(ib_set2(ints_set(ib_set2(ib_set2(s,0,1,2,0),4,0,5,0),20,0),29,0,915001,0),915010,0,917503,0),916700,0),src),src,n,ordinal);
+  (ints_len(s)!=1048576&&ints_len(s)!=2097152)||n<1||n>ints_len(src)||n>524288 ? ints_set(s,0,0) :
+  ib_lex_finish(iterate(ib_lex_byte,n,ints_set(ib_set2(ib_set2(ints_set(ib_set2(ib_set2(s,0,1,2,0),4,0,5,0),20,0),29,0,ib_d3(s,915001),0),ib_d3(s,915010),0,ib_d3(s,917503),0),ib_d3(s,916700),0),src),src,n,ordinal);
