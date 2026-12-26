@@ -2750,6 +2750,34 @@ jobs:
         run: |
           H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/sega-32x-hdr-pure-gs/sega_32x_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
           [ "$H" = "7a2809ee2287df0586459ef04475d7077c1b357855e6366e24f1417251d4fe83" ] && echo "SEGA_32X_HDR_PURE_GS_GATE=PASS" || { echo "SEGA_32X_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify atari-lynx-bll-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/atari-lynx-bll-pure-gs/atari_lynx_bll_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "14164b600e01c0520cbca7159099f3662150af05871d7405d369cf8cdeca4d04" ] && echo "ATARI_LYNX_BLL_PURE_GS_GATE=PASS" || { echo "ATARI_LYNX_BLL_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify atari-st-prg-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/atari-st-prg-pure-gs/atari_st_prg_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "23a306ba0f559ea2c7b1653cea461d1b5f973b0c2c5da49a092864a8a501b86f" ] && echo "ATARI_ST_PRG_PURE_GS_GATE=PASS" || { echo "ATARI_ST_PRG_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify dc-vmu-vms-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/dc-vmu-vms-pure-gs/dc_vmu_vms_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "81ed37cec61cc731e8e5c01584c8727c1d818ec5f525f6c9f59b13e4ad4f0d14" ] && echo "DC_VMU_VMS_PURE_GS_GATE=PASS" || { echo "DC_VMU_VMS_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify n64-mpk-mempak-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/n64-mpk-mempak-pure-gs/n64_mpk_mempak_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "33a7f73e7dc33a626da2ea5377dee070180cea5678b1fd729f98061b85b3a392" ] && echo "N64_MPK_MEMPAK_PURE_GS_GATE=PASS" || { echo "N64_MPK_MEMPAK_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify nes-nsf2-ext-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/nes-nsf2-ext-pure-gs/nes_nsf2_ext_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "2cca0068eb8532dc98ca99202b9352d1bb1c488b4e4bb7a5cf8bd5ca8adfa050" ] && echo "NES_NSF2_EXT_PURE_GS_GATE=PASS" || { echo "NES_NSF2_EXT_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify wii-cert-chain-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/wii-cert-chain-pure-gs/wii_cert_chain_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "5a97e87193510c4e41bbc7ac06e4c5626ee149c58749af40ab350210d14bfa6d" ] && echo "WII_CERT_CHAIN_PURE_GS_GATE=PASS" || { echo "WII_CERT_CHAIN_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify wii-u-rpx-hdr-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/wii-u-rpx-hdr-pure-gs/wii_u_rpx_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "1be1b2c7d560a8c8f220c293d2598ae95c519c160afd134fb5745eda5a237a16" ] && echo "WII_U_RPX_HDR_PURE_GS_GATE=PASS" || { echo "WII_U_RPX_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
