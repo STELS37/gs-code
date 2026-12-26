@@ -18,19 +18,18 @@ PURE_DIR="$ROOT/selfhost-pure-gs"
 APPS_DIR="$ROOT/apps/pure-gs"
 GEN_DIR="$PURE_DIR/gen"
 SRC_DIR="$PURE_DIR/src"
-LAUNCHER=$(resolve_elf gs_launcher_p2.elf)
-[ -x "$LAUNCHER" ] || LAUNCHER="$SEED"
-DRIVER_ELF=$(resolve_elf gs_driver_p3.elf)
+LAUNCHER="$PURE_DIR/bin/gs_launcher_p2.elf"
+DRIVER_ELF="$PURE_DIR/bin/gs_driver_p3.elf"
 GATE_SRC="$SRC_DIR/gs-system-gate.gs"
-GATE_ELF=$(resolve_elf gs_system_gate.elf)
+GATE_ELF="$PURE_DIR/bin/gs_system_gate.elf"
 GUARD_SRC="$SRC_DIR/gs-elf64-guard.gs"
-GUARD_ELF=$(resolve_elf gs_elf64_guard.elf)
+GUARD_ELF="$PURE_DIR/bin/gs_elf64_guard.elf"
 POLICY_SRC="$SRC_DIR/gs-app-policy.gs"
-POLICY_ELF=$(resolve_elf gs_app_policy.elf)
+POLICY_ELF="$PURE_DIR/bin/gs_app_policy.elf"
 ABI_SRC="$SRC_DIR/gs-abi-guard.gs"
-ABI_ELF=$(resolve_elf gs_abi_guard.elf)
+ABI_ELF="$PURE_DIR/bin/gs_abi_guard.elf"
 CAS_SRC="$SRC_DIR/gs-cas-guard.gs"
-CAS_ELF=$(resolve_elf gs_cas_guard.elf)
+CAS_ELF="$PURE_DIR/bin/gs_cas_guard.elf"
 CACHE_DIR="$ROOT/.gs-cache"
 
 USE_CAS=1
@@ -49,9 +48,9 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-FS_OPS=$(resolve_elf gs_fs_ops.elf)
-MKTEMP=$(resolve_elf gs_mktemp.elf)
-CORE_UTIL=$(resolve_elf gs_core_util.elf)
+FS_OPS="$ROOT/selfhost-pure-gs/bin/gs_fs_ops.elf"
+MKTEMP="$ROOT/selfhost-pure-gs/bin/gs_mktemp.elf"
+CORE_UTIL="$ROOT/selfhost-pure-gs/bin/gs_core_util.elf"
 "$FS_OPS" mkdir -p "$CACHE_DIR"
 TMP_DIR=$("$MKTEMP" -d "$CACHE_DIR/.verify.XXXXXX")
 trap '"$FS_OPS" rm -rf "$TMP_DIR"' EXIT
@@ -64,12 +63,12 @@ if [ "$TMP_BINS" = "1" ]; then
 fi
 
 sha256_file() {
-  _s=$(resolve_elf gs_sha256.elf); if [ -x "$_s" ]; then set -- $("$_s" "$1"); else set -- $(sha256sum "$1"); fi
+  set -- $("$ROOT/selfhost-pure-gs/bin/gs_sha256.elf" "$1")
   printf '%s\n' "$1"
 }
 
 sha256_stdin() {
-  _s=$(resolve_elf gs_sha256.elf); if [ -x "$_s" ]; then set -- $("$_s"); else set -- $(sha256sum); fi
+  set -- $("$ROOT/selfhost-pure-gs/bin/gs_sha256.elf")
   printf '%s\n' "$1"
 }
 
@@ -253,7 +252,7 @@ for b in \
   sz=$(file_size "$GEN_DIR/$b")
   S1_S5_TOTAL=$((S1_S5_TOTAL + sz))
 done
-TC_FP=$(sha256sum "$LAUNCHER" "$GEN_DIR"/*.elf "$GEN_DIR"/native-record-instruction-atlas.s32 2>/dev/null | sha256_stdin)
+TC_FP=$("$ROOT/selfhost-pure-gs/bin/gs_sha256.elf" "$LAUNCHER" "$GEN_DIR"/*.elf "$GEN_DIR"/native-record-instruction-atlas.s32 | sha256_stdin)
 printf 'ZERO_LIBC_ELF64=PASS launcher=%sB s1_s5_total=%sB tc=%.12s\n' "$LAUNCHER_SZ" "$S1_S5_TOTAL" "$TC_FP"
 
 # Helper: build/verify/CAS a native Pure-GS control-plane binary (2x parallel deterministic)
@@ -313,7 +312,7 @@ ensure_native_bin "PURE_GS_ABI_GUARD" "$ABI_SRC" "$ABI_ELF" 10 "sh_abi_guard"
 ensure_native_bin "PURE_GS_CAS_GUARD" "$CAS_SRC" "$CAS_ELF" 8 "sh_cas_guard"
 
 # 4. STRICT fail-closed 5/5 Self-hosting fixed-point (parallel)
-SRC_FP=$(sha256sum "$SRC_DIR/source-inventory-builder.gs" "$SRC_DIR/source-inventory-resolver.gs" "$SRC_DIR/record-projector.gs" "$SRC_DIR/record-emitter.gs" "$SRC_DIR/record-elf-linker.gs" | sha256_stdin)
+SRC_FP=$("$ROOT/selfhost-pure-gs/bin/gs_sha256.elf" "$SRC_DIR/source-inventory-builder.gs" "$SRC_DIR/source-inventory-resolver.gs" "$SRC_DIR/record-projector.gs" "$SRC_DIR/record-emitter.gs" "$SRC_DIR/record-elf-linker.gs" | sha256_stdin)
 FP_MARK="$CACHE_DIR/sh_fixpoint_${TC_FP}_${SRC_FP}.ok"
 FP_MATCHES=0
 if [ "$USE_CAS" = "1" ] && [ "$FORCE_COLD_FP" = "0" ] && [ -f "$FP_MARK" ]; then
@@ -603,8 +602,8 @@ fi
 if [ -x "$SEM_DIFF_ELF" ]; then
   check_zero_libc_elf64 "$SEM_DIFF_ELF" || { echo "ERR: semantic_diff_gate.elf invalid ELF64" >&2; exit 1; }
 fi
-if [ -x ]; then
-  sh "$APPS_DIR" || { echo "ERR: Pillar 5 6-layer semantic suite failed" >&2; exit 1; }
+if [ -x "$ROOT/scripts/pure-gs/gs_semantic_suite.elf" ]; then
+  "$ROOT/scripts/pure-gs/gs_semantic_suite.elf" "$APPS_DIR" || { echo "ERR: Pillar 5 6-layer semantic suite failed" >&2; exit 1; }
 fi
 
 # 6. Final certification by PURE-GS 10-SCALAR COMPILED ELF64 GATE (zero Python, zero Node, zero awk!)

@@ -13,14 +13,17 @@ PACK="$BIN_DIR/gs_pack_le.elf"
 OD="$BIN_DIR/gs_od_read.elf"
 GEN="$SCRIPT_DIR/pure-gs/gs_cap_bpf_gen.elf"
 MANIFEST="$ROOT_DIR/examples/cap-io-service/manifest.json"
+DEFAULT_RUNNER="$ROOT_DIR/integration/cap-io-seccomp-pure-gs/gs_cap_bpf_run_proto.elf"
 RUN_SRC="$ROOT_DIR/examples/cap-io-service/gs_cap_bpf_run.c"
 
 for f in "$ENV_EXEC" "$DRIVER_ELF" "$PACK" "$OD" "$GEN" "$MANIFEST"; do
   [ -f "$f" ] || { echo "GS_CAP_BPF_APPS=FAIL missing=$f" >&2; exit 1; }
 done
+USE_GCC_REF=0
 if [ -n "${GS_CAP_BPF_RUN_BIN:-}" ]; then
   [ -x "$GS_CAP_BPF_RUN_BIN" ] || { echo "GS_CAP_BPF_APPS=FAIL missing_or_nonexec=$GS_CAP_BPF_RUN_BIN" >&2; exit 1; }
-else
+elif [ "${GS_CAP_BPF_USE_GCC_REF:-0}" = "1" ] || [ ! -x "$DEFAULT_RUNNER" ]; then
+  USE_GCC_REF=1
   [ -f "$RUN_SRC" ] || { echo "GS_CAP_BPF_APPS=FAIL missing=$RUN_SRC" >&2; exit 1; }
   if ! command -v gcc >/dev/null 2>&1; then
     echo "GS_CAP_BPF_APPS=FAIL reason=missing_gcc" >&2
@@ -71,11 +74,14 @@ BPF_BYTES="$(hdr_u32 "$WORK/gs_cap_bpf_gen.h" GS_CAP_BPF_BYTES)"
 if [ -n "${GS_CAP_BPF_RUN_BIN:-}" ]; then
   RUNNER="$GS_CAP_BPF_RUN_BIN"
   RUNNER_MODE="prebuilt"
-else
+elif [ "$USE_GCC_REF" = "1" ]; then
   RUNNER="$WORK/gs_cap_bpf_run.elf"
   RUNNER_MODE="gcc_ref"
   gcc -nostdlib -static -Os -ffreestanding -fno-builtin -fno-stack-protector -fno-asynchronous-unwind-tables \
     -Wl,-Ttext-segment=0x1000000 -I"$WORK" "$RUN_SRC" -o "$RUNNER"
+else
+  RUNNER="$DEFAULT_RUNNER"
+  RUNNER_MODE="prebuilt"
 fi
 
 OPS_ORACLE="$ROOT_DIR/examples/zero-libc/ops_policy_oracle_gs.elf"

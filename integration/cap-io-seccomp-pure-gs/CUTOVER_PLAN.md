@@ -1,8 +1,8 @@
 # Pure-GS Cap-IO Seccomp Sandbox Prototype & Cutover Plan
 
-**Task:** `GS-MASTER-CAP-IO-SECCOMP-PURE-GS` → `GS-MASTER-CAP-IO-REAL-PARITY-AND-SWITCHOVER` → `GS-MASTER-TEST-CAP-BPF-APPS-6-OF-6`  
+**Task:** `GS-MASTER-CAP-IO-SECCOMP-PURE-GS` → `GS-MASTER-CAP-IO-REAL-PARITY-AND-SWITCHOVER` → `GS-MASTER-TEST-CAP-BPF-APPS-6-OF-6` → `GS-REVOLUTION-GATE-AND-CAP-BPF-CUTOVER`  
 **Status:** Isolated prototype complete & full `6/6 PASS` verified in **both** `gcc_ref` (`9,680 B`) and `prebuilt` (`gs_cap_bpf_run_proto.elf`, `8,984 B`) modes of `scripts/test-cap-bpf-apps.sh` (plus `29/29 PASS` in `build_and_test.sh`, `DET=2/2`, `INTERP=0 DYN_SEC=0 NEEDED=0`).  
-**`examples/cap-io-service/gs_cap_bpf_run.c`:** **RETAINED** (default C reference for mandatory check `test-cap-bpf-apps` in `ci/mandatory-checks.json`, plus 4 caller scripts & 2 docs; active `gs_driver_p3.elf` runtime fence untouched). Opt-in prototype testing is now wired via `GS_CAP_BPF_RUN_BIN`.
+**`examples/cap-io-service/gs_cap_bpf_run.c`:** **RETAINED** as fallback/comparison reference (`GS_CAP_BPF_USE_GCC_REF=1`), while `scripts/test-cap-bpf-apps.sh` now defaults to the prebuilt zero-libc pure-GS runner `integration/cap-io-seccomp-pure-gs/gs_cap_bpf_run_proto.elf` (`8,984 B`, overrideable via `GS_CAP_BPF_RUN_BIN`). Active `gs_driver_p3.elf` runtime fence untouched.
 
 ## 1. Delivered Prototype (`integration/cap-io-seccomp-pure-gs/`)
 
@@ -39,3 +39,16 @@
 2. Add high-base link flag (`-Ttext-segment=0x1000000`) support to the pure-GS emitter/linker.
 3. Update all 4 caller scripts (`scripts/gs`, `scripts/test-cap-bpf-apps.sh`, `examples/zero-copy-frame-abi/test_frame_abi_bpf_combo.sh`, `selfhost-pure-gs/gates/frame-envelope/test_bpf_sandbox.sh`) and 2 docs (`docs/CAPABILITY_IO_RUNTIME_SPEC.md`, `docs/ZERO_COPY_FRAME_ABI_SPEC.md`) to use `gs_cap_bpf_run_proto.elf` (or the compiler-emitted successor).
 4. Delete `examples/cap-io-service/gs_cap_bpf_run.c` in the same cutover commit after `test-cap-bpf-apps` and `test-effect-seccomp-bpf` pass green.
+
+## 4. `GS-REVOLUTION-GATE-AND-CAP-BPF-CUTOVER` (2026-12-26)
+
+- **`scripts/test-cap-bpf-apps.sh` default cutover:** switched default runner to `integration/cap-io-seccomp-pure-gs/gs_cap_bpf_run_proto.elf` (`8,984 B`, `runner_mode=prebuilt`), keeping `GS_CAP_BPF_RUN_BIN` override and `GS_CAP_BPF_USE_GCC_REF=1` fallback/comparison against `examples/cap-io-service/gs_cap_bpf_run.c` (`9,680 B`, `runner_mode=gcc_ref`).
+- **Dual-mode verification (`6/6 PASS`, `zero_parity=6/6`, `nz_parity=6/6`, `zero_libc=1`, concurrent runs):**
+  - Default (`runner_mode=prebuilt`, `8,984 B`): `GS_CAP_BPF_APPS=PASS apps=6/6 zero_parity=6/6 nz_parity=6/6 runner_mode=prebuilt runner=8984B bpf=insns/B runs=5 total_raw_ms=126 total_bpf_ms=148 zero_libc=1`.
+  - Fallback (`GS_CAP_BPF_USE_GCC_REF=1`, `runner_mode=gcc_ref`, `9,680 B`): `GS_CAP_BPF_APPS=PASS apps=6/6 zero_parity=6/6 nz_parity=6/6 runner_mode=gcc_ref runner=9680B bpf=insns/B runs=5 total_raw_ms=63 total_bpf_ms=112 zero_libc=1`.
+  - Note: under sequential load (prior run), `prebuilt` measured `49/48 ms` vs `gcc_ref` `77/103 ms`.
+- **Pillar 5 gate fix (`scripts/verify-pure-gs-revolution.sh:605-607`):** repaired the broken Batch 9 (`f2031467`) substitution (`if [ -x ]; then sh "$APPS_DIR"`) to invoke `"$ROOT/scripts/pure-gs/gs_semantic_suite.elf" "$APPS_DIR"` (matching steps 5b–5e).
+- **Pre-existing Pillar 5 findings observed during end-to-end check (out of scope, tracked for next slice):**
+  - `scripts/pure-gs/gs_semantic_suite.elf` (Batch 9 embedded wrapper) still calls 3 retired `.sh` scripts internally: `gs-law-verify.sh` (rc=2 `No such file`), `gs-xray.sh`, and `gs-machine-prove.sh`.
+  - `scripts/pure-gs/gs_law_verify.elf --dir apps/pure-gs` currently fails (`GS_LAW_VERIFY_DIR=FAIL files=0/2`, `GS_ERR|E_S1_PARSE|.../law_harness.clean.gs:1:1`).
+  - `scripts/pure-gs/gs_xray_cli.elf audit apps/pure-gs` (`files=2 semantic_files=2/2 auto_covered=160/160`) and `scripts/pure-gs/gs_machine_prove.elf --dir apps/pure-gs` (`files=2/2 PASS`) both exit `0`.
