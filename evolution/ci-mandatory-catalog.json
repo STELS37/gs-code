@@ -1896,6 +1896,34 @@
         "mkdir -p .gs-cache/cas && BIN=.gs-cache/cas/gs_target_router.elf && { [ -x \"$BIN\" ] && [ ! tools/gs-canon/gs_target_router.gs -nt \"$BIN\" ] || ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_target_router.gs \"$BIN\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null; } && env -i PATH=\"\" \"$BIN\" --selftest >/dev/null && env -i PATH=\"\" \"$BIN\" check-cap x86_64-linux network >/dev/null && ! env -i PATH=\"\" \"$BIN\" check-cap wasm32-mvp audio_hw >/dev/null && ! env -i PATH=\"\" \"$BIN\" check-cap x86_64-linux audio_hw >/dev/null && env -i PATH=\"\" \"$BIN\" check-projects gs.projects.jsonl >/dev/null"
       ],
       "status": "active"
+    },
+    {
+      "id": "gs-sha256sums-elf-guard",
+      "source": "tools/gs-canon/gs_sha256sums_elf_guard.gs",
+      "tool": "sh",
+      "inputs": [
+        "tools/gs-canon/gs_sha256sums_elf_guard.gs",
+        "bootstrap/stages/SHA256SUMS",
+        "scripts/pure-gs/SHA256SUMS",
+        "integration/evolution-core/SHA256SUMS"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "GS_SUMS_ELF_ST 2/2 OK and GS_SUMS_ELF_OK on bootstrap/stages, scripts/pure-gs, integration/evolution-core SHA256SUMS"
+      },
+      "real_failures": [
+        "evicted_elf_entry_left_in_sha256sums"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "command": [
+        "sh",
+        "-c",
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/gs_sha256sums_elf_guard.elf; mkdir -p \"$(dirname \"$OUT\")\"; { [ -x \"$OUT\" ] && [ ! tools/gs-canon/gs_sha256sums_elf_guard.gs -nt \"$OUT\" ]; } || env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_sha256sums_elf_guard.gs \"$OUT\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null; env -i PATH=\"\" \"$OUT\" --selftest >/dev/null && env -i PATH=\"\" \"$OUT\" bootstrap/stages/SHA256SUMS >/dev/null && env -i PATH=\"\" \"$OUT\" scripts/pure-gs/SHA256SUMS >/dev/null && env -i PATH=\"\" \"$OUT\" integration/evolution-core/SHA256SUMS >/dev/null"
+      ],
+      "status": "active"
     }
   ]
 }
