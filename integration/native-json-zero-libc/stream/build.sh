@@ -38,9 +38,14 @@ ld -static --no-dynamic-linker -s -nostdlib -e _start \
 (cd "$ROOT" && "$ROOT/scripts/gs-build.sh" "$DIR/json_stream_gs_dups.gs" "$GS_DUPS" \
   --regions 2 --scalars 1 --geo 512,256,0,0,0,0,0,0 --scalar-result)
 
-gcc -c -ffreestanding -fno-builtin -fno-stack-protector -fno-pie -mno-red-zone -Os \
-  -Wall -Wextra -Werror "$DIR/probe_stream_gs.c" -o "$TMP/probe_stream_gs.o"
-ld -static --no-dynamic-linker -s -nostdlib -e _start "$TMP/probe_stream_gs.o" -o "$GS_PROBE"
+# Pure-GS zero-libc deterministic build for probe_stream_gs.elf
+"$ROOT/scripts/gs-selfhost-compile.sh" "$DIR/probe_stream_gs.gs" "$TMP/probe_stream_gs_1.elf" --cli --no-isolate >/dev/null
+"$ROOT/scripts/gs-selfhost-compile.sh" "$DIR/probe_stream_gs.gs" "$TMP/probe_stream_gs_2.elf" --cli --no-isolate >/dev/null
+cmp "$TMP/probe_stream_gs_1.elf" "$TMP/probe_stream_gs_2.elf" || {
+  echo "FAIL: probe_stream_gs.elf non-deterministic" >&2
+  exit 1
+}
+cp -f "$TMP/probe_stream_gs_1.elf" "$GS_PROBE"
 
 chmod 0755 "$OUT" "$OPT_GATE" "$GS_PARSE" "$GS_DUPS" "$GS_PROBE" "$DIR/build.sh" "$DIR/verify_parity.sh"
 
@@ -58,5 +63,5 @@ done
   gs_opt_manifests_gate.c gs_opt_manifests_gate.elf \
   json_stream_gs_parse.gs json_stream_gs_parse.elf \
   json_stream_gs_dups.gs json_stream_gs_dups.elf \
-  probe_stream_gs.c probe_stream_gs.elf \
+  probe_stream_gs.gs probe_stream_gs.elf \
   verify_parity.sh > SHA256SUMS && chmod 0644 SHA256SUMS && sha256sum -c SHA256SUMS)
