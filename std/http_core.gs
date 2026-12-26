@@ -204,10 +204,26 @@ fn h1_find_byte_step(s:ints, i:int, base:int, end_p:int, needle:int, dst:int) ->
   (base + i >= end_p) ? s :
   (he_rb(s, base + i) == needle) ? he_wr(s, dst, base + i) : s;
 
+/// [HTTP core] h1 find byte r8. Params: (s, base, end_p, needle, dst). Returns: ints (8-step unrolled early-exit).
+fn h1_find_byte_r8(s:ints, base:int, end_p:int, needle:int, dst:int) -> ints =
+  he_rd(s, dst) >= 0 ? s :
+  let s1 = h1_find_byte_step(s, 0, base, end_p, needle, dst) in he_rd(s1, dst) >= 0 ? s1 :
+  let s2 = h1_find_byte_step(s1, 1, base, end_p, needle, dst) in he_rd(s2, dst) >= 0 ? s2 :
+  let s3 = h1_find_byte_step(s2, 2, base, end_p, needle, dst) in he_rd(s3, dst) >= 0 ? s3 :
+  let s4 = h1_find_byte_step(s3, 3, base, end_p, needle, dst) in he_rd(s4, dst) >= 0 ? s4 :
+  let s5 = h1_find_byte_step(s4, 4, base, end_p, needle, dst) in he_rd(s5, dst) >= 0 ? s5 :
+  let s6 = h1_find_byte_step(s5, 5, base, end_p, needle, dst) in he_rd(s6, dst) >= 0 ? s6 :
+  let s7 = h1_find_byte_step(s6, 6, base, end_p, needle, dst) in he_rd(s7, dst) >= 0 ? s7 :
+  h1_find_byte_step(s7, 7, base, end_p, needle, dst);
+
+/// [HTTP core] h1 find byte c8. Params: (s, i, from, end_p, needle, dst). Returns: ints.
+fn h1_find_byte_c8(s:ints, i:int, from:int, end_p:int, needle:int, dst:int) -> ints =
+  he_rd(s, dst) >= 0 ? s : h1_find_byte_r8(s, from + (i << 3), end_p, needle, dst);
+
 /// [HTTP core] h1 find byte. Params: (s, from, end_p, needle, dst). Returns: ints (fail-closed on invalid input).
 fn h1_find_byte(s:ints, from:int, end_p:int, needle:int, dst:int) -> ints =
   (end_p <= from) ? he_wr(s, dst, -1) :
-  iterate(h1_find_byte_step, end_p - from, he_wr(s, dst, -1), from, end_p, needle, dst);
+  iterate(h1_find_byte_c8, ((end_p - from) + 7) >> 3, he_wr(s, dst, -1), from, end_p, needle, dst);
 
 /// [HTTP core] h1 find crlf step. Params: (s, i, from, end_p, dst). Returns: ints (fail-closed on invalid input).
 fn h1_find_crlf_step(s:ints, i:int, from:int, end_p:int, dst:int) -> ints =
@@ -215,10 +231,26 @@ fn h1_find_crlf_step(s:ints, i:int, from:int, end_p:int, dst:int) -> ints =
   (from + i + 1 >= end_p) ? s :
   (he_rb(s, from + i) == 13 && he_rb(s, from + i + 1) == 10) ? he_wr(s, dst, from + i) : s;
 
+/// [HTTP core] h1 find crlf r8. Params: (s, base, end_p, dst). Returns: ints (8-step unrolled early-exit).
+fn h1_find_crlf_r8(s:ints, base:int, end_p:int, dst:int) -> ints =
+  he_rd(s, dst) >= 0 ? s :
+  let s1 = h1_find_crlf_step(s, 0, base, end_p, dst) in he_rd(s1, dst) >= 0 ? s1 :
+  let s2 = h1_find_crlf_step(s1, 1, base, end_p, dst) in he_rd(s2, dst) >= 0 ? s2 :
+  let s3 = h1_find_crlf_step(s2, 2, base, end_p, dst) in he_rd(s3, dst) >= 0 ? s3 :
+  let s4 = h1_find_crlf_step(s3, 3, base, end_p, dst) in he_rd(s4, dst) >= 0 ? s4 :
+  let s5 = h1_find_crlf_step(s4, 4, base, end_p, dst) in he_rd(s5, dst) >= 0 ? s5 :
+  let s6 = h1_find_crlf_step(s5, 5, base, end_p, dst) in he_rd(s6, dst) >= 0 ? s6 :
+  let s7 = h1_find_crlf_step(s6, 6, base, end_p, dst) in he_rd(s7, dst) >= 0 ? s7 :
+  h1_find_crlf_step(s7, 7, base, end_p, dst);
+
+/// [HTTP core] h1 find crlf c8. Params: (s, i, from, end_p, dst). Returns: ints.
+fn h1_find_crlf_c8(s:ints, i:int, from:int, end_p:int, dst:int) -> ints =
+  he_rd(s, dst) >= 0 ? s : h1_find_crlf_r8(s, from + (i << 3), end_p, dst);
+
 /// [HTTP core] h1 find crlf. Params: (s, from, end_p, dst). Returns: ints (fail-closed on invalid input).
 fn h1_find_crlf(s:ints, from:int, end_p:int, dst:int) -> ints =
   (end_p - from < 2) ? he_wr(s, dst, -1) :
-  iterate(h1_find_crlf_step, end_p - from - 1, he_wr(s, dst, -1), from, end_p, dst);
+  iterate(h1_find_crlf_c8, ((end_p - from - 1) + 7) >> 3, he_wr(s, dst, -1), from, end_p, dst);
 
 /// [HTTP core] h1 match lit http. Params: (s, off). Returns: int (negative/non-zero signals contract error).
 fn h1_match_lit_http(s:ints, off:int) -> int =

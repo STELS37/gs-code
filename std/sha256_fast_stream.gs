@@ -170,14 +170,23 @@ effect(mmap) fn s256f_memcopy(dst:int, src:int, n:int) -> int =
   let vr = (rem > 0) ? (iterate(s256f_memcopy_s, rem, dst + pos, src + pos) & 0) : 0 in
   0 + ((vq + vr) & 0);
 
-effect(mmap) fn s256f_digest_buf(data:int, len:int, out32:int) -> int =
-  let arena = sys_mmap_rw(1280) in
-  let ctx = arena in
-  let w = arena + 160 in
+/// [sha256 fast stream] s256f arena bytes. Returns: int (required caller arena size in bytes).
+fn s256f_arena_bytes() -> int = 1280;
+
+effect(mmap)
+/// [sha256 fast stream] s256f arena init. Params: (arena). Returns: int (initialized arena pointer).
+fn s256f_arena_init(arena:int) -> int =
   let k = s256f_init_kbuf_at(arena + 672) in
+  let v = buf_set_u64(arena + 1184, 0, arena + 160) + buf_set_u64(arena + 1184, 8, k) in
+  arena + (v & 0);
+
+effect(mmap)
+/// [sha256 fast stream] s256f digest buf arena. Params: (arena, data, len, out32). Returns: int (0 on ok).
+fn s256f_digest_buf_arena(arena:int, data:int, len:int, out32:int) -> int =
+  let ctx = arena in
   let wk = arena + 1184 in
   let blk = arena + 1200 in
-  let vi = s256f_init_h(ctx) + buf_set_u64(wk, 0, w) + buf_set_u64(wk, 8, k) + buf_set_u64(ctx, 128, data) in
+  let vi = s256f_init_h(ctx) + buf_set_u64(ctx, 128, data) in
   let nblk = len >> 6 in
   let vb = (nblk > 0) ? (iterate(s256f_blk_fast_s, nblk, ctx, wk) & 0) : 0 in
   let off = nblk << 6 in
@@ -195,3 +204,6 @@ effect(mmap) fn s256f_digest_buf(data:int, len:int, out32:int) -> int =
              buf_set_u64(ctx, 88, std_bin_bswap32(buf_u64(ctx, 48)) | (std_bin_bswap32(buf_u64(ctx, 56)) << 32)) in
   let vc = s256f_memcopy(out32, ctx + 64, 32) in
   0 + ((vi + vb + vz + vcp + vp + vov + vl + vf + vout + vc) & 0);
+
+effect(mmap) fn s256f_digest_buf(data:int, len:int, out32:int) -> int =
+  s256f_digest_buf_arena(s256f_arena_init(sys_mmap_rw(1280)), data, len, out32);

@@ -381,14 +381,46 @@ fn bslice_cstr_len_step(acc:int, i:int, ptr:int) -> int =
   acc >= 0 ? acc : bslice_u8(ptr, i) == 0 ? i : (0 - 1);
 
 effect(mmap)
-/// [slice] bslice cstr len u64 step. Params: (acc, i, ptr). Returns: int (first word offset containing NUL or -1).
-fn bslice_cstr_len_u64_s(acc:int, i:int, ptr:int) -> int =
-  acc >= 0 ? acc :
-  let o = i << 3 in
-  let w = buf_u64(ptr, o) in
+/// [slice] bslice cstr len u64 step. Params: (st, _i, ptr, nw). Returns: int (packed found<<32 | widx).
+fn bslice_cstr_len_u64_s(st:int, _i:int, ptr:int, nw:int) -> int =
+  let stop = st >> 32 in
+  let wi = st & 4294967295 in
+  (stop != 0 || wi >= nw) ? (wi | (1 << 32)) :
+  let w = buf_u64(ptr, wi << 3) in
   let lo = 72340172838076673 in
   let hi = lo << 7 in
-  ((w - lo) & (w ^ (0 - 1)) & hi) != 0 ? o : (0 - 1);
+  ((w - lo) & (w ^ (0 - 1)) & hi) != 0 ? (wi | (2 << 32)) : (wi + 1);
+
+effect(mmap)
+/// [slice] bslice cstr len u64 r8. Params: (st, ptr, nw). Returns: int (packed stop<<32 | widx).
+fn bslice_cstr_len_u64_r8(st:int, ptr:int, nw:int) -> int =
+  (st >> 32) != 0 ? st :
+  let s1 = bslice_cstr_len_u64_s(st, 0, ptr, nw) in (s1 >> 32) != 0 ? s1 :
+  let s2 = bslice_cstr_len_u64_s(s1, 0, ptr, nw) in (s2 >> 32) != 0 ? s2 :
+  let s3 = bslice_cstr_len_u64_s(s2, 0, ptr, nw) in (s3 >> 32) != 0 ? s3 :
+  let s4 = bslice_cstr_len_u64_s(s3, 0, ptr, nw) in (s4 >> 32) != 0 ? s4 :
+  let s5 = bslice_cstr_len_u64_s(s4, 0, ptr, nw) in (s5 >> 32) != 0 ? s5 :
+  let s6 = bslice_cstr_len_u64_s(s5, 0, ptr, nw) in (s6 >> 32) != 0 ? s6 :
+  let s7 = bslice_cstr_len_u64_s(s6, 0, ptr, nw) in (s7 >> 32) != 0 ? s7 :
+  bslice_cstr_len_u64_s(s7, 0, ptr, nw);
+
+effect(mmap)
+/// [slice] bslice cstr len u64 r64. Params: (st, ptr, nw). Returns: int (packed stop<<32 | widx).
+fn bslice_cstr_len_u64_r64(st:int, ptr:int, nw:int) -> int =
+  (st >> 32) != 0 ? st :
+  let s1 = bslice_cstr_len_u64_r8(st, ptr, nw) in (s1 >> 32) != 0 ? s1 :
+  let s2 = bslice_cstr_len_u64_r8(s1, ptr, nw) in (s2 >> 32) != 0 ? s2 :
+  let s3 = bslice_cstr_len_u64_r8(s2, ptr, nw) in (s3 >> 32) != 0 ? s3 :
+  let s4 = bslice_cstr_len_u64_r8(s3, ptr, nw) in (s4 >> 32) != 0 ? s4 :
+  let s5 = bslice_cstr_len_u64_r8(s4, ptr, nw) in (s5 >> 32) != 0 ? s5 :
+  let s6 = bslice_cstr_len_u64_r8(s5, ptr, nw) in (s6 >> 32) != 0 ? s6 :
+  let s7 = bslice_cstr_len_u64_r8(s6, ptr, nw) in (s7 >> 32) != 0 ? s7 :
+  bslice_cstr_len_u64_r8(s7, ptr, nw);
+
+effect(mmap)
+/// [slice] bslice cstr len u64 chunk64. Params: (st, _i, ptr, nw). Returns: int (packed stop<<32 | widx).
+fn bslice_cstr_len_u64_chunk64(st:int, _i:int, ptr:int, nw:int) -> int =
+  (st >> 32) != 0 ? st : bslice_cstr_len_u64_r64(st, ptr, nw);
 
 effect(mmap)
 /// [slice] bslice cstr len. Params: (ptr, max_len). Returns: int (length up to max_len, or 0 for invalid).
@@ -396,9 +428,11 @@ fn bslice_cstr_len(ptr:int, max_len:int) -> int =
   (ptr <= 0 || max_len <= 0) ? 0 :
   let nw = max_len >> 3 in
   let rem = max_len & 7 in
-  let wr = nw > 0 ? iterate(bslice_cstr_len_u64_s, nw, 0 - 1, ptr) : (0 - 1) in
-  wr >= 0 ?
-    (let br = iterate(bslice_cstr_len_step, 8, 0 - 1, ptr + wr) in wr + (br < 0 ? 8 : br)) :
+  let c64 = (nw + 63) >> 6 in
+  let st1 = c64 > 0 ? iterate(bslice_cstr_len_u64_chunk64, c64, 0, ptr, nw) : 0 in
+  let found = (st1 >> 32) == 2 ? ((st1 & 4294967295) << 3) : (0 - 1) in
+  found >= 0 ?
+    (let br = iterate(bslice_cstr_len_step, 8, 0 - 1, ptr + found) in found + (br < 0 ? 8 : br)) :
     (let base = nw << 3 in
      rem > 0 ?
        (let br = iterate(bslice_cstr_len_step, rem, 0 - 1, ptr + base) in br < 0 ? max_len : base + br) :
