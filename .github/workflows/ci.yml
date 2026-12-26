@@ -4303,6 +4303,15 @@ jobs:
       - name: Verify technitium-dns-cfg-hdr-pure-gs pure-GS gate
         run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/technitium-dns-cfg-hdr-pure-gs/technitium_dns_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "37d6e13ccf2fec4993b22a3857cb861e5d32a37d5f23f1d898d7ff7796a27d4f" ]
 
+      - name: Verify coveragerc-ini-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/coveragerc-ini-hdr-pure-gs/coveragerc_ini_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "2fae90cd68be720deb3a754927994fca2c565a6b9645b80159b97f5376e24df5" ]
+      - name: Verify keepalived-conf-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/keepalived-conf-hdr-pure-gs/keepalived_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "f95a04cea25e6bd2f20b9bcd9df750c3efd55647f320611f265e6edb259811f3" ]
+      - name: Verify rspack-json-cfg-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/rspack-json-cfg-hdr-pure-gs/rspack_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "b290699465a5f9905450a924838768d97ba6a2136b33cffffcee6107f7242f42" ]
+      - name: Verify snmp-exporter-yaml-cfg-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\004\000\000\000\000\000\000'; dd if=/dev/zero bs=4096 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/snmp-exporter-yaml-cfg-hdr-pure-gs/snmp_exporter_yaml_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "7a9e8cba76f6325bebfd4b1b60ef6d0c7c9acdcde45a9de47b7e6314ab80cf14" ]
+
   docs:
     name: Zero-Node Pure-GS Docs Sync
     needs: verify
