@@ -761,7 +761,7 @@ fn parse_dec_step(b:int, _i:int) -> int =
    (c >= 48 && c <= 57) ?
      (let acc = rd64(b, 3032) * 10 + (c - 48) in
       let z = wr64(b, 3032, acc) + wr64(b, 3016, pos + 1) + wr64(b, 3048, rd64(b, 3048) + 1) in
-      b) :
+      (z & 0) + b) :
      ((wr64(b, 3016, end) & 0) + b));
 
 effect(mmap)
@@ -1667,7 +1667,7 @@ fn ridx_parse_step(b:int, iter_i:int) -> int =
          let z2 = buf_set_byte(b2, ent + 144 + l1, 0) in
          let b3 = (z2 & 0) + (copy_bytes(b2, ent + 72, 1310720 + q2, 64)) in
          let z3 = buf_set_byte(b3, ent + 136, 0) + wr64(b3, ent + 304, csz) + wr64(b3, 3080, cnt + 1) + wr64(b3, 3064, p4 + 1) in
-         b3)))))));
+         (z3 & 0) + b3)))))));
 
 effect(mmap, openat, read, close)
 fn load_refs_index(b:int, store:int) -> int =
@@ -4739,7 +4739,7 @@ fn a3_scan_step(b:int, i:int) -> int =
    let ql = rd64(b, 3296) in
    let px_hit = (ql > 0 && slen_at(b, sym, 160) >= ql && p33_eq_at(b, sym, 8500000, ql) != 0) ? 1 : 0 in
    let z3 = (z2 & 0) + ((px_hit != 0) ? (wr64(b, 3216, rd64(b, 3216) + 1)) : (0)) in
-   b);
+   (z3 & 0) + b);
 
 effect(mmap)
 fn a3_emit_px_step(b:int, i:int) -> int =
