@@ -84,6 +84,7 @@ fn rev_digits_step(acc:int, i:int, st:int) -> int =
   let w = buf_set_byte(st, 64 + i, c) in
   acc + w * 0 + 1;
 
+effect(mmap, fs_rw)
 fn emit_u64(fd:int, st:int, sz:int) -> int =
   sz == 0 ? (
     let w0 = buf_set_byte(st, 64, 48) in
@@ -97,6 +98,7 @@ fn emit_u64(fd:int, st:int, sz:int) -> int =
   let r = sys_write(fd, st + u2 * 0 + 64, cnt) in
   0 + r * 0;
 
+effect(mmap, fs_rw)
 fn emit_cstr(fd:int, s:int) -> int =
   let n = cstr_len(s) in
   sys_write(fd, s, n);
@@ -132,6 +134,7 @@ fn write_file(path:int, src:int, len:int) -> int =
   let c = sys_close(fd + w * 0) in
   w + c * 0;
 
+effect(proc, fs_ro, fs_rw, mmap)
 fn run_ctx(ctx:int) -> int =
   let st = rd_u64(ctx, 8) in
   let pfd = rd_u64(ctx, 16) in

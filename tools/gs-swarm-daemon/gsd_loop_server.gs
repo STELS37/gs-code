@@ -2431,6 +2431,22 @@ fn ge_xnode_mesh_client_op(mem:int, req:int) -> int =
               (let em = ge_xnode_emit_ok(mem, a2, (a1 >> 8) & 15, 64) in sys_exit(0 + (em & 0))) :
               sys_exit(97)))))));
 
+effect(mmap)
+fn ge_xnode_flag_step(acc:int, i:int, argc:int) -> int =
+  acc != 0 ? 1 :
+  (i + 1 >= argc ? 0 :
+    (let p = cli_argv_ptr(i + 1) in
+     (p != 0 &&
+      buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 &&
+      buf_byte(p, 2) == 120 && buf_byte(p, 3) == 110 &&
+      buf_byte(p, 4) == 111 && buf_byte(p, 5) == 100 &&
+      buf_byte(p, 6) == 101 && buf_byte(p, 7) == 0) ? 1 : 0));
+
+effect(mmap)
+fn ge_xnode_has_flag() -> int =
+  let argc = cli_argc() in
+  argc <= 1 ? 0 : iterate(ge_xnode_flag_step, argc - 1, 0, argc);
+
 effect(mmap, net_tcp, read, write, close, exit_group, fs_rw)
 fn ge_xnode_maybe_run(mem:int) -> int =
   let pbuf = mem + 115000 in
@@ -2760,7 +2776,7 @@ fn ge_reap_step(errs:int, i:int, mem:int) -> int =
 effect(mmap, net_tcp, proc, read, write, close, time, exit_group, fs_rw)
 fn main() -> int =
   let mem = sys_mmap_rw(262144) in
-  let _xn = ge_xnode_maybe_run(mem) in
+  let _xn = ge_xnode_has_flag() != 0 ? ge_xnode_maybe_run(mem) : 0 in
   let wp_init = ge_wal_write_path(mem + 56384) in
   let wal_fd = sys_openat(0 - 100, mem + 56384, 578, 420) in
   let wfd_s = ge_put_u64_le(mem, 1688, wal_fd + (wp_init & 0)) in
