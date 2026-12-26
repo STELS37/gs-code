@@ -1,19 +1,3 @@
-// Domain 62 (740100..740300): v24_word bits 37..39 (svid_stale, spiffe_pin_ok, rev_feed_ok)
-// Strictly flat fn helpers (no /, no %, no libc; zero signed int64 overflow risk)
-
-fn slt_eval_d61_lockdown_modsig(w:int) -> int
-  ensures result >= 0 && result <= 730300
-  =
-  let a1 = slt_sub_if(w, 549755813888) in
-  let a2 = slt_sub_if(a1, 274877906944) in
-  let a3 = slt_sub_if(a2, 137438953472) in
-  let a4 = slt_sub_if(a3, 68719476736) in
-  let a5 = slt_sub_if(a4, 34359738368) in
-  let c61 = a5 < 17179869184 ? 1 :
-    (a5 == a4 ? 2 :
-    (a4 == a3 ? 3 : 0)) in
-  c61 != 0 ? 730000 + c61 * 100 : 0;
-
 fn slt_eval_d62_spiffe_svid(w:int) -> int
   ensures result >= 0 && result <= 740300
   =
@@ -1096,3 +1080,29 @@ fn slt_v62_u32(w:int) -> int =
 
 fn slt_v62_lo25(w:int) -> int =
   let u = slt_v62_u32(w) in
+  u >= 33554432 ? slt_mask_lo25_u32(u) : u;
+
+fn slt_eval_d123_d124_ebpf(w:int) -> int
+  ensures result >= 0 && result <= 1360300
+  =
+  let a1 = slt_sub_if(w, 140737488355328) in
+  let a2 = slt_sub_if(a1, 70368744177664) in
+  let a3 = slt_sub_if(a2, 35184372088832) in
+  let a4 = slt_sub_if(a3, 17592186044416) in
+  let a5 = slt_sub_if(a4, 8796093022208) in
+  let c123 = a5 < 4398046511104 ? 1 :
+    (a5 == a4 ? 2 :
+    (a4 == a3 ? 3 : 0)) in
+  c123 != 0 ? 1350000 + c123 * 100 :
+    (a3 != a2 ? 1360100 :
+    (a2 == a1 ? 1360200 :
+    (a1 == w ? 1360300 : 0)));
+
+fn slt_eval_d109_d124_g159(g1:int, g5:int, g9:int) -> int
+  ensures result >= 0 && result <= 1360300
+  =
+  let p15 = g1 >= 8589934592 || g5 >= 8589934592 ? slt_eval_d109_d120_g15(g1, g5) : 0 in
+  let g9_u40 = g9 >= 2199023255552 ? slt_mask_lo41(g9) : g9 in
+  let p61 = p15 != 0 ? p15 : (g9_u40 >= 8589934592 ? slt_eval_d121_d122_spiffe(g9_u40) : 0) in
+  p61 != 0 ? p61 : (g9 >= 2199023255552 ? slt_eval_d123_d124_ebpf(g9) : 0);
+

@@ -1276,3 +1276,19 @@ fn slt_eval_d60_pqc_airgap(w:int) -> int
 // Reuses free upper bits of 14th scalar v24_word bits 33..39 (bit 33 = 8589934592 enables v31; bit 32 = 4294967296 stays fail-closed -> 99000)
 // Reuses existing slt_mask_lo33 from mod_seccomp_cc_guard.gs; keeps 15-scalar ABI (120 B stdin)
 // Domain 61 (730100..730300): v24_word bits 34..36 (lockdown_ok, modsig_ok, ebpf_hard_ok)
+// Domain 62 (740100..740300): v24_word bits 37..39 (svid_stale, spiffe_pin_ok, rev_feed_ok)
+// Strictly flat fn helpers (no /, no %, no libc; zero signed int64 overflow risk)
+
+fn slt_eval_d61_lockdown_modsig(w:int) -> int
+  ensures result >= 0 && result <= 730300
+  =
+  let a1 = slt_sub_if(w, 549755813888) in
+  let a2 = slt_sub_if(a1, 274877906944) in
+  let a3 = slt_sub_if(a2, 137438953472) in
+  let a4 = slt_sub_if(a3, 68719476736) in
+  let a5 = slt_sub_if(a4, 34359738368) in
+  let c61 = a5 < 17179869184 ? 1 :
+    (a5 == a4 ? 2 :
+    (a4 == a3 ? 3 : 0)) in
+  c61 != 0 ? 730000 + c61 * 100 : 0;
+

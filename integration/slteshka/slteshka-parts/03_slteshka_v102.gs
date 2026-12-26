@@ -1,29 +1,3 @@
-  u >= 33554432 ? slt_mask_lo25_u32(u) : u;
-
-fn slt_eval_d123_d124_ebpf(w:int) -> int
-  ensures result >= 0 && result <= 1360300
-  =
-  let a1 = slt_sub_if(w, 140737488355328) in
-  let a2 = slt_sub_if(a1, 70368744177664) in
-  let a3 = slt_sub_if(a2, 35184372088832) in
-  let a4 = slt_sub_if(a3, 17592186044416) in
-  let a5 = slt_sub_if(a4, 8796093022208) in
-  let c123 = a5 < 4398046511104 ? 1 :
-    (a5 == a4 ? 2 :
-    (a4 == a3 ? 3 : 0)) in
-  c123 != 0 ? 1350000 + c123 * 100 :
-    (a3 != a2 ? 1360100 :
-    (a2 == a1 ? 1360200 :
-    (a1 == w ? 1360300 : 0)));
-
-fn slt_eval_d109_d124_g159(g1:int, g5:int, g9:int) -> int
-  ensures result >= 0 && result <= 1360300
-  =
-  let p15 = g1 >= 8589934592 || g5 >= 8589934592 ? slt_eval_d109_d120_g15(g1, g5) : 0 in
-  let g9_u40 = g9 >= 2199023255552 ? slt_mask_lo41(g9) : g9 in
-  let p61 = p15 != 0 ? p15 : (g9_u40 >= 8589934592 ? slt_eval_d121_d122_spiffe(g9_u40) : 0) in
-  p61 != 0 ? p61 : (g9 >= 2199023255552 ? slt_eval_d123_d124_ebpf(g9) : 0);
-
 // Slteshka Migration v63 (126 Domains) — Module 66: Compact Flat Sigstore/Cosign, Rekor & SLSA L3 Attestation Guard
 // Safe overflow-free expansion on 6th scalar g9_12 bits 49..55 (final 7-bit band! bit 49 = 562949953421312 enables v63; bit 48 = 281474976710656 & bit 56 = 72057594037927936 fail-closed -> 99000)
 // Domain 125 (1370100..1370300): g9_12 bits 50..52 (cosign_sig_ok, rekor_log_ok, slsa_l3_ok)
@@ -1096,3 +1070,36 @@ fn slteshka_security_engine_v79(
 // Slteshka Migration v80 (160 Domains Jubilee!) — Module 83: Compact Flat mTLS SNI-Mismatch & SPKI-Epoch Guard
 // Reuses unused v26_word bits 17..18 when bit62=1 via clean wrapper over untouched v57/v76/v77/v78/v79
 // Keeps 120-byte --scalars 15 ABI; ALL 6,404/6,404 v79 tests (including b62=0,b17..24=1 -> 99000) stay 100% unchanged
+// Domain 159 (1710100): v26_word bit62=1, bit18=0, bit17=1 = mtls_sni_mismatch_fail (1 -> 1710100, 0 -> OK)
+// Domain 160 (1720100): v26_word bit62=1, bit18=1 = mtls_spki_epoch_fail (1 -> 1720100, 0 -> OK)
+
+fn slt_v80_b18_b17(w:int) -> int =
+  let lo = slt_v77_lo25(w) in
+  let lo1 = slt_sub_if(lo, 16777216) in
+  let lo2 = slt_sub_if(lo1, 8388608) in
+  let lo3 = slt_sub_if(lo2, 4194304) in
+  let lo4 = slt_sub_if(lo3, 2097152) in
+  let lo5 = slt_sub_if(lo4, 1048576) in
+  let lo6 = slt_sub_if(lo5, 524288) in
+  let b18 = lo6 >= 262144 ? 1 : 0 in
+  let lo7 = b18 == 1 ? lo6 - 262144 : lo6 in
+  let b17 = lo7 >= 131072 ? 1 : 0 in
+  b18 * 2 + b17;
+
+fn slt_v80_strip_v26(w:int) -> int =
+  w < 4611686018427387904 ? w :
+    let u = slt_v79_strip_v26(w) in
+    let b = slt_v80_b18_b17(w) in
+    let u1 = b >= 2 ? u - 262144 : u in
+    (b == 1 || b == 3) ? u1 - 131072 : u1;
+
+fn slt_v80_post(r:int, v26_word:int, quorum_word:int) -> int =
+  r != 3000051 ? r :
+    (v26_word >= 4611686018427387904 ?
+      let b1817 = slt_v80_b18_b17(v26_word) in
+      let e = slt_v76_enforce(quorum_word) in
+      (b1817 >= 2 ? (e == 1 ? 4720100 : 4720101) :
+        (b1817 == 1 ? (e == 1 ? 4710100 : 4710101) :
+          slt_v79_post(r, v26_word, quorum_word))) :
+      3000051);
+
