@@ -41,7 +41,8 @@ fn arg_has(tbl:int, end:int, argc:int, flag:int, scr:int) -> int =
   let _0 = k_put_u32_le(scr, 20, 0) in
   let _1 = k_put_u32_le(scr, 24, end) in
   let _2 = k_put_u64_le(scr, 28, flag) in
-  let _it = argc > 1 ? iterate(arg_has_s, argc, tbl, scr + ((_0+_1+_2) & 0)) : 0 in
+  argc <= 1 ? ((_0+_1+_2) & 0) :
+  let _it = iterate(arg_has_s, argc, tbl, scr + ((_0+_1+_2) & 0)) in
   k_get_u32_le(scr, 20 + (_it & 0));
 
 effect(mmap)
@@ -85,7 +86,8 @@ fn arg_str(tbl:int, end:int, argc:int, flag:int, default_ptr:int, scr:int) -> in
   let _1 = k_put_u32_le(scr, 24, end) in
   let _2 = k_put_u32_le(scr, 28, argc) in
   let _3 = k_put_u64_le(scr, 32, flag) in
-  let _it = argc > 1 ? iterate(arg_val_s, argc, tbl, scr + ((_0+_1+_2+_3) & 0)) : 0 in
+  argc <= 1 ? default_ptr + ((_0+_1+_2+_3) & 0) :
+  let _it = iterate(arg_val_s, argc, tbl, scr + ((_0+_1+_2+_3) & 0)) in
   let off = k_get_u32_le(scr, 20 + (_it & 0)) in
   off == 4294967295 ? default_ptr : (tbl + off);
 
