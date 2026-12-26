@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Cross-module mutation-testing harness for Master Plan P4 (100 mutations).
+"""Cross-module mutation-testing harness for Master Plan P4 (140 mutations).
 
-Runs 100 meaningful semantic mutations in isolated /tmp/ copies sourced from
+Runs 140 meaningful semantic mutations in isolated /tmp/ copies sourced from
 `origin/main` (falling back to working tree only if a file is not yet committed),
 never mutating the repository working tree.
 
@@ -10,8 +10,10 @@ Targets & declarative mandatory catalog checks:
   - Domain B (M16..M24): std/office_2048_contract.gs  -> test-office-2048-e2e
   - Domain C (M25..M30): ci/mandatory-checks.json & scripts/verify-mandatory-catalog.py
                          -> verify-mandatory-catalog.py / mandatory-catalog-selftest
+  - Domain H (M101..M120): std/frame_abi_triad_verifier.gs -> verify-e2e-triad
+  - Domain I (M121..M140): scripts/gs-symbol-store.py -> gs-symbol-store-selftest
 
-Exits 0 iff baseline checks pass AND all 100/100 mutants are killed by their
+Exits 0 iff baseline checks pass AND all 140/140 mutants are killed by their
 declared mandatory check (matching expected failure signatures for catalog checks).
 """
 from __future__ import annotations
@@ -716,6 +718,208 @@ def _build_mutants() -> list[Mutant]:
                'final_state = "Confirmed"\n        transitions.append("Confirmed")',
                'final_state = "HOLD"\n        transitions.append("Confirmed")',
                "local-activation-selftest"),
+        # ---- Domain H: std/frame_abi_triad_verifier.gs (20 mutations: op=1 rc=1..9 & op=2 rc=11..18) ----
+        Mutant("M101", "triad_verifier", "std/frame_abi_triad_verifier.gs", "op1_header_magic",
+              "Drop magic != triad_magic() check in triad_verify_frame (rc=1)",
+              'magic != triad_magic() || ver != 1 || nd != 3 ? triad_f_err(frame, triad_err_header()) :',
+              'ver != 1 || nd != 3 ? triad_f_err(frame, triad_err_header()) :',
+              "verify-e2e-triad"),
+        Mutant("M102", "triad_verifier", "std/frame_abi_triad_verifier.gs", "op1_header_version",
+              "Drop ver != 1 check in triad_verify_frame (rc=1)",
+              'magic != triad_magic() || ver != 1 || nd != 3 ? triad_f_err(frame, triad_err_header()) :',
+              'magic != triad_magic() || nd != 3 ? triad_f_err(frame, triad_err_header()) :',
+              "verify-e2e-triad"),
+        Mutant("M103", "triad_verifier", "std/frame_abi_triad_verifier.gs", "op1_header_nd",
+              "Drop nd != 3 check in triad_verify_frame (rc=1)",
+              'magic != triad_magic() || ver != 1 || nd != 3 ? triad_f_err(frame, triad_err_header()) :',
+              'magic != triad_magic() || ver != 1 ? triad_f_err(frame, triad_err_header()) :',
+              "verify-e2e-triad"),
+        Mutant("M104", "triad_verifier", "std/frame_abi_triad_verifier.gs", "op1_domain_order",
+              "Drop did != (d + 1) order check in triad_validate_domain_step (rc=2)",
+              'did != (d + 1) ? triad_err_domain_order() :',
+              '0 == 1 ? triad_err_domain_order() :',
+              "verify-e2e-triad"),
+        Mutant("M105", "triad_verifier", "std/frame_abi_triad_verifier.gs", "op1_item_count",
+              "Drop cnt != triad_expected_count(d) check (rc=3)",
+              'cnt != triad_expected_count(d) || met <= 0 ? triad_err_count() :',
+              'met <= 0 ? triad_err_count() :',
+              "verify-e2e-triad"),
+        Mutant("M106", "triad_verifier", "std/frame_abi_triad_verifier.gs", "op1_policy_evo_ver",
+              "Relax v2ver <= v1ver to v2ver < v1ver (rc=6)",
+              'v1ver < 1 || v2ver <= v1ver || v1rcpt <= 0 || v2rcpt <= 0 || v1rcpt == v2rcpt ? triad_err_policy_evo() :',
+              'v1ver < 1 || v2ver < v1ver || v1rcpt <= 0 || v2rcpt <= 0 || v1rcpt == v2rcpt ? triad_err_policy_evo() :',
+              "verify-e2e-triad"),
+        Mutant("M107", "triad_verifier", "std/frame_abi_triad_verifier.gs", "op1_policy_evo_rcpt",
+              "Drop v1rcpt == v2rcpt equality check (rc=6)",
+              'v1ver < 1 || v2ver <= v1ver || v1rcpt <= 0 || v2rcpt <= 0 || v1rcpt == v2rcpt ? triad_err_policy_evo() :',
+              'v1ver < 1 || v2ver <= v1ver || v1rcpt <= 0 || v2rcpt <= 0 ? triad_err_policy_evo() :',
+              "verify-e2e-triad"),
+        Mutant("M108", "triad_verifier", "std/frame_abi_triad_verifier.gs", "op1_membership_evo",
+              "Drop v1mfp == v2mfp unchanged membership check (rc=4)",
+              'v1mfp <= 0 || v2mfp <= 0 || v1mfp == v2mfp ? triad_err_membership() :',
+              'v1mfp <= 0 || v2mfp <= 0 ? triad_err_membership() :',
+              "verify-e2e-triad"),
+        Mutant("M109", "triad_verifier", "std/frame_abi_triad_verifier.gs", "op1_source_drift",
+              "Drop v2sfp != v1sfp source identity check (rc=5)",
+              'v1sfp <= 0 || v2sfp != v1sfp ? triad_err_source_drift() :',
+              'v1sfp <= 0 ? triad_err_source_drift() :',
+              "verify-e2e-triad"),
+        Mutant("M110", "triad_verifier", "std/frame_abi_triad_verifier.gs", "op1_atomic_flag",
+              "Drop (flg & 1) != 1 atomic export check (rc=7)",
+              '(flg & 1) != 1 ? triad_err_non_atomic() :',
+              '0 == 1 ? triad_err_non_atomic() :',
+              "verify-e2e-triad"),
+        Mutant("M111", "triad_verifier", "std/frame_abi_triad_verifier.gs", "op1_history_hash",
+              "Drop v1exp != v1re history hash check (rc=8)",
+              '(v1exp <= 0 || v1exp != v1re || (flg & 2) != 2) ? triad_err_history() : 0',
+              '(v1exp <= 0 || (flg & 2) != 2) ? triad_err_history() : 0',
+              "verify-e2e-triad"),
+        Mutant("M112", "triad_verifier", "std/frame_abi_triad_verifier.gs", "op1_cross_collision",
+              "Drop r0_1 == r1_1 cross-domain receipt collision check (rc=9)",
+              'r0_1 == r1_1 || r0_1 == r2_1 || r1_1 == r2_1 ||',
+              'r0_1 == r2_1 || r1_1 == r2_1 ||',
+              "verify-e2e-triad"),
+        Mutant("M113", "triad_verifier", "std/frame_abi_triad_verifier.gs", "op2_schema_v2",
+              "Allow v1 downgrade (rcpt_ver != 2 -> rcpt_ver < 1, rc=11)",
+              'rcpt_ver != 2 ? triad_f_err(frame, triad_act_err_schema()) :',
+              'rcpt_ver < 1 ? triad_f_err(frame, triad_act_err_schema()) :',
+              "verify-e2e-triad"),
+        Mutant("M114", "triad_verifier", "std/frame_abi_triad_verifier.gs", "op2_op_state",
+              "Drop state_code == 1 check for op_kind == 1 (rc=12)",
+              '(op_kind == 1 && state_code == 1) || (op_kind == 2 && state_code == 2)',
+              '(op_kind == 1) || (op_kind == 2 && state_code == 2)',
+              "verify-e2e-triad"),
+        Mutant("M115", "triad_verifier", "std/frame_abi_triad_verifier.gs", "op2_proof_link",
+              "Drop proof_fp != triad_fp linkage check (rc=13)",
+              '(triad_fp <= 0 || proof_fp != triad_fp) ? triad_f_err(frame, triad_act_err_proof_link()) :',
+              '(triad_fp <= 0) ? triad_f_err(frame, triad_act_err_proof_link()) :',
+              "verify-e2e-triad"),
+        Mutant("M116", "triad_verifier", "std/frame_abi_triad_verifier.gs", "op2_artifact_sha",
+              "Drop exp_sha != art_sha check (rc=14)",
+              '(art_sha <= 0 || exp_sha != art_sha) ? triad_f_err(frame, triad_act_err_artifact()) :',
+              '(art_sha <= 0) ? triad_f_err(frame, triad_act_err_artifact()) :',
+              "verify-e2e-triad"),
+        Mutant("M117", "triad_verifier", "std/frame_abi_triad_verifier.gs", "op2_confirm_ok",
+              "Drop confirm_ok != 1 check (rc=15)",
+              'confirm_ok != 1 ? triad_f_err(frame, triad_act_err_confirm()) :',
+              '0 == 1 ? triad_f_err(frame, triad_act_err_confirm()) :',
+              "verify-e2e-triad"),
+        Mutant("M118", "triad_verifier", "std/frame_abi_triad_verifier.gs", "op2_flags_mask",
+              "Relax flags & 31 to flags & 15 (drops rollback bit, rc=16)",
+              '(flags & 31) != 31 ? triad_f_err(frame, triad_act_err_flags()) :',
+              '(flags & 15) != 15 ? triad_f_err(frame, triad_act_err_flags()) :',
+              "verify-e2e-triad"),
+        Mutant("M119", "triad_verifier", "std/frame_abi_triad_verifier.gs", "op2_domain_bind",
+              "Drop d0 <= 0 domain binding check (rc=17)",
+              '(d0 <= 0 || d1 <= 0 || d2 <= 0) ? triad_f_err(frame, triad_act_err_domain_bind()) :',
+              '(d1 <= 0 || d2 <= 0) ? triad_f_err(frame, triad_act_err_domain_bind()) :',
+              "verify-e2e-triad"),
+        Mutant("M120", "triad_verifier", "std/frame_abi_triad_verifier.gs", "op2_identity_prev",
+              "Drop prev_ok != 1 check (rc=18)",
+              '(cons_fp <= 0 || idem_fp <= 0 || prev_ok != 1) ? triad_f_err(frame, triad_act_err_identity()) :',
+              '(cons_fp <= 0 || idem_fp <= 0) ? triad_f_err(frame, triad_act_err_identity()) :',
+              "verify-e2e-triad"),
+        # ---- Domain I: scripts/gs-symbol-store.py (20 mutations: locks, conflicts, snapshot, replay) ----
+        Mutant("M121", "symstore", "scripts/gs-symbol-store.py", "lock_order_strict",
+              "Relax strict ascending lock order (<= -> <)",
+              'if sid <= prev:\n            raise StoreError(ERR_BAD_LOCK_ORDER',
+              'if sid < prev:\n            raise StoreError(ERR_BAD_LOCK_ORDER',
+              "gs-symbol-store-selftest"),
+        Mutant("M122", "symstore", "scripts/gs-symbol-store.py", "shard_id_bound",
+              "Off-by-one upper bound on shard_id (>= SHARD_COUNT -> > SHARD_COUNT)",
+              'shard_id < 0 or shard_id >= SHARD_COUNT:',
+              'shard_id < 0 or shard_id > SHARD_COUNT:',
+              "gs-symbol-store-selftest"),
+        Mutant("M123", "symstore", "scripts/gs-symbol-store.py", "acquire_shard_locks_order",
+              "Drop validate_lock_order call in acquire_shard_locks",
+              '"""Acquire per-shard exclusive locks in strict ascending order without global cas.lock."""\n    validate_lock_order(shard_ids)',
+              '"""Acquire per-shard exclusive locks in strict ascending order without global cas.lock."""\n    pass',
+              "gs-symbol-store-selftest"),
+        Mutant("M124", "symstore", "scripts/gs-symbol-store.py", "shard_head_mode_guard",
+              "Allow expected_root in commit_mode=shard_head",
+              'if expected_root is not None or len(lock_list) != 1 or lock_list[0] != sid:',
+              'if len(lock_list) != 1 or lock_list[0] != sid:',
+              "gs-symbol-store-selftest"),
+        Mutant("M125", "symstore", "scripts/gs-symbol-store.py", "auto_shard_head_select",
+              "Disable auto shard_head fast commit path",
+              'use_shard_head = (expected_root is None and len(lock_list) == 1 and lock_list[0] == sid)',
+              'use_shard_head = False',
+              "gs-symbol-store-selftest"),
+        Mutant("M126", "symstore", "scripts/gs-symbol-store.py", "stale_shard_root_cas",
+              "Bypass expected_shard_root CAS check",
+              'if expected_shard_root is not None and expected_shard_root != cur_shard_root:',
+              'if False:',
+              "gs-symbol-store-selftest"),
+        Mutant("M127", "symstore", "scripts/gs-symbol-store.py", "stale_global_root_cas",
+              "Bypass expected_root global CAS check",
+              'if expected_root is not None and expected_root != cur_root:',
+              'if False:',
+              "gs-symbol-store-selftest"),
+        Mutant("M128", "symstore", "scripts/gs-symbol-store.py", "conflict_divergent",
+              "Bypass ERR_CONFLICT_DIVERGENT check on divergent patch",
+              'if base_sym_hash != 0 and cur_sym_h != 0:\n                    raise StoreError(\n                        ERR_CONFLICT_DIVERGENT,',
+              'if False:\n                    raise StoreError(\n                        ERR_CONFLICT_DIVERGENT,',
+              "gs-symbol-store-selftest"),
+        Mutant("M129", "symstore", "scripts/gs-symbol-store.py", "idempotent_dup_patch",
+              "Disable idempotent duplicate patch fast return",
+              'elif cur_sym_h == new_sym_h:',
+              'elif False:',
+              "gs-symbol-store-selftest"),
+        Mutant("M130", "symstore", "scripts/gs-symbol-store.py", "effect_widen_guard",
+              "Bypass ERR_EFFECT_WIDEN check",
+              'if prev_eff_mask is not None and (eff_mask & ~prev_eff_mask) != 0:',
+              'if False:',
+              "gs-symbol-store-selftest"),
+        Mutant("M131", "symstore", "scripts/gs-symbol-store.py", "cycle_self_edge",
+              "Bypass self-edge ERR_CYCLE check",
+              'if sym_id in edge_dsts:',
+              'if False:',
+              "gs-symbol-store-selftest"),
+        Mutant("M132", "symstore", "scripts/gs-symbol-store.py", "epoch_overlay_seq",
+              "Skip seq+1 shard head overlay in load_effective_dag",
+              'if head["seq"] > shard_seqs[sid] or (',
+              'if head["seq"] >= shard_seqs[sid] + 2 or (',
+              "gs-symbol-store-selftest"),
+        Mutant("M133", "symstore", "scripts/gs-symbol-store.py", "epoch_dirty_flag",
+              "Always report epoch_dirty=False in load_effective_dag",
+              'return effective, (dirty_count > 0), dirty_count',
+              'return effective, False, dirty_count',
+              "gs-symbol-store-selftest"),
+        Mutant("M134", "symstore", "scripts/gs-symbol-store.py", "epoch_snapshot_root",
+              "Return GENESIS_ROOT instead of dag root in cmd_snapshot_epoch",
+              'global_root = dag["root"]',
+              'global_root = GENESIS_ROOT',
+              "gs-symbol-store-selftest"),
+        Mutant("M135", "symstore", "scripts/gs-symbol-store.py", "epoch_snapshot_seq",
+              "Freeze epoch_seq at 0 in cmd_snapshot_epoch",
+              'prev_ref = read_refs_main(store_root)\n        epoch_seq = (prev_ref.get("epoch_seq", 0) + 1) if prev_ref else 1\n        global_root = dag["root"]',
+              'prev_ref = read_refs_main(store_root)\n        epoch_seq = 0\n        global_root = dag["root"]',
+              "gs-symbol-store-selftest"),
+        Mutant("M136", "symstore", "scripts/gs-symbol-store.py", "replay_txlog_truncated",
+              "Drop trailing newline truncation check in cmd_replay",
+              'if not raw or not raw.endswith(b"\\n"):',
+              'if not raw:',
+              "gs-symbol-store-selftest"),
+        Mutant("M137", "symstore", "scripts/gs-symbol-store.py", "replay_txlog_monotonic",
+              "Drop seq != prev_seq + 1 monotonicity check in cmd_replay",
+              'if rec_prev_seq != prev_seq or seq != prev_seq + 1:',
+              'if rec_prev_seq != prev_seq:',
+              "gs-symbol-store-selftest"),
+        Mutant("M138", "symstore", "scripts/gs-symbol-store.py", "replay_txlog_record_hash",
+              "Bypass record_hash verification in cmd_replay",
+              'if rec_h != expected_h:',
+              'if False:',
+              "gs-symbol-store-selftest"),
+        Mutant("M139", "symstore", "scripts/gs-symbol-store.py", "replay_rebuild_root",
+              "Return GENESIS_ROOT instead of compute_global_root in cmd_replay",
+              'global_root = compute_global_root(reconstructed_roots)',
+              'global_root = GENESIS_ROOT',
+              "gs-symbol-store-selftest"),
+        Mutant("M140", "symstore", "scripts/gs-symbol-store.py", "replay_shard_root_mismatch",
+              "Bypass shard_root_mismatch verification in cmd_replay",
+              'if shard_obj.get("shard_root") != new_r:',
+              'if False:',
+              "gs-symbol-store-selftest"),
     ]
 
 
@@ -766,10 +970,14 @@ def _make_isolated_root(tmp_parent: Path, copy_dirs: set[str], ref_files: list[s
         "scripts/test-office-2048-e2e.py",
         "scripts/test-greenchat-e2e.py",
         "scripts/test-slteshka-e2e.py",
+        "scripts/verify-e2e-triad.py",
     ):
         e2e = iso / rel_e2e
         if e2e.is_file() and not e2e.is_symlink():
             txt = e2e.read_text(encoding="utf-8")
+            old_root = 'ROOT = Path("/srv/projects/gs-code")'
+            if old_root in txt:
+                e2e.write_text(txt.replace(old_root, "ROOT = Path(__file__).resolve().parent.parent", 1), encoding="utf-8")
     # Isolate ELF_A/ELF_B in scripts/test-std-office-exact-contract.py to avoid shared /tmp/ races
     oec = iso / "scripts" / "test-std-office-exact-contract.py"
     if oec.is_file() and not oec.is_symlink():
@@ -828,6 +1036,10 @@ def _run_check(iso: Path, check_id: str) -> subprocess.CompletedProcess[str]:
         cmd = ["python3", "scripts/test-phase4-prc1-replay.py"]
     elif check_id == "local-activation-selftest":
         cmd = ["python3", "scripts/gs-local-activate.py", "--self-test"]
+    elif check_id == "verify-e2e-triad":
+        cmd = ["python3", "scripts/verify-e2e-triad.py", "--cache-dir", str(iso.parent / "triad_cache")]
+    elif check_id == "gs-symbol-store-selftest":
+        cmd = ["python3", "scripts/gs-symbol-store.py", "--self-test"]
     else:
         raise ValueError(f"unknown check_id: {check_id}")
     return subprocess.run(cmd, cwd=str(iso), capture_output=True, text=True, timeout=120)
@@ -856,6 +1068,11 @@ def _run_single_mutant(m: Mutant) -> dict:
         copy_dirs.add("scripts")
         ref_files.extend(["scripts/test-phase4-prc1-replay.py", "scripts/gs-proof-receipt.py"])
     elif m.check_id == "local-activation-selftest":
+        copy_dirs.add("scripts")
+    elif m.check_id == "verify-e2e-triad":
+        copy_dirs.add("scripts")
+        ref_files.append("scripts/verify-e2e-triad.py")
+    elif m.check_id == "gs-symbol-store-selftest":
         copy_dirs.add("scripts")
 
     with tempfile.TemporaryDirectory(prefix=f"gs_mut100_{m.mid}_") as td:
@@ -966,6 +1183,9 @@ def main() -> int:
                 "scripts/test-phase4-prc1-replay.py",
                 "scripts/gs-proof-receipt.py",
                 "scripts/gs-local-activate.py",
+                "std/frame_abi_triad_verifier.gs",
+                "scripts/verify-e2e-triad.py",
+                "scripts/gs-symbol-store.py",
             ],
         )
         for dom, cid in [
@@ -976,6 +1196,8 @@ def main() -> int:
             ("slteshka_e2e", "test-slteshka-e2e"),
             ("proof_receipt", "test-phase4-prc1-replay"),
             ("local_activate", "local-activation-selftest"),
+            ("triad_verifier", "verify-e2e-triad"),
+            ("symstore", "gs-symbol-store-selftest"),
         ]:
             if dom in domains:
                 p = _run_check(iso, cid)

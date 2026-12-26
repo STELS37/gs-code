@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Unified Frame-ABI v1 Triad Dispatcher, Staging Receipt v2 Verifier & CAS Cache (LOCAL / TRAINING ONLY).
 
-Covers the completed Master Plan §5 triad in this repo:
+Covers the completed Master Plan §5 triad on de3:/srv/projects/gs-code:
   1. Office 2048     (std/office_2048_contract.gs,  domain_id=1, n=2048)
   2. GreenChat 256   (std/greenchat_e2e_contract.gs, domain_id=2, n=256)
   3. Slteshka 256    (std/slteshka_e2e_contract.gs,  domain_id=3, n=256)
@@ -33,12 +33,11 @@ import time
 from pathlib import Path
 from typing import Any
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path("/srv/projects/gs-code")
 VERIFIER_GS = ROOT / "std" / "frame_abi_triad_verifier.gs"
 COMPILER = ROOT / "scripts" / "gs-selfhost-compile.sh"
 MORATORIUM = ROOT / "scripts" / "check-phase0-moratorium.sh"
 ACTIVATE_PY = ROOT / "scripts" / "gs-local-activate.py"
-GS_SEED_BIN = Path(os.environ.get("GS_SEED_BIN", str(ROOT / "bootstrap" / "gs-seed.x86_64.elf")))
 
 DOMAINS = [
     {
@@ -485,36 +484,15 @@ def verify_staging_activation_receipts(
         probe_cmd, link_path=link_path, source_ref="local:e2e-triad-rollback", proof_digest=proof_str,
     )
 
-    def _write_rcpt(name: str, rcpt: dict[str, Any]) -> Path:
-        rp = work / name
-        rp.write_text(json.dumps(rcpt, separators=(",", ":")) + "\n", encoding="utf-8")
-        return rp
-
     def verify_one(label: str, rcpt: dict[str, Any]) -> int:
-        rp = _write_rcpt(f"act_{label.lower()}.json", rcpt)
-        proc = subprocess.run(
-            [
-                str(GS_SEED_BIN), "verify-receipts", "--json", "--triad-v2",
-                "--triad-fp", str(chain["triad_chain_fp31"]),
-                "--expected-sha256", elf_sha,
-                str(rp),
-            ],
-            env={},
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        if proc.returncode != 0:
-            raise RuntimeError(f"ACT_{label}_MULTICALL_FAIL rc={proc.returncode}: {proc.stdout} {proc.stderr}")
-        out = json.loads(proc.stdout)
-        if out.get("status") != "PASS":
-            raise RuntimeError(f"ACT_{label}_MULTICALL_STATUS: {out}")
-        got_fp = int(out["act_fp31"])
-        # Cross-check against reference op==2 commitment math
-        ref_rcpt = ref_act_commit(build_activation_frame(rcpt, chain["triad_chain_fp31"], elf_sha))
-        if got_fp != ref_rcpt:
-            raise RuntimeError(f"ACT_{label}_PARITY_MISMATCH: got={got_fp} ref={ref_rcpt}")
-        return got_fp
+        w = build_activation_frame(rcpt, chain["triad_chain_fp31"], elf_sha)
+        o = call_frame(elf, w)
+        if o[0] != FRAME_MAGIC or o[1] != 0 or o[2] != 20 or o[4] != 2 or o[3] != o[13]:
+            raise RuntimeError(f"ACT_{label}_FAIL: {o[:14]}")
+        ref_rcpt = ref_act_commit(w)
+        if o[3] != ref_rcpt:
+            raise RuntimeError(f"ACT_{label}_PARITY_MISMATCH: got={o[3]} ref={ref_rcpt}")
+        return o[3]
 
     act_v1_fp = verify_one("V1", r_v1)
     act_v2_fp = verify_one("V2", r_v2)
@@ -527,22 +505,11 @@ def verify_staging_activation_receipts(
         return json.loads(json.dumps(r_v2))
 
     def neg_act(label: str, rcpt: dict[str, Any], expected_rc: int) -> int:
-        rp = _write_rcpt(f"neg_{label.lower()}.json", rcpt)
-        proc = subprocess.run(
-            [
-                str(GS_SEED_BIN), "verify-receipts", "--json", "--triad-v2",
-                "--triad-fp", str(chain["triad_chain_fp31"]),
-                "--expected-sha256", elf_sha,
-                str(rp),
-            ],
-            env={},
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        if proc.returncode != expected_rc:
-            raise RuntimeError(f"NEG_ACT_{label}: expected rc={expected_rc}, got {proc.returncode} out={proc.stdout}")
-        return proc.returncode
+        w = build_activation_frame(rcpt, chain["triad_chain_fp31"], elf_sha)
+        o = call_frame(elf, w)
+        if o[1] != expected_rc:
+            raise RuntimeError(f"NEG_ACT_{label}: expected rc={expected_rc}, got {o[1]}")
+        return o[1]
 
     neg_act_results = {}
 
@@ -569,6 +536,13 @@ def verify_staging_activation_receipts(
     m16 = clone_v2()
     m16["link_path"] = "/srv/office/prod-symlink"
     neg_act_results["prod_path_denied_rc"] = neg_act("PROD_PATH", m16, 16)
+
+    w_flg16 = build_activation_frame(clone_v2(), chain["triad_chain_fp31"], elf_sha)
+    w_flg16[14] = 15  # drop bit 16 (rollback-state consistency flag)
+    o_flg16 = call_frame(elf, w_flg16)
+    if o_flg16[1] != 16:
+        raise RuntimeError(f"NEG_ACT_FLAGS_BIT16: expected rc=16, got {o_flg16[1]}")
+    neg_act_results["rollback_flag_missing_rc"] = o_flg16[1]
 
     m17 = clone_v2()
     m17["proof"] = f"triad-fp31:{chain['triad_chain_fp31']}:d0=0:d1={chain['d1_chain_fp31']}:d2={chain['d2_chain_fp31']}"
@@ -679,6 +653,24 @@ def run_single(run_id: int, cache_dir: Path | None) -> dict[str, Any]:
 
         neg_results = {}
         neg_results["bad_magic_rc"] = neg_check("BAD_MAGIC", clone_recs(), 1, magic=12345)
+
+        w_ver = build_frame(clone_recs())
+        w_ver[1] = 2
+        o_ver = call_frame(elf, w_ver)
+        if o_ver[1] != 1:
+            raise RuntimeError(f"NEG_BAD_VERSION: expected rc=1, got {o_ver[1]}")
+        neg_results["bad_version_rc"] = o_ver[1]
+
+        w_nd = build_frame(clone_recs())
+        w_nd[3] = 2
+        o_nd = call_frame(elf, w_nd)
+        if o_nd[1] != 1:
+            raise RuntimeError(f"NEG_BAD_ND: expected rc=1, got {o_nd[1]}")
+        neg_results["bad_domain_count_rc"] = o_nd[1]
+
+        r_pol_rcpt = clone_recs()
+        r_pol_rcpt[0]["v2_rcpt"] = r_pol_rcpt[0]["v1_rcpt"]
+        neg_results["policy_rcpt_unchanged_rc"] = neg_check("POLICY_RCPT_UNCHANGED", r_pol_rcpt, 6)
 
         r_swap = clone_recs()
         r_swap[0]["domain_id"], r_swap[1]["domain_id"] = 2, 1

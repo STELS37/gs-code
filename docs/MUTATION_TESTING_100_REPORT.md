@@ -131,3 +131,63 @@
 | `M98` | `local_activate` | `prev_version_infer` | `local-activation-selftest` | KILLED | 137.6 | `AssertionError: {'schema': 'gs-local-activation-receipt/v2', 'operation': 'activate', 'timestam` |
 | `M99` | `local_activate` | `confirm_rc_check` | `local-activation-selftest` | KILLED | 186.5 | `AssertionError: {'schema': 'gs-local-activation-receipt/v2', 'operation': 'activate', 'timestam` |
 | `M100` | `local_activate` | `activate_final_state` | `local-activation-selftest` | KILLED | 115.8 | `AssertionError: {'schema': 'gs-local-activation-receipt/v2', 'operation': 'activate', 'timestam` |
+
+## Expansion to 140 Mutations: Triad Verifier & Symbol Store (`GS-MASTER-MUTATION-TRIAD-AND-SYMSTORE`)
+
+**Full Suite Verified Run:** **140 / 140 KILLED (100.0%)**, `survived=0`, `errors=0`, `elapsed_ms=154223.5` (`--jobs 4`, isolated `/tmp/` copies, all 9/9 baselines `rc=0`).
+
+| Domain | Target Module | Mandatory Check | Initial Run | Final Run |
+|---|---|---|---:|---:|
+| H (`M101`..`M120`) | `std/frame_abi_triad_verifier.gs` | `verify-e2e-triad` | 16 / 20 killed (`4` survived) | **20 / 20 killed (100%)** |
+| I (`M121`..`M140`) | `scripts/gs-symbol-store.py` | `gs-symbol-store-selftest` | 12 / 20 killed (`7` survived, `1` err) | **20 / 20 killed (100%)** |
+| **Total (A..I)** | **9 domains / cross-module** | **9 declarative checks** | — | **140 / 140 killed (100.0%)** |
+
+### Real Test Coverage Gaps Closed (11 Survivors -> 0)
+
+- **`scripts/verify-e2e-triad.py` (4 gaps closed):** `M102` (`op=1`, `ver != 1 -> rc=1`), `M103` (`op=1`, `nd != 3 -> rc=1`), `M107` (`op=1`, `v1rcpt == v2rcpt -> rc=6`), `M118` (`op=2`, `flags` missing bit 16 rollback flag -> `rc=16`).
+- **`scripts/gs-symbol-store.py` (7 gaps closed + 1 harness escape fix):** `M121` (`validate_lock_order([5, 5])` strict ascending), `M123` (`acquire_shard_locks(tmp, [5, 3])`), `M124` (`commit_mode="shard_head"` with `expected_root` -> `ERR_BAD_TX`), `M135` (`epoch_seq` verified `1 -> 2` across consecutive snapshots), `M136` (missing trailing newline `truncated` -> `313`), `M137` (non-monotonic `seq` with valid `record_hash` -> `313 non_monotonic`), `M138` (`record_hash` mismatch -> `313`), `M140` (`shard_root` mismatch against CAS object -> `302`).
+
+### Verified `M101`..`M140` Ledger
+
+| ID | Domain | Category | Check | Status | Time (ms) | Kill Reason |
+|---|---|---|---|---|---:|---|
+| `M101` | `triad_verifier` | `op1_header_magic` | `verify-e2e-triad` | KILLED | 10620.4 | `RuntimeError: NEG_BAD_MAGIC: expected rc=1, got 0` |
+| `M102` | `triad_verifier` | `op1_header_version` | `verify-e2e-triad` | KILLED | 12440.1 | `RuntimeError: NEG_BAD_VERSION: expected rc=1, got 0` |
+| `M103` | `triad_verifier` | `op1_header_nd` | `verify-e2e-triad` | KILLED | 11797.0 | `RuntimeError: NEG_BAD_ND: expected rc=1, got 0` |
+| `M104` | `triad_verifier` | `op1_domain_order` | `verify-e2e-triad` | KILLED | 11830.3 | `RuntimeError: NEG_DOMAIN_SWAP: expected rc=2, got 0` |
+| `M105` | `triad_verifier` | `op1_item_count` | `verify-e2e-triad` | KILLED | 10145.3 | `RuntimeError: NEG_BAD_COUNT: expected rc=3, got 0` |
+| `M106` | `triad_verifier` | `op1_policy_evo_ver` | `verify-e2e-triad` | KILLED | 10753.6 | `RuntimeError: NEG_POLICY_DOWNGRADE: expected rc=6, got 0` |
+| `M107` | `triad_verifier` | `op1_policy_evo_rcpt` | `verify-e2e-triad` | KILLED | 11120.9 | `RuntimeError: NEG_POLICY_RCPT_UNCHANGED: expected rc=6, got 0` |
+| `M108` | `triad_verifier` | `op1_membership_evo` | `verify-e2e-triad` | KILLED | 11259.3 | `RuntimeError: NEG_MEMBER_UNCHANGED: expected rc=4, got 0` |
+| `M109` | `triad_verifier` | `op1_source_drift` | `verify-e2e-triad` | KILLED | 11781.2 | `RuntimeError: NEG_SOURCE_DRIFT: expected rc=5, got 0` |
+| `M110` | `triad_verifier` | `op1_atomic_flag` | `verify-e2e-triad` | KILLED | 12655.4 | `RuntimeError: NEG_NON_ATOMIC: expected rc=7, got 0` |
+| `M111` | `triad_verifier` | `op1_history_hash` | `verify-e2e-triad` | KILLED | 12141.3 | `RuntimeError: NEG_HISTORY_TAMPER: expected rc=8, got 0` |
+| `M112` | `triad_verifier` | `op1_cross_collision` | `verify-e2e-triad` | KILLED | 12870.9 | `RuntimeError: NEG_COLLISION: expected rc=9, got 0` |
+| `M113` | `triad_verifier` | `op2_schema_v2` | `verify-e2e-triad` | KILLED | 10243.0 | `RuntimeError: NEG_ACT_SCHEMA_V1: expected rc=11, got 0` |
+| `M114` | `triad_verifier` | `op2_op_state` | `verify-e2e-triad` | KILLED | 10724.2 | `RuntimeError: NEG_ACT_OP_STATE: expected rc=12, got 16` |
+| `M115` | `triad_verifier` | `op2_proof_link` | `verify-e2e-triad` | KILLED | 8892.6 | `RuntimeError: NEG_ACT_PROOF_UNLINK: expected rc=13, got 0` |
+| `M116` | `triad_verifier` | `op2_artifact_sha` | `verify-e2e-triad` | KILLED | 9308.5 | `RuntimeError: NEG_ACT_ARTIFACT_DRIFT: expected rc=14, got 0` |
+| `M117` | `triad_verifier` | `op2_confirm_ok` | `verify-e2e-triad` | KILLED | 10105.3 | `RuntimeError: NEG_ACT_CONFIRM_FAIL: expected rc=15, got 0` |
+| `M118` | `triad_verifier` | `op2_flags_mask` | `verify-e2e-triad` | KILLED | 12158.9 | `RuntimeError: NEG_ACT_FLAGS_BIT16: expected rc=16, got 0` |
+| `M119` | `triad_verifier` | `op2_domain_bind` | `verify-e2e-triad` | KILLED | 10875.5 | `RuntimeError: NEG_ACT_DOMAIN_BIND: expected rc=17, got 0` |
+| `M120` | `triad_verifier` | `op2_identity_prev` | `verify-e2e-triad` | KILLED | 11175.4 | `RuntimeError: NEG_ACT_IDENTITY_PREV: expected rc=18, got 0` |
+| `M121` | `symstore` | `lock_order_strict` | `gs-symbol-store-selftest` | KILLED | 542.6 | `AssertionError: expected StoreError(312)` |
+| `M122` | `symstore` | `shard_id_bound` | `gs-symbol-store-selftest` | KILLED | 381.2 | `AssertionError: expected StoreError(311)` |
+| `M123` | `symstore` | `acquire_shard_locks_order` | `gs-symbol-store-selftest` | KILLED | 381.3 | `AssertionError: expected StoreError(312)` |
+| `M124` | `symstore` | `shard_head_mode_guard` | `gs-symbol-store-selftest` | KILLED | 562.8 | `AssertionError: expected StoreError(309)` |
+| `M125` | `symstore` | `auto_shard_head_select` | `gs-symbol-store-selftest` | KILLED | 449.6 | `AssertionError` |
+| `M126` | `symstore` | `stale_shard_root_cas` | `gs-symbol-store-selftest` | KILLED | 369.2 | `AssertionError: expected ERR_STALE_CAS for stale expected_shard_root` |
+| `M127` | `symstore` | `stale_global_root_cas` | `gs-symbol-store-selftest` | KILLED | 285.1 | `AssertionError: expected StoreError(304)` |
+| `M128` | `symstore` | `conflict_divergent` | `gs-symbol-store-selftest` | KILLED | 466.8 | `AssertionError: expected 305, got 304 (base_sym_hash=1083192543 != current=1083192544)` |
+| `M129` | `symstore` | `idempotent_dup_patch` | `gs-symbol-store-selftest` | KILLED | 302.0 | `AssertionError` |
+| `M130` | `symstore` | `effect_widen_guard` | `gs-symbol-store-selftest` | KILLED | 466.4 | `AssertionError: expected StoreError(308)` |
+| `M131` | `symstore` | `cycle_self_edge` | `gs-symbol-store-selftest` | KILLED | 415.6 | `AssertionError: expected StoreError(307)` |
+| `M132` | `symstore` | `epoch_overlay_seq` | `gs-symbol-store-selftest` | KILLED | 274.0 | `StoreError: symbol 42 not found in shard 42` |
+| `M133` | `symstore` | `epoch_dirty_flag` | `gs-symbol-store-selftest` | KILLED | 240.8 | `AssertionError` |
+| `M134` | `symstore` | `epoch_snapshot_root` | `gs-symbol-store-selftest` | KILLED | 235.5 | `AssertionError` |
+| `M135` | `symstore` | `epoch_snapshot_seq` | `gs-symbol-store-selftest` | KILLED | 245.3 | `AssertionError` |
+| `M136` | `symstore` | `replay_txlog_truncated` | `gs-symbol-store-selftest` | KILLED | 271.6 | `AssertionError: expected ERR_TXLOG_REPLAY (313) for missing trailing newline` |
+| `M137` | `symstore` | `replay_txlog_monotonic` | `gs-symbol-store-selftest` | KILLED | 333.5 | `AssertionError: expected ERR_TXLOG_REPLAY (313) for non_monotonic seq` |
+| `M138` | `symstore` | `replay_txlog_record_hash` | `gs-symbol-store-selftest` | KILLED | 321.2 | `AssertionError: expected ERR_TXLOG_REPLAY (313) for record_hash mismatch` |
+| `M139` | `symstore` | `replay_rebuild_root` | `gs-symbol-store-selftest` | KILLED | 353.5 | `AssertionError` |
+| `M140` | `symstore` | `replay_shard_root_mismatch` | `gs-symbol-store-selftest` | KILLED | 273.0 | `AssertionError: expected ERR_BAD_HASH (302) for shard_root mismatch` |
