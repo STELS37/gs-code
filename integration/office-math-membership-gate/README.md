@@ -1,4 +1,4 @@
-# Office Math Membership, Governance, Migration, FX & Adversarial Gate (MP-2e)
+# Office Math Membership, Governance, Migration, FX & Adversarial Gate (MP-2f)
 
 Unified single-command verification (`sh scripts/gs office-math-gate`) bridging three pure-GS, zero-libc, deterministic ELF64 binaries built on demand into `.gs-cache/cas/`:
 
@@ -10,7 +10,7 @@ Unified single-command verification (`sh scripts/gs office-math-gate`) bridging 
 2. `apps/pure-gs/office-managers-os/main.gs` (`--scalars 8 --scalar-result`): governance verdict checks (`domain_id=0` -> `-1` FailClosed; `(1, 1)` -> `9001` EmergencyFloor; `(2, 1)` -> `9002`; `(1872, 1)` -> `991072`).
 3. `tender_offer_authority_contract.gs` (`--scalars 1 --scalar-result`): 15-code rejection parity + native 2,048-row `rev7 -> rev8` pipeline (`0` = PASS).
 
-Verified under `env -i PATH=""` with `180/180 (100.0%)` negative mutations.
+Extended with `mode=10` (`om_mp2f_guard`: multi-epoch FX triangle-arbitrage drift `62`, nonce wraparound/duplicate `63`, strict cross-batch conservation delta `64`). Verified under `env -i PATH=""` with `204/204 (100.0%)` negative mutations and `gs-activate.py` + `verify-receipts PASS`.
 
 ### MP-6i Cutover Boundary Contracts: Advisory-Lock TX & PDF-1.4 Byte-Parity (62/62 PASS)
 - `toa_tx_lock_ok`: monotonic PostgreSQL advisory-lock fencing token (`401` stale epoch), concurrent duplicate `request_id` rejection (`402`), and non-atomic partial commit / unsynced WAL rejection (`403`).
