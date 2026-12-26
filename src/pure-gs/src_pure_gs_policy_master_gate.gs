@@ -1,6 +1,6 @@
 // Pure-GS zero-libc master gate aggregating all 13 src/pure-gs/ policy cores (28/28 non-monolith src/*.mjs)
 effect(write)
-fn fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
+fn w22_src_pure_gs_policy_master_gate_26a29f_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
 effect(mmap)
 fn w21_26a29f_step_parse_nn(b:int, i:int) -> int =
@@ -41,7 +41,7 @@ fn w21_26a29f_eq_arg(b:int, arg_idx:int, soff:int) -> int =
 
 effect(write)
 fn w21_26a29f_emit_str(b:int, off:int, len:int, rc:int) -> int =
-  let _w = fx_write(1, b + off, len) in
+  let _w = w22_src_pure_gs_policy_master_gate_26a29f_fx_write(1, b + off, len) in
   _w >= 0 ? rc : 1;
 
 effect(mmap)
@@ -185,19 +185,19 @@ fn w21_26a29f__init_c68(b:int) -> int = buf_set_byte(b, 4536, 54) + buf_set_byte
 effect(mmap)
 fn w21_26a29f__init_c69(b:int) -> int = buf_set_byte(b, 4542, 66) + buf_set_byte(b, 4543, 65) + buf_set_byte(b, 4544, 68) + buf_set_byte(b, 4545, 10);
 effect(mmap)
-fn _init_c70(b:int) -> int = buf_set_byte(b, 4552, 69) + buf_set_byte(b, 4553, 82) + buf_set_byte(b, 4554, 82) + buf_set_byte(b, 4555, 79) + buf_set_byte(b, 4556, 82) + buf_set_byte(b, 4557, 58);
+fn w22_src_pure_gs_policy_master_gate_26a29f__init_c70(b:int) -> int = buf_set_byte(b, 4552, 69) + buf_set_byte(b, 4553, 82) + buf_set_byte(b, 4554, 82) + buf_set_byte(b, 4555, 79) + buf_set_byte(b, 4556, 82) + buf_set_byte(b, 4557, 58);
 effect(mmap)
-fn _init_c71(b:int) -> int = buf_set_byte(b, 4558, 66) + buf_set_byte(b, 4559, 65) + buf_set_byte(b, 4560, 68) + buf_set_byte(b, 4561, 95) + buf_set_byte(b, 4562, 65) + buf_set_byte(b, 4563, 82);
+fn w22_src_pure_gs_policy_master_gate_26a29f__init_c71(b:int) -> int = buf_set_byte(b, 4558, 66) + buf_set_byte(b, 4559, 65) + buf_set_byte(b, 4560, 68) + buf_set_byte(b, 4561, 95) + buf_set_byte(b, 4562, 65) + buf_set_byte(b, 4563, 82);
 effect(mmap)
-fn _init_c72(b:int) -> int = buf_set_byte(b, 4564, 71) + buf_set_byte(b, 4565, 83) + buf_set_byte(b, 4566, 10);
+fn w22_src_pure_gs_policy_master_gate_26a29f__init_c72(b:int) -> int = buf_set_byte(b, 4564, 71) + buf_set_byte(b, 4565, 83) + buf_set_byte(b, 4566, 10);
 effect(mmap)
-fn _init_c73(b:int) -> int = buf_set_byte(b, 4584, 45) + buf_set_byte(b, 4585, 45) + buf_set_byte(b, 4586, 115) + buf_set_byte(b, 4587, 101) + buf_set_byte(b, 4588, 108) + buf_set_byte(b, 4589, 102);
+fn w22_src_pure_gs_policy_master_gate_26a29f__init_c73(b:int) -> int = buf_set_byte(b, 4584, 45) + buf_set_byte(b, 4585, 45) + buf_set_byte(b, 4586, 115) + buf_set_byte(b, 4587, 101) + buf_set_byte(b, 4588, 108) + buf_set_byte(b, 4589, 102);
 effect(mmap)
-fn _init_c74(b:int) -> int = buf_set_byte(b, 4590, 116) + buf_set_byte(b, 4591, 101) + buf_set_byte(b, 4592, 115) + buf_set_byte(b, 4593, 116) + buf_set_byte(b, 4594, 0);
+fn w22_src_pure_gs_policy_master_gate_26a29f__init_c74(b:int) -> int = buf_set_byte(b, 4590, 116) + buf_set_byte(b, 4591, 101) + buf_set_byte(b, 4592, 115) + buf_set_byte(b, 4593, 116) + buf_set_byte(b, 4594, 0);
 effect(mmap)
-fn _init_c75(b:int) -> int = buf_set_byte(b, 4608, 45) + buf_set_byte(b, 4609, 45) + buf_set_byte(b, 4610, 103) + buf_set_byte(b, 4611, 97) + buf_set_byte(b, 4612, 116) + buf_set_byte(b, 4613, 101);
+fn w22_src_pure_gs_policy_master_gate_26a29f__init_c75(b:int) -> int = buf_set_byte(b, 4608, 45) + buf_set_byte(b, 4609, 45) + buf_set_byte(b, 4610, 103) + buf_set_byte(b, 4611, 97) + buf_set_byte(b, 4612, 116) + buf_set_byte(b, 4613, 101);
 effect(mmap)
-fn _init_c76(b:int) -> int = buf_set_byte(b, 4614, 0);
+fn w22_src_pure_gs_policy_master_gate_26a29f__init_c76(b:int) -> int = buf_set_byte(b, 4614, 0);
 
 effect(mmap)
 fn w21_26a29f_init_strings(b:int) -> int =
@@ -208,9 +208,9 @@ fn w21_26a29f_init_strings(b:int) -> int =
   let _s_e3 = w21_26a29f__init_c40(b) + w21_26a29f__init_c41(b) + w21_26a29f__init_c42(b) + w21_26a29f__init_c43(b) + w21_26a29f__init_c44(b) + w21_26a29f__init_c45(b) + w21_26a29f__init_c46(b) + w21_26a29f__init_c47(b) + w21_26a29f__init_c48(b) + w21_26a29f__init_c49(b) in
   let _s_e4 = w21_26a29f__init_c50(b) + w21_26a29f__init_c51(b) + w21_26a29f__init_c52(b) + w21_26a29f__init_c53(b) + w21_26a29f__init_c54(b) + w21_26a29f__init_c55(b) + w21_26a29f__init_c56(b) + w21_26a29f__init_c57(b) + w21_26a29f__init_c58(b) + w21_26a29f__init_c59(b) in
   let _s_e5 = w21_26a29f__init_c60(b) + w21_26a29f__init_c61(b) + w21_26a29f__init_c62(b) + w21_26a29f__init_c63(b) + w21_26a29f__init_c64(b) + w21_26a29f__init_c65(b) + w21_26a29f__init_c66(b) + w21_26a29f__init_c67(b) + w21_26a29f__init_c68(b) + w21_26a29f__init_c69(b) in
-  let _s_arg = _init_c70(b) + _init_c71(b) + _init_c72(b) in
-  let _s_fst = _init_c73(b) + _init_c74(b) in
-  let _s_fgate = _init_c75(b) + _init_c76(b) in
+  let _s_arg = w22_src_pure_gs_policy_master_gate_26a29f__init_c70(b) + w22_src_pure_gs_policy_master_gate_26a29f__init_c71(b) + w22_src_pure_gs_policy_master_gate_26a29f__init_c72(b) in
+  let _s_fst = w22_src_pure_gs_policy_master_gate_26a29f__init_c73(b) + w22_src_pure_gs_policy_master_gate_26a29f__init_c74(b) in
+  let _s_fgate = w22_src_pure_gs_policy_master_gate_26a29f__init_c75(b) + w22_src_pure_gs_policy_master_gate_26a29f__init_c76(b) in
   (_s_st + _s_ok + _s_e1 + _s_e2 + _s_e3 + _s_e4 + _s_e5 + _s_arg + _s_fst + _s_fgate) != 999999999 ? b : b;
 
 fn spm_gate(mask:int, passed:int, total:int, uniq:int, sums_ok:int) -> int =

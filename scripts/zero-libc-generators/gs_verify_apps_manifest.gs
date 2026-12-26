@@ -37,7 +37,7 @@ fn is_hex(c:int) -> int =
   ((c >= 48 && c <= 57) || (c >= 97 && c <= 102) || (c >= 65 && c <= 70)) ? 1 : 0;
 
 effect(openat, read, close, mmap)
-fn stream_hash_step(acc:int, i:int, b:int) -> int =
+fn w22_gs_verify_apps_manifest_666a1d_stream_hash_step(acc:int, i:int, b:int) -> int =
   let rem = rd_u64_le(b, 8456) in
   rem <= 0 ? 1 :
   let fd = rd_u64_le(b, 8448) in
@@ -49,7 +49,7 @@ fn stream_hash_step(acc:int, i:int, b:int) -> int =
   (_u + _r) & 0;
 
 effect(openat, read, close, mmap, write, exit_group)
-fn do_sha256(b:int, path:int) -> int =
+fn w22_gs_verify_apps_manifest_666a1d_do_sha256(b:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? sys_exit(1) :
   let fst = sys_fstat(fd, b + 4096) in
@@ -61,7 +61,7 @@ fn do_sha256(b:int, path:int) -> int =
   let _wf = wr_u64_le(b, 8448, fd) in
   let _wr = wr_u64_le(b, 8456, sz) in
   let nblk = sz == 0 ? 0 : ((sz + 65535) / 65536) in
-  let _st = iterate(stream_hash_step, nblk, 0, b + ((_hi + _wf + _wr) & 0)) in
+  let _st = iterate(w22_gs_verify_apps_manifest_666a1d_stream_hash_step, nblk, 0, b + ((_hi + _wf + _wr) & 0)) in
   let rem = rd_u64_le(b, 8456) in
   let _cl = sys_close(fd + ((_st + rem) & 0)) in
   (rem != 0 || _st < 0 || _cl != 0) ? sys_exit(1) :
@@ -71,7 +71,7 @@ fn do_sha256(b:int, path:int) -> int =
   sys_exit(_w == 65 ? 0 : 1);
 
 effect(mmap)
-fn ph_check_step(acc:int, i:int, b:int) -> int =
+fn w22_gs_verify_apps_manifest_666a1d_ph_check_step(acc:int, i:int, b:int) -> int =
   let phoff = rd_u64_le(b, 4352 + 32) in
   let phent = rd_u16_le(b, 4352 + 54) in
   let pt = rd_u32_le(b, 4352 + phoff + i * phent) in
@@ -79,7 +79,7 @@ fn ph_check_step(acc:int, i:int, b:int) -> int =
   fl;
 
 effect(openat, read, close, mmap, write, exit_group)
-fn do_check_elf(b:int, path:int) -> int =
+fn w22_gs_verify_apps_manifest_666a1d_do_check_elf(b:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   let ok0 = fd < 0 ? 0 :
     (let fst = sys_fstat(fd, b + 4096) in
@@ -99,7 +99,7 @@ fn do_check_elf(b:int, path:int) -> int =
      let phent = rd_u16_le(b, 4352 + 54) in
      let phnum = rd_u16_le(b, 4352 + 56) in
      (phent < 56 || phnum == 0 || phoff + phent * phnum > got) ? 0 :
-     let fl = iterate(ph_check_step, phnum, 0, b) in
+     let fl = iterate(w22_gs_verify_apps_manifest_666a1d_ph_check_step, phnum, 0, b) in
      (fl == 1) ? 1 : 0) in
   let _w = ok0 == 1 ?
     sys_write(1, "{\"ok\":true,\"zeroDep\":true}\n", 27) :
@@ -109,13 +109,13 @@ fn do_check_elf(b:int, path:int) -> int =
 
 
 effect(mmap)
-fn trim_slash_len(p:int, len:int) -> int =
+fn w22_gs_verify_apps_manifest_666a1d_trim_slash_len(p:int, len:int) -> int =
   (len > 1 && buf_byte(p, len - 1) == 47) ? len - 1 : len;
 
 effect(mmap)
-fn join_into(dst:int, a:int, b:int) -> int =
+fn w22_gs_verify_apps_manifest_666a1d_join_into(dst:int, a:int, b:int) -> int =
   let la0 = bslice_cstr_len(a, 65536) in
-  let la = trim_slash_len(a, la0) in
+  let la = w22_gs_verify_apps_manifest_666a1d_trim_slash_len(a, la0) in
   let lb = bslice_cstr_len(b, 65536) in
   let need_sl = (la == 1 && buf_byte(a, 0) == 47) ? 0 : 1 in
   (la + need_sl + lb + 1 > 511) ? (0 - 1) :
@@ -136,7 +136,7 @@ fn file_size_reg(b:int, path:int) -> int =
   (fst == 0 && _cl == 0 && (mode / 4096) % 16 == 8) ? sz : (0 - 1);
 
 effect(openat, read, close, mmap)
-fn read_json_file(b:int, path:int, dst_off:int, max_sz:int) -> int =
+fn w22_gs_verify_apps_manifest_666a1d_read_json_file(b:int, path:int, dst_off:int, max_sz:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) :
   let fst = sys_fstat(fd, b + 4096) in
@@ -158,7 +158,7 @@ fn ends_with_4(p:int, n:int, c0:int, c1:int, c2:int, c3:int) -> int =
    buf_byte(p, n - 2) == c2 && buf_byte(p, n - 1) == c3) ? 1 : 0;
 
 effect(mmap)
-fn has_mcpbackup_step(acc:int, i:int, p:int) -> int =
+fn w22_gs_verify_apps_manifest_666a1d_has_mcpbackup_step(acc:int, i:int, p:int) -> int =
   acc > 0 ? acc :
   (buf_byte(p, i) == 46 && buf_byte(p, i + 1) == 109 && buf_byte(p, i + 2) == 99 &&
    buf_byte(p, i + 3) == 112 && buf_byte(p, i + 4) == 98 && buf_byte(p, i + 5) == 97 &&
@@ -174,10 +174,10 @@ fn is_forbidden_name(p:int) -> int =
    ends_with_3(p, n, 46, 116, 115) == 1 ||
    ends_with_3(p, n, 46, 112, 121) == 1 ||
    ends_with_4(p, n, 46, 112, 121, 99) == 1 ||
-   (n >= 11 && iterate(has_mcpbackup_step, n - 10, 0, p) > 0)) ? 1 : 0;
+   (n >= 11 && iterate(w22_gs_verify_apps_manifest_666a1d_has_mcpbackup_step, n - 10, 0, p) > 0)) ? 1 : 0;
 
 effect(mmap)
-fn dent_walk_step(acc:int, i:int, b:int) -> int =
+fn w22_gs_verify_apps_manifest_666a1d_dent_walk_step(acc:int, i:int, b:int) -> int =
   let nr = rd_u64_le(b, 8632) in
   let pos = rd_u64_le(b, 8640) in
   pos >= nr ? acc :
@@ -191,7 +191,7 @@ fn dent_walk_step(acc:int, i:int, b:int) -> int =
   acc + (_wp & 0);
 
 effect(openat, getdents64, close, mmap)
-fn scan_dir_chunk_step(acc:int, i:int, b:int) -> int =
+fn w22_gs_verify_apps_manifest_666a1d_scan_dir_chunk_step(acc:int, i:int, b:int) -> int =
   acc != 0 ? acc :
   let fd = rd_u64_le(b, 8624) in
   let nr = sys_getdents64(fd, b + 16384, 16384) in
@@ -199,7 +199,7 @@ fn scan_dir_chunk_step(acc:int, i:int, b:int) -> int =
   nr == 0 ? 1 :
   let _w0 = wr_u64_le(b, 8632, nr) in
   let _w1 = wr_u64_le(b, 8640, 0) in
-  let _wk = iterate(dent_walk_step, 1024, 0, b + ((_w0 + _w1) & 0)) in
+  let _wk = iterate(w22_gs_verify_apps_manifest_666a1d_dent_walk_step, 1024, 0, b + ((_w0 + _w1) & 0)) in
   _wk & 0;
 
 effect(openat, getdents64, close, mmap)
@@ -208,7 +208,7 @@ fn scan_forbidden_dir(b:int, dir:int) -> int =
   fd < 0 ? (0 - 1) :
   let _wf = wr_u64_le(b, 8624, fd) in
   let _wc = wr_u64_le(b, 8648, 0) in
-  let st = iterate(scan_dir_chunk_step, 64, 0, b + ((_wf + _wc) & 0)) in
+  let st = iterate(w22_gs_verify_apps_manifest_666a1d_scan_dir_chunk_step, 64, 0, b + ((_wf + _wc) & 0)) in
   let _cl = sys_close(fd + (st & 0)) in
   (st < 0 || _cl != 0) ? (0 - 1) : rd_u64_le(b, 8648);
 
@@ -489,7 +489,7 @@ fn key_is_source_bytes(b:int) -> int =
    buf_byte(b, 11289) == 116 && buf_byte(b, 11290) == 101 && buf_byte(b, 11291) == 115) ? 1 : 0;
 
 effect(mmap, fs_ro, fs_rw)
-fn is_hex64_step(acc:int, i:int, b:int) -> int =
+fn w22_gs_verify_apps_manifest_666a1d_is_hex64_step(acc:int, i:int, b:int) -> int =
   acc == 0 ? 0 : is_hex(buf_byte(b, 11792 + i));
 
 effect(mmap)
@@ -552,14 +552,14 @@ fn validate_app_entry(b:int) -> int =
   let sb = rd_u64_le(b, 8576) in
   (nlen == 0 || elen == 0 || slen != 64 || sc <= 0 || sb <= 0) ? 0 :
   let badn = iterate(bad_app_name_step, nlen, 0, b) in
-  let okh = iterate(is_hex64_step, 64, 1, b) in
+  let okh = iterate(w22_gs_verify_apps_manifest_666a1d_is_hex64_step, 64, 1, b) in
   (badn != 0 || okh != 1) ? 0 :
-  let _ja = join_into(b + 10256, b + 8720, b + 11024) in
+  let _ja = w22_gs_verify_apps_manifest_666a1d_join_into(b + 10256, b + 8720, b + 11024) in
   let _m0 = buf_set_byte(b + 11536, 0, 109) in let _m1 = buf_set_byte(b + 11536, 1, 97) in
   let _m2 = buf_set_byte(b + 11536, 2, 105) in let _m3 = buf_set_byte(b + 11536, 3, 110) in
   let _m4 = buf_set_byte(b + 11536, 4, 46) in let _m5 = buf_set_byte(b + 11536, 5, 103) in
   let _m6 = buf_set_byte(b + 11536, 6, 115) in let _m7 = buf_set_byte(b + 11536, 7, 0) in
-  let _jm = (_ja >= 0) ? join_into(b + 9232, b + 10256, b + 11536 + ((_m0+_m1+_m2+_m3+_m4+_m5+_m6+_m7) & 0)) : (0 - 1) in
+  let _jm = (_ja >= 0) ? w22_gs_verify_apps_manifest_666a1d_join_into(b + 9232, b + 10256, b + 11536 + ((_m0+_m1+_m2+_m3+_m4+_m5+_m6+_m7) & 0)) : (0 - 1) in
   _jm < 0 ? 0 :
   let msz = file_size_reg(b, b + 9232) in
   msz <= 0 ? 0 :
@@ -626,7 +626,7 @@ fn top_field_step(acc:int, i:int, b:int) -> int =
   2;
 
 effect(write, exit_group, mmap)
-fn emit_summary(b:int) -> int =
+fn w22_gs_verify_apps_manifest_666a1d_emit_summary(b:int) -> int =
   let schema_len = rd_u64_le(b, 8536) in
   let s1s5 = rd_u64_le(b, 8480) in
   let launcher = rd_u64_le(b, 8488) in
@@ -656,7 +656,7 @@ fn emit_summary(b:int) -> int =
   sys_exit((_all >= 0 && ok == 1) ? 0 : 1);
 
 effect(openat, getdents64, read, write, close, mmap, exit_group)
-fn run_root(b:int, root:int) -> int =
+fn w22_gs_verify_apps_manifest_666a1d_run_root(b:int, root:int) -> int =
   let lr = bslice_cstr_len(root, 65536) in
   let _cp = bslice_copy_n(b + 9744, 0, root, 0, lr) in
   let _zr = buf_set_byte(b + 9744, lr, 0) in
@@ -668,7 +668,7 @@ fn run_root(b:int, root:int) -> int =
   let _a8 = buf_set_byte(b + 11536, 8, 101) in let _a9 = buf_set_byte(b + 11536, 9, 45) in
   let _aa = buf_set_byte(b + 11536, 10, 103) in let _ab = buf_set_byte(b + 11536, 11, 115) in
   let _ac = buf_set_byte(b + 11536, 12, 0) in
-  let ja = join_into(b + 8720, b + 9744 + ((_cp+_zr) & 0), b + 11536 + ((_a0+_a1+_a2+_a3+_a4+_a5+_a6+_a7+_a8+_a9+_aa+_ab+_ac) & 0)) in
+  let ja = w22_gs_verify_apps_manifest_666a1d_join_into(b + 8720, b + 9744 + ((_cp+_zr) & 0), b + 11536 + ((_a0+_a1+_a2+_a3+_a4+_a5+_a6+_a7+_a8+_a9+_aa+_ab+_ac) & 0)) in
   ja < 0 ? sys_exit(1) :
   // Build "manifest.json"
   let _m0 = buf_set_byte(b + 11536, 0, 109) in let _m1 = buf_set_byte(b + 11536, 1, 97) in
@@ -678,9 +678,9 @@ fn run_root(b:int, root:int) -> int =
   let _m8 = buf_set_byte(b + 11536, 8, 46) in let _m9 = buf_set_byte(b + 11536, 9, 106) in
   let _ma = buf_set_byte(b + 11536, 10, 115) in let _mb = buf_set_byte(b + 11536, 11, 111) in
   let _mc = buf_set_byte(b + 11536, 12, 110) in let _md = buf_set_byte(b + 11536, 13, 0) in
-  let jm = join_into(b + 9232, b + 8720, b + 11536 + ((_m0+_m1+_m2+_m3+_m4+_m5+_m6+_m7+_m8+_m9+_ma+_mb+_mc+_md) & 0)) in
+  let jm = w22_gs_verify_apps_manifest_666a1d_join_into(b + 9232, b + 8720, b + 11536 + ((_m0+_m1+_m2+_m3+_m4+_m5+_m6+_m7+_m8+_m9+_ma+_mb+_mc+_md) & 0)) in
   jm < 0 ? sys_exit(1) :
-  let jsz = read_json_file(b, b + 9232, 262144, 262144) in
+  let jsz = w22_gs_verify_apps_manifest_666a1d_read_json_file(b, b + 9232, 262144, 262144) in
   jsz <= 0 ?
     (let _w = sys_write(1, "{\"ok\":false,\"error\":\"missing manifest.json\",\"failed\":1}\n", 56) in sys_exit(_w >= 0 ? 1 : 1)) :
   let _wl = wr_u64_le(b, 8464, jsz) in
@@ -695,27 +695,27 @@ fn run_root(b:int, root:int) -> int =
   let _wr = jp_ws(b + (_rp & 0)) in
   let p0 = rd_u64_le(b + ((_rp + _wr) & 0), 8472) in
   (p0 >= jsz || buf_byte(b, 262144 + p0) != 123) ?
-    (let _w = wr_u64_le(b, 8528, 1) in emit_summary(b + (_w & 0))) :
+    (let _w = wr_u64_le(b, 8528, 1) in w22_gs_verify_apps_manifest_666a1d_emit_summary(b + (_w & 0))) :
   let _p1 = wr_u64_le(b, 8472, p0 + 1 + (_wr & 0)) in
   let _w2 = jp_ws(b + (_p1 & 0)) in
   let p2 = rd_u64_le(b + ((_p1 + _w2) & 0), 8472) in
   (p2 < jsz && buf_byte(b, 262144 + p2) == 125) ?
-    (let _w = wr_u64_le(b, 8528, 1) in emit_summary(b + (_w & 0))) :
+    (let _w = wr_u64_le(b, 8528, 1) in w22_gs_verify_apps_manifest_666a1d_emit_summary(b + (_w & 0))) :
   let st = iterate(top_field_step, 128, 0, b + ((_p1 + _w2) & 0)) in
   let _wf = st != 1 ? wr_u64_le(b, 8528, rd_u64_le(b, 8528) + 1) : 0 in
-  emit_summary(b + (_wf & 0));
+  w22_gs_verify_apps_manifest_666a1d_emit_summary(b + (_wf & 0));
 
-fn eq_root_flag(a:int) -> int =
+fn w22_gs_verify_apps_manifest_666a1d_eq_root_flag(a:int) -> int =
   (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 114 &&
    buf_byte(a, 3) == 111 && buf_byte(a, 4) == 111 && buf_byte(a, 5) == 116 &&
    buf_byte(a, 6) == 0) ? 1 : 0;
 
-fn eq_sha_flag(a:int) -> int =
+fn w22_gs_verify_apps_manifest_666a1d_eq_sha_flag(a:int) -> int =
   (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 115 &&
    buf_byte(a, 3) == 104 && buf_byte(a, 4) == 97 && buf_byte(a, 5) == 50 &&
    buf_byte(a, 6) == 53 && buf_byte(a, 7) == 54 && buf_byte(a, 8) == 0) ? 1 : 0;
 
-fn eq_elf_flag(a:int) -> int =
+fn w22_gs_verify_apps_manifest_666a1d_eq_elf_flag(a:int) -> int =
   (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 99 &&
    buf_byte(a, 3) == 104 && buf_byte(a, 4) == 101 && buf_byte(a, 5) == 99 &&
    buf_byte(a, 6) == 107 && buf_byte(a, 7) == 45 && buf_byte(a, 8) == 101 &&
@@ -734,12 +734,12 @@ fn main(x:int) -> int =
   let argc = cli_argc() in
   argc == 1 ?
     (let _d0 = buf_set_byte(b + 9232, 0, 46) in let _d1 = buf_set_byte(b + 9232, 1, 0) in
-     run_root(b + _zz, b + 9232 + ((_d0 + _d1) & 0))) :
+     w22_gs_verify_apps_manifest_666a1d_run_root(b + _zz, b + 9232 + ((_d0 + _d1) & 0))) :
   argc == 3 ?
     (let a1 = cli_argv_ptr(1) in
      let a2 = cli_argv_ptr(2) in
-     eq_sha_flag(a1) == 1 ? do_sha256(b, a2) :
-     eq_elf_flag(a1) == 1 ? do_check_elf(b, a2) :
-     eq_root_flag(a1) == 1 ? run_root(b + _zz, a2) :
+     w22_gs_verify_apps_manifest_666a1d_eq_sha_flag(a1) == 1 ? w22_gs_verify_apps_manifest_666a1d_do_sha256(b, a2) :
+     w22_gs_verify_apps_manifest_666a1d_eq_elf_flag(a1) == 1 ? w22_gs_verify_apps_manifest_666a1d_do_check_elf(b, a2) :
+     w22_gs_verify_apps_manifest_666a1d_eq_root_flag(a1) == 1 ? w22_gs_verify_apps_manifest_666a1d_run_root(b + _zz, a2) :
      (let _w = sys_write(2, "{\"ok\":false,\"error\":\"bad args\"}\n", 32) in sys_exit(_w >= 0 ? 2 : 2))) :
   (let _w = sys_write(2, "{\"ok\":false,\"error\":\"bad args\"}\n", 32) in sys_exit(_w >= 0 ? 2 : 2));

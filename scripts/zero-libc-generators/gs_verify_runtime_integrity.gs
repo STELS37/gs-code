@@ -23,14 +23,14 @@ import "std/hash_io.gs"
 
 // SHA-256 primitives reused from selfhost-pure-gs/src-clusters/shared_sha256_pure.gs + std/hash_io.gs
 effect(mmap)
-fn wr_u32_le(b:int, o:int, v:int) -> int =
+fn w22_gs_verify_runtime_integrity_a0ab8f_wr_u32_le(b:int, o:int, v:int) -> int =
   let _0 = buf_set_byte(b, o, v & 255) in
   let _1 = buf_set_byte(b, o + 1, (v >> 8) & 255) in
   let _2 = buf_set_byte(b, o + 2, (v >> 16) & 255) in
   let _3 = buf_set_byte(b, o + 3, (v >> 24) & 255) in
   (_0 + _1 + _2 + _3) >= 0 ? 0 : 1;
 
-fn is_dot_or_dotdot(p:int) -> int =
+fn w22_gs_verify_runtime_integrity_a0ab8f_is_dot_or_dotdot(p:int) -> int =
   let c0 = buf_byte(p, 0) in
   let c1 = buf_byte(p, 1) in
   let c2 = buf_byte(p, 2) in
@@ -54,7 +54,7 @@ fn ends4(p:int, c0:int, c1:int, c2:int, c3:int) -> int =
   l < 4 ? 0 :
   (buf_byte(p, l - 4) == c0 && buf_byte(p, l - 3) == c1 && buf_byte(p, l - 2) == c2 && buf_byte(p, l - 1) == c3) ? 1 : 0;
 
-fn has_mcpbackup_step(acc:int, i:int, p:int) -> int =
+fn w22_gs_verify_runtime_integrity_a0ab8f_has_mcpbackup_step(acc:int, i:int, p:int) -> int =
   acc == 1 ? 1 :
   (buf_byte(p, i) == 46 && buf_byte(p, i + 1) == 109 && buf_byte(p, i + 2) == 99 &&
    buf_byte(p, i + 3) == 112 && buf_byte(p, i + 4) == 98 && buf_byte(p, i + 5) == 97 &&
@@ -62,7 +62,7 @@ fn has_mcpbackup_step(acc:int, i:int, p:int) -> int =
    buf_byte(p, i + 9) == 112 && buf_byte(p, i + 10) == 46) ? 1 : 0;
 
 effect(mmap)
-fn is_forbidden(p:int) -> int =
+fn w22_gs_verify_runtime_integrity_a0ab8f_is_forbidden(p:int) -> int =
   ends3(p, 46, 106, 115) == 1 ? 1 :
   ends4(p, 46, 109, 106, 115) == 1 ? 1 :
   ends4(p, 46, 99, 106, 115) == 1 ? 1 :
@@ -70,10 +70,10 @@ fn is_forbidden(p:int) -> int =
   ends3(p, 46, 112, 121) == 1 ? 1 :
   ends4(p, 46, 112, 121, 99) == 1 ? 1 :
   let l = bslice_cstr_len(p, 512) in
-  l < 11 ? 0 : iterate(has_mcpbackup_step, l - 10, 0, p);
+  l < 11 ? 0 : iterate(w22_gs_verify_runtime_integrity_a0ab8f_has_mcpbackup_step, l - 10, 0, p);
 
 effect(mmap)
-fn is_elf_ext(p:int) -> int =
+fn w22_gs_verify_runtime_integrity_a0ab8f_is_elf_ext(p:int) -> int =
   ends4(p, 46, 101, 108, 102);
 
 effect(mmap)
@@ -91,7 +91,7 @@ fn w21_a0ab8f_join_into(dst:int, dir:int, name:int) -> int =
   (_c0 + _sl + _c1 + _z) >= 0 ? total : (0 - 1);
 
 effect(mmap)
-fn inc_u64(b:int, off:int) -> int =
+fn w22_gs_verify_runtime_integrity_a0ab8f_inc_u64(b:int, off:int) -> int =
   wr_u64_le(b, off, rd_u64_le(b, off) + 1);
 
 effect(mmap)
@@ -105,7 +105,7 @@ fn w21_a0ab8f_ph_count_step(acc:int, i:int, b:int) -> int =
   pl + (pi << 16) + (pd << 32);
 
 effect(openat, read, close, mmap)
-fn check_elf64_path(b:int, path:int) -> int =
+fn w22_gs_verify_runtime_integrity_a0ab8f_check_elf64_path(b:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   let fd1 = fd >= 0 ? fd : sys_openat(0 - 100, path, 0, 0) in
   let fst = fd1 >= 0 ? sys_fstat(fd1, b + 4096) : (0 - 1) in
@@ -159,14 +159,14 @@ fn w21_a0ab8f_hash_file_path(b:int, path:int) -> int =
 effect(openat, read, close, mmap)
 fn check_rt_mod(b:int, name:int) -> int =
   let jl = w21_a0ab8f_join_into(b + 9216, b + 8704, name) in
-  jl < 0 ? inc_u64(b, 8480) :
+  jl < 0 ? w22_gs_verify_runtime_integrity_a0ab8f_inc_u64(b, 8480) :
   let fd = sys_openat(0 - 100, b + 9216, 655360, 0) in
   let fst = fd >= 0 ? sys_fstat(fd, b + 4096) : (0 - 1) in
   let mode = fst == 0 ? rd_u32_le(b, 4096 + 24) : 0 in
   let sz = fst == 0 ? rd_u64_le(b, 4096 + 48) : 0 in
   let _cl = fd >= 0 ? sys_close(fd) : 0 in
   (fd >= 0 && fst == 0 && (mode / 4096) % 16 == 8 && sz > 0 && _cl == 0) ?
-    inc_u64(b, 8448) : inc_u64(b, 8480);
+    w22_gs_verify_runtime_integrity_a0ab8f_inc_u64(b, 8448) : w22_gs_verify_runtime_integrity_a0ab8f_inc_u64(b, 8480);
 
 effect(mmap)
 fn write_mod_name_0(p:int) -> int =
@@ -210,21 +210,21 @@ fn verify_one_sum_line(b:int, start:int, len:int) -> int =
   let base = b + 32768 + start in
   let len1 = (len > 0 && buf_byte(base, len - 1) == 13) ? (len - 1) : len in
   (len1 == 0 || buf_byte(base, 0) == 35) ? 0 :
-  (len1 < 67 || buf_byte(base, 64) != 32) ? inc_u64(b, 8480) :
+  (len1 < 67 || buf_byte(base, 64) != 32) ? w22_gs_verify_runtime_integrity_a0ab8f_inc_u64(b, 8480) :
   let foff0 = 65 in
   let foff = (foff0 < len1 && (buf_byte(base, foff0) == 32 || buf_byte(base, foff0) == 42)) ? (foff0 + 1) : foff0 in
   let flen = len1 - foff in
-  (flen <= 0 || flen >= 255) ? inc_u64(b, 8480) :
+  (flen <= 0 || flen >= 255) ? w22_gs_verify_runtime_integrity_a0ab8f_inc_u64(b, 8480) :
   let _ce = bslice_copy_n(b + 10240, 0, base, 0, 64) in
   let _cf = bslice_copy_n(b + 10304, 0, base + foff, 0, flen) in
   let _zf = buf_set_byte(b + 10304 + (_cf & 0), flen, 0) in
   let jl = w21_a0ab8f_join_into(b + 9216, b + 8704, b + 10304 + ((_ce + _cf + _zf) & 0)) in
-  jl < 0 ? inc_u64(b, 8480) :
+  jl < 0 ? w22_gs_verify_runtime_integrity_a0ab8f_inc_u64(b, 8480) :
   let hrc = w21_a0ab8f_hash_file_path(b + (jl & 0), b + 9216 + (jl & 0)) in
-  hrc != 0 ? inc_u64(b, 8480) :
-  let _en = inc_u64(b, 8456) in
+  hrc != 0 ? w22_gs_verify_runtime_integrity_a0ab8f_inc_u64(b, 8480) :
+  let _en = w22_gs_verify_runtime_integrity_a0ab8f_inc_u64(b, 8456) in
   let ok = eq_hex64(b + ((hrc + _en) & 0), 10240) in
-  let _fl = ok == 1 ? 0 : inc_u64(b, 8480) in
+  let _fl = ok == 1 ? 0 : w22_gs_verify_runtime_integrity_a0ab8f_inc_u64(b, 8480) in
   (_ce + _cf + _zf + _en + _fl) >= 0 ? 0 : 1;
 
 effect(openat, read, close, mmap)
@@ -264,32 +264,32 @@ effect(openat, read, close, mmap)
 fn verify_sums(b:int) -> int =
   let _wn = write_sha256sums_name(b + 9728) in
   let jl = w21_a0ab8f_join_into(b + 9216, b + 8704, b + 9728 + (_wn & 0)) in
-  jl < 0 ? inc_u64(b, 8480) :
+  jl < 0 ? w22_gs_verify_runtime_integrity_a0ab8f_inc_u64(b, 8480) :
   let fd = sys_openat(0 - 100, b + 9216 + (jl & 0), 655360, 0) in
-  fd < 0 ? inc_u64(b, 8480) :
+  fd < 0 ? w22_gs_verify_runtime_integrity_a0ab8f_inc_u64(b, 8480) :
   let _s0 = wr_u64_le(b, 8488, 0) in
   let _s1 = wr_u64_le(b, 8528, fd) in
   let _rd = iterate(read_sums_step, 64, _wn + _s0 + _s1, b + ((_wn + _s0 + _s1) & 0)) in
   let rem_fd = rd_u64_le(b + (_rd & 0), 8528) in
   let _cl = rem_fd >= 0 ? sys_close(rem_fd) : 0 in
   let ssz = rd_u64_le(b + (_cl & 0), 8488) in
-  ssz <= 0 ? inc_u64(b, 8480) :
+  ssz <= 0 ? w22_gs_verify_runtime_integrity_a0ab8f_inc_u64(b, 8480) :
   let _p0 = wr_u64_le(b, 8496, 0) in
   let _lp = iterate(w21_a0ab8f_sums_line_step, 1024, _rd + _cl + _p0, b + ((_rd + _cl + _p0) & 0)) in
   let ent = rd_u64_le(b + (_lp & 0), 8456) in
-  let _z = ent == 0 ? inc_u64(b, 8480) : 0 in
+  let _z = ent == 0 ? w22_gs_verify_runtime_integrity_a0ab8f_inc_u64(b, 8480) : 0 in
   (_lp + _z) >= 0 ? 0 : 1;
 
 effect(openat, read, close, mmap)
 fn handle_dent(b:int, name:int) -> int =
-  is_dot_or_dotdot(name) == 1 ? 0 :
-  is_forbidden(name) == 1 ? inc_u64(b, 8472) :
-  is_elf_ext(name) == 0 ? 0 :
+  w22_gs_verify_runtime_integrity_a0ab8f_is_dot_or_dotdot(name) == 1 ? 0 :
+  w22_gs_verify_runtime_integrity_a0ab8f_is_forbidden(name) == 1 ? w22_gs_verify_runtime_integrity_a0ab8f_inc_u64(b, 8472) :
+  w22_gs_verify_runtime_integrity_a0ab8f_is_elf_ext(name) == 0 ? 0 :
   let jl = w21_a0ab8f_join_into(b + 9216, b + 8704, name) in
-  jl < 0 ? inc_u64(b, 8480) :
-  let _ec = inc_u64(b, 8464) in
-  let ok = check_elf64_path(b, b + 9216) in
-  let _fl = ok == 1 ? 0 : inc_u64(b, 8480) in
+  jl < 0 ? w22_gs_verify_runtime_integrity_a0ab8f_inc_u64(b, 8480) :
+  let _ec = w22_gs_verify_runtime_integrity_a0ab8f_inc_u64(b, 8464) in
+  let ok = w22_gs_verify_runtime_integrity_a0ab8f_check_elf64_path(b, b + 9216) in
+  let _fl = ok == 1 ? 0 : w22_gs_verify_runtime_integrity_a0ab8f_inc_u64(b, 8480) in
   (_ec + _fl) >= 0 ? 0 : 1;
 
 effect(openat, read, close, mmap)
@@ -305,11 +305,11 @@ fn w21_a0ab8f_dent_step(acc:int, i:int, b:int) -> int =
   acc + ((_no + _h) & 0);
 
 effect(openat, getdents64, read, close, mmap)
-fn scan_dir_chunk_step(acc:int, i:int, b:int) -> int =
+fn w22_gs_verify_runtime_integrity_a0ab8f_scan_dir_chunk_step(acc:int, i:int, b:int) -> int =
   let dfd = rd_u64_le(b, 8520) in
   dfd < 0 ? acc :
   let nr = sys_getdents64(dfd, b + 16384, 16384) in
-  nr < 0 ? inc_u64(b, 8480) + wr_u64_le(b, 8520, 0 - 1) + sys_close(dfd) :
+  nr < 0 ? w22_gs_verify_runtime_integrity_a0ab8f_inc_u64(b, 8480) + wr_u64_le(b, 8520, 0 - 1) + sys_close(dfd) :
   nr == 0 ? wr_u64_le(b, 8520, 0 - 1) + sys_close(dfd) :
   let _nr = wr_u64_le(b, 8504, nr) in
   let _of = wr_u64_le(b, 8512, 0) in
@@ -319,9 +319,9 @@ fn scan_dir_chunk_step(acc:int, i:int, b:int) -> int =
 effect(openat, getdents64, read, close, mmap)
 fn scan_rt_dir(b:int) -> int =
   let dfd = sys_openat(0 - 100, b + 8704, 720896, 0) in
-  dfd < 0 ? inc_u64(b, 8480) :
+  dfd < 0 ? w22_gs_verify_runtime_integrity_a0ab8f_inc_u64(b, 8480) :
   let _fd = wr_u64_le(b, 8520, dfd) in
-  let _dr = iterate(scan_dir_chunk_step, 256, _fd, b) in
+  let _dr = iterate(w22_gs_verify_runtime_integrity_a0ab8f_scan_dir_chunk_step, 256, _fd, b) in
   let rem = rd_u64_le(b, 8520) in
   let _cl = rem >= 0 ? sys_close(rem) : 0 in
   (_dr + _cl) >= 0 ? 0 : 1;
@@ -360,7 +360,7 @@ fn w21_a0ab8f_run_root(b:int, root:int) -> int =
   let sha_ent = rd_u64_le(b + (_d & 0), 8456) in
   let elf_chk = rd_u64_le(b + (_d & 0), 8464) in
   let forb = rd_u64_le(b + (_d & 0), 8472) in
-  let _fe = forb > 0 ? inc_u64(b, 8480) : 0 in
+  let _fe = forb > 0 ? w22_gs_verify_runtime_integrity_a0ab8f_inc_u64(b, 8480) : 0 in
   let failed = rd_u64_le(b, 8480) in
   let ok = (failed == 0 && rt_mods == 7 && sha_ent > 0 && forb == 0) ? 1 : 0 in
   let _w0 = sys_write(1, "{\"ok\":", 6) in
@@ -381,7 +381,7 @@ fn w21_a0ab8f_run_root(b:int, root:int) -> int =
 
 effect(openat, read, write, close, mmap, exit_group)
 fn w21_a0ab8f_do_check_elf(b:int, path:int) -> int =
-  let ok = check_elf64_path(b, path) in
+  let ok = w22_gs_verify_runtime_integrity_a0ab8f_check_elf64_path(b, path) in
   let w = ok == 1
     ? sys_write(1, "{\"ok\":true,\"zeroDep\":true}\n", 27)
     : sys_write(1, "{\"ok\":false,\"zeroDep\":false}\n", 29) in

@@ -14,11 +14,11 @@ import "std/hash_io.gs"
 //   b +  75776 ..1048575 : target file read chunk buffer (972800 B, streamed in 65536 B chunks)
 
 // SHA-256 primitives reused from selfhost-pure-gs/src-clusters/shared_sha256_pure.gs + std/hash_io.gs
-fn is_hex_lower(c:int) -> int =
+fn w22_gs_verify_provenance_d2f87d_is_hex_lower(c:int) -> int =
   ((c >= 48 && c <= 57) || (c >= 97 && c <= 102)) ? 1 : 0;
 
 effect(mmap)
-fn ph_step(acc:int, i:int, b:int) -> int =
+fn w22_gs_verify_provenance_d2f87d_ph_step(acc:int, i:int, b:int) -> int =
   let phoff = rd_u64_le(b, 4352 + 32) in
   let phent = rd_u16_le(b, 4352 + 54) in
   let pt = rd_u32_le(b, 4352 + phoff + i * phent) in
@@ -28,7 +28,7 @@ fn ph_step(acc:int, i:int, b:int) -> int =
   hl + hi + hd;
 
 effect(mmap)
-fn check_elf_hdr(b:int, got:int) -> int =
+fn w22_gs_verify_provenance_d2f87d_check_elf_hdr(b:int, got:int) -> int =
   (got < 64) ? 0 :
   (buf_byte(b, 4352) != 127 || buf_byte(b, 4353) != 69 || buf_byte(b, 4354) != 76 || buf_byte(b, 4355) != 70) ? 0 :
   (buf_byte(b, 4356) != 2 || buf_byte(b, 4357) != 1) ? 0 :
@@ -37,10 +37,10 @@ fn check_elf_hdr(b:int, got:int) -> int =
   let phent = rd_u16_le(b, 4352 + 54) in
   let phnum = rd_u16_le(b, 4352 + 56) in
   (phent < 56 || phnum == 0 || phoff + phent * phnum > got) ? 0 :
-  iterate(ph_step, phnum, 0, b) == 1 ? 1 : 0;
+  iterate(w22_gs_verify_provenance_d2f87d_ph_step, phnum, 0, b) == 1 ? 1 : 0;
 
 effect(openat, read, write, close, mmap, exit_group)
-fn do_check_elf(path:int, b:int) -> int =
+fn w22_gs_verify_provenance_d2f87d_do_check_elf(path:int, b:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   let fst = fd >= 0 ? sys_fstat(fd, b + 4096) : (0 - 1) in
   let mode = fst == 0 ? rd_u32_le(b, 4096 + 24) : 0 in
@@ -49,14 +49,14 @@ fn do_check_elf(path:int, b:int) -> int =
   let want = sz < 4096 ? sz : 4096 in
   let got = is_reg == 1 ? sys_read(fd, b + 4352, want) : 0 in
   let cl = fd >= 0 ? sys_close(fd) : 0 in
-  let zok = (is_reg == 1 && got == want && cl == 0 && check_elf_hdr(b, got) == 1) ? 1 : 0 in
+  let zok = (is_reg == 1 && got == want && cl == 0 && w22_gs_verify_provenance_d2f87d_check_elf_hdr(b, got) == 1) ? 1 : 0 in
   let w = zok == 1
     ? sys_write(1, "{\"ok\":true,\"zeroDep\":true}\n", 27)
     : sys_write(1, "{\"ok\":false,\"zeroDep\":false}\n", 29) in
   sys_exit((zok == 1 && w > 0) ? 0 : (w >= 0 ? 1 : 1));
 
 effect(openat, read, close, mmap)
-fn hash_fd_stream(fd:int, b:int) -> int =
+fn w22_gs_verify_provenance_d2f87d_hash_fd_stream(fd:int, b:int) -> int =
   let _in = s256_init(b) in
   let fst = sys_fstat(fd, b + 4096) in
   let mode = fst == 0 ? rd_u32_le(b, 4096 + 24) : 0 in
@@ -70,25 +70,25 @@ fn hash_fd_stream(fd:int, b:int) -> int =
   (_in + _u + _fn) >= 0 ? 1 : 1;
 
 effect(openat, read, write, close, mmap, exit_group)
-fn do_sha256_cli(path:int, b:int) -> int =
+fn w22_gs_verify_provenance_d2f87d_do_sha256_cli(path:int, b:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
-  let ok = fd >= 0 ? hash_fd_stream(fd, b) : 0 in
+  let ok = fd >= 0 ? w22_gs_verify_provenance_d2f87d_hash_fd_stream(fd, b) : 0 in
   let w = ok == 1 ? sys_write(1, b + 240, 64) : 0 in
   let nl = ok == 1 ? sys_write_byte(1, 10) : 0 in
   sys_exit((ok == 1 && w == 64 && nl >= 0) ? 0 : (w >= 0 ? 1 : 1));
 
-fn eq_hex64_step(acc:int, i:int, b:int) -> int =
+fn w22_gs_verify_provenance_d2f87d_eq_hex64_step(acc:int, i:int, b:int) -> int =
   (acc == 1 && buf_byte(b, 240 + i) == buf_byte(b, 8960 + i)) ? 1 : 0;
 
 effect(mmap)
-fn copy_rel_step(acc:int, i:int, b:int) -> int =
+fn w22_gs_verify_provenance_d2f87d_copy_rel_step(acc:int, i:int, b:int) -> int =
   let src = s256_get_u32(b, 9028) in
   let c = buf_byte(b, src + i) in
   let _w = buf_set_byte(b, 8448 + i, c) in
   acc + (_w & 0);
 
 effect(mmap)
-fn has_dotdot_step(acc:int, i:int, b:int) -> int =
+fn w22_gs_verify_provenance_d2f87d_has_dotdot_step(acc:int, i:int, b:int) -> int =
   let rlen = s256_get_u32(b, 9024) in
   let c0 = buf_byte(b, 8448 + i) in
   let c1 = i + 1 < rlen ? buf_byte(b, 8448 + i + 1) : 0 in
@@ -97,34 +97,34 @@ fn has_dotdot_step(acc:int, i:int, b:int) -> int =
   (acc == 1 || (prev == 47 && c0 == 46 && c1 == 46 && next == 47)) ? 1 : 0;
 
 effect(mmap, fs_ro, fs_rw)
-fn check_hex_step(acc:int, i:int, b:int) -> int =
+fn w22_gs_verify_provenance_d2f87d_check_hex_step(acc:int, i:int, b:int) -> int =
   let c = buf_byte(b, s256_get_u32(b, 9028) + i) in
   let _w = buf_set_byte(b, 8960 + i, c) in
-  (acc == 1 && is_hex_lower(c) == 1 && _w >= 0) ? 1 : 0;
+  (acc == 1 && w22_gs_verify_provenance_d2f87d_is_hex_lower(c) == 1 && _w >= 0) ? 1 : 0;
 
 effect(openat, read, close, mmap)
-fn verify_one_entry(b:int, lstart:int, llen:int, root_fd:int) -> int =
+fn w22_gs_verify_provenance_d2f87d_verify_one_entry(b:int, lstart:int, llen:int, root_fd:int) -> int =
   (llen < 67 || buf_byte(b, lstart + 64) != 32) ? 0 :
   let sp2 = buf_byte(b, lstart + 65) in
   (sp2 != 32 && sp2 != 42) ? 0 :
   let _u0 = s256_set_u32(b, 9028, lstart) in
-  let hex_ok = iterate(check_hex_step, 64 + (_u0 & 0), 1, b) in
+  let hex_ok = iterate(w22_gs_verify_provenance_d2f87d_check_hex_step, 64 + (_u0 & 0), 1, b) in
   hex_ok == 0 ? 0 :
   let rlen = llen - 66 in
   (rlen <= 0 || rlen >= 500) ? 0 :
   let _u1 = s256_set_u32(b, 9028, lstart + 66) in
-  let _c0 = iterate(copy_rel_step, rlen + (_u1 & 0), 0, b) in
+  let _c0 = iterate(w22_gs_verify_provenance_d2f87d_copy_rel_step, rlen + (_u1 & 0), 0, b) in
   let _z0 = buf_set_byte(b, 8448 + rlen, 0) in
   let _u2 = s256_set_u32(b, 9024, rlen) in
-  let bad_rel = (buf_byte(b, 8448) == 47 || iterate(has_dotdot_step, rlen + (_c0 + _z0 + _u2) * 0, 0, b) == 1) ? 1 : 0 in
+  let bad_rel = (buf_byte(b, 8448) == 47 || iterate(w22_gs_verify_provenance_d2f87d_has_dotdot_step, rlen + (_c0 + _z0 + _u2) * 0, 0, b) == 1) ? 1 : 0 in
   bad_rel == 1 ? 0 :
   let fd = sys_openat(root_fd, b + 8448, 0, 0) in
-  let hok = fd >= 0 ? hash_fd_stream(fd, b) : 0 in
+  let hok = fd >= 0 ? w22_gs_verify_provenance_d2f87d_hash_fd_stream(fd, b) : 0 in
   hok == 0 ? 0 :
-  iterate(eq_hex64_step, 64, 1, b);
+  iterate(w22_gs_verify_provenance_d2f87d_eq_hex64_step, 64, 1, b);
 
 effect(openat, read, close, mmap)
-fn scan_line_step(acc:int, i:int, b:int) -> int =
+fn w22_gs_verify_provenance_d2f87d_scan_line_step(acc:int, i:int, b:int) -> int =
   let sums_len = s256_get_u32(b, 9032) in
   let lstart = acc in
   let is_eol = (i == sums_len || buf_byte(b, 9216 + i) == 10) ? 1 : 0 in
@@ -135,13 +135,13 @@ fn scan_line_step(acc:int, i:int, b:int) -> int =
   let raw_rfd = s256_get_u32(b, 9052) in
   let root_fd = raw_rfd == 999999 ? (0 - 100) : raw_rfd in
   let _e = skip == 0 ? s256_set_u32(b, 9036, s256_get_u32(b, 9036) + 1) : 0 in
-  let vok = skip == 0 ? verify_one_entry(b, 9216 + lstart, llen, root_fd) : 0 in
+  let vok = skip == 0 ? w22_gs_verify_provenance_d2f87d_verify_one_entry(b, 9216 + lstart, llen, root_fd) : 0 in
   let _p = (skip == 0 && vok == 1) ? s256_set_u32(b, 9040, s256_get_u32(b, 9040) + 1) : 0 in
   let _f = (skip == 0 && vok == 0) ? s256_set_u32(b, 9044, s256_get_u32(b, 9044) + 1) : 0 in
   (i + 1) + ((_e + _p + _f) >= 0 ? 0 : 0);
 
 effect(openat, read, write, close, mmap, exit_group)
-fn emit_result(entries:int, pass:int, fail:int) -> int =
+fn w22_gs_verify_provenance_d2f87d_emit_result(entries:int, pass:int, fail:int) -> int =
   let ok = (entries > 0 && fail == 0 && pass == entries) ? 1 : 0 in
   let w0 = sys_write(1, "{\"ok\":", 6) in
   let w1 = ok == 1 ? sys_write(1, "true,\"entries\":", 15) : sys_write(1, "false,\"entries\":", 16) in
@@ -171,36 +171,36 @@ fn run_verify_sums(root_fd:int, mfd:int, b:int) -> int =
   let _e = s256_set_u32(b, 9036, 0) in
   let _p = s256_set_u32(b, 9040, 0) in
   let _f = s256_set_u32(b, 9044, 0) in
-  let _s = iterate(scan_line_step, got + 1 + ((_r + _l + _e + _p + _f) >= 0 ? 0 : 0), 0, b) in
+  let _s = iterate(w22_gs_verify_provenance_d2f87d_scan_line_step, got + 1 + ((_r + _l + _e + _p + _f) >= 0 ? 0 : 0), 0, b) in
   let cr = root_fd >= 0 ? sys_close(root_fd) : 0 in
   let entries = s256_get_u32(b, 9036) in
   let pass = s256_get_u32(b, 9040) in
   let fail = s256_get_u32(b, 9044) + (cr == 0 ? 0 : 1) + ((_s >= 0) ? 0 : 0) in
-  emit_result(entries, pass, fail);
+  w22_gs_verify_provenance_d2f87d_emit_result(entries, pass, fail);
 
 effect(openat, read, write, close, mmap, exit_group)
-fn bad_args(x:int) -> int =
+fn w22_gs_verify_provenance_d2f87d_bad_args(x:int) -> int =
   let w = sys_write(2, "{\"ok\":false,\"error\":\"bad args\"}\n", 32) in
   sys_exit(w >= 0 ? 2 : 2);
 
-fn is_flag_c(p:int) -> int =
+fn w22_gs_verify_provenance_d2f87d_is_flag_c(p:int) -> int =
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 99) ? 1 : 0;
 
-fn is_flag_s(p:int) -> int =
+fn w22_gs_verify_provenance_d2f87d_is_flag_s(p:int) -> int =
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 115) ? 1 : 0;
 
-fn is_flag_r(p:int) -> int =
+fn w22_gs_verify_provenance_d2f87d_is_flag_r(p:int) -> int =
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 114) ? 1 : 0;
 
 fn is_flag_m(p:int) -> int =
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 109) ? 1 : 0;
 
 effect(openat, read, write, close, mmap, exit_group)
-fn dispatch_cli(ac:int, b:int) -> int =
+fn w22_gs_verify_provenance_d2f87d_dispatch_cli(ac:int, b:int) -> int =
   ac == 1 ? run_verify_sums(sys_openat(0 - 100, "bootstrap/stages\0", 65536, 0), sys_openat(0 - 100, "bootstrap/stages/SHA256SUMS\0", 0, 0), b) :
-  ac == 3 && is_flag_c(cli_argv_ptr(1)) == 1 ? do_check_elf(cli_argv_ptr(2), b) :
-  ac == 3 && is_flag_s(cli_argv_ptr(1)) == 1 ? do_sha256_cli(cli_argv_ptr(2), b) :
-  ac == 3 && is_flag_r(cli_argv_ptr(1)) == 1 ? (
+  ac == 3 && w22_gs_verify_provenance_d2f87d_is_flag_c(cli_argv_ptr(1)) == 1 ? w22_gs_verify_provenance_d2f87d_do_check_elf(cli_argv_ptr(2), b) :
+  ac == 3 && w22_gs_verify_provenance_d2f87d_is_flag_s(cli_argv_ptr(1)) == 1 ? w22_gs_verify_provenance_d2f87d_do_sha256_cli(cli_argv_ptr(2), b) :
+  ac == 3 && w22_gs_verify_provenance_d2f87d_is_flag_r(cli_argv_ptr(1)) == 1 ? (
     let rfd = sys_openat(0 - 100, cli_argv_ptr(2), 65536, 0) in
     let mfd = rfd >= 0 ? sys_openat(rfd, "bootstrap/stages/SHA256SUMS\0", 0, 0) : (0 - 1) in
     run_verify_sums(rfd, mfd, b)
@@ -208,15 +208,15 @@ fn dispatch_cli(ac:int, b:int) -> int =
   ac == 3 && is_flag_m(cli_argv_ptr(1)) == 1 ? (
     run_verify_sums(0 - 100, sys_openat(0 - 100, cli_argv_ptr(2), 0, 0), b)
   ) :
-  ac == 5 && is_flag_r(cli_argv_ptr(1)) == 1 && is_flag_m(cli_argv_ptr(3)) == 1 ? (
+  ac == 5 && w22_gs_verify_provenance_d2f87d_is_flag_r(cli_argv_ptr(1)) == 1 && is_flag_m(cli_argv_ptr(3)) == 1 ? (
     let rfd = sys_openat(0 - 100, cli_argv_ptr(2), 65536, 0) in
     let mfd = sys_openat(0 - 100, cli_argv_ptr(4), 0, 0) in
     run_verify_sums(rfd, mfd, b)
   ) :
-  bad_args(0);
+  w22_gs_verify_provenance_d2f87d_bad_args(0);
 
 effect(openat, read, write, close, mmap, exit_group)
 fn main(x:int) -> int =
   let b = sys_mmap_rw(1048576) in
   b <= 0 ? sys_exit(1) :
-  dispatch_cli(cli_argc(), b);
+  w22_gs_verify_provenance_d2f87d_dispatch_cli(cli_argc(), b);

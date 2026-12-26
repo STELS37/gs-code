@@ -11,11 +11,11 @@
 //   b +  75776 ..1048575 : target file read chunk buffer (972800 B, streamed in 65536 B chunks)
 
 // SHA-256 primitives reused from selfhost-pure-gs/src-clusters/shared_sha256_pure.gs + std/hash_io.gs
-fn is_hex_lower(c:int) -> int =
+fn w22_gs_verify_selfhost_src_parity_de180f_is_hex_lower(c:int) -> int =
   ((c >= 48 && c <= 57) || (c >= 97 && c <= 102)) ? 1 : 0;
 
 effect(mmap)
-fn ph_step(acc:int, i:int, b:int) -> int =
+fn w22_gs_verify_selfhost_src_parity_de180f_ph_step(acc:int, i:int, b:int) -> int =
   let phoff = rd_u64_le(b, 4352 + 32) in
   let phent = rd_u16_le(b, 4352 + 54) in
   let pt = rd_u32_le(b, 4352 + phoff + i * phent) in
@@ -25,7 +25,7 @@ fn ph_step(acc:int, i:int, b:int) -> int =
   hl + hi + hd;
 
 effect(mmap)
-fn check_elf_hdr(b:int, got:int) -> int =
+fn w22_gs_verify_selfhost_src_parity_de180f_check_elf_hdr(b:int, got:int) -> int =
   (got < 64) ? 0 :
   (buf_byte(b, 4352) != 127 || buf_byte(b, 4353) != 69 || buf_byte(b, 4354) != 76 || buf_byte(b, 4355) != 70) ? 0 :
   (buf_byte(b, 4356) != 2 || buf_byte(b, 4357) != 1) ? 0 :
@@ -34,11 +34,11 @@ fn check_elf_hdr(b:int, got:int) -> int =
   let phent = rd_u16_le(b, 4352 + 54) in
   let phnum = rd_u16_le(b, 4352 + 56) in
   (phent < 56 || phnum == 0 || phoff + phent * phnum > got) ? 0 :
-  iterate(ph_step, phnum, 0, b) == 1 ? 1 : 0;
+  iterate(w22_gs_verify_selfhost_src_parity_de180f_ph_step, phnum, 0, b) == 1 ? 1 : 0;
 
 
 effect(openat, read, write, close, mmap, exit_group)
-fn do_check_elf(path:int, b:int) -> int =
+fn w22_gs_verify_selfhost_src_parity_de180f_do_check_elf(path:int, b:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   let fst = fd >= 0 ? sys_fstat(fd, b + 4096) : (0 - 1) in
   let mode = fst == 0 ? rd_u32_le(b, 4096 + 24) : 0 in
@@ -47,20 +47,20 @@ fn do_check_elf(path:int, b:int) -> int =
   let want = sz < 4096 ? sz : 4096 in
   let got = is_reg == 1 ? sys_read(fd, b + 4352, want) : 0 in
   let cl = fd >= 0 ? sys_close(fd) : 0 in
-  let zok = (is_reg == 1 && got == want && cl == 0 && check_elf_hdr(b, got) == 1) ? 1 : 0 in
+  let zok = (is_reg == 1 && got == want && cl == 0 && w22_gs_verify_selfhost_src_parity_de180f_check_elf_hdr(b, got) == 1) ? 1 : 0 in
   let w = zok == 1
     ? sys_write(1, "{\"ok\":true,\"zeroDep\":true}\n", 27)
     : sys_write(1, "{\"ok\":false,\"zeroDep\":false}\n", 29) in
   sys_exit((zok == 1 && w > 0) ? 0 : (w >= 0 ? 1 : 1));
 
 effect(mmap)
-fn check_hdr_at(b:int, sz:int, dst_off:int) -> int =
+fn w22_gs_verify_selfhost_src_parity_de180f_check_hdr_at(b:int, sz:int, dst_off:int) -> int =
   let hlen = sz < 4096 ? sz : 4096 in
-  let _ch = iterate(copy_elf_hdr_step, hlen + dst_off * 0, dst_off, b) in
-  check_elf_hdr(b, hlen + (_ch & 0)) == 1 ? sz : (0 - 1);
+  let _ch = iterate(w22_gs_verify_selfhost_src_parity_de180f_copy_elf_hdr_step, hlen + dst_off * 0, dst_off, b) in
+  w22_gs_verify_selfhost_src_parity_de180f_check_elf_hdr(b, hlen + (_ch & 0)) == 1 ? sz : (0 - 1);
 
 effect(openat, read, close, mmap)
-fn hash_fd_at(fd:int, b:int, slot:int, is_elf:int) -> int =
+fn w22_gs_verify_selfhost_src_parity_de180f_hash_fd_at(fd:int, b:int, slot:int, is_elf:int) -> int =
   let dst_off = slot == 0 ? 16384 : 524288 in
   let dig_off = slot == 0 ? 8448 : 8480 in
   let fst = fd >= 0 ? sys_fstat(fd, b + 4096) : (0 - 1) in
@@ -73,32 +73,32 @@ fn hash_fd_at(fd:int, b:int, slot:int, is_elf:int) -> int =
   let _in = s256_init(b) in
   let _u = got > 0 ? sha256_feed_fast(b, b + dst_off, got) : 0 in
   let _fn = s256_final_hex(b) in
-  let _cp = iterate(copy_dig_step, 32 + ((_in + _u + _fn) >= 0 ? 0 : 0), dig_off, b) in
-  is_elf == 1 ? check_hdr_at(b, sz + (_cp & 0), dst_off) : (sz + (_cp & 0));
+  let _cp = iterate(w22_gs_verify_selfhost_src_parity_de180f_copy_dig_step, 32 + ((_in + _u + _fn) >= 0 ? 0 : 0), dig_off, b) in
+  is_elf == 1 ? w22_gs_verify_selfhost_src_parity_de180f_check_hdr_at(b, sz + (_cp & 0), dst_off) : (sz + (_cp & 0));
 
 effect(mmap)
-fn copy_dig_step(acc:int, i:int, b:int) -> int =
+fn w22_gs_verify_selfhost_src_parity_de180f_copy_dig_step(acc:int, i:int, b:int) -> int =
   let _w = buf_set_byte(b, acc + i, buf_byte(b, i)) in
   acc + (_w & 0);
 
 effect(mmap)
-fn copy_elf_hdr_step(acc:int, i:int, b:int) -> int =
+fn w22_gs_verify_selfhost_src_parity_de180f_copy_elf_hdr_step(acc:int, i:int, b:int) -> int =
   let _w = buf_set_byte(b, 4352 + i, buf_byte(b, acc + i)) in
   acc + (_w & 0);
 
-fn eq_dig32_step(acc:int, i:int, b:int) -> int =
+fn w22_gs_verify_selfhost_src_parity_de180f_eq_dig32_step(acc:int, i:int, b:int) -> int =
   (acc == 1 && buf_byte(b, 8448 + i) == buf_byte(b, 8480 + i)) ? 1 : 0;
 
 effect(openat, read, close, mmap)
-fn cmp_pair_fds(fa:int, fb:int, b:int, is_elf:int) -> int =
-  let sa = hash_fd_at(fa, b, 0, is_elf) in
-  let sb = hash_fd_at(fb, b, 1, is_elf) in
-  (sa >= 0 && sb >= 0 && sa == sb && iterate(eq_dig32_step, 32, 1, b) == 1) ? sa : (0 - 1);
+fn w22_gs_verify_selfhost_src_parity_de180f_cmp_pair_fds(fa:int, fb:int, b:int, is_elf:int) -> int =
+  let sa = w22_gs_verify_selfhost_src_parity_de180f_hash_fd_at(fa, b, 0, is_elf) in
+  let sb = w22_gs_verify_selfhost_src_parity_de180f_hash_fd_at(fb, b, 1, is_elf) in
+  (sa >= 0 && sb >= 0 && sa == sb && iterate(w22_gs_verify_selfhost_src_parity_de180f_eq_dig32_step, 32, 1, b) == 1) ? sa : (0 - 1);
 
 effect(openat, read, write, close, mmap, exit_group)
-fn do_sha256_cli(path:int, b:int) -> int =
+fn w22_gs_verify_selfhost_src_parity_de180f_do_sha256_cli(path:int, b:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
-  let sz = hash_fd_at(fd, b, 0, 0) in
+  let sz = w22_gs_verify_selfhost_src_parity_de180f_hash_fd_at(fd, b, 0, 0) in
   let w = sz >= 0 ? sys_write(1, b + 240, 64) : 0 in
   let nl = sz >= 0 ? sys_write_byte(1, 10) : 0 in
   sys_exit((sz >= 0 && w == 64 && nl >= 0) ? 0 : (w >= 0 ? 1 : 1));
@@ -119,7 +119,7 @@ effect(mmap)
 fn sp_trim_slash(p:int, n:int) -> int = iterate(sp_trim_step, 16, n, p);
 
 effect(mmap)
-fn sp_copy_step(acc:int, i:int, b:int, dst:int, src:int) -> int =
+fn w22_gs_verify_selfhost_src_parity_de180f_sp_copy_step(acc:int, i:int, b:int, dst:int, src:int) -> int =
   let _w = buf_set_byte(b, dst + i, buf_byte(src, i)) in
   _w >= 0 ? acc + 1 : acc;
 
@@ -181,7 +181,7 @@ effect(mmap)
 fn sp_join_id(b:int, dst:int, root_p:int, name_id:int) -> int =
   let rl = sp_trim_slash(root_p, sp_cstr_len(root_p)) in
   let need_s = (rl == 1 && buf_byte(root_p, 0) == 47) ? 0 : 1 in
-  let _0 = iterate(sp_copy_step, rl, 0, b, dst, root_p) in
+  let _0 = iterate(w22_gs_verify_selfhost_src_parity_de180f_sp_copy_step, rl, 0, b, dst, root_p) in
   let p1 = dst + rl in
   let _1 = need_s == 1 ? buf_set_byte(b, p1, 47) : 0 in
   let p2 = p1 + need_s in
@@ -225,7 +225,7 @@ fn sp_check_one(b:int, root_p:int, da:int, db:int, name_id:int) -> int =
   let _pn = name_id == 0 ? sp_put_n0(b, 12288) : name_id == 1 ? sp_put_n1(b, 12288) : name_id == 2 ? sp_put_n2(b, 12288) : name_id == 3 ? sp_put_n3(b, 12288) : sp_put_n4(b, 12288) in
   let _pz = buf_set_byte(b, 12288 + _pn, 0) in
   let fa = _pz >= 0 ? sys_openat(da, b + 12288, 131072, 0) : (0 - 1) in
-  let sa = fa >= 0 ? hash_fd_at(fa, b, 0, 0) : (0 - 1) in
+  let sa = fa >= 0 ? w22_gs_verify_selfhost_src_parity_de180f_hash_fd_at(fa, b, 0, 0) : (0 - 1) in
   sa <= 0 ? s256_set_u32(b, 9032, s256_get_u32(b, 9032) + 1) : (
     let sl = sp_check_symlink(b, root_p, name_id) in
     sl == 1 ? (
@@ -234,8 +234,8 @@ fn sp_check_one(b:int, root_p:int, da:int, db:int, name_id:int) -> int =
       (_m + _t) >= 0 ? 1 : 0
     ) : sl == 0 ? s256_set_u32(b, 9032, s256_get_u32(b, 9032) + 1) : (
       let fb = sys_openat(db, b + 12288, 131072, 0) in
-      let sb = fb >= 0 ? hash_fd_at(fb, b, 1, 0) : (0 - 1) in
-      let eq = (sb == sa && iterate(eq_dig32_step, 32, 1, b) == 1) ? 1 : 0 in
+      let sb = fb >= 0 ? w22_gs_verify_selfhost_src_parity_de180f_hash_fd_at(fb, b, 1, 0) : (0 - 1) in
+      let eq = (sb == sa && iterate(w22_gs_verify_selfhost_src_parity_de180f_eq_dig32_step, 32, 1, b) == 1) ? 1 : 0 in
       eq == 1 ? (
         let _m = s256_set_u32(b, 9024, s256_get_u32(b, 9024) + 1) in
         let _t = s256_set_u32(b, 9028, s256_get_u32(b, 9028) + sa) in
@@ -247,7 +247,7 @@ fn sp_check_one(b:int, root_p:int, da:int, db:int, name_id:int) -> int =
 effect(openat, read, close, mmap)
 fn sp_check_sha_gs(b:int, da:int) -> int =
   let f = sys_openat(da, "sha256.gs\0", 131072, 0) in
-  let sz = f >= 0 ? hash_fd_at(f, b, 0, 0) : (0 - 1) in
+  let sz = f >= 0 ? w22_gs_verify_selfhost_src_parity_de180f_hash_fd_at(f, b, 0, 0) : (0 - 1) in
   sz > 0 ? s256_set_u32(b, 9036, 1) : s256_set_u32(b, 9032, s256_get_u32(b, 9032) + 1);
 
 effect(openat, read, write, close, mmap, fs_rw, exit_group)
@@ -305,7 +305,7 @@ fn main(x:int) -> int =
   let _d1 = buf_set_byte(b, 13313, 0) in
   let ac = cli_argc() in
   ac == 1 ? sp_run_root(b + 13312, b + ((_d0 + _d1) >= 0 ? 0 : 0)) :
-  ac == 3 && sp_is_flag(cli_argv_ptr(1), 99) == 1 ? do_check_elf(cli_argv_ptr(2), b) :
-  ac == 3 && sp_is_flag(cli_argv_ptr(1), 115) == 1 ? do_sha256_cli(cli_argv_ptr(2), b) :
+  ac == 3 && sp_is_flag(cli_argv_ptr(1), 99) == 1 ? w22_gs_verify_selfhost_src_parity_de180f_do_check_elf(cli_argv_ptr(2), b) :
+  ac == 3 && sp_is_flag(cli_argv_ptr(1), 115) == 1 ? w22_gs_verify_selfhost_src_parity_de180f_do_sha256_cli(cli_argv_ptr(2), b) :
   ac == 3 && sp_is_flag(cli_argv_ptr(1), 114) == 1 ? sp_run_root(cli_argv_ptr(2), b) :
   sp_bad_args(ac);

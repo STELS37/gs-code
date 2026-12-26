@@ -157,13 +157,13 @@ fn wr_jesc_byte(c:int) -> int =
   0;
 
 effect(write)
-fn wr_jesc_step(acc:int, k:int, p:int) -> int =
+fn w22_gs_xray_audit_9564ad_wr_jesc_step(acc:int, k:int, p:int) -> int =
   let c = buf_byte(p, k) in
   acc + ((c == 92 || c == 34) ? wr_jesc_byte(c) : sys_write(1, p + k, 1));
 
 effect(write)
-fn wr_jesc(p:int, len:int) -> int =
-  iterate(wr_jesc_step, len, 0, p);
+fn w22_gs_xray_audit_9564ad_wr_jesc(p:int, len:int) -> int =
+  iterate(w22_gs_xray_audit_9564ad_wr_jesc_step, len, 0, p);
 
 // Generic scanners on b+base
 fn w21_9564ad_find_nl_step(acc:int, k:int, b:int) -> int =
@@ -183,7 +183,7 @@ fn w21_9564ad_find_char_step(acc:int, k:int, b:int) -> int =
   let ch = w21_9564ad_rd_u32(b, 312) in
   (p < endp && buf_byte(b, base + p) != ch) ? (p + 1) : (1048576 + p);
 
-fn find_comment_step(acc:int, k:int, b:int) -> int =
+fn w22_gs_xray_audit_9564ad_find_comment_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
   let p = acc % 1048576 in
   done == 1 ? acc :
@@ -226,13 +226,13 @@ fn w21_9564ad_find_arrow_step(acc:int, k:int, b:int) -> int =
   p >= endp ? (1048576 + endp) : (p + 1);
 
 // Clear memory range [off, off+len)
-fn zero_step(acc:int, k:int, b:int) -> int =
+fn w22_gs_xray_audit_9564ad_zero_step(acc:int, k:int, b:int) -> int =
   let off = w21_9564ad_rd_u32(b, 296) in
   buf_set_byte(b, off + k, 0);
 
-fn zero_range(b:int, off:int, len:int) -> int =
+fn w22_gs_xray_audit_9564ad_zero_range(b:int, off:int, len:int) -> int =
   let u = w21_9564ad_wr_u32(b, 296, off) in
-  iterate(zero_step, len + u * 0, 0, b);
+  iterate(w22_gs_xray_audit_9564ad_zero_step, len + u * 0, 0, b);
 
 // Node name table (max 64)
 fn node_find_step(acc:int, i:int, b:int) -> int =
@@ -295,7 +295,7 @@ fn kw_is(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int) -> int =
 fn kw_law(b:int, off:int, len:int) -> int =
   (len >= 4 && buf_byte(b, off) == 108 && buf_byte(b, off + 1) == 97 && buf_byte(b, off + 2) == 119 && is_ws(buf_byte(b, off + 3)) == 1) ? 1 : 0;
 
-fn kw_fn(b:int, off:int, len:int) -> int =
+fn w22_gs_xray_audit_9564ad_kw_fn(b:int, off:int, len:int) -> int =
   (len >= 3 && buf_byte(b, off) == 102 && buf_byte(b, off + 1) == 110 && is_ws(buf_byte(b, off + 2)) == 1) ? 1 : 0;
 
 fn kw_topo(b:int, off:int, len:int) -> int =
@@ -379,7 +379,7 @@ fn parse_line_step(acc:int, k:int, b:int) -> int =
   let u1 = w21_9564ad_wr_u32(b, 308, sz) in
   let le = (iterate(w21_9564ad_find_nl_step, 4096 + (u0 + u1) * 0, p, b)) % 1048576 in
   let u2 = w21_9564ad_wr_u32(b, 308, le) in
-  let ce = (iterate(find_comment_step, 4096 + u2 * 0, p, b)) % 1048576 in
+  let ce = (iterate(w22_gs_xray_audit_9564ad_find_comment_step, 4096 + u2 * 0, p, b)) % 1048576 in
   let u3 = w21_9564ad_wr_u32(b, 308, ce) in
   let u4 = w21_9564ad_wr_u32(b, 304, p) in
   let s0 = (iterate(w21_9564ad_trim_l_step, 512 + (u3 + u4) * 0, p, b)) % 1048576 in
@@ -439,7 +439,7 @@ fn parse_line_step(acc:int, k:int, b:int) -> int =
         let rp = (iterate(w21_9564ad_find_char_step, 256 + (u5 + u6 + u7) * 0, s0_n + 6, b)) % 1048576 in
         rp < s1 ? ((iterate(w21_9564ad_trim_l_step, 64, rp + 1, b)) % 1048576) : s0_n
       ) : s0_n in
-      (s0_f < s1 && kw_fn(b, 131072 + s0_f, s1 - s0_f) == 1) ? (
+      (s0_f < s1 && w22_gs_xray_audit_9564ad_kw_fn(b, 131072 + s0_f, s1 - s0_f) == 1) ? (
         let u5 = w21_9564ad_wr_u32(b, 296, 131072) in
         let u6 = w21_9564ad_wr_u32(b, 308, s1) in
         let ns0 = (iterate(w21_9564ad_trim_l_step, 64 + (u5 + u6) * 0, s0_f + 2, b)) % 1048576 in
@@ -474,7 +474,7 @@ fn parse_line_step(acc:int, k:int, b:int) -> int =
   (le < sz ? (le + 1) : sz) + r * 0;
 
 // Find body '=' in [off, off+len) skipping <=, >=, ==, !=
-fn find_body_eq_step(acc:int, k:int, b:int) -> int =
+fn w22_gs_xray_audit_9564ad_find_body_eq_step(acc:int, k:int, b:int) -> int =
   acc >= 0 ? acc :
   let base = w21_9564ad_rd_u32(b, 296) in
   let len = w21_9564ad_rd_u32(b, 308) in
@@ -484,7 +484,7 @@ fn find_body_eq_step(acc:int, k:int, b:int) -> int =
   (prev != 60 && prev != 62 && prev != 61 && prev != 33 && nxt != 61) ? k : acc;
 
 // Set adjacency bit (src_fn -> dst_fn) in adj_bits @ 98304 (64 B per row)
-fn pow2(e:int) -> int =
+fn w22_gs_xray_audit_9564ad_pow2(e:int) -> int =
   e == 0 ? 1 : e == 1 ? 2 : e == 2 ? 4 : e == 3 ? 8 :
   e == 4 ? 16 : e == 5 ? 32 : e == 6 ? 64 : 128;
 
@@ -492,12 +492,12 @@ fn adj_set(b:int, src:int, dst:int) -> int =
   src == dst ? 0 :
   let byte_off = 98304 + src * 64 + (dst / 8) in
   let cur = buf_byte(b, byte_off) in
-  let bit = pow2(dst % 8) in
+  let bit = w22_gs_xray_audit_9564ad_pow2(dst % 8) in
   ((cur / bit) % 2) == 1 ? 0 : buf_set_byte(b, byte_off, cur + bit);
 
-fn adj_get(b:int, src:int, dst:int) -> int =
+fn w22_gs_xray_audit_9564ad_adj_get(b:int, src:int, dst:int) -> int =
   let cur = buf_byte(b, 98304 + src * 64 + (dst / 8)) in
-  ((cur / pow2(dst % 8)) % 2);
+  ((cur / w22_gs_xray_audit_9564ad_pow2(dst % 8)) % 2);
 
 // Scan body of fn fid for calls id( and HOF callbacks (iterate|fold|map|filter|reduce)(id,
 fn scan_body_calls_step(acc:int, k:int, b:int) -> int =
@@ -541,7 +541,7 @@ fn build_cg_step(acc:int, fid:int, b:int) -> int =
   blen == 0 ? acc :
   let u0 = w21_9564ad_wr_u32(b, 296, boff) in
   let u1 = w21_9564ad_wr_u32(b, 308, blen) in
-  let eqp = iterate(find_body_eq_step, blen + (u0 + u1) * 0, 0 - 1, b) in
+  let eqp = iterate(w22_gs_xray_audit_9564ad_find_body_eq_step, blen + (u0 + u1) * 0, 0 - 1, b) in
   eqp < 0 ? acc :
   let u2 = w21_9564ad_wr_u32(b, 444, boff + eqp + 1) in
   let u3 = w21_9564ad_wr_u32(b, 448, blen - eqp - 1) in
@@ -552,7 +552,7 @@ fn build_cg_step(acc:int, fid:int, b:int) -> int =
 // BFS ownership & transitive forbid propagation
 fn bfs_push_callees_step(acc:int, dst:int, b:int) -> int =
   let src = w21_9564ad_rd_u32(b, 456) in
-  adj_get(b, src, dst) == 0 ? acc :
+  w22_gs_xray_audit_9564ad_adj_get(b, src, dst) == 0 ? acc :
   buf_byte(b, 65536 + dst) == 1 ? acc :
   let w0 = buf_set_byte(b, 65536 + dst, 1) in
   let qt = w21_9564ad_rd_u32(b, 428) in
@@ -560,7 +560,7 @@ fn bfs_push_callees_step(acc:int, dst:int, b:int) -> int =
   let w2 = w21_9564ad_wr_u32(b, 428, qt + 1) in
   acc + (w0 + w1 + w2) * 0;
 
-fn bfs_pop_step(acc:int, k:int, b:int) -> int =
+fn w22_gs_xray_audit_9564ad_bfs_pop_step(acc:int, k:int, b:int) -> int =
   let qh = w21_9564ad_rd_u32(b, 424) in
   let qt = w21_9564ad_rd_u32(b, 428) in
   qh >= qt ? acc :
@@ -585,7 +585,7 @@ fn prop_node_step(acc:int, fid:int, b:int) -> int =
   let fb = 16384 + fid * 64 in
   let n1 = w21_9564ad_rd_u32(b, fb + 8) in
   n1 == 4294967295 ? acc :
-  let z = zero_range(b, 65536, 512) in
+  let z = w22_gs_xray_audit_9564ad_zero_range(b, 65536, 512) in
   let wv = buf_set_byte(b, 65536 + fid, 1) in
   let wo = w21_9564ad_wr_u32(b, fb + 20, n1) in
   let uq0 = w21_9564ad_wr_u32(b, 424, 0) in
@@ -594,7 +594,7 @@ fn prop_node_step(acc:int, fid:int, b:int) -> int =
   let us = w21_9564ad_wr_u32(b, 456, fid) in
   let fcnt = w21_9564ad_rd_u32(b, 384) in
   let p0 = iterate(bfs_push_callees_step, fcnt + (z + wv + wo + uq0 + uq1 + un1 + us) * 0, 0, b) in
-  let p1 = iterate(bfs_pop_step, fcnt + p0 * 0, 0, b) in
+  let p1 = iterate(w22_gs_xray_audit_9564ad_bfs_pop_step, fcnt + p0 * 0, 0, b) in
   acc + p1 * 0;
 
 fn count_cov_step(acc:int, fid:int, b:int) -> int =
@@ -607,7 +607,7 @@ fn emit_uncov_json_step(acc:int, fid:int, b:int) -> int =
   w21_9564ad_rd_u32(b, fb + 20) != 4294967295 ? acc :
   let wsep = acc > 0 ? sys_write(1, ",", 1) : 0 in
   let w0 = sys_write(1, "\"", 1) in
-  let w1 = wr_jesc(b + w21_9564ad_rd_u32(b, fb), w21_9564ad_rd_u32(b, fb + 4)) in
+  let w1 = w22_gs_xray_audit_9564ad_wr_jesc(b + w21_9564ad_rd_u32(b, fb), w21_9564ad_rd_u32(b, fb + 4)) in
   let w2 = sys_write(1, "\"", 1) in
   acc + 1 + (wsep + w0 + w1 + w2) * 0;
 
@@ -647,7 +647,7 @@ fn audit_one_file_step(acc:int, idx:int, b:int) -> int =
   let r14 = w21_9564ad_wr_u32(b, 392, 0) in
   let r15 = w21_9564ad_wr_u32(b, 396, 0) in
   let r16 = w21_9564ad_wr_u32(b, 400, 0) in
-  let zadj = zero_range(b, 98304, 32768) in
+  let zadj = w22_gs_xray_audit_9564ad_zero_range(b, 98304, 32768) in
   let p = (ok == 1 && got > 0) ? iterate(parse_line_step, 16384 + (r0+r1+r2+r3+r4+r5+r6+r7+r8+r9+r10+r11+r12+r13+r14+r15+r16+zadj)*0, 0, b) : 0 in
   let fcnt = w21_9564ad_rd_u32(b, 384 + p * 0) in
   let cg = iterate(build_cg_step, fcnt, 0, b) in
@@ -679,7 +679,7 @@ fn audit_one_file_step(acc:int, idx:int, b:int) -> int =
   let e = want_json == 1 ? (
     let j0 = idx > 0 ? sys_write(1, ",", 1) : 0 in
     let j1 = sys_write(1, "{\"file\":\"", 9) in
-    let j2 = wr_jesc(fp, fplen) in
+    let j2 = w22_gs_xray_audit_9564ad_wr_jesc(fp, fplen) in
     let j3 = sys_write(1, "\",\"topologies\":", 15) in
     let j4 = w21_9564ad_wr_u(b, tp) in
     let j5 = sys_write(1, ",\"enums\":", 9) in

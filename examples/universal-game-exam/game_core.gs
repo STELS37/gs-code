@@ -23,18 +23,18 @@
 //   4 = ERR_STATE_INVARIANT
 //   5 = ERR_BAD_SAVE_V1
 
-fn g_abs(x: int) -> int =
+fn w22_game_core_698884_g_abs(x: int) -> int =
   x < 0 ? (0 - x) : x;
 
-fn g_clamp(x: int, lo: int, hi: int) -> int =
+fn w22_game_core_698884_g_clamp(x: int, lo: int, hi: int) -> int =
   x < lo ? lo : (x > hi ? hi : x);
 
-fn g_next_seed(seed: int) -> int =
+fn w22_game_core_698884_g_next_seed(seed: int) -> int =
   let s = seed < 0 ? (0 - seed) : seed in
   let s2 = s % 1000003 in
   (s2 * 757 + 12347) % 1000003;
 
-fn g_state_hash(ver: int, tick: int, aw: int, ah: int, px: int, py: int, hp: int,
+fn w22_game_core_698884_g_state_hash(ver: int, tick: int, aw: int, ah: int, px: int, py: int, hp: int,
                 tx: int, ty: int, score: int, combo: int, seed: int, cols: int) -> int =
   let h0 = 17 in
   let h1 = (h0 * 31 + ver) % 1000000007 in
@@ -51,10 +51,10 @@ fn g_state_hash(ver: int, tick: int, aw: int, ah: int, px: int, py: int, hp: int
   let h12 = (h11 * 31 + seed) % 1000000007 in
   (h12 * 31 + cols) % 1000000007;
 
-fn g_valid_axis(v: int) -> int =
+fn w22_game_core_698884_g_valid_axis(v: int) -> int =
   (v == -1 || v == 0 || v == 1) ? 1 : 0;
 
-fn g_valid_state(ver: int, tick: int, aw: int, ah: int, px: int, py: int, hp: int,
+fn w22_game_core_698884_g_valid_state(ver: int, tick: int, aw: int, ah: int, px: int, py: int, hp: int,
                  tx: int, ty: int, score: int, combo: int, seed: int, cols: int) -> int =
   (ver == 2 &&
    tick >= 0 && tick <= 100000000 &&
@@ -70,10 +70,10 @@ fn g_valid_state(ver: int, tick: int, aw: int, ah: int, px: int, py: int, hp: in
    seed >= 0 && seed < 1000003 &&
    cols >= 0 && cols <= 100000000) ? 1 : 0;
 
-fn g_set_err(buf: ints, code: int) -> ints =
+fn w22_game_core_698884_g_set_err(buf: ints, code: int) -> ints =
   ints_set(ints_set(buf, 1, code), 24, 0);
 
-fn g_write_state(buf: ints, ver: int, tick: int, aw: int, ah: int, px: int, py: int, hp: int,
+fn w22_game_core_698884_g_write_state(buf: ints, ver: int, tick: int, aw: int, ah: int, px: int, py: int, hp: int,
                  tx: int, ty: int, score: int, combo: int, seed: int, cols: int, hash: int) -> ints =
   let b1 = ints_set(buf, 2, ver) in
   let b2 = ints_set(b1, 3, tick) in
@@ -90,7 +90,7 @@ fn g_write_state(buf: ints, ver: int, tick: int, aw: int, ah: int, px: int, py: 
   let b13 = ints_set(b12, 14, cols) in
   ints_set(b13, 15, hash);
 
-fn g_write_gfx(buf: ints, aw: int, ah: int, px: int, py: int, hp: int,
+fn w22_game_core_698884_g_write_gfx(buf: ints, aw: int, ah: int, px: int, py: int, hp: int,
                tx: int, ty: int, hit: int) -> ints =
   let b1 = ints_set(buf, 24, 3) in
   let b2 = ints_set(b1, 25, 1) in
@@ -105,7 +105,7 @@ fn g_write_gfx(buf: ints, aw: int, ah: int, px: int, py: int, hp: int,
   let b11 = ints_set(b10, 34, ty) in
   ints_set(b11, 35, hit == 1 ? 2 : 1);
 
-fn g_write_audio(buf: ints, hit: int, combo: int) -> ints =
+fn w22_game_core_698884_g_write_audio(buf: ints, hit: int, combo: int) -> ints =
   let cnt = hit == 1 ? (combo >= 3 ? 2 : 1) : 0 in
   let ev = hit == 1 ? (combo >= 3 ? 102 : 101) : 0 in
   let vol = hit == 1 ? 80 : 0 in
@@ -116,13 +116,13 @@ fn g_write_audio(buf: ints, hit: int, combo: int) -> ints =
   let b3 = ints_set(b2, 42, vol) in
   ints_set(b3, 43, pitch);
 
-fn g_do_step(buf: ints) -> ints =
+fn w22_game_core_698884_g_do_step(buf: ints) -> ints =
   let dt = ints_get(buf, 16, 0) in
   let mx = ints_get(buf, 17, 99) in
   let my = ints_get(buf, 18, 99) in
   let act = ints_get(buf, 19, 99) in
-  (dt <= 0 || dt > 100) ? g_set_err(buf, 2) :
-  ((g_valid_axis(mx) == 0 || g_valid_axis(my) == 0 || (act != 0 && act != 1)) ? g_set_err(buf, 3) :
+  (dt <= 0 || dt > 100) ? w22_game_core_698884_g_set_err(buf, 2) :
+  ((w22_game_core_698884_g_valid_axis(mx) == 0 || w22_game_core_698884_g_valid_axis(my) == 0 || (act != 0 && act != 1)) ? w22_game_core_698884_g_set_err(buf, 3) :
   (let ver = ints_get(buf, 2, 0) in
    let tick = ints_get(buf, 3, -1) in
    let aw = ints_get(buf, 4, 0) in
@@ -136,35 +136,35 @@ fn g_do_step(buf: ints) -> ints =
    let combo = ints_get(buf, 12, -1) in
    let seed = ints_get(buf, 13, -1) in
    let cols = ints_get(buf, 14, -1) in
-   g_valid_state(ver, tick, aw, ah, px, py, hp, tx, ty, score, combo, seed, cols) == 0 ?
-     g_set_err(buf, 4) :
+   w22_game_core_698884_g_valid_state(ver, tick, aw, ah, px, py, hp, tx, ty, score, combo, seed, cols) == 0 ?
+     w22_game_core_698884_g_set_err(buf, 4) :
    (let speed = act == 1 ? 2 : 1 in
     let step = (dt * speed) / 2 in
     let eff_step = step < 1 ? 1 : step in
-    let npx = g_clamp(px + mx * eff_step, 0, aw) in
-    let npy = g_clamp(py + my * eff_step, 0, ah) in
-    let dx = g_abs(npx - tx) in
-    let dy = g_abs(npy - ty) in
+    let npx = w22_game_core_698884_g_clamp(px + mx * eff_step, 0, aw) in
+    let npy = w22_game_core_698884_g_clamp(py + my * eff_step, 0, ah) in
+    let dx = w22_game_core_698884_g_abs(npx - tx) in
+    let dy = w22_game_core_698884_g_abs(npy - ty) in
     let hit = (dx <= 24 && dy <= 24) ? 1 : 0 in
-    let nseed1 = hit == 1 ? g_next_seed(seed) : seed in
-    let nseed2 = hit == 1 ? g_next_seed(nseed1) : seed in
+    let nseed1 = hit == 1 ? w22_game_core_698884_g_next_seed(seed) : seed in
+    let nseed2 = hit == 1 ? w22_game_core_698884_g_next_seed(nseed1) : seed in
     let ntx = hit == 1 ? (nseed1 % (aw + 1)) : tx in
     let nty = hit == 1 ? (nseed2 % (ah + 1)) : ty in
     let ncombo = hit == 1 ? (combo + 1) : combo in
     let nscore = hit == 1 ? (score + 10 + ncombo * 2) : score in
     let ncols = hit == 1 ? (cols + 1) : cols in
     let ntick = tick + 1 in
-    let nhash = g_state_hash(ver, ntick, aw, ah, npx, npy, hp, ntx, nty, nscore, ncombo, nseed2, ncols) in
+    let nhash = w22_game_core_698884_g_state_hash(ver, ntick, aw, ah, npx, npy, hp, ntx, nty, nscore, ncombo, nseed2, ncols) in
     let b_ok = ints_set(buf, 1, 0) in
-    let b_st = g_write_state(b_ok, ver, ntick, aw, ah, npx, npy, hp, ntx, nty, nscore, ncombo, nseed2, ncols, nhash) in
-    let b_gfx = g_write_gfx(b_st, aw, ah, npx, npy, hp, ntx, nty, hit) in
-    let b_aud = g_write_audio(b_gfx, hit, ncombo) in
+    let b_st = w22_game_core_698884_g_write_state(b_ok, ver, ntick, aw, ah, npx, npy, hp, ntx, nty, nscore, ncombo, nseed2, ncols, nhash) in
+    let b_gfx = w22_game_core_698884_g_write_gfx(b_st, aw, ah, npx, npy, hp, ntx, nty, hit) in
+    let b_aud = w22_game_core_698884_g_write_audio(b_gfx, hit, ncombo) in
     let b_o1 = ints_set(b_aud, 48, hit) in
     let b_o2 = ints_set(b_o1, 49, eff_step) in
     let b_o3 = ints_set(b_o2, 50, nhash) in
     ints_set(b_o3, 51, dt))));
 
-fn g_valid_v1(magic: int, v1ver: int, v1tick: int, v1x: int, v1y: int, v1score: int) -> int =
+fn w22_game_core_698884_g_valid_v1(magic: int, v1ver: int, v1tick: int, v1x: int, v1y: int, v1score: int) -> int =
   magic != 1446199601 ? 0 :
   (v1ver != 1 ? 0 :
   ((v1tick < 0 || v1tick > 100000000) ? 0 :
@@ -172,25 +172,25 @@ fn g_valid_v1(magic: int, v1ver: int, v1tick: int, v1x: int, v1y: int, v1score: 
   ((v1y < 0 || v1y > 1000) ? 0 :
   ((v1score < 0 || v1score > 100000000) ? 0 : 1)))));
 
-fn g_do_migrate_v1_to_v2(buf: ints) -> ints =
+fn w22_game_core_698884_g_do_migrate_v1_to_v2(buf: ints) -> ints =
   let magic = ints_get(buf, 48, 0) in
   let v1ver = ints_get(buf, 49, 0) in
   let v1tick = ints_get(buf, 50, -1) in
   let v1x = ints_get(buf, 51, -1) in
   let v1y = ints_get(buf, 52, -1) in
   let v1score = ints_get(buf, 53, -1) in
-  g_valid_v1(magic, v1ver, v1tick, v1x, v1y, v1score) == 0 ?
-  g_set_err(buf, 5) :
-  (let seed = g_next_seed(v1tick + v1score + 42) in
+  w22_game_core_698884_g_valid_v1(magic, v1ver, v1tick, v1x, v1y, v1score) == 0 ?
+  w22_game_core_698884_g_set_err(buf, 5) :
+  (let seed = w22_game_core_698884_g_next_seed(v1tick + v1score + 42) in
    let tx = (seed % 900) + 50 in
-   let ty = (g_next_seed(seed) % 900) + 50 in
-   let nhash = g_state_hash(2, v1tick, 1000, 1000, v1x, v1y, 100, tx, ty, v1score, 0, seed, 0) in
+   let ty = (w22_game_core_698884_g_next_seed(seed) % 900) + 50 in
+   let nhash = w22_game_core_698884_g_state_hash(2, v1tick, 1000, 1000, v1x, v1y, 100, tx, ty, v1score, 0, seed, 0) in
    let b_ok = ints_set(buf, 1, 0) in
-   let b_st = g_write_state(b_ok, 2, v1tick, 1000, 1000, v1x, v1y, 100, tx, ty, v1score, 0, seed, 0, nhash) in
+   let b_st = w22_game_core_698884_g_write_state(b_ok, 2, v1tick, 1000, 1000, v1x, v1y, 100, tx, ty, v1score, 0, seed, 0, nhash) in
    let b_m1 = ints_set(b_st, 54, 2) in
    ints_set(b_m1, 55, 1));
 
-fn g_do_validate(buf: ints) -> ints =
+fn w22_game_core_698884_g_do_validate(buf: ints) -> ints =
   let ver = ints_get(buf, 2, 0) in
   let tick = ints_get(buf, 3, -1) in
   let aw = ints_get(buf, 4, 0) in
@@ -205,31 +205,31 @@ fn g_do_validate(buf: ints) -> ints =
   let seed = ints_get(buf, 13, -1) in
   let cols = ints_get(buf, 14, -1) in
   let got_hash = ints_get(buf, 15, -1) in
-  let ok_s = g_valid_state(ver, tick, aw, ah, px, py, hp, tx, ty, score, combo, seed, cols) in
-  let exp_hash = g_state_hash(ver, tick, aw, ah, px, py, hp, tx, ty, score, combo, seed, cols) in
+  let ok_s = w22_game_core_698884_g_valid_state(ver, tick, aw, ah, px, py, hp, tx, ty, score, combo, seed, cols) in
+  let exp_hash = w22_game_core_698884_g_state_hash(ver, tick, aw, ah, px, py, hp, tx, ty, score, combo, seed, cols) in
   (ok_s == 1 && got_hash == exp_hash) ?
     ints_set(ints_set(buf, 1, 0), 50, exp_hash) :
-    g_set_err(buf, 4);
+    w22_game_core_698884_g_set_err(buf, 4);
 
-fn g_do_selftest(buf: ints) -> ints =
-  let t1 = g_clamp(-5, 0, 1000) == 0 ? 1 : 0 in
-  let t2 = g_clamp(1200, 0, 1000) == 1000 ? 1 : 0 in
-  let t3 = g_valid_axis(-1) == 1 && g_valid_axis(2) == 0 ? 1 : 0 in
-  let t4 = g_next_seed(42) == g_next_seed(42) ? 1 : 0 in
-  let t5 = g_valid_state(2, 0, 1000, 1000, 500, 500, 100, 520, 520, 0, 0, 42, 0) == 1 ? 1 : 0 in
-  let t6 = g_valid_state(1, 0, 1000, 1000, 500, 500, 100, 520, 520, 0, 0, 42, 0) == 0 ? 1 : 0 in
-  let t7 = g_valid_state(2, 0, 1000, 1000, 1001, 500, 100, 520, 520, 0, 0, 42, 0) == 0 ? 1 : 0 in
-  let h1 = g_state_hash(2, 1, 1000, 1000, 10, 20, 100, 50, 60, 0, 0, 42, 0) in
-  let h2 = g_state_hash(2, 1, 1000, 1000, 10, 20, 100, 50, 60, 0, 0, 42, 0) in
-  let h3 = g_state_hash(2, 2, 1000, 1000, 10, 20, 100, 50, 60, 0, 0, 42, 0) in
+fn w22_game_core_698884_g_do_selftest(buf: ints) -> ints =
+  let t1 = w22_game_core_698884_g_clamp(-5, 0, 1000) == 0 ? 1 : 0 in
+  let t2 = w22_game_core_698884_g_clamp(1200, 0, 1000) == 1000 ? 1 : 0 in
+  let t3 = w22_game_core_698884_g_valid_axis(-1) == 1 && w22_game_core_698884_g_valid_axis(2) == 0 ? 1 : 0 in
+  let t4 = w22_game_core_698884_g_next_seed(42) == w22_game_core_698884_g_next_seed(42) ? 1 : 0 in
+  let t5 = w22_game_core_698884_g_valid_state(2, 0, 1000, 1000, 500, 500, 100, 520, 520, 0, 0, 42, 0) == 1 ? 1 : 0 in
+  let t6 = w22_game_core_698884_g_valid_state(1, 0, 1000, 1000, 500, 500, 100, 520, 520, 0, 0, 42, 0) == 0 ? 1 : 0 in
+  let t7 = w22_game_core_698884_g_valid_state(2, 0, 1000, 1000, 1001, 500, 100, 520, 520, 0, 0, 42, 0) == 0 ? 1 : 0 in
+  let h1 = w22_game_core_698884_g_state_hash(2, 1, 1000, 1000, 10, 20, 100, 50, 60, 0, 0, 42, 0) in
+  let h2 = w22_game_core_698884_g_state_hash(2, 1, 1000, 1000, 10, 20, 100, 50, 60, 0, 0, 42, 0) in
+  let h3 = w22_game_core_698884_g_state_hash(2, 2, 1000, 1000, 10, 20, 100, 50, 60, 0, 0, 42, 0) in
   let t8 = (h1 == h2 && h1 != h3) ? 1 : 0 in
   let passed = t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 in
   ints_set(ints_set(buf, 1, passed == 8 ? 0 : 1), 2, passed);
 
 fn game_core(buf: ints) -> ints =
   let mode = ints_get(buf, 0, -1) in
-  mode == 0 ? g_do_step(buf) :
-  (mode == 1 ? g_do_migrate_v1_to_v2(buf) :
-  (mode == 2 ? g_do_validate(buf) :
-  (mode == 3 ? g_do_selftest(buf) :
-  g_set_err(buf, 1))));
+  mode == 0 ? w22_game_core_698884_g_do_step(buf) :
+  (mode == 1 ? w22_game_core_698884_g_do_migrate_v1_to_v2(buf) :
+  (mode == 2 ? w22_game_core_698884_g_do_validate(buf) :
+  (mode == 3 ? w22_game_core_698884_g_do_selftest(buf) :
+  w22_game_core_698884_g_set_err(buf, 1))));

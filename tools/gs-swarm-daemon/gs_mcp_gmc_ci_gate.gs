@@ -17,22 +17,22 @@ effect(proc)     fn fx_wait4(pid:int, st:int) -> int = sys_wait4(pid, st, 0, 0);
 effect(exit_group) fn fx_exit(c:int) -> int = sys_exit(c);
 
 fn ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
-fn p1(b:int, o:int, c0:int) -> int = o + 1 + (buf_set_byte(b, o, c0) & 0);
+fn w22_gs_mcp_gmc_ci_gate_4e9518_p1(b:int, o:int, c0:int) -> int = o + 1 + (buf_set_byte(b, o, c0) & 0);
 
 fn p1_pack8(out:int, pos:int, w:int, n:int) -> int =
-  let p1 = p1(out, pos, w & 255) in
-  let p2 = n > 1 ? p1(out, p1, (w >> 8) & 255) : p1 in
-  let p3 = n > 2 ? p1(out, p2, (w >> 16) & 255) : p2 in
-  let p4 = n > 3 ? p1(out, p3, (w >> 24) & 255) : p3 in
-  let p5 = n > 4 ? p1(out, p4, (w >> 32) & 255) : p4 in
-  let p6 = n > 5 ? p1(out, p5, (w >> 40) & 255) : p5 in
-  let p7 = n > 6 ? p1(out, p6, (w >> 48) & 255) : p6 in
-  n > 7 ? p1(out, p7, (w >> 56) & 255) : p7;
-fn p2(b:int, o:int, c0:int, c1:int) -> int = p1(b, p1(b, o, c0), c1);
-fn p4(b:int, o:int, c0:int, c1:int, c2:int, c3:int) -> int = p2(b, p2(b, o, c0, c1), c2, c3);
-fn p8(b:int, o:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int =
-  p4(b, p4(b, o, c0, c1, c2, c3), c4, c5, c6, c7);
-fn pz(b:int, o:int) -> int = p1(b, o, 0) - 1;
+  let w22_gs_mcp_gmc_ci_gate_4e9518_p1 = w22_gs_mcp_gmc_ci_gate_4e9518_p1(out, pos, w & 255) in
+  let w22_gs_mcp_gmc_ci_gate_4e9518_p2 = n > 1 ? w22_gs_mcp_gmc_ci_gate_4e9518_p1(out, w22_gs_mcp_gmc_ci_gate_4e9518_p1, (w >> 8) & 255) : w22_gs_mcp_gmc_ci_gate_4e9518_p1 in
+  let p3 = n > 2 ? w22_gs_mcp_gmc_ci_gate_4e9518_p1(out, w22_gs_mcp_gmc_ci_gate_4e9518_p2, (w >> 16) & 255) : w22_gs_mcp_gmc_ci_gate_4e9518_p2 in
+  let w22_gs_mcp_gmc_ci_gate_4e9518_p4 = n > 3 ? w22_gs_mcp_gmc_ci_gate_4e9518_p1(out, p3, (w >> 24) & 255) : p3 in
+  let p5 = n > 4 ? w22_gs_mcp_gmc_ci_gate_4e9518_p1(out, w22_gs_mcp_gmc_ci_gate_4e9518_p4, (w >> 32) & 255) : w22_gs_mcp_gmc_ci_gate_4e9518_p4 in
+  let p6 = n > 5 ? w22_gs_mcp_gmc_ci_gate_4e9518_p1(out, p5, (w >> 40) & 255) : p5 in
+  let p7 = n > 6 ? w22_gs_mcp_gmc_ci_gate_4e9518_p1(out, p6, (w >> 48) & 255) : p6 in
+  n > 7 ? w22_gs_mcp_gmc_ci_gate_4e9518_p1(out, p7, (w >> 56) & 255) : p7;
+fn w22_gs_mcp_gmc_ci_gate_4e9518_p2(b:int, o:int, c0:int, c1:int) -> int = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, c0), c1);
+fn w22_gs_mcp_gmc_ci_gate_4e9518_p4(b:int, o:int, c0:int, c1:int, c2:int, c3:int) -> int = w22_gs_mcp_gmc_ci_gate_4e9518_p2(b, w22_gs_mcp_gmc_ci_gate_4e9518_p2(b, o, c0, c1), c2, c3);
+fn w22_gs_mcp_gmc_ci_gate_4e9518_p8(b:int, o:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int =
+  w22_gs_mcp_gmc_ci_gate_4e9518_p4(b, w22_gs_mcp_gmc_ci_gate_4e9518_p4(b, o, c0, c1, c2, c3), c4, c5, c6, c7);
+fn w22_gs_mcp_gmc_ci_gate_4e9518_pz(b:int, o:int) -> int = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, 0) - 1;
 
 fn u32_le(b:int, o:int) -> int =
   ub(b, o) | (ub(b, o + 1) << 8) | (ub(b, o + 2) << 16) | (ub(b, o + 3) << 24);
@@ -74,165 +74,165 @@ fn mode_id(p:int) -> int =
 
 fn put_gmc_path(b:int) -> int =
   let o = 0 in
-  let o = p8(b, o, 46, 103, 115, 45, 99, 97, 99, 104) in
-  let o = p8(b, o, 101, 47, 99, 97, 115, 47, 103, 109) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 46, 103, 115, 45, 99, 97, 99, 104) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 101, 47, 99, 97, 115, 47, 103, 109) in
   let o = p1_pack8(b, o, 439905234531, 5) in
-  pz(b, o);
+  w22_gs_mcp_gmc_ci_gate_4e9518_pz(b, o);
 fn put_mcp_path(b:int) -> int =
   let o = 0 in
-  let o = p8(b, o, 46, 103, 115, 45, 99, 97, 99, 104) in
-  let o = p8(b, o, 101, 47, 99, 97, 115, 47, 103, 115) in
-  let o = p8(b, o, 95, 109, 99, 112, 95, 115, 116, 100) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 46, 103, 115, 45, 99, 97, 99, 104) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 101, 47, 99, 97, 115, 47, 103, 115) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 95, 109, 99, 112, 95, 115, 116, 100) in
   let o = p1_pack8(b, o, 112615740043113, 6) in
-  pz(b, o);
+  w22_gs_mcp_gmc_ci_gate_4e9518_pz(b, o);
 fn put_arg_mcp(b:int) -> int =
   let o = 0 in
   let o = p1_pack8(b, o, 7365485, 3) in
-  pz(b, o);
+  w22_gs_mcp_gmc_ci_gate_4e9518_pz(b, o);
 fn put_arg_port_flag(b:int) -> int =
   let o = 0 in
-  let o = p8(b, o, 45, 45, 103, 115, 100, 45, 112, 111) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 45, 45, 103, 115, 100, 45, 112, 111) in
   let o = p1_pack8(b, o, 29810, 2) in
-  pz(b, o);
+  w22_gs_mcp_gmc_ci_gate_4e9518_pz(b, o);
 fn put_arg_1(b:int) -> int =
   let o = 0 in
-  let o = p1(b, o, 49) in
-  pz(b, o);
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, 49) in
+  w22_gs_mcp_gmc_ci_gate_4e9518_pz(b, o);
 
 fn put_req_slot50(b:int, o:int) -> int =
-  let o = p8(b, o, 123, 34, 106, 115, 111, 110, 114, 112) in
-  let o = p8(b, o, 99, 34, 58, 34, 50, 46, 48, 34) in
-  let o = p8(b, o, 44, 34, 105, 100, 34, 58, 49, 44) in
-  let o = p8(b, o, 34, 109, 101, 116, 104, 111, 100, 34) in
-  let o = p8(b, o, 58, 34, 116, 111, 111, 108, 115, 47) in
-  let o = p8(b, o, 99, 97, 108, 108, 34, 44, 34, 112) in
-  let o = p8(b, o, 97, 114, 97, 109, 115, 34, 58, 123) in
-  let o = p8(b, o, 34, 110, 97, 109, 101, 34, 58, 34) in
-  let o = p8(b, o, 103, 115, 95, 101, 118, 97, 108, 34) in
-  let o = p8(b, o, 44, 34, 97, 114, 103, 117, 109, 101) in
-  let o = p8(b, o, 110, 116, 115, 34, 58, 123, 34, 112) in
-  let o = p8(b, o, 97, 116, 104, 34, 58, 34, 115, 116) in
-  let o = p8(b, o, 100, 47, 115, 119, 97, 114, 109, 95) in
-  let o = p8(b, o, 101, 112, 111, 99, 104, 46, 103, 115) in
-  let o = p8(b, o, 34, 44, 34, 115, 121, 109, 98, 111) in
-  let o = p8(b, o, 108, 34, 58, 34, 115, 119, 97, 114) in
-  let o = p8(b, o, 109, 95, 115, 104, 97, 114, 100, 95) in
-  let o = p8(b, o, 105, 100, 34, 44, 34, 97, 114, 103) in
-  let o = p8(b, o, 115, 34, 58, 34, 50, 54, 49, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 123, 34, 106, 115, 111, 110, 114, 112) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 99, 34, 58, 34, 50, 46, 48, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 44, 34, 105, 100, 34, 58, 49, 44) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 109, 101, 116, 104, 111, 100, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 58, 34, 116, 111, 111, 108, 115, 47) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 99, 97, 108, 108, 34, 44, 34, 112) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 97, 114, 97, 109, 115, 34, 58, 123) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 110, 97, 109, 101, 34, 58, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 103, 115, 95, 101, 118, 97, 108, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 44, 34, 97, 114, 103, 117, 109, 101) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 110, 116, 115, 34, 58, 123, 34, 112) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 97, 116, 104, 34, 58, 34, 115, 116) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 100, 47, 115, 119, 97, 114, 109, 95) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 101, 112, 111, 99, 104, 46, 103, 115) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 44, 34, 115, 121, 109, 98, 111) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 108, 34, 58, 34, 115, 119, 97, 114) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 109, 95, 115, 104, 97, 114, 100, 95) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 105, 100, 34, 44, 34, 97, 114, 103) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 115, 34, 58, 34, 50, 54, 49, 34) in
   let o = p1_pack8(b, o, 175996285, 4) in
   o;
 fn put_req_fb(b:int, o:int) -> int =
-  let o = p8(b, o, 123, 34, 106, 115, 111, 110, 114, 112) in
-  let o = p8(b, o, 99, 34, 58, 34, 50, 46, 48, 34) in
-  let o = p8(b, o, 44, 34, 105, 100, 34, 58, 49, 44) in
-  let o = p8(b, o, 34, 109, 101, 116, 104, 111, 100, 34) in
-  let o = p8(b, o, 58, 34, 116, 111, 111, 108, 115, 47) in
-  let o = p8(b, o, 99, 97, 108, 108, 34, 44, 34, 112) in
-  let o = p8(b, o, 97, 114, 97, 109, 115, 34, 58, 123) in
-  let o = p8(b, o, 34, 110, 97, 109, 101, 34, 58, 34) in
-  let o = p8(b, o, 99, 111, 110, 116, 101, 120, 116, 34) in
-  let o = p8(b, o, 44, 34, 97, 114, 103, 117, 109, 101) in
-  let o = p8(b, o, 110, 116, 115, 34, 58, 123, 34, 112) in
-  let o = p8(b, o, 97, 121, 108, 111, 97, 100, 34, 58) in
-  let o = p8(b, o, 34, 115, 116, 100, 47, 97, 114, 101) in
-  let o = p8(b, o, 110, 97, 46, 103, 115, 34, 44, 34) in
-  let o = p8(b, o, 103, 115, 100, 95, 112, 111, 114, 116) in
-  let o = p8(b, o, 34, 58, 49, 57, 52, 57, 57, 125) in
-  let o = p8(b, o, 125, 125, 10, 123, 34, 106, 115, 111) in
-  let o = p8(b, o, 110, 114, 112, 99, 34, 58, 34, 50) in
-  let o = p8(b, o, 46, 48, 34, 44, 34, 105, 100, 34) in
-  let o = p8(b, o, 58, 50, 44, 34, 109, 101, 116, 104) in
-  let o = p8(b, o, 111, 100, 34, 58, 34, 116, 111, 111) in
-  let o = p8(b, o, 108, 115, 47, 99, 97, 108, 108, 34) in
-  let o = p8(b, o, 44, 34, 112, 97, 114, 97, 109, 115) in
-  let o = p8(b, o, 34, 58, 123, 34, 110, 97, 109, 101) in
-  let o = p8(b, o, 34, 58, 34, 63, 104, 111, 108, 101) in
-  let o = p8(b, o, 34, 44, 34, 97, 114, 103, 117, 109) in
-  let o = p8(b, o, 101, 110, 116, 115, 34, 58, 123, 34) in
-  let o = p8(b, o, 112, 97, 121, 108, 111, 97, 100, 34) in
-  let o = p8(b, o, 58, 34, 115, 116, 100, 47, 97, 114) in
-  let o = p8(b, o, 101, 110, 97, 46, 103, 115, 34, 44) in
-  let o = p8(b, o, 34, 103, 115, 100, 95, 112, 111, 114) in
-  let o = p8(b, o, 116, 34, 58, 49, 57, 52, 57, 57) in
-  let o = p8(b, o, 125, 125, 125, 10, 123, 34, 106, 115) in
-  let o = p8(b, o, 111, 110, 114, 112, 99, 34, 58, 34) in
-  let o = p8(b, o, 50, 46, 48, 34, 44, 34, 105, 100) in
-  let o = p8(b, o, 34, 58, 51, 44, 34, 109, 101, 116) in
-  let o = p8(b, o, 104, 111, 100, 34, 58, 34, 116, 111) in
-  let o = p8(b, o, 111, 108, 115, 47, 99, 97, 108, 108) in
-  let o = p8(b, o, 34, 44, 34, 112, 97, 114, 97, 109) in
-  let o = p8(b, o, 115, 34, 58, 123, 34, 110, 97, 109) in
-  let o = p8(b, o, 101, 34, 58, 34, 101, 118, 97, 108) in
-  let o = p8(b, o, 34, 44, 34, 97, 114, 103, 117, 109) in
-  let o = p8(b, o, 101, 110, 116, 115, 34, 58, 123, 34) in
-  let o = p8(b, o, 112, 97, 121, 108, 111, 97, 100, 34) in
-  let o = p8(b, o, 58, 34, 115, 116, 100, 47, 97, 114) in
-  let o = p8(b, o, 101, 110, 97, 46, 103, 115, 34, 44) in
-  let o = p8(b, o, 34, 103, 115, 100, 95, 112, 111, 114) in
-  let o = p8(b, o, 116, 34, 58, 49, 57, 52, 57, 57) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 123, 34, 106, 115, 111, 110, 114, 112) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 99, 34, 58, 34, 50, 46, 48, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 44, 34, 105, 100, 34, 58, 49, 44) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 109, 101, 116, 104, 111, 100, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 58, 34, 116, 111, 111, 108, 115, 47) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 99, 97, 108, 108, 34, 44, 34, 112) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 97, 114, 97, 109, 115, 34, 58, 123) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 110, 97, 109, 101, 34, 58, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 99, 111, 110, 116, 101, 120, 116, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 44, 34, 97, 114, 103, 117, 109, 101) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 110, 116, 115, 34, 58, 123, 34, 112) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 97, 121, 108, 111, 97, 100, 34, 58) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 115, 116, 100, 47, 97, 114, 101) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 110, 97, 46, 103, 115, 34, 44, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 103, 115, 100, 95, 112, 111, 114, 116) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 58, 49, 57, 52, 57, 57, 125) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 125, 125, 10, 123, 34, 106, 115, 111) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 110, 114, 112, 99, 34, 58, 34, 50) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 46, 48, 34, 44, 34, 105, 100, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 58, 50, 44, 34, 109, 101, 116, 104) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 111, 100, 34, 58, 34, 116, 111, 111) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 108, 115, 47, 99, 97, 108, 108, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 44, 34, 112, 97, 114, 97, 109, 115) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 58, 123, 34, 110, 97, 109, 101) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 58, 34, 63, 104, 111, 108, 101) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 44, 34, 97, 114, 103, 117, 109) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 101, 110, 116, 115, 34, 58, 123, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 112, 97, 121, 108, 111, 97, 100, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 58, 34, 115, 116, 100, 47, 97, 114) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 101, 110, 97, 46, 103, 115, 34, 44) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 103, 115, 100, 95, 112, 111, 114) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 116, 34, 58, 49, 57, 52, 57, 57) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 125, 125, 125, 10, 123, 34, 106, 115) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 111, 110, 114, 112, 99, 34, 58, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 50, 46, 48, 34, 44, 34, 105, 100) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 58, 51, 44, 34, 109, 101, 116) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 104, 111, 100, 34, 58, 34, 116, 111) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 111, 108, 115, 47, 99, 97, 108, 108) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 44, 34, 112, 97, 114, 97, 109) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 115, 34, 58, 123, 34, 110, 97, 109) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 101, 34, 58, 34, 101, 118, 97, 108) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 44, 34, 97, 114, 103, 117, 109) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 101, 110, 116, 115, 34, 58, 123, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 112, 97, 121, 108, 111, 97, 100, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 58, 34, 115, 116, 100, 47, 97, 114) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 101, 110, 97, 46, 103, 115, 34, 44) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 103, 115, 100, 95, 112, 111, 114) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 116, 34, 58, 49, 57, 52, 57, 57) in
   let o = p1_pack8(b, o, 175996285, 4) in
   o;
 fn put_req_neg1(b:int, o:int) -> int =
-  let o = p8(b, o, 123, 34, 106, 115, 111, 110, 114, 112) in
-  let o = p8(b, o, 99, 34, 58, 34, 50, 46, 48, 34) in
-  let o = p8(b, o, 44, 34, 105, 100, 34, 58, 52, 44) in
-  let o = p8(b, o, 34, 109, 101, 116, 104, 111, 100, 34) in
-  let o = p8(b, o, 58, 34, 116, 111, 111, 108, 115, 47) in
-  let o = p8(b, o, 99, 97, 108, 108, 34, 44, 34, 112) in
-  let o = p8(b, o, 97, 114, 97, 109, 115, 34, 58, 123) in
-  let o = p8(b, o, 34, 110, 97, 109, 101, 34, 58, 34) in
-  let o = p8(b, o, 99, 111, 110, 116, 101, 120, 116, 34) in
-  let o = p8(b, o, 44, 34, 97, 114, 103, 117, 109, 101) in
-  let o = p8(b, o, 110, 116, 115, 34, 58, 123, 34, 102) in
-  let o = p8(b, o, 114, 97, 109, 101, 34, 58, 34, 66) in
-  let o = p8(b, o, 65, 68, 49, 120, 120, 120, 120, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 123, 34, 106, 115, 111, 110, 114, 112) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 99, 34, 58, 34, 50, 46, 48, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 44, 34, 105, 100, 34, 58, 52, 44) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 109, 101, 116, 104, 111, 100, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 58, 34, 116, 111, 111, 108, 115, 47) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 99, 97, 108, 108, 34, 44, 34, 112) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 97, 114, 97, 109, 115, 34, 58, 123) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 110, 97, 109, 101, 34, 58, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 99, 111, 110, 116, 101, 120, 116, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 44, 34, 97, 114, 103, 117, 109, 101) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 110, 116, 115, 34, 58, 123, 34, 102) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 114, 97, 109, 101, 34, 58, 34, 66) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 65, 68, 49, 120, 120, 120, 120, 34) in
   let o = p1_pack8(b, o, 175996285, 4) in
   o;
 fn put_req_neg2(b:int, o:int) -> int =
-  let o = p8(b, o, 123, 34, 106, 115, 111, 110, 114, 112) in
-  let o = p8(b, o, 99, 34, 58, 34, 50, 46, 48, 34) in
-  let o = p8(b, o, 44, 34, 105, 100, 34, 58, 53, 44) in
-  let o = p8(b, o, 34, 109, 101, 116, 104, 111, 100, 34) in
-  let o = p8(b, o, 58, 34, 116, 111, 111, 108, 115, 47) in
-  let o = p8(b, o, 99, 97, 108, 108, 34, 44, 34, 112) in
-  let o = p8(b, o, 97, 114, 97, 109, 115, 34, 58, 123) in
-  let o = p8(b, o, 34, 110, 97, 109, 101, 34, 58, 34) in
-  let o = p8(b, o, 101, 118, 97, 108, 34, 44, 34, 97) in
-  let o = p8(b, o, 114, 103, 117, 109, 101, 110, 116, 115) in
-  let o = p8(b, o, 34, 58, 123, 34, 103, 115, 100, 95) in
-  let o = p8(b, o, 112, 111, 114, 116, 34, 58, 55, 48) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 123, 34, 106, 115, 111, 110, 114, 112) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 99, 34, 58, 34, 50, 46, 48, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 44, 34, 105, 100, 34, 58, 53, 44) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 109, 101, 116, 104, 111, 100, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 58, 34, 116, 111, 111, 108, 115, 47) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 99, 97, 108, 108, 34, 44, 34, 112) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 97, 114, 97, 109, 115, 34, 58, 123) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 110, 97, 109, 101, 34, 58, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 101, 118, 97, 108, 34, 44, 34, 97) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 114, 103, 117, 109, 101, 110, 116, 115) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 58, 123, 34, 103, 115, 100, 95) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 112, 111, 114, 116, 34, 58, 55, 48) in
   let o = p1_pack8(b, o, 2952727691800624, 7) in
   o;
 
 fn put_pat_exit5(b:int) -> int =
   let o = 0 in
-  let o = p8(b, o, 34, 101, 120, 105, 116, 95, 99, 111) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 101, 120, 105, 116, 95, 99, 111) in
   let o = p1_pack8(b, o, 228608599396, 5) in
-  pz(b, o);
+  w22_gs_mcp_gmc_ci_gate_4e9518_pz(b, o);
 fn put_pat_direct(b:int) -> int =
   let o = 0 in
   let o = p1_pack8(b, o, 127970252581220, 6) in
-  pz(b, o);
+  w22_gs_mcp_gmc_ci_gate_4e9518_pz(b, o);
 fn put_pat_error(b:int) -> int =
   let o = 0 in
   let o = p1_pack8(b, o, 9695972195198242, 7) in
-  pz(b, o);
+  w22_gs_mcp_gmc_ci_gate_4e9518_pz(b, o);
 fn put_pat_malformed(b:int) -> int =
   let o = 0 in
-  let o = p8(b, o, 77, 97, 108, 102, 111, 114, 109, 101) in
-  let o = p8(b, o, 100, 32, 71, 83, 68, 49, 32, 102) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 77, 97, 108, 102, 111, 114, 109, 101) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 100, 32, 71, 83, 68, 49, 32, 102) in
   let o = p1_pack8(b, o, 1701667186, 4) in
-  pz(b, o);
+  w22_gs_mcp_gmc_ci_gate_4e9518_pz(b, o);
 
 fn put_msg_slot50_ok(b:int, o:int) -> int =
-  let o = p8(b, o, 71, 83, 68, 95, 71, 77, 67, 95) in
-  let o = p8(b, o, 83, 76, 79, 84, 53, 48, 95, 69) in
-  let o = p8(b, o, 50, 69, 61, 80, 65, 83, 83, 10) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 71, 83, 68, 95, 71, 77, 67, 95) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 83, 76, 79, 84, 53, 48, 95, 69) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 50, 69, 61, 80, 65, 83, 83, 10) in
   o;
 fn put_msg_gsd1_ok(b:int, o:int) -> int =
-  let o = p8(b, o, 71, 83, 95, 77, 67, 80, 95, 71) in
-  let o = p8(b, o, 83, 68, 49, 95, 80, 69, 82, 83) in
-  let o = p8(b, o, 73, 83, 84, 95, 69, 50, 69, 61) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 71, 83, 95, 77, 67, 80, 95, 71) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 83, 68, 49, 95, 80, 69, 82, 83) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 73, 83, 84, 95, 69, 50, 69, 61) in
   let o = p1_pack8(b, o, 44347638096, 5) in
   o;
 
@@ -423,56 +423,56 @@ effect(openat) fn fx_open_w(p:int) -> int = sys_openat(0 - 100, p, 577, 420);
 effect(mkdirat) fn fx_mkdir(p:int) -> int = sys_mkdirat(0 - 100, p, 493);
 effect(time) fn fx_clock_mono(ts:int) -> int = sys_clock_gettime(1, ts);
 
-fn hex_nib(v:int) -> int =
+fn w22_gs_mcp_gmc_ci_gate_4e9518_hex_nib(v:int) -> int =
   let x = v & 15 in
   x < 10 ? (48 + x) : (87 + x);
 
 fn put_hex8(b:int, o:int, v:int) -> int =
-  let o = p1(b, o, hex_nib(v >> 28)) in
-  let o = p1(b, o, hex_nib(v >> 24)) in
-  let o = p1(b, o, hex_nib(v >> 20)) in
-  let o = p1(b, o, hex_nib(v >> 16)) in
-  let o = p1(b, o, hex_nib(v >> 12)) in
-  let o = p1(b, o, hex_nib(v >> 8)) in
-  let o = p1(b, o, hex_nib(v >> 4)) in
-  p1(b, o, hex_nib(v));
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, w22_gs_mcp_gmc_ci_gate_4e9518_hex_nib(v >> 28)) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, w22_gs_mcp_gmc_ci_gate_4e9518_hex_nib(v >> 24)) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, w22_gs_mcp_gmc_ci_gate_4e9518_hex_nib(v >> 20)) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, w22_gs_mcp_gmc_ci_gate_4e9518_hex_nib(v >> 16)) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, w22_gs_mcp_gmc_ci_gate_4e9518_hex_nib(v >> 12)) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, w22_gs_mcp_gmc_ci_gate_4e9518_hex_nib(v >> 8)) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, w22_gs_mcp_gmc_ci_gate_4e9518_hex_nib(v >> 4)) in
+  w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, w22_gs_mcp_gmc_ci_gate_4e9518_hex_nib(v));
 
-fn copy_b_step(acc:int, i:int, ctx:int) -> int =
+fn w22_gs_mcp_gmc_ci_gate_4e9518_copy_b_step(acc:int, i:int, ctx:int) -> int =
   let dst = get64(ctx, 0) in
   let doff = get64(ctx, 8) in
   let src = get64(ctx, 16) in
   let _w = buf_set_byte(dst, doff + i, ub(src, i)) in
   acc + (_w & 0);
 
-fn copy_b(dst:int, doff:int, src:int, slen:int, ctx:int) -> int =
+fn w22_gs_mcp_gmc_ci_gate_4e9518_copy_b(dst:int, doff:int, src:int, slen:int, ctx:int) -> int =
   let _0 = put64(ctx, 0, dst) in
   let _1 = put64(ctx, 8, doff) in
   let _2 = put64(ctx, 16, src) in
   let _d = (_0 + _1 + _2) & 0 in
-  let _r = iterate(copy_b_step, slen, 0, ctx + _d) in
+  let _r = iterate(w22_gs_mcp_gmc_ci_gate_4e9518_copy_b_step, slen, 0, ctx + _d) in
   doff + slen + (_r & 0);
 
 fn put_dag_path(b:int) -> int =
   let o = 0 in
-  let o = p8(b, o, 46, 103, 115, 45, 99, 97, 99, 104) in
-  let o = p8(b, o, 101, 47, 99, 97, 115, 47, 103, 115) in
-  let o = p8(b, o, 95, 115, 121, 109, 115, 116, 111, 114) in
-  let o = p8(b, o, 101, 95, 100, 97, 103, 46, 101, 108) in
-  let o = p1(b, o, 102) in
-  pz(b, o);
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 46, 103, 115, 45, 99, 97, 99, 104) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 101, 47, 99, 97, 115, 47, 103, 115) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 95, 115, 121, 109, 115, 116, 111, 114) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 101, 95, 100, 97, 103, 46, 101, 108) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, 102) in
+  w22_gs_mcp_gmc_ci_gate_4e9518_pz(b, o);
 fn put_land_path(b:int) -> int =
   let o = 0 in
-  let o = p8(b, o, 46, 103, 115, 45, 99, 97, 99, 104) in
-  let o = p8(b, o, 101, 47, 99, 97, 115, 47, 103, 115) in
-  let o = p8(b, o, 95, 108, 97, 110, 100, 46, 101, 108) in
-  let o = p1(b, o, 102) in
-  pz(b, o);
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 46, 103, 115, 45, 99, 97, 99, 104) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 101, 47, 99, 97, 115, 47, 103, 115) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 95, 108, 97, 110, 100, 46, 101, 108) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, 102) in
+  w22_gs_mcp_gmc_ci_gate_4e9518_pz(b, o);
 fn put_stress_prefix(b:int) -> int =
   let o = 0 in
-  let o = p8(b, o, 46, 103, 115, 45, 99, 97, 99, 104) in
-  let o = p8(b, o, 101, 47, 99, 97, 115, 47, 46, 109) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 46, 103, 115, 45, 99, 97, 99, 104) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 101, 47, 99, 97, 115, 47, 46, 109) in
   let o = p1_pack8(b, o, 24435, 2) in
-  pz(b, o);
+  w22_gs_mcp_gmc_ci_gate_4e9518_pz(b, o);
 fn put_suf_s(b:int, o:int) -> int =
   let o = p1_pack8(b, o, 29487, 2) in
   o;
@@ -480,15 +480,15 @@ fn put_suf_mat(b:int, o:int) -> int =
   let o = p1_pack8(b, o, 1952541999, 4) in
   o;
 fn put_suf_txlog(b:int, o:int) -> int =
-  let o = p8(b, o, 47, 115, 47, 116, 120, 108, 111, 103) in
-  let o = p8(b, o, 47, 116, 120, 108, 111, 103, 46, 106) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 47, 115, 47, 116, 120, 108, 111, 103) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 47, 116, 120, 108, 111, 103, 46, 106) in
   let o = p1_pack8(b, o, 1819176819, 4) in
   o;
 fn put_suf_lock(b:int, o:int) -> int =
-  let o = p8(b, o, 47, 115, 47, 116, 120, 108, 111, 103) in
-  let o = p8(b, o, 47, 116, 120, 108, 111, 103, 46, 106) in
-  let o = p8(b, o, 115, 111, 110, 108, 46, 108, 111, 99) in
-  let o = p1(b, o, 107) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 47, 115, 47, 116, 120, 108, 111, 103) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 47, 116, 120, 108, 111, 103, 46, 106) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 115, 111, 110, 108, 46, 108, 111, 99) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, 107) in
   o;
 fn put_suf_d(b:int, o:int) -> int =
   let o = p1_pack8(b, o, 25647, 2) in
@@ -499,93 +499,93 @@ fn put_suf_gs(b:int, o:int) -> int =
 fn put_a_init(b:int) -> int =
   let o = 0 in
   let o = p1_pack8(b, o, 1953066601, 4) in
-  pz(b, o);
+  w22_gs_mcp_gmc_ci_gate_4e9518_pz(b, o);
 fn put_a_dag_commit(b:int) -> int =
   let o = 0 in
-  let o = p8(b, o, 100, 97, 103, 45, 99, 111, 109, 109) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 100, 97, 103, 45, 99, 111, 109, 109) in
   let o = p1_pack8(b, o, 29801, 2) in
-  pz(b, o);
+  w22_gs_mcp_gmc_ci_gate_4e9518_pz(b, o);
 fn put_a_parent(b:int) -> int =
   let o = 0 in
-  let o = p8(b, o, 45, 45, 112, 97, 114, 101, 110, 116) in
-  pz(b, o);
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 45, 45, 112, 97, 114, 101, 110, 116) in
+  w22_gs_mcp_gmc_ci_gate_4e9518_pz(b, o);
 fn put_a_none(b:int) -> int =
   let o = 0 in
   let o = p1_pack8(b, o, 1162760014, 4) in
-  pz(b, o);
+  w22_gs_mcp_gmc_ci_gate_4e9518_pz(b, o);
 fn put_a_json(b:int) -> int =
   let o = 0 in
   let o = p1_pack8(b, o, 121424956763437, 6) in
-  pz(b, o);
+  w22_gs_mcp_gmc_ci_gate_4e9518_pz(b, o);
 fn put_a_mat(b:int) -> int =
   let o = 0 in
-  let o = p8(b, o, 109, 97, 116, 101, 114, 105, 97, 108) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 109, 97, 116, 101, 114, 105, 97, 108) in
   let o = p1_pack8(b, o, 6650473, 3) in
-  pz(b, o);
+  w22_gs_mcp_gmc_ci_gate_4e9518_pz(b, o);
 fn put_a_txlog(b:int) -> int =
   let o = 0 in
   let o = p1_pack8(b, o, 29114434269228333, 7) in
-  pz(b, o);
+  w22_gs_mcp_gmc_ci_gate_4e9518_pz(b, o);
 fn put_stale_pid(b:int, o:int) -> int =
   let o = p1_pack8(b, o, 2877667703077177, 7) in
   o;
 fn put_msg_stress_ok(b:int, o:int) -> int =
-  let o = p8(b, o, 71, 83, 95, 77, 67, 80, 95, 77) in
-  let o = p8(b, o, 85, 76, 84, 73, 65, 71, 69, 78) in
-  let o = p8(b, o, 84, 95, 83, 84, 82, 69, 83, 83) in
-  let o = p8(b, o, 95, 69, 50, 69, 61, 80, 65, 83) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 71, 83, 95, 77, 67, 80, 95, 77) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 85, 76, 84, 73, 65, 71, 69, 78) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 84, 95, 83, 84, 82, 69, 83, 83) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 95, 69, 50, 69, 61, 80, 65, 83) in
   let o = p1_pack8(b, o, 2643, 2) in
   o;
 
 fn put_pat_ok1(b:int) -> int =
   let o = 0 in
-  let o = p8(b, o, 92, 34, 111, 107, 92, 34, 58, 49) in
-  pz(b, o);
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 92, 34, 111, 107, 92, 34, 58, 49) in
+  w22_gs_mcp_gmc_ci_gate_4e9518_pz(b, o);
 fn put_pat_iserr_t(b:int) -> int =
   let o = 0 in
-  let o = p8(b, o, 34, 105, 115, 69, 114, 114, 111, 114) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 105, 115, 69, 114, 114, 111, 114) in
   let o = p1_pack8(b, o, 111555105798690, 6) in
-  pz(b, o);
+  w22_gs_mcp_gmc_ci_gate_4e9518_pz(b, o);
 fn put_pat_conflict(b:int) -> int =
   let o = 0 in
-  let o = p8(b, o, 67, 79, 78, 70, 76, 73, 67, 84) in
-  pz(b, o);
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 67, 79, 78, 70, 76, 73, 67, 84) in
+  w22_gs_mcp_gmc_ci_gate_4e9518_pz(b, o);
 fn put_pat_land1(b:int) -> int =
   let o = 0 in
-  let o = p8(b, o, 34, 97, 112, 112, 108, 105, 101, 100) in
-  let o = p8(b, o, 34, 58, 53, 44, 34, 115, 107, 105) in
-  let o = p8(b, o, 112, 112, 101, 100, 34, 58, 48, 44) in
-  let o = p8(b, o, 34, 108, 111, 99, 107, 95, 98, 117) in
-  let o = p8(b, o, 115, 121, 34, 58, 102, 97, 108, 115) in
-  let o = p8(b, o, 101, 44, 34, 104, 97, 115, 104, 95) in
-  let o = p8(b, o, 109, 105, 115, 109, 97, 116, 99, 104) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 97, 112, 112, 108, 105, 101, 100) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 58, 53, 44, 34, 115, 107, 105) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 112, 112, 101, 100, 34, 58, 48, 44) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 108, 111, 99, 107, 95, 98, 117) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 115, 121, 34, 58, 102, 97, 108, 115) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 101, 44, 34, 104, 97, 115, 104, 95) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 109, 105, 115, 109, 97, 116, 99, 104) in
   let o = p1_pack8(b, o, 28555881975527970, 7) in
-  pz(b, o);
+  w22_gs_mcp_gmc_ci_gate_4e9518_pz(b, o);
 fn put_pat_land2(b:int) -> int =
   let o = 0 in
-  let o = p8(b, o, 34, 97, 112, 112, 108, 105, 101, 100) in
-  let o = p8(b, o, 34, 58, 48, 44, 34, 115, 107, 105) in
-  let o = p8(b, o, 112, 112, 101, 100, 34, 58, 53, 44) in
-  let o = p8(b, o, 34, 108, 111, 99, 107, 95, 98, 117) in
-  let o = p8(b, o, 115, 121, 34, 58, 102, 97, 108, 115) in
-  let o = p8(b, o, 101, 44, 34, 104, 97, 115, 104, 95) in
-  let o = p8(b, o, 109, 105, 115, 109, 97, 116, 99, 104) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 97, 112, 112, 108, 105, 101, 100) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 58, 48, 44, 34, 115, 107, 105) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 112, 112, 101, 100, 34, 58, 53, 44) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 108, 111, 99, 107, 95, 98, 117) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 115, 121, 34, 58, 102, 97, 108, 115) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 101, 44, 34, 104, 97, 115, 104, 95) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 109, 105, 115, 109, 97, 116, 99, 104) in
   let o = p1_pack8(b, o, 28555881975527970, 7) in
-  pz(b, o);
+  w22_gs_mcp_gmc_ci_gate_4e9518_pz(b, o);
 fn put_pat_gsd_sock(b:int) -> int =
   let o = 0 in
-  let o = p8(b, o, 103, 115, 100, 95, 115, 111, 99, 107) in
-  pz(b, o);
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 103, 115, 100, 95, 115, 111, 99, 107) in
+  w22_gs_mcp_gmc_ci_gate_4e9518_pz(b, o);
 fn put_pat_symd(b:int) -> int =
   let o = 0 in
   let o = p1_pack8(b, o, 431097739635, 5) in
-  pz(b, o);
+  w22_gs_mcp_gmc_ci_gate_4e9518_pz(b, o);
 
 fn put_gs_fn_a(b:int, o:int) -> int =
   let o = p1_pack8(b, o, 1679847014, 4) in
   o;
 fn put_gs_fn_b(b:int, o:int) -> int =
-  let o = p8(b, o, 40, 41, 32, 45, 62, 32, 105, 110) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 40, 41, 32, 45, 62, 32, 105, 110) in
   let o = p1_pack8(b, o, 540876916, 4) in
   o;
 fn put_gs_fn_c(b:int, o:int) -> int =
@@ -593,117 +593,117 @@ fn put_gs_fn_c(b:int, o:int) -> int =
   o;
 
 fn put_sc_a(b:int, o:int) -> int =
-  let o = p8(b, o, 123, 34, 106, 115, 111, 110, 114, 112) in
-  let o = p8(b, o, 99, 34, 58, 34, 50, 46, 48, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 123, 34, 106, 115, 111, 110, 114, 112) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 99, 34, 58, 34, 50, 46, 48, 34) in
   let o = p1_pack8(b, o, 63919387910700, 6) in
   o;
 fn put_sc_b(b:int, o:int) -> int =
-  let o = p8(b, o, 44, 34, 109, 101, 116, 104, 111, 100) in
-  let o = p8(b, o, 34, 58, 34, 116, 111, 111, 108, 115) in
-  let o = p8(b, o, 47, 99, 97, 108, 108, 34, 44, 34) in
-  let o = p8(b, o, 112, 97, 114, 97, 109, 115, 34, 58) in
-  let o = p8(b, o, 123, 34, 110, 97, 109, 101, 34, 58) in
-  let o = p8(b, o, 34, 115, 121, 109, 95, 99, 111, 109) in
-  let o = p8(b, o, 109, 105, 116, 34, 44, 34, 97, 114) in
-  let o = p8(b, o, 103, 117, 109, 101, 110, 116, 115, 34) in
-  let o = p8(b, o, 58, 123, 34, 115, 116, 111, 114, 101) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 44, 34, 109, 101, 116, 104, 111, 100) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 58, 34, 116, 111, 111, 108, 115) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 47, 99, 97, 108, 108, 34, 44, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 112, 97, 114, 97, 109, 115, 34, 58) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 123, 34, 110, 97, 109, 101, 34, 58) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 115, 121, 109, 95, 99, 111, 109) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 109, 105, 116, 34, 44, 34, 97, 114) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 103, 117, 109, 101, 110, 116, 115, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 58, 123, 34, 115, 116, 111, 114, 101) in
   let o = p1_pack8(b, o, 2243106, 3) in
   o;
 fn put_sc_c(b:int, o:int) -> int =
-  let o = p8(b, o, 34, 44, 34, 115, 121, 109, 98, 111) in
-  let o = p8(b, o, 108, 34, 58, 34, 115, 121, 109, 95) in
-  let o = p1(b, o, 100) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 44, 34, 115, 121, 109, 98, 111) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 108, 34, 58, 34, 115, 121, 109, 95) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, 100) in
   o;
 fn put_sc_c_race(b:int, o:int) -> int =
-  let o = p8(b, o, 34, 44, 34, 115, 121, 109, 98, 111) in
-  let o = p8(b, o, 108, 34, 58, 34, 115, 121, 109, 95) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 44, 34, 115, 121, 109, 98, 111) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 108, 34, 58, 34, 115, 121, 109, 95) in
   let o = p1_pack8(b, o, 1701011826, 4) in
   o;
 fn put_sc_d(b:int, o:int) -> int =
-  let o = p8(b, o, 34, 44, 34, 102, 105, 108, 101, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 44, 34, 102, 105, 108, 101, 34) in
   let o = p1_pack8(b, o, 8762, 2) in
   o;
 fn put_sc_e(b:int, o:int) -> int =
-  let o = p8(b, o, 34, 44, 34, 98, 97, 115, 101, 34) in
-  let o = p8(b, o, 58, 34, 78, 79, 78, 69, 34, 125) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 44, 34, 98, 97, 115, 101, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 58, 34, 78, 79, 78, 69, 34, 125) in
   let o = p1_pack8(b, o, 687485, 3) in
   o;
 
 fn put_sq_b(b:int, o:int) -> int =
-  let o = p8(b, o, 44, 34, 109, 101, 116, 104, 111, 100) in
-  let o = p8(b, o, 34, 58, 34, 116, 111, 111, 108, 115) in
-  let o = p8(b, o, 47, 99, 97, 108, 108, 34, 44, 34) in
-  let o = p8(b, o, 112, 97, 114, 97, 109, 115, 34, 58) in
-  let o = p8(b, o, 123, 34, 110, 97, 109, 101, 34, 58) in
-  let o = p8(b, o, 34, 115, 121, 109, 95, 113, 117, 101) in
-  let o = p8(b, o, 114, 121, 34, 44, 34, 97, 114, 103) in
-  let o = p8(b, o, 117, 109, 101, 110, 116, 115, 34, 58) in
-  let o = p8(b, o, 123, 34, 115, 116, 111, 114, 101, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 44, 34, 109, 101, 116, 104, 111, 100) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 58, 34, 116, 111, 111, 108, 115) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 47, 99, 97, 108, 108, 34, 44, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 112, 97, 114, 97, 109, 115, 34, 58) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 123, 34, 110, 97, 109, 101, 34, 58) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 115, 121, 109, 95, 113, 117, 101) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 114, 121, 34, 44, 34, 97, 114, 103) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 117, 109, 101, 110, 116, 115, 34, 58) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 123, 34, 115, 116, 111, 114, 101, 34) in
   let o = p1_pack8(b, o, 8762, 2) in
   o;
 fn put_sq_c(b:int, o:int) -> int =
-  let o = p8(b, o, 34, 44, 34, 115, 121, 109, 98, 111) in
-  let o = p8(b, o, 108, 34, 58, 34, 115, 121, 109, 95) in
-  let o = p1(b, o, 100) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 44, 34, 115, 121, 109, 98, 111) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 108, 34, 58, 34, 115, 121, 109, 95) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, 100) in
   o;
 fn put_sq_e(b:int, o:int) -> int =
   let o = p1_pack8(b, o, 45055048994, 5) in
   o;
 
 fn put_req_gsd_status(b:int, o:int) -> int =
-  let o = p8(b, o, 123, 34, 106, 115, 111, 110, 114, 112) in
-  let o = p8(b, o, 99, 34, 58, 34, 50, 46, 48, 34) in
-  let o = p8(b, o, 44, 34, 105, 100, 34, 58, 57, 48) in
-  let o = p8(b, o, 44, 34, 109, 101, 116, 104, 111, 100) in
-  let o = p8(b, o, 34, 58, 34, 116, 111, 111, 108, 115) in
-  let o = p8(b, o, 47, 99, 97, 108, 108, 34, 44, 34) in
-  let o = p8(b, o, 112, 97, 114, 97, 109, 115, 34, 58) in
-  let o = p8(b, o, 123, 34, 110, 97, 109, 101, 34, 58) in
-  let o = p8(b, o, 34, 103, 115, 100, 95, 115, 116, 97) in
-  let o = p8(b, o, 116, 117, 115, 34, 44, 34, 97, 114) in
-  let o = p8(b, o, 103, 117, 109, 101, 110, 116, 115, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 123, 34, 106, 115, 111, 110, 114, 112) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 99, 34, 58, 34, 50, 46, 48, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 44, 34, 105, 100, 34, 58, 57, 48) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 44, 34, 109, 101, 116, 104, 111, 100) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 58, 34, 116, 111, 111, 108, 115) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 47, 99, 97, 108, 108, 34, 44, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 112, 97, 114, 97, 109, 115, 34, 58) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 123, 34, 110, 97, 109, 101, 34, 58) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 103, 115, 100, 95, 115, 116, 97) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 116, 117, 115, 34, 44, 34, 97, 114) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 103, 117, 109, 101, 110, 116, 115, 34) in
   let o = p1_pack8(b, o, 11534092565306, 6) in
   o;
 fn put_neg1_b(b:int, o:int) -> int =
-  let o = p8(b, o, 57, 49, 44, 34, 109, 101, 116, 104) in
-  let o = p8(b, o, 111, 100, 34, 58, 34, 116, 111, 111) in
-  let o = p8(b, o, 108, 115, 47, 99, 97, 108, 108, 34) in
-  let o = p8(b, o, 44, 34, 112, 97, 114, 97, 109, 115) in
-  let o = p8(b, o, 34, 58, 123, 34, 110, 97, 109, 101) in
-  let o = p8(b, o, 34, 58, 34, 115, 121, 109, 95, 113) in
-  let o = p8(b, o, 117, 101, 114, 121, 34, 44, 34, 97) in
-  let o = p8(b, o, 114, 103, 117, 109, 101, 110, 116, 115) in
-  let o = p8(b, o, 34, 58, 123, 34, 115, 116, 111, 114) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 57, 49, 44, 34, 109, 101, 116, 104) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 111, 100, 34, 58, 34, 116, 111, 111) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 108, 115, 47, 99, 97, 108, 108, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 44, 34, 112, 97, 114, 97, 109, 115) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 58, 123, 34, 110, 97, 109, 101) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 58, 34, 115, 121, 109, 95, 113) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 117, 101, 114, 121, 34, 44, 34, 97) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 114, 103, 117, 109, 101, 110, 116, 115) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 58, 123, 34, 115, 116, 111, 114) in
   let o = p1_pack8(b, o, 574235237, 4) in
   o;
 fn put_neg1_c(b:int, o:int) -> int =
-  let o = p8(b, o, 34, 44, 34, 115, 121, 109, 98, 111) in
-  let o = p8(b, o, 108, 34, 58, 34, 115, 121, 109, 95) in
-  let o = p8(b, o, 100, 48, 34, 44, 34, 103, 115, 100) in
-  let o = p8(b, o, 95, 115, 111, 99, 107, 34, 58, 34) in
-  let o = p8(b, o, 46, 46, 47, 101, 118, 105, 108, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 44, 34, 115, 121, 109, 98, 111) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 108, 34, 58, 34, 115, 121, 109, 95) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 100, 48, 34, 44, 34, 103, 115, 100) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 95, 115, 111, 99, 107, 34, 58, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 46, 46, 47, 101, 118, 105, 108, 34) in
   let o = p1_pack8(b, o, 175996285, 4) in
   o;
 fn put_neg2_b(b:int, o:int) -> int =
-  let o = p8(b, o, 57, 50, 44, 34, 109, 101, 116, 104) in
-  let o = p8(b, o, 111, 100, 34, 58, 34, 116, 111, 111) in
-  let o = p8(b, o, 108, 115, 47, 99, 97, 108, 108, 34) in
-  let o = p8(b, o, 44, 34, 112, 97, 114, 97, 109, 115) in
-  let o = p8(b, o, 34, 58, 123, 34, 110, 97, 109, 101) in
-  let o = p8(b, o, 34, 58, 34, 115, 121, 109, 95, 99) in
-  let o = p8(b, o, 111, 109, 109, 105, 116, 34, 44, 34) in
-  let o = p8(b, o, 97, 114, 103, 117, 109, 101, 110, 116) in
-  let o = p8(b, o, 115, 34, 58, 123, 34, 115, 116, 111) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 57, 50, 44, 34, 109, 101, 116, 104) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 111, 100, 34, 58, 34, 116, 111, 111) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 108, 115, 47, 99, 97, 108, 108, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 44, 34, 112, 97, 114, 97, 109, 115) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 58, 123, 34, 110, 97, 109, 101) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 58, 34, 115, 121, 109, 95, 99) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 111, 109, 109, 105, 116, 34, 44, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 97, 114, 103, 117, 109, 101, 110, 116) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 115, 34, 58, 123, 34, 115, 116, 111) in
   let o = p1_pack8(b, o, 147004220786, 5) in
   o;
 fn put_neg2_c(b:int, o:int) -> int =
-  let o = p8(b, o, 34, 44, 34, 115, 121, 109, 98, 111) in
-  let o = p8(b, o, 108, 34, 58, 34, 115, 121, 109, 95) in
-  let o = p8(b, o, 98, 97, 100, 34, 44, 34, 102, 105) in
-  let o = p8(b, o, 108, 101, 34, 58, 34, 46, 46, 47) in
-  let o = p8(b, o, 101, 118, 105, 108, 46, 103, 115, 34) in
-  let o = p8(b, o, 44, 34, 98, 97, 115, 101, 34, 58) in
-  let o = p8(b, o, 34, 78, 79, 78, 69, 34, 125, 125) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 44, 34, 115, 121, 109, 98, 111) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 108, 34, 58, 34, 115, 121, 109, 95) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 98, 97, 100, 34, 44, 34, 102, 105) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 108, 101, 34, 58, 34, 46, 46, 47) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 101, 118, 105, 108, 46, 103, 115, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 44, 34, 98, 97, 115, 101, 34, 58) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 78, 79, 78, 69, 34, 125, 125) in
   let o = p1_pack8(b, o, 2685, 2) in
   o;
 
@@ -716,41 +716,41 @@ effect(openat,write,close,mmap) fn write_file(path:int, buf:int, len:int, ctx:in
 
 // Build path = base[0..blen] + suf_fn + 'NUL'
 fn build_path_s(dst:int, base:int, blen:int, kind:int, ctx:int) -> int =
-  let o = copy_b(dst, 0, base, blen, ctx) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_copy_b(dst, 0, base, blen, ctx) in
   let o2 = kind == 0 ? put_suf_s(dst, o) :
            kind == 1 ? put_suf_mat(dst, o) :
            kind == 2 ? put_suf_txlog(dst, o) :
            put_suf_lock(dst, o) in
-  pz(dst, o2);
+  w22_gs_mcp_gmc_ci_gate_4e9518_pz(dst, o2);
 
 fn build_d_path(dst:int, base:int, blen:int, idx:int, ctx:int) -> int =
-  let o = copy_b(dst, 0, base, blen, ctx) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_copy_b(dst, 0, base, blen, ctx) in
   let o = put_suf_d(dst, o) in
-  let o = p1(dst, o, 48 + idx) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(dst, o, 48 + idx) in
   let o = put_suf_gs(dst, o) in
-  pz(dst, o);
+  w22_gs_mcp_gmc_ci_gate_4e9518_pz(dst, o);
 
 // Build sym_commit request for sym_d<i> (race==0) or sym_race (race==1)
 fn build_sc_req(dst:int, base:int, blen:int, idx:int, race:int, fpath:int, flen:int, ctx:int) -> int =
   let o = put_sc_a(dst, 0) in
-  let o = p1(dst, o, race == 0 ? (49 + idx) : (48 + idx)) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(dst, o, race == 0 ? (49 + idx) : (48 + idx)) in
   let o = put_sc_b(dst, o) in
-  let o = copy_b(dst, o, base, blen, ctx) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_copy_b(dst, o, base, blen, ctx) in
   let o = put_suf_s(dst, o) in
-  let o = race == 0 ? p1(dst, put_sc_c(dst, o), 48 + idx) : put_sc_c_race(dst, o) in
+  let o = race == 0 ? w22_gs_mcp_gmc_ci_gate_4e9518_p1(dst, put_sc_c(dst, o), 48 + idx) : put_sc_c_race(dst, o) in
   let o = put_sc_d(dst, o) in
-  let o = copy_b(dst, o, fpath, flen, ctx) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_copy_b(dst, o, fpath, flen, ctx) in
   put_sc_e(dst, o);
 
 fn build_sq_req(dst:int, base:int, blen:int, idx:int, ctx:int) -> int =
   let o = put_sc_a(dst, 0) in
-  let o = p1(dst, o, 50) in
-  let o = p1(dst, o, 48 + idx) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(dst, o, 50) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(dst, o, 48 + idx) in
   let o = put_sq_b(dst, o) in
-  let o = copy_b(dst, o, base, blen, ctx) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_copy_b(dst, o, base, blen, ctx) in
   let o = put_suf_s(dst, o) in
   let o = put_sq_c(dst, o) in
-  let o = p1(dst, o, 48 + idx) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(dst, o, 48 + idx) in
   put_sq_e(dst, o);
 
 // Spawn 1 child asynchronously (returns pid or <0), writes req[0..rlen], closes stdin, stores out_r fd.
@@ -849,9 +849,9 @@ effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdi
 effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdirat,time,socket,bind,connect,fsync,net_tcp,net_udp) fn write_d_file(base:int, blen:int, idx:int, fp:int, fb:int, ctx:int) -> int =
   let _p = build_d_path(fp, base, blen, idx, ctx) in
   let o = put_gs_fn_a(fb, 0) in
-  let o = p1(fb, o, 48 + idx) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(fb, o, 48 + idx) in
   let o = put_gs_fn_b(fb, o) in
-  let o = p1(fb, o, 48 + idx) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(fb, o, 48 + idx) in
   let o = put_gs_fn_c(fb, o) in
   write_file(fp + (_p & 0), fb, o, ctx);
 
@@ -895,10 +895,10 @@ effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdi
   let rg = put_req_gsd_status(req, 0) in
   let og = run_child(mcp, argv + _gd, envp, req, rg, out, 8192, mem) in
   (og <= 0 || count_nuls(out, og) != 0 || count_sub(out, og, pgs, pgs_l, ctx) < 1 || count_sub(out, og, pdr, pdr_l, ctx) < 1) ? fx_exit(1) :
-  let rn1 = put_neg1_c(req, copy_b(req, put_neg1_b(req, put_sc_a(req, 0)), base, blen, ctx)) in
+  let rn1 = put_neg1_c(req, w22_gs_mcp_gmc_ci_gate_4e9518_copy_b(req, put_neg1_b(req, put_sc_a(req, 0)), base, blen, ctx)) in
   let on1 = run_child(mcp, argv + _gd, envp, req, rn1, out, 8192, mem) in
   (on1 <= 0 || count_nuls(out, on1) != 0 || count_sub(out, on1, per, per_l, ctx) < 1) ? fx_exit(1) :
-  let rn2 = put_neg2_c(req, copy_b(req, put_neg2_b(req, put_sc_a(req, 0)), base, blen, ctx)) in
+  let rn2 = put_neg2_c(req, w22_gs_mcp_gmc_ci_gate_4e9518_copy_b(req, put_neg2_b(req, put_sc_a(req, 0)), base, blen, ctx)) in
   let on2 = run_child(mcp, argv + _gd, envp, req, rn2, out, 8192, mem) in
   (on2 <= 0 || count_nuls(out, on2) != 0 || count_sub(out, on2, per, per_l, ctx) < 1) ? fx_exit(1) :
   let mlen = put_msg_stress_ok(fb, 0) in
@@ -942,7 +942,7 @@ effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdi
   let _ck = fx_clock_mono(ts) in
   let base = mem + 78064 in
   let blen = put_hex8(base, put_stress_prefix(base), (get64(ts, 0 + (_ck & 0)) * 1000003) ^ get64(ts, 8)) in
-  let _bz = pz(base, blen) in
+  let _bz = w22_gs_mcp_gmc_ci_gate_4e9518_pz(base, blen) in
   let _mk = fx_mkdir(base + (_bz & 0)) in
   let _f0 = write_d_file(base, blen + (_mk & 0), 0, mem + 78200, mem + 78400, ctx) in
   let _f1 = write_d_file(base, blen, 1, mem + 78200, mem + 78400, ctx) in
@@ -986,58 +986,58 @@ effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdi
 
 fn put_usr_mcp_path(b:int) -> int =
   let o = 0 in
-  let o = p8(b, o, 47, 117, 115, 114, 47, 108, 111, 99) in
-  let o = p8(b, o, 97, 108, 47, 108, 105, 98, 101, 120) in
-  let o = p8(b, o, 101, 99, 47, 103, 115, 47, 103, 115) in
-  let o = p8(b, o, 95, 109, 99, 112, 95, 115, 116, 100) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 47, 117, 115, 114, 47, 108, 111, 99) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 97, 108, 47, 108, 105, 98, 101, 120) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 101, 99, 47, 103, 115, 47, 103, 115) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 95, 109, 99, 112, 95, 115, 116, 100) in
   let o = p1_pack8(b, o, 112615740043113, 6) in
-  pz(b, o);
+  w22_gs_mcp_gmc_ci_gate_4e9518_pz(b, o);
 
 fn put_req_mcp_handshake(b:int, o:int) -> int =
   // {"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}\n
-  let o = p8(b, o, 123, 34, 106, 115, 111, 110, 114, 112) in
-  let o = p8(b, o, 99, 34, 58, 34, 50, 46, 48, 34) in
-  let o = p8(b, o, 44, 34, 105, 100, 34, 58, 49, 44) in
-  let o = p8(b, o, 34, 109, 101, 116, 104, 111, 100, 34) in
-  let o = p8(b, o, 58, 34, 105, 110, 105, 116, 105, 97) in
-  let o = p8(b, o, 108, 105, 122, 101, 34, 44, 34, 112) in
-  let o = p8(b, o, 97, 114, 97, 109, 115, 34, 58, 123) in
-  let o = p1(b, o, 125) in let o = p1(b, o, 125) in let o = p1(b, o, 10) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 123, 34, 106, 115, 111, 110, 114, 112) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 99, 34, 58, 34, 50, 46, 48, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 44, 34, 105, 100, 34, 58, 49, 44) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 109, 101, 116, 104, 111, 100, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 58, 34, 105, 110, 105, 116, 105, 97) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 108, 105, 122, 101, 34, 44, 34, 112) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 97, 114, 97, 109, 115, 34, 58, 123) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, 125) in let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, 125) in let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, 10) in
   // {"jsonrpc":"2.0","id":2,"method":"ping","params":{}}\n
-  let o = p8(b, o, 123, 34, 106, 115, 111, 110, 114, 112) in
-  let o = p8(b, o, 99, 34, 58, 34, 50, 46, 48, 34) in
-  let o = p8(b, o, 44, 34, 105, 100, 34, 58, 50, 44) in
-  let o = p8(b, o, 34, 109, 101, 116, 104, 111, 100, 34) in
-  let o = p8(b, o, 58, 34, 112, 105, 110, 103, 34, 44) in
-  let o = p8(b, o, 34, 112, 97, 114, 97, 109, 115, 34) in
-  let o = p1(b, o, 58) in let o = p1(b, o, 123) in let o = p1(b, o, 125) in
-  let o = p1(b, o, 125) in let o = p1(b, o, 10) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 123, 34, 106, 115, 111, 110, 114, 112) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 99, 34, 58, 34, 50, 46, 48, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 44, 34, 105, 100, 34, 58, 50, 44) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 109, 101, 116, 104, 111, 100, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 58, 34, 112, 105, 110, 103, 34, 44) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 112, 97, 114, 97, 109, 115, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, 58) in let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, 123) in let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, 125) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, 125) in let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, 10) in
   // {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"gsd_status","arguments":{}}}\n
-  let o = p8(b, o, 123, 34, 106, 115, 111, 110, 114, 112) in
-  let o = p8(b, o, 99, 34, 58, 34, 50, 46, 48, 34) in
-  let o = p8(b, o, 44, 34, 105, 100, 34, 58, 51, 44) in
-  let o = p8(b, o, 34, 109, 101, 116, 104, 111, 100, 34) in
-  let o = p8(b, o, 58, 34, 116, 111, 111, 108, 115, 47) in
-  let o = p8(b, o, 99, 97, 108, 108, 34, 44, 34, 112) in
-  let o = p8(b, o, 97, 114, 97, 109, 115, 34, 58, 123) in
-  let o = p8(b, o, 34, 110, 97, 109, 101, 34, 58, 34) in
-  let o = p8(b, o, 103, 115, 100, 95, 115, 116, 97, 116) in
-  let o = p8(b, o, 117, 115, 34, 44, 34, 97, 114, 103) in
-  let o = p8(b, o, 117, 109, 101, 110, 116, 115, 34, 58) in
-  let o = p1(b, o, 123) in let o = p1(b, o, 125) in
-  let o = p1(b, o, 125) in let o = p1(b, o, 125) in let o = p1(b, o, 10) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 123, 34, 106, 115, 111, 110, 114, 112) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 99, 34, 58, 34, 50, 46, 48, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 44, 34, 105, 100, 34, 58, 51, 44) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 109, 101, 116, 104, 111, 100, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 58, 34, 116, 111, 111, 108, 115, 47) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 99, 97, 108, 108, 34, 44, 34, 112) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 97, 114, 97, 109, 115, 34, 58, 123) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 34, 110, 97, 109, 101, 34, 58, 34) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 103, 115, 100, 95, 115, 116, 97, 116) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 117, 115, 34, 44, 34, 97, 114, 103) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 117, 109, 101, 110, 116, 115, 34, 58) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, 123) in let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, 125) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, 125) in let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, 125) in let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, 10) in
   o;
 
 fn put_pat_id_n(b:int, d:int) -> int =
   let o = 0 in
-  let o = p1(b, o, 34) in let o = p1(b, o, 105) in let o = p1(b, o, 100) in
-  let o = p1(b, o, 34) in let o = p1(b, o, 58) in let o = p1(b, o, d) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, 34) in let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, 105) in let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, 100) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, 34) in let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, 58) in let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, d) in
   o;
 
 fn put_msg_hs_ok(b:int, o:int) -> int =
-  let o = p8(b, o, 77, 67, 80, 95, 72, 65, 78, 68) in
-  let o = p8(b, o, 83, 72, 65, 75, 69, 61, 80, 65) in
-  let o = p1(b, o, 83) in let o = p1(b, o, 83) in let o = p1(b, o, 10) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 77, 67, 80, 95, 72, 65, 78, 68) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p8(b, o, 83, 72, 65, 75, 69, 61, 80, 65) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, 83) in let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, 83) in let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, 10) in
   o;
 
 effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdirat,time,socket,bind,connect,fsync,net_tcp,net_udp) fn run_mcp_handshake(mem:int, target:int) -> int =

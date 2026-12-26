@@ -91,7 +91,7 @@ fn lit_rel_b(b:int) -> int =
   out_u64(b, 3347130451665448041, 8) + out_u64(b, 10, 1);
 
 effect(mmap)
-fn j_ws_step(acc:int, i:int, b:int) -> int =
+fn w22_gs_generate_docs_2e5fd7_j_ws_step(acc:int, i:int, b:int) -> int =
   acc == 0 ? 0 :
   let jpos = s256_get_u32(b, 4360) in
   let jlen = s256_get_u32(b, 4352) in
@@ -102,11 +102,11 @@ fn j_ws_step(acc:int, i:int, b:int) -> int =
 
 effect(mmap)
 fn j_skip_ws(b:int) -> int =
-  let _r = iterate(j_ws_step, 1024, 1, b) in
+  let _r = iterate(w22_gs_generate_docs_2e5fd7_j_ws_step, 1024, 1, b) in
   s256_get_u32(b, 4360) + (_r & 0);
 
 effect(mmap)
-fn j_str_step(acc:int, i:int, b:int) -> int =
+fn w22_gs_generate_docs_2e5fd7_j_str_step(acc:int, i:int, b:int) -> int =
   acc == 0 ? 0 :
   let jpos = s256_get_u32(b, 4360) in
   let jlen = s256_get_u32(b, 4352) in
@@ -131,7 +131,7 @@ fn j_emit_str(b:int) -> int =
   let jlen = s256_get_u32(b, 4352) in
   (jpos >= jlen || buf_byte(b, 8192 + jpos) != 34) ? 1 :
   let _u = s256_set_u32(b, 4360, jpos + 1) in
-  let _r = iterate(j_str_step, jlen - jpos + (_u & 0), 1, b) in
+  let _r = iterate(w22_gs_generate_docs_2e5fd7_j_str_step, jlen - jpos + (_u & 0), 1, b) in
   (_r >= 0) ? 0 : 0;
 
 effect(mmap)
@@ -227,7 +227,7 @@ fn render_vision(b:int) -> int =
   (_r + _0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) == 0 ? 1 : 0;
 
 effect(mmap)
-fn buf_eq_step(acc:int, i:int, b:int) -> int =
+fn w22_gs_generate_docs_2e5fd7_buf_eq_step(acc:int, i:int, b:int) -> int =
   (acc == 1 && buf_byte(b, 139264 + i) == buf_byte(b, 270336 + i)) ? 1 : 0;
 
 effect(mmap)
@@ -262,7 +262,7 @@ fn check_art_fd(fd:int, b:int, is_js:int) -> int =
   iterate(has_sub_step, got - mlen + 1 + ((_m + _l) & 0), 0, b);
 
 effect(openat, read, write, close, mmap, exit_group)
-fn emit_ok(b:int, check_only:int, vlen:int, wrote:int) -> int =
+fn w22_gs_generate_docs_2e5fd7_emit_ok(b:int, check_only:int, vlen:int, wrote:int) -> int =
   let _h0 = s256_init(b) in
   let _h1 = sha256_feed_fast(b, b + 139264, vlen) in
   let _h2 = s256_final_hex(b) in
@@ -278,7 +278,7 @@ fn emit_ok(b:int, check_only:int, vlen:int, wrote:int) -> int =
   sys_exit((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8) > 0 ? 0 : 1);
 
 effect(openat, read, write, close, mmap, exit_group)
-fn fail_code(code:int, root_fd:int) -> int =
+fn w22_gs_generate_docs_2e5fd7_fail_code(code:int, root_fd:int) -> int =
   let cl = root_fd >= 0 ? sys_close(root_fd) : 0 in
   let w = code == 1 ? sys_write(2, "ERR: cannot read docs/vision.json\n", 34) :
           code == 2 ? sys_write(2, "ERR: failed to validate docs/vision.json render\n", 48) :
@@ -295,10 +295,10 @@ fn run_docs(root_fd:int, check_only:int, b:int) -> int =
   let jok = (jfd >= 0 && jst == 0 && jsz > 0 && jsz <= 131072) ? 1 : 0 in
   let jgot = jok == 1 ? sys_read(jfd, b + 8192, jsz) : 0 in
   let jcl = jfd >= 0 ? sys_close(jfd) : 0 in
-  (jok == 0 || jgot != jsz || jcl != 0) ? fail_code(1, root_fd) :
+  (jok == 0 || jgot != jsz || jcl != 0) ? w22_gs_generate_docs_2e5fd7_fail_code(1, root_fd) :
   let _jl = s256_set_u32(b, 4352, jgot) in
   let rok = render_vision(b + (_jl & 0)) in
-  rok == 0 ? fail_code(2, root_fd) :
+  rok == 0 ? w22_gs_generate_docs_2e5fd7_fail_code(2, root_fd) :
   let vlen = s256_get_u32(b, 4356) in
   // MD-zero: docs/vision.json is the single canonical source of truth (no on-disk markdown).
   let wrote = 0 in
@@ -308,12 +308,12 @@ fn run_docs(root_fd:int, check_only:int, b:int) -> int =
   let a3 = check_art_fd(sys_openat(root_fd, "docs/generated/python-wallet.md\0", 0, 0), b, 0) in
   let a4 = check_art_fd(sys_openat(root_fd, "docs/generated/wallet.md\0", 0, 0), b, 0) in
   let a5 = check_art_fd(sys_openat(root_fd, "gs-agent.json\0", 0, 0), b, 1) in
-  (a0 + a1 + a2 + a3 + a4 + a5) != 6 ? fail_code(5, root_fd) :
+  (a0 + a1 + a2 + a3 + a4 + a5) != 6 ? w22_gs_generate_docs_2e5fd7_fail_code(5, root_fd) :
   let cl = root_fd >= 0 ? sys_close(root_fd) : 0 in
-  cl != 0 ? fail_code(5, 0 - 1) :
-  emit_ok(b, check_only, vlen, wrote);
+  cl != 0 ? w22_gs_generate_docs_2e5fd7_fail_code(5, 0 - 1) :
+  w22_gs_generate_docs_2e5fd7_emit_ok(b, check_only, vlen, wrote);
 
-fn is_flag_check(p:int) -> int =
+fn w22_gs_generate_docs_2e5fd7_is_flag_check(p:int) -> int =
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 99) ? 1 : 0;
 
 fn is_flag_root(p:int) -> int =
@@ -323,16 +323,16 @@ fn is_flag_help(p:int) -> int =
   (buf_byte(p, 0) == 45 && (buf_byte(p, 1) == 104 || (buf_byte(p, 1) == 45 && buf_byte(p, 2) == 104))) ? 1 : 0;
 
 effect(openat, read, write, close, mmap, exit_group)
-fn dispatch_cli(ac:int, b:int) -> int =
+fn w22_gs_generate_docs_2e5fd7_dispatch_cli(ac:int, b:int) -> int =
   ac == 1 ? run_docs(0 - 100, 0, b) :
   ac == 2 && is_flag_help(cli_argv_ptr(1)) == 1 ? (
     let w = sys_write(1, "usage: gs_generate_docs.elf [--root <dir>] [--check]\n", 53) in
     sys_exit(w >= 0 ? 0 : 1)
   ) :
-  ac == 2 && is_flag_check(cli_argv_ptr(1)) == 1 ? run_docs(0 - 100, 1, b) :
+  ac == 2 && w22_gs_generate_docs_2e5fd7_is_flag_check(cli_argv_ptr(1)) == 1 ? run_docs(0 - 100, 1, b) :
   ac == 3 && is_flag_root(cli_argv_ptr(1)) == 1 ? run_docs(sys_openat(0 - 100, cli_argv_ptr(2), 65536, 0), 0, b) :
-  ac == 4 && is_flag_root(cli_argv_ptr(1)) == 1 && is_flag_check(cli_argv_ptr(3)) == 1 ? run_docs(sys_openat(0 - 100, cli_argv_ptr(2), 65536, 0), 1, b) :
-  ac == 4 && is_flag_check(cli_argv_ptr(1)) == 1 && is_flag_root(cli_argv_ptr(2)) == 1 ? run_docs(sys_openat(0 - 100, cli_argv_ptr(3), 65536, 0), 1, b) :
+  ac == 4 && is_flag_root(cli_argv_ptr(1)) == 1 && w22_gs_generate_docs_2e5fd7_is_flag_check(cli_argv_ptr(3)) == 1 ? run_docs(sys_openat(0 - 100, cli_argv_ptr(2), 65536, 0), 1, b) :
+  ac == 4 && w22_gs_generate_docs_2e5fd7_is_flag_check(cli_argv_ptr(1)) == 1 && is_flag_root(cli_argv_ptr(2)) == 1 ? run_docs(sys_openat(0 - 100, cli_argv_ptr(3), 65536, 0), 1, b) :
   let w = sys_write(2, "ERR: unknown argument\n", 22) in
   sys_exit(w >= 0 ? 2 : 2);
 
@@ -340,4 +340,4 @@ effect(openat, read, write, close, mmap, exit_group)
 fn main(x:int) -> int =
   let b = sys_mmap_rw(524288) in
   b <= 0 ? sys_exit(1) :
-  dispatch_cli(cli_argc(), b);
+  w22_gs_generate_docs_2e5fd7_dispatch_cli(cli_argc(), b);

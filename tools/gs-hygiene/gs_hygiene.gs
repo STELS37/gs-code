@@ -70,7 +70,7 @@ fn classify_path(st:int, off:int, len:int) -> int =
   let s8 = end3(buf, e, 46, 109, 100) == 1 ? sset(s7, 13, sget(s7, 13) + 1) : s7 in // .md
   sset(s8, 4, sget(s8, 4) + 1);
 
-fn line_scan_step(acc:int, i:int, st:int) -> int =
+fn w22_gs_hygiene_215938_line_scan_step(acc:int, i:int, st:int) -> int =
   let c = ub(st + 4096, i) in
   c == 10 ? (
     let lstart = acc in
@@ -81,12 +81,12 @@ fn line_scan_step(acc:int, i:int, st:int) -> int =
 
 fn audit_tree_buf(st:int, n:int) -> int =
   let s0 = reset_counts(st) in
-  let last_start = iterate(line_scan_step, n, 0, s0) in
+  let last_start = iterate(w22_gs_hygiene_215938_line_scan_step, n, 0, s0) in
   last_start < n ? classify_path(s0, last_start, n - last_start) : s0;
 
 // Native Linux x86-64 getdents64 directory scanner (counts "gs-" prefixed entries)
 // struct linux_dirent64: d_ino(8), d_off(8), d_reclen(2 @ +16), d_type(1 @ +18), d_name(@ +19)
-fn dirent_step(acc:int, i:int, st:int) -> int =
+fn w22_gs_hygiene_215938_dirent_step(acc:int, i:int, st:int) -> int =
   let pos = sget(st, 16) in
   let dlen = sget(st, 17) in
   pos >= dlen ? acc :
@@ -108,7 +108,7 @@ effect(getdents64, mmap) fn getdents_loop_step(acc:int, i:int, st:int) -> int =
   let n = sys_getdents64(fd, st + 4096, 65536) in
   n <= 0 ? (let u = sset(st, 3, 1) in acc + (u & 0)) :
   let s0 = sset(sset(st, 16, 0), 17, n) in
-  let lp = iterate(dirent_step, 4096, 0, s0) in
+  let lp = iterate(w22_gs_hygiene_215938_dirent_step, 4096, 0, s0) in
   acc + (lp & 0);
 
 // Output helpers

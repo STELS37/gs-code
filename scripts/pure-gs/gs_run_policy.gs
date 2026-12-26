@@ -1,10 +1,10 @@
 // Pure-GS zero-libc policy core for scripts/pure-gs/gs_run_cli.gs
 import "std/slice.gs"
 effect(write)
-fn fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
+fn w22_gs_run_policy_bf7201_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
 effect(mmap)
-fn step_parse_nn(b:int, i:int) -> int =
+fn w22_gs_run_policy_bf7201_step_parse_nn(b:int, i:int) -> int =
   let done = bslice_get_u64_le(b, 8) in
   done != 0 ? b : (
     let c = cli_argv_byte(bslice_get_u64_le(b, 32), i) in
@@ -18,12 +18,12 @@ fn step_parse_nn(b:int, i:int) -> int =
     )
   );
 
-fn parse_nn(b:int, arg_idx:int) -> int =
+fn w22_gs_run_policy_bf7201_parse_nn(b:int, arg_idx:int) -> int =
   let z = bslice_put_u64_le_ret(b, 0, 0) + bslice_put_u64_le_ret(b, 8, 0) + bslice_put_u64_le_ret(b, 32, arg_idx) in
-  let z1 = z != 999999999 ? iterate(step_parse_nn, 24, b) : 0 in
+  let z1 = z != 999999999 ? iterate(w22_gs_run_policy_bf7201_step_parse_nn, 24, b) : 0 in
   (z1 != 999999999 && bslice_get_u64_le(b, 8) == 1) ? bslice_get_u64_le(b, 0) : (0 - 1);
 
-fn step_cmp_str(b:int, i:int) -> int =
+fn w22_gs_run_policy_bf7201_step_cmp_str(b:int, i:int) -> int =
   let done = bslice_get_u64_le(b, 8) in
   done != 0 ? b : (
     let c1 = cli_argv_byte(bslice_get_u64_le(b, 32), i) in
@@ -32,12 +32,12 @@ fn step_cmp_str(b:int, i:int) -> int =
              : (c1 == 0 ? (let _d = bslice_put_u64_le_ret(b, 8, 1) in _d != 999999999 ? b : b) : b)
   );
 
-fn eq_arg(b:int, arg_idx:int, soff:int) -> int =
+fn w22_gs_run_policy_bf7201_eq_arg(b:int, arg_idx:int, soff:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 8, 0) in
   let z1 = bslice_put_u64_le_ret(z0, 16, 0) in
   let z2 = bslice_put_u64_le_ret(z1, 32, arg_idx) in
   let z3 = bslice_put_u64_le_ret(z2, 40, soff) in
-  let z4 = iterate(step_cmp_str, 64, z3) in
+  let z4 = iterate(w22_gs_run_policy_bf7201_step_cmp_str, 64, z3) in
   (z4 != 999999999 && bslice_get_u64_le(b, 16) == 0 && bslice_get_u64_le(b, 8) == 1) ? 1 : 0;
 
 fn step_pref_str(b:int, i:int) -> int =
@@ -59,11 +59,11 @@ fn pref_arg(b:int, arg_idx:int, soff:int) -> int =
   (z4 != 999999999 && bslice_get_u64_le(b, 16) == 0 && bslice_get_u64_le(b, 8) == 1) ? 1 : 0;
 
 effect(write)
-fn emit_str(b:int, off:int, n:int, rc:int) -> int =
-  let _w = fx_write(1, b + off, n) in
+fn w22_gs_run_policy_bf7201_emit_str(b:int, off:int, n:int, rc:int) -> int =
+  let _w = w22_gs_run_policy_bf7201_fx_write(1, b + off, n) in
   _w >= 0 ? rc : 1;
 
-fn init_strings(b:int) -> int =
+fn w22_gs_run_policy_bf7201_init_strings(b:int) -> int =
   let _s_selftest_ok = buf_set_byte(b, 4096, 71) + buf_set_byte(b, 4097, 83) + buf_set_byte(b, 4098, 95) + buf_set_byte(b, 4099, 82) + buf_set_byte(b, 4100, 85) + buf_set_byte(b, 4101, 78) + buf_set_byte(b, 4102, 95) + buf_set_byte(b, 4103, 80) + buf_set_byte(b, 4104, 79) + buf_set_byte(b, 4105, 76) + buf_set_byte(b, 4106, 73) + buf_set_byte(b, 4107, 67) + buf_set_byte(b, 4108, 89) + buf_set_byte(b, 4109, 95) + buf_set_byte(b, 4110, 83) + buf_set_byte(b, 4111, 69) + buf_set_byte(b, 4112, 76) + buf_set_byte(b, 4113, 70) + buf_set_byte(b, 4114, 84) + buf_set_byte(b, 4115, 69) + buf_set_byte(b, 4116, 83) + buf_set_byte(b, 4117, 84) + buf_set_byte(b, 4118, 61) + buf_set_byte(b, 4119, 80) + buf_set_byte(b, 4120, 65) + buf_set_byte(b, 4121, 83) + buf_set_byte(b, 4122, 83) + buf_set_byte(b, 4123, 32) + buf_set_byte(b, 4124, 112) + buf_set_byte(b, 4125, 97) + buf_set_byte(b, 4126, 115) + buf_set_byte(b, 4127, 115) + buf_set_byte(b, 4128, 61) + buf_set_byte(b, 4129, 49) + buf_set_byte(b, 4130, 52) + buf_set_byte(b, 4131, 32) + buf_set_byte(b, 4132, 102) + buf_set_byte(b, 4133, 97) + buf_set_byte(b, 4134, 105) + buf_set_byte(b, 4135, 108) + buf_set_byte(b, 4136, 61) + buf_set_byte(b, 4137, 48) + buf_set_byte(b, 4138, 10) in
   let _s_ok = buf_set_byte(b, 4144, 79) + buf_set_byte(b, 4145, 75) + buf_set_byte(b, 4146, 10) in
   let _s_err_flag = buf_set_byte(b, 4160, 69) + buf_set_byte(b, 4161, 82) + buf_set_byte(b, 4162, 82) + buf_set_byte(b, 4163, 95) + buf_set_byte(b, 4164, 85) + buf_set_byte(b, 4165, 78) + buf_set_byte(b, 4166, 75) + buf_set_byte(b, 4167, 78) + buf_set_byte(b, 4168, 79) + buf_set_byte(b, 4169, 87) + buf_set_byte(b, 4170, 78) + buf_set_byte(b, 4171, 95) + buf_set_byte(b, 4172, 70) + buf_set_byte(b, 4173, 76) + buf_set_byte(b, 4174, 65) + buf_set_byte(b, 4175, 71) + buf_set_byte(b, 4176, 10) in
@@ -105,41 +105,41 @@ fn run_selftest() -> int =
 
 effect(mmap)
 fn is_run_flag(b:int) -> int =
-  (eq_arg(b, 2, 4368) == 1 ||
-   eq_arg(b, 2, 4384) == 1 ||
-   eq_arg(b, 2, 4400) == 1) ? 1 : 0;
+  (w22_gs_run_policy_bf7201_eq_arg(b, 2, 4368) == 1 ||
+   w22_gs_run_policy_bf7201_eq_arg(b, 2, 4384) == 1 ||
+   w22_gs_run_policy_bf7201_eq_arg(b, 2, 4400) == 1) ? 1 : 0;
 
 fn is_run_app(b:int) -> int =
-  (eq_arg(b, 2, 4416) == 1 ||
-   eq_arg(b, 2, 4432) == 1 ||
-   eq_arg(b, 2, 4464) == 1 ||
-   eq_arg(b, 2, 4480) == 1 ||
-   eq_arg(b, 2, 4496) == 1 ||
-   eq_arg(b, 2, 4512) == 1) ? 1 : 0;
+  (w22_gs_run_policy_bf7201_eq_arg(b, 2, 4416) == 1 ||
+   w22_gs_run_policy_bf7201_eq_arg(b, 2, 4432) == 1 ||
+   w22_gs_run_policy_bf7201_eq_arg(b, 2, 4464) == 1 ||
+   w22_gs_run_policy_bf7201_eq_arg(b, 2, 4480) == 1 ||
+   w22_gs_run_policy_bf7201_eq_arg(b, 2, 4496) == 1 ||
+   w22_gs_run_policy_bf7201_eq_arg(b, 2, 4512) == 1) ? 1 : 0;
 
 effect(write, mmap)
 fn run_bench_chk(b:int) -> int =
-  let n = parse_nn(b, 2) in
-  n < 0 ? emit_str(b, 4256, 16, 2)
-        : (bench_ok(n) == 1 ? emit_str(b, 4144, 3, 0)
-                            : emit_str(b, 4224, 16, 1));
+  let n = w22_gs_run_policy_bf7201_parse_nn(b, 2) in
+  n < 0 ? w22_gs_run_policy_bf7201_emit_str(b, 4256, 16, 2)
+        : (bench_ok(n) == 1 ? w22_gs_run_policy_bf7201_emit_str(b, 4144, 3, 0)
+                            : w22_gs_run_policy_bf7201_emit_str(b, 4224, 16, 1));
 
 effect(write, mmap)
-fn dispatch(b:int, ac:int) -> int =
-  ac < 2 ? emit_str(b, 4256, 16, 2) : (
-    eq_arg(b, 1, 4288) == 1
-      ? (run_selftest() == 14 ? emit_str(b, 4096, 43, 0) : 1)
-      : (eq_arg(b, 1, 4304) == 1 && ac == 3
-        ? (is_run_flag(b) == 1 ? emit_str(b, 4144, 3, 0) : emit_str(b, 4160, 17, 2))
-        : (eq_arg(b, 1, 4320) == 1 && ac == 3
-          ? (is_run_app(b) == 1 ? emit_str(b, 4144, 3, 0) : emit_str(b, 4192, 16, 2))
-          : (eq_arg(b, 1, 4336) == 1 && ac == 3
+fn w22_gs_run_policy_bf7201_dispatch(b:int, ac:int) -> int =
+  ac < 2 ? w22_gs_run_policy_bf7201_emit_str(b, 4256, 16, 2) : (
+    w22_gs_run_policy_bf7201_eq_arg(b, 1, 4288) == 1
+      ? (run_selftest() == 14 ? w22_gs_run_policy_bf7201_emit_str(b, 4096, 43, 0) : 1)
+      : (w22_gs_run_policy_bf7201_eq_arg(b, 1, 4304) == 1 && ac == 3
+        ? (is_run_flag(b) == 1 ? w22_gs_run_policy_bf7201_emit_str(b, 4144, 3, 0) : w22_gs_run_policy_bf7201_emit_str(b, 4160, 17, 2))
+        : (w22_gs_run_policy_bf7201_eq_arg(b, 1, 4320) == 1 && ac == 3
+          ? (is_run_app(b) == 1 ? w22_gs_run_policy_bf7201_emit_str(b, 4144, 3, 0) : w22_gs_run_policy_bf7201_emit_str(b, 4192, 16, 2))
+          : (w22_gs_run_policy_bf7201_eq_arg(b, 1, 4336) == 1 && ac == 3
             ? run_bench_chk(b)
-            : emit_str(b, 4256, 16, 2))))
+            : w22_gs_run_policy_bf7201_emit_str(b, 4256, 16, 2))))
   );
 
 effect(mmap, write)
 fn main(argc_dummy:int) -> int =
   let b = sys_mmap_rw(16384) in
-  let bi = init_strings(b) in
-  bi != 999999999 ? dispatch(b, cli_argc() + argc_dummy - argc_dummy) : 1;
+  let bi = w22_gs_run_policy_bf7201_init_strings(b) in
+  bi != 999999999 ? w22_gs_run_policy_bf7201_dispatch(b, cli_argc() + argc_dummy - argc_dummy) : 1;

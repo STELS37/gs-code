@@ -1,10 +1,10 @@
 // Pure-GS zero-libc policy core for scripts/gs-doctor.sh
 import "std/slice.gs"
 effect(write)
-fn fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
+fn w22_gs_doctor_policy_d519a0_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
 effect(mmap)
-fn step_parse_nn(b:int, i:int) -> int =
+fn w22_gs_doctor_policy_d519a0_step_parse_nn(b:int, i:int) -> int =
   let done = bslice_get_u64_le(b, 8) in
   done != 0 ? b : (
     let c = cli_argv_byte(bslice_get_u64_le(b, 32), i) in
@@ -18,12 +18,12 @@ fn step_parse_nn(b:int, i:int) -> int =
     )
   );
 
-fn parse_nn(b:int, arg_idx:int) -> int =
+fn w22_gs_doctor_policy_d519a0_parse_nn(b:int, arg_idx:int) -> int =
   let z = bslice_put_u64_le_ret(b, 0, 0) + bslice_put_u64_le_ret(b, 8, 0) + bslice_put_u64_le_ret(b, 32, arg_idx) in
-  let z1 = z != 999999999 ? iterate(step_parse_nn, 24, b) : 0 in
+  let z1 = z != 999999999 ? iterate(w22_gs_doctor_policy_d519a0_step_parse_nn, 24, b) : 0 in
   (z1 != 999999999 && bslice_get_u64_le(b, 8) == 1) ? bslice_get_u64_le(b, 0) : (0 - 1);
 
-fn step_cmp_str(b:int, i:int) -> int =
+fn w22_gs_doctor_policy_d519a0_step_cmp_str(b:int, i:int) -> int =
   let done = bslice_get_u64_le(b, 8) in
   done != 0 ? b : (
     let c1 = cli_argv_byte(bslice_get_u64_le(b, 32), i) in
@@ -32,20 +32,20 @@ fn step_cmp_str(b:int, i:int) -> int =
              : (c1 == 0 ? (let _d = bslice_put_u64_le_ret(b, 8, 1) in _d != 999999999 ? b : b) : b)
   );
 
-fn eq_arg(b:int, arg_idx:int, soff:int) -> int =
+fn w22_gs_doctor_policy_d519a0_eq_arg(b:int, arg_idx:int, soff:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 8, 0) in
   let z1 = bslice_put_u64_le_ret(z0, 16, 0) in
   let z2 = bslice_put_u64_le_ret(z1, 32, arg_idx) in
   let z3 = bslice_put_u64_le_ret(z2, 40, soff) in
-  let z4 = iterate(step_cmp_str, 64, z3) in
+  let z4 = iterate(w22_gs_doctor_policy_d519a0_step_cmp_str, 64, z3) in
   (z4 != 999999999 && bslice_get_u64_le(b, 16) == 0 && bslice_get_u64_le(b, 8) == 1) ? 1 : 0;
 
 effect(write)
-fn emit_str(b:int, off:int, n:int, rc:int) -> int =
-  let _w = fx_write(1, b + off, n) in
+fn w22_gs_doctor_policy_d519a0_emit_str(b:int, off:int, n:int, rc:int) -> int =
+  let _w = w22_gs_doctor_policy_d519a0_fx_write(1, b + off, n) in
   _w >= 0 ? rc : 1;
 
-fn init_strings(b:int) -> int =
+fn w22_gs_doctor_policy_d519a0_init_strings(b:int) -> int =
   let _s_selftest_ok = buf_set_byte(b, 4096, 71) + buf_set_byte(b, 4097, 83) + buf_set_byte(b, 4098, 95) + buf_set_byte(b, 4099, 68) + buf_set_byte(b, 4100, 79) + buf_set_byte(b, 4101, 67) + buf_set_byte(b, 4102, 84) + buf_set_byte(b, 4103, 79) + buf_set_byte(b, 4104, 82) + buf_set_byte(b, 4105, 95) + buf_set_byte(b, 4106, 80) + buf_set_byte(b, 4107, 79) + buf_set_byte(b, 4108, 76) + buf_set_byte(b, 4109, 73) + buf_set_byte(b, 4110, 67) + buf_set_byte(b, 4111, 89) + buf_set_byte(b, 4112, 95) + buf_set_byte(b, 4113, 83) + buf_set_byte(b, 4114, 69) + buf_set_byte(b, 4115, 76) + buf_set_byte(b, 4116, 70) + buf_set_byte(b, 4117, 84) + buf_set_byte(b, 4118, 69) + buf_set_byte(b, 4119, 83) + buf_set_byte(b, 4120, 84) + buf_set_byte(b, 4121, 61) + buf_set_byte(b, 4122, 80) + buf_set_byte(b, 4123, 65) + buf_set_byte(b, 4124, 83) + buf_set_byte(b, 4125, 83) + buf_set_byte(b, 4126, 32) + buf_set_byte(b, 4127, 112) + buf_set_byte(b, 4128, 97) + buf_set_byte(b, 4129, 115) + buf_set_byte(b, 4130, 115) + buf_set_byte(b, 4131, 61) + buf_set_byte(b, 4132, 49) + buf_set_byte(b, 4133, 52) + buf_set_byte(b, 4134, 32) + buf_set_byte(b, 4135, 102) + buf_set_byte(b, 4136, 97) + buf_set_byte(b, 4137, 105) + buf_set_byte(b, 4138, 108) + buf_set_byte(b, 4139, 61) + buf_set_byte(b, 4140, 48) + buf_set_byte(b, 4141, 10) in
   let _s_ok = buf_set_byte(b, 4144, 79) + buf_set_byte(b, 4145, 75) + buf_set_byte(b, 4146, 10) in
   let _s_pass = buf_set_byte(b, 4160, 71) + buf_set_byte(b, 4161, 83) + buf_set_byte(b, 4162, 95) + buf_set_byte(b, 4163, 68) + buf_set_byte(b, 4164, 79) + buf_set_byte(b, 4165, 67) + buf_set_byte(b, 4166, 84) + buf_set_byte(b, 4167, 79) + buf_set_byte(b, 4168, 82) + buf_set_byte(b, 4169, 95) + buf_set_byte(b, 4170, 80) + buf_set_byte(b, 4171, 79) + buf_set_byte(b, 4172, 76) + buf_set_byte(b, 4173, 73) + buf_set_byte(b, 4174, 67) + buf_set_byte(b, 4175, 89) + buf_set_byte(b, 4176, 61) + buf_set_byte(b, 4177, 80) + buf_set_byte(b, 4178, 65) + buf_set_byte(b, 4179, 83) + buf_set_byte(b, 4180, 83) + buf_set_byte(b, 4181, 10) in
@@ -101,56 +101,56 @@ fn doctor_selftest() -> int =
 
 effect(write)
 fn emit_doc_code(b:int, code:int) -> int =
-  code == 0 ? emit_str(b, 4160, 22, 0) :
-  (code == 1 ? emit_str(b, 4192, 42, 1) :
-  (code == 2 ? emit_str(b, 4240, 42, 1) :
-  (code == 3 ? emit_str(b, 4288, 38, 1) :
-  (code == 4 ? emit_str(b, 4336, 39, 1) :
-  (code == 5 ? emit_str(b, 4384, 34, 1) :
-  (code == 6 ? emit_str(b, 4432, 33, 1) :
-  (code == 7 ? emit_str(b, 4480, 33, 1) :
-  (code == 8 ? emit_str(b, 4528, 39, 1) :
-  emit_str(b, 4576, 41, 1)))))))));
+  code == 0 ? w22_gs_doctor_policy_d519a0_emit_str(b, 4160, 22, 0) :
+  (code == 1 ? w22_gs_doctor_policy_d519a0_emit_str(b, 4192, 42, 1) :
+  (code == 2 ? w22_gs_doctor_policy_d519a0_emit_str(b, 4240, 42, 1) :
+  (code == 3 ? w22_gs_doctor_policy_d519a0_emit_str(b, 4288, 38, 1) :
+  (code == 4 ? w22_gs_doctor_policy_d519a0_emit_str(b, 4336, 39, 1) :
+  (code == 5 ? w22_gs_doctor_policy_d519a0_emit_str(b, 4384, 34, 1) :
+  (code == 6 ? w22_gs_doctor_policy_d519a0_emit_str(b, 4432, 33, 1) :
+  (code == 7 ? w22_gs_doctor_policy_d519a0_emit_str(b, 4480, 33, 1) :
+  (code == 8 ? w22_gs_doctor_policy_d519a0_emit_str(b, 4528, 39, 1) :
+  w22_gs_doctor_policy_d519a0_emit_str(b, 4576, 41, 1)))))))));
 
 effect(mmap)
 fn is_canon_app(b:int) -> int =
-  (eq_arg(b, 2, 4736) == 1 ||
-   eq_arg(b, 2, 4752) == 1 ||
-   eq_arg(b, 2, 4784) == 1 ||
-   eq_arg(b, 2, 4800) == 1 ||
-   eq_arg(b, 2, 4816) == 1 ||
-   eq_arg(b, 2, 4832) == 1) ? 1 : 0;
+  (w22_gs_doctor_policy_d519a0_eq_arg(b, 2, 4736) == 1 ||
+   w22_gs_doctor_policy_d519a0_eq_arg(b, 2, 4752) == 1 ||
+   w22_gs_doctor_policy_d519a0_eq_arg(b, 2, 4784) == 1 ||
+   w22_gs_doctor_policy_d519a0_eq_arg(b, 2, 4800) == 1 ||
+   w22_gs_doctor_policy_d519a0_eq_arg(b, 2, 4816) == 1 ||
+   w22_gs_doctor_policy_d519a0_eq_arg(b, 2, 4832) == 1) ? 1 : 0;
 
 effect(write, mmap)
 fn run_score(b:int) -> int =
-  let ff = parse_nn(b, 2) in
-  let ft = parse_nn(b, 3) in
-  let nb = parse_nn(b, 4) in
-  let at = parse_nn(b, 5) in
-  let au = parse_nn(b, 6) in
-  let nc = parse_nn(b, 7) in
-  let ns = parse_nn(b, 8) in
-  let nr = parse_nn(b, 9) in
-  let sf = parse_nn(b, 10) in
-  let mf = parse_nn(b, 11) in
+  let ff = w22_gs_doctor_policy_d519a0_parse_nn(b, 2) in
+  let ft = w22_gs_doctor_policy_d519a0_parse_nn(b, 3) in
+  let nb = w22_gs_doctor_policy_d519a0_parse_nn(b, 4) in
+  let at = w22_gs_doctor_policy_d519a0_parse_nn(b, 5) in
+  let au = w22_gs_doctor_policy_d519a0_parse_nn(b, 6) in
+  let nc = w22_gs_doctor_policy_d519a0_parse_nn(b, 7) in
+  let ns = w22_gs_doctor_policy_d519a0_parse_nn(b, 8) in
+  let nr = w22_gs_doctor_policy_d519a0_parse_nn(b, 9) in
+  let sf = w22_gs_doctor_policy_d519a0_parse_nn(b, 10) in
+  let mf = w22_gs_doctor_policy_d519a0_parse_nn(b, 11) in
   (ff < 0 || ft < 0 || nb < 0 || at < 0 || au < 0 || nc < 0 || ns < 0 || nr < 0 || sf < 0 || mf < 0)
-    ? emit_str(b, 4656, 16, 2)
+    ? w22_gs_doctor_policy_d519a0_emit_str(b, 4656, 16, 2)
     : emit_doc_code(b, doctor_score(ff, ft, nb, at, au, nc, ns, nr, sf, mf));
 
 effect(write, mmap)
-fn dispatch(b:int, ac:int) -> int =
-  ac < 2 ? emit_str(b, 4656, 16, 2) : (
-    eq_arg(b, 1, 4688) == 1
-      ? (doctor_selftest() == 14 ? emit_str(b, 4096, 46, 0) : 1)
-      : (eq_arg(b, 1, 4704) == 1 && ac == 12
+fn w22_gs_doctor_policy_d519a0_dispatch(b:int, ac:int) -> int =
+  ac < 2 ? w22_gs_doctor_policy_d519a0_emit_str(b, 4656, 16, 2) : (
+    w22_gs_doctor_policy_d519a0_eq_arg(b, 1, 4688) == 1
+      ? (doctor_selftest() == 14 ? w22_gs_doctor_policy_d519a0_emit_str(b, 4096, 46, 0) : 1)
+      : (w22_gs_doctor_policy_d519a0_eq_arg(b, 1, 4704) == 1 && ac == 12
         ? run_score(b)
-        : (eq_arg(b, 1, 4720) == 1 && ac == 3
-          ? (is_canon_app(b) == 1 ? emit_str(b, 4144, 3, 0) : emit_str(b, 4624, 16, 2))
-          : emit_str(b, 4656, 16, 2)))
+        : (w22_gs_doctor_policy_d519a0_eq_arg(b, 1, 4720) == 1 && ac == 3
+          ? (is_canon_app(b) == 1 ? w22_gs_doctor_policy_d519a0_emit_str(b, 4144, 3, 0) : w22_gs_doctor_policy_d519a0_emit_str(b, 4624, 16, 2))
+          : w22_gs_doctor_policy_d519a0_emit_str(b, 4656, 16, 2)))
   );
 
 effect(mmap, write)
 fn main(argc_dummy:int) -> int =
   let b = sys_mmap_rw(16384) in
-  let bi = init_strings(b) in
-  bi != 999999999 ? dispatch(b, cli_argc() + argc_dummy - argc_dummy) : 1;
+  let bi = w22_gs_doctor_policy_d519a0_init_strings(b) in
+  bi != 999999999 ? w22_gs_doctor_policy_d519a0_dispatch(b, cli_argc() + argc_dummy - argc_dummy) : 1;

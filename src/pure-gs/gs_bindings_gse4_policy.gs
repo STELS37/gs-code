@@ -1,6 +1,6 @@
 // Pure-GS zero-libc policy core for bindings/gse4/gse4_http_json_client.mjs and gse4_unix_sock_client.mjs
 effect(write)
-fn fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
+fn w22_gs_bindings_gse4_policy_496afb_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
 effect(mmap)
 fn w21_496afb_step_parse_nn(b:int, i:int) -> int =
@@ -41,7 +41,7 @@ fn w21_496afb_eq_arg(b:int, arg_idx:int, soff:int) -> int =
 
 effect(write)
 fn w21_496afb_emit_str(b:int, off:int, len:int, rc:int) -> int =
-  let _w = fx_write(1, b + off, len) in
+  let _w = w22_gs_bindings_gse4_policy_496afb_fx_write(1, b + off, len) in
   _w >= 0 ? rc : 1;
 
 effect(mmap)
@@ -185,19 +185,19 @@ fn w21_496afb__init_c68(b:int) -> int = buf_set_byte(b, 4524, 95) + buf_set_byte
 effect(mmap)
 fn w21_496afb__init_c69(b:int) -> int = buf_set_byte(b, 4530, 83) + buf_set_byte(b, 4531, 10);
 effect(mmap)
-fn _init_c70(b:int) -> int = buf_set_byte(b, 4536, 71) + buf_set_byte(b, 4537, 83) + buf_set_byte(b, 4538, 95) + buf_set_byte(b, 4539, 66) + buf_set_byte(b, 4540, 73) + buf_set_byte(b, 4541, 78);
+fn w22_gs_bindings_gse4_policy_496afb__init_c70(b:int) -> int = buf_set_byte(b, 4536, 71) + buf_set_byte(b, 4537, 83) + buf_set_byte(b, 4538, 95) + buf_set_byte(b, 4539, 66) + buf_set_byte(b, 4540, 73) + buf_set_byte(b, 4541, 78);
 effect(mmap)
-fn _init_c71(b:int) -> int = buf_set_byte(b, 4542, 68) + buf_set_byte(b, 4543, 73) + buf_set_byte(b, 4544, 78) + buf_set_byte(b, 4545, 71) + buf_set_byte(b, 4546, 83) + buf_set_byte(b, 4547, 95);
+fn w22_gs_bindings_gse4_policy_496afb__init_c71(b:int) -> int = buf_set_byte(b, 4542, 68) + buf_set_byte(b, 4543, 73) + buf_set_byte(b, 4544, 78) + buf_set_byte(b, 4545, 71) + buf_set_byte(b, 4546, 83) + buf_set_byte(b, 4547, 95);
 effect(mmap)
-fn _init_c72(b:int) -> int = buf_set_byte(b, 4548, 71) + buf_set_byte(b, 4549, 83) + buf_set_byte(b, 4550, 69) + buf_set_byte(b, 4551, 52) + buf_set_byte(b, 4552, 95) + buf_set_byte(b, 4553, 85);
+fn w22_gs_bindings_gse4_policy_496afb__init_c72(b:int) -> int = buf_set_byte(b, 4548, 71) + buf_set_byte(b, 4549, 83) + buf_set_byte(b, 4550, 69) + buf_set_byte(b, 4551, 52) + buf_set_byte(b, 4552, 95) + buf_set_byte(b, 4553, 85);
 effect(mmap)
-fn _init_c73(b:int) -> int = buf_set_byte(b, 4554, 78) + buf_set_byte(b, 4555, 73) + buf_set_byte(b, 4556, 88) + buf_set_byte(b, 4557, 61) + buf_set_byte(b, 4558, 70) + buf_set_byte(b, 4559, 65);
+fn w22_gs_bindings_gse4_policy_496afb__init_c73(b:int) -> int = buf_set_byte(b, 4554, 78) + buf_set_byte(b, 4555, 73) + buf_set_byte(b, 4556, 88) + buf_set_byte(b, 4557, 61) + buf_set_byte(b, 4558, 70) + buf_set_byte(b, 4559, 65);
 effect(mmap)
-fn _init_c74(b:int) -> int = buf_set_byte(b, 4560, 73) + buf_set_byte(b, 4561, 76) + buf_set_byte(b, 4562, 32) + buf_set_byte(b, 4563, 69) + buf_set_byte(b, 4564, 82) + buf_set_byte(b, 4565, 82);
+fn w22_gs_bindings_gse4_policy_496afb__init_c74(b:int) -> int = buf_set_byte(b, 4560, 73) + buf_set_byte(b, 4561, 76) + buf_set_byte(b, 4562, 32) + buf_set_byte(b, 4563, 69) + buf_set_byte(b, 4564, 82) + buf_set_byte(b, 4565, 82);
 effect(mmap)
-fn _init_c75(b:int) -> int = buf_set_byte(b, 4566, 95) + buf_set_byte(b, 4567, 70) + buf_set_byte(b, 4568, 82) + buf_set_byte(b, 4569, 65) + buf_set_byte(b, 4570, 77) + buf_set_byte(b, 4571, 69);
+fn w22_gs_bindings_gse4_policy_496afb__init_c75(b:int) -> int = buf_set_byte(b, 4566, 95) + buf_set_byte(b, 4567, 70) + buf_set_byte(b, 4568, 82) + buf_set_byte(b, 4569, 65) + buf_set_byte(b, 4570, 77) + buf_set_byte(b, 4571, 69);
 effect(mmap)
-fn _init_c76(b:int) -> int = buf_set_byte(b, 4572, 95) + buf_set_byte(b, 4573, 65) + buf_set_byte(b, 4574, 76) + buf_set_byte(b, 4575, 73) + buf_set_byte(b, 4576, 71) + buf_set_byte(b, 4577, 78);
+fn w22_gs_bindings_gse4_policy_496afb__init_c76(b:int) -> int = buf_set_byte(b, 4572, 95) + buf_set_byte(b, 4573, 65) + buf_set_byte(b, 4574, 76) + buf_set_byte(b, 4575, 73) + buf_set_byte(b, 4576, 71) + buf_set_byte(b, 4577, 78);
 effect(mmap)
 fn _init_c77(b:int) -> int = buf_set_byte(b, 4578, 10);
 effect(mmap)
@@ -234,7 +234,7 @@ fn w21_496afb_init_strings(b:int) -> int =
   let _s_e5 = w21_496afb__init_c46(b) + w21_496afb__init_c47(b) + w21_496afb__init_c48(b) + w21_496afb__init_c49(b) + w21_496afb__init_c50(b) + w21_496afb__init_c51(b) + w21_496afb__init_c52(b) + w21_496afb__init_c53(b) in
   let _s_u1 = w21_496afb__init_c54(b) + w21_496afb__init_c55(b) + w21_496afb__init_c56(b) + w21_496afb__init_c57(b) + w21_496afb__init_c58(b) + w21_496afb__init_c59(b) + w21_496afb__init_c60(b) + w21_496afb__init_c61(b) in
   let _s_u2 = w21_496afb__init_c62(b) + w21_496afb__init_c63(b) + w21_496afb__init_c64(b) + w21_496afb__init_c65(b) + w21_496afb__init_c66(b) + w21_496afb__init_c67(b) + w21_496afb__init_c68(b) + w21_496afb__init_c69(b) in
-  let _s_u3 = _init_c70(b) + _init_c71(b) + _init_c72(b) + _init_c73(b) + _init_c74(b) + _init_c75(b) + _init_c76(b) + _init_c77(b) in
+  let _s_u3 = w22_gs_bindings_gse4_policy_496afb__init_c70(b) + w22_gs_bindings_gse4_policy_496afb__init_c71(b) + w22_gs_bindings_gse4_policy_496afb__init_c72(b) + w22_gs_bindings_gse4_policy_496afb__init_c73(b) + w22_gs_bindings_gse4_policy_496afb__init_c74(b) + w22_gs_bindings_gse4_policy_496afb__init_c75(b) + w22_gs_bindings_gse4_policy_496afb__init_c76(b) + _init_c77(b) in
   let _s_arg = _init_c78(b) + _init_c79(b) + _init_c80(b) in
   let _s_fst = _init_c81(b) + _init_c82(b) in
   let _s_fhttp = _init_c83(b) + _init_c84(b) + _init_c85(b) in

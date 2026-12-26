@@ -39,7 +39,7 @@ fn is_hex(c:int) -> int =
   ((c >= 48 && c <= 57) || (c >= 97 && c <= 102) || (c >= 65 && c <= 70)) ? 1 : 0;
 
 effect(openat, read, close, mmap)
-fn stream_hash_step(acc:int, i:int, b:int) -> int =
+fn w22_gs_verify_examples_manifests_69f776_stream_hash_step(acc:int, i:int, b:int) -> int =
   let rem = rd_u64_le(b, 8456) in
   rem <= 0 ? 1 :
   let fd = rd_u64_le(b, 8448) in
@@ -51,7 +51,7 @@ fn stream_hash_step(acc:int, i:int, b:int) -> int =
   (_u + _r) & 0;
 
 effect(openat, read, close, mmap, write, exit_group)
-fn do_sha256(b:int, path:int) -> int =
+fn w22_gs_verify_examples_manifests_69f776_do_sha256(b:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? sys_exit(1) :
   let fst = sys_fstat(fd, b + 4096) in
@@ -63,7 +63,7 @@ fn do_sha256(b:int, path:int) -> int =
   let _wf = wr_u64_le(b, 8448, fd) in
   let _wr = wr_u64_le(b, 8456, sz) in
   let nblk = sz == 0 ? 0 : ((sz + 65535) / 65536) in
-  let _st = iterate(stream_hash_step, nblk, 0, b + ((_hi + _wf + _wr) & 0)) in
+  let _st = iterate(w22_gs_verify_examples_manifests_69f776_stream_hash_step, nblk, 0, b + ((_hi + _wf + _wr) & 0)) in
   let rem = rd_u64_le(b, 8456) in
   let _cl = sys_close(fd + ((_st + rem) & 0)) in
   (rem != 0 || _st < 0 || _cl != 0) ? sys_exit(1) :
@@ -73,14 +73,14 @@ fn do_sha256(b:int, path:int) -> int =
   sys_exit(_w == 65 ? 0 : 1);
 
 effect(mmap)
-fn ph_check_step(acc:int, i:int, b:int) -> int =
+fn w22_gs_verify_examples_manifests_69f776_ph_check_step(acc:int, i:int, b:int) -> int =
   let phoff = rd_u64_le(b, 4352 + 32) in
   let phent = rd_u16_le(b, 4352 + 54) in
   let pt = rd_u32_le(b, 4352 + phoff + i * phent) in
   acc | (pt == 1 ? 1 : 0) | (pt == 3 ? 2 : 0) | (pt == 2 ? 4 : 0);
 
 effect(openat, read, close, mmap, write, exit_group)
-fn do_check_elf(b:int, path:int) -> int =
+fn w22_gs_verify_examples_manifests_69f776_do_check_elf(b:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   let ok0 = fd < 0 ? 0 :
     (let fst = sys_fstat(fd, b + 4096) in
@@ -100,7 +100,7 @@ fn do_check_elf(b:int, path:int) -> int =
      let phent = rd_u16_le(b, 4352 + 54) in
      let phnum = rd_u16_le(b, 4352 + 56) in
      (phent < 56 || phnum == 0 || phoff + phent * phnum > got) ? 0 :
-     (iterate(ph_check_step, phnum, 0, b) == 1 ? 1 : 0)) in
+     (iterate(w22_gs_verify_examples_manifests_69f776_ph_check_step, phnum, 0, b) == 1 ? 1 : 0)) in
   let _w = ok0 == 1 ?
     sys_write(1, "{\"ok\":true,\"zeroDep\":true}\n", 27) :
     sys_write(1, "{\"ok\":false,\"zeroDep\":false}\n", 29) in
@@ -109,13 +109,13 @@ fn do_check_elf(b:int, path:int) -> int =
 
 
 effect(mmap)
-fn trim_slash_len(p:int, len:int) -> int =
+fn w22_gs_verify_examples_manifests_69f776_trim_slash_len(p:int, len:int) -> int =
   (len > 1 && buf_byte(p, len - 1) == 47) ? len - 1 : len;
 
 effect(mmap)
-fn join_into(dst:int, a:int, b:int) -> int =
+fn w22_gs_verify_examples_manifests_69f776_join_into(dst:int, a:int, b:int) -> int =
   let la0 = bslice_cstr_len(a, 65536) in
-  let la = trim_slash_len(a, la0) in
+  let la = w22_gs_verify_examples_manifests_69f776_trim_slash_len(a, la0) in
   let lb = bslice_cstr_len(b, 65536) in
   let need_sl = (la == 1 && buf_byte(a, 0) == 47) ? 0 : 1 in
   (la + need_sl + lb + 1 > 511) ? (0 - 1) :
@@ -126,7 +126,7 @@ fn join_into(dst:int, a:int, b:int) -> int =
   (_0 + _1 + _2 + _3) >= 0 ? (la + need_sl + lb) : (0 - 1);
 
 effect(openat, read, close, mmap)
-fn path_exists(b:int, path:int) -> int =
+fn w22_gs_verify_examples_manifests_69f776_path_exists(b:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? 0 :
   let fst = sys_fstat(fd, b + 4096) in
@@ -136,7 +136,7 @@ fn path_exists(b:int, path:int) -> int =
   (fst == 0 && _cl == 0 && (mt == 8 || mt == 4)) ? 1 : 0;
 
 effect(openat, read, close, mmap)
-fn read_json_file(b:int, path:int, dst_off:int) -> int =
+fn w22_gs_verify_examples_manifests_69f776_read_json_file(b:int, path:int, dst_off:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) :
   let fst = sys_fstat(fd, b + 4096) in
@@ -150,7 +150,7 @@ fn read_json_file(b:int, path:int, dst_off:int) -> int =
 
 // ---- Parameterized explicit-stack strict RFC 8259 JSON parser (uses jbase=8464, jlen=8472, jpos=8480) ----
 effect(mmap, fs_ro, fs_rw)
-fn j_ws_step(acc:int, i:int, b:int) -> int =
+fn w22_gs_verify_examples_manifests_69f776_j_ws_step(acc:int, i:int, b:int) -> int =
   let jb = rd_u64_le(b, 8464) in
   let jl = rd_u64_le(b, 8472) in
   let jp = rd_u64_le(b, 8480) in
@@ -160,11 +160,11 @@ fn j_ws_step(acc:int, i:int, b:int) -> int =
 effect(mmap)
 fn j_ws(b:int) -> int =
   let rem = rd_u64_le(b, 8472) - rd_u64_le(b, 8480) in
-  let _r = rem > 0 ? iterate(j_ws_step, rem, 0, b) : 0 in
+  let _r = rem > 0 ? iterate(w22_gs_verify_examples_manifests_69f776_j_ws_step, rem, 0, b) : 0 in
   _r & 0;
 
 effect(mmap, fs_ro, fs_rw)
-fn j_str_step(acc:int, i:int, b:int) -> int =
+fn w22_gs_verify_examples_manifests_69f776_j_str_step(acc:int, i:int, b:int) -> int =
   // acc: bit 0=done, bit 1=err
   acc != 0 ? acc :
   let jb = rd_u64_le(b, 8464) in
@@ -196,7 +196,7 @@ fn j_str_skip(b:int) -> int =
   let jp = rd_u64_le(b, 8480) in
   (jp >= jl || buf_byte(b, jb + jp) != 34) ? 0 :
   let _p1 = wr_u64_le(b, 8480, jp + 1) in
-  let r = iterate(j_str_step, jl - jp, 0, b + (_p1 & 0)) in
+  let r = iterate(w22_gs_verify_examples_manifests_69f776_j_str_step, jl - jp, 0, b + (_p1 & 0)) in
   r == 1 ? 1 : 0;
 
 effect(mmap, fs_ro, fs_rw)
@@ -510,8 +510,8 @@ fn fail_pfx(b:int) -> int =
 
 effect(openat, read, close, write, mmap)
 fn check_sub_json_obj(b:int) -> int =
-  join_into(b + 10768, b + 9232, b + 11280) < 0 ? 0 :
-  let ssz = read_json_file(b, b + 10768, 524288) in
+  w22_gs_verify_examples_manifests_69f776_join_into(b + 10768, b + 9232, b + 11280) < 0 ? 0 :
+  let ssz = w22_gs_verify_examples_manifests_69f776_read_json_file(b, b + 10768, 524288) in
   (ssz < 0 || json_is_valid_object(b, 524288, ssz) == 0) ? 0 : 1;
 
 effect(openat, read, close, write, mmap)
@@ -567,7 +567,7 @@ fn validate_contracts(b:int, vs:int, ve:int) -> int =
 effect(openat, read, close, write, mmap)
 fn validate_manifest(b:int) -> int =
   let _m = wr_u64_le(b, 8488, rd_u64_le(b, 8488) + 1) in
-  let sz = read_json_file(b + (_m & 0), b + 10256, 262144) in
+  let sz = w22_gs_verify_examples_manifests_69f776_read_json_file(b + (_m & 0), b + 10256, 262144) in
   sz < 0 ? (let _fp = fail_pfx(b) in let _fm = sys_write(1, "unreadable manifest", 19) in let _fn = sys_write(1, "\n", 1) in (_fp+_fm+_fn) & 0) :
   json_is_valid_object(b, 262144, sz) == 0 ? (let _fp = fail_pfx(b) in let _fm = sys_write(1, "invalid JSON object", 19) in let _fn = sys_write(1, "\n", 1) in (_fp+_fm+_fn) & 0) :
   let _k0 = set_key_schema(b) in
@@ -585,7 +585,7 @@ fn validate_manifest(b:int) -> int =
   let _k2 = set_key_target(b) in
   let bad_tgt = obj_find_key_in_main(b + (_k2 & 0), 0, sz) == 1 ?
     (span_to_sbuf(b, rd_u64_le(b, 8592), rd_u64_le(b, 8600)) == 0 ? 1 :
-     (join_into(b + 10768, b + 9232, b + 11280) < 0 || path_exists(b, b + 10768) == 0) ? 2 : 0) : 0 in
+     (w22_gs_verify_examples_manifests_69f776_join_into(b + 10768, b + 9232, b + 11280) < 0 || w22_gs_verify_examples_manifests_69f776_path_exists(b, b + 10768) == 0) ? 2 : 0) : 0 in
   bad_tgt == 1 ? (let _fp = fail_pfx(b) in let _fm = sys_write(1, "invalid target string", 21) in let _fn = sys_write(1, "\n", 1) in (_fp+_fm+_fn) & 0) :
   bad_tgt == 2 ? (let _fp = fail_pfx(b) in let _fm = sys_write(1, "target path does not exist", 26) in let _fn = sys_write(1, "\n", 1) in (_fp+_fm+_fn) & 0) :
   let _k3 = set_key_contracts(b) in
@@ -607,7 +607,7 @@ fn validate_manifest(b:int) -> int =
   (iterate(comp_item_step, 128, 0, b + ((_wp + _we) & 0)) & 0);
 
 effect(openat, read, close, write, mmap)
-fn dent_walk_step(acc:int, i:int, b:int) -> int =
+fn w22_gs_verify_examples_manifests_69f776_dent_walk_step(acc:int, i:int, b:int) -> int =
   let nr = rd_u64_le(b, 8552) in
   let pos = rd_u64_le(b, 8560) in
   pos >= nr ? acc :
@@ -621,7 +621,7 @@ fn dent_walk_step(acc:int, i:int, b:int) -> int =
   let nlen = bslice_cstr_len(np, 65536) in
   let _cn = bslice_copy_n(b + 11792, 0, np, 0, nlen) in
   let _zn = buf_set_byte(b + 11792, nlen, 0) in
-  let je = join_into(b + 9232, b + 8720, b + 11792 + ((_wp + _cn + _zn) & 0)) in
+  let je = w22_gs_verify_examples_manifests_69f776_join_into(b + 9232, b + 8720, b + 11792 + ((_wp + _cn + _zn) & 0)) in
   je < 0 ? acc :
   let _g0 = buf_set_byte(b + 11280, 0, 103) in let _g1 = buf_set_byte(b + 11280, 1, 115) in
   let _g2 = buf_set_byte(b + 11280, 2, 45) in let _g3 = buf_set_byte(b + 11280, 3, 99) in
@@ -630,8 +630,8 @@ fn dent_walk_step(acc:int, i:int, b:int) -> int =
   let _g8 = buf_set_byte(b + 11280, 8, 106) in let _g9 = buf_set_byte(b + 11280, 9, 115) in
   let _ga = buf_set_byte(b + 11280, 10, 111) in let _gb = buf_set_byte(b + 11280, 11, 110) in
   let _gc = buf_set_byte(b + 11280, 12, 0) in
-  let jm = join_into(b + 10256, b + 9232, b + 11280 + ((_g0+_g1+_g2+_g3+_g4+_g5+_g6+_g7+_g8+_g9+_ga+_gb+_gc) & 0)) in
-  (jm < 0 || path_exists(b, b + 10256) == 0) ? acc :
+  let jm = w22_gs_verify_examples_manifests_69f776_join_into(b + 10256, b + 9232, b + 11280 + ((_g0+_g1+_g2+_g3+_g4+_g5+_g6+_g7+_g8+_g9+_ga+_gb+_gc) & 0)) in
+  (jm < 0 || w22_gs_verify_examples_manifests_69f776_path_exists(b, b + 10256) == 0) ? acc :
   (validate_manifest(b) & 0) + acc;
 
 effect(openat, getdents64, read, close, write, mmap)
@@ -642,11 +642,11 @@ fn scan_chunk_step(acc:int, i:int, b:int) -> int =
   nr <= 0 ? 1 :
   let _w0 = wr_u64_le(b, 8552, nr) in
   let _w1 = wr_u64_le(b, 8560, 0) in
-  let _wk = iterate(dent_walk_step, 1024, 0, b + ((_w0 + _w1) & 0)) in
+  let _wk = iterate(w22_gs_verify_examples_manifests_69f776_dent_walk_step, 1024, 0, b + ((_w0 + _w1) & 0)) in
   _wk & 0;
 
 effect(openat, getdents64, read, write, close, mmap, exit_group)
-fn run_root(b:int, root:int) -> int =
+fn w22_gs_verify_examples_manifests_69f776_run_root(b:int, root:int) -> int =
   let lr = bslice_cstr_len(root, 65536) in
   let _cp = bslice_copy_n(b + 9744, 0, root, 0, lr) in
   let _zr = buf_set_byte(b + 9744, lr, 0) in
@@ -655,7 +655,7 @@ fn run_root(b:int, root:int) -> int =
   let _e4 = buf_set_byte(b + 11280, 4, 112) in let _e5 = buf_set_byte(b + 11280, 5, 108) in
   let _e6 = buf_set_byte(b + 11280, 6, 101) in let _e7 = buf_set_byte(b + 11280, 7, 115) in
   let _e8 = buf_set_byte(b + 11280, 8, 0) in
-  let je = join_into(b + 8720, b + 9744 + ((_cp+_zr) & 0), b + 11280 + ((_e0+_e1+_e2+_e3+_e4+_e5+_e6+_e7+_e8) & 0)) in
+  let je = w22_gs_verify_examples_manifests_69f776_join_into(b + 8720, b + 9744 + ((_cp+_zr) & 0), b + 11280 + ((_e0+_e1+_e2+_e3+_e4+_e5+_e6+_e7+_e8) & 0)) in
   let _sc = je < 0 ? wr_u64_le(b, 8520, 1) :
     (let fd = sys_openat(0 - 100, b + 8720, 720896, 0) in
      fd < 0 ?
@@ -686,17 +686,17 @@ fn run_root(b:int, root:int) -> int =
   let _all = _0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_a+_b+_c in
   sys_exit((_all >= 0 && ok == 1) ? 0 : 1);
 
-fn eq_root_flag(a:int) -> int =
+fn w22_gs_verify_examples_manifests_69f776_eq_root_flag(a:int) -> int =
   (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 114 &&
    buf_byte(a, 3) == 111 && buf_byte(a, 4) == 111 && buf_byte(a, 5) == 116 &&
    buf_byte(a, 6) == 0) ? 1 : 0;
 
-fn eq_sha_flag(a:int) -> int =
+fn w22_gs_verify_examples_manifests_69f776_eq_sha_flag(a:int) -> int =
   (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 115 &&
    buf_byte(a, 3) == 104 && buf_byte(a, 4) == 97 && buf_byte(a, 5) == 50 &&
    buf_byte(a, 6) == 53 && buf_byte(a, 7) == 54 && buf_byte(a, 8) == 0) ? 1 : 0;
 
-fn eq_elf_flag(a:int) -> int =
+fn w22_gs_verify_examples_manifests_69f776_eq_elf_flag(a:int) -> int =
   (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 99 &&
    buf_byte(a, 3) == 104 && buf_byte(a, 4) == 101 && buf_byte(a, 5) == 99 &&
    buf_byte(a, 6) == 107 && buf_byte(a, 7) == 45 && buf_byte(a, 8) == 101 &&
@@ -714,12 +714,12 @@ fn main(x:int) -> int =
   let argc = cli_argc() in
   argc == 1 ?
     (let _d0 = buf_set_byte(b + 9232, 0, 46) in let _d1 = buf_set_byte(b + 9232, 1, 0) in
-     run_root(b + _zz, b + 9232 + ((_d0 + _d1) & 0))) :
+     w22_gs_verify_examples_manifests_69f776_run_root(b + _zz, b + 9232 + ((_d0 + _d1) & 0))) :
   argc == 3 ?
     (let a1 = cli_argv_ptr(1) in
      let a2 = cli_argv_ptr(2) in
-     eq_sha_flag(a1) == 1 ? do_sha256(b, a2) :
-     eq_elf_flag(a1) == 1 ? do_check_elf(b, a2) :
-     eq_root_flag(a1) == 1 ? run_root(b + _zz, a2) :
+     w22_gs_verify_examples_manifests_69f776_eq_sha_flag(a1) == 1 ? w22_gs_verify_examples_manifests_69f776_do_sha256(b, a2) :
+     w22_gs_verify_examples_manifests_69f776_eq_elf_flag(a1) == 1 ? w22_gs_verify_examples_manifests_69f776_do_check_elf(b, a2) :
+     w22_gs_verify_examples_manifests_69f776_eq_root_flag(a1) == 1 ? w22_gs_verify_examples_manifests_69f776_run_root(b + _zz, a2) :
      (let _w = sys_write(2, "{\"ok\":false,\"error\":\"bad args\"}\n", 32) in sys_exit(_w >= 0 ? 2 : 2))) :
   (let _w = sys_write(2, "{\"ok\":false,\"error\":\"bad args\"}\n", 32) in sys_exit(_w >= 0 ? 2 : 2));

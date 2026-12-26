@@ -10,24 +10,24 @@ import "std/slice.gs"
 // ---- Basic C-string and buffer helpers ----
 fn cstrlen(p:int) -> int = p == 0 ? 0 : iterate(cstrlen_step, 4096, 0, p);
 
-fn cstreq_step(st:int, k:int, a:int, b:int) -> int =
+fn w22_gs_autofix_283134_cstreq_step(st:int, k:int, a:int, b:int) -> int =
   st < 0 ? st :
   let ca = c_b(a, st) in
   let cb = c_b(b, st) in
   ca != cb ? (0 - 1) : (ca == 0 ? (0 - 2) : st + 1);
-fn cstreq(a:int, b:int) -> int =
-  let r = iterate(cstreq_step, 4096, 0, a, b) in r == (0 - 2) ? 1 : 0;
+fn w22_gs_autofix_283134_cstreq(a:int, b:int) -> int =
+  let r = iterate(w22_gs_autofix_283134_cstreq_step, 4096, 0, a, b) in r == (0 - 2) ? 1 : 0;
 
 fn cpy_step(i:int, k:int, dst:int, src:int, n:int) -> int =
   i >= n ? i : (let u = wb(dst, i, c_b(src, i)) in i + 1 + (u & 0));
 
-fn ccat_step(i:int, k:int, dst:int, off:int, src:int) -> int =
+fn w22_gs_autofix_283134_ccat_step(i:int, k:int, dst:int, off:int, src:int) -> int =
   i < 0 ? i :
   let c = c_b(src, i) in
   let u = wb(dst, off + i, c) in
   c == 0 ? (0 - 1 - i) : i + 1 + (u & 0);
-fn cappend(dst:int, off:int, src:int) -> int =
-  let r = iterate(ccat_step, 4096, 0, dst, off, src) in
+fn w22_gs_autofix_283134_cappend(dst:int, off:int, src:int) -> int =
+  let r = iterate(w22_gs_autofix_283134_ccat_step, 4096, 0, dst, off, src) in
   r < 0 ? (off + (0 - 1 - r)) : off + r;
 
 fn memeq_step(st:int, k:int, a:int, b:int, n:int) -> int =
@@ -38,7 +38,7 @@ fn memeq(a:int, b:int, n:int) -> int =
   n <= 0 ? 1 : (let r = iterate(memeq_step, n + 1, 0, a, b, n) in r == (0 - 2) ? 1 : 0);
 
 // ---- Unsigned and signed integer formatting ----
-fn fmt_u64_rev(st:int, k:int, buf:int) -> int =
+fn w22_gs_autofix_283134_fmt_u64_rev(st:int, k:int, buf:int) -> int =
   let cur = st >> 16 in
   let len = st & 65535 in
   (cur == 0 && len > 0) ? st :
@@ -46,14 +46,14 @@ fn fmt_u64_rev(st:int, k:int, buf:int) -> int =
   let u = wb(buf, len, 48 + d) in
   (((cur / 10) << 16) | (len + 1)) + (u & 0);
 
-fn cpy_rev_step(i:int, k:int, dst:int, tmp:int, len:int) -> int =
+fn w22_gs_autofix_283134_cpy_rev_step(i:int, k:int, dst:int, tmp:int, len:int) -> int =
   i >= len ? i : (let u = wb(dst, i, c_b(tmp, len - 1 - i)) in i + 1 + (u & 0));
 
 fn fmt_u64(dst:int, off:int, v:int, tmp:int) -> int =
   v == 0 ? (let u = wb(dst, off, 48) in off + 1 + (u & 0)) :
-  let st = iterate(fmt_u64_rev, 24, (v << 16), tmp) in
+  let st = iterate(w22_gs_autofix_283134_fmt_u64_rev, 24, (v << 16), tmp) in
   let len = st & 65535 in
-  let u = iterate(cpy_rev_step, len, 0, dst + off, tmp, len) in
+  let u = iterate(w22_gs_autofix_283134_cpy_rev_step, len, 0, dst + off, tmp, len) in
   let z = wb(dst, off + len, 0) in
   off + len + ((u + z) & 0);
 
@@ -69,7 +69,7 @@ effect(fs_rw)
 fn rd_all(fd:int, buf:int, cap:int) -> int =
   cap <= 0 ? 0 : iterate(rd_all_step, 65536, 0, fd, buf, cap);
 
-fn emit_i64(fd:int, v:int, sc:int) -> int =
+fn w22_gs_autofix_283134_emit_i64(fd:int, v:int, sc:int) -> int =
   let n = fmt_i64(sc, 0, v, sc + 64) in wr_all(fd, sc, n);
 
 
@@ -78,7 +78,7 @@ fn files_equal(p1:int, p2:int, b1:int, b2:int, cap:int) -> int =
   let n2 = read_file(p2, b2, cap) in
   (n1 < 0 || n2 < 0 || n1 != n2) ? 0 : memeq(b1, b2, n1);
 
-fn wait_rc(stp:int) -> int =
+fn w22_gs_autofix_283134_wait_rc(stp:int) -> int =
   let w = load_i32(stp) in
   (w & 127) == 0 ? ((w >> 8) & 255) : (128 + (w & 127));
 
@@ -102,7 +102,7 @@ fn spawn_io(bin:int, av:int, ev:int, stp:int, in_path:int, out_path:int) -> int 
   ) :
   pid < 0 ? 127 :
   let wt = sys_wait4(pid, stp, 0, 0) in
-  wt <= 0 ? 127 : wait_rc(stp);
+  wt <= 0 ? 127 : w22_gs_autofix_283134_wait_rc(stp);
 
 // Spawn child with stdout redirected to out_path and stderr to /dev/null
 fn spawn_quiet_err(bin:int, av:int, ev:int, stp:int, in_path:int, out_path:int, devnull:int) -> int =
@@ -126,10 +126,10 @@ fn spawn_quiet_err(bin:int, av:int, ev:int, stp:int, in_path:int, out_path:int, 
   ) :
   pid < 0 ? 127 :
   let wt = sys_wait4(pid, stp, 0, 0) in
-  wt <= 0 ? 127 : wait_rc(stp);
+  wt <= 0 ? 127 : w22_gs_autofix_283134_wait_rc(stp);
 
 // ---- Path resolution (dirname of argv[0], then dirname(dirname(...))) ----
-fn find_last_slash_step(st:int, k:int, p:int) -> int =
+fn w22_gs_autofix_283134_find_last_slash_step(st:int, k:int, p:int) -> int =
   let idx = st >> 16 in
   let best = (st & 65535) - 1 in
   let c = c_b(p, idx) in
@@ -137,8 +137,8 @@ fn find_last_slash_step(st:int, k:int, p:int) -> int =
   let nb = c == 47 ? idx : best in
   ((idx + 1) << 16) | (nb + 1);
 
-fn dirname_of(dst:int, src:int) -> int =
-  let st = iterate(find_last_slash_step, 4096, 0, src) in
+fn w22_gs_autofix_283134_dirname_of(dst:int, src:int) -> int =
+  let st = iterate(w22_gs_autofix_283134_find_last_slash_step, 4096, 0, src) in
   let best = (st & 65535) - 1 in
   best < 0 ? (let u = wb(dst, 0, 46) in let z = wb(dst, 1, 0) in dst + ((u + z) & 0)) :
   best == 0 ? (let u = wb(dst, 0, 47) in let z = wb(dst, 1, 0) in dst + ((u + z) & 0)) :
@@ -147,18 +147,18 @@ fn dirname_of(dst:int, src:int) -> int =
   dst + ((c + z) & 0);
 
 // ---- String table writer helpers ----
-fn ps1(s:int, off:int, c0:int) -> int = wb(s, off, c0);
-fn ps4(s:int, off:int, c0:int, c1:int, c2:int, c3:int) -> int =
+fn w22_gs_autofix_283134_ps1(s:int, off:int, c0:int) -> int = wb(s, off, c0);
+fn w22_gs_autofix_283134_ps4(s:int, off:int, c0:int, c1:int, c2:int, c3:int) -> int =
   wb(s, off, c0) + wb(s, off + 1, c1) + wb(s, off + 2, c2) + wb(s, off + 3, c3);
-fn ps8(s:int, off:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int =
-  ps4(s, off, c0, c1, c2, c3) + ps4(s, off + 4, c4, c5, c6, c7);
+fn w22_gs_autofix_283134_ps8(s:int, off:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int =
+  w22_gs_autofix_283134_ps4(s, off, c0, c1, c2, c3) + w22_gs_autofix_283134_ps4(s, off + 4, c4, c5, c6, c7);
 
 // Offsets inside string table S (generously spaced, zero overlap)
-fn O_nl() -> int = 0;            // "\n"
+fn w22_gs_autofix_283134_O_nl() -> int = 0;            // "\n"
 fn O_dash() -> int = 4;          // "-"
-fn O_devnull() -> int = 8;       // "/dev/null"
+fn w22_gs_autofix_283134_O_devnull() -> int = 8;       // "/dev/null"
 fn O_sh() -> int = 24;           // "/bin/sh"
-fn O_tmp_pfx() -> int = 40;      // "/tmp/gs-af-"
+fn w22_gs_autofix_283134_O_tmp_pfx() -> int = 40;      // "/tmp/gs-af-"
 fn O_tmp_in() -> int = 64;       // ".in.gs"
 fn O_tmp_kin() -> int = 80;      // ".k.in"
 fn O_tmp_kout() -> int = 96;     // ".k.out"
@@ -172,19 +172,19 @@ fn O_f_check() -> int = 176;     // "--check"
 fn O_f_repair() -> int = 192;    // "--repair"
 fn O_f_det() -> int = 208;       // "--deterministic"
 fn O_f_build() -> int = 228;     // "--build"
-fn O_f_self() -> int = 244;      // "--selftest"
+fn w22_gs_autofix_283134_O_f_self() -> int = 244;      // "--selftest"
 fn O_f_cls() -> int = 260;       // "--classify"
 fn O_f_maxp() -> int = 276;      // "--max-passes"
-fn O_f_h() -> int = 296;         // "-h"
-fn O_f_help() -> int = 304;      // "--help"
+fn w22_gs_autofix_283134_O_f_h() -> int = 296;         // "-h"
+fn w22_gs_autofix_283134_O_f_help() -> int = 304;      // "--help"
 fn O_f_afix() -> int = 320;      // "--autofix"
 fn O_f_emit() -> int = 336;      // "--emit-source"
 fn O_f_ord() -> int = 356;       // "--ordinal"
-fn O_f_reg() -> int = 372;       // "--regions"
-fn O_f_scl() -> int = 388;       // "--scalars"
+fn w22_gs_autofix_283134_O_f_reg() -> int = 372;       // "--regions"
+fn w22_gs_autofix_283134_O_f_scl() -> int = 388;       // "--scalars"
 fn O_f_geo() -> int = 404;       // "--geo"
 fn O_f_geov() -> int = 416;      // "65536,0,0"
-fn O_f_scres() -> int = 432;     // "--scalar-result"
+fn w22_gs_autofix_283134_O_f_scres() -> int = 432;     // "--scalar-result"
 fn O_zero() -> int = 452;        // "0"
 fn O_one() -> int = 456;         // "1"
 
@@ -202,277 +202,277 @@ fn O_p_kelf() -> int = 720;      // "/tools/gs-native-authoring/gs_authoring_ker
 fn O_p_acore() -> int = 784;     // "/selfhost-pure-gs/gates/native-authoring-kernel-v2/gs_native_authoring_core.elf"
 fn O_p_wcore() -> int = 880;     // "/selfhost-pure-gs/gates/native-authoring-kernel-v2/gs_native_wp_repair_core.elf"
 fn O_p_bsh() -> int = 976;       // "/selfhost-pure-gs/gates/native-authoring-kernel-v2/build_and_test.sh"
-fn O_p_comp() -> int = 1056;     // "/bootstrap/gs-seed.x86_64.elf"
+fn w22_gs_autofix_283134_O_p_comp() -> int = 1056;     // "/bootstrap/gs-seed.x86_64.elf"
 
 // Usage string
-fn O_usage() -> int = 1120;
+fn w22_gs_autofix_283134_O_usage() -> int = 1120;
 
 fn init_strs_a(s:int) -> int =
-  ps1(s, O_nl(), 10) +
-  ps1(s, O_dash(), 45) +
-  ps8(s, O_devnull(), 47, 100, 101, 118, 47, 110, 117, 108) + ps1(s, O_devnull() + 8, 108) +
-  ps8(s, O_sh(), 47, 98, 105, 110, 47, 115, 104, 0) +
-  ps8(s, O_tmp_pfx(), 47, 116, 109, 112, 47, 103, 115, 45) + ps4(s, O_tmp_pfx() + 8, 97, 102, 45, 0) +
-  ps4(s, O_tmp_in(), 46, 105, 110, 46) + ps4(s, O_tmp_in() + 4, 103, 115, 0, 0) +
-  ps4(s, O_tmp_kin(), 46, 107, 46, 105) + ps1(s, O_tmp_kin() + 4, 110) +
-  ps4(s, O_tmp_kout(), 46, 107, 46, 111) + ps4(s, O_tmp_kout() + 4, 117, 116, 0, 0) +
-  ps8(s, O_tmp_norm(), 46, 110, 111, 114, 109, 46, 103, 115) +
-  ps4(s, O_tmp_wp(), 46, 119, 112, 46) + ps4(s, O_tmp_wp() + 4, 103, 115, 0, 0) +
-  ps8(s, O_tmp_out(), 46, 111, 117, 116, 46, 103, 115, 0);
+  w22_gs_autofix_283134_ps1(s, w22_gs_autofix_283134_O_nl(), 10) +
+  w22_gs_autofix_283134_ps1(s, O_dash(), 45) +
+  w22_gs_autofix_283134_ps8(s, w22_gs_autofix_283134_O_devnull(), 47, 100, 101, 118, 47, 110, 117, 108) + w22_gs_autofix_283134_ps1(s, w22_gs_autofix_283134_O_devnull() + 8, 108) +
+  w22_gs_autofix_283134_ps8(s, O_sh(), 47, 98, 105, 110, 47, 115, 104, 0) +
+  w22_gs_autofix_283134_ps8(s, w22_gs_autofix_283134_O_tmp_pfx(), 47, 116, 109, 112, 47, 103, 115, 45) + w22_gs_autofix_283134_ps4(s, w22_gs_autofix_283134_O_tmp_pfx() + 8, 97, 102, 45, 0) +
+  w22_gs_autofix_283134_ps4(s, O_tmp_in(), 46, 105, 110, 46) + w22_gs_autofix_283134_ps4(s, O_tmp_in() + 4, 103, 115, 0, 0) +
+  w22_gs_autofix_283134_ps4(s, O_tmp_kin(), 46, 107, 46, 105) + w22_gs_autofix_283134_ps1(s, O_tmp_kin() + 4, 110) +
+  w22_gs_autofix_283134_ps4(s, O_tmp_kout(), 46, 107, 46, 111) + w22_gs_autofix_283134_ps4(s, O_tmp_kout() + 4, 117, 116, 0, 0) +
+  w22_gs_autofix_283134_ps8(s, O_tmp_norm(), 46, 110, 111, 114, 109, 46, 103, 115) +
+  w22_gs_autofix_283134_ps4(s, O_tmp_wp(), 46, 119, 112, 46) + w22_gs_autofix_283134_ps4(s, O_tmp_wp() + 4, 103, 115, 0, 0) +
+  w22_gs_autofix_283134_ps8(s, O_tmp_out(), 46, 111, 117, 116, 46, 103, 115, 0);
 
 fn init_strs_b(s:int) -> int =
-  ps8(s, O_f_json(), 45, 45, 106, 115, 111, 110, 0, 0) +
-  ps8(s, O_f_check(), 45, 45, 99, 104, 101, 99, 107, 0) +
-  ps8(s, O_f_repair(), 45, 45, 114, 101, 112, 97, 105, 114) +
-  ps8(s, O_f_det(), 45, 45, 100, 101, 116, 101, 114, 109) +
-  ps8(s, O_f_det() + 8, 105, 110, 105, 115, 116, 105, 99, 0) +
-  ps8(s, O_f_build(), 45, 45, 98, 117, 105, 108, 100, 0) +
-  ps8(s, O_f_self(), 45, 45, 115, 101, 108, 102, 116, 101) + ps4(s, O_f_self() + 8, 115, 116, 0, 0) +
-  ps8(s, O_f_cls(), 45, 45, 99, 108, 97, 115, 115, 105) + ps4(s, O_f_cls() + 8, 102, 121, 0, 0) +
-  ps8(s, O_f_maxp(), 45, 45, 109, 97, 120, 45, 112, 97) + ps4(s, O_f_maxp() + 8, 115, 115, 101, 115) +
-  ps4(s, O_f_h(), 45, 104, 0, 0) +
-  ps8(s, O_f_help(), 45, 45, 104, 101, 108, 112, 0, 0) +
-  ps8(s, O_f_afix(), 45, 45, 97, 117, 116, 111, 102, 105) + ps4(s, O_f_afix() + 8, 120, 0, 0, 0) +
-  ps8(s, O_f_emit(), 45, 45, 101, 109, 105, 116, 45, 115) + ps8(s, O_f_emit() + 8, 111, 117, 114, 99, 101, 0, 0, 0);
+  w22_gs_autofix_283134_ps8(s, O_f_json(), 45, 45, 106, 115, 111, 110, 0, 0) +
+  w22_gs_autofix_283134_ps8(s, O_f_check(), 45, 45, 99, 104, 101, 99, 107, 0) +
+  w22_gs_autofix_283134_ps8(s, O_f_repair(), 45, 45, 114, 101, 112, 97, 105, 114) +
+  w22_gs_autofix_283134_ps8(s, O_f_det(), 45, 45, 100, 101, 116, 101, 114, 109) +
+  w22_gs_autofix_283134_ps8(s, O_f_det() + 8, 105, 110, 105, 115, 116, 105, 99, 0) +
+  w22_gs_autofix_283134_ps8(s, O_f_build(), 45, 45, 98, 117, 105, 108, 100, 0) +
+  w22_gs_autofix_283134_ps8(s, w22_gs_autofix_283134_O_f_self(), 45, 45, 115, 101, 108, 102, 116, 101) + w22_gs_autofix_283134_ps4(s, w22_gs_autofix_283134_O_f_self() + 8, 115, 116, 0, 0) +
+  w22_gs_autofix_283134_ps8(s, O_f_cls(), 45, 45, 99, 108, 97, 115, 115, 105) + w22_gs_autofix_283134_ps4(s, O_f_cls() + 8, 102, 121, 0, 0) +
+  w22_gs_autofix_283134_ps8(s, O_f_maxp(), 45, 45, 109, 97, 120, 45, 112, 97) + w22_gs_autofix_283134_ps4(s, O_f_maxp() + 8, 115, 115, 101, 115) +
+  w22_gs_autofix_283134_ps4(s, w22_gs_autofix_283134_O_f_h(), 45, 104, 0, 0) +
+  w22_gs_autofix_283134_ps8(s, w22_gs_autofix_283134_O_f_help(), 45, 45, 104, 101, 108, 112, 0, 0) +
+  w22_gs_autofix_283134_ps8(s, O_f_afix(), 45, 45, 97, 117, 116, 111, 102, 105) + w22_gs_autofix_283134_ps4(s, O_f_afix() + 8, 120, 0, 0, 0) +
+  w22_gs_autofix_283134_ps8(s, O_f_emit(), 45, 45, 101, 109, 105, 116, 45, 115) + w22_gs_autofix_283134_ps8(s, O_f_emit() + 8, 111, 117, 114, 99, 101, 0, 0, 0);
 
 fn init_strs_c(s:int) -> int =
-  ps8(s, O_f_ord(), 45, 45, 111, 114, 100, 105, 110, 97) + ps4(s, O_f_ord() + 8, 108, 0, 0, 0) +
-  ps8(s, O_f_reg(), 45, 45, 114, 101, 103, 105, 111, 110) + ps4(s, O_f_reg() + 8, 115, 0, 0, 0) +
-  ps8(s, O_f_scl(), 45, 45, 115, 99, 97, 108, 97, 114) + ps4(s, O_f_scl() + 8, 115, 0, 0, 0) +
-  ps8(s, O_f_geo(), 45, 45, 103, 101, 111, 0, 0, 0) +
-  ps8(s, O_f_geov(), 54, 53, 53, 51, 54, 44, 48, 44) + ps4(s, O_f_geov() + 8, 48, 0, 0, 0) +
-  ps8(s, O_f_scres(), 45, 45, 115, 99, 97, 108, 97, 114) + ps8(s, O_f_scres() + 8, 45, 114, 101, 115, 117, 108, 116, 0) +
-  ps1(s, O_zero(), 48) +
-  ps1(s, O_one(), 49);
+  w22_gs_autofix_283134_ps8(s, O_f_ord(), 45, 45, 111, 114, 100, 105, 110, 97) + w22_gs_autofix_283134_ps4(s, O_f_ord() + 8, 108, 0, 0, 0) +
+  w22_gs_autofix_283134_ps8(s, w22_gs_autofix_283134_O_f_reg(), 45, 45, 114, 101, 103, 105, 111, 110) + w22_gs_autofix_283134_ps4(s, w22_gs_autofix_283134_O_f_reg() + 8, 115, 0, 0, 0) +
+  w22_gs_autofix_283134_ps8(s, w22_gs_autofix_283134_O_f_scl(), 45, 45, 115, 99, 97, 108, 97, 114) + w22_gs_autofix_283134_ps4(s, w22_gs_autofix_283134_O_f_scl() + 8, 115, 0, 0, 0) +
+  w22_gs_autofix_283134_ps8(s, O_f_geo(), 45, 45, 103, 101, 111, 0, 0, 0) +
+  w22_gs_autofix_283134_ps8(s, O_f_geov(), 54, 53, 53, 51, 54, 44, 48, 44) + w22_gs_autofix_283134_ps4(s, O_f_geov() + 8, 48, 0, 0, 0) +
+  w22_gs_autofix_283134_ps8(s, w22_gs_autofix_283134_O_f_scres(), 45, 45, 115, 99, 97, 108, 97, 114) + w22_gs_autofix_283134_ps8(s, w22_gs_autofix_283134_O_f_scres() + 8, 45, 114, 101, 115, 117, 108, 116, 0) +
+  w22_gs_autofix_283134_ps1(s, O_zero(), 48) +
+  w22_gs_autofix_283134_ps1(s, O_one(), 49);
 
 fn init_strs_d(s:int) -> int =
   // "Missing value for --max-passes\n"
-  ps8(s, O_m_miss_mp(), 77, 105, 115, 115, 105, 110, 103, 32) +
-  ps8(s, O_m_miss_mp() + 8, 118, 97, 108, 117, 101, 32, 102, 111) +
-  ps8(s, O_m_miss_mp() + 16, 114, 32, 45, 45, 109, 97, 120, 45) +
-  ps8(s, O_m_miss_mp() + 24, 112, 97, 115, 115, 101, 115, 10, 0) +
+  w22_gs_autofix_283134_ps8(s, O_m_miss_mp(), 77, 105, 115, 115, 105, 110, 103, 32) +
+  w22_gs_autofix_283134_ps8(s, O_m_miss_mp() + 8, 118, 97, 108, 117, 101, 32, 102, 111) +
+  w22_gs_autofix_283134_ps8(s, O_m_miss_mp() + 16, 114, 32, 45, 45, 109, 97, 120, 45) +
+  w22_gs_autofix_283134_ps8(s, O_m_miss_mp() + 24, 112, 97, 115, 115, 101, 115, 10, 0) +
   // "Unknown option: "
-  ps8(s, O_m_unk(), 85, 110, 107, 110, 111, 119, 110, 32) +
-  ps8(s, O_m_unk() + 8, 111, 112, 116, 105, 111, 110, 58, 32) +
+  w22_gs_autofix_283134_ps8(s, O_m_unk(), 85, 110, 107, 110, 111, 119, 110, 32) +
+  w22_gs_autofix_283134_ps8(s, O_m_unk() + 8, 111, 112, 116, 105, 111, 110, 58, 32) +
   // "Missing "
-  ps8(s, O_m_miss(), 77, 105, 115, 115, 105, 110, 103, 32) +
+  w22_gs_autofix_283134_ps8(s, O_m_miss(), 77, 105, 115, 115, 105, 110, 103, 32) +
   // "Missing executable "
-  ps8(s, O_m_misse(), 77, 105, 115, 115, 105, 110, 103, 32) +
-  ps8(s, O_m_misse() + 8, 101, 120, 101, 99, 117, 116, 97, 98) +
-  ps4(s, O_m_misse() + 16, 108, 101, 32, 0) +
+  w22_gs_autofix_283134_ps8(s, O_m_misse(), 77, 105, 115, 115, 105, 110, 103, 32) +
+  w22_gs_autofix_283134_ps8(s, O_m_misse() + 8, 101, 120, 101, 99, 117, 116, 97, 98) +
+  w22_gs_autofix_283134_ps4(s, O_m_misse() + 16, 108, 101, 32, 0) +
   // "Missing input file: "
-  ps8(s, O_m_missi(), 77, 105, 115, 115, 105, 110, 103, 32) +
-  ps8(s, O_m_missi() + 8, 105, 110, 112, 117, 116, 32, 102, 105) +
-  ps4(s, O_m_missi() + 16, 108, 101, 58, 32) +
+  w22_gs_autofix_283134_ps8(s, O_m_missi(), 77, 105, 115, 115, 105, 110, 103, 32) +
+  w22_gs_autofix_283134_ps8(s, O_m_missi() + 8, 105, 110, 112, 117, 116, 32, 102, 105) +
+  w22_gs_autofix_283134_ps4(s, O_m_missi() + 16, 108, 101, 58, 32) +
   // "KERNEL_SIGNAL="
-  ps8(s, O_m_ksig(), 75, 69, 82, 78, 69, 76, 95, 83) +
-  ps8(s, O_m_ksig() + 8, 73, 71, 78, 65, 76, 61, 0, 0);
+  w22_gs_autofix_283134_ps8(s, O_m_ksig(), 75, 69, 82, 78, 69, 76, 95, 83) +
+  w22_gs_autofix_283134_ps8(s, O_m_ksig() + 8, 73, 71, 78, 65, 76, 61, 0, 0);
 
 fn init_strs_e(s:int) -> int =
   // "/tools/gs-native-authoring/authoring_kernel.gs" (46)
-  ps8(s, O_p_ksrc(), 47, 116, 111, 111, 108, 115, 47, 103) +
-  ps8(s, O_p_ksrc() + 8, 115, 45, 110, 97, 116, 105, 118, 101) +
-  ps8(s, O_p_ksrc() + 16, 45, 97, 117, 116, 104, 111, 114, 105) +
-  ps8(s, O_p_ksrc() + 24, 110, 103, 47, 97, 117, 116, 104, 111) +
-  ps8(s, O_p_ksrc() + 32, 114, 105, 110, 103, 95, 107, 101, 114) +
-  ps8(s, O_p_ksrc() + 40, 110, 101, 108, 46, 103, 115, 0, 0) +
+  w22_gs_autofix_283134_ps8(s, O_p_ksrc(), 47, 116, 111, 111, 108, 115, 47, 103) +
+  w22_gs_autofix_283134_ps8(s, O_p_ksrc() + 8, 115, 45, 110, 97, 116, 105, 118, 101) +
+  w22_gs_autofix_283134_ps8(s, O_p_ksrc() + 16, 45, 97, 117, 116, 104, 111, 114, 105) +
+  w22_gs_autofix_283134_ps8(s, O_p_ksrc() + 24, 110, 103, 47, 97, 117, 116, 104, 111) +
+  w22_gs_autofix_283134_ps8(s, O_p_ksrc() + 32, 114, 105, 110, 103, 95, 107, 101, 114) +
+  w22_gs_autofix_283134_ps8(s, O_p_ksrc() + 40, 110, 101, 108, 46, 103, 115, 0, 0) +
   // "/tools/gs-native-authoring/gs_authoring_kernel.elf" (50)
-  ps8(s, O_p_kelf(), 47, 116, 111, 111, 108, 115, 47, 103) +
-  ps8(s, O_p_kelf() + 8, 115, 45, 110, 97, 116, 105, 118, 101) +
-  ps8(s, O_p_kelf() + 16, 45, 97, 117, 116, 104, 111, 114, 105) +
-  ps8(s, O_p_kelf() + 24, 110, 103, 47, 103, 115, 95, 97, 117) +
-  ps8(s, O_p_kelf() + 32, 116, 104, 111, 114, 105, 110, 103, 95) +
-  ps8(s, O_p_kelf() + 40, 107, 101, 114, 110, 101, 108, 46, 101) +
-  ps4(s, O_p_kelf() + 48, 108, 102, 0, 0);
+  w22_gs_autofix_283134_ps8(s, O_p_kelf(), 47, 116, 111, 111, 108, 115, 47, 103) +
+  w22_gs_autofix_283134_ps8(s, O_p_kelf() + 8, 115, 45, 110, 97, 116, 105, 118, 101) +
+  w22_gs_autofix_283134_ps8(s, O_p_kelf() + 16, 45, 97, 117, 116, 104, 111, 114, 105) +
+  w22_gs_autofix_283134_ps8(s, O_p_kelf() + 24, 110, 103, 47, 103, 115, 95, 97, 117) +
+  w22_gs_autofix_283134_ps8(s, O_p_kelf() + 32, 116, 104, 111, 114, 105, 110, 103, 95) +
+  w22_gs_autofix_283134_ps8(s, O_p_kelf() + 40, 107, 101, 114, 110, 101, 108, 46, 101) +
+  w22_gs_autofix_283134_ps4(s, O_p_kelf() + 48, 108, 102, 0, 0);
 
 fn init_strs_f(s:int) -> int =
   // "/selfhost-pure-gs/gates/native-authoring-kernel-v2/gs_native_authoring_core.elf" (79)
-  ps8(s, O_p_acore(), 47, 115, 101, 108, 102, 104, 111, 115) +
-  ps8(s, O_p_acore() + 8, 116, 45, 112, 117, 114, 101, 45, 103) +
-  ps8(s, O_p_acore() + 16, 115, 47, 103, 97, 116, 101, 115, 47) +
-  ps8(s, O_p_acore() + 24, 110, 97, 116, 105, 118, 101, 45, 97) +
-  ps8(s, O_p_acore() + 32, 117, 116, 104, 111, 114, 105, 110, 103) +
-  ps8(s, O_p_acore() + 40, 45, 107, 101, 114, 110, 101, 108, 45) +
-  ps8(s, O_p_acore() + 48, 118, 50, 47, 103, 115, 95, 110, 97) +
-  ps8(s, O_p_acore() + 56, 116, 105, 118, 101, 95, 97, 117, 116) +
-  ps8(s, O_p_acore() + 64, 104, 111, 114, 105, 110, 103, 95, 99) +
-  ps8(s, O_p_acore() + 72, 111, 114, 101, 46, 101, 108, 102, 0);
+  w22_gs_autofix_283134_ps8(s, O_p_acore(), 47, 115, 101, 108, 102, 104, 111, 115) +
+  w22_gs_autofix_283134_ps8(s, O_p_acore() + 8, 116, 45, 112, 117, 114, 101, 45, 103) +
+  w22_gs_autofix_283134_ps8(s, O_p_acore() + 16, 115, 47, 103, 97, 116, 101, 115, 47) +
+  w22_gs_autofix_283134_ps8(s, O_p_acore() + 24, 110, 97, 116, 105, 118, 101, 45, 97) +
+  w22_gs_autofix_283134_ps8(s, O_p_acore() + 32, 117, 116, 104, 111, 114, 105, 110, 103) +
+  w22_gs_autofix_283134_ps8(s, O_p_acore() + 40, 45, 107, 101, 114, 110, 101, 108, 45) +
+  w22_gs_autofix_283134_ps8(s, O_p_acore() + 48, 118, 50, 47, 103, 115, 95, 110, 97) +
+  w22_gs_autofix_283134_ps8(s, O_p_acore() + 56, 116, 105, 118, 101, 95, 97, 117, 116) +
+  w22_gs_autofix_283134_ps8(s, O_p_acore() + 64, 104, 111, 114, 105, 110, 103, 95, 99) +
+  w22_gs_autofix_283134_ps8(s, O_p_acore() + 72, 111, 114, 101, 46, 101, 108, 102, 0);
 
 fn init_strs_g(s:int) -> int =
   // "/selfhost-pure-gs/gates/native-authoring-kernel-v2/gs_native_wp_repair_core.elf" (79)
-  ps8(s, O_p_wcore(), 47, 115, 101, 108, 102, 104, 111, 115) +
-  ps8(s, O_p_wcore() + 8, 116, 45, 112, 117, 114, 101, 45, 103) +
-  ps8(s, O_p_wcore() + 16, 115, 47, 103, 97, 116, 101, 115, 47) +
-  ps8(s, O_p_wcore() + 24, 110, 97, 116, 105, 118, 101, 45, 97) +
-  ps8(s, O_p_wcore() + 32, 117, 116, 104, 111, 114, 105, 110, 103) +
-  ps8(s, O_p_wcore() + 40, 45, 107, 101, 114, 110, 101, 108, 45) +
-  ps8(s, O_p_wcore() + 48, 118, 50, 47, 103, 115, 95, 110, 97) +
-  ps8(s, O_p_wcore() + 56, 116, 105, 118, 101, 95, 119, 112, 95) +
-  ps8(s, O_p_wcore() + 64, 114, 101, 112, 97, 105, 114, 95, 99) +
-  ps8(s, O_p_wcore() + 72, 111, 114, 101, 46, 101, 108, 102, 0);
+  w22_gs_autofix_283134_ps8(s, O_p_wcore(), 47, 115, 101, 108, 102, 104, 111, 115) +
+  w22_gs_autofix_283134_ps8(s, O_p_wcore() + 8, 116, 45, 112, 117, 114, 101, 45, 103) +
+  w22_gs_autofix_283134_ps8(s, O_p_wcore() + 16, 115, 47, 103, 97, 116, 101, 115, 47) +
+  w22_gs_autofix_283134_ps8(s, O_p_wcore() + 24, 110, 97, 116, 105, 118, 101, 45, 97) +
+  w22_gs_autofix_283134_ps8(s, O_p_wcore() + 32, 117, 116, 104, 111, 114, 105, 110, 103) +
+  w22_gs_autofix_283134_ps8(s, O_p_wcore() + 40, 45, 107, 101, 114, 110, 101, 108, 45) +
+  w22_gs_autofix_283134_ps8(s, O_p_wcore() + 48, 118, 50, 47, 103, 115, 95, 110, 97) +
+  w22_gs_autofix_283134_ps8(s, O_p_wcore() + 56, 116, 105, 118, 101, 95, 119, 112, 95) +
+  w22_gs_autofix_283134_ps8(s, O_p_wcore() + 64, 114, 101, 112, 97, 105, 114, 95, 99) +
+  w22_gs_autofix_283134_ps8(s, O_p_wcore() + 72, 111, 114, 101, 46, 101, 108, 102, 0);
 
 fn init_strs_h(s:int) -> int =
   // "/selfhost-pure-gs/gates/native-authoring-kernel-v2/build_and_test.sh" (68)
-  ps8(s, O_p_bsh(), 47, 115, 101, 108, 102, 104, 111, 115) +
-  ps8(s, O_p_bsh() + 8, 116, 45, 112, 117, 114, 101, 45, 103) +
-  ps8(s, O_p_bsh() + 16, 115, 47, 103, 97, 116, 101, 115, 47) +
-  ps8(s, O_p_bsh() + 24, 110, 97, 116, 105, 118, 101, 45, 97) +
-  ps8(s, O_p_bsh() + 32, 117, 116, 104, 111, 114, 105, 110, 103) +
-  ps8(s, O_p_bsh() + 40, 45, 107, 101, 114, 110, 101, 108, 45) +
-  ps8(s, O_p_bsh() + 48, 118, 50, 47, 98, 117, 105, 108, 100) +
-  ps8(s, O_p_bsh() + 56, 95, 97, 110, 100, 95, 116, 101, 115) +
-  ps8(s, O_p_bsh() + 64, 116, 46, 115, 104, 0, 0, 0, 0) +
+  w22_gs_autofix_283134_ps8(s, O_p_bsh(), 47, 115, 101, 108, 102, 104, 111, 115) +
+  w22_gs_autofix_283134_ps8(s, O_p_bsh() + 8, 116, 45, 112, 117, 114, 101, 45, 103) +
+  w22_gs_autofix_283134_ps8(s, O_p_bsh() + 16, 115, 47, 103, 97, 116, 101, 115, 47) +
+  w22_gs_autofix_283134_ps8(s, O_p_bsh() + 24, 110, 97, 116, 105, 118, 101, 45, 97) +
+  w22_gs_autofix_283134_ps8(s, O_p_bsh() + 32, 117, 116, 104, 111, 114, 105, 110, 103) +
+  w22_gs_autofix_283134_ps8(s, O_p_bsh() + 40, 45, 107, 101, 114, 110, 101, 108, 45) +
+  w22_gs_autofix_283134_ps8(s, O_p_bsh() + 48, 118, 50, 47, 98, 117, 105, 108, 100) +
+  w22_gs_autofix_283134_ps8(s, O_p_bsh() + 56, 95, 97, 110, 100, 95, 116, 101, 115) +
+  w22_gs_autofix_283134_ps8(s, O_p_bsh() + 64, 116, 46, 115, 104, 0, 0, 0, 0) +
   // "/bootstrap/gs-seed.x86_64.elf" (29)
-  ps8(s, O_p_comp(), 47, 98, 111, 111, 116, 115, 116, 114) +
-  ps8(s, O_p_comp() + 8, 97, 112, 47, 103, 115, 45, 115, 101) +
-  ps8(s, O_p_comp() + 16, 101, 100, 46, 120, 56, 54, 95, 54) +
-  ps8(s, O_p_comp() + 24, 52, 46, 101, 108, 102, 0, 0, 0);
+  w22_gs_autofix_283134_ps8(s, w22_gs_autofix_283134_O_p_comp(), 47, 98, 111, 111, 116, 115, 116, 114) +
+  w22_gs_autofix_283134_ps8(s, w22_gs_autofix_283134_O_p_comp() + 8, 97, 112, 47, 103, 115, 45, 115, 101) +
+  w22_gs_autofix_283134_ps8(s, w22_gs_autofix_283134_O_p_comp() + 16, 101, 100, 46, 120, 56, 54, 95, 54) +
+  w22_gs_autofix_283134_ps8(s, w22_gs_autofix_283134_O_p_comp() + 24, 52, 46, 101, 108, 102, 0, 0, 0);
 
 // Usage string matches gs-autofix.sh lines 57-68 verbatim
 fn init_usage_1(u:int) -> int =
   // "Usage: scripts/gs autofix [--json] [--check] [--repair] [--deterministic] [--max-passes N] [--build] [--selftest] [--classify] <file.gs|->\n\n"
-  ps8(u, 0, 85, 115, 97, 103, 101, 58, 32, 115) +
-  ps8(u, 8, 99, 114, 105, 112, 116, 115, 47, 103) +
-  ps8(u, 16, 115, 32, 97, 117, 116, 111, 102, 105) +
-  ps8(u, 24, 120, 32, 91, 45, 45, 106, 115, 111) +
-  ps8(u, 32, 110, 93, 32, 91, 45, 45, 99, 104) +
-  ps8(u, 40, 101, 99, 107, 93, 32, 91, 45, 45) +
-  ps8(u, 48, 114, 101, 112, 97, 105, 114, 93, 32) +
-  ps8(u, 56, 91, 45, 45, 100, 101, 116, 101, 114) +
-  ps8(u, 64, 109, 105, 110, 105, 115, 116, 105, 99) +
-  ps8(u, 72, 93, 32, 91, 45, 45, 109, 97, 120) +
-  ps8(u, 80, 45, 112, 97, 115, 115, 101, 115, 32) +
-  ps8(u, 88, 78, 93, 32, 91, 45, 45, 98, 117) +
-  ps8(u, 96, 105, 108, 100, 93, 32, 91, 45, 45) +
-  ps8(u, 104, 115, 101, 108, 102, 116, 101, 115, 116) +
-  ps8(u, 112, 93, 32, 91, 45, 45, 99, 108, 97) +
-  ps8(u, 120, 115, 115, 105, 102, 121, 93, 32, 60) +
-  ps8(u, 128, 102, 105, 108, 101, 46, 103, 115, 124) +
-  ps4(u, 136, 45, 62, 10, 10);
+  w22_gs_autofix_283134_ps8(u, 0, 85, 115, 97, 103, 101, 58, 32, 115) +
+  w22_gs_autofix_283134_ps8(u, 8, 99, 114, 105, 112, 116, 115, 47, 103) +
+  w22_gs_autofix_283134_ps8(u, 16, 115, 32, 97, 117, 116, 111, 102, 105) +
+  w22_gs_autofix_283134_ps8(u, 24, 120, 32, 91, 45, 45, 106, 115, 111) +
+  w22_gs_autofix_283134_ps8(u, 32, 110, 93, 32, 91, 45, 45, 99, 104) +
+  w22_gs_autofix_283134_ps8(u, 40, 101, 99, 107, 93, 32, 91, 45, 45) +
+  w22_gs_autofix_283134_ps8(u, 48, 114, 101, 112, 97, 105, 114, 93, 32) +
+  w22_gs_autofix_283134_ps8(u, 56, 91, 45, 45, 100, 101, 116, 101, 114) +
+  w22_gs_autofix_283134_ps8(u, 64, 109, 105, 110, 105, 115, 116, 105, 99) +
+  w22_gs_autofix_283134_ps8(u, 72, 93, 32, 91, 45, 45, 109, 97, 120) +
+  w22_gs_autofix_283134_ps8(u, 80, 45, 112, 97, 115, 115, 101, 115, 32) +
+  w22_gs_autofix_283134_ps8(u, 88, 78, 93, 32, 91, 45, 45, 98, 117) +
+  w22_gs_autofix_283134_ps8(u, 96, 105, 108, 100, 93, 32, 91, 45, 45) +
+  w22_gs_autofix_283134_ps8(u, 104, 115, 101, 108, 102, 116, 101, 115, 116) +
+  w22_gs_autofix_283134_ps8(u, 112, 93, 32, 91, 45, 45, 99, 108, 97) +
+  w22_gs_autofix_283134_ps8(u, 120, 115, 115, 105, 102, 121, 93, 32, 60) +
+  w22_gs_autofix_283134_ps8(u, 128, 102, 105, 108, 101, 46, 103, 115, 124) +
+  w22_gs_autofix_283134_ps4(u, 136, 45, 62, 10, 10);
 
 fn init_usage_2(u:int) -> int =
   // "Thin pure-POSIX launcher for the zero-libc Authoring Kernel v2 ELF64 subsystem.\n" (80)
-  ps8(u, 140, 84, 104, 105, 110, 32, 112, 117, 114) +
-  ps8(u, 148, 101, 45, 80, 79, 83, 73, 88, 32) +
-  ps8(u, 156, 108, 97, 117, 110, 99, 104, 101, 114) +
-  ps8(u, 164, 32, 102, 111, 114, 32, 116, 104, 101) +
-  ps8(u, 172, 32, 122, 101, 114, 111, 45, 108, 105) +
-  ps8(u, 180, 98, 99, 32, 65, 117, 116, 104, 111) +
-  ps8(u, 188, 114, 105, 110, 103, 32, 75, 101, 114) +
-  ps8(u, 196, 110, 101, 108, 32, 118, 50, 32, 69) +
-  ps8(u, 204, 76, 70, 54, 52, 32, 115, 117, 98) +
-  ps8(u, 212, 115, 121, 115, 116, 101, 109, 46, 10);
+  w22_gs_autofix_283134_ps8(u, 140, 84, 104, 105, 110, 32, 112, 117, 114) +
+  w22_gs_autofix_283134_ps8(u, 148, 101, 45, 80, 79, 83, 73, 88, 32) +
+  w22_gs_autofix_283134_ps8(u, 156, 108, 97, 117, 110, 99, 104, 101, 114) +
+  w22_gs_autofix_283134_ps8(u, 164, 32, 102, 111, 114, 32, 116, 104, 101) +
+  w22_gs_autofix_283134_ps8(u, 172, 32, 122, 101, 114, 111, 45, 108, 105) +
+  w22_gs_autofix_283134_ps8(u, 180, 98, 99, 32, 65, 117, 116, 104, 111) +
+  w22_gs_autofix_283134_ps8(u, 188, 114, 105, 110, 103, 32, 75, 101, 114) +
+  w22_gs_autofix_283134_ps8(u, 196, 110, 101, 108, 32, 118, 50, 32, 69) +
+  w22_gs_autofix_283134_ps8(u, 204, 76, 70, 54, 52, 32, 115, 117, 98) +
+  w22_gs_autofix_283134_ps8(u, 212, 115, 121, 115, 116, 101, 109, 46, 10);
 
 fn init_usage_3(u:int) -> int =
   // "  --json          Emit strict schema-validated JSON from the zero-libc ELF64 kernel\n" (84)
-  ps8(u, 220, 32, 32, 45, 45, 106, 115, 111, 110) +
-  ps8(u, 228, 32, 32, 32, 32, 32, 32, 32, 32) +
-  ps8(u, 236, 32, 32, 69, 109, 105, 116, 32, 115) +
-  ps8(u, 244, 116, 114, 105, 99, 116, 32, 115, 99) +
-  ps8(u, 252, 104, 101, 109, 97, 45, 118, 97, 108) +
-  ps8(u, 260, 105, 100, 97, 116, 101, 100, 32, 74) +
-  ps8(u, 268, 83, 79, 78, 32, 102, 114, 111, 109) +
-  ps8(u, 276, 32, 116, 104, 101, 32, 122, 101, 114) +
-  ps8(u, 284, 111, 45, 108, 105, 98, 99, 32, 69) +
-  ps8(u, 292, 76, 70, 54, 52, 32, 107, 101, 114) +
-  ps4(u, 300, 110, 101, 108, 10);
+  w22_gs_autofix_283134_ps8(u, 220, 32, 32, 45, 45, 106, 115, 111, 110) +
+  w22_gs_autofix_283134_ps8(u, 228, 32, 32, 32, 32, 32, 32, 32, 32) +
+  w22_gs_autofix_283134_ps8(u, 236, 32, 32, 69, 109, 105, 116, 32, 115) +
+  w22_gs_autofix_283134_ps8(u, 244, 116, 114, 105, 99, 116, 32, 115, 99) +
+  w22_gs_autofix_283134_ps8(u, 252, 104, 101, 109, 97, 45, 118, 97, 108) +
+  w22_gs_autofix_283134_ps8(u, 260, 105, 100, 97, 116, 101, 100, 32, 74) +
+  w22_gs_autofix_283134_ps8(u, 268, 83, 79, 78, 32, 102, 114, 111, 109) +
+  w22_gs_autofix_283134_ps8(u, 276, 32, 116, 104, 101, 32, 122, 101, 114) +
+  w22_gs_autofix_283134_ps8(u, 284, 111, 45, 108, 105, 98, 99, 32, 69) +
+  w22_gs_autofix_283134_ps8(u, 292, 76, 70, 54, 52, 32, 107, 101, 114) +
+  w22_gs_autofix_283134_ps4(u, 300, 110, 101, 108, 10);
 
 fn init_usage_4(u:int) -> int =
   // "  --check         Exit 1 if normalization changes input or residual errors remain\n" (82)
-  ps8(u, 304, 32, 32, 45, 45, 99, 104, 101, 99) +
-  ps8(u, 312, 107, 32, 32, 32, 32, 32, 32, 32) +
-  ps8(u, 320, 32, 32, 69, 120, 105, 116, 32, 49) +
-  ps8(u, 328, 32, 105, 102, 32, 110, 111, 114, 109) +
-  ps8(u, 336, 97, 108, 105, 122, 97, 116, 105, 111) +
-  ps8(u, 344, 110, 32, 99, 104, 97, 110, 103, 101) +
-  ps8(u, 352, 115, 32, 105, 110, 112, 117, 116, 32) +
-  ps8(u, 360, 111, 114, 32, 114, 101, 115, 105, 100) +
-  ps8(u, 368, 117, 97, 108, 32, 101, 114, 114, 111) +
-  ps8(u, 376, 114, 115, 32, 114, 101, 109, 97, 105) +
-  ps4(u, 384, 110, 10, 0, 0);
+  w22_gs_autofix_283134_ps8(u, 304, 32, 32, 45, 45, 99, 104, 101, 99) +
+  w22_gs_autofix_283134_ps8(u, 312, 107, 32, 32, 32, 32, 32, 32, 32) +
+  w22_gs_autofix_283134_ps8(u, 320, 32, 32, 69, 120, 105, 116, 32, 49) +
+  w22_gs_autofix_283134_ps8(u, 328, 32, 105, 102, 32, 110, 111, 114, 109) +
+  w22_gs_autofix_283134_ps8(u, 336, 97, 108, 105, 122, 97, 116, 105, 111) +
+  w22_gs_autofix_283134_ps8(u, 344, 110, 32, 99, 104, 97, 110, 103, 101) +
+  w22_gs_autofix_283134_ps8(u, 352, 115, 32, 105, 110, 112, 117, 116, 32) +
+  w22_gs_autofix_283134_ps8(u, 360, 111, 114, 32, 114, 101, 115, 105, 100) +
+  w22_gs_autofix_283134_ps8(u, 368, 117, 97, 108, 32, 101, 114, 114, 111) +
+  w22_gs_autofix_283134_ps8(u, 376, 114, 115, 32, 114, 101, 109, 97, 105) +
+  w22_gs_autofix_283134_ps4(u, 384, 110, 10, 0, 0);
 
 fn init_usage_5(u:int) -> int =
   // "  --repair        Run WP precondition synthesis (gs_native_wp_repair_core.elf) after autofix\n" (93)
-  ps8(u, 386, 32, 32, 45, 45, 114, 101, 112, 97) +
-  ps8(u, 394, 105, 114, 32, 32, 32, 32, 32, 32) +
-  ps8(u, 402, 32, 32, 82, 117, 110, 32, 87, 80) +
-  ps8(u, 410, 32, 112, 114, 101, 99, 111, 110, 100) +
-  ps8(u, 418, 105, 116, 105, 111, 110, 32, 115, 121) +
-  ps8(u, 426, 110, 116, 104, 101, 115, 105, 115, 32) +
-  ps8(u, 434, 40, 103, 115, 95, 110, 97, 116, 105) +
-  ps8(u, 442, 118, 101, 95, 119, 112, 95, 114, 101) +
-  ps8(u, 450, 112, 97, 105, 114, 95, 99, 111, 114) +
-  ps8(u, 458, 101, 46, 101, 108, 102, 41, 32, 97) +
-  ps8(u, 466, 102, 116, 101, 114, 32, 97, 117, 116) +
-  ps8(u, 474, 111, 102, 105, 120, 10, 0, 0, 0);
+  w22_gs_autofix_283134_ps8(u, 386, 32, 32, 45, 45, 114, 101, 112, 97) +
+  w22_gs_autofix_283134_ps8(u, 394, 105, 114, 32, 32, 32, 32, 32, 32) +
+  w22_gs_autofix_283134_ps8(u, 402, 32, 32, 82, 117, 110, 32, 87, 80) +
+  w22_gs_autofix_283134_ps8(u, 410, 32, 112, 114, 101, 99, 111, 110, 100) +
+  w22_gs_autofix_283134_ps8(u, 418, 105, 116, 105, 111, 110, 32, 115, 121) +
+  w22_gs_autofix_283134_ps8(u, 426, 110, 116, 104, 101, 115, 105, 115, 32) +
+  w22_gs_autofix_283134_ps8(u, 434, 40, 103, 115, 95, 110, 97, 116, 105) +
+  w22_gs_autofix_283134_ps8(u, 442, 118, 101, 95, 119, 112, 95, 114, 101) +
+  w22_gs_autofix_283134_ps8(u, 450, 112, 97, 105, 114, 95, 99, 111, 114) +
+  w22_gs_autofix_283134_ps8(u, 458, 101, 46, 101, 108, 102, 41, 32, 97) +
+  w22_gs_autofix_283134_ps8(u, 466, 102, 116, 101, 114, 32, 97, 117, 116) +
+  w22_gs_autofix_283134_ps8(u, 474, 111, 102, 105, 120, 10, 0, 0, 0);
 
 fn init_usage_6(u:int) -> int =
   // "  --deterministic Zero elapsedUs for reproducible JSON output\n" (62)
-  ps8(u, 479, 32, 32, 45, 45, 100, 101, 116, 101) +
-  ps8(u, 487, 114, 109, 105, 110, 105, 115, 116, 105) +
-  ps8(u, 495, 99, 32, 90, 101, 114, 111, 32, 101) +
-  ps8(u, 503, 108, 97, 112, 115, 101, 100, 85, 115) +
-  ps8(u, 511, 32, 102, 111, 114, 32, 114, 101, 112) +
-  ps8(u, 519, 114, 111, 100, 117, 99, 105, 98, 108) +
-  ps8(u, 527, 101, 32, 74, 83, 79, 78, 32, 111) +
-  ps8(u, 535, 117, 116, 112, 117, 116, 10, 0, 0);
+  w22_gs_autofix_283134_ps8(u, 479, 32, 32, 45, 45, 100, 101, 116, 101) +
+  w22_gs_autofix_283134_ps8(u, 487, 114, 109, 105, 110, 105, 115, 116, 105) +
+  w22_gs_autofix_283134_ps8(u, 495, 99, 32, 90, 101, 114, 111, 32, 101) +
+  w22_gs_autofix_283134_ps8(u, 503, 108, 97, 112, 115, 101, 100, 85, 115) +
+  w22_gs_autofix_283134_ps8(u, 511, 32, 102, 111, 114, 32, 114, 101, 112) +
+  w22_gs_autofix_283134_ps8(u, 519, 114, 111, 100, 117, 99, 105, 98, 108) +
+  w22_gs_autofix_283134_ps8(u, 527, 101, 32, 74, 83, 79, 78, 32, 111) +
+  w22_gs_autofix_283134_ps8(u, 535, 117, 116, 112, 117, 116, 10, 0, 0);
 
 fn init_usage_7(u:int) -> int =
   // "  --max-passes N  Limit kernel autofix iterations (default: 40)\n" (64)
-  ps8(u, 541, 32, 32, 45, 45, 109, 97, 120, 45) +
-  ps8(u, 549, 112, 97, 115, 115, 101, 115, 32, 78) +
-  ps8(u, 557, 32, 32, 76, 105, 109, 105, 116, 32) +
-  ps8(u, 565, 107, 101, 114, 110, 101, 108, 32, 97) +
-  ps8(u, 573, 117, 116, 111, 102, 105, 120, 32, 105) +
-  ps8(u, 581, 116, 101, 114, 97, 116, 105, 111, 110) +
-  ps8(u, 589, 115, 32, 40, 100, 101, 102, 97, 117) +
-  ps8(u, 597, 108, 116, 58, 32, 52, 48, 41, 10);
+  w22_gs_autofix_283134_ps8(u, 541, 32, 32, 45, 45, 109, 97, 120, 45) +
+  w22_gs_autofix_283134_ps8(u, 549, 112, 97, 115, 115, 101, 115, 32, 78) +
+  w22_gs_autofix_283134_ps8(u, 557, 32, 32, 76, 105, 109, 105, 116, 32) +
+  w22_gs_autofix_283134_ps8(u, 565, 107, 101, 114, 110, 101, 108, 32, 97) +
+  w22_gs_autofix_283134_ps8(u, 573, 117, 116, 111, 102, 105, 120, 32, 105) +
+  w22_gs_autofix_283134_ps8(u, 581, 116, 101, 114, 97, 116, 105, 111, 110) +
+  w22_gs_autofix_283134_ps8(u, 589, 115, 32, 40, 100, 101, 102, 97, 117) +
+  w22_gs_autofix_283134_ps8(u, 597, 108, 116, 58, 32, 52, 48, 41, 10);
 
 fn init_usage_8(u:int) -> int =
   // "  --build         Rebuild pure-GS classifier and zero-libc authoring/WP ELF64 kernels\n" (86)
-  ps8(u, 605, 32, 32, 45, 45, 98, 117, 105, 108) +
-  ps8(u, 613, 100, 32, 32, 32, 32, 32, 32, 32) +
-  ps8(u, 621, 32, 32, 82, 101, 98, 117, 105, 108) +
-  ps8(u, 629, 100, 32, 112, 117, 114, 101, 45, 71) +
-  ps8(u, 637, 83, 32, 99, 108, 97, 115, 115, 105) +
-  ps8(u, 645, 102, 105, 101, 114, 32, 97, 110, 100) +
-  ps8(u, 653, 32, 122, 101, 114, 111, 45, 108, 105) +
-  ps8(u, 661, 98, 99, 32, 97, 117, 116, 104, 111) +
-  ps8(u, 669, 114, 105, 110, 103, 47, 87, 80, 32) +
-  ps8(u, 677, 69, 76, 70, 54, 52, 32, 107, 101) +
-  ps8(u, 685, 114, 110, 101, 108, 115, 10, 0, 0);
+  w22_gs_autofix_283134_ps8(u, 605, 32, 32, 45, 45, 98, 117, 105, 108) +
+  w22_gs_autofix_283134_ps8(u, 613, 100, 32, 32, 32, 32, 32, 32, 32) +
+  w22_gs_autofix_283134_ps8(u, 621, 32, 32, 82, 101, 98, 117, 105, 108) +
+  w22_gs_autofix_283134_ps8(u, 629, 100, 32, 112, 117, 114, 101, 45, 71) +
+  w22_gs_autofix_283134_ps8(u, 637, 83, 32, 99, 108, 97, 115, 115, 105) +
+  w22_gs_autofix_283134_ps8(u, 645, 102, 105, 101, 114, 32, 97, 110, 100) +
+  w22_gs_autofix_283134_ps8(u, 653, 32, 122, 101, 114, 111, 45, 108, 105) +
+  w22_gs_autofix_283134_ps8(u, 661, 98, 99, 32, 97, 117, 116, 104, 111) +
+  w22_gs_autofix_283134_ps8(u, 669, 114, 105, 110, 103, 47, 87, 80, 32) +
+  w22_gs_autofix_283134_ps8(u, 677, 69, 76, 70, 54, 52, 32, 107, 101) +
+  w22_gs_autofix_283134_ps8(u, 685, 114, 110, 101, 108, 115, 10, 0, 0);
 
 fn init_usage_9(u:int) -> int =
   // "  --selftest      Run built-in selftests on both zero-libc ELF64 kernels\n" (73)
-  ps8(u, 691, 32, 32, 45, 45, 115, 101, 108, 102) +
-  ps8(u, 699, 116, 101, 115, 116, 32, 32, 32, 32) +
-  ps8(u, 707, 32, 32, 82, 117, 110, 32, 98, 117) +
-  ps8(u, 715, 105, 108, 116, 45, 105, 110, 32, 115) +
-  ps8(u, 723, 101, 108, 102, 116, 101, 115, 116, 115) +
-  ps8(u, 731, 32, 111, 110, 32, 98, 111, 116, 104) +
-  ps8(u, 739, 32, 122, 101, 114, 111, 45, 108, 105) +
-  ps8(u, 747, 98, 99, 32, 69, 76, 70, 54, 52) +
-  ps8(u, 755, 32, 107, 101, 114, 110, 101, 108, 115) +
-  ps1(u, 763, 10) +
+  w22_gs_autofix_283134_ps8(u, 691, 32, 32, 45, 45, 115, 101, 108, 102) +
+  w22_gs_autofix_283134_ps8(u, 699, 116, 101, 115, 116, 32, 32, 32, 32) +
+  w22_gs_autofix_283134_ps8(u, 707, 32, 32, 82, 117, 110, 32, 98, 117) +
+  w22_gs_autofix_283134_ps8(u, 715, 105, 108, 116, 45, 105, 110, 32, 115) +
+  w22_gs_autofix_283134_ps8(u, 723, 101, 108, 102, 116, 101, 115, 116, 115) +
+  w22_gs_autofix_283134_ps8(u, 731, 32, 111, 110, 32, 98, 111, 116, 104) +
+  w22_gs_autofix_283134_ps8(u, 739, 32, 122, 101, 114, 111, 45, 108, 105) +
+  w22_gs_autofix_283134_ps8(u, 747, 98, 99, 32, 69, 76, 70, 54, 52) +
+  w22_gs_autofix_283134_ps8(u, 755, 32, 107, 101, 114, 110, 101, 108, 115) +
+  w22_gs_autofix_283134_ps1(u, 763, 10) +
   // "  --classify      Print pure-GS gs_authoring_kernel.elf bitmask signal for input\n" (81)
-  ps8(u, 764, 32, 32, 45, 45, 99, 108, 97, 115) +
-  ps8(u, 772, 115, 105, 102, 121, 32, 32, 32, 32) +
-  ps8(u, 780, 32, 32, 80, 114, 105, 110, 116, 32) +
-  ps8(u, 788, 112, 117, 114, 101, 45, 71, 83, 32) +
-  ps8(u, 796, 103, 115, 95, 97, 117, 116, 104, 111) +
-  ps8(u, 804, 114, 105, 110, 103, 95, 107, 101, 114) +
-  ps8(u, 812, 110, 101, 108, 46, 101, 108, 102, 32) +
-  ps8(u, 820, 98, 105, 116, 109, 97, 115, 107, 32) +
-  ps8(u, 828, 115, 105, 103, 110, 97, 108, 32, 102) +
-  ps8(u, 836, 111, 114, 32, 105, 110, 112, 117, 116) +
-  ps4(u, 844, 10, 0, 0, 0);
+  w22_gs_autofix_283134_ps8(u, 764, 32, 32, 45, 45, 99, 108, 97, 115) +
+  w22_gs_autofix_283134_ps8(u, 772, 115, 105, 102, 121, 32, 32, 32, 32) +
+  w22_gs_autofix_283134_ps8(u, 780, 32, 32, 80, 114, 105, 110, 116, 32) +
+  w22_gs_autofix_283134_ps8(u, 788, 112, 117, 114, 101, 45, 71, 83, 32) +
+  w22_gs_autofix_283134_ps8(u, 796, 103, 115, 95, 97, 117, 116, 104, 111) +
+  w22_gs_autofix_283134_ps8(u, 804, 114, 105, 110, 103, 95, 107, 101, 114) +
+  w22_gs_autofix_283134_ps8(u, 812, 110, 101, 108, 46, 101, 108, 102, 32) +
+  w22_gs_autofix_283134_ps8(u, 820, 98, 105, 116, 109, 97, 115, 107, 32) +
+  w22_gs_autofix_283134_ps8(u, 828, 115, 105, 103, 110, 97, 108, 32, 102) +
+  w22_gs_autofix_283134_ps8(u, 836, 111, 114, 32, 105, 110, 112, 117, 116) +
+  w22_gs_autofix_283134_ps4(u, 844, 10, 0, 0, 0);
 
-fn init_strs(s:int) -> int =
+fn w22_gs_autofix_283134_init_strs(s:int) -> int =
   init_strs_a(s) + init_strs_b(s) + init_strs_c(s) + init_strs_d(s) +
   init_strs_e(s) + init_strs_f(s) + init_strs_g(s) + init_strs_h(s) +
-  init_usage_1(s + O_usage()) + init_usage_2(s + O_usage()) + init_usage_3(s + O_usage()) +
-  init_usage_4(s + O_usage()) + init_usage_5(s + O_usage()) + init_usage_6(s + O_usage()) +
-  init_usage_7(s + O_usage()) + init_usage_8(s + O_usage()) + init_usage_9(s + O_usage());
+  init_usage_1(s + w22_gs_autofix_283134_O_usage()) + init_usage_2(s + w22_gs_autofix_283134_O_usage()) + init_usage_3(s + w22_gs_autofix_283134_O_usage()) +
+  init_usage_4(s + w22_gs_autofix_283134_O_usage()) + init_usage_5(s + w22_gs_autofix_283134_O_usage()) + init_usage_6(s + w22_gs_autofix_283134_O_usage()) +
+  init_usage_7(s + w22_gs_autofix_283134_O_usage()) + init_usage_8(s + w22_gs_autofix_283134_O_usage()) + init_usage_9(s + w22_gs_autofix_283134_O_usage());
 
 // ---- Arg parsing state inside ctx ----
 // ctx layout (offsets):
@@ -510,21 +510,21 @@ fn init_strs(s:int) -> int =
 //   272: parse_err (0=ok, 1=help, 2=err)
 //   280: skip_next (used for --max-passes value)
 
-fn parse_step(i:int, k:int, ctx:int, argc:int) -> int =
+fn w22_gs_autofix_283134_parse_step(i:int, k:int, ctx:int, argc:int) -> int =
   let err = bslice_get_u64_le(ctx, 272) in
   (err != 0 || i >= argc) ? i :
   let s = bslice_get_u64_le(ctx, 0) in
   let skip = bslice_get_u64_le(ctx, 280) in
   skip != 0 ? (let u = bslice_put_u64_le_ret(ctx, 280, 0) in i + 1 + (u & 0)) :
   let a = cli_argv_ptr(i) in
-  cstreq(a, s + O_f_json()) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 200, 1) in i + 1 + (u & 0)) :
-  cstreq(a, s + O_f_check()) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 208, 1) in i + 1 + (u & 0)) :
-  cstreq(a, s + O_f_repair()) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 216, 1) in i + 1 + (u & 0)) :
-  cstreq(a, s + O_f_det()) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 224, 1) in i + 1 + (u & 0)) :
-  cstreq(a, s + O_f_build()) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 232, 1) in i + 1 + (u & 0)) :
-  cstreq(a, s + O_f_self()) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 240, 1) in i + 1 + (u & 0)) :
-  cstreq(a, s + O_f_cls()) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 248, 1) in i + 1 + (u & 0)) :
-  cstreq(a, s + O_f_maxp()) == 1 ? (
+  w22_gs_autofix_283134_cstreq(a, s + O_f_json()) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 200, 1) in i + 1 + (u & 0)) :
+  w22_gs_autofix_283134_cstreq(a, s + O_f_check()) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 208, 1) in i + 1 + (u & 0)) :
+  w22_gs_autofix_283134_cstreq(a, s + O_f_repair()) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 216, 1) in i + 1 + (u & 0)) :
+  w22_gs_autofix_283134_cstreq(a, s + O_f_det()) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 224, 1) in i + 1 + (u & 0)) :
+  w22_gs_autofix_283134_cstreq(a, s + O_f_build()) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 232, 1) in i + 1 + (u & 0)) :
+  w22_gs_autofix_283134_cstreq(a, s + w22_gs_autofix_283134_O_f_self()) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 240, 1) in i + 1 + (u & 0)) :
+  w22_gs_autofix_283134_cstreq(a, s + O_f_cls()) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 248, 1) in i + 1 + (u & 0)) :
+  w22_gs_autofix_283134_cstreq(a, s + O_f_maxp()) == 1 ? (
     (i + 1 >= argc) ? (
       let e = emit_c(2, s + O_m_miss_mp()) in
       let u = bslice_put_u64_le_ret(ctx, 272, 2) in
@@ -535,31 +535,31 @@ fn parse_step(i:int, k:int, ctx:int, argc:int) -> int =
       i + 1 + ((u1 + u2) & 0)
     )
   ) :
-  (cstreq(a, s + O_f_h()) == 1 || cstreq(a, s + O_f_help()) == 1) ? (
-    let e = emit_c(1, s + O_usage()) in
+  (w22_gs_autofix_283134_cstreq(a, s + w22_gs_autofix_283134_O_f_h()) == 1 || w22_gs_autofix_283134_cstreq(a, s + w22_gs_autofix_283134_O_f_help()) == 1) ? (
+    let e = emit_c(1, s + w22_gs_autofix_283134_O_usage()) in
     let u = bslice_put_u64_le_ret(ctx, 272, 1) in
     i + 1 + ((e + u) & 0)
   ) :
-  cstreq(a, s + O_dash()) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 264, a) in i + 1 + (u & 0)) :
+  w22_gs_autofix_283134_cstreq(a, s + O_dash()) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 264, a) in i + 1 + (u & 0)) :
   c_b(a, 0) == 45 ? (
     let e1 = emit_c(2, s + O_m_unk()) in
     let e2 = emit_c(2, a) in
-    let e3 = emit_c(2, s + O_nl()) in
+    let e3 = emit_c(2, s + w22_gs_autofix_283134_O_nl()) in
     let u = bslice_put_u64_le_ret(ctx, 272, 2) in
     i + 1 + ((e1 + e2 + e3 + u) & 0)
   ) :
   (let u = bslice_put_u64_le_ret(ctx, 264, a) in i + 1 + (u & 0));
 
 // Helper to append base + rel into dst
-fn join_path(dst:int, base:int, rel:int) -> int =
-  let n1 = cappend(dst, 0, base) in
-  cappend(dst, n1, rel);
+fn w22_gs_autofix_283134_join_path(dst:int, base:int, rel:int) -> int =
+  let n1 = w22_gs_autofix_283134_cappend(dst, 0, base) in
+  w22_gs_autofix_283134_cappend(dst, n1, rel);
 
 // Helper to build /tmp/gs-af-<pid><suffix> into dst
 fn make_tmp(dst:int, s:int, pid:int, sc:int, suffix:int) -> int =
-  let n1 = cappend(dst, 0, s + O_tmp_pfx()) in
+  let n1 = w22_gs_autofix_283134_cappend(dst, 0, s + w22_gs_autofix_283134_O_tmp_pfx()) in
   let n2 = fmt_u64(dst, n1, pid, sc) in
-  cappend(dst, n2, suffix);
+  w22_gs_autofix_283134_cappend(dst, n2, suffix);
 
 // Helper to build argv for auth_core: --autofix [--deterministic] [--max-passes N] [--json] <in_file>
 fn build_auth_av(av:int, ctx:int, add_json:int, in_file:int) -> int =
@@ -606,9 +606,9 @@ fn afx_run_build(ctx:int) -> int =
     bslice_put_u64_le_ret(av, 0, comp) +
     bslice_put_u64_le_ret(av, 8, bslice_get_u64_le(ctx, 48)) +
     bslice_put_u64_le_ret(av, 16, bslice_get_u64_le(ctx, 56)) +
-    bslice_put_u64_le_ret(av, 24, s + O_f_reg()) +
+    bslice_put_u64_le_ret(av, 24, s + w22_gs_autofix_283134_O_f_reg()) +
     bslice_put_u64_le_ret(av, 32, s + O_one()) +
-    bslice_put_u64_le_ret(av, 40, s + O_f_scl()) +
+    bslice_put_u64_le_ret(av, 40, s + w22_gs_autofix_283134_O_f_scl()) +
     bslice_put_u64_le_ret(av, 48, s + O_zero()) +
     bslice_put_u64_le_ret(av, 56, 0) in
   let rc1 = spawn_io(comp + (u1 & 0), av, ev, stp, 0, 0) in
@@ -624,15 +624,15 @@ fn run_selftest(ctx:int) -> int =
   let acore = bslice_get_u64_le(ctx, 64) in
   let wcore = bslice_get_u64_le(ctx, 72) in
   file_exists(acore) == 0 ? (
-    let e = emit_c(2, s + O_m_miss()) + emit_c(2, acore) + emit_c(2, s + O_nl()) in 1 + (e & 0)
+    let e = emit_c(2, s + O_m_miss()) + emit_c(2, acore) + emit_c(2, s + w22_gs_autofix_283134_O_nl()) in 1 + (e & 0)
   ) :
   file_exists(wcore) == 0 ? (
-    let e = emit_c(2, s + O_m_miss()) + emit_c(2, wcore) + emit_c(2, s + O_nl()) in 1 + (e & 0)
+    let e = emit_c(2, s + O_m_miss()) + emit_c(2, wcore) + emit_c(2, s + w22_gs_autofix_283134_O_nl()) in 1 + (e & 0)
   ) :
-  let u1 = bslice_put_u64_le_ret(av, 0, acore) + bslice_put_u64_le_ret(av, 8, s + O_f_self()) + bslice_put_u64_le_ret(av, 16, 0) in
+  let u1 = bslice_put_u64_le_ret(av, 0, acore) + bslice_put_u64_le_ret(av, 8, s + w22_gs_autofix_283134_O_f_self()) + bslice_put_u64_le_ret(av, 16, 0) in
   let rc1 = spawn_io(acore + (u1 & 0), av, ev, stp, 0, 0) in
   rc1 != 0 ? rc1 :
-  let u2 = bslice_put_u64_le_ret(av, 0, wcore) + bslice_put_u64_le_ret(av, 8, s + O_f_self()) + bslice_put_u64_le_ret(av, 16, 0) in
+  let u2 = bslice_put_u64_le_ret(av, 0, wcore) + bslice_put_u64_le_ret(av, 8, s + w22_gs_autofix_283134_O_f_self()) + bslice_put_u64_le_ret(av, 16, 0) in
   spawn_io(wcore + (u2 & 0), av, ev, stp, 0, 0);
 
 fn run_classify(ctx:int, in_len:int) -> int =
@@ -643,7 +643,7 @@ fn run_classify(ctx:int, in_len:int) -> int =
   let stp = bslice_get_u64_le(ctx, 16) in
   let kelf = bslice_get_u64_le(ctx, 56) in
   file_exists(kelf) == 0 ? (
-    let e = emit_c(2, s + O_m_misse()) + emit_c(2, kelf) + emit_c(2, s + O_nl()) in 1 + (e & 0)
+    let e = emit_c(2, s + O_m_misse()) + emit_c(2, kelf) + emit_c(2, s + w22_gs_autofix_283134_O_nl()) in 1 + (e & 0)
   ) :
   let k_len = in_len > 65536 ? 65536 : (in_len < 0 ? 0 : in_len) in
   let buf_in = bslice_get_u64_le(ctx, 144) in
@@ -654,12 +654,12 @@ fn run_classify(ctx:int, in_len:int) -> int =
   let pk = k_len > 0 ? iterate(pack_k_step, k_len, 0, buf_k, buf_in, k_len) : 0 in
   let wk = write_file(p_kin + ((h + pk) & 0), buf_k, 8 + k_len * 4) in
   let u = bslice_put_u64_le_ret(av, 0, kelf + (wk & 0)) + bslice_put_u64_le_ret(av, 8, 0) in
-  let rc = spawn_quiet_err(kelf + (u & 0), av, ev, stp, p_kin, p_kout, s + O_devnull()) in
+  let rc = spawn_quiet_err(kelf + (u & 0), av, ev, stp, p_kin, p_kout, s + w22_gs_autofix_283134_O_devnull()) in
   let nb = rc == 0 ? read_file(p_kout, sc + 128, 16) : 0 in
   let sig = nb >= 8 ? bslice_get_u64_le(sc + 128, 0) : 0 in
   let e1 = emit_c(1, s + O_m_ksig()) in
-  let e2 = emit_i64(1, sig, sc + (e1 & 0)) in
-  let e3 = emit_c(1, s + O_nl() + (e2 & 0)) in
+  let e2 = w22_gs_autofix_283134_emit_i64(1, sig, sc + (e1 & 0)) in
+  let e3 = emit_c(1, s + w22_gs_autofix_283134_O_nl() + (e2 & 0)) in
   0 + (e3 & 0);
 
 fn run_repair(ctx:int) -> int =
@@ -677,7 +677,7 @@ fn run_repair(ctx:int) -> int =
   let buf_in = bslice_get_u64_le(ctx, 144) in
   let buf_cmp = bslice_get_u64_le(ctx, 152) in
   file_exists(wcore) == 0 ? (
-    let e = emit_c(2, s + O_m_misse()) + emit_c(2, wcore) + emit_c(2, s + O_nl()) in 1 + (e & 0)
+    let e = emit_c(2, s + O_m_misse()) + emit_c(2, wcore) + emit_c(2, s + w22_gs_autofix_283134_O_nl()) in 1 + (e & 0)
   ) :
   let ba = build_auth_av(av, ctx, 0, p_in) in
   let auth_rc = spawn_io(acore + (ba & 0), av, ev, stp, 0, p_norm) in
@@ -741,13 +741,13 @@ fn run_main_work(ctx:int) -> int =
   let p_in = bslice_get_u64_le(ctx, 96) in
   let buf_in = bslice_get_u64_le(ctx, 144) in
   file_exists(acore) == 0 ? (
-    let e = emit_c(2, s + O_m_misse()) + emit_c(2, acore) + emit_c(2, s + O_nl()) in 1 + (e & 0)
+    let e = emit_c(2, s + O_m_misse()) + emit_c(2, acore) + emit_c(2, s + w22_gs_autofix_283134_O_nl()) in 1 + (e & 0)
   ) :
-  let in_len = cstreq(tgt, s + O_dash()) == 1 ? rd_all(0, buf_in, 1048576) : (
+  let in_len = w22_gs_autofix_283134_cstreq(tgt, s + O_dash()) == 1 ? rd_all(0, buf_in, 1048576) : (
     file_exists(tgt) == 0 ? (0 - 2) : read_file(tgt, buf_in, 1048576)
   ) in
   in_len == (0 - 2) ? (
-    let e = emit_c(2, s + O_m_missi()) + emit_c(2, tgt) + emit_c(2, s + O_nl()) in 1 + (e & 0)
+    let e = emit_c(2, s + O_m_missi()) + emit_c(2, tgt) + emit_c(2, s + w22_gs_autofix_283134_O_nl()) in 1 + (e & 0)
   ) :
   in_len < 0 ? 1 :
   let w = write_file(p_in, buf_in, in_len) in
@@ -757,10 +757,10 @@ fn run_main_work(ctx:int) -> int =
   let cl = run_cleanup(ctx + (rc & 0)) in
   rc + (cl & 0);
 
-fn setup_ctx(arena:int) -> int =
+fn w22_gs_autofix_283134_setup_ctx(arena:int) -> int =
   let ctx = arena in
   let s = arena + 512 in
-  let u0 = init_strs(s) in
+  let u0 = w22_gs_autofix_283134_init_strs(s) in
   let u1 =
     bslice_put_u64_le_ret(ctx, 0, s) + bslice_put_u64_le_ret(ctx, 8, arena + 3072) + bslice_put_u64_le_ret(ctx, 16, arena + 4096) +
     bslice_put_u64_le_ret(ctx, 24, arena + 4128) + bslice_put_u64_le_ret(ctx, 32, arena + 4384) + bslice_put_u64_le_ret(ctx, 40, arena + 6496) +
@@ -772,19 +772,19 @@ fn setup_ctx(arena:int) -> int =
     bslice_put_u64_le_ret(ctx, 144, arena + 16384) + bslice_put_u64_le_ret(ctx, 152, arena + 1064960) + bslice_put_u64_le_ret(ctx, 160, arena + 2113536) in
   ctx + ((u0 + u1 + u2) & 0);
 
-fn setup_paths(ctx:int, arena:int) -> int =
+fn w22_gs_autofix_283134_setup_paths(ctx:int, arena:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   let sc = bslice_get_u64_le(ctx, 8) in
-  let d1 = dirname_of(arena + 4448, cli_argv_ptr(0)) in
-  let d2 = dirname_of(arena + 5472, d1) in
-  let d3 = dirname_of(arena + 6496, d2) in
+  let d1 = w22_gs_autofix_283134_dirname_of(arena + 4448, cli_argv_ptr(0)) in
+  let d2 = w22_gs_autofix_283134_dirname_of(arena + 5472, d1) in
+  let d3 = w22_gs_autofix_283134_dirname_of(arena + 6496, d2) in
   let jp =
-    join_path(bslice_get_u64_le(ctx, 48), d3, s + O_p_ksrc()) +
-    join_path(bslice_get_u64_le(ctx, 56), d3, s + O_p_kelf()) +
-    join_path(bslice_get_u64_le(ctx, 64), d3, s + O_p_acore()) +
-    join_path(bslice_get_u64_le(ctx, 72), d3, s + O_p_wcore()) +
-    join_path(bslice_get_u64_le(ctx, 80), d3, s + O_p_bsh()) +
-    join_path(bslice_get_u64_le(ctx, 88), d3, s + O_p_comp()) in
+    w22_gs_autofix_283134_join_path(bslice_get_u64_le(ctx, 48), d3, s + O_p_ksrc()) +
+    w22_gs_autofix_283134_join_path(bslice_get_u64_le(ctx, 56), d3, s + O_p_kelf()) +
+    w22_gs_autofix_283134_join_path(bslice_get_u64_le(ctx, 64), d3, s + O_p_acore()) +
+    w22_gs_autofix_283134_join_path(bslice_get_u64_le(ctx, 72), d3, s + O_p_wcore()) +
+    w22_gs_autofix_283134_join_path(bslice_get_u64_le(ctx, 80), d3, s + O_p_bsh()) +
+    w22_gs_autofix_283134_join_path(bslice_get_u64_le(ctx, 88), d3, s + w22_gs_autofix_283134_O_p_comp()) in
   let pid = sys_getpid() + (jp & 0) in
   make_tmp(bslice_get_u64_le(ctx, 96), s, pid, sc, s + O_tmp_in()) +
   make_tmp(bslice_get_u64_le(ctx, 104), s, pid, sc, s + O_tmp_kin()) +
@@ -796,10 +796,10 @@ fn setup_paths(ctx:int, arena:int) -> int =
 effect(openat, read, write, close, unlinkat, pipe2, dup2, fork, execve, wait4, getpid, mmap, exit_group)
 fn main(argc_in:int) -> int =
   let arena = sys_mmap_rw(2621440) in
-  let ctx = setup_ctx(arena) in
-  let tp = setup_paths(ctx, arena) in
+  let ctx = w22_gs_autofix_283134_setup_ctx(arena) in
+  let tp = w22_gs_autofix_283134_setup_paths(ctx, arena) in
   let argc = cli_argc() + ((tp + argc_in) & 0) in
-  let _p = iterate(parse_step, 128, 1, ctx, argc) in
+  let _p = iterate(w22_gs_autofix_283134_parse_step, 128, 1, ctx, argc) in
   let err = bslice_get_u64_le(ctx, 272 + (_p & 0)) in
   err == 1 ? 0 :
   err != 0 ? err :

@@ -44,7 +44,7 @@ fn trim_slash(p:int, len:int) -> int =
   (len > 1 && buf_byte(p, len - 1) == 47) ? len - 1 : len;
 
 effect(mmap)
-fn join_into(dst:int, a:int, b:int) -> int =
+fn w22_gs_release_seal_5bb55a_join_into(dst:int, a:int, b:int) -> int =
   let la = trim_slash(a, bslice_cstr_len(a, 512)) in
   let lb = bslice_cstr_len(b, 512) in
   let ns = (la == 1 && buf_byte(a, 0) == 47) ? 0 : 1 in
@@ -56,11 +56,11 @@ fn join_into(dst:int, a:int, b:int) -> int =
   (_0+_1+_2+_3) >= 0 ? (la + ns + lb) : (0 - 1);
 
 effect(mmap)
-fn eq_bytes_step(acc:int, i:int, b:int) -> int =
+fn w22_gs_release_seal_5bb55a_eq_bytes_step(acc:int, i:int, b:int) -> int =
   acc == 0 ? 0 : (buf_byte(b, i) == buf_byte(b + 240, i) ? 1 : 0);
 
 effect(mmap)
-fn ends_with_elf(p:int, n:int) -> int =
+fn w22_gs_release_seal_5bb55a_ends_with_elf(p:int, n:int) -> int =
   (n >= 4 && buf_byte(p, n - 4) == 46 && buf_byte(p, n - 3) == 101 &&
    buf_byte(p, n - 2) == 108 && buf_byte(p, n - 1) == 102) ? 1 : 0;
 
@@ -110,7 +110,7 @@ fn append_seal_line(b:int, path:int) -> int =
 
 effect(openat, read, close, write, mmap)
 fn check_s1s5_one(b:int, name_off:int) -> int =
-  let _jd = join_into(b + 10256, b + 8720, name_off) in
+  let _jd = w22_gs_release_seal_5bb55a_join_into(b + 10256, b + 8720, name_off) in
   _jd < 0 ? wr_u64_le(b, 8472, rd_u64_le(b, 8472) + 1) :
   sha256_file_hex(b, b + 10256) == 0 ?
     (let _wf = wr_u64_le(b, 8472, rd_u64_le(b, 8472) + 1) in
@@ -137,7 +137,7 @@ fn read_sums_file(b:int, path:int) -> int =
   (got == sz && _cl == 0) ? (let _z = buf_set_byte(b, 98304 + got, 0) in got + (_z & 0)) : (0 - 1);
 
 effect(mmap)
-fn find_nl_step(acc:int, i:int, p:int) -> int =
+fn w22_gs_release_seal_5bb55a_find_nl_step(acc:int, i:int, p:int) -> int =
   acc >= 0 ? acc : (buf_byte(p, i) == 10 ? i : acc);
 
 effect(mmap)
@@ -147,7 +147,7 @@ fn is_hex64_at_step(acc:int, i:int, p:int) -> int =
   ((c >= 48 && c <= 57) || (c >= 97 && c <= 102) || (c >= 65 && c <= 70)) ? 1 : 0;
 
 effect(mmap)
-fn cmp_hex64_step(acc:int, i:int, b:int) -> int =
+fn w22_gs_release_seal_5bb55a_cmp_hex64_step(acc:int, i:int, b:int) -> int =
   acc == 0 ? 0 :
   let e0 = buf_byte(b, 11280 + i) in
   let e = (e0 >= 65 && e0 <= 70) ? e0 + 32 : e0 in
@@ -155,13 +155,13 @@ fn cmp_hex64_step(acc:int, i:int, b:int) -> int =
 
 // ---- Verify one SHA256SUMS line ----
 effect(openat, read, close, write, mmap)
-fn sums_line_step(acc:int, i:int, b:int) -> int =
+fn w22_gs_release_seal_5bb55a_sums_line_step(acc:int, i:int, b:int) -> int =
   acc != 0 ? acc :
   let len = rd_u64_le(b, 8560) in
   let pos = rd_u64_le(b, 8568) in
   pos >= len ? 1 :
   let rem = len - pos in
-  let nl_off = iterate(find_nl_step, rem, 0 - 1, b + 98304 + pos) in
+  let nl_off = iterate(w22_gs_release_seal_5bb55a_find_nl_step, rem, 0 - 1, b + 98304 + pos) in
   let llen = nl_off < 0 ? rem : nl_off in
   let next_p = nl_off < 0 ? len : (pos + nl_off + 1) in
   let _wp = wr_u64_le(b, 8568, next_p) in
@@ -180,29 +180,29 @@ fn sums_line_step(acc:int, i:int, b:int) -> int =
   let _cp = bslice_copy_n(b0 + 10768, 0, b0 + 98304 + pos + pskip, 0, plen) in
   let _zp = buf_set_byte(b0 + 10768, plen, 0) in
   let b1 = b0 + ((_ce + _ze + _cp + _zp) & 0) in
-  let _jp = join_into(b1 + 10256, b1 + 9744, b1 + 10768) in
+  let _jp = w22_gs_release_seal_5bb55a_join_into(b1 + 10256, b1 + 9744, b1 + 10768) in
   _jp < 0 ? (let _wf = wr_u64_le(b1, 8472, rd_u64_le(b1, 8472) + 1) in _wf & 0) :
   sha256_file_hex(b1, b1 + 10256) == 0 ?
     (let _wf = wr_u64_le(b1, 8472, rd_u64_le(b1, 8472) + 1) in
      let _w0 = sys_write(1, "GS_RELEASE_SEAL_FILE=MISSING path=", 34) in
      let _w1 = sys_write(1, b1 + 10256, bslice_cstr_len(b1 + 10256, 512)) in
      let _w2 = sys_write(1, "\n", 1) in (_wf+_w0+_w1+_w2) & 0) :
-  iterate(cmp_hex64_step, 64, 1, b1) == 0 ?
+  iterate(w22_gs_release_seal_5bb55a_cmp_hex64_step, 64, 1, b1) == 0 ?
     (let _wf = wr_u64_le(b1, 8472, rd_u64_le(b1, 8472) + 1) in
      let _w0 = sys_write(1, "GS_RELEASE_SEAL_FILE=MISMATCH path=", 35) in
      let _w1 = sys_write(1, b1 + 10256, bslice_cstr_len(b1 + 10256, 512)) in
      let _w2 = sys_write(1, "\n", 1) in (_wf+_w0+_w1+_w2) & 0) :
-  let _jr = join_into(b1 + 10256, b1 + 9232, b1 + 10768) in
+  let _jr = w22_gs_release_seal_5bb55a_join_into(b1 + 10256, b1 + 9232, b1 + 10768) in
   let _as = append_seal_line(b1 + (_jr & 0), b1 + 10256) in
   let _dc = wr_u64_le(b1 + (_as & 0), 8488, rd_u64_le(b1 + (_as & 0), 8488) + 1) in
-  let _de = ends_with_elf(b1 + 10768, plen) == 1 ?
+  let _de = w22_gs_release_seal_5bb55a_ends_with_elf(b1 + 10768, plen) == 1 ?
     wr_u64_le(b1 + (_dc & 0), 8496, rd_u64_le(b1 + (_dc & 0), 8496) + 1) : 0 in
   (_as + _dc + _de) & 0;
 
 // ---- Verify <full_dir>/<sums_name> ----
 effect(openat, read, close, write, mmap)
 fn verify_dir_sums_named(b:int, sname:int) -> int =
-  let _js = join_into(b + 10256, b + 9744, sname) in
+  let _js = w22_gs_release_seal_5bb55a_join_into(b + 10256, b + 9744, sname) in
   let sz = _js >= 0 ? read_sums_file(b, b + 10256) : (0 - 1) in
   sz < 0 ?
     (let _wf = wr_u64_le(b, 8472, rd_u64_le(b, 8472) + 1) in
@@ -213,7 +213,7 @@ fn verify_dir_sums_named(b:int, sname:int) -> int =
   let _de = wr_u64_le(b, 8496, 0) in
   let _sl = wr_u64_le(b, 8560, sz) in
   let _sp = wr_u64_le(b, 8568, 0) in
-  let _it = iterate(sums_line_step, 4096, 0, b + ((_dc+_de+_sl+_sp) & 0)) in
+  let _it = iterate(w22_gs_release_seal_5bb55a_sums_line_step, 4096, 0, b + ((_dc+_de+_sl+_sp) & 0)) in
   let b1 = b + (_it & 0) in
   let cnt = rd_u64_le(b1, 8488) in
   cnt == 0 ?
@@ -237,7 +237,7 @@ fn verify_rel_dir(b:int, rel:int) -> int =
   let rl = bslice_cstr_len(rel, 512) in
   let _cr = bslice_copy_n(b + 9232, 0, rel, 0, rl) in
   let _zr = buf_set_byte(b + 9232, rl, 0) in
-  let _j = join_into(b + 9744, b + 8720, rel) in
+  let _j = w22_gs_release_seal_5bb55a_join_into(b + 9744, b + 8720, rel) in
   _j < 0 ? 0 : verify_dir_sums_abs(b + ((_cr + _zr + _j) & 0));
 
 // ---- Write string helpers for fixed paths ----
@@ -276,7 +276,7 @@ fn swap_sub_step(acc:int, i:int, b:int) -> int =
   acc + ((_0 + _1) & 0);
 
 effect(mmap)
-fn sort_inner_step(acc:int, j:int, b:int) -> int =
+fn w22_gs_release_seal_5bb55a_sort_inner_step(acc:int, j:int, b:int) -> int =
   let n = rd_u64_le(b, 8592) in
   let si = rd_u64_le(b, 8600) in
   let jj = si + 1 + j in
@@ -287,15 +287,15 @@ fn sort_inner_step(acc:int, j:int, b:int) -> int =
     acc;
 
 effect(mmap)
-fn sort_outer_step(acc:int, i:int, b:int) -> int =
+fn w22_gs_release_seal_5bb55a_sort_outer_step(acc:int, i:int, b:int) -> int =
   let n = rd_u64_le(b, 8592) in
   i >= n ? acc :
   let _wi = wr_u64_le(b, 8600, i) in
-  let _in = iterate(sort_inner_step, n - i, 0, b + (_wi & 0)) in
+  let _in = iterate(w22_gs_release_seal_5bb55a_sort_inner_step, n - i, 0, b + (_wi & 0)) in
   acc + ((_wi + _in) & 0);
 
 effect(openat, read, close, mmap)
-fn file_exists(b:int, path:int) -> int =
+fn w22_gs_release_seal_5bb55a_file_exists(b:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? 0 : (let _c = sys_close(fd) in 1 + (_c & 0));
 
@@ -317,13 +317,13 @@ fn sub_dent_step(acc:int, i:int, b:int) -> int =
   // Check <root>/selfhost-pure-gs/subsystems/<name>/SHA256SUMS exists
   let _cn = bslice_copy_n(b + 11536, 0, np, 0, nlen) in
   let _zn = buf_set_byte(b + 11536, nlen, 0) in
-  let _j1 = join_into(b + 9744, b + 9232, b + 11536 + ((_cn + _zn) & 0)) in
+  let _j1 = w22_gs_release_seal_5bb55a_join_into(b + 9744, b + 9232, b + 11536 + ((_cn + _zn) & 0)) in
   let _s0 = set_str_at(b + 10768, 0, 83, 72, 65, 50, 53, 54, 83, 85) in
   let _s1 = buf_set_byte(b + 10768, 8, 77) in
   let _s2 = buf_set_byte(b + 10768, 9, 83) in
   let _s3 = buf_set_byte(b + 10768, 10, 0) in
-  let _j2 = join_into(b + 10256, b + 9744 + (_j1 & 0), b + 10768 + ((_s0+_s1+_s2+_s3) & 0)) in
-  (_j2 < 0 || file_exists(b, b + 10256) == 0) ? (acc + (_wp & 0)) :
+  let _j2 = w22_gs_release_seal_5bb55a_join_into(b + 10256, b + 9744 + (_j1 & 0), b + 10768 + ((_s0+_s1+_s2+_s3) & 0)) in
+  (_j2 < 0 || w22_gs_release_seal_5bb55a_file_exists(b, b + 10256) == 0) ? (acc + (_wp & 0)) :
   let dst = b + 524288 + cnt * 64 in
   let _cp = bslice_copy_n(dst, 0, b + 11536, 0, nlen) in
   let _zz = buf_set_byte(dst, nlen, 0) in
@@ -339,7 +339,7 @@ fn verify_sub_one_step(acc:int, i:int, b:int) -> int =
   let _sb1 = set_str_at(b + 11792, 8, 45, 112, 117, 114, 101, 45, 103, 115) in
   let _sb2 = set_str_at(b + 11792, 16, 47, 115, 117, 98, 115, 121, 115, 116) in
   let _sb3 = set_str_at(b + 11792, 24, 101, 109, 115, 0, 0, 0, 0, 0) in
-  let _j = join_into(b + 11536, b + 11792 + ((_wt+_sb0+_sb1+_sb2+_sb3) & 0), b + 524288 + i * 64) in
+  let _j = w22_gs_release_seal_5bb55a_join_into(b + 11536, b + 11792 + ((_wt+_sb0+_sb1+_sb2+_sb3) & 0), b + 524288 + i * 64) in
   let ok = _j >= 0 ? verify_rel_dir(b + (_j & 0), b + 11536) : 0 in
   let _wo = ok == 1 ? wr_u64_le(b, 8544, rd_u64_le(b, 8544) + 1) : 0 in
   acc + ((_wt + _wo) & 0);
@@ -476,7 +476,7 @@ fn run_subsystems(b3:int, p:int) -> int =
   let _sb1 = set_str_at(p, 8, 45, 112, 117, 114, 101, 45, 103, 115) in
   let _sb2 = set_str_at(p, 16, 47, 115, 117, 98, 115, 121, 115, 116) in
   let _sb3 = set_str_at(p, 24, 101, 109, 115, 0, 0, 0, 0, 0) in
-  let _jsb = join_into(b3 + 9232, b3 + 8720, p + ((_sb0+_sb1+_sb2+_sb3) & 0)) in
+  let _jsb = w22_gs_release_seal_5bb55a_join_into(b3 + 9232, b3 + 8720, p + ((_sb0+_sb1+_sb2+_sb3) & 0)) in
   let dfd = _jsb >= 0 ? sys_openat(0 - 100, b3 + 9232, 720896, 0) : (0 - 1) in
   let _sc = dfd < 0 ? wr_u64_le(b3, 8472, rd_u64_le(b3, 8472) + 1) :
     (let _wf = wr_u64_le(b3, 8448, dfd) in
@@ -484,7 +484,7 @@ fn run_subsystems(b3:int, p:int) -> int =
      let _it = iterate(scan_sub_chunk_step, 32, 0, b3 + ((_wf + _wn) & 0)) in
      let _cl = sys_close(dfd + (_it & 0)) in
      let nsub = rd_u64_le(b3 + (_cl & 0), 8592) in
-     let _sr = nsub > 1 ? iterate(sort_outer_step, nsub, 0, b3 + (_cl & 0)) : 0 in
+     let _sr = nsub > 1 ? iterate(w22_gs_release_seal_5bb55a_sort_outer_step, nsub, 0, b3 + (_cl & 0)) : 0 in
      let _vs = nsub > 0 ? iterate(verify_sub_one_step, nsub, 0, b3 + (_sr & 0)) : 0 in
      (_cl + _sr + _vs) & 0) in
   let b4 = b3 + (_sc & 0) in
@@ -561,7 +561,7 @@ fn run_sums_dir(b:int, dir:int) -> int =
      let _2 = sys_write(1, "\n", 1) in
      sys_exit(((_0+_1+_2) & 0) + 1));
 
-fn eq_root_flag(a:int) -> int =
+fn w22_gs_release_seal_5bb55a_eq_root_flag(a:int) -> int =
   (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 114 &&
    buf_byte(a, 3) == 111 && buf_byte(a, 4) == 111 && buf_byte(a, 5) == 116 &&
    buf_byte(a, 6) == 0) ? 1 : 0;
@@ -571,14 +571,14 @@ fn eq_sums_flag(a:int) -> int =
    buf_byte(a, 3) == 117 && buf_byte(a, 4) == 109 && buf_byte(a, 5) == 115 &&
    buf_byte(a, 6) == 0) ? 1 : 0;
 
-fn eq_sha_flag(a:int) -> int =
+fn w22_gs_release_seal_5bb55a_eq_sha_flag(a:int) -> int =
   (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 115 &&
    buf_byte(a, 3) == 104 && buf_byte(a, 4) == 97 && buf_byte(a, 5) == 50 &&
    buf_byte(a, 6) == 53 && buf_byte(a, 7) == 54 && buf_byte(a, 8) == 0) ? 1 : 0;
 
 effect(openat, read, close, write, mmap)
 fn check_gen_one(b:int, name_off:int) -> int =
-  let _jd = join_into(b + 10256, b + 8720, name_off) in
+  let _jd = w22_gs_release_seal_5bb55a_join_into(b + 10256, b + 8720, name_off) in
   _jd < 0 ? wr_u64_le(b, 8472, rd_u64_le(b, 8472) + 1) :
   sha256_file_hex(b, b + 10256) == 0 ?
     (let _wf = wr_u64_le(b, 8472, rd_u64_le(b, 8472) + 1) in
@@ -808,13 +808,13 @@ fn run_pqc_level5(b:int, root:int) -> int =
   let b0 = b + ((_cp + _zr) & 0) in
   let rel = b0 + 11792 in
   let _pk = put_pqc_l5_kem(rel) in
-  let _jk = join_into(b0 + 10256, b0 + 8720, rel + (_pk & 0)) in
+  let _jk = w22_gs_release_seal_5bb55a_join_into(b0 + 10256, b0 + 8720, rel + (_pk & 0)) in
   (_jk < 0 || sha256_file_hex(b0, b0 + 10256) == 0) ?
     (let _e = sys_write(2, "GS_RELEASE_PQC_L5=FAIL\n", 23) in sys_exit((_e & 0) + 1)) :
   let _sv = bslice_copy_n(b0 + 262144, 0, b0 + 240, 0, 64) in
   let b1 = b0 + (_sv & 0) in
   let _pd = put_pqc_l5_dsa(rel) in
-  let _jd = join_into(b1 + 10256, b1 + 8720, rel + (_pd & 0)) in
+  let _jd = w22_gs_release_seal_5bb55a_join_into(b1 + 10256, b1 + 8720, rel + (_pd & 0)) in
   (_jd < 0 || sha256_file_hex(b1, b1 + 10256) == 0) ?
     (let _e = sys_write(2, "GS_RELEASE_PQC_L5=FAIL\n", 23) in sys_exit((_e & 0) + 1)) :
   let _w0 = sys_write(1, "GS_RELEASE_PQC_L5=PASS MLKEM1024_SHA256=", 40) in
@@ -843,19 +843,19 @@ fn run_pqc_trifecta(b:int, root:int) -> int =
   let b0 = b + ((_cp + _zr) & 0) in
   let rel = b0 + 11792 in
   let _pk = put_pqc_l5_kem(rel) in
-  let _jk = join_into(b0 + 10256, b0 + 8720, rel + (_pk & 0)) in
+  let _jk = w22_gs_release_seal_5bb55a_join_into(b0 + 10256, b0 + 8720, rel + (_pk & 0)) in
   (_jk < 0 || sha256_file_hex(b0, b0 + 10256) == 0) ?
     (let _e = sys_write(2, "GS_RELEASE_PQC_TRIFECTA=FAIL\n", 29) in sys_exit((_e & 0) + 1)) :
   let _svk = bslice_copy_n(b0 + 262144, 0, b0 + 240, 0, 64) in
   let b1 = b0 + (_svk & 0) in
   let _pd = put_pqc_l5_dsa(rel) in
-  let _jd = join_into(b1 + 10256, b1 + 8720, rel + (_pd & 0)) in
+  let _jd = w22_gs_release_seal_5bb55a_join_into(b1 + 10256, b1 + 8720, rel + (_pd & 0)) in
   (_jd < 0 || sha256_file_hex(b1, b1 + 10256) == 0) ?
     (let _e = sys_write(2, "GS_RELEASE_PQC_TRIFECTA=FAIL\n", 29) in sys_exit((_e & 0) + 1)) :
   let _svd = bslice_copy_n(b1 + 262208, 0, b1 + 240, 0, 64) in
   let b2 = b1 + (_svd & 0) in
   let _ps = put_pqc_slhdsa(rel) in
-  let _js = join_into(b2 + 10256, b2 + 8720, rel + (_ps & 0)) in
+  let _js = w22_gs_release_seal_5bb55a_join_into(b2 + 10256, b2 + 8720, rel + (_ps & 0)) in
   (_js < 0 || sha256_file_hex(b2, b2 + 10256) == 0) ?
     (let _e = sys_write(2, "GS_RELEASE_PQC_TRIFECTA=FAIL\n", 29) in sys_exit((_e & 0) + 1)) :
   let _w0 = sys_write(1, "GS_RELEASE_PQC_TRIFECTA=PASS MLKEM1024_SHA256=", 46) in
@@ -882,7 +882,7 @@ fn main(x:int) -> int =
   ac == 1 ?
     (let _0 = buf_set_byte(b + 11536, 0, 46) in let _1 = buf_set_byte(b + 11536, 1, 0) in
      run_release_seal(b + ((_0 + _1 + (x & 0)) & 0), b + 11536)) :
-  (ac == 3 && eq_root_flag(cli_argv_ptr(1)) == 1) ?
+  (ac == 3 && w22_gs_release_seal_5bb55a_eq_root_flag(cli_argv_ptr(1)) == 1) ?
     run_release_seal(b, cli_argv_ptr(2)) :
   (ac == 3 && eq_contracts_flag(cli_argv_ptr(1)) == 1) ?
     run_contracts_only(b, cli_argv_ptr(2)) :
@@ -896,7 +896,7 @@ fn main(x:int) -> int =
     run_sums_dir(b, cli_argv_ptr(2)) :
   (ac == 4 && eq_sums_file_flag(cli_argv_ptr(1)) == 1) ?
     run_sums_file(b, cli_argv_ptr(2), cli_argv_ptr(3)) :
-  (ac == 3 && eq_sha_flag(cli_argv_ptr(1)) == 1) ?
+  (ac == 3 && w22_gs_release_seal_5bb55a_eq_sha_flag(cli_argv_ptr(1)) == 1) ?
     run_sha_file(b, cli_argv_ptr(2)) :
   (ac == 3 && eq_pqc_l5_flag(cli_argv_ptr(1)) == 1) ?
     run_pqc_level5(b, cli_argv_ptr(2)) :

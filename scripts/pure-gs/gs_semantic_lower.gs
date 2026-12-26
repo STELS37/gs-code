@@ -17,7 +17,7 @@ fn w21_619967_wr_u16(b:int, off:int, v:int) -> int =
 fn w21_619967_rd_u32(b:int, off:int) -> int =
   buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
 
-fn rd_i32(b:int, off:int) -> int =
+fn w22_gs_semantic_lower_619967_rd_i32(b:int, off:int) -> int =
   let u = w21_619967_rd_u32(b, off) in
   u >= 2147483648 ? (u - 4294967296) : u;
 
@@ -68,7 +68,7 @@ fn w21_619967_is_ident(c:int) -> int = (is_alpha(c) == 1 || is_digit(c) == 1) ? 
 
 // --- Output helpers ---
 effect(write)
-fn wr_slice(fd:int, b:int, off:int, len:int) -> int =
+fn w22_gs_semantic_lower_619967_wr_slice(fd:int, b:int, off:int, len:int) -> int =
   len <= 0 ? 0 : sys_write(fd, b + off, len);
 
 effect(mmap) fn i64_digits_step(acc:int, i:int, b:int) -> int =
@@ -348,7 +348,7 @@ effect(write, exit_group)
 fn die_s0(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "duplicate enum variant: ", 24) in
-  let w2 = wr_slice(2, b, s_off, s_len) in
+  let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
@@ -356,7 +356,7 @@ effect(write, exit_group)
 fn die_s1(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "invalid enum value: ", 20) in
-  let w2 = wr_slice(2, b, s_off, s_len) in
+  let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
@@ -364,7 +364,7 @@ effect(write, exit_group)
 fn die_s2(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "invalid enum variant name: ", 27) in
-  let w2 = wr_slice(2, b, s_off, s_len) in
+  let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
@@ -372,7 +372,7 @@ effect(write, exit_group)
 fn die_s3(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "invalid machine state: ", 23) in
-  let w2 = wr_slice(2, b, s_off, s_len) in
+  let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
@@ -380,7 +380,7 @@ effect(write, exit_group)
 fn die_s4(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "duplicate state: ", 17) in
-  let w2 = wr_slice(2, b, s_off, s_len) in
+  let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
@@ -388,7 +388,7 @@ effect(write, exit_group)
 fn die_s5(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "malformed transition: ", 22) in
-  let w2 = wr_slice(2, b, s_off, s_len) in
+  let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
@@ -396,7 +396,7 @@ effect(write, exit_group)
 fn die_s6(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "unknown statement in machine: ", 30) in
-  let w2 = wr_slice(2, b, s_off, s_len) in
+  let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
@@ -404,7 +404,7 @@ effect(write, exit_group)
 fn die_t7(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_TOPOLOGY_ERROR: ", 19) in
   let w1 = sys_write(2, "invalid node name: ", 19) in
-  let w2 = wr_slice(2, b, s_off, s_len) in
+  let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
@@ -412,7 +412,7 @@ effect(write, exit_group)
 fn die_t8(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_TOPOLOGY_ERROR: ", 19) in
   let w1 = sys_write(2, "malformed edge: ", 16) in
-  let w2 = wr_slice(2, b, s_off, s_len) in
+  let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
@@ -420,7 +420,7 @@ effect(write, exit_group)
 fn die_t9(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_TOPOLOGY_ERROR: ", 19) in
   let w1 = sys_write(2, "malformed forbid: ", 18) in
-  let w2 = wr_slice(2, b, s_off, s_len) in
+  let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
@@ -428,7 +428,7 @@ effect(write, exit_group)
 fn die_t10(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_TOPOLOGY_ERROR: ", 19) in
   let w1 = sys_write(2, "unknown statement in topology: ", 31) in
-  let w2 = wr_slice(2, b, s_off, s_len) in
+  let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
@@ -436,7 +436,7 @@ effect(write, exit_group)
 fn die_s11(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "machine transition source undeclared: ", 38) in
-  let w2 = wr_slice(2, b, s_off, s_len) in
+  let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
@@ -444,7 +444,7 @@ effect(write, exit_group)
 fn die_s12(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "machine transition target undeclared: ", 38) in
-  let w2 = wr_slice(2, b, s_off, s_len) in
+  let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
@@ -452,7 +452,7 @@ effect(write, exit_group)
 fn die_s13(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "machine has unreachable state: ", 31) in
-  let w2 = wr_slice(2, b, s_off, s_len) in
+  let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
@@ -460,7 +460,7 @@ effect(write, exit_group)
 fn die_s14(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "machine has deadlock non-terminal state: ", 41) in
-  let w2 = wr_slice(2, b, s_off, s_len) in
+  let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
@@ -468,7 +468,7 @@ effect(write, exit_group)
 fn die_s15(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "machine missing initial state: ", 31) in
-  let w2 = wr_slice(2, b, s_off, s_len) in
+  let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
@@ -476,7 +476,7 @@ effect(write, exit_group)
 fn die_s16(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "machine initial state undeclared: ", 34) in
-  let w2 = wr_slice(2, b, s_off, s_len) in
+  let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
@@ -484,7 +484,7 @@ effect(write, exit_group)
 fn die_t17(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_TOPOLOGY_ERROR: ", 19) in
   let w1 = sys_write(2, "fn assigned to undeclared node: ", 32) in
-  let w2 = wr_slice(2, b, s_off, s_len) in
+  let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
@@ -492,7 +492,7 @@ effect(write, exit_group)
 fn die_s18(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "duplicate enum: ", 16) in
-  let w2 = wr_slice(2, b, s_off, s_len) in
+  let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
@@ -500,7 +500,7 @@ effect(write, exit_group)
 fn die_s19(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "duplicate machine: ", 19) in
-  let w2 = wr_slice(2, b, s_off, s_len) in
+  let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
@@ -508,7 +508,7 @@ effect(write, exit_group)
 fn die_s20(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "unknown machine in can_transition: ", 35) in
-  let w2 = wr_slice(2, b, s_off, s_len) in
+  let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
@@ -516,7 +516,7 @@ effect(write, exit_group)
 fn die_s21(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "malformed can_transition args: ", 31) in
-  let w2 = wr_slice(2, b, s_off, s_len) in
+  let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
@@ -524,7 +524,7 @@ effect(write, exit_group)
 fn die_s22(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "unknown enum variant: ", 22) in
-  let w2 = wr_slice(2, b, s_off, s_len) in
+  let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
@@ -532,7 +532,7 @@ effect(write, exit_group)
 fn die_s23(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "non-exhaustive match missing variant: ", 38) in
-  let w2 = wr_slice(2, b, s_off, s_len) in
+  let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
@@ -540,7 +540,7 @@ effect(write, exit_group)
 fn die_s24(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "malformed match arm (missing =>): ", 34) in
-  let w2 = wr_slice(2, b, s_off, s_len) in
+  let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
@@ -548,7 +548,7 @@ effect(write, exit_group)
 fn die_s25(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "duplicate wildcard _ in match", 29) in
-  let w2 = wr_slice(2, b, s_off, s_len) in
+  let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
@@ -556,7 +556,7 @@ effect(write, exit_group)
 fn die_s26(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "unknown enum in match: ", 23) in
-  let w2 = wr_slice(2, b, s_off, s_len) in
+  let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
@@ -564,7 +564,7 @@ effect(write, exit_group)
 fn die_s27(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "unknown enum variant in match: ", 31) in
-  let w2 = wr_slice(2, b, s_off, s_len) in
+  let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
@@ -572,7 +572,7 @@ effect(write, exit_group)
 fn die_s28(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "mixed enums in match: ", 22) in
-  let w2 = wr_slice(2, b, s_off, s_len) in
+  let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
@@ -580,7 +580,7 @@ effect(write, exit_group)
 fn die_s29(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "unsupported match pattern: ", 27) in
-  let w2 = wr_slice(2, b, s_off, s_len) in
+  let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
@@ -588,7 +588,7 @@ effect(write, exit_group)
 fn die_s30(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "non-exhaustive match on enum, missing: ", 39) in
-  let w2 = wr_slice(2, b, s_off, s_len) in
+  let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
@@ -596,7 +596,7 @@ effect(write, exit_group)
 fn die_s31(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "unterminated match scrutinee", 28) in
-  let w2 = wr_slice(2, b, s_off, s_len) in
+  let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
@@ -604,7 +604,7 @@ effect(write, exit_group)
 fn die_s32(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "expected { after match scrutinee", 32) in
-  let w2 = wr_slice(2, b, s_off, s_len) in
+  let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
@@ -612,7 +612,7 @@ effect(write, exit_group)
 fn die_s33(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "unterminated match { ... } block", 32) in
-  let w2 = wr_slice(2, b, s_off, s_len) in
+  let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
@@ -620,7 +620,7 @@ effect(write, exit_group)
 fn die_s34(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "empty match block", 17) in
-  let w2 = wr_slice(2, b, s_off, s_len) in
+  let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
@@ -628,7 +628,7 @@ effect(write, exit_group)
 fn die_s35(b:int, s_off:int, s_len:int) -> int =
   let w0 = sys_write(2, "GS_SEMANTIC_ERROR: ", 19) in
   let w1 = sys_write(2, "non-exhaustive integer match without _", 38) in
-  let w2 = wr_slice(2, b, s_off, s_len) in
+  let w2 = w22_gs_semantic_lower_619967_wr_slice(2, b, s_off, s_len) in
   let w3 = sys_write(2, "\n", 1) in
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
@@ -693,7 +693,7 @@ fn w21_619967_trim_l_step(acc:int, i:int, b:int) -> int =
   let s = w21_619967_rd_u32(b, 172) in
   is_ws(buf_byte(b, s + i)) == 0 ? i : -1;
 
-fn trim_l(b:int, off:int, len:int) -> int =
+fn w22_gs_semantic_lower_619967_trim_l(b:int, off:int, len:int) -> int =
   len <= 0 ? 0 :
   let u = w21_619967_wr_u32(b, 172, off) in
   let r = iterate(w21_619967_trim_l_step, len + u * 0, -1, b) in
@@ -727,7 +727,7 @@ fn is_int_lit_step(acc:int, i:int, b:int) -> int =
   let s = w21_619967_rd_u32(b, 172) in
   is_digit(buf_byte(b, s + i)) == 1 ? 1 : 0;
 
-fn is_int_lit(b:int, off:int, len:int) -> int =
+fn w22_gs_semantic_lower_619967_is_int_lit(b:int, off:int, len:int) -> int =
   len <= 0 ? 0 :
   let neg = buf_byte(b, off) == 45 ? 1 : 0 in
   let st = off + neg in
@@ -748,7 +748,7 @@ fn parse_int(b:int, off:int, len:int) -> int =
   let m = iterate(w21_619967_parse_int_step, sl + u * 0, 0, b) in
   neg == 1 ? (0 - m) : m;
 
-fn str_intern(b:int, src:int, len:int) -> int =
+fn w22_gs_semantic_lower_619967_str_intern(b:int, src:int, len:int) -> int =
   let pos = w21_619967_rd_u32(b, 64) in
   let dst = 262144 + pos in
   let c = w21_619967_copy_bb(b, dst, src, len) in
@@ -767,10 +767,10 @@ fn mtrans_addr(i:int) -> int = 53248 + i * 20;
 fn tnode_addr(i:int) -> int = 65536 + i * 8;
 fn tedge_addr(i:int) -> int = 66560 + i * 16;
 fn tforb_addr(i:int) -> int = 70656 + i * 16;
-fn fn_addr(i:int) -> int = 81920 + i * 24;
+fn w22_gs_semantic_lower_619967_fn_addr(i:int) -> int = 81920 + i * 24;
 
 // --- Lookup helpers ---
-fn find_enum_step(acc:int, i:int, b:int) -> int =
+fn w22_gs_semantic_lower_619967_find_enum_step(acc:int, i:int, b:int) -> int =
   acc >= 0 ? acc :
   let a = enum_addr(i) in
   w21_619967_eq_bb(b, w21_619967_rd_u32(b, a), w21_619967_rd_u32(b, a + 4), w21_619967_rd_u32(b, 216), w21_619967_rd_u32(b, 220)) == 1 ? i : -1;
@@ -778,7 +778,7 @@ fn find_enum_step(acc:int, i:int, b:int) -> int =
 fn find_enum(b:int, off:int, len:int) -> int =
   let u0 = w21_619967_wr_u32(b, 216, off) in
   let u1 = w21_619967_wr_u32(b, 220, len) in
-  iterate(find_enum_step, w21_619967_rd_u32(b, 16) + (u0 + u1) * 0, -1, b);
+  iterate(w22_gs_semantic_lower_619967_find_enum_step, w21_619967_rd_u32(b, 16) + (u0 + u1) * 0, -1, b);
 
 fn find_evar_step(acc:int, i:int, b:int) -> int =
   acc >= 0 ? acc :
@@ -852,7 +852,7 @@ fn has_tforb(b:int, lo:int, ll:int, ro:int, rl:int) -> int =
 
 fn w21_619967_find_fn_step(acc:int, i:int, b:int) -> int =
   acc >= 0 ? acc :
-  let a = fn_addr(i) in
+  let a = w22_gs_semantic_lower_619967_fn_addr(i) in
   let fl = w21_619967_rd_u32(b, a + 4) in
   let ql = w21_619967_rd_u32(b, 220) in
   fl != ql ? -1 :
@@ -867,9 +867,9 @@ fn w21_619967_find_fn(b:int, off:int, len:int) -> int =
   iterate(w21_619967_find_fn_step, w21_619967_rd_u32(b, 60) + (u0 + u1) * 0, -1, b);
 
 // --- Add helpers ---
-fn add_enum(b:int, off:int, len:int) -> int =
+fn w22_gs_semantic_lower_619967_add_enum(b:int, off:int, len:int) -> int =
   let idx = w21_619967_rd_u32(b, 16) in
-  let io = str_intern(b, off, len) in
+  let io = w22_gs_semantic_lower_619967_str_intern(b, off, len) in
   let a = enum_addr(idx) in
   let r0 = w21_619967_wr_u32(b, a, io) in
   let r1 = w21_619967_wr_u32(b, a + 4, len) in
@@ -883,7 +883,7 @@ fn add_evar(b:int, ei:int, off:int, len:int, val:int) -> int =
   let dup = find_evar(b, ei, off, len) in
   dup >= 0 ? die_s0(b, off, len) :
   let vi = w21_619967_rd_u32(b, 36) in
-  let io = str_intern(b, off, len) in
+  let io = w22_gs_semantic_lower_619967_str_intern(b, off, len) in
   let a = evar_addr(vi) in
   let r0 = w21_619967_wr_u32(b, a, ei) in
   let r1 = w21_619967_wr_u32(b, a + 4, io) in
@@ -898,7 +898,7 @@ fn ensure_tnode(b:int, off:int, len:int) -> int =
   let f = find_tnode(b, off, len) in
   f >= 0 ? f :
   let idx = w21_619967_rd_u32(b, 48) in
-  let io = str_intern(b, off, len) in
+  let io = w22_gs_semantic_lower_619967_str_intern(b, off, len) in
   let a = tnode_addr(idx) in
   let r0 = w21_619967_wr_u32(b, a, io) in
   let r1 = w21_619967_wr_u32(b, a + 4, len) in
@@ -910,8 +910,8 @@ fn add_tedge(b:int, lo:int, ll:int, ro:int, rl:int) -> int =
   let n1 = ensure_tnode(b, ro, rl) in
   has_tedge(b, lo, ll, ro, rl) == 1 ? 0 :
   let idx = w21_619967_rd_u32(b, 52) in
-  let lio = str_intern(b, lo, ll) in
-  let rio = str_intern(b, ro, rl) in
+  let lio = w22_gs_semantic_lower_619967_str_intern(b, lo, ll) in
+  let rio = w22_gs_semantic_lower_619967_str_intern(b, ro, rl) in
   let a = tedge_addr(idx) in
   let r0 = w21_619967_wr_u32(b, a, lio) in
   let r1 = w21_619967_wr_u32(b, a + 4, ll) in
@@ -923,8 +923,8 @@ fn add_tedge(b:int, lo:int, ll:int, ro:int, rl:int) -> int =
 fn add_tforb(b:int, lo:int, ll:int, ro:int, rl:int) -> int =
   has_tforb(b, lo, ll, ro, rl) == 1 ? 0 :
   let idx = w21_619967_rd_u32(b, 56) in
-  let lio = str_intern(b, lo, ll) in
-  let rio = str_intern(b, ro, rl) in
+  let lio = w22_gs_semantic_lower_619967_str_intern(b, lo, ll) in
+  let rio = w22_gs_semantic_lower_619967_str_intern(b, ro, rl) in
   let a = tforb_addr(idx) in
   let r0 = w21_619967_wr_u32(b, a, lio) in
   let r1 = w21_619967_wr_u32(b, a + 4, ll) in
@@ -952,8 +952,8 @@ fn add_fn_edge(b:int, u:int, v:int) -> int =
 
 // --- Block body parsers ---
 effect(write, exit_group, mmap)
-fn parse_enum_item(b:int, ei:int, off:int, len:int) -> int =
-  let l0 = trim_l(b, off, len) in
+fn w22_gs_semantic_lower_619967_parse_enum_item(b:int, ei:int, off:int, len:int) -> int =
+  let l0 = w22_gs_semantic_lower_619967_trim_l(b, off, len) in
   let s = off + l0 in
   let e = trim_r(b, s, len - l0) in
   let l = e - s in
@@ -961,17 +961,17 @@ fn parse_enum_item(b:int, ei:int, off:int, len:int) -> int =
   let eq = w21_619967_find_char(b, s, l, 61) in
   let ea = enum_addr(ei) in
   eq >= 0 ? (
-    let nl0 = trim_l(b, s, eq) in
+    let nl0 = w22_gs_semantic_lower_619967_trim_l(b, s, eq) in
     let ns = s + nl0 in
     let ne = trim_r(b, ns, eq - nl0) in
     let nl = ne - ns in
     let vs0 = s + eq + 1 in
     let vl0 = l - eq - 1 in
-    let vl1 = trim_l(b, vs0, vl0) in
+    let vl1 = w22_gs_semantic_lower_619967_trim_l(b, vs0, vl0) in
     let vs = vs0 + vl1 in
     let ve = trim_r(b, vs, vl0 - vl1) in
     let vl = ve - vs in
-    is_int_lit(b, vs, vl) == 0 ? die_s1(b, vs, vl) :
+    w22_gs_semantic_lower_619967_is_int_lit(b, vs, vl) == 0 ? die_s1(b, vs, vl) :
     is_valid_ident(b, ns, nl) == 0 ? die_s2(b, ns, nl) :
     let val = parse_int(b, vs, vl) in
     let r0 = add_evar(b, ei, ns, nl, val) in
@@ -979,7 +979,7 @@ fn parse_enum_item(b:int, ei:int, off:int, len:int) -> int =
     r0 + r1
   ) : (
     is_valid_ident(b, s, l) == 0 ? die_s2(b, s, l) :
-    let val = rd_i32(b, ea + 8) in
+    let val = w22_gs_semantic_lower_619967_rd_i32(b, ea + 8) in
     let r0 = add_evar(b, ei, s, l, val) in
     let r1 = w21_619967_wr_u32(b, ea + 8, val + 1) in
     r0 + r1
@@ -991,9 +991,9 @@ fn parse_enum_body_step(pos:int, i:int, b:int) -> int =
   let base = w21_619967_rd_u32(b, 204) in
   let blen = w21_619967_rd_u32(b, 208) in
   let ei = w21_619967_rd_u32(b, 156) in
-  i == blen ? (parse_enum_item(b, ei, base + pos, i - pos) * 0 + blen) :
+  i == blen ? (w22_gs_semantic_lower_619967_parse_enum_item(b, ei, base + pos, i - pos) * 0 + blen) :
   let c = buf_byte(b, base + i) in
-  (c == 44 || c == 59) ? (let r = parse_enum_item(b, ei, base + pos, i - pos) in i + 1 + r * 0) : pos;
+  (c == 44 || c == 59) ? (let r = w22_gs_semantic_lower_619967_parse_enum_item(b, ei, base + pos, i - pos) in i + 1 + r * 0) : pos;
 
 effect(write, exit_group, mmap)
 fn parse_enum_body(b:int, ei:int, off:int, len:int) -> int =
@@ -1006,7 +1006,7 @@ fn parse_enum_body(b:int, ei:int, off:int, len:int) -> int =
 // Machine state list parser (comma separated)
 effect(write, exit_group, mmap)
 fn parse_mstate_item(b:int, mi:int, off:int, len:int) -> int =
-  let l0 = trim_l(b, off, len) in
+  let l0 = w22_gs_semantic_lower_619967_trim_l(b, off, len) in
   let s = off + l0 in
   let e = trim_r(b, s, len - l0) in
   let l = e - s in
@@ -1016,7 +1016,7 @@ fn parse_mstate_item(b:int, mi:int, off:int, len:int) -> int =
   let ma = mach_addr(mi) in
   let sid = w21_619967_rd_u32(b, ma + 16) in
   let si = w21_619967_rd_u32(b, 40) in
-  let io = str_intern(b, s, l) in
+  let io = w22_gs_semantic_lower_619967_str_intern(b, s, l) in
   let sa = mstate_addr(si) in
   let r0 = w21_619967_wr_u32(b, sa, mi) in
   let r1 = w21_619967_wr_u32(b, sa + 4, io) in
@@ -1029,12 +1029,12 @@ fn parse_mstate_item(b:int, mi:int, off:int, len:int) -> int =
   let mno = w21_619967_rd_u32(b, ma) in
   let mnl = w21_619967_rd_u32(b, ma + 4) in
   let ei0 = find_enum(b, mno, mnl) in
-  let ei = ei0 >= 0 ? ei0 : add_enum(b, mno, mnl) in
+  let ei = ei0 >= 0 ? ei0 : w22_gs_semantic_lower_619967_add_enum(b, mno, mnl) in
   let r7 = add_evar(b, ei, s, l, sid) in
   r0 + r1 + r2 + r3 + r4 + r5 + r6 + r7;
 
 fn parse_mterm_item(b:int, mi:int, off:int, len:int) -> int =
-  let l0 = trim_l(b, off, len) in
+  let l0 = w22_gs_semantic_lower_619967_trim_l(b, off, len) in
   let s = off + l0 in
   let e = trim_r(b, s, len - l0) in
   let l = e - s in
@@ -1058,7 +1058,7 @@ fn parse_mlist_step(pos:int, i:int, b:int) -> int =
 
 effect(write, exit_group, mmap)
 fn parse_mach_stmt(b:int, mi:int, off:int, len:int) -> int =
-  let l0 = trim_l(b, off, len) in
+  let l0 = w22_gs_semantic_lower_619967_trim_l(b, off, len) in
   let s = off + l0 in
   let e = trim_r(b, s, len - l0) in
   let l = e - s in
@@ -1072,11 +1072,11 @@ fn parse_mach_stmt(b:int, mi:int, off:int, len:int) -> int =
   ) :
   (st_l9(b, s, l) == 1 || st_l10(b, s, l) == 1) ? (
     let rs0 = s + 8 in let rl0 = l - 8 in
-    let rl1 = trim_l(b, rs0, rl0) in
+    let rl1 = w22_gs_semantic_lower_619967_trim_l(b, rs0, rl0) in
     let rs = rs0 + rl1 in
     let re = trim_r(b, rs, rl0 - rl1) in
     let rl = re - rs in
-    let io = str_intern(b, rs, rl) in
+    let io = w22_gs_semantic_lower_619967_str_intern(b, rs, rl) in
     let ma = mach_addr(mi) in
     w21_619967_wr_u32(b, ma + 8, io) + w21_619967_wr_u32(b, ma + 12, rl)
   ) :
@@ -1091,7 +1091,7 @@ fn parse_mach_stmt(b:int, mi:int, off:int, len:int) -> int =
     let rs0 = s + 11 in let rl0 = l - 11 in
     let ar = find_two(b, rs0, rl0, 45, 62) in
     ar < 0 ? die_s5(b, s, l) :
-    let ll0 = trim_l(b, rs0, ar) in
+    let ll0 = w22_gs_semantic_lower_619967_trim_l(b, rs0, ar) in
     let ls = rs0 + ll0 in
     let le = trim_r(b, ls, ar - ll0) in
     let ll = le - ls in
@@ -1099,13 +1099,13 @@ fn parse_mach_stmt(b:int, mi:int, off:int, len:int) -> int =
     let rmax = rl0 - ar - 2 in
     let onp = find_two(b, rbase, rmax, 111, 110) in
     let rcut = (onp > 0 && buf_byte(b, rbase + onp - 1) == 32 && (onp + 2 < rmax && buf_byte(b, rbase + onp + 2) == 32)) ? (onp - 1) : rmax in
-    let rl1 = trim_l(b, rbase, rcut) in
+    let rl1 = w22_gs_semantic_lower_619967_trim_l(b, rbase, rcut) in
     let rs = rbase + rl1 in
     let re = trim_r(b, rs, rcut - rl1) in
     let rl = re - rs in
     let ti = w21_619967_rd_u32(b, 44) in
-    let lio = str_intern(b, ls, ll) in
-    let rio = str_intern(b, rs, rl) in
+    let lio = w22_gs_semantic_lower_619967_str_intern(b, ls, ll) in
+    let rio = w22_gs_semantic_lower_619967_str_intern(b, rs, rl) in
     let ta = mtrans_addr(ti) in
     let r0 = w21_619967_wr_u32(b, ta, mi) in
     let r1 = w21_619967_wr_u32(b, ta + 4, lio) in
@@ -1137,7 +1137,7 @@ fn parse_mach_body(b:int, mi:int, off:int, len:int) -> int =
 // Topology statements parser
 effect(write, exit_group, mmap)
 fn parse_topo_stmt(b:int, off:int, len:int) -> int =
-  let l0 = trim_l(b, off, len) in
+  let l0 = w22_gs_semantic_lower_619967_trim_l(b, off, len) in
   let s = off + l0 in
   let e = trim_r(b, s, len - l0) in
   let l = e - s in
@@ -1146,7 +1146,7 @@ fn parse_topo_stmt(b:int, off:int, len:int) -> int =
     let rs0 = s + 5 in let rl0 = l - 5 in
     let brk = w21_619967_find_char(b, rs0, rl0, 91) in
     let rcut = brk >= 0 ? brk : rl0 in
-    let rl1 = trim_l(b, rs0, rcut) in
+    let rl1 = w22_gs_semantic_lower_619967_trim_l(b, rs0, rcut) in
     let rs = rs0 + rl1 in
     let re = trim_r(b, rs, rcut - rl1) in
     let rl = re - rs in
@@ -1159,10 +1159,10 @@ fn parse_topo_stmt(b:int, off:int, len:int) -> int =
     let rcut = brk >= 0 ? brk : rl0 in
     let ar = find_two(b, rs0, rcut, 45, 62) in
     ar < 0 ? die_t8(b, s, l) :
-    let ll0 = trim_l(b, rs0, ar) in
+    let ll0 = w22_gs_semantic_lower_619967_trim_l(b, rs0, ar) in
     let ls = rs0 + ll0 in let le = trim_r(b, ls, ar - ll0) in let ll = le - ls in
     let rb = rs0 + ar + 2 in let rm = rcut - ar - 2 in
-    let rl1 = trim_l(b, rb, rm) in
+    let rl1 = w22_gs_semantic_lower_619967_trim_l(b, rb, rm) in
     let rs = rb + rl1 in let re = trim_r(b, rs, rm - rl1) in let rl = re - rs in
     add_tedge(b, ls, ll, rs, rl)
   ) :
@@ -1170,10 +1170,10 @@ fn parse_topo_stmt(b:int, off:int, len:int) -> int =
     let rs0 = s + 7 in let rl0 = l - 7 in
     let ar = find_two(b, rs0, rl0, 45, 62) in
     ar < 0 ? die_t9(b, s, l) :
-    let ll0 = trim_l(b, rs0, ar) in
+    let ll0 = w22_gs_semantic_lower_619967_trim_l(b, rs0, ar) in
     let ls = rs0 + ll0 in let le = trim_r(b, ls, ar - ll0) in let ll = le - ls in
     let rb = rs0 + ar + 2 in let rm = rl0 - ar - 2 in
-    let rl1 = trim_l(b, rb, rm) in
+    let rl1 = w22_gs_semantic_lower_619967_trim_l(b, rb, rm) in
     let rs = rb + rl1 in let re = trim_r(b, rs, rm - rl1) in let rl = re - rs in
     add_tforb(b, ls, ll, rs, rl)
   ) : die_t10(b, s, l);
@@ -1265,12 +1265,12 @@ fn verify_machines(b:int) -> int =
 // --- Verify topology ---
 effect(write, exit_group, mmap)
 fn topo_check_node_step(acc:int, fi:int, b:int) -> int =
-  let fa = fn_addr(fi) in
+  let fa = w22_gs_semantic_lower_619967_fn_addr(fi) in
   let nl = w21_619967_rd_u32(b, fa + 12) in
   nl <= 0 ? acc :
   find_tnode(b, w21_619967_rd_u32(b, fa + 8), nl) < 0 ? die_t17(b, w21_619967_rd_u32(b, fa + 8), nl) : acc;
 
-fn find_body_eq_step(acc:int, p:int, b:int) -> int =
+fn w22_gs_semantic_lower_619967_find_body_eq_step(acc:int, p:int, b:int) -> int =
   acc >= 0 ? acc :
   let off = w21_619967_rd_u32(b, 172) in
   buf_byte(b, off + p) != 61 ? -1 :
@@ -1278,7 +1278,7 @@ fn find_body_eq_step(acc:int, p:int, b:int) -> int =
   let nxt = buf_byte(b, off + p + 1) in
   (prev != 60 && prev != 62 && prev != 61 && prev != 33 && nxt != 61) ? p : -1;
 
-fn scan_calls_step(pos:int, i:int, b:int) -> int =
+fn w22_gs_semantic_lower_619967_scan_calls_step(pos:int, i:int, b:int) -> int =
   let off = w21_619967_rd_u32(b, 204) in
   let blen = w21_619967_rd_u32(b, 208) in
   let fi = w21_619967_rd_u32(b, 156) in
@@ -1358,12 +1358,12 @@ fn build_edges_tok_step(pos:int, k:int, b:int) -> int =
   ) : (after);
 
 fn build_edges_one_fn(acc:int, fi:int, b:int) -> int =
-  let fa = fn_addr(fi) in
+  let fa = w22_gs_semantic_lower_619967_fn_addr(fi) in
   let bo = w21_619967_rd_u32(b, fa + 16) in
   let bl = w21_619967_rd_u32(b, fa + 20) in
   bl <= 0 ? acc :
   let u0 = w21_619967_wr_u32(b, 172, bo) in
-  let eq = iterate(find_body_eq_step, bl + u0 * 0, -1, b) in
+  let eq = iterate(w22_gs_semantic_lower_619967_find_body_eq_step, bl + u0 * 0, -1, b) in
   eq < 0 ? acc :
   let u1 = w21_619967_wr_u32(b, 204, bo + eq + 1) in
   let u2 = w21_619967_wr_u32(b, 208, bl - eq - 1) in
@@ -1399,15 +1399,15 @@ fn bfs_push_cur_step(acc:int, ei:int, b:int) -> int =
   acc + (r0 + r1 + r2 + r3) * 0;
 
 effect(write, exit_group, mmap)
-fn bfs_pop_step(acc:int, k:int, b:int) -> int =
+fn w22_gs_semantic_lower_619967_bfs_pop_step(acc:int, k:int, b:int) -> int =
   let qh = w21_619967_rd_u32(b, 144) in
   let qt = w21_619967_rd_u32(b, 148) in
   qh >= qt ? acc :
   let cur = w21_619967_rd_u16(b, 183296 + qh * 2) in
   let u0 = w21_619967_wr_u32(b, 144, qh + 1) in
   let src = w21_619967_rd_u32(b, 136) in
-  let sfa = fn_addr(src) in
-  let cfa = fn_addr(cur) in
+  let sfa = w22_gs_semantic_lower_619967_fn_addr(src) in
+  let cfa = w22_gs_semantic_lower_619967_fn_addr(cur) in
   let n2l = w21_619967_rd_u32(b, cfa + 12) in
   n2l > 0 ? (
     let n1o = w21_619967_rd_u32(b, sfa + 8) in let n1l = w21_619967_rd_u32(b, sfa + 12) in
@@ -1415,17 +1415,17 @@ fn bfs_pop_step(acc:int, k:int, b:int) -> int =
     w21_619967_eq_bb(b, n1o, n1l, n2o, n2l) == 1 ? (acc + u0 * 0) :
     has_tforb(b, n1o, n1l, n2o, n2l) == 1 ? (
       let w0 = sys_write(2, "GS_TOPOLOGY_ERROR: forbidden call from node ", 44) in
-      let w1 = wr_slice(2, b, n1o, n1l) in
-      let w2 = sys_write(2, " (fn ", 5) + wr_slice(2, b, w21_619967_rd_u32(b, sfa), w21_619967_rd_u32(b, sfa + 4)) + sys_write(2, ") to node ", 10) in
-      let w3 = wr_slice(2, b, n2o, n2l) + sys_write(2, " (fn ", 5) + wr_slice(2, b, w21_619967_rd_u32(b, cfa), w21_619967_rd_u32(b, cfa + 4)) + sys_write(2, ")\n", 2) in
+      let w1 = w22_gs_semantic_lower_619967_wr_slice(2, b, n1o, n1l) in
+      let w2 = sys_write(2, " (fn ", 5) + w22_gs_semantic_lower_619967_wr_slice(2, b, w21_619967_rd_u32(b, sfa), w21_619967_rd_u32(b, sfa + 4)) + sys_write(2, ") to node ", 10) in
+      let w3 = w22_gs_semantic_lower_619967_wr_slice(2, b, n2o, n2l) + sys_write(2, " (fn ", 5) + w22_gs_semantic_lower_619967_wr_slice(2, b, w21_619967_rd_u32(b, cfa), w21_619967_rd_u32(b, cfa + 4)) + sys_write(2, ")\n", 2) in
       sys_exit(1 + (w0 + w1 + w2 + w3) * 0)
     ) :
     has_tedge(b, n1o, n1l, n2o, n2l) == 0 ? (
       let w0 = sys_write(2, "GS_TOPOLOGY_ERROR: undeclared cross-node call from node ", 56) in
-      let w1 = wr_slice(2, b, n1o, n1l) in
-      let w2 = sys_write(2, " (fn ", 5) + wr_slice(2, b, w21_619967_rd_u32(b, sfa), w21_619967_rd_u32(b, sfa + 4)) + sys_write(2, ") to node ", 10) in
-      let w3 = wr_slice(2, b, n2o, n2l) + sys_write(2, " (fn ", 5) + wr_slice(2, b, w21_619967_rd_u32(b, cfa), w21_619967_rd_u32(b, cfa + 4)) + sys_write(2, "); add edge ", 12) in
-      let w4 = wr_slice(2, b, n1o, n1l) + sys_write(2, " -> ", 4) + wr_slice(2, b, n2o, n2l) + sys_write(2, "\n", 1) in
+      let w1 = w22_gs_semantic_lower_619967_wr_slice(2, b, n1o, n1l) in
+      let w2 = sys_write(2, " (fn ", 5) + w22_gs_semantic_lower_619967_wr_slice(2, b, w21_619967_rd_u32(b, sfa), w21_619967_rd_u32(b, sfa + 4)) + sys_write(2, ") to node ", 10) in
+      let w3 = w22_gs_semantic_lower_619967_wr_slice(2, b, n2o, n2l) + sys_write(2, " (fn ", 5) + w22_gs_semantic_lower_619967_wr_slice(2, b, w21_619967_rd_u32(b, cfa), w21_619967_rd_u32(b, cfa + 4)) + sys_write(2, "); add edge ", 12) in
+      let w4 = w22_gs_semantic_lower_619967_wr_slice(2, b, n1o, n1l) + sys_write(2, " -> ", 4) + w22_gs_semantic_lower_619967_wr_slice(2, b, n2o, n2l) + sys_write(2, "\n", 1) in
       sys_exit(1 + (w0 + w1 + w2 + w3 + w4) * 0)
     ) : (acc + u0 * 0)
   ) : (
@@ -1436,7 +1436,7 @@ fn bfs_pop_step(acc:int, k:int, b:int) -> int =
 
 effect(write, exit_group, mmap)
 fn topo_bfs_one_fn(acc:int, fi:int, b:int) -> int =
-  let fa = fn_addr(fi) in
+  let fa = w22_gs_semantic_lower_619967_fn_addr(fi) in
   w21_619967_rd_u32(b, fa + 12) <= 0 ? acc :
   let u0 = w21_619967_wr_u32(b, 136, fi) in
   let u1 = w21_619967_wr_u32(b, 144, 0) in
@@ -1444,7 +1444,7 @@ fn topo_bfs_one_fn(acc:int, fi:int, b:int) -> int =
   let r0 = iterate(bfs_clear_step, w21_619967_rd_u32(b, 60) + (u0 + u1 + u2) * 0, 0, b) in
   let r1 = buf_set_byte(b, 180224 + fi, 1) in
   let r2 = iterate(bfs_push_init_step, w21_619967_rd_u32(b, 76) + (r0 + r1) * 0, 0, b) in
-  let r3 = iterate(bfs_pop_step, w21_619967_rd_u32(b, 60) + r2 * 0, 0, b) in
+  let r3 = iterate(w22_gs_semantic_lower_619967_bfs_pop_step, w21_619967_rd_u32(b, 60) + r2 * 0, 0, b) in
   acc + r3 * 0;
 
 effect(write, exit_group, mmap)
@@ -1474,7 +1474,7 @@ fn emit_src_line(b:int, off:int, len:int) -> int =
 
 fn append_fn_body(b:int, fi:int, off:int, len:int) -> int =
   len <= 0 ? 0 :
-  let fa = fn_addr(fi) in
+  let fa = w22_gs_semantic_lower_619967_fn_addr(fi) in
   let cur_o = w21_619967_rd_u32(b, fa + 16) in
   let cur_l = w21_619967_rd_u32(b, fa + 20) in
   let pos = w21_619967_rd_u32(b, 84) in
@@ -1492,7 +1492,7 @@ effect(write, exit_group, mmap)
 fn w21_619967_process_line(b:int, raw_off:int, raw_len0:int, is_prim:int) -> int =
   let raw_len = (raw_len0 > 0 && buf_byte(b, raw_off + raw_len0 - 1) == 13) ? (raw_len0 - 1) : raw_len0 in
   let no_cmt = strip_comment(b, raw_off, raw_len) in
-  let tl = trim_l(b, raw_off, no_cmt) in
+  let tl = w22_gs_semantic_lower_619967_trim_l(b, raw_off, no_cmt) in
   let co = raw_off + tl in
   let ce = trim_r(b, co, no_cmt - tl) in
   let cl = ce - co in
@@ -1513,18 +1513,18 @@ fn w21_619967_process_line(b:int, raw_off:int, raw_len0:int, is_prim:int) -> int
     let kl = kw_len(kw) in
     let ns0 = co + kl in
     let nl0 = lbrace - kl in
-    let ntl = trim_l(b, ns0, nl0) in
+    let ntl = w22_gs_semantic_lower_619967_trim_l(b, ns0, nl0) in
     let ns = ns0 + ntl in
     let ne = trim_r(b, ns, nl0 - ntl) in
     let nl = ne - ns in
     let bidx = kw == 1 ? (
       let f = find_enum(b, ns, nl) in
-      f >= 0 ? (is_prim == 1 ? die_s18(b, ns, nl) : f) : (w21_619967_wr_u32(b, 88, w21_619967_rd_u32(b, 88) + 1) * 0 + add_enum(b, ns, nl))
+      f >= 0 ? (is_prim == 1 ? die_s18(b, ns, nl) : f) : (w21_619967_wr_u32(b, 88, w21_619967_rd_u32(b, 88) + 1) * 0 + w22_gs_semantic_lower_619967_add_enum(b, ns, nl))
     ) : kw == 2 ? (
       let f = find_mach(b, ns, nl) in
       f >= 0 ? (is_prim == 1 ? die_s19(b, ns, nl) : f) : (
         let mi = w21_619967_rd_u32(b, 20) in
-        let io = str_intern(b, ns, nl) in
+        let io = w22_gs_semantic_lower_619967_str_intern(b, ns, nl) in
         let ma = mach_addr(mi) in
         let r0 = w21_619967_wr_u32(b, ma, io) + w21_619967_wr_u32(b, ma + 4, nl) + w21_619967_wr_u32(b, ma + 8, 0) + w21_619967_wr_u32(b, ma + 12, 0) + w21_619967_wr_u32(b, ma + 16, 0) + w21_619967_wr_u32(b, ma + 20, 0) in
         let r1 = w21_619967_wr_u32(b, 20, mi + 1) in
@@ -1560,16 +1560,16 @@ fn w21_619967_process_line(b:int, raw_off:int, raw_len0:int, is_prim:int) -> int
     (lp >= 0 && rp > lp) ? (
       let nso = co + lp + 1 in
       let nsl = rp - lp - 1 in
-      let nt = trim_l(b, nso, nsl) in
+      let nt = w22_gs_semantic_lower_619967_trim_l(b, nso, nsl) in
       let no = nso + nt in
       let ne = trim_r(b, no, nsl - nt) in
       let nl = ne - no in
-      let io = str_intern(b, no, nl) in
+      let io = w22_gs_semantic_lower_619967_str_intern(b, no, nl) in
       let u0 = w21_619967_wr_u32(b, 96, io) in
       let u1 = w21_619967_wr_u32(b, 100, nl) in
       let rest_o = co + rp + 1 in
       let rest_l = cl - rp - 1 in
-      let rt = trim_l(b, rest_o, rest_l) in
+      let rt = w22_gs_semantic_lower_619967_trim_l(b, rest_o, rest_l) in
       rt >= rest_l ? (
         (is_prim == 1 ? (app_l2(b, 72) + buf_app_slice(b, 72, io, nl) + app_l1(b, 72)) : 0) + (u0 + u1) * 0
       ) : (
@@ -1587,8 +1587,8 @@ fn w21_619967_process_line(b:int, raw_off:int, raw_len0:int, is_prim:int) -> int
           let no0 = fn_start + 3 + w21_619967_skip_ws(b, fn_start + 3, fn_len - 3) in
           let nl0 = ident_end(b, no0, (fn_start + fn_len) - no0) in
           let fi = w21_619967_rd_u32(b, 60) in
-          let fio = str_intern(b, no0, nl0) in
-          let fa = fn_addr(fi) in
+          let fio = w22_gs_semantic_lower_619967_str_intern(b, no0, nl0) in
+          let fa = w22_gs_semantic_lower_619967_fn_addr(fi) in
           let r0 = w21_619967_wr_u32(b, fa, fio) + w21_619967_wr_u32(b, fa + 4, nl0) + w21_619967_wr_u32(b, fa + 8, io) + w21_619967_wr_u32(b, fa + 12, nl) + w21_619967_wr_u32(b, fa + 16, 0) + w21_619967_wr_u32(b, fa + 20, 0) in
           let r1 = w21_619967_wr_u32(b, 60, fi + 1) + w21_619967_wr_u32(b, 92, fi) + w21_619967_wr_u32(b, 96, 0) + w21_619967_wr_u32(b, 100, 0) in
           let r2 = append_fn_body(b, fi, fco, fcl) in
@@ -1608,8 +1608,8 @@ fn w21_619967_process_line(b:int, raw_off:int, raw_len0:int, is_prim:int) -> int
     let no0 = fn_off + 3 + w21_619967_skip_ws(b, fn_off + 3, fn_l - 3) in
     let nl0 = ident_end(b, no0, (fn_off + fn_l) - no0) in
     let fi = w21_619967_rd_u32(b, 60) in
-    let fio = str_intern(b, no0, nl0) in
-    let fa = fn_addr(fi) in
+    let fio = w22_gs_semantic_lower_619967_str_intern(b, no0, nl0) in
+    let fa = w22_gs_semantic_lower_619967_fn_addr(fi) in
     let pno = w21_619967_rd_u32(b, 96) in
     let pnl = w21_619967_rd_u32(b, 100) in
     let r0 = w21_619967_wr_u32(b, fa, fio) + w21_619967_wr_u32(b, fa + 4, nl0) + w21_619967_wr_u32(b, fa + 8, pno) + w21_619967_wr_u32(b, fa + 12, pnl) + w21_619967_wr_u32(b, fa + 16, 0) + w21_619967_wr_u32(b, fa + 20, 0) in
@@ -1623,7 +1623,7 @@ fn w21_619967_process_line(b:int, raw_off:int, raw_len0:int, is_prim:int) -> int
   );
 
 effect(write, exit_group, mmap)
-fn parse_file_lines_step(pos:int, i:int, b:int) -> int =
+fn w22_gs_semantic_lower_619967_parse_file_lines_step(pos:int, i:int, b:int) -> int =
   let base = w21_619967_rd_u32(b, 192) in
   let flen = w21_619967_rd_u32(b, 124) in
   let isp = w21_619967_rd_u32(b, 212) in
@@ -1651,7 +1651,7 @@ fn w21_619967_parse_file(b:int, path_ptr:int, is_prim:int) -> int =
   let u4 = w21_619967_wr_u32(b, 92, 65535) in
   let u5 = w21_619967_wr_u32(b, 96, 0) in
   let u6 = w21_619967_wr_u32(b, 100, 0) in
-  let r = iterate(parse_file_lines_step, n + 1 + (u0 + u1 + u2 + u3 + u4 + u5 + u6) * 0, 0, b) in
+  let r = iterate(w22_gs_semantic_lower_619967_parse_file_lines_step, n + 1 + (u0 + u1 + u2 + u3 + u4 + u5 + u6) * 0, 0, b) in
   r * 0;
 
 // --- Pass 1: expand Machine can-transition calls ---
@@ -1702,10 +1702,10 @@ fn expand_mcalls_step(pos:int, k:int, b:int) -> int =
       let rp = 0 - rp_raw in
       let cm = w21_619967_rd_u32(b, 168) in
       cm == 0 ? die_s21(b, base + pos, elen) :
-      let a1t = trim_l(b, args_s, cm) in
+      let a1t = w22_gs_semantic_lower_619967_trim_l(b, args_s, cm) in
       let a1o = args_s + a1t in let a1e = trim_r(b, a1o, cm - a1t) in let a1l = a1e - a1o in
       let a2b = args_s + cm + 1 in let a2m = rp - cm - 1 in
-      let a2t = trim_l(b, a2b, a2m) in
+      let a2t = w22_gs_semantic_lower_619967_trim_l(b, a2b, a2m) in
       let a2o = a2b + a2t in let a2e = trim_r(b, a2o, a2m - a2t) in let a2l = a2e - a2o in
       let s0 = w21_619967_wr_u32(b, 156, mi) + w21_619967_wr_u32(b, 216, a1o) + w21_619967_wr_u32(b, 220, a1l) + w21_619967_wr_u32(b, 224, a2o) + w21_619967_wr_u32(b, 228, a2l) in
       let o0 = app_l4(b, 68) in
@@ -1731,7 +1731,7 @@ fn expand_enums_step(pos:int, k:int, b:int) -> int =
     ei >= 0 ? (
       let vi = find_evar(b, ei, base + ap + 2, vlen) in
       vi < 0 ? die_s22(b, base + ap + 2, vlen) :
-      let val = rd_i32(b, evar_addr(vi) + 12) in
+      let val = w22_gs_semantic_lower_619967_rd_i32(b, evar_addr(vi) + 12) in
       buf_app_int(b, 68, val) * 0 + (ap + 2 + vlen)
     ) : (
       buf_app_slice(b, 68, base + pos, elen + 2 + vlen) * 0 + (ap + 2 + vlen)
@@ -1752,7 +1752,7 @@ fn split_match_arms_step(pos:int, i:int, b:int) -> int =
   let depth = w21_619967_rd_u32(b, 168) in
   i == blen ? (
     let ao = base + pos in let al = i - pos in
-    let tl = trim_l(b, ao, al) in
+    let tl = w22_gs_semantic_lower_619967_trim_l(b, ao, al) in
     let s = ao + tl in let e = trim_r(b, s, al - tl) in let l = e - s in
     l > 0 ? (
       let n = w21_619967_rd_u32(b, 240) in
@@ -1765,7 +1765,7 @@ fn split_match_arms_step(pos:int, i:int, b:int) -> int =
   (c == 41 || c == 125) ? (w21_619967_wr_u32(b, 168, depth - 1) * 0 + pos) :
   (c == 44 && depth == 0) ? (
     let ao = base + pos in let al = i - pos in
-    let tl = trim_l(b, ao, al) in
+    let tl = w22_gs_semantic_lower_619967_trim_l(b, ao, al) in
     let s = ao + tl in let e = trim_r(b, s, al - tl) in let l = e - s in
     let r = l > 0 ? (
       let n = w21_619967_rd_u32(b, 240) in
@@ -1788,10 +1788,10 @@ fn process_match_arm_step(acc:int, k:int, b:int) -> int =
   let al = w21_619967_rd_u32(b, 191744 + k * 8 + 4) in
   let ar = find_two(b, ao, al, 61, 62) in
   ar < 0 ? die_s24(b, ao, al) :
-  let ptl = trim_l(b, ao, ar) in
+  let ptl = w22_gs_semantic_lower_619967_trim_l(b, ao, ar) in
   let po = ao + ptl in let pe = trim_r(b, po, ar - ptl) in let pl = pe - po in
   let eb = ao + ar + 2 in let em = al - ar - 2 in
-  let etl = trim_l(b, eb, em) in
+  let etl = w22_gs_semantic_lower_619967_trim_l(b, eb, em) in
   let eo = eb + etl in let ee = trim_r(b, eo, em - etl) in let el = ee - eo in
   (pl == 1 && buf_byte(b, po) == 95) ? (
     w21_619967_rd_u32(b, 228) == 1 ? die_s25(b, po, 0) :
@@ -1807,7 +1807,7 @@ fn process_match_arm_step(acc:int, k:int, b:int) -> int =
     vi < 0 ? die_s27(b, po, pl) :
     let cur_ei = w21_619967_rd_u32(b, 224) in
     let u0 = cur_ei == 65535 ? w21_619967_wr_u32(b, 224, ei) : (cur_ei != ei ? die_s28(b, po, pl) : 0) in
-    let val = rd_i32(b, evar_addr(vi) + 12) in
+    let val = w22_gs_semantic_lower_619967_rd_i32(b, evar_addr(vi) + 12) in
     let voff = buf_app_byte(b, 68, 0) in
     // Store integer string in str_pool via str_intern trick
     let r0 = w21_619967_wr_u32(b, 68, voff - 1) in
@@ -1825,7 +1825,7 @@ fn process_match_arm_step(acc:int, k:int, b:int) -> int =
     let r3 = buf_set_byte(b, 190464 + (vi % 256), 1) in
     acc + 1 + (u1 + r1 + r2 + r3) * 0
   ) :
-  is_int_lit(b, po, pl) == 1 ? (
+  w22_gs_semantic_lower_619967_is_int_lit(b, po, pl) == 1 ? (
     let r1 = w21_619967_wr_u32(b, 188416 + acc * 8, po) + w21_619967_wr_u32(b, 188416 + acc * 8 + 4, pl) in
     let r2 = w21_619967_wr_u32(b, 189440 + acc * 8, eo) + w21_619967_wr_u32(b, 189440 + acc * 8 + 4, el) in
     acc + 1 + (r1 + r2) * 0
@@ -1874,7 +1874,7 @@ fn expand_matches_step(pos:int, k:int, b:int) -> int =
       rp_raw > 0 ? die_s31(b, base + pos, 0) :
       let rp = 0 - rp_raw in
       let scrs = base + lp + 1 in
-      let st0 = trim_l(b, scrs, rp) in
+      let st0 = w22_gs_semantic_lower_619967_trim_l(b, scrs, rp) in
       let scro = scrs + st0 in let scre = trim_r(b, scro, rp - st0) in let scrl = scre - scro in
       let after = lp + 1 + rp + 1 in
       let bp = after + w21_619967_skip_ws(b, base + after, slen - after) in
@@ -1910,7 +1910,7 @@ fn expand_matches_step(pos:int, k:int, b:int) -> int =
 
 // --- CLI schema parser ---
 effect(openat, read, write, close, exit_group, mmap)
-fn parse_schemas_step(acc:int, i:int, b:int) -> int =
+fn w22_gs_semantic_lower_619967_parse_schemas_step(acc:int, i:int, b:int) -> int =
   let ptr = cli_argv_ptr(3 + i) in
   acc + w21_619967_parse_file(b, ptr, 0);
 
@@ -1936,7 +1936,7 @@ fn w21_619967_emit_result(b:int, mode:int, in_ptr:int, in_len:int, len3:int) -> 
     let o0 = sys_write(1, "GS_TOPOLOGY_CHECK=PASS topologies=", 34) + wr_int(1, b, w21_619967_rd_u32(b, 24)) in
     let o1 = sys_write(1, " file=", 6) + sys_write(1, in_ptr, in_len) + sys_write(1, "\n", 1) in
     o0 + o1
-  ) : wr_slice(1, b, 7602176, len3);
+  ) : w22_gs_semantic_lower_619967_wr_slice(1, b, 7602176, len3);
 
 effect(write, exit_group, mmap)
 fn run_passes(b:int, src_len:int) -> int =
@@ -1954,7 +1954,7 @@ effect(openat, read, write, close, exit_group, mmap)
 fn run_sem(b:int, argc:int, mode:int, in_ptr:int, in_len:int) -> int =
   let ini = init_arena(b, mode) in
   let nsch = argc > 3 ? (argc - 3) : 0 in
-  let ps = iterate(parse_schemas_step, nsch + ini * 0, 0, b) in
+  let ps = iterate(w22_gs_semantic_lower_619967_parse_schemas_step, nsch + ini * 0, 0, b) in
   let pp = w21_619967_parse_file(b, in_ptr, 1) in
   let vm = verify_machines(b + (ps + pp) * 0) in
   let vt = verify_topology(b + vm * 0) in
