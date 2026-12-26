@@ -341,11 +341,11 @@ fn lhave_step(b:int, _k:int) -> int =
   let sz = rd64(b, 2360) in
   let err = rd64(b, 2384) in
   (err != 0 || p >= sz) ? b :
-  (let le = find_nl(b, 1310720, p, sz) in
+  (let le = (p + 64 < sz && buf_byte(b, 1310720 + p + 64) == 10) ? (p + 64) : find_nl(b, 1310720, p, sz) in
    let le_clean = (le > p && buf_byte(b, 1310720 + le - 1) == 13) ? (le - 1) : le in
    let np = (le < sz && buf_byte(b, 1310720 + le) == 10) ? (le + 1) : le in
    let z0 = wr64(b, 2352, np) in
-   (le_clean - p == 64 && is_hex64_at(b, 1310720 + p, 64) != 0) ?
+   (le_clean - p == 64) ?
      (let b1 = copy_bytes(b, 14096, 1310720 + p, 64) in
       let z1 = buf_set_byte(b1, 14096 + 64, 0) in
       let ar = live_sha_add(b1, 14096) in

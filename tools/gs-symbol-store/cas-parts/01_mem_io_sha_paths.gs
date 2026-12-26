@@ -832,7 +832,7 @@ fn find_ch_wstep(b:int, _i:int) -> int =
          ((buf_set_u64(b, 2072, cur + 1) & 0) + b))));
 
 effect(mmap)
-fn find_ch(b:int, base:int, pos:int, end:int, ch:int) -> int =
+fn find_ch_range(b:int, base:int, pos:int, end:int, ch:int) -> int =
   pos >= end ? end :
   (let n = end - pos in
    let steps = (n >> 3) + 8 in
@@ -844,6 +844,13 @@ fn find_ch(b:int, base:int, pos:int, end:int, ch:int) -> int =
    let b1 = iterate(find_ch_wstep, steps, b) + (z & 0) in
    let r = buf_u64(b1, 2072) in
    r >= end ? end : r);
+
+effect(mmap)
+fn find_ch(b:int, base:int, pos:int, end:int, ch:int) -> int =
+  pos >= end ? end :
+  (let lim = pos + 256 < end ? pos + 256 : end in
+   let r0 = find_ch_range(b, base, pos, lim, ch) in
+   (r0 < lim || lim == end) ? r0 : find_ch_range(b, base, lim, end, ch));
 
 // Chunked scan for newline (fast even on 1 MiB buffers)
 effect(mmap)
