@@ -1720,12 +1720,21 @@ fn adpi_verify_quic_initial_ch(ibuf:int, ilen:int) -> int =
 // Handshake framed send/recv helpers (uses tb + 9216 obuf, tb + 11264 scratch)
 effect(mmap, net_udp, write)
 fn adpi_send_hs(fd:int, tb:int, src:int, ilen:int) -> int =
-  let cnt = buf_u64(tb + 6400, 176) + 1 in
-  let _uc = buf_set_u64(tb + 6400, 176, cnt) & 0 in
-  let oseq = cnt ^ ((buf_u64(tb + 6400, 40) & 65535) << 24) in
+  let ep = buf_u64(tb + 6400, 208) in
+  let stp = buf_u64(tb + 6400, 216) in
   let obuf = tb + 9216 in
   let scr = tb + 11264 in
-  let olen = adpi_pack(obuf, scr, src + _uc, ilen, 1, oseq) in
+  let olen = (ep != 0 && stp != 0) ? (
+    let tcnt = w28_pvpn_rd64(stp, 304) + 1 in
+    let _ut = w28_pvpn_wr64(stp, 304, tcnt) & 0 in
+    let ek = adpi_kdf_ep(scr + _ut, adpi_key(), ep) in
+    adpi_pack_ep(obuf, scr, src, ilen, 1, tcnt, ek)
+  ) : (
+    let cnt = buf_u64(tb + 6400, 176) + 1 in
+    let _uc = buf_set_u64(tb + 6400, 176, cnt) & 0 in
+    let oseq = cnt ^ ((buf_u64(tb + 6400, 40) & 65535) << 24) in
+    adpi_pack(obuf, scr, src + _uc, ilen, 1, oseq)
+  ) in
   olen < 0 ? (0 - 1) :
   let wn = sys_write(fd, obuf, olen) in
   wn == olen ? ilen : (0 - 1);
@@ -1844,6 +1853,11 @@ fn uv_run_pqc_adpi_e2e(mem:int) -> int =
   adpi_unpack_ep(dst, scr, obuf, ol1s, ek2, wptr) != (0 - 1) ? sys_exit(175) :
   let ol65 = adpi_pack_ep(obuf, scr, src, 96, 0, 65, ek2) in
   adpi_unpack_ep(dst, scr, obuf, ol65, ek2, wptr) != 96 ? sys_exit(174) :
+  // Regression guard: re-key control packet (is_hs=1, 24 B) packed with ep=0 MUST be rejected under ep>=2, ep=2 MUST pass
+  let olc0 = adpi_pack(obuf, scr, src, 24, 1, 71) in
+  adpi_unpack_ep(dst, scr, obuf, olc0, ek2, wptr) != (0 - 1) ? sys_exit(172) :
+  let olc2 = adpi_pack_ep(obuf, scr, src, 24, 1, 71, ek2) in
+  adpi_unpack_ep(dst, scr, obuf, olc2, ek2, wptr) != 24 ? sys_exit(171) :
   // 4. Handshake QUIC Long Header check (1048 -> 1200+24=1224)
   let ol2 = adpi_pack(obuf, scr, src, 1048, 1, 987654) in
   (ol2 != 1224 || (w28_pvpn_ub(obuf, 0) & 192) != 192) ? sys_exit(185) :
@@ -2557,7 +2571,8 @@ fn uv_rk_srv_promote(st:int) -> int =
   pep == 0 ? 0 :
   (w28_pvpn_wr64(st, 96, w28_pvpn_rd64(st, 24)) + w28_pvpn_wr64(st, 104, w28_pvpn_rd64(st, 88)) +
    w28_pvpn_wr64(st, 88, pep) + w28_pvpn_wr64(st, 16, w28_pvpn_rd64(st, 248)) + w28_pvpn_wr64(st, 24, w28_pvpn_rd64(st, 256)) +
-   w28_pvpn_wr64(st, 112, w28_pvpn_rd64(st, 112) + 1) + w28_pvpn_wr64(st, 232, pep) + w28_pvpn_wr64(st, 240, 0)) & 0;
+   w28_pvpn_wr64(st, 112, w28_pvpn_rd64(st, 112) + 1) + w28_pvpn_wr64(st, 232, pep) + w28_pvpn_wr64(st, 240, 0) +
+   buf_set_u64(w28_pvpn_rd64(st, 136) + 6400, 208, pep)) & 0;
 
 effect(mmap)
 fn uv_rk_client_pregen(st:int, nhs:int) -> int =
@@ -2748,7 +2763,7 @@ fn uv_wk_handle_res(st:int, udp_fd:int) -> int =
       let _up = (w28_pvpn_wr64(st, 96, w28_pvpn_rd64(st, 24)) + w28_pvpn_wr64(st, 104, cur_ep) +
                  w28_pvpn_wr64(st, 88, cur_ep + 1) + w28_pvpn_wr64(st, 16, kc) + w28_pvpn_wr64(st, 24, ks) +
                  w28_pvpn_wr64(st, 112, w28_pvpn_rd64(st, 112) + 1) + w28_pvpn_wr64(st, 160, 0) + w28_pvpn_wr64(st, 208, 0) +
-                 w28_pvpn_wr64(st, 216, 0) + _clr) & 0 in
+                 w28_pvpn_wr64(st, 216, 0) + buf_set_u64(tb + 6400, 208, cur_ep + 1) + _clr) & 0 in
       phs_send_ctrl(tb + _up, udp_fd, 23, 0, 0, 0, hs_id) & 0
   ) : _clr;
 
@@ -2968,7 +2983,8 @@ fn uv_run_pqc_fd_bridge(mem:int, loc_s:int, rem_s:int, path:int, iters:int, dir:
              w28_pvpn_wr64(st, 216, 0) + w28_pvpn_wr64(st, 224, 0) + w28_pvpn_wr64(st, 232, 0) +
              w28_pvpn_wr64(st, 240, 0) + w28_pvpn_wr64(st, 248, 0) + w28_pvpn_wr64(st, 256, 0) +
              w28_pvpn_wr64(st, 264, req_wr) + w28_pvpn_wr64(st, 272, res_rd) + w28_pvpn_wr64(st, 280, 0) + w28_pvpn_wr64(st, 288, 0) +
-             w28_pvpn_wr64(st, 296, wbuf) + w28_pvpn_wr64(st, 304, 0) + w28_pvpn_wr64(st, 312, 0) + w28_pvpn_wr64(st, 320, 0)) & 0 in
+             w28_pvpn_wr64(st, 296, wbuf) + w28_pvpn_wr64(st, 304, 0) + w28_pvpn_wr64(st, 312, 0) + w28_pvpn_wr64(st, 320, 0) +
+             buf_set_u64(tb + 6400, 208, 2) + buf_set_u64(tb + 6400, 216, st)) & 0 in
   let pid = sys_fork() in
   pid < 0 ? sys_exit(197 + _si) :
   pid == 0 ? (
