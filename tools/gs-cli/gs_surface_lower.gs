@@ -1167,7 +1167,7 @@ fn lower_line_step(b:int, i:int) -> int =
   );
 
 effect(mmap, openat, read, write, close)
-fn cmd_lower(b:int) -> int =
+fn cmd_lower(b:int, jmode:int) -> int =
   let n = read_nofollow(b, 4096, 8192, 65536) in
   n < 0 ? sq(3, sys_write(1, "ERR: cannot read input\n", 23)) : (
     let fd = sys_openat(-100, b + 4608, 577, 420) in
@@ -1183,27 +1183,59 @@ fn cmd_lower(b:int) -> int =
       let trunc = rd64(b1, 112) < rd64(b1, 120) ? 1 : 0 in
       let err = rd64(b1, 24) != 0 ? rd64(b1, 24) : (unclosed == 1 ? 20 : (trunc == 1 ? 27 : 0)) in
       let _c = sys_close(fd) in
-      _c >= 0 ? (err == 0 ? sq(0, sys_write(1, "SURFACE_LOWER=PASS\n", 19)) : (
-        let _e0 = sys_write(1, "ERR line ", 9) in
-        let b2 = emit_int_fd(sq(b1, _e0), 1, rd64(b1, 776)) in
-        let b3 = err == 21 ? sq(b2, sys_write(1, ": duplicate field/variant (code=21)\n", 36)) : (
-          err == 22 ? sq(b2, sys_write(1, ": duplicate fsm transition (code=22)\n", 37)) : (
-            err == 23 ? sq(b2, sys_write(1, ": invalid array count or syntax (code=23)\n", 42)) : (
-              err == 24 ? sq(b2, sys_write(1, ": invalid view syntax, expected 'on' (code=24)\n", 47)) : (
-                err == 25 ? sq(b2, sys_write(1, ": invalid while_bounded bound/step (code=25)\n", 45)) : (
-                  err == 26 ? sq(b2, sys_write(1, ": duplicate declaration name (code=26)\n", 39)) : (
-                    err == 27 ? sq(b2, sys_write(1, ": input line limit exceeded (code=27)\n", 38)) : (
-                      let _e1 = sys_write(1, ": surface error code=", 21) in
-                      let b2a = emit_int_fd(sq(b2, _e1), 1, err) in
-                      sq(b2a, sys_write(1, "\n", 1))
+      _c >= 0 ? (err == 0 ? (
+        jmode == 1 ? (
+          let bj0 = sq(b1, sys_write(1, "{\"ok\":true,\"code\":0,\"line\":0,\"bytes\":", 37)) in
+          let bj1 = emit_int_fd(bj0, 1, rd64(bj0, 120)) in
+          let bj2 = sq(bj1, sys_write(1, "}\n", 2)) in
+          (bj2 & 0)
+        ) : sq(0, sys_write(1, "SURFACE_LOWER=PASS\n", 19))
+      ) : (
+        jmode == 1 ? (
+          let bj0 = sq(b1, sys_write(1, "{\"ok\":false,\"code\":", 19)) in
+          let bj1 = emit_int_fd(bj0, 1, err) in
+          let bj2 = sq(bj1, sys_write(1, ",\"line\":", 8)) in
+          let bj3 = emit_int_fd(bj2, 1, rd64(bj2, 776)) in
+          let bj4 = sq(bj3, sys_write(1, ",\"error\":\"", 10)) in
+          let bj5 = err == 21 ? sq(bj4, sys_write(1, "duplicate field/variant", 23)) : (
+            err == 22 ? sq(bj4, sys_write(1, "duplicate fsm transition", 24)) : (
+              err == 23 ? sq(bj4, sys_write(1, "invalid array count or syntax", 29)) : (
+                err == 24 ? sq(bj4, sys_write(1, "invalid view syntax, expected on", 32)) : (
+                  err == 25 ? sq(bj4, sys_write(1, "invalid while_bounded bound/step", 32)) : (
+                    err == 26 ? sq(bj4, sys_write(1, "duplicate declaration name", 26)) : (
+                      err == 27 ? sq(bj4, sys_write(1, "input line limit exceeded", 25)) : (
+                        sq(bj4, sys_write(1, "surface error", 13))
+                      )
                     )
                   )
                 )
               )
             )
-          )
-        ) in
-        sq(10 + err, sys_write(1, "SURFACE_LOWER=FAIL\n", 19))
+          ) in
+          let bj6 = sq(bj5, sys_write(1, "\"}\n", 3)) in
+          (10 + err) + (bj6 & 0)
+        ) : (
+          let _e0 = sys_write(1, "ERR line ", 9) in
+          let b2 = emit_int_fd(sq(b1, _e0), 1, rd64(b1, 776)) in
+          let b3 = err == 21 ? sq(b2, sys_write(1, ": duplicate field/variant (code=21)\n", 36)) : (
+            err == 22 ? sq(b2, sys_write(1, ": duplicate fsm transition (code=22)\n", 37)) : (
+              err == 23 ? sq(b2, sys_write(1, ": invalid array count or syntax (code=23)\n", 42)) : (
+                err == 24 ? sq(b2, sys_write(1, ": invalid view syntax, expected 'on' (code=24)\n", 47)) : (
+                  err == 25 ? sq(b2, sys_write(1, ": invalid while_bounded bound/step (code=25)\n", 45)) : (
+                    err == 26 ? sq(b2, sys_write(1, ": duplicate declaration name (code=26)\n", 39)) : (
+                      err == 27 ? sq(b2, sys_write(1, ": input line limit exceeded (code=27)\n", 38)) : (
+                        let _e1 = sys_write(1, ": surface error code=", 21) in
+                        let b2a = emit_int_fd(sq(b2, _e1), 1, err) in
+                        sq(b2a, sys_write(1, "\n", 1))
+                      )
+                    )
+                  )
+                )
+              )
+            )
+          ) in
+          sq(10 + err, sys_write(1, "SURFACE_LOWER=FAIL\n", 19))
+        )
       )) : 5
     )
   );
@@ -1262,7 +1294,9 @@ fn main() -> int =
       argc < 4 ? sys_exit(sq(2, sys_write(1, "USAGE: gs_surface_lower lower <in.gss> <out.gs>\n", 48))) : (
         let b2 = copy_argv_z(b1, 2, 4096, 480) in
         let b3 = copy_argv_z(b2, 3, 4608, 480) in
-        sys_exit(cmd_lower(b3))
+        let b4 = argc >= 5 ? copy_argv_z(b3, 4, 2600, 16) : b3 in
+        let jmode = (argc >= 5 && gb(b4, 2600) == 45 && gb(b4, 2601) == 45 && gb(b4, 2602) == 106 && gb(b4, 2603) == 115 && gb(b4, 2604) == 111 && gb(b4, 2605) == 110 && gb(b4, 2606) == 0) ? 1 : 0 in
+        sys_exit(cmd_lower(b4, jmode))
       )
     )
   );

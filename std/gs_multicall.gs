@@ -760,7 +760,9 @@ fn gmc_cr_is_atomic(p:int) -> int = gmc_cr_eq_str(p, 45, 45, 97, 116, 111, 109, 
 fn gmc_cr_is_cmp(p:int) -> int = gmc_cr_eq_str(p, 45, 45, 99, 109, 112, 0, 0, 0, 5);
 /// [gs multicall] Check whether argv token equals "--grep". Params: (p). Returns: int (1 if "--grep", 0 otherwise).
 fn gmc_cr_is_grep(p:int) -> int = gmc_cr_eq_str(p, 45, 45, 103, 114, 101, 112, 0, 0, 6);
+/// Check whether argv pointer equals "--dep".
 fn gmc_cr_is_dep(p:int) -> int = gmc_cr_eq_str(p, 45, 45, 100, 101, 112, 0, 0, 0, 5);
+/// Write "--dep" flag string into compiler argv buffer.
 fn gmc_cr_put_str_dep(st:int, off:int) -> int =
 let p0 = gmc_wr_b(st, off + 0, 45) in let p1 = gmc_wr_b(p0, off + 1, 45) in
 let p2 = gmc_wr_b(p1, off + 2, 100) in let p3 = gmc_wr_b(p2, off + 3, 101) in
