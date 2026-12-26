@@ -3706,113 +3706,116 @@ static int ef_span_eq(const u8 *buf, u64 pos, u64 len, const char *lit) {
 }
 
 static i32 ef_name_to_bit(const u8 *buf, u64 pos, u64 len) {
-    static const struct { const char *n; i32 b; } k_nb[] = {
-        { "getdents64", EF_FS_RO },
-        { "time", EF_TIME },
-        { "clock", EF_TIME },
-        { "clock_gettime", EF_TIME },
-        { "nanosleep", EF_TIME },
-        { "clock_nanosleep", EF_TIME },
-        { "getrandom", EF_TIME },
-        { "fs_ro", EF_FS_RO },
-        { "fs_read", EF_FS_RO },
-        { "stdin", EF_FS_RO },
-        { "read", EF_FS_RO },
-        { "close", EF_FS_RO },
-        { "fstat", EF_FS_RO },
-        { "lstat", EF_FS_RO },
-        { "newfstatat", EF_FS_RO },
-        { "lseek", EF_FS_RO },
-        { "flock", EF_FS_RO },
-        { "readlink", EF_FS_RO },
-        { "readlinkat", EF_FS_RO },
-        { "getcwd", EF_FS_RO },
-        { "fcntl", EF_FS_RO },
-        { "statx", EF_FS_RO },
-        { "openat2", EF_FS_RO },
-        { "pread64", EF_FS_RO },
-        { "fstatfs", EF_FS_RO },
-        { "stat", EF_FS_RO },
-        { "access", EF_FS_RO },
-        { "fs_rw", EF_FS_RW },
-        { "fs_write", EF_FS_RW },
-        { "openat", EF_FS_RW },
-        { "write", EF_FS_RW },
-        { "pwrite64", EF_FS_RW },
-        { "stdout", EF_FS_RW },
-        { "fsync", EF_FS_RW },
-        { "fdatasync", EF_FS_RW },
-        { "mkdir", EF_FS_RW },
-        { "unlink", EF_FS_RW },
-        { "rename", EF_FS_RW },
-        { "chmod", EF_FS_RW },
-        { "fchmod", EF_FS_RW },
-        { "fchmodat", EF_FS_RW },
-        { "chown", EF_FS_RW },
-        { "fchown", EF_FS_RW },
-        { "utimensat", EF_FS_RW },
-        { "ftruncate", EF_FS_RW },
-        { "symlink", EF_FS_RW },
-        { "mkdirat", EF_FS_RW },
-        { "unlinkat", EF_FS_RW },
-        { "renameat2", EF_FS_RW },
-        { "memfd_create", EF_FS_RW },
-        { "rmdir", EF_FS_RW },
-        { "truncate", EF_FS_RW },
-        { "lchown", EF_FS_RW },
-        { "fallocate", EF_FS_RW },
-        { "umask", EF_FS_RW },
-        { "symlinkat", EF_FS_RW },
-        { "syncfs", EF_FS_RW },
-        { "statfs", EF_FS_RW },
-        { "ioctl", EF_FS_RW },
-        { "net_udp", EF_NET_UDP },
-        { "net_tcp", EF_NET_TCP },
-        { "net_unix", EF_NET_TCP },
-        { "socket", EF_NET_TCP },
-        { "connect", EF_NET_TCP },
-        { "bind", EF_NET_TCP },
-        { "listen", EF_NET_TCP },
-        { "accept4", EF_NET_TCP },
-        { "setsockopt", EF_NET_TCP },
-        { "getsockname", EF_NET_TCP },
-        { "getsockopt", EF_NET_TCP },
-        { "poll", EF_NET_TCP },
-        { "accept", EF_NET_TCP },
-        { "epoll_ctl", EF_NET_TCP },
-        { "epoll_create1", EF_NET_TCP },
-        { "epoll_wait", EF_NET_TCP },
-        { "sendto", EF_NET_TCP },
-        { "recvfrom", EF_NET_TCP },
-        { "mem", EF_MEM },
-        { "mmap", EF_MEM },
-        { "munmap", EF_MEM },
-        { "brk", EF_MEM },
-        { "proc", EF_PROC },
-        { "pipe", EF_PROC },
-        { "pipe2", EF_PROC },
-        { "fork", EF_PROC },
-        { "vfork", EF_PROC },
-        { "clone", EF_PROC },
-        { "execve", EF_PROC },
-        { "wait4", EF_PROC },
-        { "waitid", EF_PROC },
-        { "kill", EF_PROC },
-        { "getpid", EF_PROC },
-        { "getuid", EF_PROC },
-        { "geteuid", EF_PROC },
-        { "dup2", EF_PROC },
-        { "chdir", EF_PROC },
-        { "rt_sigaction", EF_PROC },
-        { "pure", 0 },
-        { "exit", 0 },
-        { "exit_group", 0 },
-    };
-    for (u64 i = 0; i < sizeof(k_nb) / sizeof(k_nb[0]); i++) {
-        if (ef_span_eq(buf, pos, len, k_nb[i].n)) {
-            if (i == 0) g_ef_saw_getdents64 = 1;
-            return k_nb[i].b;
+    static const char k_nb_packed[] =
+        "\x03" "getdents64\0"
+        "\x02" "time\0"
+        "\x02" "clock\0"
+        "\x02" "clock_gettime\0"
+        "\x02" "nanosleep\0"
+        "\x02" "clock_nanosleep\0"
+        "\x02" "getrandom\0"
+        "\x03" "fs_ro\0"
+        "\x03" "fs_read\0"
+        "\x03" "stdin\0"
+        "\x03" "read\0"
+        "\x03" "close\0"
+        "\x03" "fstat\0"
+        "\x03" "lstat\0"
+        "\x03" "newfstatat\0"
+        "\x03" "lseek\0"
+        "\x03" "flock\0"
+        "\x03" "readlink\0"
+        "\x03" "readlinkat\0"
+        "\x03" "getcwd\0"
+        "\x03" "fcntl\0"
+        "\x03" "statx\0"
+        "\x03" "openat2\0"
+        "\x03" "pread64\0"
+        "\x03" "fstatfs\0"
+        "\x03" "stat\0"
+        "\x03" "access\0"
+        "\x05" "fs_rw\0"
+        "\x05" "fs_write\0"
+        "\x05" "openat\0"
+        "\x05" "write\0"
+        "\x05" "pwrite64\0"
+        "\x05" "stdout\0"
+        "\x05" "fsync\0"
+        "\x05" "fdatasync\0"
+        "\x05" "mkdir\0"
+        "\x05" "unlink\0"
+        "\x05" "rename\0"
+        "\x05" "chmod\0"
+        "\x05" "fchmod\0"
+        "\x05" "fchmodat\0"
+        "\x05" "chown\0"
+        "\x05" "fchown\0"
+        "\x05" "utimensat\0"
+        "\x05" "ftruncate\0"
+        "\x05" "symlink\0"
+        "\x05" "mkdirat\0"
+        "\x05" "unlinkat\0"
+        "\x05" "renameat2\0"
+        "\x05" "memfd_create\0"
+        "\x05" "rmdir\0"
+        "\x05" "truncate\0"
+        "\x05" "lchown\0"
+        "\x05" "fallocate\0"
+        "\x05" "umask\0"
+        "\x05" "symlinkat\0"
+        "\x05" "syncfs\0"
+        "\x05" "statfs\0"
+        "\x05" "ioctl\0"
+        "\x41" "net_udp\0"
+        "\x09" "net_tcp\0"
+        "\x09" "net_unix\0"
+        "\x09" "socket\0"
+        "\x09" "connect\0"
+        "\x09" "bind\0"
+        "\x09" "listen\0"
+        "\x09" "accept4\0"
+        "\x09" "setsockopt\0"
+        "\x09" "getsockname\0"
+        "\x09" "getsockopt\0"
+        "\x09" "poll\0"
+        "\x09" "accept\0"
+        "\x09" "epoll_ctl\0"
+        "\x09" "epoll_create1\0"
+        "\x09" "epoll_wait\0"
+        "\x09" "sendto\0"
+        "\x09" "recvfrom\0"
+        "\x11" "mem\0"
+        "\x11" "mmap\0"
+        "\x11" "munmap\0"
+        "\x11" "brk\0"
+        "\x21" "proc\0"
+        "\x21" "pipe\0"
+        "\x21" "pipe2\0"
+        "\x21" "fork\0"
+        "\x21" "vfork\0"
+        "\x21" "clone\0"
+        "\x21" "execve\0"
+        "\x21" "wait4\0"
+        "\x21" "waitid\0"
+        "\x21" "kill\0"
+        "\x21" "getpid\0"
+        "\x21" "getuid\0"
+        "\x21" "geteuid\0"
+        "\x21" "dup2\0"
+        "\x21" "chdir\0"
+        "\x21" "rt_sigaction\0"
+        "\x01" "pure\0"
+        "\x01" "exit\0"
+        "\x01" "exit_group\0"
+        "\0";
+    for (const char *p = k_nb_packed; *p; ) {
+        i32 bit = ((i32)(u8)*p++ - 1) << 3;
+        if (ef_span_eq(buf, pos, len, p)) {
+            if (ef_span_eq(buf, pos, len, "getdents64")) g_ef_saw_getdents64 = 1;
+            return bit;
         }
+        while (*p) p++;
+        p++;
     }
     return -1;
 }
@@ -3831,101 +3834,104 @@ static const char *ef_bit_name(i32 mask) {
 /* Returns allowed mask (any single bit satisfies the intrinsic), or 0 if not an intrinsic. */
 static i32 ef_intrinsic_req(const u8 *buf, u64 pos, u64 len) {
     if (len <= 4 || !ef_span_eq(buf, pos, 4, "sys_")) return 0;
-    static const struct { const char *n; i32 m; } k_ef[] = {
-        { "clock_gettime", EF_TIME | EF_NET_TCP },
-        { "nanosleep", EF_TIME },
-        { "clock_nanosleep", EF_TIME },
-        { "getrandom", EF_TIME },
-        { "openat_ro", EF_FS_RO | EF_FS_RW },
-        { "openat2", EF_FS_RO | EF_FS_RW },
-        { "fcntl", EF_FS_RO | EF_FS_RW | EF_NET_TCP },
-        { "statx", EF_FS_RO | EF_FS_RW },
-        { "fstatfs", EF_FS_RO | EF_FS_RW },
-        { "statfs", EF_FS_RO | EF_FS_RW },
-        { "pread64", EF_FS_RO | EF_FS_RW },
-        { "pwrite64", EF_FS_RW },
-        { "pipe", EF_PROC },
-        { "getdents64", EF_FS_RO | EF_FS_RW },
-        { "openat", EF_FS_RO | EF_FS_RW },
-        { "openat_rw", EF_FS_RW },
-        { "fsync", EF_FS_RW },
-        { "fdatasync", EF_FS_RW },
-        { "stat", EF_FS_RO | EF_FS_RW },
-        { "lstat", EF_FS_RO | EF_FS_RW },
-        { "fstat", EF_FS_RO | EF_FS_RW },
-        { "access", EF_FS_RO | EF_FS_RW },
-        { "mkdir", EF_FS_RW },
-        { "rmdir", EF_FS_RW },
-        { "unlink", EF_FS_RW },
-        { "rename", EF_FS_RW },
-        { "chmod", EF_FS_RW },
-        { "fchmod", EF_FS_RW },
-        { "fchmodat", EF_FS_RW },
-        { "chown", EF_FS_RW },
-        { "fchown", EF_FS_RW },
-        { "lchown", EF_FS_RW },
-        { "fallocate", EF_FS_RW },
-        { "umask", EF_FS_RW },
-        { "symlinkat", EF_FS_RW },
-        { "syncfs", EF_FS_RW },
-        { "ioctl", EF_FS_RW },
-        { "socket", EF_NET_TCP | EF_NET_UDP },
-        { "connect", EF_NET_TCP },
-        { "bind", EF_NET_TCP },
-        { "listen", EF_NET_TCP },
-        { "utimensat", EF_FS_RW },
-        { "ftruncate", EF_FS_RW },
-        { "truncate", EF_FS_RW },
-        { "memfd_create", EF_FS_RW },
-        { "munmap", EF_MEM },
-        { "mmap_fd", EF_MEM },
-        { "symlink", EF_FS_RW },
-        { "readlink", EF_FS_RO | EF_FS_RW },
-        { "readlinkat", EF_FS_RO | EF_FS_RW },
-        { "getcwd", EF_FS_RO | EF_FS_RW },
-        { "newfstatat", EF_FS_RO | EF_FS_RW },
-        { "mkdirat", EF_FS_RW },
-        { "unlinkat", EF_FS_RW },
-        { "renameat2", EF_FS_RW },
-        { "lseek", EF_FS_RO | EF_FS_RW },
-        { "flock", EF_FS_RO | EF_FS_RW },
-        { "read", EF_FS_RO | EF_FS_RW | EF_NET_TCP },
-        { "write", EF_FS_RW | EF_NET_TCP },
-        { "close", EF_FS_RO | EF_FS_RW | EF_NET_TCP | EF_NET_UDP },
-        { "accept4", EF_NET_TCP },
-        { "setsockopt", EF_NET_TCP },
-        { "getsockname", EF_NET_TCP },
-        { "getsockopt", EF_NET_TCP },
-        { "poll", EF_NET_TCP | EF_PROC },
-        { "accept", EF_NET_TCP },
-        { "sendto", EF_NET_TCP | EF_NET_UDP },
-        { "recvfrom", EF_NET_TCP | EF_NET_UDP },
-        { "epoll_create1", EF_NET_TCP },
-        { "epoll_ctl", EF_NET_TCP },
-        { "epoll_wait", EF_NET_TCP },
-        { "mmap", EF_MEM },
-        { "brk", EF_MEM },
-        { "pipe2", EF_PROC },
-        { "fork", EF_PROC },
-        { "vfork", EF_PROC },
-        { "clone", EF_PROC },
-        { "execve", EF_PROC },
-        { "wait4", EF_PROC },
-        { "waitid", EF_PROC },
-        { "kill", EF_PROC },
-        { "getpid", EF_PROC },
-        { "getuid", EF_PROC },
-        { "geteuid", EF_PROC },
-        { "dup2", EF_PROC },
-        { "chdir", EF_PROC },
-        { "rt_sigaction", EF_PROC },
-    };
+    static const char k_ef_packed[] =
+        "\x0a" "clock_gettime\0"
+        "\x02" "nanosleep\0"
+        "\x02" "clock_nanosleep\0"
+        "\x02" "getrandom\0"
+        "\x07" "openat_ro\0"
+        "\x07" "openat2\0"
+        "\x0f" "fcntl\0"
+        "\x07" "statx\0"
+        "\x07" "fstatfs\0"
+        "\x07" "statfs\0"
+        "\x07" "pread64\0"
+        "\x05" "pwrite64\0"
+        "\x21" "pipe\0"
+        "\x07" "getdents64\0"
+        "\x07" "openat\0"
+        "\x05" "openat_rw\0"
+        "\x05" "fsync\0"
+        "\x05" "fdatasync\0"
+        "\x07" "stat\0"
+        "\x07" "lstat\0"
+        "\x07" "fstat\0"
+        "\x07" "access\0"
+        "\x05" "mkdir\0"
+        "\x05" "rmdir\0"
+        "\x05" "unlink\0"
+        "\x05" "rename\0"
+        "\x05" "chmod\0"
+        "\x05" "fchmod\0"
+        "\x05" "fchmodat\0"
+        "\x05" "chown\0"
+        "\x05" "fchown\0"
+        "\x05" "lchown\0"
+        "\x05" "fallocate\0"
+        "\x05" "umask\0"
+        "\x05" "symlinkat\0"
+        "\x05" "syncfs\0"
+        "\x05" "ioctl\0"
+        "\x49" "socket\0"
+        "\x09" "connect\0"
+        "\x09" "bind\0"
+        "\x09" "listen\0"
+        "\x05" "utimensat\0"
+        "\x05" "ftruncate\0"
+        "\x05" "truncate\0"
+        "\x05" "memfd_create\0"
+        "\x11" "munmap\0"
+        "\x11" "mmap_fd\0"
+        "\x05" "symlink\0"
+        "\x07" "readlink\0"
+        "\x07" "readlinkat\0"
+        "\x07" "getcwd\0"
+        "\x07" "newfstatat\0"
+        "\x05" "mkdirat\0"
+        "\x05" "unlinkat\0"
+        "\x05" "renameat2\0"
+        "\x07" "lseek\0"
+        "\x07" "flock\0"
+        "\x0f" "read\0"
+        "\x0d" "write\0"
+        "\x4f" "close\0"
+        "\x09" "accept4\0"
+        "\x09" "setsockopt\0"
+        "\x09" "getsockname\0"
+        "\x09" "getsockopt\0"
+        "\x29" "poll\0"
+        "\x09" "accept\0"
+        "\x49" "sendto\0"
+        "\x49" "recvfrom\0"
+        "\x09" "epoll_create1\0"
+        "\x09" "epoll_ctl\0"
+        "\x09" "epoll_wait\0"
+        "\x11" "mmap\0"
+        "\x11" "brk\0"
+        "\x21" "pipe2\0"
+        "\x21" "fork\0"
+        "\x21" "vfork\0"
+        "\x21" "clone\0"
+        "\x21" "execve\0"
+        "\x21" "wait4\0"
+        "\x21" "waitid\0"
+        "\x21" "kill\0"
+        "\x21" "getpid\0"
+        "\x21" "getuid\0"
+        "\x21" "geteuid\0"
+        "\x21" "dup2\0"
+        "\x21" "chdir\0"
+        "\x21" "rt_sigaction\0"
+        "\0";
     const u8 *s = buf + pos + 4; u64 sl = len - 4;
-    for (u64 i = 0; i < sizeof(k_ef) / sizeof(k_ef[0]); i++) {
-        if (ef_span_eq(s, 0, sl, k_ef[i].n)) {
+    for (const char *p = k_ef_packed; *p; ) {
+        i32 msk = ((i32)(u8)*p++ - 1) << 3;
+        if (ef_span_eq(s, 0, sl, p)) {
             if (ef_span_eq(s, 0, sl, "getdents64")) g_ef_saw_getdents64 = 1;
-            return k_ef[i].m;
+            return msk;
         }
+        while (*p) p++;
+        p++;
     }
     return 0;
 }
@@ -4220,7 +4226,6 @@ static int ef_check_and_lower_source(const u8 *in, u64 in_len, u64 *out_len,
             if (j < in_len && in[j] == '(') {
                 u32 header_newlines = 0;
                 i32 header_mask = 0;
-                int has_lattice_only = 0;
                 j++;
                 while (j < in_len && in[j] != ')') {
                     while (j < in_len && (in[j] == ' ' || in[j] == '\t' || in[j] == ',' || in[j] == '\r' || in[j] == '\n')) {
@@ -4236,24 +4241,12 @@ static int ef_check_and_lower_source(const u8 *in, u64 in_len, u64 *out_len,
                         rv_err("E_EFFECT_UNKNOWN", src_path, is_bundled, line, 1, "unknown_effect");
                         return -1;
                     }
-                    if (ef_span_eq(in, es, elen, "time") || ef_span_eq(in, es, elen, "clock") ||
-                        ef_span_eq(in, es, elen, "fs_ro") || ef_span_eq(in, es, elen, "fs_read") ||
-                        ef_span_eq(in, es, elen, "stdin") || ef_span_eq(in, es, elen, "fs_rw") ||
-                        ef_span_eq(in, es, elen, "fs_write") || ef_span_eq(in, es, elen, "stdout") ||
-                        ef_span_eq(in, es, elen, "net_tcp") || ef_span_eq(in, es, elen, "net_udp") || ef_span_eq(in, es, elen, "net_unix") ||
-                        ef_span_eq(in, es, elen, "mem") || ef_span_eq(in, es, elen, "proc") ||
-                        ef_span_eq(in, es, elen, "pure") || ef_span_eq(in, es, elen, "exit") ||
-                        ef_span_eq(in, es, elen, "connect") || ef_span_eq(in, es, elen, "sendto") ||
-                        ef_span_eq(in, es, elen, "recvfrom")) {
-                        has_lattice_only = 1;
-                    }
                     header_mask |= bit;
                 }
                 if (j < in_len && in[j] == ')') j++;
                 while (j < in_len && (in[j] == ' ' || in[j] == '\t' || in[j] == '\r')) j++;
                 if (j < in_len && in[j] == '\n') { line++; header_newlines++; j++; }
                 pending_mask = header_mask;
-                (void)has_lattice_only;
                 {
                     Arena ha;
                     char hdr[320];
