@@ -738,6 +738,26 @@ fn read_small_file(b:int, path_off:int, dst_off:int, cap:int) -> int =
       let c4 = sys_close(fd) in
       (got < 0 && c4 >= -999999999) ? -1 : sz))));
 
+// Parse non-negative decimal i64 from b[base+pos..end); returns -1 if empty/non-digit
+// Scalar slots: 3008=base, 3016=pos, 3024=end, 3032=acc, 3040=out_sz, 3048=digits
+effect(mmap)
+fn parse_dec_step(b:int, _i:int) -> int =
+  let pos = rd64(b, 3016) in
+  let end = rd64(b, 3024) in
+  pos >= end ? b :
+  (let c = buf_byte(b, rd64(b, 3008) + pos) in
+   (c >= 48 && c <= 57) ?
+     (let acc = rd64(b, 3032) * 10 + (c - 48) in
+      let z = wr64(b, 3032, acc) + wr64(b, 3016, pos + 1) + wr64(b, 3048, rd64(b, 3048) + 1) in
+      z != 999999999 ? b : b) :
+     (wr64(b, 3016, end) != 999999999 ? b : b));
+
+effect(mmap)
+fn parse_dec_at(b:int, base:int, pos:int, end:int) -> int =
+  let z = wr64(b, 3008, base) + wr64(b, 3016, pos) + wr64(b, 3024, end) + wr64(b, 3032, 0) + wr64(b, 3048, 0) in
+  let b1 = z != 999999999 ? iterate(parse_dec_step, 20, b) : b in
+  rd64(b1, 3048) > 0 ? rd64(b1, 3032) : -1;
+
 // read_ref_record(b, ref_path_off, sha_out, name_out, sig_out) -> 0 ok, -1 err
 // Uses P_REF_IN at 14352 (cap 1023)
 effect(mmap, openat, fstat, getdents64, read, close)
@@ -765,7 +785,10 @@ fn read_ref_record(b:int, ref_path:int, sha_out:int, name_out:int, sig_out:int) 
       copy_bytes(b2, sig_out, 14352 + q2, 64) :
       copy_bytes(b2, sig_out, sha_out, 64) in
     let z4 = buf_set_byte(b3, sig_out + 64, 0) in
-    z4 != 999999999 ? 0 : 0));
+    let q3 = (z4 != 999999999 && p3 < sz && buf_byte(b3, 14352 + p3) == 9) ? (p3 + 1) : -1 in
+    let csz = q3 >= 0 ? parse_dec_at(b3, 14352, q3, sz) : -1 in
+    let z5 = wr64(b3, 3040, csz) in
+    z5 != 999999999 ? 0 : 0));
 
 // Find index >= pos and < end where b[base+i] is '\t' (9) or '\n' (10)
 // Scalar slots: 2048=base, 2056=end, 2064=stop, 2072=res
@@ -986,7 +1009,8 @@ fn cref_inner_entry(b:int, _k:int) -> int =
       (let b1 = build_path4(b, 10112, 11136, name_off, 0, 0) in
        let ent = 6553600 + cnt * 320 in
        let rc = read_ref_record(b1, 10112, ent, ent + 144, ent + 72) in
-       let z1 = rc == 0 ? wr64(b1, 2176, cnt + 1) : 0 in
+       let z_sz = rc == 0 ? wr64(b1, ent + 304, rd64(b1, 3040)) : 0 in
+       let z1 = (rc == 0 && z_sz != 999999999) ? wr64(b1, 2176, cnt + 1) : 0 in
        z1 != 999999999 ? b1 : b1)) : b);
 
 effect(mmap, openat, fstat, getdents64, read, close)
@@ -1404,7 +1428,9 @@ fn cmd_cas_put(b:int) -> int =
          let p2 = buf_app_cstr(b19, 15376, p1, 8500000, 508) in
          let p3 = buf_app_u8(b19, 15376, p2, 9, 508) in
          let p4 = buf_app_bytes(b19, 15376, p3, 13056, 64, 508) in
-         let p5 = buf_app_u8(b19, 15376, p4, 10, 510) in
+         let p4t = buf_app_u8(b19, 15376, p4, 9, 508) in
+         let p4s = buf_append_i64(b19, 15376, p4t, prop_len) in
+         let p5 = buf_app_u8(b19, 15376, p4s, 10, 510) in
          let rw_rc = write_file_atomic(b19, 11136, 10112, 15376, p5, 1) in
          let ul = rw_rc >= -999999999 ? sys_unlink(b19 + 9600) : -1 in
          (ul >= -999999999 && rw_rc != 0) ?
@@ -1540,12 +1566,15 @@ fn idx_emit_row(b:int, i:int) -> int =
   let z0 = wr64(b, 2680, sym_off) + wr64(b, 2688, -1) in
   let b1 = (z0 != 999999999 && symlen > 0) ? iterate(mod_split_step, symlen, b) : b in
   let dot = rd64(b1, 2688) in
-  // stat object size
-  let b2 = make_shard2(b1, 13704, ent) in
-  let b3 = make_sha_file(b2, 12672, ent, 16697) in
-  let b4 = build_path4(b3, 8704, 8192, 16398, 13704, 12672) in
-  let fd = openat_ro_nf(b4, 8704) in
-  let sz = fd >= 0 ? (let s = fstat_size(b4, fd) in let c0 = sys_close(fd) in (c0 >= -999999999 ? s : 0)) : 0 in
+  // Phase 3.9: use cached object size from ref record (ent+304); fallback to openat+fstat+close for legacy 3-col refs
+  let c_sz = rd64(b1, ent + 304) in
+  let b4 = c_sz >= 0 ? b1 :
+    (let b2 = make_shard2(b1, 13704, ent) in
+     let b3 = make_sha_file(b2, 12672, ent, 16697) in
+     build_path4(b3, 8704, 8192, 16398, 13704, 12672)) in
+  let sz = c_sz >= 0 ? c_sz :
+    (let fd = openat_ro_nf(b4, 8704) in
+     fd >= 0 ? (let s = fstat_size(b4, fd) in let c0 = sys_close(fd) in (c0 >= -999999999 ? s : 0)) : 0) in
   let sz_ok = sz >= 0 ? sz : 0 in
   let p1 = buf_app_bytes(b4, 3407872, pos, sym_off, symlen, 1048000) in
   let p2 = buf_app_u8(b4, 3407872, p1, 9, 1048000) in
@@ -3092,7 +3121,9 @@ fn serve_cas_put(b:int) -> int =
        let p2 = buf_app_cstr(b19, 15376, p1, 8500000, 508) in
        let p3 = buf_app_u8(b19, 15376, p2, 9, 508) in
        let p4 = buf_app_bytes(b19, 15376, p3, 13056, 64, 508) in
-       let p5 = buf_app_u8(b19, 15376, p4, 10, 510) in
+       let p4t = buf_app_u8(b19, 15376, p4, 9, 508) in
+       let p4s = buf_append_i64(b19, 15376, p4t, prop_len) in
+       let p5 = buf_app_u8(b19, 15376, p4s, 10, 510) in
        let rw_rc = write_file_atomic_fast(b19, 11136, 10112, 15376, p5, do_sync) in
        let ul = rw_rc >= -999999999 ? sys_unlink(b19 + 9600) : -1 in
        (ul >= -999999999 && rw_rc != 0) ?
