@@ -344,8 +344,22 @@ def main() -> None:
         ("toml-inline-arr-ok", "toml", b"a = [1, 2, 3]\n", None),
         ("ini-empty-value-ok", "ini", b"[s]\nk=\n", None),
         ("env-empty-value-ok", "env", b"EMPTY_VAR=\n", None),
+        ("game-save-v1-ok", "json", b'{"schema":1,"tick":1024,"dt_ms":16,"entities":[{"id":1,"x":10,"y":-4}],"inputs":[0,1,2]}\n', None),
+        ("game-save-v2-mig-ok", "json", b'{"schema":2,"from_ver":1,"rng_seed":42,"tick":2048,"entities":[],"replay_sha256":"0000"}\n', None),
+        ("game-save-truncated", "json", b'{"schema":1,"tick":1024,"entities":[{"id":1', 105),
+        ("game-save-ctrl-name", "json", b'{"schema":1,"entities":[{"name":"p\x01"}]}\n', 106),
+        ("game-save-replay-comma", "json", b'{"schema":1,"inputs":[0,1,]}\n', 105),
+        ("game-save-nul-byte", "json", b'{"schema":1,"tick":0\x00}\n', 106),
+        ("cap-x86-64-json-ok", "json", b'{"target":"x86_64-linux","effects":["fs_ro","net_tcp"],"max_mem_mib":64}\n', None),
+        ("cap-aarch64-json-ok", "json", b'{"target":"aarch64-linux","effects":["fs_ro"],"max_mem_mib":32,"det":true}\n', None),
+        ("cap-wasm32-toml-ok", "toml", b'[backend]\ntarget = "wasm32"\neffects = ["pure"]\nmax_pages = 16\n', None),
+        ("cap-toml-unclosed-sec", "toml", b'[backend\ntarget = "wasm32"\n', 105),
+        ("cap-toml-missing-val", "toml", b'[backend]\neffects = \n', 105),
+        ("cap-json-bad-escape", "json", rb'{"target":"\x"}' + b"\n", 105),
+        ("ini-semi-comment-ok", "ini", b"; game config\n; rev=2\n", None),
+        ("yaml-quoted-colon-ok", "yaml", b'target: "x86_64:linux"\n', None),
     ]
-    assert len(vectors) >= 112, f"expected >=112 vectors, got {len(vectors)}"
+    assert len(vectors) >= 126, f"expected >=126 vectors, got {len(vectors)}"
     with tempfile.TemporaryDirectory(prefix="gs_schema_engine_") as td:
         for idx, (label, fmt, body, expect_code) in enumerate(vectors):
             p = Path(td) / f"v{idx}_{label}.dat"
