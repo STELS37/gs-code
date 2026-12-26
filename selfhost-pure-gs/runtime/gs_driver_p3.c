@@ -503,6 +503,8 @@ static int is_ident_ch(u8 c) {
            (c >= '0' && c <= '9') || c == '_';
 }
 
+static int ef_span_eq(const u8 *buf, u64 pos, u64 len, const char *lit);
+static i32 ef_intrinsic_req(const u8 *buf, u64 pos, u64 len);
 static int gs_kw_skip(const u8 *s, u64 len) {
     static const char *const kws[] = { "if", "else", "match", "while", "for", "return", "let", "in", "fn", "true", "false", "effect", 0 };
     for (int i = 0; kws[i]; i++) {
@@ -547,7 +549,7 @@ static int scan_first_semantic_s1_issue(const u8 *buf, u64 len, u64 *out_line, u
             u64 idlen = i - st;
             u64 j = i;
             while (j < len && (buf[j] == ' ' || buf[j] == '\t')) j++;
-            if (j < len && buf[j] == '(' && idlen > 0 && !gs_kw_skip(buf + st, idlen)) {
+            if (j < len && buf[j] == '(' && idlen > 0 && !gs_kw_skip(buf + st, idlen) && ef_intrinsic_req(buf, st, idlen) == 0 && !ef_span_eq(buf, st, idlen, "sys_exit") && !ef_span_eq(buf, st, idlen, "sys_exit_group")) {
                 int is_decl = (st >= 3 && buf[st - 1] == ' ' && buf[st - 2] == 'n' && buf[st - 3] == 'f');
                 if (!is_decl) {
                     int defined = 0;
@@ -2945,7 +2947,7 @@ static i32 ef_name_to_bit(const u8 *buf, u64 pos, u64 len) {
     if (ef_span_eq(buf, pos, len, "net_udp")) return EF_NET_UDP;
     if (ef_span_eq(buf, pos, len, "net_tcp") || ef_span_eq(buf, pos, len, "net_unix") || ef_span_eq(buf, pos, len, "socket") || ef_span_eq(buf, pos, len, "connect") || ef_span_eq(buf, pos, len, "bind") || ef_span_eq(buf, pos, len, "listen") || ef_span_eq(buf, pos, len, "accept4") || ef_span_eq(buf, pos, len, "setsockopt") || ef_span_eq(buf, pos, len, "getsockname") || ef_span_eq(buf, pos, len, "getsockopt") || ef_span_eq(buf, pos, len, "poll") || ef_span_eq(buf, pos, len, "accept") || ef_span_eq(buf, pos, len, "fcntl") || ef_span_eq(buf, pos, len, "epoll_ctl") || ef_span_eq(buf, pos, len, "epoll_create1") || ef_span_eq(buf, pos, len, "sendto") || ef_span_eq(buf, pos, len, "recvfrom")) return EF_NET_TCP;
     if (ef_span_eq(buf, pos, len, "mem") || ef_span_eq(buf, pos, len, "mmap") || ef_span_eq(buf, pos, len, "munmap") || ef_span_eq(buf, pos, len, "brk")) return EF_MEM;
-    if (ef_span_eq(buf, pos, len, "proc") || ef_span_eq(buf, pos, len, "pipe") || ef_span_eq(buf, pos, len, "pipe2") || ef_span_eq(buf, pos, len, "fork") || ef_span_eq(buf, pos, len, "vfork") || ef_span_eq(buf, pos, len, "clone") || ef_span_eq(buf, pos, len, "execve") || ef_span_eq(buf, pos, len, "wait4") || ef_span_eq(buf, pos, len, "waitid") || ef_span_eq(buf, pos, len, "kill") || ef_span_eq(buf, pos, len, "getpid") || ef_span_eq(buf, pos, len, "getuid") || ef_span_eq(buf, pos, len, "geteuid") || ef_span_eq(buf, pos, len, "dup2") || ef_span_eq(buf, pos, len, "poll") || ef_span_eq(buf, pos, len, "chdir")) return EF_PROC;
+    if (ef_span_eq(buf, pos, len, "proc") || ef_span_eq(buf, pos, len, "pipe") || ef_span_eq(buf, pos, len, "pipe2") || ef_span_eq(buf, pos, len, "fork") || ef_span_eq(buf, pos, len, "vfork") || ef_span_eq(buf, pos, len, "clone") || ef_span_eq(buf, pos, len, "execve") || ef_span_eq(buf, pos, len, "wait4") || ef_span_eq(buf, pos, len, "waitid") || ef_span_eq(buf, pos, len, "kill") || ef_span_eq(buf, pos, len, "getpid") || ef_span_eq(buf, pos, len, "getuid") || ef_span_eq(buf, pos, len, "geteuid") || ef_span_eq(buf, pos, len, "dup2") || ef_span_eq(buf, pos, len, "poll") || ef_span_eq(buf, pos, len, "chdir") || ef_span_eq(buf, pos, len, "rt_sigaction")) return EF_PROC;
     if (ef_span_eq(buf, pos, len, "pure") || ef_span_eq(buf, pos, len, "exit") || ef_span_eq(buf, pos, len, "exit_group")) return 0;
     return -1;
 }
@@ -3054,6 +3056,7 @@ static i32 ef_intrinsic_req(const u8 *buf, u64 pos, u64 len) {
     if (ef_span_eq(buf, pos, len, "sys_geteuid"))       return EF_PROC;
     if (ef_span_eq(buf, pos, len, "sys_dup2"))          return EF_PROC;
     if (ef_span_eq(buf, pos, len, "sys_chdir"))         return EF_PROC;
+    if (ef_span_eq(buf, pos, len, "sys_rt_sigaction"))  return EF_PROC;
     return 0;
 }
 
@@ -3245,7 +3248,7 @@ static int ef_bpf_insns_for_mask(i32 mask) {
     int any_wr = (rw || nt) ? 1 : 0;
     int any_fs = (ro || rw) ? 1 : 0;
     /* EF_NET_UDP (512): minimal socket(AF_INET|AF_INET6, SOCK_DGRAM, 0), sendto, recvfrom, close (+24 insns) */
-    return 57 + 2 * any_rd - 3 * any_wr + 15 * t + 40 * any_fs + 54 * rw + 42 * nt + 4 * mm + 62 * pr + 24 * nu;
+    return 57 + 2 * any_rd - 3 * any_wr + 15 * t + 40 * any_fs + 54 * rw + 42 * nt + 4 * mm + 64 * pr + 24 * nu;
 }
 
 static void ef_emit_bpf_info(i32 mask) {
