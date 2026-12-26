@@ -1243,6 +1243,172 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_passport_check(b:int, ac:int) -> int =
     )
   );
 
+effect(mmap) fn gu_is_catalog_verify(p:int) -> int =
+  buf_byte(p, 0) == 99 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 116 && buf_byte(p, 3) == 97 &&
+  buf_byte(p, 4) == 108 && buf_byte(p, 5) == 111 && buf_byte(p, 6) == 103 && buf_byte(p, 7) == 45 &&
+  buf_byte(p, 8) == 118 && buf_byte(p, 9) == 101 && buf_byte(p, 10) == 114 && buf_byte(p, 11) == 105 &&
+  buf_byte(p, 12) == 102 && buf_byte(p, 13) == 121 && buf_byte(p, 14) == 0 ? 1 : 0;
+
+effect(mmap) fn gu_cv_m_schema(w:int, end:int) -> int =
+  buf_byte(w, (end + 15) & 31) == 34 && buf_byte(w, (end + 16) & 31) == 115 && buf_byte(w, (end + 17) & 31) == 99 && buf_byte(w, (end + 18) & 31) == 104 && buf_byte(w, (end + 19) & 31) == 101 && buf_byte(w, (end + 20) & 31) == 109 && buf_byte(w, (end + 21) & 31) == 97 && buf_byte(w, (end + 22) & 31) == 95 && buf_byte(w, (end + 23) & 31) == 118 && buf_byte(w, (end + 24) & 31) == 101 && buf_byte(w, (end + 25) & 31) == 114 && buf_byte(w, (end + 26) & 31) == 115 && buf_byte(w, (end + 27) & 31) == 105 && buf_byte(w, (end + 28) & 31) == 111 && buf_byte(w, (end + 29) & 31) == 110 && buf_byte(w, (end + 30) & 31) == 34 && buf_byte(w, (end + 31) & 31) == 58 ? 1 : 0;
+
+effect(mmap) fn gu_cv_m_checks(w:int, end:int) -> int =
+  buf_byte(w, (end + 23) & 31) == 34 && buf_byte(w, (end + 24) & 31) == 99 && buf_byte(w, (end + 25) & 31) == 104 && buf_byte(w, (end + 26) & 31) == 101 && buf_byte(w, (end + 27) & 31) == 99 && buf_byte(w, (end + 28) & 31) == 107 && buf_byte(w, (end + 29) & 31) == 115 && buf_byte(w, (end + 30) & 31) == 34 && buf_byte(w, (end + 31) & 31) == 58 ? 1 : 0;
+
+effect(mmap) fn gu_cv_m_id(w:int, end:int) -> int =
+  buf_byte(w, (end + 27) & 31) == 34 && buf_byte(w, (end + 28) & 31) == 105 && buf_byte(w, (end + 29) & 31) == 100 && buf_byte(w, (end + 30) & 31) == 34 && buf_byte(w, (end + 31) & 31) == 58 ? 1 : 0;
+
+effect(mmap) fn gu_cv_m_mand(w:int, end:int) -> int =
+  buf_byte(w, (end + 15) & 31) == 34 && buf_byte(w, (end + 16) & 31) == 109 && buf_byte(w, (end + 17) & 31) == 97 && buf_byte(w, (end + 18) & 31) == 110 && buf_byte(w, (end + 19) & 31) == 100 && buf_byte(w, (end + 20) & 31) == 97 && buf_byte(w, (end + 21) & 31) == 116 && buf_byte(w, (end + 22) & 31) == 111 && buf_byte(w, (end + 23) & 31) == 114 && buf_byte(w, (end + 24) & 31) == 121 && buf_byte(w, (end + 25) & 31) == 34 && buf_byte(w, (end + 26) & 31) == 58 && buf_byte(w, (end + 27) & 31) == 32 && buf_byte(w, (end + 28) & 31) == 116 && buf_byte(w, (end + 29) & 31) == 114 && buf_byte(w, (end + 30) & 31) == 117 && buf_byte(w, (end + 31) & 31) == 101 ? 1 : 0;
+
+effect(mmap) fn gu_cv_m_mand_c(w:int, end:int) -> int =
+  buf_byte(w, (end + 16) & 31) == 34 && buf_byte(w, (end + 17) & 31) == 109 && buf_byte(w, (end + 18) & 31) == 97 && buf_byte(w, (end + 19) & 31) == 110 && buf_byte(w, (end + 20) & 31) == 100 && buf_byte(w, (end + 21) & 31) == 97 && buf_byte(w, (end + 22) & 31) == 116 && buf_byte(w, (end + 23) & 31) == 111 && buf_byte(w, (end + 24) & 31) == 114 && buf_byte(w, (end + 25) & 31) == 121 && buf_byte(w, (end + 26) & 31) == 34 && buf_byte(w, (end + 27) & 31) == 58 && buf_byte(w, (end + 28) & 31) == 116 && buf_byte(w, (end + 29) & 31) == 114 && buf_byte(w, (end + 30) & 31) == 117 && buf_byte(w, (end + 31) & 31) == 101 ? 1 : 0;
+
+effect(mmap) fn gu_cv_is_ws(ch:int) -> int =
+  ch == 32 || ch == 9 || ch == 10 || ch == 13 ? 1 : 0;
+
+effect(mmap) fn gu_cv_byte_step(acc:int, i:int, b:int) -> int =
+  let vctx = b + 3072 in
+  let rlen = rd_u64_le(vctx, 112) in
+  i >= rlen ? acc :
+  let err0 = rd_u64_le(vctx, 80) in
+  err0 != 0 ? acc :
+  let mbuf = b + 65536 in
+  let w = b + 20480 in
+  let ch = buf_byte(mbuf, i) in
+  let pos = rd_u64_le(vctx, 40) in
+  let _s = buf_set_byte(w, pos & 31, ch) in
+  let _np = wr_u64_le(vctx, 40, pos + 1) in
+  let in_str = rd_u64_le(vctx, 8) in
+  let esc = rd_u64_le(vctx, 16) in
+  let _step = in_str == 1 ? (
+    esc == 1 ? wr_u64_le(vctx, 16, 0) :
+    ch == 92 ? wr_u64_le(vctx, 16, 1) :
+    ch == 34 ? wr_u64_le(vctx, 8, 0) :
+    ch < 32 ? wr_u64_le(vctx, 80, 2) : 0
+  ) : (
+    let _ws = gu_cv_is_ws(ch) == 0 ? (
+      let fnw = rd_u64_le(vctx, 88) in
+      let _sf = fnw == 0 ? wr_u64_le(vctx, 88, ch) : 0 in
+      wr_u64_le(vctx, 96, ch) + (_sf & 0)
+    ) : 0 in
+    let _tok = ch == 34 ? wr_u64_le(vctx, 8, 1) :
+    ch == 123 ? wr_u64_le(vctx, 24, rd_u64_le(vctx, 24) + 1) :
+    ch == 125 ? (
+      let bd = rd_u64_le(vctx, 24) in
+      bd <= 0 ? wr_u64_le(vctx, 80, 1) : wr_u64_le(vctx, 24, bd - 1)
+    ) :
+    ch == 91 ? wr_u64_le(vctx, 32, rd_u64_le(vctx, 32) + 1) :
+    ch == 93 ? (
+      let kd = rd_u64_le(vctx, 32) in
+      kd <= 0 ? wr_u64_le(vctx, 80, 1) : wr_u64_le(vctx, 32, kd - 1)
+    ) : 0 in
+    let _m0 = ch == 58 ? (
+      let _ms = gu_cv_m_schema(w, pos + 1) == 1 ? wr_u64_le(vctx, 48, rd_u64_le(vctx, 48) + 1) : 0 in
+      let _mc = gu_cv_m_checks(w, pos + 1) == 1 ? wr_u64_le(vctx, 104, rd_u64_le(vctx, 104) + 1) : 0 in
+      let _mi = gu_cv_m_id(w, pos + 1) == 1 ? wr_u64_le(vctx, 72, rd_u64_le(vctx, 72) + 1) : 0 in
+      (_ms + _mc + _mi) & 0
+    ) : 0 in
+    let _m1 = ch == 101 ? (
+      (gu_cv_m_mand(w, pos + 1) == 1 || gu_cv_m_mand_c(w, pos + 1) == 1) ? wr_u64_le(vctx, 64, rd_u64_le(vctx, 64) + 1) : 0
+    ) : 0 in
+    (_ws + _tok + _m0 + _m1) & 0
+  ) in
+  acc + ((_s + _np + _step) & 0);
+
+effect(fs_ro, mmap) fn gu_cv_chunk_step(acc:int, i:int, b:int) -> int =
+  acc < 0 ? acc :
+  let vctx = b + 3072 in
+  let done = rd_u64_le(vctx, 120) in
+  done == 1 ? acc :
+  let err0 = rd_u64_le(vctx, 80) in
+  err0 != 0 ? acc :
+  let fd = rd_u64_le(vctx, 0) in
+  let mbuf = b + 65536 in
+  let n = sys_read(fd, mbuf, 16384) in
+  n < 0 ? (0 - 1) :
+  n == 0 ? (let _d = wr_u64_le(vctx, 120, 1) in acc + (_d & 0)) : (
+    let _rl = wr_u64_le(vctx, 112, n) in
+    let _bs = iterate(gu_cv_byte_step, n + (_rl & 0), 0, b) in
+    acc + 1 + (_bs & 0)
+  );
+
+effect(fs_ro, fs_rw, mmap) fn gu_cmd_catalog_verify(b:int, ac:int) -> int =
+  ac > 3 ? (
+    let _w = sys_write(2, "GS_UNIFIED_CATALOG=FAIL reason=extra_arg\n", 41) in
+    sys_exit(2 + (_w & 0))
+  ) :
+  let bad_opt = (ac == 3 && buf_byte(cli_argv_ptr(2), 0) == 45) ? 1 : 0 in
+  bad_opt == 1 ? (
+    let _w = sys_write(2, "GS_UNIFIED_CATALOG=FAIL reason=unknown_option\n", 46) in
+    sys_exit(2 + (_w & 0))
+  ) : (
+    let pbuf = b + 12288 in
+    let _dp = gu_put_default_cat(pbuf, 0) in
+    let cat_ptr = ac == 3 ? cli_argv_ptr(2) : pbuf in
+    let fd = sys_openat(0 - 100, cat_ptr, 0, 0) in
+    fd < 0 ? (
+      let _w = sys_write(2, "GS_UNIFIED_CATALOG=FAIL reason=open_failed\n", 43) in
+      sys_exit(1 + ((_w + _dp) & 0))
+    ) : (
+      let vctx = b + 3072 in
+      let _z0 = wr_u64_le(vctx, 0, fd) in
+      let _z1 = wr_u64_le(vctx, 8, 0) + wr_u64_le(vctx, 16, 0) + wr_u64_le(vctx, 24, 0) + wr_u64_le(vctx, 32, 0) in
+      let _z2 = wr_u64_le(vctx, 40, 0) + wr_u64_le(vctx, 48, 0) + wr_u64_le(vctx, 56, 0) + wr_u64_le(vctx, 64, 0) in
+      let _z3 = wr_u64_le(vctx, 72, 0) + wr_u64_le(vctx, 80, 0) + wr_u64_le(vctx, 88, 0) + wr_u64_le(vctx, 96, 0) in
+      let _z4 = wr_u64_le(vctx, 104, 0) + wr_u64_le(vctx, 112, 0) + wr_u64_le(vctx, 120, 0) in
+      let rc = iterate(gu_cv_chunk_step, 4096 + ((_z0 + _z1 + _z2 + _z3 + _z4 + _dp) & 0), 0, b) in
+      let _cl = sys_close(fd) in
+      rc < 0 ? (
+        let _w = sys_write(2, "GS_UNIFIED_CATALOG=FAIL reason=read_failed\n", 43) in
+        sys_exit(1 + ((_w + _cl) & 0))
+      ) : (
+        let total_b = rd_u64_le(vctx, 40) in
+        let in_str = rd_u64_le(vctx, 8) in
+        let bd = rd_u64_le(vctx, 24) in
+        let kd = rd_u64_le(vctx, 32) in
+        let errc = rd_u64_le(vctx, 80) in
+        let fnw = rd_u64_le(vctx, 88) in
+        let lnw = rd_u64_le(vctx, 96) in
+        let schemas = rd_u64_le(vctx, 48) in
+        let checks_k = rd_u64_le(vctx, 104) in
+        let ids = rd_u64_le(vctx, 72) in
+        let mand = rd_u64_le(vctx, 64) in
+        errc == 2 ? (
+          let _w = sys_write(2, "GS_UNIFIED_CATALOG=FAIL reason=bad_ctrl\n", 40) in
+          sys_exit(1 + ((_w + _cl) & 0))
+        ) :
+        total_b == 0 || fnw != 123 || lnw != 125 || in_str != 0 || bd != 0 || kd != 0 || errc != 0 ? (
+          let _w = sys_write(2, "GS_UNIFIED_CATALOG=FAIL reason=bad_json\n", 40) in
+          sys_exit(1 + ((_w + _cl) & 0))
+        ) :
+        schemas < 1 || checks_k < 1 || ids < 1 || mand < 1 || ids != mand ? (
+          let _w0 = sys_write(2, "GS_UNIFIED_CATALOG=FAIL reason=schema_mismatch schema=", 54) in
+          let _w1 = gu_emit_u64(2, b, schemas) in
+          let _w2 = sys_write(2, " checks_key=", 12) in
+          let _w3 = gu_emit_u64(2, b, checks_k) in
+          let _w4 = sys_write(2, " ids=", 5) in
+          let _w5 = gu_emit_u64(2, b, ids) in
+          let _w6 = sys_write(2, " mandatory=", 11) in
+          let _w7 = gu_emit_u64(2, b, mand) in
+          let _w8 = sys_write(2, "\n", 1) in
+          sys_exit(1 + ((_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7 + _w8 + _cl) & 0))
+        ) : (
+          let _w0 = sys_write(1, "GS_UNIFIED_CATALOG=PASS bytes=", 30) in
+          let _w1 = gu_emit_u64(1, b, total_b) in
+          let _w2 = sys_write(1, " schema=", 8) in
+          let _w3 = gu_emit_u64(1, b, schemas) in
+          let _w4 = sys_write(1, " ids=", 5) in
+          let _w5 = gu_emit_u64(1, b, ids) in
+          let _w6 = sys_write(1, " mandatory=", 11) in
+          let _w7 = gu_emit_u64(1, b, mand) in
+          let _w8 = sys_write(1, " shell_exec=0\n", 14) in
+          sys_exit(0 + ((_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7 + _w8 + _cl) & 0))
+        )
+      )
+    )
+  );
+
 effect(fs_rw, mmap) fn gu_cmd_route(ac:int) -> int =
   ac < 3 ? (
     let _w = sys_write(2, "GS_ROUTE=FAIL reason=missing_cmd\n", 33) in
@@ -1256,6 +1422,7 @@ effect(fs_rw, mmap) fn gu_cmd_route(ac:int) -> int =
     gu_is_target_route(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=target-route kind=native target=gs_unified.elf\n", 61) in sys_exit(0 + (_w & 0))) :
     gu_is_ci_stats(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=ci-stats kind=native target=gs_unified.elf\n", 57) in sys_exit(0 + (_w & 0))) :
     gu_is_passport_check(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=passport-check kind=native target=gs_unified.elf\n", 62) in sys_exit(0 + (_w & 0))) :
+    gu_is_catalog_verify(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=catalog-verify kind=native target=gs_unified.elf\n", 62) in sys_exit(0 + (_w & 0))) :
     gu_is_sha256(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=sha256 kind=native target=gs_unified.elf\n", 54) in sys_exit(0 + (_w & 0))) :
     gu_is_verify(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=verify-manifest kind=native target=gs_unified.elf\n", 63) in sys_exit(0 + (_w & 0))) :
     gu_is_help(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=help kind=native target=gs_unified.elf\n", 52) in sys_exit(0 + (_w & 0))) :
@@ -1302,6 +1469,7 @@ effect(fs_ro, fs_rw, mmap) fn main(x:int) -> int =
     gu_is_target_route(cmd) == 1 ? gu_cmd_target_route(b, ac) :
     gu_is_ci_stats(cmd) == 1 ? gu_cmd_ci_stats(b, ac) :
     gu_is_passport_check(cmd) == 1 ? gu_cmd_passport_check(b, ac) :
+    gu_is_catalog_verify(cmd) == 1 ? gu_cmd_catalog_verify(b, ac) :
     gu_is_route(cmd) == 1 ? gu_cmd_route(ac) :
     (
       let _w = sys_write(2, "GS_UNIFIED=FAIL reason=unknown_cmd\n", 35) in
