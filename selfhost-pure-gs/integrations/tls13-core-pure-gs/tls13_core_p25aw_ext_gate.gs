@@ -1,12 +1,12 @@
-// Phase 2.5aw/ax/ay/az/ba/bb/bc/bd TLS 1.3 Extension Gate (g48..g54: 140/140 fail-closed checks; combined with tls13_core_p25al_gate.gs = 1068/1068 PASS).
+// Phase 2.5aw/ax/ay/az/ba/bb/bc/bd/be TLS 1.3 Extension Gate (g48..g55: 160/160 fail-closed checks; combined with tls13_core_p25al_gate.gs = 1088/1088 PASS).
 // Split out because S1/S2/S3 hard memory windows cap single-file inventory:
 //   - src/selfhost/source-inventory-builder.gs:841  tr <= 28200, pl <= 131072, oc+pl <= 340000 (340000 = expr stack, 380000 = fn table)
 //   - src/selfhost/source-inventory-resolver.gs:150 n <= 28500, pl <= 131072, f <= 1024
 //   - src/selfhost/record-projector.gs:785          n <= 28500, f <= 1024
 // Pure-GS, zero-libc, deterministic ELF64 (--regions 1 --scalars 0 --geo 128,0,0,0,0,0,0,0 --region-result).
 // Output layout:
-//   s[0] = all_ok (1), s[1] = passed (140), s[2] = total (140), s[3] = fail (0),
-//   s[4] = g48_ok (1), s[5] = magic (0x54313368 "T13h"), s[6..11] = g49..g54_ok (1)
+//   s[0] = all_ok (1), s[1] = passed (160), s[2] = total (160), s[3] = fail (0),
+//   s[4] = g48_ok (1), s[5] = magic (0x54313368 "T13h"), s[6..12] = g49..g55_ok (1)
 //   s[16..35] = g48, s[36..55] = g49, s[56..75] = g50, s[76..95] = g51, s[96..115] = g52; g53+ accumulate via acc()
 
 fn wr(s:ints, i:int, v:int) -> ints = ints_set(s, i, v);
@@ -434,8 +434,66 @@ fn run_g54b(s:ints) -> ints =
   // 1068: non-EOF post-close data smuggling -> unexpected_message (10)
   acc(s, 11, (p25bd_close_alert(0, 1, 1, 0, 0, 1)==10) ? 1 : 0);
 
+// QUIC transport_parameters validation (RFC 9001 §8.2 & RFC 9000 §18.2)
+fn p25be_quic_tp_alert(present:int, is_tls13:int, legacy_ver_ok:int, max_udp:int, ack_exp:int, dup_id:int, orig_dcid_ok:int) -> int =
+  (present == 0) ? 109 :
+  (is_tls13 == 0 || legacy_ver_ok == 0) ? 70 :
+  (dup_id != 0 || orig_dcid_ok == 0) ? 47 :
+  (max_udp < 1200 || max_udp > 65527) ? 47 :
+  (ack_exp < 0 || ack_exp > 20) ? 47 : 0;
+
+// ECH Outer/Inner ClientHello consistency + GREASE/anti-downgrade sentinel (RFC 8446 §4.1.3, RFC 8701)
+fn p25be_ech_grease_alert(outer_inner_match:int, version_ok:int, inner_tls13:int, grease_ok:int, grease_accepted:int, downgrade_sentinel:int) -> int =
+  (downgrade_sentinel != 0 || grease_accepted != 0 || grease_ok == 0) ? 47 :
+  (version_ok == 0 || inner_tls13 == 0) ? 70 :
+  (outer_inner_match == 0) ? 47 : 0;
+
+fn run_g55a(s:ints) -> ints =
+  // 1069: valid QUIC transport_parameters (max_udp=1200, ack_exp=3)
+  let s = acc(s, 12, (p25be_quic_tp_alert(1, 1, 1, 1200, 3, 0, 1)==0) ? 1 : 0) in
+  // 1070: valid upper boundaries (max_udp=65527, ack_exp=20)
+  let s = acc(s, 12, (p25be_quic_tp_alert(1, 1, 1, 65527, 20, 0, 1)==0) ? 1 : 0) in
+  // 1071: missing quic_transport_parameters extension -> missing_extension (109)
+  let s = acc(s, 12, (p25be_quic_tp_alert(0, 1, 1, 1200, 3, 0, 1)==109) ? 1 : 0) in
+  // 1072: non-TLS 1.3 QUIC handshake -> protocol_version (70)
+  let s = acc(s, 12, (p25be_quic_tp_alert(1, 0, 1, 1200, 3, 0, 1)==70) ? 1 : 0) in
+  // 1073: legacy version downgrade in QUIC -> protocol_version (70)
+  let s = acc(s, 12, (p25be_quic_tp_alert(1, 1, 0, 1200, 3, 0, 1)==70) ? 1 : 0) in
+  // 1074: duplicate transport parameter ID -> illegal_parameter (47)
+  let s = acc(s, 12, (p25be_quic_tp_alert(1, 1, 1, 1200, 3, 1, 1)==47) ? 1 : 0) in
+  // 1075: missing/mismatched original_destination_connection_id -> illegal_parameter (47)
+  let s = acc(s, 12, (p25be_quic_tp_alert(1, 1, 1, 1200, 3, 0, 0)==47) ? 1 : 0) in
+  // 1076: max_udp_payload_size below 1200 -> illegal_parameter (47)
+  let s = acc(s, 12, (p25be_quic_tp_alert(1, 1, 1, 1199, 3, 0, 1)==47) ? 1 : 0) in
+  // 1077: max_udp_payload_size above 65527 -> illegal_parameter (47)
+  let s = acc(s, 12, (p25be_quic_tp_alert(1, 1, 1, 65528, 3, 0, 1)==47) ? 1 : 0) in
+  // 1078: ack_delay_exponent outside 0..20 (-1, 21) -> illegal_parameter (47)
+  acc(s, 12, (p25be_quic_tp_alert(1, 1, 1, 1200, -1, 0, 1)==47 && p25be_quic_tp_alert(1, 1, 1, 1200, 21, 0, 1)==47) ? 1 : 0);
+
+fn run_g55b(s:ints) -> ints =
+  // 1079: valid ECH outer/inner consistency, TLS 1.3, GREASE ignored, no downgrade sentinel
+  let s = acc(s, 12, (p25be_ech_grease_alert(1, 1, 1, 1, 0, 0)==0) ? 1 : 0) in
+  // 1080: RFC 8446 §4.1.3 DOWNGRD\x01 sentinel detected -> illegal_parameter (47)
+  let s = acc(s, 12, (p25be_ech_grease_alert(1, 1, 1, 1, 0, 1)==47) ? 1 : 0) in
+  // 1081: RFC 8446 §4.1.3 DOWNGRD\x00 sentinel detected -> illegal_parameter (47)
+  let s = acc(s, 12, (p25be_ech_grease_alert(1, 1, 1, 1, 0, 2)==47) ? 1 : 0) in
+  // 1082: server accepted GREASE cipher/group -> illegal_parameter (47)
+  let s = acc(s, 12, (p25be_ech_grease_alert(1, 1, 1, 1, 1, 0)==47) ? 1 : 0) in
+  // 1083: malformed GREASE encoding -> illegal_parameter (47)
+  let s = acc(s, 12, (p25be_ech_grease_alert(1, 1, 1, 0, 0, 0)==47) ? 1 : 0) in
+  // 1084: outer supported_versions mismatch -> protocol_version (70)
+  let s = acc(s, 12, (p25be_ech_grease_alert(1, 0, 1, 1, 0, 0)==70) ? 1 : 0) in
+  // 1085: ECH inner ClientHello not TLS 1.3 -> protocol_version (70)
+  let s = acc(s, 12, (p25be_ech_grease_alert(1, 1, 0, 1, 0, 0)==70) ? 1 : 0) in
+  // 1086: ECH outer/inner ClientHello consistency mismatch -> illegal_parameter (47)
+  let s = acc(s, 12, (p25be_ech_grease_alert(0, 1, 1, 1, 0, 0)==47) ? 1 : 0) in
+  // 1087: combined downgrade sentinel + outer/inner mismatch -> illegal_parameter (47)
+  let s = acc(s, 12, (p25be_ech_grease_alert(0, 0, 0, 1, 0, 1)==47) ? 1 : 0) in
+  // 1088: valid QUIC ack_exp=0 edge case -> 0
+  acc(s, 12, (p25be_quic_tp_alert(1, 1, 1, 1452, 0, 0, 1)==0) ? 1 : 0);
+
 fn main(s:ints) -> ints =
-  let s = wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 0, 0), 1, 0), 2, 140), 3, 0), 4, 1), 6, 1), 7, 1), 8, 1), 9, 1), 10, 1), 11, 1) in
+  let s = wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 0, 0), 1, 0), 2, 160), 3, 0), 4, 1), 6, 1), 7, 1), 8, 1), 9, 1), 10, 1), 11, 1), 12, 1) in
   let s = run_g48c(run_g48b(run_g48a(s))) in
   let s = run_g49c(run_g49b(run_g49a(s))) in
   let s = run_g50c(run_g50b(run_g50a(s))) in
@@ -444,5 +502,6 @@ fn main(s:ints) -> ints =
   let s = iterate(sum_step, 100, s) in
   let s = run_g53b(run_g53a(s)) in
   let s = run_g54b(run_g54a(s)) in
-  let all_ok = (rd(s, 1) == 140 && rd(s, 3) == 0 && rd(s, 4) == 1 && rd(s, 6) == 1 && rd(s, 7) == 1 && rd(s, 8) == 1 && rd(s, 9) == 1 && rd(s, 10) == 1 && rd(s, 11) == 1) ? 1 : 0 in
+  let s = run_g55b(run_g55a(s)) in
+  let all_ok = (rd(s, 1) == 160 && rd(s, 3) == 0 && rd(s, 4) == 1 && rd(s, 6) == 1 && rd(s, 7) == 1 && rd(s, 8) == 1 && rd(s, 9) == 1 && rd(s, 10) == 1 && rd(s, 11) == 1 && rd(s, 12) == 1) ? 1 : 0 in
   wr(wr(s, 0, all_ok), 5, 1412510568); // 0x54313368 "T13h"
