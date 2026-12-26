@@ -170,3 +170,44 @@ Input framing: 8-byte header `<ii (10240, 0)` followed by 40,960 zero bytes (10,
 | `7942` | `ar_ok` (checks 35..48) | `1` |
 | `7943` | `magic` | `1412510532` (`0x54313344`, `"T13D"`) |
 | `7944..7991` | per-check flags | all `1` |
+
+## Phase 2.5d: End-to-End Handshake & Record Transport Gate + Edge-Proxy Parity
+
+- `tls13_core_p25d_gate.gs` — deterministic 60-check end-to-end TLS 1.3 loopback handshake & encrypted record transport gate (`ClientHello -> ServerHello -> EncryptedExtensions/Certificate/CertificateVerify/Finished -> bidirectional AppData -> KeyUpdate -> close_notify`) with downgrade, X.509 TBS/SAN/expiry, tamper, wrong-direction, cross-epoch, replay, and 0-RTT rejections (`MAGIC=0x54313345` / `"T13E"`)
+- Zero new `.elf` files committed; compiled into `.gs-cache/cas/tls13_core_p25d_gate.elf` (`det=1`, `zero_libc=1`, `INTERP=0 DYNAMIC=0 NEEDED=0`)
+- Reuses read-only `std/hkdf.gs`, `std/hmac.gs`, `std/sha256.gs`, `std/chacha20.gs`, `std/poly1305.gs`, `std/tls_record.gs`, and `std/x509_tbs.gs` (zero edits to `std/`)
+
+### Build & Verification (Phase 2.5d)
+
+```bash
+mkdir -p .gs-cache/cas
+GS_SELFHOST_GEN_DIR="$PWD/bootstrap/stages" bootstrap/gs-seed.x86_64.elf \
+  --det-compile selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25d_gate.gs \
+  .gs-cache/cas/tls13_core_p25d_gate.elf \
+  --ordinal -1 --regions 1 --scalars 0 --geo 10240,0,0,0,0,0,0,0 --region-result
+```
+
+Input framing: 8-byte header `<ii (10240, 0)` followed by 40,960 zero bytes (10,240 `i32` words) on `stdin` under `env -i PATH=""`.
+
+### Latest Verification Results (Phase 2.5d)
+
+- ELF64 size (CAS, untracked): `362266` bytes
+- ELF64 SHA-256: `ea03ba938def9c7c431c084cc629a0aa3c1eea6fe533badfdafc2a580c2fede9`
+- Determinism & linkage: `det=1`, `zero_libc=1`, `INTERP=0 DYNAMIC=0 NEEDED=0`, `elapsed_ms=3830`
+- Gate result: `60/60 PASS` (`ok=1`, `last_fail=0`, `hs_cert=1`, `tr_fin=1`, `app_ar=1`, `MAGIC=0x54313345` / `"T13E"`)
+- Runtime (2 runs, `env -i PATH=""`): `0.318s` / `0.315s`
+- 2-run stdout SHA-256 parity: `3d9f20304ee0b4be782771cf3f47c99002cdc3bd5530b319326ab7ea212e69a4` (`PARITY=True`)
+
+### Region Result ABI (`s[7936..8003]`)
+
+| Word | Field | Expected |
+|---|---|---|
+| `7936` | `overall_ok` | `1` |
+| `7937` | `passed` | `60` |
+| `7938` | `total` | `60` |
+| `7939` | `last_fail` | `0` |
+| `7940` | `hs_cert_ok` (checks 1..26) | `1` |
+| `7941` | `tr_fin_ok` (checks 27..36) | `1` |
+| `7942` | `app_ar_ok` (checks 37..60) | `1` |
+| `7943` | `magic` | `1412510533` (`0x54313345`, `"T13E"`) |
+| `7944..8003` | per-check flags | all `1` |
