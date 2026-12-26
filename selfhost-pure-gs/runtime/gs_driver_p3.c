@@ -5514,7 +5514,51 @@ static int sc_verify_bootstrap_bundle(const char *root, u64 *out_total, int *out
     return (bad == 0 && elf_ok == 7 && total > 0 && total < 1048576ULL) ? 1 : 0;
 }
 
-static void cmd_supply_chain_verify(const char *root, int json_mode, int strict_headroom) {
+static int sc_verify_runtime_sums(const char *root, int *out_ok, int *out_fail) {
+    char p_sum[512], p_dir[512], p_file[512], exp_hex[65], got_hex[65], name[256];
+    u8 dig[32];
+    int ok_cnt = 0, bad = 0;
+    join_path(p_dir, sizeof(p_dir), root, "selfhost-pure-gs/runtime");
+    join_path(p_sum, sizeof(p_sum), p_dir, "SHA256SUMS");
+    i64 fd = gs_sys_openat_ro_nofollow(AT_FDCWD, p_sum);
+    if (fd < 0) { if (out_ok) *out_ok = 0; if (out_fail) *out_fail = 1; return 0; }
+    i64 n = gs_sys_read_all(fd, g_file_buf2, MAX_FILE_BYTES - 1);
+    gs_sys_close(fd);
+    if (n <= 0) { if (out_ok) *out_ok = 0; if (out_fail) *out_fail = 1; return 0; }
+    const u8 *cur = g_file_buf2, *end = cur + n;
+    while (cur < end) {
+        const u8 *nl = cur;
+        while (nl < end && *nl != '\n') nl++;
+        u64 ln = (u64)(nl - cur);
+        if (ln > 66 && cur[64] == ' ' && (cur[65] == ' ' || cur[65] == '*')) {
+            for (u64 i = 0; i < 64; i++) exp_hex[i] = (char)cur[i];
+            exp_hex[64] = 0;
+            u64 off = 66;
+            while (off < ln && cur[off] == ' ') off++;
+            u64 nl2 = ln - off;
+            if (cas_is_hex64(exp_hex) && nl2 > 0 && nl2 < sizeof(name)) {
+                for (u64 i = 0; i < nl2; i++) name[i] = (char)cur[off + i];
+                name[nl2] = 0;
+                u64 sz = 0;
+                join_path(p_file, sizeof(p_file), p_dir, name);
+                if (read_file_and_hash(p_file, g_file_buf, MAX_FILE_BYTES, &sz, dig, got_hex) == 0 &&
+                    str_eq(got_hex, exp_hex)) {
+                    ok_cnt++;
+                } else {
+                    bad++;
+                }
+            } else {
+                bad++;
+            }
+        }
+        cur = (nl < end) ? nl + 1 : end;
+    }
+    if (out_ok) *out_ok = ok_cnt;
+    if (out_fail) *out_fail = bad;
+    return (bad == 0 && ok_cnt > 0) ? 1 : 0;
+}
+
+static void cmd_supply_chain_verify_ex(const char *root, int json_mode, int strict_headroom, int verify_runtime) {
     u64 total = 0;
     int elf_ok = 0;
     int ok = sc_verify_bootstrap_bundle(root, &total, &elf_ok);
@@ -5524,11 +5568,16 @@ static void cmd_supply_chain_verify(const char *root, int json_mode, int strict_
     int headroom_warn = (headroom < 131072) ? 1 : 0;
     int hr_fail = (strict_headroom && headroom_warn && ok) ? 1 : 0;
     if (hr_fail) ok = 0;
+    int rt_ok = 0, rt_fail = 0, rt_bad = 0;
+    if (verify_runtime) {
+        if (!sc_verify_runtime_sums(root, &rt_ok, &rt_fail)) { rt_bad = 1; ok = 0; }
+    }
     if (json_mode) {
         gs_arena_append_cstr(&g_out, "{\"status\":\"");
         gs_arena_append_cstr(&g_out, ok ? "PASS" : "FAIL");
         if (!ok) {
             if (hr_fail) gs_arena_append_cstr(&g_out, "\",\"code\":\"HEADROOM_BELOW_THRESHOLD\",\"detail\":\"bootstrap headroom below 131072 bytes");
+            else if (rt_bad && !hr_fail) gs_arena_append_cstr(&g_out, "\",\"code\":\"RUNTIME_SUMS_FAIL\",\"detail\":\"runtime SHA256SUMS verification failed");
             else gs_arena_append_cstr(&g_out, "\",\"code\":\"SUPPLY_CHAIN_FAIL\",\"detail\":\"bootstrap verification or size cap failed");
         }
         gs_arena_append_cstr(&g_out, "\",\"elf_ok\":"); gs_arena_append_i64_dec(&g_out, elf_ok);
@@ -5537,6 +5586,10 @@ static void cmd_supply_chain_verify(const char *root, int json_mode, int strict_
         gs_arena_append_i64_dec(&g_out, headroom);
         gs_arena_append_cstr(&g_out, ",\"headroom_warn\":");
         gs_arena_append_cstr(&g_out, headroom_warn ? "true" : "false");
+        if (verify_runtime) {
+            gs_arena_append_cstr(&g_out, ",\"runtime_ok\":"); gs_arena_append_i64_dec(&g_out, rt_ok);
+            gs_arena_append_cstr(&g_out, ",\"runtime_fail\":"); gs_arena_append_i64_dec(&g_out, rt_fail);
+        }
         gs_arena_append_cstr(&g_out, ",\"zero_libc\":true}\n");
     } else {
         gs_arena_append_cstr(&g_out, ok ? "GS_SUPPLY_CHAIN_VERIFY=PASS" : "GS_SUPPLY_CHAIN_VERIFY=FAIL");
@@ -5544,6 +5597,10 @@ static void cmd_supply_chain_verify(const char *root, int json_mode, int strict_
         gs_arena_append_cstr(&g_out, "/7 total_bytes="); gs_arena_append_i64_dec(&g_out, (i64)total);
         gs_arena_append_cstr(&g_out, " cap_bytes=1048576 headroom_warn=");
         gs_arena_append_i64_dec(&g_out, headroom_warn);
+        if (verify_runtime) {
+            gs_arena_append_cstr(&g_out, " runtime_ok="); gs_arena_append_i64_dec(&g_out, rt_ok);
+            gs_arena_append_cstr(&g_out, " runtime_fail="); gs_arena_append_i64_dec(&g_out, rt_fail);
+        }
         gs_arena_append_cstr(&g_out, " zero_libc=1\n");
     }
     gs_sys_write_all(1, g_out.base, g_out.pos);
@@ -6400,8 +6457,9 @@ void gs_driver_main(int argc, char **argv, char **envp) {
     } else if (str_eq(argv[1], "supply-chain-verify") || str_eq(argv[1], "--supply-chain-verify")) {
         int jm = 0, sh = 0; const char *rdir = ".";
         for (int j = 2; j < argc; j++) if (str_eq(argv[j], "--json")) jm = 1;
-        for (int i = 2; i < argc; i++) { if (str_eq(argv[i], "--json")) jm = 1; else if (str_eq(argv[i], "--strict-headroom")) sh = 1; else rdir = argv[i]; }
-        cmd_supply_chain_verify(rdir, jm, sh);
+        int vr = 0;
+        for (int i = 2; i < argc; i++) { if (str_eq(argv[i], "--json")) jm = 1; else if (str_eq(argv[i], "--strict-headroom")) sh = 1; else if (str_eq(argv[i], "--verify-runtime")) vr = 1; else rdir = argv[i]; }
+        cmd_supply_chain_verify_ex(rdir, jm, sh, vr);
     } else if (str_eq(argv[1], "receipts-verify-all") || str_eq(argv[1], "--receipts-verify-all")) {
         int jm = 0, pn = 0; const char *pos[64];
         for (int j = 2; j < argc; j++) if (str_eq(argv[j], "--json")) jm = 1;
@@ -6447,7 +6505,7 @@ void gs_driver_main(int argc, char **argv, char **envp) {
         }
         cmd_check_elf64(argv[2]);
     } else if (str_eq(argv[1], "--version") || str_eq(argv[1], "version") || str_eq(argv[1], "-V")) {
-        static const char v[] = "gs multicall v23 (gs_driver_p3 zero-libc: sha256/doctor/build/run/test/verify/fixed-point/query/patch/dedup/cache-stats/cache-gc/activate/rollback/verify-receipts/receipts-verify-all/supply-chain-verify/selftest)\n";
+        static const char v[] = "gs multicall v24 (gs_driver_p3 zero-libc: sha256/doctor/build/run/test/verify/fixed-point/query/patch/dedup/cache-stats/cache-gc/activate/rollback/verify-receipts/receipts-verify-all/supply-chain-verify/selftest)\n";
         gs_sys_write_all(1, v, sizeof(v) - 1);
         gs_sys_exit_group(0);
     } else if (str_eq(argv[1], "--help") || str_eq(argv[1], "-h") || str_eq(argv[1], "help")) {
