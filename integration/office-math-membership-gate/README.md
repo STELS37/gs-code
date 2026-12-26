@@ -281,3 +281,9 @@ GS_PINS_LIST=OK pins_dir=/tmp/mp6aa_cas2.RTfykK/pins total=4 live=4 missing=0`
 - **Moratorium & Drift Check**:
   - `ELF_COUNT=7`, `WASM_COUNT=0`, `PY_COUNT=69`, `CI_LINES=33`, `PRECOMMIT_LINES=35`.
   - Stray ELFs seen at verification base: `none` (clean!).
+
+#### MP-6ac Addendum — `--fixed-point` & `tls13_core_p25y_gate.gs`
+
+- **Verified base commit**: `578bd9622a5d652710262e3a3ba8c15c169cf6f4` (`ELF_COUNT=7`, `WASM_COUNT=0`, `PY_COUNT=69`, `CI_LINES=33`, `PRECOMMIT_LINES=35`).
+- **`bootstrap/gs-seed.x86_64.elf --fixed-point`**: `rc=0` (`SELFHOST_FIXED_POINT=5/5_PASS matches=5/5 zero_libc=5/5 total_s1_s5=514539B elapsed_ms=4221 `).
+- **`selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25y_gate.gs`**: `PASS 468/468 rc=0 ok=1 magic=0x5431335a`.
