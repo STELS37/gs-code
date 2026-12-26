@@ -41,36 +41,29 @@
 fn ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 fn put_b(b:int, o:int, v:int) -> int = b + (buf_set_byte(b, o, v & 255) & 0);
 
-fn rd32(b:int, o:int) -> int =
-  ub(b, o) | (ub(b, o + 1) << 8) | (ub(b, o + 2) << 16) | (ub(b, o + 3) << 24);
 
 fn wr16(b:int, o:int, v:int) -> int =
   let p1 = put_b(b, o, v) in
   put_b(p1, o + 1, v >> 8);
 
-fn wr32(b:int, o:int, v:int) -> int =
-  let p1 = put_b(b, o, v) in
-  let p2 = put_b(p1, o + 1, v >> 8) in
-  let p3 = put_b(p2, o + 2, v >> 16) in
-  put_b(p3, o + 3, v >> 24);
 
 fn wr64(b:int, o:int, lo:int, hi:int) -> int =
-  let p1 = wr32(b, o, lo) in
-  wr32(p1, o + 4, hi);
+  let p1 = bslice_put_u32_le_ret(b, o, lo) in
+  bslice_put_u32_le_ret(p1, o + 4, hi);
 
 fn ir_begin(ir:int, caps:int) -> int =
-  let u0 = wr32(ir, 0, 827609927) in
-  let u1 = wr32(u0, 4, 0) in
-  let u2 = wr32(u1, 8, caps) in
-  let u3 = wr32(u2, 12, 0) in
+  let u0 = bslice_put_u32_le_ret(ir, 0, 827609927) in
+  let u1 = bslice_put_u32_le_ret(u0, 4, 0) in
+  let u2 = bslice_put_u32_le_ret(u1, 8, caps) in
+  let u3 = bslice_put_u32_le_ret(u2, 12, 0) in
   0 + (u3 & 0);
 
 fn ir_push(ir:int, op:int, imm:int) -> int =
-  let n = rd32(ir, 4) in
+  let n = bslice_get_u32_le(ir, 4) in
   let off = 16 + n * 8 in
-  let u0 = wr32(ir, off, op) in
-  let u1 = wr32(u0, off + 4, imm) in
-  let u2 = wr32(u1, 4, n + 1) in
+  let u0 = bslice_put_u32_le_ret(ir, off, op) in
+  let u1 = bslice_put_u32_le_ret(u0, off + 4, imm) in
+  let u2 = bslice_put_u32_le_ret(u1, 4, n + 1) in
   n + 1 + (u2 & 0);
 
 // Target capability mask:
@@ -87,55 +80,55 @@ fn verify_step(st:int, i:int, base:int) -> int =
   let stk = base + 4096 in
   let sp = st & 65535 in
   let has_ret = (st >> 16) & 1 in
-  let op = rd32(ir, 16 + i * 8) in
+  let op = bslice_get_u32_le(ir, 16 + i * 8) in
   op == 1 ? (
     sp >= 128 ? (0 - 23) :
-    let uw = wr32(stk, sp * 4, 1) in
+    let uw = bslice_put_u32_le_ret(stk, sp * 4, 1) in
     ((has_ret << 16) | (sp + 1)) + (uw & 0)
   ) :
   op == 2 ? (
     sp >= 128 ? (0 - 23) :
-    let uw = wr32(stk, sp * 4, 2) in
+    let uw = bslice_put_u32_le_ret(stk, sp * 4, 2) in
     ((has_ret << 16) | (sp + 1)) + (uw & 0)
   ) :
   (op >= 3 && op <= 6) ? (
     sp < 2 ? (0 - 22) :
-    (rd32(stk, (sp - 1) * 4) != 1 || rd32(stk, (sp - 2) * 4) != 1) ? (0 - 21) :
-    let uw = wr32(stk, (sp - 2) * 4, 1) in
+    (bslice_get_u32_le(stk, (sp - 1) * 4) != 1 || bslice_get_u32_le(stk, (sp - 2) * 4) != 1) ? (0 - 21) :
+    let uw = bslice_put_u32_le_ret(stk, (sp - 2) * 4, 1) in
     ((has_ret << 16) | (sp - 1)) + (uw & 0)
   ) :
   (op >= 10 && op <= 13) ? (
     sp < 2 ? (0 - 22) :
-    (rd32(stk, (sp - 1) * 4) != 2 || rd32(stk, (sp - 2) * 4) != 2) ? (0 - 21) :
-    let uw = wr32(stk, (sp - 2) * 4, 2) in
+    (bslice_get_u32_le(stk, (sp - 1) * 4) != 2 || bslice_get_u32_le(stk, (sp - 2) * 4) != 2) ? (0 - 21) :
+    let uw = bslice_put_u32_le_ret(stk, (sp - 2) * 4, 2) in
     ((has_ret << 16) | (sp - 1)) + (uw & 0)
   ) :
   op == 14 ? (
     sp < 1 ? (0 - 22) :
-    rd32(stk, (sp - 1) * 4) != 1 ? (0 - 21) :
-    let uw = wr32(stk, (sp - 1) * 4, 2) in
+    bslice_get_u32_le(stk, (sp - 1) * 4) != 1 ? (0 - 21) :
+    let uw = bslice_put_u32_le_ret(stk, (sp - 1) * 4, 2) in
     ((has_ret << 16) | sp) + (uw & 0)
   ) :
   op == 15 ? (
     sp < 1 ? (0 - 22) :
-    rd32(stk, (sp - 1) * 4) != 2 ? (0 - 21) :
-    let uw = wr32(stk, (sp - 1) * 4, 1) in
+    bslice_get_u32_le(stk, (sp - 1) * 4) != 2 ? (0 - 21) :
+    let uw = bslice_put_u32_le_ret(stk, (sp - 1) * 4, 1) in
     ((has_ret << 16) | sp) + (uw & 0)
   ) :
   op == 16 ? (
     sp < 1 ? (0 - 22) :
-    rd32(stk, (sp - 1) * 4) != 1 ? (0 - 21) :
+    bslice_get_u32_le(stk, (sp - 1) * 4) != 1 ? (0 - 21) :
     (1 << 16) | (sp - 1)
   ) :
   (0 - 12);
 
 fn ir_verify(base:int, tgt:int) -> int =
   let ir = base + 1024 in
-  let magic = rd32(ir, 0) in
+  let magic = bslice_get_u32_le(ir, 0) in
   magic != 827609927 ? (0 - 10) :
-  let n = rd32(ir, 4) in
+  let n = bslice_get_u32_le(ir, 4) in
   (n < 1 || n > 254) ? (0 - 11) :
-  let caps = rd32(ir, 8) in
+  let caps = bslice_get_u32_le(ir, 8) in
   let tmask = target_cap_mask(tgt) in
   tmask < 0 ? (0 - 20) :
   (caps & (tmask ^ (0 - 1))) != 0 ? (0 - 20) :
@@ -156,19 +149,19 @@ fn emit_elf64_hdr(out:int, e_machine:int, filesz:int) -> int =
   let p = wr64(p, 8, 0, 0) in
   let p = wr16(p, 16, 2) in
   let p = wr16(p, 18, e_machine) in
-  let p = wr32(p, 20, 1) in
+  let p = bslice_put_u32_le_ret(p, 20, 1) in
   let p = wr64(p, 24, 4194424, 0) in
   let p = wr64(p, 32, 64, 0) in
   let p = wr64(p, 40, 0, 0) in
-  let p = wr32(p, 48, 0) in
+  let p = bslice_put_u32_le_ret(p, 48, 0) in
   let p = wr16(p, 52, 64) in
   let p = wr16(p, 54, 56) in
   let p = wr16(p, 56, 1) in
   let p = wr16(p, 58, 64) in
   let p = wr16(p, 60, 0) in
   let p = wr16(p, 62, 0) in
-  let p = wr32(p, 64, 1) in
-  let p = wr32(p, 68, 5) in
+  let p = bslice_put_u32_le_ret(p, 64, 1) in
+  let p = bslice_put_u32_le_ret(p, 68, 5) in
   let p = wr64(p, 72, 0, 0) in
   let p = wr64(p, 80, 4194304, 0) in
   let p = wr64(p, 88, 4194304, 0) in
@@ -200,11 +193,11 @@ fn x64_emit_fop(c:int, p:int, sse_op:int) -> int =
 fn x64_step(pos:int, i:int, base:int) -> int =
   let ir = base + 1024 in
   let c = base + 8192 + 120 in
-  let op = rd32(ir, 16 + i * 8) in
-  let imm = rd32(ir, 16 + i * 8 + 4) in
+  let op = bslice_get_u32_le(ir, 16 + i * 8) in
+  let imm = bslice_get_u32_le(ir, 16 + i * 8 + 4) in
   (op == 1 || op == 2) ? (
     let p = x64_b1(c, pos, 184) in
-    let uw = wr32(c, p, imm) in
+    let uw = bslice_put_u32_le_ret(c, p, imm) in
     x64_b1(uw, p + 4, 80)
   ) :
   op == 3 ? (
@@ -244,14 +237,14 @@ fn x64_step(pos:int, i:int, base:int) -> int =
   ) :
   op == 16 ? (
     let p = x64_b2(c, pos, 95, 184) in
-    let uw = wr32(c, p, 60) in
+    let uw = bslice_put_u32_le_ret(c, p, 60) in
     x64_b2(uw, p + 4, 15, 5)
   ) : pos;
 
 fn compile_x86_64(base:int) -> int =
   let v = ir_verify(base, 0) in
   v < 0 ? v :
-  let n = rd32(base + 1024, 4) in
+  let n = bslice_get_u32_le(base + 1024, 4) in
   let clen = iterate(x64_step, n, 0, base) in
   let total = 120 + clen in
   let uh = emit_elf64_hdr(base + 8192, 62, total) in
@@ -259,7 +252,7 @@ fn compile_x86_64(base:int) -> int =
 
 // ---- Backend 1: AArch64 Linux ELF64 (ARMv8 FP s0/s1 + ALU) ----
 fn a64_w(c:int, p:int, insn:int) -> int =
-  let u = wr32(c, p, insn) in p + 4 + (u & 0);
+  let u = bslice_put_u32_le_ret(c, p, insn) in p + 4 + (u & 0);
 
 fn a64_fop(c:int, p:int, fp_insn:int) -> int =
   let p = a64_w(c, p, 3091269601) in
@@ -273,8 +266,8 @@ fn a64_fop(c:int, p:int, fp_insn:int) -> int =
 fn a64_step(pos:int, i:int, base:int) -> int =
   let ir = base + 1024 in
   let c = base + 8192 + 120 in
-  let op = rd32(ir, 16 + i * 8) in
-  let imm = rd32(ir, 16 + i * 8 + 4) in
+  let op = bslice_get_u32_le(ir, 16 + i * 8) in
+  let imm = bslice_get_u32_le(ir, 16 + i * 8 + 4) in
   (op == 1 || op == 2) ? (
     let lo = imm & 65535 in
     let hi = (imm >> 16) & 65535 in
@@ -331,7 +324,7 @@ fn a64_step(pos:int, i:int, base:int) -> int =
 fn compile_aarch64(base:int) -> int =
   let v = ir_verify(base, 1) in
   v < 0 ? v :
-  let n = rd32(base + 1024, 4) in
+  let n = bslice_get_u32_le(base + 1024, 4) in
   let clen = iterate(a64_step, n, 0, base) in
   let total = 120 + clen in
   let uh = emit_elf64_hdr(base + 8192, 183, total) in
@@ -356,10 +349,10 @@ fn wasm_uleb(c:int, p:int, v:int) -> int =
 fn wasm_step(pos:int, i:int, base:int) -> int =
   let ir = base + 1024 in
   let c = base + 24576 in
-  let op = rd32(ir, 16 + i * 8) in
-  let imm = rd32(ir, 16 + i * 8 + 4) in
+  let op = bslice_get_u32_le(ir, 16 + i * 8) in
+  let imm = bslice_get_u32_le(ir, 16 + i * 8 + 4) in
   op == 1 ? (let u = put_b(c, pos, 65) in wasm_sleb32(u, pos + 1, imm)) :
-  op == 2 ? (let u = put_b(c, pos, 67) in let u2 = wr32(u, pos + 1, imm) in pos + 5 + (u2 & 0)) :
+  op == 2 ? (let u = put_b(c, pos, 67) in let u2 = bslice_put_u32_le_ret(u, pos + 1, imm) in pos + 5 + (u2 & 0)) :
   op == 3 ? (let u = put_b(c, pos, 106) in pos + 1 + (u & 0)) :
   op == 4 ? (let u = put_b(c, pos, 107) in pos + 1 + (u & 0)) :
   op == 5 ? (let u = put_b(c, pos, 108) in pos + 1 + (u & 0)) :
@@ -412,7 +405,7 @@ fn wasm_hdr_emit(o:int) -> int =
 fn compile_wasm32(base:int) -> int =
   let v = ir_verify(base, 2) in
   v < 0 ? v :
-  let n = rd32(base + 1024, 4) in
+  let n = bslice_get_u32_le(base + 1024, 4) in
   let blen = iterate(wasm_step, n, 0, base) in
   let o = wasm_hdr_emit(base + 8192) in
   let body_payload = 1 + blen + 1 in

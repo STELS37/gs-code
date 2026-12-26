@@ -16,19 +16,8 @@
 fn ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
 fn wr_b(p:int, off:int, v:int) -> int =
   let r = buf_set_byte(p, off, v & 255) in (r >= 0) ? p : p;
-fn rd32(p:int, off:int) -> int =
-  ub(p, off) | (ub(p, off + 1) << 8) | (ub(p, off + 2) << 16) | (ub(p, off + 3) << 24);
-fn rd64(p:int, off:int) -> int =
-  (rd32(p, off) & 4294967295) | ((rd32(p, off + 4) & 4294967295) << 32);
-fn wr32(p:int, off:int, v:int) -> int =
-  let p1 = wr_b(p, off, v) in
-  let p2 = wr_b(p1, off + 1, v >> 8) in
-  let p3 = wr_b(p2, off + 2, v >> 16) in
-  wr_b(p3, off + 3, v >> 24);
-fn wr64(p:int, off:int, v:int) -> int =
-  let p1 = wr32(p, off, v) in wr32(p1, off + 4, v >> 32);
-fn sget(st:int, idx:int) -> int = rd64(st, idx * 8);
-fn sset(st:int, idx:int, v:int) -> int = wr64(st, idx * 8, v);
+fn sget(st:int, idx:int) -> int = bslice_get_u64_le(st, idx * 8);
+fn sset(st:int, idx:int, v:int) -> int = bslice_put_u64_le_ret(st, idx * 8, v);
 fn s_inc(st:int, idx:int) -> int = sset(st, idx, sget(st, idx) + 1);
 
 fn ob_put(st:int, b:int) -> int =
@@ -89,18 +78,18 @@ fn read_file(st:int, path:int) -> int =
   n + (s2 & 0);
 
 fn cstr_copy_step(acc:int, i:int, ctx:int) -> int =
-  rd64(ctx, 16) != 0 ? acc :
-  let dst = rd64(ctx, 0) in
-  let src = rd64(ctx, 8) in
+  bslice_get_u64_le(ctx, 16) != 0 ? acc :
+  let dst = bslice_get_u64_le(ctx, 0) in
+  let src = bslice_get_u64_le(ctx, 8) in
   let b = ub(src, i) in
-  b == 0 ? (let u = wr64(ctx, 16, 1) in acc + (u & 0)) :
+  b == 0 ? (let u = bslice_put_u64_le_ret(ctx, 16, 1) in acc + (u & 0)) :
   let u = wr_b(dst, acc, b) in
   (acc + 1) + (u & 0);
 
 fn set_root(st:int, root_ptr:int) -> int =
-  let s0 = wr64(st, 560, st + 1133000) in
-  let s1 = wr64(s0, 568, root_ptr) in
-  let s2 = wr64(s1, 576, 0) in
+  let s0 = bslice_put_u64_le_ret(st, 560, st + 1133000) in
+  let s1 = bslice_put_u64_le_ret(s0, 568, root_ptr) in
+  let s2 = bslice_put_u64_le_ret(s1, 576, 0) in
   let len = iterate(cstr_copy_step, 1000, 0, s2 + 560) in
   sset(s2, 20, len);
 
@@ -209,8 +198,8 @@ fn record_check_id(st:int, s:int, len:int) -> int =
   let idx = sget(st, 4) in
   idx >= 512 ? sset(st, 11, 1) :
   let off = 1048576 + idx * 24 in
-  let u1 = wr64(st, off, s) in
-  let u2 = wr64(u1, off + 8, len) in
+  let u1 = bslice_put_u64_le_ret(st, off, s) in
+  let u2 = bslice_put_u64_le_ret(u1, off + 8, len) in
   let s1 = sset(sset(u2, 14, idx), 4, idx + 1) in
   sset(s1, 31, 1);
 
@@ -218,17 +207,17 @@ fn record_dep(st:int, from_idx:int, s:int, len:int) -> int =
   let ne = sget(st, 15) in
   ne >= 2048 ? sset(st, 11, 1) :
   let off = 1065000 + ne * 24 in
-  let u1 = wr64(st, off, from_idx) in
-  let u2 = wr64(u1, off + 8, s) in
-  let u3 = wr64(u2, off + 16, len) in
+  let u1 = bslice_put_u64_le_ret(st, off, from_idx) in
+  let u2 = bslice_put_u64_le_ret(u1, off + 8, s) in
+  let u3 = bslice_put_u64_le_ret(u2, off + 16, len) in
   sset(u3, 15, ne + 1);
 
 fn record_src(st:int, s:int, len:int) -> int =
   let ns = sget(st, 46) in
   ns >= 1024 ? st :
   let off = 1200000 + ns * 16 in
-  let u1 = wr64(st, off, s) in
-  let u2 = wr64(u1, off + 8, len) in
+  let u1 = bslice_put_u64_le_ret(st, off, s) in
+  let u2 = bslice_put_u64_le_ret(u1, off + 8, len) in
   sset(u2, 46, ns + 1);
 
 effect(openat, read, close)
@@ -318,7 +307,7 @@ fn dup_inner_step(acc:int, j:int, st:int) -> int =
   j <= i ? acc :
   let oi = 1048576 + i * 24 in
   let oj = 1048576 + j * 24 in
-  slice_eq(st, rd64(st, oi), rd64(st, oi + 8), rd64(st, oj), rd64(st, oj + 8)) == 1 ?
+  slice_eq(st, bslice_get_u64_le(st, oi), bslice_get_u64_le(st, oi + 8), bslice_get_u64_le(st, oj), bslice_get_u64_le(st, oj + 8)) == 1 ?
     (acc + 1) : acc;
 
 fn dup_outer_step(acc:int, i:int, st:int) -> int =
@@ -330,37 +319,37 @@ fn dup_outer_step(acc:int, i:int, st:int) -> int =
 fn find_id_step(acc:int, j:int, st:int) -> int =
   acc >= 0 ? acc :
   let oj = 1048576 + j * 24 in
-  slice_eq(st, sget(st, 41), sget(st, 42), rd64(st, oj), rd64(st, oj + 8)) == 1 ? j : acc;
+  slice_eq(st, sget(st, 41), sget(st, 42), bslice_get_u64_le(st, oj), bslice_get_u64_le(st, oj + 8)) == 1 ? j : acc;
 
 fn resolve_dep_step(acc:int, e:int, st:int) -> int =
   let off = 1065000 + e * 24 in
-  let ds = rd64(st, off + 8) in
-  let dl = rd64(st, off + 16) in
+  let ds = bslice_get_u64_le(st, off + 8) in
+  let dl = bslice_get_u64_le(st, off + 16) in
   let s1 = sset(sset(st, 41, ds), 42, dl) in
   let idx = iterate(find_id_step, sget(s1, 4), 0 - 1, s1) in
-  let u = wr32(s1, 1115000 + e * 4, idx) in
+  let u = bslice_put_u32_le_ret(s1, 1115000 + e * 4, idx) in
   idx < 0 ? ((acc + 1) + (u & 0)) : (acc + (u & 0));
 
 fn init_node_step(acc:int, i:int, st:int) -> int =
-  let u = wr64(st, 1124000 + i * 8, 0) in
+  let u = bslice_put_u64_le_ret(st, 1124000 + i * 8, 0) in
   acc + (u & 0);
 
 fn zero_deg_step(acc:int, i:int, st:int) -> int =
-  let u = wr64(st, 1128100 + i * 8, 0) in
+  let u = bslice_put_u64_le_ret(st, 1128100 + i * 8, 0) in
   acc + (u & 0);
 
 fn edge_deg_step(acc:int, e:int, st:int) -> int =
-  let to = rd32(st, 1115000 + e * 4) in
+  let to = bslice_get_u32_le(st, 1115000 + e * 4) in
   to < 0 ? acc :
-  let from = rd64(st, 1065000 + e * 24) in
-  (rd64(st, 1124000 + from * 8) == 0 && rd64(st, 1124000 + to * 8) == 0) ?
-    (let d = rd64(st, 1128100 + from * 8) in
-     let u = wr64(st, 1128100 + from * 8, d + 1) in
+  let from = bslice_get_u64_le(st, 1065000 + e * 24) in
+  (bslice_get_u64_le(st, 1124000 + from * 8) == 0 && bslice_get_u64_le(st, 1124000 + to * 8) == 0) ?
+    (let d = bslice_get_u64_le(st, 1128100 + from * 8) in
+     let u = bslice_put_u64_le_ret(st, 1128100 + from * 8, d + 1) in
      acc + (u & 0)) : acc;
 
 fn remove_zero_step(acc:int, i:int, st:int) -> int =
-  (rd64(st, 1124000 + i * 8) == 0 && rd64(st, 1128100 + i * 8) == 0) ?
-    (let u = wr64(st, 1124000 + i * 8, 2) in (acc + 1) + (u & 0)) : acc;
+  (bslice_get_u64_le(st, 1124000 + i * 8) == 0 && bslice_get_u64_le(st, 1128100 + i * 8) == 0) ?
+    (let u = bslice_put_u64_le_ret(st, 1124000 + i * 8, 2) in (acc + 1) + (u & 0)) : acc;
 
 fn kahn_round_step(rem:int, r:int, st:int) -> int =
   rem == 0 ? 0 :
@@ -515,8 +504,8 @@ fn eq_scr_src_step(acc:int, i:int, st:int) -> int =
 fn match_src_step(acc:int, j:int, st:int) -> int =
   acc == 1 ? 1 :
   let off = 1200000 + j * 16 in
-  let s = rd64(st, off) in
-  let sl = rd64(st, off + 8) in
+  let s = bslice_get_u64_le(st, off) in
+  let sl = bslice_get_u64_le(st, off + 8) in
   let dlen = sget(st, 55) in
   let m1 = (sl == dlen) ?
     iterate(eq_scr_src_step, dlen, 1, sset(sset(st, 56, s), 57, 1310008)) : 0 in
@@ -576,9 +565,9 @@ fn cgt_eq_step(acc:int, i:int, st:int) -> int =
 
 fn cgt_dup_step(acc:int, k:int, st:int) -> int =
   acc != 0 ? 1 :
-  let l2 = rd64(st, 1204096 + k * 8) in
+  let l2 = bslice_get_u64_le(st, 1204096 + k * 8) in
   l2 != sget(st, 65) ? 0 :
-  let s0 = sset(sset(st, 67, sget(st, 64)), 68, rd64(st, 1200000 + k * 8)) in
+  let s0 = sset(sset(st, 67, sget(st, 64)), 68, bslice_get_u64_le(st, 1200000 + k * 8)) in
   iterate(cgt_eq_step, l2, 1, s0);
 
 fn cgt_finish_row(st:int, end_off:int) -> int =
@@ -592,8 +581,8 @@ fn cgt_finish_row(st:int, end_off:int) -> int =
         let s1 = sset(st, 65, id_len) in
         let dup = iterate(cgt_dup_step, cnt, 0, s1) in
         dup != 0 ? (let u = sset(s1, 66, 12) in u & 0) : (
-          let u1 = wr64(s1, 1200000 + cnt * 8, sget(s1, 64)) in
-          let u2 = wr64(u1, 1204096 + cnt * 8, id_len) in
+          let u1 = bslice_put_u64_le_ret(s1, 1200000 + cnt * 8, sget(s1, 64)) in
+          let u2 = bslice_put_u64_le_ret(u1, 1204096 + cnt * 8, id_len) in
           let u3 = sset(u2, 63, cnt + 1) in
           u3 & 0
         )
