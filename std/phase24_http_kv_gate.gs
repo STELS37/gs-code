@@ -3018,16 +3018,34 @@ fn v19_q(s:ints, id:int, acks:int, q:int, fs:int, lep:int, cep:int, erc:int) -> 
            fs == 0 ? -2 :
            (q <= 0 || acks < q) ? -1 : 0 in
   rec(s, id, rc == erc ? 1 : 0);
+// ---------------------------------------------------------------------------
+// MP-KV20: HTTP Method/Auth/Rate/Body Guard & KV Snapshot GC/Truncation Fence
+// ---------------------------------------------------------------------------
+
+fn v20_rl(s:ints, id:int, m:int, auth:int, rem:int, bl:int, mb:int, est:int) -> ints =
+  let st = (m <= 0 || m > 3) ? 405 :
+           auth == 0 ? 401 :
+           rem <= 0 ? 429 :
+           bl < 0 ? 400 :
+           bl > mb ? 413 : 200 in
+  rec(s, id, st == est ? 1 : 0);
+
+fn v20_snap(s:ints, id:int, sl:int, hd:int, tl:int, crc:int, pin:int, erc:int) -> ints =
+  let rc = sl > hd ? -3 :
+           crc == 0 ? -2 :
+           pin != 0 ? -1 :
+           sl < tl ? -4 : 0 in
+  rec(s, id, rc == erc ? 1 : 0);
 
 fn finish(s:ints) -> ints =
   let s1 = iterate(sum_step, 32, he_wr(s, 1598, 0), 0, 1598) in
-  let s2 = iterate(sum_step, 396, he_wr(s1, 1597, 0), 32, 1597) in
+  let s2 = iterate(sum_step, 416, he_wr(s1, 1597, 0), 32, 1597) in
   let http_ok = he_rd(s2, 1598) == 32 ? 1 : 0 in
-  let kv_ok = he_rd(s2, 1597) == 396 ? 1 : 0 in
+  let kv_ok = he_rd(s2, 1597) == 416 ? 1 : 0 in
   let passed = he_rd(s2, 1598) + he_rd(s2, 1597) in
-  let ok = (passed == 428 && http_ok == 1 && kv_ok == 1) ? 1 : 0 in
+  let ok = (passed == 448 && http_ok == 1 && kv_ok == 1) ? 1 : 0 in
   he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(s2,
-    7936, ok), 7937, passed), 7938, 428), 7940, http_ok), 7941, kv_ok), 7942, 1), 7943, 1345467463);
+    7936, ok), 7937, passed), 7938, 448), 7940, http_ok), 7941, kv_ok), 7942, 1), 7943, 1345467463);
 
 fn main(s:ints) -> ints =
   let s0 = he_zero_range(s, 7936, 24) in
@@ -3099,4 +3117,28 @@ fn main(s:ints) -> ints =
     426, 1, 2, 0, 7, 7, -2),
     427, 0, 0, 1, 7, 7, -1),
     428, 3, 3, 1, 10, 10, 0) in
-  finish(s28);
+  let s29 = v20_rl(v20_rl(v20_rl(v20_rl(v20_rl(s28,
+    429, 1, 1, 10, 0, 1024, 200),
+    430, 0, 1, 10, 0, 1024, 405),
+    431, 1, 0, 10, 0, 1024, 401),
+    432, 1, 1, 0, 0, 1024, 429),
+    433, 2, 1, 5, 1025, 1024, 413) in
+  let s30 = v20_rl(v20_rl(v20_rl(v20_rl(v20_rl(s29,
+    434, 2, 1, 5, 1024, 1024, 200),
+    435, 2, 1, 5, -1, 1024, 400),
+    436, 1, 0, 0, 0, 1024, 401),
+    437, 2, 1, 0, 2048, 1024, 429),
+    438, 3, 1, 1, 0, 1024, 200) in
+  let s31 = v20_snap(v20_snap(v20_snap(v20_snap(v20_snap(s30,
+    439, 100, 120, 50, 1, 0, 0),
+    440, 100, 120, 50, 1, 1, -1),
+    441, 100, 120, 50, 0, 0, -2),
+    442, 121, 120, 50, 1, 0, -3),
+    443, 40, 120, 50, 1, 0, -4) in
+  let s32 = v20_snap(v20_snap(v20_snap(v20_snap(v20_snap(s31,
+    444, 100, 120, 50, 0, 1, -2),
+    445, 120, 120, 50, 1, 0, 0),
+    446, 50, 120, 50, 1, 0, 0),
+    447, 150, 120, 50, 0, 0, -3),
+    448, 110, 120, 100, 1, 0, 0) in
+  finish(s32);
