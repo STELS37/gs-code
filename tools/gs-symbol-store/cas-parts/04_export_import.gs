@@ -21,6 +21,58 @@ fn exp_flag_step(b:int, i:int) -> int =
        (let e = emit_err(b1, 17936, 12672, 18384) in
         ((wr64(e, 2464, 2) & 0) + e)))))));
 
+
+// ---- cmd_export pack.gssp streaming reader (dedup vs objects/<hh>/*.sym & --have-file) ----
+// Scratch slots during step 1b: 2680=pfd, 2688=stop, 2696=skip_rem
+// Never touches G_BUNDLE(2359296); uses 14032 (hdr), 14096 (id64), 262144 (1 MiB data scratch).
+effect(mmap, read)
+fn exp_pack_skip_step(b:int, _k:int) -> int =
+  let rem = rd64(b, 2696) in
+  (rem <= 0 || rd64(b, 2688) != 0) ? b :
+  (let chunk = rem > 1048576 ? 1048576 : rem in
+   let got = sys_read(rd64(b, 2680), b + 262144, chunk) in
+   got <= 0 ? ((wr64(b, 2688, 1) & 0) + b) :
+   ((wr64(b, 2696, rem - got) & 0) + b));
+
+effect(mmap, openat, read, write, close)
+fn exp_pack_obj_step(b:int, _i:int) -> int =
+  (rd64(b, 2688) != 0 || rd64(b, 2640) != 0) ? b :
+  (let pfd = rd64(b, 2680) in
+   let h = read_all(b, pfd, 14032, 12) in
+   h < 12 ? ((wr64(b, 2688, 1) & 0) + b) :
+   (let rtype = buf_byte(b, 14032) in
+    let id_len = rd32(b, 14032 + 4) in
+    let data_len = rd32(b, 14032 + 8) in
+    id_len != 64 ? ((wr64(b, 2688, 1) & 0) + b) :
+    (let ig = read_all(b, pfd, 14096, 64) in
+     ig < 64 ? ((wr64(b, 2688, 1) & 0) + b) :
+     (let z0 = buf_set_byte(b, 14096 + 64, 0) in
+      let b0 = b + (z0 & 0) in
+      let skip_only = (rtype != 79 || is_hex64_at(b0, 14096, 64) == 0 || data_len > 1048576) ? 1 : 0 in
+      let in_have = skip_only != 0 ? 1 : (live_sha_contains(b0, 14096) != 0 ? 1 : 0) in
+      let in_shard = in_have != 0 ? 1 :
+        (let bs0 = copy_bytes(b0, 11136, 14096, 2) in
+         let zs0 = buf_set_byte(bs0, 11136 + 2, 0) in
+         let bf0 = make_sha_file(bs0 + (zs0 & 0), 12672, 14096, 16600) in
+         let bp = build_path4(bf0, 10112, 8192, 16398, 11136, 12672) in
+         let efd = openat_ro_nf(bp, 10112) in
+         efd >= 0 ? (let ec = sys_close(efd) in (ec & 0) + 1) : 0) in
+      in_have != 0 ?
+        (let zs = wr64(b0, 2696, data_len + 32) in
+         let bsk = iterate(exp_pack_skip_step, 1024, b0 + (zs & 0)) in
+         (rtype == 79 && skip_only == 0 && live_sha_contains(bsk, 14096) != 0) ?
+           ((wr64(bsk, 2616, rd64(bsk, 2616) + 1) & 0) + bsk) : bsk) :
+      (in_shard != 0 ?
+        (let zs = wr64(b0, 2696, data_len + 32) in
+         iterate(exp_pack_skip_step, 1024, b0 + (zs & 0))) :
+       (let dg = data_len > 0 ? read_all(b0, pfd, 262144, data_len) : 0 in
+        let tg = read_all(b0, pfd, 14032, 32) in
+        (dg < data_len || tg < 32) ? ((wr64(b0, 2688, 1) & 0) + b0) :
+        (bundle_append_rec(b0, 79, 14096, 64, 262144, data_len) != 0 ?
+          (let e = emit_err(b0, 18451, 8704, 18465) in
+           ((wr64(e, 2640, 1) & 0) + e)) :
+          ((wr64(b0, 2608, rd64(b0, 2608) + 1) & 0) + ((wr64(b0, 2600, rd64(b0, 2600) + 1) & 0) + b0)))))))));
+
 effect(mmap, openat, fstat, getdents64, read, write, close)
 fn exp_obj_inner_entry(b:int, _k:int) -> int =
   let stop2 = rd64(b, 2264) in
@@ -261,10 +313,22 @@ fn cmd_export(b:int) -> int =
       // 1. objects
       let bo1 = (bz & 0) + (build_path4(bh, 10624, 8192, 16398, 0, 0)) in
       let rfd1 = sys_openat(-100, bo1 + 10624, 720896, 0) in
-      let bo2 = rfd1 >= 0 ?
+      let bo1b = rfd1 >= 0 ?
         (let zz = wr64(bo1, 2208, rfd1) + wr64(bo1, 2728, 0) in
          let bx = iterate(exp_obj_outer_loop, 64, bo1) + (zz & 0) in
          let c1 = sys_close(rfd1) in bx) : bo1 in
+      let pp0 = buf_app_cstr(bo1b, 10112, 0, 8192, 480) in
+      let pp1 = buf_app_u8(bo1b, 10112, pp0, 47, 480) in
+      let zw0 = buf_set_u64(bo1b, 10112 + pp1, 8319106385751269744) in
+      let zw1 = buf_set_u64(bo1b, 10112 + pp1 + 8, 112) in
+      let pfd = rd64(bo1b, 2640) == 0 ? openat_ro_nf(bo1b + ((zw0 + zw1) & 0), 10112) : -1 in
+      let bo2 = pfd >= 0 ?
+        (let hsz = read_all(bo1b, pfd, 14032, 16) in
+         let bx = (hsz == 16 && memeq_at(bo1b, 14032, 18657, 7) != 0 && buf_byte(bo1b, 14032 + 7) == 50) ?
+           (let rcnt = rd32(bo1b, 14032 + 8) in
+            let zp = wr64(bo1b, 2680, pfd) + wr64(bo1b, 2688, 0) in
+            rcnt > 0 ? iterate(exp_pack_obj_step, rcnt, bo1b + (zp & 0)) : bo1b) : bo1b in
+         let cp = sys_close(pfd) in bx) : bo1b in
       rd64(bo2, 2640) != 0 ? 1 :
       // 2. refs
       (let br1 = build_path4(bo2, 10624, 8192, 16406, 0, 0) in
