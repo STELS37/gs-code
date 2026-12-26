@@ -175,9 +175,6 @@ fn copy_it(acc:int, i:int, st:int) -> int =
   let src = rd_u64_le(st, 40) in
   acc + (wr_b(dst, i, ub(src, i)) & 0);
 
-effect(mmap)
-fn copy_bytes(st:int, dst:int, src:int, len:int) -> int =
-  bslice_copy_n(dst, 0, src, 0, len) + (st & 0);
 
 effect(mmap)
 fn buf_eq(st:int, buf1:int, buf2:int, len:int) -> int =
@@ -768,9 +765,9 @@ fn run_one_neg(st:int, anchor:int, repl:int, exp_val:int) -> int =
   let off = find_sub(st, src_buf, slen, anchor, alen) in
   off < 0 ? 1 :
   let dst = st + 900000 in
-  let k1 = copy_bytes(st, dst, src_buf, off) in
-  let k2 = copy_bytes(st, dst + off, repl, rlen) in
-  let k3 = copy_bytes(st, dst + off + rlen, src_buf + off + alen, slen - off - alen) in
+  let k1 = (bslice_copy_n(dst, 0, src_buf, 0, off) + (st & 0)) in
+  let k2 = (bslice_copy_n(dst + off, 0, repl, 0, rlen) + (st & 0)) in
+  let k3 = (bslice_copy_n(dst + off + rlen, 0, src_buf + off + alen, 0, slen - off - alen) + (st & 0)) in
   let mlen = off + rlen + (slen - off - alen) in
   let mgs = s_tmp_path(st + ((k1 + k2 + k3) & 0), pid, 8, 1) in
   let melf = s_tmp_path(st, pid, 8, 0) in
@@ -854,9 +851,9 @@ fn run_session_loop(st:int) -> int =
   (sl_len <= 100 || uc_len <= 100 || us_len <= 100) ? fail(st, 52) :
   // 3. Build & verify ui_core.elf
   let comb = st + 900000 in
-  let c1 = copy_bytes(st, comb, st + 100000, sl_len) in
+  let c1 = (bslice_copy_n(comb, 0, st + 100000, 0, sl_len) + (st & 0)) in
   let c2 = wr_b(comb, sl_len, 10) in
-  let c3 = copy_bytes(st, comb + sl_len + 1, st + 500000, uc_len) in
+  let c3 = (bslice_copy_n(comb + sl_len + 1, 0, st + 500000, 0, uc_len) + (st & 0)) in
   let gs_c = s_tmp_path(st + ((c1 + c2 + c3) & 0), pid, 3, 1) in
   let ec1 = s_tmp_path(st, pid, 3, 0) in
   let ec2 = s_tmp_path(st, pid, 4, 0) in
@@ -870,9 +867,9 @@ fn run_session_loop(st:int) -> int =
   let ui_off = find_sub(st, st + 500000, uc_len, mk, bslice_cstr_len(mk + 0, 65536)) in
   ui_off <= 0 ? fail(st, 60) :
   let k1 = wr_b(comb, sl_len, 10) in
-  let k2 = copy_bytes(st, comb + sl_len + 1, st + 500000, ui_off) in
+  let k2 = (bslice_copy_n(comb + sl_len + 1, 0, st + 500000, 0, ui_off) + (st & 0)) in
   let k3 = wr_b(comb, sl_len + 1 + ui_off, 10) in
-  let k4 = copy_bytes(st, comb + sl_len + 2 + ui_off, st + 700000, us_len) in
+  let k4 = (bslice_copy_n(comb + sl_len + 2 + ui_off, 0, st + 700000, 0, us_len) + (st & 0)) in
   let gs_s = s_tmp_path(st + ((k1 + k2 + k3 + k4) & 0), pid, 5, 1) in
   let es1 = s_tmp_path(st, pid, 5, 0) in
   let es2 = s_tmp_path(st, pid, 6, 0) in

@@ -103,9 +103,6 @@ fn do_check_elf(b:int, path:int) -> int =
   sys_exit((_w > 0 && ok0 == 1) ? 0 : 1);
 
 
-effect(mmap)
-fn copy_bytes(dst:int, src:int, n:int) -> int =
-  bslice_copy_n(dst, 0, src, 0, n);
 
 effect(mmap)
 fn trim_slash_len(p:int, len:int) -> int =
@@ -118,9 +115,9 @@ fn join_into(dst:int, a:int, b:int) -> int =
   let lb = bslice_cstr_len(b, 65536) in
   let need_sl = (la == 1 && buf_byte(a, 0) == 47) ? 0 : 1 in
   (la + need_sl + lb + 1 > 511) ? (0 - 1) :
-  let _0 = copy_bytes(dst, a, la) in
+  let _0 = bslice_copy_n(dst, 0, a, 0, la) in
   let _1 = need_sl == 1 ? buf_set_byte(dst, la, 47) : 0 in
-  let _2 = copy_bytes(dst + la + need_sl, b, lb) in
+  let _2 = bslice_copy_n(dst + la + need_sl, 0, b, 0, lb) in
   let _3 = buf_set_byte(dst + la + need_sl + lb, 0, 0) in
   (_0 + _1 + _2 + _3) >= 0 ? (la + need_sl + lb) : (0 - 1);
 
@@ -657,7 +654,7 @@ fn emit_summary(b:int) -> int =
 effect(openat, getdents64, read, write, close, mmap, exit_group)
 fn run_root(b:int, root:int) -> int =
   let lr = bslice_cstr_len(root, 65536) in
-  let _cp = copy_bytes(b + 9744, root, lr) in
+  let _cp = bslice_copy_n(b + 9744, 0, root, 0, lr) in
   let _zr = buf_set_byte(b + 9744, lr, 0) in
   // Build "apps/pure-gs"
   let _a0 = buf_set_byte(b + 11536, 0, 97) in let _a1 = buf_set_byte(b + 11536, 1, 112) in

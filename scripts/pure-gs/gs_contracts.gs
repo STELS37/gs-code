@@ -18,9 +18,6 @@ fn rd_u64(b:int, off:int) -> int =
   rd_u32(b, off) + (rd_u32(b, off + 4) << 32);
 
 
-effect(mmap)
-fn copy_bytes(b:int, dst_off:int, src_off:int, len:int) -> int =
-  bslice_copy_n(b, dst_off, b, src_off, len);
 
 fn copy_ptr_step(acc:int, i:int, b:int) -> int =
   buf_set_byte(b, rd_u32(b, 0) + i, buf_byte(rd_u64(b, 24), i)) + acc * 0;
@@ -164,7 +161,7 @@ fn set_argv2(b:int, exe_off:int, a1_off:int, a2_off:int) -> int =
 
 effect(mmap)
 fn prep_root(b:int, rlen:int, dst_off:int) -> int =
-  copy_bytes(b, dst_off, 1024, rlen) + buf_set_byte(b, dst_off + rlen, 47) * 0;
+  bslice_copy_n(b, dst_off, b, 1024, rlen) + buf_set_byte(b, dst_off + rlen, 47) * 0;
 
 effect(openat, close)
 fn file_exists(p:int) -> int =

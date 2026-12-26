@@ -66,29 +66,17 @@ fn se_wr_b(p:int, off:int, v:int) -> int =
   let r = buf_set_byte(p, off, v & 255) in (r >= 0) ? p : p;
 
 /// [schema engine] rd32. Params: (p, off). Returns: int (negative/non-zero signals contract error).
-fn rd32(p:int, off:int) -> int =
-  se_ub(p, off) | (se_ub(p, off + 1) << 8) | (se_ub(p, off + 2) << 16) | (se_ub(p, off + 3) << 24);
 
 /// [schema engine] rd64. Params: (p, off). Returns: int (negative/non-zero signals contract error).
-fn rd64(p:int, off:int) -> int =
-  (rd32(p, off) & 4294967295) | ((rd32(p, off + 4) & 4294967295) << 32);
 
 /// [schema engine] wr32. Params: (p, off, v). Returns: int (negative/non-zero signals contract error).
-fn wr32(p:int, off:int, v:int) -> int =
-  let p1 = se_wr_b(p, off, v) in
-  let p2 = se_wr_b(p1, off + 1, v >> 8) in
-  let p3 = se_wr_b(p2, off + 2, v >> 16) in
-  se_wr_b(p3, off + 3, v >> 24);
 
 /// [schema engine] wr64. Params: (p, off, v). Returns: int (negative/non-zero signals contract error).
-fn wr64(p:int, off:int, v:int) -> int =
-  let p1 = wr32(p, off, v & 4294967295) in
-  wr32(p1, off + 4, (v >> 32) & 4294967295);
 
 /// [schema engine] gs get. Params: (st, slot). Returns: int (negative/non-zero signals contract error).
-fn gs_get(st:int, slot:int) -> int = rd64(st, slot * 8);
+fn gs_get(st:int, slot:int) -> int = bslice_get_u64_le(st, slot * 8);
 /// [schema engine] gs set. Params: (st, slot, v). Returns: int (negative/non-zero signals contract error).
-fn gs_set(st:int, slot:int, v:int) -> int = wr64(st, slot * 8, v);
+fn gs_set(st:int, slot:int, v:int) -> int = bslice_put_u64_le_ret(st, slot * 8, v);
 
 // Limits aligned with std/schema.gs ABI v1
 /// [schema engine] fmt max bytes. Params: (fmt). Returns: int (negative/non-zero signals contract error).
@@ -694,14 +682,14 @@ fn out_str6(st:int, a:int, b:int, c:int, d:int, e:int, f:int) -> int =
 
 effect(write)
 /// [schema engine] flush out. Params: (st). Returns: int (negative/non-zero signals contract error).
-fn flush_out(st:int) -> int =
+effect(mmap, fs_rw) fn flush_out(st:int) -> int =
   let n = gs_get(st, 25) in
   let r = sys_write(1, st + 1024, n) in
   gs_set(st, 25, 0) + (r & 0);
 
 effect(write)
 /// [schema engine] emit result. Params: (st, code, fmt, nlen). Returns: int (negative/non-zero signals contract error).
-fn emit_result(st:int, code:int, fmt:int, nlen:int) -> int =
+effect(mmap, fs_rw) fn emit_result(st:int, code:int, fmt:int, nlen:int) -> int =
   let keys = gs_get(st, 1) in
   let depth = gs_get(st, 3) in
   let s0 = gs_set(st, 25, 0) in
@@ -780,7 +768,7 @@ fn run_selftest(st:int) -> int =
 
 effect(write)
 /// [schema engine] emit selftest. Params: (st). Returns: int (negative/non-zero signals contract error).
-fn emit_selftest(st:int) -> int =
+effect(mmap, fs_rw) fn emit_selftest(st:int) -> int =
   let pass = gs_get(st, 32) in
   let fail = gs_get(st, 33) in
   let s0 = gs_set(st, 25, 0) in
@@ -810,7 +798,7 @@ fn parse_fmt_arg(p:int) -> int =
 
 effect(read)
 /// [schema engine] se read all step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
-fn se_read_all_step(acc:int, i:int, st:int) -> int =
+effect(mmap, fs_ro) fn se_read_all_step(acc:int, i:int, st:int) -> int =
   let done = gs_get(st, 19) in
   done != 0 ? acc :
   (acc >= 1048576) ? (let u = gs_set(st, 19, 1) in acc + (u & 0)) :

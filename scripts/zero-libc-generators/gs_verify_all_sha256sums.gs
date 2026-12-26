@@ -37,9 +37,6 @@ fn inc_u64(b:int, off:int) -> int =
   wr_u64_le(b, off, rd_u64_le(b, off) + 1);
 
 
-effect(mmap)
-fn copy_bytes(dst:int, src:int, n:int) -> int =
-  bslice_copy_n(dst, 0, src, 0, n);
 
 effect(fs_ro, fs_rw, mmap) fn is_hex64_step(acc:int, i:int, p:int) -> int =
   acc == 0 ? 0 : is_hex_char(buf_byte(p, i));
@@ -78,9 +75,9 @@ fn join_into(dst:int, dir:int, name:int) -> int =
   let need = (dl1 > 0 && buf_byte(dir, dl1 - 1) != 47) ? 1 : 0 in
   let total = dl1 + need + nl in
   total >= 511 ? (0 - 1) :
-  let _c0 = copy_bytes(dst, dir, dl1) in
+  let _c0 = bslice_copy_n(dst, 0, dir, 0, dl1) in
   let _sl = need == 1 ? buf_set_byte(dst, dl1, 47) : 0 in
-  let _c1 = copy_bytes(dst + dl1 + need, name, nl) in
+  let _c1 = bslice_copy_n(dst + dl1 + need, 0, name, 0, nl) in
   let _z = buf_set_byte(dst, total, 0) in
   (_c0 + _sl + _c1 + _z) >= 0 ? total : (0 - 1);
 
@@ -91,7 +88,7 @@ fn push_stack(b:int, path:int) -> int =
   let l = bslice_cstr_len(path, 65536) in
   l >= 511 ? (0 - 1) :
   let slot = b + 524288 + sp * 512 in
-  let _c = copy_bytes(slot, path, l) in
+  let _c = bslice_copy_n(slot, 0, path, 0, l) in
   let _z = buf_set_byte(slot, l, 0) in
   let _s = wr_u64_le(b, 8448, sp + 1) in
   (_c + _z + _s) >= 0 ? 0 : (0 - 1);
@@ -103,7 +100,7 @@ fn pop_stack_to_cur(b:int) -> int =
   let nsp = sp - 1 in
   let slot = b + 524288 + nsp * 512 in
   let l = bslice_cstr_len(slot, 65536) in
-  let _c = copy_bytes(b + 8704, slot, l) in
+  let _c = bslice_copy_n(b + 8704, 0, slot, 0, l) in
   let _z = buf_set_byte(b + 8704, l, 0) in
   let _s = wr_u64_le(b, 8448, nsp) in
   (_c + _z + _s) >= 0 ? 0 : (0 - 1);
@@ -185,8 +182,8 @@ fn verify_one_line(b:int, start:int, len:int) -> int =
   rlen0 >= 511 ? emit_fail_str(b, 4) :
   let skip = (rlen0 >= 2 && buf_byte(base, p_off) == 46 && buf_byte(base, p_off + 1) == 47) ? 2 : 0 in
   let rlen = rlen0 - skip in
-  let _ce = copy_bytes(b + 11264, base, 64) in
-  let _cr = copy_bytes(b + 10752, base + p_off + skip, rlen) in
+  let _ce = bslice_copy_n(b + 11264, 0, base, 0, 64) in
+  let _cr = bslice_copy_n(b + 10752, 0, base + p_off + skip, 0, rlen) in
   let _zr = buf_set_byte(b + 10752 + (_cr & 0), rlen, 0) in
   let jl = join_into(b + 10240, b + 8704, b + 10752 + ((_ce + _cr + _zr) & 0)) in
   jl < 0 ? emit_fail_str(b, 5) :
@@ -214,7 +211,7 @@ fn sum_line_step(acc:int, i:int, b:int) -> int =
 effect(openat, read, write, close, mmap)
 fn verify_manifest(b:int, mpath:int) -> int =
   let ml = bslice_cstr_len(mpath, 65536) in
-  let _cp = copy_bytes(b + 9728, mpath, ml) in
+  let _cp = bslice_copy_n(b + 9728, 0, mpath, 0, ml) in
   let _zm = buf_set_byte(b + 9728 + (_cp & 0), ml, 0) in
   let _im = inc_u64(b + (_zm & 0), 8456) in
   let fd = sys_openat(0 - 100, b + 9728 + ((_cp + _zm + _im) & 0), 655360, 0) in

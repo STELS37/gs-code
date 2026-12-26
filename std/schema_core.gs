@@ -67,29 +67,17 @@ fn wr_b(p:int, off:int, v:int) -> int =
   let r = buf_set_byte(p, off, v & 255) in (r >= 0) ? p : p;
 
 /// [schema core] rd32. Params: (p, off). Returns: int (negative/non-zero signals contract error).
-fn rd32(p:int, off:int) -> int =
-  ub(p, off) | (ub(p, off + 1) << 8) | (ub(p, off + 2) << 16) | (ub(p, off + 3) << 24);
 
 /// [schema core] rd64. Params: (p, off). Returns: int (negative/non-zero signals contract error).
-fn rd64(p:int, off:int) -> int =
-  (rd32(p, off) & 4294967295) | ((rd32(p, off + 4) & 4294967295) << 32);
 
 /// [schema core] wr32. Params: (p, off, v). Returns: int (negative/non-zero signals contract error).
-fn wr32(p:int, off:int, v:int) -> int =
-  let p1 = wr_b(p, off, v) in
-  let p2 = wr_b(p1, off + 1, v >> 8) in
-  let p3 = wr_b(p2, off + 2, v >> 16) in
-  wr_b(p3, off + 3, v >> 24);
 
 /// [schema core] wr64. Params: (p, off, v). Returns: int (negative/non-zero signals contract error).
-fn wr64(p:int, off:int, v:int) -> int =
-  let p1 = wr32(p, off, v & 4294967295) in
-  wr32(p1, off + 4, (v >> 32) & 4294967295);
 
 /// [schema core] gs get. Params: (st, slot). Returns: int (negative/non-zero signals contract error).
-fn gs_get(st:int, slot:int) -> int = rd64(st, slot * 8);
+fn gs_get(st:int, slot:int) -> int = bslice_get_u64_le(st, slot * 8);
 /// [schema core] gs set. Params: (st, slot, v). Returns: int (negative/non-zero signals contract error).
-fn gs_set(st:int, slot:int, v:int) -> int = wr64(st, slot * 8, v);
+fn gs_set(st:int, slot:int, v:int) -> int = bslice_put_u64_le_ret(st, slot * 8, v);
 
 // Limits aligned with std/schema.gs ABI v1
 /// [schema core] fmt max bytes. Params: (fmt). Returns: int (negative/non-zero signals contract error).

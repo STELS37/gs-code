@@ -848,14 +848,6 @@ fn is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 fn is_alpha(c:int) -> int = ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || c == 95) ? 1 : 0;
 fn is_alnum(c:int) -> int = (is_alpha(c) != 0 || is_digit(c) != 0) ? 1 : 0;
 
-fn copy_step(st:int, _k:int) -> int =
-  let i = rd64le(st, 24) in let n = rd64le(st, 16) in
-  (i >= n) ? st :
-  (let _w = wr_b(rd64le(st, 8), i, ub(rd64le(st, 0), i)) in
-   wr64le(st, 24, i + 1) + (_w & 0));
-fn copy_bytes(src:int, dst:int, n:int, scr:int) -> int =
-  (n <= 0) ? 0 :
-  (iterate(copy_step, n, wr64le(wr64le(wr64le(wr64le(scr, 0, src), 8, dst), 16, n), 24, 0)) & 0);
 
 fn mem_zero_step(st:int, _k:int) -> int =
   let i = rd64le(st, 16) in let n = rd64le(st, 0) in
@@ -886,7 +878,7 @@ fn cstr_eq_lit(a:int, lit:int, ll:int, scr:int) -> int =
 
 fn copy_str_clamp(dst:int, cap:int, src:int, len:int, out_len_p:int, scr:int) -> int =
   let n = (len < cap - 1) ? len : (cap - 1) in
-  let _c = (n > 0) ? copy_bytes(src, dst, n, scr) : 0 in
+  let _c = (n > 0) ? (bslice_copy_n(dst, 0, src, 0, n) + (scr & 0)) : 0 in
   let _z = wr_b(dst + (_c & 0), n, 0) in
   let _o = (out_len_p != 0) ? wr64le(out_len_p, 0, n) : 0 in
   n + ((_c + _z + _o) & 0);
@@ -900,7 +892,7 @@ fn out_put(g:int, s:int, n:int) -> int =
   (n <= 0) ? 0 :
   (let pos = g_opos(g) in
    (pos + n > 131072) ? (0 - 1) :
-   (let _c = copy_bytes(s, g_out(g) + pos, n, g_scr(g)) in
+   (let _c = (bslice_copy_n(g_out(g) + pos, 0, s, 0, n) + (g_scr(g) & 0)) in
     wr64le(g, 40, pos + n) + (_c & 0)));
 fn fmt_digits_step(st:int, _k:int) -> int =
   let v = rd64le(st, 0) in let r = rd64le(st, 8) in
@@ -1135,7 +1127,7 @@ fn sha_rnd_step(st:int, _k:int) -> int =
 fn sha_compress(hp:int, blk:int, kp:int, wp:int, vp:int, scr:int) -> int =
   let _lw = iterate(sha_load_w_step, 16, wr64le(wr64le(wr64le(scr, 0, blk), 8, wp), 16, 0)) in
   let _ws = iterate(sha_w_step, 48, wr64le(wr64le(scr + (_lw & 0), 0, wp), 8, 16)) in
-  let _cp = copy_bytes(hp, vp, 32, scr + (_ws & 0)) in
+  let _cp = (bslice_copy_n(vp, 0, hp, 0, 32) + (scr + (_ws & 0) & 0)) in
   let _rn = iterate(sha_rnd_step, 64, wr64le(wr64le(wr64le(wr64le(scr + (_cp & 0), 0, vp), 8, kp), 16, 0), 24, wp)) in
   let _a0 = wr32le(hp, 0, (rd32le(hp, 0) + rd32le(vp, 0)) & 4294967295) in
   let _a1 = wr32le(hp, 4, (rd32le(hp, 4) + rd32le(vp, 4)) & 4294967295) in
@@ -1177,7 +1169,7 @@ fn sha256_hex(data:int, len:int, hex_out:int, sha:int, scr:int) -> int =
   let _init_dep = (_ki + _h0 + _h1 + _h2 + _h3 + _h4 + _h5 + _h6 + _h7) & 0 in
   let _bf = (full_blks > 0) ? iterate(sha_blk_step, full_blks, bst + ((_init_dep + _bs0 + _bs1 + _bs2 + _bs3 + _bs4 + _bs5 + _bs6 + _bs7) & 0)) : 0 in
   let _mz = mem_zero(blk, 64, scr + ((_bf + _init_dep) & 0)) in
-  let _cr = (rem > 0) ? copy_bytes(data + full_blks * 64, blk, rem, scr + (_mz & 0)) : 0 in
+  let _cr = (rem > 0) ? (bslice_copy_n(blk, 0, data + full_blks * 64, 0, rem) + (scr + (_mz & 0) & 0)) : 0 in
   let _pb = wr_b(blk + ((_mz + _cr) & 0), rem, 128) in
   let bits = len * 8 in
   let _ex = (rem >= 56) ? (let _c1 = sha_compress(hp, blk + ((_mz + _cr + _pb) & 0), kp, wp, vp, scr) in mem_zero(blk, 64, scr + (_c1 & 0))) : 0 in
@@ -1192,7 +1184,7 @@ fn sha256_hex(data:int, len:int, hex_out:int, sha:int, scr:int) -> int =
 fn pool_add(g:int, s:int, len:int) -> int =
   let p = g_pool_pos(g) in
   (p + len + 1 > 65536) ? (let _e = wr64le(g, 240, 1) in 0 + (_e & 0)) :
-  (let _c = (len > 0) ? copy_bytes(s, g_pool(g) + p, len, g_scr(g)) : 0 in
+  (let _c = (len > 0) ? (bslice_copy_n(g_pool(g) + p, 0, s, 0, len) + (g_scr(g) & 0)) : 0 in
    let _z = wr_b(g_pool(g) + (_c & 0), p + len, 0) in
    let _u = wr64le(g, 56, p + len + 1) in
    p + ((_c + _z + _u) & 0));
@@ -1931,7 +1923,7 @@ fn subst_step(st:int, _k:int) -> int =
       let _c2 = wr64le(np_n, 24, rd64le(np_o, 24)) in
       let _c3 = wr64le(np_n, 32, rd64le(np_o, 32)) in
       let _c4 = wr64le(np_n, 40, rd64le(np_o, 40)) in
-      let _ca = copy_bytes(ep + 48 + (_sa & 0), np_n + 48, na * 8, g_scr(g) + 2048) in
+      let _ca = (bslice_copy_n(np_n + 48, 0, ep + 48 + (_sa & 0), 0, na * 8) + (g_scr(g) + 2048 & 0)) in
       let _w = wr64le(st, 24, nid) in
       (st + (wr64le(sp_p, 0, sp - 1) & 0)) + ((_sa + _c0 + _c1 + _c2 + _c3 + _c4 + _ca + _w) & 0)))));
 
@@ -1995,7 +1987,7 @@ fn inline_step(st:int, _k:int) -> int =
           let _c0 = wr64le(np_n, 8, na) in let _c1 = wr64le(np_n, 16, rd64le(np_o, 16)) in
           let _c2 = wr64le(np_n, 24, rd64le(np_o, 24)) in let _c3 = wr64le(np_n, 32, rd64le(np_o, 32)) in
           let _c4 = wr64le(np_n, 40, rd64le(np_o, 40)) in
-          let _ca = copy_bytes(ep + 48 + (_sa & 0), np_n + 48, na * 8, g_scr(g) + 2048) in
+          let _ca = (bslice_copy_n(np_n + 48, 0, ep + 48 + (_sa & 0), 0, na * 8) + (g_scr(g) + 2048 & 0)) in
           let _w = wr64le(st, 16, nid) in
           (st + (wr64le(sp_p, 0, sp - 1) & 0)) + ((_sa + _c0 + _c1 + _c2 + _c3 + _c4 + _ca + _w) & 0)))
      ) : (
@@ -2005,7 +1997,7 @@ fn inline_step(st:int, _k:int) -> int =
         let _c0 = wr64le(np_n, 8, na) in let _c1 = wr64le(np_n, 16, rd64le(np_o, 16)) in
         let _c2 = wr64le(np_n, 24, rd64le(np_o, 24)) in let _c3 = wr64le(np_n, 32, rd64le(np_o, 32)) in
         let _c4 = wr64le(np_n, 40, rd64le(np_o, 40)) in
-        let _ca = copy_bytes(ep + 48 + (_sa & 0), np_n + 48, na * 8, g_scr(g) + 2048) in
+        let _ca = (bslice_copy_n(np_n + 48, 0, ep + 48 + (_sa & 0), 0, na * 8) + (g_scr(g) + 2048 & 0)) in
         let _w = wr64le(st, 16, nid) in
         (st + (wr64le(sp_p, 0, sp - 1) & 0)) + ((_sa + _c0 + _c1 + _c2 + _c3 + _c4 + _ca + _w) & 0))))));
 
@@ -2157,7 +2149,7 @@ fn simp_node_once(g:int, op:int, na:int, args_p:int, orig_id:int, out_p:int) -> 
     let _c0 = wr64le(np_n, 8, na) in let _c1 = wr64le(np_n, 16, rd64le(np_o, 16)) in
     let _c2 = wr64le(np_n, 24, rd64le(np_o, 24)) in let _c3 = wr64le(np_n, 32, rd64le(np_o, 32)) in
     let _c4 = wr64le(np_n, 40, rd64le(np_o, 40)) in
-    let _ca = copy_bytes(args_p, np_n + 48, na * 8, g_scr(g) + 2048) in
+    let _ca = (bslice_copy_n(np_n + 48, 0, args_p, 0, na * 8) + (g_scr(g) + 2048 & 0)) in
     wr64le(wr64le(out_p, 0, 0), 8, nid) + ((_c0 + _c1 + _c2 + _c3 + _c4 + _ca) & 0)));
 
 fn simp_step(st:int, _k:int) -> int =
@@ -2242,7 +2234,7 @@ fn scw_push(stk:int, sp_p:int, expr:int, depth:int, pfx_src:int, plen:int, extra
   (let ep = stk + sp * 96 in
    let _w0 = wr64le(ep, 0, expr) in
    let _w1 = wr64le(ep, 8, depth) in
-   let _cp = (plen > 0) ? copy_bytes(pfx_src, ep + 24, plen * 8, scr) : 0 in
+   let _cp = (plen > 0) ? (bslice_copy_n(ep + 24, 0, pfx_src, 0, plen * 8) + (scr & 0)) : 0 in
    let _ex = (extra >= 0 && plen < 8) ? (let _x = wr64le(ep + 24 + (_cp & 0), plen * 8, extra) in wr64le(ep, 16, plen + 1) + (_x & 0)) : wr64le(ep, 16, plen) in
    wr64le(sp_p, 0, sp + 1) + ((_w0 + _w1 + _cp + _ex) & 0));
 fn scw_step(st:int, _k:int) -> int =
@@ -2255,7 +2247,7 @@ fn scw_step(st:int, _k:int) -> int =
    let expr = rd64le(ep, 0) in let depth = rd64le(ep, 8) in let plen = rd64le(ep, 16) in
    // Copy prefix out of ep so pushes don't clobber it
    let ptmp = g_scr(g) + 3600 in
-   let _pt = (plen > 0) ? copy_bytes(ep + 24, ptmp, plen * 8, g_scr(g) + 2048) : 0 in
+   let _pt = (plen > 0) ? (bslice_copy_n(ptmp, 0, ep + 24, 0, plen * 8) + (g_scr(g) + 2048 & 0)) : 0 in
    let s = simplify_pure_expr(g + ((_us + _pt) & 0), expr) in
    (s < 0 || depth <= 0) ? (
      let c = rd64le(cnt_p, 0) in
@@ -2307,7 +2299,7 @@ fn ccs_push(stk:int, sp_p:int, id:int, depth:int, pc_src:int, pcnt:int, extra:in
   (sp >= 256) ? 0 :
   (let ep = stk + sp * 88 in
    let _w0 = wr64le(ep, 0, id) in let _w1 = wr64le(ep, 8, depth) in
-   let _cp = (pcnt > 0) ? copy_bytes(pc_src, ep + 24, pcnt * 8, scr) : 0 in
+   let _cp = (pcnt > 0) ? (bslice_copy_n(ep + 24, 0, pc_src, 0, pcnt * 8) + (scr & 0)) : 0 in
    let _ex = (extra >= 0 && pcnt < 8) ? (let _x = wr64le(ep + 24 + (_cp & 0), pcnt * 8, extra) in wr64le(ep, 16, pcnt + 1) + (_x & 0)) : wr64le(ep, 16, pcnt) in
    wr64le(sp_p, 0, sp + 1) + ((_w0 + _w1 + _cp + _ex) & 0));
 fn ccs_push_children_step(st:int, _k:int) -> int =
@@ -2327,7 +2319,7 @@ fn ccs_step(st:int, _k:int) -> int =
    let id = rd64le(ep, 0) in let depth = rd64le(ep, 8) in let pcnt = rd64le(ep, 16) in
    (id < 0 || depth > 48) ? (st + (_us & 0)) :
    (let ptmp = g_scr(g) + 3700 in
-    let _pt = (pcnt > 0) ? copy_bytes(ep + 24, ptmp, pcnt * 8, g_scr(g) + 2048) : 0 in
+    let _pt = (pcnt > 0) ? (bslice_copy_n(ptmp, 0, ep + 24, 0, pcnt * 8) + (g_scr(g) + 2048 & 0)) : 0 in
     let op = nd_op(g, id) in let na = nd_na(g, id) in
     (op == 20) ? (
       let cc = g_call_cnt(g + ((_us + _pt) & 0)) in
@@ -2336,8 +2328,8 @@ fn ccs_step(st:int, _k:int) -> int =
         let _c0 = copy_str_clamp(cp, 64, g_pool(g) + nd_so(g, id), nd_sl(g, id), cp + 64, g_scr(g) + 2048) in
         let _c1 = wr64le(cp, 72, na) in
         let _c2 = wr64le(cp, 80, (pcnt < 8) ? pcnt : 8) in
-        let _ca = (na > 0) ? copy_bytes(nd_p(g, id) + 48, cp + 88, na * 8, g_scr(g) + 2048) : 0 in
-        let _cp = (pcnt > 0) ? copy_bytes(ptmp, cp + 216, ((pcnt < 8) ? pcnt : 8) * 8, g_scr(g) + 2048) : 0 in
+        let _ca = (na > 0) ? (bslice_copy_n(cp + 88, 0, nd_p(g, id) + 48, 0, na * 8) + (g_scr(g) + 2048 & 0)) : 0 in
+        let _cp = (pcnt > 0) ? (bslice_copy_n(cp + 216, 0, ptmp, 0, ((pcnt < 8) ? pcnt : 8) * 8) + (g_scr(g) + 2048 & 0)) : 0 in
         wr64le(g, 112, cc + 1) + ((_c0 + _c1 + _c2 + _ca + _cp) & 0)) : 0 in
       let _pu = (na > 0) ? iterate(ccs_push_children_step, na, wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(g_scr(g) + 2560, 0, na - 1), 8, g + (_rec & 0)), 16, id), 24, depth), 32, stk), 40, sp_p), 48, ptmp), 56, pcnt)) : 0 in
       st + ((_rec + _pu) & 0)) :
@@ -2413,7 +2405,7 @@ fn topo_dfs_step(st:int, _k:int) -> int =
      let body = rd64le(fn_p(g, idx), 112) in
      let _cl = (body >= 0) ? collect_call_sites(g + ((_wv + _wp + _cc) & 0), body) : 0 in
      let ncalls = g_call_cnt(g + (_cl & 0)) in
-     let _cp = (ncalls > 0) ? copy_bytes(g_calls(g), g_work(g) + 7040, ncalls * 288, g_scr(g) + 2048) : 0 in
+     let _cp = (ncalls > 0) ? (bslice_copy_n(g_work(g) + 7040, 0, g_calls(g), 0, ncalls * 288) + (g_scr(g) + 2048 & 0)) : 0 in
      let _pu = (ncalls > 0) ? iterate(topo_push_callees_step, ncalls, wr64le(wr64le(wr64le(wr64le(wr64le(g_scr(g) + 3328, 0, 0), 8, ncalls), 16, g + (_cp & 0)), 24, idx), 32, sp_p)) : 0 in
      st + ((_wv + _wp + _cl + _cp + _pu) & 0))));
 
@@ -2727,7 +2719,7 @@ fn prune_step(st:int, _k:int) -> int =
     let _pr = (atom_entailed_by(g, rd64le(ge, 32), g_work(g) + 4160, cc) != 0) ? (
       let _wa = wr64le(ge, 40, 0) in
       let pc = g_pruned_cnt(g) in
-      let _cp = (pc < 64) ? (let _x = copy_bytes(ge, pr_p(g, pc), 640, g_scr(g) + 2048) in wr64le(g, 144, pc + 1) + (_x & 0)) : 0 in
+      let _cp = (pc < 64) ? (let _x = (bslice_copy_n(pr_p(g, pc), 0, ge, 0, 640) + (g_scr(g) + 2048 & 0)) in wr64le(g, 144, pc + 1) + (_x & 0)) : 0 in
       (_wa + _cp) & 0) : 0 in
     wr64le(st, 0, idx - 1) + (_pr & 0)));
 fn prune_guards_backward(g:int) -> int =
@@ -2827,23 +2819,23 @@ fn inj_find_step(st:int, _k:int) -> int =
        wr64le(wr64le(st, 0, 1), 40, p_pos(p + (_rt & 0))))))));
 
 fn inject_requires_into_fn(g:int, src:int, slen:int, fname:int, flen:int, g_cnt:int, dst:int) -> int =
-  (g_cnt == 0) ? (let _c = copy_bytes(src, dst, slen, g_scr(g)) in slen + (_c & 0)) :
+  (g_cnt == 0) ? (let _c = (bslice_copy_n(dst, 0, src, 0, slen) + (g_scr(g) & 0)) in slen + (_c & 0)) :
   (let p = g_scr(g) + 3584 in
    let _p0 = wr64le(p, 0, src) in let _p1 = wr64le(p, 8, slen) in let _p2 = wr64le(p, 16, 0) in
    let fr = iterate(inj_find_step, 128, wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(g_scr(g) + 3712, 0, 0), 8, g + ((_p0 + _p1 + _p2) & 0)), 16, p), 24, fname), 32, flen), 40, 0)) in
-   (rd64le(fr, 0) != 1) ? (let _c = copy_bytes(src, dst, slen, g_scr(g)) in let _z = wr_b(dst + (_c & 0), slen, 0) in slen + ((_c + _z) & 0)) :
+   (rd64le(fr, 0) != 1) ? (let _c = (bslice_copy_n(dst, 0, src, 0, slen) + (g_scr(g) & 0)) in let _z = wr_b(dst + (_c & 0), slen, 0) in slen + ((_c + _z) & 0)) :
    (let bs = rd64le(fr, 40) in
     let ind = g_work(g) + 4096 in
     let _i0 = wr_b(ind, 0, 32) in let _i1 = wr_b(ind + (_i0 & 0), 1, 32) in let _i2 = wr_b(ind + (_i1 & 0), 2, 0) in
     let sr = iterate(scan_inj_pos_step, 128, wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(g_scr(g) + 3712, 0, 0), 8, g + ((_i0 + _i1 + _i2) & 0)), 16, p), 24, bs), 32, bs), 40, 0), 48, 2)) in
     let ip = rd64le(sr, 32) in let is_ml = rd64le(sr, 40) in let il = rd64le(sr, 48) in
     let op_p = g_scr(g) + 3976 in
-    let _c1 = (ip > 0) ? copy_bytes(src, dst, ip, g_scr(g)) : 0 in
+    let _c1 = (ip > 0) ? (bslice_copy_n(dst, 0, src, 0, ip) + (g_scr(g) & 0)) : 0 in
     let _o0 = wr64le(op_p, 0, ip + (_c1 & 0)) in
     let _eg = iterate(inj_emit_guards_step, g_cnt, wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(g_scr(g) + 3712, 0, 0), 8, g_cnt), 16, g + ((_c1 + _o0) & 0)), 24, dst), 32, op_p), 40, is_ml), 48, il)) in
     let out_pos = rd64le(op_p + (_eg & 0), 0) in
     let rem = slen - ip in
-    let _c2 = (rem > 0 && out_pos + rem < 65536) ? copy_bytes(src + ip, dst + out_pos, rem, g_scr(g)) : 0 in
+    let _c2 = (rem > 0 && out_pos + rem < 65536) ? (bslice_copy_n(dst + out_pos, 0, src + ip, 0, rem) + (g_scr(g) & 0)) : 0 in
     let final_p = (rem > 0 && out_pos + rem < 65536) ? (out_pos + rem) : out_pos in
     let _z = wr_b(dst + (_c2 & 0), final_p, 0) in
     final_p + ((_c2 + _z) & 0)));
@@ -2903,12 +2895,12 @@ fn run_mode_step(st:int, _k:int) -> int =
       let _mu = wr64le(g, 248, m) in
       let _pr = (do_prune != 0 && g_guard_cnt(g + (_mu & 0)) > 1) ? prune_guards_backward(g) : 0 in
       let cur_len0 = (slen < 65536) ? slen : 65535 in
-      let _cp = copy_bytes(src, g_work_a(g), cur_len0, g_scr(g) + (_pr & 0)) in
+      let _cp = (bslice_copy_n(g_work_a(g), 0, src, 0, cur_len0) + (g_scr(g) + (_pr & 0) & 0)) in
       let _z0 = wr_b(g_work_a(g) + (_cp & 0), cur_len0, 0) in
       let rf = iterate(recon_fn_step, 64, wr64le(wr64le(wr64le(wr64le(wr64le(g_scr(g) + 3904, 0, 0), 8, g + ((_cp + _z0) & 0)), 16, g_work_a(g)), 24, g_work_b(g)), 32, cur_len0)) in
       let flen = rd64le(rf, 32) in
       let cfl = (flen >= 65536) ? 65535 : flen in
-      let _co = copy_bytes(rd64le(rf, 16), out_src, cfl, g_scr(g)) in
+      let _co = (bslice_copy_n(out_src, 0, rd64le(rf, 16), 0, cfl) + (g_scr(g) & 0)) in
       let _zo = wr_b(out_src + (_co & 0), cfl, 0) in
       wr64le(wr64le(st, 0, 1), 72, cfl) + ((_co + _zo) & 0)
     ) : wr64le(st, 8, mi + 1)));

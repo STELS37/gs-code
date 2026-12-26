@@ -59,18 +59,15 @@ fn hash_file_path(b:int, path:int) -> int =
   (rem != 0 || _st < 0 || _cl != 0) ? (0 - 1) : s256_final_hex(b);
 
 
-effect(mmap)
-fn copy_bytes(dst:int, src:int, n:int) -> int =
-  bslice_copy_n(dst, 0, src, 0, n);
 
 effect(mmap)
 fn join_into(dst:int, a:int, b:int) -> int =
   let la = bslice_cstr_len(a, 65536) in
   let lb = bslice_cstr_len(b, 65536) in
   (la + lb + 2 > 511) ? (0 - 1) :
-  let _0 = copy_bytes(dst, a, la) in
+  let _0 = bslice_copy_n(dst, 0, a, 0, la) in
   let _1 = buf_set_byte(dst, la, 47) in
-  let _2 = copy_bytes(dst + la + 1, b, lb) in
+  let _2 = bslice_copy_n(dst + la + 1, 0, b, 0, lb) in
   let _3 = buf_set_byte(dst + la + 1 + lb, 0, 0) in
   (_0 + _1 + _2 + _3) >= 0 ? (la + lb + 1) : (0 - 1);
 
@@ -81,7 +78,7 @@ fn push_stack(b:int, p:int) -> int =
   let dst = b + 524288 + sp * 512 in
   let lp = bslice_cstr_len(p, 65536) in
   lp >= 510 ? (0 - 1) :
-  let _c = copy_bytes(dst, p, lp) in
+  let _c = bslice_copy_n(dst, 0, p, 0, lp) in
   let _z = buf_set_byte(dst, lp, 0) in
   let _s = wr_u64_le(b, 8448, sp + 1) in
   (_c + _z + _s) & 0;
@@ -435,7 +432,7 @@ fn dfs_step(acc:int, i:int, b:int) -> int =
   let _ws = wr_u64_le(b, 8448, nsp) in
   let src = b + 524288 + nsp * 512 in
   let lp = bslice_cstr_len(src, 65536) in
-  let _cp = copy_bytes(b + 8720, src, lp) in
+  let _cp = bslice_copy_n(b + 8720, 0, src, 0, lp) in
   let _z = buf_set_byte(b + 8720, lp, 0) in
   let fd = sys_openat(0 - 100, b + 8720 + ((_ws + _cp + _z) & 0), 720896, 0) in
   fd < 0 ? 0 :
@@ -558,7 +555,7 @@ fn push_5_dirs(b:int) -> int =
 effect(openat, getdents64, read, write, close, mmap, exit_group)
 fn run_root(b:int, root:int) -> int =
   let lr = bslice_cstr_len(root, 65536) in
-  let _cp = copy_bytes(b + 9744, root, lr) in
+  let _cp = bslice_copy_n(b + 9744, 0, root, 0, lr) in
   let _zr = buf_set_byte(b + 9744, lr, 0) in
   let _pk = audit_package_json(b, b + 9744 + ((_cp + _zr) & 0)) in
   let _p5 = push_5_dirs(b + (_pk & 0)) in

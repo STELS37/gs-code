@@ -356,8 +356,6 @@ fn mem_zero(dst:int, n:int, scr:int) -> int =
 fn copy_step(st:int, i:int) -> int =
   let n = rd64le(st, 0) in
   (i >= n) ? st : (let _w = wr_b(rd64le(st, 16), i, ub(rd64le(st, 8), i)) in st + (_w & 0));
-fn copy_bytes(src:int, dst:int, n:int, scr:int) -> int =
-  (n <= 0) ? 0 : (iterate(copy_step, n, wr64le(wr64le(wr64le(scr, 0, n), 8, src), 16, dst)) & 0);
 
 fn copy_i32_from_u8_step(st:int, i:int) -> int =
   let n = rd64le(st, 0) in
@@ -399,9 +397,9 @@ fn join_path(out:int, cap:int, a:int, b:int, scr:int) -> int =
   let lb = bslice_cstr_len(b, scr) in
   let ns = (la > 0 && ub(a, la - 1) != 47) ? 1 : 0 in
   (la + ns + lb + 1 > cap) ? (0 - 1) :
-  (let _c1 = copy_bytes(a, out, la, scr) in
+  (let _c1 = (bslice_copy_n(out, 0, a, 0, la) + (scr & 0)) in
    let _sl = (ns != 0) ? wr_b(out, la, 47) : 0 in
-   let _c2 = copy_bytes(b, out + la + ns + ((_c1 + _sl) & 0), lb, scr) in
+   let _c2 = (bslice_copy_n(out + la + ns + ((_c1 + _sl) & 0), 0, b, 0, lb) + (scr & 0)) in
    let _zz = wr_b(out, la + ns + lb, 0) in
    0 + ((_c1 + _sl + _c2 + _zz) & 0));
 
@@ -428,10 +426,10 @@ fn fmt_worker_path(out:int, dir:int, tag:int, pid:int, num:int, rev:int, scr:int
   let ld = bslice_cstr_len(dir, scr) in
   let lt = bslice_cstr_len(tag, scr) in
   let ns = (ld == 0 || ub(dir, ld - 1) != 47) ? 1 : 0 in
-  let _c1 = copy_bytes(dir, out, ld, scr) in
+  let _c1 = (bslice_copy_n(out, 0, dir, 0, ld) + (scr & 0)) in
   let _sl = (ns != 0) ? wr_b(out, ld, 47) : 0 in
-  let _c2 = copy_bytes(tag, out + ld + ns + ((_c1 + _sl) & 0), lt, scr) in
-  let _c3 = copy_bytes(num, out + ld + ns + lt + (_c2 & 0), ln, scr) in
+  let _c2 = (bslice_copy_n(out + ld + ns + ((_c1 + _sl) & 0), 0, tag, 0, lt) + (scr & 0)) in
+  let _c3 = (bslice_copy_n(out + ld + ns + lt + (_c2 & 0), 0, num, 0, ln) + (scr & 0)) in
   let _zz = wr_b(out, ld + ns + lt + ln, 0) in
   0 + ((_c1 + _sl + _c2 + _c3 + _zz) & 0);
 
@@ -607,7 +605,7 @@ fn parse_manifest_step(st:int, _k:int) -> int =
      let f0 = rd64le(st, 64) in let l0 = rd64le(st, 128) in
      (rused + l0 + 1 >= 2097152) ? wr64le(st, 216, 1) :
      (let scr = rd64le(st, 56) in
-      let _cp = copy_bytes(f0, rp + rused, l0, scr) in
+      let _cp = (bslice_copy_n(rp + rused, 0, f0, 0, l0) + (scr & 0)) in
       let _zz = wr_b(rp, rused + l0, 0) in
       let _z1 = wr_b(rd64le(st, 72), rd64le(st, 136), 0) in
       let _z3 = wr_b(rd64le(st, 88), rd64le(st, 152), 0) in
@@ -653,7 +651,7 @@ fn run_load_src(root:int, rel:int, cached_rel:int, cached_len_p:int, full_p:int,
     (sl <= 0) ? (0 - 1) :
     (let rl = bslice_cstr_len(rel, scr) in
      (rl >= 512) ? (0 - 1) :
-     (let _cr = copy_bytes(rel, cached_rel, rl + 1, scr) in
+     (let _cr = (bslice_copy_n(cached_rel, 0, rel, 0, rl + 1) + (scr & 0)) in
       let _cl = wr64le(cached_len_p, 0, sl) in
       sl + ((_cr + _cl) & 0)))));
 
@@ -1029,7 +1027,7 @@ fn main() -> int =
    let jobs = rd64le(af, 64) in
    let jm = (ub(man_rel, 0) == 47) ?
      (let ml = bslice_cstr_len(man_rel, scr) in
-      (ml >= 512) ? (0 - 1) : copy_bytes(man_rel, mpath, ml + 1, scr)) :
+      (ml >= 512) ? (0 - 1) : (bslice_copy_n(mpath, 0, man_rel, 0, ml + 1) + (scr & 0))) :
      join_path(mpath, 512, root, man_rel, scr) in
    (jm != 0) ? fx_exit(2) :
    (let jg = join_path(gen_dir, 512, root, s_gen_dir(scr + 48), scr) in
