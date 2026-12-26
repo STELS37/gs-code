@@ -678,6 +678,44 @@ fn wasm_mvp_op_class(op:int) -> int =
 fn wasm_linmem_bounds_ok(a:int, w:int, m:int) -> int =
   ((a >= 0) && (w > 0) && (a <= m) && (w <= (m - a))) ? 1 : 0;
 
+effect(mmap)
+/// [target emit] x86_64 f64 add+trunc+ret (addsd xmm0,xmm1; cvttsd2si eax,xmm0; ret). Params: (buf, off). Returns: int (9 bytes).
+fn temit_x86_f64_add_ret(buf:int, off:int) -> int =
+  let _a = temit_put32le(buf, off, 3243773938) in
+  let _b = temit_put32le(buf + (_a & 0), off + 4, 3224113138) in
+  let _c = temit_sb(buf + (_b & 0), off + 8, 195) in 9;
+effect(mmap)
+/// [target emit] aarch64 f64 add+trunc+ret (fadd d0,d0,d1; fcvtzs w0,d0; ret). Params: (buf, off). Returns: int (12 bytes).
+fn temit_a64_f64_add_ret(buf:int, off:int) -> int =
+  let _a = temit_put32le(buf, off, 509683712) in
+  let _b = temit_put32le(buf + (_a & 0), off + 4, 511180800) in
+  let _c = temit_put32le(buf + (_b & 0), off + 8, 3596551104) in 12;
+effect(mmap)
+/// [target emit] wasm32 f64.const (0x44) + 8-byte IEEE-754 LE payload. Params: (buf, off, lo, hi). Returns: int (9 bytes).
+fn temit_w32_f64_const(buf:int, off:int, lo:int, hi:int) -> int =
+  let _o = temit_sb(buf, off, 68) in
+  let _l = temit_put32le(buf + (_o & 0), off + 1, lo) in
+  let _h = temit_put32le(buf + (_l & 0), off + 5, hi) in 9;
+effect(mmap)
+/// [target emit] wasm32 f64.add (0xA0). Params: (buf, off). Returns: int (1 byte).
+fn temit_w32_f64_add(buf:int, off:int) -> int =
+  let _o = temit_sb(buf, off, 160) in 1;
+effect(mmap)
+/// [target emit] wasm32 i32.trunc_f64_s (0xAA). Params: (buf, off). Returns: int (1 byte).
+fn temit_w32_f64_trunc_i32_s(buf:int, off:int) -> int =
+  let _o = temit_sb(buf, off, 170) in 1;
+effect(mmap)
+/// [target emit] f64 3-backend regression guard. Params: (buf). Returns: int (0=PASS, >0=exit code).
+fn temit_check_f64_3way(buf:int) -> int =
+  let lx = temit_x86_f64_add_ret(buf, 0) in
+  let la = temit_a64_f64_add_ret(buf, 32) in
+  let lc = temit_w32_f64_const(buf, 64, 0, 1073217536) in
+  let ld = temit_w32_f64_add(buf, 73) in
+  let lt = temit_w32_f64_trunc_i32_s(buf, 74) in
+  (lx != 9 || temit_u8(buf, 0) != 242 || temit_u8(buf, 2) != 88 || temit_u8(buf, 6) != 44 || temit_u8(buf, 8) != 195) ? 62 :
+  (la != 12 || temit_get32le(buf, 32) != 509683712 || temit_get32le(buf, 36) != 511180800 || temit_get32le(buf, 40) != 3596551104) ? 63 :
+  (lc != 9 || ld != 1 || lt != 1 || temit_u8(buf, 64) != 68 || temit_get32le(buf, 69) != 1073217536 || temit_u8(buf, 73) != 160 || temit_u8(buf, 74) != 170) ? 64 : 0;
+
 /// [target emit] main. Params: (argc). Returns: int (negative/non-zero signals contract error).
 fn main(argc:int) -> int =
   let _a = argc & 0 in
@@ -780,5 +818,7 @@ fn main(argc:int) -> int =
   (temit_u8(wmf + (_ci0 & 0), 90) != 16 || temit_u8(wmf, 91) != 1 ||
    temit_u8(wmf, 92) != 17 || temit_u8(wmf, 93) != 0 || temit_u8(wmf, 94) != 0) ? sys_exit(60) :
   (temit_w32_stack_depth_ok(0, 8) != 1 || temit_w32_stack_depth_ok(7, 8) != 1 || temit_w32_stack_depth_ok(8, 8) != 0) ? sys_exit(61) :
+  let _f64rc = temit_check_f64_3way(mem + 14336) in
+  (_f64rc != 0) ? sys_exit(_f64rc) :
   let _wr = temit_print_ok(mem + 12288) in
   sys_exit((_wr == 20) ? 0 : 31);
