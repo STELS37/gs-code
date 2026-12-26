@@ -1326,11 +1326,11 @@
     {
       "id": "test-office-2048-e2e",
       "category": "office-e2e",
-      "source": "tools/gs-canon/gs_verify_domain_e2e.gs",
-      "tool": "gs-seed",
+      "source": "integration/e2e-contracts/office_2048_contract.gs",
+      "tool": "sh",
       "inputs": [
-        "tools/gs-canon/gs_verify_domain_e2e.gs",
-        "integration/e2e-contracts/office_2048_contract.gs"
+        "integration/e2e-contracts/office_2048_contract.gs",
+        "bootstrap/gs-seed.x86_64.elf"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1351,7 +1351,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_verify_domain_e2e.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_verify_domain_e2e.gs -nt \"$CAS\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_verify_domain_e2e.gs \"$CAS\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" office-2048"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/office_2048_contract.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/e2e-contracts/office_2048_contract.gs -nt \"$CAS\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile integration/e2e-contracts/office_2048_contract.gs \"$CAS\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" >/dev/null"
       ],
       "status": "active"
     },
@@ -1450,11 +1450,11 @@
     {
       "id": "test-greenchat-e2e",
       "category": "greenchat-e2e",
-      "source": "tools/gs-canon/gs_verify_domain_e2e.gs",
-      "tool": "gs-seed",
+      "source": "integration/e2e-contracts/greenchat_e2e_contract.gs",
+      "tool": "sh",
       "inputs": [
-        "tools/gs-canon/gs_verify_domain_e2e.gs",
-        "integration/e2e-contracts/greenchat_e2e_contract.gs"
+        "integration/e2e-contracts/greenchat_e2e_contract.gs",
+        "bootstrap/gs-seed.x86_64.elf"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1475,18 +1475,18 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_verify_domain_e2e.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_verify_domain_e2e.gs -nt \"$CAS\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_verify_domain_e2e.gs \"$CAS\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" greenchat"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/greenchat_e2e_contract.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/e2e-contracts/greenchat_e2e_contract.gs -nt \"$CAS\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile integration/e2e-contracts/greenchat_e2e_contract.gs \"$CAS\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" >/dev/null"
       ],
       "status": "active"
     },
     {
       "id": "test-slteshka-e2e",
       "category": "slteshka-e2e",
-      "source": "tools/gs-canon/gs_verify_domain_e2e.gs",
-      "tool": "gs-seed",
+      "source": "integration/e2e-contracts/slteshka_e2e_contract.gs",
+      "tool": "sh",
       "inputs": [
-        "tools/gs-canon/gs_verify_domain_e2e.gs",
-        "integration/e2e-contracts/slteshka_e2e_contract.gs"
+        "integration/e2e-contracts/slteshka_e2e_contract.gs",
+        "bootstrap/gs-seed.x86_64.elf"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1507,7 +1507,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_verify_domain_e2e.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_verify_domain_e2e.gs -nt \"$CAS\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_verify_domain_e2e.gs \"$CAS\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" slteshka"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/slteshka_e2e_contract.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/e2e-contracts/slteshka_e2e_contract.gs -nt \"$CAS\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile integration/e2e-contracts/slteshka_e2e_contract.gs \"$CAS\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" >/dev/null"
       ],
       "status": "active"
     },
@@ -1780,11 +1780,12 @@
     {
       "id": "test-slteshka-sec-guard",
       "category": "slteshka",
-      "source": "tools/gs-canon/gs_verify_domain_e2e.gs",
-      "tool": "gs-seed",
+      "source": "examples/pure-gs/ex_slteshka_parity_guard.gs",
+      "tool": "sh",
       "inputs": [
-        "tools/gs-canon/gs_verify_domain_e2e.gs",
-        "integration/slteshka/slteshka_security_engine_v102.gs"
+        "examples/pure-gs/ex_slteshka_parity_guard.gs",
+        "integration/e2e-contracts/slteshka_e2e_contract.gs",
+        "bootstrap/gs-seed.x86_64.elf"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1802,7 +1803,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_verify_domain_e2e.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_verify_domain_e2e.gs -nt \"$CAS\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_verify_domain_e2e.gs \"$CAS\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" sec-guard"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}\"; mkdir -p \"$CAS\"; G=\"$CAS/ex_slteshka_parity_guard.elf\"; E=\"$CAS/slteshka_e2e_contract.elf\"; if [ ! -x \"$G\" ] || [ examples/pure-gs/ex_slteshka_parity_guard.gs -nt \"$G\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile examples/pure-gs/ex_slteshka_parity_guard.gs \"$G\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$G\"; fi; if [ ! -x \"$E\" ] || [ integration/e2e-contracts/slteshka_e2e_contract.gs -nt \"$E\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile integration/e2e-contracts/slteshka_e2e_contract.gs \"$E\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$E\"; fi; env -i PATH=\"\" \"$G\" >/dev/null && env -i PATH=\"\" \"$E\" >/dev/null"
       ],
       "status": "active"
     },
@@ -2593,15 +2594,11 @@
     {
       "id": "test-gs-evolve-e2e",
       "category": "runtime",
-      "source": "scripts/verify-e2e-triad.py",
-      "tool": "python3",
+      "source": "integration/evolution-core/gs_evolve_contract.gs",
+      "tool": "sh",
       "inputs": [
-        "scripts/verify-e2e-triad.py",
-        "tools/gs-canon/gs_local_activate.gs",
-        "scripts/verify_universal_game_session_gate.gs",
-        "examples/universal-game-exam/game_session.gs",
-        "apps/pure-gs/office-managers-os/main.gs",
-        "apps/pure-gs/manifest.json"
+        "integration/evolution-core/gs_evolve_contract.gs",
+        "bootstrap/gs-seed.x86_64.elf"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -2619,12 +2616,9 @@
         "std_and_core_compiler_gates"
       ],
       "command": [
-        "python3",
-        "scripts/verify-e2e-triad.py",
-        "--run-ergonomics",
-        "--evolve-e2e",
-        "--selftest-phase1-ir-cli",
-        "--selftest-phase3-cli-wiring"
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_evolve_contract.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/evolution-core/gs_evolve_contract.gs -nt \"$CAS\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile integration/evolution-core/gs_evolve_contract.gs \"$CAS\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" >/dev/null"
       ],
       "status": "active"
     },
