@@ -176,26 +176,30 @@ fn glc_migrate_guard(magic:int, save_ver:int, target_ver:int, digest:int, expect
   digest != expected_digest ? 3 :
   save_ver == target_ver ? 0 :
   (save_ver == 1 && target_ver == 2) ? 10 :
-  (save_ver == 3 && target_ver == 4) ? 34 :
-  (save_ver == 4 && target_ver == 5) ? 45 :
-  (save_ver == 5 && target_ver == 6) ? 56 :
-  (save_ver == 6 && target_ver == 7) ? 67 :
-  (save_ver == 3 && target_ver == 6) ? 36 :
-  (save_ver == 4 && target_ver == 6) ? 46 :
-  (save_ver == 3 && target_ver == 7) ? 37 :
-  (save_ver == 4 && target_ver == 7) ? 47 :
-  (save_ver == 5 && target_ver == 7) ? 57 : 2;
+  (save_ver >= 3 && save_ver < target_ver && target_ver <= 7 && (target_ver == save_ver + 1 || target_ver >= 6)) ? (save_ver * 10 + target_ver) : 2;
 
 // Chain v3 -> v4 -> v5 -> v6 -> v7 deterministically; returns original save_ver unchanged on reject.
 fn glc_migrate_step_34567(save_ver:int, magic:int, digest:int, expected_digest:int) -> int =
-  let r1 = glc_migrate_guard(magic, save_ver, 4, digest, expected_digest) in
-  let v1 = r1 == 34 ? 4 : save_ver in
-  let r2 = glc_migrate_guard(magic, v1, 5, digest, expected_digest) in
-  let v2 = r2 == 45 ? 5 : v1 in
-  let r3 = glc_migrate_guard(magic, v2, 6, digest, expected_digest) in
-  let v3 = r3 == 56 ? 6 : v2 in
-  let r4 = glc_migrate_guard(magic, v3, 7, digest, expected_digest) in
-  (r4 == 67 || r4 == 0) ? 7 : save_ver;
+  let rc = glc_migrate_guard(magic, save_ver, 7, digest, expected_digest) in
+  (rc == 0 || rc == 37 || rc == 47 || rc == 57 || rc == 67) ? 7 : save_ver;
+
+// Single-emission migration self-check loops (avoid Pure-GS multi-call inlining blowup).
+fn glc_mig_guard_iter(acc:int, i:int, dg_bad:int, z:int, k:int) -> int =
+  let sv = i == 0 ? 3 : i == 1 ? 4 : i == 2 ? 5 : i == 3 ? 6 : i == 5 ? 8 : 3 in
+  let tv = i == 0 ? 4 : i == 1 ? 5 : i == 2 ? 6 : 7 in
+  let mag = i == 6 ? 0 : 1196176467 in
+  let dg = i == 7 ? 1 : (dg_bad + z + k) in
+  let r = glc_migrate_guard(mag, sv, tv, dg, 0) in
+  let w = i == 3 ? 1000000 : i == 4 ? 10000 : i == 5 ? 100 : i == 6 ? 10 : i == 7 ? 1 : 0 in
+  let ok_bit = (i == 0 && r == 34) || (i == 1 && r == 45) || (i == 2 && r == 56) ? 1 : 0 in
+  acc + r * w + (ok_bit << 32);
+
+fn glc_mig_step_iter(acc:int, i:int, dg_bad:int, z:int, k:int) -> int =
+  let sv = i == 0 ? 3 : i == 1 ? 4 : i == 2 ? 5 : i == 3 ? 6 : i == 4 ? 7 : i == 5 ? 2 : i == 6 ? 8 : 3 in
+  let mag = i == 7 ? 0 : 1196176467 in
+  let dg = i == 8 ? 1 : (dg_bad + z + k) in
+  let exp = i <= 4 ? 7 : i == 5 ? 2 : i == 6 ? 8 : 3 in
+  acc + (glc_migrate_step_34567(sv, mag, dg, 0) == exp ? 1 : 0);
 
 // Non-mutating state migration wrapper targeting v7: returns original packed state unchanged on reject.
 fn glc_migrate_state(packed:int, magic:int, save_ver:int, digest:int, expected_digest:int) -> int =
@@ -653,25 +657,13 @@ fn main(op:int) -> int =
               glc_clamp_queue(-5, 32) == 0 && glc_queue_overflow_flag(100, 64) == 1 &&
               glc_queue_overflow_flag(5, 64) == 0) ? 1 : 0 in
   // Multi-revision save migration checks (3 -> 4 -> 5 -> 6 -> 7, fail-closed non-mutating)
-  let r34 = glc_migrate_guard(1196176467, 3, 4, d_b, d_a) in
-  let r45 = glc_migrate_guard(1196176467, 4, 5, d_b, d_a) in
-  let r56 = glc_migrate_guard(1196176467, 5, 6, d_b, d_a) in
-  let r67 = glc_migrate_guard(1196176467, 6, 7, d_b, d_a) in
-  let r37 = glc_migrate_guard(1196176467, 3, 7, d_b, d_a) in
-  let r_unk = glc_migrate_guard(1196176467, 8, 7, d_b, d_a) in
-  let r_mag = glc_migrate_guard(0, 3, 7, d_b, d_a) in
-  let r_dg = glc_migrate_guard(1196176467, 3, 7, d_b + 1, d_a) in
-  let mig_code = r67 * 1000000 + r37 * 10000 + r_unk * 100 + r_mag * 10 + r_dg in
-  let mig_chain_ok = (r34 == 34 && r45 == 45 && r56 == 56 && r67 == 67 && r37 == 37 &&
-                      glc_migrate_step_34567(3, 1196176467, d_b, d_a) == 7 &&
-                      glc_migrate_step_34567(4, 1196176467, d_b, d_a) == 7 &&
-                      glc_migrate_step_34567(5, 1196176467, d_b, d_a) == 7 &&
-                      glc_migrate_step_34567(6, 1196176467, d_b, d_a) == 7 &&
-                      glc_migrate_step_34567(7, 1196176467, d_b, d_a) == 7 &&
-                      glc_migrate_step_34567(2, 1196176467, d_b, d_a) == 2 &&
-                      glc_migrate_step_34567(8, 1196176467, d_b, d_a) == 8 &&
-                      glc_migrate_step_34567(3, 0, d_b, d_a) == 3 &&
-                      glc_migrate_step_34567(3, 1196176467, d_b + 1, d_a) == 3) ? 1 : 0 in
+  // Run via single-emission iterate loops to avoid Pure-GS multi-call inlining blowup.
+  let dg_bad = (d_b == d_a) ? 0 : 1 in
+  let mg_pack = iterate(glc_mig_guard_iter, 8, 0, dg_bad, 0, 0) in
+  let mig_code = mg_pack & 4294967295 in
+  let mg_3456 = mg_pack >> 32 in
+  let ms_ok = iterate(glc_mig_step_iter, 9, 0, dg_bad, 0, 0) in
+  let mig_chain_ok = (mg_3456 == 3 && mig_code == 67370213 && ms_ok == 9) ? 1 : 0 in
   // Fixed-point 2D grid raycast / line-of-sight checks (vertical wall at x=4, y=1..4)
   let wall_m = (1 << 12) | (1 << 20) | (1 << 28) | (1 << 36) in
   let los_clear = glc_los_clear(wall_m, 1, 0, 6, 0) in
