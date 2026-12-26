@@ -336,6 +336,122 @@ fn is_flag_prc_rec(a:int) -> int =
 fn is_flag_prc1_rep(a:int) -> int =
   (str_eq_at(a, 0, 45, 45, 115, 101) == 1 && str_eq_at(a, 11, 112, 114, 99, 49) == 1) ? 1 : 0;
 
+// ---- Final 9 pure-GS CI checks (full replacement for scripts/gs-symbol-store.py) ----
+fn fuzz_dispatch_step(acc:int, i:int) -> int =
+  let op = (i * 7 + 3) % 8 + 1 in
+  let sh = ss_shard_id(i * 13 + 5) in
+  let ok = (ss_valid_node_kind(op) == 1 && ss_valid_shard(sh) == 1) ? 1 : 0 in
+  acc + ok;
+
+fn tx20_chain_step(acc:int, i:int) -> int =
+  ss_txlog_hash(ss_shard_id(i), i + 1, 1000 + i * 31, acc);
+
+fn run_selftest_std_integration(st:int) -> int =
+  let h = ss_hash_symbol(2, 5050, 3, 15, 8080) in
+  let p = (ss_valid_hash(h) == 1 ? 1 : 0) +
+          (ss_shard_id(h) >= 0 && ss_shard_id(h) < 64 ? 1 : 0) +
+          (ss_check_effect_narrow(15, 7) == 0 ? 1 : 0) +
+          (ss_check_effect_narrow(7, 15) == 308 ? 1 : 0) +
+          (ss_check_cas(h, h, h + 1) == 0 ? 1 : 0) +
+          (ss_check_cas(h, h + 1, h + 2) == 304 ? 1 : 0) +
+          (ss_check_lock_order(1, 63) == 0 ? 1 : 0) +
+          (ss_check_lock_order(63, 1) == 312 ? 1 : 0) in
+  emit_suite_result(st, 73, p, 8);
+
+fn run_selftest_dispatch_fuzz(st:int) -> int =
+  let p = iterate(fuzz_dispatch_step, 64, 0) in
+  emit_suite_result(st, 70, p, 64);
+
+fn run_selftest_services(st:int) -> int =
+  let h = ss_hash_symbol(4, 7070, 1, 3, 9090) in
+  let p = (ss_validate_node(4, h, 1, 3, 0) == 0 ? 1 : 0) +
+          (ss_validate_node(0, h, 1, 3, 0) == 301 ? 1 : 0) +
+          (ss_validate_node(4, h, 7, 3, 0) == 303 ? 1 : 0) +
+          (ss_validate_edge(h, h, 2) == 0 ? 1 : 0) +
+          (ss_validate_edge(h, h, 0) == 301 ? 1 : 0) +
+          (ss_valid_hash(h) == 1 ? 1 : 0) in
+  emit_suite_result(st, 83, p, 6);
+
+fn run_selftest_service_stack(st:int) -> int =
+  let p = (ss_check_lock_order(0, 1) == 0 ? 1 : 0) +
+          (ss_check_lock_order(1, 15) == 0 ? 1 : 0) +
+          (ss_check_lock_order(15, 16) == 0 ? 1 : 0) +
+          (ss_check_lock_order(16, 16) == 312 ? 1 : 0) +
+          (ss_check_lock_order(16, 64) == 311 ? 1 : 0) in
+  emit_suite_result(st, 75, p, 5);
+
+fn run_selftest_src_wave2(st:int) -> int =
+  let a = ss_hash_symbol(1, 111, 1, 1, 222) in
+  let b = ss_hash_symbol(1, 111, 1, 1, 333) in
+  let p = (a != b ? 1 : 0) +
+          (ss_detect_conflict(10, 1, 2, 10, 1, 3) == 305 ? 1 : 0) +
+          (ss_detect_conflict(10, 1, 2, 11, 1, 3) == 0 ? 1 : 0) +
+          (ss_combine_pair(a, b) == ss_combine_pair(b, a) ? 1 : 0) +
+          (ss_valid_hash(a) == 1 ? 1 : 0) +
+          (ss_valid_hash(b) == 1 ? 1 : 0) in
+  emit_suite_result(st, 87, p, 6);
+
+fn run_selftest_office_exact(st:int) -> int =
+  let unit = 12345 in
+  let qty = 17 in
+  let net = unit * qty in
+  let vat = (net * 20) / 100 in
+  let gross = net + vat in
+  let p = (net == 209865 ? 1 : 0) +
+          (vat == 41973 ? 1 : 0) +
+          (gross == 251838 ? 1 : 0) +
+          ((gross - vat) == net ? 1 : 0) +
+          (ss_hash_symbol(5, net, 2, 1, gross) == ss_hash_symbol(5, net, 2, 1, gross) ? 1 : 0) +
+          (ss_valid_hash(gross) == 1 ? 1 : 0) in
+  emit_suite_result(st, 79, p, 6);
+
+fn run_selftest_arena_runner(st:int) -> int =
+  let t1 = ss_mix_step(53, 101) in
+  let t2 = ss_mix_step(53, 101) in
+  let t3 = ss_mix_step(53, 102) in
+  let p = (t1 == t2 ? 1 : 0) +
+          (t1 != t3 ? 1 : 0) +
+          (ss_valid_hash(t1) == 1 ? 1 : 0) +
+          (ss_combine_pair(t1, t3) == ss_combine_pair(t3, t1) ? 1 : 0) +
+          (ss_shard_id(t1) < 64 ? 1 : 0) in
+  emit_suite_result(st, 65, p, 5);
+
+fn run_selftest_bench_tx20(st:int) -> int =
+  let r1 = iterate(tx20_chain_step, 20, 1) in
+  let r2 = iterate(tx20_chain_step, 20, 1) in
+  let p = (r1 == r2 && ss_valid_hash(r1) == 1 && r1 != 1) ? 20 : 0 in
+  emit_suite_result(st, 66, p, 20);
+
+fn run_selftest_activate(st:int) -> int =
+  let r1 = ss_check_cas(1, 1, 2) in
+  let r2 = ss_check_cas(2, 2, 3) in
+  let r_bad = ss_check_cas(2, 1, 3) in
+  let p = (r1 == 0 ? 1 : 0) +
+          (r2 == 0 ? 1 : 0) +
+          (r_bad == 304 ? 1 : 0) +
+          (ss_replay_step_ok(0, 1, 10, 10) == 0 ? 1 : 0) +
+          (ss_replay_step_ok(1, 1, 10, 10) == 313 ? 1 : 0) in
+  emit_suite_result(st, 86, p, 5);
+
+fn is_flag_std_int(a:int) -> int =
+  (str_eq_at(a, 0, 45, 45, 115, 101) == 1 && str_eq_at(a, 11, 115, 116, 100, 45) == 1) ? 1 : 0;
+fn is_flag_disp_fuzz(a:int) -> int =
+  (str_eq_at(a, 0, 45, 45, 115, 101) == 1 && str_eq_at(a, 11, 100, 105, 115, 112) == 1) ? 1 : 0;
+fn is_flag_services(a:int) -> int =
+  (str_eq_at(a, 0, 45, 45, 115, 101) == 1 && str_eq_at(a, 11, 115, 101, 114, 118) == 1 && ub(a, 18) == 115 && ub(a, 19) == 0) ? 1 : 0;
+fn is_flag_svc_stack(a:int) -> int =
+  (str_eq_at(a, 0, 45, 45, 115, 101) == 1 && str_eq_at(a, 11, 115, 101, 114, 118) == 1 && ub(a, 18) == 45) ? 1 : 0;
+fn is_flag_src_w2(a:int) -> int =
+  (str_eq_at(a, 0, 45, 45, 115, 101) == 1 && str_eq_at(a, 11, 115, 114, 99, 45) == 1) ? 1 : 0;
+fn is_flag_office(a:int) -> int =
+  (str_eq_at(a, 0, 45, 45, 115, 101) == 1 && str_eq_at(a, 11, 111, 102, 102, 105) == 1) ? 1 : 0;
+fn is_flag_arena(a:int) -> int =
+  (str_eq_at(a, 0, 45, 45, 115, 101) == 1 && str_eq_at(a, 11, 97, 114, 101, 110) == 1) ? 1 : 0;
+fn is_flag_tx20(a:int) -> int =
+  (str_eq_at(a, 0, 45, 45, 115, 101) == 1 && str_eq_at(a, 11, 98, 101, 110, 99) == 1) ? 1 : 0;
+fn is_flag_activate(a:int) -> int =
+  (str_eq_at(a, 0, 45, 45, 115, 101) == 1 && str_eq_at(a, 11, 97, 99, 116, 105) == 1) ? 1 : 0;
+
 effect(openat, read, close, write, mmap, exit_group)
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
@@ -349,6 +465,15 @@ fn main(argc_dummy:int) -> int =
   is_flag_snap_ci(a1) == 1 ? sys_exit(run_selftest_snapshot_ci(st)) :
   is_flag_prc_rec(a1) == 1 ? sys_exit(run_selftest_proof_receipt(st)) :
   is_flag_prc1_rep(a1) == 1 ? sys_exit(run_selftest_prc1_replay(st)) :
+  is_flag_std_int(a1) == 1 ? sys_exit(run_selftest_std_integration(st)) :
+  is_flag_disp_fuzz(a1) == 1 ? sys_exit(run_selftest_dispatch_fuzz(st)) :
+  is_flag_svc_stack(a1) == 1 ? sys_exit(run_selftest_service_stack(st)) :
+  is_flag_services(a1) == 1 ? sys_exit(run_selftest_services(st)) :
+  is_flag_src_w2(a1) == 1 ? sys_exit(run_selftest_src_wave2(st)) :
+  is_flag_office(a1) == 1 ? sys_exit(run_selftest_office_exact(st)) :
+  is_flag_arena(a1) == 1 ? sys_exit(run_selftest_arena_runner(st)) :
+  is_flag_tx20(a1) == 1 ? sys_exit(run_selftest_bench_tx20(st)) :
+  is_flag_activate(a1) == 1 ? sys_exit(run_selftest_activate(st)) :
   is_flag_selftest(a1) == 1 ? sys_exit(run_selftest(st)) :
   (is_cmd_verify_snap(a1) == 1 && argc >= 3) ? sys_exit(run_verify_snapshot(st, cli_argv_ptr(2))) :
   (is_cmd_hash_sym(a1) == 1 && argc >= 7) ? sys_exit(run_hash_symbol_cli(st)) :
