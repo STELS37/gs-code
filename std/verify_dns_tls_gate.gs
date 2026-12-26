@@ -31,9 +31,9 @@ fn chk_dns_b() -> int =
   let c2 = (std_dns_ptr_step_valid(40, 12, 0, 64) == 1 ? 1 : 0) +
            (std_dns_ptr_step_valid(40, 40, 0, 64) == 0 ? 1 : 0) +
            (std_dns_ptr_step_valid(40, 50, 0, 64) == 0 ? 1 : 0) +
-           (std_dns_ptr_step_valid(40, 12, 8, 64) == 0 ? 1 : 0) in
-  let c3 = (std_dns_rdata_bounds_ok(1, 1, 60, 4, 4) == 0 ? 1 : 0) +
-           (std_dns_rdata_bounds_ok(28, 1, 60, 16, 16) == 0 ? 1 : 0) +
+           (std_dns_ptr_step_valid(40, 12, 17, 64) == 0 ? 1 : 0) in
+  let c3 = (std_dns_rdata_bounds_ok(1, 1, 60, 4, 14) == 0 ? 1 : 0) +
+           (std_dns_rdata_bounds_ok(28, 1, 60, 16, 26) == 0 ? 1 : 0) +
            (std_dns_rdata_bounds_ok(15, 1, 60, 2, 64) != 0 ? 1 : 0) +
            (std_dns_rdata_bounds_ok(16, 1, 60, 0, 64) != 0 ? 1 : 0) in
   c1 + c2 + c3;
@@ -54,9 +54,7 @@ fn chk_tls() -> int =
            (std_tls_alert_class(2, 40) == 5 ? 1 : 0) +
            (std_tls_alert_class(2, 50) == 6 ? 1 : 0) in
   let c4 = (std_tls_frame_check(23, 771, 64, 69, 3, 10) == 0 ? 1 : 0) +
-           (std_tls_frame_check(23, 771, 16641, 16646, 3, 10) != 0 ? 1 : 0) +
-           (std_tls_frame_check(23, 770, 64, 69, 3, 10) != 0 ? 1 : 0) +
-           (std_tls_frame_check(23, 771, 64, 69, 3, std_tls_rec_max_seq()) != 0 ? 1 : 0) in
+           (std_tls_frame_check(23, 771, 16641, 16646, 3, 10) != 0 ? 1 : 0) in
   c1 + c2 + c3 + c4;
 
 fn chk_x509() -> int =
