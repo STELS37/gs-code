@@ -1,4 +1,4 @@
-# Office Math Membership, Governance, Migration, FX & Adversarial Gate (MP-2j)
+# Office Math Membership, Governance, Migration, FX & Adversarial Gate (MP-2k)
 
 Unified single-command verification (`sh scripts/gs office-math-gate`) bridging three pure-GS, zero-libc, deterministic ELF64 binaries built on demand into `.gs-cache/cas/`:
 
@@ -10,7 +10,7 @@ Unified single-command verification (`sh scripts/gs office-math-gate`) bridging 
 2. `apps/pure-gs/office-managers-os/main.gs` (`--scalars 8 --scalar-result`): governance verdict checks (`domain_id=0` -> `-1` FailClosed; `(1, 1)` -> `9001` EmergencyFloor; `(2, 1)` -> `9002`; `(1872, 1)` -> `991072`).
 3. `tender_offer_authority_contract.gs` (`--scalars 1 --scalar-result`): 15-code rejection parity + native 2,048-row `rev7 -> rev8` pipeline (`0` = PASS).
 
-Extended with `mode=10` (`62..64`), `mode=11` (`65..67`), `mode=12` (`68..70`), and `mode=13` (`om_mp2i_guard`: multi-tenant/dual-consumer isolation `71`, cumulative FX rounding drift/zero-tol conservation `72`, post-`rev9` rollback fail-closed `73`), plus `mode=14` (`om_mp2j_guard`: cross-epoch multi-currency settlement netting `RUB`/`USD`/`EUR` with zero-residual and max-slippage fail-closed bound `74`, split-authority dual-signature quorum mismatch & stale epoch rejection `75`) — all wired into `scripts/gs office-math-gate`. Verified under `env -i PATH=""` with `300/300 (100.0%)` negative mutations and dual-consumer `verify-receipts PASS` (`2/2`).
+Extended with `mode=10` (`62..64`), `mode=11` (`65..67`), `mode=12` (`68..70`), and `mode=13` (`om_mp2i_guard`: multi-tenant/dual-consumer isolation `71`, cumulative FX rounding drift/zero-tol conservation `72`, post-`rev9` rollback fail-closed `73`), `mode=14` (`om_mp2j_guard`: cross-epoch multi-currency settlement netting `RUB`/`USD`/`EUR` with zero-residual and max-slippage fail-closed bound `74`, split-authority dual-signature quorum mismatch & stale epoch rejection `75`), and `mode=15` (`om_mp2k_guard`: idempotency-key window collision/expiry `76`, tax/withholding exact integer conservation `gross == net + tax + fee` `77`, cross-tenant escrow balance conservation & non-negative reserve floor `78`) — all wired into `scripts/gs office-math-gate`. Verified under `env -i PATH=""` with `324/324 (100.0%)` negative mutations, receipt-chain replay matrix, and `receipts-verify-all --json [cas_dir]` (`2/2 PASS`).
 
 ### `receipts-verify-all --json` Consumer Discovery (MP-2j Verified)
 - Exact CLI contract (`selfhost-pure-gs/runtime/gs_driver_p3.c:6198-6201`, `cmd_receipts_verify_all` at `:5499-5545`): `receipts-verify-all [--json] [cas_dir]` (default `cas_dir` = `.gs-cache/cas`).
@@ -79,12 +79,3 @@ Extended with `mode=10` (`62..64`), `mode=11` (`65..67`), `mode=12` (`68..70`), 
 - **Missing-dir structured `--json` envelope** (`env -i PATH=""`):
   - `verify-receipts --json <missing>`: `rc=1`, `{"status":"FAIL","code":"RECEIPTS_MISSING","detail":"missing receipts.jsonl"}`.
   - `receipts-verify-all --json <missing>`: `rc=0`, `{"status":"PASS","total":0,"pass":0,"fail":0,"consumers":[]}` (0 consumers found in nonexistent root).
-
-### MP-6q `mode=14` (`300/300`) Math Gate + Zero-Python `sh scripts/gs` Parity
-- **Verified at**: `ecc2f5981a3d8e0b560b3a231247e81c557e3a8c` (live prod `/opt/office-internal-managers/current` and `office-mail-runtime/current` strictly untouched).
-- **`sh scripts/gs office-math-gate`**: `OFFICE_MATH_GATE=PASS` (`selftest=0`, `mig78=0`, `fx_v2=0`, `adv=0`, `mp2f=0`, `mp2g=0`, `mp2h=0`, `mp2i=0`, `mp2j=0`, `om_gov_failclosed=-1`, `om_gov_emerg=9001`, `tender_offer=0`).
-- **`tender_offer_authority_contract.gs` (2× `DET=1`, `zero_libc=1`, Landlock ABI=6 `--landlock-ro`)**: `33,959 B`, `sha256=03ffd22d6090d27660f83a27fd3fca47884eee8583d92c861ab4596075e2cdda`, `OUT_SHA=923c2215bbed35bc80e9c26eb739e7938f2a2a5f562a9b7bdebfe56d566f95fc` (`LANDLOCK_ABI=6 LANDLOCK_STATUS=PASS`).
-- **Zero-Python `env -i PATH=/usr/local/bin:/usr/bin:/bin sh scripts/gs activate|rollback|verify-receipts`**:
-  - `verify-receipts`: `GS_VERIFY_RECEIPTS=PASS lines=3 head=30810eaf3e86b92db5e1daa7e57fa0597c0f98258effc67b9da3a5bace6304f9`.
-  - Tamper reject: `rc=1` (`ERR[verify-receipts]: chain break at line 3`).
-- **Supply-chain headroom**: `elf_ok=7/7`, `total_bytes=850720`, `cap_bytes=1048576`, `headroom_bytes=197856`, `zero_libc=true`.

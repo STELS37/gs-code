@@ -252,6 +252,14 @@ exec_office_math_gate() {
     echo "OFFICE_MATH_GATE=FAIL code=$_mp2j target=mp2j" >&2
     exit 1
   fi
+  _mp2k="$(run_le64_elf "$_om_elf" 15 2001 2000 9 10 10000 8450 1300 250 5000 5000 1000)" || {
+    echo "OFFICE_MATH_GATE=FAIL code=1 reason=EXEC_ERROR target=mp2k" >&2
+    exit 1
+  }
+  if [ "$_mp2k" != "0" ]; then
+    echo "OFFICE_MATH_GATE=FAIL code=$_mp2k target=mp2k" >&2
+    exit 1
+  fi
   _gov_fc="$(run_le64_elf "$_gov_elf" 0 0 0 0 0 0 0 0)" || {
     echo "OFFICE_MATH_GATE=FAIL code=1 reason=EXEC_ERROR target=office-managers-os-failclosed" >&2
     exit 1
@@ -276,7 +284,7 @@ exec_office_math_gate() {
     echo "OFFICE_MATH_GATE=FAIL code=$_toa_rc target=tender-offer" >&2
     exit 1
   fi
-  printf 'OFFICE_MATH_GATE=PASS\tselftest=%s\tmig78=%s\tfx_v2=%s\tadv=%s\tmp2f=%s\tmp2g=%s\tmp2h=%s\tmp2i=%s\tmp2j=%s\tom_gov_failclosed=%s\tom_gov_emerg=%s\ttender_offer=%s\n' "$_orc" "$_mig78" "$_fx_v2" "$_adv" "$_mp2f" "$_mp2g" "$_mp2h" "$_mp2i" "$_mp2j" "$_gov_fc" "$_gov_em" "$_toa_rc"
+  printf 'OFFICE_MATH_GATE=PASS\tselftest=%s\tmig78=%s\tfx_v2=%s\tadv=%s\tmp2f=%s\tmp2g=%s\tmp2h=%s\tmp2i=%s\tmp2j=%s\tmp2k=%s\tom_gov_failclosed=%s\tom_gov_emerg=%s\ttender_offer=%s\n' "$_orc" "$_mig78" "$_fx_v2" "$_adv" "$_mp2f" "$_mp2g" "$_mp2h" "$_mp2i" "$_mp2j" "$_mp2k" "$_gov_fc" "$_gov_em" "$_toa_rc"
   exit 0
 }
 

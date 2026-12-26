@@ -311,6 +311,19 @@ fn om_selftest_mp2j() -> int
      ((om_mp2j_guard(1000, 10, 5, 2400, 12, 50, 0, 101, 101, 9, 9) != 75) ? 10 :
      ((om_mp2j_guard(1000, 10, 5, 2400, 12, 50, 0, 101, 202, 8, 9) != 75) ? 10 : 0))))));
 
+fn om_mp2k_guard(idem_key:int, prev_key:int, req_ep:int, exp_ep:int, gross:int, net:int, tax:int, fee:int, debit_sum:int, credit_sum:int, reserve:int) -> int
+  = (idem_key <= 0 || prev_key <= 0 || idem_key == prev_key || req_ep <= 0 || exp_ep <= 0 || req_ep > exp_ep) ? 76 :
+    ((gross <= 0 || gross > 1073741823 || net < 0 || tax < 0 || fee < 0 || (net + tax + fee) != gross) ? 77 :
+    ((debit_sum < 0 || credit_sum < 0 || debit_sum != credit_sum || reserve < 100) ? 78 : 0));
+
+fn om_selftest_mp2k() -> int
+  = ((om_mp2k_guard(2001, 2000, 9, 10, 10000, 8450, 1300, 250, 5000, 5000, 1000) != 0) ? 10 :
+     ((om_mp2k_guard(2000, 2000, 9, 10, 10000, 8450, 1300, 250, 5000, 5000, 1000) != 76) ? 10 :
+     ((om_mp2k_guard(2001, 2000, 11, 10, 10000, 8450, 1300, 250, 5000, 5000, 1000) != 76) ? 10 :
+     ((om_mp2k_guard(2001, 2000, 9, 10, 10000, 8451, 1300, 250, 5000, 5000, 1000) != 77) ? 10 :
+     ((om_mp2k_guard(2001, 2000, 9, 10, 10000, 8450, 1300, 250, 5000, 4999, 1000) != 78) ? 10 :
+     ((om_mp2k_guard(2001, 2000, 9, 10, 10000, 8450, 1300, 250, 5000, 5000, 99) != 78) ? 10 : 0))))));
+
 fn om_selftest() -> int
   = (om_selftest_fixed() != 0) ? 10 :
     ((om_selftest_stream() != 0) ? 10 :
@@ -319,7 +332,8 @@ fn om_selftest() -> int
     ((om_selftest_mp2f() != 0) ? 10 :
     ((om_selftest_mp2g() != 0) ? 10 :
     ((om_selftest_mp2h() != 0) ? 10 :
-    ((om_selftest_mp2i() != 0) ? 10 : om_selftest_mp2j())))))));
+    ((om_selftest_mp2i() != 0) ? 10 :
+    ((om_selftest_mp2j() != 0) ? 10 : om_selftest_mp2k()))))))));
 
 fn office_math_gate_eval(mode:int, r0:int, r1:int, r2:int, r3:int, decl_total:int, exp_row_h:int, cur_unit:int, order_cfg:int, rev_atom:int, src_mask:int, expect_tag:int) -> int
   = (mode == 0) ? om_selftest() :
@@ -336,4 +350,5 @@ fn office_math_gate_eval(mode:int, r0:int, r1:int, r2:int, r3:int, decl_total:in
     ((mode == 11) ? om_mp2g_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
     ((mode == 12) ? om_mp2h_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
     ((mode == 13) ? om_mp2i_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
-    ((mode == 14) ? om_mp2j_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) : 11))))))))))))));
+    ((mode == 14) ? om_mp2j_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
+    ((mode == 15) ? om_mp2k_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) : 11)))))))))))))));
