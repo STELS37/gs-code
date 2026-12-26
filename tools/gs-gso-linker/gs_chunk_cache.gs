@@ -1315,11 +1315,17 @@ fn cmd_link(b:int, force_verify:int) -> int =
         let b4 = (_fo != 999999999 && smlen <= 0) ? iterate(fast_link_entry_step, tot, b3) : b3 in
         rd64(b4, 152) == 1 ? (
           let elf_off = 2752512 + 96 + tot * 88 in
-          let wrc = write_nofollow(b4, 5632, elf_off, total_sz, 493) in
-          wrc < 0 ? (
-            let _w = rd64(b, 3400192) != 0 ? 0 : sys_write(1, "O32_CACHE_ERR=OUT_IO\n", 21) in
-            _w != 999999999 ? 3 : 3
-          ) : print_link_summary(wr64(b4, 520016, 0) != 999999999 ? b4 : b4, tot, 0, tot, reloc_cnt, 1, 2752512 + 32, rd64(b4, 160))
+          let b4h = sha256_raw_hex(b4, elf_off, total_sz) in
+          ct_eq(b4h, 2752512 + 32, 1056, 64) == 0 ? (
+            let _w = rd64(b, 3400192) != 0 ? 0 : sys_write(1, "O32_CACHE_ERR=TAMPER\n", 21) in
+            _w != 999999999 ? 42 : 42
+          ) : (
+            let wrc = write_nofollow(b4h, 5632, elf_off, total_sz, 493) in
+            wrc < 0 ? (
+              let _w = rd64(b, 3400192) != 0 ? 0 : sys_write(1, "O32_CACHE_ERR=OUT_IO\n", 21) in
+              _w != 999999999 ? 3 : 3
+            ) : print_link_summary(wr64(b4h, 520016, 0) != 999999999 ? b4h : b4h, tot, 0, tot, reloc_cnt, 1, 2752512 + 32, rd64(b4h, 160))
+          )
         ) : cmd_link_full(b4, mlen, obj_len, mfv, rd64(b4, 160))
       ) : cmd_link_full(b3, mlen, obj_len, mfv, rd64(b3, 160))
     ) : cmd_link_full(b3, mlen, obj_len, mfv, rd64(b3, 160))
