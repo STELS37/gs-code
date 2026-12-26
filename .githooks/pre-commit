@@ -736,6 +736,38 @@ if [ -x "$ROOT/selfhost-pure-gs/integrations/tacacs-syslog-pure-gs/tacacs_syslog
   V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/tacacs-syslog-pure-gs/tacacs_syslog_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
   [ "$V" = "1 44 44 0 1 1 1 1413567321" ] && echo "TACACS_SYSLOG_PURE_GS_GATE=PASS" || { echo "TACACS_SYSLOG_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
 fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/can-isotp-j1939-pure-gs/can_isotp_j1939_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=8192 count=1 2>/dev/null; printf '\112\116\101\103\143\000\000\000'; dd if=/dev/zero bs=8184 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/can-isotp-j1939-pure-gs/can_isotp_j1939_pure_gs_gate.elf" | od -An -v -j 16320 -N 20 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 0 0 44 44" ] && echo "CAN_ISOTP_J1939_PURE_GS_GATE=PASS" || { echo "CAN_ISOTP_J1939_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/crc-checksum-pure-gs/crc_checksum_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/crc-checksum-pure-gs/crc_checksum_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 42 42 0 1 1 1 1129464659" ] && echo "CRC_CHECKSUM_PURE_GS_GATE=PASS" || { echo "CRC_CHECKSUM_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/json-strict-canon-pure-gs/json_strict_canon_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/json-strict-canon-pure-gs/json_strict_canon_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 42 42 0 1 1 1 1246973774" ] && echo "JSON_STRICT_CANON_PURE_GS_GATE=PASS" || { echo "JSON_STRICT_CANON_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/mp4-bmff-pure-gs/mp4_bmff_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/mp4-bmff-pure-gs/mp4_bmff_pure_gs_gate.elf" | od -An -v -j 0 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 44 44 0 1 1 1 1297101890" ] && echo "MP4_BMFF_PURE_GS_GATE=PASS" || { echo "MP4_BMFF_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/openvpn-ctrl-pure-gs/openvpn_ctrl_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/openvpn-ctrl-pure-gs/openvpn_ctrl_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 44 44 0 1 1 1 1330992718" ] && echo "OPENVPN_CTRL_PURE_GS_GATE=PASS" || { echo "OPENVPN_CTRL_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/quic-vn-retry-pure-gs/quic_vn_retry_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/quic-vn-retry-pure-gs/quic_vn_retry_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 42 42 0 1 1 1 1364543811" ] && echo "QUIC_VN_RETRY_PURE_GS_GATE=PASS" || { echo "QUIC_VN_RETRY_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/scim2-filter-pure-gs/scim2_filter_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/scim2-filter-pure-gs/scim2_filter_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 42 42 0 1 1 1 1396918605" ] && echo "SCIM2_FILTER_PURE_GS_GATE=PASS" || { echo "SCIM2_FILTER_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/vrrp-bfd-pure-gs/vrrp_bfd_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/vrrp-bfd-pure-gs/vrrp_bfd_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 42 42 0 1 1 1 1448235600" ] && echo "VRRP_BFD_PURE_GS_GATE=PASS" || { echo "VRRP_BFD_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
 if [ -x "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" ]; then
   env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" --selftest
 fi
