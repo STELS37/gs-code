@@ -174,6 +174,7 @@ test-gs-mcp-gsd-epoll-e2e	net-test	0	.gs-cache/cas/gs_mcp_gsd_epoll_e2e.elf
 test-gs-mcp-gsd-wg-quorum	net-test	0	.gs-cache/cas/gs_mcp_gsd_wg_quorum.elf
 test-gs-mcp-gsd1-persist-e2e	net-test	0	.gs-cache/cas/gs_mcp_gmc_ci_gate.elf	gsd1-persist
 test-gs-mcp-multiagent-stress-e2e	net-test	0	.gs-cache/cas/gs_mcp_gmc_ci_gate.elf	stress
+test-gs-mcp-handshake-mono-e2e	net-test	0	.gs-cache/cas/gs_mcp_gmc_ci_gate.elf	mcp-handshake
 test-gs-run-ergonomics	default	0	.gs-cache/cas/test_gs_run_ergonomics.elf
 test-gs-run-tcfp-cache	default	0	.gs-cache/cas/test_gs_run_tcfp_cache.elf
 test-gs-std-dedup	default	0	.gs-cache/cas/gs_std_dedup_gate_policy.elf	--selftest
