@@ -4279,6 +4279,19 @@ jobs:
       - name: Verify tsup-json-cfg-hdr-pure-gs pure-GS gate
         run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/tsup-json-cfg-hdr-pure-gs/tsup_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "7bc41c0ead7f8c6971765768cee7d1e7499b2fa584aaa6cfad402af7374d3394" ]
 
+      - name: Verify pytest-ini-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/pytest-ini-hdr-pure-gs/pytest_ini_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "46e1e9b81dafb7195df4f6a0af20fd5cc5b83ee5846e87c25db8577b9e92ff55" ]
+      - name: Verify syslog-ng-conf-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/syslog-ng-conf-hdr-pure-gs/syslog_ng_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "2e526860dbe42df925b0297d5c2868993d5dce6802612ddbdc23fd149932c292" ]
+      - name: Verify systemd-networkd-ifb-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-ifb-hdr-pure-gs/systemd_networkd_ifb_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "c96da815f2d255a875148c621c5c356d9076b56d2659e07c257e762e72b3af40" ]
+      - name: Verify systemd-timesyncd-conf-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-timesyncd-conf-hdr-pure-gs/systemd_timesyncd_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "9df81ed960b504f06bf31120d5e8a65d90b64498b9f7df945cec5233fdbbb066" ]
+      - name: Verify terragrunt-hcl-cfg-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/terragrunt-hcl-cfg-hdr-pure-gs/terragrunt_hcl_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "6eea17f18dbdfed9191a35da1384875c6968b3667b49a54ffef4200d29ef39bb" ]
+      - name: Verify unbuild-json-cfg-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/unbuild-json-cfg-hdr-pure-gs/unbuild_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "ce1b4a1c1d12b8b9e10828847cc316674d93d77341c060c724e6a9269db471c6" ]
+
   docs:
     name: Zero-Node Pure-GS Docs Sync
     needs: verify
