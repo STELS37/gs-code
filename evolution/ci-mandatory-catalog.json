@@ -6867,6 +6867,33 @@
         "OUT=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_unified_cli.elf\"; mkdir -p \"$(dirname \"$OUT\")\"; /usr/local/bin/gs build tools/gs-cli/gs_unified_cli.gs \"$OUT\" && test -x \"$OUT\""
       ],
       "status": "active"
+    },
+    {
+      "id": "vpn-chacha-quic-x509",
+      "category": "vpn-transport",
+      "source": "integration/contour4-vpn-transport/vpn_chacha_quic_x509.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "integration/contour4-vpn-transport/vpn_chacha_quic_x509.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "zero-libc deterministic check of RFC 8439 ChaCha20 vector + tamper reject, UDP/QUIC seccomp-BPF allow/deny policy, and X.509 CA chain validation"
+      },
+      "real_failures": [
+        "chacha20_rfc8439_or_quic_seccomp_or_x509_chain_policy_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "sh",
+        "-c",
+        "OUT=\"${GS_CAS_DIR:-.gs-cache/cas}/vpn_chacha_quic_x509.elf\"; mkdir -p \"$(dirname \"$OUT\")\"; ./scripts/gs compile integration/contour4-vpn-transport/vpn_chacha_quic_x509.gs \"$OUT\" --cli --regions 0 --scalars 0 && env -i \"$OUT\""
+      ],
+      "status": "active"
     }
   ]
 }
