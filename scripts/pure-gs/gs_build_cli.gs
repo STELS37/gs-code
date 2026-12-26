@@ -30,6 +30,7 @@ effect(mmap) fn kb(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(mmap) fn ksb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
 effect(mmap)
+/// Writes a little-endian 32-bit unsigned integer into buffer b at offset off.
 fn w29_build_cli_k_put_u32_le(b:int, o:int, v:int) -> int =
   let _0 = ksb(b, o, v & 255) in
   let _1 = ksb(b, o + 1, (v >> 8) & 255) in
@@ -38,21 +39,25 @@ fn w29_build_cli_k_put_u32_le(b:int, o:int, v:int) -> int =
   (_0 + _1 + _2 + _3) & 0;
 
 effect(mmap)
+/// Reads a little-endian 32-bit unsigned integer from buffer b at offset off.
 fn w29_build_cli_k_get_u32_le(b:int, o:int) -> int =
   kb(b, o) | (kb(b, o + 1) << 8) | (kb(b, o + 2) << 16) | (kb(b, o + 3) << 24);
 
 effect(mmap)
+/// Writes a little-endian 64-bit unsigned integer into buffer b at offset off.
 fn w29_build_cli_k_put_u64_le(b:int, o:int, v:int) -> int =
   let _0 = w29_build_cli_k_put_u32_le(b, o, v & 4294967295) in
   let _1 = w29_build_cli_k_put_u32_le(b, o + 4, (v >> 32) & 4294967295) in
   (_0 + _1) & 0;
 
 effect(mmap)
+/// Reads a little-endian 64-bit unsigned integer from buffer b at offset off.
 fn w29_build_cli_k_get_u64_le(b:int, o:int) -> int =
   w29_build_cli_k_get_u32_le(b, o) | (w29_build_cli_k_get_u32_le(b, o + 4) << 32);
 
 // --- Bump allocator (header 32 B: a+0=cap, a+8=cur, a+16=alloc_count, a+24=hwm) ---
 effect(mmap)
+/// Initializes a linear bump-allocator arena descriptor in buffer b.
 fn w29_build_cli_arena_init(base:int, cap:int) -> int =
   let _0 = w29_build_cli_k_put_u64_le(base, 0, cap) in
   let _1 = w29_build_cli_k_put_u64_le(base, 8, 32) in
@@ -66,6 +71,7 @@ effect(mmap) fn arena_allocs(a:int) -> int = a <= 0 ? 0 : w29_build_cli_k_get_u6
 effect(mmap) fn arena_hwm(a:int) -> int = a <= 0 ? 0 : w29_build_cli_k_get_u64_le(a, 24);
 
 effect(mmap)
+/// Allocates an aligned byte range from the arena and returns its offset.
 fn w29_build_cli_arena_alloc(a:int, sz:int) -> int =
   a <= 0 || sz <= 0 ? 0 :
   let cap = w29_build_cli_k_get_u64_le(a, 0) in
@@ -81,14 +87,17 @@ fn w29_build_cli_arena_alloc(a:int, sz:int) -> int =
   a + cur + (_h & 0);
 
 effect(mmap)
+/// Resets the arena bump cursor back to zero.
 fn w29_build_cli_arena_reset(a:int) -> int = a <= 0 ? 0 : w29_build_cli_k_put_u64_le(a, 8, 32);
 
 effect(mmap)
+/// Copies bytes into the arena and returns the allocated slice offset.
 fn w29_build_cli_arena_copy(dst:int, src:int, n:int) -> int =
   n <= 0 ? 0 : n + w29_build_cli_k_memcpy(dst, 0, src, 0, n);
 
 // --- Slice{ptr, len} (16 B: s+0=ptr, s+8=len) ---
 effect(mmap)
+/// Packs pointer offset and length into a slice descriptor handle.
 fn w29_build_cli_slice_make(out:int, ptr:int, len:int) -> int =
   let _0 = w29_build_cli_k_put_u64_le(out, 0, ptr) in
   let _1 = w29_build_cli_k_put_u64_le(out, 8, len) in
@@ -99,28 +108,34 @@ effect(mmap) fn slice_len(s:int) -> int = w29_build_cli_k_get_u64_le(s, 8);
 
 // --- Memory / string iterate(step_fn, count, acc, ctx) helpers ---
 effect(mmap)
+/// Writes one fill byte during an iterative memset loop.
 fn w29_build_cli_k_memset_s(dst:int, i:int, val:int) -> int =
   let _w = ksb(dst, i, val) in dst + (_w & 0);
 
 effect(mmap)
+/// Fills n bytes of buffer b starting at off with byte value v.
 fn w29_build_cli_k_memset(dst:int, off:int, val:int, n:int) -> int =
   n <= 0 ? 0 : (iterate(w29_build_cli_k_memset_s, n, dst + off, val) & 0);
 
 effect(mmap)
+/// Copies one byte during an iterative memcpy loop.
 fn w29_build_cli_k_memcpy_s(dst:int, i:int, src:int) -> int =
   let _w = ksb(dst, i, kb(src, i)) in dst + (_w & 0);
 
 effect(mmap)
+/// Copies n bytes from src to dst inside buffer b.
 fn w29_build_cli_k_memcpy(dst:int, doff:int, src:int, soff:int, n:int) -> int =
   n <= 0 ? 0 : (iterate(w29_build_cli_k_memcpy_s, n, dst + doff, src + soff) & 0);
 
 effect(mmap)
+/// Compares one byte pair during an iterative equality check.
 fn w29_build_cli_k_memeq_s(a:int, i:int, scr:int) -> int =
   let b = w29_build_cli_k_get_u64_le(scr, 8) in
   let _u = kb(a, i) != kb(b, i) ? w29_build_cli_k_put_u32_le(scr, 0, 0) : 0 in
   a + (_u & 0);
 
 effect(mmap)
+/// Returns 1 if two n-byte buffer ranges are byte-for-byte equal.
 fn w29_build_cli_k_memeq(a:int, aoff:int, b:int, boff:int, n:int, scr:int) -> int =
   let _0 = w29_build_cli_k_put_u32_le(scr, 0, 1) in
   let _1 = w29_build_cli_k_put_u64_le(scr, 8, b + boff) in
@@ -128,12 +143,14 @@ fn w29_build_cli_k_memeq(a:int, aoff:int, b:int, boff:int, n:int, scr:int) -> in
   w29_build_cli_k_get_u32_le(scr, 0 + (_it & 0));
 
 effect(mmap)
+/// Returns 1 if two slice descriptors contain identical byte sequences.
 fn w29_build_cli_slice_eq(a:int, b:int, scr:int) -> int =
   let la = slice_len(a) in
   la != slice_len(b) ? 0 :
   w29_build_cli_k_memeq(slice_ptr(a), 0, slice_ptr(b), 0, la, scr);
 
 effect(mmap)
+/// Advances length counter until NUL terminator or max scan bound.
 fn w29_build_cli_k_cstr_len_s(buf:int, i:int, scr:int) -> int =
   let _u = w29_build_cli_k_get_u32_le(scr, 0) == 1 ? 0 :
     kb(buf, i) == 0 ? w29_build_cli_k_put_u32_le(scr, 0, 1) :
@@ -141,6 +158,7 @@ fn w29_build_cli_k_cstr_len_s(buf:int, i:int, scr:int) -> int =
   buf + (_u & 0);
 
 effect(mmap)
+/// Returns byte length of a NUL-terminated string up to cap.
 fn w29_build_cli_k_cstr_len(buf:int, off:int, maxn:int, scr:int) -> int =
   let _0 = w29_build_cli_k_put_u32_le(scr, 0, 0) in
   let _1 = w29_build_cli_k_put_u32_le(scr, 4, 0) in
@@ -148,6 +166,7 @@ fn w29_build_cli_k_cstr_len(buf:int, off:int, maxn:int, scr:int) -> int =
   w29_build_cli_k_get_u32_le(scr, 4 + (_it & 0));
 
 effect(mmap)
+/// Compares one byte pair of two NUL-terminated strings.
 fn w29_build_cli_k_cstr_eq_s(a:int, i:int, scr:int) -> int =
   let _u = w29_build_cli_k_get_u32_le(scr, 0) != 0 ? 0 :
     let b = w29_build_cli_k_get_u64_le(scr, 8) in
@@ -158,6 +177,7 @@ fn w29_build_cli_k_cstr_eq_s(a:int, i:int, scr:int) -> int =
   a + (_u & 0);
 
 effect(mmap)
+/// Returns 1 if two NUL-terminated strings match identically.
 fn w29_build_cli_k_cstr_eq(a:int, aoff:int, b:int, boff:int, maxn:int, scr:int) -> int =
   let _0 = w29_build_cli_k_put_u32_le(scr, 0, 0) in
   let _1 = w29_build_cli_k_put_u64_le(scr, 8, b + boff) in
@@ -165,6 +185,7 @@ fn w29_build_cli_k_cstr_eq(a:int, aoff:int, b:int, boff:int, maxn:int, scr:int) 
   w29_build_cli_k_get_u32_le(scr, 0 + (_it & 0)) == 1 ? 1 : 0;
 
 effect(mmap)
+/// Copies one byte of a C string into the output buffer.
 fn w29_build_cli_k_put_cstr_s(dst:int, i:int, scr:int) -> int =
   let _u = w29_build_cli_k_get_u32_le(scr, 0) == 1 ? 0 :
     let src = w29_build_cli_k_get_u64_le(scr, 8) in
@@ -175,6 +196,7 @@ fn w29_build_cli_k_put_cstr_s(dst:int, i:int, scr:int) -> int =
   dst + (_u & 0);
 
 effect(mmap)
+/// Writes a NUL-terminated string into buffer b at offset off.
 fn w29_build_cli_k_put_cstr(dst:int, off:int, src:int, soff:int, scr:int) -> int =
   let _0 = w29_build_cli_k_put_u32_le(scr, 0, 0) in
   let _1 = w29_build_cli_k_put_u32_le(scr, 4, 0) in
@@ -183,6 +205,7 @@ fn w29_build_cli_k_put_cstr(dst:int, off:int, src:int, soff:int, scr:int) -> int
   off + w29_build_cli_k_get_u32_le(scr, 4 + (_it & 0));
 
 effect(mmap)
+/// Extracts one decimal digit in reverse order for i64 formatting.
 fn w29_build_cli_k_put_dec_rev_s(scr:int, i:int, unused:int) -> int =
   let v = w29_build_cli_k_get_u64_le(scr, 0) in
   let cnt = w29_build_cli_k_get_u32_le(scr, 8) in
@@ -194,12 +217,14 @@ fn w29_build_cli_k_put_dec_rev_s(scr:int, i:int, unused:int) -> int =
   scr + (_u & 0);
 
 effect(mmap)
+/// Copies one reversed decimal digit into left-to-right order.
 fn w29_build_cli_k_put_dec_copy_s(dst:int, i:int, scr:int) -> int =
   let cnt = w29_build_cli_k_get_u32_le(scr, 8) in
   let _w = ksb(dst, i, kb(scr, 12 + cnt - 1 - i)) in
   dst + (_w & 0);
 
 effect(mmap)
+/// Formats signed 64-bit integer v as decimal ASCII into buffer b.
 fn w29_build_cli_k_put_i64(buf:int, off:int, v:int, scr:int) -> int =
   let neg = v < 0 ? 1 : 0 in
   let av = v < 0 ? (0 - v) : v in
@@ -213,6 +238,7 @@ fn w29_build_cli_k_put_i64(buf:int, off:int, v:int, scr:int) -> int =
 
 // Parse signed integer at buf+off. scr (32 B): scr+0=acc(u64), scr+8=ok(u32), scr+12=done(u32)
 effect(mmap)
+/// Consumes one decimal digit while parsing a signed 64-bit integer.
 fn w29_build_cli_k_parse_i64_s(buf:int, i:int, scr:int) -> int =
   let _u = w29_build_cli_k_get_u32_le(scr, 12) == 1 ? 0 :
     let c = kb(buf, i) in
@@ -224,6 +250,7 @@ fn w29_build_cli_k_parse_i64_s(buf:int, i:int, scr:int) -> int =
   buf + (_u & 0);
 
 effect(mmap)
+/// Parses a signed decimal 64-bit integer from buffer slice.
 fn w29_build_cli_k_parse_i64(buf:int, off:int, maxn:int, scr:int) -> int =
   let neg = kb(buf, off) == 45 ? 1 : 0 in
   let o0 = neg == 1 ? off + 1 : off in
@@ -236,6 +263,7 @@ fn w29_build_cli_k_parse_i64(buf:int, off:int, maxn:int, scr:int) -> int =
 
 // --- StrBuf (24 B header: sb+0=buf_ptr, sb+8=len, sb+16=cap) ---
 effect(mmap)
+/// Initializes a bounded string builder descriptor inside the arena.
 fn w29_build_cli_sb_init(sb:int, buf:int, cap:int) -> int =
   let _0 = w29_build_cli_k_put_u64_le(sb, 0, buf) in
   let _1 = w29_build_cli_k_put_u64_le(sb, 8, 0) in
@@ -247,6 +275,7 @@ effect(mmap) fn sb_len(sb:int) -> int = w29_build_cli_k_get_u64_le(sb, 8);
 effect(mmap) fn sb_cap(sb:int) -> int = w29_build_cli_k_get_u64_le(sb, 16);
 
 effect(mmap)
+/// Appends one byte to the string builder if capacity allows.
 fn w29_build_cli_sb_push_byte(sb:int, c:int) -> int =
   let ln = sb_len(sb) in
   ln >= sb_cap(sb) ? (0 - 1) :
@@ -254,6 +283,7 @@ fn w29_build_cli_sb_push_byte(sb:int, c:int) -> int =
   w29_build_cli_k_put_u64_le(sb, 8, ln + 1 + (_w & 0));
 
 effect(mmap)
+/// Appends a byte slice to the string builder if capacity allows.
 fn w29_build_cli_sb_push_slice(sb:int, ptr:int, n:int) -> int =
   let ln = sb_len(sb) in
   ln + n > sb_cap(sb) ? (0 - 1) :
@@ -261,11 +291,13 @@ fn w29_build_cli_sb_push_slice(sb:int, ptr:int, n:int) -> int =
   w29_build_cli_k_put_u64_le(sb, 8, ln + n + (_c & 0));
 
 effect(mmap)
+/// Appends a NUL-terminated C string to the string builder.
 fn w29_build_cli_sb_push_cstr(sb:int, src:int, scr:int) -> int =
   let n = w29_build_cli_k_cstr_len(src, 0, 4096, scr) in
   w29_build_cli_sb_push_slice(sb, src, n);
 
 effect(mmap)
+/// Formats and appends a signed 64-bit integer to the string builder.
 fn w29_build_cli_sb_push_i64(sb:int, v:int, scr:int) -> int =
   let ln = sb_len(sb) in
   ln + 24 > sb_cap(sb) ? (0 - 1) :
@@ -273,6 +305,7 @@ fn w29_build_cli_sb_push_i64(sb:int, v:int, scr:int) -> int =
   w29_build_cli_k_put_u64_le(sb, 8, e);
 
 effect(mmap)
+/// Appends a trailing NUL byte and returns the string builder slice offset.
 fn w29_build_cli_sb_finish_cstr(sb:int) -> int =
   let ln = sb_len(sb) in
   let _z = ln < sb_cap(sb) ? ksb(sb_ptr(sb), ln, 0) : 0 in
@@ -280,6 +313,7 @@ fn w29_build_cli_sb_finish_cstr(sb:int) -> int =
 
 // --- write_all_fd ---
 effect(write,mmap)
+/// Performs one write syscall iteration to drain remaining bytes to fd.
 fn w29_build_cli_k_write_all_s(buf:int, i:int, scr:int) -> int =
   let err = w29_build_cli_k_get_u32_le(scr, 8) in
   let rem = w29_build_cli_k_get_u32_le(scr, 4) in
@@ -291,6 +325,7 @@ fn w29_build_cli_k_write_all_s(buf:int, i:int, scr:int) -> int =
   buf + (_u & 0);
 
 effect(write,mmap)
+/// Writes all n bytes from buffer ptr to file descriptor fd.
 fn w29_build_cli_k_write_all_fd(fd:int, buf:int, off:int, n:int, scr:int) -> int =
   n <= 0 ? 0 :
   let _0 = w29_build_cli_k_put_u32_le(scr, 0, off) in
@@ -303,29 +338,35 @@ fn w29_build_cli_k_write_all_fd(fd:int, buf:int, off:int, n:int, scr:int) -> int
   err == 0 && rem == 0 ? 0 : (0 - 1);
 
 effect(write,mmap)
+/// Writes n bytes from buffer ptr to stdout.
 fn w29_build_cli_k_print_buf(buf:int, len:int, scr:int) -> int = w29_build_cli_k_write_all_fd(1, buf, 0, len, scr);
 
 // --- Ergonomic ASCII & path builders (zero-libc) ---
 effect(mmap)
+/// Appends 2 literal ASCII bytes to the staging buffer.
 fn w29_build_cli_k_p2(b:int, o:int, c0:int, c1:int) -> int =
   let _0 = ksb(b, o, c0) in
   let _1 = ksb(b + (_0 & 0), o + 1, c1) in
   o + 2 + (_1 & 0);
 
 effect(mmap)
+/// Appends 4 literal ASCII bytes to the staging buffer.
 fn w29_build_cli_k_p4(b:int, o:int, c0:int, c1:int, c2:int, c3:int) -> int =
   w29_build_cli_k_p2(b, w29_build_cli_k_p2(b, o, c0, c1), c2, c3);
 
 effect(mmap)
+/// Appends 8 literal ASCII bytes to the staging buffer.
 fn w29_build_cli_k_p8(b:int, o:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int =
   w29_build_cli_k_p4(b, w29_build_cli_k_p4(b, o, c0, c1, c2, c3), c4, c5, c6, c7);
 
 effect(mmap)
+/// Appends a terminating NUL byte to the staging buffer.
 fn w29_build_cli_k_pz(b:int, o:int) -> int =
   let _0 = ksb(b, o, 0) in
   o + 1 + (_0 & 0);
 
 effect(mmap)
+/// Joins two path segments with '/' into the destination buffer.
 fn w29_build_cli_k_path_join(dst:int, dir:int, suf:int, scr:int) -> int =
   let o1 = w29_build_cli_k_put_cstr(dst, 0, dir, 0, scr) in
   let _s = ksb(dst, o1, 47) in
@@ -335,6 +376,7 @@ fn w29_build_cli_k_path_join(dst:int, dir:int, suf:int, scr:int) -> int =
 
 // --- Mission 4.1: safe ByteSlice allocation & remaining-capacity helpers ---
 effect(mmap)
+/// Returns remaining free bytes available in the arena.
 fn w29_build_cli_arena_remaining(a:int) -> int =
   a <= 0 ? 0 :
   let cap = w29_build_cli_k_get_u64_le(a, 0) in
@@ -344,6 +386,7 @@ fn w29_build_cli_arena_remaining(a:int) -> int =
 // Allocates sz bytes from arena a and writes {ptr, sz} into out_hdr (16 B).
 // Returns 0 on OK, 401 on invalid sz/out_hdr, 402 on invalid arena or OOM.
 effect(mmap)
+/// Allocates a slice descriptor backed by n arena bytes.
 fn w29_build_cli_arena_alloc_slice(a:int, out_hdr:int, sz:int) -> int =
   (out_hdr <= 0 || sz <= 0) ? 401 :
   (a <= 0) ? 402 :
@@ -523,6 +566,7 @@ effect(mmap) fn init_g_9(p:int) -> int = init_w_144(p) + init_w_145(p) + init_w_
 effect(mmap) fn init_t_0(p:int) -> int = init_g_0(p) + init_g_1(p) + init_g_2(p) + init_g_3(p) + init_g_4(p) + init_g_5(p) + init_g_6(p) + init_g_7(p) + init_g_8(p) + init_g_9(p);
 effect(mmap) fn init_pool(p:int) -> int = init_t_0(p);
 effect(openat, read, write, close, mmap, proc, exit_group)
+/// Entrypoint orchestrating pure-GS CLI build dispatch.
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   let mem = sys_mmap_rw(65536) in

@@ -13,6 +13,7 @@ import "std/slice.gs"
 //   gs_check_phase0_moratorium.elf --check-list < paths.txt
 //   gs_check_phase0_moratorium.elf [--base <git-ref>]
 
+/// Copies one byte from source pointer into buffer b while stopping at NUL or cap.
 fn copy_from_ptr_step(acc:int, k:int, b:int) -> int =
   let dst = bslice_get_u32_le(b, 0) in
   let n = bslice_get_u32_le(b, 4) in
@@ -20,6 +21,7 @@ fn copy_from_ptr_step(acc:int, k:int, b:int) -> int =
   k < n ? buf_set_byte(b, dst + k, buf_byte(src, k)) : 0;
 
 effect(mmap)
+/// Copies a NUL-terminated C string from ptr into buffer b at dst_off.
 fn copy_cstr_ptr(b:int, dst_off:int, src:int, max_len:int) -> int =
   let raw = bslice_cstr_len(src, 1024) in
   let n = raw < max_len ? raw : max_len in
@@ -30,6 +32,7 @@ fn copy_cstr_ptr(b:int, dst_off:int, src:int, max_len:int) -> int =
   let w4 = buf_set_byte(b, dst_off + n, 0) in
   n + (w0 + w1 + w2 + w3 + w4) * 0;
 
+/// Compares one byte pair across two buffer slices and clears match state on mismatch.
 fn bytes_eq_step(acc:int, k:int, b:int) -> int =
   let a = bslice_get_u32_le(b, 0) in
   let c = bslice_get_u32_le(b, 4) in
@@ -37,12 +40,14 @@ fn bytes_eq_step(acc:int, k:int, b:int) -> int =
   k >= n ? acc :
   buf_byte(b, a + k) == buf_byte(b, c + k) ? acc : 0;
 
+/// Returns 1 if two len-byte slices in buffer b are equal.
 fn w22_gs_check_phase0_moratorium_73b8b2_bytes_eq(b:int, off1:int, off2:int, n:int) -> int =
   let w0 = bslice_put_u32_le(b, 0, off1) in
   let w1 = bslice_put_u32_le(b, 4, off2) in
   let w2 = bslice_put_u32_le(b, 8, n) in
   iterate(bytes_eq_step, n, 1, b) + (w0 + w1 + w2) * 0;
 
+/// Tests whether needle matches haystack at offset pos.
 fn w22_gs_check_phase0_moratorium_73b8b2_contains_step(acc:int, k:int, b:int) -> int =
   acc == 1 ? 1 :
   let base = bslice_get_u32_le(b, 16) in
@@ -51,6 +56,7 @@ fn w22_gs_check_phase0_moratorium_73b8b2_contains_step(acc:int, k:int, b:int) ->
   let plen = bslice_get_u32_le(b, 28) in
   (k + plen > n) ? 0 : w22_gs_check_phase0_moratorium_73b8b2_bytes_eq(b, base + k, pat, plen);
 
+/// Returns 1 if buffer haystack contains needle substring.
 fn w22_gs_check_phase0_moratorium_73b8b2_buf_contains(b:int, off:int, n:int, pat_off:int, plen:int) -> int =
   n < plen ? 0 :
   let w0 = bslice_put_u32_le(b, 16, off) in
@@ -59,6 +65,7 @@ fn w22_gs_check_phase0_moratorium_73b8b2_buf_contains(b:int, off:int, n:int, pat
   let w3 = bslice_put_u32_le(b, 28, plen) in
   iterate(w22_gs_check_phase0_moratorium_73b8b2_contains_step, n - plen + 1, 0, b) + (w0 + w1 + w2 + w3) * 0;
 
+/// Compares one byte of the line header against the pure-GS marker prefix.
 fn match_hdr_step(acc:int, k:int, b:int) -> int =
   acc == 1 ? 1 :
   let base = bslice_get_u32_le(b, 16) in
@@ -70,6 +77,7 @@ fn match_hdr_step(acc:int, k:int, b:int) -> int =
   (k + 12 == n) ? 1 :
   buf_byte(b, base + k + 12) == 47 ? 1 : 0;
 
+/// Returns 1 if line begins with a valid pure-GS header prefix.
 fn is_hdr_pure_gs(b:int, off:int, n:int) -> int =
   n < 12 ? 0 :
   let w0 = bslice_put_u32_le(b, 16, off) in
@@ -77,17 +85,20 @@ fn is_hdr_pure_gs(b:int, off:int, n:int) -> int =
   let w2 = bslice_put_u32_le(b, 24, 512) in
   iterate(match_hdr_step, n - 11, 0, b) + (w0 + w1 + w2) * 0;
 
+/// Tracks the last '/' offset to locate the basename of a path slice.
 fn base_start_step(acc:int, k:int, b:int) -> int =
   let base = bslice_get_u32_le(b, 32) in
   let n = bslice_get_u32_le(b, 36) in
   k >= n ? acc :
   buf_byte(b, base + k) == 47 ? (k + 1) : acc;
 
+/// Returns byte offset where the filename basename starts in a path slice.
 fn basename_start(b:int, off:int, n:int) -> int =
   let w0 = bslice_put_u32_le(b, 32, off) in
   let w1 = bslice_put_u32_le(b, 36, n) in
   iterate(base_start_step, n, 0, b) + (w0 + w1) * 0;
 
+/// Populates forbidden file extension and path pattern tables inside buffer b.
 fn init_patterns(b:int) -> int =
   // 512: "-hdr-pure-gs" (12)
   let s0 = buf_set_byte(b, 512, 45) + buf_set_byte(b, 513, 104) + buf_set_byte(b, 514, 100) + buf_set_byte(b, 515, 114) +
@@ -130,6 +141,7 @@ fn init_patterns(b:int) -> int =
            buf_set_byte(b, 720, 117) + buf_set_byte(b, 721, 112) in
   (s0 + s1 + s2 + s3 + s4 + s5 + s6 + s7 + s8) & 1;
 
+/// Initializes static git diff command string constants inside buffer b.
 fn init_git_strs(b:int) -> int =
   // 2600: "/usr/bin/git\0"
   let g0 = buf_set_byte(b, 2600, 47) + buf_set_byte(b, 2601, 117) + buf_set_byte(b, 2602, 115) + buf_set_byte(b, 2603, 114) +
@@ -157,6 +169,7 @@ fn init_git_strs(b:int) -> int =
            buf_set_byte(b, 2700, 0) in
   (g0 + g1 + g2 + g3 + g4 + g5) & 1;
 
+/// Returns 1 if path ends with a forbidden foreign source extension.
 fn w22_gs_check_phase0_moratorium_73b8b2_is_foreign_ext(b:int, bo:int, bn:int) -> int =
   let e_c = (bn >= 2 && buf_byte(b, bo + bn - 2) == 46 && buf_byte(b, bo + bn - 1) == 99) ? 1 : 0 in
   e_c == 1 ? 1 :
@@ -177,6 +190,7 @@ fn w22_gs_check_phase0_moratorium_73b8b2_is_foreign_ext(b:int, bo:int, bn:int) -
   let e_orig = (bn >= 5 && buf_byte(b, bo + bn - 5) == 46 && buf_byte(b, bo + bn - 4) == 111 && buf_byte(b, bo + bn - 3) == 114 && buf_byte(b, bo + bn - 2) == 105 && buf_byte(b, bo + bn - 1) == 103) ? 1 : 0 in
   e_orig;
 
+/// Returns 1 if path violates phase-0 moratorium policy rules.
 fn w22_gs_check_phase0_moratorium_73b8b2_is_forbidden(b:int, off:int, n:int) -> int =
   n <= 0 ? 0 :
   is_hdr_pure_gs(b, off, n) == 1 ? 1 :
@@ -207,6 +221,7 @@ fn w22_gs_check_phase0_moratorium_73b8b2_is_forbidden(b:int, off:int, n:int) -> 
   m_elf == 0 ? 0 :
   (n == 28 && w22_gs_check_phase0_moratorium_73b8b2_bytes_eq(b, off, 640, 28) == 1) ? 0 : 1;
 
+/// Extracts one decimal digit in reverse order for unsigned 64-bit formatting.
 fn w22_gs_check_phase0_moratorium_73b8b2_fmt_u64_rev_step(acc:int, k:int, b:int) -> int =
   let done = acc / 65536 in
   let len = acc % 65536 in
@@ -219,12 +234,14 @@ fn w22_gs_check_phase0_moratorium_73b8b2_fmt_u64_rev_step(acc:int, k:int, b:int)
   let nlen = len + 1 in
   (nv == 0 ? (65536 + nlen) : nlen) + (d0 + w0) * 0;
 
+/// Copies reversed decimal digits into canonical left-to-right order.
 fn fmt_u64_rev_copy(acc:int, k:int, b:int) -> int =
   let dst = bslice_get_u32_le(b, 40) in
   let tmp = bslice_get_u32_le(b, 44) in
   let n = bslice_get_u32_le(b, 48) in
   k < n ? buf_set_byte(b, dst + k, buf_byte(b, tmp + n - 1 - k)) : 0;
 
+/// Formats unsigned integer v as decimal ASCII inside buffer b.
 fn w22_gs_check_phase0_moratorium_73b8b2_fmt_u64(b:int, dst_off:int, v:int) -> int =
   let tmp = 3264 in
   let w0 = bslice_put_u32_le(b, 40, dst_off) in
@@ -236,6 +253,7 @@ fn w22_gs_check_phase0_moratorium_73b8b2_fmt_u64(b:int, dst_off:int, v:int) -> i
   n + (w0 + w1 + wv + w2 + w3) * 0;
 
 effect(write)
+/// Prints a moratorium violation line for a blocked path.
 fn report_block(b:int, off:int, n:int) -> int =
   let w0 = sys_write(2, "MORATORIUM_BLOCK: ", 18) in
   let w1 = sys_write(2, b + off, n) in
@@ -243,6 +261,7 @@ fn report_block(b:int, off:int, n:int) -> int =
   1 + (w0 + w1 + w2) * 0;
 
 effect(write, mem)
+/// Prints summary failure count of moratorium violations.
 fn report_fail_count(b:int, bad:int) -> int =
   let w0 = sys_write(2, "PHASE0_MORATORIUM_FAIL count=", 29) in
   let nl = w22_gs_check_phase0_moratorium_73b8b2_fmt_u64(b, 3200, bad) in
@@ -251,11 +270,13 @@ fn report_fail_count(b:int, bad:int) -> int =
   1 + (w0 + w1 + w2) * 0;
 
 effect(write)
+/// Prints phase-0 moratorium PASS summary line.
 fn report_ok(x:int) -> int =
   let w0 = sys_write(1, "PHASE0_MORATORIUM_OK\n", 21) in
   0 + (w0 + x) * 0;
 
 effect(write, mem)
+/// Evaluates one changed file path line against moratorium rules.
 fn check_line(b:int, off:int, n:int, bad:int) -> int =
   n <= 0 ? bad :
   let n2 = buf_byte(b, off + n - 1) == 13 ? (n - 1) : n in
@@ -263,6 +284,7 @@ fn check_line(b:int, off:int, n:int, bad:int) -> int =
   w22_gs_check_phase0_moratorium_73b8b2_is_forbidden(b, off, n2) == 1 ? (bad + report_block(b, off, n2)) : bad;
 
 effect(write, mem)
+/// Splits input buffer into newline-delimited path lines and checks each.
 fn w22_gs_check_phase0_moratorium_73b8b2_scan_buf_step(acc:int, pos:int, b:int) -> int =
   let len = bslice_get_u32_le(b, 64) in
   let start = bslice_get_u32_le(b, 68) in
@@ -278,6 +300,7 @@ fn w22_gs_check_phase0_moratorium_73b8b2_scan_buf_step(acc:int, pos:int, b:int) 
   ) : acc;
 
 effect(read, write, mem)
+/// Reads one chunk from file descriptor into buffer b until EOF or cap.
 fn w22_gs_check_phase0_moratorium_73b8b2_read_all_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
   let total = acc % 1048576 in
@@ -288,6 +311,7 @@ fn w22_gs_check_phase0_moratorium_73b8b2_read_all_step(acc:int, k:int, b:int) ->
   r <= 0 ? (1048576 + total) : (total + r);
 
 effect(read, write, mem)
+/// Reads changed paths from file descriptor fd and verifies moratorium rules.
 fn check_fd(fd:int, b:int) -> int =
   let wf = bslice_put_u32_le(b, 72, fd) in
   let total = (iterate(w22_gs_check_phase0_moratorium_73b8b2_read_all_step, 1024, 0, b)) % 1048576 in
@@ -296,83 +320,102 @@ fn check_fd(fd:int, b:int) -> int =
   let bad = iterate(w22_gs_check_phase0_moratorium_73b8b2_scan_buf_step, total + 1, 0, b) in
   (bad > 0 ? report_fail_count(b, bad) : report_ok(0)) + (wf + wl + ws) * 0;
 
+/// Writes one byte literal into the self-test staging buffer.
 fn put_c(b:int, off:int, c:int) -> int = buf_set_byte(b, 1024 + off, c);
 
+/// Stages self-test fixture for pure-GS header matching.
 fn st_hdr(b:int) -> int =
   let d = put_c(b,0,105)+put_c(b,1,110)+put_c(b,2,116)+put_c(b,3,101)+put_c(b,4,103)+put_c(b,5,114)+put_c(b,6,97)+put_c(b,7,116)+put_c(b,8,105)+put_c(b,9,111)+put_c(b,10,110)+put_c(b,11,47)+put_c(b,12,102)+put_c(b,13,111)+put_c(b,14,111)+put_c(b,15,45)+put_c(b,16,104)+put_c(b,17,100)+put_c(b,18,114)+put_c(b,19,45)+put_c(b,20,112)+put_c(b,21,117)+put_c(b,22,114)+put_c(b,23,101)+put_c(b,24,45)+put_c(b,25,103)+put_c(b,26,115)+put_c(b,27,47)+put_c(b,28,98)+put_c(b,29,97)+put_c(b,30,114)+put_c(b,31,46)+put_c(b,32,103)+put_c(b,33,115) in
   w22_gs_check_phase0_moratorium_73b8b2_is_forbidden(b, 1024, 34) + d * 0;
 
+/// Stages self-test fixture for eliminated legacy pattern.
 fn st_elim(b:int) -> int =
   let d = put_c(b,0,115)+put_c(b,1,101)+put_c(b,2,108)+put_c(b,3,102)+put_c(b,4,104)+put_c(b,5,111)+put_c(b,6,115)+put_c(b,7,116)+put_c(b,8,45)+put_c(b,9,112)+put_c(b,10,117)+put_c(b,11,114)+put_c(b,12,101)+put_c(b,13,45)+put_c(b,14,103)+put_c(b,15,115)+put_c(b,16,47)+put_c(b,17,103)+put_c(b,18,115)+put_c(b,19,95)+put_c(b,20,99)+put_c(b,21,111)+put_c(b,22,114)+put_c(b,23,101)+put_c(b,24,117)+put_c(b,25,116)+put_c(b,26,105)+put_c(b,27,108)+put_c(b,28,115)+put_c(b,29,95)+put_c(b,30,101)+put_c(b,31,108)+put_c(b,32,105)+put_c(b,33,109)+put_c(b,34,95)+put_c(b,35,119)+put_c(b,36,57)+put_c(b,37,57)+put_c(b,38,46)+put_c(b,39,103)+put_c(b,40,115) in
   w22_gs_check_phase0_moratorium_73b8b2_is_forbidden(b, 1024, 41) + d * 0;
 
+/// Stages self-test fixture for callback/foreign path check.
 fn st_cb(b:int) -> int =
   let d = put_c(b,0,105)+put_c(b,1,110)+put_c(b,2,116)+put_c(b,3,101)+put_c(b,4,103)+put_c(b,5,114)+put_c(b,6,97)+put_c(b,7,116)+put_c(b,8,105)+put_c(b,9,111)+put_c(b,10,110)+put_c(b,11,47)+put_c(b,12,99)+put_c(b,13,111)+put_c(b,14,114)+put_c(b,15,101)+put_c(b,16,115)+put_c(b,17,45)+put_c(b,18,98)+put_c(b,19,117)+put_c(b,20,110)+put_c(b,21,100)+put_c(b,22,108)+put_c(b,23,101)+put_c(b,24,45)+put_c(b,25,49)+put_c(b,26,50)+put_c(b,27,51)+put_c(b,28,47)+put_c(b,29,97)+put_c(b,30,46)+put_c(b,31,103)+put_c(b,32,115) in
   w22_gs_check_phase0_moratorium_73b8b2_is_forbidden(b, 1024, 33) + d * 0;
 
+/// Stages self-test fixture for script path check.
 fn st_sc(b:int) -> int =
   let d = put_c(b,0,100)+put_c(b,1,111)+put_c(b,2,99)+put_c(b,3,115)+put_c(b,4,47)+put_c(b,5,83)+put_c(b,6,67)+put_c(b,7,79)+put_c(b,8,82)+put_c(b,9,69)+put_c(b,10,67)+put_c(b,11,65)+put_c(b,12,82)+put_c(b,13,68)+put_c(b,14,95)+put_c(b,15,87)+put_c(b,16,57)+put_c(b,17,57)+put_c(b,18,57)+put_c(b,19,46)+put_c(b,20,109)+put_c(b,21,100) in
   w22_gs_check_phase0_moratorium_73b8b2_is_forbidden(b, 1024, 22) + d * 0;
 
+/// Stages first tracked ELF self-test path fixture.
 fn st_elf1(b:int) -> int =
   let d = put_c(b,0,115)+put_c(b,1,101)+put_c(b,2,108)+put_c(b,3,102)+put_c(b,4,104)+put_c(b,5,111)+put_c(b,6,115)+put_c(b,7,116)+put_c(b,8,45)+put_c(b,9,112)+put_c(b,10,117)+put_c(b,11,114)+put_c(b,12,101)+put_c(b,13,45)+put_c(b,14,103)+put_c(b,15,115)+put_c(b,16,47)+put_c(b,17,98)+put_c(b,18,105)+put_c(b,19,110)+put_c(b,20,47)+put_c(b,21,100)+put_c(b,22,101)+put_c(b,23,114)+put_c(b,24,105)+put_c(b,25,118)+put_c(b,26,101)+put_c(b,27,100)+put_c(b,28,95)+put_c(b,29,116)+put_c(b,30,111)+put_c(b,31,111)+put_c(b,32,108)+put_c(b,33,46)+put_c(b,34,101)+put_c(b,35,108)+put_c(b,36,102) in
   w22_gs_check_phase0_moratorium_73b8b2_is_forbidden(b, 1024, 37) + d * 0;
 
+/// Stages second tracked ELF self-test path fixture.
 fn st_elf2(b:int) -> int =
   let d = put_c(b,0,116)+put_c(b,1,111)+put_c(b,2,111)+put_c(b,3,108)+put_c(b,4,115)+put_c(b,5,47)+put_c(b,6,103)+put_c(b,7,115)+put_c(b,8,45)+put_c(b,9,115)+put_c(b,10,121)+put_c(b,11,109)+put_c(b,12,98)+put_c(b,13,111)+put_c(b,14,108)+put_c(b,15,45)+put_c(b,16,115)+put_c(b,17,116)+put_c(b,18,111)+put_c(b,19,114)+put_c(b,20,101)+put_c(b,21,47)+put_c(b,22,103)+put_c(b,23,115)+put_c(b,24,95)+put_c(b,25,115)+put_c(b,26,121)+put_c(b,27,109)+put_c(b,28,115)+put_c(b,29,116)+put_c(b,30,111)+put_c(b,31,114)+put_c(b,32,101)+put_c(b,33,95)+put_c(b,34,100)+put_c(b,35,97)+put_c(b,36,103)+put_c(b,37,46)+put_c(b,38,101)+put_c(b,39,108)+put_c(b,40,102) in
   w22_gs_check_phase0_moratorium_73b8b2_is_forbidden(b, 1024, 41) + d * 0;
 
+/// Stages bootstrap gs-seed ELF self-test fixture.
 fn st_seed(b:int) -> int =
   let d = put_c(b,0,98)+put_c(b,1,111)+put_c(b,2,111)+put_c(b,3,116)+put_c(b,4,115)+put_c(b,5,116)+put_c(b,6,114)+put_c(b,7,97)+put_c(b,8,112)+put_c(b,9,47)+put_c(b,10,103)+put_c(b,11,115)+put_c(b,12,45)+put_c(b,13,115)+put_c(b,14,101)+put_c(b,15,101)+put_c(b,16,100)+put_c(b,17,46)+put_c(b,18,120)+put_c(b,19,56)+put_c(b,20,54)+put_c(b,21,95)+put_c(b,22,54)+put_c(b,23,52)+put_c(b,24,46)+put_c(b,25,101)+put_c(b,26,108)+put_c(b,27,102) in
   (w22_gs_check_phase0_moratorium_73b8b2_is_forbidden(b, 1024, 28) == 0 ? 1 : 0) + d * 0;
 
+/// Stages bootstrap SHA256SUMS self-test fixture.
 fn st_seed_sha(b:int) -> int =
   let d = put_c(b,0,98)+put_c(b,1,111)+put_c(b,2,111)+put_c(b,3,116)+put_c(b,4,115)+put_c(b,5,116)+put_c(b,6,114)+put_c(b,7,97)+put_c(b,8,112)+put_c(b,9,47)+put_c(b,10,103)+put_c(b,11,115)+put_c(b,12,45)+put_c(b,13,115)+put_c(b,14,101)+put_c(b,15,101)+put_c(b,16,100)+put_c(b,17,46)+put_c(b,18,120)+put_c(b,19,56)+put_c(b,20,54)+put_c(b,21,95)+put_c(b,22,54)+put_c(b,23,52)+put_c(b,24,46)+put_c(b,25,101)+put_c(b,26,108)+put_c(b,27,102)+put_c(b,28,46)+put_c(b,29,115)+put_c(b,30,104)+put_c(b,31,97)+put_c(b,32,50)+put_c(b,33,53)+put_c(b,34,54) in
   (w22_gs_check_phase0_moratorium_73b8b2_is_forbidden(b, 1024, 35) == 0 ? 1 : 0) + d * 0;
 
+/// Stages .gitignore self-test path fixture.
 fn st_gitignore(b:int) -> int =
   let d = put_c(b,0,46)+put_c(b,1,103)+put_c(b,2,105)+put_c(b,3,116)+put_c(b,4,105)+put_c(b,5,103)+put_c(b,6,110)+put_c(b,7,111)+put_c(b,8,114)+put_c(b,9,101) in
   (w22_gs_check_phase0_moratorium_73b8b2_is_forbidden(b, 1024, 10) == 0 ? 1 : 0) + d * 0;
 
+/// Stages self-path moratorium exemption fixture.
 fn st_self(b:int) -> int =
   let d = put_c(b,0,115)+put_c(b,1,99)+put_c(b,2,114)+put_c(b,3,105)+put_c(b,4,112)+put_c(b,5,116)+put_c(b,6,115)+put_c(b,7,47)+put_c(b,8,112)+put_c(b,9,117)+put_c(b,10,114)+put_c(b,11,101)+put_c(b,12,45)+put_c(b,13,103)+put_c(b,14,115)+put_c(b,15,47)+put_c(b,16,103)+put_c(b,17,115)+put_c(b,18,95)+put_c(b,19,99)+put_c(b,20,104)+put_c(b,21,101)+put_c(b,22,99)+put_c(b,23,107)+put_c(b,24,95)+put_c(b,25,112)+put_c(b,26,104)+put_c(b,27,97)+put_c(b,28,115)+put_c(b,29,101)+put_c(b,30,48)+put_c(b,31,95)+put_c(b,32,109)+put_c(b,33,111)+put_c(b,34,114)+put_c(b,35,97)+put_c(b,36,116)+put_c(b,37,111)+put_c(b,38,114)+put_c(b,39,105)+put_c(b,40,117)+put_c(b,41,109)+put_c(b,42,46)+put_c(b,43,103)+put_c(b,44,115) in
   (w22_gs_check_phase0_moratorium_73b8b2_is_forbidden(b, 1024, 45) == 0 ? 1 : 0) + d * 0;
 
+/// Stages MCP stdio path self-test fixture.
 fn st_stdio(b:int) -> int =
   let d = put_c(b,0,115)+put_c(b,1,116)+put_c(b,2,100)+put_c(b,3,47)+put_c(b,4,105)+put_c(b,5,111)+put_c(b,6,46)+put_c(b,7,103)+put_c(b,8,115) in
   (w22_gs_check_phase0_moratorium_73b8b2_is_forbidden(b, 1024, 9) == 0 ? 1 : 0) + d * 0;
 
 // "std/foo_gate.gs" (15) -> forbidden
+/// Stages std gate path self-test fixture.
 fn st_std_gate(b:int) -> int =
   let d = put_c(b,0,115)+put_c(b,1,116)+put_c(b,2,100)+put_c(b,3,47)+put_c(b,4,102)+put_c(b,5,111)+put_c(b,6,111)+put_c(b,7,95)+put_c(b,8,103)+put_c(b,9,97)+put_c(b,10,116)+put_c(b,11,101)+put_c(b,12,46)+put_c(b,13,103)+put_c(b,14,115) in
   w22_gs_check_phase0_moratorium_73b8b2_is_forbidden(b, 1024, 15) + d * 0;
 
 // "tools/x-parts/a.gs" (18) -> forbidden
+/// Stages parts directory path self-test fixture.
 fn st_parts_dir(b:int) -> int =
   let d = put_c(b,0,116)+put_c(b,1,111)+put_c(b,2,111)+put_c(b,3,108)+put_c(b,4,115)+put_c(b,5,47)+put_c(b,6,120)+put_c(b,7,45)+put_c(b,8,112)+put_c(b,9,97)+put_c(b,10,114)+put_c(b,11,116)+put_c(b,12,115)+put_c(b,13,47)+put_c(b,14,97)+put_c(b,15,46)+put_c(b,16,103)+put_c(b,17,115) in
   w22_gs_check_phase0_moratorium_73b8b2_is_forbidden(b, 1024, 18) + d * 0;
 
 // "tools/a.gs.mcpbackup.1" (22) -> forbidden
+/// Stages MCP backup path self-test fixture.
 fn st_mcpbak(b:int) -> int =
   let d = put_c(b,0,116)+put_c(b,1,111)+put_c(b,2,111)+put_c(b,3,108)+put_c(b,4,115)+put_c(b,5,47)+put_c(b,6,97)+put_c(b,7,46)+put_c(b,8,103)+put_c(b,9,115)+put_c(b,10,46)+put_c(b,11,109)+put_c(b,12,99)+put_c(b,13,112)+put_c(b,14,98)+put_c(b,15,97)+put_c(b,16,99)+put_c(b,17,107)+put_c(b,18,117)+put_c(b,19,112)+put_c(b,20,46)+put_c(b,21,49) in
   w22_gs_check_phase0_moratorium_73b8b2_is_forbidden(b, 1024, 22) + d * 0;
 
 // "tools/foo.py" (12) -> forbidden
+/// Stages forbidden .py path self-test fixture.
 fn st_py(b:int) -> int =
   let d = put_c(b,0,116)+put_c(b,1,111)+put_c(b,2,111)+put_c(b,3,108)+put_c(b,4,115)+put_c(b,5,47)+put_c(b,6,102)+put_c(b,7,111)+put_c(b,8,111)+put_c(b,9,46)+put_c(b,10,112)+put_c(b,11,121) in
   w22_gs_check_phase0_moratorium_73b8b2_is_forbidden(b, 1024, 12) + d * 0;
 
 // "tools/foo.sh" (12) -> forbidden
+/// Stages forbidden .sh path self-test fixture.
 fn st_sh(b:int) -> int =
   let d = put_c(b,0,116)+put_c(b,1,111)+put_c(b,2,111)+put_c(b,3,108)+put_c(b,4,115)+put_c(b,5,47)+put_c(b,6,102)+put_c(b,7,111)+put_c(b,8,111)+put_c(b,9,46)+put_c(b,10,115)+put_c(b,11,104) in
   w22_gs_check_phase0_moratorium_73b8b2_is_forbidden(b, 1024, 12) + d * 0;
 
 // "tools/evo/a.gs" (14) -> allowed
+/// Stages allowed evolution path self-test fixture.
 fn st_evo_ok(b:int) -> int =
   let d = put_c(b,0,116)+put_c(b,1,111)+put_c(b,2,111)+put_c(b,3,108)+put_c(b,4,115)+put_c(b,5,47)+put_c(b,6,101)+put_c(b,7,118)+put_c(b,8,111)+put_c(b,9,47)+put_c(b,10,97)+put_c(b,11,46)+put_c(b,12,103)+put_c(b,13,115) in
   (w22_gs_check_phase0_moratorium_73b8b2_is_forbidden(b, 1024, 14) == 0 ? 1 : 0) + d * 0;
 
 effect(write, fs_ro, mem)
+/// Runs all built-in phase-0 moratorium self-test assertions.
 fn run_self_test(b:int) -> int =
   let pass = st_hdr(b) + st_elim(b) + st_cb(b) + st_sc(b) + st_elf1(b) + st_elf2(b) +
              st_seed(b) + st_seed_sha(b) + st_gitignore(b) + st_self(b) + st_stdio(b) +
@@ -388,6 +431,7 @@ fn run_self_test(b:int) -> int =
   (fail == 0 ? 0 : 1) + (w0 + w1 + w2 + w3 + w4) * 0;
 
 effect(mmap)
+/// Returns 1 if CLI argument requests --selftest.
 fn w22_gs_check_phase0_moratorium_73b8b2_is_selftest_arg(p:int) -> int =
   bslice_cstr_len(p, 1024) == 11 &&
   buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==115 && buf_byte(p,3)==101 &&
@@ -395,6 +439,7 @@ fn w22_gs_check_phase0_moratorium_73b8b2_is_selftest_arg(p:int) -> int =
   buf_byte(p,8)==101 && buf_byte(p,9)==115 && buf_byte(p,10)==116 ? 1 : 0;
 
 effect(mmap)
+/// Returns 1 if CLI argument requests checklist mode.
 fn is_checklist_arg(p:int) -> int =
   bslice_cstr_len(p, 1024) == 12 &&
   buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==99 && buf_byte(p,3)==104 &&
@@ -402,12 +447,14 @@ fn is_checklist_arg(p:int) -> int =
   buf_byte(p,8)==108 && buf_byte(p,9)==105 && buf_byte(p,10)==115 && buf_byte(p,11)==116 ? 1 : 0;
 
 effect(mmap)
+/// Returns 1 if CLI argument specifies a --base git reference.
 fn is_base_arg(p:int) -> int =
   bslice_cstr_len(p, 1024) == 6 &&
   buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==98 && buf_byte(p,3)==97 &&
   buf_byte(p,4)==115 && buf_byte(p,5)==101 ? 1 : 0;
 
 effect(proc, read, write, close, mem)
+/// Runs git diff against base ref and validates every changed path.
 fn run_git_diff_check(b:int, is_base:int, ref_ptr:int) -> int =
   let gp = sys_pipe2(b + 3144, 0) in
   let rfd = bslice_get_u32_le(b, 3144) in
@@ -446,6 +493,7 @@ fn run_git_diff_check(b:int, is_base:int, ref_ptr:int) -> int =
   );
 
 effect(write, read, close, proc, mmap, exit_group)
+/// Entrypoint dispatching --selftest, stdin check, or git-diff moratorium gate.
 fn main(x:int) -> int =
   let b = sys_mmap_rw(69632) in
   let ip = init_patterns(b) in
