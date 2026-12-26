@@ -3,12 +3,13 @@
 
 Subcommands:
   query   --store DIR [--sym-id INT | --shard-id INT | --root]
-  patch   --store DIR --sym-id INT --kind INT --name-hash INT --arity INT
-          --eff-mask INT --body-hash INT [--base-sym-hash INT]
-          [--expected-root INT] [--expected-shard-root INT]
-          [--prev-eff-mask INT] [--tx-hash INT]
-          [--shard-locks CSV]
-  replay  --store DIR [--rebuild-refs]
+  patch    --store DIR --sym-id INT --kind INT --name-hash INT --arity INT
+           --eff-mask INT --body-hash INT [--base-sym-hash INT]
+           [--expected-root INT] [--expected-shard-root INT]
+           [--prev-eff-mask INT] [--tx-hash INT]
+           [--shard-locks CSV] [--commit-mode auto|shard_head|global]
+  snapshot --store DIR
+  replay   --store DIR [--rebuild-refs]
   --self-test
 
 Fail-closed error codes (matching std/symbol_store.gs):
@@ -37,6 +38,7 @@ import os
 import shutil
 import sys
 import tempfile
+import threading
 
 SHARD_COUNT = 64
 HASH_MOD = 2147483647
@@ -165,8 +167,12 @@ def validate_lock_order(shard_ids):
         prev = sid
 
 
+def _tmp_path(target):
+    return f"{target}.tmp.{os.getpid()}.{threading.get_ident()}"
+
+
 def ensure_store_dirs(store_root):
-    for sub in ("objects/sym", "objects/shard", "objects/dag", "refs", "locks", "txlog"):
+    for sub in ("objects/sym", "objects/shard", "objects/dag", "refs", "refs/shards", "locks", "txlog"):
         os.makedirs(os.path.join(store_root, sub), exist_ok=True)
 
 
@@ -177,7 +183,7 @@ def write_cas_object(store_root, kind, obj):
     os.makedirs(obj_dir, exist_ok=True)
     obj_path = os.path.join(obj_dir, digest)
     if not os.path.exists(obj_path):
-        tmp_path = f"{obj_path}.tmp.{os.getpid()}"
+        tmp_path = _tmp_path(obj_path)
         with open(tmp_path, "wb") as f:
             f.write(raw)
             f.flush()
@@ -202,18 +208,63 @@ def read_cas_object(store_root, kind, digest):
         raise StoreError(ERR_BAD_HASH, f"invalid json in {kind} object {digest[:12]}: {exc}")
 
 
-def write_refs_main(store_root, dag_digest, global_root):
+def write_refs_main(store_root, dag_digest, global_root, epoch_seq=None):
     refs_dir = os.path.join(store_root, "refs")
     os.makedirs(refs_dir, exist_ok=True)
     refs_path = os.path.join(refs_dir, "main")
-    tmp_path = f"{refs_path}.tmp.{os.getpid()}"
+    tmp_path = _tmp_path(refs_path)
     payload = {"dag_obj": dag_digest, "root": global_root, "shards": SHARD_COUNT}
+    if epoch_seq is not None:
+        payload["epoch_seq"] = epoch_seq
     with open(tmp_path, "wb") as f:
         f.write(canonical_bytes(payload) + b"\n")
         f.flush()
         os.fsync(f.fileno())
     os.replace(tmp_path, refs_path)
     return payload
+
+
+def _shard_head_path(store_root, shard_id):
+    validate_shard_id(shard_id)
+    return os.path.join(store_root, "refs", "shards", f"shard-{shard_id:02x}")
+
+
+def write_shard_head(store_root, shard_id, shard_digest, shard_root, seq):
+    hpath = _shard_head_path(store_root, shard_id)
+    os.makedirs(os.path.dirname(hpath), exist_ok=True)
+    tmp_path = _tmp_path(hpath)
+    payload = {
+        "shard_id": shard_id,
+        "shard_obj": shard_digest,
+        "shard_root": shard_root,
+        "seq": seq,
+    }
+    with open(tmp_path, "wb") as f:
+        f.write(canonical_bytes(payload) + b"\n")
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp_path, hpath)
+    return payload
+
+
+def read_shard_head(store_root, shard_id):
+    hpath = _shard_head_path(store_root, shard_id)
+    if not os.path.isfile(hpath):
+        return None
+    with open(hpath, "rb") as f:
+        raw = f.read()
+    try:
+        head = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise StoreError(ERR_BAD_HASH, f"corrupted shard head {shard_id:02x}: {exc}")
+    if (
+        head.get("shard_id") != shard_id
+        or "shard_obj" not in head
+        or "shard_root" not in head
+        or "seq" not in head
+    ):
+        raise StoreError(ERR_BAD_TX, f"shard head {shard_id:02x} missing required fields")
+    return head
 
 
 def read_refs_main(store_root):
@@ -238,13 +289,34 @@ def write_txlog_record(store_root, rec):
     os.makedirs(shard_dir, exist_ok=True)
     fname = f"{rec['seq']:08d}-{rec['tx_hash']:08x}.tx"
     fpath = os.path.join(shard_dir, fname)
-    tmp_path = f"{fpath}.tmp.{os.getpid()}"
+    tmp_path = _tmp_path(fpath)
     with open(tmp_path, "wb") as f:
         f.write(canonical_bytes(rec) + b"\n")
         f.flush()
         os.fsync(f.fileno())
     os.replace(tmp_path, fpath)
     return fpath
+
+
+@contextlib.contextmanager
+def acquire_shard_locks(store_root, shard_ids):
+    """Acquire per-shard exclusive locks in strict ascending order without global cas.lock."""
+    validate_lock_order(shard_ids)
+    locks_dir = os.path.join(store_root, "locks")
+    os.makedirs(locks_dir, exist_ok=True)
+    fds = []
+    try:
+        for sid in shard_ids:
+            fd = os.open(os.path.join(locks_dir, f"shard-{sid:02x}.lock"), os.O_CREAT | os.O_RDWR, 0o600)
+            fcntl.flock(fd, fcntl.LOCK_EX)
+            fds.append(fd)
+        yield
+    finally:
+        for fd in reversed(fds):
+            try:
+                fcntl.flock(fd, fcntl.LOCK_UN)
+            finally:
+                os.close(fd)
 
 
 @contextlib.contextmanager
@@ -292,47 +364,86 @@ def load_or_init_dag(store_root):
     return dag
 
 
+def load_effective_shard(store_root, shard_id):
+    """Return (shard_obj_digest, shard_root, seq) for shard_id from atomic head or refs/main."""
+    head = read_shard_head(store_root, shard_id)
+    if head is not None:
+        return head["shard_obj"], head["shard_root"], head["seq"]
+    ref = read_refs_main(store_root)
+    if ref is None:
+        return None, GENESIS_ROOT, 0
+    dag = read_cas_object(store_root, "dag", ref["dag_obj"])
+    seqs = dag.get("shard_seqs", [0] * SHARD_COUNT)
+    return dag["shards"][shard_id], dag["shard_roots"][shard_id], seqs[shard_id]
+
+
+def load_effective_dag(store_root):
+    """Overlay atomic per-shard heads on top of refs/main DAG and return (dag, epoch_dirty, dirty_count)."""
+    dag = load_or_init_dag(store_root)
+    shards = list(dag["shards"])
+    shard_roots = list(dag["shard_roots"])
+    shard_seqs = list(dag.get("shard_seqs", [0] * SHARD_COUNT))
+    dirty_count = 0
+    shards_dir = os.path.join(store_root, "refs", "shards")
+    if os.path.isdir(shards_dir):
+        for sid in range(SHARD_COUNT):
+            head = read_shard_head(store_root, sid)
+            if head is None:
+                continue
+            if head["seq"] > shard_seqs[sid] or (
+                head["seq"] == shard_seqs[sid] and head["shard_root"] != shard_roots[sid]
+            ):
+                shards[sid] = head["shard_obj"]
+                shard_roots[sid] = head["shard_root"]
+                shard_seqs[sid] = head["seq"]
+                dirty_count += 1
+    live_root = compute_global_root(shard_roots)
+    effective = {
+        "shards": shards,
+        "shard_roots": shard_roots,
+        "shard_seqs": shard_seqs,
+        "root": live_root,
+    }
+    return effective, (dirty_count > 0), dirty_count
+
+
 def cmd_query(store_root, sym_id=None, want_root=False, shard_id=None):
     if not os.path.isdir(store_root):
         raise StoreError(ERR_BAD_CLI, f"store not found: {store_root}")
     ref = read_refs_main(store_root)
     if shard_id is not None:
         validate_shard_id(shard_id)
-    if ref is None:
-        if shard_id is not None:
-            return {
-                "status": "ok",
-                "root": GENESIS_ROOT,
-                "shard_id": shard_id,
-                "shard_root": GENESIS_ROOT,
-                "shard_seq": 0,
-                "shards": SHARD_COUNT,
-                "dag_obj": None,
-            }
+        s_obj, s_root, s_seq = load_effective_shard(store_root, shard_id)
+        dag_eff, epoch_dirty, _ = load_effective_dag(store_root)
+        return {
+            "status": "ok",
+            "root": dag_eff["root"],
+            "shard_id": shard_id,
+            "shard_root": s_root,
+            "shard_seq": s_seq,
+            "shard_obj": s_obj,
+            "shards": SHARD_COUNT,
+            "dag_obj": ref["dag_obj"] if ref else None,
+            "epoch_dirty": epoch_dirty,
+        }
+    dag, epoch_dirty, dirty_count = load_effective_dag(store_root)
+    has_any = (ref is not None) or any(s is not None for s in dag["shards"])
+    if not has_any:
         if want_root or sym_id is None:
-            return {"status": "ok", "root": GENESIS_ROOT, "shards": SHARD_COUNT, "dag_obj": None}
+            return {"status": "ok", "root": GENESIS_ROOT, "shards": SHARD_COUNT, "dag_obj": None, "epoch_dirty": False}
         raise StoreError(ERR_DANGLING_EDGE, f"symbol {sym_id} not found (empty store)")
-    dag = load_or_init_dag(store_root)
     recomputed = compute_global_root(dag["shard_roots"])
     if recomputed != dag["root"]:
         raise StoreError(ERR_BAD_HASH, f"global root mismatch: {recomputed} != {dag['root']}")
-    if shard_id is not None:
-        return {
-            "status": "ok",
-            "root": dag["root"],
-            "shard_id": shard_id,
-            "shard_root": dag["shard_roots"][shard_id],
-            "shard_seq": dag.get("shard_seqs", [0] * SHARD_COUNT)[shard_id],
-            "shards": SHARD_COUNT,
-            "dag_obj": ref["dag_obj"],
-        }
     if want_root or sym_id is None:
         return {
             "status": "ok",
             "root": dag["root"],
-            "dag_obj": ref["dag_obj"],
+            "dag_obj": ref["dag_obj"] if ref else None,
             "shards": SHARD_COUNT,
             "non_empty_shards": sum(1 for s in dag["shards"] if s is not None),
+            "epoch_dirty": epoch_dirty,
+            "dirty_shards": dirty_count,
         }
     if not isinstance(sym_id, int) or sym_id < 0:
         raise StoreError(ERR_BAD_HASH, f"invalid sym_id={sym_id}")
@@ -376,6 +487,7 @@ def cmd_patch(
     tx_hash=None,
     shard_locks=None,
     edge_dsts=None,
+    commit_mode="auto",
 ):
     if kind not in VALID_NODE_KINDS:
         raise StoreError(ERR_BAD_KIND, f"invalid symbol kind={kind}")
@@ -425,20 +537,26 @@ def cmd_patch(
     }
     sym_digest = write_cas_object(store_root, "sym", sym_obj)
 
-    with acquire_store_lock(store_root, lock_list):
-        dag = load_or_init_dag(store_root)
-        cur_root = dag["root"]
-        if expected_root is not None and expected_root != cur_root:
-            raise StoreError(ERR_STALE_CAS, f"expected_root={expected_root} != current={cur_root}")
+    if commit_mode not in ("auto", "shard_head", "global"):
+        raise StoreError(ERR_BAD_CLI, f"invalid commit_mode={commit_mode}")
+    if commit_mode == "shard_head":
+        if expected_root is not None or len(lock_list) != 1 or lock_list[0] != sid:
+            raise StoreError(
+                ERR_BAD_TX,
+                "commit_mode=shard_head requires single target shard and no global expected_root",
+            )
+        use_shard_head = True
+    elif commit_mode == "global":
+        use_shard_head = False
+    else:
+        use_shard_head = (expected_root is None and len(lock_list) == 1 and lock_list[0] == sid)
 
-        cur_shard_root = dag["shard_roots"][sid]
+    def _apply_symbol_update(shard_digest, cur_shard_root, prev_seq, cur_root_for_ret):
         if expected_shard_root is not None and expected_shard_root != cur_shard_root:
             raise StoreError(
                 ERR_STALE_CAS,
                 f"expected_shard_root={expected_shard_root} != current={cur_shard_root} (shard={sid})",
             )
-
-        shard_digest = dag["shards"][sid]
         if shard_digest is not None:
             shard = read_cas_object(store_root, "shard", shard_digest)
             syms = dict(shard.get("syms", {}))
@@ -451,14 +569,14 @@ def cmd_patch(
         if base_sym_hash is not None:
             if cur_sym_h != base_sym_hash:
                 if cur_sym_h == new_sym_h:
-                    return {
+                    return None, None, None, None, {
                         "status": "ok",
                         "idempotent": True,
                         "sym_id": sym_id,
                         "shard_id": sid,
                         "shard_root": cur_shard_root,
                         "sym_hash": new_sym_h,
-                        "root": cur_root,
+                        "root": cur_root_for_ret,
                     }
                 if base_sym_hash != 0 and cur_sym_h != 0:
                     raise StoreError(
@@ -467,22 +585,19 @@ def cmd_patch(
                     )
                 raise StoreError(ERR_STALE_CAS, f"base_sym_hash={base_sym_hash} != current={cur_sym_h}")
         elif cur_sym_h == new_sym_h:
-            return {
+            return None, None, None, None, {
                 "status": "ok",
                 "idempotent": True,
                 "sym_id": sym_id,
                 "shard_id": sid,
                 "shard_root": cur_shard_root,
                 "sym_hash": new_sym_h,
-                "root": cur_root,
+                "root": cur_root_for_ret,
             }
 
-        prev_shard_root = dag["shard_roots"][sid]
-        prev_seq = dag.get("shard_seqs", [0] * SHARD_COUNT)[sid]
         syms[str(sym_id)] = sym_digest
         hashes[sym_id] = new_sym_h
         new_shard_root = compute_shard_root(hashes.values())
-
         new_shard_obj = {
             "shard_id": sid,
             "syms": syms,
@@ -490,13 +605,68 @@ def cmd_patch(
             "shard_root": new_shard_root,
         }
         new_shard_digest = write_cas_object(store_root, "shard", new_shard_obj)
+        new_seq = prev_seq + 1
+        rec = {
+            "shard_id": sid,
+            "seq": new_seq,
+            "prev_seq": prev_seq,
+            "tx_hash": tx_hash,
+            "base_root": cur_shard_root,
+            "new_root": new_shard_root,
+            "record_hash": txlog_hash(sid, new_seq, tx_hash, new_shard_root),
+            "shard_obj": new_shard_digest,
+        }
+        write_txlog_record(store_root, rec)
+        write_shard_head(store_root, sid, new_shard_digest, new_shard_root, new_seq)
+        return new_shard_digest, new_shard_root, new_seq, rec, None
+
+    if use_shard_head:
+        with acquire_shard_locks(store_root, [sid]):
+            shard_digest, cur_shard_root, prev_seq = load_effective_shard(store_root, sid)
+            new_shard_digest, new_shard_root, new_seq, _, idem = _apply_symbol_update(
+                shard_digest, cur_shard_root, prev_seq, None
+            )
+            if idem is not None:
+                idem["commit_path"] = "shard_head"
+                idem["epoch_pending"] = True
+                return idem
+        return {
+            "status": "ok",
+            "idempotent": False,
+            "commit_path": "shard_head",
+            "epoch_pending": True,
+            "sym_id": sym_id,
+            "shard_id": sid,
+            "shard_root": new_shard_root,
+            "seq": new_seq,
+            "sym_hash": new_sym_h,
+            "sym_obj": sym_digest,
+            "shard_obj": new_shard_digest,
+            "dag_obj": None,
+            "root": None,
+        }
+
+    with acquire_store_lock(store_root, lock_list):
+        dag, _, _ = load_effective_dag(store_root)
+        cur_root = dag["root"]
+        if expected_root is not None and expected_root != cur_root:
+            raise StoreError(ERR_STALE_CAS, f"expected_root={expected_root} != current={cur_root}")
+
+        cur_shard_root = dag["shard_roots"][sid]
+        prev_seq = dag.get("shard_seqs", [0] * SHARD_COUNT)[sid]
+        new_shard_digest, new_shard_root, new_seq, _, idem = _apply_symbol_update(
+            dag["shards"][sid], cur_shard_root, prev_seq, cur_root
+        )
+        if idem is not None:
+            idem["commit_path"] = "global"
+            idem["epoch_pending"] = False
+            return idem
 
         new_shards = list(dag["shards"])
         new_shard_roots = list(dag["shard_roots"])
         new_shard_seqs = list(dag.get("shard_seqs", [0] * SHARD_COUNT))
         new_shards[sid] = new_shard_digest
         new_shard_roots[sid] = new_shard_root
-        new_seq = prev_seq + 1
         new_shard_seqs[sid] = new_seq
         new_global_root = compute_global_root(new_shard_roots)
 
@@ -507,23 +677,15 @@ def cmd_patch(
             "root": new_global_root,
         }
         new_dag_digest = write_cas_object(store_root, "dag", new_dag)
-
-        rec = {
-            "shard_id": sid,
-            "seq": new_seq,
-            "prev_seq": prev_seq,
-            "tx_hash": tx_hash,
-            "base_root": prev_shard_root,
-            "new_root": new_shard_root,
-            "record_hash": txlog_hash(sid, new_seq, tx_hash, new_shard_root),
-            "shard_obj": new_shard_digest,
-        }
-        write_txlog_record(store_root, rec)
-        write_refs_main(store_root, new_dag_digest, new_global_root)
+        prev_ref = read_refs_main(store_root)
+        epoch_seq = (prev_ref.get("epoch_seq", 0) + 1) if prev_ref else 1
+        write_refs_main(store_root, new_dag_digest, new_global_root, epoch_seq=epoch_seq)
 
     return {
         "status": "ok",
         "idempotent": False,
+        "commit_path": "global",
+        "epoch_pending": False,
         "sym_id": sym_id,
         "shard_id": sid,
         "shard_root": new_shard_root,
@@ -533,6 +695,27 @@ def cmd_patch(
         "shard_obj": new_shard_digest,
         "dag_obj": new_dag_digest,
         "root": new_global_root,
+    }
+
+
+def cmd_snapshot_epoch(store_root):
+    """Batch-commit all atomic per-shard heads into a single refs/main Merkle root snapshot."""
+    if not os.path.isdir(store_root):
+        raise StoreError(ERR_BAD_CLI, f"store not found: {store_root}")
+    ensure_store_dirs(store_root)
+    with acquire_store_lock(store_root, []):
+        dag, _, dirty_count = load_effective_dag(store_root)
+        prev_ref = read_refs_main(store_root)
+        epoch_seq = (prev_ref.get("epoch_seq", 0) + 1) if prev_ref else 1
+        global_root = dag["root"]
+        dag_digest = write_cas_object(store_root, "dag", dag)
+        write_refs_main(store_root, dag_digest, global_root, epoch_seq=epoch_seq)
+    return {
+        "status": "ok",
+        "root": global_root,
+        "dag_obj": dag_digest,
+        "epoch_seq": epoch_seq,
+        "dirty_shards_flushed": dirty_count,
     }
 
 
@@ -621,7 +804,16 @@ def cmd_replay(store_root, rebuild_refs=False):
                 "root": global_root,
             }
             dag_digest = write_cas_object(store_root, "dag", dag_obj)
-            write_refs_main(store_root, dag_digest, global_root)
+            write_refs_main(store_root, dag_digest, global_root, epoch_seq=1)
+            for sid in range(SHARD_COUNT):
+                if reconstructed_shards[sid] is not None:
+                    write_shard_head(
+                        store_root,
+                        sid,
+                        reconstructed_shards[sid],
+                        reconstructed_roots[sid],
+                        reconstructed_seqs[sid],
+                    )
 
     return {
         "status": "ok",
@@ -652,8 +844,13 @@ def run_self_test():
         # 2. Query symbol & root
         q1 = cmd_query(tmp, sym_id=42)
         assert q1["symbol"]["name_hash"] == 103
+        assert r3["commit_path"] == "shard_head" and r3["epoch_pending"] is True and r3["root"] is None
+        qr_dirty = cmd_query(tmp, want_root=True)
+        assert qr_dirty["epoch_dirty"] is True
+        snap = cmd_snapshot_epoch(tmp)
+        assert snap["status"] == "ok" and snap["root"] == qr_dirty["root"] and snap["dirty_shards_flushed"] >= 1
         qr = cmd_query(tmp, want_root=True)
-        assert qr["root"] == r3["root"]
+        assert qr["root"] == snap["root"] and qr["epoch_dirty"] is False
         passed += 1
 
         # 2b. Shard-local expected_shard_root CAS: disjoint shard edits survive global root change
@@ -661,7 +858,7 @@ def run_self_test():
         assert qs42_before["shard_root"] == r3["shard_root"]
         # Advance shard 10 (changes global root, NOT shard 42 root)
         r_other = cmd_patch(tmp, sym_id=10, kind=1, name_hash=110, arity=0, eff_mask=0, body_hash=1010)
-        assert r_other["root"] != r3["root"]
+        assert cmd_query(tmp, want_root=True)["root"] != snap["root"]
         r_local_ok = cmd_patch(
             tmp,
             sym_id=42,
@@ -697,7 +894,7 @@ def run_self_test():
 
         # 3. Idempotent duplicate patch
         dup = cmd_patch(tmp, sym_id=42, kind=2, name_hash=103, arity=0, eff_mask=0, body_hash=1003)
-        assert dup["idempotent"] is True and dup["root"] == r3["root"]
+        assert dup["idempotent"] is True and dup["shard_root"] == r3["shard_root"]
         passed += 1
 
         # 4. Fail-closed error codes 301..313
@@ -724,12 +921,14 @@ def run_self_test():
             else:
                 raise AssertionError(f"expected StoreError({expected_code})")
 
-        # 5. Simulated crash recovery: delete refs/main and objects/dag, replay --rebuild-refs
+        # 5. Simulated crash recovery: delete refs/main, refs/shards, and objects/dag, replay --rebuild-refs
+        pre_crash_root = cmd_query(tmp, want_root=True)["root"]
         refs_path = os.path.join(tmp, "refs", "main")
         os.remove(refs_path)
+        shutil.rmtree(os.path.join(tmp, "refs", "shards"))
         shutil.rmtree(os.path.join(tmp, "objects", "dag"))
         rep = cmd_replay(tmp, rebuild_refs=True)
-        assert rep["replayed_records"] == 6 and rep["root"] == r3["root"]
+        assert rep["replayed_records"] == 6 and rep["root"] == pre_crash_root
         q_after = cmd_query(tmp, sym_id=65)
         assert q_after["symbol"]["body_hash"] == 1002
         passed += 1
@@ -779,6 +978,15 @@ def build_parser():
     pp.add_argument("--tx-hash", type=int, default=None)
     pp.add_argument("--shard-locks", default=None, help="Comma-separated ascending shard lock IDs")
     pp.add_argument("--edge-dsts", default=None, help="Comma-separated destination symbol IDs")
+    pp.add_argument(
+        "--commit-mode",
+        choices=("auto", "shard_head", "global"),
+        default="auto",
+        help="Commit path: auto (per-shard head for single-shard without expected-root), shard_head, or global",
+    )
+
+    ps = sub.add_parser("snapshot", help="Flush atomic per-shard heads into a refs/main epoch Merkle root snapshot")
+    ps.add_argument("--store", required=True)
 
     pr = sub.add_parser("replay", help="Replay and verify all 64 shard txlogs")
     pr.add_argument("--store", required=True)
@@ -815,7 +1023,10 @@ def main(argv=None):
                 tx_hash=args.tx_hash,
                 shard_locks=shard_locks,
                 edge_dsts=edge_dsts,
+                commit_mode=args.commit_mode,
             )
+        elif args.cmd == "snapshot":
+            res = cmd_snapshot_epoch(args.store)
         elif args.cmd == "replay":
             res = cmd_replay(args.store, rebuild_refs=args.rebuild_refs)
         else:

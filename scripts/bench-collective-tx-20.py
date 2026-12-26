@@ -186,6 +186,7 @@ def run_tier(tier_name, base_count, disjoint_n, divergent_n, stale_n, sig_change
         # Seed base symbols in 64-shard .gs-store/
         base_hashes = {}
         base_effs = {}
+        seed_mode = "shard_head" if cas_mode == "shard_local" else "global"
         for sid in range(1, base_count + 1):
             eff = 1
             r = store_mod.cmd_patch(
@@ -197,9 +198,12 @@ def run_tier(tier_name, base_count, disjoint_n, divergent_n, stale_n, sig_change
                 eff_mask=eff,
                 body_hash=2000 + sid,
                 tx_hash=3000 + sid,
+                commit_mode=seed_mode,
             )
             base_hashes[sid] = r["sym_hash"]
             base_effs[sid] = eff
+        if cas_mode == "shard_local":
+            store_mod.cmd_snapshot_epoch(store_dir)
 
         # Baseline proof-carry receipt (compiled zero-libc std/proof_receipt.gs)
         prc_dir = os.path.join(tmp, "prc")
@@ -236,9 +240,11 @@ def run_tier(tier_name, base_count, disjoint_n, divergent_n, stale_n, sig_change
             if cas_mode == "shard_local":
                 q = store_mod.cmd_query(store_dir, shard_id=store_mod.sym_shard_id(sid))
                 patch_kwargs["expected_shard_root"] = q["shard_root"]
+                patch_kwargs["commit_mode"] = "shard_head"
             else:
                 q = store_mod.cmd_query(store_dir, want_root=True)
                 patch_kwargs["expected_root"] = q["root"]
+                patch_kwargs["commit_mode"] = "global"
             res, dt_ms, rt = apply_patch_with_retry(
                 store_dir,
                 patch_kwargs,
@@ -247,14 +253,25 @@ def run_tier(tier_name, base_count, disjoint_n, divergent_n, stale_n, sig_change
             )
             return sid, res, dt_ms, rt
 
-        with concurrent.futures.ThreadPoolExecutor(max_workers=min(8, disjoint_n)) as ex:
-            for sid, res, dt_ms, rt in ex.map(_do_disjoint, disjoint_ids):
-                assert res["status"] == "ok"
-                base_hashes[sid] = res["sym_hash"]
-                impacted_symbols.add(sid)
-                latencies_ms.append(dt_ms)
-                total_retries += rt
-                tx_executed += 1
+        # Group disjoint_ids into waves with at most 1 symbol per shard so concurrent
+        # execution tests true cross-shard parallelism (no artificial same-shard contention).
+        shard_buckets = {}
+        for sid in disjoint_ids:
+            shard_buckets.setdefault(store_mod.sym_shard_id(sid), []).append(sid)
+        max_depth = max((len(v) for v in shard_buckets.values()), default=0)
+        waves = []
+        for d in range(max_depth):
+            waves.append([v[d] for v in shard_buckets.values() if d < len(v)])
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=min(16, disjoint_n)) as ex:
+            for wave in waves:
+                for sid, res, dt_ms, rt in ex.map(_do_disjoint, wave):
+                    assert res["status"] == "ok"
+                    base_hashes[sid] = res["sym_hash"]
+                    impacted_symbols.add(sid)
+                    latencies_ms.append(dt_ms)
+                    total_retries += rt
+                    tx_executed += 1
 
         # Idempotency check on first disjoint symbol
         idem_res = store_mod.cmd_patch(
@@ -289,6 +306,7 @@ def run_tier(tier_name, base_count, disjoint_n, divergent_n, stale_n, sig_change
                 base_sym_hash=orig_base,
                 prev_eff_mask=1,
                 tx_hash=6500 + sid,
+                commit_mode=seed_mode,
             )
             latencies_ms.append((time.perf_counter() - t0) * 1000.0)
             base_hashes[sid] = r1["sym_hash"]
@@ -428,6 +446,15 @@ def run_tier(tier_name, base_count, disjoint_n, divergent_n, stale_n, sig_change
         for sid in impacted_symbols:
             proof_tags[sid] = prc_after["witness_tag"]
 
+        # 4b. Epoch Merkle root snapshot flush (batches all per-shard atomic heads into refs/main)
+        epoch_snap_ms = 0.0
+        epoch_dirty_flushed = 0
+        if cas_mode == "shard_local":
+            snap_t0 = time.perf_counter()
+            snap = store_mod.cmd_snapshot_epoch(store_dir)
+            epoch_snap_ms = round((time.perf_counter() - snap_t0) * 1000.0, 3)
+            epoch_dirty_flushed = snap["dirty_shards_flushed"]
+
         # 5. Rollback & effect-widening guard correctness
         pre_rollback_root = store_mod.cmd_query(store_dir, want_root=True)["root"]
         rb_sid = base_count
@@ -492,6 +519,8 @@ def run_tier(tier_name, base_count, disjoint_n, divergent_n, stale_n, sig_change
         replay_check = store_mod.cmd_replay(store_dir, rebuild_refs=False)
         assert replay_check["root"] == post_rollback_root
         os.remove(os.path.join(store_dir, "refs", "main"))
+        if os.path.isdir(os.path.join(store_dir, "refs", "shards")):
+            shutil.rmtree(os.path.join(store_dir, "refs", "shards"))
         shutil.rmtree(os.path.join(store_dir, "objects", "dag"))
         replay_rebuild = store_mod.cmd_replay(store_dir, rebuild_refs=True)
         assert replay_rebuild["root"] == post_rollback_root
@@ -551,6 +580,8 @@ def run_tier(tier_name, base_count, disjoint_n, divergent_n, stale_n, sig_change
                 "op_p95_ms": percentile(latencies_ms, 95),
                 "op_max_ms": round(max(latencies_ms), 3) if latencies_ms else 0.0,
                 "retry_count": total_retries,
+                "epoch_snapshot_ms": epoch_snap_ms,
+                "dirty_shards_flushed": epoch_dirty_flushed,
                 "throughput_tx_s": round(tx_executed / (total_wall_ms / 1000.0), 1) if total_wall_ms > 0 else 0.0,
             },
         }
@@ -559,7 +590,7 @@ def run_tier(tier_name, base_count, disjoint_n, divergent_n, stale_n, sig_change
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Collective tx benchmark (6 -> 20 -> 100) on typed GS graph")
+    parser = argparse.ArgumentParser(description="Collective tx benchmark (6 -> 20 -> 100 -> 1000) on typed GS graph")
     parser.add_argument("--json", action="store_true", help="Emit JSON report")
     parser.add_argument(
         "--cas-mode",
@@ -568,6 +599,7 @@ def main():
         help="CAS mode for disjoint single-symbol transactions",
     )
     parser.add_argument("--no-100", action="store_true", help="Skip the 100-tx tier")
+    parser.add_argument("--no-1000", action="store_true", help="Skip the 1000-tx tier")
     args = parser.parse_args()
 
     modes = ["global", "shard_local"] if args.cas_mode == "both" else [args.cas_mode]
@@ -577,6 +609,8 @@ def main():
     ]
     if not args.no_100:
         tier_specs.append(("100tx", 140, 64, 15, 10, 3, 8))
+    if not args.no_1000:
+        tier_specs.append(("1000tx", 1100, 640, 150, 100, 3, 107))
 
     tiers = []
     for mode in modes:
@@ -594,8 +628,8 @@ def main():
         for t in tiers
     )
     report = {
-        "schema": "gs-collective-tx-bench/v2",
-        "goal_id": "GS-MASTER-COLLECTIVE-TX-SHARD-LOCAL-CAS-100",
+        "schema": "gs-collective-tx-bench/v3",
+        "goal_id": "GS-MASTER-COLLECTIVE-TX-EPOCH-1000",
         "cas_mode": args.cas_mode,
         "ok": all_ok,
         "tiers": tiers,
@@ -617,9 +651,9 @@ def main():
                 f"WALL_MS={t['timing']['total_wall_ms']} "
                 f"P50={t['timing']['op_p50_ms']}ms P95={t['timing']['op_p95_ms']}ms "
                 f"RETRIES={t['timing']['retry_count']} "
-                f"TPS={t['timing']['throughput_tx_s']}"
+                f"EPOCH_MS={t['timing']['epoch_snapshot_ms']} TPS={t['timing']['throughput_tx_s']}"
             )
-        print(f"COLLECTIVE_TX_BENCH_100={'PASS' if all_ok else 'FAIL'}")
+        print(f"COLLECTIVE_TX_BENCH_1000={'PASS' if all_ok else 'FAIL'}")
 
     return 0 if all_ok else 1
 
