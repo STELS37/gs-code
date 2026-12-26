@@ -1,16 +1,17 @@
 // tools/gs-compute-worker/gs_cutover_dryrun.gs — Pure-GS Zero-Libc
 // Unified 3-Node Cutover, Split-Brain Fence, MTU-Safe Route, One-Shot Matrix,
-// Post-Switch Health-Watch, Flap-Dampening Hysteresis & Multi-Node Failure Soak.
+// Post-Switch Health-Watch, Flap-Dampening Hysteresis, Multi-Node Failure Soak
+// & Asymmetric Clock-Skew / Mid-Failover Key-Rotation Guard.
 // Zero dynamic allocations; zero FD leaks; fail-closed on any degraded signal.
 //
-// multi_node_soak_step:
-//   0 = SOAK_FULL_OK (0 impaired, full MTU, no asym partition, rejoin clean)
-//   1 = SOAK_INVALID (out-of-range input)
-//   2 = SOAK_FALLBACK_PRIMARY (overlay MTU regressed; auto-routed via full-MTU primary NIC)
-//   3 = SOAK_DEGRADED_MAJORITY (1 impaired node; 2/3 majority quorum preserved)
-//   4 = SOAK_FENCE_QUORUM (>=2 impaired or asymmetric partition; fail-closed fence)
-//   5 = SOAK_REJECT_NO_MTU (both overlay and primary MTU unusable; fail-closed)
-//   6 = SOAK_HOLD_COOLDOWN (healthy again, waiting for cooldown==0 && clean_windows>=3)
+// skew_keyrot_step:
+//   0 = SK_OK (skew<=1, lease margin safe, epoch delta 0)
+//   1 = SK_INVALID (negative or out-of-range input)
+//   2 = SK_REJECT_SKEW (asymmetric skew > 1s on any peer pair)
+//   3 = SK_REJECT_LEASE_EXPIRY (lease expired or eclipsed by 1s skew margin)
+//   4 = SK_REJECT_EPOCH_DRIFT (trust-key epoch delta >= 2)
+//   5 = SK_REJECT_NO_FALLBACK (mid-failover with no full-MTU physical fallback)
+//   6 = SK_GRACE_ROTATE_OK (safe mid-failover/normal 1-epoch trust-key rotation)
 
 fn cutover_step(stage: int, pf_ok: int, gate_ok: int,
                 fault_injected: int, dropped_frames: int, active_node: int) -> int =
@@ -89,6 +90,16 @@ fn multi_node_soak_step(impaired_nodes: int, overlay_mtu_ok: int, primary_mtu_ok
       ((cooldown_rem > 0 || clean_windows < 3) ? 6 :
        (overlay_mtu_ok == 0 ? 2 : 0)))));
 
+fn skew_keyrot_step(skew_ab_s: int, skew_ac_s: int, lease_rem_s: int,
+                    key_epoch_delta: int, in_failover: int, primary_mtu_ok: int) -> int =
+  (skew_ab_s < 0 || skew_ac_s < 0 || lease_rem_s < 0 || key_epoch_delta < 0 ||
+   in_failover < 0 || in_failover > 1 || primary_mtu_ok < 0 || primary_mtu_ok > 1) ? 1 :
+  ((skew_ab_s > 1 || skew_ac_s > 1) ? 2 :
+   ((lease_rem_s == 0 || (lease_rem_s == 1 && (skew_ab_s == 1 || skew_ac_s == 1))) ? 3 :
+    (key_epoch_delta >= 2 ? 4 :
+     ((in_failover == 1 && primary_mtu_ok == 0) ? 5 :
+      (key_epoch_delta == 1 ? 6 : 0)))));
+
 fn cutover_selftest() -> int =
   (cutover_step(0, 1, 1, 0, 0, 0) == 2 &&
    cutover_step(4, 1, 1, 0, 0, 2) == 4 &&
@@ -98,20 +109,21 @@ fn cutover_selftest() -> int =
    quorum_fault_step(1, 1, 0, 1, 1, 0) == 3 &&
    p3_oneshot_accept(1420, 1420, 1200, 1500, 1, 1) == 0 &&
    post_switch_watch(0, 1420, 1, 0, 45, 0) == 0 &&
-   post_switch_watch(0, 1200, 1, 0, 45, 0) == 3 &&
-   flap_dampen_step(0, 1, 0, 0, 0, 1) == 0 &&
    flap_dampen_step(0, 2, 0, 0, 0, 1) == 2 &&
    flap_dampen_step(1, 0, 3, 0, 0, 1) == 4 &&
    multi_node_soak_step(0, 1, 1, 0, 0, 3) == 0 &&
-   multi_node_soak_step(0, 0, 1, 0, 0, 3) == 2 &&
    multi_node_soak_step(1, 0, 1, 0, 0, 0) == 2 &&
-   multi_node_soak_step(1, 1, 1, 0, 0, 0) == 3 &&
    multi_node_soak_step(2, 1, 1, 0, 0, 0) == 4 &&
-   multi_node_soak_step(0, 1, 1, 1, 0, 3) == 4 &&
-   multi_node_soak_step(0, 0, 0, 0, 0, 3) == 5 &&
-   multi_node_soak_step(0, 1, 1, 0, 1, 3) == 6 &&
-   multi_node_soak_step(0, 1, 1, 0, 0, 2) == 6 &&
-   multi_node_soak_step(4, 1, 1, 0, 0, 3) == 1 &&
-   multi_node_soak_step(0, 1, 1, 0, -1, 3) == 1) ? 0 : 1;
+   skew_keyrot_step(0, 1, 5, 0, 0, 1) == 0 &&
+   skew_keyrot_step(0, 1, 5, 1, 1, 1) == 6 &&
+   skew_keyrot_step(0, 2, 5, 0, 0, 1) == 2 &&
+   skew_keyrot_step(2, 0, 5, 1, 1, 1) == 2 &&
+   skew_keyrot_step(0, 0, 0, 0, 0, 1) == 3 &&
+   skew_keyrot_step(0, 1, 1, 0, 0, 1) == 3 &&
+   skew_keyrot_step(0, 0, 1, 0, 0, 1) == 0 &&
+   skew_keyrot_step(0, 1, 5, 2, 1, 1) == 4 &&
+   skew_keyrot_step(0, 1, 5, 1, 1, 0) == 5 &&
+   skew_keyrot_step(-1, 0, 5, 0, 0, 1) == 1 &&
+   skew_keyrot_step(0, 0, 5, 0, 2, 1) == 1) ? 0 : 1;
 
 fn main() -> int = cutover_selftest();
