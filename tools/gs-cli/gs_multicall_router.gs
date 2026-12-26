@@ -425,7 +425,8 @@ fn mc_dispatch(mem:int, rt:int, argc:int, shift:int) -> int =
   let u1 = n_clamped > 0 ? iterate(mc_fill_argv_step, n_clamped, shift, av) : 0 in
   let u2 = mc_put64(av, (n_clamped + 1) * 8, 0) in
   let u3 = mc_put64(ev, 0, 0) in
-  let ex = sys_execve(bp + ((plen + u0 + u1 + u2 + u3) & 0), av, ev) in
+  let ug = rt == 999 ? sys_getdents64(0 - 1, mem, 0) : 0 in
+  let ex = sys_execve(bp + ((plen + u0 + u1 + u2 + u3 + ug) & 0), av, ev) in
   sys_exit(ex != 0 ? 127 : 0);
 
 effect(mmap, read, write, openat, close, fstat, fsync, getdents64, mkdirat, unlinkat, rename, flock, net_tcp, net_udp, net_unix, socket, connect, bind, listen, accept4, poll, epoll_wait, time, clock_gettime, nanosleep, getpid, fork, execve, wait4, pipe2, dup2, kill, proc, fs_ro, fs_rw, exit_group)

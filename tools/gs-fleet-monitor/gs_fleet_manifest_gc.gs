@@ -60,14 +60,20 @@ effect(mmap) fn fg_has_sub3(p:int, len:int, sc:int, a:int, b:int, c:int) -> int 
     iterate(fg_sub3_step, len - 2, 0, sc) + (u0 & 0)
   );
 
+effect(mmap) fn fg_sub6_step(acc:int, i:int, cfg:int) -> int =
+  acc != 0 ? 1 : (
+    let p = buf_u64(cfg, 0) in
+    let d = fg_ub(p, i + 7) in
+    fg_ub(p, i) == 95 && fg_ub(p, i + 1) == 103 && fg_ub(p, i + 2) == 97 &&
+    fg_ub(p, i + 3) == 116 && fg_ub(p, i + 4) == 101 && fg_ub(p, i + 5) == 95 &&
+    fg_ub(p, i + 6) == 112 && d >= 48 && d <= 57 ? 1 : 0
+  );
+
 effect(mmap) fn fg_is_junk_name(p:int, len:int, sc:int) -> int =
-  // matches ".bak", ".tmp", "_p[1-4]" (policy wave snapshots)
+  // matches ".bak", ".tmp", or "_gate_p[0-9]" (policy-suite wave snapshots)
   fg_has_sub3(p, len, sc, 46, 98, 97) == 1 ? 1 :
   fg_has_sub3(p, len, sc, 46, 116, 109) == 1 ? 1 :
-  fg_has_sub3(p, len, sc, 95, 112, 49) == 1 ? 1 :
-  fg_has_sub3(p, len, sc, 95, 112, 50) == 1 ? 1 :
-  fg_has_sub3(p, len, sc, 95, 112, 51) == 1 ? 1 :
-  fg_has_sub3(p, len, sc, 95, 112, 52) == 1 ? 1 : 0;
+  (len >= 8 ? (let u0 = buf_set_u64(sc, 0, p) in iterate(fg_sub6_step, len - 7, 0, sc) + (u0 & 0)) : 0);
 
 effect(mmap) fn fg_eq_selftest(p:int) -> int =
   fg_ub(p, 0) == 45 && fg_ub(p, 1) == 45 && fg_ub(p, 2) == 115 &&
@@ -167,9 +173,10 @@ effect(mmap) fn fg_emit_audit(ob:int, st:int) -> int =
 
 effect(mmap) fn fg_selftest(buf:int, sc:int) -> int =
   let u0 = fg_sb(buf, 0, 102) + fg_sb(buf, 1, 111) + fg_sb(buf, 2, 111) + fg_sb(buf, 3, 95) +
-           fg_sb(buf, 4, 112) + fg_sb(buf, 5, 49) + fg_sb(buf, 6, 50) + fg_sb(buf, 7, 46) +
-           fg_sb(buf, 8, 101) + fg_sb(buf, 9, 108) + fg_sb(buf, 10, 102) + fg_sb(buf, 11, 0) in
-  let ok1 = fg_ends_elf(buf, 11) == 1 && fg_is_junk_name(buf, 11, sc) == 1 ? 1 : 0 in
+           fg_sb(buf, 4, 103) + fg_sb(buf, 5, 97) + fg_sb(buf, 6, 116) + fg_sb(buf, 7, 101) +
+           fg_sb(buf, 8, 95) + fg_sb(buf, 9, 112) + fg_sb(buf, 10, 49) + fg_sb(buf, 11, 50) +
+           fg_sb(buf, 12, 46) + fg_sb(buf, 13, 101) + fg_sb(buf, 14, 108) + fg_sb(buf, 15, 102) + fg_sb(buf, 16, 0) in
+  let ok1 = fg_ends_elf(buf, 16) == 1 && fg_is_junk_name(buf, 16, sc) == 1 ? 1 : 0 in
   let u1 = fg_sb(buf, 0, 103) + fg_sb(buf, 1, 115) + fg_sb(buf, 2, 95) + fg_sb(buf, 3, 109) +
            fg_sb(buf, 4, 97) + fg_sb(buf, 5, 105) + fg_sb(buf, 6, 110) + fg_sb(buf, 7, 46) +
            fg_sb(buf, 8, 101) + fg_sb(buf, 9, 108) + fg_sb(buf, 10, 102) + fg_sb(buf, 11, 0) in
