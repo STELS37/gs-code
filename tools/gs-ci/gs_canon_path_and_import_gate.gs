@@ -1,22 +1,32 @@
-// Pure-GS zero-libc canonical repo-wide path, import & effect gate (GS-CANON-ARCH-ENFORCEMENT-FULL-SWEEP-CI, salt=49401).
+// Pure-GS zero-libc canonical repo-wide path, import, effect & direct-build.tsv gate
+// (GS-CANON-ARCH-ENFORCEMENT-FULL-SWEEP-CI salt=49401 + GS-CANON-GATE-DECLARATIVE-DEP-AUDIT-V1 salt=121401).
 // Usage:
 //   gs_canon_path_and_import_gate.elf --selftest
+//   gs_canon_path_and_import_gate.elf --check-db <direct-build.tsv>
 //   gs_canon_path_and_import_gate.elf <gs_paths_file>
 // Exit codes:
-//   0 = PASS (all scanned .gs files clean)
-//   2 = FAIL (stale local-activate-parts/, invalid effect(cli_args), missing import, or unreadable file)
+//   0 = PASS
+//   2 = FAIL (stale local-activate-parts/, invalid effect(cli_args), missing import, unreadable file,
+//             or malformed/missing source/--dep in direct-build.tsv)
 // Memory layout from `mem` (1 MiB):
 //   0x00000 (0)       : arg (8 KiB)
 //   0x02000 (8192)    : pbuf (8 KiB)
 //   0x04000 (16384)   : cand (8 KiB)
 //   0x06000 (24576)   : imp_buf (8 KiB)
-//   0x08000 (32768)   : st (256 B: +0 files, +8 imports, +16 issues, +24 flen, +32 file_len, +40 llen)
+//   0x08000 (32768)   : st (256 B: +0 files/rows, +8 imports/deps, +16 issues, +24 flen, +32 file_len,
+//                       +40 llen, +48 line_start, +56 list_start, +64 db_src, +72 db_prev_kind,
+//                       +80 db_cols, +88 db_tok_start, +96 db_line_rc, +104 db_check_fs, +112 db_cur_line,
+//                       +120 db_cur_len)
 //   0x08100 (33024)   : tmp (256 B)
 //   0x08200 (33280)   : out (256 B)
 //   0x08400 (33792)   : ndl_parts ("local-activate-parts/", 21 B)
 //   0x08500 (34048)   : ndl_eff ("effect(cli_args", 15 B)
 //   0x08600 (34304)   : ndl_imp ("import \"", 8 B)
 //   0x08700 (34560)   : ndl_self ("--selftest", 10 B)
+//   0x08800 (34816)   : ndl_chkdb ("--check-db", 10 B)
+//   0x08900 (35072)   : ndl_det ("--det-compile", 13 B)
+//   0x08A00 (35328)   : ndl_dep ("--dep", 5 B)
+//   0x08B00 (35584)   : ndl_cache (".gs-cache/", 10 B)
 //   0x09000 (36864)   : tbuf (4 KiB selftest scratch)
 //   0x10000 (65536)   : lbuf (192 KiB)
 //   0x40000 (262144)  : fbuf (512 KiB)
@@ -134,7 +144,19 @@ fn init_needles(mem:int) -> int =
   // "--selftest" (10 B) at mem+34560
   let s = mem + 34560 in
   let u4 = wb(s,0,45)+wb(s,1,45)+wb(s,2,115)+wb(s,3,101)+wb(s,4,108)+wb(s,5,102)+wb(s,6,116)+wb(s,7,101)+wb(s,8,115)+wb(s,9,116) in
-  (u1 + u2 + u3 + u4) & 0;
+  // "--check-db" (10 B) at mem+34816
+  let d = mem + 34816 in
+  let u5 = wb(d,0,45)+wb(d,1,45)+wb(d,2,99)+wb(d,3,104)+wb(d,4,101)+wb(d,5,99)+wb(d,6,107)+wb(d,7,45)+wb(d,8,100)+wb(d,9,98) in
+  // "--det-compile" (13 B) at mem+35072
+  let c = mem + 35072 in
+  let u6 = wb(c,0,45)+wb(c,1,45)+wb(c,2,100)+wb(c,3,101)+wb(c,4,116)+wb(c,5,45)+wb(c,6,99)+wb(c,7,111)+wb(c,8,109)+wb(c,9,112)+wb(c,10,105)+wb(c,11,108)+wb(c,12,101) in
+  // "--dep" (5 B) at mem+35328
+  let q = mem + 35328 in
+  let u7 = wb(q,0,45)+wb(q,1,45)+wb(q,2,100)+wb(q,3,101)+wb(q,4,112) in
+  // ".gs-cache/" (10 B) at mem+35584
+  let g = mem + 35584 in
+  let u8 = wb(g,0,46)+wb(g,1,103)+wb(g,2,115)+wb(g,3,45)+wb(g,4,99)+wb(g,5,97)+wb(g,6,99)+wb(g,7,104)+wb(g,8,101)+wb(g,9,47) in
+  (u1 + u2 + u3 + u4 + u5 + u6 + u7 + u8) & 0;
 
 effect(mmap)
 fn skip_ws_step(i:int, k:int, s:int, n:int) -> int =
@@ -147,13 +169,6 @@ fn find_q_step(i:int, k:int, s:int, n:int) -> int =
 effect(mmap) fn find_q(s:int, n:int) -> int =
   let r = iterate(find_q_step, n + 1, 0, s, n) in
   r <= (0 - 100) ? (0 - 100 - r) : 0 - 1;
-
-effect(mmap)
-fn find_nl_step(i:int, k:int, buf:int, n:int) -> int =
-  i < 0 ? i : (i >= n ? n : (cb(buf, i) == 10 ? (0 - 100 - i) : i + 1));
-effect(mmap) fn find_nl(buf:int, n:int) -> int =
-  let r = iterate(find_nl_step, n + 1, 0, buf, n) in
-  r <= (0 - 100) ? (0 - 100 - r) : n;
 
 effect(openat, close, mmap)
 fn scan_line(mem:int, ls:int, llen:int, check_fs:int) -> int =
@@ -231,6 +246,91 @@ fn list_byte_step(i:int, k:int, mem:int) -> int =
     i + 1 + ((u1 + u2) & 0)
   ) : (i + 1);
 
+// ---- direct-build.tsv declarative checker ----
+effect(openat, write, close, mmap)
+fn emit_db_issue(mem:int, kind:int, tok:int, tlen:int) -> int =
+  let st = mem + 32768 in
+  let u1 = st_inc(st, 16) in
+  let u2 = kind == 1 ? sys_write(2, "FAIL E_DB_MISSING_SRC ", 22) :
+           (kind == 2 ? sys_write(2, "FAIL E_DB_MISSING_DEP ", 22) :
+                        sys_write(2, "FAIL E_DB_BAD_ROW ", 18)) in
+  let u3 = tlen > 0 ? fx_write(2, tok, tlen) : 0 in
+  let u4 = sys_write(2, "\n", 1) in
+  (u1 + u2 + u3 + u4) & 0;
+
+effect(openat, write, close, mmap)
+fn check_db_token(mem:int, tok:int, tlen:int) -> int =
+  let st = mem + 32768 in
+  let prev = st_get(st, 72) in
+  let check_fs = st_get(st, 104) in
+  let ucol = st_inc(st, 80) in
+  let err_rc =
+    (prev == 1 && tlen > 0) ? (
+      let us = st_inc(st, 64) in
+      let is_cache = (tlen >= 10 && eq_mem(tok, mem + 35584, 10) == 1) ? 1 : 0 in
+      (is_cache == 1 || check_fs == 0) ? (us & 0) :
+      let uc = copy_bytes(mem + 8192, tok, tlen) + wb(mem + 8192, tlen, 0) in
+      file_exists(mem + 8192) == 1 ? ((us + uc) & 0) :
+      (let ue = st_set(st, 96, 1) + emit_db_issue(mem, 1, tok, tlen) in 1 + ((us + uc + ue) & 0))
+    ) :
+    (prev == 2 && tlen > 0) ? (
+      let ud = st_inc(st, 8) in
+      check_fs == 0 ? (ud & 0) :
+      let uc = copy_bytes(mem + 8192, tok, tlen) + wb(mem + 8192, tlen, 0) in
+      file_exists(mem + 8192) == 1 ? ((ud + uc) & 0) :
+      (let ue = st_set(st, 96, 2) + emit_db_issue(mem, 2, tok, tlen) in 2 + ((ud + uc + ue) & 0))
+    ) : 0 in
+  let next_prev =
+    (tlen == 13 && eq_mem(tok, mem + 35072, 13) == 1) ? 1 :
+    (tlen == 5 && eq_mem(tok, mem + 35328, 5) == 1) ? 2 : 0 in
+  let up = st_set(st, 72, next_prev) in
+  (ucol + up + err_rc) & 0;
+
+effect(openat, write, close, mmap)
+fn db_tok_step(i:int, k:int, mem:int) -> int =
+  let st = mem + 32768 in
+  let lbuf = st_get(st, 112) in
+  let llen = st_get(st, 120) in
+  i >= llen ? i :
+  let c = cb(lbuf, i) in
+  (c == 9 || i + 1 == llen) ? (
+    let ts = st_get(st, 88) in
+    let tl = (c == 9) ? (i - ts) : (i + 1 - ts) in
+    let u1 = check_db_token(mem, lbuf + ts, tl) in
+    let u2 = st_set(st, 88, i + 1) in
+    i + 1 + ((u1 + u2) & 0)
+  ) : (i + 1);
+
+effect(openat, write, close, mmap)
+fn scan_db_line(mem:int, ls:int, llen:int, check_fs:int) -> int =
+  let st = mem + 32768 in
+  llen <= 0 ? 0 :
+  cb(ls, 0) == 35 ? 0 :
+  let u0 = st_set(st, 72, 0) + st_set(st, 80, 0) + st_set(st, 88, 0) +
+           st_set(st, 96, 0) + st_set(st, 104, check_fs) +
+           st_set(st, 112, ls) + st_set(st, 120, llen) in
+  let ur = iterate(db_tok_step, llen, 0, mem) in
+  let cols = st_get(st, 80) in
+  let lrc = st_get(st, 96) in
+  let ur_row = st_inc(st, 0) in
+  cols < 4 ? (let ue = check_fs == 1 ? emit_db_issue(mem, 3, ls, llen) : 0 in 3 + ((u0 + ur + ur_row + ue) & 0)) :
+  lrc + ((u0 + ur + ur_row) & 0);
+
+effect(openat, write, close, mmap)
+fn db_line_step(i:int, k:int, mem:int) -> int =
+  let st = mem + 32768 in
+  let llen = st_get(st, 40) in
+  i >= llen ? i :
+  let lbuf = mem + 65536 in
+  let c = cb(lbuf, i) in
+  (c == 10 || i + 1 == llen) ? (
+    let lstart = st_get(st, 56) in
+    let plen = (c == 10) ? (i - lstart) : (i + 1 - lstart) in
+    let u1 = plen > 0 ? scan_db_line(mem, lbuf + lstart, plen, 1) : 0 in
+    let u2 = st_set(st, 56, i + 1) in
+    i + 1 + ((u1 + u2) & 0)
+  ) : (i + 1);
+
 effect(openat, write, close, mmap)
 fn do_selftest(mem:int) -> int =
   let tb = mem + 36864 in
@@ -245,20 +345,58 @@ fn do_selftest(mem:int) -> int =
   // Case D: missing import -> 3
   let ud = copy_bytes(tb, mem+34304, 8)+wb(tb,8,95)+wb(tb,9,95)+wb(tb,10,120)+wb(tb,11,46)+wb(tb,12,103)+wb(tb,13,115)+wb(tb,14,34) in
   let r_d = scan_line(mem, tb, 15, 1) + (ud & 0) in
-  (r_a == 0 && r_b == 1 && r_c == 2 && r_d == 3) ? (
-    let u2 = sys_write(1, "GS_CANON_PATH_IMPORT_SELFTEST=PASS cases=4/4 salt=49401\n", 56) in (u1 + u2) & 0
+  // Case E: malformed direct-build.tsv row (< 4 cols) -> 3
+  let ue = wb(tb,0,97)+wb(tb,1,9)+wb(tb,2,98) in
+  let r_e = scan_db_line(mem, tb, 3, 0) + (ue & 0) in
+  // Case F: direct-build.tsv row with missing --dep file -> 2
+  let uf = wb(tb,0,97)+wb(tb,1,9)+wb(tb,2,98)+wb(tb,3,9)+wb(tb,4,48)+wb(tb,5,9)+
+           copy_bytes(tb+6, mem+35328, 5)+wb(tb,11,9)+
+           wb(tb,12,95)+wb(tb,13,95)+wb(tb,14,122)+wb(tb,15,46)+wb(tb,16,103)+wb(tb,17,115) in
+  let r_f = scan_db_line(mem, tb, 18, 1) + (uf & 0) in
+  (r_a == 0 && r_b == 1 && r_c == 2 && r_d == 3 && r_e == 3 && r_f == 2) ? (
+    let u2 = sys_write(1, "GS_CANON_PATH_IMPORT_SELFTEST=PASS cases=6/6 salt=121401\n", 57) in (u1 + u2) & 0
   ) : (
     let u2 = sys_write(2, "GS_CANON_PATH_IMPORT_SELFTEST=FAIL\n", 35) in 2 + ((u1 + u2) & 0)
   );
+
+effect(openat, read, write, close, mmap, exit_group)
+fn do_check_db(mem:int) -> int =
+  let alen = argv_copy(2, mem) in
+  alen <= 0 ? (let u = sys_write(2, "FAIL E_DB_ARG\n", 14) in 2 + (u & 0)) :
+  let fd = fx_open_ro(mem) in
+  fd < 0 ? (let u = sys_write(2, "FAIL E_DB_OPEN\n", 15) in 2 + (u & 0)) :
+  let llen = fx_read(fd, mem + 65536, 196600) in
+  let uc = fx_close(fd) in
+  llen <= 0 ? (let u = sys_write(2, "FAIL E_DB_EMPTY\n", 16) in 2 + ((u + uc) & 0)) :
+  let st = mem + 32768 in
+  let uz = st_set(st, 0, 0) + st_set(st, 8, 0) + st_set(st, 16, 0) +
+           st_set(st, 40, llen) + st_set(st, 56, 0) + st_set(st, 64, 0) in
+  let ur = iterate(db_line_step, llen, 0, mem) in
+  let rows = st_get(st, 0) in
+  let deps = st_get(st, 8) in
+  let iss = st_get(st, 16) in
+  let srcs = st_get(st, 64) in
+  let u1 = iss == 0 ? sys_write(1, "GS_CANON_DB_CHECK=PASS rows=", 28) :
+                      sys_write(1, "GS_CANON_DB_CHECK=FAIL rows=", 28) in
+  let u2 = write_u64(1, rows, mem + 33024, mem + 33280) in
+  let u3 = sys_write(1, " src=", 5) in
+  let u4 = write_u64(1, srcs, mem + 33024, mem + 33280) in
+  let u5 = sys_write(1, " deps=", 6) in
+  let u6 = write_u64(1, deps, mem + 33024, mem + 33280) in
+  let u7 = sys_write(1, " issues=", 8) in
+  let u8 = write_u64(1, iss, mem + 33024, mem + 33280) in
+  let u9 = sys_write(1, " salt=121401\n", 13) in
+  (iss == 0 ? 0 : 2) + ((uc + uz + ur + u1 + u2 + u3 + u4 + u5 + u6 + u7 + u8 + u9) & 0);
 
 effect(openat, read, write, close, mmap, exit_group)
 fn main() -> int =
   let mem = fx_mmap_rw(1048576) in
   let ui = init_needles(mem) in
   let argc = cli_argc() in
-  argc < 2 ? (let u = sys_write(2, "Usage: gs_canon_path_and_import_gate.elf [--selftest | <gs_paths_file>]\n", 72) in 2 + ((u + ui) & 0)) :
+  argc < 2 ? (let u = sys_write(2, "Usage: gs_canon_path_and_import_gate.elf [--selftest | --check-db <tsv> | <gs_paths_file>]\n", 91) in 2 + ((u + ui) & 0)) :
   let alen = argv_copy(1, mem) in
   (alen == 10 && eq_mem(mem, mem + 34560, 10) == 1) ? (do_selftest(mem) + (ui & 0)) :
+  (alen == 10 && eq_mem(mem, mem + 34816, 10) == 1 && argc >= 3) ? (do_check_db(mem) + (ui & 0)) :
   let fd = fx_open_ro(mem) in
   fd < 0 ? (let u = sys_write(2, "FAIL E_LIST_OPEN\n", 17) in 2 + ((u + ui) & 0)) :
   let llen = fx_read(fd, mem + 65536, 196600) in
