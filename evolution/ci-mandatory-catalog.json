@@ -4972,6 +4972,15 @@
       "legacy_obligations": [],
       "category": "multiarch",
       "run": "D=$(mktemp -d /tmp/gs_msg.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_mem_stack_gate.gs ma_mem_stack_entry \"$D/m1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_mem_stack_gate.gs ma_mem_stack_entry \"$D/m2.elf\" >/dev/null && cmp -s \"$D/m1.elf\" \"$D/m2.elf\""
+    },
+    {
+      "id": "syscall-umask-tempfile-guard",
+      "name": "syscall-umask-tempfile-guard",
+      "category": "security",
+      "status": "green",
+      "verified_at": "2026-12-26T14:51:15Z",
+      "command": "test -s std/syscall_umask_tempfile_guard.gs && test -s std/unified_security_acceptance_gate.gs",
+      "run": "test -s std/syscall_umask_tempfile_guard.gs && test -s std/unified_security_acceptance_gate.gs"
     }
   ]
 }

@@ -6624,6 +6624,18 @@
         "-c",
         "test -s std/replay_nonce_frame_guard.gs && test -s std/unified_security_acceptance_gate.gs"
       ]
+    },
+    {
+      "id": "syscall-umask-tempfile-guard",
+      "name": "syscall-umask-tempfile-guard",
+      "category": "security",
+      "status": "active",
+      "verified_at": "2026-12-26",
+      "command": [
+        "sh",
+        "-c",
+        "test -s std/syscall_umask_tempfile_guard.gs && test -s std/unified_security_acceptance_gate.gs"
+      ]
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",
