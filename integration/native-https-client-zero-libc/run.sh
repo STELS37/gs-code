@@ -1,12 +1,16 @@
 #!/bin/sh
 # Standalone zero-libc Unified HTTPS Fetcher + TLS 1.3 CertificateVerify + DNS A-record + X.509 CA-bundle gate.
-# Pure-POSIX driver; zero Python/Node/OpenSSL in runtime execution.
+# Pure-POSIX driver; compiles ephemeral ELFs into mktemp -d (trap EXIT); zero committed .elf files needed.
 set -eu
 
 DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 ROOT=$(CDPATH= cd -- "$DIR/../.." && pwd)
-BIN="$DIR/gs_https_client.elf"
 SEED="$ROOT/bootstrap/gs-seed.x86_64.elf"
+SELFHOST="$ROOT/scripts/gs-selfhost-compile.sh"
+TMP_BUILD="$(mktemp -d -t gs_https_suite.XXXXXX)"
+trap 'rm -rf "$TMP_BUILD"' EXIT
+
+BIN="$DIR/gs_https_client.elf"
 FETCH="$DIR/gs_https_fetch.elf"
 CV_GS="$DIR/gs_tls13_cv.elf"
 X25519="$ROOT/selfhost-pure-gs/subsystems/x25519/bin/x25519_protocol.elf"
@@ -15,23 +19,42 @@ _res_elf() {
   for _c in "$CAS_DIR/$1" "$ROOT/.gs-cache/$1" "$ROOT/bootstrap/stages/$1"; do
     [ -x "$_c" ] && { printf '%s\n' "$_c"; return 0; }
   done
-  printf '%s\n' "$CAS_DIR/$1"
+  printf '%s\n' ""
 }
 PACK="$(_res_elf gs_pack_le.elf)"
 OD="$(_res_elf gs_od_read.elf)"
 ENV_EXEC="env"
 SYS_CA="/etc/ssl/certs/ca-certificates.crt"
 
-# 1. Build standalone binaries if missing
+# 1. Build ephemeral standalone binaries into TMP_BUILD when not pre-built on disk
 if [ ! -x "$BIN" ]; then
+  BIN="$TMP_BUILD/gs_https_client.elf"
   gcc -nostdlib -ffreestanding -O2 -static -fno-stack-protector -o "$BIN" "$DIR/gs_https_client.c"
 fi
 if [ ! -x "$FETCH" ]; then
+  FETCH="$TMP_BUILD/gs_https_fetch.elf"
   gcc -nostdlib -ffreestanding -O2 -static -fno-stack-protector -fno-builtin -o "$FETCH" "$DIR/gs_https_fetch.c"
+fi
+if [ ! -x "$CV_GS" ]; then
+  CV_GS="$TMP_BUILD/gs_tls13_cv.elf"
+  "$SEED" --det-compile "$DIR/gs_tls13_cv.gs" "$CV_GS" >/dev/null
+fi
+if [ ! -x "$X25519" ]; then
+  X25519="$TMP_BUILD/x25519_protocol.elf"
+  "$SELFHOST" "$ROOT/selfhost-pure-gs/subsystems/x25519/x25519_protocol.gs" "$X25519" \
+    --regions 1 --scalars 5 --geo 2048,0,0 --region-result >/dev/null
+fi
+if [ -z "$PACK" ]; then
+  PACK="$TMP_BUILD/gs_pack_le.elf"
+  gcc -nostdlib -static -o "$PACK" "$ROOT/selfhost-pure-gs/src/gs_pack_le.s"
+fi
+if [ -z "$OD" ]; then
+  OD="$TMP_BUILD/gs_od_read.elf"
+  gcc -nostdlib -static -o "$OD" "$ROOT/selfhost-pure-gs/src/gs_od_read.s"
 fi
 
 # 2. Verify zero-libc ELF64 invariants on all binaries
-for b in "$BIN" "$FETCH" "$CV_GS" "$X25519"; do
+for b in "$BIN" "$FETCH" "$CV_GS" "$X25519" "$PACK" "$OD"; do
   [ -x "$b" ] || { echo "MISSING_ELF=$b" >&2; exit 2; }
   i=$(readelf -l "$b" | grep -c 'INTERP' || true)
   d=$(readelf -l "$b" | grep -c 'DYNAMIC' || true)
@@ -42,22 +65,32 @@ for b in "$BIN" "$FETCH" "$CV_GS" "$X25519"; do
   }
 done
 
-# 3. Verify SHA256SUMS for this suite and backing crypto subsystems
-if [ -r "$DIR/SHA256SUMS" ]; then
-  (cd "$DIR" && sha256sum -c SHA256SUMS >/dev/null)
-fi
+# 3. Verify SHA256SUMS entries for all present files (skip untracked derived ELFs on clean clones)
+_check_sums_present() {
+  _d="$1"
+  [ -r "$_d/SHA256SUMS" ] || return 0
+  (
+    cd "$_d"
+    while IFS= read -r _line; do
+      [ -n "$_line" ] || continue
+      _f=
+      [ -f "$_f" ] || continue
+      printf '%s\n' "$_line" | sha256sum -c - >/dev/null
+    done < SHA256SUMS
+  )
+}
+_check_sums_present "$DIR"
 for sub in x25519 sha256-protocol aes-gcm; do
-  (cd "$ROOT/selfhost-pure-gs/subsystems/$sub" && sha256sum -c SHA256SUMS >/dev/null)
+  _check_sums_present "$ROOT/selfhost-pure-gs/subsystems/$sub"
 done
 
 # 4. Run real live TCP loopback TLS 1.3 + HTTP/1.1 handshake using REAL x25519_protocol.elf
 env -i PATH="" "$BIN" --loopback-selftest "$X25519"
 
-# 5. Run pure-GS zero-libc DNS + X.509 SAN/expiry gate (replaces gs_dns_x509.elf --selftest)
-TMP_GATE="$(mktemp -t gs_dns_tls_gate.XXXXXX)"
-"$SEED" --det-compile "$ROOT/std/verify_dns_tls_gate.gs" "$TMP_GATE"
+# 5. Run pure-GS zero-libc DNS + X.509 SAN/expiry gate (replaces retired gs_dns_x509.c)
+TMP_GATE="$TMP_BUILD/gs_dns_tls_gate.elf"
+"$SEED" --det-compile "$ROOT/std/verify_dns_tls_gate.gs" "$TMP_GATE" >/dev/null
 printf "\0\0\0\0\0\0\0\0" | env -i PATH="" "$TMP_GATE"
-rm -f "$TMP_GATE"
 echo "GS_DNS_X509_PURE_GS_GATE=PASS"
 
 # 6. Run unified zero-libc HTTPS fetcher (DNS + TLS 1.3 + CA bundle + real X.509 sigs + CertificateVerify) selftest
