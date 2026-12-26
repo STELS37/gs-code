@@ -26,22 +26,14 @@ fn wr_u32_le(b:int, o:int, v:int) -> int =
   let _3 = buf_set_byte(b, o + 3, (v >> 24) & 255) in
   (_0 + _1 + _2 + _3) >= 0 ? 0 : 1;
 
-fn cstr_len_step(acc:int, i:int, p:int) -> int =
-  acc >= 0 ? acc : (buf_byte(p, i) == 0 ? i : (0 - 1));
-
+effect(mmap)
 fn cstr_len(p:int) -> int =
-  let r = iterate(cstr_len_step, 512, 0 - 1, p) in
+  let r = bslice_find_u8(p, 0, 512, 0) in
   r < 0 ? 512 : r;
 
 effect(mmap)
-fn copy_bytes_step(acc:int, i:int, src:int) -> int =
-  let _w = buf_set_byte(acc, i, buf_byte(src, i)) in
-  acc + (_w & 0);
-
-effect(mmap)
-fn copy_bytes(dst:int, src:int, len:int) -> int =
-  let _r = len > 0 ? iterate(copy_bytes_step, len, dst, src) : 0 in
-  _r >= 0 ? 0 : 1;
+fn copy_bytes(dst:int, src:int, n:int) -> int =
+  bslice_copy_n(dst, 0, src, 0, n);
 
 fn is_dot_or_dotdot(p:int) -> int =
   let c0 = buf_byte(p, 0) in
@@ -55,11 +47,13 @@ fn eq_hex64_step(acc:int, i:int, p:int) -> int =
 fn eq_hex64(b:int, exp_off:int) -> int =
   iterate(eq_hex64_step, 64, 1, b + exp_off);
 
+effect(mmap)
 fn ends3(p:int, c0:int, c1:int, c2:int) -> int =
   let l = cstr_len(p) in
   l < 3 ? 0 :
   (buf_byte(p, l - 3) == c0 && buf_byte(p, l - 2) == c1 && buf_byte(p, l - 1) == c2) ? 1 : 0;
 
+effect(mmap)
 fn ends4(p:int, c0:int, c1:int, c2:int, c3:int) -> int =
   let l = cstr_len(p) in
   l < 4 ? 0 :
@@ -72,6 +66,7 @@ fn has_mcpbackup_step(acc:int, i:int, p:int) -> int =
    buf_byte(p, i + 6) == 99 && buf_byte(p, i + 7) == 107 && buf_byte(p, i + 8) == 117 &&
    buf_byte(p, i + 9) == 112 && buf_byte(p, i + 10) == 46) ? 1 : 0;
 
+effect(mmap)
 fn is_forbidden(p:int) -> int =
   ends3(p, 46, 106, 115) == 1 ? 1 :
   ends4(p, 46, 109, 106, 115) == 1 ? 1 :
@@ -82,6 +77,7 @@ fn is_forbidden(p:int) -> int =
   let l = cstr_len(p) in
   l < 11 ? 0 : iterate(has_mcpbackup_step, l - 10, 0, p);
 
+effect(mmap)
 fn is_elf_ext(p:int) -> int =
   ends4(p, 46, 101, 108, 102);
 

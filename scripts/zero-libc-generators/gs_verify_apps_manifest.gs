@@ -103,23 +103,13 @@ fn do_check_elf(b:int, path:int) -> int =
   sys_exit((_w > 0 && ok0 == 1) ? 0 : 1);
 
 effect(mmap)
-fn cstr_len_step(acc:int, i:int, p:int) -> int =
-  acc >= 0 ? acc : (buf_byte(p, i) == 0 ? i : acc);
-
-effect(mmap)
 fn cstr_len(p:int) -> int =
-  let r = iterate(cstr_len_step, 512, 0 - 1, p) in
+  let r = bslice_find_u8(p, 0, 512, 0) in
   r < 0 ? 512 : r;
 
 effect(mmap)
-fn copy_bytes_step(acc:int, i:int, dst:int) -> int =
-  let _w = buf_set_byte(dst, i, buf_byte(acc, i)) in
-  acc + (_w & 0);
-
-effect(mmap)
 fn copy_bytes(dst:int, src:int, n:int) -> int =
-  let _r = iterate(copy_bytes_step, n, src, dst) in
-  _r & 0;
+  bslice_copy_n(dst, 0, src, 0, n);
 
 effect(mmap)
 fn trim_slash_len(p:int, len:int) -> int =
