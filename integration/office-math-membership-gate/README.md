@@ -254,3 +254,10 @@ GS_PINS_LIST=OK pins_dir=/tmp/mp6aa_cas2.RTfykK/pins total=4 live=4 missing=0`
 - **Moratorium & Drift Check**:
   - `ELF_COUNT=9`, `WASM_COUNT=0`, `PY_COUNT=69`, `CI_LINES=33`, `PRECOMMIT_LINES=35`.
   - Stray ELFs seen at verification base: `examples/servers-session-worker/kv_core.elf examples/servers-session-worker/kv_session.elf ` (left untouched).
+
+### MP-2u Universal Determinism Guards (`mode=25`, Landmark `>=600/600` Mutations)
+- Added `mode=25` (`om_mp2u_guard`, `om_hist_idx`, `om_hyst_next`) and wired it into `scripts/gs exec_office_math_gate()`:
+  - Positive baseline: `(25, 35, 10, 10, 3, 777, 777, 2, 5, 20, 50, 3)` -> `0`.
+  - Guard `106`: bounded histogram bucket index (`idx == min(val / width, num_buckets - 1)`, `width > 0`, `num_buckets >= 1`).
+  - Guard `107`: two-copy replication digest parity (`primary_hash == replica_hash > 0`, `replica_lag <= max_lag`).
+  - Guard `108`: fixed-point hysteresis switch (`on` on `val >= high_th`, `off` on `val <= low_th`, hold `prev_state` inside band; `low_th < high_th`).
