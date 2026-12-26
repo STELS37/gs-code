@@ -1307,10 +1307,10 @@
     {
       "id": "test-multiarch-gs-lower",
       "category": "phase5-multiarch-arena",
-      "source": "scripts/test-multiarch-exec-slice.py",
+      "source": "scripts/test-multiarch-gs-lower.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-multiarch-exec-slice.py",
+        "scripts/test-multiarch-gs-lower.py",
         "scripts/gs_mini_lower.py",
         "scripts/gs-target-emit.py",
         "ci/platform-capabilities.json"
@@ -1325,8 +1325,8 @@
         "python3",
         "scripts/test-multiarch-gs-lower.py"
       ],
-      "expected_result": "exit 0 and PASS: GS-MULTIARCH-LOOPS-MEMORY-AND-REAL-BENCH det=2/2 fail_closed=6/6 zero_libc=0/0/0 wasm32=20/20",
-      "real_failure_mode": "real .gs lowering regression on wasm32-mvp or aarch64-linux-elf64 (loops, mutable locals, bitwise ops, FNV-1a/CRC32 bit-exact parity, zero-libc, fail-closed validation, or dishonest capabilities)",
+      "expected_result": "exit 0 and PASS: GS-MULTIARCH-LINEAR-MEMORY-BYTES-AND-REAL-IO det=2/2 fail_closed=7/7 zero_libc=0/0/0 wasm32_algo=20/20 wasm32_io=14B+4traps aarch64_io=14B+4traps",
+      "real_failure_mode": "real .gs lowering regression on wasm32-mvp or aarch64-linux-elf64 (loops, mutable locals, bitwise ops, linear memory bounds checks, stdout SYS_write/io_write parity, zero-libc, fail-closed validation, or dishonest capabilities)",
       "mandatory": true
     }
   ]

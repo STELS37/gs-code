@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Pure-Python .gs -> (wasm32-mvp, aarch64-linux-elf64) compiler lowering.
 
-Compiles a fail-closed, deterministic subset of real `.gs` algorithmic functions
-into standalone executable binaries (zero C files, zero external assemblers):
+Compiles a fail-closed, deterministic subset of real `.gs` algorithmic &
+streaming byte-processing programs into standalone binaries (zero C files,
+zero external assemblers):
   - Functions:
       fn f(a: int, b: int) -> int = expr;
       fn f(a: int, b: int) -> int { ... }
@@ -20,6 +21,12 @@ into standalone executable binaries (zero C files, zero external assemblers):
       unary (-, +, !, ~),
       binary (||, &&, |, ^, &, ==, !=, <, <=, >, >=, <<, >>, +, -, *, /, %),
       parentheses, if cond { a } else { b }, direct calls f(e1, ...).
+  - Bounded linear memory (64 KiB) & minimal stdout I/O builtins (fail-closed OOB):
+      mem_read_u8(addr) -> int
+      mem_write_u8(addr, val) -> int
+      mem_read_u64(addr) -> int
+      mem_write_u64(addr, val) -> int
+      io_write_stdout(addr, len) -> int
 """
 from __future__ import annotations
 
@@ -27,6 +34,18 @@ import dataclasses
 import re
 import struct
 from typing import Any
+
+MEM_SIZE = 65536
+A64_MEM_VADDR = 0x410000
+A64_OOB_EXIT_CODE = 139
+
+BUILTINS: dict[str, int] = {
+    "mem_read_u8": 1,
+    "mem_write_u8": 2,
+    "mem_read_u64": 1,
+    "mem_write_u64": 2,
+    "io_write_stdout": 2,
+}
 
 
 class LowerError(ValueError):
@@ -365,6 +384,8 @@ def parse_gs_module(src: str) -> list[FnDef]:
     fns = _Parser(tokenize(src)).parse_module()
     seen: set[str] = set()
     for fn in fns:
+        if fn.name in BUILTINS:
+            raise LowerError(f"cannot redefine builtin function: {fn.name}")
         if fn.name in seen:
             raise LowerError(f"duplicate function definition: {fn.name}")
         seen.add(fn.name)
@@ -390,8 +411,9 @@ def _collect_locals(fn: FnDef) -> dict[str, int]:
     return locs
 
 
-def _validate_module(fns: list[FnDef]) -> None:
+def _validate_module(fns: list[FnDef]) -> set[str]:
     arity = {fn.name: len(fn.params) for fn in fns}
+    used_builtins: set[str] = set()
     for fn in fns:
         locs = _collect_locals(fn)
 
@@ -417,13 +439,21 @@ def _validate_module(fns: list[FnDef]) -> None:
                 return
             if k == "call":
                 callee, args = e[1], e[2]
-                if callee not in arity:
+                if callee in BUILTINS:
+                    if len(args) != BUILTINS[callee]:
+                        raise LowerError(
+                            f"arity mismatch calling builtin {callee!r} in {fn.name!r}: "
+                            f"got {len(args)}, expected {BUILTINS[callee]}"
+                        )
+                    used_builtins.add(callee)
+                elif callee in arity:
+                    if len(args) != arity[callee]:
+                        raise LowerError(
+                            f"arity mismatch calling {callee!r} in {fn.name!r}: "
+                            f"got {len(args)}, expected {arity[callee]}"
+                        )
+                else:
                     raise LowerError(f"unknown callee {callee!r} in fn {fn.name!r}")
-                if len(args) != arity[callee]:
-                    raise LowerError(
-                        f"arity mismatch calling {callee!r} in {fn.name!r}: "
-                        f"got {len(args)}, expected {arity[callee]}"
-                    )
                 for a in args:
                     chk_expr(a)
                 return
@@ -452,10 +482,11 @@ def _validate_module(fns: list[FnDef]) -> None:
                         raise LowerError(f"'{sk}' outside while loop in fn {fn.name!r}")
 
         chk_stmts(fn.body, 0)
+    return used_builtins
 
 
 # ---------------------------------------------------------------------------
-# Backend 1: wasm32-mvp (structured stack-machine bytecode)
+# Backend 1: wasm32-mvp (structured stack-machine + optional memory & io_write)
 # ---------------------------------------------------------------------------
 
 def _wasm_sec(sec_id: int, payload: bytes) -> bytes:
@@ -464,44 +495,78 @@ def _wasm_sec(sec_id: int, payload: bytes) -> bytes:
 
 def compile_gs_to_wasm32(src: str) -> tuple[bytes, dict[str, Any]]:
     fns = parse_gs_module(src)
-    _validate_module(fns)
-    fn_idx_map = {fn.name: idx for idx, fn in enumerate(fns)}
+    used_builtins = _validate_module(fns)
+    uses_mem = bool(used_builtins)
+    uses_io = "io_write_stdout" in used_builtins
+    num_imports = 1 if uses_io else 0
 
-    type_list: list[int] = []
-    type_map: dict[int, int] = {}
-    fn_types: list[int] = []
-    for fn in fns:
-        np = len(fn.params)
-        if np not in type_map:
-            type_map[np] = len(type_list)
-            type_list.append(np)
-        fn_types.append(type_map[np])
+    fn_idx_map = {fn.name: num_imports + idx for idx, fn in enumerate(fns)}
+
+    # Types: list of (param_types_bytes, ret_types_bytes)
+    type_list: list[tuple[bytes, bytes]] = []
+    type_map: dict[tuple[bytes, bytes], int] = {}
+
+    def get_type_idx(params: bytes, rets: bytes) -> int:
+        key = (params, rets)
+        if key not in type_map:
+            type_map[key] = len(type_list)
+            type_list.append(key)
+        return type_map[key]
+
+    io_type_idx = get_type_idx(b"\x7F\x7F", b"\x7F") if uses_io else -1  # (i32, i32) -> i32
+    fn_types = [get_type_idx(b"\x7E" * len(fn.params), b"\x7E") for fn in fns]
 
     t_payload = bytearray(encode_uleb128(len(type_list)))
-    for np in type_list:
+    for p_b, r_b in type_list:
         t_payload.append(0x60)
-        t_payload.extend(encode_uleb128(np))
-        t_payload.extend(b"\x7E" * np)
-        t_payload.extend(b"\x01\x7E")
+        t_payload.extend(encode_uleb128(len(p_b)))
+        t_payload.extend(p_b)
+        t_payload.extend(encode_uleb128(len(r_b)))
+        t_payload.extend(r_b)
+
+    imp_sec = b""
+    if uses_io:
+        mod_b, field_b = b"env", b"io_write"
+        imp_payload = (
+            encode_uleb128(1)
+            + encode_uleb128(len(mod_b)) + mod_b
+            + encode_uleb128(len(field_b)) + field_b
+            + b"\x00" + encode_uleb128(io_type_idx)
+        )
+        imp_sec = _wasm_sec(2, imp_payload)
 
     f_payload = bytearray(encode_uleb128(len(fns)))
     for ti in fn_types:
         f_payload.extend(encode_uleb128(ti))
 
-    e_payload = bytearray(encode_uleb128(len(fns)))
+    mem_sec = _wasm_sec(5, bytes([1, 0x00, 1])) if uses_mem else b""  # 1 page = 64 KiB
+
+    export_count = len(fns) + (1 if uses_mem else 0)
+    e_payload = bytearray(encode_uleb128(export_count))
+    if uses_mem:
+        mn = b"memory"
+        e_payload.extend(encode_uleb128(len(mn)) + mn + b"\x02\x00")
     for idx, fn in enumerate(fns):
         name_b = fn.name.encode("utf-8")
         e_payload.extend(encode_uleb128(len(name_b)))
         e_payload.extend(name_b)
         e_payload.append(0x00)
-        e_payload.extend(encode_uleb128(idx))
+        e_payload.extend(encode_uleb128(num_imports + idx))
 
     bodies: list[bytes] = []
     for fn in fns:
         locs = _collect_locals(fn)
-        extra_locals = len(locs) - len(fn.params)
+        scratch_slots: dict[str, int] = {}
+        next_local = len(locs)
+
+        def get_scratch(name: str) -> int:
+            nonlocal next_local
+            if name not in scratch_slots:
+                scratch_slots[name] = next_local
+                next_local += 1
+            return scratch_slots[name]
+
         code = bytearray()
-        # Stack of (break_rel_depth, continue_rel_depth) at current block nesting
         loop_stack: list[tuple[int, int]] = []
 
         def shift_loops(delta: int) -> None:
@@ -509,16 +574,23 @@ def compile_gs_to_wasm32(src: str) -> tuple[bytes, dict[str, Any]]:
                 bd, cd = loop_stack[i]
                 loop_stack[i] = (bd + delta, cd + delta)
 
+        def emit_bounds_trap(addr_slot: int, limit: int) -> None:
+            # Unsigned check: if addr >=u limit -> unreachable
+            code.append(0x20); code.extend(encode_uleb128(addr_slot))
+            code.append(0x42); code.extend(encode_sleb128(limit))
+            code.extend(b"\x5A")  # i64.ge_u
+            code.extend(b"\x04\x40\x00\x0B")  # if (void) unreachable end
+
         def emit_expr(e: Any) -> None:
             k = e[0]
             if k == "int":
                 v = e[1] & 0xFFFFFFFFFFFFFFFF
                 if v >= (1 << 63):
                     v -= 1 << 64
-                code.append(0x42)  # i64.const
+                code.append(0x42)
                 code.extend(encode_sleb128(v))
             elif k == "var":
-                code.append(0x20)  # local.get
+                code.append(0x20)
                 code.extend(encode_uleb128(locs[e[1]]))
             elif k == "un":
                 op, inner = e[1], e[2]
@@ -527,13 +599,13 @@ def compile_gs_to_wasm32(src: str) -> tuple[bytes, dict[str, Any]]:
                 elif op == "-":
                     code.extend(b"\x42\x00")
                     emit_expr(inner)
-                    code.append(0x7D)  # i64.sub
+                    code.append(0x7D)
                 elif op == "!":
                     emit_expr(inner)
-                    code.extend(b"\x50\xAD")  # i64.eqz; i64.extend_i32_u
+                    code.extend(b"\x50\xAD")
                 elif op == "~":
                     emit_expr(inner)
-                    code.extend(b"\x42\x7F\x85")  # i64.const -1; i64.xor
+                    code.extend(b"\x42\x7F\x85")
             elif k == "bin":
                 op, a, b = e[1], e[2], e[3]
                 if op == "&&":
@@ -558,13 +630,13 @@ def compile_gs_to_wasm32(src: str) -> tuple[bytes, dict[str, Any]]:
                     "+": (0x7C, False),
                     "-": (0x7D, False),
                     "*": (0x7E, False),
-                    "/": (0x7F, False),   # i64.div_s
-                    "%": (0x81, False),   # i64.rem_s
-                    "&": (0x83, False),   # i64.and
-                    "|": (0x84, False),   # i64.or
-                    "^": (0x85, False),   # i64.xor
-                    "<<": (0x86, False),  # i64.shl
-                    ">>": (0x88, False),  # i64.shr_u
+                    "/": (0x7F, False),
+                    "%": (0x81, False),
+                    "&": (0x83, False),
+                    "|": (0x84, False),
+                    "^": (0x85, False),
+                    "<<": (0x86, False),
+                    ">>": (0x88, False),
                     "==": (0x51, True),
                     "!=": (0x52, True),
                     "<": (0x53, True),
@@ -577,7 +649,7 @@ def compile_gs_to_wasm32(src: str) -> tuple[bytes, dict[str, Any]]:
                 opc, is_i32 = opmap[op]
                 code.append(opc)
                 if is_i32:
-                    code.append(0xAD)  # i64.extend_i32_u
+                    code.append(0xAD)
             elif k == "ifexpr":
                 emit_expr(e[1])
                 code.extend(b"\x42\x00\x52\x04\x7E")
@@ -588,24 +660,88 @@ def compile_gs_to_wasm32(src: str) -> tuple[bytes, dict[str, Any]]:
                 code.append(0x0B)
                 shift_loops(-1)
             elif k == "call":
-                for arg in e[2]:
-                    emit_expr(arg)
-                code.append(0x10)
-                code.extend(encode_uleb128(fn_idx_map[e[1]]))
+                callee, cargs = e[1], e[2]
+                if callee == "mem_read_u8":
+                    sa = get_scratch("_ma")
+                    emit_expr(cargs[0])
+                    code.append(0x21); code.extend(encode_uleb128(sa))
+                    emit_bounds_trap(sa, MEM_SIZE)
+                    code.append(0x20); code.extend(encode_uleb128(sa))
+                    code.extend(b"\xA7\x31\x00\x00")  # i32.wrap_i64; i64.load8_u align=0 off=0
+                elif callee == "mem_write_u8":
+                    sa = get_scratch("_ma")
+                    sv = get_scratch("_mv")
+                    emit_expr(cargs[0])
+                    code.append(0x21); code.extend(encode_uleb128(sa))
+                    emit_expr(cargs[1])
+                    code.extend(b"\x42\xFF\x01\x83")  # & 0xff
+                    code.append(0x21); code.extend(encode_uleb128(sv))
+                    emit_bounds_trap(sa, MEM_SIZE)
+                    code.append(0x20); code.extend(encode_uleb128(sa))
+                    code.append(0xA7)
+                    code.append(0x20); code.extend(encode_uleb128(sv))
+                    code.extend(b"\x3C\x00\x00")  # i64.store8 align=0 off=0
+                    code.append(0x20); code.extend(encode_uleb128(sv))
+                elif callee == "mem_read_u64":
+                    sa = get_scratch("_ma")
+                    emit_expr(cargs[0])
+                    code.append(0x21); code.extend(encode_uleb128(sa))
+                    emit_bounds_trap(sa, MEM_SIZE - 7)
+                    code.append(0x20); code.extend(encode_uleb128(sa))
+                    code.extend(b"\xA7\x29\x00\x00")  # i32.wrap_i64; i64.load align=0 off=0
+                elif callee == "mem_write_u64":
+                    sa = get_scratch("_ma")
+                    sv = get_scratch("_mv")
+                    emit_expr(cargs[0])
+                    code.append(0x21); code.extend(encode_uleb128(sa))
+                    emit_expr(cargs[1])
+                    code.append(0x21); code.extend(encode_uleb128(sv))
+                    emit_bounds_trap(sa, MEM_SIZE - 7)
+                    code.append(0x20); code.extend(encode_uleb128(sa))
+                    code.append(0xA7)
+                    code.append(0x20); code.extend(encode_uleb128(sv))
+                    code.extend(b"\x37\x00\x00")  # i64.store align=0 off=0
+                    code.append(0x20); code.extend(encode_uleb128(sv))
+                elif callee == "io_write_stdout":
+                    sa = get_scratch("_ma")
+                    sl = get_scratch("_ml")
+                    emit_expr(cargs[0])
+                    code.append(0x21); code.extend(encode_uleb128(sa))
+                    emit_expr(cargs[1])
+                    code.append(0x21); code.extend(encode_uleb128(sl))
+                    # Overflow-safe check: addr > MEM_SIZE || len > MEM_SIZE || addr + len > MEM_SIZE
+                    emit_bounds_trap(sa, MEM_SIZE + 1)
+                    emit_bounds_trap(sl, MEM_SIZE + 1)
+                    code.append(0x20); code.extend(encode_uleb128(sa))
+                    code.append(0x20); code.extend(encode_uleb128(sl))
+                    code.append(0x7C)  # i64.add
+                    code.append(0x42); code.extend(encode_sleb128(MEM_SIZE))
+                    code.extend(b"\x56\x04\x40\x00\x0B")  # i64.gt_u; if unreachable end
+                    code.append(0x20); code.extend(encode_uleb128(sa))
+                    code.append(0xA7)
+                    code.append(0x20); code.extend(encode_uleb128(sl))
+                    code.append(0xA7)
+                    code.extend(b"\x10\x00")  # call import 0 (env.io_write)
+                    code.append(0xAC)         # i64.extend_i32_s
+                else:
+                    for arg in cargs:
+                        emit_expr(arg)
+                    code.append(0x10)
+                    code.extend(encode_uleb128(fn_idx_map[callee]))
 
         def emit_stmts(stmts: list[tuple[str, Any]]) -> None:
             for st in stmts:
                 sk = st[0]
                 if sk in ("let", "assign"):
                     emit_expr(st[2])
-                    code.append(0x21)  # local.set
+                    code.append(0x21)
                     code.extend(encode_uleb128(locs[st[1]]))
                 elif sk == "return":
                     emit_expr(st[1])
-                    code.append(0x0F)  # return
+                    code.append(0x0F)
                 elif sk == "expr":
                     emit_expr(st[1])
-                    code.append(0x1A)  # drop
+                    code.append(0x1A)
                 elif sk == "if":
                     emit_expr(st[1])
                     code.extend(b"\x42\x00\x52\x04\x40")
@@ -617,15 +753,13 @@ def compile_gs_to_wasm32(src: str) -> tuple[bytes, dict[str, Any]]:
                     code.append(0x0B)
                     shift_loops(-1)
                 elif sk == "while":
-                    code.extend(b"\x02\x40")  # block (void)  -> break target (depth 1)
-                    code.extend(b"\x03\x40")  # loop  (void)  -> continue target (depth 0)
+                    code.extend(b"\x02\x40\x03\x40")
                     shift_loops(2)
                     loop_stack.append((1, 0))
                     emit_expr(st[1])
-                    code.extend(b"\x50\x0D\x01")  # i64.eqz; br_if 1 (break)
+                    code.extend(b"\x50\x0D\x01")
                     emit_stmts(st[2])
-                    code.extend(b"\x0C\x00")      # br 0 (continue)
-                    code.extend(b"\x0B\x0B")      # end loop; end block
+                    code.extend(b"\x0C\x00\x0B\x0B")
                     loop_stack.pop()
                     shift_loops(-2)
                 elif sk == "break":
@@ -638,8 +772,9 @@ def compile_gs_to_wasm32(src: str) -> tuple[bytes, dict[str, Any]]:
                     code.extend(encode_uleb128(cd))
 
         emit_stmts(fn.body)
-        code.extend(b"\x42\x00\x0B")  # implicit return 0
+        code.extend(b"\x42\x00\x0B")
 
+        extra_locals = next_local - len(fn.params)
         local_hdr = (
             encode_uleb128(1) + encode_uleb128(extra_locals) + b"\x7E"
             if extra_locals > 0
@@ -655,13 +790,18 @@ def compile_gs_to_wasm32(src: str) -> tuple[bytes, dict[str, Any]]:
     wasm = (
         b"\x00asm\x01\x00\x00\x00"
         + _wasm_sec(1, bytes(t_payload))
+        + imp_sec
         + _wasm_sec(3, bytes(f_payload))
+        + mem_sec
         + _wasm_sec(7, bytes(e_payload))
         + _wasm_sec(10, bytes(c_payload))
     )
     meta = {
         "functions": [fn.name for fn in fns],
         "arities": {fn.name: len(fn.params) for fn in fns},
+        "uses_memory": uses_mem,
+        "uses_io_write": uses_io,
+        "mem_size": MEM_SIZE if uses_mem else 0,
     }
     return wasm, meta
 
@@ -688,12 +828,12 @@ class _A64:
         for hw in range(4):
             imm16 = (u >> (hw * 16)) & 0xFFFF
             if not emitted and imm16 != 0:
-                self.emit(0xD2800000 | (hw << 21) | (imm16 << 5) | rd)  # movz
+                self.emit(0xD2800000 | (hw << 21) | (imm16 << 5) | rd)
                 emitted = True
             elif emitted and imm16 != 0:
-                self.emit(0xF2800000 | (hw << 21) | (imm16 << 5) | rd)  # movk
+                self.emit(0xF2800000 | (hw << 21) | (imm16 << 5) | rd)
         if not emitted:
-            self.emit(0xD2800000 | rd)  # movz xd, #0
+            self.emit(0xD2800000 | rd)
 
     def push_x0(self) -> None:
         self.emit(0xD10043FF)  # sub sp, sp, #16
@@ -720,6 +860,10 @@ class _A64:
                 if not (-(1 << 18) <= imm < (1 << 18)):
                     raise LowerError(f"cbz offset out of range: {imm}")
                 self.insns[idx] = 0xB4000000 | ((imm & 0x7FFFF) << 5) | 0
+            elif kind == "b_hs":
+                self.insns[idx] = 0x54000000 | ((imm & 0x7FFFF) << 5) | 2
+            elif kind == "b_hi":
+                self.insns[idx] = 0x54000000 | ((imm & 0x7FFFF) << 5) | 8
             else:
                 raise LowerError(f"unknown A64 fixup kind: {kind}")
         return b"".join(struct.pack("<I", w) for w in self.insns)
@@ -729,7 +873,8 @@ def compile_gs_to_aarch64_elf64(
     src: str, entry: str | None = None, entry_args: list[int] | None = None
 ) -> tuple[bytes, dict[str, Any]]:
     fns = parse_gs_module(src)
-    _validate_module(fns)
+    used_builtins = _validate_module(fns)
+    uses_mem = bool(used_builtins)
     fn_map = {fn.name: fn for fn in fns}
     entry_name = entry if entry is not None else fns[-1].name
     if entry_name not in fn_map:
@@ -758,26 +903,33 @@ def compile_gs_to_aarch64_elf64(
     a.emit(0xD2800BA8)  # movz x8, #93 (SYS_exit)
     a.emit(0xD4000001)  # svc #0
 
+    if uses_mem:
+        # Shared deterministic OOB trap stub -> exit(139)
+        a.label("_trap_oob")
+        a.emit_mov_imm64(0, A64_OOB_EXIT_CODE)
+        a.emit(0xD2800BA8)  # movz x8, #93
+        a.emit(0xD4000001)  # svc #0
+
     for fn in fns:
         if len(fn.params) > 8:
             raise LowerError(f"aarch64 fn {fn.name!r} supports up to 8 params")
         locs = _collect_locals(fn)
         frame_bytes = max(16, ((len(locs) * 8 + 15) // 16) * 16)
         epilogue_lbl = new_lbl(f"epi_{fn.name}")
-        loop_stack: list[tuple[str, str]] = []  # (end_lbl, cond_lbl)
+        loop_stack: list[tuple[str, str]] = []
 
         a.label(f"fn_{fn.name}")
-        a.emit(0xA9BF7BFD)  # stp x29, x30, [sp, #-16]!
-        a.emit(0x910003FD)  # mov x29, sp
-        a.emit(0xD1000000 | (frame_bytes << 10) | (31 << 5) | 31)  # sub sp, sp, #frame_bytes
+        a.emit(0xA9BF7BFD)
+        a.emit(0x910003FD)
+        a.emit(0xD1000000 | (frame_bytes << 10) | (31 << 5) | 31)
 
         def local_addr_x9(slot: int) -> None:
             off = (slot + 1) * 8
-            a.emit(0xD1000000 | (off << 10) | (29 << 5) | 9)  # sub x9, x29, #off
+            a.emit(0xD1000000 | (off << 10) | (29 << 5) | 9)
 
         for p_idx in range(len(fn.params)):
             local_addr_x9(p_idx)
-            a.emit(0xF9000120 | p_idx)  # str x{p_idx}, [x9]
+            a.emit(0xF9000120 | p_idx)
 
         def emit_expr(e: Any) -> None:
             k = e[0]
@@ -785,17 +937,17 @@ def compile_gs_to_aarch64_elf64(
                 a.emit_mov_imm64(0, e[1])
             elif k == "var":
                 local_addr_x9(locs[e[1]])
-                a.emit(0xF9400120)  # ldr x0, [x9]
+                a.emit(0xF9400120)
             elif k == "un":
                 op, inner = e[1], e[2]
                 emit_expr(inner)
                 if op == "-":
-                    a.emit(0xCB0003E0)  # sub x0, xzr, x0
+                    a.emit(0xCB0003E0)
                 elif op == "!":
-                    a.emit(0xEB1F001F)  # cmp x0, xzr
-                    a.emit(0x9A9F17E0)  # cset x0, eq
+                    a.emit(0xEB1F001F)
+                    a.emit(0x9A9F17E0)
                 elif op == "~":
-                    a.emit(0xAA2003E0)  # orn x0, xzr, x0 (mvn)
+                    a.emit(0xAA2003E0)
             elif k == "bin":
                 op, lhs, rhs = e[1], e[2], e[3]
                 if op == "&&":
@@ -827,24 +979,24 @@ def compile_gs_to_aarch64_elf64(
                 emit_expr(lhs)
                 a.push_x0()
                 emit_expr(rhs)
-                a.emit(0xAA0003E1)  # mov x1, x0
-                a.pop(0)            # x0 = lhs
+                a.emit(0xAA0003E1)
+                a.pop(0)
                 alu_map = {
-                    "+": 0x8B010000,   # add x0, x0, x1
-                    "-": 0xCB010000,   # sub x0, x0, x1
-                    "*": 0x9B017C00,   # mul x0, x0, x1
-                    "/": 0x9AC10C00,   # sdiv x0, x0, x1
-                    "&": 0x8A010000,   # and x0, x0, x1
-                    "|": 0xAA010000,   # orr x0, x0, x1
-                    "^": 0xCA010000,   # eor x0, x0, x1
-                    "<<": 0x9AC12000,  # lslv x0, x0, x1
-                    ">>": 0x9AC12400,  # lsrv x0, x0, x1
+                    "+": 0x8B010000,
+                    "-": 0xCB010000,
+                    "*": 0x9B017C00,
+                    "/": 0x9AC10C00,
+                    "&": 0x8A010000,
+                    "|": 0xAA010000,
+                    "^": 0xCA010000,
+                    "<<": 0x9AC12000,
+                    ">>": 0x9AC12400,
                 }
                 if op in alu_map:
                     a.emit(alu_map[op])
                 elif op == "%":
-                    a.emit(0x9AC10C02)  # sdiv x2, x0, x1
-                    a.emit(0x9B018040)  # msub x0, x2, x1, x0
+                    a.emit(0x9AC10C02)
+                    a.emit(0x9B018040)
                 else:
                     cond_map = {"==": 0, "!=": 1, ">=": 10, "<": 11, ">": 12, "<=": 13}
                     if op not in cond_map:
@@ -863,12 +1015,71 @@ def compile_gs_to_aarch64_elf64(
                 a.label(l_end)
             elif k == "call":
                 callee, cargs = e[1], e[2]
-                for ca in cargs:
-                    emit_expr(ca)
+                if callee == "mem_read_u8":
+                    emit_expr(cargs[0])  # x0 = addr
+                    a.emit_mov_imm64(10, MEM_SIZE)
+                    a.emit(0xEB0A001F)  # cmp x0, x10
+                    a.emit_branch("b_hs", "_trap_oob")
+                    a.emit_mov_imm64(9, A64_MEM_VADDR)
+                    a.emit(0x38606920)  # ldrb w0, [x9, x0]
+                elif callee == "mem_write_u8":
+                    emit_expr(cargs[0])
                     a.push_x0()
-                for idx in range(len(cargs) - 1, -1, -1):
-                    a.pop(idx)
-                a.emit_branch("bl", f"fn_{callee}")
+                    emit_expr(cargs[1])
+                    a.emit_mov_imm64(2, 0xFF)
+                    a.emit(0x8A020001)  # and x1, x0, x2
+                    a.pop(0)            # x0 = addr
+                    a.emit_mov_imm64(10, MEM_SIZE)
+                    a.emit(0xEB0A001F)
+                    a.emit_branch("b_hs", "_trap_oob")
+                    a.emit_mov_imm64(9, A64_MEM_VADDR)
+                    a.emit(0x38206921)  # strb w1, [x9, x0]
+                    a.emit(0xAA0103E0)  # mov x0, x1
+                elif callee == "mem_read_u64":
+                    emit_expr(cargs[0])
+                    a.emit_mov_imm64(10, MEM_SIZE - 7)
+                    a.emit(0xEB0A001F)
+                    a.emit_branch("b_hs", "_trap_oob")
+                    a.emit_mov_imm64(9, A64_MEM_VADDR)
+                    a.emit(0xF8606920)  # ldr x0, [x9, x0]
+                elif callee == "mem_write_u64":
+                    emit_expr(cargs[0])
+                    a.push_x0()
+                    emit_expr(cargs[1])
+                    a.emit(0xAA0003E1)  # mov x1, x0
+                    a.pop(0)            # x0 = addr
+                    a.emit_mov_imm64(10, MEM_SIZE - 7)
+                    a.emit(0xEB0A001F)
+                    a.emit_branch("b_hs", "_trap_oob")
+                    a.emit_mov_imm64(9, A64_MEM_VADDR)
+                    a.emit(0xF8206921)  # str x1, [x9, x0]
+                    a.emit(0xAA0103E0)  # mov x0, x1
+                elif callee == "io_write_stdout":
+                    emit_expr(cargs[0])
+                    a.push_x0()
+                    emit_expr(cargs[1])
+                    a.emit(0xAA0003E2)  # x2 = len
+                    a.pop(3)            # x3 = addr
+                    a.emit_mov_imm64(10, MEM_SIZE)
+                    a.emit(0xEB0A007F)  # cmp x3, x10
+                    a.emit_branch("b_hi", "_trap_oob")
+                    a.emit(0xEB0A005F)  # cmp x2, x10
+                    a.emit_branch("b_hi", "_trap_oob")
+                    a.emit(0x8B020064)  # add x4, x3, x2
+                    a.emit(0xEB0A009F)  # cmp x4, x10
+                    a.emit_branch("b_hi", "_trap_oob")
+                    a.emit_mov_imm64(9, A64_MEM_VADDR)
+                    a.emit(0x8B030121)  # add x1, x9, x3 (buf ptr)
+                    a.emit_mov_imm64(0, 1)  # fd = 1 (stdout)
+                    a.emit(0xD2800808)  # movz x8, #64 (SYS_write)
+                    a.emit(0xD4000001)  # svc #0 -> x0 = bytes written
+                else:
+                    for ca in cargs:
+                        emit_expr(ca)
+                        a.push_x0()
+                    for idx in range(len(cargs) - 1, -1, -1):
+                        a.pop(idx)
+                    a.emit_branch("bl", f"fn_{callee}")
 
         def emit_stmts(stmts: list[tuple[str, Any]]) -> None:
             for st in stmts:
@@ -876,7 +1087,7 @@ def compile_gs_to_aarch64_elf64(
                 if sk in ("let", "assign"):
                     emit_expr(st[2])
                     local_addr_x9(locs[st[1]])
-                    a.emit(0xF9000120)  # str x0, [x9]
+                    a.emit(0xF9000120)
                 elif sk == "return":
                     emit_expr(st[1])
                     a.emit_branch("b", epilogue_lbl)
@@ -911,12 +1122,13 @@ def compile_gs_to_aarch64_elf64(
         emit_stmts(fn.body)
         a.emit_mov_imm64(0, 0)
         a.label(epilogue_lbl)
-        a.emit(0x910003BF)  # mov sp, x29
-        a.emit(0xA8C17BFD)  # ldp x29, x30, [sp], #16
-        a.emit(0xD65F03C0)  # ret
+        a.emit(0x910003BF)
+        a.emit(0xA8C17BFD)
+        a.emit(0xD65F03C0)
 
     text = a.resolve()
-    ehsize, phent, shent, phnum, page_align = 64, 56, 64, 1, 4096
+    ehsize, phent, shent, page_align = 64, 56, 64, 4096
+    phnum = 2 if uses_mem else 1
     base_vaddr = 0x400000
     text_off = page_align
     text_vaddr = base_vaddr + text_off
@@ -926,11 +1138,19 @@ def compile_gs_to_aarch64_elf64(
         2, 183, 1, text_vaddr, ehsize, 0, 0,
         ehsize, phent, phnum, shent, 0, 0,
     )
-    ph = struct.pack(
+    ph_text = struct.pack(
         "<IIQQQQQQ",
         1, 5, text_off, text_vaddr, text_vaddr, len(text), len(text), page_align,
     )
-    buf = bytearray(ehdr + ph)
+    ph_bytes = ph_text
+    if uses_mem:
+        ph_bss = struct.pack(
+            "<IIQQQQQQ",
+            1, 6, 0, A64_MEM_VADDR, A64_MEM_VADDR, 0, MEM_SIZE, page_align,
+        )
+        ph_bytes = ph_text + ph_bss
+
+    buf = bytearray(ehdr + ph_bytes)
     buf.extend(b"\x00" * (text_off - len(buf)))
     buf.extend(text)
     meta = {
@@ -938,5 +1158,7 @@ def compile_gs_to_aarch64_elf64(
         "entry": entry_name,
         "entry_args": args,
         "text_bytes": len(text),
+        "uses_memory": uses_mem,
+        "mem_size": MEM_SIZE if uses_mem else 0,
     }
     return bytes(buf), meta
