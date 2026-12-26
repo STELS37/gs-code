@@ -1617,6 +1617,29 @@
       "expected_result": "exit 0 and GS_EVOLVE_ALL7=PASS apps=7/7 passport=fail_closed tamper=rc2",
       "real_failure_mode": "regression in passport-driven gs-evolve across any of the 6 prod apps or universal-game-exam, scripts/gs evolve --apply/evolve-apply routing, fail-closed target/capability validation, CoW migration, auto/explicit rollback, or receipt hash-chain integrity",
       "mandatory": true
+    },
+    {
+      "id": "test-gs-swarm-handoff-v2",
+      "category": "runtime",
+      "source": "scripts/test-gs-swarm-handoff-v2.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-gs-swarm-handoff-v2.py",
+        "scripts/gs",
+        "tools/gs-canon/gs_continuation.gs",
+        "tools/gs-canon/gs_continuation.elf",
+        "CONTINUATION.jsonl"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "cmd": [
+        "python3",
+        "scripts/test-gs-swarm-handoff-v2.py"
+      ],
+      "expected_result": "exit 0 and GS_SWARM_HANDOFF_V2_PASS selftest=ok cycles=3/3 diamond=ok gc=2/0 malformed=rc1 race=1w/7l",
+      "real_failure_mode": "regression in pure-GS zero-libc gs_continuation.elf v2 flock/atomic claim/release/add-idea/gc-locks, depends_on cycle guard, malformed JSONL rejection, or scripts/gs handoff routing",
+      "mandatory": true
     }
   ]
 }

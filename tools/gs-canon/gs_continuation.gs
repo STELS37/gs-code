@@ -150,15 +150,100 @@ fn read_file(st:int, path:int) -> int =
   let cl = sys_close(fd + (n & 0)) in
   n + (cl & 0);
 
-effect(openat, write, close)
-fn write_file(st:int, path:int) -> int =
+// Auxiliary memory layout (st + 2228224..2359295):
+//   nodes[1024]     @ st + 2228224 (32 B each: +0 id_off, +8 id_len, +16 deps_s, +24 deps_e)
+//   color[1024]     @ st + 2260992 (1 B each: 0=unvisited, 1=visiting, 2=done)
+//   dfs_stack[1024] @ st + 2262016 (16 B each: +0 node_idx, +8 next_dep_pos)
+//   lock_path[4096] @ st + 2278400
+//   tmp_path[4096]  @ st + 2282496
+//   aux[128]        @ st + 2286592 (i64 slots)
+//     0=lock_fd, 1=node_count, 2=cycle_found, 3=dfs_sp, 4=gc_cleaned, 5=gc_now_ts,
+//     6=gc_ls, 7=path_off, 8=src_ptr, 9=dst_ptr, 10=match_idx, 11=match_off,
+//     12=match_len, 13=saved_ls, 14=saved_le, 15=build_ls, 16=file_n, 17=done_flag
+
+fn aget(st:int, idx:int) -> int = sget(st + 2286592, idx);
+fn aset(st:int, idx:int, val:int) -> int =
+  let u = sset(st + 2286592, idx, val) in
+  st + (u & 0);
+
+fn dst_put_b(st:int, b:int) -> int =
+  let o = aget(st, 7) in
+  o >= 4090 ? st :
+  let u = wr_b(aget(st, 9), o, b) in
+  aset(st + (u & 0), 7, o + 1);
+
+fn dst_copy_cstr_step(acc:int, i:int, st:int) -> int =
+  aget(st, 17) != 0 ? acc :
+  let b = ub(aget(st, 8), i) in
+  b == 0 ? (let u = aset(st, 17, 1) in acc + (u & 0)) :
+  let u = dst_put_b(st, b) in acc + (u & 0);
+
+fn dst_put_cstr(st:int, ptr:int) -> int =
+  let s0 = aset(aset(st, 8, ptr), 17, 0) in
+  let r = iterate(dst_copy_cstr_step, 4000, 0, s0) in
+  s0 + (r & 0);
+
+fn dst_emit_rev_step(acc:int, i:int, st:int) -> int =
+  let cnt = sget(st, 1) in
+  let idx = cnt - 1 - i in
+  let u = dst_put_b(st, ub(st, 512 + idx)) in
+  acc + (u & 0);
+
+fn dst_put_uint(st:int, v:int) -> int =
+  v <= 0 ? dst_put_b(st, 48) :
+  let s1 = sset(st, 1, 0) in
+  let r0 = iterate(rev_digit_step, 22, v, s1) in
+  let cnt = sget(s1 + (r0 & 0), 1) in
+  let r1 = iterate(dst_emit_rev_step, cnt, 0, s1) in
+  s1 + (r1 & 0);
+
+fn build_lock_path(st:int, path:int) -> int =
+  let s0 = aset(aset(st, 9, st + 2278400), 7, 0) in
+  let s1 = dst_put_cstr(s0, path) in
+  let s2 = dst_put_b(dst_put_b(dst_put_b(dst_put_b(dst_put_b(s1, 46), 108), 111), 99), 107) in
+  let s3 = dst_put_b(s2, 0) in
+  st + 2278400 + (s3 & 0);
+
+effect(getpid)
+fn build_tmp_path(st:int, path:int) -> int =
+  let pid = sys_getpid() in
+  let s0 = aset(aset(st, 9, st + 2282496), 7, 0) in
+  let s1 = dst_put_cstr(s0, path) in
+  let s2 = dst_put_b(dst_put_b(dst_put_b(dst_put_b(dst_put_b(s1, 46), 116), 109), 112), 46) in
+  let s3 = dst_put_uint(s2, pid) in
+  let s4 = dst_put_b(s3, 0) in
+  st + 2282496 + (s4 & 0);
+
+effect(openat, flock, close)
+fn acquire_lock(st:int, path:int) -> int =
+  let lp = build_lock_path(st, path) in
+  // O_WRONLY | O_CREAT = 65, mode = 0644 (420)
+  let fd = sys_openat(0 - 100, lp, 65, 420) in
+  fd < 0 ? (0 - 1) :
+  // LOCK_EX = 2 (blocking)
+  let fl = sys_flock(fd, 2) in
+  fl != 0 ? (let cl = sys_close(fd) in (0 - 1) + (cl & 0)) : fd;
+
+effect(flock, close)
+fn release_lock(fd:int) -> int =
+  fd < 0 ? 0 :
+  let u = sys_flock(fd, 8) in
+  let c = sys_close(fd + (u & 0)) in
+  0 + (c & 0);
+
+effect(openat, write, fsync, close, rename, unlink, getpid)
+fn atomic_write_file(st:int, path:int) -> int =
+  let tp = build_tmp_path(st, path) in
   // O_WRONLY | O_CREAT | O_TRUNC = 577, mode = 0644 (420)
-  let fd = sys_openat(0 - 100, path, 577, 420) in
+  let fd = sys_openat(0 - 100, tp, 577, 420) in
   fd < 0 ? (0 - 1) :
   let len = sget(st, 30) in
   let wr = sys_write(fd, st + 1114112, len) in
-  let cl = sys_close(fd + (wr & 0)) in
-  wr == len ? (0 + (cl & 0)) : (0 - 1);
+  let fs = wr == len ? sys_fsync(fd) : (0 - 1) in
+  let cl = sys_close(fd + (fs & 0)) in
+  (wr != len || fs != 0) ? (let ul = sys_unlink(tp) in (0 - 1) + (ul & 0) + (cl & 0)) :
+  let rn = sys_rename(tp, path) in
+  rn != 0 ? (let ul = sys_unlink(tp) in (0 - 1) + (ul & 0)) : 0;
 
 // Parse unsigned decimal int from C string
 fn parse_uint_step(acc:int, i:int, st:int) -> int =
@@ -507,6 +592,169 @@ fn rewrite_with_lock(st:int, n:int, t_ls:int, t_le:int, lock_key_off:int, is_set
   ) in
   w1;
 
+// === Cycle detection in depends_on graph (3-color iterative DFS) ===
+fn node_base(st:int, idx:int) -> int = st + 2228224 + idx * 32;
+fn nget(st:int, idx:int, field:int) -> int = sget(node_base(st, idx), field);
+fn nset(st:int, idx:int, field:int, val:int) -> int =
+  let u = sset(node_base(st, idx), field, val) in st + (u & 0);
+
+fn cget(st:int, idx:int) -> int = ub(st + 2260992, idx);
+fn cset(st:int, idx:int, val:int) -> int =
+  let u = wr_b(st + 2260992, idx, val) in st + (u & 0);
+
+fn stk_base(st:int, sp:int) -> int = st + 2262016 + sp * 16;
+fn stk_push(st:int, idx:int, pos:int) -> int =
+  let sp = aget(st, 3) in
+  sp >= 1024 ? st :
+  let sb = stk_base(st, sp) in
+  let u1 = sset(sb, 0, idx) in
+  let u2 = sset(sb, 1, pos) in
+  aset(st + (u1 & 0) + (u2 & 0), 3, sp + 1);
+
+fn build_node_line(st:int, ls:int, le:int) -> int =
+  let trimmed = (le > ls && ub(st + 65536, le - 1) == 13) ? (le - 1) : le in
+  trimmed <= ls ? st :
+  let nc = aget(st, 1) in
+  nc >= 1024 ? st :
+  let s1 = scan_line(st, ls, trimmed) in
+  let fl = sget(s1, 12) in
+  (fl & 1) == 0 ? s1 :
+  let id_off = sget(s1, 13) in
+  let id_len = sget(s1, 14) in
+  let ds = (fl & 512) != 0 ? sget(s1, 45) : (0 - 1) in
+  let de = ds >= 0 ? find_char(s1, ds, trimmed, 93) : 0 in
+  let s2 = nset(s1, nc, 0, id_off) in
+  let s3 = nset(s2, nc, 1, id_len) in
+  let s4 = nset(s3, nc, 2, ds >= 0 && de >= 0 ? ds : (0 - 1)) in
+  let s5 = nset(s4, nc, 3, ds >= 0 && de >= 0 ? de : 0) in
+  let s6 = cset(s5, nc, 0) in
+  aset(s6, 1, nc + 1);
+
+fn build_nodes_step(acc:int, i:int, st:int) -> int =
+  let n = aget(st, 16) in
+  i >= n ? acc :
+  ub(st + 65536, i) == 10 ? (
+    let ls = aget(st, 15) in
+    let s1 = build_node_line(st, ls, i) in
+    let s2 = aset(s1, 15, i + 1) in
+    acc + (s2 & 0)
+  ) : acc;
+
+fn build_nodes(st:int, n:int) -> int =
+  let s0 = aset(aset(aset(st, 1, 0), 15, 0), 16, n) in
+  let r = iterate(build_nodes_step, n, 0, s0) in
+  let s1 = s0 + (r & 0) in
+  let ls = aget(s1, 15) in
+  ls < n ? build_node_line(s1, ls, n) : s1;
+
+fn find_node_step(acc:int, i:int, st:int) -> int =
+  aget(st, 10) >= 0 ? acc :
+  i >= aget(st, 1) ? acc :
+  eq_buf_slice(st, nget(st, i, 0), nget(st, i, 1), aget(st, 11), aget(st, 12)) == 1 ?
+    (let u = aset(st, 10, i) in acc + (u & 0)) : acc;
+
+fn find_node_by_slice(st:int, off:int, len:int) -> int =
+  let s0 = aset(aset(aset(st, 10, 0 - 1), 11, off), 12, len) in
+  let r = iterate(find_node_step, aget(s0, 1), 0, s0) in
+  aget(s0 + (r & 0), 10);
+
+fn dfs_loop_step(acc:int, i:int, st:int) -> int =
+  aget(st, 2) != 0 ? acc :
+  let sp = aget(st, 3) in
+  sp <= 0 ? acc :
+  let top = stk_base(st, sp - 1) in
+  let u = sget(top, 0) in
+  let pos = sget(top, 1) in
+  let de = nget(st, u, 3) in
+  (pos < 0 || pos >= de) ? (
+    let s1 = cset(st, u, 2) in
+    let s2 = aset(s1, 3, sp - 1) in
+    acc + (s2 & 0)
+  ) : (
+    let q1 = find_char(st, pos, de, 34) in
+    q1 < 0 ? (
+      let s1 = cset(st, u, 2) in
+      let s2 = aset(s1, 3, sp - 1) in
+      acc + (s2 & 0)
+    ) :
+    let q2 = find_char(st, q1 + 1, de, 34) in
+    q2 < 0 ? (
+      let s1 = cset(st, u, 2) in
+      let s2 = aset(s1, 3, sp - 1) in
+      acc + (s2 & 0)
+    ) :
+    let u_adv = sset(top, 1, q2 + 1) in
+    let st_a = st + (u_adv & 0) in
+    let v = find_node_by_slice(st_a, q1 + 1, q2 - (q1 + 1)) in
+    v < 0 ? acc :
+    let cv = cget(st_a, v) in
+    cv == 1 ? (let s1 = aset(st_a, 2, 1) in acc + (s1 & 0)) :
+    cv == 0 ? (
+      let s1 = cset(st_a, v, 1) in
+      let s2 = stk_push(s1, v, nget(s1, v, 2)) in
+      acc + (s2 & 0)
+    ) : acc
+  );
+
+fn dfs_start_step(acc:int, i:int, st:int) -> int =
+  aget(st, 2) != 0 ? acc :
+  i >= aget(st, 1) ? acc :
+  cget(st, i) != 0 ? acc :
+  let s1 = cset(st, i, 1) in
+  let s2 = aset(s1, 3, 0) in
+  let s3 = stk_push(s2, i, nget(s2, i, 2)) in
+  let r = iterate(dfs_loop_step, 4096, 0, s3) in
+  acc + (r & 0);
+
+// Returns 1 if any cycle exists in depends_on graph, 0 otherwise
+fn detect_dep_cycle(st:int, n:int) -> int =
+  let s0 = aset(st, 2, 0) in
+  let s1 = build_nodes(s0, n) in
+  let r = iterate(dfs_start_step, aget(s1, 1), 0, s1) in
+  aget(s1 + (r & 0), 2);
+
+// === gc-locks: clear all expired owner_lock objects (expires_at <= now_ts) ===
+fn gc_process_line(st:int, ls:int, le:int, add_nl:int) -> int =
+  let has_cr = (le > ls && ub(st + 65536, le - 1) == 13) ? 1 : 0 in
+  let trimmed = has_cr == 1 ? (le - 1) : le in
+  let w0 = (trimmed <= ls) ? wb_put_buf(st, ls, le - ls) : (
+    let s1 = scan_line(st, ls, trimmed) in
+    let lock_key_off = sget(s1, 40) in
+    let has_obj = sget(s1, 47) in
+    let cur_exp = sget(s1, 44) in
+    let now_ts = aget(s1, 5) in
+    (lock_key_off >= 0 && has_obj == 1 && cur_exp <= now_ts) ? (
+      let val_start = lock_key_off + 13 in
+      let is_obj = ub(s1 + 65536, val_start) == 123 ? 1 : 0 in
+      let val_end = is_obj == 1 ? (find_char(s1, val_start, trimmed, 125) + 1) : val_start in
+      (is_obj == 1 && val_end > val_start) ? (
+        let a = wb_put_buf(s1, ls, val_start - ls) in
+        let b = wb_put4(a, 110, 117, 108, 108) in
+        let c = wb_put_buf(b, val_end, le - val_end) in
+        aset(c, 4, aget(c, 4) + 1)
+      ) : wb_put_buf(s1, ls, le - ls)
+    ) : wb_put_buf(s1, ls, le - ls)
+  ) in
+  add_nl == 1 ? wb_put(w0, 10) : w0;
+
+fn gc_file_step(acc:int, i:int, st:int) -> int =
+  let n = aget(st, 16) in
+  i >= n ? acc :
+  ub(st + 65536, i) == 10 ? (
+    let ls = aget(st, 6) in
+    let s1 = gc_process_line(st, ls, i, 1) in
+    let s2 = aset(s1, 6, i + 1) in
+    acc + (s2 & 0)
+  ) : acc;
+
+fn run_gc_locks(st:int, n:int, now_ts:int) -> int =
+  let s0 = aset(aset(aset(sset(st, 30, 0), 4, 0), 5, now_ts), 6, 0) in
+  let s1 = aset(s0, 16, n) in
+  let r = iterate(gc_file_step, n, 0, s1) in
+  let s2 = s1 + (r & 0) in
+  let ls = aget(s2, 6) in
+  ls < n ? gc_process_line(s2, ls, n, 0) : s2;
+
 // Self-test helper
 fn put_st_b(st:int, off:int, b:int) -> int =
   let u = wr_b(st + 65536, off, b) in off + 1 + (u & 0);
@@ -542,7 +790,42 @@ fn run_selftest(st:int) -> int =
   let o2 = put_st_b(s1, put_st_b(s1, o2, 34), 125) in
   let s2 = run_scan(s1, o2, 0) in
   let ok2 = (sget(s2, 25) == 1 && sget(s2, 21) == 0) ? 1 : 0 in
-  let ok = (ok1 == 1 && ok2 == 1) ? 1 : 0 in
+  // Cycle positive test: {"id":"a","depends_on":["b"]}\n{"id":"b","depends_on":["a"]}
+  let c0 = put_st_4(s2, 0, 123, 34, 105, 100) in
+  let c0 = put_st_4(s2, c0, 34, 58, 34, 97) in
+  let c0 = put_st_4(s2, c0, 34, 44, 34, 100) in
+  let c0 = put_st_4(s2, c0, 101, 112, 101, 110) in
+  let c0 = put_st_4(s2, c0, 100, 115, 95, 111) in
+  let c0 = put_st_4(s2, c0, 110, 34, 58, 91) in
+  let c0 = put_st_4(s2, c0, 34, 98, 34, 93) in
+  let c0 = put_st_4(s2, c0, 125, 10, 123, 34) in
+  let c0 = put_st_4(s2, c0, 105, 100, 34, 58) in
+  let c0 = put_st_4(s2, c0, 34, 98, 34, 44) in
+  let c0 = put_st_4(s2, c0, 34, 100, 101, 112) in
+  let c0 = put_st_4(s2, c0, 101, 110, 100, 115) in
+  let c0 = put_st_4(s2, c0, 95, 111, 110, 34) in
+  let c0 = put_st_4(s2, c0, 58, 91, 34, 97) in
+  let c0 = put_st_4(s2, c0, 34, 93, 125, 10) in
+  let cyc1 = detect_dep_cycle(s2, c0) in
+  let ok3 = cyc1 == 1 ? 1 : 0 in
+  // Cycle negative test: {"id":"a","depends_on":["b"]}\n{"id":"b","depends_on":[]}
+  let c1 = put_st_4(s2, 0, 123, 34, 105, 100) in
+  let c1 = put_st_4(s2, c1, 34, 58, 34, 97) in
+  let c1 = put_st_4(s2, c1, 34, 44, 34, 100) in
+  let c1 = put_st_4(s2, c1, 101, 112, 101, 110) in
+  let c1 = put_st_4(s2, c1, 100, 115, 95, 111) in
+  let c1 = put_st_4(s2, c1, 110, 34, 58, 91) in
+  let c1 = put_st_4(s2, c1, 34, 98, 34, 93) in
+  let c1 = put_st_4(s2, c1, 125, 10, 123, 34) in
+  let c1 = put_st_4(s2, c1, 105, 100, 34, 58) in
+  let c1 = put_st_4(s2, c1, 34, 98, 34, 44) in
+  let c1 = put_st_4(s2, c1, 34, 100, 101, 112) in
+  let c1 = put_st_4(s2, c1, 101, 110, 100, 115) in
+  let c1 = put_st_4(s2, c1, 95, 111, 110, 34) in
+  let c1 = put_st_4(s2, c1, 58, 91, 93, 125) in
+  let cyc2 = detect_dep_cycle(s2, c1) in
+  let ok4 = cyc2 == 0 ? 1 : 0 in
+  let ok = (ok1 == 1 && ok2 == 1 && ok3 == 1 && ok4 == 1) ? 1 : 0 in
   let ob = ob_put4(sset(s2, 0, 0), 71, 83, 95, 67) in
   let ob = ob_put4(ob, 79, 78, 84, 95) in
   let ob = ob_put4(ob, 83, 84, 95, ok == 1 ? 79 : 70) in
@@ -556,6 +839,7 @@ fn is_next(p:int) -> int = ub(p, 0) == 110 && ub(p, 1) == 101 && ub(p, 2) == 120
 fn is_claim(p:int) -> int = ub(p, 0) == 99 && ub(p, 1) == 108 && ub(p, 2) == 97 ? 1 : 0;
 fn is_release(p:int) -> int = ub(p, 0) == 114 && ub(p, 1) == 101 && ub(p, 2) == 108 ? 1 : 0;
 fn is_add_idea(p:int) -> int = ub(p, 0) == 97 && ub(p, 1) == 100 && ub(p, 2) == 100 ? 1 : 0;
+fn is_gc_locks(p:int) -> int = ub(p, 0) == 103 && ub(p, 1) == 99 && ub(p, 2) == 45 ? 1 : 0;
 
 effect(write)
 fn emit_err(st:int, code:int, a:int, b:int, c:int, d:int) -> int =
@@ -566,23 +850,24 @@ fn emit_err(st:int, code:int, a:int, b:int, c:int, d:int) -> int =
   let fl = ob_flush(ob) in
   code + (fl & 0);
 
-effect(openat, read, close, write, mmap, exit_group)
+effect(openat, read, close, write, mmap, exit_group, flock, fsync, rename, unlink, getpid)
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :
-  let st = sys_mmap_rw(2228224) in
+  let st = sys_mmap_rw(2359296) in
   st <= 0 ? sys_exit(202) :
   let a1 = cli_argv_ptr(1) in
   is_selftest(a1) == 1 ? sys_exit(run_selftest(st)) :
   argc < 3 ? sys_exit(201) :
   let path = cli_argv_ptr(2) in
-  let n = read_file(st, path) in
-  n <= 0 ? sys_exit(2) :
   is_check(a1) == 1 ? (
+    let n = read_file(st, path) in
+    n <= 0 ? sys_exit(2) :
     let s1 = run_scan(st, n, 0) in
     let fail = sget(s1, 25) in
     let tot = sget(s1, 21) in
-    let ok = (fail == 0 && tot > 0) ? 1 : 0 in
+    let cyc = detect_dep_cycle(s1, n) in
+    let ok = (fail == 0 && tot > 0 && cyc == 0) ? 1 : 0 in
     let ob = ob_put4(sset(s1, 0, 0), 71, 83, 95, 67) in
     let ob = ob_put4(ob, 79, 78, 84, 95) in
     let ob = ok == 1 ? ob_put(ob_put(ob, 79), 75) : ob_put4(ob, 70, 65, 73, 76) in
@@ -592,11 +877,14 @@ fn main(argc_dummy:int) -> int =
     let ob = ob_put_int(ob_put4(ob, 32, 105, 61, 32), sget(s1, 24)) in
     let ob = ob_put_int(ob_put4(ob, 32, 102, 61, 32), fail) in
     let ob = ob_put_int(ob_put4(ob, 32, 118, 50, 61), sget(s1, 50)) in
+    let ob = ob_put_int(ob_put(ob_put(ob_put(ob, 32), 99), 61), cyc) in
     let ob = ob_put(ob, 10) in
     let fl = ob_flush(ob) in
-    sys_exit((ok == 1 ? 0 : 1) + (fl & 0))
+    sys_exit((ok == 1 ? 0 : (cyc == 1 ? 8 : 1)) + (fl & 0))
   ) :
   is_next(a1) == 1 ? (
+    let n = read_file(st, path) in
+    n <= 0 ? sys_exit(2) :
     let s1 = run_scan(sset(st, 0, 0), n, 1) in
     let fail = sget(s1, 25) in
     let fl = ob_flush(s1) in
@@ -609,66 +897,75 @@ fn main(argc_dummy:int) -> int =
     let ttl = parse_uint_cstr(st, cli_argv_ptr(5)) in
     let now_ts = parse_uint_cstr(st, cli_argv_ptr(6)) in
     let exp_ts = now_ts + ttl in
+    let lfd = acquire_lock(st, path) in
+    lfd < 0 ? sys_exit(emit_err(st, 7, 76, 75, 69, 82)) :
+    let n = read_file(st, path) in
+    n <= 0 ? (let rl = release_lock(lfd) in sys_exit(2 + (rl & 0))) :
+    let cyc = detect_dep_cycle(st, n) in
+    cyc != 0 ? (let rl = release_lock(lfd) in sys_exit(emit_err(st, 8, 67, 89, 67, 76) + (rl & 0))) :
     let sf = find_line_by_id(st, n, tid) in
-    sget(sf, 61) == 0 ? sys_exit(emit_err(sf, 3, 78, 79, 73, 68)) :
+    sget(sf, 61) == 0 ? (let rl = release_lock(lfd) in sys_exit(emit_err(sf, 3, 78, 79, 73, 68) + (rl & 0))) :
     let t_ls = sget(sf, 62) in
     let t_le = sget(sf, 63) in
-    let lock_key_off = sget(sf, 40) in
     let has_obj = sget(sf, 47) in
     let cur_exp = sget(sf, 44) in
     let same_agent = (has_obj == 1 && eq_buf_cstr(sf, sget(sf, 42), sget(sf, 43), agent) == 1) ? 1 : 0 in
-    (has_obj == 1 && cur_exp > now_ts && same_agent == 0) ? sys_exit(emit_err(sf, 4, 76, 79, 67, 75)) :
+    (has_obj == 1 && cur_exp > now_ts && same_agent == 0) ? (let rl = release_lock(lfd) in sys_exit(emit_err(sf, 4, 76, 79, 67, 75) + (rl & 0))) :
     let deps_ok = check_target_deps(sf, n, sget(sf, 45), t_le) in
-    deps_ok == 0 ? sys_exit(emit_err(sf, 5, 68, 69, 80, 83)) :
+    deps_ok == 0 ? (let rl = release_lock(lfd) in sys_exit(emit_err(sf, 5, 68, 69, 80, 83) + (rl & 0))) :
     let sr = scan_line(sf, t_ls, t_le) in
     let sw = rewrite_with_lock(sr, n, t_ls, t_le, sget(sr, 40), 1, agent, exp_ts) in
-    let wr = write_file(sw, path) in
-    wr != 0 ? sys_exit(emit_err(sw, 7, 73, 79, 69, 82)) :
+    let wr = atomic_write_file(sw, path) in
+    let rl = release_lock(lfd) in
+    wr != 0 ? sys_exit(emit_err(sw, 7, 73, 79, 69, 82) + (rl & 0)) :
     let ob = ob_put4(sset(sw, 0, 0), 71, 83, 95, 67) in
     let ob = ob_put4(ob, 79, 78, 84, 95) in
     let ob = ob_put4(ob, 67, 76, 65, 73) in
     let ob = ob_put_cstr(ob_put(ob_put4(ob, 77, 95, 79, 75), 32), tid) in
     let ob = ob_put(ob_put_int(ob_put(ob, 32), exp_ts), 10) in
     let fl = ob_flush(ob) in
-    sys_exit(0 + (fl & 0))
+    sys_exit(0 + (fl & 0) + (rl & 0))
   ) :
   is_release(a1) == 1 ? (
     argc < 6 ? sys_exit(201) :
     let tid = cli_argv_ptr(3) in
     let agent = cli_argv_ptr(4) in
     let now_ts = parse_uint_cstr(st, cli_argv_ptr(5)) in
+    let lfd = acquire_lock(st, path) in
+    lfd < 0 ? sys_exit(emit_err(st, 7, 76, 75, 69, 82)) :
+    let n = read_file(st, path) in
+    n <= 0 ? (let rl = release_lock(lfd) in sys_exit(2 + (rl & 0))) :
     let sf = find_line_by_id(st, n, tid) in
-    sget(sf, 61) == 0 ? sys_exit(emit_err(sf, 3, 78, 79, 73, 68)) :
+    sget(sf, 61) == 0 ? (let rl = release_lock(lfd) in sys_exit(emit_err(sf, 3, 78, 79, 73, 68) + (rl & 0))) :
     let t_ls = sget(sf, 62) in
     let t_le = sget(sf, 63) in
     let lock_key_off = sget(sf, 40) in
     let has_obj = sget(sf, 47) in
     let cur_exp = sget(sf, 44) in
     let same_agent = (has_obj == 1 && eq_buf_cstr(sf, sget(sf, 42), sget(sf, 43), agent) == 1) ? 1 : 0 in
-    (has_obj == 1 && cur_exp > now_ts && same_agent == 0) ? sys_exit(emit_err(sf, 4, 76, 79, 67, 75)) :
+    (has_obj == 1 && cur_exp > now_ts && same_agent == 0) ? (let rl = release_lock(lfd) in sys_exit(emit_err(sf, 4, 76, 79, 67, 75) + (rl & 0))) :
     let sw = rewrite_with_lock(sf, n, t_ls, t_le, lock_key_off, 0, agent, 0) in
-    let wr = write_file(sw, path) in
-    wr != 0 ? sys_exit(emit_err(sw, 7, 73, 79, 69, 82)) :
+    let wr = atomic_write_file(sw, path) in
+    let rl = release_lock(lfd) in
+    wr != 0 ? sys_exit(emit_err(sw, 7, 73, 79, 69, 82) + (rl & 0)) :
     let ob = ob_put4(sset(sw, 0, 0), 71, 83, 95, 67) in
     let ob = ob_put4(ob, 79, 78, 84, 95) in
     let ob = ob_put4(ob, 82, 69, 76, 95) in
     let ob = ob_put(ob_put_cstr(ob_put(ob_put(ob_put(ob, 79), 75), 32), tid), 10) in
     let fl = ob_flush(ob) in
-    sys_exit(0 + (fl & 0))
+    sys_exit(0 + (fl & 0) + (rl & 0))
   ) :
   is_add_idea(a1) == 1 ? (
     argc < 6 ? sys_exit(201) :
     let tid = cli_argv_ptr(3) in
     let nstep = cli_argv_ptr(4) in
     let ver = cli_argv_ptr(5) in
+    let lfd = acquire_lock(st, path) in
+    lfd < 0 ? sys_exit(emit_err(st, 7, 76, 75, 69, 82)) :
+    let n = read_file(st, path) in
+    n <= 0 ? (let rl = release_lock(lfd) in sys_exit(2 + (rl & 0))) :
     let sf = find_line_by_id(st, n, tid) in
-    sget(sf, 61) != 0 ? sys_exit(emit_err(sf, 6, 68, 85, 80, 73)) :
-    let w0 = wb_put_buf(sset(sf, 30, 0), 0, n) in
-    let w1 = (n > 0 && ub(w0 + 65536, n - 1) != 10) ? wb_put(w0, 10) : w0 in
-    let w2 = wb_put4(w1, 123, 34, 105, 100) in
-    let w3 = wb_put_cstr(wb_put4(w2, 34, 58, 34, 0), tid) in
-    let w3 = wb_put_cstr(wb_put(wb_put(wb_put(wb_put(w1, 123), 34), 105), 100), tid) in
-    // Clean single append path below (overwritten cleanly)
+    sget(sf, 61) != 0 ? (let rl = release_lock(lfd) in sys_exit(emit_err(sf, 6, 68, 85, 80, 73) + (rl & 0))) :
     let a0 = wb_put_buf(sset(sf, 30, 0), 0, n) in
     let a1b = (n > 0 && ub(a0 + 65536, n - 1) != 10) ? wb_put(a0, 10) : a0 in
     let a2 = wb_put(wb_put(wb_put(wb_put4(a1b, 123, 34, 105, 100), 34), 58), 34) in
@@ -686,12 +983,33 @@ fn main(argc_dummy:int) -> int =
     let a14 = wb_put4(wb_put4(wb_put4(a13, 58, 91, 93, 44), 34, 97, 99, 99), 101, 112, 116, 97) in
     let a15 = wb_put4(wb_put4(wb_put4(a14, 110, 99, 101, 34), 58, 34, 111, 107), 34, 125, 10, 10) in
     let a16 = sset(a15, 30, sget(a15, 30) - 1) in
-    let wr = write_file(a16, path) in
-    wr != 0 ? sys_exit(emit_err(a16, 7, 73, 79, 69, 82)) :
+    let wr = atomic_write_file(a16, path) in
+    let rl = release_lock(lfd) in
+    wr != 0 ? sys_exit(emit_err(a16, 7, 73, 79, 69, 82) + (rl & 0)) :
     let ob = ob_put4(sset(a16, 0, 0), 71, 83, 95, 67) in
     let ob = ob_put4(ob, 79, 78, 84, 95) in
     let ob = ob_put4(ob, 65, 68, 68, 95) in
     let ob = ob_put(ob_put_cstr(ob_put(ob_put(ob_put(ob, 79), 75), 32), tid), 10) in
     let fl = ob_flush(ob) in
-    sys_exit(0 + (fl & 0))
+    sys_exit(0 + (fl & 0) + (rl & 0))
+  ) :
+  is_gc_locks(a1) == 1 ? (
+    argc < 4 ? sys_exit(201) :
+    let now_ts = parse_uint_cstr(st, cli_argv_ptr(3)) in
+    let lfd = acquire_lock(st, path) in
+    lfd < 0 ? sys_exit(emit_err(st, 7, 76, 75, 69, 82)) :
+    let n = read_file(st, path) in
+    n <= 0 ? (let rl = release_lock(lfd) in sys_exit(2 + (rl & 0))) :
+    let sg = run_gc_locks(st, n, now_ts) in
+    let cleaned = aget(sg, 4) in
+    let wr = cleaned > 0 ? atomic_write_file(sg, path) : 0 in
+    let rl = release_lock(lfd) in
+    wr != 0 ? sys_exit(emit_err(sg, 7, 73, 79, 69, 82) + (rl & 0)) :
+    let ob = ob_put4(sset(sg, 0, 0), 71, 83, 95, 67) in
+    let ob = ob_put4(ob, 79, 78, 84, 95) in
+    let ob = ob_put4(ob, 71, 67, 95, 79) in
+    let ob = ob_put4(ob, 75, 32, 99, 61) in
+    let ob = ob_put(ob_put_int(ob, cleaned), 10) in
+    let fl = ob_flush(ob) in
+    sys_exit(0 + (fl & 0) + (rl & 0))
   ) : sys_exit(201);
