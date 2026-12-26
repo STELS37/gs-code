@@ -114,7 +114,7 @@ fn std_wal_mix(h:int, b:int) -> int =
 effect(mmap)
 /// [kv wal core] std wal hash step. Params: (h, i, ptr). Returns: int (negative/non-zero signals contract error).
 fn std_wal_hash_step(h:int, i:int, ptr:int) -> int =
-  std_wal_mix(h, bslice_u8(ptr, i));
+  std_wal_mix(h, buf_byte(ptr, i) & 255);
 
 effect(mmap)
 /// [kv wal core] std wal hash q step. Params: (h, i, ptr). Returns: int (8-byte inlined exact FNV-1a chain step).
