@@ -303,7 +303,7 @@ fn run_batch4(s:ints) -> ints =
 
 fn finalize_hdr(s:ints) -> ints =
   let det = r(s, 7031) in
-  let s1 = w(s, 0, 1229998424) in
+  let s1 = w(s, 0, 1230129496) in
   let s2 = w(s1, 2, 44) in
   w(s2, 3, det);
 
