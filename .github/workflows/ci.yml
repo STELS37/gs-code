@@ -1537,6 +1537,34 @@ jobs:
         run: |
           V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/xar-toc-hdr-pure-gs/xar_toc_hdr_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
           [ "$V" = "1 42 42 0 1 1 1 1480675889" ] && echo "XAR_TOC_HDR_PURE_GS_GATE=PASS" || { echo "XAR_TOC_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify apfs-nx-sb-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/apfs-nx-sb-pure-gs/apfs_nx_sb_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 42 42 0 1 1 1 1314411330" ] && echo "APFS_NX_SB_PURE_GS_GATE=PASS" || { echo "APFS_NX_SB_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify dds-texture-hdr-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/dds-texture-hdr-pure-gs/dds_texture_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "8fa356c0e1c664d48c5061276a8b2f38eed7763c03352d208932b6f9c303788b" ] && echo "DDS_TEXTURE_HDR_PURE_GS_GATE=PASS" || { echo "DDS_TEXTURE_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify elf64-shdr-symtab-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/elf64-shdr-symtab-pure-gs/elf64_shdr_symtab_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 42 42 0 1 1 1 1397245010" ] && echo "ELF64_SHDR_SYMTAB_PURE_GS_GATE=PASS" || { echo "ELF64_SHDR_SYMTAB_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify jffs2-node-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/jffs2-node-pure-gs/jffs2_node_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 42 42 0 1 1 1 1246122802" ] && echo "JFFS2_NODE_PURE_GS_GATE=PASS" || { echo "JFFS2_NODE_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify ocfs2-sb-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/ocfs2-sb-pure-gs/ocfs2_sb_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "0 46 46 0 8 1 1329811027 1" ] && echo "OCFS2_SB_PURE_GS_GATE=PASS" || { echo "OCFS2_SB_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify tga-hdr-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/tga-hdr-pure-gs/tga_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "594da189c8a690441ffa87fbe46135bcfb3bec2499e5a575fd563cd37fb8d3a4" ] && echo "TGA_HDR_PURE_GS_GATE=PASS" || { echo "TGA_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify udf-vds-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/udf-vds-pure-gs/udf_vds_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 42 42 0 1 1 1 1430537777" ] && echo "UDF_VDS_PURE_GS_GATE=PASS" || { echo "UDF_VDS_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
