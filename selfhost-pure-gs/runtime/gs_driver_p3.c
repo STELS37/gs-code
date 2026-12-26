@@ -784,6 +784,7 @@ static int gs_src_has_pure_main(const u8 *buf, u64 len);
 static int gs_src_has_zero_arg_main(const u8 *buf, u64 len);
 static int gs_src_has_cli_trigger(const u8 *buf, u64 len);
 
+static const char *rec_apply_to_bundle(const char *src, const char *compile_src, char *bundle_path, u64 bundle_cap, int *has_temp);
 static const char *ef_apply_to_det_bundle(const char *src, const char *compile_src,
                                           char *bundle_path, u64 bundle_cap,
                                           int *has_temp, i32 *out_ef_mask,
@@ -854,6 +855,7 @@ static void cmd_det_compile(int argc, char **argv, char **envp) {
     i32 det_ef_mask = 0;
     int det_has_fs = 0;
     int det_saw_getdents64 = 0;
+    compile_src = rec_apply_to_bundle(src, compile_src, bundle_path, sizeof(bundle_path), &has_temp);
     compile_src = ef_apply_to_det_bundle(src, compile_src, bundle_path,
                                          sizeof(bundle_path), &has_temp,
                                          &det_ef_mask, &det_has_fs, &det_saw_getdents64,
@@ -1714,6 +1716,12 @@ static void diag_enrich_fields(const char *code, const char *hint,
         *counterexample = "fn add2(a: int, b: int) -> int = a + b; fn main(x: int) -> int = add2(x);";
         *fix0 = "pass_exact_argument_count_expected_by_fn";
         *fix1 = "verify_fn_signature_parameters";
+    } else if (str_eq(code, "E_RECURSION_UNBOUNDED")) {
+        *expected = "bounded_recursion_with_base_case_branch";
+        *actual = hint ? hint : "unbounded_recursion_no_base_case";
+        *counterexample = "fn inf(n: int) -> int = inf(n + 1);";
+        *fix0 = "add_terminating_base_case_conditional_branch";
+        *fix1 = "replace_unbounded_recursion_with_bounded_iterate";
     } else if (str_eq(code, "E_RECURSION")) {
         *expected = "iterative_loop_or_builtin_iterator";
         *actual = hint ? hint : "direct_recursion_forbidden";
@@ -3659,6 +3667,654 @@ static int rv_lower_source(const u8 *buf, u64 len, u64 *out_len, const char *src
     return 1;
 }
 
+/* ============================================================================
+ * Bounded Iterative Recursion Lowering (Plan Point 3.4)
+ * Lowers direct tail recursion (1-2 int params) and linear non-tail recursion
+ * (1 int param with associative +, *, |, ^) into deterministic zero-syscall
+ * bounded `iterate(..., 4096, ...)` state machines in g_rv_out_buf.
+ * Provably unbounded direct recursion (no base-case branch) fails closed with
+ * E_RECURSION_UNBOUNDED. Non-recursive files return 0 with zero overhead.
+ * ============================================================================ */
+#define GS_REC_MAX_ITERS 4096
+
+static int rec_is_space(u8 c) { return c == ' ' || c == '\t' || c == '\r' || c == '\n'; }
+
+static u64 rec_skip_ws(const u8 *b, u64 len, u64 i) {
+    while (i < len && rec_is_space(b[i])) i++;
+    return i;
+}
+
+static u64 rec_trim_end(const u8 *b, u64 st, u64 en) {
+    while (en > st && rec_is_space(b[en - 1])) en--;
+    return en;
+}
+
+static int rec_match_kw(const u8 *b, u64 len, u64 i, const char *kw, u64 kwl) {
+    if (i + kwl > len) return 0;
+    if (!gs_mem_eq(b + i, (const u8 *)kw, kwl)) return 0;
+    if (i > 0 && is_ident_ch(b[i - 1])) return 0;
+    if (i + kwl < len && is_ident_ch(b[i + kwl])) return 0;
+    return 1;
+}
+
+static int rec_count_calls(const u8 *b, u64 st, u64 en, const u8 *name, u64 nlen) {
+    int cnt = 0, in_str = 0, in_line = 0, in_blk = 0;
+    for (u64 i = st; i < en; i++) {
+        u8 c = b[i];
+        u8 n = (i + 1 < en) ? b[i + 1] : 0;
+        if (in_line) { if (c == '\n') in_line = 0; continue; }
+        if (in_blk) { if (c == '*' && n == '/') { in_blk = 0; i++; } continue; }
+        if (in_str) { if (c == '\\' && i + 1 < en) { i++; continue; } if (c == '"') in_str = 0; continue; }
+        if (c == '/' && n == '/') { in_line = 1; i++; continue; }
+        if (c == '/' && n == '*') { in_blk = 1; i++; continue; }
+        if (c == '"') { in_str = 1; continue; }
+        if (is_ident_ch(c) && (i == st || !is_ident_ch(b[i - 1]))) {
+            u64 id_st = i;
+            while (i < en && is_ident_ch(b[i])) i++;
+            u64 id_len = i - id_st;
+            if (id_len == nlen && gs_mem_eq(b + id_st, name, nlen)) {
+                u64 j = i;
+                while (j < en && (b[j] == ' ' || b[j] == '\t')) j++;
+                if (j < en && b[j] == '(') cnt++;
+            }
+            if (i > id_st) i--;
+        }
+    }
+    return cnt;
+}
+
+static int rec_has_branch_kw(const u8 *b, u64 st, u64 en) {
+    int in_str = 0, in_line = 0, in_blk = 0;
+    for (u64 i = st; i < en; i++) {
+        u8 c = b[i];
+        u8 n = (i + 1 < en) ? b[i + 1] : 0;
+        if (in_line) { if (c == '\n') in_line = 0; continue; }
+        if (in_blk) { if (c == '*' && n == '/') { in_blk = 0; i++; } continue; }
+        if (in_str) { if (c == '\\' && i + 1 < en) { i++; continue; } if (c == '"') in_str = 0; continue; }
+        if (c == '/' && n == '/') { in_line = 1; i++; continue; }
+        if (c == '/' && n == '*') { in_blk = 1; i++; continue; }
+        if (c == '"') { in_str = 1; continue; }
+        if (c == '?') return 1;
+        if (rec_match_kw(b, en, i, "match", 5) || rec_match_kw(b, en, i, "if", 2)) return 1;
+    }
+    return 0;
+}
+
+static u64 rec_find_matching_delim(const u8 *b, u64 en, u64 open_pos, u8 open_c, u8 close_c) {
+    int depth = 1, in_str = 0, in_line = 0, in_blk = 0;
+    for (u64 i = open_pos + 1; i < en; i++) {
+        u8 c = b[i];
+        u8 n = (i + 1 < en) ? b[i + 1] : 0;
+        if (in_line) { if (c == '\n') in_line = 0; continue; }
+        if (in_blk) { if (c == '*' && n == '/') { in_blk = 0; i++; } continue; }
+        if (in_str) { if (c == '\\' && i + 1 < en) { i++; continue; } if (c == '"') in_str = 0; continue; }
+        if (c == '/' && n == '/') { in_line = 1; i++; continue; }
+        if (c == '/' && n == '*') { in_blk = 1; i++; continue; }
+        if (c == '"') { in_str = 1; continue; }
+        if (c == open_c) depth++;
+        else if (c == close_c) { depth--; if (depth == 0) return i; }
+    }
+    return en;
+}
+
+static void rec_strip_parens(const u8 *b, u64 *st, u64 *en) {
+    for (;;) {
+        *st = rec_skip_ws(b, *en, *st);
+        *en = rec_trim_end(b, *st, *en);
+        if (*st + 1 < *en && b[*st] == '(' && b[*en - 1] == ')') {
+            u64 close = rec_find_matching_delim(b, *en, *st, '(', ')');
+            if (close == *en - 1) { (*st)++; (*en)--; continue; }
+        }
+        break;
+    }
+}
+
+static int rec_split_ternary(const u8 *b, u64 st, u64 en, u64 *qpos, u64 *cpos) {
+    int dp = 0, in_str = 0, in_line = 0, in_blk = 0, tdepth = 0;
+    u64 q = en;
+    for (u64 i = st; i < en; i++) {
+        u8 c = b[i];
+        u8 n = (i + 1 < en) ? b[i + 1] : 0;
+        if (in_line) { if (c == '\n') in_line = 0; continue; }
+        if (in_blk) { if (c == '*' && n == '/') { in_blk = 0; i++; } continue; }
+        if (in_str) { if (c == '\\' && i + 1 < en) { i++; continue; } if (c == '"') in_str = 0; continue; }
+        if (c == '/' && n == '/') { in_line = 1; i++; continue; }
+        if (c == '/' && n == '*') { in_blk = 1; i++; continue; }
+        if (c == '"') { in_str = 1; continue; }
+        if (c == '(' || c == '[' || c == '{') { dp++; continue; }
+        if (c == ')' || c == ']' || c == '}') { if (dp > 0) dp--; continue; }
+        if (dp == 0) {
+            if (c == '?') {
+                if (q == en) q = i;
+                else tdepth++;
+            } else if (c == ':' && q != en) {
+                if (tdepth == 0) { *qpos = q; *cpos = i; return 1; }
+                tdepth--;
+            }
+        }
+    }
+    return 0;
+}
+
+static int rec_parse_exact_call(const u8 *b, u64 st, u64 en, const u8 *name, u64 nlen,
+                                u64 *a0_st, u64 *a0_en, u64 *a1_st, u64 *a1_en, int *nargs) {
+    rec_strip_parens(b, &st, &en);
+    if (st + nlen >= en) return 0;
+    if (!gs_mem_eq(b + st, name, nlen)) return 0;
+    u64 j = rec_skip_ws(b, en, st + nlen);
+    if (j >= en || b[j] != '(') return 0;
+    u64 close = rec_find_matching_delim(b, en, j, '(', ')');
+    if (close != en - 1) return 0;
+    u64 ast = j + 1, aen = close;
+    int dp = 0, in_str = 0, in_line = 0, in_blk = 0;
+    u64 comma = aen;
+    for (u64 i = ast; i < aen; i++) {
+        u8 c = b[i];
+        u8 n = (i + 1 < aen) ? b[i + 1] : 0;
+        if (in_line) { if (c == '\n') in_line = 0; continue; }
+        if (in_blk) { if (c == '*' && n == '/') { in_blk = 0; i++; } continue; }
+        if (in_str) { if (c == '\\' && i + 1 < aen) { i++; continue; } if (c == '"') in_str = 0; continue; }
+        if (c == '/' && n == '/') { in_line = 1; i++; continue; }
+        if (c == '/' && n == '*') { in_blk = 1; i++; continue; }
+        if (c == '"') { in_str = 1; continue; }
+        if (c == '(' || c == '[' || c == '{') dp++;
+        else if (c == ')' || c == ']' || c == '}') { if (dp > 0) dp--; }
+        else if (c == ',' && dp == 0) {
+            if (comma != aen) return 0; /* >2 args unsupported */
+            comma = i;
+        }
+    }
+    if (comma == aen) {
+        *a0_st = rec_skip_ws(b, aen, ast);
+        *a0_en = rec_trim_end(b, *a0_st, aen);
+        if (*a0_st >= *a0_en) return 0;
+        *nargs = 1;
+        return 1;
+    }
+    *a0_st = rec_skip_ws(b, comma, ast);
+    *a0_en = rec_trim_end(b, *a0_st, comma);
+    *a1_st = rec_skip_ws(b, aen, comma + 1);
+    *a1_en = rec_trim_end(b, *a1_st, aen);
+    if (*a0_st >= *a0_en || *a1_st >= *a1_en) return 0;
+    *nargs = 2;
+    return 1;
+}
+
+static int rec_parse_linear_nontail(const u8 *b, u64 st, u64 en, const u8 *name, u64 nlen,
+                                    u8 *out_op, u64 *fac_st, u64 *fac_en, u64 *arg_st, u64 *arg_en) {
+    rec_strip_parens(b, &st, &en);
+    int dp = 0, in_str = 0, in_line = 0, in_blk = 0;
+    u64 op_pos = en;
+    u8 op_ch = 0;
+    for (u64 i = st; i < en; i++) {
+        u8 c = b[i];
+        u8 n = (i + 1 < en) ? b[i + 1] : 0;
+        if (in_line) { if (c == '\n') in_line = 0; continue; }
+        if (in_blk) { if (c == '*' && n == '/') { in_blk = 0; i++; } continue; }
+        if (in_str) { if (c == '\\' && i + 1 < en) { i++; continue; } if (c == '"') in_str = 0; continue; }
+        if (c == '/' && n == '/') { in_line = 1; i++; continue; }
+        if (c == '/' && n == '*') { in_blk = 1; i++; continue; }
+        if (c == '"') { in_str = 1; continue; }
+        if (c == '(' || c == '[' || c == '{') dp++;
+        else if (c == ')' || c == ']' || c == '}') { if (dp > 0) dp--; }
+        else if (dp == 0 && (c == '+' || c == '*' || c == '|' || c == '^')) {
+            if (c == '|' && n == '|') { i++; continue; }
+            if (op_pos == en) { op_pos = i; op_ch = c; }
+            else return 0; /* ambiguous multiple top-level ops */
+        }
+    }
+    if (op_pos == en) return 0;
+    u64 l_st = rec_skip_ws(b, op_pos, st), l_en = rec_trim_end(b, l_st, op_pos);
+    u64 r_st = rec_skip_ws(b, en, op_pos + 1), r_en = rec_trim_end(b, r_st, en);
+    if (l_st >= l_en || r_st >= r_en) return 0;
+    u64 a0s = 0, a0e = 0, a1s = 0, a1e = 0;
+    int nargs = 0;
+    if (rec_parse_exact_call(b, r_st, r_en, name, nlen, &a0s, &a0e, &a1s, &a1e, &nargs) && nargs == 1 &&
+        rec_count_calls(b, l_st, l_en, name, nlen) == 0) {
+        *out_op = op_ch; *fac_st = l_st; *fac_en = l_en; *arg_st = a0s; *arg_en = a0e;
+        return 1;
+    }
+    if (rec_parse_exact_call(b, l_st, l_en, name, nlen, &a0s, &a0e, &a1s, &a1e, &nargs) && nargs == 1 &&
+        rec_count_calls(b, r_st, r_en, name, nlen) == 0) {
+        *out_op = op_ch; *fac_st = r_st; *fac_en = r_en; *arg_st = a0s; *arg_en = a0e;
+        return 1;
+    }
+    return 0;
+}
+
+static int rec_parse_params(const u8 *b, u64 st, u64 en,
+                            u64 *p0s, u64 *p0e, u64 *p1s, u64 *p1e, int *nparams) {
+    st = rec_skip_ws(b, en, st);
+    en = rec_trim_end(b, st, en);
+    if (st >= en) return 0;
+    u64 comma = en;
+    for (u64 i = st; i < en; i++) {
+        if (b[i] == ',') { if (comma != en) return 0; comma = i; }
+    }
+    int cnt = (comma == en) ? 1 : 2;
+    for (int k = 0; k < cnt; k++) {
+        u64 ps = (k == 0) ? st : (comma + 1);
+        u64 pe = (k == 0 && cnt == 2) ? comma : en;
+        ps = rec_skip_ws(b, pe, ps);
+        pe = rec_trim_end(b, ps, pe);
+        u64 colon = pe;
+        for (u64 i = ps; i < pe; i++) if (b[i] == ':') { colon = i; break; }
+        if (colon == pe) return 0;
+        u64 ns = rec_skip_ws(b, colon, ps), ne = rec_trim_end(b, ns, colon);
+        u64 ts = rec_skip_ws(b, pe, colon + 1), te = rec_trim_end(b, ts, pe);
+        if (ns >= ne || te - ts != 3 || !gs_mem_eq(b + ts, (const u8 *)"int", 3)) return 0;
+        if (k == 0) { *p0s = ns; *p0e = ne; }
+        else { *p1s = ns; *p1e = ne; }
+    }
+    *nparams = cnt;
+    return 1;
+}
+
+/* Returns: 0 = unchanged, 1 = lowered into g_rv_out_buf (*out_len set), -1 = error emitted */
+static int rec_lower_source(const u8 *buf, u64 len, u64 *out_len, const char *src_path, int is_bundled) {
+    (void)is_bundled;
+    /* Fast pre-scan: check if any top-level fn body calls itself */
+    int any_self_rec = 0, need_pack = 0;
+    {
+        int dp = 0, in_str = 0, in_line = 0, in_blk = 0;
+        for (u64 i = 0; i < len; i++) {
+            u8 c = buf[i];
+            u8 n = (i + 1 < len) ? buf[i + 1] : 0;
+            if (in_line) { if (c == '\n') in_line = 0; continue; }
+            if (in_blk) { if (c == '*' && n == '/') { in_blk = 0; i++; } continue; }
+            if (in_str) { if (c == '\\' && i + 1 < len) { i++; continue; } if (c == '"') in_str = 0; continue; }
+            if (c == '/' && n == '/') { in_line = 1; i++; continue; }
+            if (c == '/' && n == '*') { in_blk = 1; i++; continue; }
+            if (c == '"') { in_str = 1; continue; }
+            if (c == '(' || c == '[' || c == '{') { dp++; continue; }
+            if (c == ')' || c == ']' || c == '}') { if (dp > 0) dp--; continue; }
+            if (dp == 0 && rec_match_kw(buf, len, i, "fn", 2)) {
+                u64 j = rec_skip_ws(buf, len, i + 2);
+                u64 nst = j;
+                while (j < len && is_ident_ch(buf[j])) j++;
+                u64 nlen = j - nst;
+                if (nlen == 0) continue;
+                u64 op = rec_skip_ws(buf, len, j);
+                if (op >= len || buf[op] != '(') continue;
+                u64 cp = rec_find_matching_delim(buf, len, op, '(', ')');
+                if (cp >= len) continue;
+                u64 arr = rec_skip_ws(buf, len, cp + 1);
+                if (arr + 2 > len || buf[arr] != '-' || buf[arr + 1] != '>') continue;
+                u64 eq = arr + 2;
+                while (eq < len && buf[eq] != '=' && buf[eq] != ';') eq++;
+                if (eq >= len || buf[eq] != '=') continue;
+                u64 semi = eq + 1;
+                int bdp = 0, bs = 0, bl = 0, bb = 0;
+                for (; semi < len; semi++) {
+                    u8 bc = buf[semi], bn = (semi + 1 < len) ? buf[semi + 1] : 0;
+                    if (bl) { if (bc == '\n') bl = 0; continue; }
+                    if (bb) { if (bc == '*' && bn == '/') { bb = 0; semi++; } continue; }
+                    if (bs) { if (bc == '\\' && semi + 1 < len) { semi++; continue; } if (bc == '"') bs = 0; continue; }
+                    if (bc == '/' && bn == '/') { bl = 1; semi++; continue; }
+                    if (bc == '/' && bn == '*') { bb = 1; semi++; continue; }
+                    if (bc == '"') { bs = 1; continue; }
+                    if (bc == '(' || bc == '[' || bc == '{') bdp++;
+                    else if (bc == ')' || bc == ']' || bc == '}') { if (bdp > 0) bdp--; }
+                    else if (bc == ';' && bdp == 0) break;
+                }
+                if (semi < len && rec_count_calls(buf, eq + 1, semi, buf + nst, nlen) > 0) {
+                    any_self_rec = 1;
+                    break;
+                }
+                i = semi;
+            }
+        }
+    }
+    if (!any_self_rec) return 0;
+
+    static const char pack_helpers[] =
+        "fn __r_p0(s: int) -> int = ((s & 4294967295) ^ 2147483648) - 2147483648;\n"
+        "fn __r_p1(s: int) -> int = s >> 32;\n"
+        "fn __r_pk(a: int, b: int) -> int = (a & 4294967295) | (b << 32);\n";
+
+    /* Two-pass: pass 0 checks if pack helpers are needed & rejects unbounded recursion */
+    int lowered_any = 0;
+    u64 line = 1, col = 1;
+    int dp = 0, in_str = 0, in_line = 0, in_blk = 0;
+    for (u64 i = 0; i < len; i++) {
+        u8 c = buf[i];
+        u8 n = (i + 1 < len) ? buf[i + 1] : 0;
+        if (c == '\n') { in_line = 0; line++; col = 1; continue; }
+        if (in_line) { col++; continue; }
+        if (in_blk) { if (c == '*' && n == '/') { in_blk = 0; i++; col += 2; continue; } col++; continue; }
+        if (in_str) { if (c == '\\' && i + 1 < len) { if (n == '\n') { line++; col = 1; } else col += 2; i++; continue; } if (c == '"') in_str = 0; col++; continue; }
+        if (c == '/' && n == '/') { in_line = 1; i++; col += 2; continue; }
+        if (c == '/' && n == '*') { in_blk = 1; i++; col += 2; continue; }
+        if (c == '"') { in_str = 1; col++; continue; }
+        if (c == '(' || c == '[' || c == '{') { dp++; col++; continue; }
+        if (c == ')' || c == ']' || c == '}') { if (dp > 0) dp--; col++; continue; }
+        if (dp == 0 && rec_match_kw(buf, len, i, "fn", 2)) {
+            u64 fn_line = line, fn_col = col;
+            u64 j = rec_skip_ws(buf, len, i + 2);
+            u64 nst = j;
+            while (j < len && is_ident_ch(buf[j])) j++;
+            u64 nlen = j - nst;
+            u64 op = rec_skip_ws(buf, len, j);
+            u64 cp = (nlen > 0 && op < len && buf[op] == '(') ? rec_find_matching_delim(buf, len, op, '(', ')') : len;
+            u64 arr = (cp < len) ? rec_skip_ws(buf, len, cp + 1) : len;
+            if (arr + 2 <= len && buf[arr] == '-' && buf[arr + 1] == '>') {
+                u64 rst = rec_skip_ws(buf, len, arr + 2);
+                u64 eq = rst;
+                while (eq < len && buf[eq] != '=' && buf[eq] != ';') eq++;
+                if (eq < len && buf[eq] == '=') {
+                    u64 ren = rec_trim_end(buf, rst, eq);
+                    u64 semi = eq + 1;
+                    int bdp = 0, bs = 0, bl = 0, bb = 0;
+                    for (; semi < len; semi++) {
+                        u8 bc = buf[semi], bn = (semi + 1 < len) ? buf[semi + 1] : 0;
+                        if (bl) { if (bc == '\n') bl = 0; continue; }
+                        if (bb) { if (bc == '*' && bn == '/') { bb = 0; semi++; } continue; }
+                        if (bs) { if (bc == '\\' && semi + 1 < len) { semi++; continue; } if (bc == '"') bs = 0; continue; }
+                        if (bc == '/' && bn == '/') { bl = 1; semi++; continue; }
+                        if (bc == '/' && bn == '*') { bb = 1; semi++; continue; }
+                        if (bc == '"') { bs = 1; continue; }
+                        if (bc == '(' || bc == '[' || bc == '{') bdp++;
+                        else if (bc == ')' || bc == ']' || bc == '}') { if (bdp > 0) bdp--; }
+                        else if (bc == ';' && bdp == 0) break;
+                    }
+                    if (semi < len && rec_count_calls(buf, eq + 1, semi, buf + nst, nlen) > 0) {
+                        if (!rec_has_branch_kw(buf, eq + 1, semi)) {
+                            u64 p = 0;
+                            p = gs_diag_append(gs_diag_hint, p, sizeof(gs_diag_hint), "unbounded_recursion_no_base_case:");
+                            p = gs_diag_append_n(gs_diag_hint, p, sizeof(gs_diag_hint), buf + nst, nlen);
+                            emit_gs_err("E_RECURSION_UNBOUNDED", src_path, fn_line, fn_col, gs_diag_hint);
+                            return -1;
+                        }
+                        u64 p0s = 0, p0e = 0, p1s = 0, p1e = 0;
+                        int nparams = 0;
+                        if (ren - rst == 3 && gs_mem_eq(buf + rst, (const u8 *)"int", 3) &&
+                            rec_parse_params(buf, op + 1, cp, &p0s, &p0e, &p1s, &p1e, &nparams)) {
+                            u64 qpos = 0, cpos = 0;
+                            u64 bst = rec_skip_ws(buf, semi, eq + 1), ben = rec_trim_end(buf, bst, semi);
+                            if (rec_split_ternary(buf, bst, ben, &qpos, &cpos)) {
+                                int ct = rec_count_calls(buf, qpos + 1, cpos, buf + nst, nlen);
+                                int ce = rec_count_calls(buf, cpos + 1, ben, buf + nst, nlen);
+                                int cc = rec_count_calls(buf, bst, qpos, buf + nst, nlen);
+                                if (cc == 0 && ((ct == 0 && ce == 1) || (ct == 1 && ce == 0))) {
+                                    u64 rs = (ce == 1) ? (cpos + 1) : (qpos + 1);
+                                    u64 re = (ce == 1) ? ben : cpos;
+                                    u64 a0s = 0, a0e = 0, a1s = 0, a1e = 0;
+                                    int nargs = 0;
+                                    if (rec_parse_exact_call(buf, rs, re, buf + nst, nlen, &a0s, &a0e, &a1s, &a1e, &nargs) && nargs == nparams) {
+                                        if (nparams == 2) need_pack = 1;
+                                        lowered_any = 1;
+                                    } else if (nparams == 1) {
+                                        u8 opch = 0;
+                                        u64 fs = 0, fe = 0, as = 0, ae = 0;
+                                        if (rec_parse_linear_nontail(buf, rs, re, buf + nst, nlen, &opch, &fs, &fe, &as, &ae)) {
+                                            need_pack = 1;
+                                            lowered_any = 1;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    for (u64 k = i; k <= semi && k < len; k++) {
+                        if (buf[k] == '\n') { line++; col = 1; } else col++;
+                    }
+                    i = semi;
+                    continue;
+                }
+            }
+        }
+        col++;
+    }
+    if (!lowered_any) return 0;
+
+    Arena out;
+    gs_arena_init(&out, g_rv_out_buf, sizeof(g_rv_out_buf));
+    if (need_pack && !rec_match_kw(buf, len, 0, "__r_p0", 6)) {
+        if (gs_arena_append_cstr(&out, pack_helpers) != 0) return 0;
+    }
+
+    u64 copy_from = 0;
+    dp = 0; in_str = 0; in_line = 0; in_blk = 0;
+    for (u64 i = 0; i < len; i++) {
+        u8 c = buf[i];
+        u8 n = (i + 1 < len) ? buf[i + 1] : 0;
+        if (in_line) { if (c == '\n') in_line = 0; continue; }
+        if (in_blk) { if (c == '*' && n == '/') { in_blk = 0; i++; } continue; }
+        if (in_str) { if (c == '\\' && i + 1 < len) { i++; continue; } if (c == '"') in_str = 0; continue; }
+        if (c == '/' && n == '/') { in_line = 1; i++; continue; }
+        if (c == '/' && n == '*') { in_blk = 1; i++; continue; }
+        if (c == '"') { in_str = 1; continue; }
+        if (c == '(' || c == '[' || c == '{') { dp++; continue; }
+        if (c == ')' || c == ']' || c == '}') { if (dp > 0) dp--; continue; }
+        if (dp == 0 && rec_match_kw(buf, len, i, "fn", 2)) {
+            u64 fn_st = i;
+            u64 j = rec_skip_ws(buf, len, i + 2);
+            u64 nst = j;
+            while (j < len && is_ident_ch(buf[j])) j++;
+            u64 nlen = j - nst;
+            u64 op = rec_skip_ws(buf, len, j);
+            u64 cp = (nlen > 0 && op < len && buf[op] == '(') ? rec_find_matching_delim(buf, len, op, '(', ')') : len;
+            u64 arr = (cp < len) ? rec_skip_ws(buf, len, cp + 1) : len;
+            if (arr + 2 <= len && buf[arr] == '-' && buf[arr + 1] == '>') {
+                u64 rst = rec_skip_ws(buf, len, arr + 2);
+                u64 eq = rst;
+                while (eq < len && buf[eq] != '=' && buf[eq] != ';') eq++;
+                if (eq < len && buf[eq] == '=') {
+                    u64 ren = rec_trim_end(buf, rst, eq);
+                    u64 semi = eq + 1;
+                    int bdp = 0, bs = 0, bl = 0, bb = 0;
+                    for (; semi < len; semi++) {
+                        u8 bc = buf[semi], bn = (semi + 1 < len) ? buf[semi + 1] : 0;
+                        if (bl) { if (bc == '\n') bl = 0; continue; }
+                        if (bb) { if (bc == '*' && bn == '/') { bb = 0; semi++; } continue; }
+                        if (bs) { if (bc == '\\' && semi + 1 < len) { semi++; continue; } if (bc == '"') bs = 0; continue; }
+                        if (bc == '/' && bn == '/') { bl = 1; semi++; continue; }
+                        if (bc == '/' && bn == '*') { bb = 1; semi++; continue; }
+                        if (bc == '"') { bs = 1; continue; }
+                        if (bc == '(' || bc == '[' || bc == '{') bdp++;
+                        else if (bc == ')' || bc == ']' || bc == '}') { if (bdp > 0) bdp--; }
+                        else if (bc == ';' && bdp == 0) break;
+                    }
+                    u64 p0s = 0, p0e = 0, p1s = 0, p1e = 0;
+                    int nparams = 0;
+                    if (semi < len && ren - rst == 3 && gs_mem_eq(buf + rst, (const u8 *)"int", 3) &&
+                        rec_count_calls(buf, eq + 1, semi, buf + nst, nlen) > 0 &&
+                        rec_parse_params(buf, op + 1, cp, &p0s, &p0e, &p1s, &p1e, &nparams)) {
+                        u64 qpos = 0, cpos = 0;
+                        u64 bst = rec_skip_ws(buf, semi, eq + 1), ben = rec_trim_end(buf, bst, semi);
+                        if (rec_split_ternary(buf, bst, ben, &qpos, &cpos)) {
+                            int ct = rec_count_calls(buf, qpos + 1, cpos, buf + nst, nlen);
+                            int ce = rec_count_calls(buf, cpos + 1, ben, buf + nst, nlen);
+                            int cc = rec_count_calls(buf, bst, qpos, buf + nst, nlen);
+                            if (cc == 0 && ((ct == 0 && ce == 1) || (ct == 1 && ce == 0))) {
+                                int inv = (ct == 1);
+                                u64 cs = bst, ce_end = rec_trim_end(buf, bst, qpos);
+                                u64 bs_e = inv ? (cpos + 1) : (qpos + 1);
+                                u64 be_e = inv ? ben : cpos;
+                                u64 rs_e = inv ? (qpos + 1) : (cpos + 1);
+                                u64 re_e = inv ? cpos : ben;
+                                bs_e = rec_skip_ws(buf, be_e, bs_e); be_e = rec_trim_end(buf, bs_e, be_e);
+                                u64 a0s = 0, a0e = 0, a1s = 0, a1e = 0;
+                                int nargs = 0;
+                                u8 opch = 0;
+                                u64 fs = 0, fe = 0, as = 0, ae = 0;
+                                int is_tail = (rec_parse_exact_call(buf, rs_e, re_e, buf + nst, nlen, &a0s, &a0e, &a1s, &a1e, &nargs) && nargs == nparams);
+                                int is_lin = (!is_tail && nparams == 1 && rec_parse_linear_nontail(buf, rs_e, re_e, buf + nst, nlen, &opch, &fs, &fe, &as, &ae));
+                                if (is_tail || is_lin) {
+                                    if (fn_st > copy_from && rv_emit_bytes(&out, buf + copy_from, fn_st - copy_from) != 0) return 0;
+                                    if (is_tail && nparams == 1) {
+                                        gs_arena_append_cstr(&out, "fn __rec_step_");
+                                        rv_emit_bytes(&out, buf + nst, nlen);
+                                        gs_arena_append_cstr(&out, "(");
+                                        rv_emit_bytes(&out, buf + p0s, p0e - p0s);
+                                        gs_arena_append_cstr(&out, ": int, __i: int) -> int = ");
+                                        if (inv) gs_arena_append_cstr(&out, "!");
+                                        gs_arena_append_cstr(&out, "(");
+                                        rv_emit_bytes(&out, buf + cs, ce_end - cs);
+                                        gs_arena_append_cstr(&out, ") ? ");
+                                        rv_emit_bytes(&out, buf + p0s, p0e - p0s);
+                                        gs_arena_append_cstr(&out, " : (");
+                                        rv_emit_bytes(&out, buf + a0s, a0e - a0s);
+                                        gs_arena_append_cstr(&out, ");\nfn ");
+                                        rv_emit_bytes(&out, buf + nst, nlen);
+                                        gs_arena_append_cstr(&out, "(");
+                                        rv_emit_bytes(&out, buf + p0s, p0e - p0s);
+                                        gs_arena_append_cstr(&out, ": int) -> int = let __end = iterate(__rec_step_");
+                                        rv_emit_bytes(&out, buf + nst, nlen);
+                                        gs_arena_append_cstr(&out, ", 4096, ");
+                                        rv_emit_bytes(&out, buf + p0s, p0e - p0s);
+                                        gs_arena_append_cstr(&out, ") in let ");
+                                        rv_emit_bytes(&out, buf + p0s, p0e - p0s);
+                                        gs_arena_append_cstr(&out, " = __end in ");
+                                        if (inv) gs_arena_append_cstr(&out, "!");
+                                        gs_arena_append_cstr(&out, "(");
+                                        rv_emit_bytes(&out, buf + cs, ce_end - cs);
+                                        gs_arena_append_cstr(&out, ") ? (");
+                                        rv_emit_bytes(&out, buf + bs_e, be_e - bs_e);
+                                        gs_arena_append_cstr(&out, ") : 0;");
+                                    } else if (is_tail && nparams == 2) {
+                                        gs_arena_append_cstr(&out, "fn __rec_step_");
+                                        rv_emit_bytes(&out, buf + nst, nlen);
+                                        gs_arena_append_cstr(&out, "(__s: int, __i: int) -> int = let ");
+                                        rv_emit_bytes(&out, buf + p0s, p0e - p0s);
+                                        gs_arena_append_cstr(&out, " = __r_p0(__s), ");
+                                        rv_emit_bytes(&out, buf + p1s, p1e - p1s);
+                                        gs_arena_append_cstr(&out, " = __r_p1(__s) in ");
+                                        if (inv) gs_arena_append_cstr(&out, "!");
+                                        gs_arena_append_cstr(&out, "(");
+                                        rv_emit_bytes(&out, buf + cs, ce_end - cs);
+                                        gs_arena_append_cstr(&out, ") ? __s : __r_pk(");
+                                        rv_emit_bytes(&out, buf + a0s, a0e - a0s);
+                                        gs_arena_append_cstr(&out, ", ");
+                                        rv_emit_bytes(&out, buf + a1s, a1e - a1s);
+                                        gs_arena_append_cstr(&out, ");\nfn ");
+                                        rv_emit_bytes(&out, buf + nst, nlen);
+                                        gs_arena_append_cstr(&out, "(");
+                                        rv_emit_bytes(&out, buf + p0s, p0e - p0s);
+                                        gs_arena_append_cstr(&out, ": int, ");
+                                        rv_emit_bytes(&out, buf + p1s, p1e - p1s);
+                                        gs_arena_append_cstr(&out, ": int) -> int = let __end = iterate(__rec_step_");
+                                        rv_emit_bytes(&out, buf + nst, nlen);
+                                        gs_arena_append_cstr(&out, ", 4096, __r_pk(");
+                                        rv_emit_bytes(&out, buf + p0s, p0e - p0s);
+                                        gs_arena_append_cstr(&out, ", ");
+                                        rv_emit_bytes(&out, buf + p1s, p1e - p1s);
+                                        gs_arena_append_cstr(&out, ")) in let ");
+                                        rv_emit_bytes(&out, buf + p0s, p0e - p0s);
+                                        gs_arena_append_cstr(&out, " = __r_p0(__end), ");
+                                        rv_emit_bytes(&out, buf + p1s, p1e - p1s);
+                                        gs_arena_append_cstr(&out, " = __r_p1(__end) in ");
+                                        if (inv) gs_arena_append_cstr(&out, "!");
+                                        gs_arena_append_cstr(&out, "(");
+                                        rv_emit_bytes(&out, buf + cs, ce_end - cs);
+                                        gs_arena_append_cstr(&out, ") ? (");
+                                        rv_emit_bytes(&out, buf + bs_e, be_e - bs_e);
+                                        gs_arena_append_cstr(&out, ") : 0;");
+                                    } else {
+                                        const char *id_str = (opch == '*') ? "1" : "0";
+                                        gs_arena_append_cstr(&out, "fn __rec_step_");
+                                        rv_emit_bytes(&out, buf + nst, nlen);
+                                        gs_arena_append_cstr(&out, "(__s: int, __i: int) -> int = let ");
+                                        rv_emit_bytes(&out, buf + p0s, p0e - p0s);
+                                        gs_arena_append_cstr(&out, " = __r_p0(__s), __acc = __r_p1(__s) in ");
+                                        if (inv) gs_arena_append_cstr(&out, "!");
+                                        gs_arena_append_cstr(&out, "(");
+                                        rv_emit_bytes(&out, buf + cs, ce_end - cs);
+                                        gs_arena_append_cstr(&out, ") ? __s : __r_pk(");
+                                        rv_emit_bytes(&out, buf + as, ae - as);
+                                        gs_arena_append_cstr(&out, ", __acc ");
+                                        gs_arena_append_u8(&out, opch);
+                                        gs_arena_append_cstr(&out, " (");
+                                        rv_emit_bytes(&out, buf + fs, fe - fs);
+                                        gs_arena_append_cstr(&out, "));\nfn ");
+                                        rv_emit_bytes(&out, buf + nst, nlen);
+                                        gs_arena_append_cstr(&out, "(");
+                                        rv_emit_bytes(&out, buf + p0s, p0e - p0s);
+                                        gs_arena_append_cstr(&out, ": int) -> int = let __end = iterate(__rec_step_");
+                                        rv_emit_bytes(&out, buf + nst, nlen);
+                                        gs_arena_append_cstr(&out, ", 4096, __r_pk(");
+                                        rv_emit_bytes(&out, buf + p0s, p0e - p0s);
+                                        gs_arena_append_cstr(&out, ", ");
+                                        gs_arena_append_cstr(&out, id_str);
+                                        gs_arena_append_cstr(&out, ")) in let ");
+                                        rv_emit_bytes(&out, buf + p0s, p0e - p0s);
+                                        gs_arena_append_cstr(&out, " = __r_p0(__end), __acc = __r_p1(__end) in ");
+                                        if (inv) gs_arena_append_cstr(&out, "!");
+                                        gs_arena_append_cstr(&out, "(");
+                                        rv_emit_bytes(&out, buf + cs, ce_end - cs);
+                                        gs_arena_append_cstr(&out, ") ? (__acc ");
+                                        gs_arena_append_u8(&out, opch);
+                                        gs_arena_append_cstr(&out, " (");
+                                        rv_emit_bytes(&out, buf + bs_e, be_e - bs_e);
+                                        gs_arena_append_cstr(&out, ")) : 0;");
+                                    }
+                                    copy_from = semi + 1;
+                                }
+                            }
+                        }
+                    }
+                    i = semi;
+                    continue;
+                }
+            }
+        }
+    }
+    if (copy_from < len && rv_emit_bytes(&out, buf + copy_from, len - copy_from) != 0) return 0;
+    *out_len = out.pos;
+    return 1;
+}
+
+static const char *rec_apply_to_bundle(const char *src, const char *compile_src,
+                                       char *bundle_path, u64 bundle_cap, int *has_temp) {
+    const u8 *rec_in = 0;
+    u64 rec_in_len = 0;
+    if (*has_temp) {
+        rec_in = g_bundle_buf;
+        rec_in_len = g_bundle_len;
+    } else if (read_file_raw(src, g_bundle_buf, IMP_BUNDLE_CAP, &rec_in_len) == 0) {
+        rec_in = g_bundle_buf;
+        g_bundle_len = rec_in_len;
+    }
+    if (!rec_in || rec_in_len == 0) return compile_src;
+    u64 rec_out_len = 0;
+    int rec_rc = rec_lower_source(rec_in, rec_in_len, &rec_out_len, src, *has_temp);
+    if (rec_rc < 0) {
+        if (*has_temp) gs_sys_unlink(bundle_path);
+        gs_sys_exit_group(1);
+    }
+    if (rec_rc == 1) {
+        if (!*has_temp) {
+            i64 pid = gs_sys_getpid();
+            Arena pa;
+            gs_arena_init(&pa, (u8 *)bundle_path, bundle_cap - 1);
+            i64 mk = gs_sys_mkdir(CACHE_DIR, 0700);
+            if (mk == 0 || mk == -17) gs_arena_append_cstr(&pa, ".gs-cache/.driver_rec_");
+            else gs_arena_append_cstr(&pa, "/tmp/.gs_driver_rec_");
+            gs_arena_append_i64_dec(&pa, pid);
+            gs_arena_append_cstr(&pa, ".gs");
+            bundle_path[pa.pos] = 0;
+        }
+        gs_sys_unlink(bundle_path);
+        i64 bfd = gs_sys_openat_safe_create(AT_FDCWD, bundle_path, 0600);
+        if (bfd < 0) {
+            emit_gs_err("E_IO_WRITE", bundle_path, 1, 1, "check_cache_dir_permissions");
+            gs_sys_exit_group(1);
+        }
+        i64 wr = gs_sys_write_all(bfd, g_rv_out_buf, rec_out_len);
+        gs_sys_close(bfd);
+        if (wr < 0) {
+            gs_sys_unlink(bundle_path);
+            emit_gs_err("E_IO_WRITE", bundle_path, 1, 1, "check_disk_space");
+            gs_sys_exit_group(1);
+        }
+        gs_mem_copy(g_bundle_buf, g_rv_out_buf, rec_out_len);
+        g_bundle_len = rec_out_len;
+        *has_temp = 1;
+        return bundle_path;
+    }
+    return compile_src;
+}
+
 
 /* ============================================================================
  * Typed effect(...) syscall intrinsics & fail-closed call-graph verifier
@@ -4922,6 +5578,9 @@ static void cmd_compile(int argc, char **argv, char **envp) {
     const char *compile_src = bundle_stage_source(src, deps, dep_cnt, resolve_imports,
                                                   gen_dir, envp, bundle_path,
                                                   sizeof(bundle_path), &has_temp, -1);
+
+    /* Bounded iterative lowering for recursive functions (Plan Point 3.4) */
+    compile_src = rec_apply_to_bundle(src, compile_src, bundle_path, sizeof(bundle_path), &has_temp);
 
     /* Zero-cost compile-time lowering for `record` / `view` / bitfields */
     {
