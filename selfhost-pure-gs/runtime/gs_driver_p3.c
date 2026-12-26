@@ -2922,7 +2922,7 @@ static i32 ef_intrinsic_req(const u8 *buf, u64 pos, u64 len) {
     if (ef_span_eq(buf, pos, len, "sys_symlinkat"))     return EF_FS_RW;
     if (ef_span_eq(buf, pos, len, "sys_syncfs"))        return EF_FS_RW;
     if (ef_span_eq(buf, pos, len, "sys_ioctl"))         return EF_FS_RW;
-    if (ef_span_eq(buf, pos, len, "sys_socket"))        return EF_NET_TCP;
+    if (ef_span_eq(buf, pos, len, "sys_socket"))        return EF_NET_TCP | EF_NET_UDP;
     if (ef_span_eq(buf, pos, len, "sys_connect"))       return EF_NET_TCP;
     if (ef_span_eq(buf, pos, len, "sys_bind"))          return EF_NET_TCP;
     if (ef_span_eq(buf, pos, len, "sys_listen"))        return EF_NET_TCP;
@@ -2944,8 +2944,8 @@ static i32 ef_intrinsic_req(const u8 *buf, u64 pos, u64 len) {
     if (ef_span_eq(buf, pos, len, "sys_flock"))         return EF_FS_RO | EF_FS_RW;
     if (ef_span_eq(buf, pos, len, "sys_read"))          return EF_FS_RO | EF_FS_RW | EF_NET_TCP;
     if (ef_span_eq(buf, pos, len, "sys_write"))         return EF_FS_RW | EF_NET_TCP;
-    if (ef_span_eq(buf, pos, len, "sys_close"))         return EF_FS_RO | EF_FS_RW | EF_NET_TCP;
-    if (ef_span_eq(buf, pos, len, "sys_socket"))        return EF_NET_TCP;
+    if (ef_span_eq(buf, pos, len, "sys_close"))         return EF_FS_RO | EF_FS_RW | EF_NET_TCP | EF_NET_UDP;
+    if (ef_span_eq(buf, pos, len, "sys_socket"))        return EF_NET_TCP | EF_NET_UDP;
     if (ef_span_eq(buf, pos, len, "sys_connect"))       return EF_NET_TCP;
     if (ef_span_eq(buf, pos, len, "sys_bind"))          return EF_NET_TCP;
     if (ef_span_eq(buf, pos, len, "sys_listen"))        return EF_NET_TCP;
@@ -2955,8 +2955,8 @@ static i32 ef_intrinsic_req(const u8 *buf, u64 pos, u64 len) {
     if (ef_span_eq(buf, pos, len, "sys_getsockopt"))    return EF_NET_TCP;
     if (ef_span_eq(buf, pos, len, "sys_poll"))          return EF_NET_TCP | EF_PROC;
     if (ef_span_eq(buf, pos, len, "sys_accept"))        return EF_NET_TCP;
-    if (ef_span_eq(buf, pos, len, "sys_sendto"))        return EF_NET_TCP;
-    if (ef_span_eq(buf, pos, len, "sys_recvfrom"))      return EF_NET_TCP;
+    if (ef_span_eq(buf, pos, len, "sys_sendto"))        return EF_NET_TCP | EF_NET_UDP;
+    if (ef_span_eq(buf, pos, len, "sys_recvfrom"))      return EF_NET_TCP | EF_NET_UDP;
     if (ef_span_eq(buf, pos, len, "sys_epoll_create1")) return EF_NET_TCP;
     if (ef_span_eq(buf, pos, len, "sys_epoll_ctl"))     return EF_NET_TCP;
     if (ef_span_eq(buf, pos, len, "sys_epoll_wait"))    return EF_NET_TCP;
@@ -3162,10 +3162,12 @@ static int ef_bpf_insns_for_mask(i32 mask) {
     int nt = (mask & EF_NET_TCP) ? 1 : 0;
     int mm = (mask & EF_MEM)     ? 1 : 0;
     int pr = (mask & EF_PROC)    ? 1 : 0;
+    int nu = (mask & EF_NET_UDP) ? 1 : 0;
     int any_rd = (ro || rw || nt) ? 1 : 0;
     int any_wr = (rw || nt) ? 1 : 0;
     int any_fs = (ro || rw) ? 1 : 0;
-    return 57 + 2 * any_rd - 3 * any_wr + 15 * t + 40 * any_fs + 54 * rw + 42 * nt + 4 * mm + 62 * pr;
+    /* EF_NET_UDP (512): minimal socket(AF_INET|AF_INET6, SOCK_DGRAM, 0), sendto, recvfrom, close (+24 insns) */
+    return 57 + 2 * any_rd - 3 * any_wr + 15 * t + 40 * any_fs + 54 * rw + 42 * nt + 4 * mm + 62 * pr + 24 * nu;
 }
 
 static void ef_emit_bpf_info(i32 mask) {
@@ -3187,6 +3189,7 @@ static void ef_emit_bpf_info(i32 mask) {
     if (mask & EF_NET_TCP) { if (any) gs_arena_append_u8(&a, ','); gs_arena_append_cstr(&a, "net_tcp"); any = 1; }
     if (mask & EF_MEM)     { if (any) gs_arena_append_u8(&a, ','); gs_arena_append_cstr(&a, "mem"); any = 1; }
     if (mask & EF_PROC)    { if (any) gs_arena_append_u8(&a, ','); gs_arena_append_cstr(&a, "proc"); any = 1; }
+    if (mask & EF_NET_UDP) { if (any) gs_arena_append_u8(&a, ','); gs_arena_append_cstr(&a, "net_udp"); any = 1; }
     if (!any) gs_arena_append_cstr(&a, "none");
     gs_arena_append_u8(&a, '\n');
     gs_sys_write_all(1, a.base, a.pos);
@@ -3292,6 +3295,7 @@ static int ef_check_and_lower_source(const u8 *in, u64 in_len, u64 *out_len,
                     if (header_mask & EF_NET_TCP) { if (wrote) gs_arena_append_cstr(&ha, ", "); gs_arena_append_cstr(&ha, "socket"); wrote = 1; }
                     if (header_mask & EF_MEM)     { if (wrote) gs_arena_append_cstr(&ha, ", "); gs_arena_append_cstr(&ha, "mmap"); wrote = 1; }
                     if (header_mask & EF_PROC)    { if (wrote) gs_arena_append_cstr(&ha, ", "); gs_arena_append_cstr(&ha, "pipe2, vfork, execve, wait4"); wrote = 1; }
+                    if (header_mask & EF_NET_UDP) { if (wrote) gs_arena_append_cstr(&ha, ", "); gs_arena_append_cstr(&ha, "socket, sendto, recvfrom, close"); wrote = 1; }
                     if (wrote) gs_arena_append_cstr(&ha, ", ");
                     gs_arena_append_cstr(&ha, "exit_group)");
                     for (u64 k = 0; k < ha.pos && opos < IMP_BUNDLE_CAP; k++) g_rv_out_buf[opos++] = (u8)hdr[k];
@@ -4618,7 +4622,7 @@ static i64 cas_stat_mtime_sec(const u8 *st) {
 typedef struct { char name[65]; u64 size; i64 mtime; } GcUnpinned;
 static GcUnpinned g_gc_unpinned[1024];
 
-static void cmd_cache_gc_ex(const char *cas_dir, int dry_run, const char **pin_dirs, int pin_n, i64 max_bytes, int json_mode) {
+static void cmd_cache_gc_ex(const char *cas_dir, int dry_run, const char **pin_dirs, int pin_n, i64 max_bytes, i64 min_age, int json_mode) {
     const char *dir = (cas_dir && cas_dir[0]) ? cas_dir : ".gs-cache/cas";
     i64 dfd = gs_sys_openat(AT_FDCWD, dir, 0x90000, 0);
     if (dfd < 0) {
@@ -4637,6 +4641,9 @@ static void cmd_cache_gc_ex(const char *cas_dir, int dry_run, const char **pin_d
     int pins_consumers = cas_load_pins_registry(dir);
     for (int pi = 0; pi < pin_n; pi++) { cas_load_pin_consumer(pin_dirs[pi]); pins_consumers++; }
     i64 scanned = 0, kept = 0, pinned_kept = 0, removed_corrupt = 0, removed_tmp = 0, evicted_quota = 0, unp_n = 0;
+    i64 skipped_min_age = 0;
+    TimeSpec now_ts = {0, 0};
+    i64 now_sec = (min_age > 0 && gs_sys_clock_gettime(0, &now_ts) == 0) ? now_ts.tv_sec : 0;
     u64 gc_total_bytes = 0;
     u64 bytes_freed = 0;
     for (;;) {
@@ -4699,6 +4706,10 @@ static void cmd_cache_gc_ex(const char *cas_dir, int dry_run, const char **pin_d
             }
         }
         for (i64 i = 0; i < unp_n && (i64)gc_total_bytes > max_bytes; i++) {
+            if (min_age > 0 && now_sec > 0 && (now_sec - g_gc_unpinned[i].mtime) < min_age) {
+                skipped_min_age++;
+                continue;
+            }
             char ef[640];
             join_path(ef, sizeof(ef), dir, g_gc_unpinned[i].name);
             if (dry_run || gs_sys_unlink(ef) == 0) {
@@ -4720,6 +4731,7 @@ static void cmd_cache_gc_ex(const char *cas_dir, int dry_run, const char **pin_d
         gs_arena_append_cstr(&g_out, ",\"removed_tmp\":"); gs_arena_append_i64_dec(&g_out, removed_tmp);
         gs_arena_append_cstr(&g_out, ",\"bytes_freed\":"); gs_arena_append_i64_dec(&g_out, (i64)bytes_freed);
         if (max_bytes >= 0) { gs_arena_append_cstr(&g_out, ",\"max_bytes\":"); gs_arena_append_i64_dec(&g_out, max_bytes); gs_arena_append_cstr(&g_out, ",\"evicted_quota\":"); gs_arena_append_i64_dec(&g_out, evicted_quota); }
+        if (min_age >= 0) { gs_arena_append_cstr(&g_out, ",\"min_age\":"); gs_arena_append_i64_dec(&g_out, min_age); gs_arena_append_cstr(&g_out, ",\"skipped_min_age\":"); gs_arena_append_i64_dec(&g_out, skipped_min_age); }
         gs_arena_append_cstr(&g_out, ",\"dry_run\":"); gs_arena_append_cstr(&g_out, dry_run ? "true" : "false");
         gs_arena_append_cstr(&g_out, "}\n");
     } else {
@@ -4741,6 +4753,7 @@ static void cmd_cache_gc_ex(const char *cas_dir, int dry_run, const char **pin_d
         gs_arena_append_i64_dec(&g_out, (i64)bytes_freed);
         gs_arena_append_cstr(&g_out, " dry_run=");
         gs_arena_append_i64_dec(&g_out, dry_run ? 1 : 0);
+        if (min_age >= 0) { gs_arena_append_cstr(&g_out, " min_age="); gs_arena_append_i64_dec(&g_out, min_age); gs_arena_append_cstr(&g_out, " skipped_min_age="); gs_arena_append_i64_dec(&g_out, skipped_min_age); }
         gs_arena_append_u8(&g_out, '\n');
     }
     gs_sys_write_all(1, g_out.base, g_out.pos);
@@ -6183,6 +6196,31 @@ static void cmd_multicall_selftest(const char *self_path) {
             gs_sys_write_all(2, e, sizeof(e) - 1); gs_sys_exit_group(1);
         }
     }
+    {
+        char jout[1024];
+        char *ua[] = { (char *)self_path, (char *)"activate", (char *)"--json", 0 };
+        int rcu = selftest_run_self_out(self_path, ua, "/tmp/.gs-selftest-jout3.tmp", jout, sizeof(jout));
+        if (rcu != 2 || !selftest_contains(jout, "\"status\":\"FAIL\"") || !selftest_contains(jout, "\"code\":\"USAGE_MISSING_ARGS\"")) {
+            static const char e[] = "ERR[selftest]: USAGE_MISSING_ARGS envelope failed\n";
+            gs_sys_write_all(2, e, sizeof(e) - 1); gs_sys_exit_group(1);
+        }
+        static const char gc_dir[] = "/tmp/.gs-selftest-minage";
+        static const char gc_blob[] = "min-age-grace-window-test";
+        u8 gc_dig[32]; char gc_hex[65]; char gc_path[256];
+        gs_sha256((const u8 *)gc_blob, sizeof(gc_blob) - 1, gc_dig);
+        gs_hex_encode(gc_dig, 32, (u8 *)gc_hex);
+        gc_hex[64] = '\0';
+        gs_sys_mkdir(gc_dir, 0700);
+        join_path(gc_path, sizeof(gc_path), gc_dir, gc_hex);
+        selftest_write_blob(gc_path, gc_blob, sizeof(gc_blob) - 1);
+        char *gca[] = { (char *)self_path, (char *)"cache-gc", (char *)"--max-bytes", (char *)"0", (char *)"--min-age", (char *)"3600", (char *)"--json", (char *)gc_dir, 0 };
+        int rcg = selftest_run_self_out(self_path, gca, "/tmp/.gs-selftest-jout4.tmp", jout, sizeof(jout));
+        gs_sys_unlink(gc_path); sys_rmdir(gc_dir);
+        if (rcg != 0 || !selftest_contains(jout, "\"kept\":1") || !selftest_contains(jout, "\"evicted_quota\":0") || !selftest_contains(jout, "\"skipped_min_age\":1")) {
+            static const char e[] = "ERR[selftest]: cache-gc --min-age failed\n";
+            gs_sys_write_all(2, e, sizeof(e) - 1); gs_sys_exit_group(1);
+        }
+    }
     gs_sys_write_all(1, ok, sizeof(ok) - 1);
     gs_sys_exit_group(0);
 }
@@ -6237,7 +6275,8 @@ void gs_driver_main(int argc, char **argv, char **envp) {
         for (int i = 2; i < argc; i++) { if (str_eq(argv[i], "--json")) jm = 1; else cdir = argv[i]; }
         cmd_cache_stats(cdir, jm);
     } else if (str_eq(argv[1], "cache-gc") || str_eq(argv[1], "--cache-gc")) {
-        int dry = 0, jm = 0, pn = 0; i64 max_bytes = -1;
+        int dry = 0, jm = 0, pn = 0; i64 max_bytes = -1, min_age = -1;
+        for (int i = 2; i < argc; i++) if (str_eq(argv[i], "--json")) jm = 1;
         const char *cdir = ".gs-cache/cas";
         const char *pdirs[16];
         for (int i = 2; i < argc; i++) {
@@ -6251,9 +6290,16 @@ void gs_driver_main(int argc, char **argv, char **envp) {
                     gs_sys_write_all(2, u, sizeof(u) - 1); gs_sys_exit_group(2);
                 }
                 i++;
+            } else if (str_eq(argv[i], "--min-age")) {
+                if (i + 1 >= argc || !triad_parse_i64_dec(argv[i + 1], &min_age) || min_age < 0) {
+                    if (jm) json_fail_exit("USAGE_INVALID_MIN_AGE", "--min-age requires non-negative integer", 2);
+                    static const char u[] = "Usage: gs cache-gc [--dry-run] [--json] [--max-bytes <N>] [--min-age <S>] [--pin-consumer <dir>] [cas_dir]\n";
+                    gs_sys_write_all(2, u, sizeof(u) - 1); gs_sys_exit_group(2);
+                }
+                i++;
             } else cdir = argv[i];
         }
-        cmd_cache_gc_ex(cdir, dry, pdirs, pn, max_bytes, jm);
+        cmd_cache_gc_ex(cdir, dry, pdirs, pn, max_bytes, min_age, jm);
     } else if (str_eq(argv[1], "verify-receipts") || str_eq(argv[1], "--verify-receipts")) {
         int jm = 0, tv2 = 0; i64 tfp = 0;
         const char *cdir = "", *es = "", *ck = "", *cd = "";
@@ -6329,7 +6375,7 @@ void gs_driver_main(int argc, char **argv, char **envp) {
         }
         cmd_check_elf64(argv[2]);
     } else if (str_eq(argv[1], "--version") || str_eq(argv[1], "version") || str_eq(argv[1], "-V")) {
-        static const char v[] = "gs multicall v20 (gs_driver_p3 zero-libc: sha256/doctor/build/run/test/verify/fixed-point/query/patch/dedup/cache-stats/cache-gc/activate/rollback/verify-receipts/receipts-verify-all/supply-chain-verify/selftest)\n";
+        static const char v[] = "gs multicall v21 (gs_driver_p3 zero-libc: sha256/doctor/build/run/test/verify/fixed-point/query/patch/dedup/cache-stats/cache-gc/activate/rollback/verify-receipts/receipts-verify-all/supply-chain-verify/selftest)\n";
         gs_sys_write_all(1, v, sizeof(v) - 1);
         gs_sys_exit_group(0);
     } else if (str_eq(argv[1], "--help") || str_eq(argv[1], "-h") || str_eq(argv[1], "help")) {
