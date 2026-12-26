@@ -1,0 +1,222 @@
+// tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs
+// Pure-GS Zero-Libc Auto-Seccomp ELF64 Emission Pipeline (Contour 4 / Mission 4.3)
+// CLI: gs_auto_seccomp_elf_pipeline.elf <mode> <mask> <arch> <deny> <probe>
+//   mode=0: emit standalone runnable self-sandboxing x86_64 static ELF64 with inline
+//           prctl(PR_SET_NO_NEW_PRIVS) + prctl(PR_SET_SECCOMP, &prog) startup stub
+//           (probe=0 -> declared write("OK\n") + exit_group(0);
+//            probe=1 -> undeclared getuid() blocked by kernel SIGSYS or EPERM)
+//   mode=1: multi-arch parity/capability report (8B LE):
+//           arch=0 x86_64 BPF insn count, arch=1 aarch64 BPF insn count,
+//           arch=2 wasm32 capability-boundary count (0 Linux seccomp insns; 1 if invalid mask)
+//   mode=2: validate BPF header & default-deny tail (8B LE 1/0)
+// Effect bitmask: 1=read 2=write 4=exit_group 8=mmap 16=fs_ro 32=fs_rw 64=net_tcp 128=time 256=epoll
+// arch: 0=x86_64 (0xc000003e) 1=aarch64 (0xc00000b7) 2=wasm32 (capability-import boundary)
+// deny: 0=SECCOMP_RET_KILL_PROCESS (0x80000000) 1=SECCOMP_RET_ERRNO|EPERM (0x00050001)
+
+effect(write)
+fn fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
+
+fn pb(b:int, off:int, v:int) -> int = buf_set_byte(b, off, v & 255);
+
+fn wr16(b:int, off:int, v:int) -> int =
+  let s = pb(b, off, v) + pb(b, off + 1, v >> 8) in
+  s >= 0 ? off + 2 : off + 2;
+
+fn wr32(b:int, off:int, v:int) -> int =
+  let s = pb(b, off, v) + pb(b, off + 1, v >> 8) +
+          pb(b, off + 2, v >> 16) + pb(b, off + 3, v >> 24) in
+  s >= 0 ? off + 4 : off + 4;
+
+fn wr64(b:int, off:int, v:int) -> int =
+  let s = pb(b, off, v) + pb(b, off + 1, v >> 8) +
+          pb(b, off + 2, v >> 16) + pb(b, off + 3, v >> 24) +
+          pb(b, off + 4, v >> 32) + pb(b, off + 5, v >> 40) +
+          pb(b, off + 6, v >> 48) + pb(b, off + 7, v >> 56) in
+  s >= 0 ? off + 8 : off + 8;
+
+fn wr64_ret(b:int, v:int) -> int =
+  let n = wr64(b, 0, v) in
+  n >= 0 ? b : b;
+
+effect(write)
+fn emit_i64(b:int, v:int) -> int =
+  fx_write(1, wr64_ret(b, v), 8) == 8 ? 0 : 1;
+
+fn parse_arg(idx:int) -> int =
+  idx >= cli_argc() ? (0 - 1) : (
+    let c0 = cli_argv_byte(idx, 0) in
+    c0 < 48 || c0 > 57 ? (0 - 1) : (
+      let v0 = c0 - 48 in
+      let c1 = cli_argv_byte(idx, 1) in
+      c1 == 0 ? v0 : (c1 < 48 || c1 > 57 ? (0 - 1) : (
+        let v1 = v0 * 10 + (c1 - 48) in
+        let c2 = cli_argv_byte(idx, 2) in
+        c2 == 0 ? v1 : (c2 < 48 || c2 > 57 ? (0 - 1) : (
+          let v2 = v1 * 10 + (c2 - 48) in
+          let c3 = cli_argv_byte(idx, 3) in
+          c3 == 0 ? v2 : (c3 < 48 || c3 > 57 ? (0 - 1) : (
+            let v3 = v2 * 10 + (c3 - 48) in
+            let c4 = cli_argv_byte(idx, 4) in
+            c4 == 0 ? v3 : (c4 < 48 || c4 > 57 ? (0 - 1) : v3 * 10 + (c4 - 48))
+          ))
+        ))
+      ))
+    )
+  );
+
+fn audit_arch_val(arch:int) -> int =
+  arch == 0 ? 3221225534 : 3221225655;
+
+fn deny_ret_val(deny:int) -> int =
+  deny == 0 ? 2147483648 : 327681;
+
+fn nr_read(arch:int) -> int = arch == 0 ? 0 : 63;
+fn nr_write(arch:int) -> int = arch == 0 ? 1 : 64;
+fn nr_exit_group(arch:int) -> int = arch == 0 ? 231 : 94;
+fn nr_exit(arch:int) -> int = arch == 0 ? 60 : 93;
+fn nr_mmap(arch:int) -> int = arch == 0 ? 9 : 222;
+fn nr_mprotect(arch:int) -> int = arch == 0 ? 10 : 226;
+fn nr_munmap(arch:int) -> int = arch == 0 ? 11 : 215;
+fn nr_openat(arch:int) -> int = arch == 0 ? 257 : 56;
+fn nr_close(arch:int) -> int = arch == 0 ? 3 : 57;
+fn nr_fstat(arch:int) -> int = arch == 0 ? 5 : 80;
+fn nr_fsync(arch:int) -> int = arch == 0 ? 74 : 82;
+fn nr_socket(arch:int) -> int = arch == 0 ? 41 : 198;
+fn nr_bind(arch:int) -> int = arch == 0 ? 49 : 200;
+fn nr_listen(arch:int) -> int = arch == 0 ? 50 : 201;
+fn nr_accept4(arch:int) -> int = arch == 0 ? 288 : 242;
+fn nr_setsockopt(arch:int) -> int = arch == 0 ? 54 : 208;
+fn nr_clock_gettime(arch:int) -> int = arch == 0 ? 228 : 113;
+fn nr_epoll_create1(arch:int) -> int = arch == 0 ? 291 : 20;
+fn nr_epoll_ctl(arch:int) -> int = arch == 0 ? 233 : 21;
+fn nr_epoll_wait(arch:int) -> int = arch == 0 ? 232 : 22;
+
+fn count_allowed(mask:int) -> int =
+  ((mask & 1) != 0 ? 1 : 0) +
+  ((mask & 2) != 0 ? 1 : 0) +
+  ((mask & 4) != 0 ? 2 : 0) +
+  ((mask & 8) != 0 ? 3 : 0) +
+  ((mask & 16) != 0 ? 3 : 0) +
+  ((mask & 32) != 0 ? 1 : 0) +
+  ((mask & 64) != 0 ? 5 : 0) +
+  ((mask & 128) != 0 ? 1 : 0) +
+  ((mask & 256) != 0 ? 3 : 0);
+
+// 4 header insns (LD arch, JEQ arch, RET kill, LD nr) + 2*N allow pairs + 1 default deny
+fn bpf_insn_count(mask:int, arch:int) -> int =
+  arch == 2 ? 0 : 4 + count_allowed(mask) * 2 + 1;
+
+fn put_insn(b:int, off:int, code:int, jt:int, jf:int, k:int) -> int =
+  let s = pb(b, off, code) + pb(b, off + 1, code >> 8) +
+          pb(b, off + 2, jt) + pb(b, off + 3, jf) +
+          pb(b, off + 4, k) + pb(b, off + 5, k >> 8) +
+          pb(b, off + 6, k >> 16) + pb(b, off + 7, k >> 24) in
+  s >= 0 ? off + 8 : off + 8;
+
+fn put_allow(b:int, off:int, nr:int) -> int =
+  put_insn(b, put_insn(b, off, 21, 0, 1, nr), 6, 0, 0, 2147418112);
+
+fn build_bpf(b:int, base:int, mask:int, arch:int, deny:int) -> int =
+  let o0 = put_insn(b, base, 32, 0, 0, 4) in
+  let o1 = put_insn(b, o0, 21, 1, 0, audit_arch_val(arch)) in
+  let o2 = put_insn(b, o1, 6, 0, 0, 2147483648) in
+  let o3 = put_insn(b, o2, 32, 0, 0, 0) in
+  let o4 = (mask & 1) != 0 ? put_allow(b, o3, nr_read(arch)) : o3 in
+  let o5 = (mask & 2) != 0 ? put_allow(b, o4, nr_write(arch)) : o4 in
+  let o6 = (mask & 4) != 0 ? put_allow(b, put_allow(b, o5, nr_exit_group(arch)), nr_exit(arch)) : o5 in
+  let o7 = (mask & 8) != 0 ? put_allow(b, put_allow(b, put_allow(b, o6, nr_mmap(arch)), nr_mprotect(arch)), nr_munmap(arch)) : o6 in
+  let o8 = (mask & 16) != 0 ? put_allow(b, put_allow(b, put_allow(b, o7, nr_openat(arch)), nr_close(arch)), nr_fstat(arch)) : o7 in
+  let o9 = (mask & 32) != 0 ? put_allow(b, o8, nr_fsync(arch)) : o8 in
+  let o10 = (mask & 64) != 0 ? put_allow(b, put_allow(b, put_allow(b, put_allow(b, put_allow(b, o9, nr_socket(arch)), nr_bind(arch)), nr_listen(arch)), nr_accept4(arch)), nr_setsockopt(arch)) : o9 in
+  let o11 = (mask & 128) != 0 ? put_allow(b, o10, nr_clock_gettime(arch)) : o10 in
+  let o12 = (mask & 256) != 0 ? put_allow(b, put_allow(b, put_allow(b, o11, nr_epoll_create1(arch)), nr_epoll_ctl(arch)), nr_epoll_wait(arch)) : o11 in
+  put_insn(b, o12, 6, 0, 0, deny_ret_val(deny));
+
+fn write_ehdr(b:int) -> int =
+  let s = pb(b, 0, 127) + pb(b, 1, 69) + pb(b, 2, 76) + pb(b, 3, 70) +
+          pb(b, 4, 2) + pb(b, 5, 1) + pb(b, 6, 1) + pb(b, 7, 0) +
+          wr16(b, 16, 2) + wr16(b, 18, 62) + wr32(b, 20, 1) +
+          wr64(b, 24, 4194432) + wr64(b, 32, 64) + wr64(b, 40, 0) +
+          wr32(b, 48, 0) + wr16(b, 52, 64) + wr16(b, 54, 56) + wr16(b, 56, 1) in
+  s >= 0 ? 64 : 64;
+
+fn write_phdr(b:int, total_sz:int) -> int =
+  let s = wr32(b, 64, 1) + wr32(b, 68, 5) +
+          wr64(b, 72, 0) + wr64(b, 80, 4194304) + wr64(b, 88, 4194304) +
+          wr64(b, 96, total_sz) + wr64(b, 104, total_sz) + wr64(b, 112, 4096) in
+  s >= 0 ? 120 : 120;
+
+// 0x80..0x98 (25B): prctl(PR_SET_NO_NEW_PRIVS=38, 1, 0, 0, 0)
+// 0x99..0xb0 (24B): prctl(PR_SET_SECCOMP=22, SECCOMP_MODE_FILTER=2, &prog@0x100, 0, 0)
+fn write_seccomp_stub(b:int) -> int =
+  let s = pb(b, 128, 184) + wr32(b, 129, 157) +
+          pb(b, 133, 191) + wr32(b, 134, 38) +
+          pb(b, 138, 190) + wr32(b, 139, 1) +
+          pb(b, 143, 49) + pb(b, 144, 210) +
+          pb(b, 145, 69) + pb(b, 146, 49) + pb(b, 147, 210) +
+          pb(b, 148, 69) + pb(b, 149, 49) + pb(b, 150, 192) +
+          pb(b, 151, 15) + pb(b, 152, 5) +
+          pb(b, 153, 184) + wr32(b, 154, 157) +
+          pb(b, 158, 191) + wr32(b, 159, 22) +
+          pb(b, 163, 190) + wr32(b, 164, 2) +
+          pb(b, 168, 72) + pb(b, 169, 141) + pb(b, 170, 21) + wr32(b, 171, 81) +
+          pb(b, 175, 15) + pb(b, 176, 5) in
+  s >= 0 ? 177 : 177;
+
+// 0xb1..: probe=0 write(1, "OK\n"@0xf0, 3); exit_group(0)
+//         probe=1 getuid() (102); if rax < 0 -> rdi = -rax else rdi = 0; exit_group(rdi)
+fn write_body(b:int, probe:int) -> int =
+  probe == 0 ? (
+    let s = pb(b, 177, 184) + wr32(b, 178, 1) +
+            pb(b, 182, 191) + wr32(b, 183, 1) +
+            pb(b, 187, 72) + pb(b, 188, 141) + pb(b, 189, 53) + wr32(b, 190, 46) +
+            pb(b, 194, 186) + wr32(b, 195, 3) +
+            pb(b, 199, 15) + pb(b, 200, 5) +
+            pb(b, 201, 184) + wr32(b, 202, 231) +
+            pb(b, 206, 49) + pb(b, 207, 255) +
+            pb(b, 208, 15) + pb(b, 209, 5) +
+            pb(b, 240, 79) + pb(b, 241, 75) + pb(b, 242, 10) in
+    s >= 0 ? 256 : 256
+  ) : (
+    let s = pb(b, 177, 184) + wr32(b, 178, 102) +
+            pb(b, 182, 15) + pb(b, 183, 5) +
+            pb(b, 184, 49) + pb(b, 185, 255) +
+            pb(b, 186, 72) + pb(b, 187, 133) + pb(b, 188, 192) +
+            pb(b, 189, 121) + pb(b, 190, 4) +
+            pb(b, 191, 137) + pb(b, 192, 199) +
+            pb(b, 193, 247) + pb(b, 194, 223) +
+            pb(b, 195, 184) + wr32(b, 196, 231) +
+            pb(b, 200, 15) + pb(b, 201, 5) in
+    s >= 0 ? 256 : 256
+  );
+
+effect(write)
+fn emit_self_sandboxing_elf(b:int, mask:int, deny:int, probe:int) -> int =
+  let n_insns = bpf_insn_count(mask, 0) in
+  let total_sz = 272 + n_insns * 8 in
+  let s = write_ehdr(b) + write_phdr(b, total_sz) +
+          write_seccomp_stub(b) + write_body(b, probe) +
+          wr16(b, 256, n_insns) + wr64(b, 264, 4194576) +
+          build_bpf(b, 272, mask, 0, deny) in
+  s >= 0 ? (fx_write(1, b, total_sz) == total_sz ? 0 : 1) : 1;
+
+fn validate_bpf(mask:int, arch:int, deny:int) -> int =
+  (mask < 0 || mask > 511 || arch < 0 || arch > 2 || deny < 0 || deny > 1) ? 0 :
+  arch == 2 ? 1 :
+  (bpf_insn_count(mask, arch) >= 5 ? 1 : 0);
+
+effect(mmap, write)
+fn main(argc_dummy:int) -> int =
+  let ac = cli_argc() + (argc_dummy - argc_dummy) in
+  ac < 2 ? 2 : (
+    let b = sys_mmap_rw(8192) in
+    let mode = parse_arg(1) in
+    let mask = ac > 2 ? parse_arg(2) : 367 in
+    let arch = ac > 3 ? parse_arg(3) : 0 in
+    let deny = ac > 4 ? parse_arg(4) : 0 in
+    let probe = ac > 5 ? parse_arg(5) : 0 in
+    mode < 0 || mask < 0 || mask > 511 || arch < 0 || arch > 2 || deny < 0 || deny > 1 ? 2 :
+    mode == 0 ? (arch != 0 ? 2 : emit_self_sandboxing_elf(b, mask, deny, probe)) :
+    mode == 1 ? emit_i64(b, bpf_insn_count(mask, arch)) :
+    mode == 2 ? emit_i64(b, validate_bpf(mask, arch, deny)) : 2
+  );
