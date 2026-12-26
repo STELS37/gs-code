@@ -509,6 +509,7 @@ def run_single_e2e(run_id: int) -> dict[str, Any]:
         assert call_elf(elf_s1, 4, 10000, 10001) == -1
         assert call_elf(elf_s1, 5, 50_000_000, 643, 50_000_000, 1, 1) == 3
         assert call_elf(elf_s1, 5, 50_000_001, 643, 50_000_000, 1, 1) == 2
+        assert call_elf(elf_s1, 9, 1, batch_v1[9], batch_v1[9], batch_v1[10], batch_v1[10]) == 2
         stage_ms["stage8_history_check"] = round((time.perf_counter() - t0) * 1000, 2)
 
         return {
