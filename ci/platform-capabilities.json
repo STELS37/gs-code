@@ -273,7 +273,7 @@
         "scripts/gs_mini_lower.py",
         "scripts/gs_typed_ir.py",
         "scripts/verify-multi-target-linear-mem-io-exam.py",
-        "scripts/verify-typed-ir-x86-64-parity.py"
+        "tools/gs-typed-ir/typed_ir_parity_gate.elf"
       ],
       "effect_tokens": [
         "mem_linear"
@@ -294,7 +294,7 @@
         "examples/cross-platform-exam/gsf1_fnv_frame.gs",
         "scripts/gs-multi-target-router.py",
         "scripts/verify-multi-target-linear-mem-io-exam.py",
-        "scripts/verify-typed-ir-x86-64-parity.py"
+        "tools/gs-typed-ir/typed_ir_parity_gate.gs"
       ],
       "effect_tokens": [
         "io_read",
