@@ -233,3 +233,10 @@ std/hdr_status	std/hdr_status.gs	core	1	-	Canonical status/error code helpers sh
 std/sha1	std/sha1.gs	crypto	1	-	FIPS 180-4 SHA-1 multi-block byte-stream digest engine (block=64, digest=20, rounds=80)	tier2
 std/hmac_sha1	std/hmac_sha1.gs	crypto	1	std/sha1	RFC 2104 / RFC 2202 HMAC-SHA1 byte-stream engine reusing std/sha1 (block=64, digest=20)	tier2
 std/totp	std/totp.gs	crypto	1	std/hmac_sha1	RFC 4226 HOTP & RFC 6238 TOTP pure-GS zero-libc engine reusing std/hmac_sha1 (digits=6..8, min_secret=10B, ct_eq)	tier2
+std/io_contract	std/io_contract.gs	io	1	-	Pure-GS zero-libc epoll/fd/read/write/timeout I/O contract (Phase 2)	tier0
+std/schema	std/schema.gs	data	1	-	Generalized declarative INI/JSON/YAML/TOML/ENV config-schema validator	tier0
+std/http_contract	std/http_contract.gs	http	1	-	HTTP/1.1 start-line, header, framing, smuggling defense & status contract	tier1
+std/kv_contract	std/kv_contract.gs	storage	1	-	Embedded WAL/KV frame, CRC/length, op & recovery state-machine contract	tier1
+std/net_contract	std/net_contract.gs	net	1	-	TCP/Unix socket state machine, address/port/MTU & backpressure contract	tier1
+std/proof_receipt	std/proof_receipt.gs	security	1	-	Proof-Carrying Diff Receipt (PRC1 v1) & >95% mutation threshold contract	tier1
+std/probe_proc	std/probe_proc.gs	os	1	std/proc	Pure-GS zero-libc integration probe for std/proc syscall ABI	tier2
