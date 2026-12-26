@@ -1551,6 +1551,26 @@
       "expected_result": "exit 0 and MULTI_TARGET_GAME_1200_EXAM_PASS (1200 ticks, 6/6 checkpoints exact, final_hash=1093765269, det=2/2 each, fail-closed 3/3)",
       "real_failure_mode": "regression in 1,200-tick cross-platform game loop determinism, state hash parity across x86_64/wasm32/aarch64, or fail-closed capability gating",
       "mandatory": true
+    },
+    {
+      "id": "test-symstore-repo-health",
+      "source": "scripts/test-symstore-repo-health.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-symstore-repo-health.py",
+        "scripts/gs-symbol-store.py",
+        "scripts/gs-impact-engine.py"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "cmd": [
+        "python3",
+        "scripts/test-symstore-repo-health.py"
+      ],
+      "expected_result": "exit 0",
+      "real_failure_mode": "regression in scripts/test-symstore-repo-health.py",
+      "mandatory": true
     }
   ]
 }
