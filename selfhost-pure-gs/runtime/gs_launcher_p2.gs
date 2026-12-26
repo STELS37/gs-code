@@ -1137,7 +1137,7 @@ fn run_s5_and_write(m:int) -> int =
   let inf_fs = (sys_fs_dir != 0 && exp_em == 0 && (eff_raw & 48) == 0) ? (infer_src_effects(rd64(m, 144), rd64(m, 152), m) & 48) : 0 in
   let eff = (sys_fs_dir != 0 && exp_em == 0 && (eff_raw & 48) == 0) ? (eff_raw | ((inf_fs != 0) ? inf_fs : 16)) : eff_raw in
   let strict_ceil = (rd64(m, 48) != 0 && exp_em != 0) ? 1 : 0 in
-  let s5_flags = rd64(m, 40) + 2 * rd64(m, 32) + 4 * rd64(m, 48) + (eff & 248) + 256 * rd64(m, 64) + 512 * rd64(m, 72) + 1024 * sys_fs_dir + 2048 * rd64(m, 88) + 4096 * strict_ceil in
+  let s5_flags = (rd64(m, 40) + 2 * rd64(m, 32) + 4 * rd64(m, 48) + (eff & 248) + 256 * rd64(m, 64) + 1024 * sys_fs_dir + 2048 * rd64(m, 88) + 4096 * strict_ceil) | (((eff & 512) != 0 || rd64(m, 72) != 0) ? 512 : 0) in
   let s5_fd = sys_memfd_create(S_GS_IO(m), 1) in
   (s5_fd < 0) ? die(S_ERR_MEMFD(m), 1, m) :
   let hdr = o_ctx(m) + 512 in

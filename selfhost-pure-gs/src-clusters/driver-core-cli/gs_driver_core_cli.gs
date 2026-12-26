@@ -1166,8 +1166,13 @@ fn bnd_append_eff_sys(dst:int, off:int, bits:int) -> int =
   ) : o7 in
   let o9 = (bits & 512) != 0 ? (
     let p = bnd_put_comma(dst, o8, o8 > 7 ? 1 : 0) in
-    let _w = wr_u64_le(dst, p, 31635652667008366) in
-    p + 7 + (_w & 0)
+    let _w = wr_u64_le(dst, p, 3202169790335837550) +
+             wr_u64_le(dst, p + 8, 3201905834781405984) +
+             wr_u64_le(dst, p + 16, 8030593744214782496) +
+             wr_u64_le(dst, p + 24, 3198803034236791917) +
+             wr_u64_le(dst, p + 32, 7738151126417371936) +
+             wr_u64_le(dst, p + 40, 7630959) in
+    p + 43 + (_w & 0)
   ) : o8 in
   let p_eg = bnd_put_comma(dst, o9, o9 > 7 ? 1 : 0) in
   let _w_eg = wr_u64_le(dst, p_eg, 8030594745227638885) + wr_u64_le(dst, p_eg + 8, 28789) in
@@ -1486,63 +1491,13 @@ fn v2_retry_with_autodep(m:int, srcp:int, lbin:int, av:int) -> int =
     )
   );
 
-
-// ---- Resolve bootstrap/stages relative to /proc/self/exe (fallback to CWD) ----
-effect(mmap)
-fn lit_proc_self_exe(b:int) -> int =
-  14 + ((wr_u64_le(b, 0, 7310238724270485551) + wr_u64_le(b, 8, 111567768086124)) & 0);
-
-effect(mmap)
-fn lit_slash_stages(b:int) -> int =
-  7 + (wr_u64_le(b, 0, 32481117012783919) & 0);
-
-effect(mmap)
-fn lit_slash_stages_launcher(b:int) -> int =
-  26 + ((wr_u64_le(b, 0, 3419188036795396911) + wr_u64_le(b, 8, 7164793118483510119) + wr_u64_le(b, 16, 7290820304978470248) + wr_u64_le(b, 24, 26220)) & 0);
-
-effect(mmap)
-fn find_last_slash_step(last:int, i:int, buf:int, n:int) -> int =
-  i >= n ? last : (buf_byte(buf, i) == 47 ? i : last);
-
-effect(mmap, readlink)
-fn resolve_self_stages_dir(m:int, dst:int) -> int =
-  let p = m + 7020000 in
-  let exe = m + 7020032 in
-  let _lp = lit_proc_self_exe(p) in
-  let rl = sys_readlink(p + (_lp & 0), exe, 511) in
-  rl <= 0 ? lit_def_stages(dst) : (
-    let _z = buf_set_byte(exe, rl, 0) in
-    let ls = iterate(find_last_slash_step, rl, -1, exe + (_z & 0), rl) in
-    ls <= 0 ? lit_def_stages(dst) : (
-      let _cp = mem_copy(dst, exe, ls) in
-      let sl = lit_slash_stages(dst + ls + (_cp & 0)) in
-      ls + sl + 1
-    )
-  );
-
-effect(mmap, readlink)
-fn resolve_self_launcher_path(m:int, dst:int) -> int =
-  let p = m + 7020000 in
-  let exe = m + 7020032 in
-  let _lp = lit_proc_self_exe(p) in
-  let rl = sys_readlink(p + (_lp & 0), exe, 511) in
-  rl <= 0 ? lit_launcher(dst) : (
-    let _z = buf_set_byte(exe, rl, 0) in
-    let ls = iterate(find_last_slash_step, rl, -1, exe + (_z & 0), rl) in
-    ls <= 0 ? lit_launcher(dst) : (
-      let _cp = mem_copy(dst, exe, ls) in
-      let sl = lit_slash_stages_launcher(dst + ls + (_cp & 0)) in
-      ls + sl + 1
-    )
-  );
-
-effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, pipe2, dup2, unlinkat, rename, readlink, getpid, exit_group)
+effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, pipe2, dup2, unlinkat, rename, getpid, exit_group)
 fn cmd_det_compile(m:int, argc:int) -> int =
   argc < 4 ? (2 + (write_all(2, o_out(m), lit_usage_det(o_out(m)) - 1) & 0)) :
   let lbin = o_lbin(m) in
-  let _lb = resolve_self_launcher_path(m, lbin) in
+  let _lb = lit_launcher(lbin) in
   let defg = o_work(m) in
-  let _dg = resolve_self_stages_dir(m, defg) in
+  let _dg = lit_def_stages(defg) in
   let _env = set_gen_env(m, defg + (_dg & 0)) + set_nocache_env(m) in
   let p1 = o_p1(m) in
   let _p1 = lit_suf_d1(p1 + cstr_cat_into(p1, 0, cli_argv_ptr(3), 512)) in
