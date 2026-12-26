@@ -5166,11 +5166,11 @@ fn init_occ_strs_6(b:int) -> int =
 effect(mmap)
 fn init_occ_strs(b:int) -> int = init_occ_strs_6(init_occ_strs_5(init_occ_strs_4(init_occ_strs_3(init_occ_strs_2(init_occ_strs_1(init_occ_strs_0(b)))))));
 effect(mmap, openat, write, fsync, close)
-fn append_file_sync(b:int, path_off:int, data_off:int, len:int) -> int =
+fn append_file_sync(b:int, path_off:int, data_off:int, len:int, do_sync:int) -> int =
   let fd = sys_openat(-100, b + path_off, 656449, 384) in
   fd < 0 ? -1 :
   (let wr = write_all(b, fd, data_off, len) in
-   let fs = wr >= 0 ? sys_fsync(fd) : -1 in
+   let fs = wr >= 0 ? (do_sync != 0 ? sys_fsync(fd) : 0) : -1 in
    let c0 = sys_close(fd) in
    (wr >= 0 && fs >= -999999999 && c0 >= -999999999) ? 0 : -1);
 
@@ -5247,7 +5247,7 @@ fn verify_gs_source(b:int, src_off:int, len:int) -> int =
     rd64(b1, 3504) >= rd64(b1, 3496)) ? 0 : -1);
 
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
-fn occ_commit_core(b:int, emit_json:int) -> int =
+fn occ_commit_core(b:int, emit_json:int, do_sync:int) -> int =
   let prop_len = read_file_into(b, 14480, 262144, 1048576) in
   prop_len <= 0 ?
     (emit_json != 0 ? (let e = emit_err(b, 16783, 14480, 16820) in (e >= 0 ? 1 : 1)) : 1) :
@@ -5292,7 +5292,7 @@ fn occ_commit_core(b:int, emit_json:int) -> int =
        let ex = openat_ro_nf(b19, 8704) in
        let ow_rc = ex >= 0 ?
          (let c0 = sys_close(ex) in (c0 >= -999999999 ? 0 : 0)) :
-         write_file_atomic(b19, 10624, 8704, 262144, prop_len, 1) in
+         write_file_atomic_fast(b19, 10624, 8704, 262144, prop_len, do_sync) in
        ow_rc != 0 ? (let ul = sys_unlink(b19 + 9600) in (ul >= -999999999) ? 1 : 1) :
        (let t_ok0 = buf_app_u8(b19, 15376, 0, 123, 500) in
         let t_ok1 = buf_app_u8(b19, 15376, t_ok0, 34, 500) in
@@ -5327,7 +5327,7 @@ fn occ_commit_core(b:int, emit_json:int) -> int =
         let t9 = buf_append_i64(b19, 15376, t8, prop_len) in
         let t10 = buf_app_cstr(b19, 15376, t9, 21140, 510) in
         let b_txp = build_path4(b19, 12160, 8192, 20784, 20792, 0) in
-        let tx_rc = append_file_sync(b_txp, 12160, 15376, t10) in
+        let tx_rc = append_file_sync(b_txp, 12160, 15376, t10, do_sync) in
         tx_rc != 0 ? (let ul = sys_unlink(b_txp + 9600) in (ul >= -999999999 ? 1 : 1)) :
         (let p0 = buf_app_bytes(b_txp, 15376, 0, 12928, 64, 508) in
          let p1 = buf_app_u8(b_txp, 15376, p0, 9, 508) in
@@ -5337,7 +5337,7 @@ fn occ_commit_core(b:int, emit_json:int) -> int =
          let p4t = buf_app_u8(b_txp, 15376, p4, 9, 508) in
          let p4s = buf_append_i64(b_txp, 15376, p4t, prop_len) in
          let p5 = buf_app_u8(b_txp, 15376, p4s, 10, 510) in
-         let rw_rc = write_file_atomic(b_txp, 11136, 10112, 15376, p5, 1) in
+         let rw_rc = write_file_atomic_fast(b_txp, 11136, 10112, 15376, p5, do_sync) in
          let ul = rw_rc >= -999999999 ? sys_unlink(b_txp + 9600) : -1 in
          let b_ri = (ul >= -999999999 && rw_rc == 0) ? build_path4(b_txp, 12160, 8192, 16693, 19584, 0) : b_txp in
          let ul_ri = (ul >= -999999999 && rw_rc == 0) ? sys_unlink(b_ri + 12160) : 0 in
@@ -5391,7 +5391,7 @@ fn cmd_occ_commit(b:int) -> int =
    seq_at(b4, 12672, 20776, 16) == 0 ?
      (let e = emit_err(b4, 16788, 12672, 16854) in (e >= 0 ? 2 : 2)) :
    (let b5 = copy_argv(b4, 6, 15104) in
-    occ_commit_core(b5, 1)));
+    occ_commit_core(b5, 1, 1)));
 
 // Pass 1: fail-closed validation of source parse/effect invariants + OCC base for ALL entries
 effect(mmap, openat, fstat, read, close)
@@ -5423,14 +5423,14 @@ fn batch_commit_step(b:int, i:int) -> int =
   (let b1 = copy_argv(b, idx, 8500000) in
    let b2 = copy_argv(b1, idx + 1, 14480) in
    let b3 = copy_argv(b2, idx + 2, 15104) in
-   let rc = occ_commit_core(b3, 0) in
+   let rc = occ_commit_core(b3, 0, 0) in
    let z = rc == 0 ? wr64(b3, 3416, rd64(b3, 3416) + 1) : wr64(b3, 3424, rd64(b3, 3424) + 1) in
    b3 + (z & 0));
 
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
 fn cmd_batch_commit(b:int) -> int =
   let argc = cli_argc() in
-  argc < 6 ? (let e = emit_err(b, 16788, 20752, 16854) in (e >= 0 ? 2 : 2)) :
+  (argc < 6 || (((argc - 3) / 3) * 3) != (argc - 3)) ? (let e = emit_err(b, 16788, 20752, 16854) in (e >= 0 ? 2 : 2)) :
   (let b1 = copy_argv(b, 2, 8192) in
    let n = (argc - 3) / 3 in
    let z = wr64(b1, 3400, argc) + wr64(b1, 3416, 0) + wr64(b1, 3424, 0) in
@@ -5445,7 +5445,13 @@ fn cmd_batch_commit(b:int) -> int =
      (let b2 = n > 0 ? iterate(batch_commit_step, n, bv) : bv in
       let ok_c = rd64(b2, 3416) in
       let fail_c = rd64(b2, 3424) in
-      let bo = out_reset(b2) in
+      let b_txd = ok_c > 0 ? build_path4(b2, 12160, 8192, 20784, 0, 0) : b2 in
+      let b_txp = ok_c > 0 ? build_path4(b_txd, 11648, 8192, 20784, 20792, 0) : b_txd in
+      let fd_tx = ok_c > 0 ? openat_ro_nf(b_txp, 11648) : -1 in
+      let fs_tx = fd_tx >= 0 ? sys_fsync(fd_tx) : 0 in
+      let cl_tx = fd_tx >= 0 ? sys_close(fd_tx) : 0 in
+      let b_sd = (ok_c > 0 && fs_tx >= -999999999 && cl_tx >= -999999999) ? fsync_dir(b_txp, 12160) : b_txp in
+      let bo = out_reset(b_sd) in
       let bo1 = out_cstr(bo, 21148) in let bo2 = out_i64(bo1, ok_c) in
       let bo3 = out_cstr(bo2, 21180) in let bo4 = out_i64(bo3, fail_c) in
       let bo5 = out_cstr(bo4, 21192) in let fl = out_flush(bo5, 1) in
