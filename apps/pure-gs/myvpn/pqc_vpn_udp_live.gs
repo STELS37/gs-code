@@ -919,6 +919,190 @@ fn uv_run_tun_e2e(mem:int, key1:int) -> int =
   );
 
 
+
+// === GSPV v2: variable-length (1..1400 B) multi-block Keccak-f[1600] duplex + Wegman-Carter AEAD ===
+// Header (32 B): [0..3]=magic GSPV(1448104775), [4..7]=mtype(14), [8..11]=suite, [12..15]=ep,
+//                [16..23]=nc, [24..25]=plen(1..1400), [26..31]=0
+// Wire frame: header(32) + ciphertext(plen) + tag(8) = 40 + plen bytes (max 1440 B).
+// Memory: mem+10240=txb_v2(1536 B), mem+12288=rxb_v2(1536 B),
+//         mem+14336=v2_ctx(64 B: [0]=r,[8]=k,[16]=h0,[24]=kpad,[32]=buf,[40]=plen,[48]=off)
+effect(mmap) fn uv_v2_save_mac_keys(mem:int, kscr:int) -> int =
+  let ctx = mem + 14336 in
+  (buf_set_u64(ctx, 0, buf_u64(kscr, 64) | 1) +
+   buf_set_u64(ctx, 8, buf_u64(kscr, 80)) +
+   buf_set_u64(ctx, 16, buf_u64(kscr, 72)) +
+   buf_set_u64(ctx, 24, buf_u64(kscr, 88))) & 0;
+
+effect(mmap) fn uv_v2_xor_tail_byte(acc:int, j:int, mem:int) -> int =
+  let ctx = mem + 14336 in
+  let buf = buf_u64(ctx, 32) in
+  let off = buf_u64(ctx, 48) in
+  let kscr = mem + 4096 in
+  let b = (buf_byte(buf, 32 + off + j) ^ buf_byte(kscr, j)) & 255 in
+  acc + (buf_set_byte(buf, 32 + off + j, b) & 0);
+
+effect(mmap) fn uv_v2_xor_w64_step(acc:int, j:int, mem:int) -> int =
+  let ctx = mem + 14336 in
+  let buf = buf_u64(ctx, 32) in
+  let off = buf_u64(ctx, 48) in
+  let kscr = mem + 4096 in
+  let o = j * 8 in
+  let v = buf_u64(buf, 32 + off + o) ^ buf_u64(kscr, o) in
+  acc + (buf_set_u64(buf, 32 + off + o, v) & 0);
+
+effect(mmap) fn uv_v2_xor_blk_step(acc:int, blk:int, mem:int) -> int =
+  let ctx = mem + 14336 in
+  let plen = buf_u64(ctx, 40) in
+  let off = blk * 128 in
+  let rem = plen - off in
+  rem <= 0 ? acc : (
+    let take = rem >= 128 ? 128 : rem in
+    let kscr = mem + 4096 in
+    let _kf = keccak_f1600(kscr) in
+    let _so = buf_set_u64(ctx, 48, off) & 0 in
+    let nw = take >> 3 in
+    let _xw = iterate(uv_v2_xor_w64_step, nw, (_kf + _so) & 0, mem) in
+    let nb = take & 7 in
+    let _so2 = buf_set_u64(ctx, 48, off + (nw * 8)) & 0 in
+    let _xb = iterate(uv_v2_xor_tail_byte, nb, (_xw + _so2) & 0, mem) in
+    acc + (_xb & 0)
+  );
+
+effect(mmap) fn uv_v2_mac_w64_step(h:int, j:int, mem:int) -> int =
+  let ctx = mem + 14336 in
+  let r = buf_u64(ctx, 0) in
+  let k = buf_u64(ctx, 8) in
+  let buf = buf_u64(ctx, 32) in
+  ((h ^ buf_u64(buf, j * 8)) * r) + k;
+
+effect(mmap) fn uv_v2_mac_byte_step(h:int, j:int, mem:int) -> int =
+  let ctx = mem + 14336 in
+  let r = buf_u64(ctx, 0) in
+  let k = buf_u64(ctx, 8) in
+  let buf = buf_u64(ctx, 32) in
+  let off = buf_u64(ctx, 48) in
+  ((h ^ (buf_byte(buf, off + j) & 255)) * r) + k;
+
+effect(mmap) fn uv_v2_tag(mem:int, buf:int, tlen:int) -> int =
+  let ctx = mem + 14336 in
+  let _sb = buf_set_u64(ctx, 32, buf) & 0 in
+  let h0 = buf_u64(ctx, 16) in
+  let nw = tlen >> 3 in
+  let h1 = iterate(uv_v2_mac_w64_step, nw, h0 + _sb, mem) in
+  let _so = buf_set_u64(ctx, 48, nw * 8) & 0 in
+  let nb = tlen & 7 in
+  let h2 = iterate(uv_v2_mac_byte_step, nb, h1 + _so, mem) in
+  let r = buf_u64(ctx, 0) in
+  let k = buf_u64(ctx, 8) in
+  let h3 = ((h2 ^ tlen) * r) + k in
+  h3 ^ buf_u64(ctx, 24);
+
+effect(mmap) fn seal_frame_v2(mem:int, buf:int, mtype:int, suite:int, ep:int, nc:int, plen:int, key:int) -> int =
+  (plen < 1 || plen > 1400) ? (0 - 12) :
+  let u0 = (buf_set_u64(buf, 0, 1448104775 | (mtype << 32)) +
+            buf_set_u64(buf, 8, suite | (ep << 32)) +
+            buf_set_u64(buf, 16, nc) +
+            buf_set_u64(buf, 24, plen & 65535)) & 0 in
+  let kscr = mem + 4096 + u0 in
+  let _f = uv_k1p_init(kscr, key, ep, nc) in
+  let _mk = uv_v2_save_mac_keys(mem, kscr + (_f & 0)) in
+  let ctx = mem + 14336 in
+  let _sc = (buf_set_u64(ctx, 32, buf) + buf_set_u64(ctx, 40, plen)) & 0 in
+  let nblk = (plen + 127) >> 7 in
+  let _xk = iterate(uv_v2_xor_blk_step, nblk, (_mk + _sc) & 0, mem) in
+  let tlen = 32 + plen in
+  let tag = uv_v2_tag(mem, buf + (_xk & 0), tlen) in
+  let _wt = buf_set_u64(buf, tlen, tag) & 0 in
+  tlen + 8 + _wt;
+
+effect(mmap) fn open_frame_v2_win(mem:int, buf:int, nbytes:int, key:int, exp_ep:int, seq_hi:int, win:int) -> int =
+  nbytes < 41 ? (0 - 12) :
+  let h0 = buf_u64(buf, 0) in
+  (h0 & 4294967295) != 1448104775 ? (0 - 10) :
+  ((h0 >> 32) & 4294967295) != 14 ? (0 - 12) :
+  let se = buf_u64(buf, 8) in
+  let suite = se & 4294967295 in
+  (suite != 1 && suite != 2) ? (0 - 11) :
+  let ep = (se >> 32) & 4294967295 in
+  ep != exp_ep ? (0 - 14) :
+  let plen = buf_u64(buf, 24) & 65535 in
+  (plen < 1 || plen > 1400 || nbytes != (40 + plen)) ? (0 - 12) :
+  let nc = buf_u64(buf, 16) in
+  (nc <= 0 || (nc <= seq_hi && ((seq_hi - nc) >= 64 || ((win >> (seq_hi - nc)) & 1) == 1))) ? (0 - 15) :
+  let kscr = mem + 4096 in
+  let _f = uv_k1p_init(kscr, key, ep, nc) in
+  let _mk = uv_v2_save_mac_keys(mem, kscr + (_f & 0)) in
+  let tlen = 32 + plen in
+  let exp_tag = uv_v2_tag(mem, buf + (_mk & 0), tlen) in
+  uv_ct_eq64(buf_u64(buf, tlen), exp_tag) != 1 ? (0 - 16) : (
+    let ctx = mem + 14336 in
+    let _sc = (buf_set_u64(ctx, 32, buf) + buf_set_u64(ctx, 40, plen)) & 0 in
+    let nblk = (plen + 127) >> 7 in
+    let _xk = iterate(uv_v2_xor_blk_step, nblk, _sc, mem) in
+    nc + (_xk & 0)
+  );
+
+effect(mmap) fn uv_v2_fill_pat(acc:int, i:int, buf:int) -> int =
+  acc + (buf_set_byte(buf, 32 + i, (i * 37 + 13) & 255) & 0);
+
+effect(mmap) fn uv_v2_chk_pat(bad:int, i:int, buf:int) -> int =
+  let exp = (i * 37 + 13) & 255 in
+  (buf_byte(buf, 32 + i) & 255) != exp ? (bad + 1) : bad;
+
+effect(mmap) fn uv_v2_case(mem:int, key:int, plen:int, nc:int) -> int =
+  let b = mem + 10240 in
+  let _p = iterate(uv_v2_fill_pat, plen, 0, b) in
+  let wlen = seal_frame_v2(mem, b + (_p & 0), 14, 2, 2, nc, plen, key) in
+  wlen != (40 + plen) ? (0 - 101) :
+  let rc = open_frame_v2_win(mem, b, wlen, key, 2, nc - 1, 1) in
+  rc != nc ? (0 - 102) :
+  let bad = iterate(uv_v2_chk_pat, plen, 0, b) in
+  bad != 0 ? (0 - 103) : 0;
+
+effect(mmap, write, exit_group)
+fn uv_run_v2_e2e(mem:int, key1:int) -> int =
+  let k2 = uv_epoch_key(key1, 2) in
+  let k3 = uv_epoch_key(key1, 3) in
+  let c0 = uv_v2_case(mem, k2, 1, 10) in
+  let c1 = uv_v2_case(mem, k2, 64, 11) in
+  let c2 = uv_v2_case(mem, k2, 128, 12) in
+  let c3 = uv_v2_case(mem, k2, 129, 13) in
+  let c4 = uv_v2_case(mem, k2, 512, 14) in
+  let c5 = uv_v2_case(mem, k2, 1228, 15) in
+  let c6 = uv_v2_case(mem, k2, 1400, 16) in
+  (c0 != 0 || c1 != 0 || c2 != 0 || c3 != 0 || c4 != 0 || c5 != 0 || c6 != 0) ? sys_exit(71) :
+  let b = mem + 10240 in
+  let _p = iterate(uv_v2_fill_pat, 1400, 0, b) in
+  let wl = seal_frame_v2(mem, b + (_p & 0), 14, 2, 2, 20, 1400, k2) in
+  let rep = open_frame_v2_win(mem, b, wl, k2, 2, 20, 1) in
+  let lmm = open_frame_v2_win(mem, b, wl - 1, k2, 2, 19, 1) in
+  let _fl = sb(b, 32 + 1399, ub(b, 32 + 1399) ^ 1) in
+  let tam = open_frame_v2_win(mem, b + (_fl & 0), wl, k2, 2, 19, 1) in
+  let _p3 = iterate(uv_v2_fill_pat, 1400, 0, b) in
+  let wl3 = seal_frame_v2(mem, b + (_p3 & 0), 14, 2, 3, 21, 1400, k3) in
+  let epm = open_frame_v2_win(mem, b, wl3, k2, 2, 20, 1) in
+  let ep3 = open_frame_v2_win(mem, b, wl3, k3, 3, 20, 1) in
+  (rep != (0 - 15) || lmm != (0 - 12) || tam != (0 - 16) || epm != (0 - 14) || ep3 != 21) ? sys_exit(72) :
+  let o = mem + 2048 in
+  let _m = (buf_set_u64(o, 0, 6859640149908673351) +
+            buf_set_u64(o, 8, 6004214541666562629) +
+            buf_set_u64(o, 16, 7308339850659327264) +
+            buf_set_u64(o, 24, 7863337932981091694) +
+            buf_set_u64(o, 32, 4424068006261258337) +
+            buf_set_u64(o, 40, 8099004987468952625) +
+            buf_set_u64(o, 48, 4425461125747401068) +
+            buf_set_u64(o, 56, 8243118308060307505) +
+            buf_set_u64(o, 64, 7791281495198757471) +
+            buf_set_u64(o, 72, 3548109065380916837) +
+            sb(o, 80, 32) +
+            sb(o, 81, 101) +
+            sb(o, 82, 112) +
+            sb(o, 83, 61) +
+            sb(o, 84, 51) +
+            sb(o, 85, 10)) & 0 in
+  let w = sys_write(1, o + _m, 86) in
+  sys_exit(w == 86 ? 0 : 73);
+
 // Full-duplex sys_poll bridge over pre-opened TUN fd=3 (e.g. real /dev/net/tun gsvpn0) <-> UDP
 // mem+8608: pollfd[2] (16 B), mem+8640: tx_buf (96 B), mem+8768: rx_buf (96 B)
 // mem+8896: state [0]=tun_fd, [8]=udp_fd, [16]=tx_key, [24]=rx_key, [32]=tx_nc, [40]=rx_hi, [48]=rx_win, [56]=tx_cnt, [64]=rx_cnt, [72]=drop_cnt
@@ -935,32 +1119,33 @@ fn uv_br_step(done_flag:int, i:int, mem:int) -> int =
   let ev_tun = (ub(pfd, 6) | (ub(pfd, 7) << 8)) & 1 in
   let ev_udp = (ub(pfd, 14) | (ub(pfd, 15) << 8)) & 1 in
   let _tx = ev_tun == 0 ? 0 : (
-    let txb = mem + 8640 in
-    let n = sys_read(tun_fd, txb + 24, 64) in
-    let ver = ub(txb, 24) >> 4 in
-    let d0 = ub(txb, 40) & 240 in
-    (n < 20 || n > 64 || ver != 4 || d0 == 224) ? 0 :
+    let txb = mem + 10240 in
+    let n = sys_read(tun_fd, txb + 32, 1400) in
+    let ver = ub(txb, 32) >> 4 in
+    let d0 = ub(txb, 48) & 240 in
+    (n < 20 || n > 1400 || ver != 4 || d0 == 224) ? 0 :
     let nc = rd64(st, 32) + 1 in
     let _sn = wr64(st, 32, nc) in
-    let _sf = seal_frame(mem, txb + (_sn & 0), 4, 2, 2, nc, rd64(st, 16)) in
-    let wn = sys_write(udp_fd, txb + (_sf & 0), 96) in
-    wn == 96 ? (wr64(st, 56, rd64(st, 56) + 1) & 0) : 0
+    let wlen = seal_frame_v2(mem, txb + (_sn & 0), 14, 2, 2, nc, n, rd64(st, 16)) in
+    wlen != (40 + n) ? 0 :
+    let wn = sys_write(udp_fd, txb, wlen) in
+    wn == wlen ? (wr64(st, 56, rd64(st, 56) + 1) & 0) : 0
   ) in
   let _rx = ev_udp == 0 ? 0 : (
-    let rxb = mem + 8768 in
-    let n = sys_read(udp_fd, rxb, 96) in
-    n != 96 ? (wr64(st, 72, rd64(st, 72) + 1) & 0) :
+    let rxb = mem + 12288 in
+    let n = sys_read(udp_fd, rxb, 1440) in
+    n < 60 ? (wr64(st, 72, rd64(st, 72) + 1) & 0) :
     let hi = rd64(st, 40) in
     let win = rd64(st, 48) in
-    let nc = open_frame_win(mem, rxb, rd64(st, 24), 2, hi, win) in
+    let nc = open_frame_v2_win(mem, rxb, n, rd64(st, 24), 2, hi, win) in
     nc <= 0 ? (wr64(st, 72, rd64(st, 72) + 1) & 0) :
-    let chk = uv_rfc1071(rxb + 24, 10) in
-    let iplen = (ub(rxb, 26) << 8) | ub(rxb, 27) in
-    (chk != 0 || iplen < 20 || iplen > 64) ? (wr64(st, 72, rd64(st, 72) + 1) & 0) :
+    let chk = uv_rfc1071(rxb + 32, 10) in
+    let iplen = (ub(rxb, 34) << 8) | ub(rxb, 35) in
+    (chk != 0 || iplen < 20 || iplen > (n - 40)) ? (wr64(st, 72, rd64(st, 72) + 1) & 0) :
     let nhi = nc > hi ? nc : hi in
     let nwin = nc > hi ? (let sh = nc - hi in (sh >= 64 ? 1 : (((win << sh) | 1)))) : (win | (1 << (hi - nc))) in
     let _uw = (wr64(st, 40, nhi) + wr64(st, 48, nwin)) & 0 in
-    let wn = sys_write(tun_fd, rxb + 24 + _uw, iplen) in
+    let wn = sys_write(tun_fd, rxb + 32 + _uw, iplen) in
     wn != iplen ? 0 : (
       let nrx = rd64(st, 64) + 1 in
       let _ur = wr64(st, 64, nrx) & 0 in
@@ -1150,6 +1335,7 @@ fn main(unused:int) -> int =
       ((mode_ch == 76 || (mode_ch == 104 && (buf_byte(a1, 5) & 255) == 108)) && argc >= 5) ? uv_run_xh(mem + ((_dk + _wi) & 0), key1, 5, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), argc >= 6 ? uv_parse_dec_arg(cli_argv_ptr(5), 16) : 16, argc >= 7 ? uv_parse_dec_arg(cli_argv_ptr(6), 0) : 0) :
       ((mode_ch == 80 || (mode_ch == 104 && (buf_byte(a1, 5) & 255) == 112)) && argc >= 5) ? uv_run_xh(mem + ((_dk + _wi) & 0), key1, 4, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), argc >= 6 ? uv_parse_dec_arg(cli_argv_ptr(5), 16) : 16, argc >= 7 ? uv_parse_dec_arg(cli_argv_ptr(6), 0) : 0) :
       ((mode_ch == 66 || (mode_ch == 104 && (buf_byte(a1, 5) & 255) == 98)) && argc >= 5) ? uv_run_hs_badsig(mem + ((_dk + _wi) & 0), key1, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4)) :
+      (c0 == 45 && mode_ch == 118 && (buf_byte(a1, 3) & 255) == 50) ? uv_run_v2_e2e(mem + ((_dk + _wi) & 0), key1) :
       (mode_ch == 84 || mode_ch == 116) ? uv_run_tun_e2e(mem + ((_dk + _wi) & 0), key1) :
       ((mode_ch == 77 || mode_ch == 109 || (c0 == 45 && mode_ch == 102 && (buf_byte(a1, 3) & 255) == 100)) && argc >= 7) ? uv_run_fd_bridge(mem + ((_dk + _wi) & 0), key1, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), uv_parse_dec_arg(cli_argv_ptr(5), 20), uv_parse_dec_arg(cli_argv_ptr(6), 1)) :
       let path_ptr = argc >= 3 ? cli_argv_ptr(2) : 0 in
