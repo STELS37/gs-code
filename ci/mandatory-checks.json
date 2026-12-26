@@ -3017,6 +3017,39 @@
         "--proof"
       ],
       "status": "active"
+    },
+    {
+      "id": "verify-golden-vectors-multi-target",
+      "category": "golden-vectors-layer4",
+      "source": "tests/vectors/verify_multi_target_golden.gs",
+      "tool": "sh",
+      "inputs": [
+        "tests/vectors/verify_multi_target_golden.gs",
+        "tests/vectors/multi_target_golden.tsv",
+        "docs/GS_GOLDEN_VECTORS_SPEC.md",
+        "scripts/gs-selfhost-compile.sh"
+      ],
+      "depends_on": [
+        "sh"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "OUT=/tmp/gv_$.elf; trap 'rm -f \"$OUT\"' EXIT; ./scripts/gs-selfhost-compile.sh tests/vectors/verify_multi_target_golden.gs \"$OUT\" --ordinal -1 --regions 0 --scalars 0 --scalar-result && env -i \"$OUT\" >/dev/null"
+      ],
+      "expected": "exit 0 (compiles pure-GS golden vector verifier to /tmp, env -i rc=0 val=0 across 22 frozen vectors in multi_target_golden.tsv)",
+      "real_failures": [
+        "951: kv_fnv drift",
+        "952: gsf1_io drift",
+        "953: game_1200/gsc1 drift",
+        "954: target_abi drift",
+        "955: frame_abi drift"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 90,
+      "legacy_obligations": [],
+      "status": "active",
+      "mandatory": true
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",

@@ -1,0 +1,23 @@
+domain	case_id	input_spec	expected	targets	notes
+kv_fnv	sample_3arg	seed=42,key=1337,val=9001	3538031075	x86_64-linux-elf64,aarch64-linux-elf64,wasm32-mvp	kv_fnv_core cross_exam_run exact u32
+gsf1_io	hello_fnv1a32	bytes="hello"	1335831723	x86_64-linux-elf64,aarch64-linux-elf64,wasm32-mvp	FNV-1a-32 baseline payload hash
+gsf1_io	valid_0b	magic=826692423,payload_len=0,total_len=8	1	x86_64-linux-elf64,aarch64-linux-elf64,wasm32-mvp	GSF1 empty frame accepted
+gsf1_io	valid_5b	magic=826692423,payload_len=5,total_len=13	1	x86_64-linux-elf64,aarch64-linux-elf64,wasm32-mvp	GSF1 5-byte frame accepted
+gsf1_io	valid_504b	magic=826692423,payload_len=504,total_len=512	1	x86_64-linux-elf64,aarch64-linux-elf64,wasm32-mvp	GSF1 max frame accepted
+gsf1_io	bad_magic	magic=827478855,payload_len=5,total_len=13	0	x86_64-linux-elf64,aarch64-linux-elf64,wasm32-mvp	reject GSR1 magic on request
+gsf1_io	bad_oversize	magic=826692423,payload_len=505,total_len=513	0	x86_64-linux-elf64,aarch64-linux-elf64,wasm32-mvp	reject payload > 504
+gsf1_io	bad_trunc	magic=826692423,payload_len=5,total_len=12	0	x86_64-linux-elf64,aarch64-linux-elf64,wasm32-mvp	reject truncated frame
+game_1200	cp_200	seed=2166136261,ticks=1..200	2939776045	x86_64-linux-elf64,aarch64-linux-elf64,wasm32-mvp	1-based game_tick_crc_core
+game_1200	cp_400	seed=2166136261,ticks=1..400	667315829	x86_64-linux-elf64,aarch64-linux-elf64,wasm32-mvp	1-based game_tick_crc_core
+game_1200	cp_600	seed=2166136261,ticks=1..600	3265276666	x86_64-linux-elf64,aarch64-linux-elf64,wasm32-mvp	GSC1 cross-target migration point
+game_1200	cp_800	seed=2166136261,ticks=1..800	4168493639	x86_64-linux-elf64,aarch64-linux-elf64,wasm32-mvp	1-based game_tick_crc_core
+game_1200	cp_1000	seed=2166136261,ticks=1..1000	2723159747	x86_64-linux-elf64,aarch64-linux-elf64,wasm32-mvp	1-based game_tick_crc_core
+game_1200	cp_1200	seed=2166136261,ticks=1..1200	1093765269	x86_64-linux-elf64,aarch64-linux-elf64,wasm32-mvp	final deterministic state hash
+gsc1_replay	valid_600	magic=826495815,ver=1,tick=600,hash_ok=1	1	x86_64-linux-elf64,aarch64-linux-elf64,wasm32-mvp	GSC1 checkpoint accepted
+gsc1_replay	bad_ver	magic=826495815,ver=2,tick=600,hash_ok=1	0	x86_64-linux-elf64,aarch64-linux-elf64,wasm32-mvp	reject unknown version
+gsc1_replay	bad_tick	magic=826495815,ver=1,tick=1201,hash_ok=1	0	x86_64-linux-elf64,aarch64-linux-elf64,wasm32-mvp	reject tick > 1200
+target_abi	x86_64_emachine	arch=0	62	x86_64-linux-elf64	ELF64 EM_X86_64
+target_abi	aarch64_emachine	arch=1	183	aarch64-linux-elf64	ELF64 EM_AARCH64
+target_abi	wasm32_magic	arch=2	1836278016	wasm32-mvp	WebAssembly binary magic
+frame_abi	u32_max_ok	x=4294967295	1	x86_64-linux-elf64	Frame-ABI v1 upper bound
+frame_abi	u32_oob_reject	x=4294967296	0	x86_64-linux-elf64	Frame-ABI v1 fail-closed
