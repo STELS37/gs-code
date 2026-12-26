@@ -161,16 +161,6 @@ effect(mmap)
 fn zero_bytes(b:int, dst:int, n:int) -> int =
   n <= 0 ? b : iterate(zero_bytes_step, n, bslice_put_u64_le_ret(b, 112, dst));
 
-effect(mmap)
-fn copy_bytes_step(b:int, i:int) -> int =
-  let src = bslice_get_u64_le(b, 112) in
-  let dst = bslice_get_u64_le(b, 120) in
-  wr8(b, dst + i, rd8(b, src + i));
-
-effect(mmap)
-fn copy_bytes(b:int, src:int, dst:int, n:int) -> int =
-  n <= 0 ? b : iterate(copy_bytes_step, n, bslice_put_u64_le_ret(bslice_put_u64_le_ret(b, 112, src), 120, dst));
-
 // Constant-time byte comparison -> 1 if equal, 0 otherwise
 effect(mmap)
 fn ct_eq_step(b:int, i:int) -> int =
@@ -413,7 +403,7 @@ fn x25519_ladder_step(b:int, i:int) -> int =
 
 effect(mmap)
 fn x25519_scalarmult(b:int, out_off:int, k_off:int, u_off:int) -> int =
-  let b0 = copy_bytes(b, k_off, 39168, 32) in
+  let b0 = bslice_move_n(b, 39168, b, k_off, 32) in
   let b1 = wr8(b0, 39168, rd8(b0, 39168) & 248) in
   let b2 = wr8(b1, 39199, (rd8(b1, 39199) & 127) | 64) in
   let b3 = fe_load(b2, 36864, u_off) in
@@ -538,14 +528,14 @@ effect(mmap)
 fn sha256_compress(b:int) -> int =
   let b0 = iterate(sha256_w_load, 16, b) in
   let b1 = iterate(sha256_w_exp, 48, b0) in
-  let b2 = copy_bytes(b1, 128, 480, 32) in
+  let b2 = bslice_move_n(b1, 480, b1, 128, 32) in
   let b3 = iterate(sha256_round, 64, b2) in
   iterate(sha256_acc_step, 8, b3);
 
 effect(mmap)
 fn sha256_blk_step(b:int, blk:int) -> int =
   let msg = bslice_get_u64_le(b, 96) in
-  let b1 = copy_bytes(b, msg + blk * 64, 416, 64) in
+  let b1 = bslice_move_n(b, 416, b, msg + blk * 64, 64) in
   sha256_compress(b1);
 
 // Compute SHA-256(b[msg_off..msg_off+msg_len-1]) -> b[out_off..out_off+31]
@@ -556,7 +546,7 @@ fn sha256_digest(b:int, msg_off:int, msg_len:int, out_off:int) -> int =
   let b0 = sha256_init(b) in
   let b1 = nblk == 0 ? b0 : iterate(sha256_blk_step, nblk, bslice_put_u64_le_ret(b0, 96, msg_off)) in
   let b2 = zero_bytes(b1, 416, 64) in
-  let b3 = copy_bytes(b2, msg_off + nblk * 64, 416, rem) in
+  let b3 = bslice_move_n(b2, 416, b2, msg_off + nblk * 64, rem) in
   let b4 = wr8(b3, 416 + rem, 128) in
   let b5 = rem < 56 ? b4 : (
     let c1 = sha256_compress(b4) in
@@ -566,7 +556,7 @@ fn sha256_digest(b:int, msg_off:int, msg_len:int, out_off:int) -> int =
   let b6 = wr32be(b5, 472, (bits >> 32) & 4294967295) in
   let b7 = wr32be(b6, 476, bits & 4294967295) in
   let b8 = sha256_compress(b7) in
-  copy_bytes(b8, 128, out_off, 32);
+  bslice_move_n(b8, out_off, b8, 128, 32);
 
 // ---- RFC 2104 HMAC-SHA256 & RFC 5869 HKDF-SHA256 ----
 effect(mmap)
@@ -580,14 +570,14 @@ effect(mmap)
 fn hmac_sha256(b:int, k_off:int, k_len:int, m_off:int, m_len:int, out_off:int) -> int =
   let b0 = zero_bytes(b, 512, 64) in
   let b1 = k_len <= 64
-    ? copy_bytes(b0, k_off, 512, k_len)
+    ? bslice_move_n(b0, 512, b0, k_off, k_len)
     : sha256_digest(b0, k_off, k_len, 512) in
   let b2 = iterate(hmac_pad_step, 64, b1) in
-  let b3 = copy_bytes(b2, 512, 14336, 64) in
-  let b4 = copy_bytes(b3, m_off, 14400, m_len) in
+  let b3 = bslice_move_n(b2, 14336, b2, 512, 64) in
+  let b4 = bslice_move_n(b3, 14400, b3, m_off, m_len) in
   let b5 = sha256_digest(b4, 14336, 64 + m_len, 640) in
-  let b6 = copy_bytes(b5, 576, 14336, 64) in
-  let b7 = copy_bytes(b6, 640, 14400, 32) in
+  let b6 = bslice_move_n(b5, 14336, b5, 576, 64) in
+  let b7 = bslice_move_n(b6, 14400, b6, 640, 32) in
   sha256_digest(b7, 14336, 96, out_off);
 
 // HKDF-Extract: PRK = HMAC-SHA256(salt, IKM)
@@ -599,10 +589,10 @@ fn hkdf_extract(b:int, salt_off:int, salt_len:int, ikm_off:int, ikm_len:int, out
 // Stage info||0x01 at 15360 so it does not alias hmac_sha256's ipad staging at 14336!
 effect(mmap)
 fn hkdf_expand_1blk(b:int, prk_off:int, info_off:int, info_len:int, out_off:int, out_len:int) -> int =
-  let b0 = copy_bytes(b, info_off, 15360, info_len) in
+  let b0 = bslice_move_n(b, 15360, b, info_off, info_len) in
   let b1 = wr8(b0, 15360 + info_len, 1) in
   let b2 = hmac_sha256(b1, prk_off, 32, 15360, info_len + 1, 640) in
-  copy_bytes(b2, 640, out_off, out_len);
+  bslice_move_n(b2, out_off, b2, 640, out_len);
 
 // Build HkdfLabel into b[704..] and expand (label at label_off, label_len; ctx at ctx_off, ctx_len)
 // Format: uint16(out_len) || uint8(6 + label_len) || "tls13 " || label || uint8(ctx_len) || ctx
@@ -611,10 +601,10 @@ fn hkdf_expand_label(b:int, secret_off:int, label_off:int, label_len:int, ctx_of
   let b0 = wr16be(b, 704, out_len) in
   let b1 = wr8(b0, 706, 6 + label_len) in
   let b2 = wr8(wr8(wr8(wr8(wr8(wr8(b1, 707, 116), 708, 108), 709, 115), 710, 49), 711, 51), 712, 32) in
-  let b3 = copy_bytes(b2, label_off, 713, label_len) in
+  let b3 = bslice_move_n(b2, 713, b2, label_off, label_len) in
   let p = 713 + label_len in
   let b4 = wr8(b3, p, ctx_len) in
-  let b5 = ctx_len > 0 ? copy_bytes(b4, ctx_off, p + 1, ctx_len) : b4 in
+  let b5 = ctx_len > 0 ? bslice_move_n(b4, p + 1, b4, ctx_off, ctx_len) : b4 in
   hkdf_expand_1blk(b5, secret_off, 704, 10 + label_len + ctx_len, out_off, out_len);
 
 // RFC 8446 §7.1 TLS 1.3 Key Schedule -> derives s_key (1280, 32B) and s_iv (1312, 12B)
@@ -624,8 +614,8 @@ fn tls13_derive_hs_keys(b:int, ch_body_off:int, ch_body_len:int, sh_body_off:int
   // empty_hash = SHA-256("")
   let b1 = sha256_digest(b0, 1344, 0, 1088) in
   // transcript_hash = SHA-256(ClientHello_body || ServerHello_body)
-  let b2 = copy_bytes(b1, ch_body_off, 14336, ch_body_len) in
-  let b3 = copy_bytes(b2, sh_body_off, 14336 + ch_body_len, sh_body_len) in
+  let b2 = bslice_move_n(b1, 14336, b1, ch_body_off, ch_body_len) in
+  let b3 = bslice_move_n(b2, 14336 + ch_body_len, b2, sh_body_off, sh_body_len) in
   let b4 = sha256_digest(b3, 14336, ch_body_len + sh_body_len, 1120) in
   // early_secret = HKDF-Extract(0, 0)
   let b5 = hkdf_extract(b4, 1344, 32, 1344, 32, 1152) in
@@ -858,27 +848,27 @@ fn gcm_hash_block(b:int) -> int =
 
 effect(mmap)
 fn gcm_init_from_key_nonce(b:int, key_off:int, nonce_off:int) -> int =
-  let b0 = copy_bytes(b, key_off, 1536, 32) in
+  let b0 = bslice_move_n(b, 1536, b, key_off, 32) in
   let b1 = aes256_expand(b0) in
   // H = AES-256(K, 0^128) -> words 68..71
   let b2 = zero_bytes(b1, 1536 + 60 * 4, 16) in
   let b3 = aes256_block(b2) in
-  let b4 = copy_bytes(b3, 1536 + 60 * 4, 1536 + 68 * 4, 16) in
+  let b4 = bslice_move_n(b3, 1536 + 68 * 4, b3, 1536 + 60 * 4, 16) in
   // Y = 0^128 -> words 72..75
   let b5 = zero_bytes(b4, 1536 + 72 * 4, 16) in
   // J0 = nonce (12 B) || 0x00000001 -> words 88..91
-  let b6 = copy_bytes(b5, nonce_off, 1536 + 88 * 4, 12) in
+  let b6 = bslice_move_n(b5, 1536 + 88 * 4, b5, nonce_off, 12) in
   let b7 = gw_set(b6, 91, 1) in
   // E(K, J0) -> words 92..95
-  let b8 = copy_bytes(b7, 1536 + 88 * 4, 1536 + 60 * 4, 16) in
+  let b8 = bslice_move_n(b7, 1536 + 60 * 4, b7, 1536 + 88 * 4, 16) in
   let b9 = aes256_block(b8) in
-  copy_bytes(b9, 1536 + 60 * 4, 1536 + 92 * 4, 16);
+  bslice_move_n(b9, 1536 + 92 * 4, b9, 1536 + 60 * 4, 16);
 
 // Feed 16-byte block at off (zero-padded if len < 16) into GHASH
 effect(mmap)
 fn gcm_ghash_padded(b:int, off:int, len:int) -> int =
   let b0 = zero_bytes(b, 1536 + 84 * 4, 16) in
-  let b1 = len > 0 ? copy_bytes(b0, off, 1536 + 84 * 4, len) : b0 in
+  let b1 = len > 0 ? bslice_move_n(b0, 1536 + 84 * 4, b0, off, len) : b0 in
   gcm_hash_block(b1);
 
 effect(mmap)
@@ -899,7 +889,7 @@ fn gcm_ctr_dec_step(b:int, blk:int) -> int =
   let pos = blk * 16 in
   let rem = ct_len - pos in
   let take = rem >= 16 ? 16 : rem in
-  let b0 = copy_bytes(b, 1536 + 88 * 4, 1536 + 60 * 4, 12) in
+  let b0 = bslice_move_n(b, 1536 + 60 * 4, b, 1536 + 88 * 4, 12) in
   let b1 = gw_set(b0, 63, 2 + blk) in
   let b2 = aes256_block(b1) in
   let b3 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(b2, 120, pos), 88, take) in
@@ -963,7 +953,7 @@ fn aes256_gcm_seal(b:int, key_off:int, nonce_off:int, pt_off:int, pt_len:int, ou
   let b5 = zero_bytes(b4, 1536 + 84 * 4, 16) in
   let b6 = gw_set(gw_set(b5, 85, 40), 87, pt_len * 8) in
   let b7 = iterate(gcm_tag_xor_step, 4, gcm_hash_block(b6)) in
-  copy_bytes(b7, 1920, out_rec_off + 5 + pt_len, 16);
+  bslice_move_n(b7, out_rec_off + 5 + pt_len, b7, 1920, 16);
 
 // ---- TLS 1.3 Nonce derivation: nonce = iv XOR padded_be64(seq) ----
 effect(mmap)
@@ -1038,7 +1028,7 @@ fn build_client_hello(b:int) -> int =
   // legacy_version 0x0303
   let b4 = wr16be(b3, o + 9, 771) in
   // random (32 B deterministic nonce at o+11..o+42)
-  let b5 = copy_bytes(b4, 960, o + 11, 32) in
+  let b5 = bslice_move_n(b4, o + 11, b4, 960, 32) in
   // legacy_session_id len = 0
   let b6 = wr8(b5, o + 43, 0) in
   // cipher_suites len = 6: 0x1302 (AES-256-GCM), 0x1301, 0x1303
@@ -1052,7 +1042,7 @@ fn build_client_hello(b:int) -> int =
   // ext key_share (0x0033), len 38, client_shares_len 36, group 0x001d, key_len 32
   let b11 = wr16be(wr16be(wr16be(wr16be(wr16be(b10, o + 63, 51), o + 65, 38), o + 67, 36), o + 69, 29), o + 71, 32) in
   // real X25519 pubkey at o+73..o+104
-  copy_bytes(b11, 992, o + 73, 32);
+  bslice_move_n(b11, o + 73, b11, 992, 32);
 
 // Parse CLI port
 effect(mmap)
@@ -1271,7 +1261,7 @@ fn mux_send_frame(b:int, ftype:int, sid:int, seq:int, plen:int, p_off:int) -> in
   let b0 = wr8(wr8(wr8(wr8(b, 18432, 71), 18433, 83), 18434, 86), 18435, 77) in
   let b1 = wr16be(wr8(wr8(b0, 18436, ftype), 18437, sid), 18438, seq) in
   let b2 = wr16be(wr16be(b1, 18440, 0), 18442, plen) in
-  let b3 = plen > 0 ? copy_bytes(b2, p_off, 18444, plen) : b2 in
+  let b3 = plen > 0 ? bslice_move_n(b2, 18444, b2, p_off, plen) : b2 in
   let b4 = wr8(b3, 18444 + plen, 23) in
   let inner_len = 13 + plen in
   let cseq = bslice_get_u64_le(b4, 2312) in
@@ -1390,7 +1380,7 @@ fn tkt_scan_step(b:int, i:int) -> int =
 effect(net_tcp, read, write, close, mmap)
 fn tkt_handle_issue(b:int, sid:int, seq:int, plen:int) -> int =
   plen != 16 ? mux_fail(bslice_put_u64_le_ret(b, 3120, bslice_get_u64_le(b, 3120) + 1), 19) : (
-    let b0 = copy_bytes(b, 32780, 3584, 16) in
+    let b0 = bslice_move_n(b, 3584, b, 32780, 16) in
     let b1 = hmac_sha256(b0, 3472, 32, 3584, 16, 3600) in
     mux_send_frame(b1, 11, sid, seq, 48, 3584)
   );
@@ -1408,7 +1398,7 @@ fn tkt_handle_resume(b:int, sid:int, seq:int, plen:int) -> int =
         let b3 = iterate(tkt_scan_step, 8, bslice_put_u64_le_ret(b2, 3128, 0)) in
         bslice_get_u64_le(b3, 3128) == 1 ? mux_fail(bslice_put_u64_le_ret(b3, 3120, bslice_get_u64_le(b3, 3120) + 1), 21) : (
           let slot = bslice_get_u64_le(b3, 3104) & 7 in
-          let b4 = copy_bytes(b3, 3536, 3152 + slot * 32, 32) in
+          let b4 = bslice_move_n(b3, 3152 + slot * 32, b3, 3536, 32) in
           let b5 = bslice_put_u64_le_ret(b4, 3408 + slot * 8, 1) in
           let b6 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(b5, 3104, bslice_get_u64_le(b5, 3104) + 1), 3112, bslice_get_u64_le(b5, 3112) + 1) in
           let b7 = wr16be(wr16be(wr16be(wr16be(b6, 3648, 1), 3650, bslice_get_u64_le(b6, 3112) & 65535), 3652, slot), 3654, bslice_get_u64_le(b6, 3120) & 65535) in
@@ -1872,7 +1862,7 @@ fn process_tls_response(b:int, total:int) -> int =
                     let bs = iterate(find_ks_step, 16, bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(b, 56, ext_len_off + 2), 64, ext_len_off + 2 + ext_len), 72, 0)) in
                     let ks_off = bslice_get_u64_le(bs, 72) in
                     (ks_off == 0 || ks_off + 40 > ext_len_off + 2 + ext_len || rd16be(bs, ks_off + 4) != 29 || rd16be(bs, ks_off + 6) != 32) ? 9 : (
-                      let b0 = copy_bytes(bs, ks_off + 8, 1024, 32) in
+                      let b0 = bslice_move_n(bs, 1024, bs, ks_off + 8, 32) in
                       is_all_zero32(b0, 1024) == 1 ? 10 : (
                       let b1 = x25519_scalarmult(b0, 1056, 960, 1024) in
                       is_all_zero32(b1, 1056) == 1 ? 10 : (
@@ -1898,9 +1888,9 @@ fn process_tls_response(b:int, total:int) -> int =
                                         let b4 = bslice_get_u64_le(b3, 2288) == 1 ? sha256_digest(b3, 32772, clen, 2192) : b3 in
                                         (bslice_get_u64_le(b4, 2288) == 1 && ct_eq(b4, 2192, 2224, 32) != 1) ? 14 : (
                                           // th_pre_fin = SHA-256(CH_body || SH_body || cert_hs)
-                                          let b5 = copy_bytes(b4, 12293, 14336, 100) in
-                                          let b6 = copy_bytes(b5, o + 5, 14436, sh_rec_len) in
-                                          let b7 = copy_bytes(b6, 32768, 14436 + sh_rec_len, 4 + clen) in
+                                          let b5 = bslice_move_n(b4, 14336, b4, 12293, 100) in
+                                          let b6 = bslice_move_n(b5, 14436, b5, o + 5, sh_rec_len) in
+                                          let b7 = bslice_move_n(b6, 14436 + sh_rec_len, b6, 32768, 4 + clen) in
                                           let b8 = sha256_digest(b7, 14336, 100 + sh_rec_len + 4 + clen, 2256) in
                                           let b9 = hmac_sha256(b8, 2128, 32, 2256, 32, 2160) in
                                           ct_eq(b9, 2160, fin_off + 4, 32) != 1 ? 13 : (

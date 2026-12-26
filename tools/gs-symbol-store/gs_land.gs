@@ -230,20 +230,6 @@ fn copy_argv_at(st:int, idx:int) -> int =
   let z = buf_set_byte(st1, 3584 + 511, 0) in
   iterate(copy_argv_step, 510, st1) + (z & 0);
 
-effect(mmap)
-fn copy_bytes_step(st:int, i:int, dst:int, src:int, n:int) -> int =
-  i >= n ? st :
-  (let z = buf_set_byte(st, dst + i, buf_byte(st, src + i)) in st + (z & 0));
-
-effect(mmap)
-fn copy_bytes(st:int, dst:int, src:int, n:int) -> int =
-  n <= 0 ? st :
-  (dst > src && dst < src + n) ?
-    iterate(copy_bytes_step, n, st, dst, src, n) :
-    (buf_copy(st + dst, st + src, n) != 0 ? st : st);
-
-
-
 fn is_eq4(st:int, off:int, b0:int, b1:int, b2:int, b3:int) -> int =
   (buf_byte(st, off) == b0 && buf_byte(st, off + 1) == b1 &&
    buf_byte(st, off + 2) == b2 && buf_byte(st, off + 3) == b3) ? 1 : 0;
@@ -429,7 +415,7 @@ fn wbuf_append(st:int, src_off:int, len:int) -> int =
    let st1 = (cur + len >= 65536) ? wbuf_flush(st) : st in
    let cur2 = sget(st1, 27) in
    (sget(st1, 11) == 0 || cur2 + len >= 65536) ? sset(st1, 11, 0) :
-   (let st2 = copy_bytes(st1, 98304 + cur2, src_off, len) in
+   (let st2 = bslice_move_n(st1, 98304 + cur2, st1, src_off, len) in
     sset(st2, 27, cur2 + len)));
 
 effect(mmap, write)
@@ -444,7 +430,7 @@ fn wbuf_append_byte(st:int, b:int) -> int =
 effect(openat, read, close, mmap, write)
 fn atomic_write_file(st:int, target_off:int, data_off:int, data_len:int) -> int =
   let tlen = bslice_cstr_len(st + target_off, 500) in
-  let st1 = copy_bytes(st, 3072, target_off, tlen) in
+  let st1 = bslice_move_n(st, 3072, st, target_off, tlen) in
   let z = buf_set_byte(st1, 3072 + tlen, 46) +
           buf_set_byte(st1, 3072 + tlen + 1, 116) +
           buf_set_byte(st1, 3072 + tlen + 2, 109) +
@@ -465,7 +451,7 @@ fn atomic_write_file(st:int, target_off:int, data_off:int, data_len:int) -> int 
 effect(mmap)
 fn build_lock_path(st:int) -> int =
   let tlen = bslice_cstr_len(st + 1024, 500) in
-  let st1 = copy_bytes(st, 2048, 1024, tlen) in
+  let st1 = bslice_move_n(st, 2048, st, 1024, tlen) in
   let z = buf_set_byte(st1, 2048 + tlen, 46) +
           buf_set_byte(st1, 2048 + tlen + 1, 108) +
           buf_set_byte(st1, 2048 + tlen + 2, 111) +
@@ -477,7 +463,7 @@ fn build_lock_path(st:int) -> int =
 effect(mmap)
 fn build_landed_path(st:int) -> int =
   let tlen = bslice_cstr_len(st + 1024, 500) in
-  let st1 = copy_bytes(st, 4608, 1024, tlen) in
+  let st1 = bslice_move_n(st, 4608, st, 1024, tlen) in
   let z = buf_set_byte(st1, 4608 + tlen, 46) +
           buf_set_byte(st1, 4608 + tlen + 1, 108) +
           buf_set_byte(st1, 4608 + tlen + 2, 97) +
@@ -491,7 +477,7 @@ fn build_landed_path(st:int) -> int =
 effect(mmap)
 fn build_landed_tmp_path(st:int) -> int =
   let tlen = bslice_cstr_len(st + 4608, 500) in
-  let st1 = copy_bytes(st, 5632, 4608, tlen) in
+  let st1 = bslice_move_n(st, 5632, st, 4608, tlen) in
   let z = buf_set_byte(st1, 5632 + tlen, 46) +
           buf_set_byte(st1, 5632 + tlen + 1, 116) +
           buf_set_byte(st1, 5632 + tlen + 2, 109) +
@@ -522,7 +508,7 @@ fn build_proc_stat_path(st:int, pid:int) -> int =
   let st1 = sset(sset(st + (z0 & 0), 0, pid), 1, 0) in
   let st2 = iterate(put_u64_step, 20, st1) in
   let n = sget(st2, 1) in
-  let st3 = copy_bytes(st2, 5126, 4201 - n, n) in
+  let st3 = bslice_move_n(st2, 5126, st2, 4201 - n, n) in
   let z1 = buf_set_byte(st3, 5126 + n, 47) +
            buf_set_byte(st3, 5126 + n + 1, 115) +
            buf_set_byte(st3, 5126 + n + 2, 116) +
@@ -747,7 +733,7 @@ fn process_tsv_line(st:int, ls:int, le:int, mode:int) -> int =
    bad != 0 ? sset(sset(st, 11, 0), 5, 1) :
    (let st1 = sset(sset(st, 9, got_h), 10, exp_seq + 1) in
     mode == 0 ? st1 :
-    (let st2 = copy_bytes(st1, 2560, base + tgt_s, tgt_len) in
+    (let st2 = bslice_move_n(st1, 2560, st1, base + tgt_s, tgt_len) in
      let z = buf_set_byte(st2, 2560 + tgt_len, 0) in
      let dry = sget(st2, 6) in
      dry != 0 ? sset(st2 + (z & 0), 3, sget(st2, 3) + 1) :
@@ -836,7 +822,7 @@ fn stream_chunk_step(st:int, _i:int, fd:int, mode:int) -> int =
      (let st1 = sset(sset(st, 8, last_nl + 1), 12, 0) in
       let st2 = iterate(chunk_line_step, 4096, st1, mode) in
       let tail = total - (last_nl + 1) in
-      let st3 = tail > 0 ? copy_bytes(st2, 32768, 32768 + last_nl + 1, tail) : st2 in
+      let st3 = tail > 0 ? bslice_move_n(st2, 32768, st2, 32768 + last_nl + 1, tail) : st2 in
       sset(st3, 29, tail))))));
 
 effect(openat, read, close, mmap, write)
@@ -932,7 +918,7 @@ fn build_selftest_line(st:int) -> int =
   let st1 = fmt_hex16(st + (z0 & 0), 8194, 0) in
   let z1 = buf_set_byte(st1, 8210, 9) in
   let z2 = buf_set_byte(st1, 8227, 9) in
-  let st2 = copy_bytes(st1 + ((z1 + z2) & 0), 8228, 16448, 22) in
+  let st2 = bslice_move_n(st1 + ((z1 + z2) & 0), 8228, st1 + ((z1 + z2) & 0), 16448, 22) in
   let z3 = buf_set_byte(st2, 8250, 9) +
            buf_set_byte(st2, 8251, 111) +
            buf_set_byte(st2, 8252, 107) +
@@ -944,7 +930,7 @@ fn build_selftest_line(st:int) -> int =
 effect(openat, read, close, mmap, write, getpid)
 fn run_selftest(st:int) -> int =
   let p0 = init_st_paths(st) in
-  let p1 = copy_bytes(p0, 1024, 16384, 20) in
+  let p1 = bslice_move_n(p0, 1024, p0, 16384, 20) in
   let p2 = build_selftest_line(p1) in
   let u0 = sys_unlink(p2 + 16384) + sys_unlink(p2 + 16416) + sys_unlink(p2 + 16448) in
   let w0 = write_raw_file(p2 + (u0 & 0), 16384, 8192, 62) in
@@ -977,7 +963,7 @@ fn parse_args_step(st:int, i:int) -> int =
   buf_byte(st1, 3584) == 0 ? st1 :
   (sget(st1, 17) == 2 ?
     (let n = bslice_cstr_len(st1 + 3584, 500) in
-     let st2 = copy_bytes(st1, 1024, 3584, n + 1) in
+     let st2 = bslice_move_n(st1, 1024, st1, 3584, n + 1) in
      sset(st2, 17, 1)) :
    (is_help_arg(st1, 3584) != 0 ? sset(st1, 18, 1) :
    (is_selftest_arg(st1, 3584) != 0 ? sset(st1, 16, 1) :

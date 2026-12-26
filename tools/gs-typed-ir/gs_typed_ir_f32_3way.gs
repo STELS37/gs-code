@@ -47,10 +47,6 @@ fn wr16(b:int, o:int, v:int) -> int =
   put_b(p1, o + 1, v >> 8);
 
 
-fn wr64(b:int, o:int, lo:int, hi:int) -> int =
-  let p1 = bslice_put_u32_le_ret(b, o, lo) in
-  bslice_put_u32_le_ret(p1, o + 4, hi);
-
 fn ir_begin(ir:int, caps:int) -> int =
   let u0 = bslice_put_u32_le_ret(ir, 0, 827609927) in
   let u1 = bslice_put_u32_le_ret(u0, 4, 0) in
@@ -146,13 +142,13 @@ fn emit_elf64_hdr(out:int, e_machine:int, filesz:int) -> int =
   let p = put_b(p, 5, 1) in
   let p = put_b(p, 6, 1) in
   let p = put_b(p, 7, 0) in
-  let p = wr64(p, 8, 0, 0) in
+  let p = bslice_put_u32_le_ret(bslice_put_u32_le_ret(p, 8, 0), (8) + 4, 0) in
   let p = wr16(p, 16, 2) in
   let p = wr16(p, 18, e_machine) in
   let p = bslice_put_u32_le_ret(p, 20, 1) in
-  let p = wr64(p, 24, 4194424, 0) in
-  let p = wr64(p, 32, 64, 0) in
-  let p = wr64(p, 40, 0, 0) in
+  let p = bslice_put_u32_le_ret(bslice_put_u32_le_ret(p, 24, 4194424), (24) + 4, 0) in
+  let p = bslice_put_u32_le_ret(bslice_put_u32_le_ret(p, 32, 64), (32) + 4, 0) in
+  let p = bslice_put_u32_le_ret(bslice_put_u32_le_ret(p, 40, 0), (40) + 4, 0) in
   let p = bslice_put_u32_le_ret(p, 48, 0) in
   let p = wr16(p, 52, 64) in
   let p = wr16(p, 54, 56) in
@@ -162,12 +158,12 @@ fn emit_elf64_hdr(out:int, e_machine:int, filesz:int) -> int =
   let p = wr16(p, 62, 0) in
   let p = bslice_put_u32_le_ret(p, 64, 1) in
   let p = bslice_put_u32_le_ret(p, 68, 5) in
-  let p = wr64(p, 72, 0, 0) in
-  let p = wr64(p, 80, 4194304, 0) in
-  let p = wr64(p, 88, 4194304, 0) in
-  let p = wr64(p, 96, filesz, 0) in
-  let p = wr64(p, 104, filesz, 0) in
-  let p = wr64(p, 112, 4096, 0) in
+  let p = bslice_put_u32_le_ret(bslice_put_u32_le_ret(p, 72, 0), (72) + 4, 0) in
+  let p = bslice_put_u32_le_ret(bslice_put_u32_le_ret(p, 80, 4194304), (80) + 4, 0) in
+  let p = bslice_put_u32_le_ret(bslice_put_u32_le_ret(p, 88, 4194304), (88) + 4, 0) in
+  let p = bslice_put_u32_le_ret(bslice_put_u32_le_ret(p, 96, filesz), (96) + 4, 0) in
+  let p = bslice_put_u32_le_ret(bslice_put_u32_le_ret(p, 104, filesz), (104) + 4, 0) in
+  let p = bslice_put_u32_le_ret(bslice_put_u32_le_ret(p, 112, 4096), (112) + 4, 0) in
   120 + (p & 0);
 
 // ---- Backend 0: x86_64 Linux ELF64 (SSE2 f32 + ALU) ----

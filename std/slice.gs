@@ -343,3 +343,18 @@ effect(mmap)
 fn bslice_put_u64_le_ret(buf:int, off:int, v:int) -> int =
   let _r = bslice_put_u64_le(buf, off, v) in
   _r == 0 ? buf : buf;
+
+// ---- Zero-copy overlap-safe byte move (memmove semantics) ----
+effect(mmap)
+/// [slice] bslice copy rev s. Params: (dst, i, src). Returns: int (dst pointer for chaining).
+fn bslice_copy_rev_s(dst:int, i:int, src:int) -> int =
+  let j = 0 - 1 - i in
+  let _w = bslice_set_u8(dst, j, bslice_u8(src, j)) in dst + (_w & 0);
+
+effect(mmap)
+/// [slice] bslice move n. Params: (dst, doff, src, soff, n). Returns: int (dst pointer for chaining).
+fn bslice_move_n(dst:int, doff:int, src:int, soff:int, n:int) -> int =
+  n <= 0 ? dst :
+  (doff > soff && doff < soff + n) ?
+    (let _z = iterate(bslice_copy_rev_s, n, dst + doff + n, src + soff + n) in dst + (_z & 0)) :
+    (let _z = bslice_copy_n(dst, doff, src, soff, n) in dst + (_z & 0));

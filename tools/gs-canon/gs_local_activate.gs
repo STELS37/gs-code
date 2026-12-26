@@ -115,16 +115,6 @@ fn pool_end(st:int) -> int =
 
 // C-string helpers
 effect(mmap)
-fn cstr_len_step(acc:int, i:int, st:int) -> int =
-  sget(st, 5) != 0 ? acc :
-  ub(sget(st, 4), i) == 0 ? (let u = sset(st, 5, 1) in acc + (u & 0)) : acc + 1;
-effect(mmap)
-fn cstr_len(st:int, ptr:int) -> int =
-  ptr == 0 ? 0 :
-  let s0 = sset(sset(st, 4, ptr), 5, 0) in
-  iterate(cstr_len_step, 8192, 0, s0);
-
-effect(mmap)
 fn cstr_eq_step(acc:int, i:int, st:int) -> int =
   acc == 0 ? 0 :
   sget(st, 5) != 0 ? acc :
@@ -176,7 +166,7 @@ fn path_join(st:int, a:int, b:int) -> int =
 effect(mmap)
 fn infer_version(st:int, target:int) -> int =
   target == 0 ? s_none(st) :
-  let len = cstr_len(st, target) in
+  let len = bslice_cstr_len(target, 8192) in
   len == 0 ? s_none(st) :
   let d = dirname_pool(st, target) in
   let b = basename_ptr(st, d) in
@@ -197,7 +187,7 @@ fn contains_step(acc:int, i:int, st:int) -> int =
   iterate(match_at_step, nlen, 1, s0);
 effect(mmap)
 fn buf_find(st:int, hay:int, hlen:int, needle:int) -> int =
-  let nlen = cstr_len(st, needle) in
+  let nlen = bslice_cstr_len(needle, 8192) in
   nlen <= 0 ? 0 :
   nlen > hlen ? (0 - 1) :
   let s0 = sset(sset(sset(sset(st, 4, needle), 7, hay), 9, nlen), 10, hlen) in
@@ -233,7 +223,7 @@ effect(mmap)
 fn json_get_str(st:int, hay:int, hlen:int, key_colon:int) -> int =
   let pos = buf_find(st, hay, hlen, key_colon) in
   pos < 0 ? 0 :
-  let klen = cstr_len(st, key_colon) in
+  let klen = bslice_cstr_len(key_colon, 8192) in
   let v0 = iterate(skip_ws_step, 32, pos + klen, sset(st, 7, hay)) in
   let b0 = ub(hay, v0) in
   b0 != 34 ? 0 :
@@ -257,7 +247,7 @@ fn mkdir_p_step(acc:int, i:int, st:int) -> int =
   acc + ((rc + u1) & 0);
 effect(mkdir, mmap)
 fn mkdir_p(st:int, path:int) -> int =
-  let len = cstr_len(st, path) in
+  let len = bslice_cstr_len(path, 8192) in
   len <= 0 ? 0 :
   let s0 = bp_set(st, st + 210000, 0) in
   let s1 = bp_put(bp_put_cstr(s0, path), 0) in
@@ -483,7 +473,7 @@ fn lock_close(fd:int) -> int =
 
 // Print helper
 effect(write, mmap)
-fn write_err(st:int, msg:int) -> int = sys_write(2, msg, cstr_len(st, msg));
+fn write_err(st:int, msg:int) -> int = sys_write(2, msg, bslice_cstr_len(msg, 8192));
 effect(write)
 fn write_out(buf:int, len:int) -> int = sys_write(1, buf, len);
 
@@ -1750,7 +1740,7 @@ fn st_eq_v1(st:int, link:int) -> int =
 // Quiet wrapper for --self-test (suppresses receipt stdout)
 effect(mmap, openat, read, write, close)
 fn st_write_file(st:int, path:int, data:int) -> int =
-  let len = cstr_len(st, data) in
+  let len = bslice_cstr_len(data, 8192) in
   let fd = sys_openat(0 - 100, path, 577, 493) in
   fd < 0 ? (0 - 1) :
   let w = sys_write(fd, data, len) in
@@ -1839,7 +1829,7 @@ fn run_selftest(st:int) -> int =
   // 6. activate failing v3 -> auto-rollback to v1 (rc=1)
   let r3 = do_activate(st, state, s_def_cons(st), a3, s_st_t3(st), s_st_g3(st), s_st_p3(st), s_st_iv3(st), link, 0, 0, st + 400000, 1) in
   (r3 != 1 || st_has(st, s_chk_rb(st)) == 0 || st_has(st, s_chk_rbt(st)) == 0 || st_has(st, s_chk_okf(st)) == 0 || st_eq_v1(st, link) == 0) ? 16 :
-  let ok = write_out(s_st_pass(st), cstr_len(st, s_st_pass(st))) in
+  let ok = write_out(s_st_pass(st), bslice_cstr_len(s_st_pass(st), 8192)) in
   0 + (ok & 0);
 
 // CLI parser

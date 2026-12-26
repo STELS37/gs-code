@@ -46,19 +46,6 @@ effect(mmap)
 fn p8(b:int, o:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int =
   p4(b, p4(b, o, c0, c1, c2, c3), c4, c5, c6, c7);
 
-effect(mmap)
-fn copy_bytes_step(b:int, i:int) -> int =
-  let z = buf_set_byte(b, bslice_get_u64_le(b, 96) + i, buf_byte(b, bslice_get_u64_le(b, 88) + i)) in
-  b + (z & 0);
-
-effect(mmap)
-fn copy_bytes(b:int, dst:int, src:int, n:int) -> int =
-  n <= 0 ? b :
-  (dst > src && dst < src + n) ?
-    (let z = bslice_put_u64_le_ret(b, 96, dst) + bslice_put_u64_le_ret(b, 88, src) in
-     (z & 0) + iterate(copy_bytes_step, n, b)) :
-    (buf_copy(b + dst, b + src, n) != 0 ? b : b);
-
 fn sha256_k(i:int) -> int =
   (i <= 31 ? (i <= 15 ? (i <= 7 ? (i <= 3 ? (i <= 1 ? (i <= 0 ? 1116352408 : 1899447441) : (i <= 2 ? 3049323471 : 3921009573)) : (i <= 5 ? (i <= 4 ? 961987163 : 1508970993) : (i <= 6 ? 2453635748 : 2870763221))) : (i <= 11 ? (i <= 9 ? (i <= 8 ? 3624381080 : 310598401) : (i <= 10 ? 607225278 : 1426881987)) : (i <= 13 ? (i <= 12 ? 1925078388 : 2162078206) : (i <= 14 ? 2614888103 : 3248222580)))) : (i <= 23 ? (i <= 19 ? (i <= 17 ? (i <= 16 ? 3835390401 : 4022224774) : (i <= 18 ? 264347078 : 604807628)) : (i <= 21 ? (i <= 20 ? 770255983 : 1249150122) : (i <= 22 ? 1555081692 : 1996064986))) : (i <= 27 ? (i <= 25 ? (i <= 24 ? 2554220882 : 2821834349) : (i <= 26 ? 2952996808 : 3210313671)) : (i <= 29 ? (i <= 28 ? 3336571891 : 3584528711) : (i <= 30 ? 113926993 : 338241895))))) : (i <= 47 ? (i <= 39 ? (i <= 35 ? (i <= 33 ? (i <= 32 ? 666307205 : 773529912) : (i <= 34 ? 1294757372 : 1396182291)) : (i <= 37 ? (i <= 36 ? 1695183700 : 1986661051) : (i <= 38 ? 2177026350 : 2456956037))) : (i <= 43 ? (i <= 41 ? (i <= 40 ? 2730485921 : 2820302411) : (i <= 42 ? 3259730800 : 3345764771)) : (i <= 45 ? (i <= 44 ? 3516065817 : 3600352804) : (i <= 46 ? 4094571909 : 275423344)))) : (i <= 55 ? (i <= 51 ? (i <= 49 ? (i <= 48 ? 430227734 : 506948616) : (i <= 50 ? 659060556 : 883997877)) : (i <= 53 ? (i <= 52 ? 958139571 : 1322822218) : (i <= 54 ? 1537002063 : 1747873779))) : (i <= 59 ? (i <= 57 ? (i <= 56 ? 1955562222 : 2024104815) : (i <= 58 ? 2227730452 : 2361852424)) : (i <= 61 ? (i <= 60 ? 2428436474 : 2756734187) : (i <= 62 ? 3204031479 : 3329325298))))));
 
@@ -241,7 +228,7 @@ fn sha256_core_at(b:int, src:int, slen:int) -> int =
   let zt = bslice_put_u64_le_ret(b1, 176, src + (nblk << 6)) in
   let z0b = bslice_put_u64_le_ret(b1, 1024, 0) + bslice_put_u64_le_ret(b1, 1032, 0) + bslice_put_u64_le_ret(b1, 1040, 0) + bslice_put_u64_le_ret(b1, 1048, 0) +
             bslice_put_u64_le_ret(b1, 1056, 0) + bslice_put_u64_le_ret(b1, 1064, 0) + bslice_put_u64_le_ret(b1, 1072, 0) + bslice_put_u64_le_ret(b1, 1080, 0) in
-  let b2 = (rem > 0 ? copy_bytes(b1 + ((zt + z0b) & 0), 1024, src + (nblk << 6), rem) : (b1 + ((zt + z0b) & 0))) in
+  let b2 = (rem > 0 ? bslice_move_n(b1 + ((zt + z0b) & 0), 1024, b1 + ((zt + z0b) & 0), src + (nblk << 6), rem) : (b1 + ((zt + z0b) & 0))) in
   let bp = rem + 1 in
   let z1 = buf_set_byte(b2, 1024 + rem, 128) in
   let b3 = b2 + (z1 & 0) in
@@ -266,10 +253,10 @@ fn gs_sha256_compress_blocks(b:int, state8:int, blocks:int, nblocks:int) -> int 
   nblocks < 0 ? abi_einval() :
   (nblocks > 0 && blocks <= 0) ? abi_einval() :
   nblocks == 0 ? 0 :
-  (let b0 = copy_bytes(b, 256, state8, 64) in
+  (let b0 = bslice_move_n(b, 256, b, state8, 64) in
    let z0 = bslice_put_u64_le_ret(b0, 176, blocks) in
    let b1 = iterate(sha_full_blk_step, nblocks, b0 + (z0 & 0)) in
-   let _b2 = copy_bytes(b1, state8, 256, 64) in
+   let _b2 = bslice_move_n(b1, state8, b1, 256, 64) in
    (_b2 & 0));
 
 // === Public ABI: gs_sha256_raw ===
@@ -285,7 +272,7 @@ fn gs_sha256_raw(b:int, src:int, slen:int, dst32:int, caps:int) -> int =
    // Dispatched to pure-GS fallback inside W^X pure-GS ELF; S4 links SHA-NI/gs_rt_crypto.s here.
    let b1 = sha256_core_at(b + (_be & 0), src, slen) in
    let b2 = iterate(sha_emit_raw, 8, b1) in
-   let _b3 = copy_bytes(b2, dst32, 1728, 32) in
+   let _b3 = bslice_move_n(b2, dst32, b2, 1728, 32) in
    (_b3 & 0));
 
 effect(mmap)
@@ -410,7 +397,7 @@ fn main() -> int =
   let ok_alias1 = (r_ref == 0 && r_ali == 0 && eq_bytes32(b2, 19800, 19864) == 1) ? 1 : 0 in
 
   let r_ref64 = gs_sha256_raw(b2, 65536, 64, 19800, caps) in
-  let _cp64 = copy_bytes(b2, 19900, 65536, 64) in
+  let _cp64 = bslice_move_n(b2, 19900, b2, 65536, 64) in
   let r_ali64 = gs_sha256_raw(b2 + (_cp64 & 0), 19900, 64, 19900, caps) in
   let ok_alias2 = (r_ref64 == 0 && r_ali64 == 0 && eq_bytes32(b2, 19800, 19900) == 1) ? 1 : 0 in
 

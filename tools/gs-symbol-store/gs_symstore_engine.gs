@@ -121,16 +121,6 @@ fn buf_append_i64(b:int, base:int, pos:int, val:int) -> int =
   bslice_get_u64_le(b2, 8);
 
 effect(mmap, openat, read, write, close, rename, mkdir, exit_group)
-fn copy_bytes_step(b:int, i:int) -> int =
-  let z = buf_set_byte(b, bslice_get_u64_le(b, 24) + i, buf_byte(b, bslice_get_u64_le(b, 16) + i)) in
-  b;
-
-effect(mmap, openat, read, write, close, rename, mkdir, exit_group)
-fn copy_bytes(b:int, dst:int, src:int, n:int) -> int =
-  let z = bslice_put_u64_le_ret(b, 24, dst) + bslice_put_u64_le_ret(b, 16, src) in
-  (n > 0) ? iterate(copy_bytes_step, n, b) : b;
-
-effect(mmap, openat, read, write, close, rename, mkdir, exit_group)
 fn copy_argv_step(b:int, i:int) -> int =
   bslice_get_u64_le(b, 0) != 0 ? b :
   (let c = cli_argv_byte(bslice_get_u64_le(b, 16), i) in
@@ -348,7 +338,7 @@ fn compute_global_root_fn(b:int) -> int =
 effect(mmap, openat, read, write, close, rename, mkdir, exit_group)
 fn build_store_sub(b:int, dst:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int) -> int =
   let slen = bslice_get_u64_le(b, 360) in
-  let b1 = copy_bytes(b, dst, 4096, slen) in
+  let b1 = bslice_move_n(b, dst, b, 4096, slen) in
   let p = slen in
   let p1 = c0 != 0 ? buf_byte_app(b1, dst, p, c0) : p in
   let p2 = c1 != 0 ? buf_byte_app(b1, dst, p1, c1) : p1 in
@@ -437,7 +427,7 @@ fn write_all_loop_step(b:int, step:int) -> int =
 
 effect(mmap, openat, read, write, close, rename, mkdir, exit_group)
 fn write_atomic_buf(b:int, path_off:int, path_len:int, data_off:int, data_len:int) -> int =
-  let b1 = copy_bytes(b, 5120, path_off, path_len) in
+  let b1 = bslice_move_n(b, 5120, b, path_off, path_len) in
   let t1 = buf_byte_app(b1, 5120, path_len, 46) in
   let t2 = buf_byte_app(b1, 5120, t1, 116) in
   let t3 = buf_byte_app(b1, 5120, t2, 109) in
@@ -997,7 +987,7 @@ fn wal_stream_step(b:int, step:int) -> int =
          bslice_get_u64_le(bt, 296) < bslice_get_u64_le(bt, 304) ?
            ((let _w = bslice_put_u64_le_ret(bt, 136, 313) in bt)) :
          (let tlen = total - (last_nl + 1) in
-          let bc = tlen > 0 ? copy_bytes(bt, 1081344, 1081344 + last_nl + 1, tlen) : bt in
+          let bc = tlen > 0 ? bslice_move_n(bt, 1081344, bt, 1081344 + last_nl + 1, tlen) : bt in
           (let _w = bslice_put_u64_le_ret(bc, 440, tlen) in bc))))))));
 
 effect(mmap, openat, read, write, close, rename, mkdir, exit_group)
