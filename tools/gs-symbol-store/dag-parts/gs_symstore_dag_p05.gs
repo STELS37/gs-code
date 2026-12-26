@@ -531,14 +531,17 @@ fn is_eff_ch(c:int) -> int =
 effect(mmap)
 fn ver_step(b:int, i:int) -> int =
   let err = rd64(b, 3480) in
-  let off = rd64(b, 3488) in
-  let slen = rd64(b, 3520) in
-  let c = err != 0 ? 0 : buf_byte(b, off + i) in
-  let in_cmt = rd64(b, 3464) in
-  let in_str = rd64(b, 3456) in
-  let esc = rd64(b, 3472) in
-  let in_eff = rd64(b, 3512) in
-  let z_tok = (err != 0 || in_cmt != 0 || in_str != 0 || in_eff != 0) ? 0 :
+  err != 0 ? b :
+  (let off = rd64(b, 3488) in
+   let c = buf_byte(b, off + i) in
+   let is_sp = (c == 102 || c == 45 || c == 101 || c == 47 || c == 34 || c == 40 || c == 41 || c == 123 || c == 125 || c == 91 || c == 93 || c == 0) ? 1 : 0 in
+   (is_sp == 0 && rd64(b, 3536) == 0) ? b :
+  (let slen = rd64(b, 3520) in
+   let in_cmt = rd64(b, 3464) in
+   let in_str = rd64(b, 3456) in
+   let esc = rd64(b, 3472) in
+   let in_eff = rd64(b, 3512) in
+   let z_tok = (in_cmt != 0 || in_str != 0 || in_eff != 0) ? 0 :
     (let prev_ok = (i == 0 || is_id_ch(buf_byte(b, off + i - 1)) == 0) ? 1 : 0 in
      let z_fn = (prev_ok == 1 && i + 2 < slen && c == 102 &&
                  buf_byte(b, off + i + 1) == 110 &&
@@ -575,7 +578,8 @@ fn ver_step(b:int, i:int) -> int =
                (c == 125 ? (rd64(b, 3440) <= 0 ? wr64(b, 3480, 3) : wr64(b, 3440, rd64(b, 3440) - 1)) :
                 (c == 91 ? wr64(b, 3448, rd64(b, 3448) + 1) :
                  (c == 93 ? (rd64(b, 3448) <= 0 ? wr64(b, 3480, 4) : wr64(b, 3448, rd64(b, 3448) - 1)) : 0))))))))))))) in
-  b + ((z_tok + z) & 0);
+   let zm = wr64(b, 3536, rd64(b, 3464) | rd64(b, 3456) | rd64(b, 3512)) in
+   b + ((z_tok + z + zm) & 0)));
 
 effect(mmap)
 fn verify_gs_source(b:int, src_off:int, len:int) -> int =
@@ -584,7 +588,7 @@ fn verify_gs_source(b:int, src_off:int, len:int) -> int =
            wr64(b, 3456, 0) + wr64(b, 3464, 0) + wr64(b, 3472, 0) +
            wr64(b, 3480, 0) + wr64(b, 3488, src_off) +
            wr64(b, 3496, 0) + wr64(b, 3504, 0) + wr64(b, 3512, 0) +
-           wr64(b, 3520, len) + wr64(b, 3528, 0) in
+           wr64(b, 3520, len) + wr64(b, 3528, 0) + wr64(b, 3536, 0) in
    let b1 = iterate(ver_step, len, b + (z & 0)) in
    (rd64(b1, 3480) == 0 && rd64(b1, 3456) == 0 && rd64(b1, 3512) == 0 &&
     rd64(b1, 3432) == 0 && rd64(b1, 3440) == 0 && rd64(b1, 3448) == 0 &&
@@ -619,7 +623,7 @@ fn occ_commit_core(b:int, emit_json:int, do_sync:int, prechecked:int) -> int =
     (emit_json != 0 ? (let e = emit_err(b, 21240, 14480, 21260) in (e >= 0 ? 4 : 4)) : 4) :
   ((prechecked == 0 && ensure_dag_dirs(b, 8192) != 0) ?
     (emit_json != 0 ? (let e = emit_err(b, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) : 1) :
-  (let b_txd = build_path4(b, 12160, 8192, 20784, 0, 0) in
+  (let b_txd = prechecked == 0 ? build_path4(b, 12160, 8192, 20784, 0, 0) : b in
    (prechecked == 0 && mkdir_ok(b_txd, 12160) != 0) ?
      (emit_json != 0 ? (let e = emit_err(b_txd, 16762, 12160, 16820) in (e >= 0 ? 1 : 1)) : 1) :
    (let b8 = is_c != 0 ?
@@ -632,17 +636,15 @@ fn occ_commit_core(b:int, emit_json:int, do_sync:int, prechecked:int) -> int =
        compute_sig_sha(b7, data_off, prop_len, 13056)) in
     let b9 = make_shard2(b8, 13696, 12800) in
     let b10 = make_shard2(b9, 13704, 12928) in
-    let b11 = build_path4(b10, 10624, 8192, 16398, 13704, 0) in
-    let b12 = build_path4(b11, 11136, 8192, 16406, 13696, 0) in
-    let b13 = build_path4(b12, 11648, 8192, 16411, 13696, 0) in
+    let b11 = build_store_dir(b10, 10624, 16398, 7, 13704) in
+    let b12 = build_store_dir(b11, 11136, 16406, 4, 13696) in
+    let b13 = build_store_dir(b12, 11648, 16411, 6, 13696) in
     ensure_shard_dirs_fast(b13, prechecked) != 0 ?
       (emit_json != 0 ? (let e = emit_err(b13, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) : 1) :
-    (let b14 = make_sha_file(b13, 12672, 12800, 16702) in
-     let b15 = build_path4(b14, 9600, 8192, 16411, 13696, 12672) in
+    (let b15 = build_store_file(b13, 9600, 16411, 6, 13696, 12800, 16702, 6) in
      acquire_lease(b15, 9600) != 0 ?
        (emit_json != 0 ? (let e = emit_err(b15, 16770, 8500000, 16844) in (e >= 0 ? 3 : 3)) : 3) :
-     (let b16 = make_sha_file(b15, 12672, 12800, 16551) in
-      let b17 = build_path4(b16, 10112, 8192, 16406, 13696, 12672) in
+     (let b17 = build_store_file(b15, 10112, 16406, 4, 13696, 12800, 16551, 4) in
       let has_prev = read_ref_record(b17, 10112, 13184, 13440, 13312) == 0 ? 1 : 0 in
       let prev_str = has_prev != 0 ? 13184 : 16683 in
       seq_at(b17, 15104, prev_str, 128) == 0 ?
@@ -655,8 +657,7 @@ fn occ_commit_core(b:int, emit_json:int, do_sync:int, prechecked:int) -> int =
             let bo7 = out_cstr(bo6, 21044) in let fl = out_flush(bo7, 1) in
             3) :
            3) :
-      (let b18 = make_sha_file(b17, 12672, 12928, 16697) in
-       let b19 = build_path4(b18, 8704, 8192, 16398, 13704, 12672) in
+      (let b19 = build_store_file(b17, 8704, 16398, 7, 13704, 12928, 16697, 3) in
        let ex = openat_ro_nf(b19, 8704) in
        let ow_rc = ex >= 0 ?
          (let c0 = sys_close(ex) in 0) :
@@ -784,14 +785,13 @@ fn batch_val_step(b:int, i:int) -> int =
     (let symlen = slen_at(b3, 8500000, 256) in
      let b4 = sha256_hex_at(b3, 8500000, symlen, 12800) in
      let b5 = make_shard2(b4, 13696, 12800) in
-     let b6 = make_sha_file(b5, 12672, 12800, 16551) in
-     let b7 = build_path4(b6, 10112, 8192, 16406, 13696, 12672) in
+     let b7 = build_store_file(b5, 10112, 16406, 4, 13696, 12800, 16551, 4) in
      let has_prev = read_ref_record(b7, 10112, 13184, 13440, 13312) == 0 ? 1 : 0 in
      let prev_str = has_prev != 0 ? 13184 : 16683 in
      seq_at(b7, 15104, prev_str, 128) == 0 ? (b7 + (wr64(b7, 3424, 3) & 0)) :
      (use_c == 0 ? b7 :
       (let b8 = sha256_hex_at(b7, dst_off, prop_len, 12928) in
-       let b9 = compute_sig_sha(b8, dst_off, prop_len, 13056) in
+       let b9 = compute_sig_sha_reuse(b8, dst_off, prop_len, 12928, 13056) in
        let meta = 9000000 + (i << 8) in
        let z = wr64(b9, meta, 1) + wr64(b9, meta + 8, dst_off) + wr64(b9, meta + 16, prop_len) + wr64(b9, 3560, cur + prop_len) in
        let c1 = copy_bytes(b9 + (z & 0), meta + 24, 12800, 65) in
@@ -815,7 +815,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
 fn cmd_batch_commit(b:int) -> int =
   let argc = cli_argc() in
   (argc < 6 || (((argc - 3) / 3) * 3) != (argc - 3)) ? (let e = emit_err(b, 16788, 20752, 16854) in (e >= 0 ? 2 : 2)) :
-  (let b1 = copy_argv(b, 2, 8192) in
+  (let b1_s = copy_argv(b, 2, 8192) in let z_sl = wr64(b1_s, 3592, slen_at(b1_s, 8192, 512)) in let b1 = b1_s + (z_sl & 0) in
    let n = (argc - 3) / 3 in
    let z = wr64(b1, 3400, argc) + wr64(b1, 3416, 0) + wr64(b1, 3424, 0) + wr64(b1, 3560, 9393216) + wr64(b1, 3584, 0) in
    let bv = (z & 0) + (n > 0 ? iterate(batch_val_step, n, b1) : b1) in

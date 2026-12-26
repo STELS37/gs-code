@@ -705,6 +705,38 @@ fn mkdir_ok(b:int, path_off:int) -> int =
   let rc = sys_mkdir(b + path_off, 448) in
   (rc == 0 || rc == -17) ? 0 : -1;
 
+// Fast store-prefixed path builders using cached store len at slot 3592
+effect(mmap)
+fn build_store_dir(b:int, dst:int, sub_off:int, sub_len:int, shard_off:int) -> int =
+  let sl = rd64(b, 3592) in
+  let n = sl > 0 ? sl : slen_at(b, 8192, 512) in
+  let b1 = copy_bytes(b, dst, 8192, n) in
+  let z1 = buf_set_byte(b1, dst + n, 47) in
+  let b2 = copy_bytes(b1 + (z1 & 0), dst + n + 1, sub_off, sub_len) in
+  let p = n + 1 + sub_len in
+  let z2 = buf_set_byte(b2, dst + p, 47) +
+           buf_set_byte(b2, dst + p + 1, buf_byte(b2, shard_off)) +
+           buf_set_byte(b2, dst + p + 2, buf_byte(b2, shard_off + 1)) +
+           buf_set_byte(b2, dst + p + 3, 0) in
+  b2 + (z2 & 0);
+
+effect(mmap)
+fn build_store_file(b:int, dst:int, sub_off:int, sub_len:int, shard_off:int, sha_off:int, suf_off:int, suf_len:int) -> int =
+  let sl = rd64(b, 3592) in
+  let n = sl > 0 ? sl : slen_at(b, 8192, 512) in
+  let b1 = copy_bytes(b, dst, 8192, n) in
+  let z1 = buf_set_byte(b1, dst + n, 47) in
+  let b2 = copy_bytes(b1 + (z1 & 0), dst + n + 1, sub_off, sub_len) in
+  let p = n + 1 + sub_len in
+  let z2 = buf_set_byte(b2, dst + p, 47) +
+           buf_set_byte(b2, dst + p + 1, buf_byte(b2, shard_off)) +
+           buf_set_byte(b2, dst + p + 2, buf_byte(b2, shard_off + 1)) +
+           buf_set_byte(b2, dst + p + 3, 47) in
+  let b3 = copy_bytes(b2 + (z2 & 0), dst + p + 4, sha_off, 64) in
+  let b4 = copy_bytes(b3, dst + p + 68, suf_off, suf_len) in
+  let z3 = buf_set_byte(b4, dst + p + 68 + suf_len, 0) in
+  b4 + (z3 & 0);
+
 // build_path4(b, dst, a, bb, c, d) — 0 means empty/skip
 effect(mmap)
 fn build_path4(b:int, dst:int, a:int, bb:int, c:int, d:int) -> int =
@@ -984,27 +1016,47 @@ fn sig_scan_step(b:int, _k:int) -> int =
   let active = (found == 0 && pos < blen) ? 1 : 0 in
   let le0 = active == 0 ? pos : find_nl(b, boff, pos, blen) in
   let npos = (le0 < blen && buf_byte(b, boff + le0) == 10) ? (le0 + 1) : le0 in
+  let need_tl = (active != 0 && pos < le0 && (buf_byte(b, boff + pos) == 32 || buf_byte(b, boff + pos) == 9)) ? 1 : 0 in
   let z0 = active == 0 ? 0 : (wr64(b, 2152, pos) + wr64(b, 2160, le0) + wr64(b, 2064, 0)) in
-  let tl_n = active == 0 ? 0 : (le0 - pos + 1) in
-  let b1 = iterate(trim_l_step, tl_n, b) + (z0 & 0) in
-  let z1 = active == 0 ? 0 : wr64(b1, 2064, 0) in
-  let tr_n = active == 0 ? 0 : (rd64(b1, 2160) - rd64(b1, 2152) + 1) in
-  let b2 = (z1 & 0) + iterate(trim_r_step, tr_n, b1) in
+  let b1 = (need_tl != 0 ? iterate(trim_l_step, le0 - pos + 1, b) : b) + (z0 & 0) in
+  let ls0 = rd64(b1, 2152) in
+  let le1 = rd64(b1, 2160) in
+  let need_tr = (active != 0 && le1 > ls0 && (let rc0 = buf_byte(b1, boff + le1 - 1) in rc0 == 32 || rc0 == 9 || rc0 == 13)) ? 1 : 0 in
+  let z1 = need_tr == 0 ? 0 : wr64(b1, 2064, 0) in
+  let b2 = (z1 & 0) + (need_tr != 0 ? iterate(trim_r_step, le1 - ls0 + 1, b1) : b1) in
   let ls = rd64(b2, 2152) in
   let le = rd64(b2, 2160) in
   let is_ok = (active != 0 && ls < le && (le - ls < 2 || buf_byte(b2, boff + ls) != 47 || buf_byte(b2, boff + ls + 1) != 47)) ? 1 : 0 in
-  let b3 = is_ok != 0 ? sha256_hex_at(b2, boff + ls, le - ls, rd64(b2, 2144)) : b2 in
+  let reuse = rd64(b2, 2168) in
+  let b3 = is_ok != 0 ?
+    ((reuse != 0 && ls == 0 && le == blen) ? copy_bytes(b2, rd64(b2, 2144), reuse, 65) :
+     sha256_hex_at(b2, boff + ls, le - ls, rd64(b2, 2144))) : b2 in
   let z2 = is_ok != 0 ? (wr64(b3, 2120, 1) + wr64(b3, 2112, npos)) : (active != 0 ? wr64(b3, 2112, npos) : 0) in
   b3 + (z2 & 0);
 
 effect(mmap)
 fn compute_sig_sha(b:int, body_off:int, body_len:int, sig_out:int) -> int =
-  let z0 = wr64(b, 2112, 0) + wr64(b, 2120, 0) + wr64(b, 2128, body_off) + wr64(b, 2136, body_len) + wr64(b, 2144, sig_out) in
-  let b1 = iterate(sig_scan_step, 8, b) + (z0 & 0) in
+  let z0 = wr64(b, 2112, 0) + wr64(b, 2120, 0) + wr64(b, 2128, body_off) + wr64(b, 2136, body_len) + wr64(b, 2144, sig_out) + wr64(b, 2168, 0) in
+  let b1 = sig_scan_step(b + (z0 & 0), 0) in
   (rd64(b1, 2120) != 0 || rd64(b1, 2112) >= body_len) ?
     (rd64(b1, 2120) != 0 ? b1 : sha256_hex_at(b1, body_off, body_len, sig_out)) :
-    (let b2 = iterate(sig_scan_step, 4088, b1) in
-     rd64(b2, 2120) != 0 ? b2 : sha256_hex_at(b2, body_off, body_len, sig_out));
+    (let b2 = iterate(sig_scan_step, 7, b1) in
+     (rd64(b2, 2120) != 0 || rd64(b2, 2112) >= body_len) ?
+       (rd64(b2, 2120) != 0 ? b2 : sha256_hex_at(b2, body_off, body_len, sig_out)) :
+       (let b3 = iterate(sig_scan_step, 4088, b2) in
+        rd64(b3, 2120) != 0 ? b3 : sha256_hex_at(b3, body_off, body_len, sig_out)));
+
+effect(mmap)
+fn compute_sig_sha_reuse(b:int, body_off:int, body_len:int, body_sha_off:int, sig_out:int) -> int =
+  let z0 = wr64(b, 2112, 0) + wr64(b, 2120, 0) + wr64(b, 2128, body_off) + wr64(b, 2136, body_len) + wr64(b, 2144, sig_out) + wr64(b, 2168, body_sha_off) in
+  let b1 = sig_scan_step(b + (z0 & 0), 0) in
+  (rd64(b1, 2120) != 0 || rd64(b1, 2112) >= body_len) ?
+    (rd64(b1, 2120) != 0 ? b1 : copy_bytes(b1, sig_out, body_sha_off, 65)) :
+    (let b2 = iterate(sig_scan_step, 7, b1) in
+     (rd64(b2, 2120) != 0 || rd64(b2, 2112) >= body_len) ?
+       (rd64(b2, 2120) != 0 ? b2 : copy_bytes(b2, sig_out, body_sha_off, 65)) :
+       (let b3 = iterate(sig_scan_step, 4088, b2) in
+        rd64(b3, 2120) != 0 ? b3 : copy_bytes(b3, sig_out, body_sha_off, 65)));
 
 // make_shard2(b, dst, sha_off) -> writes sha[0..1], 0
 effect(mmap)
