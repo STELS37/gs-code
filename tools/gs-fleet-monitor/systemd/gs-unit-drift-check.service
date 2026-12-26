@@ -1,0 +1,17 @@
+[Unit]
+Description=Pure-GS zero-libc fleet unit drift policy check (read-only)
+After=local-fs.target
+
+[Service]
+Type=oneshot
+Environment=PATH=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+MemoryMax=64M
+LimitNOFILE=1024
+ExecStart=/usr/local/libexec/gs/gs_unit_drift.elf --policy /etc/gs/unit-drift/de3_unit_policies.tsv
+ExecStart=/usr/local/libexec/gs/gs_unit_drift.elf --policy /etc/gs/unit-drift/de2_unit_policies.tsv
+ExecStart=/usr/local/libexec/gs/gs_unit_drift.elf --policy /etc/gs/unit-drift/ru1_unit_policies.tsv
+ExecStart=/usr/local/libexec/gs/gs_unit_drift.elf --policy /etc/gs/unit-drift/ru2_unit_policies.tsv

@@ -12,3 +12,8 @@ office-manager-smtp-egress-tunnel.service	-	strict	yes	128M	65536	no
 slteshka-empty-row-buffer-preview-tunnel.service	-	strict	yes	128M	65536	no
 ssgc-mail-pg16-backup-tunnel.service	-	strict	read-only	128M	65536	no
 mcp-webagents-peer-tunnel@de2.service	-	strict	read-only	128M	65536	no
+mcp-cloudflared-ha-canary.service	-	strict	yes	256M	65536	no
+mcp-webagents-edge-origin.service	-	strict	yes	256M	65536	no
+mcp-webagents-peer-tunnel@ru1.service	-	strict	read-only	128M	65536	no
+mcp-webagents-peer-tunnel@ru2.service	-	strict	read-only	128M	65536	no
+mcp-webagents-peer-tunnel@service-server-ops-meshcentral.service	-	strict	read-only	128M	65536	no
