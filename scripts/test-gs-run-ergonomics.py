@@ -544,7 +544,11 @@ def main():
         assert dvn.get("status") == "FAIL" and dvn.get("code") == "DOCTOR_RUNTIME_SUMS_FAIL" and dvn.get("runtime_fail") == 1 and dvn.get("runtime_ok") == dvp.get("runtime_ok") - 1, dvn
         passed += 1
 
-        print(f"GS_RUN_ERGONOMICS=PASS checks={passed}/30 doctor_verify_runtime_json=PASS diag_exact_4class=4/4 multi_file_p5=PASS pillar5_gs_run=7/7 pillar5_det_7of7=PASS adv_gs_err_4=PASS native_activate_chain=PASS gs_err_det=PASS deep_line_gt20=PASS elf7_guard=PASS p5_helper_err_fmt=PASS backend_caps_doc=PASS supply_chain_det=PASS gs_supply_chain_parity=PASS game_loop_contract=PASS gs_fail_closed_zero_py=PASS doctor_json_strict_headroom=PASS phase24_http_kv_248=PASS verify_dns_tls_gate=PASS receipts_pins_json=PASS verify_runtime_json=PASS phase24_http_kv_288=PASS task_a_calls=1/5_fields task_b_calls=1/3_fields")
+        # Check #31: std/phase24_http_kv_gate.gs MP-KV13 >=308/308 PASS (reusing parallel #25 runtime tuple pt)
+        assert pt[0] == 1 and pt[1] == pt[2] and pt[2] >= 308 and pt[7] == 1345467463, pt
+        passed += 1
+
+        print(f"GS_RUN_ERGONOMICS=PASS checks={passed}/31 doctor_verify_runtime_json=PASS diag_exact_4class=4/4 multi_file_p5=PASS pillar5_gs_run=7/7 pillar5_det_7of7=PASS adv_gs_err_4=PASS native_activate_chain=PASS gs_err_det=PASS deep_line_gt20=PASS elf7_guard=PASS p5_helper_err_fmt=PASS backend_caps_doc=PASS supply_chain_det=PASS gs_supply_chain_parity=PASS game_loop_contract=PASS gs_fail_closed_zero_py=PASS doctor_json_strict_headroom=PASS phase24_http_kv_248=PASS verify_dns_tls_gate=PASS receipts_pins_json=PASS verify_runtime_json=PASS phase24_http_kv_288=PASS phase24_http_kv_308=PASS task_a_calls=1/5_fields task_b_calls=1/3_fields")
         return 0
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
