@@ -4763,6 +4763,16 @@
       ],
       "group": "std_and_services",
       "title": "Principle 5 per-call RPC effect policy & auto-seccomp profile binder"
+    },
+    {
+      "id": "p5_unified_rpc_sandbox_gate",
+      "cmd": [
+        "sh",
+        "-c",
+        "TMPD=$(mktemp -d /tmp/gs_unif_rpc_ci_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gsd/gs_unified_rpc_sandbox_gate.gs \"$TMPD/u1.elf\" --cli --no-isolate --scalar-result >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gsd/gs_unified_rpc_sandbox_gate.gs \"$TMPD/u2.elf\" --cli --no-isolate --scalar-result >/dev/null && cmp -s \"$TMPD/u1.elf\" \"$TMPD/u2.elf\" && chmod 755 \"$TMPD/u1.elf\" && test \"$(env -i PATH=\"\" \"$TMPD/u1.elf\")\" = 'UNIF_RPC=PASS' && test \"$(env -i PATH=\"\" \"$TMPD/u1.elf\" --self)\" = 'UNIF_RPC=PASS' && (env -i PATH=\"\" \"$TMPD/u1.elf\" --escalate >/dev/null 2>&1; test $? -eq 3) && (env -i PATH=\"\" \"$TMPD/u1.elf\" --tamper >/dev/null 2>&1; test $? -eq 4) && (env -i PATH=\"\" \"$TMPD/u1.elf\" --undecl >/dev/null 2>&1; test $? -eq 5) && (env -i PATH=\"\" \"$TMPD/u1.elf\" --bad-flag >/dev/null 2>&1; test $? -eq 2) && echo 'UNIFIED_RPC_SANDBOX_CI_PASS'"
+      ],
+      "group": "std_and_services",
+      "title": "Principle 5 unified E2E agent RPC sandbox execution gate"
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",
