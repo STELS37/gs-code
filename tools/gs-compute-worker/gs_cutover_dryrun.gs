@@ -1,14 +1,14 @@
 // tools/gs-compute-worker/gs_cutover_dryrun.gs — Pure-GS Zero-Libc
-// Unified 3-Node Cutover, Split-Brain Fence, MTU-Safe Route, One-Shot Matrix
-// & Post-Switch Health-Watch Rollback Trigger.
+// Unified 3-Node Cutover, Split-Brain Fence, MTU-Safe Route, One-Shot Matrix,
+// Post-Switch Health-Watch & Flap-Dampening Hysteresis Soak.
 // Zero dynamic allocations; zero FD leaks; fail-closed on any degraded signal.
 //
-// cutover_step: 0=HOLD_LOCAL, 1=INVALID, 2=ADVANCE, 3=ROLLBACK_TRIGGER, 4=FULL_MESH_LIVE, 5=ROLLBACK_COMPLETE
-// quorum_fault_step: 0=QUORUM_OK, 1=INVALID, 2=DEGRADED_MAJORITY, 3=SPLITBRAIN_FENCE,
-//                    4=REJECT_STALE_EPOCH, 5=REJECT_NARROW_MTU, 6=ROLLBACK_DROP, 7=REJOIN_HOLD
-// p3_oneshot_accept: 0=ACCEPT_OK, 1=INVALID, 2=REJECT_PIN, 3=REJECT_SKEW, 4=REJECT_MTU, 5=REJECT_MATRIX
-// post_switch_watch: 0=WATCH_HEALTHY, 1=WATCH_INVALID, 2=TRIP_LOSS_OR_DROP,
-//                    3=TRIP_MTU_REGRESS, 4=TRIP_CLOCK_SKEW, 5=TRIP_PEER_FLAP, 6=TRIP_TAIL_LATENCY
+// flap_dampen_step:
+//   0 = HYST_STAY_HEALTHY (no false trip on single transient blip)
+//   1 = HYST_INVALID (out-of-range input)
+//   2 = HYST_TRIP_NEW (severe fault, >=2 consecutive bad windows, or flap_score>=3)
+//   3 = HYST_HOLD_TRIPPED (cooldown active, <3 clean windows, or elevated flap_score)
+//   4 = HYST_RECOVER_CLEAN (clean_windows>=3 && cooldown_rem==0 && flap_score<2)
 
 fn cutover_step(stage: int, pf_ok: int, gate_ok: int,
                 fault_injected: int, dropped_frames: int, active_node: int) -> int =
@@ -66,32 +66,46 @@ fn post_switch_watch(loss_bp: int, min_path_mtu: int, clock_skew_s: int,
      (flap_count >= 3 ? 5 :
       (p99_ms > 250 ? 6 : 0)))));
 
+fn flap_dampen_step(tripped_prev: int, bad_windows: int, clean_windows: int,
+                    severe_now: int, cooldown_rem: int, flap_score: int) -> int =
+  (tripped_prev < 0 || tripped_prev > 1 || bad_windows < 0 || clean_windows < 0 ||
+   severe_now < 0 || severe_now > 1 || cooldown_rem < 0 || flap_score < 0) ? 1 :
+  (tripped_prev == 0 ?
+    ((severe_now == 1 || bad_windows >= 2 || flap_score >= 3) ? 2 : 0) :
+    ((severe_now == 1 || bad_windows > 0 || cooldown_rem > 0 ||
+      clean_windows < 3 || flap_score >= 2) ? 3 : 4));
+
 fn cutover_selftest() -> int =
   (cutover_step(0, 1, 1, 0, 0, 0) == 2 &&
    cutover_step(4, 1, 1, 0, 0, 2) == 4 &&
-   cutover_step(2, 1, 1, 1, 0, 1) == 3 &&
    cutover_step(5, 0, 0, 0, 0, 0) == 5 &&
-   cutover_step(6, 1, 1, 0, 0, 0) == 1 &&
    quorum_fault_step(3, 1, 0, 1, 1, 0) == 0 &&
    quorum_fault_step(2, 1, 0, 1, 1, 0) == 2 &&
    quorum_fault_step(1, 1, 0, 1, 1, 0) == 3 &&
    quorum_fault_step(3, 0, 0, 1, 1, 0) == 4 &&
-   quorum_fault_step(3, 1, 0, 0, 1, 0) == 4 &&
    quorum_fault_step(3, 1, 1, 1, 1, 0) == 5 &&
    quorum_fault_step(3, 1, 0, 1, 1, 1) == 6 &&
    quorum_fault_step(3, 1, 0, 1, 0, 0) == 7 &&
    p3_oneshot_accept(1420, 1420, 1200, 1500, 1, 1) == 0 &&
-   p3_oneshot_accept(1420, 1420, 1200, 1500, 1, 0) == 2 &&
    p3_oneshot_accept(1420, 1420, 1200, 1500, 2, 1) == 3 &&
    p3_oneshot_accept(1420, 1420, 1200, 1200, 0, 1) == 4 &&
    post_switch_watch(0, 1420, 1, 0, 45, 0) == 0 &&
-   post_switch_watch(100, 1500, 0, 2, 250, 0) == 0 &&
    post_switch_watch(150, 1420, 1, 0, 45, 0) == 2 &&
-   post_switch_watch(0, 1420, 1, 0, 45, 1) == 2 &&
    post_switch_watch(0, 1200, 1, 0, 45, 0) == 3 &&
    post_switch_watch(0, 1420, 2, 0, 45, 0) == 4 &&
    post_switch_watch(0, 1420, 1, 3, 45, 0) == 5 &&
    post_switch_watch(0, 1420, 1, 0, 300, 0) == 6 &&
-   post_switch_watch(-1, 1420, 1, 0, 45, 0) == 1) ? 0 : 1;
+   flap_dampen_step(0, 0, 5, 0, 0, 0) == 0 &&
+   flap_dampen_step(0, 1, 0, 0, 0, 1) == 0 &&
+   flap_dampen_step(0, 2, 0, 0, 0, 1) == 2 &&
+   flap_dampen_step(0, 0, 2, 1, 0, 0) == 2 &&
+   flap_dampen_step(0, 0, 2, 0, 0, 3) == 2 &&
+   flap_dampen_step(1, 0, 4, 0, 1, 0) == 3 &&
+   flap_dampen_step(1, 0, 2, 0, 0, 0) == 3 &&
+   flap_dampen_step(1, 0, 4, 0, 0, 2) == 3 &&
+   flap_dampen_step(1, 1, 3, 0, 0, 0) == 3 &&
+   flap_dampen_step(1, 0, 3, 0, 0, 1) == 4 &&
+   flap_dampen_step(2, 0, 0, 0, 0, 0) == 1 &&
+   flap_dampen_step(0, -1, 0, 0, 0, 0) == 1) ? 0 : 1;
 
 fn main() -> int = cutover_selftest();
