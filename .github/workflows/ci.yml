@@ -4196,6 +4196,19 @@ jobs:
       - name: Verify traefik-yaml-cfg-hdr-pure-gs pure-GS gate
         run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/traefik-yaml-cfg-hdr-pure-gs/traefik_yaml_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "d95f9fb446c6edd84324927e23600fee8bc68094a8a48d97f8d84fa505dba4e2" ]
 
+      - name: Verify alloy-yaml-cfg-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/alloy-yaml-cfg-hdr-pure-gs/alloy_yaml_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "043c79b16730332df480683182de5225768fb646766b4a8f991024e3c7be234c" ]
+      - name: Verify dprint-json-cfg-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/dprint-json-cfg-hdr-pure-gs/dprint_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "85981509c461928575902130922f84376741515da852d72fbd53ba74e7d496a0" ]
+      - name: Verify kong-yaml-cfg-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/kong-yaml-cfg-hdr-pure-gs/kong_yaml_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "58c2642b4b374cf8bde19707e4230b9959fdf0b33029cef542baf93072b72241" ]
+      - name: Verify serf-cfg-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/serf-cfg-hdr-pure-gs/serf_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "afd417a8da44c634559245e66b296ec4df444bba3b03f10e9dfa20fc5624aaf6" ]
+      - name: Verify systemd-networkd-erspan-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\004\000\000\000\000\000\000'; dd if=/dev/zero bs=4096 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-erspan-hdr-pure-gs/systemd_networkd_erspan_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "e7a5122a481aea2622624f94055757a57e0ea17757d0bc5a8f9eddf702c0cab5" ]
+      - name: Verify systemd-networkd-wlan-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-wlan-hdr-pure-gs/systemd_networkd_wlan_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "2a56e854c23e4345ab4f1232c1ff76c2ddbbb843cafe13f975aec764264662bf" ]
+
   docs:
     name: Zero-Node Pure-GS Docs Sync
     needs: verify
