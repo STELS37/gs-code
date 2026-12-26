@@ -239,3 +239,4 @@
 .gs-cache/cas/gsd_sock_ci_gate.elf	net-test	0	@GS_SEED@	--det-compile	tools/gs-swarm-daemon/gsd_sock_ci_gate.gs	.gs-cache/cas/gsd_sock_ci_gate.elf
 .gs-cache/cas/gs_launcher_p2.elf	default	0	@GS_SEED@	--det-compile	selfhost-pure-gs/runtime/gs_launcher_p2.gs	.gs-cache/cas/gs_launcher_p2.elf
 .gs-cache/cas/ci_preflight_exists_gate.elf	default	0	@GS_SEED@	--det-compile	tools/gs-ci/ci_preflight_exists_gate.gs	.gs-cache/cas/ci_preflight_exists_gate.elf	--dep	std/arena.gs
+.gs-cache/cas/.elf	default	0	@GS_SEED@	--det-compile	tools/gs-auto-seccomp/gs_gsbf_sandbox_adapter.gs	.gs-cache/cas/.elf	--cli	--regions	0	--scalars	0
