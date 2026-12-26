@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: "}-}"
+  group: "${{ github.workflow }}-${{ github.ref }}"
   cancel-in-progress: true
 jobs:
   verify:
@@ -22,16 +22,16 @@ jobs:
           mkdir -p .gs-cache/cas
           ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_check_phase0_moratorium.gs .gs-cache/cas/gs_check_phase0_moratorium.elf --no-isolate --cli --regions 0 --scalars 0
           env -i PATH="" .gs-cache/cas/gs_check_phase0_moratorium.elf --self-test
-          [ "}" = "pull_request" ] && .gs-cache/cas/gs_check_phase0_moratorium.elf --base "origin/}" || true
+          [ "${{ github.event_name }}" = "pull_request" ] && .gs-cache/cas/gs_check_phase0_moratorium.elf --base "origin/${{ github.base_ref }}" || true
           ./bootstrap/gs-seed.x86_64.elf --doctor
           ./bootstrap/gs-seed.x86_64.elf --fixed-point
       - name: Control-plane graph & smart verify
         run: |
           scripts/gs graph --json >/dev/null
-          if [ "}" = "pull_request" ]; then
-            CHANGED="$(git diff --name-only --diff-filter=ACMR "origin/}...HEAD")"
-          elif [ "}" = "push" ] && [ "}" != "0000000000000000000000000000000000000000" ]; then
-            CHANGED="$(git diff --name-only --diff-filter=ACMR "}...HEAD")"
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            CHANGED="$(git diff --name-only --diff-filter=ACMR "origin/${{ github.base_ref }}...HEAD")"
+          elif [ "${{ github.event_name }}" = "push" ] && [ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]; then
+            CHANGED="$(git diff --name-only --diff-filter=ACMR "${{ github.event.before }}...HEAD")"
           else CHANGED=""; fi
           if [ -n "$CHANGED" ]; then printf '%s\n' "$CHANGED" | xargs -r -d '\n' scripts/gs verify --changed-files
           else scripts/gs verify; fi
