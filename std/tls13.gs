@@ -12,8 +12,6 @@ import std/sha256-protocol
 // Protocol versions and fixed framing sizes (RFC 8446 §4, §5)
 fn std_tls13_legacy_version() -> int = 771;
 fn std_tls13_version() -> int = 772;
-fn std_tls13_record_hdr_bytes() -> int = 5;
-fn std_tls13_max_plaintext() -> int = 16384;
 fn std_tls13_max_ciphertext() -> int = 16640;
 // ContentType values (RFC 8446 §5.1)
 fn std_tls13_ct_alert() -> int = 21;
@@ -24,13 +22,10 @@ fn std_tls13_ct_valid(ct:int) -> int =
   ct >= 20 && ct <= 23 ? 1 : 0;
 
 // HandshakeType values (RFC 8446 §4)
-fn std_tls13_hs_certificate() -> int = 11;
-fn std_tls13_hs_certificate_verify() -> int = 15;
 fn std_tls13_hs_type_valid(ht:int) -> int =
   (ht == 1 || ht == 2 || ht == 8 || ht == 11 || ht == 15 || ht == 20) ? 1 : 0;
 
 // Extension types, named groups, and signature schemes (RFC 8446 §4.2)
-fn std_tls13_ext_signature_algorithms() -> int = 13;
 fn std_tls13_ext_supported_versions() -> int = 43;
 fn std_tls13_ext_psk_key_exchange_modes() -> int = 45;
 fn std_tls13_ext_key_share() -> int = 51;
@@ -77,7 +72,7 @@ fn std_tls13_record_encrypt_len(plaintext_len:int, pad_len:int) -> int =
   std_tls13_inner_plaintext_bytes(plaintext_len, pad_len) + std_gcm_tag_bytes();
 
 fn std_tls13_record_total_bytes(plaintext_len:int, inner_ct_bytes:int) -> int =
-  std_tls13_record_hdr_bytes() + std_max(0, plaintext_len) +
+  5 + std_max(0, plaintext_len) +
   std_max(0, inner_ct_bytes) + std_gcm_tag_bytes();
 
 fn std_tls13_record_len_ok(ct:int, legacy_ver:int, len:int) -> int =

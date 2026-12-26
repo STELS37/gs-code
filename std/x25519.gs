@@ -4,8 +4,5 @@ import std/hdr_status
 import std/sha256
 
 fn std_x25519_key_bytes() -> int = 32;
-fn std_x25519_mode_scalarmult() -> int = 0;
-fn std_x25519_mode_base() -> int = 1;
-
 fn std_x25519_valid_mode(mode:int) -> int =
   (mode == 0 || mode == 1) ? 1 : 0;

@@ -22,14 +22,7 @@ import std/frame-abi
 //   7 = ENV_ERR_AUTH_TAG
 
 fn fenv_magic() -> int = 1196639540;
-fn fenv_version() -> int = 1;
-
-fn fenv_ok() -> int = 0;
-fn fenv_err_version() -> int = 2;
-fn fenv_err_bounds() -> int = 3;
 fn fenv_err_cap() -> int = 5;
-fn fenv_err_auth_tag() -> int = 7;
-
 fn fenv_expected_tag(hdr: ints, req: ints, auth: ints) -> int =
   let op = ints_get(hdr, 2, 0) in
   let rlen = ints_get(hdr, 3, 0) in
@@ -51,12 +44,12 @@ fn fenv_validate(hdr: ints, req: ints, auth: ints, max_req: int, min_op: int, ma
   let now = ints_get(auth, 3, 0) in
   let tag = ints_get(auth, 4, 0) in
   magic != fenv_magic() ? gs_c_1() :
-  (ver != fenv_version() ? fenv_err_version() :
-  (rlen < 0 || rlen > max_req || alen < 5 || alen > 16 ? fenv_err_bounds() :
+  (ver != 1 ? 2 :
+  (rlen < 0 || rlen > max_req || alen < 5 || alen > 16 ? 3 :
   (op < min_op || op > max_op ? gs_c_4() :
   ((gcap & rcap) != rcap ? gs_c_5() :
   (now > deadline ? gs_c_6() :
-  (tag != fenv_expected_tag(hdr, req, auth) ? fenv_err_auth_tag() : fenv_ok()))))));
+  (tag != fenv_expected_tag(hdr, req, auth) ? 7 : 0))))));
 
 fn fenv_write_header(resp: ints, status: int, out_len: int, csum: int) -> ints =
   let r1 = ints_set(resp, 0, fenv_magic()) in

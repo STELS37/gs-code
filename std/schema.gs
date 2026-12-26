@@ -14,12 +14,6 @@
 //   107 = scalar range/bounds violation (val < lo or val > hi)
 //   201 = unknown op
 
-fn std_schema_fmt_ini() -> int = 1;
-fn std_schema_fmt_json() -> int = 2;
-fn std_schema_fmt_yaml() -> int = 3;
-fn std_schema_fmt_toml() -> int = 4;
-fn std_schema_fmt_env() -> int = 5;
-
 fn std_schema_is_valid_fmt(fmt: int) -> int =
   ((fmt >= 1) && (fmt <= 5)) ? 1 : 0;
 

@@ -2,8 +2,6 @@
 // Scalar contract facade matching src/selfhost/unicode-nfc.gs (no duplicated engine).
 import std/unicode
 
-fn std_nfc_status_ok() -> int = 1;
-fn std_nfc_status_oom() -> int = 3;
 fn std_nfc_hangul_sbase() -> int = 44032;
 fn std_nfc_hangul_scount() -> int = 11172;
 

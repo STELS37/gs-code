@@ -3,7 +3,5 @@
 import std/hdr_status
 import std/http1
 
-fn std_http_srv_backlog() -> int = 128;
-
 fn std_http_srv_valid_route_id(id:int) -> int =
   (id >= 0 && id < gs_c_64()) ? 1 : 0;

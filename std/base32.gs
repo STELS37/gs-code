@@ -27,7 +27,6 @@ fn std_base32_is_lower(c:int) -> int =
   (c >= 97 && c <= 122) ? 1 : 0;
 
 fn std_base32_err_ok() -> int = 0;
-fn std_base32_err_bounds() -> int = 1;
 fn std_base32_err_len() -> int = 2;
 fn std_base32_err_char() -> int = 3;
 fn std_base32_err_padding() -> int = 4;
@@ -110,7 +109,7 @@ fn std_base32_encode(
   let enc_len = std_base32_enc_len(in_len) in
   (cap < 2040 || in_off < 0 || in_len < 0 || out_off < 0 || out_cap < 0 ||
    in_off + in_len > cap || out_off + out_cap > cap || out_cap < enc_len) ?
-    std_base32_fail(s, std_base32_err_bounds(), -1) :
+    std_base32_fail(s, 1, -1) :
   in_len == 0 ?
     std_base32_set_ok(s, 0, 0) :
   let groups = (in_len + 4) / 5 in
@@ -197,7 +196,7 @@ fn std_base32_dec_group(
   (p == 1 && u32_and(v6, 7) != 0) ? std_base32_fail(s, std_base32_err_noncanonical(), i + 6) :
   let out_n = std_base32_pad_to_out_n(p) in
   let o_idx = g * 5 in
-  (o_idx + out_n > out_cap) ? std_base32_fail(s, std_base32_err_bounds(), i) :
+  (o_idx + out_n > out_cap) ? std_base32_fail(s, 1, i) :
   let o = out_off + o_idx in
   let b0 = u32_and(u32_or(u32_shl(v0, 3), u32_shr(v1, 2)), 255) in
   let b1 = u32_and(u32_or(u32_or(u32_shl(v1, 6), u32_shl(v2, 1)), u32_shr(v3, 4)), 255) in
@@ -221,7 +220,7 @@ fn std_base32_decode(
   let cap = ints_len(s) in
   (cap < 2040 || in_off < 0 || in_len < 0 || out_off < 0 || out_cap < 0 ||
    in_off + in_len > cap || out_off + out_cap > cap) ?
-    std_base32_fail(s, std_base32_err_bounds(), -1) :
+    std_base32_fail(s, 1, -1) :
   in_len == 0 ?
     std_base32_set_ok(s, 0, 0) :
   (in_len % 8 != 0) ?

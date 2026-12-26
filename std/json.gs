@@ -31,32 +31,11 @@ fn std_json_status_oom() -> int = 3;
 fn std_json_status_partial() -> int = 4;
 
 // Node kinds (node slot 0)
-fn std_json_kind_none() -> int = 0;
 fn std_json_kind_object() -> int = 1;
 fn std_json_kind_array() -> int = 2;
-fn std_json_kind_string() -> int = 3;
-fn std_json_kind_number() -> int = 4;
-fn std_json_kind_true() -> int = 5;
-fn std_json_kind_false() -> int = 6;
-fn std_json_kind_null() -> int = 7;
 fn std_json_kind_key() -> int = 8;
 
 // Compact agent-friendly error reason codes (header slot 9)
-fn std_json_err_none() -> int = 0;
-fn std_json_err_expected_value() -> int = 1;
-fn std_json_err_bad_string() -> int = 2;
-fn std_json_err_bad_escape() -> int = 3;
-fn std_json_err_bad_number() -> int = 4;
-fn std_json_err_bad_literal() -> int = 5;
-fn std_json_err_expected_colon() -> int = 6;
-fn std_json_err_expected_delim() -> int = 7;
-fn std_json_err_trailing() -> int = 8;
-fn std_json_err_eof() -> int = 9;
-fn std_json_err_oom() -> int = 10;
-fn std_json_err_depth() -> int = 11;
-
-fn std_json_max_depth() -> int = 64;
-
 // Pack/unpack 1-based (line, col) into a single i64 diagnostic scalar (20-bit col)
 fn std_json_pack_line_col(line:int, col:int) -> int =
   (line * 1048576) + (col % 1048576);
@@ -156,7 +135,7 @@ fn std_json_start(s:ints, kind:int, pos:int, mode:int, state:int) -> ints =
 fn std_json_open_enter(s:ints, pos:int) -> ints =
   std_json_status(s) != 1 ? s :
   let d = std_json_depth(s) + 1 in
-  d > std_json_max_depth() ? std_json_fail(s, 2, pos, 11) :
+  d > 64 ? std_json_fail(s, 2, pos, 11) :
   ints_set(ints_set(s, 3, std_json_active(s)), 12, d);
 
 fn std_json_open(s:ints, kind:int, pos:int) -> ints =
@@ -513,7 +492,7 @@ fn std_json_serialize(out:ints, tape:ints, input:ints, root:int) -> ints =
 // 6. RFC 8259 Scalar Validation Helpers (depth, escape, UTF-16 surrogates)
 // ============================================================================
 fn std_json_depth_ok(depth:int) -> int =
-  (depth >= 0 && depth <= std_json_max_depth()) ? 1 : 0;
+  (depth >= 0 && depth <= 64) ? 1 : 0;
 
 fn std_json_is_valid_escape(c:int) -> int =
   (c == 34 || c == 92 || c == 47 || c == 98 || c == 102 || c == 110 || c == 114 || c == 116 || c == 117) ? 1 : 0;

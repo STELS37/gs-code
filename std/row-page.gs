@@ -3,8 +3,6 @@
 import std/hdr_status
 import std/storage
 
-fn std_row_page_words() -> int = 4;
-
 fn std_row_page_count(rows:int) -> int =
   let safe = std_max(0, rows) in
   safe == 0 ? 0 : ((safe + 127) / 128);

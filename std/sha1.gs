@@ -12,8 +12,6 @@
 
 import std/chacha20
 import std/sha256
-fn std_sha1_block_bytes() -> int = 64;
-fn std_sha1_digest_bytes() -> int = 20;
 fn std_sha1_rounds() -> int = 80;
 
 fn std_sha1_rotl(x:int, n:int) -> int =

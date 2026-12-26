@@ -7,9 +7,6 @@ fn ulid_rand_chars() -> int = 16;
 
 fn ulid_ok() -> int = 0;
 fn ulid_err_len() -> int = -1;
-fn ulid_err_char() -> int = -2;
-fn ulid_err_overflow() -> int = -3;
-
 fn ulid_first_char_ok(c: int) -> int =
   (c >= 48 && c <= 55) ? 1 : 0;
 

@@ -9,16 +9,12 @@ fn std_sys_dup2() -> int = 33;
 fn std_sys_fork() -> int = 57;
 fn std_sys_vfork() -> int = 58;
 fn std_sys_execve() -> int = 59;
-fn std_sys_wait4() -> int = 61;
 fn std_sys_kill() -> int = 62;
 fn std_sys_exit_group() -> int = 231;
 fn std_sys_pipe2() -> int = 293;
 
 // pipe2(2), wait4(2), and signal constants
 fn std_o_cloexec() -> int = 524288;
-fn std_sigkill() -> int = 9;
-fn std_sigterm() -> int = 15;
-
 // POSIX wait status decoders
 fn std_proc_wtermsig(status:int) -> int =
   status & 127;
@@ -59,13 +55,12 @@ fn std_proc_is_kill_allowed(pid:int, sig:int) -> int =
   (std_proc_valid_pid(pid) == 1 && std_proc_valid_signal(sig) == 1) ? 1 : 0;
 
 // Effect(proc) contract synced with origin/main 4f712df7 (EF_PROC bit 8, mask 256)
-fn std_ef_proc() -> int = 256;
 fn std_pipe2_flag_mask() -> int = 526336; // 0x80800 = O_CLOEXEC | O_NONBLOCK
 
 fn std_proc_is_ef_proc_syscall(nr:int) -> int =
   (nr == 58 || nr == 59 || nr == 61 || nr == 293) ? 1 : 0;
 
 fn std_proc_ef_proc_allows(mask:int, nr:int, pipe2_flags:int) -> int =
-  ((mask & std_ef_proc()) == 0) ? 0 :
+  ((mask & 256) == 0) ? 0 :
   ((nr == 58 || nr == 59 || nr == 61) ? 1 :
   (nr == 293 ? std_proc_pipe2_flags_valid(pipe2_flags) : 0));

@@ -522,3 +522,10 @@ Generated non-destructively (dry-run only; zero files deleted/moved, zero `.elf`
 | 403 | `f8195f090b459a65` | `std/xxhash64` | `xxh64_stripe_bytes` | `blake2s.gs:blake2s_digest_bytes` | `xxhash64.gs` | 0 | 2 |
 | 404 | `835258416bfeeb49` | `std/zigzag` | `zigzag_bijective_tag` | `adler32.gs:std_adler32_init` | `zigzag.gs` | 0 | 2 |
 | 405 | `c806793ff81474d6` | `std/zip_lfh_hdr` | `zip_lfh_base_len` | `totp.gs:std_totp_default_step` | `zip_lfh_hdr.gs` | 0 | 4 |
+
+## 7. Wave 1 Execution Status (`GS-REV-PHASE0-STD-DEDUP-EXECUTION-WAVE1`)
+
+- **Index rows**: `1581` -> `1398`
+- **Semantic duplicates (`dup_of != '-'`)**: `428` -> **`246`** (`-182` net, `183` zero-external-caller constant getters removed & call sites inlined)
+- **Modified `std/*.gs` files**: `58` (0 external callers broken, `skipped_bare_ref=0`, `skipped_non_const=2`)
+- **Gates**: `std_contract_gate.elf` (`env -i PATH=""`) `selftest_rc=0 frame0_rc=0`; `scripts/check-phase0-moratorium.sh --check-list` `PHASE0_MORATORIUM_OK`; `NEW_ELF_COMMITTED=0`

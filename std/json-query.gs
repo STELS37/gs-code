@@ -7,12 +7,8 @@ import std/json
 // ============================================================================
 // 1. Scalar Contract Helpers (ABI v1, backward-compatible)
 // ============================================================================
-fn std_jquery_max_depth() -> int = 32;
-fn std_jquery_status_found() -> int = 1;
-fn std_jquery_status_missing() -> int = 0;
-
 fn std_jquery_valid_depth(depth:int) -> int =
-  (depth >= 0 && depth <= std_jquery_max_depth()) ? 1 : 0;
+  (depth >= 0 && depth <= 32) ? 1 : 0;
 
 // ============================================================================
 // 2. Dynamic Tape Query Helpers (word-per-byte input & key buffers)

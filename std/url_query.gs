@@ -10,8 +10,6 @@ fn urlq_ok() -> int = 0;
 fn urlq_err_len() -> int = -1;
 fn urlq_err_percent() -> int = -2;
 fn urlq_err_pairs() -> int = -3;
-fn urlq_err_ctrl() -> int = -4;
-
 fn urlq_hex_val(c: int) -> int = std_hex_nibble_val(c);
 
 fn urlq_len_ok(n: int) -> int =

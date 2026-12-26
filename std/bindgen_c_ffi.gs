@@ -5,8 +5,6 @@ import std/frame_envelope_schema
 fn bcffi_target_id() -> int = 3;
 fn bcffi_abi_sysv64() -> int = 1;
 fn bcffi_arg_count() -> int = 8; // 4 regions x (i32 *ptr, usize cap)
-fn bcffi_word_align() -> int = 4;
-
 // Map GSE4 status code (0..7) to fail-closed negative POSIX errno convention
 fn bcffi_errno_map(env_status: int) -> int =
   env_status == 0 ? 0 :
@@ -20,7 +18,7 @@ fn bcffi_errno_map(env_status: int) -> int =
 
 // Verify pointer alignment to 4-byte i32 word boundary
 fn bcffi_ptr_aligned(addr: int) -> int =
-  addr != 0 && (addr & (bcffi_word_align() - 1)) == 0 ? 1 : 0;
+  addr != 0 && (addr & (4 - 1)) == 0 ? 1 : 0;
 
 // Verify FFI region capacities satisfy GSE4 minimum geometry
 fn bcffi_abi_ok(resp_cap: int, hdr_cap: int, req_cap: int, auth_cap: int) -> int =

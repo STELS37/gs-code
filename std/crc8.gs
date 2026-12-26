@@ -4,7 +4,5 @@
 fn crc8_poly() -> int = 7;
 fn crc8_init() -> int = 0;
 fn crc8_kat_1_9() -> int = 244;
-fn crc8_max_len() -> int = 16777216;
-
 fn crc8_len_ok(n: int) -> int =
-  (n >= 0 && n <= crc8_max_len()) ? 1 : 0;
+  (n >= 0 && n <= 16777216) ? 1 : 0;

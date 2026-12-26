@@ -14,11 +14,6 @@
 import std/sha1
 import std/chacha20
 
-fn std_hmac_sha1_block_size() -> int = 64;
-fn std_hmac_sha1_digest_size() -> int = 20;
-fn std_hmac_sha1_ipad_byte() -> int = 54;
-fn std_hmac_sha1_opad_byte() -> int = 92;
-
 fn std_hmac_sha1_xor_pad_step(s:ints, i:int, pad_byte:int) -> ints =
   ints_set(s, 256 + i, u32_xor(u32_and(ints_get(s, 1920 + i, 0), 255), pad_byte));
 
@@ -43,11 +38,11 @@ fn std_hmac_sha1_run(s:ints, key_off:int, key_len:int, msg_off:int, msg_len:int,
   let s_cm = msg_len > 0 ? iterate(std_cc20_check_byte, msg_len, s_ck, msg_off) : s_ck in
   ints_get(s_cm, 193, 0) != 0 ? s_cm :
   let s0 = std_hmac_sha1_norm_key(s_cm, key_off, key_len) in
-  let s1 = iterate(std_hmac_sha1_xor_pad_step, 64, s0, std_hmac_sha1_ipad_byte()) in
+  let s1 = iterate(std_hmac_sha1_xor_pad_step, 64, s0, 54) in
   let s2 = msg_len > 0 ? iterate(std_cc20_copy_at, msg_len, s1, msg_off, 320) : s1 in
   let s3 = std_sha1_run(s2, 256, 64 + msg_len) in
   let s4 = iterate(std_cc20_copy_at, 20, s3, 32, 1984) in
-  let s5 = iterate(std_hmac_sha1_xor_pad_step, 64, s4, std_hmac_sha1_opad_byte()) in
+  let s5 = iterate(std_hmac_sha1_xor_pad_step, 64, s4, 92) in
   let s6 = iterate(std_cc20_copy_at, 20, s5, 1984, 320) in
   let s7 = std_sha1_run(s6, 256, 84) in
   let s8 = out_off == 32 ? s7 : iterate(std_cc20_copy_at, 20, s7, 32, out_off) in

@@ -20,22 +20,8 @@
 //   s[2048..]     : caller-owned key / 8B counter staging / 20B tag buffers
 import std/hmac_sha1
 
-fn std_totp_min_secret_len() -> int = 10;
 fn std_totp_default_step() -> int = 30;
-fn std_totp_min_digits() -> int = 6;
-fn std_totp_max_digits() -> int = 8;
-
-fn std_totp_err_ok() -> int = 0;
 fn std_totp_err_bounds() -> int = 1;
-fn std_totp_err_digits() -> int = 2;
-fn std_totp_err_short_secret() -> int = 3;
-fn std_totp_err_step() -> int = 4;
-fn std_totp_err_time() -> int = 5;
-fn std_totp_err_window() -> int = 6;
-fn std_totp_err_hmac() -> int = 7;
-fn std_totp_err_code() -> int = 8;
-fn std_totp_err_mismatch() -> int = 9;
-
 fn std_totp_pow10(digits:int) -> int =
   digits == 6 ? 1000000 :
   digits == 7 ? 10000000 :
@@ -104,13 +90,13 @@ fn std_hotp_run(
    key_len < 0 || key_off + key_len > cap || msg_off + 8 > cap || tag_off + 20 > cap) ?
     std_totp_fail(s, std_totp_err_bounds()) :
   (digits < 6 || digits > 8) ?
-    std_totp_fail(s, std_totp_err_digits()) :
-  key_len < std_totp_min_secret_len() ?
-    std_totp_fail(s, std_totp_err_short_secret()) :
+    std_totp_fail(s, 2) :
+  key_len < 10 ?
+    std_totp_fail(s, 3) :
   let s0 = std_totp_write_be64(s, msg_off, ctr_hi, ctr_lo) in
   let s1 = std_hmac_sha1_run(s0, key_off, key_len, msg_off, 8, tag_off) in
   ints_get(s1, 192, 0) != 1 ?
-    std_totp_fail(s1, std_totp_err_hmac()) :
+    std_totp_fail(s1, 7) :
   let bin = std_totp_dt(s1, tag_off) in
   let modv = std_totp_pow10(digits) in
   let code = bin % modv in
@@ -144,8 +130,8 @@ fn std_totp_run(
   msg_off:int,
   tag_off:int
 ) -> ints =
-  step <= 0 ? std_totp_fail(s, std_totp_err_step()) :
-  now_ts < t0 ? std_totp_fail(s, std_totp_err_time()) :
+  step <= 0 ? std_totp_fail(s, 4) :
+  now_ts < t0 ? std_totp_fail(s, 5) :
   let ctr = (now_ts - t0) / step in
   let ctr_hi = u32_and(ctr / 4294967296, 2147483647) in
   let ctr_lo = u32_and(ctr % 4294967296, -1) in
@@ -200,18 +186,18 @@ fn std_totp_verify_window(
    key_len < 0 || key_off + key_len > cap || msg_off + 8 > cap || tag_off + 20 > cap) ?
     std_totp_fail(s, std_totp_err_bounds()) :
   (digits < 6 || digits > 8) ?
-    std_totp_fail(s, std_totp_err_digits()) :
-  key_len < std_totp_min_secret_len() ?
-    std_totp_fail(s, std_totp_err_short_secret()) :
+    std_totp_fail(s, 2) :
+  key_len < 10 ?
+    std_totp_fail(s, 3) :
   step <= 0 ?
-    std_totp_fail(s, std_totp_err_step()) :
+    std_totp_fail(s, 4) :
   now_ts < t0 ?
-    std_totp_fail(s, std_totp_err_time()) :
+    std_totp_fail(s, 5) :
   (window < 0 || window > 10) ?
-    std_totp_fail(s, std_totp_err_window()) :
+    std_totp_fail(s, 6) :
   let modv = std_totp_pow10(digits) in
   (expected_code < 0 || expected_code >= modv) ?
-    std_totp_fail(s, std_totp_err_code()) :
+    std_totp_fail(s, 8) :
   let base_ctr = (now_ts - t0) / step in
   let s0 = ints_set(ints_set(s, 2020, 0), 2021, 0) in
   let s1 = iterate(
@@ -230,4 +216,4 @@ fn std_totp_verify_window(
   let matched = ints_get(s1, 2020, 0) in
   matched == 1 ?
     ints_set(ints_set(ints_set(s1, 2016, 1), 2017, 0), 2018, expected_code) :
-    std_totp_fail(s1, std_totp_err_mismatch());
+    std_totp_fail(s1, 9);

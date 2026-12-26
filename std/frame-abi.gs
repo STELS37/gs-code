@@ -13,12 +13,6 @@
 
 import std/hdr_status
 fn fabi_magic() -> int = 1196639793;
-fn fabi_version() -> int = 1;
-fn fabi_hdr_words() -> int = 4;
-
-fn fabi_ok() -> int = 0;
-fn fabi_err_bad_magic() -> int = 1;
-fn fabi_err_bad_version() -> int = 2;
 fn fabi_err_len_bounds() -> int = 3;
 fn fabi_get_magic(frame: ints) -> int = ints_get(frame, 0, 0);
 fn fabi_get_version(frame: ints) -> int = ints_get(frame, 1, 0);
@@ -29,7 +23,7 @@ fn fabi_slice_get(frame: ints, base: int, len: int, idx: int, fallback: int) -> 
   idx >= 0 && idx < len ? ints_get(frame, base + idx, fallback) : fallback;
 
 fn fabi_payload_get(frame: ints, idx: int, fallback: int) -> int =
-  fabi_slice_get(frame, fabi_hdr_words(), fabi_get_payload_len(frame), idx, fallback);
+  fabi_slice_get(frame, 4, fabi_get_payload_len(frame), idx, fallback);
 
 fn fabi_slice_set(frame: ints, base: int, cap: int, idx: int, val: int) -> ints =
   idx >= 0 && idx < cap ? ints_set(frame, base + idx, val) : frame;
@@ -39,10 +33,10 @@ fn fabi_validate_header(frame: ints, max_payload: int, min_op: int, max_op: int)
   let ver = fabi_get_version(frame) in
   let op = fabi_get_opcode(frame) in
   let plen = fabi_get_payload_len(frame) in
-  magic != fabi_magic() ? fabi_err_bad_magic() :
-  (ver != fabi_version() ? fabi_err_bad_version() :
+  magic != fabi_magic() ? 1 :
+  (ver != 1 ? 2 :
   (plen < 0 || plen > max_payload ? gs_c_3() :
-  (op < min_op || op > max_op ? gs_c_4() : fabi_ok())));
+  (op < min_op || op > max_op ? gs_c_4() : 0)));
 
 fn fabi_write_header(frame: ints, status: int, out_len: int, checksum: int) -> ints =
   let f1 = ints_set(frame, 0, fabi_magic()) in

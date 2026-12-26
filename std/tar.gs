@@ -5,4 +5,3 @@ import std/path
 
 fn std_tar_block_size() -> int = 512;
 fn std_tar_is_safe_typeflag(t:int) -> int = (t == 0 || t == 48 || t == 53) ? 1 : 0;
-fn std_tar_err_ok() -> int = 0;
