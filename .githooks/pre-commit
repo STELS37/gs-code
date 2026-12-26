@@ -438,7 +438,8 @@ if [ -f "$_af" ]; then
     "Moratorium: TOTAL_FILES<800 STD_FILES<120 TRACKED_ELF=7" \
     "Invariant #8 (Engineering Before Optimization)" \
     "Invariant #9 (Revolutionary Engineer Mindset)" \
-    "Dumb-Agent-Proof Context Contract"; do
+    "Dumb-Agent-Proof Context Contract" \
+    "Copy-Ready Skeletons"; do
     if ! grep -qF "$_inv" "$_af"; then
       echo "GUARD_SENTINEL_CHECK_FAIL" >&2
       echo "  WHAT: Mandatory invariant $_inv missing from evolution/atlas-boot.txt" >&2
