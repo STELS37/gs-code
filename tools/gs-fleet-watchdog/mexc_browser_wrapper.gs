@@ -268,25 +268,73 @@ effect(mmap) fn mb_w_a17(d:int)->int =
   let c2=mb_sb(d,16,46) + mb_sb(d,17,99) + mb_sb(d,18,111) + mb_sb(d,19,109) + mb_sb(d,20,47) + mb_sb(d,21,0) in
   (c0 + c1 + c2) & 0;
 
+effect(mmap) fn mb_copy_tail_step(acc:int, i:int, cfg:int) -> int =
+  let tbuf = mb_get64(cfg, 24) in
+  let src_off = mb_get64(cfg, 32) in
+  let len = mb_get64(cfg, 40) in
+  i >= len ? acc : (
+    let w = buf_set_byte(tbuf, i, buf_byte(tbuf, src_off + i) & 255) in
+    acc + (w & 0)
+  );
+
+effect(mmap, read, fs_ro, proc)
+fn mb_read_tcp_chunk_step(acc:int, i:int, cfg:int) -> int =
+  let state = acc >> 32 in
+  state != 0 ? acc : (
+    let carry = acc & 4294967295 in
+    let fd = mb_get64(cfg, 16) in
+    let tbuf = mb_get64(cfg, 24) in
+    let nr = sys_read(fd, tbuf + carry, 31800) in
+    nr <= 0 ? ((2 << 32) | carry) : (
+      let total = carry + nr in
+      let hit = mb_has_port_19224(tbuf, total, cfg) in
+      hit == 1 ? ((1 << 32) | total) : (
+        total <= 128 ? total : (
+          let s0 = mb_put64(cfg, 32, total - 128) in
+          let s1 = mb_put64(cfg, 40, 128) in
+          let cp = iterate(mb_copy_tail_step, 128, (s0 + s1) & 0, cfg) in
+          128 + (cp & 0)
+        )
+      )
+    )
+  );
+
 effect(mmap, openat, read, close, fs_ro, proc)
 fn mb_check_proc_tcp(path:int, tbuf:int, cfg:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? 0 : (
-    let nr = sys_read(fd, tbuf, 32700) in
+    let c16 = mb_put64(cfg, 16, fd) in
+    let c24 = mb_put64(cfg, 24, tbuf) in
+    let res = iterate(mb_read_tcp_chunk_step, 512, (c16 + c24) & 0, cfg) in
     let cl = sys_close(fd) in
-    nr <= 0 ? (0 + (cl & 0)) : mb_has_port_19224(tbuf, nr + (cl & 0), cfg)
+    (res >> 32) == 1 ? (1 + (cl & 0)) : (0 + (cl & 0))
   );
+
+effect(mmap) fn mb_fill_pad_step(acc:int, i:int, cfg:int) -> int =
+  let tbuf = mb_get64(cfg, 24) in
+  let w = buf_set_byte(tbuf, i, 32) in
+  acc + (w & 0);
 
 effect(mmap, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, exit_group)
 fn mb_run_selftest(mem:int, cfg:int) -> int =
-  let tbuf = mem + 256 in
+  let tbuf = mem + 8192 in
   let w0 = mb_sb(tbuf, 0, 58) + mb_sb(tbuf, 1, 52) + mb_sb(tbuf, 2, 66) + mb_sb(tbuf, 3, 49) + mb_sb(tbuf, 4, 56) + mb_sb(tbuf, 5, 32) in
   let w1 = mb_sb(tbuf, 6, 48) + mb_sb(tbuf, 7, 48) + mb_sb(tbuf, 8, 58) + mb_sb(tbuf, 9, 48) + mb_sb(tbuf, 10, 48) + mb_sb(tbuf, 11, 32) in
   let w2 = mb_sb(tbuf, 12, 48) + mb_sb(tbuf, 13, 65) + mb_sb(tbuf, 14, 32) + mb_sb(tbuf, 15, 10) in
   let hit = mb_has_port_19224(tbuf, 16 + ((w0 + w1 + w2) & 0), cfg) in
   let m0 = mb_sb(tbuf, 13, 54) in
   let miss = mb_has_port_19224(tbuf, 16 + (m0 & 0), cfg) in
-  hit != 1 || miss != 0 ? sys_exit(11) : (
+  let p0 = mb_put64(cfg, 24, tbuf) in
+  let pf = iterate(mb_fill_pad_step, 31796, p0 & 0, cfg) in
+  let q0 = mb_sb(tbuf, 31796, 58) + mb_sb(tbuf, 31797, 52) + mb_sb(tbuf, 31798, 66) + mb_sb(tbuf, 31799, 49) + mb_sb(tbuf, 31800, 56) + mb_sb(tbuf, 31801, 32) in
+  let q1 = mb_sb(tbuf, 31802, 48) + mb_sb(tbuf, 31803, 48) + mb_sb(tbuf, 31804, 58) + mb_sb(tbuf, 31805, 48) + mb_sb(tbuf, 31806, 48) + mb_sb(tbuf, 31807, 32) in
+  let q2 = mb_sb(tbuf, 31808, 48) + mb_sb(tbuf, 31809, 65) + mb_sb(tbuf, 31810, 32) + mb_sb(tbuf, 31811, 10) in
+  let bhit = mb_has_port_19224(tbuf, 31812 + ((pf + q0 + q1 + q2) & 0), cfg) in
+  let o0 = mb_put64(cfg, 32, 31812 - 128) in
+  let o1 = mb_put64(cfg, 40, 128) in
+  let ocp = iterate(mb_copy_tail_step, 128, (o0 + o1) & 0, cfg) in
+  let ohit = mb_has_port_19224(tbuf, 128 + (ocp & 0), cfg) in
+  hit != 1 || miss != 0 || bhit != 1 || ohit != 1 ? sys_exit(11) : (
     let ow = sys_write(1, "MEXC_BROWSER_WRAPPER_SELFTEST=PASS port=19224\n", 46) in
     sys_exit(ow == 46 ? 0 : 16)
   );
