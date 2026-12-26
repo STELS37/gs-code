@@ -525,7 +525,7 @@ ck==70 ? (argc!=4||(eff&6)==0 ? ib_fail(s) : ib_row_alloc(ib_vp(s,vsp,4),101,ib_
 ck==71 ? (argc!=0||(eff&7680)==0 ? ib_fail(s) : ib_row_alloc(s,102,0,0,0,0)) :
 ck==72 ? (argc!=3||(eff&6)==0 ? ib_fail(s) : ib_row_alloc(ib_vp(s,vsp,3),103,ib_g(s,vb),ib_g(s,vb+1),ib_g(s,vb+2),0)) :
 ck==73 ? (argc!=2||(eff&6)==0 ? ib_fail(s) : ib_row_alloc(ib_vp(s,vsp,2),104,ib_g(s,vb),ib_g(s,vb+1),0,0)) :
-ck==74 ? (argc!=2||(eff&8)==0 ? ib_fail(s) : ib_row_alloc(ib_vp(s,vsp,2),105,ib_g(s,vb),ib_g(s,vb+1),0,0)) :
+ck==74 ? (argc!=2||(eff&128)==0 ? ib_fail(s) : ib_row_alloc(ib_vp(s,vsp,2),105,ib_g(s,vb),ib_g(s,vb+1),0,0)) :
 ck==75 ? (argc!=2||(eff&7680)==0 ? ib_fail(s) : ib_row_alloc(ib_vp(s,vsp,2),106,ib_g(s,vb),ib_g(s,vb+1),0,0)) :
 ck==76 ? (argc!=4||(eff&4)==0 ? ib_fail(s) : ib_row_alloc(ib_vp(s,vsp,4),107,ib_g(s,vb),ib_g(s,vb+1),ib_g(s,vb+2),ib_g(s,vb+3))) :
 ck==77 ? (argc!=3||(eff&8)==0 ? ib_fail(s) : ib_row_alloc(ib_vp(s,vsp,3),108,ib_g(s,vb),ib_g(s,vb+1),ib_g(s,vb+2),0)) :
