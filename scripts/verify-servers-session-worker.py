@@ -35,6 +35,7 @@ from __future__ import annotations
 
 import atexit
 import hashlib
+import shutil
 import json
 import math
 import os
