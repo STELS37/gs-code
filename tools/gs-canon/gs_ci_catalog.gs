@@ -565,7 +565,296 @@ fn is_check(p:int) -> int =
   (ub(p, 0) == 99 && ub(p, 1) == 104 && ub(p, 2) == 101)
   || (ub(p, 0) == 118 && ub(p, 1) == 97 && ub(p, 2) == 108) ? 1 : 0;
 
-effect(openat, read, close, write, mmap, exit_group)
+// Pure-GS --run-check <id> [catalog.json] (zero-libc, O(N), fork/execve/wait4)
+fn rc_is_key_cmd(buf:int, off:int, len:int) -> int =
+  len == 7
+  && ub(buf, off) == 99 && ub(buf, off + 1) == 111 && ub(buf, off + 2) == 109
+  && ub(buf, off + 3) == 109 && ub(buf, off + 4) == 97 && ub(buf, off + 5) == 110
+  && ub(buf, off + 6) == 100 ? 1 : 0;
+
+fn rc_eq_target_step(acc:int, i:int, st:int) -> int =
+  acc == 0 ? 0 :
+  let tc = ub(sget(st, 126), i) in
+  let bc = ub(st + 65536, sget(st, 116) + i) in
+  tc == 0 || bc != tc ? 0 : 1;
+
+fn rc_eq_target(st:int, s_off:int, len:int) -> int =
+  len < 0 ? 0 :
+  ub(sget(st, 126), len) != 0 ? 0 :
+  len == 0 ? 1 :
+  iterate(rc_eq_target_step, len, 1, st);
+
+fn rc_on_str_close(st:int, i:int) -> int =
+  let d = sget(st, 117) in
+  let s_off = sget(st, 116) in
+  let len = i - s_off in
+  let ev = sget(st, 121) in
+  let ic = sget(st, 118) in
+  let buf = st + 65536 in
+  d == 1 && ev == 0 && ic == 0 ? (
+    is_key_checks(buf, s_off, len) == 1 ? sset(st, 119, 1) : st
+  ) :
+  d == 3 && ic == 1 && sget(st, 127) == 0 ? (
+    ev == 0 ? (
+      let k = is_key_id(buf, s_off, len) == 1 ? 1 :
+              rc_is_key_cmd(buf, s_off, len) == 1 ? 2 : 0 in
+      sset(st, 120, k)
+    ) :
+    sget(st, 120) == 1 ? (
+      rc_eq_target(st, s_off, len) == 1 ? sset(st, 122, 1) : st
+    ) : st
+  ) : st;
+
+fn rc_scan_step(acc:int, i:int, st:int) -> int =
+  sget(st, 123) != 0 || sget(st, 118) == 2 ? acc :
+  let c = ub(st + 65536, i) in
+  sget(st, 114) != 0 ? (
+    sget(st, 115) != 0 ? (let u = sset(st, 115, 0) in acc + (u & 0)) :
+    c == 92 ? (let u = sset(st, 115, 1) in acc + (u & 0)) :
+    c == 34 ? (
+      let u0 = sset(st, 114, 0) in
+      let u1 = rc_on_str_close(u0, i) in
+      acc + (u1 & 0)
+    ) : acc
+  ) :
+  c == 34 ? (let u = sset(sset(st, 114, 1), 116, i + 1) in acc + (u & 0)) :
+  c == 123 ? (
+    let nd = sget(st, 117) + 1 in
+    let u0 = sset(st, 117, nd) in
+    let u1 = (nd == 3 && sget(u0, 118) == 1) ?
+      sset(sset(sset(sset(sset(sset(u0, 122, 0), 124, 0), 125, 0), 120, 0), 121, 0), 127, 0) : u0 in
+    acc + (u1 & 0)
+  ) :
+  c == 125 ? (
+    let d = sget(st, 117) in
+    let u0 = (d == 3 && sget(st, 118) == 1 && sget(st, 122) == 1) ? sset(st, 123, 1) : st in
+    let u1 = sset(u0, 117, d - 1) in
+    acc + (u1 & 0)
+  ) :
+  c == 91 ? (
+    let nd = sget(st, 117) + 1 in
+    let u0 = sset(st, 117, nd) in
+    let u1 = (nd == 2 && sget(u0, 119) == 1) ? sset(sset(u0, 118, 1), 119, 0) :
+             (nd == 4 && sget(u0, 118) == 1 && sget(u0, 121) == 1 && sget(u0, 120) == 2) ?
+               sset(sset(u0, 124, i), 127, nd) : u0 in
+    acc + (u1 & 0)
+  ) :
+  c == 93 ? (
+    let d = sget(st, 117) in
+    let u0 = (sget(st, 127) == d && d > 0) ?
+               sset(sset(sset(sset(st, 125, i + 1), 127, 0), 120, 0), 121, 0) : st in
+    let u1 = (d == 2 && sget(u0, 118) == 1) ? sset(u0, 118, 2) : u0 in
+    let u2 = sset(u1, 117, d - 1) in
+    acc + (u2 & 0)
+  ) :
+  c == 58 ? (
+    let d = sget(st, 117) in
+    let u = (d == 1 || (d == 3 && sget(st, 118) == 1 && sget(st, 127) == 0)) ? sset(st, 121, 1) : st in
+    acc + (u & 0)
+  ) :
+  c == 44 ? (
+    let d = sget(st, 117) in
+    let u = (d == 1 || (d == 3 && sget(st, 118) == 1 && sget(st, 127) == 0)) ?
+              sset(sset(st, 121, 0), 120, 0) : st in
+    acc + (u & 0)
+  ) : acc;
+
+fn rc_cmd_parse_step(acc:int, i:int, st:int) -> int =
+  sget(st, 122) != 0 ? acc :
+  let pos = sget(st, 124) + 1 + i in
+  pos >= sget(st, 125) ? acc :
+  let c = ub(st + 65536, pos) in
+  let ao = sget(st, 120) in
+  sget(st, 114) != 0 ? (
+    ao >= 237000 ? (let u = sset(st, 122, 1) in acc + (u & 0)) :
+    sget(st, 115) != 0 ? (
+      let out_c = c == 110 ? 10 : c == 116 ? 9 : c == 114 ? 13 : c in
+      let uw = wr_b(st + 802000, ao, out_c) in
+      let us = sset(sset(st, 115, 0), 120, ao + 1) in
+      acc + ((uw + us) & 0)
+    ) :
+    c == 92 ? (let us = sset(st, 115, 1) in acc + (us & 0)) :
+    c == 34 ? (
+      let uw = wr_b(st + 802000, ao, 0) in
+      let us = sset(sset(st, 114, 0), 120, ao + 1) in
+      acc + ((uw + us) & 0)
+    ) :
+    let uw = wr_b(st + 802000, ao, c) in
+    let us = sset(st, 120, ao + 1) in
+    acc + ((uw + us) & 0)
+  ) :
+  c == 34 ? (
+    let argc = sget(st, 121) in
+    argc >= 30 ? (let u = sset(st, 122, 1) in acc + (u & 0)) :
+    let ua = wr64(st, 800000 + argc * 8, st + 802000 + ao) in
+    let us = sset(sset(sset(st, 114, 1), 115, 0), 121, argc + 1) in
+    acc + ((ua + us) & 0)
+  ) : acc;
+
+fn rc_has_slash_step(acc:int, i:int, st:int) -> int =
+  acc != 0 ? acc :
+  let c = ub(sget(st, 126), i) in
+  c == 0 ? 2 : c == 47 ? 1 : 0;
+
+fn rc_has_slash(st:int, p:int) -> int =
+  let s0 = sset(st, 126, p) in
+  iterate(rc_has_slash_step, 512, 0, s0) == 1 ? 1 : 0;
+
+fn rc_is_sh(p:int) -> int =
+  ub(p, 0) == 115 && ub(p, 1) == 104 && ub(p, 2) == 0 ? 1 : 0;
+
+fn rc_put_cstr_byte(base:int, off:int, b:int) -> int =
+  let u = wr_b(base, off, b) in off + 1 + (u & 0);
+
+fn rc_setup_const_strs(st:int) -> int =
+  let b1 = st + 801000 in
+  let o = rc_put_cstr_byte(b1, 0, 80) in let o = rc_put_cstr_byte(b1, o, 65) in
+  let o = rc_put_cstr_byte(b1, o, 84) in let o = rc_put_cstr_byte(b1, o, 72) in
+  let o = rc_put_cstr_byte(b1, o, 61) in let o = rc_put_cstr_byte(b1, o, 47) in
+  let o = rc_put_cstr_byte(b1, o, 117) in let o = rc_put_cstr_byte(b1, o, 115) in
+  let o = rc_put_cstr_byte(b1, o, 114) in let o = rc_put_cstr_byte(b1, o, 47) in
+  let o = rc_put_cstr_byte(b1, o, 108) in let o = rc_put_cstr_byte(b1, o, 111) in
+  let o = rc_put_cstr_byte(b1, o, 99) in let o = rc_put_cstr_byte(b1, o, 97) in
+  let o = rc_put_cstr_byte(b1, o, 108) in let o = rc_put_cstr_byte(b1, o, 47) in
+  let o = rc_put_cstr_byte(b1, o, 98) in let o = rc_put_cstr_byte(b1, o, 105) in
+  let o = rc_put_cstr_byte(b1, o, 110) in let o = rc_put_cstr_byte(b1, o, 58) in
+  let o = rc_put_cstr_byte(b1, o, 47) in let o = rc_put_cstr_byte(b1, o, 117) in
+  let o = rc_put_cstr_byte(b1, o, 115) in let o = rc_put_cstr_byte(b1, o, 114) in
+  let o = rc_put_cstr_byte(b1, o, 47) in let o = rc_put_cstr_byte(b1, o, 98) in
+  let o = rc_put_cstr_byte(b1, o, 105) in let o = rc_put_cstr_byte(b1, o, 110) in
+  let o = rc_put_cstr_byte(b1, o, 58) in let o = rc_put_cstr_byte(b1, o, 47) in
+  let o = rc_put_cstr_byte(b1, o, 98) in let o = rc_put_cstr_byte(b1, o, 105) in
+  let o = rc_put_cstr_byte(b1, o, 110) in let o = rc_put_cstr_byte(b1, o, 0) in
+  let b2 = st + 801100 in
+  let o = rc_put_cstr_byte(b2, 0, 47) in let o = rc_put_cstr_byte(b2, o, 117) in
+  let o = rc_put_cstr_byte(b2, o, 115) in let o = rc_put_cstr_byte(b2, o, 114) in
+  let o = rc_put_cstr_byte(b2, o, 47) in let o = rc_put_cstr_byte(b2, o, 98) in
+  let o = rc_put_cstr_byte(b2, o, 105) in let o = rc_put_cstr_byte(b2, o, 110) in
+  let o = rc_put_cstr_byte(b2, o, 47) in let o = rc_put_cstr_byte(b2, o, 101) in
+  let o = rc_put_cstr_byte(b2, o, 110) in let o = rc_put_cstr_byte(b2, o, 118) in
+  let o = rc_put_cstr_byte(b2, o, 0) in
+  let b3 = st + 801120 in
+  let o = rc_put_cstr_byte(b3, 0, 47) in let o = rc_put_cstr_byte(b3, o, 98) in
+  let o = rc_put_cstr_byte(b3, o, 105) in let o = rc_put_cstr_byte(b3, o, 110) in
+  let o = rc_put_cstr_byte(b3, o, 47) in let o = rc_put_cstr_byte(b3, o, 115) in
+  let o = rc_put_cstr_byte(b3, o, 104) in let o = rc_put_cstr_byte(b3, o, 0) in
+  let b4 = st + 801136 in
+  let o = rc_put_cstr_byte(b4, 0, 99) in let o = rc_put_cstr_byte(b4, o, 105) in
+  let o = rc_put_cstr_byte(b4, o, 47) in let o = rc_put_cstr_byte(b4, o, 109) in
+  let o = rc_put_cstr_byte(b4, o, 97) in let o = rc_put_cstr_byte(b4, o, 110) in
+  let o = rc_put_cstr_byte(b4, o, 100) in let o = rc_put_cstr_byte(b4, o, 97) in
+  let o = rc_put_cstr_byte(b4, o, 116) in let o = rc_put_cstr_byte(b4, o, 111) in
+  let o = rc_put_cstr_byte(b4, o, 114) in let o = rc_put_cstr_byte(b4, o, 121) in
+  let o = rc_put_cstr_byte(b4, o, 45) in let o = rc_put_cstr_byte(b4, o, 99) in
+  let o = rc_put_cstr_byte(b4, o, 104) in let o = rc_put_cstr_byte(b4, o, 101) in
+  let o = rc_put_cstr_byte(b4, o, 99) in let o = rc_put_cstr_byte(b4, o, 107) in
+  let o = rc_put_cstr_byte(b4, o, 115) in let o = rc_put_cstr_byte(b4, o, 46) in
+  let o = rc_put_cstr_byte(b4, o, 106) in let o = rc_put_cstr_byte(b4, o, 115) in
+  let o = rc_put_cstr_byte(b4, o, 111) in let o = rc_put_cstr_byte(b4, o, 110) in
+  let o = rc_put_cstr_byte(b4, o, 0) in
+  let u1 = wr64(st, 800512, st + 801000) in
+  let u2 = wr64(st, 800520, 0) in
+  let u3 = wr64(st, 801500, 0) in
+  st + ((o + u1 + u2 + u3) & 0);
+
+fn rc_cp_argv_step(acc:int, i:int, st:int) -> int =
+  let v = rd64(st, 800000 + i * 8) in
+  let u = wr64(st, 800256 + (i + 1) * 8, v) in
+  acc + (u & 0);
+
+effect(write)
+fn rc_ob_put_cstr_step(acc:int, i:int, st:int) -> int =
+  sget(st, 127) != 0 ? acc :
+  let c = ub(sget(st, 126), i) in
+  c == 0 ? (let u = sset(st, 127, 1) in acc + (u & 0)) :
+  ob_put(st, c);
+
+effect(write)
+fn rc_emit_status(st:int, target:int, rc:int, tag:int) -> int =
+  let o = sset(st, 0, 0) in
+  let o = ob_put4(o, 71, 83, 95, 67) in
+  let o = ob_put4(o, 73, 95, 82, 85) in
+  let o = ob_put4(o, 78, 95, 67, 72) in
+  let o = ob_put4(o, 69, 67, 75, 95) in
+  let o = rc == 0 ? ob_put2(o, 79, 75) : ob_put4(o, 70, 65, 73, 76) in
+  let o = ob_put4(o, 32, 105, 100, 61) in
+  let s1 = sset(sset(o, 126, target), 127, 0) in
+  let o = iterate(rc_ob_put_cstr_step, 128, 0, s1) in
+  let o = ob_put4(o, 32, 114, 99, 61) in
+  let o = ob_put_int(o, rc) in
+  let o = tag == 1 ? (
+    let t = ob_put4(o, 32, 99, 111, 100) in
+    let t = ob_put2(t, 101, 61) in
+    ob_put4(t, 78, 79, 84, 70)
+  ) : tag == 2 ? (
+    let t = ob_put4(o, 32, 99, 111, 100) in
+    let t = ob_put2(t, 101, 61) in
+    ob_put4(t, 78, 79, 67, 77)
+  ) : tag == 3 ? (
+    let t = ob_put4(o, 32, 99, 111, 100) in
+    let t = ob_put2(t, 101, 61) in
+    ob_put4(t, 73, 79, 69, 82)
+  ) : o in
+  let o = ob_put(o, 10) in
+  ob_flush(o);
+
+effect(openat, read, close, write, fork, execve, wait4)
+fn run_check_exec(st:int, target:int, n:int) -> int =
+  let sa = sset(sset(sset(sset(sset(st, 113, n), 114, 0), 115, 0), 116, 0), 117, 0) in
+  let sb = sset(sset(sset(sset(sset(sa, 118, 0), 119, 0), 120, 0), 121, 0), 122, 0) in
+  let s0 = sset(sset(sset(sset(sset(sb, 123, 0), 124, 0), 125, 0), 126, target), 127, 0) in
+  let sc = iterate(rc_scan_step, n, 0, s0) in
+  let sd = s0 + (sc & 0) in
+  let found = sget(sd, 123) in
+  let cs = sget(sd, 124) in
+  let ce = sget(sd, 125) in
+  found != 1 ?
+    (let fl = rc_emit_status(sd, target, 14, 1) in 14 + (fl & 0)) :
+  cs <= 0 || ce <= cs ?
+    (let fl = rc_emit_status(sd, target, 15, 2) in 15 + (fl & 0)) :
+  let clen = (ce - cs) - 1 in
+  let s1 = sset(sset(sset(sset(sset(sd, 114, 0), 115, 0), 120, 0), 121, 0), 122, 0) in
+  let pr = iterate(rc_cmd_parse_step, clen, 0, s1) in
+  let se = s1 + (pr & 0) in
+  let argc = sget(se, 121) in
+  let perr = sget(se, 122) in
+  perr != 0 || argc <= 0 ?
+    (let fl = rc_emit_status(se, target, 15, 2) in 15 + (fl & 0)) :
+  let un = wr64(se, 800000 + argc * 8, 0) in
+  let sf = se + (un & 0) in
+  let cmd0 = rd64(sf, 800000) in
+  let use_sl = rc_has_slash(sf, cmd0) in
+  let use_sh = rc_is_sh(cmd0) in
+  let pid = sys_fork() + ((use_sl + use_sh) & 0) in
+  pid < 0 ? (let fl = rc_emit_status(sf, target, 126, 0) in 126 + (fl & 0)) :
+  pid == 0 ? (
+    let ex = use_sl == 1 ? sys_execve(cmd0, sf + 800000, sf + 800512) :
+             use_sh == 1 ? sys_execve(sf + 801120, sf + 800000, sf + 800512) :
+             (let ue = wr64(sf, 800256, sf + 801100) in
+              let cp = iterate(rc_cp_argv_step, argc + 1, 0, sf + (ue & 0)) in
+              sys_execve(sf + 801100 + (cp & 0), sf + 800256, sf + 800512)) in
+    sys_exit(127 + (ex & 0))
+  ) : (
+    let wp = sys_wait4(pid, sf + 801500, 0, 0) in
+    let ws = rd64(sf + (wp & 0), 801500) in
+    let rc = (ws & 127) != 0 ? (128 + (ws & 127)) : ((ws >> 8) & 255) in
+    let fl = rc_emit_status(sf, target, rc, 0) in
+    rc + (fl & 0)
+  );
+
+effect(openat, read, close, write, fork, execve, wait4)
+fn run_check_cmd(st:int, target:int, cat_path:int) -> int =
+  let st1 = rc_setup_const_strs(st) in
+  let path = cat_path == 0 ? st1 + 801136 : cat_path in
+  let n = read_file(st1, path) in
+  n <= 0 ? (let fl = rc_emit_status(st1, target, 203, 3) in 203 + (fl & 0)) :
+  run_check_exec(st1, target, n);
+
+fn is_run_check(p:int) -> int =
+  ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 114 && ub(p, 3) == 117
+  && ub(p, 4) == 110 && ub(p, 5) == 45 && ub(p, 6) == 99 ? 1 : 0;
+
+effect(openat, read, close, write, mmap, fork, execve, wait4, exit_group)
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :
@@ -573,6 +862,12 @@ fn main(argc_dummy:int) -> int =
   st < 0 ? sys_exit(202) :
   let a1 = cli_argv_ptr(1) in
   is_selftest(a1) == 1 ? sys_exit(run_selftest(st)) :
+  is_run_check(a1) == 1 ? (
+    argc < 3 ? sys_exit(201) :
+    let target = cli_argv_ptr(2) in
+    let cat_p = argc >= 4 ? cli_argv_ptr(3) : 0 in
+    sys_exit(run_check_cmd(st, target, cat_p))
+  ) :
   (is_check(a1) == 1 || is_no_discovery(a1) == 1) ? (
     argc < 3 ? sys_exit(201) :
     let chk_p = is_check_graph(a1) == 1 ? 0 : 1 in
