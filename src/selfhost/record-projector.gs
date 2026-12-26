@@ -21,9 +21,9 @@ fn tf_find(old:int,i:int,g:ints,name:int) -> int =
 fn tp_fill(s:ints,i:int,b:int,v:int) -> ints ensures ints_len(result)==ints_len(s) = ints_set(s,b+i,v);
 fn tf_idx_fn_step(s:ints,i:int,g:ints) -> ints
 ensures ints_len(result)==ints_len(s)
-= let nm=tf_f(g,i+1,0) in nm>=0 && nm<4096 ? ints_set(s,2064+nm,ints_get(s, 2064+nm, 0)==0 ? i+1 : -1) : s;
+= let nm=tf_f(g,i+1,0),b=ints_len(s)==4194304 ? 1048576 : 2064,c=ints_len(s)==4194304 ? 16384 : 4096 in nm>=0 && nm<c ? ints_set(s,b+nm,ints_get(s, b+nm, 0)==0 ? i+1 : -1) : s;
 fn tf_find_fn(s:ints,g:ints,name:int) -> int =
-  name>=0 && name<4096 ? ints_get(s, 2064+name, 0) : iterate(tf_find,ints_get(g, 2, 0),0,g,name);
+  let b=ints_len(s)==4194304 ? 1048576 : 2064,c=ints_len(s)==4194304 ? 16384 : 4096 in name>=0 && name<c ? ints_get(s, b+name, 0) : iterate(tf_find,ints_get(g, 2, 0),0,g,name);
 fn tf_dyn_s(old:int,i:int,g:ints) -> int =
  let op=tf_n(g,i+1,0) in old==1 || op==46 || (op==42 && tf_n(g,i+1,12)==1) ? 1 : 0;
 fn tf_label_now(s:ints,id:int) -> ints
@@ -897,4 +897,4 @@ fn gs_lower_owned_layout_source(s:ints,g:ints) -> ints
    n<1 || n>(ints_len(s)==4194304 ? 131072 : ints_len(s)==2097152 ? 65536 : 28500) || f<1 || f>(ints_len(s)==4194304 ? 8192 : ints_len(s)==2097152 ? 4095 : 2048) ||
    e!=f || eff<0 || eff>16383 || ints_len(g)<9 ||
    ints_len(g)>(ints_len(s)==4194304 ? 3700000 : ints_len(s)==2097152 ? 1850000 : 760000) || 9+26*n+44*f>ints_len(g) ? s :
-   tf_finish(iterate(tf_function,f,iterate(tf_idx_fn_step,f,iterate(tp_fill,4096,ints_set(tf_s5(s,0,1,0,0,0,1000),8,iterate(tf_dyn_s,n,0,g)),2064,0),g),g),e,f+(eff<<16));
+   tf_finish(iterate(tf_function,f,iterate(tf_idx_fn_step,f,iterate(tp_fill,ints_len(s)==4194304 ? 16384 : 4096,ints_set(tf_s5(s,0,1,0,0,0,1000),8,iterate(tf_dyn_s,n,0,g)),ints_len(s)==4194304 ? 1048576 : 2064,0),g),g),e,f+(eff<<16));
