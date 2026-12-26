@@ -59,19 +59,29 @@ fn slen_step(b:int, i:int) -> int =
   b + (z & 0);
 
 effect(mmap)
+fn slen_q_step(b:int, i:int) -> int =
+  rd64(b, 72) != 0 ? b :
+  (let w = buf_u64(b, rd64(b, 88) + (i << 3)) in
+   let m = (w - 72340172838076673) & (w ^ -1) & -9187201950435737472 in
+   m != 0 ? (b + ((wr64(b, 72, 1) + wr64(b, 112, i << 3)) & 0)) :
+            (b + (wr64(b, 112, (i + 1) << 3) & 0)));
+
+effect(mmap)
 fn slen_at(b:int, off:int, cap:int) -> int =
-  let t1 = cap < 16 ? cap : 16 in
-  let z1 = wr64(b, 72, 0) + wr64(b, 88, off) + wr64(b, 112, 0) in
-  let b1 = iterate(slen_step, t1, b) + (z1 & 0) in
-  (rd64(b1, 72) != 0 || t1 >= cap) ? rd64(b1, 112) :
-  (let r2 = cap - 16 in
-   let t2 = r2 < 48 ? r2 : 48 in
-   let z2 = wr64(b1, 88, off + 16) + wr64(b1, 112, 0) in
-   let b2 = iterate(slen_step, t2, b1) + (z2 & 0) in
-   (rd64(b2, 72) != 0 || 16 + t2 >= cap) ? (16 + rd64(b2, 112)) :
-   (let z3 = wr64(b2, 88, off + 64) + wr64(b2, 112, 0) in
-    let b3 = iterate(slen_step, cap - 64, b2) + (z3 & 0) in
-    64 + rd64(b3, 112)));
+  let nq = cap >> 3 in
+  nq > 0 ?
+    (let z0 = wr64(b, 72, 0) + wr64(b, 88, off) + wr64(b, 112, 0) in
+     let b1 = iterate(slen_q_step, nq, b) + (z0 & 0) in
+     let base = rd64(b1, 112) in
+     let rem = cap - base in
+     rem <= 0 ? base :
+     (let t = rem < 8 ? rem : 8 in
+      let z1 = wr64(b1, 72, 0) + wr64(b1, 88, off + base) + wr64(b1, 112, 0) in
+      let b2 = iterate(slen_step, t, b1) + (z1 & 0) in
+      base + rd64(b2, 112))) :
+    (let z1 = wr64(b, 72, 0) + wr64(b, 88, off) + wr64(b, 112, 0) in
+     let b1 = (cap > 0 ? iterate(slen_step, cap, b) : b) + (z1 & 0) in
+     rd64(b1, 112));
 
 effect(mmap)
 fn copy_bytes_4(b:int, i:int) -> int =
@@ -124,19 +134,36 @@ fn seq_step(b:int, i:int) -> int =
   b + (z & 0);
 
 effect(mmap)
+fn seq_q_step(b:int, i:int) -> int =
+  rd64(b, 72) != 0 ? b :
+  (let o = i << 3 in
+   let wa = buf_u64(b, rd64(b, 88) + o) in
+   let wb = buf_u64(b, rd64(b, 96) + o) in
+   let m = (wa - 72340172838076673) & (wa ^ -1) & -9187201950435737472 in
+   wa != wb ?
+     (m != 0 ? (b + ((wr64(b, 72, 1) + wr64(b, 104, 2) + wr64(b, 112, o)) & 0)) :
+               (b + ((wr64(b, 72, 1) + wr64(b, 104, 0)) & 0))) :
+     (m != 0 ? (b + ((wr64(b, 72, 1) + wr64(b, 104, 1)) & 0)) :
+               (b + (wr64(b, 112, o + 8) & 0))));
+
+effect(mmap)
 fn seq_at(b:int, a:int, bb:int, cap:int) -> int =
-  let t1 = cap < 16 ? cap : 16 in
-  let z1 = wr64(b, 72, 0) + wr64(b, 88, a) + wr64(b, 96, bb) + wr64(b, 104, 0) in
-  let b1 = iterate(seq_step, t1, b) + (z1 & 0) in
-  (rd64(b1, 72) != 0 || t1 >= cap) ? rd64(b1, 104) :
-  (let r2 = cap - 16 in
-   let t2 = r2 < 48 ? r2 : 48 in
-   let z2 = wr64(b1, 88, a + 16) + wr64(b1, 96, bb + 16) in
-   let b2 = iterate(seq_step, t2, b1) + (z2 & 0) in
-   (rd64(b2, 72) != 0 || 16 + t2 >= cap) ? rd64(b2, 104) :
-   (let z3 = wr64(b2, 88, a + 64) + wr64(b2, 96, bb + 64) in
-    let b3 = iterate(seq_step, cap - 64, b2) + (z3 & 0) in
-    rd64(b3, 104)));
+  let nq = cap >> 3 in
+  nq > 0 ?
+    (let z0 = wr64(b, 72, 0) + wr64(b, 88, a) + wr64(b, 96, bb) + wr64(b, 104, 0) + wr64(b, 112, 0) in
+     let b1 = iterate(seq_q_step, nq, b) + (z0 & 0) in
+     let st = rd64(b1, 104) in
+     (st == 1) ? 1 :
+     (rd64(b1, 72) != 0 && st == 0) ? 0 :
+     (let base = rd64(b1, 112) in
+      let rem = cap - base in
+      rem <= 0 ? 0 :
+      (let z1 = wr64(b1, 72, 0) + wr64(b1, 88, a + base) + wr64(b1, 96, bb + base) + wr64(b1, 104, 0) in
+       let b2 = iterate(seq_step, rem < 8 ? rem : 8, b1) + (z1 & 0) in
+       rd64(b2, 104)))) :
+    (let z1 = wr64(b, 72, 0) + wr64(b, 88, a) + wr64(b, 96, bb) + wr64(b, 104, 0) in
+     let b1 = (cap > 0 ? iterate(seq_step, cap, b) : b) + (z1 & 0) in
+     rd64(b1, 104));
 
 effect(mmap)
 fn memeq_step(b:int, i:int) -> int =
@@ -145,10 +172,22 @@ fn memeq_step(b:int, i:int) -> int =
   b + (z & 0);
 
 effect(mmap)
+fn memeq_q_step(b:int, q:int) -> int =
+  rd64(b, 104) == 0 ? b :
+  (buf_u64(b, rd64(b, 88) + (q << 3)) != buf_u64(b, rd64(b, 96) + (q << 3)) ?
+    ((wr64(b, 104, 0) & 0) + b) : b);
+
+effect(mmap)
 fn memeq_at(b:int, a:int, bb:int, n:int) -> int =
+  let q = n >> 3 in
+  let rem = n & 7 in
   let z = wr64(b, 88, a) + wr64(b, 96, bb) + wr64(b, 104, 1) in
-  let b1 = (z & 0) + ((n > 0) ? (iterate(memeq_step, n, b)) : (b)) in
-  rd64(b1, 104);
+  let b1 = (z & 0) + (q > 0 ? iterate(memeq_q_step, q, b) : b) in
+  let ok = rd64(b1, 104) in
+  (ok == 0 || rem <= 0) ? ok :
+  (let z2 = wr64(b1, 88, a + (q << 3)) + wr64(b1, 96, bb + (q << 3)) in
+   let b2 = iterate(memeq_step, rem, b1) + (z2 & 0) in
+   rd64(b2, 104));
 
 effect(mmap)
 fn scmp_step(b:int, i:int) -> int =
@@ -450,12 +489,14 @@ fn scache_compute_tag(b:int, tree_off:int, sums_off:int, dst_off:int) -> int =
 
 effect(mmap)
 fn sha_load_w4(b:int, g:int) -> int =
-  let base = rd64(b, 400) + g * 16 in
-  let w0 = ((buf_byte(b, base)      << 24) | (buf_byte(b, base + 1)  << 16) | (buf_byte(b, base + 2)  << 8) | buf_byte(b, base + 3))  & 4294967295 in
-  let w1 = ((buf_byte(b, base + 4)  << 24) | (buf_byte(b, base + 5)  << 16) | (buf_byte(b, base + 6)  << 8) | buf_byte(b, base + 7))  & 4294967295 in
-  let w2 = ((buf_byte(b, base + 8)  << 24) | (buf_byte(b, base + 9)  << 16) | (buf_byte(b, base + 10) << 8) | buf_byte(b, base + 11)) & 4294967295 in
-  let w3 = ((buf_byte(b, base + 12) << 24) | (buf_byte(b, base + 13) << 16) | (buf_byte(b, base + 14) << 8) | buf_byte(b, base + 15)) & 4294967295 in
-  let wo = 512 + g * 32 in
+  let base = rd64(b, 400) + (g << 4) in
+  let q0 = buf_u64(b, base) in
+  let q1 = buf_u64(b, base + 8) in
+  let w0 = (((q0 & 255) << 24) | (((q0 >> 8) & 255) << 16) | (((q0 >> 16) & 255) << 8) | ((q0 >> 24) & 255)) & 4294967295 in
+  let w1 = ((((q0 >> 32) & 255) << 24) | (((q0 >> 40) & 255) << 16) | (((q0 >> 48) & 255) << 8) | ((q0 >> 56) & 255)) & 4294967295 in
+  let w2 = (((q1 & 255) << 24) | (((q1 >> 8) & 255) << 16) | (((q1 >> 16) & 255) << 8) | ((q1 >> 24) & 255)) & 4294967295 in
+  let w3 = ((((q1 >> 32) & 255) << 24) | (((q1 >> 40) & 255) << 16) | (((q1 >> 48) & 255) << 8) | ((q1 >> 56) & 255)) & 4294967295 in
+  let wo = 512 + (g << 5) in
   let z = wr64(b, wo, w0) + wr64(b, wo + 8, w1) + wr64(b, wo + 16, w2) + wr64(b, wo + 24, w3) in
   b + (z & 0);
 

@@ -237,7 +237,10 @@ fn copy_bytes_step(st:int, i:int, dst:int, src:int, n:int) -> int =
 
 effect(mmap)
 fn copy_bytes(st:int, dst:int, src:int, n:int) -> int =
-  iterate(copy_bytes_step, n, st, dst, src, n);
+  n <= 0 ? st :
+  (dst > src && dst < src + n) ?
+    iterate(copy_bytes_step, n, st, dst, src, n) :
+    (buf_copy(st + dst, st + src, n) != 0 ? st : st);
 
 effect(mmap)
 fn slen_step(st:int, j:int, base:int) -> int =

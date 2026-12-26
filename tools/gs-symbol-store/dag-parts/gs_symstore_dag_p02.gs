@@ -270,10 +270,7 @@ fn cmd_cas_put(b:int) -> int =
        // CAS MATCH -> atomic object & ref commit!
        (let b18 = make_sha_file(b17, 12672, 12928, 16697) in
         let b19 = build_path4(b18, 8704, 8192, 16398, 13704, 12672) in
-        let ex = openat_ro_nf(b19, 8704) in
-        let ow_rc = ex >= 0 ?
-          (let c0 = sys_close(ex) in 0) :
-          write_file_atomic(b19, 10624, 8704, 262144, prop_len, 1) in
+        let ow_rc = write_file_atomic(b19, 10624, 8704, 262144, prop_len, 1) in
         ow_rc != 0 ?
           (let ul = sys_unlink(b19 + 9600) in
            let e = emit_err(b19, 16783, 8704, 16820) in

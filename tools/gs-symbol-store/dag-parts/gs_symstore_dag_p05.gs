@@ -658,10 +658,7 @@ fn occ_commit_core(b:int, emit_json:int, do_sync:int, prechecked:int) -> int =
             3) :
            3) :
       (let b19 = build_store_file(b17, 8704, 16398, 7, 13704, 12928, 16697, 3) in
-       let ex = openat_ro_nf(b19, 8704) in
-       let ow_rc = ex >= 0 ?
-         (let c0 = sys_close(ex) in 0) :
-         write_file_atomic_fast(b19, 10624, 8704, data_off, prop_len, do_sync) in
+       let ow_rc = write_file_atomic_fast(b19, 10624, 8704, data_off, prop_len, do_sync) in
        ow_rc != 0 ? (let ul = sys_unlink(b19 + 9600) in 1) :
        (let z_ok =
           buf_set_byte(b19, 15376, 123) + buf_set_byte(b19, 15377, 34) +
@@ -786,9 +783,6 @@ fn batch_val_step(b:int, i:int) -> int =
      let b4 = sha256_hex_at(b3, 8500000, symlen, 12800) in
      let b5 = make_shard2(b4, 13696, 12800) in
      let b7 = build_store_file(b5, 10112, 16406, 4, 13696, 12800, 16551, 4) in
-     let has_prev = read_ref_record(b7, 10112, 13184, 13440, 13312) == 0 ? 1 : 0 in
-     let prev_str = has_prev != 0 ? 13184 : 16683 in
-     seq_at(b7, 15104, prev_str, 128) == 0 ? (b7 + (wr64(b7, 3424, 3) & 0)) :
      (use_c == 0 ? b7 :
       (let b8 = sha256_hex_at(b7, dst_off, prop_len, 12928) in
        let b9 = compute_sig_sha_reuse(b8, dst_off, prop_len, 12928, 13056) in
