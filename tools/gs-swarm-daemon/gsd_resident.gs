@@ -1625,8 +1625,8 @@ effect(mmap, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_client_req_
 effect(mmap, net_tcp, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_handle_client(mem:int, cfd:int) -> int =
   // Keep-alive: 250ms SO_RCVTIMEO (SOL_SOCKET=1, SO_RCVTIMEO=20), max 256 reqs/conn.
   let ka_n = gsd_get_u64(mem, 1960) + 1 in let uk0 = gsd_put_u64(mem, 1960, ka_n) in let uk1 = gsd_max_u64(mem + (uk0 & 0), 1968, ka_n) in let uk2 = gsd_put_u64(mem + (uk1 & 0), 2024, 0) in
-  let tv = mem + 1920 in let ut0 = gsd_put_u64(tv, 0, 0) in let ut1 = gsd_put_u64(tv, 8, 250000) in let _so = sys_setsockopt(cfd, 1, 20, tv + ((uk2 + ut0 + ut1) & 0), 16) in
-  let ufd = gsd_put_u64(mem, 1816, cfd + (_so & 0)) in let r = iterate(gsd_client_req_step, 256, 0 + (ufd & 0), mem) in
+  let tv = mem + 1920 in let ut0 = gsd_put_u64(tv, 0, 0) in let ut1 = gsd_put_u64(tv, 8, 250000) in let _so = sys_setsockopt(cfd, 1, 20, tv + ((uk2 + ut0 + ut1) & 0), 16) in let _so2 = sys_setsockopt(cfd, 1, 21, tv + (_so & 0), 16) in
+  let ufd = gsd_put_u64(mem, 1816, cfd + (_so2 & 0)) in let r = iterate(gsd_client_req_step, 256, 0 + (ufd & 0), mem) in
   let um = gsd_max_u64(mem + (r & 0), 1976, gsd_get_u64(mem, 2024)) in let ka_d = gsd_get_u64(mem + (um & 0), 1960) in let ud = gsd_put_u64(mem, 1960, ka_d > 0 ? (ka_d - 1) : 0) in let cl = sys_close(cfd) in
   (r + ud + cl) & 0;
 

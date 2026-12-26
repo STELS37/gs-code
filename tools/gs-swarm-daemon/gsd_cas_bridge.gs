@@ -366,7 +366,12 @@ effect(mmap, net_tcp, accept, fs_ro, read, write, close) fn w28_casb_serve_step(
   let srv = w28_casb_rd64(mem, 5992) in
   let cfd = sys_accept(srv, 0, 0) in
   cfd < 0 ? acc : (
-    let _h = serve_handle_client(mem, cfd) in
+    let tv = mem + 5968 in
+    let _tv0 = w28_casb_wr64(tv, 0, 5) in
+    let _tv1 = w28_casb_wr64(tv, 8, 0) in
+    let _so1 = sys_setsockopt(cfd, 1, 20, tv + ((_tv0 + _tv1) & 0), 16) in
+    let _so2 = sys_setsockopt(cfd, 1, 21, tv + (_so1 & 0), 16) in
+    let _h = serve_handle_client(mem + (_so2 & 0), cfd) in
     let _c = sys_close(cfd) in
     acc + 1 + ((_h + _c) & 0)
   );

@@ -273,11 +273,11 @@ fn mpm_pack_req(cbuf:int, cmd:int, task_h:int, delta_h:int, epoch:int, lease:int
 effect(mmap, openat, write, read, fsync, close, unlinkat)
 fn mpm_wal_cold_roundtrip(wal:int, wal_r:int, sz:int, ioctx:int) -> int =
   let _u0 = sys_unlinkat(0 - 100, "/tmp/gs_cp_mproc_wal.log", 0) in
-  let fdw = sys_openat(0 - 100, "/tmp/gs_cp_mproc_wal.log", 577, 420) in
+  let fdw = sys_openat(0 - 100, "/tmp/gs_cp_mproc_wal.log", 131649, 420) in
   let wn = fdw >= 0 ? mpm_write_all(fdw, wal, sz, ioctx) : 0 in
   let fs = fdw >= 0 ? sys_fsync(fdw) : (0 - 1) in
   let cw = fdw >= 0 ? sys_close(fdw) : (0 - 1) in
-  let fdr = (wn == sz && fs == 0 && cw == 0) ? sys_openat(0 - 100, "/tmp/gs_cp_mproc_wal.log", 0, 0) : (0 - 1) in
+  let fdr = (wn == sz && fs == 0 && cw == 0) ? sys_openat(0 - 100, "/tmp/gs_cp_mproc_wal.log", 131072, 0) : (0 - 1) in
   let rn = fdr >= 0 ? mpm_read_exact(fdr, wal_r, sz, ioctx) : 0 in
   let cr = fdr >= 0 ? sys_close(fdr) : (0 - 1) in
   let _u1 = sys_unlinkat(0 - 100, "/tmp/gs_cp_mproc_wal.log", 0) in

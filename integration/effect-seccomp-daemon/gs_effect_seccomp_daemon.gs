@@ -200,7 +200,7 @@ effect(net_tcp, fs_rw, read, write, close, mmap, exit_group)
 fn wal_append_file(b:int, seq:int, prev_crc:int, plen:int) -> int =
   let cp = iterate(copy_req_step, plen, 0, b) in
   let crc = cp == plen ? wal_encode(b, 1024, seq, plen, prev_crc) : -1 in
-  let fd = crc >= 0 ? sys_openat(-100, b + 256, 1089, 420) : -1 in
+  let fd = crc >= 0 ? sys_openat(-100, b + 256, 132161, 420) : -1 in
   let w1 = fd >= 0 ? sys_write(fd, b + 1024, 32) : -1 in
   let w2 = (fd >= 0 && w1 == 32) ? sys_write(fd, b + 3000, plen) : -1 in
   let fs = (fd >= 0 && w2 == plen) ? sys_fsync(fd) : -1 in

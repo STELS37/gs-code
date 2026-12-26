@@ -1012,7 +1012,7 @@ effect(mmap, openat, read, write, close, fstat, getpid) fn bnd_prepare(m:int, sr
   let _p0 = wr_u64_le(bp, 0, 6877954509372224559) + buf_set_byte(bp, 8, 98) + buf_set_byte(bp, 9, 110) + buf_set_byte(bp, 10, 100) + buf_set_byte(bp, 11, 95) in
   let p1 = gdcc18_sbuf_u64(bp, 12 + (_p0 & 0), sys_getpid(), gdcc18_o_tmp(m)) in
   let _p2 = buf_set_byte(bp + p1, 0, 46) + buf_set_byte(bp + p1, 1, 103) + buf_set_byte(bp + p1, 2, 115) + buf_set_byte(bp + p1, 3, 0) in
-  let out_fd = sys_openat(-100, bp + (_p2 & 0), 577, 420) in
+  let out_fd = sys_openat(-100, bp + (_p2 & 0), 131649, 420) in
   out_fd < 0 ? -1 :
   let _e1 = ntot > (n_cli + 1) ? iterate(bnd_emit_step, ntot - (n_cli + 1), 0, m, out_fd, (ntot - 1) | (ntot << 16) | (1 << 32)) : 0 in
   let _e2 = ntot > 0 ? iterate(bnd_emit_step, ntot, 0, m, out_fd, 0 | (ntot << 16)) : 0 in
@@ -1189,7 +1189,7 @@ effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, pipe2, dup2
     (added == 0 || ntot <= n_before) ? -1 : (
       let _clm = iterate(v2_clear_emit_step, ntot, 0, m, ntot) in
       let bp = m + 6353408 in
-      let out_fd = sys_openat(-100, bp, 577, 420) in
+      let out_fd = sys_openat(-100, bp, 131649, 420) in
       out_fd < 0 ? -1 : (
         let _e1 = ntot > 1 ? iterate(bnd_emit_step, ntot - 1, 0, m, out_fd, (ntot - 1) | (ntot << 16) | (1 << 32)) : 0 in
         let _e2 = ntot > 0 ? iterate(bnd_emit_step, ntot, 0, m, out_fd, 0 | (ntot << 16)) : 0 in
@@ -1909,7 +1909,7 @@ effect(mmap, openat, read, close, fstat) fn v2_read_file_raw(m:int, path:int) ->
   got + ((_cl + _z) & 0);
 
 effect(mmap, openat, write, close) fn v2_append_file(path:int, buf:int, len:int) -> int =
-  let fd = sys_openat(-100, path, 1089, 420) in
+  let fd = sys_openat(-100, path, 132161, 420) in
   fd < 0 ? fd :
   let w = gdcc18_write_all(fd, buf, len) in
   let _cl = sys_close(fd) in
@@ -2402,7 +2402,7 @@ effect(mmap, openat, read, write, close, fstat) fn cmd_bundle_extract(m:int, arg
   status != 1 ? (let _w = gdcc18_write_all(2, gdcc18_o_out(m), lit_bnd_miss(gdcc18_o_out(m))) in 1 + ((_w + _lm) & 0)) :
   let doff = rd_u64_le(o_v2_tmp(m), 0) in
   let dlen = rd_u64_le(o_v2_tmp(m), 8) in
-  let fd = sys_openat(-100, outp, 577, 420) in
+  let fd = sys_openat(-100, outp, 131649, 420) in
   fd < 0 ? (let _w = gdcc18_write_all(2, gdcc18_o_out(m), lit_bnd_io(gdcc18_o_out(m))) in 1 + ((_w + _lm) & 0)) :
   let nw = dlen == 0 ? 0 : gdcc18_write_all(fd, fb + doff, dlen) in
   let _cl = sys_close(fd) in

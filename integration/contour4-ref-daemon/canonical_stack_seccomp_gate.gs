@@ -234,13 +234,13 @@ fn k4c_run() -> int =
 
     // Persist 2 valid frames to on-disk WAL + fsync + close
     let wtot = f1 + f2 in
-    let wfd = sys_openat(0 - 100, pth + (_wp & 0), 577, 420) in
+    let wfd = sys_openat(0 - 100, pth + (_wp & 0), 131649, 420) in
     let _ww = wfd >= 0 ? sys_write(wfd, wal, wtot) : (0 - 1) in
     let _ws = wfd >= 0 ? sys_fsync(wfd + (_ww & 0)) : (0 - 1) in
     let _wc = wfd >= 0 ? sys_close(wfd + (_ws & 0)) : (0 - 1) in
 
     // Re-open on-disk WAL in fresh phase and replay-verify entire chain
-    let rfd = sys_openat(0 - 100, pth + (_wc & 0), 0, 0) in
+    let rfd = sys_openat(0 - 100, pth + (_wc & 0), 131072, 0) in
     let _rr = rfd >= 0 ? sys_read(rfd, rwal, 512) : (0 - 1) in
     let _rc = rfd >= 0 ? sys_close(rfd + (_rr & 0)) : (0 - 1) in
     let ch_ok = std_wal_verify_chain(rwal, _rr, 2, 1, 0, scr) in

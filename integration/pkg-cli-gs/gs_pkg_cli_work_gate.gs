@@ -7,8 +7,8 @@ import "std/slice.gs"
 // fail-closed symlink/tamper/missing/stale-anchor/dotdot checks, owner_lock TTL & depends_on DAG cycle detection.
 
 effect(mmap)     fn fx_mmap() -> int = sys_mmap_rw(1048576);
-effect(openat)   fn fx_open_w(p:int) -> int = sys_openat(0 - 100, p, 577, 384);
-effect(openat)   fn fx_open_r(p:int) -> int = sys_openat(0 - 100, p, 0, 0);
+effect(openat)   fn fx_open_w(p:int) -> int = sys_openat(0 - 100, p, 131649, 384);
+effect(openat)   fn fx_open_r(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
 effect(openat)   fn fx_open_nf(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
 effect(mkdirat)  fn fx_mkdir(p:int) -> int = sys_mkdirat(0 - 100, p, 448);
 effect(unlinkat) fn fx_unlink(p:int) -> int = sys_unlinkat(0 - 100, p, 0);

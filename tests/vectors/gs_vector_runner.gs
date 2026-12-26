@@ -238,7 +238,7 @@ fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   let st = sys_mmap_rw(1048576) in
   let has_file = (argc >= 2 && !(ub(cli_argv_ptr(1), 0) == 45 && ub(cli_argv_ptr(1), 1) == 0)) ? 1 : 0 in
-  let fd = has_file == 1 ? sys_openat(0 - 100, cli_argv_ptr(1), 0, 0) : 0 in
+  let fd = has_file == 1 ? sys_openat(0 - 100, cli_argv_ptr(1), 131072, 0) : 0 in
   fd < 0 ? sys_exit(2) :
   let s0 = gs_set(gs_set(gs_set(gs_set(gs_set(gs_set(st, 25, 0), 2, 4096), 3, 0), 4, 0), 5, 0), 20, fd) in
   let nlen = iterate(read_all_v, 16, 0, s0) in

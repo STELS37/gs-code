@@ -217,11 +217,11 @@ fn wc_check_incoming(epoch:int, cur_ep:int, gen:int, min_gen:int, prev_r:int, ta
 effect(mmap, openat, write, read, fsync, close, unlinkat)
 fn wc_cold_rt(src:int, dst:int, sz:int, ioctx:int) -> int =
   let _u0 = sys_unlinkat(0 - 100, "/tmp/gs_cp_compact_wal.log", 0) in
-  let fdw = sys_openat(0 - 100, "/tmp/gs_cp_compact_wal.log", 577, 420) in
+  let fdw = sys_openat(0 - 100, "/tmp/gs_cp_compact_wal.log", 131649, 420) in
   let wn = fdw >= 0 ? wc_write_all(fdw, src, sz, ioctx) : 0 in
   let fs = fdw >= 0 ? sys_fsync(fdw) : (0 - 1) in
   let cw = fdw >= 0 ? sys_close(fdw) : (0 - 1) in
-  let fdr = (wn == sz && fs == 0 && cw == 0) ? sys_openat(0 - 100, "/tmp/gs_cp_compact_wal.log", 0, 0) : (0 - 1) in
+  let fdr = (wn == sz && fs == 0 && cw == 0) ? sys_openat(0 - 100, "/tmp/gs_cp_compact_wal.log", 131072, 0) : (0 - 1) in
   let rn = fdr >= 0 ? wc_read_exact(fdr, dst, sz, ioctx) : 0 in
   let cr = fdr >= 0 ? sys_close(fdr) : (0 - 1) in
   let _u1 = sys_unlinkat(0 - 100, "/tmp/gs_cp_compact_wal.log", 0) in

@@ -351,7 +351,9 @@ effect(mmap, net_tcp, fs_rw, read, write, close, rename) fn gp_loop_step(stopped
       gp_get_epoll_fd(ev_out) != lfd ? 0 : (
         let cfd = sys_accept(lfd, 0, 0) in
         cfd < 0 ? 0 : (
-          let rn = sys_read(cfd, req_buf, 4000) in
+          let _tv0 = gp_put_u64_le(req_buf, 0, 5) + gp_put_u64_le(req_buf, 8, 0) in
+          let _so = sys_setsockopt(cfd, 1, 20, req_buf + (_tv0 & 0), 16) + sys_setsockopt(cfd, 1, 21, req_buf + (_tv0 & 0), 16) in
+          let rn = sys_read(cfd + (_so & 0), req_buf, 4000) in
           rn <= 0 ? (sys_close(cfd) & 0) : (
             gp_is_quit(req_buf, rn) == 1 ? (
               let qw = sys_write(cfd, rep_buf + ((gp_put_u8(rep_buf,0,66)+gp_put_u8(rep_buf,1,89)+gp_put_u8(rep_buf,2,69)+gp_put_u8(rep_buf,3,10)) & 0), 4) in

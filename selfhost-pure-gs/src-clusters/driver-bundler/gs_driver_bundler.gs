@@ -666,7 +666,7 @@ fn cmd_bundle(m:int, src:int, out_path:int, argc:int) -> int =
   let _run = iterate(dfs_step, 2048, 0, m) in
   let _dep = (_hz + _en + _cp + _z0 + _wm + _wd + _ws + _wc + _wci + _wt + _run) & 0 in
   gdb18_rd_u64_le(h, 40) != 0 ? (1 + _dep) :
-  let out_fd = sys_openat(-100, out_path, 577, 420) in
+  let out_fd = sys_openat(-100, out_path, 131649, 420) in
   out_fd < 0 ? (emit_gs_err(m, 8, out_path, 1, 1) & 0) + 1 :
   let ndep = argc >= 6 ? (argc - 4) / 2 : 0 in
   let dr = ndep > 0 ? iterate(emit_cli_deps_step, ndep, 0, m, out_fd, argc) : 0 in

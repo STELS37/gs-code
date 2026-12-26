@@ -5,7 +5,7 @@
 
 effect(openat, read, close, mmap)
 fn check_one(p:int, exp_n:int, b0:int, b1:int, b2:int, b3:int, buf:int, err:int) -> int =
-  let fd = sys_openat(0 - 100, p, 0, 0) in
+  let fd = sys_openat(0 - 100, p, 131072, 0) in
   fd < 0 ? err :
   let n = sys_read(fd, buf, 262144) in
   let _cl = sys_close(fd) in
@@ -20,7 +20,7 @@ fn check_one(p:int, exp_n:int, b0:int, b1:int, b2:int, b3:int, buf:int, err:int)
 
 effect(openat, read, close, mmap)
 fn check_nonempty(p:int, buf:int, err:int) -> int =
-  let fd = sys_openat(0 - 100, p, 0, 0) in
+  let fd = sys_openat(0 - 100, p, 131072, 0) in
   fd < 0 ? err :
   let n = sys_read(fd, buf, 262144) in
   let _cl = sys_close(fd) in

@@ -265,7 +265,7 @@ fn srv_run_parent(lfd:int, ep:int, pid:int, mem:int) -> int =
   let wlen2 = srv_wal_pack(wbuf + wlen, 2, resp200 + 17 + (is_s1 & 0), 12) in
   let wtot = wlen + wlen2 in
   let p = srv_wal_path(mem + 3584) in
-  let wfd = sys_openat(0 - 100, p + (wtot & 0), 577, 420) in
+  let wfd = sys_openat(0 - 100, p + (wtot & 0), 131649, 420) in
   (wfd < 0) ? sys_exit(32) :
   let _ww = sys_write(wfd, wbuf, wtot) in
   let _ws = sys_fsync(wfd + (_ww & 0)) in
@@ -290,7 +290,7 @@ fn srv_run_parent(lfd:int, ep:int, pid:int, mem:int) -> int =
   let stv = srv_get32le(stp + (_wt & 0), 0) in
   (stv != 0 || _wt < 0) ? sys_exit(37) :
   let rbuf = mem + 5632 in
-  let rfd = sys_openat(0 - 100, p + (stv & 0), 0, 0) in
+  let rfd = sys_openat(0 - 100, p + (stv & 0), 131072, 0) in
   (rfd < 0) ? sys_exit(34) :
   let rr = sys_read(rfd, rbuf, wtot) in
   let _rc = sys_close(rfd + (rr & 0)) in

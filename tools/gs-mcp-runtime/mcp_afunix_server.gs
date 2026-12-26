@@ -118,6 +118,13 @@ effect(mmap, net_tcp, fs_rw, read, write, close) fn m_handle_client(cfd:int, req
     (code == 5 ? 1 : 0) + ((_w + _c) & 0)
   );
 
+effect(mmap, net_tcp) fn m_set_client_to(cfd:int, tv:int) -> int =
+  let u0 = m_u64(tv, 0, 5) in
+  let u1 = m_u64(tv, 8, 0) in
+  let s1 = sys_setsockopt(cfd, 1, 20, tv + ((u0 + u1) & 0), 16) in
+  let s2 = sys_setsockopt(cfd, 1, 21, tv + (s1 & 0), 16) in
+  (s1 + s2) & 0;
+
 effect(mmap, net_tcp, fs_rw, read, write, close) fn m_loop_step(done:int, iter:int, sctx:int) -> int =
   done != 0 ? done : (
     let ep = m_g64(sctx, 0) in
@@ -130,7 +137,7 @@ effect(mmap, net_tcp, fs_rw, read, write, close) fn m_loop_step(done:int, iter:i
       let fd = m_get_ev_fd(ev_out) in
       fd != lfd ? 0 : (
         let cfd = sys_accept(lfd, 0, 0) in
-        cfd < 0 ? 0 : m_handle_client(cfd, req_buf, rep_buf)
+        cfd < 0 ? 0 : m_handle_client(cfd + m_set_client_to(cfd, req_buf), req_buf, rep_buf)
       )
     )
   );
