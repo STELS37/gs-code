@@ -3,7 +3,7 @@ set -eu
 
 DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 REPO=$(CDPATH= cd -- "$DIR/../.." && pwd)
-GS_DRIVER="$REPO/selfhost-pure-gs/runtime/gs_driver_p3.elf"
+GS_DRIVER="$REPO/bootstrap/gs-seed.x86_64.elf"
 [ -x "$GS_DRIVER" ] || { echo "MISSING_GS_DRIVER $GS_DRIVER" >&2; exit 1; }
 
 WORK="$DIR/.build_tmp"
