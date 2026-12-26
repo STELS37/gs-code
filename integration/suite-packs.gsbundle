@@ -1,6 +1,6 @@
 GSBUNDLE
 COUNT 741
-TOTAL_BYTES 12356340
+TOTAL_BYTES 12357114
 integration/agent-ecosystem-gate/gs_agent_ecosystem_gate.gs	29935	b2f630e2625be5bd3f13412cb5d997e99f3c8d352b97c7d5374819bb63e08a5f
 // Pure-GS zero-libc port of integration/agent-ecosystem-gate/gs_agent_ecosystem_gate.c
 
@@ -136637,7 +136637,7 @@ static const gs_nr_entry_t GS_NR_MODULES[NR_MODULE_COUNT] = {
     {"native-zero-cli.mjs", "other", 15687u, 404u, 4u, 10u, "5edb8cbb3a4d0ae5"},
 };
 
-integration/native-runtime-dispatch/gs_nr_dispatch.gs	35194	59a5cfa2854b456194f85fb438c515e93701f45bf6d66dbf726109ff194662b3
+integration/native-runtime-dispatch/gs_nr_dispatch.gs	35968	dc28915a2d92ca2ae80f4fe8be1fa7bac8b92aa2f3c2bc8789ee016bcb026db1
 // Pure-GS zero-libc replacement for integration/native-runtime-dispatch/gs_nr_dispatch.c
 // Built with: gs_driver_p3.elf --det-compile gs_nr_dispatch.gs gs_nr_dispatch.elf --cli --no-isolate
 
@@ -136962,17 +136962,10 @@ fn lit_root(buf:int, off:int) -> int =
 
 effect(mmap)
 fn lit_def_root(buf:int, off:int) -> int =
-  let _c0 = put_u56(buf, off + 0, 32211496498000687) in
-  let b0 = buf in
-  let _c1 = put_u56(b0, off + 7, 13356267626392175) in
-  let b1 = b0 in
-  let _c2 = put_u56(b1, off + 14, 28539402215846759) in
-  let b2 = b1 in
-  let _c3 = put_u56(b2, off + 21, 32201832787765551) in
-  let b3 = b2 in
-  let _c4 = buf_set_byte(b3, off + 28, 97) + buf_set_byte(b3, off + 29, 116) + buf_set_byte(b3, off + 30, 105) + buf_set_byte(b3, off + 31, 111) + buf_set_byte(b3, off + 32, 110) in
-  let b4 = b3 in
-  b4;
+  let _c0 = put_u56(buf, off + 0, 31362673454314799) in
+  let _c1 = put_u56(buf, off + 7, 27700461090660707) in
+  let _c2 = put_u56(buf, off + 14, 32483075550443621) in
+  _c0 + _c1 + _c2 >= 0 ? buf : buf;
 
 effect(mmap)
 fn lit_dom_0(buf:int, off:int) -> int =
@@ -137579,6 +137572,24 @@ fn do_exec_route(b:int, argc:int, idx:int) -> int =
     )
   );
 
+effect(mmap)
+fn find_last_slash_step(b:int, i:int) -> int =
+  buf_byte(b, 4096 + i) == 47 ? (let z = wr64(b, 112, i + 1) in z != 999999999 ? b : b) : b;
+
+effect(mmap, openat, fstat, read, close, write, execve)
+fn do_join_flat_and_exec(b:int, argc:int, idx:int, root_len:int, need_slash:int, rlen:int) -> int =
+  let z0 = wr64(b, 112, 0) in
+  let b0 = z0 != 999999999 ? iterate(find_last_slash_step, rlen, b) : b in
+  let bstart = rd64(b0, 112) in
+  let blen = rlen - bstart in
+  let total = root_len + need_slash + blen in
+  total >= 512 ? (let b_e = emit_msg_err_path_len(b0) in b_e != 0 ? 3 : 3) : (
+    let z1 = wr64(b0, 88, 4096 + bstart) + wr64(b0, 96, 1280 + root_len + need_slash) in
+    let b1 = z1 != 999999999 ? iterate(copy_buf_step, blen, b0) : b0 in
+    let z2 = buf_set_byte(b1, 1280 + total, 0) in
+    do_exec_route(z2 != 999999999 ? b1 : b1, argc, idx)
+  );
+
 effect(mmap, openat, fstat, read, close, write, execve)
 fn do_join_and_exec(b:int, argc:int, idx:int, root_len:int, dom_id:int) -> int =
   let need_slash = (root_len > 0 && buf_byte(b, 768 + root_len - 1) != 47) ? 1 : 0 in
@@ -137593,7 +137604,9 @@ fn do_join_and_exec(b:int, argc:int, idx:int, root_len:int, dom_id:int) -> int =
     let b2 = iterate(copy_buf_step, rlen, b1) in
     let z3 = buf_set_byte(b2, 1280 + total, 0) in
     let b3 = b2 in
-    do_exec_route(b3, argc, idx)
+    let fd = sys_openat(0 - 100, b3 + 1280, 655360, 0) in
+    fd >= 0 ? (let _c = sys_close(fd) in do_exec_route(b3, argc, idx)) :
+      do_join_flat_and_exec(b3, argc, idx, root_len, need_slash, rlen)
   );
 
 effect(mmap, openat, fstat, read, close, write, execve)
@@ -137629,9 +137642,9 @@ fn main() -> int =
         let br = lit_root(bl, 4096) in
         cmp_buf_lit(br, 256, n1, 6) == 1 ? do_root_branch(br, argc) : (
           let bd = lit_def_root(br, 768) in
-          let z = buf_set_byte(bd, 768 + 33, 0) in
-          let bd2 = bd in
-          do_dispatch(bd2, argc, 1, 33)
+          let z = buf_set_byte(bd, 768 + 21, 0) in
+          let bd2 = z != 999999999 ? bd : bd in
+          do_dispatch(bd2, argc, 1, 21)
         )
       )
     )
