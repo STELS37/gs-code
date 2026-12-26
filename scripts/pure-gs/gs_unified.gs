@@ -2098,6 +2098,69 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_cat_file(b:int, ac:int) -> int =
     )
   );
 
+// Slice 17: native zero-libc file-size <path> (streaming 16 KiB chunks via sys_openat + iterate)
+effect(mmap) fn gu_is_file_size(p:int) -> int =
+  gu_cstr_len(p) == 9 &&
+  buf_byte(p, 0) == 102 && buf_byte(p, 1) == 105 && buf_byte(p, 2) == 108 && buf_byte(p, 3) == 101 &&
+  buf_byte(p, 4) == 45 && buf_byte(p, 5) == 115 && buf_byte(p, 6) == 105 && buf_byte(p, 7) == 122 &&
+  buf_byte(p, 8) == 101 ? 1 : 0;
+
+// Arena at fzctx = b + 3072: +0 fd, +8 done, +16 total
+// Buffer: b + 65536 (16384 B)
+effect(fs_ro, fs_rw, mmap) fn gu_fz_chunk_step(acc:int, i:int, b:int) -> int =
+  acc < 0 ? (acc + (i & 0)) : (
+    let c = b + 3072 in
+    rd_u64_le(c, 8) == 1 ? acc : (
+      let nr = sys_read(rd_u64_le(c, 0), b + 65536, 16384) in
+      nr < 0 ? (0 - 1) : (
+        nr == 0 ? (
+          let _d = wr_u64_le(c, 8, 1) in
+          acc + (_d & 0)
+        ) : (
+          let tot = rd_u64_le(c, 16) + nr in
+          let _t = wr_u64_le(c, 16, tot) in
+          acc + 1 + (_t & 0)
+        )
+      )
+    )
+  );
+
+effect(fs_ro, fs_rw, mmap) fn gu_cmd_file_size(b:int, ac:int) -> int =
+  ac < 3 ? (
+    let _w = sys_write(2, "GS_UNIFIED_FSIZE=FAIL reason=missing_arg\n", 41) in
+    sys_exit(2 + (_w & 0))
+  ) :
+  ac > 3 ? (
+    let _w = sys_write(2, "GS_UNIFIED_FSIZE=FAIL reason=extra_arg\n", 39) in
+    sys_exit(2 + (_w & 0))
+  ) : (
+    let fp = cli_argv_ptr(2) in
+    buf_byte(fp, 0) == 45 ? (
+      let _w = sys_write(2, "GS_UNIFIED_FSIZE=FAIL reason=unknown_option\n", 44) in
+      sys_exit(2 + (_w & 0))
+    ) : (
+      let fd = sys_openat(0 - 100, fp, 0, 0) in
+      fd < 0 ? (
+        let _w = sys_write(2, "GS_UNIFIED_FSIZE=FAIL reason=open_failed\n", 41) in
+        sys_exit(1 + (_w & 0))
+      ) : (
+        let c = b + 3072 in
+        let _z = wr_u64_le(c, 0, fd) + wr_u64_le(c, 8, 0) + wr_u64_le(c, 16, 0) in
+        let rc = iterate(gu_fz_chunk_step, 65536 + (_z & 0), 0, b) in
+        let _cl = sys_close(fd) in
+        rc < 0 ? (
+          let _w = sys_write(2, "GS_UNIFIED_FSIZE=FAIL reason=io_failed\n", 39) in
+          sys_exit(1 + ((_w + _cl) & 0))
+        ) : (
+          let total = rd_u64_le(c, 16) in
+          let _w0 = gu_emit_u64(1, b, total) in
+          let _w1 = sys_write(1, "\n", 1) in
+          sys_exit(0 + ((_w0 + _w1 + _cl) & 0))
+        )
+      )
+    )
+  );
+
 effect(fs_rw, mmap) fn gu_cmd_route(ac:int) -> int =
   ac < 3 ? (
     let _w = sys_write(2, "GS_ROUTE=FAIL reason=missing_cmd\n", 33) in
@@ -2120,6 +2183,7 @@ effect(fs_rw, mmap) fn gu_cmd_route(ac:int) -> int =
     gu_is_file_stats(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=file-stats kind=native target=gs_unified.elf\n", 58) in sys_exit(0 + (_w & 0))) :
     gu_is_head_bytes(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=head-bytes kind=native target=gs_unified.elf\n", 58) in sys_exit(0 + (_w & 0))) :
     gu_is_cat_file(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=cat-file kind=native target=gs_unified.elf\n", 56) in sys_exit(0 + (_w & 0))) :
+    gu_is_file_size(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=file-size kind=native target=gs_unified.elf\n", 57) in sys_exit(0 + (_w & 0))) :
     gu_is_sha256(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=sha256 kind=native target=gs_unified.elf\n", 54) in sys_exit(0 + (_w & 0))) :
     gu_is_verify(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=verify-manifest kind=native target=gs_unified.elf\n", 63) in sys_exit(0 + (_w & 0))) :
     gu_is_help(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=help kind=native target=gs_unified.elf\n", 52) in sys_exit(0 + (_w & 0))) :
@@ -2175,6 +2239,7 @@ effect(fs_ro, fs_rw, mmap) fn main(x:int) -> int =
     gu_is_file_stats(cmd) == 1 ? gu_cmd_file_stats(b, ac) :
     gu_is_head_bytes(cmd) == 1 ? gu_cmd_head_bytes(b, ac) :
     gu_is_cat_file(cmd) == 1 ? gu_cmd_cat_file(b, ac) :
+    gu_is_file_size(cmd) == 1 ? gu_cmd_file_size(b, ac) :
     gu_is_route(cmd) == 1 ? gu_cmd_route(ac) :
     (
       let _w = sys_write(2, "GS_UNIFIED=FAIL reason=unknown_cmd\n", 35) in
