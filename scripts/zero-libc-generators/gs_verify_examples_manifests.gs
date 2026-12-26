@@ -1,6 +1,7 @@
 import "std/slice.gs"
 import "std/arena.gs"
 import "std/hash_io.gs"
+import "std/codec_json.gs"
 
 // Pure-GS ABI v2 zero-libc Examples Manifest Validator (replaces gs_verify_examples_manifests.c).
 // Buffer layout inside sys_mmap_rw(2097152):
@@ -339,63 +340,28 @@ fn json_is_valid_object(b:int, buf_off:int, len:int) -> int =
   rd_u64_le(b1 + ((_sv + _w2) & 0), 8480) == (len + (_w2 & 0)) ? 1 : 0;
 
 effect(mmap)
-fn key_eq_cstr_step(acc:int, i:int, b:int) -> int =
-  acc == 0 ? 0 :
-  let ks = acc & 16777215 in
-  let kp = (acc >> 24) & 16777215 in
-  buf_byte(b, 262144 + ks + i) == buf_byte(b, 12048 + kp + i) ? acc : 0;
-
-effect(mmap)
-fn obj_find_step(acc:int, i:int, b:int) -> int =
-  // acc: 0=continue, 1=found, 2=not_found
-  acc != 0 ? acc :
-  let _w = j_ws(b) in
-  let oe = rd_u64_le(b, 8584) in
-  let _jl = wr_u64_le(b, 8472, oe) in
-  let ks0 = rd_u64_le(b + ((_w + _jl) & 0), 8480) in
-  (ks0 >= oe || buf_byte(b, 262144 + ks0) != 34) ? 2 :
-  let _ss = j_str_skip(b + ((_w + _jl) & 0)) in
-  _ss == 0 ? 2 :
-  let b1 = b + (_ss & 0) in
-  let ke = rd_u64_le(b1, 8480) - 1 in
-  let ks = ks0 + 1 in
-  let b1k = b1 + ((ke + ks) & 0) in
-  let _w1 = j_ws(b1k) in
-  let pc = rd_u64_le(b1k + (_w1 & 0), 8480) in
-  (pc >= oe || buf_byte(b1k, 262144 + pc) != 58) ? 2 :
-  let _p1 = wr_u64_le(b1k, 8480, pc + 1) in
-  let _w2 = j_ws(b1k + (_p1 & 0)) in
-  let vs = rd_u64_le(b1k + ((_p1 + _w2) & 0), 8480) in
-  let _sv = j_skip_val(b1k + ((_w1 + _w2 + vs) & 0)) in
-  _sv == 0 ? 2 :
-  let b2 = b1 + (_sv & 0) in
-  let ve = rd_u64_le(b2, 8480) in
-  let klen = bslice_cstr_len(b2 + 12048, 65536) in
-  let matched = ((ke - ks) == klen && iterate(key_eq_cstr_step, klen, ks, b2) != 0) ? 1 : 0 in
-  matched == 1 ?
-    (let _ws = wr_u64_le(b2, 8592, vs) in let _we = wr_u64_le(b2, 8600, ve) in 1 + ((_ws + _we) & 0)) :
-  let _w3 = j_ws(b2) in
-  let pn = rd_u64_le(b2 + (_w3 & 0), 8480) in
-  pn >= oe ? 2 :
-  buf_byte(b2, 262144 + pn) == 44 ? (wr_u64_le(b2, 8480, pn + 1) + (_w3 & 0)) : 2;
-
-effect(mmap)
+/// [verify manifests] Find top-level key from b+12048 inside b+262144+obj_s..obj_e via canonical std/codec_json.gs. Sets val_start (b+8592) and val_end (b+8600).
 fn obj_find_key_in_main(b:int, obj_s:int, obj_e:int) -> int =
+  obj_e <= obj_s + 3 ? 0 :
+  let olen = obj_e - obj_s in
+  let base_ptr = b + 262144 + obj_s in
+  let sl = slice_make(b + 12560, base_ptr, olen) in
+  let scr = b + 12592 in
+  let voff0 = json_find_val_off(sl, b + 12048, scr) in
+  voff0 < 0 ? 0 :
+  let voff = j_skip_ws_at(base_ptr, voff0, olen, scr) in
+  voff >= olen ? 0 :
+  let vs = obj_s + voff in
   let _0 = wr_u64_le(b, 8464, 262144) in
   let _1 = wr_u64_le(b, 8472, obj_e) in
-  let _2 = wr_u64_le(b, 8480, obj_s) in
+  let _2 = wr_u64_le(b, 8480, vs) in
   let _3 = wr_u64_le(b, 8584, obj_e) in
-  let b0 = b + ((_0+_1+_2+_3) & 0) in
-  let _w = j_ws(b0) in
-  let b1 = b0 + (_w & 0) in
-  let p = rd_u64_le(b1, 8480) in
-  (p >= obj_e || buf_byte(b1, 262144 + p) != 123) ? 0 :
-  let _p1 = wr_u64_le(b1, 8480, p + 1) in
-  let _w2 = j_ws(b1 + (_p1 & 0)) in
-  let b2 = b1 + ((_p1 + _w2) & 0) in
-  let p2 = rd_u64_le(b2, 8480) in
-  (p2 < obj_e && buf_byte(b2, 262144 + p2) == 125) ? 0 :
-  (iterate(obj_find_step, 128, 0, b2) == 1 ? 1 : 0);
+  let _sv = j_skip_val(b + ((_0 + _1 + _2 + _3) & 0)) in
+  _sv == 0 ? 0 :
+  let ve = rd_u64_le(b + (_sv & 0), 8480) in
+  let _ws = wr_u64_le(b, 8592, vs) in
+  let _we = wr_u64_le(b, 8600, ve) in
+  1 + ((_ws + _we) & 0);
 
 effect(mmap)
 fn span_to_sbuf(b:int, vs:int, ve:int) -> int =
@@ -703,6 +669,22 @@ fn w22_gs_verify_examples_manifests_69f776_eq_elf_flag(a:int) -> int =
    buf_byte(a, 9) == 108 && buf_byte(a, 10) == 102 && buf_byte(a, 11) == 54 &&
    buf_byte(a, 12) == 52 && buf_byte(a, 13) == 0) ? 1 : 0;
 
+effect(write, mmap, exit_group)
+/// [verify manifests] Run permanent JSON regression selftests (top-level, escaped quote, nested object, missing key).
+fn ve_selftest(b:int) -> int =
+  let _k = set_key_schema(b) in
+  let _j1 = buf_set_byte(b, 262144 + 0, 123) + buf_set_byte(b, 262144 + 1, 34) + buf_set_byte(b, 262144 + 2, 115) + buf_set_byte(b, 262144 + 3, 99) + buf_set_byte(b, 262144 + 4, 104) + buf_set_byte(b, 262144 + 5, 101) + buf_set_byte(b, 262144 + 6, 109) + buf_set_byte(b, 262144 + 7, 97) + buf_set_byte(b, 262144 + 8, 34) + buf_set_byte(b, 262144 + 9, 58) + buf_set_byte(b, 262144 + 10, 34) + buf_set_byte(b, 262144 + 11, 79) + buf_set_byte(b, 262144 + 12, 75) + buf_set_byte(b, 262144 + 13, 34) + buf_set_byte(b, 262144 + 14, 125) in
+  let t1 = (obj_find_key_in_main(b + ((_k + _j1) & 0), 0, 15) == 1 && buf_byte(b, 262144 + rd_u64_le(b, 8592) + 1) == 79) ? 1 : 0 in
+  let _j2 = buf_set_byte(b, 262144 + 0, 123) + buf_set_byte(b, 262144 + 1, 34) + buf_set_byte(b, 262144 + 2, 97) + buf_set_byte(b, 262144 + 3, 34) + buf_set_byte(b, 262144 + 4, 58) + buf_set_byte(b, 262144 + 5, 34) + buf_set_byte(b, 262144 + 6, 120) + buf_set_byte(b, 262144 + 7, 92) + buf_set_byte(b, 262144 + 8, 34) + buf_set_byte(b, 262144 + 9, 121) + buf_set_byte(b, 262144 + 10, 34) + buf_set_byte(b, 262144 + 11, 44) + buf_set_byte(b, 262144 + 12, 34) + buf_set_byte(b, 262144 + 13, 115) + buf_set_byte(b, 262144 + 14, 99) + buf_set_byte(b, 262144 + 15, 104) + buf_set_byte(b, 262144 + 16, 101) + buf_set_byte(b, 262144 + 17, 109) + buf_set_byte(b, 262144 + 18, 97) + buf_set_byte(b, 262144 + 19, 34) + buf_set_byte(b, 262144 + 20, 58) + buf_set_byte(b, 262144 + 21, 34) + buf_set_byte(b, 262144 + 22, 79) + buf_set_byte(b, 262144 + 23, 75) + buf_set_byte(b, 262144 + 24, 34) + buf_set_byte(b, 262144 + 25, 125) in
+  let t2 = (obj_find_key_in_main(b + (_j2 & 0), 0, 26) == 1 && buf_byte(b, 262144 + rd_u64_le(b, 8592) + 1) == 79) ? 1 : 0 in
+  let _j3 = buf_set_byte(b, 262144 + 0, 123) + buf_set_byte(b, 262144 + 1, 34) + buf_set_byte(b, 262144 + 2, 110) + buf_set_byte(b, 262144 + 3, 34) + buf_set_byte(b, 262144 + 4, 58) + buf_set_byte(b, 262144 + 5, 123) + buf_set_byte(b, 262144 + 6, 34) + buf_set_byte(b, 262144 + 7, 115) + buf_set_byte(b, 262144 + 8, 99) + buf_set_byte(b, 262144 + 9, 104) + buf_set_byte(b, 262144 + 10, 101) + buf_set_byte(b, 262144 + 11, 109) + buf_set_byte(b, 262144 + 12, 97) + buf_set_byte(b, 262144 + 13, 34) + buf_set_byte(b, 262144 + 14, 58) + buf_set_byte(b, 262144 + 15, 34) + buf_set_byte(b, 262144 + 16, 87) + buf_set_byte(b, 262144 + 17, 34) + buf_set_byte(b, 262144 + 18, 125) + buf_set_byte(b, 262144 + 19, 44) + buf_set_byte(b, 262144 + 20, 34) + buf_set_byte(b, 262144 + 21, 115) + buf_set_byte(b, 262144 + 22, 99) + buf_set_byte(b, 262144 + 23, 104) + buf_set_byte(b, 262144 + 24, 101) + buf_set_byte(b, 262144 + 25, 109) + buf_set_byte(b, 262144 + 26, 97) + buf_set_byte(b, 262144 + 27, 34) + buf_set_byte(b, 262144 + 28, 58) + buf_set_byte(b, 262144 + 29, 34) + buf_set_byte(b, 262144 + 30, 79) + buf_set_byte(b, 262144 + 31, 75) + buf_set_byte(b, 262144 + 32, 34) + buf_set_byte(b, 262144 + 33, 125) in
+  let t3 = (obj_find_key_in_main(b + (_j3 & 0), 0, 34) == 1 && buf_byte(b, 262144 + rd_u64_le(b, 8592) + 1) == 79) ? 1 : 0 in
+  let _km = buf_set_byte(b, 12048, 109) + buf_set_byte(b, 12049, 105) + buf_set_byte(b, 12050, 115) + buf_set_byte(b, 12051, 0) in
+  let t4 = obj_find_key_in_main(b + (_km & 0), 0, 34) == 0 ? 1 : 0 in
+  (t1 + t2 + t3 + t4) == 4 ?
+    (let _w = sys_write(1, "GS_VERIFY_EXAMPLES_MANIFESTS_SELFTEST=PASS 4/4\n", 47) in sys_exit(_w >= 0 ? 0 : 1)) :
+    (let _w = sys_write(2, "GS_VERIFY_EXAMPLES_MANIFESTS_SELFTEST=FAIL\n", 43) in sys_exit(_w >= 0 ? 1 : 1));
+
 effect(openat, getdents64, read, write, close, mmap, exit_group)
 fn main(x:int) -> int =
   let b = sys_mmap_rw(2097152) in
@@ -715,6 +697,13 @@ fn main(x:int) -> int =
   argc == 1 ?
     (let _d0 = buf_set_byte(b + 9232, 0, 46) in let _d1 = buf_set_byte(b + 9232, 1, 0) in
      w22_gs_verify_examples_manifests_69f776_run_root(b + _zz, b + 9232 + ((_d0 + _d1) & 0))) :
+  argc == 2 ?
+    (let a1 = cli_argv_ptr(1) in
+     (buf_byte(a1, 0) == 45 && buf_byte(a1, 1) == 45 && buf_byte(a1, 2) == 115 && buf_byte(a1, 3) == 101 &&
+      buf_byte(a1, 4) == 108 && buf_byte(a1, 5) == 102 && buf_byte(a1, 6) == 116 && buf_byte(a1, 7) == 101 &&
+      buf_byte(a1, 8) == 115 && buf_byte(a1, 9) == 116 && buf_byte(a1, 10) == 0) ?
+       ve_selftest(b + _zz) :
+     (let _w = sys_write(2, "{\"ok\":false,\"error\":\"bad args\"}\n", 32) in sys_exit(_w >= 0 ? 2 : 2))) :
   argc == 3 ?
     (let a1 = cli_argv_ptr(1) in
      let a2 = cli_argv_ptr(2) in

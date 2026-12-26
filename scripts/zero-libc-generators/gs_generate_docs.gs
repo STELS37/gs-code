@@ -1,3 +1,6 @@
+import "std/arena.gs"
+import "std/codec_json.gs"
+
 // Pure-GS ABI v2 zero-libc Documentation Generator & Drift Gate (replaces gs_generate_docs.c).
 // Embeds reusable FIPS 180-4 streaming SHA-256 (from w25_sha256_stream.gs).
 // Zero string literals passed to user functions (ABI v2 safe); constant prose encoded as LE u64 chunks.
@@ -142,33 +145,16 @@ fn j_expect(b:int, ch:int) -> int =
   s256_set_u32(b, 4360, jpos + 1);
 
 effect(mmap)
-fn j_key_eq_step(acc:int, i:int, b:int) -> int =
-  let jpos = s256_get_u32(b, 4372) in
-  (acc == 1 && buf_byte(b, 8192 + jpos + 1 + i) == buf_byte(b, 4416 + i)) ? 1 : 0;
-
-effect(mmap)
-fn j_seek_step(acc:int, i:int, b:int) -> int =
-  acc == 1 ? 1 :
-  let jpos = s256_get_u32(b, 4360) in
-  let jlen = s256_get_u32(b, 4352) in
-  let klen = s256_get_u32(b, 4364) in
-  jpos + klen + 2 >= jlen ? 0 :
-  let match_q = (buf_byte(b, 8192 + jpos) == 34 && buf_byte(b, 8192 + jpos + klen + 1) == 34) ? 1 : 0 in
-  let _s0 = s256_set_u32(b, 4372, jpos) in
-  let eq = match_q == 1 ? iterate(j_key_eq_step, klen + (_s0 & 0), 1, b) : 0 in
-  eq == 1 ? (
-    let _u = s256_set_u32(b, 4360, jpos + klen + 2) in
-    j_expect(b + (_u & 0), 58) == 0 ? 1 : 0
-  ) :
-  let _u = s256_set_u32(b, 4360, jpos + 1) in
-  (_u >= 0 ? 0 : 0);
-
-effect(mmap)
+/// [docs gen] Find top-level JSON key from b+4416 (length klen) via canonical std/codec_json.gs. Returns 0 on hit (sets jpos at b+4360), 1 on miss/invalid.
 fn j_find_key_buf(b:int, klen:int) -> int =
-  let _u = s256_set_u32(b, 4360, 0) in
-  let _k = s256_set_u32(b, 4364, klen) in
   let jlen = s256_get_u32(b, 4352) in
-  iterate(j_seek_step, jlen + ((_u + _k) & 0), 0, b) == 1 ? 0 : 1;
+  (klen < 1 || klen > 126 || jlen <= 3) ? 1 :
+  let _z = buf_set_byte(b, 4416 + klen, 0) in
+  let _k = s256_set_u32(b, 4364, klen) in
+  let sl = slice_make(b + 4544, b + 8192, jlen) in
+  let voff = json_find_val_off(sl, b + 4416, b + 4576 + ((_z + _k) & 0)) in
+  voff < 0 ? 1 :
+  (let _u = s256_set_u32(b, 4360, voff) in _u & 0);
 
 effect(mmap)
 fn emit_pairs_step(acc:int, i:int, b:int) -> int =
@@ -319,12 +305,46 @@ fn w22_gs_generate_docs_2e5fd7_is_flag_check(p:int) -> int =
 fn is_flag_root(p:int) -> int =
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 114 && buf_byte(p, 3) == 111 && buf_byte(p, 4) == 111 && buf_byte(p, 5) == 116 && buf_byte(p, 6) == 0) ? 1 : 0;
 
+/// [docs gen] Full NUL-terminated match for --selftest CLI flag.
+fn gd_is_flag_selftest(p:int) -> int =
+  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 115 && buf_byte(p, 3) == 101 &&
+   buf_byte(p, 4) == 108 && buf_byte(p, 5) == 102 && buf_byte(p, 6) == 116 && buf_byte(p, 7) == 101 &&
+   buf_byte(p, 8) == 115 && buf_byte(p, 9) == 116 && buf_byte(p, 10) == 0) ? 1 : 0;
+
+effect(mmap)
+/// [docs gen] Copy NUL-terminated literal byte sequence into b+8192 for selftest JSON.
+fn gd_load_title_key(b:int) -> int =
+  let _w = wr_u64_at(b, 4416, 435611265396, 5) in
+  _w & 0;
+
+effect(write, mmap, exit_group)
+/// [docs gen] Run permanent JSON regression selftests (top-level, escaped quote, nested object, missing key).
+fn gd_selftest(b:int) -> int =
+  let _k0 = gd_load_title_key(b) in
+  let _j1 = buf_set_byte(b, 8192 + 0, 123) + buf_set_byte(b, 8192 + 1, 34) + buf_set_byte(b, 8192 + 2, 116) + buf_set_byte(b, 8192 + 3, 105) + buf_set_byte(b, 8192 + 4, 116) + buf_set_byte(b, 8192 + 5, 108) + buf_set_byte(b, 8192 + 6, 101) + buf_set_byte(b, 8192 + 7, 34) + buf_set_byte(b, 8192 + 8, 58) + buf_set_byte(b, 8192 + 9, 34) + buf_set_byte(b, 8192 + 10, 79) + buf_set_byte(b, 8192 + 11, 75) + buf_set_byte(b, 8192 + 12, 34) + buf_set_byte(b, 8192 + 13, 125) in
+  let _l1 = s256_set_u32(b, 4352, 14) in
+  let t1 = (j_find_key_buf(b + ((_k0 + _j1 + _l1) & 0), 5) == 0 && buf_byte(b, 8192 + s256_get_u32(b, 4360) + 1) == 79) ? 1 : 0 in
+  let _j2 = buf_set_byte(b, 8192 + 0, 123) + buf_set_byte(b, 8192 + 1, 34) + buf_set_byte(b, 8192 + 2, 97) + buf_set_byte(b, 8192 + 3, 34) + buf_set_byte(b, 8192 + 4, 58) + buf_set_byte(b, 8192 + 5, 34) + buf_set_byte(b, 8192 + 6, 120) + buf_set_byte(b, 8192 + 7, 92) + buf_set_byte(b, 8192 + 8, 34) + buf_set_byte(b, 8192 + 9, 121) + buf_set_byte(b, 8192 + 10, 34) + buf_set_byte(b, 8192 + 11, 44) + buf_set_byte(b, 8192 + 12, 34) + buf_set_byte(b, 8192 + 13, 116) + buf_set_byte(b, 8192 + 14, 105) + buf_set_byte(b, 8192 + 15, 116) + buf_set_byte(b, 8192 + 16, 108) + buf_set_byte(b, 8192 + 17, 101) + buf_set_byte(b, 8192 + 18, 34) + buf_set_byte(b, 8192 + 19, 58) + buf_set_byte(b, 8192 + 20, 34) + buf_set_byte(b, 8192 + 21, 79) + buf_set_byte(b, 8192 + 22, 75) + buf_set_byte(b, 8192 + 23, 34) + buf_set_byte(b, 8192 + 24, 125) in
+  let _l2 = s256_set_u32(b, 4352, 25) in
+  let t2 = (j_find_key_buf(b + ((_j2 + _l2) & 0), 5) == 0 && buf_byte(b, 8192 + s256_get_u32(b, 4360) + 1) == 79) ? 1 : 0 in
+  let _j3 = buf_set_byte(b, 8192 + 0, 123) + buf_set_byte(b, 8192 + 1, 34) + buf_set_byte(b, 8192 + 2, 110) + buf_set_byte(b, 8192 + 3, 34) + buf_set_byte(b, 8192 + 4, 58) + buf_set_byte(b, 8192 + 5, 123) + buf_set_byte(b, 8192 + 6, 34) + buf_set_byte(b, 8192 + 7, 116) + buf_set_byte(b, 8192 + 8, 105) + buf_set_byte(b, 8192 + 9, 116) + buf_set_byte(b, 8192 + 10, 108) + buf_set_byte(b, 8192 + 11, 101) + buf_set_byte(b, 8192 + 12, 34) + buf_set_byte(b, 8192 + 13, 58) + buf_set_byte(b, 8192 + 14, 34) + buf_set_byte(b, 8192 + 15, 87) + buf_set_byte(b, 8192 + 16, 34) + buf_set_byte(b, 8192 + 17, 125) + buf_set_byte(b, 8192 + 18, 44) + buf_set_byte(b, 8192 + 19, 34) + buf_set_byte(b, 8192 + 20, 116) + buf_set_byte(b, 8192 + 21, 105) + buf_set_byte(b, 8192 + 22, 116) + buf_set_byte(b, 8192 + 23, 108) + buf_set_byte(b, 8192 + 24, 101) + buf_set_byte(b, 8192 + 25, 34) + buf_set_byte(b, 8192 + 26, 58) + buf_set_byte(b, 8192 + 27, 34) + buf_set_byte(b, 8192 + 28, 79) + buf_set_byte(b, 8192 + 29, 75) + buf_set_byte(b, 8192 + 30, 34) + buf_set_byte(b, 8192 + 31, 125) in
+  let _l3 = s256_set_u32(b, 4352, 32) in
+  let t3 = (j_find_key_buf(b + ((_j3 + _l3) & 0), 5) == 0 && buf_byte(b, 8192 + s256_get_u32(b, 4360) + 1) == 79) ? 1 : 0 in
+  let _km = buf_set_byte(b, 4416, 109) + buf_set_byte(b, 4417, 105) + buf_set_byte(b, 4418, 115) in
+  let t4 = j_find_key_buf(b + (_km & 0), 3) == 1 ? 1 : 0 in
+  (t1 + t2 + t3 + t4) == 4 ?
+    (let _w = sys_write(1, "GS_GENERATE_DOCS_SELFTEST=PASS 4/4
+", 35) in sys_exit(_w >= 0 ? 0 : 1)) :
+    (let _w = sys_write(2, "GS_GENERATE_DOCS_SELFTEST=FAIL
+", 31) in sys_exit(_w >= 0 ? 1 : 1));
+
 fn is_flag_help(p:int) -> int =
   ((buf_byte(p, 0) == 45 && buf_byte(p, 1) == 104 && buf_byte(p, 2) == 0) || (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 104 && buf_byte(p, 3) == 101 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 112 && buf_byte(p, 6) == 0)) ? 1 : 0;
 
 effect(openat, read, write, close, mmap, exit_group)
 fn w22_gs_generate_docs_2e5fd7_dispatch_cli(ac:int, b:int) -> int =
   ac == 1 ? run_docs(0 - 100, 0, b) :
+  ac == 2 && gd_is_flag_selftest(cli_argv_ptr(1)) == 1 ? gd_selftest(b) :
   ac == 2 && is_flag_help(cli_argv_ptr(1)) == 1 ? (
     let w = sys_write(1, "usage: gs_generate_docs.elf [--root <dir>] [--check]\n", 53) in
     sys_exit(w >= 0 ? 0 : 1)
