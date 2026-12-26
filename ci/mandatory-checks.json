@@ -730,7 +730,7 @@
       "command": [
         "sh",
         "-c",
-        "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/ir_core_selftest.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ std/ir_core.gs -nt \"$ELF\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile std/ir_core.gs \"$ELF\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\""
+        "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/ir_core_selftest.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ std/ir_core.gs -nt \"$ELF\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile std/ir_core.gs \"$ELF\" --no-isolate --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; OUT=$(env -i PATH=\"\" \"$ELF\" | od -An -td8 | tr -d \" \\n\"); test \"$OUT\" = \"0\""
       ],
       "status": "active"
     },
@@ -868,7 +868,7 @@
       "command": [
         "sh",
         "-c",
-        "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_cli_router_selftest.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ std/gs_cli_router.gs -nt \"$ELF\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile std/gs_cli_router.gs \"$ELF\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\""
+        "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_cli_router_selftest.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ std/gs_cli_router.gs -nt \"$ELF\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile std/gs_cli_router.gs \"$ELF\" --no-isolate --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; OUT=$(env -i PATH=\"\" \"$ELF\" | od -An -td8 | tr -d \" \\n\"); test \"$OUT\" = \"0\""
       ],
       "status": "active"
     },
@@ -1354,7 +1354,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/office_2048_contract.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/e2e-contracts/office_2048_contract.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/e2e-contracts/office_2048_contract.gs \"$CAS\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" >/dev/null"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/office_2048_contract.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/e2e-contracts/office_2048_contract.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/e2e-contracts/office_2048_contract.gs \"$CAS\" --no-isolate --regions 0 --scalars 0 >/dev/null && chmod 755 \"$CAS\"; fi; rc=0; env -i PATH=\"\" \"$CAS\" >/dev/null 2>&1 || rc=$?; test \"$rc\" -eq 3"
       ],
       "status": "active"
     },
@@ -1479,7 +1479,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/greenchat_e2e_contract.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/e2e-contracts/greenchat_e2e_contract.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/e2e-contracts/greenchat_e2e_contract.gs \"$CAS\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" >/dev/null"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/greenchat_e2e_contract.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/e2e-contracts/greenchat_e2e_contract.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/e2e-contracts/greenchat_e2e_contract.gs \"$CAS\" --no-isolate --regions 0 --scalars 0 >/dev/null && chmod 755 \"$CAS\"; fi; rc=0; env -i PATH=\"\" \"$CAS\" >/dev/null 2>&1 || rc=$?; test \"$rc\" -eq 3"
       ],
       "status": "active"
     },
@@ -1511,7 +1511,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/slteshka_e2e_contract.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/e2e-contracts/slteshka_e2e_contract.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/e2e-contracts/slteshka_e2e_contract.gs \"$CAS\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" >/dev/null"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/slteshka_e2e_contract.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/e2e-contracts/slteshka_e2e_contract.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/e2e-contracts/slteshka_e2e_contract.gs \"$CAS\" --no-isolate --regions 0 --scalars 0 >/dev/null && chmod 755 \"$CAS\"; fi; rc=0; env -i PATH=\"\" \"$CAS\" >/dev/null 2>&1 || rc=$?; test \"$rc\" -eq 3"
       ],
       "status": "active"
     },
@@ -1810,7 +1810,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}\"; mkdir -p \"$CAS\"; G=\"$CAS/ex_slteshka_parity_guard.elf\"; E=\"$CAS/slteshka_e2e_contract.elf\"; if [ ! -x \"$G\" ] || [ examples/pure-gs/ex_slteshka_parity_guard.gs -nt \"$G\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile examples/pure-gs/ex_slteshka_parity_guard.gs \"$G\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$G\"; fi; if [ ! -x \"$E\" ] || [ integration/e2e-contracts/slteshka_e2e_contract.gs -nt \"$E\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/e2e-contracts/slteshka_e2e_contract.gs \"$E\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$E\"; fi; env -i PATH=\"\" \"$G\" >/dev/null && env -i PATH=\"\" \"$E\" >/dev/null"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}\"; mkdir -p \"$CAS\"; G=\"$CAS/ex_slteshka_parity_guard.elf\"; E=\"$CAS/slteshka_e2e_contract.elf\"; if [ ! -x \"$G\" ] || [ examples/pure-gs/ex_slteshka_parity_guard.gs -nt \"$G\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile examples/pure-gs/ex_slteshka_parity_guard.gs \"$G\" --no-isolate --regions 0 --scalars 0 >/dev/null && chmod 755 \"$G\"; fi; if [ ! -x \"$E\" ] || [ integration/e2e-contracts/slteshka_e2e_contract.gs -nt \"$E\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/e2e-contracts/slteshka_e2e_contract.gs \"$E\" --no-isolate --regions 0 --scalars 0 >/dev/null && chmod 755 \"$E\"; fi; rg=0; env -i PATH=\"\" \"$G\" >/dev/null 2>&1 || rg=$?; re=0; env -i PATH=\"\" \"$E\" >/dev/null 2>&1 || re=$?; test \"$rg\" -eq 3 && test \"$re\" -eq 3"
       ],
       "status": "active"
     },
@@ -2592,7 +2592,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_evolve_contract.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/evolution-core/gs_evolve_contract.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/evolution-core/gs_evolve_contract.gs \"$CAS\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" >/dev/null"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_evolve_contract.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/evolution-core/gs_evolve_contract.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/evolution-core/gs_evolve_contract.gs \"$CAS\" --no-isolate --regions 0 --scalars 0 >/dev/null && chmod 755 \"$CAS\"; fi; rc=0; env -i PATH=\"\" \"$CAS\" >/dev/null 2>&1 || rc=$?; test \"$rc\" -eq 3"
       ],
       "status": "active"
     },
