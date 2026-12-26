@@ -19,12 +19,7 @@ effect(mem) fn rd_u64(b:int, off:int) -> int =
 effect(mem) fn wr_u64(b:int, off:int, v:int) -> int =
   wr_u32(b, off, v & 4294967295) + wr_u32(b, off + 4, (v >> 32) & 4294967295);
 
-effect(mem) fn cstr_len_step(acc:int, i:int, p:int) -> int =
-  acc >= 0 ? acc :
-  buf_byte(p, i) == 0 ? i : (0 - 1);
 
-effect(mem) fn cstr_len(p:int) -> int =
-  iterate(cstr_len_step, 512, 0 - 1, p);
 
 effect(mem) fn find_sub_step(acc:int, i:int, st:int) -> int =
   acc >= 0 ? acc :
@@ -149,7 +144,7 @@ effect(openat, read, write, close, mmap, proc, exit_group, fs_ro, fs_rw, mem) fn
   let rc_b = mem + 12416 in
   let out_b = mem + 16384 in
   let dir_p = cli_argv_ptr(1) in
-  let dir_l = cstr_len(dir_p) in
+  let dir_l = bslice_cstr_len(dir_p, 65536) in
   let uc = wr_u64(ctx, 0, pool) + wr_u64(ctx, 8, path_b) + wr_u64(ctx, 16, st) + wr_u64(ctx, 24, rc_b) + wr_u64(ctx, 32, out_b) + wr_u64(ctx, 40, dir_p) + wr_u64(ctx, 48, dir_l) + wr_u64(ctx, 56, bits) in
   let p0 = open_str_pipe(pfd + uc * 0) in
   let s0 = "E_S1_PARSE" in

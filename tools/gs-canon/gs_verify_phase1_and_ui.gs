@@ -102,10 +102,6 @@ fn pool_end(b:int) -> int =
   let u = wr_u64_le(b, 0, next) in
   b + start + ((w + u) & 0);
 
-effect(mmap)
-fn cstr_len(s:int, acc:int) -> int =
-  let r = bslice_find_u8(s, 0, 4096, 0) in
-  (r >= 0 ? r : 4096) + (acc & 0);
 
 effect(write)
 fn write_chunk(fd:int, buf:int, len:int) -> int =
@@ -152,10 +148,10 @@ fn read_all(fd:int, buf:int, maxn:int, got:int) -> int =
   g3 + n4;
 
 effect(write, mem, fs_rw)
-fn print_str(s:int) -> int = write_all(1, s, cstr_len(s, 0));
+fn print_str(s:int) -> int = write_all(1, s, bslice_cstr_len(s + 0, 65536));
 
 effect(write, mem, fs_rw)
-fn print_err(s:int) -> int = write_all(2, s, cstr_len(s, 0));
+fn print_err(s:int) -> int = write_all(2, s, bslice_cstr_len(s + 0, 65536));
 
 effect(openat, read, close)
 fn read_file_buf(path:int, buf:int, maxn:int) -> int =
@@ -679,7 +675,7 @@ effect(write, mem, fs_rw)
 fn fail(st:int, code:int) -> int =
   let a = print_err(s_fail_p(st)) in
   let s = pool_end(bp_put_int(pool_begin(st + (a & 0)), code)) in
-  let b = write_all(2, s, cstr_len(s, 0)) in
+  let b = write_all(2, s, bslice_cstr_len(s + 0, 65536)) in
   let c = print_err(s_nl(st + (b & 0))) in
   code + (c & 0);
 
@@ -767,8 +763,8 @@ fn run_one_neg(st:int, anchor:int, repl:int, exp_val:int) -> int =
   let comp = rd_u64_le(st, 264) in
   let src_buf = rd_u64_le(st, 272) in
   let slen = rd_u64_le(st, 280) in
-  let alen = cstr_len(anchor, 0) in
-  let rlen = cstr_len(repl, 0) in
+  let alen = bslice_cstr_len(anchor + 0, 65536) in
+  let rlen = bslice_cstr_len(repl + 0, 65536) in
   let off = find_sub(st, src_buf, slen, anchor, alen) in
   off < 0 ? 1 :
   let dst = st + 900000 in
@@ -850,7 +846,7 @@ fn run_session_loop(st:int) -> int =
   let p_sloop = s_sloop(st) in
   let mlen = read_file_buf(s_manifest(st), st + 100000, 400000) in
   mlen <= 10 ? fail(st, 50) :
-  find_sub(st, st + 100000, mlen, p_sloop, cstr_len(p_sloop, 0)) < 0 ? fail(st, 51) :
+  find_sub(st, st + 100000, mlen, p_sloop, bslice_cstr_len(p_sloop + 0, 65536)) < 0 ? fail(st, 51) :
   // 2. Load std/session_loop.gs, ui_core.gs, ui_session.gs
   let sl_len = read_file_buf(p_sloop, st + 100000, 400000) in
   let uc_len = read_file_buf(s_ui_core(st), st + 500000, 200000) in
@@ -871,7 +867,7 @@ fn run_session_loop(st:int) -> int =
   dc != 0 ? fail(st + (u_c & 0), 54 + dc) :
   // 4. Build & verify ui_session.elf
   let mk = s_ui_marker(st) in
-  let ui_off = find_sub(st, st + 500000, uc_len, mk, cstr_len(mk, 0)) in
+  let ui_off = find_sub(st, st + 500000, uc_len, mk, bslice_cstr_len(mk + 0, 65536)) in
   ui_off <= 0 ? fail(st, 60) :
   let k1 = wr_b(comb, sl_len, 10) in
   let k2 = copy_bytes(st, comb + sl_len + 1, st + 500000, ui_off) in

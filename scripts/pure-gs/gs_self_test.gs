@@ -17,10 +17,6 @@ fn wr_u64(b:int, off:int, v:int) -> int =
 fn rd_u64(b:int, off:int) -> int =
   rd_u32(b, off) + (rd_u32(b, off + 4) << 32);
 
-effect(mmap)
-fn cstr_len(p:int) -> int =
-  let idx = bslice_find_u8(p, 0, 4096, 0) in
-  idx < 0 ? 4096 : idx;
 
 effect(mmap)
 fn copy_bytes(b:int, dst_off:int, src_off:int, len:int) -> int =
@@ -31,7 +27,7 @@ fn copy_ptr_step(acc:int, i:int, b:int) -> int =
 
 effect(mmap)
 fn copy_ptr_to(b:int, dst_off:int, src_ptr:int, max_len:int) -> int =
-  let n = cstr_len(src_ptr) in
+  let n = bslice_cstr_len(src_ptr, 65536) in
   let cn = n > max_len ? max_len : n in
   let u0 = wr_u32(b, 0, dst_off) in
   let u1 = wr_u64(b, 24, src_ptr) in
@@ -78,7 +74,7 @@ fn read_file_to(path_ptr:int, dst_ptr:int, max_len:int) -> int =
     rn + cl * 0
   );
 
-effect(read)
+effect(read, mmap)
 fn read_all_step(acc:int, k:int, b:int) -> int =
   let done = acc / 65536 in
   let total = acc % 65536 in
@@ -92,7 +88,7 @@ effect(read)
 fn read_all_pipe(b:int) -> int =
   (iterate(read_all_step, 4096, 0, b)) % 65536;
 
-effect(write)
+effect(write, mmap)
 fn write_all_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
   let sent = acc % 1048576 in
@@ -106,7 +102,7 @@ fn write_all_step(acc:int, k:int, b:int) -> int =
     n <= 0 ? (1048576 + sent) : (sent + n)
   );
 
-effect(write)
+effect(write, mmap)
 fn write_all_pipe(b:int, in_ptr:int, in_len:int) -> int =
   in_len <= 0 ? 0 : (
     let u0 = wr_u32(b, 32, in_len) in
@@ -114,7 +110,7 @@ fn write_all_pipe(b:int, in_ptr:int, in_len:int) -> int =
     (iterate(write_all_step, 512 + (u0 + u1) * 0, 0, b)) % 1048576
   );
 
-effect(proc, read, write, close, exit_group)
+effect(proc, read, write, close, exit_group, mmap)
 fn run_child_ptr(b:int, in_ptr:int, in_len:int) -> int =
   let p_in = sys_pipe2(b + 64, 0) in
   let p_out = sys_pipe2(b + 72, 0) in
@@ -179,7 +175,7 @@ fn p8b(b:int, w8:int, w9:int, w10:int, w11:int) -> int =
 fn pcf(b:int, w12:int, w13:int, w14:int, w15:int) -> int =
   set_i64_w(b, 12, w12) + set_i64_w(b, 13, w13) + set_i64_w(b, 14, w14) + set_i64_w(b, 15, w15);
 
-effect(proc, read, write, close, exit_group)
+effect(proc, read, write, close, exit_group, mmap)
 fn check_i64_vec(b:int, n_bytes:int, exp:int) -> int =
   let a0 = set_argv0(b, 2048) in
   (run_child_ptr(b, b + 256, n_bytes + a0 * 0) == 1 && rd_u32(b, 100) >= 8 && rd_u64(b, 4096) == exp) ? 1 : 0;
@@ -307,7 +303,7 @@ fn p_od(b:int, o:int) -> int =
   let w7 = buf_set_byte(b, o + 28, 0) in
   28 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7) * 0;
 
-effect(write)
+effect(write, mmap, fs_ro, proc)
 fn do_selftest(b:int) -> int =
   let u1 = wr_u64(b, 256, 987654321) in
   let ok1 = rd_u64(b, 256 + u1 * 0) == 987654321 ? 1 : 0 in
@@ -319,7 +315,7 @@ fn do_selftest(b:int) -> int =
   let w = all == 1 ? sys_write(1, "GS_SELF_TEST_INTERNAL=PASS\n", 27) : sys_write(1, "GS_SELF_TEST_INTERNAL=FAIL\n", 27) in
   all + w * 0;
 
-effect(mmap)
+effect(mmap, fs_ro, fs_rw, proc)
 fn is_selftest_arg(b:int, ac:int) -> int =
   ac < 2 ? 0 : (
     let ln = copy_ptr_to(b, 8000, cli_argv_ptr(1), 64) in

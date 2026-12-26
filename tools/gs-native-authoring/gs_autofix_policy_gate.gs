@@ -710,16 +710,7 @@ fn init_pool(b:int) -> int =
   let p17 = init_p17(p16) in
   init_p18(p17);
 
-effect(mmap)
-fn cstr_len(b:int, off:int, cap:int) -> int =
-  let z0 = wr64(b, 4128, 0) + wr64(b, 4136, 0) in
-  let b1 = iterate(cstr_len_step, cap, wr64(b, 4144, off)) in
-  rd64(b1, 4128);
 
-effect(mmap)
-fn cstr_len_step(b:int, i:int) -> int =
-  rd64(b, 4136) != 0 ? b :
-  (rb(b, rd64(b, 4144) + i) == 0 ? wr64(b, 4136, 1) : wr64(b, 4128, i + 1));
 
 effect(mmap)
 fn seq_step(b:int, i:int) -> int =
@@ -801,7 +792,7 @@ fn write_str(b:int, fd:int, off:int, len:int) -> int =
 
 effect(mmap, write)
 fn write_cstr(b:int, fd:int, off:int) -> int =
-  let n = cstr_len(b, off, 512) in
+  let n = bslice_cstr_len(b + off, 512) in
   n > 0 ? sys_write(fd, b + off, n) : 0;
 
 // Parse positive decimal integer in [1..1000], returns -1 on invalid

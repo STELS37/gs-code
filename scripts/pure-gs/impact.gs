@@ -264,10 +264,6 @@ effect(mmap)
 fn cstr_len_s(acc:int, i:int, p:int) -> int =
   acc >= 0 ? acc : (buf_byte(p, i) == 0 ? i : acc);
 
-effect(mmap)
-fn cstr_len(p:int) -> int =
-  let r = iterate(cstr_len_s, 1024, 0 - 1, p) in
-  r < 0 ? 1024 : r;
 
 effect(mmap)
 fn cp_b_s(acc:int, i:int, dst:int) -> int =
@@ -342,7 +338,7 @@ fn find_sub(st_tmp:int, hay:int, hlen:int, ndl:int, nlen:int) -> int =
 
 effect(mmap)
 fn find_sub_cstr(st_tmp:int, hay:int, hlen:int, ndl:int) -> int =
-  find_sub(st_tmp, hay, hlen, ndl, cstr_len(ndl));
+  find_sub(st_tmp, hay, hlen, ndl, bslice_cstr_len(ndl, 65536));
 
 effect(mmap)
 fn str_lt_s(acc:int, i:int, ctx:int) -> int =
@@ -374,7 +370,7 @@ fn ob_bytes(b:int, src:int, n:int) -> int =
   wr_u64_le(b + (_c & 0), 7280, l + n);
 
 effect(mmap)
-fn ob_s(b:int, src:int) -> int = ob_bytes(b, src, cstr_len(src));
+fn ob_s(b:int, src:int) -> int = ob_bytes(b, src, bslice_cstr_len(src, 65536));
 
 effect(mmap)
 fn ob_u64_digs(acc:int, i:int, ctx:int) -> int =
@@ -412,7 +408,7 @@ fn mb_bytes(b:int, dst_base:int, len_slot:int, src:int, n:int) -> int =
 
 effect(mmap)
 fn mb_s(b:int, dst_base:int, len_slot:int, src:int) -> int =
-  mb_bytes(b, dst_base, len_slot, src, cstr_len(src));
+  mb_bytes(b, dst_base, len_slot, src, bslice_cstr_len(src, 65536));
 
 effect(mmap)
 fn mb_u64_rev(acc:int, i:int, nb:int) -> int =
@@ -443,14 +439,14 @@ effect(write, exit_group, mmap)
 fn die_json(b:int, code:int, msg_off:int) -> int =
   let pool = b + 8192 in
   let msg = pool + msg_off in
-  let _w = write_out(2, msg, cstr_len(msg)) in
+  let _w = write_out(2, msg, bslice_cstr_len(msg, 65536)) in
   sys_exit(code + (_w & 0));
 
 effect(mmap)
 fn join_path(dst:int, a:int, b:int) -> int =
-  let la0 = cstr_len(a) in
+  let la0 = bslice_cstr_len(a, 65536) in
   let la = (la0 > 1 && buf_byte(a, la0 - 1) == 47) ? la0 - 1 : la0 in
-  let lb = cstr_len(b) in
+  let lb = bslice_cstr_len(b, 65536) in
   let ns = (la == 1 && buf_byte(a, 0) == 47) ? 0 : 1 in
   (la + ns + lb + 1 > 510) ? (0 - 1) :
   let _0 = cp_b(dst, a, la) in
@@ -555,7 +551,7 @@ fn push_dir(b:int, path:int) -> int =
   let top = rd_u64_le(b, 7304) in
   top >= 255 ? 0 :
   let dst = b + 65536 + top * 256 in
-  let ln = cstr_len(path) in
+  let ln = bslice_cstr_len(path, 65536) in
   let _c = cp_b(dst, path, ln) in
   let _z = buf_set_byte(dst, ln, 0) in
   wr_u64_le(b + ((_c + _z) & 0), 7304, top + 1);
@@ -564,7 +560,7 @@ effect(mmap)
 fn push_file(b:int, path:int) -> int =
   let n = rd_u64_le(b, 7240) in
   n >= 2047 ? 0 :
-  let ln = cstr_len(path) in
+  let ln = bslice_cstr_len(path, 65536) in
   let dst = b + 131072 + n * 256 in
   let _c = cp_b(dst, path, ln) in
   let _z = buf_set_byte(dst, ln, 0) in
@@ -584,7 +580,7 @@ fn handle_entry(b:int, dir_path:int, name:int, dtype:int) -> int =
        let _cl = sys_close(fd) in
        ((mode / 4096) % 16 == 4 ? 1 : 0) + (_cl & 0)) : 0) in
   is_dir == 1 ? push_dir(b, jp) :
-  (ends_with_gs(name, cstr_len(name)) == 1 ? push_file(b, jp) : 0);
+  (ends_with_gs(name, bslice_cstr_len(name, 65536)) == 1 ? push_file(b, jp) : 0);
 
 effect(openat, close, mmap)
 fn process_dents_s(acc:int, i:int, b:int) -> int =
@@ -619,7 +615,7 @@ fn walk_pop_s(acc:int, i:int, b:int) -> int =
   let ntop = top - 1 in
   let _wt = wr_u64_le(b, 7304, ntop) in
   let sp = b + 65536 + ntop * 256 in
-  let ln = cstr_len(sp) in
+  let ln = bslice_cstr_len(sp, 65536) in
   let _c = cp_b(b + 5120, sp, ln) in
   let _z = buf_set_byte(b + 5120, ln, 0) in
   let fd = sys_openat(0 - 100, b + 5120, 589824, 0) in
@@ -669,7 +665,7 @@ fn stat_one_s(acc:int, i:int, b:int) -> int =
   let ms = rd_u64_le(b, 4096 + 88) in
   let mn = rd_u64_le(b, 4096 + 96) in
   let mb = b + 4980736 in
-  let _0 = mb_bytes(b, mb, 7480, p, cstr_len(p)) in
+  let _0 = mb_bytes(b, mb, 7480, p, bslice_cstr_len(p, 65536)) in
   let _1 = mb_u64(b, mb, 7480, sz) in
   let _2 = mb_u64(b, mb, 7480, ms) in
   let _3 = mb_u64(b, mb, 7480, mn) in
@@ -679,7 +675,7 @@ effect(openat, close, mmap)
 fn push_corpus_arg_s(acc:int, i:int, b:int) -> int =
   let ptr = rd_u64_le(b + 40960, i * 8) in
   path_exists(b, ptr) == 0 ? die_json(b, 2, 1404) :
-  ends_with_gs(ptr, cstr_len(ptr)) == 1 ? push_file(b, ptr) : push_dir(b, ptr);
+  ends_with_gs(ptr, bslice_cstr_len(ptr, 65536)) == 1 ? push_file(b, ptr) : push_dir(b, ptr);
 
 effect(openat, close, mmap)
 fn collect_corpus(b:int) -> int =
@@ -749,7 +745,7 @@ fn record_def(b:int, fbuf:int, ns:int, endp:int, lineno:int) -> int =
   let _sc = wr_u64_le(b, 7248, rd_u64_le(b, 7248) + 1) in
   let sym = rd_u64_le(b, 7408) in
   sym == 0 ? (_dc + _sc) & 0 :
-  let sl = cstr_len(sym) in
+  let sl = bslice_cstr_len(sym, 65536) in
   let nlen_ctx = b + 659456 + 512 in
   let _0 = wr_u64_le(nlen_ctx, 0, fbuf) in
   let _1 = wr_u64_le(nlen_ctx, 8, ns) in
@@ -1041,7 +1037,7 @@ effect(mmap)
 fn classify_file_flags(b:int, fp:int) -> int =
   let pool = b + 8192 in
   let st = b + 659456 + 384 in
-  let flen = cstr_len(fp) in
+  let flen = bslice_cstr_len(fp, 65536) in
   let _0 = find_sub_cstr(st, fp, flen, (pool + 4504)) >= 0 ? wr_u64_le(b, 7496, 1) : 0 in
   let _1 = (starts_with(st, fp, (pool + 4528)) == 1 || starts_with(st, fp, (pool + 4536)) == 1 || str_eq(st, fp, (pool + 4560)) == 1) ? wr_u64_le(b, 7504, 1) : 0 in
   let _2 = (str_eq(st, fp, (pool + 4572)) == 1 || starts_with(st, fp, (pool + 4544)) == 1) ? wr_u64_le(b, 7512, 1) : 0 in
@@ -1195,7 +1191,7 @@ fn do_build_proj(b:int, tgt:int, proj:int) -> int =
   plen <= 0 ? die_json(b, 2, 1656) :
   let ndl = b + 5120 in
   let _n0 = cp_b(ndl, (pool + 4624), 6) in
-  let pl = cstr_len(proj) in
+  let pl = bslice_cstr_len(proj, 65536) in
   let _n1 = cp_b(ndl + 6, proj, pl) in
   let _n2 = buf_set_byte(ndl, 6 + pl, 34) in
   let _n3 = buf_set_byte(ndl, 7 + pl, 0) in

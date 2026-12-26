@@ -14,13 +14,7 @@ fn rd_u64(b:int, off:int) -> int =
 fn wr_u64(b:int, off:int, v:int) -> int =
   wr_u32(b, off, v & 4294967295) + wr_u32(b, off + 4, (v >> 32) & 4294967295);
 
-fn cstr_len_step(acc:int, i:int, p:int) -> int =
-  acc >= 0 ? acc :
-  (buf_byte(p, i) == 0 ? i : acc);
 
-fn cstr_len(p:int) -> int =
-  let r = iterate(cstr_len_step, 4096, 0 - 1, p) in
-  r < 0 ? 4096 : r;
 
 fn find_sub_step(acc:int, i:int, st:int) -> int =
   acc >= 0 ? acc :
@@ -49,12 +43,12 @@ fn find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
   let max_it = (hlen + nlen + 4) * 8 in
   iterate(find_sub_step, max_it + u * 0, 0 - 1, st);
 
-effect(fs_rw)
+effect(fs_rw, mmap)
 fn emit_cstr(fd:int, s:int) -> int =
-  let n = cstr_len(s) in
+  let n = bslice_cstr_len(s, 65536) in
   sys_write(fd, s, n);
 
-effect(fs_ro)
+effect(fs_ro, mmap)
 fn read_all_step(acc:int, i:int, st:int) -> int =
   let done = rd_u64(st, 0) in
   done != 0 ? acc :
@@ -72,7 +66,7 @@ fn read_all_fd(fd:int, dst:int, cap:int, st:int) -> int =
   let u = wr_u64(st, 0, 0) + wr_u64(st, 8, fd) + wr_u64(st, 16, dst) + wr_u64(st, 24, cap) in
   iterate(read_all_step, 256 + u * 0, 0, st);
 
-effect(proc, fs_ro)
+effect(proc, fs_ro, mmap)
 fn run_ctx(ctx:int) -> int =
   let st = rd_u64(ctx, 8) in
   let pfd = rd_u64(ctx, 16) in
@@ -106,7 +100,7 @@ fn run_ctx(ctx:int) -> int =
     rc + u * 0
   );
 
-effect(fs_rw)
+effect(fs_rw, mmap)
 fn fail_msg(msg:int, rc:int) -> int =
   let w = emit_cstr(2, msg) in
   sys_exit(rc + w * 0);
@@ -114,7 +108,7 @@ fn fail_msg(msg:int, rc:int) -> int =
 fn has_tok(ctx:int, tok:int, tlen:int) -> int =
   find_sub(rd_u64(ctx, 48), rd_u64(ctx, 96), tok, tlen, rd_u64(ctx, 8) + 64);
 
-effect(fs_ro, proc)
+effect(fs_ro, proc, mmap)
 fn run_sh(ctx:int, cmd:int) -> int =
   let pool = rd_u64(ctx, 0) in
   let argv = rd_u64(ctx, 32) in

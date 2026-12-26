@@ -75,7 +75,7 @@ effect(exit_group) fn fx_exit(c:int) -> int = sys_exit(c);
 // 304: t0 (32)
 // 312: t1 (32)
 
-fn g_src_in(g:int) -> int = rd64le(g, 0);
+effect(mmap) fn g_src_in(g:int) -> int = rd64le(g, 0);
 fn g_work_a(g:int) -> int = rd64le(g, 8);
 fn g_work_b(g:int) -> int = rd64le(g, 16);
 fn g_out_src(g:int) -> int = rd64le(g, 24);
@@ -876,15 +876,13 @@ fn len_step(st:int, _i:int) -> int =
   (rd64le(st, 0) != 0) ? st :
   (let p = rd64le(st, 8) in let n = rd64le(st, 16) in
    (ub(p, n) == 0) ? wr64le(st, 0, 1) : wr64le(st, 16, n + 1));
-fn cstr_len(p:int, scr:int) -> int =
-  rd64le(iterate(len_step, 4096, wr64le(wr64le(wr64le(scr, 0, 0), 8, p), 16, 0)), 16);
 
 fn str_eq(a:int, al:int, b:int, bl:int, scr:int) -> int =
   (al != bl) ? 0 : mem_eq(a, b, al, scr);
 fn str_eq_lit(a:int, al:int, lit:int, ll:int, scr:int) -> int =
   str_eq(a, al, lit, ll, scr);
 fn cstr_eq_lit(a:int, lit:int, ll:int, scr:int) -> int =
-  let al = cstr_len(a, scr) in str_eq(a, al, lit, ll, scr);
+  let al = bslice_cstr_len(a, scr) in str_eq(a, al, lit, ll, scr);
 
 fn copy_str_clamp(dst:int, cap:int, src:int, len:int, out_len_p:int, scr:int) -> int =
   let n = (len < cap - 1) ? len : (cap - 1) in
@@ -951,19 +949,19 @@ fn b_put_i64(buf:int, cap:int, pos_p:int, v:int, scr:int) -> int =
    b_put(buf, cap, pos_p, dst + (_cf & 0), r, scr + 256));
 
 // I/O write_all & read_file_nofollow
-effect(write)
+effect(write, mmap)
 fn write_all_step(st:int, _i:int) -> int =
   (rd64le(st, 0) != 0) ? st :
   (let off = rd64le(st, 24) in let tot = rd64le(st, 32) in
    (off >= tot) ? wr64le(st, 0, 1) :
    (let w = fx_write(rd64le(st, 8), rd64le(st, 16) + off, tot - off) in
     (w <= 0) ? wr64le(st, 0, 2) : wr64le(st, 24, off + w)));
-effect(write)
+effect(write, mmap)
 fn w_all(fd:int, buf:int, n:int, scr:int) -> int =
   (n <= 0) ? 0 :
   (rd64le(iterate(write_all_step, 1024, wr64le(wr64le(wr64le(wr64le(wr64le(scr, 0, 0), 8, fd), 16, buf), 24, 0), 32, n)), 0) == 1) ? 0 : (0 - 1);
 
-effect(read)
+effect(read, mmap)
 fn read_all_step(st:int, _i:int) -> int =
   (rd64le(st, 0) != 0) ? st :
   (let tot = rd64le(st, 24) in
@@ -971,7 +969,7 @@ fn read_all_step(st:int, _i:int) -> int =
    (let r = fx_read(rd64le(st, 8), rd64le(st, 16) + tot, 65536 - tot) in
     (r < 0) ? wr64le(st, 0, 2) :
     ((r == 0) ? wr64le(st, 0, 1) : wr64le(st, 24, tot + r))));
-effect(openat, fstat, read, close)
+effect(openat, fstat, read, close, mmap)
 fn read_file_nofollow(path:int, buf:int, st_buf:int, len_out:int, scr:int) -> int =
   let fd = fx_openat(0 - 100, path, 655360, 0) in
   (fd < 0) ? (0 - 1) :
@@ -2372,7 +2370,7 @@ fn fn_is_tgt_step(st:int, _k:int) -> int =
   (let i = rd64le(st, 24) in let g = rd64le(st, 8) in
    (i >= g_filter_cnt(g)) ? wr64le(st, 0, 2) :
    (let fp = g_filters(g) + i * 64 in
-    (str_eq(rd64le(st, 16), rd64le(st, 32), fp, cstr_len(fp, g_scr(g) + 2048), g_scr(g) + 2048) != 0) ?
+    (str_eq(rd64le(st, 16), rd64le(st, 32), fp, bslice_cstr_len(fp, g_scr(g) + 2048), g_scr(g) + 2048) != 0) ?
       wr64le(st, 0, 1) : wr64le(st, 24, i + 1)));
 fn fn_is_targeted(g:int, name:int, nlen:int) -> int =
   (g_filter_cnt(g) == 0) ? 1 :
@@ -2940,7 +2938,7 @@ fn st_find_guard_step(st:int, _k:int) -> int =
 fn st_has_active_guard(g:int, lit:int, ll:int) -> int =
   (rd64le(iterate(st_find_guard_step, 65, wr64le(wr64le(wr64le(wr64le(wr64le(g_scr(g) + 3328, 0, 0), 8, 0), 16, g), 24, lit), 32, ll)), 0) == 1) ? 1 : 0;
 
-effect(write, fs_ro)
+effect(write, fs_ro, mmap)
 fn run_selftest(g:int) -> int =
   let os = g_out_src(g) in
   let l1 = run_wp_repair(g, (g_sp(g) + 1144), 95, 1, 1, os) in
@@ -2990,7 +2988,7 @@ fn emit_pru_step(st:int, _k:int) -> int =
    let _cb = out_putc(g + (_f3 & 0), 125) in
    wr64le(st, 0, i + 1) + (_cb & 0));
 
-effect(write, fs_ro)
+effect(write, fs_ro, mmap)
 fn emit_json_output(g:int, nbytes:int, rlen:int, elapsed_us:int) -> int =
   let hdata = (rlen > 0) ? g_out_src(g) : g_src_in(g) in
   let hlen = (rlen > 0) ? rlen : nbytes in
@@ -3047,7 +3045,7 @@ fn parse_args_step(st:int, _k:int) -> int =
       (let fn_a = cli_argv_ptr(i + 1) in
        let fc = g_filter_cnt(g) in
        let _cp = (fc < 64) ? (
-         let _c = copy_str_clamp(g_filters(g) + fc * 64, 64, fn_a, cstr_len(fn_a, scr), 0, scr) in
+         let _c = copy_str_clamp(g_filters(g) + fc * 64, 64, fn_a, bslice_cstr_len(fn_a, scr), 0, scr) in
          wr64le(g, 160, fc + 1) + (_c & 0)) : 0 in
        wr64le(st, 0, i + 2) + (_cp & 0))) :
     ((ub(a, 0) == 45) ? wr64le(st, 48, 3) :

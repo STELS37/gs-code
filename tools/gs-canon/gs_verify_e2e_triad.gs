@@ -145,14 +145,7 @@ fn pool_end(b:int) -> int =
   let u = wr_u64_le(b, 0, next) in
   b + start + ((w + u) & 0);
 
-effect(mmap)
-fn cstr_len_step(acc:int, i:int, s:int) -> int =
-  acc > 0 ? acc : (ub(s, i) == 0 ? i + 1 : 0);
 
-effect(mmap)
-fn cstr_len(s:int, acc:int) -> int =
-  let r = iterate(cstr_len_step, 4096, 0, s) in
-  (r > 0 ? r - 1 : 4096) + (acc & 0);
 
 effect(write)
 fn write_chunk(fd:int, buf:int, len:int) -> int =
@@ -199,9 +192,9 @@ fn read_all(fd:int, buf:int, maxn:int, got:int) -> int =
   g3 + n4;
 
 effect(write, mmap)
-fn print_str(s:int) -> int = write_all(1, s, cstr_len(s, 0));
+fn print_str(s:int) -> int = write_all(1, s, bslice_cstr_len(s + 0, 65536));
 effect(write, mmap)
-fn print_err(s:int) -> int = write_all(2, s, cstr_len(s, 0));
+fn print_err(s:int) -> int = write_all(2, s, bslice_cstr_len(s + 0, 65536));
 effect(write, mmap)
 fn print_int(st:int, v:int) -> int =
   let s = pool_end(bp_put_int(pool_begin(st), v)) in
@@ -542,7 +535,7 @@ fn run_compile(st:int, comp:int, src:int, out_p:int) -> int =
   );
 
 // --- Reference mix64 & commitments (exact mirror of verify-e2e-triad.py) ---
-effect(pure) fn mix64(x:int) -> int =
+effect(pure, mmap) fn mix64(x:int) -> int =
   let a = (x ^ (x >> 17)) * 1315423911 in
   let b = (a ^ (a >> 13)) * 2654435761 in
   (b ^ (b >> 16)) & mask31();

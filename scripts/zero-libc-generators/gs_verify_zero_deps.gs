@@ -58,10 +58,6 @@ fn hash_file_path(b:int, path:int) -> int =
   let _cl = sys_close(fd + ((_st + rem) & 0)) in
   (rem != 0 || _st < 0 || _cl != 0) ? (0 - 1) : s256_final_hex(b);
 
-effect(mmap)
-fn cstr_len(p:int) -> int =
-  let r = bslice_find_u8(p, 0, 512, 0) in
-  r < 0 ? 512 : r;
 
 effect(mmap)
 fn copy_bytes(dst:int, src:int, n:int) -> int =
@@ -69,8 +65,8 @@ fn copy_bytes(dst:int, src:int, n:int) -> int =
 
 effect(mmap)
 fn join_into(dst:int, a:int, b:int) -> int =
-  let la = cstr_len(a) in
-  let lb = cstr_len(b) in
+  let la = bslice_cstr_len(a, 65536) in
+  let lb = bslice_cstr_len(b, 65536) in
   (la + lb + 2 > 511) ? (0 - 1) :
   let _0 = copy_bytes(dst, a, la) in
   let _1 = buf_set_byte(dst, la, 47) in
@@ -83,7 +79,7 @@ fn push_stack(b:int, p:int) -> int =
   let sp = rd_u64_le(b, 8448) in
   sp >= 1024 ? (0 - 1) :
   let dst = b + 524288 + sp * 512 in
-  let lp = cstr_len(p) in
+  let lp = bslice_cstr_len(p, 65536) in
   lp >= 510 ? (0 - 1) :
   let _c = copy_bytes(dst, p, lp) in
   let _z = buf_set_byte(dst, lp, 0) in
@@ -101,19 +97,19 @@ fn is_skip_entry(name:int) -> int =
 
 effect(mmap)
 fn is_js_file(name:int) -> int =
-  let n = cstr_len(name) in
+  let n = bslice_cstr_len(name, 65536) in
   (n >= 4 && buf_byte(name, n - 4) == 46 && buf_byte(name, n - 3) == 109 && buf_byte(name, n - 2) == 106 && buf_byte(name, n - 1) == 115) ? 1 :
   (n >= 4 && buf_byte(name, n - 4) == 46 && buf_byte(name, n - 3) == 99 && buf_byte(name, n - 2) == 106 && buf_byte(name, n - 1) == 115) ? 1 :
   (n >= 3 && buf_byte(name, n - 3) == 46 && buf_byte(name, n - 2) == 106 && buf_byte(name, n - 1) == 115) ? 1 : 0;
 
-effect(mmap)
+effect(mmap, fs_ro, fs_rw)
 fn is_ext_spec_step(acc:int, i:int, b:int) -> int =
   let s0 = acc & 16777215 in
   let ok = (acc >> 32) & 1 in
   ok == 0 ? acc :
   (is_spec_char(buf_byte(b, 1048576 + s0 + i)) == 1 ? acc : s0);
 
-effect(mmap)
+effect(mmap, fs_ro, fs_rw)
 fn is_external_spec(b:int, s0:int, slen:int) -> int =
   slen <= 0 ? 0 :
   let c0 = buf_byte(b, 1048576 + s0) in
@@ -174,7 +170,7 @@ fn match_dyn_pfx_len(b:int, p:int, lim:int) -> int =
    buf_byte(b, p + 6) == 117 && buf_byte(b, p + 7) == 105 && buf_byte(b, p + 8) == 114 &&
    buf_byte(b, p + 9) == 101 && buf_byte(b, p + 10) == 40) ? 11 : 0;
 
-effect(mmap)
+effect(mmap, fs_ro, fs_rw)
 fn skip_sp_step(acc:int, i:int, b:int) -> int =
   let p = acc & 16777215 in
   let lim = (acc >> 32) & 16777215 in
@@ -189,7 +185,7 @@ fn find_q_step(acc:int, i:int, b:int) -> int =
   p >= lim ? acc :
   (buf_byte(b, 1048576 + p) == q ? acc : ((p + 1) | (lim << 24) | (q << 48)));
 
-effect(mmap)
+effect(mmap, fs_ro, fs_rw)
 fn check_dyn_at(b:int, pos:int, fl:int, pl:int) -> int =
   let p0 = pos + pl in
   let r0 = iterate(skip_sp_step, 16, p0 | (fl << 32), b) in
@@ -210,7 +206,7 @@ fn check_dyn_at(b:int, pos:int, fl:int, pl:int) -> int =
      let _w1 = is_allowed_opt_dyn(b, s0, slen) == 0 ? wr_u64_le(b, 8488, rd_u64_le(b, 8488) + 1) : 0 in
      (_w0 + _w1) & 0) : 0;
 
-effect(mmap)
+effect(mmap, fs_ro, fs_rw)
 fn check_static_at(b:int, ls:int, fl:int) -> int =
   let r0 = iterate(skip_sp_step, 64, ls | (fl << 32), b) in
   let i = r0 & 16777215 in
@@ -250,7 +246,7 @@ fn check_static_at(b:int, ls:int, fl:int) -> int =
    (qe < fl && buf_byte(b, 1048576 + qe) == q && is_external_spec(b, s0, qe - s0) == 1) ?
      wr_u64_le(b, 8472, rd_u64_le(b, 8472) + 1) : 0);
 
-effect(mmap)
+effect(mmap, fs_ro, fs_rw)
 fn static_from_step(acc:int, i:int, b:int) -> int =
   let p = acc & 16777215 in
   let lim = (acc >> 24) & 16777215 in
@@ -264,7 +260,7 @@ fn static_from_step(acc:int, i:int, b:int) -> int =
     (p | (lim << 24) | (1 << 48) | (1 << 49)) :
     ((p + 1) | (lim << 24));
 
-effect(mmap)
+effect(mmap, fs_ro, fs_rw)
 fn scan_byte_step(acc:int, i:int, b:int) -> int =
   let fl = (acc >> 8) & 16777215 in
   let base = (acc >> 32) & 16777215 in
@@ -324,7 +320,7 @@ fn scan_file(b:int, path:int) -> int =
   let _sc = iterate(scan_buf_chunks_step, nchunks, 1, b + ((_cl + _nf + _wfl + _wls) & 0)) in
   _sc & 0;
 
-effect(mmap)
+effect(mmap, fs_ro, fs_rw)
 fn skip_spnl_step(acc:int, i:int, b:int) -> int =
   let p = acc & 16777215 in
   let lim = (acc >> 32) & 16777215 in
@@ -438,7 +434,7 @@ fn dfs_step(acc:int, i:int, b:int) -> int =
   let nsp = sp - 1 in
   let _ws = wr_u64_le(b, 8448, nsp) in
   let src = b + 524288 + nsp * 512 in
-  let lp = cstr_len(src) in
+  let lp = bslice_cstr_len(src, 65536) in
   let _cp = copy_bytes(b + 8720, src, lp) in
   let _z = buf_set_byte(b + 8720, lp, 0) in
   let fd = sys_openat(0 - 100, b + 8720 + ((_ws + _cp + _z) & 0), 720896, 0) in
@@ -497,7 +493,7 @@ fn do_sha256(b:int, path:int) -> int =
   rc != 0 ? sys_exit(1) :
   let _0 = sys_write(1, b + 240, 64) in
   let _1 = sys_write(1, "  ", 2) in
-  let _2 = sys_write(1, path, cstr_len(path)) in
+  let _2 = sys_write(1, path, bslice_cstr_len(path, 65536)) in
   let _3 = sys_write(1, "\n", 1) in
   sys_exit((_0 + _1 + _2 + _3) >= 0 ? 0 : 1);
 
@@ -561,7 +557,7 @@ fn push_5_dirs(b:int) -> int =
 
 effect(openat, getdents64, read, write, close, mmap, exit_group)
 fn run_root(b:int, root:int) -> int =
-  let lr = cstr_len(root) in
+  let lr = bslice_cstr_len(root, 65536) in
   let _cp = copy_bytes(b + 9744, root, lr) in
   let _zr = buf_set_byte(b + 9744, lr, 0) in
   let _pk = audit_package_json(b, b + 9744 + ((_cp + _zr) & 0)) in

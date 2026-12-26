@@ -30,7 +30,7 @@ effect(pipe2) fn fx_pipe2(fds:int, fl:int) -> int = sys_pipe2(fds, fl);
 effect(getpid) fn fx_getpid() -> int = sys_getpid();
 effect(clock_gettime) fn fx_clock_gettime(cid:int, tp:int) -> int = sys_clock_gettime(cid, tp);
 
-fn s_dot(d:int) -> int =
+effect(mmap) fn s_dot(d:int) -> int =
   let w0 = wr_b(d, 0, 46) in
   wr_b(d, 1, 0) + ((w0) & 0);
 fn s_manifest_def(d:int) -> int =
@@ -376,8 +376,6 @@ fn len_step(st:int, _i:int) -> int =
   (rd64le(st, 0) != 0) ? st :
   (let p = rd64le(st, 8) in let n = rd64le(st, 16) in
    (ub(p, n) == 0) ? wr64le(st, 0, 1) : wr64le(st, 16, n + 1));
-fn cstr_len(p:int, scr:int) -> int =
-  rd64le(iterate(len_step, 4096, wr64le(wr64le(wr64le(scr, 0, 0), 8, p), 16, 0)), 16);
 
 fn eq_step(st:int, i:int) -> int =
   (rd64le(st, 0) != 0) ? st :
@@ -397,8 +395,8 @@ fn parse_u64(p:int, scr:int) -> int =
   rd64le(iterate(parse_u64_step, 32, wr64le(wr64le(wr64le(wr64le(scr, 0, 0), 8, p), 16, 0), 24, 0)), 24);
 
 fn join_path(out:int, cap:int, a:int, b:int, scr:int) -> int =
-  let la = cstr_len(a, scr) in
-  let lb = cstr_len(b, scr) in
+  let la = bslice_cstr_len(a, scr) in
+  let lb = bslice_cstr_len(b, scr) in
   let ns = (la > 0 && ub(a, la - 1) != 47) ? 1 : 0 in
   (la + ns + lb + 1 > cap) ? (0 - 1) :
   (let _c1 = copy_bytes(a, out, la, scr) in
@@ -427,8 +425,8 @@ fn fmt_u64(dst:int, v:int, rev:int, scr:int) -> int =
 
 fn fmt_worker_path(out:int, dir:int, tag:int, pid:int, num:int, rev:int, scr:int) -> int =
   let ln = fmt_u64(num, pid, rev, scr) in
-  let ld = cstr_len(dir, scr) in
-  let lt = cstr_len(tag, scr) in
+  let ld = bslice_cstr_len(dir, scr) in
+  let lt = bslice_cstr_len(tag, scr) in
   let ns = (ld == 0 || ub(dir, ld - 1) != 47) ? 1 : 0 in
   let _c1 = copy_bytes(dir, out, ld, scr) in
   let _sl = (ns != 0) ? wr_b(out, ld, 47) : 0 in
@@ -438,24 +436,24 @@ fn fmt_worker_path(out:int, dir:int, tag:int, pid:int, num:int, rev:int, scr:int
   0 + ((_c1 + _sl + _c2 + _c3 + _zz) & 0);
 
 // I/O helpers
-effect(write)
+effect(write, mmap)
 fn write_all_step(st:int, _i:int) -> int =
   (rd64le(st, 0) != 0) ? st :
   (let off = rd64le(st, 24) in let tot = rd64le(st, 32) in
    (off >= tot) ? wr64le(st, 0, 1) :
    (let w = fx_write(rd64le(st, 8), rd64le(st, 16) + off, tot - off) in
     (w <= 0) ? wr64le(st, 0, 2) : wr64le(st, 24, off + w)));
-effect(write)
+effect(write, mmap)
 fn w_all(fd:int, buf:int, n:int, scr:int) -> int =
   (n <= 0) ? 0 :
   (rd64le(iterate(write_all_step, 1024, wr64le(wr64le(wr64le(wr64le(wr64le(scr, 0, 0), 8, fd), 16, buf), 24, 0), 32, n)), 0) == 1) ? 0 : (0 - 1);
-effect(write)
-fn w_str(fd:int, s:int, scr:int, wscr:int) -> int = w_all(fd, s, cstr_len(s, scr), wscr);
-effect(write)
+effect(write, mmap)
+fn w_str(fd:int, s:int, scr:int, wscr:int) -> int = w_all(fd, s, bslice_cstr_len(s, scr), wscr);
+effect(write, mmap)
 fn w_u64(fd:int, v:int, num:int, rev:int, scr:int, wscr:int) -> int =
   let ln = fmt_u64(num, v, rev, scr) in w_all(fd, num, ln, wscr);
 
-effect(read)
+effect(read, mmap)
 fn read_all_step(st:int, _i:int) -> int =
   (rd64le(st, 0) != 0) ? st :
   (let got = rd64le(st, 24) in let cap = rd64le(st, 32) in
@@ -463,7 +461,7 @@ fn read_all_step(st:int, _i:int) -> int =
    (let r = fx_read(rd64le(st, 8), rd64le(st, 16) + got, cap - got) in
     (r <= 0) ? wr64le(st, 0, (r == 0) ? 1 : 2) : wr64le(st, 24, got + r)));
 
-effect(openat, read, close)
+effect(openat, read, close, mmap)
 fn read_file_into(path:int, buf:int, cap:int, scr:int) -> int =
   let fd = fx_openat(0 - 100, path, 131072, 0) in
   (fd < 0) ? (0 - 1) :
@@ -474,7 +472,7 @@ fn read_file_into(path:int, buf:int, cap:int, scr:int) -> int =
    let _cl = fx_close(fd + (extra & 0)) in
    (st != 1 || extra > 0) ? ((0 - 1) + (_cl & 0)) : (tot + (_cl & 0)));
 
-effect(openat, write, close)
+effect(openat, write, close, mmap)
 fn write_all_to_file(path:int, buf:int, n:int, mode:int, scr:int) -> int =
   let fd = fx_openat(0 - 100, path, 131649, mode) in
   (fd < 0) ? (0 - 1) :
@@ -482,7 +480,7 @@ fn write_all_to_file(path:int, buf:int, n:int, mode:int, scr:int) -> int =
    let _cl = fx_close(fd + (w & 0)) in
    ((w == 0) ? 0 : (0 - 1)) + (_cl & 0));
 
-effect(write)
+effect(write, mmap)
 fn write_pad_step(st:int, _i:int) -> int =
   let rem = rd64le(st, 16) in
   (rem <= 0) ? st :
@@ -490,7 +488,7 @@ fn write_pad_step(st:int, _i:int) -> int =
    let _w = w_all(rd64le(st, 0), rd64le(st, 8), ch, rd64le(st, 24)) in
    wr64le(st, 16, rem - ch) + (_w & 0));
 
-effect(openat, write, close)
+effect(openat, write, close, mmap)
 fn write_s3_file(path:int, h3:int, s2_buf:int, s2_len:int, zbuf:int, scr:int) -> int =
   let fd = fx_openat(0 - 100, path, 131649, 384) in
   (fd < 0) ? (0 - 1) :
@@ -538,7 +536,7 @@ fn check_elf64_zero_libc(b:int, len:int, scr:int) -> int =
        1)));
 
 // run_elf_files
-effect(fork, openat, dup2, close, execve, exit_group, wait4)
+effect(fork, openat, dup2, close, execve, exit_group, wait4, mmap)
 fn run_elf_files(exe:int, in_p:int, out_p:int, av:int, ep:int, wst:int, scr:int) -> int =
   let pid = fx_fork() in
   (pid < 0) ? (0 - 1) :
@@ -645,7 +643,7 @@ fn geo_hdr_step(st:int, k:int) -> int =
   let gn = rd64le(st, 0) in
   let _w = wr64le(rd64le(st, 8), 16 + k * 8, (k < gn) ? 32 : 0) in st + (_w & 0);
 
-effect(openat, read, close)
+effect(openat, read, close, mmap)
 fn run_load_src(root:int, rel:int, cached_rel:int, cached_len_p:int, full_p:int, src_buf:int, scr:int) -> int =
   let need_load = (cstr_eq(rel, cached_rel, scr) == 0 || rd64le(cached_len_p, 0) < 0) ? 1 : 0 in
   (need_load == 0) ? rd64le(cached_len_p, 0) :
@@ -653,13 +651,13 @@ fn run_load_src(root:int, rel:int, cached_rel:int, cached_len_p:int, full_p:int,
    (jp != 0) ? (0 - 1) :
    (let sl = read_file_into(full_p, src_buf, 524288, scr) in
     (sl <= 0) ? (0 - 1) :
-    (let rl = cstr_len(rel, scr) in
+    (let rl = bslice_cstr_len(rel, scr) in
      (rl >= 512) ? (0 - 1) :
      (let _cr = copy_bytes(rel, cached_rel, rl + 1, scr) in
       let _cl = wr64le(cached_len_p, 0, sl) in
       sl + ((_cr + _cl) & 0)))));
 
-effect(openat, read, write, close, fork, dup2, execve, exit_group, wait4)
+effect(openat, read, write, close, fork, dup2, execve, exit_group, wait4, mmap)
 fn run_stage1(g_builder:int, ord:int, slen:int, src_buf:int, in_buf:int, out_buf:int, in_p:int, out_p:int, av:int, ep:int, wst:int, scr:int) -> int =
   (32 + slen * 4 > 12582912) ? (0 - 1) :
   (let _h1a = wr64le(in_buf, 0, 1048576) in
@@ -677,7 +675,7 @@ fn run_stage1(g_builder:int, ord:int, slen:int, src_buf:int, in_buf:int, out_buf
       let s1_len = rd32le(out_buf, 4) in
       (s1_st != 1 || s1_len <= 0 || 8192 + s1_len * 4 > o1) ? (0 - 2) : s1_len))));
 
-effect(openat, read, write, close, fork, dup2, execve, exit_group, wait4)
+effect(openat, read, write, close, fork, dup2, execve, exit_group, wait4, mmap)
 fn run_stage2(g_resolver:int, regions:int, s1_len:int, in_buf:int, out_buf:int, in_p:int, out_p:int, av:int, ep:int, wst:int, scr:int) -> int =
   (80 + s1_len * 4 > 12582912) ? (0 - 3) :
   (let _h2a = wr64le(in_buf, 0, 1048576) in
@@ -696,7 +694,7 @@ fn run_stage2(g_resolver:int, regions:int, s1_len:int, in_buf:int, out_buf:int, 
       let s2_len = rd32le(out_buf, 4) in
       (s2_st != 1 || s2_len <= 0 || s2_len > 760000 || 8192 + s2_len * 4 > o2) ? (0 - 3) : s2_len))));
 
-effect(openat, read, write, close, fork, dup2, execve, exit_group, wait4)
+effect(openat, read, write, close, fork, dup2, execve, exit_group, wait4, mmap)
 fn run_stage3(g_projector:int, h3:int, s2_len:int, in_buf:int, out_buf:int, in_p:int, out_p:int, av:int, ep:int, wst:int, scr:int) -> int =
   let _h3a = wr64le(h3, 0, 1048576) in
   let _h3b = wr64le(h3, 8, 760000) in
@@ -713,7 +711,7 @@ fn run_stage3(g_projector:int, h3:int, s2_len:int, in_buf:int, out_buf:int, in_p
      (let ir_words = 4 + 5 * n in
       (off3 + ir_words * 4 > o3) ? (0 - 4) : ir_words))));
 
-effect(openat, read, write, close, fork, dup2, execve, exit_group, wait4)
+effect(openat, read, write, close, fork, dup2, execve, exit_group, wait4, mmap)
 fn run_stage4(g_emitter:int, atlas:int, atlas_bytes:int, ir_words:int, in_buf:int, out_buf:int, in_p:int, out_p:int, av:int, ep:int, wst:int, scr:int) -> int =
   let off3 = 44016 in
   let atlas_words = atlas_bytes / 4 in
@@ -735,7 +733,7 @@ fn run_stage4(g_emitter:int, atlas:int, atlas_bytes:int, ir_words:int, in_buf:in
       let moff = 1048576 in
       (s4_st != 1 || s4_ok != 1 || s4_len <= 0 || moff + s4_len * 4 > o4) ? (0 - 5) : s4_len))));
 
-effect(openat, read, write, close, fork, dup2, execve, exit_group, wait4)
+effect(openat, read, write, close, fork, dup2, execve, exit_group, wait4, mmap)
 fn run_stage5(g_linker:int, e:int, s4_len:int, in_buf:int, out_buf:int, elf_buf:int, in_p:int, out_p:int, elf_p:int, zok_p:int, av:int, ep:int, wst:int, scr:int) -> int =
   let regions = rd32le(e, 12) in
   let scalars = rd32le(e, 16) in
@@ -778,7 +776,7 @@ fn run_stage5(g_linker:int, e:int, s4_len:int, in_buf:int, out_buf:int, elf_buf:
          (let rc = run_elf_files(elf_p, in_p, out_p, av, ep, wst, scr) in
           (rc == 0) ? 0 : (0 - 9)))))))));
 
-effect(openat, read, write, close, fork, dup2, execve, exit_group, wait4)
+effect(openat, read, write, close, fork, dup2, execve, exit_group, wait4, mmap)
 fn run_one(mem:int, meta:int, root:int, e:int, in_p:int, out_p:int, elf_p:int, zok_p:int) -> int =
   let src_buf = mem + 4456448 in
   let in_buf = mem + 4980736 in
@@ -801,7 +799,7 @@ fn run_one(mem:int, meta:int, root:int, e:int, in_p:int, out_p:int, elf_p:int, z
       run_stage5(meta + 2048, e, s4_len, in_buf, out_buf, elf_buf, in_p, out_p, elf_p, zok_p, av, ep, wst, scr)))));
 
 // Worker loop step
-effect(openat, read, write, close, fork, dup2, execve, exit_group, wait4)
+effect(openat, read, write, close, fork, dup2, execve, exit_group, wait4, mmap)
 fn worker_step(st:int, _k:int) -> int =
   let idx = rd64le(st, 0) in
   let sel_n = rd64le(st, 8) in
@@ -889,7 +887,7 @@ fn parse_args_step(st:int, _k:int) -> int =
    wr64le(st, 0, i + 1));
 
 // Spawn workers step
-effect(openat, read, write, close, fork, dup2, execve, exit_group, wait4, pipe2, unlinkat, getpid)
+effect(openat, read, write, close, fork, dup2, execve, exit_group, wait4, pipe2, unlinkat, getpid, mmap)
 fn spawn_step(st:int, w:int) -> int =
   let jobs = rd64le(st, 0) in
   (w >= jobs) ? st :
@@ -944,7 +942,7 @@ fn spawn_step(st:int, w:int) -> int =
        st + ((_cp1 + _sp) & 0))));
 
 // Reap workers step
-effect(read, close, wait4)
+effect(read, close, wait4, mmap)
 fn reap_step(st:int, w:int) -> int =
   let jobs = rd64le(st, 0) in
   (w >= jobs) ? st :
@@ -1030,7 +1028,7 @@ fn main() -> int =
    let json_mode = rd64le(af, 56) in
    let jobs = rd64le(af, 64) in
    let jm = (ub(man_rel, 0) == 47) ?
-     (let ml = cstr_len(man_rel, scr) in
+     (let ml = bslice_cstr_len(man_rel, scr) in
       (ml >= 512) ? (0 - 1) : copy_bytes(man_rel, mpath, ml + 1, scr)) :
      join_path(mpath, 512, root, man_rel, scr) in
    (jm != 0) ? fx_exit(2) :

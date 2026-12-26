@@ -36,16 +36,12 @@ effect(mmap)
 fn inc_u64(b:int, off:int) -> int =
   wr_u64_le(b, off, rd_u64_le(b, off) + 1);
 
-effect(mmap)
-fn cstr_len(p:int) -> int =
-  let r = bslice_find_u8(p, 0, 512, 0) in
-  r < 0 ? 512 : r;
 
 effect(mmap)
 fn copy_bytes(dst:int, src:int, n:int) -> int =
   bslice_copy_n(dst, 0, src, 0, n);
 
-fn is_hex64_step(acc:int, i:int, p:int) -> int =
+effect(fs_ro, fs_rw, mmap) fn is_hex64_step(acc:int, i:int, p:int) -> int =
   acc == 0 ? 0 : is_hex_char(buf_byte(p, i));
 
 fn is_hex64(p:int) -> int =
@@ -76,8 +72,8 @@ fn is_sha256sums(p:int) -> int =
 
 effect(mmap)
 fn join_into(dst:int, dir:int, name:int) -> int =
-  let dl = cstr_len(dir) in
-  let nl = cstr_len(name) in
+  let dl = bslice_cstr_len(dir, 65536) in
+  let nl = bslice_cstr_len(name, 65536) in
   let dl1 = (dl > 1 && buf_byte(dir, dl - 1) == 47) ? (dl - 1) : dl in
   let need = (dl1 > 0 && buf_byte(dir, dl1 - 1) != 47) ? 1 : 0 in
   let total = dl1 + need + nl in
@@ -92,7 +88,7 @@ effect(mmap)
 fn push_stack(b:int, path:int) -> int =
   let sp = rd_u64_le(b, 8448) in
   sp >= 1024 ? (0 - 1) :
-  let l = cstr_len(path) in
+  let l = bslice_cstr_len(path, 65536) in
   l >= 511 ? (0 - 1) :
   let slot = b + 524288 + sp * 512 in
   let _c = copy_bytes(slot, path, l) in
@@ -106,7 +102,7 @@ fn pop_stack_to_cur(b:int) -> int =
   sp <= 0 ? (0 - 1) :
   let nsp = sp - 1 in
   let slot = b + 524288 + nsp * 512 in
-  let l = cstr_len(slot) in
+  let l = bslice_cstr_len(slot, 65536) in
   let _c = copy_bytes(b + 8704, slot, l) in
   let _z = buf_set_byte(b + 8704, l, 0) in
   let _s = wr_u64_le(b, 8448, nsp) in
@@ -146,9 +142,9 @@ effect(write, mmap)
 fn emit_fail_detail(b:int, detail:int) -> int =
   let _f = inc_u64(b, 8472) in
   let _0 = sys_write(1, "FAIL ", 5) in
-  let _1 = sys_write(1, b + 9728, cstr_len(b + 9728)) in
+  let _1 = sys_write(1, b + 9728, bslice_cstr_len(b + 9728, 65536)) in
   let _2 = sys_write(1, " ", 1) in
-  let _3 = sys_write(1, detail, cstr_len(detail)) in
+  let _3 = sys_write(1, detail, bslice_cstr_len(detail, 65536)) in
   let _4 = sys_write(1, "\n", 1) in
   (_f + _0 + _1 + _2 + _3 + _4) >= 0 ? 0 : 1;
 
@@ -156,7 +152,7 @@ effect(write, mmap)
 fn emit_fail_str(b:int, code:int) -> int =
   let _f = inc_u64(b, 8472) in
   let _0 = sys_write(1, "FAIL ", 5) in
-  let _1 = sys_write(1, b + 9728, cstr_len(b + 9728)) in
+  let _1 = sys_write(1, b + 9728, bslice_cstr_len(b + 9728, 65536)) in
   let _2 = code == 1 ? sys_write(1, " unreadable\n", 12) :
            code == 2 ? sys_write(1, " bad_line\n", 10) :
            code == 3 ? sys_write(1, " empty_path\n", 12) :
@@ -217,7 +213,7 @@ fn sum_line_step(acc:int, i:int, b:int) -> int =
 
 effect(openat, read, write, close, mmap)
 fn verify_manifest(b:int, mpath:int) -> int =
-  let ml = cstr_len(mpath) in
+  let ml = bslice_cstr_len(mpath, 65536) in
   let _cp = copy_bytes(b + 9728, mpath, ml) in
   let _zm = buf_set_byte(b + 9728 + (_cp & 0), ml, 0) in
   let _im = inc_u64(b + (_zm & 0), 8456) in
@@ -332,7 +328,7 @@ fn do_sha256(b:int, path:int) -> int =
   rc != 0 ? sys_exit(1) :
   let _0 = sys_write(1, b + 240, 64) in
   let _1 = sys_write(1, "  ", 2) in
-  let _2 = sys_write(1, path, cstr_len(path)) in
+  let _2 = sys_write(1, path, bslice_cstr_len(path, 65536)) in
   let _3 = sys_write(1, "\n", 1) in
   sys_exit((_0 + _1 + _2 + _3) >= 0 ? 0 : 1);
 

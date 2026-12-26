@@ -41,12 +41,6 @@ fn slen_step(st:int, j:int, base:int) -> int =
   sget(st, 0) != 0 ? st :
   (buf_byte(st, base + j) == 0 ? sset(st, 0, j + 1) : st);
 
-effect(mmap)
-fn cstr_len(st:int, base:int, cap:int) -> int =
-  let st1 = sset(st, 0, 0) in
-  let st2 = iterate(slen_step, cap, st1, base) in
-  let r = sget(st2, 0) in
-  r > 0 ? (r - 1) : cap;
 
 fn is_eq4(st:int, off:int, b0:int, b1:int, b2:int, b3:int) -> int =
   (buf_byte(st, off) == b0 && buf_byte(st, off + 1) == b1 &&
@@ -153,7 +147,7 @@ fn copy_dir_step(st:int, i:int, dlen:int) -> int =
 
 effect(mmap)
 fn extract_dir(st:int) -> int =
-  let plen = cstr_len(st, 1024, 510) in
+  let plen = bslice_cstr_len(st + 1024, 510) in
   let dlen = iterate(last_slash_step, 510, 0, st, plen) in
   let st1 = iterate(copy_dir_step, 510, st, dlen) in
   let z = buf_set_byte(st1, 2048 + dlen, 0) in

@@ -9,19 +9,7 @@
 fn c_b(p:int, i:int) -> int = buf_byte(p, i) & 255;
 fn wb(p:int, i:int, v:int) -> int =
   let rc = buf_set_byte(p, i, v & 255) in (rc >= 0) ? p : p;
-fn wr32(p:int, i:int, v:int) -> int =
-  let a = wb(p, i, v) in
-  let b = wb(a, i + 1, v >> 8) in
-  let c = wb(b, i + 2, v >> 16) in
-  wb(c, i + 3, v >> 24);
-fn wr64(p:int, i:int, v:int) -> int =
-  let a = wr32(p, i, v & 4294967295) in
-  wr32(a, i + 4, (v >> 32) & 4294967295);
-fn rd32(p:int, i:int) -> int =
-  c_b(p, i) | (c_b(p, i + 1) << 8) | (c_b(p, i + 2) << 16) | (c_b(p, i + 3) << 24);
-fn rd64(p:int, i:int) -> int =
-  (rd32(p, i) & 4294967295) | ((rd32(p, i + 4) & 4294967295) << 32);
-fn load_i32(p:int) -> int = rd32(p, 0);
+fn load_i32(p:int) -> int = bslice_get_u32_le(p, 0);
 
 // ---- Inlined cap_token_kernel.gs ----
 fn ct_has(mask:int, bit:int) -> int =
@@ -146,12 +134,12 @@ fn parse_u64_step(st:int, k:int, p:int, lim:int, out:int) -> int =
   st >= lim ? st :
   let c = c_b(p, st) in
   (c < 48 || c > 57) ? lim :
-  let w = wr64(out, 0, rd64(out, 0) * 10 + (c - 48)) in
+  let w = bslice_put_u64_le_ret(out, 0, bslice_get_u64_le(out, 0) * 10 + (c - 48)) in
   (st + 1) + (w & 0);
 fn parse_u64_slice(p:int, start:int, lim:int, tmp:int) -> int =
-  let z = wr64(tmp, 0, 0) in
+  let z = bslice_put_u64_le_ret(tmp, 0, 0) in
   let r = iterate(parse_u64_step, 32, start, p, lim, tmp + (z & 0)) in
-  rd64(tmp + (r & 0), 0);
+  bslice_get_u64_le(tmp + (r & 0), 0);
 fn parse_u64_c(p:int, tmp:int) -> int = parse_u64_slice(p, 0, cstrlen(p), tmp);
 
 fn fmt_rev_step(st:int, k:int, buf:int) -> int =
@@ -186,7 +174,7 @@ fn rd_all_step(off:int, k:int, fd:int, buf:int, cap:int) -> int =
 fn rd_all(fd:int, buf:int, cap:int) -> int =
   cap <= 0 ? 0 : iterate(rd_all_step, 4096, 0, fd, buf, cap);
 
-fn emit_c(fd:int, p:int) -> int = wr_all(fd, p, cstrlen(p));
+effect(mmap, fs_rw) fn emit_c(fd:int, p:int) -> int = wr_all(fd, p, cstrlen(p));
 fn emit_u64(fd:int, v:int, sc:int) -> int =
   let n = fmt_u64(sc, 0, v, sc + 64) in wr_all(fd, sc, n);
 
@@ -209,15 +197,15 @@ fn write_file(path:int, buf:int, n:int) -> int =
   w + (c & 0);
 
 // ---- Run gs_sha256.elf on a file path under empty env ----
-effect(proc, fs_ro, fs_rw)
+effect(proc, fs_ro, fs_rw, mmap)
 fn sha256_file(ctx:int, path:int, out_hex:int) -> int =
-  let pfd = rd64(ctx, 16) in
-  let stp = rd64(ctx, 24) in
-  let av = rd64(ctx, 32) in
-  let ev = rd64(ctx, 40) in
-  let ob = rd64(ctx, 48) in
-  let sha_elf = rd64(ctx, 56) in
-  let u = wr64(av, 0, sha_elf) + wr64(av, 8, path) + wr64(av, 16, 0) + wr64(ev, 0, 0) in
+  let pfd = bslice_get_u64_le(ctx, 16) in
+  let stp = bslice_get_u64_le(ctx, 24) in
+  let av = bslice_get_u64_le(ctx, 32) in
+  let ev = bslice_get_u64_le(ctx, 40) in
+  let ob = bslice_get_u64_le(ctx, 48) in
+  let sha_elf = bslice_get_u64_le(ctx, 56) in
+  let u = bslice_put_u64_le_ret(av, 0, sha_elf) + bslice_put_u64_le_ret(av, 8, path) + bslice_put_u64_le_ret(av, 16, 0) + bslice_put_u64_le_ret(ev, 0, 0) in
   let pr = sys_pipe2(pfd + (u & 0), 0) in
   pr < 0 ? (0 - 1) :
   let rfd = load_i32(pfd) in
@@ -242,7 +230,7 @@ fn sha256_file(ctx:int, path:int, out_hex:int) -> int =
   64 + ((cp + z) & 0);
 
 fn sha256_str(ctx:int, buf:int, len:int, out_hex:int) -> int =
-  let tmp = rd64(ctx, 64) in
+  let tmp = bslice_get_u64_le(ctx, 64) in
   let w = write_file(tmp, buf, len) in
   let r = sha256_file(ctx + (w & 0), tmp, out_hex) in
   let u = sys_unlinkat(0 - 100, tmp + (r & 0), 0) in
@@ -673,12 +661,12 @@ fn parse_caps_step(st:int, k:int, ctx:int, b:int, lim:int, mf:int) -> int =
   let pos = st & 1048575 in
   let cnt = st >> 20 in
   pos >= lim ? st :
-  let q = find_sub(b, pos, lim, rd64(ctx, 0) + O_cap_pfx()) in
+  let q = find_sub(b, pos, lim, bslice_get_u64_le(ctx, 0) + O_cap_pfx()) in
   q < 0 ? (lim | (cnt << 20)) :
-  let s = rd64(ctx, 0) in
+  let s = bslice_get_u64_le(ctx, 0) in
   let e = iterate(scan_cap_end_step, 128, q, b, lim) in
   let tl = e - q in
-  let tok = rd64(ctx, 120) in
+  let tok = bslice_get_u64_le(ctx, 120) in
   let cw = cat_n(tok, 0, b + q, tl) in
   let bit = cap_bit_for(s, tok + (cw & 0)) in
   bit < 0 ? (
@@ -686,34 +674,34 @@ fn parse_caps_step(st:int, k:int, ctx:int, b:int, lim:int, mf:int) -> int =
             emit_c(2, s + O_m_man_eq()) + emit_c(2, mf) + emit_c(2, s + O_nl()) in
     sys_exit(1 + (w & 0))
   ) :
-  let m0 = rd64(ctx, 80) in
-  let csv = rd64(ctx, 72) in
-  let cl0 = rd64(ctx, 88) in
+  let m0 = bslice_get_u64_le(ctx, 80) in
+  let csv = bslice_get_u64_le(ctx, 72) in
+  let cl0 = bslice_get_u64_le(ctx, 88) in
   let cl1 = cl0 > 0 ? cat_ch(csv, cl0, 44) : 0 in
   let cl2 = cat_n(csv, cl1, tok, tl) in
-  let u = wr64(ctx, 80, m0 | bit) + wr64(ctx, 88, cl2) in
+  let u = bslice_put_u64_le_ret(ctx, 80, m0 | bit) + bslice_put_u64_le_ret(ctx, 88, cl2) in
   (e + 1) | (((cnt + 1) << 20) + (u & 0));
 
 fn check_manifest_field(ctx:int, b:int, blen:int, field_off:int, mf:int) -> int =
-  let s = rd64(ctx, 0) in
+  let s = bslice_get_u64_le(ctx, 0) in
   find_sub(b, 0, blen, s + field_off) >= 0 ? 0 :
   let w = emit_c(2, s + O_m_miss_fld()) + emit_c(2, s + field_off) +
           emit_c(2, s + O_m_man_eq()) + emit_c(2, mf) + emit_c(2, s + O_nl()) in
   sys_exit(1 + (w & 0));
 
 fn check_manifest_schema(ctx:int, mf:int) -> int =
-  let s = rd64(ctx, 0) in
+  let s = bslice_get_u64_le(ctx, 0) in
   file_exists(mf) == 0 ? (
     let w = emit_c(2, s + O_m_miss_man()) + emit_c(2, mf) + emit_c(2, s + O_nl()) in
     sys_exit(1 + (w & 0))
   ) :
-  let b = rd64(ctx, 8) in
+  let b = bslice_get_u64_le(ctx, 8) in
   let blen = read_file(mf, b, 262144) in
   let f1 = check_manifest_field(ctx, b, blen, O_k_name(), mf) in
   let f2 = check_manifest_field(ctx + (f1 & 0), b, blen, O_k_ver(), mf) in
   let f3 = check_manifest_field(ctx + (f2 & 0), b, blen, O_k_entry(), mf) in
   let f4 = check_manifest_field(ctx + (f3 & 0), b, blen, O_k_caps(), mf) in
-  let z = wr64(ctx + (f4 & 0), 80, 0) + wr64(ctx, 88, 0) in
+  let z = bslice_put_u64_le_ret(ctx + (f4 & 0), 80, 0) + bslice_put_u64_le_ret(ctx, 88, 0) in
   let p_caps = find_sub(b, 0, blen, s + O_k_caps()) in
   let p_arr = p_caps >= 0 ? find_ch(b, p_caps, blen, 91) : blen in
   let p_end = find_ch(b, p_arr, blen, 93) in
@@ -727,8 +715,8 @@ fn check_manifest_schema(ctx:int, mf:int) -> int =
 
 // ---- Hard-deny 8/8 check ----
 fn hd_pair_check(ctx:int, mask:int, nr:int, fl:int) -> int =
-  let s = rd64(ctx, 0) in
-  let sc = rd64(ctx, 96) in
+  let s = bslice_get_u64_le(ctx, 0) in
+  let sc = bslice_get_u64_le(ctx, 96) in
   cap_token_check(mask, mask, 60, nr, fl) == 0 ? 0 :
   let w = emit_c(2, s + O_m_hd_fail()) + emit_u64(2, mask, sc) +
           emit_c(2, s + O_m_nr_eq()) + emit_u64(2, nr, sc) +
@@ -736,21 +724,21 @@ fn hd_pair_check(ctx:int, mask:int, nr:int, fl:int) -> int =
   sys_exit(1 + (w & 0));
 
 fn cmd_verify(ctx:int, ac:int) -> int =
-  let s = rd64(ctx, 0) in
+  let s = bslice_get_u64_le(ctx, 0) in
   ac < 3 ? (let w = emit_c(2, s + O_usage()) in sys_exit(2 + (w & 0))) :
   let mf = cli_argv_ptr(2) in
   let cm = check_manifest_schema(ctx, mf) in
-  let mask = rd64(ctx + (cm & 0), 80) in
+  let mask = bslice_get_u64_le(ctx + (cm & 0), 80) in
   let h = hd_pair_check(ctx, mask, 59, 0) + hd_pair_check(ctx, mask, 322, 0) +
           hd_pair_check(ctx, mask, 101, 0) + hd_pair_check(ctx, mask, 321, 0) +
           hd_pair_check(ctx, mask, 165, 0) + hd_pair_check(ctx, mask, 246, 0) +
           hd_pair_check(ctx, mask, 425, 0) + hd_pair_check(ctx, mask, 9, 7) in
-  let h1 = rd64(ctx, 104) in
+  let h1 = bslice_get_u64_le(ctx, 104) in
   let sr = sha256_file(ctx + (h & 0), mf, h1) in
   let z = wb(h1 + (sr & 0), 12, 0) in
-  let sc = rd64(ctx, 96) in
+  let sc = bslice_get_u64_le(ctx, 96) in
   let w = emit_c(1, s + O_m_ver_ok()) + emit_u64(1, mask, sc) +
-          emit_c(1, s + O_m_caps_eq()) + emit_c(1, rd64(ctx, 72)) +
+          emit_c(1, s + O_m_caps_eq()) + emit_c(1, bslice_get_u64_le(ctx, 72)) +
           emit_c(1, s + O_m_msha_eq()) + emit_c(1, h1 + (z & 0)) +
           emit_c(1, s + O_m_ver_tail()) in
   w & 0;
@@ -773,33 +761,33 @@ fn build_missing_csv(s:int, out:int, om:int) -> int =
 
 fn parse_eff_step(i:int, k:int, ctx:int, ac:int) -> int =
   i >= ac ? i :
-  let s = rd64(ctx, 0) in
+  let s = bslice_get_u64_le(ctx, 0) in
   let a = cli_argv_ptr(i) in
   cstreq(a, s + O_f_man()) == 1 ? (
     let v = i + 1 < ac ? cli_argv_ptr(i + 1) : (s + O_nl() + 1) in
-    let u = wr64(ctx, 128, v) in (i + 2) + (u & 0)
+    let u = bslice_put_u64_le_ret(ctx, 128, v) in (i + 2) + (u & 0)
   ) :
   let w = emit_c(2, s + O_m_eff_unk()) + emit_c(2, a) + emit_c(2, s + O_nl()) in
   sys_exit(2 + (w & 0));
 
 fn cmd_check_effect(ctx:int, ac:int) -> int =
-  let s = rd64(ctx, 0) in
+  let s = bslice_get_u64_le(ctx, 0) in
   ac < 5 ? (let w = emit_c(2, s + O_usage()) in sys_exit(2 + (w & 0))) :
   let src = cli_argv_ptr(2) in
-  let z = wr64(ctx, 128, s + O_nl() + 1) in
+  let z = bslice_put_u64_le_ret(ctx, 128, s + O_nl() + 1) in
   let pa = iterate(parse_eff_step, ac - 3, 3, ctx + (z & 0), ac) in
-  let mf = rd64(ctx + (pa & 0), 128) in
+  let mf = bslice_get_u64_le(ctx + (pa & 0), 128) in
   file_exists(src) == 0 ? (
     let w = emit_c(2, s + O_m_eff_msrc()) + emit_c(2, src) + emit_c(2, s + O_nl()) in
     sys_exit(1 + (w & 0))
   ) :
   let cm = check_manifest_schema(ctx, mf) in
-  let granted = rd64(ctx + (cm & 0), 80) in
-  let b = rd64(ctx, 8) in
+  let granted = bslice_get_u64_le(ctx + (cm & 0), 80) in
+  let b = bslice_get_u64_le(ctx, 8) in
   let blen = read_file(src, b, 262144) in
   let req = scan_eff_mask(s, b, blen) in
   let omask = req & (granted ^ 255) in
-  let sc = rd64(ctx, 96) in
+  let sc = bslice_get_u64_le(ctx, 96) in
   omask != 0 ? (
     let ms = sc + 256 in
     let ml = build_missing_csv(s, ms, omask) in
@@ -846,27 +834,27 @@ fn build_tok_tsv(s:int, dst:int, cm:int, sm:int, ttl:int, msha:int, tsha:int, sc
 
 fn parse_mint_step(i:int, k:int, ctx:int, ac:int) -> int =
   i >= ac ? i :
-  let s = rd64(ctx, 0) in
+  let s = bslice_get_u64_le(ctx, 0) in
   let a = cli_argv_ptr(i) in
-  cstreq(a, s + O_f_caps()) == 1 ? (let u = wr64(ctx, 136, i + 1 < ac ? cli_argv_ptr(i + 1) : (s + O_nl() + 1)) in (i + 2) + (u & 0)) :
-  cstreq(a, s + O_f_ttl()) == 1 ? (let u = wr64(ctx, 144, i + 1 < ac ? cli_argv_ptr(i + 1) : (s + O_nl() + 1)) in (i + 2) + (u & 0)) :
-  cstreq(a, s + O_f_out()) == 1 ? (let u = wr64(ctx, 152, i + 1 < ac ? cli_argv_ptr(i + 1) : 0) in (i + 2) + (u & 0)) :
+  cstreq(a, s + O_f_caps()) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 136, i + 1 < ac ? cli_argv_ptr(i + 1) : (s + O_nl() + 1)) in (i + 2) + (u & 0)) :
+  cstreq(a, s + O_f_ttl()) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 144, i + 1 < ac ? cli_argv_ptr(i + 1) : (s + O_nl() + 1)) in (i + 2) + (u & 0)) :
+  cstreq(a, s + O_f_out()) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 152, i + 1 < ac ? cli_argv_ptr(i + 1) : 0) in (i + 2) + (u & 0)) :
   let w = emit_c(2, s + O_m_tok_unk()) + emit_c(2, a) + emit_c(2, s + O_nl()) in
   sys_exit(2 + (w & 0));
 
 fn cmd_mint_token(ctx:int, ac:int) -> int =
-  let s = rd64(ctx, 0) in
+  let s = bslice_get_u64_le(ctx, 0) in
   ac < 3 ? (let w = emit_c(2, s + O_usage()) in sys_exit(2 + (w & 0))) :
   let mf = cli_argv_ptr(2) in
   let cm_n = check_manifest_schema(ctx, mf) in
-  let scope = rd64(ctx + (cm_n & 0), 80) in
-  let z = wr64(ctx, 136, 0) + wr64(ctx, 144, 0) + wr64(ctx, 152, 0) in
+  let scope = bslice_get_u64_le(ctx + (cm_n & 0), 80) in
+  let z = bslice_put_u64_le_ret(ctx, 136, 0) + bslice_put_u64_le_ret(ctx, 144, 0) + bslice_put_u64_le_ret(ctx, 152, 0) in
   let pa = ac > 3 ? iterate(parse_mint_step, ac - 3, 3, ctx + (z & 0), ac) : (z & 0) in
   let pv = pa & 0 in
-  let sc = rd64(ctx + pv, 96) in
-  let caps_s = rd64(ctx + pv, 136) in
-  let ttl_s = rd64(ctx + pv, 144) in
-  let out_p = rd64(ctx + pv, 152) in
+  let sc = bslice_get_u64_le(ctx + pv, 96) in
+  let caps_s = bslice_get_u64_le(ctx + pv, 136) in
+  let ttl_s = bslice_get_u64_le(ctx + pv, 144) in
+  let out_p = bslice_get_u64_le(ctx + pv, 152) in
   (caps_s != 0 && is_uint_s(caps_s) == 0) || (ttl_s != 0 && is_uint_s(ttl_s) == 0) ? (
     let w = emit_c(2, s + O_m_tok_inv()) in sys_exit(2 + (w & 0))
   ) :
@@ -878,8 +866,8 @@ fn cmd_mint_token(ctx:int, ac:int) -> int =
             emit_c(2, s + O_m_ttl_eq()) + emit_u64(2, ttl_v, sc) + emit_c(2, s + O_nl()) in
     sys_exit(1 + (w & 0))
   ) :
-  let h1 = rd64(ctx, 104) in
-  let h2 = rd64(ctx, 112) in
+  let h1 = bslice_get_u64_le(ctx, 104) in
+  let h2 = bslice_get_u64_le(ctx, 112) in
   let r1 = sha256_file(ctx, mf, h1) in
   let pay = sc + 1024 in
   let pl = build_tok_payload(s, pay, req_m, scope, ttl_v, h1 + (r1 & 0), sc) in
@@ -907,7 +895,7 @@ fn get_tsv_val(b:int, blen:int, key:int, out:int) -> int =
   cat_n(out, 0, b + vs, ve - vs);
 
 fn cmd_verify_token(ctx:int, ac:int) -> int =
-  let s = rd64(ctx, 0) in
+  let s = bslice_get_u64_le(ctx, 0) in
   ac < 4 ? (let w = emit_c(2, s + O_usage()) in sys_exit(2 + (w & 0))) :
   let tok_p = cli_argv_ptr(2) in
   let nr_s = cli_argv_ptr(3) in
@@ -916,9 +904,9 @@ fn cmd_verify_token(ctx:int, ac:int) -> int =
     let w = emit_c(2, s + O_m_tc_miss()) + emit_c(2, tok_p) + emit_c(2, s + O_nl()) in
     sys_exit(1 + (w & 0))
   ) :
-  let b = rd64(ctx, 8) in
+  let b = bslice_get_u64_le(ctx, 8) in
   let blen = read_file(tok_p, b, 65536) in
-  let sc = rd64(ctx, 96) in
+  let sc = bslice_get_u64_le(ctx, 96) in
   let cm_s = sc + 256 in
   let sm_s = sc + 320 in
   let ttl_s = sc + 384 in
@@ -936,7 +924,7 @@ fn cmd_verify_token(ctx:int, ac:int) -> int =
   let fl = fl_s != 0 ? parse_u64_c(fl_s, sc + 704) : 0 in
   let pay = sc + 1024 in
   let pl = build_tok_payload(s, pay, cm, sm, ttl, ms_s, sc) in
-  let h1 = rd64(ctx, 104) in
+  let h1 = bslice_get_u64_le(ctx, 104) in
   let sr = sha256_str(ctx, pay, pl, h1) in
   cstreq(ts_s, h1 + (sr & 0)) == 0 ? (
     let w = emit_c(2, s + O_m_tc_tamp()) in sys_exit(1 + (w & 0))
@@ -966,7 +954,7 @@ fn derive_root(dst:int, argv0:int, s:int) -> int =
   (sl3 == 0 ? cat_c(dst, 0, s + O_slash()) : cat_n(dst, 0, argv0, sl3));
 
 fn dispatch(ctx:int, ac:int) -> int =
-  let s = rd64(ctx, 0) in
+  let s = bslice_get_u64_le(ctx, 0) in
   ac < 2 ? (let w = emit_c(1, s + O_usage()) in sys_exit(w & 0)) :
   let sub = cli_argv_ptr(1) in
   (cstreq(sub, s + O_f_help()) == 1 || cstreq(sub, s + O_f_h()) == 1 || cstreq(sub, s + O_f_help_w()) == 1) ?
@@ -992,13 +980,13 @@ fn main(argc_in:int) -> int =
   let tmp_p = mem + 5120 in
   let tp1 = cat_c(tmp_p, 0, s + O_tmp_pfx()) in
   let tp2 = fmt_u64(tmp_p, tp1, sys_getpid(), mem + 6000) in
-  let u = wr64(ctx, 0, s) + wr64(ctx, 8, mem + 16384) +
-          wr64(ctx, 16, mem + 5632) + wr64(ctx, 24, mem + 5664) +
-          wr64(ctx, 32, mem + 5696) + wr64(ctx, 40, mem + 5760) +
-          wr64(ctx, 48, mem + 5800) + wr64(ctx, 56, sha_p) +
-          wr64(ctx, 64, tmp_p) + wr64(ctx, 72, mem + 6144) +
-          wr64(ctx, 80, 0) + wr64(ctx, 88, 0) +
-          wr64(ctx, 96, mem + 294912) + wr64(ctx, 104, mem + 6656) +
-          wr64(ctx, 112, mem + 6912) + wr64(ctx, 120, mem + 7168) +
+  let u = bslice_put_u64_le_ret(ctx, 0, s) + bslice_put_u64_le_ret(ctx, 8, mem + 16384) +
+          bslice_put_u64_le_ret(ctx, 16, mem + 5632) + bslice_put_u64_le_ret(ctx, 24, mem + 5664) +
+          bslice_put_u64_le_ret(ctx, 32, mem + 5696) + bslice_put_u64_le_ret(ctx, 40, mem + 5760) +
+          bslice_put_u64_le_ret(ctx, 48, mem + 5800) + bslice_put_u64_le_ret(ctx, 56, sha_p) +
+          bslice_put_u64_le_ret(ctx, 64, tmp_p) + bslice_put_u64_le_ret(ctx, 72, mem + 6144) +
+          bslice_put_u64_le_ret(ctx, 80, 0) + bslice_put_u64_le_ret(ctx, 88, 0) +
+          bslice_put_u64_le_ret(ctx, 96, mem + 294912) + bslice_put_u64_le_ret(ctx, 104, mem + 6656) +
+          bslice_put_u64_le_ret(ctx, 112, mem + 6912) + bslice_put_u64_le_ret(ctx, 120, mem + 7168) +
           ((sp2 + tp2) & 0) in
   dispatch(ctx + (u & 0), cli_argc());

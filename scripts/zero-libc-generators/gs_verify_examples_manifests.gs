@@ -102,10 +102,6 @@ fn do_check_elf(b:int, path:int) -> int =
     sys_write(1, "{\"ok\":false,\"zeroDep\":false}\n", 29) in
   sys_exit((_w > 0 && ok0 == 1) ? 0 : 1);
 
-effect(mmap)
-fn cstr_len(p:int) -> int =
-  let r = bslice_find_u8(p, 0, 512, 0) in
-  r < 0 ? 512 : r;
 
 effect(mmap)
 fn copy_bytes(dst:int, src:int, n:int) -> int =
@@ -117,9 +113,9 @@ fn trim_slash_len(p:int, len:int) -> int =
 
 effect(mmap)
 fn join_into(dst:int, a:int, b:int) -> int =
-  let la0 = cstr_len(a) in
+  let la0 = bslice_cstr_len(a, 65536) in
   let la = trim_slash_len(a, la0) in
-  let lb = cstr_len(b) in
+  let lb = bslice_cstr_len(b, 65536) in
   let need_sl = (la == 1 && buf_byte(a, 0) == 47) ? 0 : 1 in
   (la + need_sl + lb + 1 > 511) ? (0 - 1) :
   let _0 = copy_bytes(dst, a, la) in
@@ -152,7 +148,7 @@ fn read_json_file(b:int, path:int, dst_off:int) -> int =
   (got == sz && _cl == 0) ? (let _z = buf_set_byte(b, dst_off + got, 0) in got + (_z & 0)) : (0 - 1);
 
 // ---- Parameterized explicit-stack strict RFC 8259 JSON parser (uses jbase=8464, jlen=8472, jpos=8480) ----
-effect(mmap)
+effect(mmap, fs_ro, fs_rw)
 fn j_ws_step(acc:int, i:int, b:int) -> int =
   let jb = rd_u64_le(b, 8464) in
   let jl = rd_u64_le(b, 8472) in
@@ -166,7 +162,7 @@ fn j_ws(b:int) -> int =
   let _r = rem > 0 ? iterate(j_ws_step, rem, 0, b) : 0 in
   _r & 0;
 
-effect(mmap)
+effect(mmap, fs_ro, fs_rw)
 fn j_str_step(acc:int, i:int, b:int) -> int =
   // acc: bit 0=done, bit 1=err
   acc != 0 ? acc :
@@ -202,7 +198,7 @@ fn j_str_skip(b:int) -> int =
   let r = iterate(j_str_step, jl - jp, 0, b + (_p1 & 0)) in
   r == 1 ? 1 : 0;
 
-effect(mmap)
+effect(mmap, fs_ro, fs_rw)
 fn j_digits_step(acc:int, i:int, b:int) -> int =
   let jb = rd_u64_le(b, 8464) in
   let jl = rd_u64_le(b, 8472) in
@@ -210,7 +206,7 @@ fn j_digits_step(acc:int, i:int, b:int) -> int =
   (jp >= jl || is_digit(buf_byte(b, jb + jp)) == 0) ? 1 :
   wr_u64_le(b, 8480, jp + 1);
 
-effect(mmap)
+effect(mmap, fs_ro, fs_rw)
 fn j_num_skip(b:int) -> int =
   let jb = rd_u64_le(b, 8464) in
   let jl = rd_u64_le(b, 8472) in
@@ -270,7 +266,7 @@ fn j_val_after(b:int) -> int =
    c == 93 ? (let _p = wr_u64_le(b, 8480, jp + 1) in let _sp = wr_u64_le(b, 8528, sp - 1) in 2 + ((_p + _sp) & 0)) :
    (wr_u64_le(b, 8536, 1) | 1));
 
-effect(mmap)
+effect(mmap, fs_ro, fs_rw)
 fn j_skip_step(acc:int, i:int, b:int) -> int =
   acc == 1 ? 1 :
   rd_u64_le(b, 8536) != 0 ? 1 :
@@ -373,7 +369,7 @@ fn obj_find_step(acc:int, i:int, b:int) -> int =
   _sv == 0 ? 2 :
   let b2 = b1 + (_sv & 0) in
   let ve = rd_u64_le(b2, 8480) in
-  let klen = cstr_len(b2 + 12048) in
+  let klen = bslice_cstr_len(b2 + 12048, 65536) in
   let matched = ((ke - ks) == klen && iterate(key_eq_cstr_step, klen, ks, b2) != 0) ? 1 : 0 in
   matched == 1 ?
     (let _ws = wr_u64_le(b2, 8592, vs) in let _we = wr_u64_le(b2, 8600, ve) in 1 + ((_ws + _we) & 0)) :
@@ -493,7 +489,7 @@ fn doc_name_chars_step(acc:int, i:int, b:int) -> int =
 
 effect(mmap)
 fn valid_doc_dir_name(b:int) -> int =
-  let n = cstr_len(b + 11792) in
+  let n = bslice_cstr_len(b + 11792, 65536) in
   n == 0 ? 0 :
   (n == 5 && buf_byte(b, 11792) == 105 && buf_byte(b, 11793) == 110 &&
    buf_byte(b, 11794) == 100 && buf_byte(b, 11795) == 101 && buf_byte(b, 11796) == 120) ? 0 :
@@ -507,7 +503,7 @@ effect(write, mmap)
 fn fail_pfx(b:int) -> int =
   let _f = wr_u64_le(b, 8520, rd_u64_le(b, 8520) + 1) in
   let _0 = sys_write(1, "FAIL ", 5) in
-  let _1 = sys_write(1, b + 11792, cstr_len(b + 11792)) in
+  let _1 = sys_write(1, b + 11792, bslice_cstr_len(b + 11792, 65536)) in
   let _2 = sys_write(1, ": ", 2) in
   (_f+_0+_1+_2) & 0;
 
@@ -621,7 +617,7 @@ fn dent_walk_step(acc:int, i:int, b:int) -> int =
   let _wp = wr_u64_le(b, 8560, pos + reclen) in
   let is_dot = (buf_byte(np, 0) == 46 && (buf_byte(np, 1) == 0 || (buf_byte(np, 1) == 46 && buf_byte(np, 2) == 0))) ? 1 : 0 in
   (is_dot == 1 || (dtype != 4 && dtype != 0)) ? (acc + (_wp & 0)) :
-  let nlen = cstr_len(np) in
+  let nlen = bslice_cstr_len(np, 65536) in
   let _cn = copy_bytes(b + 11792, np, nlen) in
   let _zn = buf_set_byte(b + 11792, nlen, 0) in
   let je = join_into(b + 9232, b + 8720, b + 11792 + ((_wp + _cn + _zn) & 0)) in
@@ -650,7 +646,7 @@ fn scan_chunk_step(acc:int, i:int, b:int) -> int =
 
 effect(openat, getdents64, read, write, close, mmap, exit_group)
 fn run_root(b:int, root:int) -> int =
-  let lr = cstr_len(root) in
+  let lr = bslice_cstr_len(root, 65536) in
   let _cp = copy_bytes(b + 9744, root, lr) in
   let _zr = buf_set_byte(b + 9744, lr, 0) in
   let _e0 = buf_set_byte(b + 11280, 0, 101) in let _e1 = buf_set_byte(b + 11280, 1, 120) in

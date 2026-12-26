@@ -242,17 +242,7 @@ fn copy_bytes(st:int, dst:int, src:int, n:int) -> int =
     iterate(copy_bytes_step, n, st, dst, src, n) :
     (buf_copy(st + dst, st + src, n) != 0 ? st : st);
 
-effect(mmap)
-fn slen_step(st:int, j:int, base:int) -> int =
-  sget(st, 0) != 0 ? st :
-  (buf_byte(st, base + j) == 0 ? sset(st, 0, j + 1) : st);
 
-effect(mmap)
-fn cstr_len(st:int, base:int, cap:int) -> int =
-  let st1 = sset(st, 0, 0) in
-  let st2 = iterate(slen_step, cap, st1, base) in
-  let r = sget(st2, 0) in
-  r > 0 ? (r - 1) : cap;
 
 fn is_eq4(st:int, off:int, b0:int, b1:int, b2:int, b3:int) -> int =
   (buf_byte(st, off) == b0 && buf_byte(st, off + 1) == b1 &&
@@ -453,7 +443,7 @@ fn wbuf_append_byte(st:int, b:int) -> int =
 
 effect(openat, read, close, mmap, write)
 fn atomic_write_file(st:int, target_off:int, data_off:int, data_len:int) -> int =
-  let tlen = cstr_len(st, target_off, 500) in
+  let tlen = bslice_cstr_len(st + target_off, 500) in
   let st1 = copy_bytes(st, 3072, target_off, tlen) in
   let z = buf_set_byte(st1, 3072 + tlen, 46) +
           buf_set_byte(st1, 3072 + tlen + 1, 116) +
@@ -474,7 +464,7 @@ fn atomic_write_file(st:int, target_off:int, data_off:int, data_len:int) -> int 
 
 effect(mmap)
 fn build_lock_path(st:int) -> int =
-  let tlen = cstr_len(st, 1024, 500) in
+  let tlen = bslice_cstr_len(st + 1024, 500) in
   let st1 = copy_bytes(st, 2048, 1024, tlen) in
   let z = buf_set_byte(st1, 2048 + tlen, 46) +
           buf_set_byte(st1, 2048 + tlen + 1, 108) +
@@ -486,7 +476,7 @@ fn build_lock_path(st:int) -> int =
 
 effect(mmap)
 fn build_landed_path(st:int) -> int =
-  let tlen = cstr_len(st, 1024, 500) in
+  let tlen = bslice_cstr_len(st + 1024, 500) in
   let st1 = copy_bytes(st, 4608, 1024, tlen) in
   let z = buf_set_byte(st1, 4608 + tlen, 46) +
           buf_set_byte(st1, 4608 + tlen + 1, 108) +
@@ -500,7 +490,7 @@ fn build_landed_path(st:int) -> int =
 
 effect(mmap)
 fn build_landed_tmp_path(st:int) -> int =
-  let tlen = cstr_len(st, 4608, 500) in
+  let tlen = bslice_cstr_len(st + 4608, 500) in
   let st1 = copy_bytes(st, 5632, 4608, tlen) in
   let z = buf_set_byte(st1, 5632 + tlen, 46) +
           buf_set_byte(st1, 5632 + tlen + 1, 116) +
@@ -986,7 +976,7 @@ fn parse_args_step(st:int, i:int) -> int =
   let st1 = copy_argv_at(st, idx) in
   buf_byte(st1, 3584) == 0 ? st1 :
   (sget(st1, 17) == 2 ?
-    (let n = cstr_len(st1, 3584, 500) in
+    (let n = bslice_cstr_len(st1 + 3584, 500) in
      let st2 = copy_bytes(st1, 1024, 3584, n + 1) in
      sset(st2, 17, 1)) :
    (is_help_arg(st1, 3584) != 0 ? sset(st1, 18, 1) :

@@ -129,14 +129,7 @@ fn pool_end(b:int) -> int =
   let u = wr_u64_le(b, 0, next) in
   b + start + ((w + u) & 0);
 
-effect(mmap)
-fn cstr_len_step(acc:int, i:int, s:int) -> int =
-  acc > 0 ? acc : (ub(s, i) == 0 ? i + 1 : 0);
 
-effect(mmap)
-fn cstr_len(s:int, acc:int) -> int =
-  let r = iterate(cstr_len_step, 4096, 0, s) in
-  (r > 0 ? r - 1 : 4096) + (acc & 0);
 
 effect(write)
 fn write_chunk(fd:int, buf:int, len:int) -> int =
@@ -183,9 +176,9 @@ fn read_all(fd:int, buf:int, maxn:int, got:int) -> int =
   g3 + n4;
 
 effect(write, mmap)
-fn print_str(s:int) -> int = write_all(1, s, cstr_len(s, 0));
+fn print_str(s:int) -> int = write_all(1, s, bslice_cstr_len(s + 0, 65536));
 effect(write, mmap)
-fn print_err(s:int) -> int = write_all(2, s, cstr_len(s, 0));
+fn print_err(s:int) -> int = write_all(2, s, bslice_cstr_len(s + 0, 65536));
 effect(write, mmap)
 fn print_int(st:int, v:int) -> int =
   let s = pool_end(bp_put_int(pool_begin(st), v)) in
@@ -711,7 +704,7 @@ effect(write, mmap)
 fn fail(st:int, code:int) -> int =
   let a = print_err(s_fail_p(st)) in
   let s = pool_end(bp_put_int(pool_begin(st + (a & 0)), code)) in
-  let b = write_all(2, s, cstr_len(s, 0)) in
+  let b = write_all(2, s, bslice_cstr_len(s + 0, 65536)) in
   let c = print_err(s_nl(st + (b & 0))) in
   code + (c & 0);
 
@@ -831,16 +824,16 @@ fn check_zero_libc_elf(st:int, buf:int, len:int) -> int =
 effect(mmap)
 fn sec_guard_check_ver(st:int, src:int, slen:int, ver:int) -> int =
   let pfn = s_sg_ver_pat(st, ver, 0) in
-  let fn_off = find_sub(st, src, slen, pfn, cstr_len(pfn, 0)) in
+  let fn_off = find_sub(st, src, slen, pfn, bslice_cstr_len(pfn + 0, 65536)) in
   fn_off < 0 ? 0 :
   let bend = find_fn_body_end(st, src + fn_off, slen - fn_off) in
   bend <= 0 ? 0 :
   let bptr = src + fn_off in
   let plet = s_sg_ver_pat(st, ver - 1, 1) in
-  let has_let = find_sub(st, bptr, bend, plet, cstr_len(plet, 0)) in
+  let has_let = find_sub(st, bptr, bend, plet, bslice_cstr_len(plet + 0, 65536)) in
   has_let < 0 ? 0 :
   let pcal = s_sg_ver_pat(st, ver - 1, 2) in
-  let cnt = count_sub(st, bptr, bend, pcal, cstr_len(pcal, 0)) in
+  let cnt = count_sub(st, bptr, bend, pcal, bslice_cstr_len(pcal + 0, 65536)) in
   cnt == 1 ? 1 : 0;
 
 effect(mmap)
@@ -857,24 +850,24 @@ fn sec_guard_verify_buf(st:int, src:int, slen:int) -> int =
   let ok_v = iterate(sec_guard_ver_it, 17, 1, st + ((s0 + s1) & 0)) in
   ok_v == 0 ? 0 :
   let pv102 = s_sg_v102(st) in
-  let off102 = find_sub(st, src, slen, pv102, cstr_len(pv102, 0)) in
+  let off102 = find_sub(st, src, slen, pv102, bslice_cstr_len(pv102 + 0, 65536)) in
   off102 < 0 ? 0 :
   let end102 = find_fn_body_end(st, src + off102, slen - off102) in
   end102 <= 0 ? 0 :
   let pr = s_sg_r(st) in
   let penf = s_sg_enf(st) in
-  let ok_r = find_sub(st, src + off102, end102, pr, cstr_len(pr, 0)) >= 0 ? 1 : 0 in
-  let ok_e = find_sub(st, src + off102, end102, penf, cstr_len(penf, 0)) >= 0 ? 1 : 0 in
+  let ok_r = find_sub(st, src + off102, end102, pr, bslice_cstr_len(pr + 0, 65536)) >= 0 ? 1 : 0 in
+  let ok_e = find_sub(st, src + off102, end102, penf, bslice_cstr_len(penf + 0, 65536)) >= 0 ? 1 : 0 in
   (ok_r == 0 || ok_e == 0) ? 0 :
   let pent = s_sg_entry(st) in
-  let offe = find_sub(st, src, slen, pent, cstr_len(pent, 0)) in
+  let offe = find_sub(st, src, slen, pent, bslice_cstr_len(pent + 0, 65536)) in
   offe < 0 ? 0 :
   let ende = find_fn_body_end(st, src + offe, slen - offe) in
   ende <= 0 ? 0 :
   let pneg = s_sg_neg(st) in
   let pstrip = s_sg_strip(st) in
-  let ok_n = find_sub(st, src + offe, ende, pneg, cstr_len(pneg, 0)) >= 0 ? 1 : 0 in
-  let ok_s = find_sub(st, src + offe, ende, pstrip, cstr_len(pstrip, 0)) >= 0 ? 1 : 0 in
+  let ok_n = find_sub(st, src + offe, ende, pneg, bslice_cstr_len(pneg + 0, 65536)) >= 0 ? 1 : 0 in
+  let ok_s = find_sub(st, src + offe, ende, pstrip, bslice_cstr_len(pstrip + 0, 65536)) >= 0 ? 1 : 0 in
   (ok_n == 1 && ok_s == 1) ? 1 : 0;
 
 effect(openat, read, close, write, mmap)
@@ -888,7 +881,7 @@ fn run_sec_guard(st:int) -> int =
   ok_pos != 1 ? fail(st, 11) :
   // Negative tamper test: flip one byte inside `let prev = slt_v101_post(` in memory
   let p101 = s_sg_ver_pat(st, 101, 1) in
-  let tam_off = find_sub(st, src, slen, p101, cstr_len(p101, 0)) in
+  let tam_off = find_sub(st, src, slen, p101, bslice_cstr_len(p101 + 0, 65536)) in
   tam_off < 0 ? fail(st, 12) :
   let orig = ub(src, tam_off) in
   let w1 = wr_b(src, tam_off, 88) in

@@ -17,10 +17,6 @@ fn wr_u64(b:int, off:int, v:int) -> int =
 fn rd_u64(b:int, off:int) -> int =
   rd_u32(b, off) + (rd_u32(b, off + 4) << 32);
 
-effect(mmap)
-fn cstr_len(p:int) -> int =
-  let idx = bslice_find_u8(p, 0, 4096, 0) in
-  idx < 0 ? 4096 : idx;
 
 effect(mmap)
 fn copy_bytes(b:int, dst_off:int, src_off:int, len:int) -> int =
@@ -31,7 +27,7 @@ fn copy_ptr_step(acc:int, i:int, b:int) -> int =
 
 effect(mmap)
 fn copy_ptr_to(b:int, dst_off:int, src_ptr:int, max_len:int) -> int =
-  let n = cstr_len(src_ptr) in
+  let n = bslice_cstr_len(src_ptr, 65536) in
   let cn = n > max_len ? max_len : n in
   let u0 = wr_u32(b, 0, dst_off) in
   let u1 = wr_u64(b, 24, src_ptr) in
@@ -99,7 +95,7 @@ fn p8b(b:int, w8:int, w9:int, w10:int, w11:int) -> int =
 fn pcf(b:int, w12:int, w13:int, w14:int, w15:int) -> int =
   set_i64_w(b, 12, w12) + set_i64_w(b, 13, w13) + set_i64_w(b, 14, w14) + set_i64_w(b, 15, w15);
 
-effect(read)
+effect(read, mmap)
 fn read_all_step(acc:int, k:int, b:int) -> int =
   let done = acc / 65536 in
   let total = acc % 65536 in
@@ -113,7 +109,7 @@ effect(read)
 fn read_all_pipe(b:int) -> int =
   (iterate(read_all_step, 4096, 0, b)) % 65536;
 
-effect(proc, read, write, close, exit_group)
+effect(proc, read, write, close, exit_group, mmap)
 fn run_child(b:int, in_len:int) -> int =
   let p_in = sys_pipe2(b + 64, 0) in
   let p_out = sys_pipe2(b + 72, 0) in
@@ -175,7 +171,7 @@ fn file_exists(p:int) -> int =
   let fd = sys_openat(0 - 100, p, 0, 0) in
   fd >= 0 ? (1 + sys_close(fd) * 0) : 0;
 
-effect(read)
+effect(read, mmap)
 fn fsz_step(acc:int, i:int, b:int) -> int =
   rd_u32(b, 116) == 1 ? acc : (
     let fd = rd_u32(b, 108) in
@@ -183,7 +179,7 @@ fn fsz_step(acc:int, i:int, b:int) -> int =
     n <= 0 ? (let d = wr_u32(b, 116, 1) in acc + d * 0) : (acc + n)
   );
 
-effect(openat, read, close)
+effect(openat, read, close, mmap)
 fn file_size_path(p:int, b:int) -> int =
   let fd = sys_openat(0 - 100, p, 0, 0) in
   fd < 0 ? 0 : (
@@ -804,7 +800,7 @@ fn e_r1m_nl(b:int, o:int) -> int =
   let w1 = buf_set_byte(b, o + 4, 0) in
   4 + (w0 + w1) * 0;
 
-effect(openat, read, write, close, proc, exit_group)
+effect(openat, read, write, close, proc, exit_group, mmap)
 fn check_i64_vec(b:int, exp:int) -> int =
   let a0 = set_argv0(b, 2048) in
   (run_child(b, 128 + a0 * 0) == 1 && rd_u32(b, 100) >= 8 && rd_u64(b, 4096) == exp) ? 1 : 0;
@@ -1019,7 +1015,7 @@ fn gate10_crypto(b:int, rlen:int) -> int =
     ok + w * 0
   );
 
-effect(write)
+effect(write, mmap, fs_ro)
 fn do_selftest(b:int) -> int =
   let u1 = wr_u64(b, 256, 123456789) in
   let ok1 = rd_u64(b, 256 + u1 * 0) == 123456789 ? 1 : 0 in
@@ -1039,7 +1035,7 @@ fn do_selftest(b:int) -> int =
   let w0 = all == 1 ? sys_write(1, "GS_CONTRACTS_SELFTEST=PASS\n", 27) : sys_write(1, "GS_CONTRACTS_SELFTEST=FAIL\n", 27) in
   all + w0 * 0;
 
-effect(mmap)
+effect(mmap, fs_ro, fs_rw)
 fn is_selftest_arg(b:int, ac:int) -> int =
   ac < 2 ? 0 : (
     let ln = copy_ptr_to(b, 8000, cli_argv_ptr(1), 64) in
@@ -1063,7 +1059,7 @@ fn main(x:int) -> int =
     let sha_ok = file_exists(b + 2048 + u0 * 0) in
     let sm = sha_ok == 0 ? (
       let w0 = sys_write(1, "GS_NATIVE_CONTRACTS_SHA256=FAIL missing=", 40) in
-      let w1 = sys_write(1, b + 2048, cstr_len(b + 2048)) in
+      let w1 = sys_write(1, b + 2048, bslice_cstr_len(b + 2048, 65536)) in
       let w2 = sys_write(1, "\n", 1) in
       w0 + w1 + w2
     ) : 0 in

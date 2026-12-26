@@ -2,27 +2,7 @@
 // Slots (8-byte aligned): 0=val, 8=done, 16=bad, 24=len, 32=arg_idx
 effect(write) fn fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
-fn rd64(b:int, off:int) -> int =
-  let b0 = buf_byte(b, off) in
-  let b1 = buf_byte(b, off + 1) in
-  let b2 = buf_byte(b, off + 2) in
-  let b3 = buf_byte(b, off + 3) in
-  let b4 = buf_byte(b, off + 4) in
-  let b5 = buf_byte(b, off + 5) in
-  let b6 = buf_byte(b, off + 6) in
-  let b7 = buf_byte(b, off + 7) in
-  b0 | (b1 << 8) | (b2 << 16) | (b3 << 24) | (b4 << 32) | (b5 << 40) | (b6 << 48) | (b7 << 56);
 
-fn wr64(b:int, off:int, v:int) -> int =
-  let s0 = buf_set_byte(b, off, v & 255) in
-  let s1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
-  let s2 = buf_set_byte(b, off + 2, (v >> 16) & 255) in
-  let s3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
-  let s4 = buf_set_byte(b, off + 4, (v >> 32) & 255) in
-  let s5 = buf_set_byte(b, off + 5, (v >> 40) & 255) in
-  let s6 = buf_set_byte(b, off + 6, (v >> 48) & 255) in
-  let s7 = buf_set_byte(b, off + 7, (v >> 56) & 255) in
-  (s0 + s1 + s2 + s3 + s4 + s5 + s6 + s7) != 999999999 ? b : b;
 
 fn init_strings(b:int) -> int =
   let _s_selftest_ok = buf_set_byte(b, 4096, 71) + buf_set_byte(b, 4097, 83) + buf_set_byte(b, 4098, 95) + buf_set_byte(b, 4099, 67) + buf_set_byte(b, 4100, 79) + buf_set_byte(b, 4101, 78) + buf_set_byte(b, 4102, 84) + buf_set_byte(b, 4103, 82) + buf_set_byte(b, 4104, 65) + buf_set_byte(b, 4105, 67) + buf_set_byte(b, 4106, 84) + buf_set_byte(b, 4107, 83) + buf_set_byte(b, 4108, 95) + buf_set_byte(b, 4109, 80) + buf_set_byte(b, 4110, 79) + buf_set_byte(b, 4111, 76) + buf_set_byte(b, 4112, 73) + buf_set_byte(b, 4113, 67) + buf_set_byte(b, 4114, 89) + buf_set_byte(b, 4115, 95) + buf_set_byte(b, 4116, 83) + buf_set_byte(b, 4117, 69) + buf_set_byte(b, 4118, 76) + buf_set_byte(b, 4119, 70) + buf_set_byte(b, 4120, 84) + buf_set_byte(b, 4121, 69) + buf_set_byte(b, 4122, 83) + buf_set_byte(b, 4123, 84) + buf_set_byte(b, 4124, 61) + buf_set_byte(b, 4125, 80) + buf_set_byte(b, 4126, 65) + buf_set_byte(b, 4127, 83) + buf_set_byte(b, 4128, 83) + buf_set_byte(b, 4129, 32) + buf_set_byte(b, 4130, 112) + buf_set_byte(b, 4131, 97) + buf_set_byte(b, 4132, 115) + buf_set_byte(b, 4133, 115) + buf_set_byte(b, 4134, 61) + buf_set_byte(b, 4135, 49) + buf_set_byte(b, 4136, 50) + buf_set_byte(b, 4137, 32) + buf_set_byte(b, 4138, 102) + buf_set_byte(b, 4139, 97) + buf_set_byte(b, 4140, 105) + buf_set_byte(b, 4141, 108) + buf_set_byte(b, 4142, 61) + buf_set_byte(b, 4143, 48) + buf_set_byte(b, 4144, 10) in
@@ -37,18 +17,18 @@ fn init_strings(b:int) -> int =
 fn is_lhex(c:int) -> int =
   ((c >= 48 && c <= 57) || (c >= 97 && c <= 102)) ? 1 : 0;
 
-fn step_chk_sha(b:int, i:int) -> int =
+effect(mmap, fs_rw) fn step_chk_sha(b:int, i:int) -> int =
   let c = cli_argv_byte(2, i) in
-  i < 64 ? (is_lhex(c) == 1 ? b : (let _u = wr64(b, 16, 1) in _u != 999999999 ? b : b))
-         : (c == 0 ? b : (let _u = wr64(b, 16, 1) in _u != 999999999 ? b : b));
+  i < 64 ? (is_lhex(c) == 1 ? b : (let _u = bslice_put_u64_le_ret(b, 16, 1) in _u != 999999999 ? b : b))
+         : (c == 0 ? b : (let _u = bslice_put_u64_le_ret(b, 16, 1) in _u != 999999999 ? b : b));
 
 fn step_chk_path(b:int, i:int) -> int =
-  let done = rd64(b, 8) in
+  let done = bslice_get_u64_le(b, 8) in
   done != 0 ? b : (
     let c = cli_argv_byte(3, i) in
     c == 0 ? (
-      let _u = (i == 0 ? wr64(b, 16, 1) : b) in
-      let _d = _u != 999999999 ? wr64(b, 8, 1) : 0 in
+      let _u = (i == 0 ? bslice_put_u64_le_ret(b, 16, 1) : b) in
+      let _d = _u != 999999999 ? bslice_put_u64_le_ret(b, 8, 1) : 0 in
       _d != 999999999 ? b : b
     ) : (
       let prev = i == 0 ? 47 : cli_argv_byte(3, i - 1) in
@@ -56,49 +36,49 @@ fn step_chk_path(b:int, i:int) -> int =
       let next2 = cli_argv_byte(3, i + 2) in
       let lead_slash = (i == 0 && c == 47) ? 1 : 0 in
       let dotdot = (c == 46 && next == 46 && prev == 47 && (next2 == 0 || next2 == 47)) ? 1 : 0 in
-      (lead_slash == 1 || dotdot == 1) ? (let _u = wr64(b, 16, 1) + wr64(b, 8, 1) in _u != 999999999 ? b : b) : b
+      (lead_slash == 1 || dotdot == 1) ? (let _u = bslice_put_u64_le_ret(b, 16, 1) + bslice_put_u64_le_ret(b, 8, 1) in _u != 999999999 ? b : b) : b
     )
   );
 
 fn step_parse_nn(b:int, i:int) -> int =
-  let done = rd64(b, 8) in
+  let done = bslice_get_u64_le(b, 8) in
   done != 0 ? b : (
-    let c = cli_argv_byte(rd64(b, 32), i) in
-    c == 0 ? (let _d = wr64(b, 8, i == 0 ? 2 : 1) in _d != 999999999 ? b : b) : (
+    let c = cli_argv_byte(bslice_get_u64_le(b, 32), i) in
+    c == 0 ? (let _d = bslice_put_u64_le_ret(b, 8, i == 0 ? 2 : 1) in _d != 999999999 ? b : b) : (
       (c >= 48 && c <= 57) ? (
-        let v = rd64(b, 0) in
+        let v = bslice_get_u64_le(b, 0) in
         let d = c - 48 in
-        v > (999999999 - d) / 10 ? (let _d = wr64(b, 8, 2) in _d != 999999999 ? b : b)
-                                   : (let _u = wr64(b, 0, v * 10 + d) in _u != 999999999 ? b : b)
-      ) : (let _d = wr64(b, 8, 2) in _d != 999999999 ? b : b)
+        v > (999999999 - d) / 10 ? (let _d = bslice_put_u64_le_ret(b, 8, 2) in _d != 999999999 ? b : b)
+                                   : (let _u = bslice_put_u64_le_ret(b, 0, v * 10 + d) in _u != 999999999 ? b : b)
+      ) : (let _d = bslice_put_u64_le_ret(b, 8, 2) in _d != 999999999 ? b : b)
     )
   );
 
 fn parse_nn(b:int, arg_idx:int) -> int =
-  let z = wr64(b, 0, 0) + wr64(b, 8, 0) + wr64(b, 32, arg_idx) in
+  let z = bslice_put_u64_le_ret(b, 0, 0) + bslice_put_u64_le_ret(b, 8, 0) + bslice_put_u64_le_ret(b, 32, arg_idx) in
   let z1 = z != 999999999 ? iterate(step_parse_nn, 24, b) : 0 in
-  (z1 != 999999999 && rd64(b, 8) == 1) ? rd64(b, 0) : (0 - 1);
+  (z1 != 999999999 && bslice_get_u64_le(b, 8) == 1) ? bslice_get_u64_le(b, 0) : (0 - 1);
 
 fn counts_ok(checked:int, sha_fail:int, run_fail:int) -> int =
   (checked > 0 && sha_fail == 0 && run_fail == 0) ? 1 : 0;
 
-effect(write)
+effect(write, mmap)
 fn cmd_verify_line(b:int) -> int =
-  let z0 = wr64(b, 16, 0) in
+  let z0 = bslice_put_u64_le_ret(b, 16, 0) in
   let z1 = z0 != 999999999 ? iterate(step_chk_sha, 65, b) : 0 in
-  (z1 != 999999999 && rd64(b, 16) != 0) ? (
+  (z1 != 999999999 && bslice_get_u64_le(b, 16) != 0) ? (
     let _w = fx_write(2, b + 4208, 19) in _w >= 0 ? 2 : 2
   ) : (
-    let z2 = wr64(b, 16, 0) + wr64(b, 8, 0) in
+    let z2 = bslice_put_u64_le_ret(b, 16, 0) + bslice_put_u64_le_ret(b, 8, 0) in
     let z3 = z2 != 999999999 ? iterate(step_chk_path, 256, b) : 0 in
-    (z3 != 999999999 && rd64(b, 16) != 0) ? (
+    (z3 != 999999999 && bslice_get_u64_le(b, 16) != 0) ? (
       let _w = fx_write(2, b + 4240, 16) in _w >= 0 ? 2 : 2
     ) : (
       let _w = fx_write(1, b + 4160, 3) in _w >= 0 ? 0 : 1
     )
   );
 
-effect(write)
+effect(write, mmap)
 fn cmd_check_counts(b:int) -> int =
   let checked = parse_nn(b, 2) in
   let sfail = parse_nn(b, 3) in
@@ -109,7 +89,7 @@ fn cmd_check_counts(b:int) -> int =
       : (let _w = fx_write(1, b + 4192, 5) in _w >= 0 ? 1 : 1)
   );
 
-effect(write)
+effect(write, mmap)
 fn cmd_selftest(b:int) -> int =
   let t = (is_lhex(48) == 1 && is_lhex(57) == 1 && is_lhex(97) == 1 && is_lhex(102) == 1
         && is_lhex(65) == 0 && is_lhex(103) == 0 && is_lhex(47) == 0
@@ -123,7 +103,7 @@ fn wr_usage(b:int) -> int =
   let _w = fx_write(2, b + 4256, 115) in
   _w >= 0 ? 2 : 2;
 
-effect(write)
+effect(write, mmap)
 fn dispatch(b:int, argc:int) -> int =
   argc < 2 ? wr_usage(b) : (
     let c0 = cli_argv_byte(1, 0) in

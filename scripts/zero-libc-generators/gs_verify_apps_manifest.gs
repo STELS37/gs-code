@@ -102,10 +102,6 @@ fn do_check_elf(b:int, path:int) -> int =
     sys_write(1, "{\"ok\":false,\"zeroDep\":false}\n", 29) in
   sys_exit((_w > 0 && ok0 == 1) ? 0 : 1);
 
-effect(mmap)
-fn cstr_len(p:int) -> int =
-  let r = bslice_find_u8(p, 0, 512, 0) in
-  r < 0 ? 512 : r;
 
 effect(mmap)
 fn copy_bytes(dst:int, src:int, n:int) -> int =
@@ -117,9 +113,9 @@ fn trim_slash_len(p:int, len:int) -> int =
 
 effect(mmap)
 fn join_into(dst:int, a:int, b:int) -> int =
-  let la0 = cstr_len(a) in
+  let la0 = bslice_cstr_len(a, 65536) in
   let la = trim_slash_len(a, la0) in
-  let lb = cstr_len(b) in
+  let lb = bslice_cstr_len(b, 65536) in
   let need_sl = (la == 1 && buf_byte(a, 0) == 47) ? 0 : 1 in
   (la + need_sl + lb + 1 > 511) ? (0 - 1) :
   let _0 = copy_bytes(dst, a, la) in
@@ -170,7 +166,7 @@ fn has_mcpbackup_step(acc:int, i:int, p:int) -> int =
 
 effect(mmap)
 fn is_forbidden_name(p:int) -> int =
-  let n = cstr_len(p) in
+  let n = bslice_cstr_len(p, 65536) in
   (ends_with_3(p, n, 46, 106, 115) == 1 ||
    ends_with_4(p, n, 46, 109, 106, 115) == 1 ||
    ends_with_4(p, n, 46, 99, 106, 115) == 1 ||
@@ -216,7 +212,7 @@ fn scan_forbidden_dir(b:int, dir:int) -> int =
   (st < 0 || _cl != 0) ? (0 - 1) : rd_u64_le(b, 8648);
 
 // ---- Explicit-stack strict RFC 8259 JSON helpers over b + 262144 ----
-effect(mmap)
+effect(mmap, fs_ro, fs_rw)
 fn jp_ws_step(acc:int, i:int, b:int) -> int =
   let len = rd_u64_le(b, 8464) in
   let pos = rd_u64_le(b, 8472) in
@@ -231,7 +227,7 @@ fn jp_ws(b:int) -> int =
   let _r = rem > 0 ? iterate(jp_ws_step, rem, 0, b) : 0 in
   _r & 0;
 
-effect(mmap)
+effect(mmap, fs_ro, fs_rw)
 fn jp_str_step(acc:int, i:int, b:int) -> int =
   // acc: bits 0..23=dst_off (0 if discard), bits 24..31=out_len, bits 32..39=cap, bit 48=done, bit 49=err
   ((acc >> 48) & 3) != 0 ? acc :
@@ -286,7 +282,7 @@ fn jp_str(b:int, dst_off:int, cap:int) -> int =
      let _wl = wr_u64_le(b, 8600, op + (_z & 0)) in
      1 + (_wl & 0)) : 0;
 
-effect(mmap)
+effect(mmap, fs_ro, fs_rw)
 fn jp_digits_step(acc:int, i:int, b:int) -> int =
   let len = rd_u64_le(b, 8464) in
   let pos = rd_u64_le(b, 8472) in
@@ -295,7 +291,7 @@ fn jp_digits_step(acc:int, i:int, b:int) -> int =
   let _p = wr_u64_le(b, 8472, pos + 1) in
   acc * 10 + d + (_p & 0);
 
-effect(mmap)
+effect(mmap, fs_ro, fs_rw)
 fn jp_int(b:int) -> int =
   let _w = jp_ws(b) in
   let len = rd_u64_le(b, 8464) in
@@ -314,7 +310,7 @@ fn jp_int(b:int) -> int =
   let _wv = wr_u64_le(b, 8592, neg == 1 ? (0 - val) : val) in
   1 + ((_w + _wv) & 0);
 
-effect(mmap)
+effect(mmap, fs_ro, fs_rw)
 fn jp_num_skip(b:int) -> int =
   let len = rd_u64_le(b, 8464) in
   let p0 = rd_u64_le(b, 8472) in
@@ -372,7 +368,7 @@ fn jp_val_after(b:int) -> int =
    c == 93 ? (let _p = wr_u64_le(b, 8472, pos + 1) in let _sp = wr_u64_le(b, 8608, sp - 1) in 2 + ((_p + _sp) & 0)) :
    (wr_u64_le(b, 8616, 1) | 1));
 
-effect(mmap)
+effect(mmap, fs_ro, fs_rw)
 fn jp_skip_step(acc:int, i:int, b:int) -> int =
   // acc: 0=expect_val, 2=popped_continue, 1=done_or_err
   acc == 1 ? 1 :
@@ -491,7 +487,7 @@ fn key_is_source_bytes(b:int) -> int =
    buf_byte(b, 11286) == 95 && buf_byte(b, 11287) == 98 && buf_byte(b, 11288) == 121 &&
    buf_byte(b, 11289) == 116 && buf_byte(b, 11290) == 101 && buf_byte(b, 11291) == 115) ? 1 : 0;
 
-effect(mmap)
+effect(mmap, fs_ro, fs_rw)
 fn is_hex64_step(acc:int, i:int, b:int) -> int =
   acc == 0 ? 0 : is_hex(buf_byte(b, 11792 + i));
 
@@ -500,7 +496,7 @@ fn bad_app_name_step(acc:int, i:int, b:int) -> int =
   let c = buf_byte(b, 11024 + i) in
   (c == 47 || (c == 46 && buf_byte(b, 11024 + i + 1) == 46)) ? 1 : acc;
 
-effect(mmap)
+effect(mmap, fs_ro, fs_rw)
 fn app_field_step(acc:int, i:int, b:int) -> int =
   acc != 0 ? acc :
   let _ks = jp_str(b, 11280, 64) in
@@ -660,7 +656,7 @@ fn emit_summary(b:int) -> int =
 
 effect(openat, getdents64, read, write, close, mmap, exit_group)
 fn run_root(b:int, root:int) -> int =
-  let lr = cstr_len(root) in
+  let lr = bslice_cstr_len(root, 65536) in
   let _cp = copy_bytes(b + 9744, root, lr) in
   let _zr = buf_set_byte(b + 9744, lr, 0) in
   // Build "apps/pure-gs"

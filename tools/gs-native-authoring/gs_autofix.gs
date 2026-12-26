@@ -6,19 +6,7 @@
 fn c_b(p:int, i:int) -> int = buf_byte(p, i) & 255;
 fn wb(p:int, i:int, v:int) -> int =
   let rc = buf_set_byte(p, i, v & 255) in (rc >= 0) ? p : p;
-fn wr32(p:int, i:int, v:int) -> int =
-  let a = wb(p, i, v) in
-  let b = wb(a, i + 1, v >> 8) in
-  let c = wb(b, i + 2, v >> 16) in
-  wb(c, i + 3, v >> 24);
-fn wr64(p:int, i:int, v:int) -> int =
-  let a = wr32(p, i, v & 4294967295) in
-  wr32(a, i + 4, (v >> 32) & 4294967295);
-fn rd32(p:int, i:int) -> int =
-  c_b(p, i) | (c_b(p, i + 1) << 8) | (c_b(p, i + 2) << 16) | (c_b(p, i + 3) << 24);
-fn rd64(p:int, i:int) -> int =
-  (rd32(p, i) & 4294967295) | ((rd32(p, i + 4) & 4294967295) << 32);
-fn load_i32(p:int) -> int = rd32(p, 0);
+fn load_i32(p:int) -> int = bslice_get_u32_le(p, 0);
 
 // ---- Basic C-string and buffer helpers ----
 fn cstrlen_step(i:int, k:int, p:int) -> int = c_b(p, i) == 0 ? i : i + 1;
@@ -95,7 +83,7 @@ fn rd_all_step(off:int, k:int, fd:int, buf:int, cap:int) -> int =
 fn rd_all(fd:int, buf:int, cap:int) -> int =
   cap <= 0 ? 0 : iterate(rd_all_step, 65536, 0, fd, buf, cap);
 
-fn emit_c(fd:int, p:int) -> int = wr_all(fd, p, cstrlen(p));
+effect(mmap, fs_rw) fn emit_c(fd:int, p:int) -> int = wr_all(fd, p, cstrlen(p));
 fn emit_u64(fd:int, v:int, sc:int) -> int =
   let n = fmt_u64(sc, 0, v, sc + 64) in wr_all(fd, sc, n);
 fn emit_i64(fd:int, v:int, sc:int) -> int =
@@ -130,9 +118,9 @@ fn wait_rc(stp:int) -> int =
 
 // Spawn child process with optional stdin_path (0=inherit) and stdout_path (0=inherit).
 // Empty envp (ev[0] = 0). Returns exit code.
-effect(proc, fs_ro, fs_rw)
+effect(proc, fs_ro, fs_rw, mmap)
 fn spawn_io(bin:int, av:int, ev:int, stp:int, in_path:int, out_path:int) -> int =
-  let u = wr64(ev, 0, 0) in
+  let u = bslice_put_u64_le_ret(ev, 0, 0) in
   let pid = sys_fork() + (u & 0) in
   pid == 0 ? (
     let si = in_path == 0 ? 0 : (
@@ -152,7 +140,7 @@ fn spawn_io(bin:int, av:int, ev:int, stp:int, in_path:int, out_path:int) -> int 
 
 // Spawn child with stdout redirected to out_path and stderr to /dev/null
 fn spawn_quiet_err(bin:int, av:int, ev:int, stp:int, in_path:int, out_path:int, devnull:int) -> int =
-  let u = wr64(ev, 0, 0) in
+  let u = bslice_put_u64_le_ret(ev, 0, 0) in
   let pid = sys_fork() + (u & 0) in
   pid == 0 ? (
     let si = in_path == 0 ? 0 : (
@@ -557,44 +545,44 @@ fn init_strs(s:int) -> int =
 //   280: skip_next (used for --max-passes value)
 
 fn parse_step(i:int, k:int, ctx:int, argc:int) -> int =
-  let err = rd64(ctx, 272) in
+  let err = bslice_get_u64_le(ctx, 272) in
   (err != 0 || i >= argc) ? i :
-  let s = rd64(ctx, 0) in
-  let skip = rd64(ctx, 280) in
-  skip != 0 ? (let u = wr64(ctx, 280, 0) in i + 1 + (u & 0)) :
+  let s = bslice_get_u64_le(ctx, 0) in
+  let skip = bslice_get_u64_le(ctx, 280) in
+  skip != 0 ? (let u = bslice_put_u64_le_ret(ctx, 280, 0) in i + 1 + (u & 0)) :
   let a = cli_argv_ptr(i) in
-  cstreq(a, s + O_f_json()) == 1 ? (let u = wr64(ctx, 200, 1) in i + 1 + (u & 0)) :
-  cstreq(a, s + O_f_check()) == 1 ? (let u = wr64(ctx, 208, 1) in i + 1 + (u & 0)) :
-  cstreq(a, s + O_f_repair()) == 1 ? (let u = wr64(ctx, 216, 1) in i + 1 + (u & 0)) :
-  cstreq(a, s + O_f_det()) == 1 ? (let u = wr64(ctx, 224, 1) in i + 1 + (u & 0)) :
-  cstreq(a, s + O_f_build()) == 1 ? (let u = wr64(ctx, 232, 1) in i + 1 + (u & 0)) :
-  cstreq(a, s + O_f_self()) == 1 ? (let u = wr64(ctx, 240, 1) in i + 1 + (u & 0)) :
-  cstreq(a, s + O_f_cls()) == 1 ? (let u = wr64(ctx, 248, 1) in i + 1 + (u & 0)) :
+  cstreq(a, s + O_f_json()) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 200, 1) in i + 1 + (u & 0)) :
+  cstreq(a, s + O_f_check()) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 208, 1) in i + 1 + (u & 0)) :
+  cstreq(a, s + O_f_repair()) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 216, 1) in i + 1 + (u & 0)) :
+  cstreq(a, s + O_f_det()) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 224, 1) in i + 1 + (u & 0)) :
+  cstreq(a, s + O_f_build()) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 232, 1) in i + 1 + (u & 0)) :
+  cstreq(a, s + O_f_self()) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 240, 1) in i + 1 + (u & 0)) :
+  cstreq(a, s + O_f_cls()) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 248, 1) in i + 1 + (u & 0)) :
   cstreq(a, s + O_f_maxp()) == 1 ? (
     (i + 1 >= argc) ? (
       let e = emit_c(2, s + O_m_miss_mp()) in
-      let u = wr64(ctx, 272, 2) in
+      let u = bslice_put_u64_le_ret(ctx, 272, 2) in
       i + 1 + ((e + u) & 0)
     ) : (
-      let u1 = wr64(ctx, 256, cli_argv_ptr(i + 1)) in
-      let u2 = wr64(ctx, 280, 1) in
+      let u1 = bslice_put_u64_le_ret(ctx, 256, cli_argv_ptr(i + 1)) in
+      let u2 = bslice_put_u64_le_ret(ctx, 280, 1) in
       i + 1 + ((u1 + u2) & 0)
     )
   ) :
   (cstreq(a, s + O_f_h()) == 1 || cstreq(a, s + O_f_help()) == 1) ? (
     let e = emit_c(1, s + O_usage()) in
-    let u = wr64(ctx, 272, 1) in
+    let u = bslice_put_u64_le_ret(ctx, 272, 1) in
     i + 1 + ((e + u) & 0)
   ) :
-  cstreq(a, s + O_dash()) == 1 ? (let u = wr64(ctx, 264, a) in i + 1 + (u & 0)) :
+  cstreq(a, s + O_dash()) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 264, a) in i + 1 + (u & 0)) :
   c_b(a, 0) == 45 ? (
     let e1 = emit_c(2, s + O_m_unk()) in
     let e2 = emit_c(2, a) in
     let e3 = emit_c(2, s + O_nl()) in
-    let u = wr64(ctx, 272, 2) in
+    let u = bslice_put_u64_le_ret(ctx, 272, 2) in
     i + 1 + ((e1 + e2 + e3 + u) & 0)
   ) :
-  (let u = wr64(ctx, 264, a) in i + 1 + (u & 0));
+  (let u = bslice_put_u64_le_ret(ctx, 264, a) in i + 1 + (u & 0));
 
 // Helper to append base + rel into dst
 fn join_path(dst:int, base:int, rel:int) -> int =
@@ -609,32 +597,32 @@ fn make_tmp(dst:int, s:int, pid:int, sc:int, suffix:int) -> int =
 
 // Helper to build argv for auth_core: --autofix [--deterministic] [--max-passes N] [--json] <in_file>
 fn build_auth_av(av:int, ctx:int, add_json:int, in_file:int) -> int =
-  let s = rd64(ctx, 0) in
-  let acore = rd64(ctx, 64) in
-  let det = rd64(ctx, 224) in
-  let mp = rd64(ctx, 256) in
-  let u0 = wr64(av, 0, acore) + wr64(av, 8, s + O_f_afix()) in
+  let s = bslice_get_u64_le(ctx, 0) in
+  let acore = bslice_get_u64_le(ctx, 64) in
+  let det = bslice_get_u64_le(ctx, 224) in
+  let mp = bslice_get_u64_le(ctx, 256) in
+  let u0 = bslice_put_u64_le_ret(av, 0, acore) + bslice_put_u64_le_ret(av, 8, s + O_f_afix()) in
   let idx1 = 2 + (u0 & 0) in
-  let idx2 = det == 1 ? (let u = wr64(av, idx1 * 8, s + O_f_det()) in idx1 + 1 + (u & 0)) : idx1 in
+  let idx2 = det == 1 ? (let u = bslice_put_u64_le_ret(av, idx1 * 8, s + O_f_det()) in idx1 + 1 + (u & 0)) : idx1 in
   let idx3 = mp != 0 ? (
-    let u = wr64(av, idx2 * 8, s + O_f_maxp()) + wr64(av, (idx2 + 1) * 8, mp) in
+    let u = bslice_put_u64_le_ret(av, idx2 * 8, s + O_f_maxp()) + bslice_put_u64_le_ret(av, (idx2 + 1) * 8, mp) in
     idx2 + 2 + (u & 0)
   ) : idx2 in
-  let idx4 = add_json == 1 ? (let u = wr64(av, idx3 * 8, s + O_f_json()) in idx3 + 1 + (u & 0)) : idx3 in
-  let uf = wr64(av, idx4 * 8, in_file) + wr64(av, (idx4 + 1) * 8, 0) in
+  let idx4 = add_json == 1 ? (let u = bslice_put_u64_le_ret(av, idx3 * 8, s + O_f_json()) in idx3 + 1 + (u & 0)) : idx3 in
+  let uf = bslice_put_u64_le_ret(av, idx4 * 8, in_file) + bslice_put_u64_le_ret(av, (idx4 + 1) * 8, 0) in
   idx4 + (uf & 0);
 
 // Pack bytes into u64 len + i32le per byte
 fn pack_k_step(i:int, k:int, dst:int, src:int, len:int) -> int =
-  i >= len ? i : (let u = wr32(dst, 8 + i * 4, c_b(src, i)) in i + 1 + (u & 0));
+  i >= len ? i : (let u = bslice_put_u32_le_ret(dst, 8 + i * 4, c_b(src, i)) in i + 1 + (u & 0));
 
 fn run_cleanup(ctx:int) -> int =
-  let u1 = sys_unlinkat(0 - 100, rd64(ctx, 96), 0) in
-  let u2 = sys_unlinkat(0 - 100, rd64(ctx, 104), 0) in
-  let u3 = sys_unlinkat(0 - 100, rd64(ctx, 112), 0) in
-  let u4 = sys_unlinkat(0 - 100, rd64(ctx, 120), 0) in
-  let u5 = sys_unlinkat(0 - 100, rd64(ctx, 128), 0) in
-  let u6 = sys_unlinkat(0 - 100, rd64(ctx, 136), 0) in
+  let u1 = sys_unlinkat(0 - 100, bslice_get_u64_le(ctx, 96), 0) in
+  let u2 = sys_unlinkat(0 - 100, bslice_get_u64_le(ctx, 104), 0) in
+  let u3 = sys_unlinkat(0 - 100, bslice_get_u64_le(ctx, 112), 0) in
+  let u4 = sys_unlinkat(0 - 100, bslice_get_u64_le(ctx, 120), 0) in
+  let u5 = sys_unlinkat(0 - 100, bslice_get_u64_le(ctx, 128), 0) in
+  let u6 = sys_unlinkat(0 - 100, bslice_get_u64_le(ctx, 136), 0) in
   (u1 + u2 + u3 + u4 + u5 + u6) & 0;
 
 fn emit_file(path:int, buf:int, cap:int) -> int =
@@ -642,96 +630,96 @@ fn emit_file(path:int, buf:int, cap:int) -> int =
   n <= 0 ? 0 : wr_all(1, buf, n);
 
 fn run_build(ctx:int) -> int =
-  let s = rd64(ctx, 0) in
-  let av = rd64(ctx, 24) in
-  let ev = rd64(ctx, 32) in
-  let stp = rd64(ctx, 16) in
+  let s = bslice_get_u64_le(ctx, 0) in
+  let av = bslice_get_u64_le(ctx, 24) in
+  let ev = bslice_get_u64_le(ctx, 32) in
+  let stp = bslice_get_u64_le(ctx, 16) in
   let sh = s + O_sh() in
-  let comp = rd64(ctx, 88) in
+  let comp = bslice_get_u64_le(ctx, 88) in
   let u1 =
-    wr64(av, 0, comp) +
-    wr64(av, 8, rd64(ctx, 48)) +
-    wr64(av, 16, rd64(ctx, 56)) +
-    wr64(av, 24, s + O_f_reg()) +
-    wr64(av, 32, s + O_one()) +
-    wr64(av, 40, s + O_f_scl()) +
-    wr64(av, 48, s + O_zero()) +
-    wr64(av, 56, 0) in
+    bslice_put_u64_le_ret(av, 0, comp) +
+    bslice_put_u64_le_ret(av, 8, bslice_get_u64_le(ctx, 48)) +
+    bslice_put_u64_le_ret(av, 16, bslice_get_u64_le(ctx, 56)) +
+    bslice_put_u64_le_ret(av, 24, s + O_f_reg()) +
+    bslice_put_u64_le_ret(av, 32, s + O_one()) +
+    bslice_put_u64_le_ret(av, 40, s + O_f_scl()) +
+    bslice_put_u64_le_ret(av, 48, s + O_zero()) +
+    bslice_put_u64_le_ret(av, 56, 0) in
   let rc1 = spawn_io(comp + (u1 & 0), av, ev, stp, 0, 0) in
   rc1 != 0 ? rc1 :
-  let u2 = wr64(av, 0, sh) + wr64(av, 8, rd64(ctx, 80)) + wr64(av, 16, 0) in
+  let u2 = bslice_put_u64_le_ret(av, 0, sh) + bslice_put_u64_le_ret(av, 8, bslice_get_u64_le(ctx, 80)) + bslice_put_u64_le_ret(av, 16, 0) in
   spawn_io(sh + (u2 & 0), av, ev, stp, 0, 0);
 
 fn run_selftest(ctx:int) -> int =
-  let s = rd64(ctx, 0) in
-  let av = rd64(ctx, 24) in
-  let ev = rd64(ctx, 32) in
-  let stp = rd64(ctx, 16) in
-  let acore = rd64(ctx, 64) in
-  let wcore = rd64(ctx, 72) in
+  let s = bslice_get_u64_le(ctx, 0) in
+  let av = bslice_get_u64_le(ctx, 24) in
+  let ev = bslice_get_u64_le(ctx, 32) in
+  let stp = bslice_get_u64_le(ctx, 16) in
+  let acore = bslice_get_u64_le(ctx, 64) in
+  let wcore = bslice_get_u64_le(ctx, 72) in
   file_exists(acore) == 0 ? (
     let e = emit_c(2, s + O_m_miss()) + emit_c(2, acore) + emit_c(2, s + O_nl()) in 1 + (e & 0)
   ) :
   file_exists(wcore) == 0 ? (
     let e = emit_c(2, s + O_m_miss()) + emit_c(2, wcore) + emit_c(2, s + O_nl()) in 1 + (e & 0)
   ) :
-  let u1 = wr64(av, 0, acore) + wr64(av, 8, s + O_f_self()) + wr64(av, 16, 0) in
+  let u1 = bslice_put_u64_le_ret(av, 0, acore) + bslice_put_u64_le_ret(av, 8, s + O_f_self()) + bslice_put_u64_le_ret(av, 16, 0) in
   let rc1 = spawn_io(acore + (u1 & 0), av, ev, stp, 0, 0) in
   rc1 != 0 ? rc1 :
-  let u2 = wr64(av, 0, wcore) + wr64(av, 8, s + O_f_self()) + wr64(av, 16, 0) in
+  let u2 = bslice_put_u64_le_ret(av, 0, wcore) + bslice_put_u64_le_ret(av, 8, s + O_f_self()) + bslice_put_u64_le_ret(av, 16, 0) in
   spawn_io(wcore + (u2 & 0), av, ev, stp, 0, 0);
 
 fn run_classify(ctx:int, in_len:int) -> int =
-  let s = rd64(ctx, 0) in
-  let sc = rd64(ctx, 8) in
-  let av = rd64(ctx, 24) in
-  let ev = rd64(ctx, 32) in
-  let stp = rd64(ctx, 16) in
-  let kelf = rd64(ctx, 56) in
+  let s = bslice_get_u64_le(ctx, 0) in
+  let sc = bslice_get_u64_le(ctx, 8) in
+  let av = bslice_get_u64_le(ctx, 24) in
+  let ev = bslice_get_u64_le(ctx, 32) in
+  let stp = bslice_get_u64_le(ctx, 16) in
+  let kelf = bslice_get_u64_le(ctx, 56) in
   file_exists(kelf) == 0 ? (
     let e = emit_c(2, s + O_m_misse()) + emit_c(2, kelf) + emit_c(2, s + O_nl()) in 1 + (e & 0)
   ) :
   let k_len = in_len > 65536 ? 65536 : (in_len < 0 ? 0 : in_len) in
-  let buf_in = rd64(ctx, 144) in
-  let buf_k = rd64(ctx, 160) in
-  let p_kin = rd64(ctx, 104) in
-  let p_kout = rd64(ctx, 112) in
-  let h = wr64(buf_k, 0, k_len) in
+  let buf_in = bslice_get_u64_le(ctx, 144) in
+  let buf_k = bslice_get_u64_le(ctx, 160) in
+  let p_kin = bslice_get_u64_le(ctx, 104) in
+  let p_kout = bslice_get_u64_le(ctx, 112) in
+  let h = bslice_put_u64_le_ret(buf_k, 0, k_len) in
   let pk = k_len > 0 ? iterate(pack_k_step, k_len, 0, buf_k, buf_in, k_len) : 0 in
   let wk = write_file(p_kin + ((h + pk) & 0), buf_k, 8 + k_len * 4) in
-  let u = wr64(av, 0, kelf + (wk & 0)) + wr64(av, 8, 0) in
+  let u = bslice_put_u64_le_ret(av, 0, kelf + (wk & 0)) + bslice_put_u64_le_ret(av, 8, 0) in
   let rc = spawn_quiet_err(kelf + (u & 0), av, ev, stp, p_kin, p_kout, s + O_devnull()) in
   let nb = rc == 0 ? read_file(p_kout, sc + 128, 16) : 0 in
-  let sig = nb >= 8 ? rd64(sc + 128, 0) : 0 in
+  let sig = nb >= 8 ? bslice_get_u64_le(sc + 128, 0) : 0 in
   let e1 = emit_c(1, s + O_m_ksig()) in
   let e2 = emit_i64(1, sig, sc + (e1 & 0)) in
   let e3 = emit_c(1, s + O_nl() + (e2 & 0)) in
   0 + (e3 & 0);
 
 fn run_repair(ctx:int) -> int =
-  let s = rd64(ctx, 0) in
-  let av = rd64(ctx, 24) in
-  let ev = rd64(ctx, 32) in
-  let stp = rd64(ctx, 16) in
-  let acore = rd64(ctx, 64) in
-  let wcore = rd64(ctx, 72) in
-  let p_in = rd64(ctx, 96) in
-  let p_norm = rd64(ctx, 120) in
-  let p_wp = rd64(ctx, 128) in
-  let json_m = rd64(ctx, 200) in
-  let check_m = rd64(ctx, 208) in
-  let buf_in = rd64(ctx, 144) in
-  let buf_cmp = rd64(ctx, 152) in
+  let s = bslice_get_u64_le(ctx, 0) in
+  let av = bslice_get_u64_le(ctx, 24) in
+  let ev = bslice_get_u64_le(ctx, 32) in
+  let stp = bslice_get_u64_le(ctx, 16) in
+  let acore = bslice_get_u64_le(ctx, 64) in
+  let wcore = bslice_get_u64_le(ctx, 72) in
+  let p_in = bslice_get_u64_le(ctx, 96) in
+  let p_norm = bslice_get_u64_le(ctx, 120) in
+  let p_wp = bslice_get_u64_le(ctx, 128) in
+  let json_m = bslice_get_u64_le(ctx, 200) in
+  let check_m = bslice_get_u64_le(ctx, 208) in
+  let buf_in = bslice_get_u64_le(ctx, 144) in
+  let buf_cmp = bslice_get_u64_le(ctx, 152) in
   file_exists(wcore) == 0 ? (
     let e = emit_c(2, s + O_m_misse()) + emit_c(2, wcore) + emit_c(2, s + O_nl()) in 1 + (e & 0)
   ) :
   let ba = build_auth_av(av, ctx, 0, p_in) in
   let auth_rc = spawn_io(acore + (ba & 0), av, ev, stp, 0, p_norm) in
   json_m == 1 ? (
-    let u = wr64(av, 0, wcore + (auth_rc & 0)) + wr64(av, 8, s + O_f_json()) + wr64(av, 16, p_norm) + wr64(av, 24, 0) in
+    let u = bslice_put_u64_le_ret(av, 0, wcore + (auth_rc & 0)) + bslice_put_u64_le_ret(av, 8, s + O_f_json()) + bslice_put_u64_le_ret(av, 16, p_norm) + bslice_put_u64_le_ret(av, 24, 0) in
     spawn_io(wcore + (u & 0), av, ev, stp, 0, 0)
   ) :
-  let u = wr64(av, 0, wcore + (auth_rc & 0)) + wr64(av, 8, s + O_f_emit()) + wr64(av, 16, p_norm) + wr64(av, 24, 0) in
+  let u = bslice_put_u64_le_ret(av, 0, wcore + (auth_rc & 0)) + bslice_put_u64_le_ret(av, 8, s + O_f_emit()) + bslice_put_u64_le_ret(av, 16, p_norm) + bslice_put_u64_le_ret(av, 24, 0) in
   let wp_rc = spawn_io(wcore + (u & 0), av, ev, stp, 0, p_wp) in
   wp_rc == 0 ? (
     let e = emit_file(p_wp, buf_in, 1048576) in
@@ -747,16 +735,16 @@ fn run_repair(ctx:int) -> int =
   ) : (auth_rc + (e & 0));
 
 fn run_autofix(ctx:int) -> int =
-  let av = rd64(ctx, 24) in
-  let ev = rd64(ctx, 32) in
-  let stp = rd64(ctx, 16) in
-  let acore = rd64(ctx, 64) in
-  let p_in = rd64(ctx, 96) in
-  let p_out = rd64(ctx, 136) in
-  let json_m = rd64(ctx, 200) in
-  let check_m = rd64(ctx, 208) in
-  let buf_in = rd64(ctx, 144) in
-  let buf_cmp = rd64(ctx, 152) in
+  let av = bslice_get_u64_le(ctx, 24) in
+  let ev = bslice_get_u64_le(ctx, 32) in
+  let stp = bslice_get_u64_le(ctx, 16) in
+  let acore = bslice_get_u64_le(ctx, 64) in
+  let p_in = bslice_get_u64_le(ctx, 96) in
+  let p_out = bslice_get_u64_le(ctx, 136) in
+  let json_m = bslice_get_u64_le(ctx, 200) in
+  let check_m = bslice_get_u64_le(ctx, 208) in
+  let buf_in = bslice_get_u64_le(ctx, 144) in
+  let buf_cmp = bslice_get_u64_le(ctx, 152) in
   check_m == 1 ? (
     json_m == 1 ? (
       let b1 = build_auth_av(av, ctx, 1, p_in) in
@@ -778,14 +766,14 @@ fn run_autofix(ctx:int) -> int =
   );
 
 fn run_main_work(ctx:int) -> int =
-  let s = rd64(ctx, 0) in
-  let acore = rd64(ctx, 64) in
-  let cls_m = rd64(ctx, 248) in
-  let rep_m = rd64(ctx, 216) in
-  let tgt_raw = rd64(ctx, 264) in
+  let s = bslice_get_u64_le(ctx, 0) in
+  let acore = bslice_get_u64_le(ctx, 64) in
+  let cls_m = bslice_get_u64_le(ctx, 248) in
+  let rep_m = bslice_get_u64_le(ctx, 216) in
+  let tgt_raw = bslice_get_u64_le(ctx, 264) in
   let tgt = tgt_raw == 0 ? (s + O_dash()) : tgt_raw in
-  let p_in = rd64(ctx, 96) in
-  let buf_in = rd64(ctx, 144) in
+  let p_in = bslice_get_u64_le(ctx, 96) in
+  let buf_in = bslice_get_u64_le(ctx, 144) in
   file_exists(acore) == 0 ? (
     let e = emit_c(2, s + O_m_misse()) + emit_c(2, acore) + emit_c(2, s + O_nl()) in 1 + (e & 0)
   ) :
@@ -808,36 +796,36 @@ fn setup_ctx(arena:int) -> int =
   let s = arena + 512 in
   let u0 = init_strs(s) in
   let u1 =
-    wr64(ctx, 0, s) + wr64(ctx, 8, arena + 3072) + wr64(ctx, 16, arena + 4096) +
-    wr64(ctx, 24, arena + 4128) + wr64(ctx, 32, arena + 4384) + wr64(ctx, 40, arena + 6496) +
-    wr64(ctx, 48, arena + 7520) + wr64(ctx, 56, arena + 8544) + wr64(ctx, 64, arena + 9568) +
-    wr64(ctx, 72, arena + 10592) + wr64(ctx, 80, arena + 11616) + wr64(ctx, 88, arena + 12640) in
+    bslice_put_u64_le_ret(ctx, 0, s) + bslice_put_u64_le_ret(ctx, 8, arena + 3072) + bslice_put_u64_le_ret(ctx, 16, arena + 4096) +
+    bslice_put_u64_le_ret(ctx, 24, arena + 4128) + bslice_put_u64_le_ret(ctx, 32, arena + 4384) + bslice_put_u64_le_ret(ctx, 40, arena + 6496) +
+    bslice_put_u64_le_ret(ctx, 48, arena + 7520) + bslice_put_u64_le_ret(ctx, 56, arena + 8544) + bslice_put_u64_le_ret(ctx, 64, arena + 9568) +
+    bslice_put_u64_le_ret(ctx, 72, arena + 10592) + bslice_put_u64_le_ret(ctx, 80, arena + 11616) + bslice_put_u64_le_ret(ctx, 88, arena + 12640) in
   let u2 =
-    wr64(ctx, 96, arena + 13664) + wr64(ctx, 104, arena + 13920) + wr64(ctx, 112, arena + 14176) +
-    wr64(ctx, 120, arena + 14432) + wr64(ctx, 128, arena + 14688) + wr64(ctx, 136, arena + 14944) +
-    wr64(ctx, 144, arena + 16384) + wr64(ctx, 152, arena + 1064960) + wr64(ctx, 160, arena + 2113536) in
+    bslice_put_u64_le_ret(ctx, 96, arena + 13664) + bslice_put_u64_le_ret(ctx, 104, arena + 13920) + bslice_put_u64_le_ret(ctx, 112, arena + 14176) +
+    bslice_put_u64_le_ret(ctx, 120, arena + 14432) + bslice_put_u64_le_ret(ctx, 128, arena + 14688) + bslice_put_u64_le_ret(ctx, 136, arena + 14944) +
+    bslice_put_u64_le_ret(ctx, 144, arena + 16384) + bslice_put_u64_le_ret(ctx, 152, arena + 1064960) + bslice_put_u64_le_ret(ctx, 160, arena + 2113536) in
   ctx + ((u0 + u1 + u2) & 0);
 
 fn setup_paths(ctx:int, arena:int) -> int =
-  let s = rd64(ctx, 0) in
-  let sc = rd64(ctx, 8) in
+  let s = bslice_get_u64_le(ctx, 0) in
+  let sc = bslice_get_u64_le(ctx, 8) in
   let d1 = dirname_of(arena + 4448, cli_argv_ptr(0)) in
   let d2 = dirname_of(arena + 5472, d1) in
   let d3 = dirname_of(arena + 6496, d2) in
   let jp =
-    join_path(rd64(ctx, 48), d3, s + O_p_ksrc()) +
-    join_path(rd64(ctx, 56), d3, s + O_p_kelf()) +
-    join_path(rd64(ctx, 64), d3, s + O_p_acore()) +
-    join_path(rd64(ctx, 72), d3, s + O_p_wcore()) +
-    join_path(rd64(ctx, 80), d3, s + O_p_bsh()) +
-    join_path(rd64(ctx, 88), d3, s + O_p_comp()) in
+    join_path(bslice_get_u64_le(ctx, 48), d3, s + O_p_ksrc()) +
+    join_path(bslice_get_u64_le(ctx, 56), d3, s + O_p_kelf()) +
+    join_path(bslice_get_u64_le(ctx, 64), d3, s + O_p_acore()) +
+    join_path(bslice_get_u64_le(ctx, 72), d3, s + O_p_wcore()) +
+    join_path(bslice_get_u64_le(ctx, 80), d3, s + O_p_bsh()) +
+    join_path(bslice_get_u64_le(ctx, 88), d3, s + O_p_comp()) in
   let pid = sys_getpid() + (jp & 0) in
-  make_tmp(rd64(ctx, 96), s, pid, sc, s + O_tmp_in()) +
-  make_tmp(rd64(ctx, 104), s, pid, sc, s + O_tmp_kin()) +
-  make_tmp(rd64(ctx, 112), s, pid, sc, s + O_tmp_kout()) +
-  make_tmp(rd64(ctx, 120), s, pid, sc, s + O_tmp_norm()) +
-  make_tmp(rd64(ctx, 128), s, pid, sc, s + O_tmp_wp()) +
-  make_tmp(rd64(ctx, 136), s, pid, sc, s + O_tmp_out());
+  make_tmp(bslice_get_u64_le(ctx, 96), s, pid, sc, s + O_tmp_in()) +
+  make_tmp(bslice_get_u64_le(ctx, 104), s, pid, sc, s + O_tmp_kin()) +
+  make_tmp(bslice_get_u64_le(ctx, 112), s, pid, sc, s + O_tmp_kout()) +
+  make_tmp(bslice_get_u64_le(ctx, 120), s, pid, sc, s + O_tmp_norm()) +
+  make_tmp(bslice_get_u64_le(ctx, 128), s, pid, sc, s + O_tmp_wp()) +
+  make_tmp(bslice_get_u64_le(ctx, 136), s, pid, sc, s + O_tmp_out());
 
 effect(openat, read, write, close, unlinkat, pipe2, dup2, fork, execve, wait4, getpid, mmap, exit_group)
 fn main(argc_in:int) -> int =
@@ -846,13 +834,13 @@ fn main(argc_in:int) -> int =
   let tp = setup_paths(ctx, arena) in
   let argc = cli_argc() + ((tp + argc_in) & 0) in
   let _p = iterate(parse_step, 128, 1, ctx, argc) in
-  let err = rd64(ctx, 272 + (_p & 0)) in
+  let err = bslice_get_u64_le(ctx, 272 + (_p & 0)) in
   err == 1 ? 0 :
   err != 0 ? err :
-  let build_m = rd64(ctx, 232) in
-  let self_m = rd64(ctx, 240) in
-  let cls_m = rd64(ctx, 248) in
-  let tgt_raw = rd64(ctx, 264) in
+  let build_m = bslice_get_u64_le(ctx, 232) in
+  let self_m = bslice_get_u64_le(ctx, 240) in
+  let cls_m = bslice_get_u64_le(ctx, 248) in
+  let tgt_raw = bslice_get_u64_le(ctx, 264) in
   let brc = build_m == 1 ? run_build(ctx) : 0 in
   brc != 0 ? brc :
   (build_m == 1 && tgt_raw == 0 && self_m == 0 && cls_m == 0) ? 0 :

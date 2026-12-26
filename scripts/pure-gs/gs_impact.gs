@@ -52,18 +52,11 @@ fn or_u32(b:int, a:int, c:int) -> int =
   let u1 = wr_u32(b, 444, c) in
   iterate(or_u32_step, 32 + (u0 + u1) * 0, 0, b);
 
-fn cstr_len_step(acc:int, k:int, p:int) -> int =
-  let done = acc / 65536 in
-  let n = acc % 65536 in
-  done == 1 ? acc :
-  buf_byte(p, n) == 0 ? (65536 + n) : (n + 1);
 
-fn cstr_len(p:int) -> int =
-  (iterate(cstr_len_step, 4096, 0, p)) % 65536;
 
-effect(write)
+effect(write, mmap)
 fn wr_cstr(fd:int, p:int) -> int =
-  sys_write(fd, p, cstr_len(p));
+  sys_write(fd, p, bslice_cstr_len(p, 65536));
 
 // Generic non-recursive scanners on input @ b+65536
 fn skip_ws_step(acc:int, k:int, b:int) -> int =
@@ -493,14 +486,14 @@ effect(write)
 fn wr_entry(b:int, ent:int) -> int =
   sys_write(1, b + ent + 1, buf_byte(b, ent));
 
-effect(write)
+effect(write, mmap)
 fn wr_eff_list_step(acc:int, i:int, b:int) -> int =
   let ei = rd_u16(b, 59520 + i * 2) in
   let w0 = i > 0 ? sys_write(1, ",", 1) : 0 in
   let w1 = wr_entry(b, 1024 + ei * 64) in
   acc + w0 + w1;
 
-effect(write)
+effect(write, mmap)
 fn wr_list_txt_step(acc:int, i:int, b:int) -> int =
   let arr = rd_u32(b, 456) in
   let tbl = rd_u32(b, 460) in
@@ -509,7 +502,7 @@ fn wr_list_txt_step(acc:int, i:int, b:int) -> int =
   let w1 = wr_entry(b, tbl + idx * 64) in
   acc + w0 + w1;
 
-effect(write)
+effect(write, mmap)
 fn wr_list_json_step(acc:int, i:int, b:int) -> int =
   let arr = rd_u32(b, 456) in
   let tbl = rd_u32(b, 460) in
@@ -519,7 +512,7 @@ fn wr_list_json_step(acc:int, i:int, b:int) -> int =
   let w2 = sys_write(1, "\"", 1) in
   acc + w0 + w1 + w2;
 
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn emit_not_found(file_p:int, sym_p:int) -> int =
   let w0 = sys_write(2, "GS_IMPACT=FAIL reason=symbol_not_found symbol=", 46) in
   let w1 = wr_cstr(2, sym_p) in
@@ -528,7 +521,7 @@ fn emit_not_found(file_p:int, sym_p:int) -> int =
   let w4 = sys_write(2, "\n", 1) in
   sys_exit((w0 + w1 + w2 + w3 + w4) >= 0 ? 1 : 1);
 
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn emit_json(b:int, file_p:int, sym_p:int, ti:int) -> int =
   let nc = rd_u32(b, 480) in
   let ne = rd_u32(b, 484) in
@@ -561,7 +554,7 @@ fn emit_json(b:int, file_p:int, sym_p:int, ti:int) -> int =
   let ai = sys_write(1, "]}\n", 3) in
   sys_exit((a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + aa + ab + ac + ad + ae + af + ag + ah + ai) > 0 ? 0 : 1);
 
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn emit_text(b:int, file_p:int, sym_p:int, ti:int) -> int =
   let nc = rd_u32(b, 480) in
   let ne = rd_u32(b, 484) in
@@ -618,7 +611,7 @@ fn run_impact(file_p:int, sym_p:int, is_json:int, b:int) -> int =
   let cf = rd_u32(b, 344) in
   let lne = rd_u32(b, 336) in
   let cend = (cf < 256 && rd_u32(b, 21504 + cf * 4) == 0) ? wr_u32(b, 21504 + cf * 4, lne) : 0 in
-  let slen = cstr_len(sym_p) in
+  let slen = bslice_cstr_len(sym_p, 65536) in
   let csym = iterate(copy_sym_step, slen + cend * 0, 0, b) in
   let ti = tbl_lookup_abs(b, 4096, fcnt, 3200, csym) in
   ti < 0 ? emit_not_found(file_p, sym_p) :

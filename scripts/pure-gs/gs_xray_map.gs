@@ -35,14 +35,7 @@ fn pow2_8(e:int) -> int =
   e == 0 ? 1 : e == 1 ? 2 : e == 2 ? 4 : e == 3 ? 8 :
   e == 4 ? 16 : e == 5 ? 32 : e == 6 ? 64 : 128;
 
-fn cstr_len_step(acc:int, k:int, p:int) -> int =
-  let done = acc / 65536 in
-  let n = acc % 65536 in
-  done == 1 ? acc :
-  buf_byte(p, n) == 0 ? (65536 + n) : (n + 1);
 
-fn cstr_len(p:int) -> int =
-  (iterate(cstr_len_step, 4096, 0, p)) % 65536;
 
 fn copy_bb_step(acc:int, k:int, b:int) -> int =
   let dst = rd_u32(b, 296) in
@@ -85,9 +78,9 @@ effect(write)
 fn wr_slice(fd:int, b:int, off:int, len:int) -> int =
   len <= 0 ? 0 : sys_write(fd, b + off, len);
 
-effect(write)
+effect(write, mmap)
 fn wr_cstr(fd:int, p:int) -> int =
-  let n = cstr_len(p) in
+  let n = bslice_cstr_len(p, 65536) in
   n <= 0 ? 0 : sys_write(fd, p, n);
 
 fn fmt_u_step(acc:int, k:int, b:int) -> int =
@@ -101,7 +94,7 @@ fn fmt_u_rev_step(acc:int, k:int, b:int) -> int =
   let n = rd_u32(b, 416) in
   buf_set_byte(b, 1056 + k, buf_byte(b, 1024 + (n - 1 - k)));
 
-effect(write)
+effect(write, mmap)
 fn wr_uint(fd:int, b:int, v:int) -> int =
   v == 0 ? sys_write(fd, "0", 1) :
   let u0 = wr_u32(b, 412, v) in
@@ -110,7 +103,7 @@ fn wr_uint(fd:int, b:int, v:int) -> int =
   let r = iterate(fmt_u_rev_step, n + u1 * 0, 0, b) in
   sys_write(fd, b + 1056 + r * 0, n);
 
-effect(write)
+effect(write, mmap)
 fn wr_jesc_step(acc:int, k:int, b:int) -> int =
   let off = rd_u32(b, 440) in
   let fd = rd_u32(b, 444) in
@@ -120,7 +113,7 @@ fn wr_jesc_step(acc:int, k:int, b:int) -> int =
   c == 9 ? (let w = sys_write(fd, " ", 1) in acc + w) :
   (let w = sys_write(fd, b + off + k, 1) in acc + w);
 
-effect(write)
+effect(write, mmap)
 fn wr_jesc(fd:int, b:int, off:int, len:int) -> int =
   len <= 0 ? 0 :
   let u0 = wr_u32(b, 440, off) in
@@ -577,7 +570,7 @@ fn parse_file_step(acc:int, k:int, b:int) -> int =
   let nxt = nl < 0 ? sz : (nl - base + 1) in
   nxt + pr * 0;
 
-effect(openat, read, close)
+effect(openat, read, close, mmap)
 fn parse_file(b:int, fp:int) -> int =
   let fd = sys_openat(0 - 100, fp, 0, 0) in
   fd < 0 ? 0 :
@@ -850,7 +843,7 @@ fn bfs_dn_pop(acc:int, k:int, b:int) -> int =
   iterate(bfs_dn_push, rd_u32(b, 312) + (u0 + u1) * 0, 0, b);
 
 // Output helpers for callers/callees/csv
-effect(write)
+effect(write, mmap)
 fn emit_callers_step(acc:int, e:int, b:int) -> int =
   let fi = rd_u32(b, 428) in
   rd_u16(b, 147456 + e * 2) != fi ? acc :
@@ -860,7 +853,7 @@ fn emit_callers_step(acc:int, e:int, b:int) -> int =
   let w = wr_slice(1, b, rd_u32(b, ca), rd_u32(b, ca + 4)) in
   acc + 1 + (sep + w) * 0;
 
-effect(write)
+effect(write, mmap)
 fn emit_callees_step(acc:int, e:int, b:int) -> int =
   let fi = rd_u32(b, 428) in
   rd_u16(b, 131072 + e * 2) != fi ? acc :
@@ -870,7 +863,7 @@ fn emit_callees_step(acc:int, e:int, b:int) -> int =
   let w = wr_slice(1, b, rd_u32(b, ca), rd_u32(b, ca + 4)) in
   acc + 1 + (sep + w) * 0;
 
-effect(write)
+effect(write, mmap)
 fn emit_jcallers_step(acc:int, e:int, b:int) -> int =
   let fi = rd_u32(b, 428) in
   rd_u16(b, 147456 + e * 2) != fi ? acc :
@@ -882,7 +875,7 @@ fn emit_jcallers_step(acc:int, e:int, b:int) -> int =
   let q1 = sys_write(1, "\"", 1) in
   acc + 1 + (sep + q0 + w + q1) * 0;
 
-effect(write)
+effect(write, mmap)
 fn emit_jcallees_step(acc:int, e:int, b:int) -> int =
   let fi = rd_u32(b, 428) in
   rd_u16(b, 131072 + e * 2) != fi ? acc :
@@ -894,7 +887,7 @@ fn emit_jcallees_step(acc:int, e:int, b:int) -> int =
   let q1 = sys_write(1, "\"", 1) in
   acc + 1 + (sep + q0 + w + q1) * 0;
 
-effect(write)
+effect(write, mmap)
 fn emit_jcsv_step(acc:int, k:int, b:int) -> int =
   let done = acc / 4194304 in
   let pos = acc % 4194304 in
@@ -910,7 +903,7 @@ fn emit_jcsv_step(acc:int, k:int, b:int) -> int =
   let q1 = sys_write(1, "\"", 1) in
   (cm < 0 ? endp : cm + 1) + (sep + u0 + q0 + w + q1) * 0;
 
-effect(write)
+effect(write, mmap)
 fn emit_jcsv(b:int, off:int, len:int) -> int =
   let o = sys_write(1, "[", 1) in
   let u0 = wr_u32(b, 424, 0) in
@@ -919,7 +912,7 @@ fn emit_jcsv(b:int, off:int, len:int) -> int =
   let c = sys_write(1, "]", 1) in
   o + m * 0 + c;
 
-effect(write)
+effect(write, mmap)
 fn emit_jorder_step(acc:int, i:int, b:int) -> int =
   let arr_base = rd_u32(b, 448) in
   let fi = rd_u32(b, arr_base + i * 4) in
@@ -930,7 +923,7 @@ fn emit_jorder_step(acc:int, i:int, b:int) -> int =
   let q1 = sys_write(1, "\"", 1) in
   acc + sep + q0 + w + q1;
 
-effect(write)
+effect(write, mmap)
 fn emit_order_step(acc:int, i:int, b:int) -> int =
   let arr_base = rd_u32(b, 448) in
   let fi = rd_u32(b, arr_base + i * 4) in
@@ -940,7 +933,7 @@ fn emit_order_step(acc:int, i:int, b:int) -> int =
   acc + sep + w;
 
 // Map text emitters
-effect(write)
+effect(write, mmap)
 fn emit_map_blk_step(acc:int, i:int, b:int) -> int =
   let kind = rd_u32(b, 480) in
   let ba = blk_addr(kind, i) in
@@ -951,7 +944,7 @@ fn emit_map_blk_step(acc:int, i:int, b:int) -> int =
   let s2 = kind == 0 ? sys_write(1, "\n", 1) : sys_write(1, " }\n", 3) in
   acc + s0 + w0 + s1 + w1 + s2;
 
-effect(write)
+effect(write, mmap)
 fn emit_map_law_txt_step(acc:int, i:int, b:int) -> int =
   let ba = blk_addr(4, i) in
   let la = law_addr(i) in
@@ -976,7 +969,7 @@ fn count_callers_step(acc:int, e:int, b:int) -> int =
 fn count_callees_step(acc:int, e:int, b:int) -> int =
   rd_u16(b, 131072 + e * 2) == rd_u32(b, 428) ? (acc + 1) : acc;
 
-effect(write)
+effect(write, mmap)
 fn emit_map_fn_txt_step(acc:int, i:int, b:int) -> int =
   let fa = fn_addr(i) in
   let p0 = sys_write(1, "  fn ", 5) in
@@ -996,7 +989,7 @@ fn emit_map_fn_txt_step(acc:int, i:int, b:int) -> int =
   acc + p0 + p1 + p2 + p3 + p4 + p5 + p6 + p7;
 
 // Map JSON emitters
-effect(write)
+effect(write, mmap)
 fn emit_jblk_step(acc:int, i:int, b:int) -> int =
   let kind = rd_u32(b, 480) in
   let ba = blk_addr(kind, i) in
@@ -1008,7 +1001,7 @@ fn emit_jblk_step(acc:int, i:int, b:int) -> int =
   let p4 = sys_write(1, "\"}", 2) in
   acc + sep + p0 + p1 + p2 + p3 + p4;
 
-effect(write)
+effect(write, mmap)
 fn emit_jlaw_step(acc:int, i:int, b:int) -> int =
   let ba = blk_addr(4, i) in
   let la = law_addr(i) in
@@ -1021,7 +1014,7 @@ fn emit_jlaw_step(acc:int, i:int, b:int) -> int =
   let p5 = sys_write(1, "\",\"witnesses\":", 14) + wr_uint(1, b, rd_u32(b, la + 32)) + sys_write(1, "}", 1) in
   acc + sep + p0 + p1 + p2 + p3 + p4 + p5;
 
-effect(write)
+effect(write, mmap)
 fn emit_jfn_step(acc:int, i:int, b:int) -> int =
   let fa = fn_addr(i) in
   let u = wr_u32(b, 428, i) in
@@ -1035,7 +1028,7 @@ fn emit_jfn_step(acc:int, i:int, b:int) -> int =
   acc + sep + p0 + p1 + p2 + p3 + p4 + p5;
 
 // Impact law collector (checks if binds fn is in bfs_vis_up @ 199168)
-effect(write)
+effect(write, mmap)
 fn emit_imp_law_txt_step(acc:int, i:int, b:int) -> int =
   let la = law_addr(i) in
   let bno = rd_u32(b, la) in
@@ -1054,7 +1047,7 @@ fn emit_imp_law_txt_step(acc:int, i:int, b:int) -> int =
   let p5 = sys_write(1, " (witnesses=", 12) + wr_uint(1, b, rd_u32(b, la + 32)) + sys_write(1, ")\n", 2) in
   acc + p0 + p1 + p2 + p3 + p4 + p5;
 
-effect(write)
+effect(write, mmap)
 fn emit_imp_law_csv_step(acc:int, i:int, b:int) -> int =
   let la = law_addr(i) in
   let bno = rd_u32(b, la) in
@@ -1076,7 +1069,7 @@ fn count_imp_laws_step(acc:int, i:int, b:int) -> int =
   let fi = bnl > 0 ? find_fn(b, bno, bnl) : (0 - 1) in
   (fi >= 0 && buf_byte(b, 199168 + fi) == 1) ? (acc + 1) : acc;
 
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn emit_impact(b:int) -> int =
   let to = rd_u32(b, 392) in
   let tl = rd_u32(b, 396) in
@@ -1148,7 +1141,7 @@ fn emit_impact(b:int) -> int =
     sys_exit((o0 + o1 + o2 + o3 + o4 + o5 + o6 + o7 + o8 + o9) * 0)
   );
 
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn emit_map(b:int) -> int =
   let j = rd_u32(b, 260) in
   let en = rd_u32(b, 400) in
@@ -1180,7 +1173,7 @@ fn emit_map(b:int) -> int =
     sys_exit((o0 + o1 + o2 + o3 + o4 + o5 + o6 + o7) * 0)
   );
 
-effect(openat, read, close)
+effect(openat, read, close, mmap)
 fn parse_files_step(acc:int, k:int, b:int) -> int =
   let fp = cli_argv_ptr(5 + k) in
   parse_file(b, fp);
@@ -1202,11 +1195,11 @@ fn main(x:int) -> int =
   let jp = cli_argv_ptr(2) in
   let want_j = buf_byte(jp, 0) == 49 ? 1 : 0 in
   let ep = cli_argv_ptr(3) in
-  let el = cstr_len(ep) in
+  let el = bslice_cstr_len(ep, 65536) in
   let eo = 524288 in
   let ce = copy_ptr_to_b(b, eo, ep, el) in
   let tp = cli_argv_ptr(4) in
-  let tl = cstr_len(tp) in
+  let tl = bslice_cstr_len(tp, 65536) in
   let to_off = 524288 + el + 1 in
   let ct = copy_ptr_to_b(b, to_off, tp, tl) in
   let u0 = wr_u32(b, 256, is_imp) in

@@ -57,16 +57,7 @@ fn copy_ptr(b:int, dst:int, ptr:int, len:int) -> int =
   let u1 = wr_u64(b, 1040, ptr) in
   iterate(copy_ptr_step, len + (u0 + u1) * 0, 0, b);
 
-fn cstr_len_step(acc:int, i:int, b:int) -> int =
-  acc >= 0 ? acc :
-  let p = rd_u64(b, 1040) in
-  let c = buf_byte(p, i) in
-  c == 0 ? i : -1;
 
-fn cstr_len(b:int, ptr:int) -> int =
-  let u = wr_u64(b, 1040, ptr) in
-  let r = iterate(cstr_len_step, 4096 + u * 0, -1, b) in
-  r < 0 ? 4096 : r;
 
 fn is_ws(c:int) -> int = (c == 32 || c == 9 || c == 13 || c == 10) ? 1 : 0;
 fn is_alpha(c:int) -> int = ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95) ? 1 : 0;
@@ -78,7 +69,7 @@ effect(write)
 fn wr_slice(fd:int, b:int, off:int, len:int) -> int =
   len <= 0 ? 0 : sys_write(fd, b + off, len);
 
-fn i64_digits_step(acc:int, i:int, b:int) -> int =
+effect(mmap) fn i64_digits_step(acc:int, i:int, b:int) -> int =
   let v = rd_u64(b, 1048) in
   v == 0 ? acc :
   let d = v % 10 in
@@ -87,7 +78,7 @@ fn i64_digits_step(acc:int, i:int, b:int) -> int =
   let u1 = buf_set_byte(b, 1024 + (23 - i), 48 + d) in
   acc + 1 + (u0 + u1) * 0;
 
-effect(write)
+effect(write, mmap)
 fn wr_int(fd:int, b:int, val:int) -> int =
   val == 0 ? sys_write(fd, "0", 1) :
   let neg = val < 0 ? 1 : 0 in
@@ -640,7 +631,7 @@ fn die_s35(b:int, s_off:int, s_len:int) -> int =
   sys_exit(1 + (w0 + w1 + w2 + w3) * 0);
 
 // --- String compare helpers ---
-fn eq_bb_step(acc:int, i:int, b:int) -> int =
+effect(mmap) fn eq_bb_step(acc:int, i:int, b:int) -> int =
   acc == 0 ? 0 :
   let a = rd_u32(b, 172) in
   let c = rd_u32(b, 176) in
@@ -885,7 +876,7 @@ fn add_enum(b:int, off:int, len:int) -> int =
   let r4 = wr_u32(b, 16, idx + 1) in
   idx + (r0 + r1 + r2 + r3 + r4) * 0;
 
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn add_evar(b:int, ei:int, off:int, len:int, val:int) -> int =
   let dup = find_evar(b, ei, off, len) in
   dup >= 0 ? die_s0(b, off, len) :
@@ -958,7 +949,7 @@ fn add_fn_edge(b:int, u:int, v:int) -> int =
   r0 + r1 + r2;
 
 // --- Block body parsers ---
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn parse_enum_item(b:int, ei:int, off:int, len:int) -> int =
   let l0 = trim_l(b, off, len) in
   let s = off + l0 in
@@ -993,7 +984,7 @@ fn parse_enum_item(b:int, ei:int, off:int, len:int) -> int =
   );
 
 // Split on ',' or ';' iterating through body
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn parse_enum_body_step(pos:int, i:int, b:int) -> int =
   let base = rd_u32(b, 204) in
   let blen = rd_u32(b, 208) in
@@ -1002,7 +993,7 @@ fn parse_enum_body_step(pos:int, i:int, b:int) -> int =
   let c = buf_byte(b, base + i) in
   (c == 44 || c == 59) ? (let r = parse_enum_item(b, ei, base + pos, i - pos) in i + 1 + r * 0) : pos;
 
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn parse_enum_body(b:int, ei:int, off:int, len:int) -> int =
   len <= 0 ? 0 :
   let u0 = wr_u32(b, 204, off) in
@@ -1011,7 +1002,7 @@ fn parse_enum_body(b:int, ei:int, off:int, len:int) -> int =
   iterate(parse_enum_body_step, len + 1 + (u0 + u1 + u2) * 0, 0, b);
 
 // Machine state list parser (comma separated)
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn parse_mstate_item(b:int, mi:int, off:int, len:int) -> int =
   let l0 = trim_l(b, off, len) in
   let s = off + l0 in
@@ -1049,7 +1040,7 @@ fn parse_mterm_item(b:int, mi:int, off:int, len:int) -> int =
   let si = find_mstate(b, mi, s, l) in
   si < 0 ? 0 : wr_u32(b, mstate_addr(si) + 16, 1);
 
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn parse_mlist_step(pos:int, i:int, b:int) -> int =
   let base = rd_u32(b, 300) in
   let blen = rd_u32(b, 304) in
@@ -1063,7 +1054,7 @@ fn parse_mlist_step(pos:int, i:int, b:int) -> int =
     i + 1 + r * 0
   ) : pos;
 
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn parse_mach_stmt(b:int, mi:int, off:int, len:int) -> int =
   let l0 = trim_l(b, off, len) in
   let s = off + l0 in
@@ -1125,7 +1116,7 @@ fn parse_mach_stmt(b:int, mi:int, off:int, len:int) -> int =
     r0 + r1 + r2 + r3 + r4 + r5 + r6
   ) : die_s6(b, s, l);
 
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn parse_mach_body_step(pos:int, i:int, b:int) -> int =
   let base = rd_u32(b, 204) in
   let blen = rd_u32(b, 208) in
@@ -1133,7 +1124,7 @@ fn parse_mach_body_step(pos:int, i:int, b:int) -> int =
   i == blen ? (parse_mach_stmt(b, mi, base + pos, i - pos) * 0 + blen) :
   buf_byte(b, base + i) == 59 ? (let r = parse_mach_stmt(b, mi, base + pos, i - pos) in i + 1 + r * 0) : pos;
 
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn parse_mach_body(b:int, mi:int, off:int, len:int) -> int =
   len <= 0 ? 0 :
   let u0 = wr_u32(b, 204, off) in
@@ -1142,7 +1133,7 @@ fn parse_mach_body(b:int, mi:int, off:int, len:int) -> int =
   iterate(parse_mach_body_step, len + 1 + (u0 + u1 + u2) * 0, 0, b);
 
 // Topology statements parser
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn parse_topo_stmt(b:int, off:int, len:int) -> int =
   let l0 = trim_l(b, off, len) in
   let s = off + l0 in
@@ -1185,14 +1176,14 @@ fn parse_topo_stmt(b:int, off:int, len:int) -> int =
     add_tforb(b, ls, ll, rs, rl)
   ) : die_t10(b, s, l);
 
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn parse_topo_body_step(pos:int, i:int, b:int) -> int =
   let base = rd_u32(b, 204) in
   let blen = rd_u32(b, 208) in
   i == blen ? (parse_topo_stmt(b, base + pos, i - pos) * 0 + blen) :
   buf_byte(b, base + i) == 59 ? (let r = parse_topo_stmt(b, base + pos, i - pos) in i + 1 + r * 0) : pos;
 
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn parse_topo_body(b:int, off:int, len:int) -> int =
   len <= 0 ? 0 :
   let u0 = wr_u32(b, 204, off) in
@@ -1200,7 +1191,7 @@ fn parse_topo_body(b:int, off:int, len:int) -> int =
   iterate(parse_topo_body_step, len + 1 + (u0 + u1) * 0, 0, b);
 
 // Dispatch body according to block_kind (1=enum, 2=machine, 3=topology, 4=law)
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn parse_block_body(b:int, kind:int, bidx:int, off:int, len:int) -> int =
   kind == 1 ? parse_enum_body(b, bidx, off, len) :
   kind == 2 ? parse_mach_body(b, bidx, off, len) :
@@ -1210,7 +1201,7 @@ fn parse_block_body(b:int, kind:int, bidx:int, off:int, len:int) -> int =
 fn vm_clear_step(acc:int, i:int, b:int) -> int =
   acc + buf_set_byte(b, 49152 + i, 0) + wr_u16(b, 50176 + i * 2, 0);
 
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn vm_check_trans_step(acc:int, ti:int, b:int) -> int =
   let mi = rd_u32(b, 156) in
   let ta = mtrans_addr(ti) in
@@ -1237,7 +1228,7 @@ fn vm_relax_step(acc:int, ti:int, b:int) -> int =
 fn vm_reach_iter(acc:int, k:int, b:int) -> int =
   acc == 0 ? 0 : iterate(vm_relax_step, rd_u32(b, 44), 0, b);
 
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn vm_check_state_step(acc:int, si:int, b:int) -> int =
   let mi = rd_u32(b, 156) in
   let sa = mstate_addr(si) in
@@ -1248,7 +1239,7 @@ fn vm_check_state_step(acc:int, si:int, b:int) -> int =
   buf_byte(b, 49152 + sid) == 0 ? die_s13(b, no, nl) :
   (rd_u16(b, 50176 + sid * 2) == 0 && rd_u32(b, sa + 16) == 0) ? die_s14(b, no, nl) : acc;
 
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn verify_one_mach(acc:int, mi:int, b:int) -> int =
   let ma = mach_addr(mi) in
   let il = rd_u32(b, ma + 12) in
@@ -1265,12 +1256,12 @@ fn verify_one_mach(acc:int, mi:int, b:int) -> int =
   let r4 = iterate(vm_check_state_step, rd_u32(b, 40) + r3 * 0, 0, b) in
   acc + r4;
 
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn verify_machines(b:int) -> int =
   iterate(verify_one_mach, rd_u32(b, 20), 0, b);
 
 // --- Verify topology ---
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn topo_check_node_step(acc:int, fi:int, b:int) -> int =
   let fa = fn_addr(fi) in
   let nl = rd_u32(b, fa + 12) in
@@ -1405,7 +1396,7 @@ fn bfs_push_cur_step(acc:int, ei:int, b:int) -> int =
   let r3 = wr_u32(b, 148, qt + 1) in
   acc + (r0 + r1 + r2 + r3) * 0;
 
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn bfs_pop_step(acc:int, k:int, b:int) -> int =
   let qh = rd_u32(b, 144) in
   let qt = rd_u32(b, 148) in
@@ -1441,7 +1432,7 @@ fn bfs_pop_step(acc:int, k:int, b:int) -> int =
     acc + r * 0
   );
 
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn topo_bfs_one_fn(acc:int, fi:int, b:int) -> int =
   let fa = fn_addr(fi) in
   rd_u32(b, fa + 12) <= 0 ? acc :
@@ -1454,7 +1445,7 @@ fn topo_bfs_one_fn(acc:int, fi:int, b:int) -> int =
   let r3 = iterate(bfs_pop_step, rd_u32(b, 60) + r2 * 0, 0, b) in
   acc + r3 * 0;
 
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn verify_topology(b:int) -> int =
   rd_u32(b, 28) == 0 ? 0 :
   let r0 = iterate(topo_check_node_step, rd_u32(b, 60), 0, b) in
@@ -1495,7 +1486,7 @@ fn append_fn_body(b:int, fi:int, off:int, len:int) -> int =
   let u2 = wr_u32(b, 84, (dst - 1310720) + nl + (s + c) * 0) in
   u0 + u1 + u2;
 
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn process_line(b:int, raw_off:int, raw_len0:int, is_prim:int) -> int =
   let raw_len = (raw_len0 > 0 && buf_byte(b, raw_off + raw_len0 - 1) == 13) ? (raw_len0 - 1) : raw_len0 in
   let no_cmt = strip_comment(b, raw_off, raw_len) in
@@ -1629,7 +1620,7 @@ fn process_line(b:int, raw_off:int, raw_len0:int, is_prim:int) -> int =
     (is_prim == 1 ? emit_src_line(b, raw_off, raw_len) : 0) + r * 0
   );
 
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn parse_file_lines_step(pos:int, i:int, b:int) -> int =
   let base = rd_u32(b, 192) in
   let flen = rd_u32(b, 124) in
@@ -1642,7 +1633,7 @@ fn parse_file_lines_step(pos:int, i:int, b:int) -> int =
     i + 1 + r * 0
   ) : pos;
 
-effect(openat, read, write, close, exit_group)
+effect(openat, read, write, close, exit_group, mmap)
 fn parse_file(b:int, path_ptr:int, is_prim:int) -> int =
   let fd = sys_openat(-100, path_ptr, 0, 0) in
   fd < 0 ? (
@@ -1686,7 +1677,7 @@ fn emit_mtrans_cond_step(acc:int, ti:int, b:int) -> int =
   acc + 1 + (sep + w0 + w1) * 0;
 
 // Expand from src_off/src_len (at 204/208) into work_buf_a (7602176, cursor @ 68)
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn expand_mcalls_step(pos:int, k:int, b:int) -> int =
   let base = rd_u32(b, 204) in
   let slen = rd_u32(b, 208) in
@@ -1723,7 +1714,7 @@ fn expand_mcalls_step(pos:int, k:int, b:int) -> int =
   ) : (buf_app_slice(b, 68, base + pos, elen) * 0 + ap);
 
 // --- Pass 2: expand Enum::Variant (ignoring record/view :: projections) ---
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn expand_enums_step(pos:int, k:int, b:int) -> int =
   let base = rd_u32(b, 204) in
   let slen = rd_u32(b, 208) in
@@ -1783,13 +1774,13 @@ fn split_match_arms_step(pos:int, i:int, b:int) -> int =
 
 fn clear_seen_step(acc:int, i:int, b:int) -> int = acc + buf_set_byte(b, 190464 + i, 0);
 
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn check_enum_seen_step(acc:int, vi:int, b:int) -> int =
   let a = evar_addr(vi) in
   rd_u32(b, a) != rd_u32(b, 224) ? acc :
   buf_byte(b, 190464 + acc) == 0 ? die_s23(b, rd_u32(b, a + 4), rd_u32(b, a + 8)) : (acc + 1);
 
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn process_match_arm_step(acc:int, k:int, b:int) -> int =
   let ao = rd_u32(b, 191744 + k * 8) in
   let al = rd_u32(b, 191744 + k * 8 + 4) in
@@ -1857,13 +1848,13 @@ fn mark_enum_var_seen_step(acc:int, vi:int, b:int) -> int =
   rd_u32(b, a) != rd_u32(b, 224) ? acc :
   acc + 1;
 
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn check_match_exhaust_step(acc:int, vi:int, b:int) -> int =
   let a = evar_addr(vi) in
   rd_u32(b, a) != rd_u32(b, 224) ? acc :
   buf_byte(b, 190464 + (vi % 256)) == 0 ? die_s30(b, rd_u32(b, a + 4), rd_u32(b, a + 8)) : acc;
 
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn expand_matches_step(pos:int, k:int, b:int) -> int =
   let base = rd_u32(b, 204) in
   let slen = rd_u32(b, 208) in
@@ -1916,7 +1907,7 @@ fn expand_matches_step(pos:int, k:int, b:int) -> int =
   ) : (buf_app_slice(b, 68, base + pos, elen) * 0 + ap);
 
 // --- CLI schema parser ---
-effect(openat, read, write, close, exit_group)
+effect(openat, read, write, close, exit_group, mmap)
 fn parse_schemas_step(acc:int, i:int, b:int) -> int =
   let ptr = cli_argv_ptr(3 + i) in
   acc + parse_file(b, ptr, 0);
@@ -1929,7 +1920,7 @@ fn init_arena(b:int, mode:int) -> int =
   let u4 = wr_u32(b, 56, 0) + wr_u32(b, 60, 0) + wr_u32(b, 76, 0) + wr_u32(b, 88, 0) in
   u1 + u2 + u3 + u4;
 
-effect(write)
+effect(write, mmap)
 fn emit_result(b:int, mode:int, in_ptr:int, in_len:int, len3:int) -> int =
   mode == 1 ? (
     let o0 = sys_write(1, "GS_SEMANTIC_CHECK=PASS enums=", 29) + wr_int(1, b, rd_u32(b, 88)) in
@@ -1945,7 +1936,7 @@ fn emit_result(b:int, mode:int, in_ptr:int, in_len:int, len3:int) -> int =
     o0 + o1
   ) : wr_slice(1, b, 7602176, len3);
 
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn run_passes(b:int, src_len:int) -> int =
   let p1u = wr_u32(b, 204, 5505024) + wr_u32(b, 208, src_len) + wr_u32(b, 68, 7602176) in
   let p1r = iterate(expand_mcalls_step, src_len + 1 + p1u * 0, 0, b) in
@@ -1957,7 +1948,7 @@ fn run_passes(b:int, src_len:int) -> int =
   let p3r = iterate(expand_enums_step, len2 + 1 + p3u * 0, 0, b) in
   (rd_u32(b, 68) - 7602176) + p3r * 0;
 
-effect(openat, read, write, close, exit_group)
+effect(openat, read, write, close, exit_group, mmap)
 fn run_sem(b:int, argc:int, mode:int, in_ptr:int, in_len:int) -> int =
   let ini = init_arena(b, mode) in
   let nsch = argc > 3 ? (argc - 3) : 0 in
@@ -1980,9 +1971,9 @@ fn main(x:int) -> int =
   ) :
   let b = sys_mmap_rw(16777216) in
   let mptr = cli_argv_ptr(1) in
-  let mlen = cstr_len(b, mptr) in
+  let mlen = bslice_cstr_len(b, mptr) in
   let mc0 = buf_byte(mptr, 0) in
   let mode = (mlen == 5 && mc0 == 99) ? 1 : ((mlen > 5 && mc0 == 99) ? 2 : 0) in
   let in_ptr = cli_argv_ptr(2) in
-  let in_len = cstr_len(b, in_ptr) in
+  let in_len = bslice_cstr_len(b, in_ptr) in
   run_sem(b, argc, mode, in_ptr, in_len);

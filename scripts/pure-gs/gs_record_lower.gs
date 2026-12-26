@@ -18,14 +18,7 @@ fn is_alpha(c:int) -> int = ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c 
 fn is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 fn is_alnum(c:int) -> int = (is_alpha(c) == 1 || is_digit(c) == 1) ? 1 : 0;
 
-fn cstr_len_step(acc:int, k:int, p:int) -> int =
-  let done = acc / 65536 in
-  let n = acc % 65536 in
-  done == 1 ? acc :
-  buf_byte(p, n) == 0 ? (65536 + n) : (n + 1);
 
-fn cstr_len(p:int) -> int =
-  (iterate(cstr_len_step, 4096, 0, p)) % 65536;
 
 fn copy_bb_step(acc:int, k:int, b:int) -> int =
   let dst = rd_u32(b, 44) in
@@ -163,7 +156,7 @@ fn dp_or_lp(b:int, base:int, dp:int) -> int =
   let w4 = buf_set_byte(b, base+dp+4, 32) in let w5 = buf_set_byte(b, base+dp+5, 40) in
   dp + 6 + (w0+w1+w2+w3+w4+w5)*0;
 
-effect(write)
+effect(write, mmap)
 fn wr_u(b:int, v:int) -> int =
   let n = fmt_u(b, v) in
   sys_write(1, b + 2048, n);
@@ -192,7 +185,7 @@ fn die_simple(msg_code:int) -> int =
 fn pow2_step(acc:int, k:int, d:int) -> int = acc * 2;
 fn pow2_i(n:int) -> int = iterate(pow2_step, n, 1, 0);
 
-fn trim_s_step(acc:int, k:int, b:int) -> int =
+effect(mmap) fn trim_s_step(acc:int, k:int, b:int) -> int =
   let done = acc / 65536 in
   let i = acc % 65536 in
   done == 1 ? acc :
@@ -334,7 +327,7 @@ fn add_line(b:int, lp:int, ll:int) -> int =
   let w2 = wr_u32(b, 12, lcnt + 1) in
   (w0+w1+w2) * 0;
 
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn parse_one_stmt(b:int, ridx:int, sp:int, sl:int) -> int =
   let ts = trim_s(b, sp, sl) in
   let p = sp + ts in
@@ -390,7 +383,7 @@ fn parse_one_stmt(b:int, ridx:int, sp:int, sl:int) -> int =
     add_fld(b, ridx, fp, fl, 3, rd_u32(b, 32768 + pf * 32 + 12), lo, hi)
   ) : die_simple(8);
 
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn parse_fields_step(acc:int, k:int, b:int) -> int =
   let p = rd_u32(b, 172) in
   let l = rd_u32(b, 176) in
@@ -400,7 +393,7 @@ fn parse_fields_step(acc:int, k:int, b:int) -> int =
   let ps = parse_one_stmt(b, rd_u32(b, 68), p + acc, sl) in
   (sc < 0 ? l : (acc + sc + 1)) + ps * 0;
 
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn parse_rec_fields(b:int, ridx:int, p:int, l:int) -> int =
   let u0 = wr_u32(b, 68, ridx) in
   let u1 = wr_u32(b, 172, p) in
@@ -431,7 +424,7 @@ fn skip_alnum(b:int, p:int, l:int, i:int) -> int =
   let u = wr_u32(b, 52, p) in
   (iterate(skip_alnum_step, (l - i) + u * 0, i, b)) % 65536;
 
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn emit_lowered_hdr(b:int, np:int, nl:int) -> int =
   let tb = 5373952 in
   // "// [lowered record <name>]"
@@ -449,7 +442,7 @@ fn emit_lowered_hdr(b:int, np:int, nl:int) -> int =
   let z = buf_set_byte(b, tb + 19 + nl, 93) in
   add_line(b, tb, 20 + nl + (w0+w1+w2+w3+w4+w5+w6+w7+w8+w9+w10+w11+w12+w13+w14+w15+w16+w17+w18+c+z)*0);
 
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn parse_line_in_file(b:int, lp:int, rlen:int) -> int =
   let cmt = find_dchar(b, lp, rlen, 47) in
   let clen = cmt < 0 ? rlen : cmt in
@@ -486,7 +479,7 @@ fn parse_line_in_file(b:int, lp:int, rlen:int) -> int =
     (is_prim == 1 ? add_line(b, lp, 0) : 0) + pf * 0
   );
 
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn parse_file_step(acc:int, k:int, b:int) -> int =
   let flen = rd_u32(b, 32) in
   let pos = rd_u32(b, 36) in
@@ -499,7 +492,7 @@ fn parse_file_step(acc:int, k:int, b:int) -> int =
   let pl = parse_line_in_file(b, 3145728 + pos, rlen) in
   acc + (up + pl) * 0;
 
-effect(openat, read, write, close, exit_group)
+effect(openat, read, write, close, exit_group, mmap)
 fn parse_file(b:int, fp:int, is_prim:int) -> int =
   let fd = sys_openat(0 - 100, fp, 0, 0) in
   fd < 0 ? die_simple(1) :
@@ -579,7 +572,7 @@ fn ftok_step(acc:int, k:int, b:int) -> int =
     ) : e1
   ) : (s + 1);
 
-effect(write, exit_group)
+effect(write, exit_group, fs_ro, mmap)
 fn emit_call_proj(b:int, ridx:int, mp:int, ml:int, ap:int, al:int) -> int =
   let argc = split_args(b, ap, al) in
   let nxt = rd_u32(b, 100) in
@@ -710,7 +703,7 @@ fn emit_call_proj(b:int, ridx:int, mp:int, ml:int, ap:int, al:int) -> int =
     wr_u32(b, 104, dp_put_b(b, nxt, d2, 41))
   ) : die_simple(16);
 
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn emit_const_proj(b:int, ridx:int, mp:int, ml:int) -> int =
   let nxt = rd_u32(b, 100) in
   let dp = rd_u32(b, 104) in
@@ -739,7 +732,7 @@ fn emit_const_proj(b:int, ridx:int, mp:int, ml:int) -> int =
     wr_u32(b, 104, dp_put_u(b, nxt, dp, rd_u32(b, 32768 + fi * 32 + 16)))
   ) : die_simple(16);
 
-effect(write, exit_group)
+effect(write, exit_group, mmap, fs_ro)
 fn expand_scan_step(acc:int, k:int, b:int) -> int =
   let cur_p = rd_u32(b, 96) in
   let cur_l = rd_u32(b, 84) in
@@ -791,7 +784,7 @@ fn expand_scan_step(acc:int, k:int, b:int) -> int =
     )
   );
 
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn expand_pass_step(acc:int, k:int, b:int) -> int =
   rd_u32(b, 80) == 0 ? acc :
   let u0 = wr_u32(b, 80, 0) in
@@ -806,7 +799,7 @@ fn expand_pass_step(acc:int, k:int, b:int) -> int =
   let u5 = wr_u32(b, 84, nl) in
   acc + (sc + u3 + u4 + u5) * 0;
 
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn emit_line_check_step(acc:int, li:int, b:int) -> int =
   let le = 262144 + li * 16 in
   let lp = rd_u32(b, le) in
@@ -821,7 +814,7 @@ fn emit_line_check_step(acc:int, li:int, b:int) -> int =
   let ex = iterate(expand_pass_step, 16 + (c0+u0+u1+u2+u3)*0, 0, b) in
   acc + ex * 0;
 
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn emit_line_step(acc:int, li:int, b:int) -> int =
   let le = 262144 + li * 16 in
   let lp = rd_u32(b, le) in
@@ -841,7 +834,7 @@ fn emit_line_step(acc:int, li:int, b:int) -> int =
   let w3 = sys_write(1, "\n", 1) in
   acc + (ex + w1 + w2 + w3) * 0;
 
-effect(write)
+effect(write, mmap)
 fn print_fld_step(acc:int, k:int, b:int) -> int =
   let fi = rd_u32(b, 144) in
   fi == 4294967295 ? acc :
@@ -852,7 +845,7 @@ fn print_fld_step(acc:int, k:int, b:int) -> int =
   let u = wr_u32(b, 144, nxt) in
   acc + (f0 + f1 + u) * 0;
 
-effect(write)
+effect(write, mmap)
 fn print_rec_step(acc:int, i:int, b:int) -> int =
   let re = 8192 + i * 32 in
   let w0 = sys_write(1, "RECORD ", 7) in
@@ -866,7 +859,7 @@ fn print_rec_step(acc:int, i:int, b:int) -> int =
   let w5 = sys_write(1, "\n", 1) in
   acc + (pf + w5) * 0;
 
-effect(openat, read, write, close, exit_group)
+effect(openat, read, write, close, exit_group, mmap)
 fn parse_schemas_step(acc:int, idx:int, b:int) -> int =
   parse_file(b, cli_argv_ptr(3 + idx), 0) + acc;
 

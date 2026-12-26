@@ -16,9 +16,6 @@ fn wr_u64(b:int, off:int, v:int) -> int =
   wr_u32(b, off, v & 4294967295) + wr_u32(b, off + 4, (v >> 32) & 4294967295);
 
 effect(mmap)
-fn cstr_len(p:int) -> int =
-  let r = bslice_find_u8(p, 0, 4096, 0) in r >= 0 ? r : 4096;
-effect(mmap)
 fn mem_cpy(dst:int, src:int, n:int, tmp:int) -> int =
   bslice_copy_n(dst, 0, src, 0, n) + (tmp & 0);
 effect(mmap)
@@ -84,7 +81,7 @@ fn rev_digits_step(acc:int, i:int, st:int) -> int =
   let w = buf_set_byte(st, 64 + i, c) in
   acc + w * 0 + 1;
 
-fn emit_u64(fd:int, st:int, sz:int) -> int =
+effect(fs_rw, mmap) fn emit_u64(fd:int, st:int, sz:int) -> int =
   sz == 0 ? (
     let w0 = buf_set_byte(st, 64, 48) in
     let r = sys_write(fd, st + 64, 1 + w0 * 0) in
@@ -98,7 +95,7 @@ fn emit_u64(fd:int, st:int, sz:int) -> int =
   0 + r * 0;
 
 fn emit_cstr(fd:int, s:int) -> int =
-  let n = cstr_len(s) in
+  let n = bslice_cstr_len(s, 65536) in
   sys_write(fd, s, n);
 
 fn read_all_step(acc:int, i:int, st:int) -> int =
@@ -132,7 +129,7 @@ fn write_file(path:int, src:int, len:int) -> int =
   let c = sys_close(fd + w * 0) in
   w + c * 0;
 
-fn run_ctx(ctx:int) -> int =
+effect(proc, mmap, fs_ro, fs_rw) fn run_ctx(ctx:int) -> int =
   let st = rd_u64(ctx, 8) in
   let pfd = rd_u64(ctx, 16) in
   let wstat = rd_u64(ctx, 24) in

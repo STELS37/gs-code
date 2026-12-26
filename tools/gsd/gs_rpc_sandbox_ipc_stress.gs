@@ -72,19 +72,7 @@ effect(mmap) fn wb(p:int, off:int, v:int) -> int =
   let w = buf_set_byte(p, off, v & 255) in
   p + (w & 0);
 
-effect(mmap) fn rd64(p:int, off:int) -> int =
-  ub(p, off) + (ub(p, off + 1) << 8) + (ub(p, off + 2) << 16) + (ub(p, off + 3) << 24) +
-  (ub(p, off + 4) << 32) + (ub(p, off + 5) << 40) + (ub(p, off + 6) << 48) + (ub(p, off + 7) << 56);
 
-effect(mmap) fn wr64(p:int, off:int, v:int) -> int =
-  let w0 = wb(p, off + 0, v & 255) in
-  let w1 = wb(w0, off + 1, (v >> 8) & 255) in
-  let w2 = wb(w1, off + 2, (v >> 16) & 255) in
-  let w3 = wb(w2, off + 3, (v >> 24) & 255) in
-  let w4 = wb(w3, off + 4, (v >> 32) & 255) in
-  let w5 = wb(w4, off + 5, (v >> 40) & 255) in
-  let w6 = wb(w5, off + 6, (v >> 48) & 255) in
-  wb(w6, off + 7, (v >> 56) & 255);
 
 effect(mmap) fn init_sa(sa:int, port:int) -> int =
   let s0 = wb(sa, 0, 2) in
@@ -95,7 +83,7 @@ effect(mmap) fn init_sa(sa:int, port:int) -> int =
   let s5 = wb(s4, 5, 0) in
   let s6 = wb(s5, 6, 0) in
   let s7 = wb(s6, 7, 1) in
-  wr64(s7, 8, 0);
+  bslice_put_u64_le_ret(s7, 8, 0);
 
 effect(mmap) fn verify_rpc_policy(cid:int, req_mask:int, op_eff:int, blen:int, ddg:int) -> int =
   ((cid >= 1 ? 1 : 0) + (cid <= 5 ? 1 : 0)) != 2 ? 2 :
@@ -115,12 +103,12 @@ effect(mmap) fn check_frame_magic(buf:int, magic:int, cid:int, req_m:int, op_e:i
   let b5 = wb(b4, 5, blen) in
   let b6 = wb(b5, 6, 0) in
   let b7 = wb(b6, 7, 0) in
-  let b8 = wr64(b7, 8, ddg) in
-  let b9 = wr64(b8, 16, nonce) in
+  let b8 = bslice_put_u64_le_ret(b7, 8, ddg) in
+  let b9 = bslice_put_u64_le_ret(b8, 16, nonce) in
   let ok_hdr = (ub(b9, 0) == 71 ? 1 : 0) + (ub(b9, 1) == frame_ver() ? 1 : 0) in
-  let ok_dg = (rd64(b9, 8) == ddg ? 1 : 0) + (rd64(b9, 16) == nonce ? 1 : 0) in
+  let ok_dg = (bslice_get_u64_le(b9, 8) == ddg ? 1 : 0) + (bslice_get_u64_le(b9, 16) == nonce ? 1 : 0) in
   (ok_hdr + ok_dg) != 4 ? 4 :
-  verify_rpc_policy(ub(b9, 2), ub(b9, 3), ub(b9, 4), ub(b9, 5), rd64(b9, 8));
+  verify_rpc_policy(ub(b9, 2), ub(b9, 3), ub(b9, 4), ub(b9, 5), bslice_get_u64_le(b9, 8));
 
 effect(mmap) fn burst_admit(quota_base:int, slot:int) -> int =
   let rem = ub(quota_base, slot) in
@@ -169,10 +157,10 @@ effect(mmap) fn cooldown_tick(quota_base:int, poison_base:int, cool_base:int, sl
 
 effect(mmap) fn soak_healthy_step(acc:int, hidx:int, sctx:int) -> int =
   let slot = hidx + 1 in
-  let qb = rd64(sctx, 0) in
-  let pb = rd64(sctx, 8) in
-  let cb = rd64(sctx, 16) in
-  let tx_base = rd64(sctx, 24) in
+  let qb = bslice_get_u64_le(sctx, 0) in
+  let pb = bslice_get_u64_le(sctx, 8) in
+  let cb = bslice_get_u64_le(sctx, 16) in
+  let tx_base = bslice_get_u64_le(sctx, 24) in
   let cslot = tx_base + (slot * 32) in
   let c0 = wb(cslot, 30, 165) in
   let c1 = wb(c0, 31, 90) in
@@ -189,9 +177,9 @@ effect(mmap) fn soak_healthy_step(acc:int, hidx:int, sctx:int) -> int =
   acc + ok;
 
 effect(mmap) fn soak_cycle_step(acc:int, cyc:int, sctx:int) -> int =
-  let qb = rd64(sctx, 0) in
-  let pb = rd64(sctx, 8) in
-  let cb = rd64(sctx, 16) in
+  let qb = bslice_get_u64_le(sctx, 0) in
+  let pb = bslice_get_u64_le(sctx, 8) in
+  let cb = bslice_get_u64_le(sctx, 16) in
   let q0 = wb(qb, 0, burst_limit()) in
   let p0 = wb(pb, 0, 0) in
   let k0 = wb(cb, 0, 0) in
@@ -254,9 +242,9 @@ effect(mmap) fn tamper_class_step(acc:int, idx:int, tbuf:int) -> int =
   acc + ok;
 
 effect(mmap, net_tcp, close, exit_group) fn client_child(i:int, cctx:int) -> int =
-  let sa = rd64(cctx, 0) in
-  let tx_base = rd64(cctx, 8) in
-  let quota_base = rd64(cctx, 24) in
+  let sa = bslice_get_u64_le(cctx, 0) in
+  let tx_base = bslice_get_u64_le(cctx, 8) in
+  let quota_base = bslice_get_u64_le(cctx, 24) in
   let slot = tx_base + (i * 32) in
   let c_pre = wb(slot, 30, 165) in
   let c_pst = wb(c_pre, 31, 90) in
@@ -277,17 +265,17 @@ effect(mmap, net_tcp, close, exit_group) fn client_child(i:int, cctx:int) -> int
   ex;
 
 effect(mmap, net_tcp, close, fork, exit_group) fn spawn_step(acc:int, i:int, cctx:int) -> int =
-  let pids = rd64(cctx, 16) in
+  let pids = bslice_get_u64_le(cctx, 16) in
   let pid = sys_fork() in
   pid == 0 ? client_child(i, cctx) : (
-    let p0 = wr64(pids, i * 8, pid) in
+    let p0 = bslice_put_u64_le_ret(pids, i * 8, pid) in
     acc + (pid > 0 ? 1 : 0) + (p0 & 0)
   );
 
 effect(mmap, wait4) fn reap_step(acc:int, i:int, rctx:int) -> int =
-  let pids = rd64(rctx, 0) in
-  let wstat = rd64(rctx, 8) in
-  let pid = rd64(pids, i * 8) in
+  let pids = bslice_get_u64_le(rctx, 0) in
+  let wstat = bslice_get_u64_le(rctx, 8) in
+  let pid = bslice_get_u64_le(pids, i * 8) in
   let ws = sys_wait4(pid, wstat, 0, 0) in
   let st = ub(wstat, 1) & 255 in
   acc + (ws == pid && st == 0 ? 1 : 0);
@@ -331,16 +319,16 @@ effect(mmap, net_tcp, close, fork, wait4, exit_group) fn run_preprod_acceptance_
   let rb = sys_bind(ls, sa0, 16) in
   let rl = rb == 0 ? sys_listen(ls, 64) : (0 - 1) in
   rl < 0 ? (let cl0 = sys_close(ls) in 11 + (cl0 & 0)) : (
-    let c0 = wr64(cctx, 0, sa0) in
-    let c1 = wr64(c0, 8, tx_base) in
-    let c2 = wr64(c1, 16, pids) in
-    let c3 = wr64(c2, 24, quota_base) in
-    let r0 = wr64(rctx, 0, pids) in
-    let r1 = wr64(r0, 8, wstat) in
-    let s0 = wr64(sctx, 0, quota_base) in
-    let s1 = wr64(s0, 8, poison_base) in
-    let s2 = wr64(s1, 16, cool_base) in
-    let s3 = wr64(s2, 24, tx_base) in
+    let c0 = bslice_put_u64_le_ret(cctx, 0, sa0) in
+    let c1 = bslice_put_u64_le_ret(c0, 8, tx_base) in
+    let c2 = bslice_put_u64_le_ret(c1, 16, pids) in
+    let c3 = bslice_put_u64_le_ret(c2, 24, quota_base) in
+    let r0 = bslice_put_u64_le_ret(rctx, 0, pids) in
+    let r1 = bslice_put_u64_le_ret(r0, 8, wstat) in
+    let s0 = bslice_put_u64_le_ret(sctx, 0, quota_base) in
+    let s1 = bslice_put_u64_le_ret(s0, 8, poison_base) in
+    let s2 = bslice_put_u64_le_ret(s1, 16, cool_base) in
+    let s3 = bslice_put_u64_le_ret(s2, 24, tx_base) in
     let spawned = iterate(spawn_step, 16, 0, c3) in
     let ok16 = iterate(reap_step, 16, 0, r1) in
     let cl1 = sys_close(ls) in

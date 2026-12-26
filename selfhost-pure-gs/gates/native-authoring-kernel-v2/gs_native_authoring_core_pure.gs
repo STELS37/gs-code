@@ -47,7 +47,7 @@ effect(exit_group) fn fx_exit(c:int) -> int = sys_exit(c);
 // 430912: str_pool (16384)
 // 447296: work    (65536)
 
-fn g_cur(g:int) -> int = rd64le(g, 0);
+effect(mmap) fn g_cur(g:int) -> int = rd64le(g, 0);
 fn g_nxt(g:int) -> int = rd64le(g, 8);
 fn g_len(g:int) -> int = rd64le(g, 16);
 fn g_fixc(g:int) -> int = rd64le(g, 24);
@@ -1484,8 +1484,6 @@ fn len_step(st:int, _i:int) -> int =
   (rd64le(st, 0) != 0) ? st :
   (let p = rd64le(st, 8) in let n = rd64le(st, 16) in
    (ub(p, n) == 0) ? wr64le(st, 0, 1) : wr64le(st, 16, n + 1));
-fn cstr_len(p:int, scr:int) -> int =
-  rd64le(iterate(len_step, 4096, wr64le(wr64le(wr64le(scr, 0, 0), 8, p), 16, 0)), 16);
 
 fn slice_eq(s:int, slen:int, c:int, clen:int, scr:int) -> int =
   (slen != clen) ? 0 : mem_eq(s, c, slen, scr);
@@ -1493,7 +1491,7 @@ fn starts_with(s:int, rem:int, c:int, clen:int, scr:int) -> int =
   (rem < clen) ? 0 : mem_eq(s, c, clen, scr);
 
 fn cstr_eq_lit(a:int, lit:int, llen:int, scr:int) -> int =
-  let al = cstr_len(a, scr) in slice_eq(a, al, lit, llen, scr);
+  let al = bslice_cstr_len(a, scr) in slice_eq(a, al, lit, llen, scr);
 
 fn parse_u32_step(st:int, _k:int) -> int =
   (rd64le(st, 0) != 0) ? st :
@@ -1551,14 +1549,14 @@ fn ta_put(g:int, s:int, n:int) -> int =
     wr64le(g, 120, p + n) + (_c & 0)));
 
 // I/O write_all
-effect(write)
+effect(write, mmap)
 fn write_all_step(st:int, _i:int) -> int =
   (rd64le(st, 0) != 0) ? st :
   (let off = rd64le(st, 24) in let tot = rd64le(st, 32) in
    (off >= tot) ? wr64le(st, 0, 1) :
    (let w = fx_write(rd64le(st, 8), rd64le(st, 16) + off, tot - off) in
     (w <= 0) ? wr64le(st, 0, 2) : wr64le(st, 24, off + w)));
-effect(write)
+effect(write, mmap)
 fn w_all(fd:int, buf:int, n:int, scr:int) -> int =
   (n <= 0) ? 0 :
   (rd64le(iterate(write_all_step, 1024, wr64le(wr64le(wr64le(wr64le(wr64le(scr, 0, 0), 8, fd), 16, buf), 24, 0), 32, n)), 0) == 1) ? 0 : (0 - 1);
@@ -2553,7 +2551,7 @@ fn ce_strip_nl_step(st:int, _k:int) -> int =
    let _w = (c == 10 || c == 13) ? wr_b(p, i, 32) : 0 in
    wr64le(st, 0, i + 1) + (_w & 0));
 fn ce_append_cstr(dst:int, cap:int, pos_p:int, s:int, scr:int) -> int =
-  let sl = cstr_len(s, scr) in
+  let sl = bslice_cstr_len(s, scr) in
   let p = rd64le(pos_p, 0) in
   let cp = (p + sl > cap) ? (cap - p) : sl in
   let _c = (cp > 0) ? copy_bytes(s, dst + p, cp, scr) : 0 in
@@ -2577,7 +2575,7 @@ fn format_ce1line(dst:int, fn_s:int, args_s:int, act_s:int, cl_s:int, raw:int, s
    let _t = copy_bytes(raw + (rlen - 61), dst + 99, 61, scr) in
    160 + ((_h + _d1 + _d2 + _d3 + _t) & 0));
 
-effect(read)
+effect(read, mmap)
 fn read_all_step(st:int, _i:int) -> int =
   (rd64le(st, 0) != 0) ? st :
   (let got = rd64le(st, 24) in let cap = rd64le(st, 32) in
@@ -2585,7 +2583,7 @@ fn read_all_step(st:int, _i:int) -> int =
    (let r = fx_read(rd64le(st, 8), rd64le(st, 16) + got, cap - got) in
     (r <= 0) ? wr64le(st, 0, (r == 0) ? 1 : 2) : wr64le(st, 24, got + r)));
 
-effect(openat, read, close, fstat)
+effect(openat, read, close, fstat, mmap)
 fn read_input_file(path:int, buf:int, stat_buf:int, len_out:int, scr:int) -> int =
   let is_stdin = (ub(path, 0) == 45 && ub(path, 1) == 0) ? 1 : 0 in
   let fd = (is_stdin != 0) ? 0 : fx_openat(0 - 100, path, 655360, 0) in
@@ -2624,7 +2622,7 @@ fn emit_fix_step(st:int, i:int) -> int =
    let _o10 = out_putc(g, 125) in
    st + ((_o0 + _o1 + _o2 + _o3 + _o4 + _o5 + _o6 + _o7 + _o8 + _o9 + _o10) & 0));
 
-effect(write)
+effect(write, mmap)
 fn run_json_output(g:int, sha:int, err_id:int, af_used:int, elapsed_us:int, det_mode:int) -> int =
   let sp = g_sp(g) in let scr = g_scr(g) in
   let hex = sha + 640 in
@@ -2673,7 +2671,7 @@ fn load_test_src(g:int, src_p:int, slen:int) -> int =
   let _z = wr_b(g_cur(g), slen, 0) in
   wr64le(g, 16, slen) + ((_c + _z) & 0);
 
-effect(write)
+effect(write, mmap)
 fn run_selftest(g:int, ce_buf:int, ce_raw:int) -> int =
   let sp = g_sp(g) in let scr = g_scr(g) in
   // T1
