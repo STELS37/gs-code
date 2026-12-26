@@ -1375,6 +1375,14 @@ effect(mmap, fs_ro, fs_rw, proc, exit_group) fn run_bundler(m:int, gd:int, src_p
     let _u1 = sys_unlinkat(-100, tb_ok + dep, 0) in
     (blen < 0) ? die(S_ERR_BND(m1), 1, m1 + ((_wt + _u1 + dep) & 0)) : (blen + ((_wt + _u1 + dep) & 0))));
 
+effect(fs_ro, fs_rw, mmap, proc, exit_group) fn run_s1_cap(m:int, s1_in:int, s1_in_len:int, s1_cap:int) -> int =
+  let _h = wr64(s1_in, 0, s1_cap) in
+  let s1_fd = sys_memfd_create(S_GS_IO(m), 1) in
+  (s1_fd < 0) ? die(S_ERR_MEMFD(m), 1, m) :
+  let wn = write_buf_to_fd(s1_fd, s1_in + (_h & 0), s1_in_len, m) in
+  (wn < 0) ? (let _c = sys_close(s1_fd) in -1 + (_c & 0)) :
+  run_stage_memfd_zc(o_ps1(m), s1_fd, m, 176);
+
 effect(fs_ro, fs_rw, mmap, proc, exit_group) fn run_s2_cap(m:int, s1_out:int, s1_words:int, s2_cap:int) -> int =
   let s2_fd = sys_memfd_create(S_GS_IO(m), 1) in
   (s2_fd < 0) ? die(S_ERR_MEMFD(m), 1, m) :
@@ -1407,16 +1415,17 @@ effect(fs_ro, fs_rw, fstat, mmap, proc, exit_group) fn run_pipeline(m:int) -> in
   (atlas_len < 0) ? die(S_ERR_RATL(m7), 1, m7) :
   let _sl = wr64(wr64(m7 + (_chit & 0), 152, src_len), 168, atlas_len) in
   let s1_in_len = 32 + src_len * 4 in
-  let s1_in = x_memfd_buf(s1_in_len, _sl, 360) in
-  let s1_fd = rd64(_sl, 360) in
+  let s1_in = sys_mmap_rw(page_align(s1_in_len)) in
+  (s1_in < 0 && s1_in >= -4095) ? die(S_ERR_MMAP(_sl), 1, _sl) :
   let s1_cap = (src_len > 12000) ? 4194304 : 1048576 in
   let _h1 = wr64(wr64(wr64(wr64(s1_in, 0, s1_cap), 8, src_len), 16, src_len), 24, rd64(_sl, 0)) in
   let _e1 = expand_src_u32(s1_in + 32, rd64(_sl, 144), src_len, _sl) in
-  let s1_out_len0 = run_stage_memfd(o_ps1(_sl), s1_fd, s1_in + ((_h1 + _e1) & 0), s1_in_len, _sl, 176) in
+  let s1_out_len0 = run_s1_cap(_sl, s1_in + ((_h1 + _e1) & 0), s1_in_len, s1_cap) in
   let s1_bad0 = (s1_out_len0 < 8192 || rd_i32(rd64(m, 176), 0) != 1) ? 1 : 0 in
-  let s1_out_len1 = (s1_bad0 == 1 && s1_cap < 2097152) ? (let _f1 = wr64(s1_in, 0, 2097152) in run_stage_memfd(o_ps1(_sl), s1_fd, s1_in + (_f1 & 0), s1_in_len, _sl, 176)) : s1_out_len0 in
+  let s1_out_len1 = (s1_bad0 == 1 && s1_cap < 2097152) ? run_s1_cap(_sl, s1_in, s1_in_len, 2097152) : s1_out_len0 in
   let s1_bad1 = (s1_out_len1 < 8192 || rd_i32(rd64(m, 176), 0) != 1) ? 1 : 0 in
-  let s1_out_len = (s1_bad1 == 1 && s1_cap < 4194304) ? (let _f2 = wr64(s1_in, 0, 4194304) in run_stage_memfd(o_ps1(_sl), s1_fd, s1_in + (_f2 & 0), s1_in_len, _sl, 176)) : s1_out_len1 in
+  let s1_out_len = (s1_bad1 == 1 && s1_cap < 4194304) ? run_s1_cap(_sl, s1_in, s1_in_len, 4194304) : s1_out_len1 in
+  let _um1 = sys_munmap(s1_in + (s1_out_len & 0), page_align(s1_in_len)) in
   let s1_out = rd64(m, 176) in
   (s1_out_len < 8192 || rd_i32(s1_out, 0) != 1 || rd_i32(s1_out, 4) <= 0) ? die(S_ERR_S1(m), 1, m) :
   let s1_words = rd_i32(s1_out, 4) in
@@ -1430,7 +1439,7 @@ effect(fs_ro, fs_rw, fstat, mmap, proc, exit_group) fn run_pipeline(m:int) -> in
   let s2_words = (s2_out_len >= 8192) ? rd_i32(s2_out, 4) : 0 in
   (s2_out_len < 8192 || rd_i32(s2_out, 0) != 1 || s2_words < 1 || s2_words > 3700000) ? die(S_ERR_S2(m), 1, m) :
   let _w2 = wr64(wr64(m, 208, s2_out_len), 216, s2_words) in
-  run_s3_s4(m7 + ((_sl + _h1 + _e1 + _w2) & 0));
+  run_s3_s4(m7 + ((_sl + _h1 + _e1 + _um1 + _w2) & 0));
 
 effect(fs_ro, fs_rw, fstat, mmap, proc, exit_group) fn main(argc_in:int) -> int =
   let m = sys_mmap_rw(32768) in
