@@ -238,8 +238,21 @@ effect(openat, read, write, close, pipe2, dup2, fork, execve, wait4, mmap, exit_
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :
-  let st = sys_mmap_rw(1048576) in
-  st < 0 ? sys_exit(201) :
+  let st0 = sys_mmap_rw(1048576) in
+  st0 < 0 ? sys_exit(201) :
+  let st = sset(st0, 44, 0) in
+  is_seed_flag(cli_argv_ptr(1)) == 1 ? (
+    argc < 4 ? sys_exit(201) :
+    let seed_p = cli_argv_ptr(2) in
+    (ub(seed_p, 0) == 0 || has_shell_meta(seed_p, 256) != 0 || is_sh_tok_cstr(seed_p) != 0) ? sys_exit(201) :
+    let st1 = sset(st, 44, seed_p) in
+    is_run_tsv_arg(cli_argv_ptr(3)) == 1 ? (
+      argc == 5 ? sys_exit(run_tsv_cli(st1, cli_argv_ptr(4), 0)) :
+      argc == 6 ? sys_exit(run_tsv_cli(st1, cli_argv_ptr(4), cli_argv_ptr(5))) :
+      sys_exit(201)
+    ) :
+    sys_exit(201)
+  ) :
   is_selftest_arg(cli_argv_ptr(1)) == 1 ? (
     let rc = run_selftest(st) in
     sys_exit(rc)

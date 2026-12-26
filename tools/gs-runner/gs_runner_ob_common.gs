@@ -210,6 +210,28 @@ fn tsv_find_tab_step(pos:int, i:int, st:int) -> int =
   pos >= end ? pos :
   ub(st + 131072, pos) == 9 ? pos : pos + 1;
 
+fn is_seed_flag(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 115 && ub(p, 3) == 101 &&
+   ub(p, 4) == 101 && ub(p, 5) == 100 && ub(p, 6) == 0) ? 1 : 0;
+
+fn is_gs_seed_tok(p:int, n:int) -> int =
+  (n == 9 && ub(p, 0) == 64 && ub(p, 1) == 71 && ub(p, 2) == 83 &&
+   ub(p, 3) == 95 && ub(p, 4) == 83 && ub(p, 5) == 69 && ub(p, 6) == 69 &&
+   ub(p, 7) == 68 && ub(p, 8) == 64) ? 1 : 0;
+
+fn init_default_seed_str(st:int) -> int =
+  let d = st + 2704 in
+  let d = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(d, 0, 46), 1, 47), 2, 98), 3, 111), 4, 111), 5, 116) in
+  let d = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(d, 6, 115), 7, 116), 8, 114), 9, 97), 10, 112), 11, 47) in
+  let d = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(d, 12, 103), 13, 115), 14, 45), 15, 115), 16, 101), 17, 101) in
+  let d = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(d, 18, 100), 19, 46), 20, 120), 21, 56), 22, 54), 23, 95) in
+  let d = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(d, 24, 54), 25, 52), 26, 46), 27, 101), 28, 108), 29, 102) in
+  wr_b(d, 30, 0);
+
+fn seed_ptr_or_default(st:int) -> int =
+  let sp = sget(st, 44) in
+  sp != 0 ? sp : init_default_seed_str(st);
+
 fn tsv_field_step(fpos:int, fidx:int, st:int) -> int =
   let end = sget(st, 36) in
   (fpos > end || sget(st, 19) != 0) ? fpos :
@@ -237,6 +259,15 @@ fn tsv_field_step(fpos:int, fidx:int, st:int) -> int =
   ) :
   let argc = sget(sf, 17) in
   let spos = sget(sf, 18) in
+  (argc == 0 && is_gs_seed_tok(buf + fpos, flen) == 1) ? (
+    let sd = seed_ptr_or_default(sf) in
+    (has_shell_meta(sd, 256) != 0 || is_sh_tok_cstr(sd) != 0) ? (
+      let sb = sset(sf, 19, 1) in end + 1 + (sb & 0)
+    ) :
+    let ap = bslice_put_u64_le_ret(sf, 16384, sd) in
+    let s1 = sset(sf + (ap & 0), 17, 1) in
+    next_p + (s1 & 0)
+  ) :
   (argc >= 32 || spos + flen + 1 >= 32768) ? (
     let sb = sset(sf, 19, 1) in end + 1 + (sb & 0)
   ) :
