@@ -119,6 +119,7 @@ fn bpf_insn_count(mask:int, arch:int) -> int =
   + (((mask & 16) != 0 && (mask & 32) == 0) ? 4 : 0)
   + ((mask & 64) != 0 ? 4 : 0)
   + ((mask & 512) != 0 ? 4 : 0)
+  + ((mask & 8) != 0 ? 8 : 0)
   + ((mask & 2048) != 0 ? 4 : 0)
   + 1;
 
@@ -148,7 +149,9 @@ fn build_bpf(b:int, base:int, mask:int, arch:int, deny:int) -> int =
   let o4 = (mask & 1) != 0 ? put_allow(b, o3, nr_read(arch)) : o3 in
   let o5 = (mask & 2) != 0 ? put_allow(b, o4, nr_write(arch)) : o4 in
   let o6 = (mask & 4) != 0 ? put_allow(b, put_allow(b, o5, nr_exit_group(arch)), nr_exit(arch)) : o5 in
-  let o7 = (mask & 8) != 0 ? put_allow(b, put_allow(b, put_allow(b, o6, nr_mmap(arch)), nr_mprotect(arch)), nr_munmap(arch)) : o6 in
+  let o7a = (mask & 8) != 0 ? put_insn(b, put_insn(b, put_insn(b, put_insn(b, put_insn(b, put_insn(b, o6, 21, 0, 4, nr_mmap(arch)), 32, 0, 0, 32), 84, 0, 0, 6), 21, 1, 0, 6), 6, 0, 0, 2147418112), 32, 0, 0, 0) : o6 in
+  let o7b = (mask & 8) != 0 ? put_insn(b, put_insn(b, put_insn(b, put_insn(b, put_insn(b, put_insn(b, o7a, 21, 0, 4, nr_mprotect(arch)), 32, 0, 0, 32), 84, 0, 0, 6), 21, 1, 0, 6), 6, 0, 0, 2147418112), 32, 0, 0, 0) : o7a in
+  let o7 = (mask & 8) != 0 ? put_allow(b, o7b, nr_munmap(arch)) : o6 in
   let o8m = (mask & 1024) == 0 ? (arch == 0 ? 4261443 : 4212291) : 4195907 in
   let o8a = (mask & 16) != 0 && (mask & 32) == 0 ? put_insn(b, put_insn(b, put_insn(b, put_insn(b, put_insn(b, put_insn(b, o7, 21, 0, 4, nr_openat(arch)), 32, 0, 0, 32), 84, 0, 0, o8m), 21, 0, 1, 0), 6, 0, 0, 2147418112), 32, 0, 0, 0) : ((mask & 16) != 0 ? put_allow(b, o7, nr_openat(arch)) : o7) in
   let o8 = (mask & 16) != 0 ? put_allow(b, put_allow(b, o8a, nr_close(arch)), nr_fstat(arch)) : o7 in
