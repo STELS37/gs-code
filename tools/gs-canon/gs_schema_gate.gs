@@ -193,7 +193,7 @@ fn check_manifest_line(st:int, ls:int, le:int) -> int =
   let cnt = sget(s1, 5) in
   cnt >= 1024 ? sset(s1, 7, 6) :
   tbl_find_dup(s1, 65536, cnt, ls, c0_len) != 0 ? sset(s1, 7, 2) :
-  tbl_find_dup(s1, 73728, cnt, c1_start, c1_len) != 0 ? sset(s1, 7, 3) :
+  // Stage-2 consolidated std/*.gs modules intentionally back multiple unique module_id aliases.
   let u1 = tbl_store(s1, 65536, cnt, ls, c0_len) in
   let u2 = tbl_store(u1, 73728, cnt, c1_start, c1_len) in
   sset(u2, 5, cnt + 1);

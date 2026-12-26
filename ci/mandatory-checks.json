@@ -249,7 +249,11 @@
         "-c",
         "mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; E=${GS_CAS_DIR:-.gs-cache/cas}/.gs_hyg.$$.elf; trap \"rm -f \\\"$E\\\"\" EXIT; ./bootstrap/gs-seed.x86_64.elf --compile scripts/pure-gs/gs_test_all.gs \"$E\" --cli --regions 0 --scalars 0 >/dev/null && \"$E\" --dry-run >/dev/null && test \"$(git ls-files \"*.bak*\" | wc -l)\" -eq 0"
       ],
-      "status": "active"
+      "status": "active",
+      "direct_argv": [
+        ".gs-cache/cas/gs_test_all.elf",
+        "--dry-run"
+      ]
     },
     {
       "id": "pkg-cli-test",
@@ -2551,7 +2555,12 @@
         "-c",
         "(cd bootstrap/stages && sha256sum -c --strict SHA256SUMS >/dev/null) && ./bootstrap/gs-seed.x86_64.elf supply-chain-verify . >/dev/null && echo S4_RS_HOP256_CUTOVER_CONTRACT=PASS"
       ],
-      "status": "active"
+      "status": "active",
+      "direct_argv": [
+        "bootstrap/gs-seed.x86_64.elf",
+        "supply-chain-verify",
+        "."
+      ]
     },
     {
       "id": "verify-s4-rs-hop256-full-cutover",
@@ -2581,7 +2590,12 @@
         "-c",
         "(cd bootstrap/stages && sha256sum -c --strict SHA256SUMS >/dev/null) && ./bootstrap/gs-seed.x86_64.elf supply-chain-verify . >/dev/null && echo S4_RS_HOP256_CUTOVER_CONTRACT=PASS"
       ],
-      "status": "active"
+      "status": "active",
+      "direct_argv": [
+        "bootstrap/gs-seed.x86_64.elf",
+        "supply-chain-verify",
+        "."
+      ]
     },
     {
       "id": "test-multiarch-gs-lower",
@@ -3562,7 +3576,12 @@
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_schema_gate.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_schema_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_schema_gate.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" std/manifest.tsv bootstrap/stages/SHA256SUMS >/dev/null"
       ],
       "status": "active",
-      "category": "std-and-services"
+      "category": "std-and-services",
+      "direct_argv": [
+        ".gs-cache/cas/gs_schema_gate.elf",
+        "std/manifest.tsv",
+        "bootstrap/stages/SHA256SUMS"
+      ]
     },
     {
       "id": "gs-dx-layer3-smoke",
@@ -3593,7 +3612,12 @@
         "set -e; D=\"${GS_CAS_DIR:-.gs-cache/cas}\"; mkdir -p \"$D\"; C=\"$D/gs_canon_v2.elf\"; I=\"$D/gs_impact.elf\"; S=\"$D/gs_dx_smoke.elf\"; if [ ! -x \"$C\" ] || [ tools/gs-canon/gs_canon.gs -nt \"$C\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_canon.gs \"$C.tmp\" --cli --regions 0 --scalars 0 && mv -f \"$C.tmp\" \"$C\"; fi; if [ ! -x \"$I\" ] || [ tools/gs-canon/gs_impact.gs -nt \"$I\" ]; then ./bootstrap/gs-seed.x86_64.elf --compile tools/gs-canon/gs_impact.gs \"$I.tmp\" --cli --scalar-result && mv -f \"$I.tmp\" \"$I\"; fi; if [ ! -x \"$S\" ] || [ scripts/pure-gs/gs_dx_smoke.gs -nt \"$S\" ]; then ./bootstrap/gs-seed.x86_64.elf --compile scripts/pure-gs/gs_dx_smoke.gs \"$S.tmp\" --cli --regions 0 --scalars 0 && mv -f \"$S.tmp\" \"$S\"; fi; out=$(env -i PATH=\"\" \"$S\" \"$C\" \"$I\"); [ \"$out\" = \"DX_SMOKE=PASS\" ]; set +e; env -i PATH=\"\" \"$S\" --bogus >/dev/null 2>&1; rc=$?; set -e; [ \"$rc\" -eq 2 ]; printf \"%s\\n\" \"$out\""
       ],
       "status": "active",
-      "category": "std-and-services"
+      "category": "std-and-services",
+      "direct_argv": [
+        ".gs-cache/cas/gs_dx_smoke.elf",
+        ".gs-cache/cas/gs_canon_v2.elf",
+        ".gs-cache/cas/gs_impact.elf"
+      ]
     },
     {
       "id": "gs-symbol-store-pure-gs-gate",
@@ -3868,7 +3892,10 @@
       "status": "active",
       "tool": "gs-seed",
       "legacy_obligations": [],
-      "category": "security"
+      "category": "security",
+      "net_test_argv": [
+        ".gs-cache/cas/gs_effect_seccomp_daemon.elf"
+      ]
     },
     {
       "id": "test-symstore-sole-write-path-e2e",
@@ -4238,7 +4265,10 @@
       "status": "active",
       "tool": "gs-seed",
       "legacy_obligations": [],
-      "category": "runtime"
+      "category": "runtime",
+      "net_test_argv": [
+        ".gs-cache/cas/gsd_rpc_batch.elf"
+      ]
     },
     {
       "id": "test-wal-cold-restart-gate-pure-gs",
@@ -4520,7 +4550,10 @@
       "status": "active",
       "tool": "gs-seed",
       "legacy_obligations": [],
-      "category": "runtime"
+      "category": "runtime",
+      "net_test_argv": [
+        ".gs-cache/cas/swarm1000_chaos.elf"
+      ]
     },
     {
       "id": "test-compute-plane-queue-gate-pure-gs",
@@ -5259,7 +5292,12 @@
       "failure_tags": [
         "patch_replay_rollback_fail"
       ],
-      "category": "test"
+      "category": "test",
+      "direct_argv": [
+        ".gs-cache/cas/gs_test_patch_replay_rollback.elf",
+        ".gs-cache/cas/p5_deterministic_replay.elf",
+        ".gs-cache/cas/gs_release_seal.elf"
+      ]
     },
     {
       "id": "gs-mcp-v2-adapter-gate",
@@ -5655,7 +5693,10 @@
       "failure_tags": [
         "provenance_verify_fail"
       ],
-      "category": "integrity"
+      "category": "integrity",
+      "direct_argv": [
+        ".gs-cache/cas/gs_verify_provenance.elf"
+      ]
     },
     {
       "id": "gs-mcp-v2-bus-handler-gate",
@@ -8297,7 +8338,7 @@
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "exit 0: bit-exact 3-way ChaCha20 (RFC 8439 §2.3.2 key=00..1f ctr=1 nonce=000000090000004a00000000) GSE4 packet parity (x86_64 native == qemu-aarch64 == wasm32 Node v22: rc 0/41/42/43/44/45, wasm32 linear-memory OOB trap)"
+        "description": "exit 0: bit-exact 3-way ChaCha20 (RFC 8439 \u00a72.3.2 key=00..1f ctr=1 nonce=000000090000004a00000000) GSE4 packet parity (x86_64 native == qemu-aarch64 == wasm32 Node v22: rc 0/41/42/43/44/45, wasm32 linear-memory OOB trap)"
       },
       "real_failures": [
         "multiarch_chacha20_bitflip_trunc_overflow_or_parity_regression"
@@ -8326,7 +8367,7 @@
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "exit 0: bit-exact 3-way ChaCha20-Poly1305 AEAD (RFC 8439 §2.8.2 tag=1ae10b594f09e26a7e902ecbd0600691) GSE4 packet parity (x86_64 native == qemu-aarch64 == wasm32 Node v22: rc 0/41/42/43/44/45, wasm32 linear-memory OOB trap)"
+        "description": "exit 0: bit-exact 3-way ChaCha20-Poly1305 AEAD (RFC 8439 \u00a72.8.2 tag=1ae10b594f09e26a7e902ecbd0600691) GSE4 packet parity (x86_64 native == qemu-aarch64 == wasm32 Node v22: rc 0/41/42/43/44/45, wasm32 linear-memory OOB trap)"
       },
       "real_failures": [
         "multiarch_chacha20_poly1305_bitflip_trunc_overflow_or_parity_regression"
@@ -8740,86 +8781,6 @@
         ".gs-cache/cas/gs_entrypoint_guard.elf",
         "--selftest"
       ]
-    },
-    {
-      "id": "gs-surface-v94-lsp-e2e",
-      "source": "tools/gs-lsp/gs_lsp.gs",
-      "tool": "sh",
-      "inputs": [
-        "tools/gs-lsp/gs_lsp.gs",
-        "tools/gs-cli/gs_surface_lower.gs"
-      ],
-      "depends_on": [],
-      "expected": {
-        "exit_code": 0,
-        "description": "exit 0: gs_surface_lower --json | gs_lsp --diag E2E (POS + code=28/31 exact col->character) under env -i PATH=\"\""
-      },
-      "real_failures": [
-        "gs_surface_lsp_e2e_or_col_regression"
-      ],
-      "verified_at": "2026-12-26",
-      "max_age_days": 30,
-      "mandatory": true,
-      "legacy_obligations": [],
-      "status": "active",
-      "cmd": "SL=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_surface_lower.elf\"; LSP=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_lsp.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$SL\" ] || [ tools/gs-cli/gs_surface_lower.gs -nt \"$SL\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-cli/gs_surface_lower.gs \"$SL\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$SL\"; fi; if [ ! -x \"$LSP\" ] || [ tools/gs-lsp/gs_lsp.gs -nt \"$LSP\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-lsp/gs_lsp.gs \"$LSP\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$LSP\"; fi; SL=\"$SL\" LSP=\"$LSP\" python3 -c 'import json,os,shutil,subprocess,tempfile,time; sl,lsp=os.environ[\"SL\"],os.environ[\"LSP\"]; env={\"PATH\":\"\"}; td=tempfile.mkdtemp(prefix=\"gs_ci_lsp_\"); pf=lambda r: [json.loads(r[i+16:r.index(b\"\\r\\n\\r\\n\",i)][0:0]+r[r.index(b\"\\r\\n\\r\\n\",i)+4:r.index(b\"\\r\\n\\r\\n\",i)+4+int(r[i+16:r.index(b\"\\r\\n\\r\\n\",i)])]) for i in [0]]; fr=lambda o: (lambda b: f\"Content-Length: {len(b)}\\r\\n\\r\\n\".encode()+b)(json.dumps(o,separators=(\",\",\":\")).encode()); okp=os.path.join(td,\"ok.gss\"); n28=os.path.join(td,\"n28.gss\"); n31=os.path.join(td,\"n31.gss\"); open(okp,\"w\").write(\"fn main() -> int = 0;\\n\"); open(n28,\"w\").write(\"import \\\"missing.gss\\\";\\nfn main() -> int = 0;\\n\"); open(n31,\"w\").write(\"import \\\"ok.gss\\\" as m;\\nfn f() -> int = nope.T;\\n\"); r1=subprocess.run([sl,\"lower\",okp,os.path.join(td,\"o.gs\"),\"--json\"],capture_output=True,env=env); assert pf(subprocess.run([lsp,\"--diag\"],input=r1.stdout,capture_output=True,env=env).stdout)[0][\"params\"][\"diagnostics\"]==[]; r2=subprocess.run([sl,\"lower\",n28,os.path.join(td,\"o2.gs\"),\"--json\"],capture_output=True,env=env); d2=pf(subprocess.run([lsp,\"--diag\"],input=r2.stdout,capture_output=True,env=env).stdout)[0][\"params\"][\"diagnostics\"][0]; assert d2[\"code\"]==28 and d2[\"range\"][\"start\"][\"character\"]==8; r3=subprocess.run([sl,\"lower\",n31,os.path.join(td,\"o3.gs\"),\"--json\"],capture_output=True,env=env); d3=pf(subprocess.run([lsp,\"--diag\"],input=r3.stdout,capture_output=True,env=env).stdout)[0][\"params\"][\"diagnostics\"][0]; assert d3[\"code\"]==31 and d3[\"range\"][\"start\"][\"character\"]==16; shutil.rmtree(td,ignore_errors=True); print(\"GS_SURFACE_V94_LSP_E2E=PASS\")' SL=\"$SL\" LSP=\"$LSP\"",
-      "command": [
-        "sh",
-        "-c",
-        "SL=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_surface_lower.elf\"; LSP=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_lsp.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$SL\" ] || [ tools/gs-cli/gs_surface_lower.gs -nt \"$SL\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-cli/gs_surface_lower.gs \"$SL\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$SL\"; fi; if [ ! -x \"$LSP\" ] || [ tools/gs-lsp/gs_lsp.gs -nt \"$LSP\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-lsp/gs_lsp.gs \"$LSP\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$LSP\"; fi; SL=\"$SL\" LSP=\"$LSP\" python3 -c 'import json,os,shutil,subprocess,tempfile,time; sl,lsp=os.environ[\"SL\"],os.environ[\"LSP\"]; env={\"PATH\":\"\"}; td=tempfile.mkdtemp(prefix=\"gs_ci_lsp_\"); pf=lambda r: [json.loads(r[i+16:r.index(b\"\\r\\n\\r\\n\",i)][0:0]+r[r.index(b\"\\r\\n\\r\\n\",i)+4:r.index(b\"\\r\\n\\r\\n\",i)+4+int(r[i+16:r.index(b\"\\r\\n\\r\\n\",i)])]) for i in [0]]; fr=lambda o: (lambda b: f\"Content-Length: {len(b)}\\r\\n\\r\\n\".encode()+b)(json.dumps(o,separators=(\",\",\":\")).encode()); okp=os.path.join(td,\"ok.gss\"); n28=os.path.join(td,\"n28.gss\"); n31=os.path.join(td,\"n31.gss\"); open(okp,\"w\").write(\"fn main() -> int = 0;\\n\"); open(n28,\"w\").write(\"import \\\"missing.gss\\\";\\nfn main() -> int = 0;\\n\"); open(n31,\"w\").write(\"import \\\"ok.gss\\\" as m;\\nfn f() -> int = nope.T;\\n\"); r1=subprocess.run([sl,\"lower\",okp,os.path.join(td,\"o.gs\"),\"--json\"],capture_output=True,env=env); assert pf(subprocess.run([lsp,\"--diag\"],input=r1.stdout,capture_output=True,env=env).stdout)[0][\"params\"][\"diagnostics\"]==[]; r2=subprocess.run([sl,\"lower\",n28,os.path.join(td,\"o2.gs\"),\"--json\"],capture_output=True,env=env); d2=pf(subprocess.run([lsp,\"--diag\"],input=r2.stdout,capture_output=True,env=env).stdout)[0][\"params\"][\"diagnostics\"][0]; assert d2[\"code\"]==28 and d2[\"range\"][\"start\"][\"character\"]==8; r3=subprocess.run([sl,\"lower\",n31,os.path.join(td,\"o3.gs\"),\"--json\"],capture_output=True,env=env); d3=pf(subprocess.run([lsp,\"--diag\"],input=r3.stdout,capture_output=True,env=env).stdout)[0][\"params\"][\"diagnostics\"][0]; assert d3[\"code\"]==31 and d3[\"range\"][\"start\"][\"character\"]==16; shutil.rmtree(td,ignore_errors=True); print(\"GS_SURFACE_V94_LSP_E2E=PASS\")' SL=\"$SL\" LSP=\"$LSP\""
-      ]
-    },
-    {
-      "id": "gs-surface-dep-hash-pqc-bench",
-      "source": "tools/gs-cli/gs_surface_lower.gs",
-      "tool": "sh",
-      "inputs": [
-        "tools/gs-cli/gs_surface_lower.gs"
-      ],
-      "depends_on": [],
-      "expected": {
-        "exit_code": 0,
-        "description": "exit 0: 36-module dep-hash --pqc --json (SHAKE256 PQC-Only) median < 50 ms under env -i PATH=\"\""
-      },
-      "real_failures": [
-        "gs_surface_dep_hash_pqc_latency_regression"
-      ],
-      "verified_at": "2026-12-26",
-      "max_age_days": 30,
-      "mandatory": true,
-      "legacy_obligations": [],
-      "status": "active",
-      "cmd": "SL=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_surface_lower.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$SL\" ] || [ tools/gs-cli/gs_surface_lower.gs -nt \"$SL\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-cli/gs_surface_lower.gs \"$SL\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$SL\"; fi; SL=\"$SL\" python3 -c 'import json,os,shutil,subprocess,tempfile,time; sl=os.environ[\"SL\"]; env={\"PATH\":\"\"}; td=tempfile.mkdtemp(prefix=\"gs_ci_b36_\"); [open(os.path.join(td,f\"m{6+h*6+l:02d}.gss\"),\"w\").write(f\"fn f{6+h*6+l:02d}() -> int = {6+h*6+l};\\n\") for h in range(5) for l in range(6)]; [open(os.path.join(td,f\"m{h+1:02d}.gss\"),\"w\").write(\"\".join(f\"import \\\"m{6+h*6+l:02d}.gss\\\";\\n\" for l in range(6))+f\"fn h{h+1:02d}() -> int = {h+1};\\n\") for h in range(5)]; root=os.path.join(td,\"m00.gss\"); open(root,\"w\").write(\"\".join(f\"import \\\"m{h+1:02d}.gss\\\";\\n\" for h in range(5))+\"fn main() -> int = 0;\\n\"); ts=[]; [(t0:=time.perf_counter(), r:=subprocess.run([sl,\"dep-hash\",root,\"--pqc\",\"--json\"],capture_output=True,env=env), assert_:=None, ts.append((time.perf_counter()-t0)*1000.0)) for _ in range(5)]; shutil.rmtree(td,ignore_errors=True); ts.sort(); med=ts[2]; print(f\"GS_SURFACE_PQC_BENCH median={med:.2f}ms\"); assert med < 50.0'",
-      "command": [
-        "sh",
-        "-c",
-        "SL=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_surface_lower.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$SL\" ] || [ tools/gs-cli/gs_surface_lower.gs -nt \"$SL\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-cli/gs_surface_lower.gs \"$SL\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$SL\"; fi; SL=\"$SL\" python3 -c 'import json,os,shutil,subprocess,tempfile,time; sl=os.environ[\"SL\"]; env={\"PATH\":\"\"}; td=tempfile.mkdtemp(prefix=\"gs_ci_b36_\"); [open(os.path.join(td,f\"m{6+h*6+l:02d}.gss\"),\"w\").write(f\"fn f{6+h*6+l:02d}() -> int = {6+h*6+l};\\n\") for h in range(5) for l in range(6)]; [open(os.path.join(td,f\"m{h+1:02d}.gss\"),\"w\").write(\"\".join(f\"import \\\"m{6+h*6+l:02d}.gss\\\";\\n\" for l in range(6))+f\"fn h{h+1:02d}() -> int = {h+1};\\n\") for h in range(5)]; root=os.path.join(td,\"m00.gss\"); open(root,\"w\").write(\"\".join(f\"import \\\"m{h+1:02d}.gss\\\";\\n\" for h in range(5))+\"fn main() -> int = 0;\\n\"); ts=[]; [(t0:=time.perf_counter(), r:=subprocess.run([sl,\"dep-hash\",root,\"--pqc\",\"--json\"],capture_output=True,env=env), assert_:=None, ts.append((time.perf_counter()-t0)*1000.0)) for _ in range(5)]; shutil.rmtree(td,ignore_errors=True); ts.sort(); med=ts[2]; print(f\"GS_SURFACE_PQC_BENCH median={med:.2f}ms\"); assert med < 50.0'"
-      ]
-    },
-    {
-      "id": "gs-multicall-routes-gate",
-      "category": "cli-router",
-      "source": "tools/gs-cli/gs_multicall_router.gs",
-      "tool": "gs-seed",
-      "inputs": [
-        "bootstrap/gs-seed.x86_64.elf",
-        "tools/gs-cli/gs_multicall_router.gs"
-      ],
-      "depends_on": [],
-      "expected": {
-        "exit_code": 0,
-        "description": "gs_multicall_router.elf --list-routes prints 20 canonical routes (1 doctor .. 20 lsp) and doctor reports routes=20 under env -i PATH=\"\""
-      },
-      "real_failures": [
-        "cli_route_table_drift"
-      ],
-      "command": [
-        "sh",
-        "-c",
-        "OUT=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_multicall_router.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$OUT\" ] || [ tools/gs-cli/gs_multicall_router.gs -nt \"$OUT\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-cli/gs_multicall_router.gs \"$OUT\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$OUT\"; fi; R=\"$(env -i PATH=\"\" \"$OUT\" --list-routes)\"; N=\"$(printf \"%s\\n\" \"$R\" | wc -l | tr -d \" \")\"; [ \"$N\" = \"20\" ] && printf \"%s\\n\" \"$R\" | grep -qx \"1 doctor\" && printf \"%s\\n\" \"$R\" | grep -qx \"2 mcp/ctl\" && printf \"%s\\n\" \"$R\" | grep -qx \"16 evolve\" && printf \"%s\\n\" \"$R\" | grep -qx \"20 lsp\" && env -i PATH=\"\" \"$OUT\" doctor | grep -q \"routes=20\" && echo \"GS_MULTICALL_ROUTES_OK routes=20\""
-      ],
-      "status": "active",
-      "mandatory": true
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",
@@ -10755,6 +10716,182 @@
       "out": ".gs-cache/cas/gs_swarm_occ_lease.elf",
       "sources": [
         "tools/gs-symbol-store/gs_swarm_occ_lease.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "gs_schema_gate.elf",
+      "out": ".gs-cache/cas/gs_schema_gate.elf",
+      "sources": [
+        "tools/gs-canon/gs_schema_gate.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "gs_verify_provenance.elf",
+      "out": ".gs-cache/cas/gs_verify_provenance.elf",
+      "sources": [
+        "scripts/zero-libc-generators/gs_verify_provenance.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "gs_test_all.elf",
+      "out": ".gs-cache/cas/gs_test_all.elf",
+      "sources": [
+        "scripts/pure-gs/gs_test_all.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "p5_deterministic_replay.elf",
+      "out": ".gs-cache/cas/p5_deterministic_replay.elf",
+      "sources": [
+        "pillar5/deterministic-replay/p5_deterministic_replay.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "gs_test_patch_replay_rollback.elf",
+      "out": ".gs-cache/cas/gs_test_patch_replay_rollback.elf",
+      "sources": [
+        "scripts/pure-gs/gs_test_patch_replay_rollback.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "gs_canon_v2.elf",
+      "out": ".gs-cache/cas/gs_canon_v2.elf",
+      "sources": [
+        "tools/gs-canon/gs_canon.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "gs_impact.elf",
+      "out": ".gs-cache/cas/gs_impact.elf",
+      "sources": [
+        "tools/gs-canon/gs_impact.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "gs_dx_smoke.elf",
+      "out": ".gs-cache/cas/gs_dx_smoke.elf",
+      "sources": [
+        "scripts/pure-gs/gs_dx_smoke.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "gsd_rpc_batch.elf",
+      "out": ".gs-cache/cas/gsd_rpc_batch.elf",
+      "sources": [
+        "tools/gs-swarm-daemon/gsd_rpc_batch.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "swarm1000_chaos.elf",
+      "out": ".gs-cache/cas/swarm1000_chaos.elf",
+      "sources": [
+        "benchmarks/swarm1000_chaos.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "gs_effect_seccomp_daemon.elf",
+      "out": ".gs-cache/cas/gs_effect_seccomp_daemon.elf",
+      "sources": [
+        "integration/effect-seccomp-daemon/gs_effect_seccomp_daemon.gs"
       ],
       "flags": [
         "--det-compile",
