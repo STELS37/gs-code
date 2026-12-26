@@ -261,6 +261,37 @@ fn bslice_find_u8_u64_s(acc:int, i:int, ptr:int, mask:int) -> int =
   ((x - lo) & (x ^ (0 - 1)) & hi) != 0 ? ((1 << 32) | o) : 0;
 
 effect(mmap)
+/// [slice] bslice find u8 r8. Params: (acc, base, end_w, ptr, mask). Returns: int (word offset with bit 32 or 0).
+fn bslice_find_u8_r8(acc:int, base:int, end_w:int, ptr:int, mask:int) -> int =
+  ((acc >> 32) & 1) != 0 ? acc :
+  let a1 = base < end_w ? bslice_find_u8_u64_s(acc, base, ptr, mask) : acc in ((a1 >> 32) & 1) != 0 ? a1 :
+  let a2 = base + 1 < end_w ? bslice_find_u8_u64_s(a1, base + 1, ptr, mask) : a1 in ((a2 >> 32) & 1) != 0 ? a2 :
+  let a3 = base + 2 < end_w ? bslice_find_u8_u64_s(a2, base + 2, ptr, mask) : a2 in ((a3 >> 32) & 1) != 0 ? a3 :
+  let a4 = base + 3 < end_w ? bslice_find_u8_u64_s(a3, base + 3, ptr, mask) : a3 in ((a4 >> 32) & 1) != 0 ? a4 :
+  let a5 = base + 4 < end_w ? bslice_find_u8_u64_s(a4, base + 4, ptr, mask) : a4 in ((a5 >> 32) & 1) != 0 ? a5 :
+  let a6 = base + 5 < end_w ? bslice_find_u8_u64_s(a5, base + 5, ptr, mask) : a5 in ((a6 >> 32) & 1) != 0 ? a6 :
+  let a7 = base + 6 < end_w ? bslice_find_u8_u64_s(a6, base + 6, ptr, mask) : a6 in ((a7 >> 32) & 1) != 0 ? a7 :
+  base + 7 < end_w ? bslice_find_u8_u64_s(a7, base + 7, ptr, mask) : a7;
+
+effect(mmap)
+/// [slice] bslice find u8 r64. Params: (acc, base, end_w, ptr, mask). Returns: int.
+fn bslice_find_u8_r64(acc:int, base:int, end_w:int, ptr:int, mask:int) -> int =
+  ((acc >> 32) & 1) != 0 ? acc :
+  let a1 = base < end_w ? bslice_find_u8_r8(acc, base, end_w, ptr, mask) : acc in ((a1 >> 32) & 1) != 0 ? a1 :
+  let a2 = base + 8 < end_w ? bslice_find_u8_r8(a1, base + 8, end_w, ptr, mask) : a1 in ((a2 >> 32) & 1) != 0 ? a2 :
+  let a3 = base + 16 < end_w ? bslice_find_u8_r8(a2, base + 16, end_w, ptr, mask) : a2 in ((a3 >> 32) & 1) != 0 ? a3 :
+  let a4 = base + 24 < end_w ? bslice_find_u8_r8(a3, base + 24, end_w, ptr, mask) : a3 in ((a4 >> 32) & 1) != 0 ? a4 :
+  let a5 = base + 32 < end_w ? bslice_find_u8_r8(a4, base + 32, end_w, ptr, mask) : a4 in ((a5 >> 32) & 1) != 0 ? a5 :
+  let a6 = base + 40 < end_w ? bslice_find_u8_r8(a5, base + 40, end_w, ptr, mask) : a5 in ((a6 >> 32) & 1) != 0 ? a6 :
+  let a7 = base + 48 < end_w ? bslice_find_u8_r8(a6, base + 48, end_w, ptr, mask) : a6 in ((a7 >> 32) & 1) != 0 ? a7 :
+  base + 56 < end_w ? bslice_find_u8_r8(a7, base + 56, end_w, ptr, mask) : a7;
+
+effect(mmap)
+/// [slice] bslice find u8 chunk64. Params: (acc, ci, nw, ptr, mask). Returns: int.
+fn bslice_find_u8_chunk64(acc:int, ci:int, nw:int, ptr:int, mask:int) -> int =
+  ((acc >> 32) & 1) != 0 ? acc : bslice_find_u8_r64(acc, ci << 6, nw, ptr, mask);
+
+effect(mmap)
 /// [slice] bslice find u8. Params: (buf, off, n, needle). Returns: int (relative index or -1).
 fn bslice_find_u8(buf:int, off:int, n:int, needle:int) -> int =
   (off < 0 || n <= 0) ? (0 - 1) :
@@ -268,7 +299,7 @@ fn bslice_find_u8(buf:int, off:int, n:int, needle:int) -> int =
   let nd = needle & 255 in
   let nw = n >> 3 in
   let rem = n & 7 in
-  let wr = nw > 0 ? iterate(bslice_find_u8_u64_s, nw, 0, ptr, nd * 72340172838076673) : 0 in
+  let wr = nw > 0 ? iterate(bslice_find_u8_chunk64, (nw + 63) >> 6, 0, nw, ptr, nd * 72340172838076673) : 0 in
   ((wr >> 32) & 1) != 0 ? (
     let wo = wr & 4294967295 in
     let br = iterate(bslice_find_u8_s, 8, 0, ptr, (wo & 4294967295) | (nd << 32)) in
@@ -485,14 +516,45 @@ fn bslice_cmp_s(acc:int, i:int, aptr:int, bptr:int) -> int =
   (bslice_u8(aptr, i) - bslice_u8(bptr, i));
 
 effect(mmap)
-/// [slice] bslice cmp n. Zero-copy lexicographical byte compare with 64-bit fast-path.
+/// [slice] bslice cmp r8. Params: (acc, base, end_q, aptr, bptr). Returns: int (mismatch_off + 1 or 0).
+fn bslice_cmp_r8(acc:int, base:int, end_q:int, aptr:int, bptr:int) -> int =
+  acc != 0 ? acc :
+  let a1 = base < end_q ? bslice_cmp_u64_s(acc, base, aptr, bptr) : acc in a1 != 0 ? a1 :
+  let a2 = base + 1 < end_q ? bslice_cmp_u64_s(a1, base + 1, aptr, bptr) : a1 in a2 != 0 ? a2 :
+  let a3 = base + 2 < end_q ? bslice_cmp_u64_s(a2, base + 2, aptr, bptr) : a2 in a3 != 0 ? a3 :
+  let a4 = base + 3 < end_q ? bslice_cmp_u64_s(a3, base + 3, aptr, bptr) : a3 in a4 != 0 ? a4 :
+  let a5 = base + 4 < end_q ? bslice_cmp_u64_s(a4, base + 4, aptr, bptr) : a4 in a5 != 0 ? a5 :
+  let a6 = base + 5 < end_q ? bslice_cmp_u64_s(a5, base + 5, aptr, bptr) : a5 in a6 != 0 ? a6 :
+  let a7 = base + 6 < end_q ? bslice_cmp_u64_s(a6, base + 6, aptr, bptr) : a6 in a7 != 0 ? a7 :
+  base + 7 < end_q ? bslice_cmp_u64_s(a7, base + 7, aptr, bptr) : a7;
+
+effect(mmap)
+/// [slice] bslice cmp r64. Params: (acc, base, end_q, aptr, bptr). Returns: int.
+fn bslice_cmp_r64(acc:int, base:int, end_q:int, aptr:int, bptr:int) -> int =
+  acc != 0 ? acc :
+  let a1 = base < end_q ? bslice_cmp_r8(acc, base, end_q, aptr, bptr) : acc in a1 != 0 ? a1 :
+  let a2 = base + 8 < end_q ? bslice_cmp_r8(a1, base + 8, end_q, aptr, bptr) : a1 in a2 != 0 ? a2 :
+  let a3 = base + 16 < end_q ? bslice_cmp_r8(a2, base + 16, end_q, aptr, bptr) : a2 in a3 != 0 ? a3 :
+  let a4 = base + 24 < end_q ? bslice_cmp_r8(a3, base + 24, end_q, aptr, bptr) : a3 in a4 != 0 ? a4 :
+  let a5 = base + 32 < end_q ? bslice_cmp_r8(a4, base + 32, end_q, aptr, bptr) : a4 in a5 != 0 ? a5 :
+  let a6 = base + 40 < end_q ? bslice_cmp_r8(a5, base + 40, end_q, aptr, bptr) : a5 in a6 != 0 ? a6 :
+  let a7 = base + 48 < end_q ? bslice_cmp_r8(a6, base + 48, end_q, aptr, bptr) : a6 in a7 != 0 ? a7 :
+  base + 56 < end_q ? bslice_cmp_r8(a7, base + 56, end_q, aptr, bptr) : a7;
+
+effect(mmap)
+/// [slice] bslice cmp chunk64. Params: (acc, ci, nq, aptr, bptr). Returns: int.
+fn bslice_cmp_chunk64(acc:int, ci:int, nq:int, aptr:int, bptr:int) -> int =
+  acc != 0 ? acc : bslice_cmp_r64(acc, ci << 6, nq, aptr, bptr);
+
+effect(mmap)
+/// [slice] bslice cmp n. Zero-copy lexicographical byte compare with hierarchical 8/64 early-exit.
 /// Params: (a, aoff, b, boff, n). Returns: int (0 if equal, ua - ub on first differing byte).
 fn bslice_cmp_n(a:int, aoff:int, b:int, boff:int, n:int) -> int =
   n <= 0 ? 0 :
   (let aptr = a + aoff in
    let bptr = b + boff in
    let nq = n >> 3 in
-   let q = nq > 0 ? iterate(bslice_cmp_u64_s, nq, 0, aptr, bptr) : 0 in
+   let q = nq > 0 ? iterate(bslice_cmp_chunk64, (nq + 63) >> 6, 0, nq, aptr, bptr) : 0 in
    q != 0 ?
      (let o = q - 1 in
       iterate(bslice_cmp_wdiff_s, 8, 0, buf_u64(aptr, o), buf_u64(bptr, o))) :

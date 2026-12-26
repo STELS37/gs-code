@@ -530,7 +530,8 @@ effect(mmap) fn ga_selftest() -> int =
   let vp2 = ga_sb(p, 1, 46) + ga_sb(p, 2, 46) + ga_sb(p, 3, 47) + ga_sb(p, 4, 120) in
   let p_dotdot = ga_path_valid(p, 5) in
   let h32 = sys_mmap_rw(32) in
-  let vsha = s256f_digest_buf(p, 0, h32) in
+  let ar = s256f_arena_init(sys_mmap_rw(s256f_arena_bytes())) in
+  let vsha = s256f_digest_buf_arena(ar, p, 0, h32) in
   let sha_ok = (ga_ub(h32, 0) == 227 && ga_ub(h32, 1) == 176 && ga_ub(h32, 2) == 196 && ga_ub(h32, 3) == 66 &&
                 ga_ub(h32, 28) == 120 && ga_ub(h32, 29) == 82 && ga_ub(h32, 30) == 184 && ga_ub(h32, 31) == 85) ? 1 : 0 in
   (ok_pos == 16 && ok_x86 == 16 && bad_eof == 0 && bad_arch == 0 && bad_mag == 0 &&

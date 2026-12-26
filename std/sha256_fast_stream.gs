@@ -116,6 +116,10 @@ effect(mmap) fn s256f_rnd_8x_s(ctx:int, i:int, wk:int) -> int =
            buf_set_u64(ctx, 112, e6) + buf_set_u64(ctx, 120, e5) in
   ctx + (vw & 0);
 
+effect(mmap) fn s256f_rnd_16x_s(ctx:int, i:int, wk:int) -> int =
+  let c1 = s256f_rnd_8x_s(ctx, i << 1, wk) in
+  s256f_rnd_8x_s(c1, (i << 1) + 1, wk);
+
 effect(mmap) fn s256f_compress(ctx:int, wk:int, blk:int) -> int =
   let w = buf_u64(wk, 0) in
   let q0 = buf_u64(blk, 0) in let q1 = buf_u64(blk, 8) in
@@ -135,7 +139,7 @@ effect(mmap) fn s256f_compress(ctx:int, wk:int, blk:int) -> int =
            buf_set_u64(ctx, 80, buf_u64(ctx, 16)) + buf_set_u64(ctx, 88, buf_u64(ctx, 24)) +
            buf_set_u64(ctx, 96, buf_u64(ctx, 32)) + buf_set_u64(ctx, 104, buf_u64(ctx, 40)) +
            buf_set_u64(ctx, 112, buf_u64(ctx, 48)) + buf_set_u64(ctx, 120, buf_u64(ctx, 56)) in
-  let v4 = iterate(s256f_rnd_8x_s, 8, ctx + ((v2 + vc) & 0), wk) in
+  let v4 = iterate(s256f_rnd_16x_s, 4, ctx + ((v2 + vc) & 0), wk) in
   let va = buf_set_u64(ctx, 0, s256f_u32(buf_u64(ctx, 0) + buf_u64(ctx, 64))) +
            buf_set_u64(ctx, 8, s256f_u32(buf_u64(ctx, 8) + buf_u64(ctx, 72))) +
            buf_set_u64(ctx, 16, s256f_u32(buf_u64(ctx, 16) + buf_u64(ctx, 80))) +
