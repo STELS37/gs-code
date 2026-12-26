@@ -269,16 +269,18 @@ check_regression() {
     fi
   fi
 
+  _ops_oracle="$ROOT_DIR/examples/zero-libc/ops_policy_oracle_gs.elf"
+  [ -x "$_ops_oracle" ] || { echo "GS_ARENA_REGRESSION=FAIL reason=missing_ops_oracle path=$_ops_oracle" >&2; exit 1; }
   _bytes_limit=$(( _b_bytes + (_b_bytes * MAX_BYTES_PCT) / 100 ))
   _bytes_delta=$(( _c_bytes - _b_bytes ))
-  if [ "$_c_bytes" -gt "$_bytes_limit" ]; then
+  if ! python3 -c 'import struct,subprocess,sys; c,b,p=map(int,sys.argv[2:5]); inp=struct.pack("<q",64)+struct.pack("<64i",0,c,b,p,*([0]*60)); r=subprocess.run([sys.argv[1]],input=inp,capture_output=True,env={"PATH":""},check=True); rc,_=struct.unpack("<2i",r.stdout[:8]); sys.exit(0 if rc==0 else 1)' "$_ops_oracle" "$_c_bytes" "$_b_bytes" "$MAX_BYTES_PCT"; then
     echo "GS_ARENA_REGRESSION=FAIL reason=elf_bytes_growth candidate=$_c_bytes limit=$_bytes_limit baseline=$_b_bytes delta=$_bytes_delta" >&2
     exit 1
   fi
 
   _score_floor=$(( _b_score - MAX_SCORE_DROP ))
   _score_delta=$(( _c_score - _b_score ))
-  if [ "$_c_score" -lt "$_score_floor" ]; then
+  if ! python3 -c 'import struct,subprocess,sys; c,b,d=map(int,sys.argv[2:5]); inp=struct.pack("<q",64)+struct.pack("<64i",1,c,b,d,*([0]*60)); r=subprocess.run([sys.argv[1]],input=inp,capture_output=True,env={"PATH":""},check=True); rc,_=struct.unpack("<2i",r.stdout[:8]); sys.exit(0 if rc==0 else 1)' "$_ops_oracle" "$_c_score" "$_b_score" "$MAX_SCORE_DROP"; then
     echo "GS_ARENA_REGRESSION=FAIL reason=score_drop candidate=$_c_score floor=$_score_floor baseline=$_b_score delta=$_score_delta" >&2
     exit 1
   fi

@@ -67,11 +67,11 @@ while IFS= read -r line || [ -n "$line" ]; do
   done
 done < "$TASKS_V2"
 
-if [ "$COUNT" -lt 50 ]; then
-  echo "ARENA_VALIDATE=FAIL count=$COUNT expected>=50" >&2
-  exit 1
-fi
-
 BASE_COUNT=$(grep -cvE '^(#|$)' "$TASKS_BASE")
-EXT_COUNT=$((COUNT - BASE_COUNT))
+ARENA_POLICY_ELF="$ARENA_DIR/zero-libc/arena_policy_oracle_gs.elf"
+[ -x "$ARENA_POLICY_ELF" ] || { echo "ARENA_VALIDATE=FAIL missing=$ARENA_POLICY_ELF" >&2; exit 2; }
+EXT_COUNT="$(python3 -c 'import struct,subprocess,sys; t,b=int(sys.argv[2]),int(sys.argv[3]); inp=struct.pack("<q",64)+struct.pack("<64i",7,t,b,*([0]*61)); p=subprocess.run([sys.argv[1]],input=inp,capture_output=True,env={"PATH":""},check=True); rc,v=struct.unpack("<2i",p.stdout[:8]); sys.exit(1) if rc!=0 else print(v)' "$ARENA_POLICY_ELF" "$COUNT" "$BASE_COUNT")" || {
+  echo "ARENA_VALIDATE=FAIL count_gate total=$COUNT baseline=$BASE_COUNT" >&2
+  exit 1
+}
 echo "AGENTIC_ARENA_V2_VALIDATE=PASS total=$COUNT baseline=$BASE_COUNT extended=$EXT_COUNT legacy_virtual_imports=$LEGACY_VIRTUAL"

@@ -30,7 +30,8 @@ check_det_and_zero_libc() {
   interp="$(readelf -l "$elf1" | grep -c 'INTERP' || true)"
   dyn="$(readelf -S "$elf1" | grep -cE 'DYNAMIC|DYNSYM' || true)"
   needed="$(readelf -d "$elf1" 2>/dev/null | grep -c 'NEEDED' || true)"
-  if [ "$interp" -ne 0 ] || [ "$dyn" -ne 0 ] || [ "$needed" -ne 0 ]; then
+  local oracle="$ROOT/benchmarks/agentic-arena/zero-libc/arena_policy_oracle_gs.elf"
+  if ! python3 -c 'import struct,subprocess,sys; i,d,n=map(int,sys.argv[2:5]); inp=struct.pack("<q",64)+struct.pack("<64i",8,i,d,n,*([0]*60)); p=subprocess.run([sys.argv[1]],input=inp,capture_output=True,env={"PATH":""},check=True); rc,v=struct.unpack("<2i",p.stdout[:8]); sys.exit(0 if (rc==0 and v==1) else 1)' "$oracle" "$interp" "$dyn" "$needed"; then
     echo "ZERO_LIBC_FAIL $name interp=$interp dyn=$dyn needed=$needed" >&2
     exit 1
   fi
@@ -154,7 +155,7 @@ RC_N5=$?
 "$C" "$DIR/abiv2_neg_mmap_no_effect.gs" "$WORK/n6.elf" --cli --regions 0 --scalars 1 --scalar-result 2>"$WORK/n6.err"
 RC_N6=$?
 set -e
-[ "$RC_N1" -ne 0 ] && [ "$RC_N2" -ne 0 ] && [ "$RC_N3" -ne 0 ] && [ "$RC_N4" -eq 51 ] && [ "$RC_N5" -ne 0 ] && [ "$RC_N6" -ne 0 ] || {
+python3 -c 'import struct,subprocess,sys; rs=list(map(int,sys.argv[2:8])); inp=struct.pack("<q",64)+struct.pack("<64i",9,*rs,*([0]*57)); p=subprocess.run([sys.argv[1]],input=inp,capture_output=True,env={"PATH":""},check=True); rc,v=struct.unpack("<2i",p.stdout[:8]); sys.exit(0 if (rc==0 and v==6) else 1)' "$ROOT/benchmarks/agentic-arena/zero-libc/arena_policy_oracle_gs.elf" "$RC_N1" "$RC_N2" "$RC_N3" "$RC_N4" "$RC_N5" "$RC_N6" || {
   echo "NEG_FAIL n1=$RC_N1 n2=$RC_N2 n3=$RC_N3 n4=$RC_N4 n5=$RC_N5 n6=$RC_N6" >&2
   exit 1
 }

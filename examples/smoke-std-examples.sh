@@ -54,5 +54,8 @@ if readelf -l "$_elf" | grep -qE 'INTERP|DYNAMIC'; then
   exit 1
 fi
 "$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT/scripts/pure-gs/gs_release_seal.elf" --sums "$TMP_SVC_ROOT/smoke_ex_svc" >/dev/null
+OPS_ORACLE="$ROOT/examples/zero-libc/ops_policy_oracle_gs.elf"
+[ -x "$OPS_ORACLE" ] || { echo "EXAMPLES_STD_SMOKE=FAIL (missing ops_policy_oracle_gs.elf)" >&2; exit 1; }
+python3 -c 'import struct,subprocess,sys; c=int(sys.argv[2]); inp=struct.pack("<q",64)+struct.pack("<64i",6,c,1,1,1,*([0]*59)); p=subprocess.run([sys.argv[1]],input=inp,capture_output=True,env={"PATH":""},check=True); rc,v=struct.unpack("<2i",p.stdout[:8]); sys.exit(0 if (rc==0 and v==c) else 1)' "$OPS_ORACLE" "$CHECKED"
 
 echo "EXAMPLES_STD_SMOKE=PASS (examples=$CHECKED hello=OK new_service=OK zero_libc=1)"

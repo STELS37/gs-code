@@ -10,6 +10,7 @@ import os
 import pathlib
 import shutil
 import statistics
+import struct
 import subprocess
 import tempfile
 import time
@@ -21,15 +22,32 @@ TASKS_TSV = ARENA_DIR / "tasks.tsv"
 TASKS_V2_TSV = ARENA_DIR / "tasks-v2.tsv"
 ARENA68_NATIVE_TSV = ARENA_DIR / "arena68_native_empirical.tsv"
 GS_ARENA_ELF = ROOT / "integration" / "final-zero-legacy" / "gs_agentic_arena.elf"
+ARENA_POLICY_ELF = ARENA_DIR / "zero-libc" / "arena_policy_oracle_gs.elf"
 API_KEY_VARS = ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY", "OPENROUTER_API_KEY", "DEEPSEEK_API_KEY")
+
+
+def _arena_oracle(words: list[int]) -> tuple[int, int]:
+    padded = list(words) + [0] * (64 - len(words))
+    inp = struct.pack("<q", 64) + struct.pack("<64i", *padded[:64])
+    p = subprocess.run([str(ARENA_POLICY_ELF)], input=inp, capture_output=True, env={"PATH": ""}, check=True)
+    return struct.unpack("<2i", p.stdout[:8])
 
 
 def pct(vals: list[int | float], p: int) -> int | float:
     if not vals:
         return 0
     s = sorted(vals)
-    idx = (len(s) * p + 99) // 100 - 1
-    return s[max(0, min(len(s) - 1, idx))]
+    rc, idx = _arena_oracle([0, len(s), int(p)])
+    if rc != 0:
+        raise ValueError(f"arena_policy_oracle pct failed: rc={rc}")
+    return s[idx]
+
+
+def approx_tokens(n_chars: int) -> int:
+    rc, val = _arena_oracle([2, int(n_chars)])
+    if rc != 0:
+        raise ValueError(f"arena_policy_oracle tokens failed: rc={rc}")
+    return val
 
 
 def load_tasks(path: pathlib.Path) -> list[dict[str, Any]]:
