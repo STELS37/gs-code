@@ -1,0 +1,13 @@
+[Unit]
+Description=Pure-GS zero-libc post-cutover fleet watchdog
+After=network.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/libexec/gs/fleet_watchdog_core.elf
+StandardInput=file:/run/gs-fleet-watchdog/frame.bin
+SuccessExitStatus=0 1
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+MemoryMax=16M
