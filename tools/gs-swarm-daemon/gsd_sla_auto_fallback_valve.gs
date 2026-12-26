@@ -347,23 +347,38 @@ fn gv_shim_round_step(b:int, r:int) -> int =
   b + z * 0;
 
 effect(write, mmap)
-fn emit_soak_summary(b:int, win:int, rb:int, ra:int, fl:int, ev:int, fd:int) -> int =
+fn emit_gate_banner(b:int, gmask:int, win:int, rb:int, ra:int, fl:int, ev:int, fd:int) -> int =
   let adm = gv_rd_u32_be(b, 1080) in
   let bp = gv_rd_u32_be(b, 1084) in
   let fb = gv_rd_u32_be(b, 1088) in
-  let p = put_ch(b, 0, 71) in   // G
-  let p = put_ch(b, p, 83) in   // S
-  let p = put_ch(b, p, 84) in   // T
+  let p = put_ch(b, 0, 67) in   // C
+  let p = put_ch(b, p, 52) in   // 4
   let p = put_ch(b, p, 95) in   // _
-  let p = put_ch(b, p, 83) in   // S
-  let p = put_ch(b, p, 72) in   // H
-  let p = put_ch(b, p, 73) in   // I
-  let p = put_ch(b, p, 77) in   // M
+  let p = put_ch(b, p, 80) in   // P
+  let p = put_ch(b, p, 82) in   // R
+  let p = put_ch(b, p, 69) in   // E
+  let p = put_ch(b, p, 80) in   // P
+  let p = put_ch(b, p, 82) in   // R
+  let p = put_ch(b, p, 79) in   // O
+  let p = put_ch(b, p, 68) in   // D
+  let p = put_ch(b, p, 95) in   // _
+  let p = put_ch(b, p, 71) in   // G
+  let p = put_ch(b, p, 65) in   // A
+  let p = put_ch(b, p, 84) in   // T
+  let p = put_ch(b, p, 69) in   // E
   let p = put_ch(b, p, 58) in   // :
   let p = put_ch(b, p, 80) in   // P
   let p = put_ch(b, p, 65) in   // A
   let p = put_ch(b, p, 83) in   // S
   let p = put_ch(b, p, 83) in   // S
+  let p = put_ch(b, p, 32) in
+  let p = put_ch(b, p, 54) in   // 6/6
+  let p = put_ch(b, p, 47) in
+  let p = put_ch(b, p, 54) in
+  let p = put_ch(b, p, 32) in
+  let p = put_ch(b, p, 77) in   // M=
+  let p = put_ch(b, p, 61) in
+  let p = put_2d(b, p, gmask) in
   let p = put_ch(b, p, 32) in
   let p = put_ch(b, p, 87) in   // W=
   let p = put_ch(b, p, 61) in
@@ -464,14 +479,16 @@ fn main(x:int) -> int =
   // Invalid opt_in flag still fails closed to safe mode 0
   let d_neg = gv_daemon_hook_dispatch(b2, t0, 2, 1, 4, 8) in
   let m_safe = gv_rd_u32_be(b2, 1024) in
-  let ok = (win == 200 && err == 0 && err2 == 0 && abi_ok == 1 && m_end == 1 && rb == 10 && ra == 10 &&
-            fl == 20 && ev == 20 && fd == 0 && fd_e == 0 && ring_ok == 1 &&
-            r_ok == 1 && h_ok == 0 &&
-            d_ok == 1 && d_bp_q == 2817 && d_bp_fd == 6145 && d_bad_adm == -22 &&
-            d_fb == 0 && r_fb == 0 && h_crit == 2 &&
-            c1 == 0 && c2 == 0 && r_cd == 0 &&
-            a1 == 0 && a2 == 0 && a3 == 1 && r_rearm == 1 && h_rearm == 0 &&
-            d_rec == 1 && rb_e == 21 && ra_e == 21 && fl_e == 42 && ev_e == 42 &&
-            d_neg == -22 && m_safe == 0) ? 1 : 0 in
-  let w = ok == 1 ? emit_soak_summary(b2, win, rb_e, ra_e, fl_e, ev_e, fd_e) : 0 in
+  let g1 = abi_ok == 1 ? 1 : 0 in
+  let g2 = (win == 200 && err == 0 && m_end == 1 && rb == 10 && ra == 10 && fl == 20) ? 2 : 0 in
+  let g3 = (ev == 20 && ev_e == 42 && ring_ok == 1) ? 4 : 0 in
+  let g4 = (r_ok == 1 && h_ok == 0 && d_ok == 1 && d_bp_q == 2817 && d_bp_fd == 6145 &&
+            d_bad_adm == -22 && d_fb == 0 && r_fb == 0 && h_crit == 2 &&
+            c1 == 0 && c2 == 0 && r_cd == 0 && a1 == 0 && a2 == 0 && a3 == 1 &&
+            r_rearm == 1 && h_rearm == 0 && d_rec == 1) ? 8 : 0 in
+  let g5 = (err2 == 0 && rb_e == 21 && ra_e == 21 && fl_e == 42) ? 16 : 0 in
+  let g6 = (fd == 0 && fd_e == 0 && d_neg == -22 && m_safe == 0) ? 32 : 0 in
+  let gmask = g1 | g2 | g3 | g4 | g5 | g6 in
+  let ok = gmask == 63 ? 1 : 0 in
+  let w = ok == 1 ? emit_gate_banner(b2, gmask, win, rb_e, ra_e, fl_e, ev_e, fd_e) : 0 in
   ok == 1 ? (0 + w * 0) : (20 + w * 0);
