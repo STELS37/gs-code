@@ -4773,9 +4773,354 @@ static int act_atomic_symlink(const char *consumer_dir, const char *target) {
     return 0;
 }
 
-static void cmd_activate(const char *cas_sha, const char *consumer_dir, const char *ev_sha, const char *req_id, const char *cas_dir_arg, const char *receipt_ref, int json_mode) {
+
+/* ---- Unified Triad op=2 staging receipt & shared CAS key gate ---- */
+#define TRIAD_CHAIN_SALT 2048256LL
+
+static i64 triad_mix64(i64 x) {
+    u64 ux = (u64)x;
+    i64 xs = x >> 17;
+    u64 a = (ux ^ (u64)xs) * 1315423911ULL;
+    i64 as = ((i64)a) >> 13;
+    u64 b = (a ^ (u64)as) * 2654435761ULL;
+    i64 bs = ((i64)b) >> 16;
+    return (i64)((b ^ (u64)bs) & 0x7FFFFFFFULL);
+}
+
+static int triad_hex_nibble(char c) {
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return 10 + (c - 'a');
+    if (c >= 'A' && c <= 'F') return 10 + (c - 'A');
+    return -1;
+}
+
+static i64 triad_short_hash31_hex(const char *hex) {
+    if (!hex) return 0;
+    u64 v = 0;
+    for (int i = 0; i < 8; i++) {
+        int nib = triad_hex_nibble(hex[i]);
+        if (nib < 0) return 0;
+        v = (v << 4) | (u64)nib;
+    }
+    i64 r = (i64)(v & 0x7FFFFFFFULL);
+    return r > 0 ? r : 1;
+}
+
+static i64 triad_str_hash31(const char *s) {
+    if (!s || !s[0]) return 0;
+    u64 len = 0; while (s[len]) len++;
+    u8 dig[32]; char hex[65];
+    gs_sha256((const u8 *)s, len, dig);
+    act_bytes_to_hex(dig, hex);
+    return triad_short_hash31_hex(hex);
+}
+
+static int triad_parse_i64_dec(const char *s, i64 *out) {
+    if (!s || !s[0]) return 0;
+    u64 i = 0; int neg = 0;
+    if (s[0] == '-') { neg = 1; i = 1; }
+    if (s[i] < '0' || s[i] > '9') return 0;
+    u64 acc = 0;
+    while (s[i] >= '0' && s[i] <= '9') {
+        acc = acc * 10ULL + (u64)(s[i] - '0');
+        i++;
+    }
+    if (s[i] != '\0') return 0;
+    *out = neg ? -(i64)acc : (i64)acc;
+    return 1;
+}
+
+static int triad_parse_u64_prefix(const char *s, u64 slen, u64 *pos, i64 *out) {
+    u64 i = *pos;
+    if (i >= slen || s[i] < '0' || s[i] > '9') return 0;
+    i64 acc = 0;
+    while (i < slen && s[i] >= '0' && s[i] <= '9') {
+        acc = acc * 10 + (s[i] - '0');
+        i++;
+    }
+    *pos = i;
+    *out = acc;
+    return 1;
+}
+
+static int triad_starts_with(const char *s, const char *pfx) {
+    u64 i = 0;
+    while (pfx[i]) {
+        if (s[i] != pfx[i]) return 0;
+        i++;
+    }
+    return 1;
+}
+
+static int triad_parse_proof_digest(const char *proof, i64 *fp, i64 *d0, i64 *d1, i64 *d2) {
+    if (!proof || !triad_starts_with(proof, "triad-fp31:")) return 0;
+    u64 plen = 0; while (proof[plen]) plen++;
+    u64 pos = 11;
+    if (!triad_parse_u64_prefix(proof, plen, &pos, fp)) return 0;
+    if (pos + 4 > plen || !triad_starts_with(proof + pos, ":d0=")) return 0;
+    pos += 4;
+    if (!triad_parse_u64_prefix(proof, plen, &pos, d0)) return 0;
+    if (pos + 4 > plen || !triad_starts_with(proof + pos, ":d1=")) return 0;
+    pos += 4;
+    if (!triad_parse_u64_prefix(proof, plen, &pos, d1)) return 0;
+    if (pos + 4 > plen || !triad_starts_with(proof + pos, ":d2=")) return 0;
+    pos += 4;
+    if (!triad_parse_u64_prefix(proof, plen, &pos, d2)) return 0;
+    return pos == plen;
+}
+
+static int triad_path_is_prod_denied(const char *p) {
+    if (!p || !p[0]) return 1;
+    return triad_starts_with(p, "/srv/office") ||
+           triad_starts_with(p, "/srv/greenchat") ||
+           triad_starts_with(p, "/srv/slteshka") ||
+           triad_starts_with(p, "/var/lib/postgresql");
+}
+
+static int triad_find_key_val(const char *s, u64 slen, const char *key, u64 *vpos) {
+    u64 kl = 0; while (key[kl]) kl++;
+    for (u64 i = 0; i + kl + 3 <= slen; i++) {
+        if (s[i] != '"') continue;
+        int match = 1;
+        for (u64 k = 0; k < kl; k++) if (s[i + 1 + k] != key[k]) { match = 0; break; }
+        if (!match || s[i + 1 + kl] != '"') continue;
+        u64 j = i + 2 + kl;
+        while (j < slen && (s[j] == ' ' || s[j] == '\t')) j++;
+        if (j >= slen || s[j] != ':') continue;
+        j++;
+        while (j < slen && (s[j] == ' ' || s[j] == '\t')) j++;
+        if (j >= slen) return 0;
+        *vpos = j;
+        return 1;
+    }
+    return 0;
+}
+
+static int triad_extract_json_str(const char *s, u64 slen, const char *key, char *out, u64 cap) {
+    u64 vp = 0;
+    if (!triad_find_key_val(s, slen, key, &vp)) return 0;
+    if (s[vp] != '"') return 0;
+    u64 i = vp + 1, oi = 0;
+    while (i < slen && s[i] != '"') {
+        if (s[i] == '\\' && i + 1 < slen) i++;
+        if (oi + 1 < cap) out[oi++] = s[i];
+        i++;
+    }
+    if (i >= slen) return 0;
+    out[oi] = '\0';
+    return 1;
+}
+
+static int triad_extract_json_obj(const char *s, u64 slen, const char *key, const char **optr, u64 *olen) {
+    u64 vp = 0;
+    if (!triad_find_key_val(s, slen, key, &vp)) return 0;
+    if (s[vp] != '{') return 0;
+    int depth = 0, in_str = 0, esc = 0;
+    for (u64 i = vp; i < slen; i++) {
+        char c = s[i];
+        if (in_str) {
+            if (esc) esc = 0;
+            else if (c == '\\') esc = 1;
+            else if (c == '"') in_str = 0;
+            continue;
+        }
+        if (c == '"') in_str = 1;
+        else if (c == '{') depth++;
+        else if (c == '}') {
+            depth--;
+            if (depth == 0) {
+                *optr = s + vp;
+                *olen = (i - vp) + 1;
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
+static int triad_extract_json_bool(const char *s, u64 slen, const char *key, int *out) {
+    u64 vp = 0;
+    if (!triad_find_key_val(s, slen, key, &vp)) return 0;
+    if (vp + 4 <= slen && s[vp] == 't' && s[vp+1] == 'r' && s[vp+2] == 'u' && s[vp+3] == 'e') {
+        *out = 1; return 1;
+    }
+    if (vp + 5 <= slen && s[vp] == 'f' && s[vp+1] == 'a' && s[vp+2] == 'l' && s[vp+3] == 's' && s[vp+4] == 'e') {
+        *out = 0; return 1;
+    }
+    return 0;
+}
+
+static int triad_extract_json_i64(const char *s, u64 slen, const char *key, i64 *out) {
+    u64 vp = 0;
+    if (!triad_find_key_val(s, slen, key, &vp)) return 0;
+    int neg = 0;
+    if (s[vp] == '-') { neg = 1; vp++; }
+    if (vp >= slen || s[vp] < '0' || s[vp] > '9') return 0;
+    i64 acc = 0;
+    while (vp < slen && s[vp] >= '0' && s[vp] <= '9') {
+        acc = acc * 10 + (s[vp] - '0');
+        vp++;
+    }
+    *out = neg ? -acc : acc;
+    return 1;
+}
+
+static int triad_json_array_has_str(const char *s, u64 slen, const char *key, const char *needle) {
+    u64 vp = 0;
+    if (!triad_find_key_val(s, slen, key, &vp)) return 0;
+    if (s[vp] != '[') return 0;
+    u64 i = vp + 1;
+    while (i < slen && s[i] != ']') {
+        while (i < slen && (s[i] == ' ' || s[i] == '\t' || s[i] == ',')) i++;
+        if (i >= slen || s[i] == ']') break;
+        if (s[i] != '"') return 0;
+        i++;
+        char buf[128]; u64 bi = 0;
+        while (i < slen && s[i] != '"') {
+            if (s[i] == '\\' && i + 1 < slen) i++;
+            if (bi + 1 < sizeof(buf)) buf[bi++] = s[i];
+            i++;
+        }
+        buf[bi] = '\0';
+        if (i < slen && s[i] == '"') i++;
+        if (str_eq(buf, needle)) return 1;
+    }
+    return 0;
+}
+
+static i64 triad_act_commit(i64 op_kind, i64 triad_fp, i64 art_sha, i64 d0, i64 d1, i64 d2, i64 cons_fp, i64 idem_fp) {
+    i64 a0 = triad_mix64(triad_fp ^ (art_sha * 7 + op_kind * 13 + TRIAD_CHAIN_SALT));
+    i64 a1 = triad_mix64(a0 ^ (d0 * 17 + d1 * 19 + d2 * 23));
+    return triad_mix64(a1 ^ (cons_fp * 29 + idem_fp * 31)) & 0x7FFFFFFFLL;
+}
+
+/* Returns 0 on valid op=2 gs-local-activation-receipt/v2 line, else rc=11..18 (matches std/frame_abi_triad_verifier.gs). */
+static int triad_verify_v2_receipt_line(const char *line, u64 llen, i64 expected_triad_fp, const char *expected_elf_sha, i64 *out_act_fp) {
+    char schema_buf[96], op_buf[32], state_buf[64], proof_buf[256];
+    char prev_ver[128], prev_target[256], link_path[256], active_after[256];
+    char consumer_buf[128], idem_buf[128];
+    char art_sha_hex[96], art_path[256];
+
+    schema_buf[0] = '\0';
+    triad_extract_json_str(line, llen, "schema", schema_buf, sizeof(schema_buf));
+    i64 rcpt_ver = str_eq(schema_buf, "gs-local-activation-receipt/v2") ? 2 :
+                   (str_eq(schema_buf, "gs-local-activation-receipt/v1") ? 1 : 0);
+    if (rcpt_ver != 2) return 11;
+
+    op_buf[0] = '\0'; state_buf[0] = '\0';
+    triad_extract_json_str(line, llen, "operation", op_buf, sizeof(op_buf));
+    triad_extract_json_str(line, llen, "state", state_buf, sizeof(state_buf));
+    i64 op_kind = str_eq(op_buf, "activate") ? 1 : (str_eq(op_buf, "rollback") ? 2 : 0);
+    i64 state_code = str_eq(state_buf, "Confirmed") ? 1 :
+                     (str_eq(state_buf, "RolledBackConfirmed") ? 2 :
+                     (str_eq(state_buf, "ROLLBACK") ? 3 : 0));
+    if (!((op_kind == 1 && state_code == 1) || (op_kind == 2 && state_code == 2))) return 12;
+
+    proof_buf[0] = '\0';
+    triad_extract_json_str(line, llen, "proof", proof_buf, sizeof(proof_buf));
+    i64 proof_fp = 0, d0 = 0, d1 = 0, d2 = 0;
+    if (!triad_parse_proof_digest(proof_buf, &proof_fp, &d0, &d1, &d2)) {
+        proof_fp = 0; d0 = 0; d1 = 0; d2 = 0;
+    }
+    if (expected_triad_fp <= 0 || proof_fp != expected_triad_fp) return 13;
+
+    const char *art_obj = 0; u64 art_olen = 0;
+    art_sha_hex[0] = '\0'; art_path[0] = '\0';
+    if (triad_extract_json_obj(line, llen, "artifact", &art_obj, &art_olen)) {
+        triad_extract_json_str(art_obj, art_olen, "sha256", art_sha_hex, sizeof(art_sha_hex));
+        triad_extract_json_str(art_obj, art_olen, "path", art_path, sizeof(art_path));
+    }
+    i64 art_sha31 = cas_is_hex64(art_sha_hex) ? triad_short_hash31_hex(art_sha_hex) : 0;
+    i64 exp_sha31 = (expected_elf_sha && cas_is_hex64(expected_elf_sha)) ? triad_short_hash31_hex(expected_elf_sha) : 0;
+    if (art_sha31 <= 0 || exp_sha31 != art_sha31) return 14;
+
+    const char *conf_obj = 0; u64 conf_olen = 0;
+    int conf_ok_bool = 0; i64 conf_rc = -1;
+    int confirm_ok = 0;
+    if (triad_extract_json_obj(line, llen, "independent_confirming_request", &conf_obj, &conf_olen)) {
+        if (triad_extract_json_bool(conf_obj, conf_olen, "ok", &conf_ok_bool) &&
+            triad_extract_json_i64(conf_obj, conf_olen, "returncode", &conf_rc) &&
+            conf_ok_bool == 1 && conf_rc == 0) {
+            confirm_ok = 1;
+        }
+    }
+    if (confirm_ok != 1) return 15;
+
+    prev_ver[0] = '\0'; prev_target[0] = '\0';
+    link_path[0] = '\0'; active_after[0] = '\0';
+    consumer_buf[0] = '\0'; idem_buf[0] = '\0';
+    triad_extract_json_str(line, llen, "prev_version", prev_ver, sizeof(prev_ver));
+    triad_extract_json_str(line, llen, "prev_target", prev_target, sizeof(prev_target));
+    triad_extract_json_str(line, llen, "link_path", link_path, sizeof(link_path));
+    triad_extract_json_str(line, llen, "active_target_after", active_after, sizeof(active_after));
+    triad_extract_json_str(line, llen, "consumer", consumer_buf, sizeof(consumer_buf));
+    triad_extract_json_str(line, llen, "idempotency_key", idem_buf, sizeof(idem_buf));
+
+    int has_idem_replay = 0, idem_replay_val = 0;
+    has_idem_replay = triad_extract_json_bool(line, llen, "idempotent_replay", &idem_replay_val);
+    int has_rb = 0, rb_val = 0;
+    has_rb = triad_extract_json_bool(line, llen, "rolled_back", &rb_val);
+
+    int flags = 0;
+    if (active_after[0] && art_path[0] && str_eq(active_after, art_path)) flags |= 1;
+    if (idem_buf[0] && has_idem_replay) flags |= 2;
+    if (link_path[0] && !triad_path_is_prod_denied(link_path)) flags |= 4;
+    if (state_buf[0] && triad_json_array_has_str(line, llen, "transitions", state_buf)) flags |= 8;
+    if (has_rb && ((op_kind == 1 && state_code == 1 && rb_val == 0) ||
+                   (op_kind == 2 && state_code == 2 && rb_val == 1))) flags |= 16;
+    if ((flags & 31) != 31) return 16;
+
+    if (d0 <= 0 || d1 <= 0 || d2 <= 0) return 17;
+
+    int prev_ok = (prev_ver[0] != '\0' && (op_kind != 2 || prev_target[0] != '\0')) ? 1 : 0;
+    i64 cons_fp = triad_str_hash31(consumer_buf);
+    i64 idem_fp = triad_str_hash31(idem_buf);
+    if (cons_fp <= 0 || idem_fp <= 0 || prev_ok != 1) return 18;
+
+    if (out_act_fp) *out_act_fp = triad_act_commit(op_kind, expected_triad_fp, art_sha31, d0, d1, d2, cons_fp, idem_fp);
+    return 0;
+}
+
+/* Verify shared content-addressed triad cache entry (<cache_dir>/<cas_key>.{elf,json}).
+ * Returns 0 on OK, 19 missing/unreadable, 20 schema/key mismatch, 21 ELF SHA mismatch, 22 expected SHA mismatch. */
+static int triad_verify_cas_entry(const char *cache_dir, const char *cas_key, const char *exp_elf_sha) {
+    if (!cache_dir || !cache_dir[0] || !cas_key || !cas_is_hex64(cas_key)) return 19;
+    char elf_path[512], meta_path[512], fname[96];
+    copy_cstr_lim(fname, sizeof(fname), cas_key);
+    u64 kl = 0; while (fname[kl]) kl++;
+    copy_cstr_lim(fname + kl, sizeof(fname) - kl, ".elf");
+    join_path(elf_path, sizeof(elf_path), cache_dir, fname);
+    copy_cstr_lim(fname + kl, sizeof(fname) - kl, ".json");
+    join_path(meta_path, sizeof(meta_path), cache_dir, fname);
+
+    i64 mfd = gs_sys_openat_ro_nofollow(AT_FDCWD, meta_path);
+    if (mfd < 0) return 19;
+    i64 mn = gs_sys_read_all(mfd, g_file_buf2, MAX_FILE_BYTES - 1);
+    gs_sys_close(mfd);
+    if (mn <= 0) return 19;
+    g_file_buf2[mn] = '\0';
+
+    char m_schema[64], m_key[96], m_sha[96];
+    m_schema[0] = '\0'; m_key[0] = '\0'; m_sha[0] = '\0';
+    triad_extract_json_str((const char *)g_file_buf2, (u64)mn, "schema", m_schema, sizeof(m_schema));
+    triad_extract_json_str((const char *)g_file_buf2, (u64)mn, "cache_key", m_key, sizeof(m_key));
+    triad_extract_json_str((const char *)g_file_buf2, (u64)mn, "elf_sha256", m_sha, sizeof(m_sha));
+    if (!str_eq(m_schema, "gs-triad-cache-entry/v1") || !str_eq(m_key, cas_key) || !cas_is_hex64(m_sha)) return 20;
+
+    u64 esz = 0; u8 edig[32]; char ehex[65];
+    if (read_file_and_hash(elf_path, g_file_buf, MAX_FILE_BYTES, &esz, edig, ehex) < 0) return 19;
+    if (!str_eq(ehex, m_sha)) return 21;
+    if (exp_elf_sha && exp_elf_sha[0] && !str_eq(ehex, exp_elf_sha)) return 22;
+    return 0;
+}
+
+static void cmd_activate(const char *cas_sha, const char *consumer_dir, const char *ev_sha, const char *req_id, const char *cas_dir_arg, const char *receipt_ref, const char *triad_cas_key, i64 triad_fp, int json_mode) {
     if (receipt_ref && receipt_ref[0] && !cas_is_hex64(receipt_ref)) {
         static const char e[] = "ERR[activate]: --receipt-ref must be 64 lowercase hex chars\n";
+        gs_sys_write_all(2, e, sizeof(e) - 1); gs_sys_exit_group(2);
+    }
+    if (triad_cas_key && triad_cas_key[0] && !cas_is_hex64(triad_cas_key)) {
+        static const char e[] = "ERR[activate]: --triad-cas-key must be 64 lowercase hex chars\n";
         gs_sys_write_all(2, e, sizeof(e) - 1); gs_sys_exit_group(2);
     }
     if (!cas_is_hex64(cas_sha) || !cas_is_hex64(ev_sha)) {
@@ -4839,6 +5184,13 @@ static void cmd_activate(const char *cas_sha, const char *consumer_dir, const ch
     char prev_rec_h[65]; act_last_receipt_hash(rec_path, prev_rec_h);
     gs_arena_append_cstr(&ja, "\",\"prev_receipt_sha256\":\""); gs_arena_append_cstr(&ja, prev_rec_h);
     gs_arena_append_cstr(&ja, "\",\"bytes\":"); gs_arena_append_i64_dec(&ja, (i64)sz);
+    if (triad_cas_key && triad_cas_key[0]) {
+        gs_arena_append_cstr(&ja, ",\"triad_cas_key\":\""); gs_arena_append_cstr(&ja, triad_cas_key);
+        gs_arena_append_cstr(&ja, "\"");
+    }
+    if (triad_fp > 0) {
+        gs_arena_append_cstr(&ja, ",\"triad_fp31\":"); gs_arena_append_i64_dec(&ja, triad_fp);
+    }
     gs_arena_append_cstr(&ja, "}\n");
     if (act_append_receipt(rec_path, (const char *)ja.base, ja.pos) < 0) {
         static const char e[] = "ERR[activate]: failed to append receipt\n";
@@ -4866,7 +5218,11 @@ static void cmd_activate(const char *cas_sha, const char *consumer_dir, const ch
     gs_sys_write_all(1, g_out.base, g_out.pos); gs_sys_exit_group(0);
 }
 
-static void cmd_rollback(const char *consumer_dir, int json_mode) {
+static void cmd_rollback(const char *consumer_dir, const char *triad_cas_key, i64 triad_fp, int json_mode) {
+    if (triad_cas_key && triad_cas_key[0] && !cas_is_hex64(triad_cas_key)) {
+        static const char e[] = "ERR[rollback]: --triad-cas-key must be 64 lowercase hex chars\n";
+        gs_sys_write_all(2, e, sizeof(e) - 1); gs_sys_exit_group(2);
+    }
     char cur_link[512], rec_path[512];
     join_path(cur_link, sizeof(cur_link), consumer_dir, "current");
     join_path(rec_path, sizeof(rec_path), consumer_dir, "receipts.jsonl");
@@ -4904,6 +5260,13 @@ static void cmd_rollback(const char *consumer_dir, int json_mode) {
     char prev_rec_h[65]; act_last_receipt_hash(rec_path, prev_rec_h);
     gs_arena_append_cstr(&ja, "\",\"prev_receipt_sha256\":\""); gs_arena_append_cstr(&ja, prev_rec_h);
     gs_arena_append_cstr(&ja, "\",\"bytes\":"); gs_arena_append_i64_dec(&ja, (i64)sz);
+    if (triad_cas_key && triad_cas_key[0]) {
+        gs_arena_append_cstr(&ja, ",\"triad_cas_key\":\""); gs_arena_append_cstr(&ja, triad_cas_key);
+        gs_arena_append_cstr(&ja, "\"");
+    }
+    if (triad_fp > 0) {
+        gs_arena_append_cstr(&ja, ",\"triad_fp31\":"); gs_arena_append_i64_dec(&ja, triad_fp);
+    }
     gs_arena_append_cstr(&ja, "}\n");
     if (act_append_receipt(rec_path, (const char *)ja.base, ja.pos) < 0) {
         static const char e[] = "ERR[rollback]: failed to append receipt\n";
@@ -5188,9 +5551,94 @@ static void cmd_receipts_verify_all(const char *cas_dir, int json_mode) {
     gs_sys_exit_group((fail == 0) ? 0 : 1);
 }
 
-static void cmd_verify_receipts(const char *consumer_dir, int json_mode) {
+static void cmd_verify_receipts(const char *consumer_dir, int triad_v2, i64 triad_fp, const char *exp_sha, const char *cas_key, const char *cache_dir, int json_mode) {
     static const char genesis[] = "0000000000000000000000000000000000000000000000000000000000000000";
     char rec_path[512];
+    if (cache_dir && cache_dir[0] && cas_key && cas_key[0]) {
+        int crc = triad_verify_cas_entry(cache_dir, cas_key, exp_sha);
+        if (crc != 0) {
+            gs_arena_init(&g_out, g_out_buf, sizeof(g_out_buf));
+            if (json_mode) {
+                gs_arena_append_cstr(&g_out, "{\"status\":\"FAIL\",\"stage\":\"cas\",\"rc\":");
+                gs_arena_append_i64_dec(&g_out, crc);
+                gs_arena_append_cstr(&g_out, ",\"cas_key\":\""); json_append_esc(&g_out, cas_key);
+                gs_arena_append_cstr(&g_out, "\"}\n");
+                gs_sys_write_all(1, g_out.base, g_out.pos);
+            } else {
+                gs_arena_append_cstr(&g_out, "ERR[verify-receipts]: cas verify failed rc=");
+                gs_arena_append_i64_dec(&g_out, crc);
+                gs_arena_append_u8(&g_out, '\n');
+                gs_sys_write_all(2, g_out.base, g_out.pos);
+            }
+            gs_sys_exit_group(crc);
+        }
+    }
+    int cas_verified = (cache_dir && cache_dir[0] && cas_key && cas_key[0]) ? 1 : 0;
+
+    if (triad_v2) {
+        /* consumer_dir may point directly to a single receipt JSON file or a directory containing receipts.jsonl */
+        i64 fd = gs_sys_openat_ro_nofollow(AT_FDCWD, consumer_dir);
+        if (fd < 0) {
+            join_path(rec_path, sizeof(rec_path), consumer_dir, "receipts.jsonl");
+            fd = gs_sys_openat_ro_nofollow(AT_FDCWD, rec_path);
+        }
+        if (fd < 0) { static const char e[] = "ERR[verify-receipts]: missing triad-v2 receipt input\n"; gs_sys_write_all(2, e, sizeof(e) - 1); gs_sys_exit_group(1); }
+        i64 n = gs_sys_read_all(fd, g_file_buf2, MAX_FILE_BYTES - 1);
+        gs_sys_close(fd);
+        if (n <= 0) { static const char e[] = "ERR[verify-receipts]: empty triad-v2 receipt input\n"; gs_sys_write_all(2, e, sizeof(e) - 1); gs_sys_exit_group(1); }
+        g_file_buf2[n] = '\0';
+        const u8 *cur = g_file_buf2, *end = cur + n;
+        i64 lines = 0, last_act_fp = 0;
+        while (cur < end) {
+            const u8 *nl = cur; while (nl < end && *nl != '\n') nl++;
+            const u8 *le = (nl < end) ? nl + 1 : end;
+            u64 llen = (u64)(nl - cur);
+            if (llen == 0) { cur = le; continue; }
+            lines++;
+            i64 act_fp = 0;
+            int vrc = triad_verify_v2_receipt_line((const char *)cur, llen, triad_fp, exp_sha, &act_fp);
+            if (vrc != 0) {
+                gs_arena_init(&g_out, g_out_buf, sizeof(g_out_buf));
+                if (json_mode) {
+                    gs_arena_append_cstr(&g_out, "{\"status\":\"FAIL\",\"stage\":\"triad-v2\",\"line\":");
+                    gs_arena_append_i64_dec(&g_out, lines);
+                    gs_arena_append_cstr(&g_out, ",\"rc\":"); gs_arena_append_i64_dec(&g_out, vrc);
+                    gs_arena_append_cstr(&g_out, "}\n");
+                    gs_sys_write_all(1, g_out.base, g_out.pos);
+                } else {
+                    gs_arena_append_cstr(&g_out, "ERR[verify-receipts]: triad-v2 fail at line ");
+                    gs_arena_append_i64_dec(&g_out, lines);
+                    gs_arena_append_cstr(&g_out, " rc="); gs_arena_append_i64_dec(&g_out, vrc);
+                    gs_arena_append_u8(&g_out, '\n');
+                    gs_sys_write_all(2, g_out.base, g_out.pos);
+                }
+                gs_sys_exit_group(vrc);
+            }
+            last_act_fp = act_fp;
+            cur = le;
+        }
+        gs_arena_init(&g_out, g_out_buf, sizeof(g_out_buf));
+        if (json_mode) {
+            gs_arena_append_cstr(&g_out, "{\"status\":\"PASS\",\"stage\":\"triad-v2\",\"lines\":");
+            gs_arena_append_i64_dec(&g_out, lines);
+            gs_arena_append_cstr(&g_out, ",\"act_fp31\":"); gs_arena_append_i64_dec(&g_out, last_act_fp);
+            gs_arena_append_cstr(&g_out, ",\"cas_verified\":"); gs_arena_append_cstr(&g_out, cas_verified ? "true" : "false");
+            if (cas_key && cas_key[0]) {
+                gs_arena_append_cstr(&g_out, ",\"cas_key\":\""); json_append_esc(&g_out, cas_key);
+                gs_arena_append_cstr(&g_out, "\"");
+            }
+            gs_arena_append_cstr(&g_out, "}\n");
+        } else {
+            gs_arena_append_cstr(&g_out, "GS_VERIFY_RECEIPTS=PASS stage=triad-v2 lines=");
+            gs_arena_append_i64_dec(&g_out, lines);
+            gs_arena_append_cstr(&g_out, " act_fp31="); gs_arena_append_i64_dec(&g_out, last_act_fp);
+            gs_arena_append_cstr(&g_out, " cas_verified="); gs_arena_append_i64_dec(&g_out, cas_verified);
+            gs_arena_append_u8(&g_out, '\n');
+        }
+        gs_sys_write_all(1, g_out.base, g_out.pos);
+        gs_sys_exit_group(0);
+    }
+
     join_path(rec_path, sizeof(rec_path), consumer_dir, "receipts.jsonl");
     i64 fd = gs_sys_openat_ro_nofollow(AT_FDCWD, rec_path);
     if (fd < 0) { static const char e[] = "ERR[verify-receipts]: missing receipts.jsonl\n"; gs_sys_write_all(2, e, sizeof(e) - 1); gs_sys_exit_group(1); }
@@ -5625,24 +6073,35 @@ void gs_driver_main(int argc, char **argv, char **envp) {
         }
         cmd_cache_gc(cdir, dry, pdirs, pn, jm);
     } else if (str_eq(argv[1], "verify-receipts") || str_eq(argv[1], "--verify-receipts")) {
-        int jm = 0; const char *cdir = "";
-        for (int i = 2; i < argc; i++) { if (str_eq(argv[i], "--json")) jm = 1; else if (!cdir[0]) cdir = argv[i]; }
-        if (!cdir[0]) { static const char u[] = "Usage: gs verify-receipts [--json] <consumer_dir>\n"; gs_sys_write_all(2, u, sizeof(u) - 1); gs_sys_exit_group(2); }
-        cmd_verify_receipts(cdir, jm);
+        int jm = 0, tv2 = 0; i64 tfp = 0;
+        const char *cdir = "", *es = "", *ck = "", *cd = "";
+        for (int i = 2; i < argc; i++) {
+            if (str_eq(argv[i], "--json")) jm = 1;
+            else if (str_eq(argv[i], "--triad-v2")) tv2 = 1;
+            else if (str_eq(argv[i], "--triad-fp") && i + 1 < argc) { if (!triad_parse_i64_dec(argv[++i], &tfp)) { gs_sys_exit_group(2); } }
+            else if (str_eq(argv[i], "--expected-sha256") && i + 1 < argc) es = argv[++i];
+            else if (str_eq(argv[i], "--cas-key") && i + 1 < argc) ck = argv[++i];
+            else if (str_eq(argv[i], "--cache-dir") && i + 1 < argc) cd = argv[++i];
+            else if (!cdir[0]) cdir = argv[i];
+        }
+        if (!cdir[0]) { static const char u[] = "Usage: gs verify-receipts [--json] [--triad-v2 --triad-fp <n> --expected-sha256 <hex64>] [--cas-key <hex64> --cache-dir <dir>] <consumer_dir_or_file>\n"; gs_sys_write_all(2, u, sizeof(u) - 1); gs_sys_exit_group(2); }
+        cmd_verify_receipts(cdir, tv2, tfp, es, ck, cd, jm);
     } else if (str_eq(argv[1], "activate") || str_eq(argv[1], "--activate")) {
-        int jm = 0, posn = 0;
+        int jm = 0, posn = 0; i64 tfp = 0;
         const char *pos[4] = { "", "", "", "" };
-        const char *cas_dir = ".gs-cache/cas", *ev_override = "", *rref = "";
+        const char *cas_dir = ".gs-cache/cas", *ev_override = "", *rref = "", *tck = "";
         for (int i = 2; i < argc; i++) {
             if (str_eq(argv[i], "--json")) jm = 1;
             else if (str_eq(argv[i], "--cas-dir") && i + 1 < argc) cas_dir = argv[++i];
             else if (str_eq(argv[i], "--evidence-sha256") && i + 1 < argc) ev_override = argv[++i];
             else if (str_eq(argv[i], "--receipt-ref") && i + 1 < argc) rref = argv[++i];
+            else if (str_eq(argv[i], "--triad-cas-key") && i + 1 < argc) tck = argv[++i];
+            else if (str_eq(argv[i], "--triad-fp") && i + 1 < argc) { if (!triad_parse_i64_dec(argv[++i], &tfp)) { gs_sys_exit_group(2); } }
             else if (posn < 4) pos[posn++] = argv[i];
         }
-        if (posn < 3) { static const char u[] = "Usage: gs activate [--json] <cas_sha256> <consumer_dir> <evidence_sha256> [request_id] [--cas-dir <dir>] [--evidence-sha256 <hex64>] [--receipt-ref <hex64>]\n"; gs_sys_write_all(2, u, sizeof(u) - 1); gs_sys_exit_group(2); }
+        if (posn < 3) { static const char u[] = "Usage: gs activate [--json] <cas_sha256> <consumer_dir> <evidence_sha256> [request_id] [--cas-dir <dir>] [--evidence-sha256 <hex64>] [--receipt-ref <hex64>] [--triad-cas-key <hex64>] [--triad-fp <n>]\n"; gs_sys_write_all(2, u, sizeof(u) - 1); gs_sys_exit_group(2); }
         const char *ev_sha = ev_override[0] ? ev_override : pos[2];
-        cmd_activate(pos[0], pos[1], ev_sha, pos[3], cas_dir, rref, jm);
+        cmd_activate(pos[0], pos[1], ev_sha, pos[3], cas_dir, rref, tck, tfp, jm);
     } else if (str_eq(argv[1], "supply-chain-verify") || str_eq(argv[1], "--supply-chain-verify")) {
         int jm = 0; const char *rdir = ".";
         for (int i = 2; i < argc; i++) { if (str_eq(argv[i], "--json")) jm = 1; else rdir = argv[i]; }
@@ -5660,10 +6119,15 @@ void gs_driver_main(int argc, char **argv, char **envp) {
         for (int i = 2; i < argc; i++) { if (str_eq(argv[i], "--dry-run")) dry = 1; else if (str_eq(argv[i], "--json")) jm = 1; else cdir = argv[i]; }
         cmd_pins_prune(cdir, dry, jm);
     } else if (str_eq(argv[1], "rollback") || str_eq(argv[1], "--rollback")) {
-        int jm = 0; const char *cdir = "";
-        for (int i = 2; i < argc; i++) { if (str_eq(argv[i], "--json")) jm = 1; else if (!cdir[0]) cdir = argv[i]; }
-        if (!cdir[0]) { static const char u[] = "Usage: gs rollback [--json] <consumer_dir>\n"; gs_sys_write_all(2, u, sizeof(u) - 1); gs_sys_exit_group(2); }
-        cmd_rollback(cdir, jm);
+        int jm = 0; i64 tfp = 0; const char *cdir = "", *tck = "";
+        for (int i = 2; i < argc; i++) {
+            if (str_eq(argv[i], "--json")) jm = 1;
+            else if (str_eq(argv[i], "--triad-cas-key") && i + 1 < argc) tck = argv[++i];
+            else if (str_eq(argv[i], "--triad-fp") && i + 1 < argc) { if (!triad_parse_i64_dec(argv[++i], &tfp)) { gs_sys_exit_group(2); } }
+            else if (!cdir[0]) cdir = argv[i];
+        }
+        if (!cdir[0]) { static const char u[] = "Usage: gs rollback [--json] [--triad-cas-key <hex64>] [--triad-fp <n>] <consumer_dir>\n"; gs_sys_write_all(2, u, sizeof(u) - 1); gs_sys_exit_group(2); }
+        cmd_rollback(cdir, tck, tfp, jm);
     } else if (str_eq(argv[1], "selftest") || str_eq(argv[1], "--selftest")) {
         cmd_multicall_selftest(argc > 0 ? argv[0] : "bootstrap/gs-seed.x86_64.elf");
     } else if (str_eq(argv[1], "--sha256") || str_eq(argv[1], "sha256")) {
