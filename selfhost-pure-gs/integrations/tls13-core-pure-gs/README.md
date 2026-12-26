@@ -650,3 +650,17 @@ Extends `tls13_core_p25aa_gate.gs` (`508/508 PASS`, `40e879e1`) with `tls13_core
 - **CAS ELF64** (untracked, zero `.elf` committed): `472,074` B, SHA-256 `7fe527a536518cbc3297cb592c7b1fc27b477df4a2e75a940ba7d634ea57405d`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`.
 - **Runtime** (`env -i PATH=""`, 8B LE stdin `<ii (10240, 0)` + 40,960 zero bytes): `RUN0=0.538s`, `RUN1=0.432s`, 2-run stdout SHA-256 parity `c69aded928353f6244bf1868a29e3af7b337d9d5faf70fa56557cd3ba352b829`.
 - **Region Result ABI (`s[7936..8495]`)**: `ok=1`, `passed=528/528`, `last_fail=0`, `g1..g27=1`, `magic=0x5431335d` (`"T13]"`).
+
+## Phase 2.5ac — `signature_algorithms_cert`, `KeyUpdate` Direction/Epoch & `NewSessionTicket` Bounds (`548/548 PASS`)
+
+Extends `tls13_core_p25ab_gate.gs` (`528/528 PASS`, `acd30f54`) with `tls13_core_p25ac_gate.gs` (`548/548 PASS`, `magic=0x5431335e` `"T13^"`):
+
+- **Checks 529–535 (`g28a` — `signature_algorithms_cert`, RFC 8446 §4.2.3)**: allows modern schemes (`ed25519`, `ecdsa_p256_sha256`, `ecdsa_p384_sha384`, `rsa_pss_rsae_sha256`) with matching cert chain, rejects weak SHA-1/MD5/RSA-PKCS1-v1.5 and chain mismatches with alert `40`, and rejects empty/unknown lists with alert `47`.
+- **Checks 536–542 (`g28b` — `KeyUpdate` Direction & Epoch, RFC 8446 §4.6.3)**: enforces direction `0`/`1` (else alert `47`), strict unidirectional epoch increment (`next_epoch == cur_epoch + 1`), and fresh key hash across updates (preventing key reuse with alert `10`).
+- **Checks 543–548 (`g28c` — `NewSessionTicket` Bounds, RFC 8446 §4.6.1)**: enforces `ticket_lifetime` in `[1, 604800]`, non-zero ticket/nonce lengths (else `decode_error` alert `50`), and guards `ticket_age_ms`/`age_add` overflow bounds (else alert `47`).
+
+### Build & Verification
+
+- **CAS ELF64** (untracked, zero `.elf` committed): `477,114` B, SHA-256 `f4e19baf74992d2ac75e67c1d7682ce86acf951e9b51823184c9a02076a16dfb`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`.
+- **Runtime** (`env -i PATH=""`, 8B LE stdin `<ii (10240, 0)` + 40,960 zero bytes): `RUN0=0.522s`, `RUN1=0.464s`, 2-run stdout SHA-256 parity `0b76106fabc678cfad84634089447057a903ba2de742c17f593d162e10561e7e`.
+- **Region Result ABI (`s[7936..8516]`)**: `ok=1`, `passed=548/548`, `last_fail=0`, `g1..g28=1`, `magic=0x5431335e` (`"T13^"`).
