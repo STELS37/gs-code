@@ -320,9 +320,23 @@ fn ooe_ps_soak(m:int,sqn:int)->int=
   let b6=qchk(m,sqn,dg,2,3)==1?1:0 in
   (b1==1?1:0)+(b2==1?2:0)+(b3==1?4:0)+(b4==1?8:0)+(b5==1?16:0)+(b6==1?32:0);
 
+fn qadm(live:int,total:int)->int=(live*2)>total?1:(0-1);
+
+fn sbfence(ta:int,tb:int)->int=ta>tb?1:(0-1);
+
+fn qlsb_soak(m:int,sqn:int)->int=
+  let dg=g64(m+13568,48) in
+  let b1=qadm(1,3)==(0-1)?1:0 in
+  let b2=(sbfence(3,3)==(0-1)&&sbfence(2,3)==(0-1))?1:0 in
+  let b3=sbfence(4,3)==1?1:0 in
+  let b4=qchk(m,sqn,dg,3,2)==(0-1)?1:0 in
+  let b5=qchk(m,sqn,dg+1,2,3)==(0-1)?1:0 in
+  let b6=(qchk(m,sqn,dg,2,4)==1&&qadm(2,3)==1)?1:0 in
+  (b1==1?1:0)+(b2==1?2:0)+(b3==1?4:0)+(b4==1?8:0)+(b5==1?16:0)+(b6==1?32:0);
+
 fn fgate(m:int,sqn:int)->int=
   let ep=g64(m+14592,0) in
-  (g64(m+5120,8)>=256&&g64(m+5120,40)>=256&&g64(m+5120,72)>=256&&g64(m+5120,104)>=256&&g64(m+5120,8)+g64(m+5120,40)+g64(m+5120,72)+g64(m+5120,104)==sqn&&dlkp(m+6144,1025)>0&&sfence(ep,5)==1&&sfence(ep-1,5)==(0-1)&&xchk(1,ep,5,4999,0,3)==1&&xchk(1,ep,5,5000,0,3)==(0-1)&&xchk(1,ep,5,100,1,3)==(0-1)&&wacomp_soak(m,sqn)==63&&swtear_soak(m,sqn)==63&&dflush_soak(m,sqn)==63&&rcbp_soak(m,sqn)==63&&ltme_soak(m,sqn)==63&&ooe_ps_soak(m,sqn)==63)?1:0;
+  (g64(m+5120,8)>=256&&g64(m+5120,40)>=256&&g64(m+5120,72)>=256&&g64(m+5120,104)>=256&&g64(m+5120,8)+g64(m+5120,40)+g64(m+5120,72)+g64(m+5120,104)==sqn&&dlkp(m+6144,1025)>0&&sfence(ep,5)==1&&sfence(ep-1,5)==(0-1)&&xchk(1,ep,5,4999,0,3)==1&&xchk(1,ep,5,5000,0,3)==(0-1)&&xchk(1,ep,5,100,1,3)==(0-1)&&wacomp_soak(m,sqn)==63&&swtear_soak(m,sqn)==63&&dflush_soak(m,sqn)==63&&rcbp_soak(m,sqn)==63&&ltme_soak(m,sqn)==63&&ooe_ps_soak(m,sqn)==63&&qlsb_soak(m,sqn)==63)?1:0;
 
 fn sfence(ssq:int,csq:int)->int=ssq>=csq?1:(0-1);
 
