@@ -37,4 +37,16 @@ if [ -x "$ROOT/selfhost-pure-gs/bin/gs_doctor.elf" ]; then
   env -i PATH="" "$ROOT/selfhost-pure-gs/bin/gs_doctor.elf" . >/dev/null
 fi
 
+# 5. Pure-GS zero-libc canonical hygiene ratchet (elf<=7, eo=0, c<=9, py<=63, mjs<=2, junk=0)
+if [ -x "$ROOT/bootstrap/gs-seed.x86_64.elf" ] && [ -f "$ROOT/tools/gs-hygiene/gs_hygiene.gs" ]; then
+  HYG_BIN="/tmp/gs-precommit-hyg-$$.elf"
+  trap 'rm -f "$HYG_BIN"' EXIT
+  if env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$ROOT/tools/gs-hygiene/gs_hygiene.gs" "$HYG_BIN" --cli --regions 0 --scalars 0 >/dev/null 2>&1; then
+    HYG_OUT=$(git -C "$ROOT" ls-files | env -i PATH="" "$HYG_BIN" audit-tree 7 63 9 2) || {
+      echo "PRE-COMMIT FAIL (GS_HYGIENE ratchet: max elf=7 py=63 c=9 mjs=2, eo=0, jk=0): $HYG_OUT" >&2
+      exit 1
+    }
+  fi
+fi
+
 exit 0

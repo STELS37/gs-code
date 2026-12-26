@@ -70,3 +70,16 @@ Canonical multi-phase plan lives in `docs/ROADMAP.md` (`Next-phase execution pla
   - `scripts/gs-doctor.sh` (`GS_DOCTOR_GATE_RC=0`, `GS_SEAL_AND_ZERO_DEPS_NATIVE=PASS`)
   - `scripts/gs-selfhost-bootstrap.sh` (`5/5` bit-exact fixpoint), `scripts/gs-self-test.sh` (`1270/1270`), `parity-3775` harness.
 
+## 8. Canonical Agent Operating Standard (Zero-Clutter & Pure-GS Ratchet)
+1. **Strict Legacy Ratchet (`tools/gs-hygiene/gs_hygiene.gs`)**: Enforced in `.githooks/pre-commit` via `git ls-files | gs_hygiene.elf audit-tree 7 63 9 2`. Zero new `.py`, `.c`, `.mjs`, `.elf` outside `bootstrap/`, `.bak`, or `.mcpbackup`. Budgets only move downward.
+2. **One Pure-GS Dev Loop (4 Tools, 0 Wrappers)**:
+   - Format & AST-hash: `tools/gs-fmt/gs_fmt.gs`
+   - Deterministic build: `bootstrap/gs-seed.x86_64.elf --det-compile <src.gs> <out.elf> --cli --regions 0 --scalars 0` (`DET=1`, `zero_libc=1`)
+   - Test & fuzz: `tools/gs-runner/gs_runner.gs` & `tools/gs-fuzz/gs_fuzz.gs` (no new `.py`/`.sh` test harnesses)
+   - Hygiene & budget check: `tools/gs-hygiene/gs_hygiene.gs` (`audit-tree` + `audit-tmp /tmp 150`)
+3. **Ephemeral `/tmp` Discipline**: Always work in a single `/tmp/gs-work-<task>-$$` directory with `trap 'rm -rf "$WORK"' EXIT`. Never leave stray clones, `.elf`, or `.log` files in `/tmp`.
+4. **Clean Branchless Fast-Forward Only**: Never commit from a dirty shared checkout; push from a fresh shallow clone (`--depth 5 --branch main --single-branch`), run `sh scripts/check-phase0-moratorium.sh` + `sh -n .githooks/pre-commit`, rebase once if needed, and delete the clone immediately.
+5. **Single `gs` Multicall & Shared `std/`**: Reuse `std/*` (including `std/schema_engine.gs`) and register reusable tools under `tools/`; do not clone parsers/buffers into disposable `*-hdr-pure-gs` directories.
+6. **Zero Report `.md` Bloat**: Record completion in the commit message, self-test, and `docs/ROADMAP.md` only—no new `SCORECARD_*.md` or duplicate status docs.
+
+
