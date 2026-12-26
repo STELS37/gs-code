@@ -69,6 +69,26 @@ exec_target() {
   exec "$_t" "$@"
 }
 
+exec_pure_gs_tool() {
+  _bin="$1"
+  shift
+  for _cand in     "$SCRIPTS_DIR/pure-gs/$_bin"     "$ROOT/.gs-cache/pure-gs/$_bin"     "$ROOT/.gs-cache/$_bin"; do
+    if [ -x "$_cand" ]; then
+      exec "$_cand" "$@"
+    fi
+  done
+  if command -v "$_bin" >/dev/null 2>&1; then
+    exec "$_bin" "$@"
+  fi
+  _src="$SCRIPTS_DIR/pure-gs/.gs"
+  if [ -f "$_src" ]; then
+    echo "GS_UNIFIED_CLI=FAIL (missing binary $_bin; checked $SCRIPTS_DIR/pure-gs, $ROOT/.gs-cache, PATH; source intact at $_src)" >&2
+  else
+    echo "GS_UNIFIED_CLI=FAIL (missing or non-executable: $SCRIPTS_DIR/pure-gs/$_bin)" >&2
+  fi
+  exit 1
+}
+
 case "$CMD" in
   help|-h|--help)
     usage
@@ -210,16 +230,16 @@ case "$CMD" in
     exec_target "$SCRIPTS_DIR/pure-gs/gs_trace_replay.elf" "$@"
     ;;
   map)
-    exec_target "$SCRIPTS_DIR/pure-gs/gs_map.elf" "$@"
+    exec_pure_gs_tool "gs_map.elf" "$@"
     ;;
   xray)
-    exec_target "$SCRIPTS_DIR/pure-gs/gs_xray_cli.elf" map "$@"
+    exec_pure_gs_tool "gs_xray_cli.elf" map "$@"
     ;;
   xray-impact)
-    exec_target "$SCRIPTS_DIR/pure-gs/gs_xray_cli.elf" impact "$@"
+    exec_pure_gs_tool "gs_xray_cli.elf" impact "$@"
     ;;
   semantic-audit)
-    exec_target "$SCRIPTS_DIR/pure-gs/gs_xray_cli.elf" audit "$@"
+    exec_pure_gs_tool "gs_xray_cli.elf" audit "$@"
     ;;
   impact)
     exec_target "$SCRIPTS_DIR/pure-gs/gs_impact_cli.elf" "$@"
