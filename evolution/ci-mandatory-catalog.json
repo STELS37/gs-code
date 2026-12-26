@@ -1508,6 +1508,34 @@
         "import os,struct,subprocess,tempfile; td=tempfile.TemporaryDirectory(prefix='gs_t13_'); elf=os.path.join(td.name,'t13.elf'); subprocess.run(['sh','scripts/gs-selfhost-compile.sh','selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25af_gate.gs',elf,'--regions','1','--scalars','0','--geo','10240,0,0,0,0,0,0,0','--region-result'],check=True); os.chmod(elf,0o755); n=10240; r=subprocess.run([elf],input=struct.pack('<Q',n)+b'\\x00'*(n*4),env={},capture_output=True,check=True); s=struct.unpack_from(f'<{n}i',r.stdout,0)[7936:7944]; assert s[0]==1 and s[1]==s[2] and s[2]>=608 and s[3]==0 and s[7]==1412510561,s; print(f'TLS13_CORE_P25AF_GATE=PASS {s[1]}/{s[2]} magic=0x{s[7]:08x}'); td.cleanup()"
       ],
       "status": "active"
+    },
+    {
+      "id": "test-multiarch-gs-lower",
+      "source": "scripts/test-multiarch-gs-lower.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-multiarch-gs-lower.py"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "multiarch_gs_lowering_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "std_and_core_compiler_gates"
+      ],
+      "command": [
+        "python3",
+        "scripts/test-multiarch-gs-lower.py"
+      ],
+      "status": "active"
     }
   ]
 }

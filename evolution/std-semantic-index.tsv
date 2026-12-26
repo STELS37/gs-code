@@ -1869,9 +1869,6 @@ b4ef4f335210b55f	std/schema_engine	emit_selftest	int	-	schema_engine.gs
 012a61a07730f91b	std/schema_engine	parse_fmt_arg	int	-	schema_engine.gs
 cb5b362b95b65948	std/schema_engine	read_all_step	int	-	schema_engine.gs
 fbdf85e80d652526	std/schema_engine	main	int	-	schema_engine.gs
-8a7626b01dcb4dab	std/schema_let_ternary_repro	repro_f1	ints	-	schema_let_ternary_repro.gs
-dbe9f938369280a5	std/schema_let_ternary_repro	repro_f2	ints	-	schema_let_ternary_repro.gs
-4f2a4131bbfe45c6	std/schema_let_ternary_repro	main	ints	-	schema_let_ternary_repro.gs
 1dd244e6399cb0fb	std/schema_selftest_gate	se_max_bytes	int	-	schema_selftest_gate.gs
 9961c9c346c93bb7	std/schema_selftest_gate	se_max_depth	int	-	schema_selftest_gate.gs
 8047c128b21f5db8	std/schema_selftest_gate	se_max_keys	int	-	schema_selftest_gate.gs

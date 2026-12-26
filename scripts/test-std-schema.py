@@ -92,8 +92,8 @@ def verify_std_sha256sums(std_dir: Path | None = None) -> int:
         digest, name = parts
         assert name not in entries, f"duplicate std/SHA256SUMS entry: {name}"
         entries[name] = digest.lower()
-    assert len(entries) >= 267, (
-        f"std/SHA256SUMS truncated: {len(entries)} entries (< 267)"
+    assert len(entries) >= 266, (
+        f"std/SHA256SUMS truncated: {len(entries)} entries (< 266)"
     )
     on_disk = sorted(p.name for p in target_std.glob("*.gs"))
     missing = [name for name in on_disk if name not in entries]
@@ -160,7 +160,7 @@ def run_guard_negative_selftest() -> int:
         for label, body in [
             ("sums-0", ""),
             ("sums-1", f"{fake_digest}  math.gs\n"),
-            ("sums-266", "".join(f"{fake_digest}  math.gs\n" if i == 0 else f"{fake_digest}  m{i}.gs\n" for i in range(266))),
+            ("sums-265", "".join(f"{fake_digest}  math.gs\n" if i == 0 else f"{fake_digest}  m{i}.gs\n" for i in range(265))),
         ]:
             (fake_std / "SHA256SUMS").write_text(body)
             try:

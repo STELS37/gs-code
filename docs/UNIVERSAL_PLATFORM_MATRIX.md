@@ -269,3 +269,56 @@ All 6 relocated single-context modules (`office_2048_contract.gs`, `greenchat_e2
 | `std/verify_io_net_gate.gs` | 4626 | yes | active CI/gate or core contract | CI:1 |
 | `std/verify_stdlib_p3_gate.gs` | 3826 | yes | active runtime probe/audit gate | repo:1 |
 | `std/verify_stdlib_p4_gate.gs` | 6841 | yes | active runtime probe/audit gate | repo:1 |
+
+## Step 8: Superseded Repro Cleanup, `schema_selftest_gate` Verification & 40 Single-Context `std/` Audit (Phase 1.30)
+
+- **CI / pre-commit floor (read-only verified)**: `.github/workflows/ci.yml` = `33` lines (`<=40`), `.githooks/pre-commit` = `41` lines (`<=45`).
+- **Removed superseded repro**: `std/schema_let_ternary_repro.gs` (`1,665` B, `0` code/CI/manifest refs, header `STATUS: FIXED & VERIFIED on origin/main`) deleted via `git rm`; dropped from `std/SHA256SUMS` (`267 -> 266`) and `evolution/std-semantic-index.tsv` (`-3` rows); `scripts/test-std-schema.py` floor updated (`>=267 -> >=266`, `sums-266 -> sums-265`). Live `std/*.gs` = `265`.
+- **Catalog hygiene**: registered upstream `scripts/test-multiarch-gs-lower.py` in `evolution/ci-mandatory-catalog.json` (`source` field) to preserve `CATALOG_OK`.
+- **`std/schema_selftest_gate.gs` verification**: standalone compile `sh scripts/gs-selfhost-compile.sh std/schema_selftest_gate.gs <out.elf>` → **`PASS`** (`8,778` B ELF), executed under `8B LE stdin + env -i PATH=""` → **`PASS rc=0`**. (Without 8B LE stdin + `--dep std/schema_engine.gs` it returned `RC_2`; keep consolidated with `scripts/test-std-schema.py` rather than adding a new script under Phase 0 moratorium.)
+- **Single-context (`1` external context) `std/*.gs` audit (`40` modules)**:
+  - Internal `std/` foundations (`std_importers > 0`): **`18`** — **KEEP**.
+  - Leaf single-context modules (`std_importers == 0`): **`22`** — `1` (`frame_abi_contract_core`) serves `4` integration contract files across `integration/e2e-contracts/` + `integration/e2e-triad/`; remaining `21` (mostly `benchmarks` header/stub specs `126–425` B) are top candidates to either gain a 2nd independent context or relocate out of `std/` (zero blind deletions).
+
+| Module | Sole External Context | Internal `std/` Importers | Bytes | Disposition |
+|---|---|---:|---:|---|
+| `std/hdr_status.gs` | benchmarks | 134 | 724 | KEEP (internal foundation) |
+| `std/char-class.gs` | benchmarks | 10 | 771 | KEEP (internal foundation) |
+| `std/http.gs` | benchmarks | 4 | 461 | KEEP (internal foundation) |
+| `std/elf.gs` | benchmarks | 3 | 269 | KEEP (internal foundation) |
+| `std/sha256-protocol.gs` | benchmarks | 2 | 405 | KEEP (internal foundation) |
+| `std/aes-gcm.gs` | benchmarks | 1 | 408 | KEEP (internal foundation) |
+| `std/compression.gs` | benchmarks | 1 | 311 | KEEP (internal foundation) |
+| `std/elf-stream.gs` | benchmarks | 1 | 241 | KEEP (internal foundation) |
+| `std/hmac_sha1.gs` | benchmarks | 1 | 2737 | KEEP (internal foundation) |
+| `std/http_contract.gs` | apps | 1 | 4961 | KEEP (internal foundation) |
+| `std/http_service.gs` | apps | 1 | 3684 | KEEP (internal foundation) |
+| `std/io_contract.gs` | apps | 1 | 4385 | KEEP (internal foundation) |
+| `std/kv_wal.gs` | apps | 1 | 2734 | KEEP (internal foundation) |
+| `std/net-address.gs` | benchmarks | 1 | 326 | KEEP (internal foundation) |
+| `std/net_contract.gs` | apps | 1 | 5525 | KEEP (internal foundation) |
+| `std/row-page.gs` | benchmarks | 1 | 296 | KEEP (internal foundation) |
+| `std/unicode.gs` | benchmarks | 1 | 366 | KEEP (internal foundation) |
+| `std/wire.gs` | benchmarks | 1 | 266 | KEEP (internal foundation) |
+| `std/base64-url.gs` | benchmarks | 0 | 361 | CANDIDATE (promote to 2nd ctx or relocate) |
+| `std/durable-queue.gs` | benchmarks | 0 | 243 | CANDIDATE (promote to 2nd ctx or relocate) |
+| `std/elf-http.gs` | benchmarks | 0 | 349 | CANDIDATE (promote to 2nd ctx or relocate) |
+| `std/elf-websocket.gs` | benchmarks | 0 | 366 | CANDIDATE (promote to 2nd ctx or relocate) |
+| `std/ext4_sb_hdr.gs` | benchmarks | 0 | 136 | CANDIDATE (promote to 2nd ctx or relocate) |
+| `std/frame_abi_contract_core.gs` | integration | 0 | 566 | KEEP (shared by 4 integration contracts) |
+| `std/grpc_frame_hdr.gs` | benchmarks | 0 | 145 | CANDIDATE (promote to 2nd ctx or relocate) |
+| `std/gzip_hdr_parse.gs` | benchmarks | 0 | 131 | CANDIDATE (promote to 2nd ctx or relocate) |
+| `std/http-response.gs` | benchmarks | 0 | 382 | CANDIDATE (promote to 2nd ctx or relocate) |
+| `std/http-server.gs` | benchmarks | 0 | 271 | CANDIDATE (promote to 2nd ctx or relocate) |
+| `std/json-integer.gs` | benchmarks | 0 | 247 | CANDIDATE (promote to 2nd ctx or relocate) |
+| `std/keccak.gs` | benchmarks | 0 | 373 | CANDIDATE (promote to 2nd ctx or relocate) |
+| `std/ntp_pkt_hdr.gs` | benchmarks | 0 | 126 | CANDIDATE (promote to 2nd ctx or relocate) |
+| `std/ordered-page.gs` | benchmarks | 0 | 280 | CANDIDATE (promote to 2nd ctx or relocate) |
+| `std/proc.gs` | benchmarks | 0 | 2362 | CANDIDATE (promote to 2nd ctx or relocate) |
+| `std/protobuf_varint_hdr.gs` | benchmarks | 0 | 140 | CANDIDATE (promote to 2nd ctx or relocate) |
+| `std/quic_short_hdr.gs` | benchmarks | 0 | 139 | CANDIDATE (promote to 2nd ctx or relocate) |
+| `std/storage-ownership.gs` | benchmarks | 0 | 250 | CANDIDATE (promote to 2nd ctx or relocate) |
+| `std/storage-rotate.gs` | benchmarks | 0 | 266 | CANDIDATE (promote to 2nd ctx or relocate) |
+| `std/storage-tree.gs` | benchmarks | 0 | 314 | CANDIDATE (promote to 2nd ctx or relocate) |
+| `std/timezone.gs` | benchmarks | 0 | 219 | CANDIDATE (promote to 2nd ctx or relocate) |
+| `std/unicode-nfc.gs` | benchmarks | 0 | 425 | CANDIDATE (promote to 2nd ctx or relocate) |
