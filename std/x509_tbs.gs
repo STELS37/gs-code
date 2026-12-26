@@ -213,3 +213,14 @@ fn x509_ocsp_window_ok(this_update:int, next_update:int, now_ts:int, max_age:int
 fn x509_ski_aki_match_ok(has_ski:int, has_aki:int, hash_match:int, is_root:int) -> int =
   (is_root != 0) ? ((has_ski != 0 && (has_aki == 0 || hash_match != 0)) ? 1 : 0) :
   (has_ski != 0 && has_aki != 0 && hash_match != 0) ? 1 : 0;
+
+// RFC 5280 CRL thisUpdate/nextUpdate & strictly ascending revoked-serial ordering check.
+fn x509_crl_revoked_order_ok(this_update:int, next_update:int, prev_serial:int, cur_serial:int) -> int =
+  (this_update >= next_update || prev_serial < 0) ? 0 :
+  (cur_serial > prev_serial) ? 1 : 0;
+
+// RFC 5280 NameConstraints permitted/excluded subtree depth bounds check.
+fn x509_nc_depth_ok(perm_depth:int, excl_depth:int, max_depth:int, host_labels:int) -> int =
+  (max_depth <= 0 || max_depth > 16) ? 0 :
+  (perm_depth < 0 || perm_depth > max_depth || excl_depth < 0 || excl_depth > max_depth) ? 0 :
+  (host_labels >= 1 && host_labels >= perm_depth) ? 1 : 0;

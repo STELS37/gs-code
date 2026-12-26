@@ -334,3 +334,13 @@ fn std_dns_dot_doh_pad_ok(alpn_kind:int, msg_len:int, pad_block:int) -> int =
 fn std_dns_qtype_policy_ok(qtype:int, is_zone_transfer:int) -> int =
   (is_zone_transfer != 0 || qtype == 255 || qtype == 252 || qtype == 251) ? 0 :
   (qtype >= 1 && qtype <= 65535) ? 1 : 0;
+
+// RFC 6891 EDNS0 UDP payload (512..4096), version==0 & DO-bit (32768) only in OPT flags.
+fn std_dns_edns0_do_ver_ok(udp_payload:int, opt_flags:int, version:int) -> int =
+  (version != 0 || udp_payload < 512 || udp_payload > 4096) ? 0 :
+  ((opt_flags & 32767) == 0 && opt_flags >= 0 && opt_flags <= 65535) ? 1 : 0;
+
+// RFC 9460 SVCB (64) / HTTPS (65) ServiceMode ALPN parameter list bounds check.
+fn std_dns_svcb_alpn_ok(rtype:int, svc_priority:int, alpn_count:int, alpn_total_len:int) -> int =
+  ((rtype != 64 && rtype != 65) || svc_priority <= 0 || svc_priority > 65535) ? 0 :
+  (alpn_count >= 1 && alpn_count <= 8 && alpn_total_len >= 2 && alpn_total_len <= 255) ? 1 : 0;
