@@ -4932,6 +4932,184 @@ effect(mmap, net_tcp, read, write, close) fn gm_brief_query_atlas(mem:int, mode:
 effect(mmap) fn gm_brief_is_err(resp:int, n:int) -> int =
   (n >= 3 && (buf_u64(resp, 0) & 16777215) == 5395013) ? 1 : 0;
 
+/// Match exact NUL-terminated "--swarm-ready" CLI flag.
+effect(mmap) fn gm_brief_is_swarm(p:int) -> int =
+  (buf_u64(p, 0) == 3273398267109649709 &&
+   (buf_u64(p, 8) & 1099511627775) == 521375147378 &&
+   buf_byte(p, 13) == 0) ? 1 : 0;
+
+/// Compare two byte slices [a..a+al) and [b..b+bl) for exact equality.
+effect(mmap) fn gm_sr_eq_step(ok:int, i:int, ctx:int) -> int =
+  (ok == 0 || i >= buf_u64(ctx, 16)) ? ok :
+  (buf_byte(buf_u64(ctx, 0), i) == buf_byte(buf_u64(ctx, 8), i) ? 1 : 0);
+
+/// Return 1 if byte slices [a..a+al) and [b..b+bl) are identical.
+effect(mmap) fn gm_sr_eq(a:int, al:int, b:int, bl:int, ctx:int) -> int =
+  al != bl ? 0 : (
+    let _u = gm_w3(ctx, a, b, al) in
+    iterate(gm_sr_eq_step, al, 1 + (_u & 0), ctx)
+  );
+
+/// Return 1 if slice [p..p+l) is empty, "-", or "none".
+effect(mmap) fn gm_sr_is_empty(p:int, l:int) -> int =
+  l == 0 ? 1 :
+  (l == 1 && buf_byte(p, 0) == 45) ? 1 :
+  (l == 4 && (buf_u64(p, 0) & 4294967295) == 1701736302) ? 1 : 0;
+
+/// Advance offset inside [pos..end) to next byte matching ch or end.
+effect(mmap) fn gm_sr_find_ch_step(pos:int, _i:int, ctx:int) -> int =
+  let buf = buf_u64(ctx, 0) in
+  let endp = buf_u64(ctx, 8) in
+  let ch = buf_u64(ctx, 16) in
+  pos >= endp ? endp :
+  (buf_byte(buf, pos) == ch ? pos : pos + 1);
+
+/// Find byte ch in buf starting at start up to endp; returns endp if absent.
+effect(mmap) fn gm_sr_find_ch(buf:int, start:int, endp:int, ch:int, ctx:int) -> int =
+  let _u = gm_w3(ctx, buf, endp, ch) in
+  iterate(gm_sr_find_ch_step, endp - start, start + (_u & 0), ctx);
+
+/// Advance to start of TSV column target inside line [ls..le); returns le if missing.
+effect(mmap) fn gm_sr_col_step(pos:int, idx:int, ctx:int) -> int =
+  let target = buf_u64(ctx, 16) in
+  let endp = buf_u64(ctx, 8) in
+  (idx >= target || pos >= endp) ? pos : (
+    let buf = buf_u64(ctx, 0) in
+    let nxt = gm_sr_find_ch(buf, pos, endp, 9, ctx + 32) in
+    nxt < endp ? nxt + 1 : endp
+  );
+
+/// Write column [start, len) into out[0..15] for 0-based col_idx; returns 1 if column exists.
+effect(mmap) fn gm_sr_get_col(buf:int, ls:int, le:int, col_idx:int, ctx:int, out:int) -> int =
+  let _u = gm_w3(ctx, buf, le, col_idx) in
+  let cs = col_idx == 0 ? ls : iterate(gm_sr_col_step, col_idx, ls + (_u & 0), ctx) in
+  cs >= le ? (
+    let _z = gm_w2(out, ls, 0) in
+    0 + (_z & 0)
+  ) : (
+    let ce = gm_sr_find_ch(buf, cs, le, 9, ctx + 32) in
+    let _w = gm_w2(out, cs, ce - cs) in
+    1 + (_w & 0)
+  );
+
+/// Check whether line contains a DONE row matching target id slice.
+effect(mmap) fn gm_sr_is_done_step(pos:int, _i:int, ctx:int) -> int =
+  let buf = buf_u64(ctx, 0) in
+  let n = buf_u64(ctx, 8) in
+  let found = buf_u64(ctx, 32) in
+  (found == 1 || pos >= n) ? n : (
+    let le = gm_sr_find_ch(buf, pos, n, 10, ctx + 64) in
+    let nxt = le < n ? le + 1 : n in
+    (le > pos && buf_byte(buf, pos) != 35) ? (
+      let out = ctx + 128 in
+      let h0 = gm_sr_get_col(buf, pos, le, 0, ctx + 160, out) in
+      let id_s = buf_u64(out, 0) in
+      let id_l = buf_u64(out, 8) in
+      let h1 = gm_sr_get_col(buf, pos, le, 1, ctx + 160, out) in
+      let st_s = buf_u64(out, 0) in
+      let st_l = buf_u64(out, 8) in
+      let dep_p = buf_u64(ctx, 16) in
+      let dep_l = buf_u64(ctx, 24) in
+      let is_d = (h0 == 1 && h1 == 1 && st_l == 4 &&
+                  (buf_u64(buf + st_s, 0) & 4294967295) == 1162760004 &&
+                  gm_sr_eq(buf + id_s, id_l, dep_p, dep_l, ctx + 192) == 1) ? 1 : 0 in
+      let _f = is_d == 1 ? buf_set_u64(ctx, 32, 1) : 0 in
+      nxt + (_f & 0)
+    ) : nxt
+  );
+
+/// Return 1 if dependency id [dep_p..dep_p+dep_l) has status DONE in roadmap TSV.
+effect(mmap) fn gm_sr_is_done(buf:int, n:int, dep_p:int, dep_l:int, dctx:int) -> int =
+  let _u = gm_w5(dctx, buf, n, dep_p, dep_l, 0) in
+  let _r = iterate(gm_sr_is_done_step, n, 0 + (_u & 0), dctx) in
+  buf_u64(dctx, 32) + (_r & 0);
+
+/// Verify each comma-separated token in depends_on is DONE in roadmap TSV.
+effect(mmap) fn gm_sr_deps_step(pos:int, _i:int, ctx:int) -> int =
+  let buf = buf_u64(ctx, 0) in
+  let endp = buf_u64(ctx, 8) in
+  let ok = buf_u64(ctx, 16) in
+  (ok == 0 || pos >= endp) ? endp : (
+    let ce = gm_sr_find_ch(buf, pos, endp, 44, ctx + 64) in
+    let tl = ce - pos in
+    let tok_ok = gm_sr_is_empty(buf + pos, tl) == 1 ? 1 :
+                 gm_sr_is_done(buf, buf_u64(ctx, 24), buf + pos, tl, ctx + 256) in
+    let _o = tok_ok == 0 ? buf_set_u64(ctx, 16, 0) : 0 in
+    (ce < endp ? ce + 1 : endp) + (_o & 0)
+  );
+
+/// Return 1 if depends_on field [ds..ds+dl) is empty or all dependencies are DONE.
+effect(mmap) fn gm_sr_deps_ok(buf:int, n:int, ds:int, dl:int, ctx:int) -> int =
+  gm_sr_is_empty(buf + ds, dl) == 1 ? 1 : (
+    let _u = gm_w4(ctx, buf, ds + dl, 1, n) in
+    let _r = iterate(gm_sr_deps_step, dl + 1, ds + (_u & 0), ctx) in
+    buf_u64(ctx, 16) + (_r & 0)
+  );
+
+/// Emit one roadmap row if status==OPEN, unlocked, and all depends_on are DONE.
+effect(mmap, write) fn gm_sr_scan_step(pos:int, _i:int, ctx:int) -> int =
+  let buf = buf_u64(ctx, 0) in
+  let n = buf_u64(ctx, 8) in
+  pos >= n ? n : (
+    let le = gm_sr_find_ch(buf, pos, n, 10, ctx + 64) in
+    let nxt = le < n ? le + 1 : n in
+    (le > pos && buf_byte(buf, pos) != 35) ? (
+      let out = ctx + 128 in
+      let h1 = gm_sr_get_col(buf, pos, le, 1, ctx + 160, out) in
+      let st_s = buf_u64(out, 0) in
+      let st_l = buf_u64(out, 8) in
+      let is_open = (h1 == 1 && st_l == 4 &&
+                     (buf_u64(buf + st_s, 0) & 4294967295) == 1313165391) ? 1 : 0 in
+      is_open == 0 ? nxt : (
+        let h6 = gm_sr_get_col(buf, pos, le, 6, ctx + 160, out) in
+        let lk_ok = h6 == 0 ? 1 : gm_sr_is_empty(buf + buf_u64(out, 0), buf_u64(out, 8)) in
+        lk_ok == 0 ? nxt : (
+          let h7 = gm_sr_get_col(buf, pos, le, 7, ctx + 160, out) in
+          let dp_ok = h7 == 0 ? 1 :
+                      gm_sr_deps_ok(buf, n, buf_u64(out, 0), buf_u64(out, 8), ctx + 512) in
+          dp_ok == 0 ? nxt : (
+            let _w = sys_write(1, buf + pos, le - pos) + gm_o_nl() in
+            let _c = buf_set_u64(ctx, 16, buf_u64(ctx, 16) + 1) in
+            nxt + ((_w + _c) & 0)
+          )
+        )
+      )
+    ) : nxt
+  );
+
+/// Handle "gs brief --swarm-ready": list OPEN unlocked ready rows from atlas-roadmap.tsv.
+effect(mmap, fs_rw, read, write, close, exit_group) fn gm_do_brief_swarm(mem:int, argc:int, base:int, root_ptr:int) -> int =
+  argc > base + 1 ? (
+    let bad = cli_argv_ptr(base + 1) in
+    let _w = gm_err_unk_opt_brief(bad, gm_cstr_len(bad)) in
+    sys_exit(2 + (_w & 0))
+  ) : (
+    let pbuf = mem + 1024 in
+    let tbuf = mem + 4096 in
+    let sctx = mem + 2048 in
+    let rl = gm_copy_cstr_n(sctx, pbuf, root_ptr, 200) in
+    let _ap = gm_w4(pbuf + rl, 7598827579867817263, 8314045634205150831, 8097873882887713325, 1987277870) in
+    let fd = sys_openat(0 - 100, pbuf + (_ap & 0), 131072, 0) in
+    fd < 0 ? (
+      let _w = sys_write(2, "WHAT: missing evolution/atlas-roadmap.tsv\nWHY: --swarm-ready requires live roadmap via O_NOFOLLOW (Invariant #2/#9)\nFIX: gs brief --root <repo_root> --swarm-ready | gs-atlas sync\n", 179) in
+      sys_exit(2 + (_w & 0))
+    ) : (
+      let nr = sys_read(fd, tbuf, 58000) in
+      let _cl = sys_close(fd) in
+      nr <= 0 ? (
+        let _w = sys_write(2, "WHAT: unreadable evolution/atlas-roadmap.tsv\nWHY: --swarm-ready requires non-empty roadmap TSV (Invariant #2/#9)\nFIX: gs brief --root <repo_root> --swarm-ready | gs-atlas sync\n", 176) in
+        sys_exit(2 + ((_cl + _w) & 0))
+      ) : (
+        let _hdr = sys_write(1, "=== GS BRIEF --SWARM-READY ===\n", 31) in
+        let _u = gm_w3(sctx, tbuf, nr, 0) in
+        let _sc = iterate(gm_sr_scan_step, nr, 0 + ((_cl + _u) & 0), sctx) in
+        let cnt = buf_u64(sctx, 16) + (_sc & 0) in
+        let _ft = sys_write(1, "SWARM_READY=", 12) + gu_emit_u64(1, sctx + 192, cnt) + gm_o_nl() in
+        sys_exit(0 + ((_hdr + _ft) & 0))
+      )
+    )
+  );
+
 effect(mmap, fs_rw, net_tcp, read, write, close, exit_group) fn gm_do_brief(mem:int, argc:int, base:int, root_ptr:int) -> int =
   argc <= base ? (
     let _w = sys_write(2, "WHAT: missing target for 'gs brief'\nWHY: brief requires a symbol name or file path (Invariant #9)\nFIX: gs brief <symbol_or_file>  (e.g. gs brief ga_do_check)\n", 158) in
@@ -4940,9 +5118,10 @@ effect(mmap, fs_rw, net_tcp, read, write, close, exit_group) fn gm_do_brief(mem:
     let q = cli_argv_ptr(base) in
     let ql = gm_cstr_len(q) in
     gm_brief_is_help(q) == 1 ? (
-      let _w = sys_write(1, "Usage: gs brief <symbol_or_file>\nReturns invariants, live RAM atlas matches/callers, protected zones, and one verify command.\n", 126) in
+      let _w = sys_write(1, "Usage: gs brief <symbol_or_file> | --swarm-ready\nReturns invariants, live RAM atlas matches/callers, protected zones, and one verify command.\n", 142) in
       sys_exit(0 + (_w & 0))
     ) :
+    gm_brief_is_swarm(q) == 1 ? gm_do_brief_swarm(mem, argc, base, root_ptr) :
     buf_byte(q, 0) == 45 ? (
       let _w = gm_err_unk_opt_brief(q, ql) in
       sys_exit(2 + (_w & 0))
