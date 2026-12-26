@@ -771,10 +771,9 @@ fn lookup_builtin(b:int, p1:int, idlen:int) -> int =
   h == 3985678316 ? -11 : // buf_set_byte
   h == 2927691195 ? -4 : // buf_set_u64
   h == 3153410716 ? -3 : // buf_u64
-  h == 3127295859 ? -49 : // cli_argc
-  h == 3446070620 ? -50 : // cli_argv
-  h == 2020290989 ? -51 : // cli_argv_ptr
-  h == 14673699 ? -52 : // cli_argv_byte
+  h == 3127295859 ? -33 : // cli_argc
+  h == 3446070620 ? -33 : // cli_argv
+  h == 2020290989 ? -33 : // cli_argv_ptr
   h == 1149050063 ? -1043 : // sys_accept
   h == 2754557364 ? -1049 : // sys_bind
   h == 1584764500 ? -1090 : // sys_chmod
@@ -826,6 +825,8 @@ fn lookup_builtin(b:int, p1:int, idlen:int) -> int =
   h == 3779217222 ? -46 : // bslice_cstr_len
   h == 63108450 ? -47 : // bslice_copy_n
   h == 3951259209 ? -48 : // bslice_get_u16_le
+  h == 2212156758 ? -49 : // std_json_is_high_surrogate
+  h == 4261374306 ? -50 : // std_json_is_low_surrogate
   h == 3421806369 ? -1288 : // sys_accept4
   h == 3813692886 ? -38 : // buf_copy
   h == 2426550408 ? -39 : // load_byte
@@ -923,9 +924,8 @@ fn emit_ext_builtin(b:int, sid:int, nargs:int) -> int =
   sid == -46 ? emit_b2(emit_b6(emit_b6(emit_b6(emit_b6(b, 89, 95, 49, 192, 72, 133), 255, 126, 16, 72, 57, 200), 125, 11, 128, 60, 7, 0), 116, 5, 72, 255, 192, 235), 240, 80) :
   sid == -47 ? emit_b4(emit_b6(emit_b6(emit_b6(b, 89, 91, 94, 90, 95, 72), 1, 222, 72, 1, 215, 49), 192, 72, 133, 201, 126, 3), 252, 243, 164, 80) :
   sid == -48 ? emit_u8(emit_b6(b, 91, 88, 15, 183, 4, 24), 80) :
-  sid == -49 ? emit_u8(emit_q(b, 18014923116546888), 80) :
-  (sid == -50 || sid == -51) ? emit_b4(emit_b3(emit_q(emit_q(emit_q(emit_q(b, 2195746183840805211), 18014923117071176), 903895390180030792), -3925652334272544219), 116, 4, 72), 139, 4, 217, 80) :
-  sid == -52 ? emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(b, 8708700851959585625), -8410409113174587330), 4127549333370971412), -9068819686196740653), 2266667982354661376), 8417937201451797320), -8848943565180096234), 393165812905309439), 5834564976509386568) :
+  sid == -49 ? emit_b4(emit_b6(emit_b6(emit_b6(b, 95, 72, 129, 239, 0, 216), 0, 0, 72, 129, 255, 255), 3, 0, 0, 15, 150, 192), 15, 182, 192, 80) :
+  sid == -50 ? emit_b4(emit_b6(emit_b6(emit_b6(b, 95, 72, 129, 239, 0, 220), 0, 0, 72, 129, 255, 255), 3, 0, 0, 15, 150, 192), 15, 182, 192, 80) :
   emit_u8(emit_u32(emit_b3(emit_u32(emit_b4(b, 72, 139, 132, 36), (nargs >= 3 ? nargs - 3 : 0) * 8), 72, 129, 196), nargs * 8), 80);
 
 effect(mmap)
@@ -967,7 +967,7 @@ fn emit_call(b:int, target_sid:int, nargs:int) -> int =
   target_sid == -37 ? emit_mmap_rw(b) : (
   (target_sid <= -1000 && target_sid > -2000) ? emit_sys_nr(b, 0 - 1000 - target_sid, nargs) : (
   target_sid <= -50000 ? (let cv = 0 - 100000 - target_sid in cv < 0 ? emit_u8(emit_b2(emit_u32(emit_u8(b, 184), cv), 72, 152), 80) : emit_u8(emit_u32(emit_u8(b, 184), cv), 80)) : (
-  (target_sid <= -22 && target_sid >= -52) ? emit_ext_builtin(b, target_sid, nargs) : (
+  (target_sid <= -22 && target_sid >= -48) ? emit_ext_builtin(b, target_sid, nargs) : (
     let n_reg = nargs > 6 ? 6 : nargs in
     let n_stk = nargs > 6 ? (nargs - 6) : 0 in
     let b0 = n_stk > 0 ? iterate(emit_save_stk_arg_step, n_stk, b) : b in

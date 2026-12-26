@@ -6,6 +6,7 @@
 //   --selftest
 //   scan <symbol> <file1.gs> [file2.gs ...]
 
+import std/slice
 fn ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
 fn wr_b(p:int, off:int, v:int) -> int =
   let r = buf_set_byte(p, off, v & 255) in (r >= 0) ? p : p;

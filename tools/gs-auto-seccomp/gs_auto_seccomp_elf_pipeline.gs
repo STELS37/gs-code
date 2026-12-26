@@ -17,6 +17,7 @@
 // arch: 0=x86_64 (0xc000003e) 1=aarch64 (0xc00000b7) 2=wasm32 (capability-import boundary)
 // deny: 0=SECCOMP_RET_KILL_PROCESS (0x80000000) 1=SECCOMP_RET_ERRNO|EPERM (0x00050001)
 
+import std/slice
 effect(write)
 fn fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 

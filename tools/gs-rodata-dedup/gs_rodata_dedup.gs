@@ -47,6 +47,7 @@
 //   RODATA_DEDUP raw=<N> pool=<M> sav=<S> lits=<L> uniq=<U> dup=<D> chnk=<C> rt=<0|1> ovf=<0|1>
 // Exit codes: 0=OK, 1=argc, 2=io/mmap, 3=pool_overflow(>1048576B/16chunks), 4=table_overflow, 5=rt_mismatch
 
+import std/slice
 fn m32(x:int) -> int = x & 4294967295;
 
 effect(mmap)

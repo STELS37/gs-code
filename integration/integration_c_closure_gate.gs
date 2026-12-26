@@ -8,6 +8,7 @@
 //   1024..2047: file read scratch buffer (ELF magic / manifest check)
 //   8192..    : static NUL-terminated paths and messages
 
+import std/slice
 effect(openat) fn fx_open_ro(p:int) -> int = sys_openat(0 - 100, p, 0, 0);
 effect(read)   fn fx_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
 effect(write)  fn fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);

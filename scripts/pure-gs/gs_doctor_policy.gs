@@ -1,4 +1,5 @@
 // Pure-GS zero-libc policy core for scripts/gs-doctor.sh
+import std/slice
 effect(write)
 fn fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 

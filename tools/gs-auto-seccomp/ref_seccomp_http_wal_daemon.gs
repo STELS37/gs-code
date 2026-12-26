@@ -7,6 +7,7 @@
 //   mode=3 wal_verify(h0, s1, t1, s2, t2)           -> 8B LE 1/0
 //   mode=4 effect_mask                              -> 8B LE 367
 
+import std/slice
 effect(write)
 fn fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
