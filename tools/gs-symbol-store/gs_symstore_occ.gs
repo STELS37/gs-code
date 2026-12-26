@@ -446,6 +446,11 @@ fn verify_gs_source(b:int, src_off:int, len:int) -> int =
     rd64(b1, 2136) >= rd64(b1, 2128)) ? 0 : -1);
 
 // ---- Atomic filesystem primitives ----
+effect(mmap, openat, write, close)
+fn write_obj_excl(b:int, path_off:int, src_off:int, len:int) -> int =
+  let fd = sys_openat(-100, b + path_off, 524993, 384) in
+  fd == -17 ? 0 : (fd < 0 ? -1 : (let w = write_all(b, fd, src_off, len) in let cl = sys_close(fd) in (w == 0 && cl == 0) ? 0 : -1));
+
 effect(mmap, openat, write, close, rename, unlink, getpid)
 fn write_file_atomic(b:int, path_off:int, src_off:int, len:int) -> int =
   let plen = slen_at(b, path_off, 480) in
@@ -526,6 +531,7 @@ fn parse_u64_step(b:int, i:int) -> int =
      (let z = wr64(b, 2428, 1) in b + (z & 0)) :
      (let z = wr64(b, 2412, rd64(b, 2412) * 10 + (c - 48)) in b + (z & 0)));
 
+effect(mmap)
 fn parse_u64_at(b:int, off:int, cap:int) -> int =
   let z = wr64(b, 2412, 0) + wr64(b, 2420, off) + wr64(b, 2428, 0) in
   let b1 = iterate(parse_u64_step, cap, b + (z & 0)) in
@@ -539,6 +545,7 @@ fn find_tab_step(b:int, i:int) -> int =
      ((c == 0 || c == 10) ?
        (let z = wr64(b, 2436, 999999) in b + (z & 0)) : b));
 
+effect(mmap)
 fn find_tab_at(b:int, off:int, cap:int) -> int =
   let z = wr64(b, 2420, off) + wr64(b, 2436, -1) in
   let b1 = iterate(find_tab_step, cap, b + (z & 0)) in
@@ -601,6 +608,7 @@ fn read_ref_hash(b:int, ref_path:int, hash_out:int) -> int =
      let z = buf_set_byte(b1, hash_out + 64, 0) in 1);
 
 // ---- String table initializer (strings placed cleanly at 16400+) ----
+effect(mmap)
 fn ps(b:int, off:int, c0:int, c1:int, c2:int, c3:int) -> int =
   buf_set_byte(b, off, c0) + buf_set_byte(b, off + 1, c1) +
   buf_set_byte(b, off + 2, c2) + buf_set_byte(b, off + 3, c3);
@@ -884,7 +892,7 @@ fn commit_one(b:int, store_off:int, sym_off:int, base_off:int, src_path_off:int)
        (let ul = sys_unlink(b3 + 10624) in
         let z = wr64(b3, 2120, has_prev) in
         3) :
-     (let ow = write_file_atomic(b3, 11136, 262144, src_len) in
+     (let ow = write_obj_excl(b3, 11136, 262144, src_len) in
       ow != 0 ?
         (let ul = sys_unlink(b3 + 10624) in 1) :
       (let p0 = buf_app_bytes(b3, 13824, 0, 13184, 64, 500) in

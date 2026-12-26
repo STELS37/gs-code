@@ -522,6 +522,7 @@ fn append_file_sync(b:int, path_off:int, data_off:int, len:int, do_sync:int) -> 
 // Scalar slots (free in gs_symstore_dag.gs):
 //   3432=paren, 3440=brace, 3448=brack, 3456=in_str, 3464=in_cmt, 3472=esc,
 //   3480=err, 3488=src_off, 3496=fn_cnt, 3504=arrow_cnt, 3512=in_eff, 3520=src_len, 3528=eff_chars
+effect(mmap)
 fn is_id_ch(c:int) -> int =
   ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57) || c == 95) ? 1 : 0;
 
@@ -645,7 +646,8 @@ fn occ_commit_core(b:int, emit_json:int, do_sync:int, prechecked:int) -> int =
      (rd64(b13, 3608) == 0 && acquire_lease(b15, 9600) != 0) ?
        (emit_json != 0 ? (let e = emit_err(b15, 16770, 8500000, 16844) in (e >= 0 ? 3 : 3)) : 3) :
      (let b17 = build_store_file(b15, 10112, 16406, 4, 13696, 12800, 16551, 4) in
-      let has_prev = read_ref_record(b17, 10112, 13184, 13440, 13312) == 0 ? 1 : 0 in
+      let exp_none = (prechecked != 0 && seq_at(b17, 15104, 16683, 8) != 0) ? 1 : 0 in
+      let has_prev = exp_none != 0 ? 0 : (read_ref_record(b17, 10112, 13184, 13440, 13312) == 0 ? 1 : 0) in
       let prev_str = has_prev != 0 ? 13184 : 16683 in
       seq_at(b17, 15104, prev_str, 128) == 0 ?
         (let ul = rd64(b17, 3608) != 0 ? 0 : sys_unlink(b17 + 9600) in
@@ -770,8 +772,6 @@ fn batch_val_step(b:int, i:int) -> int =
    (verify_gs_source(b3, dst_off, prop_len) != 0 ? (b3 + (wr64(b3, 3424, 4) & 0)) :
     (let symlen = slen_at(b3, 8500000, 256) in
      let b4 = sha256_hex_at(b3, 8500000, symlen, 12800) in
-     let b5 = make_shard2(b4, 13696, 12800) in
-     let b7 = build_store_file(b5, 10112, 16406, 4, 13696, 12800, 16551, 4) in
      (use_c == 0 ? b4 :
       (let b8 = sha256_hex_at(b4, dst_off, prop_len, 12928) in
        let b9 = compute_sig_sha_reuse(b8, dst_off, prop_len, 12928, 13056) in
@@ -787,7 +787,7 @@ fn batch_commit_step(b:int, i:int) -> int =
   let idx = 3 + i * 3 in
   (idx + 2) >= argc ? b :
   (let b1 = copy_argv(b, idx, 8500000) in
-   let b2 = copy_argv(b1, idx + 1, 14480) in
+   let b2 = (i < 512 && rd64(b1, 9000000 + (i << 8)) != 0) ? b1 : copy_argv(b1, idx + 1, 14480) in
    let b3 = copy_argv(b2, idx + 2, 15104) in
    let z0 = wr64(b3, 3576, i) in
    let rc = occ_commit_core(b3 + (z0 & 0), 0, 0, 1) in
