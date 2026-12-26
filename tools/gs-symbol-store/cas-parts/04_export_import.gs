@@ -46,9 +46,9 @@ fn exp_obj_inner_entry(b:int, _k:int) -> int =
 
 effect(mmap, openat, fstat, getdents64, read, write, close)
 fn exp_obj_inner_loop(b:int, _k:int) -> int =
-  rd64(b, 2640) != 0 ? b :
+  (rd64(b, 2640) != 0 || rd64(b, 2720) != 0) ? b :
   (let n2 = sys_getdents64(rd64(b, 2232), b + 49152, 16384) in
-   n2 <= 0 ? b :
+   n2 <= 0 ? ((wr64(b, 2720, 1) & 0) + b) :
    (let z = wr64(b, 2240, n2) + wr64(b, 2248, 0) + wr64(b, 2264, 0) in
     iterate(exp_obj_inner_entry, 512, b)));
 
@@ -65,16 +65,16 @@ fn exp_obj_outer_entry(b:int, _k:int) -> int =
      (let b1 = build_path4(b, 11136, 10624, name_off, 0, 0) in
       let sfd = sys_openat(-100, b1 + 11136, 720896, 0) in
       sfd < 0 ? b1 :
-      (let z1 = wr64(b1, 2232, sfd) in
+      (let z1 = wr64(b1, 2232, sfd) + wr64(b1, 2720, 0) in
        let b2 = iterate(exp_obj_inner_loop, 64, b1) + (z1 & 0) in
        let cl = sys_close(sfd) in
        b2)) : b);
 
 effect(mmap, openat, fstat, getdents64, read, write, close)
 fn exp_obj_outer_loop(b:int, _k:int) -> int =
-  rd64(b, 2640) != 0 ? b :
+  (rd64(b, 2640) != 0 || rd64(b, 2728) != 0) ? b :
   (let n1 = sys_getdents64(rd64(b, 2208), b + 32768, 16384) in
-   n1 <= 0 ? b :
+   n1 <= 0 ? ((wr64(b, 2728, 1) & 0) + b) :
    (let z = wr64(b, 2216, n1) + wr64(b, 2224, 0) + wr64(b, 2256, 0) in
     iterate(exp_obj_outer_entry, 512, b)));
 
@@ -103,9 +103,9 @@ fn exp_ref_inner_entry(b:int, _k:int) -> int =
 
 effect(mmap, openat, fstat, getdents64, read, write, close)
 fn exp_ref_inner_loop(b:int, _k:int) -> int =
-  rd64(b, 2640) != 0 ? b :
+  (rd64(b, 2640) != 0 || rd64(b, 2720) != 0) ? b :
   (let n2 = sys_getdents64(rd64(b, 2232), b + 49152, 16384) in
-   n2 <= 0 ? b :
+   n2 <= 0 ? ((wr64(b, 2720, 1) & 0) + b) :
    (let z = wr64(b, 2240, n2) + wr64(b, 2248, 0) + wr64(b, 2264, 0) in
     iterate(exp_ref_inner_entry, 512, b)));
 
@@ -122,16 +122,16 @@ fn exp_ref_outer_entry(b:int, _k:int) -> int =
      (let b1 = build_path4(b, 11136, 10624, name_off, 0, 0) in
       let sfd = sys_openat(-100, b1 + 11136, 720896, 0) in
       sfd < 0 ? b1 :
-      (let z1 = wr64(b1, 2232, sfd) in
+      (let z1 = wr64(b1, 2232, sfd) + wr64(b1, 2720, 0) in
        let b2 = iterate(exp_ref_inner_loop, 64, b1) + (z1 & 0) in
        let cl = sys_close(sfd) in
        b2)) : b);
 
 effect(mmap, openat, fstat, getdents64, read, write, close)
 fn exp_ref_outer_loop(b:int, _k:int) -> int =
-  rd64(b, 2640) != 0 ? b :
+  (rd64(b, 2640) != 0 || rd64(b, 2728) != 0) ? b :
   (let n1 = sys_getdents64(rd64(b, 2208), b + 32768, 16384) in
-   n1 <= 0 ? b :
+   n1 <= 0 ? ((wr64(b, 2728, 1) & 0) + b) :
    (let z = wr64(b, 2216, n1) + wr64(b, 2224, 0) + wr64(b, 2256, 0) in
     iterate(exp_ref_outer_entry, 512, b)));
 
@@ -160,9 +160,9 @@ fn exp_snap_entry(b:int, _k:int) -> int =
 
 effect(mmap, openat, fstat, getdents64, read, write, close)
 fn exp_snap_loop(b:int, _k:int) -> int =
-  rd64(b, 2640) != 0 ? b :
+  (rd64(b, 2640) != 0 || rd64(b, 2736) != 0) ? b :
   (let n = sys_getdents64(rd64(b, 2400), b + 32768, 16384) in
-   n <= 0 ? b :
+   n <= 0 ? ((wr64(b, 2736, 1) & 0) + b) :
    (let z = wr64(b, 2408, n) + wr64(b, 2416, 0) + wr64(b, 2424, 0) in
     iterate(exp_snap_entry, 512, b)));
 
@@ -192,7 +192,7 @@ fn cmd_export(b:int) -> int =
       let bo1 = (bz & 0) + (build_path4(bh, 10624, 8192, 16398, 0, 0)) in
       let rfd1 = sys_openat(-100, bo1 + 10624, 720896, 0) in
       let bo2 = rfd1 >= 0 ?
-        (let zz = wr64(bo1, 2208, rfd1) in
+        (let zz = wr64(bo1, 2208, rfd1) + wr64(bo1, 2728, 0) in
          let bx = iterate(exp_obj_outer_loop, 64, bo1) + (zz & 0) in
          let c1 = sys_close(rfd1) in bx) : bo1 in
       rd64(bo2, 2640) != 0 ? 1 :
@@ -200,7 +200,7 @@ fn cmd_export(b:int) -> int =
       (let br1 = build_path4(bo2, 10624, 8192, 16406, 0, 0) in
        let rfd2 = sys_openat(-100, br1 + 10624, 720896, 0) in
        let br2 = rfd2 >= 0 ?
-         (let zz = wr64(br1, 2208, rfd2) in
+         (let zz = wr64(br1, 2208, rfd2) + wr64(br1, 2728, 0) in
           let bx = iterate(exp_ref_outer_loop, 64, br1) + (zz & 0) in
           let c2 = sys_close(rfd2) in bx) : br1 in
        rd64(br2, 2640) != 0 ? 1 :
@@ -222,7 +222,7 @@ fn cmd_export(b:int) -> int =
               ((wr64(by, 2632, rd64(by, 2632) + 1) & 0) + ((wr64(by, 2600, rd64(by, 2600) + 1) & 0) + by))))) :
           (let dfd = sys_openat(-100, bs1 + 11648, 720896, 0) in
            dfd >= 0 ?
-             (let zz = wr64(bs1, 2400, dfd) in
+             (let zz = wr64(bs1, 2400, dfd) + wr64(bs1, 2736, 0) in
               let bx = iterate(exp_snap_loop, 64, bs1) + (zz & 0) in
               let c3 = sys_close(dfd) in bx) : bs1) in
         rd64(bs2, 2640) != 0 ? rd64(bs2, 2640) :
