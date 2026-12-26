@@ -36,7 +36,7 @@
 //     +24 p_name_off[0..5], +48 p_name_len[0..5], +72 is_block
 //   212992..229375: operator stack (2048 * 8 B): +0 kind (1=op,2=lparen), +1 prec, +4 val
 //   229376..245759: call frame stack (512 * 16 B): +0 target_sid, +8 arg_count
-//   245760..246271: local/param var table for current fn (16 * 16 B): +0 name_off (u32), +4 name_len (u32)
+//   245760..246783: local/param var table for current fn (64 * 16 B): +0 name_off (u32), +4 name_len (u32)
 //   249856..258047: control-flow stack (64 * 16 B): +0 kind (1=if_then,2=if_else,3=while), +4 p0 (u32), +8 p1 (u32)
 //   262144..327679: emitted x86-64 code buffer for current fn (64 KB)
 //   327680..360447: reloc table for current fn (4096 * 8 B): +0 patch_off, +4 target_sid
@@ -521,7 +521,7 @@ fn lookup_sym(b:int, off:int, len:int) -> int =
     )
   );
 
-// Local/param variable table helpers (max 16 slots at 245760 + idx*16)
+// Local/param variable table helpers (max 64 slots at 245760 + idx*16)
 effect(mmap)
 fn lookup_var_step(acc:int, i:int, b:int) -> int =
   acc >= 0 ? acc : (
@@ -540,12 +540,28 @@ fn add_var(b:int, off:int, len:int) -> int =
   let ex = lookup_var(b, off, len) in
   ex >= 0 ? ex : (
     let nv = rd64(b, 184) in
-    nv >= 16 ? -1 : (
+    nv >= 64 ? -1 : (
       let vo = 245760 + nv * 16 in
       let _w = wr32(b, vo, off) + wr32(b, vo + 4, len) + wr64(b, 184, nv + 1) in
       _w != 999999999 ? nv : nv
     )
   );
+
+
+// Emit disp32 load/store for up to 64 local/param slots within sub rsp, 512 frame
+effect(mmap)
+fn emit_load_var_push(b:int, vidx:int) -> int =
+  let disp = 0 - ((vidx + 1) * 8) in
+  vidx < 16
+    ? emit_b5(b, 72, 139, 69, (256 - (vidx + 1) * 8) & 255, 80)
+    : emit_u8(emit_u32(emit_b3(b, 72, 139, 133), disp), 80);
+
+effect(mmap)
+fn emit_pop_store_var(b:int, vidx:int) -> int =
+  let disp = 0 - ((vidx + 1) * 8) in
+  vidx < 16
+    ? emit_b5(b, 88, 72, 137, 69, (256 - (vidx + 1) * 8) & 255)
+    : emit_u32(emit_b4(b, 88, 72, 137, 133), disp);
 
 effect(mmap)
 fn init_param_var_step(b:int, i:int) -> int =
@@ -816,8 +832,7 @@ fn compile_expr_step(b:int, i:int) -> int =
           ) : (
             let vidx = lookup_var(b, p1, idlen) in
             vidx < 0 ? (wr64(b, 72, 46) != 999999999 ? b : b) : (
-              let disp = (256 - (vidx + 1) * 8) & 255 in
-              let b1 = emit_b5(b, 72, 139, 69, disp, 80) in
+              let b1 = emit_load_var_push(b, vidx) in
               let _st = wr64(b1, 176, e_id) + wr64(b1, 232, 0) in
               _st != 999999999 ? b1 : b1
             )
@@ -1005,12 +1020,10 @@ fn strip_let_in_step(b:int, i:int) -> int =
         in_pos < 0 ? b : (
           let b1 = compile_tern_or_flat(bs, p_eq + 1, in_pos) in
           let vidx = rd64(b1, 184) in
-          vidx >= 16 ? (wr64(b1, 72, 47) != 999999999 ? b1 : b1) : (
+          vidx >= 64 ? (wr64(b1, 72, 47) != 999999999 ? b1 : b1) : (
             let vo = 245760 + vidx * 16 in
-            let disp = (256 - (vidx + 1) * 8) & 255 in
             let _wv = wr32(b1, vo, p_nm) + wr32(b1, vo + 4, nlen) + wr64(b1, 184, vidx + 1) in
-            // pop rax; mov [rbp + disp], rax
-            let b2 = _wv != 999999999 ? emit_b5(b1, 88, 72, 137, 69, disp) : b1 in
+            let b2 = _wv != 999999999 ? emit_pop_store_var(b1, vidx) : b1 in
             let _adv = wr64(b2, 2316448, skip_ws(b2, in_pos + 2, lim)) in
             _adv != 999999999 ? b2 : b2
           )
@@ -1025,7 +1038,7 @@ fn strip_let_in_step(b:int, i:int) -> int =
 effect(mmap)
 fn compile_expr_range(b:int, start:int, end_p:int) -> int =
   let _lp = wr64(b, 2316448, start) + wr64(b, 2316456, end_p) in
-  let b0 = _lp != 999999999 ? iterate(strip_let_in_step, 16, b) : b in
+  let b0 = _lp != 999999999 ? iterate(strip_let_in_step, 64, b) : b in
   let cur = rd64(b0, 2316448) in
   let _sq = wr64(b0, 2316400, cur) + wr64(b0, 2316408, end_p) + wr64(b0, 2316416, 0) + wr64(b0, 2316424, -1) + wr64(b0, 2316432, 63) + wr64(b0, 2316440, 0) in
   let bq = _sq != 999999999 ? iterate(scan_tern_step, end_p - cur + 2, b0) : b0 in
@@ -1122,9 +1135,7 @@ fn compile_stmt_step(b:int, i:int) -> int =
             let psc = scan_until_char(b, peq + 1, blim, 59) in
             (vidx < 0 || peq >= blim || psc >= blim) ? (wr64(b, 72, 51) != 999999999 ? b : b) : (
               let b1 = compile_expr_range(b, peq + 1, psc) in
-              let disp = (256 - (vidx + 1) * 8) & 255 in
-              // pop rax (58); mov [rbp-disp], rax (48 89 45 disp)
-              let b2 = emit_b5(b1, 88, 72, 137, 69, disp) in
+              let b2 = emit_pop_store_var(b1, vidx) in
               wr64(b2, 240, psc + 1) != 999999999 ? b2 : b2
             )
           ) : (
@@ -1183,8 +1194,7 @@ fn compile_stmt_step(b:int, i:int) -> int =
             let psc = scan_until_char(b, peq + 1, blim, 59) in
             (vidx < 0 || peq >= blim || gb(b, 8192 + peq) != 61 || psc >= blim) ? (wr64(b, 72, 53) != 999999999 ? b : b) : (
               let b1 = compile_expr_range(b, peq + 1, psc) in
-              let disp = (256 - (vidx + 1) * 8) & 255 in
-              let b2 = emit_b5(b1, 88, 72, 137, 69, disp) in
+              let b2 = emit_pop_store_var(b1, vidx) in
               wr64(b2, 240, psc + 1) != 999999999 ? b2 : b2
             )
           )))))
