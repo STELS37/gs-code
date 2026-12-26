@@ -226,3 +226,8 @@ git -C /srv/projects/gs-code merge --ff-only origin/main
 - **Rollback (`<5 s`)**: Disable opt-in shadow/cutover flag and atomic `mv -T` back to legacy `.elf`/`.sh`/`.py`/`.mjs` paths; no live service restarts required and `globalsystem-ai-cloud-release-train-runner.service` remains untouched.
 
 9. **`play-owner-oauth.mjs health` EnvironmentFile requirement**: in a bare shell without the unit's `EnvironmentFile` / `PLAY_OWNER_EMAIL`, the probe returns `{"ok":false,"error_category":"owner_email_unconfigured"}` (`top_present=0/5`, `nested_present=0/5`, `missing=5/5`; verifier mask `28`). Always run owner-window diagnostics strictly with the systemd unit's `EnvironmentFile` loaded.
+
+## GS-V3-WAVE2 Sync Snapshot (`origin/main`)
+- Live invariants: `TRACKED=789 (<790)`, `GS_FILES=657`, `STD_GS=92 (<100)`, `STD_DOCS=2665/2665`, `PARTS=0`, `FOREIGN=0`, `ELFS=7`, `CI_BROKEN=0`.
+- Active subsystems: `.o32` CAS default linker, `ATLAS_PATCH` O(1) RAM index in `gsd_resident.elf`, `cas-run` fast-path.
+- Owner-window promote order: (1) verify/promote `bootstrap/stages/SHA256SUMS` + `bootstrap/gs-seed.x86_64.elf`, (2) atomically swap `gs_multicall.elf` after `DET=2/2` + zero-libc + `env -i PATH=""` smoke gate.

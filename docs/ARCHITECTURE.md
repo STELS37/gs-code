@@ -14,6 +14,6 @@ For compact LLM syntax/ABI rules, use [`docs/LLM_SPEC.md`](LLM_SPEC.md).
 - **Data:** `evolution/atlas-{boot.txt,roadmap.tsv,debt.tsv,summary.tsv,symbols.tsv}`.
 
 ## 3. Live Baseline
-- `tracked=992` | `std/*.gs=141` (`manifest` 1:1) | `symbols=13492`
-- `FOREIGN=2` (`src/native-tensor-cpu.c, tools/common/gs_tool_rt.h`)
-- `*-parts/=18` remaining directories
+- `tracked=789` | `gs_files=657` | `std/*.gs=92` (`STD_DOCS=2665/2665`) | `ELFS=7`
+- `FOREIGN=0` (enforced by `tools/gs-spec-gen/gs_zero_foreign_guard.gs` empty allowlist)
+- `*-parts/=0` | `.o32` CAS default | `ATLAS_PATCH` O(1) RAM hash index | `cas-run` | promote order: `bootstrap/` → `gs_multicall.elf`

@@ -13,7 +13,7 @@ Single compact entry point for every agent entering any GS project. Query the li
 - `gsd-ctl status` — live resident daemon (`/run/gsd/gsd.sock`)
 
 ## Live Snapshot (Auto-Synced by `gs-atlas sync`)
-- `gs_files=651`, `std/*.gs=94`, `*-parts/=1`, `FOREIGN=2` (`src/native-tensor-cpu.c, tools/common/gs_tool_rt.h`)
+- `gs_files=657`, `std/*.gs=92`, `STD_DOCS=2665/2665`, `*-parts/=0`, `FOREIGN=0`, `ELFS=7`, `.o32` CAS default, `ATLAS_PATCH` O(1), `cas-run`
 - `symbols=28784` live functions indexed (`2649` documented via `///`)
 - `REPO_ELF_COUNT=7` (zero-libc, sole `SHA256SUMS` at `bootstrap/stages/SHA256SUMS`)
 
