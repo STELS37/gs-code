@@ -89,34 +89,37 @@ fn el_bpf_net_all(s:ints,m:int) -> ints =
  m==3?el_bpf_net_ext(el_bpf_ret(el_bpf(el_bpf_sock_both(s),21,0,1,232),1)):
  m==2?el_bpf_udp_ext(el_bpf_sock_udp(s)):
  m==1?el_bpf_net_ext(el_bpf_ret(el_bpf(el_bpf_sock_tcp(s),21,0,1,232),1)):s;
+fn el_sc_fd(s:ints,nr:int,any_f:int) -> ints =
+ any_f==1?el_bpf_any_fd(s,nr):el_bpf_fixed_fd(s,nr,nr);
+fn el_sc_time(s:ints,en:int) -> ints =
+ en==1?el_bpf_time_ext(el_bpf_ret(el_bpf_check(el_bpf_ret(el_bpf(el_bpf(el_bpf(el_bpf(s,21,0,8,228),32,0,0,16),21,2,0,0),21,1,0,1),0),20,0),1)):s;
+fn el_sc_fd3(s:ints,en:int) -> ints =
+ en==1?el_bpf_any_fd(s,3):s;
+fn el_sc_fs(s:ints,rw:int,ro:int) -> ints =
+ rw==1?el_bpf_fs_ext(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_and_eq(el_bpf(s,21,0,5,257),32,131072,131072),21,0,1,5),1),21,0,1,6),1),21,0,1,8),1),21,0,1,74),1),21,0,1,73),1),21,0,1,89),1),21,0,1,262),1)):
+ ro==1?el_bpf_fs_ext(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_and_eq(el_bpf(s,21,0,5,257),32,131075,131072),21,0,1,5),1),21,0,1,6),1),21,0,1,8),1),21,0,1,73),1),21,0,1,89),1),21,0,1,262),1)):s;
+fn el_sc_mem(s:ints,en:int) -> ints =
+ en==1?el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(s,21,0,1,11),1),21,0,1,12),1):s;
+fn el_sc_dir(s:ints,en:int) -> ints =
+ en==1?el_bpf_ret(el_bpf(s,21,0,1,217),1):s;
+fn el_sc_proc(s:ints,en:int) -> ints =
+ en==1?el_bpf_proc_ext(el_bpf_and_eq(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(s,21,0,1,33),1),21,0,1,7),1),21,0,1,80),1),21,0,1,58),1),21,0,1,59),1),21,0,1,61),1),21,0,1,57),1),21,0,5,293),24,4294440959,0)):s;
 fn el_seccomp_filter_caps(s:ints,allow_time:int,allow_fs_ro:int,allow_fs_rw:int,allow_net_tcp:int,allow_mem:int,allow_fs_dir:int,allow_proc:int) -> ints =
  let any_rd=(allow_fs_ro==1||allow_fs_rw==1||allow_net_tcp>0)?1:0,
      any_wr=(allow_fs_rw==1||allow_net_tcp>0)?1:0,
      s1=el_bpf(el_bpf_ret(el_b4(el_b4(el_bpf(s,32,0,0,4),21,0,1,0),62,0,0,192),0),32,0,0,0),
-     s2=any_rd==1?el_bpf_any_fd(s1,0):el_bpf_fixed_fd(s1,0,0),
-     s3=any_wr==1?el_bpf_any_fd(s2,1):el_bpf_fixed_fd(s2,1,1),
+     s2=el_sc_fd(s1,0,any_rd),
+     s3=el_sc_fd(s2,1,any_wr),
      s4=el_bpf_check(el_bpf_check(el_bpf_check(el_bpf_check(el_bpf(s3,21,0,31,9),16,0),20,0),32,3),36,0),
      s5=el_bpf_check_neg1(el_bpf_check_neg1(el_bpf_check(el_bpf_check(s4,40,34),44,0),48),52),
      s6=el_bpf_ret(el_bpf_check(el_bpf_check(s5,56,0),60,0),1),
-     s7=allow_time==1?
-      el_bpf_time_ext(el_bpf_ret(el_bpf_check(el_bpf_ret(el_bpf(el_bpf(el_bpf(el_bpf(s6,21,0,8,228),32,0,0,16),21,2,0,0),21,1,0,1),0),20,0),1)):
-       s6,
-     s8=any_rd==1?el_bpf_any_fd(s7,3):s7,
-     s9=allow_fs_rw==1?
-      el_bpf_fs_ext(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_and_eq(el_bpf(s8,21,0,5,257),32,131072,131072),21,0,1,5),1),21,0,1,6),1),21,0,1,8),1),21,0,1,74),1),21,0,1,73),1),21,0,1,89),1),21,0,1,262),1)):
-       allow_fs_ro==1?
-      el_bpf_fs_ext(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_and_eq(el_bpf(s8,21,0,5,257),32,131075,131072),21,0,1,5),1),21,0,1,6),1),21,0,1,8),1),21,0,1,73),1),21,0,1,89),1),21,0,1,262),1)):
-       s8,
+     s7=el_sc_time(s6,allow_time),
+     s8=el_sc_fd3(s7,any_rd),
+     s9=el_sc_fs(s8,allow_fs_rw,allow_fs_ro),
      s10=el_bpf_net_all(s9,allow_net_tcp),
-     s11=allow_mem==1?
-       el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(s10,21,0,1,11),1),21,0,1,12),1):
-       s10,
-     s12=allow_fs_dir==1?
-       el_bpf_ret(el_bpf(s11,21,0,1,217),1):
-       s11,
-     s13=allow_proc==1?
-      el_bpf_proc_ext(el_bpf_and_eq(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(s12,21,0,1,33),1),21,0,1,7),1),21,0,1,80),1),21,0,1,58),1),21,0,1,59),1),21,0,1,61),1),21,0,1,57),1),21,0,5,293),24,4294440959,0)):
-       s12 in
+     s11=el_sc_mem(s10,allow_mem),
+     s12=el_sc_dir(s11,allow_fs_dir),
+     s13=el_sc_proc(s12,allow_proc) in
  el_bpf_ret(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_rw_mut(s13,allow_fs_rw),21,0,1,60),1),21,0,1,231),1),0);
 
 
