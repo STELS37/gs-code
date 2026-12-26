@@ -6915,6 +6915,33 @@
         "OUT=\"${GS_CAS_DIR:-.gs-cache/cas}/fleet_watchdog_core.elf\"; mkdir -p \"$(dirname \"$OUT\")\"; src/generated/gs-native-linux.elf tools/gs-fleet-watchdog/fleet_watchdog_core.gs solve > \"$OUT\" && chmod +x \"$OUT\"; env -i PATH=\"\" \"$OUT\" </dev/null >/dev/null 2>&1; test $? -eq 2"
       ],
       "status": "active"
+    },
+    {
+      "id": "gs-fleet-smtp-spaceweb-probe",
+      "category": "ops-monitor",
+      "source": "tools/gs-fleet-monitor/smtp_spaceweb_probe.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "tools/gs-fleet-monitor/smtp_spaceweb_probe.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "zero-libc deterministic compile + SMTP/PTR/provider-checks rc=0/2/3 self-test (live 550 baseline returns rc=2)"
+      },
+      "real_failures": [
+        "spaceweb_smtp_ptr_rdns_or_provider_unit_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "sh",
+        "-c",
+        "OUT=\"${GS_CAS_DIR:-.gs-cache/cas}/smtp_spaceweb_probe.elf\"; mkdir -p \"$(dirname \"$OUT\")\"; /usr/local/bin/gs build tools/gs-fleet-monitor/smtp_spaceweb_probe.gs \"$OUT\" && chmod +x \"$OUT\"; env -i PATH=\"\" \"$OUT\" </dev/null >/dev/null 2>&1; test $? -eq 2"
+      ],
+      "status": "active"
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",
