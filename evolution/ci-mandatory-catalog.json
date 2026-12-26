@@ -1508,7 +1508,7 @@
       "source": "tools/gs-canon/gs_target_router.gs",
       "tool": "sh",
       "inputs": [
-        "scripts/gs-target-emit.py"
+        "tools/gs-canon/verify_multiarch_gs_lower.gs"
       ],
       "depends_on": [],
       "expected": {
@@ -1561,10 +1561,10 @@
     },
     {
       "id": "test-multiarch-gs-lower",
-      "source": "scripts/gs-target-emit.py",
+      "source": "tools/gs-canon/verify_multiarch_gs_lower.gs",
       "tool": "python3",
       "inputs": [
-        "scripts/gs-target-emit.py"
+        "tools/gs-canon/verify_multiarch_gs_lower.gs"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1583,7 +1583,7 @@
       ],
       "command": [
         "python3",
-        "scripts/gs-target-emit.py",
+        "tools/gs-canon/verify_multiarch_gs_lower.gs",
         "--multi-target-router",
         "--selftest-multiarch-gs-lower"
       ],

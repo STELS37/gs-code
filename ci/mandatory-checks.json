@@ -2343,17 +2343,22 @@
     {
       "id": "test-multiarch-gs-lower",
       "category": "phase5-multiarch-arena",
-      "source": "scripts/gs-target-emit.py",
-      "tool": "python3",
+      "source": "tools/gs-canon/verify_multiarch_gs_lower.gs",
+      "tool": "bash",
       "inputs": [
-        "scripts/gs-target-emit.py",
-        "ci/platform-capabilities.json"
+        "tools/gs-canon/verify_multiarch_gs_lower.gs",
+        "ci/platform-capabilities.json",
+        "std/arena.gs",
+        "std/fs_io.gs",
+        "std/exec.gs",
+        "std/test.gs"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
       ],
       "expected": {
-        "exit_code": 0
+        "exit_code": 0,
+        "description": "exit 0 and KIT_PASS p=6 f=0 (pure-GS FNV-1a/CRC32/algo parity, wasm32-mvp 64 KiB mem roundtrip + OOB/unreachable traps via node, aarch64-linux-elf64 SIGSEGV OOB trap via qemu-aarch64, platform-capabilities.json clean)"
       },
       "real_failures": [
         "multiarch_gs_lowering_regression"
@@ -2365,10 +2370,9 @@
         "std_and_core_compiler_gates"
       ],
       "command": [
-        "python3",
-        "scripts/gs-target-emit.py",
-        "--multi-target-router",
-        "--selftest-multiarch-gs-lower"
+        "bash",
+        "-c",
+        "set -euo pipefail; V=$(mktemp /tmp/verify_vmgl.XXXXXX.elf); trap 'rm -f \"$V\" /tmp/gs_mgl.wasm /tmp/gs_mgl_a64.elf' EXIT; scripts/gs-selfhost-compile.sh tools/gs-canon/verify_multiarch_gs_lower.gs \"$V\" --dep std/arena.gs --dep std/fs_io.gs --dep std/exec.gs --dep std/test.gs --cli --no-isolate --scalar-result; env -i PATH= \"$V\""
       ],
       "status": "active"
     },
