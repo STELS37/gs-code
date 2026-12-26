@@ -229,6 +229,27 @@ def main() -> None:
     assert st.returncode == 0, f"selftest rc={st.returncode} out={st.stdout!r} err={st.stderr!r}"
     assert b"SCHEMA_TEST 20/20" in st.stdout, f"unexpected selftest output: {st.stdout!r}"
 
+    with tempfile.TemporaryDirectory(prefix="gs_cas_pop_") as cas_td:
+        cas_path = Path(cas_td)
+        blob = b"hello-cas-blob"
+        import hashlib as _hl
+        blob_sha = _hl.sha256(blob).hexdigest()
+        (cas_path / blob_sha).write_bytes(blob)
+        live_cs_pop = subprocess.run(
+            ["env", "-i", "PATH=", str(ROOT / "bootstrap/gs-seed.x86_64.elf"), "cache-stats", str(cas_path), "--json"],
+            capture_output=True, check=False,
+        ).stdout
+        live_gc_pop = subprocess.run(
+            ["env", "-i", "PATH=", str(ROOT / "bootstrap/gs-seed.x86_64.elf"), "cache-gc", str(cas_path), "--max-bytes", "1", "--min-age", "0", "--dry-run", "--json"],
+            capture_output=True, check=False,
+        ).stdout
+    live_pp_bogus = subprocess.run(
+        ["env", "-i", "PATH=", str(ROOT / "bootstrap/gs-seed.x86_64.elf"), "pins-prune", "--bogus-flag", "--json"],
+        capture_output=True, check=False,
+    ).stdout
+    assert live_cs_pop.startswith(b"{"), f"unexpected cache-stats pop out: {live_cs_pop!r}"
+    assert live_gc_pop.startswith(b"{"), f"unexpected cache-gc pop out: {live_gc_pop!r}"
+
     vectors: list[tuple[str, str, bytes, int | None]] = [
         ("ini-ok", "ini", b"[sec]\nport=8080\n", None),
         ("json-ok", "json", b"{\"a\":1,\"b\":\"ok\"}\n", None),
@@ -477,8 +498,24 @@ def main() -> None:
         ("bnd-json-lead-plus-err", "json", b'{"x":+42}\n', 105),
         ("bnd-json-lead-dot-err", "json", b'{"x":.42}\n', 105),
         ("bnd-json-neg-lead-dot-err", "json", b'{"x":-.42}\n', 105),
+        ("live-cache-stats-pop-json", "json", live_cs_pop, None),
+        ("live-cache-gc-pop-json", "json", live_gc_pop, None),
+        ("live-pins-prune-bogus-json", "json", live_pp_bogus, None),
+        ("rfc-json-ws-allowed-ok", "json", b' \t\r\n{\t"a"\r:\n1 }\t\r\n', None),
+        ("rfc-json-ws-ff-err", "json", b'{"a":\f1}\n', 105),
+        ("rfc-json-ws-vtab-err", "json", b'{"a":\v1}\n', 105),
+        ("rfc-json-ws-nbsp-err", "json", b'{"a":\xa01}\n', 105),
+        ("rfc-json-exp-neg-zero-ok", "json", b'{"e":0e-0}\n', None),
+        ("rfc-json-exp-neg-99-ok", "json", b'{"e":1E-99}\n', None),
+        ("rfc-json-exp-pos-999-ok", "json", b'{"e":1e+999}\n', None),
+        ("rfc-json-empty-key-ok", "json", b'{"":1}\n', None),
+        ("rfc-json-trunc-obj-colon", "json", b'{"a":', 105),
+        ("rfc-json-trunc-arr-elem", "json", b'[1,2', 105),
+        ("rfc-json-bare-nan-err", "json", b'{"x":NaN}\n', 105),
+        ("rfc-json-bare-inf-err", "json", b'{"x":Infinity}\n', 105),
+        ("rfc-json-bare-neginf-err", "json", b'{"x":-Infinity}\n', 105),
     ]
-    assert len(vectors) >= 247, f"expected >=247 vectors, got {len(vectors)}"
+    assert len(vectors) >= 263, f"expected >=263 vectors, got {len(vectors)}"
     with tempfile.TemporaryDirectory(prefix="gs_schema_engine_") as td:
         for idx, (label, fmt, body, expect_code) in enumerate(vectors):
             p = Path(td) / f"v{idx}_{label}.dat"
