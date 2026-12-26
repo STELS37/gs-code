@@ -67,13 +67,7 @@ fn std_base32_set_ok(s:ints, out_len:int, pad_cnt:int) -> ints =
     2036, -1
   );
 
-fn std_base32_enc_group(
-  s:ints,
-  g:int,
-  in_off:int,
-  in_len:int,
-  out_off:int
-) -> ints =
+fn std_base32_enc_group(s:ints, g:int, in_off:int, in_len:int, out_off:int) -> ints =
   ints_get(s, 2032, 0) == 0 ? s :
   let i = g * 5 in
   let rem = in_len - i in
@@ -102,13 +96,7 @@ fn std_base32_enc_group(
   let s6 = ints_set(s5, o + 6, c6) in
   ints_set(s6, o + 7, c7);
 
-fn std_base32_encode(
-  s:ints,
-  in_off:int,
-  in_len:int,
-  out_off:int,
-  out_cap:int
-) -> ints =
+fn std_base32_encode(s:ints, in_off:int, in_len:int, out_off:int, out_cap:int) -> ints =
   let cap = ints_len(s) in
   let enc_len = std_base32_enc_len(in_len) in
   (cap < 2040 || in_off < 0 || in_len < 0 || out_off < 0 || out_cap < 0 ||
@@ -127,10 +115,7 @@ fn std_base32_dec_char_err(c:int) -> int =
   std_base32_is_lower(c) == 1 ? std_base32_err_lowercase() :
   std_base32_val(c) < 0 ? std_base32_err_char() : 0;
 
-fn std_base32_block_pad(
-  c0:int, c1:int, c2:int, c3:int,
-  c4:int, c5:int, c6:int, c7:int
-) -> int =
+fn std_base32_block_pad(c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int =
   c0 == 61 ? (c1 == 61 && c2 == 61 && c3 == 61 && c4 == 61 && c5 == 61 && c6 == 61 && c7 == 61 ? 8 : -1) :
   c1 == 61 ? (c2 == 61 && c3 == 61 && c4 == 61 && c5 == 61 && c6 == 61 && c7 == 61 ? 7 : -1) :
   c2 == 61 ? (c3 == 61 && c4 == 61 && c5 == 61 && c6 == 61 && c7 == 61 ? 6 : -1) :
@@ -147,14 +132,7 @@ fn std_base32_pad_to_out_n(p:int) -> int =
   p == 4 ? 2 :
   p == 6 ? 1 : -1;
 
-fn std_base32_dec_group(
-  s:ints,
-  g:int,
-  groups:int,
-  in_off:int,
-  out_off:int,
-  out_cap:int
-) -> ints =
+fn std_base32_dec_group(s:ints, g:int, groups:int, in_off:int, out_off:int, out_cap:int) -> ints =
   ints_get(s, 2032, 0) == 0 ? s :
   let i = g * 8 in
   let c0 = ints_get(s, in_off + i + 0, -1) in
@@ -214,13 +192,7 @@ fn std_base32_dec_group(
   let s4 = out_n > 4 ? ints_set(s3, o + 4, b4) : s3 in
   ints_set(ints_set(s4, 2034, o_idx + out_n), 2035, p);
 
-fn std_base32_decode(
-  s:ints,
-  in_off:int,
-  in_len:int,
-  out_off:int,
-  out_cap:int
-) -> ints =
+fn std_base32_decode(s:ints, in_off:int, in_len:int, out_off:int, out_cap:int) -> ints =
   let cap = ints_len(s) in
   (cap < 2040 || in_off < 0 || in_len < 0 || out_off < 0 || out_cap < 0 ||
    in_off + in_len > cap || out_off + out_cap > cap) ?

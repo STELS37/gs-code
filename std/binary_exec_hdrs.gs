@@ -9,8 +9,7 @@ import std/hdr_status
 fn shdr_is_pow2_or_zero(v: int) -> bool =
   v == 0 || (v > 0 && (v & (v - 1)) == 0);
 
-fn shdr_validate_entry(sh_type: int, sh_offset: int, sh_size: int, sh_link: int,
-                       sh_addralign: int, sh_entsize: int, file_size: int, shnum: int) -> int =
+fn shdr_validate_entry(sh_type: int, sh_offset: int, sh_size: int, sh_link: int, sh_addralign: int, sh_entsize: int, file_size: int, shnum: int) -> int =
   !shdr_is_pow2_or_zero(sh_addralign) ? gs_hdr_err3() :
   (sh_link < 0 || sh_link >= shnum ? gs_hdr_err4() :
   (sh_offset < 0 || sh_size < 0 ? gs_hdr_err2() :

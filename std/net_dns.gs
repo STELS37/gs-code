@@ -1,3 +1,4 @@
+import std/slice
 // Consolidated pure-GS domain module: std/net_dns.gs
 // Members: std/dns.gs, std/dns_hdr_flags.gs, std/dns_rr_parse.gs, std/dns_wire.gs
 
@@ -23,7 +24,8 @@ fn std_dns_qtype_valid(qtype:int) -> int =
 
 // Bounded DNS 12-byte header & section counts validator.
 // Reuses dns_flags_validate() and requires qdcount in [1..256], other counts in [0..256].
-fn std_dns_header_valid(flags:int, qdcount:int, ancount:int, nscount:int, arcount:int, avail:int) -> int effect(mem) =
+effect(mem)
+fn std_dns_header_valid(flags:int, qdcount:int, ancount:int, nscount:int, arcount:int, avail:int) -> int =
   dns_flags_validate(flags, avail) != gs_hdr_ok() ? gs_hdr_err1() :
   (qdcount < 1 || qdcount > 256) ? gs_hdr_err2() :
   (ancount < 0 || ancount > 256 || nscount < 0 || nscount > 256 || arcount < 0 || arcount > 256) ? gs_hdr_err3() :

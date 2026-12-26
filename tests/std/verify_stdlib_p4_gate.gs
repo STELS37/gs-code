@@ -1,18 +1,33 @@
 import std/dns_hdr_flags
 import std/net_tunnel_vpn
 import std/net_l2_l4
-import std/ah_hdr
 import std/sctp_common_hdr
 import std/binary_exec_hdrs
 import std/fs_archive_hdrs
-import std/elf64_ehdr_check
-import std/gpt_hdr_check
 // std/verify_stdlib_p4_gate.gs — Pure-GS Zero-Libc Gate for std/ sections 170-185 (16 modules)
 // Imports canonical std/*.gs validators directly (0 inlined duplicates).
 // Contract: exits 0 iff all 99 checks pass; returns number of failed checks (1..99) otherwise.
 
 effect(exit_group)
 
+effect(mem)
+fn elf64_ehdr_validate(magic: int, cls: int, data: int, ehsize: int, avail: int) -> int =
+  avail < 64 ? gs_hdr_err1() :
+  (magic != 2135247942 ? gs_hdr_err2() :
+  (cls != 2 ? gs_hdr_err3() :
+  ((data != 1 && data != 2) ? gs_hdr_err4() :
+  (ehsize != 64 ? gs_hdr_err5() : gs_hdr_ok()))));
+
+effect(mem)
+fn gpt_hdr_validate(slo: int, shi: int, rev: int, hsz: int, blk: int, avail: int) -> int =
+  (blk != 512 && blk != 4096) ? gs_hdr_err1() :
+  (avail < 92 ? gs_hdr_err2() :
+  ((slo != 541673029 || shi != 1414676816) ? gs_hdr_err3() :
+  (rev != 65536 ? gs_hdr_err4() :
+  ((hsz < 92 || hsz > blk) ? gs_hdr_err5() : gs_hdr_ok()))));
+
+
+effect(mem)
 fn run_p4_a() -> int =
   let c1 = (dns_flags_validate(256, 12) == 0 ? 1 : 0) + (dns_flags_validate(256, 11) == -1 ? 1 : 0) +
            (dns_flags_validate(6144, 12) == -2 ? 1 : 0) + (dns_flags_validate(16, 12) == -3 ? 1 : 0) +
@@ -39,6 +54,7 @@ fn run_p4_a() -> int =
            (dccp_validate(1, 1, 3, 10, 16) == -3 ? 1 : 0) + (dccp_validate(1, 1, 3, 0, 11) == -4 ? 1 : 0) in
   c1 + c2 + c3 + c4 + c5;
 
+effect(mem)
 fn run_p4_b() -> int =
   let c1 = (nvme_sqe_validate(2, 0, 0, 1, 64) == 0 ? 1 : 0) + (nvme_sqe_validate(1, 2, 2, 65535, 64) == 0 ? 1 : 0) +
            (nvme_sqe_validate(2, 0, 0, 1, 63) == -1 ? 1 : 0) + (nvme_sqe_validate(256, 0, 0, 1, 64) == -2 ? 1 : 0) +

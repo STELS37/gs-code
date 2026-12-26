@@ -18,7 +18,9 @@
 //   s[16..143] : up to 64 recorded (key_off, key_len) pairs for exact dup-key detection
 //   s[144..152]: parser state scratch
 import std/math
-import std/quoted_printable
+fn kv_cc_is_ctrl(b:int) -> int = (b < 32 && b != 9) || b == 127 ? 1 : 0;
+fn kv_cc_is_ws(b:int) -> int = (b == 32 || b == 9) ? 1 : 0;
+fn kv_cc_is_bad_ctrl(b:int) -> int = (b == 0 || (b < 32 && b != 9 && b != 10 && b != 13) || b == 127) ? 1 : 0;
 import std/toml_key_scan
 
 fn std_kv_is_key_char(b:int) -> int =
@@ -55,7 +57,7 @@ fn std_kv_record_key(s:ints, off:int, kstart:int, klen:int, pos:int) -> ints =
 fn std_kv_step(s:ints, i:int, off:int) -> ints =
   ints_get(s, 1, 0) != 0 ? s :
   let b = ints_get(s, off + i, -1) in
-  std_cc_is_bad_ctrl(b) == 1 ? std_kv_fail(s, 2, i) :
+  kv_cc_is_bad_ctrl(b) == 1 ? std_kv_fail(s, 2, i) :
   let st = ints_get(s, 144, 0) in
   let line = ints_get(s, 3, 1) in
   b == 13 ? ints_set(s, 147, 1) :
@@ -72,7 +74,7 @@ fn std_kv_step(s:ints, i:int, off:int) -> ints =
   ints_get(s, 147, 0) == 1 ? std_kv_fail(s, 2, i) :
   st == 1 ? s :
   st == 0 ? (
-    std_cc_is_ws(b) == 1 ? s :
+    kv_cc_is_ws(b) == 1 ? s :
     b == 35 ? ints_set(ints_set(s, 144, 1), 5, ints_get(s, 5, 0) + 1) :
     dotenv_key_start_ok(b) == 1 ?
       ints_set(ints_set(ints_set(s, 144, 2), 145, i), 146, 1) :
@@ -100,7 +102,7 @@ fn std_kv_step(s:ints, i:int, off:int) -> ints =
       std_kv_fail(s, 1, i)
   ) :
   st == 8 ? (
-    std_cc_is_ws(b) == 1 ? s :
+    kv_cc_is_ws(b) == 1 ? s :
     b == 35 ? ints_set(s, 144, 1) :
     std_kv_fail(s, 1, i)
   ) : std_kv_fail(s, 1, i);
@@ -118,7 +120,7 @@ fn std_kv_parse_run(s:ints, off:int, len:int) -> ints =
   let s1 = iterate(std_kv_step, len, s0, off) in
   ints_get(s1, 1, 0) != 0 ? s1 : std_kv_finalize(s1, len);
 fn std_kv_is_ctrl(b:int) -> int =
-  std_cc_is_ctrl(b);
+  kv_cc_is_ctrl(b);
 // === end std/kv.gs ===
 
 // === begin std/kv_contract.gs ===
@@ -358,8 +360,7 @@ fn wal_append_after_crc(s:ints, dst:int, body_len:int) -> ints =
   let hi = ints_get(s, 1134, 0) in
   ints_set(kw_put_u32_halves_le(s, dst + body_len, lo, hi), 1133, body_len + 4);
 
-fn wal_append_record(s:ints, dst:int, cap:int, op:int, epoch:int, seq:int,
-                     k_off:int, k_len:int, v_off:int, v_len:int) -> ints =
+fn wal_append_record(s:ints, dst:int, cap:int, op:int, epoch:int, seq:int, k_off:int, k_len:int, v_off:int, v_len:int) -> ints =
   let total = 20 + k_len + v_len + 4 in
   (k_len < 0 || v_len < 0 || op < 1 || op > 3 || total > cap) ?
     ints_set(s, 1133, -1) :
@@ -391,8 +392,7 @@ fn kw_commit_rec(s:ints, rec_total:int, op:int, epoch:int, seq:int) -> ints =
   op == 2 ? kw_inc_slot(s1, 1127) :
   kw_inc_slot(s1, 1128);
 
-fn kw_check_rec(s:ints, off:int, magic:int, op:int, epoch:int, seq:int,
-                plen:int, rec_total:int, stored_lo:int, stored_hi:int) -> ints =
+fn kw_check_rec(s:ints, off:int, magic:int, op:int, epoch:int, seq:int, plen:int, rec_total:int, stored_lo:int, stored_hi:int) -> ints =
   let exp_lo = ints_get(s, 1132, 0) in
   let exp_hi = ints_get(s, 1134, 0) in
   let prev_ep = ints_get(s, 1124, 0) in
@@ -637,8 +637,7 @@ fn kv_snap_read_active(s:ints, dst_off:int) -> ints =
 //   4928: exp_crc_lo, 4929: exp_crc_hi, 4930: exp_fnv_lo, 4931: exp_fnv_hi,
 //   4932: cand_len,   4933: exp_len
 // ---------------------------------------------------------------------------
-fn kv_mig_set_manifest(s:ints, exp_len:int, exp_crc_lo:int, exp_crc_hi:int,
-                       exp_fnv_lo:int, exp_fnv_hi:int) -> ints =
+fn kv_mig_set_manifest(s:ints, exp_len:int, exp_crc_lo:int, exp_crc_hi:int, exp_fnv_lo:int, exp_fnv_hi:int) -> ints =
   ints_set(ints_set(ints_set(ints_set(ints_set(s,
     4933, exp_len),
     4928, exp_crc_lo),
@@ -824,9 +823,7 @@ fn std_wal_verify_chain(base_ptr:int, total_len:int, count:int, start_seq:int, g
 // Enforces magic "WAL1", strict monotonic sequence/epoch, bounded payload, and checksum match.
 
 fn wal_magic() -> int = 1463897137; // "WAL1"
-fn wal_validate_header(magic: int, prev_epoch: int, epoch: int,
-                       prev_seq: int, seq: int, payload_len: int,
-                       expected_crc: int, stored_crc: int) -> int =
+fn wal_validate_header(magic: int, prev_epoch: int, epoch: int, prev_seq: int, seq: int, payload_len: int, expected_crc: int, stored_crc: int) -> int =
   magic != wal_magic() ? gs_hdr_err1() :
   (epoch < prev_epoch ? gs_hdr_err3() :
   (epoch == prev_epoch && seq <= prev_seq ? gs_hdr_err2() :
