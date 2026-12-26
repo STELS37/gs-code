@@ -11,16 +11,9 @@ fn fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
 fn pb(b:int, off:int, v:int) -> int = buf_set_byte(b, off, v & 255);
 
-fn wr64(b:int, off:int, v:int) -> int =
-  let s = pb(b, off, v) + pb(b, off + 1, v >> 8) +
-          pb(b, off + 2, v >> 16) + pb(b, off + 3, v >> 24) +
-          pb(b, off + 4, v >> 32) + pb(b, off + 5, v >> 40) +
-          pb(b, off + 6, v >> 48) + pb(b, off + 7, v >> 56) in
-  s >= 0 ? b : b;
-
-effect(write)
+effect(write, mmap)
 fn emit_i64(b:int, v:int) -> int =
-  fx_write(1, wr64(b, 0, v), 8) == 8 ? 0 : 1;
+  fx_write(1, bslice_put_u64_le_ret(b, 0, v), 8) == 8 ? 0 : 1;
 
 fn parse_arg(idx:int) -> int =
   idx >= cli_argc() ? (0 - 1) : (

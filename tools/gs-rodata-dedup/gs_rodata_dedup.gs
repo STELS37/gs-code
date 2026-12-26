@@ -47,133 +47,118 @@
 //   RODATA_DEDUP raw=<N> pool=<M> sav=<S> lits=<L> uniq=<U> dup=<D> chnk=<C> rt=<0|1> ovf=<0|1>
 // Exit codes: 0=OK, 1=argc, 2=io/mmap, 3=pool_overflow(>1048576B/16chunks), 4=table_overflow, 5=rt_mismatch
 
-effect(mmap)
-fn rd32(b:int, off:int) -> int =
-  (buf_byte(b, off) & 255)
-  | ((buf_byte(b, off + 1) & 255) << 8)
-  | ((buf_byte(b, off + 2) & 255) << 16)
-  | ((buf_byte(b, off + 3) & 255) << 24);
-
-effect(mmap)
-fn wr32(b:int, off:int, v:int) -> int =
-  let a0 = buf_set_byte(b, off, v & 255) in
-  let a1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
-  let a2 = buf_set_byte(b, off + 2, (v >> 16) & 255) in
-  let a3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
-  a0 + a1 + a2 + a3;
-
 fn m32(x:int) -> int = x & 4294967295;
 
 effect(mmap)
 fn eq_step(b:int, i:int) -> int =
-  rd32(b, 64) == 0 ? b :
-  let c1 = buf_byte(b, rd32(b, 56) + i) & 255 in
-  let c2 = buf_byte(b, rd32(b, 68) + i) & 255 in
-  let z = c1 != c2 ? wr32(b, 64, 0) : 0 in
+  bslice_get_u32_le(b, 64) == 0 ? b :
+  let c1 = buf_byte(b, bslice_get_u32_le(b, 56) + i) & 255 in
+  let c2 = buf_byte(b, bslice_get_u32_le(b, 68) + i) & 255 in
+  let z = c1 != c2 ? bslice_put_u32_le_ret(b, 64, 0) : 0 in
   z >= 0 ? b : b;
 
 effect(mmap)
 fn cp_step(b:int, i:int) -> int =
-  let c = buf_byte(b, rd32(b, 76) + i) & 255 in
-  let w = buf_set_byte(b, rd32(b, 72) + i, c) in
+  let c = buf_byte(b, bslice_get_u32_le(b, 76) + i) & 255 in
+  let w = buf_set_byte(b, bslice_get_u32_le(b, 72) + i, c) in
   w >= 0 ? b : b;
 
 effect(mmap)
 fn probe_step(b:int, i:int) -> int =
-  rd32(b, 80) != 0 ? b :
-  let slot = (rd32(b, 52) + i) & 32767 in
+  bslice_get_u32_le(b, 80) != 0 ? b :
+  let slot = (bslice_get_u32_le(b, 52) + i) & 32767 in
   let hoff = 2101248 + (slot * 8) in
-  let tag = rd32(b, hoff) in
+  let tag = bslice_get_u32_le(b, hoff) in
   tag == 0 ?
-    let z0 = wr32(b, 84, slot) in
-    let z1 = wr32(b, 80, 2) in
+    let z0 = bslice_put_u32_le_ret(b, 84, slot) in
+    let z1 = bslice_put_u32_le_ret(b, 80, 2) in
     (z0 + z1 >= 0) ? b : b :
-  let e_len = rd32(b, hoff + 4) in
-  let s_len = rd32(b, 60) in
+  let e_len = bslice_get_u32_le(b, hoff + 4) in
+  let s_len = bslice_get_u32_le(b, 60) in
   e_len != s_len ? b :
-  let z2 = wr32(b, 68, 1052672 + (tag - 1)) in
-  let z3 = wr32(b, 64, 1) in
+  let z2 = bslice_put_u32_le_ret(b, 68, 1052672 + (tag - 1)) in
+  let z3 = bslice_put_u32_le_ret(b, 64, 1) in
   let z4 = iterate(eq_step, s_len, b) in
-  let m = rd32(b, 64) == 1 ?
-    (wr32(b, 84, tag - 1) + wr32(b, 80, 1)) : 0 in
+  let m = bslice_get_u32_le(b, 64) == 1 ?
+    (bslice_put_u32_le_ret(b, 84, tag - 1) + bslice_put_u32_le_ret(b, 80, 1)) : 0 in
   (z2 + z3 + z4 + m >= 0) ? b : b;
 
 effect(mmap)
 fn intern_dup(b:int, lc:int, s_len:int) -> int =
-  let p_off = rd32(b, 84) in
+  let p_off = bslice_get_u32_le(b, 84) in
   let oo = 2363392 + (lc * 8) in
-  let dc = rd32(b, 20) in
-  let db = rd32(b, 24) in
-  let z0 = wr32(b, 20, dc + 1) in
-  let z1 = wr32(b, 24, db + s_len + 1) in
-  let z2 = wr32(b, oo, p_off) in
-  let z3 = wr32(b, oo + 4, s_len) in
-  let z4 = wr32(b, 12, lc + 1) in
+  let dc = bslice_get_u32_le(b, 20) in
+  let db = bslice_get_u32_le(b, 24) in
+  let z0 = bslice_put_u32_le_ret(b, 20, dc + 1) in
+  let z1 = bslice_put_u32_le_ret(b, 24, db + s_len + 1) in
+  let z2 = bslice_put_u32_le_ret(b, oo, p_off) in
+  let z3 = bslice_put_u32_le_ret(b, oo + 4, s_len) in
+  let z4 = bslice_put_u32_le_ret(b, 12, lc + 1) in
   z0 + z1 + z2 + z3 + z4;
 
 effect(mmap)
 fn intern_new(b:int, lc:int, s_off:int, s_len:int) -> int =
-  let slot = rd32(b, 84) in
-  let plen = rd32(b, 8) in
+  let slot = bslice_get_u32_le(b, 84) in
+  let plen = bslice_get_u32_le(b, 8) in
   let need = s_len + 1 in
-  (plen + need > 1048576) ? wr32(b, 32, 1) :
+  (plen + need > 1048576) ? bslice_put_u32_le_ret(b, 32, 1) :
   let dst = 1052672 + plen in
-  let z0 = wr32(b, 72, dst) in
-  let z1 = wr32(b, 76, s_off) in
+  let z0 = bslice_put_u32_le_ret(b, 72, dst) in
+  let z1 = bslice_put_u32_le_ret(b, 76, s_off) in
   let z2 = iterate(cp_step, s_len, b) in
   let z3 = buf_set_byte(b, dst + s_len, 0) in
   let hoff = 2101248 + (slot * 8) in
-  let z4 = wr32(b, hoff, plen + 1) in
-  let z5 = wr32(b, hoff + 4, s_len) in
+  let z4 = bslice_put_u32_le_ret(b, hoff, plen + 1) in
+  let z5 = bslice_put_u32_le_ret(b, hoff + 4, s_len) in
   let oo = 2363392 + (lc * 8) in
-  let z6 = wr32(b, oo, plen) in
-  let z7 = wr32(b, oo + 4, s_len) in
-  let uc = rd32(b, 16) in
-  let z8 = wr32(b, 8, plen + need) in
-  let z9 = wr32(b, 12, lc + 1) in
-  let z10 = wr32(b, 16, uc + 1) in
+  let z6 = bslice_put_u32_le_ret(b, oo, plen) in
+  let z7 = bslice_put_u32_le_ret(b, oo + 4, s_len) in
+  let uc = bslice_get_u32_le(b, 16) in
+  let z8 = bslice_put_u32_le_ret(b, 8, plen + need) in
+  let z9 = bslice_put_u32_le_ret(b, 12, lc + 1) in
+  let z10 = bslice_put_u32_le_ret(b, 16, uc + 1) in
   z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10;
 
 effect(mmap)
 fn intern_one(b:int, s_off:int, s_len:int) -> int =
-  let lc = rd32(b, 12) in
-  lc >= 65536 ? wr32(b, 48, 1) :
-  let z0 = wr32(b, 56, s_off) in
-  let z1 = wr32(b, 60, s_len) in
-  let z2 = wr32(b, 80, 0) in
+  let lc = bslice_get_u32_le(b, 12) in
+  lc >= 65536 ? bslice_put_u32_le_ret(b, 48, 1) :
+  let z0 = bslice_put_u32_le_ret(b, 56, s_off) in
+  let z1 = bslice_put_u32_le_ret(b, 60, s_len) in
+  let z2 = bslice_put_u32_le_ret(b, 80, 0) in
   let z3 = iterate(probe_step, 64, b) in
-  let st = rd32(b, 80) in
-  let z4 = st == 0 ? wr32(b, 44, 1) :
+  let st = bslice_get_u32_le(b, 80) in
+  let z4 = st == 0 ? bslice_put_u32_le_ret(b, 44, 1) :
     st == 1 ? intern_dup(b, lc, s_len) :
     intern_new(b, lc, s_off, s_len) in
   z0 + z1 + z2 + z3 + z4;
 
 effect(mmap)
 fn scan_step(b:int, i:int) -> int =
-  let ov = rd32(b, 32) | rd32(b, 44) | rd32(b, 48) in
+  let ov = bslice_get_u32_le(b, 32) | bslice_get_u32_le(b, 44) | bslice_get_u32_le(b, 48) in
   ov != 0 ? b :
   let ch = buf_byte(b, 4096 + i) & 255 in
   ch != 0 ?
-    let zh = wr32(b, 52, m32((rd32(b, 52) ^ ch) * 16777619)) in
+    let zh = bslice_put_u32_le_ret(b, 52, m32((bslice_get_u32_le(b, 52) ^ ch) * 16777619)) in
     zh >= 0 ? b : b :
-  let st = rd32(b, 4) in
+  let st = bslice_get_u32_le(b, 4) in
   let z0 = intern_one(b, 4096 + st, i - st) in
-  let z1 = wr32(b, 4, i + 1) in
-  let z2 = wr32(b, 52, 2166136261) in
+  let z1 = bslice_put_u32_le_ret(b, 4, i + 1) in
+  let z2 = bslice_put_u32_le_ret(b, 52, 2166136261) in
   (z0 + z1 + z2 >= 0) ? b : b;
 
 effect(mmap)
 fn rt_step(b:int, i:int) -> int =
   let oo = 2363392 + (i * 8) in
-  let p_off = rd32(b, oo) in
-  let s_len = rd32(b, oo + 4) in
-  let oc = rd32(b, 88) in
-  let z0 = wr32(b, 60, s_len) in
-  let z1 = wr32(b, 72, 2887680 + oc) in
-  let z2 = wr32(b, 76, 1052672 + p_off) in
+  let p_off = bslice_get_u32_le(b, oo) in
+  let s_len = bslice_get_u32_le(b, oo + 4) in
+  let oc = bslice_get_u32_le(b, 88) in
+  let z0 = bslice_put_u32_le_ret(b, 60, s_len) in
+  let z1 = bslice_put_u32_le_ret(b, 72, 2887680 + oc) in
+  let z2 = bslice_put_u32_le_ret(b, 76, 1052672 + p_off) in
   let z3 = iterate(cp_step, s_len, b) in
   let z4 = buf_set_byte(b, 2887680 + oc + s_len, 0) in
-  let z5 = wr32(b, 88, oc + s_len + 1) in
+  let z5 = bslice_put_u32_le_ret(b, 88, oc + s_len + 1) in
   (z0 + z1 + z2 + z3 + z4 + z5 >= 0) ? b : b;
 
 effect(write)
@@ -196,32 +181,32 @@ fn run_dedup(b:int) -> int =
   let extra = in_len == 1048576 ? sys_read(fd, b + 96, 1) : 0 in
   let cl = sys_close(fd) in
   (in_len < 0 || extra < 0) ? 2 :
-  let zo = extra > 0 ? wr32(b, 32, 1) : 0 in
-  let z0 = wr32(b, 0, in_len) in
-  let z1 = wr32(b, 4, 0) in
-  let z2 = wr32(b, 52, 2166136261) in
+  let zo = extra > 0 ? bslice_put_u32_le_ret(b, 32, 1) : 0 in
+  let z0 = bslice_put_u32_le_ret(b, 0, in_len) in
+  let z1 = bslice_put_u32_le_ret(b, 4, 0) in
+  let z2 = bslice_put_u32_le_ret(b, 52, 2166136261) in
   let p0 = iterate(scan_step, in_len, b) in
-  let ov = rd32(b, 32) in
-  let hf = rd32(b, 44) in
-  let lo = rd32(b, 48) in
-  let lc = rd32(b, 12) in
-  let z3 = wr32(b, 88, 0) in
+  let ov = bslice_get_u32_le(b, 32) in
+  let hf = bslice_get_u32_le(b, 44) in
+  let lo = bslice_get_u32_le(b, 48) in
+  let lc = bslice_get_u32_le(b, 12) in
+  let z3 = bslice_put_u32_le_ret(b, 88, 0) in
   let z4 = (ov | hf | lo) == 0 ? iterate(rt_step, lc, b) : b in
-  let out_len = rd32(b, 88) in
-  let z5 = wr32(b, 40, out_len) in
-  let z6 = wr32(b, 56, 4096) in
-  let z7 = wr32(b, 68, 2887680) in
-  let z8 = wr32(b, 60, in_len) in
-  let z9 = wr32(b, 64, 1) in
-  let z10 = ((ov | hf | lo) == 0 && out_len == in_len) ? iterate(eq_step, in_len, b) : wr32(b, 64, 0) in
-  let rt_ok = rd32(b, 64) in
-  let z11 = wr32(b, 36, rt_ok) in
-  let pool = rd32(b, 8) in
+  let out_len = bslice_get_u32_le(b, 88) in
+  let z5 = bslice_put_u32_le_ret(b, 40, out_len) in
+  let z6 = bslice_put_u32_le_ret(b, 56, 4096) in
+  let z7 = bslice_put_u32_le_ret(b, 68, 2887680) in
+  let z8 = bslice_put_u32_le_ret(b, 60, in_len) in
+  let z9 = bslice_put_u32_le_ret(b, 64, 1) in
+  let z10 = ((ov | hf | lo) == 0 && out_len == in_len) ? iterate(eq_step, in_len, b) : bslice_put_u32_le_ret(b, 64, 0) in
+  let rt_ok = bslice_get_u32_le(b, 64) in
+  let z11 = bslice_put_u32_le_ret(b, 36, rt_ok) in
+  let pool = bslice_get_u32_le(b, 8) in
   let chunks = pool > 0 ? ((pool + 65535) / 65536) : 0 in
-  let zc = wr32(b, 28, chunks) in
-  let sav = rd32(b, 24) in
-  let uniq = rd32(b, 16) in
-  let dup = rd32(b, 20) in
+  let zc = bslice_put_u32_le_ret(b, 28, chunks) in
+  let sav = bslice_get_u32_le(b, 24) in
+  let uniq = bslice_get_u32_le(b, 16) in
+  let dup = bslice_get_u32_le(b, 20) in
   let done = z0 + z1 + z2 + p0 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + zc in
   done < 0 ? 2 :
   let h0 = sys_write_byte(1, 82) in

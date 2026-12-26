@@ -9,19 +9,8 @@
 fn ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
 fn wr_b(p:int, off:int, v:int) -> int =
   let r = buf_set_byte(p, off, v & 255) in (r >= 0) ? p : p;
-fn rd32(p:int, off:int) -> int =
-  ub(p, off) | (ub(p, off + 1) << 8) | (ub(p, off + 2) << 16) | (ub(p, off + 3) << 24);
-fn rd64(p:int, off:int) -> int =
-  (rd32(p, off) & 4294967295) | ((rd32(p, off + 4) & 4294967295) << 32);
-fn wr32(p:int, off:int, v:int) -> int =
-  let p1 = wr_b(p, off, v) in
-  let p2 = wr_b(p1, off + 1, v >> 8) in
-  let p3 = wr_b(p2, off + 2, v >> 16) in
-  wr_b(p3, off + 3, v >> 24);
-fn wr64(p:int, off:int, v:int) -> int =
-  let p1 = wr32(p, off, v) in wr32(p1, off + 4, v >> 32);
-fn sget(st:int, idx:int) -> int = rd64(st, idx * 8);
-fn sset(st:int, idx:int, v:int) -> int = wr64(st, idx * 8, v);
+fn sget(st:int, idx:int) -> int = bslice_get_u64_le(st, idx * 8);
+fn sset(st:int, idx:int, v:int) -> int = bslice_put_u64_le_ret(st, idx * 8, v);
 fn s_inc(st:int, idx:int) -> int = sset(st, idx, sget(st, idx) + 1);
 
 fn cstrlen_step(acc:int, i:int, p:int) -> int =
@@ -77,13 +66,13 @@ fn ob_put_int(st:int, v:int) -> int =
   let r1 = iterate(emit_rev_step, cnt, 0, s1) in
   s1 + (r1 & 0);
 
-effect(write)
+effect(write, mmap)
 fn ob_flush(st:int) -> int =
   let n = sget(st, 0) in
   n <= 0 ? 0 : sys_write(1, st + 1024, n);
 
 // Read file into st + 65536 (up to 524288 B)
-effect(read)
+effect(read, mmap)
 fn read_fd_step(acc:int, i:int, st:int) -> int =
   sget(st, 3) != 0 ? acc :
   acc >= 524288 ? (let u = sset(st, 3, 1) in acc + (u & 0)) :
@@ -92,7 +81,7 @@ fn read_fd_step(acc:int, i:int, st:int) -> int =
   let n = sys_read(sget(st, 2), st + 65536 + acc, chunk) in
   n <= 0 ? (let u = sset(st, 3, 1) in acc + (u & 0)) : acc + n;
 
-effect(openat, read, close)
+effect(openat, read, close, mmap)
 fn read_file(st:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? (0 - 1) :
@@ -130,7 +119,7 @@ fn scan_loaded_buf(st:int, n:int) -> int =
   let r = iterate(scan_buf_step, n, 0, s0) in
   s0 + (r & 0);
 
-effect(openat, read, close)
+effect(openat, read, close, mmap)
 fn scan_argv_step(acc:int, i:int, st:int) -> int =
   let argc = sget(st, 23) in
   (i + 3 >= argc) ? acc :
@@ -151,7 +140,7 @@ fn scan_argv_step(acc:int, i:int, st:int) -> int =
 fn put_b(base:int, off:int, b:int) -> int =
   let u = wr_b(base, off, b) in off + 1 + (u & 0);
 
-effect(write, fs_ro)
+effect(write, fs_ro, mmap)
 fn run_selftest(st:int) -> int =
   // Symbol "foo" at st+256
   let u0 = put_b(st + 256, 0, 102) in
@@ -207,7 +196,7 @@ fn is_help(p:int) -> int =
 fn ob_put8(st:int, a:int, b:int, c:int, d:int, e:int, f:int, g:int, h:int) -> int =
   ob_put4(ob_put4(st, a, b, c, d), e, f, g, h);
 
-effect(write, fs_ro)
+effect(write, fs_ro, mmap)
 fn run_list_domains(st:int) -> int =
   let o = sset(st, 0, 0) in
   let o = ob_put8(o, 111,102,102,105, 99,101, 95,101) in // office_e
@@ -256,7 +245,7 @@ fn run_list_domains(st:int) -> int =
   let fl = ob_flush(o) in
   0 + (fl & 0);
 
-effect(write, fs_ro)
+effect(write, fs_ro, mmap)
 fn run_help(st:int) -> int =
   let o = sset(st, 0, 0) in
   let o = ob_put8(o, 103,115, 95,105,109,112, 97, 99) in // gs_impac
@@ -270,7 +259,7 @@ fn run_help(st:int) -> int =
   let fl = ob_flush(o) in
   0 + (fl & 0);
 
-effect(write, fs_ro)
+effect(write, fs_ro, mmap)
 fn run_dry_run(st:int) -> int =
   let o = sset(st, 0, 0) in
   let o = ob_put8(o,  71, 83, 95, 73, 77, 80, 95, 68) in // GS_IMP_D

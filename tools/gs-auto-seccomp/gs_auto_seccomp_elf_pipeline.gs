@@ -26,23 +26,12 @@ fn wr16(b:int, off:int, v:int) -> int =
   let s = pb(b, off, v) + pb(b, off + 1, v >> 8) in
   s >= 0 ? off + 2 : off + 2;
 
-fn wr32(b:int, off:int, v:int) -> int =
-  let s = pb(b, off, v) + pb(b, off + 1, v >> 8) +
-          pb(b, off + 2, v >> 16) + pb(b, off + 3, v >> 24) in
-  s >= 0 ? off + 4 : off + 4;
-
-fn wr64(b:int, off:int, v:int) -> int =
-  let s = pb(b, off, v) + pb(b, off + 1, v >> 8) +
-          pb(b, off + 2, v >> 16) + pb(b, off + 3, v >> 24) +
-          pb(b, off + 4, v >> 32) + pb(b, off + 5, v >> 40) +
-          pb(b, off + 6, v >> 48) + pb(b, off + 7, v >> 56) in
-  s >= 0 ? off + 8 : off + 8;
-
+effect(mmap)
 fn wr64_ret(b:int, v:int) -> int =
-  let n = wr64(b, 0, v) in
+  let n = bslice_put_u64_le_ret(b, 0, v) in
   n >= 0 ? b : b;
 
-effect(write)
+effect(write, mmap)
 fn emit_i64(b:int, v:int) -> int =
   fx_write(1, wr64_ret(b, v), 8) == 8 ? 0 : 1;
 
@@ -187,54 +176,54 @@ fn build_bpf(b:int, base:int, mask:int, arch:int, deny:int) -> int =
 fn write_ehdr_arch(b:int, e_machine:int) -> int =
   let s = pb(b, 0, 127) + pb(b, 1, 69) + pb(b, 2, 76) + pb(b, 3, 70) +
           pb(b, 4, 2) + pb(b, 5, 1) + pb(b, 6, 1) + pb(b, 7, 0) +
-          wr16(b, 16, 2) + wr16(b, 18, e_machine) + wr32(b, 20, 1) +
-          wr64(b, 24, 4194432) + wr64(b, 32, 64) + wr64(b, 40, 0) +
-          wr32(b, 48, 0) + wr16(b, 52, 64) + wr16(b, 54, 56) + wr16(b, 56, 1) in
+          wr16(b, 16, 2) + wr16(b, 18, e_machine) + bslice_put_u32_le_ret(b, 20, 1) +
+          bslice_put_u64_le_ret(b, 24, 4194432) + bslice_put_u64_le_ret(b, 32, 64) + bslice_put_u64_le_ret(b, 40, 0) +
+          bslice_put_u32_le_ret(b, 48, 0) + wr16(b, 52, 64) + wr16(b, 54, 56) + wr16(b, 56, 1) in
   s >= 0 ? 64 : 64;
 
 fn write_phdr(b:int, total_sz:int) -> int =
-  let s = wr32(b, 64, 1) + wr32(b, 68, 5) +
-          wr64(b, 72, 0) + wr64(b, 80, 4194304) + wr64(b, 88, 4194304) +
-          wr64(b, 96, total_sz) + wr64(b, 104, total_sz) + wr64(b, 112, 4096) in
+  let s = bslice_put_u32_le_ret(b, 64, 1) + bslice_put_u32_le_ret(b, 68, 5) +
+          bslice_put_u64_le_ret(b, 72, 0) + bslice_put_u64_le_ret(b, 80, 4194304) + bslice_put_u64_le_ret(b, 88, 4194304) +
+          bslice_put_u64_le_ret(b, 96, total_sz) + bslice_put_u64_le_ret(b, 104, total_sz) + bslice_put_u64_le_ret(b, 112, 4096) in
   s >= 0 ? 120 : 120;
 
 // x86_64 startup stub: prctl(NO_NEW_PRIVS, 1) + prctl(SET_SECCOMP, FILTER, &prog@0x100)
 fn write_x64_stub(b:int) -> int =
-  let s = pb(b, 128, 184) + wr32(b, 129, 157) +
-          pb(b, 133, 191) + wr32(b, 134, 38) +
-          pb(b, 138, 190) + wr32(b, 139, 1) +
+  let s = pb(b, 128, 184) + bslice_put_u32_le_ret(b, 129, 157) +
+          pb(b, 133, 191) + bslice_put_u32_le_ret(b, 134, 38) +
+          pb(b, 138, 190) + bslice_put_u32_le_ret(b, 139, 1) +
           pb(b, 143, 49) + pb(b, 144, 210) +
           pb(b, 145, 69) + pb(b, 146, 49) + pb(b, 147, 210) +
           pb(b, 148, 69) + pb(b, 149, 49) + pb(b, 150, 192) +
           pb(b, 151, 15) + pb(b, 152, 5) +
-          pb(b, 153, 184) + wr32(b, 154, 157) +
-          pb(b, 158, 191) + wr32(b, 159, 22) +
-          pb(b, 163, 190) + wr32(b, 164, 2) +
-          pb(b, 168, 72) + pb(b, 169, 141) + pb(b, 170, 21) + wr32(b, 171, 81) +
+          pb(b, 153, 184) + bslice_put_u32_le_ret(b, 154, 157) +
+          pb(b, 158, 191) + bslice_put_u32_le_ret(b, 159, 22) +
+          pb(b, 163, 190) + bslice_put_u32_le_ret(b, 164, 2) +
+          pb(b, 168, 72) + pb(b, 169, 141) + pb(b, 170, 21) + bslice_put_u32_le_ret(b, 171, 81) +
           pb(b, 175, 15) + pb(b, 176, 5) in
   s >= 0 ? 177 : 177;
 
 fn write_x64_body(b:int, probe:int) -> int =
   probe == 0 ? (
-    let s = pb(b, 177, 184) + wr32(b, 178, 1) +
-            pb(b, 182, 191) + wr32(b, 183, 1) +
-            pb(b, 187, 72) + pb(b, 188, 141) + pb(b, 189, 53) + wr32(b, 190, 46) +
-            pb(b, 194, 186) + wr32(b, 195, 3) +
+    let s = pb(b, 177, 184) + bslice_put_u32_le_ret(b, 178, 1) +
+            pb(b, 182, 191) + bslice_put_u32_le_ret(b, 183, 1) +
+            pb(b, 187, 72) + pb(b, 188, 141) + pb(b, 189, 53) + bslice_put_u32_le_ret(b, 190, 46) +
+            pb(b, 194, 186) + bslice_put_u32_le_ret(b, 195, 3) +
             pb(b, 199, 15) + pb(b, 200, 5) +
-            pb(b, 201, 184) + wr32(b, 202, 231) +
+            pb(b, 201, 184) + bslice_put_u32_le_ret(b, 202, 231) +
             pb(b, 206, 49) + pb(b, 207, 255) +
             pb(b, 208, 15) + pb(b, 209, 5) +
             pb(b, 240, 79) + pb(b, 241, 75) + pb(b, 242, 10) in
     s >= 0 ? 256 : 256
   ) : (
-    let s = pb(b, 177, 184) + wr32(b, 178, 102) +
+    let s = pb(b, 177, 184) + bslice_put_u32_le_ret(b, 178, 102) +
             pb(b, 182, 15) + pb(b, 183, 5) +
             pb(b, 184, 49) + pb(b, 185, 255) +
             pb(b, 186, 72) + pb(b, 187, 133) + pb(b, 188, 192) +
             pb(b, 189, 121) + pb(b, 190, 4) +
             pb(b, 191, 137) + pb(b, 192, 199) +
             pb(b, 193, 247) + pb(b, 194, 223) +
-            pb(b, 195, 184) + wr32(b, 196, 231) +
+            pb(b, 195, 184) + bslice_put_u32_le_ret(b, 196, 231) +
             pb(b, 200, 15) + pb(b, 201, 5) in
     s >= 0 ? 256 : 256
   );
@@ -244,31 +233,31 @@ fn write_x64_body(b:int, probe:int) -> int =
 //   0x90 fn_install_seccomp: prctl(38,1,0,0,0); prctl(22,2,&prog@0x100,0,0); ret
 //   0xc0 fn_body: probe=0 write(1,"OK\n"@0xf0,3)+exit_group(0); probe=1 getuid()+exit_group(|rax|)
 fn write_a64_multifn(b:int, probe:int) -> int =
-  let s0 = wr32(b, 128, 2483027972) + wr32(b, 132, 2483027983) + wr32(b, 136, 3558866944) +
-           wr32(b, 144, 3531609320) + wr32(b, 148, 3531605184) + wr32(b, 152, 3531604001) +
-           wr32(b, 156, 3531603970) + wr32(b, 160, 3531603971) + wr32(b, 164, 3531603972) +
-           wr32(b, 168, 3556769793) + wr32(b, 172, 3531604672) + wr32(b, 176, 3531604033) +
-           wr32(b, 180, 268436066) + wr32(b, 184, 3556769793) + wr32(b, 188, 3596551104) in
+  let s0 = bslice_put_u32_le_ret(b, 128, 2483027972) + bslice_put_u32_le_ret(b, 132, 2483027983) + bslice_put_u32_le_ret(b, 136, 3558866944) +
+           bslice_put_u32_le_ret(b, 144, 3531609320) + bslice_put_u32_le_ret(b, 148, 3531605184) + bslice_put_u32_le_ret(b, 152, 3531604001) +
+           bslice_put_u32_le_ret(b, 156, 3531603970) + bslice_put_u32_le_ret(b, 160, 3531603971) + bslice_put_u32_le_ret(b, 164, 3531603972) +
+           bslice_put_u32_le_ret(b, 168, 3556769793) + bslice_put_u32_le_ret(b, 172, 3531604672) + bslice_put_u32_le_ret(b, 176, 3531604033) +
+           bslice_put_u32_le_ret(b, 180, 268436066) + bslice_put_u32_le_ret(b, 184, 3556769793) + bslice_put_u32_le_ret(b, 188, 3596551104) in
   let s1 = probe == 0 ? (
-    wr32(b, 192, 3531606024) + wr32(b, 196, 3531604000) + wr32(b, 200, 268435777) +
-    wr32(b, 204, 3531604066) + wr32(b, 208, 3556769793) + wr32(b, 212, 3531606984) +
-    wr32(b, 216, 3531603968) + wr32(b, 220, 3556769793) +
+    bslice_put_u32_le_ret(b, 192, 3531606024) + bslice_put_u32_le_ret(b, 196, 3531604000) + bslice_put_u32_le_ret(b, 200, 268435777) +
+    bslice_put_u32_le_ret(b, 204, 3531604066) + bslice_put_u32_le_ret(b, 208, 3556769793) + bslice_put_u32_le_ret(b, 212, 3531606984) +
+    bslice_put_u32_le_ret(b, 216, 3531603968) + bslice_put_u32_le_ret(b, 220, 3556769793) +
     pb(b, 240, 79) + pb(b, 241, 75) + pb(b, 242, 10)
   ) : (
-    wr32(b, 192, 3531609544) + wr32(b, 196, 3556769793) + wr32(b, 200, 4043309087) +
-    wr32(b, 204, 1409286218) + wr32(b, 208, 3405775840) + wr32(b, 212, 335544322) +
-    wr32(b, 216, 3531603968) + wr32(b, 220, 3531606984) + wr32(b, 224, 3556769793)
+    bslice_put_u32_le_ret(b, 192, 3531609544) + bslice_put_u32_le_ret(b, 196, 3556769793) + bslice_put_u32_le_ret(b, 200, 4043309087) +
+    bslice_put_u32_le_ret(b, 204, 1409286218) + bslice_put_u32_le_ret(b, 208, 3405775840) + bslice_put_u32_le_ret(b, 212, 335544322) +
+    bslice_put_u32_le_ret(b, 216, 3531603968) + bslice_put_u32_le_ret(b, 220, 3531606984) + bslice_put_u32_le_ret(b, 224, 3556769793)
   ) in
   (s0 + s1) >= 0 ? 256 : 256;
 
-effect(write)
+effect(write, mmap)
 fn emit_self_sandboxing_elf(b:int, mask:int, arch:int, deny:int, probe:int) -> int =
   let n_insns = bpf_insn_count(mask, arch) in
   let total_sz = 272 + n_insns * 8 in
   let em = arch == 0 ? 62 : 183 in
   let body_ok = arch == 0 ? (write_x64_stub(b) + write_x64_body(b, probe)) : write_a64_multifn(b, probe) in
   let s = write_ehdr_arch(b, em) + write_phdr(b, total_sz) + body_ok +
-          wr16(b, 256, n_insns) + wr64(b, 264, 4194576) +
+          wr16(b, 256, n_insns) + bslice_put_u64_le_ret(b, 264, 4194576) +
           build_bpf(b, 272, mask, arch, deny) in
   s >= 0 ? (fx_write(1, b, total_sz) == total_sz ? 0 : 1) : 1;
 
@@ -285,31 +274,31 @@ fn a64_cbz(rt:int, off_i:int) -> int =
   3019898880 + (off_i * 32) + rt;
 
 fn write_a64_failclosed_prologue(b:int, off:int, fprog_va:int) -> int =
-  let o0 = wr32(b, off, a64_mz(8, 167, 0)) in
-  let o1 = wr32(b, o0, a64_mz(0, 38, 0)) in
-  let o2 = wr32(b, o1, a64_mz(1, 1, 0)) in
-  let o3 = wr32(b, o2, a64_mz(2, 0, 0)) in
-  let o4 = wr32(b, o3, a64_mz(3, 0, 0)) in
-  let o5 = wr32(b, o4, a64_mz(4, 0, 0)) in
-  let o6 = wr32(b, o5, 3556769793) in
-  let o7 = wr32(b, o6, a64_cbnz(0, 13)) in
-  let o8 = wr32(b, o7, a64_mz(8, 277, 0)) in
-  let o9 = wr32(b, o8, a64_mz(0, 1, 0)) in
-  let o10 = wr32(b, o9, a64_mz(1, 0, 0)) in
-  let o11 = wr32(b, o10, a64_mz(2, fprog_va & 65535, 0)) in
-  let o12 = wr32(b, o11, a64_mk(2, (fprog_va >> 16) & 65535, 1)) in
-  let o13 = wr32(b, o12, a64_mk(2, 0, 2)) in
-  let o14 = wr32(b, o13, a64_mk(2, 0, 3)) in
-  let o15 = wr32(b, o14, 3556769793) in
-  let o16 = wr32(b, o15, a64_cbz(0, 7)) in
-  let o17 = wr32(b, o16, a64_mz(8, 94, 0)) in
-  let o18 = wr32(b, o17, a64_mz(0, 32, 0)) in
-  let o19 = wr32(b, o18, 3556769793) in
-  let o20 = wr32(b, o19, a64_mz(8, 94, 0)) in
-  let o21 = wr32(b, o20, a64_mz(0, 31, 0)) in
-  wr32(b, o21, 3556769793);
+  let o0 = bslice_put_u32_le_ret(b, off, a64_mz(8, 167, 0)) in
+  let o1 = bslice_put_u32_le_ret(b, o0, a64_mz(0, 38, 0)) in
+  let o2 = bslice_put_u32_le_ret(b, o1, a64_mz(1, 1, 0)) in
+  let o3 = bslice_put_u32_le_ret(b, o2, a64_mz(2, 0, 0)) in
+  let o4 = bslice_put_u32_le_ret(b, o3, a64_mz(3, 0, 0)) in
+  let o5 = bslice_put_u32_le_ret(b, o4, a64_mz(4, 0, 0)) in
+  let o6 = bslice_put_u32_le_ret(b, o5, 3556769793) in
+  let o7 = bslice_put_u32_le_ret(b, o6, a64_cbnz(0, 13)) in
+  let o8 = bslice_put_u32_le_ret(b, o7, a64_mz(8, 277, 0)) in
+  let o9 = bslice_put_u32_le_ret(b, o8, a64_mz(0, 1, 0)) in
+  let o10 = bslice_put_u32_le_ret(b, o9, a64_mz(1, 0, 0)) in
+  let o11 = bslice_put_u32_le_ret(b, o10, a64_mz(2, fprog_va & 65535, 0)) in
+  let o12 = bslice_put_u32_le_ret(b, o11, a64_mk(2, (fprog_va >> 16) & 65535, 1)) in
+  let o13 = bslice_put_u32_le_ret(b, o12, a64_mk(2, 0, 2)) in
+  let o14 = bslice_put_u32_le_ret(b, o13, a64_mk(2, 0, 3)) in
+  let o15 = bslice_put_u32_le_ret(b, o14, 3556769793) in
+  let o16 = bslice_put_u32_le_ret(b, o15, a64_cbz(0, 7)) in
+  let o17 = bslice_put_u32_le_ret(b, o16, a64_mz(8, 94, 0)) in
+  let o18 = bslice_put_u32_le_ret(b, o17, a64_mz(0, 32, 0)) in
+  let o19 = bslice_put_u32_le_ret(b, o18, 3556769793) in
+  let o20 = bslice_put_u32_le_ret(b, o19, a64_mz(8, 94, 0)) in
+  let o21 = bslice_put_u32_le_ret(b, o20, a64_mz(0, 31, 0)) in
+  bslice_put_u32_le_ret(b, o21, 3556769793);
 
-effect(write)
+effect(write, mmap)
 fn emit_a64_failclosed_elf(b:int, mask:int, deny:int, probe:int) -> int =
   let n_insns = bpf_insn_count(mask, 1) in
   let fprog_off = 232 in
@@ -318,11 +307,11 @@ fn emit_a64_failclosed_elf(b:int, mask:int, deny:int, probe:int) -> int =
   let filt_va = 4194304 + filt_off in
   let total_sz = filt_off + n_insns * 8 in
   let p_end = write_a64_failclosed_prologue(b, 128, fprog_va) in
-  let pay0 = wr32(b, p_end, a64_mz(8, 94, 0)) in
-  let pay1 = wr32(b, pay0, a64_mz(0, probe == 0 ? 0 : 42, 0)) in
-  let pay2 = wr32(b, pay1, 3556769793) in
+  let pay0 = bslice_put_u32_le_ret(b, p_end, a64_mz(8, 94, 0)) in
+  let pay1 = bslice_put_u32_le_ret(b, pay0, a64_mz(0, probe == 0 ? 0 : 42, 0)) in
+  let pay2 = bslice_put_u32_le_ret(b, pay1, 3556769793) in
   let s = write_ehdr_arch(b, 183) + write_phdr(b, total_sz) + pay2 +
-          wr64(b, fprog_off, n_insns) + wr64(b, fprog_off + 8, filt_va) +
+          bslice_put_u64_le_ret(b, fprog_off, n_insns) + bslice_put_u64_le_ret(b, fprog_off + 8, filt_va) +
           build_bpf(b, filt_off, mask, 1, deny) in
   s >= 0 ? (fx_write(1, b, total_sz) == total_sz ? 0 : 1) : 1;
 
@@ -352,7 +341,7 @@ fn mf_put_dec(b:int, off:int, v:int) -> int =
     off + 1 + (_w & 0)
   );
 
-effect(write)
+effect(write, mmap)
 fn emit_manifest(b:int, mask:int, arch:int, deny:int) -> int =
   let insns = bpf_insn_count(mask, arch) in
   let _0 = pb(b, 0, 71) + pb(b, 1, 83) + pb(b, 2, 95) + pb(b, 3, 83) + pb(b, 4, 69) + pb(b, 5, 67) + pb(b, 6, 67) + pb(b, 7, 79) +
@@ -410,7 +399,7 @@ fn bundle_emit_step(cur:int, p:int, b:int) -> int =
   let end_off = build_bpf(b, cur, m, arch, deny) in
   end_off == cur + ni * 8 ? (end_off + (_h & 0)) : (0 - 1);
 
-effect(write)
+effect(write, mmap)
 fn emit_bpf_bundle1(b:int, mask:int, arch:int, deny:int) -> int =
   let _z = iterate(bundle_zero_hdr, 64, 0, b) in
   let _m = pb(b, 0, 71) + pb(b, 1, 83) + pb(b, 2, 66) + pb(b, 3, 70) in
@@ -423,7 +412,7 @@ fn emit_bpf_bundle1(b:int, mask:int, arch:int, deny:int) -> int =
   (end_off == 64 + ni * 8 && end_off <= 7600 && ((_z + _m + _v + _h + _t) & 0) == 0) ?
     (fx_write(1, b, end_off) == end_off ? 0 : 1) : 1;
 
-effect(write)
+effect(write, mmap)
 fn emit_bpf_bundle(b:int, var:int, arch:int, deny:int) -> int =
   let nprof = var == 1 ? 10 : var == 2 ? 1 : var == 3 ? 9 : 13 in
   let _z = iterate(bundle_zero_hdr, 64, 0, b) in

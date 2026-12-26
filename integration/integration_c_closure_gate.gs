@@ -17,28 +17,6 @@ effect(proc)   fn fx_execve(p:int, av:int, ep:int) -> int = sys_execve(p, av, ep
 effect(proc)   fn fx_wait4(pid:int, st:int) -> int = sys_wait4(pid, st, 0, 0);
 effect(exit_group) fn fx_exit(c:int) -> int = sys_exit(c);
 
-fn rd64(b:int, off:int) -> int =
-  let b0 = buf_byte(b, off) in
-  let b1 = buf_byte(b, off + 1) in
-  let b2 = buf_byte(b, off + 2) in
-  let b3 = buf_byte(b, off + 3) in
-  let b4 = buf_byte(b, off + 4) in
-  let b5 = buf_byte(b, off + 5) in
-  let b6 = buf_byte(b, off + 6) in
-  let b7 = buf_byte(b, off + 7) in
-  b0 | (b1 << 8) | (b2 << 16) | (b3 << 24) | (b4 << 32) | (b5 << 40) | (b6 << 48) | (b7 << 56);
-
-fn wr64(b:int, off:int, v:int) -> int =
-  let s0 = buf_set_byte(b, off, v & 255) in
-  let s1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
-  let s2 = buf_set_byte(b, off + 2, (v >> 16) & 255) in
-  let s3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
-  let s4 = buf_set_byte(b, off + 4, (v >> 32) & 255) in
-  let s5 = buf_set_byte(b, off + 5, (v >> 40) & 255) in
-  let s6 = buf_set_byte(b, off + 6, (v >> 48) & 255) in
-  let s7 = buf_set_byte(b, off + 7, (v >> 56) & 255) in
-  (s0 + s1 + s2 + s3 + s4 + s5 + s6 + s7) != 999999999 ? b : b;
-
 fn init_strings(b:int) -> int =
   let _s_selftest_ok = buf_set_byte(b, 8192, 73) + buf_set_byte(b, 8193, 78) + buf_set_byte(b, 8194, 84) + buf_set_byte(b, 8195, 69) + buf_set_byte(b, 8196, 71) + buf_set_byte(b, 8197, 82) + buf_set_byte(b, 8198, 65) + buf_set_byte(b, 8199, 84) + buf_set_byte(b, 8200, 73) + buf_set_byte(b, 8201, 79) + buf_set_byte(b, 8202, 78) + buf_set_byte(b, 8203, 95) + buf_set_byte(b, 8204, 67) + buf_set_byte(b, 8205, 95) + buf_set_byte(b, 8206, 67) + buf_set_byte(b, 8207, 76) + buf_set_byte(b, 8208, 79) + buf_set_byte(b, 8209, 83) + buf_set_byte(b, 8210, 85) + buf_set_byte(b, 8211, 82) + buf_set_byte(b, 8212, 69) + buf_set_byte(b, 8213, 95) + buf_set_byte(b, 8214, 71) + buf_set_byte(b, 8215, 65) + buf_set_byte(b, 8216, 84) + buf_set_byte(b, 8217, 69) + buf_set_byte(b, 8218, 95) + buf_set_byte(b, 8219, 83) + buf_set_byte(b, 8220, 69) + buf_set_byte(b, 8221, 76) + buf_set_byte(b, 8222, 70) + buf_set_byte(b, 8223, 84) + buf_set_byte(b, 8224, 69) + buf_set_byte(b, 8225, 83) + buf_set_byte(b, 8226, 84) + buf_set_byte(b, 8227, 61) + buf_set_byte(b, 8228, 80) + buf_set_byte(b, 8229, 65) + buf_set_byte(b, 8230, 83) + buf_set_byte(b, 8231, 83) + buf_set_byte(b, 8232, 10) in
   let _s_verify_ok = buf_set_byte(b, 8240, 73) + buf_set_byte(b, 8241, 78) + buf_set_byte(b, 8242, 84) + buf_set_byte(b, 8243, 69) + buf_set_byte(b, 8244, 71) + buf_set_byte(b, 8245, 82) + buf_set_byte(b, 8246, 65) + buf_set_byte(b, 8247, 84) + buf_set_byte(b, 8248, 73) + buf_set_byte(b, 8249, 79) + buf_set_byte(b, 8250, 78) + buf_set_byte(b, 8251, 95) + buf_set_byte(b, 8252, 67) + buf_set_byte(b, 8253, 95) + buf_set_byte(b, 8254, 67) + buf_set_byte(b, 8255, 76) + buf_set_byte(b, 8256, 79) + buf_set_byte(b, 8257, 83) + buf_set_byte(b, 8258, 85) + buf_set_byte(b, 8259, 82) + buf_set_byte(b, 8260, 69) + buf_set_byte(b, 8261, 95) + buf_set_byte(b, 8262, 71) + buf_set_byte(b, 8263, 65) + buf_set_byte(b, 8264, 84) + buf_set_byte(b, 8265, 69) + buf_set_byte(b, 8266, 61) + buf_set_byte(b, 8267, 80) + buf_set_byte(b, 8268, 65) + buf_set_byte(b, 8269, 83) + buf_set_byte(b, 8270, 83) + buf_set_byte(b, 8271, 32) + buf_set_byte(b, 8272, 99) + buf_set_byte(b, 8273, 111) + buf_set_byte(b, 8274, 114) + buf_set_byte(b, 8275, 101) + buf_set_byte(b, 8276, 115) + buf_set_byte(b, 8277, 61) + buf_set_byte(b, 8278, 54) + buf_set_byte(b, 8279, 47) + buf_set_byte(b, 8280, 54) + buf_set_byte(b, 8281, 32) + buf_set_byte(b, 8282, 109) + buf_set_byte(b, 8283, 97) + buf_set_byte(b, 8284, 110) + buf_set_byte(b, 8285, 105) + buf_set_byte(b, 8286, 102) + buf_set_byte(b, 8287, 101) + buf_set_byte(b, 8288, 115) + buf_set_byte(b, 8289, 116) + buf_set_byte(b, 8290, 115) + buf_set_byte(b, 8291, 61) + buf_set_byte(b, 8292, 51) + buf_set_byte(b, 8293, 47) + buf_set_byte(b, 8294, 51) + buf_set_byte(b, 8295, 10) in
@@ -86,13 +64,13 @@ fn check_manifest_nonempty(b:int, path_off:int) -> int =
     (nr >= 32 && cl == 0) ? 1 : 0
   );
 
-effect(close, proc, exit_group)
+effect(close, proc, exit_group, mmap)
 fn spawn_selftest(b:int, path_off:int) -> int =
-  let z0 = wr64(b, 512, b + path_off) in
-  let z1 = z0 != 999999999 ? wr64(b, 520, b + 8512) : 0 in
-  let z2 = z1 != 999999999 ? wr64(b, 528, 0) : 0 in
-  let z3 = z2 != 999999999 ? wr64(b, 560, 0) : 0 in
-  let z4 = z3 != 999999999 ? wr64(b, 576, 0) : 0 in
+  let z0 = bslice_put_u64_le_ret(b, 512, b + path_off) in
+  let z1 = z0 != 999999999 ? bslice_put_u64_le_ret(b, 520, b + 8512) : 0 in
+  let z2 = z1 != 999999999 ? bslice_put_u64_le_ret(b, 528, 0) : 0 in
+  let z3 = z2 != 999999999 ? bslice_put_u64_le_ret(b, 560, 0) : 0 in
+  let z4 = z3 != 999999999 ? bslice_put_u64_le_ret(b, 576, 0) : 0 in
   let pid = z4 != 999999999 ? fx_fork() : (0 - 1) in
   pid < 0 ? 0 : (
     pid == 0 ? (
@@ -108,7 +86,7 @@ fn spawn_selftest(b:int, path_off:int) -> int =
     )
   );
 
-effect(openat, read, close, proc, exit_group)
+effect(openat, read, close, proc, exit_group, mmap)
 fn verify_one_core(b:int, path_off:int) -> int =
   let e = check_elf_magic(b, path_off) in
   e == 0 ? 0 : spawn_selftest(b, path_off);
@@ -124,7 +102,7 @@ fn cmd_selftest(b:int) -> int =
     _w >= 0 ? 0 : 1
   ) : 1;
 
-effect(openat, read, write, close, proc, exit_group)
+effect(openat, read, write, close, proc, exit_group, mmap)
 fn cmd_verify_all(b:int) -> int =
   let m1 = check_manifest_nonempty(b, 8944) in
   let m2 = check_manifest_nonempty(b, 9008) in
@@ -160,7 +138,7 @@ fn wr_usage(b:int) -> int =
   let _w = fx_write(2, b + 8432, 72) in
   _w >= 0 ? 2 : 2;
 
-effect(openat, read, write, close, proc, exit_group)
+effect(openat, read, write, close, proc, exit_group, mmap)
 fn dispatch(b:int, argc:int) -> int =
   argc != 2 ? wr_usage(b) : (
     let c0 = cli_argv_byte(1, 0) in

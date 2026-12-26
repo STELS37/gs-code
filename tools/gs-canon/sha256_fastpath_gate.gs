@@ -22,9 +22,6 @@
 //   24576..57343:    /proc/cpuinfo read buffer (32 KiB)
 //   65536..1114111:  1 MiB input buffer
 
-fn rd64(b:int, off:int) -> int = buf_u64(b, off);
-fn wr64(b:int, off:int, v:int) -> int = buf_set_u64(b, off, v) & 0;
-
 // ABI constants (docs/CRYPTO_FASTPATH_ABI.md §3.2)
 fn abi_cap_shani() -> int = 1;
 fn abi_cap_scalar_asm() -> int = 2;
@@ -50,14 +47,14 @@ fn p8(b:int, o:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:i
 
 effect(mmap)
 fn copy_bytes_step(b:int, i:int) -> int =
-  let z = buf_set_byte(b, rd64(b, 96) + i, buf_byte(b, rd64(b, 88) + i)) in
+  let z = buf_set_byte(b, bslice_get_u64_le(b, 96) + i, buf_byte(b, bslice_get_u64_le(b, 88) + i)) in
   b + (z & 0);
 
 effect(mmap)
 fn copy_bytes(b:int, dst:int, src:int, n:int) -> int =
   n <= 0 ? b :
   (dst > src && dst < src + n) ?
-    (let z = wr64(b, 96, dst) + wr64(b, 88, src) in
+    (let z = bslice_put_u64_le_ret(b, 96, dst) + bslice_put_u64_le_ret(b, 88, src) in
      (z & 0) + iterate(copy_bytes_step, n, b)) :
     (buf_copy(b + dst, b + src, n) != 0 ? b : b);
 
@@ -66,11 +63,11 @@ fn sha256_k(i:int) -> int =
 
 effect(mmap)
 fn sha_k_init_step(b:int, i:int) -> int =
-  (wr64(b, 19000 + i * 8, sha256_k(i)) & 0) + b;
+  (bslice_put_u64_le_ret(b, 19000 + i * 8, sha256_k(i)) & 0) + b;
 
 effect(mmap)
 fn sha_load_w4(b:int, g:int) -> int =
-  let base = rd64(b, 400) + (g << 4) in
+  let base = bslice_get_u64_le(b, 400) + (g << 4) in
   let q0 = buf_u64(b, base) in
   let q1 = buf_u64(b, base + 8) in
   let w0 = (((q0 & 255) << 24) | (((q0 >> 8) & 255) << 16) | (((q0 >> 16) & 255) << 8) | ((q0 >> 24) & 255)) & 4294967295 in
@@ -78,30 +75,30 @@ fn sha_load_w4(b:int, g:int) -> int =
   let w2 = (((q1 & 255) << 24) | (((q1 >> 8) & 255) << 16) | (((q1 >> 16) & 255) << 8) | ((q1 >> 24) & 255)) & 4294967295 in
   let w3 = ((((q1 >> 32) & 255) << 24) | (((q1 >> 40) & 255) << 16) | (((q1 >> 48) & 255) << 8) | ((q1 >> 56) & 255)) & 4294967295 in
   let wo = 512 + (g << 5) in
-  let z = wr64(b, wo, w0) + wr64(b, wo + 8, w1) + wr64(b, wo + 16, w2) + wr64(b, wo + 24, w3) in
+  let z = bslice_put_u64_le_ret(b, wo, w0) + bslice_put_u64_le_ret(b, wo + 8, w1) + bslice_put_u64_le_ret(b, wo + 16, w2) + bslice_put_u64_le_ret(b, wo + 24, w3) in
   b + (z & 0);
 
 effect(mmap)
 fn sha_ext_w4(b:int, g:int) -> int =
   let i = 16 + g * 4 in
   let wo = 512 + i * 8 in
-  let w15_0 = rd64(b, wo - 120) in let w2_0 = rd64(b, wo - 16) in
+  let w15_0 = bslice_get_u64_le(b, wo - 120) in let w2_0 = bslice_get_u64_le(b, wo - 16) in
   let s0_0 = (((w15_0 >> 7) | (w15_0 << 25)) ^ ((w15_0 >> 18) | (w15_0 << 14)) ^ (w15_0 >> 3)) & 4294967295 in
   let s1_0 = (((w2_0 >> 17) | (w2_0 << 15)) ^ ((w2_0 >> 19) | (w2_0 << 13)) ^ (w2_0 >> 10)) & 4294967295 in
-  let r0 = (rd64(b, wo - 128) + s0_0 + rd64(b, wo - 56) + s1_0) & 4294967295 in
-  let w15_1 = rd64(b, wo - 112) in let w2_1 = rd64(b, wo - 8) in
+  let r0 = (bslice_get_u64_le(b, wo - 128) + s0_0 + bslice_get_u64_le(b, wo - 56) + s1_0) & 4294967295 in
+  let w15_1 = bslice_get_u64_le(b, wo - 112) in let w2_1 = bslice_get_u64_le(b, wo - 8) in
   let s0_1 = (((w15_1 >> 7) | (w15_1 << 25)) ^ ((w15_1 >> 18) | (w15_1 << 14)) ^ (w15_1 >> 3)) & 4294967295 in
   let s1_1 = (((w2_1 >> 17) | (w2_1 << 15)) ^ ((w2_1 >> 19) | (w2_1 << 13)) ^ (w2_1 >> 10)) & 4294967295 in
-  let r1 = (rd64(b, wo - 120) + s0_1 + rd64(b, wo - 48) + s1_1) & 4294967295 in
-  let w15_2 = rd64(b, wo - 104) in
+  let r1 = (bslice_get_u64_le(b, wo - 120) + s0_1 + bslice_get_u64_le(b, wo - 48) + s1_1) & 4294967295 in
+  let w15_2 = bslice_get_u64_le(b, wo - 104) in
   let s0_2 = (((w15_2 >> 7) | (w15_2 << 25)) ^ ((w15_2 >> 18) | (w15_2 << 14)) ^ (w15_2 >> 3)) & 4294967295 in
   let s1_2 = (((r0 >> 17) | (r0 << 15)) ^ ((r0 >> 19) | (r0 << 13)) ^ (r0 >> 10)) & 4294967295 in
-  let r2 = (rd64(b, wo - 112) + s0_2 + rd64(b, wo - 40) + s1_2) & 4294967295 in
-  let w15_3 = rd64(b, wo - 96) in
+  let r2 = (bslice_get_u64_le(b, wo - 112) + s0_2 + bslice_get_u64_le(b, wo - 40) + s1_2) & 4294967295 in
+  let w15_3 = bslice_get_u64_le(b, wo - 96) in
   let s0_3 = (((w15_3 >> 7) | (w15_3 << 25)) ^ ((w15_3 >> 18) | (w15_3 << 14)) ^ (w15_3 >> 3)) & 4294967295 in
   let s1_3 = (((r1 >> 17) | (r1 << 15)) ^ ((r1 >> 19) | (r1 << 13)) ^ (r1 >> 10)) & 4294967295 in
-  let r3 = (rd64(b, wo - 104) + s0_3 + rd64(b, wo - 32) + s1_3) & 4294967295 in
-  let z = wr64(b, wo, r0) + wr64(b, wo + 8, r1) + wr64(b, wo + 16, r2) + wr64(b, wo + 24, r3) in
+  let r3 = (bslice_get_u64_le(b, wo - 104) + s0_3 + bslice_get_u64_le(b, wo - 32) + s1_3) & 4294967295 in
+  let z = bslice_put_u64_le_ret(b, wo, r0) + bslice_put_u64_le_ret(b, wo + 8, r1) + bslice_put_u64_le_ret(b, wo + 16, r2) + bslice_put_u64_le_ret(b, wo + 24, r3) in
   b + (z & 0);
 
 effect(mmap)
@@ -109,76 +106,76 @@ fn sha_round8(b:int, g:int) -> int =
   let i0 = g * 8 in
   let ko = 19000 + i0 * 8 in
   let wo = 512 + i0 * 8 in
-  let a0 = rd64(b, 320) in let b0 = rd64(b, 328) in let c0 = rd64(b, 336) in let d0 = rd64(b, 344) in
-  let e0 = rd64(b, 352) in let f0 = rd64(b, 360) in let g0 = rd64(b, 368) in let h0 = rd64(b, 376) in
-  let t1_0 = (h0 + (((e0 >> 6) | (e0 << 26)) ^ ((e0 >> 11) | (e0 << 21)) ^ ((e0 >> 25) | (e0 << 7))) + (g0 ^ (e0 & (f0 ^ g0))) + rd64(b, ko) + rd64(b, wo)) & 4294967295 in
+  let a0 = bslice_get_u64_le(b, 320) in let b0 = bslice_get_u64_le(b, 328) in let c0 = bslice_get_u64_le(b, 336) in let d0 = bslice_get_u64_le(b, 344) in
+  let e0 = bslice_get_u64_le(b, 352) in let f0 = bslice_get_u64_le(b, 360) in let g0 = bslice_get_u64_le(b, 368) in let h0 = bslice_get_u64_le(b, 376) in
+  let t1_0 = (h0 + (((e0 >> 6) | (e0 << 26)) ^ ((e0 >> 11) | (e0 << 21)) ^ ((e0 >> 25) | (e0 << 7))) + (g0 ^ (e0 & (f0 ^ g0))) + bslice_get_u64_le(b, ko) + bslice_get_u64_le(b, wo)) & 4294967295 in
   let a1 = (t1_0 + (((a0 >> 2) | (a0 << 30)) ^ ((a0 >> 13) | (a0 << 19)) ^ ((a0 >> 22) | (a0 << 10))) + (((a0 | b0) & c0) | (a0 & b0))) & 4294967295 in
   let e1 = (d0 + t1_0) & 4294967295 in
-  let t1_1 = (g0 + (((e1 >> 6) | (e1 << 26)) ^ ((e1 >> 11) | (e1 << 21)) ^ ((e1 >> 25) | (e1 << 7))) + (f0 ^ (e1 & (e0 ^ f0))) + rd64(b, ko + 8) + rd64(b, wo + 8)) & 4294967295 in
+  let t1_1 = (g0 + (((e1 >> 6) | (e1 << 26)) ^ ((e1 >> 11) | (e1 << 21)) ^ ((e1 >> 25) | (e1 << 7))) + (f0 ^ (e1 & (e0 ^ f0))) + bslice_get_u64_le(b, ko + 8) + bslice_get_u64_le(b, wo + 8)) & 4294967295 in
   let a2 = (t1_1 + (((a1 >> 2) | (a1 << 30)) ^ ((a1 >> 13) | (a1 << 19)) ^ ((a1 >> 22) | (a1 << 10))) + (((a1 | a0) & b0) | (a1 & a0))) & 4294967295 in
   let e2 = (c0 + t1_1) & 4294967295 in
-  let t1_2 = (f0 + (((e2 >> 6) | (e2 << 26)) ^ ((e2 >> 11) | (e2 << 21)) ^ ((e2 >> 25) | (e2 << 7))) + (e0 ^ (e2 & (e1 ^ e0))) + rd64(b, ko + 16) + rd64(b, wo + 16)) & 4294967295 in
+  let t1_2 = (f0 + (((e2 >> 6) | (e2 << 26)) ^ ((e2 >> 11) | (e2 << 21)) ^ ((e2 >> 25) | (e2 << 7))) + (e0 ^ (e2 & (e1 ^ e0))) + bslice_get_u64_le(b, ko + 16) + bslice_get_u64_le(b, wo + 16)) & 4294967295 in
   let a3 = (t1_2 + (((a2 >> 2) | (a2 << 30)) ^ ((a2 >> 13) | (a2 << 19)) ^ ((a2 >> 22) | (a2 << 10))) + (((a2 | a1) & a0) | (a2 & a1))) & 4294967295 in
   let e3 = (b0 + t1_2) & 4294967295 in
-  let t1_3 = (e0 + (((e3 >> 6) | (e3 << 26)) ^ ((e3 >> 11) | (e3 << 21)) ^ ((e3 >> 25) | (e3 << 7))) + (e1 ^ (e3 & (e2 ^ e1))) + rd64(b, ko + 24) + rd64(b, wo + 24)) & 4294967295 in
+  let t1_3 = (e0 + (((e3 >> 6) | (e3 << 26)) ^ ((e3 >> 11) | (e3 << 21)) ^ ((e3 >> 25) | (e3 << 7))) + (e1 ^ (e3 & (e2 ^ e1))) + bslice_get_u64_le(b, ko + 24) + bslice_get_u64_le(b, wo + 24)) & 4294967295 in
   let a4 = (t1_3 + (((a3 >> 2) | (a3 << 30)) ^ ((a3 >> 13) | (a3 << 19)) ^ ((a3 >> 22) | (a3 << 10))) + (((a3 | a2) & a1) | (a3 & a2))) & 4294967295 in
   let e4 = (a0 + t1_3) & 4294967295 in
-  let t1_4 = (e1 + (((e4 >> 6) | (e4 << 26)) ^ ((e4 >> 11) | (e4 << 21)) ^ ((e4 >> 25) | (e4 << 7))) + (e2 ^ (e4 & (e3 ^ e2))) + rd64(b, ko + 32) + rd64(b, wo + 32)) & 4294967295 in
+  let t1_4 = (e1 + (((e4 >> 6) | (e4 << 26)) ^ ((e4 >> 11) | (e4 << 21)) ^ ((e4 >> 25) | (e4 << 7))) + (e2 ^ (e4 & (e3 ^ e2))) + bslice_get_u64_le(b, ko + 32) + bslice_get_u64_le(b, wo + 32)) & 4294967295 in
   let a5 = (t1_4 + (((a4 >> 2) | (a4 << 30)) ^ ((a4 >> 13) | (a4 << 19)) ^ ((a4 >> 22) | (a4 << 10))) + (((a4 | a3) & a2) | (a4 & a3))) & 4294967295 in
   let e5 = (a1 + t1_4) & 4294967295 in
-  let t1_5 = (e2 + (((e5 >> 6) | (e5 << 26)) ^ ((e5 >> 11) | (e5 << 21)) ^ ((e5 >> 25) | (e5 << 7))) + (e3 ^ (e5 & (e4 ^ e3))) + rd64(b, ko + 40) + rd64(b, wo + 40)) & 4294967295 in
+  let t1_5 = (e2 + (((e5 >> 6) | (e5 << 26)) ^ ((e5 >> 11) | (e5 << 21)) ^ ((e5 >> 25) | (e5 << 7))) + (e3 ^ (e5 & (e4 ^ e3))) + bslice_get_u64_le(b, ko + 40) + bslice_get_u64_le(b, wo + 40)) & 4294967295 in
   let a6 = (t1_5 + (((a5 >> 2) | (a5 << 30)) ^ ((a5 >> 13) | (a5 << 19)) ^ ((a5 >> 22) | (a5 << 10))) + (((a5 | a4) & a3) | (a5 & a4))) & 4294967295 in
   let e6 = (a2 + t1_5) & 4294967295 in
-  let t1_6 = (e3 + (((e6 >> 6) | (e6 << 26)) ^ ((e6 >> 11) | (e6 << 21)) ^ ((e6 >> 25) | (e6 << 7))) + (e4 ^ (e6 & (e5 ^ e4))) + rd64(b, ko + 48) + rd64(b, wo + 48)) & 4294967295 in
+  let t1_6 = (e3 + (((e6 >> 6) | (e6 << 26)) ^ ((e6 >> 11) | (e6 << 21)) ^ ((e6 >> 25) | (e6 << 7))) + (e4 ^ (e6 & (e5 ^ e4))) + bslice_get_u64_le(b, ko + 48) + bslice_get_u64_le(b, wo + 48)) & 4294967295 in
   let a7 = (t1_6 + (((a6 >> 2) | (a6 << 30)) ^ ((a6 >> 13) | (a6 << 19)) ^ ((a6 >> 22) | (a6 << 10))) + (((a6 | a5) & a4) | (a6 & a5))) & 4294967295 in
   let e7 = (a3 + t1_6) & 4294967295 in
-  let t1_7 = (e4 + (((e7 >> 6) | (e7 << 26)) ^ ((e7 >> 11) | (e7 << 21)) ^ ((e7 >> 25) | (e7 << 7))) + (e5 ^ (e7 & (e6 ^ e5))) + rd64(b, ko + 56) + rd64(b, wo + 56)) & 4294967295 in
+  let t1_7 = (e4 + (((e7 >> 6) | (e7 << 26)) ^ ((e7 >> 11) | (e7 << 21)) ^ ((e7 >> 25) | (e7 << 7))) + (e5 ^ (e7 & (e6 ^ e5))) + bslice_get_u64_le(b, ko + 56) + bslice_get_u64_le(b, wo + 56)) & 4294967295 in
   let a8 = (t1_7 + (((a7 >> 2) | (a7 << 30)) ^ ((a7 >> 13) | (a7 << 19)) ^ ((a7 >> 22) | (a7 << 10))) + (((a7 | a6) & a5) | (a7 & a6))) & 4294967295 in
   let e8 = (a4 + t1_7) & 4294967295 in
-  let z = wr64(b, 376, e5) + wr64(b, 368, e6) + wr64(b, 360, e7) + wr64(b, 352, e8) +
-          wr64(b, 344, a5) + wr64(b, 336, a6) + wr64(b, 328, a7) + wr64(b, 320, a8) in
+  let z = bslice_put_u64_le_ret(b, 376, e5) + bslice_put_u64_le_ret(b, 368, e6) + bslice_put_u64_le_ret(b, 360, e7) + bslice_put_u64_le_ret(b, 352, e8) +
+          bslice_put_u64_le_ret(b, 344, a5) + bslice_put_u64_le_ret(b, 336, a6) + bslice_put_u64_le_ret(b, 328, a7) + bslice_put_u64_le_ret(b, 320, a8) in
   b + (z & 0);
 
 effect(mmap)
 fn sha_compress(b:int, blk_off:int) -> int =
-  let z0 = wr64(b, 400, blk_off) in
+  let z0 = bslice_put_u64_le_ret(b, 400, blk_off) in
   let b1 = iterate(sha_load_w4, 4, b) + (z0 & 0) in
   let b2 = iterate(sha_ext_w4, 12, b1) in
-  let h0 = rd64(b2, 256) in let h1 = rd64(b2, 264) in let h2 = rd64(b2, 272) in let h3 = rd64(b2, 280) in
-  let h4 = rd64(b2, 288) in let h5 = rd64(b2, 296) in let h6 = rd64(b2, 304) in let h7 = rd64(b2, 312) in
-  let zc = wr64(b2, 320, h0) + wr64(b2, 328, h1) + wr64(b2, 336, h2) + wr64(b2, 344, h3) +
-           wr64(b2, 352, h4) + wr64(b2, 360, h5) + wr64(b2, 368, h6) + wr64(b2, 376, h7) in
+  let h0 = bslice_get_u64_le(b2, 256) in let h1 = bslice_get_u64_le(b2, 264) in let h2 = bslice_get_u64_le(b2, 272) in let h3 = bslice_get_u64_le(b2, 280) in
+  let h4 = bslice_get_u64_le(b2, 288) in let h5 = bslice_get_u64_le(b2, 296) in let h6 = bslice_get_u64_le(b2, 304) in let h7 = bslice_get_u64_le(b2, 312) in
+  let zc = bslice_put_u64_le_ret(b2, 320, h0) + bslice_put_u64_le_ret(b2, 328, h1) + bslice_put_u64_le_ret(b2, 336, h2) + bslice_put_u64_le_ret(b2, 344, h3) +
+           bslice_put_u64_le_ret(b2, 352, h4) + bslice_put_u64_le_ret(b2, 360, h5) + bslice_put_u64_le_ret(b2, 368, h6) + bslice_put_u64_le_ret(b2, 376, h7) in
   let b4 = iterate(sha_round8, 8, b2) + (zc & 0) in
-  let za = wr64(b4, 256, (h0 + rd64(b4, 320)) & 4294967295) +
-           wr64(b4, 264, (h1 + rd64(b4, 328)) & 4294967295) +
-           wr64(b4, 272, (h2 + rd64(b4, 336)) & 4294967295) +
-           wr64(b4, 280, (h3 + rd64(b4, 344)) & 4294967295) +
-           wr64(b4, 288, (h4 + rd64(b4, 352)) & 4294967295) +
-           wr64(b4, 296, (h5 + rd64(b4, 360)) & 4294967295) +
-           wr64(b4, 304, (h6 + rd64(b4, 368)) & 4294967295) +
-           wr64(b4, 312, (h7 + rd64(b4, 376)) & 4294967295) in
+  let za = bslice_put_u64_le_ret(b4, 256, (h0 + bslice_get_u64_le(b4, 320)) & 4294967295) +
+           bslice_put_u64_le_ret(b4, 264, (h1 + bslice_get_u64_le(b4, 328)) & 4294967295) +
+           bslice_put_u64_le_ret(b4, 272, (h2 + bslice_get_u64_le(b4, 336)) & 4294967295) +
+           bslice_put_u64_le_ret(b4, 280, (h3 + bslice_get_u64_le(b4, 344)) & 4294967295) +
+           bslice_put_u64_le_ret(b4, 288, (h4 + bslice_get_u64_le(b4, 352)) & 4294967295) +
+           bslice_put_u64_le_ret(b4, 296, (h5 + bslice_get_u64_le(b4, 360)) & 4294967295) +
+           bslice_put_u64_le_ret(b4, 304, (h6 + bslice_get_u64_le(b4, 368)) & 4294967295) +
+           bslice_put_u64_le_ret(b4, 312, (h7 + bslice_get_u64_le(b4, 376)) & 4294967295) in
   b4 + (za & 0);
 
 effect(mmap)
 fn sha_full_blk_step(b:int, i:int) -> int =
-  sha_compress(b, rd64(b, 176) + (i << 6));
+  sha_compress(b, bslice_get_u64_le(b, 176) + (i << 6));
 
 fn hex_ch(v:int) -> int = v < 10 ? (48 + v) : (87 + v);
 
 effect(mmap)
 fn sha_emit_hex(b:int, i:int) -> int =
-  let w = rd64(b, 256 + (i << 3)) in
-  let p = rd64(b, 160) + (i << 3) in
+  let w = bslice_get_u64_le(b, 256 + (i << 3)) in
+  let p = bslice_get_u64_le(b, 160) + (i << 3) in
   let c0 = hex_ch((w >> 28) & 15) in let c1 = hex_ch((w >> 24) & 15) in
   let c2 = hex_ch((w >> 20) & 15) in let c3 = hex_ch((w >> 16) & 15) in
   let c4 = hex_ch((w >> 12) & 15) in let c5 = hex_ch((w >> 8) & 15) in
   let c6 = hex_ch((w >> 4) & 15) in let c7 = hex_ch(w & 15) in
   let hw = c0 | (c1 << 8) | (c2 << 16) | (c3 << 24) | (c4 << 32) | (c5 << 40) | (c6 << 48) | (c7 << 56) in
-  b + (wr64(b, p, hw) & 0);
+  b + (bslice_put_u64_le_ret(b, p, hw) & 0);
 
 effect(mmap)
 fn sha_emit_raw(b:int, i:int) -> int =
-  let w = rd64(b, 256 + (i << 3)) in
+  let w = bslice_get_u64_le(b, 256 + (i << 3)) in
   let p = 1728 + (i << 2) in
   let z =
     buf_set_byte(b, p, (w >> 24) & 255) +
@@ -232,25 +229,25 @@ fn gs_sha256_caps(b:int) -> int =
 // Pure-GS core fallback (aliasing-safe: emits digest only after last compress)
 effect(mmap)
 fn sha256_core_at(b:int, src:int, slen:int) -> int =
-  let z0 = wr64(b, 256, 1779033703) + wr64(b, 264, 3144134277) +
-           wr64(b, 272, 1013904242) + wr64(b, 280, 2773480762) +
-           wr64(b, 288, 1359893119) + wr64(b, 296, 2600822924) +
-           wr64(b, 304, 528734635) + wr64(b, 312, 1541459225) +
-           wr64(b, 176, src) + wr64(b, 184, slen) in
+  let z0 = bslice_put_u64_le_ret(b, 256, 1779033703) + bslice_put_u64_le_ret(b, 264, 3144134277) +
+           bslice_put_u64_le_ret(b, 272, 1013904242) + bslice_put_u64_le_ret(b, 280, 2773480762) +
+           bslice_put_u64_le_ret(b, 288, 1359893119) + bslice_put_u64_le_ret(b, 296, 2600822924) +
+           bslice_put_u64_le_ret(b, 304, 528734635) + bslice_put_u64_le_ret(b, 312, 1541459225) +
+           bslice_put_u64_le_ret(b, 176, src) + bslice_put_u64_le_ret(b, 184, slen) in
   let nblk = slen >> 6 in
   let rem = slen & 63 in
   let b1 = (z0 & 0) + (nblk > 0 ? iterate(sha_full_blk_step, nblk, b) : b) in
-  let zt = wr64(b1, 176, src + (nblk << 6)) in
-  let z0b = wr64(b1, 1024, 0) + wr64(b1, 1032, 0) + wr64(b1, 1040, 0) + wr64(b1, 1048, 0) +
-            wr64(b1, 1056, 0) + wr64(b1, 1064, 0) + wr64(b1, 1072, 0) + wr64(b1, 1080, 0) in
+  let zt = bslice_put_u64_le_ret(b1, 176, src + (nblk << 6)) in
+  let z0b = bslice_put_u64_le_ret(b1, 1024, 0) + bslice_put_u64_le_ret(b1, 1032, 0) + bslice_put_u64_le_ret(b1, 1040, 0) + bslice_put_u64_le_ret(b1, 1048, 0) +
+            bslice_put_u64_le_ret(b1, 1056, 0) + bslice_put_u64_le_ret(b1, 1064, 0) + bslice_put_u64_le_ret(b1, 1072, 0) + bslice_put_u64_le_ret(b1, 1080, 0) in
   let b2 = (rem > 0 ? copy_bytes(b1 + ((zt + z0b) & 0), 1024, src + (nblk << 6), rem) : (b1 + ((zt + z0b) & 0))) in
   let bp = rem + 1 in
   let z1 = buf_set_byte(b2, 1024 + rem, 128) in
   let b3 = b2 + (z1 & 0) in
   let b4 = bp > 56 ?
     (let bc = sha_compress(b3, 1024) in
-     let zc = wr64(bc, 1024, 0) + wr64(bc, 1032, 0) + wr64(bc, 1040, 0) + wr64(bc, 1048, 0) +
-              wr64(bc, 1056, 0) + wr64(bc, 1064, 0) + wr64(bc, 1072, 0) in
+     let zc = bslice_put_u64_le_ret(bc, 1024, 0) + bslice_put_u64_le_ret(bc, 1032, 0) + bslice_put_u64_le_ret(bc, 1040, 0) + bslice_put_u64_le_ret(bc, 1048, 0) +
+              bslice_put_u64_le_ret(bc, 1056, 0) + bslice_put_u64_le_ret(bc, 1064, 0) + bslice_put_u64_le_ret(bc, 1072, 0) in
      bc + (zc & 0)) : b3 in
   let bits = slen << 3 in
   let z2 =
@@ -269,7 +266,7 @@ fn gs_sha256_compress_blocks(b:int, state8:int, blocks:int, nblocks:int) -> int 
   (nblocks > 0 && blocks <= 0) ? abi_einval() :
   nblocks == 0 ? 0 :
   (let b0 = copy_bytes(b, 256, state8, 64) in
-   let z0 = wr64(b0, 176, blocks) in
+   let z0 = bslice_put_u64_le_ret(b0, 176, blocks) in
    let b1 = iterate(sha_full_blk_step, nblocks, b0 + (z0 & 0)) in
    let _b2 = copy_bytes(b1, state8, 256, 64) in
    (_b2 & 0));
@@ -293,20 +290,20 @@ fn gs_sha256_raw(b:int, src:int, slen:int, dst32:int, caps:int) -> int =
 effect(mmap)
 fn sha256_hex_at(b:int, src:int, slen:int, dst_hex:int) -> int =
   let b1 = sha256_core_at(b, src, slen) in
-  let z0 = wr64(b1, 160, dst_hex) in
+  let z0 = bslice_put_u64_le_ret(b1, 160, dst_hex) in
   let b2 = iterate(sha_emit_hex, 8, b1) + (z0 & 0) in
   (buf_set_byte(b2, dst_hex + 64, 0) & 0) + b2;
 
 effect(mmap)
 fn raw_to_hex_step(b:int, i:int) -> int =
-  let v = buf_byte(b, rd64(b, 168) + i) in
-  let p = rd64(b, 160) + (i << 1) in
+  let v = buf_byte(b, bslice_get_u64_le(b, 168) + i) in
+  let p = bslice_get_u64_le(b, 160) + (i << 1) in
   let z = buf_set_byte(b, p, hex_ch((v >> 4) & 15)) + buf_set_byte(b, p + 1, hex_ch(v & 15)) in
   b + (z & 0);
 
 effect(mmap)
 fn raw32_to_hex(b:int, raw_off:int, hex_off:int) -> int =
-  let z0 = wr64(b, 168, raw_off) + wr64(b, 160, hex_off) in
+  let z0 = bslice_put_u64_le_ret(b, 168, raw_off) + bslice_put_u64_le_ret(b, 160, hex_off) in
   let b1 = iterate(raw_to_hex_step, 32, b + (z0 & 0)) in
   (buf_set_byte(b1, hex_off + 64, 0) & 0) + b1;
 
@@ -317,14 +314,14 @@ fn eq_hex_step(acc:int, i:int, b:int, off:int, exp:int) -> int =
 
 effect(mmap)
 fn eq_bytes32(b:int, a:int, c:int) -> int =
-  (rd64(b, a) == rd64(b, c) &&
-   rd64(b, a + 8) == rd64(b, c + 8) &&
-   rd64(b, a + 16) == rd64(b, c + 16) &&
-   rd64(b, a + 24) == rd64(b, c + 24)) ? 1 : 0;
+  (bslice_get_u64_le(b, a) == bslice_get_u64_le(b, c) &&
+   bslice_get_u64_le(b, a + 8) == bslice_get_u64_le(b, c + 8) &&
+   bslice_get_u64_le(b, a + 16) == bslice_get_u64_le(b, c + 16) &&
+   bslice_get_u64_le(b, a + 24) == bslice_get_u64_le(b, c + 24)) ? 1 : 0;
 
 effect(mmap)
 fn eq_hex16(b:int, a:int, c:int) -> int =
-  (rd64(b, a) == rd64(b, c) && rd64(b, a + 8) == rd64(b, c + 8)) ? 1 : 0;
+  (bslice_get_u64_le(b, a) == bslice_get_u64_le(b, c) && bslice_get_u64_le(b, a + 8) == bslice_get_u64_le(b, c + 8)) ? 1 : 0;
 
 effect(mmap)
 fn put_hex16(b:int, dst:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int, c8:int, c9:int, ca:int, cb:int, cc:int, cd:int, ce:int, cf:int) -> int =
@@ -338,19 +335,19 @@ fn fill_step(b:int, i:int) -> int =
 
 effect(mmap, write)
 fn emit_u64_step(b:int, i:int) -> int =
-  let v = rd64(b, 2040) in
-  let p = rd64(b, 2048) in
+  let v = bslice_get_u64_le(b, 2040) in
+  let p = bslice_get_u64_le(b, 2048) in
   v <= 0 ? b :
   (let d = v % 10 in
-   let z = buf_set_byte(b, p, 48 + d) + wr64(b, 2040, v / 10) + wr64(b, 2048, p - 1) in
+   let z = buf_set_byte(b, p, 48 + d) + bslice_put_u64_le_ret(b, 2040, v / 10) + bslice_put_u64_le_ret(b, 2048, p - 1) in
    b + (z & 0));
 
 effect(mmap, write)
 fn put_u64(b:int, v:int) -> int =
   v == 0 ? (let z = buf_set_byte(b, 20200, 48) in sys_write(1, b + 20200, 1) + (z & 0)) :
-  (let z0 = wr64(b, 2040, v) + wr64(b, 2048, 20230) in
+  (let z0 = bslice_put_u64_le_ret(b, 2040, v) + bslice_put_u64_le_ret(b, 2048, 20230) in
    let b1 = iterate(emit_u64_step, 24, b) + (z0 & 0) in
-   let start = rd64(b1, 2048) + 1 in
+   let start = bslice_get_u64_le(b1, 2048) + 1 in
    let len = 20231 - start in
    sys_write(1, b1 + start, len));
 
@@ -362,7 +359,7 @@ fn put_ch(b:int, c:int) -> int =
 effect(mmap, clock_gettime)
 fn now_ns(b:int) -> int =
   let rc = sys_clock_gettime(1, b + 21000) in
-  (rc & 0) + rd64(b, 21000) * 1000000000 + rd64(b, 21008);
+  (rc & 0) + bslice_get_u64_le(b, 21000) * 1000000000 + bslice_get_u64_le(b, 21008);
 
 effect(mmap)
 fn time_step_1k(b:int, i:int) -> int =

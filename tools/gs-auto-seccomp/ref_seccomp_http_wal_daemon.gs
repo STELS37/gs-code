@@ -10,19 +10,6 @@
 effect(write)
 fn fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
-fn wr64(b:int, off:int, v:int) -> int =
-  let s0 = buf_set_byte(b, off, v & 255) in
-  let s1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
-  let s2 = buf_set_byte(b, off + 2, (v >> 16) & 255) in
-  let s3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
-  let s4 = buf_set_byte(b, off + 4, (v >> 32) & 255) in
-  let s5 = buf_set_byte(b, off + 5, (v >> 40) & 255) in
-  let s6 = buf_set_byte(b, off + 6, (v >> 48) & 255) in
-  let s7 = buf_set_byte(b, off + 7, (v >> 56) & 255) in
-  (s0 + s1 + s2 + s3 + s4 + s5 + s6 + s7) >= 0 ? b : b;
-
-
-
 fn parse_arg(idx:int) -> int =
   idx >= cli_argc() ? (0 - 1) : (
     let c0 = cli_argv_byte(idx, 0) in
@@ -45,9 +32,9 @@ fn parse_arg(idx:int) -> int =
     )
   );
 
-effect(write)
+effect(write, mmap)
 fn emit_i64(b:int, v:int) -> int =
-  fx_write(1, wr64(b, 0, v), 8) == 8 ? 0 : 1;
+  fx_write(1, bslice_put_u64_le_ret(b, 0, v), 8) == 8 ? 0 : 1;
 
 fn http_check_request(cl:int, te:int, len:int, max_len:int) -> int =
   (cl != 0 && te != 0) ? 400 :

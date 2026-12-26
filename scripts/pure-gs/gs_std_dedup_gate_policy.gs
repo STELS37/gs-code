@@ -2,63 +2,42 @@
 effect(write)
 fn fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
-fn rd64(b:int, off:int) -> int =
-  let b0 = buf_byte(b, off) in
-  let b1 = buf_byte(b, off + 1) in
-  let b2 = buf_byte(b, off + 2) in
-  let b3 = buf_byte(b, off + 3) in
-  let b4 = buf_byte(b, off + 4) in
-  let b5 = buf_byte(b, off + 5) in
-  let b6 = buf_byte(b, off + 6) in
-  let b7 = buf_byte(b, off + 7) in
-  b0 | (b1 << 8) | (b2 << 16) | (b3 << 24) | (b4 << 32) | (b5 << 40) | (b6 << 48) | (b7 << 56);
-
-fn wr64(b:int, off:int, v:int) -> int =
-  let s0 = buf_set_byte(b, off, v & 255) in
-  let s1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
-  let s2 = buf_set_byte(b, off + 2, (v >> 16) & 255) in
-  let s3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
-  let s4 = buf_set_byte(b, off + 4, (v >> 32) & 255) in
-  let s5 = buf_set_byte(b, off + 5, (v >> 40) & 255) in
-  let s6 = buf_set_byte(b, off + 6, (v >> 48) & 255) in
-  let s7 = buf_set_byte(b, off + 7, (v >> 56) & 255) in
-  (s0 + s1 + s2 + s3 + s4 + s5 + s6 + s7) != 999999999 ? b : b;
-
+effect(mmap)
 fn step_parse_nn(b:int, i:int) -> int =
-  let done = rd64(b, 8) in
+  let done = bslice_get_u64_le(b, 8) in
   done != 0 ? b : (
-    let c = cli_argv_byte(rd64(b, 32), i) in
-    c == 0 ? (let _d = wr64(b, 8, i == 0 ? 2 : 1) in _d != 999999999 ? b : b) : (
+    let c = cli_argv_byte(bslice_get_u64_le(b, 32), i) in
+    c == 0 ? (let _d = bslice_put_u64_le_ret(b, 8, i == 0 ? 2 : 1) in _d != 999999999 ? b : b) : (
       (c >= 48 && c <= 57) ? (
-        let v = rd64(b, 0) in
+        let v = bslice_get_u64_le(b, 0) in
         let d = c - 48 in
-        v > (999999999999 - d) / 10 ? (let _d = wr64(b, 8, 2) in _d != 999999999 ? b : b)
-                                      : (let _u = wr64(b, 0, v * 10 + d) in _u != 999999999 ? b : b)
-      ) : (let _d = wr64(b, 8, 2) in _d != 999999999 ? b : b)
+        v > (999999999999 - d) / 10 ? (let _d = bslice_put_u64_le_ret(b, 8, 2) in _d != 999999999 ? b : b)
+                                      : (let _u = bslice_put_u64_le_ret(b, 0, v * 10 + d) in _u != 999999999 ? b : b)
+      ) : (let _d = bslice_put_u64_le_ret(b, 8, 2) in _d != 999999999 ? b : b)
     )
   );
 
 fn parse_nn(b:int, arg_idx:int) -> int =
-  let z = wr64(b, 0, 0) + wr64(b, 8, 0) + wr64(b, 32, arg_idx) in
+  let z = bslice_put_u64_le_ret(b, 0, 0) + bslice_put_u64_le_ret(b, 8, 0) + bslice_put_u64_le_ret(b, 32, arg_idx) in
   let z1 = z != 999999999 ? iterate(step_parse_nn, 24, b) : 0 in
-  (z1 != 999999999 && rd64(b, 8) == 1) ? rd64(b, 0) : (0 - 1);
+  (z1 != 999999999 && bslice_get_u64_le(b, 8) == 1) ? bslice_get_u64_le(b, 0) : (0 - 1);
 
 fn step_cmp_str(b:int, i:int) -> int =
-  let done = rd64(b, 8) in
+  let done = bslice_get_u64_le(b, 8) in
   done != 0 ? b : (
-    let c1 = cli_argv_byte(rd64(b, 32), i) in
-    let c2 = buf_byte(b, rd64(b, 40) + i) in
-    c1 != c2 ? (let _u = wr64(b, 16, 1) + wr64(b, 8, 1) in _u != 999999999 ? b : b)
-             : (c1 == 0 ? (let _d = wr64(b, 8, 1) in _d != 999999999 ? b : b) : b)
+    let c1 = cli_argv_byte(bslice_get_u64_le(b, 32), i) in
+    let c2 = buf_byte(b, bslice_get_u64_le(b, 40) + i) in
+    c1 != c2 ? (let _u = bslice_put_u64_le_ret(b, 16, 1) + bslice_put_u64_le_ret(b, 8, 1) in _u != 999999999 ? b : b)
+             : (c1 == 0 ? (let _d = bslice_put_u64_le_ret(b, 8, 1) in _d != 999999999 ? b : b) : b)
   );
 
 fn eq_arg(b:int, arg_idx:int, soff:int) -> int =
-  let z0 = wr64(b, 8, 0) in
-  let z1 = wr64(z0, 16, 0) in
-  let z2 = wr64(z1, 32, arg_idx) in
-  let z3 = wr64(z2, 40, soff) in
+  let z0 = bslice_put_u64_le_ret(b, 8, 0) in
+  let z1 = bslice_put_u64_le_ret(z0, 16, 0) in
+  let z2 = bslice_put_u64_le_ret(z1, 32, arg_idx) in
+  let z3 = bslice_put_u64_le_ret(z2, 40, soff) in
   let z4 = iterate(step_cmp_str, 64, z3) in
-  (z4 != 999999999 && rd64(b, 16) == 0 && rd64(b, 8) == 1) ? 1 : 0;
+  (z4 != 999999999 && bslice_get_u64_le(b, 16) == 0 && bslice_get_u64_le(b, 8) == 1) ? 1 : 0;
 
 effect(write)
 fn emit_str(b:int, off:int, len:int, rc:int) -> int =
@@ -132,7 +111,7 @@ fn emit_dedup(b:int, code:int) -> int =
   (code == 4 ? emit_str(b, 4360, 48, 1) :
   emit_str(b, 4416, 46, 1)))));
 
-effect(write)
+effect(write, mmap)
 fn run_dedup_gate(b:int) -> int =
   let a2 = parse_nn(b, 2) in
   let a3 = parse_nn(b, 3) in
@@ -147,7 +126,7 @@ fn run_dedup_gate(b:int) -> int =
     ? emit_str(b, 4472, 16, 2)
     : emit_dedup(b, dedup_gate(a2, a3, a4, a5, a6, a7, a8, a9, a10));
 
-effect(write)
+effect(write, mmap)
 fn dispatch(b:int, ac:int) -> int =
   ac < 2 ? emit_str(b, 4472, 16, 2) : (
     eq_arg(b, 1, 4504) == 1
