@@ -166,19 +166,32 @@ fn key_match_step(ok:int, i:int, st:int) -> int =
   ub(st + 131072, pos + 1 + i) == ub(kp, i) ? 1 : 0;
 
 
-// V8: 8-byte buf_u64 SWAR quote-skipper (0x22 = DQUOTE)
-fn has_quote_u64(w:int) -> int =
+// V9: 8-byte buf_u64 SWAR quote mask + branchless lowest-quote offset (0..7)
+fn quote_mask_u64(w:int) -> int =
   let lo = 72340172838076673 in
   let q8 = 2459565876494606882 in
   let hi = lo * 128 in
   let x = w ^ q8 in
-  (((x - lo) & (x ^ (0 - 1)) & hi) != 0) ? 1 : 0;
+  (x - lo) & (x ^ (0 - 1)) & hi;
 
+fn first_quote_off(m:int) -> int =
+  (m & 128) != 0 ? 0 :
+  (m & 32768) != 0 ? 1 :
+  (m & 8388608) != 0 ? 2 :
+  (m & 2147483648) != 0 ? 3 :
+  (m & 549755813888) != 0 ? 4 :
+  (m & 140737488355328) != 0 ? 5 :
+  (m & 36028797018963968) != 0 ? 6 : 7;
 
+fn has_quote_u64(w:int) -> int =
+  quote_mask_u64(w) != 0 ? 1 : 0;
+
+// Fast-reject first byte of key (slot 27), closing quote, and colon before iterate
 fn is_field_key(st:int, buf:int, pos:int, n:int) -> int =
   let klen = sget(st, 25) in
   (klen <= 0 || pos + klen + 2 >= n) ? 0 :
-  (ub(buf, pos) != 34 || ub(buf, pos + 1 + klen) != 34 || ub(buf, pos + 2 + klen) != 58) ? 0 :
+  ub(buf, pos + 1) != ub(sget(st, 24), 0) ? 0 :
+  (ub(buf, pos + 1 + klen) != 34 || ub(buf, pos + 2 + klen) != 58) ? 0 :
   let u = sset(st, 26, pos) in
   iterate(key_match_step, klen, 1, u);
 
@@ -281,7 +294,14 @@ fn scan_cmd_step(acc:int, i:int, st:int) -> int =
   let n = sget(st, 14) in
   pos >= n ? (let u = sset(st, 16, 1) in acc + (u & 0)) :
   let buf = st + 131072 in
-  (pos + 8 <= n && has_quote_u64(buf_u64(buf, pos)) == 0) ? (let u = sset(st, 15, pos + 8) in acc + (u & 0)) :
+  let m0 = pos + 8 <= n ? quote_mask_u64(buf_u64(buf, pos)) : 128 in
+  (pos + 8 <= n && m0 == 0) ? (
+    let skip = (pos + 16 <= n && quote_mask_u64(buf_u64(buf, pos + 8)) == 0) ? 16 : 8 in
+    let u = sset(st, 15, pos + skip) in acc + (u & 0)
+  ) :
+  (pos + 8 <= n && (m0 & 128) == 0) ? (
+    let u = sset(st, 15, pos + first_quote_off(m0)) in acc + (u & 0)
+  ) :
   ub(buf, pos) != 34 ? (let u = sset(st, 15, pos + 1) in acc + (u & 0)) :
   is_field_key(st, buf, pos, n) == 0 ? (let u = sset(st, 15, pos + 1) in acc + (u & 0)) :
   let p0 = iterate(skip_ws_step, 16, pos + sget(st, 25) + 3, buf) in
@@ -300,6 +320,11 @@ fn scan_cmd_step(acc:int, i:int, st:int) -> int =
   ) : (
     let sk = sset(np, 13, sget(np, 13) + 1) in acc + (sk & 0)
   );
+
+effect(fork, execve, wait4, exit_group)
+fn scan_outer_step(acc:int, i:int, st:int) -> int =
+  sget(st, 16) != 0 ? acc :
+  iterate(scan_cmd_step, 4096, acc, st);
 
 // Output helpers
 fn ob_put(st:int, c:int) -> int =
@@ -354,7 +379,8 @@ fn run_catalog_cli(st:int, path:int, key_ptr:int) -> int =
   (n <= 0 || n >= 900000) ? (2 + (cl & 0)) :
   let s0 = sset(sset(sset(sset(st, 10, 0), 11, 0), 12, 0), 13, 0) in
   let s1 = sset(sset(sset(s0, 14, n), 15, 0), 16, 0) in
-  let lp = iterate(scan_cmd_step, n, 0, s1) in
+  let chunks = (n + 4095) / 4096 in
+  let lp = iterate(scan_outer_step, chunks, 0, s1) in
   let tot = sget(s1 + (lp & 0), 10) in
   let okc = sget(s1, 11) in
   let flc = sget(s1, 12) in
