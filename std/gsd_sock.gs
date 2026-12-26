@@ -377,17 +377,15 @@ effect(mmap) fn gl_rd32_le(p:int, off:int) -> int =
   std_bin_get_u32_le(p, off);
 
 effect(mmap) fn gl_rd64_le(p:int, off:int) -> int =
-  buf_u64(p, off);
+  std_bin_get_u64_le(p, off);
 
 effect(mmap) fn gl_put_u64_le(buf:int, off:int, v:int) -> int =
-  let z0 = buf_set_u64(buf, off, v) in buf + (z0 & 0);
-
-effect(mmap) fn gl_zero_step(p:int, i:int, n:int) -> int =
-  i >= n ? p : gl_wb(p, i, 0);
+  let z0 = std_bin_put_u64_le(buf, off, v) in buf + (z0 & 0);
 
 // 127.0.0.1:0 (ephemeral port via getsockname)
 effect(mmap) fn gl_init_sa(sa:int) -> int =
-  let z0 = iterate(gl_zero_step, 16, sa, 16) in
+  let _z = std_bin_zero_u64(sa, 16) in
+  let z0 = sa + (_z & 0) in
   let f0 = gl_wb(z0, 0, 2) in
   let a0 = gl_wb(f0, 4, 127) in
   gl_wb(a0, 7, 1);
