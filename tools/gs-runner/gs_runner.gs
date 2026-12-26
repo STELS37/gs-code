@@ -129,6 +129,14 @@ fn run_prebuild_if_present(st:int) -> int =
   let lp = iterate(tsv_line_step, 4096, 0, s1) in
   (lp & 0) + (cl & 0) + (_pf & 0);
 
+/// [gs-runner] Returns 1 iff path is exact \0-terminated ci/direct-exec.tsv.
+fn is_default_exec_tsv(p:int) -> int =
+  (ub(p, 0) == 99 && ub(p, 1) == 105 && ub(p, 2) == 47 && ub(p, 3) == 100 &&
+   ub(p, 4) == 105 && ub(p, 5) == 114 && ub(p, 6) == 101 && ub(p, 7) == 99 &&
+   ub(p, 8) == 116 && ub(p, 9) == 45 && ub(p, 10) == 101 && ub(p, 11) == 120 &&
+   ub(p, 12) == 101 && ub(p, 13) == 99 && ub(p, 14) == 46 && ub(p, 15) == 116 &&
+   ub(p, 16) == 115 && ub(p, 17) == 118 && ub(p, 18) == 0) ? 1 : 0;
+
 effect(openat, read, close, write, mkdirat, fork, execve, wait4, exit_group)
 effect(fs_ro, fs_rw, proc, mmap)
 fn run_tsv_cli(st:int, path:int, prof_ptr:int) -> int =
@@ -136,7 +144,7 @@ fn run_tsv_cli(st:int, path:int, prof_ptr:int) -> int =
   (prof_ptr != 0 && (pl <= 0 || pl >= 64)) ? 2 :
   let _mk = ensure_cas_dirs(st) in
   let _p_pb = put_lit_prebuild_tsv(st + 32800) in
-  let _pb = bslice_cstr_eq(path, _p_pb, 64) != 0 ? 0 : run_prebuild_if_present(st) in
+  let _pb = (bslice_cstr_eq(path, _p_pb, 64) == 0 && is_default_exec_tsv(path) != 0) ? run_prebuild_if_present(st) : 0 in
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? 2 :
   let buf = st + 131072 in
@@ -184,6 +192,107 @@ effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group, mmap)
 effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group, mmap)
 
 
+/// [gs-runner] Step callback for bounded C-string length scan.
+fn cstr_len_step(acc:int, idx:int, p:int) -> int =
+  acc >= 0 ? acc : (ub(p, idx) == 0 ? idx : (0 - 1));
+
+/// [gs-runner] Bounded C-string length up to max_len without reading past NUL.
+fn cstr_len_bounded(p:int, max_len:int) -> int =
+  let r = iterate(cstr_len_step, max_len, 0 - 1, p) in
+  r < 0 ? max_len : r;
+
+/// [gs-runner] Inner byte-compare step for expect_substr at ctx+32 offset.
+fn expect_match_inner(ok:int, j:int, ctx:int) -> int =
+  ok == 0 ? 0 :
+  let hay = bslice_get_u64_le(ctx, 0) in
+  let ned = bslice_get_u64_le(ctx, 16) in
+  let pos = bslice_get_u64_le(ctx, 32) in
+  ub(hay, pos + j) == ub(ned, j) ? 1 : 0;
+
+/// [gs-runner] Outer position step for expect_substr substring search.
+fn expect_substr_step(found:int, pos:int, ctx:int) -> int =
+  found != 0 ? 1 :
+  let u0 = bslice_put_u64_le_ret(ctx, 32, pos) in
+  let nlen = bslice_get_u64_le(u0, 24) in
+  iterate(expect_match_inner, nlen, 1, u0);
+
+/// [gs-runner] Fail-closed exact substring search (0 if nlen<=0 or nlen>hlen).
+fn expect_substr(st:int, hay:int, hlen:int, ned:int, nlen:int) -> int =
+  (nlen <= 0 || hlen <= 0 || nlen > hlen) ? 0 :
+  let ctx = st + 1048000 in
+  let u0 = bslice_put_u64_le_ret(ctx, 0, hay) in
+  let u1 = bslice_put_u64_le_ret(u0, 8, hlen) in
+  let u2 = bslice_put_u64_le_ret(u1, 16, ned) in
+  let u3 = bslice_put_u64_le_ret(u2, 24, nlen) in
+  iterate(expect_substr_step, (hlen - nlen) + 1, 0, u3);
+
+/// [gs-runner] Matches exact NUL-terminated --expect-exec CLI flag.
+fn is_expect_exec_arg(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 101 && ub(p, 3) == 120 &&
+   ub(p, 4) == 112 && ub(p, 5) == 101 && ub(p, 6) == 99 && ub(p, 7) == 116 &&
+   ub(p, 8) == 45 && ub(p, 9) == 101 && ub(p, 10) == 120 && ub(p, 11) == 101 &&
+   ub(p, 12) == 99 && ub(p, 13) == 0) ? 1 : 0;
+
+/// [gs-runner] Populates child argv pointers for --expect-exec starting at cli_argv_ptr(3).
+fn fill_expect_argv_step(acc:int, idx:int, st:int) -> int =
+  let u = bslice_put_u64_le_ret(st, 16384 + idx * 8, cli_argv_ptr(idx + 3)) in
+  acc + (u & 0);
+
+effect(read)
+/// [gs-runner] Reads child pipe output into 64 KiB buffer until EOF.
+fn read_all_64k_step(got:int, idx:int, ctx:int) -> int =
+  bslice_get_u32_le(ctx, 40) != 0 ? got :
+  got >= 65536 ? got :
+  let fd = bslice_get_u32_le(ctx, 44) in
+  let buf = bslice_get_u64_le(ctx, 48) in
+  let n = sys_read(fd, buf + got, 65536 - got) in
+  n <= 0 ? (let u = bslice_put_u32_le_ret(ctx, 40, 1) in got + (u & 0)) : (got + n);
+
+effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group, mmap)
+/// [gs-runner] Executes child with empty envp (zero /bin/sh) and verifies marker in stdout/stderr.
+fn run_expect_exec_cli(st:int, argc:int) -> int =
+  argc < 4 ? 201 :
+  let marker = cli_argv_ptr(2) in
+  let mlen = cstr_len_bounded(marker, 256) in
+  (mlen <= 0 || mlen >= 256) ? 201 :
+  let bin = cli_argv_ptr(3) in
+  let blen = cstr_len_bounded(bin, 256) in
+  (blen <= 0 || blen >= 256 || has_shell_meta(bin, blen) != 0 || is_sh_tok_cstr(bin) != 0) ? 201 :
+  let n = (argc - 3) > 63 ? 63 : (argc - 3) in
+  let r0 = iterate(fill_expect_argv_step, n, 0, st) in
+  let z0 = bslice_put_u64_le_ret(st + (r0 & 0), 16384 + n * 8, 0) in
+  let z1 = bslice_put_u64_le_ret(z0, 576, 0) in
+  let pout = z1 + 512 in
+  let p0 = sys_pipe2(pout, 0) in
+  p0 < 0 ? 255 :
+  let out_r = bslice_get_u32_le(pout, 0) in
+  let out_w = bslice_get_u32_le(pout, 4) in
+  let pid = sys_fork() in
+  pid < 0 ? (
+    let c0 = sys_close(out_r) in
+    let c1 = sys_close(out_w + (c0 & 0)) in
+    254 + (c1 & 0)
+  ) :
+  pid == 0 ? (
+    let c0 = sys_close(out_r) in
+    let d1 = sys_dup2(out_w + (c0 & 0), 1) in
+    let d2 = sys_dup2(out_w + (d1 & 0), 2) in
+    let c1 = sys_close(out_w + (d2 & 0)) in
+    let ex = sys_execve(bin + (c1 & 0), z1 + 16384, z1 + 576) in
+    sys_exit(127 + (ex & 0))
+  ) :
+  let c0 = sys_close(out_w) in
+  let ctx = z1 + 1048000 + (c0 & 0) in
+  let u0 = bslice_put_u32_le_ret(ctx, 40, 0) in
+  let u1 = bslice_put_u32_le_ret(u0, 44, out_r) in
+  let u2 = bslice_put_u64_le_ret(u1, 48, z1 + 131072) in
+  let got = iterate(read_all_64k_step, 1024, 0, u2) in
+  let c1 = sys_close(out_r + (got & 0)) in
+  let zw = bslice_put_u64_le_ret(z1 + (c1 & 0), 528, 0) in
+  let wp = sys_wait4(pid + (zw & 0), z1 + 528, 0, 0) in
+  let rc = wp < 0 ? 253 : w_exit_norm(bslice_get_u32_le(z1, 528)) in
+  rc != 0 ? rc : (expect_substr(z1, z1 + 131072, got, marker, mlen) == 1 ? 0 : 1);
+
 effect(write)
 effect(fs_ro, fs_rw, proc, mmap)
 fn run_selftest(st:int) -> int =
@@ -222,8 +331,15 @@ fn run_selftest(st:int) -> int =
   let s16 = w24_rob_st_check(s15, w34_rob_is_all_prof(tb3, 3) == 1 ? 1 : 0) in
   let tb4 = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(b + 80, 0, 100), 1, 101), 2, 102), 3, 97), 4, 117), 5, 108), 6, 116) in
   let s17 = w24_rob_st_check(s16, is_default_prof_tok(tb4, 7) == 1 ? 1 : 0) in
-  let pass = w24_rob_sget(s17, 7) in
-  let fail = w24_rob_sget(s17, 8) in
+  let eh = wr_b(wr_b(wr_b(wr_b(wr_b(b + 96, 0, 65), 1, 79), 2, 75), 3, 61), 4, 49) in
+  let en1 = wr_b(wr_b(b + 112, 0, 79), 1, 75) in
+  let s18 = w24_rob_st_check(s17, expect_substr(s17, eh, 5, en1, 2) == 1 ? 1 : 0) in
+  let en2 = wr_b(wr_b(b + 120, 0, 78), 1, 79) in
+  let s19 = w24_rob_st_check(s18, expect_substr(s18, eh, 5, en2, 2) == 0 ? 1 : 0) in
+  let s20 = w24_rob_st_check(s19, expect_substr(s19, eh, 5, en1, 0) == 0 ? 1 : 0) in
+  let s21 = w24_rob_st_check(s20, expect_substr(s20, eh, 2, en1, 5) == 0 ? 1 : 0) in
+  let pass = w24_rob_sget(s21, 7) in
+  let fail = w24_rob_sget(s21, 8) in
   let o0 = w24_rob_ob_put4(w34_rob_sset(s17, 0, 0), 71, 83, 95, 82) in
   let o1 = w24_rob_ob_put4(o0, 85, 78, 95, 84) in
   let o2 = w24_rob_ob_put4(o1, 69, 83, 84, 32) in
@@ -260,6 +376,10 @@ fn main(argc_dummy:int) -> int =
   ) :
   is_direct_exec_arg(cli_argv_ptr(1)) == 1 ? (
     let rc = run_direct_exec_cli(st, argc) in
+    sys_exit(rc)
+  ) :
+  is_expect_exec_arg(cli_argv_ptr(1)) == 1 ? (
+    let rc = run_expect_exec_cli(st, argc) in
     sys_exit(rc)
   ) :
   is_run_tsv_arg(cli_argv_ptr(1)) == 1 ? (
