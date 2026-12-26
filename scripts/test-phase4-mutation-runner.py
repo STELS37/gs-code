@@ -64,6 +64,7 @@ fn chk_mask() -> int =
   prc_effect_mask_valid(5, 3) != 0 ? 134 :
   prc_effect_mask_valid(0 - 1, 0) != 0 ? 135 :
   prc_effect_mask_valid(7, 0 - 1) != 0 ? 136 :
+  prc_effect_mask_valid(0, 0) != 1 ? 137 :
   0;
 
 fn chk_mut() -> int =
@@ -75,6 +76,7 @@ fn chk_mut() -> int =
   prc_mutation_ok(0 - 1, 100) != 0 ? 145 :
   prc_mutation_ok(190, 200) != 0 ? 146 :
   prc_mutation_ok(191, 200) != 1 ? 147 :
+  prc_mutation_ok(0, 97088126703734483) != 1 ? 148 :
   0;
 
 fn chk_tags() -> int =
@@ -92,6 +94,7 @@ fn chk_tags() -> int =
   t0 == t4 ? 155 :
   t0 == t5 ? 156 :
   prc_mix_step(1347568433, 42) <= 0 ? 157 :
+  prc_mix_step(1347568433, 42) != 209691521 ? 158 :
   prc_witness_valid(0, 0) != 0 ? 160 :
   prc_witness_valid(t0, t0) != 1 ? 161 :
   prc_witness_valid(t0, t1) != 0 ? 162 :
