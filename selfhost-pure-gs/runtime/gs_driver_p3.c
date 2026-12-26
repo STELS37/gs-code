@@ -45,6 +45,7 @@ extern i64 gs_sys_lstat(const char *path, void *statbuf);
 extern i64 gs_sys_rename(const char *oldpath, const char *newpath);
 extern i64 gs_sys_unlink(const char *path);
 extern i64 gs_sys_mkdir(const char *path, i64 mode);
+extern i64 gs_sys_getdents64(i64 fd, void *dirp, u64 count);
 
 /* Runtime imports: gs_rt_proc.s */
 extern i64 gs_sys_fork(void);
@@ -3957,6 +3958,170 @@ static const char *argv0_basename(const char *p) {
     return b;
 }
 
+static int cas_is_hex64(const char *s) {
+    for (int i = 0; i < 64; i++) {
+        char c = s[i];
+        if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) return 0;
+    }
+    return s[64] == '\0';
+}
+
+static int cas_is_tmp_name(const char *s) {
+    if (s[0] == '.' && s[1] == 't' && s[2] == 'm' && s[3] == 'p') return 1;
+    u64 n = 0;
+    while (s[n]) n++;
+    return (n >= 4 && s[n-4] == '.' && s[n-3] == 't' && s[n-2] == 'm' && s[n-1] == 'p');
+}
+
+static u64 cas_stat_size(const void *st) {
+    const u8 *sb = (const u8 *)st;
+    u64 sz = 0;
+    for (int k = 0; k < 8; k++) sz |= ((u64)sb[48 + k] << (k * 8));
+    return sz;
+}
+
+static int cas_is_regular(const char *full_path, u8 d_type) {
+    if (d_type == 8) return 1;
+    if (d_type != 0) return 0;
+    if (gs_sys_lstat(full_path, g_stat) < 0) return 0;
+    const u8 *sb = (const u8 *)g_stat;
+    u32 mode = (u32)sb[24] | ((u32)sb[25] << 8) | ((u32)sb[26] << 16) | ((u32)sb[27] << 24);
+    return (mode & 0170000U) == 0100000U;
+}
+
+static void cmd_cache_stats(const char *cas_dir) {
+    const char *dir = (cas_dir && cas_dir[0]) ? cas_dir : ".gs-cache/cas";
+    i64 dfd = gs_sys_openat(AT_FDCWD, dir, 0x90000, 0);
+    if (dfd < 0) {
+        gs_arena_init(&g_out, g_out_buf, sizeof(g_out_buf));
+        gs_arena_append_cstr(&g_out, "GS_CACHE_STATS=OK dir=");
+        gs_arena_append_cstr(&g_out, dir);
+        gs_arena_append_cstr(&g_out, " exists=0 files=0 valid=0 corrupt=0 non_cas=0 total_bytes=0\n");
+        gs_sys_write_all(1, g_out.base, g_out.pos);
+        gs_sys_exit_group(0);
+    }
+    u8 dent[8192];
+    char fpath[512];
+    i64 files = 0, valid = 0, corrupt = 0, non_cas = 0;
+    u64 total_bytes = 0;
+    for (;;) {
+        i64 nread = gs_sys_getdents64(dfd, dent, sizeof(dent));
+        if (nread <= 0) break;
+        i64 pos = 0;
+        while (pos + 20 <= nread) {
+            u16 reclen = (u16)dent[pos + 16] | ((u16)dent[pos + 17] << 8);
+            if (reclen < 20 || pos + reclen > nread) break;
+            u8 dtype = dent[pos + 18];
+            const char *name = (const char *)(dent + pos + 19);
+            pos += reclen;
+            if (name[0] == '.' && (name[1] == '\0' || (name[1] == '.' && name[2] == '\0'))) continue;
+            join_path(fpath, sizeof(fpath), dir, name);
+            if (!cas_is_regular(fpath, dtype)) continue;
+            files++;
+            if (cas_is_hex64(name)) {
+                u64 sz = 0; u8 dig[32]; char hex[65];
+                if (read_file_and_hash(fpath, g_file_buf, MAX_FILE_BYTES, &sz, dig, hex) == 0 && str_eq(hex, name)) {
+                    valid++;
+                    total_bytes += sz;
+                } else {
+                    corrupt++;
+                }
+            } else {
+                non_cas++;
+                if (gs_sys_lstat(fpath, g_stat) == 0) total_bytes += cas_stat_size(g_stat);
+            }
+        }
+    }
+    gs_sys_close(dfd);
+    gs_arena_init(&g_out, g_out_buf, sizeof(g_out_buf));
+    gs_arena_append_cstr(&g_out, corrupt == 0 ? "GS_CACHE_STATS=OK dir=" : "GS_CACHE_STATS=WARN dir=");
+    gs_arena_append_cstr(&g_out, dir);
+    gs_arena_append_cstr(&g_out, " exists=1 files=");
+    gs_arena_append_i64_dec(&g_out, files);
+    gs_arena_append_cstr(&g_out, " valid=");
+    gs_arena_append_i64_dec(&g_out, valid);
+    gs_arena_append_cstr(&g_out, " corrupt=");
+    gs_arena_append_i64_dec(&g_out, corrupt);
+    gs_arena_append_cstr(&g_out, " non_cas=");
+    gs_arena_append_i64_dec(&g_out, non_cas);
+    gs_arena_append_cstr(&g_out, " total_bytes=");
+    gs_arena_append_i64_dec(&g_out, (i64)total_bytes);
+    gs_arena_append_u8(&g_out, '\n');
+    gs_sys_write_all(1, g_out.base, g_out.pos);
+    gs_sys_exit_group(corrupt == 0 ? 0 : 1);
+}
+
+static void cmd_cache_gc(const char *cas_dir, int dry_run) {
+    const char *dir = (cas_dir && cas_dir[0]) ? cas_dir : ".gs-cache/cas";
+    i64 dfd = gs_sys_openat(AT_FDCWD, dir, 0x90000, 0);
+    if (dfd < 0) {
+        gs_arena_init(&g_out, g_out_buf, sizeof(g_out_buf));
+        gs_arena_append_cstr(&g_out, "GS_CACHE_GC=OK dir=");
+        gs_arena_append_cstr(&g_out, dir);
+        gs_arena_append_cstr(&g_out, " exists=0 scanned=0 kept=0 removed_corrupt=0 removed_tmp=0 bytes_freed=0 dry_run=");
+        gs_arena_append_i64_dec(&g_out, dry_run ? 1 : 0);
+        gs_arena_append_u8(&g_out, '\n');
+        gs_sys_write_all(1, g_out.base, g_out.pos);
+        gs_sys_exit_group(0);
+    }
+    u8 dent[8192];
+    char fpath[512];
+    i64 scanned = 0, kept = 0, removed_corrupt = 0, removed_tmp = 0;
+    u64 bytes_freed = 0;
+    for (;;) {
+        i64 nread = gs_sys_getdents64(dfd, dent, sizeof(dent));
+        if (nread <= 0) break;
+        i64 pos = 0;
+        while (pos + 20 <= nread) {
+            u16 reclen = (u16)dent[pos + 16] | ((u16)dent[pos + 17] << 8);
+            if (reclen < 20 || pos + reclen > nread) break;
+            u8 dtype = dent[pos + 18];
+            const char *name = (const char *)(dent + pos + 19);
+            pos += reclen;
+            if (name[0] == '.' && (name[1] == '\0' || (name[1] == '.' && name[2] == '\0'))) continue;
+            join_path(fpath, sizeof(fpath), dir, name);
+            if (!cas_is_regular(fpath, dtype)) continue;
+            scanned++;
+            if (cas_is_hex64(name)) {
+                u64 sz = 0; u8 dig[32]; char hex[65];
+                if (read_file_and_hash(fpath, g_file_buf, MAX_FILE_BYTES, &sz, dig, hex) == 0 && str_eq(hex, name)) {
+                    kept++;
+                } else if (dry_run || gs_sys_unlink(fpath) == 0) {
+                    removed_corrupt++;
+                    bytes_freed += sz;
+                }
+            } else if (cas_is_tmp_name(name)) {
+                u64 sz = (gs_sys_lstat(fpath, g_stat) == 0) ? cas_stat_size(g_stat) : 0;
+                if (dry_run || gs_sys_unlink(fpath) == 0) {
+                    removed_tmp++;
+                    bytes_freed += sz;
+                }
+            } else {
+                kept++;
+            }
+        }
+    }
+    gs_sys_close(dfd);
+    gs_arena_init(&g_out, g_out_buf, sizeof(g_out_buf));
+    gs_arena_append_cstr(&g_out, "GS_CACHE_GC=OK dir=");
+    gs_arena_append_cstr(&g_out, dir);
+    gs_arena_append_cstr(&g_out, " exists=1 scanned=");
+    gs_arena_append_i64_dec(&g_out, scanned);
+    gs_arena_append_cstr(&g_out, " kept=");
+    gs_arena_append_i64_dec(&g_out, kept);
+    gs_arena_append_cstr(&g_out, " removed_corrupt=");
+    gs_arena_append_i64_dec(&g_out, removed_corrupt);
+    gs_arena_append_cstr(&g_out, " removed_tmp=");
+    gs_arena_append_i64_dec(&g_out, removed_tmp);
+    gs_arena_append_cstr(&g_out, " bytes_freed=");
+    gs_arena_append_i64_dec(&g_out, (i64)bytes_freed);
+    gs_arena_append_cstr(&g_out, " dry_run=");
+    gs_arena_append_i64_dec(&g_out, dry_run ? 1 : 0);
+    gs_arena_append_u8(&g_out, '\n');
+    gs_sys_write_all(1, g_out.base, g_out.pos);
+    gs_sys_exit_group(0);
+}
+
 static void cmd_multicall_selftest(const char *self_path) {
     static const char ok[] = "GS_MULTICALL_SELFTEST=PASS checks=sha256,check-elf64,verify\n";
     u8 d[32]; char hex[65]; u64 sz = 0;
@@ -4023,6 +4188,16 @@ void gs_driver_main(int argc, char **argv, char **envp) {
         cmd_symgraph_patch(argc, argv, envp);
     } else if (str_eq(argv[1], "dedup") || str_eq(argv[1], "--dedup")) {
         cmd_symgraph_dedup(argc, argv, envp);
+    } else if (str_eq(argv[1], "cache-stats") || str_eq(argv[1], "--cache-stats")) {
+        cmd_cache_stats((argc >= 3) ? argv[2] : ".gs-cache/cas");
+    } else if (str_eq(argv[1], "cache-gc") || str_eq(argv[1], "--cache-gc")) {
+        int dry = 0;
+        const char *cdir = ".gs-cache/cas";
+        for (int i = 2; i < argc; i++) {
+            if (str_eq(argv[i], "--dry-run")) dry = 1;
+            else cdir = argv[i];
+        }
+        cmd_cache_gc(cdir, dry);
     } else if (str_eq(argv[1], "selftest") || str_eq(argv[1], "--selftest")) {
         cmd_multicall_selftest(argc > 0 ? argv[0] : "bootstrap/gs-seed.x86_64.elf");
     } else if (str_eq(argv[1], "--sha256") || str_eq(argv[1], "sha256")) {
@@ -4040,7 +4215,7 @@ void gs_driver_main(int argc, char **argv, char **envp) {
         }
         cmd_check_elf64(argv[2]);
     } else if (str_eq(argv[1], "--version") || str_eq(argv[1], "version") || str_eq(argv[1], "-V")) {
-        static const char v[] = "gs multicall v8 (gs_driver_p3 zero-libc: sha256/doctor/build/run/test/verify/fixed-point/query/patch/dedup/selftest)\n";
+        static const char v[] = "gs multicall v9 (gs_driver_p3 zero-libc: sha256/doctor/build/run/test/verify/fixed-point/query/patch/dedup/cache-stats/cache-gc/selftest)\n";
         gs_sys_write_all(1, v, sizeof(v) - 1);
         gs_sys_exit_group(0);
     } else if (str_eq(argv[1], "--help") || str_eq(argv[1], "-h") || str_eq(argv[1], "help")) {
@@ -4059,6 +4234,8 @@ void gs_driver_main(int argc, char **argv, char **envp) {
             "       gs_driver_p3.elf dedup [args...]\n"
             "       gs_driver_p3.elf --sha256 <file>\n"
             "       gs_driver_p3.elf --check-elf64 <file>\n"
+            "       gs_driver_p3.elf cache-stats [cas_dir]\n"
+            "       gs_driver_p3.elf cache-gc [--dry-run] [cas_dir]\n"
             "       gs_driver_p3.elf --version\n";
         gs_sys_write_all(1, u, sizeof(u) - 1);
         gs_sys_exit_group(0);
