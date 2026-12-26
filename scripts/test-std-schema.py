@@ -210,6 +210,16 @@ def main() -> None:
         s1s5_sha = hashlib.sha256(s1s5_elf.read_bytes()).hexdigest()
     assert fast_sha == s1s5_sha, f"DET parity mismatch: fast={fast_sha} s1s5={s1s5_sha}"
 
+    def seed_json(subcmd: str) -> bytes:
+        res = subprocess.run(
+            [str(SEED), subcmd, "--json"],
+            capture_output=True, env={"PATH": ""}, cwd=str(ROOT), timeout=15,
+        )
+        assert res.returncode == 0 and res.stdout.strip(), (
+            f"seed {subcmd} --json failed: rc={res.returncode} out={res.stdout!r} err={res.stderr!r}"
+        )
+        return res.stdout
+
     st = run_engine(["--selftest"])
     assert st.returncode == 0, f"selftest rc={st.returncode} out={st.stdout!r} err={st.stderr!r}"
     assert b"SCHEMA_TEST 20/20" in st.stdout, f"unexpected selftest output: {st.stdout!r}"
@@ -279,8 +289,20 @@ def main() -> None:
         ("yaml-unclosed-quote", "yaml", b'a: "open\n', 106),
         ("toml-unclosed-header", "toml", b"[svc\nk = 1\n", 105),
         ("toml-quoted-ok", "toml", b'k = "hello"\nn = 42\n', None),
+        ("live-seed-doctor-json", "json", seed_json("doctor"), None),
+        ("live-seed-scv-json", "json", seed_json("supply-chain-verify"), None),
+        ("env-cap-plus1", "env", b"A=" + b"x" * 65535 + b"\n", 102),
+        ("json-trailing-garbage", "json", b'{"a":1} trailing\n', 105),
+        ("json-unclosed-arr", "json", b"[1, 2, 3\n", 105),
+        ("json-bare-true", "json", b"true\n", None),
+        ("json-bare-null", "json", b"null\n", None),
+        ("json-bare-num", "json", b"-42\n", None),
+        ("ini-bare-line", "ini", b"justakey\n", 105),
+        ("env-space-in-key", "env", b"BAD KEY=1\n", 105),
+        ("toml-unclosed-arr", "toml", b"a = [1, 2\n", 105),
+        ("yaml-nul-byte", "yaml", b"a: 1\x00\n", 106),
     ]
-    assert len(vectors) >= 62, f"expected >=62 vectors, got {len(vectors)}"
+    assert len(vectors) >= 74, f"expected >=74 vectors, got {len(vectors)}"
     with tempfile.TemporaryDirectory(prefix="gs_schema_engine_") as td:
         for idx, (label, fmt, body, expect_code) in enumerate(vectors):
             p = Path(td) / f"v{idx}_{label}.dat"
