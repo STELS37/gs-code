@@ -390,8 +390,26 @@ def main() -> None:
         ("json-num-bad-double-exp", "json", b'{"n":1e2e3}\n', 105),
         ("json-num-bad-eof-exp", "json", b'1e+', 105),
         ("json-num-valid-exp-combo", "json", b'{"a":0,"b":-0,"c":123,"d":45.67,"e":1e10,"f":-2.5E-3,"g":3e+4}\n', None),
+        ("gexam-world-state-ok", "json", b'{"world_state":{"tick":120,"dt_us":16667,"entities":64},"input_events":[1,0,3],"render_cmds":8}\n', None),
+        ("gexam-toml-cfg-ok", "toml", b'[game]\ndt_us = 16667\nmax_entities = 256\nrender_cmds = ["clear","draw"]\n', None),
+        ("gexam-neg-dt-valid-json", "json", b'{"dt_us":-1,"world_state":{"tick":0}}\n', None),
+        ("gexam-input-corrupt-comma", "json", b'{"input_events":[1,2,,3]}\n', 105),
+        ("gexam-render-unclosed", "json", b'{"render_cmds":["clear","draw"\n', 105),
+        ("gexam-world-ctrl-byte", "json", b'{"world_state":{"name":"lvl\x08"}}\n', 106),
+        ("gexam-toml-oversize-val", "toml", b'k = "' + (b"x" * 262150) + b'"\n', 102),
+        ("gexam-missing-colon-cmds", "json", b'{"render_cmds" []}\n', 105),
+        ("gexam-eof-cut-state", "json", b'{"world_state":{"tick":42', 105),
+        ("cap-json-leading-zero-pos", "json", b'{"v":01}\n', 105),
+        ("cap-json-leading-zero-neg", "json", b'{"v":-01}\n', 105),
+        ("cap-json-leading-zero-dbl", "json", b'{"v":00}\n', 105),
+        ("cap-json-zero-frac-ok", "json", b'{"v":0.0,"w":-0.0}\n', None),
+        ("cap-json-exp-zero-pad-ok", "json", b'{"v":1e00,"w":0e+0}\n', None),
+        ("cap-json-depth-32-ok", "json", b"[" * 32 + b"1" + b"]" * 32, None),
+        ("cap-json-depth-33-err", "json", b"[" * 33 + b"1" + b"]" * 33, 104),
+        ("cap-json-bad-leading-plus", "json", b'{"v":+1}\n', 105),
+        ("cap-json-bad-leading-dot", "json", b'{"v":.5}\n', 105),
     ]
-    assert len(vectors) >= 160, f"expected >=160 vectors, got {len(vectors)}"
+    assert len(vectors) >= 178, f"expected >=178 vectors, got {len(vectors)}"
     with tempfile.TemporaryDirectory(prefix="gs_schema_engine_") as td:
         for idx, (label, fmt, body, expect_code) in enumerate(vectors):
             p = Path(td) / f"v{idx}_{label}.dat"
