@@ -232,7 +232,6 @@ std/sha1	std/sha1.gs	crypto	1	-	FIPS 180-4 SHA-1 multi-block byte-stream digest 
 std/hmac_sha1	std/hmac_sha1.gs	crypto	1	std/sha1	RFC 2104 / RFC 2202 HMAC-SHA1 byte-stream engine reusing std/sha1 (block=64, digest=20)	tier2
 std/totp	std/totp.gs	crypto	1	std/hmac_sha1	RFC 4226 HOTP & RFC 6238 TOTP pure-GS zero-libc engine reusing std/hmac_sha1 (digits=6..8, min_secret=10B, ct_eq)	tier2
 std/io_contract	std/io_contract.gs	io	1	-	Pure-GS zero-libc epoll/fd/read/write/timeout I/O contract (Phase 2)	tier0
-std/schema	std/schema.gs	data	1	-	Unified declarative config schema validator (scalar envelope + byte-stream INI/JSON/YAML/TOML/HCL: allowlist, #/; comments, LF/CRLF/bare-CR, dup-key mask, ctrl-byte, flag/int/path/ident)	tier0
 std/http_contract	std/http_contract.gs	http	1	-	HTTP/1.1 start-line, header, framing, smuggling defense & status contract	tier1
 std/kv_contract	std/kv_contract.gs	storage	1	-	Embedded WAL/KV frame, CRC/length, op & recovery state-machine contract	tier1
 std/net_contract	std/net_contract.gs	net	1	-	TCP/Unix socket state machine, address/port/MTU & backpressure contract	tier1
@@ -260,7 +259,7 @@ std/verify_stdlib_p3_gate	std/verify_stdlib_p3_gate.gs	core	1	-	Pure-GS zero-lib
 std/probe_proc	std/probe_proc.gs	os	1	std/proc	Pure-GS zero-libc integration probe for std/proc syscall ABI	tier2
 std/verify_io_net_gate	std/verify_io_net_gate.gs	core	1	std/io,std/net	Pure-GS zero-libc gate for std/io & std/net (64 checks, reuses io_contract & net_contract selftests)	tier2
 std/verify_http_kv_gate	std/verify_http_kv_gate.gs	core	1	std/http_service,std/kv_wal	Pure-GS zero-libc gate for std/http_service & std/kv_wal (56 checks, reuses http_contract & kv_contract selftests)	tier2
-std/schema_selftest_gate	std/schema_selftest_gate.gs	data	1	std/schema	Deterministic 48-check self-test gate for std/schema (8 scalar envelope + 40 byte-stream across INI/JSON/YAML/TOML/HCL)	tier2
+std/schema_selftest_gate	std/schema_selftest_gate.gs	data	1	std/schema_engine	Deterministic 32-check ABI gate for std/schema_engine (INI/JSON/YAML/TOML/ENV)	tier2
 std/verify_dns_tls_gate	std/verify_dns_tls_gate.gs	core	1	std/dns,std/tls_record,std/x509_tbs	Pure-GS zero-libc gate for std/dns, std/tls_record & std/x509_tbs (94 checks incl. query/RDATA/CNAME/C-ref parity)	tier2
 std/phase24_http_kv_gate	std/phase24_http_kv_gate.gs	core	1	std/http_engine,std/kv_wal_engine	Phase 2.4 pure-GS zero-libc gate for std/http_engine and std/kv_wal_engine (44 checks, DET=true)	tier2
 std/arena_metric	std/arena_metric.gs	core	1	-	Pure-GS deterministic scorer contract for the Phase 5 54-task blind A/B arena	tier2
