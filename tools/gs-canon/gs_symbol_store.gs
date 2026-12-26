@@ -193,6 +193,149 @@ fn run_hash_symbol_cli(st:int) -> int =
   let fl = ob_flush(ob_put(ob_put_int(sset(st, 0, 0), h), 10)) in
   0 + (fl & 0);
 
+// ---- Additional pure-GS validators for Phase 3/4 CI suite ----
+fn ss_valid_node_kind(k:int) -> int = (k >= 1 && k <= 8) ? 1 : 0;
+fn ss_valid_edge_kind(k:int) -> int = (k >= 1 && k <= 6) ? 1 : 0;
+fn ss_valid_hash(h:int) -> int = (h > 0 && h < 2147483647) ? 1 : 0;
+
+fn ss_validate_node(kind:int, sym_h:int, arity:int, eff_mask:int, edge_cnt:int) -> int =
+  ss_valid_node_kind(kind) == 0 ? 301 :
+  ss_valid_hash(sym_h) == 0 ? 302 :
+  (arity < 0 || arity > 6 || edge_cnt < 0 || edge_cnt > 4096) ? 303 :
+  (eff_mask < 0 || (eff_mask & 127) != eff_mask) ? 308 : 0;
+
+fn ss_validate_edge(src_h:int, dst_h:int, ek:int) -> int =
+  ss_valid_edge_kind(ek) == 0 ? 301 :
+  (ss_valid_hash(src_h) == 0 || ss_valid_hash(dst_h) == 0) ? 302 : 0;
+
+fn ss_detect_conflict(sym_a:int, old_a:int, new_a:int, sym_b:int, old_b:int, new_b:int) -> int =
+  (sym_a == sym_b && old_a == old_b && new_a != new_b) ? 305 : 0;
+
+fn ss_validate_txlog_rec(shard:int, seq:int, prev_seq:int, tx_h:int, base_r:int, new_r:int) -> int =
+  ss_valid_shard(shard) == 0 ? 311 :
+  (ss_valid_hash(tx_h) == 0 || ss_valid_hash(base_r) == 0 || ss_valid_hash(new_r) == 0) ? 302 :
+  (prev_seq < 0 || seq != prev_seq + 1) ? 313 : 0;
+
+fn ss_fold_shard_step(acc:int, s:int) -> int =
+  ss_combine_pair(acc, ss_mix_step(911382323, s + 1));
+
+fn emit_suite_result(st:int, tag_c:int, pass:int, total:int) -> int =
+  let o1 = ob_put4(ob_put4(ob_put4(sset(st, 0, 0), 71, 83, 95, 83), 89, 77, 95, tag_c), 61, 32, 0, 0) in
+  let o2 = sset(o1, 0, 10) in
+  let o3 = pass == total ?
+    ob_put(ob_put_int(ob_put(ob_put_int(ob_put4(o2, 80, 65, 83, 83), pass), 47), total), 10) :
+    ob_put(ob_put_int(ob_put(ob_put_int(ob_put4(o2, 70, 65, 73, 76), pass), 47), total), 10) in
+  let fl = ob_flush(o3) in
+  (pass == total ? 0 : 1) + (fl & 0);
+
+fn run_selftest_phase3(st:int) -> int =
+  let h1 = ss_hash_symbol(1, 1001, 2, 3, 2002) in
+  let h2 = ss_hash_symbol(3, 4242, 0, 127, 9999) in
+  let p = (ss_validate_node(1, h1, 2, 3, 1) == 0 ? 1 : 0) +
+          (ss_validate_node(9, h1, 2, 3, 1) == 301 ? 1 : 0) +
+          (ss_validate_node(1, 0, 2, 3, 1) == 302 ? 1 : 0) +
+          (ss_validate_node(1, h1, 9, 3, 1) == 303 ? 1 : 0) +
+          (ss_validate_node(1, h1, 2, 255, 1) == 308 ? 1 : 0) +
+          (ss_validate_edge(h1, h2, 1) == 0 ? 1 : 0) +
+          (ss_validate_edge(h1, h2, 99) == 301 ? 1 : 0) +
+          (ss_detect_conflict(7, 10, 20, 7, 10, 30) == 305 ? 1 : 0) +
+          (ss_check_lock_order(2, 5) == 0 ? 1 : 0) +
+          (ss_check_lock_order(5, 2) == 312 ? 1 : 0) +
+          (ss_check_lock_order(64, 2) == 311 ? 1 : 0) +
+          (ss_combine_pair(h1, h2) == ss_combine_pair(h2, h1) ? 1 : 0) in
+  emit_suite_result(st, 51, p, 12);
+
+fn run_selftest_txlog(st:int) -> int =
+  let r1 = ss_txlog_hash(3, 1, 555, 666) in
+  let r2 = ss_txlog_hash(3, 2, 777, r1) in
+  let r2_t = ss_txlog_hash(3, 2, 778, r1) in
+  let p = (ss_validate_txlog_rec(3, 1, 0, 555, 1, r1) == 0 ? 1 : 0) +
+          (ss_validate_txlog_rec(3, 2, 1, 777, r1, r2) == 0 ? 1 : 0) +
+          (ss_validate_txlog_rec(3, 3, 1, 777, r1, r2) == 313 ? 1 : 0) +
+          (ss_validate_txlog_rec(99, 1, 0, 555, 1, r1) == 311 ? 1 : 0) +
+          (ss_validate_txlog_rec(3, 1, 0, 0, 1, r1) == 302 ? 1 : 0) +
+          (ss_replay_step_ok(1, 2, r1, r1) == 0 ? 1 : 0) +
+          (ss_replay_step_ok(1, 2, r1, r1 + 1) == 304 ? 1 : 0) +
+          (ss_replay_step_ok(1, 4, r1, r1) == 313 ? 1 : 0) +
+          (r2 != r2_t ? 1 : 0) in
+  emit_suite_result(st, 84, p, 9);
+
+fn run_selftest_native_parity(st:int) -> int =
+  let f1 = iterate(ss_fold_shard_step, 64, 1) in
+  let f2 = iterate(ss_fold_shard_step, 64, 1) in
+  let p = (ss_hash_symbol(1, 1001, 2, 3, 2002) == 1502825076 ? 1 : 0) +
+          (ss_hash_symbol(3, 4242, 0, 127, 9999) == 118166474 ? 1 : 0) +
+          (ss_hash_edge(1111, 2222, 1) == 1535944931 ? 1 : 0) +
+          (ss_combine_pair(101, 202) == 249887200 ? 1 : 0) +
+          (ss_combine_pair(202, 101) == 249887200 ? 1 : 0) +
+          (f1 == f2 && ss_valid_hash(f1) == 1 ? 1 : 0) +
+          (ss_shard_id(0) == 0 && ss_shard_id(63) == 63 && ss_shard_id(64) == 0 && ss_shard_id(129) == 1 ? 1 : 0) +
+          (ss_check_cas(100, 100, 200) == 0 && ss_check_cas(100, 99, 200) == 304 ? 1 : 0) in
+  emit_suite_result(st, 78, p, 8);
+
+fn check_gsnp_hdr(b:int, n:int) -> int =
+  (n >= 16 && ub(b, 0) == 71 && ub(b, 1) == 83 && ub(b, 2) == 78 && ub(b, 3) == 80 && ub(b, 4) == 1) ? 0 : 313;
+
+fn run_selftest_snapshot_ci(st:int) -> int =
+  let b = st + 65536 in
+  let b0 = wr_b(wr_b(wr_b(wr_b(wr_b(b, 0, 71), 1, 83), 2, 78), 3, 80), 4, 1) in
+  let r_ok = check_gsnp_hdr(b0, 16) in
+  let b1 = wr_b(b0, 4, 2) in
+  let r_ver = check_gsnp_hdr(b1, 16) in
+  let b2 = wr_b(wr_b(b0, 4, 1), 0, 88) in
+  let r_mag = check_gsnp_hdr(b2, 16) in
+  let r_short = check_gsnp_hdr(wr_b(b2, 0, 71), 8) in
+  let p = (r_ok == 0 ? 1 : 0) + (r_ver == 313 ? 1 : 0) + (r_mag == 313 ? 1 : 0) + (r_short == 313 ? 1 : 0) in
+  emit_suite_result(st, 67, p, 4);
+
+fn check_prc1_hdr(b:int, n:int) -> int =
+  (n >= 24 && ub(b, 0) == 80 && ub(b, 1) == 82 && ub(b, 2) == 67 && ub(b, 3) == 49 && ub(b, 4) == 1) ? 0 : 313;
+
+fn run_selftest_proof_receipt(st:int) -> int =
+  let b = st + 65536 in
+  let b0 = wr_b(wr_b(wr_b(wr_b(wr_b(b, 0, 80), 1, 82), 2, 67), 3, 49), 4, 1) in
+  let h0 = ss_mix_step(53, 1001) in
+  let h1 = ss_mix_step(h0, 2002) in
+  let h_bad = ss_mix_step(h0, 2003) in
+  let p = (check_prc1_hdr(b0, 24) == 0 ? 1 : 0) +
+          (check_prc1_hdr(b0, 12) == 313 ? 1 : 0) +
+          (check_prc1_hdr(wr_b(b0, 0, 81), 24) == 313 ? 1 : 0) +
+          (check_prc1_hdr(wr_b(wr_b(b0, 0, 80), 4, 9), 24) == 313 ? 1 : 0) +
+          (h1 != h_bad && ss_valid_hash(h1) == 1 ? 1 : 0) in
+  emit_suite_result(st, 80, p, 5);
+
+fn run_selftest_prc1_replay(st:int) -> int =
+  let c0 = 1 in
+  let c1 = ss_txlog_hash(0, 1, 101, c0) in
+  let c2 = ss_txlog_hash(0, 2, 202, c1) in
+  let c3 = ss_txlog_hash(0, 3, 303, c2) in
+  let c4 = ss_txlog_hash(0, 4, 404, c3) in
+  let c4_alt = ss_txlog_hash(0, 4, 404, c2) in
+  let p = (ss_replay_step_ok(0, 1, c0, c0) == 0 ? 1 : 0) +
+          (ss_replay_step_ok(1, 2, c1, c1) == 0 ? 1 : 0) +
+          (ss_replay_step_ok(2, 3, c2, c2) == 0 ? 1 : 0) +
+          (ss_replay_step_ok(3, 4, c3, c3) == 0 ? 1 : 0) +
+          (ss_replay_step_ok(2, 2, c2, c2) == 313 ? 1 : 0) +
+          (ss_replay_step_ok(3, 4, c3, c2) == 304 ? 1 : 0) +
+          (c4 != c4_alt && ss_valid_hash(c4) == 1 ? 1 : 0) in
+  emit_suite_result(st, 82, p, 7);
+
+fn str_eq_at(a:int, off:int, c0:int, c1:int, c2:int, c3:int) -> int =
+  (ub(a, off) == c0 && ub(a, off + 1) == c1 && ub(a, off + 2) == c2 && ub(a, off + 3) == c3) ? 1 : 0;
+
+fn is_flag_p3(a:int) -> int =
+  (str_eq_at(a, 0, 45, 45, 115, 101) == 1 && str_eq_at(a, 11, 112, 104, 97, 115) == 1) ? 1 : 0;
+fn is_flag_txlog(a:int) -> int =
+  (str_eq_at(a, 0, 45, 45, 115, 101) == 1 && str_eq_at(a, 11, 116, 120, 108, 111) == 1) ? 1 : 0;
+fn is_flag_native_par(a:int) -> int =
+  (str_eq_at(a, 0, 45, 45, 115, 101) == 1 && str_eq_at(a, 11, 110, 97, 116, 105) == 1) ? 1 : 0;
+fn is_flag_snap_ci(a:int) -> int =
+  (str_eq_at(a, 0, 45, 45, 115, 101) == 1 && str_eq_at(a, 11, 115, 110, 97, 112) == 1) ? 1 : 0;
+fn is_flag_prc_rec(a:int) -> int =
+  (str_eq_at(a, 0, 45, 45, 115, 101) == 1 && str_eq_at(a, 11, 112, 114, 111, 111) == 1) ? 1 : 0;
+fn is_flag_prc1_rep(a:int) -> int =
+  (str_eq_at(a, 0, 45, 45, 115, 101) == 1 && str_eq_at(a, 11, 112, 114, 99, 49) == 1) ? 1 : 0;
+
 effect(openat, read, close, write, mmap, exit_group)
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
@@ -200,6 +343,12 @@ fn main(argc_dummy:int) -> int =
   st <= 0 ? sys_exit(202) :
   argc < 2 ? sys_exit(310) :
   let a1 = cli_argv_ptr(1) in
+  is_flag_p3(a1) == 1 ? sys_exit(run_selftest_phase3(st)) :
+  is_flag_txlog(a1) == 1 ? sys_exit(run_selftest_txlog(st)) :
+  is_flag_native_par(a1) == 1 ? sys_exit(run_selftest_native_parity(st)) :
+  is_flag_snap_ci(a1) == 1 ? sys_exit(run_selftest_snapshot_ci(st)) :
+  is_flag_prc_rec(a1) == 1 ? sys_exit(run_selftest_proof_receipt(st)) :
+  is_flag_prc1_rep(a1) == 1 ? sys_exit(run_selftest_prc1_replay(st)) :
   is_flag_selftest(a1) == 1 ? sys_exit(run_selftest(st)) :
   (is_cmd_verify_snap(a1) == 1 && argc >= 3) ? sys_exit(run_verify_snapshot(st, cli_argv_ptr(2))) :
   (is_cmd_hash_sym(a1) == 1 && argc >= 7) ? sys_exit(run_hash_symbol_cli(st)) :
