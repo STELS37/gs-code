@@ -1181,7 +1181,7 @@ fn cmd_lower(b:int) -> int =
       let b1 = iterate(lower_line_step, 2048, sq(b, _hdr)) in
       let unclosed = (rd64(b1, 56) != 0 || rd64(b1, 64) != 0 || rd64(b1, 144) != 0 || rd64(b1, 600) != 0 || rd64(b1, 656) != 0 || rd64(b1, 704) != 0 || rd64(b1, 736) != 0) ? 1 : 0 in
       let trunc = rd64(b1, 112) < rd64(b1, 120) ? 1 : 0 in
-      let err = rd64(b1, 24) != 0 ? rd64(b1, 24) : (unclosed == 1 ? 20 : (trunc == 1 ? 23 : 0)) in
+      let err = rd64(b1, 24) != 0 ? rd64(b1, 24) : (unclosed == 1 ? 20 : (trunc == 1 ? 27 : 0)) in
       let _c = sys_close(fd) in
       _c >= 0 ? (err == 0 ? sq(0, sys_write(1, "SURFACE_LOWER=PASS\n", 19)) : (
         let _e0 = sys_write(1, "ERR line ", 9) in
@@ -1192,9 +1192,11 @@ fn cmd_lower(b:int) -> int =
               err == 24 ? sq(b2, sys_write(1, ": invalid view syntax, expected 'on' (code=24)\n", 47)) : (
                 err == 25 ? sq(b2, sys_write(1, ": invalid while_bounded bound/step (code=25)\n", 45)) : (
                   err == 26 ? sq(b2, sys_write(1, ": duplicate declaration name (code=26)\n", 39)) : (
-                    let _e1 = sys_write(1, ": surface error code=", 21) in
-                    let b2a = emit_int_fd(sq(b2, _e1), 1, err) in
-                    sq(b2a, sys_write(1, "\n", 1))
+                    err == 27 ? sq(b2, sys_write(1, ": input line limit exceeded (code=27)\n", 38)) : (
+                      let _e1 = sys_write(1, ": surface error code=", 21) in
+                      let b2a = emit_int_fd(sq(b2, _e1), 1, err) in
+                      sq(b2a, sys_write(1, "\n", 1))
+                    )
                   )
                 )
               )
