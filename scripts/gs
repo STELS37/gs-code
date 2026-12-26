@@ -1874,6 +1874,36 @@ case "$CMD" in
     if [ "$#" -ge 2 ] && [ -f "$1" ]; then
       _b_entry="$1"
       shift
+      case "$_b_entry" in
+        *.gss)
+          _sl_src="$ROOT/tools/gs-cli/gs_surface_lower.gs"
+          _sl_seed="$ROOT/bootstrap/gs-seed.x86_64.elf"
+          _sl_bin="$ROOT/.gs-cache/cas/gs_surface_lower.elf"
+          if [ ! -x "$_sl_bin" ] || [ "$_sl_src" -nt "$_sl_bin" ]; then
+            if [ ! -x "$_sl_seed" ] || [ ! -f "$_sl_src" ]; then
+              echo "GS_SURFACE_LOWER=FAIL (missing $_sl_src or $_sl_seed)" >&2
+              exit 1
+            fi
+            mkdir -p "$ROOT/.gs-cache/cas"
+            _sl_tmp="$_sl_bin.tmp.$$"
+            env -i PATH="" "$_sl_seed" --det-compile "$_sl_src" "$_sl_tmp" --no-isolate --cli --regions 0 --scalars 0 >/dev/null || {
+              rm -f "$_sl_tmp"
+              echo "GS_SURFACE_LOWER=FAIL (compile failed: $_sl_src)" >&2
+              exit 1
+            }
+            chmod 755 "$_sl_tmp"
+            mv -f "$_sl_tmp" "$_sl_bin"
+          fi
+          mkdir -p "$ROOT/.gs-cache/cas"
+          _sl_out="$ROOT/.gs-cache/cas/.gs_surface_$$.gs"
+          trap 'rm -f "$_sl_out"' EXIT
+          env -i PATH="" "$_sl_bin" lower "$_b_entry" "$_sl_out" || {
+            echo "GS_SURFACE_LOWER=FAIL (lowering failed: $_b_entry)" >&2
+            exit 1
+          }
+          _b_entry="$_sl_out"
+          ;;
+      esac
       if [ "${1:-}" = "-o" ]; then
         if [ "$#" -lt 2 ]; then
           echo "Usage: scripts/gs build <entry.gs> -o <output.elf> [opts...]" >&2
