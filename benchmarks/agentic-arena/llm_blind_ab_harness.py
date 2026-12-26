@@ -187,25 +187,67 @@ def summarize_lats(lats: list[float]) -> tuple[float, float]:
 
 
 def measure_gs_v2(iters: int) -> dict[str, Any]:
-    if not GS_ARENA_ELF.is_file():
-        return {"status": "SKIPPED_NO_BINARY", "runtime": "zero-libc-elf64"}
-    cmd = [str(GS_ARENA_ELF), "--bench", str(iters)]
-    rc, out, us0 = run_timed(cmd, env={"PATH": ""})
-    if rc != 0:
-        return {"status": "FAIL", "runtime": "zero-libc-elf64", "rc": rc}
-    lats = [us0, *(run_timed(cmd, env={"PATH": ""})[2] for _ in range(4))]
-    p50, p95 = summarize_lats(lats)
-    return {
-        "status": "PASS",
-        "runtime": "zero-libc-elf64",
-        "compile_ms": 0.0,
-        "time_to_green_ms": round(us0 / 1000.0, 3),
-        "latency_p50_us": p50,
-        "latency_p95_us": p95,
-        "peak_rss_kb": measure_rss_kb(cmd),
-        "binary_bytes": GS_ARENA_ELF.stat().st_size,
-        "output_preview": out.splitlines()[0] if out else "",
-    }
+    gs_src = ROOT / "integration" / "final-zero-legacy" / "gs_agentic_arena.gs"
+    seed_elf = ROOT / "bootstrap" / "gs-seed.x86_64.elf"
+    elf_path: pathlib.Path | None = GS_ARENA_ELF if GS_ARENA_ELF.is_file() else None
+    compile_ms: float | None = 0.0 if elf_path else None
+    temp_dir: tempfile.TemporaryDirectory[str] | None = None
+
+    try:
+        if elf_path is None:
+            if not (gs_src.is_file() and seed_elf.is_file()):
+                return {
+                    "status": "BLOCKED_MISSING_PREBUILT_ELF",
+                    "runtime": "zero-libc-elf64",
+                    "detail": "integration/final-zero-legacy/gs_agentic_arena.elf evicted in Phase 0 and seed/source missing",
+                }
+            temp_dir = tempfile.TemporaryDirectory(prefix="gs-ab-build-")
+            out_elf = pathlib.Path(temp_dir.name) / "gs_agentic_arena.elf"
+            tc0 = time.perf_counter_ns()
+            cp = subprocess.run(
+                [str(seed_elf), "--compile", str(gs_src), str(out_elf)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            compile_ms = round((time.perf_counter_ns() - tc0) / 1e6, 3)
+            if cp.returncode != 0 or not out_elf.is_file():
+                diag = (cp.stderr or cp.stdout).strip().splitlines()
+                return {
+                    "status": "BLOCKED_MISSING_PREBUILT_ELF",
+                    "runtime": "zero-libc-elf64",
+                    "compile_attempt_ms": compile_ms,
+                    "detail": (
+                        "gs_agentic_arena.elf evicted in Phase 0; on-demand compile via "
+                        "bootstrap/gs-seed.x86_64.elf requires stage ELFs: "
+                        + (diag[0] if diag else f"rc={cp.returncode}")
+                    ),
+                    "cli_flags_fixed": "run-all <tasks.tsv> | bench <iters>",
+                }
+            elf_path = out_elf
+
+        rc_all, out_all, us_all = run_timed([str(elf_path), "run-all", str(TASKS_TSV)], env={"PATH": ""})
+        bench_cmd = [str(elf_path), "bench", str(iters)]
+        rc_b, out_b, us0 = run_timed(bench_cmd, env={"PATH": ""})
+        if rc_all != 0 or rc_b != 0:
+            return {"status": "FAIL", "runtime": "zero-libc-elf64", "rc_run_all": rc_all, "rc_bench": rc_b}
+        lats = [us0, *(run_timed(bench_cmd, env={"PATH": ""})[2] for _ in range(4))]
+        p50, p95 = summarize_lats(lats)
+        return {
+            "status": "PASS",
+            "runtime": "zero-libc-elf64",
+            "compile_ms": compile_ms,
+            "time_to_green_ms": round((compile_ms or 0.0) + us_all / 1000.0, 3),
+            "latency_p50_us": p50,
+            "latency_p95_us": p95,
+            "peak_rss_kb": measure_rss_kb(bench_cmd),
+            "binary_bytes": elf_path.stat().st_size,
+            "tasks_passed_line": out_all.splitlines()[-1] if out_all else "",
+            "bench_preview": out_b.splitlines()[0] if out_b else "",
+        }
+    finally:
+        if temp_dir is not None:
+            temp_dir.cleanup()
 
 
 def measure_interpreted(lang: str, runtime: str, suffix: str, src: str, cmd_fn, tasks: list[dict[str, Any]], iters: int) -> dict[str, Any]:

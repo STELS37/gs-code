@@ -7,13 +7,13 @@
         "binary_bytes": 0,
         "checksum": "809134000",
         "compile_ms": 0.0,
-        "latency_p50_us": 111298.3,
-        "latency_p95_us": 144699.1,
-        "peak_rss_kb": 68992,
+        "latency_p50_us": 144799.4,
+        "latency_p95_us": 158476.1,
+        "peak_rss_kb": 68920,
         "runtime": "node v22.23.5 (strip-types)",
         "source_bytes": 337,
         "status": "PASS",
-        "time_to_green_ms": 144.699
+        "time_to_green_ms": 144.799
       },
       "pass_at_1": null,
       "pass_at_3": null,
@@ -25,14 +25,14 @@
         "approx_source_tokens_heuristic": 166,
         "binary_bytes": 2233688,
         "checksum": "809134000",
-        "compile_ms": 313.42,
-        "latency_p50_us": 2353.0,
-        "latency_p95_us": 2882.2,
-        "peak_rss_kb": 11908,
+        "compile_ms": 399.555,
+        "latency_p50_us": 2950.2,
+        "latency_p95_us": 4660.4,
+        "peak_rss_kb": 11880,
         "runtime": "go version go1.24.4 linux/amd64",
         "source_bytes": 662,
         "status": "PASS",
-        "time_to_green_ms": 315.928
+        "time_to_green_ms": 402.506
       },
       "pass_at_1": null,
       "pass_at_3": null,
@@ -45,13 +45,13 @@
         "binary_bytes": 0,
         "checksum": "809134000",
         "compile_ms": 0.0,
-        "latency_p50_us": 61503.4,
-        "latency_p95_us": 69965.5,
-        "peak_rss_kb": 12916,
+        "latency_p50_us": 70409.9,
+        "latency_p95_us": 89532.0,
+        "peak_rss_kb": 12788,
         "runtime": "Python 3.13.5",
         "source_bytes": 252,
         "status": "PASS",
-        "time_to_green_ms": 57.551
+        "time_to_green_ms": 62.099
       },
       "pass_at_1": null,
       "pass_at_3": null,
@@ -60,9 +60,11 @@
     "arm_D": {
       "context_tokens": null,
       "deterministic_baseline": {
-        "rc": 3,
+        "cli_flags_fixed": "run-all <tasks.tsv> | bench <iters>",
+        "compile_attempt_ms": 5.104,
+        "detail": "gs_agentic_arena.elf evicted in Phase 0; on-demand compile via bootstrap/gs-seed.x86_64.elf requires stage ELFs: GS_ERR|E_COMPILE|/tmp/gs-phase52-7GbaW3/repo/integration/final-zero-legacy/gs_agentic_arena.gs:1:1|check_syntax_or_compiler_flags",
         "runtime": "zero-libc-elf64",
-        "status": "FAIL"
+        "status": "BLOCKED_MISSING_PREBUILT_ELF"
       },
       "pass_at_1": null,
       "pass_at_3": null,
@@ -74,14 +76,14 @@
         "approx_source_tokens_heuristic": 139,
         "binary_bytes": 4363504,
         "checksum": "809134000",
-        "compile_ms": 349.212,
-        "latency_p50_us": 1336.6,
-        "latency_p95_us": 1712.5,
-        "peak_rss_kb": 11908,
+        "compile_ms": 277.018,
+        "latency_p50_us": 1407.1,
+        "latency_p95_us": 8431.3,
+        "peak_rss_kb": 11868,
         "runtime": "rustc 1.97.1 (8bab26f4f 2026-07-14)",
         "source_bytes": 556,
         "status": "PASS",
-        "time_to_green_ms": 350.711
+        "time_to_green_ms": 285.449
       },
       "pass_at_1": null,
       "pass_at_3": null,
@@ -98,58 +100,60 @@
       "approx_source_tokens_heuristic": 166,
       "binary_bytes": 2233688,
       "checksum": "809134000",
-      "compile_ms": 313.42,
-      "latency_p50_us": 2353.0,
-      "latency_p95_us": 2882.2,
-      "peak_rss_kb": 11908,
+      "compile_ms": 399.555,
+      "latency_p50_us": 2950.2,
+      "latency_p95_us": 4660.4,
+      "peak_rss_kb": 11880,
       "runtime": "go version go1.24.4 linux/amd64",
       "source_bytes": 662,
       "status": "PASS",
-      "time_to_green_ms": 315.928
+      "time_to_green_ms": 402.506
     },
     "gs_v2": {
-      "rc": 3,
+      "cli_flags_fixed": "run-all <tasks.tsv> | bench <iters>",
+      "compile_attempt_ms": 5.104,
+      "detail": "gs_agentic_arena.elf evicted in Phase 0; on-demand compile via bootstrap/gs-seed.x86_64.elf requires stage ELFs: GS_ERR|E_COMPILE|/tmp/gs-phase52-7GbaW3/repo/integration/final-zero-legacy/gs_agentic_arena.gs:1:1|check_syntax_or_compiler_flags",
       "runtime": "zero-libc-elf64",
-      "status": "FAIL"
+      "status": "BLOCKED_MISSING_PREBUILT_ELF"
     },
     "python": {
       "approx_source_tokens_heuristic": 63,
       "binary_bytes": 0,
       "checksum": "809134000",
       "compile_ms": 0.0,
-      "latency_p50_us": 61503.4,
-      "latency_p95_us": 69965.5,
-      "peak_rss_kb": 12916,
+      "latency_p50_us": 70409.9,
+      "latency_p95_us": 89532.0,
+      "peak_rss_kb": 12788,
       "runtime": "Python 3.13.5",
       "source_bytes": 252,
       "status": "PASS",
-      "time_to_green_ms": 57.551
+      "time_to_green_ms": 62.099
     },
     "rust": {
       "approx_source_tokens_heuristic": 139,
       "binary_bytes": 4363504,
       "checksum": "809134000",
-      "compile_ms": 349.212,
-      "latency_p50_us": 1336.6,
-      "latency_p95_us": 1712.5,
-      "peak_rss_kb": 11908,
+      "compile_ms": 277.018,
+      "latency_p50_us": 1407.1,
+      "latency_p95_us": 8431.3,
+      "peak_rss_kb": 11868,
       "runtime": "rustc 1.97.1 (8bab26f4f 2026-07-14)",
       "source_bytes": 556,
       "status": "PASS",
-      "time_to_green_ms": 350.711
+      "time_to_green_ms": 285.449
     },
     "typescript": {
       "approx_source_tokens_heuristic": 85,
       "binary_bytes": 0,
       "checksum": "809134000",
       "compile_ms": 0.0,
-      "latency_p50_us": 111298.3,
-      "latency_p95_us": 144699.1,
-      "peak_rss_kb": 68992,
+      "latency_p50_us": 144799.4,
+      "latency_p95_us": 158476.1,
+      "peak_rss_kb": 68920,
       "runtime": "node v22.23.5 (strip-types)",
       "source_bytes": 337,
       "status": "PASS",
-      "time_to_green_ms": 144.699
+      "time_to_green_ms": 144.799
     }
   },
   "llm_evaluation": {
