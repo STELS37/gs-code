@@ -1,4 +1,4 @@
-// Pure-GS zero-libc policy core for scripts/gs-run.sh
+// Pure-GS zero-libc policy core for scripts/pure-gs/gs_run_cli.gs
 effect(write)
 fn fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 

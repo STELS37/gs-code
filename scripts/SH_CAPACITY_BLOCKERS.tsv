@@ -25,7 +25,6 @@ gs-init.sh	1	scripts/gs	PREEXIST_RC2	2	no	./scripts/gs-init.sh: 34: _dp: paramet
 gs-contracts.sh	0	-	RETIRED_W6	0	no	Deleted W6; replaced by zero-libc scripts/pure-gs/gs_contracts.gs (10/10 gates, DET=2/2)
 gs-selfhost-bootstrap.sh	0	none	RETIRED_W4	0	no	Ported to scripts/pure-gs/gs_selfhost_bootstrap.{gs,elf} (W4, DET=2/2)
 build-pure-gs.sh	0	none	RETIRED_W4	0	no	Ported to scripts/pure-gs/gs_build_pure_gs.{gs,elf} (W4, DET=2/2, full argv fwd)
-gs-run.sh	3	scripts/gs-land.sh,scripts/gs-doctor.sh,gs_verify_hooks_and_scripts.gs	FENCED_SCANNED	0	no	Directly scanned by gs-land.sh:430,481 & gs-doctor.sh:88 & gs_verify_hooks_and_scripts.gs:163
 gs-selfhost-compile.sh	1	scripts/gs-doctor.sh	FENCED_SCANNED	0	no	Directly scanned by gs-doctor.sh:1467
 gs-land.sh	0	-	RETIRED_C5	0	no	Retired C5 M5.3; zero callers, ceiling lowered to 3
 verify-pure-gs-revolution.sh	0	-	RETIRED_C5	0	no	Retired C5 M5.3 (was 0 B); replaced by gs-seed supply-chain-verify, ceiling 2
