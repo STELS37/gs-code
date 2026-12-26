@@ -62,6 +62,7 @@ Commands:
   graph        Semantic .gs dependency/symbol graph (scripts/gs-impact-engine.py graph)
   verify       Run/dry-run minimal catalog & mutation checks (scripts/gs-impact-engine.py verify)
   evolve       Read-only evolution & safe landing plan (scripts/gs-impact-engine.py evolve)
+  evolve-apply Unified passport-driven evolution engine (scripts/gs-evolve.py)
   handoff      Swarm handoff v2 CLI (next|claim|release|add-idea|check|gc-locks -> gs_continuation.elf; --json -> gs-impact-engine.py)
 EOF
 }
@@ -652,6 +653,9 @@ case "$CMD" in
     ;;
   evolve)
     exec_evolve "$@"
+    ;;
+  evolve-apply)
+    exec_target "$SCRIPTS_DIR/gs-evolve.py" "$@"
     ;;
   activate|rollback|verify-receipts|pins-list|pins-prune)
     exec_target "$ROOT/bootstrap/gs-seed.x86_64.elf" "$CMD" "$@"
