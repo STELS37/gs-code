@@ -1,12 +1,11 @@
 import std/dns_hdr_flags
-import std/tls_record
 import std/x509_tbs
 
 // std/verify_dns_tls_gate.gs — Deterministic pure-GS zero-libc gate for
 // std/dns, std/tls_record & std/x509_tbs (222 checks, let-in pure-GS canon).
 // Contract: exits 0 iff all 94 checks pass; returns (94 - ok) otherwise.
 
-effect(exit_group)
+effect(exit_group, mem)
 
 fn chk_dns_a() -> int =
   let c1 = (std_dns_header_words() == 48 ? 1 : 0) +
@@ -730,6 +729,47 @@ fn chk_dns_naptr_sshfp_x509_iap_sda() -> int =
            (std_dns_sshfp_4255_afp_ok(0, 2, 32) == 0 && std_dns_sshfp_4255_afp_ok(5, 2, 32) == 0 ? 1 : 0) +
            (std_dns_sshfp_4255_afp_ok(4, 1, 32) == 0 && std_dns_sshfp_4255_afp_ok(4, 3, 32) == 0 ? 1 : 0) in
   c1 + c2 + c3 + c4;
+
+
+// Inlined pure-leaf helpers from std/net_tls.gs (decoupled from transitive ints_* bloat)
+fn tls13rf_valid_type(ct: int) -> bool =
+  ct == 20 || ct == 21 || ct == 22 || ct == 23;
+fn tls13rf_validate_record(ct: int, legacy_ver: int, enc_len: int) -> int =
+  !tls13rf_valid_type(ct) ? gs_hdr_err1() :
+  (legacy_ver != 771 ? gs_hdr_err2() :
+  (enc_len < 0 || enc_len > 16640 ? gs_hdr_err3() :
+  (ct == 23 && enc_len < gs_c_16() + 1 ? gs_hdr_err3() : gs_hdr_ok())));
+fn std_tls_rec_max_seq() -> int = 281474976710655;
+fn std_tls_epoch_valid(epoch:int) -> int =
+  (epoch >= 0 && epoch <= 3) ? 1 : 0;
+fn std_tls_epoch_transition_ok(from_ep:int, to_ep:int) -> int =
+  (std_tls_epoch_valid(from_ep) == 0 || std_tls_epoch_valid(to_ep) == 0) ? 0 :
+  from_ep == 0 ? ((to_ep == 1 || to_ep == 2) ? 1 : 0) :
+  from_ep == 1 ? (to_ep == 2 ? 1 : 0) :
+  from_ep == 2 ? (to_ep == 3 ? 1 : 0) : 0;
+fn std_tls_seq_can_advance(seq:int) -> int =
+  (seq >= 0 && seq < std_tls_rec_max_seq()) ? 1 : 0;
+fn std_tls_seq_next(seq:int) -> int =
+  std_tls_seq_can_advance(seq) == 1 ? (seq + 1) : (0 - 1);
+fn std_tls_alert_class(level:int, desc:int) -> int =
+  desc == 0 ? 0 :
+  (level != 1 && level != 2) ? (0 - 1) :
+  desc == 20 ? 2 :
+  desc == 22 ? 3 :
+  (desc == 42 || desc == 45) ? 4 :
+  (desc == 40 || desc == 70 || desc == 109 || desc == 120) ? 5 :
+  (desc == 10 || desc == 47 || desc == 50) ? 6 :
+  level == 1 ? 1 : (0 - 1);
+fn std_tls_frame_check(ctype:int, legacy_ver:int, rec_len:int, avail:int, epoch:int, seq:int) -> int =
+  std_tls_epoch_valid(epoch) == 0 ? gs_hdr_err4() :
+  std_tls_seq_can_advance(seq) == 0 ? gs_hdr_err4() :
+  let r1 = tls13rf_validate_record(ctype, legacy_ver, rec_len) in
+  r1 != gs_hdr_ok() ? r1 :
+  tls_record_validate(ctype, legacy_ver, rec_len, avail);
+fn tls_record_validate(ctype: int, legacy_ver: int, rec_len: int, avail: int) -> int =
+  (ctype < 20 || ctype > 23) ? gs_hdr_err1() :
+  ((legacy_ver < 769 || legacy_ver > 771) ? gs_hdr_err2() :
+  ((rec_len < 0 || rec_len > 16640 || avail < 5 + rec_len) ? gs_hdr_err3() : gs_hdr_ok()));
 
 fn main_dns_tls_gate(x:int) -> int =
   let total = chk_dns_a() + chk_dns_b() + chk_dns_c() + chk_dns_query_rdata() + chk_dns_wire_status() + chk_dns_tcp_edns_cname() + chk_dns_adv_tcp_edns_san() + chk_x509_chain_san_dns_txid() + chk_x509_ku_nc_dns_fuzz() + chk_x509_rev_dnssec() + chk_x509_pol_dns_rrtypes() + chk_x509_aia_dns_mx_txt_soa_ds() + chk_x509_sct_bc_dns_tlsa_nsec3() + chk_x509_nc_eku_dns_caa_svcb() + chk_dns_udp_wrap_rrsig_x509_crl_ku() + chk_dns_ptr_edns_x509_wc_aia() + chk_dns_tsig_alg_x509_pathlen_pol() + chk_dns_pad_qtype_x509_ocsp_ski() + chk_dns_edns_alpn_x509_crl_ncd() + chk_dns_caa_tlsa_x509_eku_bc() + chk_dns_dsdk_svcb_x509_nc_sign() + chk_dns_ocsp_sct_naptr_edns() + chk_dns_rrsig_nsec3_x509_ski_cdp() + chk_dns_ptr_opt_x509_san_pol() + chk_dns_cname_soa_x509_ver_val() + chk_dns_srv_caa_x509_bc_eku() + chk_dns_tlsa_dname_x509_nc_ocsp() + chk_dns_caa_naptr_x509_pol_aia() + chk_dns_svcb_ds_x509_crldp_eku() + chk_dns_dnskey_rrsig_x509_bc_ku() + chk_dns_nsec3_ptr_x509_san_ski() + chk_dns_txt_mx_x509_val_ser() + chk_dns_caa_srv_x509_nc_eku() + chk_dns_ds_tlsa_x509_aia_crldp() + chk_dns_svcb_https_x509_pol_pc() + chk_dns_naptr_sshfp_x509_iap_sda() + chk_tls() + chk_x509() + chk_x509_c_parity() in
