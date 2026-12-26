@@ -451,6 +451,7 @@ fn parse_fns_step(b:int, i:int) -> int =
         let prp = scan_until_char(b, p1 + 6, lim, 41) in
         prp < lim ? skip_ws(b, prp + 1, lim) : p1
       ) : p1 in
+      let has_eff = p1e != p1 ? 1 : 0 in
       (p1e + 2 < lim &&
        gb(b, 2621440 + p1e) == 102 &&
        gb(b, 2621440 + p1e + 1) == 110 &&
@@ -461,7 +462,7 @@ fn parse_fns_step(b:int, i:int) -> int =
         let fn_idx = rd64(b, 48) in
         (nlen <= 0 || fn_idx >= 1040) ? (b_wr64(b, 176, e_nm + 1)) : (
           let ent = 2097152 + fn_idx * 128 in
-          let _si = wr32(b, ent + 0, fn_idx) + wr32(b, ent + 4, nlen) + wr32(b, ent + 8, p2) + wr32(b, ent + 12, 0) + wr32(b, ent + 72, 0) + wr32(b, ent + 76, 0) + wr64(b, 120, fn_idx) in
+          let _si = wr32(b, ent + 0, fn_idx) + wr32(b, ent + 4, nlen) + wr32(b, ent + 8, p2) + wr32(b, ent + 12, 0) + wr32(b, ent + 72, 0) + wr32(b, ent + 76, 0) + wr32(b, ent + 80, has_eff) + wr64(b, 120, fn_idx) in
           let p3 = _si != 999999999 ? skip_ws(b, e_nm, lim) : e_nm in
           (p3 < lim && gb(b, 2621440 + p3) == 40) ? (
             let bp = iterate(parse_params_step, 64, sq(b, wr64(b, 64, p3 + 1) + wr64(b, 56, lim) + wr64(b, 224, 0))) in
@@ -1542,7 +1543,17 @@ fn copy_stdin_param_step(b:int, i:int) -> int =
   emit_u32(emit_b3(b1, 72, 137, 133), 0 - (i + 1) * 8);
 
 effect(mmap)
-fn emit_stdin_frame_abi(b:int, nparams:int) -> int =
+effect(mmap)
+fn emit_stdin_empty_exit(b:int, nparams:int) -> int =
+  // cmp edx, nparams*8 (81 FA <imm32>)
+  let b1 = emit_u32(emit_u8(emit_u8(b, 129), 250), nparams * 8) in
+  // jne +12 (75 0C); mov eax, 231 (B8 E7 00 00 00); mov edi, 2 (BF 02 00 00 00); syscall (0F 05)
+  let b2 = emit_b6(b1, 117, 12, 184, 231, 0, 0) in
+  let b3 = emit_b4(b2, 0, 191, 2, 0) in
+  emit_b4(b3, 0, 0, 15, 5);
+
+effect(mmap)
+fn emit_stdin_frame_abi(b:int, nparams:int, fail_empty:int) -> int =
   let b0 = iterate(zero_stdin_slot_step, nparams, b) in
   // lea rsi, [rbp - 256] (48 8D B5 00 FF FF FF)
   let b1 = emit_u32(emit_b3(b0, 72, 141, 181), 0 - 256) in
@@ -1552,7 +1563,8 @@ fn emit_stdin_frame_abi(b:int, nparams:int) -> int =
   let b3 = emit_b5(emit_b6(b2, 49, 192, 49, 255, 15, 5), 72, 133, 192, 126, 8) in
   // add rsi,rax (48 01 C6); sub rdx,rax (48 29 C2); jg -19 (7F ED)
   let b4 = emit_b4(emit_b4(b3, 72, 1, 198, 72), 41, 194, 127, 237) in
-  iterate(copy_stdin_param_step, nparams, b4);
+  let b5 = fail_empty == 1 ? emit_stdin_empty_exit(b4, nparams) : b4 in
+  iterate(copy_stdin_param_step, nparams, b5);
 
 effect(mmap)
 fn emit_q(b:int, v:int) -> int =
@@ -1688,6 +1700,7 @@ fn emit_fn_step(b:int, fn_idx:int) -> int =
     let body_off = rd32(b, ent + 16) in
     let body_len = rd32(b, ent + 20) in
     let is_blk = rd32(b, ent + 72) in
+    let has_eff = rd32(b, ent + 80) in
     let is_region_main = (sid == 0 && nparams == 1 && rd32(b, ent + 76) == 1) ? 1 : 0 in
     let _rst =
       wr64(b, 120, fn_idx) +
@@ -1700,7 +1713,7 @@ fn emit_fn_step(b:int, fn_idx:int) -> int =
     let bv = iterate(init_param_var_step, nparams, sq(b, _rst)) in
     // Prologue: push rbp; mov rbp, rsp; sub rsp, 2560 (256 local/param slots + 512 B stack-arg scratch, 16-byte aligned)
     let b1 = emit_u32(emit_b3(emit_b4(bv, 85, 72, 137, 229), 72, 129, 236), 2560) in
-    let b2 = is_region_main == 1 ? emit_region_main_prologue(b1) : ((sid == 0 && nparams > 0 && nparams <= 16) ? emit_stdin_frame_abi(b1, nparams) : iterate(save_param_step, nparams, b1)) in
+    let b2 = is_region_main == 1 ? emit_region_main_prologue(b1) : ((sid == 0 && nparams > 0 && nparams <= 16) ? emit_stdin_frame_abi(b1, nparams, has_eff == 0 ? 1 : 0) : iterate(save_param_step, nparams, b1)) in
     let b5 = is_blk == 1 ? (
       let b3 = iterate(compile_stmt_step, body_len + 4, sq(b2, wr64(b2, 240, body_off) + wr64(b2, 248, body_off + body_len))) in
       // Fallback epilogue (return 0 if control reaches end without explicit return)
