@@ -528,6 +528,187 @@ effect(mmap, net_tcp, openat, write, read, fsync, close, fork, wait4, clock_gett
   let rp = iterate(reap_worker_step, 20, 0, b + (cs & 0)) in
   rx + (rp & 0);
 
+// --- Live resident two-tier P0/bulk epoll gsd chaos mode (--gsd) ---
+effect(mmap, net_tcp) fn gsd_srv_open_at(b:int, sa_off:int, sl_off:int) -> int =
+  let sa = b + sa_off in
+  let z0 = wr_u64(sa, 0, 0) in
+  let z1 = wr_u64(z0, 8, 0) in
+  let f0 = buf_set_byte(z1, 0, 2) in
+  let a0 = buf_set_byte(sa, 4, 127) in
+  let a3 = buf_set_byte(sa, 7, 1) in
+  let al = wr_u32(b, sl_off, 16) in
+  let srv = sys_socket(2, 1 | 2048 | 524288, 0) in
+  srv < 0 ? (0 - 1) :
+  let rb = sys_bind(srv, sa + ((f0 + a0 + a3 + al) & 0), 16) in
+  let rl = rb == 0 ? sys_listen(srv, 64) : (0 - 1) in
+  let rg = rl == 0 ? sys_getsockname(srv, sa, b + sl_off) : (0 - 1) in
+  rg == 0 ? srv : (0 - 1);
+
+effect(mmap, net_tcp, write, read, close, clock_gettime, exit_group) fn gsd_worker_child(b:int, lfd_p0:int, lfd_bk:int, w:int) -> int =
+  let c0 = sys_close(lfd_p0) in
+  let c1 = sys_close(lfd_bk) in
+  let sa_off = w < 4 ? 406200 : 406240 in
+  let cfd = sys_socket(2, 1, 0) in
+  let cr = cfd >= 0 ? sys_connect(cfd, b + sa_off + ((c0 + c1) & 0), 16) : (0 - 1) in
+  let sent = cr == 0 ? iterate(tcp_send_one_step, 50, 0, b, cfd, w, 0) : 0 in
+  let cc = cfd >= 0 ? sys_close(cfd + (sent & 0)) : 0 in
+  let rc = sent == 50 ? 0 : 2 in
+  let ex = sys_exit(rc) in
+  cc + ex;
+
+effect(mmap, net_tcp, write, read, close, fork, clock_gettime, exit_group) fn gsd_spawn_step(acc:int, w:int, b:int, lfd_p0:int, lfd_bk:int) -> int =
+  let pid = sys_fork() in
+  pid == 0 ? gsd_worker_child(b, lfd_p0, lfd_bk, w) : (pid > 0 ? acc + 1 : acc);
+
+effect(mmap, net_tcp) fn gsd_accept_on(b:int, efd:int, lfd:int, lane:int) -> int =
+  let afd = sys_accept4(lfd, 0, 0, 2048 | 524288) in
+  afd < 0 ? 0 :
+  let wl = wr_u64(b, 448000 + (afd & 255) * 8, lane) in
+  let p = epoll_pack_ev(b, 407000, 1, afd) in
+  let r = sys_epoll_ctl(efd, 1, afd, b + 407000 + ((wl + p) & 0)) in
+  r == 0 ? 1 : 0;
+
+effect(mmap, net_tcp) fn gsd_accept_drain_step(acc:int, _k:int, b:int, efd:int, lfd:int, lane:int) -> int =
+  let r = gsd_accept_on(b, efd, lfd, lane) in
+  acc + r;
+
+effect(mmap, openat, write, read, fsync, close) fn gsd_mid_wal_replay(b:int) -> int =
+  let th_m1 = compute_tree_head(b) in
+  let ww = wal_write_fsync(b + (th_m1 & 0), 16000) in
+  let wr = ww == 1 ? wal_read_back(b, 16000) : 0 in
+  let _cw = wr == 1 ? iterate(copy_wal_step, 2000, 0, b) : 0 in
+  let _rs = iterate(reset_shard_step, 64, 0, b + (_cw & 0)) in
+  let _rp = iterate(replay_txlog_step, 500, 0, b + (_rs & 0)) in
+  let th_m2 = compute_tree_head(b + (_rp & 0)) in
+  let ok = (wr == 1 && th_m2 == th_m1 && th_m1 != 0) ? 1 : 0 in
+  let _w1 = wr_u64(b, 408640, 1) in
+  let _w2 = wr_u64(b, 408648, ok) in
+  ok + ((_w1 + _w2) & 0);
+
+effect(mmap, net_tcp, openat, write, read, fsync, close, clock_gettime) fn gsd_rx_one(b:int, efd:int, afd:int, lane:int) -> int =
+  let fb = 406048 in
+  let n0 = sys_read(afd, b + fb, 48) in
+  n0 == -11 ? 0 :
+  (n0 <= 0 ? epoll_close_client(b, efd, afd) :
+   let got = n0 < 48 ? iterate(read_exact_step, 4, n0, b, afd, fb, 48) : n0 in
+   let magic_ok = (got == 48 && buf_byte(b, fb) == 71 && buf_byte(b, fb + 1) == 83 &&
+                   buf_byte(b, fb + 2) == 68 && buf_byte(b, fb + 3) == 49 &&
+                   buf_byte(b, fb + 4) == 5 && buf_byte(b, fb + 7) == 40) ? 1 : 0 in
+   let ok = magic_ok == 0 ? 0 :
+     (let wid = rd_u64(b, fb + 16) in
+      let t0 = rd_u64(b, fb + 40) in
+      let idx = wid - 1 in
+      let tok = exec_tx_core(b, idx) in
+      let t1 = now_ns(b + (tok & 0)) in
+      let dt = t1 > t0 ? (t1 - t0) : 1 in
+      let seq = ctr_get(b, 0) - 1 in
+      let _la = (seq >= 0 && seq < 1000) ? wr_u64(b, 136000 + seq * 8, dt) : 0 in
+      let _ls = ctr_inc(b + (_la & 0), 96, dt) in
+      let prev_min = ctr_get(b, 104) in
+      let _mn = (seq == 0 || dt < prev_min) ? ctr_set(b, 104, dt) : 0 in
+      let prev_max = ctr_get(b, 112) in
+      let _mx = dt > prev_max ? ctr_set(b + (_mn & 0), 112, dt) : 0 in
+      let c_off = lane == 1 ? 408656 : 408664 in
+      let s_off = lane == 1 ? 408672 : 408680 in
+      let _lc = wr_u64(b, c_off, rd_u64(b, c_off) + 1) in
+      let _ln = wr_u64(b, s_off, rd_u64(b, s_off) + dt) in
+      let _mr = (seq == 499 && rd_u64(b, 408640) == 0) ? gsd_mid_wal_replay(b + ((_lc + _ln) & 0)) : 0 in
+      tok + ((_ls + _mx + _mr) & 0)) in
+   let ab = 406112 in
+   let a0 = buf_set_byte(b, ab + 0, 71) in
+   let a1 = buf_set_byte(b, ab + 1, 83) in
+   let a2 = buf_set_byte(b, ab + 2, 68) in
+   let a3 = buf_set_byte(b, ab + 3, 49) in
+   let a4 = buf_set_byte(b, ab + 4, magic_ok == 1 ? 133 : 255) in
+   let a5 = buf_set_byte(b, ab + 5, 0) in
+   let a6 = buf_set_byte(b, ab + 6, 0) in
+   let a7 = buf_set_byte(b, ab + 7, 0) in
+   let _w = sys_write(afd, b + ab + ((a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7) & 0), 8) in
+   ok + (_w & 0));
+
+effect(mmap) fn gsd_part_step(acc:int, idx:int, b:int, n_ev:int) -> int =
+  idx >= n_ev ? acc :
+  let fd = epoll_ev_data(b, idx) in
+  let lfd_p0 = rd_u64(b, 408608) in
+  let lfd_bk = rd_u64(b, 408616) in
+  let is_p0 = (fd == lfd_p0 || (fd != lfd_bk && rd_u64(b, 448000 + (fd & 255) * 8) == 1)) ? 1 : 0 in
+  is_p0 == 1 ?
+    (let ql = rd_u64(b, 408624) in
+     let wq = ql < 64 ? wr_u64(b, 444000 + ql * 8, fd) : 0 in
+     let wl = ql < 64 ? wr_u64(b, 408624, ql + 1) : 0 in
+     acc + ((wq + wl) & 0)) :
+    (let ql = rd_u64(b, 408632) in
+     let wq = ql < 64 ? wr_u64(b, 445000 + ql * 8, fd) : 0 in
+     let wl = ql < 64 ? wr_u64(b, 408632, ql + 1) : 0 in
+     acc + ((wq + wl) & 0));
+
+effect(mmap, net_tcp, openat, write, read, fsync, close, clock_gettime) fn gsd_drain_p0_step(acc:int, idx:int, b:int, efd:int, p0_n:int) -> int =
+  idx >= p0_n ? acc :
+  let fd = rd_u64(b, 444000 + idx * 8) in
+  let lfd_p0 = rd_u64(b, 408608) in
+  let r = fd == lfd_p0 ? iterate(gsd_accept_drain_step, 16, 0, b, efd, fd, 1) : gsd_rx_one(b, efd, fd, 1) in
+  acc + r;
+
+effect(mmap, net_tcp, openat, write, read, fsync, close, clock_gettime) fn gsd_drain_bk_step(acc:int, idx:int, b:int, efd:int, bk_cap:int) -> int =
+  idx >= bk_cap ? acc :
+  let fd = rd_u64(b, 445000 + idx * 8) in
+  let lfd_bk = rd_u64(b, 408616) in
+  let r = fd == lfd_bk ? iterate(gsd_accept_drain_step, 16, 0, b, efd, fd, 0) : gsd_rx_one(b, efd, fd, 0) in
+  acc + r;
+
+effect(mmap, net_tcp, openat, write, read, fsync, close, clock_gettime) fn gsd_wait_step(acc:int, _it:int, b:int, efd:int) -> int =
+  rd_u64(b, 408600) >= 20 ? acc :
+  let n = sys_epoll_wait(efd, b + 407040, 64, 5) in
+  n <= 0 ? acc :
+  let zp = wr_u64(b, 408624, 0) in
+  let zb = wr_u64(b, 408632, 0) in
+  let pt = iterate(gsd_part_step, 64, 0, b + ((zp + zb) & 0), n) in
+  let p0_n = rd_u64(b, 408624) in
+  let bk_n = rd_u64(b, 408632) in
+  let d0 = p0_n > 0 ? iterate(gsd_drain_p0_step, 64, 0, b + (pt & 0), efd, p0_n) : 0 in
+  let bk_cap = bk_n > 2 ? 2 : bk_n in
+  let d1 = bk_cap > 0 ? iterate(gsd_drain_bk_step, 2, 0, b + (d0 & 0), efd, bk_cap) : 0 in
+  acc + d0 + d1;
+
+effect(mmap, net_tcp, openat, write, read, fsync, close, fork, wait4, clock_gettime, exit_group) fn run_gsd_swarm(b:int, t_start:int) -> int =
+  let lfd_p0 = gsd_srv_open_at(b + (t_start & 0), 406200, 406224) in
+  let lfd_bk = gsd_srv_open_at(b + (lfd_p0 & 0), 406240, 406264) in
+  (lfd_p0 < 0 || lfd_bk < 0) ? (0 - 1) :
+  let z0 = wr_u64(b, 408600, 0) + wr_u64(b, 408608, lfd_p0) + wr_u64(b, 408616, lfd_bk) in
+  let z1 = wr_u64(b, 408640, 0) + wr_u64(b, 408648, 0) + wr_u64(b, 408656, 0) + wr_u64(b, 408664, 0) in
+  let z2 = wr_u64(b, 408672, 0) + wr_u64(b, 408680, 0) in
+  let efd = sys_epoll_create1(0) in
+  efd < 0 ? (0 - 1) + ((z0 + z1 + z2) & 0) :
+  let p0 = epoll_pack_ev(b, 407000, 1, lfd_p0) in
+  let r0 = sys_epoll_ctl(efd, 1, lfd_p0, b + 407000 + (p0 & 0)) in
+  let p1 = epoll_pack_ev(b, 407000, 1, lfd_bk) in
+  let r1 = sys_epoll_ctl(efd, 1, lfd_bk, b + 407000 + (p1 & 0)) in
+  let sp = (r0 == 0 && r1 == 0) ? iterate(gsd_spawn_step, 20, 0, b, lfd_p0, lfd_bk) : 0 in
+  let rx = (r0 == 0 && r1 == 0) ? iterate(gsd_wait_step, 4000, 0, b + (sp & 0), efd) : 0 in
+  let ce = sys_close(efd + (rx & 0)) in
+  let c0 = sys_close(lfd_p0 + (ce & 0)) in
+  let c1 = sys_close(lfd_bk + (c0 & 0)) in
+  let rp = iterate(reap_worker_step, 20, 0, b + (c1 & 0)) in
+  rx + (rp & 0);
+
+effect(write, mmap) fn emit_gsd_line(b:int, total_ns:int, tx_per_sec:int) -> int =
+  let base = 400000 in
+  let p0c = rd_u64(b, 408656) in
+  let bkc = rd_u64(b, 408664) in
+  let p0m = p0c > 0 ? (rd_u64(b, 408672) / p0c) : 0 in
+  let bkm = bkc > 0 ? (rd_u64(b, 408680) / bkc) : 0 in
+  let p0 = wr_s4(b, base, 71, 83, 68, 32) in
+  let p1 = emit_kv_u(b, p0, 112, 48, p0c) in
+  let p2 = emit_kv_u(b, p1, 98, 107, bkc) in
+  let p3 = emit_kv_u(b, p2, 112, 109, p0m) in
+  let p4 = emit_kv_u(b, p3, 98, 109, bkm) in
+  let p5 = emit_kv_u(b, p4, 109, 114, rd_u64(b, 408648)) in
+  let p6 = emit_kv_u(b, p5, 116, 110, total_ns) in
+  let p7 = emit_kv_u(b, p6, 116, 115, tx_per_sec) in
+  let p8 = wr_c(b, p7 - 1, 10) in
+  let _w = sys_write(1, b + base, p8 - base) in
+  0 + (_w & 0);
+
 // Flat blast-radius consumer revalidation pass (Tier-1 contract bumps)
 effect(mmap) fn reval_blast_step(acc:int, i:int, b:int) -> int =
   let dep = tx_get(b, i, 32) in
@@ -669,9 +850,11 @@ effect(mmap, net_tcp, openat, write, read, fsync, close, fork, pipe2, wait4, clo
   let _cf = mode == 2 ? ctr_set(b, 144, 1) : (mode == 3 ? ctr_set(b, 144, 2) : 0) in
   let _i = iterate(init_swarm_step, 1000, 0, b + (_cf & 0)) in
   let t_start = now_ns(b + (_i & 0)) in
-  let is_tcp = (mode == 5 || mode == 6 || mode == 7) ? 1 : 0 in
-  let _ok = is_tcp == 1 ? run_tcp_swarm(b, t_start, mode == 6 ? 1 : 0) :
-    (mode == 4 ? run_ipc_swarm(b, t_start) : iterate(run_writer_step, 1000, 0, b + (t_start & 0))) in
+  let is_gsd = mode == 8 ? 1 : 0 in
+  let is_tcp = (mode == 5 || mode == 6 || mode == 7 || is_gsd == 1) ? 1 : 0 in
+  let _ok = is_gsd == 1 ? run_gsd_swarm(b, t_start) :
+    (is_tcp == 1 ? run_tcp_swarm(b, t_start, mode == 6 ? 1 : 0) :
+    (mode == 4 ? run_ipc_swarm(b, t_start) : iterate(run_writer_step, 1000, 0, b + (t_start & 0)))) in
   let t_end = now_ns(b + (_ok & 0)) in
   let _br = iterate(reval_blast_step, 1000, 0, b + (t_end & 0)) in
   let th1 = compute_tree_head(b + (_br & 0)) in
@@ -687,7 +870,7 @@ effect(mmap, net_tcp, openat, write, read, fsync, close, fork, pipe2, wait4, clo
   let th2 = compute_tree_head(b + (_rp & 0)) in
   let tw1 = now_ns(b + (th2 & 0)) in
   let _th2 = ctr_set(b, 72, th2) in
-  let replay_ok = (th2 == th1 && th1 != 0 && wal_ok == 1) ? 1 : 0 in
+  let replay_ok = (th2 == th1 && th1 != 0 && wal_ok == 1 && (is_gsd == 0 || rd_u64(b, 408648) == 1)) ? 1 : 0 in
   let b_s = sort_latencies(b + (_th2 & 0)) in
   let p50 = rd_u64(b_s, 144000 + 500 * 8) in
   let p95 = rd_u64(b_s, 144000 + 950 * 8) in
@@ -704,7 +887,7 @@ effect(mmap, net_tcp, openat, write, read, fsync, close, fork, pipe2, wait4, clo
   let slo_ok = (inv_ok == 1 && p95 < 2000000000 && tx_per_sec >= 100) ? 1 : 0 in
   let _ed = emit_det_line(b_s + (_sp50 & 0) + (_sp95 & 0) + (_sp99 & 0), replay_ok, slo_ok) in
   let tag = is_tcp == 1 ? 2 : (mode == 4 ? 1 : 0) in
-  let _es = mode == 1 ? 0 : emit_slo_line(b_s + (_ed & 0), tag, total_ns, tx_per_sec, warm_link_us) in
+  let _es = mode == 1 ? 0 : (is_gsd == 1 ? emit_gsd_line(b_s + (_ed & 0), total_ns, tx_per_sec) : emit_slo_line(b_s + (_ed & 0), tag, total_ns, tx_per_sec, warm_link_us)) in
   slo_ok == 1 ? (0 + (_es & 0)) : (1 + (_es & 0));
 
 effect(mmap) fn arg_eq(p:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int) -> int =
@@ -719,6 +902,7 @@ effect(mmap, net_tcp, openat, write, read, fsync, close, fork, pipe2, wait4, clo
   arg_eq(a1, 45, 45, 100, 101, 116, 0) == 1 ? run_swarm(b, 1) :
   arg_eq(a1, 45, 45, 105, 112, 99, 0) == 1 ? run_swarm(b, 4) :
   arg_eq(a1, 45, 45, 116, 99, 112, 0) == 1 ? run_swarm(b, 5) :
+  arg_eq(a1, 45, 45, 103, 115, 100, 0) == 1 ? run_swarm(b, 8) :
   arg_eq(a1, 45, 45, 110, 101, 103, 45) == 1 && buf_byte(a1, 6) == 99 ? run_swarm(b, 2) :
   arg_eq(a1, 45, 45, 110, 101, 103, 45) == 1 && buf_byte(a1, 6) == 102 ? run_swarm(b, 3) :
   arg_eq(a1, 45, 45, 110, 101, 103, 45) == 1 && buf_byte(a1, 6) == 98 ? run_swarm(b, 6) :
