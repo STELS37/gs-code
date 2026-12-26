@@ -836,6 +836,38 @@ if [ -x "$ROOT/selfhost-pure-gs/integrations/sctp-chunk-pure-gs/sctp_chunk_pure_
   V=$({ printf '\000\100\000\000\000\000\000\000'; dd if=/dev/zero bs=131072 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/sctp-chunk-pure-gs/sctp_chunk_pure_gs_gate.elf" | od -An -v -j 64000 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
   [ "$V" = "1 42 42 0 1 1 1 1396921393" ] && echo "SCTP_CHUNK_PURE_GS_GATE=PASS" || { echo "SCTP_CHUNK_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
 fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/arrow-ipc-pure-gs/arrow_ipc_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/arrow-ipc-pure-gs/arrow_ipc_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 44 44 0 1 1 1 1095914071" ] && echo "ARROW_IPC_PURE_GS_GATE=PASS" || { echo "ARROW_IPC_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/av1-hevc-nal-pure-gs/av1_hevc_nal_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/av1-hevc-nal-pure-gs/av1_hevc_nal_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$V" = "4b3cf932e7e5f857bbdb4e4d51d0d6c9953359d94cfb28e735a29dcd86dcd36d" ] && echo "AV1_HEVC_NAL_PURE_GS_GATE=PASS" || { echo "AV1_HEVC_NAL_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/bmp-mrt-pure-gs/bmp_mrt_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/bmp-mrt-pure-gs/bmp_mrt_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 42 42 0 1 1 1 1112363059" ] && echo "BMP_MRT_PURE_GS_GATE=PASS" || { echo "BMP_MRT_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/capnp-wire-pure-gs/capnp_wire_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/capnp-wire-pure-gs/capnp_wire_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 42 42 0 1 1 1 1128353870" ] && echo "CAPNP_WIRE_PURE_GS_GATE=PASS" || { echo "CAPNP_WIRE_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/ikev2-sa-pure-gs/ikev2_sa_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/ikev2-sa-pure-gs/ikev2_sa_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 42 42 0 1 1 2 1229669682" ] && echo "IKEV2_SA_PURE_GS_GATE=PASS" || { echo "IKEV2_SA_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/msgpack-wire-pure-gs/msgpack_wire_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/msgpack-wire-pure-gs/msgpack_wire_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "0 56 56 0 27 1 1297303376 1" ] && echo "MSGPACK_WIRE_PURE_GS_GATE=PASS" || { echo "MSGPACK_WIRE_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/pcap-pcapng-pure-gs/pcap_pcapng_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\100\000\000\000\000\000\000'; dd if=/dev/zero bs=131072 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/pcap-pcapng-pure-gs/pcap_pcapng_pure_gs_gate.elf" | od -An -v -j 64000 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 42 42 0 1 1 1 1346588465" ] && echo "PCAP_PCAPNG_PURE_GS_GATE=PASS" || { echo "PCAP_PCAPNG_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/prometheus-text-pure-gs/prometheus_text_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/prometheus-text-pure-gs/prometheus_text_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 42 42 0 1 1 1 1347571540" ] && echo "PROMETHEUS_TEXT_PURE_GS_GATE=PASS" || { echo "PROMETHEUS_TEXT_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
 if [ -x "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" ]; then
   env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" --selftest
 fi
