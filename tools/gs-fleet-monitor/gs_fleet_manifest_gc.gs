@@ -5762,6 +5762,214 @@ effect(mmap, fs_ro, openat, read, close, getdents64, write) fn fg_do_sg(argc:int
   ) in
   (bcnt > 0 ? 75 : 0) + (_out & 0);
 
+
+// =========================================================================
+// Native pure-GS zero-libc --workspace-protect (capsule & ledger parity)
+// =========================================================================
+effect(mmap) fn fg_wp_iw0(b:int) -> int = buf_set_u64(b,0,8102938293810179373) + buf_set_u64(b,8,8390050456938046305) + buf_set_u64(b,16,8031938131742974821) + buf_set_u64(b,24,3271129974504123250) + buf_set_u64(b,32,3275352116401500784) + buf_set_u64(b,40,7021161758322944099) + buf_set_u64(b,48,8097862650668542068) + buf_set_u64(b,56,28263141367117171) + buf_set_u64(b,64,7815279654878784813) + buf_set_u64(b,72,3242717528684589925) + buf_set_u64(b,80,3276762806965597741) + buf_set_u64(b,88,3242717511558653292) + buf_set_u64(b,96,8516025894697134637) + buf_set_u64(b,104,8299960843193250401) + buf_set_u64(b,112,8391100500073149029) + buf_set_u64(b,120,7162743645905449583) + buf_set_u64(b,128,8243124913752601135) + buf_set_u64(b,136,7815279654878785401);
+effect(mmap) fn fg_wp_iw1(b:int) -> int = buf_set_u64(b,144,8386112019199193957) + buf_set_u64(b,152,7379555244520272757) + buf_set_u64(b,160,8390050456753431913) + buf_set_u64(b,168,4996218651208344421) + buf_set_u64(b,176,6127785307363756370) + buf_set_u64(b,184,4992598942643738190) + buf_set_u64(b,192,5928222843049085508) + buf_set_u64(b,200,5135305668001746783) + buf_set_u64(b,208,8865973863509348933) + buf_set_u64(b,216,7308345433982591778) + buf_set_u64(b,224,2459563780554910047) + buf_set_u64(b,232,8463496752511721516) + buf_set_u64(b,240,2318265438153876083) + buf_set_u64(b,248,7307484473462191650) + buf_set_u64(b,256,7310875413188321892) + buf_set_u64(b,264,9035755136716507773) + buf_set_u64(b,272,7307484473462191626) + buf_set_u64(b,280,7379555244527482212);
+effect(mmap) fn fg_wp_iw2(b:int) -> int = buf_set_u64(b,288,7809653445423818089) + buf_set_u64(b,296,7956017156253901929) + buf_set_u64(b,304,7306919307200592743) + buf_set_u64(b,312,8367752027160141682) + buf_set_u64(b,320,7309942666754880882) + buf_set_u64(b,328,2459029316100387681) + buf_set_u64(b,336,7791925590283676527) + buf_set_u64(b,344,7741511229405357157) + buf_set_u64(b,352,7310305785733462562) + buf_set_u64(b,360,8030869648866156588) + buf_set_u64(b,368,8028900134403842670) + buf_set_u64(b,376,8386107321400781667) + buf_set_u64(b,384,7308254207167767144) + buf_set_u64(b,392,2480198475529414500) + buf_set_u64(b,400,3199090019644350522) + buf_set_u64(b,408,7957705928737956384) + buf_set_u64(b,416,7310308017975605794) + buf_set_u64(b,424,7022364357790168419);
+effect(mmap) fn fg_wp_iw3(b:int) -> int = buf_set_u64(b,432,7308254207167767156) + buf_set_u64(b,440,2480198475529414500) + buf_set_u64(b,448,3199090019644350522) + buf_set_u64(b,456,7957705928737956384) + buf_set_u64(b,464,7022922066754026018) + buf_set_u64(b,472,7957705966452238700) + buf_set_u64(b,480,5207110392832752930) + buf_set_u64(b,488,4850179171081208645) + buf_set_u64(b,496,5211862482226005323) + buf_set_u64(b,504,4847360028133316362) + buf_set_u64(b,512,5070857765049548107) + buf_set_u64(b,520,4854687258093832513) + buf_set_u64(b,528,5062418978861958472) + buf_set_u64(b,536,5281982745147673157) + buf_set_u64(b,544,5927123344457028435) + buf_set_u64(b,552,2631);
+effect(mmap) fn fg_wp_init_strs(b:int) -> int = fg_wp_iw0(b) + fg_wp_iw1(b) + fg_wp_iw2(b) + fg_wp_iw3(b);
+
+effect(mmap) fn fg_wp_cid_step(ok:int, i:int, cfg:int) -> int =
+  ok == 0 ? 0 : (
+    let p = buf_u64(cfg, 0) in
+    let c = fg_ub(p, i) in
+    let safe = ((c >= 48 && c <= 57) || (c >= 65 && c <= 90) ||
+                (c >= 97 && c <= 122) || c == 45 || c == 95 || c == 46) ? 1 : 0 in
+    safe == 0 ? 0 : (
+      (c == 46 && i > 0 && fg_ub(p, i - 1) == 46) ? 0 : 1
+    )
+  );
+
+effect(mmap) fn fg_wp_cid_valid(p:int, n:int, cfg:int) -> int =
+  (n <= 0 || n > 200 || fg_ub(p, 0) == 46) ? 0 : (
+    let _c = buf_set_u64(cfg, 0, p) in
+    iterate(fg_wp_cid_step, n, 1, cfg + (_c & 0))
+  );
+
+effect(mmap) fn fg_eq_wp(p:int, mem:int) -> int =
+  let strb = mem + 58368 in
+  let scfg = mem + 67584 in
+  let _is = fg_wp_init_strs(strb) in
+  fg_sg_eq_str(p, fg_ugrd_cstr_len(p), strb + 0, 19, scfg + (_is & 0));
+
+effect(mmap) fn fg_eq_wp_chk(p:int, mem:int) -> int =
+  let strb = mem + 58368 in
+  let scfg = mem + 67584 in
+  let _is = fg_wp_init_strs(strb) in
+  fg_sg_eq_str(p, fg_ugrd_cstr_len(p), strb + 20, 30, scfg + (_is & 0));
+
+effect(mmap, fs_ro, openat, close, write) fn fg_wp_check_path(raw:int, mem:int) -> int =
+  let strb = mem + 58368 in
+  let scfg = mem + 67584 in
+  let pathb = mem + 49152 in
+  let _is = fg_wp_init_strs(strb) in
+  fg_sc_path_valid(raw, scfg + (_is & 0)) == 0 ? (
+    let w = sys_write(1, strb + 483, 22) in 78 + (w & 0)
+  ) : (
+    let n = fg_ugrd_cstr_len(raw) in
+    let _cp = fg_ugrd_cp(pathb, 0, raw, n, scfg) + fg_sb(pathb, n, 0) in
+    let fd = sys_openat(0 - 100, pathb + (_cp & 0), 196608, 0) in
+    fd < 0 ? (
+      let w = sys_write(1, strb + 505, 19) in 79 + (w & 0)
+    ) : (
+      let _cl = sys_close(fd) in
+      let w = sys_write(1, strb + 524, 14) in 0 + ((_cl + w) & 0)
+    )
+  );
+
+// acfg: [0]=argc [8]=cid_p [16]=cid_l [24]=cdir_p [32]=cdir_l [40]=vled_p [48]=json [56]=strb [64]=scfg
+effect(mmap) fn fg_wp_arg_step(dummy:int, k:int, acfg:int) -> int =
+  let i = k + 2 in
+  let argc = buf_u64(acfg, 0) in
+  i >= argc ? 0 : (
+    let a = cli_argv_ptr(i) in
+    let al = fg_ugrd_cstr_len(a) in
+    let strb = buf_u64(acfg, 56) in
+    let scfg = buf_u64(acfg, 64) in
+    fg_sg_eq_str(a, al, strb + 95, 6, scfg) == 1 ? (buf_set_u64(acfg, 48, 1) & 0) : (
+    fg_sg_eq_str(a, al, strb + 51, 12, scfg) == 1 && i + 1 < argc ? (
+      let v = cli_argv_ptr(i + 1) in
+      (buf_set_u64(acfg, 8, v) + buf_set_u64(acfg, 16, fg_ugrd_cstr_len(v))) & 0
+    ) : (
+    fg_sg_eq_str(a, al, strb + 64, 14, scfg) == 1 && i + 1 < argc ? (
+      let v = cli_argv_ptr(i + 1) in
+      (buf_set_u64(acfg, 24, v) + buf_set_u64(acfg, 32, fg_ugrd_cstr_len(v))) & 0
+    ) : (
+    fg_sg_eq_str(a, al, strb + 79, 15, scfg) == 1 && i + 1 < argc ? (
+      buf_set_u64(acfg, 40, cli_argv_ptr(i + 1)) & 0
+    ) : 0)))
+  );
+
+effect(mmap, write) fn fg_wp_emit_cid(ob:int, is_json:int, cid_p:int, cid_l:int, cid_ok:int, st_p:int, st_l:int, ver:int, strb:int, scfg:int) -> int =
+  is_json == 0 ? (
+    ver == 1 ? sys_write(1, strb + 174, 9) : sys_write(1, strb + 183, 11)
+  ) : (
+    let _a = fg_ugrd_cp(ob, 0, strb + 215, 16, scfg) in
+    let p1 = cid_ok == 1 ? (
+      let _cp = fg_ugrd_cp(ob, 16, cid_p, cid_l, scfg) in
+      16 + cid_l + (_cp & 0)
+    ) : 16 in
+    let _b = fg_ugrd_cp(ob, p1, strb + 231, 14, scfg) in
+    let p2 = p1 + 14 in
+    let _s = fg_ugrd_cp(ob, p2, st_p, st_l, scfg) in
+    let p3 = p2 + st_l in
+    let _c = fg_ugrd_cp(ob, p3, strb + 245, 15, scfg) in
+    let p4 = p3 + 15 in
+    let tp = ver == 1 ? strb + 260 : strb + 266 in
+    let tl = ver == 1 ? 6 : 7 in
+    let _t = fg_ugrd_cp(ob, p4, tp, tl, scfg) in
+    sys_write(1, ob + ((_a + _b + _s + _c + _t) & 0), p4 + tl)
+  );
+
+effect(mmap, fs_ro, openat, read, close, write) fn fg_wp_verify_ledger(mem:int, vled_p:int, is_json:int, strb:int, scfg:int) -> int =
+  let sb = mem + 69120 in
+  let fbuf = mem + 70656 in
+  let pathb = mem + 49152 in
+  fg_sc_path_valid(vled_p, scfg) == 0 ? (
+    let w = is_json == 1 ? sys_write(1, strb + 341, 47) : sys_write(1, strb + 204, 11) in
+    78 + (w & 0)
+  ) : (
+    let vn = fg_ugrd_cstr_len(vled_p) in
+    let _cp = fg_ugrd_cp(pathb, 0, vled_p, vn, scfg) + fg_sb(pathb, vn, 0) in
+    let sr = fg_sc_secure_stat(pathb + (_cp & 0), sb) in
+    sr != 0 ? (
+      let w = is_json == 1 ? sys_write(1, strb + 388, 48) : sys_write(1, strb + 204, 11) in
+      78 + (w & 0)
+    ) : (
+      let fd = sys_openat(0 - 100, pathb, 131072, 0) in
+      fd < 0 ? (
+        let w = is_json == 1 ? sys_write(1, strb + 388, 48) : sys_write(1, strb + 204, 11) in
+        78 + (w & 0)
+      ) : (
+        let rn = fg_ugrd_read_all(fd, fbuf, 65536, scfg) in
+        let _cl = sys_close(fd) in
+        let _tc = buf_set_u64(scfg + 128, 0, fbuf) + buf_set_u64(scfg + 128, 8, rn) in
+        let js = rn > 0 ? iterate(fg_sg_trim_s_step, 256, 0, scfg + 128 + (_tc & 0)) : 0 in
+        let _tc2 = buf_set_u64(scfg + 128, 16, js) in
+        let je = rn > 0 ? iterate(fg_sg_trim_e_step, 256, rn, scfg + 128 + (_tc2 & 0)) : 0 in
+        let ok = (rn >= 2 && je > js + 1 && fg_ub(fbuf, js) == 123 && fg_ub(fbuf, je - 1) == 125 &&
+                  fg_ugrd_find_sub(fbuf, je, strb + 163, 11, js, scfg) >= 0) ? 1 : 0 in
+        ok == 1 ? (
+          let w = is_json == 1 ? sys_write(1, strb + 305, 36) : sys_write(1, strb + 194, 10) in
+          0 + ((_cl + w) & 0)
+        ) : (
+          let w = is_json == 1 ? sys_write(1, strb + 436, 47) : sys_write(1, strb + 204, 11) in
+          78 + ((_cl + w) & 0)
+        )
+      )
+    )
+  );
+
+effect(mmap, fs_ro, openat, read, close, write) fn fg_do_wp(argc:int, mem:int) -> int =
+  let ob = mem in
+  let pathb = mem + 49152 in
+  let fbuf = mem + 50176 in
+  let strb = mem + 58368 in
+  let scfg = mem + 67584 in
+  let acfg = mem + 67840 in
+  let sub = mem + 68096 in
+  let _is = fg_wp_init_strs(strb) in
+  let _i0 = buf_set_u64(acfg, 0, argc) + buf_set_u64(acfg, 8, 0) +
+            buf_set_u64(acfg, 16, 0) + buf_set_u64(acfg, 24, strb + 102) +
+            buf_set_u64(acfg, 32, 44) + buf_set_u64(acfg, 40, 0) +
+            buf_set_u64(acfg, 48, 0) + buf_set_u64(acfg, 56, strb) +
+            buf_set_u64(acfg, 64, scfg) in
+  let _pa = iterate(fg_wp_arg_step, 16, 0, acfg + ((_is + _i0) & 0)) in
+  let is_json = buf_u64(acfg, 48) in
+  let vled_p = buf_u64(acfg, 40) in
+  vled_p != 0 ? (fg_wp_verify_ledger(mem, vled_p, is_json, strb, scfg) + (_pa & 0)) : (
+    let cid_p = buf_u64(acfg, 8) in
+    let cid_l = buf_u64(acfg, 16) in
+    let cdir_p = buf_u64(acfg, 24) in
+    let cdir_l = buf_u64(acfg, 32) in
+    cid_p == 0 ? (
+      let w = sys_write(2, strb + 538, 16) in 78 + ((_pa + w) & 0)
+    ) : (
+      let cid_ok = fg_wp_cid_valid(cid_p, cid_l, sub) in
+      let dir_ok = fg_sc_path_valid(cdir_p, scfg) in
+      (cid_ok == 0 || dir_ok == 0) ? (
+        let w = fg_wp_emit_cid(ob, is_json, cid_p, cid_l, cid_ok, strb + 291, 7, 0, strb, scfg) in
+        78 + ((_pa + w) & 0)
+      ) : (
+        let _dcp = fg_ugrd_cp(pathb, 0, cdir_p, cdir_l, scfg) + fg_sb(pathb, cdir_l, 0) in
+        let dfd = sys_openat(0 - 100, pathb + (_dcp & 0), 196608, 0) in
+        dfd < 0 ? (
+          let w = fg_wp_emit_cid(ob, is_json, cid_p, cid_l, 1, strb + 298, 7, 0, strb, scfg) in
+          10 + ((_pa + w) & 0)
+        ) : (
+          let _cl0 = sys_close(dfd) in
+          let _p1 = fg_sg_mk_path(pathb, cdir_p, cdir_l, cid_p, cid_l, strb + 147, 7, scfg) in
+          let sfd = sys_openat(0 - 100, pathb + (_p1 & 0), 131072, 0) in
+          sfd < 0 ? (
+            let w = fg_wp_emit_cid(ob, is_json, cid_p, cid_l, 1, strb + 298, 7, 0, strb, scfg) in
+            10 + ((_pa + _cl0 + w) & 0)
+          ) : (
+            let rn = fg_ugrd_read_all(sfd, fbuf, 256, scfg) in
+            let _cl1 = sys_close(sfd) in
+            rn <= 0 ? (
+              let w = fg_wp_emit_cid(ob, is_json, cid_p, cid_l, 1, strb + 281, 10, 0, strb, scfg) in
+              10 + ((_pa + _cl0 + _cl1 + w) & 0)
+            ) : (
+              let _tc = buf_set_u64(sub, 0, fbuf) + buf_set_u64(sub, 8, rn) in
+              let cs = iterate(fg_sg_trim_s_step, 256, 0, sub + (_tc & 0)) in
+              let _tc2 = buf_set_u64(sub, 16, cs) in
+              let ce = iterate(fg_sg_trim_e_step, 256, rn, sub + (_tc2 & 0)) in
+              let clen = ce > cs ? ce - cs : 0 in
+              let ver = fg_sg_eq_str(fbuf + cs, clen, strb + 155, 8, scfg) in
+              let st_p = ver == 1 ? strb + 273 : strb + 281 in
+              let st_l = ver == 1 ? 8 : 10 in
+              let w = fg_wp_emit_cid(ob, is_json, cid_p, cid_l, 1, st_p, st_l, ver, strb, scfg) in
+              (ver == 1 ? 0 : 10) + ((_pa + _cl0 + _cl1 + w) & 0)
+            )
+          )
+        )
+      )
+    )
+  );
+
 effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time, fork, execve, wait4, exit_group) fn main() -> int =
   let mem = sys_mmap_rw(524288) in
   let argc = cli_argc() in
@@ -5817,7 +6025,13 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time, fork, e
     let is_sgc = argc >= 3 ? fg_eq_sg_chk(cli_argv_ptr(1), mem) : 0 in
     is_sgc == 1 ? sys_exit(fg_sg_check_path(cli_argv_ptr(2), mem)) : (
       let is_sg = argc >= 2 ? fg_eq_sg(cli_argv_ptr(1), mem) : 0 in
-      is_sg == 1 ? sys_exit(fg_do_sg(argc, mem)) : fg_run_default_or_fsgc(argc, mem)
+      is_sg == 1 ? sys_exit(fg_do_sg(argc, mem)) : (
+    let is_wpc = argc >= 3 ? fg_eq_wp_chk(cli_argv_ptr(1), mem) : 0 in
+    is_wpc == 1 ? sys_exit(fg_wp_check_path(cli_argv_ptr(2), mem)) : (
+      let is_wp = argc >= 2 ? fg_eq_wp(cli_argv_ptr(1), mem) : 0 in
+      is_wp == 1 ? sys_exit(fg_do_wp(argc, mem)) : fg_run_default_or_fsgc(argc, mem)
+    )
+      )
     )
       )
     )
