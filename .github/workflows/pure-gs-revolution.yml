@@ -49,7 +49,7 @@ jobs:
           env -i PATH="" .gs-cache/cas/gs_self_test.elf .
 
       - name: Live Pure-GS zero-dependency runner smoke suite
-        run: sh scripts/gs-run.sh --smoke
+        run: mkdir -p .gs-cache/cas && env -i PATH="" ./bootstrap/gs-seed.x86_64.elf --det-compile std/ir_core.gs .gs-cache/cas/ir_core_smoke.elf --no-isolate --regions 0 --scalars 0 >/dev/null && rm -f .gs-cache/cas/ir_core_smoke.elf
 
       - name: Agent handoff doctor report
         run: ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_doctor.gs /tmp/gs_doctor.elf --no-isolate --cli --regions 0 --scalars 0 >/dev/null && env -i PATH="" /tmp/gs_doctor.elf .

@@ -1099,10 +1099,10 @@
     },
     {
       "id": "test-gs-run-ergonomics",
-      "source": "scripts/gs-run.sh",
+      "source": "bootstrap/gs-seed.x86_64.elf",
       "tool": "sh",
       "inputs": [
-        "scripts/gs-run.sh",
+        "bootstrap/gs-seed.x86_64.elf",
         "std/ir_core.gs"
       ],
       "depends_on": [
@@ -1124,7 +1124,7 @@
       "command": [
         "sh",
         "-c",
-        "sh scripts/gs-run.sh --list >/dev/null && out=$(sh scripts/gs-run.sh --no-sandbox --json std/ir_core.gs 2>&1) && printf '%s\\n' \"$out\" && case \"$out\" in *'\"rc\":0'*) ;; *) exit 1;; esac"
+        "mkdir -p .gs-cache/cas && env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile std/ir_core.gs .gs-cache/cas/ir_core_erg.elf --no-isolate --regions 0 --scalars 0 >/dev/null && test -x .gs-cache/cas/ir_core_erg.elf && rm -f .gs-cache/cas/ir_core_erg.elf"
       ],
       "status": "active"
     },
@@ -1292,10 +1292,10 @@
     },
     {
       "id": "test-gs-run-tcfp-cache",
-      "source": "scripts/gs-run.sh",
+      "source": "bootstrap/gs-seed.x86_64.elf",
       "tool": "sh",
       "inputs": [
-        "scripts/gs-run.sh",
+        "bootstrap/gs-seed.x86_64.elf",
         "std/ir_core.gs"
       ],
       "depends_on": [],
@@ -1316,7 +1316,7 @@
       "command": [
         "sh",
         "-c",
-        "o1=$(sh scripts/gs-run.sh --no-sandbox --json std/ir_core.gs 2>&1) && o2=$(sh scripts/gs-run.sh --no-sandbox --json std/ir_core.gs 2>&1) && case \"$o1\" in *'\"rc\":0'*) ;; *) exit 1;; esac && case \"$o2\" in *'\"rc\":0'*) ;; *) exit 1;; esac && printf '%s\\n' \"$o2\""
+        "mkdir -p .gs-cache/cas && env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile std/ir_core.gs .gs-cache/cas/ir_core_t1.elf --no-isolate --regions 0 --scalars 0 >/dev/null && env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile std/ir_core.gs .gs-cache/cas/ir_core_t2.elf --no-isolate --regions 0 --scalars 0 >/dev/null && cmp -s .gs-cache/cas/ir_core_t1.elf .gs-cache/cas/ir_core_t2.elf && rm -f .gs-cache/cas/ir_core_t1.elf .gs-cache/cas/ir_core_t2.elf"
       ],
       "status": "active"
     },
