@@ -107,32 +107,38 @@ fn km_pi_lane(x:int, y:int) -> int =
   let ny = raw - 5 * (raw >= 20 ? 4 : raw >= 15 ? 3 : raw >= 10 ? 2 : raw >= 5 ? 1 : 0) in
   ny * 5 + nx;
 
+fn km64_rotl64(x:int, n:int) -> int =
+  n == 0 ? x : ((x << n) | ((x >> (64 - n)) & ((1 << n) - 1)));
+
+effect(mmap)
+fn km64_put_u64(b:int, off:int, v:int) -> int = (buf_set_u64(b, off, v) & 0);
+
 effect(mmap)
 fn km_init_rc(b:int) -> int =
-  let _0 = km_put64(b, 440, 1, 0) in
-  let _1 = km_put64(b, 448, 32898, 0) in
-  let _2 = km_put64(b, 456, 32906, 2147483648) in
-  let _3 = km_put64(b, 464, 2147516416, 2147483648) in
-  let _4 = km_put64(b, 472, 32907, 0) in
-  let _5 = km_put64(b, 480, 2147483649, 0) in
-  let _6 = km_put64(b, 488, 2147516545, 2147483648) in
-  let _7 = km_put64(b, 496, 32777, 2147483648) in
-  let _8 = km_put64(b, 504, 138, 0) in
-  let _9 = km_put64(b, 512, 136, 0) in
-  let _10 = km_put64(b, 520, 2147516425, 0) in
-  let _11 = km_put64(b, 528, 2147483658, 0) in
-  let _12 = km_put64(b, 536, 2147516555, 0) in
-  let _13 = km_put64(b, 544, 139, 2147483648) in
-  let _14 = km_put64(b, 552, 32905, 2147483648) in
-  let _15 = km_put64(b, 560, 32771, 2147483648) in
-  let _16 = km_put64(b, 568, 32770, 2147483648) in
-  let _17 = km_put64(b, 576, 128, 2147483648) in
-  let _18 = km_put64(b, 584, 32778, 0) in
-  let _19 = km_put64(b, 592, 2147483658, 2147483648) in
-  let _20 = km_put64(b, 600, 2147516545, 2147483648) in
-  let _21 = km_put64(b, 608, 32896, 2147483648) in
-  let _22 = km_put64(b, 616, 2147483649, 0) in
-  let _23 = km_put64(b, 624, 2147516424, 2147483648) in
+  let _0 = km64_put_u64(b, 440, 1) in
+  let _1 = km64_put_u64(b, 448, 32898) in
+  let _2 = km64_put_u64(b, 456, -9223372036854742902) in
+  let _3 = km64_put_u64(b, 464, -9223372034707259392) in
+  let _4 = km64_put_u64(b, 472, 32907) in
+  let _5 = km64_put_u64(b, 480, 2147483649) in
+  let _6 = km64_put_u64(b, 488, -9223372034707259263) in
+  let _7 = km64_put_u64(b, 496, -9223372036854743031) in
+  let _8 = km64_put_u64(b, 504, 138) in
+  let _9 = km64_put_u64(b, 512, 136) in
+  let _10 = km64_put_u64(b, 520, 2147516425) in
+  let _11 = km64_put_u64(b, 528, 2147483658) in
+  let _12 = km64_put_u64(b, 536, 2147516555) in
+  let _13 = km64_put_u64(b, 544, -9223372036854775669) in
+  let _14 = km64_put_u64(b, 552, -9223372036854742903) in
+  let _15 = km64_put_u64(b, 560, -9223372036854743037) in
+  let _16 = km64_put_u64(b, 568, -9223372036854743038) in
+  let _17 = km64_put_u64(b, 576, -9223372036854775680) in
+  let _18 = km64_put_u64(b, 584, 32778) in
+  let _19 = km64_put_u64(b, 592, -9223372034707292150) in
+  let _20 = km64_put_u64(b, 600, -9223372034707259263) in
+  let _21 = km64_put_u64(b, 608, -9223372036854742912) in
+  let _22 = km64_put_u64(b, 616, 2147483649) in
+  let _23 = km64_put_u64(b, 624, -9223372034707259384) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _19 + _20 + _21 + _22 + _23) & 0;
 
 effect(mmap)
@@ -141,68 +147,75 @@ fn km_zero_step(acc:int, i:int, ptr:int) -> int =
   acc + (_z & 0);
 
 effect(mmap)
-fn km_theta_step(acc:int, x:int, b:int) -> int =
-  let o = x * 8 in
-  let lo = km_get32(b, o) ^ km_get32(b, o + 40) ^ km_get32(b, o + 80) ^ km_get32(b, o + 120) ^ km_get32(b, o + 160) in
-  let hi = km_get32(b, o + 4) ^ km_get32(b, o + 44) ^ km_get32(b, o + 84) ^ km_get32(b, o + 124) ^ km_get32(b, o + 164) in
-  let _p = km_put64(b, 200 + o, lo, hi) in
-  acc + (_p & 0);
-
-effect(mmap)
-fn km_rhopi_lane(b:int, x:int, y:int, dlo:int, dhi:int) -> int =
-  let src = (y * 5 + x) * 8 in
-  let alo = km_get32(b, src) ^ dlo in
-  let ahi = km_get32(b, src + 4) ^ dhi in
-  let sh = km_rho(x, y) in
-  let dst = 240 + km_pi_lane(x, y) * 8 in
-  km_put64(b, dst, km_rotl_lo(alo, ahi, sh), km_rotl_hi(alo, ahi, sh));
-
-effect(mmap)
-fn km_rhopi_col_step(acc:int, x:int, b:int) -> int =
-  let px = x == 0 ? 4 : x - 1 in
-  let nx = x == 4 ? 0 : x + 1 in
-  let plo = km_get32(b, 200 + px * 8) in
-  let phi = km_get32(b, 204 + px * 8) in
-  let nlo = km_get32(b, 200 + nx * 8) in
-  let nhi = km_get32(b, 204 + nx * 8) in
-  let dlo = plo ^ km_rotl_lo(nlo, nhi, 1) in
-  let dhi = phi ^ km_rotl_hi(nlo, nhi, 1) in
-  let _0 = km_rhopi_lane(b, x, 0, dlo, dhi) in
-  let _1 = km_rhopi_lane(b, x, 1, dlo, dhi) in
-  let _2 = km_rhopi_lane(b, x, 2, dlo, dhi) in
-  let _3 = km_rhopi_lane(b, x, 3, dlo, dhi) in
-  let _4 = km_rhopi_lane(b, x, 4, dlo, dhi) in
-  acc + ((_0 + _1 + _2 + _3 + _4) & 0);
-
-effect(mmap)
-fn km_chi_lane(b:int, r:int, x:int) -> int =
-  let x1 = x == 4 ? 0 : x + 1 in
-  let x2 = x >= 3 ? x - 3 : x + 2 in
-  let ia = 240 + (r + x) * 8 in
-  let ib = 240 + (r + x1) * 8 in
-  let ic = 240 + (r + x2) * 8 in
-  let lo = km_get32(b, ia) ^ ((km_get32(b, ib) ^ 4294967295) & km_get32(b, ic)) in
-  let hi = km_get32(b, ia + 4) ^ ((km_get32(b, ib + 4) ^ 4294967295) & km_get32(b, ic + 4)) in
-  km_put64(b, (r + x) * 8, lo, hi);
-
-effect(mmap)
-fn km_chi_step(acc:int, y:int, b:int) -> int =
-  let r = y * 5 in
-  let _0 = km_chi_lane(b, r, 0) in
-  let _1 = km_chi_lane(b, r, 1) in
-  let _2 = km_chi_lane(b, r, 2) in
-  let _3 = km_chi_lane(b, r, 3) in
-  let _4 = km_chi_lane(b, r, 4) in
-  acc + ((_0 + _1 + _2 + _3 + _4) & 0);
-
-effect(mmap)
-fn km_round_step(acc:int, r:int, b:int) -> int =
-  let a1 = iterate(km_theta_step, 5, acc, b) in
-  let a2 = iterate(km_rhopi_col_step, 5, a1, b) in
-  let a3 = iterate(km_chi_step, 5, a2, b) in
-  let rc_o = 440 + r * 8 in
-  let _i = km_put64(b, 0, km_get32(b, 0) ^ km_get32(b, rc_o), km_get32(b, 4) ^ km_get32(b, rc_o + 4)) in
-  a3 + (_i & 0);
+fn km_round_step(acc:int, r:int, kb:int) -> int =
+  let c0 = buf_u64(kb, 0) ^ buf_u64(kb, 40) ^ buf_u64(kb, 80) ^ buf_u64(kb, 120) ^ buf_u64(kb, 160) in
+  let c1 = buf_u64(kb, 8) ^ buf_u64(kb, 48) ^ buf_u64(kb, 88) ^ buf_u64(kb, 128) ^ buf_u64(kb, 168) in
+  let c2 = buf_u64(kb, 16) ^ buf_u64(kb, 56) ^ buf_u64(kb, 96) ^ buf_u64(kb, 136) ^ buf_u64(kb, 176) in
+  let c3 = buf_u64(kb, 24) ^ buf_u64(kb, 64) ^ buf_u64(kb, 104) ^ buf_u64(kb, 144) ^ buf_u64(kb, 184) in
+  let c4 = buf_u64(kb, 32) ^ buf_u64(kb, 72) ^ buf_u64(kb, 112) ^ buf_u64(kb, 152) ^ buf_u64(kb, 192) in
+  let d0 = c4 ^ km64_rotl64(c1, 1) in
+  let d1 = c0 ^ km64_rotl64(c2, 1) in
+  let d2 = c1 ^ km64_rotl64(c3, 1) in
+  let d3 = c2 ^ km64_rotl64(c4, 1) in
+  let d4 = c3 ^ km64_rotl64(c0, 1) in
+  let _b0  = km64_put_u64(kb, 240, buf_u64(kb, 0) ^ d0) in
+  let _b1  = km64_put_u64(kb, 320, km64_rotl64(buf_u64(kb, 8) ^ d1, 1)) in
+  let _b2  = km64_put_u64(kb, 400, km64_rotl64(buf_u64(kb, 16) ^ d2, 62)) in
+  let _b3  = km64_put_u64(kb, 280, km64_rotl64(buf_u64(kb, 24) ^ d3, 28)) in
+  let _b4  = km64_put_u64(kb, 360, km64_rotl64(buf_u64(kb, 32) ^ d4, 27)) in
+  let _b5  = km64_put_u64(kb, 368, km64_rotl64(buf_u64(kb, 40) ^ d0, 36)) in
+  let _b6  = km64_put_u64(kb, 248, km64_rotl64(buf_u64(kb, 48) ^ d1, 44)) in
+  let _b7  = km64_put_u64(kb, 328, km64_rotl64(buf_u64(kb, 56) ^ d2, 6)) in
+  let _b8  = km64_put_u64(kb, 408, km64_rotl64(buf_u64(kb, 64) ^ d3, 55)) in
+  let _b9  = km64_put_u64(kb, 288, km64_rotl64(buf_u64(kb, 72) ^ d4, 20)) in
+  let _b10 = km64_put_u64(kb, 296, km64_rotl64(buf_u64(kb, 80) ^ d0, 3)) in
+  let _b11 = km64_put_u64(kb, 376, km64_rotl64(buf_u64(kb, 88) ^ d1, 10)) in
+  let _b12 = km64_put_u64(kb, 256, km64_rotl64(buf_u64(kb, 96) ^ d2, 43)) in
+  let _b13 = km64_put_u64(kb, 336, km64_rotl64(buf_u64(kb, 104) ^ d3, 25)) in
+  let _b14 = km64_put_u64(kb, 416, km64_rotl64(buf_u64(kb, 112) ^ d4, 39)) in
+  let _b15 = km64_put_u64(kb, 424, km64_rotl64(buf_u64(kb, 120) ^ d0, 41)) in
+  let _b16 = km64_put_u64(kb, 304, km64_rotl64(buf_u64(kb, 128) ^ d1, 45)) in
+  let _b17 = km64_put_u64(kb, 384, km64_rotl64(buf_u64(kb, 136) ^ d2, 15)) in
+  let _b18 = km64_put_u64(kb, 264, km64_rotl64(buf_u64(kb, 144) ^ d3, 21)) in
+  let _b19 = km64_put_u64(kb, 344, km64_rotl64(buf_u64(kb, 152) ^ d4, 8)) in
+  let _b20 = km64_put_u64(kb, 352, km64_rotl64(buf_u64(kb, 160) ^ d0, 18)) in
+  let _b21 = km64_put_u64(kb, 432, km64_rotl64(buf_u64(kb, 168) ^ d1, 2)) in
+  let _b22 = km64_put_u64(kb, 312, km64_rotl64(buf_u64(kb, 176) ^ d2, 61)) in
+  let _b23 = km64_put_u64(kb, 392, km64_rotl64(buf_u64(kb, 184) ^ d3, 56)) in
+  let _b24 = km64_put_u64(kb, 272, km64_rotl64(buf_u64(kb, 192) ^ d4, 14)) in
+  let z0 = (_b0+_b1+_b2+_b3+_b4+_b5+_b6+_b7+_b8+_b9+_b10+_b11+_b12+_b13+_b14+_b15+_b16+_b17+_b18+_b19+_b20+_b21+_b22+_b23+_b24) & 0 in
+  let kb2 = kb + z0 in
+  let t0 = buf_u64(kb2, 240) in let t1 = buf_u64(kb2, 248) in let t2 = buf_u64(kb2, 256) in let t3 = buf_u64(kb2, 264) in let t4 = buf_u64(kb2, 272) in
+  let _a0 = km64_put_u64(kb2, 0,  t0 ^ ((t1 ^ -1) & t2) ^ buf_u64(kb2, 440 + r * 8)) in
+  let _a1 = km64_put_u64(kb2, 8,  t1 ^ ((t2 ^ -1) & t3)) in
+  let _a2 = km64_put_u64(kb2, 16, t2 ^ ((t3 ^ -1) & t4)) in
+  let _a3 = km64_put_u64(kb2, 24, t3 ^ ((t4 ^ -1) & t0)) in
+  let _a4 = km64_put_u64(kb2, 32, t4 ^ ((t0 ^ -1) & t1)) in
+  let u0 = buf_u64(kb2, 280) in let u1 = buf_u64(kb2, 288) in let u2 = buf_u64(kb2, 296) in let u3 = buf_u64(kb2, 304) in let u4 = buf_u64(kb2, 312) in
+  let _a5 = km64_put_u64(kb2, 40, u0 ^ ((u1 ^ -1) & u2)) in
+  let _a6 = km64_put_u64(kb2, 48, u1 ^ ((u2 ^ -1) & u3)) in
+  let _a7 = km64_put_u64(kb2, 56, u2 ^ ((u3 ^ -1) & u4)) in
+  let _a8 = km64_put_u64(kb2, 64, u3 ^ ((u4 ^ -1) & u0)) in
+  let _a9 = km64_put_u64(kb2, 72, u4 ^ ((u0 ^ -1) & u1)) in
+  let v0 = buf_u64(kb2, 320) in let v1 = buf_u64(kb2, 328) in let v2 = buf_u64(kb2, 336) in let v3 = buf_u64(kb2, 344) in let v4 = buf_u64(kb2, 352) in
+  let _a10 = km64_put_u64(kb2, 80,  v0 ^ ((v1 ^ -1) & v2)) in
+  let _a11 = km64_put_u64(kb2, 88,  v1 ^ ((v2 ^ -1) & v3)) in
+  let _a12 = km64_put_u64(kb2, 96,  v2 ^ ((v3 ^ -1) & v4)) in
+  let _a13 = km64_put_u64(kb2, 104, v3 ^ ((v4 ^ -1) & v0)) in
+  let _a14 = km64_put_u64(kb2, 112, v4 ^ ((v0 ^ -1) & v1)) in
+  let w0 = buf_u64(kb2, 360) in let w1 = buf_u64(kb2, 368) in let w2 = buf_u64(kb2, 376) in let w3 = buf_u64(kb2, 384) in let w4 = buf_u64(kb2, 392) in
+  let _a15 = km64_put_u64(kb2, 120, w0 ^ ((w1 ^ -1) & w2)) in
+  let _a16 = km64_put_u64(kb2, 128, w1 ^ ((w2 ^ -1) & w3)) in
+  let _a17 = km64_put_u64(kb2, 136, w2 ^ ((w3 ^ -1) & w4)) in
+  let _a18 = km64_put_u64(kb2, 144, w3 ^ ((w4 ^ -1) & w0)) in
+  let _a19 = km64_put_u64(kb2, 152, w4 ^ ((w0 ^ -1) & w1)) in
+  let y0 = buf_u64(kb2, 400) in let y1 = buf_u64(kb2, 408) in let y2 = buf_u64(kb2, 416) in let y3 = buf_u64(kb2, 424) in let y4 = buf_u64(kb2, 432) in
+  let _a20 = km64_put_u64(kb2, 160, y0 ^ ((y1 ^ -1) & y2)) in
+  let _a21 = km64_put_u64(kb2, 168, y1 ^ ((y2 ^ -1) & y3)) in
+  let _a22 = km64_put_u64(kb2, 176, y2 ^ ((y3 ^ -1) & y4)) in
+  let _a23 = km64_put_u64(kb2, 184, y3 ^ ((y4 ^ -1) & y0)) in
+  let _a24 = km64_put_u64(kb2, 192, y4 ^ ((y0 ^ -1) & y1)) in
+  acc + ((_a0+_a1+_a2+_a3+_a4+_a5+_a6+_a7+_a8+_a9+_a10+_a11+_a12+_a13+_a14+_a15+_a16+_a17+_a18+_a19+_a20+_a21+_a22+_a23+_a24) & 0);
 
 effect(mmap)
 fn keccak_f1600(b:int) -> int = iterate(km_round_step, 24, 0, b);
@@ -230,9 +243,61 @@ fn sp_absorb_step(acc:int, i:int, b:int) -> int =
   acc + (_a & 0);
 
 effect(mmap)
+fn km_xor_blk72_step(acc:int, blk:int, b:int) -> int =
+  let src = b + km_get32(b, 1368) + blk * 72 in
+  let _0 = km64_put_u64(b, 0,  buf_u64(b, 0)  ^ buf_u64(src, 0)) in
+  let _1 = km64_put_u64(b, 8,  buf_u64(b, 8)  ^ buf_u64(src, 8)) in
+  let _2 = km64_put_u64(b, 16, buf_u64(b, 16) ^ buf_u64(src, 16)) in
+  let _3 = km64_put_u64(b, 24, buf_u64(b, 24) ^ buf_u64(src, 24)) in
+  let _4 = km64_put_u64(b, 32, buf_u64(b, 32) ^ buf_u64(src, 32)) in
+  let _5 = km64_put_u64(b, 40, buf_u64(b, 40) ^ buf_u64(src, 40)) in
+  let _6 = km64_put_u64(b, 48, buf_u64(b, 48) ^ buf_u64(src, 48)) in
+  let _7 = km64_put_u64(b, 56, buf_u64(b, 56) ^ buf_u64(src, 56)) in
+  let _8 = km64_put_u64(b, 64, buf_u64(b, 64) ^ buf_u64(src, 64)) in
+  let _f = keccak_f1600(b + ((_0+_1+_2+_3+_4+_5+_6+_7+_8) & 0)) in
+  acc + (_f & 0);
+
+effect(mmap)
+fn km_xor_blk136_step(acc:int, blk:int, b:int) -> int =
+  let src = b + km_get32(b, 1368) + blk * 136 in
+  let _0  = km64_put_u64(b, 0,   buf_u64(b, 0)   ^ buf_u64(src, 0)) in
+  let _1  = km64_put_u64(b, 8,   buf_u64(b, 8)   ^ buf_u64(src, 8)) in
+  let _2  = km64_put_u64(b, 16,  buf_u64(b, 16)  ^ buf_u64(src, 16)) in
+  let _3  = km64_put_u64(b, 24,  buf_u64(b, 24)  ^ buf_u64(src, 24)) in
+  let _4  = km64_put_u64(b, 32,  buf_u64(b, 32)  ^ buf_u64(src, 32)) in
+  let _5  = km64_put_u64(b, 40,  buf_u64(b, 40)  ^ buf_u64(src, 40)) in
+  let _6  = km64_put_u64(b, 48,  buf_u64(b, 48)  ^ buf_u64(src, 48)) in
+  let _7  = km64_put_u64(b, 56,  buf_u64(b, 56)  ^ buf_u64(src, 56)) in
+  let _8  = km64_put_u64(b, 64,  buf_u64(b, 64)  ^ buf_u64(src, 64)) in
+  let _9  = km64_put_u64(b, 72,  buf_u64(b, 72)  ^ buf_u64(src, 72)) in
+  let _10 = km64_put_u64(b, 80,  buf_u64(b, 80)  ^ buf_u64(src, 80)) in
+  let _11 = km64_put_u64(b, 88,  buf_u64(b, 88)  ^ buf_u64(src, 88)) in
+  let _12 = km64_put_u64(b, 96,  buf_u64(b, 96)  ^ buf_u64(src, 96)) in
+  let _13 = km64_put_u64(b, 104, buf_u64(b, 104) ^ buf_u64(src, 104)) in
+  let _14 = km64_put_u64(b, 112, buf_u64(b, 112) ^ buf_u64(src, 112)) in
+  let _15 = km64_put_u64(b, 120, buf_u64(b, 120) ^ buf_u64(src, 120)) in
+  let _16 = km64_put_u64(b, 128, buf_u64(b, 128) ^ buf_u64(src, 128)) in
+  let _f = keccak_f1600(b + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16) & 0)) in
+  acc + (_f & 0);
+
+effect(mmap)
 fn sp_absorb_slice(b:int, src_off:int, len:int) -> int =
+  let rate = km_get32(b, 1360) in
+  let pos = km_get32(b, 1364) in
   let _s = km_put32(b, 1368, src_off) in
-  iterate(sp_absorb_step, len, _s & 0, b);
+  (pos == 0 && len >= 72 && rate == 72) ? (
+    let full = len / 72 in
+    let rem = len - full * 72 in
+    let _bf = iterate(km_xor_blk72_step, full, _s & 0, b) in
+    let _s2 = km_put32(b, 1368, src_off + full * 72) in
+    rem > 0 ? iterate(sp_absorb_step, rem, (_bf + _s2) & 0, b) : ((_bf + _s2) & 0)
+  ) : (pos == 0 && len >= 136 && rate == 136) ? (
+    let full = len / 136 in
+    let rem = len - full * 136 in
+    let _bf = iterate(km_xor_blk136_step, full, _s & 0, b) in
+    let _s2 = km_put32(b, 1368, src_off + full * 136) in
+    rem > 0 ? iterate(sp_absorb_step, rem, (_bf + _s2) & 0, b) : ((_bf + _s2) & 0)
+  ) : iterate(sp_absorb_step, len, _s & 0, b);
 
 effect(mmap)
 fn sp_finalize(b:int, suffix:int) -> int =
