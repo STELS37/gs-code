@@ -114,7 +114,19 @@ fn init_patterns(b:int) -> int =
            buf_set_byte(b, 656, 100) + buf_set_byte(b, 657, 46) + buf_set_byte(b, 658, 120) + buf_set_byte(b, 659, 56) +
            buf_set_byte(b, 660, 54) + buf_set_byte(b, 661, 95) + buf_set_byte(b, 662, 54) + buf_set_byte(b, 663, 52) +
            buf_set_byte(b, 664, 46) + buf_set_byte(b, 665, 101) + buf_set_byte(b, 666, 108) + buf_set_byte(b, 667, 102) in
-  (s0 + s1 + s2 + s3 + s4) & 1;
+  // 672: "std/" (4)
+  let s5 = buf_set_byte(b, 672, 115) + buf_set_byte(b, 673, 116) + buf_set_byte(b, 674, 100) + buf_set_byte(b, 675, 47) in
+  // 680: "_gate.gs" (8)
+  let s6 = buf_set_byte(b, 680, 95) + buf_set_byte(b, 681, 103) + buf_set_byte(b, 682, 97) + buf_set_byte(b, 683, 116) +
+           buf_set_byte(b, 684, 101) + buf_set_byte(b, 685, 46) + buf_set_byte(b, 686, 103) + buf_set_byte(b, 687, 115) in
+  // 696: "-parts/" (7)
+  let s7 = buf_set_byte(b, 696, 45) + buf_set_byte(b, 697, 112) + buf_set_byte(b, 698, 97) + buf_set_byte(b, 699, 114) +
+           buf_set_byte(b, 700, 116) + buf_set_byte(b, 701, 115) + buf_set_byte(b, 702, 47) in
+  // 712: ".mcpbackup" (10)
+  let s8 = buf_set_byte(b, 712, 46) + buf_set_byte(b, 713, 109) + buf_set_byte(b, 714, 99) + buf_set_byte(b, 715, 112) +
+           buf_set_byte(b, 716, 98) + buf_set_byte(b, 717, 97) + buf_set_byte(b, 718, 99) + buf_set_byte(b, 719, 107) +
+           buf_set_byte(b, 720, 117) + buf_set_byte(b, 721, 112) in
+  (s0 + s1 + s2 + s3 + s4 + s5 + s6 + s7 + s8) & 1;
 
 fn init_git_strs(b:int) -> int =
   // 2600: "/usr/bin/git\0"
@@ -143,13 +155,38 @@ fn init_git_strs(b:int) -> int =
            buf_set_byte(b, 2700, 0) in
   (g0 + g1 + g2 + g3 + g4 + g5) & 1;
 
+fn is_foreign_ext(b:int, bo:int, bn:int) -> int =
+  let e_c = (bn >= 2 && buf_byte(b, bo + bn - 2) == 46 && buf_byte(b, bo + bn - 1) == 99) ? 1 : 0 in
+  e_c == 1 ? 1 :
+  let e_py = (bn >= 3 && buf_byte(b, bo + bn - 3) == 46 && buf_byte(b, bo + bn - 2) == 112 && buf_byte(b, bo + bn - 1) == 121) ? 1 : 0 in
+  e_py == 1 ? 1 :
+  let e_sh = (bn >= 3 && buf_byte(b, bo + bn - 3) == 46 && buf_byte(b, bo + bn - 2) == 115 && buf_byte(b, bo + bn - 1) == 104) ? 1 : 0 in
+  e_sh == 1 ? 1 :
+  let e_js = (bn >= 3 && buf_byte(b, bo + bn - 3) == 46 && buf_byte(b, bo + bn - 2) == 106 && buf_byte(b, bo + bn - 1) == 115) ? 1 : 0 in
+  e_js == 1 ? 1 :
+  let e_ts = (bn >= 3 && buf_byte(b, bo + bn - 3) == 46 && buf_byte(b, bo + bn - 2) == 116 && buf_byte(b, bo + bn - 1) == 115) ? 1 : 0 in
+  e_ts == 1 ? 1 :
+  let e_mjs = (bn >= 4 && buf_byte(b, bo + bn - 4) == 46 && buf_byte(b, bo + bn - 3) == 109 && buf_byte(b, bo + bn - 2) == 106 && buf_byte(b, bo + bn - 1) == 115) ? 1 : 0 in
+  e_mjs == 1 ? 1 :
+  let e_bak = (bn >= 4 && buf_byte(b, bo + bn - 4) == 46 && buf_byte(b, bo + bn - 3) == 98 && buf_byte(b, bo + bn - 2) == 97 && buf_byte(b, bo + bn - 1) == 107) ? 1 : 0 in
+  e_bak == 1 ? 1 :
+  let e_tmp = (bn >= 4 && buf_byte(b, bo + bn - 4) == 46 && buf_byte(b, bo + bn - 3) == 116 && buf_byte(b, bo + bn - 2) == 109 && buf_byte(b, bo + bn - 1) == 112) ? 1 : 0 in
+  e_tmp == 1 ? 1 :
+  let e_orig = (bn >= 5 && buf_byte(b, bo + bn - 5) == 46 && buf_byte(b, bo + bn - 4) == 111 && buf_byte(b, bo + bn - 3) == 114 && buf_byte(b, bo + bn - 2) == 105 && buf_byte(b, bo + bn - 1) == 103) ? 1 : 0 in
+  e_orig;
+
 fn is_forbidden(b:int, off:int, n:int) -> int =
   n <= 0 ? 0 :
   is_hdr_pure_gs(b, off, n) == 1 ? 1 :
   buf_contains(b, off, n, 544, 13) == 1 ? 1 :
+  buf_contains(b, off, n, 696, 7) == 1 ? 1 :
+  buf_contains(b, off, n, 712, 10) == 1 ? 1 :
+  let m_std_gate = (n >= 12 && bytes_eq(b, off, 672, 4) == 1 && bytes_eq(b, off + n - 8, 680, 8) == 1) ? 1 : 0 in
+  m_std_gate == 1 ? 1 :
   let bs = basename_start(b, off, n) in
   let bo = off + bs in
   let bn = n - bs in
+  is_foreign_ext(b, bo, bn) == 1 ? 1 :
   let m_elim = (bn >= 22 && bytes_eq(b, bo, 576, 19) == 1 &&
                 buf_byte(b, bo + bn - 3) == 46 &&
                 buf_byte(b, bo + bn - 2) == 103 &&
@@ -303,11 +340,42 @@ fn st_stdio(b:int) -> int =
   let d = put_c(b,0,115)+put_c(b,1,116)+put_c(b,2,100)+put_c(b,3,47)+put_c(b,4,105)+put_c(b,5,111)+put_c(b,6,46)+put_c(b,7,103)+put_c(b,8,115) in
   (is_forbidden(b, 1024, 9) == 0 ? 1 : 0) + d * 0;
 
+// "std/foo_gate.gs" (15) -> forbidden
+fn st_std_gate(b:int) -> int =
+  let d = put_c(b,0,115)+put_c(b,1,116)+put_c(b,2,100)+put_c(b,3,47)+put_c(b,4,102)+put_c(b,5,111)+put_c(b,6,111)+put_c(b,7,95)+put_c(b,8,103)+put_c(b,9,97)+put_c(b,10,116)+put_c(b,11,101)+put_c(b,12,46)+put_c(b,13,103)+put_c(b,14,115) in
+  is_forbidden(b, 1024, 15) + d * 0;
+
+// "tools/x-parts/a.gs" (18) -> forbidden
+fn st_parts_dir(b:int) -> int =
+  let d = put_c(b,0,116)+put_c(b,1,111)+put_c(b,2,111)+put_c(b,3,108)+put_c(b,4,115)+put_c(b,5,47)+put_c(b,6,120)+put_c(b,7,45)+put_c(b,8,112)+put_c(b,9,97)+put_c(b,10,114)+put_c(b,11,116)+put_c(b,12,115)+put_c(b,13,47)+put_c(b,14,97)+put_c(b,15,46)+put_c(b,16,103)+put_c(b,17,115) in
+  is_forbidden(b, 1024, 18) + d * 0;
+
+// "tools/a.gs.mcpbackup.1" (22) -> forbidden
+fn st_mcpbak(b:int) -> int =
+  let d = put_c(b,0,116)+put_c(b,1,111)+put_c(b,2,111)+put_c(b,3,108)+put_c(b,4,115)+put_c(b,5,47)+put_c(b,6,97)+put_c(b,7,46)+put_c(b,8,103)+put_c(b,9,115)+put_c(b,10,46)+put_c(b,11,109)+put_c(b,12,99)+put_c(b,13,112)+put_c(b,14,98)+put_c(b,15,97)+put_c(b,16,99)+put_c(b,17,107)+put_c(b,18,117)+put_c(b,19,112)+put_c(b,20,46)+put_c(b,21,49) in
+  is_forbidden(b, 1024, 22) + d * 0;
+
+// "tools/foo.py" (12) -> forbidden
+fn st_py(b:int) -> int =
+  let d = put_c(b,0,116)+put_c(b,1,111)+put_c(b,2,111)+put_c(b,3,108)+put_c(b,4,115)+put_c(b,5,47)+put_c(b,6,102)+put_c(b,7,111)+put_c(b,8,111)+put_c(b,9,46)+put_c(b,10,112)+put_c(b,11,121) in
+  is_forbidden(b, 1024, 12) + d * 0;
+
+// "tools/foo.sh" (12) -> forbidden
+fn st_sh(b:int) -> int =
+  let d = put_c(b,0,116)+put_c(b,1,111)+put_c(b,2,111)+put_c(b,3,108)+put_c(b,4,115)+put_c(b,5,47)+put_c(b,6,102)+put_c(b,7,111)+put_c(b,8,111)+put_c(b,9,46)+put_c(b,10,115)+put_c(b,11,104) in
+  is_forbidden(b, 1024, 12) + d * 0;
+
+// "tools/evo/a.gs" (14) -> allowed
+fn st_evo_ok(b:int) -> int =
+  let d = put_c(b,0,116)+put_c(b,1,111)+put_c(b,2,111)+put_c(b,3,108)+put_c(b,4,115)+put_c(b,5,47)+put_c(b,6,101)+put_c(b,7,118)+put_c(b,8,111)+put_c(b,9,47)+put_c(b,10,97)+put_c(b,11,46)+put_c(b,12,103)+put_c(b,13,115) in
+  (is_forbidden(b, 1024, 14) == 0 ? 1 : 0) + d * 0;
+
 effect(write, fs_ro, mem)
 fn run_self_test(b:int) -> int =
   let pass = st_hdr(b) + st_elim(b) + st_cb(b) + st_sc(b) + st_elf1(b) + st_elf2(b) +
-             st_seed(b) + st_seed_sha(b) + st_gitignore(b) + st_self(b) + st_stdio(b) in
-  let fail = 11 - pass in
+             st_seed(b) + st_seed_sha(b) + st_gitignore(b) + st_self(b) + st_stdio(b) +
+             st_std_gate(b) + st_parts_dir(b) + st_mcpbak(b) + st_py(b) + st_sh(b) + st_evo_ok(b) in
+  let fail = 17 - pass in
   let w0 = sys_write(1, "PHASE0_MORATORIUM_SELFTEST pass=", 32) in
   let n1 = fmt_u64(b, 3200, pass) in
   let w1 = sys_write(1, b + 3200, n1) in
