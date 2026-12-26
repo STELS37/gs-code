@@ -76,8 +76,15 @@ fn fnv_byte(h:int, b:int) -> int =
 fn fnv_buf_step(h:int, i:int, st:int, base:int, n:int) -> int =
   i >= n ? h : fnv_byte(h, buf_byte(st, base + i));
 
+fn fnv_buf4_step(h:int, i:int, st:int, base:int) -> int =
+  let o = base + (i << 2) in
+  fnv_byte(fnv_byte(fnv_byte(fnv_byte(h, buf_byte(st, o)), buf_byte(st, o + 1)), buf_byte(st, o + 2)), buf_byte(st, o + 3));
+
 fn fnv_buf(h:int, st:int, base:int, n:int) -> int =
-  iterate(fnv_buf_step, n, h, st, base, n);
+  let q = n >> 2 in
+  let r = n & 3 in
+  let h1 = q > 0 ? iterate(fnv_buf4_step, q, h, st, base) : h in
+  r > 0 ? iterate(fnv_buf_step, r, h1, st, base + (q << 2), r) : h1;
 
 fn h2_byte(h:int, b:int) -> int =
   (((h ^ (b & 255)) + (h >> 7)) * h2_prime()) & fnv_mask();
@@ -85,8 +92,15 @@ fn h2_byte(h:int, b:int) -> int =
 fn h2_buf_step(h:int, i:int, st:int, base:int, n:int) -> int =
   i >= n ? h : h2_byte(h, buf_byte(st, base + i));
 
+fn h2_buf4_step(h:int, i:int, st:int, base:int) -> int =
+  let o = base + (i << 2) in
+  h2_byte(h2_byte(h2_byte(h2_byte(h, buf_byte(st, o)), buf_byte(st, o + 1)), buf_byte(st, o + 2)), buf_byte(st, o + 3));
+
 fn h2_buf(h:int, st:int, base:int, n:int) -> int =
-  iterate(h2_buf_step, n, h, st, base, n);
+  let q = n >> 2 in
+  let r = n & 3 in
+  let h1 = q > 0 ? iterate(h2_buf4_step, q, h, st, base) : h in
+  r > 0 ? iterate(h2_buf_step, r, h1, st, base + (q << 2), r) : h1;
 
 // Open-addressing hash table: 65,536 slots x 16 bytes = 1,048,576 bytes at offset 262144
 fn ht_base() -> int = 262144;
@@ -174,11 +188,25 @@ fn parse_hex16_step(acc:int, i:int, st:int, off:int) -> int =
 fn parse_hex16(st:int, off:int) -> int =
   iterate(parse_hex16_step, 16, 0, st, off);
 
-fn check_hex64_step(ok:int, i:int, st:int, off:int) -> int =
-  ok == 0 ? 0 : is_hex_byte(buf_byte(st, off + i));
+fn check_hex8(st:int, o:int) -> int =
+  (is_hex_byte(buf_byte(st, o)) &
+   is_hex_byte(buf_byte(st, o + 1)) &
+   is_hex_byte(buf_byte(st, o + 2)) &
+   is_hex_byte(buf_byte(st, o + 3)) &
+   is_hex_byte(buf_byte(st, o + 4)) &
+   is_hex_byte(buf_byte(st, o + 5)) &
+   is_hex_byte(buf_byte(st, o + 6)) &
+   is_hex_byte(buf_byte(st, o + 7)));
 
 fn check_hex64(st:int, off:int) -> int =
-  iterate(check_hex64_step, 64, 1, st, off);
+  (check_hex8(st, off) &
+   check_hex8(st, off + 8) &
+   check_hex8(st, off + 16) &
+   check_hex8(st, off + 24) &
+   check_hex8(st, off + 32) &
+   check_hex8(st, off + 40) &
+   check_hex8(st, off + 48) &
+   check_hex8(st, off + 56));
 
 fn parse_dec_step(acc:int, i:int, st:int, off:int, len:int) -> int =
   (i >= len || acc < 0) ? acc :
@@ -550,21 +578,30 @@ fn find_byte_step(st:int, i:int, base:int, limit:int, ch:int) -> int =
    p >= limit ? sset(st, 0, limit + 1) :
    (buf_byte(st, base + p) == ch ? sset(st, 0, p + 1) : st));
 
-// Fast find_byte: probe first 256 bytes, then fall back to full remaining range
+// Fast find_byte: geometric tiers 64 -> 512 -> 2048 -> rem (eliminates O(N^2) scan on ~275B JSONL lines)
+effect(mmap)
+fn find_byte_tier(st:int, base:int, pos:int, limit:int, ch:int, width:int) -> int =
+  let rem = limit - pos in
+  let cap = rem > width ? width : rem in
+  let st1 = sset(sset(st, 0, 0), 1, pos) in
+  let st2 = iterate(find_byte_step, cap, st1, base, limit, ch) in
+  sget(st2, 0);
+
 effect(mmap)
 fn find_byte(st:int, base:int, pos:int, limit:int, ch:int) -> int =
   let rem = limit - pos in
   rem <= 0 ? limit :
-  (let st1 = sset(sset(st, 0, 0), 1, pos) in
-   let cap1 = rem > 256 ? 256 : rem in
-   let st2 = iterate(find_byte_step, cap1, st1, base, limit, ch) in
-   let r2 = sget(st2, 0) in
-   r2 > 0 ? (r2 - 1) :
-   (rem <= 256 ? limit :
-    (let st3 = sset(sset(st2, 0, 0), 1, pos + 256) in
-     let st4 = iterate(find_byte_step, rem - 256, st3, base, limit, ch) in
-     let r4 = sget(st4, 0) in
-     r4 > 0 ? (r4 - 1) : limit)));
+  (let r1 = find_byte_tier(st, base, pos, limit, ch, 64) in
+   r1 > 0 ? (r1 - 1) :
+   (rem <= 64 ? limit :
+    (let r2 = find_byte_tier(st, base, pos + 64, limit, ch, 448) in
+     r2 > 0 ? (r2 - 1) :
+     (rem <= 512 ? limit :
+      (let r3 = find_byte_tier(st, base, pos + 512, limit, ch, 1536) in
+       r3 > 0 ? (r3 - 1) :
+       (rem <= 2048 ? limit :
+        (let r4 = find_byte_tier(st, base, pos + 2048, limit, ch, rem - 2048) in
+         r4 > 0 ? (r4 - 1) : limit)))))));
 
 effect(mmap)
 fn find_last_nl_step(st:int, i:int, base:int, total:int) -> int =
