@@ -73,6 +73,23 @@ effect(mmap)
 fn rd64(b:int, o:int) -> int =
   rd32(b, o) | (rd32(b, o + 4) << 32);
 
+// 64-bit word-stride (8 bytes/iter + tail) buffer primitives
+effect(mmap)
+fn memcpy_step8(b:int, i:int) -> int =
+  let o = i << 3 in
+  let dst = rd64(b, 0) + o in
+  let src = rd64(b, 8) + o in
+  let _w =
+    sb(b, dst, gb(b, src)) +
+    sb(b, dst + 1, gb(b, src + 1)) +
+    sb(b, dst + 2, gb(b, src + 2)) +
+    sb(b, dst + 3, gb(b, src + 3)) +
+    sb(b, dst + 4, gb(b, src + 4)) +
+    sb(b, dst + 5, gb(b, src + 5)) +
+    sb(b, dst + 6, gb(b, src + 6)) +
+    sb(b, dst + 7, gb(b, src + 7)) in
+  _w != 999999999 ? b : b;
+
 effect(mmap)
 fn memcpy_step(b:int, i:int) -> int =
   let dst = rd64(b, 0) in
@@ -82,8 +99,25 @@ fn memcpy_step(b:int, i:int) -> int =
 
 effect(mmap)
 fn memcpy_buf(b:int, dst:int, src:int, n:int) -> int =
-  let _p = wr64(b, 0, dst) + wr64(b, 8, src) in
-  _p != 999999999 ? iterate(memcpy_step, n, b) : b;
+  n <= 0 ? b : (
+    let n8 = n >> 3 in
+    let rem = n & 7 in
+    let done = n8 << 3 in
+    let _p = wr64(b, 0, dst) + wr64(b, 8, src) in
+    let b1 = (_p != 999999999 && n8 > 0) ? iterate(memcpy_step8, n8, b) : b in
+    rem == 0 ? b1 : (
+      let _pt = wr64(b1, 0, dst + done) + wr64(b1, 8, src + done) in
+      _pt != 999999999 ? iterate(memcpy_step, rem, b1) : b1
+    )
+  );
+
+effect(mmap)
+fn zero_step8(b:int, i:int) -> int =
+  let dst = rd64(b, 0) + (i << 3) in
+  let _w =
+    sb(b, dst, 0) + sb(b, dst + 1, 0) + sb(b, dst + 2, 0) + sb(b, dst + 3, 0) +
+    sb(b, dst + 4, 0) + sb(b, dst + 5, 0) + sb(b, dst + 6, 0) + sb(b, dst + 7, 0) in
+  _w != 999999999 ? b : b;
 
 effect(mmap)
 fn zero_step(b:int, i:int) -> int =
@@ -92,8 +126,33 @@ fn zero_step(b:int, i:int) -> int =
 
 effect(mmap)
 fn zero_buf(b:int, dst:int, n:int) -> int =
-  let _p = wr64(b, 0, dst) in
-  _p != 999999999 ? iterate(zero_step, n, b) : b;
+  n <= 0 ? b : (
+    let n8 = n >> 3 in
+    let rem = n & 7 in
+    let done = n8 << 3 in
+    let _p = wr64(b, 0, dst) in
+    let b1 = (_p != 999999999 && n8 > 0) ? iterate(zero_step8, n8, b) : b in
+    rem == 0 ? b1 : (
+      let _pt = wr64(b1, 0, dst + done) in
+      _pt != 999999999 ? iterate(zero_step, rem, b1) : b1
+    )
+  );
+
+effect(mmap)
+fn xor_eq_step8(acc:int, i:int, b:int) -> int =
+  let o = i << 3 in
+  let a = rd64(b, 0) + o in
+  let c = rd64(b, 8) + o in
+  let d =
+    (gb(b, a) ^ gb(b, c)) |
+    (gb(b, a + 1) ^ gb(b, c + 1)) |
+    (gb(b, a + 2) ^ gb(b, c + 2)) |
+    (gb(b, a + 3) ^ gb(b, c + 3)) |
+    (gb(b, a + 4) ^ gb(b, c + 4)) |
+    (gb(b, a + 5) ^ gb(b, c + 5)) |
+    (gb(b, a + 6) ^ gb(b, c + 6)) |
+    (gb(b, a + 7) ^ gb(b, c + 7)) in
+  acc | d;
 
 effect(mmap)
 fn xor_eq_step(acc:int, i:int, b:int) -> int =
@@ -103,11 +162,34 @@ fn xor_eq_step(acc:int, i:int, b:int) -> int =
 
 effect(mmap)
 fn ct_eq(b:int, a:int, c:int, n:int) -> int =
-  let _p = wr64(b, 0, a) + wr64(b, 8, c) in
-  let diff = _p != 999999999 ? iterate(xor_eq_step, n, 0, b) : 1 in
-  diff == 0 ? 1 : 0;
+  n <= 0 ? 1 : (
+    let n8 = n >> 3 in
+    let rem = n & 7 in
+    let done = n8 << 3 in
+    let _p = wr64(b, 0, a) + wr64(b, 8, c) in
+    let d1 = (_p != 999999999 && n8 > 0) ? iterate(xor_eq_step8, n8, 0, b) : 0 in
+    let d2 = rem == 0 ? 0 : (
+      let _pt = wr64(b, 0, a + done) + wr64(b, 8, c + done) in
+      _pt != 999999999 ? iterate(xor_eq_step, rem, 0, b) : 1
+    ) in
+    (d1 | d2) == 0 ? 1 : 0
+  );
 
-// Fast 64-bit FNV-1a over manifest bytes for O(1) index lookup
+// Fast 64-bit FNV-1a unrolled 8 bytes/iteration (byte-exact with standard FNV-1a 64)
+effect(mmap)
+fn fnv_step8(b:int, i:int) -> int =
+  let off = rd64(b, 0) + (i << 3) in
+  let h0 = rd64(b, 16) in
+  let h1 = (h0 ^ gb(b, off)) * 1099511628211 in
+  let h2 = (h1 ^ gb(b, off + 1)) * 1099511628211 in
+  let h3 = (h2 ^ gb(b, off + 2)) * 1099511628211 in
+  let h4 = (h3 ^ gb(b, off + 3)) * 1099511628211 in
+  let h5 = (h4 ^ gb(b, off + 4)) * 1099511628211 in
+  let h6 = (h5 ^ gb(b, off + 5)) * 1099511628211 in
+  let h7 = (h6 ^ gb(b, off + 6)) * 1099511628211 in
+  let h8 = (h7 ^ gb(b, off + 7)) * 1099511628211 in
+  wr64(b, 16, h8) != 999999999 ? b : b;
+
 effect(mmap)
 fn fnv_step(b:int, i:int) -> int =
   let off = rd64(b, 0) in
@@ -117,9 +199,16 @@ fn fnv_step(b:int, i:int) -> int =
 
 effect(mmap)
 fn fnv64_buf(b:int, off:int, len:int) -> int =
+  let n8 = len >> 3 in
+  let rem = len & 7 in
+  let done = n8 << 3 in
   let _p = wr64(b, 0, off) + wr64(b, 16, -3750763034362895579) in
-  let b1 = _p != 999999999 ? iterate(fnv_step, len, b) : b in
-  rd64(b1, 16);
+  let b1 = (_p != 999999999 && n8 > 0) ? iterate(fnv_step8, n8, b) : b in
+  let b2 = rem == 0 ? b1 : (
+    let _pt = wr64(b1, 0, off + done) in
+    _pt != 999999999 ? iterate(fnv_step, rem, b1) : b1
+  ) in
+  rd64(b2, 16);
 
 // SHA-256
 effect(mmap)
