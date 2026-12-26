@@ -1370,15 +1370,62 @@ fn pv_run_gsck(m:int, sub:int, path:int) -> int =
   ) :
   sys_exit(64);
 
+/// Returns 1 iff NUL-terminated argv string at `p` equals `--selftest` exactly.
+fn pv_is_selftest(p:int) -> int =
+  (buf_byte(p, 0) & 255) == 45 &&
+  (buf_byte(p, 1) & 255) == 45 &&
+  (buf_byte(p, 2) & 255) == 115 &&
+  (buf_byte(p, 3) & 255) == 101 &&
+  (buf_byte(p, 4) & 255) == 108 &&
+  (buf_byte(p, 5) & 255) == 102 &&
+  (buf_byte(p, 6) & 255) == 116 &&
+  (buf_byte(p, 7) & 255) == 101 &&
+  (buf_byte(p, 8) & 255) == 115 &&
+  (buf_byte(p, 9) & 255) == 116 &&
+  (buf_byte(p, 10) & 255) == 0 ? 1 : 0;
+
+/// Fail-closed CLI diagnostic on stderr (fd=2), returning EX_USAGE (64).
+effect(write)
+fn pv_fail_cli(m:int) -> int =
+  let msg = m + 16512 in
+  let o = pv_p8(msg, 0, 87,72,65,84,58,32,117,110) in
+  let o = pv_p8(msg, o, 107,110,111,119,110,32,111,114) in
+  let o = pv_p8(msg, o, 32,105,110,118,97,108,105,100) in
+  let o = pv_p8(msg, o, 32,67,76,73,32,102,108,97) in
+  let o = pv_p8(msg, o, 103,10,87,72,89,58,32,101) in
+  let o = pv_p8(msg, o, 120,112,101,99,116,101,100,32) in
+  let o = pv_p8(msg, o, 110,111,32,97,114,103,115,44) in
+  let o = pv_p8(msg, o, 32,45,45,115,101,108,102,116) in
+  let o = pv_p8(msg, o, 101,115,116,44,32,98,32,91) in
+  let o = pv_p8(msg, o, 110,93,44,32,115,124,99,32) in
+  let o = pv_p8(msg, o, 91,108,32,114,93,44,32,111) in
+  let o = pv_p8(msg, o, 114,32,107,32,109,32,102,10) in
+  let o = pv_p8(msg, o, 70,73,88,58,32,112,97,115) in
+  let o = pv_p8(msg, o, 115,32,45,45,115,101,108,102) in
+  let o = pv_p8(msg, o, 116,101,115,116,32,102,111,114) in
+  let o = pv_p8(msg, o, 32,50,53,47,50,53,32,80) in
+  let o = pv_p8(msg, o, 81,67,45,79,110,108,121,32) in
+  let o = pv_p8(msg, o, 86,80,78,32,103,97,116,101) in
+  let _nl = buf_set_byte(msg, o, 10) in
+  let _w = sys_write(2, msg, o + 1) in
+  64 + ((_nl + _w) & 0);
+
 effect(mmap, net_tcp, net_udp, fs_ro, write, proc, clock_gettime, openat, read, fsync, close, rename, fstat)
 fn main() -> int =
   let m = sys_mmap_rw(131072) in
   m < 0 ? 2 :
   cli_argc() < 2 ? pv_run_selftest(m) :
-  let ch = buf_byte(cli_argv_ptr(1), 0) & 255 in
-  (ch == 107 && cli_argc() >= 4) ?
+  let a1 = cli_argv_ptr(1) in
+  let ch = buf_byte(a1, 0) & 255 in
+  let c1 = buf_byte(a1, 1) & 255 in
+  (cli_argc() == 2 && pv_is_selftest(a1) == 1) ? pv_run_selftest(m) :
+  (ch == 107 && c1 == 0 && cli_argc() >= 4) ?
     pv_run_gsck(m, buf_byte(cli_argv_ptr(2), 0) & 255, cli_argv_ptr(3)) :
-  let n_arg = cli_argc() >= 3 ? pv_parse_dec(cli_argv_ptr(2)) : 1000 in
-  let lip = cli_argc() >= 4 ? pv_parse_dec(cli_argv_ptr(2)) : (ch == 115 ? 2 : 1) in
-  let rip = cli_argc() >= 4 ? pv_parse_dec(cli_argv_ptr(3)) : (ch == 115 ? 1 : 2) in
-  ch == 98 ? pv_run_bench(m, n_arg) : pv_run_xhost(m, ch, lip, rip);
+  (ch == 98 && c1 == 0) ?
+    let n_arg = cli_argc() >= 3 ? pv_parse_dec(cli_argv_ptr(2)) : 1000 in
+    pv_run_bench(m, n_arg) :
+  ((ch == 115 || ch == 99) && c1 == 0) ?
+    let lip = cli_argc() >= 4 ? pv_parse_dec(cli_argv_ptr(2)) : (ch == 115 ? 2 : 1) in
+    let rip = cli_argc() >= 4 ? pv_parse_dec(cli_argv_ptr(3)) : (ch == 115 ? 1 : 2) in
+    pv_run_xhost(m, ch, lip, rip) :
+  pv_fail_cli(m);
