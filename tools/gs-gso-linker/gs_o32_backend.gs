@@ -153,11 +153,35 @@ fn append_dec(b:int, dst:int, v:int) -> int =
     let _w = sb(b, dst, 48 + q1) + sb(b, dst + 1, 48 + q2) + sb(b, dst + 2, 48 + q3) + sb(b, dst + 3, 48 + (r2 - q3 * 10)) in
     _w != 999999999 ? (dst + 4) : (dst + 4)
   ) : (
+  uv < 100000 ? (
+    let q1 = uv / 10000 in
+    let r1 = uv - q1 * 10000 in
+    let q2 = r1 / 1000 in
+    let r2 = r1 - q2 * 1000 in
+    let q3 = r2 / 100 in
+    let r3 = r2 - q3 * 100 in
+    let q4 = r3 / 10 in
+    let _w = sb(b, dst, 48 + q1) + sb(b, dst + 1, 48 + q2) + sb(b, dst + 2, 48 + q3) + sb(b, dst + 3, 48 + q4) + sb(b, dst + 4, 48 + (r3 - q4 * 10)) in
+    _w != 999999999 ? (dst + 5) : (dst + 5)
+  ) : (
+  uv < 1000000 ? (
+    let q1 = uv / 100000 in
+    let r1 = uv - q1 * 100000 in
+    let q2 = r1 / 10000 in
+    let r2 = r1 - q2 * 10000 in
+    let q3 = r2 / 1000 in
+    let r3 = r2 - q3 * 1000 in
+    let q4 = r3 / 100 in
+    let r4 = r3 - q4 * 100 in
+    let q5 = r4 / 10 in
+    let _w = sb(b, dst, 48 + q1) + sb(b, dst + 1, 48 + q2) + sb(b, dst + 2, 48 + q3) + sb(b, dst + 3, 48 + q4) + sb(b, dst + 4, 48 + q5) + sb(b, dst + 5, 48 + (r4 - q5 * 10)) in
+    _w != 999999999 ? (dst + 6) : (dst + 6)
+  ) : (
     let b1 = iterate(fmt_dec_step, 20, sq(b, bslice_put_u64_le(b, 272, uv) + bslice_put_u64_le(b, 280, 0) + bslice_put_u64_le(b, 24, dst))) in
     let n = bslice_get_u64_le(b1, 280) in
     let b2 = iterate(fmt_dec_rev, n, b1) in
     b2 != 999999999 ? (dst + n) : (dst + n)
-  ))));
+  ))))));
 
 effect(mmap)
 fn emit_u8(b:int, v:int) -> int =
@@ -809,7 +833,8 @@ fn parse_fns_step(b:int, i:int) -> int =
 // Scratch: 2316384 = base slot, 2316392 = fn_idx. Stores fn_idx + 1 (0 = empty).
 effect(mmap)
 fn sym_zero_step(b:int, i:int) -> int =
-  sq(b, bslice_put_u64_le(b, 2300000 + i * 8, 0));
+  let o = 2300000 + i * 64 in
+  sq(b, bslice_put_u64_le(b, o, 0) + bslice_put_u64_le(b, o + 8, 0) + bslice_put_u64_le(b, o + 16, 0) + bslice_put_u64_le(b, o + 24, 0) + bslice_put_u64_le(b, o + 32, 0) + bslice_put_u64_le(b, o + 40, 0) + bslice_put_u64_le(b, o + 48, 0) + bslice_put_u64_le(b, o + 56, 0));
 
 effect(mmap)
 fn sym_hash_step(acc:int, i:int, b:int) -> int =
@@ -2744,7 +2769,9 @@ fn auto_imp_line_step(b:int, i:int) -> int =
       let p3a = (p2 < lim && gb(b, 2621440 + p2) == 34) ? (p2 + 1) : p2 in
       let p3 = (p3a + 2 < lim && gb(b, 2621440 + p3a) == 46 && gb(b, 2621440 + p3a + 1) == 47) ? (p3a + 2) : p3a in
       let _s = bslice_put_u64_le(b, 3801160, p3) + bslice_put_u64_le(b, 3801168, lim) + bslice_put_u64_le(b, 3801176, 0) + bslice_put_u64_le(b, 3801152, 0) in
-      let bt = iterate(imp_copy_tok_step, 460, sq(b, _s)) in
+      let _bt1 = iterate(imp_copy_tok_step, 32, sq(b, _s)) in
+      let _bt2 = (bslice_get_u64_le(_bt1, 3801152) != 0 || bslice_get_u64_le(_bt1, 3801160) >= lim || bslice_get_u64_le(_bt1, 3801176) >= 470) ? _bt1 : iterate(imp_copy_tok_step, 64, _bt1) in
+      let bt = (bslice_get_u64_le(_bt2, 3801152) != 0 || bslice_get_u64_le(_bt2, 3801160) >= lim || bslice_get_u64_le(_bt2, 3801176) >= 470) ? _bt2 : iterate(imp_copy_tok_step, 364, _bt2) in
       let plen = bslice_get_u64_le(bt, 3801176) in
       let bl = plen > 0 ? auto_imp_try_load(bt, plen) : bt in
       b_wr64(bl, 3801200, p_next)
@@ -2754,7 +2781,11 @@ fn auto_imp_line_step(b:int, i:int) -> int =
 effect(mmap, openat, read, close)
 fn auto_imp_resolve(b:int) -> int =
   let _s = bslice_put_u64_le(b, 3801200, 0) in
-  iterate(auto_imp_line_step, 16384, sq(b, _s));
+  let b1 = iterate(auto_imp_line_step, 64, sq(b, _s)) in
+  let b2 = bslice_get_u64_le(b1, 3801200) >= bslice_get_u64_le(b1, 56) ? b1 : iterate(auto_imp_line_step, 192, b1) in
+  let b3 = bslice_get_u64_le(b2, 3801200) >= bslice_get_u64_le(b2, 56) ? b2 : iterate(auto_imp_line_step, 768, b2) in
+  let b4 = bslice_get_u64_le(b3, 3801200) >= bslice_get_u64_le(b3, 56) ? b3 : iterate(auto_imp_line_step, 3072, b3) in
+  bslice_get_u64_le(b4, 3801200) >= bslice_get_u64_le(b4, 56) ? b4 : iterate(auto_imp_line_step, 12288, b4);
 
 effect(mmap, openat, mkdir, read, write, close, clock_gettime, exit)
 fn cmd_emit(b:int, n_mods:int, is_lib:int) -> int =
@@ -2802,7 +2833,7 @@ fn cmd_emit(b:int, n_mods:int, is_lib:int) -> int =
       (nfns <= 0 || (is_lib == 0 && main_idx < 0)) ? (
         sq(3, sys_write(1, "O32_EMIT_ERR=NO_MAIN_OR_FNS\n", 28))
       ) : (
-        let b3z = iterate(sym_zero_step, 2048, b3) in
+        let b3z = iterate(sym_zero_step, 256, b3) in
         let b4 = iterate(assign_sym_step, nfns, b3z) in
         let b5 = iterate(emit_fn_ordered_step, nfns, b4) in
         let err = bslice_get_u64_le(b5, 72) in
