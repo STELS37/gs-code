@@ -1758,7 +1758,6 @@
       "tool": "gs-seed",
       "inputs": [
         "integration/pkg-cli-gs/gs_pkg_cli_work_gate.gs",
-        "integration/pkg-cli-gs/SHA256SUMS",
         "bootstrap/gs-seed.x86_64.elf",
         "integration/pkg-cli-gs/pkg-cli-parts/gs_pkg_cli_p01.gs",
         "integration/pkg-cli-gs/pkg-cli-parts/gs_pkg_cli_p02.gs",
@@ -2708,7 +2707,6 @@
         "apps/pure-gs/office-managers-os/main-parts/main_p01.gs",
         "apps/pure-gs/office-managers-os/main-parts/main_p02.gs",
         "examples/universal-game-exam/game_core.gs",
-        "examples/universal-game-exam/SHA256SUMS",
         "bootstrap/gs-seed.x86_64.elf"
       ],
       "depends_on": [],
@@ -2824,7 +2822,6 @@
       "empty_env": true,
       "inputs": [
         "integration/pkg-cli-gs/gs_pkg_cli_work_gate.gs",
-        "integration/pkg-cli-gs/SHA256SUMS",
         "CONTINUATION.jsonl",
         "integration/pkg-cli-gs/pkg-cli-parts/gs_pkg_cli_p01.gs",
         "integration/pkg-cli-gs/pkg-cli-parts/gs_pkg_cli_p02.gs",
@@ -3222,13 +3219,14 @@
       "inputs": [
         "tools/gs-canon/gs_schema_gate.gs",
         "std/manifest.tsv",
-        "std/SHA256SUMS",
         "bootstrap/gs-seed.x86_64.elf",
-        "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
+        "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs",
+        "bootstrap/stages/SHA256SUMS"
       ],
       "depends_on": [],
       "expected": {
-        "exit_code": 0
+        "exit_code": 0,
+        "description": "Pure-GS schema + FIPS 180-4 SHA-256 gate verifies std/manifest.tsv and pinned bootstrap/stages/SHA256SUMS"
       },
       "real_failures": [
         "std_manifest_schema_invalid",
@@ -3244,7 +3242,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_schema_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_schema_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_schema_gate.gs \"$CAS\" --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" std/manifest.tsv std/SHA256SUMS >/dev/null && env -i PATH=\"\" \"$CAS\" /dev/null selfhost-pure-gs/runtime/SHA256SUMS >/dev/null"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_schema_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_schema_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_schema_gate.gs \"$CAS\" --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" std/manifest.tsv bootstrap/stages/SHA256SUMS >/dev/null"
       ],
       "status": "active",
       "category": "std-and-services"
@@ -3383,14 +3381,12 @@
       "tool": "gs-seed",
       "inputs": [
         "tools/gs-canon/gs_sha256sums_elf_guard.gs",
-        "bootstrap/stages/SHA256SUMS",
-        "scripts/pure-gs/SHA256SUMS",
-        "integration/evolution-core/SHA256SUMS"
+        "bootstrap/stages/SHA256SUMS"
       ],
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "GS_SUMS_ELF_ST 2/2 OK and GS_SUMS_ELF_OK on bootstrap/stages, scripts/pure-gs, integration/evolution-core SHA256SUMS"
+        "description": "GS_SUMS_ELF_ST 2/2 OK and GS_SUMS_ELF_OK on pinned bootstrap/stages/SHA256SUMS"
       },
       "real_failures": [
         "evicted_elf_entry_left_in_sha256sums"
@@ -3404,7 +3400,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_sha256sums_elf_guard.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_sha256sums_elf_guard.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_sha256sums_elf_guard.gs \"$CAS\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --selftest >/dev/null && env -i PATH=\"\" \"$CAS\" bootstrap/stages/SHA256SUMS >/dev/null && env -i PATH=\"\" \"$CAS\" scripts/pure-gs/SHA256SUMS >/dev/null && env -i PATH=\"\" \"$CAS\" integration/evolution-core/SHA256SUMS >/dev/null"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_sha256sums_elf_guard.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_sha256sums_elf_guard.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_sha256sums_elf_guard.gs \"$CAS\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --selftest >/dev/null && env -i PATH=\"\" \"$CAS\" bootstrap/stages/SHA256SUMS >/dev/null"
       ],
       "status": "active"
     },
@@ -3448,13 +3444,12 @@
       "source": "tools/gs-arena-gate/gs_topology_guard.gs",
       "tool": "gs-seed",
       "inputs": [
-        "tools/gs-arena-gate/gs_topology_guard.gs",
-        "SHA256SUMS.registry"
+        "tools/gs-arena-gate/gs_topology_guard.gs"
       ],
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "Contour 5 topology invariant (<1200 files, <=40 SHA256SUMS) pure-GS selftest returns i64 LE 0"
+        "description": "Contour 5 topology invariant (<1200 files, <=1 SHA256SUMS) pure-GS selftest returns i64 LE 0"
       },
       "real_failures": [
         "repo_file_count_exceeds_1200",
@@ -3469,7 +3464,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_topology_guard.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-arena-gate/gs_topology_guard.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-arena-gate/gs_topology_guard.gs \"$CAS\" --no-isolate --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; OUT=$(env -i PATH=\"\" \"$CAS\" | od -An -td8 | tr -d \" \\n\"); test \"$OUT\" = \"0\" && FC=$(git ls-files | wc -l | tr -d \" \"); SC=$(git ls-files | grep -E \"(^|/)SHA256SUMS$\" | wc -l | tr -d \" \"); test \"$FC\" -lt 1200 && test \"$SC\" -le 40"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_topology_guard.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-arena-gate/gs_topology_guard.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-arena-gate/gs_topology_guard.gs \"$CAS\" --no-isolate --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; OUT=$(env -i PATH=\"\" \"$CAS\" | od -An -td8 | tr -d \" \\n\"); test \"$OUT\" = \"0\" && FC=$(git ls-files | wc -l | tr -d \" \"); SC=$(git ls-files | grep -E \"(^|/)SHA256SUMS$\" | wc -l | tr -d \" \"); test \"$FC\" -lt 1200 && test \"$SC\" -le 1"
       ],
       "status": "active"
     },
