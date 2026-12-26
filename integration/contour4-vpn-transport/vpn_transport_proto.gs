@@ -334,9 +334,6 @@ fn x25519_base(b:int, out_off:int, k_off:int) -> int =
   let b0 = zero_bytes(b, u9, 32) in
   let b1 = wr8(b0, u9, 9) in
   x25519_scalarmult(b1, out_off, k_off, u9);
-effect(mmap)
-fn gsvt_is_zero32(b:int, off:int) -> int =
-  ct_eq(b, off, 1344, 32);
 fn sha256_k(i:int) -> int =
   i < 32 ? (
     i < 16 ? (
