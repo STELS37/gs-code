@@ -23,8 +23,7 @@ effect(mmap) fn mh_put16_le(b:int, o:int, v:int) -> int =
 effect(mmap) fn mh_get32_le(b:int, o:int) -> int = mh_gb(b, o) | (mh_gb(b, o + 1) << 8) | (mh_gb(b, o + 2) << 16) | (mh_gb(b, o + 3) << 24);
 
 effect(mmap) fn mh_put32_le(b:int, o:int, v:int) -> int =
-  let _0 = mh_sb(b, o, v & 255) in let _1 = mh_sb(b, o + 1, (v >> 8) & 255) in
-  let _2 = mh_sb(b, o + 2, (v >> 16) & 255) in let _3 = mh_sb(b, o + 3, (v >> 24) & 255) in
+  let _0 = mh_sb(b, o, v & 255) in let _1 = mh_sb(b, o + 1, (v >> 8) & 255) in let _2 = mh_sb(b, o + 2, (v >> 16) & 255) in let _3 = mh_sb(b, o + 3, (v >> 24) & 255) in
   (_0 + _1 + _2 + _3) & 0;
 
 effect(mmap) fn mh_get64(b:int, o:int) -> int =
@@ -32,171 +31,104 @@ effect(mmap) fn mh_get64(b:int, o:int) -> int =
   | (mh_gb(b, o + 4) << 32) | (mh_gb(b, o + 5) << 40) | (mh_gb(b, o + 6) << 48) | (mh_gb(b, o + 7) << 56);
 
 effect(mmap) fn mh_put64(b:int, o:int, v:int) -> int =
-  let _0 = mh_sb(b, o, v & 255) in let _1 = mh_sb(b, o + 1, (v >> 8) & 255) in
-  let _2 = mh_sb(b, o + 2, (v >> 16) & 255) in let _3 = mh_sb(b, o + 3, (v >> 24) & 255) in
-  let _4 = mh_sb(b, o + 4, (v >> 32) & 255) in let _5 = mh_sb(b, o + 5, (v >> 40) & 255) in
-  let _6 = mh_sb(b, o + 6, (v >> 48) & 255) in let _7 = mh_sb(b, o + 7, (v >> 56) & 255) in
+  let _0 = mh_sb(b, o, v & 255) in let _1 = mh_sb(b, o + 1, (v >> 8) & 255) in let _2 = mh_sb(b, o + 2, (v >> 16) & 255) in let _3 = mh_sb(b, o + 3, (v >> 24) & 255) in
+  let _4 = mh_sb(b, o + 4, (v >> 32) & 255) in let _5 = mh_sb(b, o + 5, (v >> 40) & 255) in let _6 = mh_sb(b, o + 6, (v >> 48) & 255) in let _7 = mh_sb(b, o + 7, (v >> 56) & 255) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0;
 
 // Word-packed immutable string pool (1648 bytes) in arena at mem + 58368
 effect(mmap) fn mh_ip0(sp:int) -> int =
-  let z0 = mh_put64(sp, 0, 168626701) in let z1 = mh_put64(sp, 8, 8243107338930713204) in
-  let z2 = mh_put64(sp, 16, 7956000646299018541) in let z3 = mh_put64(sp, 24, 14951) in
-  let z4 = mh_put64(sp, 32, 3275364211029340003) in let z5 = mh_put64(sp, 40, 16440397810001260) in
-  let z6 = mh_put64(sp, 48, 542393671) in let z7 = mh_put64(sp, 56, 138853699408) in
-  let z8 = mh_put64(sp, 64, 2335244415630927919) in let z9 = mh_put64(sp, 72, 7813589722905666351) in
-  let z10 = mh_put64(sp, 80, 2335244415630927917) in let z11 = mh_put64(sp, 88, 9140671292469807) in
-  let z12 = mh_put64(sp, 96, 139324517679) in let z13 = mh_put64(sp, 104, 6874584755139080820) in
-  let z14 = mh_put64(sp, 112, 6447468) in let z15 = mh_put64(sp, 120, 8587853716574401071) in
-  let z16 = mh_put64(sp, 128, 6647401) in let z17 = mh_put64(sp, 136, 7578825225578899055) in
-  let z18 = mh_put64(sp, 144, 3273098156185056366) in let z19 = mh_put64(sp, 152, 8318822956397388141) in
-  let z20 = mh_put64(sp, 160, 7867055601730610799) in let z21 = mh_put64(sp, 168, 8389772289086613857) in
-  let z22 = mh_put64(sp, 176, 6647145) in let z23 = mh_put64(sp, 184, 37832024485922) in
-  let z24 = mh_put64(sp, 192, 577005858) in let z25 = mh_put64(sp, 200, 58) in
-  let z26 = mh_put64(sp, 208, 34) in let z27 = mh_put64(sp, 216, 7165352825788262946) in
-  let z28 = mh_put64(sp, 224, 9623124175895074) in let z29 = mh_put64(sp, 232, 7165352825788262946) in
-  let z30 = mh_put64(sp, 240, 2463519789027441186) in let z31 = mh_put64(sp, 248, 2478228189380701474) in
+  let z0 = mh_put64(sp, 0, 168626701) in let z1 = mh_put64(sp, 8, 8243107338930713204) in let z2 = mh_put64(sp, 16, 7956000646299018541) in let z3 = mh_put64(sp, 24, 14951) in
+  let z4 = mh_put64(sp, 32, 3275364211029340003) in let z5 = mh_put64(sp, 40, 16440397810001260) in let z6 = mh_put64(sp, 48, 542393671) in let z7 = mh_put64(sp, 56, 138853699408) in
+  let z8 = mh_put64(sp, 64, 2335244415630927919) in let z9 = mh_put64(sp, 72, 7813589722905666351) in let z10 = mh_put64(sp, 80, 2335244415630927917) in let z11 = mh_put64(sp, 88, 9140671292469807) in
+  let z12 = mh_put64(sp, 96, 139324517679) in let z13 = mh_put64(sp, 104, 6874584755139080820) in let z14 = mh_put64(sp, 112, 6447468) in let z15 = mh_put64(sp, 120, 8587853716574401071) in
+  let z16 = mh_put64(sp, 128, 6647401) in let z17 = mh_put64(sp, 136, 7578825225578899055) in let z18 = mh_put64(sp, 144, 3273098156185056366) in let z19 = mh_put64(sp, 152, 8318822956397388141) in
+  let z20 = mh_put64(sp, 160, 7867055601730610799) in let z21 = mh_put64(sp, 168, 8389772289086613857) in let z22 = mh_put64(sp, 176, 6647145) in let z23 = mh_put64(sp, 184, 37832024485922) in
+  let z24 = mh_put64(sp, 192, 577005858) in let z25 = mh_put64(sp, 200, 58) in let z26 = mh_put64(sp, 208, 34) in let z27 = mh_put64(sp, 216, 7165352825788262946) in
+  let z28 = mh_put64(sp, 224, 9623124175895074) in let z29 = mh_put64(sp, 232, 7165352825788262946) in let z30 = mh_put64(sp, 240, 2463519789027441186) in let z31 = mh_put64(sp, 248, 2478228189380701474) in
   (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23 + z24 + z25 + z26 + z27 + z28 + z29 + z30 + z31) & 0;
 
 effect(mmap) fn mh_ip1(sp:int) -> int =
-  let z32 = mh_put64(sp, 256, 2482728546290987554) in let z33 = mh_put64(sp, 264, 9695972195198242) in
-  let z34 = mh_put64(sp, 272, 37827629379618) in let z35 = mh_put64(sp, 280, 7809639177543117090) in
-  let z36 = mh_put64(sp, 288, 577075817) in let z37 = mh_put64(sp, 296, 7022364572722097442) in
-  let z38 = mh_put64(sp, 304, 577992052) in let z39 = mh_put64(sp, 312, 7018141348559809826) in
-  let z40 = mh_put64(sp, 320, 8804) in let z41 = mh_put64(sp, 328, 1886221359) in
-  let z42 = mh_put64(sp, 336, 3543824036068086856) in let z43 = mh_put64(sp, 344, 21197622919311904) in
-  let z44 = mh_put64(sp, 352, 3543824036068086856) in let z45 = mh_put64(sp, 360, 7233135182548579360) in
-  let z46 = mh_put64(sp, 368, 8391162085809410592) in let z47 = mh_put64(sp, 376, 3543824036068086856) in
-  let z48 = mh_put64(sp, 384, 8390010531036017696) in let z49 = mh_put64(sp, 392, 110425579406880) in
-  let z50 = mh_put64(sp, 400, 3543824036068086856) in let z51 = mh_put64(sp, 408, 8387194681774060576) in
-  let z52 = mh_put64(sp, 416, 2338616487853715304) in let z53 = mh_put64(sp, 424, 28259061315955777) in
-  let z54 = mh_put64(sp, 432, 3543824036068086856) in let z55 = mh_put64(sp, 440, 8746360050558252064) in
-  let z56 = mh_put64(sp, 448, 8029729158724677484) in let z57 = mh_put64(sp, 456, 111494975015968) in
-  let z58 = mh_put64(sp, 464, 7954892334481738253) in let z59 = mh_put64(sp, 472, 2322280091609214324) in
-  let z60 = mh_put64(sp, 480, 8386093285582598241) in let z61 = mh_put64(sp, 488, 7957705966486450025) in
-  let z62 = mh_put64(sp, 496, 7954892334481738253) in let z63 = mh_put64(sp, 504, 7526754601086496116) in
+  let z32 = mh_put64(sp, 256, 2482728546290987554) in let z33 = mh_put64(sp, 264, 9695972195198242) in let z34 = mh_put64(sp, 272, 37827629379618) in let z35 = mh_put64(sp, 280, 7809639177543117090) in
+  let z36 = mh_put64(sp, 288, 577075817) in let z37 = mh_put64(sp, 296, 7022364572722097442) in let z38 = mh_put64(sp, 304, 577992052) in let z39 = mh_put64(sp, 312, 7018141348559809826) in
+  let z40 = mh_put64(sp, 320, 8804) in let z41 = mh_put64(sp, 328, 1886221359) in let z42 = mh_put64(sp, 336, 3543824036068086856) in let z43 = mh_put64(sp, 344, 21197622919311904) in
+  let z44 = mh_put64(sp, 352, 3543824036068086856) in let z45 = mh_put64(sp, 360, 7233135182548579360) in let z46 = mh_put64(sp, 368, 8391162085809410592) in let z47 = mh_put64(sp, 376, 3543824036068086856) in
+  let z48 = mh_put64(sp, 384, 8390010531036017696) in let z49 = mh_put64(sp, 392, 110425579406880) in let z50 = mh_put64(sp, 400, 3543824036068086856) in let z51 = mh_put64(sp, 408, 8387194681774060576) in
+  let z52 = mh_put64(sp, 416, 2338616487853715304) in let z53 = mh_put64(sp, 424, 28259061315955777) in let z54 = mh_put64(sp, 432, 3543824036068086856) in let z55 = mh_put64(sp, 440, 8746360050558252064) in
+  let z56 = mh_put64(sp, 448, 8029729158724677484) in let z57 = mh_put64(sp, 456, 111494975015968) in let z58 = mh_put64(sp, 464, 7954892334481738253) in let z59 = mh_put64(sp, 472, 2322280091609214324) in
+  let z60 = mh_put64(sp, 480, 8386093285582598241) in let z61 = mh_put64(sp, 488, 7957705966486450025) in let z62 = mh_put64(sp, 496, 7954892334481738253) in let z63 = mh_put64(sp, 504, 7526754601086496116) in
   (z32 + z33 + z34 + z35 + z36 + z37 + z38 + z39 + z40 + z41 + z42 + z43 + z44 + z45 + z46 + z47 + z48 + z49 + z50 + z51 + z52 + z53 + z54 + z55 + z56 + z57 + z58 + z59 + z60 + z61 + z62 + z63) & 0;
 
 effect(mmap) fn mh_ip2(sp:int) -> int =
-  let z64 = mh_put64(sp, 512, 8250) in let z65 = mh_put64(sp, 520, 7162252202994764301) in
-  let z66 = mh_put64(sp, 528, 7810121614123559284) in let z67 = mh_put64(sp, 536, 2829086592693103) in
-  let z68 = mh_put64(sp, 544, 8102660104549704315) in let z69 = mh_put64(sp, 552, 2463519789029139043) in
-  let z70 = mh_put64(sp, 560, 63919387910700) in let z71 = mh_put64(sp, 568, 1819047278) in
-  let z72 = mh_put64(sp, 576, 44) in let z73 = mh_put64(sp, 584, 7018360988809241211) in
-  let z74 = mh_put64(sp, 592, 8246765065116939116) in let z75 = mh_put64(sp, 600, 7233170375677473391) in
-  let z76 = mh_put64(sp, 608, 8391162085809418847) in let z77 = mh_put64(sp, 616, 32034) in
-  let z78 = mh_put64(sp, 624, 7018360988809241211) in let z79 = mh_put64(sp, 632, 8246765065116939116) in
-  let z80 = mh_put64(sp, 640, 7021787066214281839) in let z81 = mh_put64(sp, 648, 7957688327995287917) in
-  let z82 = mh_put64(sp, 656, 35222255368236134) in let z83 = mh_put64(sp, 664, 7018360988809241211) in
-  let z84 = mh_put64(sp, 672, 8246765065116939116) in let z85 = mh_put64(sp, 680, 8387229874819068527) in
-  let z86 = mh_put64(sp, 688, 6878245050739093352) in let z87 = mh_put64(sp, 696, 2478217258605505633) in
-  let z88 = mh_put64(sp, 704, 125) in let z89 = mh_put64(sp, 712, 7018360988809241211) in
-  let z90 = mh_put64(sp, 720, 8246765065116939116) in let z91 = mh_put64(sp, 728, 8390045724097802863) in
-  let z92 = mh_put64(sp, 736, 9016879829528569439) in let z93 = mh_put64(sp, 744, 7018360988809241211) in
-  let z94 = mh_put64(sp, 752, 8246765065116939116) in let z95 = mh_put64(sp, 760, 8746395243636748911) in
+  let z64 = mh_put64(sp, 512, 8250) in let z65 = mh_put64(sp, 520, 7162252202994764301) in let z66 = mh_put64(sp, 528, 7810121614123559284) in let z67 = mh_put64(sp, 536, 2829086592693103) in
+  let z68 = mh_put64(sp, 544, 8102660104549704315) in let z69 = mh_put64(sp, 552, 2463519789029139043) in let z70 = mh_put64(sp, 560, 63919387910700) in let z71 = mh_put64(sp, 568, 1819047278) in
+  let z72 = mh_put64(sp, 576, 44) in let z73 = mh_put64(sp, 584, 7018360988809241211) in let z74 = mh_put64(sp, 592, 8246765065116939116) in let z75 = mh_put64(sp, 600, 7233170375677473391) in
+  let z76 = mh_put64(sp, 608, 8391162085809418847) in let z77 = mh_put64(sp, 616, 32034) in let z78 = mh_put64(sp, 624, 7018360988809241211) in let z79 = mh_put64(sp, 632, 8246765065116939116) in
+  let z80 = mh_put64(sp, 640, 7021787066214281839) in let z81 = mh_put64(sp, 648, 7957688327995287917) in let z82 = mh_put64(sp, 656, 35222255368236134) in let z83 = mh_put64(sp, 664, 7018360988809241211) in
+  let z84 = mh_put64(sp, 672, 8246765065116939116) in let z85 = mh_put64(sp, 680, 8387229874819068527) in let z86 = mh_put64(sp, 688, 6878245050739093352) in let z87 = mh_put64(sp, 696, 2478217258605505633) in
+  let z88 = mh_put64(sp, 704, 125) in let z89 = mh_put64(sp, 712, 7018360988809241211) in let z90 = mh_put64(sp, 720, 8246765065116939116) in let z91 = mh_put64(sp, 728, 8390045724097802863) in
+  let z92 = mh_put64(sp, 736, 9016879829528569439) in let z93 = mh_put64(sp, 744, 7018360988809241211) in let z94 = mh_put64(sp, 752, 8246765065116939116) in let z95 = mh_put64(sp, 760, 8746395243636748911) in
   (z64 + z65 + z66 + z67 + z68 + z69 + z70 + z71 + z72 + z73 + z74 + z75 + z76 + z77 + z78 + z79 + z80 + z81 + z82 + z83 + z84 + z85 + z86 + z87 + z88 + z89 + z90 + z91 + z92 + z93 + z94 + z95) & 0;
 
 effect(mmap) fn mh_ip3(sp:int) -> int =
-  let z96 = mh_put64(sp, 768, 8029764613679705964) in let z97 = mh_put64(sp, 776, 9016880898924178527) in
-  let z98 = mh_put64(sp, 784, 8247280737127965307) in let z99 = mh_put64(sp, 792, 7233174017407739253) in
-  let z100 = mh_put64(sp, 800, 3199092244753293945) in let z101 = mh_put64(sp, 808, 2482456962322952994) in
-  let z102 = mh_put64(sp, 816, 7526760042811892282) in let z103 = mh_put64(sp, 824, 8534995788989473401) in
-  let z104 = mh_put64(sp, 832, 7741443917553689449) in let z105 = mh_put64(sp, 840, 8317692706002447394) in
-  let z106 = mh_put64(sp, 848, 7431566254771695472) in let z107 = mh_put64(sp, 856, 7795009067167657331) in
-  let z108 = mh_put64(sp, 864, 7311068618033422953) in let z109 = mh_put64(sp, 872, 2466321603649696626) in
-  let z110 = mh_put64(sp, 880, 2465502217284824624) in let z111 = mh_put64(sp, 888, 125) in
-  let z112 = mh_put64(sp, 896, 8247280737127965307) in let z113 = mh_put64(sp, 904, 7233174017407739253) in
-  let z114 = mh_put64(sp, 912, 3199092244753293945) in let z115 = mh_put64(sp, 920, 2482456962322952994) in
-  let z116 = mh_put64(sp, 928, 7526760042811892282) in let z117 = mh_put64(sp, 936, 8534995788989473401) in
-  let z118 = mh_put64(sp, 944, 7741443917553689449) in let z119 = mh_put64(sp, 952, 8317692706002447394) in
-  let z120 = mh_put64(sp, 960, 7431566254771695472) in let z121 = mh_put64(sp, 968, 7795009067167657331) in
-  let z122 = mh_put64(sp, 976, 7020867917044736617) in let z123 = mh_put64(sp, 984, 8224271359147537525) in
-  let z124 = mh_put64(sp, 992, 8247280737362141541) in let z125 = mh_put64(sp, 1000, 8243124582118942069) in
-  let z126 = mh_put64(sp, 1008, 3468398582584797555) in let z127 = mh_put64(sp, 1016, 9016830122777260846) in
+  let z96 = mh_put64(sp, 768, 8029764613679705964) in let z97 = mh_put64(sp, 776, 9016880898924178527) in let z98 = mh_put64(sp, 784, 8247280737127965307) in let z99 = mh_put64(sp, 792, 7233174017407739253) in
+  let z100 = mh_put64(sp, 800, 3199092244753293945) in let z101 = mh_put64(sp, 808, 2482456962322952994) in let z102 = mh_put64(sp, 816, 7526760042811892282) in let z103 = mh_put64(sp, 824, 8534995788989473401) in
+  let z104 = mh_put64(sp, 832, 7741443917553689449) in let z105 = mh_put64(sp, 840, 8317692706002447394) in let z106 = mh_put64(sp, 848, 7431566254771695472) in let z107 = mh_put64(sp, 856, 7795009067167657331) in
+  let z108 = mh_put64(sp, 864, 7311068618033422953) in let z109 = mh_put64(sp, 872, 2466321603649696626) in let z110 = mh_put64(sp, 880, 2465502217284824624) in let z111 = mh_put64(sp, 888, 125) in
+  let z112 = mh_put64(sp, 896, 8247280737127965307) in let z113 = mh_put64(sp, 904, 7233174017407739253) in let z114 = mh_put64(sp, 912, 3199092244753293945) in let z115 = mh_put64(sp, 920, 2482456962322952994) in
+  let z116 = mh_put64(sp, 928, 7526760042811892282) in let z117 = mh_put64(sp, 936, 8534995788989473401) in let z118 = mh_put64(sp, 944, 7741443917553689449) in let z119 = mh_put64(sp, 952, 8317692706002447394) in
+  let z120 = mh_put64(sp, 960, 7431566254771695472) in let z121 = mh_put64(sp, 968, 7795009067167657331) in let z122 = mh_put64(sp, 976, 7020867917044736617) in let z123 = mh_put64(sp, 984, 8224271359147537525) in
+  let z124 = mh_put64(sp, 992, 8247280737362141541) in let z125 = mh_put64(sp, 1000, 8243124582118942069) in let z126 = mh_put64(sp, 1008, 3468398582584797555) in let z127 = mh_put64(sp, 1016, 9016830122777260846) in
   (z96 + z97 + z98 + z99 + z100 + z101 + z102 + z103 + z104 + z105 + z106 + z107 + z108 + z109 + z110 + z111 + z112 + z113 + z114 + z115 + z116 + z117 + z118 + z119 + z120 + z121 + z122 + z123 + z124 + z125 + z126 + z127) & 0;
 
 effect(mmap) fn mh_ip4(sp:int) -> int =
-  let z128 = mh_put64(sp, 1024, 4189036426395018530) in let z129 = mh_put64(sp, 1032, 4189022085447885435) in
-  let z130 = mh_put64(sp, 1040, 2462396079890641709) in let z131 = mh_put64(sp, 1048, 2478500838183757165) in
-  let z132 = mh_put64(sp, 1056, 7596553832753603130) in let z133 = mh_put64(sp, 1064, 8315181416903237476) in
-  let z134 = mh_put64(sp, 1072, 2105352820) in let z135 = mh_put64(sp, 1080, 2482728546290987554) in
-  let z136 = mh_put64(sp, 1088, 2105375546) in let z137 = mh_put64(sp, 1096, 2482728546290987554) in
-  let z138 = mh_put64(sp, 1104, 8031166572806699834) in let z139 = mh_put64(sp, 1112, 7598542775871369059) in
-  let z140 = mh_put64(sp, 1120, 3616445623364120175) in let z141 = mh_put64(sp, 1128, 2465213015745637685) in
-  let z142 = mh_put64(sp, 1136, 7593739056998195756) in let z143 = mh_put64(sp, 1144, 4189037482806110572) in
-  let z144 = mh_put64(sp, 1152, 2482447045478326907) in let z145 = mh_put64(sp, 1160, 7310224194631727930) in
-  let z146 = mh_put64(sp, 1168, 8027224647565407858) in let z147 = mh_put64(sp, 1176, 7308604895944981026) in
-  let z148 = mh_put64(sp, 1184, 8587643636800436770) in let z149 = mh_put64(sp, 1192, 8319395793465336421) in
-  let z150 = mh_put64(sp, 1200, 2482731787817805613) in let z151 = mh_put64(sp, 1208, 8028074745930326572) in
-  let z152 = mh_put64(sp, 1216, 3329055333824471662) in let z153 = mh_put64(sp, 1224, 35322348487260468) in
-  let z154 = mh_put64(sp, 1232, 2482728546290987554) in let z155 = mh_put64(sp, 1240, 8375044301870234426) in
-  let z156 = mh_put64(sp, 1248, 7022364309588374898) in let z157 = mh_put64(sp, 1256, 7307128028490069364) in
-  let z158 = mh_put64(sp, 1264, 2462381001103666273) in let z159 = mh_put64(sp, 1272, 8245933083814097524) in
+  let z128 = mh_put64(sp, 1024, 4189036426395018530) in let z129 = mh_put64(sp, 1032, 4189022085447885435) in let z130 = mh_put64(sp, 1040, 2462396079890641709) in let z131 = mh_put64(sp, 1048, 2478500838183757165) in
+  let z132 = mh_put64(sp, 1056, 7596553832753603130) in let z133 = mh_put64(sp, 1064, 8315181416903237476) in let z134 = mh_put64(sp, 1072, 2105352820) in let z135 = mh_put64(sp, 1080, 2482728546290987554) in
+  let z136 = mh_put64(sp, 1088, 2105375546) in let z137 = mh_put64(sp, 1096, 2482728546290987554) in let z138 = mh_put64(sp, 1104, 8031166572806699834) in let z139 = mh_put64(sp, 1112, 7598542775871369059) in
+  let z140 = mh_put64(sp, 1120, 3616445623364120175) in let z141 = mh_put64(sp, 1128, 2465213015745637685) in let z142 = mh_put64(sp, 1136, 7593739056998195756) in let z143 = mh_put64(sp, 1144, 4189037482806110572) in
+  let z144 = mh_put64(sp, 1152, 2482447045478326907) in let z145 = mh_put64(sp, 1160, 7310224194631727930) in let z146 = mh_put64(sp, 1168, 8027224647565407858) in let z147 = mh_put64(sp, 1176, 7308604895944981026) in
+  let z148 = mh_put64(sp, 1184, 8587643636800436770) in let z149 = mh_put64(sp, 1192, 8319395793465336421) in let z150 = mh_put64(sp, 1200, 2482731787817805613) in let z151 = mh_put64(sp, 1208, 8028074745930326572) in
+  let z152 = mh_put64(sp, 1216, 3329055333824471662) in let z153 = mh_put64(sp, 1224, 35322348487260468) in let z154 = mh_put64(sp, 1232, 2482728546290987554) in let z155 = mh_put64(sp, 1240, 8375044301870234426) in
+  let z156 = mh_put64(sp, 1248, 7022364309588374898) in let z157 = mh_put64(sp, 1256, 7307128028490069364) in let z158 = mh_put64(sp, 1264, 2462381001103666273) in let z159 = mh_put64(sp, 1272, 8245933083814097524) in
   (z128 + z129 + z130 + z131 + z132 + z133 + z134 + z135 + z136 + z137 + z138 + z139 + z140 + z141 + z142 + z143 + z144 + z145 + z146 + z147 + z148 + z149 + z150 + z151 + z152 + z153 + z154 + z155 + z156 + z157 + z158 + z159) & 0;
 
 effect(mmap) fn mh_ip5(sp:int) -> int =
-  let z160 = mh_put64(sp, 1280, 8803819733372248692) in let z161 = mh_put64(sp, 1288, 7161402270812172901) in
-  let z162 = mh_put64(sp, 1296, 7598542776403373090) in let z163 = mh_put64(sp, 1304, 3687938068425371247) in
-  let z164 = mh_put64(sp, 1312, 35321957997687854) in let z165 = mh_put64(sp, 1320, 4189036426395018530) in
-  let z166 = mh_put64(sp, 1328, 4189022085447885435) in let z167 = mh_put64(sp, 1336, 2462398278913897261) in
-  let z168 = mh_put64(sp, 1344, 2478500838183757165) in let z169 = mh_put64(sp, 1352, 7376729563716395578) in
-  let z170 = mh_put64(sp, 1360, 7954874699247415919) in let z171 = mh_put64(sp, 1368, 8224034) in
-  let z172 = mh_put64(sp, 1376, 4189036426395018530) in let z173 = mh_put64(sp, 1384, 4189022085447885435) in
-  let z174 = mh_put64(sp, 1392, 2462397179301606189) in let z175 = mh_put64(sp, 1400, 2478500838183757165) in
-  let z176 = mh_put64(sp, 1408, 7953196848916668986) in let z177 = mh_put64(sp, 1416, 6879089467298113135) in
-  let z178 = mh_put64(sp, 1424, 9016879790722474342) in let z179 = mh_put64(sp, 1432, 125) in
-  let z180 = mh_put64(sp, 1440, 2482728546290987554) in let z181 = mh_put64(sp, 1448, 8375044301870234426) in
-  let z182 = mh_put64(sp, 1456, 7381239407336322418) in let z183 = mh_put64(sp, 1464, 8375044353414687855) in
-  let z184 = mh_put64(sp, 1472, 8392847279494886770) in let z185 = mh_put64(sp, 1480, 975336293) in
-  let z186 = mh_put64(sp, 1488, 32125) in let z187 = mh_put64(sp, 1496, 4189036426395018530) in
-  let z188 = mh_put64(sp, 1504, 4189022085447885435) in let z189 = mh_put64(sp, 1512, 2462397179402269485) in
-  let z190 = mh_put64(sp, 1520, 2478500838183757165) in let z191 = mh_put64(sp, 1528, 7237117975334822458) in
+  let z160 = mh_put64(sp, 1280, 8803819733372248692) in let z161 = mh_put64(sp, 1288, 7161402270812172901) in let z162 = mh_put64(sp, 1296, 7598542776403373090) in let z163 = mh_put64(sp, 1304, 3687938068425371247) in
+  let z164 = mh_put64(sp, 1312, 35321957997687854) in let z165 = mh_put64(sp, 1320, 4189036426395018530) in let z166 = mh_put64(sp, 1328, 4189022085447885435) in let z167 = mh_put64(sp, 1336, 2462398278913897261) in
+  let z168 = mh_put64(sp, 1344, 2478500838183757165) in let z169 = mh_put64(sp, 1352, 7376729563716395578) in let z170 = mh_put64(sp, 1360, 7954874699247415919) in let z171 = mh_put64(sp, 1368, 8224034) in
+  let z172 = mh_put64(sp, 1376, 4189036426395018530) in let z173 = mh_put64(sp, 1384, 4189022085447885435) in let z174 = mh_put64(sp, 1392, 2462397179301606189) in let z175 = mh_put64(sp, 1400, 2478500838183757165) in
+  let z176 = mh_put64(sp, 1408, 7953196848916668986) in let z177 = mh_put64(sp, 1416, 6879089467298113135) in let z178 = mh_put64(sp, 1424, 9016879790722474342) in let z179 = mh_put64(sp, 1432, 125) in
+  let z180 = mh_put64(sp, 1440, 2482728546290987554) in let z181 = mh_put64(sp, 1448, 8375044301870234426) in let z182 = mh_put64(sp, 1456, 7381239407336322418) in let z183 = mh_put64(sp, 1464, 8375044353414687855) in
+  let z184 = mh_put64(sp, 1472, 8392847279494886770) in let z185 = mh_put64(sp, 1480, 975336293) in let z186 = mh_put64(sp, 1488, 32125) in let z187 = mh_put64(sp, 1496, 4189036426395018530) in
+  let z188 = mh_put64(sp, 1504, 4189022085447885435) in let z189 = mh_put64(sp, 1512, 2462397179402269485) in let z190 = mh_put64(sp, 1520, 2478500838183757165) in let z191 = mh_put64(sp, 1528, 7237117975334822458) in
   (z160 + z161 + z162 + z163 + z164 + z165 + z166 + z167 + z168 + z169 + z170 + z171 + z172 + z173 + z174 + z175 + z176 + z177 + z178 + z179 + z180 + z181 + z182 + z183 + z184 + z185 + z186 + z187 + z188 + z189 + z190 + z191) & 0;
 
 effect(mmap) fn mh_ip6(sp:int) -> int =
-  let z192 = mh_put64(sp, 1536, 8462094785013837407) in let z193 = mh_put64(sp, 1544, 538970317934) in
-  let z194 = mh_put64(sp, 1552, 3344889397793092655) in let z195 = mh_put64(sp, 1560, 7633012) in
-  let z196 = mh_put64(sp, 1568, 3399705549995865135) in let z197 = mh_put64(sp, 1576, 8319100071142716517) in
-  let z198 = mh_put64(sp, 1584, 25719) in let z199 = mh_put64(sp, 1592, 8587853716574401071) in
-  let z200 = mh_put64(sp, 1600, 516191252073) in let z201 = mh_put64(sp, 1608, 7021802516223521583) in
-  let z202 = mh_put64(sp, 1616, 7089066445470853476) in let z203 = mh_put64(sp, 1624, 24879) in
+  let z192 = mh_put64(sp, 1536, 8462094785013837407) in let z193 = mh_put64(sp, 1544, 538970317934) in let z194 = mh_put64(sp, 1552, 3344889397793092655) in let z195 = mh_put64(sp, 1560, 7633012) in
+  let z196 = mh_put64(sp, 1568, 3399705549995865135) in let z197 = mh_put64(sp, 1576, 8319100071142716517) in let z198 = mh_put64(sp, 1584, 25719) in let z199 = mh_put64(sp, 1592, 8587853716574401071) in
+  let z200 = mh_put64(sp, 1600, 516191252073) in let z201 = mh_put64(sp, 1608, 7021802516223521583) in let z202 = mh_put64(sp, 1616, 7089066445470853476) in let z203 = mh_put64(sp, 1624, 24879) in
   let z204 = mh_put64(sp, 1632, 7526748011702805874) in let z205 = mh_put64(sp, 1640, 47) in
   (z192 + z193 + z194 + z195 + z196 + z197 + z198 + z199 + z200 + z201 + z202 + z203 + z204 + z205) & 0;
 
 effect(mmap) fn mh_ip7(sp:int) -> int =
-  let y0 = mh_put64(sp, 1656, 7162252202994764301) in let y1 = mh_put64(sp, 1664, 7307970255671748980) in
-  let y2 = mh_put64(sp, 1672, 7311146959290331237) in let y3 = mh_put64(sp, 1680, 168626701) in
-  let y4 = mh_put64(sp, 1688, 7598807758576447331) in let y5 = mh_put64(sp, 1696, 8317986209774857839) in
-  let y6 = mh_put64(sp, 1704, 101) in let y7 = mh_put64(sp, 1712, 7310238724270485551) in
-  let y8 = mh_put64(sp, 1720, 7887036000209167980) in let y10 = mh_put64(sp, 1736, 7238242479528833583) in
-  let y11 = mh_put64(sp, 1744, 7165072175260722991) in let y12 = mh_put64(sp, 1752, 107) in
-  let y13 = mh_put64(sp, 1760, 2482728546290987554) in let y14 = mh_put64(sp, 1768, 8375044301870234426) in
-  let y15 = mh_put64(sp, 1776, 7022364309588374898) in let y16 = mh_put64(sp, 1784, 7307128028490069364) in
-  let y17 = mh_put64(sp, 1792, 2462381001103666273) in let y18 = mh_put64(sp, 1800, 8245933083814097524) in
-  let y19 = mh_put64(sp, 1808, 8803819733372248692) in let y20 = mh_put64(sp, 1816, 7161402270812172901) in
-  let y21 = mh_put64(sp, 1824, 3180223499858896173) in let y22 = mh_put64(sp, 1832, 7165072385714120482) in
-  let y23 = mh_put64(sp, 1840, 3809899) in let y24 = mh_put64(sp, 1848, 7021216768533340716) in
-  let y25 = mh_put64(sp, 1856, 249686091111) in let y26 = mh_put64(sp, 1864, 7234318610140963372) in
-  let y27 = mh_put64(sp, 1872, 14882) in let y28 = mh_put64(sp, 1880, 8028074745930326572) in
+  let y0 = mh_put64(sp, 1656, 7162252202994764301) in let y1 = mh_put64(sp, 1664, 7307970255671748980) in let y2 = mh_put64(sp, 1672, 7311146959290331237) in let y3 = mh_put64(sp, 1680, 168626701) in
+  let y4 = mh_put64(sp, 1688, 7598807758576447331) in let y5 = mh_put64(sp, 1696, 8317986209774857839) in let y6 = mh_put64(sp, 1704, 101) in let y7 = mh_put64(sp, 1712, 7310238724270485551) in
+  let y8 = mh_put64(sp, 1720, 7887036000209167980) in let y10 = mh_put64(sp, 1736, 7238242479528833583) in let y11 = mh_put64(sp, 1744, 7165072175260722991) in let y12 = mh_put64(sp, 1752, 107) in
+  let y13 = mh_put64(sp, 1760, 2482728546290987554) in let y14 = mh_put64(sp, 1768, 8375044301870234426) in let y15 = mh_put64(sp, 1776, 7022364309588374898) in let y16 = mh_put64(sp, 1784, 7307128028490069364) in
+  let y17 = mh_put64(sp, 1792, 2462381001103666273) in let y18 = mh_put64(sp, 1800, 8245933083814097524) in let y19 = mh_put64(sp, 1808, 8803819733372248692) in let y20 = mh_put64(sp, 1816, 7161402270812172901) in
+  let y21 = mh_put64(sp, 1824, 3180223499858896173) in let y22 = mh_put64(sp, 1832, 7165072385714120482) in let y23 = mh_put64(sp, 1840, 3809899) in let y24 = mh_put64(sp, 1848, 7021216768533340716) in
+  let y25 = mh_put64(sp, 1856, 249686091111) in let y26 = mh_put64(sp, 1864, 7234318610140963372) in let y27 = mh_put64(sp, 1872, 14882) in let y28 = mh_put64(sp, 1880, 8028074745930326572) in
   let y29 = mh_put64(sp, 1888, 3329055333824471662) in let y30 = mh_put64(sp, 1896, 137976398428468) in
   (y0 + y1 + y2 + y3 + y4 + y5 + y6 + y7 + y8 + y10 + y11 + y12 + y13 + y14 + y15 + y16 + y17 + y18 + y19 + y20 + y21 + y22 + y23 + y24 + y25 + y26 + y27 + y28 + y29 + y30) & 0;
 
 effect(mmap) fn mh_ip8(sp:int) -> int =
-  let _q1904_0 = mh_put64(sp, 1904, 6877953616018369826) in let _q1904_1 = mh_put64(sp, 1912, 9684925538198899) in
-  let _q1920_0 = mh_put64(sp, 1920, 7958535042360242210) in let _q1920_1 = mh_put64(sp, 1928, 34) in
-  let _q1936_0 = mh_put64(sp, 1936, 2482728546290987554) in let _q1936_1 = mh_put64(sp, 1944, 8375044301870234426) in
-  let _q1936_2 = mh_put64(sp, 1952, 8388350276937282930) in let _q1936_3 = mh_put64(sp, 1960, 3809907) in
-  let _q1968_0 = mh_put64(sp, 1968, 2482439370538361388) in let _q1968_1 = mh_put64(sp, 1976, 58) in
-  let _q1984_0 = mh_put64(sp, 1984, 8030867445569233452) in let _q1984_1 = mh_put64(sp, 1992, 975334243) in
+  let _q1904_0 = mh_put64(sp, 1904, 6877953616018369826) in let _q1904_1 = mh_put64(sp, 1912, 9684925538198899) in let _q1920_0 = mh_put64(sp, 1920, 7958535042360242210) in let _q1920_1 = mh_put64(sp, 1928, 34) in
+  let _q1936_0 = mh_put64(sp, 1936, 2482728546290987554) in let _q1936_1 = mh_put64(sp, 1944, 8375044301870234426) in let _q1936_2 = mh_put64(sp, 1952, 8388350276937282930) in let _q1936_3 = mh_put64(sp, 1960, 3809907) in
+  let _q1968_0 = mh_put64(sp, 1968, 2482439370538361388) in let _q1968_1 = mh_put64(sp, 1976, 58) in let _q1984_0 = mh_put64(sp, 1984, 8030867445569233452) in let _q1984_1 = mh_put64(sp, 1992, 975334243) in
   let _q2000_0 = mh_put64(sp, 2000, 32125) in
   (_q1904_0 + _q1904_1 + _q1920_0 + _q1920_1 + _q1936_0 + _q1936_1 + _q1936_2 + _q1936_3 + _q1968_0 + _q1968_1 + _q1984_0 + _q1984_1 + _q2000_0) & 0;
 
 effect(mmap) fn mh_init_pool(sp:int) -> int =
-  let p0 = mh_ip0(sp) in let p1 = mh_ip1(sp) in
-  let p2 = mh_ip2(sp) in let p3 = mh_ip3(sp) in
-  let p4 = mh_ip4(sp) in let p5 = mh_ip5(sp) in
-  let p6 = mh_ip6(sp) in let p7 = mh_ip7(sp) in
-  let p8 = mh_ip8(sp) in
+  let p0 = mh_ip0(sp) in let p1 = mh_ip1(sp) in let p2 = mh_ip2(sp) in let p3 = mh_ip3(sp) in let p4 = mh_ip4(sp) in let p5 = mh_ip5(sp) in let p6 = mh_ip6(sp) in let p7 = mh_ip7(sp) in let p8 = mh_ip8(sp) in
   (p0 + p1 + p2 + p3 + p4 + p5 + p6 + p7 + p8) & 0;
 
 // ---- String & decimal helpers ----
@@ -223,8 +155,7 @@ effect(mmap) fn mh_parse_u(ptr:int, off:int, maxn:int) -> int =
         (v4 * 10 + d5)))))));
 
 effect(mmap) fn mh_copy_bytes_step(acc:int, i:int, ctx:int) -> int =
-  let dst = mh_get64(ctx, 0) in let src = mh_get64(ctx, 8) in
-  let _w = mh_sb(dst, i, mh_gb(src, i)) in
+  let dst = mh_get64(ctx, 0) in let src = mh_get64(ctx, 8) in let _w = mh_sb(dst, i, mh_gb(src, i)) in
   acc + 1 + (_w & 0);
 
 effect(mmap) fn mh_copy_bytes(dst:int, src:int, len:int, ctx:int) -> int =
@@ -244,17 +175,11 @@ effect(mmap) fn mh_dec_len(v:int) -> int =
   (v >= 10 ? 2 : 1)))));
 
 effect(mmap) fn mh_put_dec(dst:int, pos:int, v:int, ctx:int) -> int =
-  let vv = v < 0 ? 0 : (v > 9999999 ? 9999999 : v) in let dl = mh_dec_len(vv) in
-  let d0 = vv % 10 in let q1 = vv / 10 in
-  let d1 = q1 % 10 in let q2 = q1 / 10 in
-  let d2 = q2 % 10 in let q3 = q2 / 10 in
-  let d3 = q3 % 10 in let q4 = q3 / 10 in
-  let d4 = q4 % 10 in let q5 = q4 / 10 in
-  let d5 = q5 % 10 in let d6 = (q5 / 10) % 10 in
+  let vv = v < 0 ? 0 : (v > 9999999 ? 9999999 : v) in let dl = mh_dec_len(vv) in let d0 = vv % 10 in let q1 = vv / 10 in let d1 = q1 % 10 in let q2 = q1 / 10 in let d2 = q2 % 10 in let q3 = q2 / 10 in
+  let d3 = q3 % 10 in let q4 = q3 / 10 in let d4 = q4 % 10 in let q5 = q4 / 10 in let d5 = q5 % 10 in let d6 = (q5 / 10) % 10 in
   let w6 = dl >= 7 ? mh_sb(dst, pos + dl - 7, 48 + d6) : 0 in let w5 = dl >= 6 ? mh_sb(dst, pos + dl - 6, 48 + d5) : 0 in
   let w4 = dl >= 5 ? mh_sb(dst, pos + dl - 5, 48 + d4) : 0 in let w3 = dl >= 4 ? mh_sb(dst, pos + dl - 4, 48 + d3) : 0 in
-  let w2 = dl >= 3 ? mh_sb(dst, pos + dl - 3, 48 + d2) : 0 in let w1 = dl >= 2 ? mh_sb(dst, pos + dl - 2, 48 + d1) : 0 in
-  let w0 = mh_sb(dst, pos + dl - 1, 48 + d0) in
+  let w2 = dl >= 3 ? mh_sb(dst, pos + dl - 3, 48 + d2) : 0 in let w1 = dl >= 2 ? mh_sb(dst, pos + dl - 2, 48 + d1) : 0 in let w0 = mh_sb(dst, pos + dl - 1, 48 + d0) in
   pos + dl + ((w6 + w5 + w4 + w3 + w2 + w1 + w0 + (ctx & 0)) & 0);
 
 effect(mmap) fn mh_mb(b:int, off:int, p:int, plen:int, i:int) -> int = i >= plen ? 1 : (mh_gb(b, off + i) == mh_gb(p, i) ? 1 : 0);
@@ -274,17 +199,14 @@ effect(mmap) fn mh_find_step(acc:int, i:int, ctx:int) -> int =
   let prev = mh_get64(ctx, 64) in
   prev != 0 ? (acc & 0) :
   (let b = mh_get64(ctx, 16) in
-   let blen = mh_get64(ctx, 24) in let pat = mh_get64(ctx, 32) in
-   let plen = mh_get64(ctx, 40) in let pos = mh_get64(ctx, 48) + i in
+   let blen = mh_get64(ctx, 24) in let pat = mh_get64(ctx, 32) in let plen = mh_get64(ctx, 40) in let pos = mh_get64(ctx, 48) + i in
    let m = (buf_byte(b, pos) & 255) != (buf_byte(pat, 0) & 255) ? 0 : mh_eq_n(b, pos, blen, pat, plen) in let _w = m == 1 ? mh_put64(ctx, 64, pos + 1) : 0 in
    (acc + _w) & 0);
 
 effect(mmap) fn mh_find(b:int, start:int, blen:int, pat:int, plen:int, ctx:int) -> int =
   plen <= 0 || start < 0 || start + plen > blen ? (0 - 1) :
   (let limit = blen - start - plen + 1 in
-   let _0 = mh_put64(ctx, 16, b) in let _1 = mh_put64(ctx, 24, blen) in
-   let _2 = mh_put64(ctx, 32, pat) in let _3 = mh_put64(ctx, 40, plen) in
-   let _4 = mh_put64(ctx, 48, start) in let _5 = mh_put64(ctx, 64, 0) in
+   let _0 = mh_put64(ctx, 16, b) in let _1 = mh_put64(ctx, 24, blen) in let _2 = mh_put64(ctx, 32, pat) in let _3 = mh_put64(ctx, 40, plen) in let _4 = mh_put64(ctx, 48, start) in let _5 = mh_put64(ctx, 64, 0) in
    let _it = iterate(mh_find_step, limit, 0, ctx + ((_0 + _1 + _2 + _3 + _4 + _5) & 0)) in let res = mh_get64(ctx, 64 + (_it & 0)) in
    res > 0 ? (res - 1) : (0 - 1));
 
@@ -295,14 +217,11 @@ effect(mmap) fn mh_ieq_b(b:int, off:int, blen:int, p:int, i:int) -> int = off + 
 effect(mmap) fn mh_ieq_te(b:int, off:int, blen:int, p:int) -> int =
   off + 18 > blen ? 0 :
   (let w0 = buf_u64(b, off) in
-   let m0 = w0 & 9187201950435737471 in
-   let l0 = w0 | (((((m0 + 4557430888798830399) & ((m0 + 2676586395008836901) ^ -1)) & (w0 ^ -1)) >> 2) & 2314885530818453536) in let q0 = buf_u64(p, 0) in
-   let mq0 = q0 & 9187201950435737471 in
-   let lp0 = q0 | (((((mq0 + 4557430888798830399) & ((mq0 + 2676586395008836901) ^ -1)) & (q0 ^ -1)) >> 2) & 2314885530818453536) in
+   let m0 = w0 & 9187201950435737471 in let l0 = w0 | (((((m0 + 4557430888798830399) & ((m0 + 2676586395008836901) ^ -1)) & (w0 ^ -1)) >> 2) & 2314885530818453536) in let q0 = buf_u64(p, 0) in
+   let mq0 = q0 & 9187201950435737471 in let lp0 = q0 | (((((mq0 + 4557430888798830399) & ((mq0 + 2676586395008836901) ^ -1)) & (q0 ^ -1)) >> 2) & 2314885530818453536) in
    l0 != lp0 ? 0 :
    let w1 = buf_u64(b, off + 8) in let m1 = w1 & 9187201950435737471 in
-   let l1 = w1 | (((((m1 + 4557430888798830399) & ((m1 + 2676586395008836901) ^ -1)) & (w1 ^ -1)) >> 2) & 2314885530818453536) in let q1 = buf_u64(p, 8) in
-   let mq1 = q1 & 9187201950435737471 in
+   let l1 = w1 | (((((m1 + 4557430888798830399) & ((m1 + 2676586395008836901) ^ -1)) & (w1 ^ -1)) >> 2) & 2314885530818453536) in let q1 = buf_u64(p, 8) in let mq1 = q1 & 9187201950435737471 in
    let lp1 = q1 | (((((mq1 + 4557430888798830399) & ((mq1 + 2676586395008836901) ^ -1)) & (q1 ^ -1)) >> 2) & 2314885530818453536) in
    l1 != lp1 ? 0 :
    (mh_ieq_b(b, off, blen, p, 16) & mh_ieq_b(b, off, blen, p, 17)));
@@ -310,14 +229,11 @@ effect(mmap) fn mh_ieq_te(b:int, off:int, blen:int, p:int) -> int =
 effect(mmap) fn mh_ieq_cc(b:int, off:int, blen:int, p:int) -> int =
   off + 17 > blen ? 0 :
   (let w0 = buf_u64(b, off) in
-   let m0 = w0 & 9187201950435737471 in
-   let l0 = w0 | (((((m0 + 4557430888798830399) & ((m0 + 2676586395008836901) ^ -1)) & (w0 ^ -1)) >> 2) & 2314885530818453536) in let q0 = buf_u64(p, 0) in
-   let mq0 = q0 & 9187201950435737471 in
-   let lp0 = q0 | (((((mq0 + 4557430888798830399) & ((mq0 + 2676586395008836901) ^ -1)) & (q0 ^ -1)) >> 2) & 2314885530818453536) in
+   let m0 = w0 & 9187201950435737471 in let l0 = w0 | (((((m0 + 4557430888798830399) & ((m0 + 2676586395008836901) ^ -1)) & (w0 ^ -1)) >> 2) & 2314885530818453536) in let q0 = buf_u64(p, 0) in
+   let mq0 = q0 & 9187201950435737471 in let lp0 = q0 | (((((mq0 + 4557430888798830399) & ((mq0 + 2676586395008836901) ^ -1)) & (q0 ^ -1)) >> 2) & 2314885530818453536) in
    l0 != lp0 ? 0 :
    let w1 = buf_u64(b, off + 8) in let m1 = w1 & 9187201950435737471 in
-   let l1 = w1 | (((((m1 + 4557430888798830399) & ((m1 + 2676586395008836901) ^ -1)) & (w1 ^ -1)) >> 2) & 2314885530818453536) in let q1 = buf_u64(p, 8) in
-   let mq1 = q1 & 9187201950435737471 in
+   let l1 = w1 | (((((m1 + 4557430888798830399) & ((m1 + 2676586395008836901) ^ -1)) & (w1 ^ -1)) >> 2) & 2314885530818453536) in let q1 = buf_u64(p, 8) in let mq1 = q1 & 9187201950435737471 in
    let lp1 = q1 | (((((mq1 + 4557430888798830399) & ((mq1 + 2676586395008836901) ^ -1)) & (q1 ^ -1)) >> 2) & 2314885530818453536) in
    l1 != lp1 ? 0 :
    mh_ieq_b(b, off, blen, p, 16));
@@ -325,14 +241,11 @@ effect(mmap) fn mh_ieq_cc(b:int, off:int, blen:int, p:int) -> int =
 effect(mmap) fn mh_ieq_cl(b:int, off:int, blen:int, p:int) -> int =
   off + 15 > blen ? 0 :
   (let w0 = buf_u64(b, off) in
-   let m0 = w0 & 9187201950435737471 in
-   let l0 = w0 | (((((m0 + 4557430888798830399) & ((m0 + 2676586395008836901) ^ -1)) & (w0 ^ -1)) >> 2) & 2314885530818453536) in let q0 = buf_u64(p, 0) in
-   let mq0 = q0 & 9187201950435737471 in
-   let lp0 = q0 | (((((mq0 + 4557430888798830399) & ((mq0 + 2676586395008836901) ^ -1)) & (q0 ^ -1)) >> 2) & 2314885530818453536) in
+   let m0 = w0 & 9187201950435737471 in let l0 = w0 | (((((m0 + 4557430888798830399) & ((m0 + 2676586395008836901) ^ -1)) & (w0 ^ -1)) >> 2) & 2314885530818453536) in let q0 = buf_u64(p, 0) in
+   let mq0 = q0 & 9187201950435737471 in let lp0 = q0 | (((((mq0 + 4557430888798830399) & ((mq0 + 2676586395008836901) ^ -1)) & (q0 ^ -1)) >> 2) & 2314885530818453536) in
    l0 != lp0 ? 0 :
    let w1 = buf_u64(b, off + 7) in let m1 = w1 & 9187201950435737471 in
-   let l1 = w1 | (((((m1 + 4557430888798830399) & ((m1 + 2676586395008836901) ^ -1)) & (w1 ^ -1)) >> 2) & 2314885530818453536) in let q1 = buf_u64(p, 7) in
-   let mq1 = q1 & 9187201950435737471 in
+   let l1 = w1 | (((((m1 + 4557430888798830399) & ((m1 + 2676586395008836901) ^ -1)) & (w1 ^ -1)) >> 2) & 2314885530818453536) in let q1 = buf_u64(p, 7) in let mq1 = q1 & 9187201950435737471 in
    let lp1 = q1 | (((((mq1 + 4557430888798830399) & ((mq1 + 2676586395008836901) ^ -1)) & (q1 ^ -1)) >> 2) & 2314885530818453536) in
    l1 == lp1 ? 1 : 0);
 
@@ -340,8 +253,7 @@ effect(mmap) fn mh_ifind_step(acc:int, i:int, ctx:int) -> int =
   let prev = mh_get64(ctx, 56) in
   prev != 0 ? (acc & 0) :
   (let b = mh_get64(ctx, 16) in
-   let blen = mh_get64(ctx, 24) in let pat = mh_get64(ctx, 32) in
-   let plen = mh_get64(ctx, 40) in let pos = mh_get64(ctx, 48) + i in
+   let blen = mh_get64(ctx, 24) in let pat = mh_get64(ctx, 32) in let plen = mh_get64(ctx, 40) in let pos = mh_get64(ctx, 48) + i in
    let m = mh_lower(buf_byte(b, pos) & 255) != mh_lower(buf_byte(pat, 0) & 255) ? 0 :
            (plen == 18 ? mh_ieq_te(b, pos, blen, pat) : (plen == 17 ? mh_ieq_cc(b, pos, blen, pat) : mh_ieq_cl(b, pos, blen, pat))) in
    let _w = m == 1 ? mh_put64(ctx, 56, pos + 1) : 0 in
@@ -350,9 +262,7 @@ effect(mmap) fn mh_ifind_step(acc:int, i:int, ctx:int) -> int =
 effect(mmap) fn mh_ifind(b:int, start:int, blen:int, pat:int, plen:int, ctx:int) -> int =
   plen <= 0 || start < 0 || start + plen > blen ? 0 :
   (let limit = blen - start - plen + 1 in
-   let _0 = mh_put64(ctx, 16, b) in let _1 = mh_put64(ctx, 24, blen) in
-   let _2 = mh_put64(ctx, 32, pat) in let _3 = mh_put64(ctx, 40, plen) in
-   let _4 = mh_put64(ctx, 48, start) in let _5 = mh_put64(ctx, 56, 0) in
+   let _0 = mh_put64(ctx, 16, b) in let _1 = mh_put64(ctx, 24, blen) in let _2 = mh_put64(ctx, 32, pat) in let _3 = mh_put64(ctx, 40, plen) in let _4 = mh_put64(ctx, 48, start) in let _5 = mh_put64(ctx, 56, 0) in
    let _it = iterate(mh_ifind_step, limit, 0, ctx + ((_0 + _1 + _2 + _3 + _4 + _5) & 0)) in
    mh_get64(ctx, 56 + (_it & 0)));
 
@@ -364,8 +274,7 @@ effect(mmap) fn mh_cl_step(acc:int, i:int, ctx:int) -> int =
   let done = (acc >> 32) & 1 in
   done != 0 ? acc :
   (let b = mh_get64(ctx, 16) in
-   let maxo = mh_get64(ctx, 24) in let start = mh_get64(ctx, 32) in
-   let pos = start + i in
+   let maxo = mh_get64(ctx, 24) in let start = mh_get64(ctx, 32) in let pos = start + i in
    pos >= maxo ? (acc | 4294967296) :
    (let c = mh_gb(b, pos) in
     (c == 32 || c == 9) ? acc :
@@ -374,8 +283,7 @@ effect(mmap) fn mh_cl_step(acc:int, i:int, ctx:int) -> int =
 effect(mmap) fn mh_parse_cl_val(rx:int, hdr_end:int, cl_pos:int, ctx:int) -> int =
   cl_pos <= 0 ? 0 :
   (let _0 = mh_put64(ctx, 16, rx) in
-   let _1 = mh_put64(ctx, 24, hdr_end) in let _2 = mh_put64(ctx, 32, cl_pos - 1 + 15) in
-   let r = iterate(mh_cl_step, 32, 0, ctx + ((_0 + _1 + _2) & 0)) in
+   let _1 = mh_put64(ctx, 24, hdr_end) in let _2 = mh_put64(ctx, 32, cl_pos - 1 + 15) in let r = iterate(mh_cl_step, 32, 0, ctx + ((_0 + _1 + _2) & 0)) in
    r & 4294967295);
 
 fn mh_need_more(n:int, hdr_end:int, cl_val:int) -> int =
@@ -388,9 +296,7 @@ effect(read, mmap) fn mh_read_step(acc:int, i:int, rctx:int) -> int =
   let done = mh_get64(rctx, 48) in
   done != 0 ? acc :
   (let cfd = mh_get64(rctx, 0) in
-   let rx = mh_get64(rctx, 8) in let max_n = mh_get64(rctx, 16) in
-   let ctx = mh_get64(rctx, 24) in let sp = mh_get64(rctx, 32) in
-   let n = mh_get64(rctx, 40) in
+   let rx = mh_get64(rctx, 8) in let max_n = mh_get64(rctx, 16) in let ctx = mh_get64(rctx, 24) in let sp = mh_get64(rctx, 32) in let n = mh_get64(rctx, 40) in
    n >= max_n ?
      (let _d = mh_put64(rctx, 48, 1) in n + (_d & 0)) :
    (let nr = sys_read(cfd, rx + n, max_n - n) in
@@ -398,21 +304,17 @@ effect(read, mmap) fn mh_read_step(acc:int, i:int, rctx:int) -> int =
       (let _d = mh_put64(rctx, 48, 1) in n + (_d & 0)) :
     (let nn = n + nr in
      let _wn = mh_put64(rctx, 40, nn) in let he2 = nn >= 4 ? mh_find(rx, 0, nn, sp + 0, 4, ctx) : (0 - 1) in
-     let cp2 = he2 >= 0 ? mh_ifind(rx, 0, he2, sp + 32, 15, ctx) : 0 in let cv2 = he2 >= 0 ? mh_parse_cl_val(rx, he2, cp2, ctx) : 0 in
-     let nd2 = mh_need_more(nn, he2, cv2) in let _wd = nd2 == 0 ? mh_put64(rctx, 48, 1) : 0 in
+     let cp2 = he2 >= 0 ? mh_ifind(rx, 0, he2, sp + 32, 15, ctx) : 0 in let cv2 = he2 >= 0 ? mh_parse_cl_val(rx, he2, cp2, ctx) : 0 in let nd2 = mh_need_more(nn, he2, cv2) in let _wd = nd2 == 0 ? mh_put64(rctx, 48, 1) : 0 in
      nn + ((_wn + _wd) & 0))));
 
 effect(read, mmap) fn mh_read_http(cfd:int, rx:int, max_n:int, ctx:int, sp:int) -> int =
-  let rctx = ctx + 7680 in let _0 = mh_put64(rctx, 0, cfd) in
-  let _1 = mh_put64(rctx, 8, rx) in let _2 = mh_put64(rctx, 16, max_n) in
-  let _3 = mh_put64(rctx, 24, ctx) in let _4 = mh_put64(rctx, 32, sp) in
+  let rctx = ctx + 7680 in let _0 = mh_put64(rctx, 0, cfd) in let _1 = mh_put64(rctx, 8, rx) in let _2 = mh_put64(rctx, 16, max_n) in let _3 = mh_put64(rctx, 24, ctx) in let _4 = mh_put64(rctx, 32, sp) in
   let _5 = mh_put64(rctx, 40, 0) in let _6 = mh_put64(rctx, 48, 0) in
   iterate(mh_read_step, 32, 0, rctx + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0));
 
 // Fail-closed path traversal & protected path check
 effect(mmap) fn mh_pfx_step(acc:int, i:int, ctx:int) -> int =
-  let p = mh_get64(ctx, 88) in let r = mh_get64(ctx, 96) in
-  let bad = mh_gb(p, i) != mh_gb(r, i) ? 1 : 0 in
+  let p = mh_get64(ctx, 88) in let r = mh_get64(ctx, 96) in let bad = mh_gb(p, i) != mh_gb(r, i) ? 1 : 0 in
   acc | bad;
 
 effect(mmap) fn mh_prefix_eq(p:int, plen:int, root:int, rlen:int, ctx:int) -> int =
@@ -422,8 +324,7 @@ effect(mmap) fn mh_prefix_eq(p:int, plen:int, root:int, rlen:int, ctx:int) -> in
    bad == 0 ? 1 : 0);
 
 effect(mmap) fn mh_dd_step(acc:int, i:int, ctx:int) -> int =
-  let p = mh_get64(ctx, 80) in let c = mh_gb(p, i) in
-  let prev = i == 0 ? 0 : mh_gb(p, i - 1) in
+  let p = mh_get64(ctx, 80) in let c = mh_gb(p, i) in let prev = i == 0 ? 0 : mh_gb(p, i - 1) in
   let hit = (prev == 0 || prev == 47) && c == 46 && mh_gb(p, i + 1) == 46 &&
     (mh_gb(p, i + 2) == 0 || mh_gb(p, i + 2) == 47) ? 1 : 0 in
   let _w = hit == 1 ? mh_put64(ctx, 72, 1) : 0 in
@@ -457,8 +358,7 @@ effect(mmap) fn mh_extract_path(body:int, blen:int, dst:int, maxd:int, ctx:int, 
    (let q1 = mh_find(body, col + 1, blen, sp + 208, 1, ctx) in
     q1 < 0 ? (0 - 1) :
     (let _0 = mh_put64(ctx, 56, body + q1 + 1) in
-     let _1 = mh_put64(ctx, 64, dst) in let n = iterate(mh_json_copy_str_step, maxd - 1, 0, ctx + ((_0 + _1) & 0)) & 4294967295 in
-     let _z = mh_sb(dst, n, 0) in
+     let _1 = mh_put64(ctx, 64, dst) in let n = iterate(mh_json_copy_str_step, maxd - 1, 0, ctx + ((_0 + _1) & 0)) & 4294967295 in let _z = mh_sb(dst, n, 0) in
      n + (_z & 0))));
 
 effect(mmap) fn mh_extract_id(body:int, blen:int, ctx:int, sp:int) -> int =
@@ -471,17 +371,14 @@ effect(mmap) fn mh_extract_id(body:int, blen:int, ctx:int, sp:int) -> int =
     (ch >= 48 && ch <= 57) ? mh_parse_u(body, off, 12) : (0 - 1)));
 
 effect(mmap) fn mh_build_http(tx:int, sline:int, slen:int, body:int, blen:int, ctx_sp:int) -> int =
-  let ctx = mh_get64(ctx_sp, 0) in let sp = mh_get64(ctx_sp, 8) in
-  let p0 = mh_append(tx, 0, sline, slen, ctx) in let p1 = mh_append(tx, p0, sp + 464, 50, ctx) in
+  let ctx = mh_get64(ctx_sp, 0) in let sp = mh_get64(ctx_sp, 8) in let p0 = mh_append(tx, 0, sline, slen, ctx) in let p1 = mh_append(tx, p0, sp + 464, 50, ctx) in
   let p2 = mh_put_dec(tx, p1, blen, ctx) in let p3 = mh_append(tx, p2, sp + 520, 23, ctx) in
   mh_append(tx, p3, body, blen, ctx);
 
 
 effect(mmap) fn mh_build_http_ka(tx:int, sline:int, slen:int, body:int, blen:int, ctx_sp:int) -> int =
-  let ctx = mh_get64(ctx_sp, 0) in let sp = mh_get64(ctx_sp, 8) in
-  let ka = mh_get64(ctx_sp, 16) in let p0 = mh_append(tx, 0, sline, slen, ctx) in
-  let p1 = mh_append(tx, p0, sp + 464, 50, ctx) in let p2 = mh_put_dec(tx, p1, blen, ctx) in
-  let p3 = ka == 1 ? mh_append(tx, p2, sp + 1656, 28, ctx) : mh_append(tx, p2, sp + 520, 23, ctx) in
+  let ctx = mh_get64(ctx_sp, 0) in let sp = mh_get64(ctx_sp, 8) in let ka = mh_get64(ctx_sp, 16) in let p0 = mh_append(tx, 0, sline, slen, ctx) in
+  let p1 = mh_append(tx, p0, sp + 464, 50, ctx) in let p2 = mh_put_dec(tx, p1, blen, ctx) in let p3 = ka == 1 ? mh_append(tx, p2, sp + 1656, 28, ctx) : mh_append(tx, p2, sp + 520, 23, ctx) in
   mh_append(tx, p3, body, blen, ctx);
 
 effect(openat, read, close, mmap) fn mh_read_rss_pages(mem:int, sp:int, ctx:int) -> int =
@@ -494,9 +391,7 @@ effect(openat, read, close, mmap) fn mh_read_rss_pages(mem:int, sp:int, ctx:int)
     sp_pos < 0 ? 0 : (mh_parse_u(sbuf, sp_pos + 1, 10) + (_cl & 0))));
 
 effect(net_tcp, close, mmap) fn mh_probe_gsd(mem:int, sp:int, ctx:int) -> int =
-  let sau = mem + 57856 in let _f = mh_put16_le(sau, 0, 1) in
-  let _c = mh_copy_bytes(sau + 2, sp + 1736, 17, ctx) in let _z = mh_sb(sau, 19, 0) in
-  let ufd = sys_socket(1, 1, 0 + ((_f + _c + _z) & 0)) in
+  let sau = mem + 57856 in let _f = mh_put16_le(sau, 0, 1) in let _c = mh_copy_bytes(sau + 2, sp + 1736, 17, ctx) in let _z = mh_sb(sau, 19, 0) in let ufd = sys_socket(1, 1, 0 + ((_f + _c + _z) & 0)) in
   ufd < 0 ? 0 :
   (let rc = sys_connect(ufd, sau, 20) in
    let _cl = sys_close(ufd + (rc & 0)) in
@@ -522,14 +417,11 @@ effect(mmap) fn mh_extract_pattern(body:int, blen:int, dst:int, maxd:int, ctx:in
    (let q1 = mh_find(body, col + 1, blen, sp + 208, 1, ctx) in
     q1 < 0 ? (0 - 1) :
     (let _0 = mh_put64(ctx, 56, body + q1 + 1) in
-     let _1 = mh_put64(ctx, 64, dst) in let n = iterate(mh_json_copy_str_step, maxd - 1, 0, ctx + ((_0 + _1) & 0)) & 4294967295 in
-     let _z = mh_sb(dst, n, 0) in
+     let _1 = mh_put64(ctx, 64, dst) in let n = iterate(mh_json_copy_str_step, maxd - 1, 0, ctx + ((_0 + _1) & 0)) & 4294967295 in let _z = mh_sb(dst, n, 0) in
      n + (_z & 0))));
 
 effect(mmap) fn mh_hits_step(acc:int, i:int, hctx:int) -> int =
-  let hay = mh_get64(hctx, 0) in let hlen = mh_get64(hctx, 8) in
-  let ndl = mh_get64(hctx, 16) in let nlen = mh_get64(hctx, 24) in
-  let next_i = mh_get64(hctx, 32) in
+  let hay = mh_get64(hctx, 0) in let hlen = mh_get64(hctx, 8) in let ndl = mh_get64(hctx, 16) in let nlen = mh_get64(hctx, 24) in let next_i = mh_get64(hctx, 32) in
   i < next_i ? acc :
   (let p = mh_find(hay, i, hlen, ndl, nlen, hctx + 64) in
    p < 0 ? (let _w = mh_put64(hctx, 32, hlen) in acc + (_w & 0)) :
@@ -538,17 +430,12 @@ effect(mmap) fn mh_hits_step(acc:int, i:int, hctx:int) -> int =
 effect(mmap) fn mh_count_hits(hay:int, hlen:int, ndl:int, nlen:int, hctx:int) -> int =
   (hlen <= 0 || nlen <= 0 || nlen > hlen) ? 0 :
   (let _0 = mh_put64(hctx, 0, hay) in
-   let _1 = mh_put64(hctx, 8, hlen) in let _2 = mh_put64(hctx, 16, ndl) in
-   let _3 = mh_put64(hctx, 24, nlen) in let _4 = mh_put64(hctx, 32, 0) in
+   let _1 = mh_put64(hctx, 8, hlen) in let _2 = mh_put64(hctx, 16, ndl) in let _3 = mh_put64(hctx, 24, nlen) in let _4 = mh_put64(hctx, 32, 0) in
    iterate(mh_hits_step, hlen - nlen + 1, 0, hctx + ((_0 + _1 + _2 + _3 + _4) & 0)));
 
 effect(net_tcp, openat, read, write, close, mmap) fn mh_reply_fs_search(cfd:int, mem:int, idv:int, body:int, blen:int, cspp:int) -> int =
-  let tx = mem + 16384 in let jbuf = mem + 32768 in
-  let pbuf = mem + 40960 in let fbuf = mem + 45056 in
-  let qbuf = mem + 49152 in let ctx = mem + 53248 in
-  let sp = mem + 58368 in let ka = mh_get64(cspp, 16) in
-  let root = mh_get64(cspp, 24) in let rlen = mh_get64(cspp, 32) in
-  let plen = mh_extract_path(body, blen, pbuf, 512, ctx, sp) in let qlen = mh_extract_pattern(body, blen, qbuf, 130, ctx, sp) in
+  let tx = mem + 16384 in let jbuf = mem + 32768 in let pbuf = mem + 40960 in let fbuf = mem + 45056 in let qbuf = mem + 49152 in let ctx = mem + 53248 in let sp = mem + 58368 in let ka = mh_get64(cspp, 16) in
+  let root = mh_get64(cspp, 24) in let rlen = mh_get64(cspp, 32) in let plen = mh_extract_path(body, blen, pbuf, 512, ctx, sp) in let qlen = mh_extract_pattern(body, blen, qbuf, 130, ctx, sp) in
   (mh_path_safe(pbuf, plen, root, rlen, ctx, sp) == 0 || mh_query_safe(qlen) == 0) ?
     (let jp = mh_jrpc_head(jbuf, idv, ctx, sp) in
      let jl = mh_append(jbuf, jp, sp + 1320, 51, ctx) in let hl = mh_build_http_ka(tx, sp + 336, 15, jbuf, jl, cspp) in
@@ -559,49 +446,35 @@ effect(net_tcp, openat, read, write, close, mmap) fn mh_reply_fs_search(cfd:int,
       let jl = mh_append(jbuf, jp, sp + 1376, 57, ctx) in let hl = mh_build_http_ka(tx, sp + 336, 15, jbuf, jl, cspp) in
       mh_send_ret(cfd, tx, hl, ka)) :
    (let nr = sys_read(fd, fbuf, 4096) in
-    let _cl = sys_close(fd + (nr & 0)) in let nb = nr < 0 ? 0 : nr in
-    let hits = mh_count_hits(fbuf, nb, qbuf, qlen, mem + 61440) in let gsd_ok = mh_probe_gsd(mem, sp, ctx) in
-    let jp = mh_jrpc_head(jbuf, idv, ctx, sp) in let j1 = mh_append(jbuf, jp, sp + 1936, 27, ctx) in
-    let j2 = mh_put_dec(jbuf, j1, hits, ctx) in let j3 = mh_append(jbuf, j2, sp + 1968, 9, ctx) in
-    let j4 = mh_put_dec(jbuf, j3, nb, ctx) in let j5 = mh_append(jbuf, j4, sp + 1984, 12, ctx) in
-    let j6 = mh_put_dec(jbuf, j5, gsd_ok, ctx) in let jl = mh_append(jbuf, j6, sp + 2000, 2, ctx) in
+    let _cl = sys_close(fd + (nr & 0)) in let nb = nr < 0 ? 0 : nr in let hits = mh_count_hits(fbuf, nb, qbuf, qlen, mem + 61440) in let gsd_ok = mh_probe_gsd(mem, sp, ctx) in
+    let jp = mh_jrpc_head(jbuf, idv, ctx, sp) in let j1 = mh_append(jbuf, jp, sp + 1936, 27, ctx) in let j2 = mh_put_dec(jbuf, j1, hits, ctx) in let j3 = mh_append(jbuf, j2, sp + 1968, 9, ctx) in
+    let j4 = mh_put_dec(jbuf, j3, nb, ctx) in let j5 = mh_append(jbuf, j4, sp + 1984, 12, ctx) in let j6 = mh_put_dec(jbuf, j5, gsd_ok, ctx) in let jl = mh_append(jbuf, j6, sp + 2000, 2, ctx) in
     let hl = mh_build_http_ka(tx, sp + 336, 15, jbuf, jl, cspp) in
     mh_send_ret(cfd, tx, hl + (_cl & 0), ka)));
 
 effect(net_tcp, openat, read, write, close, mmap) fn mh_reply_status(cfd:int, mem:int, idv:int, sctx:int, cspp:int) -> int =
-  let tx = mem + 16384 in let jbuf = mem + 32768 in
-  let ctx = mem + 53248 in let sp = mem + 58368 in
-  let ka = mh_get64(cspp, 16) in let gsd_ok = mh_probe_gsd(mem, sp, ctx) in
-  let rss_pg = mh_read_rss_pages(mem, sp, ctx) in let srv_n = mh_get64(sctx, 40) in
-  let jp = mh_jrpc_head(jbuf, idv, ctx, sp) in let j1 = mh_append(jbuf, jp, sp + 1760, 83, ctx) in
-  let j2 = mh_put_dec(jbuf, j1, gsd_ok, ctx) in let j3 = mh_append(jbuf, j2, sp + 1848, 13, ctx) in
-  let j4 = mh_put_dec(jbuf, j3, rss_pg, ctx) in let j5 = mh_append(jbuf, j4, sp + 1864, 10, ctx) in
-  let j6 = mh_put_dec(jbuf, j5, srv_n, ctx) in let jl = mh_append(jbuf, j6, sp + 1880, 22, ctx) in
-  let hl = mh_build_http_ka(tx, sp + 336, 15, jbuf, jl, cspp) in
+  let tx = mem + 16384 in let jbuf = mem + 32768 in let ctx = mem + 53248 in let sp = mem + 58368 in let ka = mh_get64(cspp, 16) in let gsd_ok = mh_probe_gsd(mem, sp, ctx) in
+  let rss_pg = mh_read_rss_pages(mem, sp, ctx) in let srv_n = mh_get64(sctx, 40) in let jp = mh_jrpc_head(jbuf, idv, ctx, sp) in let j1 = mh_append(jbuf, jp, sp + 1760, 83, ctx) in
+  let j2 = mh_put_dec(jbuf, j1, gsd_ok, ctx) in let j3 = mh_append(jbuf, j2, sp + 1848, 13, ctx) in let j4 = mh_put_dec(jbuf, j3, rss_pg, ctx) in let j5 = mh_append(jbuf, j4, sp + 1864, 10, ctx) in
+  let j6 = mh_put_dec(jbuf, j5, srv_n, ctx) in let jl = mh_append(jbuf, j6, sp + 1880, 22, ctx) in let hl = mh_build_http_ka(tx, sp + 336, 15, jbuf, jl, cspp) in
   mh_send_ret(cfd, tx, hl, ka);
 
 effect(net_tcp, openat, read, write, close, mmap) fn mh_handle_conn(cfd:int, mem:int, allowed_root:int, allowed_len:int, sctx:int) -> int =
-  let rx = mem in let tx = mem + 16384 in
-  let jbuf = mem + 32768 in let pbuf = mem + 40960 in
-  let fbuf = mem + 45056 in let ctx = mem + 53248 in
-  let csp = mem + 53504 in let sp = mem + 58368 in
-  let _cs0 = mh_put64(csp, 0, ctx) in let _cs1 = mh_put64(csp, 8, sp) in
-  let cspp = csp + ((_cs0 + _cs1) & 0) in let n = mh_read_http(cfd, rx, 16384, ctx, sp) in
+  let rx = mem in let tx = mem + 16384 in let jbuf = mem + 32768 in let pbuf = mem + 40960 in let fbuf = mem + 45056 in let ctx = mem + 53248 in let csp = mem + 53504 in let sp = mem + 58368 in
+  let _cs0 = mh_put64(csp, 0, ctx) in let _cs1 = mh_put64(csp, 8, sp) in let cspp = csp + ((_cs0 + _cs1) & 0) in let n = mh_read_http(cfd, rx, 16384, ctx, sp) in
   n <= 0 ? 0 :
   (let hdr_end = mh_find(rx, 0, n, sp + 0, 4, ctx) in
    hdr_end < 0 ?
      (let hl = mh_build_http(tx, sp + 352, 24, sp + 584, 34, cspp) in
       mh_send_ret(cfd, tx, hl, 0)) :
    (let te_pos = mh_ifind(rx, 0, hdr_end, sp + 8, 18, ctx) in
-    let cl_pos = mh_ifind(rx, 0, hdr_end, sp + 32, 15, ctx) in let cl_pos2 = cl_pos > 0 ? mh_ifind(rx, cl_pos - 1 + 15, hdr_end, sp + 32, 15, ctx) : 0 in
-    let has_te = te_pos > 0 ? 1 : 0 in let has_cl = cl_pos > 0 ? 1 : 0 in
+    let cl_pos = mh_ifind(rx, 0, hdr_end, sp + 32, 15, ctx) in let cl_pos2 = cl_pos > 0 ? mh_ifind(rx, cl_pos - 1 + 15, hdr_end, sp + 32, 15, ctx) : 0 in let has_te = te_pos > 0 ? 1 : 0 in let has_cl = cl_pos > 0 ? 1 : 0 in
     let cl_cnt = cl_pos > 0 ? (cl_pos2 > 0 ? 2 : 1) : 0 in
     mh_http_smuggling(has_cl, cl_cnt, has_te) == 1 ?
       (let hl = mh_build_http(tx, sp + 352, 24, sp + 624, 39, cspp) in
        mh_send_ret(cfd, tx, hl, 0)) :
     (let cc_pos = mh_ifind(rx, 0, hdr_end, sp + 1688, 17, ctx) in
-     let ka = cc_pos > 0 ? 0 : 1 in let _csk = mh_put64(csp, 16, ka) in
-     let is_get = mh_eq(rx, 0, n, sp + 48, 4, ctx) in let is_post = mh_eq(rx, 0, n, sp + 56, 5, ctx) in
+     let ka = cc_pos > 0 ? 0 : 1 in let _csk = mh_put64(csp, 16, ka) in let is_get = mh_eq(rx, 0, n, sp + 48, 4, ctx) in let is_post = mh_eq(rx, 0, n, sp + 56, 5, ctx) in
      (is_get == 0 && is_post == 0) ?
        (let hl = mh_build_http(tx, sp + 400, 31, sp + 664, 41, cspp) in
         mh_send_ret(cfd, tx, hl, 0)) :
@@ -624,8 +497,7 @@ effect(net_tcp, openat, read, write, close, mmap) fn mh_handle_conn(cfd:int, mem
           mh_send_ret(cfd, tx, hl, 0)) :
        (let idv = mh_extract_id(body, blen, ctx, sp) in
         let has_ver = mh_find(body, 0, blen, sp + 216, 15, ctx) >= 0 || mh_find(body, 0, blen, sp + 232, 16, ctx) >= 0 ? 1 : 0 in
-        let has_method = mh_find(body, 0, blen, sp + 248, 8, ctx) >= 0 ? 1 : 0 in let has_res = mh_find(body, 0, blen, sp + 256, 8, ctx) >= 0 ? 1 : 0 in
-        let has_err = mh_find(body, 0, blen, sp + 264, 7, ctx) >= 0 ? 1 : 0 in
+        let has_method = mh_find(body, 0, blen, sp + 248, 8, ctx) >= 0 ? 1 : 0 in let has_res = mh_find(body, 0, blen, sp + 256, 8, ctx) >= 0 ? 1 : 0 in let has_err = mh_find(body, 0, blen, sp + 264, 7, ctx) >= 0 ? 1 : 0 in
         (has_ver == 0 || has_method == 0 || has_res == 1 || has_err == 1) ?
           (let jp = mh_jrpc_head(jbuf, idv, ctx, sp) in
            let jl = mh_append(jbuf, jp, sp + 1024, 52, ctx) in let hl = mh_build_http(tx, sp + 336, 15, jbuf, jl, cspp) in
@@ -656,10 +528,8 @@ effect(net_tcp, openat, read, write, close, mmap) fn mh_handle_conn(cfd:int, mem
                 let jl = mh_append(jbuf, jp, sp + 1376, 57, ctx) in let hl = mh_build_http(tx, sp + 336, 15, jbuf, jl, cspp) in
                 mh_send_ret(cfd, tx, hl, 0)) :
              (let rlen = sys_read(fd, fbuf, 4096) in
-              let _cl = sys_close(fd + (rlen & 0)) in let nb = rlen < 0 ? 0 : rlen in
-              let jp = mh_jrpc_head(jbuf, idv, ctx, sp) in let j1 = mh_append(jbuf, jp, sp + 1440, 44, ctx) in
-              let j2 = mh_put_dec(jbuf, j1, nb, ctx) in let jl = mh_append(jbuf, j2, sp + 1488, 2, ctx) in
-              let hl = mh_build_http(tx, sp + 336, 15, jbuf, jl, cspp) in
+              let _cl = sys_close(fd + (rlen & 0)) in let nb = rlen < 0 ? 0 : rlen in let jp = mh_jrpc_head(jbuf, idv, ctx, sp) in let j1 = mh_append(jbuf, jp, sp + 1440, 44, ctx) in
+              let j2 = mh_put_dec(jbuf, j1, nb, ctx) in let jl = mh_append(jbuf, j2, sp + 1488, 2, ctx) in let hl = mh_build_http(tx, sp + 336, 15, jbuf, jl, cspp) in
               mh_send_ret(cfd, tx, hl + (_cl & 0), 0)))) :
            (let jp = mh_jrpc_head(jbuf, idv, ctx, sp) in
             let jl = mh_append(jbuf, jp, sp + 1496, 53, ctx) in let hl = mh_build_http_ka(tx, sp + 336, 15, jbuf, jl, cspp + (_csk & 0)) in
@@ -670,11 +540,8 @@ effect(net_tcp, mmap) fn mh_epoll_add(efd:int, fd:int, events:int, data:int, ev:
   sys_epoll_ctl(efd, 1, fd, ev + ((w0 + w1) & 0));
 
 effect(net_tcp, openat, read, write, close, mmap) fn mh_dispatch_ev(acc:int, k:int, sctx:int) -> int =
-  let lfd = mh_get64(sctx, 0) in let mem = mh_get64(sctx, 8) in
-  let root = mh_get64(sctx, 16) in let rlen = mh_get64(sctx, 24) in
-  let efd = mh_get64(sctx, 32) in let ev = mem + 57728 in
-  let evs = mem + 57984 in let eoff = evs + k * 12 in
-  let events = mh_get32_le(eoff, 0) in let fd = mh_get64(eoff, 4) in
+  let lfd = mh_get64(sctx, 0) in let mem = mh_get64(sctx, 8) in let root = mh_get64(sctx, 16) in let rlen = mh_get64(sctx, 24) in let efd = mh_get64(sctx, 32) in let ev = mem + 57728 in
+  let evs = mem + 57984 in let eoff = evs + k * 12 in let events = mh_get32_le(eoff, 0) in let fd = mh_get64(eoff, 4) in
   fd == lfd ?
     (let cfd = sys_accept(lfd, 0, 0) in
      cfd < 0 ? acc :
@@ -695,52 +562,40 @@ effect(net_tcp, openat, read, write, close, mmap) fn mh_epoll_step(acc:int, i:in
   let max_req = mh_get64(sctx, 48) in let served = mh_get64(sctx, 40) in
   (max_req > 0 && served >= max_req) ? acc :
   (let efd = mh_get64(sctx, 32) in
-   let mem = mh_get64(sctx, 8) in let evs = mem + 57984 in
-   let nev = sys_epoll_wait(efd, evs, 32, 200) in
+   let mem = mh_get64(sctx, 8) in let evs = mem + 57984 in let nev = sys_epoll_wait(efd, evs, 32, 200) in
    nev <= 0 ? (acc + (i & 0) * 0) :
    (let _d = iterate(mh_dispatch_ev, nev, 0, sctx) in
     acc + _d));
 
 effect(write, mmap) fn mh_selftest(mem:int) -> int =
-  let ctx = mem + 53248 in let sp = mem + 58368 in
-  let ok1 = mh_http_smuggling(1, 1, 1) == 1 ? 1 : 0 in let ok2 = mh_http_smuggling(1, 2, 0) == 1 ? 1 : 0 in
+  let ctx = mem + 53248 in let sp = mem + 58368 in let ok1 = mh_http_smuggling(1, 1, 1) == 1 ? 1 : 0 in let ok2 = mh_http_smuggling(1, 2, 0) == 1 ? 1 : 0 in
   let ok3 = mh_http_smuggling(1, 1, 0) == 0 ? 1 : 0 in let ok4 = mh_path_safe(sp + 1552, 11, sp + 328, 4, ctx, sp) == 1 ? 1 : 0 in
   let ok5 = mh_path_safe(sp + 1568, 18, sp + 328, 4, ctx, sp) == 0 ? 1 : 0 in let ok6 = mh_path_safe(sp + 1592, 13, sp + 1640, 1, ctx, sp) == 0 ? 1 : 0 in
-  let ok7 = mh_path_safe(sp + 1608, 18, sp + 1640, 1, ctx, sp) == 0 ? 1 : 0 in let ok8 = mh_path_safe(sp + 1632, 8, sp, 0, ctx, sp) == 0 ? 1 : 0 in
-  let tb = mem + 61184 in let _t0 = mh_put64(tb, 0, 3275364211029339971) in
+  let ok7 = mh_path_safe(sp + 1608, 18, sp + 1640, 1, ctx, sp) == 0 ? 1 : 0 in let ok8 = mh_path_safe(sp + 1632, 8, sp, 0, ctx, sp) == 0 ? 1 : 0 in let tb = mem + 61184 in let _t0 = mh_put64(tb, 0, 3275364211029339971) in
   let _t1 = mh_put64(tb, 8, 2322283407023695180) in let _t2 = mh_put64(tb, 16, 221329696) in
   let cp_t = mh_ifind(tb, 0, 20, sp + 32, 15, ctx + ((_t0 + _t1 + _t2) & 0)) in let ok9 = mh_parse_cl_val(tb, 20, cp_t, ctx) == 91 ? 1 : 0 in
   let ok10 = (mh_need_more(104, 100, 91) == 91 && mh_need_more(195, 100, 91) == 0 && mh_need_more(50, 0 - 1, 0) == 1) ? 1 : 0 in let hb = mem + 61248 in
-  let nb_t = mem + 61264 in let _h0 = mh_put64(hb, 0, 4209580512303016815) in
-  let _h1 = mh_put64(hb, 8, 50) in let _n0 = mh_put64(nb_t, 0, 27503) in
+  let nb_t = mem + 61264 in let _h0 = mh_put64(hb, 0, 4209580512303016815) in let _h1 = mh_put64(hb, 8, 50) in let _n0 = mh_put64(nb_t, 0, 27503) in
   let ok11 = mh_count_hits(hb + ((_h0 + _h1) & 0), 9, nb_t + (_n0 & 0), 2, mem + 61440) == 2 ? 1 : 0 in
   let ok12 = (mh_query_safe(0) == 0 && mh_query_safe(129) == 0 && mh_query_safe(4) == 1) ? 1 : 0 in let long_p = mem + 61440 in
   let _lp0 = mh_put64(long_p, 0, 3275074807543131951) in let _lp1 = mh_put64(long_p, 8, 7959393455747395427) in
-  let _lp2 = mh_put64(long_p, 16, 7165055686897658228) in let _lp3 = mh_put64(long_p, 24, 8030604434590543219) in
-  let _lp4 = mh_put64(long_p, 32, 431328486754) in let _lpd = (_lp0 + _lp1 + _lp2 + _lp3 + _lp4) & 0 in
-  let ok13 = mh_path_safe(long_p + _lpd, 37, long_p, 28, ctx, sp) == 1 ? 1 : 0 in
-  let sum = ok1 + ok2 + ok3 + ok4 + ok5 + ok6 + ok7 + ok8 + ok9 + ok10 + ok11 + ok12 + ok13 in
+  let _lp2 = mh_put64(long_p, 16, 7165055686897658228) in let _lp3 = mh_put64(long_p, 24, 8030604434590543219) in let _lp4 = mh_put64(long_p, 32, 431328486754) in let _lpd = (_lp0 + _lp1 + _lp2 + _lp3 + _lp4) & 0 in
+  let ok13 = mh_path_safe(long_p + _lpd, 37, long_p, 28, ctx, sp) == 1 ? 1 : 0 in let sum = ok1 + ok2 + ok3 + ok4 + ok5 + ok6 + ok7 + ok8 + ok9 + ok10 + ok11 + ok12 + ok13 in
   let _w = sys_write(1, sum == 13 ? "MCP_HOT_SELFTEST_OK checks=13\n" : "MCP_HOT_SELFTEST_FAIL\n", sum == 13 ? 30 : 22) in
   sum == 13 ? 0 : (1 + (_w & 0));
 
 effect(net_tcp, openat, read, write, close, mmap) fn mh_run_server(mem:int, port:int, max_req:int, root:int, rlen:int) -> int =
-  let sa = mem + 57344 in let sctx = mem + 57600 in
-  let ev = mem + 57728 in let _f = mh_put16_le(sa, 0, 2) in
-  let _p = mh_put16_be(sa, 2, port) in let _i0 = mh_sb(sa, 4, 127) in
-  let _i1 = mh_sb(sa, 5, 0) in let _i2 = mh_sb(sa, 6, 0) in
-  let _i3 = mh_sb(sa, 7, 1) in let lfd = sys_socket(2, 1, 0 + ((_f + _p + _i0 + _i1 + _i2 + _i3) & 0)) in
+  let sa = mem + 57344 in let sctx = mem + 57600 in let ev = mem + 57728 in let _f = mh_put16_le(sa, 0, 2) in let _p = mh_put16_be(sa, 2, port) in let _i0 = mh_sb(sa, 4, 127) in
+  let _i1 = mh_sb(sa, 5, 0) in let _i2 = mh_sb(sa, 6, 0) in let _i3 = mh_sb(sa, 7, 1) in let lfd = sys_socket(2, 1, 0 + ((_f + _p + _i0 + _i1 + _i2 + _i3) & 0)) in
   let _ro = mh_put32_le(mem + 60672, 0, 1) in let _so = lfd >= 0 ? sys_setsockopt(lfd, 1, 2, mem + 60672 + (_ro & 0), 4) : 0 in
   let br = lfd >= 0 ? sys_bind(lfd, sa, 16 + (_so & 0)) : (0 - 1) in let lr = br == 0 ? sys_listen(lfd, 128) : (0 - 1) in
   let efd = lr == 0 ? sys_epoll_create1(524288) : (0 - 1) in let ea = efd >= 0 ? mh_epoll_add(efd, lfd, 1, lfd, ev) : (0 - 1) in
   ea != 0 ?
     (let _w = sys_write(2, "MCP_HOT_BIND_FAIL\n", 18) in 2 + (_w & 0)) :
   (let _c0 = mh_put64(sctx, 0, lfd) in
-   let _c1 = mh_put64(sctx, 8, mem) in let _c2 = mh_put64(sctx, 16, root) in
-   let _c3 = mh_put64(sctx, 24, rlen) in let _c4 = mh_put64(sctx, 32, efd) in
-   let _c5 = mh_put64(sctx, 40, 0) in let _c6 = mh_put64(sctx, 48, max_req) in
-   let nloop = max_req > 0 ? (max_req * 4 + 64) : 1000000000 in
-   let served = iterate(mh_epoll_step, nloop, 0, sctx + ((_c0 + _c1 + _c2 + _c3 + _c4 + _c5 + _c6) & 0)) in let _ce = sys_close(efd + (served & 0)) in
-   let _cl = sys_close(lfd + (_ce & 0)) in
+   let _c1 = mh_put64(sctx, 8, mem) in let _c2 = mh_put64(sctx, 16, root) in let _c3 = mh_put64(sctx, 24, rlen) in let _c4 = mh_put64(sctx, 32, efd) in
+   let _c5 = mh_put64(sctx, 40, 0) in let _c6 = mh_put64(sctx, 48, max_req) in let nloop = max_req > 0 ? (max_req * 4 + 64) : 1000000000 in
+   let served = iterate(mh_epoll_step, nloop, 0, sctx + ((_c0 + _c1 + _c2 + _c3 + _c4 + _c5 + _c6) & 0)) in let _ce = sys_close(efd + (served & 0)) in let _cl = sys_close(lfd + (_ce & 0)) in
    0 + (_cl & 0));
 
 effect(net_tcp, openat, read, write, close, mmap) fn mh_cli_start(mem:int, sp:int, argc:int, a1:int) -> int =
@@ -749,7 +604,6 @@ effect(net_tcp, openat, read, write, close, mmap) fn mh_cli_start(mem:int, sp:in
   mh_run_server(mem, port, max_req, root, rlen);
 
 effect(net_tcp, openat, read, write, close, mmap, exit_group) fn main(x:int) -> int =
-  let mem = sys_mmap_rw(65536) in let sp = mem + 58368 in
-  let _ip = mh_init_pool(sp) in let argc = cli_argc() in
+  let mem = sys_mmap_rw(65536) in let sp = mem + 58368 in let _ip = mh_init_pool(sp) in let argc = cli_argc() in
   let a1 = argc >= 2 ? cli_argv_ptr(1) : 0 in let is_st = a1 != 0 && mh_gb(a1, 0) == 45 && mh_gb(a1, 1) == 45 && mh_gb(a1, 2) == 115 ? 1 : 0 in
   is_st == 1 ? mh_selftest(mem + (_ip & 0)) : mh_cli_start(mem, sp + (_ip & 0), argc, a1);
