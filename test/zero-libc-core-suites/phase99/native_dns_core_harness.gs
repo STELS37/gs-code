@@ -746,8 +746,8 @@ fn main() -> int =
     argc != 5 ? (let _w = fx_write(2, (sbase + 88), 9) in 1 + (_w & 0)) :
     let ok1 = parse_i64_box(box, out, argv_ptr(box, 3)) in
     let qt = rd64le(out + (ok1 & 0), 0) in
-    let ok2 = parse_i64_box(box + (ok1 & 0), out, argv_ptr(box, 4)) in
-    let id = rd64le(out + (ok2 & 0), 0) in
+    let ok2 = parse_i64_box(box + (ok1 & 0), out + 8, argv_ptr(box, 4)) in
+    let id = rd64le(out + (ok2 & 0), 8) in
     (ok1 == 0 || ok2 == 0) ? (let _w = fx_write(2, (sbase + 120), 8) in 4 + (_w & 0)) :
     (id < 0 || id > 65535 || qt < 1 || qt > 65535) ? (let _w = fx_write(2, (sbase + 136), 10) in 4 + (_w & 0)) :
     let rc = encode_qname(ctx, box, argv_ptr(box, 2), qbuf) in
@@ -811,12 +811,12 @@ fn main() -> int =
     argc != 6 ? (let _w = fx_write(2, (sbase + 88), 9) in 1 + (_w & 0)) :
     let ok1 = parse_i64_box(box, out, argv_ptr(box, 2)) in
     let qid = rd64le(out + (ok1 & 0), 0) in
-    let ok2 = parse_i64_box(box + (ok1 & 0), out, argv_ptr(box, 3)) in
-    let rid = rd64le(out + (ok2 & 0), 0) in
-    let ok3 = parse_i64_auto(box + (ok2 & 0), out, argv_ptr(box, 4)) in
-    let fl = rd64le(out + (ok3 & 0), 0) in
-    let ok4 = parse_i64_box(box + (ok3 & 0), out, argv_ptr(box, 5)) in
-    let rc = rd64le(out + (ok4 & 0), 0) in
+    let ok2 = parse_i64_box(box + (ok1 & 0), out + 8, argv_ptr(box, 3)) in
+    let rid = rd64le(out + (ok2 & 0), 8) in
+    let ok3 = parse_i64_auto(box + (ok2 & 0), out + 16, argv_ptr(box, 4)) in
+    let fl = rd64le(out + (ok3 & 0), 16) in
+    let ok4 = parse_i64_box(box + (ok3 & 0), out + 24, argv_ptr(box, 5)) in
+    let rc = rd64le(out + (ok4 & 0), 24) in
     (ok1 == 0 || ok2 == 0 || ok3 == 0 || ok4 == 0) ? (let _w = fx_write(2, (sbase + 168), 9) in 5 + (_w & 0)) :
     (qid < 0 || qid > 65535 || rid < 0 || rid > 65535 || u_gt(fl, 65535) != 0 || qid != rid || (fl & 32768) == 0 || (rc != 0 && rc != 2 && rc != 3 && rc != 5)) ?
       (let _w = fx_write(1, (sbase + 200), 8) in 5 + (_w & 0)) :
