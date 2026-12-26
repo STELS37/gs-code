@@ -442,7 +442,7 @@ fn rs_write(s:ints,i:int,g:ints) -> ints
 fn rs_publish_go(s:ints,entry:int,g:ints,pfrom:int,plen:int,rbase:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = rs_get(s,0)!=1 || rs_get(s,1)<1 ? s :
-    plen<0 || plen>131072 || rbase+plen>1835008 ? rs_bad(s) :
+    plen<0 || plen>524288 || rbase+plen>1835008 ? rs_bad(s) :
     rs_s3((plen>0 ? iterate(rs_copy_pool,plen,s,g,pfrom,rbase) : s),1,rbase+(plen>0?plen:0),(rs_rw(s,entry) & 2097151),1);
 
 fn rs_publish(s:ints,entry:int,g:ints) -> ints
