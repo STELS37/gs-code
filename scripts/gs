@@ -2172,8 +2172,14 @@ case "$CMD" in
         echo "usage: scripts/gs verify --static <file1.gs> [file2.gs ...]" >&2
         exit 2
       fi
+      _vs_mask="${GS_SANDBOX_MASK:-3103}"
       ensure_gs_canon
-      GS_SANDBOX_MASK="${GS_SANDBOX_MASK:-3103}" exec_gs_sandboxed_cas "$_canon_bin" lint "$@"
+      ensure_gs_cas_tool gs_auto_seccomp_elf_pipeline "$ROOT/tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs"
+      [ -f "$_ct_bin.sha256" ] || gs_write_cas_sha256 "$_ct_bin"
+      ( GS_SANDBOX_MASK="$_vs_mask" exec_gs_sandboxed_cas "$_canon_bin" lint "$@" ) || exit $?
+      ( GS_SANDBOX_MASK="$_vs_mask" exec_gs_sandboxed_cas "$_ct_bin" 2 "$_vs_mask" 0 0 >/dev/null ) || exit $?
+      printf 'GS_VERIFY_STATIC=PASS lint=OK effect=OK mask=%s\n' "$_vs_mask"
+      exit 0
     fi
     case "${1:-}" in
       *.gs)
