@@ -25,9 +25,19 @@ cmp -s migration_collections_resident_core_harness.elf /tmp/mcr_det_check.elf &&
 chmod 0755 migration_collections_resident_core_harness.elf
 ls -la migration_collections_resident_core_harness.elf
 echo "=== ELF AUDIT ==="
-readelf -lW migration_collections_resident_core_harness.elf | grep -c 'INTERP' || echo "INTERP=0"
-readelf -S migration_collections_resident_core_harness.elf | grep -c 'DYNAMIC' || echo "DYN_SEC=0"
-(readelf -d migration_collections_resident_core_harness.elf 2>/dev/null | grep -c 'NEEDED') || echo "NEEDED=0"
+INTERP=$(readelf -lW migration_collections_resident_core_harness.elf | grep -c 'INTERP' || true)
+DYN_SEC=$(readelf -S migration_collections_resident_core_harness.elf | grep -c 'DYNAMIC' || true)
+NEEDED=$(readelf -d migration_collections_resident_core_harness.elf 2>/dev/null | grep -c 'NEEDED' || true)
+echo "INTERP=$INTERP DYN_SEC=$DYN_SEC NEEDED=$NEEDED"
+OPS_ORACLE="../../../examples/zero-libc/ops_policy_oracle_gs.elf"
+[ -x "$OPS_ORACLE" ] || { echo "ERR: missing oracle $OPS_ORACLE" >&2; exit 1; }
+_p32() { _v="$1"; printf "\\$(printf '%03o' $((_v & 255)))\\$(printf '%03o' $(((_v >> 8) & 255)))\\$(printf '%03o' $(((_v >> 16) & 255)))\\$(printf '%03o' $(((_v >> 24) & 255)))"; }
+_res="$( { _p32 64; _p32 0; _p32 5; _p32 "$INTERP"; _p32 "$DYN_SEC"; _p32 "$NEEDED"; dd if=/dev/zero bs=240 count=1 2>/dev/null; } | env -i PATH="" "$OPS_ORACLE" | od -An -v -N 8 -t d4 | tr -s ' ' )"
+set -- $_res
+if [ "${1:-2}" != "0" ] || [ "${2:-0}" != "1" ]; then
+    echo "FAIL: not pure zero-libc static ELF (oracle rc=${1:-?} ok=${2:-?})" >&2
+    exit 1
+fi
 echo "=== SELFTEST (env -i PATH='') ==="
 env -i PATH="" ./migration_collections_resident_core_harness.elf --selftest
 sha256sum migration_collections_resident_core_harness.c build.sh migration_collections_resident_core_harness.elf > SHA256SUMS

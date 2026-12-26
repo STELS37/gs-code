@@ -24,9 +24,19 @@ ld -static --no-dynamic-linker -s -nostdlib -e _start \
 cmp -s native_language_model_core_harness.elf /tmp/nlm_det_check.elf && echo "DET=true" || echo "DET=false"
 chmod 0755 native_language_model_core_harness.elf
 ls -la native_language_model_core_harness.elf
-echo "INTERP=$(readelf -lW native_language_model_core_harness.elf | grep -c 'INTERP' || true)"
-echo "DYN_SEC=$(readelf -S native_language_model_core_harness.elf | grep -c 'DYNAMIC' || true)"
-echo "NEEDED=$(readelf -d native_language_model_core_harness.elf 2>/dev/null | grep -c 'NEEDED' || true)"
+INTERP=$(readelf -lW native_language_model_core_harness.elf | grep -c 'INTERP' || true)
+DYN_SEC=$(readelf -S native_language_model_core_harness.elf | grep -c 'DYNAMIC' || true)
+NEEDED=$(readelf -d native_language_model_core_harness.elf 2>/dev/null | grep -c 'NEEDED' || true)
+echo "INTERP=$INTERP DYN_SEC=$DYN_SEC NEEDED=$NEEDED"
+OPS_ORACLE="../../../examples/zero-libc/ops_policy_oracle_gs.elf"
+[ -x "$OPS_ORACLE" ] || { echo "ERR: missing oracle $OPS_ORACLE" >&2; exit 1; }
+_p32() { _v="$1"; printf "\\$(printf '%03o' $((_v & 255)))\\$(printf '%03o' $(((_v >> 8) & 255)))\\$(printf '%03o' $(((_v >> 16) & 255)))\\$(printf '%03o' $(((_v >> 24) & 255)))"; }
+_res="$( { _p32 64; _p32 0; _p32 5; _p32 "$INTERP"; _p32 "$DYN_SEC"; _p32 "$NEEDED"; dd if=/dev/zero bs=240 count=1 2>/dev/null; } | env -i PATH="" "$OPS_ORACLE" | od -An -v -N 8 -t d4 | tr -s ' ' )"
+set -- $_res
+if [ "${1:-2}" != "0" ] || [ "${2:-0}" != "1" ]; then
+    echo "FAIL: not pure zero-libc static ELF (oracle rc=${1:-?} ok=${2:-?})" >&2
+    exit 1
+fi
 env -i PATH="" ./native_language_model_core_harness.elf --selftest
 sha256sum native_language_model_core_harness.c build.sh native_language_model_core_harness.elf > SHA256SUMS
 sha256sum -c SHA256SUMS
