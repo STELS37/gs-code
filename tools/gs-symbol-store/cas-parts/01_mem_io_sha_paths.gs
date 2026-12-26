@@ -735,6 +735,25 @@ fn write_file_atomic(b:int, dir_off:int, final_off:int, data_off:int, len:int, d
         (let u2 = sys_unlink(b + 12160) in -1) :
         (do_dir > 0 ? (let b1 = fsync_dir(b, dir_off) in (b1 >= 0 ? 0 : 0)) : 0)));
 
+// write_file_atomic_len: fast atomic temp+rename when final_len is already known
+effect(mmap, openat, write, fsync, mkdir, unlink, rename, getpid, close)
+fn write_file_atomic_len(b:int, final_off:int, final_len:int, data_off:int, len:int) -> int =
+  let zc = buf_copy(b + 12160, b + final_off, final_len) in
+  let p0 = final_len + (zc & 0) in
+  let p1 = buf_app_bytes(b, 12160, p0, 16392, 5, 500) in
+  let cpid = rd64(b, 8524296) in
+  let pid = cpid != 0 ? cpid : (let np = sys_getpid() in (wr64(b, 8524296, np) & 0) + np) in
+  let p2 = buf_append_i64(b, 12160, p1, pid) in
+  let fd0 = p2 >= 0 ? sys_openat(-100, b + 12160, 655553, 384) : -1 in
+  let fd = fd0 == -17 ? (let u0 = sys_unlink(b + 12160) in sys_openat(-100, b + 12160, 655553, 384)) : fd0 in
+  fd < 0 ? -1 :
+  (let wr = write_all(b, fd, data_off, len) in
+   wr < 0 ?
+     (let c1 = sys_close(fd) in let u1 = sys_unlink(b + 12160) in -1) :
+     (let c2 = sys_close(fd) in
+      let rn = sys_rename(b + 12160, b + final_off) in
+      rn < 0 ? (let u2 = sys_unlink(b + 12160) in -1) : 0));
+
 // read_small_file(b, path_off, dst_off, cap) -> returns size >= 0 on success, -1 IO/missing, -2 too large
 effect(mmap, openat, fstat, getdents64, read, close)
 fn read_small_file(b:int, path_off:int, dst_off:int, cap:int) -> int =

@@ -312,45 +312,66 @@ fn imp_apply_step(b:int, _i:int) -> int =
    let id_len = rd32(b, base + 4) in
    let data_len = rd32(b, base + 8) in
    let p2 = p + 12 in
-   let b0 = copy_bytes(b, 14096, 2359296 + p2, 64) in
-   let z0 = buf_set_byte(b0, 14096 + 64, 0) + buf_set_u64(b0, 2664, p2 + id_len + data_len + 32) in
-   let data_off = 2359296 + p2 + id_len in
+   let zadv = buf_set_u64(b, 2664, p2 + id_len + data_len + 32) in
+   let b0 = b + (zadv & 0) in
    let phase = buf_u64(b0, 2712) in
    let dry = buf_u64(b0, 2520) in
    (phase == 0 && rtype == 79) ?
      (dry != 0 ? ((buf_set_u64(b0, 2680, buf_u64(b0, 2680) + 1) & 0) + b0) :
-      (let b1 = make_shard2(b0, 13704, 14096) in
-       let b2 = build_path4(b1, 10624, 8192, 16398, 13704, 0) in
-       let b3 = make_sha_file(b2, 12672, 14096, 16600) in
-       let b4 = build_path4(b3, 10112, 10624, 12672, 0, 0) in
-       mkdir_shard_cached(b4, 8520200, 14096, 10624) != 0 ?
-         (let e = emit_err(b4, 16465, 10624, 18987) in ((buf_set_u64(e, 2672, 1) & 0) + e)) :
-       (let wrc = write_obj_excl(b4, 10112, data_off, data_len) in
-        wrc == 1 ? ((buf_set_u64(b4, 2688, buf_u64(b4, 2688) + 1) & 0) + b4) :
+      (let id_off = 2359296 + p2 in
+       let data_off = id_off + id_len in
+       let blen = rd64(b0, 8524304) in
+       let s0 = buf_byte(b0, id_off) in
+       let s1 = buf_byte(b0, id_off + 1) in
+       let slot = 8520200 + (shard_idx(b0, id_off) << 3) in
+       let zhdr = buf_set_byte(b0, 10112 + blen, s0) + buf_set_byte(b0, 10112 + blen + 1, s1) in
+       let mkrc = rd64(b0, slot) != 0 ? 0 :
+         (let z0 = buf_set_byte(b0, 10112 + blen + 2, 0) + (zhdr & 0) in
+          let m = mkdir_ok(b0 + (z0 & 0), 10112) in
+          m == 0 ? (wr64(b0, slot, 1) & 0) : -1) in
+       mkrc != 0 ?
+         (let e = emit_err(b0, 16465, 10112, 18987) in ((buf_set_u64(e, 2672, 1) & 0) + e)) :
+       (let z1 = buf_set_byte(b0, 10112 + blen + 2, 47) + (zhdr & 0) in
+        let z2 = buf_copy(b0 + 10112 + blen + 3, b0 + id_off, 64) in
+        let z3 = buf_app_cstr(b0, 10112, blen + 67, 16600, 510) in
+        let wrc = write_obj_excl(b0 + ((z1 + z2 + z3) & 0), 10112, data_off, data_len) in
+        wrc == 1 ? ((buf_set_u64(b0, 2688, buf_u64(b0, 2688) + 1) & 0) + b0) :
         (wrc < 0 ?
-          (let e = emit_err(b4, 16605, 10112, 16479) in ((buf_set_u64(e, 2672, 1) & 0) + e)) :
-          ((buf_set_u64(b4, 2680, buf_u64(b4, 2680) + 1) & 0) + b4))))) :
+          (let e = emit_err(b0, 16605, 10112, 16479) in ((buf_set_u64(e, 2672, 1) & 0) + e)) :
+          ((buf_set_u64(b0, 2680, buf_u64(b0, 2680) + 1) & 0) + b0))))) :
    ((phase == 0 && rtype == 83) ?
      (dry != 0 ? ((buf_set_u64(b0, 2696, buf_u64(b0, 2696) + 1) & 0) + b0) :
-      (let b1 = build_path4(b0, 11648, 8192, 16418, 0, 0) in
-       let b2 = make_sha_file(b1, 12672, 14096, 16865) in
-       let b3 = build_path4(b2, 10112, 11648, 12672, 0, 0) in
-       let wrc = write_obj_excl(b3, 10112, data_off, data_len) in
+      (let id_off = 2359296 + p2 in
+       let data_off = id_off + id_len in
+       let b1 = build_path4(b0, 11648, 8192, 16418, 0, 0) in
+       let b2 = make_sha_file(b1, 12672, id_off, 16865) in
+       let b3 = build_path4(b2, 10624, 11648, 12672, 0, 0) in
+       let wrc = write_obj_excl(b3, 10624, data_off, data_len) in
        wrc == 1 ? b3 :
        (wrc < 0 ?
-         (let e = emit_err(b3, 17701, 10112, 16479) in ((buf_set_u64(e, 2672, 1) & 0) + e)) :
+         (let e = emit_err(b3, 17701, 10624, 16479) in ((buf_set_u64(e, 2672, 1) & 0) + e)) :
          ((buf_set_u64(b3, 2696, buf_u64(b3, 2696) + 1) & 0) + b3)))) :
    ((phase == 1 && rtype == 82) ?
      (dry != 0 ? ((buf_set_u64(b0, 2704, buf_u64(b0, 2704) + 1) & 0) + b0) :
-      (let b1 = make_shard2(b0, 13696, 14096) in
-       let b2 = build_path4(b1, 11136, 8192, 16406, 13696, 0) in
-       let b3 = make_sha_file(b2, 12672, 14096, 16551) in
-       let b4 = build_path4(b3, 10112, 11136, 12672, 0, 0) in
-       mkdir_shard_cached(b4, 8522248, 14096, 11136) != 0 ?
-         (let e = emit_err(b4, 16465, 11136, 18987) in ((buf_set_u64(e, 2672, 1) & 0) + e)) :
-       (write_file_atomic(b4, 11136, 10112, data_off, data_len, -1) != 0 ?
-         (let e = emit_err(b4, 16617, 10112, 16479) in ((buf_set_u64(e, 2672, 1) & 0) + e)) :
-         ((buf_set_u64(b4, 2704, buf_u64(b4, 2704) + 1) & 0) + b4)))) : b0)));
+      (let id_off = 2359296 + p2 in
+       let data_off = id_off + id_len in
+       let blen = rd64(b0, 8524312) in
+       let s0 = buf_byte(b0, id_off) in
+       let s1 = buf_byte(b0, id_off + 1) in
+       let slot = 8522248 + (shard_idx(b0, id_off) << 3) in
+       let zhdr = buf_set_byte(b0, 11136 + blen, s0) + buf_set_byte(b0, 11136 + blen + 1, s1) in
+       let mkrc = rd64(b0, slot) != 0 ? 0 :
+         (let z0 = buf_set_byte(b0, 11136 + blen + 2, 0) + (zhdr & 0) in
+          let m = mkdir_ok(b0 + (z0 & 0), 11136) in
+          m == 0 ? (wr64(b0, slot, 1) & 0) : -1) in
+       mkrc != 0 ?
+         (let e = emit_err(b0, 16465, 11136, 18987) in ((buf_set_u64(e, 2672, 1) & 0) + e)) :
+       (let z1 = buf_set_byte(b0, 11136 + blen + 2, 47) + (zhdr & 0) in
+        let z2 = buf_copy(b0 + 11136 + blen + 3, b0 + id_off, 64) in
+        let flen = buf_app_cstr(b0, 11136, blen + 67, 16551, 510) in
+        write_file_atomic_len(b0 + ((z1 + z2) & 0), 11136, flen, data_off, data_len) != 0 ?
+         (let e = emit_err(b0, 16617, 11136, 16479) in ((buf_set_u64(e, 2672, 1) & 0) + e)) :
+         ((buf_set_u64(b0, 2704, buf_u64(b0, 2704) + 1) & 0) + b0)))) : b0)));
 
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close)
 fn cmd_import(b:int) -> int =
@@ -381,7 +402,15 @@ fn cmd_import(b:int) -> int =
          (let e = emit_err(b5, 18846, 8704, 19168) in (e >= 0 ? 3 : 3)) :
        ((rd64(b5, 2520) == 0 && ensure_store_dirs(b5, 8192) != 0) ?
          (let e = emit_err(b5, 16428, 8192, 16441) in (e >= 0 ? 1 : 1)) :
-        (let z2 = wr64(b5, 2712, 0) + wr64(b5, 2664, 16) in
+        (let po0 = buf_app_cstr(b5, 10112, 0, 8192, 500) in
+         let po1 = buf_app_u8(b5, 10112, po0, 47, 500) in
+         let po2 = buf_app_cstr(b5, 10112, po1, 16398, 500) in
+         let po3 = buf_app_u8(b5, 10112, po2, 47, 500) in
+         let pr0 = buf_app_cstr(b5, 11136, 0, 8192, 500) in
+         let pr1 = buf_app_u8(b5, 11136, pr0, 47, 500) in
+         let pr2 = buf_app_cstr(b5, 11136, pr1, 16406, 500) in
+         let pr3 = buf_app_u8(b5, 11136, pr2, 47, 500) in
+         let z2 = wr64(b5, 8524304, po3) + wr64(b5, 8524312, pr3) + wr64(b5, 2712, 0) + wr64(b5, 2664, 16) in
          let b6 = (z2 & 0) + ((rcnt > 0) ? (iterate(imp_apply_step, rcnt, b5)) : (b5)) in
          rd64(b6, 2672) != 0 ? rd64(b6, 2672) :
          (let bs0 = rd64(b6, 2520) == 0 ? fsync_dir(b6, 8192) : b6 in
