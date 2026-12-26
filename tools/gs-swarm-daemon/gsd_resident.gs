@@ -829,7 +829,8 @@ effect(mmap) fn gsd_meta_read_base(mem:int) -> int =
 
 // --- Zero-I/O Fixed-Bucket Latency Histograms (CLOCK_MONOTONIC, 0 allocs) ---
 // [34603072..34603087] ts_a, [34603088..34603103] ts_b
-// [34603104..34603135] hist_hover, [34603136..34603167] hist_outgoing, [34603168..34603199] hist_reload
+// [34603104..34603135] hover, [34603136..34603167] outgoing, [34603168..34603199] reload
+// [34603200..34603231] query, [34603232..34603263] patch, [34603264..34603295] tx, [34603296..34603327] flush
 // Buckets (us): [0] <100, [8] 100..499, [16] 500..1999, [24] >=2000
 effect(mmap, clock_gettime) fn gsd_now_ns(mem:int, off:int) -> int =
   let tp = mem + off in
@@ -893,6 +894,14 @@ effect(mmap) fn gsd_format_atlas_stats(mem:int, out:int) -> int =
   let p = gsd_emit_hist4(mem, out, p, 34603136) in
   let p = gsd_emit_pack8(out, p, 67566099722784, 6) in
   let p = gsd_emit_hist4(mem, out, p, 34603168) in
+  let p = gsd_emit_pack8(out, p, 67566099722528, 6) in
+  let p = gsd_emit_hist4(mem, out, p, 34603200) in
+  let p = gsd_emit_pack8(out, p, 67566099722272, 6) in
+  let p = gsd_emit_hist4(mem, out, p, 34603232) in
+  let p = gsd_emit_pack8(out, p, 67566099723296, 6) in
+  let p = gsd_emit_hist4(mem, out, p, 34603264) in
+  let p = gsd_emit_pack8(out, p, 67566099719712, 6) in
+  let p = gsd_emit_hist4(mem, out, p, 34603296) in
   gsd_emit_b(out, p, 10);
 
 effect(mmap) fn gsd_cmp_copy_to_scratch_step(acc:int, j:int, mem:int) -> int =
@@ -2172,6 +2181,7 @@ effect(mmap, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_dispatch_on
         sys_write(cfd, tx, l)
       ) :
       (b6 == 80 && n >= 15) ? (
+        let _tp0 = gsd_now_ns(mem, 34603072) in
         let ok = gsd_atlas_patch(mem, n) in
         let ap = ok == 1 ? gsd_apl_append(mem, n) : 0 in
         let h_p1 = (ok == 1 && ap == n) ? gsd_apl_hbuf(gsd_get_u64(mem, 1744), mem + 1552, 16) : 0 in
@@ -2180,14 +2190,17 @@ effect(mmap, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_dispatch_on
         let u_ph = (ok == 1 && ap == n) ? gsd_put_u64(mem, 1744, h_p2 + (u_po & 0)) : 0 in
         let rfp = ok == 1 ? gsd_put_u64(mem, 1752, gsd_apl_fp(mem + ((ap + u_ph) & 0))) : 0 in
         let mp = ok == 1 ? gsd_meta_publish(mem + (rfp & 0), gsd_get_u64(mem, 1728), gsd_get_u64(mem, 1752)) : 0 in
-        let l = ok == 1 ? gsd_format_status(mem + (mp & 0), tx) : gsd_format_err(tx) in
+        let _hp = gsd_hist_rec(mem + (mp & 0), 34603232, _tp0) in
+        let l = ok == 1 ? gsd_format_status(mem + (_hp & 0), tx) : gsd_format_err(tx) in
         sys_write(cfd, tx, l)
       ) :
       (b6 == 81 && n >= 13 && (buf_byte(rx, 11) & 255) == 32) ? (
+        let _tq0 = gsd_now_ns(mem, 34603072) in
         let maxq = (n - 12) > 128 ? 128 : (n - 12) in
         let ql = iterate(gsd_trim_qlen12_step, maxq, 0, mem) in
         let qlen = gsd_atlas_query(mem, 12, ql) in
-        qlen > 0 ? sys_write(cfd, tx, qlen) : sys_write(cfd, tx, gsd_format_not_found(tx))
+        let _hq = gsd_hist_rec(mem + (qlen & 0), 34603200, _tq0) in
+        qlen > 0 ? sys_write(cfd, tx + (_hq & 0), qlen) : sys_write(cfd, tx + (_hq & 0), gsd_format_not_found(tx))
       ) :
       (b6 == 72 && n >= 13 && (buf_byte(rx, 11) & 255) == 32) ? (
         let _th0 = gsd_now_ns(mem, 34603072) in
@@ -2221,12 +2234,15 @@ effect(mmap, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_dispatch_on
         (n >= 6 && b0 == 83 && b1 == 84 && (buf_byte(rx, 2) & 255) == 65 && (buf_byte(rx, 3) & 255) == 84) ?
           gsd_format_status(mem, tx) :
         (n >= 5 && b0 == 70 && b1 == 76 && (buf_byte(rx, 2) & 255) == 85 && (buf_byte(rx, 3) & 255) == 83 && (buf_byte(rx, 4) & 255) == 72) ? (
+          let _tf0 = gsd_now_ns(mem, 34603072) in
           let nep = gsd_get_u64(mem, 512) + 1 in
           let u0 = gsd_put_u64(mem, 512, nep) in
           let w = gsd_wal_append(mem, nep, 255, gsd_get_u64(mem, 528)) in
-          gsd_format_status(mem + ((u0 + w) & 0), tx)
+          let _hf = gsd_hist_rec(mem + ((u0 + w) & 0), 34603296, _tf0) in
+          gsd_format_status(mem + (_hf & 0), tx)
         ) :
         (n >= 5 && b0 == 84 && b1 == 88 && (buf_byte(rx, 2) & 255) == 32) ? (
+          let _tt0 = gsd_now_ns(mem, 34603072) in
           let sh = gsd_parse_u64(mem, 3, n) in
           let next_p = gsd_get_u64(mem, 696) in
           let val = (next_p + 1 < n) ? gsd_parse_u64(mem, next_p + 1, n) : 1 in
@@ -2234,7 +2250,8 @@ effect(mmap, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_dispatch_on
           let a = gsd_apply_rec(mem, ep, sh & 63, val) in
           let h = gsd_recompute_head(mem + (a & 0)) in
           let w = gsd_wal_append(mem, ep, sh & 63, val) in
-          gsd_format_status(mem + ((h + w) & 0), tx)
+          let _ht = gsd_hist_rec(mem + ((h + w) & 0), 34603264, _tt0) in
+          gsd_format_status(mem + (_ht & 0), tx)
         ) :
           gsd_format_err(tx)
       in
