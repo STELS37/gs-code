@@ -555,7 +555,7 @@ fn run_selftest(st:int) -> int =
   let fl = ob_flush(o) in
   (passed == 4 ? 0 : 1) + (fl & 0);
 
-fn is_selftest(p:int) -> int = ub(p, 0) == 45 && ub(p, 2) == 115 ? 1 : 0;
+fn is_selftest(p:int) -> int = ub(p, 0) == 45 && ub(p, 2) == 115 && ub(p, 3) == 101 ? 1 : 0;
 fn is_check_graph(p:int) -> int =
   ub(p, 0) == 99 && ub(p, 5) == 45 && ub(p, 6) == 103 ? 1 : 0;
 fn is_no_discovery(p:int) -> int =
@@ -854,6 +854,205 @@ fn is_run_check(p:int) -> int =
   ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 114 && ub(p, 3) == 117
   && ub(p, 4) == 110 && ub(p, 5) == 45 && ub(p, 6) == 99 ? 1 : 0;
 
+// Pure-GS --stats [catalog.json] and --list-zero-py [catalog.json] (zero-libc, O(N))
+fn st_is_key_tool(buf:int, off:int, len:int) -> int =
+  len == 4
+  && ub(buf, off) == 116 && ub(buf, off + 1) == 111
+  && ub(buf, off + 2) == 111 && ub(buf, off + 3) == 108 ? 1 : 0;
+
+fn st_has_py_step(acc:int, i:int, st:int) -> int =
+  rd64(st, 802088) != 0 ? acc :
+  let base = st + 65536 + rd64(st, 802072) in
+  let len = rd64(st, 802080) in
+  let c0 = ub(base, i) in
+  let hit_py = (i + 3 <= len && c0 == 46 && ub(base, i + 1) == 112 && ub(base, i + 2) == 121) ? 1 : 0 in
+  let hit_python = (i + 6 <= len && c0 == 112 && ub(base, i + 1) == 121
+    && ub(base, i + 2) == 116 && ub(base, i + 3) == 104
+    && ub(base, i + 4) == 111 && ub(base, i + 5) == 110) ? 1 : 0 in
+  (hit_py == 1 || hit_python == 1) ? (let u = wr64(st, 802088, 1) in 1 + (u & 0)) : acc;
+
+fn st_str_has_py(st:int, off:int, len:int) -> int =
+  len < 3 ? 0 :
+  let u0 = wr64(st, 802072, off) in
+  let u1 = wr64(st + (u0 & 0), 802080, len) in
+  let u2 = wr64(st + (u1 & 0), 802088, 0) in
+  let n = len - 2 in
+  let r = iterate(st_has_py_step, n, 0, st + (u2 & 0)) in
+  rd64(st + (r & 0), 802088);
+
+effect(write)
+fn st_ob_put_slice_step(acc:int, i:int, st:int) -> int =
+  let c = ub(st + 65536, rd64(st, 802056) + i) in
+  ob_put(st, c);
+
+effect(write)
+fn st_flush_if_needed(st:int) -> int =
+  sget(st, 0) >= 55000 ? (
+    let fl = ob_flush(st) in
+    sset(st + (fl & 0), 0, 0)
+  ) : st;
+
+effect(write)
+fn st_on_obj_end(st:int) -> int =
+  let tot = rd64(st, 802008) + 1 in
+  let man = rd64(st, 802016) + rd64(st, 802040) in
+  let upy = rd64(st, 802048) in
+  let zp = rd64(st, 802024) + (upy == 0 ? 1 : 0) in
+  let up = rd64(st, 802032) + upy in
+  let u0 = wr64(st, 802008, tot) in
+  let u1 = wr64(st + (u0 & 0), 802016, man) in
+  let u2 = wr64(st + (u1 & 0), 802024, zp) in
+  let u3 = wr64(st + (u2 & 0), 802032, up) in
+  let s1 = st + (u3 & 0) in
+  (rd64(s1, 802000) == 1 && upy == 0 && rd64(s1, 802064) > 0) ? (
+    let s2 = st_flush_if_needed(s1) in
+    let s3 = iterate(st_ob_put_slice_step, rd64(s2, 802064), 0, s2) in
+    ob_put(s3, 10)
+  ) : s1;
+
+fn st_on_str_close(st:int, i:int) -> int =
+  let d = sget(st, 117) in
+  let s_off = sget(st, 116) in
+  let len = i - s_off in
+  let ev = sget(st, 121) in
+  let ic = sget(st, 118) in
+  let buf = st + 65536 in
+  d == 1 && ev == 0 && ic == 0 ? (
+    is_key_checks(buf, s_off, len) == 1 ? sset(st, 119, 1) : st
+  ) :
+  d == 3 && ic == 1 && sget(st, 127) == 0 ? (
+    ev == 0 ? (
+      let k = is_key_id(buf, s_off, len) == 1 ? 1 :
+              rc_is_key_cmd(buf, s_off, len) == 1 ? 2 :
+              st_is_key_tool(buf, s_off, len) == 1 ? 3 :
+              is_key_mandatory(buf, s_off, len) == 1 ? 4 : 0 in
+      sset(st, 120, k)
+    ) :
+    sget(st, 120) == 1 ? (
+      let u0 = wr64(st, 802056, s_off) in
+      let u1 = wr64(st + (u0 & 0), 802064, len) in
+      st + (u1 & 0)
+    ) :
+    sget(st, 120) == 3 ? (
+      st_str_has_py(st, s_off, len) == 1 ? (let u = wr64(st, 802048, 1) in st + (u & 0)) : st
+    ) : st
+  ) :
+  ic == 1 && sget(st, 127) == 4 && d == 4 ? (
+    st_str_has_py(st, s_off, len) == 1 ? (let u = wr64(st, 802048, 1) in st + (u & 0)) : st
+  ) : st;
+
+effect(write)
+fn st_scan_step(acc:int, i:int, st:int) -> int =
+  sget(st, 118) == 2 ? acc :
+  let c = ub(st + 65536, i) in
+  sget(st, 114) != 0 ? (
+    sget(st, 115) != 0 ? (let u = sset(st, 115, 0) in acc + (u & 0)) :
+    c == 92 ? (let u = sset(st, 115, 1) in acc + (u & 0)) :
+    c == 34 ? (
+      let u0 = sset(st, 114, 0) in
+      let u1 = st_on_str_close(u0, i) in
+      acc + (u1 & 0)
+    ) : acc
+  ) :
+  c == 34 ? (let u = sset(sset(st, 114, 1), 116, i + 1) in acc + (u & 0)) :
+  c == 116 && sget(st, 117) == 3 && sget(st, 118) == 1 && sget(st, 121) == 1 && sget(st, 120) == 4 ? (
+    let u = wr64(st, 802040, 1) in acc + (u & 0)
+  ) :
+  c == 123 ? (
+    let nd = sget(st, 117) + 1 in
+    let u0 = sset(st, 117, nd) in
+    let u1 = (nd == 3 && sget(u0, 118) == 1) ? (
+      let w0 = wr64(u0, 802040, 0) in
+      let w1 = wr64(u0 + (w0 & 0), 802048, 0) in
+      let w2 = wr64(u0 + (w1 & 0), 802056, 0) in
+      let w3 = wr64(u0 + (w2 & 0), 802064, 0) in
+      sset(sset(sset(u0 + (w3 & 0), 120, 0), 121, 0), 127, 0)
+    ) : u0 in
+    acc + (u1 & 0)
+  ) :
+  c == 125 ? (
+    let d = sget(st, 117) in
+    let u0 = (d == 3 && sget(st, 118) == 1) ? st_on_obj_end(st) : st in
+    let u1 = sset(u0, 117, d - 1) in
+    acc + (u1 & 0)
+  ) :
+  c == 91 ? (
+    let nd = sget(st, 117) + 1 in
+    let u0 = sset(st, 117, nd) in
+    let u1 = (nd == 2 && sget(u0, 119) == 1) ? sset(sset(u0, 118, 1), 119, 0) :
+             (nd == 4 && sget(u0, 118) == 1 && sget(u0, 121) == 1 && sget(u0, 120) == 2) ?
+               sset(u0, 127, nd) : u0 in
+    acc + (u1 & 0)
+  ) :
+  c == 93 ? (
+    let d = sget(st, 117) in
+    let u0 = (sget(st, 127) == d && d > 0) ? sset(sset(sset(st, 127, 0), 120, 0), 121, 0) : st in
+    let u1 = (d == 2 && sget(u0, 118) == 1) ? sset(u0, 118, 2) : u0 in
+    let u2 = sset(u1, 117, d - 1) in
+    acc + (u2 & 0)
+  ) :
+  c == 58 ? (
+    let d = sget(st, 117) in
+    let u = (d == 1 || (d == 3 && sget(st, 118) == 1 && sget(st, 127) == 0)) ? sset(st, 121, 1) : st in
+    acc + (u & 0)
+  ) :
+  c == 44 ? (
+    let d = sget(st, 117) in
+    let u = (d == 1 || (d == 3 && sget(st, 118) == 1 && sget(st, 127) == 0)) ?
+              sset(sset(st, 121, 0), 120, 0) : st in
+    acc + (u & 0)
+  ) : acc;
+
+effect(openat, read, close, write)
+fn run_stats_cmd(st:int, cat_path:int, mode:int) -> int =
+  let st1 = rc_setup_const_strs(st) in
+  let path = cat_path == 0 ? st1 + 801136 : cat_path in
+  let n = read_file(st1, path) in
+  n <= 0 ? (let fl = rc_emit_status(st1, path, 203, 3) in 203 + (fl & 0)) :
+  let u0 = wr64(st1, 802000, mode) in
+  let u1 = wr64(st1 + (u0 & 0), 802008, 0) in
+  let u2 = wr64(st1 + (u1 & 0), 802016, 0) in
+  let u3 = wr64(st1 + (u2 & 0), 802024, 0) in
+  let u4 = wr64(st1 + (u3 & 0), 802032, 0) in
+  let sa = sset(sset(sset(sset(sset(st1 + (u4 & 0), 0, 0), 113, n), 114, 0), 115, 0), 116, 0) in
+  let sb = sset(sset(sset(sset(sset(sa, 117, 0), 118, 0), 119, 0), 120, 0), 121, 0) in
+  let s0 = sset(sb, 127, 0) in
+  let sc = iterate(st_scan_step, n, 0, s0) in
+  let sd = s0 + (sc & 0) in
+  mode == 1 ? (
+    let fl = ob_flush(sd) in
+    (fl & 0)
+  ) : (
+    let o = sset(sd, 0, 0) in
+    let o = ob_put4(o, 71, 83, 95, 67) in
+    let o = ob_put4(o, 73, 95, 83, 84) in
+    let o = ob_put4(o, 65, 84, 83, 32) in
+    let o = ob_put4(o, 116, 111, 116, 97) in
+    let o = ob_put2(o, 108, 61) in
+    let o = ob_put_int(o, rd64(sd, 802008)) in
+    let o = ob_put4(o, 32, 109, 97, 110) in
+    let o = ob_put4(o, 100, 97, 116, 111) in
+    let o = ob_put2(o, 114, 121) in
+    let o = ob_put_int(ob_put(o, 61), rd64(sd, 802016)) in
+    let o = ob_put4(o, 32, 122, 101, 114) in
+    let o = ob_put4(o, 111, 95, 112, 121) in
+    let o = ob_put_int(ob_put(o, 61), rd64(sd, 802024)) in
+    let o = ob_put4(o, 32, 117, 115, 101) in
+    let o = ob_put4(o, 115, 95, 112, 121) in
+    let o = ob_put_int(ob_put(o, 61), rd64(sd, 802032)) in
+    let o = ob_put(o, 10) in
+    let fl = ob_flush(o) in
+    (fl & 0)
+  );
+
+fn is_stats(p:int) -> int =
+  ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 115 && ub(p, 3) == 116
+  && ub(p, 4) == 97 && ub(p, 5) == 116 && ub(p, 6) == 115 && ub(p, 7) == 0 ? 1 : 0;
+
+fn is_list_zero_py(p:int) -> int =
+  ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 108 && ub(p, 3) == 105
+  && ub(p, 4) == 115 && ub(p, 5) == 116 && ub(p, 6) == 45 && ub(p, 7) == 122 ? 1 : 0;
+
 effect(openat, read, close, write, mmap, fork, execve, wait4, exit_group)
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
@@ -862,6 +1061,14 @@ fn main(argc_dummy:int) -> int =
   st < 0 ? sys_exit(202) :
   let a1 = cli_argv_ptr(1) in
   is_selftest(a1) == 1 ? sys_exit(run_selftest(st)) :
+  is_stats(a1) == 1 ? (
+    let cat_p = argc >= 3 ? cli_argv_ptr(2) : 0 in
+    sys_exit(run_stats_cmd(st, cat_p, 0))
+  ) :
+  is_list_zero_py(a1) == 1 ? (
+    let cat_p = argc >= 3 ? cli_argv_ptr(2) : 0 in
+    sys_exit(run_stats_cmd(st, cat_p, 1))
+  ) :
   is_run_check(a1) == 1 ? (
     argc < 3 ? sys_exit(201) :
     let target = cli_argv_ptr(2) in
