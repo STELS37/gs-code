@@ -21143,9 +21143,9 @@ fn main() -> int =
 selfhost-pure-gs/gates/webhook-jwt-json/webhook_jwt_json_gate.gs	5966	2ba16b71f0587c773502f72b8c9c041acd559426013b4d434a0d4104534c18ae
 // selfhost-pure-gs/gates/webhook-jwt-json/webhook_jwt_json_gate.gs
 // Standalone end-to-end pure-GS zero-libc gate composing:
-//   - std/hkdf.gs        (RFC 5869 HKDF-SHA256 key derivation)
+//   - std/crypto_kdf_mac.gs        (RFC 5869 HKDF-SHA256 key derivation)
 //   - std/jwt_compact.gs (RFC 7519/7515 HS256 compact JWT verify, alg=none rejected)
-//   - std/hmac.gs        (RFC 2104 HMAC-SHA256 webhook signature + constant-time eq)
+//   - std/crypto_kdf_mac.gs        (RFC 2104 HMAC-SHA256 webhook signature + constant-time eq)
 //   - std/json.gs        (strict RFC 8259 streaming validator for JWT & webhook JSON)
 //
 // Single-region ABI: --regions 1 --scalars 0 --geo 4096,0,0,0,0,0,0,0 --region-result

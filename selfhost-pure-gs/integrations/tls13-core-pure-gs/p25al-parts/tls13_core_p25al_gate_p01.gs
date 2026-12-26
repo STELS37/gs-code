@@ -68,7 +68,7 @@ fn label_full_len(tag:int) -> int =
   tag == 5 ? 18 : tag == 6 ? 18 : tag == 7 ? 17 : tag == 8 ? 9 :
   tag == 9 ? 8 : 16;
 
-// Staging strictly inside [2048..3487] per std/hkdf.gs contract
+// Staging strictly inside [2048..3487] per std/crypto_kdf_mac.gs contract
 fn expand_label_run(s:ints, sec_off:int, out_len:int, tag:int, ctx_off:int, ctx_len:int, out_off:int) -> ints =
   let fl = label_full_len(tag) in
   let s0 = copy_n(s, sec_off, 3200, 32) in

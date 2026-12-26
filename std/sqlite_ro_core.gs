@@ -1,3 +1,7 @@
+// Consolidated pure-GS domain module: std/sqlite_ro_core.gs
+// Members: std/sqlite-ro.gs, std/sqlite_ro_btree.gs, std/sqlite_ro_header.gs, std/sqlite_ro_schema.gs
+
+// === begin std/sqlite-ro.gs ===
 // Canonical GS Standard Library: std/sqlite-ro (ABI v1)
 // Zero-libc read-only SQLite3 v3 header (100 bytes) & B-tree page validator.
 // No libsqlite3, no Python, no shell sqlite3 binary required for format/health checks.
@@ -140,3 +144,57 @@ fn std_sqlite_is_table_page(ptype:int) -> int =
 
 fn std_sqlite_is_index_page(ptype:int) -> int =
   (ptype == 2 || ptype == 10) ? 1 : 0;
+// === end std/sqlite-ro.gs ===
+
+// === begin std/sqlite_ro_btree.gs ===
+import std/hdr_status
+import std/sqlite_ro_header
+// std/sqlite_ro_btree.gs — SQLite3 Read-Only B-Tree Page Header Validator (Pure-GS)
+// Validates page type (0x02, 0x05, 0x0A, 0x0D), header size (8 vs 12), and cell-pointer bounds.
+
+fn sqbt_page_type_ok(pt: int) -> int =
+  pt == 2 || pt == 5 || pt == 10 || pt == 13 ? 1 : 0;
+
+fn sqbt_hdr_bytes(pt: int) -> int =
+  pt == 2 || pt == 5 ? 12 : (pt == 10 || pt == 13 ? 8 : -1);
+
+fn sqbt_layout_ok(pt: int, cell_count: int, cell_area_off: int, page_size: int) -> int =
+  let hdr = sqbt_hdr_bytes(pt) in
+  hdr < 0 ? gs_hdr_err1() :
+  (sqhdr_page_size_ok(page_size) == 0 ? -2 :
+  (cell_count < 0 || cell_area_off > page_size ||
+   hdr + cell_count * 2 > cell_area_off ? gs_hdr_err3() : 0));
+// === end std/sqlite_ro_btree.gs ===
+
+// === begin std/sqlite_ro_header.gs ===
+import std/hdr_status
+import std/sqlite-ro
+// std/sqlite_ro_header.gs — SQLite3 100-byte Read-Only Header Validator Contract (Pure-GS)
+// Validates magic "SQLite format 3\0", page size (512..65536 pow2), format 1|2, encoding 1|2|3.
+
+fn sqhdr_page_size_ok(ps: int) -> int =
+  ps == 512 || ps == 1024 || ps == 2048 || ps == 4096 ||
+  ps == 8192 || ps == 16384 || ps == 32768 || ps == 65536 ? 1 : 0;
+
+fn sqhdr_format_ok(wf: int, rf: int) -> int =
+  (wf == 1 || wf == 2) && (rf == 1 || rf == 2) ? 1 : 0;
+
+fn sqhdr_encoding_ok(enc: int) -> int =
+  enc == 1 || enc == 2 || enc == 3 ? 1 : 0;
+// === end std/sqlite_ro_header.gs ===
+
+// === begin std/sqlite_ro_schema.gs ===
+import std/hdr_status
+import std/sqlite_ro_header
+import std/sqlite_ro_btree
+// std/sqlite_ro_schema.gs — SQLite3 Read-Only sqlite_schema (5-column) Row Contract (Pure-GS)
+// Validates schema record column count==5, type code (table/index/view/trigger), and rootpage bounds.
+
+
+fn sqls_validate_entry(ncols: int, type_code: int, name_len: int, rootpage: int, max_pages: int) -> int =
+  ncols != 5 ? gs_hdr_err1() :
+  (type_code < 1 || type_code > 4 ? gs_hdr_err2() :
+  (name_len <= 0 || name_len > 1024 ? gs_hdr_err4() :
+  ((type_code == 1 || type_code == 2) && (rootpage < 1 || rootpage > max_pages) ? gs_hdr_err3() :
+  ((type_code == 3 || type_code == 4) && rootpage != 0 ? gs_hdr_err3() : gs_hdr_ok()))));
+// === end std/sqlite_ro_schema.gs ===
