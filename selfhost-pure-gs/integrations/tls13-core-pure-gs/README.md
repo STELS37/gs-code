@@ -608,3 +608,17 @@ Extends `tls13_core_p25x_gate.gs` (`448/448 PASS`, `db38bf6e`) with `tls13_core_
 - **CAS ELF64** (untracked, zero `.elf` committed): `457,066` B, SHA-256 `d8ae901ebdd564f4fe7c45b64c36c03cee1a7c9caee5c1b96c9998b7fec76610`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`.
 - **Runtime** (`env -i PATH=""`, 8B LE stdin `<ii (10240, 0)` + 40,960 zero bytes): `RUN0=0.590s`, `RUN1=0.648s`, 2-run stdout SHA-256 parity `1087b38e87bbdafc96b08d875deb95bca3ec55e55d7818e04edd38db54475711`.
 - **Region Result ABI (`s[7936..8432]`)**: `ok=1`, `passed=468/468`, `last_fail=0`, `g1..g24=1`, `magic=0x5431335a` (`"T13Z"`).
+
+## Phase 2.5z — `ALPN`, `SNI` Strictness & `status_request` OCSP Stapling (`488/488 PASS`)
+
+Extends `tls13_core_p25y_gate.gs` (`468/468 PASS`, `ae243b2a`) with `tls13_core_p25z_gate.gs` (`488/488 PASS`, `magic=0x5431335b` `"T13["`):
+
+- **Checks 469–475 (`g25a` — `ALPN`, RFC 7301)**: allows negotiated `h2` / `http/1.1` present in the client offer, rejects unoffered selections with `no_application_protocol` alert `120`, and rejects empty, unknown, duplicate, or invalid offer/selection values with `illegal_parameter` alert `47`.
+- **Checks 476–482 (`g25b` — `SNI`, RFC 6066)**: enforces hostname length `[1, 253]`, rejects trailing-dot, IP-literal, control-char, and duplicate `host_name` entries with `illegal_parameter` alert `47`, and rejects unrecognized names with `unrecognized_name` alert `112`.
+- **Checks 483–488 (`g25c` — `status_request` OCSP Stapling, RFC 6066/8446)**: rejects unsolicited staples with `unsupported_extension` alert `110`, enforces `good` status (`0`), and enforces freshness bounds `thisUpdate <= now <= nextUpdate` (else alert `47`).
+
+### Build & Verification
+
+- **CAS ELF64** (untracked, zero `.elf` committed): `461,546` B, SHA-256 `385ffbddb71e0b4ae48bf9bb3441f7b08a6cb1272eff3fe5dbd20037e69d3cc6`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`.
+- **Runtime** (`env -i PATH=""`, 8B LE stdin `<ii (10240, 0)` + 40,960 zero bytes): `RUN0=0.806s`, `RUN1=0.634s`, 2-run stdout SHA-256 parity `c656f2da1a95741dc58832b87b20332b3ae225cbc0c048324f2f95daa94417c3`.
+- **Region Result ABI (`s[7936..8453]`)**: `ok=1`, `passed=488/488`, `last_fail=0`, `g1..g25=1`, `magic=0x5431335b` (`"T13["`).
