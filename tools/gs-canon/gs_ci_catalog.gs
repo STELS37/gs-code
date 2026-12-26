@@ -904,7 +904,7 @@ fn st_on_obj_end(st:int) -> int =
   let u2 = wr64(st + (u1 & 0), 802024, zp) in
   let u3 = wr64(st + (u2 & 0), 802032, up) in
   let s1 = st + (u3 & 0) in
-  (rd64(s1, 802000) == 1 && upy == 0 && rd64(s1, 802064) > 0) ? (
+  (((rd64(s1, 802000) == 1 && upy == 0) || (rd64(s1, 802000) == 2 && upy == 1)) && rd64(s1, 802064) > 0) ? (
     let s2 = st_flush_if_needed(s1) in
     let s3 = iterate(st_ob_put_slice_step, rd64(s2, 802064), 0, s2) in
     ob_put(s3, 10)
@@ -1019,7 +1019,7 @@ fn run_stats_cmd(st:int, cat_path:int, mode:int) -> int =
   let s0 = sset(sb, 127, 0) in
   let sc = iterate(st_scan_step, n, 0, s0) in
   let sd = s0 + (sc & 0) in
-  mode == 1 ? (
+  (mode == 1 || mode == 2) ? (
     let fl = ob_flush(sd) in
     (fl & 0)
   ) : (
@@ -1053,6 +1053,95 @@ fn is_list_zero_py(p:int) -> int =
   ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 108 && ub(p, 3) == 105
   && ub(p, 4) == 115 && ub(p, 5) == 116 && ub(p, 6) == 45 && ub(p, 7) == 122 ? 1 : 0;
 
+fn is_list_uses_py(p:int) -> int =
+  ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 108 && ub(p, 3) == 105
+  && ub(p, 4) == 115 && ub(p, 5) == 116 && ub(p, 6) == 45 && ub(p, 7) == 117 ? 1 : 0;
+
+fn is_help(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 104 && ub(p, 3) == 101)
+  || (ub(p, 0) == 45 && ub(p, 1) == 104 && ub(p, 2) == 0) ? 1 : 0;
+
+effect(write)
+fn run_help(st:int) -> int =
+  let o = sset(st, 0, 0) in
+  let o = ob_put4(o, 103, 115, 95, 99) in
+  let o = ob_put4(o, 105, 95, 99, 97) in
+  let o = ob_put4(o, 116, 97, 108, 111) in
+  let o = ob_put4(o, 103, 32, 40, 112) in
+  let o = ob_put4(o, 117, 114, 101, 45) in
+  let o = ob_put4(o, 71, 83, 32, 122) in
+  let o = ob_put4(o, 101, 114, 111, 45) in
+  let o = ob_put4(o, 108, 105, 98, 99) in
+  let o = ob_put4(o, 41, 10, 117, 115) in
+  let o = ob_put4(o, 97, 103, 101, 58) in
+  let o = ob_put4(o, 10, 32, 32, 45) in
+  let o = ob_put4(o, 45, 115, 101, 108) in
+  let o = ob_put4(o, 102, 116, 101, 115) in
+  let o = ob_put4(o, 116, 10, 32, 32) in
+  let o = ob_put4(o, 45, 45, 104, 101) in
+  let o = ob_put4(o, 108, 112, 32, 124) in
+  let o = ob_put4(o, 32, 45, 104, 10) in
+  let o = ob_put4(o, 32, 32, 99, 104) in
+  let o = ob_put4(o, 101, 99, 107, 32) in
+  let o = ob_put4(o, 60, 99, 97, 116) in
+  let o = ob_put4(o, 97, 108, 111, 103) in
+  let o = ob_put4(o, 46, 106, 115, 111) in
+  let o = ob_put4(o, 110, 62, 10, 32) in
+  let o = ob_put4(o, 32, 118, 97, 108) in
+  let o = ob_put4(o, 105, 100, 97, 116) in
+  let o = ob_put4(o, 101, 32, 60, 99) in
+  let o = ob_put4(o, 97, 116, 97, 108) in
+  let o = ob_put4(o, 111, 103, 46, 106) in
+  let o = ob_put4(o, 115, 111, 110, 62) in
+  let o = ob_put4(o, 10, 32, 32, 99) in
+  let o = ob_put4(o, 104, 101, 99, 107) in
+  let o = ob_put4(o, 45, 103, 114, 97) in
+  let o = ob_put4(o, 112, 104, 32, 60) in
+  let o = ob_put4(o, 99, 97, 116, 97) in
+  let o = ob_put4(o, 108, 111, 103, 46) in
+  let o = ob_put4(o, 106, 115, 111, 110) in
+  let o = ob_put4(o, 62, 10, 32, 32) in
+  let o = ob_put4(o, 45, 45, 110, 111) in
+  let o = ob_put4(o, 45, 100, 105, 115) in
+  let o = ob_put4(o, 99, 111, 118, 101) in
+  let o = ob_put4(o, 114, 121, 32, 60) in
+  let o = ob_put4(o, 99, 97, 116, 97) in
+  let o = ob_put4(o, 108, 111, 103, 46) in
+  let o = ob_put4(o, 106, 115, 111, 110) in
+  let o = ob_put4(o, 62, 10, 32, 32) in
+  let o = ob_put4(o, 45, 45, 115, 116) in
+  let o = ob_put4(o, 97, 116, 115, 32) in
+  let o = ob_put4(o, 91, 99, 97, 116) in
+  let o = ob_put4(o, 97, 108, 111, 103) in
+  let o = ob_put4(o, 46, 106, 115, 111) in
+  let o = ob_put4(o, 110, 93, 10, 32) in
+  let o = ob_put4(o, 32, 45, 45, 108) in
+  let o = ob_put4(o, 105, 115, 116, 45) in
+  let o = ob_put4(o, 122, 101, 114, 111) in
+  let o = ob_put4(o, 45, 112, 121, 32) in
+  let o = ob_put4(o, 91, 99, 97, 116) in
+  let o = ob_put4(o, 97, 108, 111, 103) in
+  let o = ob_put4(o, 46, 106, 115, 111) in
+  let o = ob_put4(o, 110, 93, 10, 32) in
+  let o = ob_put4(o, 32, 45, 45, 108) in
+  let o = ob_put4(o, 105, 115, 116, 45) in
+  let o = ob_put4(o, 117, 115, 101, 115) in
+  let o = ob_put4(o, 45, 112, 121, 32) in
+  let o = ob_put4(o, 91, 99, 97, 116) in
+  let o = ob_put4(o, 97, 108, 111, 103) in
+  let o = ob_put4(o, 46, 106, 115, 111) in
+  let o = ob_put4(o, 110, 93, 10, 32) in
+  let o = ob_put4(o, 32, 45, 45, 114) in
+  let o = ob_put4(o, 117, 110, 45, 99) in
+  let o = ob_put4(o, 104, 101, 99, 107) in
+  let o = ob_put4(o, 32, 60, 105, 100) in
+  let o = ob_put4(o, 62, 32, 91, 99) in
+  let o = ob_put4(o, 97, 116, 97, 108) in
+  let o = ob_put4(o, 111, 103, 46, 106) in
+  let o = ob_put4(o, 115, 111, 110, 93) in
+  let o = ob_put(o, 10) in
+  let fl = ob_flush(o) in (fl & 0);
+
 effect(openat, read, close, write, mmap, fork, execve, wait4, exit_group)
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
@@ -1060,7 +1149,12 @@ fn main(argc_dummy:int) -> int =
   let st = sys_mmap_rw(1048576) in
   st < 0 ? sys_exit(202) :
   let a1 = cli_argv_ptr(1) in
+  is_help(a1) == 1 ? sys_exit(run_help(st)) :
   is_selftest(a1) == 1 ? sys_exit(run_selftest(st)) :
+  is_list_uses_py(a1) == 1 ? (
+    let cat_p = argc >= 3 ? cli_argv_ptr(2) : 0 in
+    sys_exit(run_stats_cmd(st, cat_p, 2))
+  ) :
   is_stats(a1) == 1 ? (
     let cat_p = argc >= 3 ? cli_argv_ptr(2) : 0 in
     sys_exit(run_stats_cmd(st, cat_p, 0))
