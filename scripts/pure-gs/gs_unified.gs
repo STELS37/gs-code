@@ -1614,6 +1614,136 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_hash_file(b:int, ac:int) -> int =
     )
   );
 
+
+effect(mmap) fn gu_is_passport_list(p:int) -> int =
+  gu_cstr_len(p) == 13 &&
+  buf_byte(p, 0) == 112 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 115 && buf_byte(p, 3) == 115 &&
+  buf_byte(p, 4) == 112 && buf_byte(p, 5) == 111 && buf_byte(p, 6) == 114 && buf_byte(p, 7) == 116 &&
+  buf_byte(p, 8) == 45 && buf_byte(p, 9) == 108 && buf_byte(p, 10) == 105 && buf_byte(p, 11) == 115 &&
+  buf_byte(p, 12) == 116 ? 1 : 0;
+
+effect(fs_rw, mmap) fn gu_pl_process_line(b:int, llen:int) -> int =
+  llen == 0 ? 0 :
+  let pctx = b + 3072 in
+  let _t = wr_u64_le(pctx, 8, rd_u64_le(pctx, 8) + 1) in
+  let _z = wr_u64_le(pctx, 72, 0) + wr_u64_le(pctx, 80, 0) + wr_u64_le(pctx, 88, 0) +
+           wr_u64_le(pctx, 96, 0) + wr_u64_le(pctx, 144, llen) in
+  let _sc = iterate(gu_pc_scan_step, llen + ((_t + _z) & 0), 0, b) in
+  let hp = rd_u64_le(pctx, 72) in
+  let hb = rd_u64_le(pctx, 80) in
+  (hp == 1 && hb == 1) ? (
+    let rlen = rd_u64_le(pctx, 104) in
+    let plen = rd_u64_le(pctx, 112) in
+    let full = b + 16384 in
+    let rel_start = rlen + 1 in
+    let rel_len = plen - rel_start in
+    let _w0 = sys_write(1, full + rel_start + (_sc & 0), rel_len) in
+    let _w1 = sys_write(1, "\t", 1) in
+    let _w2 = gu_emit_u64(1, b, rd_u64_le(pctx, 96)) in
+    let _w3 = sys_write(1, "\n", 1) in
+    let _ok = wr_u64_le(pctx, 16, rd_u64_le(pctx, 16) + 1) in
+    _ok + ((_w0 + _w1 + _w2 + _w3) & 0)
+  ) : wr_u64_le(pctx, 40, rd_u64_le(pctx, 40) + 1);
+
+effect(fs_ro, fs_rw, mmap) fn gu_pl_byte_step(acc:int, i:int, b:int) -> int =
+  let pctx = b + 3072 in
+  let rlen = rd_u64_le(pctx, 56) in
+  i >= rlen ? acc :
+  let cbuf = b + 98304 in
+  let lb = b + 65536 in
+  let ch = buf_byte(cbuf, i) in
+  ch == 10 ? (
+    let llen = rd_u64_le(pctx, 48) in
+    let _p = gu_pl_process_line(b, llen) in
+    let _r = wr_u64_le(pctx, 48, 0) in
+    acc + ((_p + _r) & 0)
+  ) :
+  ch == 13 ? acc : (
+    let lpos = rd_u64_le(pctx, 48) in
+    lpos >= 32700 ? (
+      let _bl = wr_u64_le(pctx, 40, rd_u64_le(pctx, 40) + 1) in
+      let _r = wr_u64_le(pctx, 48, 0) in
+      acc + ((_bl + _r) & 0)
+    ) : (
+      let _w = buf_set_byte(lb, lpos, ch) in
+      let _n = wr_u64_le(pctx, 48, lpos + 1) in
+      acc + ((_w + _n) & 0)
+    )
+  );
+
+effect(fs_ro, fs_rw, mmap) fn gu_pl_chunk_step(acc:int, i:int, b:int) -> int =
+  acc < 0 ? acc :
+  let pctx = b + 3072 in
+  let done = rd_u64_le(pctx, 64) in
+  done == 1 ? acc :
+  let fd = rd_u64_le(pctx, 0) in
+  let cbuf = b + 98304 in
+  let n = sys_read(fd, cbuf, 16384) in
+  n < 0 ? (0 - 1) :
+  n == 0 ? (
+    let _fl = gu_pl_process_line(b, rd_u64_le(pctx, 48)) in
+    let _d = wr_u64_le(pctx, 64, 1) + wr_u64_le(pctx, 48, 0) in
+    acc + ((_fl + _d) & 0)
+  ) : (
+    let _rl = wr_u64_le(pctx, 56, n) in
+    let _bs = iterate(gu_pl_byte_step, n + (_rl & 0), 0, b) in
+    acc + 1 + (_bs & 0)
+  );
+
+effect(fs_ro, fs_rw, mmap) fn gu_cmd_passport_list(b:int, ac:int) -> int =
+  ac > 3 ? (
+    let _w = sys_write(2, "GS_UNIFIED_PASSPORT_LIST=FAIL reason=extra_arg\n", 47) in
+    sys_exit(2 + (_w & 0))
+  ) :
+  let bad_opt = (ac == 3 && buf_byte(cli_argv_ptr(2), 0) == 45) ? 1 : 0 in
+  bad_opt == 1 ? (
+    let _w = sys_write(2, "GS_UNIFIED_PASSPORT_LIST=FAIL reason=unknown_option\n", 52) in
+    sys_exit(2 + (_w & 0))
+  ) : (
+    let root = b + 12288 in
+    let jp = b + 24576 in
+    let rlen = ac >= 3 ? gu_append_cstr(b, root, 0, cli_argv_ptr(2)) : gu_put_dot(root, 0) in
+    let rlen_clean = (rlen > 1 && buf_byte(root, rlen - 1) == 47) ? (rlen - 1) : rlen in
+    let _rn = buf_set_byte(root, rlen_clean, 0) in
+    let j0 = gu_copy(b, jp, root, rlen_clean) in
+    let _j1 = gu_put_default_passports(jp, rlen_clean + ((j0 + _rn) & 0)) in
+    let fd = sys_openat(0 - 100, jp + (_j1 & 0), 0, 0) in
+    fd < 0 ? (
+      let _w = sys_write(2, "GS_UNIFIED_PASSPORT_LIST=FAIL reason=jsonl_unreadable\n", 54) in
+      sys_exit(1 + (_w & 0))
+    ) : (
+      let pctx = b + 3072 in
+      let _z = wr_u64_le(pctx, 0, fd) + wr_u64_le(pctx, 8, 0) + wr_u64_le(pctx, 16, 0) +
+               wr_u64_le(pctx, 24, 0) + wr_u64_le(pctx, 32, 0) + wr_u64_le(pctx, 40, 0) +
+               wr_u64_le(pctx, 48, 0) + wr_u64_le(pctx, 56, 0) + wr_u64_le(pctx, 64, 0) +
+               wr_u64_le(pctx, 104, rlen_clean) in
+      let rc = iterate(gu_pl_chunk_step, 4096 + (_z & 0), 0, b) in
+      let _cl = sys_close(fd) in
+      rc < 0 ? (
+        let _w = sys_write(2, "GS_UNIFIED_PASSPORT_LIST=FAIL reason=read_failed\n", 49) in
+        sys_exit(1 + (_w & 0))
+      ) : (
+        let cnt = rd_u64_le(pctx, 16) in
+        let inv = rd_u64_le(pctx, 40) in
+        inv > 0 ? (
+          let _w0 = sys_write(2, "GS_UNIFIED_PASSPORT_LIST=FAIL reason=malformed count=", 53) in
+          let _w1 = gu_emit_u64(2, b, inv) in
+          let _w2 = sys_write(2, "\n", 1) in
+          sys_exit(1 + ((_w0 + _w1 + _w2 + _cl) & 0))
+        ) :
+        cnt == 0 ? (
+          let _w = sys_write(2, "GS_UNIFIED_PASSPORT_LIST=FAIL reason=empty\n", 43) in
+          sys_exit(1 + ((_w + _cl) & 0))
+        ) : (
+          let _w0 = sys_write(1, "GS_UNIFIED_PASSPORT_LIST=PASS count=", 36) in
+          let _w1 = gu_emit_u64(1, b, cnt) in
+          let _w2 = sys_write(1, " shell_exec=0\n", 14) in
+          sys_exit(0 + ((_w0 + _w1 + _w2 + _cl) & 0))
+        )
+      )
+    )
+  );
+
 effect(fs_rw, mmap) fn gu_cmd_route(ac:int) -> int =
   ac < 3 ? (
     let _w = sys_write(2, "GS_ROUTE=FAIL reason=missing_cmd\n", 33) in
@@ -1631,6 +1761,7 @@ effect(fs_rw, mmap) fn gu_cmd_route(ac:int) -> int =
     gu_is_sha256_verify(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=sha256-verify kind=native target=gs_unified.elf\n", 61) in sys_exit(0 + (_w & 0))) :
     gu_is_manifest_check(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=manifest-check kind=native target=gs_unified.elf\n", 62) in sys_exit(0 + (_w & 0))) :
     gu_is_hash_file(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=hash-file kind=native target=gs_unified.elf\n", 57) in sys_exit(0 + (_w & 0))) :
+    gu_is_passport_list(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=passport-list kind=native target=gs_unified.elf\n", 61) in sys_exit(0 + (_w & 0))) :
     gu_is_sha256(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=sha256 kind=native target=gs_unified.elf\n", 54) in sys_exit(0 + (_w & 0))) :
     gu_is_verify(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=verify-manifest kind=native target=gs_unified.elf\n", 63) in sys_exit(0 + (_w & 0))) :
     gu_is_help(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=help kind=native target=gs_unified.elf\n", 52) in sys_exit(0 + (_w & 0))) :
@@ -1681,6 +1812,7 @@ effect(fs_ro, fs_rw, mmap) fn main(x:int) -> int =
     gu_is_sha256_verify(cmd) == 1 ? gu_cmd_sha256_verify(b, ac) :
     gu_is_manifest_check(cmd) == 1 ? gu_cmd_manifest_check(b, ac) :
     gu_is_hash_file(cmd) == 1 ? gu_cmd_hash_file(b, ac) :
+    gu_is_passport_list(cmd) == 1 ? gu_cmd_passport_list(b, ac) :
     gu_is_route(cmd) == 1 ? gu_cmd_route(ac) :
     (
       let _w = sys_write(2, "GS_UNIFIED=FAIL reason=unknown_cmd\n", 35) in
