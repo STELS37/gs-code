@@ -6327,6 +6327,24 @@ jobs:
       - name: Verify vault-transit-hcl-hdr-pure-gs
         run: |
           { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/vault-transit-hcl-hdr-pure-gs/vault_transit_hcl_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: vault-transit-hcl-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify ember-yaml-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/ember-yaml-cfg-hdr-pure-gs/ember_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: ember-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify kgateway-ingress-yaml-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/kgateway-ingress-yaml-cfg-hdr-pure-gs/kgateway_ingress_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: kgateway-ingress-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify risingwave-json-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/risingwave-json-cfg-hdr-pure-gs/risingwave_json_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: risingwave-json-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify splunk-checklist-conf-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/splunk-checklist-conf-hdr-pure-gs/splunk_checklist_conf_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: splunk-checklist-conf-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify sumologic-exporter-yaml-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\004\000\000\000\000\000\000'; dd if=/dev/zero bs=4096 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/sumologic-exporter-yaml-cfg-hdr-pure-gs/sumologic_exporter_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: sumologic-exporter-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify vault-totp-hcl-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/vault-totp-hcl-hdr-pure-gs/vault_totp_hcl_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: vault-totp-hcl-hdr-pure-gs' >&2; exit 1; }
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
