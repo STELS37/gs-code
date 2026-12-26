@@ -93,27 +93,13 @@ fn mfi_w32le(b:int, o:int, v:int) -> int =
 effect(mmap)
 /// [mmap frame abi] mfi u64le. Params: (b, o). Returns: int (negative/non-zero signals contract error).
 fn mfi_u64le(b:int, o:int) -> int =
-  (buf_byte(b, o) & 255) |
-  ((buf_byte(b, o + 1) & 255) << 8) |
-  ((buf_byte(b, o + 2) & 255) << 16) |
-  ((buf_byte(b, o + 3) & 255) << 24) |
-  ((buf_byte(b, o + 4) & 255) << 32) |
-  ((buf_byte(b, o + 5) & 255) << 40) |
-  ((buf_byte(b, o + 6) & 255) << 48) |
-  ((buf_byte(b, o + 7) & 255) << 56);
+  buf_u64(b, o);
 
 effect(mmap)
 /// [mmap frame abi] mfi w64le. Params: (b, o, v). Returns: int (negative/non-zero signals contract error).
 fn mfi_w64le(b:int, o:int, v:int) -> int =
-  let z0 = buf_set_byte(b, o, v & 255) in
-  let z1 = buf_set_byte(b, o + 1, (v >> 8) & 255) in
-  let z2 = buf_set_byte(b, o + 2, (v >> 16) & 255) in
-  let z3 = buf_set_byte(b, o + 3, (v >> 24) & 255) in
-  let z4 = buf_set_byte(b, o + 4, (v >> 32) & 255) in
-  let z5 = buf_set_byte(b, o + 5, (v >> 40) & 255) in
-  let z6 = buf_set_byte(b, o + 6, (v >> 48) & 255) in
-  let z7 = buf_set_byte(b, o + 7, (v >> 56) & 255) in
-  b + (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7) * 0;
+  let z0 = buf_set_u64(b, o, v) in
+  b + (z0 & 0);
 
 // Frame-ABI word-addressed drop-in over mmap (i32 slots at byte offset 4 * idx).
 effect(mmap)
