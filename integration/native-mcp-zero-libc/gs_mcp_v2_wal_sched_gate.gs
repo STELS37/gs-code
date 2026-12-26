@@ -171,9 +171,42 @@ effect(openat,read,write,close) fn snap_rt(m:int,hs:int,rs:int)->int=
 fn qvote(r:int,sq:int,dg:int,pt:int,nt:int)->int=
   (nt>pt&&g64(r,0)==sq&&g64(r,48)==dg)?1:0;
 
+fn wab_step(i_r:int,acc:int,st:int)->int=
+  let bw=g64(st,0) in let idx=g64(st,8) in let sq=idx+1 in
+  let o=(idx&255)*32 in let cid=2048+(idx&15) in let op=(idx%5)+1 in
+  let wid=idx&3 in let res=sq*17+cid in let c=wchk(sq,cid,op,wid,res) in
+  let _w=p32(bw,o,1279350599)+p32(bw,o+4,sq)+p32(bw,o+8,cid)+p16(bw,o+12,op)+p16(bw,o+14,wid)+p64(bw,o+16,res)+p64(bw,o+24,c) in
+  let ok=(g32(bw,o+(_w&0))==1279350599&&g64(bw,o+24)==wchk(g32(bw,o+4),g32(bw,o+8),g16(bw,o+12),g16(bw,o+14),g64(bw,o+16)))?1:0 in
+  let _n=p64(st,8,idx+1+(i_r&0)) in acc+ok+(_n&0);
+
+fn wab_clr(i_r:int,acc:int,st:int)->int=
+  let bw=g64(st,0) in let idx=g64(st,8) in
+  let _n=p64(st,8,idx+1) in
+  acc+(p32(bw,(idx&255)*32+((_n+i_r)&0),0)&0);
+
+fn wa_chk(bw:int,idx:int)->int=
+  let o=(idx&255)*32 in
+  (g32(bw,o)==1279350599&&g64(bw,o+24)==wchk(g32(bw,o+4),g32(bw,o+8),g16(bw,o+12),g16(bw,o+14),g64(bw,o+16)))?1:(0-1);
+
+fn wacomp_soak(m:int,sqn:int)->int=
+  let bw=m+49152 in let st=m+57344 in
+  let _i=p64(st,0,bw)+p64(st,8,0) in
+  let bk=iterate(wab_step,256,0,st+(_i&0)) in
+  let wneg=wcmp(m+16384,st,0,sqn)==(0-1)?1:0 in
+  let _hc=p64(st,8,0) in let _h=iterate(wab_clr,128,0,st+(_hc&0)) in
+  let tl=wa_chk(bw+(_h&0),128)==1&&wa_chk(bw,255)==1?1:0 in
+  let oc=128*32+24 in let sv=g64(bw,oc) in
+  let _tf=p64(bw,oc,sv+1) in
+  let rej=wa_chk(bw+(_tf&0),128)==(0-1)?1:0 in
+  let _tr=p64(bw,oc,sv+(rej&0)) in
+  let rec=wa_chk(bw+(_tr&0),128)==1?1:0 in
+  let _fc=p64(st,8,0) in let _f=iterate(wab_clr,256,0,st+(_fc&0)) in
+  let cz=g32(bw+(_f&0),0)==0&&g32(bw,255*32)==0?1:0 in
+  (bk==256?1:0)+(wneg==1?2:0)+(tl==1?4:0)+(rej==1?8:0)+(rec==1?16:0)+(cz==1?32:0);
+
 fn fgate(m:int,sqn:int)->int=
   let ep=g64(m+14592,0) in
-  (g64(m+5120,8)>=256&&g64(m+5120,40)>=256&&g64(m+5120,72)>=256&&g64(m+5120,104)>=256&&g64(m+5120,8)+g64(m+5120,40)+g64(m+5120,72)+g64(m+5120,104)==sqn&&dlkp(m+6144,1025)>0&&sfence(ep,5)==1&&sfence(ep-1,5)==(0-1)&&xchk(1,ep,5,4999,0,3)==1&&xchk(1,ep,5,5000,0,3)==(0-1)&&xchk(1,ep,5,100,1,3)==(0-1))?1:0;
+  (g64(m+5120,8)>=256&&g64(m+5120,40)>=256&&g64(m+5120,72)>=256&&g64(m+5120,104)>=256&&g64(m+5120,8)+g64(m+5120,40)+g64(m+5120,72)+g64(m+5120,104)==sqn&&dlkp(m+6144,1025)>0&&sfence(ep,5)==1&&sfence(ep-1,5)==(0-1)&&xchk(1,ep,5,4999,0,3)==1&&xchk(1,ep,5,5000,0,3)==(0-1)&&xchk(1,ep,5,100,1,3)==(0-1)&&wacomp_soak(m,sqn)==63)?1:0;
 
 fn sfence(ssq:int,csq:int)->int=ssq>=csq?1:(0-1);
 
