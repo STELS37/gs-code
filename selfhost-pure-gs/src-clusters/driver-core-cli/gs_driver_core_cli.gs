@@ -981,6 +981,30 @@ fn dcli_arg_stack_offset(arity:int, i:int) -> int =
 fn dcli_fn_sig_valid_multiline(has_arrow:int, has_eq:int, param_count:int) -> int =
   (has_arrow == 1 && has_eq == 1 && param_count >= 0 && param_count <= 64) ? 1 : 0;
 
+effect(mmap)
+fn lit_cmd_help(b:int) -> int =
+  7 + ((buf_set_byte(b, 0, 45) + buf_set_byte(b, 1, 45) + buf_set_byte(b, 2, 104) + buf_set_byte(b, 3, 101) + buf_set_byte(b, 4, 108) + buf_set_byte(b, 5, 112) + buf_set_byte(b, 6, 0)) & 0);
+
+effect(mmap)
+fn lit_cmd_h(b:int) -> int =
+  3 + ((buf_set_byte(b, 0, 45) + buf_set_byte(b, 1, 104) + buf_set_byte(b, 2, 0)) & 0);
+
+effect(mmap)
+fn lit_cmd_version(b:int) -> int =
+  10 + ((wr_u64_le(b, 0, 8028074745930329389) + buf_set_byte(b, 8, 110) + buf_set_byte(b, 9, 0)) & 0);
+
+effect(mmap)
+fn lit_cmd_compile(b:int) -> int =
+  10 + ((wr_u64_le(b, 0, 7811898643973352749) + buf_set_byte(b, 8, 101) + buf_set_byte(b, 9, 0)) & 0);
+
+effect(mmap)
+fn lit_cmd_build(b:int) -> int =
+  6 + ((buf_set_byte(b, 0, 98) + buf_set_byte(b, 1, 117) + buf_set_byte(b, 2, 105) + buf_set_byte(b, 3, 108) + buf_set_byte(b, 4, 100) + buf_set_byte(b, 5, 0)) & 0);
+
+effect(mmap)
+fn lit_ver_str(b:int) -> int =
+  53 + ((wr_u64_le(b, 0, 7598817722878686055) + wr_u64_le(b, 8, 8247621577159237987) + wr_u64_le(b, 16, 3905313708630814053) + wr_u64_le(b, 24, 7795009067167655968) + wr_u64_le(b, 32, 8532476743395795561) + wr_u64_le(b, 40, 3271146527085392485) + buf_set_byte(b, 48, 99) + buf_set_byte(b, 49, 108) + buf_set_byte(b, 50, 105) + buf_set_byte(b, 51, 41) + buf_set_byte(b, 52, 10)) & 0);
+
 effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, rename, mkdirat, getpid, exit_group)
 fn main(argc_in:int) -> int =
   let m = sys_mmap_rw(8388608) in
@@ -997,7 +1021,11 @@ fn main(argc_in:int) -> int =
      sys_exit(cmd_verify_stack(m, jm))) :
   (cstr_eq(a1, t + (lit_cmd_json(t) & 0)) == 1) ?
     sys_exit(cmd_verify_stack(m, 1)) :
-  (cstr_eq(a1, t + (lit_cmd_det_compile(t) & 0)) == 1) ?
+  (cstr_eq(a1, t + (lit_cmd_help(t) & 0)) == 1 || cstr_eq(a1, t + 64 + (lit_cmd_h(t + 64) & 0)) == 1) ?
+    (let _w = write_all(1, o_out(m), lit_usage_main(o_out(m)) - 1) in sys_exit(0 + (_w & 0))) :
+  (cstr_eq(a1, t + (lit_cmd_version(t) & 0)) == 1) ?
+    (let _w = write_all(1, o_out(m), lit_ver_str(o_out(m))) in sys_exit(0 + (_w & 0))) :
+  (cstr_eq(a1, t + (lit_cmd_det_compile(t) & 0)) == 1 || cstr_eq(a1, t + 64 + (lit_cmd_compile(t + 64) & 0)) == 1 || cstr_eq(a1, t + 128 + (lit_cmd_build(t + 128) & 0)) == 1) ?
     sys_exit(cmd_det_compile(m, argc)) :
   (cstr_eq(a1, t + (lit_cmd_fp(t) & 0)) == 1) ?
     sys_exit(cmd_bootstrap(m, argc)) :
@@ -1014,4 +1042,4 @@ fn main(argc_in:int) -> int =
       (let _w = write_all(2, o_out(m), lit_usage_elf(o_out(m))) in sys_exit(2 + (_w & 0))) :
       sys_exit(cmd_check_elf64(m, cli_argv_ptr(2)))) :
   (let _w = write_all(2, o_out(m), lit_usage_main(o_out(m))) in
-   sys_exit(1 + (_w & 0)));
+   sys_exit(2 + (_w & 0)));

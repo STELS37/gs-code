@@ -194,8 +194,6 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^(apps/pure-gs/gs\.projects\.jsonl|bo
   (cd "$ROOT" && env -i PATH="" "$PI_BIN" apps/pure-gs/gs.projects.jsonl >/dev/null) || { echo "PRE-COMMIT FAIL (GS_PASSPORT_INTEGRITY)" >&2; exit 1; }
 fi
 
-exit 0
-
 # SELFHOST_BOOTSTRAP_SMOKE: verify deterministic 5/5 selfhost bootstrap when compiler sources change
 if printf '%s\n' "$STAGED_ALL" | grep -qE '^src/selfhost/.*\.gs$' && [ -x "$SEED" ]; then
   if ! "$SEED" --bootstrap "$ROOT/bootstrap/stages" >/dev/null; then
@@ -203,3 +201,5 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^src/selfhost/.*\.gs$' && [ -x "$SEED
     exit 1
   fi
 fi
+
+exit 0
