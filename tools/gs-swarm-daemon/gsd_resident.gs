@@ -340,11 +340,24 @@ effect(mmap) fn gsd_patch_find_fnend_step(pos:int, i:int, mem:int) -> int =
     (c == 9 || c == 10 || c == 13 || c == 0) ? (start + i) : (0 - 1)
   );
 
+effect(mmap) fn gsd_patch_valid_byte_step(ok:int, i:int, mem:int) -> int =
+  ok == 0 ? 0 : (
+    let rx = mem + 2048 in
+    let c = buf_byte(rx, 12 + i) & 255 in
+    (c == 9 || (c >= 32 && c <= 126)) ? 1 : 0
+  );
+
 effect(mmap) fn gsd_patch_copy_step(acc:int, i:int, mem:int) -> int =
   let rx = mem + 2048 in
   let syms = mem + 262144 in
   let dst = gsd_get_u64(mem, 720) in
   let u = buf_set_byte(syms, dst + i, buf_byte(rx, 12 + i) & 255) in
+  acc + (u & 0);
+
+effect(mmap) fn gsd_patch_pad_step(acc:int, i:int, mem:int) -> int =
+  let syms = mem + 262144 in
+  let dst = gsd_get_u64(mem, 720) in
+  let u = buf_set_byte(syms, dst + i, 32) in
   acc + (u & 0);
 
 effect(mmap) fn gsd_patch_trim_step(len:int, i:int, mem:int) -> int =
@@ -358,22 +371,29 @@ effect(mmap) fn gsd_ht_upsert_step(done:int, k:int, mem:int) -> int =
   done == 1 ? 1 : (
     let ht = mem + 8388608 in
     let b0 = gsd_get_u64(mem, 776) in
-    let packed = gsd_get_u64(mem, 784) in
-    let qtag = (packed >> 34) & 65535 in
+    let qtag = gsd_get_u64(mem, 784) & 65535 in
     let slot = ((b0 + k) & 131071) * 8 in
     let cur = gsd_get_u64(ht, slot) in
     cur == 0 ? (
-      let u0 = gsd_put_u64(ht, slot, packed) in
+      let slen = gsd_get_u64(mem, 584) in
+      let body_len = gsd_get_u64(mem, 728) in
+      let llen = body_len + 1 in
+      let u_sl = gsd_put_u64(mem, 720, slen) in
+      let cp = iterate(gsd_patch_copy_step, body_len, 0, mem + (u_sl & 0)) in
+      let nl = buf_set_byte(mem + 262144, slen + body_len, 10) in
+      let packed = (slen & 16777215) | ((llen & 1023) << 24) | (qtag << 34) in
+      let u0 = gsd_put_u64(ht, slot, packed + ((cp + nl) & 0)) in
       let u1 = gsd_put_u64(mem, 552, gsd_get_u64(mem, 552) + 1) in
-      1 + ((u0 + u1) & 0)
+      let u2 = gsd_put_u64(mem, 584, slen + llen) in
+      1 + ((u0 + u1 + u2) & 0)
     ) : (
       let tag = (cur >> 34) & 65535 in
       tag != qtag ? 0 : (
         let ls = cur & 16777215 in
-        let llen = (cur >> 24) & 1023 in
+        let old_llen = (cur >> 24) & 1023 in
         let qlen = gsd_get_u64(mem, 712) in
         let u0 = gsd_put_u64(mem, 768, ls) in
-        let fstart = iterate(gsd_find_tab1_step, llen < 192 ? llen : 192, (0 - 1) + (u0 & 0), mem) in
+        let fstart = iterate(gsd_find_tab1_step, old_llen < 192 ? old_llen : 192, (0 - 1) + (u0 & 0), mem) in
         fstart < 0 ? 0 : (
           let syms = mem + 262144 in
           let after = buf_byte(syms, fstart + qlen) & 255 in
@@ -381,8 +401,26 @@ effect(mmap) fn gsd_ht_upsert_step(done:int, k:int, mem:int) -> int =
             let u1 = gsd_put_u64(mem, 760, fstart) in
             let ok = iterate(gsd_match_at_step, qlen, 1 + (u1 & 0), mem) in
             ok == 0 ? 0 : (
-              let u2 = gsd_put_u64(ht, slot, packed) in
-              1 + (u2 & 0)
+              let body_len = gsd_get_u64(mem, 728) in
+              let llen = body_len + 1 in
+              llen <= old_llen ? (
+                let u_sl = gsd_put_u64(mem, 720, ls) in
+                let cp = iterate(gsd_patch_copy_step, body_len, 0, mem + (u_sl & 0)) in
+                let pad_n = (old_llen - 1) - body_len in
+                let u_pd = gsd_put_u64(mem, 720, ls + body_len) in
+                let pd = pad_n > 0 ? iterate(gsd_patch_pad_step, pad_n, 0, mem + ((cp + u_pd) & 0)) : 0 in
+                let nl = buf_set_byte(syms, ls + (old_llen - 1), 10) in
+                1 + ((cp + pd + nl) & 0)
+              ) : (
+                let slen = gsd_get_u64(mem, 584) in
+                let u_sl = gsd_put_u64(mem, 720, slen) in
+                let cp = iterate(gsd_patch_copy_step, body_len, 0, mem + (u_sl & 0)) in
+                let nl = buf_set_byte(syms, slen + body_len, 10) in
+                let packed = (slen & 16777215) | ((llen & 1023) << 24) | (qtag << 34) in
+                let u2 = gsd_put_u64(ht, slot, packed + ((cp + nl) & 0)) in
+                let u3 = gsd_put_u64(mem, 584, slen + llen) in
+                1 + ((u2 + u3) & 0)
+              )
             )
           )
         )
@@ -390,7 +428,7 @@ effect(mmap) fn gsd_ht_upsert_step(done:int, k:int, mem:int) -> int =
     )
   );
 
-/// Fail-closed O(1) upsert of one TSV symbol line ("ATLAS_PATCH <file>\t<fn>\t<sig>\n").
+/// Fail-closed zero-leak O(1) upsert of one ASCII TSV symbol line ("ATLAS_PATCH <file>\t<fn>\t<sig>\n").
 effect(mmap) fn gsd_atlas_patch(mem:int, n:int) -> int =
   let rx = mem + 2048 in
   let raw_len = n - 12 in
@@ -399,32 +437,28 @@ effect(mmap) fn gsd_atlas_patch(mem:int, n:int) -> int =
     (c0 == 35 || c0 == 10 || c0 == 13 || c0 == 9 || c0 == 0) ? 0 : (
       let body_len = iterate(gsd_patch_trim_step, 4, raw_len, mem) in
       body_len < 3 ? 0 : (
-        let llen = body_len + 1 in
-        let slen = gsd_get_u64(mem, 584) in
-        (slen + llen >= 8126000) ? 0 : (
-          let tab1 = iterate(gsd_patch_find_tab1_step, body_len < 256 ? body_len : 256, 0 - 1, mem) in
-          (tab1 < 13 || tab1 >= 12 + body_len - 1) ? 0 : (
-            let fstart = tab1 + 1 in
-            let rem = (12 + body_len) - fstart in
-            let u_s = gsd_put_u64(mem, 800, fstart) in
-            let fraw = iterate(gsd_patch_find_fnend_step, rem < 129 ? rem : 129, (0 - 1) + (u_s & 0), mem) in
-            let fend = fraw < 0 ? (12 + body_len) : fraw in
-            let qlen = fend - fstart in
-            (qlen <= 0 || qlen > 128) ? 0 : (
-              let u_q0 = gsd_put_u64(mem, 704, fstart) in
-              let u_q1 = gsd_put_u64(mem, 712, qlen) in
-              let u_sl = gsd_put_u64(mem, 720, slen) in
-              let cp = iterate(gsd_patch_copy_step, body_len, 0, mem + ((u_q0 + u_q1 + u_sl) & 0)) in
-              let nl = buf_set_byte(mem + 262144, slen + body_len, 10) in
-              let qh = iterate(gsd_hash_q_step, qlen, 1469598103934665603, mem + ((cp + nl) & 0)) in
-              let packed = (slen & 16777215) | ((llen & 1023) << 24) | ((qh & 65535) << 34) in
-              let u_b = gsd_put_u64(mem, 776, qh & 131071) in
-              let u_p = gsd_put_u64(mem, 784, packed) in
-              let ins = iterate(gsd_ht_upsert_step, 64, 0, mem + ((u_b + u_p) & 0)) in
-              ins == 1 ? (
-                let u_n = gsd_put_u64(mem, 584, slen + llen) in
-                1 + (u_n & 0)
-              ) : 0
+        let valid = iterate(gsd_patch_valid_byte_step, body_len, 1, mem) in
+        valid == 0 ? 0 : (
+          let llen = body_len + 1 in
+          let slen = gsd_get_u64(mem, 584) in
+          (slen + llen >= 8126000) ? 0 : (
+            let tab1 = iterate(gsd_patch_find_tab1_step, body_len < 256 ? body_len : 256, 0 - 1, mem) in
+            (tab1 < 13 || tab1 >= 12 + body_len - 1) ? 0 : (
+              let fstart = tab1 + 1 in
+              let rem = (12 + body_len) - fstart in
+              let u_s = gsd_put_u64(mem, 800, fstart) in
+              let fraw = iterate(gsd_patch_find_fnend_step, rem < 129 ? rem : 129, (0 - 1) + (u_s & 0), mem) in
+              let fend = fraw < 0 ? (12 + body_len) : fraw in
+              let qlen = fend - fstart in
+              (qlen <= 0 || qlen > 128) ? 0 : (
+                let u_q0 = gsd_put_u64(mem, 704, fstart) in
+                let u_q1 = gsd_put_u64(mem, 712, qlen) in
+                let u_bl = gsd_put_u64(mem, 728, body_len) in
+                let qh = iterate(gsd_hash_q_step, qlen, 1469598103934665603, mem + ((u_q0 + u_q1 + u_bl) & 0)) in
+                let u_b = gsd_put_u64(mem, 776, qh & 131071) in
+                let u_t = gsd_put_u64(mem, 784, qh & 65535) in
+                iterate(gsd_ht_upsert_step, 64, 0, mem + ((u_b + u_t) & 0))
+              )
             )
           )
         )
