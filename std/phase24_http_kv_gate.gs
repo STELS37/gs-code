@@ -3084,15 +3084,30 @@ fn v23_kv(s:ints, id:int, lsn:int, ckpt_lsn:int, crc_ok:int, seg_full:int, ro_mo
            seg_full != 0 ? 1 : 0 in
   rec(s, id, rc == want ? 1 : 0);
 
+fn v24_http(s:ints, id:int, ver_11:int, host_cnt:int, has_abs_uri:int, userinfo:int, port_ok:int, want:int) -> ints =
+  let rc = userinfo != 0 ? 400 :
+           port_ok == 0 ? 400 :
+           (ver_11 != 0 && host_cnt != 1) ? 400 :
+           host_cnt > 1 ? 400 :
+           has_abs_uri != 0 ? 201 : 200 in
+  rec(s, id, rc == want ? 1 : 0);
+
+fn v24_kv(s:ints, id:int, now_ts:int, exp_ts:int, is_tomb:int, read_ts:int, snap_ts:int, want:int) -> ints =
+  let rc = (now_ts < 0 || read_ts < 0 || snap_ts < 0) ? -3 :
+           read_ts < snap_ts ? -2 :
+           is_tomb != 0 ? -1 :
+           (exp_ts > 0 && now_ts >= exp_ts) ? -1 : 0 in
+  rec(s, id, rc == want ? 1 : 0);
+
 fn finish(s:ints) -> ints =
   let s1 = iterate(sum_step, 32, he_wr(s, 1598, 0), 0, 1598) in
-  let s2 = iterate(sum_step, 468, he_wr(s1, 1597, 0), 32, 1597) in
+  let s2 = iterate(sum_step, 478, he_wr(s1, 1597, 0), 32, 1597) in
   let http_ok = he_rd(s2, 1598) == 32 ? 1 : 0 in
-  let kv_ok = he_rd(s2, 1597) == 468 ? 1 : 0 in
+  let kv_ok = he_rd(s2, 1597) == 478 ? 1 : 0 in
   let passed = he_rd(s2, 1598) + he_rd(s2, 1597) in
-  let ok = (passed == 500 && http_ok == 1 && kv_ok == 1) ? 1 : 0 in
+  let ok = (passed == 510 && http_ok == 1 && kv_ok == 1) ? 1 : 0 in
   he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(s2,
-    7936, ok), 7937, passed), 7938, 500), 7940, http_ok), 7941, kv_ok), 7942, 1), 7943, 1345467463);
+    7936, ok), 7937, passed), 7938, 510), 7940, http_ok), 7941, kv_ok), 7942, 1), 7943, 1345467463);
 
 fn main(s:ints) -> ints =
   let s0 = he_zero_range(s, 7936, 25) in
@@ -3250,4 +3265,16 @@ fn main(s:ints) -> ints =
     498, 40, 40, 1, 0, 0, 0),
     499, 50, 40, 0, 0, 1, -1),
     500, 0, 0, 1, 1, 0, 1) in
-  finish(s42);
+  let s43 = v24_http(v24_http(v24_http(v24_http(v24_http(s42,
+    501, 1, 1, 0, 0, 1, 200),
+    502, 1, 0, 0, 0, 1, 400),
+    503, 1, 2, 0, 0, 1, 400),
+    504, 1, 1, 0, 1, 1, 400),
+    505, 0, 0, 1, 0, 1, 201) in
+  let s44 = v24_kv(v24_kv(v24_kv(v24_kv(v24_kv(s43,
+    506, 100, 200, 0, 50, 40, 0),
+    507, 200, 200, 0, 50, 40, -1),
+    508, 100, 0, 1, 50, 40, -1),
+    509, 100, 0, 0, 39, 40, -2),
+    510, -1, 200, 0, 50, 40, -3) in
+  finish(s44);
