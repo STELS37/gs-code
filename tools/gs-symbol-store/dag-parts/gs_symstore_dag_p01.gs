@@ -609,12 +609,12 @@ effect(mmap)
 fn sha_emit_hex(b:int, i:int) -> int =
   let w = rd64(b, 256 + (i << 3)) in
   let p = rd64(b, 160) + (i << 3) in
-  let z =
-    buf_set_byte(b, p, hex_ch((w >> 28) & 15)) + buf_set_byte(b, p + 1, hex_ch((w >> 24) & 15)) +
-    buf_set_byte(b, p + 2, hex_ch((w >> 20) & 15)) + buf_set_byte(b, p + 3, hex_ch((w >> 16) & 15)) +
-    buf_set_byte(b, p + 4, hex_ch((w >> 12) & 15)) + buf_set_byte(b, p + 5, hex_ch((w >> 8) & 15)) +
-    buf_set_byte(b, p + 6, hex_ch((w >> 4) & 15)) + buf_set_byte(b, p + 7, hex_ch(w & 15)) in
-  b + (z & 0);
+  let c0 = hex_ch((w >> 28) & 15) in let c1 = hex_ch((w >> 24) & 15) in
+  let c2 = hex_ch((w >> 20) & 15) in let c3 = hex_ch((w >> 16) & 15) in
+  let c4 = hex_ch((w >> 12) & 15) in let c5 = hex_ch((w >> 8) & 15) in
+  let c6 = hex_ch((w >> 4) & 15) in let c7 = hex_ch(w & 15) in
+  let hw = c0 | (c1 << 8) | (c2 << 16) | (c3 << 24) | (c4 << 32) | (c5 << 40) | (c6 << 48) | (c7 << 56) in
+  b + (wr64(b, p, hw) & 0);
 
 effect(mmap)
 fn sha_emit_raw(b:int, i:int) -> int =

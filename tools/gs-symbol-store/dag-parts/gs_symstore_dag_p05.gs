@@ -535,7 +535,7 @@ fn ver_step(b:int, i:int) -> int =
   err != 0 ? b :
   (let off = rd64(b, 3488) in
    let c = buf_byte(b, off + i) in
-   let is_sp = (c == 102 || c == 45 || c == 101 || c == 47 || c == 34 || c == 40 || c == 41 || c == 123 || c == 125 || c == 91 || c == 93 || c == 0) ? 1 : 0 in
+   let is_sp = c < 64 ? ((179237575196673 >> c) & 1) : (c < 128 ? ((2882304174505066496 >> (c - 64)) & 1) : 0) in
    (is_sp == 0 && rd64(b, 3536) == 0) ? b :
   (let slen = rd64(b, 3520) in
    let in_cmt = rd64(b, 3464) in
