@@ -1871,6 +1871,101 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_diff_summary(b:int, ac:int) -> int =
     )
   );
 
+
+// === Slice 14: file-stats <file> (streaming zero-libc wc/max_line, shell_exec=0) ===
+effect(mmap) fn gu_is_file_stats(p:int) -> int =
+  gu_cstr_len(p) == 10 &&
+  buf_byte(p, 0) == 102 && buf_byte(p, 1) == 105 && buf_byte(p, 2) == 108 && buf_byte(p, 3) == 101 &&
+  buf_byte(p, 4) == 45 && buf_byte(p, 5) == 115 && buf_byte(p, 6) == 116 && buf_byte(p, 7) == 97 &&
+  buf_byte(p, 8) == 116 && buf_byte(p, 9) == 115 ? 1 : 0;
+
+// Arena layout at sctx = b + 3072:
+//   +0 fd, +8 bytes, +16 lines, +24 words, +32 in_word, +40 cur_line, +48 max_line, +56 done, +64 nread
+// Buffer: sbuf = b + 65536 (16384 B)
+effect(mmap) fn gu_fs_byte_step(acc:int, i:int, b:int) -> int =
+  let c = b + 3072 in
+  let nr = rd_u64_le(c, 64) in
+  i >= nr ? acc : (
+    let ch = buf_byte(b + 65536, i) in
+    let ws = (ch == 32 || ch == 9 || ch == 10 || ch == 13 || ch == 11 || ch == 12) ? 1 : 0 in
+    let iw = rd_u64_le(c, 32) in
+    let _w = (ws == 0 && iw == 0) ? (wr_u64_le(c, 24, rd_u64_le(c, 24) + 1) + wr_u64_le(c, 32, 1)) : (
+      (ws == 1 && iw == 1) ? wr_u64_le(c, 32, 0) : 0
+    ) in
+    let _l = ch == 10 ? (
+      let cl = rd_u64_le(c, 40) in
+      let ml = rd_u64_le(c, 48) in
+      let _m = cl > ml ? wr_u64_le(c, 48, cl) : 0 in
+      wr_u64_le(c, 16, rd_u64_le(c, 16) + 1) + wr_u64_le(c, 40, 0) + (_m & 0)
+    ) : wr_u64_le(c, 40, rd_u64_le(c, 40) + 1) in
+    acc + ((_w + _l) & 0)
+  );
+
+effect(fs_ro, mmap) fn gu_fs_chunk_step(acc:int, i:int, b:int) -> int =
+  acc < 0 ? acc : (
+    let c = b + 3072 in
+    rd_u64_le(c, 56) == 1 ? acc : (
+      let nr = sys_read(rd_u64_le(c, 0), b + 65536, 16384) in
+      nr < 0 ? (0 - 1) : (
+        nr == 0 ? (
+          let _d = wr_u64_le(c, 56, 1) in
+          acc + (_d & 0)
+        ) : (
+          let _u = wr_u64_le(c, 8, rd_u64_le(c, 8) + nr) + wr_u64_le(c, 64, nr) in
+          let _s = iterate(gu_fs_byte_step, nr + (_u & 0), 0, b) in
+          acc + 1 + (_s & 0)
+        )
+      )
+    )
+  );
+
+effect(fs_ro, fs_rw, mmap) fn gu_cmd_file_stats(b:int, ac:int) -> int =
+  ac < 3 ? (
+    let _w = sys_write(2, "GS_UNIFIED_STATS=FAIL reason=missing_arg\n", 41) in
+    sys_exit(2 + (_w & 0))
+  ) :
+  ac > 3 ? (
+    let _w = sys_write(2, "GS_UNIFIED_STATS=FAIL reason=extra_arg\n", 39) in
+    sys_exit(2 + (_w & 0))
+  ) : (
+    let fp = cli_argv_ptr(2) in
+    buf_byte(fp, 0) == 45 ? (
+      let _w = sys_write(2, "GS_UNIFIED_STATS=FAIL reason=unknown_option\n", 44) in
+      sys_exit(2 + (_w & 0))
+    ) : (
+      let fd = sys_openat(0 - 100, fp, 0, 0) in
+      fd < 0 ? (
+        let _w = sys_write(2, "GS_UNIFIED_STATS=FAIL reason=open_failed\n", 42) in
+        sys_exit(1 + (_w & 0))
+      ) : (
+        let c = b + 3072 in
+        let _z = wr_u64_le(c, 0, fd) + wr_u64_le(c, 8, 0) + wr_u64_le(c, 16, 0) +
+                 wr_u64_le(c, 24, 0) + wr_u64_le(c, 32, 0) + wr_u64_le(c, 40, 0) +
+                 wr_u64_le(c, 48, 0) + wr_u64_le(c, 56, 0) + wr_u64_le(c, 64, 0) in
+        let rc = iterate(gu_fs_chunk_step, 65536 + (_z & 0), 0, b) in
+        let _cl = sys_close(fd) in
+        rc < 0 ? (
+          let _w = sys_write(2, "GS_UNIFIED_STATS=FAIL reason=read_failed\n", 41) in
+          sys_exit(1 + ((_cl + _w) & 0))
+        ) : (
+          let cl = rd_u64_le(c, 40) in
+          let ml = rd_u64_le(c, 48) in
+          let mf = cl > ml ? cl : ml in
+          let _w0 = sys_write(1, "GS_UNIFIED_STATS=PASS bytes=", 28) in
+          let _w1 = gu_emit_u64(1, b, rd_u64_le(c, 8)) in
+          let _w2 = sys_write(1, " lines=", 7) in
+          let _w3 = gu_emit_u64(1, b, rd_u64_le(c, 16)) in
+          let _w4 = sys_write(1, " words=", 7) in
+          let _w5 = gu_emit_u64(1, b, rd_u64_le(c, 24)) in
+          let _w6 = sys_write(1, " max_line=", 10) in
+          let _w7 = gu_emit_u64(1, b, mf) in
+          let _w8 = sys_write(1, " shell_exec=0\n", 14) in
+          sys_exit(0 + ((_cl + _w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7 + _w8) & 0))
+        )
+      )
+    )
+  );
+
 effect(fs_rw, mmap) fn gu_cmd_route(ac:int) -> int =
   ac < 3 ? (
     let _w = sys_write(2, "GS_ROUTE=FAIL reason=missing_cmd\n", 33) in
@@ -1890,6 +1985,7 @@ effect(fs_rw, mmap) fn gu_cmd_route(ac:int) -> int =
     gu_is_hash_file(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=hash-file kind=native target=gs_unified.elf\n", 57) in sys_exit(0 + (_w & 0))) :
     gu_is_passport_list(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=passport-list kind=native target=gs_unified.elf\n", 61) in sys_exit(0 + (_w & 0))) :
     gu_is_diff_summary(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=diff-summary kind=native target=gs_unified.elf\n", 60) in sys_exit(0 + (_w & 0))) :
+    gu_is_file_stats(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=file-stats kind=native target=gs_unified.elf\n", 58) in sys_exit(0 + (_w & 0))) :
     gu_is_sha256(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=sha256 kind=native target=gs_unified.elf\n", 54) in sys_exit(0 + (_w & 0))) :
     gu_is_verify(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=verify-manifest kind=native target=gs_unified.elf\n", 63) in sys_exit(0 + (_w & 0))) :
     gu_is_help(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=help kind=native target=gs_unified.elf\n", 52) in sys_exit(0 + (_w & 0))) :
@@ -1942,6 +2038,7 @@ effect(fs_ro, fs_rw, mmap) fn main(x:int) -> int =
     gu_is_hash_file(cmd) == 1 ? gu_cmd_hash_file(b, ac) :
     gu_is_passport_list(cmd) == 1 ? gu_cmd_passport_list(b, ac) :
     gu_is_diff_summary(cmd) == 1 ? gu_cmd_diff_summary(b, ac) :
+    gu_is_file_stats(cmd) == 1 ? gu_cmd_file_stats(b, ac) :
     gu_is_route(cmd) == 1 ? gu_cmd_route(ac) :
     (
       let _w = sys_write(2, "GS_UNIFIED=FAIL reason=unknown_cmd\n", 35) in
