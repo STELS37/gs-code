@@ -9,7 +9,7 @@ ROOT="$(CDPATH= cd -- "$DIR/../../.." && pwd)"
 RUNNER="$DIR/parity_3775_runner.elf"
 MANIFEST="$DIR/manifest_3775.tsv"
 TMP_DIR="$ROOT/.gs-cache"
-ENV_EXEC="$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf"
+ENV_EXEC="env"
 
 mkdir -p "$TMP_DIR"
 
@@ -33,7 +33,7 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 
-# Execute compiled zero-libc runner with clean empty env when gs_env_exec.elf is present
+# Execute compiled zero-libc runner with clean empty env via POSIX env
 if [ -x "$ENV_EXEC" ]; then
   if [ -n "$JSON" ]; then
     exec "$ENV_EXEC" "$RUNNER" --root "$ROOT" --manifest "$MANIFEST" --tmp-dir "$TMP_DIR" "$MODE" "$JSON" --jobs "$JOBS"

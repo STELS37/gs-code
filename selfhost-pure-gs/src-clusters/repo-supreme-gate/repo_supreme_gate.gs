@@ -1,4 +1,4 @@
-// Pure-GS zero-libc repo-wide supreme umbrella verifier for de3:/srv/projects/gs-code/
+// Pure-GS zero-libc repo-wide supreme umbrella verifier for this repo
 // Live checks across all 3 closed supreme/audit gates:
 //   0: test/non-src-supreme-gate/non_src_supreme_gate.elf (5834 B, 4 suites / 42 ELFs)
 //   1: selfhost-pure-gs/src-clusters/src-mjs-supreme-gate/src_mjs_supreme_gate.elf (57021 B, 6 clusters / 31/31 src/*.mjs)

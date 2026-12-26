@@ -17,21 +17,21 @@ done
 # 2. Link standalone static zero-libc ELF64 binaries
 gcc -c -ffreestanding -fno-builtin -fno-stack-protector -fno-pie -mno-red-zone -Os -Wall -Wextra -Werror \
   gs_driver_p3.c -o gs_driver_p3.o
-../bin/gs_env_exec.elf ../bin/gs_driver_p3.elf --det-compile ../src/gs_rt_p4_selftest.gs test_gs_rt_p4.elf --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result
-../bin/gs_env_exec.elf ../bin/gs_driver_p3.elf --det-compile ../src/gs_rt_p6_selftest.gs test_gs_rt_p6.elf --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result
-../bin/gs_env_exec.elf ../bin/gs_driver_p3.elf --det-compile ../src/gs_rt_p7_selftest.gs test_gs_rt_p7.elf --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result
-../bin/gs_env_exec.elf ../bin/gs_driver_p3.elf --det-compile ../src/gs_rt_p8_selftest.gs test_gs_rt_p8.elf --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result
-../bin/gs_env_exec.elf ../bin/gs_driver_p3.elf --det-compile ../src/gs_rt_p9_selftest.gs test_gs_rt_p9.elf --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result
-../bin/gs_env_exec.elf ../bin/gs_driver_p3.elf --det-compile ../src/gs_rt_p10_selftest.gs test_gs_rt_p10.elf --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result
-../bin/gs_env_exec.elf ../bin/gs_driver_p3.elf --det-compile ../src/gs_rt_p11_selftest.gs test_gs_rt_p11.elf --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result
-../bin/gs_env_exec.elf ../bin/gs_driver_p3.elf --det-compile ../src/gs_rt_p12_selftest.gs test_gs_rt_p12.elf --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result
-../bin/gs_env_exec.elf ../bin/gs_driver_p3.elf --det-compile ../src/gs_rt_p13_selftest.gs test_gs_rt_p13.elf --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result
-../bin/gs_env_exec.elf ../bin/gs_driver_p3.elf --det-compile ../src/gs_rt_p14_selftest.gs test_gs_rt_p14.elf --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result
-../bin/gs_env_exec.elf ../bin/gs_driver_p3.elf --det-compile ../src/gs_rt_p15_selftest.gs test_gs_rt_p15.elf --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result
-../bin/gs_env_exec.elf ../bin/gs_driver_p3.elf --det-compile ../src/gs_rt_p16_selftest.gs test_gs_rt_p16.elf --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result
-../bin/gs_env_exec.elf ../bin/gs_driver_p3.elf --det-compile ../src/gs_rt_p17_selftest.gs test_gs_rt_p17.elf --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result
-../bin/gs_env_exec.elf ../bin/gs_driver_p3.elf --det-compile ../src/gs_rt_p18_selftest.gs test_gs_rt_p18.elf --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result
-../bin/gs_env_exec.elf ../bin/gs_driver_p3.elf --det-compile ../src/gs_rt_p19_selftest.gs test_gs_rt_p19.elf --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result
+env -i PATH="" ../bin/gs_driver_p3.elf --det-compile ../src/gs_rt_p4_selftest.gs test_gs_rt_p4.elf --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result
+env -i PATH="" ../bin/gs_driver_p3.elf --det-compile ../src/gs_rt_p6_selftest.gs test_gs_rt_p6.elf --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result
+env -i PATH="" ../bin/gs_driver_p3.elf --det-compile ../src/gs_rt_p7_selftest.gs test_gs_rt_p7.elf --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result
+env -i PATH="" ../bin/gs_driver_p3.elf --det-compile ../src/gs_rt_p8_selftest.gs test_gs_rt_p8.elf --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result
+env -i PATH="" ../bin/gs_driver_p3.elf --det-compile ../src/gs_rt_p9_selftest.gs test_gs_rt_p9.elf --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result
+env -i PATH="" ../bin/gs_driver_p3.elf --det-compile ../src/gs_rt_p10_selftest.gs test_gs_rt_p10.elf --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result
+env -i PATH="" ../bin/gs_driver_p3.elf --det-compile ../src/gs_rt_p11_selftest.gs test_gs_rt_p11.elf --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result
+env -i PATH="" ../bin/gs_driver_p3.elf --det-compile ../src/gs_rt_p12_selftest.gs test_gs_rt_p12.elf --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result
+env -i PATH="" ../bin/gs_driver_p3.elf --det-compile ../src/gs_rt_p13_selftest.gs test_gs_rt_p13.elf --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result
+env -i PATH="" ../bin/gs_driver_p3.elf --det-compile ../src/gs_rt_p14_selftest.gs test_gs_rt_p14.elf --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result
+env -i PATH="" ../bin/gs_driver_p3.elf --det-compile ../src/gs_rt_p15_selftest.gs test_gs_rt_p15.elf --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result
+env -i PATH="" ../bin/gs_driver_p3.elf --det-compile ../src/gs_rt_p16_selftest.gs test_gs_rt_p16.elf --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result
+env -i PATH="" ../bin/gs_driver_p3.elf --det-compile ../src/gs_rt_p17_selftest.gs test_gs_rt_p17.elf --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result
+env -i PATH="" ../bin/gs_driver_p3.elf --det-compile ../src/gs_rt_p18_selftest.gs test_gs_rt_p18.elf --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result
+env -i PATH="" ../bin/gs_driver_p3.elf --det-compile ../src/gs_rt_p19_selftest.gs test_gs_rt_p19.elf --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result
 gcc -c -ffreestanding -fno-builtin -fno-stack-protector -fno-pie -mno-red-zone -Os -Wall -Wextra -Werror \
   gs_doctor.c -o gs_doctor.o
 ld -static --no-dynamic-linker -s \

@@ -11,7 +11,7 @@ LIMIT=52
 OUT_TSV=""
 DRIVER="$ROOT/selfhost-pure-gs/bin/gs_driver_p3.elf"
 PACK="$ROOT/selfhost-pure-gs/bin/gs_pack_le.elf"
-ENV_EXEC="$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf"
+ENV_EXEC="env"
 OD_READ="$ROOT/selfhost-pure-gs/bin/gs_od_read.elf"
 
 while [ "$#" -gt 0 ]; do

@@ -1225,6 +1225,36 @@
         "receipts-verify-all"
       ],
       "status": "active"
+    },
+    {
+      "id": "test-gs-run-tcfp-cache",
+      "source": "scripts/test-gs-run-tcfp-cache.py",
+      "tool": "bootstrap/gs-seed.x86_64.elf",
+      "inputs": [
+        "bootstrap/gs-seed.x86_64.elf"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "receipt_chain_invalid",
+        "receipt_digest_mismatch",
+        "nonzero_exit"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "continuous_evolution_activation"
+      ],
+      "command": [
+        "python3",
+        "scripts/test-gs-run-tcfp-cache.py"
+      ],
+      "status": "active"
     }
   ]
 }
