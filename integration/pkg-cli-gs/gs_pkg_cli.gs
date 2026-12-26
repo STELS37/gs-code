@@ -10,15 +10,11 @@ effect(proc) fn fx_execve(p:int, av:int, ep:int) -> int = sys_execve(p, av, ep);
 effect(exit_group) fn fx_exit(c:int) -> int = sys_exit(c);
 
 effect(mmap)
+fn rd64_step(acc:int, i:int, b:int, off:int) -> int =
+  acc | (buf_byte(b, off + i) << (i << 3));
+
 fn rd64(b:int, off:int) -> int =
-  buf_byte(b, off) |
-  (buf_byte(b, off + 1) << 8) |
-  (buf_byte(b, off + 2) << 16) |
-  (buf_byte(b, off + 3) << 24) |
-  (buf_byte(b, off + 4) << 32) |
-  (buf_byte(b, off + 5) << 40) |
-  (buf_byte(b, off + 6) << 48) |
-  (buf_byte(b, off + 7) << 56);
+  iterate(rd64_step, 8, 0, b, off);
 
 effect(mmap)
 fn rd32(b:int, off:int) -> int =
