@@ -5061,7 +5061,7 @@ fn gc_write_file(path:int, buf:int, len:int) -> int =
   let _cl = sys_close(fd) in
   ((wn != len) || _cl != 0) ? (0 - 2) : 0;
 
-effect(write)
+effect(mmap,write)
 fn gc_print_ok(p:int) -> int =
   let n = gc_ok_msg(p) in
   let wn = sys_write(1, p, n) in
