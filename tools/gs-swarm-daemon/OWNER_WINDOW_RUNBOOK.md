@@ -43,3 +43,13 @@ If either canary exits non-zero or `systemctl is-active gsd.service` fails:
 1. `ln -sfn <previous_release_bin> /usr/local/bin/gsd.new && mv -Tf /usr/local/bin/gsd.new /usr/local/bin/gsd` (sub-millisecond atomic rename; verified `33–53 us` in dry-run).
 2. `systemctl restart gsd.service` (or `systemctl stop gsd.service gsd.socket` if rolling back initial cutover).
 3. Verify `gsd.wal` replay integrity and confirm `fd_delta=0` before resuming traffic.
+
+## 5. WAL Compaction & Crash-Recovery Contract (`gsd_main.gs`)
+
+- **Startup tail truncation**: `gp_replay_wal` streams WAL in `O(N)` time / `O(1)` memory, tracks the byte offset of the last complete `\n`, and runs `ftruncate` + `fsync` on any incomplete trailing fragment before opening `O_APPEND`.
+- **Orphan temp cleanup**: On startup, `gsd_main.gs` unlinks `<wal>.tmp` if present so a mid-compaction `SIGTERM` crash never pollutes active state.
+- **Atomic compaction (`COMPACT` / 200,000-slot auto-watermark)**: Writing `COMPACT\n` to the socket (or crossing 200,000 unique bitmap slots) streams active `TX:<seq>:C\n` entries to `<wal>.tmp`, calls `fsync` + `close` + atomic `rename` over the live WAL, reopens `O_APPEND`, and replies `OK:COMPACT:<unique_cnt>\n`.
+- **Verified E2E CLI flags**:
+  - `gsd_chaos_accept_cli <ack_ok> <replayed> <dups> <lost> <wal_bounded> <rss_bounded> <fd_delta> <p95_us> <min_sessions>` (compile with `--cli --no-isolate --regions 0 --scalars 0`).
+  - `gsd_cutover_canary_cli <sock_act_ok> <health_ok> <rollback_us> <fd_delta> <det_ok>` (`health_ok=0` returns `2`).
+  - Isolated rehearsal (2,000 sessions + `COMPACT` + orphan `.tmp` + `SIGTERM` restart): `ack_ok=2000`, `replayed=2000`, `dups=0`, `lost=0`, `wal_bytes=18893`, `compact_ms=24.9`, `replay_ms=15.6`, `rss_kb=108`, `fd_delta=0`, `rollback_us=55`, `chaos_rc=0`, `canary_rc=0`, `canary_fail_rc=2`.
