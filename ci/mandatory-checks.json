@@ -5655,7 +5655,7 @@
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "Pure-GS zero-libc ARM64 Linux 6.12.107 kernel SIGSYS 66/66 verifier (incl. 5 clone probes) strips ttyAMA0 CR/CRLF, checks P0..P65 wait4 statuses, fails closed on tamper, and runs optional live QEMU smoke (skipped if qemu/Image absent)"
+        "description": "Pure-GS zero-libc ARM64 Linux 6.12.107 kernel SIGSYS 69/69 verifier (incl. 5 clone + 3 execveat/memfd_create/io_uring_setup probes), built-in newc cpio initramfs generator (mode=3, zero external cpio), and optional live QEMU smoke (skipped if qemu/Image absent)"
       },
       "real_failures": [
         "ttyama0_crlf_parse_drift",
@@ -5669,7 +5669,7 @@
       "command": [
         "sh",
         "-c",
-        "D=\"$(mktemp -d /tmp/gs_a64r61.XXXXXX)\"; trap 'rm -rf \"$D\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile integration/multiarch-seccomp-gate/aarch64_kernel_61_runner.gs \"$D/r1.elf\" >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile integration/multiarch-seccomp-gate/aarch64_kernel_61_runner.gs \"$D/r2.elf\" >/dev/null && chmod +x \"$D/r1.elf\" \"$D/r2.elf\" && cmp -s \"$D/r1.elf\" \"$D/r2.elf\" && test \"$(env -i PATH=\"\" \"$D/r1.elf\")\" = \"A64_61_RUNNER_OK\" && IMG=\"${GS_ARM64_IMAGE:-/var/tmp/gs-arm64-smoke/Image}\"; if command -v qemu-system-aarch64 >/dev/null 2>&1 && [ -r \"$IMG\" ] && command -v cpio >/dev/null 2>&1; then mkdir -p \"$D/root\" && \"$D/r1.elf\" 2 > \"$D/root/init\" && chmod +x \"$D/root/init\" && (cd \"$D/root\" && printf 'init\\n' | cpio -o -H newc --quiet > \"$D/initramfs.cpio\") && timeout 20 qemu-system-aarch64 -M virt -cpu cortex-a57 -m 128M -nographic -nic none -no-reboot -kernel \"$IMG\" -initrd \"$D/initramfs.cpio\" -append 'console=ttyAMA0 panic=-1' | \"$D/r1.elf\" 1 | grep -qx 'A64_61_RUNNER_OK'; else echo 'A64_LIVE_SMOKE=skipped'; fi"
+        "D=\"$(mktemp -d /tmp/gs_a64r61.XXXXXX)\"; trap 'rm -rf \"$D\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile integration/multiarch-seccomp-gate/aarch64_kernel_61_runner.gs \"$D/r1.elf\" >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile integration/multiarch-seccomp-gate/aarch64_kernel_61_runner.gs \"$D/r2.elf\" >/dev/null && chmod +x \"$D/r1.elf\" \"$D/r2.elf\" && cmp -s \"$D/r1.elf\" \"$D/r2.elf\" && test \"$(env -i PATH=\"\" \"$D/r1.elf\")\" = \"A64_61_RUNNER_OK\" && IMG=\"${GS_ARM64_IMAGE:-/var/tmp/gs-arm64-smoke/Image}\"; if command -v qemu-system-aarch64 >/dev/null 2>&1 && [ -r \"$IMG\" ]; then \"$D/r1.elf\" 3 > \"$D/initramfs.cpio\" && timeout 20 qemu-system-aarch64 -M virt -cpu cortex-a57 -m 128M -nographic -nic none -no-reboot -kernel \"$IMG\" -initrd \"$D/initramfs.cpio\" -append 'console=ttyAMA0 panic=-1' | \"$D/r1.elf\" 1 | grep -qx 'A64_61_RUNNER_OK'; else echo 'A64_LIVE_SMOKE=skipped'; fi"
       ],
       "status": "active",
       "tool": "gs-seed"
