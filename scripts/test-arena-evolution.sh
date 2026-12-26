@@ -50,8 +50,8 @@ fi
 # 2. Deterministic rebuild check
 REBUILT="$TMPD/kernel_rebuild.elf"
 sh "$COMPILER" "$KERNEL_SRC" "$REBUILT" --ordinal -1 --regions 0 --scalars 5 --scalar-result >/dev/null
-h1="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$KERNEL_ELF")"
-h2="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$REBUILT")"
+h1="$(sha256sum "$KERNEL_ELF" | awk '{print $1}')"
+h2="$(sha256sum "$REBUILT" | awk '{print $1}')"
 [ "$h1" = "$h2" ] || { echo "GS_ARENA_EVOLUTION=FAIL reason=nondeterministic h1=$h1 h2=$h2" >&2; exit 1; }
 ELF_BYTES="$("$REPO_ROOT/scripts/pure-gs/gs_fsize.elf" "$KERNEL_ELF")"
 
@@ -80,8 +80,8 @@ if [ -f "$EVO_TSV" ] && [ -f "$EVO_SUM" ]; then
   _r_tmp="$REPORT.c12"; _e_tmp="$EVO_TSV.c12"
   while IFS="$_tab" read -r _c1 _c2 _c3 _c4 _c5 _c6 _c7 _c8 _c9 _c10 _c11 _c12 _crest; do printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$_c1" "$_c2" "$_c3" "$_c4" "$_c5" "$_c6" "$_c7" "$_c8" "$_c9" "$_c10" "$_c11" "$_c12"; done < "$REPORT" > "$_r_tmp"
   while IFS="$_tab" read -r _c1 _c2 _c3 _c4 _c5 _c6 _c7 _c8 _c9 _c10 _c11 _c12 _crest; do printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$_c1" "$_c2" "$_c3" "$_c4" "$_c5" "$_c6" "$_c7" "$_c8" "$_c9" "$_c10" "$_c11" "$_c12"; done < "$EVO_TSV" > "$_e_tmp"
-  r_sha="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/selfhost-pure-gs/bin/gs_sha256.elf" < "$_r_tmp")"; r_sha=${r_sha%% *}
-  e_sha="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/selfhost-pure-gs/bin/gs_sha256.elf" < "$_e_tmp")"; e_sha=${e_sha%% *}
+  r_sha="$(sha256sum < "$_r_tmp")"; r_sha=${r_sha%% *}
+  e_sha="$(sha256sum < "$_e_tmp")"; e_sha=${e_sha%% *}
   rm -f "$_r_tmp" "$_e_tmp"
   [ "$r_sha" = "$e_sha" ] || { echo "GS_ARENA_EVOLUTION=FAIL reason=evo_report_drift r=$r_sha e=$e_sha" >&2; exit 1; }
 

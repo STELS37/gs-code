@@ -137,7 +137,7 @@ fi
 
 case "$1" in
   *.elf) TC_FP="" ;;
-  *) TC_FP=$("$ROOT/selfhost-pure-gs/bin/gs_sha256.elf" "$LAUNCHER" "$GEN_DIR"/*.elf "$GEN_DIR"/native-record-instruction-atlas.s32 | sha256_stdin) ;;
+  *) TC_FP=$(sha256sum "$LAUNCHER" "$GEN_DIR"/*.elf "$GEN_DIR"/native-record-instruction-atlas.s32 2>/dev/null | sha256_stdin) ;;
 esac
 
 if [ "$1" = "--list" ]; then

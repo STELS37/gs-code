@@ -101,8 +101,8 @@ if [ "$HEAD_ONLY" = "1" ]; then
   _ho_head=$(git rev-parse --short HEAD)
   gs_export_head_snapshot
   echo "GS_LAND_HEAD_ONLY=START head=$_ho_head dir=$GS_HEAD_DIR"
-  if [ -x "$ROOT/selfhost-pure-gs/bin/gs_sha256.elf" ] && [ -f "$GS_HEAD_DIR/selfhost-pure-gs/SHA256SUMS" ]; then
-    (cd "$GS_HEAD_DIR/selfhost-pure-gs" && "$ROOT/selfhost-pure-gs/bin/gs_sha256.elf" -c --quiet SHA256SUMS)
+  _ls=$(resolve_elf gs_sha256.elf); if [ -x "$_ls" ] && [ -f "$GS_HEAD_DIR/selfhost-pure-gs/SHA256SUMS" ]; then
+    (cd "$GS_HEAD_DIR/selfhost-pure-gs" && "$_ls" -c --quiet SHA256SUMS)
     echo "GS_LAND_HEAD_ONLY_SHA256=OK"
   fi
   sh -n "$GS_HEAD_DIR/scripts/gs-land.sh"
@@ -334,7 +334,7 @@ $_ld_best"
   done
   if [ -n "$STACK_DIR" ]; then
     STACK_TAG="${STACK_DIR##*/}"
-    [ -f "$STACK_DIR/bin/gs_launcher_p2.elf" ] && copy_if_changed "$STACK_DIR/bin/gs_launcher_p2.elf" selfhost-pure-gs/bin/gs_launcher_p2.elf 755
+    [ -f "$STACK_DIR/bin/gs_launcher_p2.elf" ] && copy_if_changed "$STACK_DIR/bin/gs_launcher_p2.elf" .gs-cache/cas/gs_launcher_p2.elf 755
     for b in \
       native-source-inventory-builder-linux.elf \
       native-source-inventory-resolver-linux.elf \

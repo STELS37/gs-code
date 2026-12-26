@@ -64,9 +64,9 @@ _walk_gs() {
 TMPD="$(mktemp -d "${TMPDIR:-/tmp}/gs-anticopy.XXXXXX")"
 trap 'rm -rf "$TMPD"' EXIT HUP INT TERM
 
-ENV_EXEC="$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf"
+ENV_EXEC="$ROOT/.gs-cache/cas/gs_env_exec.elf"; [ -x "$ENV_EXEC" ] || ENV_EXEC="$ROOT/bootstrap/stages/gs_env_exec.elf"
 SEAL_ELF="$ROOT/scripts/pure-gs/gs_release_seal.elf"
-GS_SHA256="$ROOT/selfhost-pure-gs/bin/gs_sha256.elf"
+GS_SHA256="$ROOT/.gs-cache/cas/gs_sha256.elf"; [ -x "$GS_SHA256" ] || GS_SHA256="$ROOT/bootstrap/stages/gs_sha256.elf"
 DUP_COUNT=0
 for tree in apps/pure-gs tools selfhost-pure-gs/src src/selfhost; do
   if [ -d "$tree" ]; then
@@ -105,8 +105,8 @@ if [ -d selfhost-pure-gs/src ] && [ -d src/selfhost ]; then
         MIRROR_LINKED=$((MIRROR_LINKED + 1))
       fi
     elif [ -f "src/selfhost/$bn" ]; then
-      h1="$("$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$f")"
-      h2="$("$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "src/selfhost/$bn")"
+      h1="$(sha256sum "$f" | awk '{print $1}')"
+      h2="$(sha256sum "src/selfhost/$bn" | awk '{print $1}')"
       if [ "$h1" != "$h2" ]; then
         echo "GS_ANTICOPY_GATE=FAIL reason=mirror_drift file=$bn selfhost=$h1 src=$h2" >&2
         MIRROR_DRIFT=$((MIRROR_DRIFT + 1))
@@ -117,7 +117,7 @@ if [ -d selfhost-pure-gs/src ] && [ -d src/selfhost ]; then
 fi
 
 # 5. Core SHA256SUMS integrity (zero-libc ABI v2 verifier)
-ENV_EXEC="$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf"
+ENV_EXEC="$ROOT/.gs-cache/cas/gs_env_exec.elf"; [ -x "$ENV_EXEC" ] || ENV_EXEC="$ROOT/bootstrap/stages/gs_env_exec.elf"
 SEAL_ELF="$ROOT/scripts/pure-gs/gs_release_seal.elf"
 SUMS_OK=0
 for pair in \

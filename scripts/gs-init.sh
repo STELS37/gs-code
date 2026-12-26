@@ -62,9 +62,9 @@ if [ ! -x "\$ELF" ]; then
   "\$DIR/build.sh"
 fi
 # Pack 2 i64 inputs (a=42, b=7) and verify deterministic exit/result via gs_env_exec.elf
-PACK="\$ROOT/selfhost-pure-gs/bin/gs_pack_le.elf"
-OD="\$ROOT/selfhost-pure-gs/bin/gs_od_read.elf"
-ENV_EXEC="\$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf"
+PACK="\$ROOT/.gs-cache/cas/gs_pack_le.elf"
+OD="\$ROOT/.gs-cache/cas/gs_od_read.elf"
+ENV_EXEC="\$ROOT/.gs-cache/cas/gs_env_exec.elf"
 TMP="\$(mktemp)"
 trap 'rm -f "\$TMP"' EXIT
 {
