@@ -5,101 +5,14 @@ set -eu
 
 case "$0" in */*) _sd=${0%/*};; *) _sd=.;; esac
 SCRIPTS_DIR=$(CDPATH= cd -- "$_sd" && pwd)
-_gs_gss_dep_sha() {
-  _root_f="$1"
-  python3 - "$_root_f" << 'GSPYT'
-import sys, pathlib, hashlib, re
-start = pathlib.Path(sys.argv[1]).resolve()
-seen = set()
-items = []
-stack = [start]
-pat = re.compile(r'^\s*import\s+"?([^"\s;]+)"?', re.M)
-while stack:
-    cur = stack.pop()
-    if cur in seen or not cur.is_file():
-        continue
-    seen.add(cur)
-    data = cur.read_bytes()
-    h = hashlib.sha256(data).hexdigest()
-    items.append(f"{cur}:{h}")
-    for m in pat.finditer(data.decode("utf-8", "ignore")):
-        rel = m.group(1)
-        nxt = pathlib.Path(rel) if rel.startswith("/") else (cur.parent / rel)
-        nxt = nxt.resolve()
-        if nxt not in seen:
-            stack.append(nxt)
-items.sort()
-print(hashlib.sha256("\n".join(items).encode("utf-8")).hexdigest())
-GSPYT
-}
 ROOT=$(CDPATH= cd -- "$SCRIPTS_DIR/.." && pwd)
 
-usage() {
-  cat << 'EOF'
-Usage: scripts/gs <command> [args...]
-
-Canonical 8 commands (Contour 3 unified router):
-  build | run | test | check | land | query | doctor | mcp
-
-Commands:
-  help         Show this help message
-  doctor       Run zero-libc project doctor & gates (scripts/pure-gs/gs_doctor.gs)
-  ci-stats     CI catalog stats via pure-GS gs_ci_catalog ([--uses-py|--zero-py] [catalog.json])
-  test         Run pure-GS test(s) (<file.gs|dir> [--json|--tap]) or self-test suite
-  bench        Run zero-libc ELF64 benchmark kernel (integration/native-bench-zero-libc/bench_machine.gs)
-  seal         Verify/emit runtime seal digest (scripts/pure-gs/gs_seal_native_runtime.elf)
-  verify-deps  Audit zero external dependencies (scripts/pure-gs/gs_verify_zero_deps_cli.elf)
-  bootstrap    Run 5/5 bit-exact fixpoint bootstrap (scripts/pure-gs/gs_selfhost_bootstrap.elf)
-  compile      Compile .gs -> zero-libc ELF64 (bootstrap/gs-seed.x86_64.elf --det-compile)
-  o32          Sub-10ms .o32 backend emit & incremental ELF64 relinker (compile|compile-verify|build|verify|link|link-sec|link-verify)
-  autofix      Zero-libc authoring diagnostics & autofix (tools/gs-native-authoring/gs_autofix.elf)
-  parity       Run parity-3775 zero-libc suite (selfhost-pure-gs/gates/parity-3775/parity_3775_runner_pure.gs)
-  apps         Verify supply-chain & runtime via native bootstrap/gs-seed.x86_64.elf
-  init         Scaffold a pure-GS zero-libc project (pure-GS scripts/pure-gs/gs_init.gs)
-  build        Build a pure-GS project with std/ & imports (scripts/pure-gs/gs_build.elf)
-  run          Run .gs via cached .gs-cache/bin/<sha256>.elf or app/.elf via pure-GS gs_run_cli.gs
-  new          Scaffold pure-GS template (<test|script|kit-test|kit-script|tool> <name>)
-  new-service  Scaffold & build a thin service over service-kit.gs (scripts/pure-gs/gs_new_service.elf)
-  contracts    Verify SHA256SUMS + all 10 zero-libc contract gates (scripts/pure-gs/gs_contracts.gs)
-  verify-all   Run full one-shot pipeline: bootstrap/test/contracts/bench/apps/std/doctor (scripts/pure-gs/gs_verify_all.elf)
-  release-check Verify aggregate release checksum seal (SHA256SUMS / POSIX sha256sum -c)
-  mcp          Run zero-libc MCP JSON-RPC 2.0 stdio server (--selftest, verified /usr/local/libexec/gs/gs_mcp_stdio.elf or lazy source build)
-  query        Extract one symbol + direct dep signatures from .gs file (pure-GS scripts/pure-gs/gs_impact.gs)
-  patch        Atomically patch one symbol in .gs-store/ (pure-GS tools/gs-symbol-store/gs_symstore_dag.gs)
-  cap          Capability manifest verify, static effect check & scoped token CLI (pure-GS tools/gs-cap-runtime/gs_cap.gs)
-  arena        Agentic Arena 30-task benchmark & evolution regression gate (pure-GS tools/gs-arena/gs_arena.gs)
-  dedup        Check/autofix duplicates vs std-semantic-index.tsv (--autofix, --dry-run, --strict)
-  anticopy     Enforce single-source-of-truth & zero stray copies (scripts/gs-anticopy-gate.sh)
-  record-lower Lower zero-cost record/view/bitfield projections to pure GS (scripts/pure-gs/gs_record_lower_cli.elf)
-  semantic-lower Lower/check Zero-MD enum/match/machine/topology/law (scripts/pure-gs/gs_semantic_lower_cli.elf)
-  topology-check Static cross-node topology boundary verification (scripts/pure-gs/gs_semantic_lower_cli.elf --check-topology)
-  law-check    Execute & verify domain laws/witnesses & topology (scripts/pure-gs/gs_law_check_cli.elf)
-  map          Compact deterministic GS program map (scripts/pure-gs/gs_map.elf)
-  xray         Zero-MD whole-program architectural X-ray (scripts/pure-gs/gs_xray_cli.elf map)
-  proof-summary  Live Zero-MD proof/effect summary (.gs-cache/cas fallback; also map --proof / xray --proof)
-  office-math-gate  Mandatory Office row-membership/DAG/atomicity gate (.gs-cache/cas auto-build)
-  activate     Atomic CAS activation via native gs-seed (0 Python)
-  rollback     Atomic rollback to previous CAS artifact via native gs-seed (0 Python)
-  verify-receipts  Verify hash-chained receipts.jsonl via native gs-seed (0 Python)
-  pins-list    List consumer pin-set entries via native gs-seed (0 Python)
-  pins-prune   Prune unpinned CAS entries via native gs-seed (0 Python)
-  impact       Bidirectional blast-radius: callers, callees, laws & effects (pure-GS scripts/pure-gs/gs_impact.gs)
-  replay       Deterministic execution trace replay verifier (pure-GS pillar5/deterministic-replay)
-  spec         Emit canonical <2K-token GS spec from live std/manifest.tsv (--check)
-  effect-check Auto-seccomp-BPF policy validation (pure-GS tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs mode 2)
-  effect-bpf   Synthesize deterministic x86_64/ARM64 seccomp-BPF (pure-GS tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs mode 3)
-  run-sandboxed Run a zero-libc ELF64 under auto-seccomp-BPF (gs_auto_seccomp_elf_pipeline.gs)
-  sym-query    Query symbol or global root in 64-shard .gs-store/ (pure-GS tools/gs-symbol-store/gs_symstore_dag.gs)
-  sym-patch    Apply atomic symbol patch in 64-shard .gs-store/ (pure-GS tools/gs-symbol-store/gs_symstore_dag.gs)
-  sym-replay   Replay/verify 64-shard txlogs & rebuild refs (pure-GS tools/gs-symbol-store/gs_symstore_dag.gs)
-  graph        Semantic .gs dependency/symbol graph (pure-GS tools/gs-canon/gs_impact.gs)
-  verify       Run/dry-run minimal catalog & mutation checks (pure-GS tools/gs-canon/gs_canon.gs / gs_impact.gs)
-  evolve       Unified evolve: native CAS (<app.gs> [--class N] [--no-scalar-result]|--rollback) or impact (--symbol/--json)
-  evolve-apply Unified passport-driven evolution engine (native pure-GS CAS exec_evolve)
-  handoff      Deterministic handoff card JSON/text (pure-GS tools/gs-canon/gs_continuation.gs)
-  check        Unified gate router (--router-selftest, --route <cmd>, --list-canon, canon/verify/lint)
-  land         Serialized lockfile + txlog landing gate (pure-GS tools/gs-symbol-store/gs_land.gs)
-EOF
+_exec_gs_elf() {
+  _ge_bin="${GS_BIN:-/usr/local/libexec/gs/gs.elf}"
+  [ -x "$_ge_bin" ] || _ge_bin="$ROOT/.gs-cache/cas/gs.elf"
+  [ -x "$_ge_bin" ] || { echo "ERR: gs.elf not found" >&2; exit 127; }
+  _ge_cmd="$1"; shift
+  exec env -i PATH="" "$_ge_bin" "$_ge_cmd" --root "$ROOT" "$@"
 }
 
 if [ "$#" -lt 1 ]; then
@@ -129,13 +42,6 @@ read_le64_dec() {
   done
   [ "$_shift" -eq 64 ] || return 1
   printf '%s' "$_val"
-}
-
-is_uint() {
-  case "${1:-}" in
-    ''|*[!0-9]*) return 1 ;;
-    *) return 0 ;;
-  esac
 }
 
 run_le64_elf() {
@@ -253,84 +159,6 @@ _dx_ensure_zero8() {
     [ -d "$ROOT/.gs-cache" ] || mkdir -p "$ROOT/.gs-cache"
     printf '\000\000\000\000\000\000\000\000' > "$DX_Z8"
   fi
-}
-
-_gs_o32_file_pure() {
-  # Strip // line comments before checking so doc words (e.g. requires/match) do not cause false fallback.
-  ! sed 's|//.*||; s#sys_\(write\|read\|exit\|openat\|mmap_rw\|mmap\|close\)\([^a-zA-Z0-9_]\)#__OKSYS__\2#g; s#sys_\(write\|read\|exit\|openat\|mmap_rw\|mmap\|close\)$#__OKSYS__#g' "$1" 2>/dev/null | grep -qE 'sys_[a-z]|cli_argc|\bints\b|\bmatch\b|\brequires\b'
-}
-
-_gs_o32_resolve_deps() {
-  _rd_src="$1"
-  _rd_dir="${_rd_src%/*}"
-  [ "$_rd_dir" = "$_rd_src" ] && _rd_dir="."
-  _rd_deps=""
-  while IFS= read -r _rd_line || [ -n "$_rd_line" ]; do
-    case "$_rd_line" in
-      import\ *|import\t*)
-        _rd_mod="${_rd_line#import}"
-        while :; do
-          case "$_rd_mod" in
-            " "*|"	"*) _rd_mod="${_rd_mod#?}" ;;
-            *) break ;;
-          esac
-        done
-        _rd_mod="${_rd_mod%%;*}"
-        _rd_mod="${_rd_mod%% *}"
-        _rd_mod="${_rd_mod%%	*}"
-        case "$_rd_mod" in
-          ""|*..*) return 1 ;;
-          *.gs) _rd_rel="$_rd_mod" ;;
-          *) _rd_rel="${_rd_mod}.gs" ;;
-        esac
-        if [ -f "$_rd_dir/$_rd_rel" ]; then
-          _rd_path="$_rd_dir/$_rd_rel"
-        elif [ -f "$ROOT/$_rd_rel" ]; then
-          _rd_path="$ROOT/$_rd_rel"
-        else
-          return 1
-        fi
-        if sed 's|//.*||; s#sys_\(write\|read\|exit\|openat\|mmap_rw\|mmap\|close\)\([^a-zA-Z0-9_]\)#__OKSYS__\2#g; s#sys_\(write\|read\|exit\|openat\|mmap_rw\|mmap\|close\)$#__OKSYS__#g' "$_rd_path" 2>/dev/null | grep -qE '^[[:space:]]*import[[:space:]]|sys_[a-z]|cli_argc|\bints\b|\bmatch\b|\brequires\b'; then
-          return 1
-        fi
-        case " $_rd_deps " in
-          *" $_rd_path "*) ;;
-          *) _rd_deps="${_rd_deps:+$_rd_deps }$_rd_path" ;;
-        esac
-        ;;
-    esac
-  done < "$_rd_src"
-  printf '%s' "$_rd_deps"
-}
-
-_gs_o32_cas_eligible() {
-  _ec_src="$1"
-  shift
-  [ "${GS_O32_CAS:-1}" != "0" ] || return 1
-  [ -f "$_ec_src" ] || return 1
-  for _ec_a in "$@"; do
-    case "$_ec_a" in
-      --o32-cas) ;;
-      *) return 1 ;;
-    esac
-  done
-  # Allow multi-function pure modules, local/repo non-nested pure imports, ternary ? :, and let ... in when fn main() -> int is present;
-  # fail closed to gs-seed for effects, syscalls, ints/strings/match/requires or no main().
-  _gs_o32_file_pure "$_ec_src" || return 1
-  grep -qE '^[[:space:]]*fn[[:space:]]+main[[:space:]]*\([[:space:]]*\)[[:space:]]*->[[:space:]]*int([[:space:]]|=|$)' "$_ec_src" 2>/dev/null || return 1
-  _GS_O32_DEPS="$(_gs_o32_resolve_deps "$_ec_src")" || return 1
-  return 0
-}
-
-_gs_has_explicit_abi_flags() {
-  for _abi_a in "$@"; do
-    case "$_abi_a" in
-      --regions|--regions=*|--scalars|--scalars=*|--cli)
-        return 0
-        ;;
-    esac
-  done
-  return 1
 }
 
 _gs_infer_det_abi() {
@@ -584,7 +412,6 @@ ensure_gs_land() { _land_src="$ROOT/tools/gs-symbol-store/gs_land.gs"; _land_bin
 ensure_gs_cas_tool() { _ct_name="$1"; _ct_src="$2"; shift 2; _ct_bin="${GS_CAS_DIR:-$ROOT/.gs-cache/cas}/$_ct_name.elf"; _ensure_cas_bin "$_ct_bin" "$_ct_src" GS_UNIFIED_CLI 0 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile --no-isolate --cli --regions 0 --scalars 0 "$@"; }
 ensure_gs_sym_impact() { _simp_src="$ROOT/scripts/pure-gs/gs_impact.gs"; _simp_bin="${GS_CAS_DIR:-$ROOT/.gs-cache/cas}/gs_sym_impact.elf"; _ensure_cas_bin "$_simp_bin" "$_simp_src" GS_IMPACT 1 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile --no-isolate --cli --regions 0 --scalars 0; }
 ensure_gs_o32() { _o32_src="$ROOT/tools/gs-gso-linker/gs_chunk_cache.gs"; _o32_bin="$ROOT/.gs-cache/cas/gs_chunk_cache.elf"; _ensure_cas_bin "$_o32_bin" "$_o32_src" O32_CACHE_ERR 0 "$(_gs_o32_drv_pick)" --compile --no-isolate --dep "$ROOT/std/slice.gs" --cli; }
-ensure_gs_o32_be() { _o32be_src="$ROOT/tools/gs-gso-linker/gs_o32_backend.gs"; _o32be_bin="$ROOT/.gs-cache/cas/gs_o32_backend.elf"; _ensure_cas_bin "$_o32be_bin" "$_o32be_src" O32_EMIT_ERR 0 "$(_gs_o32_drv_pick)" --det-compile --no-isolate --dep "$ROOT/std/slice.gs" --cli; }
 ensure_gs_impact() { _imp_src="$ROOT/tools/gs-canon/gs_impact.gs"; _imp_bin="$ROOT/.gs-cache/cas/gs_impact.elf"; _ensure_cas_bin "$_imp_bin" "$_imp_src" GS_IMPACT 0 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile --no-isolate --cli --regions 0 --scalars 0; }
 ensure_gs_evolve_cli() { _ev_src="$ROOT/tools/gs-canon/gs_evolve_cli.gs"; _ev_cli="${GS_CAS_DIR:-$ROOT/.gs-cache/cas}/gs_evolve_cli.elf"; _ensure_cas_bin "$_ev_cli" "$_ev_src" GS_EVOLVE_CLI 0 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile --no-isolate --cli --regions 0 --scalars 0; }
 
@@ -596,7 +423,7 @@ if [ "$#" -ge 1 ]; then
       case "$1" in
         --help|-h)
           echo "Usage: scripts/gs $CMD [options]"
-          _gs_hl="$(usage | grep -E "^  $CMD[[:space:]]" | head -n 1 || true)"
+          _gs_hl="$(_gs_hb="${GS_BIN:-/usr/local/libexec/gs/gs.elf}"; [ -x "$_gs_hb" ] && env -i PATH="" "$_gs_hb" help 2>/dev/null | grep -E "^  $CMD[[:space:]]" | head -n 1 || true)"
           [ -n "$_gs_hl" ] && echo "$_gs_hl"
           exit 0
           ;;
@@ -677,52 +504,10 @@ fi
 
 case "$CMD" in
   help|-h|--help)
-    usage
-    exit 0
+    exec env -i PATH="" "${GS_BIN:-/usr/local/libexec/gs/gs.elf}" help
     ;;
   doctor)
-    _dr_json=0
-    _dr_verify_rt=0
-    _dr_fast=0
-    _dr_root=""
-    for _gs_da in "$@"; do
-      case "$_gs_da" in
-        --help|-h)
-          echo "Usage: gs doctor [--verify-runtime] [--json] [--fast] [root]"
-          exit 0
-          ;;
-        --verify-runtime) _dr_verify_rt=1 ;;
-        --json) _dr_json=1 ;;
-        --fast) _dr_fast=1 ;;
-        -*)
-          echo "ERR: unknown doctor option '$_gs_da'" >&2; exit 2
-          ;;
-        *)
-          if [ -n "$_dr_root" ]; then
-            echo "ERR: unexpected extra doctor argument '$_gs_da'" >&2; exit 2
-          fi
-          _dr_root="$_gs_da"
-          ;;
-      esac
-    done
-    [ -n "$_dr_root" ] || _dr_root="$ROOT"
-    if [ "$_dr_fast" = 1 ]; then
-      if [ -f "$ROOT/scripts/pure-gs/gs_unified.gs" ]; then
-        ensure_gs_unified
-        exec env -i PATH="" "$_gu_bin" doctor "$_dr_root"
-      fi
-      ensure_gs_canon
-      exec env -i PATH="" "$_canon_bin" doctor "$_dr_root"
-    fi
-    if [ "$_dr_json" = 1 ] || [ "$_dr_verify_rt" = 1 ]; then
-      set -- doctor "$_dr_root"
-      [ "$_dr_verify_rt" = 1 ] && set -- "$@" --verify-runtime
-      [ "$_dr_json" = 1 ] && set -- "$@" --json
-      exec env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" "$@"
-    fi
-    _dr_elf="$ROOT/.gs-cache/bin/gs_doctor.elf"
-    _ensure_cas_bin "$_dr_elf" "$SCRIPTS_DIR/pure-gs/gs_doctor.gs" GS_DOCTOR 0 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile --no-isolate --cli --regions 0 --scalars 0
-    exec env -i PATH="" "$_dr_elf" "$_dr_root"
+    _exec_gs_elf doctor "$@"
     ;;
   audit-elf|passport-check|catalog-verify|manifest-check|hash-file|passport-list|diff-summary|file-stats|head-bytes|cat-file|file-size|byte-eq|line-count|tail-bytes|word-count|base64-encode|base64-decode|hex-encode)
     ensure_gs_unified
@@ -757,40 +542,7 @@ case "$CMD" in
     exec env -i PATH="" "$_canon_bin" "$CMD" "$@"
     ;;
   ci-stats)
-    _cs_mode="--stats"
-    _cs_cat="$ROOT/ci/mandatory-checks.json"
-    for _cs_a in "$@"; do
-      case "$_cs_a" in
-        --uses-py) _cs_mode="--list-uses-py" ;;
-        --zero-py) _cs_mode="--list-zero-py" ;;
-        -*)
-          echo "ERR: unknown ci-stats option '$_cs_a'" >&2; exit 2
-          ;;
-        *) _cs_cat="$_cs_a" ;;
-      esac
-    done
-    if [ "$_cs_mode" = "--stats" ] && [ -f "$ROOT/scripts/pure-gs/gs_unified.gs" ]; then
-      _gu_src="$ROOT/scripts/pure-gs/gs_unified.gs"
-      _gu_bin="$ROOT/.gs-cache/cas/gs_unified.elf"
-      if [ ! -x "$_gu_bin" ] || [ "$_gu_src" -nt "$_gu_bin" ]; then
-        mkdir -p "$ROOT/.gs-cache/cas"
-        _gu_tmp="$_gu_bin.tmp.$"
-        env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_gu_src" "$_gu_tmp" --dep "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs" --dep "$ROOT/std/slice.gs" --cli --regions 0 --scalars 0 >/dev/null || { rm -f "$_gu_tmp"; echo "GS_CI_STATS=FAIL reason=COMPILE" >&2; exit 1; }
-        chmod 755 "$_gu_tmp"
-        mv -f "$_gu_tmp" "$_gu_bin"
-      fi
-      exec env -i PATH="" "$_gu_bin" ci-stats "$_cs_cat"
-    fi
-    _cs_src="$ROOT/tools/gs-canon/gs_ci_catalog.gs"
-    _cs_bin="$ROOT/.gs-cache/cas/gs_ci_catalog.elf"
-    if [ ! -x "$_cs_bin" ] || [ "$_cs_src" -nt "$_cs_bin" ]; then
-      mkdir -p "$ROOT/.gs-cache/cas"
-      _cs_tmp="$_cs_bin.tmp.$"
-      env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_cs_src" "$_cs_tmp" --no-isolate --cli --regions 0 --scalars 0 >/dev/null || { rm -f "$_cs_tmp"; echo "GS_CI_STATS=FAIL reason=COMPILE" >&2; exit 1; }
-      chmod 755 "$_cs_tmp"
-      mv -f "$_cs_tmp" "$_cs_bin"
-    fi
-    exec env -i PATH="" "$_cs_bin" "$_cs_mode" "$_cs_cat"
+    _exec_gs_elf ci-stats "$@"
     ;;
   canon)
     if [ "${1:-}" = "check" ]; then
@@ -910,39 +662,7 @@ case "$CMD" in
     exec_target "$_bs_elf" "$@"
     ;;
   compile)
-    if [ "$#" -ge 2 ] && [ -f "$1" ] && ! _gs_has_explicit_abi_flags "$@"; then
-      _c_abi="$(_gs_infer_det_abi "$1")" || exit 2
-      # shellcheck disable=SC2086
-      set -- "$@" $_c_abi
-    fi
-    _c_src="$1"
-    _c_err="$(mktemp /tmp/gs-compile-err.XXXXXX)"
-    set +e
-    "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$@" 2>"$_c_err"
-    _c_rc=$?
-    set -e
-    if [ "$_c_rc" -ne 0 ] && [ -f "$_c_src" ] && grep -q "E_S1_PARSE" "$_c_err" 2>/dev/null; then
-      _c_fn="$(grep -c '^fn ' "$_c_src" 2>/dev/null || echo 0)"
-      _c_sz="$(wc -c < "$_c_src" 2>/dev/null || echo 0)"
-      _c_ml="$(awk '{ if (length($0) > m) m = length($0) } END { print m + 0 }' "$_c_src" 2>/dev/null || echo 0)"
-      _c_op="$(awk '{ n += gsub(/[+]/, "+") } END { print n + 0 }' "$_c_src" 2>/dev/null || echo 0)"
-      if [ "$_c_sz" -gt 524288 ]; then
-        echo "GS_ERR|E_S1_CAP_EXCEEDED|:1:1|source_size_cap(-105:bytes=>524288)" >&2
-        rm -f "$_c_err"; exit "$_c_rc"
-      elif [ "$_c_ml" -gt 131072 ]; then
-        echo "GS_ERR|E_S1_CAP_EXCEEDED|:1:1|literal_pool_cap(-104:line_bytes=>131072)" >&2
-        rm -f "$_c_err"; exit "$_c_rc"
-      elif [ "$_c_fn" -gt 1024 ]; then
-        echo "GS_ERR|E_S2_CAP_EXCEEDED|:1:1|fn_table_cap(-202:fn_count=>1024)" >&2
-        rm -f "$_c_err"; exit "$_c_rc"
-      elif [ "$_c_op" -gt 4000 ] && [ "$_c_fn" -lt 4 ]; then
-        echo "GS_ERR|E_S1_CAP_EXCEEDED|:1:1|row_effect_cap(-101:expr_ops=>4000)" >&2
-        rm -f "$_c_err"; exit "$_c_rc"
-      fi
-    fi
-    cat "$_c_err" >&2
-    rm -f "$_c_err"
-    exit "$_c_rc"
+    _exec_gs_elf compile "$@"
     ;;
   autofix)
     exec_target "$ROOT/tools/gs-native-authoring/gs_autofix.elf" "$@"
@@ -996,69 +716,7 @@ case "$CMD" in
     exec env -i PATH="" "$_gu_bin" sha256-verify "$@"
     ;;
   mcp)
-    _mcp_sys_bin="${GS_MCP_BIN:-/usr/local/libexec/gs/gs_mcp_stdio.elf}"
-    _mcp_bin="${GS_CAS_DIR:-$ROOT/.gs-cache/cas}/gs_mcp_stdio.elf"
-    _mcp_sys_ok() {
-      [ -x "$_mcp_sys_bin" ] || return 1
-      _mcp_sys_dir=$(dirname "$_mcp_sys_bin")
-      _mcp_sys_base=$(basename "$_mcp_sys_bin")
-      if [ -f "$_mcp_sys_dir/SHA256SUMS" ]; then
-        _mcp_exp=$(awk -v f="$_mcp_sys_base" '$2==f || $2=="*"f {print $1; exit}' "$_mcp_sys_dir/SHA256SUMS")
-        [ -n "$_mcp_exp" ] || return 1
-        _mcp_act=$(sha256sum "$_mcp_sys_bin" | awk '{print $1}')
-        [ "$_mcp_act" = "$_mcp_exp" ] || return 1
-      fi
-      return 0
-    }
-    _mcp_ensure() {
-      if _mcp_sys_ok; then
-        _mcp_bin="$_mcp_sys_bin"
-        if [ "${1:-}" != "selftest" ]; then
-          return 0
-        fi
-      else
-        mkdir -p "$(dirname "$_mcp_bin")"
-        if [ ! -x "$_mcp_bin" ] || [ "$ROOT/integration/native-mcp-zero-libc/gs_mcp_stdio.gs" -nt "$_mcp_bin" ]; then
-          nice -n 10 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$ROOT/integration/native-mcp-zero-libc/gs_mcp_stdio.gs" "$_mcp_bin" --dep "$ROOT/std/slice.gs" --cli --regions 0 --scalars 0 >/dev/null
-          chmod +x "$_mcp_bin"
-        fi
-      fi
-      mkdir -p "${GS_CAS_DIR:-$ROOT/.gs-cache/cas}"
-      _mcp_spec_bin="${GS_CAS_DIR:-$ROOT/.gs-cache/cas}/gs_spec_gen.elf"
-      _ensure_cas_bin "$_mcp_spec_bin" "$ROOT/tools/gs-spec-gen/gs_spec_gen.gs" GS_SPEC 0 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile --dep "$ROOT/std/arena.gs" --no-isolate --cli --regions 0 --scalars 0
-      _mcp_land_bin="${GS_CAS_DIR:-$ROOT/.gs-cache/cas}/gs_land.elf"
-      _ensure_cas_bin "$_mcp_land_bin" "$ROOT/tools/gs-symbol-store/gs_land.gs" GS_LAND 0 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile --no-isolate --dep "$ROOT/std/slice.gs" --cli --regions 0 --scalars 0
-    }
-    case "${1:-}" in
-      --help|-h|help)
-        echo "Usage: scripts/gs mcp [--selftest|--help]"
-        exit 0
-        ;;
-      --selftest)
-        _mcp_ensure selftest
-        _mcp_out=$(printf '%s\n' \
-          '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' \
-          '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}' \
-          '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"check","arguments":{}}}' \
-          '{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"doctor","arguments":{}}}' \
-          '{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"land","arguments":{}}}' \
-          '{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"query","arguments":{}}}' \
-          '{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"no_such_tool","arguments":{}}}' \
-          '{"jsonrpc":"2.0","id":8,"method":"no_such_method","params":{}}' \
-          | env -i PATH="" "$_mcp_bin")
-        _mcp_nul=$(printf '%s' "$_mcp_out" | tr -cd '\0' | wc -c | tr -d ' ')
-        [ "$_mcp_nul" = "0" ] || { echo "GS_MCP_SELFTEST=FAIL nul=$_mcp_nul" >&2; exit 1; }
-        for _pat in '"protocolVersion"' '"name":"build"' '"name":"run"' '"name":"test"' '"name":"check"' '"name":"land"' '"name":"query"' '"name":"doctor"' 'GS_MCP_CHECK=OK' 'GS_MCP_DOCTOR=OK' '"isError":true' '"code":-32602' '"code":-32601'; do
-          printf '%s\n' "$_mcp_out" | grep -qF "$_pat" || { echo "GS_MCP_SELFTEST=FAIL missing=$_pat" >&2; exit 1; }
-        done
-        echo "GS_MCP_SELFTEST=PASS tools=7 nul=0"
-        exit 0
-        ;;
-      *)
-        _mcp_ensure
-        exec env -i PATH="" "$_mcp_bin" "$@"
-        ;;
-    esac
+    _exec_gs_elf mcp "$@"
     ;;
   run)
     if [ -n "${1:-}" ] && [ -f "$1" ]; then
@@ -1331,76 +989,7 @@ case "$CMD" in
     ensure_gs_evolve_cli; exec env -i PATH="" "$_ev_cli" "$@"
     ;;
   o32)
-    if [ "${1:-}" = "compile" ] || [ "${1:-}" = "compile-verify" ]; then
-      _o32_mode="$1"; shift
-      if [ $# -lt 3 ]; then
-        echo "O32_USAGE: gs o32 compile|compile-verify <cache_dir> <out_elf> <mod1.gs> [mod2.gs ...]" >&2; exit 2
-      fi
-      _o32_cdir="$1"; _o32_out="$2"; shift 2
-      ensure_gs_o32_be; ensure_gs_o32
-      env -i PATH="" "$_o32be_bin" emit "$_o32_cdir" "$@" || exit $?
-      _o32_lcmd="link"
-      [ "$_o32_mode" = "compile-verify" ] && _o32_lcmd="link-verify"
-      exec env -i PATH="" "$_o32_bin" "$_o32_lcmd" "$_o32_cdir" "$_o32_cdir/sec/manifest.o32" "$_o32_out"
-    fi
-    ensure_gs_o32
-    if [ "${1:-}" = "link" ] && [ "$#" -ge 4 ]; then
-      shift
-      _o32_cdir="$1"; _o32_out="$2"; shift 2
-      _o32_man="/tmp/gs-o32-man-$.txt"
-      trap 'rm -f "$_o32_man"' EXIT INT TERM
-      : > "$_o32_man"
-      for _o32_pair in "$@"; do
-        printf '%s\n' "$_o32_pair" >> "$_o32_man"
-      done
-      env -i PATH="" "$_o32_bin" build "$_o32_cdir" "$_o32_man" "$_o32_out"
-      _o32_rc=$?
-      rm -f "$_o32_man"
-      exit "$_o32_rc"
-    fi
-    if [ "${1:-}" = "link-sec" ] && [ "$#" -ge 4 ]; then
-      shift
-      _o32_cdir="$1"; _o32_out="$2"; shift 2
-      _o32_man="/tmp/gs-o32-man-$.txt"
-      trap 'rm -f "$_o32_man"' EXIT INT TERM
-      : > "$_o32_man"
-      for _o32_spec in "$@"; do
-        printf '%s\n' "$_o32_spec" >> "$_o32_man"
-      done
-      env -i PATH="" "$_o32_bin" link "$_o32_cdir" "$_o32_man" "$_o32_out"
-      _o32_rc=$?
-      rm -f "$_o32_man"
-      exit "$_o32_rc"
-    fi
-    if [ "${1:-}" = "link-dir" ] && [ "$#" -eq 4 ]; then
-      shift
-      _o32_cdir="$1"; _o32_out="$2"; _o32_sdir="$3"
-      _o32_man="/tmp/gs-o32-man-$$.txt"
-      trap 'rm -f "$_o32_man"' EXIT INT TERM
-      : > "$_o32_man"
-      for _o32_f in "$_o32_sdir"/*.bin; do
-        [ -f "$_o32_f" ] || continue
-        _o32_base=$(basename "$_o32_f" .bin)
-        _o32_id="${_o32_base%%_*}"
-        while [ "${_o32_id#0}" != "$_o32_id" ] && [ -n "${_o32_id#0}" ]; do _o32_id="${_o32_id#0}"; done
-        _o32_relf="$_o32_sdir/$_o32_base.rel"
-        _o32_pairs=""
-        _o32_cnt=0
-        if [ -f "$_o32_relf" ]; then
-          while read -r _o32_ro _o32_ts; do
-            [ -n "${_o32_ro:-}" ] && [ -n "${_o32_ts:-}" ] || continue
-            _o32_pairs="$_o32_pairs $_o32_ro $_o32_ts"
-            _o32_cnt=$((_o32_cnt + 1))
-          done < "$_o32_relf"
-        fi
-        printf '%s %s %s%s\n' "$_o32_id" "$_o32_f" "$_o32_cnt" "$_o32_pairs" >> "$_o32_man"
-      done
-      env -i PATH="" "$_o32_bin" link "$_o32_cdir" "$_o32_man" "$_o32_out"
-      _o32_rc=$?
-      rm -f "$_o32_man"
-      exit "$_o32_rc"
-    fi
-    exec env -i PATH="" "$_o32_bin" "$@"
+    _exec_gs_elf o32 "$@"
     ;;
   handoff)
     for _gs_ha in "$@"; do
