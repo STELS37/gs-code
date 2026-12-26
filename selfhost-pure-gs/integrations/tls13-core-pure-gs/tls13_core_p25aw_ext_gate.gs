@@ -1,13 +1,13 @@
-// Phase 2.5aw/ax/ay/az TLS 1.3 Extension Gate (g48+g49+g50: 60/60 fail-closed checks; combined with tls13_core_p25al_gate.gs = 988/988 PASS).
+// Phase 2.5aw/ax/ay/az/ba TLS 1.3 Extension Gate (g48+g49+g50+g51: 80/80 fail-closed checks; combined with tls13_core_p25al_gate.gs = 1008/1008 PASS).
 // Split out because S1/S2/S3 hard memory windows cap single-file inventory:
 //   - src/selfhost/source-inventory-builder.gs:841  tr <= 28200, pl <= 131072, oc+pl <= 340000 (340000 = expr stack, 380000 = fn table)
 //   - src/selfhost/source-inventory-resolver.gs:150 n <= 28500, pl <= 131072, f <= 1024
 //   - src/selfhost/record-projector.gs:785          n <= 28500, f <= 1024
 // Pure-GS, zero-libc, deterministic ELF64 (--regions 1 --scalars 0 --geo 128,0,0,0,0,0,0,0 --region-result).
 // Output layout:
-//   s[0] = all_ok (1), s[1] = passed (60), s[2] = total (60), s[3] = fail (0),
-//   s[4] = g48_ok (1), s[5] = magic (0x54313368 "T13h"), s[6] = g49_ok (1), s[7] = g50_ok (1)
-//   s[16..35] = g48 (929..948), s[36..55] = g49 (949..968), s[56..75] = g50 (969..988)
+//   s[0] = all_ok (1), s[1] = passed (80), s[2] = total (80), s[3] = fail (0),
+//   s[4] = g48_ok (1), s[5] = magic (0x54313368 "T13h"), s[6] = g49_ok (1), s[7] = g50_ok (1), s[8] = g51_ok (1)
+//   s[16..35] = g48 (929..948), s[36..55] = g49 (949..968), s[56..75] = g50 (969..988), s[76..95] = g51 (989..1008)
 
 fn wr(s:ints, i:int, v:int) -> ints = ints_set(s, i, v);
 fn rd(s:ints, i:int) -> int = ints_get(s, i, 0);
@@ -177,20 +177,83 @@ fn run_g50c(s:ints) -> ints =
   // 988: secret zeroization not confirmed -> internal_error (80)
   wr(s, 75, (p25az_exp_alert(32, 16, 32, 1, 0, 0)==80) ? 1 : 0);
 
+// Post-quantum hybrid key share X25519MLKEM768 (group 0x11ec = 4588; draft-ietf-tls-ecdhe-mlkem)
+// side: 0=client key_share (1184+32=1216 B), 1=server key_share (1088+32=1120 B)
+fn p25ba_mlkem_alert(group_id:int, side:int, share_len:int, offered:int, accepted:int, c_ok:int, decaps_ok:int) -> int =
+  (accepted == 1 && offered == 0) ? 110 :
+  (group_id != 4588 || (side != 0 && side != 1)) ? 47 :
+  (side == 0 && share_len != 1216) ? 50 :
+  (side == 1 && share_len != 1120) ? 50 :
+  (c_ok == 0) ? 47 :
+  (decaps_ok == 0) ? 51 : 0;
+
+// TLS 1.3 record padding & inner content-type smuggling guards (RFC 8446 §5.4)
+fn p25ba_pad_alert(inner_type:int, pad_len:int, pad_nonzero:int, pt_len:int, ct_len:int, has_inner:int) -> int =
+  (has_inner == 0 || pad_nonzero != 0) ? 10 :
+  (inner_type != 21 && inner_type != 22 && inner_type != 23) ? 10 :
+  (pad_len < 0 || pad_len > 16384 || pt_len < 0 || pt_len > 16384) ? 22 :
+  (pt_len + 1 + pad_len > 16640 || ct_len < 16 || ct_len > 16640) ? 22 : 0;
+
+fn run_g51a(s:ints) -> ints =
+  // 989: valid X25519MLKEM768 client key_share (1216 B)
+  let s = wr(s, 76, (p25ba_mlkem_alert(4588, 0, 1216, 1, 1, 1, 1)==0) ? 1 : 0) in
+  // 990: valid X25519MLKEM768 server key_share (1120 B)
+  let s = wr(s, 77, (p25ba_mlkem_alert(4588, 1, 1120, 1, 1, 1, 1)==0) ? 1 : 0) in
+  // 991: unoffered hybrid key_share accepted -> unsupported_extension (110)
+  let s = wr(s, 78, (p25ba_mlkem_alert(4588, 1, 1120, 0, 1, 1, 1)==110) ? 1 : 0) in
+  // 992: wrong named group id (X25519=29, Kyber draft=0x6399) -> illegal_parameter (47)
+  let s = wr(s, 79, (p25ba_mlkem_alert(29, 0, 1216, 1, 1, 1, 1)==47 && p25ba_mlkem_alert(25497, 0, 1216, 1, 1, 1, 1)==47) ? 1 : 0) in
+  // 993: invalid role/side encoding -> illegal_parameter (47)
+  let s = wr(s, 80, (p25ba_mlkem_alert(4588, 2, 1216, 1, 1, 1, 1)==47 && p25ba_mlkem_alert(4588, -1, 1216, 1, 1, 1, 1)==47) ? 1 : 0) in
+  // 994: truncated/oversized client key_share (1215, 1217, 1184) -> decode_error (50)
+  let s = wr(s, 81, (p25ba_mlkem_alert(4588, 0, 1215, 1, 1, 1, 1)==50 && p25ba_mlkem_alert(4588, 0, 1217, 1, 1, 1, 1)==50 && p25ba_mlkem_alert(4588, 0, 1184, 1, 1, 1, 1)==50) ? 1 : 0) in
+  // 995: truncated/oversized server key_share (1119, 1121, 1088) -> decode_error (50)
+  let s = wr(s, 82, (p25ba_mlkem_alert(4588, 1, 1119, 1, 1, 1, 1)==50 && p25ba_mlkem_alert(4588, 1, 1121, 1, 1, 1, 1)==50 && p25ba_mlkem_alert(4588, 1, 1088, 1, 1, 1, 1)==50) ? 1 : 0) in
+  // 996: swapped client/server share lengths -> decode_error (50)
+  let s = wr(s, 83, (p25ba_mlkem_alert(4588, 0, 1120, 1, 1, 1, 1)==50 && p25ba_mlkem_alert(4588, 1, 1216, 1, 1, 1, 1)==50) ? 1 : 0) in
+  // 997: non-canonical ML-KEM modulus / low-order X25519 share -> illegal_parameter (47)
+  let s = wr(s, 84, (p25ba_mlkem_alert(4588, 0, 1216, 1, 1, 0, 1)==47 && p25ba_mlkem_alert(4588, 1, 1120, 1, 1, 0, 1)==47) ? 1 : 0) in
+  // 998: ML-KEM decapsulation implicit-rejection mismatch -> decrypt_error (51)
+  wr(s, 85, (p25ba_mlkem_alert(4588, 1, 1120, 1, 1, 1, 0)==51) ? 1 : 0);
+
+fn run_g51b(s:ints) -> ints =
+  // 999: valid TLS 1.3 inner types (alert=21, handshake=22, application_data=23) with zero padding
+  let s = wr(s, 86, (p25ba_pad_alert(21, 0, 0, 2, 19, 1)==0 && p25ba_pad_alert(22, 16, 0, 64, 97, 1)==0 && p25ba_pad_alert(23, 255, 0, 16384, 16640, 1)==0) ? 1 : 0) in
+  // 1000: all-zero TLSInnerPlaintext (missing content type) -> unexpected_message (10)
+  let s = wr(s, 87, (p25ba_pad_alert(23, 0, 0, 16, 33, 0)==10) ? 1 : 0) in
+  // 1001: non-zero padding byte smuggling -> unexpected_message (10)
+  let s = wr(s, 88, (p25ba_pad_alert(23, 8, 1, 16, 41, 1)==10) ? 1 : 0) in
+  // 1002: forbidden inner ChangeCipherSpec (20) -> unexpected_message (10)
+  let s = wr(s, 89, (p25ba_pad_alert(20, 0, 0, 1, 18, 1)==10) ? 1 : 0) in
+  // 1003: unknown inner content types (0, 19, 24, 255) -> unexpected_message (10)
+  let s = wr(s, 90, (p25ba_pad_alert(0, 0, 0, 1, 18, 1)==10 && p25ba_pad_alert(19, 0, 0, 1, 18, 1)==10 && p25ba_pad_alert(24, 0, 0, 1, 18, 1)==10 && p25ba_pad_alert(255, 0, 0, 1, 18, 1)==10) ? 1 : 0) in
+  // 1004: negative or oversized padding -> record_overflow (22)
+  let s = wr(s, 91, (p25ba_pad_alert(23, -1, 0, 16, 33, 1)==22 && p25ba_pad_alert(23, 16385, 0, 0, 16640, 1)==22) ? 1 : 0) in
+  // 1005: negative or oversized inner plaintext (>16384 B) -> record_overflow (22)
+  let s = wr(s, 92, (p25ba_pad_alert(23, 0, 0, -1, 16, 1)==22 && p25ba_pad_alert(23, 0, 0, 16385, 16640, 1)==22) ? 1 : 0) in
+  // 1006: pt_len + 1 + pad_len > 16640 -> record_overflow (22)
+  let s = wr(s, 93, (p25ba_pad_alert(23, 256, 0, 16384, 16640, 1)==22 && p25ba_pad_alert(23, 255, 0, 16384, 16640, 1)==0) ? 1 : 0) in
+  // 1007: ciphertext shorter than AEAD tag (15 B) -> record_overflow (22)
+  let s = wr(s, 94, (p25ba_pad_alert(23, 0, 0, 0, 15, 1)==22 && p25ba_pad_alert(23, 0, 0, 0, 16, 1)==0) ? 1 : 0) in
+  // 1008: ciphertext exceeds TLS 1.3 limit (16641 B) -> record_overflow (22)
+  wr(s, 95, (p25ba_pad_alert(23, 0, 0, 16384, 16641, 1)==22) ? 1 : 0);
+
 fn sum_step(s:ints, i:int) -> ints =
   let ok = rd(s, 16 + i) in
   let p = rd(s, 1) + (ok == 1 ? 1 : 0) in
   let f = rd(s, 3) + (ok == 1 ? 0 : 1) in
   let g48 = (i < 20 && ok != 1) ? 0 : rd(s, 4) in
   let g49 = (i >= 20 && i < 40 && ok != 1) ? 0 : rd(s, 6) in
-  let g50 = (i >= 40 && ok != 1) ? 0 : rd(s, 7) in
-  wr(wr(wr(wr(wr(s, 1, p), 3, f), 4, g48), 6, g49), 7, g50);
+  let g50 = (i >= 40 && i < 60 && ok != 1) ? 0 : rd(s, 7) in
+  let g51 = (i >= 60 && ok != 1) ? 0 : rd(s, 8) in
+  wr(wr(wr(wr(wr(wr(s, 1, p), 3, f), 4, g48), 6, g49), 7, g50), 8, g51);
 
 fn main(s:ints) -> ints =
-  let s = wr(wr(wr(wr(wr(wr(wr(s, 0, 0), 1, 0), 2, 60), 3, 0), 4, 1), 6, 1), 7, 1) in
+  let s = wr(wr(wr(wr(wr(wr(wr(wr(s, 0, 0), 1, 0), 2, 80), 3, 0), 4, 1), 6, 1), 7, 1), 8, 1) in
   let s = run_g48c(run_g48b(run_g48a(s))) in
   let s = run_g49c(run_g49b(run_g49a(s))) in
   let s = run_g50c(run_g50b(run_g50a(s))) in
-  let s = iterate(sum_step, 60, s) in
-  let all_ok = (rd(s, 1) == 60 && rd(s, 3) == 0 && rd(s, 4) == 1 && rd(s, 6) == 1 && rd(s, 7) == 1) ? 1 : 0 in
+  let s = run_g51b(run_g51a(s)) in
+  let s = iterate(sum_step, 80, s) in
+  let all_ok = (rd(s, 1) == 80 && rd(s, 3) == 0 && rd(s, 4) == 1 && rd(s, 6) == 1 && rd(s, 7) == 1 && rd(s, 8) == 1) ? 1 : 0 in
   wr(wr(s, 0, all_ok), 5, 1412510568); // 0x54313368 "T13h"
