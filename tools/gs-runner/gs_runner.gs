@@ -295,6 +295,201 @@ fn run_expect_exec_cli(st:int, argc:int) -> int =
 
 effect(write)
 effect(fs_ro, fs_rw, proc, mmap)
+
+/// [gs-runner] Matches exact NUL-terminated --scan-gs CLI flag.
+fn is_scan_gs_arg(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 115 && ub(p, 3) == 99 &&
+   ub(p, 4) == 97 && ub(p, 5) == 110 && ub(p, 6) == 45 && ub(p, 7) == 103 &&
+   ub(p, 8) == 115 && ub(p, 9) == 0) ? 1 : 0;
+
+/// [gs-runner] Matches exact NUL-terminated single dash "-" token.
+fn is_dash_arg(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 0) ? 1 : 0;
+
+/// [gs-runner] Returns 1 if name of length nlen ends with ".gs".
+fn sg_is_gs_ext(p:int, nlen:int) -> int =
+  nlen < 4 ? 0 :
+  (ub(p, nlen - 3) == 46 && ub(p, nlen - 2) == 103 && ub(p, nlen - 1) == 115) ? 1 : 0;
+
+/// [gs-runner] Returns 1 if entry name is "." or "..".
+fn sg_is_dot_or_dotdot(p:int, nlen:int) -> int =
+  (nlen == 1 && ub(p, 0) == 46) ? 1 :
+  (nlen == 2 && ub(p, 0) == 46 && ub(p, 1) == 46) ? 1 : 0;
+
+/// [gs-runner] Copies n bytes from src to dst inside bounded arena buffers.
+fn sg_copy_bytes_step(acc:int, idx:int, ctx:int) -> int =
+  let dst = bslice_get_u64_le(ctx, 0) in
+  let src = bslice_get_u64_le(ctx, 8) in
+  let u = wr_b(dst, idx, ub(src, idx)) in
+  acc + (u & 0);
+
+/// [gs-runner] Copies n bytes from src to dst using arena scratch ctx at ar+128.
+fn sg_copy_bytes(ar:int, dst:int, src:int, n:int) -> int =
+  let u0 = bslice_put_u64_le_ret(ar + 128, 0, dst) in
+  let u1 = bslice_put_u64_le_ret(u0, 8, src) in
+  iterate(sg_copy_bytes_step, n, 0, u1);
+
+effect(fork, execve, wait4, exit_group, mmap)
+/// [gs-runner] Flushes accumulated batch of .gs paths via direct execve (zero /bin/sh).
+fn sg_flush_batch(ar:int) -> int =
+  let bcnt = bslice_get_u32_le(ar, 16) in
+  bcnt <= 0 ? 0 :
+  let err = bslice_get_u32_le(ar, 24) in
+  err != 0 ? err :
+  let bin = bslice_get_u64_le(ar, 0) in
+  let mode = bslice_get_u64_le(ar, 8) in
+  let base_argv = ar + 256 in
+  let u0 = bslice_put_u64_le_ret(base_argv, 0, bin) in
+  let off = mode != 0 ? 1 : 0 in
+  let u1 = mode != 0 ? bslice_put_u64_le_ret(u0, 8, mode) : u0 in
+  let total_argc = 1 + off + bcnt in
+  let u2 = bslice_put_u64_le_ret(u1, total_argc * 8, 0) in
+  let rc = run_direct_argv(ar + 64, bin, u2) in
+  let u3 = bslice_put_u32_le_ret(ar, 16, 0) in
+  let u4 = bslice_put_u32_le_ret(u3, 20, 0) in
+  let u5 = rc != 0 ? bslice_put_u32_le_ret(u4, 24, rc) : u4 in
+  rc + (u5 & 0);
+
+effect(fork, execve, wait4, exit_group, mmap)
+/// [gs-runner] Appends one discovered .gs file path to batch buffer and flushes at 64 items.
+fn sg_emit_gs_file(ar:int, pdir:int, dlen:int, name:int, nlen:int) -> int =
+  let need = dlen + 1 + nlen + 1 in
+  need > 256 ? bslice_put_u32_le_ret(ar, 24, 202) :
+  let bcnt = bslice_get_u32_le(ar, 16) in
+  let boff = bslice_get_u32_le(ar, 20) in
+  let fl = (bcnt >= 64 || boff + need > 32768) ? sg_flush_batch(ar) : 0 in
+  bslice_get_u32_le(ar, 24) != 0 ? (fl & 0) :
+  let bcnt2 = bslice_get_u32_le(ar, 16) in
+  let boff2 = bslice_get_u32_le(ar, 20) in
+  let mode = bslice_get_u64_le(ar, 8) in
+  let arg_idx = 1 + (mode != 0 ? 1 : 0) + bcnt2 in
+  let dst = ar + 1024 + boff2 in
+  let c0 = sg_copy_bytes(ar, dst, pdir, dlen) in
+  let c1 = wr_b(dst, dlen, 47 + (c0 & 0)) in
+  let c2 = sg_copy_bytes(ar, dst + dlen + 1, name, nlen) in
+  let c3 = wr_b(dst, dlen + 1 + nlen, 0 + (c2 & 0)) in
+  let u0 = bslice_put_u64_le_ret(ar + 256, arg_idx * 8, dst + (c1 & 0) + (c3 & 0)) in
+  let u1 = bslice_put_u32_le_ret(ar, 16, bcnt2 + 1 + (u0 & 0)) in
+  let u2 = bslice_put_u32_le_ret(u1, 20, boff2 + need) in
+  let u3 = bslice_put_u32_le_ret(u2, 28, bslice_get_u32_le(u2, 28) + 1) in
+  (u3 & 0);
+
+/// [gs-runner] Enqueues one subdirectory path onto BFS queue enforcing max depth 16 and 512 dirs.
+fn sg_push_dir(ar:int, pdir:int, dlen:int, name:int, nlen:int, depth:int) -> int =
+  let nd = depth + 1 in
+  nd > 16 ? bslice_put_u32_le_ret(ar, 24, 202) :
+  let qtail = bslice_get_u32_le(ar, 36) in
+  qtail >= 512 ? bslice_put_u32_le_ret(ar, 24, 202) :
+  let need = dlen + 1 + nlen + 1 in
+  need > 256 ? bslice_put_u32_le_ret(ar, 24, 202) :
+  let dst = ar + 65536 + qtail * 256 in
+  let c0 = sg_copy_bytes(ar, dst, pdir, dlen) in
+  let c1 = wr_b(dst, dlen, 47 + (c0 & 0)) in
+  let c2 = sg_copy_bytes(ar, dst + dlen + 1, name, nlen) in
+  let c3 = wr_b(dst, dlen + 1 + nlen, 0 + (c2 & 0)) in
+  let u0 = bslice_put_u32_le_ret(ar, 196608 + qtail * 4, nd + (c1 & 0) + (c3 & 0)) in
+  let u1 = bslice_put_u32_le_ret(u0, 36, qtail + 1) in
+  (u1 & 0);
+
+effect(fork, execve, wait4, exit_group, mmap)
+/// [gs-runner] Parses one linux_dirent64 entry, skipping symlinks and recursing/batching .gs files.
+fn sg_dent_step(pos:int, idx:int, ar:int) -> int =
+  bslice_get_u32_le(ar, 24) != 0 ? pos :
+  let nread = bslice_get_u32_le(ar, 40) in
+  pos >= nread ? pos :
+  let dbuf = ar + 262144 in
+  let reclen = (ub(dbuf + pos, 16) + ub(dbuf + pos, 17) * 256) in
+  reclen <= 19 || pos + reclen > nread ? (let u = bslice_put_u32_le_ret(ar, 24, 203) in nread + (u & 0)) :
+  let dtype = ub(dbuf + pos, 18) in
+  let name = dbuf + pos + 19 in
+  let nlen = cstr_len_bounded(name, reclen - 19) in
+  (nlen <= 0 || sg_is_dot_or_dotdot(name, nlen) == 1 || dtype == 10) ? (pos + reclen) :
+  let pdir = bslice_get_u64_le(ar, 48) in
+  let dlen = bslice_get_u32_le(ar, 56) in
+  let depth = bslice_get_u32_le(ar, 60) in
+  let act = dtype == 4 ? sg_push_dir(ar, pdir, dlen, name, nlen, depth) :
+            (dtype == 8 && sg_is_gs_ext(name, nlen) == 1) ? sg_emit_gs_file(ar, pdir, dlen, name, nlen) : 0 in
+  (pos + reclen) + (act & 0);
+
+effect(getdents64, fork, execve, wait4, exit_group, mmap)
+/// [gs-runner] Reads directory entries via getdents64 loop until EOF or fail-closed error.
+fn sg_read_dir_step(done:int, idx:int, ar:int) -> int =
+  done != 0 ? done :
+  bslice_get_u32_le(ar, 24) != 0 ? 1 :
+  let fd = bslice_get_u32_le(ar, 44) in
+  let n = sys_getdents64(fd, ar + 262144, 65536) in
+  n < 0 ? (let u = bslice_put_u32_le_ret(ar, 24, 203) in 1 + (u & 0)) :
+  n == 0 ? 1 :
+  let u0 = bslice_put_u32_le_ret(ar, 40, n) in
+  let p = iterate(sg_dent_step, 4096, 0, u0) in
+  (bslice_get_u32_le(ar, 24) != 0 ? 1 : 0) + (p & 0);
+
+effect(openat, getdents64, close, fork, execve, wait4, exit_group, mmap)
+/// [gs-runner] Pops and scans one directory from BFS queue using O_NOFOLLOW|O_DIRECTORY|O_CLOEXEC.
+fn sg_walk_dir_step(acc:int, idx:int, ar:int) -> int =
+  bslice_get_u32_le(ar, 24) != 0 ? acc :
+  let qhead = bslice_get_u32_le(ar, 32) in
+  let qtail = bslice_get_u32_le(ar, 36) in
+  qhead >= qtail ? acc :
+  let pdir = ar + 65536 + qhead * 256 in
+  let dlen = cstr_len_bounded(pdir, 256) in
+  let depth = bslice_get_u32_le(ar, 196608 + qhead * 4) in
+  let u0 = bslice_put_u32_le_ret(ar, 32, qhead + 1) in
+  let fd = sys_openat(0 - 100, pdir, 720896, 0) in
+  fd < 0 ? (let u = bslice_put_u32_le_ret(u0, 24, 203) in acc + (u & 0)) :
+  let u1 = bslice_put_u32_le_ret(u0, 44, fd) in
+  let u2 = bslice_put_u64_le_ret(u1, 48, pdir) in
+  let u3 = bslice_put_u32_le_ret(u2, 56, dlen) in
+  let u4 = bslice_put_u32_le_ret(u3, 60, depth) in
+  let r = iterate(sg_read_dir_step, 512, 0, u4) in
+  let cl = sys_close(fd + (r & 0)) in
+  acc + (cl & 0);
+
+/// [gs-runner] Enqueues one validated CLI root directory into the --scan-gs BFS queue.
+fn sg_enqueue_root_step(acc:int, idx:int, ar:int) -> int =
+  bslice_get_u32_le(ar, 24) != 0 ? acc :
+  let p = cli_argv_ptr(idx + 4) in
+  let plen = cstr_len_bounded(p, 256) in
+  (plen <= 0 || plen >= 256 || has_shell_meta(p, plen) != 0) ? bslice_put_u32_le_ret(ar, 24, 201) :
+  let qtail = bslice_get_u32_le(ar, 36) in
+  qtail >= 512 ? bslice_put_u32_le_ret(ar, 24, 202) :
+  let dst = ar + 65536 + qtail * 256 in
+  let c0 = sg_copy_bytes(ar, dst, p, plen) in
+  let c1 = wr_b(dst, plen, 0 + (c0 & 0)) in
+  let u0 = bslice_put_u32_le_ret(ar, 196608 + qtail * 4, 0 + (c1 & 0)) in
+  let u1 = bslice_put_u32_le_ret(u0, 36, qtail + 1) in
+  (u1 & 0);
+
+effect(openat, getdents64, close, fork, execve, wait4, exit_group, mmap)
+/// [gs-runner] Runs fail-closed native recursive getdents64 scan + batched execve (zero /bin/sh).
+fn run_scan_gs_cli(argc:int) -> int =
+  argc < 5 ? 201 :
+  let bin = cli_argv_ptr(2) in
+  let blen = cstr_len_bounded(bin, 256) in
+  (blen <= 0 || blen >= 256 || has_shell_meta(bin, blen) != 0 || is_sh_tok_cstr(bin) != 0) ? 201 :
+  let mp = cli_argv_ptr(3) in
+  let mlen = cstr_len_bounded(mp, 256) in
+  (mlen <= 0 || mlen >= 256 || has_shell_meta(mp, mlen) != 0) ? 201 :
+  let mode = is_dash_arg(mp) == 1 ? 0 : mp in
+  let ar = sys_mmap_rw(2621440) in
+  ar < 0 ? 202 :
+  let u0 = bslice_put_u64_le_ret(ar, 0, bin) in
+  let u1 = bslice_put_u64_le_ret(u0, 8, mode) in
+  let u2 = bslice_put_u32_le_ret(u1, 16, 0) in
+  let u3 = bslice_put_u32_le_ret(u2, 20, 0) in
+  let u4 = bslice_put_u32_le_ret(u3, 24, 0) in
+  let u5 = bslice_put_u32_le_ret(u4, 28, 0) in
+  let u6 = bslice_put_u32_le_ret(u5, 32, 0) in
+  let u7 = bslice_put_u32_le_ret(u6, 36, 0) in
+  let r0 = iterate(sg_enqueue_root_step, argc - 4, 0, u7) in
+  let r1 = iterate(sg_walk_dir_step, 512, 0, u7 + (r0 & 0)) in
+  let err1 = bslice_get_u32_le(u7 + (r1 & 0), 24) in
+  err1 != 0 ? err1 :
+  let f = sg_flush_batch(u7) in
+  let err2 = bslice_get_u32_le(u7 + (f & 0), 24) in
+  err2 != 0 ? err2 :
+  (bslice_get_u32_le(u7, 28) <= 0 ? 203 : 0);
+
 fn run_selftest(st:int) -> int =
   let s0 = w34_rob_sset(w34_rob_sset(st, 7, 0), 8, 0) in
   let b = s0 + 4096 in
@@ -338,8 +533,16 @@ fn run_selftest(st:int) -> int =
   let s19 = w24_rob_st_check(s18, expect_substr(s18, eh, 5, en2, 2) == 0 ? 1 : 0) in
   let s20 = w24_rob_st_check(s19, expect_substr(s19, eh, 5, en1, 0) == 0 ? 1 : 0) in
   let s21 = w24_rob_st_check(s20, expect_substr(s20, eh, 2, en1, 5) == 0 ? 1 : 0) in
-  let pass = w24_rob_sget(s21, 7) in
-  let fail = w24_rob_sget(s21, 8) in
+  let gx = wr_b(wr_b(wr_b(wr_b(wr_b(b + 128, 0, 97), 1, 46), 2, 103), 3, 115), 4, 0) in
+  let s22 = w24_rob_st_check(s21, sg_is_gs_ext(gx, 4) == 1 ? 1 : 0) in
+  let gx2 = wr_b(gx, 3, 99) in
+  let s23 = w24_rob_st_check(s22, sg_is_gs_ext(gx2, 4) == 0 ? 1 : 0) in
+  let gd = wr_b(wr_b(wr_b(b + 136, 0, 46), 1, 46), 2, 0) in
+  let s24 = w24_rob_st_check(s23, sg_is_dot_or_dotdot(gd, 2) == 1 ? 1 : 0) in
+  let gd2 = wr_b(wr_b(b + 144, 0, 45), 1, 0) in
+  let s25 = w24_rob_st_check(s24, is_dash_arg(gd2) == 1 ? 1 : 0) in
+  let pass = w24_rob_sget(s25, 7) in
+  let fail = w24_rob_sget(s25, 8) in
   let o0 = w24_rob_ob_put4(w34_rob_sset(s17, 0, 0), 71, 83, 95, 82) in
   let o1 = w24_rob_ob_put4(o0, 85, 78, 95, 84) in
   let o2 = w24_rob_ob_put4(o1, 69, 83, 84, 32) in
@@ -351,7 +554,7 @@ fn run_selftest(st:int) -> int =
 
 
 
-effect(openat, read, write, close, pipe2, dup2, fork, execve, wait4, mmap, exit_group)
+effect(openat, getdents64, read, write, close, pipe2, dup2, fork, execve, wait4, mmap, exit_group)
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :
@@ -380,6 +583,10 @@ fn main(argc_dummy:int) -> int =
   ) :
   is_expect_exec_arg(cli_argv_ptr(1)) == 1 ? (
     let rc = run_expect_exec_cli(st, argc) in
+    sys_exit(rc)
+  ) :
+  is_scan_gs_arg(cli_argv_ptr(1)) == 1 ? (
+    let rc = run_scan_gs_cli(argc) in
     sys_exit(rc)
   ) :
   is_run_tsv_arg(cli_argv_ptr(1)) == 1 ? (
