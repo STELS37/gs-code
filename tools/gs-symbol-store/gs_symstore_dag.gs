@@ -926,30 +926,27 @@ fn sig_scan_step(b:int, _k:int) -> int =
   let pos = rd64(b, 2112) in
   let blen = rd64(b, 2136) in
   let boff = rd64(b, 2128) in
-  (found != 0 || pos >= blen) ? b :
-  (let le0 = find_nl(b, boff, pos, blen) in
-   let npos = (le0 < blen && buf_byte(b, boff + le0) == 10) ? (le0 + 1) : le0 in
-   let z0 = wr64(b, 2152, pos) + wr64(b, 2160, le0) + wr64(b, 2064, 0) in
-   let b1 = iterate(trim_l_step, le0 - pos + 1, b) + (z0 & 0) in
-   let z1 = wr64(b1, 2064, 0) in
-   let b2 = (z1 & 0) + (iterate(trim_r_step, rd64(b1, 2160) - rd64(b1, 2152) + 1, b1)) in
-   let ls = rd64(b2, 2152) in
-   let le = rd64(b2, 2160) in
-   let is_ok = (ls < le && (le - ls < 2 || buf_byte(b2, boff + ls) != 47 || buf_byte(b2, boff + ls + 1) != 47)) ? 1 : 0 in
-   is_ok != 0 ?
-     (let b3 = sha256_hex_at(b2, boff + ls, le - ls, rd64(b2, 2144)) in
-      let z2 = wr64(b3, 2120, 1) + wr64(b3, 2112, npos) in
-      b3) :
-     (let z3 = wr64(b2, 2112, npos) in
-      b2));
+  let active = (found == 0 && pos < blen) ? 1 : 0 in
+  let le0 = active == 0 ? pos : find_nl(b, boff, pos, blen) in
+  let npos = (le0 < blen && buf_byte(b, boff + le0) == 10) ? (le0 + 1) : le0 in
+  let z0 = active == 0 ? 0 : (wr64(b, 2152, pos) + wr64(b, 2160, le0) + wr64(b, 2064, 0)) in
+  let tl_n = active == 0 ? 0 : (le0 - pos + 1) in
+  let b1 = iterate(trim_l_step, tl_n, b) + (z0 & 0) in
+  let z1 = active == 0 ? 0 : wr64(b1, 2064, 0) in
+  let tr_n = active == 0 ? 0 : (rd64(b1, 2160) - rd64(b1, 2152) + 1) in
+  let b2 = (z1 & 0) + iterate(trim_r_step, tr_n, b1) in
+  let ls = rd64(b2, 2152) in
+  let le = rd64(b2, 2160) in
+  let is_ok = (active != 0 && ls < le && (le - ls < 2 || buf_byte(b2, boff + ls) != 47 || buf_byte(b2, boff + ls + 1) != 47)) ? 1 : 0 in
+  let b3 = is_ok != 0 ? sha256_hex_at(b2, boff + ls, le - ls, rd64(b2, 2144)) : b2 in
+  let z2 = is_ok != 0 ? (wr64(b3, 2120, 1) + wr64(b3, 2112, npos)) : (active != 0 ? wr64(b3, 2112, npos) : 0) in
+  b3 + (z2 & 0);
 
 effect(mmap)
 fn compute_sig_sha(b:int, body_off:int, body_len:int, sig_out:int) -> int =
   let z0 = wr64(b, 2112, 0) + wr64(b, 2120, 0) + wr64(b, 2128, body_off) + wr64(b, 2136, body_len) + wr64(b, 2144, sig_out) in
-  let b1 = iterate(sig_scan_step, 8, b) + (z0 & 0) in
-  let b2 = (rd64(b1, 2120) != 0 || rd64(b1, 2112) >= body_len) ? b1 : iterate(sig_scan_step, 64, b1) in
-  let b3 = (rd64(b2, 2120) != 0 || rd64(b2, 2112) >= body_len) ? b2 : iterate(sig_scan_step, 4024, b2) in
-  rd64(b3, 2120) != 0 ? b3 : sha256_hex_at(b3, body_off, body_len, sig_out);
+  let b1 = iterate(sig_scan_step, 4096, b) + (z0 & 0) in
+  rd64(b1, 2120) != 0 ? b1 : sha256_hex_at(b1, body_off, body_len, sig_out);
 
 // make_shard2(b, dst, sha_off) -> writes sha[0..1], 0
 effect(mmap)
