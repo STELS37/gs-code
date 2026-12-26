@@ -6840,6 +6840,33 @@
       "tool": "gs-seed",
       "legacy_obligations": [],
       "category": "mcp-runtime"
+    },
+    {
+      "id": "gs-unified-cli",
+      "category": "cli-core",
+      "source": "tools/gs-cli/gs_unified_cli.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "tools/gs-cli/gs_unified_cli.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "zero-libc deterministic compile of unified monolithic gs CLI entrypoint (o32 CAS link + hook + doctor + spec + --diag=json)"
+      },
+      "real_failures": [
+        "unified_cli_dispatch_or_o32_cas_link_contract_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "sh",
+        "-c",
+        "OUT=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_unified_cli.elf\"; mkdir -p \"$(dirname \"$OUT\")\"; /usr/local/bin/gs build tools/gs-cli/gs_unified_cli.gs \"$OUT\" && test -x \"$OUT\""
+      ],
+      "status": "active"
     }
   ]
 }
