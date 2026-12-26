@@ -605,13 +605,17 @@ fn sha256_core_at(b:int, src:int, slen:int) -> int =
   let rem = slen & 63 in
   let b1 = (z0 & 0) + (nblk > 0 ? iterate(sha_full_blk_step, nblk, b) : b) in
   let zt = wr64(b1, 176, src + (nblk << 6)) in
-  let b2 = (zt & 0) + (rem > 0 ? iterate(sha_tail_copy, rem, b1) : b1) in
+  let z0b = wr64(b1, 1024, 0) + wr64(b1, 1032, 0) + wr64(b1, 1040, 0) + wr64(b1, 1048, 0) +
+            wr64(b1, 1056, 0) + wr64(b1, 1064, 0) + wr64(b1, 1072, 0) + wr64(b1, 1080, 0) in
+  let b2 = (rem > 0 ? copy_bytes(b1 + ((zt + z0b) & 0), 1024, src + (nblk << 6), rem) : (b1 + ((zt + z0b) & 0))) in
   let bp = rem + 1 in
-  let z1 = buf_set_byte(b2, 1024 + rem, 128) + wr64(b2, 168, 1024 + bp) in
-  let b3 = (z1 & 0) + (bp < 64 ? iterate(sha_zero_tail, 64 - bp, b2) : b2) in
+  let z1 = buf_set_byte(b2, 1024 + rem, 128) in
+  let b3 = b2 + (z1 & 0) in
   let b4 = bp > 56 ?
     (let bc = sha_compress(b3, 1024) in
-     let _w = wr64(bc, 168, 1024) in iterate(sha_zero_tail, 56, bc) + (_w & 0)) : b3 in
+     let zc = wr64(bc, 1024, 0) + wr64(bc, 1032, 0) + wr64(bc, 1040, 0) + wr64(bc, 1048, 0) +
+              wr64(bc, 1056, 0) + wr64(bc, 1064, 0) + wr64(bc, 1072, 0) in
+     bc + (zc & 0)) : b3 in
   let bits = slen << 3 in
   let z2 =
     buf_set_byte(b4, 1024 + 56, (bits >> 56) & 255) + buf_set_byte(b4, 1024 + 57, (bits >> 48) & 255) +
@@ -794,11 +798,14 @@ fn write_file_atomic(b:int, dir_off:int, final_off:int, data_off:int, len:int, d
 effect(mmap, openat, write, fsync, mkdir, unlink, rename, getpid, close)
 fn write_file_atomic_fast(b:int, dir_off:int, final_off:int, data_off:int, len:int, do_sync:int) -> int =
   let p0 = buf_app_cstr(b, 12160, 0, final_off, 500) in
-  let p1 = buf_app_cstr(b, 12160, p0, 16392, 500) in
-  let pid = sys_getpid() in
+  let p1 = buf_app_bytes(b, 12160, p0, 16392, 5, 500) in
+  let cpid = rd64(b, 3600) in
+  let pid = cpid > 0 ? cpid : sys_getpid() in
   let p2 = buf_append_i64(b, 12160, p1, pid) in
-  let u0 = p2 >= 0 ? sys_unlink(b + 12160) : -1 in
-  let fd = sys_openat(-100, b + 12160, 655553, 384) in
+  let fd0 = p2 >= 0 ? sys_openat(-100, b + 12160, 655553, 384) : -1 in
+  let fd = (fd0 >= 0 || p2 < 0) ? fd0 :
+    (let u0 = sys_unlink(b + 12160) in
+     u0 >= -4096 ? sys_openat(-100, b + 12160, 655553, 384) : -1) in
   fd < 0 ? -1 :
   (let wr = write_all(b, fd, data_off, len) in
    wr < 0 ?
@@ -970,7 +977,8 @@ fn lease_step(b:int, attempt:int) -> int =
 
 effect(mmap, openat, write, close, clock_gettime, nanosleep, getpid)
 fn acquire_lease(b:int, lease_path:int) -> int =
-  let pid = sys_getpid() in
+  let cpid = rd64(b, 3600) in
+  let pid = cpid > 0 ? cpid : sys_getpid() in
   let pl0 = buf_append_i64(b, 15888, 0, pid) in
   let pl1 = buf_app_u8(b, 15888, pl0, 10, 60) in
   let fd0 = sys_openat(-100, b + lease_path, 655553, 384) in
