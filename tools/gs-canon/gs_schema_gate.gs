@@ -1,10 +1,11 @@
 // tools/gs-canon/gs_schema_gate.gs
 // Pure-GS Zero-Libc Schema & FIPS 180-4 SHA-256 Content Gate (DET=1, zero_libc=1)
 // Replaces key checks of retired scripts/test-std-schema.py:
-//   - std/manifest.tsv: 7-col TSV, non-empty module_id/source_path, unique module_id (rc=2), unique source_path (rc=3), bad cols (rc=6)
-//   - std/SHA256SUMS:   64 lowercase hex + "  " + non-empty filename (rc=4), unique filename (rc=5)
+//   - manifest.tsv: 7-col TSV, non-empty module_id/source_path, unique module_id (rc=2), unique source_path (rc=3), bad cols (rc=6)
+//   - SHA256SUMS:   64 lowercase hex + "  " + non-empty filename (rc=4), unique filename (rc=5)
 //   - Real SHA-256 content verification of every file in SHA256SUMS relative to dirname(SHA256SUMS):
-//       missing/unreadable file (rc=7), SHA-256 mismatch (rc=8)
+//       missing/unreadable/oversize file (rc=7), SHA-256 mismatch (rc=8)
+// Supports files up to 1,048,576 B (1 MiB) per entry (covers std/ and selfhost-pure-gs/runtime/).
 // Usage:
 //   gs_schema_gate.elf <manifest.tsv> <SHA256SUMS>
 // Exit codes: 0=OK, 1=IO/usage, 2=dup_id, 3=dup_path, 4=bad_sum, 5=dup_sum, 6=bad_cols, 7=missing_file, 8=sha_mismatch
@@ -26,7 +27,7 @@ fn wr64(p:int, off:int, v:int) -> int =
 fn sget(st:int, idx:int) -> int = rd64(st, idx * 8);
 fn sset(st:int, idx:int, v:int) -> int = wr64(st, idx * 8, v);
 
-// ---- FIPS 180-4 SHA-256 (reused pure-GS zero-libc kernel from gs_local_activate.gs) ----
+// ---- Fast FIPS 180-4 SHA-256 (K[0..63] initialized ONCE; direct 64B block compress) ----
 fn s256_m32(x:int) -> int = x & 4294967295;
 fn s256_rotr32(x:int, n:int) -> int = s256_m32((s256_m32(x) >> n) | (s256_m32(x) << (32 - n)));
 fn s256_hex_nib(v:int) -> int = (v & 15) < 10 ? 48 + (v & 15) : 87 + (v & 15);
@@ -89,21 +90,22 @@ fn s256_init_k7(c:int) -> int =
   let _6 = s256_set_u32(c, 568, 3204031479) in let _7 = s256_set_u32(c, 572, 3329325298) in
   (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
 
-fn s256_init(c:int) -> int =
+fn s256_init_k(c:int) -> int =
   let _k0 = s256_init_k0(c) in let _k1 = s256_init_k1(c) in
   let _k2 = s256_init_k2(c) in let _k3 = s256_init_k3(c) in
   let _k4 = s256_init_k4(c) in let _k5 = s256_init_k5(c) in
   let _k6 = s256_init_k6(c) in let _k7 = s256_init_k7(c) in
+  (_k0+_k1+_k2+_k3+_k4+_k5+_k6+_k7) & 0;
+
+fn s256_reset_h(c:int) -> int =
   let _h0 = s256_set_u32(c, 0, 1779033703) in let _h1 = s256_set_u32(c, 4, 3144134277) in
   let _h2 = s256_set_u32(c, 8, 1013904242) in let _h3 = s256_set_u32(c, 12, 2773480762) in
   let _h4 = s256_set_u32(c, 16, 1359893119) in let _h5 = s256_set_u32(c, 20, 2600822924) in
   let _h6 = s256_set_u32(c, 24, 528734635) in let _h7 = s256_set_u32(c, 28, 1541459225) in
-  let _tl = wr64(c, 96, 0) in
-  let _bl = wr64(c, 104, 0) in
-  (_k0+_k1+_k2+_k3+_k4+_k5+_k6+_k7+_h0+_h1+_h2+_h3+_h4+_h5+_h6+_h7+_tl+_bl) & 0;
+  (_h0+_h1+_h2+_h3+_h4+_h5+_h6+_h7) & 0;
 
-fn s256_load_w_step(acc:int, i:int, c:int) -> int =
-  let _s = s256_set_u32(c, 640 + i * 4, s256_get_u32(c, 32 + i * 4)) in
+fn s256_load_w_ptr_step(acc:int, i:int, c:int) -> int =
+  let _s = s256_set_u32(c, 640 + i * 4, s256_get_u32(acc, i * 4)) in
   acc + (_s & 0);
 
 fn s256_exp_w_step(acc:int, i:int, c:int) -> int =
@@ -134,8 +136,8 @@ fn s256_round_step(acc:int, i:int, c:int) -> int =
   let _6 = s256_set_u32(c, 132, a) in let _7 = s256_set_u32(c, 128, s256_m32(t1 + t2)) in
   acc + ((_0+_1+_2+_3+_4+_5+_6+_7) & 0);
 
-fn s256_compress(c:int) -> int =
-  let _l = iterate(s256_load_w_step, 16, 0, c) in
+fn s256_compress_ptr(c:int, blk:int) -> int =
+  let _l = iterate(s256_load_w_ptr_step, 16, blk, c) in
   let _e = iterate(s256_exp_w_step, 48, 0, c + (_l & 0)) in
   let c1 = c + ((_l + _e) & 0) in
   let _0 = s256_set_u32(c1, 128, s256_get_u32(c1, 0)) in
@@ -158,27 +160,17 @@ fn s256_compress(c:int) -> int =
   let _a7 = s256_set_u32(c2, 28, s256_m32(s256_get_u32(c2, 28) + s256_get_u32(c2, 156))) in
   (_a0+_a1+_a2+_a3+_a4+_a5+_a6+_a7) & 0;
 
-fn s256_feed_step(acc:int, i:int, c:int) -> int =
-  let src = acc & 281474976710655 in
-  let bl = rd64(c, 104) in
-  let _b = wr_b(c, 32 + bl, ub(src, i)) in
-  let nbl = bl + 1 in
-  nbl == 64 ?
-    (let _cm = s256_compress(c + (_b & 0)) in
-     let _wb = wr64(c + (_cm & 0), 104, 0) in
-     src + (_wb & 0)) :
-    (let _wb = wr64(c + (_b & 0), 104, nbl) in src + (_wb & 0));
+fn s256_block_step(acc:int, i:int, c:int) -> int =
+  let _cm = s256_compress_ptr(c, acc + i * 64) in
+  acc + (_cm & 0);
 
-fn s256_zero_pad_step(acc:int, i:int, c:int) -> int =
-  let bl = rd64(c, 104) in
-  bl == 56 ? acc :
-  let _b = wr_b(c, 32 + bl, 0) in
-  let nbl = bl + 1 in
-  nbl == 64 ?
-    (let _cm = s256_compress(c + (_b & 0)) in
-     let _wb = wr64(c + (_cm & 0), 104, 0) in
-     acc + (_wb & 0)) :
-    (let _wb = wr64(c + (_b & 0), 104, nbl) in acc + (_wb & 0));
+fn s256_tail_copy_step(acc:int, i:int, c:int) -> int =
+  let _w = wr_b(c + 32, i, ub(acc, i)) in
+  acc + (_w & 0);
+
+fn s256_zero_step(acc:int, i:int, p:int) -> int =
+  let _w = wr_b(p, i, 0) in
+  acc + (_w & 0);
 
 fn s256_hex_step(acc:int, i:int, c:int) -> int =
   let dst = acc & 281474976710655 in
@@ -188,22 +180,24 @@ fn s256_hex_step(acc:int, i:int, c:int) -> int =
   dst + ((_0 + _1) & 0);
 
 fn s256_hash_buf_hex(c:int, src:int, slen:int, out_hex:int) -> int =
-  let _i = s256_init(c) in
-  let _t = wr64(c + (_i & 0), 96, slen) in
-  let _f = iterate(s256_feed_step, slen, src, c + (_t & 0)) in
-  let c1 = c + (_f & 0) in
-  let bl0 = rd64(c1, 104) in
-  let _p80 = wr_b(c1, 32 + bl0, 128) in
-  let nbl = bl0 + 1 in
-  let c2 = nbl == 64 ?
-    (let _cm = s256_compress(c1 + (_p80 & 0)) in wr64(c1 + (_cm & 0), 104, 0)) :
-    wr64(c1 + (_p80 & 0), 104, nbl) in
-  let _zp = iterate(s256_zero_pad_step, 128, 0, c2) in
-  let c3 = c2 + (_zp & 0) in
+  let _h = s256_reset_h(c) in
+  let nblk = slen / 64 in
+  let rem = slen - nblk * 64 in
+  let c1 = c + (_h & 0) in
+  let _bs = nblk > 0 ? iterate(s256_block_step, nblk, src, c1) : 0 in
+  let c2 = c1 + (_bs & 0) in
+  let _z0 = iterate(s256_zero_step, 64, 0, c2 + 32) in
+  let _tc = rem > 0 ? iterate(s256_tail_copy_step, rem, src + nblk * 64, c2 + (_z0 & 0)) : 0 in
+  let _p80 = wr_b(c2 + 32 + ((_z0 + _tc) & 0), rem, 128) in
+  let c3 = rem >= 56 ?
+    (let _cm1 = s256_compress_ptr(c2 + (_p80 & 0), c2 + 32) in
+     let _z1 = iterate(s256_zero_step, 56, 0, c2 + 32 + (_cm1 & 0)) in
+     c2 + (_z1 & 0)) :
+    (c2 + (_p80 & 0)) in
   let bits = slen * 8 in
   let _l0 = s256_set_u32(c3, 88, bits >> 32) in
   let _l1 = s256_set_u32(c3, 92, bits) in
-  let _cf = s256_compress(c3 + ((_l0 + _l1) & 0)) in
+  let _cf = s256_compress_ptr(c3 + ((_l0 + _l1) & 0), c3 + 32) in
   let _hx = iterate(s256_hex_step, 32, out_hex, c3 + (_cf & 0)) in
   out_hex + (_hx & 0);
 
@@ -247,22 +241,23 @@ fn ob_flush(st:int) -> int =
   let n = sget(st, 0) in
   n <= 0 ? 0 : sys_write(1, st + 1024, n);
 
-// Read file into st + sget(st, 22) (max 262144 B)
+// Read file into st + sget(st, 22) (max sget(st, 30) bytes)
 effect(read)
 fn read_fd_step(acc:int, i:int, st:int) -> int =
   sget(st, 3) != 0 ? acc :
-  acc >= 262144 ? (let u = sset(st, 3, 1) in acc + (u & 0)) :
-  let rem = 262144 - acc in
+  let cap = sget(st, 30) in
+  acc >= cap ? (let u = sset(st, 3, 1) in acc + (u & 0)) :
+  let rem = cap - acc in
   let chunk = rem > 65536 ? 65536 : rem in
   let n = sys_read(sget(st, 2), st + sget(st, 22) + acc, chunk) in
   n <= 0 ? (let u = sset(st, 3, 1) in acc + (u & 0)) : acc + n;
 
 effect(openat, read, close)
-fn read_file(st:int, path:int, dst_off:int) -> int =
+fn read_file(st:int, path:int, dst_off:int, cap:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? (0 - 1) :
-  let s0 = sset(sset(sset(st, 2, fd), 3, 0), 22, dst_off) in
-  let n = iterate(read_fd_step, 8, 0, s0) in
+  let s0 = sset(sset(sset(sset(st, 2, fd), 3, 0), 22, dst_off), 30, cap) in
+  let n = iterate(read_fd_step, 20, 0, s0) in
   let cl = sys_close(fd + (n & 0)) in
   n + (cl & 0);
 
@@ -405,7 +400,7 @@ fn verify_hash_step(acc:int, i:int, st:int) -> int =
   let _cd = iterate(copy_dir_step, dlen, 0, s0) in
   let _cf = iterate(copy_fn_step, fn_len, 0, s0 + (_cd & 0)) in
   let _nul = wr_b(s0 + 16384 + ((_cd + _cf) & 0), dlen + fn_len, 0) in
-  let flen = read_file(s0 + (_nul & 0), s0 + 16384, 655360) in
+  let flen = read_file(s0 + (_nul & 0), s0 + 16384, 655360, 1048576) in
   flen < 0 ? sset(s0, 7, 7) :
   let _h = s256_hash_buf_hex(s0 + 8192, s0 + 655360, flen, s0 + 9216) in
   let ok = iterate(cmp_hex64_step, 64, 1, s0 + (_h & 0)) in
@@ -438,17 +433,18 @@ effect(openat, read, close, write, mmap, exit_group)
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 3 ? sys_exit(1) :
-  let st = sys_mmap_rw(1048576) in
+  let st = sys_mmap_rw(2097152) in
   st < 0 ? sys_exit(1) :
-  let s0 = sset(sset(sset(sset(st, 5, 0), 6, 0), 7, 0), 29, 0) in
-  let mlen = read_file(s0, cli_argv_ptr(1), 131072) in
+  let _ik = s256_init_k(st + 8192) in
+  let s0 = sset(sset(sset(sset(st + (_ik & 0), 5, 0), 6, 0), 7, 0), 29, 0) in
+  let mlen = read_file(s0, cli_argv_ptr(1), 131072, 262144) in
   mlen < 0 ? (let f = emit_fail(s0, 1) in sys_exit(1 + (f & 0))) :
   let s1 = sset(sset(s0, 4, mlen), 22, 131072) in
   let r1 = iterate(manifest_line_step, mlen + 1, 0, s1) in
   let err1 = sget(s1 + (r1 & 0), 7) in
   err1 != 0 ? (let f = emit_fail(s1, err1) in sys_exit(err1 + (f & 0))) :
   let sums_path = cli_argv_ptr(2) in
-  let slen = read_file(s1, sums_path, 393216) in
+  let slen = read_file(s1, sums_path, 393216, 262144) in
   slen < 0 ? (let f = emit_fail(s1, 1) in sys_exit(1 + (f & 0))) :
   let s2 = sset(sset(sset(s1, 4, slen), 22, 393216), 25, sums_path) in
   let r2 = iterate(sums_line_step, slen + 1, 0, s2) in
