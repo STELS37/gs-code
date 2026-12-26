@@ -13,7 +13,7 @@ Commands:
 Live Codebase Snapshot:
   gs_files=658 | std/*.gs=92 | *-parts/=0 | foreign=0
   symbols=34851 (documented=9387, doc_cov=26.9%) | debt_tags=0 | callers=118321 | dangling_refs=0 | unused=0
-  roadmap: DONE=18 IN_PROGRESS=13 REVIEW=0 BLOCKED=0 OPEN=2 | schema=v10(id,status,target_path,gate,title,metric_target,evidence_sha,verify_ref,depends_on,owner_lock)
+  roadmap: DONE=18 IN_PROGRESS=13 REVIEW=0 BLOCKED=0 OPEN=5 | schema=v10(id,status,target_path,gate,title,metric_target,evidence_sha,verify_ref,depends_on,owner_lock)
 
 Invariants:
   PQC-Only (ML-KEM-768/1024, ML-DSA-65/87, SHA3/SHAKE256, ChaCha20-Poly1305/AES-256; NO legacy asym)
@@ -70,5 +70,8 @@ GS-RETIRE-SCRIPTS-GS	IN_PROGRESS	scripts/gs	gs-atlas check	Retire remaining scri
 GS-FLEET-SBIN-ZERO-LIBC	IN_PROGRESS	tools/gs-fleet-monitor/gs_fleet_manifest_gc.gs	gsd-ctl status	Migrate remaining legacy /usr/local/sbin/*.sh & systemd helpers across 4/4 fleet to zero-libc ELFs	sbin_sh=0, NRestarts=0_4of4	aa98259	gs-fleet-watchdog-core	-	-
 GS-CI-SH-FREE-TSV	DONE	ci/checks.tsv	gs-runner --run-tsv	Convert shell-wrapped CAS boilerplate rows in ci/checks.tsv to declarative direct-argv specs without /bin/sh	shell_rows=0, full_tsv<1s	9479fc931	GS_HYG_TEST=26/26,REMAINING_GREP_NON_CANON_ALL=0	GS-CHECK-EXEC	-
 GS-ATLAS-PERFECTION	IN_PROGRESS	tools/gs-atlas/gs_atlas.gs	gs-atlas check	Unified Code + Context + Roadmap + Swarm convergence: 10-col roadmap, honest status counters, 3-part WHAT/WHY/FIX guards	ROADMAP_CONVERGENCE=OK, doc_cov>=90%	dbf7a5d	ROADMAP_CONVERGENCE_GUARD	GS-ATLAS-CANON	neighbor:gs-atlas
+GS-AST-EDIT-P1	OPEN	tools/gs-lsp/gs_lsp.gs	gs-lsp --self-e2e	Syntax-Free Structural Editing P1: atomic AST node ops (add fn, replace fn body by name, insert branch in named block) with guaranteed brace balance & fail-closed rejection before write	brace_imbalance=0, corrupt_write=0, DET=2/2	-	gs-lsp-self-e2e	-	-
+GS-AST-EDIT-P2	OPEN	tools/gs-symbol-store/gs_symstore_dag.gs	gs-symstore-dag --selftest	Syntax-Free Structural Editing P2: Symbol-Store-as-Source-of-Truth with isolated fn nodes, hashes, signatures & effect checks before OCC commit	occ_effect_fail_closed=1, tamper_rc=1, DET=2/2	-	test-symstore-gsd-pack-bridge-e2e	GS-AST-EDIT-P1	-
+GS-AST-EDIT-P3	OPEN	tools/gs-cli/gs_main.gs	gs --check-elf64	Syntax-Free Structural Editing P3: read-only text projection of files + permanent regression guard against unbalanced braces & neighbor-fn text corruption	projection_ro=1, neighbor_corrupt=0, DET=2/2	-	test-phase3-gs-cli-wiring	GS-AST-EDIT-P2	-
 
 External projects: run 'gs-atlas sync' in any GS repo root to auto-bootstrap evolution/ and full map.
