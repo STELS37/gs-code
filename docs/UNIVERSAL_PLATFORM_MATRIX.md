@@ -132,3 +132,10 @@ Ready for atomic cutover (zero compatibility symlinks):
 2. Atomic caller updates: `ci/mandatory-checks.json`, `std/SHA256SUMS`, `evolution/std-semantic-index.tsv`, `scripts/verify-e2e-triad.py`, `scripts/test-cross-module-mutations.py`, `scripts/test-office-2048-e2e.py`, `scripts/test-greenchat-e2e.py`, `scripts/test-slteshka-e2e.py`, and comment in `selfhost-pure-gs/runtime/gs_driver_p3.c:5095`.
 3. Exit gates: `CATALOG_OK`, `GS_DOCTOR=PASS` (`ELF_TRACKED_COUNT=7`, `ELF_OUTSIDE_BOOTSTRAP=0`), `verify-e2e-triad.py` `PASS` (2x identical), and `std/SHA256SUMS` `PASS`.
 
+#### Step 3 Preflight Blocker & Cutover Note (Phase 1.22)
+
+- **CI/hooks**: **0** references to the 4 contracts in `.github/workflows/ci.yml` (`33 L`) or `.githooks/pre-commit` (`34 L`).
+- **Out-of-`std/` import verified**: `import std/frame_abi_contract_core` compiles `DET=1 zero_libc=1` via `bootstrap/gs-seed.x86_64.elf --det-compile` from both `integration/e2e-contracts/office_2048_contract.gs` (`12,014 B`) and `integration/e2e-triad/frame_abi_triad_verifier.gs` (`15,822 B`).
+- **Blocker caught before move**: `scripts/test-std-schema.py:95` enforces `len(std/SHA256SUMS) >= 271` (with boundary selftest `sums-270` at line `163`). Moving 4 `.gs` files out reduces `std/SHA256SUMS` from `273` to `269`, which would fail `test-std-schema.py`.
+- **Atomic Step 3 requirements**: adjust `scripts/test-std-schema.py` floor (`271 -> 269` & `sums-270 -> sums-268`) in the same commit as moving the 4 files, updating `ci/mandatory-checks.json` (`726, 803, 822, 841, 843-845, 866`), `scripts/verify-e2e-triad.py`, `scripts/test-cross-module-mutations.py`, `scripts/test-{office-2048,greenchat,slteshka}-e2e.py`, `evolution/std-semantic-index.tsv` (`77` matching rows), `std/SHA256SUMS`, and the comment at `selfhost-pure-gs/runtime/gs_driver_p3.c:5095`.
+
