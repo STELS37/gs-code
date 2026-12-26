@@ -4914,6 +4914,15 @@
       "verified_at": "2026-12-26T14:48:45Z",
       "command": "test -s std/alloc_stack_env_guard.gs && test -s std/unified_security_acceptance_gate.gs",
       "run": "test -s std/alloc_stack_env_guard.gs && test -s std/unified_security_acceptance_gate.gs"
+    },
+    {
+      "id": "replay-nonce-frame-guard",
+      "name": "replay-nonce-frame-guard",
+      "category": "security",
+      "status": "green",
+      "verified_at": "2026-12-26T14:49:57Z",
+      "command": "test -s std/replay_nonce_frame_guard.gs && test -s std/unified_security_acceptance_gate.gs",
+      "run": "test -s std/replay_nonce_frame_guard.gs && test -s std/unified_security_acceptance_gate.gs"
     }
   ]
 }
