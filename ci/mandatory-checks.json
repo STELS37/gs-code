@@ -4717,7 +4717,7 @@
       "command": [
         "sh",
         "-c",
-        "trap '' PIPE; TMPD=$(mktemp -d /tmp/gsd_burst_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile std/gsd_mcp_crash_fallback_e2e.gs \"$TMPD/burst.elf\" --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$TMPD/burst.elf\" && OUT=$(env -i PATH=\"\" \"$TMPD/burst.elf\") && printf '%s\\n' \"$OUT\" | grep -q 'GSD1_MCF_E2E=OK ' && printf '%s\\n' \"$OUT\" | grep -q 'FALLBACK=OK' && printf '%s\\n' \"$OUT\" | grep -q 'CORR=OK' && echo \"$OUT GSD1_MCF_E2E_PASS\""
+        "trap '' PIPE; TMPD=$(mktemp -d /tmp/gsd_burst_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile std/gsd_mcp_crash_fallback_e2e.gs \"$TMPD/burst.elf\" --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$TMPD/burst.elf\" && OUT=$(env -i PATH=\"\" \"$TMPD/burst.elf\") && printf '%s\\n' \"$OUT\" | grep -q 'GSD1_MCF_E2E=OK ' && printf '%s\\n' \"$OUT\" | grep -q 'FALLBACK=OK' && printf '%s\\n' \"$OUT\" | grep -q 'CORR=OK' && printf '%s\\n' \"$OUT\" | grep -q 'SHED429=OK' && printf '%s\\n' \"$OUT\" | grep -q 'FD_BAL=OK' && echo \"$OUT GSD1_MCF_E2E_PASS\""
       ],
       "status": "active",
       "title": "gs mcp v2 batch impact <-> live epoll GSD1 daemon + mid-session crash fallback E2E",
