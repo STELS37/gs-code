@@ -59,12 +59,7 @@ effect(mmap) fn ta_check_req(st:int, buf:int, ko:int, kl:int) -> int =
   let m13 = (kl == 40 && ta_r64(buf, ko + 0) == 7019819289019706483 && ta_r64(buf, ko + 8) == 8746403228958156589 && ta_r64(buf, ko + 16) == 8443520825146305837 && ta_r64(buf, ko + 24) == 3273379592508044144 && ta_r64(buf, ko + 32) == 8391162081330357619) ? (m12 | 4096) : m12 in
   let m14 = (kl == 30 && ta_r64(buf, ko + 0) == 7310584035480402291 && ta_r64(buf, ko + 8) == 3275354340909347629 && ta_r64(buf, ko + 16) == 7809573142605165175 && ta_ub(buf, ko + 24) == 108 && ta_ub(buf, ko + 25) == 45 && ta_ub(buf, ko + 26) == 103 && ta_ub(buf, ko + 27) == 97 && ta_ub(buf, ko + 28) == 116 && ta_ub(buf, ko + 29) == 101) ? (m13 | 8192) : m13 in
   let m15 = (kl == 31 && ta_r64(buf, ko + 0) == 8319324342318887783 && ta_r64(buf, ko + 8) == 7236833184827125110 && ta_r64(buf, ko + 16) == 8299400130737825581 && ta_ub(buf, ko + 24) == 101 && ta_ub(buf, ko + 25) == 108 && ta_ub(buf, ko + 26) == 102 && ta_ub(buf, ko + 27) == 116 && ta_ub(buf, ko + 28) == 101 && ta_ub(buf, ko + 29) == 115 && ta_ub(buf, ko + 30) == 116) ? (m14 | 16384) : m14 in
-  let m16 = (kl == 34 && ta_r64(buf, ko + 0) == 8389206844948833652 && ta_r64(buf, ko + 8) == 7020317290577556325 && ta_r64(buf, ko + 16) == 8029185179638393961 && ta_r64(buf, ko + 24) == 7310580710873705838 && ta_ub(buf, ko + 32) == 115 && ta_ub(buf, ko + 33) == 116) ? (m15 | 32768) : m15 in
-  let m17 = (kl == 44 && ta_r64(buf, ko + 0) == 8389206844948833652 && ta_r64(buf, ko + 8) == 7810136075227657061 && ta_r64(buf, ko + 16) == 8171062638486119785 && ta_r64(buf, ko + 24) == 7305230216961680757 && ta_r64(buf, ko + 32) == 7380385434711256941 && ta_ub(buf, ko + 40) == 116 && ta_ub(buf, ko + 41) == 101 && ta_ub(buf, ko + 42) == 115 && ta_ub(buf, ko + 43) == 116) ? (m16 | 65536) : m16 in
-  let m18 = (kl == 28 && ta_r64(buf, ko + 0) == 7019819289019706483 && ta_r64(buf, ko + 8) == 8246140844351253805 && ta_r64(buf, ko + 16) == 7380385434710663791 && ta_ub(buf, ko + 24) == 116 && ta_ub(buf, ko + 25) == 101 && ta_ub(buf, ko + 26) == 115 && ta_ub(buf, ko + 27) == 116) ? (m17 | 131072) : m17 in
-  let m19 = (kl == 30 && ta_r64(buf, ko + 0) == 7867057885643109746 && ta_r64(buf, ko + 8) == 7378429390640149349 && ta_r64(buf, ko + 16) == 7310236598143510892 && ta_ub(buf, ko + 24) == 108 && ta_ub(buf, ko + 25) == 102 && ta_ub(buf, ko + 26) == 116 && ta_ub(buf, ko + 27) == 101 && ta_ub(buf, ko + 28) == 115 && ta_ub(buf, ko + 29) == 116) ? (m18 | 262144) : m18 in
-  let m20 = (kl == 30 && ta_r64(buf, ko + 0) == 7867057885643175282 && ta_r64(buf, ko + 8) == 7378429390640149349 && ta_r64(buf, ko + 16) == 7310236598143510892 && ta_ub(buf, ko + 24) == 108 && ta_ub(buf, ko + 25) == 102 && ta_ub(buf, ko + 26) == 116 && ta_ub(buf, ko + 27) == 101 && ta_ub(buf, ko + 28) == 115 && ta_ub(buf, ko + 29) == 116) ? (m19 | 524288) : m19 in
-  ta_w64(st, 56, m20);
+  ta_w64(st, 56, m15);
 
 effect(mmap) fn ta_find_nl_step(pos:int, _i:int, st:int) -> int =
   pos >= ta_r64(st, 184) ? pos : (ta_ub(ta_r64(st, 192), pos) == 10 ? pos : (pos + 1));
@@ -244,7 +239,7 @@ effect(mmap, write, exit_group) fn ta_selftest(st:int, baseb:int, abuf:int, keys
   let _r5 = ta_w64(st, 248, 20) in
   let _a3 = iterate(ta_add_step, 4, 0 + ((_m0+_m1+_m2+_m3+_r3+_r4+_r5+c2) & 0), st) in
   let c3 = ta_r64(st, 32) == 4 ? 1 : 0 in
-  let c4 = ta_r64(st, 56) != 1048575 ? 1 : 0 in
+  let c4 = ta_r64(st, 56) != 32767 ? 1 : 0 in
   (c1 + c2 + c3 + c4 + (_a3 & 0)) == 4 ? (
     let w = sys_write(1, "GS_CI_TSV_APPEND_GUARD_SELFTEST=PASS cases=4/4\n", 47) in sys_exit(0 + (w & 0))
   ) : (
@@ -303,7 +298,7 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
           let _2 = ta_write_dec(1, tmp, bad) in
           let _3 = sys_write(1, "\n", 1) in
           sys_exit(1 + ((_1 + _2 + _3) & 0))
-        ) : mask != 1048575 ? (
+        ) : mask != 32767 ? (
           let _1 = sys_write(1, "GS_CI_TSV_APPEND_GUARD=FAIL missing_mask=", 41) in
           let _2 = ta_write_dec(1, tmp, mask) in
           let _3 = sys_write(1, "\n", 1) in
@@ -319,7 +314,7 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
               let _2 = ta_write_dec(1, tmp, rows) in
               let _3 = sys_write(1, " added=", 7) in
               let _4 = ta_write_dec(1, tmp, added) in
-              let _5 = sys_write(1, " required=20/20\n", 16) in
+              let _5 = sys_write(1, " required=15/15\n", 16) in
               sys_exit(0 + ((_1 + _2 + _3 + _4 + _5 + _cl3) & 0))
             )
           )

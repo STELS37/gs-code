@@ -442,406 +442,6 @@ fn bp_selftest_http(mem:int) -> int =
    spf_ok == 1 && spf_bad == 0 && svc_neg_flag == 0 && svc_neg_dots == 0 && svc_pos == 1 &&
    p_ok == 0 && p_ptr == 2 && p_unit == 3) ? (1 + ((z1 + z2 + z3 + z4 + z5 + z6) & 0)) : 0;
 
-
-// =====================================================================
-// 3) Tier 1 read-only OnFailure=-ready probe: --check-myvpn-stack
-//    L3/L4/SOCKS5 parity for /opt/MyVPN/scripts/check-vpn-stack.sh:
-//      - Check 1 (rc=10): wg0 single default peer (0.0.0.0/0) handshake age <= 180s
-//      - Check 2 (rc=11): policy route mark 102 (ip route get 1.1.1.1 mark 102)
-//      - Check 3 (rc=12): SOCKS5 greeting on 127.0.0.1:18086 (\x05\x01\x00 -> \x05\x00)
-//      - Check 4 (rc=13): SO_MARK=102 TCP reachability to 1.1.1.1:443
-//      - Invalid args (rc=14): strict \0-terminated CLI match, argc == 2
-//    Note: L7 TLS cert/HTTP verification (ip=159.195.219.244, Drive 302) is
-//    intentionally NOT faked without a pure-GS TLS 1.3 client.
-// =====================================================================
-
-effect(mmap)
-fn st_put_flag_stack(p:int) -> int =
-  let z = bp_sb(p, 0, 45) + bp_sb(p, 1, 45) + bp_sb(p, 2, 99) + bp_sb(p, 3, 104) +
-          bp_sb(p, 4, 101) + bp_sb(p, 5, 99) + bp_sb(p, 6, 107) + bp_sb(p, 7, 45) +
-          bp_sb(p, 8, 109) + bp_sb(p, 9, 121) + bp_sb(p, 10, 118) + bp_sb(p, 11, 112) +
-          bp_sb(p, 12, 110) + bp_sb(p, 13, 45) + bp_sb(p, 14, 115) + bp_sb(p, 15, 116) +
-          bp_sb(p, 16, 97) + bp_sb(p, 17, 99) + bp_sb(p, 18, 107) + bp_sb(p, 19, 0) in
-  z & 0;
-
-effect(mmap)
-fn st_put_cstr_devnull(p:int) -> int =
-  let z = bp_sb(p, 0, 47) + bp_sb(p, 1, 100) + bp_sb(p, 2, 101) + bp_sb(p, 3, 118) +
-          bp_sb(p, 4, 47) + bp_sb(p, 5, 110) + bp_sb(p, 6, 117) + bp_sb(p, 7, 108) +
-          bp_sb(p, 8, 108) + bp_sb(p, 9, 0) in
-  z & 0;
-
-effect(mmap)
-fn st_put_cstr_wgtmp(p:int) -> int =
-  let z = bp_sb(p, 0, 47) + bp_sb(p, 1, 116) + bp_sb(p, 2, 109) + bp_sb(p, 3, 112) +
-          bp_sb(p, 4, 47) + bp_sb(p, 5, 46) + bp_sb(p, 6, 103) + bp_sb(p, 7, 115) +
-          bp_sb(p, 8, 95) + bp_sb(p, 9, 119) + bp_sb(p, 10, 103) + bp_sb(p, 11, 48) +
-          bp_sb(p, 12, 95) + bp_sb(p, 13, 100) + bp_sb(p, 14, 117) + bp_sb(p, 15, 109) +
-          bp_sb(p, 16, 112) + bp_sb(p, 17, 0) in
-  z & 0;
-
-effect(mmap)
-fn st_put_wg_bin(p:int) -> int =
-  let z = bp_sb(p, 0, 47) + bp_sb(p, 1, 117) + bp_sb(p, 2, 115) + bp_sb(p, 3, 114) +
-          bp_sb(p, 4, 47) + bp_sb(p, 5, 98) + bp_sb(p, 6, 105) + bp_sb(p, 7, 110) +
-          bp_sb(p, 8, 47) + bp_sb(p, 9, 119) + bp_sb(p, 10, 103) + bp_sb(p, 11, 0) in
-  z & 0;
-
-effect(mmap)
-fn st_put_wg_show(p:int) -> int =
-  let z = bp_sb(p, 0, 115) + bp_sb(p, 1, 104) + bp_sb(p, 2, 111) + bp_sb(p, 3, 119) + bp_sb(p, 4, 0) in
-  z & 0;
-
-effect(mmap)
-fn st_put_wg_wg0(p:int) -> int =
-  let z = bp_sb(p, 0, 119) + bp_sb(p, 1, 103) + bp_sb(p, 2, 48) + bp_sb(p, 3, 0) in
-  z & 0;
-
-effect(mmap)
-fn st_put_wg_dump(p:int) -> int =
-  let z = bp_sb(p, 0, 100) + bp_sb(p, 1, 117) + bp_sb(p, 2, 109) + bp_sb(p, 3, 112) + bp_sb(p, 4, 0) in
-  z & 0;
-
-effect(mmap)
-fn st_put_ip_bin(p:int) -> int =
-  let z = bp_sb(p, 0, 47) + bp_sb(p, 1, 117) + bp_sb(p, 2, 115) + bp_sb(p, 3, 114) +
-          bp_sb(p, 4, 47) + bp_sb(p, 5, 115) + bp_sb(p, 6, 98) + bp_sb(p, 7, 105) +
-          bp_sb(p, 8, 110) + bp_sb(p, 9, 47) + bp_sb(p, 10, 105) + bp_sb(p, 11, 112) +
-          bp_sb(p, 12, 0) in
-  z & 0;
-
-effect(mmap)
-fn st_put_ip_route(p:int) -> int =
-  let z = bp_sb(p, 0, 114) + bp_sb(p, 1, 111) + bp_sb(p, 2, 117) + bp_sb(p, 3, 116) +
-          bp_sb(p, 4, 101) + bp_sb(p, 5, 0) in
-  z & 0;
-
-effect(mmap)
-fn st_put_ip_get(p:int) -> int =
-  let z = bp_sb(p, 0, 103) + bp_sb(p, 1, 101) + bp_sb(p, 2, 116) + bp_sb(p, 3, 0) in
-  z & 0;
-
-effect(mmap)
-fn st_put_ip_dst(p:int) -> int =
-  let z = bp_sb(p, 0, 49) + bp_sb(p, 1, 46) + bp_sb(p, 2, 49) + bp_sb(p, 3, 46) +
-          bp_sb(p, 4, 49) + bp_sb(p, 5, 46) + bp_sb(p, 6, 49) + bp_sb(p, 7, 0) in
-  z & 0;
-
-effect(mmap)
-fn st_put_ip_mark_kw(p:int) -> int =
-  let z = bp_sb(p, 0, 109) + bp_sb(p, 1, 97) + bp_sb(p, 2, 114) + bp_sb(p, 3, 107) + bp_sb(p, 4, 0) in
-  z & 0;
-
-effect(mmap)
-fn st_put_ip_mark_val(p:int) -> int =
-  let z = bp_sb(p, 0, 49) + bp_sb(p, 1, 48) + bp_sb(p, 2, 50) + bp_sb(p, 3, 0) in
-  z & 0;
-
-effect(mmap)
-fn st_is_def_ip4_at(buf:int, off:int, end:int) -> int =
-  off + 9 > end ? 0 : (
-    bp_ub(buf, off) == 48 && bp_ub(buf, off + 1) == 46 &&
-    bp_ub(buf, off + 2) == 48 && bp_ub(buf, off + 3) == 46 &&
-    bp_ub(buf, off + 4) == 48 && bp_ub(buf, off + 5) == 46 &&
-    bp_ub(buf, off + 6) == 48 && bp_ub(buf, off + 7) == 47 &&
-    bp_ub(buf, off + 8) == 48 ? (
-      let after_ok = (off + 9 == end) || (bp_ub(buf, off + 9) == 44) || (bp_ub(buf, off + 9) == 9) || (bp_ub(buf, off + 9) == 10) in
-      after_ok ? 1 : 0
-    ) : 0
-  );
-
-effect(mmap)
-fn st_has_def_ip4_step(acc:int, i:int, st:int) -> int =
-  acc == 1 ? 1 : (
-    let buf = bp_rd64(st, 0) in
-    let start = bp_rd64(st, 8) in
-    let end = bp_rd64(st, 16) in
-    let p = start + i in
-    p + 9 > end ? 0 : (
-      let prev_ok = (i == 0) || (bp_ub(buf, p - 1) == 44) in
-      prev_ok ? st_is_def_ip4_at(buf, p, end) : 0
-    )
-  );
-
-effect(mmap)
-fn st_has_def_ip4(buf:int, start:int, end:int, sc:int) -> int =
-  let len = end - start in
-  len < 9 ? 0 : (
-    let z = bp_wr64(sc, 0, buf) + bp_wr64(sc, 8, start) + bp_wr64(sc, 16, end) in
-    let cap = len > 256 ? 256 : len in
-    iterate(st_has_def_ip4_step, cap, 0, sc) + (z & 0)
-  );
-
-effect(mmap)
-fn st_dec_step(acc:int, i:int, sc:int) -> int =
-  acc < 0 ? acc : (
-    let buf = bp_rd64(sc, 0) in
-    let start = bp_rd64(sc, 8) in
-    let end = bp_rd64(sc, 16) in
-    let p = start + i in
-    p >= end ? acc : (
-      let c = bp_ub(buf, p) in
-      (c >= 48 && c <= 57) ? (acc * 10 + (c - 48)) : (0 - 1)
-    )
-  );
-
-effect(mmap)
-fn st_parse_dec(buf:int, start:int, end:int, sc:int) -> int =
-  let len = end - start in
-  (len <= 0 || len > 18) ? (0 - 1) : (
-    let z = bp_wr64(sc, 0, buf) + bp_wr64(sc, 8, start) + bp_wr64(sc, 16, end) in
-    iterate(st_dec_step, len, 0, sc) + (z & 0)
-  );
-
-effect(mmap)
-fn st_wg_scan_step(psc:int, i:int, dummy:int) -> int =
-  let buf = bp_rd64(psc, 0) in
-  let n = bp_rd64(psc, 8) in
-  i >= n ? psc : (
-    let c = bp_ub(buf, i) in
-    let line_idx = bp_rd64(psc, 16) in
-    let field_idx = bp_rd64(psc, 24) in
-    let tok_start = bp_rd64(psc, 32) in
-    let is_def = bp_rd64(psc, 40) in
-    let def_cnt = bp_rd64(psc, 48) in
-    (c == 9 || c == 10) ? (
-      let sc2 = psc + 64 in
-      let is_peer = line_idx >= 1 ? 1 : 0 in
-      let new_def = (is_peer == 1 && field_idx == 3 && st_has_def_ip4(buf, tok_start, i, sc2) == 1) ? 1 : is_def in
-      let new_cnt = (is_peer == 1 && field_idx == 3 && new_def == 1 && is_def == 0) ? (def_cnt + 1) : def_cnt in
-      let hs = (is_peer == 1 && field_idx == 4 && new_def == 1) ? st_parse_dec(buf, tok_start, i, sc2) : bp_rd64(psc, 56) in
-      let next_line = c == 10 ? (line_idx + 1) : line_idx in
-      let next_field = c == 10 ? 0 : (field_idx + 1) in
-      let next_def = c == 10 ? 0 : new_def in
-      let z = bp_wr64(psc, 16, next_line) + bp_wr64(psc, 24, next_field) +
-              bp_wr64(psc, 32, i + 1) + bp_wr64(psc, 40, next_def) +
-              bp_wr64(psc, 48, new_cnt) + bp_wr64(psc, 56, hs) in
-      psc + (z & 0)
-    ) : psc
-  );
-
-effect(mmap)
-fn st_wg_dump_ok(buf:int, n:int, now_sec:int, max_age:int, psc:int) -> int =
-  n <= 0 ? 0 : (
-    let cap = n > 4096 ? 4096 : n in
-    let z = bp_wr64(psc, 0, buf) + bp_wr64(psc, 8, cap) +
-            bp_wr64(psc, 16, 0) + bp_wr64(psc, 24, 0) +
-            bp_wr64(psc, 32, 0) + bp_wr64(psc, 40, 0) +
-            bp_wr64(psc, 48, 0) + bp_wr64(psc, 56, 0 - 1) in
-    let p2 = iterate(st_wg_scan_step, cap, psc, 0) in
-    let def_cnt = bp_rd64(psc, 48) in
-    let hs = bp_rd64(psc, 56) in
-    let age = now_sec - hs in
-    (def_cnt == 1 && hs > 0 && age >= 0 && age <= max_age) ? (1 + ((z + p2) & 0)) : (0 + ((z + p2) & 0))
-  );
-
-effect(proc, mmap, fs_rw)
-fn st_check_wg0(mem:int, max_age:int) -> int =
-  let ts = mem + 3072 in
-  let zts = bp_wr64(ts, 0, 0) + bp_wr64(ts, 8, 0) in
-  let cr = sys_clock_gettime(0, ts) in
-  let now_sec = bp_rd64(ts, 0) in
-  (cr != 0 || now_sec <= 0) ? (0 + (zts & 0)) : (
-    let p_tmp = mem + 3104 in
-    let p_bin = mem + 3136 in
-    let p_shw = mem + 3168 in
-    let p_wg0 = mem + 3184 in
-    let p_dmp = mem + 3200 in
-    let argv  = mem + 3232 in
-    let envp  = mem + 3296 in
-    let stbuf = mem + 3312 in
-    let rx    = mem + 4096 in
-    let psc   = mem + 3360 in
-    let z = st_put_cstr_wgtmp(p_tmp) + st_put_wg_bin(p_bin) +
-            st_put_wg_show(p_shw) + st_put_wg_wg0(p_wg0) + st_put_wg_dump(p_dmp) +
-            bp_wr64(argv, 0, p_bin) + bp_wr64(argv, 8, p_shw) +
-            bp_wr64(argv, 16, p_wg0) + bp_wr64(argv, 24, p_dmp) +
-            bp_wr64(argv, 32, 0) + bp_wr64(envp, 0, 0) + bp_wr64(stbuf, 0, 0) in
-    let fd_w = sys_openat(0 - 100, p_tmp, 577, 384) in
-    let fd_r = fd_w < 0 ? (0 - 1) : sys_openat(0 - 100, p_tmp, 0, 0) in
-    let zu = sys_unlinkat(0 - 100, p_tmp, 0) in
-    (fd_w < 0 || fd_r < 0) ? (
-      let c1 = fd_w >= 0 ? sys_close(fd_w) : 0 in
-      let c2 = fd_r >= 0 ? sys_close(fd_r) : 0 in
-      0 + ((z + zts + zu + c1 + c2) & 0)
-    ) : (
-      let pid = sys_fork() in
-      pid < 0 ? (
-        let c1 = sys_close(fd_w) in
-        let c2 = sys_close(fd_r) in
-        0 + ((z + zts + zu + c1 + c2) & 0)
-      ) : (
-        pid == 0 ? (
-          let zd = sys_dup2(fd_w, 1) in
-          let c1 = sys_close(fd_w) in
-          let c2 = sys_close(fd_r) in
-          let r1 = sys_execve(p_bin, argv, envp) in
-          sys_exit(127 + ((zd + c1 + c2 + r1) & 0))
-        ) : (
-          let c1 = sys_close(fd_w) in
-          let w = sys_wait4(pid, stbuf, 0, 0) in
-          let st = bp_rd64(stbuf, 0) & 65535 in
-          let sig = st & 127 in
-          let rc = (st >> 8) & 255 in
-          let rn = (w == pid && sig == 0 && rc == 0) ? sys_read(fd_r, rx, 4095) : (0 - 1) in
-          let c2 = sys_close(fd_r) in
-          rn <= 0 ? (0 + ((z + zts + zu + c1 + c2) & 0)) : (
-            let zn = bp_sb(rx, rn, 0) in
-            st_wg_dump_ok(rx, rn, now_sec, max_age, psc) + ((z + zts + zu + c1 + c2 + zn) & 0)
-          )
-        )
-      )
-    )
-  );
-
-effect(proc, mmap, fs_rw)
-fn st_check_marked_route(mem:int) -> int =
-  let p_dev = mem + 3104 in
-  let p_ip  = mem + 3136 in
-  let p_rt  = mem + 3168 in
-  let p_get = mem + 3184 in
-  let p_dst = mem + 3200 in
-  let p_mk  = mem + 3216 in
-  let p_mv  = mem + 3224 in
-  let argv  = mem + 3232 in
-  let envp  = mem + 3296 in
-  let stbuf = mem + 3312 in
-  let z = st_put_cstr_devnull(p_dev) + st_put_ip_bin(p_ip) +
-          st_put_ip_route(p_rt) + st_put_ip_get(p_get) +
-          st_put_ip_dst(p_dst) + st_put_ip_mark_kw(p_mk) +
-          st_put_ip_mark_val(p_mv) +
-          bp_wr64(argv, 0, p_ip) + bp_wr64(argv, 8, p_rt) +
-          bp_wr64(argv, 16, p_get) + bp_wr64(argv, 24, p_dst) +
-          bp_wr64(argv, 32, p_mk) + bp_wr64(argv, 40, p_mv) +
-          bp_wr64(argv, 48, 0) + bp_wr64(envp, 0, 0) + bp_wr64(stbuf, 0, 0) in
-  let pid = sys_fork() in
-  pid < 0 ? (0 + (z & 0)) : (
-    pid == 0 ? (
-      let dn = sys_openat(0 - 100, p_dev, 1, 0) in
-      let zd1 = dn >= 0 ? sys_dup2(dn, 1) : 0 in
-      let zd2 = dn >= 0 ? sys_dup2(dn, 2) : 0 in
-      let c0 = dn >= 0 ? sys_close(dn) : 0 in
-      let r1 = sys_execve(p_ip, argv, envp) in
-      sys_exit(127 + ((zd1 + zd2 + c0 + r1) & 0))
-    ) : (
-      let w = sys_wait4(pid, stbuf, 0, 0) in
-      w != pid ? (0 + (z & 0)) : (
-        let st = bp_rd64(stbuf, 0) & 65535 in
-        let sig = st & 127 in
-        let rc = (st >> 8) & 255 in
-        (sig == 0 && rc == 0) ? 1 : 0
-      )
-    )
-  );
-
-effect(net_tcp, mmap, fs_rw)
-fn st_check_socks5_18086(mem:int, timeout_ms:int) -> int =
-  let sa = mem + 1440 in
-  let tx = mem + 3584 in
-  let rx = mem + 3600 in
-  let fd = sys_socket(2, 526337, 0) in
-  fd < 0 ? 0 : (
-    let z = bp_wr64(sa, 0, 0) + bp_wr64(sa, 8, 0) +
-            bp_sb(sa, 0, 2) + bp_sb(sa, 1, 0) +
-            bp_sb(sa, 2, (18086 >> 8) & 255) + bp_sb(sa, 3, 18086 & 255) +
-            bp_sb(sa, 4, 127) + bp_sb(sa, 5, 0) + bp_sb(sa, 6, 0) + bp_sb(sa, 7, 1) +
-            bp_sb(tx, 0, 5) + bp_sb(tx, 1, 1) + bp_sb(tx, 2, 0) +
-            bp_sb(rx, 0, 0) + bp_sb(rx, 1, 0) in
-    let cr = sys_connect(fd, sa, 16) in
-    let conn_ok = cr == 0 ? 1 : (
-      cr == (0 - 115) ? (bp_poll_fd(mem, fd, 4, timeout_ms) > 0 ? 1 : 0) : 0
-    ) in
-    conn_ok != 1 ? (
-      let zc = sys_close(fd) in 0 + ((z + zc) & 0)
-    ) : (
-      let pw = bp_poll_fd(mem, fd, 4, timeout_ms) in
-      pw <= 0 ? (
-        let zc = sys_close(fd) in 0 + ((z + zc) & 0)
-      ) : (
-        let wn = sys_write(fd, tx, 3) in
-        wn != 3 ? (
-          let zc = sys_close(fd) in 0 + ((z + zc) & 0)
-        ) : (
-          let pr = bp_poll_fd(mem, fd, 1, timeout_ms) in
-          pr <= 0 ? (
-            let zc = sys_close(fd) in 0 + ((z + zc) & 0)
-          ) : (
-            let rn = sys_read(fd, rx, 2) in
-            let zc = sys_close(fd) in
-            (rn == 2 && bp_ub(rx, 0) == 5 && bp_ub(rx, 1) == 0) ? (1 + ((z + zc) & 0)) : (0 + ((z + zc) & 0))
-          )
-        )
-      )
-    )
-  );
-
-effect(net_tcp, mmap, fs_rw)
-fn st_check_marked_egress_tcp(mem:int, timeout_ms:int) -> int =
-  let sa = mem + 1440 in
-  let opt = mem + 3616 in
-  let fd = sys_socket(2, 526337, 0) in
-  fd < 0 ? 0 : (
-    let z = bp_wr64(opt, 0, 102) +
-            bp_wr64(sa, 0, 0) + bp_wr64(sa, 8, 0) +
-            bp_sb(sa, 0, 2) + bp_sb(sa, 1, 0) +
-            bp_sb(sa, 2, (443 >> 8) & 255) + bp_sb(sa, 3, 443 & 255) +
-            bp_sb(sa, 4, 1) + bp_sb(sa, 5, 1) + bp_sb(sa, 6, 1) + bp_sb(sa, 7, 1) in
-    let so = sys_setsockopt(fd, 1, 36, opt, 4) in
-    so != 0 ? (
-      let zc = sys_close(fd) in 0 + ((z + zc) & 0)
-    ) : (
-      let cr = sys_connect(fd, sa, 16) in
-      let ok = cr == 0 ? 1 : (
-        cr == (0 - 115) ? (bp_poll_fd(mem, fd, 4, timeout_ms) > 0 ? 1 : 0) : 0
-      ) in
-      let zc = sys_close(fd) in
-      ok + ((z + zc) & 0)
-    )
-  );
-
-effect(proc, net_tcp, mmap, fs_rw)
-fn st_run_stack_check(mem:int) -> int =
-  st_check_wg0(mem, 180) != 1 ? (
-    let w = sys_write(1, "STACK_HEALTH=FAIL reason=wg0_handshake shadow=1 restart=0\n", 58) in
-    10 + (w & 0)
-  ) : (
-    st_check_marked_route(mem) != 1 ? (
-      let w = sys_write(1, "STACK_HEALTH=FAIL reason=marked_route shadow=1 restart=0\n", 57) in
-      11 + (w & 0)
-    ) : (
-      st_check_socks5_18086(mem, 3000) != 1 ? (
-        let w = sys_write(1, "STACK_HEALTH=FAIL reason=socks5_18086 shadow=1 restart=0\n", 57) in
-        12 + (w & 0)
-      ) : (
-        st_check_marked_egress_tcp(mem, 4000) != 1 ? (
-          let w = sys_write(1, "STACK_HEALTH=FAIL reason=marked_egress_tcp shadow=1 restart=0\n", 62) in
-          13 + (w & 0)
-        ) : (
-          let w = sys_write(1, "STACK_HEALTH=OK wg0=ok mark102=ok socks18086=ok egress_tcp=ok shadow=1 restart=0\n", 81) in
-          0 + (w & 0)
-        )
-      )
-    )
-  );
-
-effect(mmap)
-fn st_selftest_wg(mem:int) -> int =
-  let b = mem + 3712 in
-  let psc = mem + 3360 in
-  let z1 = bp_sb(b, 0, 107) + bp_sb(b, 1, 10) +
-           bp_sb(b, 2, 112) + bp_sb(b, 3, 9) + bp_sb(b, 4, 9) + bp_sb(b, 5, 9) +
-           bp_sb(b, 6, 48) + bp_sb(b, 7, 46) + bp_sb(b, 8, 48) + bp_sb(b, 9, 46) +
-           bp_sb(b, 10, 48) + bp_sb(b, 11, 46) + bp_sb(b, 12, 48) + bp_sb(b, 13, 47) +
-           bp_sb(b, 14, 48) + bp_sb(b, 15, 9) +
-           bp_sb(b, 16, 49) + bp_sb(b, 17, 48) + bp_sb(b, 18, 48) + bp_sb(b, 19, 48) +
-           bp_sb(b, 20, 10) in
-  let ok_fresh = st_wg_dump_ok(b, 21, 1100, 180, psc) in
-  let bad_stale = st_wg_dump_ok(b, 21, 1300, 180, psc) in
-  let bad_empty = st_wg_dump_ok(b, 0, 1100, 180, psc) in
-  let z2 = bp_sb(b, 6, 49) in
-  let bad_nopeer = st_wg_dump_ok(b, 21, 1100, 180, psc) in
-  (ok_fresh == 1 && bad_stale == 0 && bad_empty == 0 && bad_nopeer == 0) ? (1 + ((z1 + z2) & 0)) : 0;
-
 effect(proc, net_tcp, mmap, fs_rw)
 fn main() -> int =
   let mem = sys_mmap_rw(8192) in
@@ -853,14 +453,13 @@ fn main() -> int =
     let f_prt = mem + 288 in
     let f_tmo = mem + 320 in
     let d_svc = mem + 384 in
-    let f_stk = mem + 448 in
     let z = bp_put_flag_chk(f_chk) + bp_put_flag_self(f_slf) +
             bp_put_flag_svc(f_svc) + bp_put_flag_port(f_prt) +
-            bp_put_flag_tmo(f_tmo) + bp_put_def_svc(d_svc) +
-            st_put_flag_stack(f_stk) in
+            bp_put_flag_tmo(f_tmo) + bp_put_def_svc(d_svc) in
     let argc = cli_argc() in
     argc <= 1 ? (
-      (bp_selftest_http(mem) != 1 || st_selftest_wg(mem) != 1) ? (
+      // Unchanged no-args SpaceWeb SMTP baseline contract (rc=2)
+      bp_selftest_http(mem) != 1 ? (
         let e = sys_write(2, "FLEET_MAIL_PROBE=SELFTEST_FAIL\n", 31) in
         sys_exit(99 + ((z + e) & 0))
       ) : (
@@ -875,7 +474,7 @@ fn main() -> int =
           let w = sys_write(1, "BRIDGE_HEALTH=FAIL reason=invalid_args shadow=1 restart=0\n", 58) in
           sys_exit(14 + ((z + w) & 0))
         ) : (
-          (bp_selftest_http(mem) == 1 && st_selftest_wg(mem) == 1) ? (
+          bp_selftest_http(mem) == 1 ? (
             let w = sys_write(1, "FLEET_PROBE_SELFTEST=PASS\n", 26) in
             sys_exit(0 + ((z + w) & 0))
           ) : (
@@ -884,39 +483,29 @@ fn main() -> int =
           )
         )
       ) : (
-        let is_stk = bp_streq_cstr(cli_argv_ptr(1), f_stk, 19, sc) in
-        is_stk == 1 ? (
-          argc != 2 ? (
-            let w = sys_write(1, "STACK_HEALTH=FAIL reason=invalid_args shadow=1 restart=0\n", 57) in
-            sys_exit(14 + ((z + w) & 0))
-          ) : (
-            let rc = st_run_stack_check(mem) in
-            sys_exit(rc + (z & 0))
-          )
+        let is_chk = bp_streq_cstr(cli_argv_ptr(1), f_chk, 28, sc) in
+        is_chk != 1 ? (
+          // Fail-closed on unknown flags or prefix spoofing (never fall through to rc=2)
+          let w = sys_write(1, "BRIDGE_HEALTH=FAIL reason=invalid_args shadow=1 restart=0\n", 58) in
+          sys_exit(14 + ((z + w) & 0))
         ) : (
-          let is_chk = bp_streq_cstr(cli_argv_ptr(1), f_chk, 28, sc) in
-          is_chk != 1 ? (
+          argc > 8 ? (
             let w = sys_write(1, "BRIDGE_HEALTH=FAIL reason=invalid_args shadow=1 restart=0\n", 58) in
             sys_exit(14 + ((z + w) & 0))
           ) : (
-            argc > 8 ? (
+            let st = mem + 1536 in
+            let zst = bp_wr64(st, 0, d_svc) + bp_wr64(st, 8, 9200) +
+                      bp_wr64(st, 16, 5000) + bp_wr64(st, 24, 0) +
+                      bp_wr64(st, 32, 2) + bp_wr64(st, 40, 0) in
+            let m2 = iterate(bp_parse_opt_step, 4, mem, 0) in
+            let err = bp_rd64(st, 24) in
+            let idx = bp_rd64(st, 32) in
+            (err != 0 || idx != argc) ? (
               let w = sys_write(1, "BRIDGE_HEALTH=FAIL reason=invalid_args shadow=1 restart=0\n", 58) in
-              sys_exit(14 + ((z + w) & 0))
+              sys_exit(14 + ((z + zst + w + m2) & 0))
             ) : (
-              let st = mem + 1536 in
-              let zst = bp_wr64(st, 0, d_svc) + bp_wr64(st, 8, 9200) +
-                        bp_wr64(st, 16, 5000) + bp_wr64(st, 24, 0) +
-                        bp_wr64(st, 32, 2) + bp_wr64(st, 40, 0) in
-              let m2 = iterate(bp_parse_opt_step, 4, mem, 0) in
-              let err = bp_rd64(st, 24) in
-              let idx = bp_rd64(st, 32) in
-              (err != 0 || idx != argc) ? (
-                let w = sys_write(1, "BRIDGE_HEALTH=FAIL reason=invalid_args shadow=1 restart=0\n", 58) in
-                sys_exit(14 + ((z + zst + w + m2) & 0))
-              ) : (
-                let rc = bp_run_bridge_check(mem, bp_rd64(st, 0), bp_rd64(st, 8), bp_rd64(st, 16)) in
-                sys_exit(rc + ((z + zst + m2) & 0))
-              )
+              let rc = bp_run_bridge_check(mem, bp_rd64(st, 0), bp_rd64(st, 8), bp_rd64(st, 16)) in
+              sys_exit(rc + ((z + zst + m2) & 0))
             )
           )
         )

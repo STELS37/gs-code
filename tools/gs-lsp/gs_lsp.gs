@@ -1329,17 +1329,11 @@ effect(mmap) fn lsp_ipc_scan_step(st:int, i:int, cfg:int) -> int =
     )
   );
 
-// Authoritative empty RAM-atlas reply check (prevents slow TSV fallback on miss).
-effect(mmap) fn lsp_ipc_is_empty(abuf:int, rn:int, lmode:int) -> int =
-  (lmode == 1 && rn >= 1 && lsp_ub(abuf, 0) == 10) ? 1 : (
-    (lmode == 6 && rn >= 11 && buf_u64(abuf, 0) == 4707474734304220495 && lsp_ub(abuf, 8) == 76 && lsp_ub(abuf, 9) == 61 && lsp_ub(abuf, 10) == 48) ? 1 : 0
-  );
-
 // Query RAM atlas via /run/gsd/gsd-ipc.sock. Returns 0 on miss/unavailable (caller falls back to TSV).
 effect(mmap, openat, read, close, write, net_tcp) fn lsp_ipc_query_atlas(mem:int, cfg:int, q:int, qlen:int, lmode:int) -> int =
   ((lmode != 1 && qlen <= 0) || qlen > 95) ? 0 : (
     let kind = (lmode == 3 || lmode == 4 || lmode == 6) ? 1 : 0 in
-    (lmode != 1 && lsp_atlas_has_local(mem, kind) == 1) ? 0 : (
+    lsp_atlas_has_local(mem, kind) == 1 ? 0 : (
       let cmd = mem + 127536 in let plen = lmode == 1 ? 11 : (lmode == 6 ? 15 : 12) in
       let _p0 = lmode == 1
         ? lsp_p2(cmd, 0, 5280012424320930881, 2114638)
@@ -1350,10 +1344,10 @@ effect(mmap, openat, read, close, write, net_tcp) fn lsp_ipc_query_atlas(mem:int
       let clen = plen + qlen + 1 in let abuf = mem + 262144 in
       let rn = lsp_ipc_xchg(mem, cmd + ((_p0 + _cp + _nl) & 0), clen, abuf) in
       let _c0 = lsp_p4(cfg, 32, abuf, rn, q, qlen) + lsp_p4(cfg, 64, 0, mem, 0, lmode) + lsp_p4(cfg, 96, 0, 0, 0, 0) in
-      lsp_ipc_is_empty(abuf, rn, lmode) == 1
-        ? ((_c0 & 0) - 1)
-        : ((rn <= 4 || (lsp_ub(abuf, 0) == 69 && lsp_ub(abuf, 1) == 82 && lsp_ub(abuf, 2) == 82 && lsp_ub(abuf, 3) == 32))
-          ? (_c0 & 0)
+      (rn <= 4 || (lsp_ub(abuf, 0) == 69 && lsp_ub(abuf, 1) == 82 && lsp_ub(abuf, 2) == 82 && lsp_ub(abuf, 3) == 32))
+        ? (_c0 & 0)
+        : ((lmode == 6 && rn >= 11 && buf_u64(abuf, 0) == 4707474734304220495 && lsp_ub(abuf, 8) == 76 && lsp_ub(abuf, 9) == 61 && lsp_ub(abuf, 10) == 48)
+          ? ((_c0 & 0) - 1)
           : (
           let _s = iterate(lsp_ipc_scan_step, rn, 0, cfg) in
           ((lmode == 0 || lmode == 7) ? (buf_u64(cfg, 64) > 0 ? 1 : 0) : (lmode == 8 ? buf_u64(mem, 475128) : buf_u64(cfg, 96))) + ((_c0 + _s) & 0)
@@ -1853,24 +1847,9 @@ effect(mmap, openat, read, close, write) fn lsp_run_self_e2e(mem:int) -> int =
   let qpk2 = lsp_parse_q_pos(mem + 57808, 11, mem, cfg, 0) + (_qp2 & 0) in
   let qpl2 = qpk2 >= 0 ? lsp_str_len_q(mem + 57808, 11, qpk2, cfg) : -1 in
   let ws_qp_ok = (qpk0 == 9 && qpl0 == 3 && qpk1 == 10 && qpl1 == 3 && qpk2 == 9 && qpl2 == 0) ? 1 : 0 in
-  // gs_lsp 5.6: steps 71..73 (ipc_ws_empty_fast, ca_lru_allow, ca_lru_deny_kw_miss)
-  let _ie0 = buf_set_byte(mem + 57824, 0, 10) in
-  let _ie1 = buf_set_byte(mem + 57825, 0, 65) in
-  let ipc_emp_ok = (lsp_ipc_is_empty(mem + 57824, 1, 1) == 1 && lsp_ipc_is_empty(mem + 57825, 1, 1) == 0 && lsp_ipc_is_empty(mem + 57824, 0, 1) == 0) ? (1 + ((_ie0 + _ie1) & 0)) : (0 + ((_ie0 + _ie1) & 0)) in
-  let _ca_s = lsp_p4(mem + 73728, 0, 12, 0, 3, 6) + buf_set_u64(mem + 73728, 32, 107079430795110) + buf_set_u64(mem, 24696, 1) + buf_set_u64(mem, 24688, 0) in
-  let _ca_nm = buf_set_u64(mem + 57840, 0, 107079430795110) in
-  let _ca_kw = buf_set_u64(mem + 57848, 0, 7628140) in
-  let _ca_ms = buf_set_u64(mem + 57856, 0, 120368394104686) in
-  let ca_ok = lsp_ca_len(mem, cfg, mem + 57840, 6) == 70 ? (1 + ((_ca_s + _ca_nm) & 0)) : (0 + ((_ca_s + _ca_nm) & 0)) in
-  let ca_deny_ok = (lsp_ca_len(mem, cfg, mem + 57848, 3) == 0 && lsp_ca_len(mem, cfg, mem + 57856, 6) == 0 && lsp_ca_len(mem, cfg, mem + 57840, 96) == 0) ? (1 + ((_ca_kw + _ca_ms) & 0)) : (0 + ((_ca_kw + _ca_ms) & 0)) in
-  // gs_lsp 5.7: steps 74..76 (rn_uni_trans, rn_uni_lru, rn_uni_deny)
-  let _rt = lsp_p4(mem + 77824, 0, 12, 0, 3, 6) + buf_set_u64(mem + 77824, 40, 60702373868148) + buf_set_u64(mem, 24688, 1) + buf_set_u64(mem + 57864, 0, 60702373868148) in
-  let rn_tr_ok = lsp_resolve_rn_sym(mem, cfg, mem + 57864, 6) == 0 ? (1 + (_rt & 0)) : (0 + (_rt & 0)) in
-  let rn_lr_ok = lsp_resolve_rn_sym(mem, cfg, mem + 57840, 6) == -2 ? 1 : 0 in
-  let rn_dn_ok = (lsp_resolve_rn_sym(mem, cfg, mem + 57848, 3) == -1 && lsp_resolve_rn_sym(mem, cfg, mem + 57856, 6) == -1 && lsp_resolve_rn_sym(mem, cfg, mem + 57840, 0) == -1 && lsp_resolve_rn_sym(mem, cfg, mem + 57840, 96) == -1) ? 1 : 0 in
-  let ok = (rn_tr_ok == 1 && rn_lr_ok == 1 && rn_dn_ok == 1 && ipc_emp_ok == 1 && ca_ok == 1 && ca_deny_ok == 1 && ws_qp_ok == 1 && ws_bnd_ok == 1 && ws_cap_ok == 1 && ws_neg_ok == 1 && ds_emp_ok == 1 && ds_sw_ok == 1 && ds_bnd_ok == 1 && sr_ok == 1 && sr_nest_ok == 1 && sr_lru_ok == 1 && dh_ok == 1 && fr_ok == 1 && st_lru_sw_ok == 1 && st_lru_bnd_ok == 1 && st_noop_ok == 1 && st_ed_ok == 1 && st_fb_ok == 1 && cli_nul_ok == 1 && lru_sh_ok == 1 && lru_si_ok == 1 && xcol_ok == 1 && lru_sw_ok == 1 && lru_ev_ok == 1 && lru_cl_ok == 1 && xfg_ok == 1 && xfd_ok == 1 && xfc_ok == 1 && rlu_ok == 1 && rmo_ok == 1 && vtp_ok == 1 && prl_ok == 1 && rnl_ok == 1 && ver_ok == 1 && dcr_ok == 1 && sh_miss == 1 && cm_ok == 1 && apl == 0 && nidx == 1 && nb == 2 && nc == 2 && ncyc == 0 && vcnt == 2 && tcnt == 4 && aidx == 0 && slen == 7 && si == 3 && s_line == 2 && s_col == 3 && s_plen == 5 && clen > 80 && dsc == 2 && dslen > 180 && hits == 1 && d_bad == 2 && d_ok == 0 && neg_cl == -1 && neg_dp == 0 && neg_mi == -28 && wslen > 100 && rflen > 40 && prlen > 70 && rn_ok == 0 && rn_kw == 2 && rn_cf == 3 && rnlen > 80 && calen == 70 && id42 == 42 && id123 == 123 && he0 == 4 && stlen > 12 && sp_part == -1 && sp_full == 21 && big_cl == 20480 && st_kind == 1 && st_tt_ok == 1 && d64_ok == 1 && at_ok == 1 && at_l0 == 11 && at_pl == 12 && at_ws == 1 && at_ws_len > 60 && at_rf == 1 && at_rf_len > 40 && cr_ok == 1 && cr_len > 40 && ch_ok == 1 && ch_len > 120 && cn_ok == 1 && pc_ok == 1 && pc_len > 90 && oc_ok == 1 && oc_len > 120 && oc_neg == 0) ? 1 : 0 in
-  let _w = ok == 1 ? sys_write(1, "GS_LSP_SELF_E2E=PASS steps=76 (init,didOpen,auto_preload,transitive_def,hover,completion,documentSymbol,didChange_cache,didSave,cycle_guard,trunc_cl,deep_cycle,missing_imp,workspace_symbol,references,prepareRename,rename,rename_guard,codeAction,req_id_echo,semanticTokens,semtok_kind,split_cl,big_frame_20k,doc_64k,atlas_tsv,atlas_ws,atlas_refs,callers_refs,callers_hier,callers_neg,prep_ch,out_ch,out_ch_neg,didChange_range,sig_help_miss,cache_exact_match,prep_rn_local,rn_local_ok,ver_parse_u31,rn_live_uri,rn_multi_occ,ver_ttl_poll,rn_xfile_group,rn_xfile_uri_dedup,rn_xfile_conflict,doc_lru_switch,doc_lru_evict,doc_did_close,doc_lru_sym_hit,doc_lru_sym_inval,rn_xfile_exact_col,semtok_delta_noop,semtok_delta_edit,cli_arg_nul_strict,semtok_lru_switch,semtok_lru_bounds,doc_highlight,folding_range,sel_range,sel_range_nested,sel_range_lru_switch,docsym_lru_bounds,docsym_lru_empty,docsym_lru_switch,ws_sym_bounds,ws_sym_cap_32,ws_sym_filter_neg,ws_query_parse_ws,ipc_ws_empty_fast,ca_lru_allow,ca_lru_deny_kw_miss,rn_uni_trans,rn_uni_lru,rn_uni_deny,shutdown)
-", 1064) : 0 in
+  let ok = (ws_qp_ok == 1 && ws_bnd_ok == 1 && ws_cap_ok == 1 && ws_neg_ok == 1 && ds_emp_ok == 1 && ds_sw_ok == 1 && ds_bnd_ok == 1 && sr_ok == 1 && sr_nest_ok == 1 && sr_lru_ok == 1 && dh_ok == 1 && fr_ok == 1 && st_lru_sw_ok == 1 && st_lru_bnd_ok == 1 && st_noop_ok == 1 && st_ed_ok == 1 && st_fb_ok == 1 && cli_nul_ok == 1 && lru_sh_ok == 1 && lru_si_ok == 1 && xcol_ok == 1 && lru_sw_ok == 1 && lru_ev_ok == 1 && lru_cl_ok == 1 && xfg_ok == 1 && xfd_ok == 1 && xfc_ok == 1 && rlu_ok == 1 && rmo_ok == 1 && vtp_ok == 1 && prl_ok == 1 && rnl_ok == 1 && ver_ok == 1 && dcr_ok == 1 && sh_miss == 1 && cm_ok == 1 && apl == 0 && nidx == 1 && nb == 2 && nc == 2 && ncyc == 0 && vcnt == 2 && tcnt == 4 && aidx == 0 && slen == 7 && si == 3 && s_line == 2 && s_col == 3 && s_plen == 5 && clen > 80 && dsc == 2 && dslen > 180 && hits == 1 && d_bad == 2 && d_ok == 0 && neg_cl == -1 && neg_dp == 0 && neg_mi == -28 && wslen > 100 && rflen > 40 && prlen > 70 && rn_ok == 0 && rn_kw == 2 && rn_cf == 3 && rnlen > 80 && calen == 70 && id42 == 42 && id123 == 123 && he0 == 4 && stlen > 12 && sp_part == -1 && sp_full == 21 && big_cl == 20480 && st_kind == 1 && st_tt_ok == 1 && d64_ok == 1 && at_ok == 1 && at_l0 == 11 && at_pl == 12 && at_ws == 1 && at_ws_len > 60 && at_rf == 1 && at_rf_len > 40 && cr_ok == 1 && cr_len > 40 && ch_ok == 1 && ch_len > 120 && cn_ok == 1 && pc_ok == 1 && pc_len > 90 && oc_ok == 1 && oc_len > 120 && oc_neg == 0) ? 1 : 0 in
+  let _w = ok == 1 ? sys_write(1, "GS_LSP_SELF_E2E=PASS steps=70 (init,didOpen,auto_preload,transitive_def,hover,completion,documentSymbol,didChange_cache,didSave,cycle_guard,trunc_cl,deep_cycle,missing_imp,workspace_symbol,references,prepareRename,rename,rename_guard,codeAction,req_id_echo,semanticTokens,semtok_kind,split_cl,big_frame_20k,doc_64k,atlas_tsv,atlas_ws,atlas_refs,callers_refs,callers_hier,callers_neg,prep_ch,out_ch,out_ch_neg,didChange_range,sig_help_miss,cache_exact_match,prep_rn_local,rn_local_ok,ver_parse_u31,rn_live_uri,rn_multi_occ,ver_ttl_poll,rn_xfile_group,rn_xfile_uri_dedup,rn_xfile_conflict,doc_lru_switch,doc_lru_evict,doc_did_close,doc_lru_sym_hit,doc_lru_sym_inval,rn_xfile_exact_col,semtok_delta_noop,semtok_delta_edit,cli_arg_nul_strict,semtok_lru_switch,semtok_lru_bounds,doc_highlight,folding_range,sel_range,sel_range_nested,sel_range_lru_switch,docsym_lru_bounds,docsym_lru_empty,docsym_lru_switch,ws_sym_bounds,ws_sym_cap_32,ws_sym_filter_neg,ws_query_parse_ws,shutdown)
+", 977) : 0 in
   ok + ((_r0 + _clw + _sv + _c0 + _c1 + _c2 + _c3 + _re + _t0 + _t1 + _mp + _nn + _kw + _fp + _fi + _al + _w) & 0);
 
 
@@ -2142,30 +2121,14 @@ effect(mmap, openat, read, close) fn lsp_xf_resolve_cols(mem:int, cfg:int, sym_p
     iterate(lsp_xf_resolve_cols_step, cnt, 0, st) + (_s & 0)
   );
 
-/// Canonical rename-target resolver over transitive + active LRU symbol tables (0 B growth, strict bounds).
-/// Returns: >= 0 transitive index, <= -2 encoded -(doc_idx + 2) for active LRU slot, -1 on miss/keyword/oob.
-effect(mmap) fn lsp_resolve_rn_sym(mem:int, cfg:int, sym_ptr:int, slen:int) -> int =
-  (slen <= 0 || slen > 95 || lsp_is_gs_kw(sym_ptr, slen) != 0) ? -1 : (
-    let si = lsp_find_trans_sym(sym_ptr, slen, cfg, mem) in
-    si >= 0 ? si : (
-      let di = lsp_find_doc_sym(sym_ptr, slen, cfg, mem) in
-      di >= 0 ? (0 - di - 2) : -1
-    )
-  );
-
-/// Canonical codeAction gate sharing lsp_resolve_rn_sym (single source of truth).
-effect(mmap) fn lsp_ca_len(mem:int, cfg:int, sym_ptr:int, slen:int) -> int =
-  lsp_resolve_rn_sym(mem, cfg, sym_ptr, slen) != -1 ? lsp_build_code_action_body(mem) : 0;
-
 /// mode: 0=rename (semantic guard), 1=codeAction, 2=prepareRename
 effect(mmap, openat, read, close, write, net_tcp) fn lsp_handle_rename_or_ca(buf:int, n:int, mode:int, mem:int) -> int =
   let cfg = mem + 256 in let req_id = lsp_req_id(buf, n, cfg, mem) in
   let aidx = lsp_resolve_at(buf, n, cfg, mem) in let slen = buf_u64(mem, 24648) in
   let sym_ptr = mem + 24584 in
   mode == 2 ? (
-    let ri = lsp_resolve_rn_sym(mem, cfg, sym_ptr, slen) in
-    let si = ri >= 0 ? ri : -1 in
-    let di = ri <= -2 ? (0 - ri - 2) : -1 in
+    let si = (slen > 0 && lsp_is_gs_kw(sym_ptr, slen) == 0) ? lsp_find_trans_sym(sym_ptr, slen, cfg, mem) : -1 in
+    let di = (si < 0 && slen > 0 && lsp_is_gs_kw(sym_ptr, slen) == 0) ? lsp_find_doc_sym(sym_ptr, slen, cfg, mem) : -1 in
     (si >= 0
       ? lsp_emit_json_resp(mem, req_id, lsp_build_prep_rename_body(mem, cfg, sym_ptr, slen, si), 0)
       : (di >= 0
@@ -2173,15 +2136,14 @@ effect(mmap, openat, read, close, write, net_tcp) fn lsp_handle_rename_or_ca(buf
         : lsp_emit_json_err(mem, req_id, 0)))
   ) : (
     mode == 1 ? (
-      let body_len = (aidx >= 0 || slen > 0) ? lsp_ca_len(mem, cfg, sym_ptr, slen) : 0 in
+      let body_len = (aidx >= 0 || slen > 0) ? lsp_build_code_action_body(mem) : 0 in
       lsp_emit_json_resp(mem, req_id, body_len, 1)
     ) : (
       let p_nn = mem + 1680 in let _kn = lsp_p2(p_nn, 0, 7308604759930662434, 2243106) in
       let kn_pos = lsp_find_key(buf, n, p_nn, 11, cfg) in let nn_len = kn_pos >= 0 ? lsp_str_len_q(buf, n, kn_pos, cfg) : 0 in
       let nn_ptr = kn_pos >= 0 ? (buf + kn_pos) : mem in let v0 = lsp_validate_rename(mem, cfg, sym_ptr, slen, nn_ptr, nn_len) in
       let v = (v0 == 0 && nn_len > 0 && lsp_ipc_query_atlas(mem, cfg, nn_ptr, nn_len, 0) > 0) ? 3 : v0 in
-      let ri = v == 0 ? lsp_resolve_rn_sym(mem, cfg, sym_ptr, slen) : -1 in
-      let si = ri >= 0 ? ri : -1 in let di = ri <= -2 ? (0 - ri - 2) : -1 in
+      let si = v == 0 ? lsp_find_trans_sym(sym_ptr, slen, cfg, mem) : -1 in let di = (v == 0 && si < 0) ? lsp_find_doc_sym(sym_ptr, slen, cfg, mem) : -1 in
       (v != 0 ? lsp_emit_json_err(mem, req_id, v) :
         (si >= 0
           ? lsp_emit_json_resp(mem, req_id, lsp_build_rename_body(mem, cfg, sym_ptr, slen, nn_ptr, nn_len), 0)
