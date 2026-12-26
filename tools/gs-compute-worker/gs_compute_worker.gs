@@ -40,6 +40,20 @@ fn worker_verify(lane: int, tat: int, now_ns: int, emission_interval: int, burst
     (rec_count > 0 && gssr_rec_bounds_ok(rtype, pad_zero, id_len, data_len, 16, body_end) == 0) ? 1 :
     (digest_ok == 1 ? 0 : 1)));
 
+// Direct <=6-register-arg zero-libc ABI entrypoints (no selftest wrapper overhead).
+// Avoids x86_64-sysv >6-arg and unconstrained signed-diff overflow lowering limits.
+fn gcra_admit_direct(lane: int, slack_ok: int, clock_ok: int, params_ok: int) -> int =
+  (slack_ok < 0 || clock_ok < 0 || params_ok < 0 || lane < 0) ? 3 :
+  (clock_ok == 0 || params_ok == 0) ? 3 :
+  (lane == 0 ? 0 :
+   (lane == 1 ? (slack_ok == 1 ? 0 : 1) : 3));
+
+fn worker_verify_direct(lane: int, slack_ok: int, magic_ok: int, total_bytes: int, rtype: int, flags: int) -> int =
+  let adm = gcra_admit_direct(lane, slack_ok, 1, 1) in
+  adm != 0 ? adm :
+  ((magic_ok != 1 || total_bytes < 48 || total_bytes > 4194304) ? 1 :
+   (((rtype != 79 && rtype != 82 && rtype != 83) || flags != 1) ? 1 : 0));
+
 fn worker_selftest() -> int =
   // 1. P0 contract-bump bypass admitted even under saturated bulk TAT
   (worker_verify(0, 99999, 100, 10, 20, 1381192519, 825241648, 1, 16 + 12 + 64 + 16 + 32 + 32, 79, 0, 64, 16, 1) == 0 &&
