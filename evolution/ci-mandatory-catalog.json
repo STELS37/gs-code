@@ -348,10 +348,10 @@
     },
     {
       "id": "test-phase3-txlog-recovery",
-      "source": "scripts/test-phase3-txlog-recovery.py",
+      "source": "scripts/test-phase3-symbol-store.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-phase3-txlog-recovery.py"
+        "scripts/test-phase3-symbol-store.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -373,7 +373,8 @@
       ],
       "command": [
         "python3",
-        "scripts/test-phase3-txlog-recovery.py"
+        "scripts/test-phase3-symbol-store.py",
+        "--txlog"
       ],
       "status": "active"
     },
@@ -615,10 +616,10 @@
     },
     {
       "id": "test-std-service-dispatch-fuzz",
-      "source": "scripts/test-std-service-dispatch-fuzz.py",
+      "source": "scripts/test-std-integration-tier2.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-std-service-dispatch-fuzz.py"
+        "scripts/test-std-integration-tier2.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -638,16 +639,17 @@
       ],
       "command": [
         "python3",
-        "scripts/test-std-service-dispatch-fuzz.py"
+        "scripts/test-std-integration-tier2.py",
+        "--dispatch-fuzz"
       ],
       "status": "active"
     },
     {
       "id": "test-std-service-stack",
-      "source": "scripts/test-std-service-stack.py",
+      "source": "scripts/test-std-integration-tier2.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-std-service-stack.py"
+        "scripts/test-std-integration-tier2.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -667,16 +669,17 @@
       ],
       "command": [
         "python3",
-        "scripts/test-std-service-stack.py"
+        "scripts/test-std-integration-tier2.py",
+        "--service-stack"
       ],
       "status": "active"
     },
     {
       "id": "test-std-services",
-      "source": "scripts/test-std-services.py",
+      "source": "scripts/test-std-integration-tier2.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-std-services.py"
+        "scripts/test-std-integration-tier2.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -696,7 +699,8 @@
       ],
       "command": [
         "python3",
-        "scripts/test-std-services.py"
+        "scripts/test-std-integration-tier2.py",
+        "--services"
       ],
       "status": "active"
     },
@@ -1355,10 +1359,10 @@
     },
     {
       "id": "test-pkg-cli-contracts",
-      "source": "scripts/test-pkg-cli-contracts.py",
+      "source": "scripts/test-gs-cli-batch-adoption.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-pkg-cli-contracts.py"
+        "scripts/test-gs-cli-batch-adoption.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1375,7 +1379,8 @@
       "legacy_obligations": [],
       "command": [
         "python3",
-        "scripts/test-pkg-cli-contracts.py"
+        "scripts/test-gs-cli-batch-adoption.py",
+        "--pkg-cli"
       ],
       "status": "active"
     },
@@ -1407,10 +1412,10 @@
     },
     {
       "id": "test-multiarch-target-emit-caps",
-      "source": "scripts/test-multiarch-target-emit-caps.py",
+      "source": "scripts/test-multiarch-exec-slice.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-multiarch-target-emit-caps.py"
+        "scripts/test-multiarch-exec-slice.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1427,16 +1432,17 @@
       "legacy_obligations": [],
       "command": [
         "python3",
-        "scripts/test-multiarch-target-emit-caps.py"
+        "scripts/test-multiarch-exec-slice.py",
+        "--emit-caps"
       ],
       "status": "active"
     },
     {
       "id": "test-symstore-snapshot-ci",
-      "source": "scripts/test-symstore-snapshot-ci.py",
+      "source": "scripts/test-native-symstore-parity.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-symstore-snapshot-ci.py"
+        "scripts/test-native-symstore-parity.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1453,7 +1459,8 @@
       "legacy_obligations": [],
       "command": [
         "python3",
-        "scripts/test-symstore-snapshot-ci.py"
+        "scripts/test-native-symstore-parity.py",
+        "--snapshot-ci"
       ],
       "status": "active"
     },
@@ -1542,10 +1549,10 @@
     },
     {
       "id": "test-gs-control-plane-impact",
-      "source": "scripts/test-gs-control-plane-impact.py",
+      "source": "scripts/test-phase1-ir-cli.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-gs-control-plane-impact.py"
+        "scripts/test-phase1-ir-cli.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1564,16 +1571,17 @@
       ],
       "command": [
         "python3",
-        "scripts/test-gs-control-plane-impact.py"
+        "scripts/test-phase1-ir-cli.py",
+        "--control-plane-impact"
       ],
       "status": "active"
     },
     {
       "id": "test-gs-evolve-e2e",
-      "source": "scripts/test-gs-evolve-e2e.py",
+      "source": "scripts/test-phase1-ir-cli.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-gs-evolve-e2e.py"
+        "scripts/test-phase1-ir-cli.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1592,16 +1600,17 @@
       ],
       "command": [
         "python3",
-        "scripts/test-gs-evolve-e2e.py"
+        "scripts/test-phase1-ir-cli.py",
+        "--evolve-e2e"
       ],
       "status": "active"
     },
     {
       "id": "test-unified-typed-ir-bridge",
-      "source": "scripts/test-unified-typed-ir-bridge.py",
+      "source": "scripts/gs_typed_ir.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-unified-typed-ir-bridge.py"
+        "scripts/gs_typed_ir.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1620,7 +1629,8 @@
       ],
       "command": [
         "python3",
-        "scripts/test-unified-typed-ir-bridge.py"
+        "scripts/gs_typed_ir.py",
+        "--test-bridge"
       ],
       "status": "active"
     }

@@ -609,7 +609,7 @@ case "$CMD" in
     exit 2
     ;;
   anticopy)
-    exec_target "$SCRIPTS_DIR/gs-anticopy-gate.sh" "$@"
+    exec_target "$SCRIPTS_DIR/gs-contracts.sh" --anticopy "$@"
     ;;
   record-lower)
     exec_target "$SCRIPTS_DIR/pure-gs/gs_record_lower_cli.elf" "$@"
