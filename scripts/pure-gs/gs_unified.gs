@@ -1409,6 +1409,30 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_catalog_verify(b:int, ac:int) -> int =
     )
   );
 
+effect(mmap) fn gu_is_sha256_verify(p:int) -> int =
+  buf_byte(p, 0) == 115 && buf_byte(p, 1) == 104 && buf_byte(p, 2) == 97 && buf_byte(p, 3) == 50 &&
+  buf_byte(p, 4) == 53 && buf_byte(p, 5) == 54 && buf_byte(p, 6) == 45 && buf_byte(p, 7) == 118 &&
+  buf_byte(p, 8) == 101 && buf_byte(p, 9) == 114 && buf_byte(p, 10) == 105 && buf_byte(p, 11) == 102 &&
+  buf_byte(p, 12) == 121 && buf_byte(p, 13) == 0 ? 1 : 0;
+
+effect(fs_ro, fs_rw, mmap) fn gu_cmd_sha256_verify(b:int, ac:int) -> int =
+  ac < 4 ? (
+    let _w = sys_write(2, "GS_UNIFIED_VERIFY=FAIL reason=missing_args\n", 43) in
+    sys_exit(2 + (_w & 0))
+  ) :
+  ac > 4 ? (
+    let _w = sys_write(2, "GS_UNIFIED_VERIFY=FAIL reason=extra_arg\n", 40) in
+    sys_exit(2 + (_w & 0))
+  ) : (
+    let cnt = gu_verify_manifest(b, cli_argv_ptr(2), cli_argv_ptr(3)) in
+    cnt <= 0 ? sys_exit(1) : (
+      let _w0 = sys_write(1, "GS_UNIFIED_VERIFY=PASS count=", 29) in
+      let _w1 = gu_emit_u64(1, b, cnt) in
+      let _w2 = sys_write(1, " shell_exec=0\n", 14) in
+      sys_exit(0 + ((_w0 + _w1 + _w2) & 0))
+    )
+  );
+
 effect(fs_rw, mmap) fn gu_cmd_route(ac:int) -> int =
   ac < 3 ? (
     let _w = sys_write(2, "GS_ROUTE=FAIL reason=missing_cmd\n", 33) in
@@ -1423,6 +1447,7 @@ effect(fs_rw, mmap) fn gu_cmd_route(ac:int) -> int =
     gu_is_ci_stats(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=ci-stats kind=native target=gs_unified.elf\n", 57) in sys_exit(0 + (_w & 0))) :
     gu_is_passport_check(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=passport-check kind=native target=gs_unified.elf\n", 62) in sys_exit(0 + (_w & 0))) :
     gu_is_catalog_verify(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=catalog-verify kind=native target=gs_unified.elf\n", 62) in sys_exit(0 + (_w & 0))) :
+    gu_is_sha256_verify(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=sha256-verify kind=native target=gs_unified.elf\n", 61) in sys_exit(0 + (_w & 0))) :
     gu_is_sha256(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=sha256 kind=native target=gs_unified.elf\n", 54) in sys_exit(0 + (_w & 0))) :
     gu_is_verify(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=verify-manifest kind=native target=gs_unified.elf\n", 63) in sys_exit(0 + (_w & 0))) :
     gu_is_help(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=help kind=native target=gs_unified.elf\n", 52) in sys_exit(0 + (_w & 0))) :
@@ -1470,6 +1495,7 @@ effect(fs_ro, fs_rw, mmap) fn main(x:int) -> int =
     gu_is_ci_stats(cmd) == 1 ? gu_cmd_ci_stats(b, ac) :
     gu_is_passport_check(cmd) == 1 ? gu_cmd_passport_check(b, ac) :
     gu_is_catalog_verify(cmd) == 1 ? gu_cmd_catalog_verify(b, ac) :
+    gu_is_sha256_verify(cmd) == 1 ? gu_cmd_sha256_verify(b, ac) :
     gu_is_route(cmd) == 1 ? gu_cmd_route(ac) :
     (
       let _w = sys_write(2, "GS_UNIFIED=FAIL reason=unknown_cmd\n", 35) in

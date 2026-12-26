@@ -1397,7 +1397,32 @@ case "$CMD" in
     exec_target "$SCRIPTS_DIR/pure-gs/gs_verify_all.elf" "$@"
     ;;
   release-check)
-    if [ -f "$ROOT/SHA256SUMS" ]; then (cd "$ROOT" && exec sha256sum -c SHA256SUMS); else echo "GS_RELEASE_CHECK=FAIL missing=$ROOT/SHA256SUMS" >&2; exit 1; fi
+    if [ ! -f "$ROOT/SHA256SUMS" ]; then echo "GS_RELEASE_CHECK=FAIL missing=$ROOT/SHA256SUMS" >&2; exit 1; fi
+    if [ -f "$ROOT/scripts/pure-gs/gs_unified.gs" ]; then
+      _gu_src="$ROOT/scripts/pure-gs/gs_unified.gs"
+      _gu_bin="$ROOT/.gs-cache/cas/gs_unified.elf"
+      if [ ! -x "$_gu_bin" ] || [ "$_gu_src" -nt "$_gu_bin" ]; then
+        mkdir -p "$ROOT/.gs-cache/cas"
+        _gu_tmp="$_gu_bin.tmp.$"
+        env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_gu_src" "$_gu_tmp" --dep "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs" --dep "$ROOT/std/slice.gs" --cli --regions 0 --scalars 0 >/dev/null || { rm -f "$_gu_tmp"; echo "GS_UNIFIED=FAIL reason=COMPILE" >&2; exit 1; }
+        chmod 755 "$_gu_tmp"
+        mv -f "$_gu_tmp" "$_gu_bin"
+      fi
+      exec env -i PATH="" "$_gu_bin" sha256-verify "$ROOT" "$ROOT/SHA256SUMS"
+    fi
+    (cd "$ROOT" && exec sha256sum -c SHA256SUMS)
+    ;;
+  sha256-verify|verify-manifest)
+    _gu_src="$ROOT/scripts/pure-gs/gs_unified.gs"
+    _gu_bin="$ROOT/.gs-cache/cas/gs_unified.elf"
+    if [ ! -x "$_gu_bin" ] || [ "$_gu_src" -nt "$_gu_bin" ]; then
+      mkdir -p "$ROOT/.gs-cache/cas"
+      _gu_tmp="$_gu_bin.tmp.$"
+      env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_gu_src" "$_gu_tmp" --dep "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs" --dep "$ROOT/std/slice.gs" --cli --regions 0 --scalars 0 >/dev/null || { rm -f "$_gu_tmp"; echo "GS_UNIFIED=FAIL reason=COMPILE" >&2; exit 1; }
+      chmod 755 "$_gu_tmp"
+      mv -f "$_gu_tmp" "$_gu_bin"
+    fi
+    exec env -i PATH="" "$_gu_bin" sha256-verify "$@"
     ;;
   mcp)
     _mcp_sys_bin="${GS_MCP_BIN:-/usr/local/libexec/gs/gs_mcp_stdio.elf}"
