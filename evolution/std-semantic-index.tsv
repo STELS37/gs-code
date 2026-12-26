@@ -1869,14 +1869,6 @@ b4ef4f335210b55f	std/schema_engine	emit_selftest	int	-	schema_engine.gs
 012a61a07730f91b	std/schema_engine	parse_fmt_arg	int	-	schema_engine.gs
 cb5b362b95b65948	std/schema_engine	read_all_step	int	-	schema_engine.gs
 fbdf85e80d652526	std/schema_engine	main	int	-	schema_engine.gs
-1dd244e6399cb0fb	std/schema_selftest_gate	se_max_bytes	int	-	schema_selftest_gate.gs
-9961c9c346c93bb7	std/schema_selftest_gate	se_max_depth	int	-	schema_selftest_gate.gs
-8047c128b21f5db8	std/schema_selftest_gate	se_max_keys	int	-	schema_selftest_gate.gs
-fe45dc3bc4ed7035	std/schema_selftest_gate	se_valid_fmt	int	-	schema_selftest_gate.gs
-745a95af74445e9e	std/schema_selftest_gate	se_check_limits	int	-	schema_selftest_gate.gs
-4032ca03cd29ac60	std/schema_selftest_gate	se_checks_part1	int	-	schema_selftest_gate.gs
-99ea07f58a741b33	std/schema_selftest_gate	se_checks_part2	int	-	schema_selftest_gate.gs
-a302cda18037c695	std/schema_selftest_gate	main	int	-	schema_selftest_gate.gs
 e4b5429cb5262d32	std/scram	std_scram_valid_phase	int	-	scram.gs
 0705372b4051c300	std/scsi_cdb_hdr	scsi_cdb_len	int	-	scsi_cdb_hdr.gs
 33168bfa00fab966	std/scsi_cdb_hdr	scsi_cdb_validate	int	-	scsi_cdb_hdr.gs
