@@ -188,6 +188,16 @@ def main() -> None:
     neg_checks = run_guard_negative_selftest()
     sums_count = verify_std_sha256sums()
     manifest_count, imports_count = verify_std_manifest_tsv()
+    sums_names = {
+        ln.split()[1] for ln in (ROOT / "std" / "SHA256SUMS").read_text().splitlines()
+        if ln.strip() and len(ln.split()) == 2
+    }
+    for ln in (ROOT / "std" / "manifest.tsv").read_text().splitlines():
+        if not ln.strip() or ln.lstrip().startswith("#"):
+            continue
+        src = ln.split("\t")[1].strip()
+        if src.startswith("std/") and src.endswith(".gs"):
+            assert src[4:] in sums_names, f"manifest module missing from std/SHA256SUMS: {src}"
     fast_elf = compile_engine(no_fast_launcher=False)
     verify_zero_libc_elf(fast_elf)
     fast_sha = hashlib.sha256(fast_elf.read_bytes()).hexdigest()
@@ -246,8 +256,19 @@ def main() -> None:
         ("json-mismatched-arr", "json", b'{"a":[1,2}\n', 105),
         ("json-nested-obj-32-ok", "json", b'{"a":' * 31 + b'{"z":1}' + b'}' * 31, None),
         ("json-truncated-escape", "json", rb'{"a":"\u12"}' + b"\n", 105),
+        ("ini-nested-bracket", "ini", b"[[bad]]\n", 105),
+        ("ini-comment-blank", "ini", b"# hdr\n; cmt\n\n[s]\nk = v\n", None),
+        ("ini-mixed-crlf-lf", "ini", b"[s]\r\na=1\nb=2\r\n", None),
+        ("yaml-depth-16-ok", "yaml", b"a:\n" + b"  b:\n" * 15, None),
+        ("yaml-comment-ok", "yaml", b"# top\na: 1\n  b: 2\n", None),
+        ("toml-unclosed-inline", "toml", b"a = {k = 1\n", 105),
+        ("toml-mixed-crlf-lf", "toml", b"[s]\r\na = 1\nb = 2\r\n", None),
+        ("env-quoted-ok", "env", b'A="hello world"\nB=\'ok\'\n', None),
+        ("env-ws-key-bad", "env", b"  =val\n", 105),
+        ("json-double-comma", "json", b'{"a":1,,}\n', 105),
+        ("json-depth-33-obj", "json", b'{"a":' * 33 + b'1' + b'}' * 33, 104),
     ]
-    assert len(vectors) >= 42, f"expected >=42 vectors, got {len(vectors)}"
+    assert len(vectors) >= 52, f"expected >=52 vectors, got {len(vectors)}"
     with tempfile.TemporaryDirectory(prefix="gs_schema_engine_") as td:
         for idx, (label, fmt, body, expect_code) in enumerate(vectors):
             p = Path(td) / f"v{idx}_{label}.dat"
