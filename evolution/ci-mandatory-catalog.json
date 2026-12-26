@@ -4250,6 +4250,37 @@
       ],
       "status": "active",
       "tool": "gs-seed"
+    },
+    {
+      "id": "build-on-target",
+      "category": "runtime",
+      "source": "scripts/pure-gs/gs_build_on_target.gs",
+      "inputs": [
+        "scripts/pure-gs/gs_build_on_target.gs",
+        "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs",
+        "std/slice.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "Pure-GS zero-libc build-on-target E2E gate under env -i PATH=\"\" and strict seccomp-BPF: --self-test, --build (DET=2/2 self-compile via gs-seed without SIGSYS), --verify-manifest, --atomic-swap (renameat2 RENAME_EXCHANGE=2), and instant --rollback"
+      },
+      "real_failures": [
+        "bot_build_sigsys_clock_gettime",
+        "bot_det_mismatch",
+        "bot_swap_or_rollback_drift"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "sh",
+        "-c",
+        "D=\"$(mktemp -d /tmp/gs_bot_gate.XXXXXX)\"; trap 'rm -rf \"$D\"' EXIT; mkdir -p \"$D/out\" \"$D/rt/bin\" \"$D/rt/staged\" && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_build_on_target.gs \"$D/bot1.elf\" --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --dep std/slice.gs --cli --regions 0 --scalars 0 >/dev/null && env -i PATH=\"\" \"$D/bot1.elf\" --self-test | grep -qx 'BOT_SELFTEST=PASS sha256_abc=OK sha256_empty=OK rename_exchange_flag=2 fallback_policy=signed_copy_only' && env -i PATH=\"\" \"$D/bot1.elf\" --build bootstrap/gs-seed.x86_64.elf scripts/pure-gs/gs_build_on_target.gs \"$D/out/bot2.elf\" --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --dep std/slice.gs --cli --regions 0 --scalars 0 >/dev/null && cmp -s \"$D/bot1.elf\" \"$D/out/bot2.elf\" && (cd \"$D/out\" && sha256sum bot2.elf > SHA256SUMS) && env -i PATH=\"\" \"$D/out/bot2.elf\" --verify-manifest \"$D/out\" \"$D/out/SHA256SUMS\" | grep -qx 'BOT_VERIFY=PASS count=1' && cp \"$D/bot1.elf\" \"$D/rt/bin/app.elf\" && cp \"$D/out/bot2.elf\" \"$D/rt/staged/app.elf\" && (cd \"$D/rt/bin\" && sha256sum app.elf > SHA256SUMS) && (cd \"$D/rt/staged\" && sha256sum app.elf > SHA256SUMS) && env -i PATH=\"\" \"$D/out/bot2.elf\" --atomic-swap \"$D/rt\" \"$D/rt/staged\" gate >/dev/null && env -i PATH=\"\" \"$D/out/bot2.elf\" --rollback \"$D/rt\" >/dev/null && cmp -s \"$D/bot1.elf\" \"$D/rt/bin/app.elf\""
+      ],
+      "status": "active",
+      "tool": "gs-seed"
     }
   ]
 }

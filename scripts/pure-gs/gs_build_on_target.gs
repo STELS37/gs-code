@@ -578,7 +578,7 @@ effect(fs_ro, fs_rw, mmap) fn bot_verify_manifest(b:int, dir_ptr:int, manifest_p
     cnt <= 0 ? (0 - 1) : cnt
   );
 
-effect(fs_ro, fs_rw, proc, mmap) fn bot_exec_wait(b:int) -> int =
+effect(fs_ro, fs_rw, time, proc, mmap) fn bot_exec_wait(b:int) -> int =
   let argv = b + 4096 in
   let envp = b + 4608 in
   let wstat = b + 4736 in
@@ -667,7 +667,7 @@ effect(mmap) fn bot_pack_build_argv_step(acc:int, i:int, b:int) -> int =
   let _w = wr_u64_le(argv, (4 + i) * 8, cli_argv_ptr(5 + i)) in
   acc + (_w & 0);
 
-effect(fs_ro, fs_rw, proc, mmap) fn bot_build_det(b:int, argc:int) -> int =
+effect(fs_ro, fs_rw, time, proc, mmap) fn bot_build_det(b:int, argc:int) -> int =
   argc < 5 ? (
     let _w = sys_write(2, "BOT_BUILD=FAIL reason=missing_args\n", 35) in
     sys_exit(2 + (_w & 0))
@@ -821,7 +821,7 @@ effect(fs_ro, fs_rw, mmap) fn bot_rollback(b:int, argc:int) -> int =
     )
   );
 
-effect(fs_ro, fs_rw, proc, mmap) fn main(x:int) -> int =
+effect(fs_ro, fs_rw, time, proc, mmap) fn main(x:int) -> int =
   let ac = cli_argc() in
   let b = sys_mmap_rw(262144) in
   ac < 2 ? (
