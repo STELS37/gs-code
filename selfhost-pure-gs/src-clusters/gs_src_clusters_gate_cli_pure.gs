@@ -858,8 +858,10 @@ fn cluster_step(st:int, i:int) -> int =
   let fs = sys_fstat(fd, stbuf) in
   let smode = rd_u32_le(stbuf, 24) in
   let ssize = rd_u64_le(stbuf, 48) in
-  (fs < 0 || (smode & 61440) != 32768 || ssize <= 0 || ssize > 262144) ?
-    (let _c = sys_close(fd) in wr64le(st1, 24, rd64le(st1, 24) + 1) + (_c & 0))
+  (fs < 0 || (smode & 61440) != 32768 || ssize <= 0 || ssize > 524288) ?
+    (let _c = sys_close(fd) in
+     let _w = sys_write(2, "FAIL stat/oversize ", 19) + sys_write(2, namebuf, nlen) + sys_write(2, " bytes=", 7) + emit_u64_fd(2, ssize, numbuf, scr) + sys_write(2, "\n", 1) in
+     wr64le(st1, 24, rd64le(st1, 24) + 1) + ((_c + _w) & 0))
   :
   let got = read_all_fd(fd, fbuf, ssize, scr) in
   let _c = sys_close(fd) in
@@ -916,5 +918,5 @@ fn fx_mmap(sz:int) -> int = sys_mmap_rw(sz);
 
 effect(openat, fstat, read, write, close, proc, mmap, exit_group)
 fn scg_main() -> int =
-  let mem = fx_mmap(524288) in
+  let mem = fx_mmap(1048576) in
   (mem <= 0) ? sys_exit(1) : sys_exit(run_gate(mem));
