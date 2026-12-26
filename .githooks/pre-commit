@@ -1740,6 +1740,50 @@ if [ -x "$ROOT/selfhost-pure-gs/integrations/tta-trueaudio-hdr-pure-gs/tta_truea
   V=$({ printf '\000\020\000\000\000\000\000\000\143\000\000\000'; dd if=/dev/zero bs=16380 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/tta-trueaudio-hdr-pure-gs/tta_trueaudio_hdr_pure_gs_gate.elf" | od -An -v -j 0 -N 20 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
   [ "$V" = "1414807857 1 0 44 44" ] && echo "TTA_TRUEAUDIO_HDR_PURE_GS_GATE=PASS" || { echo "TTA_TRUEAUDIO_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
 fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/ac3-a52-hdr-pure-gs/ac3_a52_hdr_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/ac3-a52-hdr-pure-gs/ac3_a52_hdr_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1094923060 1 44 44 1 1 1 1" ] && echo "AC3_A52_HDR_PURE_GS_GATE=PASS" || { echo "AC3_A52_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/dmx-doom-mus-pure-gs/dmx_doom_mus_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\020\000\000\000\000\000\000\143\000\000\000'; dd if=/dev/zero bs=16380 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/dmx-doom-mus-pure-gs/dmx_doom_mus_pure_gs_gate.elf" | od -An -v -j 0 -N 20 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1297437466 1 0 44 44" ] && echo "DMX_DOOM_MUS_PURE_GS_GATE=PASS" || { echo "DMX_DOOM_MUS_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/mtm-multitracker-hdr-pure-gs/mtm_multitracker_hdr_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/mtm-multitracker-hdr-pure-gs/mtm_multitracker_hdr_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 44 44 0 16 14 14 1297370417" ] && echo "MTM_MULTITRACKER_HDR_PURE_GS_GATE=PASS" || { echo "MTM_MULTITRACKER_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/nsv-nullsoft-hdr-pure-gs/nsv_nullsoft_hdr_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\020\000\000\000\000\000\000\143\000\000\000'; dd if=/dev/zero bs=16380 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/nsv-nullsoft-hdr-pure-gs/nsv_nullsoft_hdr_pure_gs_gate.elf" | od -An -v -j 0 -N 20 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1314084454 1 0 44 44" ] && echo "NSV_NULLSOFT_HDR_PURE_GS_GATE=PASS" || { echo "NSV_NULLSOFT_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/ofr-optimfrog-hdr-pure-gs/ofr_optimfrog_hdr_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/ofr-optimfrog-hdr-pure-gs/ofr_optimfrog_hdr_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 42 42 0 1 1 1 1330008608" ] && echo "OFR_OPTIMFROG_HDR_PURE_GS_GATE=PASS" || { echo "OFR_OPTIMFROG_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/okt-oktalyzer-hdr-pure-gs/okt_oktalyzer_hdr_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/okt-oktalyzer-hdr-pure-gs/okt_oktalyzer_hdr_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 42 42 0 1 1 1 1330336833" ] && echo "OKT_OKTALYZER_HDR_PURE_GS_GATE=PASS" || { echo "OKT_OKTALYZER_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/qcp-qualcomm-hdr-pure-gs/qcp_qualcomm_hdr_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/qcp-qualcomm-hdr-pure-gs/qcp_qualcomm_hdr_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 44 44 0 1 1 1 1363365937" ] && echo "QCP_QUALCOMM_HDR_PURE_GS_GATE=PASS" || { echo "QCP_QUALCOMM_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/rle-utah-hdr-pure-gs/rle_utah_hdr_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/rle-utah-hdr-pure-gs/rle_utah_hdr_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "4d2a41c1657e8a68933e88506a203f8fc742b765a566524828bae1819add4329" ] && echo "RLE_UTAH_HDR_PURE_GS_GATE=PASS" || { echo "RLE_UTAH_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/shn-shorten-hdr-pure-gs/shn_shorten_hdr_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/shn-shorten-hdr-pure-gs/shn_shorten_hdr_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "0 48 48 0 47 0 1397247537 1" ] && echo "SHN_SHORTEN_HDR_PURE_GS_GATE=PASS" || { echo "SHN_SHORTEN_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/stm-screamtracker-hdr-pure-gs/stm_screamtracker_hdr_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/stm-screamtracker-hdr-pure-gs/stm_screamtracker_hdr_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 42 42 0 1 1 1 559113074" ] && echo "STM_SCREAMTRACKER_HDR_PURE_GS_GATE=PASS" || { echo "STM_SCREAMTRACKER_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/ufs1-sb-pure-gs/ufs1_sb_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/ufs1-sb-pure-gs/ufs1_sb_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "33d735edb2b026fd9d0702d23ff71b6ce60baa78ce7cb504b516abf7af561bec" ] && echo "UFS1_SB_PURE_GS_GATE=PASS" || { echo "UFS1_SB_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
 if [ -x "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" ]; then
   env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" --selftest
 fi
