@@ -2176,6 +2176,347 @@ effect(mmap, read) fn gsd_wal_replay_chunk(carry:int, i:int, mem:int) -> int =
     )
   );
 
+// --- Read-only offline --audit-wal CLI mode (GWL2 + CKP1, dual-key SHAKE256, zero writes) ---
+// Arena slots:
+//   [1872..1879] u64 audit_cur_ok
+//   [1880..1887] u64 audit_prev_ok
+//   [1888..1895] u64 audit_wal_bytes
+//   [1896..1903] u64 audit_ckp_status (0=absent, 1=cur_ok, 2=prev_ok, 3=bad)
+//   [1904..1911] u64 audit_wal_present (0=absent, 1=present)
+//   [1912..1919] u64 audit_last_carry
+effect(mmap) fn gsd_write_cmdline_path(dst:int) -> int =
+  // "/proc/self/cmdline\0" (19 bytes)
+  let p = gsd_emit_b(dst, 0, 47) in
+  let p = gsd_emit_b(dst, p, 112) in
+  let p = gsd_emit_b(dst, p, 114) in
+  let p = gsd_emit_b(dst, p, 111) in
+  let p = gsd_emit_b(dst, p, 99) in
+  let p = gsd_emit_b(dst, p, 47) in
+  let p = gsd_emit_b(dst, p, 115) in
+  let p = gsd_emit_b(dst, p, 101) in
+  let p = gsd_emit_b(dst, p, 108) in
+  let p = gsd_emit_b(dst, p, 102) in
+  let p = gsd_emit_b(dst, p, 47) in
+  let p = gsd_emit_b(dst, p, 99) in
+  let p = gsd_emit_b(dst, p, 109) in
+  let p = gsd_emit_b(dst, p, 100) in
+  let p = gsd_emit_b(dst, p, 108) in
+  let p = gsd_emit_b(dst, p, 105) in
+  let p = gsd_emit_b(dst, p, 110) in
+  let p = gsd_emit_b(dst, p, 101) in
+  gsd_emit_b(dst, p, 0) & 0;
+
+effect(mmap) fn gsd_is_audit_wal_at(buf:int, i:int) -> int =
+  ((buf_byte(buf, i) & 255) == 45 &&
+   (buf_byte(buf, i + 1) & 255) == 45 &&
+   (buf_byte(buf, i + 2) & 255) == 97 &&
+   (buf_byte(buf, i + 3) & 255) == 117 &&
+   (buf_byte(buf, i + 4) & 255) == 100 &&
+   (buf_byte(buf, i + 5) & 255) == 105 &&
+   (buf_byte(buf, i + 6) & 255) == 116 &&
+   (buf_byte(buf, i + 7) & 255) == 45 &&
+   (buf_byte(buf, i + 8) & 255) == 119 &&
+   (buf_byte(buf, i + 9) & 255) == 97 &&
+   (buf_byte(buf, i + 10) & 255) == 108 &&
+   (buf_byte(buf, i + 11) & 255) == 0) ? 1 : 0;
+
+effect(mmap) fn gsd_cmd_scan_step(found:int, i:int, mem:int) -> int =
+  found == 1 ? 1 : (
+    let buf = mem + 2048 in
+    let n = gsd_get_u64(mem, 1912) in
+    (i + 12 > n) ? 0 : (
+      (i == 0 || (buf_byte(buf, i - 1) & 255) == 0) ? gsd_is_audit_wal_at(buf, i) : 0
+    )
+  );
+
+effect(mmap, fs_ro, read, close) fn gsd_cmdline_has_audit_wal(mem:int) -> int =
+  let pbuf = mem + 1408 in
+  let u0 = gsd_write_cmdline_path(pbuf) in
+  let fd = sys_openat(0 - 100, pbuf + (u0 & 0), 0, 0) in
+  fd < 0 ? 0 : (
+    let buf = mem + 2048 in
+    let nr = sys_read(fd, buf, 1023) in
+    let cl = sys_close(fd) in
+    nr <= 0 ? (cl & 0) : (
+      let u1 = buf_set_byte(buf, nr, 0) in
+      let u2 = gsd_put_u64(mem, 1912, nr + 1 + (u1 & 0)) in
+      let r = iterate(gsd_cmd_scan_step, nr, 0 + (u2 & 0), mem) in
+      r + (cl & 0)
+    )
+  );
+
+effect(mmap) fn gsd_audit_wal_step(mem:int, i:int, rbuf:int) -> int =
+  gsd_get_u64(mem, 1824) != 0 ? (mem + (i & 0)) : (
+    let off = i * 32 in
+    let magic = gsd_get_u32(rbuf, off) in
+    let ep = gsd_get_u32(rbuf, off + 4) in
+    let sh = gsd_get_u32(rbuf, off + 8) in
+    let resv = gsd_get_u32(rbuf, off + 12) in
+    let val = gsd_get_u64(rbuf, off + 16) in
+    let chk = gsd_get_u64(rbuf, off + 24) in
+    let cur_ok = chk == gsd_wal_chk_k(mem, mem + 35717120, ep, sh, val) ? 1 : 0 in
+    let prev_ok = (cur_ok == 0 && gsd_get_u64(mem, 1840) == 1 && chk == gsd_wal_chk_k(mem, mem + 35717920, ep, sh, val)) ? 1 : 0 in
+    let ok = (magic == 843863879 && resv == 0 && ep > 0 && (sh <= 63 || sh == 255) && (cur_ok == 1 || prev_ok == 1)) ? 1 : 0 in
+    ok == 1 ? (
+      let u = gsd_apply_rec(mem, ep, sh, val) in
+      let rc = gsd_put_u64(mem, 1848, gsd_get_u64(mem, 1848) + 1) in
+      let kc = cur_ok == 1
+        ? gsd_put_u64(mem, 1872, gsd_get_u64(mem, 1872) + 1)
+        : gsd_put_u64(mem, 1880, gsd_get_u64(mem, 1880) + 1) in
+      mem + ((u + rc + kc) & 0)
+    ) : (
+      let st = gsd_put_u64(mem, 1824, 1) in
+      mem + (st & 0)
+    )
+  );
+
+effect(mmap, read) fn gsd_wal_audit_chunk(carry:int, i:int, mem:int) -> int =
+  carry < 0 ? carry : (
+    let rfd = gsd_get_u64(mem, 1800) in
+    let rbuf = mem + 4096 in
+    let nr = sys_read(rfd, rbuf + carry, 56000 - carry) in
+    nr < 0 ? (let st = gsd_put_u64(mem, 1824, 1) in (0 - 1) + (st & 0)) :
+    nr == 0 ? (let uc = gsd_put_u64(mem, 1912, carry) in (0 - 1) + (uc & 0)) : (
+      let ub = gsd_put_u64(mem, 1888, gsd_get_u64(mem, 1888) + nr) in
+      let tot = carry + nr + (ub & 0) in
+      let recs = tot / 32 in
+      let consumed = recs * 32 in
+      let rem = tot - consumed in
+      let rm = recs > 0 ? iterate(gsd_audit_wal_step, recs, mem, rbuf) : mem in
+      let stopped = gsd_get_u64(mem + (rm & 0), 1824) in
+      stopped != 0 ? (let uc = gsd_put_u64(mem, 1912, rem) in (0 - 1) + (uc & 0)) : (
+        let rt = rem > 0 ? iterate(gsd_wal_copy_tail, rem, rbuf, consumed) : rbuf in
+        rem + ((rt + i) & 0)
+      )
+    )
+  );
+
+effect(mmap) fn gsd_audit_emit_fail_prefix(out:int) -> int =
+  // "AUDIT_WAL FAIL err=" (19 bytes)
+  let p = gsd_emit_b(out, 0, 65) in
+  let p = gsd_emit_b(out, p, 85) in
+  let p = gsd_emit_b(out, p, 68) in
+  let p = gsd_emit_b(out, p, 73) in
+  let p = gsd_emit_b(out, p, 84) in
+  let p = gsd_emit_b(out, p, 95) in
+  let p = gsd_emit_b(out, p, 87) in
+  let p = gsd_emit_b(out, p, 65) in
+  let p = gsd_emit_b(out, p, 76) in
+  let p = gsd_emit_b(out, p, 32) in
+  let p = gsd_emit_b(out, p, 70) in
+  let p = gsd_emit_b(out, p, 65) in
+  let p = gsd_emit_b(out, p, 73) in
+  let p = gsd_emit_b(out, p, 76) in
+  let p = gsd_emit_b(out, p, 32) in
+  let p = gsd_emit_b(out, p, 101) in
+  let p = gsd_emit_b(out, p, 114) in
+  let p = gsd_emit_b(out, p, 114) in
+  gsd_emit_b(out, p, 61);
+
+effect(mmap) fn gsd_audit_emit_ok_kv(mem:int, out:int) -> int =
+  let cur_ok = gsd_get_u64(mem, 1872) in
+  let prev_ok = gsd_get_u64(mem, 1880) in
+  let mac_ok = cur_ok + prev_ok in
+  let ckp_st = gsd_get_u64(mem, 1896) in
+  let wbytes = gsd_get_u64(mem, 1888) in
+  // "AUDIT_WAL OK epoch="
+  let p = gsd_emit_b(out, 0, 65) in
+  let p = gsd_emit_b(out, p, 85) in
+  let p = gsd_emit_b(out, p, 68) in
+  let p = gsd_emit_b(out, p, 73) in
+  let p = gsd_emit_b(out, p, 84) in
+  let p = gsd_emit_b(out, p, 95) in
+  let p = gsd_emit_b(out, p, 87) in
+  let p = gsd_emit_b(out, p, 65) in
+  let p = gsd_emit_b(out, p, 76) in
+  let p = gsd_emit_b(out, p, 32) in
+  let p = gsd_emit_b(out, p, 79) in
+  let p = gsd_emit_b(out, p, 75) in
+  let p = gsd_emit_b(out, p, 32) in
+  let p = gsd_emit_b(out, p, 101) in
+  let p = gsd_emit_b(out, p, 112) in
+  let p = gsd_emit_b(out, p, 111) in
+  let p = gsd_emit_b(out, p, 99) in
+  let p = gsd_emit_b(out, p, 104) in
+  let p = gsd_emit_b(out, p, 61) in
+  let p = gsd_emit_u64_dec(mem, out, p, gsd_get_u64(mem, 512)) in
+  // " tx="
+  let p = gsd_emit_b(out, p, 32) in
+  let p = gsd_emit_b(out, p, 116) in
+  let p = gsd_emit_b(out, p, 120) in
+  let p = gsd_emit_b(out, p, 61) in
+  let p = gsd_emit_u64_dec(mem, out, p, gsd_get_u64(mem, 520)) in
+  // " head="
+  let p = gsd_emit_b(out, p, 32) in
+  let p = gsd_emit_b(out, p, 104) in
+  let p = gsd_emit_b(out, p, 101) in
+  let p = gsd_emit_b(out, p, 97) in
+  let p = gsd_emit_b(out, p, 100) in
+  let p = gsd_emit_b(out, p, 61) in
+  let p = gsd_emit_hex16(mem, out, p, gsd_get_u64(mem, 528)) in
+  // " records="
+  let p = gsd_emit_b(out, p, 32) in
+  let p = gsd_emit_b(out, p, 114) in
+  let p = gsd_emit_b(out, p, 101) in
+  let p = gsd_emit_b(out, p, 99) in
+  let p = gsd_emit_b(out, p, 111) in
+  let p = gsd_emit_b(out, p, 114) in
+  let p = gsd_emit_b(out, p, 100) in
+  let p = gsd_emit_b(out, p, 115) in
+  let p = gsd_emit_b(out, p, 61) in
+  let p = gsd_emit_u64_dec(mem, out, p, gsd_get_u64(mem, 1848)) in
+  // " mac_ok="
+  let p = gsd_emit_b(out, p, 32) in
+  let p = gsd_emit_b(out, p, 109) in
+  let p = gsd_emit_b(out, p, 97) in
+  let p = gsd_emit_b(out, p, 99) in
+  let p = gsd_emit_b(out, p, 95) in
+  let p = gsd_emit_b(out, p, 111) in
+  let p = gsd_emit_b(out, p, 107) in
+  let p = gsd_emit_b(out, p, 61) in
+  let p = gsd_emit_u64_dec(mem, out, p, mac_ok) in
+  // " cur_ok="
+  let p = gsd_emit_b(out, p, 32) in
+  let p = gsd_emit_b(out, p, 99) in
+  let p = gsd_emit_b(out, p, 117) in
+  let p = gsd_emit_b(out, p, 114) in
+  let p = gsd_emit_b(out, p, 95) in
+  let p = gsd_emit_b(out, p, 111) in
+  let p = gsd_emit_b(out, p, 107) in
+  let p = gsd_emit_b(out, p, 61) in
+  let p = gsd_emit_u64_dec(mem, out, p, cur_ok) in
+  // " prev_ok="
+  let p = gsd_emit_b(out, p, 32) in
+  let p = gsd_emit_b(out, p, 112) in
+  let p = gsd_emit_b(out, p, 114) in
+  let p = gsd_emit_b(out, p, 101) in
+  let p = gsd_emit_b(out, p, 118) in
+  let p = gsd_emit_b(out, p, 95) in
+  let p = gsd_emit_b(out, p, 111) in
+  let p = gsd_emit_b(out, p, 107) in
+  let p = gsd_emit_b(out, p, 61) in
+  let p = gsd_emit_u64_dec(mem, out, p, prev_ok) in
+  // " ckp_ok="
+  let p = gsd_emit_b(out, p, 32) in
+  let p = gsd_emit_b(out, p, 99) in
+  let p = gsd_emit_b(out, p, 107) in
+  let p = gsd_emit_b(out, p, 112) in
+  let p = gsd_emit_b(out, p, 95) in
+  let p = gsd_emit_b(out, p, 111) in
+  let p = gsd_emit_b(out, p, 107) in
+  let p = gsd_emit_b(out, p, 61) in
+  let p = gsd_emit_u64_dec(mem, out, p, ckp_st) in
+  // " wal_bytes="
+  let p = gsd_emit_b(out, p, 32) in
+  let p = gsd_emit_b(out, p, 119) in
+  let p = gsd_emit_b(out, p, 97) in
+  let p = gsd_emit_b(out, p, 108) in
+  let p = gsd_emit_b(out, p, 95) in
+  let p = gsd_emit_b(out, p, 98) in
+  let p = gsd_emit_b(out, p, 121) in
+  let p = gsd_emit_b(out, p, 116) in
+  let p = gsd_emit_b(out, p, 101) in
+  let p = gsd_emit_b(out, p, 115) in
+  let p = gsd_emit_b(out, p, 61) in
+  let p = gsd_emit_u64_dec(mem, out, p, wbytes) in
+  gsd_emit_b(out, p, 10);
+
+effect(mmap, fs_ro, read, write, close, exit_group) fn gsd_audit_fail(out:int, code:int, rc:int) -> int =
+  let p = gsd_audit_emit_fail_prefix(out) in
+  // code: 1=missing_key, 2=bad_ckp, 3=bad_wal, 4=truncated_wal, 5=no_state
+  let p = code == 1 ? (
+    let p = gsd_emit_b(out, p, 109) in let p = gsd_emit_b(out, p, 105) in
+    let p = gsd_emit_b(out, p, 115) in let p = gsd_emit_b(out, p, 115) in
+    let p = gsd_emit_b(out, p, 105) in let p = gsd_emit_b(out, p, 110) in
+    let p = gsd_emit_b(out, p, 103) in let p = gsd_emit_b(out, p, 95) in
+    let p = gsd_emit_b(out, p, 107) in let p = gsd_emit_b(out, p, 101) in
+    gsd_emit_b(out, p, 121)
+  ) : code == 2 ? (
+    let p = gsd_emit_b(out, p, 98) in let p = gsd_emit_b(out, p, 97) in
+    let p = gsd_emit_b(out, p, 100) in let p = gsd_emit_b(out, p, 95) in
+    let p = gsd_emit_b(out, p, 99) in let p = gsd_emit_b(out, p, 107) in
+    gsd_emit_b(out, p, 112)
+  ) : code == 3 ? (
+    let p = gsd_emit_b(out, p, 98) in let p = gsd_emit_b(out, p, 97) in
+    let p = gsd_emit_b(out, p, 100) in let p = gsd_emit_b(out, p, 95) in
+    let p = gsd_emit_b(out, p, 119) in let p = gsd_emit_b(out, p, 97) in
+    gsd_emit_b(out, p, 108)
+  ) : code == 4 ? (
+    let p = gsd_emit_b(out, p, 116) in let p = gsd_emit_b(out, p, 114) in
+    let p = gsd_emit_b(out, p, 117) in let p = gsd_emit_b(out, p, 110) in
+    let p = gsd_emit_b(out, p, 99) in let p = gsd_emit_b(out, p, 97) in
+    let p = gsd_emit_b(out, p, 116) in let p = gsd_emit_b(out, p, 101) in
+    let p = gsd_emit_b(out, p, 100) in let p = gsd_emit_b(out, p, 95) in
+    let p = gsd_emit_b(out, p, 119) in let p = gsd_emit_b(out, p, 97) in
+    gsd_emit_b(out, p, 108)
+  ) : (
+    let p = gsd_emit_b(out, p, 110) in let p = gsd_emit_b(out, p, 111) in
+    let p = gsd_emit_b(out, p, 95) in let p = gsd_emit_b(out, p, 115) in
+    let p = gsd_emit_b(out, p, 116) in let p = gsd_emit_b(out, p, 97) in
+    let p = gsd_emit_b(out, p, 116) in gsd_emit_b(out, p, 101)
+  ) in
+  let p = gsd_emit_b(out, p, 10) in
+  let w = sys_write(1, out, p) in
+  sys_exit(rc + (w & 0));
+
+effect(mmap, fs_ro, read, close) fn gsd_audit_load_ckp(mem:int) -> int =
+  let ckp_path = mem + 35718528 in
+  let ckp = mem + 35717952 in
+  let fd = sys_openat(0 - 100, ckp_path, 0, 0) in
+  fd < 0 ? gsd_put_u64(mem, 1896, 0) : (
+    let nr = sys_read(fd, ckp, 553) in
+    let cl = sys_close(fd) in
+    nr != 552 ? gsd_put_u64(mem, 1896, 3) + (cl & 0) : (
+      let magic = gsd_get_u32(ckp, 0) in
+      let ver = gsd_get_u32(ckp, 4) in
+      let mac = gsd_get_u64(ckp, 544) in
+      let m_cur = gsd_ckp_mac_k(mem, mem + 35717120, ckp) in
+      let prev_loaded = gsd_get_u64(mem, 1840) in
+      let m_prev = prev_loaded == 1 ? gsd_ckp_mac_k(mem, mem + 35717920, ckp) : 0 in
+      let ckp_st = (magic == 827345731 && ver == 1) ? (
+        mac == m_cur ? 1 : (prev_loaded == 1 && mac == m_prev) ? 2 : 3
+      ) : 3 in
+      (ckp_st == 1 || ckp_st == 2) ? (
+        let u_ep = gsd_put_u64(mem, 512, gsd_get_u64(ckp, 8)) in
+        let u_tx = gsd_put_u64(mem, 520, gsd_get_u64(ckp, 16)) in
+        let u_hd = gsd_put_u64(mem, 528, gsd_get_u64(ckp, 24)) in
+        let u_sh = iterate(gsd_ckp_copy_to, 64, mem + ((u_ep + u_tx + u_hd) & 0), ckp + 32) in
+        gsd_put_u64(mem + (u_sh & 0), 1896, ckp_st) + (cl & 0)
+      ) : gsd_put_u64(mem, 1896, 3) + (cl & 0)
+    )
+  );
+
+effect(mmap, fs_ro, read, write, close, exit_group) fn gsd_audit_wal_mode(mem:int) -> int =
+  let out = mem + 61440 in
+  let z = gsd_put_u64(mem, 1872, 0) + gsd_put_u64(mem, 1880, 0) +
+          gsd_put_u64(mem, 1888, 0) + gsd_put_u64(mem, 1896, 0) +
+          gsd_put_u64(mem, 1904, 0) + gsd_put_u64(mem, 1912, 0) +
+          gsd_put_u64(mem, 1824, 0) in
+  gsd_get_u64(mem + (z & 0), 1832) == 0 ? gsd_audit_fail(out, 1, 2) : (
+    let u_ck = gsd_audit_load_ckp(mem) in
+    let ckp_st = gsd_get_u64(mem + (u_ck & 0), 1896) in
+    ckp_st == 3 ? gsd_audit_fail(out, 2, 3) : (
+      let rfd = sys_openat(0 - 100, mem + 1344, 0, 0) in
+      let w_done = rfd < 0 ? gsd_put_u64(mem, 1904, 0) : (
+        let u_wp = gsd_put_u64(mem, 1904, 1) in
+        let u_rfd = gsd_put_u64(mem, 1800, rfd + (u_wp & 0)) in
+        let rr = iterate(gsd_wal_audit_chunk, 4096, 0, mem + (u_rfd & 0)) in
+        let rc = sys_close(rfd) in
+        (rr + rc) & 0
+      ) in
+      let stopped = gsd_get_u64(mem + (w_done & 0), 1824) in
+      let carry = gsd_get_u64(mem, 1912) in
+      stopped != 0 ? gsd_audit_fail(out, 3, 4) :
+      carry != 0 ? gsd_audit_fail(out, 4, 5) :
+      (ckp_st == 0 && gsd_get_u64(mem, 1904) == 0) ? gsd_audit_fail(out, 5, 6) : (
+        let h0 = gsd_recompute_head(mem) in
+        let len = gsd_audit_emit_ok_kv(mem + (h0 & 0), out) in
+        let w = sys_write(1, out, len) in
+        sys_exit(0 + (w & 0))
+      )
+    )
+  );
+
 effect(mmap, net_tcp, proc, read, write, close, fs_ro, fs_rw, exit_group)
 fn main() -> int =
   let mem = sys_mmap_rw(37748736) in
@@ -2191,6 +2532,7 @@ fn main() -> int =
   let u_cd = gsd_write_ckp_dir_path(mem + 35718656) in
   let u_wk = gsd_load_wal_key(mem + ((u_rc + u_cp + u_ct + u_cd) & 0)) in
   let u_wc = gsd_put_u64(mem + (u_wk & 0), 1848, 0) + gsd_put_u64(mem, 1856, 0) + gsd_put_u64(mem, 1864, 0) in
+  let _aw = gsd_cmdline_has_audit_wal(mem + (u_wc & 0)) == 1 ? gsd_audit_wal_mode(mem) : 0 in
   let u_ck = gsd_load_ckp(mem + (u_wc & 0)) in
   let u_ws = gsd_put_u64(mem + (u_ck & 0), 1824, 0) in
   let rfd = sys_openat(0 - 100, mem + 1344 + (u_ws & 0), 0, 0) in
