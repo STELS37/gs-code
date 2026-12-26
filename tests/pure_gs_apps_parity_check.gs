@@ -32,17 +32,17 @@ fn main(argc_dummy:int) -> int =
   argc != 9 ? (let _e = sys_exit(201) in 201) :
   let buf = sys_mmap_rw(262144) in
   buf < 0 ? (let _e = sys_exit(202) in 202) :
-  let r1 = check_one(cli_argv_ptr(1), 65047, 47, 50, 48, 10, buf, 11) in
+  let r1 = check_one(cli_argv_ptr(1), 65052, 47, 52, 50, 10, buf, 11) in
   r1 != 0 ? (let _e = sys_exit(r1) in r1) :
-  let r2 = check_one(cli_argv_ptr(2), 142594, 105, 77, 32, 10, buf, 12) in
+  let r2 = check_one(cli_argv_ptr(2), 142599, 105, 104, 53, 10, buf, 12) in
   r2 != 0 ? (let _e = sys_exit(r2) in r2) :
-  let r3 = check_one(cli_argv_ptr(3), 21904, 105, 40, 32, 10, buf, 13) in
+  let r3 = check_one(cli_argv_ptr(3), 22685, 105, 56, 32, 10, buf, 13) in
   r3 != 0 ? (let _e = sys_exit(r3) in r3) :
-  let r4 = check_one(cli_argv_ptr(4), 39156, 105, 32, 10, 10, buf, 14) in
+  let r4 = check_one(cli_argv_ptr(4), 39161, 105, 112, 116, 10, buf, 14) in
   r4 != 0 ? (let _e = sys_exit(r4) in r4) :
-  let r5 = check_one(cli_argv_ptr(5), 63438, 47, 32, 58, 10, buf, 15) in
+  let r5 = check_one(cli_argv_ptr(5), 63443, 47, 102, 32, 10, buf, 15) in
   r5 != 0 ? (let _e = sys_exit(r5) in r5) :
-  let r6 = check_one(cli_argv_ptr(6), 112026, 105, 114, 61, 10, buf, 16) in
+  let r6 = check_one(cli_argv_ptr(6), 112031, 105, 105, 95, 10, buf, 16) in
   r6 != 0 ? (let _e = sys_exit(r6) in r6) :
   let r7 = check_nonempty(cli_argv_ptr(7), buf, 17) in
   r7 != 0 ? (let _e = sys_exit(r7) in r7) :
