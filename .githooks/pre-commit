@@ -114,6 +114,10 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^std/compute_pool_multiproc_e2e\.gs$'
   MPM_BIN="$(gs_cached_bin "$ROOT/std/compute_pool_multiproc_e2e.gs" "--no-isolate --cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (compute_pool_multiproc_e2e compile)" >&2; exit 1; }
   env -i PATH="" "$MPM_BIN" >/dev/null || { echo "PRE-COMMIT FAIL (compute_pool_multiproc_e2e)" >&2; exit 1; }
 fi
+if printf '%s\n' "$STAGED_ALL" | grep -qE '^std/compute_pool_crash_recovery_e2e\.gs$' && [ -x "$SEED" ]; then
+  CPR_BIN="$(gs_cached_bin "$ROOT/std/compute_pool_crash_recovery_e2e.gs" "--no-isolate --cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (compute_pool_crash_recovery_e2e compile)" >&2; exit 1; }
+  env -i PATH="" "$CPR_BIN" >/dev/null || { echo "PRE-COMMIT FAIL (compute_pool_crash_recovery_e2e)" >&2; exit 1; }
+fi
 if printf '%s\n' "$STAGED_ALL" | grep -qE '^\.github/workflows/ci\.yml$'; then
   GHA_O="$(printf '\044\173\173')"
   GHA_C="$(printf '\175\175')"
