@@ -427,8 +427,25 @@ def main() -> None:
         ("ini-unclosed-quote-eof", "ini", b'k="hello', 106),
         ("yaml-dup-key-ok", "yaml", b'a: 1\na: 2\n', None),
         ("live-cache-stats-json", "json", subprocess.run(["env", "-i", "PATH=", str(ROOT / "bootstrap/gs-seed.x86_64.elf"), "cache-stats", "--json"], capture_output=True, check=True).stdout, None),
+        ("live-supply-chain-verify-json", "json", subprocess.run(["env", "-i", "PATH=", str(ROOT / "bootstrap/gs-seed.x86_64.elf"), "supply-chain-verify", "--json"], capture_output=True, check=False).stdout, None),
+        ("live-cache-gc-dryrun-json", "json", subprocess.run(["env", "-i", "PATH=", str(ROOT / "bootstrap/gs-seed.x86_64.elf"), "cache-gc", "--max-bytes", "0", "--min-age", "3600", "--dry-run", "--json"], capture_output=True, check=False).stdout, None),
+        ("adv-json-escaped-key-ok", "json", rb'{"a\"b":1,"c\\d":2}' + b"\n", None),
+        ("adv-json-nested-arr-ok", "json", b'[[1,[2,3]],{"k":[true,false,null]}]\n', None),
+        ("adv-json-arr-trail-comma", "json", b'[1,2,]\n', 105),
+        ("adv-json-obj-double-comma", "json", b'{"a":1,,}\n', 105),
+        ("adv-json-arr-double-comma", "json", b'[1,,2]\n', 105),
+        ("adv-json-obj-lead-comma", "json", b'{,"a":1}\n', 105),
+        ("adv-json-arr-lead-comma", "json", b'[,1]\n', 105),
+        ("adv-json-unquoted-key", "json", b'{a:1}\n', 105),
+        ("adv-json-single-quote-str", "json", b"{'a':1}\n", 105),
+        ("adv-json-trail-garbage-word", "json", b'{} x\n', 105),
+        ("adv-json-trail-garbage-num", "json", b'[] 42\n', 105),
+        ("adv-json-double-colon", "json", b'{"a"::1}\n', 105),
+        ("adv-json-key-without-val", "json", b'{"a":}\n', 105),
+        ("adv-json-mismatched-bracket", "json", b'{"a":[1,2}\n', 105),
+        ("adv-json-empty-obj-arr-ok", "json", b'{"o":{},"a":[]}\n', None),
     ]
-    assert len(vectors) >= 194, f"expected >=194 vectors, got {len(vectors)}"
+    assert len(vectors) >= 212, f"expected >=212 vectors, got {len(vectors)}"
     with tempfile.TemporaryDirectory(prefix="gs_schema_engine_") as td:
         for idx, (label, fmt, body, expect_code) in enumerate(vectors):
             p = Path(td) / f"v{idx}_{label}.dat"
