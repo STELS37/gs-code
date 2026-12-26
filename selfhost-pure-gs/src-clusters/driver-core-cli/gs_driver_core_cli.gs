@@ -1,6 +1,8 @@
 import "../../../std/sha256.gs";
 import "../../../std/hash_io.gs";
 import "../shared_sha256_pure.gs";
+import "../../../std/arena.gs";
+import "../../../std/codec_json.gs";
 // ---- FIPS 180-4 SHA-256 ----
 // SHA-256 primitives reused from selfhost-pure-gs/src-clusters/shared_sha256_pure.gs + std/hash_io.gs
 
@@ -2194,6 +2196,8 @@ fn o_v2_lit2(m:int) -> int = m + 7008704;
 fn o_v2_lit3(m:int) -> int = m + 7009216;
 /// Returns arena offset for o_v2_op (m + 7009728).
 fn o_v2_op(m:int) -> int = m + 7009728;
+/// Returns scratch arena offset for canonical JSON slice and key decoding.
+fn o_v2_jscr(m:int) -> int = m + 7010048;
 
 /// Iterate step verifying each character is lowercase/uppercase hex.
 effect(mmap) fn gdcc18_is_hex64_step(ok:int, i:int, s:int) -> int =
@@ -2253,33 +2257,26 @@ effect(mmap) fn v2_hash_buf_hex(m:int, ptr:int, len:int, out_hex:int) -> int =
   let _n = buf_set_byte(out_hex, 64, 0) in
   64 + ((_i + _u + _f + _c + _n) & 0);
 
-/// Iterate step locating a JSON key substring inside buffer.
-effect(mmap) fn v2_find_key_step(found:int, i:int, buf:int, blen:int, key:int, klen:int) -> int =
-  found >= 0 ? found :
-  (i + klen > blen) ? -1 :
-  mem_eq_n(buf + i, key, klen) == 1 ? (i + klen) : -1;
+effect(mmap)
+/// Iterate step copying unquoted JSON key bytes from "\"key\":\"" format into out.
+fn v2_strip_key_step(pos:int, i:int, key:int, out:int) -> int =
+  let _w = buf_set_byte(out, i, buf_byte(key, i + 1)) in
+  pos + 1 + (_w & 0);
 
-/// Iterate step copying JSON string value bytes up to closing quote.
-effect(mmap) fn v2_copy_until_q_step(st:int, i:int, src:int, rem:int, out:int, cap:int) -> int =
-  st < 0 ? st :
-  let done = (st >> 16) & 1 in
-  done == 1 ? st :
-  let pos = st & 65535 in
-  (i >= rem || pos >= cap - 1) ? (pos | 65536) :
-  let ch = buf_byte(src, i) in
-  ch == 34 ? (pos | 65536) :
-  let _w = buf_set_byte(out, pos, ch) in
-  (pos + 1) + (_w & 0);
-
-/// Extracts a string value for key from a flat JSON buffer.
-effect(mmap) fn v2_extract_json_str(buf:int, blen:int, key:int, out:int, cap:int) -> int =
+effect(mmap)
+/// Extracts a top-level string value for key using canonical std/codec_json.gs.
+fn v2_extract_json_str(m:int, buf:int, blen:int, key:int, out:int, cap:int) -> int =
   let klen = cstr_len(key) in
-  klen <= 0 || blen < klen ? -1 :
-  let start = iterate(v2_find_key_step, blen - klen + 1, -1, buf, blen, key, klen) in
-  start < 0 ? -1 :
-  let rem = blen - start in
-  let res = iterate(v2_copy_until_q_step, rem > cap ? cap : rem, 0, buf + start, rem, out, cap) in
-  let n = res & 65535 in
+  (cap < 2 || blen < 4 || klen < 5 || klen > 64) ? -1 :
+  (buf_byte(key, 0) != 34 || buf_byte(key, klen - 3) != 34 || buf_byte(key, klen - 2) != 58 || buf_byte(key, klen - 1) != 34) ? -1 :
+  let js = o_v2_jscr(m) in
+  let kbuf = js + 32 in
+  let raw_klen = klen - 4 in
+  let _cp = iterate(v2_strip_key_step, raw_klen, 0, key, kbuf) in
+  let _kz = buf_set_byte(kbuf, raw_klen, 0) in
+  let _sl = slice_make(js, buf, blen) in
+  let n = json_get_str(js, kbuf, out, cap - 1, js + 96 + ((_cp + _kz + _sl) & 0)) in
+  n < 0 ? -1 :
   let _z = buf_set_byte(out, n, 0) in
   n + (_z & 0);
 
@@ -2365,7 +2362,7 @@ effect(mmap) fn v2_has_rid_step(st:int, _i:int, m:int, fb:int, len:int, rid:int)
   let le = nl < len ? nl + 1 : len in
   nl == cur ? le :
   let _lk = lit_k_req_id(o_v2_lit(m)) in
-  let gl = v2_extract_json_str(fb + cur, nl - cur, o_v2_lit(m), o_v2_got(m), 255) in
+  let gl = v2_extract_json_str(m, fb + cur, nl - cur, o_v2_lit(m), o_v2_got(m), 255) in
   (gl >= 0 && gdcc18_cstr_eq(o_v2_got(m), rid) == 1) ? (le | (1 << 32)) : le;
 
 /// Returns 1 if request_id already appears in receipt log, else 0.
@@ -2386,13 +2383,13 @@ effect(mmap) fn v2_find_prev_step(st:int, _i:int, m:int, fb:int, len:int) -> int
   let _lk1 = lit_k_op(o_v2_lit(m)) in
   let _lk2 = lit_k_prev(o_v2_lit2(m)) in
   let _lk3 = lit_k_cas_dir(o_v2_lit3(m)) in
-  let ol = v2_extract_json_str(fb + cur, nl - cur, o_v2_lit(m), o_v2_op(m), 63) in
-  let pl = v2_extract_json_str(fb + cur, nl - cur, o_v2_lit2(m), o_v2_got(m), 127) in
+  let ol = v2_extract_json_str(m, fb + cur, nl - cur, o_v2_lit(m), o_v2_op(m), 63) in
+  let pl = v2_extract_json_str(m, fb + cur, nl - cur, o_v2_lit2(m), o_v2_got(m), 127) in
   let is_act = (ol == 8 && buf_byte(o_v2_op(m), 0) == 97 && buf_byte(o_v2_op(m), 1) == 99) ? 1 : 0 in
   let valid_p = (is_act == 1 && is_hex64(o_v2_got(m)) == 1) ? 1 : 0 in
   valid_p == 1 ? (
     let _cp = gdcc18_mem_copy(o_v2_rbp(m), o_v2_got(m), 65) in
-    let cl = v2_extract_json_str(fb + cur, nl - cur, o_v2_lit3(m), o_v2_rbc(m), 511) in
+    let cl = v2_extract_json_str(m, fb + cur, nl - cur, o_v2_lit3(m), o_v2_rbc(m), 511) in
     le | (1 << 24) + ((_cp + cl + _lk1 + _lk2 + _lk3) & 0)
   ) : (le | (ok << 24) + ((_lk1 + _lk2 + _lk3) & 0));
 
@@ -2628,7 +2625,7 @@ effect(mmap) fn v2_verify_step(st:int, _i:int, m:int, fb:int, len:int) -> int =
   nl == cur ? (le | (lines << 24)) :
   let lnum = lines + 1 in
   let _lk = lit_k_prev_rec(o_v2_lit(m)) in
-  let gl = v2_extract_json_str(fb + cur, nl - cur, o_v2_lit(m), o_v2_got(m), 127) in
+  let gl = v2_extract_json_str(m, fb + cur, nl - cur, o_v2_lit(m), o_v2_got(m), 127) in
   (gl != 64 || mem_eq_n(o_v2_got(m), o_v2_exp(m), 64) != 1) ?
     (le | (lnum << 24) | (1 << 40)) :
   let _nh = v2_hash_buf_hex(m, fb + cur, le - cur, o_v2_exp(m)) in
@@ -2837,6 +2834,58 @@ effect(mmap, openat, read, write, close, fstat) fn cmd_bundle_extract(m:int, arg
   0 + ((_cl + _lm) & 0);
 
 /// Program entrypoint dispatching driver-core CLI subcommands.
+effect(mmap)
+/// Writes literal "--selftest" (10 bytes) into buffer b.
+fn lit_cmd_selftest(b:int) -> int = 10 + ((wr_u64_le(b, 0, 7310580710873705773) + wr_u64_le(b, 8, 29811)) & 0);
+
+effect(mmap)
+/// Writes selftest JSON 1 (basic top-level key) into buffer b.
+fn lit_st_j1(b:int) -> int = 29 + ((wr_u64_le(b, 0, 6999220690476802683) + wr_u64_le(b, 8, 2478515131884598371) + wr_u64_le(b, 16, 4189040781491708460) + wr_u64_le(b, 24, 537444495394)) & 0);
+
+effect(mmap)
+/// Writes selftest JSON 2 (escaped quote before key) into buffer b.
+fn lit_st_j2(b:int) -> int = 43 + ((wr_u64_le(b, 0, 4189022154168083067) + wr_u64_le(b, 8, 2475977517767090466) + wr_u64_le(b, 16, 6657845690206673978) + wr_u64_le(b, 24, 4189034226024981026) + wr_u64_le(b, 32, 8386114176436887842) + wr_u64_le(b, 40, 8200805)) & 0);
+
+effect(mmap)
+/// Writes selftest JSON 3 (nested object key before top-level key) into buffer b.
+fn lit_st_j3(b:int) -> int = 40 + ((wr_u64_le(b, 0, 7234316415412347515) + wr_u64_le(b, 8, 4189034226030164514) + wr_u64_le(b, 16, 3205756328746247714) + wr_u64_le(b, 24, 7161042515577040674) + wr_u64_le(b, 32, 9016880954474916212) + wr_u64_le(b, 40, 0)) & 0);
+
+effect(mmap)
+/// Writes selftest pass banner into buffer b.
+fn lit_st_pass(b:int) -> int = 37 + ((wr_u64_le(b, 0, 4996261454297387847) + wr_u64_le(b, 8, 4854675143148134226) + wr_u64_le(b, 16, 6072625008190900556) + wr_u64_le(b, 24, 6004214541097128773) + wr_u64_le(b, 32, 43825181728)) & 0);
+
+effect(mmap)
+/// Writes selftest fail banner into buffer b.
+fn lit_st_fail(b:int) -> int = 33 + ((wr_u64_le(b, 0, 4996261454297387847) + wr_u64_le(b, 8, 4854675143148134226) + wr_u64_le(b, 16, 6072625008190900556) + wr_u64_le(b, 24, 5496996590114853701) + wr_u64_le(b, 32, 10)) & 0);
+
+effect(mmap, write)
+/// Verifies canonical v2_extract_json_str across basic, escaped, nested, and fail-closed cases.
+fn cmd_selftest(m:int) -> int =
+  let jbuf = gdcc18_o_fbuf(m) in
+  let out = o_v2_op(m) in
+  let key = o_v2_lit(m) in
+  let val = o_v2_lit2(m) in
+  let _lk = lit_k_op(key) in
+  let _lv = lit_v_activate(val) in
+  let l1 = lit_st_j1(jbuf) in
+  let r1 = v2_extract_json_str(m, jbuf, l1, key, out, 63) in
+  let ok1 = (r1 == 8 && gdcc18_cstr_eq(out, val) == 1) ? 1 : 0 in
+  let l2 = lit_st_j2(jbuf) in
+  let r2 = v2_extract_json_str(m, jbuf, l2, key, out, 63) in
+  let ok2 = (r2 == 8 && gdcc18_cstr_eq(out, val) == 1) ? 1 : 0 in
+  let l3 = lit_st_j3(jbuf) in
+  let r3 = v2_extract_json_str(m, jbuf, l3, key, out, 63) in
+  let ok3 = (r3 == 8 && gdcc18_cstr_eq(out, val) == 1) ? 1 : 0 in
+  let r4a = v2_extract_json_str(m, jbuf, l1, key, out, 1) in
+  let r4b = v2_extract_json_str(m, jbuf, l1, key, out, 4) in
+  let r4c = v2_extract_json_str(m, jbuf, l1, val, out, 63) in
+  let ok4 = (r4a == -1 && r4b == -1 && r4c == -1) ? 1 : 0 in
+  let total = ok1 + ok2 + ok3 + ok4 + ((_lk + _lv) & 0) in
+  let msg = gdcc18_o_out(m) in
+  total == 4 ?
+    (let _w = gdcc18_write_all(1, msg, lit_st_pass(msg)) in 0 + (_w & 0)) :
+    (let _w = gdcc18_write_all(2, msg, lit_st_fail(msg)) in 1 + (_w & 0));
+
 effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, pipe2, dup2, unlinkat, rename, mkdirat, symlink, readlink, getpid, exit_group) fn main(argc_in:int) -> int =
   let m = sys_mmap_rw(8388608) in
   m <= 0 ? sys_exit(1) :
@@ -2858,6 +2907,8 @@ effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, pipe2, dup2
     (let _w = gdcc18_write_all(1, gdcc18_o_out(m), lit_usage_main(gdcc18_o_out(m)) - 1) in sys_exit(0 + (_w & 0))) :
   (gdcc18_cstr_eq(a1, t + (lit_cmd_version(t) & 0)) == 1) ?
     (let _w = gdcc18_write_all(1, gdcc18_o_out(m), lit_ver_str(gdcc18_o_out(m))) in sys_exit(0 + (_w & 0))) :
+  (gdcc18_cstr_eq(a1, t + (lit_cmd_selftest(t) & 0)) == 1) ?
+    sys_exit(cmd_selftest(m)) :
   (gdcc18_cstr_eq(a1, t + (lit_cmd_det_compile(t) & 0)) == 1 || gdcc18_cstr_eq(a1, t + 64 + (lit_cmd_compile(t + 64) & 0)) == 1 || gdcc18_cstr_eq(a1, t + 128 + (lit_cmd_build(t + 128) & 0)) == 1) ?
     sys_exit(cmd_det_compile(m, argc)) :
   (gdcc18_cstr_eq(a1, t + (lit_cmd_fp(t) & 0)) == 1) ?
