@@ -58,6 +58,33 @@
       "wait4_pct": 94.06
     }
   },
+  "mp4c_cold_compile_optimization": {
+    "arena_cold_compile": {
+      "delta_ms": -200.87,
+      "delta_pct": -5.89,
+      "det_parity": true,
+      "prior_mp4b_peak_ms": 5111.224,
+      "sha256_prefix": "df8889b7a6be7044",
+      "spread_after_ms": 3.07,
+      "spread_before_ms": 199.26,
+      "via_direct_launcher_ms": 3211.69,
+      "via_gs_seed_ms": 3412.56
+    },
+    "rejected_hypotheses": [
+      "--no-imports (slower: 3596.30 ms arena, 63.52 ms ship)"
+    ],
+    "remaining_cold_bottleneck": "S2 (1360 ms) + S4 (1211 ms) + S3 (739 ms) sequential process pipeline; requires fused in-process/persistent S1-S5 worker to cut below ~500 ms.",
+    "ship_3task_cold_compile": {
+      "delta_ms": -5.35,
+      "delta_pct": -11.09,
+      "det_parity": true,
+      "prior_mp4b_ms": 104.58,
+      "sha256_prefix": "ccfbc64a8661c62f",
+      "via_direct_launcher_ms": 42.88,
+      "via_gs_seed_ms": 48.23
+    },
+    "strategy": "Direct bootstrap/stages/gs_launcher_p2.elf invocation (eliminates gs-seed fork+execve+wait4 wrapper)"
+  },
   "primary_bottleneck_identified": {
     "component": "gs-seed cold compile + per-invocation verify latency",
     "measured_gs_compile_ms": 103.287,

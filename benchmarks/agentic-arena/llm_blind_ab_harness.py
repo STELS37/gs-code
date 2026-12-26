@@ -265,8 +265,12 @@ def gs_compile_cached_file(gs_src: pathlib.Path, out_name: str | None = None) ->
         cenv["GS_LAUNCHER_PATH"] = str(launcher_elf)
     tmp_out = cas_dir / f".tmp-{os.getpid()}-{stem}.elf"
     tc0 = time.perf_counter_ns()
-    cp = subprocess.run([str(seed_elf), "--compile", str(gs_src), str(tmp_out)],
-                        capture_output=True, text=True, env=cenv, check=False)
+    cmd = (
+        [str(launcher_elf), str(gs_src), str(tmp_out)]
+        if launcher_elf.is_file()
+        else [str(seed_elf), "--compile", str(gs_src), str(tmp_out)]
+    )
+    cp = subprocess.run(cmd, capture_output=True, text=True, env=cenv, check=False)
     ms = round((time.perf_counter_ns() - tc0) / 1e6, 3)
     if cp.returncode != 0 or not tmp_out.is_file():
         tmp_out.unlink(missing_ok=True)
@@ -308,8 +312,13 @@ def measure_gs_v2(iters: int) -> dict[str, Any]:
                 cenv["GS_LAUNCHER_PATH"] = str(launcher_elf)
             tmp_out = cas_dir / f".tmp-{os.getpid()}-gs_agentic_arena.elf"
             tc0 = time.perf_counter_ns()
+            compile_cmd = (
+                [str(launcher_elf), str(gs_src), str(tmp_out)]
+                if launcher_elf.is_file()
+                else [str(seed_elf), "--compile", str(gs_src), str(tmp_out)]
+            )
             cp = subprocess.run(
-                [str(seed_elf), "--compile", str(gs_src), str(tmp_out)],
+                compile_cmd,
                 capture_output=True,
                 text=True,
                 env=cenv,
