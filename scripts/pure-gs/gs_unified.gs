@@ -907,13 +907,11 @@ effect(mmap) fn gu_cs_match_19_up(w:int, end:int) -> int =
   buf_byte(w, (end + 31) & 31) == 101 ? 1 : 0;
 
 effect(mmap) fn gu_cs_match_16_exec(w:int, end:int) -> int =
-  buf_byte(w, (end + 16) & 31) == 34 && buf_byte(w, (end + 17) & 31) == 101 &&
-  buf_byte(w, (end + 18) & 31) == 120 && buf_byte(w, (end + 19) & 31) == 101 &&
-  buf_byte(w, (end + 20) & 31) == 99 && buf_byte(w, (end + 21) & 31) == 95 &&
-  buf_byte(w, (end + 22) & 31) == 114 && buf_byte(w, (end + 23) & 31) == 101 &&
-  buf_byte(w, (end + 24) & 31) == 113 && buf_byte(w, (end + 25) & 31) == 117 &&
-  buf_byte(w, (end + 26) & 31) == 105 && buf_byte(w, (end + 27) & 31) == 114 &&
-  buf_byte(w, (end + 28) & 31) == 101 && buf_byte(w, (end + 29) & 31) == 100 &&
+  buf_byte(w, (end + 20) & 31) == 34 && buf_byte(w, (end + 21) & 31) == 109 &&
+  buf_byte(w, (end + 22) & 31) == 97 && buf_byte(w, (end + 23) & 31) == 110 &&
+  buf_byte(w, (end + 24) & 31) == 100 && buf_byte(w, (end + 25) & 31) == 97 &&
+  buf_byte(w, (end + 26) & 31) == 116 && buf_byte(w, (end + 27) & 31) == 111 &&
+  buf_byte(w, (end + 28) & 31) == 114 && buf_byte(w, (end + 29) & 31) == 121 &&
   buf_byte(w, (end + 30) & 31) == 34 && buf_byte(w, (end + 31) & 31) == 58 ? 1 : 0;
 
 effect(mmap) fn gu_cs_byte_step(acc:int, i:int, b:int) -> int =
