@@ -5618,6 +5618,37 @@ jobs:
         run: |
           { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/vault-storage-hcl-hdr-pure-gs/vault_storage_hcl_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: vault-storage-hcl-hdr-pure-gs' >&2; exit 1; }
 
+      - name: Verify caddy-ingress-yaml-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/caddy-ingress-yaml-cfg-hdr-pure-gs/caddy_ingress_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: caddy-ingress-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify default-exim4-etc-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/default-exim4-etc-hdr-pure-gs/default_exim4_etc_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: default-exim4-etc-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify delta-json-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/delta-json-cfg-hdr-pure-gs/delta_json_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: delta-json-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify fastify-yaml-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/fastify-yaml-cfg-hdr-pure-gs/fastify_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: fastify-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify mitmproxy-yaml-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/mitmproxy-yaml-cfg-hdr-pure-gs/mitmproxy_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: mitmproxy-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify openbgpd-conf-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/openbgpd-conf-hdr-pure-gs/openbgpd_conf_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: openbgpd-conf-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify pytype-toml-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/pytype-toml-hdr-pure-gs/pytype_toml_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: pytype-toml-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify splunk-serverclass-conf-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/splunk-serverclass-conf-hdr-pure-gs/splunk_serverclass_conf_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: splunk-serverclass-conf-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify systemd-networkd-dsmark-hdr-pure-gs
+        run: |
+          { printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-dsmark-hdr-pure-gs/systemd_networkd_dsmark_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: systemd-networkd-dsmark-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify vault-listener-hcl-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/vault-listener-hcl-hdr-pure-gs/vault_listener_hcl_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: vault-listener-hcl-hdr-pure-gs' >&2; exit 1; }
+
   docs:
     name: Zero-Node Pure-GS Docs Sync
     needs: verify
