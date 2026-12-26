@@ -1,3 +1,361 @@
+// std/arena.gs — std/kit Layer 2 core: syscalls, bump allocator, Slice{ptr,len}, StrBuf.
+// Pure-GS zero-libc; uses iterate(step_fn, count, init_acc, ctx) where step_fn(acc, i, ctx) -> acc.
+// Avoids colliding with shared_sha256_pure.gs helpers (rd_u*_le, s256_*).
+
+effect(openat) fn k_fx_openat(dirfd:int, p:int, flags:int, mode:int) -> int = sys_openat(dirfd, p, flags, mode);
+effect(close) fn k_fx_close(fd:int) -> int = sys_close(fd);
+effect(read) fn k_fx_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
+effect(write) fn k_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
+effect(fstat) fn k_fx_fstat(fd:int, st:int) -> int = sys_fstat(fd, st);
+effect(fstat) fn k_fx_flock(fd:int, op:int) -> int = sys_flock(fd, op);
+effect(mkdirat) fn k_fx_mkdirat(dirfd:int, p:int, mode:int) -> int = sys_mkdirat(dirfd, p, mode);
+effect(fsync) fn k_fx_fsync(fd:int) -> int = sys_fsync(fd);
+effect(rename) fn k_fx_rename(oldp:int, newp:int) -> int = sys_rename(oldp, newp);
+effect(unlinkat) fn k_fx_unlinkat(dirfd:int, p:int, flags:int) -> int = sys_unlinkat(dirfd, p, flags);
+effect(unlinkat) fn k_fx_symlinkat(tgt:int, dirfd:int, linkp:int) -> int = sys_symlinkat(tgt, dirfd, linkp);
+effect(openat) fn k_fx_getdents64(fd:int, buf:int, n:int) -> int = sys_getdents64(fd, buf, n);
+effect(proc) fn k_fx_fork() -> int = sys_fork();
+effect(proc) fn k_fx_pipe2(fds:int, flags:int) -> int = sys_pipe2(fds, flags);
+effect(proc) fn k_fx_dup2(oldfd:int, newfd:int) -> int = sys_dup2(oldfd, newfd);
+effect(proc) fn k_fx_execve(p:int, av:int, ep:int) -> int = sys_execve(p, av, ep);
+effect(proc) fn k_fx_wait4(pid:int, st:int, opts:int) -> int = sys_wait4(pid, st, opts, 0);
+effect(proc) fn k_fx_getpid() -> int = sys_getpid();
+effect(kill) fn k_fx_kill(pid:int, sig:int) -> int = sys_kill(pid, sig);
+effect(nanosleep) fn k_fx_nanosleep(req:int, rem:int) -> int = sys_nanosleep(req, rem);
+effect(clock_gettime) fn k_fx_clock_mono(ts:int) -> int = sys_clock_gettime(1, ts);
+effect(exit_group) fn k_fx_exit(code:int) -> int = sys_exit(code);
+effect(mmap) fn k_fx_mmap(sz:int) -> int = sys_mmap_rw(sz);
+
+effect(mmap) fn kb(b:int, o:int) -> int = buf_byte(b, o) & 255;
+effect(mmap) fn ksb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
+
+effect(mmap)
+fn k_put_u32_le(b:int, o:int, v:int) -> int =
+  let _0 = ksb(b, o, v & 255) in
+  let _1 = ksb(b, o + 1, (v >> 8) & 255) in
+  let _2 = ksb(b, o + 2, (v >> 16) & 255) in
+  let _3 = ksb(b, o + 3, (v >> 24) & 255) in
+  (_0 + _1 + _2 + _3) & 0;
+
+effect(mmap)
+fn k_get_u32_le(b:int, o:int) -> int =
+  kb(b, o) | (kb(b, o + 1) << 8) | (kb(b, o + 2) << 16) | (kb(b, o + 3) << 24);
+
+effect(mmap)
+fn k_put_u64_le(b:int, o:int, v:int) -> int =
+  let _0 = k_put_u32_le(b, o, v & 4294967295) in
+  let _1 = k_put_u32_le(b, o + 4, (v >> 32) & 4294967295) in
+  (_0 + _1) & 0;
+
+effect(mmap)
+fn k_get_u64_le(b:int, o:int) -> int =
+  k_get_u32_le(b, o) | (k_get_u32_le(b, o + 4) << 32);
+
+// --- Bump allocator (header 32 B: a+0=cap, a+8=cur, a+16=alloc_count, a+24=hwm) ---
+effect(mmap)
+fn arena_init(base:int, cap:int) -> int =
+  let _0 = k_put_u64_le(base, 0, cap) in
+  let _1 = k_put_u64_le(base, 8, 32) in
+  let _2 = k_put_u64_le(base, 16, 0) in
+  let _3 = k_put_u64_le(base, 24, 32) in
+  base + ((_0 + _1 + _2 + _3) & 0);
+
+effect(mmap) fn arena_cap(a:int) -> int = a <= 0 ? 0 : k_get_u64_le(a, 0);
+effect(mmap) fn arena_used(a:int) -> int = a <= 0 ? 0 : k_get_u64_le(a, 8);
+effect(mmap) fn arena_allocs(a:int) -> int = a <= 0 ? 0 : k_get_u64_le(a, 16);
+effect(mmap) fn arena_hwm(a:int) -> int = a <= 0 ? 0 : k_get_u64_le(a, 24);
+
+effect(mmap)
+fn arena_alloc(a:int, sz:int) -> int =
+  a <= 0 || sz <= 0 ? 0 :
+  let cap = k_get_u64_le(a, 0) in
+  let cur = k_get_u64_le(a, 8) in
+  let aligned = (sz + 7) & (0 - 8) in
+  let next = cur + aligned in
+  next > cap || next < cur ? 0 :
+  let _u = k_put_u64_le(a, 8, next) in
+  let cnt = k_get_u64_le(a, 16) in
+  let _c = k_put_u64_le(a, 16, cnt + 1 + (_u & 0)) in
+  let hwm = k_get_u64_le(a, 24) in
+  let _h = next > hwm ? k_put_u64_le(a, 24, next + (_c & 0)) : (_c & 0) in
+  a + cur + (_h & 0);
+
+effect(mmap)
+fn arena_reset(a:int) -> int = a <= 0 ? 0 : k_put_u64_le(a, 8, 32);
+
+effect(mmap)
+fn arena_copy(dst:int, src:int, n:int) -> int =
+  n <= 0 ? 0 : n + k_memcpy(dst, 0, src, 0, n);
+
+// --- Slice{ptr, len} (16 B: s+0=ptr, s+8=len) ---
+effect(mmap)
+fn slice_make(out:int, ptr:int, len:int) -> int =
+  let _0 = k_put_u64_le(out, 0, ptr) in
+  let _1 = k_put_u64_le(out, 8, len) in
+  out + ((_0 + _1) & 0);
+
+effect(mmap) fn slice_ptr(s:int) -> int = k_get_u64_le(s, 0);
+effect(mmap) fn slice_len(s:int) -> int = k_get_u64_le(s, 8);
+
+// --- Memory / string iterate(step_fn, count, acc, ctx) helpers ---
+effect(mmap)
+fn k_memset_s(dst:int, i:int, val:int) -> int =
+  let _w = ksb(dst, i, val) in dst + (_w & 0);
+
+effect(mmap)
+fn k_memset(dst:int, off:int, val:int, n:int) -> int =
+  n <= 0 ? 0 : (iterate(k_memset_s, n, dst + off, val) & 0);
+
+effect(mmap)
+fn k_memcpy_s(dst:int, i:int, src:int) -> int =
+  let _w = ksb(dst, i, kb(src, i)) in dst + (_w & 0);
+
+effect(mmap)
+fn k_memcpy(dst:int, doff:int, src:int, soff:int, n:int) -> int =
+  n <= 0 ? 0 : (iterate(k_memcpy_s, n, dst + doff, src + soff) & 0);
+
+effect(mmap)
+fn k_memeq_s(a:int, i:int, scr:int) -> int =
+  let b = k_get_u64_le(scr, 8) in
+  let _u = kb(a, i) != kb(b, i) ? k_put_u32_le(scr, 0, 0) : 0 in
+  a + (_u & 0);
+
+effect(mmap)
+fn k_memeq(a:int, aoff:int, b:int, boff:int, n:int, scr:int) -> int =
+  let _0 = k_put_u32_le(scr, 0, 1) in
+  let _1 = k_put_u64_le(scr, 8, b + boff) in
+  let _it = n > 0 ? iterate(k_memeq_s, n, a + aoff, scr + ((_0 + _1) & 0)) : 0 in
+  k_get_u32_le(scr, 0 + (_it & 0));
+
+effect(mmap)
+fn slice_eq(a:int, b:int, scr:int) -> int =
+  let la = slice_len(a) in
+  la != slice_len(b) ? 0 :
+  k_memeq(slice_ptr(a), 0, slice_ptr(b), 0, la, scr);
+
+effect(mmap)
+fn k_cstr_len_s(buf:int, i:int, scr:int) -> int =
+  let _u = k_get_u32_le(scr, 0) == 1 ? 0 :
+    kb(buf, i) == 0 ? k_put_u32_le(scr, 0, 1) :
+    k_put_u32_le(scr, 4, k_get_u32_le(scr, 4) + 1) in
+  buf + (_u & 0);
+
+effect(mmap)
+fn k_cstr_len(buf:int, off:int, maxn:int, scr:int) -> int =
+  let _0 = k_put_u32_le(scr, 0, 0) in
+  let _1 = k_put_u32_le(scr, 4, 0) in
+  let _it = maxn > 0 ? iterate(k_cstr_len_s, maxn, buf + off, scr + ((_0 + _1) & 0)) : 0 in
+  k_get_u32_le(scr, 4 + (_it & 0));
+
+effect(mmap)
+fn k_cstr_eq_s(a:int, i:int, scr:int) -> int =
+  let _u = k_get_u32_le(scr, 0) != 0 ? 0 :
+    let b = k_get_u64_le(scr, 8) in
+    let ca = kb(a, i) in
+    let cb = kb(b, i) in
+    ca != cb ? k_put_u32_le(scr, 0, 2) :
+    ca == 0 ? k_put_u32_le(scr, 0, 1) : 0 in
+  a + (_u & 0);
+
+effect(mmap)
+fn k_cstr_eq(a:int, aoff:int, b:int, boff:int, maxn:int, scr:int) -> int =
+  let _0 = k_put_u32_le(scr, 0, 0) in
+  let _1 = k_put_u64_le(scr, 8, b + boff) in
+  let _it = maxn > 0 ? iterate(k_cstr_eq_s, maxn, a + aoff, scr + ((_0 + _1) & 0)) : 0 in
+  k_get_u32_le(scr, 0 + (_it & 0)) == 1 ? 1 : 0;
+
+effect(mmap)
+fn k_put_cstr_s(dst:int, i:int, scr:int) -> int =
+  let _u = k_get_u32_le(scr, 0) == 1 ? 0 :
+    let src = k_get_u64_le(scr, 8) in
+    let c = kb(src, i) in
+    c == 0 ? k_put_u32_le(scr, 0, 1) :
+    let _w = ksb(dst, i, c) in
+    k_put_u32_le(scr, 4, i + 1 + (_w & 0)) in
+  dst + (_u & 0);
+
+effect(mmap)
+fn k_put_cstr(dst:int, off:int, src:int, soff:int, scr:int) -> int =
+  let _0 = k_put_u32_le(scr, 0, 0) in
+  let _1 = k_put_u32_le(scr, 4, 0) in
+  let _2 = k_put_u64_le(scr, 8, src + soff) in
+  let _it = iterate(k_put_cstr_s, 4096, dst + off, scr + ((_0 + _1 + _2) & 0)) in
+  off + k_get_u32_le(scr, 4 + (_it & 0));
+
+effect(mmap)
+fn k_put_dec_rev_s(scr:int, i:int, unused:int) -> int =
+  let v = k_get_u64_le(scr, 0) in
+  let cnt = k_get_u32_le(scr, 8) in
+  let _u = v == 0 && cnt > 0 ? 0 :
+    let d = v % 10 in
+    let _w = ksb(scr, 12 + cnt, 48 + d) in
+    let _v = k_put_u64_le(scr, 0, v / 10) in
+    k_put_u32_le(scr, 8, cnt + 1 + ((_w + _v) & 0)) in
+  scr + (_u & 0);
+
+effect(mmap)
+fn k_put_dec_copy_s(dst:int, i:int, scr:int) -> int =
+  let cnt = k_get_u32_le(scr, 8) in
+  let _w = ksb(dst, i, kb(scr, 12 + cnt - 1 - i)) in
+  dst + (_w & 0);
+
+effect(mmap)
+fn k_put_i64(buf:int, off:int, v:int, scr:int) -> int =
+  let neg = v < 0 ? 1 : 0 in
+  let av = v < 0 ? (0 - v) : v in
+  let o0 = neg == 1 ? (let _m = ksb(buf, off, 45) in off + 1 + (_m & 0)) : off in
+  let _0 = k_put_u64_le(scr, 0, av) in
+  let _1 = k_put_u32_le(scr, 8, 0) in
+  let _r = iterate(k_put_dec_rev_s, 20, scr + ((_0 + _1) & 0), 0) in
+  let cnt = k_get_u32_le(scr, 8 + (_r & 0)) in
+  let _c = iterate(k_put_dec_copy_s, cnt, buf + o0, scr) in
+  o0 + cnt + (_c & 0);
+
+// Parse signed integer at buf+off. scr (32 B): scr+0=acc(u64), scr+8=ok(u32), scr+12=done(u32)
+effect(mmap)
+fn k_parse_i64_s(buf:int, i:int, scr:int) -> int =
+  let _u = k_get_u32_le(scr, 12) == 1 ? 0 :
+    let c = kb(buf, i) in
+    c >= 48 && c <= 57 ?
+      let acc = k_get_u64_le(scr, 0) in
+      let _a = k_put_u64_le(scr, 0, acc * 10 + (c - 48)) in
+      k_put_u32_le(scr, 8, 1 + (_a & 0)) :
+      k_put_u32_le(scr, 12, 1) in
+  buf + (_u & 0);
+
+effect(mmap)
+fn k_parse_i64(buf:int, off:int, maxn:int, scr:int) -> int =
+  let neg = kb(buf, off) == 45 ? 1 : 0 in
+  let o0 = neg == 1 ? off + 1 : off in
+  let _0 = k_put_u64_le(scr, 0, 0) in
+  let _1 = k_put_u32_le(scr, 8, 0) in
+  let _2 = k_put_u32_le(scr, 12, 0) in
+  let _it = maxn > 0 ? iterate(k_parse_i64_s, maxn, buf + o0, scr + ((_0 + _1 + _2) & 0)) : 0 in
+  k_get_u32_le(scr, 8 + (_it & 0)) == 1 ?
+    (neg == 1 ? (0 - k_get_u64_le(scr, 0)) : k_get_u64_le(scr, 0)) : 0;
+
+// --- StrBuf (24 B header: sb+0=buf_ptr, sb+8=len, sb+16=cap) ---
+effect(mmap)
+fn sb_init(sb:int, buf:int, cap:int) -> int =
+  let _0 = k_put_u64_le(sb, 0, buf) in
+  let _1 = k_put_u64_le(sb, 8, 0) in
+  let _2 = k_put_u64_le(sb, 16, cap) in
+  sb + ((_0 + _1 + _2) & 0);
+
+effect(mmap) fn sb_ptr(sb:int) -> int = k_get_u64_le(sb, 0);
+effect(mmap) fn sb_len(sb:int) -> int = k_get_u64_le(sb, 8);
+effect(mmap) fn sb_cap(sb:int) -> int = k_get_u64_le(sb, 16);
+
+effect(mmap)
+fn sb_push_byte(sb:int, c:int) -> int =
+  let ln = sb_len(sb) in
+  ln >= sb_cap(sb) ? (0 - 1) :
+  let _w = ksb(sb_ptr(sb), ln, c) in
+  k_put_u64_le(sb, 8, ln + 1 + (_w & 0));
+
+effect(mmap)
+fn sb_push_slice(sb:int, ptr:int, n:int) -> int =
+  let ln = sb_len(sb) in
+  ln + n > sb_cap(sb) ? (0 - 1) :
+  let _c = k_memcpy(sb_ptr(sb), ln, ptr, 0, n) in
+  k_put_u64_le(sb, 8, ln + n + (_c & 0));
+
+effect(mmap)
+fn sb_push_cstr(sb:int, src:int, scr:int) -> int =
+  let n = k_cstr_len(src, 0, 4096, scr) in
+  sb_push_slice(sb, src, n);
+
+effect(mmap)
+fn sb_push_i64(sb:int, v:int, scr:int) -> int =
+  let ln = sb_len(sb) in
+  ln + 24 > sb_cap(sb) ? (0 - 1) :
+  let e = k_put_i64(sb_ptr(sb), ln, v, scr) in
+  k_put_u64_le(sb, 8, e);
+
+effect(mmap)
+fn sb_finish_cstr(sb:int) -> int =
+  let ln = sb_len(sb) in
+  let _z = ln < sb_cap(sb) ? ksb(sb_ptr(sb), ln, 0) : 0 in
+  sb_ptr(sb) + (_z & 0);
+
+// --- write_all_fd ---
+effect(write,mmap)
+fn k_write_all_s(buf:int, i:int, scr:int) -> int =
+  let err = k_get_u32_le(scr, 8) in
+  let rem = k_get_u32_le(scr, 4) in
+  let _u = err != 0 || rem == 0 ? 0 :
+    let w = k_fx_write(k_get_u32_le(scr, 12), buf + k_get_u32_le(scr, 0), rem) in
+    w <= 0 ? k_put_u32_le(scr, 8, 1) :
+    let _o = k_put_u32_le(scr, 0, k_get_u32_le(scr, 0) + w) in
+    k_put_u32_le(scr, 4, rem - w + (_o & 0)) in
+  buf + (_u & 0);
+
+effect(write,mmap)
+fn k_write_all_fd(fd:int, buf:int, off:int, n:int, scr:int) -> int =
+  n <= 0 ? 0 :
+  let _0 = k_put_u32_le(scr, 0, off) in
+  let _1 = k_put_u32_le(scr, 4, n) in
+  let _2 = k_put_u32_le(scr, 8, 0) in
+  let _3 = k_put_u32_le(scr, 12, fd) in
+  let _it = iterate(k_write_all_s, 64, buf, scr + ((_0 + _1 + _2 + _3) & 0)) in
+  let err = k_get_u32_le(scr, 8 + (_it & 0)) in
+  let rem = k_get_u32_le(scr, 4 + (_it & 0)) in
+  err == 0 && rem == 0 ? 0 : (0 - 1);
+
+effect(write,mmap)
+fn k_print_buf(buf:int, len:int, scr:int) -> int = k_write_all_fd(1, buf, 0, len, scr);
+
+// --- Ergonomic ASCII & path builders (zero-libc) ---
+effect(mmap)
+fn k_p2(b:int, o:int, c0:int, c1:int) -> int =
+  let _0 = ksb(b, o, c0) in
+  let _1 = ksb(b + (_0 & 0), o + 1, c1) in
+  o + 2 + (_1 & 0);
+
+effect(mmap)
+fn k_p4(b:int, o:int, c0:int, c1:int, c2:int, c3:int) -> int =
+  k_p2(b, k_p2(b, o, c0, c1), c2, c3);
+
+effect(mmap)
+fn k_p8(b:int, o:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int =
+  k_p4(b, k_p4(b, o, c0, c1, c2, c3), c4, c5, c6, c7);
+
+effect(mmap)
+fn k_pz(b:int, o:int) -> int =
+  let _0 = ksb(b, o, 0) in
+  o + 1 + (_0 & 0);
+
+effect(mmap)
+fn k_path_join(dst:int, dir:int, suf:int, scr:int) -> int =
+  let o1 = k_put_cstr(dst, 0, dir, 0, scr) in
+  let _s = ksb(dst, o1, 47) in
+  let o2 = k_put_cstr(dst + (_s & 0), o1 + 1, suf, 0, scr) in
+  let _z = ksb(dst, o2, 0) in
+  o2 + (_z & 0);
+
+// --- Mission 4.1: safe ByteSlice allocation & remaining-capacity helpers ---
+effect(mmap)
+fn arena_remaining(a:int) -> int =
+  a <= 0 ? 0 :
+  let cap = k_get_u64_le(a, 0) in
+  let cur = k_get_u64_le(a, 8) in
+  cur >= cap ? 0 : (cap - cur);
+
+// Allocates sz bytes from arena a and writes {ptr, sz} into out_hdr (16 B).
+// Returns 0 on OK, 401 on invalid sz/out_hdr, 402 on invalid arena or OOM.
+effect(mmap)
+fn arena_alloc_slice(a:int, out_hdr:int, sz:int) -> int =
+  (out_hdr <= 0 || sz <= 0) ? 401 :
+  (a <= 0) ? 402 :
+  let p = arena_alloc(a, sz) in
+  p <= 0 ? 402 :
+  let _w = slice_make(out_hdr, p, sz) in
+  (_w & 0);
+// Migrated onto std/kit (--dep std/arena.gs: k_get_u32_le, k_put_u32_le, k_get_u64_le, k_put_u64_le)
+fn cstr_len_step(acc:int, i:int, p:int) -> int =
+  acc >= 0 ? acc :
+  (buf_byte(p, i) == 0 ? i : acc);
+
 fn cstr_len(p:int) -> int =
   let r = iterate(cstr_len_step, 4096, 0 - 1, p) in
   r < 0 ? 4096 : r;
@@ -29,7 +387,7 @@ effect(mmap) fn find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
   let max_it = (hlen + nlen + 4) * 8 in
   iterate(find_sub_step, max_it + u * 0, 0 - 1, st);
 
-effect(fs_rw) fn emit_cstr(fd:int, s:int) -> int =
+effect(fs_rw, mem) fn emit_cstr(fd:int, s:int) -> int =
   let n = cstr_len(s) in
   sys_write(fd, s, n);
 
@@ -83,7 +441,7 @@ effect(proc, fs_ro, mmap) fn run_ctx(ctx:int) -> int =
     rc + u * 0
   );
 
-effect(fs_rw) fn fail_msg(msg:int, rc:int) -> int =
+effect(fs_rw, mem) fn fail_msg(msg:int, rc:int) -> int =
   let w = emit_cstr(2, msg) in
   sys_exit(rc + w * 0);
 
@@ -184,3 +542,78 @@ effect(mmap) fn init_w_85(p:int) -> int = k_put_u32_le(p, 5440, 1701338996) + k_
 effect(mmap) fn init_w_86(p:int) -> int = k_put_u32_le(p, 5504, 1394876960) + k_put_u32_le(p, 5508, 1163022164) + k_put_u32_le(p, 5512, 792600610) + k_put_u32_le(p, 5516, 796288356) + k_put_u32_le(p, 5520, 1819047278) + k_put_u32_le(p, 5524, 1346716682) + k_put_u32_le(p, 5528, 1397312607) + k_put_u32_le(p, 5532, 606223700) + k_put_u32_le(p, 5536, 1109664296) + k_put_u32_le(p, 5540, 1145850197) + k_put_u32_le(p, 5544, 575165279) + k_put_u32_le(p, 5548, 1814900000) + k_put_u32_le(p, 5552, 762606441) + k_put_u32_le(p, 5556, 1936745828) + k_put_u32_le(p, 5560, 1461985824) + k_put_u32_le(p, 5564, 793465423);
 effect(mmap) fn init_w_87(p:int) -> int = k_put_u32_le(p, 5568, 1936617315) + k_put_u32_le(p, 5572, 1919249781) + k_put_u32_le(p, 5576, 1935762271) + k_put_u32_le(p, 5580, 577988398) + k_put_u32_le(p, 5584, 1141514793) + k_put_u32_le(p, 5588, 1281314885) + k_put_u32_le(p, 5592, 1599361865) + k_put_u32_le(p, 5596, 1162627398) + k_put_u32_le(p, 5600, 1461985853) + k_put_u32_le(p, 5604, 793465423) + k_put_u32_le(p, 5608, 1936288868) + k_put_u32_le(p, 5612, 2020879988) + k_put_u32_le(p, 5616, 1879712372) + k_put_u32_le(p, 5620, 1953393010) + k_put_u32_le(p, 5624, 623321190) + k_put_u32_le(p, 5628, 661544051);
 effect(mmap) fn init_w_88(p:int) -> int = k_put_u32_le(p, 5632, 1143218720) + k_put_u32_le(p, 5636, 1281314885) + k_put_u32_le(p, 5640, 575951689) + k_put_u32_le(p, 5644, 572538400) + k_put_u32_le(p, 5648, 1346716708) + k_put_u32_le(p, 5652, 1397312607) + k_put_u32_le(p, 5656, 1229348692) + k_put_u32_le(p, 5660, 170018124) + k_put_u32_le(p, 5664, 1599096132) + k_put_u32_le(p, 5668, 1314213699) + k_put_u32_le(p, 5672, 170933588) + k_put_u32_le(p, 5676, 1599096132) + k_put_u32_le(p, 5680, 1162627398) + k_put_u32_le(p, 5684, 606223699) + k_put_u32_le(p, 5688, 1263685463) + k_put_u32_le(p, 5692, 1885692975);
+effect(mmap) fn init_w_89(p:int) -> int = k_put_u32_le(p, 5696, 1818846815) + k_put_u32_le(p, 5700, 1949201253) + k_put_u32_le(p, 5704, 170030200) + k_put_u32_le(p, 5708, 540942394) + k_put_u32_le(p, 5712, 1162093602) + k_put_u32_le(p, 5716, 1229348688) + k_put_u32_le(p, 5720, 575882572) + k_put_u32_le(p, 5724, 1768453898) + k_put_u32_le(p, 5728, 1226859884) + k_put_u32_le(p, 5732, 540889926) + k_put_u32_le(p, 5736, 1684104562) + k_put_u32_le(p, 5740, 544353568) + k_put_u32_le(p, 5744, 540766308) + k_put_u32_le(p, 5748, 1527410532) + k_put_u32_le(p, 5752, 544091424) + k_put_u32_le(p, 5756, 1885611042);
+effect(mmap) fn init_w_90(p:int) -> int = k_put_u32_le(p, 5760, 542973986) + k_put_u32_le(p, 5764, 1663073404) + k_put_u32_le(p, 5768, 1769238127) + k_put_u32_le(p, 5772, 174421358) + k_put_u32_le(p, 5776, 1029260619) + k_put_u32_le(p, 5780, 1932010530) + k_put_u32_le(p, 5784, 1801416057) + k_put_u32_le(p, 5788, 1717533029) + k_put_u32_le(p, 5792, 1601007474) + k_put_u32_le(p, 5796, 1752457584) + k_put_u32_le(p, 5800, 1680089632) + k_put_u32_le(p, 5804, 573121136) + k_put_u32_le(p, 5808, 1347962122) + k_put_u32_le(p, 5812, 673456701) + k_put_u32_le(p, 5816, 1094919202) + k_put_u32_le(p, 5820, 1730159187);
+effect(mmap) fn init_w_91(p:int) -> int = k_put_u32_le(p, 5824, 572552293) + k_put_u32_le(p, 5828, 1330926372) + k_put_u32_le(p, 5832, 539116882) + k_put_u32_le(p, 5836, 1162552354) + k_put_u32_le(p, 5840, 757080665) + k_put_u32_le(p, 5844, 1634235181) + k_put_u32_le(p, 5848, 1819176749) + k_put_u32_le(p, 5852, 170011001) + k_put_u32_le(p, 5856, 1028931917) + k_put_u32_le(p, 5860, 1331110946) + k_put_u32_le(p, 5864, 607079250) + k_put_u32_le(p, 5868, 1497713531) + k_put_u32_le(p, 5872, 1936141949) + k_put_u32_le(p, 5876, 606210594) + k_put_u32_le(p, 5880, 575881539) + k_put_u32_le(p, 5884, 1952802592);
+effect(mmap) fn init_w_92(p:int) -> int = k_put_u32_le(p, 5888, 1394876960) + k_put_u32_le(p, 5892, 1163022164) + k_put_u32_le(p, 5896, 606216226) + k_put_u32_le(p, 5900, 576275787) + k_put_u32_le(p, 5904, 572538400) + k_put_u32_le(p, 5908, 1413565732) + k_put_u32_le(p, 5912, 1128335906) + k_put_u32_le(p, 5916, 606223700) + k_put_u32_le(p, 5920, 1378099752) + k_put_u32_le(p, 5924, 1599360847) + k_put_u32_le(p, 5928, 793921860) + k_put_u32_le(p, 5932, 1718379891) + k_put_u32_le(p, 5936, 1953722216) + k_put_u32_le(p, 5940, 1920299053) + k_put_u32_le(p, 5944, 1936141669) + k_put_u32_le(p, 5948, 1852400175);
+effect(mmap) fn init_w_93(p:int) -> int = k_put_u32_le(p, 5952, 1601398575) + k_put_u32_le(p, 5956, 1601597029) + k_put_u32_le(p, 5960, 1667594341) + k_put_u32_le(p, 5964, 1718379822) + k_put_u32_le(p, 5968, 606216226) + k_put_u32_le(p, 5972, 1414483794) + k_put_u32_le(p, 5976, 1380533343) + k_put_u32_le(p, 5980, 1919120175) + k_put_u32_le(p, 5984, 1937010793) + k_put_u32_le(p, 5988, 1920299055) + k_put_u32_le(p, 5992, 1936141669) + k_put_u32_le(p, 5996, 1601398575) + k_put_u32_le(p, 6000, 1701602674) + k_put_u32_le(p, 6004, 1600484193) + k_put_u32_le(p, 6008, 1818322291) + k_put_u32_le(p, 6012, 1718379822);
+effect(mmap) fn init_w_94(p:int) -> int = k_put_u32_le(p, 6016, 757932066) + k_put_u32_le(p, 6020, 845244531) + k_put_u32_le(p, 6024, 572536373) + k_put_u32_le(p, 6028, 1413565732) + k_put_u32_le(p, 6032, 170010914) + k_put_u32_le(p, 6036, 606216283) + k_put_u32_le(p, 6040, 575690821) + k_put_u32_le(p, 6044, 572538144) + k_put_u32_le(p, 6048, 1413693732) + k_put_u32_le(p, 6052, 542973986) + k_put_u32_le(p, 6056, 2065726588) + k_put_u32_le(p, 6060, 1751344416) + k_put_u32_le(p, 6064, 1193418863) + k_put_u32_le(p, 6068, 1498636115) + k_put_u32_le(p, 6072, 1330926413) + k_put_u32_le(p, 6076, 1449084242);
+effect(mmap) fn init_w_95(p:int) -> int = k_put_u32_le(p, 6080, 1179210309) + k_put_u32_le(p, 6084, 1095122265) + k_put_u32_le(p, 6088, 1931496521) + k_put_u32_le(p, 6092, 1834967400) + k_put_u32_le(p, 6096, 1634562921) + k_put_u32_le(p, 6100, 1030251380) + k_put_u32_le(p, 6104, 1497713444) + k_put_u32_le(p, 6108, 641605666) + k_put_u32_le(p, 6112, 1696611122) + k_put_u32_le(p, 6116, 544500088) + k_put_u32_le(p, 6120, 2099264305) + k_put_u32_le(p, 6124, 1768453898) + k_put_u32_le(p, 6128, 1226859884) + k_put_u32_le(p, 6132, 540889926) + k_put_u32_le(p, 6136, 1684104562) + k_put_u32_le(p, 6140, 544353568);
+effect(mmap) fn init_w_96(p:int) -> int = k_put_u32_le(p, 6144, 543975775) + k_put_u32_le(p, 6148, 1528855676) + k_put_u32_le(p, 6152, 544091424) + k_put_u32_le(p, 6156, 1767842850) + k_put_u32_le(p, 6160, 1562387052) + k_put_u32_le(p, 6164, 1868832827) + k_put_u32_le(p, 6168, 1935762208) + k_put_u32_le(p, 6172, 606216293) + k_put_u32_le(p, 6176, 577530207) + k_put_u32_le(p, 6180, 544106784) + k_put_u32_le(p, 6184, 1886218535) + k_put_u32_le(p, 6188, 544502383) + k_put_u32_le(p, 6192, 539568679) + k_put_u32_le(p, 6196, 706755387) + k_put_u32_le(p, 6200, 1919950889) + k_put_u32_le(p, 6204, 1718906473);
+effect(mmap) fn init_w_97(p:int) -> int = k_put_u32_le(p, 6208, 1931814688) + k_put_u32_le(p, 6212, 539455068) + k_put_u32_le(p, 6216, 1767842850) + k_put_u32_le(p, 6220, 991961708) + k_put_u32_le(p, 6224, 1936007227) + k_put_u32_le(p, 6228, 540762977) + k_put_u32_le(p, 6232, 1701736292) + k_put_u32_le(p, 6236, 572537888) + k_put_u32_le(p, 6240, 1413565732) + k_put_u32_le(p, 6244, 540942370) + k_put_u32_le(p, 6248, 1331110946) + k_put_u32_le(p, 6252, 607079250) + k_put_u32_le(p, 6256, 1497713531) + k_put_u32_le(p, 6260, 1869491837) + k_put_u32_le(p, 6264, 779119977) + k_put_u32_le(p, 6268, 170029927);
+effect(mmap) fn init_w_98(p:int) -> int = k_put_u32_le(p, 6272, 1852404336) + k_put_u32_le(p, 6276, 656434804) + k_put_u32_le(p, 6280, 1851552549) + k_put_u32_le(p, 6284, 606216231) + k_put_u32_le(p, 6288, 1263685463) + k_put_u32_le(p, 6292, 1266361391) + k_put_u32_le(p, 6296, 779966789) + k_put_u32_le(p, 6300, 1835626350) + k_put_u32_le(p, 6304, 1936141936) + k_put_u32_le(p, 6308, 1044258850) + k_put_u32_le(p, 6312, 1143218720) + k_put_u32_le(p, 6316, 1180651589) + k_put_u32_le(p, 6320, 1397050441) + k_put_u32_le(p, 6324, 1162086946) + k_put_u32_le(p, 6328, 1329815376) + k_put_u32_le(p, 6332, 1028935253);
+effect(mmap) fn init_w_99(p:int) -> int = k_put_u32_le(p, 6336, 1143482404) + k_put_u32_le(p, 6340, 1130319941) + k_put_u32_le(p, 6344, 1414419791) + k_put_u32_le(p, 6348, 824191776) + k_put_u32_le(p, 6352, 1678387497) + k_put_u32_le(p, 6356, 543518319) + k_put_u32_le(p, 6360, 606216252) + k_put_u32_le(p, 6364, 1599096132) + k_put_u32_le(p, 6368, 1414744396) + k_put_u32_le(p, 6372, 1279870559) + k_put_u32_le(p, 6376, 1527390789) + k_put_u32_le(p, 6380, 1143218720) + k_put_u32_le(p, 6384, 1130319941) + k_put_u32_le(p, 6388, 1414419791) + k_put_u32_le(p, 6392, 1731010594) + k_put_u32_le(p, 6396, 808788069);
+effect(mmap) fn init_w_100(p:int) -> int = k_put_u32_le(p, 6400, 2082495776) + k_put_u32_le(p, 6404, 544940156) + k_put_u32_le(p, 6408, 1869112165) + k_put_u32_le(p, 6412, 1397170720) + k_put_u32_le(p, 6416, 1297699679) + k_put_u32_le(p, 6420, 1380930643) + k_put_u32_le(p, 6424, 1163288389) + k_put_u32_le(p, 6428, 1497778514) + k_put_u32_le(p, 6432, 1229014589) + k_put_u32_le(p, 6436, 1701060684) + k_put_u32_le(p, 6440, 608007024) + k_put_u32_le(p, 6444, 1599096132) + k_put_u32_le(p, 6448, 1314213699) + k_put_u32_le(p, 6452, 1009262676) + k_put_u32_le(p, 6456, 573124661) + k_put_u32_le(p, 6460, 841367072);
+effect(mmap) fn init_w_101(p:int) -> int = k_put_u32_le(p, 6464, 2019893307) + k_put_u32_le(p, 6468, 824210537) + k_put_u32_le(p, 6472, 175972411) + k_put_u32_le(p, 6476, 1818847351) + k_put_u32_le(p, 6480, 1179197541) + k_put_u32_le(p, 6484, 1914715475) + k_put_u32_le(p, 6488, 543449445) + k_put_u32_le(p, 6492, 1595961901) + k_put_u32_le(p, 6496, 2082499689) + k_put_u32_le(p, 6500, 542843004) + k_put_u32_le(p, 6504, 572550701) + k_put_u32_le(p, 6508, 1818844964) + k_put_u32_le(p, 6512, 995958818) + k_put_u32_le(p, 6516, 544171040) + k_put_u32_le(p, 6520, 1702060387) + k_put_u32_le(p, 6524, 1596203552);
+effect(mmap) fn init_w_102(p:int) -> int = k_put_u32_le(p, 6528, 539126889) + k_put_u32_le(p, 6532, 656436841) + k_put_u32_le(p, 6536, 1869639017) + k_put_u32_le(p, 6540, 656438386) + k_put_u32_le(p, 6544, 991963434) + k_put_u32_le(p, 6548, 690626619) + k_put_u32_le(p, 6552, 1769107488) + k_put_u32_le(p, 6556, 543585390) + k_put_u32_le(p, 6560, 1551050023) + k_put_u32_le(p, 6564, 572532590) + k_put_u32_le(p, 6568, 1818844964) + k_put_u32_le(p, 6572, 993730594) + k_put_u32_le(p, 6576, 1634952480) + k_put_u32_le(p, 6580, 1679833955) + k_put_u32_le(p, 6584, 543518319) + k_put_u32_le(p, 6588, 606216252);
+effect(mmap) fn init_w_103(p:int) -> int = k_put_u32_le(p, 6592, 1263685463) + k_put_u32_le(p, 6596, 1852793647) + k_put_u32_le(p, 6600, 1701672307) + k_put_u32_le(p, 6604, 1633902450) + k_put_u32_le(p, 6608, 1936141939) + k_put_u32_le(p, 6612, 540942370) + k_put_u32_le(p, 6616, 1331110946) + k_put_u32_le(p, 6620, 1697598290) + k_put_u32_le(p, 6624, 2037544046) + k_put_u32_le(p, 6628, 1701602143) + k_put_u32_le(p, 6632, 1731096161) + k_put_u32_le(p, 6636, 1376395891) + k_put_u32_le(p, 6640, 1026641493) + k_put_u32_le(p, 6644, 1331110946) + k_put_u32_le(p, 6648, 1915702098) + k_put_u32_le(p, 6652, 774991477);
+effect(mmap) fn init_w_104(p:int) -> int = k_put_u32_le(p, 6656, 170027123) + k_put_u32_le(p, 6660, 843994450) + k_put_u32_le(p, 6664, 1461985853) + k_put_u32_le(p, 6668, 793465423) + k_put_u32_le(p, 6672, 846099826) + k_put_u32_le(p, 6676, 577270574) + k_put_u32_le(p, 6680, 1879735050) + k_put_u32_le(p, 6684, 1953393010) + k_put_u32_le(p, 6688, 623321190) + k_put_u32_le(p, 6692, 757932147) + k_put_u32_le(p, 6696, 1886220131) + k_put_u32_le(p, 6700, 543517801) + k_put_u32_le(p, 6704, 622883621) + k_put_u32_le(p, 6708, 572532595) + k_put_u32_le(p, 6712, 1380197415) + k_put_u32_le(p, 6716, 1380275785);
+effect(mmap) fn init_w_105(p:int) -> int = k_put_u32_le(p, 6720, 572531239) + k_put_u32_le(p, 6724, 1331110951) + k_put_u32_le(p, 6728, 1697598290) + k_put_u32_le(p, 6732, 2037544046) + k_put_u32_le(p, 6736, 1701602143) + k_put_u32_le(p, 6740, 1731096161) + k_put_u32_le(p, 6744, 539109235) + k_put_u32_le(p, 6748, 1461987106) + k_put_u32_le(p, 6752, 793465423) + k_put_u32_le(p, 6756, 829715823) + k_put_u32_le(p, 6760, 1718379822) + k_put_u32_le(p, 6764, 1997152807) + k_put_u32_le(p, 6768, 1701603688) + k_put_u32_le(p, 6772, 1397115168) + k_put_u32_le(p, 6776, 1701978173) + k_put_u32_le(p, 6780, 757097569);
+effect(mmap) fn init_w_106(p:int) -> int = k_put_u32_le(p, 6784, 997007474) + k_put_u32_le(p, 6788, 544171040) + k_put_u32_le(p, 6792, 1852404336) + k_put_u32_le(p, 6796, 656434804) + k_put_u32_le(p, 6800, 1680682272) + k_put_u32_le(p, 6804, 622882917) + k_put_u32_le(p, 6808, 572532595) + k_put_u32_le(p, 6812, 661464103) + k_put_u32_le(p, 6816, 1679833890) + k_put_u32_le(p, 6820, 543518319) + k_put_u32_le(p, 6824, 606216252) + k_put_u32_le(p, 6828, 1599096132) + k_put_u32_le(p, 6832, 1162627398) + k_put_u32_le(p, 6836, 1879712339) + k_put_u32_le(p, 6840, 1953393010) + k_put_u32_le(p, 6844, 539435110);
+effect(mmap) fn init_w_107(p:int) -> int = k_put_u32_le(p, 6848, 1701981485) + k_put_u32_le(p, 6852, 1852795239) + k_put_u32_le(p, 6856, 540024947) + k_put_u32_le(p, 6860, 1668492589) + k_put_u32_le(p, 6864, 1918987361) + k_put_u32_le(p, 6868, 540090483) + k_put_u32_le(p, 6872, 1668492589) + k_put_u32_le(p, 6876, 1918987361) + k_put_u32_le(p, 6880, 1936028205) + k_put_u32_le(p, 6884, 1551133813) + k_put_u32_le(p, 6888, 2097817454) + k_put_u32_le(p, 6892, 572538400) + k_put_u32_le(p, 6896, 1314214436) + k_put_u32_le(p, 6900, 2064261681) + k_put_u32_le(p, 6904, 1769107466) + k_put_u32_le(p, 6908, 543585390);
+effect(mmap) fn init_w_108(p:int) -> int = k_put_u32_le(p, 6912, 544417063) + k_put_u32_le(p, 6916, 1868770605) + k_put_u32_le(p, 6920, 1818849389) + k_put_u32_le(p, 6924, 1931812965) + k_put_u32_le(p, 6928, 661857568) + k_put_u32_le(p, 6932, 606544416) + k_put_u32_le(p, 6936, 1447645764) + k_put_u32_le(p, 6940, 573002309) + k_put_u32_le(p, 6944, 606544416) + k_put_u32_le(p, 6948, 1263685463) + k_put_u32_le(p, 6952, 1953391919) + k_put_u32_le(p, 6956, 1667201394) + k_put_u32_le(p, 6960, 1851876716) + k_put_u32_le(p, 6964, 661874478) + k_put_u32_le(p, 6968, 656547874) + k_put_u32_le(p, 6972, 1380931364);
+effect(mmap) fn init_w_109(p:int) -> int = k_put_u32_le(p, 6976, 1970220875) + k_put_u32_le(p, 6980, 1697526388) + k_put_u32_le(p, 6984, 573007468) + k_put_u32_le(p, 6988, 1768453898) + k_put_u32_le(p, 6992, 1226859884) + k_put_u32_le(p, 6996, 540889926) + k_put_u32_le(p, 7000, 1684104562) + k_put_u32_le(p, 7004, 544353568) + k_put_u32_le(p, 7008, 1679833965) + k_put_u32_le(p, 7012, 1919950959) + k_put_u32_le(p, 7016, 1718906473) + k_put_u32_le(p, 7020, 757081888) + k_put_u32_le(p, 7024, 1885692973) + k_put_u32_le(p, 7028, 661857568) + k_put_u32_le(p, 7032, 606544416) + k_put_u32_le(p, 7036, 992094061);
+effect(mmap) fn init_w_110(p:int) -> int = k_put_u32_le(p, 7040, 1852793888) + k_put_u32_le(p, 7044, 540811365) + k_put_u32_le(p, 7048, 1162093602) + k_put_u32_le(p, 7052, 1229348688) + k_put_u32_le(p, 7056, 575882572) + k_put_u32_le(p, 7060, 1769107466) + k_put_u32_le(p, 7064, 543585390) + k_put_u32_le(p, 7068, 757932071) + k_put_u32_le(p, 7072, 1768383858) + k_put_u32_le(p, 7076, 544435823) + k_put_u32_le(p, 7080, 757932080) + k_put_u32_le(p, 7084, 1818321779) + k_put_u32_le(p, 7088, 544436833) + k_put_u32_le(p, 7092, 757932081) + k_put_u32_le(p, 7096, 1818321779) + k_put_u32_le(p, 7100, 1915581025);
+effect(mmap) fn init_w_111(p:int) -> int = k_put_u32_le(p, 7104, 1819636581) + k_put_u32_le(p, 7108, 661544052) + k_put_u32_le(p, 7112, 1042316554) + k_put_u32_le(p, 7116, 1378099744) + k_put_u32_le(p, 7120, 573722197) + k_put_u32_le(p, 7124, 543716106) + k_put_u32_le(p, 7128, 1431446562) + k_put_u32_le(p, 7132, 170013006) + k_put_u32_le(p, 7136, 572549235) + k_put_u32_le(p, 7140, 1314214436) + k_put_u32_le(p, 7144, 1208623666) + k_put_u32_le(p, 7148, 606223665) + k_put_u32_le(p, 7152, 1378099752) + k_put_u32_le(p, 7156, 1599360847) + k_put_u32_le(p, 7160, 793921860) + k_put_u32_le(p, 7164, 1718379891);
+effect(mmap) fn init_w_112(p:int) -> int = k_put_u32_le(p, 7168, 1953722216) + k_put_u32_le(p, 7172, 1920299053) + k_put_u32_le(p, 7176, 1936141669) + k_put_u32_le(p, 7180, 1852400175) + k_put_u32_le(p, 7184, 1601398575) + k_put_u32_le(p, 7188, 1601597029) + k_put_u32_le(p, 7192, 1667594341) + k_put_u32_le(p, 7196, 1718379822) + k_put_u32_le(p, 7200, 606216226) + k_put_u32_le(p, 7204, 1414483794) + k_put_u32_le(p, 7208, 1380533343) + k_put_u32_le(p, 7212, 1919120175) + k_put_u32_le(p, 7216, 1937010793) + k_put_u32_le(p, 7220, 1920299055) + k_put_u32_le(p, 7224, 1936141669) + k_put_u32_le(p, 7228, 1601398575);
+effect(mmap) fn init_w_113(p:int) -> int = k_put_u32_le(p, 7232, 1701602674) + k_put_u32_le(p, 7236, 1600484193) + k_put_u32_le(p, 7240, 1818322291) + k_put_u32_le(p, 7244, 1718379822) + k_put_u32_le(p, 7248, 757932066) + k_put_u32_le(p, 7252, 845244531) + k_put_u32_le(p, 7256, 572536373) + k_put_u32_le(p, 7260, 1380931364) + k_put_u32_le(p, 7264, 1970220875) + k_put_u32_le(p, 7268, 1697526132) + k_put_u32_le(p, 7272, 690120300) + k_put_u32_le(p, 7276, 843581986) + k_put_u32_le(p, 7280, 673456701) + k_put_u32_le(p, 7284, 1330783266) + k_put_u32_le(p, 7288, 1147098191) + k_put_u32_le(p, 7292, 1932481097);
+effect(mmap) fn init_w_114(p:int) -> int = k_put_u32_le(p, 7296, 1751542885) + k_put_u32_le(p, 7300, 762606447) + k_put_u32_le(p, 7304, 1701999984) + k_put_u32_le(p, 7308, 796092205) + k_put_u32_le(p, 7312, 795765090) + k_put_u32_le(p, 7316, 1700754279) + k_put_u32_le(p, 7320, 1700755054) + k_put_u32_le(p, 7324, 778265976) + k_put_u32_le(p, 7328, 577137765) + k_put_u32_le(p, 7332, 1378099744) + k_put_u32_le(p, 7336, 1599360847) + k_put_u32_le(p, 7340, 793921860) + k_put_u32_le(p, 7344, 1769104243) + k_put_u32_le(p, 7348, 796095600) + k_put_u32_le(p, 7352, 1701999984) + k_put_u32_le(p, 7356, 796092205);
+effect(mmap) fn init_w_115(p:int) -> int = k_put_u32_le(p, 7360, 1918858087) + k_put_u32_le(p, 7364, 1634036837) + k_put_u32_le(p, 7368, 1935631731) + k_put_u32_le(p, 7372, 778854757) + k_put_u32_le(p, 7376, 577137765) + k_put_u32_le(p, 7380, 1932340512) + k_put_u32_le(p, 7384, 892494184) + k_put_u32_le(p, 7388, 606216246) + k_put_u32_le(p, 7392, 1263685463) + k_put_u32_le(p, 7396, 1953853231) + k_put_u32_le(p, 7400, 1818570290) + k_put_u32_le(p, 7404, 573121126) + k_put_u32_le(p, 7408, 572545802) + k_put_u32_le(p, 7412, 573655076) + k_put_u32_le(p, 7416, 572538144) + k_put_u32_le(p, 7420, 573720612);
+effect(mmap) fn init_w_116(p:int) -> int = k_put_u32_le(p, 7424, 2082495776) + k_put_u32_le(p, 7428, 544940156) + k_put_u32_le(p, 7432, 1869112165) + k_put_u32_le(p, 7436, 1397170720) + k_put_u32_le(p, 7440, 1297699679) + k_put_u32_le(p, 7444, 1380930643) + k_put_u32_le(p, 7448, 1163288389) + k_put_u32_le(p, 7452, 1497778514) + k_put_u32_le(p, 7456, 1229014589) + k_put_u32_le(p, 7460, 1869488204) + k_put_u32_le(p, 7464, 1952801902) + k_put_u32_le(p, 7468, 1768780389) + k_put_u32_le(p, 7472, 1953720686) + k_put_u32_le(p, 7476, 606102377) + k_put_u32_le(p, 7480, 555757896) + k_put_u32_le(p, 7484, 1210327101);
+effect(mmap) fn init_w_117(p:int) -> int = k_put_u32_le(p, 7488, 1042293298) + k_put_u32_le(p, 7492, 540750374) + k_put_u32_le(p, 7496, 1953069157) + k_put_u32_le(p, 7500, 540750112) + k_put_u32_le(p, 7504, 1095764605) + k_put_u32_le(p, 7508, 574442307) + k_put_u32_le(p, 7512, 1330598436) + k_put_u32_le(p, 7516, 1229217620) + k_put_u32_le(p, 7520, 1702047570) + k_put_u32_le(p, 7524, 1869112940) + k_put_u32_le(p, 7528, 1882027123) + k_put_u32_le(p, 7532, 761623157) + k_put_u32_le(p, 7536, 1647276903) + k_put_u32_le(p, 7540, 1731161705) + k_put_u32_le(p, 7544, 1634754419) + k_put_u32_le(p, 7548, 1818192739);
+effect(mmap) fn init_w_118(p:int) -> int = k_put_u32_le(p, 7552, 1818570341) + k_put_u32_le(p, 7556, 1326064230) + k_put_u32_le(p, 7560, 606223684) + k_put_u32_le(p, 7564, 1414483794) + k_put_u32_le(p, 7568, 1380533343) + k_put_u32_le(p, 7572, 1818587951) + k_put_u32_le(p, 7576, 1936681062) + k_put_u32_le(p, 7580, 1970285940) + k_put_u32_le(p, 7584, 1731028338) + k_put_u32_le(p, 7588, 1768042355) + k_put_u32_le(p, 7592, 1936142190) + k_put_u32_le(p, 7596, 1600417631) + k_put_u32_le(p, 7600, 1684104562) + k_put_u32_le(p, 7604, 1718379822) + k_put_u32_le(p, 7608, 1313147426) + k_put_u32_le(p, 7612, 1480941398);
+effect(mmap) fn init_w_119(p:int) -> int = k_put_u32_le(p, 7616, 574440261) + k_put_u32_le(p, 7620, 1330598436) + k_put_u32_le(p, 7624, 1229217620) + k_put_u32_le(p, 7628, 1702047570) + k_put_u32_le(p, 7632, 1869112940) + k_put_u32_le(p, 7636, 1882027123) + k_put_u32_le(p, 7640, 761623157) + k_put_u32_le(p, 7644, 1647276903) + k_put_u32_le(p, 7648, 1731161705) + k_put_u32_le(p, 7652, 1852137331) + k_put_u32_le(p, 7656, 2019909494) + k_put_u32_le(p, 7660, 1697538917) + k_put_u32_le(p, 7664, 170026604) + k_put_u32_le(p, 7668, 1095771170) + k_put_u32_le(p, 7672, 539118403) + k_put_u32_le(p, 7676, 540292725);
+effect(mmap) fn init_w_120(p:int) -> int = k_put_u32_le(p, 7680, 540028977) + k_put_u32_le(p, 7684, 606216316) + k_put_u32_le(p, 7688, 1599491653) + k_put_u32_le(p, 7692, 1128618053) + k_put_u32_le(p, 7696, 606216226) + k_put_u32_le(p, 7700, 1263685463) + k_put_u32_le(p, 7704, 1953853231) + k_put_u32_le(p, 7708, 1818570289) + k_put_u32_le(p, 7712, 1042293350) + k_put_u32_le(p, 7716, 1461985824) + k_put_u32_le(p, 7720, 793465423) + k_put_u32_le(p, 7724, 779384175) + k_put_u32_le(p, 7728, 577661282) + k_put_u32_le(p, 7732, 1397051914) + k_put_u32_le(p, 7736, 673456701) + k_put_u32_le(p, 7740, 1146037282);
+effect(mmap) fn init_w_121(p:int) -> int = k_put_u32_le(p, 7744, 912859170) + k_put_u32_le(p, 7748, 540811316) + k_put_u32_le(p, 7752, 1331110946) + k_put_u32_le(p, 7756, 1865370450) + k_put_u32_le(p, 7760, 1647211637) + k_put_u32_le(p, 7764, 539127401) + k_put_u32_le(p, 7768, 544940156) + k_put_u32_le(p, 7772, 1684104562) + k_put_u32_le(p, 7776, 544353568) + k_put_u32_le(p, 7780, 1936877926) + k_put_u32_le(p, 7784, 1918836852) + k_put_u32_le(p, 7788, 997487461) + k_put_u32_le(p, 7792, 1769107488) + k_put_u32_le(p, 7796, 543585390) + k_put_u32_le(p, 7800, 661857575) + k_put_u32_le(p, 7804, 1713644064);
+effect(mmap) fn init_w_122(p:int) -> int = k_put_u32_le(p, 7808, 1953722985) + k_put_u32_le(p, 7812, 2099264290) + k_put_u32_le(p, 7816, 1158292009) + k_put_u32_le(p, 7820, 1128616024) + k_put_u32_le(p, 7824, 1027884372) + k_put_u32_le(p, 7828, 842019634) + k_put_u32_le(p, 7832, 572545802) + k_put_u32_le(p, 7836, 1397051940) + k_put_u32_le(p, 7840, 540876834) + k_put_u32_le(p, 7844, 1480926242) + k_put_u32_le(p, 7848, 1413694800) + k_put_u32_le(p, 7852, 539116613) + k_put_u32_le(p, 7856, 2088509533) + k_put_u32_le(p, 7860, 1696627488) + k_put_u32_le(p, 7864, 544172131) + k_put_u32_le(p, 7868, 1599293218);
+effect(mmap) fn init_w_123(p:int) -> int = k_put_u32_le(p, 7872, 1397578067) + k_put_u32_le(p, 7876, 1163022164) + k_put_u32_le(p, 7880, 1380275807) + k_put_u32_le(p, 7884, 1029260873) + k_put_u32_le(p, 7888, 1279869254) + k_put_u32_le(p, 7892, 1953457952) + k_put_u32_le(p, 7896, 1163011133) + k_put_u32_le(p, 7900, 2019893331) + k_put_u32_le(p, 7904, 1952671088) + k_put_u32_le(p, 7908, 608003173) + k_put_u32_le(p, 7912, 1162893381) + k_put_u32_le(p, 7916, 1145394243) + k_put_u32_le(p, 7920, 641605666) + k_put_u32_le(p, 7924, 1696611122) + k_put_u32_le(p, 7928, 544500088) + k_put_u32_le(p, 7932, 2099264305);
+effect(mmap) fn init_w_124(p:int) -> int = k_put_u32_le(p, 7936, 1751344394) + k_put_u32_le(p, 7940, 1193418863) + k_put_u32_le(p, 7944, 1498636115) + k_put_u32_le(p, 7948, 1330926413) + k_put_u32_le(p, 7952, 1163871570) + k_put_u32_le(p, 7956, 1113539890) + k_put_u32_le(p, 7960, 1145850197) + k_put_u32_le(p, 7964, 1396789309) + k_put_u32_le(p, 7968, 1869422675) + k_put_u32_le(p, 7972, 1701606756) + k_put_u32_le(p, 7976, 1126448499) + k_put_u32_le(p, 7980, 1414419791) + k_put_u32_le(p, 7984, 1885692960) + k_put_u32_le(p, 7988, 1143225715) + k_put_u32_le(p, 7992, 1130319941) + k_put_u32_le(p, 7996, 1414419791);
+effect(mmap) fn init_w_125(p:int) -> int = k_put_u32_le(p, 8000, 1952801824) + k_put_u32_le(p, 8004, 1970435133) + k_put_u32_le(p, 8008, 1818566757) + k_put_u32_le(p, 8012, 673463654) + k_put_u32_le(p, 8016, 1129522210) + k_put_u32_le(p, 8020, 1414547794) + k_put_u32_le(p, 8024, 1380533343) + k_put_u32_le(p, 8028, 1920299055) + k_put_u32_le(p, 8032, 1936141669) + k_put_u32_le(p, 8036, 1601398575) + k_put_u32_le(p, 8040, 2053731174) + k_put_u32_le(p, 8044, 1818570341) + k_put_u32_le(p, 8048, 572531302) + k_put_u32_le(p, 8052, 1380931364) + k_put_u32_le(p, 8056, 1970220875) + k_put_u32_le(p, 8060, 1697526132);
+effect(mmap) fn init_w_126(p:int) -> int = k_put_u32_le(p, 8064, 690120300) + k_put_u32_le(p, 8068, 1752375362) + k_put_u32_le(p, 8072, 909455969) + k_put_u32_le(p, 8076, 826811453) + k_put_u32_le(p, 8080, 1836413728) + k_put_u32_le(p, 8084, 1163011133) + k_put_u32_le(p, 8088, 2097816147) + k_put_u32_le(p, 8092, 543582474) + k_put_u32_le(p, 8096, 606216283) + k_put_u32_le(p, 8100, 757080611) + k_put_u32_le(p, 8104, 824210540) + k_put_u32_le(p, 8108, 540761376) + k_put_u32_le(p, 8112, 1852139636) + k_put_u32_le(p, 8116, 1751344394) + k_put_u32_le(p, 8120, 1428299887) + k_put_u32_le(p, 8124, 1701273971);
+effect(mmap) fn init_w_127(p:int) -> int = k_put_u32_le(p, 8128, 807673914) + k_put_u32_le(p, 8132, 1852406560) + k_put_u32_le(p, 8136, 1769763945) + k_put_u32_le(p, 8140, 1936025454) + k_put_u32_le(p, 8144, 1953705332) + k_put_u32_le(p, 8148, 1969388644) + k_put_u32_le(p, 8152, 2086956137) + k_put_u32_le(p, 8156, 1769104758) + k_put_u32_le(p, 8160, 545093990) + k_put_u32_le(p, 8164, 573451822) + k_put_u32_le(p, 8168, 841367072) + k_put_u32_le(p, 8172, 1769497866) + k_put_u32_le(p, 8176, 171057268) + k_put_u32_le(p, 8180, 1393191270) + k_put_u32_le(p, 8184, 574440021) + k_put_u32_le(p, 8188, 170012964);
+effect(mmap) fn init_w_128(p:int) -> int = k_put_u32_le(p, 8192, 1718184051) + k_put_u32_le(p, 8196, 1633880692) + k_put_u32_le(p, 8200, 572548467) + k_put_u32_le(p, 8204, 1112888100) + k_put_u32_le(p, 8208, 1852383266) + k_put_u32_le(p, 8212, 1768843530) + k_put_u32_le(p, 8216, 1663052148) + k_put_u32_le(p, 8220, 1767859309) + k_put_u32_le(p, 8224, 544500078) + k_put_u32_le(p, 8228, 574628898) + k_put_u32_le(p, 8232, 171653920) + k_put_u32_le(p, 8236, 1701277289) + k_put_u32_le(p, 8240, 1932358771) + k_put_u32_le(p, 8244, 539583604) + k_put_u32_le(p, 8248, 1600417123) + k_put_u32_le(p, 8252, 1701277289);
+effect(mmap) fn init_w_129(p:int) -> int = k_put_u32_le(p, 8256, 1935635571) + k_put_u32_le(p, 8260, 572548212) + k_put_u32_le(p, 8264, 539115556) + k_put_u32_le(p, 8268, 1644837691) + k_put_u32_le(p, 8272, 1684826485) + k_put_u32_le(p, 8276, 1414728233) + k_put_u32_le(p, 8280, 1027953231) + k_put_u32_le(p, 8284, 573645858) + k_put_u32_le(p, 8288, 1313153083) + k_put_u32_le(p, 8292, 1029263956) + k_put_u32_le(p, 8296, 573711394) + k_put_u32_le(p, 8300, 1431248955) + k_put_u32_le(p, 8304, 606223700) + k_put_u32_le(p, 8308, 540746291) + k_put_u32_le(p, 8312, 1718184051) + k_put_u32_le(p, 8316, 171122804);
+effect(mmap) fn init_w_130(p:int) -> int = k_put_u32_le(p, 8320, 1381259333) + k_put_u32_le(p, 8324, 1279680321) + k_put_u32_le(p, 8328, 1028867905) + k_put_u32_le(p, 8332, 573187106) + k_put_u32_le(p, 8336, 1684890378) + k_put_u32_le(p, 8340, 1769300575) + k_put_u32_le(p, 8344, 572548204) + k_put_u32_le(p, 8348, 1330926372) + k_put_u32_le(p, 8352, 539116882) + k_put_u32_le(p, 8356, 1313154082) + k_put_u32_le(p, 8360, 576279124) + k_put_u32_le(p, 8364, 1327768096) + k_put_u32_le(p, 8368, 170021973) + k_put_u32_le(p, 8372, 1980382011) + k_put_u32_le(p, 8376, 1718186597) + k_put_u32_le(p, 8380, 1663052153);
+effect(mmap) fn init_w_131(p:int) -> int = k_put_u32_le(p, 8384, 1985963117) + k_put_u32_le(p, 8388, 1718186597) + k_put_u32_le(p, 8392, 993730681) + k_put_u32_le(p, 8396, 539568650) + k_put_u32_le(p, 8400, 1869112165) + k_put_u32_le(p, 8404, 1851073056) + k_put_u32_le(p, 8408, 2003791467) + k_put_u32_le(p, 8412, 1970479214) + k_put_u32_le(p, 8416, 1836016482) + k_put_u32_le(p, 8420, 1684955501) + k_put_u32_le(p, 8424, 1394876474) + k_put_u32_le(p, 8428, 539116117) + k_put_u32_le(p, 8432, 993142334) + k_put_u32_le(p, 8436, 1769497888) + k_put_u32_le(p, 8440, 540156020) + k_put_u32_le(p, 8444, 1695169339);
+effect(mmap) fn init_w_132(p:int) -> int = k_put_u32_le(p, 8448, 174285171) + k_put_u32_le(p, 8452, 1599293184) + k_put_u32_le(p, 8456, 1397578067) + k_put_u32_le(p, 8460, 1163022164) + k_put_u32_le(p, 8464, 1160922463) + k_put_u32_le(p, 8468, 1230324319) + k_put_u32_le(p, 8472, 1346192460) + k_put_u32_le(p, 8476, 5460801) + k_put_u32_le(p, 8480, 1398756167) + k_put_u32_le(p, 8484, 1414745433) + k_put_u32_le(p, 8488, 1598378575) + k_put_u32_le(p, 8492, 1598370373) + k_put_u32_le(p, 8496, 1279874370) + k_put_u32_le(p, 8500, 1095122244) + k_put_u32_le(p, 8504, 674889);
+effect(mmap) fn init_g_0(p:int) -> int = init_w_0(p) + init_w_1(p) + init_w_2(p) + init_w_3(p) + init_w_4(p) + init_w_5(p) + init_w_6(p) + init_w_7(p) + init_w_8(p) + init_w_9(p) + init_w_10(p) + init_w_11(p) + init_w_12(p) + init_w_13(p) + init_w_14(p) + init_w_15(p);
+effect(mmap) fn init_g_1(p:int) -> int = init_w_16(p) + init_w_17(p) + init_w_18(p) + init_w_19(p) + init_w_20(p) + init_w_21(p) + init_w_22(p) + init_w_23(p) + init_w_24(p) + init_w_25(p) + init_w_26(p) + init_w_27(p) + init_w_28(p) + init_w_29(p) + init_w_30(p) + init_w_31(p);
+effect(mmap) fn init_g_2(p:int) -> int = init_w_32(p) + init_w_33(p) + init_w_34(p) + init_w_35(p) + init_w_36(p) + init_w_37(p) + init_w_38(p) + init_w_39(p) + init_w_40(p) + init_w_41(p) + init_w_42(p) + init_w_43(p) + init_w_44(p) + init_w_45(p) + init_w_46(p) + init_w_47(p);
+effect(mmap) fn init_g_3(p:int) -> int = init_w_48(p) + init_w_49(p) + init_w_50(p) + init_w_51(p) + init_w_52(p) + init_w_53(p) + init_w_54(p) + init_w_55(p) + init_w_56(p) + init_w_57(p) + init_w_58(p) + init_w_59(p) + init_w_60(p) + init_w_61(p) + init_w_62(p) + init_w_63(p);
+effect(mmap) fn init_g_4(p:int) -> int = init_w_64(p) + init_w_65(p) + init_w_66(p) + init_w_67(p) + init_w_68(p) + init_w_69(p) + init_w_70(p) + init_w_71(p) + init_w_72(p) + init_w_73(p) + init_w_74(p) + init_w_75(p) + init_w_76(p) + init_w_77(p) + init_w_78(p) + init_w_79(p);
+effect(mmap) fn init_g_5(p:int) -> int = init_w_80(p) + init_w_81(p) + init_w_82(p) + init_w_83(p) + init_w_84(p) + init_w_85(p) + init_w_86(p) + init_w_87(p) + init_w_88(p) + init_w_89(p) + init_w_90(p) + init_w_91(p) + init_w_92(p) + init_w_93(p) + init_w_94(p) + init_w_95(p);
+effect(mmap) fn init_g_6(p:int) -> int = init_w_96(p) + init_w_97(p) + init_w_98(p) + init_w_99(p) + init_w_100(p) + init_w_101(p) + init_w_102(p) + init_w_103(p) + init_w_104(p) + init_w_105(p) + init_w_106(p) + init_w_107(p) + init_w_108(p) + init_w_109(p) + init_w_110(p) + init_w_111(p);
+effect(mmap) fn init_g_7(p:int) -> int = init_w_112(p) + init_w_113(p) + init_w_114(p) + init_w_115(p) + init_w_116(p) + init_w_117(p) + init_w_118(p) + init_w_119(p) + init_w_120(p) + init_w_121(p) + init_w_122(p) + init_w_123(p) + init_w_124(p) + init_w_125(p) + init_w_126(p) + init_w_127(p);
+effect(mmap) fn init_g_8(p:int) -> int = init_w_128(p) + init_w_129(p) + init_w_130(p) + init_w_131(p) + init_w_132(p);
+effect(mmap) fn init_t_0(p:int) -> int = init_g_0(p) + init_g_1(p) + init_g_2(p) + init_g_3(p) + init_g_4(p) + init_g_5(p) + init_g_6(p) + init_g_7(p) + init_g_8(p);
+effect(mmap) fn init_pool(p:int) -> int = init_t_0(p);
+effect(openat, read, write, close, mmap, proc, exit_group)
+fn main(argc_dummy:int) -> int =
+  let mem = sys_mmap_rw(262144) in
+  let pool = mem + 0 in
+  let ip = init_pool(pool) in
+  let ctx = mem + 16384 + ip * 0 in
+  let st = mem + 20480 in
+  let pfd = mem + 24576 in
+  let wstat = mem + 24608 in
+  let argv = mem + 24640 in
+  let envp = mem + 24768 in
+  let out_b = mem + 32768 in
+  let uc = k_put_u64_le(ctx, 0, pool) + k_put_u64_le(ctx, 8, st) + k_put_u64_le(ctx, 16, pfd) + k_put_u64_le(ctx, 24, wstat) + k_put_u64_le(ctx, 32, argv) + k_put_u64_le(ctx, 40, envp) + k_put_u64_le(ctx, 48, out_b) + k_put_u64_le(ctx, 56, 65536) in
+  let ue = k_put_u64_le(envp, 0, pool + 13) + k_put_u64_le(envp, 8, 0) in
+  let rc = run_sh(ctx + (uc + ue) * 0, pool + 79) in
+  let ok = has_tok(ctx, pool + 8453, 26) in
+  let nout = k_get_u64_le(ctx, 96) in
+  rc != 0 || ok < 0 ? fail_msg(pool + 8480 + (rc + ok + nout) * 0, 1) :
+  let w = sys_write(1, out_b + (rc + ok) * 0, nout) in
+  sys_exit(0 + w * 0);
