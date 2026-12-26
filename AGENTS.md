@@ -23,7 +23,7 @@ Run these in order when starting work:
 1. `sh scripts/gs-doctor.sh` — **instant gap finder**: shows toolchain status, all 5 native ELF64 guards, all 6 canonical apps vs newer verified releases in `/tmp/gs-revolution/`, zero-dep compliance, and prioritized `NEXT_ACTION` items.
 2. `sh scripts/verify-pure-gs-revolution.sh` — full 5/5 self-hosting fixpoint + 5 native guards + all 6 apps (Self-Healing CAS). Pass `--app <name>` for ~600 ms single-app check.
 3. `sh scripts/gs-self-test.sh` — exhaustive **49/49 fail-closed** machine-code test matrix across all 5 native zero-libc control-plane ELF64 binaries (`101..109`, `201..206`, `301..312`, `401..408`, `501..506`).
-4. `sh scripts/gs-run.sh --list | --smoke | --bench [N] | <app> [i64_args...]` — zero-dependency runner & benchmark CLI.
+4. `sh scripts/gs run [--json] [--fields k0,k1,...] [--batch] [--verify-toolchain] [--no-sandbox] <app|file.gs|file.elf> [i64_args...]` (or `sh scripts/gs-run.sh --list | --smoke | --bench [N]`) — zero-dependency runner & benchmark CLI with metadata-keyed `TC_FP` cache (`.gs-cache/tc_fp.cache`, 9.80x warm / 44.56x `--batch` speedup).
 5. `sh scripts/gs-land.sh --sync -m "feat(pure-gs): ..."` — auto-ingests strictly newer `SHA256SUMS`-verified compiler stacks and apps (never downgrades `main.gs`), verifies, commits, and pushes to `origin/main`.
 
 ## 3. Architecture: 5 Native Zero-Libc Control-Plane Binaries (`selfhost-pure-gs/`)

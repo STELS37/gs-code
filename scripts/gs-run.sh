@@ -5,7 +5,8 @@
 #   sh scripts/gs-run.sh --list
 #   sh scripts/gs-run.sh --smoke
 #   sh scripts/gs-run.sh --bench [iterations]
-#   sh scripts/gs-run.sh [--json] [--fields k0,k1,...] <app|file.gs|file.elf> [i64_arg1 i64_arg2 ...]
+#   sh scripts/gs-run.sh [--json] [--no-sandbox] [--verify-toolchain] [--batch] [--fields k0,k1,...] <app|file.gs|file.elf> [i64_arg1 i64_arg2 ...]
+#   sh scripts/gs run [--json] [--no-sandbox] [--verify-toolchain] [--batch] [--fields k0,k1,...] <app|file.gs|file.elf> [i64_arg1 i64_arg2 ...]
 #   sh scripts/gs-run.sh --help
 set -eu
 
@@ -481,6 +482,7 @@ fi
 OUT_JSON=0
 FIELDS_SPEC=""
 BATCH_MODE=0
+BATCH_ELF_DYNAMIC=0
 SANDBOX_MODE=1
 run_app_elf() {
   if [ "$SANDBOX_MODE" = "1" ]; then
@@ -575,7 +577,10 @@ case "$APP" in
     [ -f "$APP" ] || { echo "ERR: elf not found: $APP" >&2; exit 2; }
     check_zero_libc_elf64 "$APP" || { echo "ERR: invalid zero-libc ELF64: $APP" >&2; exit 1; }
     RES_ELF="$APP"
-    if [ -n "$FIELDS_SPEC" ]; then
+    if [ "$BATCH_MODE" = "1" ]; then
+      BATCH_ELF_DYNAMIC=1
+      RES_SCALARS=1
+    elif [ -n "$FIELDS_SPEC" ]; then
       RES_SCALARS=$(( $# + 1 ))
     else
       RES_SCALARS="$#"
@@ -628,17 +633,19 @@ if [ "$BATCH_MODE" = "1" ]; then
         echo "ERR: --batch line $_line_no invalid decimal i64 arg '$_tok'. Hint: each line must contain space-separated decimal ints." >&2
         exit 2
       fi
-      if [ "$_b_cnt" -lt "$_batch_base_max" ]; then
+      if [ "$BATCH_ELF_DYNAMIC" = "1" ] || [ "$_b_cnt" -lt "$_batch_base_max" ]; then
         _b_args="$_b_args $_tok"
         if [ -n "$_b_json_args" ]; then _b_json_args="$_b_json_args,$_tok"; else _b_json_args="$_tok"; fi
         _b_cnt=$((_b_cnt + 1))
       fi
     done
-    while [ "$_b_cnt" -lt "$_batch_base_max" ]; do
-      _b_args="$_b_args 0"
-      if [ -n "$_b_json_args" ]; then _b_json_args="$_b_json_args,0"; else _b_json_args="0"; fi
-      _b_cnt=$((_b_cnt + 1))
-    done
+    if [ "$BATCH_ELF_DYNAMIC" != "1" ]; then
+      while [ "$_b_cnt" -lt "$_batch_base_max" ]; do
+        _b_args="$_b_args 0"
+        if [ -n "$_b_json_args" ]; then _b_json_args="$_b_json_args,0"; else _b_json_args="0"; fi
+        _b_cnt=$((_b_cnt + 1))
+      done
+    fi
     if [ -n "$FIELDS_SPEC" ]; then
       _b_fields_json=""
       _b_fields_txt=""
