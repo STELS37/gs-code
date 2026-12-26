@@ -231,7 +231,11 @@ effect(mmap, net_tcp, write, read, close) fn ge_tcp_rpc_e2e(mem:int, tree_head:i
   let srv_tx = mem + 102528 in
   let cli_rx = mem + 102592 in
   let pay = mem + 102656 in
-  let f_len = ge_gsd1_encode(cli_tx, 7, pay, 0) in
+  let _tv0 = gepw16_ge_put_u64_le(cli_tx, 0, 5) in
+  let _tv1 = gepw16_ge_put_u64_le(cli_tx, 8, 0) in
+  let _so1 = acc >= 0 ? sys_setsockopt(acc, 1, 20, cli_tx + ((_tv0 + _tv1) & 0), 16) : 0 in
+  let _so2 = acc >= 0 ? sys_setsockopt(acc, 1, 21, cli_tx + (_so1 & 0), 16) : 0 in
+  let f_len = ge_gsd1_encode(cli_tx + (_so2 & 0), 7, pay, 0) in
   let nw = (acc >= 0 && f_len == 8) ? sys_write(cli, cli_tx, 8) : 0 in
   let nr = nw == 8 ? sys_read(acc, srv_rx, 8) : 0 in
   let m_ok = (nr == 8 && (buf_byte(srv_rx, 0) & 255) == 71 && (buf_byte(srv_rx, 1) & 255) == 83 && (buf_byte(srv_rx, 2) & 255) == 68 && (buf_byte(srv_rx, 3) & 255) == 49 && (buf_byte(srv_rx, 4) & 255) == 7 && (buf_byte(srv_rx, 7) & 255) == 0) ? 1 : 0 in

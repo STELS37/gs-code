@@ -165,13 +165,21 @@ effect(net_tcp, close, mmap) fn gr_close_slot(b:int, efd:int, slot:int, is_eof:i
     (z0 + z1 + z2 + z3 + z4 + z5) * 0
   );
 
+effect(net_tcp, mmap) fn gr_set_client_to(afd:int, tv:int) -> int =
+  let u0 = gr_wr64(tv, 0, 5) in
+  let u1 = gr_wr64(tv, 8, 0) in
+  let s1 = sys_setsockopt(afd, 1, 20, tv + ((u0 + u1) & 0), 16) in
+  let s2 = sys_setsockopt(afd, 1, 21, tv + (s1 & 0), 16) in
+  (s1 + s2) & 0;
+
 effect(net_tcp, close, mmap) fn gr_accept_one(b:int, efd:int, lfd:int) -> int =
   let afd = sys_accept4(lfd, 0, 0, 2048 | 524288) in
   afd == -11 ? (let z = gr_inc(b, 2592, 1) in 0 + z * 0) : (
     afd < 0 ? (let z = gr_inc(b, 2608, 1) in -1 + z * 0) : (
       let slot = gr_find_free_slot(b) in
       slot < 0 ? (let c = sys_close(afd) in let z = gr_inc(b, 2608, 1) in -2 + (c + z) * 0) : (
-        let z0 = gr_wr64(b, 1024 + slot * 8, afd) in
+        let _to = gr_set_client_to(afd, b + 2800) in
+        let z0 = gr_wr64(b, 1024 + slot * 8, afd + (_to & 0)) in
         let ec = gr_epoll_add(b, efd, afd, 1 | 8192, slot + 1) in
         ec < 0 ? (let c = sys_close(afd) in let z1 = gr_wr64(b, 1024 + slot * 8, -1) in -3 + (c + z1) * 0) : (
           let act = gr_rd64(b, 2560) + 1 in

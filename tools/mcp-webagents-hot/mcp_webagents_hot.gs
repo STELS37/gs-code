@@ -545,7 +545,8 @@ effect(net_tcp, openat, read, write, close, mmap) fn mh_dispatch_ev(acc:int, k:i
   fd == lfd ?
     (let cfd = sys_accept(lfd, 0, 0) in
      cfd < 0 ? acc :
-     (let _ea = mh_epoll_add(efd, cfd, 8193, cfd, ev) in
+     (let _to = mh_set_client_to(cfd, mem + 60672) in
+      let _ea = mh_epoll_add(efd, cfd + (_to & 0), 8193, cfd, ev) in
       acc + (_ea & 0))) :
     ((events & 8216) != 0 ?
        (let _ed = sys_epoll_ctl(efd, 2, fd, 0) in
@@ -598,12 +599,26 @@ effect(net_tcp, openat, read, write, close, mmap) fn mh_run_server(mem:int, port
    let served = iterate(mh_epoll_step, nloop, 0, sctx + ((_c0 + _c1 + _c2 + _c3 + _c4 + _c5 + _c6) & 0)) in let _ce = sys_close(efd + (served & 0)) in let _cl = sys_close(lfd + (_ce & 0)) in
    0 + (_cl & 0));
 
+effect(net_tcp, mmap) fn mh_set_client_to(cfd:int, tv:int) -> int =
+  let u0 = mh_put64(tv, 0, 5) in
+  let u1 = mh_put64(tv, 8, 0) in
+  let s1 = sys_setsockopt(cfd, 1, 20, tv + ((u0 + u1) & 0), 16) in
+  let s2 = sys_setsockopt(cfd, 1, 21, tv + (s1 & 0), 16) in
+  (s1 + s2) & 0;
+
+effect(mmap, proc) fn mh_ignore_sigpipe(act:int) -> int =
+  let z0 = mh_put64(act, 0, 1) in
+  let z1 = mh_put64(act, 8, 0) in
+  let z2 = mh_put64(act, 16, 0) in
+  let z3 = mh_put64(act, 24, 0) in
+  sys_rt_sigaction(13, act + ((z0 + z1 + z2 + z3) & 0), 0, 8) & 0;
+
 effect(net_tcp, openat, read, write, close, mmap) fn mh_cli_start(mem:int, sp:int, argc:int, a1:int) -> int =
   let port = a1 != 0 ? mh_parse_u(a1, 0, 6) : 18411 in let max_req = argc >= 3 ? mh_parse_u(cli_argv_ptr(2), 0, 10) : 0 in
   let root = argc >= 4 ? cli_argv_ptr(3) : (sp + 328) in let rlen = argc >= 4 ? mh_strlen(root, 256) : 4 in
   mh_run_server(mem, port, max_req, root, rlen);
 
-effect(net_tcp, openat, read, write, close, mmap, exit_group) fn main(x:int) -> int =
-  let mem = sys_mmap_rw(65536) in let sp = mem + 58368 in let _ip = mh_init_pool(sp) in let argc = cli_argc() in
+effect(net_tcp, proc, openat, read, write, close, mmap, exit_group) fn main(x:int) -> int =
+  let mem = sys_mmap_rw(65536) in let _sig = mh_ignore_sigpipe(mem + 60672) in let sp = mem + 58368 in let _ip = mh_init_pool(sp) in let argc = cli_argc() in
   let a1 = argc >= 2 ? cli_argv_ptr(1) : 0 in let is_st = a1 != 0 && mh_gb(a1, 0) == 45 && mh_gb(a1, 1) == 45 && mh_gb(a1, 2) == 115 ? 1 : 0 in
   is_st == 1 ? mh_selftest(mem + (_ip & 0)) : mh_cli_start(mem, sp + (_ip & 0), argc, a1);

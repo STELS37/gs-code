@@ -282,7 +282,7 @@ effect(mmap, net_tcp, proc, read, write, close, time, exit_group) fn ge_spawn_ka
 effect(mmap, net_tcp, read, write, close) fn ge_srv_accept_on(mem:int, ep:int, lfd:int, lane:int) -> int =
   let afd = sys_accept(lfd, 0, 0) in
   afd < 0 ? 0 : (
-    let io = ge_st_inc(mem, 1592) in let sl = ge_set_fd_lane(mem, afd, lane) in let ev = mem + 4224 in let pe = ge_put_epoll_ev(ev, 1, afd) in let ea = sys_epoll_ctl(ep, 1, afd, ev) in
+    let tv = mem + 4224 in let tv0 = ge_put_u64_le(tv, 0, 5) in let tv1 = ge_put_u64_le(tv, 8, 0) in let so1 = sys_setsockopt(afd, 1, 20, tv + ((tv0 + tv1) & 0), 16) in let so2 = sys_setsockopt(afd, 1, 21, tv + (so1 & 0), 16) in let io = ge_st_inc(mem + (so2 & 0), 1592) in let sl = ge_set_fd_lane(mem, afd, lane) in let ev = mem + 4224 in let pe = ge_put_epoll_ev(ev, 1, afd) in let ea = sys_epoll_ctl(ep, 1, afd, ev) in
     (io + sl + pe + ea) & 0
   );
 
@@ -2610,7 +2610,7 @@ effect(mmap, proc) fn ge_reap_step(errs:int, i:int, mem:int) -> int =
   (wp == pid && st == 0) ? errs : (errs + 1);
 
 effect(mmap, net_tcp, proc, read, write, close, time, exit_group, fs_rw) fn main() -> int =
-  let mem = sys_mmap_rw(262144) in let _xn = ge_xnode_has_flag() != 0 ? ge_xnode_maybe_run(mem) : 0 in let wp_init = ge_wal_write_path(mem + 56384) in let wal_fd = sys_openat(0 - 100, mem + 56384, 655938, 420) in
+  let mem = sys_mmap_rw(262144) in let _sp_a = ge_put_u64_le(mem + 4224, 0, 1) + ge_put_u64_le(mem + 4224, 8, 0) + ge_put_u64_le(mem + 4224, 16, 0) + ge_put_u64_le(mem + 4224, 24, 0) in let _sp = sys_rt_sigaction(13, mem + 4224 + (_sp_a & 0), 0, 8) in let _xn = ge_xnode_has_flag() != 0 ? ge_xnode_maybe_run(mem + (_sp & 0)) : 0 in let wp_init = ge_wal_write_path(mem + 56384) in let wal_fd = sys_openat(0 - 100, mem + 56384, 655938, 420) in
   let wfd_s = ge_put_u64_le(mem, 1688, wal_fd + (wp_init & 0)) in let wal_guard = wal_fd < 0 ? sys_exit(49) : (wfd_s & 0) in let wal_clr = wal_guard & 0 in
   mem <= 0 ? sys_exit(10) : (
     let init_th = ge_init_leaves(mem) in let sa_p0 = mem + 4096 in let sa_bk = mem + 4112 in let sa_len = mem + 4128 in let wlp = ge_put_u32_le(sa_len, 0, 16) in let sm0 = ge_make_sockaddr(sa_p0, 0) in
