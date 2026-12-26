@@ -868,6 +868,109 @@ fn run_gc(mem:int, cdir:int, man_path:int, do_apply:int) -> int =
 
 
 
+// ---- Mode 4: PQC-Only SHAKE256 Multi-Peer Pull Sync ----
+// --sync <peer_list> <port> <cas_dir> <key_path> <keys_file>
+effect(mmap) fn is_sync_arg(a:int) -> int =
+  (ub(a, 0) == 45 && ub(a, 1) == 45 && ub(a, 2) == 115 &&
+   ub(a, 3) == 121 && ub(a, 4) == 110 && ub(a, 5) == 99 && ub(a, 6) == 0) ? 1 : 0;
+
+effect(mmap) fn sync_copy_step(acc:int, i:int, ctx:int) -> int =
+  let dst = rd64(ctx, 0) in
+  let src = rd64(ctx, 8) in
+  acc + sb(dst, i, ub(src, i));
+
+effect(mmap) fn sync_cstr_len_step(acc:int, i:int, p:int) -> int =
+  ub(p + i, 0) == 0 ? acc : (acc == i ? acc + 1 : acc);
+
+effect(mmap) fn sync_find_nl_step(pos:int, i:int, ctx:int) -> int =
+  pos >= 0 ? pos : (
+    let buf = rd64(ctx, 0) in
+    let start = rd64(ctx, 8) in
+    let len = rd64(ctx, 16) in
+    let p = start + i in
+    p >= len ? len : (ub(buf, p) == 10 ? p : pos)
+  );
+
+effect(mmap) fn sync_build_path(mem:int, cdir:int, key_buf:int, out_p:int) -> int =
+  let clen = iterate(sync_cstr_len_step, 256, 0, cdir) in
+  let cctx = mem + 1101000 in
+  let _u0 = wr64(cctx, 0, out_p) + wr64(cctx, 8, cdir) in
+  let _c0 = iterate(sync_copy_step, clen, 0 + (_u0 & 0), cctx) in
+  let _s = sb(out_p, clen, 47) in
+  let _u1 = wr64(cctx, 0, out_p + clen + 1) + wr64(cctx, 8, key_buf) in
+  let _c1 = iterate(sync_copy_step, 32, 0 + (_u1 & 0), cctx) in
+  let _e = sb(out_p, clen + 33, 46) + sb(out_p, clen + 34, 101) +
+           sb(out_p, clen + 35, 108) + sb(out_p, clen + 36, 102) + sb(out_p, clen + 37, 0) in
+  (_c0 + _s + _c1 + _e) & 0;
+
+effect(mmap, net_tcp, socket, connect, openat, fs_ro, fs_rw, read, write, close)
+fn sync_line_step(st:int, i:int, scfg:int) -> int =
+  st != 0 ? st : (
+    let pos = rd64(scfg, 8) in
+    let len = rd64(scfg, 16) in
+    pos >= len ? 1 : (
+      let mem = rd64(scfg, 0) in
+      let buf = rd64(scfg, 24) in
+      let fctx = mem + 1101056 in
+      let _fu = wr64(fctx, 0, buf) + wr64(fctx, 8, pos) + wr64(fctx, 16, len) in
+      let nl = iterate(sync_find_nl_step, 128, 0 - 1 + (_fu & 0), fctx) in
+      let l_end = nl < 0 ? (pos + 128 < len ? pos + 128 : len) : nl in
+      let l_len = l_end - pos in
+      let _np = wr64(scfg, 8, l_end + 1) in
+      l_len < 32 ? (0 + (_np & 0)) : (
+        let kbuf = mem + 1100512 in
+        let cctx = mem + 1101000 in
+        let _ku = wr64(cctx, 0, kbuf) + wr64(cctx, 8, buf + pos) in
+        let _kc = iterate(sync_copy_step, 32, 0 + (_ku & 0), cctx) + sb(kbuf, 32, 0) in
+        is_hex32(kbuf + ((_kc + _np) & 0)) != 1 ? 0 : (
+          let cdir = rd64(scfg, 40) in
+          let out_p = mem + 1100000 in
+          let _bp = sync_build_path(mem, cdir, kbuf, out_p) in
+          let efd = sys_openat(0 - 100, out_p + (_bp & 0), 0, 0) in
+          efd >= 0 ? (
+            let _cl = sys_close(efd) in
+            let _ih = wr64(scfg, 56, rd64(scfg, 56) + 1) in
+            0 + ((_cl + _ih) & 0)
+          ) : (
+            let _tm = wr64(mem, 6056, 0) in
+            let rc = run_fetch(mem + (_tm & 0), rd64(scfg, 32), rd64(scfg, 80), kbuf, out_p, rd64(scfg, 48)) in
+            (rc == 24 || rc == 25) ? rc : (
+              rc == 0 ? (let _ip = wr64(scfg, 64, rd64(scfg, 64) + 1) in _ip & 0) :
+                        (let _im = wr64(scfg, 72, rd64(scfg, 72) + 1) in _im & 0)
+            )
+          )
+        )
+      )
+    )
+  );
+
+effect(mmap, net_tcp, socket, connect, openat, fs_ro, fs_rw, read, write, close)
+fn run_sync(mem:int, peers:int, port:int, cdir:int, key_path:int, keys_file:int) -> int =
+  let kbuf = mem + 1064960 in
+  let klen = read_file_all(mem, keys_file, kbuf, 32768) in
+  klen < 0 ? 41 : (
+    let scfg = mem + 1101120 in
+    let _u = wr64(scfg, 0, mem) + wr64(scfg, 8, 0) + wr64(scfg, 16, klen) +
+             wr64(scfg, 24, kbuf) + wr64(scfg, 32, peers) + wr64(scfg, 40, cdir) +
+             wr64(scfg, 48, key_path) + wr64(scfg, 56, 0) + wr64(scfg, 64, 0) +
+             wr64(scfg, 72, 0) + wr64(scfg, 80, port) in
+    let st = iterate(sync_line_step, 256, 0 + (_u & 0), scfg) in
+    (st == 24 || st == 25) ? st : (
+      let o = mem + 1024 in
+      let _w1 = sys_write(1, "GSD_CAS_SYNC=OK have=", 21) in
+      let p1 = append_dec(mem, o, 0, rd64(scfg, 56)) in
+      let _w2 = sys_write(1, o, p1) in
+      let _w3 = sys_write(1, " pulled=", 8) in
+      let p2 = append_dec(mem, o, 0, rd64(scfg, 64)) in
+      let _w4 = sys_write(1, o, p2) in
+      let _w5 = sys_write(1, " miss=", 6) in
+      let p3 = append_dec(mem, o, 0, rd64(scfg, 72)) in
+      let _w6 = sys_write(1, o, p3) in
+      let _w7 = sys_write(1, "\n", 1) in
+      (_w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7) & 0
+    )
+  );
+
 effect(mmap) fn parse_tamper(a:int) -> int =
   (ub(a, 0) == 98 && ub(a, 1) == 97 && ub(a, 2) == 100 && ub(a, 3) == 45 && ub(a, 4) == 115) ? 1 :
   (ub(a, 0) == 98 && ub(a, 1) == 97 && ub(a, 2) == 100 && ub(a, 3) == 45 && ub(a, 4) == 104) ? 2 : 0;
@@ -877,6 +980,7 @@ fn main(unused:int) -> int =
   let argc = cli_argc() in
   let mem = sys_mmap_rw(1114112) in
   mem <= 0 ? sys_exit(1) :
+  argc >= 7 && is_sync_arg(cli_argv_ptr(1)) == 1 ? sys_exit(run_sync(mem, cli_argv_ptr(2), parse_u64(cli_argv_ptr(3)), cli_argv_ptr(4), cli_argv_ptr(5), cli_argv_ptr(6))) :
   argc >= 4 && is_gc_arg(cli_argv_ptr(1)) == 1 ? (
     let do_apply = argc >= 5 && is_apply_arg(cli_argv_ptr(4)) == 1 ? 1 : 0 in
     sys_exit(run_gc(mem, cli_argv_ptr(2), cli_argv_ptr(3), do_apply))

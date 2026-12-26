@@ -3701,7 +3701,7 @@ effect(mmap, net_tcp, read, write, close, fs_rw, fs_ro)
 fn ge_mesh_d_epoch_step(done:int, i:int, dctx:int) -> int =
   done != 0 ? done : iterate(ge_mesh_d_step, 1024, 0, dctx);
 
-effect(mmap, net_tcp, read, write, close, exit_group, fs_rw)
+effect(mmap, net_tcp, read, write, close, exit_group, fs_rw, fs_ro)
 fn ge_xnode_mesh_daemon(mem:int, req:int) -> int =
   let kbuf = mem + 115200 in
   let kok = ge_auth_load_key_req(mem, req, kbuf) in
@@ -3765,7 +3765,8 @@ fn ge_xnode_mesh_daemon(mem:int, req:int) -> int =
       let _tz = ge_put_u64_le(mem + 120980, 0, 0) in
       let _iz = ge_put_u64_le(mem + 120988, 0, 0) in
       let _pp = ge_mesh_peers_autopoll(mem, dctx + ((_bz + _tz + _iz) & 0)) in
-      let st = iterate(ge_mesh_d_epoch_step, 1000000000, 0, dctx + (_pp & 0)) in
+      let _aw = gsa_get_amem(mem) in
+      let st = iterate(ge_mesh_d_epoch_step, 1000000000, 0, dctx + ((_pp + _aw) & 0)) in
       let _cu = ufd >= 0 ? (sys_close(ufd) + (sys_unlinkat(0 - 100, mem + 121000, 0) & 0)) : 0 in
       let _ce = sys_close(ep) in
       let _cl = sys_close(lfd) in
