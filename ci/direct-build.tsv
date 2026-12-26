@@ -317,3 +317,10 @@
 .gs-cache/cas/gsd_gsd_core.elf	default	0	@GS_SEED@	--det-compile	tools/gsd/gsd_core.gs	.gs-cache/cas/gsd_gsd_core.elf	--cli
 .gs-cache/cas/mcp_webagents_hot.elf	default	0	@GS_SEED@	--det-compile	tools/mcp-webagents-hot/mcp_webagents_hot.gs	.gs-cache/cas/mcp_webagents_hot.elf	--cli
 .gs-cache/cas/gs_egress_exec.elf	default	0	@GS_SEED@	--det-compile	tools/gs-fleet-monitor/gs_egress_exec.gs	.gs-cache/cas/gs_egress_exec.elf	--dep	std/net_contract.gs	--dep	std/policy-eval.gs	--cli	--regions	0	--scalars	0
+.gs-cache/cas/edge_proxy.elf	default	0	@GS_SEED@	--det-compile	apps/pure-gs/edge-proxy/main.gs	.gs-cache/cas/edge_proxy.elf	--cli
+.gs-cache/cas/gs_game_60fps_exam.elf	default	0	@GS_SEED@	--det-compile	apps/pure-gs/game-exam-60fps/gs_game_60fps_exam.gs	.gs-cache/cas/gs_game_60fps_exam.elf	--cli
+.gs-cache/cas/game_loop.elf	default	0	@GS_SEED@	--det-compile	apps/pure-gs/game-loop/main.gs	.gs-cache/cas/game_loop.elf	--cli
+.gs-cache/cas/pqc_vpn_proto.elf	default	0	@GS_SEED@	--det-compile	apps/pure-gs/myvpn/pqc_vpn_proto.gs	.gs-cache/cas/pqc_vpn_proto.elf	--cli
+.gs-cache/cas/pqc_vpn_tun_probe.elf	default	0	@GS_SEED@	--det-compile	apps/pure-gs/myvpn/pqc_vpn_tun_probe.gs	.gs-cache/cas/pqc_vpn_tun_probe.elf	--cli
+.gs-cache/cas/pqc_vpn_udp_live.elf	default	0	@GS_SEED@	--det-compile	apps/pure-gs/myvpn/pqc_vpn_udp_live.gs	.gs-cache/cas/pqc_vpn_udp_live.elf	--cli
+.gs-cache/cas/gs_driver_core_cli.elf	default	0	@GS_SEED@	--det-compile	selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs	.gs-cache/cas/gs_driver_core_cli.elf	--cli
