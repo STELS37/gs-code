@@ -4646,6 +4646,37 @@
       "failure_tags": [
         "compute_pool_multiproc_e2e_fail"
       ]
+    },
+    {
+      "id": "aarch64-seccomp-prologue-gate",
+      "category": "security",
+      "source": "integration/multiarch-seccomp-gate/aarch64_seccomp_prologue_gate.gs",
+      "inputs": [
+        "integration/multiarch-seccomp-gate/aarch64_seccomp_prologue_gate.gs",
+        "src/selfhost/aarch64-elf.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "AArch64 fail-closed prctl+seccomp startup prologue ELF64 emitter and encoding verifier passes deterministically under env -i PATH=\"\""
+      },
+      "real_failures": [
+        "a64_prctl_prologue_drift",
+        "a64_seccomp_fprog_misaligned",
+        "a64_fail_closed_stub_missing",
+        "a64_prologue_nondeterminism"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/aarch64_seccomp_prologue_gate.elf\"; T2=\"$(mktemp /tmp/gs_a64p2.XXXXXX)\"; trap 'rm -f \"$T2\"' EXIT; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/multiarch-seccomp-gate/aarch64_seccomp_prologue_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/multiarch-seccomp-gate/aarch64_seccomp_prologue_gate.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/multiarch-seccomp-gate/aarch64_seccomp_prologue_gate.gs \"$T2\" --cli --regions 0 --scalars 0 >/dev/null && cmp -s \"$CAS\" \"$T2\" && OUT=$(env -i PATH=\"\" \"$CAS\") && test \"$OUT\" = \"A64_PROLOGUE_OK\""
+      ],
+      "status": "active",
+      "tool": "gs-seed"
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",

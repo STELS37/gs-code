@@ -286,3 +286,71 @@ fn a64_seccomp_filter_caps(p:int, allow_time:int, allow_fs_ro:int, allow_fs_rw:i
   let r2 = a64_bpf_allow_opt(p, r1, allow_proc, a64_sys_wait4()) in
   let r3 = a64_bpf_allow_opt(p, r2, allow_proc, a64_sys_pipe2()) in
   a64_bpf_ins(p, r3, 6, 0, 0, a64_seccomp_ret_kill_process());
+
+// -----------------------------------------------------------------------------
+// Direct AArch64 seccomp-BPF fail-closed startup prologue (zero-libc)
+// -----------------------------------------------------------------------------
+
+fn a64_movk_x(rd:int, imm16:int, hw:int) -> int
+  requires rd >= 0 && rd <= 31 && imm16 >= 0 && imm16 <= 65535 && hw >= 0 && hw <= 3
+  = 4068474880 + hw * 2097152 + imm16 * 32 + rd;  // 0xF2800000
+
+fn a64_cbnz_x(rt:int, signed_words:int) -> int
+  requires rt >= 0 && rt <= 31
+  = 3036676096 + (signed_words & 524287) * 32 + rt;  // 0xB5000000
+
+effect(mmap) fn a64_emit_u32_le(b:int, o:int, v:int) -> int =
+  let _0 = a64_bpf_sb(b, o,     v & 255) in
+  let _1 = a64_bpf_sb(b, o + 1, (v >> 8) & 255) in
+  let _2 = a64_bpf_sb(b, o + 2, (v >> 16) & 255) in
+  let _3 = a64_bpf_sb(b, o + 3, (v >> 24) & 255) in
+  o + 4 + ((_0 + _1 + _2 + _3) & 0);
+
+effect(mmap) fn a64_emit_u64_le(b:int, o:int, v:int) -> int =
+  let o1 = a64_emit_u32_le(b, o, v & 4294967295) in
+  a64_emit_u32_le(b, o1, (v >> 32) & 4294967295);
+
+// Emits Linux 64-bit LE struct sock_fprog (16 bytes: u16 len, 6B pad, u64 filter_ptr).
+effect(mmap) fn a64_sock_fprog_emit(b:int, off:int, insn_count:int, filt_va:int) -> int =
+  let _0 = a64_bpf_sb(b, off,     insn_count & 255) in
+  let _1 = a64_bpf_sb(b, off + 1, (insn_count >> 8) & 255) in
+  let _2 = a64_bpf_sb(b, off + 2, 0) in
+  let _3 = a64_bpf_sb(b, off + 3, 0) in
+  let _4 = a64_bpf_sb(b, off + 4, 0) in
+  let _5 = a64_bpf_sb(b, off + 5, 0) in
+  let _6 = a64_bpf_sb(b, off + 6, 0) in
+  let _7 = a64_bpf_sb(b, off + 7, 0) in
+  let _p = a64_emit_u64_le(b, off + 8, filt_va) in
+  _p + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0);
+
+// Self-contained fail-closed startup prologue: 22 A64 instructions (88 bytes).
+// [0..7]   prctl(PR_SET_NO_NEW_PRIVS=38, 1, 0, 0, 0) -> cbnz x0, fail_prctl ([16])
+// [8..15]  seccomp(SECCOMP_SET_MODE_FILTER=1, 0, &fprog) -> cbnz x0, fail_seccomp ([19]); b +7 ([22])
+// [16..18] fail_prctl:   exit_group(fail_prctl_exit)
+// [19..21] fail_seccomp: exit_group(fail_seccomp_exit)
+fn a64_seccomp_prologue_words() -> int ensures result == 22 = 22;
+
+effect(mmap)
+fn a64_seccomp_prologue_emit(b:int, off:int, fprog_va:int, fail_prctl_exit:int, fail_seccomp_exit:int) -> int =
+  let o0  = a64_emit_u32_le(b, off, a64_movz_x(0, a64_pr_set_no_new_privs())) in
+  let o1  = a64_emit_u32_le(b, o0,  a64_movz_x(1, 1)) in
+  let o2  = a64_emit_u32_le(b, o1,  a64_movz_x(2, 0)) in
+  let o3  = a64_emit_u32_le(b, o2,  a64_movz_x(3, 0)) in
+  let o4  = a64_emit_u32_le(b, o3,  a64_movz_x(4, 0)) in
+  let o5  = a64_emit_u32_le(b, o4,  a64_movz_x(8, a64_sys_prctl())) in
+  let o6  = a64_emit_u32_le(b, o5,  3556769793) in  // svc #0 (0xD4000001)
+  let o7  = a64_emit_u32_le(b, o6,  a64_cbnz_x(0, 9)) in
+  let o8  = a64_emit_u32_le(b, o7,  a64_movz_x(0, a64_seccomp_set_mode_filter())) in
+  let o9  = a64_emit_u32_le(b, o8,  a64_movz_x(1, 0)) in
+  let o10 = a64_emit_u32_le(b, o9,  a64_movz_x(2, fprog_va & 65535)) in
+  let o11 = a64_emit_u32_le(b, o10, a64_movk_x(2, (fprog_va >> 16) & 65535, 1)) in
+  let o12 = a64_emit_u32_le(b, o11, a64_movz_x(8, a64_sys_seccomp())) in
+  let o13 = a64_emit_u32_le(b, o12, 3556769793) in  // svc #0 (0xD4000001)
+  let o14 = a64_emit_u32_le(b, o13, a64_cbnz_x(0, 5)) in
+  let o15 = a64_emit_u32_le(b, o14, a64_b_rel(7)) in
+  let o16 = a64_emit_u32_le(b, o15, a64_movz_x(0, fail_prctl_exit & 65535)) in
+  let o17 = a64_emit_u32_le(b, o16, a64_movz_x(8, a64_sys_exit_group())) in
+  let o18 = a64_emit_u32_le(b, o17, 3556769793) in  // svc #0 (0xD4000001)
+  let o19 = a64_emit_u32_le(b, o18, a64_movz_x(0, fail_seccomp_exit & 65535)) in
+  let o20 = a64_emit_u32_le(b, o19, a64_movz_x(8, a64_sys_exit_group())) in
+  a64_emit_u32_le(b, o20, 3556769793);              // svc #0 (0xD4000001)
