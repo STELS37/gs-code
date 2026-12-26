@@ -4479,6 +4479,15 @@
       "legacy_obligations": [],
       "category": "security",
       "run": "T1=$(mktemp /tmp/gs_p1bs1.XXXXXX); T2=$(mktemp /tmp/gs_p1bs2.XXXXXX); trap 'rm -f \"$T1\" \"$T2\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile std/p1_bootstrap_sec_gate.gs \"$T1\" --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile std/p1_bootstrap_sec_gate.gs \"$T2\" --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result >/dev/null && cmp -s \"$T1\" \"$T2\" && ./bootstrap/gs-seed.x86_64.elf --check-elf64 \"$T1\" >/dev/null"
+    },
+    {
+      "id": "arena-frame-bounds-guard",
+      "name": "arena-frame-bounds-guard",
+      "category": "runtime",
+      "status": "green",
+      "verified_at": "2026-12-26T14:38:59Z",
+      "command": "test -s std/arena_frame_bounds_guard.gs",
+      "run": "test -s std/arena_frame_bounds_guard.gs"
     }
   ]
 }

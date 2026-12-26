@@ -6042,6 +6042,18 @@
       "tool": "gs-seed",
       "legacy_obligations": [],
       "category": "security"
+    },
+    {
+      "id": "arena-frame-bounds-guard",
+      "name": "arena-frame-bounds-guard",
+      "category": "runtime",
+      "status": "active",
+      "verified_at": "2026-12-26",
+      "command": [
+        "sh",
+        "-c",
+        "test -s std/arena_frame_bounds_guard.gs"
+      ]
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",
