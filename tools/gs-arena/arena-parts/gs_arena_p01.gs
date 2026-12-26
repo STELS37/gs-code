@@ -847,6 +847,7 @@ fn cat_n(dst:int, pos:int, src:int, n:int) -> int =
   let z = wb(dst + pos, w, 0) in
   (pos + w) + (z & 0);
 
+effect(read, write)
 fn wr_all_step(got:int, i:int, fd:int, buf:int, n:int) -> int =
   got >= n ? got :
   let w = sys_write(fd, buf + got, n - got) in
@@ -855,6 +856,7 @@ fn wr_all(fd:int, buf:int, n:int) -> int =
   n <= 0 ? 0 : iterate(wr_all_step, 64, 0, fd, buf, n);
 fn emit_c(fd:int, p:int) -> int = wr_all(fd, p, cstrlen(p, 0));
 
+effect(fs_ro)
 fn rd_all_step(got:int, i:int, fd:int, buf:int, cap:int) -> int =
   (got < 0 || got >= cap) ? got :
   let n = sys_read(fd, buf + got, cap - got) in

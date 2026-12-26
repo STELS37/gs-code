@@ -2,6 +2,7 @@ fn rd_all(fd:int, buf:int, cap:int, got0:int) -> int =
   let r = iterate(rd_all_step, 512, got0, fd, buf, cap) in
   r < 0 ? (0 - 1 - r) : r;
 
+effect(fs_ro)
 fn read_file(path:int, buf:int, cap:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? (0 - 1) :
@@ -9,6 +10,7 @@ fn read_file(path:int, buf:int, cap:int) -> int =
   let c = sys_close(fd + (n & 0)) in
   n + (c & 0);
 
+effect(fs_ro)
 fn write_file(path:int, buf:int, n:int) -> int =
   let fd = sys_openat(0 - 100, path, 577, 420) in
   fd < 0 ? (0 - 1) :
@@ -16,10 +18,12 @@ fn write_file(path:int, buf:int, n:int) -> int =
   let c = sys_close(fd + (w & 0)) in
   w + (c & 0);
 
+effect(fs_ro)
 fn file_exists(path:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? 0 : (let c = sys_close(fd) in 1 + (c & 0));
 
+effect(fs_ro)
 fn file_size(path:int, st:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? (0 - 1) :
@@ -117,6 +121,7 @@ fn score_ok(cs:int, bs:int, drop:int) -> int =
   cs >= bs - drop ? 1 : 0;
 
 // /proc/uptime -> monotonic centiseconds * 10 = ms
+effect(fs_ro)
 fn now_ms(ctx:int) -> int =
   let s = rd64(ctx, 0) in
   let b = rd64(ctx, 112) in
@@ -131,6 +136,7 @@ fn now_ms(ctx:int) -> int =
 
 // run_proc(ctx, argv, envp, in_b, in_len, merge_err)
 // captures stdout (and stderr if merge_err==1) into ctx->out_buf (1MB cap)
+effect(fork, execve, wait4, getpid, fs_ro, read, write)
 fn run_proc(ctx:int, argv:int, envp:int, in_b:int, in_len:int, merge_err:int) -> int =
   let pfd = rd64(ctx, 240) in
   let wstat = rd64(ctx, 248) in
@@ -170,6 +176,7 @@ fn run_proc(ctx:int, argv:int, envp:int, in_b:int, in_len:int, merge_err:int) ->
   );
 
 // Run gs_sha256.elf on file path, writes 64-byte hex digest + NUL into dst
+effect(fs_ro, read, write, fork, execve, wait4, getpid)
 fn sha256_file(ctx:int, path:int, dst:int) -> int =
   let argv = rd64(ctx, 136) in
   let env_e = rd64(ctx, 152) in
@@ -182,6 +189,7 @@ fn sha256_file(ctx:int, path:int, dst:int) -> int =
    let z = wb(dst, 64, 0) in
    64 + ((c + z) & 0));
 
+effect(fs_ro)
 fn copy_file(src:int, dst:int, buf:int, cap:int) -> int =
   let n = read_file(src, buf, cap) in
   n < 0 ? (0 - 1) : write_file(dst, buf, n);
@@ -261,6 +269,7 @@ fn fail_kv2(ctx:int, p1:int, v1:int, rc:int) -> int =
   let c = emit_nl(2, s) in
   sys_exit(rc + ((a + b + c) & 0));
 
+effect(fs_ro, read, write, fork, execve, wait4, getpid)
 fn check_regression(ctx:int, cand_path:int) -> int =
   let s = rd64(ctx, 0) in
   let bf = rd64(ctx, 48) in
@@ -290,6 +299,7 @@ fn check_regression(ctx:int, cand_path:int) -> int =
   file_exists(cand_path) == 0 ? fail_kv(ctx, s + O_p_miss_cand(), cand_path) :
   check_reg_body(ctx, bf, cand_path, st);
 
+effect(fs_ro, read, write, fork, execve, wait4, getpid)
 fn check_reg_body(ctx:int, bf:int, cf:int, st:int) -> int =
   let s = rd64(ctx, 0) in
   let b_buf = rd64(ctx, 112) in
@@ -333,6 +343,7 @@ fn check_reg_body(ctx:int, bf:int, cf:int, st:int) -> int =
   ) :
   check_reg_sha(ctx, bc12n, cc12n, bs_arr, cs_arr, sc);
 
+effect(fs_ro, read, write, fork, execve, wait4, getpid)
 fn check_reg_sha(ctx:int, bc12n:int, cc12n:int, bs_arr:int, cs_arr:int, sc:int) -> int =
   let s = rd64(ctx, 0) in
   let wd = rd64(ctx, 104) in
@@ -395,6 +406,7 @@ fn check_reg_limits(ctx:int, bs_arr:int, cs_arr:int, sha_ok:int, sc:int) -> int 
   (w & 0);
 
 // Run compiled 2-scalar i64 zero-libc task ELF under empty env
+effect(fs_ro, read, write, fork, execve, wait4, getpid)
 fn run_task_elf(ctx:int, elf_path:int, a_val:int, b_val:int) -> int =
   let argv = rd64(ctx, 136) in
   let env_e = rd64(ctx, 152) in
@@ -406,6 +418,7 @@ fn run_task_elf(ctx:int, elf_path:int, a_val:int, b_val:int) -> int =
   let n = rd64(ctx, 224) in
   (rc != 0 || n < 8) ? (0 - 999999999999) : rd64(out_b, 0);
 
+effect(fs_ro, read, write, fork, execve, wait4, getpid)
 fn run_gs_build(ctx:int, src:int, out_elf:int) -> int =
   let s = rd64(ctx, 0) in
   let argv = rd64(ctx, 136) in
@@ -423,6 +436,7 @@ fn run_gs_build(ctx:int, src:int, out_elf:int) -> int =
           wr64(argv, 80, 0) in
   run_proc(ctx + (u & 0), argv, env_sh, 0, 0, 1);
 
+effect(fs_ro, read, write, fork, execve, wait4, getpid)
 fn run_gs_autofix(ctx:int, src:int, is_json:int) -> int =
   let s = rd64(ctx, 0) in
   let argv = rd64(ctx, 136) in
@@ -448,6 +462,7 @@ fn build_path2(dst:int, p1:int, p2:int, p3:int) -> int =
   let l2 = cat_c(dst, l1, p2) in
   cat_c(dst, l2, p3);
 
+effect(fs_ro, read, write, fork, execve, wait4, getpid)
 fn run_one_task(ctx:int, id_p:int, dom_p:int, a_val:int, b_val:int, exp_v:int) -> int =
   let s = rd64(ctx, 0) in
   let wd = rd64(ctx, 104) in
@@ -544,6 +559,7 @@ fn append_row_end(ctx:int, ajok:int, d_sha:int, sc:int) -> int =
   append_i(ctx, ajok) + append_ch(ctx, 9) + append_n(ctx, d_sha, 12) + append_ch(ctx, 9) +
   append_i(ctx, sc) + append_ch(ctx, 10);
 
+effect(fs_ro, read, write, fork, execve, wait4, getpid)
 fn tasks_step(pos:int, k:int, ctx:int) -> int =
   let tb = rd64(ctx, 304) in
   let tl = rd64(ctx, 312) in
@@ -570,6 +586,7 @@ fn tasks_step(pos:int, k:int, ctx:int) -> int =
 fn tasks_loop(ctx:int, pos0:int) -> int =
   iterate(tasks_step, 1024, pos0, ctx);
 
+effect(fs_ro)
 fn run_arena_report(ctx:int, rep_path:int) -> int =
   let s = rd64(ctx, 0) in
   let tf = rd64(ctx, 16) in
@@ -627,6 +644,7 @@ fn parse_args_step(i:int, k:int, ctx:int, ac:int) -> int =
 fn parse_args(ctx:int, i0:int, ac:int) -> int =
   ac <= i0 ? 0 : iterate(parse_args_step, ac - i0, i0, ctx, ac);
 
+effect(read, write, fork, execve, wait4, getpid)
 fn record_evo(ctx:int, rep_path:int) -> int =
   let s = rd64(ctx, 0) in
   let ed = rd64(ctx, 336) in
@@ -650,6 +668,7 @@ fn derive_root(dst:int, argv0:int, s:int) -> int =
   sl3 < 0 ? cat_c(dst, 0, s + O_dot()) :
   (sl3 == 0 ? cat_c(dst, 0, s + O_slash()) : cat_n(dst, 0, argv0, sl3));
 
+effect(read, write, fork, execve, wait4, getpid)
 fn run_main(ctx:int) -> int =
   let s = rd64(ctx, 0) in
   let wd = rd64(ctx, 104) in
@@ -709,6 +728,7 @@ fn run_main(ctx:int) -> int =
     )
   );
 
+effect(fork, execve, wait4, getpid)
 fn init_ctx_paths(ctx:int, s:int, paths:int) -> int =
   let root = paths in
   let tf = paths + 512 in
