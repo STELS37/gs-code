@@ -26,6 +26,7 @@ fn run_p3_a() -> int =
            (stun_validate(1, 4, 554869826, 23) == -3 ? 1 : 0) in
   c1 + c2 + c3 + c4;
 
+effect(mem)
 fn run_p3_b() -> int =
   let c5 = (sip_validate_req(1, 20, 1, 11) == 0 ? 1 : 0) + (sip_validate_req(6, 20, 2048, 2058) == 0 ? 1 : 0) +
            (sip_validate_req(0, 20, 1, 11) == -1 ? 1 : 0) + (sip_validate_req(7, 20, 1, 11) == -1 ? 1 : 0) +

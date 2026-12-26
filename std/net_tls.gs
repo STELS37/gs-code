@@ -10,7 +10,6 @@
 import std/hdr_status
 import std/sha256
 import std/sha1
-import std/x25519
 import std/sha256-protocol
 
 // Protocol versions and fixed framing sizes (RFC 8446 §4, §5)
@@ -100,7 +99,6 @@ fn std_tls13_secret_slot_words(slot:int) -> int =
 // === end std/tls13.gs ===
 
 // === begin std/tls13_key_schedule.gs ===
-import std/hmac_sha1
 // std/tls13_key_schedule.gs — RFC 8446 TLS 1.3 HkdfLabel & Schedule Layout Contract (Pure-GS)
 // Enforces label<=255, context<=255, out_len<=64, and "tls13 " prefix framing over std/hkdf.
 

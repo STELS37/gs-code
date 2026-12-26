@@ -836,7 +836,6 @@ fn std_json_pointer_valid_escape(next_ch:int) -> int =
 //   s[3] : value_hi (upper 32 bits of parsed u64)
 //   s[4] : pos (error byte offset or input len on ok)
 import std/math
-import std/quoted_printable
 import std/kv
 
 fn std_val_is_hex_any(ch:int) -> int =
