@@ -484,12 +484,140 @@ effect(read, mmap) fn ghyg_read_fd_step(acc:int, i:int, st:int) -> int =
   n < 0 ? (let u = w34_rob_sset(w34_rob_sset(st, 3, 1), 24, 1) in acc + (u & 0)) :
   n == 0 ? (let u = w34_rob_sset(st, 3, 1) in acc + (u & 0)) : acc + n;
 
+
+/// Exact match for tools/gs-atlas/gs_atlas.gs allowlist (regular-file fd).
+fn ghyg_is_gs_atlas(raw_p:int) -> int =
+  let p = ghyg_skip_dotslash(raw_p) in
+  (ub(p, 0) == 116 && ub(p, 1) == 111 && ub(p, 2) == 111 && ub(p, 3) == 108 && ub(p, 4) == 115 && ub(p, 5) == 47 && ub(p, 6) == 103 && ub(p, 7) == 115 && ub(p, 8) == 45 && ub(p, 9) == 97 && ub(p, 10) == 116 && ub(p, 11) == 108 && ub(p, 12) == 97 && ub(p, 13) == 115 && ub(p, 14) == 47 && ub(p, 15) == 103 && ub(p, 16) == 115 && ub(p, 17) == 95 && ub(p, 18) == 97 && ub(p, 19) == 116 && ub(p, 20) == 108 && ub(p, 21) == 97 && ub(p, 22) == 115 && ub(p, 23) == 46 && ub(p, 24) == 103 && ub(p, 25) == 115 && ub(p, 26) == 0) ? 1 : 0;
+
+/// Exact match for tools/slteshka-gateway/slteshka_gateway_http.gs.
+fn ghyg_sw_is_gw_http(raw_p:int) -> int =
+  let p = ghyg_skip_dotslash(raw_p) in
+  (ub(p, 0) == 116 && ub(p, 1) == 111 && ub(p, 2) == 111 && ub(p, 3) == 108 && ub(p, 4) == 115 && ub(p, 5) == 47 && ub(p, 6) == 115 && ub(p, 7) == 108 && ub(p, 8) == 116 && ub(p, 9) == 101 && ub(p, 10) == 115 && ub(p, 11) == 104 && ub(p, 12) == 107 && ub(p, 13) == 97 && ub(p, 14) == 45 && ub(p, 15) == 103 && ub(p, 16) == 97 && ub(p, 17) == 116 && ub(p, 18) == 101 && ub(p, 19) == 119 && ub(p, 20) == 97 && ub(p, 21) == 121 && ub(p, 22) == 47 && ub(p, 23) == 115 && ub(p, 24) == 108 && ub(p, 25) == 116 && ub(p, 26) == 101 && ub(p, 27) == 115 && ub(p, 28) == 104 && ub(p, 29) == 107 && ub(p, 30) == 97 && ub(p, 31) == 95 && ub(p, 32) == 103 && ub(p, 33) == 97 && ub(p, 34) == 116 && ub(p, 35) == 101 && ub(p, 36) == 119 && ub(p, 37) == 97 && ub(p, 38) == 121 && ub(p, 39) == 95 && ub(p, 40) == 104 && ub(p, 41) == 116 && ub(p, 42) == 116 && ub(p, 43) == 112 && ub(p, 44) == 46 && ub(p, 45) == 103 && ub(p, 46) == 115 && ub(p, 47) == 0) ? 1 : 0;
+
+/// Exact match for tools/gs-fleet-monitor/serverguard_witness.gs.
+fn ghyg_sw_is_witness(raw_p:int) -> int =
+  let p = ghyg_skip_dotslash(raw_p) in
+  (ub(p, 0) == 116 && ub(p, 1) == 111 && ub(p, 2) == 111 && ub(p, 3) == 108 && ub(p, 4) == 115 && ub(p, 5) == 47 && ub(p, 6) == 103 && ub(p, 7) == 115 && ub(p, 8) == 45 && ub(p, 9) == 102 && ub(p, 10) == 108 && ub(p, 11) == 101 && ub(p, 12) == 101 && ub(p, 13) == 116 && ub(p, 14) == 45 && ub(p, 15) == 109 && ub(p, 16) == 111 && ub(p, 17) == 110 && ub(p, 18) == 105 && ub(p, 19) == 116 && ub(p, 20) == 111 && ub(p, 21) == 114 && ub(p, 22) == 47 && ub(p, 23) == 115 && ub(p, 24) == 101 && ub(p, 25) == 114 && ub(p, 26) == 118 && ub(p, 27) == 101 && ub(p, 28) == 114 && ub(p, 29) == 103 && ub(p, 30) == 117 && ub(p, 31) == 97 && ub(p, 32) == 114 && ub(p, 33) == 100 && ub(p, 34) == 95 && ub(p, 35) == 119 && ub(p, 36) == 105 && ub(p, 37) == 116 && ub(p, 38) == 110 && ub(p, 39) == 101 && ub(p, 40) == 115 && ub(p, 41) == 115 && ub(p, 42) == 46 && ub(p, 43) == 103 && ub(p, 44) == 115 && ub(p, 45) == 0) ? 1 : 0;
+
+/// Exact match for tools/gs-swarm-daemon/gsd_sock_status.gs.
+fn ghyg_sw_is_sock_status(raw_p:int) -> int =
+  let p = ghyg_skip_dotslash(raw_p) in
+  (ub(p, 0) == 116 && ub(p, 1) == 111 && ub(p, 2) == 111 && ub(p, 3) == 108 && ub(p, 4) == 115 && ub(p, 5) == 47 && ub(p, 6) == 103 && ub(p, 7) == 115 && ub(p, 8) == 45 && ub(p, 9) == 115 && ub(p, 10) == 119 && ub(p, 11) == 97 && ub(p, 12) == 114 && ub(p, 13) == 109 && ub(p, 14) == 45 && ub(p, 15) == 100 && ub(p, 16) == 97 && ub(p, 17) == 101 && ub(p, 18) == 109 && ub(p, 19) == 111 && ub(p, 20) == 110 && ub(p, 21) == 47 && ub(p, 22) == 103 && ub(p, 23) == 115 && ub(p, 24) == 100 && ub(p, 25) == 95 && ub(p, 26) == 115 && ub(p, 27) == 111 && ub(p, 28) == 99 && ub(p, 29) == 107 && ub(p, 30) == 95 && ub(p, 31) == 115 && ub(p, 32) == 116 && ub(p, 33) == 97 && ub(p, 34) == 116 && ub(p, 35) == 117 && ub(p, 36) == 115 && ub(p, 37) == 46 && ub(p, 38) == 103 && ub(p, 39) == 115 && ub(p, 40) == 0) ? 1 : 0;
+
+/// Exact match for tools/mcp-webagents-hot/mcp_webagents_hot.gs.
+fn ghyg_sw_is_mcp_hot(raw_p:int) -> int =
+  let p = ghyg_skip_dotslash(raw_p) in
+  (ub(p, 0) == 116 && ub(p, 1) == 111 && ub(p, 2) == 111 && ub(p, 3) == 108 && ub(p, 4) == 115 && ub(p, 5) == 47 && ub(p, 6) == 109 && ub(p, 7) == 99 && ub(p, 8) == 112 && ub(p, 9) == 45 && ub(p, 10) == 119 && ub(p, 11) == 101 && ub(p, 12) == 98 && ub(p, 13) == 97 && ub(p, 14) == 103 && ub(p, 15) == 101 && ub(p, 16) == 110 && ub(p, 17) == 116 && ub(p, 18) == 115 && ub(p, 19) == 45 && ub(p, 20) == 104 && ub(p, 21) == 111 && ub(p, 22) == 116 && ub(p, 23) == 47 && ub(p, 24) == 109 && ub(p, 25) == 99 && ub(p, 26) == 112 && ub(p, 27) == 95 && ub(p, 28) == 119 && ub(p, 29) == 101 && ub(p, 30) == 98 && ub(p, 31) == 97 && ub(p, 32) == 103 && ub(p, 33) == 101 && ub(p, 34) == 110 && ub(p, 35) == 116 && ub(p, 36) == 115 && ub(p, 37) == 95 && ub(p, 38) == 104 && ub(p, 39) == 111 && ub(p, 40) == 116 && ub(p, 41) == 46 && ub(p, 42) == 103 && ub(p, 43) == 115 && ub(p, 44) == 0) ? 1 : 0;
+
+/// Exact match for the 5 slteshka daemon .gs files requiring zero literal sys_write(cfd, "...).
+fn ghyg_sw_is_slteshka_daemon(raw_p:int) -> int =
+  let p = ghyg_skip_dotslash(raw_p) in
+  ((ub(p, 0) == 116 && ub(p, 1) == 111 && ub(p, 2) == 111 && ub(p, 3) == 108 && ub(p, 4) == 115 && ub(p, 5) == 47 && ub(p, 6) == 115 && ub(p, 7) == 108 && ub(p, 8) == 116 && ub(p, 9) == 101 && ub(p, 10) == 115 && ub(p, 11) == 104 && ub(p, 12) == 107 && ub(p, 13) == 97 && ub(p, 14) == 45 && ub(p, 15) == 111 && ub(p, 16) == 110 && ub(p, 17) == 101 && ub(p, 18) == 99 && ub(p, 19) == 47 && ub(p, 20) == 115 && ub(p, 21) == 108 && ub(p, 22) == 116 && ub(p, 23) == 101 && ub(p, 24) == 115 && ub(p, 25) == 104 && ub(p, 26) == 107 && ub(p, 27) == 97 && ub(p, 28) == 95 && ub(p, 29) == 111 && ub(p, 30) == 110 && ub(p, 31) == 101 && ub(p, 32) == 99 && ub(p, 33) == 95 && ub(p, 34) == 100 && ub(p, 35) == 97 && ub(p, 36) == 101 && ub(p, 37) == 109 && ub(p, 38) == 111 && ub(p, 39) == 110 && ub(p, 40) == 46 && ub(p, 41) == 103 && ub(p, 42) == 115 && ub(p, 43) == 0) ||
+   (ub(p, 0) == 116 && ub(p, 1) == 111 && ub(p, 2) == 111 && ub(p, 3) == 108 && ub(p, 4) == 115 && ub(p, 5) == 47 && ub(p, 6) == 115 && ub(p, 7) == 108 && ub(p, 8) == 116 && ub(p, 9) == 101 && ub(p, 10) == 115 && ub(p, 11) == 104 && ub(p, 12) == 107 && ub(p, 13) == 97 && ub(p, 14) == 45 && ub(p, 15) == 110 && ub(p, 16) == 111 && ub(p, 17) == 116 && ub(p, 18) == 105 && ub(p, 19) == 102 && ub(p, 20) == 105 && ub(p, 21) == 99 && ub(p, 22) == 97 && ub(p, 23) == 116 && ub(p, 24) == 105 && ub(p, 25) == 111 && ub(p, 26) == 110 && ub(p, 27) == 47 && ub(p, 28) == 115 && ub(p, 29) == 108 && ub(p, 30) == 116 && ub(p, 31) == 101 && ub(p, 32) == 115 && ub(p, 33) == 104 && ub(p, 34) == 107 && ub(p, 35) == 97 && ub(p, 36) == 95 && ub(p, 37) == 110 && ub(p, 38) == 111 && ub(p, 39) == 116 && ub(p, 40) == 105 && ub(p, 41) == 102 && ub(p, 42) == 105 && ub(p, 43) == 99 && ub(p, 44) == 97 && ub(p, 45) == 116 && ub(p, 46) == 105 && ub(p, 47) == 111 && ub(p, 48) == 110 && ub(p, 49) == 95 && ub(p, 50) == 100 && ub(p, 51) == 97 && ub(p, 52) == 101 && ub(p, 53) == 109 && ub(p, 54) == 111 && ub(p, 55) == 110 && ub(p, 56) == 46 && ub(p, 57) == 103 && ub(p, 58) == 115 && ub(p, 59) == 0) ||
+   (ub(p, 0) == 116 && ub(p, 1) == 111 && ub(p, 2) == 111 && ub(p, 3) == 108 && ub(p, 4) == 115 && ub(p, 5) == 47 && ub(p, 6) == 115 && ub(p, 7) == 108 && ub(p, 8) == 116 && ub(p, 9) == 101 && ub(p, 10) == 115 && ub(p, 11) == 104 && ub(p, 12) == 107 && ub(p, 13) == 97 && ub(p, 14) == 45 && ub(p, 15) == 99 && ub(p, 16) == 108 && ub(p, 17) == 105 && ub(p, 18) == 101 && ub(p, 19) == 110 && ub(p, 20) == 116 && ub(p, 21) == 45 && ub(p, 22) == 114 && ub(p, 23) == 101 && ub(p, 24) == 113 && ub(p, 25) == 117 && ub(p, 26) == 101 && ub(p, 27) == 115 && ub(p, 28) == 116 && ub(p, 29) == 47 && ub(p, 30) == 115 && ub(p, 31) == 108 && ub(p, 32) == 116 && ub(p, 33) == 101 && ub(p, 34) == 115 && ub(p, 35) == 104 && ub(p, 36) == 107 && ub(p, 37) == 97 && ub(p, 38) == 95 && ub(p, 39) == 99 && ub(p, 40) == 108 && ub(p, 41) == 105 && ub(p, 42) == 101 && ub(p, 43) == 110 && ub(p, 44) == 116 && ub(p, 45) == 95 && ub(p, 46) == 114 && ub(p, 47) == 101 && ub(p, 48) == 113 && ub(p, 49) == 117 && ub(p, 50) == 101 && ub(p, 51) == 115 && ub(p, 52) == 116 && ub(p, 53) == 95 && ub(p, 54) == 100 && ub(p, 55) == 97 && ub(p, 56) == 101 && ub(p, 57) == 109 && ub(p, 58) == 111 && ub(p, 59) == 110 && ub(p, 60) == 46 && ub(p, 61) == 103 && ub(p, 62) == 115 && ub(p, 63) == 0) ||
+   (ub(p, 0) == 116 && ub(p, 1) == 111 && ub(p, 2) == 111 && ub(p, 3) == 108 && ub(p, 4) == 115 && ub(p, 5) == 47 && ub(p, 6) == 115 && ub(p, 7) == 108 && ub(p, 8) == 116 && ub(p, 9) == 101 && ub(p, 10) == 115 && ub(p, 11) == 104 && ub(p, 12) == 107 && ub(p, 13) == 97 && ub(p, 14) == 45 && ub(p, 15) == 109 && ub(p, 16) == 97 && ub(p, 17) == 105 && ub(p, 18) == 108 && ub(p, 19) == 47 && ub(p, 20) == 115 && ub(p, 21) == 108 && ub(p, 22) == 116 && ub(p, 23) == 101 && ub(p, 24) == 115 && ub(p, 25) == 104 && ub(p, 26) == 107 && ub(p, 27) == 97 && ub(p, 28) == 95 && ub(p, 29) == 109 && ub(p, 30) == 97 && ub(p, 31) == 105 && ub(p, 32) == 108 && ub(p, 33) == 95 && ub(p, 34) == 100 && ub(p, 35) == 97 && ub(p, 36) == 101 && ub(p, 37) == 109 && ub(p, 38) == 111 && ub(p, 39) == 110 && ub(p, 40) == 46 && ub(p, 41) == 103 && ub(p, 42) == 115 && ub(p, 43) == 0) ||
+   (ub(p, 0) == 116 && ub(p, 1) == 111 && ub(p, 2) == 111 && ub(p, 3) == 108 && ub(p, 4) == 115 && ub(p, 5) == 47 && ub(p, 6) == 115 && ub(p, 7) == 108 && ub(p, 8) == 116 && ub(p, 9) == 101 && ub(p, 10) == 115 && ub(p, 11) == 104 && ub(p, 12) == 107 && ub(p, 13) == 97 && ub(p, 14) == 45 && ub(p, 15) == 116 && ub(p, 16) == 114 && ub(p, 17) == 97 && ub(p, 18) == 110 && ub(p, 19) == 115 && ub(p, 20) == 112 && ub(p, 21) == 111 && ub(p, 22) == 114 && ub(p, 23) == 116 && ub(p, 24) == 45 && ub(p, 25) == 97 && ub(p, 26) == 99 && ub(p, 27) == 99 && ub(p, 28) == 111 && ub(p, 29) == 117 && ub(p, 30) == 110 && ub(p, 31) == 116 && ub(p, 32) == 105 && ub(p, 33) == 110 && ub(p, 34) == 103 && ub(p, 35) == 47 && ub(p, 36) == 115 && ub(p, 37) == 108 && ub(p, 38) == 116 && ub(p, 39) == 101 && ub(p, 40) == 115 && ub(p, 41) == 104 && ub(p, 42) == 107 && ub(p, 43) == 97 && ub(p, 44) == 95 && ub(p, 45) == 116 && ub(p, 46) == 97 && ub(p, 47) == 95 && ub(p, 48) == 100 && ub(p, 49) == 97 && ub(p, 50) == 101 && ub(p, 51) == 109 && ub(p, 52) == 111 && ub(p, 53) == 110 && ub(p, 54) == 46 && ub(p, 55) == 103 && ub(p, 56) == 115 && ub(p, 57) == 0)) ? 1 : 0;
+
+/// Exact match for the 16 named files that must define/call write_all_step(.
+fn ghyg_sw_is_req_write_all(raw_p:int) -> int =
+  let p = ghyg_skip_dotslash(raw_p) in
+  (ghyg_sw_is_gw_http(p) == 1 || ghyg_sw_is_witness(p) == 1 ||
+   ghyg_sw_is_sock_status(p) == 1 || ghyg_sw_is_mcp_hot(p) == 1 ||
+   ghyg_sw_is_slteshka_daemon(p) == 1 ||
+   (ub(p, 0) == 116 && ub(p, 1) == 111 && ub(p, 2) == 111 && ub(p, 3) == 108 && ub(p, 4) == 115 && ub(p, 5) == 47 && ub(p, 6) == 103 && ub(p, 7) == 115 && ub(p, 8) == 45 && ub(p, 9) == 109 && ub(p, 10) == 99 && ub(p, 11) == 112 && ub(p, 12) == 45 && ub(p, 13) == 114 && ub(p, 14) == 117 && ub(p, 15) == 110 && ub(p, 16) == 116 && ub(p, 17) == 105 && ub(p, 18) == 109 && ub(p, 19) == 101 && ub(p, 20) == 47 && ub(p, 21) == 109 && ub(p, 22) == 99 && ub(p, 23) == 112 && ub(p, 24) == 95 && ub(p, 25) == 97 && ub(p, 26) == 102 && ub(p, 27) == 117 && ub(p, 28) == 110 && ub(p, 29) == 105 && ub(p, 30) == 120 && ub(p, 31) == 95 && ub(p, 32) == 115 && ub(p, 33) == 101 && ub(p, 34) == 114 && ub(p, 35) == 118 && ub(p, 36) == 101 && ub(p, 37) == 114 && ub(p, 38) == 46 && ub(p, 39) == 103 && ub(p, 40) == 115 && ub(p, 41) == 0) ||
+   (ub(p, 0) == 116 && ub(p, 1) == 111 && ub(p, 2) == 111 && ub(p, 3) == 108 && ub(p, 4) == 115 && ub(p, 5) == 47 && ub(p, 6) == 103 && ub(p, 7) == 115 && ub(p, 8) == 45 && ub(p, 9) == 114 && ub(p, 10) == 117 && ub(p, 11) == 110 && ub(p, 12) == 110 && ub(p, 13) == 101 && ub(p, 14) == 114 && ub(p, 15) == 47 && ub(p, 16) == 103 && ub(p, 17) == 115 && ub(p, 18) == 95 && ub(p, 19) == 109 && ub(p, 20) == 99 && ub(p, 21) == 112 && ub(p, 22) == 95 && ub(p, 23) == 119 && ub(p, 24) == 114 && ub(p, 25) == 97 && ub(p, 26) == 112 && ub(p, 27) == 95 && ub(p, 28) == 103 && ub(p, 29) == 97 && ub(p, 30) == 116 && ub(p, 31) == 101 && ub(p, 32) == 46 && ub(p, 33) == 103 && ub(p, 34) == 115 && ub(p, 35) == 0) ||
+   (ub(p, 0) == 116 && ub(p, 1) == 111 && ub(p, 2) == 111 && ub(p, 3) == 108 && ub(p, 4) == 115 && ub(p, 5) == 47 && ub(p, 6) == 103 && ub(p, 7) == 115 && ub(p, 8) == 45 && ub(p, 9) == 115 && ub(p, 10) == 119 && ub(p, 11) == 97 && ub(p, 12) == 114 && ub(p, 13) == 109 && ub(p, 14) == 45 && ub(p, 15) == 100 && ub(p, 16) == 97 && ub(p, 17) == 101 && ub(p, 18) == 109 && ub(p, 19) == 111 && ub(p, 20) == 110 && ub(p, 21) == 47 && ub(p, 22) == 103 && ub(p, 23) == 115 && ub(p, 24) == 100 && ub(p, 25) == 95 && ub(p, 26) == 109 && ub(p, 27) == 97 && ub(p, 28) == 105 && ub(p, 29) == 110 && ub(p, 30) == 46 && ub(p, 31) == 103 && ub(p, 32) == 115 && ub(p, 33) == 0) ||
+   (ub(p, 0) == 116 && ub(p, 1) == 111 && ub(p, 2) == 111 && ub(p, 3) == 108 && ub(p, 4) == 115 && ub(p, 5) == 47 && ub(p, 6) == 103 && ub(p, 7) == 115 && ub(p, 8) == 45 && ub(p, 9) == 115 && ub(p, 10) == 119 && ub(p, 11) == 97 && ub(p, 12) == 114 && ub(p, 13) == 109 && ub(p, 14) == 45 && ub(p, 15) == 100 && ub(p, 16) == 97 && ub(p, 17) == 101 && ub(p, 18) == 109 && ub(p, 19) == 111 && ub(p, 20) == 110 && ub(p, 21) == 47 && ub(p, 22) == 103 && ub(p, 23) == 115 && ub(p, 24) == 100 && ub(p, 25) == 95 && ub(p, 26) == 98 && ub(p, 27) == 114 && ub(p, 28) == 105 && ub(p, 29) == 100 && ub(p, 30) == 103 && ub(p, 31) == 101 && ub(p, 32) == 95 && ub(p, 33) == 108 && ub(p, 34) == 101 && ub(p, 35) == 97 && ub(p, 36) == 115 && ub(p, 37) == 101 && ub(p, 38) == 95 && ub(p, 39) == 104 && ub(p, 40) == 97 && ub(p, 41) == 108 && ub(p, 42) == 102 && ub(p, 43) == 111 && ub(p, 44) == 112 && ub(p, 45) == 101 && ub(p, 46) == 110 && ub(p, 47) == 46 && ub(p, 48) == 103 && ub(p, 49) == 115 && ub(p, 50) == 0) ||
+   (ub(p, 0) == 116 && ub(p, 1) == 111 && ub(p, 2) == 111 && ub(p, 3) == 108 && ub(p, 4) == 115 && ub(p, 5) == 47 && ub(p, 6) == 103 && ub(p, 7) == 115 && ub(p, 8) == 45 && ub(p, 9) == 115 && ub(p, 10) == 119 && ub(p, 11) == 97 && ub(p, 12) == 114 && ub(p, 13) == 109 && ub(p, 14) == 45 && ub(p, 15) == 100 && ub(p, 16) == 97 && ub(p, 17) == 101 && ub(p, 18) == 109 && ub(p, 19) == 111 && ub(p, 20) == 110 && ub(p, 21) == 47 && ub(p, 22) == 103 && ub(p, 23) == 115 && ub(p, 24) == 100 && ub(p, 25) == 95 && ub(p, 26) == 97 && ub(p, 27) == 102 && ub(p, 28) == 117 && ub(p, 29) == 110 && ub(p, 30) == 105 && ub(p, 31) == 120 && ub(p, 32) == 95 && ub(p, 33) == 101 && ub(p, 34) == 112 && ub(p, 35) == 111 && ub(p, 36) == 108 && ub(p, 37) == 108 && ub(p, 38) == 95 && ub(p, 39) == 116 && ub(p, 40) == 114 && ub(p, 41) == 97 && ub(p, 42) == 110 && ub(p, 43) == 115 && ub(p, 44) == 112 && ub(p, 45) == 111 && ub(p, 46) == 114 && ub(p, 47) == 116 && ub(p, 48) == 46 && ub(p, 49) == 103 && ub(p, 50) == 115 && ub(p, 51) == 0) ||
+   (ub(p, 0) == 116 && ub(p, 1) == 111 && ub(p, 2) == 111 && ub(p, 3) == 108 && ub(p, 4) == 115 && ub(p, 5) == 47 && ub(p, 6) == 103 && ub(p, 7) == 115 && ub(p, 8) == 45 && ub(p, 9) == 115 && ub(p, 10) == 119 && ub(p, 11) == 97 && ub(p, 12) == 114 && ub(p, 13) == 109 && ub(p, 14) == 45 && ub(p, 15) == 100 && ub(p, 16) == 97 && ub(p, 17) == 101 && ub(p, 18) == 109 && ub(p, 19) == 111 && ub(p, 20) == 110 && ub(p, 21) == 47 && ub(p, 22) == 103 && ub(p, 23) == 115 && ub(p, 24) == 100 && ub(p, 25) == 95 && ub(p, 26) == 108 && ub(p, 27) == 111 && ub(p, 28) == 111 && ub(p, 29) == 112 && ub(p, 30) == 95 && ub(p, 31) == 115 && ub(p, 32) == 101 && ub(p, 33) == 114 && ub(p, 34) == 118 && ub(p, 35) == 101 && ub(p, 36) == 114 && ub(p, 37) == 46 && ub(p, 38) == 103 && ub(p, 39) == 115 && ub(p, 40) == 0) ||
+   (ub(p, 0) == 116 && ub(p, 1) == 111 && ub(p, 2) == 111 && ub(p, 3) == 108 && ub(p, 4) == 115 && ub(p, 5) == 47 && ub(p, 6) == 103 && ub(p, 7) == 115 && ub(p, 8) == 45 && ub(p, 9) == 115 && ub(p, 10) == 119 && ub(p, 11) == 97 && ub(p, 12) == 114 && ub(p, 13) == 109 && ub(p, 14) == 45 && ub(p, 15) == 100 && ub(p, 16) == 97 && ub(p, 17) == 101 && ub(p, 18) == 109 && ub(p, 19) == 111 && ub(p, 20) == 110 && ub(p, 21) == 47 && ub(p, 22) == 103 && ub(p, 23) == 115 && ub(p, 24) == 100 && ub(p, 25) == 95 && ub(p, 26) == 114 && ub(p, 27) == 101 && ub(p, 28) == 115 && ub(p, 29) == 105 && ub(p, 30) == 100 && ub(p, 31) == 101 && ub(p, 32) == 110 && ub(p, 33) == 116 && ub(p, 34) == 46 && ub(p, 35) == 103 && ub(p, 36) == 115 && ub(p, 37) == 0)) ? 1 : 0;
+
+/// Match literal "sys_write(" prefix at buffer offset.
+fn ghyg_sw_eq_sys_write(b:int, i:int, n:int) -> int =
+  i + 10 > n ? 0 : (ub(b, i + 0) == 115 && ub(b, i + 1) == 121 && ub(b, i + 2) == 115 && ub(b, i + 3) == 95 && ub(b, i + 4) == 119 && ub(b, i + 5) == 114 && ub(b, i + 6) == 105 && ub(b, i + 7) == 116 && ub(b, i + 8) == 101 && ub(b, i + 9) == 40) ? 1 : 0;
+
+/// Match literal "write_all_step(" at buffer offset.
+fn ghyg_sw_eq_write_all_step(b:int, i:int, n:int) -> int =
+  i + 15 > n ? 0 : (ub(b, i + 0) == 119 && ub(b, i + 1) == 114 && ub(b, i + 2) == 105 && ub(b, i + 3) == 116 && ub(b, i + 4) == 101 && ub(b, i + 5) == 95 && ub(b, i + 6) == 97 && ub(b, i + 7) == 108 && ub(b, i + 8) == 108 && ub(b, i + 9) == 95 && ub(b, i + 10) == 115 && ub(b, i + 11) == 116 && ub(b, i + 12) == 101 && ub(b, i + 13) == 112 && ub(b, i + 14) == 40) ? 1 : 0;
+
+/// Return 1 if offset starts a raw socket fd arg right after "sys_write(".
+fn ghyg_sw_is_sock_fd(b:int, j:int, n:int) -> int =
+  ((j + 4 <= n && (ub(b, j + 0) == 99 && ub(b, j + 1) == 102 && ub(b, j + 2) == 100 && ub(b, j + 3) == 44)) ||
+   (j + 4 <= n && (ub(b, j + 0) == 117 && ub(b, j + 1) == 102 && ub(b, j + 2) == 100 && ub(b, j + 3) == 44)) ||
+   (j + 5 <= n && (ub(b, j + 0) == 115 && ub(b, j + 1) == 111 && ub(b, j + 2) == 99 && ub(b, j + 3) == 107 && ub(b, j + 4) == 44)) ||
+   (j + 4 <= n && (ub(b, j + 0) == 115 && ub(b, j + 1) == 102 && ub(b, j + 2) == 100 && ub(b, j + 3) == 44)) ||
+   (j + 5 <= n && (ub(b, j + 0) == 99 && ub(b, j + 1) == 111 && ub(b, j + 2) == 110 && ub(b, j + 3) == 110 && ub(b, j + 4) == 44)) ||
+   (j + 5 <= n && (ub(b, j + 0) == 99 && ub(b, j + 1) == 108 && ub(b, j + 2) == 102 && ub(b, j + 3) == 100 && ub(b, j + 4) == 44)) ||
+   (j + 5 <= n && (ub(b, j + 0) == 105 && ub(b, j + 1) == 110 && ub(b, j + 2) == 95 && ub(b, j + 3) == 119 && ub(b, j + 4) == 44))) ? 1 : 0;
+
+/// Return 1 if line starting at i has "fn mh_write_all(" followed by "sys_write(" before newline.
+fn ghyg_sw_mh_bad_step(acc:int, k:int, st:int) -> int =
+  acc != 0 ? acc :
+  let i = w24_rob_sget(st, 15) + k in
+  let n = w24_rob_sget(st, 16) in
+  i >= n ? 2 :
+  let b = st + 4096 in
+  let c = ub(b, i) in
+  c == 10 ? 2 :
+  ghyg_sw_eq_sys_write(b, i, n) == 1 ? 1 : 0;
+
+/// Check single-line forbidden patterns for syswrite-socket-write-all-gate.
+fn ghyg_sw_bad_at(st:int, b:int, i:int, n:int, kind:int) -> int =
+  (kind == 1 && i + 18 <= n && (
+    (ub(b, i + 0) == 115 && ub(b, i + 1) == 121 && ub(b, i + 2) == 115 && ub(b, i + 3) == 95 && ub(b, i + 4) == 119 && ub(b, i + 5) == 114 && ub(b, i + 6) == 105 && ub(b, i + 7) == 116 && ub(b, i + 8) == 101 && ub(b, i + 9) == 40 && ub(b, i + 10) == 99 && ub(b, i + 11) == 102 && ub(b, i + 12) == 100 && ub(b, i + 13) == 44 && ub(b, i + 14) == 32 && ub(b, i + 15) == 98 && ub(b, i + 16) == 117 && ub(b, i + 17) == 102) ||
+    (ub(b, i + 0) == 115 && ub(b, i + 1) == 121 && ub(b, i + 2) == 115 && ub(b, i + 3) == 95 && ub(b, i + 4) == 119 && ub(b, i + 5) == 114 && ub(b, i + 6) == 105 && ub(b, i + 7) == 116 && ub(b, i + 8) == 101 && ub(b, i + 9) == 40 && ub(b, i + 10) == 99 && ub(b, i + 11) == 102 && ub(b, i + 12) == 100 && ub(b, i + 13) == 44 && ub(b, i + 14) == 32 && ub(b, i + 15) == 114 && ub(b, i + 16) == 101 && ub(b, i + 17) == 113) ||
+    (ub(b, i + 0) == 115 && ub(b, i + 1) == 121 && ub(b, i + 2) == 115 && ub(b, i + 3) == 95 && ub(b, i + 4) == 119 && ub(b, i + 5) == 114 && ub(b, i + 6) == 105 && ub(b, i + 7) == 116 && ub(b, i + 8) == 101 && ub(b, i + 9) == 40 && ub(b, i + 10) == 117 && ub(b, i + 11) == 102 && ub(b, i + 12) == 100 && ub(b, i + 13) == 44 && ub(b, i + 14) == 32 && ub(b, i + 15) == 98 && ub(b, i + 16) == 117 && ub(b, i + 17) == 102) ||
+    (ub(b, i + 0) == 115 && ub(b, i + 1) == 121 && ub(b, i + 2) == 115 && ub(b, i + 3) == 95 && ub(b, i + 4) == 119 && ub(b, i + 5) == 114 && ub(b, i + 6) == 105 && ub(b, i + 7) == 116 && ub(b, i + 8) == 101 && ub(b, i + 9) == 40 && ub(b, i + 10) == 117 && ub(b, i + 11) == 102 && ub(b, i + 12) == 100 && ub(b, i + 13) == 44 && ub(b, i + 14) == 32 && ub(b, i + 15) == 114 && ub(b, i + 16) == 101 && ub(b, i + 17) == 113))) ? 1 :
+  (kind == 2 && i + 24 <= n && (
+    (ub(b, i + 0) == 115 && ub(b, i + 1) == 121 && ub(b, i + 2) == 115 && ub(b, i + 3) == 95 && ub(b, i + 4) == 119 && ub(b, i + 5) == 114 && ub(b, i + 6) == 105 && ub(b, i + 7) == 116 && ub(b, i + 8) == 101 && ub(b, i + 9) == 40 && ub(b, i + 10) == 102 && ub(b, i + 11) == 100 && ub(b, i + 12) == 44 && ub(b, i + 13) == 32 && ub(b, i + 14) == 98 && ub(b, i + 15) == 32 && ub(b, i + 16) == 43 && ub(b, i + 17) == 32 && ub(b, i + 18) == 50 && ub(b, i + 19) == 54 && ub(b, i + 20) == 49 && ub(b, i + 21) == 49 && ub(b, i + 22) == 50) ||
+    (ub(b, i + 0) == 115 && ub(b, i + 1) == 121 && ub(b, i + 2) == 115 && ub(b, i + 3) == 95 && ub(b, i + 4) == 119 && ub(b, i + 5) == 114 && ub(b, i + 6) == 105 && ub(b, i + 7) == 116 && ub(b, i + 8) == 101 && ub(b, i + 9) == 40 && ub(b, i + 10) == 105 && ub(b, i + 11) == 110 && ub(b, i + 12) == 95 && ub(b, i + 13) == 119 && ub(b, i + 14) == 44 && ub(b, i + 15) == 32 && ub(b, i + 16) == 98 && ub(b, i + 17) == 32 && ub(b, i + 18) == 43 && ub(b, i + 19) == 32 && ub(b, i + 20) == 50 && ub(b, i + 21) == 54 && ub(b, i + 22) == 49 && ub(b, i + 23) == 49 && ub(b, i + 24) == 50))) ? 1 :
+  (kind == 3 && i + 19 <= n && (ub(b, i + 0) == 115 && ub(b, i + 1) == 121 && ub(b, i + 2) == 115 && ub(b, i + 3) == 95 && ub(b, i + 4) == 119 && ub(b, i + 5) == 114 && ub(b, i + 6) == 105 && ub(b, i + 7) == 116 && ub(b, i + 8) == 101 && ub(b, i + 9) == 40 && ub(b, i + 10) == 102 && ub(b, i + 11) == 100 && ub(b, i + 12) == 44 && ub(b, i + 13) == 32 && ub(b, i + 14) == 114 && ub(b, i + 15) == 101 && ub(b, i + 16) == 113 && ub(b, i + 17) == 95 && ub(b, i + 18) == 102)) ? 1 :
+  (kind == 4 && i + 16 <= n && (ub(b, i + 0) == 102 && ub(b, i + 1) == 110 && ub(b, i + 2) == 32 && ub(b, i + 3) == 109 && ub(b, i + 4) == 104 && ub(b, i + 5) == 95 && ub(b, i + 6) == 119 && ub(b, i + 7) == 114 && ub(b, i + 8) == 105 && ub(b, i + 9) == 116 && ub(b, i + 10) == 101 && ub(b, i + 11) == 95 && ub(b, i + 12) == 97 && ub(b, i + 13) == 108 && ub(b, i + 14) == 108 && ub(b, i + 15) == 40) &&
+    (let s0 = w34_rob_sset(st, 15, i) in iterate(ghyg_sw_mh_bad_step, 256, 0, s0) == 1)) ? 1 :
+  (kind == 5 && i + 16 <= n && (ub(b, i + 0) == 115 && ub(b, i + 1) == 121 && ub(b, i + 2) == 115 && ub(b, i + 3) == 95 && ub(b, i + 4) == 119 && ub(b, i + 5) == 114 && ub(b, i + 6) == 105 && ub(b, i + 7) == 116 && ub(b, i + 8) == 101 && ub(b, i + 9) == 40 && ub(b, i + 10) == 99 && ub(b, i + 11) == 102 && ub(b, i + 12) == 100 && ub(b, i + 13) == 44 && ub(b, i + 14) == 32 && ub(b, i + 15) == 92 && ub(b, i + 16) == 34)) ? 1 : 0;
+
+/// Iterate step scanning buffer for raw socket sys_write and write_all_step(.
+fn ghyg_sw_step(acc:int, i:int, st:int) -> int =
+  let n = w24_rob_sget(st, 16) in
+  i >= n ? acc :
+  let b = st + 4096 in
+  let kind = w24_rob_sget(st, 17) in
+  let has_wa = (acc & 1) | (ghyg_sw_eq_write_all_step(b, i, n) == 1 ? 1 : 0) in
+  let is_sw = ghyg_sw_eq_sys_write(b, i, n) in
+  let has_sock = (acc & 2) | ((is_sw == 1 && ghyg_sw_is_sock_fd(b, i + 10, n) == 1) ? 2 : 0) in
+  let has_bad = (acc & 4) | (ghyg_sw_bad_at(st, b, i, n, kind) == 1 ? 4 : 0) in
+  has_wa | has_sock | has_bad;
+
+/// Scan .gs buffer for socket write_all_step compliance; returns 1 on violation.
+fn ghyg_sw_scan_buf(st:int, n:int, kind:int, req_wa:int) -> int =
+  n <= 0 ? 0 :
+  let s0 = w34_rob_sset(w34_rob_sset(st, 16, n), 17, kind) in
+  let m = iterate(ghyg_sw_step, n, 0, s0) in
+  let has_wa = (m & 1) != 0 ? 1 : 0 in
+  let has_sock = (m & 2) != 0 ? 1 : 0 in
+  let has_bad = (m & 4) != 0 ? 1 : 0 in
+  (has_bad == 1 || (req_wa == 1 && has_wa == 0) || (has_sock == 1 && has_wa == 0)) ? 1 : 0;
+
+/// Compute syswrite-socket-write-all-gate file kind (0=generic, 1..5=strict rules).
+fn ghyg_sw_file_kind(p:int) -> int =
+  ghyg_sw_is_gw_http(p) == 1 ? 1 :
+  ghyg_sw_is_witness(p) == 1 ? 2 :
+  ghyg_sw_is_sock_status(p) == 1 ? 3 :
+  ghyg_sw_is_mcp_hot(p) == 1 ? 4 :
+  ghyg_sw_is_slteshka_daemon(p) == 1 ? 5 : 0;
+
+/// Exact NUL-terminated match for scan-syswrite-all subcommand.
+fn is_scan_syswrite_all(p:int) -> int =
+  (ub(p, 0) == 115 && ub(p, 1) == 99 && ub(p, 2) == 97 && ub(p, 3) == 110 && ub(p, 4) == 45 && ub(p, 5) == 115 && ub(p, 6) == 121 && ub(p, 7) == 115 && ub(p, 8) == 119 && ub(p, 9) == 114 && ub(p, 10) == 105 && ub(p, 11) == 116 && ub(p, 12) == 101 && ub(p, 13) == 45 && ub(p, 14) == 97 && ub(p, 15) == 108 && ub(p, 16) == 108 && ub(p, 17) == 0) ? 1 : 0;
+
 effect(openat, read, close, mmap) fn ghyg_scan_args_step(acc:int, idx:int, st:int) -> int =
   let ai = idx + 2 in
   ai >= cli_argc() ? acc :
   let p = cli_argv_ptr(ai) in
   let mode = w24_rob_sget(st, 32) in
   (mode == 2 && ghyg_oa_is_excluded(p) == 1) ? acc :
+  (mode == 4 && ghyg_is_gs_atlas(p) == 1) ? acc :
   let fd = sys_openat(0 - 100, p, 655360, 0) in
   fd < 0 ? (let u = w34_rob_sset(st, 24, 1) in acc + (u & 0)) :
   let s0 = w34_rob_sset(w34_rob_sset(st, 2, fd), 3, 0) in
@@ -497,7 +625,8 @@ effect(openat, read, close, mmap) fn ghyg_scan_args_step(acc:int, idx:int, st:in
   let cl = sys_close(fd) in
   let h = mode == 1 ? ghyg_pqc_scan_buf(s0 + (cl & 0), n, ghyg_ends_gs(p)) :
           mode == 2 ? ghyg_oa_scan_buf(s0 + (cl & 0), n) :
-          ghyg_nt_scan_buf(s0 + (cl & 0), n, ghyg_is_slteshka_gw(p)) in
+          mode == 3 ? ghyg_nt_scan_buf(s0 + (cl & 0), n, ghyg_is_slteshka_gw(p)) :
+          ghyg_sw_scan_buf(s0 + (cl & 0), n, ghyg_sw_file_kind(p), ghyg_sw_is_req_write_all(p)) in
   h > 0 ? (let u = w34_rob_sset(st, 20, w24_rob_sget(st, 20) + h) in (acc + h) + (u & 0)) : acc;
 
 effect(fs_ro, fs_rw, mmap) fn run_selftest(st:int) -> int =
@@ -568,9 +697,19 @@ effect(fs_ro, fs_rw, mmap) fn run_selftest(st:int) -> int =
   let v9 = ghyg_buf_put4(b, v8, 115, 105, 103, 112) in
   let v10 = ghyg_buf_put4(b, v9, 105, 112, 101, 10) in
   let s17 = ghyg_st_check(s16, ghyg_nt_scan_buf(s16, v10, 0) == 0 ? 1 : 0) in
-  let pass = w24_rob_sget(s17, 18) in
-  let fail = w24_rob_sget(s17, 19) in
-  let o0 = w24_rob_ob_put4(w34_rob_sset(s17, 0, 0), 71, 83, 95, 72) in
+  let sw1 = ghyg_buf_put4(b, 0, 115, 121, 115, 95) in
+  let sw2 = ghyg_buf_put4(b, sw1, 119, 114, 105, 116) in
+  let sw3 = ghyg_buf_put4(b, sw2, 101, 40, 99, 102) in
+  let sw4 = ghyg_buf_put4(b, sw3, 100, 44, 32, 120) in
+  let s18 = ghyg_st_check(s17, ghyg_sw_scan_buf(s17, sw4, 0, 0) == 1 ? 1 : 0) in
+  let sw5 = ghyg_buf_put4(b, sw4, 32, 119, 114, 105) in
+  let sw6 = ghyg_buf_put4(b, sw5, 116, 101, 95, 97) in
+  let sw7 = ghyg_buf_put4(b, sw6, 108, 108, 95, 115) in
+  let sw8 = ghyg_buf_put4(b, sw7, 116, 101, 112, 40) in
+  let s19 = ghyg_st_check(s18, ghyg_sw_scan_buf(s18, sw8, 0, 1) == 0 ? 1 : 0) in
+  let pass = w24_rob_sget(s19, 18) in
+  let fail = w24_rob_sget(s19, 19) in
+  let o0 = w24_rob_ob_put4(w34_rob_sset(s19, 0, 0), 71, 83, 95, 72) in
   let o1 = w24_rob_ob_put4(o0, 89, 71, 95, 84) in
   let o2 = w24_rob_ob_put4(o1, 69, 83, 84, 32) in
   let o3 = w24_rob_ob_put(w24_rob_ob_put_int(o2, pass), 47) in
@@ -664,6 +803,26 @@ effect(openat, read, getdents64, close, write, mmap, exit_group) fn main(argc_du
              w24_rob_ob_put(w24_rob_ob_put_int(w24_rob_ob_put(w24_rob_ob_put_int(w24_rob_ob_put4(o0, 65, 73, 76, 32), hits), 32), err), 10) in
     let fl = w24_rob_ob_flush(o1) in
     sys_exit((err != 0 ? 2 : hits > 0 ? 1 : 0) + (fl & 0))
+  ) :
+  is_scan_syswrite_all(a1) == 1 ? (
+    argc < 3 ? (
+      let w = sys_write(2, "FAIL[scan-syswrite-all]: missing file path args | WHY: no .gs files supplied | FIX: pass .gs paths after scan-syswrite-all\n", 123) in
+      sys_exit(201 + (w & 0))
+    ) :
+    let s0 = w34_rob_sset(w34_rob_sset(w34_rob_sset(st, 20, 0), 24, 0), 32, 4) in
+    let h = iterate(ghyg_scan_args_step, argc - 2, 0, s0) in
+    let err = w24_rob_sget(s0 + (h & 0), 24) in
+    let hits = w24_rob_sget(s0, 20) in
+    (err == 0 && hits == 0) ? (
+      let w = sys_write(1, "SW_OK\n", 6) in
+      sys_exit(0 + (w & 0))
+    ) : (
+      let o0 = w24_rob_ob_put4(w34_rob_sset(s0, 0, 0), 83, 87, 95, 70) in
+      let o1 = w24_rob_ob_put(w24_rob_ob_put_int(w24_rob_ob_put(w24_rob_ob_put_int(w24_rob_ob_put4(o0, 65, 73, 76, 32), hits), 32), err), 10) in
+      let fl = w24_rob_ob_flush(o1) in
+      let w = sys_write(2, "FAIL[scan-syswrite-all]: raw socket sys_write or missing write_all_step() | WHY: short writes/EINTR/EAGAIN corrupt sockets | FIX: use buffered iterate write_all_step()\n", 168) in
+      sys_exit((err != 0 ? 2 : 1) + ((fl + w) & 0))
+    )
   ) :
   is_audit_tmp(a1) == 1 ? (
     argc < 4 ? sys_exit(201) :
