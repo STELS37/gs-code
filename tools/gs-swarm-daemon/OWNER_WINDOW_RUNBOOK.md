@@ -53,3 +53,18 @@ If either canary exits non-zero or `systemctl is-active gsd.service` fails:
   - `gsd_chaos_accept_cli <ack_ok> <replayed> <dups> <lost> <wal_bounded> <rss_bounded> <fd_delta> <p95_us> <min_sessions>` (compile with `--cli --no-isolate --regions 0 --scalars 0`).
   - `gsd_cutover_canary_cli <sock_act_ok> <health_ok> <rollback_us> <fd_delta> <det_ok>` (`health_ok=0` returns `2`).
   - Isolated rehearsal (2,000 sessions + `COMPACT` + orphan `.tmp` + `SIGTERM` restart): `ack_ok=2000`, `replayed=2000`, `dups=0`, `lost=0`, `wal_bytes=18893`, `compact_ms=24.9`, `replay_ms=15.6`, `rss_kb=108`, `fd_delta=0`, `rollback_us=55`, `chaos_rc=0`, `canary_rc=0`, `canary_fail_rc=2`.
+
+## 5. Cross-Node `de3` -> `de2` Binary Delivery & Verified Baseline
+
+Because `de2` runs the same `Linux 6.12.121+deb13-amd64 x86_64` ABI and `systemd 257 (257.13-1~deb13u1)` while carrying an older `schema21d` seed (`72,560 B`, no `bootstrap/stages/` checkout), deliver deterministically built `de3` binaries rather than compiling on `de2`:
+
+1. Build `gsd_main` (`39,309 B`), `gsd_chaos_accept_cli` (`4,669 B`), and `gsd_cutover_canary_cli` (`3,661 B`) deterministically twice (`DET=2/2`) on `de3` from `cwd=/srv/projects/gs-code`.
+2. Transfer byte-exact artifacts to `de2:/usr/local/lib/gsd/releases/<tag>/`, verify sizes and SHA-256 digests match `de3`, and set mode `0755`.
+3. Run the atomic symlink flip (`ln -sfn ... gsd.new && mv -Tf gsd.new gsd`), install `systemd/{gsd.socket,gsd.service,hardening.conf}`, and run `systemctl daemon-reload && systemctl enable --now gsd.socket && systemctl start gsd.service`.
+4. Run the 2,000-session canary gate directly on `de2` before opening traffic.
+
+Verified isolated `de2` kernel canary baseline (`de3`-built binaries delivered to `de2:/tmp`, zero touches to `/usr/local/bin/`):
+
+- `ACK_OK=2000`, `REPLAYED=2000`, `DUPS=0`, `LOST=0`, `FD_DELTA=0`
+- `P50_US=67`, `P95_US=102`, `WAL_BYTES=24000`
+- Simulated health failure (`health_ok=0`) returned exit code `2`; atomic symlink rollback completed in `34 us` (`<1 ms`), `chaos_rc=0`, `ok_canary_rc=0`.
