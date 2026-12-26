@@ -148,3 +148,15 @@ Ready for atomic cutover (zero compatibility symlinks):
   - Domain-neutral `std/frame_abi_contract_core.gs` remains in `std/` (`tier0`) and is imported by all 4 contracts.
 - **Updated atomically**: `scripts/test-std-schema.py` (`>=271 -> >=269`, `sums-270 -> sums-268`), `ci/mandatory-checks.json`, `scripts/verify-e2e-triad.py`, `scripts/test-cross-module-mutations.py`, `scripts/test-{office-2048,greenchat,slteshka}-e2e.py`, `evolution/std-semantic-index.tsv`, `std/SHA256SUMS`, and `selfhost-pure-gs/runtime/gs_driver_p3.c` comment.
 
+### Step 4 Audit: Remaining `std/` Single-Context Modules (Phase 1.24)
+
+Full scan of `std/*.gs` and `std/manifest.tsv` after Phase 1.23 (`f2089a7b`) for app-specific / single-context modules under the `2+ independent contexts` rule:
+
+| Module | Disposition | Contexts & Callers | Next Action |
+| --- | --- | --- | --- |
+| `std/office_exact_contract.gs` | **MIGRATE (Step 4a)** | Single-context (Office slice): `ci/mandatory-checks.json`, `scripts/test-cross-module-mutations.py`, `scripts/test-std-office-exact-contract.py`, `evolution/std-semantic-index.tsv`, `std/SHA256SUMS` | Move to `integration/e2e-contracts/office_exact_contract.gs` in atomic commit lowering `scripts/test-std-schema.py` floor `269 -> 268` (`sums-268 -> sums-267`) |
+| `std/arena_metric.gs` | **MIGRATE (Step 4b)** | Single-context (Phase 5 A/B arena scorer): `scripts/gs-arena-runner.py`, `scripts/test-phase5-arena-scorer.py`, `std/manifest.tsv`, `std/SHA256SUMS` | Relocate to `integration/arena/` or `evolution/` alongside `std/manifest.tsv` floor check |
+| `std/game_loop_contract.gs` | **KEEP (exam contract)** | Referenced by `AGENTS.md`, `scripts/test-gs-run-ergonomics.py`, `integration/office-math-membership-gate/README.md`, `std/manifest.tsv` | Retain in `std/` as canonical deterministic fixed-timestep exam contract; extract generic PRNG/rollback ring only on 2nd consumer |
+| `std/session_loop.gs` | **KEEP (`2+` contexts)** | Reusable Frame-ABI v1 loop for `games`, `interactive_apps`, `servers_and_db` | Core `std/` module |
+| `std/os-fs.gs` | **KEEP (generic)** | Line `49` comment mentions `office-mail release_guard.py`; implementation is generic OS filesystem primitives | No move needed (optional comment cleanup) |
+
