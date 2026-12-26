@@ -1474,7 +1474,7 @@ effect(mmap, openat, write, close)
 fn bundle_append_rec(b:int, rtype:int, id_off:int, id_len:int, data_off:int, data_len:int) -> int =
   let pos0 = rd64(b, 2440) in
   let need = 12 + id_len + data_len + 32 in
-  let sp = pos0 + need > 4194272 ? (rd64(b, 2576) != 0 ? bundle_spill_v2(b, pos0) : -1) : 0 in
+  let sp = pos0 + need > 4194272 ? ((wr64(b, 2576, 1) & 0) + (buf_set_byte(b, 2359296 + 7, 50) & 0) + bundle_spill_v2(b, pos0)) : 0 in
   sp != 0 ? -1 :
   (let pos = rd64(b, 2440) in
    let dst = 2359296 + pos in
