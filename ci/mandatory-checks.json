@@ -129,7 +129,6 @@
       "exec_required": true,
       "empty_env": true,
       "inputs": [
-        "bootstrap/gs-seed.x86_64.elf",
         "bootstrap/gs-seed.x86_64.elf"
       ],
       "dependencies": [
@@ -723,7 +722,7 @@
       "source": "scripts/test-office-2048-e2e.py",
       "tool": "python3",
       "inputs": [
-        "std/office_2048_contract.gs",
+        "integration/e2e-contracts/office_2048_contract.gs",
         "scripts/test-office-2048-e2e.py"
       ],
       "dependencies": [
@@ -800,7 +799,7 @@
       "source": "scripts/test-greenchat-e2e.py",
       "tool": "python3",
       "inputs": [
-        "std/greenchat_e2e_contract.gs",
+        "integration/e2e-contracts/greenchat_e2e_contract.gs",
         "scripts/test-greenchat-e2e.py"
       ],
       "dependencies": [
@@ -819,7 +818,7 @@
       "source": "scripts/test-slteshka-e2e.py",
       "tool": "python3",
       "inputs": [
-        "std/slteshka_e2e_contract.gs",
+        "integration/e2e-contracts/slteshka_e2e_contract.gs",
         "scripts/test-slteshka-e2e.py"
       ],
       "dependencies": [
@@ -838,11 +837,11 @@
       "source": "scripts/verify-e2e-triad.py",
       "tool": "python3",
       "inputs": [
-        "std/frame_abi_triad_verifier.gs",
+        "integration/e2e-triad/frame_abi_triad_verifier.gs",
         "scripts/verify-e2e-triad.py",
-        "std/office_2048_contract.gs",
-        "std/greenchat_e2e_contract.gs",
-        "std/slteshka_e2e_contract.gs",
+        "integration/e2e-contracts/office_2048_contract.gs",
+        "integration/e2e-contracts/greenchat_e2e_contract.gs",
+        "integration/e2e-contracts/slteshka_e2e_contract.gs",
         "scripts/gs-local-activate.py"
       ],
       "dependencies": [
@@ -863,7 +862,7 @@
       "inputs": [
         "scripts/test-cross-module-mutations.py",
         "std/office_exact_contract.gs",
-        "std/office_2048_contract.gs",
+        "integration/e2e-contracts/office_2048_contract.gs",
         "ci/mandatory-checks.json"
       ],
       "dependencies": [
@@ -1046,8 +1045,7 @@
         "scripts/verify-ternary-and-chain.py",
         "scripts/cutover-s4-rs-hop256.sh",
         "src/selfhost/record-emitter.gs",
-        "selfhost-pure-gs/bin/gs_driver_p3.elf",
-        "selfhost-pure-gs/gen/native-record-emitter-linux.elf"
+        "scripts/gs-selfhost-compile.sh"
       ],
       "dependencies": [
         "python3",
@@ -1084,11 +1082,11 @@
       "mandatory": true
     },
     {
-      "id": "tls13_core_p25z_gate",
-      "source": "selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25z_gate.gs",
+      "id": "tls13_core_p25ab_gate",
+      "source": "selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25ab_gate.gs",
       "tool": "python3",
       "inputs": [
-        "selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25z_gate.gs",
+        "selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25ab_gate.gs",
         "scripts/gs-selfhost-compile.sh"
       ],
       "dependencies": [
@@ -1097,9 +1095,9 @@
       "cmd": [
         "python3",
         "-c",
-        "import os,struct,subprocess,tempfile; td=tempfile.TemporaryDirectory(prefix='gs_t13_'); elf=os.path.join(td.name,'t13.elf'); subprocess.run(['sh','scripts/gs-selfhost-compile.sh','selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25z_gate.gs',elf,'--regions','1','--scalars','0','--geo','10240,0,0,0,0,0,0,0','--region-result'],check=True); os.chmod(elf,0o755); n=10240; r=subprocess.run([elf],input=struct.pack('<Q',n)+b'\\x00'*(n*4),env={},capture_output=True,check=True); assert len(r.stdout)==n*4; s=struct.unpack_from(f'<{n}i',r.stdout,0)[7936:7944]; assert s[0]==1 and s[1]==s[2] and s[2]>=488 and s[3]==0 and s[7]==1412510555, s; print(f'TLS13_CORE_P25Z_GATE=PASS {s[1]}/{s[2]} magic=0x{s[7]:08x}'); td.cleanup()"
+        "import os,struct,subprocess,tempfile; td=tempfile.TemporaryDirectory(prefix='gs_t13_'); elf=os.path.join(td.name,'t13.elf'); subprocess.run(['sh','scripts/gs-selfhost-compile.sh','selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25ab_gate.gs',elf,'--regions','1','--scalars','0','--geo','10240,0,0,0,0,0,0,0','--region-result'],check=True); os.chmod(elf,0o755); n=10240; r=subprocess.run([elf],input=struct.pack('<Q',n)+b'\\x00'*(n*4),env={},capture_output=True,check=True); assert len(r.stdout)==n*4; s=struct.unpack_from(f'<{n}i',r.stdout,0)[7936:7944]; assert s[0]==1 and s[1]==s[2] and s[2]>=528 and s[3]==0 and s[7]==1412510557, s; print(f'TLS13_CORE_P25AB_GATE=PASS {s[1]}/{s[2]} magic=0x{s[7]:08x}'); td.cleanup()"
       ],
-      "expected_result": "TLS13_CORE_P25Z_GATE=PASS",
+      "expected_result": "TLS13_CORE_P25AB_GATE=PASS",
       "real_failure_mode": "TLS 1.3 handshake/0-RTT/KeyUpdate/record protection regression, X.509/HKDF/ChaCha20-Poly1305 mismatch, or dynamic libc leak",
       "mandatory": true
     },
@@ -1134,7 +1132,6 @@
         "scripts/test-multiarch-target-emit-caps.py",
         "scripts/gs-target-emit.py",
         "ci/platform-capabilities.json",
-        "scripts/verify-platform-capabilities.py",
         "docs/PHASE5_MULTIARCH_CLOSEOUT.md"
       ],
       "dependencies": [

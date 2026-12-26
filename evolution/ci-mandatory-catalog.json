@@ -1403,11 +1403,11 @@
       "status": "active"
     },
     {
-      "id": "tls13_core_p25z_gate",
-      "source": "selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25z_gate.gs",
+      "id": "tls13_core_p25ab_gate",
+      "source": "selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25ab_gate.gs",
       "tool": "python3",
       "inputs": [
-        "selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25z_gate.gs",
+        "selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25ab_gate.gs",
         "scripts/gs-selfhost-compile.sh"
       ],
       "depends_on": [
@@ -1430,7 +1430,59 @@
       "command": [
         "python3",
         "-c",
-        "import os,struct,subprocess,tempfile; td=tempfile.TemporaryDirectory(prefix='gs_t13_'); elf=os.path.join(td.name,'t13.elf'); subprocess.run(['sh','scripts/gs-selfhost-compile.sh','selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25z_gate.gs',elf,'--regions','1','--scalars','0','--geo','10240,0,0,0,0,0,0,0','--region-result'],check=True); os.chmod(elf,0o755); n=10240; r=subprocess.run([elf],input=struct.pack('<Q',n)+b'\\x00'*(n*4),env={},capture_output=True,check=True); assert len(r.stdout)==n*4; s=struct.unpack_from(f'<{n}i',r.stdout,0)[7936:7944]; assert s[0]==1 and s[1]==s[2] and s[2]>=488 and s[3]==0 and s[7]==1412510555, s; print(f'TLS13_CORE_P25Z_GATE=PASS {s[1]}/{s[2]} magic=0x{s[7]:08x}'); td.cleanup()"
+        "import os,struct,subprocess,tempfile; td=tempfile.TemporaryDirectory(prefix='gs_t13_'); elf=os.path.join(td.name,'t13.elf'); subprocess.run(['sh','scripts/gs-selfhost-compile.sh','selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25ab_gate.gs',elf,'--regions','1','--scalars','0','--geo','10240,0,0,0,0,0,0,0','--region-result'],check=True); os.chmod(elf,0o755); n=10240; r=subprocess.run([elf],input=struct.pack('<Q',n)+b'\\x00'*(n*4),env={},capture_output=True,check=True); assert len(r.stdout)==n*4; s=struct.unpack_from(f'<{n}i',r.stdout,0)[7936:7944]; assert s[0]==1 and s[1]==s[2] and s[2]>=528 and s[3]==0 and s[7]==1412510557, s; print(f'TLS13_CORE_P25AB_GATE=PASS {s[1]}/{s[2]} magic=0x{s[7]:08x}'); td.cleanup()"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "test-multiarch-target-emit-caps",
+      "source": "scripts/test-multiarch-target-emit-caps.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-multiarch-target-emit-caps.py"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "test-multiarch-target-emit-caps_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "python3",
+        "scripts/test-multiarch-target-emit-caps.py"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "test-symstore-snapshot-ci",
+      "source": "scripts/test-symstore-snapshot-ci.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-symstore-snapshot-ci.py"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "test-symstore-snapshot-ci_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "python3",
+        "scripts/test-symstore-snapshot-ci.py"
       ],
       "status": "active"
     }
