@@ -42,6 +42,7 @@ shift 2
 
 ORDINAL=-1
 REGIONS=1
+REGIONS_EXPLICIT=0
 SCALARS=0
 BOOL_MASK=0
 GEO0=32
@@ -55,6 +56,7 @@ GEO7=0
 RESULT_SCALAR=1
 ZERO_OWNED=0
 ISOLATE=1
+ISOLATE_EXPLICIT=0
 CLI=0
 CLI_EXPLICIT=0
 AUTO_CLI=1
@@ -69,7 +71,7 @@ NL="
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --ordinal) ORDINAL="$2"; shift 2 ;;
-    --regions) REGIONS="$2"; shift 2 ;;
+    --regions) REGIONS="$2"; REGIONS_EXPLICIT=1; shift 2 ;;
     --scalars) SCALARS="$2"; shift 2 ;;
     --bool-mask) BOOL_MASK="$2"; shift 2 ;;
     --geo)
@@ -79,7 +81,8 @@ while [ "$#" -gt 0 ]; do
     --scalar-result) RESULT_SCALAR=1; shift ;;
     --region-result) RESULT_SCALAR=0; shift ;;
     --zero-owned) ZERO_OWNED=1; shift ;;
-    --no-isolate) ISOLATE=0; shift ;;
+    --no-isolate) ISOLATE=0; ISOLATE_EXPLICIT=1; shift ;;
+    --isolate) ISOLATE=1; ISOLATE_EXPLICIT=1; shift ;;
     --cli) CLI=1; CLI_EXPLICIT=1; shift ;;
     --no-auto-cli) AUTO_CLI=0; shift ;;
     --wide-rpc) WIDE_RPC=1; shift ;;
@@ -122,10 +125,56 @@ SEM_TMP_SRC=""
 _hsem=0; if [ -f "$SRC" ]; then _hsem=0; _t=$(printf '\t'); while IFS= read -r _sl || [ -n "$_sl" ]; do _st="${_sl#${_sl%%[![:space:]]*}}"; case "$_st" in "enum "*|"enum${_t}"*|"machine "*|"machine${_t}"*|"topology "*|"topology${_t}"*|"law "*|"law${_t}"*|"node("*|"node${_t}"*|*" match("*|*" match ("*|*"${_t}match("*|*"::can_transition("*) _hsem=1; break ;; esac; done < "$SRC"; fi
 if [ -x "$SEMANTIC_LOWER" ] && [ -f "$SRC" ] && [ "$_hsem" -eq 1 ]; then
   mkdir -p "$SCRIPT_DIR/../.gs-cache"
-  SEM_TMP_SRC="$SCRIPT_DIR/../.gs-cache/.gs-selfhost-sem-$.gs"
-  trap 'rm -f "$SEM_TMP_SRC"' EXIT HUP INT TERM
+  SEM_TMP_SRC="$SCRIPT_DIR/../.gs-cache/.gs-selfhost-sem-$$.gs"
+  trap 'rm -f "$SEM_TMP_SRC" "${KIT_TMP_SRC:-}"' EXIT HUP INT TERM
   "$SEMANTIC_LOWER" "$SRC" "$SEM_TMP_SRC"
   SRC="$SEM_TMP_SRC"
+fi
+
+# First-class Layer-2 SDK import resolution: `import std/kit` (or any std/kit module:
+# arena, fs_io, exec, hash_io, json_io, args, test) expands to the canonical topological
+# --dep chain, enables CLI ABI + --regions 0 + --no-isolate (unless overridden), and strips
+# the virtual import lines into a PID-unique temp file with EXIT cleanup.
+KIT_TMP_SRC=""
+_GS_ROOT="$SCRIPT_DIR/.."
+if [ -f "$SRC" ] && grep -qE '^[[:space:]]*import[[:space:]]+std/(kit|arena|fs_io|exec|hash_io|json_io|args|test)([[:space:]]|$|;)' "$SRC" 2>/dev/null; then
+  mkdir -p "$_GS_ROOT/.gs-cache"
+  KIT_TMP_SRC="$_GS_ROOT/.gs-cache/.gs-selfhost-kit-$$.gs"
+  trap 'rm -f "${SEM_TMP_SRC:-}" "$KIT_TMP_SRC"' EXIT HUP INT TERM
+  grep -vE '^[[:space:]]*import[[:space:]]+std/(kit|arena|fs_io|exec|hash_io|json_io|args|test)([[:space:]]|$|;)' "$SRC" > "$KIT_TMP_SRC"
+  SRC="$KIT_TMP_SRC"
+  _kit_deps=""
+  for _kd in \
+    "$_GS_ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs" \
+    "$_GS_ROOT/std/arena.gs" \
+    "$_GS_ROOT/std/fs_io.gs" \
+    "$_GS_ROOT/std/exec.gs" \
+    "$_GS_ROOT/std/hash_io.gs" \
+    "$_GS_ROOT/std/json_io.gs" \
+    "$_GS_ROOT/std/args.gs" \
+    "$_GS_ROOT/std/test.gs"; do
+    case "${NL}${DEPS}${NL}" in
+      *"${NL}${_kd}${NL}"*) ;;
+      *)
+        if [ -n "$_kit_deps" ]; then
+          _kit_deps="${_kit_deps}${NL}${_kd}"
+        else
+          _kit_deps="$_kd"
+        fi
+        ;;
+    esac
+  done
+  if [ -n "$_kit_deps" ]; then
+    if [ -n "$DEPS" ]; then
+      DEPS="${_kit_deps}${NL}${DEPS}"
+    else
+      DEPS="$_kit_deps"
+    fi
+  fi
+  if [ "$CLI_EXPLICIT" = "0" ] && [ "$AUTO_CLI" = "1" ]; then CLI=1; fi
+  if [ "$REGIONS_EXPLICIT" = "0" ]; then REGIONS=0; fi
+  if [ "$ISOLATE_EXPLICIT" = "0" ]; then ISOLATE=0; fi
+  RESULT_SCALAR=1
 fi
 
 # Auto-CLI mode: if --cli was not explicitly passed and source declares fn main( or OS/CLI effect(...),
@@ -159,7 +208,7 @@ if [ "${GS_NO_FAST_LAUNCHER:-0}" != "1" ] && [ -x "$DRIVER_P3" ]; then
     done
     IFS="$old_ifs"
   fi
-  if [ -n "$SEM_TMP_SRC" ]; then
+  if [ -n "$SEM_TMP_SRC" ] || [ -n "$KIT_TMP_SRC" ]; then
     GS_SELFHOST_GEN_DIR="$GEN_DIR" "$DRIVER_P3" --compile "$@"
     exit $?
   fi

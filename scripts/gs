@@ -391,8 +391,12 @@ _dx_sha256() {
   echo "$1"
 }
 
+_dx_uses_kit() {
+  grep -qE '^[[:space:]]*import[[:space:]]+std/(kit|arena|fs_io|exec|hash_io|json_io|args|test)([[:space:]]|$|;)' "$1" 2>/dev/null
+}
+
 _dx_is_cli() {
-  grep -qE 'main[[:space:]]*\([[:space:]]*argc|effect[[:space:]]*\(|sys_write|sys_exit|cli_argc' "$1" 2>/dev/null
+  _dx_uses_kit "$1" || grep -qE 'main[[:space:]]*\([[:space:]]*argc|effect[[:space:]]*\(|sys_write|sys_exit|cli_argc' "$1" 2>/dev/null
 }
 
 _dx_ensure_zero8() {
@@ -407,7 +411,19 @@ _dx_build_cached() {
   dx_src="$1"
   dx_cdir="$ROOT/.gs-cache/bin"
   [ -d "$dx_cdir" ] || mkdir -p "$dx_cdir"
-  dx_h="$(_dx_sha256 "$dx_src")"
+  dx_kit=0
+  if _dx_uses_kit "$dx_src"; then
+    dx_kit=1
+    dx_h="$({
+      printf 'kit-v2\n'
+      sha256sum "$dx_src" "$SCRIPTS_DIR/gs-selfhost-compile.sh" \
+        "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs" \
+        "$ROOT/std/arena.gs" "$ROOT/std/fs_io.gs" "$ROOT/std/exec.gs" \
+        "$ROOT/std/hash_io.gs" "$ROOT/std/json_io.gs" "$ROOT/std/args.gs" "$ROOT/std/test.gs"
+    } | sha256sum | cut -d' ' -f1)"
+  else
+    dx_h="$(_dx_sha256 "$dx_src")"
+  fi
   [ -n "$dx_h" ] || return 1
   if [ -x "$dx_cdir/$dx_h.cli.elf" ]; then
     DX_BIN="$dx_cdir/$dx_h.cli.elf"
@@ -415,21 +431,26 @@ _dx_build_cached() {
     DX_HIT=1
     return 0
   fi
-  if [ -x "$dx_cdir/$dx_h.elf" ]; then
+  if [ "$dx_kit" -eq 0 ] && [ -x "$dx_cdir/$dx_h.elf" ]; then
     DX_BIN="$dx_cdir/$dx_h.elf"
     DX_CLI=0
     DX_HIT=1
     return 0
   fi
-  if _dx_is_cli "$dx_src"; then
+  if [ "$dx_kit" -eq 1 ]; then
     DX_CLI=1
     dx_bin="$dx_cdir/$dx_h.cli.elf"
-    dx_tmp="$dx_bin.tmp.$"
+    dx_tmp="$dx_bin.tmp.$$"
+    sh "$SCRIPTS_DIR/gs-selfhost-compile.sh" "$dx_src" "$dx_tmp" --cli --no-isolate --regions 0 --scalar-result >/dev/null || { rm -f "$dx_tmp"; return 1; }
+  elif _dx_is_cli "$dx_src"; then
+    DX_CLI=1
+    dx_bin="$dx_cdir/$dx_h.cli.elf"
+    dx_tmp="$dx_bin.tmp.$$"
     env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$dx_src" "$dx_tmp" --cli >/dev/null || { rm -f "$dx_tmp"; return 1; }
   else
     DX_CLI=0
     dx_bin="$dx_cdir/$dx_h.elf"
-    dx_tmp="$dx_bin.tmp.$"
+    dx_tmp="$dx_bin.tmp.$$"
     env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$dx_src" "$dx_tmp" >/dev/null || { rm -f "$dx_tmp"; return 1; }
   fi
   chmod 755 "$dx_tmp"
@@ -484,8 +505,11 @@ _dx_test_target() {
       if [ "$DX_CLI" -eq 1 ]; then
         dx_out="$(env -i PATH="" "$DX_BIN" 0 2>/dev/null)" || dx_rc=$?
         dx_ok=0
-        if [ "$dx_rc" -eq 0 ] && { [ -z "$dx_out" ] || [ "$dx_out" = "0" ]; }; then
-          dx_ok=1
+        if [ "$dx_rc" -eq 0 ]; then
+          case "$dx_out" in
+            *KIT_FAIL*|*FAIL:*) dx_ok=0 ;;
+            *) dx_ok=1 ;;
+          esac
         fi
         [ "$dx_ok" -eq 0 ] && [ "$dx_rc" -eq 0 ] && dx_rc=1
       else
@@ -530,7 +554,43 @@ _dx_new_template() {
   fi
   dx_dir="$(dirname "$dx_out")"
   [ "$dx_dir" != "." ] && mkdir -p "$dx_dir"
-  if [ "$1" = "test" ]; then
+  if [ "$1" = "kit-test" ]; then
+    printf '%s\n' \
+      "// Pure-GS std/kit test (run: sh scripts/gs test $dx_out)" \
+      "import std/kit" \
+      "" \
+      "fn sample_add(a:int, b:int) -> int = a + b;" \
+      "" \
+      "effect(mmap, write)" \
+      "fn main() -> int =" \
+      "  let mem = k_fx_mmap(16384) in" \
+      "  let a = arena_init(mem, 16384) in" \
+      "  let st = arena_alloc(a, 64) in" \
+      "  let out = arena_alloc(a, 1024) in" \
+      "  let nm = arena_alloc(a, 16) in" \
+      "  let _n0 = ksb(nm, 0, 97) in" \
+      "  let _n1 = ksb(nm + (_n0 & 0), 1, 100) in" \
+      "  let _n2 = ksb(nm + (_n1 & 0), 2, 100) in" \
+      "  let _n3 = ksb(nm + (_n2 & 0), 3, 0) in" \
+      "  let _i = test_init(st + (_n3 & 0)) in" \
+      "  let _a1 = assert_eq(st + (_i & 0), out, sample_add(20, 22), 42, nm) in" \
+      "  test_finish(st + (_a1 & 0), out);" \
+      > "$dx_out"
+  elif [ "$1" = "kit-script" ]; then
+    printf '%s\n' \
+      "// Pure-GS std/kit CLI script (run: sh scripts/gs run $dx_out)" \
+      "import std/kit" \
+      "" \
+      "effect(mmap, write)" \
+      "fn main() -> int =" \
+      "  let mem = k_fx_mmap(4096) in" \
+      "  let _0 = ksb(mem, 0, 79) in" \
+      "  let _1 = ksb(mem + (_0 & 0), 1, 75) in" \
+      "  let _2 = ksb(mem + (_1 & 0), 2, 10) in" \
+      "  let _w = k_print_buf(mem + (_2 & 0), 3, mem + 64) in" \
+      "  0 + (_w & 0);" \
+      > "$dx_out"
+  elif [ "$1" = "test" ]; then
     printf '%s\n' \
       "// Pure-GS test skeleton (gs-seed compatible, zero-libc)" \
       "// Run: sh scripts/gs test $dx_out" \
@@ -869,16 +929,16 @@ case "$CMD" in
     ;;
   new)
     if [ "$#" -lt 2 ]; then
-      echo "Usage: scripts/gs new <test|script> <name>" >&2
+      echo "Usage: scripts/gs new <test|script|kit-test|kit-script> <name>" >&2
       exit 2
     fi
     case "$1" in
-      test|script)
+      test|script|kit-test|kit-script)
         _dx_new_template "$1" "$2"
         exit $?
         ;;
       *)
-        echo "GS_NEW=FAIL unknown kind '$1' (expected test or script)" >&2
+        echo "GS_NEW=FAIL unknown kind '$1' (expected test, script, kit-test, or kit-script)" >&2
         exit 2
         ;;
     esac

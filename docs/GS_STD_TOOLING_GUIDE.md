@@ -14,7 +14,16 @@
 | `std/args.gs` | `argparse`, `sys.argv` | `arg_argc_live`, `arg_has(tbl, end, argc, flag, scr)`, `arg_str(tbl, end, argc, flag, default, scr)`, `arg_i64(tbl, end, argc, flag, default, scr)` |
 | `std/test.gs` | `unittest`/`pytest`, `time` | `test_init`, `assert_eq`, `assert_str_eq`, `assert_rc`, `assert_sha256`, `bench_ns`, `test_finish` (`KIT_PASS`/`KIT_FAIL` + exit `0`/`1`) |
 
-## Build Command (`--cli --no-isolate`)
+## Quick Start (1-Line `import std/kit` + Cached `./scripts/gs test`)
+
+`scripts/gs-selfhost-compile.sh` and `./scripts/gs run|test` natively resolve `import std/kit` (or any individual module `import std/arena|fs_io|exec|hash_io|json_io|args|test`) into the full 8-module zero-libc topological chain with automatic CLI ABI, `--no-isolate`, `--regions 0`, and content-addressed `.gs-cache/bin/` caching (invalidated on source or SDK edits):
+
+```bash
+./scripts/gs new kit-test tests/my_gate.gs
+./scripts/gs test tests/my_gate.gs
+```
+
+## Low-Level Explicit Build Command (`--cli --no-isolate`)
 
 ```bash
 scripts/gs-selfhost-compile.sh my_gate.gs my_gate.elf \
