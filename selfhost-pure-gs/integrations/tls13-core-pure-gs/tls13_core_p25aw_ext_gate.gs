@@ -848,8 +848,70 @@ fn run_g61b(s:ints) -> ints =
   // 1208: max valid OCSP (16384B) & SCT (8192B) -> 0
   acc(s, 118, (p25bk_ocsp_sct_alert(1, 1, 16384, 1, 8192, 4, 0)==0) ? 1 : 0);
 
+
+// NewSessionTicket lifetime/age_add/nonce bounds & replay guards (RFC 8446 §4.6.1)
+fn p25bl_nst_alert(lifetime:int, age_add:int, nonce_len:int, ticket_len:int, is_replay:int, is_post_hs:int) -> int =
+  (is_post_hs == 0) ? 10 :
+  (lifetime < 0 || lifetime > 604800) ? 47 :
+  (age_add < 0 || age_add > 4294967295) ? 50 :
+  (nonce_len < 0 || nonce_len > 255) ? 50 :
+  (ticket_len < 1 || ticket_len > 65535) ? 50 :
+  (is_replay != 0) ? 47 : 0;
+
+// CertificateVerify signature scheme/transcript hash mismatch & ECDSA/Ed25519 bounds (RFC 8446 §4.4.3)
+fn p25bl_cv_alert(scheme_ok:int, scheme_id:int, hash_match:int, sig_len:int, is_canon:int, ctx_match:int) -> int =
+  (scheme_ok == 0) ? 47 :
+  (hash_match == 0 || ctx_match == 0) ? 51 :
+  (scheme_id == 2055 && sig_len != 64) ? 51 :
+  (scheme_id == 1027 && (sig_len < 68 || sig_len > 72)) ? 50 :
+  (is_canon == 0) ? 51 : 0;
+
+fn run_g62a(s:ints) -> ints =
+  // 1209: valid post-HS NewSessionTicket (lifetime=3600, age_add=123456, nonce=16B, ticket=256B)
+  let s = acc(s, 119, (p25bl_nst_alert(3600, 123456, 16, 256, 0, 1)==0) ? 1 : 0) in
+  // 1210: valid max bounds (lifetime=604800, age_add=4294967295, nonce=255B, ticket=65535B)
+  let s = acc(s, 119, (p25bl_nst_alert(604800, 4294967295, 255, 65535, 0, 1)==0) ? 1 : 0) in
+  // 1211: valid zero-lifetime immediate-purge ticket with empty nonce & min ticket_len=1
+  let s = acc(s, 119, (p25bl_nst_alert(0, 0, 0, 1, 0, 1)==0) ? 1 : 0) in
+  // 1212: NewSessionTicket before handshake completion -> unexpected_message (10)
+  let s = acc(s, 119, (p25bl_nst_alert(3600, 123, 8, 128, 0, 0)==10) ? 1 : 0) in
+  // 1213: lifetime negative or exceeds 7-day RFC cap (604801) -> illegal_parameter (47)
+  let s = acc(s, 119, (p25bl_nst_alert(-1, 0, 8, 128, 0, 1)==47 && p25bl_nst_alert(604801, 0, 8, 128, 0, 1)==47) ? 1 : 0) in
+  // 1214: ticket_age_add out of u32 bounds (-1, 4294967296) -> decode_error (50)
+  let s = acc(s, 119, (p25bl_nst_alert(600, -1, 8, 128, 0, 1)==50 && p25bl_nst_alert(600, 4294967296, 8, 128, 0, 1)==50) ? 1 : 0) in
+  // 1215: ticket_nonce length out of u8 bounds (-1, 256) -> decode_error (50)
+  let s = acc(s, 119, (p25bl_nst_alert(600, 10, -1, 128, 0, 1)==50 && p25bl_nst_alert(600, 10, 256, 128, 0, 1)==50) ? 1 : 0) in
+  // 1216: empty or oversized ticket (0, 65536) -> decode_error (50)
+  let s = acc(s, 119, (p25bl_nst_alert(600, 10, 8, 0, 0, 1)==50 && p25bl_nst_alert(600, 10, 8, 65536, 0, 1)==50) ? 1 : 0) in
+  // 1217: replayed ticket detected -> illegal_parameter (47)
+  let s = acc(s, 119, (p25bl_nst_alert(600, 10, 8, 128, 1, 1)==47) ? 1 : 0) in
+  // 1218: replay check precedes nothing when post-HS violated -> unexpected_message (10)
+  acc(s, 119, (p25bl_nst_alert(600, 10, 8, 128, 1, 0)==10) ? 1 : 0);
+
+fn run_g62b(s:ints) -> ints =
+  // 1219: valid Ed25519 (0x0807=2055) CertificateVerify (64B canonical)
+  let s = acc(s, 119, (p25bl_cv_alert(1, 2055, 1, 64, 1, 1)==0) ? 1 : 0) in
+  // 1220: valid ECDSA P-256 (0x0403=1027) CertificateVerify (68..72B canonical)
+  let s = acc(s, 119, (p25bl_cv_alert(1, 1027, 1, 68, 1, 1)==0 && p25bl_cv_alert(1, 1027, 1, 72, 1, 1)==0) ? 1 : 0) in
+  // 1221: unoffered/forbidden signature scheme -> illegal_parameter (47)
+  let s = acc(s, 119, (p25bl_cv_alert(0, 2055, 1, 64, 1, 1)==47) ? 1 : 0) in
+  // 1222: transcript hash mismatch -> decrypt_error (51)
+  let s = acc(s, 119, (p25bl_cv_alert(1, 2055, 0, 64, 1, 1)==51) ? 1 : 0) in
+  // 1223: context string mismatch (client vs server label) -> decrypt_error (51)
+  let s = acc(s, 119, (p25bl_cv_alert(1, 2055, 1, 64, 1, 0)==51) ? 1 : 0) in
+  // 1224: Ed25519 non-64B signature (63B, 65B) -> decrypt_error (51)
+  let s = acc(s, 119, (p25bl_cv_alert(1, 2055, 1, 63, 1, 1)==51 && p25bl_cv_alert(1, 2055, 1, 65, 1, 1)==51) ? 1 : 0) in
+  // 1225: ECDSA P-256 DER length out of bounds (67B, 73B) -> decode_error (50)
+  let s = acc(s, 119, (p25bl_cv_alert(1, 1027, 1, 67, 1, 1)==50 && p25bl_cv_alert(1, 1027, 1, 73, 1, 1)==50) ? 1 : 0) in
+  // 1226: non-canonical signature (high-S malleability / non-DER) -> decrypt_error (51)
+  let s = acc(s, 119, (p25bl_cv_alert(1, 1027, 1, 70, 0, 1)==51 && p25bl_cv_alert(1, 2055, 1, 64, 0, 1)==51) ? 1 : 0) in
+  // 1227: valid ECDSA P-256 mid-length (70B) -> 0
+  let s = acc(s, 119, (p25bl_cv_alert(1, 1027, 1, 70, 1, 1)==0) ? 1 : 0) in
+  // 1228: scheme_ok=0 takes precedence over hash/canon errors -> illegal_parameter (47)
+  acc(s, 119, (p25bl_cv_alert(0, 1027, 0, 67, 0, 0)==47) ? 1 : 0);
+
 fn main(s:ints) -> ints =
-  let s = wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 0, 0), 1, 0), 2, 280), 3, 0), 4, 1), 6, 1), 7, 1), 8, 1), 9, 1), 10, 1), 11, 1), 12, 1), 13, 1), 14, 1), 15, 1), 116, 1), 117, 1), 118, 1) in
+  let s = wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 0, 0), 1, 0), 2, 300), 3, 0), 4, 1), 6, 1), 7, 1), 8, 1), 9, 1), 10, 1), 11, 1), 12, 1), 13, 1), 14, 1), 15, 1), 116, 1), 117, 1), 118, 1), 119, 1) in
   let s = run_g48c(run_g48b(run_g48a(s))) in
   let s = run_g49c(run_g49b(run_g49a(s))) in
   let s = run_g50c(run_g50b(run_g50a(s))) in
@@ -865,5 +927,6 @@ fn main(s:ints) -> ints =
   let s = run_g59b(run_g59a(s)) in
   let s = run_g60b(run_g60a(s)) in
   let s = run_g61b(run_g61a(s)) in
-  let all_ok = (rd(s, 1) == 280 && rd(s, 3) == 0 && rd(s, 4) == 1 && rd(s, 6) == 1 && rd(s, 7) == 1 && rd(s, 8) == 1 && rd(s, 9) == 1 && rd(s, 10) == 1 && rd(s, 11) == 1 && rd(s, 12) == 1 && rd(s, 13) == 1 && rd(s, 14) == 1 && rd(s, 15) == 1 && rd(s, 116) == 1 && rd(s, 117) == 1 && rd(s, 118) == 1) ? 1 : 0 in
+  let s = run_g62b(run_g62a(s)) in
+  let all_ok = (rd(s, 1) == 300 && rd(s, 3) == 0 && rd(s, 4) == 1 && rd(s, 6) == 1 && rd(s, 7) == 1 && rd(s, 8) == 1 && rd(s, 9) == 1 && rd(s, 10) == 1 && rd(s, 11) == 1 && rd(s, 12) == 1 && rd(s, 13) == 1 && rd(s, 14) == 1 && rd(s, 15) == 1 && rd(s, 116) == 1 && rd(s, 117) == 1 && rd(s, 118) == 1 && rd(s, 119) == 1) ? 1 : 0 in
   wr(wr(s, 0, all_ok), 5, 1412510568); // 0x54313368 "T13h"
