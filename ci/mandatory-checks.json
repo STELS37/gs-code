@@ -4720,11 +4720,12 @@
       ],
       "expected": {
         "exit_code": 0,
-        "description": "PASSPORT_INTEGRITY=PASS entries=<N> missing=0"
+        "description": "PASSPORT_INTEGRITY=PASS entries=<N> verified_single=<C> drift=0 missing=0"
       },
       "real_failures": [
         "passport_missing_path",
-        "passport_empty_file"
+        "passport_empty_file",
+        "passport_size_or_sha256_drift"
       ],
       "verified_at": "2026-12-26",
       "max_age_days": 30,
@@ -4733,13 +4734,13 @@
       "command": [
         "sh",
         "-c",
-        "N=0; M=0; while IFS= read -r line; do [ -n \"$line\" ] || continue; N=$((N+1)); P=$(printf '%s\\n' \"$line\" | sed -n 's/.*\"id\":\"[^\"]*\",\"path\":\"\\([^\"]*\\)\".*/\\1/p'); if [ -z \"$P\" ] || [ ! -e \"$P\" ]; then echo \"MISSING_PASSPORT_PATH:$N:$P\" >&2; M=$((M+1)); fi; done < apps/pure-gs/gs.projects.jsonl; [ \"$N\" -gt 0 ] && [ \"$M\" -eq 0 ] && echo \"PASSPORT_INTEGRITY=PASS entries=$N missing=0\""
+        "N=0; M=0; D=0; C=0; while IFS= read -r line; do [ -n \"$line\" ] || continue; N=$((N+1)); P=$(printf '%s\\n' \"$line\" | sed -n 's/.*\"id\":\"[^\"]*\",\"path\":\"\\([^\"]*\\)\".*/\\1/p'); if [ -z \"$P\" ] || [ ! -e \"$P\" ]; then echo \"MISSING_PASSPORT_PATH:$N:$P\" >&2; M=$((M+1)); continue; fi; case \"$P\" in *-parts/*) continue ;; esac; case \"$line\" in *\"\\\"parts\\\":[\"*\",\"*) continue ;; esac; if [ -f \"$P\" ]; then EB=$(printf '%s\\n' \"$line\" | sed -n 's/.*\"source_bytes\":\\([0-9][0-9]*\\).*/\\1/p'); ES=$(printf '%s\\n' \"$line\" | sed -n 's/.*\"source_sha256\":\"\\([0-9a-f][0-9a-f]*\\)\".*/\\1/p'); if [ -n \"$EB\" ] && [ -n \"$ES\" ]; then C=$((C+1)); AB=$(wc -c < \"$P\" | tr -d '[:space:]'); AS=$(sha256sum \"$P\" | cut -d' ' -f1); if [ \"$AB\" != \"$EB\" ] || [ \"$AS\" != \"$ES\" ]; then echo \"DRIFT_PASSPORT:$N:$P:exp=$EB:$ES:got=$AB:$AS\" >&2; D=$((D+1)); fi; fi; fi; done < apps/pure-gs/gs.projects.jsonl; [ \"$N\" -gt 0 ] && [ \"$M\" -eq 0 ] && [ \"$D\" -eq 0 ] && echo \"PASSPORT_INTEGRITY=PASS entries=$N verified_single=$C drift=0 missing=0\""
       ],
       "status": "active",
       "exec_required": false,
       "depends_on": [],
-      "title": "Project passport path integrity check (zero Python)",
-      "description": "Verifies every entry in apps/pure-gs/gs.projects.jsonl points to an existing file or directory on disk",
+      "title": "Project passport path, size, and SHA-256 integrity check (zero Python)",
+      "description": "Verifies every entry in apps/pure-gs/gs.projects.jsonl exists on disk and every single-file non-split entry matches recorded source_bytes and source_sha256",
       "failure_tags": [
         "passport_integrity_fail"
       ]
@@ -4865,7 +4866,7 @@
       "tool": "sh",
       "inputs": [
         "integration/native-mcp-zero-libc/gs_mcp_v2_adapter_gate.gs",
-        "selfhost-pure-gs/runtime/gs_driver_p3.elf"
+        "bootstrap/gs-seed.x86_64.elf"
       ],
       "depends_on": [],
       "expected": {
@@ -4887,7 +4888,7 @@
       "command": [
         "sh",
         "-c",
-        "T=$(mktemp -d) && trap 'rm -rf \"$T\"' EXIT && env -i PATH=\"\" ./selfhost-pure-gs/runtime/gs_driver_p3.elf --compile integration/native-mcp-zero-libc/gs_mcp_v2_adapter_gate.gs \"$T/a1.elf\" --no-isolate && env -i PATH=\"\" ./selfhost-pure-gs/runtime/gs_driver_p3.elf --compile integration/native-mcp-zero-libc/gs_mcp_v2_adapter_gate.gs \"$T/a2.elf\" --no-isolate && cmp -s \"$T/a1.elf\" \"$T/a2.elf\" && printf '\\0\\0\\0\\0\\0\\0\\0\\0' | env -i PATH=\"\" \"$T/a1.elf\" | grep -q '^MCP_V2_ADAPTER=PASS ok=200/200 .* rec=1 neg=4 fdl=0$'"
+        "T=$(mktemp -d) && trap 'rm -rf \"$T\"' EXIT && env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --compile integration/native-mcp-zero-libc/gs_mcp_v2_adapter_gate.gs \"$T/a1.elf\" --no-isolate && env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --compile integration/native-mcp-zero-libc/gs_mcp_v2_adapter_gate.gs \"$T/a2.elf\" --no-isolate && cmp -s \"$T/a1.elf\" \"$T/a2.elf\" && printf '\\0\\0\\0\\0\\0\\0\\0\\0' | env -i PATH=\"\" \"$T/a1.elf\" | grep -q '^MCP_V2_ADAPTER=PASS ok=200/200 .* rec=1 neg=4 fdl=0$'"
       ],
       "status": "active",
       "category": "mcp-v2-adapter"
