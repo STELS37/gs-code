@@ -1,6 +1,19 @@
 // Pure-GS zero-libc Transactional OCC Symbol Store (Contour 1)
 // Implements: init, lease, release, commit, batch-commit, materialize, gc, land, selftest
-// Flat 8 MiB mmap arena, FIPS 180-4 SHA-256, O_CREAT|O_EXCL atomic leases, zero libc.
+// Flat 8 MiB mmap arena, FIPS 180-4 SHA-256, O_CREAT|O_EXCL atomic leases, kernel flock, zero libc.
+//
+// Contour 3 CLI Contract (consumed by std/gs_multicall.gs `gs sym`):
+//   init <store>                              -> {"ok":true,"cmd":"init"}                     (rc=0|1|2)
+//   lease <store> <sym>                       -> {"ok":true,"cmd":"lease","sym":"..."}        (rc=0|1|2|3)
+//   release <store> <sym>                     -> {"ok":true,"cmd":"release","sym":"..."}      (rc=0|2)
+//   commit <store> <sym> --base <h|NONE> <f>  -> {"ok":true,"cmd":"commit","sym":...,"sha":..}(rc=0|1|2|3|4)
+//   batch-commit <store> <batch_tsv>          -> {"ok":true,"cmd":"batch-commit","cnt":N,"locked":true} (rc=0|1|2|3|4, flock)
+//   materialize <store> <out_dir>             -> {"ok":true,"cmd":"materialize","cnt":N,"sha":..} (rc=0|1|2)
+//   gc <store>                                -> {"ok":true,"cmd":"gc","live":N,"removed":M}  (rc=0|1|2)
+//   land <store> <out_dir>                    -> {"ok":true,"cmd":"land","tx_count":T,"cnt":N,"sha":..,"locked":true} (rc=0|1|2, flock)
+//   selftest                                  -> {"ok":true,"cmd":"selftest"}                 (rc=0|1)
+// Exit codes: 0=ok, 1=io_error, 2=bad_args, 3=occ_conflict|lease_busy, 4=parse_error|sig_error|effect_error.
+// Locking: <store>/land.lock serialized with kernel sys_flock(LOCK_EX=2 / LOCK_UN=8).
 //
 // Arena layout (8 MiB = 8388608 B):
 //   0..2047:         SHA-256 state + scalar slots
@@ -363,40 +376,71 @@ fn sha256_hex_at(b:int, src:int, len:int, dst:int) -> int =
   let b4 = iterate(sha_hex_step, 64, b3) in
   b4 + (buf_set_byte(b4, dst + 64, 0) & 0);
 
-// ---- Fail-closed parse/effect verification for .gs source ----
-// Checks: non-empty, no NUL bytes, balanced () {} [] (ignoring // line comments & "..." strings)
-// Scalar slots: 2056=paren, 2064=brace, 2072=brack, 2080=in_str, 2088=in_cmt, 2096=esc, 2104=err, 2112=src_off
+// ---- Fail-closed parse/effect/signature verification for .gs source ----
+// Checks: non-empty, no NUL, balanced () {} [], closed strings, fn->arrow parity, effect(...) charset
+// Scalar slots: 2056=paren, 2064=brace, 2072=brack, 2080=in_str, 2088=in_cmt, 2096=esc,
+//               2104=err, 2112=src_off, 2128=fn_cnt, 2136=arrow_cnt, 2144=in_eff, 2152=src_len
+fn is_id_ch(c:int) -> int =
+  ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57) || c == 95) ? 1 : 0;
+
+fn is_eff_ch(c:int) -> int =
+  (is_id_ch(c) != 0 || c == 44 || c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
+
 fn ver_step(b:int, i:int) -> int =
   let err = rd64(b, 2104) in
-  let c = err != 0 ? 0 : buf_byte(b, rd64(b, 2112) + i) in
+  let off = rd64(b, 2112) in
+  let slen = rd64(b, 2152) in
+  let c = err != 0 ? 0 : buf_byte(b, off + i) in
   let in_cmt = rd64(b, 2088) in
   let in_str = rd64(b, 2080) in
   let esc = rd64(b, 2096) in
+  let in_eff = rd64(b, 2144) in
+  let z_tok = (err != 0 || in_cmt != 0 || in_str != 0 || in_eff != 0) ? 0 :
+    (let prev_ok = (i == 0 || is_id_ch(buf_byte(b, off + i - 1)) == 0) ? 1 : 0 in
+     let z_fn = (prev_ok == 1 && i + 2 < slen && c == 102 &&
+                 buf_byte(b, off + i + 1) == 110 &&
+                 (buf_byte(b, off + i + 2) == 32 || buf_byte(b, off + i + 2) == 9)) ?
+                wr64(b, 2128, rd64(b, 2128) + 1) : 0 in
+     let z_ar = (i + 1 < slen && c == 45 && buf_byte(b, off + i + 1) == 62) ?
+                wr64(b, 2136, rd64(b, 2136) + 1) : 0 in
+     let z_ef = (prev_ok == 1 && i + 6 < slen && c == 101 &&
+                 buf_byte(b, off + i + 1) == 102 && buf_byte(b, off + i + 2) == 102 &&
+                 buf_byte(b, off + i + 3) == 101 && buf_byte(b, off + i + 4) == 99 &&
+                 buf_byte(b, off + i + 5) == 116 && buf_byte(b, off + i + 6) == 40) ?
+                wr64(b, 2144, 1) : 0 in
+     z_fn + z_ar + z_ef) in
   let z = err != 0 ? 0 :
     (c == 0 ? wr64(b, 2104, 1) :
      (in_cmt != 0 ? (c == 10 ? wr64(b, 2088, 0) : 0) :
       (in_str != 0 ?
         (esc != 0 ? wr64(b, 2096, 0) :
          (c == 92 ? wr64(b, 2096, 1) : (c == 34 ? wr64(b, 2080, 0) : 0))) :
-        (c == 47 && buf_byte(b, rd64(b, 2112) + i + 1) == 47 ? wr64(b, 2088, 1) :
-         (c == 34 ? wr64(b, 2080, 1) :
-          (c == 40 ? wr64(b, 2056, rd64(b, 2056) + 1) :
-           (c == 41 ? (rd64(b, 2056) <= 0 ? wr64(b, 2104, 2) : wr64(b, 2056, rd64(b, 2056) - 1)) :
-            (c == 123 ? wr64(b, 2064, rd64(b, 2064) + 1) :
-             (c == 125 ? (rd64(b, 2064) <= 0 ? wr64(b, 2104, 3) : wr64(b, 2064, rd64(b, 2064) - 1)) :
-              (c == 91 ? wr64(b, 2072, rd64(b, 2072) + 1) :
-               (c == 93 ? (rd64(b, 2072) <= 0 ? wr64(b, 2104, 4) : wr64(b, 2072, rd64(b, 2072) - 1)) : 0))))))))))) in
-  b + (z & 0);
+        (in_eff == 2 ?
+          (c == 41 ? (wr64(b, 2144, 0) + (rd64(b, 2056) <= 0 ? wr64(b, 2104, 2) : wr64(b, 2056, rd64(b, 2056) - 1))) :
+           (is_eff_ch(c) == 0 ? wr64(b, 2104, 5) : 0)) :
+         (in_eff == 1 && c == 40 ? (wr64(b, 2144, 2) + wr64(b, 2056, rd64(b, 2056) + 1)) :
+          (c == 47 && i + 1 < slen && buf_byte(b, off + i + 1) == 47 ? wr64(b, 2088, 1) :
+           (c == 34 ? wr64(b, 2080, 1) :
+            (c == 40 ? wr64(b, 2056, rd64(b, 2056) + 1) :
+             (c == 41 ? (rd64(b, 2056) <= 0 ? wr64(b, 2104, 2) : wr64(b, 2056, rd64(b, 2056) - 1)) :
+              (c == 123 ? wr64(b, 2064, rd64(b, 2064) + 1) :
+               (c == 125 ? (rd64(b, 2064) <= 0 ? wr64(b, 2104, 3) : wr64(b, 2064, rd64(b, 2064) - 1)) :
+                (c == 91 ? wr64(b, 2072, rd64(b, 2072) + 1) :
+                 (c == 93 ? (rd64(b, 2072) <= 0 ? wr64(b, 2104, 4) : wr64(b, 2072, rd64(b, 2072) - 1)) : 0))))))))))))) in
+  b + ((z_tok + z) & 0);
 
 effect(mmap)
 fn verify_gs_source(b:int, src_off:int, len:int) -> int =
   len <= 0 ? -1 :
   (let z = wr64(b, 2056, 0) + wr64(b, 2064, 0) + wr64(b, 2072, 0) +
            wr64(b, 2080, 0) + wr64(b, 2088, 0) + wr64(b, 2096, 0) +
-           wr64(b, 2104, 0) + wr64(b, 2112, src_off) in
+           wr64(b, 2104, 0) + wr64(b, 2112, src_off) +
+           wr64(b, 2128, 0) + wr64(b, 2136, 0) + wr64(b, 2144, 0) +
+           wr64(b, 2152, len) in
    let b1 = iterate(ver_step, len, b + (z & 0)) in
-   (rd64(b1, 2104) == 0 && rd64(b1, 2080) == 0 &&
-    rd64(b1, 2056) == 0 && rd64(b1, 2064) == 0 && rd64(b1, 2072) == 0) ? 0 : -1);
+   (rd64(b1, 2104) == 0 && rd64(b1, 2080) == 0 && rd64(b1, 2144) == 0 &&
+    rd64(b1, 2056) == 0 && rd64(b1, 2064) == 0 && rd64(b1, 2072) == 0 &&
+    rd64(b1, 2136) >= rd64(b1, 2128)) ? 0 : -1);
 
 // ---- Atomic filesystem primitives ----
 effect(mmap, openat, write, close, rename, unlink, getpid)
@@ -424,6 +468,22 @@ fn append_file(b:int, path_off:int, src_off:int, len:int) -> int =
   (let w = write_all(b, fd, src_off, len) in
    let c = sys_close(fd) in
    (w == 0 && c >= 0) ? 0 : -1);
+
+// ---- Kernel flock helpers (LOCK_EX=2, LOCK_UN=8) on <store>/land.lock ----
+effect(mmap, openat, flock, close)
+fn lock_store(b:int, store_off:int) -> int =
+  let b1 = join2(b, 11900, store_off, 17296) in
+  let fd = sys_openat(-100, b1 + 11900, 524353, 384) in
+  fd < 0 ? -1 :
+  (let rc = sys_flock(fd, 2) in
+   rc == 0 ? fd : (let c = sys_close(fd) in (c >= -999999999) ? -1 : -1));
+
+effect(flock, close)
+fn unlock_store(fd:int) -> int =
+  fd < 0 ? 0 :
+  (let u = sys_flock(fd, 8) in
+   let c = sys_close(fd) in
+   (u >= -999999999 && c >= -999999999) ? 0 : 0);
 
 // ---- Path builders ----
 effect(mmap)
@@ -588,7 +648,12 @@ fn init_strs(b:int) -> int =
     // 17256: "fn bad(x:int -> int = x;\n"
     ps(b, 17256, 102, 110, 32, 98) + ps(b, 17260, 97, 100, 40, 120) + ps(b, 17264, 58, 105, 110, 116) +
     ps(b, 17268, 32, 45, 62, 32) + ps(b, 17272, 105, 110, 116, 32) + ps(b, 17276, 61, 32, 120, 59) +
-    ps(b, 17280, 10, 0, 0, 0) in
+    ps(b, 17280, 10, 0, 0, 0) +
+    // 17296: "land.lock\0"
+    ps(b, 17296, 108, 97, 110, 100) + ps(b, 17300, 46, 108, 111, 99) + ps(b, 17304, 107, 0, 0, 0) +
+    // 17312: ",\"locked\":true\0"
+    ps(b, 17312, 44, 34, 108, 111) + ps(b, 17316, 99, 107, 101, 100) +
+    ps(b, 17320, 34, 58, 116, 114) + ps(b, 17324, 117, 101, 0, 0) in
   b + (z & 0);
 
 // ---- Error emitter ----
@@ -815,7 +880,7 @@ fn batch_com_step(b:int, i:int) -> int =
   b + (z & 0);
 
 // ---- cmd_batch_commit <store> <batch_file> ----
-effect(mmap, mkdir, openat, read, write, close, rename, unlink, getpid, clock_gettime)
+effect(mmap, mkdir, openat, read, write, close, rename, unlink, flock, getpid, clock_gettime)
 fn cmd_batch_commit(b:int) -> int =
   cli_argc() < 4 ? emit_err_json(b, 17052, 2) :
   (let b1 = copy_argv(b, 2, 8192) in
@@ -828,28 +893,36 @@ fn cmd_batch_commit(b:int) -> int =
      let cnt = rd64(b3, 2216) in
      let perr = rd64(b3, 2224) in
      (perr != 0 || cnt == 0) ? emit_err_json(b3, 17052, 2) :
-     (let z1 = wr64(b3, 2224, 0) in
+     (let lfd = lock_store(b3, 8192) in
+     lfd < 0 ? emit_err_json(b3, 17068, 1) :
+     (let z1 = wr64(b3 + (lfd & 0), 2224, 0) in
       let b4 = iterate(batch_val_step, cnt, b3 + (z1 & 0)) in
       let verr = rd64(b4, 2224) in
-      verr == 4 ? emit_err_json(b4, 17036, 4) :
-      verr == 3 ? emit_err_json(b4, 17000, 3) :
-      verr != 0 ? emit_err_json(b4, 17068, 1) :
+      verr != 0 ?
+        (let un = unlock_store(lfd) in
+         let b4u = b4 + (un & 0) in
+         verr == 4 ? emit_err_json(b4u, 17036, 4) :
+         verr == 3 ? emit_err_json(b4u, 17000, 3) :
+         emit_err_json(b4u, 17068, 1)) :
       (let z2 = wr64(b4, 2224, 0) in
        let b5 = iterate(batch_com_step, cnt, b4 + (z2 & 0)) in
        let cerr = rd64(b5, 2224) in
-       cerr == 3 ? emit_err_json(b5, 17000, 3) :
-       cerr == 4 ? emit_err_json(b5, 17036, 4) :
-       cerr != 0 ? emit_err_json(b5, 17068, 1) :
-       (let bo = out_reset(b5) in
+       let un = unlock_store(lfd) in
+       let b5u = b5 + (un & 0) in
+       cerr == 3 ? emit_err_json(b5u, 17000, 3) :
+       cerr == 4 ? emit_err_json(b5u, 17036, 4) :
+       cerr != 0 ? emit_err_json(b5u, 17068, 1) :
+       (let bo = out_reset(b5u) in
         let bo1 = out_cstr(bo, 16808) in
         let bo2 = out_cstr(bo1, 17100) in
         let bo3 = out_cstr(bo2, 16640) in
         let bo4 = out_cstr(bo3, 17124) in
         let bo5 = out_cstr(bo4, 16936) in
         let bo6 = out_i64(bo5, cnt) in
-        let bo7 = out_cstr(bo6, 16912) in
-        let fl = out_flush(bo7, 1) in
-        fl >= -999999999 ? 0 : 0))))));
+        let bo7 = out_cstr(bo6, 17312) in
+        let bo8 = out_cstr(bo7, 16912) in
+        let fl = out_flush(bo8, 1) in
+        fl >= -999999999 ? 0 : 0)))))));
 
 // ---- getdents64 helpers for materialize & gc ----
 // Ref collection: G_REFS (5242880), stride 512: +0 sym(384), +384 sha(65)
@@ -1047,33 +1120,39 @@ fn tx_count_step(b:int, i:int) -> int =
   let z = buf_byte(b, 2359296 + i) == 10 ? wr64(b, 2404, rd64(b, 2404) + 1) : 0 in
   b + (z & 0);
 
-effect(mmap, mkdir, openat, getdents64, read, write, close, rename, unlink, getpid)
+effect(mmap, mkdir, openat, getdents64, read, write, close, rename, unlink, flock, getpid)
 fn cmd_land(b:int) -> int =
   cli_argc() < 4 ? emit_err_json(b, 17052, 2) :
   (let b1 = copy_argv(b, 2, 8192) in
    let b2 = copy_argv(b1, 3, 8704) in
-   let b3 = join2(b2, 11648, 8192, 16544) in
-   let tlen = read_file_into(b3, 11648, 2359296, 1048500) in
-   tlen < 0 ? emit_err_json(b3, 17068, 1) :
-   (let z = wr64(b3, 2404, 0) in
-    let b4 = tlen > 0 ? iterate(tx_count_step, tlen, b3 + (z & 0)) : (b3 + (z & 0)) in
-    let txc = rd64(b4, 2404) in
-    let cnt = do_materialize(b4, 8192, 8704) in
-    cnt < 0 ? emit_err_json(b4, 17068, 1) :
-    (let bo = out_reset(b4) in
-     let bo1 = out_cstr(bo, 16808) in
-     let bo2 = out_cstr(bo1, 17100) in
-     let bo3 = out_cstr(bo2, 16680) in
-     let bo4 = out_cstr(bo3, 17124) in
-     let bo5 = out_cstr(bo4, 16980) in
-     let bo6 = out_i64(bo5, txc) in
-     let bo7 = out_cstr(bo6, 16936) in
-     let bo8 = out_i64(bo7, cnt) in
-     let bo9 = out_cstr(bo8, 16856) in
-     let bo10 = out_bytes(bo9, 13696, 64) in
-     let bo11 = out_cstr(bo10, 16904) in
-     let fl = out_flush(bo11, 1) in
-     fl >= -999999999 ? 0 : 0)));
+   let lfd = lock_store(b2, 8192) in
+   lfd < 0 ? emit_err_json(b2, 17068, 1) :
+   (let b3 = join2(b2 + (lfd & 0), 11648, 8192, 16544) in
+    let tlen = read_file_into(b3, 11648, 2359296, 1048500) in
+    tlen < 0 ? (let un = unlock_store(lfd) in emit_err_json(b3 + (un & 0), 17068, 1)) :
+    (let z = wr64(b3, 2404, 0) in
+     let b4 = tlen > 0 ? iterate(tx_count_step, tlen, b3 + (z & 0)) : (b3 + (z & 0)) in
+     let txc = rd64(b4, 2404) in
+     let cnt = do_materialize(b4, 8192, 8704) in
+     let un = unlock_store(lfd) in
+     let b4u = b4 + (un & 0) in
+     cnt < 0 ? emit_err_json(b4u, 17068, 1) :
+     (let bo = out_reset(b4u) in
+      let bo1 = out_cstr(bo, 16808) in
+      let bo2 = out_cstr(bo1, 17100) in
+      let bo3 = out_cstr(bo2, 16680) in
+      let bo4 = out_cstr(bo3, 17124) in
+      let bo5 = out_cstr(bo4, 16980) in
+      let bo6 = out_i64(bo5, txc) in
+      let bo7 = out_cstr(bo6, 16936) in
+      let bo8 = out_i64(bo7, cnt) in
+      let bo9 = out_cstr(bo8, 16856) in
+      let bo10 = out_bytes(bo9, 13696, 64) in
+      let bo11 = out_cstr(bo10, 17124) in
+      let bo12 = out_cstr(bo11, 17312) in
+      let bo13 = out_cstr(bo12, 16912) in
+      let fl = out_flush(bo13, 1) in
+      fl >= -999999999 ? 0 : 0))));
 
 // ---- cmd_selftest ----
 effect(mmap, write)
@@ -1092,7 +1171,7 @@ fn cmd_selftest(b:int) -> int =
      fl >= -999999999 ? 0 : 0) :
     emit_err_json(b1, 17036, 1);
 
-effect(mmap, openat, getdents64, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, exit_group)
+effect(mmap, openat, getdents64, mkdir, unlink, rename, flock, getpid, read, write, close, clock_gettime, exit_group)
 fn dispatch_main(b:int) -> int =
   let b0 = init_strs(init_sha(b)) in
   cli_argc() < 2 ? emit_err_json(b0, 17052, 2) :
@@ -1108,7 +1187,7 @@ fn dispatch_main(b:int) -> int =
    seq_at(b1, 12672, 16688, 32) != 0 ? cmd_selftest(b1) :
    emit_err_json(b1, 17052, 2));
 
-effect(mmap, openat, getdents64, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, exit_group)
+effect(mmap, openat, getdents64, mkdir, unlink, rename, flock, getpid, read, write, close, clock_gettime, exit_group)
 fn main() -> int =
   let b = sys_mmap_rw(8388608) in
   dispatch_main(b);
