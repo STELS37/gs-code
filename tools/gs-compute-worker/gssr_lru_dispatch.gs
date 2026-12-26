@@ -450,11 +450,38 @@ fn gssr_dispatch_client(mem:int) -> int =
   stored_h != actual_h ? gssr_send_status(mem, 6, 0) :
   gssr_send_status(mem, 0, actual_h);
 
-effect(mmap, read, write, close)
-/// [gssr_lru_dispatch] Handle one GSSR0001 frame on client_fd and always close fd.
+effect(mmap, net_tcp)
+/// [gssr_lru_dispatch] Ignore SIGPIPE (13) so dropped client sockets cannot kill the worker.
+fn gssr_ignore_sigpipe(mem:int) -> int =
+  let act = mem + 64640 in
+  let _0 = gssr_put_u64(act, 0, 1) in
+  let _1 = gssr_put_u64(act, 4, 0) in
+  let _2 = gssr_put_u64(act, 8, 0) in
+  let _3 = gssr_put_u64(act, 12, 0) in
+  let _4 = gssr_put_u64(act, 16, 0) in
+  let _5 = gssr_put_u64(act, 20, 0) in
+  let _6 = gssr_put_u64(act, 24, 0) in
+  let _7 = gssr_put_u64(act, 28, 0) in
+  sys_rt_sigaction(13, act + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0), 0, 8);
+
+effect(mmap, net_tcp)
+/// [gssr_lru_dispatch] Apply 250ms SO_RCVTIMEO and SO_SNDTIMEO bounds to accepted client socket.
+fn gssr_set_sock_timeouts(mem:int, cfd:int) -> int =
+  let tv = mem + 64704 in
+  let _t0 = gssr_put_u64(tv, 0, 0) in
+  let _t1 = gssr_put_u64(tv, 4, 0) in
+  let _t2 = gssr_put_u64(tv, 8, 250000) in
+  let _t3 = gssr_put_u64(tv, 12, 0) in
+  let r1 = sys_setsockopt(cfd, 1, 20, tv + ((_t0 + _t1 + _t2 + _t3) & 0), 16) in
+  let r2 = sys_setsockopt(cfd, 1, 21, tv + (r1 & 0), 16) in
+  (r1 + r2) & 0;
+
+effect(mmap, net_tcp, read, write, close)
+/// [gssr_lru_dispatch] Handle one GSSR0001 frame on client_fd with timeouts and always close fd.
 fn gssr_handle_client(mem:int, cfd:int) -> int =
+  let _to = gssr_set_sock_timeouts(mem, cfd) in
   let _sc = gssr_put_u64(mem, 64128, cfd) in
-  let _rc = gssr_dispatch_client(mem + (_sc & 0)) in
+  let _rc = gssr_dispatch_client(mem + ((_to + _sc) & 0)) in
   let _cl = sys_close(cfd) in
   (_rc + _cl) & 0;
 
@@ -477,7 +504,8 @@ fn gssr_run_listen(mem:int) -> int =
   let plen = gssr_get_u64(mem, 64168) in
   let pbuf = mem + 64512 in
   let sa = mem + 64256 in
-  let _ul = sys_unlinkat(0 - 100, pbuf, 0) in
+  let _sp = gssr_ignore_sigpipe(mem) in
+  let _ul = sys_unlinkat(0 - 100, pbuf + (_sp & 0), 0) in
   let _a0 = buf_set_byte(sa, 0, 1) in
   let _a1 = buf_set_byte(sa, 1, 0) in
   let _cp = iterate(gssr_copy_sun_step, plen + 1, 0 + ((_ul + _a0 + _a1) & 0), mem) in
