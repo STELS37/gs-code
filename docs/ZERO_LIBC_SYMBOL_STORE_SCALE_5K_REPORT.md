@@ -60,3 +60,27 @@
   - Alternating A/B on `de3` (`BASE` @ `061f2681ab4b` vs `NEW`):
     - `N=2000` (`ROOT=153824944`): `REPLAY` `691.1ms` mean (`842.2`/`540.0`) -> `390.4ms` mean (`354.2`/`426.5`, **-43.5%, 1.77x faster**); isolated run `517.97ms -> 317.47ms` (**-38.7%, 1.63x**).
     - `N=5000` (`ROOT=349806933`): `TX` `5794.1ms (863.0 tx/s)` -> `4855.7ms (1029.7 tx/s, +19.3%)`; `REPLAY` `1647.4ms` -> `706.5ms` (**-57.1%, 2.33x faster**); isolated run `1337.98ms -> 700.47ms` (**-47.6%, 1.91x**).
+
+## Binary Snapshot Checkpoint & WAL Compaction (`GS-SYMSTORE-SNAPSHOT-CHECKPOINT-AND-WAL-COMPACTION`)
+
+- **Binary**: `gs_symstore_engine.elf` (`114,493 B`, `DET=true` 2/2 under `env -i`, `INTERP=0 DYN_SEC=0 NEEDED=0`, `sha256=02a8b7a22e64f8adc0fcd375491e28a866cc58366d20981b9e6e3203a7bfd63a`, `--self-test`: `PASS 7`).
+- **Format (`<store>/refs/snapshot.bin`, `GSNP` v1)**:
+  - 64-byte header (`magic=1196641872`, `version=1`, monotonic `epoch`, `num_shards=64`, `total_syms`, `global_root`, `payload_bytes`, `hdr_checksum`).
+  - 2,560-byte shard table (`64 × 40 B`: `sroot`, `sseq`, `scnt`, `schain`, `sflags=0`).
+  - Compact live-only symbol records (`total_syms × 56 B`).
+  - 16-byte trailer (`payload_checksum`, `end_magic=1196639556`).
+- **Durability & Fail-Closed Guarantees**:
+  - `write_atomic_buf` upgraded to chunked `write_all_loop_step` + `sys_fsync(fd)` + `sys_close(fd)` + `sys_rename(tmp, final)` (unlinks `.tmp` on any failure).
+  - `SNAPSHOT` (backward-compatible `OK <root> <flushed_shards>`) and new `COMPACT` (`OK <root> <epoch> <total_syms> <snap_bytes>`) write `snapshot.bin`, then atomically rotate `txlog/engine.wal` to `0 B`.
+  - `load_binary_snapshot_fn` verifies header/trailer magic, version, bounds, `hdr_checksum`, `payload_checksum`, per-shard computed Merkle root, and global Merkle root (`ERR 313` on any truncation/corruption).
+  - Streaming delta WAL replay (`wal_stream_step`, 64 KiB chunks with tail carry-over) **removes the `2,097,150 B` cap** (verified `2,400,568 B` WAL replayed cleanly) and skips already-checkpointed `seq <= shard_meta[sid].sseq` records after verifying `txlog_hash` chain (idempotent recovery if `SIGKILL` occurs between snapshot rename and WAL rotation).
+- **Verification**:
+  - `scripts/bench-zero-libc-engine-1000.py --mode native`: `ZERO_LIBC_BENCH_1000=PASS`, `ROOT=1247439373` (exact parity), `REPLAY=0`, `REPLAY_EQ=PASS`, `RB=PASS`, `IDEM=PASS`, `P33_ROUTING=3/3`, `CONFLICT=100.0% (357/357 FP=0 FN=0)`.
+  - `WAL_FAIL_CLOSED=PASS` (`11/11` corruption/truncation cases -> `ERR 313`).
+  - `TEST_COMPACT=PASS`, `TEST_DELTA_AND_SIGKILL=PASS`, `TEST_MID_COMPACT_IDEMPOTENT=PASS`, `TEST_STREAM_OVER_2MIB=PASS` (`2,400,568 B`).
+- **Snapshot + Delta Recovery Benchmarks (`N=5000` & `N=10000`)**:
+
+| Scale (syms) | Full WAL (B) | Binary Snap (B) | Compact (ms) | Full Replay (ms) | Snap-only Replay (ms) | Snap + 100 Delta after SIGKILL (ms) | Merkle Root |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 5,000 | 313,930 | 282,640 (-10.0%) | 17.2 | 706.0 | **129.9 (5.44x)** | **119.3 (5.92x)** | `1866897142` / `205509003` |
+| 10,000 | 640,131 | 562,640 (-12.1%) | 29.6 | 1,824.4 | **336.1 (5.43x)** | **462.8 (3.94x)** | `1148290436` / `1625758333` |
