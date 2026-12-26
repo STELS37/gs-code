@@ -2197,9 +2197,9 @@ fn main(x:int) -> int =
   ) :
   let b = sys_mmap_rw(16777216) in
   let mptr = cli_argv_ptr(1) in
-  let mlen = bslice_cstr_len(b, mptr) in
+  let mlen = bslice_cstr_len(mptr, 64) in
   let mc0 = buf_byte(mptr, 0) in
   let mode = (mlen == 5 && mc0 == 99) ? 1 : ((mlen > 5 && mc0 == 99) ? 2 : 0) in
   let in_ptr = cli_argv_ptr(2) in
-  let in_len = bslice_cstr_len(b, in_ptr) in
+  let in_len = bslice_cstr_len(in_ptr, 4096) in
   run_sem(b, argc, mode, in_ptr, in_len);
