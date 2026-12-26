@@ -32,7 +32,7 @@ Commands:
   run          Run .gs via cached .gs-cache/bin/<sha256>.elf or app/.elf via scripts/gs-run.sh
   new          Scaffold pure-GS template (<test|script|kit-test|kit-script|tool> <name>)
   new-service  Scaffold & build a thin service over service-kit.gs (scripts/pure-gs/gs_new_service.elf)
-  contracts    Verify SHA256SUMS + all 10 zero-libc contract gates (scripts/gs-contracts.sh)
+  contracts    Verify SHA256SUMS + all 10 zero-libc contract gates (scripts/pure-gs/gs_contracts.gs)
   verify-all   Run full one-shot pipeline: bootstrap/test/contracts/bench/apps/std/doctor (scripts/pure-gs/gs_verify_all.elf)
   release-check Verify aggregate release checksum seal (SHA256SUMS / POSIX sha256sum -c)
   mcp          Run zero-libc MCP JSON-RPC 2.0 stdio server (integration/native-mcp-zero-libc/gs-mcp-stdio.elf)
@@ -1124,7 +1124,20 @@ case "$CMD" in
     exec_target "$SCRIPTS_DIR/pure-gs/gs_new_service.elf" "$@"
     ;;
   contracts)
-    exec_target "$SCRIPTS_DIR/gs-contracts.sh" "$@"
+    _ct_elf="$ROOT/.gs-cache/cas/gs_contracts.elf"
+    if [ ! -x "$_ct_elf" ] || [ "$SCRIPTS_DIR/pure-gs/gs_contracts.gs" -nt "$_ct_elf" ]; then
+      if [ -x "$SCRIPTS_DIR/pure-gs/gs_contracts.elf" ]; then
+        _ct_elf="$SCRIPTS_DIR/pure-gs/gs_contracts.elf"
+      else
+        mkdir -p "$ROOT/.gs-cache/cas"
+        "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$SCRIPTS_DIR/pure-gs/gs_contracts.gs" "$_ct_elf" --no-isolate --cli --regions 0 --scalars 0 >/dev/null
+      fi
+    fi
+    if [ "$#" -eq 0 ]; then
+      exec env -i PATH="" "$_ct_elf" "$ROOT"
+    else
+      exec env -i PATH="" "$_ct_elf" "$@"
+    fi
     ;;
   verify-all)
     exec_target "$SCRIPTS_DIR/pure-gs/gs_verify_all.elf" "$@"
