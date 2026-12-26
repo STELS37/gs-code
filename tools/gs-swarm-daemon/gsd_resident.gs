@@ -1564,10 +1564,35 @@ effect(mmap) fn gsd_trim_qlen_step(acc:int, i:int, mem:int) -> int =
   let c = buf_byte(rx, 11 + i) & 255 in
   (acc == i && c != 10 && c != 13 && c != 0 && c != 32) ? (acc + 1) : acc;
 
+effect(mmap) fn gsd_buf_has_nl_step(found:int, i:int, ptr:int) -> int =
+  found != 0 ? found : (((buf_byte(ptr, i) & 255) == 10) ? 1 : 0);
+
+effect(mmap, read) fn gsd_read_frame_step(pos:int, i:int, mem:int) -> int =
+  let done = gsd_get_u64(mem, 1808) in
+  (done != 0 || pos >= 512) ? pos : (
+    let cfd = gsd_get_u64(mem, 1800) in
+    let rx = mem + 2048 in
+    let nr = sys_read(cfd, rx + pos, 512 - pos) in
+    nr <= 0 ? (
+      let ud = gsd_put_u64(mem, 1808, nr == 0 ? 2 : 3) in
+      (nr == 0 && pos > 0) ? (pos + ((ud + (i & 0)) & 0)) : (0 + ((ud + (i & 0)) & 0))
+    ) : (
+      let has_nl = iterate(gsd_buf_has_nl_step, nr, 0, rx + pos) in
+      let np = pos + nr in
+      let ud = (has_nl != 0 || np >= 512) ? gsd_put_u64(mem, 1808, 1) : 0 in
+      np + ((ud + (i & 0)) & 0)
+    )
+  );
+
+effect(mmap, read) fn gsd_read_frame(mem:int, cfd:int) -> int =
+  let u0 = gsd_put_u64(mem, 1800, cfd) in
+  let u1 = gsd_put_u64(mem, 1808, 0) in
+  iterate(gsd_read_frame_step, 512, 0, mem + ((u0 + u1) & 0));
+
 effect(mmap, fs_ro, read, write, close) fn gsd_handle_client(mem:int, cfd:int) -> int =
   let rx = mem + 2048 in
   let tx = mem + 4096 in
-  let n = sys_read(cfd, rx, 512) in
+  let n = gsd_read_frame(mem, cfd) in
   n < 2 ? (
     let l = gsd_format_err(tx) in
     let w = sys_write(cfd, tx, l) in
