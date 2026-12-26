@@ -1015,22 +1015,26 @@ effect(mmap) fn gsd_format_reload_err(out:int) -> int =
 
 /// Stage & validate symbols + callers before touching live RAM buffers (returns 1 on commit, 0 on fail-closed reject).
 effect(mmap, fs_ro, read, close) fn gsd_reload_atlas_atomic(mem:int) -> int =
+  // Stage all 5 atlas files before mutating any live buffer or length counter.
   let b3 = gsd_load_atlas_file(mem, 3, mem + 22020096, 8126000) in
   let ok3 = gsd_validate_tsv(mem, mem + 22020096, b3) in
   ok3 == 0 ? 0 : (
     let b4 = gsd_load_atlas_file(mem, 4, mem + 30146560, 4194000) in
     let ok4 = b4 > 0 ? gsd_validate_tsv(mem, mem + 30146560, b4) : 1 in
     ok4 == 0 ? 0 : (
-      let b0 = gsd_load_atlas_file(mem, 0, mem + 65536, 65535) in
-      let u0 = gsd_put_u64(mem, 560, b0) in
-      let b1 = gsd_load_atlas_file(mem, 1, mem + 131072, 65535) in
-      let u1 = gsd_put_u64(mem, 568, b1) in
-      let b2 = gsd_load_atlas_file(mem, 2, mem + 196608, 65535) in
-      let u2 = gsd_put_u64(mem, 576, b2) in
+      let b0 = gsd_load_atlas_file(mem, 0, mem + 34406400, 65535) in
+      let b1 = gsd_load_atlas_file(mem, 1, mem + 34471936, 65535) in
+      let b2 = gsd_load_atlas_file(mem, 2, mem + 34537472, 65535) in
+      let c0 = b0 > 0 ? gsd_copy_buf(mem, mem + 65536, mem + 34406400, b0) : 0 in
+      let u0 = b0 > 0 ? gsd_put_u64(mem, 560, b0 + (c0 & 0)) : 0 in
+      let c1 = b1 > 0 ? gsd_copy_buf(mem + (u0 & 0), mem + 131072, mem + 34471936, b1) : 0 in
+      let u1 = b1 > 0 ? gsd_put_u64(mem, 568, b1 + (c1 & 0)) : 0 in
+      let c2 = b2 > 0 ? gsd_copy_buf(mem + (u1 & 0), mem + 196608, mem + 34537472, b2) : 0 in
+      let u2 = b2 > 0 ? gsd_put_u64(mem, 576, b2 + (c2 & 0)) : 0 in
       let c3 = gsd_copy_buf(mem + ((u0 + u1 + u2) & 0), mem + 262144, mem + 22020096, b3) in
       let u3 = gsd_put_u64(mem, 584, b3 + (c3 & 0)) in
       let c4 = b4 > 0 ? gsd_copy_buf(mem + (u3 & 0), mem + 16777216, mem + 30146560, b4) : 0 in
-      let u4 = b4 > 0 ? gsd_put_u64(mem, 600, b4 + (c4 & 0)) : 0 in
+      let u4 = gsd_put_u64(mem, 600, b4 + (c4 & 0)) in
       let bh = gsd_build_ht(mem + ((u3 + u4) & 0)) in
       let bc = gsd_build_cht(mem + (bh & 0)) in
       1 + (bc & 0)
