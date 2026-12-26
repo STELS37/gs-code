@@ -369,6 +369,32 @@ fn om_selftest_mp2n() -> int
      ((om_mp2n_guard(60, 4, 8, 64, 1500, 100, 1000, 1000, 6, 7, 1) != 87) ? 10 :
      ((om_mp2n_guard(60, 4, 8, 64, 1500, 100, 1000, 1000, 7, 7, 0) != 87) ? 10 : 0))))));
 
+fn om_chain_next(prev_hash:int, seq:int, payload_len:int) -> int
+  = ((prev_hash * 131 + seq * 31 + payload_len * 17 + 7) % 1000000007) + 1;
+
+fn om_bit8(n:int) -> int
+  = (n == 0) ? 1 :
+    ((n == 1) ? 2 :
+    ((n == 2) ? 4 :
+    ((n == 3) ? 8 :
+    ((n == 4) ? 16 :
+    ((n == 5) ? 32 :
+    ((n == 6) ? 64 :
+    ((n == 7) ? 128 : 0)))))));
+
+fn om_mp2o_guard(prev_hash:int, seq:int, prev_seq:int, payload_len:int, next_hash:int, p0:int, p1:int, p2:int, free_part:int, total_cap:int, trans_cfg:int) -> int
+  = (prev_hash <= 0 || prev_hash > 1000000007 || seq <= 0 || prev_seq < 0 || seq != (prev_seq + 1) || payload_len < 0 || payload_len > 1048576 || next_hash <= 0 || next_hash != om_chain_next(prev_hash, seq, payload_len)) ? 88 :
+    ((total_cap <= 0 || total_cap > 1073741823 || p0 < 0 || p1 < 0 || p2 < 0 || free_part < 0 || (p0 + p1 + p2 + free_part) != total_cap) ? 89 :
+    ((trans_cfg < 0 || (trans_cfg % 16) > 7 || ((trans_cfg / 16) % 16) > 7 || (trans_cfg / 256) <= 0 || (trans_cfg / 256) > 255 || (((trans_cfg / 256) & om_bit8((trans_cfg / 16) % 16)) == 0)) ? 90 : 0));
+
+fn om_selftest_mp2o() -> int
+  = ((om_mp2o_guard(42, 5, 4, 128, 7841, 100, 200, 50, 650, 1000, 1569) != 0) ? 10 :
+     ((om_mp2o_guard(42, 4, 4, 128, 7841, 100, 200, 50, 650, 1000, 1569) != 88) ? 10 :
+     ((om_mp2o_guard(42, 5, 4, 128, 0, 100, 200, 50, 650, 1000, 1569) != 88) ? 10 :
+     ((om_mp2o_guard(42, 5, 4, 128, 7841, 100, 200, 50, 649, 1000, 1569) != 89) ? 10 :
+     ((om_mp2o_guard(42, 5, 4, 128, 7841, 100, 200, 50, 650, 1000, 1601) != 90) ? 10 :
+     ((om_mp2o_guard(42, 5, 4, 128, 7841, 100, 200, 50, 650, 1000, 33) != 90) ? 10 : 0))))));
+
 fn om_selftest() -> int
   = (om_selftest_fixed() != 0) ? 10 :
     ((om_selftest_stream() != 0) ? 10 :
@@ -381,7 +407,8 @@ fn om_selftest() -> int
     ((om_selftest_mp2j() != 0) ? 10 :
     ((om_selftest_mp2k() != 0) ? 10 :
     ((om_selftest_mp2l() != 0) ? 10 :
-    ((om_selftest_mp2m() != 0) ? 10 : om_selftest_mp2n())))))))))));
+    ((om_selftest_mp2m() != 0) ? 10 :
+    ((om_selftest_mp2n() != 0) ? 10 : om_selftest_mp2o()))))))))))));
 
 fn office_math_gate_eval(mode:int, r0:int, r1:int, r2:int, r3:int, decl_total:int, exp_row_h:int, cur_unit:int, order_cfg:int, rev_atom:int, src_mask:int, expect_tag:int) -> int
   = (mode == 0) ? om_selftest() :
@@ -402,4 +429,5 @@ fn office_math_gate_eval(mode:int, r0:int, r1:int, r2:int, r3:int, decl_total:in
     ((mode == 15) ? om_mp2k_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
     ((mode == 16) ? om_mp2l_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
     ((mode == 17) ? om_mp2m_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
-    ((mode == 18) ? om_mp2n_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) : 11))))))))))))))))));
+    ((mode == 18) ? om_mp2n_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
+    ((mode == 19) ? om_mp2o_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) : 11)))))))))))))))))));

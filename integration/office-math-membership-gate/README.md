@@ -133,3 +133,10 @@ The underlying `gs-seed` CAS + hash-chained `receipts.jsonl` + idempotent `reque
   - `receipts-verify-all --json "$CAS"`: `status=PASS`, `total=3`, `pass=3`, `fail=0`.
   - `cache-stats --json "$CAS"`: `rc=0`, `status=OK`, `files=4`, `valid=4`, `corrupt=0`, `non_cas=0`, `total_bytes=60` (valid JSON).
 - **Pre-commit hygiene note**: `sh .githooks/pre-commit` returned `rc=1` at `fcc42e58` (`GS_HYG_FAIL gs=3930 ef=7 eo=0 cc=9 py=66 mj=2 sh=142 md=426 jk=0` — `py=66` vs baseline `63` from concurrent upstream commits; `.githooks/pre-commit` not modified).
+
+### MP-2o Universal Determinism Guards (`mode=19`, `>=420/420` Mutations)
+- Added `mode=19` (`om_mp2o_guard`, `om_chain_next`, `om_bit8`) and wired it into `scripts/gs exec_office_math_gate()`:
+  - Positive baseline: `(19, 42, 5, 4, 128, 7841, 100, 200, 50, 650, 1000, 1569)` -> `0`.
+  - Guard `88`: deterministic checksum/digest chain advance (`prev_hash` + `seq` + `payload_len` -> exact non-zero next hash; rejects seq rollback or zero digest).
+  - Guard `89`: deterministic quota/ledger partition conservation (`p0 + p1 + p2 + free_part == total_cap`; rejects leak or over-allocation).
+  - Guard `90`: deterministic state-machine transition whitelist (`from_state`/`to_state`/`legal_mask` packed in `trans_cfg`; rejects illegal jump/empty mask).
