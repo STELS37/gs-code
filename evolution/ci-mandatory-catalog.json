@@ -805,7 +805,7 @@
       "tool": "gs-seed",
       "inputs": [
         "tools/gs-canon/gs_canon.gs",
-        "std"
+        "std/manifest.tsv"
       ],
       "depends_on": [],
       "expected": {
