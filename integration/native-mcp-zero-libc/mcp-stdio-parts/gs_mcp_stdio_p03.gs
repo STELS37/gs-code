@@ -646,6 +646,9 @@ effect(openat,read,write,close,proc,exit_group) fn run_build_direct(b:int,av:int
 effect(openat,read,write,close,proc,exit_group) fn run_run_direct(b:int)->int=file_size_rel(b,396703)<0?send_tool_text(b,396807,31,1):let z0=wr64(b,10272,b+396703)+wr64(b,10280,0) in let rc=z0!=999999999?run_exec_argv(b,396703):(0-1) in send_tool_text(b,180224,ls(b,53),rc!=0?1:0);
 effect(openat,read,write,close,proc,exit_group) fn run_test_direct(b:int)->int=let z0=wr64(b,10272,b+396420)+wr64(b,10280,b+396464)+wr64(b,10288,0) in let rc=z0!=999999999?run_exec_argv(b,396420):(0-1) in send_tool_text(b,180224,ls(b,53),rc!=0?1:0);
 
+fn smc_a(b:int)->int=wr64(b,396848,7885080995189062003)+wr64(b,396856,7596848471613666409)+wr64(b,396864,7310293694445060212)+wr64(b,396872,5714505412907196928)+st8(b,396880,78)+st8(b,396881,69)+st8(b,396882,0);
+effect(openat,read,write,close,proc,exit_group) fn smc_exec(b:int)->int=file_size_rel(b,395588)<0?send_tool_text(b,395711,61,1):let z0=wr64(b,10272,b+395588)+wr64(b,10280,b+396859)+wr64(b,10288,b+11264)+wr64(b,10296,b+11008)+wr64(b,10304,b+10752)+wr64(b,10312,b+396866)+wr64(b,10320,b+397000)+wr64(b,10328,0) in let rc=z0!=999999999?run_exec_argv(b,395588):(0-1) in send_tool_text(b,180224,ls(b,53),rc!=0?1:0);
+effect(openat,read,write,close,proc,exit_group) fn run_sym_commit(b:int,av:int,alen:int)->int=(av<0||ld8(b,av)!=123)?send_error(b,1,180,6,215,14):let sv=find_key(b,av,alen,376,6) in let sok=sv>=0?ext_jstr(b,sv,11008,128):0 in (sok==0||is_valid_sym(b,11008)==0)?send_error(b,1,180,6,248,19):let fv=find_key(b,av,alen,371,4) in let fok=fv>=0?ext_jstr(b,fv,10752,256):0 in (fok==0||is_valid_store_path(b,10752)==0)?send_error(b,1,180,6,230,17):let c0=copy_str(b,11264,395628,128)+copy_str(b,397000,396878,128) in let tv=c0!=999999999?find_key(b,av,alen,395638,5):(0-1) in let tok=tv>=0?ext_jstr(b,tv,11264,128):1 in (tok==0||is_valid_store_path(b,11264)==0)?send_error(b,1,180,6,230,17):let bv=find_key(b,av,alen,396873,4) in let bok=bv>=0?ext_jstr(b,bv,397000,128):1 in bok==0?send_error(b,1,180,6,215,14):smc_exec(b);
 effect(openat, read, write, close, proc, exit_group) fn handle_tcall(b:int, lstart:int, llen:int) -> int =
   let pv = find_key(b, lstart, llen, 349, 6) in
   (pv < 0 || ld8(b, pv) != 123) ? send_error(b, 1, 180, 6, 215, 14) :
@@ -713,6 +716,7 @@ effect(openat, read, write, close, proc, exit_group) fn handle_tcall(b:int, lsta
   s_eq(b, 10608, 394220) == 1 ? run_build_direct(b, av, alen) :
   s_eq(b, 10608, 394226) == 1 ? run_run_direct(b) :
   s_eq(b, 10608, 394230) == 1 ? run_test_direct(b) :
+  s_eq(b, 10608, 396848) == 1 ? run_sym_commit(b, av, alen) :
   send_error(b, 1, 180, 6, 309, 12);
 
 effect(openat, read, write, close, proc, exit_group) fn handle_line(b:int, raw_len:int) -> int =
@@ -754,7 +758,7 @@ effect(openat, read, write, close, proc, exit_group) fn step_main_loop(b:int, i:
   ) in b;
 
 effect(openat, read, write, close, proc, exit_group) fn do_main(b:int) -> int =
-  let z0 = init_pool(b) + init_canon_pool(b) + init_impact_pool(b) + init_nosh_pool(b) + init_spec_pool(b) + init_land_pool(b) + init_brt_pool(b) + ss(b, 20, 0) + ss(b, 21, 0) + ss(b, 95, 0) in
+  let z0 = init_pool(b) + init_canon_pool(b) + init_impact_pool(b) + init_nosh_pool(b) + init_spec_pool(b) + init_land_pool(b) + init_brt_pool(b) + smc_a(b) + ss(b, 20, 0) + ss(b, 21, 0) + ss(b, 95, 0) in
   let z1 = z0 != 999999999 ? iterate(step_main_loop, 4096, b) : 0 in
   z1 != 999999999 ? 0 : 1;
 
