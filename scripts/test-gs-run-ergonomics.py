@@ -513,7 +513,20 @@ def main():
         assert rvab.get("status") == "FAIL" and rvab.get("code") == "RECEIPTS_VERIFY_ALL_FAIL" and rvab.get("total") == 1 and rvab.get("fail") == 1, rvab
         passed += 1
 
-        print(f"GS_RUN_ERGONOMICS=PASS checks={passed}/27 diag_exact_4class=4/4 multi_file_p5=PASS pillar5_gs_run=7/7 pillar5_det_7of7=PASS adv_gs_err_4=PASS native_activate_chain=PASS gs_err_det=PASS deep_line_gt20=PASS elf7_guard=PASS p5_helper_err_fmt=PASS backend_caps_doc=PASS supply_chain_det=PASS gs_supply_chain_parity=PASS game_loop_contract=PASS gs_fail_closed_zero_py=PASS doctor_json_strict_headroom=PASS phase24_http_kv_248=PASS verify_dns_tls_gate=PASS receipts_pins_json=PASS task_a_calls=1/5_fields task_b_calls=1/3_fields")
+        # Check #28: supply-chain-verify --verify-runtime --json (env -i PATH="")
+        vr = subprocess.run([DRIVER, "supply-chain-verify", "--verify-runtime", "--json"], cwd=repo_root, env=empty_env, capture_output=True, text=True)
+        assert vr.returncode == 0, (vr.returncode, vr.stdout, vr.stderr)
+        vrj = json.loads(vr.stdout.strip())
+        assert vrj.get("status") == "PASS" and vrj.get("elf_ok") == 7 and vrj.get("elf_expected") == 7, vrj
+        assert vrj.get("runtime_ok", 0) >= 39 and vrj.get("runtime_fail") == 0, vrj
+        assert vrj.get("headroom_warn") is False and vrj.get("zero_libc") is True, vrj
+        passed += 1
+
+        # Check #29: std/phase24_http_kv_gate.gs MP-KV12 >=288/288 PASS (reusing parallel #25 runtime tuple pt)
+        assert pt[0] == 1 and pt[1] == pt[2] and pt[2] >= 288 and pt[7] == 1345467463, pt
+        passed += 1
+
+        print(f"GS_RUN_ERGONOMICS=PASS checks={passed}/29 diag_exact_4class=4/4 multi_file_p5=PASS pillar5_gs_run=7/7 pillar5_det_7of7=PASS adv_gs_err_4=PASS native_activate_chain=PASS gs_err_det=PASS deep_line_gt20=PASS elf7_guard=PASS p5_helper_err_fmt=PASS backend_caps_doc=PASS supply_chain_det=PASS gs_supply_chain_parity=PASS game_loop_contract=PASS gs_fail_closed_zero_py=PASS doctor_json_strict_headroom=PASS phase24_http_kv_248=PASS verify_dns_tls_gate=PASS receipts_pins_json=PASS verify_runtime_json=PASS phase24_http_kv_288=PASS task_a_calls=1/5_fields task_b_calls=1/3_fields")
         return 0
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
