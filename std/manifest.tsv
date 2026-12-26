@@ -256,3 +256,10 @@ std/x509_tbs	std/x509_tbs.gs	crypto	1	std/hdr_status,std/asn1_der,std/x509_tbs_l
 std/http_engine	std/http_engine.gs	net	1	std/http1,std/websocket_frame,std/http2_frame	Pure-GS zero-libc byte-stream engines for RFC 9112 HTTP/1.1 framing, RFC 6455 WebSocket codec, and RFC 9113 HTTP/2 9-byte header codec	tier1
 std/kv_wal_engine	std/kv_wal_engine.gs	data	1	std/crc32c,std/wal_frame	Pure-GS zero-libc append-only WAL record codec with split-16 Castagnoli CRC-32C and deterministic mmap crash-recovery scanner	tier1
 std/phase24_http_kv_gate	std/phase24_http_kv_gate.gs	core	1	std/http_engine,std/kv_wal_engine	Phase 2.4 pure-GS zero-libc gate for std/http_engine and std/kv_wal_engine (44 checks, DET=true)	tier2
+std/schema_engine	std/schema_engine.gs	config	-	schema_engine	stable	tier1
+std/service_dispatch	std/service_dispatch.gs	service	-	service_dispatch	stable	tier1
+std/service_error	std/service_error.gs	service	-	service_error	stable	tier0
+std/service_frame	std/service_frame.gs	service	-	service_frame	stable	tier1
+std/target_abi	std/target_abi.gs	compiler	-	target_abi	stable	tier0
+std/target_header	std/target_header.gs	compiler	-	target_header	stable	tier1
+std/target_layout	std/target_layout.gs	compiler	-	target_layout	stable	tier2
