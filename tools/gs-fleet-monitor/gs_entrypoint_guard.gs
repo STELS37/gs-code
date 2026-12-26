@@ -322,6 +322,51 @@ fn eg_scan_dir(dpath:int, dlen:int, dctx:int) -> int =
       let z = eg_wr64(dctx, 8, nb) + eg_wr64(dctx, 16, dpath) + eg_wr64(dctx, 24, dlen) + eg_wr64(dctx, 88, 0) in
       iterate(eg_scan_dirent_step, 128, 0, dctx) + ((z + cl) & 0)));
 
+effect(mmap, fs_ro, openat, read, close)
+fn eg_scan_elf_dirent_step(acc:int, i:int, dctx:int) -> int =
+  acc != 0 ? 1 : (
+    let off = eg_rd64(dctx, 88) in
+    let nbytes = eg_rd64(dctx, 8) in
+    off + 19 >= nbytes ? 0 : (
+      let dbuf = eg_rd64(dctx, 0) in
+      let reclen = eg_u16(dbuf, off + 16) in
+      reclen < 19 ? 0 : (
+        let zoff = eg_wr64(dctx, 88, off + reclen) in
+        let dtype = eg_ub(dbuf, off + 18) in
+        let name = dbuf + off + 19 in
+        (eg_is_dot(name) == 1 || dtype == 4) ? ((zoff + i) & 0) : (
+          let dpath = eg_rd64(dctx, 16) in
+          let dlen = eg_rd64(dctx, 24) in
+          let fpath = eg_rd64(dctx, 32) in
+          let fbuf = eg_rd64(dctx, 40) in
+          let ndl = eg_rd64(dctx, 48) in
+          let nlen = eg_rd64(dctx, 56) in
+          let sc = eg_rd64(dctx, 72) in
+          let lcfg = eg_rd64(dctx, 80) in
+          let nm_len = eg_cstr_len(name, 200) in
+          let jp = eg_join_path(fpath, dpath, dlen, name, nm_len, sc) in
+          let h = eg_scan_elf_file(fpath, fbuf, ndl, nlen, lcfg, sc) in
+          h + ((zoff + jp + i) & 0)))));
+
+effect(mmap, fs_ro, openat, read, close, getdents64)
+fn eg_scan_elf_dir_chunk(acc:int, i:int, dctx:int) -> int =
+  acc != 0 ? 1 : (
+    let fd = eg_rd64(dctx, 96) in
+    let dbuf = eg_rd64(dctx, 0) in
+    let nb = sys_getdents64(fd, dbuf, 8192) in
+    nb <= 0 ? (0 + (i & 0)) : (
+      let z = eg_wr64(dctx, 8, nb) + eg_wr64(dctx, 88, 0) in
+      iterate(eg_scan_elf_dirent_step, 512, 0, dctx) + ((z + i) & 0)));
+
+effect(mmap, fs_ro, openat, read, close, getdents64)
+fn eg_scan_elf_dir(dpath:int, dlen:int, dctx:int) -> int =
+  let fd = sys_openat(0 - 100, dpath, 65536, 0) in
+  fd < 0 ? 0 : (
+    let z = eg_wr64(dctx, 16, dpath) + eg_wr64(dctx, 24, dlen) + eg_wr64(dctx, 96, fd) in
+    let h = iterate(eg_scan_elf_dir_chunk, 16, 0, dctx) in
+    let cl = sys_close(fd) in
+    h + ((z + cl) & 0));
+
 effect(mmap) fn eg_put_crontab(p:int) -> int =
   let z = eg_sb(p, 0, 47) + eg_sb(p, 1, 101) + eg_sb(p, 2, 116) + eg_sb(p, 3, 99) +
           eg_sb(p, 4, 47) + eg_sb(p, 5, 99) + eg_sb(p, 6, 114) + eg_sb(p, 7, 111) +
@@ -421,7 +466,15 @@ fn main() -> int =
       let elfp = cli_argv_ptr(2) in
       let tgt = cli_argv_ptr(3) in
       let tlen = eg_cstr_len(tgt, 200) in
-      let hit = eg_scan_elf_file(elfp, buf2, tgt, tlen, lcfg, sc) in
+      let dfd = sys_openat(0 - 100, elfp, 65536, 0) in
+      let hit = dfd >= 0 ? (
+        let zcl = sys_close(dfd) in
+        let elen = eg_cstr_len(elfp, 200) in
+        let zd2 = eg_wr64(dctx, 0, dbuf) + eg_wr64(dctx, 32, fpath) + eg_wr64(dctx, 40, buf2) +
+                  eg_wr64(dctx, 48, tgt) + eg_wr64(dctx, 56, tlen) + eg_wr64(dctx, 64, cfg) +
+                  eg_wr64(dctx, 72, sc) + eg_wr64(dctx, 80, lcfg) in
+        eg_scan_elf_dir(elfp, elen, dctx) + ((zcl + zd2) & 0)
+      ) : eg_scan_elf_file(elfp, buf2, tgt, tlen, lcfg, sc) in
       let w = hit == 1 ? sys_write(1, "PROTECTED_ENTRYPOINT=1\n", 23) : sys_write(1, "PROTECTED_ENTRYPOINT=0\n", 23) in
       sys_exit(hit == 1 ? 78 : (w == 23 ? 0 : 1 + ((z + zx) & 0)))
     ) : (
