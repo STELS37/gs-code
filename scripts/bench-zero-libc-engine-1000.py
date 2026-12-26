@@ -27,18 +27,35 @@ import tempfile
 import threading
 import time
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+REPO = "/srv/projects/gs-code"
 WORK = "/tmp/gs_symstore_work"
 STORE_CLI = os.path.join(WORK, "gs-symbol-store.py")
 if not os.path.isfile(STORE_CLI):
     STORE_CLI = os.path.join(REPO, "scripts", "gs-symbol-store.py")
 PROOF_CLI = os.path.join(REPO, "scripts", "gs-proof-receipt.py")
-ENGINE_ELF = os.path.join(WORK, "gs_symstore_engine.elf")
-if not os.path.isfile(ENGINE_ELF):
-    ENGINE_ELF = os.path.join(REPO, "tools", "gs-symbol-store", "gs_symstore_engine.elf")
-DAG_ELF = os.path.join(WORK, "gs_symstore_dag.elf")
-if not os.path.isfile(DAG_ELF):
-    DAG_ELF = os.path.join(REPO, "tools", "gs-symbol-store", "gs_symstore_dag.elf")
+def _resolve_elf(name):
+    cas_dir = os.environ.get("GS_CAS_DIR", os.path.join(REPO, ".gs-cache", "cas"))
+    candidates = [
+        os.path.join(WORK, f"{name}.elf"),
+        os.path.join(cas_dir, f"{name}.elf"),
+        os.path.join(REPO, "tools", "gs-symbol-store", f"{name}.elf"),
+    ]
+    for c in candidates:
+        if os.path.isfile(c) and os.access(c, os.X_OK):
+            return c
+    build_sh = os.path.join(REPO, "tools", "gs-symbol-store", "build.sh")
+    if os.path.isfile(build_sh):
+        env = dict(os.environ)
+        env["GS_CAS_DIR"] = cas_dir
+        subprocess.run(["sh", build_sh, name], check=True, env=env)
+        built = os.path.join(cas_dir, f"{name}.elf")
+        if os.path.isfile(built) and os.access(built, os.X_OK):
+            return built
+    raise FileNotFoundError(f"missing {name}.elf and on-demand build failed")
+
+
+ENGINE_ELF = _resolve_elf("gs_symstore_engine")
+DAG_ELF = _resolve_elf("gs_symstore_dag")
 
 
 def _load(name, path):

@@ -189,17 +189,39 @@ fn reset_store_state(b:int) -> int =
   z >= -999999999 ? b2 : b2;
 
 effect(mmap, openat, read, write, close, rename, mkdir, exit_group)
-fn find_sym_step(b:int, slot:int) -> int =
-  let off = sym_slot_off(rd64(b, 168), slot) in
-  let used = rd64(b, off) in
-  used == 0 ?
-    (rd64(b, 152) < 0 ? (wr64(b, 152, slot) >= -999999999 ? b : b) : b) :
-    (rd64(b, off + 8) == rd64(b, 160) ? (wr64(b, 144, slot) >= -999999999 ? b : b) : b);
+fn sym_hash_bucket(sym_id:int) -> int =
+  ((norm_hash(sym_id) * 40503) >> 8) & 255;
+
+effect(mmap, openat, read, write, close, rename, mkdir, exit_group)
+fn find_sym_step(b:int, step:int) -> int =
+  rd64(b, 424) != 0 ? b :
+  (let slot = (rd64(b, 432) + step + 2) & 255 in
+   let off = sym_slot_off(rd64(b, 168), slot) in
+   let used = rd64(b, off) in
+   used == 0 ?
+     (let z = wr64(b, 152, slot) + wr64(b, 424, 1) in z >= -999999999 ? b : b) :
+     (rd64(b, off + 8) == rd64(b, 160) ?
+       (let z = wr64(b, 144, slot) + wr64(b, 424, 1) in z >= -999999999 ? b : b) :
+       b));
 
 effect(mmap, openat, read, write, close, rename, mkdir, exit_group)
 fn find_sym_in_shard(b:int, sid:int, sym_id:int) -> int =
-  let z = wr64(b, 168, sid) + wr64(b, 160, sym_id) + wr64(b, 144, -1) + wr64(b, 152, -1) in
-  z >= -999999999 ? iterate(find_sym_step, 256, b) : b;
+  let start = sym_hash_bucket(sym_id) in
+  let z = wr64(b, 168, sid) + wr64(b, 160, sym_id) + wr64(b, 144, -1) + wr64(b, 152, -1) + wr64(b, 424, 0) + wr64(b, 432, start) in
+  let off0 = sym_slot_off(sid, start) in
+  let u0 = z >= -999999999 ? rd64(b, off0) : 0 in
+  u0 == 0 ?
+    (wr64(b, 152, start) + wr64(b, 424, 1) >= -999999999 ? b : b) :
+    (rd64(b, off0 + 8) == sym_id ?
+      (wr64(b, 144, start) + wr64(b, 424, 1) >= -999999999 ? b : b) :
+      (let s1 = (start + 1) & 255 in
+       let off1 = sym_slot_off(sid, s1) in
+       let u1 = rd64(b, off1) in
+       u1 == 0 ?
+         (wr64(b, 152, s1) + wr64(b, 424, 1) >= -999999999 ? b : b) :
+         (rd64(b, off1 + 8) == sym_id ?
+           (wr64(b, 144, s1) + wr64(b, 424, 1) >= -999999999 ? b : b) :
+           iterate(find_sym_step, 254, b))));
 
 effect(mmap, openat, read, write, close, rename, mkdir, exit_group)
 fn collect_hash_step(b:int, slot:int) -> int =
@@ -590,24 +612,49 @@ fn replay_one_rec(b:int, idx:int) -> int =
         z1 >= -999999999 ? b2 : b2))))));
 
 effect(mmap, openat, read, write, close, rename, mkdir, exit_group)
+fn wal_read_chunk_step(b:int, step:int) -> int =
+  (rd64(b, 448) != 0 || rd64(b, 456) != 0) ? b :
+  (let fd = rd64(b, 464) in
+   let total = rd64(b, 440) in
+   let rem = 2097150 - total in
+   rem <= 0 ?
+     (let probe = sys_read(fd, b + 1081344 + 2097150, 1) in
+      probe == 0 ?
+        (wr64(b, 448, 1) >= -999999999 ? b : b) :
+        (wr64(b, 456, 313) >= -999999999 ? b : b)) :
+     (let req = rem < 65536 ? rem : 65536 in
+      let r = sys_read(fd, b + 1081344 + total, req) in
+      r < 0 ?
+        (wr64(b, 456, 313) >= -999999999 ? b : b) :
+        (r == 0 ?
+          (wr64(b, 448, 1) >= -999999999 ? b : b) :
+          (wr64(b, 440, total + r) >= -999999999 ? b : b))));
+
+effect(mmap, openat, read, write, close, rename, mkdir, exit_group)
 fn cmd_replay_fn(b:int, rebuild:int) -> int =
   let plen = build_wal_path(b, 4608) in
   let fd = plen >= 0 ? sys_openat(-100, b + 4608, 0, 0) : -1 in
   fd < 0 ?
     (let b1 = reset_store_state(b) in
      wr64(b1, 128, 0) >= -999999999 ? 0 : 0) :
-  (let n = sys_read(fd, b + 1081344, 2097150) in
+  (let zw = wr64(b, 440, 0) + wr64(b, 448, 0) + wr64(b, 456, 0) + wr64(b, 464, fd) in
+   let bw = zw >= -999999999 ? iterate(wal_read_chunk_step, 1024, b) : b in
+   let n = rd64(bw, 440) in
+   let eof = rd64(bw, 448) in
+   let rerr = rd64(bw, 456) in
    let c = sys_close(fd) in
-   (n < 0 || c != 0) ? 313 :
-   (let b1 = reset_store_state(b) in
+   (rerr != 0 || eof == 0 || n < 0 || c != 0) ? 313 :
+   (let b1 = reset_store_state(bw) in
     let z = wr64(b1, 296, 0) + wr64(b1, 304, n) + wr64(b1, 128, 0) + wr64(b1, 136, 0) in
     let b2 = z >= -999999999 ? iterate(replay_one_rec, 32768, b1) : b1 in
     let err = rd64(b2, 136) in
     err != 0 ? err :
-    (let groot = compute_global_root_fn(b2) in
-     let z2 = wr64(b2, 272, groot) in
-     let r = (z2 >= -999999999 && rebuild != 0) ? snapshot_epoch_fn(b2) : groot in
-     r >= -999999999 ? 0 : 0)));
+    (let b3 = iterate(replay_skip_ws, 16, b2) in
+     rd64(b3, 296) < rd64(b3, 304) ? 313 :
+     (let groot = compute_global_root_fn(b3) in
+      let z2 = wr64(b3, 272, groot) in
+      let r = (z2 >= -999999999 && rebuild != 0) ? snapshot_epoch_fn(b3) : groot in
+      r >= -999999999 ? 0 : 0))));
 
 effect(mmap, openat, read, write, close, rename, mkdir, exit_group)
 fn fill_in_buf(b:int) -> int =

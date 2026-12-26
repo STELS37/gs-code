@@ -26,3 +26,18 @@
 **NOT registered** in `ci/mandatory-checks.json` (49 total checks, 6 existing symbol-store checks: `test-phase3-symbol-store`, `test-phase3-txlog-recovery`, `gs-symbol-store-selftest`, `test-phase3-gs-cli-wiring`, `bench-collective-tx-20`, `test-native-symstore-parity`).
 - Prebuilt `.elf` binaries are not kept in `origin/main`: `gs_symstore_engine.elf` is absent from `origin/main` (only recoverable from `2fff639a5e5c`), and `gs_symstore_dag.elf` is built on demand into `.gs-cache/cas/` via `tools/gs-symbol-store/build.sh`.
 - `scripts/bench-zero-libc-engine-1000.py` fails immediately with `FileNotFoundError: .../gs_symstore_dag.elf` without pre-staging both ELFs. Wiring it requires an on-demand CAS build hook first.
+
+## Hash Index & WAL EOF Loop Update (`GS-MASTER-SYMSTORE-HASH-INDEX-AND-WAL-EOF`)
+
+- **Binary**: `gs_symstore_engine.elf` (`75,597 B`, `DET=true` 2/2 bit-exact under `env -i`, `INTERP=0 DYN_SEC=0 NEEDED=0`, `sha256: 11f27281dc477b1417c77a1837f791dd88851a5c004c7d50a8e49f5a9225aa22`, selftest `PASS 7`)
+- **Changes**:
+  1. `sym_hash_bucket` + open-addressing linear probing in `find_sym_in_shard` / `find_sym_step` (inline 2-probe fast path + early-stop fallback), preserving exact Merkle root and `100.0%` conflict detection (`FP=0, FN=0`).
+  2. `wal_read_chunk_step` 64 KiB chunked read-to-EOF loop in `cmd_replay_fn` with 1-byte overflow probe at the `2,097,150 B` cap, fail-closed `rerr/eof/close` checks, and trailing unconsumed-byte check after `replay_one_rec` (`WAL_FAIL_CLOSED=PASS`: oversized & truncated WAL return `ERR 313`).
+  3. `tools/gs-symbol-store/build.sh` builds both `gs_symstore_dag.elf` and `gs_symstore_engine.elf` deterministically under `env -i` into `$GS_CAS_DIR` (`.gs-cache/cas/`).
+  4. `scripts/bench-zero-libc-engine-1000.py` adds `_resolve_elf()` on-demand build hook invoking `tools/gs-symbol-store/build.sh <name>` when prebuilt `.elf` files are absent.
+
+| Scale (tx) | Seed (ms) | Tx Wall (ms) | Throughput (tx/s) | p50 / p95 / p99 (ms) | SIGKILL Recovery (ms) | WAL Bytes (%) | Max Slots | Conflicts | FP/FN | Retries |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1,000 | 1,067.20 | 1,200.90 | **832.7** | 17.598 / 33.164 / 43.020 | **354.26** (-13.6%) | 111,614 (5.32%) | 16/256 | 350/350 (100%) | 0/0 | 0 |
+| 2,000 | 1,731.74 | 2,157.16 | **927.1** (+74.2%) | 16.097 / 27.162 / 31.031 | **807.65** (-27.7%) | 225,703 (10.76%) | 32/256 | 700/700 (100%) | 0/0 | 0 |
+| 5,000 | 5,691.17 | 9,983.80 | **500.8** (+20.4%) | 29.346 / 52.748 / 70.615 | **5,175.07** (-12.8%) | 570,044 (27.18%) | 79/256 | 1,750/1,750 (100%) | 0/0 | 0 |
