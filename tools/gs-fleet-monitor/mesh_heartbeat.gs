@@ -567,6 +567,10 @@ effect(mmap) fn mh_p_ca(b:int, o:int) -> int =
   let z20_u1 = mh_sb_u64(b, o + 8, 8101242855550447215, 8) in
   let z20 = mh_sb_u64(b, o + 16, 826110836, 5) in
   (z20_u0 + z20_u1 + z20) & 0;
+effect(mmap) fn mh_p_hb(b:int, o:int) -> int =
+  let z9_u0 = mh_sb_u64(b, o, 7018123846601500008, 8) in
+  let z9 = mh_sb_u64(b, o + 8, 116, 2) in
+  (z9_u0 + z9) & 0;
 effect(mmap) fn mh_p_ep(b:int, o:int) -> int =
   let z18_u0 = mh_sb_u64(b, o, 8319607826889851216, 8) in
   let z18_u1 = mh_sb_u64(b, o + 8, 7074937785511194482, 8) in
@@ -690,7 +694,7 @@ effect(mmap) fn mh_init_pool(b:int) -> int =
   let p29 = mh_p_ukh(b, 15264) in
   let p30 = mh_p_ct(b, 15296) in
   let p31 = mh_p_ca(b, 15328) in
-  let p32 = mh_p_k_hb(b, 15360) in
+  let p32 = mh_p_hb(b, 15360) in
   let p33 = mh_p_ep(b, 15392) in
   let p34 = mh_p_el(b, 15424) in
   let p35 = mh_p_dn(b, 15440) in
