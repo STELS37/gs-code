@@ -622,3 +622,17 @@ Extends `tls13_core_p25y_gate.gs` (`468/468 PASS`, `ae243b2a`) with `tls13_core_
 - **CAS ELF64** (untracked, zero `.elf` committed): `461,546` B, SHA-256 `385ffbddb71e0b4ae48bf9bb3441f7b08a6cb1272eff3fe5dbd20037e69d3cc6`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`.
 - **Runtime** (`env -i PATH=""`, 8B LE stdin `<ii (10240, 0)` + 40,960 zero bytes): `RUN0=0.806s`, `RUN1=0.634s`, 2-run stdout SHA-256 parity `c656f2da1a95741dc58832b87b20332b3ae225cbc0c048324f2f95daa94417c3`.
 - **Region Result ABI (`s[7936..8453]`)**: `ok=1`, `passed=488/488`, `last_fail=0`, `g1..g25=1`, `magic=0x5431335b` (`"T13["`).
+
+## Phase 2.5aa — `early_data` Replay, `psk_key_exchange_modes` & Record Padding (`508/508 PASS`)
+
+Extends `tls13_core_p25z_gate.gs` (`488/488 PASS`, `578bd962`) with `tls13_core_p25aa_gate.gs` (`508/508 PASS`, `magic=0x5431335c` `"T13\"`):
+
+- **Checks 489–495 (`g26a` — `early_data`, RFC 8446 §4.2.10)**: enforces `max_early_data_size` and ticket age `<= 10,000 ms` (else alert `47`), rejects replay and non-idempotent methods with `unexpected_message` alert `10`, and fails closed on negative/non-positive bounds.
+- **Checks 496–502 (`g26b` — `psk_key_exchange_modes`, RFC 8446 §4.2.9)**: allows `psk_dhe_ke` (`1`) when offered, rejects `psk_ke` (`0`) for forward secrecy, and rejects empty, duplicate, mismatched, or unknown modes with `illegal_parameter` alert `47`.
+- **Checks 503–508 (`g26c` — `TLSInnerPlaintext` Padding & Content-Type, RFC 8446 §5.4)**: accepts inner content types `21`/`22`/`23` within `<= 16,385` B, rejects all-zero plaintext (`inner_ct==0`) and invalid types with alert `10`, rejects padding `> 16,384` / overflow with `record_overflow` alert `22`, and fails closed on negative lengths.
+
+### Build & Verification
+
+- **CAS ELF64** (untracked, zero `.elf` committed): `465,962` B, SHA-256 `95547fd3689a3772ed60bbac5b78e86cfcab0ea70f73d402fe6c45838778857c`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`.
+- **Runtime** (`env -i PATH=""`, 8B LE stdin `<ii (10240, 0)` + 40,960 zero bytes): `RUN0=0.627s`, `RUN1=0.643s`, 2-run stdout SHA-256 parity `608e5f66f01bb7321c862d67468e8bca492cd51a3dae8cf4e78a28ad2b996173`.
+- **Region Result ABI (`s[7936..8474]`)**: `ok=1`, `passed=508/508`, `last_fail=0`, `g1..g26=1`, `magic=0x5431335c` (`"T13\"`).
