@@ -1001,20 +1001,19 @@ fn cmd_link_full(b:int, mlen:int, obj_len:int, mfv:int, t0:int) -> int =
   let _init =
     bslice_put_u64_le_ret(bz, 48, mlen) + bslice_put_u64_le_ret(bz, 56, obj_len) + bslice_put_u64_le_ret(bz, 64, 0) +
     bslice_put_u64_le_ret(bz, 96, 0) + bslice_put_u64_le_ret(bz, 104, 0) + bslice_put_u64_le_ret(bz, 112, 0) +
-    bslice_put_u64_le_ret(bz, 120, 0) + bslice_put_u64_le_ret(bz, 128, 148) + bslice_put_u64_le_ret(bz, 168, 1) in
-  // _start: mov rdi,[rsp]; lea rsi,[rsp+8]; call main; movzx rdi,dil; exit
+    bslice_put_u64_le_ret(bz, 120, 0) + bslice_put_u64_le_ret(bz, 128, 182) + bslice_put_u64_le_ret(bz, 168, 1) in
+  // _start: jmp +16; gs_argc:u64@0x40007a; gs_argv:u64@0x400082; save rdi/rsi; call main; exit
+  let _stub0 =
+    bslice_put_u64_le_ret(bz, 2228224 + 120, 4331) +
+    bslice_put_u64_le_ret(bz, 2228224 + 128, 0) +
+    bslice_put_u64_le_ret(bz, 2228224 + 136, -8266317273585156096) +
+    bslice_put_u64_le_ret(bz, 2228224 + 144, 8801507607082181748) in
   let _stub =
-    sb(bz, 2228224 + 120, 72) + sb(bz, 2228224 + 121, 139) + sb(bz, 2228224 + 122, 60) + sb(bz, 2228224 + 123, 36) +
-    sb(bz, 2228224 + 124, 72) + sb(bz, 2228224 + 125, 141) + sb(bz, 2228224 + 126, 116) + sb(bz, 2228224 + 127, 36) + sb(bz, 2228224 + 128, 8) +
-    sb(bz, 2228224 + 129, 232) +
-    bslice_put_u32_le_ret(bz, 2228224 + 130, 0) +
-    sb(bz, 2228224 + 134, 72) + sb(bz, 2228224 + 135, 137) + sb(bz, 2228224 + 136, 199) +
-    sb(bz, 2228224 + 137, 64) + sb(bz, 2228224 + 138, 15) + sb(bz, 2228224 + 139, 182) +
-    sb(bz, 2228224 + 140, 255) +
-    sb(bz, 2228224 + 141, 184) + sb(bz, 2228224 + 142, 231) + sb(bz, 2228224 + 143, 0) +
-    sb(bz, 2228224 + 144, 0) + sb(bz, 2228224 + 145, 0) +
-    sb(bz, 2228224 + 146, 15) + sb(bz, 2228224 + 147, 5) +
-    bslice_put_u64_le_ret(bz, 2129920, 130) + bslice_put_u64_le_ret(bz, 2129928, 0) in
+    bslice_put_u64_le_ret(bz, 2228224 + 152, -9068784510417485824) +
+    bslice_put_u64_le_ret(bz, 2228224 + 160, 3892330496) +
+    bslice_put_u64_le_ret(bz, 2228224 + 168, -5116170475042010808) +
+    bslice_put_u64_le_ret(bz, 2228224 + 176, 5561982648551) +
+    bslice_put_u64_le_ret(bz, 2129920, 164) + bslice_put_u64_le_ret(bz, 2129928, 0) + _stub0 in
   let b2 = (_init + _stub) != 999999999 ? iterate(link_line_step, 1040, bz) : bz in
   let err1 = bslice_get_u64_le(b2, 120) in
   err1 != 0 ? (
