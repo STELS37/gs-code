@@ -1528,130 +1528,177 @@ fn v86_resolve_err_loc(b:int) -> int =
     )
   );
 
-// --- FIPS 202 SHAKE256 (rate=136B, 32B digest -> 64 hex) ---
+// --- FIPS 202 SHAKE256 (rate=136B, 32B digest -> 64 hex, native 64-bit unrolled) ---
 effect(pure)
 fn k_rotl64(x:int, n:int) -> int = n == 0 ? x : ((x << n) | (x >> (64 - n)));
 
-effect(pure)
-fn k_pi(i:int) -> int =
-  i == 0 ? 0 : i == 1 ? 10 : i == 2 ? 20 : i == 3 ? 5 : i == 4 ? 15 :
-  i == 5 ? 16 : i == 6 ? 1 : i == 7 ? 11 : i == 8 ? 21 : i == 9 ? 6 :
-  i == 10 ? 7 : i == 11 ? 17 : i == 12 ? 2 : i == 13 ? 12 : i == 14 ? 22 :
-  i == 15 ? 23 : i == 16 ? 8 : i == 17 ? 18 : i == 18 ? 3 : i == 19 ? 13 :
-  i == 20 ? 14 : i == 21 ? 24 : i == 22 ? 9 : i == 23 ? 19 : 4;
-
-effect(pure)
-fn k_rot(i:int) -> int =
-  i == 0 ? 0 : i == 1 ? 1 : i == 2 ? 62 : i == 3 ? 28 : i == 4 ? 27 :
-  i == 5 ? 36 : i == 6 ? 44 : i == 7 ? 6 : i == 8 ? 55 : i == 9 ? 20 :
-  i == 10 ? 3 : i == 11 ? 10 : i == 12 ? 43 : i == 13 ? 25 : i == 14 ? 39 :
-  i == 15 ? 41 : i == 16 ? 45 : i == 17 ? 15 : i == 18 ? 21 : i == 19 ? 8 :
-  i == 20 ? 18 : i == 21 ? 2 : i == 22 ? 61 : i == 23 ? 56 : 14;
+effect(mmap)
+fn k_put64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v) & 0;
 
 effect(mmap)
 fn k_init_rc(b:int) -> int =
-  sq(b,
-    bslice_put_u64_le(b, 880448 + 0*8, 1) +
-    bslice_put_u64_le(b, 880448 + 1*8, 32898) +
-    bslice_put_u64_le(b, 880448 + 2*8, 0 - 9223372036854742902) +
-    bslice_put_u64_le(b, 880448 + 3*8, 0 - 9223372034707259392) +
-    bslice_put_u64_le(b, 880448 + 4*8, 32907) +
-    bslice_put_u64_le(b, 880448 + 5*8, 2147483649) +
-    bslice_put_u64_le(b, 880448 + 6*8, 0 - 9223372034707259263) +
-    bslice_put_u64_le(b, 880448 + 7*8, 0 - 9223372036854743031) +
-    bslice_put_u64_le(b, 880448 + 8*8, 138) +
-    bslice_put_u64_le(b, 880448 + 9*8, 136) +
-    bslice_put_u64_le(b, 880448 + 10*8, 2147516425) +
-    bslice_put_u64_le(b, 880448 + 11*8, 2147483658) +
-    bslice_put_u64_le(b, 880448 + 12*8, 2147516555) +
-    bslice_put_u64_le(b, 880448 + 13*8, 0 - 9223372036854775673) +
-    bslice_put_u64_le(b, 880448 + 14*8, 0 - 9223372036854742903) +
-    bslice_put_u64_le(b, 880448 + 15*8, 0 - 9223372036854743037) +
-    bslice_put_u64_le(b, 880448 + 16*8, 0 - 9223372036854743038) +
-    bslice_put_u64_le(b, 880448 + 17*8, 0 - 9223372036854775680) +
-    bslice_put_u64_le(b, 880448 + 18*8, 32778) +
-    bslice_put_u64_le(b, 880448 + 19*8, 0 - 9223372034707292150) +
-    bslice_put_u64_le(b, 880448 + 20*8, 0 - 9223372034707259263) +
-    bslice_put_u64_le(b, 880448 + 21*8, 0 - 9223372036854742912) +
-    bslice_put_u64_le(b, 880448 + 22*8, 2147483649) +
-    bslice_put_u64_le(b, 880448 + 23*8, 0 - 9223372034707259384)
-  );
+  let z =
+    k_put64(b, 880448 + 0*8, 1) +
+    k_put64(b, 880448 + 1*8, 32898) +
+    k_put64(b, 880448 + 2*8, 0 - 9223372036854742902) +
+    k_put64(b, 880448 + 3*8, 0 - 9223372034707259392) +
+    k_put64(b, 880448 + 4*8, 32907) +
+    k_put64(b, 880448 + 5*8, 2147483649) +
+    k_put64(b, 880448 + 6*8, 0 - 9223372034707259263) +
+    k_put64(b, 880448 + 7*8, 0 - 9223372036854743031) +
+    k_put64(b, 880448 + 8*8, 138) +
+    k_put64(b, 880448 + 9*8, 136) +
+    k_put64(b, 880448 + 10*8, 2147516425) +
+    k_put64(b, 880448 + 11*8, 2147483658) +
+    k_put64(b, 880448 + 12*8, 2147516555) +
+    k_put64(b, 880448 + 13*8, 0 - 9223372036854775673) +
+    k_put64(b, 880448 + 14*8, 0 - 9223372036854742903) +
+    k_put64(b, 880448 + 15*8, 0 - 9223372036854743037) +
+    k_put64(b, 880448 + 16*8, 0 - 9223372036854743038) +
+    k_put64(b, 880448 + 17*8, 0 - 9223372036854775680) +
+    k_put64(b, 880448 + 18*8, 32778) +
+    k_put64(b, 880448 + 19*8, 0 - 9223372034707292150) +
+    k_put64(b, 880448 + 20*8, 0 - 9223372034707259263) +
+    k_put64(b, 880448 + 21*8, 0 - 9223372036854742912) +
+    k_put64(b, 880448 + 22*8, 2147483649) +
+    k_put64(b, 880448 + 23*8, 0 - 9223372034707259384)
+  in b + (z & 0);
 
 effect(mmap)
-fn k_zero_step(b:int, i:int) -> int = b_wr64(b, 880000 + i * 8, 0);
-
-effect(mmap)
-fn k_theta_c_step(b:int, x:int) -> int =
-  let c = bslice_get_u64_le(b, 880000 + (x + 0)*8) ^
-          bslice_get_u64_le(b, 880000 + (x + 5)*8) ^
-          bslice_get_u64_le(b, 880000 + (x + 10)*8) ^
-          bslice_get_u64_le(b, 880000 + (x + 15)*8) ^
-          bslice_get_u64_le(b, 880000 + (x + 20)*8) in
-  b_wr64(b, 880200 + x * 8, c);
-
-effect(mmap)
-fn k_theta_d_step(b:int, i:int) -> int =
-  let x = i % 5 in
-  let d = bslice_get_u64_le(b, 880200 + ((x + 4) % 5)*8) ^
-          k_rotl64(bslice_get_u64_le(b, 880200 + ((x + 1) % 5)*8), 1) in
-  b_wr64(b, 880000 + i * 8, bslice_get_u64_le(b, 880000 + i * 8) ^ d);
-
-effect(mmap)
-fn k_rhopi_step(b:int, i:int) -> int =
-  b_wr64(b, 880240 + k_pi(i) * 8, k_rotl64(bslice_get_u64_le(b, 880000 + i * 8), k_rot(i)));
-
-effect(mmap)
-fn k_chi_step(b:int, i:int) -> int =
-  let x = i % 5 in
-  let y = i / 5 in
-  let b0 = bslice_get_u64_le(b, 880240 + (y*5 + x)*8) in
-  let b1 = bslice_get_u64_le(b, 880240 + (y*5 + ((x + 1) % 5))*8) in
-  let b2 = bslice_get_u64_le(b, 880240 + (y*5 + ((x + 2) % 5))*8) in
-  b_wr64(b, 880000 + i * 8, b0 ^ ((b1 ^ (0 - 1)) & b2));
+fn k_zero25(b:int) -> int =
+  let z =
+    k_put64(b, 880000, 0) + k_put64(b, 880008, 0) + k_put64(b, 880016, 0) + k_put64(b, 880024, 0) + k_put64(b, 880032, 0) +
+    k_put64(b, 880040, 0) + k_put64(b, 880048, 0) + k_put64(b, 880056, 0) + k_put64(b, 880064, 0) + k_put64(b, 880072, 0) +
+    k_put64(b, 880080, 0) + k_put64(b, 880088, 0) + k_put64(b, 880096, 0) + k_put64(b, 880104, 0) + k_put64(b, 880112, 0) +
+    k_put64(b, 880120, 0) + k_put64(b, 880128, 0) + k_put64(b, 880136, 0) + k_put64(b, 880144, 0) + k_put64(b, 880152, 0) +
+    k_put64(b, 880160, 0) + k_put64(b, 880168, 0) + k_put64(b, 880176, 0) + k_put64(b, 880184, 0) + k_put64(b, 880192, 0)
+  in b + (z & 0);
 
 effect(mmap)
 fn k_round_step(b:int, r:int) -> int =
-  let b1 = iterate(k_theta_c_step, 5, b) in
-  let b2 = iterate(k_theta_d_step, 25, b1) in
-  let b3 = iterate(k_rhopi_step, 25, b2) in
-  let b4 = iterate(k_chi_step, 25, b3) in
-  let rc = bslice_get_u64_le(b, 880448 + r * 8) in
-  b_wr64(b4, 880000, bslice_get_u64_le(b4, 880000) ^ rc);
+  let a = b + 880000 in
+  let c0 = buf_u64(a, 0) ^ buf_u64(a, 40) ^ buf_u64(a, 80) ^ buf_u64(a, 120) ^ buf_u64(a, 160) in
+  let c1 = buf_u64(a, 8) ^ buf_u64(a, 48) ^ buf_u64(a, 88) ^ buf_u64(a, 128) ^ buf_u64(a, 168) in
+  let c2 = buf_u64(a, 16) ^ buf_u64(a, 56) ^ buf_u64(a, 96) ^ buf_u64(a, 136) ^ buf_u64(a, 176) in
+  let c3 = buf_u64(a, 24) ^ buf_u64(a, 64) ^ buf_u64(a, 104) ^ buf_u64(a, 144) ^ buf_u64(a, 184) in
+  let c4 = buf_u64(a, 32) ^ buf_u64(a, 72) ^ buf_u64(a, 112) ^ buf_u64(a, 152) ^ buf_u64(a, 192) in
+  let d0 = c4 ^ k_rotl64(c1, 1) in
+  let d1 = c0 ^ k_rotl64(c2, 1) in
+  let d2 = c1 ^ k_rotl64(c3, 1) in
+  let d3 = c2 ^ k_rotl64(c4, 1) in
+  let d4 = c3 ^ k_rotl64(c0, 1) in
+  let bb = b + 880240 in
+  let _b0  = k_put64(bb, 0,   buf_u64(a, 0)   ^ d0) in
+  let _b1  = k_put64(bb, 80,  k_rotl64(buf_u64(a, 8)   ^ d1, 1)) in
+  let _b2  = k_put64(bb, 160, k_rotl64(buf_u64(a, 16)  ^ d2, 62)) in
+  let _b3  = k_put64(bb, 40,  k_rotl64(buf_u64(a, 24)  ^ d3, 28)) in
+  let _b4  = k_put64(bb, 120, k_rotl64(buf_u64(a, 32)  ^ d4, 27)) in
+  let _b5  = k_put64(bb, 128, k_rotl64(buf_u64(a, 40)  ^ d0, 36)) in
+  let _b6  = k_put64(bb, 8,   k_rotl64(buf_u64(a, 48)  ^ d1, 44)) in
+  let _b7  = k_put64(bb, 88,  k_rotl64(buf_u64(a, 56)  ^ d2, 6)) in
+  let _b8  = k_put64(bb, 168, k_rotl64(buf_u64(a, 64)  ^ d3, 55)) in
+  let _b9  = k_put64(bb, 48,  k_rotl64(buf_u64(a, 72)  ^ d4, 20)) in
+  let _b10 = k_put64(bb, 56,  k_rotl64(buf_u64(a, 80)  ^ d0, 3)) in
+  let _b11 = k_put64(bb, 136, k_rotl64(buf_u64(a, 88)  ^ d1, 10)) in
+  let _b12 = k_put64(bb, 16,  k_rotl64(buf_u64(a, 96)  ^ d2, 43)) in
+  let _b13 = k_put64(bb, 96,  k_rotl64(buf_u64(a, 104) ^ d3, 25)) in
+  let _b14 = k_put64(bb, 176, k_rotl64(buf_u64(a, 112) ^ d4, 39)) in
+  let _b15 = k_put64(bb, 184, k_rotl64(buf_u64(a, 120) ^ d0, 41)) in
+  let _b16 = k_put64(bb, 64,  k_rotl64(buf_u64(a, 128) ^ d1, 45)) in
+  let _b17 = k_put64(bb, 144, k_rotl64(buf_u64(a, 136) ^ d2, 15)) in
+  let _b18 = k_put64(bb, 24,  k_rotl64(buf_u64(a, 144) ^ d3, 21)) in
+  let _b19 = k_put64(bb, 104, k_rotl64(buf_u64(a, 152) ^ d4, 8)) in
+  let _b20 = k_put64(bb, 112, k_rotl64(buf_u64(a, 160) ^ d0, 18)) in
+  let _b21 = k_put64(bb, 192, k_rotl64(buf_u64(a, 168) ^ d1, 2)) in
+  let _b22 = k_put64(bb, 72,  k_rotl64(buf_u64(a, 176) ^ d2, 61)) in
+  let _b23 = k_put64(bb, 152, k_rotl64(buf_u64(a, 184) ^ d3, 56)) in
+  let _b24 = k_put64(bb, 32,  k_rotl64(buf_u64(a, 192) ^ d4, 14)) in
+  let zb = (_b0+_b1+_b2+_b3+_b4+_b5+_b6+_b7+_b8+_b9+_b10+_b11+_b12+_b13+_b14+_b15+_b16+_b17+_b18+_b19+_b20+_b21+_b22+_b23+_b24) & 0 in
+  let bb2 = bb + zb in
+  let t0 = buf_u64(bb2, 0) in let t1 = buf_u64(bb2, 8) in let t2 = buf_u64(bb2, 16) in let t3 = buf_u64(bb2, 24) in let t4 = buf_u64(bb2, 32) in
+  let _a0  = k_put64(a, 0,   t0 ^ ((t1 ^ -1) & t2) ^ buf_u64(b, 880448 + r * 8)) in
+  let _a1  = k_put64(a, 8,   t1 ^ ((t2 ^ -1) & t3)) in
+  let _a2  = k_put64(a, 16,  t2 ^ ((t3 ^ -1) & t4)) in
+  let _a3  = k_put64(a, 24,  t3 ^ ((t4 ^ -1) & t0)) in
+  let _a4  = k_put64(a, 32,  t4 ^ ((t0 ^ -1) & t1)) in
+  let u0 = buf_u64(bb2, 40) in let u1 = buf_u64(bb2, 48) in let u2 = buf_u64(bb2, 56) in let u3 = buf_u64(bb2, 64) in let u4 = buf_u64(bb2, 72) in
+  let _a5  = k_put64(a, 40,  u0 ^ ((u1 ^ -1) & u2)) in
+  let _a6  = k_put64(a, 48,  u1 ^ ((u2 ^ -1) & u3)) in
+  let _a7  = k_put64(a, 56,  u2 ^ ((u3 ^ -1) & u4)) in
+  let _a8  = k_put64(a, 64,  u3 ^ ((u4 ^ -1) & u0)) in
+  let _a9  = k_put64(a, 72,  u4 ^ ((u0 ^ -1) & u1)) in
+  let v0 = buf_u64(bb2, 80) in let v1 = buf_u64(bb2, 88) in let v2 = buf_u64(bb2, 96) in let v3 = buf_u64(bb2, 104) in let v4 = buf_u64(bb2, 112) in
+  let _a10 = k_put64(a, 80,  v0 ^ ((v1 ^ -1) & v2)) in
+  let _a11 = k_put64(a, 88,  v1 ^ ((v2 ^ -1) & v3)) in
+  let _a12 = k_put64(a, 96,  v2 ^ ((v3 ^ -1) & v4)) in
+  let _a13 = k_put64(a, 104, v3 ^ ((v4 ^ -1) & v0)) in
+  let _a14 = k_put64(a, 112, v4 ^ ((v0 ^ -1) & v1)) in
+  let w0 = buf_u64(bb2, 120) in let w1 = buf_u64(bb2, 128) in let w2 = buf_u64(bb2, 136) in let w3 = buf_u64(bb2, 144) in let w4 = buf_u64(bb2, 152) in
+  let _a15 = k_put64(a, 120, w0 ^ ((w1 ^ -1) & w2)) in
+  let _a16 = k_put64(a, 128, w1 ^ ((w2 ^ -1) & w3)) in
+  let _a17 = k_put64(a, 136, w2 ^ ((w3 ^ -1) & w4)) in
+  let _a18 = k_put64(a, 144, w3 ^ ((w4 ^ -1) & w0)) in
+  let _a19 = k_put64(a, 152, w4 ^ ((w0 ^ -1) & w1)) in
+  let y0 = buf_u64(bb2, 160) in let y1 = buf_u64(bb2, 168) in let y2 = buf_u64(bb2, 176) in let y3 = buf_u64(bb2, 184) in let y4 = buf_u64(bb2, 192) in
+  let _a20 = k_put64(a, 160, y0 ^ ((y1 ^ -1) & y2)) in
+  let _a21 = k_put64(a, 168, y1 ^ ((y2 ^ -1) & y3)) in
+  let _a22 = k_put64(a, 176, y2 ^ ((y3 ^ -1) & y4)) in
+  let _a23 = k_put64(a, 184, y3 ^ ((y4 ^ -1) & y0)) in
+  let _a24 = k_put64(a, 192, y4 ^ ((y0 ^ -1) & y1)) in
+  b + ((_a0+_a1+_a2+_a3+_a4+_a5+_a6+_a7+_a8+_a9+_a10+_a11+_a12+_a13+_a14+_a15+_a16+_a17+_a18+_a19+_a20+_a21+_a22+_a23+_a24) & 0);
 
 effect(mmap)
 fn k_f1600(b:int) -> int = iterate(k_round_step, 24, b);
 
 effect(mmap)
+fn k_xor_17lanes(b:int, src_abs:int) -> int =
+  let a = b + 880000 in
+  let s = b + src_abs in
+  let z =
+    k_put64(a, 0,   buf_u64(a, 0)   ^ buf_u64(s, 0)) +
+    k_put64(a, 8,   buf_u64(a, 8)   ^ buf_u64(s, 8)) +
+    k_put64(a, 16,  buf_u64(a, 16)  ^ buf_u64(s, 16)) +
+    k_put64(a, 24,  buf_u64(a, 24)  ^ buf_u64(s, 24)) +
+    k_put64(a, 32,  buf_u64(a, 32)  ^ buf_u64(s, 32)) +
+    k_put64(a, 40,  buf_u64(a, 40)  ^ buf_u64(s, 40)) +
+    k_put64(a, 48,  buf_u64(a, 48)  ^ buf_u64(s, 48)) +
+    k_put64(a, 56,  buf_u64(a, 56)  ^ buf_u64(s, 56)) +
+    k_put64(a, 64,  buf_u64(a, 64)  ^ buf_u64(s, 64)) +
+    k_put64(a, 72,  buf_u64(a, 72)  ^ buf_u64(s, 72)) +
+    k_put64(a, 80,  buf_u64(a, 80)  ^ buf_u64(s, 80)) +
+    k_put64(a, 88,  buf_u64(a, 88)  ^ buf_u64(s, 88)) +
+    k_put64(a, 96,  buf_u64(a, 96)  ^ buf_u64(s, 96)) +
+    k_put64(a, 104, buf_u64(a, 104) ^ buf_u64(s, 104)) +
+    k_put64(a, 112, buf_u64(a, 112) ^ buf_u64(s, 112)) +
+    k_put64(a, 120, buf_u64(a, 120) ^ buf_u64(s, 120)) +
+    k_put64(a, 128, buf_u64(a, 128) ^ buf_u64(s, 128))
+  in b + (z & 0);
+
+effect(mmap)
 fn k_absorb_full_step(b:int, i:int) -> int =
-  let pos = bslice_get_u64_le(b, 880656) in
-  let src = bslice_get_u64_le(b, 880640) in
-  let len = bslice_get_u64_le(b, 880648) in
+  let pos = buf_u64(b, 880656) in
+  let src = buf_u64(b, 880640) in
+  let len = buf_u64(b, 880648) in
   (pos + 136) > len ? b : (
-    let b1 = iterate(k_xor_lane_step, 17, sq(b, bslice_put_u64_le(b, 880720, src + pos))) in
+    let b1 = k_xor_17lanes(b, src + pos) in
     let b2 = k_f1600(b1) in
-    b_wr64(b2, 880656, pos + 136)
+    b2 + k_put64(b2, 880656, pos + 136)
   );
 
 effect(mmap)
-fn k_xor_lane_step(b:int, i:int) -> int =
-  let base = bslice_get_u64_le(b, 880720) in
-  let w = bslice_get_u64_le(b, base + i * 8) in
-  b_wr64(b, 880000 + i * 8, bslice_get_u64_le(b, 880000 + i * 8) ^ w);
-
-effect(mmap)
 fn k_xor_rem_step(b:int, i:int) -> int =
-  let rem = bslice_get_u64_le(b, 880728) in
-  let base = bslice_get_u64_le(b, 880720) in
+  let rem = buf_u64(b, 880728) in
+  let base = buf_u64(b, 880720) in
   i >= rem ? b : sq(b, sb(b, 880000 + i, gb(b, 880000 + i) ^ gb(b, base + i)));
 
 effect(mmap)
 fn shake256_bytes(b:int, src_off:int, src_len:int) -> int =
-  let b0 = iterate(k_zero_step, 25, k_init_rc(b)) in
-  let b1 = sq(b0, bslice_put_u64_le(b0, 880640, src_off) + bslice_put_u64_le(b0, 880648, src_len) + bslice_put_u64_le(b0, 880656, 0)) in
+  let b0 = k_zero25(k_init_rc(b)) in
+  let b1 = b0 + (k_put64(b0, 880640, src_off) + k_put64(b0, 880648, src_len) + k_put64(b0, 880656, 0)) in
   let b2 = iterate(k_absorb_full_step, 64, b1) in
-  let pos = bslice_get_u64_le(b2, 880656) in
+  let pos = buf_u64(b2, 880656) in
   let rem = src_len - pos in
-  let b3 = iterate(k_xor_rem_step, 136, sq(b2, bslice_put_u64_le(b2, 880720, src_off + pos) + bslice_put_u64_le(b2, 880728, rem))) in
+  let b3 = iterate(k_xor_rem_step, 136, b2 + (k_put64(b2, 880720, src_off + pos) + k_put64(b2, 880728, rem))) in
   let b4 = sq(b3, sb(b3, 880000 + rem, gb(b3, 880000 + rem) ^ 31)) in
   let b5 = sq(b4, sb(b4, 880000 + 135, gb(b4, 880000 + 135) ^ 128)) in
   k_f1600(b5);
@@ -1825,6 +1872,79 @@ fn idfs_kw_is_import(b:int, o:int, l:int) -> int =
   (l == 6 && gb(b, o) == 105 && gb(b, o + 1) == 109 && gb(b, o + 2) == 112 && gb(b, o + 3) == 111 && gb(b, o + 4) == 114 && gb(b, o + 5) == 116) ? 1 : 0;
 
 effect(mmap)
+fn v9_is_upper(c:int) -> int = (c >= 65 && c <= 90) ? 1 : 0;
+
+effect(mmap)
+fn v9_kw_is_as(b:int, o:int, l:int) -> int =
+  (l == 2 && gb(b, o) == 97 && gb(b, o + 1) == 115) ? 1 : 0;
+
+effect(mmap)
+fn v9_alias_add(b:int, ah:int, par_p:int, cur_ln:int) -> int =
+  let ac = bslice_get_u64_le(b, 875992) in
+  imp_find_h(b, 876000, ac, ah) == 1 ? v86_fail_at(b, 30, par_p, cur_ln) : (
+    ac >= 64 ? v86_fail_at(b, 30, par_p, cur_ln) :
+    sq(b, bslice_put_u64_le(b, 876000 + ac * 8, ah) + bslice_put_u64_le(b, 875992, ac + 1))
+  );
+
+effect(mmap)
+fn v9_parse_as_alias(b:int, p_e:int, abs_le:int, par_p:int, cur_ln:int) -> int =
+  let q_end = (p_e < abs_le && gb(b, p_e) == 34) ? p_e + 1 : p_e in
+  let s1 = idfs_skip_ws(b, q_end, abs_le) in
+  s1 >= abs_le ? b : (
+    let kw_e = idfs_scan_id(b, s1, abs_le) in
+    v9_kw_is_as(b, s1, kw_e - s1) != 1 ? b : (
+      let al_s = idfs_skip_ws(b, kw_e, abs_le) in
+      let al_e = idfs_scan_id(b, al_s, abs_le) in
+      al_e <= al_s ? b : v9_alias_add(b, imp_hash_slice(b, al_s, al_e - al_s), par_p, cur_ln)
+    )
+  );
+
+effect(mmap)
+fn v9_ns_append_step(b:int, i:int) -> int =
+  let cur = bslice_get_u64_le(b, 875960) in
+  let lim = bslice_get_u64_le(b, 875968) in
+  let out = bslice_get_u64_le(b, 875976) in
+  let err = bslice_get_u64_le(b, 24) in
+  (cur >= lim || err != 0) ? b : (
+    let c = gb(b, cur) in
+    ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95) ? (
+      let id_e = idfs_scan_id(b, cur, lim) in
+      (id_e < lim && gb(b, id_e) == 46 && (id_e + 1) < lim && v9_is_upper(gb(b, id_e + 1)) == 1) ? (
+        let ah = imp_hash_slice(b, cur, id_e - cur) in
+        let ac = bslice_get_u64_le(b, 875992) in
+        imp_find_h(b, 876000, ac, ah) == 1 ?
+          sq(b, bslice_put_u64_le(b, 875960, id_e + 1)) :
+          v86_fail_at(b, 31, bslice_get_u64_le(b, 875984), bslice_get_u64_le(b, 104272))
+      ) : (
+        let b1 = iterate(idfs_merge_append_step, 512, sq(b, bslice_put_u64_le(b, 104184, cur) + bslice_put_u64_le(b, 104176, id_e - cur))) in
+        let mpos = bslice_get_u64_le(b1, 104168) in
+        sq(b1, bslice_put_u64_le(b1, 104168, mpos + (id_e - cur)) + bslice_put_u64_le(b1, 875976, mpos + (id_e - cur)) + bslice_put_u64_le(b1, 875960, id_e))
+      )
+    ) : (
+      (out < 65500) ?
+        sq(b, sb(b, 710000 + out, c) + bslice_put_u64_le(b, 875976, out + 1) + bslice_put_u64_le(b, 104168, out + 1) + bslice_put_u64_le(b, 875960, cur + 1)) :
+        sq(b, bslice_put_u64_le(b, 875960, cur + 1))
+    )
+  );
+
+effect(mmap)
+fn v9_merge_line_ns(b:int, line_off:int, line_len:int) -> int =
+  let mpos = bslice_get_u64_le(b, 104168) in
+  (mpos + line_len + 1) >= 65500 ? b : (
+    let ml = bslice_get_u64_le(b, 104248) in
+    let fidx = bslice_get_u64_le(b, 104240) in
+    let cln = bslice_get_u64_le(b, 104272) in
+    let b0 = ml < 2048 ? sq(b, bslice_put_u64_le(b, 840000 + ml * 16, fidx) + bslice_put_u64_le(b, 840000 + ml * 16 + 8, cln) + bslice_put_u64_le(b, 104248, ml + 1)) : b in
+    let b1 = sq(b0, bslice_put_u64_le(b0, 875960, line_off) + bslice_put_u64_le(b0, 875968, line_off + line_len) + bslice_put_u64_le(b0, 875976, mpos) + bslice_put_u64_le(b0, 875984, 800000 + fidx * 512)) in
+    let b2 = iterate(v9_ns_append_step, 512, b1) in
+    bslice_get_u64_le(b2, 24) != 0 ? b2 : (
+      let mp2 = bslice_get_u64_le(b2, 104168) in
+      let b3 = sq(b2, sb(b2, 710000 + mp2, 10)) in
+      b_wr64(b3, 104168, mp2 + 1)
+    )
+  );
+
+effect(mmap)
 fn idfs_emit_line_step(b:int, i:int) -> int =
   let p = bslice_get_u64_le(b, 104200) in
   let lim = bslice_get_u64_le(b, 104208) in
@@ -1835,7 +1955,7 @@ fn idfs_emit_line_step(b:int, i:int) -> int =
     let p0 = idfs_skip_ws(b1, p, le) in
     p0 >= le ? b1 : (
       let k_end = idfs_scan_id(b1, p0, le) in
-      idfs_kw_is_import(b1, p0, k_end - p0) == 1 ? b1 : idfs_merge_line(b1, p, le - p)
+      idfs_kw_is_import(b1, p0, k_end - p0) == 1 ? b1 : v9_merge_line_ns(b1, p, le - p)
     )
   );
 
@@ -1891,10 +2011,13 @@ fn imp_dfs_step(b:int, i:int) -> int =
               let ac = bslice_get_u64_le(b5, 104008) in
               let vc = bslice_get_u64_le(b5, 104000) in
               imp_find_h(b5, 101024, ac, ch_h) == 1 ? v86_fail_at(b5, 29, par_p, cur_ln) : (
-                imp_find_h(b5, 100000, vc, ch_h) == 1 ? b5 : (
-                  let ch_buf = 120000 + (d + 1) * 65536 in
-                  let rn = read_nofollow(b5, ch_p, ch_buf, 65535) in
-                  rn < 0 ? v86_fail_at(b5, 28, par_p, cur_ln) : imp_push_frame(b5, ch_p, ch_buf, ch_h, rn, vc, ac, d)
+                let b5a = v9_parse_as_alias(b5, p_e, abs_le, par_p, cur_ln) in
+                bslice_get_u64_le(b5a, 24) != 0 ? b5a : (
+                  imp_find_h(b5a, 100000, vc, ch_h) == 1 ? b5a : (
+                    let ch_buf = 120000 + (d + 1) * 65536 in
+                    let rn = read_nofollow(b5a, ch_p, ch_buf, 65535) in
+                    rn < 0 ? v86_fail_at(b5a, 28, par_p, cur_ln) : imp_push_frame(b5a, ch_p, ch_buf, ch_h, rn, vc, ac, d)
+                  )
                 )
               )
             )
@@ -1912,7 +2035,7 @@ fn imp_dfs_step(b:int, i:int) -> int =
 
 effect(mmap, openat, read, close)
 fn run_imp_dfs(b:int, root_len:int) -> int =
-  let b1 = sq(b, bslice_put_u64_le(b, 104000, 0) + bslice_put_u64_le(b, 104008, 0) + bslice_put_u64_le(b, 104016, 0) + bslice_put_u64_le(b, 104048, 0) + bslice_put_u64_le(b, 104072, 0) + bslice_put_u64_le(b, 104168, 0) + bslice_put_u64_le(b, 104192, 0) + bslice_put_u64_le(b, 104240, 0) + bslice_put_u64_le(b, 104248, 0) + bslice_put_u64_le(b, 104256, 0) + bslice_put_u64_le(b, 104264, 0) + bslice_put_u64_le(b, 104272, 0) + sb(b, 776000, 0)) in
+  let b1 = sq(b, bslice_put_u64_le(b, 104000, 0) + bslice_put_u64_le(b, 104008, 0) + bslice_put_u64_le(b, 104016, 0) + bslice_put_u64_le(b, 104048, 0) + bslice_put_u64_le(b, 104072, 0) + bslice_put_u64_le(b, 104168, 0) + bslice_put_u64_le(b, 104192, 0) + bslice_put_u64_le(b, 104240, 0) + bslice_put_u64_le(b, 104248, 0) + bslice_put_u64_le(b, 104256, 0) + bslice_put_u64_le(b, 104264, 0) + bslice_put_u64_le(b, 104272, 0) + bslice_put_u64_le(b, 875992, 0) + sb(b, 776000, 0)) in
   let b2 = iterate(idfs_copy_z_step, 400, sq(b1, bslice_put_u64_le(b1, 104144, 4096) + bslice_put_u64_le(b1, 104152, 110000))) in
   let rn0 = read_nofollow(b2, 110000, 120000, 65535) in
   rn0 < 0 ? v86_fail_at(b2, 28, 110000, 1) : (
@@ -1993,8 +2116,10 @@ fn cmd_lower(b:int, jmode:int) -> int =
                       err == 27 ? sq(bj4, sys_write(1, "input line limit exceeded", 25)) : (
                       err == 28 ? sq(bj4, sys_write(1, "missing imported file", 21)) : (
                       err == 29 ? sq(bj4, sys_write(1, "cyclic import", 13)) : (
+                      err == 30 ? sq(bj4, sys_write(1, "duplicate import alias", 22)) : (
+                      err == 31 ? sq(bj4, sys_write(1, "unknown import alias", 20)) : (
                         sq(bj4, sys_write(1, "surface error", 13))
-                      )))
+                      )))))
                     )
                   )
                 )
@@ -2017,10 +2142,12 @@ fn cmd_lower(b:int, jmode:int) -> int =
                       err == 27 ? sq(b2, sys_write(1, ": input line limit exceeded (code=27)\n", 38)) : (
                       err == 28 ? sq(b2, sys_write(1, ": missing imported file (code=28)\n", 35)) : (
                       err == 29 ? sq(b2, sys_write(1, ": cyclic import (code=29)\n", 26)) : (
+                      err == 30 ? sq(b2, sys_write(1, ": duplicate import alias (code=30)\n", 35)) : (
+                      err == 31 ? sq(b2, sys_write(1, ": unknown import alias (code=31)\n", 33)) : (
                         let _e1 = sys_write(1, ": surface error code=", 21) in
                         let b2a = emit_int_fd(sq(b2, _e1), 1, err) in
                         sq(b2a, sys_write(1, "\n", 1))
-                      )))
+                      )))))
                     )
                   )
                 )

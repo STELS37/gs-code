@@ -144,12 +144,128 @@ fn lsp_stdio_step(done:int, i:int, lcfg:int) -> int =
     )
   );
 
+/// Match "--diag" CLI flag.
+effect(mmap) fn lsp_eq_diag(p:int) -> int =
+  lsp_ub(p, 0) == 45 && lsp_ub(p, 1) == 45 && lsp_ub(p, 2) == 100 &&
+  lsp_ub(p, 3) == 105 && lsp_ub(p, 4) == 97 && lsp_ub(p, 5) == 103 ? 1 : 0;
+
+/// Find byte ch in b[s..lim-1], returning index or lim.
+effect(mmap) fn lsp_find_ch_step(pos:int, i:int, cfg:int) -> int =
+  let lim = buf_u64(cfg, 16) in
+  pos < lim ? pos : (
+    let b = buf_u64(cfg, 0) in
+    let s = buf_u64(cfg, 8) in
+    let ch = buf_u64(cfg, 24) in
+    (s + i) >= lim ? lim : (lsp_ub(b, s + i) == ch ? (s + i) : lim)
+  );
+
+/// Parse unsigned decimal integer starting at b[s..lim-1].
+effect(mmap) fn lsp_parse_u_step(acc:int, i:int, cfg:int) -> int =
+  (acc & 1) != 0 ? acc : (
+    let b = buf_u64(cfg, 0) in
+    let s = buf_u64(cfg, 8) in
+    let lim = buf_u64(cfg, 16) in
+    (s + i) >= lim ? (acc | 1) : (
+      let c = lsp_ub(b, s + i) in
+      (c >= 48 && c <= 57) ? (((acc >> 1) * 10 + (c - 48)) << 1) : (acc | 1)
+    )
+  );
+
+/// Find key substring starting at cfg+0/len, return offset immediately after it or -1.
+effect(mmap) fn lsp_find_key_pos_step(found:int, i:int, cfg:int) -> int =
+  found >= 0 ? found : (
+    let b = buf_u64(cfg, 0) in
+    let pat = buf_u64(cfg, 8) in
+    let plen = buf_u64(cfg, 16) in
+    let _s = buf_set_u64(cfg, 24, i) in
+    let m = iterate(lsp_match_at_step, plen, 1, cfg) in
+    m == 1 ? (i + plen + (_s & 0)) : (-1 + (_s & 0))
+  );
+
+/// Find JSON key in b[0..len-1], returning value start offset or -1.
+effect(mmap) fn lsp_find_key(b:int, len:int, pat:int, plen:int, cfg:int) -> int =
+  (plen <= 0 || len < plen) ? -1 : (
+    let _u = buf_set_u64(cfg, 0, b) + buf_set_u64(cfg, 8, pat) + buf_set_u64(cfg, 16, plen) in
+    iterate(lsp_find_key_pos_step, len - plen + 1, -1, cfg) + (_u & 0)
+  );
+
+/// Parse uint value after key in JSON buffer.
+effect(mmap) fn lsp_parse_u_after(src:int, slen:int, pos:int, dflt:int, cfg:int) -> int =
+  pos < 0 ? dflt : (
+    let _u = buf_set_u64(cfg, 0, src) + buf_set_u64(cfg, 8, pos) + buf_set_u64(cfg, 16, slen) in
+    (iterate(lsp_parse_u_step, 10, 0, cfg) >> 1) + (_u & 0)
+  );
+
+/// Measure JSON string length starting at pos until closing quote.
+effect(mmap) fn lsp_str_len_q(src:int, slen:int, pos:int, cfg:int) -> int =
+  pos < 0 ? 0 : (
+    let _u = buf_set_u64(cfg, 0, src) + buf_set_u64(cfg, 8, pos) + buf_set_u64(cfg, 16, slen) + buf_set_u64(cfg, 24, 34) in
+    let e = iterate(lsp_find_ch_step, slen, slen, cfg) + (_u & 0) in
+    e > pos ? (e - pos) : 0
+  );
+
+/// Decimal digit count for non-negative integer v.
+effect(mmap) fn lsp_dec_len(v:int, sc:int) -> int =
+  lsp_wr_dec(sc, 0, v, sc + 64);
+
+/// Convert gs_surface_lower --json payload into LSP publishDiagnostics JSON-RPC frame.
+effect(mmap, write) fn lsp_emit_diag_from_lower_json(src:int, slen:int, mem:int) -> int =
+  let cfg = mem + 256 in
+  let sc = mem + 384 in
+  let p_code = mem + 1024 in
+  let p_line = mem + 1040 in
+  let p_file = mem + 1056 in
+  let p_err = mem + 1072 in
+  let _k0 = lsp_sb(p_code,0,34)+lsp_sb(p_code,1,99)+lsp_sb(p_code,2,111)+lsp_sb(p_code,3,100)+lsp_sb(p_code,4,101)+lsp_sb(p_code,5,34)+lsp_sb(p_code,6,58) in
+  let _k1 = lsp_sb(p_line,0,34)+lsp_sb(p_line,1,108)+lsp_sb(p_line,2,105)+lsp_sb(p_line,3,110)+lsp_sb(p_line,4,101)+lsp_sb(p_line,5,34)+lsp_sb(p_line,6,58) in
+  let _k2 = lsp_sb(p_file,0,34)+lsp_sb(p_file,1,102)+lsp_sb(p_file,2,105)+lsp_sb(p_file,3,108)+lsp_sb(p_file,4,101)+lsp_sb(p_file,5,34)+lsp_sb(p_file,6,58)+lsp_sb(p_file,7,34) in
+  let _k3 = lsp_sb(p_err,0,34)+lsp_sb(p_err,1,101)+lsp_sb(p_err,2,114)+lsp_sb(p_err,3,114)+lsp_sb(p_err,4,111)+lsp_sb(p_err,5,114)+lsp_sb(p_err,6,34)+lsp_sb(p_err,7,58)+lsp_sb(p_err,8,34) in
+  let kc = lsp_find_key(src, slen, p_code, 7, cfg) in
+  let kl = lsp_find_key(src, slen, p_line, 7, cfg) in
+  let kf = lsp_find_key(src, slen, p_file, 8, cfg) in
+  let ke = lsp_find_key(src, slen, p_err, 9, cfg) in
+  let code = lsp_parse_u_after(src, slen, kc, 0, cfg) in
+  let line1 = lsp_parse_u_after(src, slen, kl, 1, cfg) in
+  let line0 = line1 > 0 ? line1 - 1 : 0 in
+  let flen = lsp_str_len_q(src, slen, kf, cfg) in
+  let elen = lsp_str_len_q(src, slen, ke, cfg) in
+  let dlen = code == 0 ? 19 : (148 + lsp_dec_len(line0, sc) * 2 + lsp_dec_len(code, sc) + elen) in
+  let blen = 84 + flen + 1 + dlen + ((_k0+_k1+_k2+_k3) & 0) in
+  let hl = lsp_wr_dec(mem + 2048, 0, blen, sc) in
+  let _h0 = sys_write(1, "Content-Length: ", 16) in
+  let _h1 = sys_write(1, mem + 2048, hl) in
+  let _h2 = sys_write(1, "\r\n\r\n", 4) in
+  let _b0 = sys_write(1, "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/publishDiagnostics\",\"params\":{\"uri\":\"file://", 84) in
+  let _b1 = flen > 0 ? sys_write(1, src + kf, flen) : 0 in
+  let _b2 = sys_write(1, "\"", 1) in
+  let _b3 = code == 0 ? sys_write(1, ",\"diagnostics\":[]}}", 19) : (
+    let _c0 = sys_write(1, ",\"diagnostics\":[{\"range\":{\"start\":{\"line\":", 42) in
+    let l0l = lsp_wr_dec(mem + 2176, 0, line0, sc) in
+    let _c1 = sys_write(1, mem + 2176, l0l) in
+    let _c2 = sys_write(1, ",\"character\":0},\"end\":{\"line\":", 30) in
+    let _c3 = sys_write(1, mem + 2176, l0l) in
+    let _c4 = sys_write(1, ",\"character\":1}},\"severity\":1,\"code\":", 37) in
+    let cdl = lsp_wr_dec(mem + 2240, 0, code, sc) in
+    let _c5 = sys_write(1, mem + 2240, cdl) in
+    let _c6 = sys_write(1, ",\"source\":\"gs-surface\",\"message\":\"", 34) in
+    let _c7 = elen > 0 ? sys_write(1, src + ke, elen) : 0 in
+    let _c8 = sys_write(1, "\"}]}}", 5) in
+    (_c0+_c1+_c2+_c3+_c4+_c5+_c6+_c7+_c8) & 0
+  ) in
+  ((_h0+_h1+_h2+_b0+_b1+_b2+_b3) & 0) + 1;
+
 effect(mmap, read, write, exit_group)
 fn main() -> int =
   let mem = sys_mmap_rw(32768) in
   let argc = cli_argc() in
   let is_st = argc >= 2 ? lsp_eq_st(cli_argv_ptr(1)) : 0 in
-  is_st == 1 ? (
+  let is_dg = argc >= 2 ? lsp_eq_diag(cli_argv_ptr(1)) : 0 in
+  is_dg == 1 ? (
+    let inb = mem + 4096 in
+    let n = sys_read(0, inb, 16384) in
+    let ok = n > 0 ? lsp_emit_diag_from_lower_json(inb, n, mem) : 0 in
+    sys_exit(ok == 1 ? 0 : 1)
+  ) : is_st == 1 ? (
     let tb = mem in
     let u0 = lsp_sb(tb, 0, 115) + lsp_sb(tb, 1, 121) + lsp_sb(tb, 2, 115) + lsp_sb(tb, 3, 95) +
              lsp_sb(tb, 4, 111) + lsp_sb(tb, 5, 112) + lsp_sb(tb, 6, 101) + lsp_sb(tb, 7, 110) +
