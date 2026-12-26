@@ -869,6 +869,94 @@ fn ge_snap02_gwal_selftest(mem:int) -> int =
   (r0 == 40 && r1 == 40 && r2 == 40 &&
    ok_pos == 0 && neg_th == 7 && neg_gap == 6 && neg_tr == 6 && neg_tam == 8) ? 1 : 0;
 
+
+// =========================================================================
+// Live two-process primary-to-replica GSSNAP02-over-GWAL replication (pipe2+fork)
+// Uses disjoint arena mem + 74000..78095; verifies byte-exact TREE_HEAD convergence
+// and fail-closed reject (7/6/6/8) leaving replica shard state untouched.
+// =========================================================================
+effect(mmap)
+fn ge_s02_apply_gwal_step(th:int, i:int, ctx:int) -> int =
+  let mem = ge_get_u64_le(ctx, 0) in
+  let rbuf = ge_get_u64_le(ctx, 8) in
+  let base = rbuf + 48 + (i * 40) in
+  let sh = ge_get_u64_le(base, 8) in
+  let ver = ge_get_u64_le(base, 16) in
+  let seq = ge_get_u64_le(base, 24) in
+  let sym = ge_get_u64_le(base, 32) in
+  let wv = ge_put_u64_le(mem + 74000, sh * 8, ver) in
+  let ws = ge_put_u64_le(mem + 74512, sh * 8, seq) in
+  let wy = ge_put_u64_le(mem + 75024, sh * 8, sym) in
+  (((th ^ ((sh << 32) | ver) ^ ((seq << 16) ^ sym)) * 1099511628211) & 18446744073709551615) + ((wv + ws + wy) & 0);
+
+effect(mmap)
+fn ge_s02_apply_and_th(mem:int, rbuf:int, rcnt:int, init_th:int) -> int =
+  let ctx = mem + 75600 in
+  let w0 = ge_put_u64_le(ctx, 0, mem) in
+  let w1 = ge_put_u64_le(ctx, 8, rbuf) in
+  iterate(ge_s02_apply_gwal_step, rcnt, init_th, ctx + ((w0 + w1) & 0));
+
+effect(mmap, proc, read, write, close, exit_group)
+fn ge_s02_replica_child(mem:int, rfd:int, wfd:int, exp_seq:int, exp_th:int, prim_th:int) -> int =
+  let _cw = sys_close(wfd) in
+  let rbuf = mem + 76000 in
+  let nr = sys_read(rfd, rbuf, 4096) in
+  let _cr = sys_close(rfd) in
+  let rc = ge_s02_validate(mem, rbuf, nr, exp_seq, exp_th) in
+  rc != 0 ? sys_exit(rc) :
+  (let rcnt = ge_get_u64_le(rbuf, 24) in
+   let r_th = ge_s02_apply_and_th(mem, rbuf, rcnt, exp_th) in
+   sys_exit(r_th == prim_th ? 0 : 9));
+
+effect(mmap, proc, read, write, close, exit_group)
+fn ge_s02_repl_one(mem:int, txbuf:int, txlen:int, exp_seq:int, exp_th:int, prim_th:int) -> int =
+  let pfds = mem + 75700 in
+  let prc = sys_pipe2(pfds, 0) in
+  prc < 0 ? 99 :
+  (let rfd = ge_get_u32_le(pfds, 0) in
+   let wfd = ge_get_u32_le(pfds, 4) in
+   let pid = sys_fork() in
+   pid < 0 ? (let _c0 = sys_close(rfd) in let _c1 = sys_close(wfd) in 98) :
+   (pid == 0 ? ge_s02_replica_child(mem, rfd, wfd, exp_seq, exp_th, prim_th) :
+    (let _cr = sys_close(rfd) in
+     let wr = sys_write(wfd, txbuf, txlen) in
+     let _cw = sys_close(wfd) in
+     let ws = mem + 75716 in
+     let _wp = sys_wait4(pid, ws, 0, 0) in
+     let status = ge_get_u32_le(ws, 0) in
+     let ecode = (status >> 8) & 255 in
+     (wr == txlen) ? ecode : 97)));
+
+effect(mmap, proc, read, write, close, exit_group)
+fn ge_s02_repl_pipe_selftest(mem:int) -> int =
+  let tx = mem + 77000 in
+  let r0 = ge_wal_encode_rec(tx + 48, 1, 1, 1, 2001) in
+  let r1 = ge_wal_encode_rec(tx + 88, 2, 1, 1, 2002) in
+  let r2 = ge_wal_encode_rec(tx + 128, 3, 2, 2, 2003) in
+  let h = ge_s02_hash(mem, tx + 48, 120) in
+  let _m = ge_s02_write_magic(tx) in
+  let _b = ge_put_u64_le(tx, 8, 20) in
+  let _n = ge_put_u64_le(tx, 16, 23) in
+  let _c = ge_put_u64_le(tx, 24, 3) in
+  let _t = ge_put_u64_le(tx, 32, 987654321) in
+  let _s = ge_put_u64_le(tx, 40, h) in
+  let prim_th = ge_s02_apply_and_th(mem, tx, 3, 987654321) in
+  // 1. Live two-process positive replication -> byte-identical TREE_HEAD (rc=0)
+  let rc_ok = ge_s02_repl_one(mem, tx, 168, 20, 987654321, prim_th) in
+  // 2. Fail-closed negative: base_tree_head mismatch -> rc=7
+  let rc_th = ge_s02_repl_one(mem, tx, 168, 20, 111111111, prim_th) in
+  // 3. Fail-closed negative: sequence gap -> rc=6
+  let rc_gap = ge_s02_repl_one(mem, tx, 168, 21, 987654321, prim_th) in
+  // 4. Fail-closed negative: truncated frame (100 B < 168 B) -> rc=6
+  let rc_tr = ge_s02_repl_one(mem, tx, 100, 20, 987654321, prim_th) in
+  // 5. Fail-closed negative: tampered payload byte -> rc=8
+  let old_b = buf_byte(tx, 60) in
+  let _fl = buf_set_byte(tx, 60, old_b ^ 1) in
+  let rc_tam = ge_s02_repl_one(mem, tx, 168, 20, 987654321, prim_th) in
+  let _rs = buf_set_byte(tx, 60, old_b) in
+  (r0 == 40 && r1 == 40 && r2 == 40 &&
+   rc_ok == 0 && rc_th == 7 && rc_gap == 6 && rc_tr == 6 && rc_tam == 8) ? 1 : 0;
+
 effect(mmap, write)
 fn ge_emit_report(mem:int, p0_ok_n:int, bk_ok_n:int, bk_429_n:int) -> int =
   let msg = mem + 24576 in
@@ -889,8 +977,9 @@ fn ge_emit_report(mem:int, p0_ok_n:int, bk_ok_n:int, bk_429_n:int) -> int =
   let v6 = ge_write_u64_dec(num, ge_get_u64_le(mem, 66568)) in
   let h7 = ge_emit_label(msg, 32, 98, 98, 61, 49, 32, 115, 50, 8) in
   let h8 = ge_emit_label(msg, 61, 49, 0, 0, 0, 0, 0, 0, 2) in
+  let h9 = ge_emit_label(msg, 32, 114, 50, 112, 61, 49, 0, 0, 6) in
   let en = sys_write(1, msg + 33, 1) in
-  (nl + h0 + h1 + h2 + h2b + q0 + h3 + q1 + h4 + q2 + h5 + v5 + h6 + v6 + h7 + h8 + en) & 0;
+  (nl + h0 + h1 + h2 + h2b + q0 + h3 + q1 + h4 + q2 + h5 + v5 + h6 + v6 + h7 + h8 + h9 + en) & 0;
 
 effect(mmap, net_tcp, proc, read, write, close, time, exit_group)
 fn ge_send_ctrl(mem:int, cfd:int, op:int, bad_magic:int) -> int =
@@ -1024,7 +1113,7 @@ fn main() -> int =
             let th_eq = (th_inc == th_full && ge_get_u64_le(mem, 1536) == th_full) ? 1 : 0 in
             let ok = (reap_err == 0 && rp0 == 512 && rbk == 1536 &&
                       sbad_res == 1 && fdo == fdc && th_eq == 1 && wal_ok == 1 &&
-                      p0_ok_n > 0 && p0_ok_n <= 32 && bk_ok_n > 0 && ge_bp_burst_selftest(mem) == 1 && ge_snap02_gwal_selftest(mem) == 1 &&
+                      p0_ok_n > 0 && p0_ok_n <= 32 && bk_ok_n > 0 && ge_bp_burst_selftest(mem) == 1 && ge_snap02_gwal_selftest(mem) == 1 && ge_s02_repl_pipe_selftest(mem) == 1 &&
                       ge_get_u64_le(mem, 1616) == 1 &&
                       ge_get_u64_le(mem, 1584) == 1 &&
                       ge_get_u64_le(mem, 1576) == 32 &&
