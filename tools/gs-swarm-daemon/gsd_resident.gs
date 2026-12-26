@@ -1724,7 +1724,7 @@ fn main() -> int =
   srv < 0 ? sys_exit(10) : (
     let rb = sys_bind(srv, sa, 24) in
     rb != 0 ? (let c = sys_close(srv) in sys_exit(11 + (c & 0))) : (
-      let rl = sys_listen(srv, 128) in
+      let rl = sys_listen(srv, 4096) in
       rl != 0 ? (let c = sys_close(srv) in sys_exit(12 + (c & 0))) : (
         let u_s = gsd_put_u64(mem, 544, srv) in
         let lp = iterate(gsd_accept_step, 1000000000, 0, mem + ((ap0 + u_wfd + u_afd + ul + u_af + u_sa + u_s) & 0)) in
