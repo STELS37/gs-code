@@ -4,7 +4,6 @@
 //   2) Idempotent dedup ring (256 slots, flags=3) + 4-worker bounded scheduler
 //   3) GSNP on-disk checkpoint + 3-replica quorum failover & split-brain reject
 //   4) Epoch-bound replica auth, multi-epoch key rotation & lagging catch-up soak
-// Single sys_mmap_rw(65536) arena, zero dynamic alloc, zero external libs.
 
 fn g1(b:int,o:int)->int=buf_byte(b,o)&255;
 fn s1(b:int,o:int,v:int)->int=buf_set_byte(b,o,v&255);
@@ -172,6 +171,9 @@ effect(openat,read,write,close) fn snap_rt(m:int,hs:int,rs:int)->int=
 fn qvote(r:int,sq:int,dg:int,pt:int,nt:int)->int=
   (nt>pt&&g64(r,0)==sq&&g64(r,48)==dg)?1:0;
 
+fn fgate(m:int,sqn:int)->int=
+  (g64(m+5120,8)>=256&&g64(m+5120,40)>=256&&g64(m+5120,72)>=256&&g64(m+5120,104)>=256&&g64(m+5120,8)+g64(m+5120,40)+g64(m+5120,72)+g64(m+5120,104)==sqn&&dlkp(m+6144,1025)>0)?1:0;
+
 fn sfence(ssq:int,csq:int)->int=ssq>=csq?1:(0-1);
 
 fn xchk(c1:int,p3ep:int,c1ep:int,p99:int,fdl:int,qv:int)->int=
@@ -287,7 +289,7 @@ effect(net_tcp,openat,read,write,close,time,mmap,exit_group) fn main(x:int)->int
   let ng=negs(m+1920,m+5120,wal,ctx+(skok&0),cs2)+sntg+wneg+qst+qsp+skok+nse+ntm+xdeg+xep+xsla+tcr+tzr+extg+ssok+cfok in
   let _cl=sys_close(sv2+(sys_close(ca+(sys_close(cb+(ng&0))&0))&0)) in
   let pr=sys_socket(1+(_cl&0),2,0) in let fdl=pr==sv2?0:1 in let _cp=sys_close(pr) in
-  let d8=(okc==1024?1:0)+(rpl==1&&dup==1?1:0)+(snok==1?1:0)+(wck==1&&wneg==1?1:0)+(qok==1&&qst==1&&qsp==1?1:0)+(skok==1&&nse==1&&ntm==1?1:0)+(sqn==1028?1:0)+(xok==1&&trok==1&&exok==1&&p99<5000&&ng==22&&fdl==0?1:0) in
+  let d8=(okc==1024?1:0)+(rpl==1&&dup==1?1:0)+(snok==1?1:0)+(wck==1&&wneg==1?1:0)+(qok==1&&qst==1&&qsp==1?1:0)+(skok==1&&nse==1&&ntm==1?1:0)+(sqn==1028?1:0)+(xok==1&&trok==1&&exok==1&&fgate(m,sqn)==1&&p99<5000&&ng==22&&fdl==0?1:0) in
   let ps=d8==8?1:0 in
   let _e=emit(m+3584,okc,sqn,rpl,p50,p95,p99,mx,dup,ng,fdl,ps) in
   sys_exit((ps==1?0:1)+((_e+_cp+x)&0));
