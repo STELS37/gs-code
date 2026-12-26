@@ -1803,8 +1803,8 @@ else
   echo "GS_SYMSTORE_E2E=FAIL (missing scripts/test-gs-symstore-e2e.sh)"
   exit 1
 fi
-if [ -x "$ROOT/scripts/test-gs-symstore-repl.sh" ] && [ -x "$ROOT/tools/gs-symbol-store/gs-symstore-repl.sh" ]; then
-  if _ssr_out="$(sh "$ROOT/scripts/test-gs-symstore-repl.sh" 2>&1)"; then
+if [ -x "$ROOT/scripts/pure-gs/gs_test_symstore_repl.elf" ] && [ -x "$ROOT/tools/gs-symbol-store/gs-symstore-repl.sh" ]; then
+  if _ssr_out="$("$ROOT/scripts/pure-gs/gs_test_symstore_repl.elf" 2>&1)"; then
     case "$_ssr_out" in
       *"GS_SYMSTORE_REPL=PASS"*)
         _tl_l=""; while IFS= read -r _tl || [ -n "$_tl" ]; do _tl_l="$_tl"; done <<EOF_TL
@@ -1824,7 +1824,7 @@ EOF_TL
     exit 1
   fi
 else
-  echo "GS_SYMSTORE_REPL=FAIL (missing scripts/test-gs-symstore-repl.sh or gs-symstore-repl.sh)"
+  echo "GS_SYMSTORE_REPL=FAIL (missing scripts/pure-gs/gs_test_symstore_repl.elf or gs-symstore-repl.sh)"
   exit 1
 fi
 if [ -x "$ROOT/scripts/gs-symstore-build.sh" ]; then

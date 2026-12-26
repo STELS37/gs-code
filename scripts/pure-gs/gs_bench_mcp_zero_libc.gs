@@ -1,0 +1,358 @@
+
+fn rd_u32(b:int, off:int) -> int =
+  buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
+
+fn wr_u32(b:int, off:int, v:int) -> int =
+  let w0 = buf_set_byte(b, off, v & 255) in
+  let w1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
+  let w2 = buf_set_byte(b, off + 2, (v >> 16) & 255) in
+  let w3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
+  w0 + w1 + w2 + w3;
+
+fn rd_u64(b:int, off:int) -> int =
+  rd_u32(b, off) + (rd_u32(b, off + 4) << 32);
+
+fn wr_u64(b:int, off:int, v:int) -> int =
+  wr_u32(b, off, v & 4294967295) + wr_u32(b, off + 4, (v >> 32) & 4294967295);
+
+fn cstr_len_step(acc:int, i:int, p:int) -> int =
+  acc >= 0 ? acc :
+  (buf_byte(p, i) == 0 ? i : acc);
+
+fn cstr_len(p:int) -> int =
+  let r = iterate(cstr_len_step, 4096, 0 - 1, p) in
+  r < 0 ? 4096 : r;
+
+fn cpy_step(acc:int, i:int, st:int) -> int =
+  let src = rd_u64(st, 0) in
+  let dst = rd_u64(st, 8) in
+  let w = buf_set_byte(dst, i, buf_byte(src, i)) in
+  acc + w * 0 + 1;
+
+fn mem_cpy(dst:int, src:int, n:int, tmp:int) -> int =
+  n <= 0 ? 0 :
+  let u = wr_u64(tmp, 0, src) + wr_u64(tmp, 8, dst) in
+  iterate(cpy_step, n + u * 0, 0, tmp);
+
+fn eq_step(acc:int, i:int, st:int) -> int =
+  acc == 0 ? 0 :
+  let a = rd_u64(st, 0) in
+  let b = rd_u64(st, 8) in
+  buf_byte(a, i) == buf_byte(b, i) ? 1 : 0;
+
+fn mem_eq(a:int, b:int, n:int, tmp:int) -> int =
+  let u = wr_u64(tmp, 0, a) + wr_u64(tmp, 8, b) in
+  iterate(eq_step, n + u * 0, 1, tmp);
+
+fn find_sub_step(acc:int, i:int, st:int) -> int =
+  acc >= 0 ? acc :
+  let hay = rd_u64(st, 0) in
+  let hlen = rd_u64(st, 8) in
+  let ndl = rd_u64(st, 16) in
+  let nlen = rd_u64(st, 24) in
+  let off = rd_u64(st, 32) in
+  let pos = rd_u64(st, 40) in
+  pos + nlen > hlen ? (0 - 1) :
+  let ch = buf_byte(hay, pos + off) in
+  let cn = buf_byte(ndl, off) in
+  ch == cn ? (
+    off + 1 == nlen ? pos :
+    let u = wr_u64(st, 32, off + 1) in
+    acc + u * 0
+  ) : (
+    let u = wr_u64(st, 32, 0) + wr_u64(st, 40, pos + 1) in
+    acc + u * 0
+  );
+
+fn find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
+  nlen <= 0 ? 0 :
+  hlen < nlen ? (0 - 1) :
+  let u = wr_u64(st, 0, hay) + wr_u64(st, 8, hlen) + wr_u64(st, 16, ndl) + wr_u64(st, 24, nlen) + wr_u64(st, 32, 0) + wr_u64(st, 40, 0) in
+  let max_it = (hlen + nlen + 4) * 8 in
+  iterate(find_sub_step, max_it + u * 0, 0 - 1, st);
+
+fn count_sub_step(acc:int, i:int, st:int) -> int =
+  let done = rd_u64(st, 48) in
+  done != 0 ? acc :
+  let hay = rd_u64(st, 0) in
+  let hlen = rd_u64(st, 8) in
+  let ndl = rd_u64(st, 16) in
+  let nlen = rd_u64(st, 24) in
+  let cur = rd_u64(st, 56) in
+  cur + nlen > hlen ? (let u = wr_u64(st, 48, 1) in acc + u * 0) :
+  let p = find_sub(hay + cur, hlen - cur, ndl, nlen, st) in
+  p < 0 ? (let u = wr_u64(st, 48, 1) in acc + u * 0) :
+  let u = wr_u64(st, 56, cur + p + nlen) in
+  acc + 1 + u * 0;
+
+fn count_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
+  let u0 = wr_u64(st, 48, 0) + wr_u64(st, 56, 0) + wr_u64(st, 0, hay) + wr_u64(st, 8, hlen) + wr_u64(st, 16, ndl) + wr_u64(st, 24, nlen) in
+  iterate(count_sub_step, 32 + u0 * 0, 0, st);
+
+fn fmt_digits_step(acc:int, i:int, st:int) -> int =
+  let v = rd_u64(st, 16) in
+  v == 0 ? acc :
+  let d = v % 10 in
+  let w = buf_set_byte(st, 32 + (acc & 31), 48 + d) in
+  let u = wr_u64(st, 16, v / 10) in
+  (acc + 1) + (w + u) * 0;
+
+fn rev_digits_step(acc:int, i:int, st:int) -> int =
+  let cnt = rd_u64(st, 24) in
+  let c = buf_byte(st, 32 + (cnt - 1 - i)) in
+  let w = buf_set_byte(st, 64 + i, c) in
+  acc + w * 0 + 1;
+
+fn emit_u64(fd:int, st:int, sz:int) -> int =
+  sz == 0 ? (
+    let w0 = buf_set_byte(st, 64, 48) in
+    let r = sys_write(fd, st + 64, 1 + w0 * 0) in
+    0 + r * 0
+  ) :
+  let u0 = wr_u64(st, 16, sz) in
+  let cnt = iterate(fmt_digits_step, 24 + u0 * 0, 0, st) in
+  let u1 = wr_u64(st, 24, cnt) in
+  let u2 = iterate(rev_digits_step, cnt + u1 * 0, 0, st) in
+  let r = sys_write(fd, st + u2 * 0 + 64, cnt) in
+  0 + r * 0;
+
+fn emit_cstr(fd:int, s:int) -> int =
+  let n = cstr_len(s) in
+  sys_write(fd, s, n);
+
+fn read_all_step(acc:int, i:int, st:int) -> int =
+  let done = rd_u64(st, 0) in
+  done != 0 ? acc :
+  let fd = rd_u64(st, 8) in
+  let dst = rd_u64(st, 16) in
+  let cap = rd_u64(st, 24) in
+  let rem = cap - acc in
+  rem <= 0 ? (let u = wr_u64(st, 0, 1) in acc + u * 0) :
+  let chunk = rem > 8192 ? 8192 : rem in
+  let n = sys_read(fd, dst + acc, chunk) in
+  n <= 0 ? (let u = wr_u64(st, 0, 1) in acc + u * 0) :
+  acc + n;
+
+fn read_all_fd(fd:int, dst:int, cap:int, st:int) -> int =
+  let u = wr_u64(st, 0, 0) + wr_u64(st, 8, fd) + wr_u64(st, 16, dst) + wr_u64(st, 24, cap) in
+  iterate(read_all_step, 256 + u * 0, 0, st);
+
+fn read_file(path:int, dst:int, cap:int, st:int) -> int =
+  let fd = sys_openat(0 - 100, path, 0, 0) in
+  fd < 0 ? (0 - 1) :
+  let n = read_all_fd(fd, dst, cap, st) in
+  let c = sys_close(fd + n * 0) in
+  n + c * 0;
+
+fn write_file(path:int, src:int, len:int) -> int =
+  let fd = sys_openat(0 - 100, path, 577, 420) in
+  fd < 0 ? (0 - 1) :
+  let w = len > 0 ? sys_write(fd, src, len) : 0 in
+  let c = sys_close(fd + w * 0) in
+  w + c * 0;
+
+fn run_ctx(ctx:int) -> int =
+  let st = rd_u64(ctx, 8) in
+  let pfd = rd_u64(ctx, 16) in
+  let wstat = rd_u64(ctx, 24) in
+  let argv = rd_u64(ctx, 32) in
+  let envp0 = rd_u64(ctx, 88) in
+  let envp = envp0 != 0 ? envp0 : rd_u64(ctx, 40) in
+  let out_b = rd_u64(ctx, 48) in
+  let out_cap = rd_u64(ctx, 56) in
+  let in_b = rd_u64(ctx, 64) in
+  let in_len = rd_u64(ctx, 72) in
+  let cwd_opt = rd_u64(ctx, 80) in
+  let argv0 = rd_u64(argv, 0) in
+  let r0 = sys_pipe2(pfd, 0) in
+  r0 < 0 ? (0 - 1) :
+  let r1 = in_len > 0 ? sys_pipe2(pfd + r0 * 0 + 8, 0) : (0 + r0 * 0) in
+  let pr = rd_u32(pfd + (r0 + r1) * 0, 0) in
+  let pw = rd_u32(pfd + (r0 + r1) * 0, 4) in
+  let ir = in_len > 0 ? rd_u32(pfd + (r0 + r1) * 0, 8) : (0 - 1) in
+  let iw = in_len > 0 ? rd_u32(pfd + (r0 + r1) * 0, 12) : (0 - 1) in
+  let pid = sys_fork() + (pr + pw + ir + iw) * 0 in
+  pid < 0 ? (0 - 2) :
+  pid == 0 ? (
+    let c0 = sys_close(pr) in
+    let ch = cwd_opt != 0 ? sys_chdir(cwd_opt + c0 * 0) : (0 + c0 * 0) in
+    let d1 = sys_dup2(pw + ch * 0, 1) in
+    let d2 = sys_dup2(pw + d1 * 0, 2) in
+    let c1 = sys_close(pw + d2 * 0) in
+    let c2 = in_len > 0 ? sys_close(iw + c1 * 0) : (0 + c1 * 0) in
+    let d0 = in_len > 0 ? sys_dup2(ir + c2 * 0, 0) : (0 + c2 * 0) in
+    let c3 = in_len > 0 ? sys_close(ir + d0 * 0) : (0 + d0 * 0) in
+    let ex = sys_execve(argv0 + c3 * 0, argv, envp) in
+    sys_exit(127 + ex * 0)
+  ) : (
+    let c1 = sys_close(pw) in
+    let c2 = in_len > 0 ? sys_close(ir + c1 * 0) : (0 + c1 * 0) in
+    let w_in = in_len > 0 ? sys_write(iw + c2 * 0, in_b, in_len) : (0 + c2 * 0) in
+    let c3 = in_len > 0 ? sys_close(iw + w_in * 0) : (0 + w_in * 0) in
+    let n = read_all_fd(pr + c3 * 0, out_b, out_cap, st) in
+    let c0 = sys_close(pr + n * 0) in
+    let wp = sys_wait4(pid + c0 * 0, wstat, 0, 0) in
+    let raw_st = rd_u32(wstat + wp * 0, 0) in
+    let rc = (raw_st & 127) != 0 ? (128 + (raw_st & 127)) : ((raw_st >> 8) & 255) in
+    let u = wr_u64(ctx, 96, n) + wr_u64(ctx, 104, rc) in
+    rc + u * 0
+  );
+
+fn fail_msg(msg:int, rc:int) -> int =
+  let w = emit_cstr(2, msg) in
+  sys_exit(rc + w * 0);
+
+fn has_tok(ctx:int, tok:int, tlen:int) -> int =
+  find_sub(rd_u64(ctx, 48), rd_u64(ctx, 96), tok, tlen, rd_u64(ctx, 8) + 64);
+fn set_b(p:int, off:int, v:int) -> int = buf_set_byte(p, off, v);
+fn init_c_0(p:int) -> int = set_b(p, 0, 47) + set_b(p, 1, 115) + set_b(p, 2, 114) + set_b(p, 3, 118) + set_b(p, 4, 47) + set_b(p, 5, 112) + set_b(p, 6, 114) + set_b(p, 7, 111) + set_b(p, 8, 106) + set_b(p, 9, 101) + set_b(p, 10, 99) + set_b(p, 11, 116) + set_b(p, 12, 115) + set_b(p, 13, 47) + set_b(p, 14, 103) + set_b(p, 15, 115) + set_b(p, 16, 45) + set_b(p, 17, 99) + set_b(p, 18, 111) + set_b(p, 19, 100) + set_b(p, 20, 101) + set_b(p, 21, 0) + set_b(p, 22, 47) + set_b(p, 23, 115) + set_b(p, 24, 114) + set_b(p, 25, 118) + set_b(p, 26, 47) + set_b(p, 27, 112) + set_b(p, 28, 114) + set_b(p, 29, 111) + set_b(p, 30, 106) + set_b(p, 31, 101);
+fn init_c_1(p:int) -> int = set_b(p, 32, 99) + set_b(p, 33, 116) + set_b(p, 34, 115) + set_b(p, 35, 47) + set_b(p, 36, 103) + set_b(p, 37, 115) + set_b(p, 38, 45) + set_b(p, 39, 99) + set_b(p, 40, 111) + set_b(p, 41, 100) + set_b(p, 42, 101) + set_b(p, 43, 47) + set_b(p, 44, 105) + set_b(p, 45, 110) + set_b(p, 46, 116) + set_b(p, 47, 101) + set_b(p, 48, 103) + set_b(p, 49, 114) + set_b(p, 50, 97) + set_b(p, 51, 116) + set_b(p, 52, 105) + set_b(p, 53, 111) + set_b(p, 54, 110) + set_b(p, 55, 47) + set_b(p, 56, 110) + set_b(p, 57, 97) + set_b(p, 58, 116) + set_b(p, 59, 105) + set_b(p, 60, 118) + set_b(p, 61, 101) + set_b(p, 62, 45) + set_b(p, 63, 109);
+fn init_c_2(p:int) -> int = set_b(p, 64, 99) + set_b(p, 65, 112) + set_b(p, 66, 45) + set_b(p, 67, 122) + set_b(p, 68, 101) + set_b(p, 69, 114) + set_b(p, 70, 111) + set_b(p, 71, 45) + set_b(p, 72, 108) + set_b(p, 73, 105) + set_b(p, 74, 98) + set_b(p, 75, 99) + set_b(p, 76, 47) + set_b(p, 77, 103) + set_b(p, 78, 115) + set_b(p, 79, 45) + set_b(p, 80, 109) + set_b(p, 81, 99) + set_b(p, 82, 112) + set_b(p, 83, 45) + set_b(p, 84, 115) + set_b(p, 85, 116) + set_b(p, 86, 100) + set_b(p, 87, 105) + set_b(p, 88, 111) + set_b(p, 89, 46) + set_b(p, 90, 101) + set_b(p, 91, 108) + set_b(p, 92, 102) + set_b(p, 93, 0) + set_b(p, 94, 34) + set_b(p, 95, 99);
+fn init_c_3(p:int) -> int = set_b(p, 96, 111) + set_b(p, 97, 100) + set_b(p, 98, 101) + set_b(p, 99, 34) + set_b(p, 100, 58) + set_b(p, 101, 45) + set_b(p, 102, 51) + set_b(p, 103, 50) + set_b(p, 104, 54) + set_b(p, 105, 48) + set_b(p, 106, 50) + set_b(p, 107, 0) + set_b(p, 108, 123) + set_b(p, 109, 34) + set_b(p, 110, 106) + set_b(p, 111, 115) + set_b(p, 112, 111) + set_b(p, 113, 110) + set_b(p, 114, 114) + set_b(p, 115, 112) + set_b(p, 116, 99) + set_b(p, 117, 34) + set_b(p, 118, 58) + set_b(p, 119, 34) + set_b(p, 120, 50) + set_b(p, 121, 46) + set_b(p, 122, 48) + set_b(p, 123, 34) + set_b(p, 124, 44) + set_b(p, 125, 34) + set_b(p, 126, 105) + set_b(p, 127, 100);
+fn init_c_4(p:int) -> int = set_b(p, 128, 34) + set_b(p, 129, 58) + set_b(p, 130, 49) + set_b(p, 131, 44) + set_b(p, 132, 34) + set_b(p, 133, 109) + set_b(p, 134, 101) + set_b(p, 135, 116) + set_b(p, 136, 104) + set_b(p, 137, 111) + set_b(p, 138, 100) + set_b(p, 139, 34) + set_b(p, 140, 58) + set_b(p, 141, 34) + set_b(p, 142, 105) + set_b(p, 143, 110) + set_b(p, 144, 105) + set_b(p, 145, 116) + set_b(p, 146, 105) + set_b(p, 147, 97) + set_b(p, 148, 108) + set_b(p, 149, 105) + set_b(p, 150, 122) + set_b(p, 151, 101) + set_b(p, 152, 34) + set_b(p, 153, 44) + set_b(p, 154, 34) + set_b(p, 155, 112) + set_b(p, 156, 97) + set_b(p, 157, 114) + set_b(p, 158, 97) + set_b(p, 159, 109);
+fn init_c_5(p:int) -> int = set_b(p, 160, 115) + set_b(p, 161, 34) + set_b(p, 162, 58) + set_b(p, 163, 123) + set_b(p, 164, 125) + set_b(p, 165, 125) + set_b(p, 166, 10) + set_b(p, 167, 123) + set_b(p, 168, 34) + set_b(p, 169, 106) + set_b(p, 170, 115) + set_b(p, 171, 111) + set_b(p, 172, 110) + set_b(p, 173, 114) + set_b(p, 174, 112) + set_b(p, 175, 99) + set_b(p, 176, 34) + set_b(p, 177, 58) + set_b(p, 178, 34) + set_b(p, 179, 50) + set_b(p, 180, 46) + set_b(p, 181, 48) + set_b(p, 182, 34) + set_b(p, 183, 44) + set_b(p, 184, 34) + set_b(p, 185, 105) + set_b(p, 186, 100) + set_b(p, 187, 34) + set_b(p, 188, 58) + set_b(p, 189, 50) + set_b(p, 190, 44) + set_b(p, 191, 34);
+fn init_c_6(p:int) -> int = set_b(p, 192, 109) + set_b(p, 193, 101) + set_b(p, 194, 116) + set_b(p, 195, 104) + set_b(p, 196, 111) + set_b(p, 197, 100) + set_b(p, 198, 34) + set_b(p, 199, 58) + set_b(p, 200, 34) + set_b(p, 201, 116) + set_b(p, 202, 111) + set_b(p, 203, 111) + set_b(p, 204, 108) + set_b(p, 205, 115) + set_b(p, 206, 47) + set_b(p, 207, 108) + set_b(p, 208, 105) + set_b(p, 209, 115) + set_b(p, 210, 116) + set_b(p, 211, 34) + set_b(p, 212, 125) + set_b(p, 213, 10) + set_b(p, 214, 0) + set_b(p, 215, 123) + set_b(p, 216, 34) + set_b(p, 217, 106) + set_b(p, 218, 115) + set_b(p, 219, 111) + set_b(p, 220, 110) + set_b(p, 221, 114) + set_b(p, 222, 112) + set_b(p, 223, 99);
+fn init_c_7(p:int) -> int = set_b(p, 224, 34) + set_b(p, 225, 58) + set_b(p, 226, 34) + set_b(p, 227, 50) + set_b(p, 228, 46) + set_b(p, 229, 48) + set_b(p, 230, 34) + set_b(p, 231, 44) + set_b(p, 232, 34) + set_b(p, 233, 105) + set_b(p, 234, 100) + set_b(p, 235, 34) + set_b(p, 236, 58) + set_b(p, 237, 51) + set_b(p, 238, 44) + set_b(p, 239, 34) + set_b(p, 240, 109) + set_b(p, 241, 101) + set_b(p, 242, 116) + set_b(p, 243, 104) + set_b(p, 244, 111) + set_b(p, 245, 100) + set_b(p, 246, 34) + set_b(p, 247, 58) + set_b(p, 248, 34) + set_b(p, 249, 116) + set_b(p, 250, 111) + set_b(p, 251, 111) + set_b(p, 252, 108) + set_b(p, 253, 115) + set_b(p, 254, 47) + set_b(p, 255, 99);
+fn init_c_8(p:int) -> int = set_b(p, 256, 97) + set_b(p, 257, 108) + set_b(p, 258, 108) + set_b(p, 259, 34) + set_b(p, 260, 44) + set_b(p, 261, 34) + set_b(p, 262, 112) + set_b(p, 263, 97) + set_b(p, 264, 114) + set_b(p, 265, 97) + set_b(p, 266, 109) + set_b(p, 267, 115) + set_b(p, 268, 34) + set_b(p, 269, 58) + set_b(p, 270, 123) + set_b(p, 271, 34) + set_b(p, 272, 110) + set_b(p, 273, 97) + set_b(p, 274, 109) + set_b(p, 275, 101) + set_b(p, 276, 34) + set_b(p, 277, 58) + set_b(p, 278, 34) + set_b(p, 279, 103) + set_b(p, 280, 115) + set_b(p, 281, 95) + set_b(p, 282, 115) + set_b(p, 283, 116) + set_b(p, 284, 100) + set_b(p, 285, 95) + set_b(p, 286, 100) + set_b(p, 287, 101);
+fn init_c_9(p:int) -> int = set_b(p, 288, 100) + set_b(p, 289, 117) + set_b(p, 290, 112) + set_b(p, 291, 95) + set_b(p, 292, 105) + set_b(p, 293, 110) + set_b(p, 294, 100) + set_b(p, 295, 101) + set_b(p, 296, 120) + set_b(p, 297, 34) + set_b(p, 298, 44) + set_b(p, 299, 34) + set_b(p, 300, 97) + set_b(p, 301, 114) + set_b(p, 302, 103) + set_b(p, 303, 117) + set_b(p, 304, 109) + set_b(p, 305, 101) + set_b(p, 306, 110) + set_b(p, 307, 116) + set_b(p, 308, 115) + set_b(p, 309, 34) + set_b(p, 310, 58) + set_b(p, 311, 123) + set_b(p, 312, 125) + set_b(p, 313, 125) + set_b(p, 314, 125) + set_b(p, 315, 10) + set_b(p, 316, 0) + set_b(p, 317, 123) + set_b(p, 318, 34) + set_b(p, 319, 106);
+fn init_c_10(p:int) -> int = set_b(p, 320, 115) + set_b(p, 321, 111) + set_b(p, 322, 110) + set_b(p, 323, 114) + set_b(p, 324, 112) + set_b(p, 325, 99) + set_b(p, 326, 34) + set_b(p, 327, 58) + set_b(p, 328, 34) + set_b(p, 329, 50) + set_b(p, 330, 46) + set_b(p, 331, 48) + set_b(p, 332, 34) + set_b(p, 333, 44) + set_b(p, 334, 34) + set_b(p, 335, 105) + set_b(p, 336, 100) + set_b(p, 337, 34) + set_b(p, 338, 58) + set_b(p, 339, 52) + set_b(p, 340, 44) + set_b(p, 341, 34) + set_b(p, 342, 109) + set_b(p, 343, 101) + set_b(p, 344, 116) + set_b(p, 345, 104) + set_b(p, 346, 111) + set_b(p, 347, 100) + set_b(p, 348, 34) + set_b(p, 349, 58) + set_b(p, 350, 34) + set_b(p, 351, 116);
+fn init_c_11(p:int) -> int = set_b(p, 352, 111) + set_b(p, 353, 111) + set_b(p, 354, 108) + set_b(p, 355, 115) + set_b(p, 356, 47) + set_b(p, 357, 99) + set_b(p, 358, 97) + set_b(p, 359, 108) + set_b(p, 360, 108) + set_b(p, 361, 34) + set_b(p, 362, 44) + set_b(p, 363, 34) + set_b(p, 364, 112) + set_b(p, 365, 97) + set_b(p, 366, 114) + set_b(p, 367, 97) + set_b(p, 368, 109) + set_b(p, 369, 115) + set_b(p, 370, 34) + set_b(p, 371, 58) + set_b(p, 372, 123) + set_b(p, 373, 34) + set_b(p, 374, 110) + set_b(p, 375, 97) + set_b(p, 376, 109) + set_b(p, 377, 101) + set_b(p, 378, 34) + set_b(p, 379, 58) + set_b(p, 380, 34) + set_b(p, 381, 103) + set_b(p, 382, 115) + set_b(p, 383, 95);
+fn init_c_12(p:int) -> int = set_b(p, 384, 122) + set_b(p, 385, 101) + set_b(p, 386, 114) + set_b(p, 387, 111) + set_b(p, 388, 95) + set_b(p, 389, 110) + set_b(p, 390, 111) + set_b(p, 391, 100) + set_b(p, 392, 101) + set_b(p, 393, 95) + set_b(p, 394, 115) + set_b(p, 395, 116) + set_b(p, 396, 97) + set_b(p, 397, 116) + set_b(p, 398, 117) + set_b(p, 399, 115) + set_b(p, 400, 34) + set_b(p, 401, 44) + set_b(p, 402, 34) + set_b(p, 403, 97) + set_b(p, 404, 114) + set_b(p, 405, 103) + set_b(p, 406, 117) + set_b(p, 407, 109) + set_b(p, 408, 101) + set_b(p, 409, 110) + set_b(p, 410, 116) + set_b(p, 411, 115) + set_b(p, 412, 34) + set_b(p, 413, 58) + set_b(p, 414, 123) + set_b(p, 415, 125);
+fn init_c_13(p:int) -> int = set_b(p, 416, 125) + set_b(p, 417, 125) + set_b(p, 418, 10) + set_b(p, 419, 0) + set_b(p, 420, 123) + set_b(p, 421, 34) + set_b(p, 422, 106) + set_b(p, 423, 115) + set_b(p, 424, 111) + set_b(p, 425, 110) + set_b(p, 426, 114) + set_b(p, 427, 112) + set_b(p, 428, 99) + set_b(p, 429, 34) + set_b(p, 430, 58) + set_b(p, 431, 34) + set_b(p, 432, 50) + set_b(p, 433, 46) + set_b(p, 434, 48) + set_b(p, 435, 34) + set_b(p, 436, 44) + set_b(p, 437, 34) + set_b(p, 438, 105) + set_b(p, 439, 100) + set_b(p, 440, 34) + set_b(p, 441, 58) + set_b(p, 442, 53) + set_b(p, 443, 44) + set_b(p, 444, 34) + set_b(p, 445, 109) + set_b(p, 446, 101) + set_b(p, 447, 116);
+fn init_c_14(p:int) -> int = set_b(p, 448, 104) + set_b(p, 449, 111) + set_b(p, 450, 100) + set_b(p, 451, 34) + set_b(p, 452, 58) + set_b(p, 453, 34) + set_b(p, 454, 116) + set_b(p, 455, 111) + set_b(p, 456, 111) + set_b(p, 457, 108) + set_b(p, 458, 115) + set_b(p, 459, 47) + set_b(p, 460, 99) + set_b(p, 461, 97) + set_b(p, 462, 108) + set_b(p, 463, 108) + set_b(p, 464, 34) + set_b(p, 465, 44) + set_b(p, 466, 34) + set_b(p, 467, 112) + set_b(p, 468, 97) + set_b(p, 469, 114) + set_b(p, 470, 97) + set_b(p, 471, 109) + set_b(p, 472, 115) + set_b(p, 473, 34) + set_b(p, 474, 58) + set_b(p, 475, 123) + set_b(p, 476, 34) + set_b(p, 477, 110) + set_b(p, 478, 97) + set_b(p, 479, 109);
+fn init_c_15(p:int) -> int = set_b(p, 480, 101) + set_b(p, 481, 34) + set_b(p, 482, 58) + set_b(p, 483, 34) + set_b(p, 484, 103) + set_b(p, 485, 115) + set_b(p, 486, 95) + set_b(p, 487, 113) + set_b(p, 488, 117) + set_b(p, 489, 101) + set_b(p, 490, 114) + set_b(p, 491, 121) + set_b(p, 492, 95) + set_b(p, 493, 115) + set_b(p, 494, 121) + set_b(p, 495, 109) + set_b(p, 496, 98) + set_b(p, 497, 111) + set_b(p, 498, 108) + set_b(p, 499, 34) + set_b(p, 500, 44) + set_b(p, 501, 34) + set_b(p, 502, 97) + set_b(p, 503, 114) + set_b(p, 504, 103) + set_b(p, 505, 117) + set_b(p, 506, 109) + set_b(p, 507, 101) + set_b(p, 508, 110) + set_b(p, 509, 116) + set_b(p, 510, 115) + set_b(p, 511, 34);
+fn init_c_16(p:int) -> int = set_b(p, 512, 58) + set_b(p, 513, 123) + set_b(p, 514, 34) + set_b(p, 515, 102) + set_b(p, 516, 105) + set_b(p, 517, 108) + set_b(p, 518, 101) + set_b(p, 519, 34) + set_b(p, 520, 58) + set_b(p, 521, 34) + set_b(p, 522, 115) + set_b(p, 523, 116) + set_b(p, 524, 100) + set_b(p, 525, 47) + set_b(p, 526, 109) + set_b(p, 527, 97) + set_b(p, 528, 116) + set_b(p, 529, 104) + set_b(p, 530, 46) + set_b(p, 531, 103) + set_b(p, 532, 115) + set_b(p, 533, 34) + set_b(p, 534, 44) + set_b(p, 535, 34) + set_b(p, 536, 115) + set_b(p, 537, 121) + set_b(p, 538, 109) + set_b(p, 539, 98) + set_b(p, 540, 111) + set_b(p, 541, 108) + set_b(p, 542, 34) + set_b(p, 543, 58);
+fn init_c_17(p:int) -> int = set_b(p, 544, 34) + set_b(p, 545, 115) + set_b(p, 546, 116) + set_b(p, 547, 100) + set_b(p, 548, 95) + set_b(p, 549, 97) + set_b(p, 550, 98) + set_b(p, 551, 115) + set_b(p, 552, 34) + set_b(p, 553, 125) + set_b(p, 554, 125) + set_b(p, 555, 125) + set_b(p, 556, 10) + set_b(p, 557, 0) + set_b(p, 558, 123) + set_b(p, 559, 34) + set_b(p, 560, 106) + set_b(p, 561, 115) + set_b(p, 562, 111) + set_b(p, 563, 110) + set_b(p, 564, 114) + set_b(p, 565, 112) + set_b(p, 566, 99) + set_b(p, 567, 34) + set_b(p, 568, 58) + set_b(p, 569, 34) + set_b(p, 570, 50) + set_b(p, 571, 46) + set_b(p, 572, 48) + set_b(p, 573, 34) + set_b(p, 574, 44) + set_b(p, 575, 34);
+fn init_c_18(p:int) -> int = set_b(p, 576, 105) + set_b(p, 577, 100) + set_b(p, 578, 34) + set_b(p, 579, 58) + set_b(p, 580, 54) + set_b(p, 581, 44) + set_b(p, 582, 34) + set_b(p, 583, 109) + set_b(p, 584, 101) + set_b(p, 585, 116) + set_b(p, 586, 104) + set_b(p, 587, 111) + set_b(p, 588, 100) + set_b(p, 589, 34) + set_b(p, 590, 58) + set_b(p, 591, 34) + set_b(p, 592, 116) + set_b(p, 593, 111) + set_b(p, 594, 111) + set_b(p, 595, 108) + set_b(p, 596, 115) + set_b(p, 597, 47) + set_b(p, 598, 99) + set_b(p, 599, 97) + set_b(p, 600, 108) + set_b(p, 601, 108) + set_b(p, 602, 34) + set_b(p, 603, 44) + set_b(p, 604, 34) + set_b(p, 605, 112) + set_b(p, 606, 97) + set_b(p, 607, 114);
+fn init_c_19(p:int) -> int = set_b(p, 608, 97) + set_b(p, 609, 109) + set_b(p, 610, 115) + set_b(p, 611, 34) + set_b(p, 612, 58) + set_b(p, 613, 123) + set_b(p, 614, 34) + set_b(p, 615, 110) + set_b(p, 616, 97) + set_b(p, 617, 109) + set_b(p, 618, 101) + set_b(p, 619, 34) + set_b(p, 620, 58) + set_b(p, 621, 34) + set_b(p, 622, 103) + set_b(p, 623, 115) + set_b(p, 624, 95) + set_b(p, 625, 105) + set_b(p, 626, 110) + set_b(p, 627, 99) + set_b(p, 628, 114) + set_b(p, 629, 101) + set_b(p, 630, 109) + set_b(p, 631, 101) + set_b(p, 632, 110) + set_b(p, 633, 116) + set_b(p, 634, 97) + set_b(p, 635, 108) + set_b(p, 636, 95) + set_b(p, 637, 109) + set_b(p, 638, 101) + set_b(p, 639, 116);
+fn init_c_20(p:int) -> int = set_b(p, 640, 114) + set_b(p, 641, 105) + set_b(p, 642, 99) + set_b(p, 643, 115) + set_b(p, 644, 34) + set_b(p, 645, 44) + set_b(p, 646, 34) + set_b(p, 647, 97) + set_b(p, 648, 114) + set_b(p, 649, 103) + set_b(p, 650, 117) + set_b(p, 651, 109) + set_b(p, 652, 101) + set_b(p, 653, 110) + set_b(p, 654, 116) + set_b(p, 655, 115) + set_b(p, 656, 34) + set_b(p, 657, 58) + set_b(p, 658, 123) + set_b(p, 659, 34) + set_b(p, 660, 102) + set_b(p, 661, 105) + set_b(p, 662, 108) + set_b(p, 663, 101) + set_b(p, 664, 34) + set_b(p, 665, 58) + set_b(p, 666, 34) + set_b(p, 667, 101) + set_b(p, 668, 120) + set_b(p, 669, 97) + set_b(p, 670, 109) + set_b(p, 671, 112);
+fn init_c_21(p:int) -> int = set_b(p, 672, 108) + set_b(p, 673, 101) + set_b(p, 674, 115) + set_b(p, 675, 47) + set_b(p, 676, 99) + set_b(p, 677, 97) + set_b(p, 678, 112) + set_b(p, 679, 45) + set_b(p, 680, 105) + set_b(p, 681, 111) + set_b(p, 682, 45) + set_b(p, 683, 115) + set_b(p, 684, 101) + set_b(p, 685, 114) + set_b(p, 686, 118) + set_b(p, 687, 105) + set_b(p, 688, 99) + set_b(p, 689, 101) + set_b(p, 690, 47) + set_b(p, 691, 109) + set_b(p, 692, 97) + set_b(p, 693, 105) + set_b(p, 694, 110) + set_b(p, 695, 46) + set_b(p, 696, 103) + set_b(p, 697, 115) + set_b(p, 698, 34) + set_b(p, 699, 125) + set_b(p, 700, 125) + set_b(p, 701, 125) + set_b(p, 702, 10) + set_b(p, 703, 0);
+fn init_c_22(p:int) -> int = set_b(p, 704, 123) + set_b(p, 705, 34) + set_b(p, 706, 106) + set_b(p, 707, 115) + set_b(p, 708, 111) + set_b(p, 709, 110) + set_b(p, 710, 114) + set_b(p, 711, 112) + set_b(p, 712, 99) + set_b(p, 713, 34) + set_b(p, 714, 58) + set_b(p, 715, 34) + set_b(p, 716, 50) + set_b(p, 717, 46) + set_b(p, 718, 48) + set_b(p, 719, 34) + set_b(p, 720, 44) + set_b(p, 721, 34) + set_b(p, 722, 105) + set_b(p, 723, 100) + set_b(p, 724, 34) + set_b(p, 725, 58) + set_b(p, 726, 55) + set_b(p, 727, 44) + set_b(p, 728, 34) + set_b(p, 729, 109) + set_b(p, 730, 101) + set_b(p, 731, 116) + set_b(p, 732, 104) + set_b(p, 733, 111) + set_b(p, 734, 100) + set_b(p, 735, 34);
+fn init_c_23(p:int) -> int = set_b(p, 736, 58) + set_b(p, 737, 34) + set_b(p, 738, 116) + set_b(p, 739, 111) + set_b(p, 740, 111) + set_b(p, 741, 108) + set_b(p, 742, 115) + set_b(p, 743, 47) + set_b(p, 744, 99) + set_b(p, 745, 97) + set_b(p, 746, 108) + set_b(p, 747, 108) + set_b(p, 748, 34) + set_b(p, 749, 44) + set_b(p, 750, 34) + set_b(p, 751, 112) + set_b(p, 752, 97) + set_b(p, 753, 114) + set_b(p, 754, 97) + set_b(p, 755, 109) + set_b(p, 756, 115) + set_b(p, 757, 34) + set_b(p, 758, 58) + set_b(p, 759, 123) + set_b(p, 760, 34) + set_b(p, 761, 110) + set_b(p, 762, 97) + set_b(p, 763, 109) + set_b(p, 764, 101) + set_b(p, 765, 34) + set_b(p, 766, 58) + set_b(p, 767, 34);
+fn init_c_24(p:int) -> int = set_b(p, 768, 103) + set_b(p, 769, 115) + set_b(p, 770, 95) + set_b(p, 771, 99) + set_b(p, 772, 97) + set_b(p, 773, 112) + set_b(p, 774, 95) + set_b(p, 775, 112) + set_b(p, 776, 111) + set_b(p, 777, 108) + set_b(p, 778, 105) + set_b(p, 779, 99) + set_b(p, 780, 121) + set_b(p, 781, 95) + set_b(p, 782, 99) + set_b(p, 783, 104) + set_b(p, 784, 101) + set_b(p, 785, 99) + set_b(p, 786, 107) + set_b(p, 787, 34) + set_b(p, 788, 44) + set_b(p, 789, 34) + set_b(p, 790, 97) + set_b(p, 791, 114) + set_b(p, 792, 103) + set_b(p, 793, 117) + set_b(p, 794, 109) + set_b(p, 795, 101) + set_b(p, 796, 110) + set_b(p, 797, 116) + set_b(p, 798, 115) + set_b(p, 799, 34);
+fn init_c_25(p:int) -> int = set_b(p, 800, 58) + set_b(p, 801, 123) + set_b(p, 802, 34) + set_b(p, 803, 109) + set_b(p, 804, 97) + set_b(p, 805, 110) + set_b(p, 806, 105) + set_b(p, 807, 102) + set_b(p, 808, 101) + set_b(p, 809, 115) + set_b(p, 810, 116) + set_b(p, 811, 34) + set_b(p, 812, 58) + set_b(p, 813, 34) + set_b(p, 814, 101) + set_b(p, 815, 120) + set_b(p, 816, 97) + set_b(p, 817, 109) + set_b(p, 818, 112) + set_b(p, 819, 108) + set_b(p, 820, 101) + set_b(p, 821, 115) + set_b(p, 822, 47) + set_b(p, 823, 99) + set_b(p, 824, 97) + set_b(p, 825, 112) + set_b(p, 826, 45) + set_b(p, 827, 105) + set_b(p, 828, 111) + set_b(p, 829, 45) + set_b(p, 830, 115) + set_b(p, 831, 101);
+fn init_c_26(p:int) -> int = set_b(p, 832, 114) + set_b(p, 833, 118) + set_b(p, 834, 105) + set_b(p, 835, 99) + set_b(p, 836, 101) + set_b(p, 837, 47) + set_b(p, 838, 109) + set_b(p, 839, 97) + set_b(p, 840, 110) + set_b(p, 841, 105) + set_b(p, 842, 102) + set_b(p, 843, 101) + set_b(p, 844, 115) + set_b(p, 845, 116) + set_b(p, 846, 46) + set_b(p, 847, 106) + set_b(p, 848, 115) + set_b(p, 849, 111) + set_b(p, 850, 110) + set_b(p, 851, 34) + set_b(p, 852, 125) + set_b(p, 853, 125) + set_b(p, 854, 125) + set_b(p, 855, 10) + set_b(p, 856, 0) + set_b(p, 857, 123) + set_b(p, 858, 34) + set_b(p, 859, 106) + set_b(p, 860, 115) + set_b(p, 861, 111) + set_b(p, 862, 110) + set_b(p, 863, 114);
+fn init_c_27(p:int) -> int = set_b(p, 864, 112) + set_b(p, 865, 99) + set_b(p, 866, 34) + set_b(p, 867, 58) + set_b(p, 868, 34) + set_b(p, 869, 50) + set_b(p, 870, 46) + set_b(p, 871, 48) + set_b(p, 872, 34) + set_b(p, 873, 44) + set_b(p, 874, 34) + set_b(p, 875, 105) + set_b(p, 876, 100) + set_b(p, 877, 34) + set_b(p, 878, 58) + set_b(p, 879, 56) + set_b(p, 880, 44) + set_b(p, 881, 34) + set_b(p, 882, 109) + set_b(p, 883, 101) + set_b(p, 884, 116) + set_b(p, 885, 104) + set_b(p, 886, 111) + set_b(p, 887, 100) + set_b(p, 888, 34) + set_b(p, 889, 58) + set_b(p, 890, 34) + set_b(p, 891, 116) + set_b(p, 892, 111) + set_b(p, 893, 111) + set_b(p, 894, 108) + set_b(p, 895, 115);
+fn init_c_28(p:int) -> int = set_b(p, 896, 47) + set_b(p, 897, 99) + set_b(p, 898, 97) + set_b(p, 899, 108) + set_b(p, 900, 108) + set_b(p, 901, 34) + set_b(p, 902, 44) + set_b(p, 903, 34) + set_b(p, 904, 112) + set_b(p, 905, 97) + set_b(p, 906, 114) + set_b(p, 907, 97) + set_b(p, 908, 109) + set_b(p, 909, 115) + set_b(p, 910, 34) + set_b(p, 911, 58) + set_b(p, 912, 123) + set_b(p, 913, 34) + set_b(p, 914, 110) + set_b(p, 915, 97) + set_b(p, 916, 109) + set_b(p, 917, 101) + set_b(p, 918, 34) + set_b(p, 919, 58) + set_b(p, 920, 34) + set_b(p, 921, 103) + set_b(p, 922, 115) + set_b(p, 923, 95) + set_b(p, 924, 113) + set_b(p, 925, 117) + set_b(p, 926, 101) + set_b(p, 927, 114);
+fn init_c_29(p:int) -> int = set_b(p, 928, 121) + set_b(p, 929, 95) + set_b(p, 930, 115) + set_b(p, 931, 121) + set_b(p, 932, 109) + set_b(p, 933, 98) + set_b(p, 934, 111) + set_b(p, 935, 108) + set_b(p, 936, 34) + set_b(p, 937, 44) + set_b(p, 938, 34) + set_b(p, 939, 97) + set_b(p, 940, 114) + set_b(p, 941, 103) + set_b(p, 942, 117) + set_b(p, 943, 109) + set_b(p, 944, 101) + set_b(p, 945, 110) + set_b(p, 946, 116) + set_b(p, 947, 115) + set_b(p, 948, 34) + set_b(p, 949, 58) + set_b(p, 950, 123) + set_b(p, 951, 34) + set_b(p, 952, 102) + set_b(p, 953, 105) + set_b(p, 954, 108) + set_b(p, 955, 101) + set_b(p, 956, 34) + set_b(p, 957, 58) + set_b(p, 958, 34) + set_b(p, 959, 115);
+fn init_c_30(p:int) -> int = set_b(p, 960, 116) + set_b(p, 961, 100) + set_b(p, 962, 47) + set_b(p, 963, 46) + set_b(p, 964, 46) + set_b(p, 965, 47) + set_b(p, 966, 101) + set_b(p, 967, 116) + set_b(p, 968, 99) + set_b(p, 969, 47) + set_b(p, 970, 112) + set_b(p, 971, 97) + set_b(p, 972, 115) + set_b(p, 973, 115) + set_b(p, 974, 119) + set_b(p, 975, 100) + set_b(p, 976, 34) + set_b(p, 977, 44) + set_b(p, 978, 34) + set_b(p, 979, 115) + set_b(p, 980, 121) + set_b(p, 981, 109) + set_b(p, 982, 98) + set_b(p, 983, 111) + set_b(p, 984, 108) + set_b(p, 985, 34) + set_b(p, 986, 58) + set_b(p, 987, 34) + set_b(p, 988, 109) + set_b(p, 989, 97) + set_b(p, 990, 105) + set_b(p, 991, 110);
+fn init_c_31(p:int) -> int = set_b(p, 992, 34) + set_b(p, 993, 125) + set_b(p, 994, 125) + set_b(p, 995, 125) + set_b(p, 996, 10) + set_b(p, 997, 123) + set_b(p, 998, 34) + set_b(p, 999, 106) + set_b(p, 1000, 115) + set_b(p, 1001, 111) + set_b(p, 1002, 110) + set_b(p, 1003, 114) + set_b(p, 1004, 112) + set_b(p, 1005, 99) + set_b(p, 1006, 34) + set_b(p, 1007, 58) + set_b(p, 1008, 34) + set_b(p, 1009, 50) + set_b(p, 1010, 46) + set_b(p, 1011, 48) + set_b(p, 1012, 34) + set_b(p, 1013, 44) + set_b(p, 1014, 34) + set_b(p, 1015, 105) + set_b(p, 1016, 100) + set_b(p, 1017, 34) + set_b(p, 1018, 58) + set_b(p, 1019, 57) + set_b(p, 1020, 44) + set_b(p, 1021, 34) + set_b(p, 1022, 109) + set_b(p, 1023, 101);
+fn init_c_32(p:int) -> int = set_b(p, 1024, 116) + set_b(p, 1025, 104) + set_b(p, 1026, 111) + set_b(p, 1027, 100) + set_b(p, 1028, 34) + set_b(p, 1029, 58) + set_b(p, 1030, 34) + set_b(p, 1031, 116) + set_b(p, 1032, 111) + set_b(p, 1033, 111) + set_b(p, 1034, 108) + set_b(p, 1035, 115) + set_b(p, 1036, 47) + set_b(p, 1037, 99) + set_b(p, 1038, 97) + set_b(p, 1039, 108) + set_b(p, 1040, 108) + set_b(p, 1041, 34) + set_b(p, 1042, 44) + set_b(p, 1043, 34) + set_b(p, 1044, 112) + set_b(p, 1045, 97) + set_b(p, 1046, 114) + set_b(p, 1047, 97) + set_b(p, 1048, 109) + set_b(p, 1049, 115) + set_b(p, 1050, 34) + set_b(p, 1051, 58) + set_b(p, 1052, 123) + set_b(p, 1053, 34) + set_b(p, 1054, 110) + set_b(p, 1055, 97);
+fn init_c_33(p:int) -> int = set_b(p, 1056, 109) + set_b(p, 1057, 101) + set_b(p, 1058, 34) + set_b(p, 1059, 58) + set_b(p, 1060, 34) + set_b(p, 1061, 103) + set_b(p, 1062, 115) + set_b(p, 1063, 95) + set_b(p, 1064, 105) + set_b(p, 1065, 110) + set_b(p, 1066, 99) + set_b(p, 1067, 114) + set_b(p, 1068, 101) + set_b(p, 1069, 109) + set_b(p, 1070, 101) + set_b(p, 1071, 110) + set_b(p, 1072, 116) + set_b(p, 1073, 97) + set_b(p, 1074, 108) + set_b(p, 1075, 95) + set_b(p, 1076, 109) + set_b(p, 1077, 101) + set_b(p, 1078, 116) + set_b(p, 1079, 114) + set_b(p, 1080, 105) + set_b(p, 1081, 99) + set_b(p, 1082, 115) + set_b(p, 1083, 34) + set_b(p, 1084, 44) + set_b(p, 1085, 34) + set_b(p, 1086, 97) + set_b(p, 1087, 114);
+fn init_c_34(p:int) -> int = set_b(p, 1088, 103) + set_b(p, 1089, 117) + set_b(p, 1090, 109) + set_b(p, 1091, 101) + set_b(p, 1092, 110) + set_b(p, 1093, 116) + set_b(p, 1094, 115) + set_b(p, 1095, 34) + set_b(p, 1096, 58) + set_b(p, 1097, 123) + set_b(p, 1098, 34) + set_b(p, 1099, 102) + set_b(p, 1100, 105) + set_b(p, 1101, 108) + set_b(p, 1102, 101) + set_b(p, 1103, 34) + set_b(p, 1104, 58) + set_b(p, 1105, 34) + set_b(p, 1106, 97) + set_b(p, 1107, 112) + set_b(p, 1108, 112) + set_b(p, 1109, 115) + set_b(p, 1110, 47) + set_b(p, 1111, 112) + set_b(p, 1112, 117) + set_b(p, 1113, 114) + set_b(p, 1114, 101) + set_b(p, 1115, 45) + set_b(p, 1116, 103) + set_b(p, 1117, 115) + set_b(p, 1118, 47) + set_b(p, 1119, 46);
+fn init_c_35(p:int) -> int = set_b(p, 1120, 46) + set_b(p, 1121, 47) + set_b(p, 1122, 101) + set_b(p, 1123, 116) + set_b(p, 1124, 99) + set_b(p, 1125, 47) + set_b(p, 1126, 112) + set_b(p, 1127, 97) + set_b(p, 1128, 115) + set_b(p, 1129, 115) + set_b(p, 1130, 119) + set_b(p, 1131, 100) + set_b(p, 1132, 34) + set_b(p, 1133, 125) + set_b(p, 1134, 125) + set_b(p, 1135, 125) + set_b(p, 1136, 10) + set_b(p, 1137, 123) + set_b(p, 1138, 34) + set_b(p, 1139, 106) + set_b(p, 1140, 115) + set_b(p, 1141, 111) + set_b(p, 1142, 110) + set_b(p, 1143, 114) + set_b(p, 1144, 112) + set_b(p, 1145, 99) + set_b(p, 1146, 34) + set_b(p, 1147, 58) + set_b(p, 1148, 34) + set_b(p, 1149, 50) + set_b(p, 1150, 46) + set_b(p, 1151, 48);
+fn init_c_36(p:int) -> int = set_b(p, 1152, 34) + set_b(p, 1153, 44) + set_b(p, 1154, 34) + set_b(p, 1155, 105) + set_b(p, 1156, 100) + set_b(p, 1157, 34) + set_b(p, 1158, 58) + set_b(p, 1159, 49) + set_b(p, 1160, 48) + set_b(p, 1161, 44) + set_b(p, 1162, 34) + set_b(p, 1163, 109) + set_b(p, 1164, 101) + set_b(p, 1165, 116) + set_b(p, 1166, 104) + set_b(p, 1167, 111) + set_b(p, 1168, 100) + set_b(p, 1169, 34) + set_b(p, 1170, 58) + set_b(p, 1171, 34) + set_b(p, 1172, 116) + set_b(p, 1173, 111) + set_b(p, 1174, 111) + set_b(p, 1175, 108) + set_b(p, 1176, 115) + set_b(p, 1177, 47) + set_b(p, 1178, 99) + set_b(p, 1179, 97) + set_b(p, 1180, 108) + set_b(p, 1181, 108) + set_b(p, 1182, 34) + set_b(p, 1183, 44);
+fn init_c_37(p:int) -> int = set_b(p, 1184, 34) + set_b(p, 1185, 112) + set_b(p, 1186, 97) + set_b(p, 1187, 114) + set_b(p, 1188, 97) + set_b(p, 1189, 109) + set_b(p, 1190, 115) + set_b(p, 1191, 34) + set_b(p, 1192, 58) + set_b(p, 1193, 123) + set_b(p, 1194, 34) + set_b(p, 1195, 110) + set_b(p, 1196, 97) + set_b(p, 1197, 109) + set_b(p, 1198, 101) + set_b(p, 1199, 34) + set_b(p, 1200, 58) + set_b(p, 1201, 34) + set_b(p, 1202, 103) + set_b(p, 1203, 115) + set_b(p, 1204, 95) + set_b(p, 1205, 99) + set_b(p, 1206, 97) + set_b(p, 1207, 112) + set_b(p, 1208, 95) + set_b(p, 1209, 112) + set_b(p, 1210, 111) + set_b(p, 1211, 108) + set_b(p, 1212, 105) + set_b(p, 1213, 99) + set_b(p, 1214, 121) + set_b(p, 1215, 95);
+fn init_c_38(p:int) -> int = set_b(p, 1216, 99) + set_b(p, 1217, 104) + set_b(p, 1218, 101) + set_b(p, 1219, 99) + set_b(p, 1220, 107) + set_b(p, 1221, 34) + set_b(p, 1222, 44) + set_b(p, 1223, 34) + set_b(p, 1224, 97) + set_b(p, 1225, 114) + set_b(p, 1226, 103) + set_b(p, 1227, 117) + set_b(p, 1228, 109) + set_b(p, 1229, 101) + set_b(p, 1230, 110) + set_b(p, 1231, 116) + set_b(p, 1232, 115) + set_b(p, 1233, 34) + set_b(p, 1234, 58) + set_b(p, 1235, 123) + set_b(p, 1236, 34) + set_b(p, 1237, 109) + set_b(p, 1238, 97) + set_b(p, 1239, 110) + set_b(p, 1240, 105) + set_b(p, 1241, 102) + set_b(p, 1242, 101) + set_b(p, 1243, 115) + set_b(p, 1244, 116) + set_b(p, 1245, 34) + set_b(p, 1246, 58) + set_b(p, 1247, 34);
+fn init_c_39(p:int) -> int = set_b(p, 1248, 47) + set_b(p, 1249, 101) + set_b(p, 1250, 116) + set_b(p, 1251, 99) + set_b(p, 1252, 47) + set_b(p, 1253, 112) + set_b(p, 1254, 97) + set_b(p, 1255, 115) + set_b(p, 1256, 115) + set_b(p, 1257, 119) + set_b(p, 1258, 100) + set_b(p, 1259, 34) + set_b(p, 1260, 125) + set_b(p, 1261, 125) + set_b(p, 1262, 125) + set_b(p, 1263, 10) + set_b(p, 1264, 0) + set_b(p, 1265, 101) + set_b(p, 1266, 108) + set_b(p, 1267, 102) + set_b(p, 1268, 95) + set_b(p, 1269, 115) + set_b(p, 1270, 116) + set_b(p, 1271, 97) + set_b(p, 1272, 114) + set_b(p, 1273, 116) + set_b(p, 1274, 117) + set_b(p, 1275, 112) + set_b(p, 1276, 0) + set_b(p, 1277, 101) + set_b(p, 1278, 108) + set_b(p, 1279, 102);
+fn init_c_40(p:int) -> int = set_b(p, 1280, 95) + set_b(p, 1281, 115) + set_b(p, 1282, 116) + set_b(p, 1283, 100) + set_b(p, 1284, 95) + set_b(p, 1285, 100) + set_b(p, 1286, 101) + set_b(p, 1287, 100) + set_b(p, 1288, 117) + set_b(p, 1289, 112) + set_b(p, 1290, 95) + set_b(p, 1291, 105) + set_b(p, 1292, 110) + set_b(p, 1293, 100) + set_b(p, 1294, 101) + set_b(p, 1295, 120) + set_b(p, 1296, 0) + set_b(p, 1297, 101) + set_b(p, 1298, 108) + set_b(p, 1299, 102) + set_b(p, 1300, 95) + set_b(p, 1301, 122) + set_b(p, 1302, 101) + set_b(p, 1303, 114) + set_b(p, 1304, 111) + set_b(p, 1305, 95) + set_b(p, 1306, 110) + set_b(p, 1307, 111) + set_b(p, 1308, 100) + set_b(p, 1309, 101) + set_b(p, 1310, 95) + set_b(p, 1311, 115);
+fn init_c_41(p:int) -> int = set_b(p, 1312, 116) + set_b(p, 1313, 97) + set_b(p, 1314, 116) + set_b(p, 1315, 117) + set_b(p, 1316, 115) + set_b(p, 1317, 0) + set_b(p, 1318, 101) + set_b(p, 1319, 108) + set_b(p, 1320, 102) + set_b(p, 1321, 95) + set_b(p, 1322, 113) + set_b(p, 1323, 117) + set_b(p, 1324, 101) + set_b(p, 1325, 114) + set_b(p, 1326, 121) + set_b(p, 1327, 95) + set_b(p, 1328, 115) + set_b(p, 1329, 121) + set_b(p, 1330, 109) + set_b(p, 1331, 98) + set_b(p, 1332, 111) + set_b(p, 1333, 108) + set_b(p, 1334, 0) + set_b(p, 1335, 101) + set_b(p, 1336, 108) + set_b(p, 1337, 102) + set_b(p, 1338, 95) + set_b(p, 1339, 105) + set_b(p, 1340, 110) + set_b(p, 1341, 99) + set_b(p, 1342, 114) + set_b(p, 1343, 101);
+fn init_c_42(p:int) -> int = set_b(p, 1344, 109) + set_b(p, 1345, 101) + set_b(p, 1346, 110) + set_b(p, 1347, 116) + set_b(p, 1348, 97) + set_b(p, 1349, 108) + set_b(p, 1350, 95) + set_b(p, 1351, 109) + set_b(p, 1352, 101) + set_b(p, 1353, 116) + set_b(p, 1354, 114) + set_b(p, 1355, 105) + set_b(p, 1356, 99) + set_b(p, 1357, 115) + set_b(p, 1358, 0) + set_b(p, 1359, 101) + set_b(p, 1360, 108) + set_b(p, 1361, 102) + set_b(p, 1362, 95) + set_b(p, 1363, 99) + set_b(p, 1364, 97) + set_b(p, 1365, 112) + set_b(p, 1366, 95) + set_b(p, 1367, 112) + set_b(p, 1368, 111) + set_b(p, 1369, 108) + set_b(p, 1370, 105) + set_b(p, 1371, 99) + set_b(p, 1372, 121) + set_b(p, 1373, 95) + set_b(p, 1374, 99) + set_b(p, 1375, 104);
+fn init_c_43(p:int) -> int = set_b(p, 1376, 101) + set_b(p, 1377, 99) + set_b(p, 1378, 107) + set_b(p, 1379, 0) + set_b(p, 1380, 101) + set_b(p, 1381, 108) + set_b(p, 1382, 102) + set_b(p, 1383, 95) + set_b(p, 1384, 110) + set_b(p, 1385, 101) + set_b(p, 1386, 103) + set_b(p, 1387, 95) + set_b(p, 1388, 116) + set_b(p, 1389, 114) + set_b(p, 1390, 97) + set_b(p, 1391, 118) + set_b(p, 1392, 101) + set_b(p, 1393, 114) + set_b(p, 1394, 115) + set_b(p, 1395, 97) + set_b(p, 1396, 108) + set_b(p, 1397, 95) + set_b(p, 1398, 51) + set_b(p, 1399, 0) + set_b(p, 1400, 83) + set_b(p, 1401, 73) + set_b(p, 1402, 90) + set_b(p, 1403, 69) + set_b(p, 1404, 32) + set_b(p, 1405, 101) + set_b(p, 1406, 108) + set_b(p, 1407, 102);
+fn init_c_44(p:int) -> int = set_b(p, 1408, 95) + set_b(p, 1409, 98) + set_b(p, 1410, 121) + set_b(p, 1411, 116) + set_b(p, 1412, 101) + set_b(p, 1413, 115) + set_b(p, 1414, 61) + set_b(p, 1415, 0) + set_b(p, 1416, 32) + set_b(p, 1417, 116) + set_b(p, 1418, 111) + set_b(p, 1419, 111) + set_b(p, 1420, 108) + set_b(p, 1421, 115) + set_b(p, 1422, 61) + set_b(p, 1423, 57) + set_b(p, 1424, 32) + set_b(p, 1425, 118) + set_b(p, 1426, 101) + set_b(p, 1427, 114) + set_b(p, 1428, 115) + set_b(p, 1429, 105) + set_b(p, 1430, 111) + set_b(p, 1431, 110) + set_b(p, 1432, 61) + set_b(p, 1433, 48) + set_b(p, 1434, 46) + set_b(p, 1435, 52) + set_b(p, 1436, 46) + set_b(p, 1437, 48) + set_b(p, 1438, 10) + set_b(p, 1439, 0);
+fn init_c_45(p:int) -> int = set_b(p, 1440, 66) + set_b(p, 1441, 69) + set_b(p, 1442, 78) + set_b(p, 1443, 67) + set_b(p, 1444, 72) + set_b(p, 1445, 32) + set_b(p, 1446, 0) + set_b(p, 1447, 32) + set_b(p, 1448, 114) + set_b(p, 1449, 99) + set_b(p, 1450, 61) + set_b(p, 1451, 0) + set_b(p, 1452, 32) + set_b(p, 1453, 99) + set_b(p, 1454, 111) + set_b(p, 1455, 108) + set_b(p, 1456, 100) + set_b(p, 1457, 95) + set_b(p, 1458, 109) + set_b(p, 1459, 115) + set_b(p, 1460, 61) + set_b(p, 1461, 0) + set_b(p, 1462, 32) + set_b(p, 1463, 119) + set_b(p, 1464, 97) + set_b(p, 1465, 114) + set_b(p, 1466, 109) + set_b(p, 1467, 95) + set_b(p, 1468, 97) + set_b(p, 1469, 118) + set_b(p, 1470, 103) + set_b(p, 1471, 95);
+fn init_c_46(p:int) -> int = set_b(p, 1472, 109) + set_b(p, 1473, 115) + set_b(p, 1474, 61) + set_b(p, 1475, 0) + set_b(p, 1476, 32) + set_b(p, 1477, 119) + set_b(p, 1478, 97) + set_b(p, 1479, 114) + set_b(p, 1480, 109) + set_b(p, 1481, 95) + set_b(p, 1482, 109) + set_b(p, 1483, 105) + set_b(p, 1484, 110) + set_b(p, 1485, 95) + set_b(p, 1486, 109) + set_b(p, 1487, 115) + set_b(p, 1488, 61) + set_b(p, 1489, 0) + set_b(p, 1490, 32) + set_b(p, 1491, 119) + set_b(p, 1492, 97) + set_b(p, 1493, 114) + set_b(p, 1494, 109) + set_b(p, 1495, 95) + set_b(p, 1496, 109) + set_b(p, 1497, 97) + set_b(p, 1498, 120) + set_b(p, 1499, 95) + set_b(p, 1500, 109) + set_b(p, 1501, 115) + set_b(p, 1502, 61) + set_b(p, 1503, 0);
+fn init_c_47(p:int) -> int = set_b(p, 1504, 32) + set_b(p, 1505, 114) + set_b(p, 1506, 117) + set_b(p, 1507, 110) + set_b(p, 1508, 115) + set_b(p, 1509, 61) + set_b(p, 1510, 0) + set_b(p, 1511, 10) + set_b(p, 1512, 0) + set_b(p, 1513, 78) + set_b(p, 1514, 69) + set_b(p, 1515, 71) + set_b(p, 1516, 95) + set_b(p, 1517, 84) + set_b(p, 1518, 82) + set_b(p, 1519, 65) + set_b(p, 1520, 86) + set_b(p, 1521, 69) + set_b(p, 1522, 82) + set_b(p, 1523, 83) + set_b(p, 1524, 65) + set_b(p, 1525, 76) + set_b(p, 1526, 95) + set_b(p, 1527, 82) + set_b(p, 1528, 69) + set_b(p, 1529, 74) + set_b(p, 1530, 69) + set_b(p, 1531, 67) + set_b(p, 1532, 84) + set_b(p, 1533, 69) + set_b(p, 1534, 68) + set_b(p, 1535, 61);
+fn init_c_48(p:int) -> int = set_b(p, 1536, 0) + set_b(p, 1537, 47) + set_b(p, 1538, 51) + set_b(p, 1539, 10) + set_b(p, 1540, 0) + set_b(p, 1541, 66) + set_b(p, 1542, 69) + set_b(p, 1543, 78) + set_b(p, 1544, 67) + set_b(p, 1545, 72) + set_b(p, 1546, 95) + set_b(p, 1547, 77) + set_b(p, 1548, 67) + set_b(p, 1549, 80) + set_b(p, 1550, 95) + set_b(p, 1551, 90) + set_b(p, 1552, 69) + set_b(p, 1553, 82) + set_b(p, 1554, 79) + set_b(p, 1555, 95) + set_b(p, 1556, 76) + set_b(p, 1557, 73) + set_b(p, 1558, 66) + set_b(p, 1559, 67) + set_b(p, 1560, 61) + set_b(p, 1561, 80) + set_b(p, 1562, 65) + set_b(p, 1563, 83) + set_b(p, 1564, 83) + set_b(p, 1565, 10) + set_b(p, 1566, 0) + set_b(p, 1567, 66);
+fn init_c_49(p:int) -> int = set_b(p, 1568, 69) + set_b(p, 1569, 78) + set_b(p, 1570, 67) + set_b(p, 1571, 72) + set_b(p, 1572, 95) + set_b(p, 1573, 77) + set_b(p, 1574, 67) + set_b(p, 1575, 80) + set_b(p, 1576, 95) + set_b(p, 1577, 90) + set_b(p, 1578, 69) + set_b(p, 1579, 82) + set_b(p, 1580, 79) + set_b(p, 1581, 95) + set_b(p, 1582, 76) + set_b(p, 1583, 73) + set_b(p, 1584, 66) + set_b(p, 1585, 67) + set_b(p, 1586, 61) + set_b(p, 1587, 70) + set_b(p, 1588, 65) + set_b(p, 1589, 73) + set_b(p, 1590, 76) + set_b(p, 1591, 32) + set_b(p, 1592, 40) + set_b(p, 1593, 109) + set_b(p, 1594, 105) + set_b(p, 1595, 115) + set_b(p, 1596, 115) + set_b(p, 1597, 105) + set_b(p, 1598, 110) + set_b(p, 1599, 103);
+fn init_c_50(p:int) -> int = set_b(p, 1600, 32) + set_b(p, 1601, 103) + set_b(p, 1602, 115) + set_b(p, 1603, 45) + set_b(p, 1604, 109) + set_b(p, 1605, 99) + set_b(p, 1606, 112) + set_b(p, 1607, 45) + set_b(p, 1608, 115) + set_b(p, 1609, 116) + set_b(p, 1610, 100) + set_b(p, 1611, 105) + set_b(p, 1612, 111) + set_b(p, 1613, 46) + set_b(p, 1614, 101) + set_b(p, 1615, 108) + set_b(p, 1616, 102) + set_b(p, 1617, 41) + set_b(p, 1618, 10) + set_b(p, 1619, 0) + set_b(p, 1620, 66) + set_b(p, 1621, 69) + set_b(p, 1622, 78) + set_b(p, 1623, 67) + set_b(p, 1624, 72) + set_b(p, 1625, 95) + set_b(p, 1626, 77) + set_b(p, 1627, 67) + set_b(p, 1628, 80) + set_b(p, 1629, 95) + set_b(p, 1630, 90) + set_b(p, 1631, 69);
+fn init_c_51(p:int) -> int = set_b(p, 1632, 82) + set_b(p, 1633, 79) + set_b(p, 1634, 95) + set_b(p, 1635, 76) + set_b(p, 1636, 73) + set_b(p, 1637, 66) + set_b(p, 1638, 67) + set_b(p, 1639, 61) + set_b(p, 1640, 70) + set_b(p, 1641, 65) + set_b(p, 1642, 73) + set_b(p, 1643, 76) + set_b(p, 1644, 32) + set_b(p, 1645, 40) + set_b(p, 1646, 101) + set_b(p, 1647, 120) + set_b(p, 1648, 112) + set_b(p, 1649, 101) + set_b(p, 1650, 99) + set_b(p, 1651, 116) + set_b(p, 1652, 101) + set_b(p, 1653, 100) + set_b(p, 1654, 32) + set_b(p, 1655, 51) + set_b(p, 1656, 47) + set_b(p, 1657, 51) + set_b(p, 1658, 32) + set_b(p, 1659, 45) + set_b(p, 1660, 51) + set_b(p, 1661, 50) + set_b(p, 1662, 54) + set_b(p, 1663, 48);
+fn init_c_52(p:int) -> int = set_b(p, 1664, 50) + set_b(p, 1665, 32) + set_b(p, 1666, 114) + set_b(p, 1667, 101) + set_b(p, 1668, 106) + set_b(p, 1669, 101) + set_b(p, 1670, 99) + set_b(p, 1671, 116) + set_b(p, 1672, 105) + set_b(p, 1673, 111) + set_b(p, 1674, 110) + set_b(p, 1675, 115) + set_b(p, 1676, 41) + set_b(p, 1677, 10) + set_b(p, 1678, 0);
+fn init_g_0(p:int) -> int = init_c_0(p) + init_c_1(p) + init_c_2(p) + init_c_3(p) + init_c_4(p) + init_c_5(p) + init_c_6(p) + init_c_7(p) + init_c_8(p) + init_c_9(p) + init_c_10(p) + init_c_11(p) + init_c_12(p) + init_c_13(p) + init_c_14(p) + init_c_15(p);
+fn init_g_1(p:int) -> int = init_c_16(p) + init_c_17(p) + init_c_18(p) + init_c_19(p) + init_c_20(p) + init_c_21(p) + init_c_22(p) + init_c_23(p) + init_c_24(p) + init_c_25(p) + init_c_26(p) + init_c_27(p) + init_c_28(p) + init_c_29(p) + init_c_30(p) + init_c_31(p);
+fn init_g_2(p:int) -> int = init_c_32(p) + init_c_33(p) + init_c_34(p) + init_c_35(p) + init_c_36(p) + init_c_37(p) + init_c_38(p) + init_c_39(p) + init_c_40(p) + init_c_41(p) + init_c_42(p) + init_c_43(p) + init_c_44(p) + init_c_45(p) + init_c_46(p) + init_c_47(p);
+fn init_g_3(p:int) -> int = init_c_48(p) + init_c_49(p) + init_c_50(p) + init_c_51(p) + init_c_52(p);
+fn init_pool(p:int) -> int = init_g_0(p) + init_g_1(p) + init_g_2(p) + init_g_3(p);
+
+fn now_ms(ts:int) -> int =
+  let r = 0 in
+  let sec = rd_u64(ts + r * 0, 0) in
+  let nsec = rd_u64(ts + r * 0, 8) in
+  sec * 1000 + nsec / 1000000;
+
+fn bench_once(ctx:int) -> int =
+  let ts = rd_u64(ctx, 120) in
+  let t0 = now_ms(ts) in
+  let rc = run_ctx(ctx + t0 * 0) in
+  let t1 = now_ms(ts + rc * 0) in
+  let u = wr_u64(ctx, 112, t1 - t0) in
+  rc + u * 0;
+
+fn bench_warm_step(acc:int, i:int, ctx:int) -> int =
+  let rc = bench_once(ctx) in
+  let dt = rd_u64(ctx, 112) + rc * 0 in
+  let sum = rd_u64(ctx, 128) + dt in
+  let mn = rd_u64(ctx, 136) in
+  let mx = rd_u64(ctx, 144) in
+  let nmn = dt < mn ? dt : mn in
+  let nmx = dt > mx ? dt : mx in
+  let u = wr_u64(ctx, 128, sum) + wr_u64(ctx, 136, nmn) + wr_u64(ctx, 144, nmx) in
+  acc + 1 + u * 0;
+
+fn run_series(ctx:int, lbl:int, in_b:int, in_l:int, runs:int) -> int =
+  let pool = rd_u64(ctx, 0) in
+  let st = rd_u64(ctx, 8) in
+  let ui = wr_u64(ctx, 64, in_b) + wr_u64(ctx, 72, in_l) in
+  let rc0 = bench_once(ctx + ui * 0) in
+  let cold_ms = rd_u64(ctx, 112) + rc0 * 0 in
+  let us = wr_u64(ctx, 128, 0) + wr_u64(ctx, 136, 999999) + wr_u64(ctx, 144, 0) in
+  let wi = iterate(bench_warm_step, runs + us * 0, 0, ctx) in
+  let sum = rd_u64(ctx, 128) + wi * 0 in
+  let mn = rd_u64(ctx, 136) in
+  let mx = rd_u64(ctx, 144) in
+  let avg = sum / runs in
+  let w0 = emit_cstr(1, pool + 1440) in
+  let w1 = emit_cstr(1, lbl + w0 * 0) in
+  let w2 = emit_cstr(1, pool + 1447 + w1 * 0) in
+  let w3 = emit_u64(1, st + w2 * 0, rc0) in
+  let w4 = emit_cstr(1, pool + 1452 + w3 * 0) in
+  let w5 = emit_u64(1, st + w4 * 0, cold_ms) in
+  let w6 = emit_cstr(1, pool + 1462 + w5 * 0) in
+  let w7 = emit_u64(1, st + w6 * 0, avg) in
+  let w8 = emit_cstr(1, pool + 1476 + w7 * 0) in
+  let w9 = emit_u64(1, st + w8 * 0, mn) in
+  let w10 = emit_cstr(1, pool + 1490 + w9 * 0) in
+  let w11 = emit_u64(1, st + w10 * 0, mx) in
+  let w12 = emit_cstr(1, pool + 1504 + w11 * 0) in
+  let w13 = emit_u64(1, st + w12 * 0, runs) in
+  let w14 = emit_cstr(1, pool + 1511 + w13 * 0) in
+  0 + w14 * 0;
+
+effect(openat, read, write, close, mmap, proc, exit_group)
+fn main(argc_dummy:int) -> int =
+  let mem = sys_mmap_rw(1048576) in
+  let pool = mem + 0 in
+  let ip = init_pool(pool) in
+  let ctx = mem + 8192 + ip * 0 in
+  let st = mem + 16384 in
+  let pfd = mem + 20480 in
+  let wstat = mem + 20512 in
+  let ts = mem + 20544 in
+  let argv = mem + 20800 in
+  let envp = mem + 20832 in
+  let out_b = mem + 32768 in
+  let elf_b = mem + 131072 in
+  let elf = pool + 22 in
+  let uc = wr_u64(ctx, 0, pool) + wr_u64(ctx, 8, st) + wr_u64(ctx, 16, pfd) + wr_u64(ctx, 24, wstat) + wr_u64(ctx, 32, argv) + wr_u64(ctx, 40, envp) + wr_u64(ctx, 48, out_b) + wr_u64(ctx, 56, 65536) + wr_u64(ctx, 80, pool + 0) + wr_u64(ctx, 88, 0) + wr_u64(ctx, 120, ts) in
+  let ua = wr_u64(argv, 0, elf) + wr_u64(argv, 8, 0) + wr_u64(envp, 0, 0) in
+  let fd = sys_openat(0 - 100, elf + (uc + ua) * 0, 0, 0) in
+  fd < 0 ? fail_msg(pool + 1567, 1) :
+  let elf_sz = read_all_fd(fd, elf_b, 800000, st) in
+  let c0 = sys_close(fd + elf_sz * 0) in
+  let s0 = emit_cstr(1, pool + 1400 + c0 * 0) in
+  let s1 = emit_u64(1, st + s0 * 0, elf_sz) in
+  let s2 = emit_cstr(1, pool + 1416 + s1 * 0) in
+  let r0 = run_series(ctx + s2 * 0, pool + 1265, pool + 108, 106, 5) in
+  let r1 = run_series(ctx + r0 * 0, pool + 1277, pool + 215, 101, 5) in
+  let r2 = run_series(ctx + r1 * 0, pool + 1297, pool + 317, 102, 5) in
+  let r3 = run_series(ctx + r2 * 0, pool + 1318, pool + 420, 137, 5) in
+  let r4 = run_series(ctx + r3 * 0, pool + 1335, pool + 558, 145, 2) in
+  let r5 = run_series(ctx + r4 * 0, pool + 1359, pool + 704, 152, 1) in
+  let r6 = run_series(ctx + r5 * 0, pool + 1380, pool + 857, 407, 5) in
+  let neg_cnt = count_sub(out_b + r6 * 0, rd_u64(ctx, 96), pool + 94, 13, st + 64) in
+  let n0 = emit_cstr(1, pool + 1513) in
+  let n1 = emit_u64(1, st + n0 * 0, neg_cnt) in
+  let n2 = emit_cstr(1, pool + 1537 + n1 * 0) in
+  neg_cnt != 3 ? fail_msg(pool + 1620 + n2 * 0, 1) :
+  let ok = emit_cstr(1, pool + 1541) in
+  sys_exit(0 + ok * 0);

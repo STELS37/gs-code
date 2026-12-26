@@ -41,7 +41,7 @@ run_step effect-seccomp       "$ROOT/selfhost-pure-gs/gates/effect-seccomp/build
 run_step agent-loop-e2e          "$ROOT/selfhost-pure-gs/gates/agent-loop-e2e/build_and_test.sh"
 run_step pillar5-map-selftest    "$SCRIPTS_DIR/gs-map.sh" --selftest
 run_step pillar5-impact-selftest "$SCRIPTS_DIR/gs-impact.sh" --selftest
-run_step pillar5-cli-e2e         "$SCRIPTS_DIR/test-pillar5-cli-e2e.sh"
+run_step pillar5-cli-e2e         "$SCRIPTS_DIR/pure-gs/gs_test_pillar5_cli_e2e.elf"
 run_step zero-md-semantic        "$GS_CLI" run "$ROOT/selfhost-pure-gs/gates/pillar5-pure-gate/pillar5_pure_gate.elf" 0 0 0 0 0 0 0 0
 
 echo "GS_VERIFY_ALL=PASS steps=$STEPS/$TOTAL"

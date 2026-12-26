@@ -23,6 +23,11 @@ Directive: do **not** patch `.sh` wrappers — delete obsolete `.sh` and replace
 6. **`scripts/generate-docs.sh`** (`23 LOC`) — **DELETED**. Zero live code callers; backed by `scripts/zero-libc-generators/{gs_verify_release_gate,gs_verify_examples_manifests,gs_generate_docs}.elf`.
 7. **`scripts/gs-arena-bench.sh`** (`24 LOC`) — **DELETED**. Zero live code callers; backed by `integration/scripts-zero-py/gs_std_sem_index.elf` and `integration/final-zero-legacy/gs_agentic_arena.elf`.
    - Verified by pure-GS zero-libc gate `scripts/pure-gs/gs_retired_wrappers_gate.elf` (`3,315 B`, `DET=true`, `sha256=27fa208b21f69477690d5cc7322d2a2ad43aaa05d3c9c44ad715309d3af1bf03`, `INTERP=0 DYN_SEC=0 NEEDED=0`, `RWG_PARITY=8/8 PASS`).
+8. **`scripts/bench-mcp-zero-libc.sh`** (`82 LOC`) — **DELETED** (`DE3-GS-CODE-SCRIPTS-SH-BULK-RETIRE-BATCH2`). Zero live code callers; replaced by `scripts/pure-gs/gs_bench_mcp_zero_libc.elf`.
+9. **`scripts/test-gs-patch-law-rollback.sh`** (`52 LOC`) — **DELETED** (`DE3-GS-CODE-SCRIPTS-SH-BULK-RETIRE-BATCH2`). Zero live code callers; replaced by `scripts/pure-gs/gs_test_patch_law_rollback.elf`.
+10. **`scripts/test-gs-patch-replay-rollback.sh`** (`108 LOC`) — **DELETED** (`DE3-GS-CODE-SCRIPTS-SH-BULK-RETIRE-BATCH2`). Zero live code callers; replaced by `scripts/pure-gs/gs_test_patch_replay_rollback.elf`.
+11. **`scripts/test-pillar5-cli-e2e.sh`** (`68 LOC`) — **DELETED** (`DE3-GS-CODE-SCRIPTS-SH-BULK-RETIRE-BATCH2`). Caller repointed in `scripts/gs-verify-all.sh` to `scripts/pure-gs/gs_test_pillar5_cli_e2e.elf`.
+12. **`scripts/test-gs-symstore-repl.sh`** (`81 LOC`) — **DELETED** (`DE3-GS-CODE-SCRIPTS-SH-BULK-RETIRE-BATCH2`). Caller repointed in `scripts/gs-doctor.sh` to `scripts/pure-gs/gs_test_symstore_repl.elf`.
 
 ## Remaining Thin Shims (`3` — Blocked on Fenced Callers)
 
