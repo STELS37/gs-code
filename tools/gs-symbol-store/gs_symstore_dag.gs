@@ -562,6 +562,28 @@ fn write_file_atomic(b:int, dir_off:int, final_off:int, data_off:int, len:int, d
         (let u2 = sys_unlink(b + 12160) in (u2 != 999999999 ? -1 : -1)) :
         (do_dir != 0 ? (let b1 = fsync_dir(b, dir_off) in (b1 >= 0 ? 0 : 0)) : 0)));
 
+// Fast atomic temp-file + rename for group-commit / persistent serve mode
+// Uses P_TMP at 12160; when do_sync==0 skips per-tx fsync & dir fsync (fsync deferred to dag-commit)
+effect(mmap, openat, write, fsync, mkdir, unlink, rename, getpid, close)
+fn write_file_atomic_fast(b:int, dir_off:int, final_off:int, data_off:int, len:int, do_sync:int) -> int =
+  let p0 = buf_app_cstr(b, 12160, 0, final_off, 500) in
+  let p1 = buf_app_cstr(b, 12160, p0, 16392, 500) in
+  let pid = sys_getpid() in
+  let p2 = buf_append_i64(b, 12160, p1, pid) in
+  let u0 = p2 >= 0 ? sys_unlink(b + 12160) : -1 in
+  let fd = (u0 >= -999999999) ? sys_openat(-100, b + 12160, 655553, 384) : -1 in
+  fd < 0 ? -1 :
+  (let wr = write_all(b, fd, data_off, len) in
+   wr < 0 ?
+     (let c1 = sys_close(fd) in let u1 = sys_unlink(b + 12160) in (c1 + u1 != 999999999 ? -1 : -1)) :
+     (let fs = do_sync != 0 ? sys_fsync(fd) : 0 in
+      let c2 = sys_close(fd) in
+      let rn = (fs >= -999999999 && c2 >= -999999999) ? sys_rename(b + 12160, b + final_off) : -1 in
+      rn < 0 ?
+        (let u2 = sys_unlink(b + 12160) in (u2 != 999999999 ? -1 : -1)) :
+        (do_sync != 0 ? (let b1 = fsync_dir(b, dir_off) in (b1 >= 0 ? 0 : 0)) : 0)));
+
+
 // read_small_file(b, path_off, dst_off, cap) -> returns size >= 0 on success, -1 IO/missing, -2 too large
 effect(mmap, openat, fstat, getdents64, read, close)
 fn read_small_file(b:int, path_off:int, dst_off:int, cap:int) -> int =
@@ -1453,8 +1475,207 @@ fn cmd_materialize(b:int) -> int =
        fl >= -999999999 ? 0 : 0))))));
 
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
+
+// Persistent batch/serve helpers (pure-GS, zero-libc)
+// Pool extras: 17900="serve\0", 17910="--no-fsync\0", 17924="QUIT\0", 17932="CAS_PUT\0"
+effect(mmap)
+fn init_serve_strs(b:int) -> int =
+  let z =
+    buf_set_byte(b, 17900, 115) + buf_set_byte(b, 17901, 101) + buf_set_byte(b, 17902, 114) +
+    buf_set_byte(b, 17903, 118) + buf_set_byte(b, 17904, 101) + buf_set_byte(b, 17905, 0) +
+    buf_set_byte(b, 17910, 45)  + buf_set_byte(b, 17911, 45)  + buf_set_byte(b, 17912, 110) +
+    buf_set_byte(b, 17913, 111) + buf_set_byte(b, 17914, 45)  + buf_set_byte(b, 17915, 102) +
+    buf_set_byte(b, 17916, 115) + buf_set_byte(b, 17917, 121) + buf_set_byte(b, 17918, 110) +
+    buf_set_byte(b, 17919, 99)  + buf_set_byte(b, 17920, 0)   +
+    buf_set_byte(b, 17924, 81)  + buf_set_byte(b, 17925, 85)  + buf_set_byte(b, 17926, 73) +
+    buf_set_byte(b, 17927, 84)  + buf_set_byte(b, 17928, 0)   +
+    buf_set_byte(b, 17932, 67)  + buf_set_byte(b, 17933, 65)  + buf_set_byte(b, 17934, 83) +
+    buf_set_byte(b, 17935, 95)  + buf_set_byte(b, 17936, 80)  + buf_set_byte(b, 17937, 85) +
+    buf_set_byte(b, 17938, 84)  + buf_set_byte(b, 17939, 0) in
+  z != 999999999 ? b : b;
+
+// Read one '\n'-terminated line from stdin (fd=0) into 8502000 (cap 1023)
+// Returns length >= 0 on success, -1 on EOF with 0 bytes
+effect(mmap, read)
+fn serve_rl_step(b:int, i:int) -> int =
+  let done = rd64(b, 2700) in
+  done != 0 ? b :
+  (let r = sys_read(0, b + 8502000 + i, 1) in
+   r <= 0 ?
+     (let z = wr64(b, 2700, 1) in
+      let z2 = wr64(b, 2708, i == 0 ? -1 : i) in
+      (z + z2) != 999999999 ? b : b) :
+   (let ch = buf_byte(b, 8502000 + i) in
+    ch == 10 ?
+      (let z = wr64(b, 2700, 1) + wr64(b, 2708, i) + buf_set_byte(b, 8502000 + i, 0) in
+       z != 999999999 ? b : b) :
+    (let z = wr64(b, 2708, i + 1) in
+     z != 999999999 ? b : b)));
+
+effect(mmap, read)
+fn serve_read_line(b:int) -> int =
+  let z0 = wr64(b, 2700, 0) + wr64(b, 2708, 0) in
+  let b1 = z0 != 999999999 ? iterate(serve_rl_step, 1020, b) : b in
+  let n = rd64(b1, 2708) in
+  n >= 0 ? (let z1 = buf_set_byte(b1, 8502000 + n, 0) in z1 != 999999999 ? n : n) : -1;
+
+// Extract token starting at pos into dst (space/tab/NUL terminated), returns next pos
+effect(mmap)
+fn serve_tok_step(b:int, k:int) -> int =
+  let done = rd64(b, 2724) in
+  done != 0 ? b :
+  (let pos = rd64(b, 2716) in
+   let dst = rd64(b, 2732) in
+   let ch = buf_byte(b, 8502000 + pos + k) in
+   (ch == 0 || ch == 32 || ch == 9) ?
+     (let z = buf_set_byte(b, dst + k, 0) + wr64(b, 2724, 1) + wr64(b, 2740, pos + k) in
+      z != 999999999 ? b : b) :
+     (let z = buf_set_byte(b, dst + k, ch) + wr64(b, 2740, pos + k + 1) in
+      z != 999999999 ? b : b));
+
+effect(mmap)
+fn serve_skip_ws_step(b:int, k:int) -> int =
+  let p0 = rd64(b, 2716) in
+  let ch = buf_byte(b, 8502000 + p0) in
+  (ch == 32 || ch == 9) ? (let z = wr64(b, 2716, p0 + 1) in z != 999999999 ? b : b) : b;
+
+effect(mmap)
+fn serve_next_tok(b:int, pos:int, dst:int) -> int =
+  let z0 = wr64(b, 2716, pos) in
+  let bs = z0 != 999999999 ? iterate(serve_skip_ws_step, 32, b) : b in
+  let p0 = rd64(bs, 2716) in
+  let z1 = wr64(bs, 2716, p0) in
+  let z2 = z1 != 999999999 ? wr64(bs, 2724, 0) : 0 in
+  let z3 = z2 != 999999999 ? wr64(bs, 2732, dst) : 0 in
+  let z4 = z3 != 999999999 ? wr64(bs, 2740, p0) : 0 in
+  let b1 = z4 != 999999999 ? iterate(serve_tok_step, 500, bs) : bs in
+  rd64(b1, 2740);
+
+// Execute one CAS_PUT inside persistent serve worker using pre-initialized store dir at 8192
+// Inputs: 8500000=symbol, 14480=file, 15104=expect_sha256, do_sync=rd64(b, 2748)
+effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
+fn serve_cas_put(b:int) -> int =
+  let do_sync = rd64(b, 2748) in
+  let prop_len = read_file_into(b, 14480, 262144, 1048576) in
+  prop_len < 0 ?
+    (let e = emit_err(b, 16783, 14480, 16820) in (e >= 0 ? 1 : 1)) :
+  (let symlen = slen_at(b, 8500000, 256) in
+   let b6 = sha256_hex_at(b, 8500000, symlen, 12800) in
+   let b7 = sha256_hex_at(b6, 262144, prop_len, 12928) in
+   let b8 = compute_sig_sha(b7, 262144, prop_len, 13056) in
+   let b9 = make_shard2(b8, 13696, 12800) in
+   let b10 = make_shard2(b9, 13704, 12928) in
+   let b11 = build_path4(b10, 10624, 8192, 16398, 13704, 0) in
+   let b12 = build_path4(b11, 11136, 8192, 16406, 13696, 0) in
+   let b13 = build_path4(b12, 11648, 8192, 16411, 13696, 0) in
+   (mkdir_ok(b13, 10624) != 0 || mkdir_ok(b13, 11136) != 0 || mkdir_ok(b13, 11648) != 0) ?
+     (let e = emit_err(b13, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) :
+   (let b14 = make_sha_file(b13, 12672, 12800, 16702) in
+    let b15 = build_path4(b14, 9600, 8192, 16411, 13696, 12672) in
+    acquire_lease(b15, 9600) != 0 ?
+      (let e = emit_err(b15, 16770, 8500000, 16844) in (e >= 0 ? 3 : 3)) :
+    (let b16 = make_sha_file(b15, 12672, 12800, 16551) in
+     let b17 = build_path4(b16, 10112, 8192, 16406, 13696, 12672) in
+     let has_prev = read_ref_record(b17, 10112, 13184, 13440, 13312) == 0 ? 1 : 0 in
+     let prev_str = has_prev != 0 ? 13184 : 16683 in
+     seq_at(b17, 15104, prev_str, 128) == 0 ?
+       (let ul = sys_unlink(b17 + 9600) in
+        let act_len = has_prev != 0 ? load_actual_obj(b17, 8192) : 0 in
+        let al_ok = act_len >= 0 ? act_len : 0 in
+        let abi_ch = (has_prev == 0 || seq_at(b17, 13312, 13056, 65) == 0) ? 1 : 0 in
+        let bo = out_reset(b17) in
+        let bo1 = out_cstr(bo, 17339) in
+        let bo2 = out_cstr(bo1, 8500000) in
+        let bo3 = out_cstr(bo2, 17377) in
+        let bo4 = out_cstr(bo3, 15104) in
+        let bo5 = out_cstr(bo4, 17399) in
+        let bo6 = out_cstr(bo5, prev_str) in
+        let bo7 = out_cstr(bo6, 17419) in
+        let bo8 = out_bytes(bo7, 12928, 64) in
+        let bo9 = out_cstr(bo8, 17441) in
+        let bo10 = has_prev != 0 ? out_bytes(bo9, 13312, 64) : out_cstr(bo9, 16683) in
+        let bo11 = out_cstr(bo10, 17465) in
+        let bo12 = out_bytes(bo11, 13056, 64) in
+        let bo13 = out_cstr(bo12, 17319) in
+        let bo14 = out_i64(bo13, abi_ch) in
+        let bo15 = out_cstr(bo14, 17491) in
+        let bo16 = emit_conflict_hunks(bo15, al_ok, prop_len) in
+        let bo17 = out_cstr(bo16, 17502) in
+        let fl = out_flush(bo17, 1) in
+        (ul >= -999999999 && fl >= -999999999) ? 3 : 3) :
+     (let b18 = make_sha_file(b17, 12672, 12928, 16697) in
+      let b19 = build_path4(b18, 8704, 8192, 16398, 13704, 12672) in
+      let ex = openat_ro_nf(b19, 8704) in
+      let ow_rc = ex >= 0 ?
+        (let c0 = sys_close(ex) in (c0 >= -999999999 ? 0 : 0)) :
+        write_file_atomic_fast(b19, 10624, 8704, 262144, prop_len, do_sync) in
+      ow_rc != 0 ?
+        (let ul = sys_unlink(b19 + 9600) in
+         let e = emit_err(b19, 16783, 8704, 16820) in
+         (ul >= -999999999 && e >= 0) ? 1 : 1) :
+      (let p0 = buf_app_bytes(b19, 15376, 0, 12928, 64, 508) in
+       let p1 = buf_app_u8(b19, 15376, p0, 9, 508) in
+       let p2 = buf_app_cstr(b19, 15376, p1, 8500000, 508) in
+       let p3 = buf_app_u8(b19, 15376, p2, 9, 508) in
+       let p4 = buf_app_bytes(b19, 15376, p3, 13056, 64, 508) in
+       let p5 = buf_app_u8(b19, 15376, p4, 10, 510) in
+       let rw_rc = write_file_atomic_fast(b19, 11136, 10112, 15376, p5, do_sync) in
+       let ul = rw_rc >= -999999999 ? sys_unlink(b19 + 9600) : -1 in
+       (ul >= -999999999 && rw_rc != 0) ?
+         (let e = emit_err(b19, 16783, 10112, 16820) in (e >= 0 ? 1 : 1)) :
+       (let changed = (has_prev == 0 || seq_at(b19, 13184, 12928, 65) == 0) ? 1 : 0 in
+        let abi_ch = (has_prev == 0 || seq_at(b19, 13312, 13056, 65) == 0) ? 1 : 0 in
+        let bo = out_reset(b19) in
+        let bo1 = out_cstr(bo, 17219) in
+        let bo2 = out_cstr(bo1, 8500000) in
+        let bo3 = out_cstr(bo2, 17249) in
+        let bo4 = out_cstr(bo3, prev_str) in
+        let bo5 = out_cstr(bo4, 17260) in
+        let bo6 = out_bytes(bo5, 12928, 64) in
+        let bo7 = out_cstr(bo6, 17273) in
+        let bo8 = out_bytes(bo7, 13056, 64) in
+        let bo9 = out_cstr(bo8, 17290) in
+        let bo10 = out_i64(bo9, changed) in
+        let bo11 = out_cstr(bo10, 17303) in
+        let bo12 = out_i64(bo11, abi_ch) in
+        let bo13 = out_cstr(bo12, 17336) in
+        let fl = out_flush(bo13, 1) in
+        fl >= -999999999 ? 0 : 0))))));
+
+effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
+fn serve_one_step(b:int, iter_i:int) -> int =
+  rd64(b, 2756) != 0 ? b :
+  (let n = serve_read_line(b) in
+   n < 0 ? (let z = wr64(b, 2756, 1) in z != 999999999 ? b : b) :
+   (n == 0 ? b :
+    (let p1 = serve_next_tok(b, 0, 12672) in
+     p1 < 0 ? b :
+     (seq_at(b, 12672, 17924, 8) != 0 ?
+        (let z = wr64(b, 2756, 1) in z != 999999999 ? b : b) :
+      (seq_at(b, 12672, 17932, 12) != 0 ?
+        (let p2 = serve_next_tok(b, p1, 8500000) in
+         let p3 = p2 >= 0 ? serve_next_tok(b, p2, 14480) : -1 in
+         let p4 = p3 >= 0 ? serve_next_tok(b, p3, 15104) : -1 in
+         let rc = p4 >= 0 ? serve_cas_put(b) : 2 in
+         rc >= -999999999 ? b : b) :
+        (let e = emit_err(b, 16806, 12672, 16854) in
+         e >= -999999999 ? b : b))))));
+
+// serve <store> [--no-fsync]
+effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
+fn cmd_serve(b:int) -> int =
+  let argc = cli_argc() in
+  argc < 3 ? (let e = emit_err(b, 16788, 17900, 16854) in (e >= 0 ? 2 : 2)) :
+  (let b1 = copy_argv(b, 2, 8192) in
+   let do_sync = (argc >= 4 && seq_at(copy_argv(b1, 3, 12672), 12672, 17910, 16) != 0) ? 0 : 1 in
+   let z = wr64(b1, 2748, do_sync) + wr64(b1, 2756, 0) in
+   (z != 999999999 && ensure_dag_dirs(b1, 8192) != 0) ?
+     (let e = emit_err(b1, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) :
+     (let b2 = iterate(serve_one_step, 100000, b1) in b2 >= 0 ? 0 : 0));
+
+effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
 fn dispatch_main(b:int) -> int =
-  let b0 = init_pool(b) in
+  let b0 = init_serve_strs(init_pool(b)) in
   let argc = cli_argc() in
   argc < 2 ?
     (let rc = write_all(b0, 1, 16894, 299) in rc >= -999999999 ? 0 : 0) :
@@ -1472,7 +1693,8 @@ fn dispatch_main(b:int) -> int =
    (seq_at(b1, 12672, 16613, 16) != 0 ? cmd_diff(b1) :
    (seq_at(b1, 12672, 16618, 16) != 0 ? cmd_dag_commit(b1) :
    (seq_at(b1, 12672, 16629, 16) != 0 ? cmd_materialize(b1) :
-    (let e = emit_err(b1, 16806, 12672, 16854) in (e >= 0 ? 2 : 2))))))));
+   (seq_at(b1, 12672, 17900, 16) != 0 ? cmd_serve(b1) :
+    (let e = emit_err(b1, 16806, 12672, 16854) in (e >= 0 ? 2 : 2)))))))));
 
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
 fn main() -> int =
