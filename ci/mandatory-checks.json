@@ -4544,6 +4544,36 @@
       "failure_tags": [
         "symstore_linker_empty_env_sweep_fail"
       ]
+    },
+    {
+      "id": "test-gs-mcp-gsd1-persist-e2e",
+      "source": "integration/native-mcp-zero-libc/mcp-stdio-parts/gs_mcp_stdio_p03.gs",
+      "tool": "sh",
+      "inputs": [
+        "integration/native-mcp-zero-libc/mcp-stdio-parts/gs_mcp_stdio_p01.gs",
+        "integration/native-mcp-zero-libc/mcp-stdio-parts/gs_mcp_stdio_p02.gs",
+        "integration/native-mcp-zero-libc/mcp-stdio-parts/gs_mcp_stdio_p03.gs",
+        "tools/gs-symbol-store/gs_symstore_link.gs"
+      ],
+      "expected": {
+        "exit_code": 0,
+        "description": "Persistent GSD1 TCP socket client inside gs mcp verifies multi-request session fallback, malformed frame reject, out-of-range port reject, and zero NUL stdout under env -i PATH=\"\"."
+      },
+      "real_failures": [
+        "mcp_gsd1_fallback_regression",
+        "mcp_gsd1_malformed_frame_accepted",
+        "mcp_gsd1_invalid_port_accepted",
+        "mcp_gsd1_stdout_nul_leak"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "sh",
+        "-c",
+        "set -e; CAS=\".gs-cache/cas\"; LNK=\"$CAS/gs_symstore_link.elf\"; MCP=\"$CAS/gs_mcp_stdio.elf\"; mkdir -p \"$CAS\"; if [ ! -x \"$LNK\" ] || [ tools/gs-symbol-store/gs_symstore_link.gs -nt \"$LNK\" ]; then env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --compile tools/gs-symbol-store/gs_symstore_link.gs \"$LNK\" --cli --no-isolate --scalar-result >/dev/null && chmod 755 \"$LNK\"; fi; TMCP=$(mktemp /tmp/gs_mcp_p_XXXXXX.gs); T=$(mktemp -d /tmp/gs-mcp-p-XXXXXX); trap 'rm -rf \"$T\" \"$TMCP\"' EXIT; \"$LNK\" link-dir integration/native-mcp-zero-libc/mcp-stdio-parts \"$TMCP\" >/dev/null; { [ -x \"$MCP\" ] && [ ! integration/native-mcp-zero-libc/mcp-stdio-parts/gs_mcp_stdio_p01.gs -nt \"$MCP\" ] && [ ! integration/native-mcp-zero-libc/mcp-stdio-parts/gs_mcp_stdio_p02.gs -nt \"$MCP\" ] && [ ! integration/native-mcp-zero-libc/mcp-stdio-parts/gs_mcp_stdio_p03.gs -nt \"$MCP\" ]; } || env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile \"$TMCP\" \"$MCP\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null; printf '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"context\",\"arguments\":{\"payload\":\"std/arena.gs\",\"gsd_port\":19499}}}\\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"?hole\",\"arguments\":{\"payload\":\"std/arena.gs\",\"gsd_port\":19499}}}\\n{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"eval\",\"arguments\":{\"payload\":\"std/arena.gs\",\"gsd_port\":19499}}}\\n' | env -i PATH=\"\" \"$MCP\" > \"$T/fb.out\"; [ \"$(grep -Fc 'direct' \"$T/fb.out\")\" = \"3\" ]; printf '{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"context\",\"arguments\":{\"frame\":\"BAD1xxxx\"}}}\\n' | env -i PATH=\"\" \"$MCP\" > \"$T/neg.out\"; grep -Fq '\"error\"' \"$T/neg.out\" && grep -Fq 'Malformed GSD1 frame' \"$T/neg.out\"; printf '{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/call\",\"params\":{\"name\":\"eval\",\"arguments\":{\"gsd_port\":70000}}}\\n' | env -i PATH=\"\" \"$MCP\" > \"$T/neg2.out\"; grep -Fq '\"error\"' \"$T/neg2.out\"; for f in \"$T\"/fb.out \"$T\"/neg.out \"$T\"/neg2.out; do SZ=$(wc -c < \"$f\"); NZ=$(tr -d \"\\000\" < \"$f\" | wc -c); [ \"$SZ\" = \"$NZ\" ]; done"
+      ]
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",
