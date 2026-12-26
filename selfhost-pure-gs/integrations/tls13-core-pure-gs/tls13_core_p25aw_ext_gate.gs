@@ -1212,8 +1212,69 @@ fn run_g67b(s:ints) -> ints =
   // 1328: sentinel flag ignored when negotiated version is TLS 1.3 (772) -> 0
   acc(s, 124, (p25bq_grp_ks_dwn_alert(6, 0, 1, 1, 1, 772)==0) ? 1 : 0);
 
+
+// signature_algorithms / signature_algorithms_cert legacy ban & bounds (RFC 8446 §4.2.3)
+fn p25br_sigalg_list_alert(sa_len:int, sa_dup:int, has_sha1:int, has_pkcs1:int, sac_present:int, sac_weak:int) -> int =
+  (sa_len < 2 || sa_len > 64 || (sa_len % 2) != 0) ? 50 :
+  (sa_dup != 0 || has_sha1 != 0 || has_pkcs1 != 0) ? 47 :
+  (sac_present != 0 && sac_weak != 0) ? 71 : 0;
+
+// CertificateVerify signature bounds & ordering (RFC 8446 §4.4.3)
+fn p25br_cv_sig_bounds_alert(alg:int, sig_len:int, key_match:int, offered:int, is_server:int, after_cert:int) -> int =
+  (after_cert == 0) ? 10 :
+  (is_server != 0 && is_server != 1) ? 80 :
+  (offered == 0 || key_match == 0) ? 47 :
+  (alg == 2055 && sig_len != 64) ? 51 :
+  (alg == 1027 && (sig_len < 68 || sig_len > 72)) ? 50 :
+  (alg == 2052 && sig_len != 256 && sig_len != 384 && sig_len != 512) ? 51 :
+  (alg != 2055 && alg != 1027 && alg != 2052) ? 47 : 0;
+
+fn run_g68a(s:ints) -> ints =
+  // 1329: valid signature_algorithms (8B, no dup, no SHA-1/PKCS1, clean sac)
+  let s = acc(s, 125, (p25br_sigalg_list_alert(8, 0, 0, 0, 1, 0)==0) ? 1 : 0) in
+  // 1330: valid min (2B) and max (64B) without signature_algorithms_cert
+  let s = acc(s, 125, (p25br_sigalg_list_alert(2, 0, 0, 0, 0, 0)==0 && p25br_sigalg_list_alert(64, 0, 0, 0, 0, 1)==0) ? 1 : 0) in
+  // 1331: sa_len out of bounds (0, 66) -> decode_error (50)
+  let s = acc(s, 125, (p25br_sigalg_list_alert(0, 0, 0, 0, 0, 0)==50 && p25br_sigalg_list_alert(66, 0, 0, 0, 0, 0)==50) ? 1 : 0) in
+  // 1332: odd sa_len (3, 9) -> decode_error (50)
+  let s = acc(s, 125, (p25br_sigalg_list_alert(3, 0, 0, 0, 0, 0)==50 && p25br_sigalg_list_alert(9, 0, 0, 0, 0, 0)==50) ? 1 : 0) in
+  // 1333: duplicate entry in signature_algorithms -> illegal_parameter (47)
+  let s = acc(s, 125, (p25br_sigalg_list_alert(8, 1, 0, 0, 0, 0)==47) ? 1 : 0) in
+  // 1334: legacy SHA-1 in signature_algorithms -> illegal_parameter (47)
+  let s = acc(s, 125, (p25br_sigalg_list_alert(8, 0, 1, 0, 0, 0)==47) ? 1 : 0) in
+  // 1335: legacy RSA-PKCS1v15 in signature_algorithms -> illegal_parameter (47)
+  let s = acc(s, 125, (p25br_sigalg_list_alert(8, 0, 0, 1, 0, 0)==47) ? 1 : 0) in
+  // 1336: weak hash present in signature_algorithms_cert -> insufficient_security (71)
+  let s = acc(s, 125, (p25br_sigalg_list_alert(8, 0, 0, 0, 1, 1)==71) ? 1 : 0) in
+  // 1337: length error takes precedence over dup/SHA-1/PKCS1/weak -> decode_error (50)
+  let s = acc(s, 125, (p25br_sigalg_list_alert(1, 1, 1, 1, 1, 1)==50) ? 1 : 0) in
+  // 1338: legacy ban takes precedence over sac_weak -> illegal_parameter (47)
+  acc(s, 125, (p25br_sigalg_list_alert(4, 0, 1, 0, 1, 1)==47) ? 1 : 0);
+
+fn run_g68b(s:ints) -> ints =
+  // 1339: valid Ed25519 (2055) 64B server CertificateVerify after Certificate
+  let s = acc(s, 125, (p25br_cv_sig_bounds_alert(2055, 64, 1, 1, 1, 1)==0) ? 1 : 0) in
+  // 1340: valid ECDSA P-256 (1027) 68B..72B client CertificateVerify
+  let s = acc(s, 125, (p25br_cv_sig_bounds_alert(1027, 68, 1, 1, 0, 1)==0 && p25br_cv_sig_bounds_alert(1027, 72, 1, 1, 0, 1)==0) ? 1 : 0) in
+  // 1341: valid RSA-PSS-RSAE-SHA256 (2052) 256/384/512B
+  let s = acc(s, 125, (p25br_cv_sig_bounds_alert(2052, 256, 1, 1, 1, 1)==0 && p25br_cv_sig_bounds_alert(2052, 384, 1, 1, 1, 1)==0 && p25br_cv_sig_bounds_alert(2052, 512, 1, 1, 1, 1)==0) ? 1 : 0) in
+  // 1342: CertificateVerify not immediately after Certificate -> unexpected_message (10)
+  let s = acc(s, 125, (p25br_cv_sig_bounds_alert(2055, 64, 1, 1, 1, 0)==10) ? 1 : 0) in
+  // 1343: invalid role flag -> internal_error (80)
+  let s = acc(s, 125, (p25br_cv_sig_bounds_alert(2055, 64, 1, 1, 2, 1)==80) ? 1 : 0) in
+  // 1344: unoffered algorithm or key type mismatch -> illegal_parameter (47)
+  let s = acc(s, 125, (p25br_cv_sig_bounds_alert(2055, 64, 1, 0, 1, 1)==47 && p25br_cv_sig_bounds_alert(2055, 64, 0, 1, 1, 1)==47) ? 1 : 0) in
+  // 1345: Ed25519 bad sig length (63, 65) -> decrypt_error (51)
+  let s = acc(s, 125, (p25br_cv_sig_bounds_alert(2055, 63, 1, 1, 1, 1)==51 && p25br_cv_sig_bounds_alert(2055, 65, 1, 1, 1, 1)==51) ? 1 : 0) in
+  // 1346: ECDSA P-256 DER sig length out of bounds (67, 73) -> decode_error (50)
+  let s = acc(s, 125, (p25br_cv_sig_bounds_alert(1027, 67, 1, 1, 1, 1)==50 && p25br_cv_sig_bounds_alert(1027, 73, 1, 1, 1, 1)==50) ? 1 : 0) in
+  // 1347: RSA-PSS non-canonical length (128, 255) -> decrypt_error (51)
+  let s = acc(s, 125, (p25br_cv_sig_bounds_alert(2052, 128, 1, 1, 1, 1)==51 && p25br_cv_sig_bounds_alert(2052, 255, 1, 1, 1, 1)==51) ? 1 : 0) in
+  // 1348: legacy RSA-PKCS1-SHA256 (0x0401=1025) rejected -> illegal_parameter (47)
+  acc(s, 125, (p25br_cv_sig_bounds_alert(1025, 256, 1, 1, 1, 1)==47) ? 1 : 0);
+
 fn main(s:ints) -> ints =
-  let s = wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 0, 0), 1, 0), 2, 400), 3, 0), 4, 1), 6, 1), 7, 1), 8, 1), 9, 1), 10, 1), 11, 1), 12, 1), 13, 1), 14, 1), 15, 1), 116, 1), 117, 1), 118, 1), 119, 1), 120, 1), 121, 1), 122, 1), 123, 1), 124, 1) in
+  let s = wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 0, 0), 1, 0), 2, 420), 3, 0), 4, 1), 6, 1), 7, 1), 8, 1), 9, 1), 10, 1), 11, 1), 12, 1), 13, 1), 14, 1), 15, 1), 116, 1), 117, 1), 118, 1), 119, 1), 120, 1), 121, 1), 122, 1), 123, 1), 124, 1), 125, 1) in
   let s = run_g48c(run_g48b(run_g48a(s))) in
   let s = run_g49c(run_g49b(run_g49a(s))) in
   let s = run_g50c(run_g50b(run_g50a(s))) in
@@ -1235,5 +1296,6 @@ fn main(s:ints) -> ints =
   let s = run_g65b(run_g65a(s)) in
   let s = run_g66b(run_g66a(s)) in
   let s = run_g67b(run_g67a(s)) in
-  let all_ok = (rd(s, 1) == 400 && rd(s, 3) == 0 && rd(s, 4) == 1 && rd(s, 6) == 1 && rd(s, 7) == 1 && rd(s, 8) == 1 && rd(s, 9) == 1 && rd(s, 10) == 1 && rd(s, 11) == 1 && rd(s, 12) == 1 && rd(s, 13) == 1 && rd(s, 14) == 1 && rd(s, 15) == 1 && rd(s, 116) == 1 && rd(s, 117) == 1 && rd(s, 118) == 1 && rd(s, 119) == 1 && rd(s, 120) == 1 && rd(s, 121) == 1 && rd(s, 122) == 1 && rd(s, 123) == 1 && rd(s, 124) == 1) ? 1 : 0 in
+  let s = run_g68b(run_g68a(s)) in
+  let all_ok = (rd(s, 1) == 420 && rd(s, 3) == 0 && rd(s, 4) == 1 && rd(s, 6) == 1 && rd(s, 7) == 1 && rd(s, 8) == 1 && rd(s, 9) == 1 && rd(s, 10) == 1 && rd(s, 11) == 1 && rd(s, 12) == 1 && rd(s, 13) == 1 && rd(s, 14) == 1 && rd(s, 15) == 1 && rd(s, 116) == 1 && rd(s, 117) == 1 && rd(s, 118) == 1 && rd(s, 119) == 1 && rd(s, 120) == 1 && rd(s, 121) == 1 && rd(s, 122) == 1 && rd(s, 123) == 1 && rd(s, 124) == 1 && rd(s, 125) == 1) ? 1 : 0 in
   wr(wr(s, 0, all_ok), 5, 1412510568); // 0x54313368 "T13h"
