@@ -8,38 +8,29 @@ fn rd32(b:int, off:int) -> int =
   (buf_byte(b, off + 2) << 16) |
   (buf_byte(b, off + 3) << 24);
 
+fn rd64_step(acc:int, i:int, b:int, off:int) -> int =
+  acc | (buf_byte(b, off + i) << (i << 3));
+
 fn rd64(b:int, off:int) -> int =
-  buf_byte(b, off) |
-  (buf_byte(b, off + 1) << 8) |
-  (buf_byte(b, off + 2) << 16) |
-  (buf_byte(b, off + 3) << 24) |
-  (buf_byte(b, off + 4) << 32) |
-  (buf_byte(b, off + 5) << 40) |
-  (buf_byte(b, off + 6) << 48) |
-  (buf_byte(b, off + 7) << 56);
+  iterate(rd64_step, 8, 0, b, off);
 
 fn wr16(b:int, off:int, v:int) -> int =
   let z0 = buf_set_byte(b, off, v & 255) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, (v >> 8) & 255) : 0 in
-  z1 != 999999999 ? 0 : 0;
+  let z1 = buf_set_byte(b, off + 1, (v >> 8) & 255) + (z0 & 0) in
+  (0) + (z1 & 0);
 
 fn wr32(b:int, off:int, v:int) -> int =
   let z0 = buf_set_byte(b, off, v & 255) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, (v >> 8) & 255) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, (v >> 16) & 255) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, (v >> 24) & 255) : 0 in
-  z3 != 999999999 ? 0 : 0;
+  let z1 = buf_set_byte(b, off + 1, (v >> 8) & 255) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, (v >> 16) & 255) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, (v >> 24) & 255) + (z2 & 0) in
+  (0) + (z3 & 0);
+
+fn wr64_step(acc:int, i:int, b:int, off:int, v:int) -> int =
+  buf_set_byte(b, off + i, (v >> (i << 3)) & 255) + (acc & 0);
 
 fn wr64(b:int, off:int, v:int) -> int =
-  let z0 = buf_set_byte(b, off, v & 255) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, (v >> 8) & 255) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, (v >> 16) & 255) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, (v >> 24) & 255) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, (v >> 32) & 255) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, (v >> 40) & 255) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, (v >> 48) & 255) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, (v >> 56) & 255) : 0 in
-  z7 != 999999999 ? 0 : 0;
+  iterate(wr64_step, 8, 0, b, off, v) & 0;
 
 effect(mmap)
 fn clen_step(b:int, i:int) -> int =
@@ -94,7 +85,7 @@ fn fmt_step(b:int, i:int) -> int =
     let nv = v / 10 in
     let n = rd64(b, 1872) in
     let z = buf_set_byte(b, 1920 + n, 48 + d) + wr64(b, 1864, nv) + wr64(b, 1872, n + 1) in
-    nv == 0 ? (let z2 = z != 999999999 ? wr64(b, 1800, 1) : 0 in z2 != 999999999 ? b : b) : (z != 999999999 ? b : b)
+    nv == 0 ? (let z2 = wr64(b, 1800, 1) + (z & 0) in z2 != 999999999 ? b : b) : (z != 999999999 ? b : b)
   );
 
 effect(mmap)
@@ -102,7 +93,7 @@ fn fmt_rev_step(b:int, i:int) -> int =
   let n = rd64(b, 1872) in
   let c = buf_byte(b, 1920 + n - 1 - i) in
   let z = buf_set_byte(b, 1960 + i, c) in
-  z != 999999999 ? b : b;
+  (b) + (z & 0);
 
 effect(mmap, write)
 fn put_u64(fd:int, b:int, v:int) -> int =
@@ -121,2040 +112,2040 @@ fn put_u64(fd:int, b:int, v:int) -> int =
 effect(mmap)
 fn lit_selftest(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 45) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 45) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 115) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 101) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 108) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 102) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 116) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 101) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 115) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 116) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 0) : 0 in
-  z10 != 999999999 ? 10 : 10;
+  let z1 = buf_set_byte(b, off + 1, 45) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 115) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 101) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 108) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 102) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 116) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 101) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 115) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 116) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 0) + (z9 & 0) in
+  (10) + (z10 & 0);
 
 effect(mmap)
 fn lit_list(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 45) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 45) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 108) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 105) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 115) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 116) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 0) : 0 in
-  z6 != 999999999 ? 6 : 6;
+  let z1 = buf_set_byte(b, off + 1, 45) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 108) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 105) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 115) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 116) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 0) + (z5 & 0) in
+  (6) + (z6 & 0);
 
 effect(mmap)
 fn lit_run(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 45) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 45) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 114) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 117) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 110) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 0) : 0 in
-  z5 != 999999999 ? 5 : 5;
+  let z1 = buf_set_byte(b, off + 1, 45) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 114) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 117) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 110) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 0) + (z4 & 0) in
+  (5) + (z5 & 0);
 
 effect(mmap)
 fn lit_selftest_ok(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 71) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 83) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 95) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 72) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 69) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 82) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 77) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 69) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 84) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 73) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 67) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, off + 11, 95) : 0 in
-  let z12 = z11 != 999999999 ? buf_set_byte(b, off + 12, 80) : 0 in
-  let z13 = z12 != 999999999 ? buf_set_byte(b, off + 13, 82) : 0 in
-  let z14 = z13 != 999999999 ? buf_set_byte(b, off + 14, 79) : 0 in
-  let z15 = z14 != 999999999 ? buf_set_byte(b, off + 15, 79) : 0 in
-  let z16 = z15 != 999999999 ? buf_set_byte(b, off + 16, 70) : 0 in
-  let z17 = z16 != 999999999 ? buf_set_byte(b, off + 17, 95) : 0 in
-  let z18 = z17 != 999999999 ? buf_set_byte(b, off + 18, 83) : 0 in
-  let z19 = z18 != 999999999 ? buf_set_byte(b, off + 19, 69) : 0 in
-  let z20 = z19 != 999999999 ? buf_set_byte(b, off + 20, 76) : 0 in
-  let z21 = z20 != 999999999 ? buf_set_byte(b, off + 21, 70) : 0 in
-  let z22 = z21 != 999999999 ? buf_set_byte(b, off + 22, 84) : 0 in
-  let z23 = z22 != 999999999 ? buf_set_byte(b, off + 23, 69) : 0 in
-  let z24 = z23 != 999999999 ? buf_set_byte(b, off + 24, 83) : 0 in
-  let z25 = z24 != 999999999 ? buf_set_byte(b, off + 25, 84) : 0 in
-  let z26 = z25 != 999999999 ? buf_set_byte(b, off + 26, 95) : 0 in
-  let z27 = z26 != 999999999 ? buf_set_byte(b, off + 27, 79) : 0 in
-  let z28 = z27 != 999999999 ? buf_set_byte(b, off + 28, 75) : 0 in
-  let z29 = z28 != 999999999 ? buf_set_byte(b, off + 29, 32) : 0 in
-  let z30 = z29 != 999999999 ? buf_set_byte(b, off + 30, 99) : 0 in
-  let z31 = z30 != 999999999 ? buf_set_byte(b, off + 31, 104) : 0 in
-  let z32 = z31 != 999999999 ? buf_set_byte(b, off + 32, 101) : 0 in
-  let z33 = z32 != 999999999 ? buf_set_byte(b, off + 33, 99) : 0 in
-  let z34 = z33 != 999999999 ? buf_set_byte(b, off + 34, 107) : 0 in
-  let z35 = z34 != 999999999 ? buf_set_byte(b, off + 35, 115) : 0 in
-  let z36 = z35 != 999999999 ? buf_set_byte(b, off + 36, 61) : 0 in
-  let z37 = z36 != 999999999 ? buf_set_byte(b, off + 37, 49) : 0 in
-  let z38 = z37 != 999999999 ? buf_set_byte(b, off + 38, 56) : 0 in
-  let z39 = z38 != 999999999 ? buf_set_byte(b, off + 39, 32) : 0 in
-  let z40 = z39 != 999999999 ? buf_set_byte(b, off + 40, 111) : 0 in
-  let z41 = z40 != 999999999 ? buf_set_byte(b, off + 41, 95) : 0 in
-  let z42 = z41 != 999999999 ? buf_set_byte(b, off + 42, 110) : 0 in
-  let z43 = z42 != 999999999 ? buf_set_byte(b, off + 43, 111) : 0 in
-  let z44 = z43 != 999999999 ? buf_set_byte(b, off + 44, 102) : 0 in
-  let z45 = z44 != 999999999 ? buf_set_byte(b, off + 45, 111) : 0 in
-  let z46 = z45 != 999999999 ? buf_set_byte(b, off + 46, 108) : 0 in
-  let z47 = z46 != 999999999 ? buf_set_byte(b, off + 47, 108) : 0 in
-  let z48 = z47 != 999999999 ? buf_set_byte(b, off + 48, 111) : 0 in
-  let z49 = z48 != 999999999 ? buf_set_byte(b, off + 49, 119) : 0 in
-  let z50 = z49 != 999999999 ? buf_set_byte(b, off + 50, 61) : 0 in
-  let z51 = z50 != 999999999 ? buf_set_byte(b, off + 51, 48) : 0 in
-  let z52 = z51 != 999999999 ? buf_set_byte(b, off + 52, 52) : 0 in
-  let z53 = z52 != 999999999 ? buf_set_byte(b, off + 53, 48) : 0 in
-  let z54 = z53 != 999999999 ? buf_set_byte(b, off + 54, 48) : 0 in
-  let z55 = z54 != 999999999 ? buf_set_byte(b, off + 55, 48) : 0 in
-  let z56 = z55 != 999999999 ? buf_set_byte(b, off + 56, 48) : 0 in
-  let z57 = z56 != 999999999 ? buf_set_byte(b, off + 57, 48) : 0 in
-  let z58 = z57 != 999999999 ? buf_set_byte(b, off + 58, 32) : 0 in
-  let z59 = z58 != 999999999 ? buf_set_byte(b, off + 59, 101) : 0 in
-  let z60 = z59 != 999999999 ? buf_set_byte(b, off + 60, 110) : 0 in
-  let z61 = z60 != 999999999 ? buf_set_byte(b, off + 61, 118) : 0 in
-  let z62 = z61 != 999999999 ? buf_set_byte(b, off + 62, 61) : 0 in
-  let z63 = z62 != 999999999 ? buf_set_byte(b, off + 63, 101) : 0 in
-  let z64 = z63 != 999999999 ? buf_set_byte(b, off + 64, 109) : 0 in
-  let z65 = z64 != 999999999 ? buf_set_byte(b, off + 65, 112) : 0 in
-  let z66 = z65 != 999999999 ? buf_set_byte(b, off + 66, 116) : 0 in
-  let z67 = z66 != 999999999 ? buf_set_byte(b, off + 67, 121) : 0 in
-  let z68 = z67 != 999999999 ? buf_set_byte(b, off + 68, 10) : 0 in
-  let z69 = z68 != 999999999 ? buf_set_byte(b, off + 69, 0) : 0 in
-  z69 != 999999999 ? 69 : 69;
+  let z1 = buf_set_byte(b, off + 1, 83) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 95) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 72) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 69) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 82) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 77) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 69) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 84) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 73) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 67) + (z9 & 0) in
+  let z11 = buf_set_byte(b, off + 11, 95) + (z10 & 0) in
+  let z12 = buf_set_byte(b, off + 12, 80) + (z11 & 0) in
+  let z13 = buf_set_byte(b, off + 13, 82) + (z12 & 0) in
+  let z14 = buf_set_byte(b, off + 14, 79) + (z13 & 0) in
+  let z15 = buf_set_byte(b, off + 15, 79) + (z14 & 0) in
+  let z16 = buf_set_byte(b, off + 16, 70) + (z15 & 0) in
+  let z17 = buf_set_byte(b, off + 17, 95) + (z16 & 0) in
+  let z18 = buf_set_byte(b, off + 18, 83) + (z17 & 0) in
+  let z19 = buf_set_byte(b, off + 19, 69) + (z18 & 0) in
+  let z20 = buf_set_byte(b, off + 20, 76) + (z19 & 0) in
+  let z21 = buf_set_byte(b, off + 21, 70) + (z20 & 0) in
+  let z22 = buf_set_byte(b, off + 22, 84) + (z21 & 0) in
+  let z23 = buf_set_byte(b, off + 23, 69) + (z22 & 0) in
+  let z24 = buf_set_byte(b, off + 24, 83) + (z23 & 0) in
+  let z25 = buf_set_byte(b, off + 25, 84) + (z24 & 0) in
+  let z26 = buf_set_byte(b, off + 26, 95) + (z25 & 0) in
+  let z27 = buf_set_byte(b, off + 27, 79) + (z26 & 0) in
+  let z28 = buf_set_byte(b, off + 28, 75) + (z27 & 0) in
+  let z29 = buf_set_byte(b, off + 29, 32) + (z28 & 0) in
+  let z30 = buf_set_byte(b, off + 30, 99) + (z29 & 0) in
+  let z31 = buf_set_byte(b, off + 31, 104) + (z30 & 0) in
+  let z32 = buf_set_byte(b, off + 32, 101) + (z31 & 0) in
+  let z33 = buf_set_byte(b, off + 33, 99) + (z32 & 0) in
+  let z34 = buf_set_byte(b, off + 34, 107) + (z33 & 0) in
+  let z35 = buf_set_byte(b, off + 35, 115) + (z34 & 0) in
+  let z36 = buf_set_byte(b, off + 36, 61) + (z35 & 0) in
+  let z37 = buf_set_byte(b, off + 37, 49) + (z36 & 0) in
+  let z38 = buf_set_byte(b, off + 38, 56) + (z37 & 0) in
+  let z39 = buf_set_byte(b, off + 39, 32) + (z38 & 0) in
+  let z40 = buf_set_byte(b, off + 40, 111) + (z39 & 0) in
+  let z41 = buf_set_byte(b, off + 41, 95) + (z40 & 0) in
+  let z42 = buf_set_byte(b, off + 42, 110) + (z41 & 0) in
+  let z43 = buf_set_byte(b, off + 43, 111) + (z42 & 0) in
+  let z44 = buf_set_byte(b, off + 44, 102) + (z43 & 0) in
+  let z45 = buf_set_byte(b, off + 45, 111) + (z44 & 0) in
+  let z46 = buf_set_byte(b, off + 46, 108) + (z45 & 0) in
+  let z47 = buf_set_byte(b, off + 47, 108) + (z46 & 0) in
+  let z48 = buf_set_byte(b, off + 48, 111) + (z47 & 0) in
+  let z49 = buf_set_byte(b, off + 49, 119) + (z48 & 0) in
+  let z50 = buf_set_byte(b, off + 50, 61) + (z49 & 0) in
+  let z51 = buf_set_byte(b, off + 51, 48) + (z50 & 0) in
+  let z52 = buf_set_byte(b, off + 52, 52) + (z51 & 0) in
+  let z53 = buf_set_byte(b, off + 53, 48) + (z52 & 0) in
+  let z54 = buf_set_byte(b, off + 54, 48) + (z53 & 0) in
+  let z55 = buf_set_byte(b, off + 55, 48) + (z54 & 0) in
+  let z56 = buf_set_byte(b, off + 56, 48) + (z55 & 0) in
+  let z57 = buf_set_byte(b, off + 57, 48) + (z56 & 0) in
+  let z58 = buf_set_byte(b, off + 58, 32) + (z57 & 0) in
+  let z59 = buf_set_byte(b, off + 59, 101) + (z58 & 0) in
+  let z60 = buf_set_byte(b, off + 60, 110) + (z59 & 0) in
+  let z61 = buf_set_byte(b, off + 61, 118) + (z60 & 0) in
+  let z62 = buf_set_byte(b, off + 62, 61) + (z61 & 0) in
+  let z63 = buf_set_byte(b, off + 63, 101) + (z62 & 0) in
+  let z64 = buf_set_byte(b, off + 64, 109) + (z63 & 0) in
+  let z65 = buf_set_byte(b, off + 65, 112) + (z64 & 0) in
+  let z66 = buf_set_byte(b, off + 66, 116) + (z65 & 0) in
+  let z67 = buf_set_byte(b, off + 67, 121) + (z66 & 0) in
+  let z68 = buf_set_byte(b, off + 68, 10) + (z67 & 0) in
+  let z69 = buf_set_byte(b, off + 69, 0) + (z68 & 0) in
+  (69) + (z69 & 0);
 
 effect(mmap)
 fn lit_err_flag(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 69) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 82) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 82) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 95) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 85) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 78) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 75) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 78) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 79) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 87) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 78) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, off + 11, 95) : 0 in
-  let z12 = z11 != 999999999 ? buf_set_byte(b, off + 12, 70) : 0 in
-  let z13 = z12 != 999999999 ? buf_set_byte(b, off + 13, 76) : 0 in
-  let z14 = z13 != 999999999 ? buf_set_byte(b, off + 14, 65) : 0 in
-  let z15 = z14 != 999999999 ? buf_set_byte(b, off + 15, 71) : 0 in
-  let z16 = z15 != 999999999 ? buf_set_byte(b, off + 16, 10) : 0 in
-  let z17 = z16 != 999999999 ? buf_set_byte(b, off + 17, 0) : 0 in
-  z17 != 999999999 ? 17 : 17;
+  let z1 = buf_set_byte(b, off + 1, 82) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 82) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 95) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 85) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 78) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 75) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 78) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 79) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 87) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 78) + (z9 & 0) in
+  let z11 = buf_set_byte(b, off + 11, 95) + (z10 & 0) in
+  let z12 = buf_set_byte(b, off + 12, 70) + (z11 & 0) in
+  let z13 = buf_set_byte(b, off + 13, 76) + (z12 & 0) in
+  let z14 = buf_set_byte(b, off + 14, 65) + (z13 & 0) in
+  let z15 = buf_set_byte(b, off + 15, 71) + (z14 & 0) in
+  let z16 = buf_set_byte(b, off + 16, 10) + (z15 & 0) in
+  let z17 = buf_set_byte(b, off + 17, 0) + (z16 & 0) in
+  (17) + (z17 & 0);
 
 effect(mmap)
 fn lit_devnull(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 47) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 100) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 101) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 118) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 47) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 110) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 117) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 108) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 108) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 0) : 0 in
-  z9 != 999999999 ? 9 : 9;
+  let z1 = buf_set_byte(b, off + 1, 100) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 101) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 118) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 47) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 110) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 117) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 108) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 108) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 0) + (z8 & 0) in
+  (9) + (z9 & 0);
 
 effect(mmap)
 fn lit_fail_pref(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 72) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 69) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 82) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 77) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 69) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 84) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 73) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 67) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 95) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 70) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 65) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, off + 11, 73) : 0 in
-  let z12 = z11 != 999999999 ? buf_set_byte(b, off + 12, 76) : 0 in
-  let z13 = z12 != 999999999 ? buf_set_byte(b, off + 13, 32) : 0 in
-  let z14 = z13 != 999999999 ? buf_set_byte(b, off + 14, 0) : 0 in
-  z14 != 999999999 ? 14 : 14;
+  let z1 = buf_set_byte(b, off + 1, 69) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 82) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 77) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 69) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 84) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 73) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 67) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 95) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 70) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 65) + (z9 & 0) in
+  let z11 = buf_set_byte(b, off + 11, 73) + (z10 & 0) in
+  let z12 = buf_set_byte(b, off + 12, 76) + (z11 & 0) in
+  let z13 = buf_set_byte(b, off + 13, 32) + (z12 & 0) in
+  let z14 = buf_set_byte(b, off + 14, 0) + (z13 & 0) in
+  (14) + (z14 & 0);
 
 effect(mmap)
 fn lit_pass_hdr(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 90) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 69) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 82) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 79) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 95) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 78) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 79) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 68) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 69) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 95) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 72) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, off + 11, 69) : 0 in
-  let z12 = z11 != 999999999 ? buf_set_byte(b, off + 12, 82) : 0 in
-  let z13 = z12 != 999999999 ? buf_set_byte(b, off + 13, 77) : 0 in
-  let z14 = z13 != 999999999 ? buf_set_byte(b, off + 14, 69) : 0 in
-  let z15 = z14 != 999999999 ? buf_set_byte(b, off + 15, 84) : 0 in
-  let z16 = z15 != 999999999 ? buf_set_byte(b, off + 16, 73) : 0 in
-  let z17 = z16 != 999999999 ? buf_set_byte(b, off + 17, 67) : 0 in
-  let z18 = z17 != 999999999 ? buf_set_byte(b, off + 18, 95) : 0 in
-  let z19 = z18 != 999999999 ? buf_set_byte(b, off + 19, 80) : 0 in
-  let z20 = z19 != 999999999 ? buf_set_byte(b, off + 20, 82) : 0 in
-  let z21 = z20 != 999999999 ? buf_set_byte(b, off + 21, 79) : 0 in
-  let z22 = z21 != 999999999 ? buf_set_byte(b, off + 22, 79) : 0 in
-  let z23 = z22 != 999999999 ? buf_set_byte(b, off + 23, 70) : 0 in
-  let z24 = z23 != 999999999 ? buf_set_byte(b, off + 24, 95) : 0 in
-  let z25 = z24 != 999999999 ? buf_set_byte(b, off + 25, 80) : 0 in
-  let z26 = z25 != 999999999 ? buf_set_byte(b, off + 26, 65) : 0 in
-  let z27 = z26 != 999999999 ? buf_set_byte(b, off + 27, 83) : 0 in
-  let z28 = z27 != 999999999 ? buf_set_byte(b, off + 28, 83) : 0 in
-  let z29 = z28 != 999999999 ? buf_set_byte(b, off + 29, 0) : 0 in
-  z29 != 999999999 ? 29 : 29;
+  let z1 = buf_set_byte(b, off + 1, 69) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 82) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 79) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 95) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 78) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 79) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 68) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 69) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 95) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 72) + (z9 & 0) in
+  let z11 = buf_set_byte(b, off + 11, 69) + (z10 & 0) in
+  let z12 = buf_set_byte(b, off + 12, 82) + (z11 & 0) in
+  let z13 = buf_set_byte(b, off + 13, 77) + (z12 & 0) in
+  let z14 = buf_set_byte(b, off + 14, 69) + (z13 & 0) in
+  let z15 = buf_set_byte(b, off + 15, 84) + (z14 & 0) in
+  let z16 = buf_set_byte(b, off + 16, 73) + (z15 & 0) in
+  let z17 = buf_set_byte(b, off + 17, 67) + (z16 & 0) in
+  let z18 = buf_set_byte(b, off + 18, 95) + (z17 & 0) in
+  let z19 = buf_set_byte(b, off + 19, 80) + (z18 & 0) in
+  let z20 = buf_set_byte(b, off + 20, 82) + (z19 & 0) in
+  let z21 = buf_set_byte(b, off + 21, 79) + (z20 & 0) in
+  let z22 = buf_set_byte(b, off + 22, 79) + (z21 & 0) in
+  let z23 = buf_set_byte(b, off + 23, 70) + (z22 & 0) in
+  let z24 = buf_set_byte(b, off + 24, 95) + (z23 & 0) in
+  let z25 = buf_set_byte(b, off + 25, 80) + (z24 & 0) in
+  let z26 = buf_set_byte(b, off + 26, 65) + (z25 & 0) in
+  let z27 = buf_set_byte(b, off + 27, 83) + (z26 & 0) in
+  let z28 = buf_set_byte(b, off + 28, 83) + (z27 & 0) in
+  let z29 = buf_set_byte(b, off + 29, 0) + (z28 & 0) in
+  (29) + (z29 & 0);
 
 effect(mmap)
 fn lit_fail_hdr(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 90) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 69) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 82) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 79) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 95) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 78) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 79) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 68) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 69) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 95) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 72) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, off + 11, 69) : 0 in
-  let z12 = z11 != 999999999 ? buf_set_byte(b, off + 12, 82) : 0 in
-  let z13 = z12 != 999999999 ? buf_set_byte(b, off + 13, 77) : 0 in
-  let z14 = z13 != 999999999 ? buf_set_byte(b, off + 14, 69) : 0 in
-  let z15 = z14 != 999999999 ? buf_set_byte(b, off + 15, 84) : 0 in
-  let z16 = z15 != 999999999 ? buf_set_byte(b, off + 16, 73) : 0 in
-  let z17 = z16 != 999999999 ? buf_set_byte(b, off + 17, 67) : 0 in
-  let z18 = z17 != 999999999 ? buf_set_byte(b, off + 18, 95) : 0 in
-  let z19 = z18 != 999999999 ? buf_set_byte(b, off + 19, 80) : 0 in
-  let z20 = z19 != 999999999 ? buf_set_byte(b, off + 20, 82) : 0 in
-  let z21 = z20 != 999999999 ? buf_set_byte(b, off + 21, 79) : 0 in
-  let z22 = z21 != 999999999 ? buf_set_byte(b, off + 22, 79) : 0 in
-  let z23 = z22 != 999999999 ? buf_set_byte(b, off + 23, 70) : 0 in
-  let z24 = z23 != 999999999 ? buf_set_byte(b, off + 24, 95) : 0 in
-  let z25 = z24 != 999999999 ? buf_set_byte(b, off + 25, 70) : 0 in
-  let z26 = z25 != 999999999 ? buf_set_byte(b, off + 26, 65) : 0 in
-  let z27 = z26 != 999999999 ? buf_set_byte(b, off + 27, 73) : 0 in
-  let z28 = z27 != 999999999 ? buf_set_byte(b, off + 28, 76) : 0 in
-  let z29 = z28 != 999999999 ? buf_set_byte(b, off + 29, 0) : 0 in
-  z29 != 999999999 ? 29 : 29;
+  let z1 = buf_set_byte(b, off + 1, 69) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 82) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 79) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 95) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 78) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 79) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 68) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 69) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 95) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 72) + (z9 & 0) in
+  let z11 = buf_set_byte(b, off + 11, 69) + (z10 & 0) in
+  let z12 = buf_set_byte(b, off + 12, 82) + (z11 & 0) in
+  let z13 = buf_set_byte(b, off + 13, 77) + (z12 & 0) in
+  let z14 = buf_set_byte(b, off + 14, 69) + (z13 & 0) in
+  let z15 = buf_set_byte(b, off + 15, 84) + (z14 & 0) in
+  let z16 = buf_set_byte(b, off + 16, 73) + (z15 & 0) in
+  let z17 = buf_set_byte(b, off + 17, 67) + (z16 & 0) in
+  let z18 = buf_set_byte(b, off + 18, 95) + (z17 & 0) in
+  let z19 = buf_set_byte(b, off + 19, 80) + (z18 & 0) in
+  let z20 = buf_set_byte(b, off + 20, 82) + (z19 & 0) in
+  let z21 = buf_set_byte(b, off + 21, 79) + (z20 & 0) in
+  let z22 = buf_set_byte(b, off + 22, 79) + (z21 & 0) in
+  let z23 = buf_set_byte(b, off + 23, 70) + (z22 & 0) in
+  let z24 = buf_set_byte(b, off + 24, 95) + (z23 & 0) in
+  let z25 = buf_set_byte(b, off + 25, 70) + (z24 & 0) in
+  let z26 = buf_set_byte(b, off + 26, 65) + (z25 & 0) in
+  let z27 = buf_set_byte(b, off + 27, 73) + (z26 & 0) in
+  let z28 = buf_set_byte(b, off + 28, 76) + (z27 & 0) in
+  let z29 = buf_set_byte(b, off + 29, 0) + (z28 & 0) in
+  (29) + (z29 & 0);
 
 effect(mmap)
 fn lit_passed_s(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 32) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 112) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 97) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 115) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 115) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 101) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 100) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 61) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 0) : 0 in
-  z8 != 999999999 ? 8 : 8;
+  let z1 = buf_set_byte(b, off + 1, 112) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 97) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 115) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 115) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 101) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 100) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 61) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 0) + (z7 & 0) in
+  (8) + (z8 & 0);
 
 effect(mmap)
 fn lit_failed_s(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 47) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 49) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 56) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 32) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 102) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 97) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 105) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 108) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 101) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 100) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 61) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, off + 11, 0) : 0 in
-  z11 != 999999999 ? 11 : 11;
+  let z1 = buf_set_byte(b, off + 1, 49) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 56) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 32) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 102) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 97) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 105) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 108) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 101) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 100) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 61) + (z9 & 0) in
+  let z11 = buf_set_byte(b, off + 11, 0) + (z10 & 0) in
+  (11) + (z11 & 0);
 
 effect(mmap)
 fn lit_ms_s(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 32) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 109) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 115) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 61) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 0) : 0 in
-  z4 != 999999999 ? 4 : 4;
+  let z1 = buf_set_byte(b, off + 1, 109) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 115) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 61) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 0) + (z3 & 0) in
+  (4) + (z4 & 0);
 
 effect(mmap)
 fn lit_tail_s(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 32) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 111) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 95) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 110) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 111) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 102) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 111) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 108) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 108) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 111) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 119) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, off + 11, 61) : 0 in
-  let z12 = z11 != 999999999 ? buf_set_byte(b, off + 12, 48) : 0 in
-  let z13 = z12 != 999999999 ? buf_set_byte(b, off + 13, 52) : 0 in
-  let z14 = z13 != 999999999 ? buf_set_byte(b, off + 14, 48) : 0 in
-  let z15 = z14 != 999999999 ? buf_set_byte(b, off + 15, 48) : 0 in
-  let z16 = z15 != 999999999 ? buf_set_byte(b, off + 16, 48) : 0 in
-  let z17 = z16 != 999999999 ? buf_set_byte(b, off + 17, 48) : 0 in
-  let z18 = z17 != 999999999 ? buf_set_byte(b, off + 18, 48) : 0 in
-  let z19 = z18 != 999999999 ? buf_set_byte(b, off + 19, 32) : 0 in
-  let z20 = z19 != 999999999 ? buf_set_byte(b, off + 20, 101) : 0 in
-  let z21 = z20 != 999999999 ? buf_set_byte(b, off + 21, 110) : 0 in
-  let z22 = z21 != 999999999 ? buf_set_byte(b, off + 22, 118) : 0 in
-  let z23 = z22 != 999999999 ? buf_set_byte(b, off + 23, 61) : 0 in
-  let z24 = z23 != 999999999 ? buf_set_byte(b, off + 24, 101) : 0 in
-  let z25 = z24 != 999999999 ? buf_set_byte(b, off + 25, 109) : 0 in
-  let z26 = z25 != 999999999 ? buf_set_byte(b, off + 26, 112) : 0 in
-  let z27 = z26 != 999999999 ? buf_set_byte(b, off + 27, 116) : 0 in
-  let z28 = z27 != 999999999 ? buf_set_byte(b, off + 28, 121) : 0 in
-  let z29 = z28 != 999999999 ? buf_set_byte(b, off + 29, 32) : 0 in
-  let z30 = z29 != 999999999 ? buf_set_byte(b, off + 30, 122) : 0 in
-  let z31 = z30 != 999999999 ? buf_set_byte(b, off + 31, 101) : 0 in
-  let z32 = z31 != 999999999 ? buf_set_byte(b, off + 32, 114) : 0 in
-  let z33 = z32 != 999999999 ? buf_set_byte(b, off + 33, 111) : 0 in
-  let z34 = z33 != 999999999 ? buf_set_byte(b, off + 34, 95) : 0 in
-  let z35 = z34 != 999999999 ? buf_set_byte(b, off + 35, 110) : 0 in
-  let z36 = z35 != 999999999 ? buf_set_byte(b, off + 36, 111) : 0 in
-  let z37 = z36 != 999999999 ? buf_set_byte(b, off + 37, 100) : 0 in
-  let z38 = z37 != 999999999 ? buf_set_byte(b, off + 38, 101) : 0 in
-  let z39 = z38 != 999999999 ? buf_set_byte(b, off + 39, 61) : 0 in
-  let z40 = z39 != 999999999 ? buf_set_byte(b, off + 40, 116) : 0 in
-  let z41 = z40 != 999999999 ? buf_set_byte(b, off + 41, 114) : 0 in
-  let z42 = z41 != 999999999 ? buf_set_byte(b, off + 42, 117) : 0 in
-  let z43 = z42 != 999999999 ? buf_set_byte(b, off + 43, 101) : 0 in
-  let z44 = z43 != 999999999 ? buf_set_byte(b, off + 44, 32) : 0 in
-  let z45 = z44 != 999999999 ? buf_set_byte(b, off + 45, 122) : 0 in
-  let z46 = z45 != 999999999 ? buf_set_byte(b, off + 46, 101) : 0 in
-  let z47 = z46 != 999999999 ? buf_set_byte(b, off + 47, 114) : 0 in
-  let z48 = z47 != 999999999 ? buf_set_byte(b, off + 48, 111) : 0 in
-  let z49 = z48 != 999999999 ? buf_set_byte(b, off + 49, 95) : 0 in
-  let z50 = z49 != 999999999 ? buf_set_byte(b, off + 50, 112) : 0 in
-  let z51 = z50 != 999999999 ? buf_set_byte(b, off + 51, 121) : 0 in
-  let z52 = z51 != 999999999 ? buf_set_byte(b, off + 52, 116) : 0 in
-  let z53 = z52 != 999999999 ? buf_set_byte(b, off + 53, 104) : 0 in
-  let z54 = z53 != 999999999 ? buf_set_byte(b, off + 54, 111) : 0 in
-  let z55 = z54 != 999999999 ? buf_set_byte(b, off + 55, 110) : 0 in
-  let z56 = z55 != 999999999 ? buf_set_byte(b, off + 56, 61) : 0 in
-  let z57 = z56 != 999999999 ? buf_set_byte(b, off + 57, 116) : 0 in
-  let z58 = z57 != 999999999 ? buf_set_byte(b, off + 58, 114) : 0 in
-  let z59 = z58 != 999999999 ? buf_set_byte(b, off + 59, 117) : 0 in
-  let z60 = z59 != 999999999 ? buf_set_byte(b, off + 60, 101) : 0 in
-  let z61 = z60 != 999999999 ? buf_set_byte(b, off + 61, 10) : 0 in
-  let z62 = z61 != 999999999 ? buf_set_byte(b, off + 62, 0) : 0 in
-  z62 != 999999999 ? 62 : 62;
+  let z1 = buf_set_byte(b, off + 1, 111) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 95) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 110) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 111) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 102) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 111) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 108) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 108) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 111) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 119) + (z9 & 0) in
+  let z11 = buf_set_byte(b, off + 11, 61) + (z10 & 0) in
+  let z12 = buf_set_byte(b, off + 12, 48) + (z11 & 0) in
+  let z13 = buf_set_byte(b, off + 13, 52) + (z12 & 0) in
+  let z14 = buf_set_byte(b, off + 14, 48) + (z13 & 0) in
+  let z15 = buf_set_byte(b, off + 15, 48) + (z14 & 0) in
+  let z16 = buf_set_byte(b, off + 16, 48) + (z15 & 0) in
+  let z17 = buf_set_byte(b, off + 17, 48) + (z16 & 0) in
+  let z18 = buf_set_byte(b, off + 18, 48) + (z17 & 0) in
+  let z19 = buf_set_byte(b, off + 19, 32) + (z18 & 0) in
+  let z20 = buf_set_byte(b, off + 20, 101) + (z19 & 0) in
+  let z21 = buf_set_byte(b, off + 21, 110) + (z20 & 0) in
+  let z22 = buf_set_byte(b, off + 22, 118) + (z21 & 0) in
+  let z23 = buf_set_byte(b, off + 23, 61) + (z22 & 0) in
+  let z24 = buf_set_byte(b, off + 24, 101) + (z23 & 0) in
+  let z25 = buf_set_byte(b, off + 25, 109) + (z24 & 0) in
+  let z26 = buf_set_byte(b, off + 26, 112) + (z25 & 0) in
+  let z27 = buf_set_byte(b, off + 27, 116) + (z26 & 0) in
+  let z28 = buf_set_byte(b, off + 28, 121) + (z27 & 0) in
+  let z29 = buf_set_byte(b, off + 29, 32) + (z28 & 0) in
+  let z30 = buf_set_byte(b, off + 30, 122) + (z29 & 0) in
+  let z31 = buf_set_byte(b, off + 31, 101) + (z30 & 0) in
+  let z32 = buf_set_byte(b, off + 32, 114) + (z31 & 0) in
+  let z33 = buf_set_byte(b, off + 33, 111) + (z32 & 0) in
+  let z34 = buf_set_byte(b, off + 34, 95) + (z33 & 0) in
+  let z35 = buf_set_byte(b, off + 35, 110) + (z34 & 0) in
+  let z36 = buf_set_byte(b, off + 36, 111) + (z35 & 0) in
+  let z37 = buf_set_byte(b, off + 37, 100) + (z36 & 0) in
+  let z38 = buf_set_byte(b, off + 38, 101) + (z37 & 0) in
+  let z39 = buf_set_byte(b, off + 39, 61) + (z38 & 0) in
+  let z40 = buf_set_byte(b, off + 40, 116) + (z39 & 0) in
+  let z41 = buf_set_byte(b, off + 41, 114) + (z40 & 0) in
+  let z42 = buf_set_byte(b, off + 42, 117) + (z41 & 0) in
+  let z43 = buf_set_byte(b, off + 43, 101) + (z42 & 0) in
+  let z44 = buf_set_byte(b, off + 44, 32) + (z43 & 0) in
+  let z45 = buf_set_byte(b, off + 45, 122) + (z44 & 0) in
+  let z46 = buf_set_byte(b, off + 46, 101) + (z45 & 0) in
+  let z47 = buf_set_byte(b, off + 47, 114) + (z46 & 0) in
+  let z48 = buf_set_byte(b, off + 48, 111) + (z47 & 0) in
+  let z49 = buf_set_byte(b, off + 49, 95) + (z48 & 0) in
+  let z50 = buf_set_byte(b, off + 50, 112) + (z49 & 0) in
+  let z51 = buf_set_byte(b, off + 51, 121) + (z50 & 0) in
+  let z52 = buf_set_byte(b, off + 52, 116) + (z51 & 0) in
+  let z53 = buf_set_byte(b, off + 53, 104) + (z52 & 0) in
+  let z54 = buf_set_byte(b, off + 54, 111) + (z53 & 0) in
+  let z55 = buf_set_byte(b, off + 55, 110) + (z54 & 0) in
+  let z56 = buf_set_byte(b, off + 56, 61) + (z55 & 0) in
+  let z57 = buf_set_byte(b, off + 57, 116) + (z56 & 0) in
+  let z58 = buf_set_byte(b, off + 58, 114) + (z57 & 0) in
+  let z59 = buf_set_byte(b, off + 59, 117) + (z58 & 0) in
+  let z60 = buf_set_byte(b, off + 60, 101) + (z59 & 0) in
+  let z61 = buf_set_byte(b, off + 61, 10) + (z60 & 0) in
+  let z62 = buf_set_byte(b, off + 62, 0) + (z61 & 0) in
+  (62) + (z62 & 0);
 
 effect(mmap)
 fn lit_tab(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 9) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 0) : 0 in
-  z1 != 999999999 ? 1 : 1;
+  let z1 = buf_set_byte(b, off + 1, 0) + (z0 & 0) in
+  (1) + (z1 & 0);
 
 effect(mmap)
 fn lit_nl(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 10) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 0) : 0 in
-  z1 != 999999999 ? 1 : 1;
+  let z1 = buf_set_byte(b, off + 1, 0) + (z0 & 0) in
+  (1) + (z1 & 0);
 
 effect(mmap)
 fn lit_lbl_0(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 103) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 115) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 95) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 100) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 111) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 99) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 116) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 111) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 114) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 0) : 0 in
-  z9 != 999999999 ? 9 : 9;
+  let z1 = buf_set_byte(b, off + 1, 115) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 95) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 100) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 111) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 99) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 116) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 111) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 114) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 0) + (z8 & 0) in
+  (9) + (z9 & 0);
 
 effect(mmap)
 fn lit_pth_0(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 46) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 47) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 115) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 101) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 108) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 102) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 104) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 111) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 115) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 116) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 45) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, off + 11, 112) : 0 in
-  let z12 = z11 != 999999999 ? buf_set_byte(b, off + 12, 117) : 0 in
-  let z13 = z12 != 999999999 ? buf_set_byte(b, off + 13, 114) : 0 in
-  let z14 = z13 != 999999999 ? buf_set_byte(b, off + 14, 101) : 0 in
-  let z15 = z14 != 999999999 ? buf_set_byte(b, off + 15, 45) : 0 in
-  let z16 = z15 != 999999999 ? buf_set_byte(b, off + 16, 103) : 0 in
-  let z17 = z16 != 999999999 ? buf_set_byte(b, off + 17, 115) : 0 in
-  let z18 = z17 != 999999999 ? buf_set_byte(b, off + 18, 47) : 0 in
-  let z19 = z18 != 999999999 ? buf_set_byte(b, off + 19, 114) : 0 in
-  let z20 = z19 != 999999999 ? buf_set_byte(b, off + 20, 117) : 0 in
-  let z21 = z20 != 999999999 ? buf_set_byte(b, off + 21, 110) : 0 in
-  let z22 = z21 != 999999999 ? buf_set_byte(b, off + 22, 116) : 0 in
-  let z23 = z22 != 999999999 ? buf_set_byte(b, off + 23, 105) : 0 in
-  let z24 = z23 != 999999999 ? buf_set_byte(b, off + 24, 109) : 0 in
-  let z25 = z24 != 999999999 ? buf_set_byte(b, off + 25, 101) : 0 in
-  let z26 = z25 != 999999999 ? buf_set_byte(b, off + 26, 47) : 0 in
-  let z27 = z26 != 999999999 ? buf_set_byte(b, off + 27, 103) : 0 in
-  let z28 = z27 != 999999999 ? buf_set_byte(b, off + 28, 115) : 0 in
-  let z29 = z28 != 999999999 ? buf_set_byte(b, off + 29, 95) : 0 in
-  let z30 = z29 != 999999999 ? buf_set_byte(b, off + 30, 100) : 0 in
-  let z31 = z30 != 999999999 ? buf_set_byte(b, off + 31, 111) : 0 in
-  let z32 = z31 != 999999999 ? buf_set_byte(b, off + 32, 99) : 0 in
-  let z33 = z32 != 999999999 ? buf_set_byte(b, off + 33, 116) : 0 in
-  let z34 = z33 != 999999999 ? buf_set_byte(b, off + 34, 111) : 0 in
-  let z35 = z34 != 999999999 ? buf_set_byte(b, off + 35, 114) : 0 in
-  let z36 = z35 != 999999999 ? buf_set_byte(b, off + 36, 46) : 0 in
-  let z37 = z36 != 999999999 ? buf_set_byte(b, off + 37, 101) : 0 in
-  let z38 = z37 != 999999999 ? buf_set_byte(b, off + 38, 108) : 0 in
-  let z39 = z38 != 999999999 ? buf_set_byte(b, off + 39, 102) : 0 in
-  let z40 = z39 != 999999999 ? buf_set_byte(b, off + 40, 0) : 0 in
-  z40 != 999999999 ? 40 : 40;
+  let z1 = buf_set_byte(b, off + 1, 47) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 115) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 101) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 108) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 102) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 104) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 111) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 115) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 116) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 45) + (z9 & 0) in
+  let z11 = buf_set_byte(b, off + 11, 112) + (z10 & 0) in
+  let z12 = buf_set_byte(b, off + 12, 117) + (z11 & 0) in
+  let z13 = buf_set_byte(b, off + 13, 114) + (z12 & 0) in
+  let z14 = buf_set_byte(b, off + 14, 101) + (z13 & 0) in
+  let z15 = buf_set_byte(b, off + 15, 45) + (z14 & 0) in
+  let z16 = buf_set_byte(b, off + 16, 103) + (z15 & 0) in
+  let z17 = buf_set_byte(b, off + 17, 115) + (z16 & 0) in
+  let z18 = buf_set_byte(b, off + 18, 47) + (z17 & 0) in
+  let z19 = buf_set_byte(b, off + 19, 114) + (z18 & 0) in
+  let z20 = buf_set_byte(b, off + 20, 117) + (z19 & 0) in
+  let z21 = buf_set_byte(b, off + 21, 110) + (z20 & 0) in
+  let z22 = buf_set_byte(b, off + 22, 116) + (z21 & 0) in
+  let z23 = buf_set_byte(b, off + 23, 105) + (z22 & 0) in
+  let z24 = buf_set_byte(b, off + 24, 109) + (z23 & 0) in
+  let z25 = buf_set_byte(b, off + 25, 101) + (z24 & 0) in
+  let z26 = buf_set_byte(b, off + 26, 47) + (z25 & 0) in
+  let z27 = buf_set_byte(b, off + 27, 103) + (z26 & 0) in
+  let z28 = buf_set_byte(b, off + 28, 115) + (z27 & 0) in
+  let z29 = buf_set_byte(b, off + 29, 95) + (z28 & 0) in
+  let z30 = buf_set_byte(b, off + 30, 100) + (z29 & 0) in
+  let z31 = buf_set_byte(b, off + 31, 111) + (z30 & 0) in
+  let z32 = buf_set_byte(b, off + 32, 99) + (z31 & 0) in
+  let z33 = buf_set_byte(b, off + 33, 116) + (z32 & 0) in
+  let z34 = buf_set_byte(b, off + 34, 111) + (z33 & 0) in
+  let z35 = buf_set_byte(b, off + 35, 114) + (z34 & 0) in
+  let z36 = buf_set_byte(b, off + 36, 46) + (z35 & 0) in
+  let z37 = buf_set_byte(b, off + 37, 101) + (z36 & 0) in
+  let z38 = buf_set_byte(b, off + 38, 108) + (z37 & 0) in
+  let z39 = buf_set_byte(b, off + 39, 102) + (z38 & 0) in
+  let z40 = buf_set_byte(b, off + 40, 0) + (z39 & 0) in
+  (40) + (z40 & 0);
 
 effect(mmap)
 fn lit_arg_0_0(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 45) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 45) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 115) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 101) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 108) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 102) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 116) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 101) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 115) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 116) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 0) : 0 in
-  z10 != 999999999 ? 10 : 10;
+  let z1 = buf_set_byte(b, off + 1, 45) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 115) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 101) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 108) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 102) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 116) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 101) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 115) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 116) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 0) + (z9 & 0) in
+  (10) + (z10 & 0);
 
 effect(mmap)
 fn lit_lbl_1(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 103) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 115) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 95) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 100) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 114) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 105) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 118) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 101) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 114) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 95) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 112) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, off + 11, 51) : 0 in
-  let z12 = z11 != 999999999 ? buf_set_byte(b, off + 12, 95) : 0 in
-  let z13 = z12 != 999999999 ? buf_set_byte(b, off + 13, 102) : 0 in
-  let z14 = z13 != 999999999 ? buf_set_byte(b, off + 14, 112) : 0 in
-  let z15 = z14 != 999999999 ? buf_set_byte(b, off + 15, 0) : 0 in
-  z15 != 999999999 ? 15 : 15;
+  let z1 = buf_set_byte(b, off + 1, 115) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 95) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 100) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 114) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 105) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 118) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 101) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 114) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 95) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 112) + (z9 & 0) in
+  let z11 = buf_set_byte(b, off + 11, 51) + (z10 & 0) in
+  let z12 = buf_set_byte(b, off + 12, 95) + (z11 & 0) in
+  let z13 = buf_set_byte(b, off + 13, 102) + (z12 & 0) in
+  let z14 = buf_set_byte(b, off + 14, 112) + (z13 & 0) in
+  let z15 = buf_set_byte(b, off + 15, 0) + (z14 & 0) in
+  (15) + (z15 & 0);
 
 effect(mmap)
 fn lit_pth_1(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 46) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 47) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 115) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 101) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 108) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 102) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 104) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 111) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 115) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 116) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 45) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, off + 11, 112) : 0 in
-  let z12 = z11 != 999999999 ? buf_set_byte(b, off + 12, 117) : 0 in
-  let z13 = z12 != 999999999 ? buf_set_byte(b, off + 13, 114) : 0 in
-  let z14 = z13 != 999999999 ? buf_set_byte(b, off + 14, 101) : 0 in
-  let z15 = z14 != 999999999 ? buf_set_byte(b, off + 15, 45) : 0 in
-  let z16 = z15 != 999999999 ? buf_set_byte(b, off + 16, 103) : 0 in
-  let z17 = z16 != 999999999 ? buf_set_byte(b, off + 17, 115) : 0 in
-  let z18 = z17 != 999999999 ? buf_set_byte(b, off + 18, 47) : 0 in
-  let z19 = z18 != 999999999 ? buf_set_byte(b, off + 19, 114) : 0 in
-  let z20 = z19 != 999999999 ? buf_set_byte(b, off + 20, 117) : 0 in
-  let z21 = z20 != 999999999 ? buf_set_byte(b, off + 21, 110) : 0 in
-  let z22 = z21 != 999999999 ? buf_set_byte(b, off + 22, 116) : 0 in
-  let z23 = z22 != 999999999 ? buf_set_byte(b, off + 23, 105) : 0 in
-  let z24 = z23 != 999999999 ? buf_set_byte(b, off + 24, 109) : 0 in
-  let z25 = z24 != 999999999 ? buf_set_byte(b, off + 25, 101) : 0 in
-  let z26 = z25 != 999999999 ? buf_set_byte(b, off + 26, 47) : 0 in
-  let z27 = z26 != 999999999 ? buf_set_byte(b, off + 27, 103) : 0 in
-  let z28 = z27 != 999999999 ? buf_set_byte(b, off + 28, 115) : 0 in
-  let z29 = z28 != 999999999 ? buf_set_byte(b, off + 29, 95) : 0 in
-  let z30 = z29 != 999999999 ? buf_set_byte(b, off + 30, 100) : 0 in
-  let z31 = z30 != 999999999 ? buf_set_byte(b, off + 31, 114) : 0 in
-  let z32 = z31 != 999999999 ? buf_set_byte(b, off + 32, 105) : 0 in
-  let z33 = z32 != 999999999 ? buf_set_byte(b, off + 33, 118) : 0 in
-  let z34 = z33 != 999999999 ? buf_set_byte(b, off + 34, 101) : 0 in
-  let z35 = z34 != 999999999 ? buf_set_byte(b, off + 35, 114) : 0 in
-  let z36 = z35 != 999999999 ? buf_set_byte(b, off + 36, 95) : 0 in
-  let z37 = z36 != 999999999 ? buf_set_byte(b, off + 37, 112) : 0 in
-  let z38 = z37 != 999999999 ? buf_set_byte(b, off + 38, 51) : 0 in
-  let z39 = z38 != 999999999 ? buf_set_byte(b, off + 39, 46) : 0 in
-  let z40 = z39 != 999999999 ? buf_set_byte(b, off + 40, 101) : 0 in
-  let z41 = z40 != 999999999 ? buf_set_byte(b, off + 41, 108) : 0 in
-  let z42 = z41 != 999999999 ? buf_set_byte(b, off + 42, 102) : 0 in
-  let z43 = z42 != 999999999 ? buf_set_byte(b, off + 43, 0) : 0 in
-  z43 != 999999999 ? 43 : 43;
+  let z1 = buf_set_byte(b, off + 1, 47) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 115) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 101) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 108) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 102) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 104) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 111) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 115) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 116) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 45) + (z9 & 0) in
+  let z11 = buf_set_byte(b, off + 11, 112) + (z10 & 0) in
+  let z12 = buf_set_byte(b, off + 12, 117) + (z11 & 0) in
+  let z13 = buf_set_byte(b, off + 13, 114) + (z12 & 0) in
+  let z14 = buf_set_byte(b, off + 14, 101) + (z13 & 0) in
+  let z15 = buf_set_byte(b, off + 15, 45) + (z14 & 0) in
+  let z16 = buf_set_byte(b, off + 16, 103) + (z15 & 0) in
+  let z17 = buf_set_byte(b, off + 17, 115) + (z16 & 0) in
+  let z18 = buf_set_byte(b, off + 18, 47) + (z17 & 0) in
+  let z19 = buf_set_byte(b, off + 19, 114) + (z18 & 0) in
+  let z20 = buf_set_byte(b, off + 20, 117) + (z19 & 0) in
+  let z21 = buf_set_byte(b, off + 21, 110) + (z20 & 0) in
+  let z22 = buf_set_byte(b, off + 22, 116) + (z21 & 0) in
+  let z23 = buf_set_byte(b, off + 23, 105) + (z22 & 0) in
+  let z24 = buf_set_byte(b, off + 24, 109) + (z23 & 0) in
+  let z25 = buf_set_byte(b, off + 25, 101) + (z24 & 0) in
+  let z26 = buf_set_byte(b, off + 26, 47) + (z25 & 0) in
+  let z27 = buf_set_byte(b, off + 27, 103) + (z26 & 0) in
+  let z28 = buf_set_byte(b, off + 28, 115) + (z27 & 0) in
+  let z29 = buf_set_byte(b, off + 29, 95) + (z28 & 0) in
+  let z30 = buf_set_byte(b, off + 30, 100) + (z29 & 0) in
+  let z31 = buf_set_byte(b, off + 31, 114) + (z30 & 0) in
+  let z32 = buf_set_byte(b, off + 32, 105) + (z31 & 0) in
+  let z33 = buf_set_byte(b, off + 33, 118) + (z32 & 0) in
+  let z34 = buf_set_byte(b, off + 34, 101) + (z33 & 0) in
+  let z35 = buf_set_byte(b, off + 35, 114) + (z34 & 0) in
+  let z36 = buf_set_byte(b, off + 36, 95) + (z35 & 0) in
+  let z37 = buf_set_byte(b, off + 37, 112) + (z36 & 0) in
+  let z38 = buf_set_byte(b, off + 38, 51) + (z37 & 0) in
+  let z39 = buf_set_byte(b, off + 39, 46) + (z38 & 0) in
+  let z40 = buf_set_byte(b, off + 40, 101) + (z39 & 0) in
+  let z41 = buf_set_byte(b, off + 41, 108) + (z40 & 0) in
+  let z42 = buf_set_byte(b, off + 42, 102) + (z41 & 0) in
+  let z43 = buf_set_byte(b, off + 43, 0) + (z42 & 0) in
+  (43) + (z43 & 0);
 
 effect(mmap)
 fn lit_arg_1_0(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 45) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 45) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 102) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 105) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 120) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 101) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 100) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 45) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 112) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 111) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 105) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, off + 11, 110) : 0 in
-  let z12 = z11 != 999999999 ? buf_set_byte(b, off + 12, 116) : 0 in
-  let z13 = z12 != 999999999 ? buf_set_byte(b, off + 13, 0) : 0 in
-  z13 != 999999999 ? 13 : 13;
+  let z1 = buf_set_byte(b, off + 1, 45) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 102) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 105) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 120) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 101) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 100) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 45) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 112) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 111) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 105) + (z9 & 0) in
+  let z11 = buf_set_byte(b, off + 11, 110) + (z10 & 0) in
+  let z12 = buf_set_byte(b, off + 12, 116) + (z11 & 0) in
+  let z13 = buf_set_byte(b, off + 13, 0) + (z12 & 0) in
+  (13) + (z13 & 0);
 
 effect(mmap)
 fn lit_lbl_2(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 117) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 110) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 105) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 102) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 105) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 101) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 100) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 95) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 109) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 97) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 115) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, off + 11, 116) : 0 in
-  let z12 = z11 != 999999999 ? buf_set_byte(b, off + 12, 101) : 0 in
-  let z13 = z12 != 999999999 ? buf_set_byte(b, off + 13, 114) : 0 in
-  let z14 = z13 != 999999999 ? buf_set_byte(b, off + 14, 95) : 0 in
-  let z15 = z14 != 999999999 ? buf_set_byte(b, off + 15, 103) : 0 in
-  let z16 = z15 != 999999999 ? buf_set_byte(b, off + 16, 97) : 0 in
-  let z17 = z16 != 999999999 ? buf_set_byte(b, off + 17, 116) : 0 in
-  let z18 = z17 != 999999999 ? buf_set_byte(b, off + 18, 101) : 0 in
-  let z19 = z18 != 999999999 ? buf_set_byte(b, off + 19, 0) : 0 in
-  z19 != 999999999 ? 19 : 19;
+  let z1 = buf_set_byte(b, off + 1, 110) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 105) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 102) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 105) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 101) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 100) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 95) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 109) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 97) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 115) + (z9 & 0) in
+  let z11 = buf_set_byte(b, off + 11, 116) + (z10 & 0) in
+  let z12 = buf_set_byte(b, off + 12, 101) + (z11 & 0) in
+  let z13 = buf_set_byte(b, off + 13, 114) + (z12 & 0) in
+  let z14 = buf_set_byte(b, off + 14, 95) + (z13 & 0) in
+  let z15 = buf_set_byte(b, off + 15, 103) + (z14 & 0) in
+  let z16 = buf_set_byte(b, off + 16, 97) + (z15 & 0) in
+  let z17 = buf_set_byte(b, off + 17, 116) + (z16 & 0) in
+  let z18 = buf_set_byte(b, off + 18, 101) + (z17 & 0) in
+  let z19 = buf_set_byte(b, off + 19, 0) + (z18 & 0) in
+  (19) + (z19 & 0);
 
 effect(mmap)
 fn lit_pth_2(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 46) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 47) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 105) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 110) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 116) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 101) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 103) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 114) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 97) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 116) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 105) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, off + 11, 111) : 0 in
-  let z12 = z11 != 999999999 ? buf_set_byte(b, off + 12, 110) : 0 in
-  let z13 = z12 != 999999999 ? buf_set_byte(b, off + 13, 47) : 0 in
-  let z14 = z13 != 999999999 ? buf_set_byte(b, off + 14, 117) : 0 in
-  let z15 = z14 != 999999999 ? buf_set_byte(b, off + 15, 110) : 0 in
-  let z16 = z15 != 999999999 ? buf_set_byte(b, off + 16, 105) : 0 in
-  let z17 = z16 != 999999999 ? buf_set_byte(b, off + 17, 102) : 0 in
-  let z18 = z17 != 999999999 ? buf_set_byte(b, off + 18, 105) : 0 in
-  let z19 = z18 != 999999999 ? buf_set_byte(b, off + 19, 101) : 0 in
-  let z20 = z19 != 999999999 ? buf_set_byte(b, off + 20, 100) : 0 in
-  let z21 = z20 != 999999999 ? buf_set_byte(b, off + 21, 45) : 0 in
-  let z22 = z21 != 999999999 ? buf_set_byte(b, off + 22, 109) : 0 in
-  let z23 = z22 != 999999999 ? buf_set_byte(b, off + 23, 97) : 0 in
-  let z24 = z23 != 999999999 ? buf_set_byte(b, off + 24, 115) : 0 in
-  let z25 = z24 != 999999999 ? buf_set_byte(b, off + 25, 116) : 0 in
-  let z26 = z25 != 999999999 ? buf_set_byte(b, off + 26, 101) : 0 in
-  let z27 = z26 != 999999999 ? buf_set_byte(b, off + 27, 114) : 0 in
-  let z28 = z27 != 999999999 ? buf_set_byte(b, off + 28, 45) : 0 in
-  let z29 = z28 != 999999999 ? buf_set_byte(b, off + 29, 103) : 0 in
-  let z30 = z29 != 999999999 ? buf_set_byte(b, off + 30, 97) : 0 in
-  let z31 = z30 != 999999999 ? buf_set_byte(b, off + 31, 116) : 0 in
-  let z32 = z31 != 999999999 ? buf_set_byte(b, off + 32, 101) : 0 in
-  let z33 = z32 != 999999999 ? buf_set_byte(b, off + 33, 47) : 0 in
-  let z34 = z33 != 999999999 ? buf_set_byte(b, off + 34, 103) : 0 in
-  let z35 = z34 != 999999999 ? buf_set_byte(b, off + 35, 115) : 0 in
-  let z36 = z35 != 999999999 ? buf_set_byte(b, off + 36, 95) : 0 in
-  let z37 = z36 != 999999999 ? buf_set_byte(b, off + 37, 117) : 0 in
-  let z38 = z37 != 999999999 ? buf_set_byte(b, off + 38, 110) : 0 in
-  let z39 = z38 != 999999999 ? buf_set_byte(b, off + 39, 105) : 0 in
-  let z40 = z39 != 999999999 ? buf_set_byte(b, off + 40, 102) : 0 in
-  let z41 = z40 != 999999999 ? buf_set_byte(b, off + 41, 105) : 0 in
-  let z42 = z41 != 999999999 ? buf_set_byte(b, off + 42, 101) : 0 in
-  let z43 = z42 != 999999999 ? buf_set_byte(b, off + 43, 100) : 0 in
-  let z44 = z43 != 999999999 ? buf_set_byte(b, off + 44, 95) : 0 in
-  let z45 = z44 != 999999999 ? buf_set_byte(b, off + 45, 109) : 0 in
-  let z46 = z45 != 999999999 ? buf_set_byte(b, off + 46, 97) : 0 in
-  let z47 = z46 != 999999999 ? buf_set_byte(b, off + 47, 115) : 0 in
-  let z48 = z47 != 999999999 ? buf_set_byte(b, off + 48, 116) : 0 in
-  let z49 = z48 != 999999999 ? buf_set_byte(b, off + 49, 101) : 0 in
-  let z50 = z49 != 999999999 ? buf_set_byte(b, off + 50, 114) : 0 in
-  let z51 = z50 != 999999999 ? buf_set_byte(b, off + 51, 95) : 0 in
-  let z52 = z51 != 999999999 ? buf_set_byte(b, off + 52, 103) : 0 in
-  let z53 = z52 != 999999999 ? buf_set_byte(b, off + 53, 97) : 0 in
-  let z54 = z53 != 999999999 ? buf_set_byte(b, off + 54, 116) : 0 in
-  let z55 = z54 != 999999999 ? buf_set_byte(b, off + 55, 101) : 0 in
-  let z56 = z55 != 999999999 ? buf_set_byte(b, off + 56, 46) : 0 in
-  let z57 = z56 != 999999999 ? buf_set_byte(b, off + 57, 101) : 0 in
-  let z58 = z57 != 999999999 ? buf_set_byte(b, off + 58, 108) : 0 in
-  let z59 = z58 != 999999999 ? buf_set_byte(b, off + 59, 102) : 0 in
-  let z60 = z59 != 999999999 ? buf_set_byte(b, off + 60, 0) : 0 in
-  z60 != 999999999 ? 60 : 60;
+  let z1 = buf_set_byte(b, off + 1, 47) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 105) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 110) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 116) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 101) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 103) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 114) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 97) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 116) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 105) + (z9 & 0) in
+  let z11 = buf_set_byte(b, off + 11, 111) + (z10 & 0) in
+  let z12 = buf_set_byte(b, off + 12, 110) + (z11 & 0) in
+  let z13 = buf_set_byte(b, off + 13, 47) + (z12 & 0) in
+  let z14 = buf_set_byte(b, off + 14, 117) + (z13 & 0) in
+  let z15 = buf_set_byte(b, off + 15, 110) + (z14 & 0) in
+  let z16 = buf_set_byte(b, off + 16, 105) + (z15 & 0) in
+  let z17 = buf_set_byte(b, off + 17, 102) + (z16 & 0) in
+  let z18 = buf_set_byte(b, off + 18, 105) + (z17 & 0) in
+  let z19 = buf_set_byte(b, off + 19, 101) + (z18 & 0) in
+  let z20 = buf_set_byte(b, off + 20, 100) + (z19 & 0) in
+  let z21 = buf_set_byte(b, off + 21, 45) + (z20 & 0) in
+  let z22 = buf_set_byte(b, off + 22, 109) + (z21 & 0) in
+  let z23 = buf_set_byte(b, off + 23, 97) + (z22 & 0) in
+  let z24 = buf_set_byte(b, off + 24, 115) + (z23 & 0) in
+  let z25 = buf_set_byte(b, off + 25, 116) + (z24 & 0) in
+  let z26 = buf_set_byte(b, off + 26, 101) + (z25 & 0) in
+  let z27 = buf_set_byte(b, off + 27, 114) + (z26 & 0) in
+  let z28 = buf_set_byte(b, off + 28, 45) + (z27 & 0) in
+  let z29 = buf_set_byte(b, off + 29, 103) + (z28 & 0) in
+  let z30 = buf_set_byte(b, off + 30, 97) + (z29 & 0) in
+  let z31 = buf_set_byte(b, off + 31, 116) + (z30 & 0) in
+  let z32 = buf_set_byte(b, off + 32, 101) + (z31 & 0) in
+  let z33 = buf_set_byte(b, off + 33, 47) + (z32 & 0) in
+  let z34 = buf_set_byte(b, off + 34, 103) + (z33 & 0) in
+  let z35 = buf_set_byte(b, off + 35, 115) + (z34 & 0) in
+  let z36 = buf_set_byte(b, off + 36, 95) + (z35 & 0) in
+  let z37 = buf_set_byte(b, off + 37, 117) + (z36 & 0) in
+  let z38 = buf_set_byte(b, off + 38, 110) + (z37 & 0) in
+  let z39 = buf_set_byte(b, off + 39, 105) + (z38 & 0) in
+  let z40 = buf_set_byte(b, off + 40, 102) + (z39 & 0) in
+  let z41 = buf_set_byte(b, off + 41, 105) + (z40 & 0) in
+  let z42 = buf_set_byte(b, off + 42, 101) + (z41 & 0) in
+  let z43 = buf_set_byte(b, off + 43, 100) + (z42 & 0) in
+  let z44 = buf_set_byte(b, off + 44, 95) + (z43 & 0) in
+  let z45 = buf_set_byte(b, off + 45, 109) + (z44 & 0) in
+  let z46 = buf_set_byte(b, off + 46, 97) + (z45 & 0) in
+  let z47 = buf_set_byte(b, off + 47, 115) + (z46 & 0) in
+  let z48 = buf_set_byte(b, off + 48, 116) + (z47 & 0) in
+  let z49 = buf_set_byte(b, off + 49, 101) + (z48 & 0) in
+  let z50 = buf_set_byte(b, off + 50, 114) + (z49 & 0) in
+  let z51 = buf_set_byte(b, off + 51, 95) + (z50 & 0) in
+  let z52 = buf_set_byte(b, off + 52, 103) + (z51 & 0) in
+  let z53 = buf_set_byte(b, off + 53, 97) + (z52 & 0) in
+  let z54 = buf_set_byte(b, off + 54, 116) + (z53 & 0) in
+  let z55 = buf_set_byte(b, off + 55, 101) + (z54 & 0) in
+  let z56 = buf_set_byte(b, off + 56, 46) + (z55 & 0) in
+  let z57 = buf_set_byte(b, off + 57, 101) + (z56 & 0) in
+  let z58 = buf_set_byte(b, off + 58, 108) + (z57 & 0) in
+  let z59 = buf_set_byte(b, off + 59, 102) + (z58 & 0) in
+  let z60 = buf_set_byte(b, off + 60, 0) + (z59 & 0) in
+  (60) + (z60 & 0);
 
 effect(mmap)
 fn lit_lbl_3(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 108) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 105) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 118) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 101) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 95) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 110) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 111) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 100) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 101) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 95) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 97) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, off + 11, 117) : 0 in
-  let z12 = z11 != 999999999 ? buf_set_byte(b, off + 12, 100) : 0 in
-  let z13 = z12 != 999999999 ? buf_set_byte(b, off + 13, 105) : 0 in
-  let z14 = z13 != 999999999 ? buf_set_byte(b, off + 14, 116) : 0 in
-  let z15 = z14 != 999999999 ? buf_set_byte(b, off + 15, 0) : 0 in
-  z15 != 999999999 ? 15 : 15;
+  let z1 = buf_set_byte(b, off + 1, 105) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 118) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 101) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 95) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 110) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 111) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 100) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 101) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 95) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 97) + (z9 & 0) in
+  let z11 = buf_set_byte(b, off + 11, 117) + (z10 & 0) in
+  let z12 = buf_set_byte(b, off + 12, 100) + (z11 & 0) in
+  let z13 = buf_set_byte(b, off + 13, 105) + (z12 & 0) in
+  let z14 = buf_set_byte(b, off + 14, 116) + (z13 & 0) in
+  let z15 = buf_set_byte(b, off + 15, 0) + (z14 & 0) in
+  (15) + (z15 & 0);
 
 effect(mmap)
 fn lit_pth_3(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 46) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 47) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 105) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 110) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 116) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 101) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 103) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 114) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 97) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 116) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 105) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, off + 11, 111) : 0 in
-  let z12 = z11 != 999999999 ? buf_set_byte(b, off + 12, 110) : 0 in
-  let z13 = z12 != 999999999 ? buf_set_byte(b, off + 13, 47) : 0 in
-  let z14 = z13 != 999999999 ? buf_set_byte(b, off + 14, 108) : 0 in
-  let z15 = z14 != 999999999 ? buf_set_byte(b, off + 15, 105) : 0 in
-  let z16 = z15 != 999999999 ? buf_set_byte(b, off + 16, 118) : 0 in
-  let z17 = z16 != 999999999 ? buf_set_byte(b, off + 17, 101) : 0 in
-  let z18 = z17 != 999999999 ? buf_set_byte(b, off + 18, 45) : 0 in
-  let z19 = z18 != 999999999 ? buf_set_byte(b, off + 19, 110) : 0 in
-  let z20 = z19 != 999999999 ? buf_set_byte(b, off + 20, 111) : 0 in
-  let z21 = z20 != 999999999 ? buf_set_byte(b, off + 21, 100) : 0 in
-  let z22 = z21 != 999999999 ? buf_set_byte(b, off + 22, 101) : 0 in
-  let z23 = z22 != 999999999 ? buf_set_byte(b, off + 23, 45) : 0 in
-  let z24 = z23 != 999999999 ? buf_set_byte(b, off + 24, 97) : 0 in
-  let z25 = z24 != 999999999 ? buf_set_byte(b, off + 25, 117) : 0 in
-  let z26 = z25 != 999999999 ? buf_set_byte(b, off + 26, 100) : 0 in
-  let z27 = z26 != 999999999 ? buf_set_byte(b, off + 27, 105) : 0 in
-  let z28 = z27 != 999999999 ? buf_set_byte(b, off + 28, 116) : 0 in
-  let z29 = z28 != 999999999 ? buf_set_byte(b, off + 29, 47) : 0 in
-  let z30 = z29 != 999999999 ? buf_set_byte(b, off + 30, 103) : 0 in
-  let z31 = z30 != 999999999 ? buf_set_byte(b, off + 31, 115) : 0 in
-  let z32 = z31 != 999999999 ? buf_set_byte(b, off + 32, 95) : 0 in
-  let z33 = z32 != 999999999 ? buf_set_byte(b, off + 33, 108) : 0 in
-  let z34 = z33 != 999999999 ? buf_set_byte(b, off + 34, 105) : 0 in
-  let z35 = z34 != 999999999 ? buf_set_byte(b, off + 35, 118) : 0 in
-  let z36 = z35 != 999999999 ? buf_set_byte(b, off + 36, 101) : 0 in
-  let z37 = z36 != 999999999 ? buf_set_byte(b, off + 37, 95) : 0 in
-  let z38 = z37 != 999999999 ? buf_set_byte(b, off + 38, 110) : 0 in
-  let z39 = z38 != 999999999 ? buf_set_byte(b, off + 39, 111) : 0 in
-  let z40 = z39 != 999999999 ? buf_set_byte(b, off + 40, 100) : 0 in
-  let z41 = z40 != 999999999 ? buf_set_byte(b, off + 41, 101) : 0 in
-  let z42 = z41 != 999999999 ? buf_set_byte(b, off + 42, 95) : 0 in
-  let z43 = z42 != 999999999 ? buf_set_byte(b, off + 43, 97) : 0 in
-  let z44 = z43 != 999999999 ? buf_set_byte(b, off + 44, 117) : 0 in
-  let z45 = z44 != 999999999 ? buf_set_byte(b, off + 45, 100) : 0 in
-  let z46 = z45 != 999999999 ? buf_set_byte(b, off + 46, 105) : 0 in
-  let z47 = z46 != 999999999 ? buf_set_byte(b, off + 47, 116) : 0 in
-  let z48 = z47 != 999999999 ? buf_set_byte(b, off + 48, 46) : 0 in
-  let z49 = z48 != 999999999 ? buf_set_byte(b, off + 49, 101) : 0 in
-  let z50 = z49 != 999999999 ? buf_set_byte(b, off + 50, 108) : 0 in
-  let z51 = z50 != 999999999 ? buf_set_byte(b, off + 51, 102) : 0 in
-  let z52 = z51 != 999999999 ? buf_set_byte(b, off + 52, 0) : 0 in
-  z52 != 999999999 ? 52 : 52;
+  let z1 = buf_set_byte(b, off + 1, 47) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 105) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 110) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 116) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 101) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 103) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 114) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 97) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 116) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 105) + (z9 & 0) in
+  let z11 = buf_set_byte(b, off + 11, 111) + (z10 & 0) in
+  let z12 = buf_set_byte(b, off + 12, 110) + (z11 & 0) in
+  let z13 = buf_set_byte(b, off + 13, 47) + (z12 & 0) in
+  let z14 = buf_set_byte(b, off + 14, 108) + (z13 & 0) in
+  let z15 = buf_set_byte(b, off + 15, 105) + (z14 & 0) in
+  let z16 = buf_set_byte(b, off + 16, 118) + (z15 & 0) in
+  let z17 = buf_set_byte(b, off + 17, 101) + (z16 & 0) in
+  let z18 = buf_set_byte(b, off + 18, 45) + (z17 & 0) in
+  let z19 = buf_set_byte(b, off + 19, 110) + (z18 & 0) in
+  let z20 = buf_set_byte(b, off + 20, 111) + (z19 & 0) in
+  let z21 = buf_set_byte(b, off + 21, 100) + (z20 & 0) in
+  let z22 = buf_set_byte(b, off + 22, 101) + (z21 & 0) in
+  let z23 = buf_set_byte(b, off + 23, 45) + (z22 & 0) in
+  let z24 = buf_set_byte(b, off + 24, 97) + (z23 & 0) in
+  let z25 = buf_set_byte(b, off + 25, 117) + (z24 & 0) in
+  let z26 = buf_set_byte(b, off + 26, 100) + (z25 & 0) in
+  let z27 = buf_set_byte(b, off + 27, 105) + (z26 & 0) in
+  let z28 = buf_set_byte(b, off + 28, 116) + (z27 & 0) in
+  let z29 = buf_set_byte(b, off + 29, 47) + (z28 & 0) in
+  let z30 = buf_set_byte(b, off + 30, 103) + (z29 & 0) in
+  let z31 = buf_set_byte(b, off + 31, 115) + (z30 & 0) in
+  let z32 = buf_set_byte(b, off + 32, 95) + (z31 & 0) in
+  let z33 = buf_set_byte(b, off + 33, 108) + (z32 & 0) in
+  let z34 = buf_set_byte(b, off + 34, 105) + (z33 & 0) in
+  let z35 = buf_set_byte(b, off + 35, 118) + (z34 & 0) in
+  let z36 = buf_set_byte(b, off + 36, 101) + (z35 & 0) in
+  let z37 = buf_set_byte(b, off + 37, 95) + (z36 & 0) in
+  let z38 = buf_set_byte(b, off + 38, 110) + (z37 & 0) in
+  let z39 = buf_set_byte(b, off + 39, 111) + (z38 & 0) in
+  let z40 = buf_set_byte(b, off + 40, 100) + (z39 & 0) in
+  let z41 = buf_set_byte(b, off + 41, 101) + (z40 & 0) in
+  let z42 = buf_set_byte(b, off + 42, 95) + (z41 & 0) in
+  let z43 = buf_set_byte(b, off + 43, 97) + (z42 & 0) in
+  let z44 = buf_set_byte(b, off + 44, 117) + (z43 & 0) in
+  let z45 = buf_set_byte(b, off + 45, 100) + (z44 & 0) in
+  let z46 = buf_set_byte(b, off + 46, 105) + (z45 & 0) in
+  let z47 = buf_set_byte(b, off + 47, 116) + (z46 & 0) in
+  let z48 = buf_set_byte(b, off + 48, 46) + (z47 & 0) in
+  let z49 = buf_set_byte(b, off + 49, 101) + (z48 & 0) in
+  let z50 = buf_set_byte(b, off + 50, 108) + (z49 & 0) in
+  let z51 = buf_set_byte(b, off + 51, 102) + (z50 & 0) in
+  let z52 = buf_set_byte(b, off + 52, 0) + (z51 & 0) in
+  (52) + (z52 & 0);
 
 effect(mmap)
 fn lit_arg_3_0(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 115) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 117) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 109) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 109) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 97) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 114) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 121) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 0) : 0 in
-  z7 != 999999999 ? 7 : 7;
+  let z1 = buf_set_byte(b, off + 1, 117) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 109) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 109) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 97) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 114) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 121) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 0) + (z6 & 0) in
+  (7) + (z7 & 0);
 
 effect(mmap)
 fn lit_lbl_4(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 116) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 111) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 111) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 108) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 99) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 104) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 97) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 105) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 110) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 95) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 102) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, off + 11, 117) : 0 in
-  let z12 = z11 != 999999999 ? buf_set_byte(b, off + 12, 122) : 0 in
-  let z13 = z12 != 999999999 ? buf_set_byte(b, off + 13, 122) : 0 in
-  let z14 = z13 != 999999999 ? buf_set_byte(b, off + 14, 95) : 0 in
-  let z15 = z14 != 999999999 ? buf_set_byte(b, off + 15, 114) : 0 in
-  let z16 = z15 != 999999999 ? buf_set_byte(b, off + 16, 101) : 0 in
-  let z17 = z16 != 999999999 ? buf_set_byte(b, off + 17, 112) : 0 in
-  let z18 = z17 != 999999999 ? buf_set_byte(b, off + 18, 114) : 0 in
-  let z19 = z18 != 999999999 ? buf_set_byte(b, off + 19, 111) : 0 in
-  let z20 = z19 != 999999999 ? buf_set_byte(b, off + 20, 0) : 0 in
-  z20 != 999999999 ? 20 : 20;
+  let z1 = buf_set_byte(b, off + 1, 111) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 111) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 108) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 99) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 104) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 97) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 105) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 110) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 95) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 102) + (z9 & 0) in
+  let z11 = buf_set_byte(b, off + 11, 117) + (z10 & 0) in
+  let z12 = buf_set_byte(b, off + 12, 122) + (z11 & 0) in
+  let z13 = buf_set_byte(b, off + 13, 122) + (z12 & 0) in
+  let z14 = buf_set_byte(b, off + 14, 95) + (z13 & 0) in
+  let z15 = buf_set_byte(b, off + 15, 114) + (z14 & 0) in
+  let z16 = buf_set_byte(b, off + 16, 101) + (z15 & 0) in
+  let z17 = buf_set_byte(b, off + 17, 112) + (z16 & 0) in
+  let z18 = buf_set_byte(b, off + 18, 114) + (z17 & 0) in
+  let z19 = buf_set_byte(b, off + 19, 111) + (z18 & 0) in
+  let z20 = buf_set_byte(b, off + 20, 0) + (z19 & 0) in
+  (20) + (z20 & 0);
 
 effect(mmap)
 fn lit_pth_4(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 46) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 47) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 105) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 110) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 116) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 101) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 103) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 114) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 97) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 116) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 105) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, off + 11, 111) : 0 in
-  let z12 = z11 != 999999999 ? buf_set_byte(b, off + 12, 110) : 0 in
-  let z13 = z12 != 999999999 ? buf_set_byte(b, off + 13, 47) : 0 in
-  let z14 = z13 != 999999999 ? buf_set_byte(b, off + 14, 116) : 0 in
-  let z15 = z14 != 999999999 ? buf_set_byte(b, off + 15, 111) : 0 in
-  let z16 = z15 != 999999999 ? buf_set_byte(b, off + 16, 111) : 0 in
-  let z17 = z16 != 999999999 ? buf_set_byte(b, off + 17, 108) : 0 in
-  let z18 = z17 != 999999999 ? buf_set_byte(b, off + 18, 99) : 0 in
-  let z19 = z18 != 999999999 ? buf_set_byte(b, off + 19, 104) : 0 in
-  let z20 = z19 != 999999999 ? buf_set_byte(b, off + 20, 97) : 0 in
-  let z21 = z20 != 999999999 ? buf_set_byte(b, off + 21, 105) : 0 in
-  let z22 = z21 != 999999999 ? buf_set_byte(b, off + 22, 110) : 0 in
-  let z23 = z22 != 999999999 ? buf_set_byte(b, off + 23, 45) : 0 in
-  let z24 = z23 != 999999999 ? buf_set_byte(b, off + 24, 102) : 0 in
-  let z25 = z24 != 999999999 ? buf_set_byte(b, off + 25, 117) : 0 in
-  let z26 = z25 != 999999999 ? buf_set_byte(b, off + 26, 122) : 0 in
-  let z27 = z26 != 999999999 ? buf_set_byte(b, off + 27, 122) : 0 in
-  let z28 = z27 != 999999999 ? buf_set_byte(b, off + 28, 45) : 0 in
-  let z29 = z28 != 999999999 ? buf_set_byte(b, off + 29, 114) : 0 in
-  let z30 = z29 != 999999999 ? buf_set_byte(b, off + 30, 101) : 0 in
-  let z31 = z30 != 999999999 ? buf_set_byte(b, off + 31, 112) : 0 in
-  let z32 = z31 != 999999999 ? buf_set_byte(b, off + 32, 114) : 0 in
-  let z33 = z32 != 999999999 ? buf_set_byte(b, off + 33, 111) : 0 in
-  let z34 = z33 != 999999999 ? buf_set_byte(b, off + 34, 47) : 0 in
-  let z35 = z34 != 999999999 ? buf_set_byte(b, off + 35, 103) : 0 in
-  let z36 = z35 != 999999999 ? buf_set_byte(b, off + 36, 115) : 0 in
-  let z37 = z36 != 999999999 ? buf_set_byte(b, off + 37, 95) : 0 in
-  let z38 = z37 != 999999999 ? buf_set_byte(b, off + 38, 116) : 0 in
-  let z39 = z38 != 999999999 ? buf_set_byte(b, off + 39, 111) : 0 in
-  let z40 = z39 != 999999999 ? buf_set_byte(b, off + 40, 111) : 0 in
-  let z41 = z40 != 999999999 ? buf_set_byte(b, off + 41, 108) : 0 in
-  let z42 = z41 != 999999999 ? buf_set_byte(b, off + 42, 99) : 0 in
-  let z43 = z42 != 999999999 ? buf_set_byte(b, off + 43, 104) : 0 in
-  let z44 = z43 != 999999999 ? buf_set_byte(b, off + 44, 97) : 0 in
-  let z45 = z44 != 999999999 ? buf_set_byte(b, off + 45, 105) : 0 in
-  let z46 = z45 != 999999999 ? buf_set_byte(b, off + 46, 110) : 0 in
-  let z47 = z46 != 999999999 ? buf_set_byte(b, off + 47, 95) : 0 in
-  let z48 = z47 != 999999999 ? buf_set_byte(b, off + 48, 102) : 0 in
-  let z49 = z48 != 999999999 ? buf_set_byte(b, off + 49, 117) : 0 in
-  let z50 = z49 != 999999999 ? buf_set_byte(b, off + 50, 122) : 0 in
-  let z51 = z50 != 999999999 ? buf_set_byte(b, off + 51, 122) : 0 in
-  let z52 = z51 != 999999999 ? buf_set_byte(b, off + 52, 95) : 0 in
-  let z53 = z52 != 999999999 ? buf_set_byte(b, off + 53, 114) : 0 in
-  let z54 = z53 != 999999999 ? buf_set_byte(b, off + 54, 101) : 0 in
-  let z55 = z54 != 999999999 ? buf_set_byte(b, off + 55, 112) : 0 in
-  let z56 = z55 != 999999999 ? buf_set_byte(b, off + 56, 114) : 0 in
-  let z57 = z56 != 999999999 ? buf_set_byte(b, off + 57, 111) : 0 in
-  let z58 = z57 != 999999999 ? buf_set_byte(b, off + 58, 46) : 0 in
-  let z59 = z58 != 999999999 ? buf_set_byte(b, off + 59, 101) : 0 in
-  let z60 = z59 != 999999999 ? buf_set_byte(b, off + 60, 108) : 0 in
-  let z61 = z60 != 999999999 ? buf_set_byte(b, off + 61, 102) : 0 in
-  let z62 = z61 != 999999999 ? buf_set_byte(b, off + 62, 0) : 0 in
-  z62 != 999999999 ? 62 : 62;
+  let z1 = buf_set_byte(b, off + 1, 47) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 105) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 110) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 116) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 101) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 103) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 114) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 97) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 116) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 105) + (z9 & 0) in
+  let z11 = buf_set_byte(b, off + 11, 111) + (z10 & 0) in
+  let z12 = buf_set_byte(b, off + 12, 110) + (z11 & 0) in
+  let z13 = buf_set_byte(b, off + 13, 47) + (z12 & 0) in
+  let z14 = buf_set_byte(b, off + 14, 116) + (z13 & 0) in
+  let z15 = buf_set_byte(b, off + 15, 111) + (z14 & 0) in
+  let z16 = buf_set_byte(b, off + 16, 111) + (z15 & 0) in
+  let z17 = buf_set_byte(b, off + 17, 108) + (z16 & 0) in
+  let z18 = buf_set_byte(b, off + 18, 99) + (z17 & 0) in
+  let z19 = buf_set_byte(b, off + 19, 104) + (z18 & 0) in
+  let z20 = buf_set_byte(b, off + 20, 97) + (z19 & 0) in
+  let z21 = buf_set_byte(b, off + 21, 105) + (z20 & 0) in
+  let z22 = buf_set_byte(b, off + 22, 110) + (z21 & 0) in
+  let z23 = buf_set_byte(b, off + 23, 45) + (z22 & 0) in
+  let z24 = buf_set_byte(b, off + 24, 102) + (z23 & 0) in
+  let z25 = buf_set_byte(b, off + 25, 117) + (z24 & 0) in
+  let z26 = buf_set_byte(b, off + 26, 122) + (z25 & 0) in
+  let z27 = buf_set_byte(b, off + 27, 122) + (z26 & 0) in
+  let z28 = buf_set_byte(b, off + 28, 45) + (z27 & 0) in
+  let z29 = buf_set_byte(b, off + 29, 114) + (z28 & 0) in
+  let z30 = buf_set_byte(b, off + 30, 101) + (z29 & 0) in
+  let z31 = buf_set_byte(b, off + 31, 112) + (z30 & 0) in
+  let z32 = buf_set_byte(b, off + 32, 114) + (z31 & 0) in
+  let z33 = buf_set_byte(b, off + 33, 111) + (z32 & 0) in
+  let z34 = buf_set_byte(b, off + 34, 47) + (z33 & 0) in
+  let z35 = buf_set_byte(b, off + 35, 103) + (z34 & 0) in
+  let z36 = buf_set_byte(b, off + 36, 115) + (z35 & 0) in
+  let z37 = buf_set_byte(b, off + 37, 95) + (z36 & 0) in
+  let z38 = buf_set_byte(b, off + 38, 116) + (z37 & 0) in
+  let z39 = buf_set_byte(b, off + 39, 111) + (z38 & 0) in
+  let z40 = buf_set_byte(b, off + 40, 111) + (z39 & 0) in
+  let z41 = buf_set_byte(b, off + 41, 108) + (z40 & 0) in
+  let z42 = buf_set_byte(b, off + 42, 99) + (z41 & 0) in
+  let z43 = buf_set_byte(b, off + 43, 104) + (z42 & 0) in
+  let z44 = buf_set_byte(b, off + 44, 97) + (z43 & 0) in
+  let z45 = buf_set_byte(b, off + 45, 105) + (z44 & 0) in
+  let z46 = buf_set_byte(b, off + 46, 110) + (z45 & 0) in
+  let z47 = buf_set_byte(b, off + 47, 95) + (z46 & 0) in
+  let z48 = buf_set_byte(b, off + 48, 102) + (z47 & 0) in
+  let z49 = buf_set_byte(b, off + 49, 117) + (z48 & 0) in
+  let z50 = buf_set_byte(b, off + 50, 122) + (z49 & 0) in
+  let z51 = buf_set_byte(b, off + 51, 122) + (z50 & 0) in
+  let z52 = buf_set_byte(b, off + 52, 95) + (z51 & 0) in
+  let z53 = buf_set_byte(b, off + 53, 114) + (z52 & 0) in
+  let z54 = buf_set_byte(b, off + 54, 101) + (z53 & 0) in
+  let z55 = buf_set_byte(b, off + 55, 112) + (z54 & 0) in
+  let z56 = buf_set_byte(b, off + 56, 114) + (z55 & 0) in
+  let z57 = buf_set_byte(b, off + 57, 111) + (z56 & 0) in
+  let z58 = buf_set_byte(b, off + 58, 46) + (z57 & 0) in
+  let z59 = buf_set_byte(b, off + 59, 101) + (z58 & 0) in
+  let z60 = buf_set_byte(b, off + 60, 108) + (z59 & 0) in
+  let z61 = buf_set_byte(b, off + 61, 102) + (z60 & 0) in
+  let z62 = buf_set_byte(b, off + 62, 0) + (z61 & 0) in
+  (62) + (z62 & 0);
 
 effect(mmap)
 fn lit_arg_4_0(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 45) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 45) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 115) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 101) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 108) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 102) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 116) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 101) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 115) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 116) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 0) : 0 in
-  z10 != 999999999 ? 10 : 10;
+  let z1 = buf_set_byte(b, off + 1, 45) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 115) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 101) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 108) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 102) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 116) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 101) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 115) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 116) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 0) + (z9 & 0) in
+  (10) + (z10 & 0);
 
 effect(mmap)
 fn lit_lbl_5(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 118) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 101) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 114) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 105) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 102) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 121) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 95) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 122) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 101) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 114) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 111) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, off + 11, 95) : 0 in
-  let z12 = z11 != 999999999 ? buf_set_byte(b, off + 12, 100) : 0 in
-  let z13 = z12 != 999999999 ? buf_set_byte(b, off + 13, 101) : 0 in
-  let z14 = z13 != 999999999 ? buf_set_byte(b, off + 14, 112) : 0 in
-  let z15 = z14 != 999999999 ? buf_set_byte(b, off + 15, 115) : 0 in
-  let z16 = z15 != 999999999 ? buf_set_byte(b, off + 16, 0) : 0 in
-  z16 != 999999999 ? 16 : 16;
+  let z1 = buf_set_byte(b, off + 1, 101) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 114) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 105) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 102) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 121) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 95) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 122) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 101) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 114) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 111) + (z9 & 0) in
+  let z11 = buf_set_byte(b, off + 11, 95) + (z10 & 0) in
+  let z12 = buf_set_byte(b, off + 12, 100) + (z11 & 0) in
+  let z13 = buf_set_byte(b, off + 13, 101) + (z12 & 0) in
+  let z14 = buf_set_byte(b, off + 14, 112) + (z13 & 0) in
+  let z15 = buf_set_byte(b, off + 15, 115) + (z14 & 0) in
+  let z16 = buf_set_byte(b, off + 16, 0) + (z15 & 0) in
+  (16) + (z16 & 0);
 
 effect(mmap)
 fn lit_pth_5(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 46) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 47) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 115) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 99) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 114) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 105) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 112) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 116) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 115) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 47) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 122) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, off + 11, 101) : 0 in
-  let z12 = z11 != 999999999 ? buf_set_byte(b, off + 12, 114) : 0 in
-  let z13 = z12 != 999999999 ? buf_set_byte(b, off + 13, 111) : 0 in
-  let z14 = z13 != 999999999 ? buf_set_byte(b, off + 14, 45) : 0 in
-  let z15 = z14 != 999999999 ? buf_set_byte(b, off + 15, 108) : 0 in
-  let z16 = z15 != 999999999 ? buf_set_byte(b, off + 16, 105) : 0 in
-  let z17 = z16 != 999999999 ? buf_set_byte(b, off + 17, 98) : 0 in
-  let z18 = z17 != 999999999 ? buf_set_byte(b, off + 18, 99) : 0 in
-  let z19 = z18 != 999999999 ? buf_set_byte(b, off + 19, 45) : 0 in
-  let z20 = z19 != 999999999 ? buf_set_byte(b, off + 20, 103) : 0 in
-  let z21 = z20 != 999999999 ? buf_set_byte(b, off + 21, 101) : 0 in
-  let z22 = z21 != 999999999 ? buf_set_byte(b, off + 22, 110) : 0 in
-  let z23 = z22 != 999999999 ? buf_set_byte(b, off + 23, 101) : 0 in
-  let z24 = z23 != 999999999 ? buf_set_byte(b, off + 24, 114) : 0 in
-  let z25 = z24 != 999999999 ? buf_set_byte(b, off + 25, 97) : 0 in
-  let z26 = z25 != 999999999 ? buf_set_byte(b, off + 26, 116) : 0 in
-  let z27 = z26 != 999999999 ? buf_set_byte(b, off + 27, 111) : 0 in
-  let z28 = z27 != 999999999 ? buf_set_byte(b, off + 28, 114) : 0 in
-  let z29 = z28 != 999999999 ? buf_set_byte(b, off + 29, 115) : 0 in
-  let z30 = z29 != 999999999 ? buf_set_byte(b, off + 30, 47) : 0 in
-  let z31 = z30 != 999999999 ? buf_set_byte(b, off + 31, 103) : 0 in
-  let z32 = z31 != 999999999 ? buf_set_byte(b, off + 32, 115) : 0 in
-  let z33 = z32 != 999999999 ? buf_set_byte(b, off + 33, 95) : 0 in
-  let z34 = z33 != 999999999 ? buf_set_byte(b, off + 34, 118) : 0 in
-  let z35 = z34 != 999999999 ? buf_set_byte(b, off + 35, 101) : 0 in
-  let z36 = z35 != 999999999 ? buf_set_byte(b, off + 36, 114) : 0 in
-  let z37 = z36 != 999999999 ? buf_set_byte(b, off + 37, 105) : 0 in
-  let z38 = z37 != 999999999 ? buf_set_byte(b, off + 38, 102) : 0 in
-  let z39 = z38 != 999999999 ? buf_set_byte(b, off + 39, 121) : 0 in
-  let z40 = z39 != 999999999 ? buf_set_byte(b, off + 40, 95) : 0 in
-  let z41 = z40 != 999999999 ? buf_set_byte(b, off + 41, 122) : 0 in
-  let z42 = z41 != 999999999 ? buf_set_byte(b, off + 42, 101) : 0 in
-  let z43 = z42 != 999999999 ? buf_set_byte(b, off + 43, 114) : 0 in
-  let z44 = z43 != 999999999 ? buf_set_byte(b, off + 44, 111) : 0 in
-  let z45 = z44 != 999999999 ? buf_set_byte(b, off + 45, 95) : 0 in
-  let z46 = z45 != 999999999 ? buf_set_byte(b, off + 46, 100) : 0 in
-  let z47 = z46 != 999999999 ? buf_set_byte(b, off + 47, 101) : 0 in
-  let z48 = z47 != 999999999 ? buf_set_byte(b, off + 48, 112) : 0 in
-  let z49 = z48 != 999999999 ? buf_set_byte(b, off + 49, 115) : 0 in
-  let z50 = z49 != 999999999 ? buf_set_byte(b, off + 50, 46) : 0 in
-  let z51 = z50 != 999999999 ? buf_set_byte(b, off + 51, 101) : 0 in
-  let z52 = z51 != 999999999 ? buf_set_byte(b, off + 52, 108) : 0 in
-  let z53 = z52 != 999999999 ? buf_set_byte(b, off + 53, 102) : 0 in
-  let z54 = z53 != 999999999 ? buf_set_byte(b, off + 54, 0) : 0 in
-  z54 != 999999999 ? 54 : 54;
+  let z1 = buf_set_byte(b, off + 1, 47) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 115) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 99) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 114) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 105) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 112) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 116) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 115) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 47) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 122) + (z9 & 0) in
+  let z11 = buf_set_byte(b, off + 11, 101) + (z10 & 0) in
+  let z12 = buf_set_byte(b, off + 12, 114) + (z11 & 0) in
+  let z13 = buf_set_byte(b, off + 13, 111) + (z12 & 0) in
+  let z14 = buf_set_byte(b, off + 14, 45) + (z13 & 0) in
+  let z15 = buf_set_byte(b, off + 15, 108) + (z14 & 0) in
+  let z16 = buf_set_byte(b, off + 16, 105) + (z15 & 0) in
+  let z17 = buf_set_byte(b, off + 17, 98) + (z16 & 0) in
+  let z18 = buf_set_byte(b, off + 18, 99) + (z17 & 0) in
+  let z19 = buf_set_byte(b, off + 19, 45) + (z18 & 0) in
+  let z20 = buf_set_byte(b, off + 20, 103) + (z19 & 0) in
+  let z21 = buf_set_byte(b, off + 21, 101) + (z20 & 0) in
+  let z22 = buf_set_byte(b, off + 22, 110) + (z21 & 0) in
+  let z23 = buf_set_byte(b, off + 23, 101) + (z22 & 0) in
+  let z24 = buf_set_byte(b, off + 24, 114) + (z23 & 0) in
+  let z25 = buf_set_byte(b, off + 25, 97) + (z24 & 0) in
+  let z26 = buf_set_byte(b, off + 26, 116) + (z25 & 0) in
+  let z27 = buf_set_byte(b, off + 27, 111) + (z26 & 0) in
+  let z28 = buf_set_byte(b, off + 28, 114) + (z27 & 0) in
+  let z29 = buf_set_byte(b, off + 29, 115) + (z28 & 0) in
+  let z30 = buf_set_byte(b, off + 30, 47) + (z29 & 0) in
+  let z31 = buf_set_byte(b, off + 31, 103) + (z30 & 0) in
+  let z32 = buf_set_byte(b, off + 32, 115) + (z31 & 0) in
+  let z33 = buf_set_byte(b, off + 33, 95) + (z32 & 0) in
+  let z34 = buf_set_byte(b, off + 34, 118) + (z33 & 0) in
+  let z35 = buf_set_byte(b, off + 35, 101) + (z34 & 0) in
+  let z36 = buf_set_byte(b, off + 36, 114) + (z35 & 0) in
+  let z37 = buf_set_byte(b, off + 37, 105) + (z36 & 0) in
+  let z38 = buf_set_byte(b, off + 38, 102) + (z37 & 0) in
+  let z39 = buf_set_byte(b, off + 39, 121) + (z38 & 0) in
+  let z40 = buf_set_byte(b, off + 40, 95) + (z39 & 0) in
+  let z41 = buf_set_byte(b, off + 41, 122) + (z40 & 0) in
+  let z42 = buf_set_byte(b, off + 42, 101) + (z41 & 0) in
+  let z43 = buf_set_byte(b, off + 43, 114) + (z42 & 0) in
+  let z44 = buf_set_byte(b, off + 44, 111) + (z43 & 0) in
+  let z45 = buf_set_byte(b, off + 45, 95) + (z44 & 0) in
+  let z46 = buf_set_byte(b, off + 46, 100) + (z45 & 0) in
+  let z47 = buf_set_byte(b, off + 47, 101) + (z46 & 0) in
+  let z48 = buf_set_byte(b, off + 48, 112) + (z47 & 0) in
+  let z49 = buf_set_byte(b, off + 49, 115) + (z48 & 0) in
+  let z50 = buf_set_byte(b, off + 50, 46) + (z49 & 0) in
+  let z51 = buf_set_byte(b, off + 51, 101) + (z50 & 0) in
+  let z52 = buf_set_byte(b, off + 52, 108) + (z51 & 0) in
+  let z53 = buf_set_byte(b, off + 53, 102) + (z52 & 0) in
+  let z54 = buf_set_byte(b, off + 54, 0) + (z53 & 0) in
+  (54) + (z54 & 0);
 
 effect(mmap)
 fn lit_lbl_6(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 110) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 114) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 95) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 100) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 105) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 115) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 112) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 97) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 116) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 99) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 104) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, off + 11, 95) : 0 in
-  let z12 = z11 != 999999999 ? buf_set_byte(b, off + 12, 115) : 0 in
-  let z13 = z12 != 999999999 ? buf_set_byte(b, off + 13, 101) : 0 in
-  let z14 = z13 != 999999999 ? buf_set_byte(b, off + 14, 108) : 0 in
-  let z15 = z14 != 999999999 ? buf_set_byte(b, off + 15, 102) : 0 in
-  let z16 = z15 != 999999999 ? buf_set_byte(b, off + 16, 116) : 0 in
-  let z17 = z16 != 999999999 ? buf_set_byte(b, off + 17, 101) : 0 in
-  let z18 = z17 != 999999999 ? buf_set_byte(b, off + 18, 115) : 0 in
-  let z19 = z18 != 999999999 ? buf_set_byte(b, off + 19, 116) : 0 in
-  let z20 = z19 != 999999999 ? buf_set_byte(b, off + 20, 0) : 0 in
-  z20 != 999999999 ? 20 : 20;
+  let z1 = buf_set_byte(b, off + 1, 114) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 95) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 100) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 105) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 115) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 112) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 97) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 116) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 99) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 104) + (z9 & 0) in
+  let z11 = buf_set_byte(b, off + 11, 95) + (z10 & 0) in
+  let z12 = buf_set_byte(b, off + 12, 115) + (z11 & 0) in
+  let z13 = buf_set_byte(b, off + 13, 101) + (z12 & 0) in
+  let z14 = buf_set_byte(b, off + 14, 108) + (z13 & 0) in
+  let z15 = buf_set_byte(b, off + 15, 102) + (z14 & 0) in
+  let z16 = buf_set_byte(b, off + 16, 116) + (z15 & 0) in
+  let z17 = buf_set_byte(b, off + 17, 101) + (z16 & 0) in
+  let z18 = buf_set_byte(b, off + 18, 115) + (z17 & 0) in
+  let z19 = buf_set_byte(b, off + 19, 116) + (z18 & 0) in
+  let z20 = buf_set_byte(b, off + 20, 0) + (z19 & 0) in
+  (20) + (z20 & 0);
 
 effect(mmap)
 fn lit_pth_6(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 46) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 47) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 105) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 110) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 116) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 101) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 103) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 114) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 97) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 116) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 105) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, off + 11, 111) : 0 in
-  let z12 = z11 != 999999999 ? buf_set_byte(b, off + 12, 110) : 0 in
-  let z13 = z12 != 999999999 ? buf_set_byte(b, off + 13, 47) : 0 in
-  let z14 = z13 != 999999999 ? buf_set_byte(b, off + 14, 110) : 0 in
-  let z15 = z14 != 999999999 ? buf_set_byte(b, off + 15, 97) : 0 in
-  let z16 = z15 != 999999999 ? buf_set_byte(b, off + 16, 116) : 0 in
-  let z17 = z16 != 999999999 ? buf_set_byte(b, off + 17, 105) : 0 in
-  let z18 = z17 != 999999999 ? buf_set_byte(b, off + 18, 118) : 0 in
-  let z19 = z18 != 999999999 ? buf_set_byte(b, off + 19, 101) : 0 in
-  let z20 = z19 != 999999999 ? buf_set_byte(b, off + 20, 45) : 0 in
-  let z21 = z20 != 999999999 ? buf_set_byte(b, off + 21, 114) : 0 in
-  let z22 = z21 != 999999999 ? buf_set_byte(b, off + 22, 117) : 0 in
-  let z23 = z22 != 999999999 ? buf_set_byte(b, off + 23, 110) : 0 in
-  let z24 = z23 != 999999999 ? buf_set_byte(b, off + 24, 116) : 0 in
-  let z25 = z24 != 999999999 ? buf_set_byte(b, off + 25, 105) : 0 in
-  let z26 = z25 != 999999999 ? buf_set_byte(b, off + 26, 109) : 0 in
-  let z27 = z26 != 999999999 ? buf_set_byte(b, off + 27, 101) : 0 in
-  let z28 = z27 != 999999999 ? buf_set_byte(b, off + 28, 45) : 0 in
-  let z29 = z28 != 999999999 ? buf_set_byte(b, off + 29, 100) : 0 in
-  let z30 = z29 != 999999999 ? buf_set_byte(b, off + 30, 105) : 0 in
-  let z31 = z30 != 999999999 ? buf_set_byte(b, off + 31, 115) : 0 in
-  let z32 = z31 != 999999999 ? buf_set_byte(b, off + 32, 112) : 0 in
-  let z33 = z32 != 999999999 ? buf_set_byte(b, off + 33, 97) : 0 in
-  let z34 = z33 != 999999999 ? buf_set_byte(b, off + 34, 116) : 0 in
-  let z35 = z34 != 999999999 ? buf_set_byte(b, off + 35, 99) : 0 in
-  let z36 = z35 != 999999999 ? buf_set_byte(b, off + 36, 104) : 0 in
-  let z37 = z36 != 999999999 ? buf_set_byte(b, off + 37, 47) : 0 in
-  let z38 = z37 != 999999999 ? buf_set_byte(b, off + 38, 103) : 0 in
-  let z39 = z38 != 999999999 ? buf_set_byte(b, off + 39, 115) : 0 in
-  let z40 = z39 != 999999999 ? buf_set_byte(b, off + 40, 95) : 0 in
-  let z41 = z40 != 999999999 ? buf_set_byte(b, off + 41, 110) : 0 in
-  let z42 = z41 != 999999999 ? buf_set_byte(b, off + 42, 114) : 0 in
-  let z43 = z42 != 999999999 ? buf_set_byte(b, off + 43, 95) : 0 in
-  let z44 = z43 != 999999999 ? buf_set_byte(b, off + 44, 100) : 0 in
-  let z45 = z44 != 999999999 ? buf_set_byte(b, off + 45, 105) : 0 in
-  let z46 = z45 != 999999999 ? buf_set_byte(b, off + 46, 115) : 0 in
-  let z47 = z46 != 999999999 ? buf_set_byte(b, off + 47, 112) : 0 in
-  let z48 = z47 != 999999999 ? buf_set_byte(b, off + 48, 97) : 0 in
-  let z49 = z48 != 999999999 ? buf_set_byte(b, off + 49, 116) : 0 in
-  let z50 = z49 != 999999999 ? buf_set_byte(b, off + 50, 99) : 0 in
-  let z51 = z50 != 999999999 ? buf_set_byte(b, off + 51, 104) : 0 in
-  let z52 = z51 != 999999999 ? buf_set_byte(b, off + 52, 46) : 0 in
-  let z53 = z52 != 999999999 ? buf_set_byte(b, off + 53, 101) : 0 in
-  let z54 = z53 != 999999999 ? buf_set_byte(b, off + 54, 108) : 0 in
-  let z55 = z54 != 999999999 ? buf_set_byte(b, off + 55, 102) : 0 in
-  let z56 = z55 != 999999999 ? buf_set_byte(b, off + 56, 0) : 0 in
-  z56 != 999999999 ? 56 : 56;
+  let z1 = buf_set_byte(b, off + 1, 47) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 105) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 110) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 116) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 101) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 103) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 114) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 97) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 116) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 105) + (z9 & 0) in
+  let z11 = buf_set_byte(b, off + 11, 111) + (z10 & 0) in
+  let z12 = buf_set_byte(b, off + 12, 110) + (z11 & 0) in
+  let z13 = buf_set_byte(b, off + 13, 47) + (z12 & 0) in
+  let z14 = buf_set_byte(b, off + 14, 110) + (z13 & 0) in
+  let z15 = buf_set_byte(b, off + 15, 97) + (z14 & 0) in
+  let z16 = buf_set_byte(b, off + 16, 116) + (z15 & 0) in
+  let z17 = buf_set_byte(b, off + 17, 105) + (z16 & 0) in
+  let z18 = buf_set_byte(b, off + 18, 118) + (z17 & 0) in
+  let z19 = buf_set_byte(b, off + 19, 101) + (z18 & 0) in
+  let z20 = buf_set_byte(b, off + 20, 45) + (z19 & 0) in
+  let z21 = buf_set_byte(b, off + 21, 114) + (z20 & 0) in
+  let z22 = buf_set_byte(b, off + 22, 117) + (z21 & 0) in
+  let z23 = buf_set_byte(b, off + 23, 110) + (z22 & 0) in
+  let z24 = buf_set_byte(b, off + 24, 116) + (z23 & 0) in
+  let z25 = buf_set_byte(b, off + 25, 105) + (z24 & 0) in
+  let z26 = buf_set_byte(b, off + 26, 109) + (z25 & 0) in
+  let z27 = buf_set_byte(b, off + 27, 101) + (z26 & 0) in
+  let z28 = buf_set_byte(b, off + 28, 45) + (z27 & 0) in
+  let z29 = buf_set_byte(b, off + 29, 100) + (z28 & 0) in
+  let z30 = buf_set_byte(b, off + 30, 105) + (z29 & 0) in
+  let z31 = buf_set_byte(b, off + 31, 115) + (z30 & 0) in
+  let z32 = buf_set_byte(b, off + 32, 112) + (z31 & 0) in
+  let z33 = buf_set_byte(b, off + 33, 97) + (z32 & 0) in
+  let z34 = buf_set_byte(b, off + 34, 116) + (z33 & 0) in
+  let z35 = buf_set_byte(b, off + 35, 99) + (z34 & 0) in
+  let z36 = buf_set_byte(b, off + 36, 104) + (z35 & 0) in
+  let z37 = buf_set_byte(b, off + 37, 47) + (z36 & 0) in
+  let z38 = buf_set_byte(b, off + 38, 103) + (z37 & 0) in
+  let z39 = buf_set_byte(b, off + 39, 115) + (z38 & 0) in
+  let z40 = buf_set_byte(b, off + 40, 95) + (z39 & 0) in
+  let z41 = buf_set_byte(b, off + 41, 110) + (z40 & 0) in
+  let z42 = buf_set_byte(b, off + 42, 114) + (z41 & 0) in
+  let z43 = buf_set_byte(b, off + 43, 95) + (z42 & 0) in
+  let z44 = buf_set_byte(b, off + 44, 100) + (z43 & 0) in
+  let z45 = buf_set_byte(b, off + 45, 105) + (z44 & 0) in
+  let z46 = buf_set_byte(b, off + 46, 115) + (z45 & 0) in
+  let z47 = buf_set_byte(b, off + 47, 112) + (z46 & 0) in
+  let z48 = buf_set_byte(b, off + 48, 97) + (z47 & 0) in
+  let z49 = buf_set_byte(b, off + 49, 116) + (z48 & 0) in
+  let z50 = buf_set_byte(b, off + 50, 99) + (z49 & 0) in
+  let z51 = buf_set_byte(b, off + 51, 104) + (z50 & 0) in
+  let z52 = buf_set_byte(b, off + 52, 46) + (z51 & 0) in
+  let z53 = buf_set_byte(b, off + 53, 101) + (z52 & 0) in
+  let z54 = buf_set_byte(b, off + 54, 108) + (z53 & 0) in
+  let z55 = buf_set_byte(b, off + 55, 102) + (z54 & 0) in
+  let z56 = buf_set_byte(b, off + 56, 0) + (z55 & 0) in
+  (56) + (z56 & 0);
 
 effect(mmap)
 fn lit_arg_6_0(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 45) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 45) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 115) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 101) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 108) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 102) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 116) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 101) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 115) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 116) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 0) : 0 in
-  z10 != 999999999 ? 10 : 10;
+  let z1 = buf_set_byte(b, off + 1, 45) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 115) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 101) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 108) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 102) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 116) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 101) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 115) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 116) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 0) + (z9 & 0) in
+  (10) + (z10 & 0);
 
 effect(mmap)
 fn lit_lbl_7(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 112) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 107) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 103) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 95) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 99) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 108) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 105) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 95) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 115) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 101) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 108) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, off + 11, 102) : 0 in
-  let z12 = z11 != 999999999 ? buf_set_byte(b, off + 12, 116) : 0 in
-  let z13 = z12 != 999999999 ? buf_set_byte(b, off + 13, 101) : 0 in
-  let z14 = z13 != 999999999 ? buf_set_byte(b, off + 14, 115) : 0 in
-  let z15 = z14 != 999999999 ? buf_set_byte(b, off + 15, 116) : 0 in
-  let z16 = z15 != 999999999 ? buf_set_byte(b, off + 16, 0) : 0 in
-  z16 != 999999999 ? 16 : 16;
+  let z1 = buf_set_byte(b, off + 1, 107) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 103) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 95) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 99) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 108) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 105) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 95) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 115) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 101) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 108) + (z9 & 0) in
+  let z11 = buf_set_byte(b, off + 11, 102) + (z10 & 0) in
+  let z12 = buf_set_byte(b, off + 12, 116) + (z11 & 0) in
+  let z13 = buf_set_byte(b, off + 13, 101) + (z12 & 0) in
+  let z14 = buf_set_byte(b, off + 14, 115) + (z13 & 0) in
+  let z15 = buf_set_byte(b, off + 15, 116) + (z14 & 0) in
+  let z16 = buf_set_byte(b, off + 16, 0) + (z15 & 0) in
+  (16) + (z16 & 0);
 
 effect(mmap)
 fn lit_pth_7(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 46) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 47) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 105) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 110) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 116) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 101) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 103) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 114) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 97) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 116) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 105) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, off + 11, 111) : 0 in
-  let z12 = z11 != 999999999 ? buf_set_byte(b, off + 12, 110) : 0 in
-  let z13 = z12 != 999999999 ? buf_set_byte(b, off + 13, 47) : 0 in
-  let z14 = z13 != 999999999 ? buf_set_byte(b, off + 14, 112) : 0 in
-  let z15 = z14 != 999999999 ? buf_set_byte(b, off + 15, 107) : 0 in
-  let z16 = z15 != 999999999 ? buf_set_byte(b, off + 16, 103) : 0 in
-  let z17 = z16 != 999999999 ? buf_set_byte(b, off + 17, 45) : 0 in
-  let z18 = z17 != 999999999 ? buf_set_byte(b, off + 18, 99) : 0 in
-  let z19 = z18 != 999999999 ? buf_set_byte(b, off + 19, 108) : 0 in
-  let z20 = z19 != 999999999 ? buf_set_byte(b, off + 20, 105) : 0 in
-  let z21 = z20 != 999999999 ? buf_set_byte(b, off + 21, 45) : 0 in
-  let z22 = z21 != 999999999 ? buf_set_byte(b, off + 22, 103) : 0 in
-  let z23 = z22 != 999999999 ? buf_set_byte(b, off + 23, 115) : 0 in
-  let z24 = z23 != 999999999 ? buf_set_byte(b, off + 24, 47) : 0 in
-  let z25 = z24 != 999999999 ? buf_set_byte(b, off + 25, 103) : 0 in
-  let z26 = z25 != 999999999 ? buf_set_byte(b, off + 26, 115) : 0 in
-  let z27 = z26 != 999999999 ? buf_set_byte(b, off + 27, 95) : 0 in
-  let z28 = z27 != 999999999 ? buf_set_byte(b, off + 28, 112) : 0 in
-  let z29 = z28 != 999999999 ? buf_set_byte(b, off + 29, 107) : 0 in
-  let z30 = z29 != 999999999 ? buf_set_byte(b, off + 30, 103) : 0 in
-  let z31 = z30 != 999999999 ? buf_set_byte(b, off + 31, 95) : 0 in
-  let z32 = z31 != 999999999 ? buf_set_byte(b, off + 32, 99) : 0 in
-  let z33 = z32 != 999999999 ? buf_set_byte(b, off + 33, 108) : 0 in
-  let z34 = z33 != 999999999 ? buf_set_byte(b, off + 34, 105) : 0 in
-  let z35 = z34 != 999999999 ? buf_set_byte(b, off + 35, 46) : 0 in
-  let z36 = z35 != 999999999 ? buf_set_byte(b, off + 36, 101) : 0 in
-  let z37 = z36 != 999999999 ? buf_set_byte(b, off + 37, 108) : 0 in
-  let z38 = z37 != 999999999 ? buf_set_byte(b, off + 38, 102) : 0 in
-  let z39 = z38 != 999999999 ? buf_set_byte(b, off + 39, 0) : 0 in
-  z39 != 999999999 ? 39 : 39;
+  let z1 = buf_set_byte(b, off + 1, 47) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 105) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 110) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 116) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 101) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 103) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 114) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 97) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 116) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 105) + (z9 & 0) in
+  let z11 = buf_set_byte(b, off + 11, 111) + (z10 & 0) in
+  let z12 = buf_set_byte(b, off + 12, 110) + (z11 & 0) in
+  let z13 = buf_set_byte(b, off + 13, 47) + (z12 & 0) in
+  let z14 = buf_set_byte(b, off + 14, 112) + (z13 & 0) in
+  let z15 = buf_set_byte(b, off + 15, 107) + (z14 & 0) in
+  let z16 = buf_set_byte(b, off + 16, 103) + (z15 & 0) in
+  let z17 = buf_set_byte(b, off + 17, 45) + (z16 & 0) in
+  let z18 = buf_set_byte(b, off + 18, 99) + (z17 & 0) in
+  let z19 = buf_set_byte(b, off + 19, 108) + (z18 & 0) in
+  let z20 = buf_set_byte(b, off + 20, 105) + (z19 & 0) in
+  let z21 = buf_set_byte(b, off + 21, 45) + (z20 & 0) in
+  let z22 = buf_set_byte(b, off + 22, 103) + (z21 & 0) in
+  let z23 = buf_set_byte(b, off + 23, 115) + (z22 & 0) in
+  let z24 = buf_set_byte(b, off + 24, 47) + (z23 & 0) in
+  let z25 = buf_set_byte(b, off + 25, 103) + (z24 & 0) in
+  let z26 = buf_set_byte(b, off + 26, 115) + (z25 & 0) in
+  let z27 = buf_set_byte(b, off + 27, 95) + (z26 & 0) in
+  let z28 = buf_set_byte(b, off + 28, 112) + (z27 & 0) in
+  let z29 = buf_set_byte(b, off + 29, 107) + (z28 & 0) in
+  let z30 = buf_set_byte(b, off + 30, 103) + (z29 & 0) in
+  let z31 = buf_set_byte(b, off + 31, 95) + (z30 & 0) in
+  let z32 = buf_set_byte(b, off + 32, 99) + (z31 & 0) in
+  let z33 = buf_set_byte(b, off + 33, 108) + (z32 & 0) in
+  let z34 = buf_set_byte(b, off + 34, 105) + (z33 & 0) in
+  let z35 = buf_set_byte(b, off + 35, 46) + (z34 & 0) in
+  let z36 = buf_set_byte(b, off + 36, 101) + (z35 & 0) in
+  let z37 = buf_set_byte(b, off + 37, 108) + (z36 & 0) in
+  let z38 = buf_set_byte(b, off + 38, 102) + (z37 & 0) in
+  let z39 = buf_set_byte(b, off + 39, 0) + (z38 & 0) in
+  (39) + (z39 & 0);
 
 effect(mmap)
 fn lit_arg_7_0(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 45) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 45) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 115) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 101) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 108) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 102) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 116) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 101) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 115) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 116) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 0) : 0 in
-  z10 != 999999999 ? 10 : 10;
+  let z1 = buf_set_byte(b, off + 1, 45) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 115) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 101) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 108) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 102) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 116) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 101) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 115) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 116) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 0) + (z9 & 0) in
+  (10) + (z10 & 0);
 
 effect(mmap)
 fn lit_lbl_8(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 101) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 120) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 97) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 109) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 112) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 108) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 101) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 115) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 95) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 115) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 101) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, off + 11, 108) : 0 in
-  let z12 = z11 != 999999999 ? buf_set_byte(b, off + 12, 102) : 0 in
-  let z13 = z12 != 999999999 ? buf_set_byte(b, off + 13, 116) : 0 in
-  let z14 = z13 != 999999999 ? buf_set_byte(b, off + 14, 101) : 0 in
-  let z15 = z14 != 999999999 ? buf_set_byte(b, off + 15, 115) : 0 in
-  let z16 = z15 != 999999999 ? buf_set_byte(b, off + 16, 116) : 0 in
-  let z17 = z16 != 999999999 ? buf_set_byte(b, off + 17, 0) : 0 in
-  z17 != 999999999 ? 17 : 17;
+  let z1 = buf_set_byte(b, off + 1, 120) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 97) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 109) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 112) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 108) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 101) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 115) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 95) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 115) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 101) + (z9 & 0) in
+  let z11 = buf_set_byte(b, off + 11, 108) + (z10 & 0) in
+  let z12 = buf_set_byte(b, off + 12, 102) + (z11 & 0) in
+  let z13 = buf_set_byte(b, off + 13, 116) + (z12 & 0) in
+  let z14 = buf_set_byte(b, off + 14, 101) + (z13 & 0) in
+  let z15 = buf_set_byte(b, off + 15, 115) + (z14 & 0) in
+  let z16 = buf_set_byte(b, off + 16, 116) + (z15 & 0) in
+  let z17 = buf_set_byte(b, off + 17, 0) + (z16 & 0) in
+  (17) + (z17 & 0);
 
 effect(mmap)
 fn lit_pth_8(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 46) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 47) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 105) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 110) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 116) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 101) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 103) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 114) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 97) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 116) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 105) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, off + 11, 111) : 0 in
-  let z12 = z11 != 999999999 ? buf_set_byte(b, off + 12, 110) : 0 in
-  let z13 = z12 != 999999999 ? buf_set_byte(b, off + 13, 47) : 0 in
-  let z14 = z13 != 999999999 ? buf_set_byte(b, off + 14, 98) : 0 in
-  let z15 = z14 != 999999999 ? buf_set_byte(b, off + 15, 101) : 0 in
-  let z16 = z15 != 999999999 ? buf_set_byte(b, off + 16, 110) : 0 in
-  let z17 = z16 != 999999999 ? buf_set_byte(b, off + 17, 99) : 0 in
-  let z18 = z17 != 999999999 ? buf_set_byte(b, off + 18, 104) : 0 in
-  let z19 = z18 != 999999999 ? buf_set_byte(b, off + 19, 45) : 0 in
-  let z20 = z19 != 999999999 ? buf_set_byte(b, off + 20, 101) : 0 in
-  let z21 = z20 != 999999999 ? buf_set_byte(b, off + 21, 120) : 0 in
-  let z22 = z21 != 999999999 ? buf_set_byte(b, off + 22, 97) : 0 in
-  let z23 = z22 != 999999999 ? buf_set_byte(b, off + 23, 109) : 0 in
-  let z24 = z23 != 999999999 ? buf_set_byte(b, off + 24, 112) : 0 in
-  let z25 = z24 != 999999999 ? buf_set_byte(b, off + 25, 108) : 0 in
-  let z26 = z25 != 999999999 ? buf_set_byte(b, off + 26, 101) : 0 in
-  let z27 = z26 != 999999999 ? buf_set_byte(b, off + 27, 115) : 0 in
-  let z28 = z27 != 999999999 ? buf_set_byte(b, off + 28, 45) : 0 in
-  let z29 = z28 != 999999999 ? buf_set_byte(b, off + 29, 103) : 0 in
-  let z30 = z29 != 999999999 ? buf_set_byte(b, off + 30, 115) : 0 in
-  let z31 = z30 != 999999999 ? buf_set_byte(b, off + 31, 47) : 0 in
-  let z32 = z31 != 999999999 ? buf_set_byte(b, off + 32, 103) : 0 in
-  let z33 = z32 != 999999999 ? buf_set_byte(b, off + 33, 115) : 0 in
-  let z34 = z33 != 999999999 ? buf_set_byte(b, off + 34, 95) : 0 in
-  let z35 = z34 != 999999999 ? buf_set_byte(b, off + 35, 101) : 0 in
-  let z36 = z35 != 999999999 ? buf_set_byte(b, off + 36, 120) : 0 in
-  let z37 = z36 != 999999999 ? buf_set_byte(b, off + 37, 97) : 0 in
-  let z38 = z37 != 999999999 ? buf_set_byte(b, off + 38, 109) : 0 in
-  let z39 = z38 != 999999999 ? buf_set_byte(b, off + 39, 112) : 0 in
-  let z40 = z39 != 999999999 ? buf_set_byte(b, off + 40, 108) : 0 in
-  let z41 = z40 != 999999999 ? buf_set_byte(b, off + 41, 101) : 0 in
-  let z42 = z41 != 999999999 ? buf_set_byte(b, off + 42, 115) : 0 in
-  let z43 = z42 != 999999999 ? buf_set_byte(b, off + 43, 95) : 0 in
-  let z44 = z43 != 999999999 ? buf_set_byte(b, off + 44, 114) : 0 in
-  let z45 = z44 != 999999999 ? buf_set_byte(b, off + 45, 117) : 0 in
-  let z46 = z45 != 999999999 ? buf_set_byte(b, off + 46, 110) : 0 in
-  let z47 = z46 != 999999999 ? buf_set_byte(b, off + 47, 110) : 0 in
-  let z48 = z47 != 999999999 ? buf_set_byte(b, off + 48, 101) : 0 in
-  let z49 = z48 != 999999999 ? buf_set_byte(b, off + 49, 114) : 0 in
-  let z50 = z49 != 999999999 ? buf_set_byte(b, off + 50, 46) : 0 in
-  let z51 = z50 != 999999999 ? buf_set_byte(b, off + 51, 101) : 0 in
-  let z52 = z51 != 999999999 ? buf_set_byte(b, off + 52, 108) : 0 in
-  let z53 = z52 != 999999999 ? buf_set_byte(b, off + 53, 102) : 0 in
-  let z54 = z53 != 999999999 ? buf_set_byte(b, off + 54, 0) : 0 in
-  z54 != 999999999 ? 54 : 54;
+  let z1 = buf_set_byte(b, off + 1, 47) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 105) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 110) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 116) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 101) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 103) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 114) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 97) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 116) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 105) + (z9 & 0) in
+  let z11 = buf_set_byte(b, off + 11, 111) + (z10 & 0) in
+  let z12 = buf_set_byte(b, off + 12, 110) + (z11 & 0) in
+  let z13 = buf_set_byte(b, off + 13, 47) + (z12 & 0) in
+  let z14 = buf_set_byte(b, off + 14, 98) + (z13 & 0) in
+  let z15 = buf_set_byte(b, off + 15, 101) + (z14 & 0) in
+  let z16 = buf_set_byte(b, off + 16, 110) + (z15 & 0) in
+  let z17 = buf_set_byte(b, off + 17, 99) + (z16 & 0) in
+  let z18 = buf_set_byte(b, off + 18, 104) + (z17 & 0) in
+  let z19 = buf_set_byte(b, off + 19, 45) + (z18 & 0) in
+  let z20 = buf_set_byte(b, off + 20, 101) + (z19 & 0) in
+  let z21 = buf_set_byte(b, off + 21, 120) + (z20 & 0) in
+  let z22 = buf_set_byte(b, off + 22, 97) + (z21 & 0) in
+  let z23 = buf_set_byte(b, off + 23, 109) + (z22 & 0) in
+  let z24 = buf_set_byte(b, off + 24, 112) + (z23 & 0) in
+  let z25 = buf_set_byte(b, off + 25, 108) + (z24 & 0) in
+  let z26 = buf_set_byte(b, off + 26, 101) + (z25 & 0) in
+  let z27 = buf_set_byte(b, off + 27, 115) + (z26 & 0) in
+  let z28 = buf_set_byte(b, off + 28, 45) + (z27 & 0) in
+  let z29 = buf_set_byte(b, off + 29, 103) + (z28 & 0) in
+  let z30 = buf_set_byte(b, off + 30, 115) + (z29 & 0) in
+  let z31 = buf_set_byte(b, off + 31, 47) + (z30 & 0) in
+  let z32 = buf_set_byte(b, off + 32, 103) + (z31 & 0) in
+  let z33 = buf_set_byte(b, off + 33, 115) + (z32 & 0) in
+  let z34 = buf_set_byte(b, off + 34, 95) + (z33 & 0) in
+  let z35 = buf_set_byte(b, off + 35, 101) + (z34 & 0) in
+  let z36 = buf_set_byte(b, off + 36, 120) + (z35 & 0) in
+  let z37 = buf_set_byte(b, off + 37, 97) + (z36 & 0) in
+  let z38 = buf_set_byte(b, off + 38, 109) + (z37 & 0) in
+  let z39 = buf_set_byte(b, off + 39, 112) + (z38 & 0) in
+  let z40 = buf_set_byte(b, off + 40, 108) + (z39 & 0) in
+  let z41 = buf_set_byte(b, off + 41, 101) + (z40 & 0) in
+  let z42 = buf_set_byte(b, off + 42, 115) + (z41 & 0) in
+  let z43 = buf_set_byte(b, off + 43, 95) + (z42 & 0) in
+  let z44 = buf_set_byte(b, off + 44, 114) + (z43 & 0) in
+  let z45 = buf_set_byte(b, off + 45, 117) + (z44 & 0) in
+  let z46 = buf_set_byte(b, off + 46, 110) + (z45 & 0) in
+  let z47 = buf_set_byte(b, off + 47, 110) + (z46 & 0) in
+  let z48 = buf_set_byte(b, off + 48, 101) + (z47 & 0) in
+  let z49 = buf_set_byte(b, off + 49, 114) + (z48 & 0) in
+  let z50 = buf_set_byte(b, off + 50, 46) + (z49 & 0) in
+  let z51 = buf_set_byte(b, off + 51, 101) + (z50 & 0) in
+  let z52 = buf_set_byte(b, off + 52, 108) + (z51 & 0) in
+  let z53 = buf_set_byte(b, off + 53, 102) + (z52 & 0) in
+  let z54 = buf_set_byte(b, off + 54, 0) + (z53 & 0) in
+  (54) + (z54 & 0);
 
 effect(mmap)
 fn lit_arg_8_0(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 45) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 45) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 115) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 101) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 108) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 102) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 116) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 101) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 115) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 116) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 0) : 0 in
-  z10 != 999999999 ? 10 : 10;
+  let z1 = buf_set_byte(b, off + 1, 45) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 115) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 101) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 108) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 102) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 116) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 101) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 115) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 116) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 0) + (z9 & 0) in
+  (10) + (z10 & 0);
 
 effect(mmap)
 fn lit_lbl_9(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 97) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 103) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 101) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 110) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 116) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 105) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 99) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 95) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 97) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 114) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 101) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, off + 11, 110) : 0 in
-  let z12 = z11 != 999999999 ? buf_set_byte(b, off + 12, 97) : 0 in
-  let z13 = z12 != 999999999 ? buf_set_byte(b, off + 13, 95) : 0 in
-  let z14 = z13 != 999999999 ? buf_set_byte(b, off + 14, 49) : 0 in
-  let z15 = z14 != 999999999 ? buf_set_byte(b, off + 15, 54) : 0 in
-  let z16 = z15 != 999999999 ? buf_set_byte(b, off + 16, 0) : 0 in
-  z16 != 999999999 ? 16 : 16;
+  let z1 = buf_set_byte(b, off + 1, 103) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 101) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 110) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 116) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 105) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 99) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 95) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 97) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 114) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 101) + (z9 & 0) in
+  let z11 = buf_set_byte(b, off + 11, 110) + (z10 & 0) in
+  let z12 = buf_set_byte(b, off + 12, 97) + (z11 & 0) in
+  let z13 = buf_set_byte(b, off + 13, 95) + (z12 & 0) in
+  let z14 = buf_set_byte(b, off + 14, 49) + (z13 & 0) in
+  let z15 = buf_set_byte(b, off + 15, 54) + (z14 & 0) in
+  let z16 = buf_set_byte(b, off + 16, 0) + (z15 & 0) in
+  (16) + (z16 & 0);
 
 effect(mmap)
 fn lit_pth_9(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 46) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 47) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 105) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 110) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 116) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 101) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 103) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 114) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 97) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 116) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 105) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, off + 11, 111) : 0 in
-  let z12 = z11 != 999999999 ? buf_set_byte(b, off + 12, 110) : 0 in
-  let z13 = z12 != 999999999 ? buf_set_byte(b, off + 13, 47) : 0 in
-  let z14 = z13 != 999999999 ? buf_set_byte(b, off + 14, 102) : 0 in
-  let z15 = z14 != 999999999 ? buf_set_byte(b, off + 15, 105) : 0 in
-  let z16 = z15 != 999999999 ? buf_set_byte(b, off + 16, 110) : 0 in
-  let z17 = z16 != 999999999 ? buf_set_byte(b, off + 17, 97) : 0 in
-  let z18 = z17 != 999999999 ? buf_set_byte(b, off + 18, 108) : 0 in
-  let z19 = z18 != 999999999 ? buf_set_byte(b, off + 19, 45) : 0 in
-  let z20 = z19 != 999999999 ? buf_set_byte(b, off + 20, 122) : 0 in
-  let z21 = z20 != 999999999 ? buf_set_byte(b, off + 21, 101) : 0 in
-  let z22 = z21 != 999999999 ? buf_set_byte(b, off + 22, 114) : 0 in
-  let z23 = z22 != 999999999 ? buf_set_byte(b, off + 23, 111) : 0 in
-  let z24 = z23 != 999999999 ? buf_set_byte(b, off + 24, 45) : 0 in
-  let z25 = z24 != 999999999 ? buf_set_byte(b, off + 25, 108) : 0 in
-  let z26 = z25 != 999999999 ? buf_set_byte(b, off + 26, 101) : 0 in
-  let z27 = z26 != 999999999 ? buf_set_byte(b, off + 27, 103) : 0 in
-  let z28 = z27 != 999999999 ? buf_set_byte(b, off + 28, 97) : 0 in
-  let z29 = z28 != 999999999 ? buf_set_byte(b, off + 29, 99) : 0 in
-  let z30 = z29 != 999999999 ? buf_set_byte(b, off + 30, 121) : 0 in
-  let z31 = z30 != 999999999 ? buf_set_byte(b, off + 31, 47) : 0 in
-  let z32 = z31 != 999999999 ? buf_set_byte(b, off + 32, 103) : 0 in
-  let z33 = z32 != 999999999 ? buf_set_byte(b, off + 33, 115) : 0 in
-  let z34 = z33 != 999999999 ? buf_set_byte(b, off + 34, 95) : 0 in
-  let z35 = z34 != 999999999 ? buf_set_byte(b, off + 35, 97) : 0 in
-  let z36 = z35 != 999999999 ? buf_set_byte(b, off + 36, 103) : 0 in
-  let z37 = z36 != 999999999 ? buf_set_byte(b, off + 37, 101) : 0 in
-  let z38 = z37 != 999999999 ? buf_set_byte(b, off + 38, 110) : 0 in
-  let z39 = z38 != 999999999 ? buf_set_byte(b, off + 39, 116) : 0 in
-  let z40 = z39 != 999999999 ? buf_set_byte(b, off + 40, 105) : 0 in
-  let z41 = z40 != 999999999 ? buf_set_byte(b, off + 41, 99) : 0 in
-  let z42 = z41 != 999999999 ? buf_set_byte(b, off + 42, 95) : 0 in
-  let z43 = z42 != 999999999 ? buf_set_byte(b, off + 43, 97) : 0 in
-  let z44 = z43 != 999999999 ? buf_set_byte(b, off + 44, 114) : 0 in
-  let z45 = z44 != 999999999 ? buf_set_byte(b, off + 45, 101) : 0 in
-  let z46 = z45 != 999999999 ? buf_set_byte(b, off + 46, 110) : 0 in
-  let z47 = z46 != 999999999 ? buf_set_byte(b, off + 47, 97) : 0 in
-  let z48 = z47 != 999999999 ? buf_set_byte(b, off + 48, 46) : 0 in
-  let z49 = z48 != 999999999 ? buf_set_byte(b, off + 49, 101) : 0 in
-  let z50 = z49 != 999999999 ? buf_set_byte(b, off + 50, 108) : 0 in
-  let z51 = z50 != 999999999 ? buf_set_byte(b, off + 51, 102) : 0 in
-  let z52 = z51 != 999999999 ? buf_set_byte(b, off + 52, 0) : 0 in
-  z52 != 999999999 ? 52 : 52;
+  let z1 = buf_set_byte(b, off + 1, 47) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 105) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 110) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 116) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 101) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 103) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 114) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 97) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 116) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 105) + (z9 & 0) in
+  let z11 = buf_set_byte(b, off + 11, 111) + (z10 & 0) in
+  let z12 = buf_set_byte(b, off + 12, 110) + (z11 & 0) in
+  let z13 = buf_set_byte(b, off + 13, 47) + (z12 & 0) in
+  let z14 = buf_set_byte(b, off + 14, 102) + (z13 & 0) in
+  let z15 = buf_set_byte(b, off + 15, 105) + (z14 & 0) in
+  let z16 = buf_set_byte(b, off + 16, 110) + (z15 & 0) in
+  let z17 = buf_set_byte(b, off + 17, 97) + (z16 & 0) in
+  let z18 = buf_set_byte(b, off + 18, 108) + (z17 & 0) in
+  let z19 = buf_set_byte(b, off + 19, 45) + (z18 & 0) in
+  let z20 = buf_set_byte(b, off + 20, 122) + (z19 & 0) in
+  let z21 = buf_set_byte(b, off + 21, 101) + (z20 & 0) in
+  let z22 = buf_set_byte(b, off + 22, 114) + (z21 & 0) in
+  let z23 = buf_set_byte(b, off + 23, 111) + (z22 & 0) in
+  let z24 = buf_set_byte(b, off + 24, 45) + (z23 & 0) in
+  let z25 = buf_set_byte(b, off + 25, 108) + (z24 & 0) in
+  let z26 = buf_set_byte(b, off + 26, 101) + (z25 & 0) in
+  let z27 = buf_set_byte(b, off + 27, 103) + (z26 & 0) in
+  let z28 = buf_set_byte(b, off + 28, 97) + (z27 & 0) in
+  let z29 = buf_set_byte(b, off + 29, 99) + (z28 & 0) in
+  let z30 = buf_set_byte(b, off + 30, 121) + (z29 & 0) in
+  let z31 = buf_set_byte(b, off + 31, 47) + (z30 & 0) in
+  let z32 = buf_set_byte(b, off + 32, 103) + (z31 & 0) in
+  let z33 = buf_set_byte(b, off + 33, 115) + (z32 & 0) in
+  let z34 = buf_set_byte(b, off + 34, 95) + (z33 & 0) in
+  let z35 = buf_set_byte(b, off + 35, 97) + (z34 & 0) in
+  let z36 = buf_set_byte(b, off + 36, 103) + (z35 & 0) in
+  let z37 = buf_set_byte(b, off + 37, 101) + (z36 & 0) in
+  let z38 = buf_set_byte(b, off + 38, 110) + (z37 & 0) in
+  let z39 = buf_set_byte(b, off + 39, 116) + (z38 & 0) in
+  let z40 = buf_set_byte(b, off + 40, 105) + (z39 & 0) in
+  let z41 = buf_set_byte(b, off + 41, 99) + (z40 & 0) in
+  let z42 = buf_set_byte(b, off + 42, 95) + (z41 & 0) in
+  let z43 = buf_set_byte(b, off + 43, 97) + (z42 & 0) in
+  let z44 = buf_set_byte(b, off + 44, 114) + (z43 & 0) in
+  let z45 = buf_set_byte(b, off + 45, 101) + (z44 & 0) in
+  let z46 = buf_set_byte(b, off + 46, 110) + (z45 & 0) in
+  let z47 = buf_set_byte(b, off + 47, 97) + (z46 & 0) in
+  let z48 = buf_set_byte(b, off + 48, 46) + (z47 & 0) in
+  let z49 = buf_set_byte(b, off + 49, 101) + (z48 & 0) in
+  let z50 = buf_set_byte(b, off + 50, 108) + (z49 & 0) in
+  let z51 = buf_set_byte(b, off + 51, 102) + (z50 & 0) in
+  let z52 = buf_set_byte(b, off + 52, 0) + (z51 & 0) in
+  (52) + (z52 & 0);
 
 effect(mmap)
 fn lit_arg_9_0(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 114) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 117) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 110) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 45) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 97) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 108) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 108) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 0) : 0 in
-  z7 != 999999999 ? 7 : 7;
+  let z1 = buf_set_byte(b, off + 1, 117) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 110) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 45) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 97) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 108) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 108) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 0) + (z6 & 0) in
+  (7) + (z7 & 0);
 
 effect(mmap)
 fn lit_arg_9_1(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 98) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 101) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 110) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 99) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 104) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 109) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 97) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 114) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 107) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 115) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 47) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, off + 11, 97) : 0 in
-  let z12 = z11 != 999999999 ? buf_set_byte(b, off + 12, 103) : 0 in
-  let z13 = z12 != 999999999 ? buf_set_byte(b, off + 13, 101) : 0 in
-  let z14 = z13 != 999999999 ? buf_set_byte(b, off + 14, 110) : 0 in
-  let z15 = z14 != 999999999 ? buf_set_byte(b, off + 15, 116) : 0 in
-  let z16 = z15 != 999999999 ? buf_set_byte(b, off + 16, 105) : 0 in
-  let z17 = z16 != 999999999 ? buf_set_byte(b, off + 17, 99) : 0 in
-  let z18 = z17 != 999999999 ? buf_set_byte(b, off + 18, 45) : 0 in
-  let z19 = z18 != 999999999 ? buf_set_byte(b, off + 19, 97) : 0 in
-  let z20 = z19 != 999999999 ? buf_set_byte(b, off + 20, 114) : 0 in
-  let z21 = z20 != 999999999 ? buf_set_byte(b, off + 21, 101) : 0 in
-  let z22 = z21 != 999999999 ? buf_set_byte(b, off + 22, 110) : 0 in
-  let z23 = z22 != 999999999 ? buf_set_byte(b, off + 23, 97) : 0 in
-  let z24 = z23 != 999999999 ? buf_set_byte(b, off + 24, 47) : 0 in
-  let z25 = z24 != 999999999 ? buf_set_byte(b, off + 25, 116) : 0 in
-  let z26 = z25 != 999999999 ? buf_set_byte(b, off + 26, 97) : 0 in
-  let z27 = z26 != 999999999 ? buf_set_byte(b, off + 27, 115) : 0 in
-  let z28 = z27 != 999999999 ? buf_set_byte(b, off + 28, 107) : 0 in
-  let z29 = z28 != 999999999 ? buf_set_byte(b, off + 29, 115) : 0 in
-  let z30 = z29 != 999999999 ? buf_set_byte(b, off + 30, 46) : 0 in
-  let z31 = z30 != 999999999 ? buf_set_byte(b, off + 31, 116) : 0 in
-  let z32 = z31 != 999999999 ? buf_set_byte(b, off + 32, 115) : 0 in
-  let z33 = z32 != 999999999 ? buf_set_byte(b, off + 33, 118) : 0 in
-  let z34 = z33 != 999999999 ? buf_set_byte(b, off + 34, 0) : 0 in
-  z34 != 999999999 ? 34 : 34;
+  let z1 = buf_set_byte(b, off + 1, 101) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 110) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 99) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 104) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 109) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 97) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 114) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 107) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 115) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 47) + (z9 & 0) in
+  let z11 = buf_set_byte(b, off + 11, 97) + (z10 & 0) in
+  let z12 = buf_set_byte(b, off + 12, 103) + (z11 & 0) in
+  let z13 = buf_set_byte(b, off + 13, 101) + (z12 & 0) in
+  let z14 = buf_set_byte(b, off + 14, 110) + (z13 & 0) in
+  let z15 = buf_set_byte(b, off + 15, 116) + (z14 & 0) in
+  let z16 = buf_set_byte(b, off + 16, 105) + (z15 & 0) in
+  let z17 = buf_set_byte(b, off + 17, 99) + (z16 & 0) in
+  let z18 = buf_set_byte(b, off + 18, 45) + (z17 & 0) in
+  let z19 = buf_set_byte(b, off + 19, 97) + (z18 & 0) in
+  let z20 = buf_set_byte(b, off + 20, 114) + (z19 & 0) in
+  let z21 = buf_set_byte(b, off + 21, 101) + (z20 & 0) in
+  let z22 = buf_set_byte(b, off + 22, 110) + (z21 & 0) in
+  let z23 = buf_set_byte(b, off + 23, 97) + (z22 & 0) in
+  let z24 = buf_set_byte(b, off + 24, 47) + (z23 & 0) in
+  let z25 = buf_set_byte(b, off + 25, 116) + (z24 & 0) in
+  let z26 = buf_set_byte(b, off + 26, 97) + (z25 & 0) in
+  let z27 = buf_set_byte(b, off + 27, 115) + (z26 & 0) in
+  let z28 = buf_set_byte(b, off + 28, 107) + (z27 & 0) in
+  let z29 = buf_set_byte(b, off + 29, 115) + (z28 & 0) in
+  let z30 = buf_set_byte(b, off + 30, 46) + (z29 & 0) in
+  let z31 = buf_set_byte(b, off + 31, 116) + (z30 & 0) in
+  let z32 = buf_set_byte(b, off + 32, 115) + (z31 & 0) in
+  let z33 = buf_set_byte(b, off + 33, 118) + (z32 & 0) in
+  let z34 = buf_set_byte(b, off + 34, 0) + (z33 & 0) in
+  (34) + (z34 & 0);
 
 effect(mmap)
 fn lit_lbl_10(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 112) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 107) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 103) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 95) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 116) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 101) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 115) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 116) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 0) : 0 in
-  z8 != 999999999 ? 8 : 8;
+  let z1 = buf_set_byte(b, off + 1, 107) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 103) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 95) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 116) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 101) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 115) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 116) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 0) + (z7 & 0) in
+  (8) + (z8 & 0);
 
 effect(mmap)
 fn lit_pth_10(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 46) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 47) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 105) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 110) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 116) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 101) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 103) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 114) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 97) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 116) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 105) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, off + 11, 111) : 0 in
-  let z12 = z11 != 999999999 ? buf_set_byte(b, off + 12, 110) : 0 in
-  let z13 = z12 != 999999999 ? buf_set_byte(b, off + 13, 47) : 0 in
-  let z14 = z13 != 999999999 ? buf_set_byte(b, off + 14, 112) : 0 in
-  let z15 = z14 != 999999999 ? buf_set_byte(b, off + 15, 107) : 0 in
-  let z16 = z15 != 999999999 ? buf_set_byte(b, off + 16, 103) : 0 in
-  let z17 = z16 != 999999999 ? buf_set_byte(b, off + 17, 45) : 0 in
-  let z18 = z17 != 999999999 ? buf_set_byte(b, off + 18, 99) : 0 in
-  let z19 = z18 != 999999999 ? buf_set_byte(b, off + 19, 108) : 0 in
-  let z20 = z19 != 999999999 ? buf_set_byte(b, off + 20, 105) : 0 in
-  let z21 = z20 != 999999999 ? buf_set_byte(b, off + 21, 45) : 0 in
-  let z22 = z21 != 999999999 ? buf_set_byte(b, off + 22, 103) : 0 in
-  let z23 = z22 != 999999999 ? buf_set_byte(b, off + 23, 115) : 0 in
-  let z24 = z23 != 999999999 ? buf_set_byte(b, off + 24, 47) : 0 in
-  let z25 = z24 != 999999999 ? buf_set_byte(b, off + 25, 103) : 0 in
-  let z26 = z25 != 999999999 ? buf_set_byte(b, off + 26, 115) : 0 in
-  let z27 = z26 != 999999999 ? buf_set_byte(b, off + 27, 95) : 0 in
-  let z28 = z27 != 999999999 ? buf_set_byte(b, off + 28, 112) : 0 in
-  let z29 = z28 != 999999999 ? buf_set_byte(b, off + 29, 107) : 0 in
-  let z30 = z29 != 999999999 ? buf_set_byte(b, off + 30, 103) : 0 in
-  let z31 = z30 != 999999999 ? buf_set_byte(b, off + 31, 95) : 0 in
-  let z32 = z31 != 999999999 ? buf_set_byte(b, off + 32, 99) : 0 in
-  let z33 = z32 != 999999999 ? buf_set_byte(b, off + 33, 108) : 0 in
-  let z34 = z33 != 999999999 ? buf_set_byte(b, off + 34, 105) : 0 in
-  let z35 = z34 != 999999999 ? buf_set_byte(b, off + 35, 46) : 0 in
-  let z36 = z35 != 999999999 ? buf_set_byte(b, off + 36, 101) : 0 in
-  let z37 = z36 != 999999999 ? buf_set_byte(b, off + 37, 108) : 0 in
-  let z38 = z37 != 999999999 ? buf_set_byte(b, off + 38, 102) : 0 in
-  let z39 = z38 != 999999999 ? buf_set_byte(b, off + 39, 0) : 0 in
-  z39 != 999999999 ? 39 : 39;
+  let z1 = buf_set_byte(b, off + 1, 47) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 105) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 110) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 116) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 101) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 103) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 114) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 97) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 116) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 105) + (z9 & 0) in
+  let z11 = buf_set_byte(b, off + 11, 111) + (z10 & 0) in
+  let z12 = buf_set_byte(b, off + 12, 110) + (z11 & 0) in
+  let z13 = buf_set_byte(b, off + 13, 47) + (z12 & 0) in
+  let z14 = buf_set_byte(b, off + 14, 112) + (z13 & 0) in
+  let z15 = buf_set_byte(b, off + 15, 107) + (z14 & 0) in
+  let z16 = buf_set_byte(b, off + 16, 103) + (z15 & 0) in
+  let z17 = buf_set_byte(b, off + 17, 45) + (z16 & 0) in
+  let z18 = buf_set_byte(b, off + 18, 99) + (z17 & 0) in
+  let z19 = buf_set_byte(b, off + 19, 108) + (z18 & 0) in
+  let z20 = buf_set_byte(b, off + 20, 105) + (z19 & 0) in
+  let z21 = buf_set_byte(b, off + 21, 45) + (z20 & 0) in
+  let z22 = buf_set_byte(b, off + 22, 103) + (z21 & 0) in
+  let z23 = buf_set_byte(b, off + 23, 115) + (z22 & 0) in
+  let z24 = buf_set_byte(b, off + 24, 47) + (z23 & 0) in
+  let z25 = buf_set_byte(b, off + 25, 103) + (z24 & 0) in
+  let z26 = buf_set_byte(b, off + 26, 115) + (z25 & 0) in
+  let z27 = buf_set_byte(b, off + 27, 95) + (z26 & 0) in
+  let z28 = buf_set_byte(b, off + 28, 112) + (z27 & 0) in
+  let z29 = buf_set_byte(b, off + 29, 107) + (z28 & 0) in
+  let z30 = buf_set_byte(b, off + 30, 103) + (z29 & 0) in
+  let z31 = buf_set_byte(b, off + 31, 95) + (z30 & 0) in
+  let z32 = buf_set_byte(b, off + 32, 99) + (z31 & 0) in
+  let z33 = buf_set_byte(b, off + 33, 108) + (z32 & 0) in
+  let z34 = buf_set_byte(b, off + 34, 105) + (z33 & 0) in
+  let z35 = buf_set_byte(b, off + 35, 46) + (z34 & 0) in
+  let z36 = buf_set_byte(b, off + 36, 101) + (z35 & 0) in
+  let z37 = buf_set_byte(b, off + 37, 108) + (z36 & 0) in
+  let z38 = buf_set_byte(b, off + 38, 102) + (z37 & 0) in
+  let z39 = buf_set_byte(b, off + 39, 0) + (z38 & 0) in
+  (39) + (z39 & 0);
 
 effect(mmap)
 fn lit_arg_10_0(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 116) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 101) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 115) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 116) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 0) : 0 in
-  z4 != 999999999 ? 4 : 4;
+  let z1 = buf_set_byte(b, off + 1, 101) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 115) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 116) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 0) + (z3 & 0) in
+  (4) + (z4 & 0);
 
 effect(mmap)
 fn lit_arg_10_1(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 45) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 45) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 101) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 120) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 101) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 99) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 0) : 0 in
-  z6 != 999999999 ? 6 : 6;
+  let z1 = buf_set_byte(b, off + 1, 45) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 101) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 120) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 101) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 99) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 0) + (z5 & 0) in
+  (6) + (z6 & 0);
 
 effect(mmap)
 fn lit_lbl_11(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 112) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 107) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 103) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 95) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 100) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 111) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 99) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 115) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 0) : 0 in
-  z8 != 999999999 ? 8 : 8;
+  let z1 = buf_set_byte(b, off + 1, 107) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 103) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 95) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 100) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 111) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 99) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 115) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 0) + (z7 & 0) in
+  (8) + (z8 & 0);
 
 effect(mmap)
 fn lit_pth_11(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 46) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 47) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 105) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 110) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 116) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 101) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 103) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 114) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 97) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 116) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 105) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, off + 11, 111) : 0 in
-  let z12 = z11 != 999999999 ? buf_set_byte(b, off + 12, 110) : 0 in
-  let z13 = z12 != 999999999 ? buf_set_byte(b, off + 13, 47) : 0 in
-  let z14 = z13 != 999999999 ? buf_set_byte(b, off + 14, 112) : 0 in
-  let z15 = z14 != 999999999 ? buf_set_byte(b, off + 15, 107) : 0 in
-  let z16 = z15 != 999999999 ? buf_set_byte(b, off + 16, 103) : 0 in
-  let z17 = z16 != 999999999 ? buf_set_byte(b, off + 17, 45) : 0 in
-  let z18 = z17 != 999999999 ? buf_set_byte(b, off + 18, 99) : 0 in
-  let z19 = z18 != 999999999 ? buf_set_byte(b, off + 19, 108) : 0 in
-  let z20 = z19 != 999999999 ? buf_set_byte(b, off + 20, 105) : 0 in
-  let z21 = z20 != 999999999 ? buf_set_byte(b, off + 21, 45) : 0 in
-  let z22 = z21 != 999999999 ? buf_set_byte(b, off + 22, 103) : 0 in
-  let z23 = z22 != 999999999 ? buf_set_byte(b, off + 23, 115) : 0 in
-  let z24 = z23 != 999999999 ? buf_set_byte(b, off + 24, 47) : 0 in
-  let z25 = z24 != 999999999 ? buf_set_byte(b, off + 25, 103) : 0 in
-  let z26 = z25 != 999999999 ? buf_set_byte(b, off + 26, 115) : 0 in
-  let z27 = z26 != 999999999 ? buf_set_byte(b, off + 27, 95) : 0 in
-  let z28 = z27 != 999999999 ? buf_set_byte(b, off + 28, 112) : 0 in
-  let z29 = z28 != 999999999 ? buf_set_byte(b, off + 29, 107) : 0 in
-  let z30 = z29 != 999999999 ? buf_set_byte(b, off + 30, 103) : 0 in
-  let z31 = z30 != 999999999 ? buf_set_byte(b, off + 31, 95) : 0 in
-  let z32 = z31 != 999999999 ? buf_set_byte(b, off + 32, 99) : 0 in
-  let z33 = z32 != 999999999 ? buf_set_byte(b, off + 33, 108) : 0 in
-  let z34 = z33 != 999999999 ? buf_set_byte(b, off + 34, 105) : 0 in
-  let z35 = z34 != 999999999 ? buf_set_byte(b, off + 35, 46) : 0 in
-  let z36 = z35 != 999999999 ? buf_set_byte(b, off + 36, 101) : 0 in
-  let z37 = z36 != 999999999 ? buf_set_byte(b, off + 37, 108) : 0 in
-  let z38 = z37 != 999999999 ? buf_set_byte(b, off + 38, 102) : 0 in
-  let z39 = z38 != 999999999 ? buf_set_byte(b, off + 39, 0) : 0 in
-  z39 != 999999999 ? 39 : 39;
+  let z1 = buf_set_byte(b, off + 1, 47) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 105) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 110) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 116) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 101) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 103) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 114) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 97) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 116) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 105) + (z9 & 0) in
+  let z11 = buf_set_byte(b, off + 11, 111) + (z10 & 0) in
+  let z12 = buf_set_byte(b, off + 12, 110) + (z11 & 0) in
+  let z13 = buf_set_byte(b, off + 13, 47) + (z12 & 0) in
+  let z14 = buf_set_byte(b, off + 14, 112) + (z13 & 0) in
+  let z15 = buf_set_byte(b, off + 15, 107) + (z14 & 0) in
+  let z16 = buf_set_byte(b, off + 16, 103) + (z15 & 0) in
+  let z17 = buf_set_byte(b, off + 17, 45) + (z16 & 0) in
+  let z18 = buf_set_byte(b, off + 18, 99) + (z17 & 0) in
+  let z19 = buf_set_byte(b, off + 19, 108) + (z18 & 0) in
+  let z20 = buf_set_byte(b, off + 20, 105) + (z19 & 0) in
+  let z21 = buf_set_byte(b, off + 21, 45) + (z20 & 0) in
+  let z22 = buf_set_byte(b, off + 22, 103) + (z21 & 0) in
+  let z23 = buf_set_byte(b, off + 23, 115) + (z22 & 0) in
+  let z24 = buf_set_byte(b, off + 24, 47) + (z23 & 0) in
+  let z25 = buf_set_byte(b, off + 25, 103) + (z24 & 0) in
+  let z26 = buf_set_byte(b, off + 26, 115) + (z25 & 0) in
+  let z27 = buf_set_byte(b, off + 27, 95) + (z26 & 0) in
+  let z28 = buf_set_byte(b, off + 28, 112) + (z27 & 0) in
+  let z29 = buf_set_byte(b, off + 29, 107) + (z28 & 0) in
+  let z30 = buf_set_byte(b, off + 30, 103) + (z29 & 0) in
+  let z31 = buf_set_byte(b, off + 31, 95) + (z30 & 0) in
+  let z32 = buf_set_byte(b, off + 32, 99) + (z31 & 0) in
+  let z33 = buf_set_byte(b, off + 33, 108) + (z32 & 0) in
+  let z34 = buf_set_byte(b, off + 34, 105) + (z33 & 0) in
+  let z35 = buf_set_byte(b, off + 35, 46) + (z34 & 0) in
+  let z36 = buf_set_byte(b, off + 36, 101) + (z35 & 0) in
+  let z37 = buf_set_byte(b, off + 37, 108) + (z36 & 0) in
+  let z38 = buf_set_byte(b, off + 38, 102) + (z37 & 0) in
+  let z39 = buf_set_byte(b, off + 39, 0) + (z38 & 0) in
+  (39) + (z39 & 0);
 
 effect(mmap)
 fn lit_arg_11_0(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 100) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 111) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 99) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 115) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 0) : 0 in
-  z4 != 999999999 ? 4 : 4;
+  let z1 = buf_set_byte(b, off + 1, 111) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 99) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 115) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 0) + (z3 & 0) in
+  (4) + (z4 & 0);
 
 effect(mmap)
 fn lit_arg_11_1(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 101) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 120) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 97) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 109) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 112) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 108) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 101) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 115) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 0) : 0 in
-  z8 != 999999999 ? 8 : 8;
+  let z1 = buf_set_byte(b, off + 1, 120) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 97) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 109) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 112) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 108) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 101) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 115) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 0) + (z7 & 0) in
+  (8) + (z8 & 0);
 
 effect(mmap)
 fn lit_lbl_12(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 112) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 107) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 103) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 95) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 97) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 110) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 97) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 108) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 121) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 122) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 101) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, off + 11, 0) : 0 in
-  z11 != 999999999 ? 11 : 11;
+  let z1 = buf_set_byte(b, off + 1, 107) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 103) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 95) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 97) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 110) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 97) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 108) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 121) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 122) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 101) + (z9 & 0) in
+  let z11 = buf_set_byte(b, off + 11, 0) + (z10 & 0) in
+  (11) + (z11 & 0);
 
 effect(mmap)
 fn lit_pth_12(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 46) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 47) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 105) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 110) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 116) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 101) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 103) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 114) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 97) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 116) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 105) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, off + 11, 111) : 0 in
-  let z12 = z11 != 999999999 ? buf_set_byte(b, off + 12, 110) : 0 in
-  let z13 = z12 != 999999999 ? buf_set_byte(b, off + 13, 47) : 0 in
-  let z14 = z13 != 999999999 ? buf_set_byte(b, off + 14, 112) : 0 in
-  let z15 = z14 != 999999999 ? buf_set_byte(b, off + 15, 107) : 0 in
-  let z16 = z15 != 999999999 ? buf_set_byte(b, off + 16, 103) : 0 in
-  let z17 = z16 != 999999999 ? buf_set_byte(b, off + 17, 45) : 0 in
-  let z18 = z17 != 999999999 ? buf_set_byte(b, off + 18, 99) : 0 in
-  let z19 = z18 != 999999999 ? buf_set_byte(b, off + 19, 108) : 0 in
-  let z20 = z19 != 999999999 ? buf_set_byte(b, off + 20, 105) : 0 in
-  let z21 = z20 != 999999999 ? buf_set_byte(b, off + 21, 45) : 0 in
-  let z22 = z21 != 999999999 ? buf_set_byte(b, off + 22, 103) : 0 in
-  let z23 = z22 != 999999999 ? buf_set_byte(b, off + 23, 115) : 0 in
-  let z24 = z23 != 999999999 ? buf_set_byte(b, off + 24, 47) : 0 in
-  let z25 = z24 != 999999999 ? buf_set_byte(b, off + 25, 103) : 0 in
-  let z26 = z25 != 999999999 ? buf_set_byte(b, off + 26, 115) : 0 in
-  let z27 = z26 != 999999999 ? buf_set_byte(b, off + 27, 95) : 0 in
-  let z28 = z27 != 999999999 ? buf_set_byte(b, off + 28, 112) : 0 in
-  let z29 = z28 != 999999999 ? buf_set_byte(b, off + 29, 107) : 0 in
-  let z30 = z29 != 999999999 ? buf_set_byte(b, off + 30, 103) : 0 in
-  let z31 = z30 != 999999999 ? buf_set_byte(b, off + 31, 95) : 0 in
-  let z32 = z31 != 999999999 ? buf_set_byte(b, off + 32, 99) : 0 in
-  let z33 = z32 != 999999999 ? buf_set_byte(b, off + 33, 108) : 0 in
-  let z34 = z33 != 999999999 ? buf_set_byte(b, off + 34, 105) : 0 in
-  let z35 = z34 != 999999999 ? buf_set_byte(b, off + 35, 46) : 0 in
-  let z36 = z35 != 999999999 ? buf_set_byte(b, off + 36, 101) : 0 in
-  let z37 = z36 != 999999999 ? buf_set_byte(b, off + 37, 108) : 0 in
-  let z38 = z37 != 999999999 ? buf_set_byte(b, off + 38, 102) : 0 in
-  let z39 = z38 != 999999999 ? buf_set_byte(b, off + 39, 0) : 0 in
-  z39 != 999999999 ? 39 : 39;
+  let z1 = buf_set_byte(b, off + 1, 47) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 105) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 110) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 116) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 101) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 103) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 114) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 97) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 116) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 105) + (z9 & 0) in
+  let z11 = buf_set_byte(b, off + 11, 111) + (z10 & 0) in
+  let z12 = buf_set_byte(b, off + 12, 110) + (z11 & 0) in
+  let z13 = buf_set_byte(b, off + 13, 47) + (z12 & 0) in
+  let z14 = buf_set_byte(b, off + 14, 112) + (z13 & 0) in
+  let z15 = buf_set_byte(b, off + 15, 107) + (z14 & 0) in
+  let z16 = buf_set_byte(b, off + 16, 103) + (z15 & 0) in
+  let z17 = buf_set_byte(b, off + 17, 45) + (z16 & 0) in
+  let z18 = buf_set_byte(b, off + 18, 99) + (z17 & 0) in
+  let z19 = buf_set_byte(b, off + 19, 108) + (z18 & 0) in
+  let z20 = buf_set_byte(b, off + 20, 105) + (z19 & 0) in
+  let z21 = buf_set_byte(b, off + 21, 45) + (z20 & 0) in
+  let z22 = buf_set_byte(b, off + 22, 103) + (z21 & 0) in
+  let z23 = buf_set_byte(b, off + 23, 115) + (z22 & 0) in
+  let z24 = buf_set_byte(b, off + 24, 47) + (z23 & 0) in
+  let z25 = buf_set_byte(b, off + 25, 103) + (z24 & 0) in
+  let z26 = buf_set_byte(b, off + 26, 115) + (z25 & 0) in
+  let z27 = buf_set_byte(b, off + 27, 95) + (z26 & 0) in
+  let z28 = buf_set_byte(b, off + 28, 112) + (z27 & 0) in
+  let z29 = buf_set_byte(b, off + 29, 107) + (z28 & 0) in
+  let z30 = buf_set_byte(b, off + 30, 103) + (z29 & 0) in
+  let z31 = buf_set_byte(b, off + 31, 95) + (z30 & 0) in
+  let z32 = buf_set_byte(b, off + 32, 99) + (z31 & 0) in
+  let z33 = buf_set_byte(b, off + 33, 108) + (z32 & 0) in
+  let z34 = buf_set_byte(b, off + 34, 105) + (z33 & 0) in
+  let z35 = buf_set_byte(b, off + 35, 46) + (z34 & 0) in
+  let z36 = buf_set_byte(b, off + 36, 101) + (z35 & 0) in
+  let z37 = buf_set_byte(b, off + 37, 108) + (z36 & 0) in
+  let z38 = buf_set_byte(b, off + 38, 102) + (z37 & 0) in
+  let z39 = buf_set_byte(b, off + 39, 0) + (z38 & 0) in
+  (39) + (z39 & 0);
 
 effect(mmap)
 fn lit_arg_12_0(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 97) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 110) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 97) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 108) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 121) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 122) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 101) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 0) : 0 in
-  z7 != 999999999 ? 7 : 7;
+  let z1 = buf_set_byte(b, off + 1, 110) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 97) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 108) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 121) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 122) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 101) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 0) + (z6 & 0) in
+  (7) + (z7 & 0);
 
 effect(mmap)
 fn lit_arg_12_1(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 101) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 120) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 97) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 109) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 112) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 108) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 101) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 115) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 47) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 119) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 97) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, off + 11, 108) : 0 in
-  let z12 = z11 != 999999999 ? buf_set_byte(b, off + 12, 108) : 0 in
-  let z13 = z12 != 999999999 ? buf_set_byte(b, off + 13, 101) : 0 in
-  let z14 = z13 != 999999999 ? buf_set_byte(b, off + 14, 116) : 0 in
-  let z15 = z14 != 999999999 ? buf_set_byte(b, off + 15, 47) : 0 in
-  let z16 = z15 != 999999999 ? buf_set_byte(b, off + 16, 116) : 0 in
-  let z17 = z16 != 999999999 ? buf_set_byte(b, off + 17, 115) : 0 in
-  let z18 = z17 != 999999999 ? buf_set_byte(b, off + 18, 99) : 0 in
-  let z19 = z18 != 999999999 ? buf_set_byte(b, off + 19, 111) : 0 in
-  let z20 = z19 != 999999999 ? buf_set_byte(b, off + 20, 110) : 0 in
-  let z21 = z20 != 999999999 ? buf_set_byte(b, off + 21, 102) : 0 in
-  let z22 = z21 != 999999999 ? buf_set_byte(b, off + 22, 105) : 0 in
-  let z23 = z22 != 999999999 ? buf_set_byte(b, off + 23, 103) : 0 in
-  let z24 = z23 != 999999999 ? buf_set_byte(b, off + 24, 46) : 0 in
-  let z25 = z24 != 999999999 ? buf_set_byte(b, off + 25, 106) : 0 in
-  let z26 = z25 != 999999999 ? buf_set_byte(b, off + 26, 115) : 0 in
-  let z27 = z26 != 999999999 ? buf_set_byte(b, off + 27, 111) : 0 in
-  let z28 = z27 != 999999999 ? buf_set_byte(b, off + 28, 110) : 0 in
-  let z29 = z28 != 999999999 ? buf_set_byte(b, off + 29, 0) : 0 in
-  z29 != 999999999 ? 29 : 29;
+  let z1 = buf_set_byte(b, off + 1, 120) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 97) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 109) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 112) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 108) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 101) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 115) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 47) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 119) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 97) + (z9 & 0) in
+  let z11 = buf_set_byte(b, off + 11, 108) + (z10 & 0) in
+  let z12 = buf_set_byte(b, off + 12, 108) + (z11 & 0) in
+  let z13 = buf_set_byte(b, off + 13, 101) + (z12 & 0) in
+  let z14 = buf_set_byte(b, off + 14, 116) + (z13 & 0) in
+  let z15 = buf_set_byte(b, off + 15, 47) + (z14 & 0) in
+  let z16 = buf_set_byte(b, off + 16, 116) + (z15 & 0) in
+  let z17 = buf_set_byte(b, off + 17, 115) + (z16 & 0) in
+  let z18 = buf_set_byte(b, off + 18, 99) + (z17 & 0) in
+  let z19 = buf_set_byte(b, off + 19, 111) + (z18 & 0) in
+  let z20 = buf_set_byte(b, off + 20, 110) + (z19 & 0) in
+  let z21 = buf_set_byte(b, off + 21, 102) + (z20 & 0) in
+  let z22 = buf_set_byte(b, off + 22, 105) + (z21 & 0) in
+  let z23 = buf_set_byte(b, off + 23, 103) + (z22 & 0) in
+  let z24 = buf_set_byte(b, off + 24, 46) + (z23 & 0) in
+  let z25 = buf_set_byte(b, off + 25, 106) + (z24 & 0) in
+  let z26 = buf_set_byte(b, off + 26, 115) + (z25 & 0) in
+  let z27 = buf_set_byte(b, off + 27, 111) + (z26 & 0) in
+  let z28 = buf_set_byte(b, off + 28, 110) + (z27 & 0) in
+  let z29 = buf_set_byte(b, off + 29, 0) + (z28 & 0) in
+  (29) + (z29 & 0);
 
 effect(mmap)
 fn lit_lbl_13(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 112) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 107) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 103) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 95) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 105) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 109) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 112) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 97) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 99) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 116) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 0) : 0 in
-  z10 != 999999999 ? 10 : 10;
+  let z1 = buf_set_byte(b, off + 1, 107) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 103) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 95) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 105) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 109) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 112) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 97) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 99) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 116) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 0) + (z9 & 0) in
+  (10) + (z10 & 0);
 
 effect(mmap)
 fn lit_pth_13(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 46) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 47) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 105) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 110) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 116) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 101) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 103) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 114) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 97) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 116) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 105) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, off + 11, 111) : 0 in
-  let z12 = z11 != 999999999 ? buf_set_byte(b, off + 12, 110) : 0 in
-  let z13 = z12 != 999999999 ? buf_set_byte(b, off + 13, 47) : 0 in
-  let z14 = z13 != 999999999 ? buf_set_byte(b, off + 14, 112) : 0 in
-  let z15 = z14 != 999999999 ? buf_set_byte(b, off + 15, 107) : 0 in
-  let z16 = z15 != 999999999 ? buf_set_byte(b, off + 16, 103) : 0 in
-  let z17 = z16 != 999999999 ? buf_set_byte(b, off + 17, 45) : 0 in
-  let z18 = z17 != 999999999 ? buf_set_byte(b, off + 18, 99) : 0 in
-  let z19 = z18 != 999999999 ? buf_set_byte(b, off + 19, 108) : 0 in
-  let z20 = z19 != 999999999 ? buf_set_byte(b, off + 20, 105) : 0 in
-  let z21 = z20 != 999999999 ? buf_set_byte(b, off + 21, 45) : 0 in
-  let z22 = z21 != 999999999 ? buf_set_byte(b, off + 22, 103) : 0 in
-  let z23 = z22 != 999999999 ? buf_set_byte(b, off + 23, 115) : 0 in
-  let z24 = z23 != 999999999 ? buf_set_byte(b, off + 24, 47) : 0 in
-  let z25 = z24 != 999999999 ? buf_set_byte(b, off + 25, 103) : 0 in
-  let z26 = z25 != 999999999 ? buf_set_byte(b, off + 26, 115) : 0 in
-  let z27 = z26 != 999999999 ? buf_set_byte(b, off + 27, 95) : 0 in
-  let z28 = z27 != 999999999 ? buf_set_byte(b, off + 28, 112) : 0 in
-  let z29 = z28 != 999999999 ? buf_set_byte(b, off + 29, 107) : 0 in
-  let z30 = z29 != 999999999 ? buf_set_byte(b, off + 30, 103) : 0 in
-  let z31 = z30 != 999999999 ? buf_set_byte(b, off + 31, 95) : 0 in
-  let z32 = z31 != 999999999 ? buf_set_byte(b, off + 32, 99) : 0 in
-  let z33 = z32 != 999999999 ? buf_set_byte(b, off + 33, 108) : 0 in
-  let z34 = z33 != 999999999 ? buf_set_byte(b, off + 34, 105) : 0 in
-  let z35 = z34 != 999999999 ? buf_set_byte(b, off + 35, 46) : 0 in
-  let z36 = z35 != 999999999 ? buf_set_byte(b, off + 36, 101) : 0 in
-  let z37 = z36 != 999999999 ? buf_set_byte(b, off + 37, 108) : 0 in
-  let z38 = z37 != 999999999 ? buf_set_byte(b, off + 38, 102) : 0 in
-  let z39 = z38 != 999999999 ? buf_set_byte(b, off + 39, 0) : 0 in
-  z39 != 999999999 ? 39 : 39;
+  let z1 = buf_set_byte(b, off + 1, 47) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 105) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 110) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 116) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 101) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 103) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 114) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 97) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 116) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 105) + (z9 & 0) in
+  let z11 = buf_set_byte(b, off + 11, 111) + (z10 & 0) in
+  let z12 = buf_set_byte(b, off + 12, 110) + (z11 & 0) in
+  let z13 = buf_set_byte(b, off + 13, 47) + (z12 & 0) in
+  let z14 = buf_set_byte(b, off + 14, 112) + (z13 & 0) in
+  let z15 = buf_set_byte(b, off + 15, 107) + (z14 & 0) in
+  let z16 = buf_set_byte(b, off + 16, 103) + (z15 & 0) in
+  let z17 = buf_set_byte(b, off + 17, 45) + (z16 & 0) in
+  let z18 = buf_set_byte(b, off + 18, 99) + (z17 & 0) in
+  let z19 = buf_set_byte(b, off + 19, 108) + (z18 & 0) in
+  let z20 = buf_set_byte(b, off + 20, 105) + (z19 & 0) in
+  let z21 = buf_set_byte(b, off + 21, 45) + (z20 & 0) in
+  let z22 = buf_set_byte(b, off + 22, 103) + (z21 & 0) in
+  let z23 = buf_set_byte(b, off + 23, 115) + (z22 & 0) in
+  let z24 = buf_set_byte(b, off + 24, 47) + (z23 & 0) in
+  let z25 = buf_set_byte(b, off + 25, 103) + (z24 & 0) in
+  let z26 = buf_set_byte(b, off + 26, 115) + (z25 & 0) in
+  let z27 = buf_set_byte(b, off + 27, 95) + (z26 & 0) in
+  let z28 = buf_set_byte(b, off + 28, 112) + (z27 & 0) in
+  let z29 = buf_set_byte(b, off + 29, 107) + (z28 & 0) in
+  let z30 = buf_set_byte(b, off + 30, 103) + (z29 & 0) in
+  let z31 = buf_set_byte(b, off + 31, 95) + (z30 & 0) in
+  let z32 = buf_set_byte(b, off + 32, 99) + (z31 & 0) in
+  let z33 = buf_set_byte(b, off + 33, 108) + (z32 & 0) in
+  let z34 = buf_set_byte(b, off + 34, 105) + (z33 & 0) in
+  let z35 = buf_set_byte(b, off + 35, 46) + (z34 & 0) in
+  let z36 = buf_set_byte(b, off + 36, 101) + (z35 & 0) in
+  let z37 = buf_set_byte(b, off + 37, 108) + (z36 & 0) in
+  let z38 = buf_set_byte(b, off + 38, 102) + (z37 & 0) in
+  let z39 = buf_set_byte(b, off + 39, 0) + (z38 & 0) in
+  (39) + (z39 & 0);
 
 effect(mmap)
 fn lit_arg_13_0(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 105) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 109) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 112) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 97) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 99) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 116) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 0) : 0 in
-  z6 != 999999999 ? 6 : 6;
+  let z1 = buf_set_byte(b, off + 1, 109) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 112) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 97) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 99) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 116) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 0) + (z5 & 0) in
+  (6) + (z6 & 0);
 
 effect(mmap)
 fn lit_arg_13_1(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 101) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 120) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 97) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 109) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 112) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 108) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 101) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 115) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 47) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 119) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 97) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, off + 11, 108) : 0 in
-  let z12 = z11 != 999999999 ? buf_set_byte(b, off + 12, 108) : 0 in
-  let z13 = z12 != 999999999 ? buf_set_byte(b, off + 13, 101) : 0 in
-  let z14 = z13 != 999999999 ? buf_set_byte(b, off + 14, 116) : 0 in
-  let z15 = z14 != 999999999 ? buf_set_byte(b, off + 15, 47) : 0 in
-  let z16 = z15 != 999999999 ? buf_set_byte(b, off + 16, 116) : 0 in
-  let z17 = z16 != 999999999 ? buf_set_byte(b, off + 17, 115) : 0 in
-  let z18 = z17 != 999999999 ? buf_set_byte(b, off + 18, 99) : 0 in
-  let z19 = z18 != 999999999 ? buf_set_byte(b, off + 19, 111) : 0 in
-  let z20 = z19 != 999999999 ? buf_set_byte(b, off + 20, 110) : 0 in
-  let z21 = z20 != 999999999 ? buf_set_byte(b, off + 21, 102) : 0 in
-  let z22 = z21 != 999999999 ? buf_set_byte(b, off + 22, 105) : 0 in
-  let z23 = z22 != 999999999 ? buf_set_byte(b, off + 23, 103) : 0 in
-  let z24 = z23 != 999999999 ? buf_set_byte(b, off + 24, 46) : 0 in
-  let z25 = z24 != 999999999 ? buf_set_byte(b, off + 25, 106) : 0 in
-  let z26 = z25 != 999999999 ? buf_set_byte(b, off + 26, 115) : 0 in
-  let z27 = z26 != 999999999 ? buf_set_byte(b, off + 27, 111) : 0 in
-  let z28 = z27 != 999999999 ? buf_set_byte(b, off + 28, 110) : 0 in
-  let z29 = z28 != 999999999 ? buf_set_byte(b, off + 29, 0) : 0 in
-  z29 != 999999999 ? 29 : 29;
+  let z1 = buf_set_byte(b, off + 1, 120) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 97) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 109) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 112) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 108) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 101) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 115) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 47) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 119) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 97) + (z9 & 0) in
+  let z11 = buf_set_byte(b, off + 11, 108) + (z10 & 0) in
+  let z12 = buf_set_byte(b, off + 12, 108) + (z11 & 0) in
+  let z13 = buf_set_byte(b, off + 13, 101) + (z12 & 0) in
+  let z14 = buf_set_byte(b, off + 14, 116) + (z13 & 0) in
+  let z15 = buf_set_byte(b, off + 15, 47) + (z14 & 0) in
+  let z16 = buf_set_byte(b, off + 16, 116) + (z15 & 0) in
+  let z17 = buf_set_byte(b, off + 17, 115) + (z16 & 0) in
+  let z18 = buf_set_byte(b, off + 18, 99) + (z17 & 0) in
+  let z19 = buf_set_byte(b, off + 19, 111) + (z18 & 0) in
+  let z20 = buf_set_byte(b, off + 20, 110) + (z19 & 0) in
+  let z21 = buf_set_byte(b, off + 21, 102) + (z20 & 0) in
+  let z22 = buf_set_byte(b, off + 22, 105) + (z21 & 0) in
+  let z23 = buf_set_byte(b, off + 23, 103) + (z22 & 0) in
+  let z24 = buf_set_byte(b, off + 24, 46) + (z23 & 0) in
+  let z25 = buf_set_byte(b, off + 25, 106) + (z24 & 0) in
+  let z26 = buf_set_byte(b, off + 26, 115) + (z25 & 0) in
+  let z27 = buf_set_byte(b, off + 27, 111) + (z26 & 0) in
+  let z28 = buf_set_byte(b, off + 28, 110) + (z27 & 0) in
+  let z29 = buf_set_byte(b, off + 29, 0) + (z28 & 0) in
+  (29) + (z29 & 0);
 
 effect(mmap)
 fn lit_arg_13_2(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 101) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 120) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 97) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 109) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 112) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 108) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 101) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 115) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 47) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 119) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 97) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, off + 11, 108) : 0 in
-  let z12 = z11 != 999999999 ? buf_set_byte(b, off + 12, 108) : 0 in
-  let z13 = z12 != 999999999 ? buf_set_byte(b, off + 13, 101) : 0 in
-  let z14 = z13 != 999999999 ? buf_set_byte(b, off + 14, 116) : 0 in
-  let z15 = z14 != 999999999 ? buf_set_byte(b, off + 15, 47) : 0 in
-  let z16 = z15 != 999999999 ? buf_set_byte(b, off + 16, 108) : 0 in
-  let z17 = z16 != 999999999 ? buf_set_byte(b, off + 17, 101) : 0 in
-  let z18 = z17 != 999999999 ? buf_set_byte(b, off + 18, 100) : 0 in
-  let z19 = z18 != 999999999 ? buf_set_byte(b, off + 19, 103) : 0 in
-  let z20 = z19 != 999999999 ? buf_set_byte(b, off + 20, 101) : 0 in
-  let z21 = z20 != 999999999 ? buf_set_byte(b, off + 21, 114) : 0 in
-  let z22 = z21 != 999999999 ? buf_set_byte(b, off + 22, 46) : 0 in
-  let z23 = z22 != 999999999 ? buf_set_byte(b, off + 23, 116) : 0 in
-  let z24 = z23 != 999999999 ? buf_set_byte(b, off + 24, 115) : 0 in
-  let z25 = z24 != 999999999 ? buf_set_byte(b, off + 25, 0) : 0 in
-  z25 != 999999999 ? 25 : 25;
+  let z1 = buf_set_byte(b, off + 1, 120) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 97) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 109) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 112) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 108) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 101) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 115) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 47) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 119) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 97) + (z9 & 0) in
+  let z11 = buf_set_byte(b, off + 11, 108) + (z10 & 0) in
+  let z12 = buf_set_byte(b, off + 12, 108) + (z11 & 0) in
+  let z13 = buf_set_byte(b, off + 13, 101) + (z12 & 0) in
+  let z14 = buf_set_byte(b, off + 14, 116) + (z13 & 0) in
+  let z15 = buf_set_byte(b, off + 15, 47) + (z14 & 0) in
+  let z16 = buf_set_byte(b, off + 16, 108) + (z15 & 0) in
+  let z17 = buf_set_byte(b, off + 17, 101) + (z16 & 0) in
+  let z18 = buf_set_byte(b, off + 18, 100) + (z17 & 0) in
+  let z19 = buf_set_byte(b, off + 19, 103) + (z18 & 0) in
+  let z20 = buf_set_byte(b, off + 20, 101) + (z19 & 0) in
+  let z21 = buf_set_byte(b, off + 21, 114) + (z20 & 0) in
+  let z22 = buf_set_byte(b, off + 22, 46) + (z21 & 0) in
+  let z23 = buf_set_byte(b, off + 23, 116) + (z22 & 0) in
+  let z24 = buf_set_byte(b, off + 24, 115) + (z23 & 0) in
+  let z25 = buf_set_byte(b, off + 25, 0) + (z24 & 0) in
+  (25) + (z25 & 0);
 
 effect(mmap)
 fn lit_lbl_14(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 112) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 107) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 103) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 95) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 100) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 101) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 109) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 111) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 0) : 0 in
-  z8 != 999999999 ? 8 : 8;
+  let z1 = buf_set_byte(b, off + 1, 107) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 103) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 95) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 100) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 101) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 109) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 111) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 0) + (z7 & 0) in
+  (8) + (z8 & 0);
 
 effect(mmap)
 fn lit_pth_14(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 46) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 47) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 105) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 110) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 116) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 101) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 103) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 114) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 97) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 116) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 105) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, off + 11, 111) : 0 in
-  let z12 = z11 != 999999999 ? buf_set_byte(b, off + 12, 110) : 0 in
-  let z13 = z12 != 999999999 ? buf_set_byte(b, off + 13, 47) : 0 in
-  let z14 = z13 != 999999999 ? buf_set_byte(b, off + 14, 112) : 0 in
-  let z15 = z14 != 999999999 ? buf_set_byte(b, off + 15, 107) : 0 in
-  let z16 = z15 != 999999999 ? buf_set_byte(b, off + 16, 103) : 0 in
-  let z17 = z16 != 999999999 ? buf_set_byte(b, off + 17, 45) : 0 in
-  let z18 = z17 != 999999999 ? buf_set_byte(b, off + 18, 99) : 0 in
-  let z19 = z18 != 999999999 ? buf_set_byte(b, off + 19, 108) : 0 in
-  let z20 = z19 != 999999999 ? buf_set_byte(b, off + 20, 105) : 0 in
-  let z21 = z20 != 999999999 ? buf_set_byte(b, off + 21, 45) : 0 in
-  let z22 = z21 != 999999999 ? buf_set_byte(b, off + 22, 103) : 0 in
-  let z23 = z22 != 999999999 ? buf_set_byte(b, off + 23, 115) : 0 in
-  let z24 = z23 != 999999999 ? buf_set_byte(b, off + 24, 47) : 0 in
-  let z25 = z24 != 999999999 ? buf_set_byte(b, off + 25, 103) : 0 in
-  let z26 = z25 != 999999999 ? buf_set_byte(b, off + 26, 115) : 0 in
-  let z27 = z26 != 999999999 ? buf_set_byte(b, off + 27, 95) : 0 in
-  let z28 = z27 != 999999999 ? buf_set_byte(b, off + 28, 112) : 0 in
-  let z29 = z28 != 999999999 ? buf_set_byte(b, off + 29, 107) : 0 in
-  let z30 = z29 != 999999999 ? buf_set_byte(b, off + 30, 103) : 0 in
-  let z31 = z30 != 999999999 ? buf_set_byte(b, off + 31, 95) : 0 in
-  let z32 = z31 != 999999999 ? buf_set_byte(b, off + 32, 99) : 0 in
-  let z33 = z32 != 999999999 ? buf_set_byte(b, off + 33, 108) : 0 in
-  let z34 = z33 != 999999999 ? buf_set_byte(b, off + 34, 105) : 0 in
-  let z35 = z34 != 999999999 ? buf_set_byte(b, off + 35, 46) : 0 in
-  let z36 = z35 != 999999999 ? buf_set_byte(b, off + 36, 101) : 0 in
-  let z37 = z36 != 999999999 ? buf_set_byte(b, off + 37, 108) : 0 in
-  let z38 = z37 != 999999999 ? buf_set_byte(b, off + 38, 102) : 0 in
-  let z39 = z38 != 999999999 ? buf_set_byte(b, off + 39, 0) : 0 in
-  z39 != 999999999 ? 39 : 39;
+  let z1 = buf_set_byte(b, off + 1, 47) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 105) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 110) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 116) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 101) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 103) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 114) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 97) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 116) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 105) + (z9 & 0) in
+  let z11 = buf_set_byte(b, off + 11, 111) + (z10 & 0) in
+  let z12 = buf_set_byte(b, off + 12, 110) + (z11 & 0) in
+  let z13 = buf_set_byte(b, off + 13, 47) + (z12 & 0) in
+  let z14 = buf_set_byte(b, off + 14, 112) + (z13 & 0) in
+  let z15 = buf_set_byte(b, off + 15, 107) + (z14 & 0) in
+  let z16 = buf_set_byte(b, off + 16, 103) + (z15 & 0) in
+  let z17 = buf_set_byte(b, off + 17, 45) + (z16 & 0) in
+  let z18 = buf_set_byte(b, off + 18, 99) + (z17 & 0) in
+  let z19 = buf_set_byte(b, off + 19, 108) + (z18 & 0) in
+  let z20 = buf_set_byte(b, off + 20, 105) + (z19 & 0) in
+  let z21 = buf_set_byte(b, off + 21, 45) + (z20 & 0) in
+  let z22 = buf_set_byte(b, off + 22, 103) + (z21 & 0) in
+  let z23 = buf_set_byte(b, off + 23, 115) + (z22 & 0) in
+  let z24 = buf_set_byte(b, off + 24, 47) + (z23 & 0) in
+  let z25 = buf_set_byte(b, off + 25, 103) + (z24 & 0) in
+  let z26 = buf_set_byte(b, off + 26, 115) + (z25 & 0) in
+  let z27 = buf_set_byte(b, off + 27, 95) + (z26 & 0) in
+  let z28 = buf_set_byte(b, off + 28, 112) + (z27 & 0) in
+  let z29 = buf_set_byte(b, off + 29, 107) + (z28 & 0) in
+  let z30 = buf_set_byte(b, off + 30, 103) + (z29 & 0) in
+  let z31 = buf_set_byte(b, off + 31, 95) + (z30 & 0) in
+  let z32 = buf_set_byte(b, off + 32, 99) + (z31 & 0) in
+  let z33 = buf_set_byte(b, off + 33, 108) + (z32 & 0) in
+  let z34 = buf_set_byte(b, off + 34, 105) + (z33 & 0) in
+  let z35 = buf_set_byte(b, off + 35, 46) + (z34 & 0) in
+  let z36 = buf_set_byte(b, off + 36, 101) + (z35 & 0) in
+  let z37 = buf_set_byte(b, off + 37, 108) + (z36 & 0) in
+  let z38 = buf_set_byte(b, off + 38, 102) + (z37 & 0) in
+  let z39 = buf_set_byte(b, off + 39, 0) + (z38 & 0) in
+  (39) + (z39 & 0);
 
 effect(mmap)
 fn lit_arg_14_0(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 100) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 101) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 109) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 111) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 0) : 0 in
-  z4 != 999999999 ? 4 : 4;
+  let z1 = buf_set_byte(b, off + 1, 101) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 109) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 111) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 0) + (z3 & 0) in
+  (4) + (z4 & 0);
 
 effect(mmap)
 fn lit_arg_14_1(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 101) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 120) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 97) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 109) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 112) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 108) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 101) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 115) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 47) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 119) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 97) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, off + 11, 108) : 0 in
-  let z12 = z11 != 999999999 ? buf_set_byte(b, off + 12, 108) : 0 in
-  let z13 = z12 != 999999999 ? buf_set_byte(b, off + 13, 101) : 0 in
-  let z14 = z13 != 999999999 ? buf_set_byte(b, off + 14, 116) : 0 in
-  let z15 = z14 != 999999999 ? buf_set_byte(b, off + 15, 47) : 0 in
-  let z16 = z15 != 999999999 ? buf_set_byte(b, off + 16, 108) : 0 in
-  let z17 = z16 != 999999999 ? buf_set_byte(b, off + 17, 101) : 0 in
-  let z18 = z17 != 999999999 ? buf_set_byte(b, off + 18, 100) : 0 in
-  let z19 = z18 != 999999999 ? buf_set_byte(b, off + 19, 103) : 0 in
-  let z20 = z19 != 999999999 ? buf_set_byte(b, off + 20, 101) : 0 in
-  let z21 = z20 != 999999999 ? buf_set_byte(b, off + 21, 114) : 0 in
-  let z22 = z21 != 999999999 ? buf_set_byte(b, off + 22, 46) : 0 in
-  let z23 = z22 != 999999999 ? buf_set_byte(b, off + 23, 116) : 0 in
-  let z24 = z23 != 999999999 ? buf_set_byte(b, off + 24, 115) : 0 in
-  let z25 = z24 != 999999999 ? buf_set_byte(b, off + 25, 0) : 0 in
-  z25 != 999999999 ? 25 : 25;
+  let z1 = buf_set_byte(b, off + 1, 120) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 97) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 109) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 112) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 108) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 101) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 115) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 47) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 119) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 97) + (z9 & 0) in
+  let z11 = buf_set_byte(b, off + 11, 108) + (z10 & 0) in
+  let z12 = buf_set_byte(b, off + 12, 108) + (z11 & 0) in
+  let z13 = buf_set_byte(b, off + 13, 101) + (z12 & 0) in
+  let z14 = buf_set_byte(b, off + 14, 116) + (z13 & 0) in
+  let z15 = buf_set_byte(b, off + 15, 47) + (z14 & 0) in
+  let z16 = buf_set_byte(b, off + 16, 108) + (z15 & 0) in
+  let z17 = buf_set_byte(b, off + 17, 101) + (z16 & 0) in
+  let z18 = buf_set_byte(b, off + 18, 100) + (z17 & 0) in
+  let z19 = buf_set_byte(b, off + 19, 103) + (z18 & 0) in
+  let z20 = buf_set_byte(b, off + 20, 101) + (z19 & 0) in
+  let z21 = buf_set_byte(b, off + 21, 114) + (z20 & 0) in
+  let z22 = buf_set_byte(b, off + 22, 46) + (z21 & 0) in
+  let z23 = buf_set_byte(b, off + 23, 116) + (z22 & 0) in
+  let z24 = buf_set_byte(b, off + 24, 115) + (z23 & 0) in
+  let z25 = buf_set_byte(b, off + 25, 0) + (z24 & 0) in
+  (25) + (z25 & 0);
 
 effect(mmap)
 fn lit_lbl_15(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 112) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 107) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 103) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 95) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 116) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 101) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 115) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 116) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 95) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 104) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 116) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, off + 11, 116) : 0 in
-  let z12 = z11 != 999999999 ? buf_set_byte(b, off + 12, 112) : 0 in
-  let z13 = z12 != 999999999 ? buf_set_byte(b, off + 13, 0) : 0 in
-  z13 != 999999999 ? 13 : 13;
+  let z1 = buf_set_byte(b, off + 1, 107) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 103) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 95) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 116) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 101) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 115) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 116) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 95) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 104) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 116) + (z9 & 0) in
+  let z11 = buf_set_byte(b, off + 11, 116) + (z10 & 0) in
+  let z12 = buf_set_byte(b, off + 12, 112) + (z11 & 0) in
+  let z13 = buf_set_byte(b, off + 13, 0) + (z12 & 0) in
+  (13) + (z13 & 0);
 
 effect(mmap)
 fn lit_pth_15(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 46) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 47) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 105) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 110) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 116) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 101) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 103) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 114) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 97) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 116) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 105) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, off + 11, 111) : 0 in
-  let z12 = z11 != 999999999 ? buf_set_byte(b, off + 12, 110) : 0 in
-  let z13 = z12 != 999999999 ? buf_set_byte(b, off + 13, 47) : 0 in
-  let z14 = z13 != 999999999 ? buf_set_byte(b, off + 14, 112) : 0 in
-  let z15 = z14 != 999999999 ? buf_set_byte(b, off + 15, 107) : 0 in
-  let z16 = z15 != 999999999 ? buf_set_byte(b, off + 16, 103) : 0 in
-  let z17 = z16 != 999999999 ? buf_set_byte(b, off + 17, 45) : 0 in
-  let z18 = z17 != 999999999 ? buf_set_byte(b, off + 18, 99) : 0 in
-  let z19 = z18 != 999999999 ? buf_set_byte(b, off + 19, 108) : 0 in
-  let z20 = z19 != 999999999 ? buf_set_byte(b, off + 20, 105) : 0 in
-  let z21 = z20 != 999999999 ? buf_set_byte(b, off + 21, 45) : 0 in
-  let z22 = z21 != 999999999 ? buf_set_byte(b, off + 22, 103) : 0 in
-  let z23 = z22 != 999999999 ? buf_set_byte(b, off + 23, 115) : 0 in
-  let z24 = z23 != 999999999 ? buf_set_byte(b, off + 24, 47) : 0 in
-  let z25 = z24 != 999999999 ? buf_set_byte(b, off + 25, 103) : 0 in
-  let z26 = z25 != 999999999 ? buf_set_byte(b, off + 26, 115) : 0 in
-  let z27 = z26 != 999999999 ? buf_set_byte(b, off + 27, 95) : 0 in
-  let z28 = z27 != 999999999 ? buf_set_byte(b, off + 28, 112) : 0 in
-  let z29 = z28 != 999999999 ? buf_set_byte(b, off + 29, 107) : 0 in
-  let z30 = z29 != 999999999 ? buf_set_byte(b, off + 30, 103) : 0 in
-  let z31 = z30 != 999999999 ? buf_set_byte(b, off + 31, 95) : 0 in
-  let z32 = z31 != 999999999 ? buf_set_byte(b, off + 32, 99) : 0 in
-  let z33 = z32 != 999999999 ? buf_set_byte(b, off + 33, 108) : 0 in
-  let z34 = z33 != 999999999 ? buf_set_byte(b, off + 34, 105) : 0 in
-  let z35 = z34 != 999999999 ? buf_set_byte(b, off + 35, 46) : 0 in
-  let z36 = z35 != 999999999 ? buf_set_byte(b, off + 36, 101) : 0 in
-  let z37 = z36 != 999999999 ? buf_set_byte(b, off + 37, 108) : 0 in
-  let z38 = z37 != 999999999 ? buf_set_byte(b, off + 38, 102) : 0 in
-  let z39 = z38 != 999999999 ? buf_set_byte(b, off + 39, 0) : 0 in
-  z39 != 999999999 ? 39 : 39;
+  let z1 = buf_set_byte(b, off + 1, 47) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 105) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 110) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 116) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 101) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 103) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 114) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 97) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 116) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 105) + (z9 & 0) in
+  let z11 = buf_set_byte(b, off + 11, 111) + (z10 & 0) in
+  let z12 = buf_set_byte(b, off + 12, 110) + (z11 & 0) in
+  let z13 = buf_set_byte(b, off + 13, 47) + (z12 & 0) in
+  let z14 = buf_set_byte(b, off + 14, 112) + (z13 & 0) in
+  let z15 = buf_set_byte(b, off + 15, 107) + (z14 & 0) in
+  let z16 = buf_set_byte(b, off + 16, 103) + (z15 & 0) in
+  let z17 = buf_set_byte(b, off + 17, 45) + (z16 & 0) in
+  let z18 = buf_set_byte(b, off + 18, 99) + (z17 & 0) in
+  let z19 = buf_set_byte(b, off + 19, 108) + (z18 & 0) in
+  let z20 = buf_set_byte(b, off + 20, 105) + (z19 & 0) in
+  let z21 = buf_set_byte(b, off + 21, 45) + (z20 & 0) in
+  let z22 = buf_set_byte(b, off + 22, 103) + (z21 & 0) in
+  let z23 = buf_set_byte(b, off + 23, 115) + (z22 & 0) in
+  let z24 = buf_set_byte(b, off + 24, 47) + (z23 & 0) in
+  let z25 = buf_set_byte(b, off + 25, 103) + (z24 & 0) in
+  let z26 = buf_set_byte(b, off + 26, 115) + (z25 & 0) in
+  let z27 = buf_set_byte(b, off + 27, 95) + (z26 & 0) in
+  let z28 = buf_set_byte(b, off + 28, 112) + (z27 & 0) in
+  let z29 = buf_set_byte(b, off + 29, 107) + (z28 & 0) in
+  let z30 = buf_set_byte(b, off + 30, 103) + (z29 & 0) in
+  let z31 = buf_set_byte(b, off + 31, 95) + (z30 & 0) in
+  let z32 = buf_set_byte(b, off + 32, 99) + (z31 & 0) in
+  let z33 = buf_set_byte(b, off + 33, 108) + (z32 & 0) in
+  let z34 = buf_set_byte(b, off + 34, 105) + (z33 & 0) in
+  let z35 = buf_set_byte(b, off + 35, 46) + (z34 & 0) in
+  let z36 = buf_set_byte(b, off + 36, 101) + (z35 & 0) in
+  let z37 = buf_set_byte(b, off + 37, 108) + (z36 & 0) in
+  let z38 = buf_set_byte(b, off + 38, 102) + (z37 & 0) in
+  let z39 = buf_set_byte(b, off + 39, 0) + (z38 & 0) in
+  (39) + (z39 & 0);
 
 effect(mmap)
 fn lit_arg_15_0(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 116) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 101) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 115) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 116) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 58) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 104) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 116) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 116) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 112) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 0) : 0 in
-  z9 != 999999999 ? 9 : 9;
+  let z1 = buf_set_byte(b, off + 1, 101) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 115) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 116) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 58) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 104) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 116) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 116) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 112) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 0) + (z8 & 0) in
+  (9) + (z9 & 0);
 
 effect(mmap)
 fn lit_arg_15_1(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 101) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 120) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 97) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 109) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 112) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 108) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 101) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 115) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 47) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 104) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 116) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, off + 11, 116) : 0 in
-  let z12 = z11 != 999999999 ? buf_set_byte(b, off + 12, 112) : 0 in
-  let z13 = z12 != 999999999 ? buf_set_byte(b, off + 13, 45) : 0 in
-  let z14 = z13 != 999999999 ? buf_set_byte(b, off + 14, 119) : 0 in
-  let z15 = z14 != 999999999 ? buf_set_byte(b, off + 15, 97) : 0 in
-  let z16 = z15 != 999999999 ? buf_set_byte(b, off + 16, 108) : 0 in
-  let z17 = z16 != 999999999 ? buf_set_byte(b, off + 17, 108) : 0 in
-  let z18 = z17 != 999999999 ? buf_set_byte(b, off + 18, 101) : 0 in
-  let z19 = z18 != 999999999 ? buf_set_byte(b, off + 19, 116) : 0 in
-  let z20 = z19 != 999999999 ? buf_set_byte(b, off + 20, 0) : 0 in
-  z20 != 999999999 ? 20 : 20;
+  let z1 = buf_set_byte(b, off + 1, 120) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 97) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 109) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 112) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 108) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 101) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 115) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 47) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 104) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 116) + (z9 & 0) in
+  let z11 = buf_set_byte(b, off + 11, 116) + (z10 & 0) in
+  let z12 = buf_set_byte(b, off + 12, 112) + (z11 & 0) in
+  let z13 = buf_set_byte(b, off + 13, 45) + (z12 & 0) in
+  let z14 = buf_set_byte(b, off + 14, 119) + (z13 & 0) in
+  let z15 = buf_set_byte(b, off + 15, 97) + (z14 & 0) in
+  let z16 = buf_set_byte(b, off + 16, 108) + (z15 & 0) in
+  let z17 = buf_set_byte(b, off + 17, 108) + (z16 & 0) in
+  let z18 = buf_set_byte(b, off + 18, 101) + (z17 & 0) in
+  let z19 = buf_set_byte(b, off + 19, 116) + (z18 & 0) in
+  let z20 = buf_set_byte(b, off + 20, 0) + (z19 & 0) in
+  (20) + (z20 & 0);
 
 effect(mmap)
 fn lit_lbl_16(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 112) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 107) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 103) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 95) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 98) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 111) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 111) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 116) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 115) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 116) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 114) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, off + 11, 97) : 0 in
-  let z12 = z11 != 999999999 ? buf_set_byte(b, off + 12, 112) : 0 in
-  let z13 = z12 != 999999999 ? buf_set_byte(b, off + 13, 0) : 0 in
-  z13 != 999999999 ? 13 : 13;
+  let z1 = buf_set_byte(b, off + 1, 107) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 103) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 95) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 98) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 111) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 111) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 116) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 115) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 116) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 114) + (z9 & 0) in
+  let z11 = buf_set_byte(b, off + 11, 97) + (z10 & 0) in
+  let z12 = buf_set_byte(b, off + 12, 112) + (z11 & 0) in
+  let z13 = buf_set_byte(b, off + 13, 0) + (z12 & 0) in
+  (13) + (z13 & 0);
 
 effect(mmap)
 fn lit_pth_16(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 46) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 47) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 105) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 110) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 116) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 101) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 103) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 114) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 97) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 116) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 105) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, off + 11, 111) : 0 in
-  let z12 = z11 != 999999999 ? buf_set_byte(b, off + 12, 110) : 0 in
-  let z13 = z12 != 999999999 ? buf_set_byte(b, off + 13, 47) : 0 in
-  let z14 = z13 != 999999999 ? buf_set_byte(b, off + 14, 112) : 0 in
-  let z15 = z14 != 999999999 ? buf_set_byte(b, off + 15, 107) : 0 in
-  let z16 = z15 != 999999999 ? buf_set_byte(b, off + 16, 103) : 0 in
-  let z17 = z16 != 999999999 ? buf_set_byte(b, off + 17, 45) : 0 in
-  let z18 = z17 != 999999999 ? buf_set_byte(b, off + 18, 99) : 0 in
-  let z19 = z18 != 999999999 ? buf_set_byte(b, off + 19, 108) : 0 in
-  let z20 = z19 != 999999999 ? buf_set_byte(b, off + 20, 105) : 0 in
-  let z21 = z20 != 999999999 ? buf_set_byte(b, off + 21, 45) : 0 in
-  let z22 = z21 != 999999999 ? buf_set_byte(b, off + 22, 103) : 0 in
-  let z23 = z22 != 999999999 ? buf_set_byte(b, off + 23, 115) : 0 in
-  let z24 = z23 != 999999999 ? buf_set_byte(b, off + 24, 47) : 0 in
-  let z25 = z24 != 999999999 ? buf_set_byte(b, off + 25, 103) : 0 in
-  let z26 = z25 != 999999999 ? buf_set_byte(b, off + 26, 115) : 0 in
-  let z27 = z26 != 999999999 ? buf_set_byte(b, off + 27, 95) : 0 in
-  let z28 = z27 != 999999999 ? buf_set_byte(b, off + 28, 112) : 0 in
-  let z29 = z28 != 999999999 ? buf_set_byte(b, off + 29, 107) : 0 in
-  let z30 = z29 != 999999999 ? buf_set_byte(b, off + 30, 103) : 0 in
-  let z31 = z30 != 999999999 ? buf_set_byte(b, off + 31, 95) : 0 in
-  let z32 = z31 != 999999999 ? buf_set_byte(b, off + 32, 99) : 0 in
-  let z33 = z32 != 999999999 ? buf_set_byte(b, off + 33, 108) : 0 in
-  let z34 = z33 != 999999999 ? buf_set_byte(b, off + 34, 105) : 0 in
-  let z35 = z34 != 999999999 ? buf_set_byte(b, off + 35, 46) : 0 in
-  let z36 = z35 != 999999999 ? buf_set_byte(b, off + 36, 101) : 0 in
-  let z37 = z36 != 999999999 ? buf_set_byte(b, off + 37, 108) : 0 in
-  let z38 = z37 != 999999999 ? buf_set_byte(b, off + 38, 102) : 0 in
-  let z39 = z38 != 999999999 ? buf_set_byte(b, off + 39, 0) : 0 in
-  z39 != 999999999 ? 39 : 39;
+  let z1 = buf_set_byte(b, off + 1, 47) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 105) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 110) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 116) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 101) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 103) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 114) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 97) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 116) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 105) + (z9 & 0) in
+  let z11 = buf_set_byte(b, off + 11, 111) + (z10 & 0) in
+  let z12 = buf_set_byte(b, off + 12, 110) + (z11 & 0) in
+  let z13 = buf_set_byte(b, off + 13, 47) + (z12 & 0) in
+  let z14 = buf_set_byte(b, off + 14, 112) + (z13 & 0) in
+  let z15 = buf_set_byte(b, off + 15, 107) + (z14 & 0) in
+  let z16 = buf_set_byte(b, off + 16, 103) + (z15 & 0) in
+  let z17 = buf_set_byte(b, off + 17, 45) + (z16 & 0) in
+  let z18 = buf_set_byte(b, off + 18, 99) + (z17 & 0) in
+  let z19 = buf_set_byte(b, off + 19, 108) + (z18 & 0) in
+  let z20 = buf_set_byte(b, off + 20, 105) + (z19 & 0) in
+  let z21 = buf_set_byte(b, off + 21, 45) + (z20 & 0) in
+  let z22 = buf_set_byte(b, off + 22, 103) + (z21 & 0) in
+  let z23 = buf_set_byte(b, off + 23, 115) + (z22 & 0) in
+  let z24 = buf_set_byte(b, off + 24, 47) + (z23 & 0) in
+  let z25 = buf_set_byte(b, off + 25, 103) + (z24 & 0) in
+  let z26 = buf_set_byte(b, off + 26, 115) + (z25 & 0) in
+  let z27 = buf_set_byte(b, off + 27, 95) + (z26 & 0) in
+  let z28 = buf_set_byte(b, off + 28, 112) + (z27 & 0) in
+  let z29 = buf_set_byte(b, off + 29, 107) + (z28 & 0) in
+  let z30 = buf_set_byte(b, off + 30, 103) + (z29 & 0) in
+  let z31 = buf_set_byte(b, off + 31, 95) + (z30 & 0) in
+  let z32 = buf_set_byte(b, off + 32, 99) + (z31 & 0) in
+  let z33 = buf_set_byte(b, off + 33, 108) + (z32 & 0) in
+  let z34 = buf_set_byte(b, off + 34, 105) + (z33 & 0) in
+  let z35 = buf_set_byte(b, off + 35, 46) + (z34 & 0) in
+  let z36 = buf_set_byte(b, off + 36, 101) + (z35 & 0) in
+  let z37 = buf_set_byte(b, off + 37, 108) + (z36 & 0) in
+  let z38 = buf_set_byte(b, off + 38, 102) + (z37 & 0) in
+  let z39 = buf_set_byte(b, off + 39, 0) + (z38 & 0) in
+  (39) + (z39 & 0);
 
 effect(mmap)
 fn lit_arg_16_0(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 98) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 111) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 111) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 116) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 115) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 116) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 114) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 97) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 112) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 0) : 0 in
-  z9 != 999999999 ? 9 : 9;
+  let z1 = buf_set_byte(b, off + 1, 111) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 111) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 116) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 115) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 116) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 114) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 97) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 112) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 0) + (z8 & 0) in
+  (9) + (z9 & 0);
 
 effect(mmap)
 fn lit_lbl_17(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 112) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 107) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 103) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 95) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 98) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 111) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 111) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 116) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 115) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 116) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 114) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, off + 11, 97) : 0 in
-  let z12 = z11 != 999999999 ? buf_set_byte(b, off + 12, 112) : 0 in
-  let z13 = z12 != 999999999 ? buf_set_byte(b, off + 13, 95) : 0 in
-  let z14 = z13 != 999999999 ? buf_set_byte(b, off + 14, 99) : 0 in
-  let z15 = z14 != 999999999 ? buf_set_byte(b, off + 15, 104) : 0 in
-  let z16 = z15 != 999999999 ? buf_set_byte(b, off + 16, 101) : 0 in
-  let z17 = z16 != 999999999 ? buf_set_byte(b, off + 17, 99) : 0 in
-  let z18 = z17 != 999999999 ? buf_set_byte(b, off + 18, 107) : 0 in
-  let z19 = z18 != 999999999 ? buf_set_byte(b, off + 19, 0) : 0 in
-  z19 != 999999999 ? 19 : 19;
+  let z1 = buf_set_byte(b, off + 1, 107) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 103) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 95) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 98) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 111) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 111) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 116) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 115) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 116) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 114) + (z9 & 0) in
+  let z11 = buf_set_byte(b, off + 11, 97) + (z10 & 0) in
+  let z12 = buf_set_byte(b, off + 12, 112) + (z11 & 0) in
+  let z13 = buf_set_byte(b, off + 13, 95) + (z12 & 0) in
+  let z14 = buf_set_byte(b, off + 14, 99) + (z13 & 0) in
+  let z15 = buf_set_byte(b, off + 15, 104) + (z14 & 0) in
+  let z16 = buf_set_byte(b, off + 16, 101) + (z15 & 0) in
+  let z17 = buf_set_byte(b, off + 17, 99) + (z16 & 0) in
+  let z18 = buf_set_byte(b, off + 18, 107) + (z17 & 0) in
+  let z19 = buf_set_byte(b, off + 19, 0) + (z18 & 0) in
+  (19) + (z19 & 0);
 
 effect(mmap)
 fn lit_pth_17(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 46) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 47) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 105) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 110) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 116) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 101) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 103) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 114) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 97) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 116) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 105) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, off + 11, 111) : 0 in
-  let z12 = z11 != 999999999 ? buf_set_byte(b, off + 12, 110) : 0 in
-  let z13 = z12 != 999999999 ? buf_set_byte(b, off + 13, 47) : 0 in
-  let z14 = z13 != 999999999 ? buf_set_byte(b, off + 14, 112) : 0 in
-  let z15 = z14 != 999999999 ? buf_set_byte(b, off + 15, 107) : 0 in
-  let z16 = z15 != 999999999 ? buf_set_byte(b, off + 16, 103) : 0 in
-  let z17 = z16 != 999999999 ? buf_set_byte(b, off + 17, 45) : 0 in
-  let z18 = z17 != 999999999 ? buf_set_byte(b, off + 18, 99) : 0 in
-  let z19 = z18 != 999999999 ? buf_set_byte(b, off + 19, 108) : 0 in
-  let z20 = z19 != 999999999 ? buf_set_byte(b, off + 20, 105) : 0 in
-  let z21 = z20 != 999999999 ? buf_set_byte(b, off + 21, 45) : 0 in
-  let z22 = z21 != 999999999 ? buf_set_byte(b, off + 22, 103) : 0 in
-  let z23 = z22 != 999999999 ? buf_set_byte(b, off + 23, 115) : 0 in
-  let z24 = z23 != 999999999 ? buf_set_byte(b, off + 24, 47) : 0 in
-  let z25 = z24 != 999999999 ? buf_set_byte(b, off + 25, 103) : 0 in
-  let z26 = z25 != 999999999 ? buf_set_byte(b, off + 26, 115) : 0 in
-  let z27 = z26 != 999999999 ? buf_set_byte(b, off + 27, 95) : 0 in
-  let z28 = z27 != 999999999 ? buf_set_byte(b, off + 28, 112) : 0 in
-  let z29 = z28 != 999999999 ? buf_set_byte(b, off + 29, 107) : 0 in
-  let z30 = z29 != 999999999 ? buf_set_byte(b, off + 30, 103) : 0 in
-  let z31 = z30 != 999999999 ? buf_set_byte(b, off + 31, 95) : 0 in
-  let z32 = z31 != 999999999 ? buf_set_byte(b, off + 32, 99) : 0 in
-  let z33 = z32 != 999999999 ? buf_set_byte(b, off + 33, 108) : 0 in
-  let z34 = z33 != 999999999 ? buf_set_byte(b, off + 34, 105) : 0 in
-  let z35 = z34 != 999999999 ? buf_set_byte(b, off + 35, 46) : 0 in
-  let z36 = z35 != 999999999 ? buf_set_byte(b, off + 36, 101) : 0 in
-  let z37 = z36 != 999999999 ? buf_set_byte(b, off + 37, 108) : 0 in
-  let z38 = z37 != 999999999 ? buf_set_byte(b, off + 38, 102) : 0 in
-  let z39 = z38 != 999999999 ? buf_set_byte(b, off + 39, 0) : 0 in
-  z39 != 999999999 ? 39 : 39;
+  let z1 = buf_set_byte(b, off + 1, 47) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 105) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 110) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 116) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 101) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 103) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 114) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 97) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 116) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 105) + (z9 & 0) in
+  let z11 = buf_set_byte(b, off + 11, 111) + (z10 & 0) in
+  let z12 = buf_set_byte(b, off + 12, 110) + (z11 & 0) in
+  let z13 = buf_set_byte(b, off + 13, 47) + (z12 & 0) in
+  let z14 = buf_set_byte(b, off + 14, 112) + (z13 & 0) in
+  let z15 = buf_set_byte(b, off + 15, 107) + (z14 & 0) in
+  let z16 = buf_set_byte(b, off + 16, 103) + (z15 & 0) in
+  let z17 = buf_set_byte(b, off + 17, 45) + (z16 & 0) in
+  let z18 = buf_set_byte(b, off + 18, 99) + (z17 & 0) in
+  let z19 = buf_set_byte(b, off + 19, 108) + (z18 & 0) in
+  let z20 = buf_set_byte(b, off + 20, 105) + (z19 & 0) in
+  let z21 = buf_set_byte(b, off + 21, 45) + (z20 & 0) in
+  let z22 = buf_set_byte(b, off + 22, 103) + (z21 & 0) in
+  let z23 = buf_set_byte(b, off + 23, 115) + (z22 & 0) in
+  let z24 = buf_set_byte(b, off + 24, 47) + (z23 & 0) in
+  let z25 = buf_set_byte(b, off + 25, 103) + (z24 & 0) in
+  let z26 = buf_set_byte(b, off + 26, 115) + (z25 & 0) in
+  let z27 = buf_set_byte(b, off + 27, 95) + (z26 & 0) in
+  let z28 = buf_set_byte(b, off + 28, 112) + (z27 & 0) in
+  let z29 = buf_set_byte(b, off + 29, 107) + (z28 & 0) in
+  let z30 = buf_set_byte(b, off + 30, 103) + (z29 & 0) in
+  let z31 = buf_set_byte(b, off + 31, 95) + (z30 & 0) in
+  let z32 = buf_set_byte(b, off + 32, 99) + (z31 & 0) in
+  let z33 = buf_set_byte(b, off + 33, 108) + (z32 & 0) in
+  let z34 = buf_set_byte(b, off + 34, 105) + (z33 & 0) in
+  let z35 = buf_set_byte(b, off + 35, 46) + (z34 & 0) in
+  let z36 = buf_set_byte(b, off + 36, 101) + (z35 & 0) in
+  let z37 = buf_set_byte(b, off + 37, 108) + (z36 & 0) in
+  let z38 = buf_set_byte(b, off + 38, 102) + (z37 & 0) in
+  let z39 = buf_set_byte(b, off + 39, 0) + (z38 & 0) in
+  (39) + (z39 & 0);
 
 effect(mmap)
 fn lit_arg_17_0(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 98) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 111) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, 111) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, 116) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, 115) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, 116) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, 114) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, 97) : 0 in
-  let z8 = z7 != 999999999 ? buf_set_byte(b, off + 8, 112) : 0 in
-  let z9 = z8 != 999999999 ? buf_set_byte(b, off + 9, 58) : 0 in
-  let z10 = z9 != 999999999 ? buf_set_byte(b, off + 10, 99) : 0 in
-  let z11 = z10 != 999999999 ? buf_set_byte(b, off + 11, 104) : 0 in
-  let z12 = z11 != 999999999 ? buf_set_byte(b, off + 12, 101) : 0 in
-  let z13 = z12 != 999999999 ? buf_set_byte(b, off + 13, 99) : 0 in
-  let z14 = z13 != 999999999 ? buf_set_byte(b, off + 14, 107) : 0 in
-  let z15 = z14 != 999999999 ? buf_set_byte(b, off + 15, 0) : 0 in
-  z15 != 999999999 ? 15 : 15;
+  let z1 = buf_set_byte(b, off + 1, 111) + (z0 & 0) in
+  let z2 = buf_set_byte(b, off + 2, 111) + (z1 & 0) in
+  let z3 = buf_set_byte(b, off + 3, 116) + (z2 & 0) in
+  let z4 = buf_set_byte(b, off + 4, 115) + (z3 & 0) in
+  let z5 = buf_set_byte(b, off + 5, 116) + (z4 & 0) in
+  let z6 = buf_set_byte(b, off + 6, 114) + (z5 & 0) in
+  let z7 = buf_set_byte(b, off + 7, 97) + (z6 & 0) in
+  let z8 = buf_set_byte(b, off + 8, 112) + (z7 & 0) in
+  let z9 = buf_set_byte(b, off + 9, 58) + (z8 & 0) in
+  let z10 = buf_set_byte(b, off + 10, 99) + (z9 & 0) in
+  let z11 = buf_set_byte(b, off + 11, 104) + (z10 & 0) in
+  let z12 = buf_set_byte(b, off + 12, 101) + (z11 & 0) in
+  let z13 = buf_set_byte(b, off + 13, 99) + (z12 & 0) in
+  let z14 = buf_set_byte(b, off + 14, 107) + (z13 & 0) in
+  let z15 = buf_set_byte(b, off + 15, 0) + (z14 & 0) in
+  (15) + (z15 & 0);
 
 effect(mmap)
 fn chk_elf_magic(b:int, off:int) -> int =
@@ -2343,15 +2334,15 @@ fn do_list(b:int) -> int =
   let wp17 = lp17 != 999999999 ? sys_write(1, b + 2048, 39) : 0 in
   let ln17 = wp17 != 999999999 ? lit_nl(b, 2048) : 0 in
   let pv17 = ln17 != 999999999 ? sys_write(1, b + 2048, 1) : 0 in
-  pv17 != 999999999 ? 0 : 0;
+  (0) + (pv17 & 0);
 
 effect(mmap, openat, read, close, write, fork, dup2, execve, wait4, exit_group)
 fn chk_0(b:int) -> int =
   let lp = lit_pth_0(b, 4096) in
-  let za0 = lp != 999999999 ? wr64(b, 3720, b + 4096) : 0 in
+  let za0 = wr64(b, 3720, b + 4096) + (lp & 0) in
   let la0 = za0 != 999999999 ? lit_arg_0_0(b, 4400) : 0 in
-  let za1 = la0 != 999999999 ? wr64(b, 3728, b + 4400) : 0 in
-  let zend = za1 != 999999999 ? wr64(b, 3736, 0) : 0 in
+  let za1 = wr64(b, 3728, b + 4400) + (la0 & 0) in
+  let zend = wr64(b, 3736, 0) + (za1 & 0) in
   let rc = zend != 999999999 ? run_one_elf(b) : 1 in
   rc == 0 ? 0 : (
     let lf = lit_fail_pref(b, 2048) in
@@ -2366,10 +2357,10 @@ fn chk_0(b:int) -> int =
 effect(mmap, openat, read, close, write, fork, dup2, execve, wait4, exit_group)
 fn chk_1(b:int) -> int =
   let lp = lit_pth_1(b, 4096) in
-  let za0 = lp != 999999999 ? wr64(b, 3720, b + 4096) : 0 in
+  let za0 = wr64(b, 3720, b + 4096) + (lp & 0) in
   let la0 = za0 != 999999999 ? lit_arg_1_0(b, 4400) : 0 in
-  let za1 = la0 != 999999999 ? wr64(b, 3728, b + 4400) : 0 in
-  let zend = za1 != 999999999 ? wr64(b, 3736, 0) : 0 in
+  let za1 = wr64(b, 3728, b + 4400) + (la0 & 0) in
+  let zend = wr64(b, 3736, 0) + (za1 & 0) in
   let rc = zend != 999999999 ? run_one_elf(b) : 1 in
   rc == 0 ? 0 : (
     let lf = lit_fail_pref(b, 2048) in
@@ -2384,8 +2375,8 @@ fn chk_1(b:int) -> int =
 effect(mmap, openat, read, close, write, fork, dup2, execve, wait4, exit_group)
 fn chk_2(b:int) -> int =
   let lp = lit_pth_2(b, 4096) in
-  let za0 = lp != 999999999 ? wr64(b, 3720, b + 4096) : 0 in
-  let zend = za0 != 999999999 ? wr64(b, 3728, 0) : 0 in
+  let za0 = wr64(b, 3720, b + 4096) + (lp & 0) in
+  let zend = wr64(b, 3728, 0) + (za0 & 0) in
   let rc = zend != 999999999 ? run_one_elf(b) : 1 in
   rc == 0 ? 0 : (
     let lf = lit_fail_pref(b, 2048) in
@@ -2400,10 +2391,10 @@ fn chk_2(b:int) -> int =
 effect(mmap, openat, read, close, write, fork, dup2, execve, wait4, exit_group)
 fn chk_3(b:int) -> int =
   let lp = lit_pth_3(b, 4096) in
-  let za0 = lp != 999999999 ? wr64(b, 3720, b + 4096) : 0 in
+  let za0 = wr64(b, 3720, b + 4096) + (lp & 0) in
   let la0 = za0 != 999999999 ? lit_arg_3_0(b, 4400) : 0 in
-  let za1 = la0 != 999999999 ? wr64(b, 3728, b + 4400) : 0 in
-  let zend = za1 != 999999999 ? wr64(b, 3736, 0) : 0 in
+  let za1 = wr64(b, 3728, b + 4400) + (la0 & 0) in
+  let zend = wr64(b, 3736, 0) + (za1 & 0) in
   let rc = zend != 999999999 ? run_one_elf(b) : 1 in
   rc == 0 ? 0 : (
     let lf = lit_fail_pref(b, 2048) in
@@ -2418,10 +2409,10 @@ fn chk_3(b:int) -> int =
 effect(mmap, openat, read, close, write, fork, dup2, execve, wait4, exit_group)
 fn chk_4(b:int) -> int =
   let lp = lit_pth_4(b, 4096) in
-  let za0 = lp != 999999999 ? wr64(b, 3720, b + 4096) : 0 in
+  let za0 = wr64(b, 3720, b + 4096) + (lp & 0) in
   let la0 = za0 != 999999999 ? lit_arg_4_0(b, 4400) : 0 in
-  let za1 = la0 != 999999999 ? wr64(b, 3728, b + 4400) : 0 in
-  let zend = za1 != 999999999 ? wr64(b, 3736, 0) : 0 in
+  let za1 = wr64(b, 3728, b + 4400) + (la0 & 0) in
+  let zend = wr64(b, 3736, 0) + (za1 & 0) in
   let rc = zend != 999999999 ? run_one_elf(b) : 1 in
   rc == 0 ? 0 : (
     let lf = lit_fail_pref(b, 2048) in
@@ -2436,8 +2427,8 @@ fn chk_4(b:int) -> int =
 effect(mmap, openat, read, close, write, fork, dup2, execve, wait4, exit_group)
 fn chk_5(b:int) -> int =
   let lp = lit_pth_5(b, 4096) in
-  let za0 = lp != 999999999 ? wr64(b, 3720, b + 4096) : 0 in
-  let zend = za0 != 999999999 ? wr64(b, 3728, 0) : 0 in
+  let za0 = wr64(b, 3720, b + 4096) + (lp & 0) in
+  let zend = wr64(b, 3728, 0) + (za0 & 0) in
   let rc = zend != 999999999 ? run_one_elf(b) : 1 in
   rc == 0 ? 0 : (
     let lf = lit_fail_pref(b, 2048) in
@@ -2452,10 +2443,10 @@ fn chk_5(b:int) -> int =
 effect(mmap, openat, read, close, write, fork, dup2, execve, wait4, exit_group)
 fn chk_6(b:int) -> int =
   let lp = lit_pth_6(b, 4096) in
-  let za0 = lp != 999999999 ? wr64(b, 3720, b + 4096) : 0 in
+  let za0 = wr64(b, 3720, b + 4096) + (lp & 0) in
   let la0 = za0 != 999999999 ? lit_arg_6_0(b, 4400) : 0 in
-  let za1 = la0 != 999999999 ? wr64(b, 3728, b + 4400) : 0 in
-  let zend = za1 != 999999999 ? wr64(b, 3736, 0) : 0 in
+  let za1 = wr64(b, 3728, b + 4400) + (la0 & 0) in
+  let zend = wr64(b, 3736, 0) + (za1 & 0) in
   let rc = zend != 999999999 ? run_one_elf(b) : 1 in
   rc == 0 ? 0 : (
     let lf = lit_fail_pref(b, 2048) in
@@ -2470,10 +2461,10 @@ fn chk_6(b:int) -> int =
 effect(mmap, openat, read, close, write, fork, dup2, execve, wait4, exit_group)
 fn chk_7(b:int) -> int =
   let lp = lit_pth_7(b, 4096) in
-  let za0 = lp != 999999999 ? wr64(b, 3720, b + 4096) : 0 in
+  let za0 = wr64(b, 3720, b + 4096) + (lp & 0) in
   let la0 = za0 != 999999999 ? lit_arg_7_0(b, 4400) : 0 in
-  let za1 = la0 != 999999999 ? wr64(b, 3728, b + 4400) : 0 in
-  let zend = za1 != 999999999 ? wr64(b, 3736, 0) : 0 in
+  let za1 = wr64(b, 3728, b + 4400) + (la0 & 0) in
+  let zend = wr64(b, 3736, 0) + (za1 & 0) in
   let rc = zend != 999999999 ? run_one_elf(b) : 1 in
   rc == 0 ? 0 : (
     let lf = lit_fail_pref(b, 2048) in
@@ -2488,10 +2479,10 @@ fn chk_7(b:int) -> int =
 effect(mmap, openat, read, close, write, fork, dup2, execve, wait4, exit_group)
 fn chk_8(b:int) -> int =
   let lp = lit_pth_8(b, 4096) in
-  let za0 = lp != 999999999 ? wr64(b, 3720, b + 4096) : 0 in
+  let za0 = wr64(b, 3720, b + 4096) + (lp & 0) in
   let la0 = za0 != 999999999 ? lit_arg_8_0(b, 4400) : 0 in
-  let za1 = la0 != 999999999 ? wr64(b, 3728, b + 4400) : 0 in
-  let zend = za1 != 999999999 ? wr64(b, 3736, 0) : 0 in
+  let za1 = wr64(b, 3728, b + 4400) + (la0 & 0) in
+  let zend = wr64(b, 3736, 0) + (za1 & 0) in
   let rc = zend != 999999999 ? run_one_elf(b) : 1 in
   rc == 0 ? 0 : (
     let lf = lit_fail_pref(b, 2048) in
@@ -2506,12 +2497,12 @@ fn chk_8(b:int) -> int =
 effect(mmap, openat, read, close, write, fork, dup2, execve, wait4, exit_group)
 fn chk_9(b:int) -> int =
   let lp = lit_pth_9(b, 4096) in
-  let za0 = lp != 999999999 ? wr64(b, 3720, b + 4096) : 0 in
+  let za0 = wr64(b, 3720, b + 4096) + (lp & 0) in
   let la0 = za0 != 999999999 ? lit_arg_9_0(b, 4400) : 0 in
-  let za1 = la0 != 999999999 ? wr64(b, 3728, b + 4400) : 0 in
+  let za1 = wr64(b, 3728, b + 4400) + (la0 & 0) in
   let la1 = za1 != 999999999 ? lit_arg_9_1(b, 4656) : 0 in
-  let za2 = la1 != 999999999 ? wr64(b, 3736, b + 4656) : 0 in
-  let zend = za2 != 999999999 ? wr64(b, 3744, 0) : 0 in
+  let za2 = wr64(b, 3736, b + 4656) + (la1 & 0) in
+  let zend = wr64(b, 3744, 0) + (za2 & 0) in
   let rc = zend != 999999999 ? run_one_elf(b) : 1 in
   rc == 0 ? 0 : (
     let lf = lit_fail_pref(b, 2048) in
@@ -2526,12 +2517,12 @@ fn chk_9(b:int) -> int =
 effect(mmap, openat, read, close, write, fork, dup2, execve, wait4, exit_group)
 fn chk_10(b:int) -> int =
   let lp = lit_pth_10(b, 4096) in
-  let za0 = lp != 999999999 ? wr64(b, 3720, b + 4096) : 0 in
+  let za0 = wr64(b, 3720, b + 4096) + (lp & 0) in
   let la0 = za0 != 999999999 ? lit_arg_10_0(b, 4400) : 0 in
-  let za1 = la0 != 999999999 ? wr64(b, 3728, b + 4400) : 0 in
+  let za1 = wr64(b, 3728, b + 4400) + (la0 & 0) in
   let la1 = za1 != 999999999 ? lit_arg_10_1(b, 4656) : 0 in
-  let za2 = la1 != 999999999 ? wr64(b, 3736, b + 4656) : 0 in
-  let zend = za2 != 999999999 ? wr64(b, 3744, 0) : 0 in
+  let za2 = wr64(b, 3736, b + 4656) + (la1 & 0) in
+  let zend = wr64(b, 3744, 0) + (za2 & 0) in
   let rc = zend != 999999999 ? run_one_elf(b) : 1 in
   rc == 0 ? 0 : (
     let lf = lit_fail_pref(b, 2048) in
@@ -2546,12 +2537,12 @@ fn chk_10(b:int) -> int =
 effect(mmap, openat, read, close, write, fork, dup2, execve, wait4, exit_group)
 fn chk_11(b:int) -> int =
   let lp = lit_pth_11(b, 4096) in
-  let za0 = lp != 999999999 ? wr64(b, 3720, b + 4096) : 0 in
+  let za0 = wr64(b, 3720, b + 4096) + (lp & 0) in
   let la0 = za0 != 999999999 ? lit_arg_11_0(b, 4400) : 0 in
-  let za1 = la0 != 999999999 ? wr64(b, 3728, b + 4400) : 0 in
+  let za1 = wr64(b, 3728, b + 4400) + (la0 & 0) in
   let la1 = za1 != 999999999 ? lit_arg_11_1(b, 4656) : 0 in
-  let za2 = la1 != 999999999 ? wr64(b, 3736, b + 4656) : 0 in
-  let zend = za2 != 999999999 ? wr64(b, 3744, 0) : 0 in
+  let za2 = wr64(b, 3736, b + 4656) + (la1 & 0) in
+  let zend = wr64(b, 3744, 0) + (za2 & 0) in
   let rc = zend != 999999999 ? run_one_elf(b) : 1 in
   rc == 0 ? 0 : (
     let lf = lit_fail_pref(b, 2048) in
@@ -2566,12 +2557,12 @@ fn chk_11(b:int) -> int =
 effect(mmap, openat, read, close, write, fork, dup2, execve, wait4, exit_group)
 fn chk_12(b:int) -> int =
   let lp = lit_pth_12(b, 4096) in
-  let za0 = lp != 999999999 ? wr64(b, 3720, b + 4096) : 0 in
+  let za0 = wr64(b, 3720, b + 4096) + (lp & 0) in
   let la0 = za0 != 999999999 ? lit_arg_12_0(b, 4400) : 0 in
-  let za1 = la0 != 999999999 ? wr64(b, 3728, b + 4400) : 0 in
+  let za1 = wr64(b, 3728, b + 4400) + (la0 & 0) in
   let la1 = za1 != 999999999 ? lit_arg_12_1(b, 4656) : 0 in
-  let za2 = la1 != 999999999 ? wr64(b, 3736, b + 4656) : 0 in
-  let zend = za2 != 999999999 ? wr64(b, 3744, 0) : 0 in
+  let za2 = wr64(b, 3736, b + 4656) + (la1 & 0) in
+  let zend = wr64(b, 3744, 0) + (za2 & 0) in
   let rc = zend != 999999999 ? run_one_elf(b) : 1 in
   rc == 0 ? 0 : (
     let lf = lit_fail_pref(b, 2048) in
@@ -2586,14 +2577,14 @@ fn chk_12(b:int) -> int =
 effect(mmap, openat, read, close, write, fork, dup2, execve, wait4, exit_group)
 fn chk_13(b:int) -> int =
   let lp = lit_pth_13(b, 4096) in
-  let za0 = lp != 999999999 ? wr64(b, 3720, b + 4096) : 0 in
+  let za0 = wr64(b, 3720, b + 4096) + (lp & 0) in
   let la0 = za0 != 999999999 ? lit_arg_13_0(b, 4400) : 0 in
-  let za1 = la0 != 999999999 ? wr64(b, 3728, b + 4400) : 0 in
+  let za1 = wr64(b, 3728, b + 4400) + (la0 & 0) in
   let la1 = za1 != 999999999 ? lit_arg_13_1(b, 4656) : 0 in
-  let za2 = la1 != 999999999 ? wr64(b, 3736, b + 4656) : 0 in
+  let za2 = wr64(b, 3736, b + 4656) + (la1 & 0) in
   let la2 = za2 != 999999999 ? lit_arg_13_2(b, 4912) : 0 in
-  let za3 = la2 != 999999999 ? wr64(b, 3744, b + 4912) : 0 in
-  let zend = za3 != 999999999 ? wr64(b, 3752, 0) : 0 in
+  let za3 = wr64(b, 3744, b + 4912) + (la2 & 0) in
+  let zend = wr64(b, 3752, 0) + (za3 & 0) in
   let rc = zend != 999999999 ? run_one_elf(b) : 1 in
   rc == 0 ? 0 : (
     let lf = lit_fail_pref(b, 2048) in
@@ -2608,12 +2599,12 @@ fn chk_13(b:int) -> int =
 effect(mmap, openat, read, close, write, fork, dup2, execve, wait4, exit_group)
 fn chk_14(b:int) -> int =
   let lp = lit_pth_14(b, 4096) in
-  let za0 = lp != 999999999 ? wr64(b, 3720, b + 4096) : 0 in
+  let za0 = wr64(b, 3720, b + 4096) + (lp & 0) in
   let la0 = za0 != 999999999 ? lit_arg_14_0(b, 4400) : 0 in
-  let za1 = la0 != 999999999 ? wr64(b, 3728, b + 4400) : 0 in
+  let za1 = wr64(b, 3728, b + 4400) + (la0 & 0) in
   let la1 = za1 != 999999999 ? lit_arg_14_1(b, 4656) : 0 in
-  let za2 = la1 != 999999999 ? wr64(b, 3736, b + 4656) : 0 in
-  let zend = za2 != 999999999 ? wr64(b, 3744, 0) : 0 in
+  let za2 = wr64(b, 3736, b + 4656) + (la1 & 0) in
+  let zend = wr64(b, 3744, 0) + (za2 & 0) in
   let rc = zend != 999999999 ? run_one_elf(b) : 1 in
   rc == 0 ? 0 : (
     let lf = lit_fail_pref(b, 2048) in
@@ -2628,12 +2619,12 @@ fn chk_14(b:int) -> int =
 effect(mmap, openat, read, close, write, fork, dup2, execve, wait4, exit_group)
 fn chk_15(b:int) -> int =
   let lp = lit_pth_15(b, 4096) in
-  let za0 = lp != 999999999 ? wr64(b, 3720, b + 4096) : 0 in
+  let za0 = wr64(b, 3720, b + 4096) + (lp & 0) in
   let la0 = za0 != 999999999 ? lit_arg_15_0(b, 4400) : 0 in
-  let za1 = la0 != 999999999 ? wr64(b, 3728, b + 4400) : 0 in
+  let za1 = wr64(b, 3728, b + 4400) + (la0 & 0) in
   let la1 = za1 != 999999999 ? lit_arg_15_1(b, 4656) : 0 in
-  let za2 = la1 != 999999999 ? wr64(b, 3736, b + 4656) : 0 in
-  let zend = za2 != 999999999 ? wr64(b, 3744, 0) : 0 in
+  let za2 = wr64(b, 3736, b + 4656) + (la1 & 0) in
+  let zend = wr64(b, 3744, 0) + (za2 & 0) in
   let rc = zend != 999999999 ? run_one_elf(b) : 1 in
   rc == 0 ? 0 : (
     let lf = lit_fail_pref(b, 2048) in
@@ -2648,10 +2639,10 @@ fn chk_15(b:int) -> int =
 effect(mmap, openat, read, close, write, fork, dup2, execve, wait4, exit_group)
 fn chk_16(b:int) -> int =
   let lp = lit_pth_16(b, 4096) in
-  let za0 = lp != 999999999 ? wr64(b, 3720, b + 4096) : 0 in
+  let za0 = wr64(b, 3720, b + 4096) + (lp & 0) in
   let la0 = za0 != 999999999 ? lit_arg_16_0(b, 4400) : 0 in
-  let za1 = la0 != 999999999 ? wr64(b, 3728, b + 4400) : 0 in
-  let zend = za1 != 999999999 ? wr64(b, 3736, 0) : 0 in
+  let za1 = wr64(b, 3728, b + 4400) + (la0 & 0) in
+  let zend = wr64(b, 3736, 0) + (za1 & 0) in
   let rc = zend != 999999999 ? run_one_elf(b) : 1 in
   rc == 0 ? 0 : (
     let lf = lit_fail_pref(b, 2048) in
@@ -2666,10 +2657,10 @@ fn chk_16(b:int) -> int =
 effect(mmap, openat, read, close, write, fork, dup2, execve, wait4, exit_group)
 fn chk_17(b:int) -> int =
   let lp = lit_pth_17(b, 4096) in
-  let za0 = lp != 999999999 ? wr64(b, 3720, b + 4096) : 0 in
+  let za0 = wr64(b, 3720, b + 4096) + (lp & 0) in
   let la0 = za0 != 999999999 ? lit_arg_17_0(b, 4400) : 0 in
-  let za1 = la0 != 999999999 ? wr64(b, 3728, b + 4400) : 0 in
-  let zend = za1 != 999999999 ? wr64(b, 3736, 0) : 0 in
+  let za1 = wr64(b, 3728, b + 4400) + (la0 & 0) in
+  let zend = wr64(b, 3736, 0) + (za1 & 0) in
   let rc = zend != 999999999 ? run_one_elf(b) : 1 in
   rc == 0 ? 0 : (
     let lf = lit_fail_pref(b, 2048) in
