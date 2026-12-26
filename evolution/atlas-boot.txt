@@ -1,0 +1,30 @@
+=== GS CODE LIVING ATLAS (BOOT CAPSULE) ===
+Truth source: code + evolution/atlas-*.tsv (generated, zero hand-edited drift).
+Commands:
+  gs-atlas boot          # this capsule
+  gs-atlas roadmap       # live code-bound roadmap
+  gs-atlas debt          # computed tech debt
+  gs-atlas find <query>  # search 13492 live functions
+  gs-atlas check         # fail-closed verifier (.githooks/pre-commit)
+  gs-spec                # <2K-token compiler-extracted language spec
+  gsd-ctl status         # resident zero-libc daemon (/run/gsd/gsd.sock)
+
+Live Snapshot:
+  tracked=992 | std/*.gs=141 (manifest 1:1, 0 test/gate files)
+  ELF=7 (zero-libc, <1MiB) | foreign=2 (src/native-tensor-cpu.c, tools/common/gs_tool_rt.h)
+  *-parts/ dirs=18 | symbols=13492 | dangling_roadmap_refs=0
+
+Active Roadmap (2 DONE / 9 OPEN):
+  [DONE] GS-CHIEF-REV-1: zero-libc gsd-ctl/gs-mcp-v2 + fast pre-commit gate -> tools/gs-swarm-daemon/gs_gsd_ctl.gs (DET=2/2, zero_libc=1)
+  [DONE] GS-ATLAS-1: Single Living Atlas: code-bound roadmap, 0-drift std/manifest.tsv, compact boot capsule -> tools/gs-atlas/gs_atlas.gs (drift=0, boot<2K tok)
+  [OPEN] GS-CHIEF-REV-2: Full gsd.service resident socket integration + RAM atlas queries -> tools/gs-swarm-daemon/gsd_resident.gs (p95<5ms, submit-land<2s)
+  [OPEN] GS-PARTS-MERGE: Merge remaining *-parts/ directories into normal modules via default .o32 CAS relink -> tools/gs-gso-linker (parts_dirs=0, warm<10ms)
+  [OPEN] GS-FOREIGN-ZERO: Retire final 2 fenced foreign files (src/native-tensor-cpu.c, tools/common/gs_tool_rt.h) -> src/native-tensor-cpu.c (foreign_files=0)
+  [OPEN] GS-S123-CAP: Lift S1/S2/S3 fixed table caps and report explicit E_S1_CAP instead of E_S1_PARSE -> src/selfhost/source-inventory-builder.gs (5/5 fixed-point)
+  [OPEN] GS-O32-CAS: Wire incremental .o32 CAS chunk linking into default gs build -> tools/gs-gso-linker (warm_link<10ms, DET=2/2)
+  [OPEN] GS-PURE-VPN-44: Live Pure-GS VPN transport prototype (X25519 + ChaCha20/AES-GCM + decoy facade) -> std/net_tls.gs (de3<->client live)
+  [OPEN] GS-GSSR-WORKERS: Stateless GSSR0001/GSSR0002 compute workers across de3 and de2 -> std/gssr_worker_dispatch.gs (CPU de3 <60%)
+  [OPEN] GS-MULTIARCH-LIVE: Real execution verification for aarch64 and wasm32 (beyond emit_only) -> std/target_emit.gs (live exec PASS)
+  [OPEN] GS-BLIND-ARENA: Honest Blind Agent Arena CI gate comparing <2K-token GS spec vs Rust/Go -> docs/LLM_SPEC.md (CI green)
+
+Core Rules: Pure-GS zero-libc (NEW_PY=0 NEW_SH=0 NEW_MJS=0 NEW_C=0), DET=2/2, no new *_gate.gs in std/, verify with gs-atlas check.

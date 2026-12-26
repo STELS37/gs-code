@@ -5,6 +5,10 @@ set -eu
 if [ -x /usr/local/bin/gs-pre-commit ]; then
   git diff --cached --name-only --diff-filter=ACM | /usr/local/bin/gs-pre-commit || exit 1
 fi
+# GS-ATLAS-1: fail-closed Living Atlas check (all atlas files + roadmap target paths exist)
+if [ -x /usr/local/bin/gs-atlas ]; then
+  env -i PATH="" /usr/local/bin/gs-atlas check >/dev/null || { echo "PRE-COMMIT FAIL (GS_ATLAS)" >&2; exit 1; }
+fi
 # GS Code pre-commit hook (Phase 0 v2.0): content-addressed SHA-256 binary cache (<20ms warm).
 ROOT="$(git rev-parse --show-toplevel)"; cd "$ROOT"
 SEED="$ROOT/bootstrap/gs-seed.x86_64.elf"

@@ -1,239 +1,142 @@
 # module_id	source_path	category	abi_version	deps	description	tier
-std/math	std/math.gs	core	1	-	Pure scalar integer helpers (abs, min, max, clamp, mix_hash)	tier0
-std/checksum	std/checksum.gs	core	1	std/math	Deterministic scalar checksum helper built on std/math	tier0
+std/arena	std/arena.gs	core	1	-	std/kit Layer 2 core: syscalls, bump allocator, Slice{ptr,len}, StrBuf	tier1
+std/arena_service_stack	std/arena_service_stack.gs	service	1	std/arena,std/json_io,std/http_service,std/kv_wal,std/dns_wire,std/tls_record	Contour 4 Mission 4.2 zero-copy production stack (HTTP/1.1, JSON schema, DNS, TLS 1.3, WAL) over arenas	tier2
+std/args	std/args.gs	core	1	std/arena	std/kit Layer 2 CLI argument parser over Slice{ptr,len}	tier1
 std/binary	std/binary.gs	encoding	1	std/math	Canonical binary object geometry facade (backing: src/selfhost/binary.gs)	tier0
-std/utf8	std/unicode_text.gs	encoding	1	std/math	Strict RFC 3629 UTF-8 validation, sequence-length, overlong & surrogate rejection primitives (backing: src/selfhost/utf8.gs)	tier0
-std/base64	std/codec_base.gs	encoding	1	std/binary	RFC 4648 standard & URL-safe Base64 byte-stream engine with strict canonical padding checks	tier0
+std/binary_exec_hdrs	std/binary_exec_hdrs.gs	core	1	-	Consolidated domain module (6 modules merged in Stage 2 Wave 3)	tier2
+std/bindgen_emit_ipc	std/bindgen.gs	net	1	std/service_descriptor,std/bindgen_unix_sock,std/bindgen_c_ffi,std/bindgen_wasm	Pure-GS deterministic AF_UNIX, C-FFI errno-table & Wasm layout descriptor emitter	tier2
+std/bits	std/bits.gs	core	1	-	Safe pure scalar bit-field extraction and mask primitives	tier0
+std/checksum	std/checksum.gs	core	1	std/math	Deterministic scalar checksum helper built on std/math	tier0
 std/cli	std/cli.gs	core	1	std/math	Zero-alloc deterministic CLI flag/option/arg parsing contracts (--key=val, --flag, -- terminator, dup/unknown/overflow)	tier0
-std/unicode	std/unicode_text.gs	encoding	1	std/utf8	Unicode scalar classification facade (backing: src/selfhost/unicode.gs)	tier0
-std/unicode-nfc	std/unicode_text.gs	encoding	1	std/unicode	Unicode NFC normalization	tier0
-std/json	std/json.gs	data	1	std/utf8	RFC 8259 JSON streaming validator, tape AST parser, canonical serializer & single-region byte-stream entrypoint	tier1
-std/url	std/url_uri.gs	net	1	std/math	Strict RFC 3986 URL parsing, character classes, default port, and CRLF/userinfo safety primitives	tier1
-std/json-integer	std/json-integer.gs	data	1	std/json	Exact integer handling for JSON	tier2
-std/json-query	std/json-query.gs	data	1	std/json	JSON path query helpers	tier2
-std/path	std/path.gs	core	1	std/math	Path crossing contract facade (backing: src/selfhost/path.gs) and strict POSIX path safety contracts (rejects NUL and '..' traversal)	tier0
-std/csv	std/csv_codec.gs	data	1	std/math	Zero-alloc RFC 4180 CSV field scanner contracts (quoted fields, escaped "", CRLF/LF)	tier2
-std/hex	std/codec_base.gs	encoding	1	std/math	Constant-time lower/upper hex encode/decode contracts with strict rejection	tier0
-std/time	std/time_core.gs	time	1	std/datetime	RFC 3339 civil/epoch integer math contracts (leap-year aware, zero libc)	tier0
-std/sha256	std/sha256.gs	crypto	1	std/binary	FIPS 180-4 SHA-256 scalar facade + full multi-block byte-stream digest engine	tier1
-std/keccak	std/keccak.gs	crypto	1	std/sha256	Keccak state contract facade (backing: src/selfhost/keccak.gs)	tier2
-std/aes-gcm	std/crypto_aead_hash.gs	crypto	1	std/sha256	AES-GCM authenticated encryption facade (backing: src/selfhost/aes-gcm.gs)	tier1
-std/row-page	std/row-page.gs	storage	1	std/storage	Fixed-layout row page contract facade (backing: src/selfhost/row-page.gs)	tier2
-std/ordered-page	std/ordered-page.gs	storage	1	std/row-page	Ordered page search facade (backing: src/selfhost/ordered-page.gs)	tier2
-std/storage	std/storage.gs	storage	1	std/binary	Storage interval/object geometry facade (backing: src/selfhost/storage.gs)	tier2
-std/storage-ownership	std/storage-ownership.gs	storage	1	std/storage	Storage ownership refcount facade (backing: src/selfhost/storage-ownership.gs)	tier2
-std/storage-rotate	std/storage-rotate.gs	storage	1	std/storage	Storage key and segment rotation	tier2
-std/storage-tree	std/storage-tree.gs	storage	1	std/storage	AVL storage tree contract facade (backing: src/selfhost/storage-tree.gs)	tier2
-std/elf	std/elf.gs	compiler	1	std/binary	ELF64 header/geometry facade (backing: src/selfhost/elf.gs)	tier2
+std/bencode_scan	std/codec_base.gs	encoding	1	std/bencode	Strict canonical Bencode depth, integer representation & dict-order validator	tier2
+std/quic_varint_pkt	std/codec_bin_wire.gs	net	1	-	RFC 9000 QUIC varint prefix length, minimal encoding & long-header CID/UDP bounds contract	tier2
+std/toml_key_scan	std/codec_config.gs	data	1	std/toml_lite	TOML v1.0 bare-key character class, length & dotted nesting depth validator	tier2
+std/zigzag	std/codec_varint.gs	encoding	1	std/math,std/varint	Signed integer ZigZag 32/64-bit bijective codec for protobuf/varint	tier0
+std/compression	std/compression.gs	encoding	1	std/wire	Compression workspace contract facade (backing: src/stdlib/compression.gs)	tier2
+std/compute_pool_cpk1_wire	std/compute_pool_cpk1_wire.gs	compiler	1	-	Cross-host zero-libc pure-GS CPK1 (checkpoint + WAL tail) wire replication:	tier2
+std/sha1	std/crypto_aead_hash.gs	crypto	1	-	FIPS 180-4 SHA-1 multi-block byte-stream digest engine (block=64, digest=20, rounds=80)	tier2
+std/x509_tbs	std/crypto_asn1_x509.gs	crypto	1	std/hdr_status,std/asn1_der,std/x509_tbs_layout	RFC 5280 X.509 TBSCertificate, DER TLV, Gregorian time & SAN wildcard validator reusing x509_tbs_layout	tier1
+std/crc8	std/crypto_checksum.gs	encoding	1	-	CRC-8/SMBUS checksum contract (poly=0x07, init=0x00, KAT 0xF4)	tier2
+std/hmac_sha1	std/crypto_kdf_mac.gs	crypto	1	std/sha1	RFC 2104 / RFC 2202 HMAC-SHA1 byte-stream engine reusing std/sha1 (block=64, digest=20)	tier2
+std/csv_field_scan	std/csv_codec.gs	data	1	std/csv	RFC 4180 bounded CSV record length, quote-balance & column-count parity validator	tier2
+std/diff	std/diff.gs	core	1	std/math	Deterministic bounded line-diff / LCS edit-distance contracts for zero-libc CI & manifest auditing	tier2
+std/durable-queue	std/durable-queue.gs	storage	1	std/storage	Universal lease & backoff queue facade (backing: selfhost-pure-gs/subsystems/durable-queue/durable_queue.gs)	tier2
 std/elf-http	std/elf-http.gs	http	1	std/elf	Zero-libc Linux HTTP daemon helpers	tier2
 std/elf-stream	std/elf-stream.gs	net	1	std/elf	Zero-libc Linux stream transport helpers	tier2
 std/elf-websocket	std/elf-websocket.gs	net	1	std/elf-stream	Zero-libc WebSocket frame helpers	tier2
-std/dns	std/net_dns.gs	net	1	std/hdr_status,std/binary,std/dns_hdr_flags,std/dns_wire,std/dns_rr_parse	RFC 1035 DNS header/question/pointer-loop/RDATA bounds validator reusing dns_* modules	tier1
-std/net-address	std/net-address.gs	net	1	std/math	IPv4/IPv6 address contract facade (backing: src/stdlib/net-address.gs)	tier1
-std/http	std/http.gs	http	1	std/utf8	HTTP/1 framing contract facade (backing: src/stdlib/http.gs)	tier1
-std/http1	std/http1.gs	http	1	std/http	HTTP/1.1 wire codec	tier1
-std/http-response	std/http-response.gs	http	1	std/http	HTTP response builders	tier1
-std/http-server	std/http-server.gs	http	1	std/http1	HTTP/1.1 server routing helpers	tier1
-std/compression	std/compression.gs	encoding	1	std/wire	Compression workspace contract facade (backing: src/stdlib/compression.gs)	tier2
-std/datetime	std/time_core.gs	time	1	std/math	Datetime calendar contract facade (backing: src/stdlib/datetime.gs)	tier0
-std/timezone	std/time_core.gs	time	1	std/datetime	Timezone TZif contract facade (backing: src/stdlib/timezone.gs)	tier2
-std/pbkdf2	std/crypto_kdf_mac.gs	crypto	1	std/sha256,std/hmac	RFC 2898 / RFC 6070 PBKDF2-HMAC-SHA256 scalar facade + full byte-stream engine reusing std/hmac	tier2
-std/scram	std/scram.gs	crypto	1	std/sha256	SCRAM-SHA-256 protocol contract facade (backing: src/stdlib/scram.gs)	tier2
-std/postgres	std/net_rpc_extra.gs	data	1	std/binary	PostgreSQL v3 wire contract facade (backing: src/stdlib/postgres.gs)	tier2
-std/websocket	std/net_rpc_extra.gs	net	1	std/http	RFC 6455 WebSocket framing facade (backing: src/stdlib/websocket.gs)	tier1
-std/wire	std/wire.gs	encoding	1	std/binary	Binary wire contract facade (backing: src/stdlib/wire.gs)	tier2
-std/png	std/png_raster.gs	image	1	std/binary	PNG encoder helpers	tier2
-std/png-decode	std/png_raster.gs	image	1	std/compression	PNG decoder helpers	tier2
-std/raster-image	std/png_raster.gs	image	1	std/binary	Raster image buffer operations	tier2
-std/service-kit	src/stdlib/service-kit.gs	service	1	-	Universal thin-service kit (HTTP gate, backoff, overlay route, chunking)	tier2
-std/x25519	std/x25519.gs	crypto	1	std/sha256	RFC 7748 Curve25519 ECDH facade (backing: selfhost-pure-gs/subsystems/x25519/x25519_protocol.gs)	tier1
-std/base64-url	std/codec_base.gs	encoding	1	std/binary	RFC 4648 Base64/Base64URL facade (backing: selfhost-pure-gs/subsystems/base64-url/base64_url.gs)	tier0
-std/durable-queue	std/durable-queue.gs	storage	1	std/storage	Universal lease & backoff queue facade (backing: selfhost-pure-gs/subsystems/durable-queue/durable_queue.gs)	tier2
-std/sha256-protocol	std/sha256-protocol.gs	crypto	1	std/sha256	HMAC/HKDF SHA-256 protocol facade (backing: selfhost-pure-gs/subsystems/sha256-protocol/sha256_protocol_i32.gs)	tier2
+std/elf	std/elf.gs	compiler	1	std/binary	ELF64 header/geometry facade (backing: src/selfhost/elf.gs)	tier2
+std/exec	std/exec.gs	core	1	std/arena	std/kit Layer 2 subprocess: exec_capture(argv, timeout_ms)	tier1
+std/fenced_wrapper_eof_fix_spec	std/fenced_wrapper_eof_fix_spec.gs	runtime	1	-	Pure-GS minimal replacement/fix contract for the fenced system wrapper binary	tier2
+std/fmt	std/fmt.gs	encoding	1	std/math	Deterministic integer/hex/base/padding/escaping format primitives	tier0
 std/frame-abi	std/frame-abi.gs	encoding	1	-	Zero-Copy Frame/Slice ABI v1 bounded framing and multi-slice reducers (--regions 1 --scalars 0)	tier1
 std/frame-envelope	std/frame-envelope.gs	encoding	1	std/frame-abi	Zero-Copy 4-Region Service Envelope ABI v1 (resp, hdr, req, auth) with capability/expiry/tag enforcement	tier1
-std/policy-eval	std/policy-eval.gs	core	1	-	Pure scalar policy, range, boolean predicate, and quorum primitives	tier2
-std/bits	std/bits.gs	core	1	-	Safe pure scalar bit-field extraction and mask primitives	tier0
-std/fmt	std/fmt.gs	encoding	1	std/math	Deterministic integer/hex/base/padding/escaping format primitives	tier0
-std/char-class	std/unicode_text.gs	core	1	-	ASCII/UTF-8 character classification helpers	tier0
-std/regex	std/regex_core.gs	core	1	std/math	Non-backtracking Thompson NFA linear-time regex and glob contract primitives	tier0
-std/tls13	std/net_tls.gs	crypto	1	std/sha256,std/aes-gcm,std/x25519,std/sha256-protocol	TLS 1.3 (RFC 8446/8448) record framing, HKDF-Label geometry, and key-schedule primitives	tier1
-std/validate	std/validate.gs	core	1	std/math	Zero-libc SHA-256 hex, hex32 prefix, strict u64 decimal, positive int, and enum validation primitives (C header: selfhost-pure-gs/runtime/gs_validate.h)	tier0
-std/os-fs	std/os-fs.gs	os	1	std/bits	Zero-libc Linux x86-64 OS/FS syscall, mode, immutable, flock & getdents64 contract primitives	tier0
-std/sqlite-ro	std/sqlite_ro_core.gs	data	1	std/bits,std/math	Zero-libc read-only SQLite3 v3 header, page-size, integrity & B-tree page primitives	tier1
-std/proc	std/proc.gs	os	1	std/bits	Zero-libc Linux x86-64 process lifecycle syscall constants (fork/vfork/execve/wait4/pipe2/dup2/kill/exit_group), wait status decoders, and argv/env validation	tier0
-std/ip	std/ip.gs	net	1	std/net-address	Strict IPv4/CIDR parse, canonical string format & subnet containment match contracts	tier1
-std/semver	std/codec_config.gs	core	1	std/math	Strict SemVer 2.0.0 parse, compare & prerelease precedence contracts (zero-alloc)	tier0
-std/uuid	std/codec_varint.gs	data	1	std/hex	RFC 4122/9562 strict UUID parse, version/variant validation & canonical lowercase format	tier2
-std/kv	std/kv.gs	data	1	std/math	Strict KEY=VAL / dotenv line parser contracts (rejects ctrl, NUL, unclosed quotes, dup keys)	tier2
-std/glob	std/glob.gs	core	1	std/math	Linear-time O(n*m) POSIX glob matcher supporting *, ?, [a-z], [!a-z] (ReDoS-immune)	tier0
-std/ini	std/codec_config.gs	data	1	std/math	Strict INI / systemd unit-file section + key=value parser contracts	tier2
-std/crc32c	std/crypto_checksum.gs	crypto	1	std/bits	Castagnoli CRC-32C checksum contract (reflected poly 0x82F63B78, KAT "123456789" -> 0xE3069283)	tier2
-std/varint	std/codec_varint.gs	encoding	1	std/bits	Unsigned LEB128 + ZigZag signed varint encode/decode with strict overflow & non-canonical rejection	tier0
-std/toml_lite	std/codec_config.gs	data	1	std/math	Strict TOML subset parser contracts: tables [a.b], key = value, strings/ints/bools	tier2
-std/xml_tok	std/codec_config.gs	data	1	std/math	Linear-time streaming XML tokenizer contracts (rejects unclosed tags, NUL, entity bombs)	tier2
-std/hmac	std/crypto_kdf_mac.gs	crypto	1	std/sha256	RFC 2104 HMAC-SHA256 scalar facade + full byte-stream engine & constant-time 32B compare reusing std/sha256	tier1
-std/base32	std/codec_base.gs	encoding	1	std/binary	RFC 4648 Base32 encode/decode contracts with strict padding & alphabet validation	tier2
-std/tar	std/tar.gs	storage	1	std/path	POSIX ustar 512-byte header parser/validator (checksum, traversal/abs/symlink-escape reject)	tier2
-std/hkdf	std/crypto_kdf_mac.gs	crypto	1	std/hmac	RFC 5869 HKDF-SHA256 Extract+Expand scalar facade + full byte-stream engine reusing std/hmac	tier1
-std/uri	std/url_uri.gs	net	1	std/math	RFC 3986 strict URI parser contracts (scheme/authority/host/port/path/query/fragment)	tier1
-std/cbor	std/codec_bin_wire.gs	encoding	1	std/bits	RFC 8949 deterministic CBOR core contracts (uint/nint/bstr/tstr/array/map/bool/null)	tier1
-std/chacha20	std/crypto_aead_hash.gs	crypto	1	std/bits	RFC 8439 ChaCha20 block + stream cipher scalar contracts + full byte-stream engine (20 rounds, 256-bit key, 96-bit nonce)	tier1
-std/diff	std/diff.gs	core	1	std/math	Deterministic bounded line-diff / LCS edit-distance contracts for zero-libc CI & manifest auditing	tier2
-std/bloom	std/hash_noncrypto.gs	data	1	std/bits	Deterministic fixed-memory Bloom filter using double-hashing (zero heap, strict bounds)	tier2
-std/msgpack	std/codec_bin_wire.gs	encoding	1	std/bits	MessagePack binary serialization core contracts (fixint/fixmap/fixarray/fixstr/nil/bool/uint/bin/str/array/map)	tier2
-std/sha512	std/crypto_aead_hash.gs	crypto	1	std/bits	FIPS 180-4 SHA-512 64-bit hash contracts (block=128, digest=64, rounds=80)	tier2
-std/poly1305	std/poly1305.gs	crypto	1	std/bits	RFC 8439 Poly1305 one-time authenticator contracts + full 5x26-bit byte-stream engine (key=32, tag=16, block=16)	tier1
-std/bencode	std/codec_base.gs	encoding	1	std/math	Deterministic canonical Bencode contracts (int/bstr/list/dict, strict key-order & no leading/negative zero)	tier2
-std/chacha20_poly1305	std/crypto_aead_hash.gs	crypto	1	std/chacha20,std/poly1305	RFC 8439 Sec 2.8 AEAD_CHACHA20_POLY1305 composing std/chacha20 + std/poly1305	tier1
-std/crc64	std/crypto_checksum.gs	crypto	1	std/bits	CRC-64/ECMA-182 XZ checksum contract (poly 0xC96C5795D7870F42, KAT "123456789" -> 0x995DC9BBDF1939FA)	tier2
-std/lz4	std/codec_bin_wire.gs	encoding	1	std/bits	LZ4 block format bounded encoder/decoder contracts (offset>=1, zero-heap, OOB-safe)	tier2
-std/pem	std/pem.gs	encoding	1	std/base64	RFC 7468 strict PEM armor header/footer & Base64 body contracts (reuses std/base64)	tier2
-std/asn1_der	std/crypto_asn1_x509.gs	encoding	1	std/bits	X.690 DER strict definite-length TLV parser/validator contracts (zero heap, depth<=16)	tier2
-std/json_pointer	std/json_pointer.gs	data	1	std/json	RFC 6901 JSON Pointer strict parser & ~0/~1 unescape contracts (reuses std/json)	tier2
-std/hmac_sha512	std/crypto_kdf_mac.gs	crypto	1	std/sha512	RFC 4231 / RFC 2104 HMAC-SHA512 contract facade reusing std/sha512 (block=128, digest=64)	tier2
-std/hkdf_sha512	std/crypto_kdf_mac.gs	crypto	1	std/hmac_sha512	RFC 5869 HKDF-SHA512 Extract+Expand contract facade reusing std/hmac_sha512	tier2
-std/adler32	std/crypto_checksum.gs	crypto	1	std/bits	RFC 1950 Adler-32 checksum contract (mod 65521, KAT "Wikipedia" -> 0x11E60398)	tier2
-std/netstring	std/codec_varint.gs	encoding	1	std/math	djb Netstrings canonical <len>:<bytes>, framing contracts (zero heap, strict bounds)	tier2
-std/siphash24	std/crypto_aead_hash.gs	crypto	1	-	SipHash-2-4 pseudorandom function contract (key=16, out=8, 15B KAT 0xa129ca6149be45e5)	tier2
-std/blake2s	std/crypto_checksum.gs	crypto	1	-	RFC 7693 BLAKE2s-256 cryptographic hash contract (block=64, digest=32, 10 rounds)	tier2
-std/base32_crockford	std/codec_base.gs	encoding	1	-	Crockford Base32 encoding with O/o->0, I/i/L/l->1 normalization and U/u rejection	tier2
-std/url_query	std/url_uri.gs	net	1	-	strict application/x-www-form-urlencoded parser & percent-decode validator	tier2
-std/dns_wire	std/net_dns.gs	net	1	-	RFC 1035 DNS wire-format label/name decoder & compression-pointer loop guard	tier2
-std/json_patch	std/json_patch.gs	data	1	-	RFC 6902 JSON Patch operation validator contract (zero heap, strict op codes)	tier2
-std/crc32_ieee	std/crypto_checksum.gs	encoding	1	std/math	IEEE 802.3 CRC-32 checksum contract (poly 0xEDB88320, KAT 0xCBF43926)	tier2
-std/fnv1a	std/hash_noncrypto.gs	crypto	1	-	FNV-1a 32-bit & 64-bit non-crypto hash contracts (RFC 9923 KATs)	tier2
-std/blake2b	std/crypto_checksum.gs	crypto	1	-	RFC 7693 BLAKE2b-512 cryptographic hash contract (block=128, digest=64, 12 rounds)	tier2
-std/xxhash64	std/hash_noncrypto.gs	crypto	1	-	XXH64 high-speed non-cryptographic 64-bit hash contract (seed=0 KATs)	tier2
-std/murmur3	std/hash_noncrypto.gs	crypto	1	-	MurmurHash3 x86-32 non-cryptographic hash contract (fmix32 finalizer)	tier2
-std/base85	std/codec_base.gs	encoding	1	-	Ascii85 (Base85) encoding & decoding contract ('z' zero-tuple, overflow guard)	tier2
-std/crc16_ccitt	std/crypto_checksum.gs	encoding	1	-	CRC-16/CCITT-FALSE checksum contract (poly=0x1021, init=0xFFFF, KAT 0x29B1)	tier2
-std/luhn	std/hash_noncrypto.gs	core	1	-	ISO/IEC 7812 Luhn mod-10 check digit validator & generator (strict ASCII digits)	tier2
-std/base58	std/codec_base.gs	encoding	1	-	Bitcoin Base58 alphabet & validation contract (omits 0OIl, leading-zero preservation)	tier2
-std/tlv_ber	std/codec_varint.gs	encoding	1	-	ITU-T X.690 BER/TLV length & tag validator (rejects indefinite & overlong lengths)	tier2
-std/crc8	std/crypto_checksum.gs	encoding	1	-	CRC-8/SMBUS checksum contract (poly=0x07, init=0x00, KAT 0xF4)	tier2
-std/fletcher32	std/hash_noncrypto.gs	encoding	1	-	Fletcher-32 checksum contract (mod 65535, KATs 0xF04FC729/0x56502D2A/0xEBE19591)	tier2
-std/zigzag	std/codec_varint.gs	encoding	1	std/math,std/varint	Signed integer ZigZag 32/64-bit bijective codec for protobuf/varint	tier0
-std/utf16	std/unicode_text.gs	encoding	1	std/math	RFC 2781 UTF-16LE/BE surrogate pair & byte-stream codec (rejects lone surrogates)	tier2
-std/hamming74	std/hash_noncrypto.gs	encoding	1	-	Hamming(7,4) single-error-correcting code contract (corrects any 1-bit flip)	tier2
-std/quoted_printable	std/unicode_text.gs	encoding	1	-	RFC 2045 Quoted-Printable strict validator & decoder (=XX hex, soft line break)	tier2
-std/ulid	std/codec_config.gs	core	1	-	ULID 128-bit sortable identifier contract (26-char Crockford Base32, overflow guard)	tier2
-std/dotenv_strict	std/codec_config.gs	data	1	-	Strict .env key=value line parser/validator (POSIX keys, rejects control/unclosed quotes)	tier2
+std/frame_abi_contract_core	std/frame_abi_contract_core.gs	core	1	-	Domain-neutral Frame-ABI v1 mix64 and error-frame helpers shared by contract modules	tier0
+std/frame_abi_eof_strict_contract	std/frame_abi_eof_strict_contract.gs	compiler	1	-	Pure-GS zero-libc strict frame-length & EOF contract check.	tier2
 std/frame_envelope_schema	std/frame_envelope_schema.gs	encoding	1	std/frame-envelope	Canonical machine-readable GSE4 schema descriptor, capability bits & wire-size contracts	tier2
-std/bindgen_http_json	std/bindgen.gs	net	1	std/frame_envelope_schema	Pure-GS HTTP/JSON thin binding contract for GSE4 envelopes (status map, Content-Length bounds)	tier2
-std/bindgen_unix_sock	std/bindgen.gs	net	1	std/frame_envelope_schema	Pure-GS AF_UNIX stream socket thin binding contract (sun_path<=107, O_NOFOLLOW=0400000)	tier2
-std/bindgen_c_ffi	std/bindgen.gs	core	1	std/frame_envelope_schema	Pure-GS zero-libc SysV64 C FFI thin binding contract (4x(ptr,cap), negative POSIX errno map)	tier2
-std/bindgen_wasm	std/bindgen.gs	core	1	std/frame_envelope_schema	Pure-GS WebAssembly linear-memory ABI binding contract (64KiB page-bounded GSE4 offsets)	tier2
-std/service_descriptor	std/service_descriptor.gs	encoding	1	std/frame_envelope_schema	Canonical GSE4 service descriptor validator, op bounds & deterministic fingerprint	tier2
-std/idl_emitter	std/idl_emitter.gs	encoding	1	std/service_descriptor,std/bindgen_http_json,std/bindgen_unix_sock,std/bindgen_c_ffi,std/bindgen_wasm	Deterministic multi-target wire/IDL descriptor emitter for HTTP/JSON, AF_UNIX, C-FFI & Wasm	tier2
-std/bindgen_emit_http	std/bindgen.gs	net	1	std/service_descriptor,std/bindgen_http_json	Pure-GS deterministic HTTP/JSON client stub descriptor & status-table emitter	tier2
-std/bindgen_emit_ipc	std/bindgen.gs	net	1	std/service_descriptor,std/bindgen_unix_sock,std/bindgen_c_ffi,std/bindgen_wasm	Pure-GS deterministic AF_UNIX, C-FFI errno-table & Wasm layout descriptor emitter	tier2
-std/regex_nfa	std/regex_core.gs	text	1	std/regex	Bounded backtracking-free Thompson NFA matcher contract (O(n*m), zero ReDoS)	tier2
-std/sqlite_ro_header	std/sqlite_ro_core.gs	storage	1	std/sqlite-ro	SQLite3 100-byte read-only database header validator (magic, pow2 page size, format, encoding)	tier2
-std/sqlite_ro_btree	std/sqlite_ro_core.gs	storage	1	std/sqlite_ro_header	SQLite3 read-only B-tree page header & cell-pointer bounds validator	tier2
-std/tls13_key_schedule	std/net_tls.gs	crypto	1	std/hkdf	RFC 8446 TLS 1.3 HkdfLabel wire layout & bounds contract over std/hkdf	tier1
-std/stateful_cap_token	std/stateful_cap_token.gs	security	1	std/frame_envelope_schema	Monotonic capability token attenuation & fail-closed verification core	tier2
-std/rate_limiter	std/rate_limiter.gs	core	1	-	Deterministic integer token-bucket rate limiter with monotonic clock guard	tier2
-std/wal_frame	std/wal_frame.gs	storage	1	-	Write-Ahead Log frame header contract (WAL1 magic, monotonic seq/epoch, CRC check)	tier2
-std/tls13_record_framing	std/net_tls.gs	crypto	1	std/hdr_status	RFC 8446 TLS 1.3 record layer framing, legacy version & inner plaintext length validator	tier1
+std/fs_archive_hdrs	std/fs_archive_hdrs.gs	core	1	-	Consolidated domain module (8 modules merged in Stage 2 Wave 3)	tier2
+std/fs_io	std/fs_io.gs	core	1	std/arena	std/kit Layer 2 filesystem: fs_read_all, fs_write_atomic (O_NOFOLLOW)	tier1
+std/gcra_admission	std/gcra_admission.gs	control	1	-	Reuses integer zero-float rate-limiting semantics compatible with std/rate_limiter.gs.	tier2
+std/glob	std/glob.gs	core	1	std/math	Linear-time O(n*m) POSIX glob matcher supporting *, ?, [a-z], [!a-z] (ReDoS-immune)	tier0
+std/gmc_core	std/gmc_core.gs	control	1	-	Pure-GS module gmc_core (auto-synced by gs-atlas)	tier2
+std/gmc_mcp	std/gmc_mcp.gs	control	1	-	Pure-GS module gmc_mcp (auto-synced by gs-atlas)	tier2
+std/gs_cli_router	std/gs_cli_router.gs	core	1	-	Unified gs multicall CLI router contract (Phase 1)	tier0
+std/gs_multicall	std/gs_multicall.gs	control	1	-	Pure-GS module gs_multicall (auto-synced by gs-atlas)	tier2
+std/gs_unified_router	std/gs_unified_router.gs	control	1	-	Pure-GS, zero-libc, deterministic (DET=2/2), <= 6 params/fn, zero duplicate symbols across std/*.gs.	tier2
+std/gsd_admission_exporter	std/gsd_admission_exporter.gs	control	1	-	Pure-GS zero-libc In-Process Admission Gate, Batched Epoch Rollup & SIGKILL Recovery (Master Plan v2.0 Phase 1)	tier2
+std/gsd_sock_burst	std/gsd_sock_burst.gs	net	1	-	op=1 context, op=2 ?hole, op=4 batch_impact) measuring exact p50/p99/max in integer	tier2
+std/gsd_sock_client	std/gsd_sock_client.gs	net	1		Pure-GS zero-libc persistent gsd socket client helpers and batch gs_sym_impact aggregator	tier2
+std/gsd_sock_loopback	std/gsd_sock_loopback.gs	net	1		Live zero-libc TCP loopback GSD1 handshake latency (<5ms) and negative fallback gate	tier2
+std/gssr_worker_dispatch	std/gssr_worker_dispatch.gs	control	1	-	framing, task-hash verification, bounded budget enforcement, and dispatch gate.	tier2
+std/hash_io	std/hash_io.gs	core	1	std/arena,std/shared_sha256_pure	std/kit Layer 2 SHA-256 wrapper reusing shared_sha256_pure.gs	tier1
+std/hamming74	std/hash_noncrypto.gs	encoding	1	-	Hamming(7,4) single-error-correcting code contract (corrects any 1-bit flip)	tier2
+std/hdr_status	std/hdr_status.gs	core	1	-	Canonical status/error code helpers shared by pure-GS header validators	tier0
+std/http-response	std/http-response.gs	http	1	std/http	HTTP response builders	tier1
+std/http-server	std/http-server.gs	http	1	std/http1	HTTP/1.1 server routing helpers	tier1
+std/http	std/http.gs	http	1	std/utf8	HTTP/1 framing contract facade (backing: src/stdlib/http.gs)	tier1
+std/http1	std/http1.gs	http	1	std/http	HTTP/1.1 wire codec	tier1
 std/http2_frame	std/http2_frame.gs	net	1	-	RFC 9113 HTTP/2 9-byte frame header, reserved bit & stream-ID semantics validator	tier1
 std/http2_hpack_static	std/http2_hpack_static.gs	net	1	-	RFC 7541 HPACK static table index (1..61) & dynamic-table entry size contract	tier2
-std/websocket_frame	std/net_rpc_extra.gs	net	1	std/websocket	RFC 6455 WebSocket frame header, RSV, opcode, control-frame & masking validator	tier2
-std/grpc_length_prefix	std/codec_bin_wire.gs	net	1	-	gRPC Length-Prefixed-Message 5-byte frame flag, size & truncation validator	tier2
-std/jwt_compact	std/jwt_compact.gs	security	1	std/hmac,std/base64	RFC 7519/7515 compact JWS/JWT HS256 byte-stream encode/verify engine, alg!=none & exp/nbf validator	tier2
-std/sqlite_ro_schema	std/sqlite_ro_core.gs	storage	1	std/sqlite_ro_header,std/sqlite_ro_btree	SQLite3 read-only sqlite_schema 5-column row, type & rootpage bounds validator	tier2
-std/protobuf_wire	std/codec_bin_wire.gs	encoding	1	std/varint,std/zigzag	Protocol Buffers wire tag, field-number & reserved range (19000..19999) validator	tier1
-std/quic_varint_pkt	std/codec_bin_wire.gs	net	1	-	RFC 9000 QUIC varint prefix length, minimal encoding & long-header CID/UDP bounds contract	tier2
 std/http3_frame	std/http3_frame.gs	net	1	std/quic_varint_pkt	RFC 9114 HTTP/3 frame type, stream placement & forbidden HTTP/2 frame-type guard	tier1
-std/x509_tbs_layout	std/crypto_asn1_x509.gs	crypto	1	std/asn1_der	RFC 5280 X.509 TBSCertificate version, serial, validity & extensions bounds contract	tier2
-std/socks5_handshake	std/net_rpc_extra.gs	net	1	-	RFC 1928 SOCKS5 greeting & request command/ATYP address-length validator	tier2
-std/ntp_packet	std/net_misc_proto.gs	net	1	-	RFC 5905 NTPv4 48-byte packet header, LI/VN/Mode & stratum bounds contract	tier2
-std/csv_field_scan	std/csv_codec.gs	data	1	std/csv	RFC 4180 bounded CSV record length, quote-balance & column-count parity validator	tier2
-std/redis_resp2	std/net_rpc_extra.gs	net	1	-	Redis RESP2 wire type prefix (+ - : $ *), bulk-string & array arity validator	tier2
-std/seccomp_bpf_insn	std/seccomp_bpf_insn.gs	security	1	-	Linux classic BPF/seccomp-BPF instruction offset, jump & action validator	tier2
-std/ssh_pkt_framing	std/net_misc_proto.gs	security	1	-	RFC 4253 SSH binary packet protocol length, padding & block-alignment validator	tier2
-std/toml_key_scan	std/codec_config.gs	data	1	std/toml_lite	TOML v1.0 bare-key character class, length & dotted nesting depth validator	tier2
-std/dns_rr_parse	std/net_dns.gs	net	1	std/dns_wire,std/hdr_status	RFC 1035 DNS resource-record fixed-tail class/TTL/rdlength validator	tier2
-std/tcp_hdr	std/net_wire_hdrs.gs	net	1	-	RFC 9293 TCP header port, data-offset & illegal flag-combination validator	tier2
-std/udp_hdr	std/net_wire_hdrs.gs	net	1	-	RFC 768 UDP 8-byte header port, length & truncation validator	tier2
-std/hmac_tag_cmp	std/crypto_kdf_mac.gs	crypto	1	std/sha256-protocol	Constant-time MAC tag comparison & standard tag-length (16..64B) validator	tier2
-std/arp_hdr	std/net_wire_hdrs.gs	net	1	-	RFC 826 ARP Ethernet/IPv4 28-byte packet header & opcode validator	tier2
-std/mpls_label	std/net_misc_proto.gs	net	1	-	RFC 3032 MPLS 32-bit shim header label/TTL/BoS decoder & reserved-label guard	tier2
-std/syslog_pri	std/net_misc_proto.gs	core	1	-	RFC 5424 syslog PRI (0..191) facility/severity codec & bounds validator	tier2
-std/bencode_scan	std/codec_base.gs	encoding	1	std/bencode	Strict canonical Bencode depth, integer representation & dict-order validator	tier2
-std/sctp_chunk_hdr	std/net_wire_hdrs.gs	net	1	-	RFC 4960/9260 SCTP common header vtag, ports & 4-byte padded chunk validator	tier2
-std/bgp_msg_hdr	std/net_wire_hdrs.gs	net	1	-	RFC 4271 BGP-4 19-byte marker, length (19..4096) & message type (1..4) validator	tier2
-std/ntp_pkt_hdr	std/ntp_pkt_hdr.gs	net	1	-	RFC 5905 NTPv3/v4 48-byte packet header version, mode & stratum validator	tier2
-std/gzip_hdr_parse	std/gzip_hdr_parse.gs	encoding	1	-	RFC 1952 GZIP 10-byte member header magic, deflate method & reserved-flag validator	tier2
-std/amqp_frame_hdr	std/net_wire_hdrs.gs	net	1	std/hdr_status	AMQP 0-9-1 7-byte frame header type, heartbeat rule & 0xCE frame-end validator	tier2
-std/grpc_frame_hdr	std/grpc_frame_hdr.gs	net	1	std/grpc_length_prefix	gRPC 5-byte length-prefixed frame compression flag & 4MiB bounds validator	tier2
-std/quic_short_hdr	std/quic_short_hdr.gs	net	1	-	RFC 9000 QUIC 1-RTT short header form/fixed bits, DCID & packet-number validator	tier2
-std/tls_record_hdr	std/net_tls.gs	crypto	1	-	RFC 5246/8446 TLS 5-byte record header content type, version & length validator	tier2
-std/asn1_tlv_scan	std/crypto_asn1_x509.gs	encoding	1	-	ITU-T X.690 ASN.1 DER TLV tag, definite-length & bounds validator	tier2
-std/protobuf_varint_hdr	std/protobuf_varint_hdr.gs	encoding	1	-	Protobuf LEB128 varint tag wire type, field number (excl. 19000..19999) & length guard	tier2
+std/http_contract	std/http_contract.gs	http	1	-	HTTP/1.1 start-line, header, framing, smuggling defense & status contract	tier1
+std/http_engine	std/http_engine.gs	net	1	std/http1,std/websocket_frame,std/http2_frame	Pure-GS zero-libc byte-stream engines for RFC 9112 HTTP/1.1 framing, RFC 6455 WebSocket codec, and RFC 9113 HTTP/2 9-byte header codec	tier1
+std/http_service	std/http_service.gs	net	1	std/hdr_status,std/http_contract	Pure-GS zero-libc HTTP/1.1 keep-alive framing & bounded service state machine (reuses std/http_contract)	tier1
+std/idl_emitter	std/idl_emitter.gs	encoding	1	std/service_descriptor,std/bindgen_http_json,std/bindgen_unix_sock,std/bindgen_c_ffi,std/bindgen_wasm	Deterministic multi-target wire/IDL descriptor emitter for HTTP/JSON, AF_UNIX, C-FFI & Wasm	tier2
+std/io	std/io.gs	io	1	std/hdr_status,std/io_contract	Pure-GS zero-libc epoll event loop & non-blocking buffer foundation (reuses std/io_contract)	tier1
+std/io_contract	std/io_contract.gs	io	1	-	Pure-GS zero-libc epoll/fd/read/write/timeout I/O contract (Phase 2)	tier0
+std/ip	std/ip.gs	net	1	std/net-address	Strict IPv4/CIDR parse, canonical string format & subnet containment match contracts	tier1
+std/ir_core	std/ir_core.gs	compiler	1	-	Unified AST + SSA/Region IR core contract (Phase 1)	tier0
+std/json-integer	std/json-integer.gs	data	1	std/json	Exact integer handling for JSON	tier2
+std/json-query	std/json-query.gs	data	1	std/json	JSON path query helpers	tier2
+std/json	std/json.gs	data	1	std/utf8	RFC 8259 JSON streaming validator, tape AST parser, canonical serializer & single-region byte-stream entrypoint	tier1
+std/json_io	std/json_io.gs	core	1	std/arena	std/kit Layer 2 JSON: json_get_str / json_get_i64 over Slice{ptr,len}	tier1
+std/json_patch	std/json_patch.gs	data	1	-	RFC 6902 JSON Patch operation validator contract (zero heap, strict op codes)	tier2
+std/json_pointer	std/json_pointer.gs	data	1	std/json	RFC 6901 JSON Pointer strict parser & ~0/~1 unescape contracts (reuses std/json)	tier2
+std/jwt_compact	std/jwt_compact.gs	security	1	std/hmac,std/base64	RFC 7519/7515 compact JWS/JWT HS256 byte-stream encode/verify engine, alg!=none & exp/nbf validator	tier2
+std/keccak	std/keccak.gs	crypto	1	std/sha256	Keccak state contract facade (backing: src/selfhost/keccak.gs)	tier2
+std/kit	std/kit.gs	core	1	std/arena,std/args,std/fs_io,std/json_io,std/hash_io,std/exec,std/test	Umbrella pure-GS zero-libc kit primitives	tier1
+std/kv	std/kv.gs	data	1	std/math	Strict KEY=VAL / dotenv line parser contracts (rejects ctrl, NUL, unclosed quotes, dup keys)	tier2
+std/kv_contract	std/kv_contract.gs	storage	1	-	Embedded WAL/KV frame, CRC/length, op & recovery state-machine contract	tier1
+std/kv_wal	std/kv_wal.gs	data	1	std/hdr_status,std/kv_contract	Pure-GS zero-libc mmap-friendly WAL record format & crash-safe replay state machine (reuses std/kv_contract)	tier1
+std/kv_wal_engine	std/kv_wal_engine.gs	data	1	std/crc32c,std/wal_frame	Pure-GS zero-libc WAL engine (split-16 CRC-32C/FNV-1a, idempotent receipts, rev7/rev8 snapshot isolation, fail-closed migration rollback)	tier1
+std/math	std/math.gs	core	1	-	Pure scalar integer helpers (abs, min, max, clamp, mix_hash)	tier0
+std/mmap_frame_abi	std/mmap_frame_abi.gs	core	1	-	Zero-copy bridge unifying effect(net_tcp) CLI mmap buffers with Frame-ABI word/byte semantics	tier1
+std/net-address	std/net-address.gs	net	1	std/math	IPv4/IPv6 address contract facade (backing: src/stdlib/net-address.gs)	tier1
+std/net	std/net.gs	net	1	std/hdr_status,std/net_contract	Pure-GS zero-libc TCP/UDP/Unix socket helpers & typed error results (reuses std/net_contract)	tier1
+std/net_contract	std/net_contract.gs	net	1	-	TCP/Unix socket state machine, address/port/MTU & backpressure contract	tier1
+std/dns_hdr_flags	std/net_dns.gs	net	1	-	RFC 1035/6891 DNS 12-byte header opcode, Z-reserved bits & RCODE validator	tier2
+std/net_l2_l4	std/net_l2_l4.gs	core	1	-	Consolidated domain module (13 modules merged in Stage 2 Wave 3)	tier2
+std/net_l7_proto	std/net_l7_proto.gs	core	1	-	Consolidated domain module (15 modules merged in Stage 2 Wave 3)	tier2
 std/sip_req_line	std/net_misc_proto.gs	net	1	-	RFC 3261 SIP/2.0 request-line method code, version & URI-length validator	tier2
 std/rtsp_status	std/net_rpc_extra.gs	net	1	-	RFC 2326/7826 RTSP status-line version, status code (100..599) & CSeq validator	tier2
-std/dns_hdr_flags	std/net_dns.gs	net	1	-	RFC 1035/6891 DNS 12-byte header opcode, Z-reserved bits & RCODE validator	tier2
-std/ah_hdr	std/net_wire_hdrs.gs	crypto	1	-	RFC 4302 IPsec AH header reserved-zero, SPI (>=256) & payload-len validator	tier2
-std/sctp_common_hdr	std/net_wire_hdrs.gs	net	1	-	RFC 9260 SCTP 12-byte common header port range, CRC32C flag & length validator	tier2
-std/ext4_sb_hdr	std/ext4_sb_hdr.gs	io	1	-	Linux ext4 1024-byte superblock magic (0xEF53) & log_block_size (0..6) validator	tier2
-std/elf64_ehdr_check	tests/std/elf64_ehdr_check.gs	core	1	-	ELF64 64-byte header magic (0x7F454C46), class==2, data (1..2) & ehsize==64 guard	tier2
-std/gpt_hdr_check	tests/std/gpt_hdr_check.gs	io	1	-	UEFI GPT header signature, revision (0x00010000), hdr_size & block_size validator	tier2
-std/hdr_status	std/hdr_status.gs	core	1	-	Canonical status/error code helpers shared by pure-GS header validators	tier0
-std/frame_abi_contract_core	std/frame_abi_contract_core.gs	core	1	-	Domain-neutral Frame-ABI v1 mix64 and error-frame helpers shared by contract modules	tier0
-std/sha1	std/crypto_aead_hash.gs	crypto	1	-	FIPS 180-4 SHA-1 multi-block byte-stream digest engine (block=64, digest=20, rounds=80)	tier2
-std/hmac_sha1	std/crypto_kdf_mac.gs	crypto	1	std/sha1	RFC 2104 / RFC 2202 HMAC-SHA1 byte-stream engine reusing std/sha1 (block=64, digest=20)	tier2
-std/totp	std/totp.gs	crypto	1	std/hmac_sha1	RFC 4226 HOTP & RFC 6238 TOTP pure-GS zero-libc engine reusing std/hmac_sha1 (digits=6..8, min_secret=10B, ct_eq)	tier2
-std/io_contract	std/io_contract.gs	io	1	-	Pure-GS zero-libc epoll/fd/read/write/timeout I/O contract (Phase 2)	tier0
-std/http_contract	std/http_contract.gs	http	1	-	HTTP/1.1 start-line, header, framing, smuggling defense & status contract	tier1
-std/kv_contract	std/kv_contract.gs	storage	1	-	Embedded WAL/KV frame, CRC/length, op & recovery state-machine contract	tier1
-std/net_contract	std/net_contract.gs	net	1	-	TCP/Unix socket state machine, address/port/MTU & backpressure contract	tier1
-std/proof_receipt	std/proof_receipt.gs	security	1	-	Proof-Carrying Diff Receipt (PRC1 v1) & >95% mutation threshold contract	tier1
-std/io	std/io.gs	io	1	std/hdr_status,std/io_contract	Pure-GS zero-libc epoll event loop & non-blocking buffer foundation (reuses std/io_contract)	tier1
-std/net	std/net.gs	net	1	std/hdr_status,std/net_contract	Pure-GS zero-libc TCP/UDP/Unix socket helpers & typed error results (reuses std/net_contract)	tier1
-std/http_service	std/http_service.gs	net	1	std/hdr_status,std/http_contract	Pure-GS zero-libc HTTP/1.1 keep-alive framing & bounded service state machine (reuses std/http_contract)	tier1
-std/kv_wal	std/kv_wal.gs	data	1	std/hdr_status,std/kv_contract	Pure-GS zero-libc mmap-friendly WAL record format & crash-safe replay state machine (reuses std/kv_contract)	tier1
-std/gs_cli_router	std/gs_cli_router.gs	core	1	-	Unified gs multicall CLI router contract (Phase 1)	tier0
-std/ir_core	std/ir_core.gs	compiler	1	-	Unified AST + SSA/Region IR core contract (Phase 1)	tier0
-std/symbol_store	std/symbol_store.gs	storage	1	-	Content-addressed Merkle-DAG symbol store contract (Phase 3)	tier1
 std/tls_record	std/net_tls.gs	net	1	std/hdr_status,std/tls13_record_framing,std/tls_record_hdr	RFC 8446 TLS 1.3 record framing, epoch/seq nonce overflow guard & alert mapping	tier1
-std/x509_tbs	std/crypto_asn1_x509.gs	crypto	1	std/hdr_status,std/asn1_der,std/x509_tbs_layout	RFC 5280 X.509 TBSCertificate, DER TLV, Gregorian time & SAN wildcard validator reusing x509_tbs_layout	tier1
-std/http_engine	std/http_engine.gs	net	1	std/http1,std/websocket_frame,std/http2_frame	Pure-GS zero-libc byte-stream engines for RFC 9112 HTTP/1.1 framing, RFC 6455 WebSocket codec, and RFC 9113 HTTP/2 9-byte header codec	tier1
-std/kv_wal_engine	std/kv_wal_engine.gs	data	1	std/crc32c,std/wal_frame	Pure-GS zero-libc WAL engine (split-16 CRC-32C/FNV-1a, idempotent receipts, rev7/rev8 snapshot isolation, fail-closed migration rollback)	tier1
+std/net_tunnel_vpn	std/net_tunnel_vpn.gs	core	1	-	Consolidated domain module (6 modules merged in Stage 2 Wave 3)	tier2
+std/sctp_common_hdr	std/net_wire_hdrs.gs	net	1	-	RFC 9260 SCTP 12-byte common header port range, CRC32C flag & length validator	tier2
+std/ordered-page	std/ordered-page.gs	storage	1	std/row-page	Ordered page search facade (backing: src/selfhost/ordered-page.gs)	tier2
+std/os-fs	std/os-fs.gs	os	1	std/bits	Zero-libc Linux x86-64 OS/FS syscall, mode, immutable, flock & getdents64 contract primitives	tier0
+std/path	std/path.gs	core	1	std/math	Path crossing contract facade (backing: src/selfhost/path.gs) and strict POSIX path safety contracts (rejects NUL and '..' traversal)	tier0
+std/pem	std/pem.gs	encoding	1	std/base64	RFC 7468 strict PEM armor header/footer & Base64 body contracts (reuses std/base64)	tier2
+std/raster-image	std/png_raster.gs	image	1	std/binary	Raster image buffer operations	tier2
+std/policy-eval	std/policy-eval.gs	core	1	-	Pure scalar policy, range, boolean predicate, and quorum primitives	tier2
+std/poly1305	std/poly1305.gs	crypto	1	std/bits	RFC 8439 Poly1305 one-time authenticator contracts + full 5x26-bit byte-stream engine (key=32, tag=16, block=16)	tier1
+std/proc	std/proc.gs	os	1	std/bits	Zero-libc Linux x86-64 process lifecycle syscall constants (fork/vfork/execve/wait4/pipe2/dup2/kill/exit_group), wait status decoders, and argv/env validation	tier0
+std/proof_receipt	std/proof_receipt.gs	security	1	-	Proof-Carrying Diff Receipt (PRC1 v1) & >95% mutation threshold contract	tier1
+std/rate_limiter	std/rate_limiter.gs	core	1	-	Deterministic integer token-bucket rate limiter with monotonic clock guard	tier2
+std/regex_nfa	std/regex_core.gs	text	1	std/regex	Bounded backtracking-free Thompson NFA matcher contract (O(n*m), zero ReDoS)	tier2
+std/row-page	std/row-page.gs	storage	1	std/storage	Fixed-layout row page contract facade (backing: src/selfhost/row-page.gs)	tier2
+std/schema_core	std/schema_core.gs	runtime	1	-	Canonical GS Standard Library: std/schema_engine (Phase 2 Flagship)	tier2
 std/schema_engine	std/schema_engine.gs	data	1	std/json	Unified zero-libc byte-stream config parser & declarative validator (INI/JSON/YAML/TOML/HCL)	tier1
+std/scram	std/scram.gs	crypto	1	std/sha256	SCRAM-SHA-256 protocol contract facade (backing: src/stdlib/scram.gs)	tier2
+std/seccomp_bpf_insn	std/seccomp_bpf_insn.gs	security	1	-	Linux classic BPF/seccomp-BPF instruction offset, jump & action validator	tier2
+std/service_descriptor	std/service_descriptor.gs	encoding	1	std/frame_envelope_schema	Canonical GSE4 service descriptor validator, op bounds & deterministic fingerprint	tier2
 std/service_dispatch	std/service_dispatch.gs	service	1	-	Unified pure-GS zero-libc service dispatcher FSM & error taxonomy	tier1
 std/service_error	std/service_error.gs	service	1	std/service_dispatch	Unified service error taxonomy (domains 0..6/99, retryability, HTTP status)	tier1
 std/service_frame	std/service_frame.gs	service	1	std/service_dispatch	Unified framing/envelope contract for RPC/HTTP/KV service calls	tier1
+std/session_loop	std/session_loop.gs	core	1	-	Reusable zero-libc Frame ABI v1 persistent session/batch loop (fast-path sys_read/sys_write + bounded iterate fallback, fail-closed header/truncation guards) for games, interactive_apps, and servers_and_db	tier2
+std/sha256-protocol	std/sha256-protocol.gs	crypto	1	std/sha256	HMAC/HKDF SHA-256 protocol facade (backing: selfhost-pure-gs/subsystems/sha256-protocol/sha256_protocol_i32.gs)	tier2
+std/sha256	std/sha256.gs	crypto	1	std/binary	FIPS 180-4 SHA-256 scalar facade + full multi-block byte-stream digest engine	tier1
+std/slice	std/slice.gs	core	1	-	Canonical zero-copy ByteSlice {ptr, len} bounds, LE/BE, find, split, trim, prefix/suffix helpers	tier1
+std/sqlite_ro_schema	std/sqlite_ro_core.gs	storage	1	std/sqlite_ro_header,std/sqlite_ro_btree	SQLite3 read-only sqlite_schema 5-column row, type & rootpage bounds validator	tier2
+std/stateful_cap_token	std/stateful_cap_token.gs	security	1	std/frame_envelope_schema	Monotonic capability token attenuation & fail-closed verification core	tier2
+std/stdlib_barrier_epoch_core	std/stdlib_barrier_epoch_core.gs	control	1	-	Pure-GS zero-libc monotonic barrier-epoch advancement & stale-epoch rejection core.	tier2
+std/storage-ownership	std/storage-ownership.gs	storage	1	std/storage	Storage ownership refcount facade (backing: src/selfhost/storage-ownership.gs)	tier2
+std/storage-rotate	std/storage-rotate.gs	storage	1	std/storage	Storage key and segment rotation	tier2
+std/storage-tree	std/storage-tree.gs	storage	1	std/storage	AVL storage tree contract facade (backing: src/selfhost/storage-tree.gs)	tier2
+std/storage	std/storage.gs	storage	1	std/binary	Storage interval/object geometry facade (backing: src/selfhost/storage.gs)	tier2
+std/swarm_epoch	std/swarm_epoch.gs	control	1	-	Designed for 1,000+ concurrent agents operating canonically in one workspace via symbol commits.	tier2
+std/symbol_store	std/symbol_store.gs	storage	1	-	Content-addressed Merkle-DAG symbol store contract (Phase 3)	tier1
+std/tar	std/tar.gs	storage	1	std/path	POSIX ustar 512-byte header parser/validator (checksum, traversal/abs/symlink-escape reject)	tier2
 std/target_abi	std/target_abi.gs	compiler	1	-	Pure-GS multi-arch target descriptor & fail-closed validation contract	tier0
+std/target_cap_router	std/target_cap_router.gs	compiler	1	-	Pure-GS zero-libc Unified Multi-Target Capability Router (ARCH-2)	tier2
+std/target_emit	std/target_emit.gs	compiler	1	-	Loop + call-frame lowering atop std/slice.gs & std/target_{abi,header,layout}.gs:	tier2
 std/target_header	std/target_header.gs	compiler	1	std/target_abi	Pure-GS multi-arch binary header emitter & validator contract	tier1
 std/target_layout	std/target_layout.gs	compiler	1	std/target_abi	Pure-GS multi-arch binary layout emitter & validator contract	tier2
-std/verify_stdlib_p4_gate	tests/std/verify_stdlib_p4_gate.gs	core	1	-	Pure-GS zero-libc gate for std/ sections 170-185 (16 modules, 99 checks, gs_driver_p3.elf --det-compile)	tier2
-std/verify_stdlib_p3_gate	tests/std/verify_stdlib_p3_gate.gs	core	1	-	Pure-GS zero-libc gate for std/ sections 162-169 (8 modules, 56 checks, gs_driver_p3.elf --det-compile)	tier2
-std/probe_proc	tests/std/probe_proc.gs	os	1	std/proc	Pure-GS zero-libc integration probe for std/proc syscall ABI	tier2
-std/verify_io_net_gate	tests/std/verify_io_net_gate.gs	core	1	std/io,std/net	Pure-GS zero-libc gate for std/io & std/net (64 checks, reuses io_contract & net_contract selftests)	tier2
-std/verify_http_kv_gate	tests/std/verify_http_kv_gate.gs	core	1	std/http_service,std/kv_wal	Pure-GS zero-libc gate for std/http_service & std/kv_wal (56 checks, reuses http_contract & kv_contract selftests)	tier2
-std/schema_selftest_gate	std/schema_selftest_gate.gs	data	1	std/schema_engine	Deterministic 32-check ABI gate for std/schema_engine (INI/JSON/YAML/TOML/ENV)	tier2
-std/verify_dns_tls_gate	tests/std/verify_dns_tls_gate.gs	core	1	std/dns,std/tls_record,std/x509_tbs	Pure-GS zero-libc gate for std/dns, std/tls_record & std/x509_tbs (430 checks incl. v3/serial/validity, CNAME cap & SOA ncache TTL)	tier2
-std/phase24_http_kv_gate	std/phase24_http_kv_gate.gs	core	1	std/http_engine,std/kv_wal_engine	Phase 2.4 / MP-KV11 pure-GS zero-libc gate for std/http_engine and std/kv_wal_engine with 30-bit bit-packed check flags s[7944..7952] (480 cap) (268 checks, DET=true)	MP-KV11 Bit-packed check flags (30b/word signed-i32 safe) + OPTIONS/HEAD/Expect/200 bodyless + WAL tombstone GC safety + CRC-32C snapshot export/import fail-closed (268 checks, DET=true)
-std/arena_metric	std/arena_metric.gs	core	1	-	Pure-GS deterministic scorer contract for the Phase 5 54-task blind A/B arena	tier2
-std/game_loop_contract	tests/std/game_loop_contract.gs	core	1	-	Deterministic pure-GS 600-tick fixed-timestep game-loop contract with save/replay digest continuity and fail-closed version guard	tier2
-std/session_loop	std/session_loop.gs	core	1	-	Reusable zero-libc Frame ABI v1 persistent session/batch loop (fast-path sys_read/sys_write + bounded iterate fallback, fail-closed header/truncation guards) for games, interactive_apps, and servers_and_db	tier2
-std/kit	std/kit.gs	core	1	std/arena,std/args,std/fs_io,std/json_io,std/hash_io,std/exec,std/test	Umbrella pure-GS zero-libc kit primitives	tier1
-std/arena	std/arena.gs	core	1	-	std/kit Layer 2 core: syscalls, bump allocator, Slice{ptr,len}, StrBuf	tier1
-std/args	std/args.gs	core	1	std/arena	std/kit Layer 2 CLI argument parser over Slice{ptr,len}	tier1
-std/fs_io	std/fs_io.gs	core	1	std/arena	std/kit Layer 2 filesystem: fs_read_all, fs_write_atomic (O_NOFOLLOW)	tier1
-std/json_io	std/json_io.gs	core	1	std/arena	std/kit Layer 2 JSON: json_get_str / json_get_i64 over Slice{ptr,len}	tier1
-std/hash_io	std/hash_io.gs	core	1	std/arena,std/shared_sha256_pure	std/kit Layer 2 SHA-256 wrapper reusing shared_sha256_pure.gs	tier1
-std/exec	std/exec.gs	core	1	std/arena	std/kit Layer 2 subprocess: exec_capture(argv, timeout_ms)	tier1
 std/test	std/test.gs	core	1	std/arena	std/kit Layer 2 testing: assert_eq, assert_str_eq, assert_rc	tier1
-std/slice	std/slice.gs	core	1	-	Canonical zero-copy ByteSlice {ptr, len} bounds, LE/BE, find, split, trim, prefix/suffix helpers	tier1
-std/arena_service_stack	std/arena_service_stack.gs	service	1	std/arena,std/json_io,std/http_service,std/kv_wal,std/dns_wire,std/tls_record	Contour 4 Mission 4.2 zero-copy production stack (HTTP/1.1, JSON schema, DNS, TLS 1.3, WAL) over arenas	tier2
-std/shared_sha256_pure	selfhost-pure-gs/src-clusters/shared_sha256_pure.gs	core	1	-	Unfenced pure-GS SHA-256 cluster dependency for std/hash_io	tier1
-std/mmap_frame_abi	std/mmap_frame_abi.gs	core	1	-	Zero-copy bridge unifying effect(net_tcp) CLI mmap buffers with Frame-ABI word/byte semantics	tier1
-std/gsd_sock_client	std/gsd_sock_client.gs	net	1		Pure-GS zero-libc persistent gsd socket client helpers and batch gs_sym_impact aggregator	tier2
-std/gsd_sock_loopback	std/gsd_sock_loopback.gs	net	1		Live zero-libc TCP loopback GSD1 handshake latency (<5ms) and negative fallback gate	tier2
-std/net_l2_l4	std/net_l2_l4.gs	core	1	-	Consolidated domain module (13 modules merged in Stage 2 Wave 3)	tier2
-std/net_tunnel_vpn	std/net_tunnel_vpn.gs	core	1	-	Consolidated domain module (6 modules merged in Stage 2 Wave 3)	tier2
-std/net_l7_proto	std/net_l7_proto.gs	core	1	-	Consolidated domain module (15 modules merged in Stage 2 Wave 3)	tier2
-std/fs_archive_hdrs	std/fs_archive_hdrs.gs	core	1	-	Consolidated domain module (8 modules merged in Stage 2 Wave 3)	tier2
-std/binary_exec_hdrs	std/binary_exec_hdrs.gs	core	1	-	Consolidated domain module (6 modules merged in Stage 2 Wave 3)	tier2
+std/timezone	std/time_core.gs	time	1	std/datetime	Timezone TZif contract facade (backing: src/stdlib/timezone.gs)	tier2
+std/totp	std/totp.gs	crypto	1	std/hmac_sha1	RFC 4226 HOTP & RFC 6238 TOTP pure-GS zero-libc engine reusing std/hmac_sha1 (digits=6..8, min_secret=10B, ct_eq)	tier2
+std/quoted_printable	std/unicode_text.gs	encoding	1	-	RFC 2045 Quoted-Printable strict validator & decoder (=XX hex, soft line break)	tier2
+std/url_query	std/url_uri.gs	net	1	-	strict application/x-www-form-urlencoded parser & percent-decode validator	tier2
+std/validate	std/validate.gs	core	1	std/math	Zero-libc SHA-256 hex, hex32 prefix, strict u64 decimal, positive int, and enum validation primitives (C header: selfhost-pure-gs/runtime/gs_validate.h)	tier0
+std/wal	std/wal.gs	storage	1	-	Canonical GS Standard Library: std/wal (ABI v1 — Mission 4.2)	tier2
+std/wal_frame	std/wal_frame.gs	storage	1	-	Write-Ahead Log frame header contract (WAL1 magic, monotonic seq/epoch, CRC check)	tier2
+std/wire	std/wire.gs	encoding	1	std/binary	Binary wire contract facade (backing: src/stdlib/wire.gs)	tier2
+std/x25519	std/x25519.gs	crypto	1	std/sha256	RFC 7748 Curve25519 ECDH facade (backing: selfhost-pure-gs/subsystems/x25519/x25519_protocol.gs)	tier1

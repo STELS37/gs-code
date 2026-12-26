@@ -1,0 +1,7 @@
+# kind	severity	value	detail
+foreign_files	P1	2	src/native-tensor-cpu.c,tools/common/gs_tool_rt.h
+parts_dirs	P1	18	18 remaining *-parts/ dirs to merge via .o32 CAS
+repo_file_count	P2	992	target <800 tracked files (currently 992)
+std_module_count	P2	141	target <120 pure core modules (currently 141; 0 test/gate files)
+std_manifest_drift	OK	0	std/manifest.tsv synced 1:1 with std/*.gs (141/141)
+dangling_roadmap_refs	OK	0	all roadmap target paths verified on disk
