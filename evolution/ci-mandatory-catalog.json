@@ -4313,8 +4313,7 @@
       "id": "devnull-nofollow-gate",
       "source": "tools/gs-auto-seccomp/gs_devnull_nofollow_gate.gs",
       "inputs": [
-        "tools/gs-auto-seccomp/gs_devnull_nofollow_gate.gs",
-        "selfhost-pure-gs/gates/gs_gate_common.h"
+        "tools/gs-auto-seccomp/gs_devnull_nofollow_gate.gs"
       ],
       "depends_on": [],
       "expected": {
