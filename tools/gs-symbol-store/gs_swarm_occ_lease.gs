@@ -1167,7 +1167,7 @@ fn occ_hex_char(v:int) -> int =
   v < 10 ? (48 + v) : (87 + v);
 
 effect(mmap)
-fn occ_put_hex8(dst:int, pos:int, v:int) -> int =
+fn occ_put_hex8_meta(dst:int, pos:int, v:int) -> int =
   let p0 = occ_put_byte(dst, pos, occ_hex_char((v >> 28) & 15)) in
   let p1 = occ_put_byte(dst, p0, occ_hex_char((v >> 24) & 15)) in
   let p2 = occ_put_byte(dst, p1, occ_hex_char((v >> 20) & 15)) in
@@ -1180,8 +1180,8 @@ fn occ_put_hex8(dst:int, pos:int, v:int) -> int =
 effect(mmap)
 fn occ_encode_bump_meta64(b:int, dst:int, epoch:int, deps:int) -> int =
   let f0 = occ_fill_byte(b, dst, 48, 64) in
-  let p0 = occ_put_hex8(dst + (f0 & 0), 0, epoch) in
-  occ_put_hex8(dst, p0, deps) & 0;
+  let p0 = occ_put_hex8_meta(dst + (f0 & 0), 0, epoch) in
+  occ_put_hex8_meta(dst, p0, deps) & 0;
 
 effect(mmap, clock_gettime)
 fn occ_run_contract_selftest(b:int) -> int =
