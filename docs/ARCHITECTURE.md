@@ -25,3 +25,12 @@ GS Code is a self-hosted, deterministic, zero-libc systems language and agent-na
 - `PT_INTERP=0`, `PT_DYNAMIC=0`, `DT_NEEDED=0` (strict zero-libc).
 - `REPO_ELF_COUNT=7` (only the 7 immutable bootstrap ELFs are tracked in Git).
 - `ci/mandatory-checks.json` and `evolution/ci-mandatory-catalog.json` kept in 100% alignment (`GS_DAG=PASS`).
+
+## Live Pure-GS Core Baseline (2026-12-26)
+
+- **Actual `origin/main` file invariants**: `PY=0`, `MJS=0`, `SH=0`, `C=1` (sole C file: `src/native-tensor-cpu.c`), `ELF=7` (strictly zero-libc static ELF64s under the 1 MiB cap), `MD=17`.
+- **Mandatory CI catalogs**: both `ci/mandatory-checks.json` and `evolution/ci-mandatory-catalog.json` enforced via pure-GS `gs_catalog_gate` (`disc=0`).
+- **Live multi-arch seccomp-BPF**: `95/95` live negative/positive probes verified on real ARM64 Linux `6.12.107` (`aarch64_kernel_61_runner.gs` / `GSBF` `mode=6` unified auto-BPF pipeline).
+- **Compute worker & transport**: `GSSR0002` with streaming `cmd_export` (no 4 MiB cap) and `6 MiB` roundtrip verified across `de2`/`de3` fleet nodes.
+- **Owner-approved strategy (`2026-12-26`)**: moratorium on new `*_gate.gs` / test files inside `std/`; rule "fix/delete old first — only then add new"; course toward unified `gs` CLI, live `gsd.service`, and GS Core v2.
+- **Legacy `scripts/SH_CAPACITY_BLOCKERS.tsv`**: retained strictly as historical audit record; live `origin/main` now has `SH=0`.
