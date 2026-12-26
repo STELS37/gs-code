@@ -5170,7 +5170,7 @@ effect(mmap, fs_rw, write) fn gm_st_emit_sock(pbuf:int, stbuf:int, is_ipc:int) -
   let ok = sys_lstat(pbuf + (_sp & 0), stbuf) >= 0 ? 1 : 0 in
   ok == 1 ? sys_write(1, "up", 2) : sys_write(1, "down", 4);
 
-/// Handle "gs brief --status": print roadmap counts, SWARM_READY, socket status, and doc_cov.
+/// Handle "gs brief --status": print roadmap counts (dedicated 64 KiB mmap, fail-closed >= cap), SWARM_READY, socket status, and doc_cov.
 effect(mmap, fs_rw, read, write, close, exit_group) fn gm_do_brief_status(mem:int, argc:int, base:int, root_ptr:int) -> int =
   argc > base + 1 ? (
     let bad = cli_argv_ptr(base + 1) in
@@ -5178,7 +5178,8 @@ effect(mmap, fs_rw, read, write, close, exit_group) fn gm_do_brief_status(mem:in
     sys_exit(2 + (_w & 0))
   ) : (
     let pbuf = mem + 1024 in
-    let tbuf = mem + 4096 in
+    let cap = 65536 in
+    let tbuf = sys_mmap_rw(cap) in
     let sctx = mem + 2048 in
     let rl = gm_copy_cstr_n(sctx, pbuf, root_ptr, 200) in
     let _ap = gm_w4(pbuf + rl, 7598827579867817263, 8314045634205150831, 8097873882887713325, 1987277870) in
@@ -5187,10 +5188,14 @@ effect(mmap, fs_rw, read, write, close, exit_group) fn gm_do_brief_status(mem:in
       let _w = sys_write(2, "WHAT: missing evolution/atlas-roadmap.tsv\nWHY: --status requires live roadmap via O_NOFOLLOW (Invariant #2/#9)\nFIX: gs brief --root <repo_root> --status | gs-atlas sync\n", 169) in
       sys_exit(2 + (_w & 0))
     ) : (
-      let nr = sys_read(fd, tbuf, 58000) in
+      let nr = sys_read(fd, tbuf, cap) in
       let _cl = sys_close(fd) in
       nr <= 0 ? (
         let _w = sys_write(2, "WHAT: unreadable evolution/atlas-roadmap.tsv\nWHY: --status requires non-empty roadmap TSV (Invariant #2/#9)\nFIX: gs brief --root <repo_root> --status | gs-atlas sync\n", 166) in
+        sys_exit(2 + ((_cl + _w) & 0))
+      ) :
+      nr >= cap ? (
+        let _w = sys_write(2, "WHAT: evolution/atlas-roadmap.tsv exceeds 65536 B buffer\nWHY: --status fails closed instead of truncating roadmap counts (Invariant #4/#9)\nFIX: archive completed rows or raise cap in gm_do_brief_status\n", 201) in
         sys_exit(2 + ((_cl + _w) & 0))
       ) : (
         let _z0 = gm_w5(sctx, tbuf, nr, 0, 0, 0) in
