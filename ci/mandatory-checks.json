@@ -6727,6 +6727,30 @@
       "max_age_days": 30,
       "mandatory": true,
       "legacy_obligations": []
+    },
+    {
+      "id": "riscv64-rec-abi-elf",
+      "name": "riscv64-rec-abi-elf",
+      "category": "multiarch",
+      "status": "active",
+      "verified_at": "2026-12-26",
+      "command": [
+        "sh",
+        "-c",
+        "D=$(mktemp -d /tmp/gs_rra.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux src/selfhost/riscv64-rec-abi-elf.gs rra_emit_entry \"$D/r1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux src/selfhost/riscv64-rec-abi-elf.gs rra_emit_entry \"$D/r2.elf\" >/dev/null && cmp -s \"$D/r1.elf\" \"$D/r2.elf\""
+      ]
+    },
+    {
+      "id": "multiarch-rec-abi-gate",
+      "name": "multiarch-rec-abi-gate",
+      "category": "multiarch",
+      "status": "active",
+      "verified_at": "2026-12-26",
+      "command": [
+        "sh",
+        "-c",
+        "D=$(mktemp -d /tmp/gs_rag.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_rec_abi_gate.gs ma_rec_abi_entry \"$D/a1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_rec_abi_gate.gs ma_rec_abi_entry \"$D/a2.elf\" >/dev/null && cmp -s \"$D/a1.elf\" \"$D/a2.elf\""
+      ]
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",

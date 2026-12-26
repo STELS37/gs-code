@@ -5090,6 +5090,55 @@
       "max_age_days": 30,
       "mandatory": true,
       "legacy_obligations": []
+    },
+    {
+      "id": "riscv64-rec-abi-elf",
+      "source": "src/selfhost/riscv64-rec-abi-elf.gs",
+      "inputs": [
+        "src/selfhost/riscv64-rec-abi-elf.gs"
+      ],
+      "depends_on": [
+        "riscv64-stack-mem-elf"
+      ],
+      "expected": {
+        "exit_code": 0,
+        "description": "Pure-GS zero-libc RV64I recursive 2-arg ABI + callee-saved s0/s1/ra emitter (RRA_DET=2/2, QEMU_REC_ABI_PARITY=8/8, e_machine=243, 240B)."
+      },
+      "real_failures": [],
+      "verified_at": "2026-12-26T14:52:59Z",
+      "max_age_days": 30,
+      "mandatory": true,
+      "command": "D=$(mktemp -d /tmp/gs_rra.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux src/selfhost/riscv64-rec-abi-elf.gs rra_emit_entry \"$D/r1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux src/selfhost/riscv64-rec-abi-elf.gs rra_emit_entry \"$D/r2.elf\" >/dev/null && cmp -s \"$D/r1.elf\" \"$D/r2.elf\"",
+      "run": "D=$(mktemp -d /tmp/gs_rra.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux src/selfhost/riscv64-rec-abi-elf.gs rra_emit_entry \"$D/r1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux src/selfhost/riscv64-rec-abi-elf.gs rra_emit_entry \"$D/r2.elf\" >/dev/null && cmp -s \"$D/r1.elf\" \"$D/r2.elf\"",
+      "status": "green",
+      "tool": "gs-code",
+      "legacy_obligations": [],
+      "category": "multiarch"
+    },
+    {
+      "id": "multiarch-rec-abi-gate",
+      "source": "integration/multiarch-matrix-gate/multiarch_rec_abi_gate.gs",
+      "inputs": [
+        "integration/multiarch-matrix-gate/multiarch_rec_abi_gate.gs",
+        "src/selfhost/riscv64-rec-abi-elf.gs"
+      ],
+      "depends_on": [
+        "riscv64-rec-abi-elf"
+      ],
+      "expected": {
+        "exit_code": 0,
+        "description": "Pure-GS zero-libc multi-arch recursion/ABI/callee-saved register verifier (RA_DET=2/2, RA_POS=7/7, RA_NEG=10/10, ZERO_LIBC=1, FD_DELTA=0)."
+      },
+      "real_failures": [],
+      "verified_at": "2026-12-26T14:52:59Z",
+      "max_age_days": 30,
+      "mandatory": true,
+      "command": "D=$(mktemp -d /tmp/gs_rag.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_rec_abi_gate.gs ma_rec_abi_entry \"$D/a1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_rec_abi_gate.gs ma_rec_abi_entry \"$D/a2.elf\" >/dev/null && cmp -s \"$D/a1.elf\" \"$D/a2.elf\"",
+      "run": "D=$(mktemp -d /tmp/gs_rag.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_rec_abi_gate.gs ma_rec_abi_entry \"$D/a1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_rec_abi_gate.gs ma_rec_abi_entry \"$D/a2.elf\" >/dev/null && cmp -s \"$D/a1.elf\" \"$D/a2.elf\"",
+      "status": "green",
+      "tool": "gs-code",
+      "legacy_obligations": [],
+      "category": "multiarch"
     }
   ]
 }
