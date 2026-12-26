@@ -2,7 +2,7 @@
 // Wired to tools/gs-gso-linker/{gs_chunk_cache,gs_relink_dgram}.gs link_one_sym contract.
 // Wired to tools/gs-cli/gs_ints_lower.gs (gs_ints_get/gs_ints_set/gs_ints_len over std/arena.gs).
 // Spec contract: docs/LLM_SPEC.md (<2000 tokens, 0 stale Node/Python refs).
-// Subcommands: 1=build(.o32 CAS link), 2=hook(pre-commit), 3=doctor(bs+sock), 4=spec(--llm), 5=ints_lower.
+// Subcommands: 1=build(.o32 CAS link), 2=hook(pre-commit), 3=doctor(bs+sock), 4=spec(--llm), 5=ints_lower, 6=status(gsd: sock_live, wal_ok, compactions_ok, fd_delta).
 // diag_json: 0=plain exit code, 1=structured JSON diagnostic output.
 fn gs_u_hook_eval(fenced:int, bad_ext:int, policy:int, integ:int) -> int =
   (integ != 1) ? 90 : (fenced != 0) ? 91 : (bad_ext != 0) ? 92 : (policy != 0) ? 93 : 0;
@@ -22,6 +22,8 @@ fn gs_u_ints_lower_eval(op:int, i:int, n:int, val:int) -> int =
   (op == 1) ? ((i < 0 || i >= n) ? 83 : 0) :
   (op == 2) ? ((i < 0 || i >= n) ? 83 : val * 0) :
   (op == 3) ? n : 99;
+fn gs_u_status_eval(sock_live:int, wal_ok:int, compactions_ok:int, fd_delta:int) -> int =
+  (sock_live != 1) ? 31 : (wal_ok != 1) ? 32 : (fd_delta != 0) ? 33 : (compactions_ok == 1) ? 0 : 34;
 fn gs_u_diag_code(rc:int, diag_json:int) -> int =
   (diag_json == 1) ? (1000 + rc) : rc;
 fn gs_u_dispatch(subcmd:int, a:int, b:int, c:int, d:int, diag_json:int) -> int
@@ -32,4 +34,5 @@ fn gs_u_dispatch(subcmd:int, a:int, b:int, c:int, d:int, diag_json:int) -> int
   (subcmd == 3) ? gs_u_diag_code(gs_u_doctor_eval(a, b), diag_json) :
   (subcmd == 4) ? gs_u_diag_code(gs_u_spec_eval(a, b, c, d), diag_json) :
   (subcmd == 5) ? gs_u_diag_code(gs_u_ints_lower_eval(a, b, c, d), diag_json) :
+  (subcmd == 6) ? gs_u_diag_code(gs_u_status_eval(a, b, c, d), diag_json) :
   gs_u_diag_code(99, diag_json);
