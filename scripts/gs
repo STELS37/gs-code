@@ -14,7 +14,7 @@ Usage: scripts/gs <command> [args...]
 Commands:
   help         Show this help message
   doctor       Run zero-libc project doctor & gates (scripts/gs-doctor.sh)
-  test         Run native self-test suite (scripts/gs-self-test.sh)
+  test         Run pure-GS test(s) (<file.gs|dir> [--json|--tap]) or self-test suite
   bench        Run zero-libc ELF64 benchmark suite (integration/native-bench-zero-libc/run.sh)
   seal         Verify/emit runtime seal digest (scripts/pure-gs/gs_seal_native_runtime.elf)
   verify-deps  Audit zero external dependencies (scripts/pure-gs/gs_verify_zero_deps_cli.elf)
@@ -26,7 +26,7 @@ Commands:
   init         Scaffold a pure-GS zero-libc project (scripts/pure-gs/gs_init.elf)
   build        Build a pure-GS project with std/ & imports (scripts/pure-gs/gs_build.elf)
   run          Run .gs via cached .gs-cache/bin/<sha256>.elf or app/.elf via scripts/gs-run.sh
-  new          Scaffold a pure-GS test or script (new test <name> | new script <name>)
+  new          Scaffold pure-GS template (<test|script|kit-test|kit-script|tool> <name>)
   new-service  Scaffold & build a thin service over service-kit.gs (scripts/pure-gs/gs_new_service.elf)
   contracts    Verify SHA256SUMS + all 10 zero-libc contract gates (scripts/gs-contracts.sh)
   verify-all   Run full one-shot pipeline: bootstrap/test/contracts/bench/apps/std/doctor (scripts/pure-gs/gs_verify_all.elf)
@@ -61,7 +61,7 @@ Commands:
   sym-replay   Replay/verify 64-shard txlogs & rebuild refs (scripts/gs-symbol-store.py replay)
   graph        Semantic .gs dependency/symbol graph (scripts/gs-impact-engine.py graph)
   verify       Run/dry-run minimal catalog & mutation checks (scripts/gs-impact-engine.py verify)
-  evolve       Unified evolve: native CAS cycle (<app.gs>|--rollback) or impact plan (--symbol/--json)
+  evolve       Unified evolve: native CAS (<app.gs> [--class N] [--no-scalar-result]|--rollback) or impact (--symbol/--json)
   evolve-apply Unified passport-driven evolution engine (native pure-GS CAS exec_evolve)
   handoff      Deterministic handoff card JSON/text (scripts/gs-impact-engine.py handoff)
 EOF
@@ -477,6 +477,7 @@ _dx_test_target() {
   for dx_a in "$@"; do
     case "$dx_a" in
       --json) dx_json=1 ;;
+      --tap) dx_json=0 ;;
       *) dx_targets="$dx_targets $dx_a" ;;
     esac
   done
