@@ -82,11 +82,40 @@ effect(mmap) fn mac_step(h:int, i:int, buf:int) -> int =
 effect(mmap) fn compute_mac(buf:int, key:int) -> int =
   iterate(mac_step, 11, mix64(key ^ 1448104775), buf);
 
+// FIPS 202 SHAKE256 64-byte (512-bit) squeeze for duplex data-plane AEAD keystream (rate=136 B)
+effect(mmap) fn uv_sq64_step(acc:int, i:int, dst:int, src:int) -> int =
+  acc + (buf_set_u64(dst, i * 8, buf_u64(src, i * 8)) & 0);
+
+effect(mmap) fn uv_shake256_64(in_buf:int, in_len:int, out_buf:int, kscr:int) -> int =
+  let _rc = pk_init_rc(kscr) in
+  let _cp = iterate(uv_copy_to_kscr_step, in_len, _rc, kscr + 1096, in_buf) in
+  let _f = fips202_one(kscr + (_cp & 0), in_len, 136, 31, 64) in
+  iterate(uv_sq64_step, 8, _f & 0, out_buf, kscr + 840);
+
+// Domain-separated direction keys: dir=1 (c2s), dir=2 (s2c); strict PQC-Only SHAKE256 KDF
+effect(mmap) fn uv_dir_key(mem:int, base_key:int, dir:int) -> int =
+  (dir != 1 && dir != 2) ? base_key :
+  let di = mem + 8384 in
+  let dout = mem + 8416 in
+  let _d = (wr64(di, 0, base_key) + wr64(di, 8, 1448104775) + wr32(di, 16, dir == 1 ? 1127379779 : 1127379795) + wr32(di, 20, dir)) & 0 in
+  let _s = uv_shake256_32(di + _d, 24, dout, mem + 4096) in
+  rd64(dout + (_s & 0), 0) & 9223372036854775807;
+
+// SHAKE256 duplex keystream XOR over 64-byte payload (mem+8448 ks_in, mem+8512 ks64)
+effect(mmap) fn uv_xor_ks64_step(acc:int, i:int, buf:int, ks64:int) -> int =
+  acc + (wr64(buf, 24 + i * 8, rd64(buf, 24 + i * 8) ^ rd64(ks64, i * 8)) & 0);
+
+effect(mmap) fn uv_s256_duplex_xor(mem:int, buf:int, key:int, ep:int, nc:int) -> int =
+  let ki = mem + 8448 in
+  let ks = mem + 8512 in
+  let _h = (wr64(ki, 0, key) + wr64(ki, 8, 1448104775) + wr64(ki, 16, ep) + wr64(ki, 24, nc)) & 0 in
+  let _s = uv_shake256_64(ki + _h, 32, ks, mem + 4096) in
+  iterate(uv_xor_ks64_step, 8, _s & 0, buf, ks);
+
 effect(mmap) fn seal_frame(mem:int, buf:int, mtype:int, suite:int, ep:int, nc:int, key:int) -> int =
   let u0 = wr32(buf, 0, 1448104775) + wr32(buf, 4, mtype) + wr32(buf, 8, suite) +
            wr32(buf, 12, ep) + wr64(buf, 16, nc) in
-  let u1 = wr64(mem, 0, buf) + wr64(mem, 8, key) + wr64(mem, 16, ep) + wr64(mem, 24, nc) in
-  let u2 = iterate(xor_payload_step, 8, 0 + ((u0 + u1) & 0), mem) in
+  let u2 = uv_s256_duplex_xor(mem, buf + (u0 & 0), key, ep, nc) in
   let tag = compute_mac_s256(mem, buf + (u2 & 0), key) in
   wr64(buf, 88, tag);
 
@@ -100,8 +129,7 @@ effect(mmap) fn open_frame(mem:int, buf:int, key:int, exp_ep:int, last_nc:int) -
   nc <= last_nc ? (0 - 15) :
   let exp_tag = compute_mac_s256(mem, buf, key) in
   uv_ct_eq64(rd64(buf, 88), exp_tag) != 1 ? (0 - 16) : (
-    let u1 = wr64(mem, 0, buf) + wr64(mem, 8, key) + wr64(mem, 16, ep) + wr64(mem, 24, nc) in
-    let u2 = iterate(xor_payload_step, 8, 0 + (u1 & 0), mem) in
+    let u2 = uv_s256_duplex_xor(mem, buf, key, ep, nc) in
     nc + (u2 & 0)
   );
 
@@ -397,8 +425,7 @@ effect(mmap) fn open_frame_win(mem:int, buf:int, key:int, exp_ep:int, seq_hi:int
   dup != 0 ? (0 - 15) :
   let exp_tag = compute_mac_s256(mem, buf, key) in
   uv_ct_eq64(rd64(buf, 88), exp_tag) != 1 ? (0 - 16) : (
-    let u1 = wr64(mem, 0, buf) + wr64(mem, 8, key) + wr64(mem, 16, ep) + wr64(mem, 24, nc) in
-    let u2 = iterate(xor_payload_step, 8, 0 + (u1 & 0), mem) in
+    let u2 = uv_s256_duplex_xor(mem, buf, key, ep, nc) in
     nc + (u2 & 0)
   );
 
@@ -765,23 +792,42 @@ effect(mmap) fn uv_rfc1071(buf:int, words:int) -> int =
 
 // Minimal pure-GS L3 TUN-framing E2E loopback test (IFF_TUN|IFF_NO_PI=0x1001, zero live /dev/net/tun mutation)
 effect(mmap, net_udp, socket, bind, connect, read, write, close, proc, fork, wait4, exit_group)
+// Safe TCP MSS option clamp (kind=2, len=4) to max_mss for outer UDP+GSPV MTU headroom
+effect(mmap) fn uv_clamp_tcp_mss(opt:int, max_mss:int) -> int =
+  ((ub(opt, 0) != 2) || (ub(opt, 1) != 4)) ? 0 :
+  let cur = (ub(opt, 2) << 8) | ub(opt, 3) in
+  let nv = cur > max_mss ? max_mss : cur in
+  let _w = (sb(opt, 2, (nv >> 8) & 255) + sb(opt, 3, nv & 255)) & 0 in
+  nv + _w;
+
 fn uv_run_tun_e2e(mem:int, key1:int) -> int =
+  let k_c2s = uv_dir_key(mem, key1, 1) in
+  let k_s2c = uv_dir_key(mem, key1, 2) in
+  let _dk = (k_c2s == k_s2c) ? sys_exit(80) : 0 in
   // Build struct ifreq ("gsvpn0", IFF_TUN|IFF_NO_PI = 0x1001 = 4097)
-  let ifr = mem + 320 in
+  let ifr = mem + 320 + (_dk & 0) in
   let _if = (sb(ifr,0,103)+sb(ifr,1,115)+sb(ifr,2,118)+sb(ifr,3,112)+sb(ifr,4,110)+sb(ifr,5,48)+sb(ifr,6,0)+
              sb(ifr,16,1)+sb(ifr,17,16)) & 0 in
   let ifflags = ub(ifr, 16) | (ub(ifr, 17) << 8) in
-  // Build 20-byte IPv4 header (10.77.0.1 -> 10.77.0.2, proto=ICMP 1, total_len=28)
+  // Build 20-byte IPv4 header (10.77.0.1 -> 10.77.0.2, proto=ICMP 1, total_len=28) + 8-byte ICMP Echo Request
   let pkt = mem + 352 in
   let _ip = (sb(pkt,0,69)+sb(pkt,1,0)+sb(pkt,2,0)+sb(pkt,3,28)+sb(pkt,4,0)+sb(pkt,5,1)+
              sb(pkt,6,0)+sb(pkt,7,0)+sb(pkt,8,64)+sb(pkt,9,1)+sb(pkt,10,0)+sb(pkt,11,0)+
              sb(pkt,12,10)+sb(pkt,13,77)+sb(pkt,14,0)+sb(pkt,15,1)+
-             sb(pkt,16,10)+sb(pkt,17,77)+sb(pkt,18,0)+sb(pkt,19,2)) & 0 in
+             sb(pkt,16,10)+sb(pkt,17,77)+sb(pkt,18,0)+sb(pkt,19,2)+
+             sb(pkt,20,8)+sb(pkt,21,0)+sb(pkt,22,0)+sb(pkt,23,0)+
+             sb(pkt,24,0)+sb(pkt,25,1)+sb(pkt,26,0)+sb(pkt,27,1)) & 0 in
   let csum = uv_rfc1071(pkt + ((_if + _ip) & 0), 10) in
   let _cs = (sb(pkt,10,(csum >> 8) & 255) + sb(pkt,11,csum & 255)) & 0 in
+  let icsum = uv_rfc1071(pkt + 20 + _cs, 4) in
+  let _ics = (sb(pkt,22,(icsum >> 8) & 255) + sb(pkt,23,icsum & 255)) & 0 in
+  // Verify safe TCP MSS clamp (1460 -> 1360) for MTU 1500 encapsulation
+  let mss_opt = mem + 384 in
+  let _mo = (sb(mss_opt,0,2)+sb(mss_opt,1,4)+sb(mss_opt,2,5)+sb(mss_opt,3,180)) & 0 in
+  let clamped = uv_clamp_tcp_mss(mss_opt + ((_ics + _mo) & 0), 1360) in
   let fd_a = sys_socket(2, 2, 0) in
   let fd_b = sys_socket(2, 2, 0) in
-  (fd_a < 0 || fd_b < 0 || ifflags != 4097) ? sys_exit(81) :
+  (fd_a < 0 || fd_b < 0 || ifflags != 4097 || clamped != 1360) ? sys_exit(81) :
   let sa_a = mem + 128 in
   let sa_b = mem + 160 in
   let _sa = (mk_sockaddr_lo(sa_a, 44720) + mk_sockaddr_lo(sa_b, 44721)) & 0 in
@@ -794,12 +840,16 @@ fn uv_run_tun_e2e(mem:int, key1:int) -> int =
     let rx = mem + 512 + (_c & 0) in
     let rn = uv_udp_recv_poll(mem, fd_b, rx, 96, 1500) in
     rn != 96 ? sys_exit(84) :
-    let nc = open_frame_win(mem, rx, key1, 2, 0, 0) in
+    // Cross-direction key MUST fail-closed (-16)
+    let xdir = open_frame_win(mem, rx, k_s2c, 2, 0, 0) in
+    xdir != (0 - 16) ? sys_exit(90) :
+    let nc = open_frame_win(mem, rx, k_c2s, 2, 0, 0) in
     nc != 1 ? sys_exit(85) :
-    // Verify encapsulated IPv4 RFC 1071 checksum == 0 (valid) and echo back
-    let chk = uv_rfc1071(rx + 24, 10) in
-    chk != 0 ? sys_exit(86) :
-    let _s = seal_frame(mem, rx, 4, 2, 2, 1, key1) in
+    // Verify encapsulated IPv4 + ICMP RFC 1071 checksums == 0
+    let chk_ip = uv_rfc1071(rx + 24, 10) in
+    let chk_icmp = uv_rfc1071(rx + 44, 4) in
+    (chk_ip != 0 || chk_icmp != 0) ? sys_exit(86) :
+    let _s = seal_frame(mem, rx, 4, 2, 2, 1, k_s2c) in
     let wn = sys_write(fd_b, rx + (_s & 0), 96) in
     let _c2 = sys_close(fd_b) in
     sys_exit(wn == 96 ? (0 + (_c2 & 0)) : 87)
@@ -807,25 +857,34 @@ fn uv_run_tun_e2e(mem:int, key1:int) -> int =
     let _c = sys_close(fd_b) in
     let tx = mem + 512 + (_c & 0) in
     let rx = mem + 768 in
-    let _cp = (wr64(tx, 24, rd64(pkt + _cs, 0)) + wr64(tx, 32, rd64(pkt, 8)) + wr32(tx, 40, rd32(pkt, 16))) & 0 in
-    let _s = seal_frame(mem, tx + _cp, 4, 2, 2, 1, key1) in
+    let _cp = (wr64(tx, 24, rd64(pkt, 0)) + wr64(tx, 32, rd64(pkt, 8)) +
+               wr64(tx, 40, rd64(pkt, 16)) + wr32(tx, 48, rd32(pkt, 24))) & 0 in
+    let _s = seal_frame(mem, tx + _cp, 4, 2, 2, 1, k_c2s) in
     let wn = sys_write(fd_a, tx + (_s & 0), 96) in
     let rn = uv_udp_recv_poll(mem, fd_a, rx, 96, 1500) in
     let ws = mem + 300 in
     let _wp = sys_wait4(pid, ws, 0, 0) in
     let _c2 = sys_close(fd_a) in
-    (wn != 96 || rn != 96 || rd32(ws, 0) != 0 || open_frame_win(mem, rx, key1, 2, 0, 0) != 1 || uv_rfc1071(rx + 24, 10) != 0) ? sys_exit(88 + (_c2 & 0)) :
+    let xdir = open_frame_win(mem, rx, k_c2s, 2, 0, 0) in
+    (wn != 96 || rn != 96 || rd32(ws, 0) != 0 || xdir != (0 - 16) ||
+     open_frame_win(mem, rx, k_s2c, 2, 0, 0) != 1 ||
+     uv_rfc1071(rx + 24, 10) != 0 || uv_rfc1071(rx + 44, 4) != 0) ? sys_exit(88 + (_c2 & 0)) :
     let o = mem + 7680 in
-    // "GSPV_TUN_E2E_PASS ok=1 csum_ok=1 ifflags=4097 ep=2\n"
+    // "GSPV_TUN_E2E_PASS ok=1 csum_ok=1 icmp_ok=1 dir_sep=1 mss=1360 ifflags=4097 ep=2\n"
     let h = (sb(o,0,71)+sb(o,1,83)+sb(o,2,80)+sb(o,3,86)+sb(o,4,95)+sb(o,5,84)+sb(o,6,85)+sb(o,7,78)+
              sb(o,8,95)+sb(o,9,69)+sb(o,10,50)+sb(o,11,69)+sb(o,12,95)+sb(o,13,80)+sb(o,14,65)+sb(o,15,83)+
              sb(o,16,83)+sb(o,17,32)+sb(o,18,111)+sb(o,19,107)+sb(o,20,61)+sb(o,21,49)+sb(o,22,32)+
              sb(o,23,99)+sb(o,24,115)+sb(o,25,117)+sb(o,26,109)+sb(o,27,95)+sb(o,28,111)+sb(o,29,107)+
-             sb(o,30,61)+sb(o,31,49)+sb(o,32,32)+sb(o,33,105)+sb(o,34,102)+sb(o,35,102)+sb(o,36,108)+
-             sb(o,37,97)+sb(o,38,103)+sb(o,39,115)+sb(o,40,61)+sb(o,41,52)+sb(o,42,48)+sb(o,43,57)+
-             sb(o,44,55)+sb(o,45,32)+sb(o,46,101)+sb(o,47,112)+sb(o,48,61)+sb(o,49,50)+sb(o,50,10)) & 0 in
-    let w = sys_write(1, o, 51 + h) in
-    sys_exit(w == 51 ? 0 : 89)
+             sb(o,30,61)+sb(o,31,49)+sb(o,32,32)+sb(o,33,105)+sb(o,34,99)+sb(o,35,109)+sb(o,36,112)+
+             sb(o,37,95)+sb(o,38,111)+sb(o,39,107)+sb(o,40,61)+sb(o,41,49)+sb(o,42,32)+
+             sb(o,43,100)+sb(o,44,105)+sb(o,45,114)+sb(o,46,95)+sb(o,47,115)+sb(o,48,101)+sb(o,49,112)+
+             sb(o,50,61)+sb(o,51,49)+sb(o,52,32)+sb(o,53,109)+sb(o,54,115)+sb(o,55,115)+sb(o,56,61)+
+             sb(o,57,49)+sb(o,58,51)+sb(o,59,54)+sb(o,60,48)+sb(o,61,32)+sb(o,62,105)+sb(o,63,102)+
+             sb(o,64,102)+sb(o,65,108)+sb(o,66,97)+sb(o,67,103)+sb(o,68,115)+sb(o,69,61)+sb(o,70,52)+
+             sb(o,71,48)+sb(o,72,57)+sb(o,73,55)+sb(o,74,32)+sb(o,75,101)+sb(o,76,112)+sb(o,77,61)+
+             sb(o,78,50)+sb(o,79,10)) & 0 in
+    let w = sys_write(1, o, 80 + h) in
+    sys_exit(w == 80 ? 0 : 89)
   );
 
 effect(mmap) fn uv_emit_kv(mem:int, o:int, p:int, lbl:int, v:int) -> int =
