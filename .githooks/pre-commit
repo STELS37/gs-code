@@ -298,4 +298,37 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^(tools/[^/]+/|apps/pure-gs/[^/]+/|sc
     done
   done
 fi
+# CLI_FLAG_NULL_TERM_GUARD: reject "--..." buf_byte CLI checks without cstr_len or == 0 terminator
+if printf '%s\n' "$STAGED_ALL" | grep -qE '^(scripts/pure-gs/|integration/[^/]+/)[^/]+\.gs$'; then
+  for _cf in "$ROOT"/scripts/pure-gs/*.gs "$ROOT"/integration/*/*.gs; do
+    [ -f "$_cf" ] || continue
+    _bad="$(awk '
+      /^[[:space:]]*\/\// { next }
+      {
+        p2 = p1; p1 = cur; cur = $0
+        if (cur ~ /buf_byte\([^,]+,[[:space:]]*0[[:space:]]*\)[[:space:]]*==[[:space:]]*45[[:space:]]*&&[[:space:]]*buf_byte\([^,]+,[[:space:]]*1[[:space:]]*\)[[:space:]]*==[[:space:]]*45/) {
+          blk = p1 " " cur
+          ln = NR
+          if (cur !~ /[?;]/) {
+            for (k = 0; k < 6; k++) {
+              if (getline nx > 0) {
+                blk = blk " " nx
+                p2 = p1; p1 = cur; cur = nx
+                if (nx ~ /[?;]/) break
+              }
+            }
+          }
+          if (blk !~ /cstr_len/ && blk !~ /==[[:space:]]*0([^0-9]|$)/) {
+            print FILENAME ":" ln
+          }
+        }
+      }
+    ' "$_cf")"
+    if [ -n "$_bad" ]; then
+      echo "CLI_FLAG_NULL_TERM_GUARD_FAIL missing NUL/len terminator: $_bad" >&2
+      exit 1
+    fi
+  done
+fi
+
 exit 0
