@@ -24,7 +24,7 @@ file_size() {
   if [ -x "$BIN_DIR/gs_stat_size.elf" ]; then
     "$BIN_DIR/gs_stat_size.elf" "$1"
   else
-    wc -c < "$1" | tr -d ' '
+    "$ROOT/scripts/pure-gs/gs_fsize.elf" "$1"
   fi
 }
 

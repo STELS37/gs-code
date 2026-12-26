@@ -41,7 +41,7 @@ sh "$COMPILER" "$KERNEL_SRC" "$REBUILT" --ordinal -1 --regions 0 --scalars 5 --s
 h1="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$KERNEL_ELF")"
 h2="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$REBUILT")"
 [ "$h1" = "$h2" ] || { echo "GS_CAP_RUNTIME_FULL=FAIL reason=nondeterministic h1=$h1 h2=$h2" >&2; exit 1; }
-ELF_BYTES="$(wc -c < "$KERNEL_ELF" | tr -d ' ')"
+ELF_BYTES="$("$REPO_ROOT/scripts/pure-gs/gs_fsize.elf" "$KERNEL_ELF")"
 
 # 3. SHA256SUMS verification (zero-libc ABI v2 verifier)
 "$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT/scripts/pure-gs/gs_release_seal.elf" --sums "$TOOL_DIR" >/dev/null

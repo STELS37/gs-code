@@ -560,15 +560,15 @@ if [ -x "$SEM_GATE_ELF" ] && [ -f "$ROOT/scripts/gs-xray.sh" ]; then
   SG_FILES=0; SG_SEM=0; SG_TOPO=0; SG_MACH=0; SG_LAWS=0; SG_WIT=0; SG_FNS=0; SG_ACOV=0; SG_VIOL=0
   for _stok in $SEM_SUMMARY; do
     case "$_stok" in
-      files=*) SG_FILES=$(printf '%s' "$_stok" | cut -d= -f2) ;;
-      semantic_files=*) SG_SEM=$(printf '%s' "$_stok" | cut -d= -f2 | cut -d/ -f1) ;;
-      topologies=*) SG_TOPO=$(printf '%s' "$_stok" | cut -d= -f2) ;;
-      machines=*) SG_MACH=$(printf '%s' "$_stok" | cut -d= -f2) ;;
-      laws=*) SG_LAWS=$(printf '%s' "$_stok" | cut -d= -f2) ;;
-      witnesses=*) SG_WIT=$(printf '%s' "$_stok" | cut -d= -f2) ;;
-      functions=*) SG_FNS=$(printf '%s' "$_stok" | cut -d= -f2) ;;
-      auto_covered=*) SG_ACOV=$(printf '%s' "$_stok" | cut -d= -f2 | cut -d/ -f1) ;;
-      transitive_forbid_violations=*) SG_VIOL=$(printf '%s' "$_stok" | cut -d= -f2) ;;
+      files=*) SG_FILES=${_stok#*=} ;;
+      semantic_files=*) _sv=${_stok#*=}; SG_SEM=${_sv%%/*} ;;
+      topologies=*) SG_TOPO=${_stok#*=} ;;
+      machines=*) SG_MACH=${_stok#*=} ;;
+      laws=*) SG_LAWS=${_stok#*=} ;;
+      witnesses=*) SG_WIT=${_stok#*=} ;;
+      functions=*) SG_FNS=${_stok#*=} ;;
+      auto_covered=*) _sv=${_stok#*=}; SG_ACOV=${_sv%%/*} ;;
+      transitive_forbid_violations=*) SG_VIOL=${_stok#*=} ;;
     esac
   done
   pack_i64 "$SG_FILES" "$SG_SEM" "$SG_TOPO" "$SG_MACH" "$SG_LAWS" "$SG_WIT" "$SG_FNS" "$SG_ACOV" "$SG_VIOL" "$SEM_LAW_FAILED" > "$TMP_DIR/sem_gate.in"

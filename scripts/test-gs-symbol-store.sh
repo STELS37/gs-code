@@ -126,7 +126,7 @@ case "$INV_OUT" in
 esac
 
 # 5b. Negative --expect-sha256 & --expect-file-sha256 mismatch (must exit 3, file untouched)
-LEAF_SHA="$("$STORE_SH" query "$XDIR/base.gs" base_leaf --sha256 | cut -f1)"
+_lq="$("$STORE_SH" query "$XDIR/base.gs" base_leaf --sha256)"; _tab=$(printf '\t'); LEAF_SHA=${_lq%%$_tab*}
 BASE_FILE_SHA_ORIG="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$XDIR/base.gs")"
 LEAF_REPL="$TMPDIR_T/leaf_repl.gs"
 printf 'fn base_leaf(x:int) -> int =\n  x + 2;\n' > "$LEAF_REPL"
@@ -160,5 +160,5 @@ if "$GS_CLI" patch "$WORK" mvpn_v326_transport "$TMPDIR_T/bad_repl.gs" >/dev/nul
   exit 1
 fi
 
-CORE_BYTES="$(wc -c < "$CORE_ELF" | tr -d ' ')"
+CORE_BYTES="$("$REPO_ROOT/scripts/pure-gs/gs_fsize.elf" "$CORE_ELF")"
 echo "GS_SYMBOL_STORE_SMOKE=PASS core_elf_bytes=$CORE_BYTES query=OK deps=OK graph=OK invalidate=OK roundtrip_sha=EXACT mutation=OK backup=OK restore_sha=EXACT neg=4/4 zero_libc=1"

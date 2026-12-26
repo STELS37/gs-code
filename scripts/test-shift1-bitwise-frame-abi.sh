@@ -42,7 +42,7 @@ check_zero_libc "$TMPDIR_S1/bit_a.elf"
 h1="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$TMPDIR_S1/bit_a.elf")"
 h2="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$TMPDIR_S1/bit_b.elf")"
 [ "$h1" = "$h2" ] || { echo "FAIL: bit_ops.elf nondeterministic ($h1 != $h2)" >&2; exit 1; }
-BIT_BYTES="$(wc -c < "$TMPDIR_S1/bit_a.elf" | tr -d ' ')"
+BIT_BYTES="$("$REPO_ROOT/scripts/pure-gs/gs_fsize.elf" "$TMPDIR_S1/bit_a.elf")"
 
 # 2. Assert single-instruction x86_64 emission in S4 for all 5 bitwise ops
 DIS="$TMPDIR_S1/bit_ops.dis"
@@ -57,7 +57,7 @@ run_bit_ops() {
     "$PACK_LE" u64 "$1"
     "$PACK_LE" u64 "$2"
     "$PACK_LE" u64 "$3"
-  } | "$ENV_EXEC" "$TMPDIR_S1/bit_a.elf" | "$OD_READ" i64 | cut -d' ' -f1
+  } | "$ENV_EXEC" "$TMPDIR_S1/bit_a.elf" | "$OD_READ" i64 | (read -r _f1 _rest; printf '%s\n' "$_f1")
 }
 
 [ "$(run_bit_ops 90 60 3)" = "342" ] || { echo "FAIL: bit_ops(90,60,3) != 342" >&2; exit 1; }
@@ -71,7 +71,7 @@ fn hi_xor(a: int, b: int) -> int = ((a ^ b) ^ b) + (1 << 40);
 EOF
 sh "$COMPILER" "$TMPDIR_S1/hi_bits.gs" "$TMPDIR_S1/hi.elf" --ordinal 0 --regions 0 --scalars 2 --scalar-result >/dev/null
 check_zero_libc "$TMPDIR_S1/hi.elf"
-HI_RES="$( { "$PACK_LE" u64 123456; "$PACK_LE" u64 987654; } | "$ENV_EXEC" "$TMPDIR_S1/hi.elf" | "$OD_READ" i64 | cut -d' ' -f1 )"
+HI_RES="$( { "$PACK_LE" u64 123456; "$PACK_LE" u64 987654; } | "$ENV_EXEC" "$TMPDIR_S1/hi.elf" | "$OD_READ" i64 )"; HI_RES=${HI_RES%% *}
 # 123456 + 1099511627776 = 1099511751232
 [ "$HI_RES" = "1099511751232" ] || { echo "FAIL: hi_xor(123456,987654) got $HI_RES != 1099511751232" >&2; exit 1; }
 
@@ -88,9 +88,9 @@ check_zero_libc "$TMPDIR_S1/hot_a.elf"
 hh1="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$TMPDIR_S1/hot_a.elf")"
 hh2="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$TMPDIR_S1/hot_b.elf")"
 [ "$hh1" = "$hh2" ] || { echo "FAIL: hot_loop.elf nondeterministic ($hh1 != $hh2)" >&2; exit 1; }
-HOT_BYTES="$(wc -c < "$TMPDIR_S1/hot_a.elf" | tr -d ' ')"
+HOT_BYTES="$("$REPO_ROOT/scripts/pure-gs/gs_fsize.elf" "$TMPDIR_S1/hot_a.elf")"
 
-HOT16="$( { "$PACK_LE" u64 16; "$PACK_LE" u64 1337; "$PACK_LE" u64 424242; "$PACK_LE" u64 7; } | "$ENV_EXEC" "$TMPDIR_S1/hot_a.elf" | "$OD_READ" i64 | cut -d' ' -f1 )"
+HOT16="$( { "$PACK_LE" u64 16; "$PACK_LE" u64 1337; "$PACK_LE" u64 424242; "$PACK_LE" u64 7; } | "$ENV_EXEC" "$TMPDIR_S1/hot_a.elf" | "$OD_READ" i64 )"; HOT16=${HOT16%% *}
 [ "$HOT16" = "103784954" ] || { echo "FAIL: hot_loop(16) got $HOT16 != 103784954" >&2; exit 1; }
 
 # 6. Latency benchmark (n=100000 unboxed 0-region iterations)

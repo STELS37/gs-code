@@ -51,26 +51,26 @@ run_reg_scalar_s1() {
     _c=$((_c + 1))
   done
   _sc="$1"
-  {
+  _od_v=$( {
     "$PACK_LE" u64 "$nwords"
     "$PACK_LE" u64 "$_sc"
     for _w in $_vals; do
       "$PACK_LE" i32 "$_w"
     done
-  } | "$ENV_EXEC" "$elf" | "$OD_READ" i64 | cut -d' ' -f1 | tr -d ' \t\r\n'
+  } | "$ENV_EXEC" "$elf" | "$OD_READ" i64); _od_v=${_od_v%% *}; set -- $_od_v; printf '%s' "${1:-}"
 }
 
 run_reg_scalar() {
   elf="$1"
   nwords="$2"
   shift 2
-  {
+  _od_v=$( {
     "$PACK_LE" u64 "$nwords"
     while [ "$#" -gt 0 ]; do
       "$PACK_LE" i32 "$1"
       shift
     done
-  } | "$ENV_EXEC" "$elf" | "$OD_READ" i64 | cut -d' ' -f1 | tr -d ' \t\r\n'
+  } | "$ENV_EXEC" "$elf" | "$OD_READ" i64); _od_v=${_od_v%% *}; set -- $_od_v; printf '%s' "${1:-}"
 }
 
 check_neg() {
@@ -110,8 +110,8 @@ check_zero_libc "$TMP/t1_rv_a.elf"
 s1a="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$TMP/t1_rv_a.elf")"
 s1b="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$TMP/t1_rv_b.elf")"
 s1m="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$TMP/t1_man.elf")"
-sz1rv="$(wc -c < "$TMP/t1_rv_a.elf" | tr -d ' ')"
-sz1m="$(wc -c < "$TMP/t1_man.elf" | tr -d ' ')"
+sz1rv="$("$REPO_ROOT/scripts/pure-gs/gs_fsize.elf" "$TMP/t1_rv_a.elf")"
+sz1m="$("$REPO_ROOT/scripts/pure-gs/gs_fsize.elf" "$TMP/t1_man.elf")"
 [ "$s1a" = "$s1b" ] && ok "t1_det" || fail "t1_det" "$s1a != $s1b"
 [ "$sz1rv" = "$sz1m" ] && ok "t1_size_delta_0 (B vs B)" || fail "t1_size" "B != B"
 [ "$s1a" = "$s1m" ] && ok "t1_sha256_identical_to_manual" || fail "t1_sha" "rv=$s1a man=$s1m"
@@ -142,8 +142,8 @@ sh "$COMPILER" "$TMP/t2_man.gs" "$TMP/t2_man.elf" --ordinal 0 --regions 1 --scal
 check_zero_libc "$TMP/t2_rv.elf"
 s2rv="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$TMP/t2_rv.elf")"
 s2m="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$TMP/t2_man.elf")"
-sz2rv="$(wc -c < "$TMP/t2_rv.elf" | tr -d ' ')"
-sz2m="$(wc -c < "$TMP/t2_man.elf" | tr -d ' ')"
+sz2rv="$("$REPO_ROOT/scripts/pure-gs/gs_fsize.elf" "$TMP/t2_rv.elf")"
+sz2m="$("$REPO_ROOT/scripts/pure-gs/gs_fsize.elf" "$TMP/t2_man.elf")"
 [ "$sz2rv" = "$sz2m" ] && ok "t2_write_size_delta_0 (B vs B)" || fail "t2_size" "B != B"
 [ "$s2rv" = "$s2m" ] && ok "t2_write_sha256_identical" || fail "t2_sha" "rv=$s2rv man=$s2m"
 
@@ -168,8 +168,8 @@ sh "$COMPILER" "$TMP/t3_man.gs" "$TMP/t3_man.elf" --ordinal 0 --regions 1 --scal
 check_zero_libc "$TMP/t3_rv.elf"
 s3rv="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$TMP/t3_rv.elf")"
 s3m="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$TMP/t3_man.elf")"
-sz3rv="$(wc -c < "$TMP/t3_rv.elf" | tr -d ' ')"
-sz3m="$(wc -c < "$TMP/t3_man.elf" | tr -d ' ')"
+sz3rv="$("$REPO_ROOT/scripts/pure-gs/gs_fsize.elf" "$TMP/t3_rv.elf")"
+sz3m="$("$REPO_ROOT/scripts/pure-gs/gs_fsize.elf" "$TMP/t3_man.elf")"
 [ "$sz3rv" = "$sz3m" ] && ok "t3_array_size_delta_0 (B vs B)" || fail "t3_size" "B != B"
 [ "$s3rv" = "$s3m" ] && ok "t3_array_sha256_identical" || fail "t3_sha" "rv=$s3rv man=$s3m"
 
@@ -229,8 +229,8 @@ sh "$COMPILER" "$TMP/t5_man.gs" "$TMP/t5_man.elf" --ordinal 0 --regions 1 --scal
 check_zero_libc "$TMP/t5_rv.elf"
 s5rv="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$TMP/t5_rv.elf")"
 s5m="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$TMP/t5_man.elf")"
-sz5rv="$(wc -c < "$TMP/t5_rv.elf" | tr -d ' ')"
-sz5m="$(wc -c < "$TMP/t5_man.elf" | tr -d ' ')"
+sz5rv="$("$REPO_ROOT/scripts/pure-gs/gs_fsize.elf" "$TMP/t5_rv.elf")"
+sz5m="$("$REPO_ROOT/scripts/pure-gs/gs_fsize.elf" "$TMP/t5_man.elf")"
 [ "$sz5rv" = "$sz5m" ] && ok "t5_bf_read_size_delta_0 (B vs B)" || fail "t5_size" "B != B"
 [ "$s5rv" = "$s5m" ] && ok "t5_bf_read_sha256_identical" || fail "t5_sha" "rv=$s5rv man=$s5m"
 

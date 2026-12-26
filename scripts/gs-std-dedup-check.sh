@@ -131,7 +131,9 @@ if [ "$AUTOFIX" -eq 1 ]; then
     exit 0
   fi
   # Fail-closed verification before overwriting target
-  _BEFORE="$(printf '%s\n' "$_HINTS" | wc -l | tr -d ' ')"
+  _BEFORE=0; while IFS= read -r _hl || [ -n "$_hl" ]; do _BEFORE=$(( _BEFORE + 1 )); done <<EOF_HL
+$_HINTS
+EOF_HL
   _AFTER="$("$NATIVE_DEDUP" --index "$AF_INDEX" "$_TMP_WORK" 2>/dev/null | grep -c '^STD_DEDUP_HINT ' || true)"
   if [ "$_AFTER" -ge "$_BEFORE" ] && [ "$_FIXED" -gt 0 ]; then
     echo "GS_STD_DEDUP_AUTOFIX=FAIL reason=hints_not_reduced before=$_BEFORE after=$_AFTER" >&2
@@ -195,12 +197,12 @@ done
 if [ -x "$ENV_EXEC" ] && [ -x "$GS_SHA256" ]; then
   sha256_16() {
     set -- $("$ENV_EXEC" "$GS_SHA256" "$1")
-    printf '%s' "$1" | cut -c1-16
+    printf '%.16s' "$1"
   }
 else
   sha256_16() {
     set -- $("$ROOT_DIR/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT_DIR/scripts/pure-gs/gs_release_seal.elf" --sha256 "$1")
-    printf '%s' "$1" | cut -c1-16
+    printf '%.16s' "$1"
   }
 fi
 
@@ -212,12 +214,20 @@ trap 'rm -rf "$WORK"' EXIT HUP INT TERM
 
 # Strip // line comments, flatten to space-separated stream, and split on ';'
 {
+  _tab=$(printf '\t')
+  _acc=""
   while IFS= read -r _sl || [ -n "$_sl" ]; do
     _sl="${_sl%%//*}"
     _sl="${_sl%"$(printf '\r')"}"
-    printf '%s ' "$_sl"
+    while [ "$_sl" != "${_sl#*$_tab}" ]; do _sl="${_sl%%$_tab*} ${_sl#*$_tab}"; done
+    _acc="$_acc$_sl "
+    while [ "$_acc" != "${_acc#*;}" ]; do
+      printf '%s\n' "${_acc%%;*}"
+      _acc="${_acc#*;}"
+    done
   done < "$TARGET"
-} | tr '\t' ' ' | tr ';' '\n' > "$WORK/stmts.txt"
+  [ -n "$_acc" ] && printf '%s\n' "$_acc"
+} > "$WORK/stmts.txt"
 
 INDEX_COUNT=0
 while IFS= read -r _il || [ -n "$_il" ]; do
@@ -251,16 +261,16 @@ while IFS= read -r stmt || [ -n "$stmt" ]; do
 
   rest="${s#fn }"
   fn_name="${rest%%(*}"
-  fn_name="$(printf '%s' "$fn_name" | tr -d ' ')"
+  _s=""; for _sp in $fn_name; do _s="$_s$_sp"; done; fn_name="$_s"
   after_lp="${rest#*(}"
   params="${after_lp%%)*}"
   after_rp="${after_lp#*)}"
   after_arrow="${after_rp#*->}"
   ret="${after_arrow%%=*}"
-  ret="$(printf '%s' "$ret" | tr -d ' ')"
+  _s=""; for _sp in $ret; do _s="$_s$_sp"; done; ret="$_s"
   body="${after_arrow#*=}"
 
-  norm_params="$(printf '%s' "$params" | tr -d ' ')"
+  _s=""; for _sp in $params; do _s="$_s$_sp"; done; norm_params="$_s"
   set -f
   _old_ifs="$IFS"
   IFS=' '

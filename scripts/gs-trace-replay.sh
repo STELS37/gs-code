@@ -39,8 +39,8 @@ emit_i32_le() {
   emit_byte $((_v & 255)); emit_byte $(((_v >> 8) & 255))
   emit_byte $(((_v >> 16) & 255)); emit_byte $(((_v >> 24) & 255))
 }
-read_i32_le() { od -An -td4 -j $(( $3 + $2 * 4 )) -N 4 "$1" | tr -d ' \n'; }
-read_i64_le() { od -An -td8 -j 0 -N 8 "$1" | tr -d ' \n'; }
+read_i32_le() { _v=$(od -An -td4 -j $(( $3 + $2 * 4 )) -N 4 "$1"); set -- $_v; printf '%s' "${1:-}"; }
+read_i64_le() { _v=$(od -An -td8 -j 0 -N 8 "$1"); set -- $_v; printf '%s' "${1:-}"; }
 
 PASSED=0
 FAILED=0
@@ -68,7 +68,7 @@ while IFS= read -r _line || [ -n "$_line" ]; do
     } > "$WORK/in.bin"
 
     "$ELF" < "$WORK/in.bin" > "$WORK/out.bin"
-    _sz=$(wc -c < "$WORK/out.bin" | tr -d ' ')
+    _sz=$("$SCRIPT_DIR/pure-gs/gs_fsize.elf" "$WORK/out.bin")
     _hdr=0
     [ "$_sz" -eq $((8 + ABI_N * 4)) ] && _hdr=8
 

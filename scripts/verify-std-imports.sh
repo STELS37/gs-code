@@ -268,5 +268,5 @@ grep -q "E_LAUNCHER_MISSING" "$WORK/lnch.err" || {
   exit 1
 }
 
-echo "GS_STDLIB_IMPORTS_GATE=PASS (manifest=$COUNT deps=$DEP_COUNT elf=$(wc -c < "$WORK/consumer.elf")B sum=$RES cycle_guard=OK let80=OK launcher_guard=OK)"
+echo "GS_STDLIB_IMPORTS_GATE=PASS (manifest=$COUNT deps=$DEP_COUNT elf=$("$SCRIPT_DIR/pure-gs/gs_fsize.elf" "$WORK/consumer.elf")B sum=$RES cycle_guard=OK let80=OK launcher_guard=OK)"
 

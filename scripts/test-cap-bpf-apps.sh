@@ -73,7 +73,7 @@ if readelf -d "$RUNNER" 2>/dev/null | grep -q 'NEEDED'; then
   echo "GS_CAP_BPF_APPS=FAIL reason=runner_has_needed" >&2
   exit 1
 fi
-RUNNER_BYTES="$(wc -c < "$RUNNER" | tr -d ' \t\r\n')"
+RUNNER_BYTES="$("$SCRIPT_DIR/pure-gs/gs_fsize.elf" "$RUNNER")"
 
 APPS="greenchat:16 office-managers-os:8 myvpn:15 slteshka:15 ledger:15 tender:6"
 TOTAL=0
@@ -106,7 +106,7 @@ for spec in $APPS; do
 
   elf="$WORK/$app.elf"
   "$ENV_EXEC" "$DRIVER_ELF" --det-compile "$snap" "$elf" --ordinal -1 --regions 0 --scalars "$scalars" --bool-mask 0 --scalar-result >/dev/null
-  elf_sz="$(wc -c < "$elf" | tr -d ' \t\r\n')"
+  elf_sz="$("$SCRIPT_DIR/pure-gs/gs_fsize.elf" "$elf")"
 
   in_zero="$WORK/$app.zero.in"
   dd if=/dev/zero bs=8 count="$scalars" of="$in_zero" 2>/dev/null

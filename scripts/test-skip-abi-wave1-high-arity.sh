@@ -22,18 +22,18 @@ pack_u64_byte() {
 
 # Read little-endian u64 from file (values 0..255, upper 7 bytes must be 00).
 read_u64_u8() {
-  hex="$(od -An -tx1 -N8 "$1" | tr -d ' \n')"
-  len="$(printf '%s' "$hex" | wc -c | tr -d ' ')"
+  _hraw="$(od -An -tx1 -N8 "$1")"; hex=""; for _hb in $_hraw; do hex="$hex$_hb"; done
+  len="${#hex}"
   if [ "$len" -ne 16 ]; then
     echo "short_output:$hex" >&2
     return 1
   fi
-  tail14="$(printf '%s' "$hex" | cut -c3-16)"
+  tail14="${hex#??}"
   if [ "$tail14" != "00000000000000" ]; then
     echo "nonzero_upper:$hex" >&2
     return 1
   fi
-  b0="$(printf '%s' "$hex" | cut -c1-2)"
+  b0="$(printf '%.2s' "$hex")"
   printf '%d' "0x$b0"
 }
 

@@ -282,7 +282,10 @@ ${_tok}"
     fi
   done
   if [ "$SHOW_METRICS" -eq 1 ]; then
-    echo "GS_CAP_MANIFEST_GATE=PASS mask=$CAP_MASK caps=$(printf '%s' "$CAP_LIST" | tr '\n' ',' | sed 's/,$//')" >&2
+    _caps_csv=""; while IFS= read -r _cn || [ -n "$_cn" ]; do [ -n "$_cn" ] || continue; _caps_csv="${_caps_csv:+$_caps_csv,}$_cn"; done <<EOF_CAPS
+$CAP_LIST
+EOF_CAPS
+    echo "GS_CAP_MANIFEST_GATE=PASS mask=$CAP_MASK caps=$_caps_csv" >&2
   fi
 fi
 
@@ -484,7 +487,7 @@ record_module() {
     if [ -x "$SYM_STORE" ]; then
       _sym_tmp="$WORK/sym_${MOD_TOTAL}.tsv"
       "$SYM_STORE" index "$_mp" > "$_sym_tmp" 2>/dev/null || : > "$_sym_tmp"
-      _lines="$(wc -l < "$_sym_tmp" | tr -d ' ')"
+      _lines=0; while IFS= read -r _sl || [ -n "$_sl" ]; do _lines=$(( _lines + 1 )); done < "$_sym_tmp"
       if [ "$_lines" -gt 1 ]; then
         _scount=$(( _lines - 1 ))
       else
@@ -777,10 +780,10 @@ T_TOTAL_MS=$(( $(now_ms) - T_TOTAL_START ))
 
 if [ "$SHOW_METRICS" -eq 1 ]; then
   OUT_BYTES="$(file_size "$OUT")"
-  _mc12="$(printf '%s' "$H_MOD_CLOSURE" | cut -c1-12)"
-  _sc12="$(printf '%s' "$H_SYM_CLOSURE" | cut -c1-12)"
-  _sk12="$(printf '%s' "$H_SYM_KERNEL" | cut -c1-12)"
-  _k212="$(printf '%s' "$K2" | cut -c1-12)"
-  _k412="$(printf '%s' "$K4" | cut -c1-12)"
+  _mc12="$(printf '%.12s' "$H_MOD_CLOSURE")"
+  _sc12="$(printf '%.12s' "$H_SYM_CLOSURE")"
+  _sk12="$(printf '%.12s' "$H_SYM_KERNEL")"
+  _k212="$(printf '%.12s' "$K2")"
+  _k412="$(printf '%.12s' "$K4")"
   echo "GS_INC_METRICS hash=$HASH_BACKEND total_ms=$T_TOTAL_MS bytes=$OUT_BYTES mod_closure=$_mc12 sym_closure=$_sc12 sym_kernel=$_sk12 mod_total=$MOD_TOTAL mod_reused=$MOD_REUSED mod_rebuilt=$MOD_REBUILT s2_key=$_k212 s4_key=$_k412 s1=$S1_STATE:${T_S1_MS}ms s2=$S2_STATE:${T_S2_MS}ms s3=$S3_STATE:${T_S3_MS}ms s4=$S4_STATE:${T_S4_MS}ms s5=$S5_STATE:${T_S5_MS}ms" >&2
 fi

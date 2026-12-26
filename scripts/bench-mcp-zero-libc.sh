@@ -39,15 +39,15 @@ run_series() {
   _in="$2"
   _runs="$3"
   _res=$(measure_ms "$_in")
-  _cold=$(printf '%s' "$_res" | cut -d' ' -f1)
-  _rc0=$(printf '%s' "$_res" | cut -d' ' -f2)
+  _cold=${_res%% *}
+  _rc0=${_res#* }; _rc0=${_rc0%% *}
   _sum=0
   _min=999999
   _max=0
   _i=0
   while [ "$_i" -lt "$_runs" ]; do
     _r=$(measure_ms "$_in")
-    _ms=$(printf '%s' "$_r" | cut -d' ' -f1)
+    _ms=${_r%% *}
     _sum=$((_sum + _ms))
     [ "$_ms" -lt "$_min" ] && _min="$_ms"
     [ "$_ms" -gt "$_max" ] && _max="$_ms"
@@ -57,7 +57,7 @@ run_series() {
   echo "BENCH $_label rc=$_rc0 cold_ms=$_cold warm_avg_ms=$_avg warm_min_ms=$_min warm_max_ms=$_max runs=$_runs"
 }
 
-ELF_SZ=$(wc -c < "$ELF" | tr -d ' ')
+ELF_SZ=$("$SCRIPTS_DIR/pure-gs/gs_fsize.elf" "$ELF")
 echo "SIZE elf_bytes=$ELF_SZ tools=9 version=0.4.0"
 
 run_series "elf_startup" "$REQ_STARTUP" 5

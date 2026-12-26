@@ -49,15 +49,15 @@ AUD_SUM=$(printf '%s\n' "$AUD_OUT" | tail -n 1)
 SG_FILES=0; SG_SEM=0; SG_TOPO=0; SG_MACH=0; SG_LAWS=0; SG_WIT=0; SG_FNS=0; SG_ACOV=0; SG_VIOL=0
 for _tok in $AUD_SUM; do
   case "$_tok" in
-    files=*) SG_FILES=$(printf '%s' "$_tok" | cut -d= -f2) ;;
-    semantic_files=*) SG_SEM=$(printf '%s' "$_tok" | cut -d= -f2 | cut -d/ -f1) ;;
-    topologies=*) SG_TOPO=$(printf '%s' "$_tok" | cut -d= -f2) ;;
-    machines=*) SG_MACH=$(printf '%s' "$_tok" | cut -d= -f2) ;;
-    laws=*) SG_LAWS=$(printf '%s' "$_tok" | cut -d= -f2) ;;
-    witnesses=*) SG_WIT=$(printf '%s' "$_tok" | cut -d= -f2) ;;
-    functions=*) SG_FNS=$(printf '%s' "$_tok" | cut -d= -f2) ;;
-    auto_covered=*) SG_ACOV=$(printf '%s' "$_tok" | cut -d= -f2 | cut -d/ -f1) ;;
-    transitive_forbid_violations=*) SG_VIOL=$(printf '%s' "$_tok" | cut -d= -f2) ;;
+    files=*) SG_FILES=${_tok#*=} ;;
+    semantic_files=*) _sv=${_tok#*=}; SG_SEM=${_sv%%/*} ;;
+    topologies=*) SG_TOPO=${_tok#*=} ;;
+    machines=*) SG_MACH=${_tok#*=} ;;
+    laws=*) SG_LAWS=${_tok#*=} ;;
+    witnesses=*) SG_WIT=${_tok#*=} ;;
+    functions=*) SG_FNS=${_tok#*=} ;;
+    auto_covered=*) _sv=${_tok#*=}; SG_ACOV=${_sv%%/*} ;;
+    transitive_forbid_violations=*) SG_VIOL=${_tok#*=} ;;
   esac
 done
 

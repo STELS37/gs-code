@@ -73,6 +73,6 @@ rm -f "$DET_ELF"
 "$ROOT/selfhost-pure-gs/bin/gs_driver_p3.elf" --check-elf64 "$OUT_ELF" >/dev/null
 SHA=$("$ROOT/selfhost-pure-gs/bin/gs_driver_p3.elf" --sha256 "$OUT_ELF")
 SHA="${SHA%% *}"
-BYTES=$(wc -c < "$OUT_ELF" | tr -d ' ')
+BYTES=$("$ROOT/scripts/pure-gs/gs_fsize.elf" "$OUT_ELF")
 printf '%s  bin/%s.elf\n' "$SHA" "$SVC_NAME" > "$SVC_DIR/SHA256SUMS"
 echo "GS_NEW_SERVICE=PASS name=$SVC_NAME bytes=${BYTES}B det=1 zero_libc=1 sha256=$SHA out=$OUT_ELF"

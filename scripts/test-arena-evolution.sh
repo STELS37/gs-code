@@ -42,7 +42,7 @@ sh "$COMPILER" "$KERNEL_SRC" "$REBUILT" --ordinal -1 --regions 0 --scalars 5 --s
 h1="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$KERNEL_ELF")"
 h2="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$REBUILT")"
 [ "$h1" = "$h2" ] || { echo "GS_ARENA_EVOLUTION=FAIL reason=nondeterministic h1=$h1 h2=$h2" >&2; exit 1; }
-ELF_BYTES="$(wc -c < "$KERNEL_ELF" | tr -d ' ')"
+ELF_BYTES="$("$REPO_ROOT/scripts/pure-gs/gs_fsize.elf" "$KERNEL_ELF")"
 
 # 3. SHA256SUMS verification (zero-libc ABI v2 verifier)
 "$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT/scripts/pure-gs/gs_release_seal.elf" --sums "$TOOL_DIR" >/dev/null
@@ -64,8 +64,13 @@ esac
 # 6. Verify sealed evolution report matches deterministic run (cols 1-12) bit-for-bit
 if [ -f "$EVO_TSV" ] && [ -f "$EVO_SUM" ]; then
   "$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sums-file "$EVO_DIR" arena-latest.SHA256SUMS >/dev/null
-  r_sha="$(cut -f1-12 "$REPORT" | "$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/selfhost-pure-gs/bin/gs_sha256.elf" | cut -d' ' -f1)"
-  e_sha="$(cut -f1-12 "$EVO_TSV" | "$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/selfhost-pure-gs/bin/gs_sha256.elf" | cut -d' ' -f1)"
+  _tab=$(printf '\t')
+  _r_tmp="$REPORT.c12"; _e_tmp="$EVO_TSV.c12"
+  while IFS="$_tab" read -r _c1 _c2 _c3 _c4 _c5 _c6 _c7 _c8 _c9 _c10 _c11 _c12 _crest; do printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$_c1" "$_c2" "$_c3" "$_c4" "$_c5" "$_c6" "$_c7" "$_c8" "$_c9" "$_c10" "$_c11" "$_c12"; done < "$REPORT" > "$_r_tmp"
+  while IFS="$_tab" read -r _c1 _c2 _c3 _c4 _c5 _c6 _c7 _c8 _c9 _c10 _c11 _c12 _crest; do printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$_c1" "$_c2" "$_c3" "$_c4" "$_c5" "$_c6" "$_c7" "$_c8" "$_c9" "$_c10" "$_c11" "$_c12"; done < "$EVO_TSV" > "$_e_tmp"
+  r_sha="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/selfhost-pure-gs/bin/gs_sha256.elf" < "$_r_tmp")"; r_sha=${r_sha%% *}
+  e_sha="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/selfhost-pure-gs/bin/gs_sha256.elf" < "$_e_tmp")"; e_sha=${e_sha%% *}
+  rm -f "$_r_tmp" "$_e_tmp"
   [ "$r_sha" = "$e_sha" ] || { echo "GS_ARENA_EVOLUTION=FAIL reason=evo_report_drift r=$r_sha e=$e_sha" >&2; exit 1; }
 
   # 6a. Positive regression check on fresh run (--max-score-drop 1500 absorbs compile-latency +50ms jitter while catching any task drop >=1050)

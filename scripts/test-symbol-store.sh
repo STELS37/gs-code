@@ -30,7 +30,7 @@ sh "$COMPILER" "$KERNEL_SRC" "$REBUILT" --ordinal 0 --regions 1 --scalars 0 --ge
 h1="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$KERNEL_ELF")"
 h2="$("$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$REBUILT")"
 [ "$h1" = "$h2" ] || { echo "GS_SYMBOL_STORE=FAIL (nondeterministic kernel $h1 != $h2)" >&2; exit 1; }
-ELF_BYTES="$(wc -c < "$KERNEL_ELF" | tr -d ' ')"
+ELF_BYTES="$("$REPO_ROOT/scripts/pure-gs/gs_fsize.elf" "$KERNEL_ELF")"
 
 # 3. SHA256SUMS verification (zero-libc ABI v2 verifier)
 "$REPO_ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$REPO_ROOT/scripts/pure-gs/gs_release_seal.elf" --sums "$TOOL_DIR" >/dev/null
@@ -63,7 +63,7 @@ case "$Q_JSON" in
   *'"ok":true'*'"symbol":"alpha"'*'"zero_libc":true'*) ;;
   *) echo "GS_SYMBOL_STORE=FAIL (bad query --json: $Q_JSON)" >&2; exit 1 ;;
 esac
-ALPHA_SHA="$("$REPO_ROOT/scripts/gs" query "$SAMPLE" alpha --sha256 | cut -f1)"
+_aq="$("$REPO_ROOT/scripts/gs" query "$SAMPLE" alpha --sha256)"; _tab=$(printf '\t'); ALPHA_SHA=${_aq%%$_tab*}
 [ "${#ALPHA_SHA}" -eq 64 ] || { echo "GS_SYMBOL_STORE=FAIL (bad sha256 length: $ALPHA_SHA)" >&2; exit 1; }
 
 # 8. Negative patch test: wrong expected hash MUST be rejected and leave file untouched

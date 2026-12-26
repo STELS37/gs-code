@@ -79,13 +79,15 @@ _trim() {
   _t=$1
   while :; do
     case "$_t" in
-      ' '*|'	'*|''*) _t=${_t#?};;
+      ' '*|'	'*|'
+'*) _t=${_t#?};;
       *) break;;
     esac
   done
   while :; do
     case "$_t" in
-      *' '|*'	'|*'') _t=${_t%?};;
+      *' '|*'	'|*'
+') _t=${_t%?};;
       *) break;;
     esac
   done
@@ -198,7 +200,7 @@ map_file() {
             _e=$(_trim "$_e")
             _e=${_e#\(}
             _e=${_e%\)}
-            _pending_eff=$(printf '%s' "$_e" | tr -d ' \t')
+            _pending_eff=""; _oifs="$IFS"; IFS=$(printf ' \t'); for _ep in $_e; do _pending_eff="${_pending_eff}${_ep}"; done; IFS="$_oifs"
             continue
             ;;
           *') fn '*|*') fn	'*|*')	fn '*|*')	fn	'*)
@@ -206,7 +208,7 @@ map_file() {
             _e=$(_trim "$_e")
             _e=${_e#\(}
             _e=${_e%%\)*}
-            _e=$(printf '%s' "$_e" | tr -d ' \t')
+            _et=""; _oifs="$IFS"; IFS=$(printf ' \t'); for _ep in $_e; do _et="${_et}${_ep}"; done; IFS="$_oifs"; _e="$_et"
             _rest=${_t#*\)}; _rest=$(_trim "$_rest")
             _rest=${_rest#fn}; _rest=$(_trim "$_rest")
             _name=${_rest%%[ 	\(]*}
@@ -377,7 +379,7 @@ if [ -d "$TARGET" ]; then
       [ -L "$_f" ] && continue
       if [ "$_first" = "0" ]; then printf ','; fi
       _first=0
-      map_file "$_f" | tr -d '\n'
+      _nl=$(printf '\n_'); _nl=${_nl%_}; _mf_out=$(map_file "$_f"); while [ "$_mf_out" != "${_mf_out#*$_nl}" ]; do _mf_out="${_mf_out%%$_nl*}${_mf_out#*$_nl}"; done; printf '%s' "$_mf_out"
     done < "$_list"
     printf ']\n'
   else

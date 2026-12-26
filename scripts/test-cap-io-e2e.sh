@@ -48,7 +48,7 @@ if [ -e "$WORK/bad-svc.elf" ]; then
   echo "GS_CAPABILITY_IO_E2E=FAIL reason=bad_manifest_emitted_elf" >&2
   exit 1
 fi
-SVC_BYTES="$(wc -c < "$WORK/cap-io-service.elf" | tr -d ' ')"
+SVC_BYTES="$("$SCRIPT_DIR/pure-gs/gs_fsize.elf" "$WORK/cap-io-service.elf")"
 if readelf -l "$WORK/cap-io-service.elf" | grep -qE 'INTERP|DYNAMIC'; then
   echo "GS_CAPABILITY_IO_E2E=FAIL reason=svc_not_zero_libc" >&2
   exit 1
@@ -102,7 +102,7 @@ if ! command -v gcc >/dev/null 2>&1; then
 fi
 gcc -nostdlib -static -Os -ffreestanding -fno-builtin -fno-stack-protector -fno-asynchronous-unwind-tables \
   "$PROBE_SRC" -o "$WORK/cap_io_mmap_kv_probe.elf"
-PROBE_BYTES="$(wc -c < "$WORK/cap_io_mmap_kv_probe.elf" | tr -d ' ')"
+PROBE_BYTES="$("$SCRIPT_DIR/pure-gs/gs_fsize.elf" "$WORK/cap_io_mmap_kv_probe.elf")"
 if readelf -l "$WORK/cap_io_mmap_kv_probe.elf" | grep -qE 'INTERP|DYNAMIC'; then
   echo "GS_CAPABILITY_IO_E2E=FAIL reason=probe_not_zero_libc" >&2
   exit 1

@@ -105,8 +105,8 @@ for e in "$WORK/pure1.elf" "$WORK/man1.elf"; do
   fi
 done
 
-PURE_ELF_BYTES="$(wc -c < "$WORK/pure1.elf" | tr -d ' \t\r\n')"
-MAN_ELF_BYTES="$(wc -c < "$WORK/man1.elf" | tr -d ' \t\r\n')"
+PURE_ELF_BYTES="$("$SCRIPT_DIR/pure-gs/gs_fsize.elf" "$WORK/pure1.elf")"
+MAN_ELF_BYTES="$("$SCRIPT_DIR/pure-gs/gs_fsize.elf" "$WORK/man1.elf")"
 
 # 4. Run real kernel enforcement tests (no external seccomp runner)
 expect_out() {

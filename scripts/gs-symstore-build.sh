@@ -122,7 +122,7 @@ cmd_build() {
   (cd "$ROOT_DIR" && sh "$CMD_SH")
 
   OUT_SHA="$("$ROOT_DIR/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT_DIR/scripts/pure-gs/gs_release_seal.elf" --sha256 "$OUT")"
-  OUT_BYTES="$(wc -c < "$OUT")"
+  OUT_BYTES="$("$SCRIPT_DIR/pure-gs/gs_fsize.elf" "$OUT")"
   echo "GS_SYMSTORE_BUILD=PASS deps=$DEP_COUNT elf=${OUT_BYTES}B sha256=$OUT_SHA"
 }
 
@@ -219,7 +219,7 @@ cmd_verify() {
   EXPECTED=2302
   [ "$RES" = "$EXPECTED" ] || { echo "GS_SYMSTORE_VERIFY=FAIL got=$RES expected=$EXPECTED" >&2; exit 1; }
 
-  echo "GS_SYMSTORE_E2E_BUILD=PASS modules=$COUNT deps=$DEP_COUNT det=true elf=$(wc -c < "$WORK/out1.elf")B sha256=$H1 sum=$RES"
+  echo "GS_SYMSTORE_E2E_BUILD=PASS modules=$COUNT deps=$DEP_COUNT det=true elf=$("$SCRIPT_DIR/pure-gs/gs_fsize.elf" "$WORK/out1.elf")B sha256=$H1 sum=$RES"
 }
 
 if [ "$#" -lt 1 ]; then

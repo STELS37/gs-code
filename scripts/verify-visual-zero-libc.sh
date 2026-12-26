@@ -30,4 +30,4 @@ if [ "$RES_16" != "2198" ] || [ "$RES_320" != "615766" ]; then
   exit 1
 fi
 
-echo "GS_VISUAL_ZERO_LIBC=PASS (elf_bytes=$(wc -c < "$ELF") case16=$RES_16 case320=$RES_320 node_deps=0)"
+echo "GS_VISUAL_ZERO_LIBC=PASS (elf_bytes=$("$ROOT/scripts/pure-gs/gs_fsize.elf" "$ELF") case16=$RES_16 case320=$RES_320 node_deps=0)"

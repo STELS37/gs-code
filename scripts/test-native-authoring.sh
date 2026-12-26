@@ -32,9 +32,9 @@ for elf in "$KERNEL_ELF" "$AUTH_CORE" "$WP_CORE"; do
     exit 1
   fi
 done
-ELF_BYTES="$(wc -c < "$KERNEL_ELF" | tr -d ' ')"
-AUTH_BYTES="$(wc -c < "$AUTH_CORE" | tr -d ' ')"
-WP_BYTES="$(wc -c < "$WP_CORE" | tr -d ' ')"
+ELF_BYTES="$("$REPO_ROOT/scripts/pure-gs/gs_fsize.elf" "$KERNEL_ELF")"
+AUTH_BYTES="$("$REPO_ROOT/scripts/pure-gs/gs_fsize.elf" "$AUTH_CORE")"
+WP_BYTES="$("$REPO_ROOT/scripts/pure-gs/gs_fsize.elf" "$WP_CORE")"
 
 # 2. Deterministic rebuild check on pure-GS classifier & SHA256SUMS verification
 REBUILT="$TMPDIR_NA/kernel_rebuild.elf"
