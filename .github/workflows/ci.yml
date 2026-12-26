@@ -3540,6 +3540,18 @@ jobs:
       - name: Verify robots-txt-rfc9309-hdr-pure-gs (CI+pre-commit)
         run: |
           test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/robots-txt-rfc9309-hdr-pure-gs/robots_txt_rfc9309_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "e154e7d006dd0505787717129abc4bf027f698f85de5958083bc9d40b50149c8"
+      - name: Verify group-posix-entry-hdr-pure-gs (CI+pre-commit)
+        run: |
+          test "$( (printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/group-posix-entry-hdr-pure-gs/group_posix_entry_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "273c6371dde9faea6c3210a4028579a6d6544ccd15ca91697b99af5119f248b3"
+      - name: Verify kustomization-yaml-hdr-pure-gs (CI+pre-commit)
+        run: |
+          test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/kustomization-yaml-hdr-pure-gs/kustomization_yaml_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "9123a0565ec73b55b535fc54d05d7489949075d5e4380d1be5149eb5be7bb1b6"
+      - name: Verify sitemap-xml-urlset-hdr-pure-gs (CI+pre-commit)
+        run: |
+          test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/sitemap-xml-urlset-hdr-pure-gs/sitemap_xml_urlset_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "f76fda35464cdbc8f56159352802d255668ca67fa6fee860bba78d54e5d0fc32"
+      - name: Verify wkt-ogc-geom-hdr-pure-gs (CI+pre-commit)
+        run: |
+          test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/wkt-ogc-geom-hdr-pure-gs/wkt_ogc_geom_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "ad7e52ebbf2cba3d8933b3d681677ec134e491a02ef8a6654118d272dc6d010d"
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
