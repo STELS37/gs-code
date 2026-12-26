@@ -929,6 +929,64 @@ fn run_wasm_cli(b:int, ac:int) -> int =
   mode == 6 ? check_siphash24(bp) :
   mode == 7 ? check_chacha20(bp) : 2;
 
+
+// Size-lt mode: --size-lt <file> <max_bytes> (verifies 0 < size < max_bytes)
+effect(mmap)
+fn is_size_lt_flag(b:int) -> int =
+  let b1 = cfg_read_arg(b, 1) in
+  r_u8(b1, 64) == 45 && r_u8(b1, 65) == 45 &&
+  r_u8(b1, 66) == 115 && r_u8(b1, 67) == 105 &&
+  r_u8(b1, 68) == 122 && r_u8(b1, 69) == 101 &&
+  r_u8(b1, 70) == 45 && r_u8(b1, 71) == 108 &&
+  r_u8(b1, 72) == 116 && r_u8(b1, 73) == 0 ? 1 : 0;
+
+effect(mmap)
+fn parse_dec_step(b:int, i:int) -> int =
+  r_u32(b, 16) != 0 ? b :
+  let c = r_u8(b, 64 + i) in
+  c == 0 ? (b + (w_u32(b, 16, 1) & 0)) :
+  c < 48 || c > 57 ? (b + ((w_u32(b, 16, 2) + w_u32(b, 20, 1)) & 0)) :
+  let v = r_u32(b, 24) in
+  let nv = v * 10 + (c - 48) in
+  nv > 2147483647 ? (b + ((w_u32(b, 16, 2) + w_u32(b, 20, 1)) & 0)) :
+  b + (w_u32(b, 24, nv) & 0);
+
+effect(read,mmap)
+fn count_fd_step(b:int, i:int) -> int =
+  r_u32(b, 16) != 0 ? b :
+  let fd = r_u32(b, 28) in
+  let lim = r_u32(b, 24) in
+  let tot = r_u32(b, 32) in
+  let rem = lim - tot in
+  let rq = rem > 65536 ? 65536 : (rem > 0 ? rem : 1) in
+  let n = k_fx_read(fd, b + 65536, rq) in
+  n < 0 ? (b + ((w_u32(b, 16, 2) + w_u32(b, 20, 1)) & 0)) :
+  n == 0 ? (b + (w_u32(b, 16, 1) & 0)) :
+  let nt = tot + n in
+  nt >= lim ? (b + ((w_u32(b, 16, 2) + w_u32(b, 20, 1)) & 0)) :
+  b + (w_u32(b, 32, nt) & 0);
+
+effect(openat,read,close,mmap)
+fn run_size_lt_cli(b:int, ac:int) -> int =
+  ac != 4 ? 2 :
+  let bm = cfg_read_arg(b, 3) in
+  r_u8(bm, 64) == 0 ? 2 :
+  let _0 = w_u32(bm, 16, 0) + w_u32(bm, 20, 0) + w_u32(bm, 24, 0) in
+  let bm1 = iterate(parse_dec_step, 12, bm + (_0 & 0)) in
+  let lim = r_u32(bm1, 24) in
+  r_u32(bm1, 20) != 0 || r_u32(bm1, 16) != 1 || lim <= 0 ? 2 :
+  let bp = cfg_read_arg(bm1, 2) in
+  r_u8(bp, 64) == 0 ? 2 :
+  let fd = k_fx_openat(0 - 100, bp + 64, 0, 0) in
+  fd < 0 ? 2 :
+  let _1 = w_u32(bp, 16, 0) + w_u32(bp, 20, 0) + w_u32(bp, 24, lim) + w_u32(bp, 28, fd) + w_u32(bp, 32, 0) in
+  let b2 = iterate(count_fd_step, 1024, bp + (_1 & 0)) in
+  let _cl = k_fx_close(fd) in
+  let done = r_u32(b2, 16) in
+  let bad = r_u32(b2, 20) in
+  let tot = r_u32(b2, 32) in
+  done == 1 && bad == 0 && tot > 0 && tot < lim ? (0 + (_cl & 0)) : (2 + (_cl & 0));
+
 effect(openat,read,close,mmap)
 fn main() -> int =
   let ac = cli_argc() in
@@ -936,6 +994,7 @@ fn main() -> int =
   let b = k_fx_mmap(262144) in
   b < 0 ? 2 :
   is_wasm_flag(b) != 0 ? run_wasm_cli(b, ac) :
+  is_size_lt_flag(b) != 0 ? run_size_lt_cli(b, ac) :
   let _0 = w_u32(b, 8, 0) in
   let b1 = iterate(cfg_loop, ac - 1, b + (_0 & 0)) in
   r_u32(b1, 8) == 0 ? 0 : 2;
