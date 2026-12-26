@@ -1556,7 +1556,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_multiarch_router_gates.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/verify_multiarch_router_gates.gs -nt \"$CAS\" ]; then S=$(mktemp /tmp/gsk3_src_XXXXXX.gs); trap 'rm -f \"$S\"' EXIT; cat std/arena.gs std/fs_io.gs std/exec.gs std/test.gs tools/gs-canon/verify_multiarch_router_gates.gs > \"$S\"; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile \"$S\" \"$CAS\" --cli --no-isolate --scalar-result >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\""
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_multiarch_router_gates.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/verify_multiarch_router_gates.gs -nt \"$CAS\" ]; then S=$(mktemp /tmp/gsk3_src_XXXXXX.gs); trap 'rm -f \"$S\"' EXIT; cat std/arena.gs std/fs_io.gs std/exec.gs std/test.gs tools/gs-canon/verify_multiarch_router_gates.gs > \"$S\"; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile \"$S\" \"$CAS\" --cli --scalar-result >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\""
       ],
       "status": "active",
       "category": "multiarch"
@@ -1616,7 +1616,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_target_emit_selftest.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/verify_target_emit_selftest.gs -nt \"$CAS\" ]; then S=$(mktemp /tmp/gsk3_src_XXXXXX.gs); trap 'rm -f \"$S\"' EXIT; cat std/arena.gs std/fs_io.gs std/exec.gs std/test.gs tools/gs-canon/verify_target_emit_selftest.gs > \"$S\"; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile \"$S\" \"$CAS\" --cli --no-isolate --scalar-result >/dev/null && chmod +x \"$CAS\"; fi; trap 'rm -f /tmp/gs_exec_slice.wasm /tmp/gs_exec_a64.elf' EXIT; env -i PATH=\"\" \"$CAS\""
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_target_emit_selftest.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/verify_target_emit_selftest.gs -nt \"$CAS\" ]; then S=$(mktemp /tmp/gsk3_src_XXXXXX.gs); trap 'rm -f \"$S\"' EXIT; cat std/arena.gs std/fs_io.gs std/exec.gs std/test.gs tools/gs-canon/verify_target_emit_selftest.gs > \"$S\"; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile \"$S\" \"$CAS\" --cli --scalar-result >/dev/null && chmod +x \"$CAS\"; fi; trap 'rm -f /tmp/gs_exec_slice.wasm /tmp/gs_exec_a64.elf' EXIT; env -i PATH=\"\" \"$CAS\""
       ],
       "status": "active",
       "exec_required": false,
@@ -1689,7 +1689,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_multiarch_gs_lower.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/verify_multiarch_gs_lower.gs -nt \"$CAS\" ]; then S=$(mktemp /tmp/gsk3_src_XXXXXX.gs); trap 'rm -f \"$S\"' EXIT; cat std/arena.gs std/fs_io.gs std/exec.gs std/test.gs tools/gs-canon/verify_multiarch_gs_lower.gs > \"$S\"; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile \"$S\" \"$CAS\" --cli --no-isolate --scalar-result >/dev/null && chmod +x \"$CAS\"; fi; trap 'rm -f /tmp/gs_mgl.wasm /tmp/gs_mgl_a64.elf' EXIT; env -i PATH=\"\" \"$CAS\""
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_multiarch_gs_lower.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/verify_multiarch_gs_lower.gs -nt \"$CAS\" ]; then S=$(mktemp /tmp/gsk3_src_XXXXXX.gs); trap 'rm -f \"$S\"' EXIT; cat std/arena.gs std/fs_io.gs std/exec.gs std/test.gs tools/gs-canon/verify_multiarch_gs_lower.gs > \"$S\"; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile \"$S\" \"$CAS\" --cli --scalar-result >/dev/null && chmod +x \"$CAS\"; fi; trap 'rm -f /tmp/gs_mgl.wasm /tmp/gs_mgl_a64.elf' EXIT; env -i PATH=\"\" \"$CAS\""
       ],
       "status": "active",
       "category": "multiarch"
