@@ -1210,10 +1210,32 @@ fn scan_src_mask(b:int, path_off:int) -> int =
     let cl = fx_close(fd + (sz & 0)) in
     let b1 = b + (cl & 0) in
 
-    (buf_contains_big(b1, 131072, sz, 700000, 27) << 0) | (buf_contains_big(b1, 131072, sz, 700032, 37) << 1) | (buf_contains_big(b1, 131072, sz, 700072, 13) << 2) | (buf_contains_big(b1, 131072, sz, 700088, 49) << 3) | (buf_contains_big(b1, 131072, sz, 700144, 22) << 4) | (buf_contains_big(b1, 131072, sz, 700168, 12) << 5) | (buf_contains_big(b1, 131072, sz, 700184, 69) << 6) | (buf_contains_big(b1, 131072, sz, 700256, 72) << 7) | (buf_contains_big(b1, 131072, sz, 700336, 19) << 8) | (buf_contains_big(b1, 131072, sz, 700360, 57) << 9) | (buf_contains_big(b1, 131072, sz, 700424, 37) << 10) | (buf_contains_big(b1, 131072, sz, 700464, 55) << 11) | (buf_contains_big(b1, 131072, sz, 700520, 71) << 12) | (buf_contains_big(b1, 131072, sz, 700592, 74) << 13) | (buf_contains_big(b1, 131072, sz, 700672, 57) << 14) | (buf_contains_big(b1, 131072, sz, 700736, 84) << 15) | (buf_contains_big(b1, 131072, sz, 700824, 93) << 16) | (buf_contains_big(b1, 131072, sz, 700920, 78) << 17) | (buf_contains_big(b1, 131072, sz, 701000, 40) << 18) | (buf_contains_big(b1, 131072, sz, 701040, 66) << 19)
+    (buf_contains_big(b1, 131072, sz, 700000, 27) << 0) | (buf_contains_big(b1, 131072, sz, 700032, 37) << 1) | (buf_contains_big(b1, 131072, sz, 700072, 13) << 2) | (buf_contains_big(b1, 131072, sz, 700088, 49) << 3) | (buf_contains_big(b1, 131072, sz, 700144, 22) << 4) | (buf_contains_big(b1, 131072, sz, 700168, 12) << 5) | (buf_contains_big(b1, 131072, sz, 700184, 69) << 6) | (buf_contains_big(b1, 131072, sz, 700256, 72) << 7) | (buf_contains_big(b1, 131072, sz, 700336, 19) << 8) | (buf_contains_big(b1, 131072, sz, 702000, 72) << 9) | (buf_contains_big(b1, 131072, sz, 700424, 37) << 10) | (buf_contains_big(b1, 131072, sz, 702080, 70) << 11) | (buf_contains_big(b1, 131072, sz, 700520, 71) << 12) | (buf_contains_big(b1, 131072, sz, 700592, 74) << 13) | (buf_contains_big(b1, 131072, sz, 700672, 57) << 14) | (buf_contains_big(b1, 131072, sz, 700736, 84) << 15) | (buf_contains_big(b1, 131072, sz, 700824, 93) << 16) | (buf_contains_big(b1, 131072, sz, 700920, 78) << 17) | (buf_contains_big(b1, 131072, sz, 701000, 40) << 18) | (buf_contains_big(b1, 131072, sz, 701040, 66) << 19)
   );
 
 effect(mmap, openat, read, close)
+effect(mmap)
+fn init_cn_v3_dedup(b:int) -> int =
+  let n9_0 = bslice_put_u64_le_ret(b, 702000, 2323049405783437921) in
+  let n9_1 = bslice_put_u64_le_ret(b, 702008, 3473250751856189492) in
+  let n9_2 = bslice_put_u64_le_ret(b, 702016, 8245940694379360351) in
+  let n9_3 = bslice_put_u64_le_ret(b, 702024, 6878251656395644779) in
+  let n9_4 = bslice_put_u64_le_ret(b, 702032, 3618414839868827749) in
+  let n9_5 = bslice_put_u64_le_ret(b, 702040, 2969901991082342448) in
+  let n9_6 = bslice_put_u64_le_ret(b, 702048, 4123389851351195936) in
+  let n9_7 = bslice_put_u64_le_ret(b, 702056, 2323611362891741497) in
+  let n9_8 = bslice_put_u64_le_ret(b, 702064, 4188392944425377841) in
+  let n11_0 = bslice_put_u64_le_ret(b, 702080, 2320233680416567920) in
+  let n11_1 = bslice_put_u64_le_ret(b, 702088, 8097243652636024895) in
+  let n11_2 = bslice_put_u64_le_ret(b, 702096, 6875715079180871531) in
+  let n11_3 = bslice_put_u64_le_ret(b, 702104, 2910837687956037428) in
+  let n11_4 = bslice_put_u64_le_ret(b, 702112, 3472328296260185186) in
+  let n11_5 = bslice_put_u64_le_ret(b, 702120, 2386953123942902832) in
+  let n11_6 = bslice_put_u64_le_ret(b, 702128, 4123389851770363965) in
+  let n11_7 = bslice_put_u64_le_ret(b, 702136, 2319670738568165689) in
+  let n11_8 = bslice_put_u64_le_ret(b, 702144, 63909804449850) in
+  n9_0 + n9_1 + n9_2 + n9_3 + n9_4 + n9_5 + n9_6 + n9_7 + n9_8 + n11_0 + n11_1 + n11_2 + n11_3 + n11_4 + n11_5 + n11_6 + n11_7 + n11_8;
+
 fn check_source_contracts(b:int) -> int =
   let c0 = init_cn_0(b) in
   let c1 = init_cn_1(b + (c0 & 0)) in
@@ -1221,7 +1243,8 @@ fn check_source_contracts(b:int) -> int =
   let c3 = init_cn_3(b + (c2 & 0)) in
   let ce = init_cn_extra(b + (c3 & 0)) in
   let cs = init_cn_split(b + (ce & 0)) in
-  let b0 = b + ((c0 + c1 + c2 + c3 + ce + cs) & 0) in
+  let cv3 = init_cn_v3_dedup(b + (cs & 0)) in
+  let b0 = b + ((c0 + c1 + c2 + c3 + ce + cs + cv3) & 0) in
   (scan_src_mask(b0, 707000) | scan_src_mask(b0, 707064) | scan_src_mask(b0, 707128) |
    scan_src_mask(b0, 707192) | scan_src_mask(b0, 707256) | scan_src_mask(b0, 707320)) == 1048575 ? 1 : 0;
 
