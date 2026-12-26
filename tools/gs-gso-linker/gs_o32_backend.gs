@@ -305,16 +305,21 @@ fn scan_expr_semi(b:int, pos:int, lim:int) -> int =
   let _rem = lim - pos + 1 in
   let b1 = iterate(scan_expr_semi_step, _rem > 32 ? 32 : _rem, sq(b, _s)) in
   let p1 = bslice_get_u64_le(b1, 64) in
-  (p1 >= lim || (bslice_get_u64_le(b1, 224) == 0 && gb(b1, 2621440 + p1) == 59)) ? p1 : (
+  (p1 >= lim || bslice_get_u64_le(b1, 224) == 9) ? p1 : (
     let _r2 = lim - p1 + 1 in
     let b2 = iterate(scan_expr_semi_step, _r2 > 128 ? 128 : _r2, b1) in
     let p2 = bslice_get_u64_le(b2, 64) in
-    (p2 >= lim || (bslice_get_u64_le(b2, 224) == 0 && gb(b2, 2621440 + p2) == 59)) ? p2 : (
+    (p2 >= lim || bslice_get_u64_le(b2, 224) == 9) ? p2 : (
       let _r3 = lim - p2 + 1 in
       let b3 = iterate(scan_expr_semi_step, _r3 > 512 ? 512 : _r3, b2) in
       let p3 = bslice_get_u64_le(b3, 64) in
-      (p3 >= lim || (bslice_get_u64_le(b3, 224) == 0 && gb(b3, 2621440 + p3) == 59)) ? p3 :
-        bslice_get_u64_le(iterate(scan_expr_semi_step, lim - p3 + 1, b3), 64)
+      (p3 >= lim || bslice_get_u64_le(b3, 224) == 9) ? p3 : (
+        let _r4 = lim - p3 + 1 in
+        let b4 = iterate(scan_expr_semi_step, _r4 > 2048 ? 2048 : _r4, b3) in
+        let p4 = bslice_get_u64_le(b4, 64) in
+        (p4 >= lim || bslice_get_u64_le(b4, 224) == 9) ? p4 :
+          bslice_get_u64_le(iterate(scan_expr_semi_step, lim - p4 + 1, b4), 64)
+      )
     )
   );
 
