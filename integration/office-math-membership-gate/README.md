@@ -339,3 +339,9 @@ GS_PINS_LIST=OK pins_dir=/tmp/mp6aa_cas2.RTfykK/pins total=4 live=4 missing=0`
   - Guard `121`: bounded PID-like / proportional error clamp (`out == clamp(kp * err, -max_out, max_out)`, rejecting `max_out <= 0`, `kp < 0`, out-of-range output).
   - Guard `122`: sliding-window deduplication / replay nonce set bound (`new_nonce > min_seen && new_nonce - min_seen < window`, `window > 0`).
   - Guard `123`: Merkle-proof depth & sibling-index parity (`depth <= max_depth <= 13`, `leaf_idx < (1 << depth)`, exact sibling parity).
+### MP-2aa Universal Determinism Guards (`mode=31`, `>=810/810` Mutations)
+- Added `mode=31` (`om_mp2aa_guard`, `om_lerp_aa`, `om_selftest_mp2aa`) and wired it into `scripts/gs exec_office_math_gate()`:
+  - Positive baseline: `(31, 100, 200, 25, 100, 125, 51220, 5, 4, 40, 15740938, 99991)` -> `0`.
+  - Guard `124`: fixed-point linear interpolation bound (`y = a + ((b - a) * t) / scale`, `0 <= t <= scale`, `scale > 0`).
+  - Guard `125`: bounded token-bucket refill & burst cap (`new_tokens = min(cap, tokens + dt * rate)`, `0 < cap <= 1023`).
+  - Guard `126`: epoch-fenced snapshot commit (`last_epoch < snap_epoch <= cur_epoch <= 1023`, `digest > 0`).
