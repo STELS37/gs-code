@@ -3809,7 +3809,7 @@
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "End-to-end gs_auto_seccomp_elf_pipeline.gs mode=4 emits deterministic 544B zero-libc aarch64 fail-closed ELF64 and exits 32 under qemu-aarch64 on -ENOSYS"
+        "description": "End-to-end gs_auto_seccomp_elf_pipeline.gs mode=4 emits deterministic 576B zero-libc aarch64 fail-closed ELF64 (with SOCK_STREAM BPF-arg filter) and exits 32 under qemu-aarch64 on -ENOSYS"
       },
       "real_failures": [
         "a64_mode4_nondeterminism",
@@ -3823,7 +3823,7 @@
       "command": [
         "sh",
         "-c",
-        "D=\"$(mktemp -d /tmp/gs_a64m4.XXXXXX)\"; trap 'rm -rf \"$D\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs \"$D/p1.elf\" >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs \"$D/p2.elf\" >/dev/null && chmod +x \"$D/p1.elf\" \"$D/p2.elf\" && cmp -s \"$D/p1.elf\" \"$D/p2.elf\" && env -i PATH=\"\" \"$D/p1.elf\" 4 367 1 0 0 > \"$D/d1.elf\" && env -i PATH=\"\" \"$D/p1.elf\" 4 367 1 0 0 > \"$D/d2.elf\" && chmod +x \"$D/d1.elf\" \"$D/d2.elf\" && cmp -s \"$D/d1.elf\" \"$D/d2.elf\" && test \"$(wc -c < \"$D/d1.elf\")\" -eq 544 && if [ -x /usr/bin/qemu-aarch64 ]; then /usr/bin/qemu-aarch64 \"$D/d1.elf\"; test $? -eq 32; fi"
+        "D=\"$(mktemp -d /tmp/gs_a64m4.XXXXXX)\"; trap 'rm -rf \"$D\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs \"$D/p1.elf\" >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs \"$D/p2.elf\" >/dev/null && chmod +x \"$D/p1.elf\" \"$D/p2.elf\" && cmp -s \"$D/p1.elf\" \"$D/p2.elf\" && env -i PATH=\"\" \"$D/p1.elf\" 4 367 1 0 0 > \"$D/d1.elf\" && env -i PATH=\"\" \"$D/p1.elf\" 4 367 1 0 0 > \"$D/d2.elf\" && chmod +x \"$D/d1.elf\" \"$D/d2.elf\" && cmp -s \"$D/d1.elf\" \"$D/d2.elf\" && test \"$(wc -c < \"$D/d1.elf\")\" -eq 576 && if [ -x /usr/bin/qemu-aarch64 ]; then /usr/bin/qemu-aarch64 \"$D/d1.elf\"; test $? -eq 32; fi"
       ],
       "status": "active",
       "tool": "gs-seed"
@@ -3950,7 +3950,8 @@
       "description": "Forked Leader->Follower TCP replication of 136B CPK1+tail payload, cold fsync persist, SIGKILL leader failover, epoch 1->2 key rotation, unified TREE_HEAD parity, and fail-closed rejects (401/409/422) (DET=2/2)",
       "failure_tags": [
         "compute_pool_cpk1_repl_e2e_fail"
-      ]
+      ],
+      "category": "gate"
     }
   ]
 }

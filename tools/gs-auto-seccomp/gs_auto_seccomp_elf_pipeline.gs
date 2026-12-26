@@ -107,7 +107,11 @@ fn count_allowed(mask:int) -> int =
   ((mask & 512) != 0 ? 3 : 0);
 
 fn bpf_insn_count(mask:int, arch:int) -> int =
-  arch == 2 ? 0 : 4 + count_allowed(mask) * 2 + 1;
+  arch == 2 ? 0 :
+  4 + count_allowed(mask) * 2
+  + ((mask & 64) != 0 ? 4 : 0)
+  + ((mask & 512) != 0 ? 4 : 0)
+  + 1;
 
 fn put_insn(b:int, off:int, code:int, jt:int, jf:int, k:int) -> int =
   let s = pb(b, off, code) + pb(b, off + 1, code >> 8) +
@@ -118,6 +122,14 @@ fn put_insn(b:int, off:int, code:int, jt:int, jf:int, k:int) -> int =
 
 fn put_allow(b:int, off:int, nr:int) -> int =
   put_insn(b, put_insn(b, off, 21, 0, 1, nr), 6, 0, 0, 2147418112);
+
+fn put_allow_socktype(b:int, off:int, nr:int, stype:int) -> int =
+  let i0 = put_insn(b, off, 21, 0, 4, nr) in
+  let i1 = put_insn(b, i0,  32, 0, 0, 24) in
+  let i2 = put_insn(b, i1,  84, 0, 0, 15) in
+  let i3 = put_insn(b, i2,  21, 0, 1, stype) in
+  let i4 = put_insn(b, i3,   6, 0, 0, 2147418112) in
+  put_insn(b, i4, 32, 0, 0, 0);
 
 fn build_bpf(b:int, base:int, mask:int, arch:int, deny:int) -> int =
   let o0 = put_insn(b, base, 32, 0, 0, 4) in
@@ -130,8 +142,9 @@ fn build_bpf(b:int, base:int, mask:int, arch:int, deny:int) -> int =
   let o7 = (mask & 8) != 0 ? put_allow(b, put_allow(b, put_allow(b, o6, nr_mmap(arch)), nr_mprotect(arch)), nr_munmap(arch)) : o6 in
   let o8 = (mask & 16) != 0 ? put_allow(b, put_allow(b, put_allow(b, o7, nr_openat(arch)), nr_close(arch)), nr_fstat(arch)) : o7 in
   let o9 = (mask & 32) != 0 ? put_allow(b, o8, nr_fsync(arch)) : o8 in
-  let o10 = (mask & 64) != 0 ? put_allow(b, put_allow(b, put_allow(b, put_allow(b, put_allow(b, o9, nr_socket(arch)), nr_bind(arch)), nr_listen(arch)), nr_accept4(arch)), nr_setsockopt(arch)) : o9 in
-  let o11 = (mask & 128) != 0 ? put_allow(b, o10, nr_clock_gettime(arch)) : o10 in
+  let o10 = (mask & 64) != 0 ? put_allow(b, put_allow(b, put_allow(b, put_allow(b, put_allow_socktype(b, o9, nr_socket(arch), 1), nr_bind(arch)), nr_listen(arch)), nr_accept4(arch)), nr_setsockopt(arch)) : o9 in
+  let o10u = (mask & 512) != 0 ? put_allow(b, put_allow(b, put_allow_socktype(b, o10, nr_socket(arch), 2), nr_bind(arch)), nr_setsockopt(arch)) : o10 in
+  let o11 = (mask & 128) != 0 ? put_allow(b, o10u, nr_clock_gettime(arch)) : o10u in
   let o12 = (mask & 256) != 0 ? put_allow(b, put_allow(b, put_allow(b, o11, nr_epoll_create1(arch)), nr_epoll_ctl(arch)), nr_epoll_wait(arch)) : o11 in
   put_insn(b, o12, 6, 0, 0, deny_ret_val(deny));
 
