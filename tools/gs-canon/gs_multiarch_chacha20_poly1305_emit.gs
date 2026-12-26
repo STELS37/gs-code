@@ -15,7 +15,7 @@ import "gc_emit_common.gs"
 
 
 effect(mmap)
-fn gc_patch_mode(b:int, foff:int, loff:int, m:int) -> int =
+fn mc20p_gc_patch_mode(b:int, foff:int, loff:int, m:int) -> int =
   (m == 1) ? gc_sb(b, foff + 30, gc_u8(b, foff + 30) ^ 1) :
   (m == 2) ? gc_put32le(b, loff, 140) :
   (m == 3) ? gc_sb(b, foff + 5, 250) :
@@ -23,7 +23,7 @@ fn gc_patch_mode(b:int, foff:int, loff:int, m:int) -> int =
   (m == 5) ? gc_sb(b, foff + 4, 1) : 0;
 
 effect(mmap)
-fn gc_x64_c0(b:int) -> int =
+fn mc20p_gc_x64_c0(b:int) -> int =
   let _0 = gc_put64le(b, 0, 1179403647, 65794) in
   let _1 = gc_put64le(b, 8, 0, 0) in
   let _2 = gc_put64le(b, 16, 4063234, 1) in
@@ -43,7 +43,7 @@ fn gc_x64_c0(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_x64_c1(b:int) -> int =
+fn mc20p_gc_x64_c1(b:int) -> int =
   let _0 = gc_put64le(b, 128, 445197, 788103936) in
   let _1 = gc_put64le(b, 136, 108560911, 109772800) in
   let _2 = gc_put64le(b, 144, 1163085629, 2038763316) in
@@ -63,7 +63,7 @@ fn gc_x64_c1(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_x64_c2(b:int) -> int =
+fn mc20p_gc_x64_c2(b:int) -> int =
   let _0 = gc_put64le(b, 256, 3347269636, 1976172292) in
   let _1 = gc_put64le(b, 264, 1032669422, 1800) in
   let _2 = gc_put64le(b, 272, 3164103, 1275068416) in
@@ -83,7 +83,7 @@ fn gc_x64_c2(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_x64_c3(b:int) -> int =
+fn mc20p_gc_x64_c3(b:int) -> int =
   let _0 = gc_put64le(b, 384, 2336524036, 826574596) in
   let _1 = gc_put64le(b, 392, 79795972, 2336493719) in
   let _2 = gc_put64le(b, 400, 21272324, 2336526084) in
@@ -103,7 +103,7 @@ fn gc_x64_c3(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_x64_c4(b:int) -> int =
+fn mc20p_gc_x64_c4(b:int) -> int =
   let _0 = gc_put64le(b, 512, 3229829380, 1976172292) in
   let _1 = gc_put64le(b, 520, 1032669417, 1832) in
   let _2 = gc_put64le(b, 528, 448380977, 4076863488) in
@@ -123,7 +123,7 @@ fn gc_x64_c4(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_x64_c5(b:int) -> int =
+fn mc20p_gc_x64_c5(b:int) -> int =
   let _0 = gc_put64le(b, 640, 1719668483, 1719668487) in
   let _1 = gc_put64le(b, 648, 1719668491, 1719668495) in
   let _2 = gc_put64le(b, 656, 1719729156, 1719729160) in
@@ -143,7 +143,7 @@ fn gc_x64_c5(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_x64_c6(b:int) -> int =
+fn mc20p_gc_x64_c6(b:int) -> int =
   let _0 = gc_put64le(b, 768, 1082739072, 1200310280) in
   let _1 = gc_put64le(b, 776, 76367896, 1082739072) in
   let _2 = gc_put64le(b, 784, 1200310288, 76367904) in
@@ -163,7 +163,7 @@ fn gc_x64_c6(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_x64_c7(b:int) -> int =
+fn mc20p_gc_x64_c7(b:int) -> int =
   let _0 = gc_put64le(b, 896, 13, 3288418561) in
   let _1 = gc_put64le(b, 904, 2166197576, 1275068421) in
   let _2 = gc_put64le(b, 912, 2303460233, 2303461451) in
@@ -183,7 +183,7 @@ fn gc_x64_c7(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_x64_c8(b:int) -> int =
+fn mc20p_gc_x64_c8(b:int) -> int =
   let _0 = gc_put64le(b, 1024, 1209025419, 406957839) in
   let _1 = gc_put64le(b, 1032, 1220608329, 1209549707) in
   let _2 = gc_put64le(b, 1040, 272740111, 1220608329) in
@@ -203,7 +203,7 @@ fn gc_x64_c8(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_x64_c9(b:int) -> int =
+fn mc20p_gc_x64_c9(b:int) -> int =
   let _0 = gc_put64le(b, 1152, 407079752, 128913224) in
   let _1 = gc_put64le(b, 1160, 1220739401, 1210073995) in
   let _2 = gc_put64le(b, 1168, 406957839, 1220739401) in
@@ -223,7 +223,7 @@ fn gc_x64_c9(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_x64_c10(b:int) -> int =
+fn mc20p_gc_x64_c10(b:int) -> int =
   let _0 = gc_put64le(b, 1280, 3271641347, 1222150476) in
   let _1 = gc_put64le(b, 1288, 1226500289, 4294960001) in
   let _2 = gc_put64le(b, 1296, 21562367, 3767094468) in
@@ -243,7 +243,7 @@ fn gc_x64_c10(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_x64_c11(b:int) -> int =
+fn mc20p_gc_x64_c11(b:int) -> int =
   let _0 = gc_put64le(b, 1408, 4294967268, 76367875) in
   let _1 = gc_put64le(b, 1416, 3221309824, 1220577612) in
   let _2 = gc_put64le(b, 1424, 1226500289, 4294959233) in
@@ -263,7 +263,7 @@ fn gc_x64_c11(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_x64_c12(b:int) -> int =
+fn mc20p_gc_x64_c12(b:int) -> int =
   let _0 = gc_put64le(b, 1536, 827113521, 3407956171) in
   let _1 = gc_put64le(b, 1544, 1289302345, 558420529) in
   let _2 = gc_put64le(b, 1552, 3526445514, 1222521164) in
@@ -350,29 +350,29 @@ fn mc20p_gc_x64_c16(b:int) -> int =
   (_0 + _1 + _2) & 0;
 
 effect(mmap)
-fn gc_build_x64(b:int, m:int) -> int =
-  let _c0 = gc_x64_c0(b) in
-  let _c1 = gc_x64_c1(b) in
-  let _c2 = gc_x64_c2(b) in
-  let _c3 = gc_x64_c3(b) in
-  let _c4 = gc_x64_c4(b) in
-  let _c5 = gc_x64_c5(b) in
-  let _c6 = gc_x64_c6(b) in
-  let _c7 = gc_x64_c7(b) in
-  let _c8 = gc_x64_c8(b) in
-  let _c9 = gc_x64_c9(b) in
-  let _c10 = gc_x64_c10(b) in
-  let _c11 = gc_x64_c11(b) in
-  let _c12 = gc_x64_c12(b) in
+fn mc20p_gc_build_x64(b:int, m:int) -> int =
+  let _c0 = mc20p_gc_x64_c0(b) in
+  let _c1 = mc20p_gc_x64_c1(b) in
+  let _c2 = mc20p_gc_x64_c2(b) in
+  let _c3 = mc20p_gc_x64_c3(b) in
+  let _c4 = mc20p_gc_x64_c4(b) in
+  let _c5 = mc20p_gc_x64_c5(b) in
+  let _c6 = mc20p_gc_x64_c6(b) in
+  let _c7 = mc20p_gc_x64_c7(b) in
+  let _c8 = mc20p_gc_x64_c8(b) in
+  let _c9 = mc20p_gc_x64_c9(b) in
+  let _c10 = mc20p_gc_x64_c10(b) in
+  let _c11 = mc20p_gc_x64_c11(b) in
+  let _c12 = mc20p_gc_x64_c12(b) in
   let _c13 = mc20p_gc_x64_c13(b) in
   let _c14 = mc20p_gc_x64_c14(b) in
   let _c15 = mc20p_gc_x64_c15(b) in
   let _c16 = mc20p_gc_x64_c16(b) in
-  let _pm = gc_patch_mode(b, 1912, 1872, m) in
+  let _pm = mc20p_gc_patch_mode(b, 1912, 1872, m) in
   2072 + ((_c0 + _c1 + _c2 + _c3 + _c4 + _c5 + _c6 + _c7 + _c8 + _c9 + _c10 + _c11 + _c12 + _c13 + _c14 + _c15 + _c16 + _pm) & 0);
 
 effect(mmap)
-fn gc_a64_c0(b:int) -> int =
+fn mc20p_gc_a64_c0(b:int) -> int =
   let _0 = gc_put64le(b, 0, 1179403647, 65794) in
   let _1 = gc_put64le(b, 8, 0, 0) in
   let _2 = gc_put64le(b, 16, 11993090, 1) in
@@ -392,7 +392,7 @@ fn gc_a64_c0(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_a64_c1(b:int) -> int =
+fn mc20p_gc_a64_c1(b:int) -> int =
   let _0 = gc_put64le(b, 128, 268455488, 3107979265) in
   let _1 = gc_put64le(b, 136, 1895872575, 1409305507) in
   let _2 = gc_put64le(b, 144, 3107979874, 1384802531) in
@@ -412,7 +412,7 @@ fn gc_a64_c1(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_a64_c2(b:int) -> int =
+fn mc20p_gc_a64_c2(b:int) -> int =
   let _0 = gc_put64le(b, 256, 3107979296, 3103789696) in
   let _1 = gc_put64le(b, 264, 3107980320, 3103790720) in
   let _2 = gc_put64le(b, 272, 3107981344, 3103791744) in
@@ -432,7 +432,7 @@ fn gc_a64_c2(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_a64_c3(b:int) -> int =
+fn mc20p_gc_a64_c3(b:int) -> int =
   let _0 = gc_put64le(b, 384, 3103806080, 3107985024) in
   let _1 = gc_put64le(b, 392, 3103807104, 3107986048) in
   let _2 = gc_put64le(b, 400, 3103808128, 3107987072) in
@@ -452,7 +452,7 @@ fn gc_a64_c3(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_a64_c4(b:int) -> int =
+fn mc20p_gc_a64_c4(b:int) -> int =
   let _0 = gc_put64le(b, 512, 2332363749, 960498758) in
   let _1 = gc_put64le(b, 520, 2332429286, 3093522471) in
   let _2 = gc_put64le(b, 528, 3093588008, 185073895) in
@@ -472,7 +472,7 @@ fn gc_a64_c4(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_a64_c5(b:int) -> int =
+fn mc20p_gc_a64_c5(b:int) -> int =
   let _0 = gc_put64le(b, 640, 2432700482, 1895826795) in
   let _1 = gc_put64le(b, 648, 1426062113, 1895826762) in
   let _2 = gc_put64le(b, 656, 1426061985, 3107979904) in
@@ -492,7 +492,7 @@ fn gc_a64_c5(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_a64_c6(b:int) -> int =
+fn mc20p_gc_a64_c6(b:int) -> int =
   let _0 = gc_put64le(b, 768, 3103824512, 3107987072) in
   let _1 = gc_put64le(b, 776, 3108003457, 184614912) in
   let _2 = gc_put64le(b, 784, 3103825536, 2432991873) in
@@ -512,7 +512,7 @@ fn gc_a64_c6(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_a64_c7(b:int) -> int =
+fn mc20p_gc_a64_c7(b:int) -> int =
   let _0 = gc_put64le(b, 896, 960514656, 956301344) in
   let _1 = gc_put64le(b, 904, 960515680, 956302368) in
   let _2 = gc_put64le(b, 912, 960516704, 956303392) in
@@ -532,7 +532,7 @@ fn gc_a64_c7(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_a64_c8(b:int) -> int =
+fn mc20p_gc_a64_c8(b:int) -> int =
   let _0 = gc_put64le(b, 1024, 402653177, 285228706) in
   let _1 = gc_put64le(b, 1032, 1392802882, 2332169186) in
   let _2 = gc_put64le(b, 1040, 2432712770, 3531604352) in
@@ -552,7 +552,7 @@ fn gc_a64_c8(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_a64_c9(b:int) -> int =
+fn mc20p_gc_a64_c9(b:int) -> int =
   let _0 = gc_put64le(b, 1152, 167968768, 956313632) in
   let _1 = gc_put64le(b, 1160, 2432877186, 3091202080) in
   let _2 = gc_put64le(b, 1168, 3544212480, 4177526848) in
@@ -572,7 +572,7 @@ fn gc_a64_c9(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_a64_c10(b:int) -> int =
+fn mc20p_gc_a64_c10(b:int) -> int =
   let _0 = gc_put64le(b, 1280, 4181725248, 2332035072) in
   let _1 = gc_put64le(b, 1288, 4177529952, 3531603976) in
   let _2 = gc_put64le(b, 1296, 3531603977, 3531603978) in
@@ -592,7 +592,7 @@ fn gc_a64_c10(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_a64_c11(b:int) -> int =
+fn mc20p_gc_a64_c11(b:int) -> int =
   let _0 = gc_put64le(b, 1408, 3091251232, 1393064960) in
   let _1 = gc_put64le(b, 1416, 2853896192, 2332033420) in
   let _2 = gc_put64le(b, 1424, 4177527624, 4177528649) in
@@ -612,7 +612,7 @@ fn gc_a64_c11(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_a64_c12(b:int) -> int =
+fn mc20p_gc_a64_c12(b:int) -> int =
   let _0 = gc_put64le(b, 1536, 2332034025, 4181722944) in
   let _1 = gc_put64le(b, 1544, 4181721858, 2600631296) in
   let _2 = gc_put64le(b, 1552, 2332033321, 4181723968) in
@@ -632,7 +632,7 @@ fn gc_a64_c12(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_a64_c13(b:int) -> int =
+fn mc20p_gc_a64_c13(b:int) -> int =
   let _0 = gc_put64le(b, 1664, 2332033354, 4181726016) in
   let _1 = gc_put64le(b, 1672, 4181723938, 2600631296) in
   let _2 = gc_put64le(b, 1680, 2332033354, 4181721920) in
@@ -652,7 +652,7 @@ fn gc_a64_c13(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_a64_c14(b:int) -> int =
+fn mc20p_gc_a64_c14(b:int) -> int =
   let _0 = gc_put64le(b, 1792, 2332033420, 4181723968) in
   let _1 = gc_put64le(b, 1800, 4181723906, 2600631296) in
   let _2 = gc_put64le(b, 1808, 2332033420, 4181724992) in
@@ -672,7 +672,7 @@ fn gc_a64_c14(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_a64_c15(b:int) -> int =
+fn mc20p_gc_a64_c15(b:int) -> int =
   let _0 = gc_put64le(b, 1920, 2432712737, 402653038) in
   let _1 = gc_put64le(b, 1928, 3545955616, 3544212777) in
   let _2 = gc_put64le(b, 1936, 2332033354, 3545955648) in
@@ -692,7 +692,7 @@ fn gc_a64_c15(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_a64_c16(b:int) -> int =
+fn mc20p_gc_a64_c16(b:int) -> int =
   let _0 = gc_put64le(b, 2048, 3405775409, 3548380704) in
   let _1 = gc_put64le(b, 2056, 3531604002, 3405905920) in
   let _2 = gc_put64le(b, 2064, 3389522349, 2315256237) in
@@ -712,7 +712,7 @@ fn gc_a64_c16(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_a64_c17(b:int) -> int =
+fn mc20p_gc_a64_c17(b:int) -> int =
   let _0 = gc_put64le(b, 2176, 3107979296, 2332033453) in
   let _1 = gc_put64le(b, 2184, 3103785037, 3546348973) in
   let _2 = gc_put64le(b, 2192, 3107980320, 2332885454) in
@@ -732,7 +732,7 @@ fn gc_a64_c17(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_a64_c18(b:int) -> int =
+fn mc20p_gc_a64_c18(b:int) -> int =
   let _0 = gc_put64le(b, 2304, 704905315, 960498756) in
   let _1 = gc_put64le(b, 2312, 960498725, 1241841796) in
   let _2 = gc_put64le(b, 2320, 704905315, 960499780) in
@@ -752,7 +752,7 @@ fn gc_a64_c18(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_a64_c19(b:int) -> int =
+fn mc20p_gc_a64_c19(b:int) -> int =
   let _0 = gc_put64le(b, 2432, 704905315, 960506948) in
   let _1 = gc_put64le(b, 2440, 960506917, 1241841796) in
   let _2 = gc_put64le(b, 2448, 704905315, 960507972) in
@@ -772,7 +772,7 @@ fn gc_a64_c19(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_a64_c20(b:int) -> int =
+fn mc20p_gc_a64_c20(b:int) -> int =
   let _0 = gc_put64le(b, 2560, 3531605312, 335544327) in
   let _1 = gc_put64le(b, 2568, 3531605344, 335544325) in
   let _2 = gc_put64le(b, 2576, 3531605376, 335544323) in
@@ -792,7 +792,7 @@ fn gc_a64_c20(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_a64_c21(b:int) -> int =
+fn mc20p_gc_a64_c21(b:int) -> int =
   let _0 = gc_put64le(b, 2688, 3250606930, 3318006722) in
   let _1 = gc_put64le(b, 2696, 450086854, 2388931725) in
   let _2 = gc_put64le(b, 2704, 2256264032, 4015242415) in
@@ -812,41 +812,41 @@ fn gc_a64_c21(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_a64_c22(b:int) -> int =
+fn mc20p_gc_a64_c22(b:int) -> int =
   let _0 = gc_put64le(b, 2816, 1793198415, 3408826494) in
   let _1 = gc_put64le(b, 2824, 2433114320, 0) in
   (_0 + _1) & 0;
 
 effect(mmap)
-fn gc_build_a64(b:int, m:int) -> int =
-  let _c0 = gc_a64_c0(b) in
-  let _c1 = gc_a64_c1(b) in
-  let _c2 = gc_a64_c2(b) in
-  let _c3 = gc_a64_c3(b) in
-  let _c4 = gc_a64_c4(b) in
-  let _c5 = gc_a64_c5(b) in
-  let _c6 = gc_a64_c6(b) in
-  let _c7 = gc_a64_c7(b) in
-  let _c8 = gc_a64_c8(b) in
-  let _c9 = gc_a64_c9(b) in
-  let _c10 = gc_a64_c10(b) in
-  let _c11 = gc_a64_c11(b) in
-  let _c12 = gc_a64_c12(b) in
-  let _c13 = gc_a64_c13(b) in
-  let _c14 = gc_a64_c14(b) in
-  let _c15 = gc_a64_c15(b) in
-  let _c16 = gc_a64_c16(b) in
-  let _c17 = gc_a64_c17(b) in
-  let _c18 = gc_a64_c18(b) in
-  let _c19 = gc_a64_c19(b) in
-  let _c20 = gc_a64_c20(b) in
-  let _c21 = gc_a64_c21(b) in
-  let _c22 = gc_a64_c22(b) in
-  let _pm = gc_patch_mode(b, 2668, 2632, m) in
+fn mc20p_gc_build_a64(b:int, m:int) -> int =
+  let _c0 = mc20p_gc_a64_c0(b) in
+  let _c1 = mc20p_gc_a64_c1(b) in
+  let _c2 = mc20p_gc_a64_c2(b) in
+  let _c3 = mc20p_gc_a64_c3(b) in
+  let _c4 = mc20p_gc_a64_c4(b) in
+  let _c5 = mc20p_gc_a64_c5(b) in
+  let _c6 = mc20p_gc_a64_c6(b) in
+  let _c7 = mc20p_gc_a64_c7(b) in
+  let _c8 = mc20p_gc_a64_c8(b) in
+  let _c9 = mc20p_gc_a64_c9(b) in
+  let _c10 = mc20p_gc_a64_c10(b) in
+  let _c11 = mc20p_gc_a64_c11(b) in
+  let _c12 = mc20p_gc_a64_c12(b) in
+  let _c13 = mc20p_gc_a64_c13(b) in
+  let _c14 = mc20p_gc_a64_c14(b) in
+  let _c15 = mc20p_gc_a64_c15(b) in
+  let _c16 = mc20p_gc_a64_c16(b) in
+  let _c17 = mc20p_gc_a64_c17(b) in
+  let _c18 = mc20p_gc_a64_c18(b) in
+  let _c19 = mc20p_gc_a64_c19(b) in
+  let _c20 = mc20p_gc_a64_c20(b) in
+  let _c21 = mc20p_gc_a64_c21(b) in
+  let _c22 = mc20p_gc_a64_c22(b) in
+  let _pm = mc20p_gc_patch_mode(b, 2668, 2632, m) in
   2832 + ((_c0 + _c1 + _c2 + _c3 + _c4 + _c5 + _c6 + _c7 + _c8 + _c9 + _c10 + _c11 + _c12 + _c13 + _c14 + _c15 + _c16 + _c17 + _c18 + _c19 + _c20 + _c21 + _c22 + _pm) & 0);
 
 effect(mmap)
-fn gc_w32_c0(b:int) -> int =
+fn mc20p_gc_w32_c0(b:int) -> int =
   let _0 = gc_put64le(b, 0, 1836278016, 1) in
   let _1 = gc_put64le(b, 8, 1610748417, 2139062021) in
   let _2 = gc_put64le(b, 16, 2130804607, 2139030880) in
@@ -866,7 +866,7 @@ fn gc_w32_c0(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_w32_c1(b:int) -> int =
+fn mc20p_gc_w32_c1(b:int) -> int =
   let _0 = gc_put64le(b, 128, 537595693, 83897600) in
   let _1 = gc_put64le(b, 136, 2151744802, 1074023169) in
   let _2 = gc_put64le(b, 144, 185543489, 85983520) in
@@ -886,7 +886,7 @@ fn gc_w32_c1(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_w32_c2(b:int) -> int =
+fn mc20p_gc_w32_c2(b:int) -> int =
   let _0 = gc_put64le(b, 256, 278675712, 36176416) in
   let _1 = gc_put64le(b, 264, 144908, 537960513) in
   let _2 = gc_put64le(b, 272, 268576770, 1090519606) in
@@ -906,7 +906,7 @@ fn gc_w32_c2(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_w32_c3(b:int) -> int =
+fn mc20p_gc_w32_c3(b:int) -> int =
   let _0 = gc_put64le(b, 384, 37093378, 281821440) in
   let _1 = gc_put64le(b, 392, 672173121, 37093378) in
   let _2 = gc_put64le(b, 400, 282083584, 672174145) in
@@ -926,7 +926,7 @@ fn gc_w32_c3(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_w32_c4(b:int) -> int =
+fn mc20p_gc_w32_c4(b:int) -> int =
   let _0 = gc_put64le(b, 512, 672183361, 37093378) in
   let _1 = gc_put64le(b, 520, 284705024, 672184385) in
   let _2 = gc_put64le(b, 528, 37093378, 284967168) in
@@ -946,7 +946,7 @@ fn gc_w32_c4(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_w32_c5(b:int) -> int =
+fn mc20p_gc_w32_c5(b:int) -> int =
   let _0 = gc_put64le(b, 640, 17829185, 1091616833) in
   let _1 = gc_put64le(b, 648, 1090797827, 269369609) in
   let _2 = gc_put64le(b, 656, 1090920449, 102918657) in
@@ -966,7 +966,7 @@ fn gc_w32_c5(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_w32_c6(b:int) -> int =
+fn mc20p_gc_w32_c6(b:int) -> int =
   let _0 = gc_put64le(b, 768, 278151441, 1090519592) in
   let _1 = gc_put64le(b, 776, 36180180, 37120512) in
   let _2 = gc_put64le(b, 784, 295190784, 672176193) in
@@ -986,7 +986,7 @@ fn gc_w32_c6(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_w32_c7(b:int) -> int =
+fn mc20p_gc_w32_c7(b:int) -> int =
   let _0 = gc_put64le(b, 896, 4329960, 1090519863) in
   let _1 = gc_put64le(b, 904, 4329968, 1090519863) in
   let _2 = gc_put64le(b, 912, 4329976, 1090519863) in
@@ -1006,7 +1006,7 @@ fn gc_w32_c7(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_w32_c8(b:int) -> int =
+fn mc20p_gc_w32_c8(b:int) -> int =
   let _0 = gc_put64le(b, 1024, 4330216, 1090519863) in
   let _1 = gc_put64le(b, 1032, 2101664, 974258221) in
   let _2 = gc_put64le(b, 1040, 2705391616, 754982929) in
@@ -1026,7 +1026,7 @@ fn gc_w32_c8(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_w32_c9(b:int) -> int =
+fn mc20p_gc_w32_c9(b:int) -> int =
   let _0 = gc_put64le(b, 1152, 538028865, 486550784) in
   let _1 = gc_put64le(b, 1160, 1090519098, 33956096) in
   let _2 = gc_put64le(b, 1168, 541066048, 1325735942) in
@@ -1046,7 +1046,7 @@ fn gc_w32_c9(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_w32_c10(b:int) -> int =
+fn mc20p_gc_w32_c10(b:int) -> int =
   let _0 = gc_put64le(b, 1280, 2336292864, 294338833) in
   let _1 = gc_put64le(b, 1288, 1090519085, 3830031) in
   let _2 = gc_put64le(b, 1296, 294600960, 756125505) in
@@ -1066,7 +1066,7 @@ fn gc_w32_c10(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_w32_c11(b:int) -> int =
+fn mc20p_gc_w32_c11(b:int) -> int =
   let _0 = gc_put64le(b, 1408, 1091314093, 36180361) in
   let _1 = gc_put64le(b, 1416, 1980121344, 4294967105) in
   let _2 = gc_put64le(b, 1424, 565014815, 294404365) in
@@ -1086,7 +1086,7 @@ fn gc_w32_c11(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_w32_c12(b:int) -> int =
+fn mc20p_gc_w32_c12(b:int) -> int =
   let _0 = gc_put64le(b, 1536, 678037024, 37814274) in
   let _1 = gc_put64le(b, 1544, 4294918518, 2909872127) in
   let _2 = gc_put64le(b, 1552, 538190204, 296108309) in
@@ -1106,7 +1106,7 @@ fn gc_w32_c12(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_w32_c13(b:int) -> int =
+fn mc20p_gc_w32_c13(b:int) -> int =
   let _0 = gc_put64le(b, 1664, 2114592788, 538255484) in
   let _1 = gc_put64le(b, 1672, 545029650, 2115051542) in
   let _2 = gc_put64le(b, 1680, 538386556, 561806864) in
@@ -1126,7 +1126,7 @@ fn gc_w32_c13(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_w32_c14(b:int) -> int =
+fn mc20p_gc_w32_c14(b:int) -> int =
   let _0 = gc_put64le(b, 1792, 404756768, 2089294402) in
   let _1 = gc_put64le(b, 1800, 421533985, 4294967106) in
   let _2 = gc_put64le(b, 1808, 337740575, 421534240) in
@@ -1146,7 +1146,7 @@ fn gc_w32_c14(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_w32_c15(b:int) -> int =
+fn mc20p_gc_w32_c15(b:int) -> int =
   let _0 = gc_put64le(b, 1920, 354515989, 4282520608) in
   let _1 = gc_put64le(b, 1928, 2199912447, 354423841) in
   let _2 = gc_put64le(b, 1936, 545790530, 371293206) in
@@ -1166,7 +1166,7 @@ fn gc_w32_c15(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_w32_c16(b:int) -> int =
+fn mc20p_gc_w32_c16(b:int) -> int =
   let _0 = gc_put64le(b, 2048, 2089294402, 505421601) in
   let _1 = gc_put64le(b, 2056, 4294967106, 505512735) in
   let _2 = gc_put64le(b, 2064, 522196512, 2089294402) in
@@ -1186,7 +1186,7 @@ fn gc_w32_c16(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_w32_c17(b:int) -> int =
+fn mc20p_gc_w32_c17(b:int) -> int =
   let _0 = gc_put64le(b, 2176, 387979040, 545595680) in
   let _1 = gc_put64le(b, 2184, 562397986, 538124311) in
   let _2 = gc_put64le(b, 2192, 2249867796, 4294918788) in
@@ -1206,7 +1206,7 @@ fn gc_w32_c17(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_w32_c18(b:int) -> int =
+fn mc20p_gc_w32_c18(b:int) -> int =
   let _0 = gc_put64le(b, 2304, 2902458920, 539238780) in
   let _1 = gc_put64le(b, 2312, 1778663684, 916923424) in
   let _2 = gc_put64le(b, 2320, 622854146, 541205536) in
@@ -1226,7 +1226,7 @@ fn gc_w32_c18(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_w32_c19(b:int) -> int =
+fn mc20p_gc_w32_c19(b:int) -> int =
   let _0 = gc_put64le(b, 2432, 136409715, 69208096) in
   let _1 = gc_put64le(b, 2440, 537002029, 1780498688) in
   let _2 = gc_put64le(b, 2448, 761922848, 1920139264) in
@@ -1246,7 +1246,7 @@ fn gc_w32_c19(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_w32_c20(b:int) -> int =
+fn mc20p_gc_w32_c20(b:int) -> int =
   let _0 = gc_put64le(b, 2560, 11626, 136409715) in
   let _1 = gc_put64le(b, 2568, 69208096, 537395245) in
   let _2 = gc_put64le(b, 2576, 1780891904, 761922848) in
@@ -1266,7 +1266,7 @@ fn gc_w32_c20(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_w32_c21(b:int) -> int =
+fn mc20p_gc_w32_c21(b:int) -> int =
   let _0 = gc_put64le(b, 2688, 86010411, 11626) in
   let _1 = gc_put64le(b, 2696, 136409715, 69208096) in
   let _2 = gc_put64le(b, 2704, 537788461, 1781285120) in
@@ -1286,7 +1286,7 @@ fn gc_w32_c21(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_w32_c22(b:int) -> int =
+fn mc20p_gc_w32_c22(b:int) -> int =
   let _0 = gc_put64le(b, 2816, 136316960, 536871464) in
   let _1 = gc_put64le(b, 2824, 141317, 1997554035) in
   let _2 = gc_put64le(b, 2832, 536871478, 671555591) in
@@ -1306,34 +1306,34 @@ fn gc_w32_c22(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_build_w32(b:int) -> int =
-  let _c0 = gc_w32_c0(b) in
-  let _c1 = gc_w32_c1(b) in
-  let _c2 = gc_w32_c2(b) in
-  let _c3 = gc_w32_c3(b) in
-  let _c4 = gc_w32_c4(b) in
-  let _c5 = gc_w32_c5(b) in
-  let _c6 = gc_w32_c6(b) in
-  let _c7 = gc_w32_c7(b) in
-  let _c8 = gc_w32_c8(b) in
-  let _c9 = gc_w32_c9(b) in
-  let _c10 = gc_w32_c10(b) in
-  let _c11 = gc_w32_c11(b) in
-  let _c12 = gc_w32_c12(b) in
-  let _c13 = gc_w32_c13(b) in
-  let _c14 = gc_w32_c14(b) in
-  let _c15 = gc_w32_c15(b) in
-  let _c16 = gc_w32_c16(b) in
-  let _c17 = gc_w32_c17(b) in
-  let _c18 = gc_w32_c18(b) in
-  let _c19 = gc_w32_c19(b) in
-  let _c20 = gc_w32_c20(b) in
-  let _c21 = gc_w32_c21(b) in
-  let _c22 = gc_w32_c22(b) in
+fn mc20p_gc_build_w32(b:int) -> int =
+  let _c0 = mc20p_gc_w32_c0(b) in
+  let _c1 = mc20p_gc_w32_c1(b) in
+  let _c2 = mc20p_gc_w32_c2(b) in
+  let _c3 = mc20p_gc_w32_c3(b) in
+  let _c4 = mc20p_gc_w32_c4(b) in
+  let _c5 = mc20p_gc_w32_c5(b) in
+  let _c6 = mc20p_gc_w32_c6(b) in
+  let _c7 = mc20p_gc_w32_c7(b) in
+  let _c8 = mc20p_gc_w32_c8(b) in
+  let _c9 = mc20p_gc_w32_c9(b) in
+  let _c10 = mc20p_gc_w32_c10(b) in
+  let _c11 = mc20p_gc_w32_c11(b) in
+  let _c12 = mc20p_gc_w32_c12(b) in
+  let _c13 = mc20p_gc_w32_c13(b) in
+  let _c14 = mc20p_gc_w32_c14(b) in
+  let _c15 = mc20p_gc_w32_c15(b) in
+  let _c16 = mc20p_gc_w32_c16(b) in
+  let _c17 = mc20p_gc_w32_c17(b) in
+  let _c18 = mc20p_gc_w32_c18(b) in
+  let _c19 = mc20p_gc_w32_c19(b) in
+  let _c20 = mc20p_gc_w32_c20(b) in
+  let _c21 = mc20p_gc_w32_c21(b) in
+  let _c22 = mc20p_gc_w32_c22(b) in
   2941 + ((_c0 + _c1 + _c2 + _c3 + _c4 + _c5 + _c6 + _c7 + _c8 + _c9 + _c10 + _c11 + _c12 + _c13 + _c14 + _c15 + _c16 + _c17 + _c18 + _c19 + _c20 + _c21 + _c22) & 0);
 
 effect(mmap)
-fn gc_path(p:int, arch:int, m:int) -> int =
+fn mc20p_gc_path(p:int, arch:int, m:int) -> int =
   let _p12_u0 = gc_sb_pack8(p, 0, 6877954509372224559, 8) in
   let _p12 = gc_sb_pack8(p, 8, 409705997665, 5) in
   (arch == 2) ? (
@@ -1350,7 +1350,7 @@ fn gc_path(p:int, arch:int, m:int) -> int =
   );
 
 effect(mmap)
-fn gc_ok_msg(p:int) -> int =
+fn mc20p_gc_ok_msg(p:int) -> int =
   let _b28_u0 = gc_sb_pack8(p, 0, 4704083886966395719, 8) in
   let _b28_u1 = gc_sb_pack8(p, 8, 5715172587739367491, 8) in
   let _b28_u2 = gc_sb_pack8(p, 16, 5781835977747159372, 8) in
@@ -1359,39 +1359,39 @@ fn gc_ok_msg(p:int) -> int =
 
 
 effect(mmap,write)
-fn gc_print_ok(p:int) -> int =
-  let msg = gc_ok_msg(p) in
+fn mc20p_gc_print_ok(p:int) -> int =
+  let msg = mc20p_gc_ok_msg(p) in
   let nw = sys_write(1, msg, 28) in
   (nw == 28) ? 0 : (0 - 1);
 
 effect(mmap,openat,write,fsync,close)
-fn gc_emit_arch_modes(buf:int, pbuf:int, arch:int, m:int) -> int =
-  let len = (arch == 0) ? gc_build_x64(buf, m) : gc_build_a64(buf, m) in
+fn mc20p_gc_emit_arch_modes(buf:int, pbuf:int, arch:int, m:int) -> int =
+  let len = (arch == 0) ? mc20p_gc_build_x64(buf, m) : mc20p_gc_build_a64(buf, m) in
   let exp_m = (arch == 0) ? 62 : 183 in
   let exp_sz = (arch == 0) ? 2072 : 2832 in
   (len != exp_sz || gc_verify_elf64(buf, exp_m, exp_sz) != 1) ? (0 - 1) :
-  gc_write_file(gc_path(pbuf, arch, m), buf, len);
+  gc_write_file(mc20p_gc_path(pbuf, arch, m), buf, len);
 
 effect(mmap,openat,write,fsync,close)
 fn main(argc:int) -> int =
   let mem = sys_mmap_rw(32768) in
   (mem < 0) ? sys_exit(10) :
-  let _x0 = gc_emit_arch_modes(mem, mem + 16384, 0, 0) in
-  let _x1 = gc_emit_arch_modes(mem, mem + 16384, 0, 1) in
-  let _x2 = gc_emit_arch_modes(mem, mem + 16384, 0, 2) in
-  let _x3 = gc_emit_arch_modes(mem, mem + 16384, 0, 3) in
-  let _x4 = gc_emit_arch_modes(mem, mem + 16384, 0, 4) in
-  let _x5 = gc_emit_arch_modes(mem, mem + 16384, 0, 5) in
-  let _a0 = gc_emit_arch_modes(mem, mem + 16384, 1, 0) in
-  let _a1 = gc_emit_arch_modes(mem, mem + 16384, 1, 1) in
-  let _a2 = gc_emit_arch_modes(mem, mem + 16384, 1, 2) in
-  let _a3 = gc_emit_arch_modes(mem, mem + 16384, 1, 3) in
-  let _a4 = gc_emit_arch_modes(mem, mem + 16384, 1, 4) in
-  let _a5 = gc_emit_arch_modes(mem, mem + 16384, 1, 5) in
-  let lw = gc_build_w32(mem + 8192) in
+  let _x0 = mc20p_gc_emit_arch_modes(mem, mem + 16384, 0, 0) in
+  let _x1 = mc20p_gc_emit_arch_modes(mem, mem + 16384, 0, 1) in
+  let _x2 = mc20p_gc_emit_arch_modes(mem, mem + 16384, 0, 2) in
+  let _x3 = mc20p_gc_emit_arch_modes(mem, mem + 16384, 0, 3) in
+  let _x4 = mc20p_gc_emit_arch_modes(mem, mem + 16384, 0, 4) in
+  let _x5 = mc20p_gc_emit_arch_modes(mem, mem + 16384, 0, 5) in
+  let _a0 = mc20p_gc_emit_arch_modes(mem, mem + 16384, 1, 0) in
+  let _a1 = mc20p_gc_emit_arch_modes(mem, mem + 16384, 1, 1) in
+  let _a2 = mc20p_gc_emit_arch_modes(mem, mem + 16384, 1, 2) in
+  let _a3 = mc20p_gc_emit_arch_modes(mem, mem + 16384, 1, 3) in
+  let _a4 = mc20p_gc_emit_arch_modes(mem, mem + 16384, 1, 4) in
+  let _a5 = mc20p_gc_emit_arch_modes(mem, mem + 16384, 1, 5) in
+  let lw = mc20p_gc_build_w32(mem + 8192) in
   ((_x0 | _x1 | _x2 | _x3 | _x4 | _x5 | _a0 | _a1 | _a2 | _a3 | _a4 | _a5) != 0) ? sys_exit(62) :
   (lw != 2941 || gc_u8(mem + 8192, 0) != 0 || gc_u8(mem + 8192, 1) != 97 ||
    gc_u8(mem + 8192, 2) != 115 || gc_u8(mem + 8192, 3) != 109 || gc_get32le(mem + 8192, 4) != 1) ? sys_exit(64) :
-  let _ww = gc_write_file(gc_path(mem + 16384, 2, 0), mem + 8192, lw) in
+  let _ww = gc_write_file(mc20p_gc_path(mem + 16384, 2, 0), mem + 8192, lw) in
   (_ww != 0) ? sys_exit(65) :
-  (gc_print_ok(mem + 24576) == 0) ? 0 : sys_exit(66);
+  (mc20p_gc_print_ok(mem + 24576) == 0) ? 0 : sys_exit(66);

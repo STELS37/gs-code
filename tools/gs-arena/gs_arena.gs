@@ -4,18 +4,18 @@ import "std/slice.gs"
 // Compiled with: selfhost-pure-gs/bin/gs_driver_p3.elf --det-compile tools/gs-arena/gs_arena.gs tools/gs-arena/gs_arena.elf --cli --no-isolate --regions 0 --scalars 0
 
 fn ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
-fn wb(p:int, i:int, v:int) -> int =
+fn gar_wb(p:int, i:int, v:int) -> int =
   let rc = buf_set_byte(p, i, v & 255) in (rc >= 0) ? p : p;
 
 fn wb_pack8(b:int, off:int, w:int, n:int) -> int =
-  let z0 = wb(b, off, w & 255) in
-  let z1 = n > 1 ? wb(b, off + 1, (w >> 8) & 255) : z0 in
-  let z2 = n > 2 ? wb(b, off + 2, (w >> 16) & 255) : z1 in
-  let z3 = n > 3 ? wb(b, off + 3, (w >> 24) & 255) : z2 in
-  let z4 = n > 4 ? wb(b, off + 4, (w >> 32) & 255) : z3 in
-  let z5 = n > 5 ? wb(b, off + 5, (w >> 40) & 255) : z4 in
-  let z6 = n > 6 ? wb(b, off + 6, (w >> 48) & 255) : z5 in
-  n > 7 ? wb(b, off + 7, (w >> 56) & 255) : z6;
+  let z0 = gar_wb(b, off, w & 255) in
+  let z1 = n > 1 ? gar_wb(b, off + 1, (w >> 8) & 255) : z0 in
+  let z2 = n > 2 ? gar_wb(b, off + 2, (w >> 16) & 255) : z1 in
+  let z3 = n > 3 ? gar_wb(b, off + 3, (w >> 24) & 255) : z2 in
+  let z4 = n > 4 ? gar_wb(b, off + 4, (w >> 32) & 255) : z3 in
+  let z5 = n > 5 ? gar_wb(b, off + 5, (w >> 40) & 255) : z4 in
+  let z6 = n > 6 ? gar_wb(b, off + 6, (w >> 48) & 255) : z5 in
+  n > 7 ? gar_wb(b, off + 7, (w >> 56) & 255) : z6;
 
 fn O_sh_path() -> int = 0;
 fn L_sh_path() -> int = 7;
@@ -35,7 +35,7 @@ fn O_evo_dir_rel() -> int = 264;
 fn L_evo_dir_rel() -> int = 18;
 fn O_evo_tsv_name() -> int = 288;
 fn L_evo_tsv_name() -> int = 16;
-fn O_usage() -> int = 312;
+fn gar_O_usage() -> int = 312;
 fn L_usage() -> int = 264;
 fn O_hdr_tsv() -> int = 584;
 fn L_hdr_tsv() -> int = 132;
@@ -61,9 +61,9 @@ fn O_f_asd() -> int = 872;
 fn L_f_asd() -> int = 17;
 fn O_f_lim() -> int = 896;
 fn L_f_lim() -> int = 7;
-fn O_f_help() -> int = 904;
+fn gar_O_f_help() -> int = 904;
 fn L_f_help() -> int = 6;
-fn O_f_h() -> int = 912;
+fn gar_O_f_h() -> int = 912;
 fn L_f_h() -> int = 2;
 fn O_c_build() -> int = 920;
 fn L_c_build() -> int = 5;
@@ -85,7 +85,7 @@ fn O_ok_true() -> int = 1008;
 fn L_ok_true() -> int = 9;
 fn O_uptime() -> int = 1024;
 fn L_uptime() -> int = 12;
-fn O_tmp_pfx() -> int = 1040;
+fn gar_O_tmp_pfx() -> int = 1040;
 fn L_tmp_pfx() -> int = 14;
 fn O_sfx_gs() -> int = 1056;
 fn L_sfx_gs() -> int = 3;
@@ -193,7 +193,7 @@ fn gar_O_dot() -> int = 2552;
 fn L_dot() -> int = 1;
 fn gar_O_slash() -> int = 2560;
 fn L_slash() -> int = 1;
-fn O_nl() -> int = 2568;
+fn gar_O_nl() -> int = 2568;
 fn L_nl() -> int = 1;
 
 fn init_s_0(d:int) -> int =
@@ -209,7 +209,7 @@ fn init_s_0(d:int) -> int =
   let w10 = wb_pack8(d, 72, 110, 2) in
   let w11 = bslice_put_u64_le_ret(d, 80, 8319398009853145903) in
   let w14 = wb_pack8(d, 88, 7563055, 3) in
-  wb(d, 91, 0) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w10 + w11 + w14) & 0);
+  gar_wb(d, 91, 0) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w10 + w11 + w14) & 0);
 fn init_s_1(d:int) -> int =
   let w0 = bslice_put_u64_le_ret(d, 96, 8317981825891136303) in
   let w1 = bslice_put_u64_le_ret(d, 104, 7434710102129519988) in
@@ -221,7 +221,7 @@ fn init_s_1(d:int) -> int =
   let w10 = bslice_put_u64_le_ret(d, 152, 7954890078518733172) in
   let w11 = bslice_put_u64_le_ret(d, 160, 3347137091366825825) in
   let w14 = wb_pack8(d, 168, 7762804, 3) in
-  wb(d, 171, 0) + ((w0 + w1 + w2 + w3 + w7 + w8 + w9 + w10 + w11 + w14) & 0);
+  gar_wb(d, 171, 0) + ((w0 + w1 + w2 + w3 + w7 + w8 + w9 + w10 + w11 + w14) & 0);
 fn init_s_2(d:int) -> int =
   let w0 = bslice_put_u64_le_ret(d, 176, 7598827579867817263) in
   let w1 = bslice_put_u64_le_ret(d, 184, 8245933023748386415) in
@@ -234,14 +234,14 @@ fn init_s_2(d:int) -> int =
   let w11 = bslice_put_u64_le_ret(d, 240, 3347427302624554029) in
   let w12 = bslice_put_u64_le_ret(d, 248, 6148317518395164755) in
   let w14 = wb_pack8(d, 256, 21325, 2) in
-  wb(d, 258, 0) + ((w0 + w1 + w2 + w3 + w7 + w8 + w9 + w10 + w11 + w12 + w14) & 0);
+  gar_wb(d, 258, 0) + ((w0 + w1 + w2 + w3 + w7 + w8 + w9 + w10 + w11 + w12 + w14) & 0);
 fn init_s_3(d:int) -> int =
   let w0 = bslice_put_u64_le_ret(d, 264, 7598827579867817263) in
   let w1 = bslice_put_u64_le_ret(d, 272, 8245933023748386415) in
   let w4 = wb_pack8(d, 280, 29556, 3) in
   let w5 = bslice_put_u64_le_ret(d, 288, 7020035815650980449) in
   let w6 = bslice_put_u64_le_ret(d, 296, 8535293461668259188) in
-  let w7 = wb(d, 304, 0) in
+  let w7 = gar_wb(d, 304, 0) in
   let w8 = bslice_put_u64_le_ret(d, 312, 7431003592361866069) in
   let w9 = bslice_put_u64_le_ret(d, 320, 3342073780475342195) in
   let w10 = bslice_put_u64_le_ret(d, 328, 7022287391803074675) in
@@ -277,7 +277,7 @@ fn init_s_5(d:int) -> int =
   let w6 = bslice_put_u64_le_ret(d, 552, 7002302865039244910) in
   let w7 = bslice_put_u64_le_ret(d, 560, 7018986658371431532) in
   let w8 = bslice_put_u64_le_ret(d, 568, 746881096417961005) in
-  let w9 = wb(d, 576, 0) in
+  let w9 = gar_wb(d, 576, 0) in
   let w10 = bslice_put_u64_le_ret(d, 584, 7593470771910501481) in
   let w11 = bslice_put_u64_le_ret(d, 592, 8386658464824625518) in
   let w12 = bslice_put_u64_le_ret(d, 600, 7162256579378111589) in
@@ -305,7 +305,7 @@ fn init_s_7(d:int) -> int =
   let w11 = bslice_put_u64_le_ret(d, 760, 3272818841408974125) in
   let w12 = bslice_put_u64_le_ret(d, 768, 7598543875852428658) in
   let w14 = wb_pack8(d, 776, 28271, 2) in
-  wb(d, 778, 0) + ((w5 + w6 + w7 + w10 + w11 + w12 + w14) & 0);
+  gar_wb(d, 778, 0) + ((w5 + w6 + w7 + w10 + w11 + w12 + w14) & 0);
 fn init_s_8(d:int) -> int =
   let w0 = bslice_put_u64_le_ret(d, 784, 7596558217696652589) in
   let w3 = wb_pack8(d, 792, 25966, 3) in
@@ -317,7 +317,7 @@ fn init_s_8(d:int) -> int =
   let w12 = bslice_put_u64_le_ret(d, 840, 32760430748460404) in
   let w13 = bslice_put_u64_le_ret(d, 848, 7166121427130461485) in
   let w14 = bslice_put_u64_le_ret(d, 856, 8101820029246730863) in
-  wb(d, 864, 0) + ((w0 + w3 + w4 + w5 + w6 + w10 + w11 + w12 + w13 + w14) & 0);
+  gar_wb(d, 864, 0) + ((w0 + w3 + w4 + w5 + w6 + w10 + w11 + w12 + w13 + w14) & 0);
 fn init_s_9(d:int) -> int =
   let w0 = bslice_put_u64_le_ret(d, 872, 3276209765400784173) in
   let w1 = bslice_put_u64_le_ret(d, 880, 7379555239006922867) in
@@ -325,14 +325,14 @@ fn init_s_9(d:int) -> int =
   let w4 = bslice_put_u64_le_ret(d, 896, 32767015939484973) in
   let w11 = wb_pack8(d, 904, 123610860105005, 7) in
   let w14 = wb_pack8(d, 912, 26669, 3) in
-  wb(d, 920, 98) + ((w0 + w1 + w3 + w4 + w11 + w14) & 0);
+  gar_wb(d, 920, 98) + ((w0 + w1 + w3 + w4 + w11 + w14) & 0);
 fn init_s_10(d:int) -> int =
   let w4 = wb_pack8(d, 921, 1684826485, 5) in
   let w5 = bslice_put_u64_le_ret(d, 928, 33892885882762593) in
   let w12 = wb_pack8(d, 936, 121424956763437, 7) in
   let w13 = bslice_put_u64_le_ret(d, 944, 7957694959391485229) in
-  let w14 = wb(d, 952, 115) in
-  wb(d, 953, 0) + ((w4 + w5 + w12 + w13 + w14) & 0);
+  let w14 = gar_wb(d, 952, 115) in
+  gar_wb(d, 953, 0) + ((w4 + w5 + w12 + w13 + w14) & 0);
 fn init_s_11(d:int) -> int =
   let w0 = bslice_put_u64_le_ret(d, 960, 8241987958600838445) in
   let w2 = wb_pack8(d, 968, 115, 2) in
@@ -344,14 +344,14 @@ fn init_s_11(d:int) -> int =
   let w11 = wb_pack8(d, 1016, 101, 2) in
   let w12 = bslice_put_u64_le_ret(d, 1024, 8103435208641114159) in
   let w14 = wb_pack8(d, 1032, 26996, 2) in
-  wb(d, 1034, 109) + ((w0 + w2 + w3 + w4 + w6 + w8 + w9 + w11 + w12 + w14) & 0);
+  gar_wb(d, 1034, 109) + ((w0 + w2 + w3 + w4 + w6 + w8 + w9 + w11 + w12 + w14) & 0);
 fn init_s_12(d:int) -> int =
   let w1 = wb_pack8(d, 1035, 101, 2) in
   let w2 = bslice_put_u64_le_ret(d, 1040, 3275074807475827759) in
   let w9 = wb_pack8(d, 1048, 49896487219809, 7) in
   let w13 = wb_pack8(d, 1056, 7563054, 4) in
   let w14 = bslice_put_u64_le_ret(d, 1064, 3347409710405477422) in
-  wb(d, 1072, 101) + ((w1 + w2 + w9 + w13 + w14) & 0);
+  gar_wb(d, 1072, 101) + ((w1 + w2 + w9 + w13 + w14) & 0);
 fn init_s_13(d:int) -> int =
   let w2 = wb_pack8(d, 1073, 26220, 3) in
   let w3 = bslice_put_u64_le_ret(d, 1080, 8676578785987223854) in
@@ -366,7 +366,7 @@ fn init_s_14(d:int) -> int =
   let w8 = wb_pack8(d, 1144, 118, 2) in
   let w9 = bslice_put_u64_le_ret(d, 1152, 7306069384833884719) in
   let w14 = wb_pack8(d, 1160, 508743134836, 5) in
-  wb(d, 1165, 0) + ((w4 + w5 + w6 + w8 + w9 + w14) & 0);
+  gar_wb(d, 1165, 0) + ((w4 + w5 + w6 + w8 + w9 + w14) & 0);
 fn init_s_15(d:int) -> int =
   let w0 = bslice_put_u64_le_ret(d, 1168, 7306069380455031599) in
   let w6 = wb_pack8(d, 1176, 508743134836, 6) in
@@ -387,12 +387,12 @@ fn init_s_16(d:int) -> int =
   let w6 = bslice_put_u64_le_ret(d, 1288, 7235433442201987360) in
   let w7 = bslice_put_u64_le_ret(d, 1296, 8026385814783094111) in
   let w8 = bslice_put_u64_le_ret(d, 1304, 4427160970806125938) in
-  let w9 = wb(d, 1312, 0) in
+  let w9 = gar_wb(d, 1312, 0) in
   let w10 = bslice_put_u64_le_ret(d, 1320, 4705774880235148103) in
   let w11 = bslice_put_u64_le_ret(d, 1328, 7596763658462512701) in
   let w12 = bslice_put_u64_le_ret(d, 1336, 7022342616816120691) in
   let w14 = wb_pack8(d, 1344, 27507, 2) in
-  wb(d, 1346, 115) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w14) & 0);
+  gar_wb(d, 1346, 115) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w14) & 0);
 fn init_s_17(d:int) -> int =
   let w1 = wb_pack8(d, 1347, 61, 2) in
   let w2 = bslice_put_u64_le_ret(d, 1352, 4705774880235148103) in
@@ -414,7 +414,7 @@ fn init_s_18(d:int) -> int =
   let w12 = bslice_put_u64_le_ret(d, 1472, 6874584755391916397) in
   let w13 = bslice_put_u64_le_ret(d, 1480, 7308895159548338530) in
   let w14 = bslice_put_u64_le_ret(d, 1488, 7021147499200344927) in
-  wb(d, 1496, 116) + ((w0 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
+  gar_wb(d, 1496, 116) + ((w0 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
 fn init_s_19(d:int) -> int =
   let w2 = wb_pack8(d, 1497, 15720, 3) in
   let w3 = bslice_put_u64_le_ret(d, 1504, 4705774880235148103) in
@@ -436,7 +436,7 @@ fn init_s_20(d:int) -> int =
   let w3 = bslice_put_u64_le_ret(d, 1624, 7310577382458942752) in
   let w6 = wb_pack8(d, 1632, 15716, 3) in
   let w7 = bslice_put_u64_le_ret(d, 1640, 4426019690890092832) in
-  let w8 = wb(d, 1648, 0) in
+  let w8 = gar_wb(d, 1648, 0) in
   let w9 = bslice_put_u64_le_ret(d, 1656, 4705774880235148103) in
   let w10 = bslice_put_u64_le_ret(d, 1664, 6004218947900363359) in
   let w11 = bslice_put_u64_le_ret(d, 1672, 5496996590114459465) in
@@ -454,7 +454,7 @@ fn init_s_21(d:int) -> int =
   let w6 = bslice_put_u64_le_ret(d, 1760, 7236828729604334452) in
   let w13 = wb_pack8(d, 1768, 67505953530985, 7) in
   let w14 = bslice_put_u64_le_ret(d, 1776, 7956009399709950496) in
-  wb(d, 1784, 101) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w13 + w14) & 0);
+  gar_wb(d, 1784, 101) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w13 + w14) & 0);
 fn init_s_22(d:int) -> int =
   let w1 = wb_pack8(d, 1785, 61, 2) in
   let w2 = bslice_put_u64_le_ret(d, 1792, 4705774880235148103) in
@@ -510,7 +510,7 @@ fn init_s_26(d:int) -> int =
   let w10 = bslice_put_u64_le_ret(d, 2160, 17296878913811488) in
   let w11 = bslice_put_u64_le_ret(d, 2168, 8386104237882696736) in
   let w14 = wb_pack8(d, 2176, 4024419, 3) in
-  wb(d, 2179, 0) + ((w5 + w6 + w7 + w8 + w9 + w10 + w11 + w14) & 0);
+  gar_wb(d, 2179, 0) + ((w5 + w6 + w7 + w8 + w9 + w10 + w11 + w14) & 0);
 fn init_s_27(d:int) -> int =
   let w0 = bslice_put_u64_le_ret(d, 2184, 17281515748815648) in
   let w1 = bslice_put_u64_le_ret(d, 2192, 7166176321408688672) in
@@ -518,14 +518,14 @@ fn init_s_27(d:int) -> int =
   let w7 = bslice_put_u64_le_ret(d, 2208, 7232611068749771552) in
   let w13 = wb_pack8(d, 2216, 263628024933, 6) in
   let w14 = bslice_put_u64_le_ret(d, 2224, 8392847542461424928) in
-  wb(d, 2232, 101) + ((w0 + w1 + w6 + w7 + w13 + w14) & 0);
+  gar_wb(d, 2232, 101) + ((w0 + w1 + w6 + w7 + w13 + w14) & 0);
 fn init_s_28(d:int) -> int =
   let w2 = wb_pack8(d, 2233, 15731, 3) in
   let w3 = bslice_put_u64_le_ret(d, 2240, 8746658315639022112) in
   let w8 = wb_pack8(d, 2248, 1030972788, 5) in
   let w9 = bslice_put_u64_le_ret(d, 2256, 7232626406163309088) in
   let w14 = wb_pack8(d, 2264, 263628024933, 5) in
-  wb(d, 2269, 0) + ((w2 + w3 + w8 + w9 + w14) & 0);
+  gar_wb(d, 2269, 0) + ((w2 + w3 + w8 + w9 + w14) & 0);
 fn init_s_29(d:int) -> int =
   let w0 = bslice_put_u64_le_ret(d, 2272, 8386104237564130080) in
   let w4 = wb_pack8(d, 2280, 4024419, 4) in
@@ -543,17 +543,17 @@ fn init_s_30(d:int) -> int =
   let w7 = bslice_put_u64_le_ret(d, 2368, 7022273230996063805) in
   let w12 = wb_pack8(d, 2376, 1030974323, 5) in
   let w13 = bslice_put_u64_le_ret(d, 2384, 6878231818263946272) in
-  let w14 = wb(d, 2392, 112) in
-  wb(d, 2393, 97) + ((w0 + w5 + w6 + w7 + w12 + w13 + w14) & 0);
+  let w14 = gar_wb(d, 2392, 112) in
+  gar_wb(d, 2393, 97) + ((w0 + w5 + w6 + w7 + w12 + w13 + w14) & 0);
 fn init_s_31(d:int) -> int =
   let w3 = wb_pack8(d, 2394, 4027251, 4) in
   let w4 = bslice_put_u64_le_ret(d, 2400, 8676578785987223840) in
   let w11 = wb_pack8(d, 2408, 67566066298975, 7) in
   let w12 = bslice_put_u64_le_ret(d, 2416, 6878231818263946272) in
   let w14 = wb_pack8(d, 2424, 29549, 2) in
-  wb(d, 2426, 61) + ((w3 + w4 + w11 + w12 + w14) & 0);
+  gar_wb(d, 2426, 61) + ((w3 + w4 + w11 + w12 + w14) & 0);
 fn init_s_32(d:int) -> int =
-  let w0 = wb(d, 2427, 0) in
+  let w0 = gar_wb(d, 2427, 0) in
   let w1 = bslice_put_u64_le_ret(d, 2432, 8676578785987223840) in
   let w6 = wb_pack8(d, 2440, 1030974815, 5) in
   let w7 = bslice_put_u64_le_ret(d, 2448, 8392847542461424928) in
@@ -571,12 +571,12 @@ fn init_s_33(d:int) -> int =
   let w6 = bslice_put_u64_le_ret(d, 2536, 7022905566769542003) in
   let w11 = wb_pack8(d, 2544, 1030059372, 5) in
   let w13 = wb_pack8(d, 2552, 46, 2) in
-  let w14 = wb(d, 2560, 47) in
-  wb(d, 2561, 0) + ((w3 + w4 + w5 + w6 + w11 + w13 + w14) & 0);
+  let w14 = gar_wb(d, 2560, 47) in
+  gar_wb(d, 2561, 0) + ((w3 + w4 + w5 + w6 + w11 + w13 + w14) & 0);
 fn init_s_34(d:int) -> int =
-  let w0 = wb(d, 2568, 10) in
-  wb(d, 2569, 0) + ((w0) & 0);
-fn init_strs(d:int) -> int =
+  let w0 = gar_wb(d, 2568, 10) in
+  gar_wb(d, 2569, 0) + ((w0) & 0);
+fn gar_init_strs(d:int) -> int =
   let s0 = init_s_0(d) in
   let s1 = init_s_1(d) in
   let s2 = init_s_2(d) in
@@ -613,28 +613,28 @@ fn init_strs(d:int) -> int =
   let s33 = init_s_33(d) in
   init_s_34(d) + ((s0 + s1 + s2 + s3 + s4 + s5 + s6 + s7 + s8 + s9 + s10 + s11 + s12 + s13 + s14 + s15 + s16 + s17 + s18 + s19 + s20 + s21 + s22 + s23 + s24 + s25 + s26 + s27 + s28 + s29 + s30 + s31 + s32 + s33) & 0);
 
-fn cstrlen_step(st:int, i:int, p:int) -> int =
+fn gar_cstrlen_step(st:int, i:int, p:int) -> int =
   st >= 0 ? st : (ub(p, i) == 0 ? i : (0 - 1));
-fn cstrlen(p:int, i:int) -> int =
-  let r = iterate(cstrlen_step, 4096, 0 - 1, p) in r < 0 ? 4096 : r;
+fn gar_cstrlen(p:int, i:int) -> int =
+  let r = iterate(gar_cstrlen_step, 4096, 0 - 1, p) in r < 0 ? 4096 : r;
 
-fn cstreq_step(st:int, i:int, a:int, b:int) -> int =
+fn gar_cstreq_step(st:int, i:int, a:int, b:int) -> int =
   st >= 0 ? st :
   let ca = ub(a, i) in
   let cb = ub(b, i) in
   ca != cb ? 0 : (ca == 0 ? 1 : (0 - 1));
-fn cstreq(a:int, b:int, i:int) -> int =
-  let r = iterate(cstreq_step, 4096, 0 - 1, a, b) in r < 0 ? 0 : r;
+fn gar_cstreq(a:int, b:int, i:int) -> int =
+  let r = iterate(gar_cstreq_step, 4096, 0 - 1, a, b) in r < 0 ? 0 : r;
 
-fn cpy_step(st:int, i:int, dst:int, src:int, n:int) -> int =
-  i >= n ? st : (let w = wb(dst, i, ub(src, i)) in st + (w & 0));
-fn cpy(dst:int, src:int, n:int, i:int) -> int =
-  n <= 0 ? 0 : iterate(cpy_step, n, n, dst, src, n);
+fn gar_cpy_step(st:int, i:int, dst:int, src:int, n:int) -> int =
+  i >= n ? st : (let w = gar_wb(dst, i, ub(src, i)) in st + (w & 0));
+fn gar_cpy(dst:int, src:int, n:int, i:int) -> int =
+  n <= 0 ? 0 : iterate(gar_cpy_step, n, n, dst, src, n);
 
 fn cpy0_step(st:int, i:int, dst:int, src:int) -> int =
   st >= 0 ? st :
   let c = ub(src, i) in
-  let w = wb(dst, i, c) in
+  let w = gar_wb(dst, i, c) in
   c == 0 ? (i + (w & 0)) : ((0 - 1) + (w & 0));
 fn cpy0(dst:int, src:int, i:int) -> int =
   let r = iterate(cpy0_step, 4096, 0 - 1, dst, src) in r < 0 ? 4096 : r;
@@ -642,46 +642,46 @@ fn cpy0(dst:int, src:int, i:int) -> int =
 fn gar_cat_c(dst:int, pos:int, src:int) -> int =
   pos + cpy0(dst + pos, src, 0);
 fn gar_cat_n(dst:int, pos:int, src:int, n:int) -> int =
-  let w = cpy(dst + pos, src, n, 0) in
-  let z = wb(dst + pos, w, 0) in
+  let w = gar_cpy(dst + pos, src, n, 0) in
+  let z = gar_wb(dst + pos, w, 0) in
   (pos + w) + (z & 0);
 
 effect(read, write)
-fn wr_all_step(got:int, i:int, fd:int, buf:int, n:int) -> int =
+fn gar_wr_all_step(got:int, i:int, fd:int, buf:int, n:int) -> int =
   got >= n ? got :
   let w = sys_write(fd, buf + got, n - got) in
   w <= 0 ? n : (got + w);
-fn wr_all(fd:int, buf:int, n:int) -> int =
-  n <= 0 ? 0 : iterate(wr_all_step, 64, 0, fd, buf, n);
-effect(mmap, fs_ro, fs_rw) fn emit_c(fd:int, p:int) -> int = wr_all(fd, p, cstrlen(p, 0));
+fn gar_wr_all(fd:int, buf:int, n:int) -> int =
+  n <= 0 ? 0 : iterate(gar_wr_all_step, 64, 0, fd, buf, n);
+effect(mmap, fs_ro, fs_rw) fn emit_c(fd:int, p:int) -> int = gar_wr_all(fd, p, gar_cstrlen(p, 0));
 
 effect(fs_ro)
-fn rd_all_step(got:int, i:int, fd:int, buf:int, cap:int) -> int =
+fn gar_rd_all_step(got:int, i:int, fd:int, buf:int, cap:int) -> int =
   (got < 0 || got >= cap) ? got :
   let n = sys_read(fd, buf + got, cap - got) in
   n <= 0 ? (0 - 1 - got) : (got + n);
-fn rd_all(fd:int, buf:int, cap:int, got0:int) -> int =
-  let r = iterate(rd_all_step, 512, got0, fd, buf, cap) in
+fn gar_rd_all(fd:int, buf:int, cap:int, got0:int) -> int =
+  let r = iterate(gar_rd_all_step, 512, got0, fd, buf, cap) in
   r < 0 ? (0 - 1 - r) : r;
 
 effect(fs_ro)
-fn read_file(path:int, buf:int, cap:int) -> int =
+fn gar_read_file(path:int, buf:int, cap:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? (0 - 1) :
-  let n = rd_all(fd, buf, cap, 0) in
+  let n = gar_rd_all(fd, buf, cap, 0) in
   let c = sys_close(fd + (n & 0)) in
   n + (c & 0);
 
 effect(fs_ro, fs_rw)
-fn write_file(path:int, buf:int, n:int) -> int =
+fn gar_write_file(path:int, buf:int, n:int) -> int =
   let fd = sys_openat(0 - 100, path, 577, 420) in
   fd < 0 ? (0 - 1) :
-  let w = wr_all(fd, buf, n) in
+  let w = gar_wr_all(fd, buf, n) in
   let c = sys_close(fd + (w & 0)) in
   w + (c & 0);
 
 effect(fs_ro)
-fn file_exists(path:int) -> int =
+fn gar_file_exists(path:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? 0 : (let c = sys_close(fd) in 1 + (c & 0));
 
@@ -706,9 +706,9 @@ fn gar_parse_i64_step(acc:int, i:int, p:int) -> int =
   let c = ub(p, i) in
   (c >= 48 && c <= 57) ? (acc * 10 + (c - 48)) : acc;
 fn parse_i64_go(p:int, i0:int, acc:int) -> int =
-  let n = cstrlen(p, 0) in
+  let n = gar_cstrlen(p, 0) in
   iterate(gar_parse_i64_step, n > i0 ? (n - i0) : 0, 0, p + i0);
-fn parse_i64(p:int) -> int =
+fn gar_parse_i64(p:int) -> int =
   ub(p, 0) == 45 ? (0 - parse_i64_go(p, 1, 0)) : parse_i64_go(p, 0, 0);
 
 fn parse_sl_step(acc:int, i:int, p:int, end:int) -> int =
@@ -727,14 +727,14 @@ fn gar_fmt_rev_step(st:int, i:int, buf:int) -> int =
   (i > 0 && v == 0) ? st :
   let q = v / 10 in
   let r = v - q * 10 in
-  let w = wb(buf, n, 48 + r) in
+  let w = gar_wb(buf, n, 48 + r) in
   ((q << 8) | (n + 1)) + (w & 0);
 fn fmt_copy_step(pos:int, i:int, dst:int, rev:int, n:int) -> int =
-  let w = wb(dst, pos, ub(rev, n - 1 - i)) in
+  let w = gar_wb(dst, pos, ub(rev, n - 1 - i)) in
   pos + 1 + (w & 0);
 fn cat_i64(dst:int, pos:int, v:int, scratch:int) -> int =
   v < 0 ? (
-    let w = wb(dst, pos, 45) in
+    let w = gar_wb(dst, pos, 45) in
     let st = iterate(gar_fmt_rev_step, 24, ((0 - v) << 8), scratch) in
     let n = st & 255 in
     iterate(fmt_copy_step, n, pos + 1 + (w & 0), dst, scratch, n)
@@ -744,15 +744,15 @@ fn cat_i64(dst:int, pos:int, v:int, scratch:int) -> int =
     iterate(fmt_copy_step, n, pos, dst, scratch, n)
   );
 effect(fs_rw, fs_ro, mmap)
-fn emit_i64(fd:int, v:int, scratch:int) -> int =
+fn gar_emit_i64(fd:int, v:int, scratch:int) -> int =
   let n = cat_i64(scratch, 0, v, scratch + 64) in
-  wr_all(fd, scratch, n);
+  gar_wr_all(fd, scratch, n);
 
-fn find_ch_step(st:int, i:int, p:int, ch:int) -> int =
+fn gar_find_ch_step(st:int, i:int, p:int, ch:int) -> int =
   st >= 0 ? st : (ub(p, i) == ch ? i : (0 - 1));
-fn find_ch(p:int, i0:int, end:int, ch:int) -> int =
+fn gar_find_ch(p:int, i0:int, end:int, ch:int) -> int =
   end <= i0 ? end :
-  let r = iterate(find_ch_step, end - i0, 0 - 1, p + i0, ch) in
+  let r = iterate(gar_find_ch_step, end - i0, 0 - 1, p + i0, ch) in
   r < 0 ? end : (i0 + r);
 
 fn rfind_sl_step(st:int, i:int, p:int, n:int) -> int =
@@ -760,18 +760,18 @@ fn rfind_sl_step(st:int, i:int, p:int, n:int) -> int =
 fn gar_rfind_slash(p:int, i0:int) -> int =
   i0 < 0 ? (0 - 1) : iterate(rfind_sl_step, i0 + 1, 0 - 1, p, i0 + 1);
 
-fn match_at_step(ok:int, i:int, hay:int, ndl:int, nlen:int) -> int =
+fn gar_match_at_step(ok:int, i:int, hay:int, ndl:int, nlen:int) -> int =
   (ok == 0 || i >= nlen) ? ok : (ub(hay, i) == ub(ndl, i) ? 1 : 0);
-fn match_at(hay:int, pos:int, ndl:int, nlen:int, i:int) -> int =
-  nlen <= 0 ? 1 : iterate(match_at_step, nlen, 1, hay + pos, ndl, nlen);
+fn gar_match_at(hay:int, pos:int, ndl:int, nlen:int, i:int) -> int =
+  nlen <= 0 ? 1 : iterate(gar_match_at_step, nlen, 1, hay + pos, ndl, nlen);
 
-fn find_sub_step(st:int, pos:int, hay:int, ndl:int, nlen:int) -> int =
-  st != 0 ? st : match_at(hay, pos, ndl, nlen, 0);
-fn find_sub(hay:int, hlen:int, ndl:int, nlen:int, pos:int) -> int =
-  hlen < nlen ? 0 : iterate(find_sub_step, hlen - nlen + 1, 0, hay, ndl, nlen);
+fn gar_find_sub_step(st:int, pos:int, hay:int, ndl:int, nlen:int) -> int =
+  st != 0 ? st : gar_match_at(hay, pos, ndl, nlen, 0);
+fn gar_find_sub(hay:int, hlen:int, ndl:int, nlen:int, pos:int) -> int =
+  hlen < nlen ? 0 : iterate(gar_find_sub_step, hlen - nlen + 1, 0, hay, ndl, nlen);
 
 // Inlined arena_score_kernel.gs
-fn arena_score(exp_v:int, got_v:int, dms:int, ams:int, ebytes:int) -> int =
+fn gar_arena_score(exp_v:int, got_v:int, dms:int, ams:int, ebytes:int) -> int =
   exp_v != got_v ? 0 :
   let lat_b = ams <= dms ? 100 : (ams <= (dms * 2) ? 50 : 0) in
   let sz_b = ebytes <= 8192 ? 50 : 0 in
@@ -785,14 +785,14 @@ fn score_ok(cs:int, bs:int, drop:int) -> int =
 
 // /proc/uptime -> monotonic centiseconds * 10 = ms
 effect(fs_ro, fs_rw, mmap)
-fn now_ms(ctx:int) -> int =
+fn gar_now_ms(ctx:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   let b = bslice_get_u64_le(ctx, 112) in
   let fd = sys_openat(0 - 100, s + O_uptime(), 0, 0) in
   fd < 0 ? 0 :
-  let n = rd_all(fd, b, 128, 0) in
+  let n = gar_rd_all(fd, b, 128, 0) in
   let c = sys_close(fd + (n & 0)) in
-  let dot = find_ch(b, 0, n, 46) in
+  let dot = gar_find_ch(b, 0, n, 46) in
   let sec = parse_i64_slice(b, 0, dot, 0) in
   let cs = (dot + 2 < n) ? ((ub(b, dot + 1) - 48) * 10 + (ub(b, dot + 2) - 48)) : 0 in
   (sec * 1000 + cs * 10) + (c & 0);
@@ -829,7 +829,7 @@ fn run_proc(ctx:int, argv:int, envp:int, in_b:int, in_len:int, merge_err:int) ->
     let c2 = in_len > 0 ? sys_close(ir + (c1 & 0)) : (0 + (c1 & 0)) in
     let wi = in_len > 0 ? sys_write(iw + (c2 & 0), in_b, in_len) : (0 + (c2 & 0)) in
     let c3 = in_len > 0 ? sys_close(iw + (wi & 0)) : (0 + (wi & 0)) in
-    let n = rd_all(pr + (c3 & 0), out_b, 1048576, 0) in
+    let n = gar_rd_all(pr + (c3 & 0), out_b, 1048576, 0) in
     let c0 = sys_close(pr + (n & 0)) in
     let wp = sys_wait4(pid + (c0 & 0), wstat, 0, 0) in
     let raw = bslice_get_u32_le(wstat + (wp & 0), 0) in
@@ -840,7 +840,7 @@ fn run_proc(ctx:int, argv:int, envp:int, in_b:int, in_len:int, merge_err:int) ->
 
 // Run gs_sha256.elf on file path, writes 64-byte hex digest + NUL into dst
 effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap)
-fn sha256_file(ctx:int, path:int, dst:int) -> int =
+fn gar_sha256_file(ctx:int, path:int, dst:int) -> int =
   let argv = bslice_get_u64_le(ctx, 136) in
   let env_e = bslice_get_u64_le(ctx, 152) in
   let out_b = bslice_get_u64_le(ctx, 120) in
@@ -848,30 +848,30 @@ fn sha256_file(ctx:int, path:int, dst:int) -> int =
   let rc = run_proc(ctx + (u & 0), argv, env_e, 0, 0, 0) in
   let n = bslice_get_u64_le(ctx, 224) in
   rc != 0 || n < 64 ? (0 - 1) :
-  (let c = cpy(dst, out_b, 64, 0) in
-   let z = wb(dst, 64, 0) in
+  (let c = gar_cpy(dst, out_b, 64, 0) in
+   let z = gar_wb(dst, 64, 0) in
    64 + ((c + z) & 0));
 
 effect(fs_ro, fs_rw)
 fn copy_file(src:int, dst:int, buf:int, cap:int) -> int =
-  let n = read_file(src, buf, cap) in
-  n < 0 ? (0 - 1) : write_file(dst, buf, n);
+  let n = gar_read_file(src, buf, cap) in
+  n < 0 ? (0 - 1) : gar_write_file(dst, buf, n);
 
 effect(mmap, fs_ro, fs_rw) fn skip_tab_step(st:int, k:int, b:int, end:int) -> int =
-  st >= end ? end : find_ch(b, st, end, 9) + 1;
+  st >= end ? end : gar_find_ch(b, st, end, 9) + 1;
 fn skip_tabs(b:int, i:int, end:int, rem:int) -> int =
   rem <= 0 ? i :
   let p = rem == 1 ? i : iterate(skip_tab_step, rem - 1, i, b, end) in
-  find_ch(b, p, end, 9);
+  gar_find_ch(b, p, end, 9);
 
 fn make_c12_step(st:int, k:int, in_b:int, in_len:int, out_b:int) -> int =
   let i = st >> 32 in
   let o = st & 4294967295 in
   i >= in_len ? st :
-  let nl = find_ch(in_b, i, in_len, 10) in
+  let nl = gar_find_ch(in_b, i, in_len, 10) in
   let c12_end = skip_tabs(in_b, i, nl, 12) in
-  let w = cpy(out_b + o, in_b + i, c12_end - i, 0) in
-  let z = wb(out_b + o + w, 0, 10) in
+  let w = gar_cpy(out_b + o, in_b + i, c12_end - i, 0) in
+  let z = gar_wb(out_b + o + w, 0, 10) in
   (((nl + 1) << 32) | (o + w + 1)) + (z & 0);
 fn make_c12(in_b:int, in_len:int, out_b:int) -> int =
   let st = iterate(make_c12_step, 2048, 0, in_b, in_len, out_b) in
@@ -881,24 +881,24 @@ fn make_c12(in_b:int, in_len:int, out_b:int) -> int =
 fn parse_report(b:int, blen:int, stats:int) -> int =
   let z = bslice_put_u64_le_ret(stats, 0, 0) + bslice_put_u64_le_ret(stats, 8, 0) + bslice_put_u64_le_ret(stats, 16, 0) +
           bslice_put_u64_le_ret(stats, 24, 0) + bslice_put_u64_le_ret(stats, 32, 0) + bslice_put_u64_le_ret(stats, 40, 0) + bslice_put_u64_le_ret(stats, 48, 0) in
-  let nl = find_ch(b, 0, blen, 10) in
+  let nl = gar_find_ch(b, 0, blen, 10) in
   parse_report_go(b, blen, nl + 1, stats + (z & 0));
 fn parse_report_step(i:int, k:int, b:int, blen:int, stats:int) -> int =
   i >= blen ? i :
-  let nl = find_ch(b, i, blen, 10) in
+  let nl = gar_find_ch(b, i, blen, 10) in
   nl <= i ? (nl + 1) :
-  let t1 = find_ch(b, i, nl, 9) in
-  let t2 = find_ch(b, t1 + 1, nl, 9) in
-  let t3 = find_ch(b, t2 + 1, nl, 9) in
-  let t4 = find_ch(b, t3 + 1, nl, 9) in
-  let t5 = find_ch(b, t4 + 1, nl, 9) in
-  let t6 = find_ch(b, t5 + 1, nl, 9) in
-  let t7 = find_ch(b, t6 + 1, nl, 9) in
-  let t8 = find_ch(b, t7 + 1, nl, 9) in
-  let t9 = find_ch(b, t8 + 1, nl, 9) in
-  let t10 = find_ch(b, t9 + 1, nl, 9) in
-  let t11 = find_ch(b, t10 + 1, nl, 9) in
-  let t12 = find_ch(b, t11 + 1, nl, 9) in
+  let t1 = gar_find_ch(b, i, nl, 9) in
+  let t2 = gar_find_ch(b, t1 + 1, nl, 9) in
+  let t3 = gar_find_ch(b, t2 + 1, nl, 9) in
+  let t4 = gar_find_ch(b, t3 + 1, nl, 9) in
+  let t5 = gar_find_ch(b, t4 + 1, nl, 9) in
+  let t6 = gar_find_ch(b, t5 + 1, nl, 9) in
+  let t7 = gar_find_ch(b, t6 + 1, nl, 9) in
+  let t8 = gar_find_ch(b, t7 + 1, nl, 9) in
+  let t9 = gar_find_ch(b, t8 + 1, nl, 9) in
+  let t10 = gar_find_ch(b, t9 + 1, nl, 9) in
+  let t11 = gar_find_ch(b, t10 + 1, nl, 9) in
+  let t12 = gar_find_ch(b, t11 + 1, nl, 9) in
   let u = bslice_put_u64_le_ret(stats, 0, bslice_get_u64_le(stats, 0) + 1) +
           bslice_put_u64_le_ret(stats, 8, bslice_get_u64_le(stats, 8) + parse_signed_slice(b, t5 + 1, t6)) +
           bslice_put_u64_le_ret(stats, 16, bslice_get_u64_le(stats, 16) + parse_signed_slice(b, t6 + 1, t7)) +
@@ -913,10 +913,10 @@ fn parse_report_go(b:int, blen:int, i0:int, stats:int) -> int =
 fn fail_2(p1:int, p2:int, rc:int) -> int =
   let a = emit_c(2, p1) in
   let b = emit_c(2, p2) in
-  let c = wr_all(2, p1 - (p1 & 0), 0) in
+  let c = gar_wr_all(2, p1 - (p1 & 0), 0) in
   let d = sys_exit(rc + ((a + b + c) & 0)) in d;
 
-fn emit_nl(fd:int, s:int) -> int = wr_all(fd, s + O_nl(), 1);
+fn emit_nl(fd:int, s:int) -> int = gar_wr_all(fd, s + gar_O_nl(), 1);
 
 fn fail_kv(ctx:int, p1:int, v1:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
@@ -941,17 +941,17 @@ fn check_regression(ctx:int, cand_path:int) -> int =
   let sh1 = bslice_get_u64_le(ctx, 256) in
   let sh2 = bslice_get_u64_le(ctx, 264) in
   let st = bslice_get_u64_le(ctx, 384) in
-  file_exists(bf) == 0 ? fail_kv(ctx, s + O_p_miss_base(), bf) :
-  file_exists(bs) == 0 ? fail_kv(ctx, s + O_p_miss_sums(), bs) :
-  let sn = read_file(bs, b_buf, 4096) in
+  gar_file_exists(bf) == 0 ? fail_kv(ctx, s + O_p_miss_base(), bf) :
+  gar_file_exists(bs) == 0 ? fail_kv(ctx, s + O_p_miss_sums(), bs) :
+  let sn = gar_read_file(bs, b_buf, 4096) in
   sn <= 0 ? fail_kv(ctx, s + O_p_emp_sums(), bs) :
-  let sp = find_ch(b_buf, 0, sn, 32) in
+  let sp = gar_find_ch(b_buf, 0, sn, 32) in
   let exp_len = sp in
   exp_len <= 0 ? fail_kv(ctx, s + O_p_emp_sums(), bs) :
-  let z1 = cpy(sh1, b_buf, exp_len, 0) in
-  let z2 = wb(sh1, exp_len, 0) in
-  let sr = sha256_file(ctx + ((z1 + z2) & 0), bf, sh2) in
-  (sr < 0 || cstreq(sh1, sh2, 0) == 0) ? (
+  let z1 = gar_cpy(sh1, b_buf, exp_len, 0) in
+  let z2 = gar_wb(sh1, exp_len, 0) in
+  let sr = gar_sha256_file(ctx + ((z1 + z2) & 0), bf, sh2) in
+  (sr < 0 || gar_cstreq(sh1, sh2, 0) == 0) ? (
     let a = emit_c(2, s + O_p_bad_sums()) in
     let b = emit_c(2, sh1) in
     let c = emit_c(2, s + O_p_act()) in
@@ -959,7 +959,7 @@ fn check_regression(ctx:int, cand_path:int) -> int =
     let e = emit_nl(2, s) in
     sys_exit(1 + ((a + b + c + d + e) & 0))
   ) :
-  file_exists(cand_path) == 0 ? fail_kv(ctx, s + O_p_miss_cand(), cand_path) :
+  gar_file_exists(cand_path) == 0 ? fail_kv(ctx, s + O_p_miss_cand(), cand_path) :
   check_reg_body(ctx, bf, cand_path, st);
 
 effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap)
@@ -971,10 +971,10 @@ fn check_reg_body(ctx:int, bf:int, cf:int, st:int) -> int =
   let bs_arr = st in
   let cs_arr = st + 64 in
   let c_buf = bslice_get_u64_le(ctx, 120) in
-  let bn = read_file(bf, b_buf, 524288) in
+  let bn = gar_read_file(bf, b_buf, 524288) in
   let p1 = parse_report(b_buf, bn, bs_arr) in
   let bc12n = make_c12(b_buf, bn, b_c12) in
-  let cn = read_file(cf, c_buf, 524288) in
+  let cn = gar_read_file(cf, c_buf, 524288) in
   let p2 = parse_report(c_buf, cn, cs_arr) in
   let cc12n = make_c12(c_buf, cn, c_c12) in
   let bt = bslice_get_u64_le(bs_arr + (p1 & 0), 0) in
@@ -990,18 +990,18 @@ fn check_reg_body(ctx:int, bf:int, cf:int, st:int) -> int =
   let cb = bslice_get_u64_le(cs_arr + (p2 & 0), 48) in
   let sc = b_buf + 524288 in
   (bt == 0 || ct != bt) ? (
-    let w = emit_c(2, s + O_p_cnt_mm()) + emit_i64(2, ct, sc) + emit_c(2, s + O_p_base_eq()) + emit_i64(2, bt, sc) + emit_nl(2, s) in
+    let w = emit_c(2, s + O_p_cnt_mm()) + gar_emit_i64(2, ct, sc) + emit_c(2, s + O_p_base_eq()) + gar_emit_i64(2, bt, sc) + emit_nl(2, s) in
     sys_exit(1 + ((w + p2) & 0))
   ) :
   (cdok != ct || caok != ct || caj != ct) ? (
-    let w = emit_c(2, s + O_p_pass_loss()) + emit_i64(2, cdok, sc) + emit_c(2, s + gar_O_slash()) + emit_i64(2, ct, sc) +
-            emit_c(2, s + O_p_autofix_eq()) + emit_i64(2, caok, sc) + emit_c(2, s + gar_O_slash()) + emit_i64(2, ct, sc) +
-            emit_c(2, s + O_p_json_eq()) + emit_i64(2, caj, sc) + emit_c(2, s + gar_O_slash()) + emit_i64(2, ct, sc) + emit_nl(2, s) in
+    let w = emit_c(2, s + O_p_pass_loss()) + gar_emit_i64(2, cdok, sc) + emit_c(2, s + gar_O_slash()) + gar_emit_i64(2, ct, sc) +
+            emit_c(2, s + O_p_autofix_eq()) + gar_emit_i64(2, caok, sc) + emit_c(2, s + gar_O_slash()) + gar_emit_i64(2, ct, sc) +
+            emit_c(2, s + O_p_json_eq()) + gar_emit_i64(2, caj, sc) + emit_c(2, s + gar_O_slash()) + gar_emit_i64(2, ct, sc) + emit_nl(2, s) in
     sys_exit(1 + (w & 0))
   ) :
   (cd < bd || cd != ct) ? (
-    let w = emit_c(2, s + O_p_det_loss()) + emit_i64(2, cd, sc) + emit_c(2, s + gar_O_slash()) + emit_i64(2, ct, sc) +
-            emit_c(2, s + O_p_base_eq()) + emit_i64(2, bd, sc) + emit_c(2, s + gar_O_slash()) + emit_i64(2, bt, sc) + emit_nl(2, s) in
+    let w = emit_c(2, s + O_p_det_loss()) + gar_emit_i64(2, cd, sc) + emit_c(2, s + gar_O_slash()) + gar_emit_i64(2, ct, sc) +
+            emit_c(2, s + O_p_base_eq()) + gar_emit_i64(2, bd, sc) + emit_c(2, s + gar_O_slash()) + gar_emit_i64(2, bt, sc) + emit_nl(2, s) in
     sys_exit(1 + (w & 0))
   ) :
   check_reg_sha(ctx, bc12n, cc12n, bs_arr, cs_arr, sc);
@@ -1020,13 +1020,13 @@ fn check_reg_sha(ctx:int, bc12n:int, cc12n:int, bs_arr:int, cs_arr:int, sc:int) 
   let bpl2 = gar_cat_c(bp, bpl, s + O_bdet_name()) in
   let cpl = gar_cat_c(cp, 0, wd) in
   let cpl2 = gar_cat_c(cp, cpl, s + O_cdet_name()) in
-  let w1 = write_file(bp, b_c12, bc12n) in
-  let w2 = write_file(cp, c_c12, cc12n) in
-  let r1 = sha256_file(ctx + ((w1 + w2 + bpl2 + cpl2) & 0), bp, sh1) in
-  let r2 = sha256_file(ctx + (r1 & 0), cp, sh2) in
+  let w1 = gar_write_file(bp, b_c12, bc12n) in
+  let w2 = gar_write_file(cp, c_c12, cc12n) in
+  let r1 = gar_sha256_file(ctx + ((w1 + w2 + bpl2 + cpl2) & 0), bp, sh1) in
+  let r2 = gar_sha256_file(ctx + (r1 & 0), cp, sh2) in
   let u1 = sys_unlinkat(0 - 100, bp, 0) in
   let u2 = sys_unlinkat(0 - 100, cp, 0) in
-  let sha_ok = (r1 >= 0 && r2 >= 0 && cstreq(sh1, sh2, 0) == 1) ? 1 : 0 in
+  let sha_ok = (r1 >= 0 && r2 >= 0 && gar_cstreq(sh1, sh2, 0) == 1) ? 1 : 0 in
   let allow = bslice_get_u64_le(ctx, 88) in
   (sha_ok == 0 && allow == 0) ? (
     let w = emit_c(2, s + O_p_sha_drift()) + emit_c(2, sh2) + emit_c(2, s + O_p_base_eq()) + emit_c(2, sh1) + emit_nl(2, s) in
@@ -1051,21 +1051,21 @@ fn check_reg_limits(ctx:int, bs_arr:int, cs_arr:int, sha_ok:int, sc:int) -> int 
   let sflr = bsc - drop in
   let sdlt = csc - bsc in
   bytes_ok(cb, bb, pct) == 0 ? (
-    let w = emit_c(2, s + O_p_bytes_gr()) + emit_i64(2, cb, sc) + emit_c(2, s + O_p_lim_eq()) + emit_i64(2, blim, sc) +
-            emit_c(2, s + O_p_base_eq()) + emit_i64(2, bb, sc) + emit_c(2, s + O_p_delta_eq()) + emit_i64(2, bdlt, sc) + emit_nl(2, s) in
+    let w = emit_c(2, s + O_p_bytes_gr()) + gar_emit_i64(2, cb, sc) + emit_c(2, s + O_p_lim_eq()) + gar_emit_i64(2, blim, sc) +
+            emit_c(2, s + O_p_base_eq()) + gar_emit_i64(2, bb, sc) + emit_c(2, s + O_p_delta_eq()) + gar_emit_i64(2, bdlt, sc) + emit_nl(2, s) in
     sys_exit(1 + (w & 0))
   ) :
   score_ok(csc, bsc, drop) == 0 ? (
-    let w = emit_c(2, s + O_p_score_dr()) + emit_i64(2, csc, sc) + emit_c(2, s + O_p_floor_eq()) + emit_i64(2, sflr, sc) +
-            emit_c(2, s + O_p_base_eq()) + emit_i64(2, bsc, sc) + emit_c(2, s + O_p_delta_eq()) + emit_i64(2, sdlt, sc) + emit_nl(2, s) in
+    let w = emit_c(2, s + O_p_score_dr()) + gar_emit_i64(2, csc, sc) + emit_c(2, s + O_p_floor_eq()) + gar_emit_i64(2, sflr, sc) +
+            emit_c(2, s + O_p_base_eq()) + gar_emit_i64(2, bsc, sc) + emit_c(2, s + O_p_delta_eq()) + gar_emit_i64(2, sdlt, sc) + emit_nl(2, s) in
     sys_exit(1 + (w & 0))
   ) :
-  let w = emit_c(1, s + O_p_reg_ok()) + emit_i64(1, ct, sc) + emit_c(1, s + gar_O_slash()) + emit_i64(1, bt, sc) +
-          emit_c(1, s + O_p_dm_eq()) + emit_i64(1, cd, sc) + emit_c(1, s + gar_O_slash()) + emit_i64(1, bd, sc) +
-          emit_c(1, s + O_p_sc_eq()) + emit_i64(1, csc, sc) + emit_c(1, s + O_p_bsc_eq()) + emit_i64(1, bsc, sc) +
-          emit_c(1, s + O_p_scd_eq()) + emit_i64(1, sdlt, sc) + emit_c(1, s + O_p_eb_eq()) + emit_i64(1, cb, sc) +
-          emit_c(1, s + O_p_bb_eq()) + emit_i64(1, bb, sc) + emit_c(1, s + O_p_bd_eq()) + emit_i64(1, bdlt, sc) +
-          emit_c(1, s + O_p_sm_eq()) + emit_i64(1, sha_ok, sc) + emit_c(1, s + O_p_reg_tail()) in
+  let w = emit_c(1, s + O_p_reg_ok()) + gar_emit_i64(1, ct, sc) + emit_c(1, s + gar_O_slash()) + gar_emit_i64(1, bt, sc) +
+          emit_c(1, s + O_p_dm_eq()) + gar_emit_i64(1, cd, sc) + emit_c(1, s + gar_O_slash()) + gar_emit_i64(1, bd, sc) +
+          emit_c(1, s + O_p_sc_eq()) + gar_emit_i64(1, csc, sc) + emit_c(1, s + O_p_bsc_eq()) + gar_emit_i64(1, bsc, sc) +
+          emit_c(1, s + O_p_scd_eq()) + gar_emit_i64(1, sdlt, sc) + emit_c(1, s + O_p_eb_eq()) + gar_emit_i64(1, cb, sc) +
+          emit_c(1, s + O_p_bb_eq()) + gar_emit_i64(1, bb, sc) + emit_c(1, s + O_p_bd_eq()) + gar_emit_i64(1, bdlt, sc) +
+          emit_c(1, s + O_p_sm_eq()) + gar_emit_i64(1, sha_ok, sc) + emit_c(1, s + O_p_reg_tail()) in
   (w & 0);
 
 // Run compiled 2-scalar i64 zero-libc task ELF under empty env
@@ -1141,7 +1141,7 @@ fn run_one_task(ctx:int, id_p:int, dom_p:int, a_val:int, b_val:int, exp_v:int) -
   let sl2 = gar_cat_c(src, sl, s + gar_O_slash()) in
   let sl3 = gar_cat_c(src, sl2, id_p) in
   let sl4 = gar_cat_c(src, sl3, s + O_sfx_gs()) in
-  file_exists(src + (sl4 & 0)) == 0 ? fail_kv(ctx, s + O_p_miss_src(), src) :
+  gar_file_exists(src + (sl4 & 0)) == 0 ? fail_kv(ctx, s + O_p_miss_src(), src) :
   let dl = gar_cat_c(d_elf, 0, wd) in
   let dl2 = gar_cat_c(d_elf, dl, s + gar_O_slash()) in
   let dl3 = gar_cat_c(d_elf, dl2, id_p) in
@@ -1154,26 +1154,26 @@ fn run_one_task(ctx:int, id_p:int, dom_p:int, a_val:int, b_val:int, exp_v:int) -
   let ael2 = gar_cat_c(a_elf, ael, s + gar_O_slash()) in
   let ael3 = gar_cat_c(a_elf, ael2, id_p) in
   let ael4 = gar_cat_c(a_elf, ael3, s + O_sfx_ael()) in
-  let t0 = now_ms(ctx + ((dl4 + al4 + ael4) & 0)) in
+  let t0 = gar_now_ms(ctx + ((dl4 + al4 + ael4) & 0)) in
   let br = run_gs_build(ctx, src, d_elf) in
-  let d_ms = now_ms(ctx + (br & 0)) - t0 in
+  let d_ms = gar_now_ms(ctx + (br & 0)) - t0 in
   let d_bytes = file_size(d_elf, bslice_get_u64_le(ctx, 384)) in
-  let ds_r = sha256_file(ctx + (d_bytes & 0), d_elf, d_sha) in
+  let ds_r = gar_sha256_file(ctx + (d_bytes & 0), d_elf, d_sha) in
   let d_got = run_task_elf(ctx + (ds_r & 0), d_elf, a_val, b_val) in
   let d_ok = d_got == exp_v ? 1 : 0 in
-  let t1 = now_ms(ctx + (d_ok & 0)) in
+  let t1 = gar_now_ms(ctx + (d_ok & 0)) in
   let jr = run_gs_autofix(ctx, src, 1) in
-  let a_jok = (jr == 0 && find_sub(bslice_get_u64_le(ctx, 120), bslice_get_u64_le(ctx, 224), s + O_ok_true(), L_ok_true(), 0) == 1) ? 1 : 0 in
+  let a_jok = (jr == 0 && gar_find_sub(bslice_get_u64_le(ctx, 120), bslice_get_u64_le(ctx, 224), s + O_ok_true(), L_ok_true(), 0) == 1) ? 1 : 0 in
   let ar = run_gs_autofix(ctx + (a_jok & 0), src, 0) in
-  let aw = write_file(a_src, bslice_get_u64_le(ctx, 120), bslice_get_u64_le(ctx, 224) + (ar & 0)) in
+  let aw = gar_write_file(a_src, bslice_get_u64_le(ctx, 120), bslice_get_u64_le(ctx, 224) + (ar & 0)) in
   let abr = run_gs_build(ctx + (aw & 0), a_src, a_elf) in
-  let a_ms = now_ms(ctx + (abr & 0)) - t1 in
+  let a_ms = gar_now_ms(ctx + (abr & 0)) - t1 in
   let a_bytes = file_size(a_elf, bslice_get_u64_le(ctx, 384)) in
-  let as_r = sha256_file(ctx + (a_bytes & 0), a_elf, a_sha) in
+  let as_r = gar_sha256_file(ctx + (a_bytes & 0), a_elf, a_sha) in
   let a_got = run_task_elf(ctx + (as_r & 0), a_elf, a_val, b_val) in
   let a_ok = (a_got == exp_v && a_jok == 1) ? 1 : 0 in
-  let det = cstreq(d_sha, a_sha, 0) in
-  let sc = arena_score(exp_v, a_got, d_ms, a_ms, a_bytes) in
+  let det = gar_cstreq(d_sha, a_sha, 0) in
+  let sc = gar_arena_score(exp_v, a_got, d_ms, a_ms, a_bytes) in
   let rm1 = sys_unlinkat(0 - 100, d_elf, 0) in
   let rm2 = sys_unlinkat(0 - 100, a_src, 0) in
   let rm3 = sys_unlinkat(0 - 100, a_elf, 0) in
@@ -1192,7 +1192,7 @@ fn run_one_task(ctx:int, id_p:int, dom_p:int, a_val:int, b_val:int, exp_v:int) -
 fn gar_append_ch(ctx:int, ch:int) -> int =
   let rb = bslice_get_u64_le(ctx, 272) in
   let rl = bslice_get_u64_le(ctx, 280) in
-  let w = wb(rb, rl, ch) in
+  let w = gar_wb(rb, rl, ch) in
   bslice_put_u64_le_ret(ctx, 280, rl + 1 + (w & 0));
 fn append_c(ctx:int, p:int) -> int =
   let rb = bslice_get_u64_le(ctx, 272) in
@@ -1227,16 +1227,16 @@ fn tasks_step(pos:int, k:int, ctx:int) -> int =
   let tb = bslice_get_u64_le(ctx, 304) in
   let tl = bslice_get_u64_le(ctx, 312) in
   pos >= tl ? pos :
-  let nl = find_ch(tb, pos, tl, 10) in
+  let nl = gar_find_ch(tb, pos, tl, 10) in
   let c0 = ub(tb, pos) in
   (nl <= pos || c0 == 35) ? (nl + 1) :
   let lim = bslice_get_u64_le(ctx, 96) in
   let tot = bslice_get_u64_le(ctx, 160) in
   (lim > 0 && tot >= lim) ? tl :
-  let t1 = find_ch(tb, pos, nl, 9) in
-  let t2 = find_ch(tb, t1 + 1, nl, 9) in
-  let t3 = find_ch(tb, t2 + 1, nl, 9) in
-  let t4 = find_ch(tb, t3 + 1, nl, 9) in
+  let t1 = gar_find_ch(tb, pos, nl, 9) in
+  let t2 = gar_find_ch(tb, t1 + 1, nl, 9) in
+  let t3 = gar_find_ch(tb, t2 + 1, nl, 9) in
+  let t4 = gar_find_ch(tb, t3 + 1, nl, 9) in
   let id_p = bslice_get_u64_le(ctx, 128) + 1024 in
   let dom_p = id_p + 256 in
   let w1 = gar_cat_n(id_p, 0, tb + pos, t1 - pos) in
@@ -1253,11 +1253,11 @@ effect(fs_ro, fs_rw, proc, mmap)
 fn run_arena_report(ctx:int, rep_path:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   let tf = bslice_get_u64_le(ctx, 16) in
-  file_exists(tf) == 0 ? fail_kv(ctx, s + O_p_miss_tasks(), tf) :
+  gar_file_exists(tf) == 0 ? fail_kv(ctx, s + O_p_miss_tasks(), tf) :
   let tb = bslice_get_u64_le(ctx, 304) in
-  let tn = read_file(tf, tb, 262144) in
+  let tn = gar_read_file(tf, tb, 262144) in
   let tdir = bslice_get_u64_le(ctx, 360) in
-  let sl = gar_rfind_slash(tf, cstrlen(tf, 0) - 1) in
+  let sl = gar_rfind_slash(tf, gar_cstrlen(tf, 0) - 1) in
   let td = sl >= 0 ? gar_cat_n(tdir, 0, tf, sl) : gar_cat_c(tdir, 0, s + gar_O_dot()) in
   let u = bslice_put_u64_le_ret(ctx, 312, tn) + bslice_put_u64_le_ret(ctx, 280, 0) +
           bslice_put_u64_le_ret(ctx, 160, 0) + bslice_put_u64_le_ret(ctx, 168, 0) + bslice_put_u64_le_ret(ctx, 176, 0) +
@@ -1265,31 +1265,31 @@ fn run_arena_report(ctx:int, rep_path:int) -> int =
           bslice_put_u64_le_ret(ctx, 208, 0) + bslice_put_u64_le_ret(ctx, 216, 0) in
   let h = append_c(ctx + ((u + td) & 0), s + O_hdr_tsv()) in
   let lp = tasks_loop(ctx + (h & 0), 0) in
-  write_file(rep_path, bslice_get_u64_le(ctx, 272), bslice_get_u64_le(ctx, 280) + (lp & 0));
+  gar_write_file(rep_path, bslice_get_u64_le(ctx, 272), bslice_get_u64_le(ctx, 280) + (lp & 0));
 
 fn is_kv_flag(s:int, arg:int) -> int =
-  (cstreq(arg, s + O_f_tasks(), 0) == 1 ||
-   cstreq(arg, s + gar_O_f_out(), 0) == 1 ||
-   cstreq(arg, s + O_f_base(), 0) == 1 ||
-   cstreq(arg, s + O_f_sums(), 0) == 1 ||
-   cstreq(arg, s + O_f_cand(), 0) == 1 ||
-   cstreq(arg, s + O_f_mbp(), 0) == 1 ||
-   cstreq(arg, s + O_f_msd(), 0) == 1 ||
-   cstreq(arg, s + O_f_lim(), 0) == 1) ? 1 : 0;
+  (gar_cstreq(arg, s + O_f_tasks(), 0) == 1 ||
+   gar_cstreq(arg, s + gar_O_f_out(), 0) == 1 ||
+   gar_cstreq(arg, s + O_f_base(), 0) == 1 ||
+   gar_cstreq(arg, s + O_f_sums(), 0) == 1 ||
+   gar_cstreq(arg, s + O_f_cand(), 0) == 1 ||
+   gar_cstreq(arg, s + O_f_mbp(), 0) == 1 ||
+   gar_cstreq(arg, s + O_f_msd(), 0) == 1 ||
+   gar_cstreq(arg, s + O_f_lim(), 0) == 1) ? 1 : 0;
 
 fn parse_arg_kv(ctx:int, arg:int, i:int, ac:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   is_kv_flag(s, arg) == 0 ? fail_kv2(ctx, s + O_p_unk(), arg, 2) :
   i + 1 >= ac ? fail_kv2(ctx, s + O_p_miss_arg(), arg, 2) :
   let v = cli_argv_ptr(i + 1) in
-  cstreq(arg, s + O_f_tasks(), 0) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 16, v) in (i + 2) + (u & 0)) :
-  cstreq(arg, s + gar_O_f_out(), 0) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 24, v) in (i + 2) + (u & 0)) :
-  cstreq(arg, s + O_f_base(), 0) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 48, v) in (i + 2) + (u & 0)) :
-  cstreq(arg, s + O_f_sums(), 0) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 56, v) in (i + 2) + (u & 0)) :
-  cstreq(arg, s + O_f_cand(), 0) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 64, v) in (i + 2) + (u & 0)) :
-  cstreq(arg, s + O_f_mbp(), 0) == 1 ? (gar_is_uint_s(v, 0) == 0 ? fail_kv2(ctx, s + O_p_inv_pct(), v, 2) : (let u = bslice_put_u64_le_ret(ctx, 72, parse_i64(v)) in (i + 2) + (u & 0))) :
-  cstreq(arg, s + O_f_msd(), 0) == 1 ? (gar_is_uint_s(v, 0) == 0 ? fail_kv2(ctx, s + O_p_inv_drop(), v, 2) : (let u = bslice_put_u64_le_ret(ctx, 80, parse_i64(v)) in (i + 2) + (u & 0))) :
-  (let u = bslice_put_u64_le_ret(ctx, 96, parse_i64(v)) in (i + 2) + (u & 0));
+  gar_cstreq(arg, s + O_f_tasks(), 0) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 16, v) in (i + 2) + (u & 0)) :
+  gar_cstreq(arg, s + gar_O_f_out(), 0) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 24, v) in (i + 2) + (u & 0)) :
+  gar_cstreq(arg, s + O_f_base(), 0) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 48, v) in (i + 2) + (u & 0)) :
+  gar_cstreq(arg, s + O_f_sums(), 0) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 56, v) in (i + 2) + (u & 0)) :
+  gar_cstreq(arg, s + O_f_cand(), 0) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 64, v) in (i + 2) + (u & 0)) :
+  gar_cstreq(arg, s + O_f_mbp(), 0) == 1 ? (gar_is_uint_s(v, 0) == 0 ? fail_kv2(ctx, s + O_p_inv_pct(), v, 2) : (let u = bslice_put_u64_le_ret(ctx, 72, gar_parse_i64(v)) in (i + 2) + (u & 0))) :
+  gar_cstreq(arg, s + O_f_msd(), 0) == 1 ? (gar_is_uint_s(v, 0) == 0 ? fail_kv2(ctx, s + O_p_inv_drop(), v, 2) : (let u = bslice_put_u64_le_ret(ctx, 80, gar_parse_i64(v)) in (i + 2) + (u & 0))) :
+  (let u = bslice_put_u64_le_ret(ctx, 96, gar_parse_i64(v)) in (i + 2) + (u & 0));
 
 effect(mmap)
 fn is_selftest_flag(p:int) -> int =
@@ -1319,33 +1319,33 @@ fn run_arena_selftest(ctx:int, arg:int) -> int =
   let b = bslice_get_u64_le(ctx, 128) + 4096 in
   let sc = bslice_get_u64_le(ctx, 128) + 8192 in
   let l1 = cat_i64(b, 0, 2026, sc) in
-  let c1 = (l1 == 4 && parse_i64(b) == 2026) ? 1 : 0 in
+  let c1 = (l1 == 4 && gar_parse_i64(b) == 2026) ? 1 : 0 in
   let c2 = gar_is_uint_s(b, 0) == 1 ? 1 : 0 in
   let u3 = buf_set_byte(b, 2, 97) in
   let c3 = gar_is_uint_s(b + (u3 & 0), 0) == 0 ? 1 : 0 in
-  let c4 = cstrlen(arg, 0) == 11 ? 1 : 0 in
-  let c5 = cstreq(arg, arg, 0) == 1 ? 1 : 0 in
+  let c4 = gar_cstrlen(arg, 0) == 11 ? 1 : 0 in
+  let c5 = gar_cstreq(arg, arg, 0) == 1 ? 1 : 0 in
   let u6 = buf_set_byte(b, 0, 52) + buf_set_byte(b, 1, 50) + buf_set_byte(b, 2, 0) in
-  let c6 = parse_i64(b + (u6 & 0)) == 42 ? 1 : 0 in
+  let c6 = gar_parse_i64(b + (u6 & 0)) == 42 ? 1 : 0 in
   let pass = c1 + c2 + c3 + c4 + c5 + c6 in
-  pass == 6 ? (let n = put_st_ok(b) in let w = wr_all(1, b, n) in sys_exit(w & 0)) : sys_exit(1);
+  pass == 6 ? (let n = put_st_ok(b) in let w = gar_wr_all(1, b, n) in sys_exit(w & 0)) : sys_exit(1);
 
-fn parse_args_step(i:int, k:int, ctx:int, ac:int) -> int =
+fn gar_parse_args_step(i:int, k:int, ctx:int, ac:int) -> int =
   i >= ac ? i :
   let s = bslice_get_u64_le(ctx, 0) in
   let arg = cli_argv_ptr(i) in
   is_selftest_flag(arg) == 1 ? run_arena_selftest(ctx, arg) :
-  (cstreq(arg, s + O_f_help(), 0) == 1 || cstreq(arg, s + O_f_h(), 0) == 1) ?
-    (let w = emit_c(1, s + O_usage()) in sys_exit(w & 0)) :
-  cstreq(arg, s + O_f_rec(), 0) == 1 ?
+  (gar_cstreq(arg, s + gar_O_f_help(), 0) == 1 || gar_cstreq(arg, s + gar_O_f_h(), 0) == 1) ?
+    (let w = emit_c(1, s + gar_O_usage()) in sys_exit(w & 0)) :
+  gar_cstreq(arg, s + O_f_rec(), 0) == 1 ?
     (let u = bslice_put_u64_le_ret(ctx, 32, 1) in (i + 1) + (u & 0)) :
-  cstreq(arg, s + O_f_chk(), 0) == 1 ?
+  gar_cstreq(arg, s + O_f_chk(), 0) == 1 ?
     (let u = bslice_put_u64_le_ret(ctx, 40, 1) in (i + 1) + (u & 0)) :
-  cstreq(arg, s + O_f_asd(), 0) == 1 ?
+  gar_cstreq(arg, s + O_f_asd(), 0) == 1 ?
     (let u = bslice_put_u64_le_ret(ctx, 88, 1) in (i + 1) + (u & 0)) :
   parse_arg_kv(ctx, arg, i, ac);
 fn parse_args(ctx:int, i0:int, ac:int) -> int =
-  ac <= i0 ? 0 : iterate(parse_args_step, ac - i0, i0, ctx, ac);
+  ac <= i0 ? 0 : iterate(gar_parse_args_step, ac - i0, i0, ctx, ac);
 
 effect(read, write, fork, execve, wait4, getpid, mmap)
 fn record_evo(ctx:int, rep_path:int) -> int =
@@ -1356,14 +1356,14 @@ fn record_evo(ctx:int, rep_path:int) -> int =
   let mk = sys_mkdirat(0 - 100, ed, 493) in
   let cp = copy_file(rep_path, et, bslice_get_u64_le(ctx, 112) + (mk & 0), 524288) in
   let sh = bslice_get_u64_le(ctx, 256) in
-  let sr = sha256_file(ctx + (cp & 0), et, sh) in
+  let sr = gar_sha256_file(ctx + (cp & 0), et, sh) in
   let sb = bslice_get_u64_le(ctx, 128) + 12288 in
   let l1 = gar_cat_c(sb, 0, sh) in
   let l2 = gar_cat_c(sb, l1, s + O_p_sum_sep()) in
-  write_file(es, sb, l2 + (sr & 0));
+  gar_write_file(es, sb, l2 + (sr & 0));
 
-fn derive_root(dst:int, argv0:int, s:int) -> int =
-  let sl1 = gar_rfind_slash(argv0, cstrlen(argv0, 0) - 1) in
+fn gar_derive_root(dst:int, argv0:int, s:int) -> int =
+  let sl1 = gar_rfind_slash(argv0, gar_cstrlen(argv0, 0) - 1) in
   sl1 < 0 ? gar_cat_c(dst, 0, s + gar_O_dot()) :
   let sl2 = gar_rfind_slash(argv0, sl1 - 1) in
   sl2 < 0 ? gar_cat_c(dst, 0, s + gar_O_dot()) :
@@ -1372,7 +1372,7 @@ fn derive_root(dst:int, argv0:int, s:int) -> int =
   (sl3 == 0 ? gar_cat_c(dst, 0, s + gar_O_slash()) : gar_cat_n(dst, 0, argv0, sl3));
 
 effect(read, write, fork, execve, wait4, getpid, mmap)
-fn run_main(ctx:int) -> int =
+fn gar_run_main(ctx:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   let wd = bslice_get_u64_le(ctx, 104) in
   let mk = sys_mkdirat(0 - 100, wd, 493) in
@@ -1412,20 +1412,20 @@ fn run_main(ctx:int) -> int =
     let ams = bslice_get_u64_le(ctx + ev, 208) in
     let bs = bslice_get_u64_le(ctx + ev, 216) in
     (tot == 0 || dp != tot || ap != tot || dm != tot) ? (
-      let w = emit_c(2, s + O_p_ar_fail()) + emit_i64(2, tot, sc) +
-              emit_c(2, s + O_p_dp_eq()) + emit_i64(2, dp, sc) + emit_c(2, s + gar_O_slash()) + emit_i64(2, tot, sc) +
-              emit_c(2, s + O_p_ap_eq()) + emit_i64(2, ap, sc) + emit_c(2, s + gar_O_slash()) + emit_i64(2, tot, sc) +
-              emit_c(2, s + O_p_dm_eq()) + emit_i64(2, dm, sc) + emit_c(2, s + gar_O_slash()) + emit_i64(2, tot, sc) + emit_nl(2, s) in
+      let w = emit_c(2, s + O_p_ar_fail()) + gar_emit_i64(2, tot, sc) +
+              emit_c(2, s + O_p_dp_eq()) + gar_emit_i64(2, dp, sc) + emit_c(2, s + gar_O_slash()) + gar_emit_i64(2, tot, sc) +
+              emit_c(2, s + O_p_ap_eq()) + gar_emit_i64(2, ap, sc) + emit_c(2, s + gar_O_slash()) + gar_emit_i64(2, tot, sc) +
+              emit_c(2, s + O_p_dm_eq()) + gar_emit_i64(2, dm, sc) + emit_c(2, s + gar_O_slash()) + gar_emit_i64(2, tot, sc) + emit_nl(2, s) in
       sys_exit(1 + ((w + re + u1 + u2) & 0))
     ) : (
-      let w = emit_c(1, s + O_p_ar_ok()) + emit_i64(1, tot, sc) + emit_c(1, s + gar_O_slash()) + emit_i64(1, tot, sc) +
-              emit_c(1, s + O_p_dp_eq()) + emit_i64(1, dp, sc) + emit_c(1, s + gar_O_slash()) + emit_i64(1, tot, sc) +
-              emit_c(1, s + O_p_ap_eq()) + emit_i64(1, ap, sc) + emit_c(1, s + gar_O_slash()) + emit_i64(1, tot, sc) +
-              emit_c(1, s + O_p_dm_eq()) + emit_i64(1, dm, sc) + emit_c(1, s + gar_O_slash()) + emit_i64(1, tot, sc) +
-              emit_c(1, s + O_p_sc_eq()) + emit_i64(1, ss, sc) +
-              emit_c(1, s + O_p_dms_eq()) + emit_i64(1, dms, sc) +
-              emit_c(1, s + O_p_ams_eq()) + emit_i64(1, ams, sc) +
-              emit_c(1, s + O_p_ebs_eq()) + emit_i64(1, bs, sc) +
+      let w = emit_c(1, s + O_p_ar_ok()) + gar_emit_i64(1, tot, sc) + emit_c(1, s + gar_O_slash()) + gar_emit_i64(1, tot, sc) +
+              emit_c(1, s + O_p_dp_eq()) + gar_emit_i64(1, dp, sc) + emit_c(1, s + gar_O_slash()) + gar_emit_i64(1, tot, sc) +
+              emit_c(1, s + O_p_ap_eq()) + gar_emit_i64(1, ap, sc) + emit_c(1, s + gar_O_slash()) + gar_emit_i64(1, tot, sc) +
+              emit_c(1, s + O_p_dm_eq()) + gar_emit_i64(1, dm, sc) + emit_c(1, s + gar_O_slash()) + gar_emit_i64(1, tot, sc) +
+              emit_c(1, s + O_p_sc_eq()) + gar_emit_i64(1, ss, sc) +
+              emit_c(1, s + O_p_dms_eq()) + gar_emit_i64(1, dms, sc) +
+              emit_c(1, s + O_p_ams_eq()) + gar_emit_i64(1, ams, sc) +
+              emit_c(1, s + O_p_ebs_eq()) + gar_emit_i64(1, bs, sc) +
               emit_c(1, s + O_p_ar_tail()) in
       sys_exit(0 + ((w + re + u1 + u2) & 0))
     )
@@ -1444,16 +1444,16 @@ fn init_ctx_paths(ctx:int, s:int, paths:int) -> int =
   let es = paths + 4096 in
   let wd = paths + 4608 in
   let tdir = paths + 5120 in
-  let dr = derive_root(root, cli_argv_ptr(0), s) in
-  let p1 = build_path2(tf, root + (dr & 0), s + O_tasks_rel(), s + O_nl() + 1) in
-  let p2 = build_path2(bf, root, s + O_base_rel(), s + O_nl() + 1) in
-  let p3 = build_path2(bs, root, s + O_sums_rel(), s + O_nl() + 1) in
-  let p4 = build_path2(gs_p, root, s + O_gs_rel(), s + O_nl() + 1) in
-  let p5 = build_path2(sh_p, root, s + gar_O_sha_rel(), s + O_nl() + 1) in
-  let p6 = build_path2(ed, root, s + O_evo_dir_rel(), s + O_nl() + 1) in
+  let dr = gar_derive_root(root, cli_argv_ptr(0), s) in
+  let p1 = build_path2(tf, root + (dr & 0), s + O_tasks_rel(), s + gar_O_nl() + 1) in
+  let p2 = build_path2(bf, root, s + O_base_rel(), s + gar_O_nl() + 1) in
+  let p3 = build_path2(bs, root, s + O_sums_rel(), s + gar_O_nl() + 1) in
+  let p4 = build_path2(gs_p, root, s + O_gs_rel(), s + gar_O_nl() + 1) in
+  let p5 = build_path2(sh_p, root, s + gar_O_sha_rel(), s + gar_O_nl() + 1) in
+  let p6 = build_path2(ed, root, s + O_evo_dir_rel(), s + gar_O_nl() + 1) in
   let p7 = build_path2(et, ed, s + gar_O_slash(), s + O_evo_tsv_name()) in
   let p8 = build_path2(es, ed, s + gar_O_slash(), s + O_sums_rel() + 19) in
-  let wdl1 = gar_cat_c(wd, 0, s + O_tmp_pfx()) in
+  let wdl1 = gar_cat_c(wd, 0, s + gar_O_tmp_pfx()) in
   let wdl2 = cat_i64(wd, wdl1, sys_getpid(), ctx + 16384) in
   bslice_put_u64_le_ret(ctx, 8, root) + bslice_put_u64_le_ret(ctx, 16, tf) + bslice_put_u64_le_ret(ctx, 48, bf) + bslice_put_u64_le_ret(ctx, 56, bs) +
   bslice_put_u64_le_ret(ctx, 104, wd) + bslice_put_u64_le_ret(ctx, 320, gs_p) + bslice_put_u64_le_ret(ctx, 328, sh_p) +
@@ -1477,8 +1477,8 @@ fn main(argc_in:int) -> int =
   let mem = sys_mmap_rw(4194304) in
   let ctx = mem in
   let s = mem + 512 in
-  let is = init_strs(s) in
+  let is = gar_init_strs(s) in
   let u1 = init_ctx_bufs(ctx + (is & 0), mem, s) in
   let u2 = init_ctx_paths(ctx + (u1 & 0), s, s + 2624) in
   let pa = parse_args(ctx + (u2 & 0), 1, cli_argc()) in
-  run_main(ctx + (pa & 0));
+  gar_run_main(ctx + (pa & 0));
