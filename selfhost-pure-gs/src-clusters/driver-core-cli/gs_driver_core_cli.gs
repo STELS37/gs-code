@@ -961,7 +961,6 @@ fn cmd_bootstrap(m:int, argc:int) -> int =
   okv == 1 ? (0 + ((_cl + write_all(1, o_out(m), lit_boot_done(o_out(m)) - 1)) & 0)) : (1 + _cl);
 
 // ---- main ----
-effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, rename, mkdirat, getpid, exit_group)
 // Stage 2.2: --diag=json flag, i64 idiv/mod guards, 7+ arg frame offsets, multiline 64-arg sig check.
 effect(mmap)
 fn lit_cmd_diag_json(b:int) -> int =
@@ -982,6 +981,7 @@ fn dcli_arg_stack_offset(arity:int, i:int) -> int =
 fn dcli_fn_sig_valid_multiline(has_arrow:int, has_eq:int, param_count:int) -> int =
   (has_arrow == 1 && has_eq == 1 && param_count >= 0 && param_count <= 64) ? 1 : 0;
 
+effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, rename, mkdirat, getpid, exit_group)
 fn main(argc_in:int) -> int =
   let m = sys_mmap_rw(8388608) in
   m <= 0 ? sys_exit(1) :
