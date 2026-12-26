@@ -1,8 +1,10 @@
 // Slteshka Migration v4 — Module 1: Compact Flat Bitfield Codec Helpers
 // Pure zero-libc GS (no /, no %, no libc, zero dead helpers)
 
+/// Subtracts sub from val when cond is nonzero, else returns val.
 fn slt_sub_if(x:int, p:int) -> int = x >= p ? x - p : x;
 
+/// Shifts u12 value right by 6 bits masked to 6 bits.
 fn w22_slteshka_security_engine_v102_e32de7_slt_shr6_u12(x:int) -> int =
   let r1 = slt_sub_if(x, 2048) in
   let b5 = r1 != x ? 1 : 0 in
@@ -17,15 +19,18 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_shr6_u12(x:int) -> int =
   let b0 = r5 >= 64 ? 1 : 0 in
   b5 * 32 + b4 * 16 + b3 * 8 + b2 * 4 + b1 * 2 + b0;
 
+/// Selects v3 decision code based on condition flag.
 fn w22_slteshka_security_engine_v102_e32de7_slt_pick_v3(cur:int, dom:int, code:int) -> int =
   cur != 0 ? cur : (code != 0 ? dom * 10000 + code * 100 : 0);
 
+/// Selects v3 gate outcome code based on check mask.
 fn w22_slteshka_security_engine_v102_e32de7_slt_pick_gate_v3(cur:int, gid:int, code:int, limit:int) -> int =
   cur != 0 ? cur : (code < limit ? (10 + gid) * 10000 + code * 100 : 0);
 // Slteshka Migration v2 — Module 2: Multi-Tenant RBAC & MFA Step-Up Gate
 // Parity with slteshka_tenant_rbac_gate.gs
 // Return: 0 = ALLOW, 1..6 = DENY reason code
 
+/// Evaluates RBAC role/permission policy for v3 security engine.
 fn w22_slteshka_security_engine_v102_e32de7_slt_rbac_eval(
   same_tenant:int,
   valid_ids:int,
@@ -46,6 +51,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_rbac_eval(
 // Parity with slteshka_session_token_gate.gs
 // Return: 0 = ALLOW, 2..6 = DENY reason code
 
+/// Evaluates session token validity and expiry policy.
 fn slt_session_eval(
   revoked:int,
   clock_ok:int,
@@ -63,6 +69,7 @@ fn slt_session_eval(
 // Parity with slteshka_idempotency_replay.gs and slteshka_rate_limit_quota.gs
 // Return: 0 = ALLOW, >0 = DENY reason code
 
+/// Evaluates request idempotency replay guard policy.
 fn slt_idempotency_eval(
   entry_status:int,
   is_expired:int,
@@ -74,6 +81,7 @@ fn slt_idempotency_eval(
     ((entry_status == 1 || entry_status == 2) && is_expired == 0 && same_hash == 0 ? 2 :
     (entry_status == 1 && is_expired == 0 && same_hash == 1 ? 3 : 0));
 
+/// Evaluates per-tenant request/byte quota limit policy.
 fn w22_slteshka_security_engine_v102_e32de7_slt_quota_eval(
   used_count:int,
   req_cost:int,
@@ -93,6 +101,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_quota_eval(
 // Parity with slteshka_webhook_hmac_gate.gs and slteshka_approval_quorum_gate.gs
 // Return: 0 = ALLOW, >0 = DENY reason code
 
+/// Evaluates webhook signature and freshness policy.
 fn slt_webhook_eval(
   endpoint_active:int,
   ip_allowed:int,
@@ -107,6 +116,7 @@ fn slt_webhook_eval(
     (skew_ok == 0 ? 5 :
     (size_tier == 3 ? 6 : 0))));
 
+/// Evaluates multi-party approval quorum threshold policy.
 fn w22_slteshka_security_engine_v102_e32de7_slt_quorum_eval(
   expired:int,
   has_veto:int,
@@ -126,6 +136,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_quorum_eval(
 // Slteshka Migration v2 — Module 6: Packed Security Policy Gates #105-#116
 // Derived from slteshka_security_engine_v2.gs (12 gates, 3 packed 24-bit words)
 
+/// Evaluates composite v3 security gate bitmask.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_gate_v3(gid:int, bits:int) -> int
   ensures result >= 0 && result <= 5
   = let b5 = bits >= 32 ? 1 : 0 in
@@ -151,6 +162,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_gate_v3(gid:int, bits:int) 
     (gid == 11 ? (b0 == 1 ? 0 : (b1 == 1 ? 1 : (b5 == 1 ? 2 : (b2 == 0 ? 3 : (b3 == 0 || b4 == 0 ? 4 : 5))))) :
     (b2 == 0 ? 0 : (b0 == 0 || b1 == 0 ? 1 : (b4 == 1 ? 2 : (b3 == 0 ? 3 : (b5 == 0 ? 4 : 5)))))))))))))));
 
+/// Executes one quad-packed policy evaluation step for v3 engine.
 fn w22_slteshka_security_engine_v102_e32de7_slt_quad_step_v3(cur:int, base_gid:int, word:int, limit:int) -> int =
   let w1 = slt_sub_if(word, 8388608) in
   let b11 = w1 != word ? 1 : 0 in
@@ -202,11 +214,13 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_quad_step_v3(cur:int, base_gid:i
 //   ALLOW   = 3000000 + adv_dom   * 10000 + code * 100 + 1
 //   CLEAN   = 3000051
 
+/// Finalizes v3 security engine verdict and status code.
 fn w22_slteshka_security_engine_v102_e32de7_slt_finalize_v3(deny:int, adv:int, enforce:int) -> int =
   enforce == 1 ?
     (deny != 0 ? 3000000 + deny : (adv != 0 ? 3000001 + adv : 3000051)) :
     (adv != 0 ? 3000001 + adv : 3000051);
 
+/// Evaluates combined RBAC, session, and idempotency checks.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_rbac_sess_idem(rbac_word:int) -> int =
   let w1 = slt_sub_if(rbac_word, 8388608) in
   let b11 = w1 != rbac_word ? 1 : 0 in
@@ -261,6 +275,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_rbac_sess_idem(rbac_word:in
   let p2 = w22_slteshka_security_engine_v102_e32de7_slt_pick_v3(p1, 2, c2) in
   w22_slteshka_security_engine_v102_e32de7_slt_pick_v3(p2, 3, c3);
 
+/// Evaluates combined quota, webhook, and quorum checks.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_quota_wh_quorum(qw_word:int, qm_lo:int) -> int =
   let w22 = slt_sub_if(qw_word, 8388608) in
   let q_b23 = w22 != qw_word ? 1 : 0 in
@@ -317,6 +332,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_quota_wh_quorum(qw_word:int
   let p4 = w22_slteshka_security_engine_v102_e32de7_slt_pick_v3(0, 4, c4) in
   w22_slteshka_security_engine_v102_e32de7_slt_pick_v3(p4, 5, c5);
 
+/// Evaluates standalone quorum approval check.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_quorum_only(qm_lo:int) -> int =
   let m13 = slt_sub_if(qm_lo, 16384) in
   let m_b14 = m13 != qm_lo ? 1 : 0 in
@@ -357,6 +373,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_quorum_only(qm_lo:int) -> i
 // Parity with slteshka_export_dlp_gate.gs (#70) & slteshka_session_anomaly_gate.gs (#69)
 // Strictly flat fn helpers (no /, no %, no libc), direct peel via mod_codec::slt_sub_if
 
+/// Evaluates high-order DLP exfiltration prevention rules.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_dlp_hi(w:int) -> int =
   let w1 = slt_sub_if(w, 8589934592) in
   let w2 = slt_sub_if(w1, 4294967296) in
@@ -382,6 +399,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_dlp_hi(w:int) -> int =
     let c8 = w5 != w4 ? 1 : (eff_risk >= 70 ? 3 : (eff_risk >= 40 ? 2 : 0)) in
     c8 != 0 ? 80000 + c8 * 100 : 0;
 
+/// Masks lower 19 bits of a policy flag word.
 fn w22_slteshka_security_engine_v102_e32de7_slt_mask_lo19(w:int) -> int =
   let w1 = slt_sub_if(w, 8589934592) in
   let w2 = slt_sub_if(w1, 4294967296) in
@@ -403,6 +421,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_mask_lo19(w:int) -> int =
 // and slteshka_artifact_signing_gate.gs (Domain 10)
 // Strictly flat fn helpers (no /, no %, no libc), direct peel via mod_codec::slt_sub_if
 
+/// Evaluates high-order v5 security engine policy flags.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_v5_hi(w:int) -> int =
   let w1 = slt_sub_if(w, 281474976710656) in
   let w2 = slt_sub_if(w1, 140737488355328) in
@@ -432,6 +451,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_v5_hi(w:int) -> int =
       (w3 != w2 ? 6 : 0))))) in
     c10 != 0 ? 100000 + c10 * 100 : 0;
 
+/// Masks lower 35 bits of a policy flag word.
 fn w22_slteshka_security_engine_v102_e32de7_slt_mask_lo35(w:int) -> int =
   let w1 = slt_sub_if(w, 281474976710656) in
   let w2 = slt_sub_if(w1, 140737488355328) in
@@ -453,6 +473,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_mask_lo35(w:int) -> int =
 // Strictly flat fn helpers (no /, no %, no libc), direct peel via mod_codec::slt_sub_if
 // Encoded as 230000 + c11*100 and 240000 + c12*100 (collision-free with gates g1..g12 in 110000..220500)
 
+/// Evaluates high-order v6 security engine policy flags.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_v6_hi(w:int) -> int
   ensures result >= 0 && result <= 240500
   =
@@ -480,6 +501,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_v6_hi(w:int) -> int
       (w2 == w1 ? 5 : 0)))) in
     c12 != 0 ? 240000 + c12 * 100 : 0;
 
+/// Masks lower 50 bits of a policy flag word.
 fn w22_slteshka_security_engine_v102_e32de7_slt_mask_lo50(w:int) -> int
   ensures result >= 0
   =
@@ -500,6 +522,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_mask_lo50(w:int) -> int
 // Domain 14 (260100..260500): quota_webhook_word bits 26..31 (enabled by qw bit 25 = 33554432)
 // Strictly flat fn helpers (no /, no %, no libc), direct peel via mod_codec::slt_sub_if
 
+/// Evaluates D13 security policy checks for sbom.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d13_sbom(w:int) -> int
   ensures result >= 0 && result <= 250600
   =
@@ -516,6 +539,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d13_sbom(w:int) -> int
     (w1 == w ? 6 : 0))))) in
   c13 != 0 ? 250000 + c13 * 100 : 0;
 
+/// Evaluates D14 security policy checks for quarantine.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d14_quarantine(w:int) -> int
   ensures result >= 0 && result <= 260500
   =
@@ -529,6 +553,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d14_quarantine(w:int) -> in
     (w5 < 67108864 ? 0 : (w2 != w1 ? 3 : 4))) in
   c14 != 0 ? 260000 + c14 * 100 : (w3 != w2 ? 260500 : 0);
 
+/// Masks lower 25 bits of a 32-bit unsigned policy word.
 fn w22_slteshka_security_engine_v102_e32de7_slt_mask_lo25_u32(w:int) -> int
   ensures result >= 0
   =
@@ -544,6 +569,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_mask_lo25_u32(w:int) -> int
 // Domain 16 (280100..280600): g5_8 bits 26..31 (enabled by g5_8 bit 25 = 33554432)
 // Strictly flat fn helpers (no /, no %, no libc), reuses mod_sbom_quarantine::slt_mask_lo25_u32
 
+/// Evaluates D15 security policy checks for mtls.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d15_mtls(w:int) -> int
   ensures result >= 0 && result <= 270600
   =
@@ -560,6 +586,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d15_mtls(w:int) -> int
     (w2 != w1 ? 6 : 0))))) in
   c15 != 0 ? 270000 + c15 * 100 : 0;
 
+/// Evaluates D16 security policy checks for egress cap.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d16_egress_cap(w:int) -> int
   ensures result >= 0 && result <= 280600
   =
@@ -581,6 +608,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d16_egress_cap(w:int) -> in
 // Enabled by g9_12 bit 25 = 33554432; bit 24 = 16777216 is sentinel -> 99000
 // Strictly flat fn helpers (no /, no %, no libc), reuses mod_sbom_quarantine::slt_mask_lo25_u32
 
+/// Evaluates D17 security policy checks for cfg drift.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d17_cfg_drift(w:int) -> int
   ensures result >= 0 && result <= 290300
   =
@@ -594,6 +622,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d17_cfg_drift(w:int) -> int
     (w4 != w3 ? 3 : 0)) in
   c17 != 0 ? 290000 + c17 * 100 : 0;
 
+/// Evaluates D18 security policy checks for bruteforce.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d18_bruteforce(w:int) -> int
   ensures result >= 0 && result <= 300300
   =
@@ -610,6 +639,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d18_bruteforce(w:int) -> in
 // Domain 20 (320100..320300): v10_word bits 4..6 (secret_leak_hit, payload_signed_ok, redaction_ok)
 // Strictly flat fn helpers (no /, no %, no libc)
 
+/// Validates v10 security policy bitmask invariants.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_v10_valid(w:int) -> int
   ensures result == 0 || result == 1
   =
@@ -623,6 +653,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_v10_valid(w:int) -> int
   let u6 = slt_sub_if(u5, 2) in
   u6 == 1 ? 1 : 0);
 
+/// Evaluates D19 security policy checks for ssrf.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d19_ssrf(w:int) -> int
   ensures result >= 0 && result <= 310300
   =
@@ -637,6 +668,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d19_ssrf(w:int) -> int
     (u4 == u3 ? 3 : 0)) in
   c19 != 0 ? 310000 + c19 * 100 : 0;
 
+/// Evaluates D20 security policy checks for dlp redact.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d20_dlp_redact(w:int) -> int
   ensures result >= 0 && result <= 320300
   =
@@ -653,6 +685,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d20_dlp_redact(w:int) -> in
 // Domain 22 (340100..340300): v10_word bits 29..31 (kill_switch_on, anomaly_burst, ks_cooldown_active)
 // Strictly flat fn helpers (no /, no %, no libc), reuses mod_sbom_quarantine::slt_mask_lo25_u32
 
+/// Evaluates D21 security policy checks for supply pin.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d21_supply_pin(w:int) -> int
   ensures result >= 0 && result <= 330300
   =
@@ -666,6 +699,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d21_supply_pin(w:int) -> in
     (w4 == w3 ? 3 : 0)) in
   c21 != 0 ? 330000 + c21 * 100 : 0;
 
+/// Evaluates D22 security policy checks for killswitch.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d22_killswitch(w:int) -> int
   ensures result >= 0 && result <= 340300
   =
@@ -682,6 +716,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d22_killswitch(w:int) -> in
 // Domain 24 (360100..360300): v12_word bits 4..6 (cross_tenant_hit, sandbox_bound_ok, ns_isolated_ok)
 // Strictly flat fn helpers (no /, no %, no libc), reuses mod_ssrf_egress_dlp::slt_eval_v10_valid
 
+/// Evaluates D23 security policy checks for crl ocsp.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d23_crl_ocsp(w:int) -> int
   ensures result >= 0 && result <= 350300
   =
@@ -696,6 +731,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d23_crl_ocsp(w:int) -> int
     (u4 == u3 ? 3 : 0)) in
   c23 != 0 ? 350000 + c23 * 100 : 0;
 
+/// Evaluates D24 security policy checks for tenant sandbox.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d24_tenant_sandbox(w:int) -> int
   ensures result >= 0 && result <= 360300
   =
@@ -712,6 +748,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d24_tenant_sandbox(w:int) -
 // Domain 26 (380100..380300): v12_word bits 29..31 (burst_contain_on, rate_anomaly_hit, quarantine_hold)
 // Strictly flat fn helpers (no /, no %, no libc), reuses mod_sbom_quarantine::slt_mask_lo25_u32
 
+/// Evaluates D25 security policy checks for attest.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d25_attest(w:int) -> int
   ensures result >= 0 && result <= 370300
   =
@@ -725,6 +762,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d25_attest(w:int) -> int
     (w4 == w3 ? 3 : 0)) in
   c25 != 0 ? 370000 + c25 * 100 : 0;
 
+/// Evaluates D26 security policy checks for burst contain.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d26_burst_contain(w:int) -> int
   ensures result >= 0 && result <= 380300
   =
@@ -741,6 +779,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d26_burst_contain(w:int) ->
 // Domain 28 (400100..400300): v14_word bits 4..6 (exfil_chan_hit, out_win_ok, dns_tunnel_ok)
 // Strictly flat fn helpers (no /, no %, no libc), reuses mod_ssrf_egress_dlp::slt_eval_v10_valid
 
+/// Evaluates D27 security policy checks for policy drift.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d27_policy_drift(w:int) -> int
   ensures result >= 0 && result <= 390300
   =
@@ -755,6 +794,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d27_policy_drift(w:int) -> 
     (u4 == u3 ? 3 : 0)) in
   c27 != 0 ? 390000 + c27 * 100 : 0;
 
+/// Evaluates D28 security policy checks for exfil win.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d28_exfil_win(w:int) -> int
   ensures result >= 0 && result <= 400300
   =
@@ -771,6 +811,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d28_exfil_win(w:int) -> int
 // Domain 30 (420100..420300): v14_word bits 29..31 (syscall_over, priv_drop_miss, seccomp_breach)
 // Strictly flat fn helpers (no /, no %, no libc), reuses mod_sbom_quarantine::slt_mask_lo25_u32
 
+/// Evaluates D29 security policy checks for sbom prov.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d29_sbom_prov(w:int) -> int
   ensures result >= 0 && result <= 410300
   =
@@ -784,6 +825,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d29_sbom_prov(w:int) -> int
     (w4 == w3 ? 3 : 0)) in
   c29 != 0 ? 410000 + c29 * 100 : 0;
 
+/// Evaluates D30 security policy checks for syscall priv.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d30_syscall_priv(w:int) -> int
   ensures result >= 0 && result <= 420300
   =
@@ -800,6 +842,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d30_syscall_priv(w:int) -> 
 // Domain 32 (440100..440300): v16_word bits 4..6 (ipc_bound_hit, peer_cred_ok, sbx_epoch_ok)
 // Strictly flat fn helpers (no /, no %, no libc), reuses mod_ssrf_egress_dlp::slt_eval_v10_valid
 
+/// Evaluates D31 security policy checks for mem rop.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d31_mem_rop(w:int) -> int
   ensures result >= 0 && result <= 430300
   =
@@ -814,6 +857,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d31_mem_rop(w:int) -> int
     (u4 == u3 ? 3 : 0)) in
   c31 != 0 ? 430000 + c31 * 100 : 0;
 
+/// Evaluates D32 security policy checks for ipc seal.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d32_ipc_seal(w:int) -> int
   ensures result >= 0 && result <= 440300
   =
@@ -830,6 +874,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d32_ipc_seal(w:int) -> int
 // Domain 34 (460100..460300): v16_word bits 29..31 (keyrot_overdue, nonce_reuse, replay_win_hit)
 // Strictly flat fn helpers (no /, no %, no libc), reuses mod_sbom_quarantine::slt_mask_lo25_u32
 
+/// Evaluates D33 security policy checks for audit chain.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d33_audit_chain(w:int) -> int
   ensures result >= 0 && result <= 450300
   =
@@ -843,6 +888,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d33_audit_chain(w:int) -> i
     (w4 == w3 ? 3 : 0)) in
   c33 != 0 ? 450000 + c33 * 100 : 0;
 
+/// Evaluates D34 security policy checks for keyrot replay.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d34_keyrot_replay(w:int) -> int
   ensures result >= 0 && result <= 460300
   =
@@ -859,6 +905,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d34_keyrot_replay(w:int) ->
 // Domain 36 (480100..480300): v18_word bits 4..6 (enclave_dbg_on, quote_fresh_ok, tcb_rev_ok)
 // Strictly flat fn helpers (no /, no %, no libc), reuses mod_ssrf_egress_dlp::slt_eval_v10_valid
 
+/// Evaluates D35 security policy checks for fw pcr.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d35_fw_pcr(w:int) -> int
   ensures result >= 0 && result <= 470300
   =
@@ -873,6 +920,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d35_fw_pcr(w:int) -> int
     (u4 == u3 ? 3 : 0)) in
   c35 != 0 ? 470000 + c35 * 100 : 0;
 
+/// Evaluates D36 security policy checks for enclave attest.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d36_enclave_attest(w:int) -> int
   ensures result >= 0 && result <= 480300
   =
@@ -889,6 +937,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d36_enclave_attest(w:int) -
 // Domain 38 (500100..500300): v18_word bits 29..31 (iommu_bypass, dma_remap_miss, pcie_pt_breach)
 // Strictly flat fn helpers (no /, no %, no libc), reuses mod_sbom_quarantine::slt_mask_lo25_u32
 
+/// Evaluates D37 security policy checks for kmod ebpf.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d37_kmod_ebpf(w:int) -> int
   ensures result >= 0 && result <= 490300
   =
@@ -902,6 +951,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d37_kmod_ebpf(w:int) -> int
     (w4 == w3 ? 3 : 0)) in
   c37 != 0 ? 490000 + c37 * 100 : 0;
 
+/// Evaluates D38 security policy checks for iommu dma.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d38_iommu_dma(w:int) -> int
   ensures result >= 0 && result <= 500300
   =
@@ -918,6 +968,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d38_iommu_dma(w:int) -> int
 // Domain 40 (520100..520300): v20_word bits 4..6 (tamper_latch, wdt_ok, thermal_ok)
 // Strictly flat fn helpers (no /, no %, no libc), reuses mod_ssrf_egress_dlp::slt_eval_v10_valid
 
+/// Evaluates D39 security policy checks for tls egress.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d39_tls_egress(w:int) -> int
   ensures result >= 0 && result <= 510300
   =
@@ -932,6 +983,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d39_tls_egress(w:int) -> in
     (u4 == u3 ? 3 : 0)) in
   c39 != 0 ? 510000 + c39 * 100 : 0;
 
+/// Evaluates D40 security policy checks for hw wdt.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d40_hw_wdt(w:int) -> int
   ensures result >= 0 && result <= 520300
   =
@@ -948,6 +1000,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d40_hw_wdt(w:int) -> int
 // Domain 42 (540100..540300): v20_word bits 29..31 (rekor_stale, cosign_bad, slsa_miss)
 // Strictly flat fn helpers (no /, no %, no libc), reuses mod_sbom_quarantine::slt_mask_lo25_u32
 
+/// Evaluates D41 security policy checks for cgroup ns.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d41_cgroup_ns(w:int) -> int
   ensures result >= 0 && result <= 530300
   =
@@ -961,6 +1014,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d41_cgroup_ns(w:int) -> int
     (w4 == w3 ? 3 : 0)) in
   c41 != 0 ? 530000 + c41 * 100 : 0;
 
+/// Evaluates D42 security policy checks for sigstore rekor.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d42_sigstore_rekor(w:int) -> int
   ensures result >= 0 && result <= 540300
   =
@@ -977,6 +1031,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d42_sigstore_rekor(w:int) -
 // Domain 44 (560100..560300): v22_word bits 4..6 (zeroize_miss, ct_ok, cflush_ok)
 // Strictly flat fn helpers (no /, no %, no libc), reuses mod_ssrf_egress_dlp::slt_eval_v10_valid
 
+/// Evaluates D43 security policy checks for mte pac.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d43_mte_pac(w:int) -> int
   ensures result >= 0 && result <= 550300
   =
@@ -991,6 +1046,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d43_mte_pac(w:int) -> int
     (u4 == u3 ? 3 : 0)) in
   c43 != 0 ? 550000 + c43 * 100 : 0;
 
+/// Evaluates D44 security policy checks for zeroize ct.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d44_zeroize_ct(w:int) -> int
   ensures result >= 0 && result <= 560300
   =
@@ -1007,6 +1063,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d44_zeroize_ct(w:int) -> in
 // Domain 46 (580100..580300): v22_word bits 29..31 (merkle_bad, clk_rollbk, log_trunc)
 // Strictly flat fn helpers (no /, no %, no libc), reuses mod_sbom_quarantine::slt_mask_lo25_u32
 
+/// Evaluates D45 security policy checks for tee attest.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d45_tee_attest(w:int) -> int
   ensures result >= 0 && result <= 570300
   =
@@ -1020,6 +1077,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d45_tee_attest(w:int) -> in
     (w4 == w3 ? 3 : 0)) in
   c45 != 0 ? 570000 + c45 * 100 : 0;
 
+/// Evaluates D46 security policy checks for merkle clock.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d46_merkle_clock(w:int) -> int
   ensures result >= 0 && result <= 580300
   =
@@ -1036,6 +1094,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d46_merkle_clock(w:int) -> 
 // Domain 48 (600100..600300): v24_word bits 4..6 (lp_sig_miss, ktaint_ok, rt_att_ok)
 // Strictly flat fn helpers (no /, no %, no libc), reuses mod_ssrf_egress_dlp::slt_eval_v10_valid
 
+/// Evaluates D47 security policy checks for pqc kem.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d47_pqc_kem(w:int) -> int
   ensures result >= 0 && result <= 590300
   =
@@ -1050,6 +1109,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d47_pqc_kem(w:int) -> int
     (u4 == u3 ? 3 : 0)) in
   c47 != 0 ? 590000 + c47 * 100 : 0;
 
+/// Evaluates D48 security policy checks for livepatch taint.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d48_livepatch_taint(w:int) -> int
   ensures result >= 0 && result <= 600300
   =
@@ -1066,6 +1126,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d48_livepatch_taint(w:int) 
 // Domain 50 (620100..620300): v24_word bits 29..31 (res_viol, wm_miss, m50_lock)
 // Strictly flat fn helpers (no /, no %, no libc), reuses mod_sbom_quarantine::slt_mask_lo25_u32
 
+/// Evaluates D49 security policy checks for slsa repro.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d49_slsa_repro(w:int) -> int
   ensures result >= 0 && result <= 610300
   =
@@ -1079,6 +1140,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d49_slsa_repro(w:int) -> in
     (w4 == w3 ? 3 : 0)) in
   c49 != 0 ? 610000 + c49 * 100 : 0;
 
+/// Evaluates D50 security policy checks for residency wm.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d50_residency_wm(w:int) -> int
   ensures result >= 0 && result <= 620300
   =
@@ -1095,6 +1157,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d50_residency_wm(w:int) -> 
 // Domain 52 (640100..640300): v26_word bits 4..6 (ebpf_vrf_bad, lsm_hook_ok, bpf_sig_ok)
 // Strictly flat fn helpers (no /, no %, no libc), reuses mod_ssrf_egress_dlp::slt_eval_v10_valid
 
+/// Evaluates D51 security policy checks for gpu iommu.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d51_gpu_iommu(w:int) -> int
   ensures result >= 0 && result <= 630300
   =
@@ -1109,6 +1172,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d51_gpu_iommu(w:int) -> int
     (u4 == u3 ? 3 : 0)) in
   c51 != 0 ? 630000 + c51 * 100 : 0;
 
+/// Evaluates D52 security policy checks for ebpf lsm.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d52_ebpf_lsm(w:int) -> int
   ensures result >= 0 && result <= 640300
   =
@@ -1125,6 +1189,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d52_ebpf_lsm(w:int) -> int
 // Domain 54 (660100..660300): v26_word bits 29..31 (dnssec_bad, staple_exp, tls_dg)
 // Strictly flat fn helpers (no /, no %, no libc), reuses mod_sbom_quarantine::slt_mask_lo25_u32
 
+/// Evaluates D53 security policy checks for hsm kms.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d53_hsm_kms(w:int) -> int
   ensures result >= 0 && result <= 650300
   =
@@ -1138,6 +1203,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d53_hsm_kms(w:int) -> int
     (w4 == w3 ? 3 : 0)) in
   c53 != 0 ? 650000 + c53 * 100 : 0;
 
+/// Evaluates D54 security policy checks for dnssec staple.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d54_dnssec_staple(w:int) -> int
   ensures result >= 0 && result <= 660300
   =
@@ -1155,6 +1221,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d54_dnssec_staple(w:int) ->
 // Domain 56 (680100..680300): v26_word bits 37..39 (cc_qt_stale, cc_meas_ok, cc_tcb_ok)
 // Strictly flat fn helpers (no /, no %, no libc)
 
+/// Masks lower 33 bits of a policy flag word.
 fn w22_slteshka_security_engine_v102_e32de7_slt_mask_lo33(w:int) -> int
   ensures result >= 0 && result <= 8589934591
   =
@@ -1166,6 +1233,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_mask_lo33(w:int) -> int
   let a6 = slt_sub_if(a5, 17179869184) in
   slt_sub_if(a6, 8589934592);
 
+/// Evaluates D55 security policy checks for seccomp userns.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d55_seccomp_userns(w:int) -> int
   ensures result >= 0 && result <= 670300
   =
@@ -1179,6 +1247,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d55_seccomp_userns(w:int) -
     (a4 == a3 ? 3 : 0)) in
   c55 != 0 ? 670000 + c55 * 100 : 0;
 
+/// Evaluates D56 security policy checks for cc attest.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d56_cc_attest(w:int) -> int
   ensures result >= 0 && result <= 680300
   =
@@ -1196,6 +1265,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d56_cc_attest(w:int) -> int
 // Domain 58 (700100..700300): v26_word bits 45..47 (ima_mismatch, evm_ok, verity_ok)
 // Strictly flat fn helpers (no /, no %, no libc)
 
+/// Masks lower 41 bits of a policy flag word.
 fn w22_slteshka_security_engine_v102_e32de7_slt_mask_lo41(w:int) -> int
   ensures result >= 0 && result <= 2199023255551
   =
@@ -1207,6 +1277,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_mask_lo41(w:int) -> int
   let a6 = slt_sub_if(a5, 4398046511104) in
   slt_sub_if(a6, 2199023255552);
 
+/// Evaluates D57 security policy checks for cxl spdm.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d57_cxl_spdm(w:int) -> int
   ensures result >= 0 && result <= 690300
   =
@@ -1220,6 +1291,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d57_cxl_spdm(w:int) -> int
     (a4 == a3 ? 3 : 0)) in
   c57 != 0 ? 690000 + c57 * 100 : 0;
 
+/// Evaluates D58 security policy checks for ima verity.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d58_ima_verity(w:int) -> int
   ensures result >= 0 && result <= 700300
   =
@@ -1237,6 +1309,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d58_ima_verity(w:int) -> in
 // Domain 60 (720100..720300): v26_word bits 53..55 (pqc_sig_stale, airgap_ok, recov_quorum_ok)
 // Strictly flat fn helpers (no /, no %, no libc; safely within positive signed int64)
 
+/// Masks lower 49 bits of a policy flag word.
 fn w22_slteshka_security_engine_v102_e32de7_slt_mask_lo49(w:int) -> int
   ensures result >= 0 && result <= 562949953421311
   =
@@ -1248,6 +1321,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_mask_lo49(w:int) -> int
   let a6 = slt_sub_if(a5, 1125899906842624) in
   slt_sub_if(a6, 562949953421312);
 
+/// Evaluates D59 security policy checks for rot fuse.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d59_rot_fuse(w:int) -> int
   ensures result >= 0 && result <= 710300
   =
@@ -1261,6 +1335,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d59_rot_fuse(w:int) -> int
     (a4 == a3 ? 3 : 0)) in
   c59 != 0 ? 710000 + c59 * 100 : 0;
 
+/// Evaluates D60 security policy checks for pqc airgap.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d60_pqc_airgap(w:int) -> int
   ensures result >= 0 && result <= 720300
   =
@@ -1279,6 +1354,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d60_pqc_airgap(w:int) -> in
 // Domain 62 (740100..740300): v24_word bits 37..39 (svid_stale, spiffe_pin_ok, rev_feed_ok)
 // Strictly flat fn helpers (no /, no %, no libc; zero signed int64 overflow risk)
 
+/// Evaluates D61 security policy checks for lockdown modsig.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d61_lockdown_modsig(w:int) -> int
   ensures result >= 0 && result <= 730300
   =
@@ -1292,6 +1368,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d61_lockdown_modsig(w:int) 
     (a4 == a3 ? 3 : 0)) in
   c61 != 0 ? 730000 + c61 * 100 : 0;
 
+/// Evaluates D62 security policy checks for spiffe svid.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d62_spiffe_svid(w:int) -> int
   ensures result >= 0 && result <= 740300
   =
@@ -1309,6 +1386,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d62_spiffe_svid(w:int) -> i
 // Domain 64 (760100..760300): v24_word bits 45..47 (kasan_hit, hw_ecc_ok, panic_seal_ok)
 // Strictly flat fn helpers (no /, no %, no libc; zero signed int64 overflow risk)
 
+/// Evaluates D63 security policy checks for ai enclave.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d63_ai_enclave(w:int) -> int
   ensures result >= 0 && result <= 750300
   =
@@ -1322,6 +1400,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d63_ai_enclave(w:int) -> in
     (a4 == a3 ? 3 : 0)) in
   c63 != 0 ? 750000 + c63 * 100 : 0;
 
+/// Evaluates D64 security policy checks for kasan ecc.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d64_kasan_ecc(w:int) -> int
   ensures result >= 0 && result <= 760300
   =
@@ -1339,6 +1418,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d64_kasan_ecc(w:int) -> int
 // Domain 66 (780100..780300): v24_word bits 53..55 (schema_drift, nonce_ok, rate_burst_ok)
 // Strictly flat fn helpers (no /, no %, no libc; strictly inside positive signed int64)
 
+/// Evaluates D65 security policy checks for kms byok.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d65_kms_byok(w:int) -> int
   ensures result >= 0 && result <= 770300
   =
@@ -1352,6 +1432,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d65_kms_byok(w:int) -> int
     (a4 == a3 ? 3 : 0)) in
   c65 != 0 ? 770000 + c65 * 100 : 0;
 
+/// Evaluates D66 security policy checks for schema nonce.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d66_schema_nonce(w:int) -> int
   ensures result >= 0 && result <= 780300
   =
@@ -1371,6 +1452,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d66_schema_nonce(w:int) -> 
 // Domain 68 (800100..800300): v22_word bits 37..39 (split_brain, lease_ok, fencing_tok_ok)
 // Strictly flat single fn helper (no /, no %, no libc; strictly inside positive signed int64)
 
+/// Evaluates D67/D68 security policy checks for cosign raft.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d67_d68_cosign_raft(w:int) -> int
   ensures result >= 0 && result <= 800300
   =
@@ -1396,6 +1478,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d67_d68_cosign_raft(w:int) 
 // Domain 70 (820100..820300): v22_word bits 45..47 (pcr_mismatch, tpm_quote_ok, boot_cnt_ok)
 // Strictly flat single fn helper (no /, no %, no libc; strictly inside positive signed int64)
 
+/// Evaluates D69/D70 security policy checks for ebpf tpm.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d69_d70_ebpf_tpm(w:int) -> int
   ensures result >= 0 && result <= 820300
   =
@@ -1421,6 +1504,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d69_d70_ebpf_tpm(w:int) -> 
 // Domain 72 (840100..840300): v22_word bits 53..55 (jit_leak, break_glass_ok, audit_lock_ok)
 // Strictly flat single fn helper (no /, no %, no libc; strictly inside positive signed int64)
 
+/// Evaluates D71/D72 security policy checks for dns iam.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d71_d72_dns_iam(w:int) -> int
   ensures result >= 0 && result <= 840300
   =
@@ -1446,6 +1530,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d71_d72_dns_iam(w:int) -> i
 // Domain 74 (860100..860300): v20_word bits 37..39 (wasm_escape, fuel_cap_ok, import_acl_ok)
 // Strictly flat single fn helper (no /, no %, no libc; strictly inside positive signed int64)
 
+/// Evaluates D73/D74 security policy checks for otlp wasm.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d73_d74_otlp_wasm(w:int) -> int
   ensures result >= 0 && result <= 860300
   =
@@ -1470,6 +1555,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d73_d74_otlp_wasm(w:int) ->
 // Domain 76 (880100..880300): v20_word bits 45..47 (grpc_smuggle, reflection_off_ok, header_cap_ok)
 // Strictly flat single fn helper (no /, no %, no libc; strictly inside positive signed int64)
 
+/// Evaluates D75/D76 security policy checks for fips grpc.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d75_d76_fips_grpc(w:int) -> int
   ensures result >= 0 && result <= 880300
   =
@@ -1493,6 +1579,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d75_d76_fips_grpc(w:int) ->
 // Domain 78 (900100..900300): v20_word bits 53..55 (quic_replay, amp_cap_ok, token_rot_ok)
 // Strictly flat single fn helper (no /, no %, no libc; strictly inside positive signed int64)
 
+/// Evaluates D77/D78 security policy checks for sri quic.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d77_d78_sri_quic(w:int) -> int
   ensures result >= 0 && result <= 900300
   =
@@ -1516,18 +1603,22 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d77_d78_sri_quic(w:int) -> 
 // Domain 80 (920100..920300): v10_word bits 37..39 (rollback_hit, ucode_sig_ok, nv_counter_ok)
 // Strictly flat single fn helpers (no /, no %, no libc; strictly inside positive signed int64)
 
+/// Returns nonzero if v40 v10 policy flags violate fail-closed bounds.
 fn slt_v40_v10_bad(w:int) -> int =
   w < 0 || w > 1099511627775 || (w >= 4294967296 && w < 8589934592) ? 1 :
   let u = w >= 8589934592 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo33(w) : w in
   u > 4294967295 ? 1 : 0;
 
 
+/// Extracts 32-bit unsigned word for v40 policy checks.
 fn slt_v40_u32(w:int) -> int = w >= 8589934592 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo33(w) : w;
 
+/// Masks lower 25 bits of policy word for v40 checks.
 fn slt_v40_lo25(w:int) -> int =
   let u = slt_v40_u32(w) in
   u >= 33554432 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo25_u32(u) : u;
 
+/// Evaluates D79/D80 security policy checks for bgp fw.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d79_d80_bgp_fw(w:int) -> int
   ensures result >= 0 && result <= 920300
   =
@@ -1551,6 +1642,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d79_d80_bgp_fw(w:int) -> in
 // Domain 82 (940100..940300): v10_word bits 45..47 (xml_wrap_hit, aud_pin_ok, iss_pin_ok)
 // Strictly flat single fn helpers (no /, no %, no libc; strictly inside positive signed int64)
 
+/// Returns nonzero if v41 v10 policy flags violate fail-closed bounds.
 fn slt_v41_v10_bad(w:int) -> int =
   w < 0 || w > 281474976710655 || (w >= 1099511627776 && w < 2199023255552) ? 1 :
   let u40 = w >= 2199023255552 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo41(w) : w in
@@ -1558,14 +1650,17 @@ fn slt_v41_v10_bad(w:int) -> int =
   let u = u40 >= 8589934592 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo33(u40) : u40 in
   u > 4294967295 ? 1 : 0;
 
+/// Extracts 32-bit unsigned word for v41 policy checks.
 fn slt_v41_u32(w:int) -> int =
   let u40 = w >= 2199023255552 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo41(w) : w in
   u40 >= 8589934592 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo33(u40) : u40;
 
+/// Masks lower 25 bits of policy word for v41 checks.
 fn slt_v41_lo25(w:int) -> int =
   let u = slt_v41_u32(w) in
   u >= 33554432 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo25_u32(u) : u;
 
+/// Evaluates D81/D82 security policy checks for oauth saml.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d81_d82_oauth_saml(w:int) -> int
   ensures result >= 0 && result <= 940300
   =
@@ -1589,6 +1684,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d81_d82_oauth_saml(w:int) -
 // Domain 84 (960100..960300): v10_word bits 53..55 (ldap_inject, anon_off_ok, ldaps_pin_ok)
 // Strictly flat single fn helpers (no /, no %, no libc; strictly inside positive signed int64)
 
+/// Returns nonzero if v42 v10 policy flags violate fail-closed bounds.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v42_v10_bad(w:int) -> int =
   w < 0 || w > 72057594037927935 || (w >= 281474976710656 && w < 562949953421312) ? 1 :
   let u48 = w >= 562949953421312 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo49(w) : w in
@@ -1598,15 +1694,18 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v42_v10_bad(w:int) -> int =
   let u = u40 >= 8589934592 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo33(u40) : u40 in
   u > 4294967295 ? 1 : 0;
 
+/// Extracts 32-bit unsigned word for v42 policy checks.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v42_u32(w:int) -> int =
   let u48 = w >= 562949953421312 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo49(w) : w in
   let u40 = u48 >= 2199023255552 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo41(u48) : u48 in
   u40 >= 8589934592 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo33(u40) : u40;
 
+/// Masks lower 25 bits of policy word for v42 checks.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v42_lo25(w:int) -> int =
   let u = w22_slteshka_security_engine_v102_e32de7_slt_v42_u32(w) in
   u >= 33554432 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo25_u32(u) : u;
 
+/// Evaluates D83/D84 security policy checks for scim ldap.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d83_d84_scim_ldap(w:int) -> int
   ensures result >= 0 && result <= 960300
   =
@@ -1630,15 +1729,19 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d83_d84_scim_ldap(w:int) ->
 // Domain 86 (980100..980300): v12_word bits 37..39 (cors_wild, csrf_tok_ok, samesite_ok)
 // Strictly flat single fn helpers (no /, no %, no libc; strictly inside positive signed int64)
 
+/// Returns nonzero if v43 v12 policy flags violate fail-closed bounds.
 fn slt_v43_v12_bad(w:int) -> int = slt_v40_v10_bad(w);
 
+/// Extracts 32-bit unsigned word for v43 policy checks.
 fn slt_v43_u32(w:int) -> int =
   w >= 8589934592 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo33(w) : w;
 
+/// Masks lower 25 bits of policy word for v43 checks.
 fn slt_v43_lo25(w:int) -> int =
   let u = slt_v43_u32(w) in
   u >= 33554432 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo25_u32(u) : u;
 
+/// Evaluates D85/D86 security policy checks for csp cors.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d85_d86_csp_cors(w:int) -> int
   ensures result >= 0 && result <= 980300
   =
@@ -1663,14 +1766,18 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d85_d86_csp_cors(w:int) -> 
 // Domain 88 (1000100..1000300): v12_word bits 45..47 (ws_cswsh_hit, ws_rate_ok, ws_frag_ok)
 // Strictly flat single fn helpers (no /, no %, no libc; strictly inside positive signed int64)
 
+/// Returns nonzero if v44 v12 policy flags violate fail-closed bounds.
 fn slt_v44_v12_bad(w:int) -> int = slt_v41_v10_bad(w);
 
+/// Extracts 32-bit unsigned word for v44 policy checks.
 fn slt_v44_u32(w:int) -> int = slt_v41_u32(w);
 
+/// Masks lower 25 bits of policy word for v44 checks.
 fn slt_v44_lo25(w:int) -> int =
   let u = slt_v44_u32(w) in
   u >= 33554432 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo25_u32(u) : u;
 
+/// Evaluates D87/D88 security policy checks for gql ws.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d87_d88_gql_ws(w:int) -> int
   ensures result >= 0 && result <= 1000300
   =
@@ -1695,14 +1802,18 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d87_d88_gql_ws(w:int) -> in
 // Domain 90 (1020100..1020300): v12_word bits 53..55 (wh_replay, wh_hmac_ok, wh_skew_ok)
 // Strictly flat single fn helpers (no /, no %, no libc; strictly inside positive signed int64)
 
+/// Returns nonzero if v45 v12 policy flags violate fail-closed bounds.
 fn slt_v45_v12_bad(w:int) -> int = w22_slteshka_security_engine_v102_e32de7_slt_v42_v10_bad(w);
 
+/// Extracts 32-bit unsigned word for v45 policy checks.
 fn slt_v45_u32(w:int) -> int = w22_slteshka_security_engine_v102_e32de7_slt_v42_u32(w);
 
+/// Masks lower 25 bits of policy word for v45 checks.
 fn slt_v45_lo25(w:int) -> int =
   let u = slt_v45_u32(w) in
   u >= 33554432 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo25_u32(u) : u;
 
+/// Evaluates D89/D90 security policy checks for jwt wh.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d89_d90_jwt_wh(w:int) -> int
   ensures result >= 0 && result <= 1020300
   =
@@ -1727,15 +1838,19 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d89_d90_jwt_wh(w:int) -> in
 // Domain 92 (1040100..1040300): v14_word bits 37..39 (ssh_bypass, ssh_rec_ok, ssh_mfa_ok)
 // Strictly flat single fn helpers (no /, no %, no libc; strictly inside positive signed int64)
 
+/// Returns nonzero if v46 v14 policy flags violate fail-closed bounds.
 fn slt_v46_v14_bad(w:int) -> int = slt_v40_v10_bad(w);
 
+/// Extracts 32-bit unsigned word for v46 policy checks.
 fn slt_v46_u32(w:int) -> int =
   w >= 8589934592 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo33(w) : w;
 
+/// Masks lower 25 bits of policy word for v46 checks.
 fn slt_v46_lo25(w:int) -> int =
   let u = slt_v46_u32(w) in
   u >= 33554432 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo25_u32(u) : u;
 
+/// Evaluates D91/D92 security policy checks for ssh bastion.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d91_d92_ssh_bastion(w:int) -> int
   ensures result >= 0 && result <= 1040300
   =
@@ -1760,14 +1875,18 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d91_d92_ssh_bastion(w:int) 
 // Domain 94 (1060100..1060300): v14_word bits 45..47 (k8s_priv_hit, k8s_np_ok, k8s_rofs_ok)
 // Strictly flat single fn helpers (no /, no %, no libc; strictly inside positive signed int64)
 
+/// Returns nonzero if v47 v14 policy flags violate fail-closed bounds.
 fn slt_v47_v14_bad(w:int) -> int = slt_v41_v10_bad(w);
 
+/// Extracts 32-bit unsigned word for v47 policy checks.
 fn slt_v47_u32(w:int) -> int = slt_v41_u32(w);
 
+/// Masks lower 25 bits of policy word for v47 checks.
 fn slt_v47_lo25(w:int) -> int =
   let u = slt_v47_u32(w) in
   u >= 33554432 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo25_u32(u) : u;
 
+/// Evaluates D93/D94 security policy checks for k8s rbac.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d93_d94_k8s_rbac(w:int) -> int
   ensures result >= 0 && result <= 1060300
   =
@@ -1792,14 +1911,18 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d93_d94_k8s_rbac(w:int) -> 
 // Domain 96 (1080100..1080300): v14_word bits 53..55 (mesh_bypass, mesh_hdr_ok, mesh_cb_ok)
 // Strictly flat single fn helpers (no /, no %, no libc; strictly inside positive signed int64)
 
+/// Returns nonzero if v48 v14 policy flags violate fail-closed bounds.
 fn slt_v48_v14_bad(w:int) -> int = w22_slteshka_security_engine_v102_e32de7_slt_v42_v10_bad(w);
 
+/// Extracts 32-bit unsigned word for v48 policy checks.
 fn slt_v48_u32(w:int) -> int = w22_slteshka_security_engine_v102_e32de7_slt_v42_u32(w);
 
+/// Masks lower 25 bits of policy word for v48 checks.
 fn slt_v48_lo25(w:int) -> int =
   let u = slt_v48_u32(w) in
   u >= 33554432 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo25_u32(u) : u;
 
+/// Evaluates D95/D96 security policy checks for mesh.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d95_d96_mesh(w:int) -> int
   ensures result >= 0 && result <= 1080300
   =
@@ -1824,15 +1947,19 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d95_d96_mesh(w:int) -> int
 // Domain 98 (1100100..1100300): v16_word bits 37..39 (kms_export_leak, kms_unseal_ok, kms_rot_ok)
 // Strictly flat single fn helpers (no /, no %, no libc; strictly inside positive signed int64)
 
+/// Returns nonzero if v49 v16 policy flags violate fail-closed bounds.
 fn slt_v49_v16_bad(w:int) -> int = slt_v40_v10_bad(w);
 
+/// Extracts 32-bit unsigned word for v49 policy checks.
 fn slt_v49_u32(w:int) -> int =
   w >= 8589934592 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo33(w) : w;
 
+/// Masks lower 25 bits of policy word for v49 checks.
 fn slt_v49_lo25(w:int) -> int =
   let u = slt_v49_u32(w) in
   u >= 33554432 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo25_u32(u) : u;
 
+/// Evaluates D97/D98 security policy checks for kms.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d97_d98_kms(w:int) -> int
   ensures result >= 0 && result <= 1100300
   =
@@ -1857,14 +1984,18 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d97_d98_kms(w:int) -> int
 // Domain 100 (1120100..1120300): v16_word bits 45..47 (slsa_tamper, slsa_dep_ok, slsa_sig_ok)
 // Strictly flat single fn helpers (no /, no %, no libc; strictly inside positive signed int64)
 
+/// Returns nonzero if v50 v16 policy flags violate fail-closed bounds.
 fn slt_v50_v16_bad(w:int) -> int = slt_v41_v10_bad(w);
 
+/// Extracts 32-bit unsigned word for v50 policy checks.
 fn slt_v50_u32(w:int) -> int = slt_v41_u32(w);
 
+/// Masks lower 25 bits of policy word for v50 checks.
 fn slt_v50_lo25(w:int) -> int =
   let u = slt_v50_u32(w) in
   u >= 33554432 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo25_u32(u) : u;
 
+/// Evaluates D99/D100 security policy checks for slsa.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d99_d100_slsa(w:int) -> int
   ensures result >= 0 && result <= 1120300
   =
@@ -1889,14 +2020,18 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d99_d100_slsa(w:int) -> int
 // Domain 102 (1140100..1140300): v16_word bits 53..55 (waf_l7_flood, waf_rl_ok, waf_tarpit_ok)
 // Strictly flat single fn helpers (no /, no %, no libc; strictly inside positive signed int64)
 
+/// Returns nonzero if v51 v16 policy flags violate fail-closed bounds.
 fn slt_v51_v16_bad(w:int) -> int = w22_slteshka_security_engine_v102_e32de7_slt_v42_v10_bad(w);
 
+/// Extracts 32-bit unsigned word for v51 policy checks.
 fn slt_v51_u32(w:int) -> int = w22_slteshka_security_engine_v102_e32de7_slt_v42_u32(w);
 
+/// Masks lower 25 bits of policy word for v51 checks.
 fn slt_v51_lo25(w:int) -> int =
   let u = slt_v51_u32(w) in
   u >= 33554432 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo25_u32(u) : u;
 
+/// Evaluates D101/D102 security policy checks for waf.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d101_d102_waf(w:int) -> int
   ensures result >= 0 && result <= 1140300
   =
@@ -1921,15 +2056,19 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d101_d102_waf(w:int) -> int
 // Domain 104 (1160100..1160300): v18_word bits 37..39 (tls_downgrade, tls_key_ok, tls_exp_ok)
 // Strictly flat single fn helpers (no /, no %, no libc; strictly inside positive signed int64)
 
+/// Returns nonzero if v52 v18 policy flags violate fail-closed bounds.
 fn slt_v52_v18_bad(w:int) -> int = slt_v40_v10_bad(w);
 
+/// Extracts 32-bit unsigned word for v52 policy checks.
 fn slt_v52_u32(w:int) -> int =
   w >= 8589934592 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo33(w) : w;
 
+/// Masks lower 25 bits of policy word for v52 checks.
 fn slt_v52_lo25(w:int) -> int =
   let u = slt_v52_u32(w) in
   u >= 33554432 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo25_u32(u) : u;
 
+/// Evaluates D103/D104 security policy checks for tls.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d103_d104_tls(w:int) -> int
   ensures result >= 0 && result <= 1160300
   =
@@ -1954,14 +2093,18 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d103_d104_tls(w:int) -> int
 // Domain 106 (1180100..1180300): v18_word bits 45..47 (dns_rebind, dns_axfr_ok, dns_sink_ok)
 // Strictly flat single fn helpers (no /, no %, no libc; strictly inside positive signed int64)
 
+/// Returns nonzero if v53 v18 policy flags violate fail-closed bounds.
 fn slt_v53_v18_bad(w:int) -> int = slt_v41_v10_bad(w);
 
+/// Extracts 32-bit unsigned word for v53 policy checks.
 fn slt_v53_u32(w:int) -> int = slt_v41_u32(w);
 
+/// Masks lower 25 bits of policy word for v53 checks.
 fn slt_v53_lo25(w:int) -> int =
   let u = slt_v53_u32(w) in
   u >= 33554432 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo25_u32(u) : u;
 
+/// Evaluates D105/D106 security policy checks for dns.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d105_d106_dns(w:int) -> int
   ensures result >= 0 && result <= 1180300
   =
@@ -1986,14 +2129,18 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d105_d106_dns(w:int) -> int
 // Domain 108 (1200100..1200300): v18_word bits 53..55 (bgp_hijack, bgp_irr_ok, bgp_anycast_ok)
 // Strictly flat single fn helpers (no /, no %, no libc; strictly inside positive signed int64)
 
+/// Returns nonzero if v54 v18 policy flags violate fail-closed bounds.
 fn slt_v54_v18_bad(w:int) -> int = w22_slteshka_security_engine_v102_e32de7_slt_v42_v10_bad(w);
 
+/// Extracts 32-bit unsigned word for v54 policy checks.
 fn slt_v54_u32(w:int) -> int = w22_slteshka_security_engine_v102_e32de7_slt_v42_u32(w);
 
+/// Masks lower 25 bits of policy word for v54 checks.
 fn slt_v54_lo25(w:int) -> int =
   let u = slt_v54_u32(w) in
   u >= 33554432 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo25_u32(u) : u;
 
+/// Evaluates D107/D108 security policy checks for bgp.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d107_d108_bgp(w:int) -> int
   ensures result >= 0 && result <= 1200300
   =
@@ -2017,6 +2164,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d107_d108_bgp(w:int) -> int
 // Domain 110 (1220100..1220300): g1_4 bits 37..39 (pk_uv_ok, pk_stepup_ok, pk_bind_ok)
 // Strictly flat single fn helpers (no /, no %, no libc; strictly inside positive signed int64)
 
+/// Evaluates D109/D110 security policy checks for wif.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d109_d110_wif(w:int) -> int
   ensures result >= 0 && result <= 1220300
   =
@@ -2040,6 +2188,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d109_d110_wif(w:int) -> int
 // Domain 112 (1240100..1240300): g1_4 bits 45..47 (k8s_hostns_hit, k8s_sa_auto_off, k8s_rofs_ok)
 // Strictly flat single fn helpers (no /, no %, no libc; strictly inside positive signed int64)
 
+/// Evaluates D111/D112 security policy checks for k8s.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d111_d112_k8s(w:int) -> int
   ensures result >= 0 && result <= 1240300
   =
@@ -2063,6 +2212,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d111_d112_k8s(w:int) -> int
 // Domain 114 (1260100..1260300): g1_4 bits 53..55 (ebpf_escape_hit, ebpf_ptrace_ok, ebpf_ima_ok)
 // Strictly flat single fn helpers (no /, no %, no libc; strictly inside positive signed int64)
 
+/// Returns nonzero if v57 g1 policy flags violate fail-closed bounds.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v57_g1_bad(w:int) -> int =
   w < 0 || w > 72057594037927935 || (w >= 281474976710656 && w < 562949953421312) ? 1 :
   let u48 = w >= 562949953421312 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo49(w) : w in
@@ -2072,8 +2222,10 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v57_g1_bad(w:int) -> int =
   let u = u40 >= 8589934592 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo33(u40) : u40 in
   u > 4294967295 || (u >= 16777216 && u < 33554432) ? 1 : 0;
 
+/// Extracts 32-bit unsigned word for v57 policy checks.
 fn slt_v57_u32(w:int) -> int = w22_slteshka_security_engine_v102_e32de7_slt_v42_u32(w);
 
+/// Evaluates D113/D114 security policy checks for ebpf.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d113_d114_ebpf(w:int) -> int
   ensures result >= 0 && result <= 1260300
   =
@@ -2090,6 +2242,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d113_d114_ebpf(w:int) -> in
     (a2 == a1 ? 1260200 :
     (a1 == w ? 1260300 : 0)));
 
+/// Evaluates D109/D114 security policy checks for g1.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d109_d114_g1(w:int) -> int
   ensures result >= 0 && result <= 1260300
   =
@@ -2106,18 +2259,22 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d109_d114_g1(w:int) -> int
 // Domain 116 (1280100..1280300): g5_8 bits 37..39 (cap_drop_hit, no_new_privs_ok, pid_ns_iso_ok)
 // Strictly flat single fn helpers (no /, no %, no libc; strictly inside positive signed int64)
 
+/// Returns nonzero if v58 g5 policy flags violate fail-closed bounds.
 fn slt_v58_g5_bad(w:int) -> int =
   w < 0 || w > 1099511627775 || (w >= 4294967296 && w < 8589934592) ? 1 :
   let u = w >= 8589934592 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo33(w) : w in
   u > 4294967295 || (u >= 16777216 && u < 33554432) ? 1 : 0;
 
+/// Extracts 32-bit unsigned word for v58 policy checks.
 fn slt_v58_u32(w:int) -> int =
   w >= 8589934592 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo33(w) : w;
 
+/// Masks lower 25 bits of policy word for v58 checks.
 fn slt_v58_lo25(w:int) -> int =
   let u = w >= 8589934592 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo33(w) : w in
   u >= 33554432 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo25_u32(u) : u;
 
+/// Evaluates D115/D116 security policy checks for seccomp.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d115_d116_seccomp(w:int) -> int
   ensures result >= 0 && result <= 1280300
   =
@@ -2134,6 +2291,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d115_d116_seccomp(w:int) ->
     (a2 == a1 ? 1280200 :
     (a1 == w ? 1280300 : 0)));
 
+/// Evaluates D109/D116 security policy checks for g15.
 fn slt_eval_d109_d116_g15(g1:int, g5:int) -> int
   ensures result >= 0 && result <= 1280300
   =
@@ -2145,6 +2303,7 @@ fn slt_eval_d109_d116_g15(g1:int, g5:int) -> int
 // Domain 117 (1290100..1290300): g5_8 bits 42..44 (landlock_abi_ok, pledge_scope_ok, unveil_path_ok)
 // Domain 118 (1300100..1300300): g5_8 bits 45..47 (syscall_deny_hit, rlimit_nproc_ok, tmpfs_noexec_ok)
 
+/// Returns nonzero if v59 g5 policy flags violate fail-closed bounds.
 fn slt_v59_g5_bad(w:int) -> int =
   w < 0 || w > 281474976710655 || (w >= 1099511627776 && w < 2199023255552) ? 1 :
   let u40 = w >= 2199023255552 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo41(w) : w in
@@ -2152,12 +2311,15 @@ fn slt_v59_g5_bad(w:int) -> int =
   let u = u40 >= 8589934592 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo33(u40) : u40 in
   u > 4294967295 || (u >= 16777216 && u < 33554432) ? 1 : 0;
 
+/// Extracts 32-bit unsigned word for v59 policy checks.
 fn slt_v59_u32(w:int) -> int = slt_v41_u32(w);
 
+/// Masks lower 25 bits of policy word for v59 checks.
 fn slt_v59_lo25(w:int) -> int =
   let u = slt_v59_u32(w) in
   u >= 33554432 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo25_u32(u) : u;
 
+/// Evaluates D117/D118 security policy checks for landlock.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d117_d118_landlock(w:int) -> int
   ensures result >= 0 && result <= 1300300
   =
@@ -2174,6 +2336,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d117_d118_landlock(w:int) -
     (a2 == a1 ? 1300200 :
     (a1 == w ? 1300300 : 0)));
 
+/// Evaluates D109/D118 security policy checks for g15.
 fn slt_eval_d109_d118_g15(g1:int, g5:int) -> int
   ensures result >= 0 && result <= 1300300
   =
@@ -2187,14 +2350,18 @@ fn slt_eval_d109_d118_g15(g1:int, g5:int) -> int
 // Domain 119 (1310100..1310300): g5_8 bits 50..52 (tpm_pcr_ok, hsm_attest_ok, uefi_sb_ok)
 // Domain 120 (1320100..1320300): g5_8 bits 53..55 (dbx_revoke_hit, ima_meas_ok, tee_quote_ok)
 
+/// Returns nonzero if v60 g5 policy flags violate fail-closed bounds.
 fn slt_v60_g5_bad(w:int) -> int = w22_slteshka_security_engine_v102_e32de7_slt_v57_g1_bad(w);
 
+/// Extracts 32-bit unsigned word for v60 policy checks.
 fn slt_v60_u32(w:int) -> int = w22_slteshka_security_engine_v102_e32de7_slt_v42_u32(w);
 
+/// Masks lower 25 bits of policy word for v60 checks.
 fn slt_v60_lo25(w:int) -> int =
   let u = slt_v60_u32(w) in
   u >= 33554432 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo25_u32(u) : u;
 
+/// Evaluates D119/D120 security policy checks for tpm.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d119_d120_tpm(w:int) -> int
   ensures result >= 0 && result <= 1320300
   =
@@ -2211,6 +2378,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d119_d120_tpm(w:int) -> int
     (a2 == a1 ? 1320200 :
     (a1 == w ? 1320300 : 0)));
 
+/// Evaluates D109/D120 security policy checks for g15.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d109_d120_g15(g1:int, g5:int) -> int
   ensures result >= 0 && result <= 1320300
   =
@@ -2227,13 +2395,17 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d109_d120_g15(g1:int, g5:in
 // Domain 121 (1330100..1330300): g9_12 bits 34..36 (spiffe_svid_ok, mtls_pin_ok, jwks_rot_ok)
 // Domain 122 (1340100..1340300): g9_12 bits 37..39 (dpop_replay_hit, oauth_aud_ok, pkce_s256_ok)
 
+/// Returns nonzero if v61 g9 policy flags violate fail-closed bounds.
 fn slt_v61_g9_bad(w:int) -> int = slt_v58_g5_bad(w);
 
+/// Extracts 32-bit unsigned word for v61 policy checks.
 fn slt_v61_u32(w:int) -> int =
   w >= 8589934592 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo33(w) : w;
 
+/// Masks lower 25 bits of policy word for v61 checks.
 fn slt_v61_lo25(w:int) -> int = slt_v58_lo25(w);
 
+/// Evaluates D121/D122 security policy checks for spiffe.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d121_d122_spiffe(w:int) -> int
   ensures result >= 0 && result <= 1340300
   =
@@ -2250,6 +2422,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d121_d122_spiffe(w:int) -> 
     (a2 == a1 ? 1340200 :
     (a1 == w ? 1340300 : 0)));
 
+/// Evaluates D109/D122 security policy checks for g159.
 fn slt_eval_d109_d122_g159(g1:int, g5:int, g9:int) -> int
   ensures result >= 0 && result <= 1340300
   =
@@ -2261,6 +2434,7 @@ fn slt_eval_d109_d122_g159(g1:int, g5:int, g9:int) -> int
 // Domain 123 (1350100..1350300): g9_12 bits 42..44 (ebpf_prog_ok, xdp_drop_ok, kprobe_allow_ok)
 // Domain 124 (1360100..1360300): g9_12 bits 45..47 (cgroup_sock_bad, lsm_bprm_ok, ringbuf_sync_ok)
 
+/// Returns nonzero if v62 g9 policy flags violate fail-closed bounds.
 fn slt_v62_g9_bad(w:int) -> int =
   w < 0 || w > 281474976710655 || (w >= 1099511627776 && w < 2199023255552) ? 1 :
   let u40 = w >= 2199023255552 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo41(w) : w in
@@ -2268,12 +2442,15 @@ fn slt_v62_g9_bad(w:int) -> int =
   let u32 = u40 >= 8589934592 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo33(u40) : u40 in
   u32 > 4294967295 || (u32 >= 16777216 && u32 < 33554432) ? 1 : 0;
 
+/// Extracts 32-bit unsigned word for v62 policy checks.
 fn slt_v62_u32(w:int) -> int = slt_v41_u32(w);
 
+/// Masks lower 25 bits of policy word for v62 checks.
 fn slt_v62_lo25(w:int) -> int =
   let u = slt_v62_u32(w) in
   u >= 33554432 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo25_u32(u) : u;
 
+/// Evaluates D123/D124 security policy checks for ebpf.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d123_d124_ebpf(w:int) -> int
   ensures result >= 0 && result <= 1360300
   =
@@ -2290,6 +2467,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d123_d124_ebpf(w:int) -> in
     (a2 == a1 ? 1360200 :
     (a1 == w ? 1360300 : 0)));
 
+/// Evaluates D109/D124 security policy checks for g159.
 fn slt_eval_d109_d124_g159(g1:int, g5:int, g9:int) -> int
   ensures result >= 0 && result <= 1360300
   =
@@ -2303,6 +2481,7 @@ fn slt_eval_d109_d124_g159(g1:int, g5:int, g9:int) -> int
 // Domain 125 (1370100..1370300): g9_12 bits 50..52 (cosign_sig_ok, rekor_log_ok, slsa_l3_ok)
 // Domain 126 (1380100..1380300): g9_12 bits 53..55 (sbom_tamper_hit, vex_status_ok, attest_exp_ok)
 
+/// Returns nonzero if v63 g9 policy flags violate fail-closed bounds.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v63_g9_bad(w:int) -> int =
   w < 0 || w > 72057594037927935 || (w >= 281474976710656 && w < 562949953421312) ? 1 :
   let u48 = w >= 562949953421312 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo49(w) : w in
@@ -2312,12 +2491,15 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v63_g9_bad(w:int) -> int =
   let u32 = u40 >= 8589934592 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo33(u40) : u40 in
   u32 > 4294967295 || (u32 >= 16777216 && u32 < 33554432) ? 1 : 0;
 
+/// Extracts 32-bit unsigned word for v63 policy checks.
 fn slt_v63_u32(w:int) -> int = w22_slteshka_security_engine_v102_e32de7_slt_v42_u32(w);
 
+/// Masks lower 25 bits of policy word for v63 checks.
 fn slt_v63_lo25(w:int) -> int =
   let u = slt_v63_u32(w) in
   u >= 33554432 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo25_u32(u) : u;
 
+/// Evaluates D125/D126 security policy checks for slsa.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d125_d126_slsa(w:int) -> int
   ensures result >= 0 && result <= 1380300
   =
@@ -2334,6 +2516,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d125_d126_slsa(w:int) -> in
     (a2 == a1 ? 1380200 :
     (a1 == w ? 1380300 : 0)));
 
+/// Evaluates D109/D126 security policy checks for g159.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d109_d126_g159(g1:int, g5:int, g9:int) -> int
   ensures result >= 0 && result <= 1380300
   =
@@ -2351,6 +2534,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d109_d126_g159(g1:int, g5:i
 // Domain 127 (1390100..1390300): g1_4 bits 58..60 (bit 57 enables d127; pqc_kem_ok, kms_wrap_ok, hsm_quorum_ok)
 // Domain 128 (1400100..1400300): g5_8 bits 58..60 (bit 57 enables d128; key_zeroize_hit, fips_mode_ok, dek_rot_ok)
 
+/// Masks lower 57 bits of a policy flag word.
 fn w22_slteshka_security_engine_v102_e32de7_slt_mask_lo57(w:int) -> int
   ensures result >= 0 && result <= 144115188075855871
   =
@@ -2359,32 +2543,39 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_mask_lo57(w:int) -> int
   let a3 = slt_sub_if(a2, 288230376151711744) in
   slt_sub_if(a3, 144115188075855872);
 
+/// Returns nonzero if v64 g1 policy flags violate fail-closed bounds.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v64_g1_bad(w:int) -> int =
   w < 0 || w > 2305843009213693951 || (w >= 72057594037927936 && w < 144115188075855872) ? 1 :
   let u56 = w >= 144115188075855872 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo57(w) : w in
   w22_slteshka_security_engine_v102_e32de7_slt_v57_g1_bad(u56);
 
+/// Returns nonzero if v64 g5 policy flags violate fail-closed bounds.
 fn slt_v64_g5_bad(w:int) -> int =
   w < 0 || w > 2305843009213693951 || (w >= 72057594037927936 && w < 144115188075855872) ? 1 :
   let u56 = w >= 144115188075855872 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo57(w) : w in
   slt_v60_g5_bad(u56);
 
+/// Extracts 32-bit unsigned g1 word for v64 policy checks.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v64_g1_u32(w:int) -> int =
   let u56 = w >= 144115188075855872 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo57(w) : w in
   slt_v57_u32(u56);
 
+/// Extracts 32-bit unsigned g5 word for v64 policy checks.
 fn slt_v64_g5_u32(w:int) -> int =
   let u56 = w >= 144115188075855872 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo57(w) : w in
   slt_v60_u32(u56);
 
+/// Masks lower 25 bits of g5 policy word for v64 checks.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v64_g5_lo25(w:int) -> int =
   let u56 = w >= 144115188075855872 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo57(w) : w in
   slt_v60_lo25(u56);
 
+/// Masks lower 25 bits of g1 policy word for v64 checks.
 fn slt_v64_g1_lo25(w:int) -> int =
   let u = w22_slteshka_security_engine_v102_e32de7_slt_v64_g1_u32(w) in
   u >= 33554432 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo25_u32(u) : u;
 
+/// Evaluates D127 security policy checks for pqc.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d127_pqc(w:int) -> int
   ensures result >= 0 && result <= 1390300
   =
@@ -2395,6 +2586,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d127_pqc(w:int) -> int
     (a2 == a1 ? 1390200 :
     (a1 == w ? 1390300 : 0));
 
+/// Evaluates D128 security policy checks for hsm.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d128_hsm(w:int) -> int
   ensures result >= 0 && result <= 1400300
   =
@@ -2405,6 +2597,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d128_hsm(w:int) -> int
     (a2 == a1 ? 1400200 :
     (a1 == w ? 1400300 : 0));
 
+/// Evaluates D109/D128 security policy checks for g159.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d109_d128_g159(g1:int, g5:int, g9:int) -> int
   ensures result >= 0 && result <= 1400300
   =
@@ -2423,6 +2616,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d109_d128_g159(g1:int, g5:i
 // + Domain 55 (container seccomp-bpf syscall allowlist & userns rootless lock, v26_word bits 34..36, 670100..670300)
 // + Domain 56 (confidential-computing remote-attestation quote freshness & measurement pin, v26_word bits 37..39, 680100..680300)
 
+/// Evaluates combined v10 through v15 policy rules.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_v10_v15(
   v10_word:int,
   v10_lo:int,
@@ -2444,6 +2638,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_v10_v15(
   let p29 = p28 != 0 ? p28 : (v14_word >= 33554432 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d29_sbom_prov(v14_word) : 0) in
   p29 != 0 ? p29 : (v14_word >= 33554432 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d30_syscall_priv(v14_word) : 0);
 
+/// Evaluates D13 security policy checks for d18.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d13_d18(
   rbac_word:int,
   quota_webhook_word:int,
@@ -2458,6 +2653,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d13_d18(
   let p17 = p16 != 0 ? p16 : (g9_12 >= 33554432 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d17_cfg_drift(g9_12) : 0) in
   p17 != 0 ? p17 : (g9_12 >= 33554432 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d18_bruteforce(g9_12) : 0);
 
+/// Evaluates combined v16 through v37 policy rules.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_v16_v37(
   v16_word:int, v16_lo:int,
   v18_word:int, v18_lo:int,
@@ -2503,6 +2699,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_v16_v37(
   let p65 = p64 != 0 ? p64 : (v24_word >= 562949953421312 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d65_kms_byok(v24_word) : 0) in
   p65 != 0 ? p65 : (v24_word >= 562949953421312 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d66_schema_nonce(v24_word) : 0);
 
+/// Returns nonzero if v39 hi policy flags violate fail-closed bounds.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v39_hi_bad(v20_w:int, v22_w:int, v24_w:int, v26_w:int) -> int =
   v20_w < 0 || v20_w > 72057594037927935 || (v20_w >= 281474976710656 && v20_w < 562949953421312) ? 1 :
   let v20_u48 = v20_w >= 562949953421312 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo49(v20_w) : v20_w in
@@ -2518,6 +2715,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v39_hi_bad(v20_w:int, v22_w:int,
   let v22_u = v22_u40 >= 8589934592 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo33(v22_u40) : v22_u40 in
   v22_u > 4294967295 || v24_w < 0 || v24_w > 72057594037927935 || (v24_w >= 281474976710656 && v24_w < 562949953421312) || v26_w < 0 || v26_w > 72057594037927935 || (v26_w >= 281474976710656 && v26_w < 562949953421312) ? 1 : 0;
 
+/// Evaluates v54 policy checks over packed v22 flag word.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_v54_v22(v10_w:int, v12_w:int, v14_w:int, v16_w:int, v18_w:int, v20_w:int, v22_w:int) -> int =
   let v10_u48 = v10_w >= 562949953421312 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo49(v10_w) : v10_w in
   let v10_u40 = v10_u48 >= 2199023255552 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo41(v10_u48) : v10_u48 in
@@ -2562,29 +2760,37 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_v54_v22(v10_w:int, v12_w:in
 // Domain 129 (1410100..1410300): g9_12 bits 58..60 (bit 57 enables d129; wasm_sandbox_ok, wasi_cap_ok, mem_guard_ok)
 // Domain 130 (1420100..1420300): v10_word bits 58..60 (bit 57 enables d130; tee_enclave_bad, sev_snp_ok, tdx_quote_ok)
 
+/// Extracts 56-bit unsigned word for v65 policy checks.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v65_u56(w:int) -> int =
   w >= 144115188075855872 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo57(w) : w;
 
+/// Returns nonzero if v65 g9 policy flags violate fail-closed bounds.
 fn slt_v65_g9_bad(w:int) -> int =
   w < 0 || w > 2305843009213693951 || (w >= 72057594037927936 && w < 144115188075855872) ? 1 :
   w22_slteshka_security_engine_v102_e32de7_slt_v63_g9_bad(w22_slteshka_security_engine_v102_e32de7_slt_v65_u56(w));
 
+/// Returns nonzero if v65 v10 policy flags violate fail-closed bounds.
 fn slt_v65_v10_bad(w:int) -> int =
   w < 0 || w > 2305843009213693951 || (w >= 72057594037927936 && w < 144115188075855872) ? 1 :
   w22_slteshka_security_engine_v102_e32de7_slt_v42_v10_bad(w22_slteshka_security_engine_v102_e32de7_slt_v65_u56(w));
 
+/// Extracts 32-bit unsigned g9 word for v65 policy checks.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v65_g9_u32(w:int) -> int =
   slt_v63_u32(w22_slteshka_security_engine_v102_e32de7_slt_v65_u56(w));
 
+/// Masks lower 25 bits of g9 policy word for v65 checks.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v65_g9_lo25(w:int) -> int =
   slt_v63_lo25(w22_slteshka_security_engine_v102_e32de7_slt_v65_u56(w));
 
+/// Extracts 32-bit unsigned v10 word for v65 policy checks.
 fn slt_v65_v10_u32(w:int) -> int =
   w22_slteshka_security_engine_v102_e32de7_slt_v42_u32(w22_slteshka_security_engine_v102_e32de7_slt_v65_u56(w));
 
+/// Masks lower 25 bits of v10 policy word for v65 checks.
 fn slt_v65_v10_lo25(w:int) -> int =
   w22_slteshka_security_engine_v102_e32de7_slt_v42_lo25(w22_slteshka_security_engine_v102_e32de7_slt_v65_u56(w));
 
+/// Evaluates D129 security policy checks for wasm.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d129_wasm(w:int) -> int
   ensures result >= 0 && result <= 1410300
   =
@@ -2595,6 +2801,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d129_wasm(w:int) -> int
     (a2 == a1 ? 1410200 :
     (a1 == w ? 1410300 : 0));
 
+/// Evaluates D130 security policy checks for tee.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d130_tee(w:int) -> int
   ensures result >= 0 && result <= 1420300
   =
@@ -2605,6 +2812,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d130_tee(w:int) -> int
     (a2 == a1 ? 1420200 :
     (a1 == w ? 1420300 : 0));
 
+/// Evaluates D109/D130 security policy checks for g159v10.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d109_d130_g159v10(g1:int, g5:int, g9:int, v10:int) -> int
   ensures result >= 0 && result <= 1420300
   =
@@ -2620,26 +2828,33 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d109_d130_g159v10(g1:int, g
 // Domain 131 (1430100..1430300): v12_word bits 58..60 (bit 57 enables d131; scim_sync_ok, group_map_ok, deprov_ok)
 // Domain 132 (1440100..1440300): v14_word bits 58..60 (bit 57 enables d132; oidc_replay_bad, pkce_s256_ok, nonce_bind_ok)
 
+/// Returns nonzero if v66 v12 policy flags violate fail-closed bounds.
 fn slt_v66_v12_bad(w:int) -> int =
   w < 0 || w > 2305843009213693951 || (w >= 72057594037927936 && w < 144115188075855872) ? 1 :
   slt_v45_v12_bad(w22_slteshka_security_engine_v102_e32de7_slt_v65_u56(w));
 
+/// Returns nonzero if v66 v14 policy flags violate fail-closed bounds.
 fn slt_v66_v14_bad(w:int) -> int =
   w < 0 || w > 2305843009213693951 || (w >= 72057594037927936 && w < 144115188075855872) ? 1 :
   slt_v48_v14_bad(w22_slteshka_security_engine_v102_e32de7_slt_v65_u56(w));
 
+/// Extracts 32-bit unsigned v12 word for v66 policy checks.
 fn slt_v66_v12_u32(w:int) -> int =
   slt_v45_u32(w22_slteshka_security_engine_v102_e32de7_slt_v65_u56(w));
 
+/// Masks lower 25 bits of v12 policy word for v66 checks.
 fn slt_v66_v12_lo25(w:int) -> int =
   slt_v45_lo25(w22_slteshka_security_engine_v102_e32de7_slt_v65_u56(w));
 
+/// Extracts 32-bit unsigned v14 word for v66 policy checks.
 fn slt_v66_v14_u32(w:int) -> int =
   slt_v48_u32(w22_slteshka_security_engine_v102_e32de7_slt_v65_u56(w));
 
+/// Masks lower 25 bits of v14 policy word for v66 checks.
 fn slt_v66_v14_lo25(w:int) -> int =
   slt_v48_lo25(w22_slteshka_security_engine_v102_e32de7_slt_v65_u56(w));
 
+/// Evaluates D131 security policy checks for scim.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d131_scim(w:int) -> int
   ensures result >= 0 && result <= 1430300
   =
@@ -2650,6 +2865,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d131_scim(w:int) -> int
     (a2 == a1 ? 1430200 :
     (a1 == w ? 1430300 : 0));
 
+/// Evaluates D132 security policy checks for oidc.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d132_oidc(w:int) -> int
   ensures result >= 0 && result <= 1440300
   =
@@ -2660,6 +2876,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d132_oidc(w:int) -> int
     (a2 == a1 ? 1440200 :
     (a1 == w ? 1440300 : 0));
 
+/// Evaluates D109/D132 security policy checks for g159v101214.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d109_d132_g159v101214(g1:int, g5:int, g9:int, v10:int, v12:int, v14:int) -> int
   ensures result >= 0 && result <= 1440300
   =
@@ -2674,26 +2891,33 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d109_d132_g159v101214(g1:in
 // Domain 133 (1450100..1450300): v16_word bits 58..60 (bit 57 enables d133; mtls_pin_ok, spiffe_id_ok, cert_ocsp_ok)
 // Domain 134 (1460100..1460300): v18_word bits 58..60 (bit 57 enables d134; ssrf_egress_bad, imds_v2_ok, dns_rebind_ok)
 
+/// Returns nonzero if v67 v16 policy flags violate fail-closed bounds.
 fn slt_v67_v16_bad(w:int) -> int =
   w < 0 || w > 2305843009213693951 || (w >= 72057594037927936 && w < 144115188075855872) ? 1 :
   slt_v51_v16_bad(w22_slteshka_security_engine_v102_e32de7_slt_v65_u56(w));
 
+/// Returns nonzero if v67 v18 policy flags violate fail-closed bounds.
 fn slt_v67_v18_bad(w:int) -> int =
   w < 0 || w > 2305843009213693951 || (w >= 72057594037927936 && w < 144115188075855872) ? 1 :
   slt_v54_v18_bad(w22_slteshka_security_engine_v102_e32de7_slt_v65_u56(w));
 
+/// Extracts 32-bit unsigned v16 word for v67 policy checks.
 fn slt_v67_v16_u32(w:int) -> int =
   slt_v51_u32(w22_slteshka_security_engine_v102_e32de7_slt_v65_u56(w));
 
+/// Masks lower 25 bits of v16 policy word for v67 checks.
 fn slt_v67_v16_lo25(w:int) -> int =
   slt_v51_lo25(w22_slteshka_security_engine_v102_e32de7_slt_v65_u56(w));
 
+/// Extracts 32-bit unsigned v18 word for v67 policy checks.
 fn slt_v67_v18_u32(w:int) -> int =
   slt_v54_u32(w22_slteshka_security_engine_v102_e32de7_slt_v65_u56(w));
 
+/// Masks lower 25 bits of v18 policy word for v67 checks.
 fn slt_v67_v18_lo25(w:int) -> int =
   slt_v54_lo25(w22_slteshka_security_engine_v102_e32de7_slt_v65_u56(w));
 
+/// Evaluates D133 security policy checks for mtls.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d133_mtls(w:int) -> int
   ensures result >= 0 && result <= 1450300
   =
@@ -2704,6 +2928,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d133_mtls(w:int) -> int
     (a2 == a1 ? 1450200 :
     (a1 == w ? 1450300 : 0));
 
+/// Evaluates D134 security policy checks for ssrf.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d134_ssrf(w:int) -> int
   ensures result >= 0 && result <= 1460300
   =
@@ -2714,6 +2939,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d134_ssrf(w:int) -> int
     (a2 == a1 ? 1460200 :
     (a1 == w ? 1460300 : 0));
 
+/// Evaluates D133/D134 security policy checks for after.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d133_d134_after(p:int, v16:int, v18:int) -> int
   ensures result >= 0 && result <= 1460300
   =
@@ -2727,11 +2953,13 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d133_d134_after(p:int, v16:
 // Domain 135 (1470100..1470300): v20_word bits 58..60 (bit 57 enables d135; sbom_sign_ok, slsa_l3_ok, vex_clean_ok)
 // Domain 136 (1480100..1480300): v22_word bits 58..60 (bit 57 enables d136; csrf_tok_bad, samesite_ok, origin_pin_ok)
 
+/// Returns nonzero if v68 hi policy flags violate fail-closed bounds.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v68_hi_bad(v20:int, v22:int, v24:int, v26:int) -> int =
   v20 < 0 || v20 > 2305843009213693951 || (v20 >= 72057594037927936 && v20 < 144115188075855872) ||
   v22 < 0 || v22 > 2305843009213693951 || (v22 >= 72057594037927936 && v22 < 144115188075855872) ? 1 :
   w22_slteshka_security_engine_v102_e32de7_slt_v39_hi_bad(w22_slteshka_security_engine_v102_e32de7_slt_v65_u56(v20), w22_slteshka_security_engine_v102_e32de7_slt_v65_u56(v22), v24, v26);
 
+/// Evaluates D135 security policy checks for sbom.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d135_sbom(w:int) -> int
   ensures result >= 0 && result <= 1470300
   =
@@ -2742,6 +2970,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d135_sbom(w:int) -> int
     (a2 == a1 ? 1470200 :
     (a1 == w ? 1470300 : 0));
 
+/// Evaluates D136 security policy checks for csrf.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d136_csrf(w:int) -> int
   ensures result >= 0 && result <= 1480300
   =
@@ -2752,6 +2981,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d136_csrf(w:int) -> int
     (a2 == a1 ? 1480200 :
     (a1 == w ? 1480300 : 0));
 
+/// Evaluates D135/D136 security policy checks for after.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d135_d136_after(p:int, v20:int, v22:int) -> int
   ensures result >= 0 && result <= 1480300
   =
@@ -2759,6 +2989,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d135_d136_after(p:int, v20:
   let p135 = v20 >= 144115188075855872 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d135_sbom(v20) : 0 in
   p135 != 0 ? p135 : (v22 >= 144115188075855872 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d136_csrf(v22) : 0);
 
+/// Extracts 32-bit unsigned v20 word for v68 policy checks.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v68_v20_u32(w:int) -> int
   ensures result >= 0 && result <= 4294967295
   =
@@ -2767,6 +2998,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v68_v20_u32(w:int) -> int
     (u >= 2199023255552 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo33(w22_slteshka_security_engine_v102_e32de7_slt_mask_lo41(u)) :
     (u >= 8589934592 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo33(u) : u));
 
+/// Extracts 48-bit unsigned v22 word for v68 policy checks.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v68_v22_u48(w:int) -> int
   ensures result >= 0 && result <= 281474976710655
   =
@@ -2780,17 +3012,20 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v68_v22_u48(w:int) -> int
 // Domain 137 (1490100..1490300): v24_word bits 58..60 (bit 57 enables d137; ebpf_sig_ok, xdp_bounds_ok, bpf_maps_ro)
 // Domain 138 (1500100..1500300): v26_word bits 58..60 (bit 57 enables d138; dnssec_ad_bad, dane_tlsa_ok, resolver_pin_ok)
 
+/// Returns nonzero if v69 hi policy flags violate fail-closed bounds.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v69_hi_bad(v20:int, v22:int, v24:int, v26:int) -> int =
   v24 < 0 || v24 > 2305843009213693951 || (v24 >= 72057594037927936 && v24 < 144115188075855872) ||
   v26 < 0 || v26 > 2305843009213693951 || (v26 >= 72057594037927936 && v26 < 144115188075855872) ? 1 :
   w22_slteshka_security_engine_v102_e32de7_slt_v68_hi_bad(v20, v22, w22_slteshka_security_engine_v102_e32de7_slt_v65_u56(v24), w22_slteshka_security_engine_v102_e32de7_slt_v65_u56(v26));
 
+/// Extracts 48-bit unsigned word for v69 policy checks.
 fn slt_v69_u48(w:int) -> int
   ensures result >= 0 && result <= 281474976710655
   =
   let u = w22_slteshka_security_engine_v102_e32de7_slt_v65_u56(w) in
   u >= 562949953421312 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo49(u) : u;
 
+/// Evaluates D137 security policy checks for ebpf.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d137_ebpf(w:int) -> int
   ensures result >= 0 && result <= 1490300
   =
@@ -2801,6 +3036,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d137_ebpf(w:int) -> int
     (a2 == a1 ? 1490200 :
     (a1 == w ? 1490300 : 0));
 
+/// Evaluates D138 security policy checks for dnssec.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d138_dnssec(w:int) -> int
   ensures result >= 0 && result <= 1500300
   =
@@ -2811,6 +3047,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d138_dnssec(w:int) -> int
     (a2 == a1 ? 1500200 :
     (a1 == w ? 1500300 : 0));
 
+/// Evaluates D137/D138 security policy checks for after.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d137_d138_after(p:int, v24:int, v26:int) -> int
   ensures result >= 0 && result <= 1500300
   =
@@ -2826,15 +3063,19 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d137_d138_after(p:int, v24:
 // Domain 139 (1510100): g1_4 bit 62 = hw_attest_fail (1 -> 1510100, 0 -> OK)
 // Domain 140 (1520100): g5_8 bit 62 = fips_selftest_fail (1 -> 1520100, 0 -> OK)
 
+/// Extracts 61-bit unsigned word for v70 policy checks.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(w:int) -> int =
   slt_sub_if(w, 4611686018427387904);
 
+/// Returns nonzero if v70 g1 policy flags violate fail-closed bounds.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v70_g1_bad(w:int) -> int =
   w < 0 ? 1 : w22_slteshka_security_engine_v102_e32de7_slt_v64_g1_bad(w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(w));
 
+/// Returns nonzero if v70 g5 policy flags violate fail-closed bounds.
 fn slt_v70_g5_bad(w:int) -> int =
   w < 0 ? 1 : slt_v64_g5_bad(w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(w));
 
+/// Evaluates D139/D140 security policy checks for after.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d139_d140_after(p:int, g1:int, g5:int) -> int
   ensures result >= 0 && result <= 1520100
   =
@@ -2850,13 +3091,16 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d139_d140_after(p:int, g1:i
 // Domain 141 (1530100): quorum_word bit 62 = tpm_pcr_drift (1 -> 1530100, 0 -> OK)
 // Domain 142 (1540100): g9_12 bit 62 = sev_snp_fail (1 -> 1540100, 0 -> OK)
 
+/// Returns nonzero if v71 qm policy flags violate fail-closed bounds.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v71_qm_bad(w:int) -> int =
   let u = w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(w) in
   w < 0 || (u >= 562949953421312 && u < 1125899906842624) ? 1 : 0;
 
+/// Returns nonzero if v71 g9 policy flags violate fail-closed bounds.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v71_g9_bad(w:int) -> int =
   w < 0 ? 1 : slt_v65_g9_bad(w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(w));
 
+/// Evaluates D141/D142 security policy checks for after.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d141_d142_after(p:int, qm:int, g9:int) -> int
   ensures result >= 0 && result <= 1540100
   =
@@ -2871,12 +3115,15 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d141_d142_after(p:int, qm:i
 // Domain 143 (1550100): v10_word bit 62 = sgx_quote_fail (1 -> 1550100, 0 -> OK)
 // Domain 144 (1560100): v12_word bit 62 = tee_mem_tamper (1 -> 1560100, 0 -> OK)
 
+/// Returns nonzero if v72 v10 policy flags violate fail-closed bounds.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v72_v10_bad(w:int) -> int =
   w < 0 ? 1 : slt_v65_v10_bad(w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(w));
 
+/// Returns nonzero if v72 v12 policy flags violate fail-closed bounds.
 fn slt_v72_v12_bad(w:int) -> int =
   w < 0 ? 1 : slt_v66_v12_bad(w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(w));
 
+/// Evaluates D143/D144 security policy checks for after.
 fn slt_eval_d143_d144_after(p:int, v10:int, v12:int) -> int
   ensures result >= 0 && result <= 1560100
   =
@@ -2891,18 +3138,23 @@ fn slt_eval_d143_d144_after(p:int, v10:int, v12:int) -> int
 // Domain 145 (1570100): v14_word bit 62 = hsm_attest_fail (1 -> 1570100, 0 -> OK)
 // Domain 146 (1580100): v16_word bit 62 = pqc_kem_fail (1 -> 1580100, 0 -> OK)
 
+/// Extracts 56-bit unsigned word for v73 policy checks.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v73_u56(w:int) -> int =
   w22_slteshka_security_engine_v102_e32de7_slt_v65_u56(w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(w));
 
+/// Returns nonzero if v73 v14 policy flags violate fail-closed bounds.
 fn slt_v73_v14_bad(w:int) -> int =
   w < 0 ? 1 : slt_v66_v14_bad(w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(w));
 
+/// Returns nonzero if v73 v16 policy flags violate fail-closed bounds.
 fn slt_v73_v16_bad(w:int) -> int =
   w < 0 ? 1 : slt_v67_v16_bad(w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(w));
 
+/// Evaluates D133/D134 policy flags inside v73 engine.
 fn slt_v73_d133_d134(p:int, v16:int, v18:int) -> int =
   w22_slteshka_security_engine_v102_e32de7_slt_eval_d133_d134_after(p, w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(v16), v18);
 
+/// Evaluates D143/D146 security policy checks for after.
 fn slt_eval_d143_d146_after(p:int, v10:int, v12:int, v14:int, v16:int) -> int
   ensures result >= 0 && result <= 1580100
   =
@@ -2919,27 +3171,35 @@ fn slt_eval_d143_d146_after(p:int, v10:int, v12:int, v14:int, v16:int) -> int
 // Domain 147 (1590100): v18_word bit 62 = fido2_attest_fail (1 -> 1590100, 0 -> OK)
 // Domain 148 (1600100): v20_word bit 62 = spiffe_svid_fail (1 -> 1600100, 0 -> OK)
 
+/// Returns nonzero if v74 v18 policy flags violate fail-closed bounds.
 fn slt_v74_v18_bad(w:int) -> int =
   w < 0 ? 1 : slt_v67_v18_bad(w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(w));
 
+/// Masks lower 25 bits of v18 policy word for v74 checks.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v74_v18_lo25(w:int) -> int =
   slt_v67_v18_lo25(w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(w));
 
+/// Extracts 32-bit unsigned v18 word for v74 policy checks.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v74_v18_u32(w:int) -> int =
   slt_v67_v18_u32(w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(w));
 
+/// Extracts 32-bit unsigned v20 word for v74 policy checks.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v74_v20_u32(w:int) -> int =
   w22_slteshka_security_engine_v102_e32de7_slt_v68_v20_u32(w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(w));
 
+/// Returns nonzero if v74 hi policy flags violate fail-closed bounds.
 fn slt_v74_hi_bad(v20:int, v22:int, v24:int, v26:int) -> int =
   v20 < 0 ? 1 : w22_slteshka_security_engine_v102_e32de7_slt_v69_hi_bad(w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(v20), v22, v24, v26);
 
+/// Evaluates D133/D134 policy flags inside v74 engine.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v74_d133_d134(p:int, v16:int, v18:int) -> int =
   w22_slteshka_security_engine_v102_e32de7_slt_eval_d133_d134_after(p, w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(v16), w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(v18));
 
+/// Evaluates D135/D136 policy flags inside v74 engine.
 fn slt_v74_d135_d136(p:int, v20:int, v22:int) -> int =
   w22_slteshka_security_engine_v102_e32de7_slt_eval_d135_d136_after(p, w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(v20), v22);
 
+/// Evaluates D143/D148 security policy checks for after.
 fn slt_eval_d143_d148_after(p:int, v10:int, v12:int, v14:int, v16:int, v18:int, v20:int) -> int
   ensures result >= 0 && result <= 1600100
   =
@@ -2958,21 +3218,27 @@ fn slt_eval_d143_d148_after(p:int, v10:int, v12:int, v14:int, v16:int, v18:int, 
 // Domain 149 (1610100): v22_word bit 62 = zkp_proof_fail (1 -> 1610100, 0 -> OK)
 // Domain 150 (1620100): v24_word bit 62 = enclave_seal_fail (1 -> 1620100, 0 -> OK)
 
+/// Returns nonzero if v75 hi policy flags violate fail-closed bounds.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v75_hi_bad(v20:int, v22:int, v24:int, v26:int) -> int =
   v22 < 0 || v24 < 0 ? 1 : slt_v74_hi_bad(v20, w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(v22), w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(v24), v26);
 
+/// Extracts 48-bit unsigned v22 word for v75 policy checks.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v75_v22_u48(w:int) -> int =
   w22_slteshka_security_engine_v102_e32de7_slt_v68_v22_u48(w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(w));
 
+/// Extracts 48-bit unsigned word for v75 policy checks.
 fn slt_v75_u48(w:int) -> int =
   slt_v69_u48(w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(w));
 
+/// Evaluates D135/D136 policy flags inside v75 engine.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v75_d135_d136(p:int, v20:int, v22:int) -> int =
   w22_slteshka_security_engine_v102_e32de7_slt_eval_d135_d136_after(p, w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(v20), w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(v22));
 
+/// Evaluates D137/D138 policy flags inside v75 engine.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v75_d137_d138(p:int, v24:int, v26:int) -> int =
   w22_slteshka_security_engine_v102_e32de7_slt_eval_d137_d138_after(p, w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(v24), v26);
 
+/// Evaluates D143/D150 security policy checks for after.
 fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d143_d150_after(p:int, v10:int, v12:int, v14:int, v16:int, v18:int, v20:int, v22:int, v24:int) -> int
   ensures result >= 0 && result <= 1620100
   =
@@ -2987,6 +3253,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d143_d150_after(p:int, v10:
                 (v24 >= 4611686018427387904 ? 1620100 : 0))))))));
 
 
+/// Runs slteshka security policy engine v57 evaluation.
 fn w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(
   rbac_word:int,
   quota_webhook_word:int,
@@ -3077,6 +3344,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(
 // Domain 151 (1630100): v26_word bit62=1, bit61=0 = mtls_pin_fail (1 -> 1630100, 0 -> OK)
 // Domain 152 (1640100): v26_word bit62=1, bit61=1 = mtls_dual_attest_fail (1 -> 1640100, 0 -> OK)
 
+/// Enforces v76 security policy gate across active dimensions.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v76_enforce(qm:int) -> int =
   let qm_u61 = w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(qm) in
   let qm_v5 = qm_u61 >= 1125899906842624 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo50(qm_u61) : qm_u61 in
@@ -3085,9 +3353,11 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v76_enforce(qm:int) -> int =
   let qm_a = qm_raw >= 65536 ? qm_raw - 65536 : qm_raw in
   qm_a >= 32768 ? 1 : 0;
 
+/// Strips v26 policy bits when evaluating v76 engine layer.
 fn slt_v76_strip_v26(w:int) -> int =
   w >= 4611686018427387904 ? slt_sub_if(w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(w), 2305843009213693952) : w;
 
+/// Finalizes v76 security engine verdict and reason mask.
 fn slt_v76_post(r:int, v26_word:int, quorum_word:int) -> int =
   r != 3000051 ? r :
     (v26_word >= 4611686018427387904 ?
@@ -3096,6 +3366,7 @@ fn slt_v76_post(r:int, v26_word:int, quorum_word:int) -> int =
         (w22_slteshka_security_engine_v102_e32de7_slt_v76_enforce(quorum_word) == 1 ? 4630100 : 4630101)) :
       3000051);
 
+/// Runs slteshka security policy engine v76 evaluation.
 fn slteshka_security_engine_v76(
   rbac_word:int,
   quota_webhook_word:int,
@@ -3142,6 +3413,7 @@ fn slteshka_security_engine_v76(
 // Domain 153 (1650100): v26_word bit62=1, bit24=0, bit23=1 = mtls_san_pin_fail (1 -> 1650100, 0 -> OK)
 // Domain 154 (1660100): v26_word bit62=1, bit24=1 = mtls_ocsp_staple_fail (1 -> 1660100, 0 -> OK)
 
+/// Masks lower 25 bits of policy word for v77 checks.
 fn slt_v77_lo25(w:int) -> int =
   let u56 = w22_slteshka_security_engine_v102_e32de7_slt_v73_u56(w) in
   let u48 = slt_v69_u48(u56) in
@@ -3151,6 +3423,7 @@ fn slt_v77_lo25(w:int) -> int =
   let u32 = slt_sub_if(u33, 4294967296) in
   w22_slteshka_security_engine_v102_e32de7_slt_mask_lo25_u32(u32);
 
+/// Checks policy bits b24 and b23 for v77 security engine.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v77_b24_b23(w:int) -> int =
   let lo = slt_v77_lo25(w) in
   let b24 = lo >= 16777216 ? 1 : 0 in
@@ -3158,6 +3431,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v77_b24_b23(w:int) -> int =
   let b23 = lo1 >= 8388608 ? 1 : 0 in
   b24 * 2 + b23;
 
+/// Strips v26 policy bits when evaluating v77 engine layer.
 fn slt_v77_strip_v26(w:int) -> int =
   w < 4611686018427387904 ? w :
     let u = slt_sub_if(w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(w), 2305843009213693952) in
@@ -3166,6 +3440,7 @@ fn slt_v77_strip_v26(w:int) -> int =
     let u2 = (b == 1 || b == 3) ? u1 - 8388608 : u1 in
     u2;
 
+/// Finalizes v77 security engine verdict and reason mask.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v77_post(r:int, v26_word:int, quorum_word:int) -> int =
   r != 3000051 ? r :
     (v26_word >= 4611686018427387904 ?
@@ -3178,6 +3453,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v77_post(r:int, v26_word:int, qu
             (e == 1 ? 4630100 : 4630101)))) :
       3000051);
 
+/// Runs slteshka security policy engine v77 evaluation.
 fn slteshka_security_engine_v77(
   rbac_word:int,
   quota_webhook_word:int,
@@ -3224,6 +3500,7 @@ fn slteshka_security_engine_v77(
 // Domain 155 (1670100): v26_word bit62=1, bit22=0, bit21=1 = mtls_ct_sct_fail (1 -> 1670100, 0 -> OK)
 // Domain 156 (1680100): v26_word bit62=1, bit22=1 = mtls_crl_delta_fail (1 -> 1680100, 0 -> OK)
 
+/// Checks policy bits b22 and b21 for v78 security engine.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v78_b22_b21(w:int) -> int =
   let lo = slt_v77_lo25(w) in
   let lo1 = slt_sub_if(lo, 16777216) in
@@ -3233,6 +3510,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v78_b22_b21(w:int) -> int =
   let b21 = lo3 >= 2097152 ? 1 : 0 in
   b22 * 2 + b21;
 
+/// Strips v26 policy bits when evaluating v78 engine layer.
 fn slt_v78_strip_v26(w:int) -> int =
   w < 4611686018427387904 ? w :
     let u = slt_v77_strip_v26(w) in
@@ -3240,6 +3518,7 @@ fn slt_v78_strip_v26(w:int) -> int =
     let u1 = b >= 2 ? u - 4194304 : u in
     (b == 1 || b == 3) ? u1 - 2097152 : u1;
 
+/// Finalizes v78 security engine verdict and reason mask.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v78_post(r:int, v26_word:int, quorum_word:int) -> int =
   r != 3000051 ? r :
     (v26_word >= 4611686018427387904 ?
@@ -3250,6 +3529,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v78_post(r:int, v26_word:int, qu
           w22_slteshka_security_engine_v102_e32de7_slt_v77_post(r, v26_word, quorum_word))) :
       3000051);
 
+/// Runs slteshka security policy engine v78 evaluation.
 fn slteshka_security_engine_v78(
   rbac_word:int,
   quota_webhook_word:int,
@@ -3296,6 +3576,7 @@ fn slteshka_security_engine_v78(
 // Domain 157 (1690100): v26_word bit62=1, bit20=0, bit19=1 = mtls_hpkp_pin_fail (1 -> 1690100, 0 -> OK)
 // Domain 158 (1700100): v26_word bit62=1, bit20=1 = mtls_alpn_downgrade_fail (1 -> 1700100, 0 -> OK)
 
+/// Checks policy bits b20 and b19 for v79 security engine.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v79_b20_b19(w:int) -> int =
   let lo = slt_v77_lo25(w) in
   let lo1 = slt_sub_if(lo, 16777216) in
@@ -3307,6 +3588,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v79_b20_b19(w:int) -> int =
   let b19 = lo5 >= 524288 ? 1 : 0 in
   b20 * 2 + b19;
 
+/// Strips v26 policy bits when evaluating v79 engine layer.
 fn slt_v79_strip_v26(w:int) -> int =
   w < 4611686018427387904 ? w :
     let u = slt_v78_strip_v26(w) in
@@ -3314,6 +3596,7 @@ fn slt_v79_strip_v26(w:int) -> int =
     let u1 = b >= 2 ? u - 1048576 : u in
     (b == 1 || b == 3) ? u1 - 524288 : u1;
 
+/// Finalizes v79 security engine verdict and reason mask.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v79_post(r:int, v26_word:int, quorum_word:int) -> int =
   r != 3000051 ? r :
     (v26_word >= 4611686018427387904 ?
@@ -3324,6 +3607,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v79_post(r:int, v26_word:int, qu
           w22_slteshka_security_engine_v102_e32de7_slt_v78_post(r, v26_word, quorum_word))) :
       3000051);
 
+/// Runs slteshka security policy engine v79 evaluation.
 fn slteshka_security_engine_v79(
   rbac_word:int,
   quota_webhook_word:int,
@@ -3370,6 +3654,7 @@ fn slteshka_security_engine_v79(
 // Domain 159 (1710100): v26_word bit62=1, bit18=0, bit17=1 = mtls_sni_mismatch_fail (1 -> 1710100, 0 -> OK)
 // Domain 160 (1720100): v26_word bit62=1, bit18=1 = mtls_spki_epoch_fail (1 -> 1720100, 0 -> OK)
 
+/// Checks policy bits b18 and b17 for v80 security engine.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v80_b18_b17(w:int) -> int =
   let lo = slt_v77_lo25(w) in
   let lo1 = slt_sub_if(lo, 16777216) in
@@ -3383,6 +3668,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v80_b18_b17(w:int) -> int =
   let b17 = lo7 >= 131072 ? 1 : 0 in
   b18 * 2 + b17;
 
+/// Strips v26 policy bits when evaluating v80 engine layer.
 fn slt_v80_strip_v26(w:int) -> int =
   w < 4611686018427387904 ? w :
     let u = slt_v79_strip_v26(w) in
@@ -3390,6 +3676,7 @@ fn slt_v80_strip_v26(w:int) -> int =
     let u1 = b >= 2 ? u - 262144 : u in
     (b == 1 || b == 3) ? u1 - 131072 : u1;
 
+/// Finalizes v80 security engine verdict and reason mask.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v80_post(r:int, v26_word:int, quorum_word:int) -> int =
   r != 3000051 ? r :
     (v26_word >= 4611686018427387904 ?
@@ -3400,6 +3687,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v80_post(r:int, v26_word:int, qu
           w22_slteshka_security_engine_v102_e32de7_slt_v79_post(r, v26_word, quorum_word))) :
       3000051);
 
+/// Runs slteshka security policy engine v80 evaluation.
 fn slteshka_security_engine_v80(
   rbac_word:int,
   quota_webhook_word:int,
@@ -3446,6 +3734,7 @@ fn slteshka_security_engine_v80(
 // Domain 161 (1730100): v26_word bit62=1, bit16=0, bit15=1 = mtls_psk_binder_fail (1 -> 1730100, 0 -> OK)
 // Domain 162 (1740100): v26_word bit62=1, bit16=1 = mtls_keyshare_group_fail (1 -> 1740100, 0 -> OK)
 
+/// Checks policy bits b16 and b15 for v81 security engine.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v81_b16_b15(w:int) -> int =
   let lo = slt_v77_lo25(w) in
   let lo1 = slt_sub_if(lo, 16777216) in
@@ -3461,6 +3750,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v81_b16_b15(w:int) -> int =
   let b15 = lo9 >= 32768 ? 1 : 0 in
   b16 * 2 + b15;
 
+/// Strips v26 policy bits when evaluating v81 engine layer.
 fn slt_v81_strip_v26(w:int) -> int =
   w < 4611686018427387904 ? w :
     let u = slt_v80_strip_v26(w) in
@@ -3468,6 +3758,7 @@ fn slt_v81_strip_v26(w:int) -> int =
     let u1 = b >= 2 ? u - 65536 : u in
     (b == 1 || b == 3) ? u1 - 32768 : u1;
 
+/// Finalizes v81 security engine verdict and reason mask.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v81_post(r:int, v26_word:int, quorum_word:int) -> int =
   r != 3000051 ? r :
     (v26_word >= 4611686018427387904 ?
@@ -3478,6 +3769,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v81_post(r:int, v26_word:int, qu
           w22_slteshka_security_engine_v102_e32de7_slt_v80_post(r, v26_word, quorum_word))) :
       3000051);
 
+/// Runs slteshka security policy engine v81 evaluation.
 fn slteshka_security_engine_v81(
   rbac_word:int,
   quota_webhook_word:int,
@@ -3524,6 +3816,7 @@ fn slteshka_security_engine_v81(
 // Domain 163 (1750100): v26_word bit62=1, bit14=0, bit13=1 = mtls_ech_config_fail (1 -> 1750100, 0 -> OK)
 // Domain 164 (1760100): v26_word bit62=1, bit14=1 = mtls_hrr_retry_fail (1 -> 1760100, 0 -> OK)
 
+/// Checks policy bits b14 and b13 for v82 security engine.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v82_b14_b13(w:int) -> int =
   let lo = slt_v77_lo25(w) in
   let lo1 = slt_sub_if(lo, 16777216) in
@@ -3541,6 +3834,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v82_b14_b13(w:int) -> int =
   let b13 = lo11 >= 8192 ? 1 : 0 in
   b14 * 2 + b13;
 
+/// Strips v26 policy bits when evaluating v82 engine layer.
 fn slt_v82_strip_v26(w:int) -> int =
   w < 4611686018427387904 ? w :
     let u = slt_v81_strip_v26(w) in
@@ -3548,6 +3842,7 @@ fn slt_v82_strip_v26(w:int) -> int =
     let u1 = b >= 2 ? u - 16384 : u in
     (b == 1 || b == 3) ? u1 - 8192 : u1;
 
+/// Finalizes v82 security engine verdict and reason mask.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v82_post(r:int, v26_word:int, quorum_word:int) -> int =
   r != 3000051 ? r :
     (v26_word >= 4611686018427387904 ?
@@ -3558,6 +3853,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v82_post(r:int, v26_word:int, qu
           w22_slteshka_security_engine_v102_e32de7_slt_v81_post(r, v26_word, quorum_word))) :
       3000051);
 
+/// Runs slteshka security policy engine v82 evaluation.
 fn slteshka_security_engine_v82(
   rbac_word:int,
   quota_webhook_word:int,
@@ -3604,6 +3900,7 @@ fn slteshka_security_engine_v82(
 // Domain 165 (1770100): v26_word bit62=1, bit12=0, bit11=1 = mtls_ticket_replay_fail (1 -> 1770100, 0 -> OK)
 // Domain 166 (1780100): v26_word bit62=1, bit12=1 = mtls_ticket_epoch_fail (1 -> 1780100, 0 -> OK)
 
+/// Checks policy bits b12 and b11 for v83 security engine.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v83_b12_b11(w:int) -> int =
   let lo = slt_v77_lo25(w) in
   let lo1 = slt_sub_if(lo, 16777216) in
@@ -3623,6 +3920,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v83_b12_b11(w:int) -> int =
   let b11 = lo13 >= 2048 ? 1 : 0 in
   b12 * 2 + b11;
 
+/// Strips v26 policy bits when evaluating v83 engine layer.
 fn slt_v83_strip_v26(w:int) -> int =
   w < 4611686018427387904 ? w :
     let u = slt_v82_strip_v26(w) in
@@ -3630,6 +3928,7 @@ fn slt_v83_strip_v26(w:int) -> int =
     let u1 = b >= 2 ? u - 4096 : u in
     (b == 1 || b == 3) ? u1 - 2048 : u1;
 
+/// Finalizes v83 security engine verdict and reason mask.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v83_post(r:int, v26_word:int, quorum_word:int) -> int =
   r != 3000051 ? r :
     (v26_word >= 4611686018427387904 ?
@@ -3640,6 +3939,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v83_post(r:int, v26_word:int, qu
           w22_slteshka_security_engine_v102_e32de7_slt_v82_post(r, v26_word, quorum_word))) :
       3000051);
 
+/// Runs slteshka security policy engine v83 evaluation.
 fn slteshka_security_engine_v83(
   rbac_word:int,
   quota_webhook_word:int,
@@ -3686,6 +3986,7 @@ fn slteshka_security_engine_v83(
 // Domain 167 (1790100): v26_word bit62=1, bit10=0, bit9=1 = mtls_dhe_param_fail (1 -> 1790100, 0 -> OK)
 // Domain 168 (1800100): v26_word bit62=1, bit10=1 = mtls_ffdhe_downgrade_fail (1 -> 1800100, 0 -> OK)
 
+/// Checks policy bits b10 and b9 for v84 security engine.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v84_b10_b9(w:int) -> int =
   let lo = slt_v77_lo25(w) in
   let lo1 = slt_sub_if(lo, 16777216) in
@@ -3707,6 +4008,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v84_b10_b9(w:int) -> int =
   let b9 = lo15 >= 512 ? 1 : 0 in
   b10 * 2 + b9;
 
+/// Strips v26 policy bits when evaluating v84 engine layer.
 fn slt_v84_strip_v26(w:int) -> int =
   w < 4611686018427387904 ? w :
     let u = slt_v83_strip_v26(w) in
@@ -3714,6 +4016,7 @@ fn slt_v84_strip_v26(w:int) -> int =
     let u1 = b >= 2 ? u - 1024 : u in
     (b == 1 || b == 3) ? u1 - 512 : u1;
 
+/// Finalizes v84 security engine verdict and reason mask.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v84_post(r:int, v26_word:int, quorum_word:int) -> int =
   r != 3000051 ? r :
     (v26_word >= 4611686018427387904 ?
@@ -3724,6 +4027,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v84_post(r:int, v26_word:int, qu
           w22_slteshka_security_engine_v102_e32de7_slt_v83_post(r, v26_word, quorum_word))) :
       3000051);
 
+/// Runs slteshka security policy engine v84 evaluation.
 fn slteshka_security_engine_v84(
   rbac_word:int,
   quota_webhook_word:int,
@@ -3770,6 +4074,7 @@ fn slteshka_security_engine_v84(
 // Domain 169 (1810100): v26_word bit62=1, bit8=0, bit7=1 = mtls_cipher_downgrade_fail (1 -> 1810100, 0 -> OK)
 // Domain 170 (1820100): v26_word bit62=1, bit8=1 = mtls_pfs_missing_fail (1 -> 1820100, 0 -> OK)
 
+/// Checks policy bits b8 and b7 for v85 security engine.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v85_b8_b7(w:int) -> int =
   let lo = slt_v77_lo25(w) in
   let lo1 = slt_sub_if(lo, 16777216) in
@@ -3793,6 +4098,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v85_b8_b7(w:int) -> int =
   let b7 = lo17 >= 128 ? 1 : 0 in
   b8 * 2 + b7;
 
+/// Strips v26 policy bits when evaluating v85 engine layer.
 fn slt_v85_strip_v26(w:int) -> int =
   w < 4611686018427387904 ? w :
     let u = slt_v84_strip_v26(w) in
@@ -3800,6 +4106,7 @@ fn slt_v85_strip_v26(w:int) -> int =
     let u1 = b >= 2 ? u - 256 : u in
     (b == 1 || b == 3) ? u1 - 128 : u1;
 
+/// Finalizes v85 security engine verdict and reason mask.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v85_post(r:int, v26_word:int, quorum_word:int) -> int =
   r != 3000051 ? r :
     (v26_word >= 4611686018427387904 ?
@@ -3810,6 +4117,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v85_post(r:int, v26_word:int, qu
           w22_slteshka_security_engine_v102_e32de7_slt_v84_post(r, v26_word, quorum_word))) :
       3000051);
 
+/// Runs slteshka security policy engine v85 evaluation.
 fn slteshka_security_engine_v85(
   rbac_word:int,
   quota_webhook_word:int,
@@ -3857,9 +4165,11 @@ fn slteshka_security_engine_v85(
 // Domain 171 (1830100): v24_word bit62=1, bit24=0, bit23=1 = mtls_reneg_downgrade_fail (enforce=1 -> 4830100, enforce=0 -> 4830101)
 // Domain 172 (1840100): v24_word bit62=1, bit24=1 = mtls_session_id_reuse_fail (enforce=1 -> 4840100, enforce=0 -> 4840101)
 
+/// Checks policy bits b24 and b23 for v86/v24 security engine.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v86_v24_b24_b23(w:int) -> int =
   w22_slteshka_security_engine_v102_e32de7_slt_v77_b24_b23(w);
 
+/// Strips v24 policy bits when evaluating v86 engine layer.
 fn slt_v86_strip_v24(w:int) -> int =
   w < 4611686018427387904 ? w :
     let b = w22_slteshka_security_engine_v102_e32de7_slt_v86_v24_b24_b23(w) in
@@ -3868,6 +4178,7 @@ fn slt_v86_strip_v24(w:int) -> int =
       let u1 = b >= 2 ? u - 16777216 : u in
       (b == 1 || b == 3) ? u1 - 8388608 : u1;
 
+/// Finalizes v86 security engine verdict and reason mask.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v86_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = w22_slteshka_security_engine_v102_e32de7_slt_v85_post(r, v26_word, quorum_word) in
   r != 3000051 ? r :
@@ -3879,6 +4190,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v86_post(r:int, v24_word:int, v2
         prev) :
       prev);
 
+/// Runs slteshka security policy engine v86 evaluation.
 fn slteshka_security_engine_v86(
   rbac_word:int,
   quota_webhook_word:int,
@@ -3926,9 +4238,11 @@ fn slteshka_security_engine_v86(
 // Domain 173 (1850100): v24_word bit62=1, bit22=0, bit21=1 = mtls_ocsp_staple_drift_fail (enforce=1 -> 4850100, enforce=0 -> 4850101)
 // Domain 174 (1860100): v24_word bit62=1, bit22=1 = mtls_sct_quorum_fail (enforce=1 -> 4860100, enforce=0 -> 4860101)
 
+/// Checks policy bits b22 and b21 for v87/v24 security engine.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v87_v24_b22_b21(w:int) -> int =
   w22_slteshka_security_engine_v102_e32de7_slt_v78_b22_b21(w);
 
+/// Strips v24 policy bits when evaluating v87 engine layer.
 fn slt_v87_strip_v24(w:int) -> int =
   w < 4611686018427387904 ? w :
     let b = w22_slteshka_security_engine_v102_e32de7_slt_v87_v24_b22_b21(w) in
@@ -3940,6 +4254,7 @@ fn slt_v87_strip_v24(w:int) -> int =
       let u3 = b >= 2 ? u2 - 4194304 : u2 in
       (b == 1 || b == 3) ? u3 - 2097152 : u3;
 
+/// Finalizes v87 security engine verdict and reason mask.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v87_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = w22_slteshka_security_engine_v102_e32de7_slt_v86_post(r, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :
@@ -3951,6 +4266,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v87_post(r:int, v24_word:int, v2
         prev) :
       prev);
 
+/// Runs slteshka security policy engine v87 evaluation.
 fn slteshka_security_engine_v87(
   rbac_word:int,
   quota_webhook_word:int,
@@ -3998,9 +4314,11 @@ fn slteshka_security_engine_v87(
 // Domain 175 (1870100): v24_word bit62=1, bit20=0, bit19=1 = mtls_crl_delta_stale_fail (enforce=1 -> 4870100, enforce=0 -> 4870101)
 // Domain 176 (1880100): v24_word bit62=1, bit20=1 = mtls_dane_tlsa_mismatch_fail (enforce=1 -> 4880100, enforce=0 -> 4880101)
 
+/// Checks policy bits b20 and b19 for v88/v24 security engine.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v88_v24_b20_b19(w:int) -> int =
   w22_slteshka_security_engine_v102_e32de7_slt_v79_b20_b19(w);
 
+/// Strips v24 policy bits when evaluating v88 engine layer.
 fn slt_v88_strip_v24(w:int) -> int =
   w < 4611686018427387904 ? w :
     let b = w22_slteshka_security_engine_v102_e32de7_slt_v88_v24_b20_b19(w) in
@@ -4015,6 +4333,7 @@ fn slt_v88_strip_v24(w:int) -> int =
       let u5 = b >= 2 ? u4 - 1048576 : u4 in
       (b == 1 || b == 3) ? u5 - 524288 : u5;
 
+/// Finalizes v88 security engine verdict and reason mask.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v88_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = w22_slteshka_security_engine_v102_e32de7_slt_v87_post(r, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :
@@ -4026,6 +4345,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v88_post(r:int, v24_word:int, v2
         prev) :
       prev);
 
+/// Runs slteshka security policy engine v88 evaluation.
 fn slteshka_security_engine_v88(
   rbac_word:int,
   quota_webhook_word:int,
@@ -4073,9 +4393,11 @@ fn slteshka_security_engine_v88(
 // Domain 177 (1890100): v24_word bit62=1, bit18=0, bit17=1 = mtls_hpkp_pin_drift_fail (enforce=1 -> 4890100, enforce=0 -> 4890101)
 // Domain 178 (1900100): v24_word bit62=1, bit18=1 = mtls_ct_log_stale_fail (enforce=1 -> 4900100, enforce=0 -> 4900101)
 
+/// Checks policy bits b18 and b17 for v89/v24 security engine.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v89_v24_b18_b17(w:int) -> int =
   w22_slteshka_security_engine_v102_e32de7_slt_v80_b18_b17(w);
 
+/// Strips v24 policy bits when evaluating v89 engine layer.
 fn slt_v89_strip_v24(w:int) -> int =
   w < 4611686018427387904 ? w :
     let b = w22_slteshka_security_engine_v102_e32de7_slt_v89_v24_b18_b17(w) in
@@ -4093,6 +4415,7 @@ fn slt_v89_strip_v24(w:int) -> int =
       let u7 = b >= 2 ? u6 - 262144 : u6 in
       (b == 1 || b == 3) ? u7 - 131072 : u7;
 
+/// Finalizes v89 security engine verdict and reason mask.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v89_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = w22_slteshka_security_engine_v102_e32de7_slt_v88_post(r, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :
@@ -4104,6 +4427,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v89_post(r:int, v24_word:int, v2
         prev) :
       prev);
 
+/// Runs slteshka security policy engine v89 evaluation.
 fn slteshka_security_engine_v89(
   rbac_word:int,
   quota_webhook_word:int,
@@ -4151,9 +4475,11 @@ fn slteshka_security_engine_v89(
 // Domain 179 (1910100): v24_word bit62=1, bit16=0, bit15=1 = mtls_alpn_mismatch_fail (enforce=1 -> 4910100, enforce=0 -> 4910101)
 // Domain 180 (1920100): v24_word bit62=1, bit16=1 = mtls_sni_san_drift_fail (enforce=1 -> 4920100, enforce=0 -> 4920101)
 
+/// Checks policy bits b16 and b15 for v90/v24 security engine.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v90_v24_b16_b15(w:int) -> int =
   w22_slteshka_security_engine_v102_e32de7_slt_v81_b16_b15(w);
 
+/// Strips v24 policy bits when evaluating v90 engine layer.
 fn slt_v90_strip_v24(w:int) -> int =
   w < 4611686018427387904 ? w :
     let b = w22_slteshka_security_engine_v102_e32de7_slt_v90_v24_b16_b15(w) in
@@ -4174,6 +4500,7 @@ fn slt_v90_strip_v24(w:int) -> int =
       let u9 = b >= 2 ? u8 - 65536 : u8 in
       (b == 1 || b == 3) ? u9 - 32768 : u9;
 
+/// Finalizes v90 security engine verdict and reason mask.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v90_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = w22_slteshka_security_engine_v102_e32de7_slt_v89_post(r, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :
@@ -4185,6 +4512,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v90_post(r:int, v24_word:int, v2
         prev) :
       prev);
 
+/// Runs slteshka security policy engine v90 evaluation.
 fn slteshka_security_engine_v90(
   rbac_word:int,
   quota_webhook_word:int,
@@ -4232,9 +4560,11 @@ fn slteshka_security_engine_v90(
 // Domain 181 (1930100): v24_word bit62=1, bit14=0, bit13=1 = mtls_psk_binder_fail (enforce=1 -> 4930100, enforce=0 -> 4930101)
 // Domain 182 (1940100): v24_word bit62=1, bit14=1 = mtls_ticket_key_stale_fail (enforce=1 -> 4940100, enforce=0 -> 4940101)
 
+/// Checks policy bits b14 and b13 for v91/v24 security engine.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v91_v24_b14_b13(w:int) -> int =
   w22_slteshka_security_engine_v102_e32de7_slt_v82_b14_b13(w);
 
+/// Strips v24 policy bits when evaluating v91 engine layer.
 fn slt_v91_strip_v24(w:int) -> int =
   w < 4611686018427387904 ? w :
     let b = w22_slteshka_security_engine_v102_e32de7_slt_v91_v24_b14_b13(w) in
@@ -4258,6 +4588,7 @@ fn slt_v91_strip_v24(w:int) -> int =
       let u11 = b >= 2 ? u10 - 16384 : u10 in
       (b == 1 || b == 3) ? u11 - 8192 : u11;
 
+/// Finalizes v91 security engine verdict and reason mask.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v91_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = w22_slteshka_security_engine_v102_e32de7_slt_v90_post(r, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :
@@ -4269,6 +4600,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v91_post(r:int, v24_word:int, v2
         prev) :
       prev);
 
+/// Runs slteshka security policy engine v91 evaluation.
 fn slteshka_security_engine_v91(
   rbac_word:int,
   quota_webhook_word:int,
@@ -4316,9 +4648,11 @@ fn slteshka_security_engine_v91(
 // Domain 183 (1950100): v24_word bit62=1, bit12=0, bit11=1 = mtls_ech_retry_cfg_fail (enforce=1 -> 4950100, enforce=0 -> 4950101)
 // Domain 184 (1960100): v24_word bit62=1, bit12=1 = mtls_early_data_replay_fail (enforce=1 -> 4960100, enforce=0 -> 4960101)
 
+/// Checks policy bits b12 and b11 for v92/v24 security engine.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v92_v24_b12_b11(w:int) -> int =
   w22_slteshka_security_engine_v102_e32de7_slt_v83_b12_b11(w);
 
+/// Strips v24 policy bits when evaluating v92 engine layer.
 fn slt_v92_strip_v24(w:int) -> int =
   w < 4611686018427387904 ? w :
     let b = w22_slteshka_security_engine_v102_e32de7_slt_v92_v24_b12_b11(w) in
@@ -4345,6 +4679,7 @@ fn slt_v92_strip_v24(w:int) -> int =
       let u13 = b >= 2 ? u12 - 4096 : u12 in
       (b == 1 || b == 3) ? u13 - 2048 : u13;
 
+/// Finalizes v92 security engine verdict and reason mask.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v92_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = w22_slteshka_security_engine_v102_e32de7_slt_v91_post(r, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :
@@ -4356,6 +4691,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v92_post(r:int, v24_word:int, v2
         prev) :
       prev);
 
+/// Runs slteshka security policy engine v92 evaluation.
 fn slteshka_security_engine_v92(
   rbac_word:int,
   quota_webhook_word:int,
@@ -4403,9 +4739,11 @@ fn slteshka_security_engine_v92(
 // Domain 185 (1970100): v24_word bit62=1, bit10=0, bit9=1 = mtls_pq_kem_downgrade_fail (enforce=1 -> 4970100, enforce=0 -> 4970101)
 // Domain 186 (1980100): v24_word bit62=1, bit10=1 = mtls_pq_sig_verify_fail (enforce=1 -> 4980100, enforce=0 -> 4980101)
 
+/// Checks policy bits b10 and b9 for v93/v24 security engine.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v93_v24_b10_b9(w:int) -> int =
   w22_slteshka_security_engine_v102_e32de7_slt_v84_b10_b9(w);
 
+/// Strips v24 policy bits when evaluating v93 engine layer.
 fn slt_v93_strip_v24(w:int) -> int =
   w < 4611686018427387904 ? w :
     let b = w22_slteshka_security_engine_v102_e32de7_slt_v93_v24_b10_b9(w) in
@@ -4435,6 +4773,7 @@ fn slt_v93_strip_v24(w:int) -> int =
       let u15 = b >= 2 ? u14 - 1024 : u14 in
       (b == 1 || b == 3) ? u15 - 512 : u15;
 
+/// Finalizes v93 security engine verdict and reason mask.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v93_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = w22_slteshka_security_engine_v102_e32de7_slt_v92_post(r, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :
@@ -4446,6 +4785,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v93_post(r:int, v24_word:int, v2
         prev) :
       prev);
 
+/// Runs slteshka security policy engine v93 evaluation.
 fn slteshka_security_engine_v93(
   rbac_word:int,
   quota_webhook_word:int,
@@ -4493,9 +4833,11 @@ fn slteshka_security_engine_v93(
 // Domain 187 (1990100): v24_word bit62=1, bit8=0, bit7=1 = enclave_attest_quote_fail (enforce=1 -> 4990100, enforce=0 -> 4990101)
 // Domain 188 (2000100): v24_word bit62=1, bit8=1 = enclave_replay_nonce_fail (enforce=1 -> 5000100, enforce=0 -> 5000101)
 
+/// Checks policy bits b8 and b7 for v94/v24 security engine.
 fn slt_v94_v24_b8_b7(w:int) -> int =
   w22_slteshka_security_engine_v102_e32de7_slt_v85_b8_b7(w);
 
+/// Strips v24 policy bits when evaluating v94 engine layer.
 fn slt_v94_strip_v24(w:int) -> int =
   w < 4611686018427387904 ? w :
     let b = slt_v94_v24_b8_b7(w) in
@@ -4528,6 +4870,7 @@ fn slt_v94_strip_v24(w:int) -> int =
       let u17 = b >= 2 ? u16 - 256 : u16 in
       (b == 1 || b == 3) ? u17 - 128 : u17;
 
+/// Finalizes v94 security engine verdict and reason mask.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v94_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = w22_slteshka_security_engine_v102_e32de7_slt_v93_post(r, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :
@@ -4539,6 +4882,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v94_post(r:int, v24_word:int, v2
         prev) :
       prev);
 
+/// Runs slteshka security policy engine v94 evaluation.
 fn slteshka_security_engine_v94(
   rbac_word:int,
   quota_webhook_word:int,
@@ -4586,9 +4930,11 @@ fn slteshka_security_engine_v94(
 // Domain 189 (2010100): v22_word bit62=1, bit61=1, bit24=0, bit23=1 = zkp_batch_verify_fail (enforce=1 -> 5010100, enforce=0 -> 5010101)
 // Domain 190 (2020100): v22_word bit62=1, bit61=1, bit24=1 = zkp_snark_anchor_fail (enforce=1 -> 5020100, enforce=0 -> 5020101)
 
+/// Checks policy bits b24 and b23 for v95/v22 security engine.
 fn slt_v95_v22_b24_b23(w:int) -> int =
   w22_slteshka_security_engine_v102_e32de7_slt_v86_v24_b24_b23(w);
 
+/// Strips v22 policy bits when evaluating v95 engine layer.
 fn slt_v95_strip_v22(w:int) -> int =
   w < 6917529027641081856 ? w :
     let b = slt_v95_v22_b24_b23(w) in
@@ -4597,6 +4943,7 @@ fn slt_v95_strip_v22(w:int) -> int =
       let u1 = b >= 2 ? u - 16777216 : u in
       (b == 1 || b == 3) ? u1 - 8388608 : u1;
 
+/// Finalizes v95 security engine verdict and reason mask.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v95_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = w22_slteshka_security_engine_v102_e32de7_slt_v94_post(r, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :
@@ -4608,6 +4955,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v95_post(r:int, v22_word:int, v2
         prev) :
       prev);
 
+/// Runs slteshka security policy engine v95 evaluation.
 fn slteshka_security_engine_v95(
   rbac_word:int,
   quota_webhook_word:int,
@@ -4656,9 +5004,11 @@ fn slteshka_security_engine_v95(
 // Domain 191 (2030100): v22_word bit62=1, bit61=1, bit22=0, bit21=1 = zkp_rollup_state_fail (enforce=1 -> 5030100, enforce=0 -> 5030101)
 // Domain 192 (2040100): v22_word bit62=1, bit61=1, bit22=1 = zkp_circuit_vk_mismatch (enforce=1 -> 5040100, enforce=0 -> 5040101)
 
+/// Checks policy bits b22 and b21 for v96/v22 security engine.
 fn slt_v96_v22_b22_b21(w:int) -> int =
   w22_slteshka_security_engine_v102_e32de7_slt_v87_v24_b22_b21(w);
 
+/// Strips v22 policy bits when evaluating v96 engine layer.
 fn slt_v96_strip_v22(w:int) -> int =
   w < 6917529027641081856 ? w :
     let b = slt_v96_v22_b22_b21(w) in
@@ -4670,6 +5020,7 @@ fn slt_v96_strip_v22(w:int) -> int =
       let u3 = b >= 2 ? u2 - 4194304 : u2 in
       (b == 1 || b == 3) ? u3 - 2097152 : u3;
 
+/// Finalizes v96 security engine verdict and reason mask.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v96_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = w22_slteshka_security_engine_v102_e32de7_slt_v95_post(r, v22_word, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :
@@ -4681,6 +5032,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v96_post(r:int, v22_word:int, v2
         prev) :
       prev);
 
+/// Runs slteshka security policy engine v96 evaluation.
 fn slteshka_security_engine_v96(
   rbac_word:int,
   quota_webhook_word:int,
@@ -4729,9 +5081,11 @@ fn slteshka_security_engine_v96(
 // Domain 193 (2050100): v22_word bit62=1, bit61=1, bit20=0, bit19=1 = zkp_sequencer_equivocation (enforce=1 -> 5050100, enforce=0 -> 5050101)
 // Domain 194 (2060100): v22_word bit62=1, bit61=1, bit20=1 = zkp_da_blob_commit_fail (enforce=1 -> 5060100, enforce=0 -> 5060101)
 
+/// Checks policy bits b20 and b19 for v97/v22 security engine.
 fn slt_v97_v22_b20_b19(w:int) -> int =
   w22_slteshka_security_engine_v102_e32de7_slt_v88_v24_b20_b19(w);
 
+/// Strips v22 policy bits when evaluating v97 engine layer.
 fn slt_v97_strip_v22(w:int) -> int =
   w < 6917529027641081856 ? w :
     let b = slt_v97_v22_b20_b19(w) in
@@ -4746,6 +5100,7 @@ fn slt_v97_strip_v22(w:int) -> int =
       let u5 = b >= 2 ? u4 - 1048576 : u4 in
       (b == 1 || b == 3) ? u5 - 524288 : u5;
 
+/// Finalizes v97 security engine verdict and reason mask.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v97_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = w22_slteshka_security_engine_v102_e32de7_slt_v96_post(r, v22_word, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :
@@ -4757,6 +5112,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v97_post(r:int, v22_word:int, v2
         prev) :
       prev);
 
+/// Runs slteshka security policy engine v97 evaluation.
 fn slteshka_security_engine_v97(
   rbac_word:int,
   quota_webhook_word:int,
@@ -4805,9 +5161,11 @@ fn slteshka_security_engine_v97(
 // Domain 195 (2070100): v22_word bit62=1, bit61=1, bit18=0, bit17=1 = zkp_prover_witness_fail (enforce=1 -> 5070100, enforce=0 -> 5070101)
 // Domain 196 (2080100): v22_word bit62=1, bit61=1, bit18=1 = zkp_recursion_depth_exceeded (enforce=1 -> 5080100, enforce=0 -> 5080101)
 
+/// Checks policy bits b18 and b17 for v98/v22 security engine.
 fn slt_v98_v22_b18_b17(w:int) -> int =
   w22_slteshka_security_engine_v102_e32de7_slt_v89_v24_b18_b17(w);
 
+/// Strips v22 policy bits when evaluating v98 engine layer.
 fn slt_v98_strip_v22(w:int) -> int =
   w < 6917529027641081856 ? w :
     let b = slt_v98_v22_b18_b17(w) in
@@ -4825,6 +5183,7 @@ fn slt_v98_strip_v22(w:int) -> int =
       let u7 = b >= 2 ? u6 - 262144 : u6 in
       (b == 1 || b == 3) ? u7 - 131072 : u7;
 
+/// Finalizes v98 security engine verdict and reason mask.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v98_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = w22_slteshka_security_engine_v102_e32de7_slt_v97_post(r, v22_word, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :
@@ -4836,6 +5195,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v98_post(r:int, v22_word:int, v2
         prev) :
       prev);
 
+/// Runs slteshka security policy engine v98 evaluation.
 fn slteshka_security_engine_v98(
   rbac_word:int,
   quota_webhook_word:int,
@@ -4884,9 +5244,11 @@ fn slteshka_security_engine_v98(
 // Domain 197 (2090100): v22_word bit62=1, bit61=1, bit16=0, bit15=1 = zkp_batch_commit_fail (enforce=1 -> 5090100, enforce=0 -> 5090101)
 // Domain 198 (2100100): v22_word bit62=1, bit61=1, bit16=1 = zkp_aggregator_quorum_mismatch (enforce=1 -> 5100100, enforce=0 -> 5100101)
 
+/// Checks policy bits b16 and b15 for v99/v22 security engine.
 fn slt_v99_v22_b16_b15(w:int) -> int =
   w22_slteshka_security_engine_v102_e32de7_slt_v90_v24_b16_b15(w);
 
+/// Strips v22 policy bits when evaluating v99 engine layer.
 fn slt_v99_strip_v22(w:int) -> int =
   w < 6917529027641081856 ? w :
     let b = slt_v99_v22_b16_b15(w) in
@@ -4907,6 +5269,7 @@ fn slt_v99_strip_v22(w:int) -> int =
       let u9 = b >= 2 ? u8 - 65536 : u8 in
       (b == 1 || b == 3) ? u9 - 32768 : u9;
 
+/// Finalizes v99 security engine verdict and reason mask.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v99_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = w22_slteshka_security_engine_v102_e32de7_slt_v98_post(r, v22_word, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :
@@ -4918,6 +5281,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v99_post(r:int, v22_word:int, v2
         prev) :
       prev);
 
+/// Runs slteshka security policy engine v99 evaluation.
 fn slteshka_security_engine_v99(
   rbac_word:int,
   quota_webhook_word:int,
@@ -4966,9 +5330,11 @@ fn slteshka_security_engine_v99(
 // Domain 199 (2110100): v22_word bit62=1, bit61=1, bit14=0, bit13=1 = zkp_state_root_mismatch (enforce=1 -> 5110100, enforce=0 -> 5110101)
 // Domain 200 (2120100): v22_word bit62=1, bit61=1, bit14=1 = zkp_cross_domain_finality_fail (enforce=1 -> 5120100, enforce=0 -> 5120101)
 
+/// Checks policy bits b14 and b13 for v100/v22 security engine.
 fn slt_v100_v22_b14_b13(w:int) -> int =
   w22_slteshka_security_engine_v102_e32de7_slt_v91_v24_b14_b13(w);
 
+/// Strips v22 policy bits when evaluating v100 engine layer.
 fn slt_v100_strip_v22(w:int) -> int =
   w < 6917529027641081856 ? w :
     let b = slt_v100_v22_b14_b13(w) in
@@ -4992,6 +5358,7 @@ fn slt_v100_strip_v22(w:int) -> int =
       let u11 = b >= 2 ? u10 - 16384 : u10 in
       (b == 1 || b == 3) ? u11 - 8192 : u11;
 
+/// Finalizes v100 security engine verdict and reason mask.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v100_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = w22_slteshka_security_engine_v102_e32de7_slt_v99_post(r, v22_word, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :
@@ -5003,6 +5370,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v100_post(r:int, v22_word:int, v
         prev) :
       prev);
 
+/// Runs slteshka security policy engine v100 evaluation.
 fn slteshka_security_engine_v100(
   rbac_word:int,
   quota_webhook_word:int,
@@ -5051,9 +5419,11 @@ fn slteshka_security_engine_v100(
 // Domain 201 (2130100): v22_word bit62=1, bit61=1, bit12=0, bit11=1 = zkp_epoch_anchor_fail (enforce=1 -> 5130100, enforce=0 -> 5130101)
 // Domain 202 (2140100): v22_word bit62=1, bit61=1, bit12=1 = zkp_checkpoint_sig_mismatch (enforce=1 -> 5140100, enforce=0 -> 5140101)
 
+/// Checks policy bits b12 and b11 for v101/v22 security engine.
 fn slt_v101_v22_b12_b11(w:int) -> int =
   w22_slteshka_security_engine_v102_e32de7_slt_v92_v24_b12_b11(w);
 
+/// Strips v22 policy bits when evaluating v101 engine layer.
 fn slt_v101_strip_v22(w:int) -> int =
   w < 6917529027641081856 ? w :
     let b = slt_v101_v22_b12_b11(w) in
@@ -5080,6 +5450,7 @@ fn slt_v101_strip_v22(w:int) -> int =
       let u13 = b >= 2 ? u12 - 4096 : u12 in
       (b == 1 || b == 3) ? u13 - 2048 : u13;
 
+/// Finalizes v101 security engine verdict and reason mask.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v101_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = w22_slteshka_security_engine_v102_e32de7_slt_v100_post(r, v22_word, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :
@@ -5091,6 +5462,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v101_post(r:int, v22_word:int, v
         prev) :
       prev);
 
+/// Runs slteshka security policy engine v101 evaluation.
 fn slteshka_security_engine_v101(
   rbac_word:int,
   quota_webhook_word:int,
@@ -5139,9 +5511,11 @@ fn slteshka_security_engine_v101(
 // Domain 203 (2150100): v22_word bit62=1, bit61=1, bit10=0, bit9=1 = zkp_bridge_receipt_fail (enforce=1 -> 5150100, enforce=0 -> 5150101)
 // Domain 204 (2160100): v22_word bit62=1, bit61=1, bit10=1 = zkp_slashing_evidence_mismatch (enforce=1 -> 5160100, enforce=0 -> 5160101)
 
+/// Checks policy bits b10 and b9 for v102/v22 security engine.
 fn slt_v102_v22_b10_b9(w:int) -> int =
   w22_slteshka_security_engine_v102_e32de7_slt_v93_v24_b10_b9(w);
 
+/// Strips v22 policy bits when evaluating v102 engine layer.
 fn slt_v102_strip_v22(w:int) -> int =
   w < 6917529027641081856 ? w :
     let b = slt_v102_v22_b10_b9(w) in
@@ -5171,6 +5545,7 @@ fn slt_v102_strip_v22(w:int) -> int =
       let u15 = b >= 2 ? u14 - 1024 : u14 in
       (b == 1 || b == 3) ? u15 - 512 : u15;
 
+/// Finalizes v102 security engine verdict and reason mask.
 fn w22_slteshka_security_engine_v102_e32de7_slt_v102_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = w22_slteshka_security_engine_v102_e32de7_slt_v101_post(r, v22_word, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :
@@ -5182,6 +5557,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v102_post(r:int, v22_word:int, v
         prev) :
       prev);
 
+/// Runs slteshka security policy engine v102 evaluation.
 fn w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v102(
   rbac_word:int,
   quota_webhook_word:int,
