@@ -13,6 +13,7 @@ blind-agent-arena-ci-runner	default	0	.gs-cache/cas/gs_blind_arena_gate.elf
 bootstrap-abi-6arg-guard	default	0	.gs-cache/cas/bootstrap_abi_6arg_guard.elf
 build-on-target	default	0	.gs-cache/cas/gs_build_on_target.elf	--self-test
 canon-path-import-sweep	default	0	.gs-cache/cas/gs_canon_path_and_import_gate.elf	--selftest
+canonical-stack-seccomp-gate	net-test	0	.gs-cache/cas/canonical_stack_seccomp_gate.elf
 ci-mandatory-catalog-selftest	default	0	.gs-cache/cas/gs_ci_catalog.elf	--selftest
 cli-stdio-path-guard	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	--preflight-batch
 clone-manager-sidecar	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	--preflight-batch
@@ -36,7 +37,9 @@ gs-fleet-cutover-preflight	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	
 gs-fleet-smtp-spaceweb-probe	default	2	.gs-cache/cas/smtp_spaceweb_probe.elf
 gs-fleet-watchdog-core	default	0	.gs-cache/cas/gs_fleet_watchdog_core.elf	--selftest
 gs-mail-mx2-sidecar	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	--preflight-batch
+gs-mcp-v2-adapter-gate	net-test	0	.gs-cache/cas/gs_mcp_v2_adapter_gate.elf
 gs-mcp-v2-cocompiler-oracle-e2e	default	0	.gs-cache/cas/gs_impact.elf	--selftest
+gs-mcp-v2-pipeline-gate	net-test	0	.gs-cache/cas/gs_mcp_v2_pipeline_gate.elf
 gs-projects-passport-contract	default	0	.gs-cache/cas/gs_target_router.elf	check-projects	gs.projects.jsonl
 gs-proof-receipt-selftest	default	0	.gs-cache/cas/gs_symbol_store.elf	--selftest-proof-receipt
 gs-proof-summary	default	0	.gs-cache/cas/gs_proof_summary.elf

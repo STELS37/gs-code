@@ -161,7 +161,7 @@ effect(write) fn ad_emit(out:int, okc:int, total:int, p50:int, p95:int, p99:int,
   let _nl = ad_sb(out, o9, 10) in
   sys_write(1, out, o9 + 1 + (_nl & 0));
 
-effect(net_tcp, read, write, close, time, mmap, exit_group) fn main(x:int) -> int =
+effect(net_tcp, net_udp, read, write, close, time, mmap, exit_group) fn main(x:int) -> int =
   let mem = sys_mmap_rw(16384) in
   let sa_s = mem in
   let sa_c = mem + 128 in
