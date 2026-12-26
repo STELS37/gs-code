@@ -3183,7 +3183,8 @@
         "tools/gs-canon/gs_schema_gate.gs",
         "std/manifest.tsv",
         "std/SHA256SUMS",
-        "bootstrap/gs-seed.x86_64.elf"
+        "bootstrap/gs-seed.x86_64.elf",
+        "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
       ],
       "depends_on": [],
       "expected": {
@@ -3203,7 +3204,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_schema_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_schema_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_schema_gate.gs \"$CAS\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" std/manifest.tsv std/SHA256SUMS >/dev/null && env -i PATH=\"\" \"$CAS\" /dev/null selfhost-pure-gs/runtime/SHA256SUMS >/dev/null"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_schema_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_schema_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_schema_gate.gs \"$CAS\" --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" std/manifest.tsv std/SHA256SUMS >/dev/null && env -i PATH=\"\" \"$CAS\" /dev/null selfhost-pure-gs/runtime/SHA256SUMS >/dev/null"
       ],
       "status": "active",
       "category": "std-and-services"
