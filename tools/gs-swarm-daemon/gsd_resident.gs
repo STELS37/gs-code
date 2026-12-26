@@ -1,7 +1,7 @@
 // tools/gs-swarm-daemon/gsd_resident.gs
 // Live Resident Zero-Libc Pure-GS Swarm & O(1) Hash-Indexed RAM Atlas Daemon (gsd-ipc.service)
 // Socket: /run/gsd/gsd-ipc.sock (AF_UNIX, SOCK_STREAM; conflict-free from gsd.service --xnode)
-// WAL:    /var/lib/gsd/gsd.wal (16-byte fixed records: epoch_u32, shard_u32, val_u64)
+// WAL:    /var/lib/gsd/gsd.wal (32-byte GWL2 framed records: magic_u32, epoch_u32, shard_u32, resv_u32, val_u64, chk_u64)
 // Commands (ASCII line protocol over persistent AF_UNIX socket):
 //   PING                  -> PONG gsd-v2\n
 //   STATUS                -> OK epoch=<E> tx=<T> head=<H> atlas_syms=<S> ht_entries=<N>\n
@@ -98,14 +98,30 @@ effect(mmap) fn gsd_apply_rec(mem:int, ep:int, sh:int, val:int) -> int =
     (u_ep + u0 + u1) & 0
   );
 
-effect(mmap) fn gsd_replay_step(mem:int, i:int, rbuf:int) -> int =
+effect(mmap) fn gsd_wal_chk(ep:int, sh:int, val:int) -> int =
+  let h0 = gsd_mix62(1469598103934665603, 843863879) in
+  let h1 = gsd_mix62(h0, ep & 4294967295) in
+  let h2 = gsd_mix62(h1, sh & 4294967295) in
+  gsd_mix62(h2, val);
 
-  let off = i * 16 in
-  let ep = gsd_get_u32(rbuf, off) in
-  let sh = gsd_get_u32(rbuf, off + 4) in
-  let val = gsd_get_u64(rbuf, off + 8) in
-  let u = ep > 0 ? gsd_apply_rec(mem, ep, sh, val) : 0 in
-  mem + (u & 0);
+effect(mmap) fn gsd_replay_step(mem:int, i:int, rbuf:int) -> int =
+  gsd_get_u64(mem, 1824) != 0 ? (mem + (i & 0)) : (
+    let off = i * 32 in
+    let magic = gsd_get_u32(rbuf, off) in
+    let ep = gsd_get_u32(rbuf, off + 4) in
+    let sh = gsd_get_u32(rbuf, off + 8) in
+    let resv = gsd_get_u32(rbuf, off + 12) in
+    let val = gsd_get_u64(rbuf, off + 16) in
+    let chk = gsd_get_u64(rbuf, off + 24) in
+    let ok = (magic == 843863879 && resv == 0 && ep > 0 && (sh <= 63 || sh == 255) && chk == gsd_wal_chk(ep, sh, val)) ? 1 : 0 in
+    ok == 1 ? (
+      let u = gsd_apply_rec(mem, ep, sh, val) in
+      mem + (u & 0)
+    ) : (
+      let st = gsd_put_u64(mem, 1824, 1) in
+      mem + (st & 0)
+    )
+  );
 
 effect(mmap) fn gsd_emit_b(out:int, pos:int, c:int) -> int =
   let u = buf_set_byte(out, pos, c & 255) in pos + 1 + (u & 0);
@@ -1252,13 +1268,18 @@ effect(mmap, fs_ro, read, close) fn gsd_apl_delta_replay(mem:int) -> int =
     )
   );
 
+/// Fail-closed 32-byte GWL2 framed append to /var/lib/gsd/gsd.wal.
 effect(mmap, write) fn gsd_wal_append(mem:int, ep:int, sh:int, val:int) -> int =
-  let rec = mem + 1536 in
-  let u0 = gsd_put_u32(rec, 0, ep) in
-  let u1 = gsd_put_u32(rec, 4, sh) in
-  let u2 = gsd_put_u64(rec, 8, val) in
+  let rec = mem + 1568 in
+  let chk = gsd_wal_chk(ep, sh, val) in
+  let u0 = gsd_put_u32(rec, 0, 843863879) in
+  let u1 = gsd_put_u32(rec, 4, ep) in
+  let u2 = gsd_put_u32(rec, 8, sh) in
+  let u3 = gsd_put_u32(rec, 12, 0) in
+  let u4 = gsd_put_u64(rec, 16, val) in
+  let u5 = gsd_put_u64(rec, 24, chk) in
   let wfd = gsd_get_u64(mem, 536) in
-  wfd >= 0 ? sys_write(wfd, rec + ((u0 + u1 + u2) & 0), 16) : 0;
+  wfd >= 0 ? sys_write(wfd, rec + ((u0 + u1 + u2 + u3 + u4 + u5) & 0), 32) : 0;
 
 // --- Fast O(1) Hash Lookup + O(N) Substring Fallback ---
 effect(mmap) fn gsd_match_at_step(ok:int, j:int, mem:int) -> int =
@@ -1767,12 +1788,15 @@ effect(mmap, read) fn gsd_wal_replay_chunk(carry:int, i:int, mem:int) -> int =
     let nr = sys_read(rfd, rbuf + carry, 56000 - carry) in
     nr <= 0 ? (0 - 1) : (
       let tot = carry + nr in
-      let recs = tot / 16 in
-      let consumed = recs * 16 in
+      let recs = tot / 32 in
+      let consumed = recs * 32 in
       let rem = tot - consumed in
       let rm = recs > 0 ? iterate(gsd_replay_step, recs, mem, rbuf) : mem in
-      let rt = rem > 0 ? iterate(gsd_wal_copy_tail, rem, rbuf, consumed) : rbuf in
-      rem + ((rm + rt + i) & 0)
+      let stopped = gsd_get_u64(mem + (rm & 0), 1824) in
+      stopped != 0 ? (0 - 1) : (
+        let rt = rem > 0 ? iterate(gsd_wal_copy_tail, rem, rbuf, consumed) : rbuf in
+        rem + ((rt + i) & 0)
+      )
     )
   );
 
@@ -1785,7 +1809,8 @@ fn main() -> int =
   let u_sp = gsd_write_sock_path(mem + 1280) in
   let u_wp = gsd_write_wal_path(mem + 1344) in
   let u_ap = gsd_write_apl_path(mem + 1600) in
-  let rfd = sys_openat(0 - 100, mem + 1344, 0, 0) in
+  let u_ws = gsd_put_u64(mem, 1824, 0) in
+  let rfd = sys_openat(0 - 100, mem + 1344 + (u_ws & 0), 0, 0) in
   let r_done = rfd >= 0 ? (
     let u_rfd = gsd_put_u64(mem, 1800, rfd) in
     let rr = iterate(gsd_wal_replay_chunk, 4096, 0, mem + (u_rfd & 0)) in
