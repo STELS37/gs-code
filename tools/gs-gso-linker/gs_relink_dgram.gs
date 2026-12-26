@@ -1540,20 +1540,27 @@ fn ipc_step(b:int, _i:int) -> int =
                       rd32(b, 3400064 + 4) == 1) ? 1 : 0 in
       let op = magic_ok == 1 ? rd32(b, 3400064 + 8) : 0 in
       let seq = magic_ok == 1 ? rd32(b, 3400064 + 12) : 0 in
-      (magic_ok == 0 || op < 1 || op > 4) ? (
+      let _rq = wr64(b, 3400256, rd64(b, 3400256) + 1) in
+      (magic_ok == 0 || op < 1 || op > 5) ? (
+        let _rj = wr64(b, 3400272, rd64(b, 3400272) + 1) in
         let _a = emit_ipc_ack(b, 90, seq, 2, 0, 0, 0) in
         let _rc = wr64(b, 3400056, 90) in
-        (_a + _rc) != 999999999 ? b : b
+        (_rq + _rj + _a + _rc) != 999999999 ? b : b
       ) : (
+        op == 5 ? (
+          let _a = emit_ipc_ack(b, 0, seq, rd64(b, 3400040), rd64(b, 3400256), rd64(b, 3400264), rd64(b, 3400272)) in
+          let _rc = wr64(b, 3400056, 0) in
+          (_rq + _a + _rc) != 999999999 ? b : b
+        ) : (
         op == 3 ? (
           let _a = emit_ipc_ack(b, 0, seq, 0, rd64(b, 3400016), rd64(b, 3400032), 0) in
           let _q = wr64(b, 3400048, 1) + wr64(b, 3400056, 0) in
-          (_a + _q) != 999999999 ? b : b
+          (_rq + _a + _q) != 999999999 ? b : b
         ) : (
           op == 4 ? (
             let _a = emit_ipc_ack(b, 0, seq, 1, rd64(b, 3400016), rd64(b, 3400032), 0) in
             let _rc = wr64(b, 3400056, 0) in
-            (_a + _rc) != 999999999 ? b : b
+            (_rq + _a + _rc) != 999999999 ? b : b
           ) : (
             let t0 = now_us(b) in
             let _st0 = wr64(b, 160, t0) + wr64(b, 136, op == 2 ? 1 : 0) in
@@ -1590,9 +1597,10 @@ fn ipc_step(b:int, _i:int) -> int =
                   let _rc = wr64(b2s, 3400056, 3) in
                   (_a + _rc) != 999999999 ? b2s : b2s
                 ) : (
+                  let _fh = wr64(b2s, 3400264, rd64(b2s, 3400264) + 1) in
                   let _a = emit_ipc_ack(b2s, 0, seq, 1, tot, reloc_cnt, dt) in
                   let _rc = wr64(b2s, 3400056, 0) in
-                  (_a + _rc) != 999999999 ? b2s : b2s
+                  (_fh + _a + _rc) != 999999999 ? b2s : b2s
                 )
               ) : (
                 // Redirect stdout summary away from IPC channel by temporarily closing/ignoring?
@@ -1617,28 +1625,39 @@ fn ipc_step(b:int, _i:int) -> int =
                   wr64(b2s, 3400040, 0) + wr64(b2s, 3400056, rc)
                 ) in
                 let fl = rc == 42 ? 2 : 0 in
-                let _a = (_qc + _sv) != 999999999 ? emit_ipc_ack(b2s, rc, seq, fl, rd64(b2s, 3400016), rd64(b2s, 3400032), dt) : -1 in
+                let _rj = rc == 42 ? wr64(b2s, 3400272, rd64(b2s, 3400272) + 1) : 0 in
+                let _a = (_qc + _sv + _rj) != 999999999 ? emit_ipc_ack(b2s, rc, seq, fl, rd64(b2s, 3400016), rd64(b2s, 3400032), dt) : -1 in
                 _a != 999999999 ? b2s : b2s
               )
             )
           )
         )
+        )
       )
     )
   );
 
+// Ready-to-flip stream-accept interface hook: binds any connected (in_fd, out_fd)
+// pair (stdin/stdout, socketpair, or future sys_accept4 fd) into the resident loop.
 effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clock_gettime)
-fn cmd_link_ipc(b:int) -> int =
+fn cmd_link_stream_fd(b:int, in_fd:int, out_fd:int) -> int =
   let cdir_len = cstrlen(b, 4096, 480) in
   let b1 = memcpy_buf(b, 4608, 4096, cdir_len) in
   let _ob =
     sb(b1, 4608 + cdir_len + 0, 47) + sb(b1, 4608 + cdir_len + 1, 111) +
     sb(b1, 4608 + cdir_len + 2, 98) + sb(b1, 4608 + cdir_len + 3, 106) +
     sb(b1, 4608 + cdir_len + 4, 0) in
-  let _init = _ob + wr64(b1, 3400040, 0) + wr64(b1, 3400048, 0) + wr64(b1, 3400056, 0) + wr64(b1, 3400192, 0) + wr64(b1, 3400200, 0) + wr64(b1, 3400208, 1) in
+  let _init = _ob +
+    wr64(b1, 3400040, 0) + wr64(b1, 3400048, 0) + wr64(b1, 3400056, 0) +
+    wr64(b1, 3400192, 0) + wr64(b1, 3400200, in_fd) + wr64(b1, 3400208, out_fd) +
+    wr64(b1, 3400256, 0) + wr64(b1, 3400264, 0) + wr64(b1, 3400272, 0) in
   let b2 = _init != 999999999 ? build_indexr_path(b1, cdir_len + 4) : b1 in
   let b3 = iterate(ipc_step, 4096, b2) in
   rd64(b3, 3400056);
+
+effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clock_gettime)
+fn cmd_link_ipc(b:int) -> int =
+  cmd_link_stream_fd(b, 0, 1);
 
 // Connected Abstract-Datagram Save-to-Exec Incremental Relink Loop (link-dgram)
 // CLI: link-dgram <srv_name> <cli_name> <cache_dir> <manifest> <out_elf>
@@ -1682,19 +1701,9 @@ fn cmd_link_dgram(b:int) -> int =
           let _c = sys_close(fd) in
           _c != 999999999 ? 13 : 13
         ) : (
-          let cdir_len = cstrlen(bcon, 4096, 480) in
-          let b1 = memcpy_buf(bcon, 4608, 4096, cdir_len) in
-          let _ob =
-            sb(b1, 4608 + cdir_len + 0, 47) + sb(b1, 4608 + cdir_len + 1, 111) +
-            sb(b1, 4608 + cdir_len + 2, 98) + sb(b1, 4608 + cdir_len + 3, 106) +
-            sb(b1, 4608 + cdir_len + 4, 0) in
-          let _init = _ob +
-            wr64(b1, 3400040, 0) + wr64(b1, 3400048, 0) + wr64(b1, 3400056, 0) +
-            wr64(b1, 3400192, 0) in
-          let b2 = _init != 999999999 ? build_indexr_path(b1, cdir_len + 4) : b1 in
-          let b3 = iterate(ipc_step, 4096, b2) in
+          let rc = cmd_link_stream_fd(bcon, fd, fd) in
           let _cl = sys_close(fd) in
-          _cl != 999999999 ? rd64(b3, 3400056) : rd64(b3, 3400056)
+          _cl != 999999999 ? rc : rc
         )
       )
     )
