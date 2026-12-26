@@ -12,7 +12,7 @@
 //   s[2048..3071] : WAL append-only mmap-like byte buffer
 //   s[3072..3200] : WAL key/value source scratch
 //   s[7936..7943] : Summary (overall_ok, passed, total, last_fail, http_ok, kv_ok, abi_ver, magic)
-//   s[7944..7987] : Per-check PASS(1)/FAIL(0) flags for checks 1..44
+//   s[7944..8011] : Per-check PASS(1)/FAIL(0) flags for checks 1..68
 //   magic = 0x50323447 ("P24G") = 1345467463, abi_ver = 1
 import std/http_engine
 import std/kv_wal_engine
@@ -322,6 +322,229 @@ fn c44(s:ints) -> ints =
   rec(a, 44, he_rd(a, 1133) == -1 ? 1 : 0);
 
 // ---------------------------------------------------------------------------
+// MP-KV Checks: Idempotent Receipts (45..52)
+// Each mutating call binds once and passes `a` to a single-use `*_done(a)` helper.
+// ---------------------------------------------------------------------------
+fn seed_mpkv_bufs(s:ints) -> ints =
+  let s1 = p4(s, 3072, 107, 49, 118, 49) in
+  let s2 = p4(s1, 3076, 107, 50, 118, 97) in
+  let s3 = he_wr(s2, 3080, 108) in
+  let s4 = p4(s3, 3100, 82, 69, 86, 55) in
+  let s5 = he_wr(he_wr(he_wr(s4, 3104, 86), 3105, 65), 3106, 76) in
+  let s6 = p4(p4(s5, 3120, 82, 69, 86, 56), 3124, 78, 69, 87, 68) in
+  let s7 = he_wr(he_wr(he_wr(s6, 3128, 65), 3129, 84), 3130, 65) in
+  let s8 = p4(s7, 3140, 82, 69, 86, 56) in
+  he_wr(he_wr(he_wr(s8, 3144, 79), 3145, 75), 3146, 33);
+
+// 45: Fresh idempotent put req_id=101, rev=7
+fn c45_done(a:ints) -> ints =
+  let ok = (he_rd(a, 4257) == 0 && he_rd(a, 4258) == 0 && he_rd(a, 4259) == 1 &&
+            he_rd(a, 4260) == 7 && he_rd(a, 4266) == 1 && he_rd(a, 4256) == 1) ? 1 : 0 in
+  rec(a, 45, ok);
+fn c45(s:ints) -> ints =
+  c45_done(kv_idemp_put(kv_idemp_set_kv(kv_idemp_init(seed_mpkv_bufs(s), 512), 3072, 2, 3074, 2), 2560, 101, 1, 7));
+
+// 46: Response-loss replay of req_id=101 -> zero duplicate WAL append
+fn c46_done(a:ints, prev_pos:int, prev_clo:int, prev_chi:int) -> ints =
+  let ok = (he_rd(a, 4257) == 1 && he_rd(a, 4258) == 1 && he_rd(a, 4259) == 1 &&
+            he_rd(a, 4260) == 7 && he_rd(a, 4266) == 1 && he_rd(a, 4256) == 1 &&
+            he_rd(a, 4264) == prev_pos && he_rd(a, 4270) == 1 &&
+            he_rd(a, 4261) == prev_clo && he_rd(a, 4262) == prev_chi) ? 1 : 0 in
+  rec(a, 46, ok);
+fn c46(s:ints) -> ints =
+  let prev_pos = he_rd(s, 4264) in
+  let prev_clo = he_rd(s, 4261) in
+  let prev_chi = he_rd(s, 4262) in
+  c46_done(kv_idemp_put(s, 2560, 101, 1, 7), prev_pos, prev_clo, prev_chi);
+
+// 47: Distinct req_id=102, rev=8 -> seq=2, wal_written_count=2
+fn c47_done(a:ints) -> ints =
+  let ok = (he_rd(a, 4257) == 0 && he_rd(a, 4258) == 0 && he_rd(a, 4259) == 2 &&
+            he_rd(a, 4260) == 8 && he_rd(a, 4266) == 2 && he_rd(a, 4256) == 2) ? 1 : 0 in
+  rec(a, 47, ok);
+fn c47(s:ints) -> ints =
+  c47_done(kv_idemp_put(kv_idemp_set_kv(s, 3076, 2, 3078, 3), 2560, 102, 1, 8));
+
+// 48: Replay req_id=101 after req_id=102 -> still returns seq=1, rev=7, wal_off=0
+fn c48_done(a:ints) -> ints =
+  let ok = (he_rd(a, 4257) == 1 && he_rd(a, 4258) == 1 && he_rd(a, 4259) == 1 &&
+            he_rd(a, 4260) == 7 && he_rd(a, 4263) == 0 && he_rd(a, 4266) == 2 &&
+            he_rd(a, 4270) == 2) ? 1 : 0 in
+  rec(a, 48, ok);
+fn c48(s:ints) -> ints =
+  c48_done(kv_idemp_put(s, 2560, 101, 1, 9));
+
+// 49: WAL recovery scanner confirms exactly 2 unique records (no dup on disk)
+fn c49_done(a:ints, wlen:int) -> ints =
+  let ok = (he_rd(a, 1120) == 1 && he_rd(a, 1121) == 0 && he_rd(a, 1122) == 2 &&
+            he_rd(a, 1123) == wlen && he_rd(a, 1125) == 2) ? 1 : 0 in
+  rec(a, 49, ok);
+fn c49(s:ints) -> ints =
+  let wlen = he_rd(s, 4264) in
+  c49_done(wal_recover_scan(s, 2560, wlen, 8), wlen);
+
+// 50: Zero request_id rejected (-1)
+fn c50_done(a:ints, prev_cnt:int) -> ints =
+  let ok = (he_rd(a, 4257) == -1 && he_rd(a, 4258) == 0 && he_rd(a, 4266) == prev_cnt) ? 1 : 0 in
+  rec(a, 50, ok);
+fn c50(s:ints) -> ints =
+  let prev_cnt = he_rd(s, 4266) in
+  c50_done(kv_idemp_put(s, 2560, 0, 1, 7), prev_cnt);
+
+// 51: Negative request_id rejected (-1)
+fn c51_done(a:ints, prev_cnt:int) -> ints =
+  let ok = (he_rd(a, 4257) == -1 && he_rd(a, 4258) == 0 && he_rd(a, 4266) == prev_cnt) ? 1 : 0 in
+  rec(a, 51, ok);
+fn c51(s:ints) -> ints =
+  let prev_cnt = he_rd(s, 4266) in
+  c51_done(kv_idemp_put(s, 2560, -5, 1, 7), prev_cnt);
+
+// 52: Receipt table full (16 slots) fails closed (-2)
+fn fill_rcpt_step(s:ints, i:int, base_req:int) -> ints =
+  kv_idemp_put(s, 2560, base_req + i, 1, 8);
+fn c52_done(a:ints) -> ints =
+  let ok = (he_rd(a, 4256) == 16 && he_rd(a, 4257) == -2 && he_rd(a, 4258) == 0) ? 1 : 0 in
+  rec(a, 52, ok);
+fn c52(s:ints) -> ints =
+  c52_done(kv_idemp_put(iterate(fill_rcpt_step, 14, kv_idemp_set_kv(s, 3072, 2, 3074, 2), 200), 2560, 999, 1, 8));
+
+// ---------------------------------------------------------------------------
+// MP-KV Checks: rev7 / rev8 Dual-Version Snapshot Isolation (53..60)
+// ---------------------------------------------------------------------------
+fn c53_done(a:ints) -> ints =
+  let ok = (he_rd(a, 4375) == 0 && he_rd(a, 4376) == 7 && he_rd(a, 4377) == 7 &&
+            he_rb(a, 512) == 82 && he_rb(a, 515) == 55) ? 1 : 0 in
+  rec(a, 53, ok);
+fn c53(s:ints) -> ints =
+  c53_done(kv_snap_read_active(kv_snap_set_active(kv_snap_store_slot(kv_snap_init(s), 0, 7, 3100, 7), 7), 512));
+
+fn c54_done(a:ints) -> ints =
+  let ok = (he_rd(a, 4375) == 0 && he_rd(a, 4369) == 1) ? 1 : 0 in
+  rec(a, 54, ok);
+fn c54(s:ints) -> ints =
+  c54_done(kv_snap_pin(s, 7));
+
+fn c55_done(a:ints) -> ints =
+  let ok = (he_rd(a, 4364) == 8 && he_rd(a, 4369) == 1 && he_rd(a, 4370) == 8) ? 1 : 0 in
+  rec(a, 55, ok);
+fn c55(s:ints) -> ints =
+  c55_done(kv_snap_set_active(kv_snap_store_slot(s, 1, 8, 3120, 11), 8));
+
+fn c56_done(a:ints) -> ints =
+  let ok = (he_rd(a, 4375) == 0 && he_rd(a, 4376) == 7 && he_rd(a, 4377) == 7 &&
+            he_rb(a, 515) == 55 && he_rd(a, 4378) == he_rd(a, 4367) &&
+            he_rd(a, 4379) == he_rd(a, 4368)) ? 1 : 0 in
+  rec(a, 56, ok);
+fn c56(s:ints) -> ints =
+  c56_done(kv_snap_read(s, 7, 512));
+
+fn c57_done(a:ints) -> ints =
+  let ok = (he_rd(a, 4375) == 0 && he_rd(a, 4376) == 8 && he_rd(a, 4377) == 11 &&
+            he_rb(a, 547) == 56 && he_rb(a, 548) == 78 &&
+            he_rd(a, 4378) == he_rd(a, 4372) && he_rd(a, 4379) == he_rd(a, 4373)) ? 1 : 0 in
+  rec(a, 57, ok);
+fn c57(s:ints) -> ints =
+  c57_done(kv_snap_read_active(s, 544));
+
+fn c58(s:ints) -> ints =
+  let diff = (he_rd(s, 4367) != he_rd(s, 4372) || he_rd(s, 4368) != he_rd(s, 4373)) ? 1 : 0 in
+  rec(s, 58, diff);
+
+fn c59_done(b:ints, p_err:int) -> ints =
+  let ok = (p_err == -1 && he_rd(b, 4375) == -1) ? 1 : 0 in
+  rec(b, 59, ok);
+fn c59_pin(a:ints) -> ints =
+  let p_err = he_rd(a, 4375) in
+  c59_done(kv_snap_read(a, 99, 576), p_err);
+fn c59(s:ints) -> ints =
+  c59_pin(kv_snap_pin(s, 99));
+
+fn c60_done(a:ints) -> ints =
+  let ok = (he_rd(a, 4375) == 0 && he_rd(a, 4369) == 0) ? 1 : 0 in
+  rec(a, 60, ok);
+fn c60(s:ints) -> ints =
+  c60_done(kv_snap_unpin(kv_snap_unpin(s, 7), 7));
+
+// ---------------------------------------------------------------------------
+// MP-KV Checks: CRC-32C + FNV-1a Migration Integrity & Rollback (61..68)
+// ---------------------------------------------------------------------------
+fn c61_done(a:ints) -> ints =
+  let ok = (he_rd(a, 4926) == 45340 && he_rd(a, 4927) == 48006) ? 1 : 0 in
+  rec(a, 61, ok);
+fn c61(s:ints) -> ints =
+  let s1 = p4(p4(s, 0, 49, 50, 51, 52), 4, 53, 54, 55, 56) in
+  c61_done(wal_fnv1a(he_wr(s1, 8, 57), 0, 9, 4926, 4927));
+
+fn c62_done(a:ints) -> ints =
+  let ok = (he_rd(a, 4364) == 7 && he_rd(a, 4922) == 0 && he_rd(a, 4923) == 0) ? 1 : 0 in
+  rec(a, 62, ok);
+fn c62(s:ints) -> ints =
+  c62_done(wal_fnv1a(wal_crc32c(kv_snap_set_active(s, 7), 3140, 7, 4940, 4941), 3140, 7, 4942, 4943));
+
+fn c63_done(a:ints) -> ints =
+  let ok = (he_rd(a, 4920) == -1 && he_rd(a, 4364) == 7 &&
+            he_rd(a, 4921) == 7 && he_rd(a, 4922) == 1 && he_rd(a, 4923) == 0) ? 1 : 0 in
+  rec(a, 63, ok);
+fn c63(s:ints) -> ints =
+  let c0 = he_rd(s, 4940) ^ 1 in
+  let c1 = he_rd(s, 4941) in
+  let f0 = he_rd(s, 4942) in
+  let f1 = he_rd(s, 4943) in
+  c63_done(kv_migrate_activate(kv_mig_set_manifest(s, 7, c0, c1, f0, f1), 1, 8, 3140, 7));
+
+fn c64_done(a:ints) -> ints =
+  let ok = (he_rd(a, 4920) == -2 && he_rd(a, 4364) == 7 &&
+            he_rd(a, 4921) == 7 && he_rd(a, 4922) == 2 && he_rd(a, 4923) == 0) ? 1 : 0 in
+  rec(a, 64, ok);
+fn c64(s:ints) -> ints =
+  let c0 = he_rd(s, 4940) in
+  let c1 = he_rd(s, 4941) in
+  let f0 = he_rd(s, 4942) in
+  let f1 = he_rd(s, 4943) ^ 1 in
+  c64_done(kv_migrate_activate(kv_mig_set_manifest(s, 7, c0, c1, f0, f1), 1, 8, 3140, 7));
+
+fn c65_done(a:ints) -> ints =
+  let ok = (he_rd(a, 4920) == -3 && he_rd(a, 4364) == 7 &&
+            he_rd(a, 4921) == 7 && he_rd(a, 4922) == 3 && he_rd(a, 4923) == 0) ? 1 : 0 in
+  rec(a, 65, ok);
+fn c65(s:ints) -> ints =
+  let c0 = he_rd(s, 4940) in
+  let c1 = he_rd(s, 4941) in
+  let f0 = he_rd(s, 4942) in
+  let f1 = he_rd(s, 4943) in
+  c65_done(kv_migrate_activate(kv_mig_set_manifest(s, 8, c0, c1, f0, f1), 1, 8, 3140, 7));
+
+fn c66_done(a:ints) -> ints =
+  let ok = (he_rd(a, 4920) == -4 && he_rd(a, 4364) == 7 &&
+            he_rd(a, 4922) == 4 && he_rd(a, 4923) == 0) ? 1 : 0 in
+  rec(a, 66, ok);
+fn c66(s:ints) -> ints =
+  let c0 = he_rd(s, 4940) in
+  let c1 = he_rd(s, 4941) in
+  let f0 = he_rd(s, 4942) in
+  let f1 = he_rd(s, 4943) in
+  c66_done(kv_migrate_activate(kv_mig_set_manifest(s, 7, c0, c1, f0, f1), 2, 8, 3140, 7));
+
+fn c67_done(a:ints) -> ints =
+  let ok = (he_rd(a, 4375) == 0 && he_rd(a, 4376) == 7 &&
+            he_rd(a, 4377) == 7 && he_rb(a, 611) == 55) ? 1 : 0 in
+  rec(a, 67, ok);
+fn c67(s:ints) -> ints =
+  c67_done(kv_snap_read_active(s, 608));
+
+fn c68_done(b:ints) -> ints =
+  let ok = (he_rd(b, 4920) == 0 && he_rd(b, 4921) == 8 && he_rd(b, 4923) == 1 &&
+            he_rd(b, 4364) == 8 && he_rd(b, 4376) == 8 && he_rd(b, 4377) == 7 &&
+            he_rb(b, 644) == 79 && he_rb(b, 645) == 75 && he_rb(b, 646) == 33) ? 1 : 0 in
+  rec(b, 68, ok);
+fn c68(s:ints) -> ints =
+  let c0 = he_rd(s, 4940) in
+  let c1 = he_rd(s, 4941) in
+  let f0 = he_rd(s, 4942) in
+  let f1 = he_rd(s, 4943) in
+  c68_done(kv_snap_read_active(kv_migrate_activate(kv_mig_set_manifest(s, 7, c0, c1, f0, f1), 1, 8, 3140, 7), 640));
+
+// ---------------------------------------------------------------------------
 // Summary & Entry Point
 // ---------------------------------------------------------------------------
 fn sum_step(s:ints, i:int, base:int, dst:int) -> ints =
@@ -332,16 +555,19 @@ fn run_h1_b(s:ints) -> ints = c16(c15(c14(c13(c12(c11(c10(c09(s))))))));
 fn run_ws(s:ints) -> ints   = c24(c23(c22(c21(c20(c19(c17_18(s)))))));
 fn run_h2(s:ints) -> ints   = c32(c31(c30(c29(c28(c27(c26(c25(s))))))));
 fn run_wal(s:ints) -> ints  = c44(c43(c42(c41(c40(c39(c38(c34_37(c33(s)))))))));
+fn run_idemp(s:ints) -> ints = c52(c51(c50(c49(c48(c47(c46(c45(s))))))));
+fn run_snap(s:ints) -> ints  = c60(c59(c58(c57(c56(c55(c54(c53(s))))))));
+fn run_mig(s:ints) -> ints   = c68(c67(c66(c65(c64(c63(c62(c61(s))))))));
 
 fn finish(s:ints) -> ints =
   let s1 = iterate(sum_step, 32, he_wr(s, 1598, 0), 7944, 1598) in
-  let s2 = iterate(sum_step, 12, he_wr(s1, 1597, 0), 7976, 1597) in
+  let s2 = iterate(sum_step, 36, he_wr(s1, 1597, 0), 7976, 1597) in
   let http_ok = he_rd(s2, 1598) == 32 ? 1 : 0 in
-  let kv_ok = he_rd(s2, 1597) == 12 ? 1 : 0 in
+  let kv_ok = he_rd(s2, 1597) == 36 ? 1 : 0 in
   let passed = he_rd(s2, 1598) + he_rd(s2, 1597) in
-  let ok = (passed == 44 && http_ok == 1 && kv_ok == 1) ? 1 : 0 in
+  let ok = (passed == 68 && http_ok == 1 && kv_ok == 1) ? 1 : 0 in
   he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(s2,
-    7936, ok), 7937, passed), 7938, 44), 7940, http_ok), 7941, kv_ok), 7942, 1), 7943, 1345467463);
+    7936, ok), 7937, passed), 7938, 68), 7940, http_ok), 7941, kv_ok), 7942, 1), 7943, 1345467463);
 
 fn main(s:ints) -> ints =
-  finish(run_wal(run_h2(run_ws(run_h1_b(run_h1_a(he_zero_range(s, 7936, 56)))))));
+  finish(run_mig(run_snap(run_idemp(run_wal(run_h2(run_ws(run_h1_b(run_h1_a(he_zero_range(s, 7936, 80))))))))));

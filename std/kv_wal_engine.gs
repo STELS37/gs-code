@@ -181,3 +181,260 @@ fn wal_recover_scan(s:ints, base:int, buf_len:int, max_records:int) -> ints =
   let s0 = kw_zero_range(s, 1120, 16) in
   buf_len == 0 ? kw_wr(kw_wr(s0, 1120, 1), 1131, 1) :
   iterate(kw_scan_step, max_records, s0, base, buf_len);
+
+// ===========================================================================
+// MP-KV Extensions (strict branchless value-mux for eager Pure-GS ternary):
+//   (a) Idempotent write receipts keyed by request_id (zero-dup replay)
+//   (b) rev7/rev8 dual-version snapshot isolation (pinned reader isolation)
+//   (c) Independent split-16 FNV-1a + CRC-32C migration integrity gate
+//       with fail-closed rollback on mismatch
+//
+// Memory map (non-overlapping with WAL buffer s[2048..3071] & scratch s[3072..3200]):
+//   s[4096..4223] : 16 receipt slots x 8 words (used,req_id,ep,seq,rev,crc_lo,crc_hi,wal_off)
+//   s[4256..4279] : receipt/WAL-writer control block & call args
+//   s[4364..4379] : dual-version snapshot control block (slot A = 4400..4655, slot B = 4656..4911)
+//   s[4920..4949] : migration integrity control block & expected manifest
+// ===========================================================================
+
+// Split-16-bit FNV-1a (offset 0x811c9dc5, prime 0x01000193), overflow-free in i31.
+fn kw_fnv_step_byte(s:ints, i:int, base:int, dst_lo:int, dst_hi:int) -> ints =
+  let b = kw_rb(s, base + i) in
+  let lo = kw_rd(s, dst_lo) ^ b in
+  let hi = kw_rd(s, dst_hi) in
+  let t0 = lo * 403 in
+  let nlo = t0 & 65535 in
+  let nhi = (hi * 403 + (t0 >> 16) + ((lo & 255) << 8)) & 65535 in
+  kw_wr(kw_wr(s, dst_lo, nlo), dst_hi, nhi);
+
+fn wal_fnv1a(s:ints, base:int, n:int, dst_lo:int, dst_hi:int) -> ints =
+  let s0 = kw_wr(kw_wr(s, dst_lo, 40389), dst_hi, 33052) in
+  iterate(kw_fnv_step_byte, n, s0, base, dst_lo, dst_hi);
+
+// Conditional write helper: writes v only when en != 0, else preserves existing cell.
+fn kw_cwr(s:ints, idx:int, v:int, en:int) -> ints =
+  let cur = kw_rd(s, idx) in
+  kw_wr(s, idx, en != 0 ? v : cur);
+
+fn kw_cwr_from(s:ints, dst:int, src:int, en:int) -> ints =
+  let cur = kw_rd(s, dst) in
+  let val = kw_rd(s, src) in
+  kw_wr(s, dst, en != 0 ? val : cur);
+
+fn kw_cadd(s:ints, idx:int, delta:int, en:int) -> ints =
+  let cur = kw_rd(s, idx) in
+  kw_wr(s, idx, en != 0 ? (cur + delta) : cur);
+
+// ---------------------------------------------------------------------------
+// (a) Idempotent Write Receipts
+// Args stored in s[4272..4279]:
+//   4272: wal_base, 4273: req_id, 4274: epoch, 4275: rev,
+//   4276: k_off, 4277: k_len, 4278: v_off, 4279: v_len
+// ---------------------------------------------------------------------------
+fn kv_idemp_init(s:ints, wal_cap:int) -> ints =
+  let s1 = kw_zero_range(s, 4096, 128) in
+  let s2 = kw_zero_range(s1, 4256, 24) in
+  kw_wr(s2, 4265, wal_cap);
+
+fn kv_idemp_set_kv(s:ints, k_off:int, k_len:int, v_off:int, v_len:int) -> ints =
+  kw_wr(kw_wr(kw_wr(kw_wr(s, 4276, k_off), 4277, k_len), 4278, v_off), 4279, v_len);
+
+fn kv_rcpt_find_step(s:ints, i:int, req_id:int) -> ints =
+  let cur = kw_rd(s, 4267) in
+  let base = 4096 + i * 8 in
+  let hit = (cur < 0 && kw_rd(s, base) == 1 && kw_rd(s, base + 1) == req_id) ? 1 : 0 in
+  kw_wr(s, 4267, hit != 0 ? i : cur);
+
+fn kv_rcpt_find(s:ints, req_id:int) -> ints =
+  iterate(kv_rcpt_find_step, 16, kw_wr(s, 4267, -1), req_id);
+
+fn kv_idemp_replay_if(s:ints, idx:int, en:int) -> ints =
+  let base = 4096 + (en != 0 ? idx : 0) * 8 in
+  let s1 = kw_cwr(s, 4257, 1, en) in
+  let s2 = kw_cwr(s1, 4258, 1, en) in
+  let s3 = kw_cwr_from(s2, 4259, base + 3, en) in
+  let s4 = kw_cwr_from(s3, 4260, base + 4, en) in
+  let s5 = kw_cwr_from(s4, 4261, base + 5, en) in
+  let s6 = kw_cwr_from(s5, 4262, base + 6, en) in
+  let s7 = kw_cwr_from(s6, 4263, base + 7, en) in
+  kw_cadd(s7, 4270, 1, en);
+
+fn kv_idemp_commit_if(s:ints, seq:int, wal_off:int, slot:int, en:int) -> ints =
+  let written = kw_rd(s, 1133) in
+  let ok = (en != 0 && written >= 0) ? 1 : 0 in
+  let fail = (en != 0 && written < 0) ? 1 : 0 in
+  let base = 4096 + (ok != 0 ? slot : 0) * 8 in
+  let s0 = kw_cwr(kw_cwr(s, 4257, -3, fail), 4258, 0, fail) in
+  let s1 = kw_cwr(s0, base, 1, ok) in
+  let s2 = kw_cwr_from(s1, base + 1, 4273, ok) in
+  let s3 = kw_cwr_from(s2, base + 2, 4274, ok) in
+  let s4 = kw_cwr(s3, base + 3, seq, ok) in
+  let s5 = kw_cwr_from(s4, base + 4, 4275, ok) in
+  let s6 = kw_cwr_from(s5, base + 5, 4268, ok) in
+  let s7 = kw_cwr_from(s6, base + 6, 4269, ok) in
+  let s8 = kw_cwr(s7, base + 7, wal_off, ok) in
+  let s9 = kw_cwr(s8, 4256, slot + 1, ok) in
+  let s10 = kw_cwr(s9, 4257, 0, ok) in
+  let s11 = kw_cwr(s10, 4258, 0, ok) in
+  let s12 = kw_cwr(s11, 4259, seq, ok) in
+  let s13 = kw_cwr_from(s12, 4260, 4275, ok) in
+  let s14 = kw_cwr_from(s13, 4261, 4268, ok) in
+  let s15 = kw_cwr_from(s14, 4262, 4269, ok) in
+  let s16 = kw_cwr(s15, 4263, wal_off, ok) in
+  let s17 = kw_cadd(s16, 4264, written, ok) in
+  kw_cadd(s17, 4266, 1, ok);
+
+fn kv_idemp_wal_if(s:ints, slot:int, en:int) -> ints =
+  let wal_base = kw_rd(s, 4272) in
+  let epoch = kw_rd(s, 4274) in
+  let k_off = kw_rd(s, 4276) in
+  let k_len = kw_rd(s, 4277) in
+  let v_off = kw_rd(s, 4278) in
+  let v_len = kw_rd(s, 4279) in
+  let pos = kw_rd(s, 4264) in
+  let cap_rem = kw_rd(s, 4265) - pos in
+  let seq = kw_rd(s, 4266) + 1 in
+  let s1 = wal_crc32c(s, v_off, v_len, 4268, 4269) in
+  let s2 = wal_append_record(s1, wal_base + pos, en != 0 ? cap_rem : 0, 1, epoch, seq, k_off, k_len, v_off, v_len) in
+  kv_idemp_commit_if(s2, seq, pos, slot, en);
+
+fn kv_idemp_dispatch(s:ints, req_id:int) -> ints =
+  let bad_id = req_id <= 0 ? 1 : 0 in
+  let idx = kw_rd(s, 4267) in
+  let is_dup = (bad_id == 0 && idx >= 0) ? 1 : 0 in
+  let slot = kw_rd(s, 4256) in
+  let is_full = (bad_id == 0 && is_dup == 0 && slot >= 16) ? 1 : 0 in
+  let is_new = (bad_id == 0 && is_dup == 0 && is_full == 0) ? 1 : 0 in
+  let s1 = kw_cwr(kw_cwr(s, 4257, -1, bad_id), 4258, 0, bad_id) in
+  let s2 = kw_cwr(kw_cwr(s1, 4257, -2, is_full), 4258, 0, is_full) in
+  let s3 = kv_idemp_replay_if(s2, idx, is_dup) in
+  kv_idemp_wal_if(s3, slot, is_new);
+
+fn kv_idemp_put(s:ints, wal_base:int, req_id:int, epoch:int, rev:int) -> ints =
+  let s0 = kw_wr(kw_wr(kw_wr(kw_wr(s, 4272, wal_base), 4273, req_id), 4274, epoch), 4275, rev) in
+  kv_idemp_dispatch(kv_rcpt_find(s0, req_id), req_id);
+
+// ---------------------------------------------------------------------------
+// (b) Dual-Version Snapshot Isolation (rev7 / rev8)
+// ---------------------------------------------------------------------------
+fn kv_snap_init(s:ints) -> ints =
+  let s1 = kw_zero_range(s, 4364, 16) in
+  kw_zero_range(s1, 4920, 24);
+
+fn kv_snap_copy_step(s:ints, i:int, src:int, dst:int) -> ints =
+  kw_wr(s, dst + i, kw_rb(s, src + i));
+
+fn kv_snap_store_slot(s:ints, slot:int, rev:int, src:int, len:int) -> ints =
+  let ok = (len >= 0 && len <= 256 && rev > 0) ? 1 : 0 in
+  let dst = slot == 0 ? 4400 : 4656 in
+  let id_off = slot == 0 ? 4365 : 4370 in
+  let n = ok != 0 ? len : 0 in
+  let s1 = iterate(kv_snap_copy_step, n, s, src, dst) in
+  let s2 = wal_crc32c(s1, dst, n, id_off + 2, id_off + 3) in
+  let s3 = kw_cwr(s2, id_off, rev, ok) in
+  let s4 = kw_cwr(s3, id_off + 1, len, ok) in
+  let s5 = kw_cwr(s4, id_off + 4, 0, ok) in
+  kw_wr(s5, 4375, ok != 0 ? 0 : -4);
+
+fn kv_snap_set_active(s:ints, rev:int) -> ints =
+  kw_wr(s, 4364, rev);
+
+fn kv_snap_slot_for(s:ints, rev:int) -> int =
+  (rev > 0 && kw_rd(s, 4365) == rev) ? 0 :
+  (rev > 0 && kw_rd(s, 4370) == rev) ? 1 : -1;
+
+fn kv_snap_pin(s:ints, rev:int) -> ints =
+  let slot = kv_snap_slot_for(s, rev) in
+  let ok = slot >= 0 ? 1 : 0 in
+  let p_off = slot == 0 ? 4369 : 4374 in
+  let s1 = kw_cadd(s, p_off, 1, ok) in
+  kw_wr(s1, 4375, ok != 0 ? 0 : -1);
+
+fn kv_snap_unpin(s:ints, rev:int) -> ints =
+  let slot = kv_snap_slot_for(s, rev) in
+  let ok = slot >= 0 ? 1 : 0 in
+  let p_off = slot == 0 ? 4369 : 4374 in
+  let cur = kw_rd(s, p_off) in
+  let nxt = cur > 0 ? (cur - 1) : 0 in
+  let s1 = kw_cwr(s, p_off, nxt, ok) in
+  kw_wr(s1, 4375, ok != 0 ? 0 : -1);
+
+fn kv_snap_read(s:ints, rev:int, dst_off:int) -> ints =
+  let slot = kv_snap_slot_for(s, rev) in
+  let ok = slot >= 0 ? 1 : 0 in
+  let base = slot == 0 ? 4400 : 4656 in
+  let id_off = slot == 0 ? 4365 : 4370 in
+  let len = ok != 0 ? kw_rd(s, id_off + 1) : 0 in
+  let clo = ok != 0 ? kw_rd(s, id_off + 2) : 0 in
+  let chi = ok != 0 ? kw_rd(s, id_off + 3) : 0 in
+  let s1 = iterate(kv_snap_copy_step, len, s, base, dst_off) in
+  let s2 = kw_cwr(s1, 4376, rev, ok) in
+  let s3 = kw_cwr(s2, 4377, len, ok) in
+  let s4 = kw_cwr(s3, 4378, clo, ok) in
+  let s5 = kw_cwr(s4, 4379, chi, ok) in
+  kw_wr(s5, 4375, ok != 0 ? 0 : -1);
+
+fn kv_snap_read_active(s:ints, dst_off:int) -> ints =
+  let active = kw_rd(s, 4364) in
+  let ok = active > 0 ? 1 : 0 in
+  let s1 = kv_snap_read(s, ok != 0 ? active : -1, dst_off) in
+  let st = kw_rd(s1, 4375) in
+  kw_wr(s1, 4375, ok != 0 ? st : -2);
+
+// ---------------------------------------------------------------------------
+// (c) Migration Integrity Hash (CRC-32C + FNV-1a) with Fail-Closed Rollback
+// Expected manifest stored in s[4928..4933]:
+//   4928: exp_crc_lo, 4929: exp_crc_hi, 4930: exp_fnv_lo, 4931: exp_fnv_hi,
+//   4932: cand_len,   4933: exp_len
+// ---------------------------------------------------------------------------
+fn kv_mig_set_manifest(s:ints, exp_len:int, exp_crc_lo:int, exp_crc_hi:int,
+                       exp_fnv_lo:int, exp_fnv_hi:int) -> ints =
+  kw_wr(kw_wr(kw_wr(kw_wr(kw_wr(s,
+    4933, exp_len),
+    4928, exp_crc_lo),
+    4929, exp_crc_hi),
+    4930, exp_fnv_lo),
+    4931, exp_fnv_hi);
+
+fn kv_mig_apply(s:ints, slot:int, target_rev:int, len:int, err:int) -> ints =
+  let ok = err == 0 ? 1 : 0 in
+  let fail = err != 0 ? 1 : 0 in
+  let safe_slot = (slot >= 0 && slot <= 1) ? slot : 0 in
+  let id_off = safe_slot == 0 ? 4365 : 4370 in
+  let crc_lo = kw_rd(s, 4924) in
+  let crc_hi = kw_rd(s, 4925) in
+  let active = kw_rd(s, 4364) in
+  let s1 = kw_cwr(s, id_off, target_rev, ok) in
+  let s2 = kw_cwr(s1, id_off + 1, len, ok) in
+  let s3 = kw_cwr(s2, id_off + 2, crc_lo, ok) in
+  let s4 = kw_cwr(s3, id_off + 3, crc_hi, ok) in
+  let new_active = ok != 0 ? target_rev : active in
+  let s5 = kw_wr(s4, 4364, new_active) in
+  let s6 = kw_wr(s5, 4920, err) in
+  let s7 = kw_wr(s6, 4921, new_active) in
+  let s8 = kw_cadd(s7, 4922, 1, fail) in
+  kw_cadd(s8, 4923, 1, ok);
+
+fn kv_migrate_activate(s:ints, slot:int, target_rev:int, src:int, cand_len:int) -> ints =
+  let bad_tgt = (slot < 0 || slot > 1 || target_rev <= 0) ? 1 : 0 in
+  let bad_len = (bad_tgt == 0 && (cand_len <= 0 || cand_len > 256)) ? 1 : 0 in
+  let do_hash = (bad_tgt == 0 && bad_len == 0) ? 1 : 0 in
+  let dst = (slot == 1) ? 4656 : 4400 in
+  let n = do_hash != 0 ? cand_len : 0 in
+  let s1 = iterate(kv_snap_copy_step, n, s, src, dst) in
+  let s2 = wal_crc32c(s1, dst, n, 4924, 4925) in
+  let s3 = wal_fnv1a(s2, dst, n, 4926, 4927) in
+  let s4 = kw_wr(s3, 4932, cand_len) in
+  let exp_len = kw_rd(s4, 4933) in
+  let c_lo = kw_rd(s4, 4924) in
+  let c_hi = kw_rd(s4, 4925) in
+  let ec_lo = kw_rd(s4, 4928) in
+  let ec_hi = kw_rd(s4, 4929) in
+  let f_lo = kw_rd(s4, 4926) in
+  let f_hi = kw_rd(s4, 4927) in
+  let ef_lo = kw_rd(s4, 4930) in
+  let ef_hi = kw_rd(s4, 4931) in
+  let len_bad = (exp_len != cand_len) ? 1 : 0 in
+  let crc_bad = (c_lo != ec_lo || c_hi != ec_hi) ? 1 : 0 in
+  let fnv_bad = (f_lo != ef_lo || f_hi != ef_hi) ? 1 : 0 in
+  let err = bad_tgt != 0 ? -4 : bad_len != 0 ? -5 : len_bad != 0 ? -3 : crc_bad != 0 ? -1 : fnv_bad != 0 ? -2 : 0 in
+  kv_mig_apply(s4, slot, target_rev, cand_len, err);
