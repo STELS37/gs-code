@@ -535,25 +535,36 @@ fn gh_handle_conn(cfd:int, mem:int) -> int =
     sys_close(cfd + (_sw & 0))
   );
 
-effect(net_tcp, read, write, close, mmap)
-fn gh_accept_step(acc:int, i:int, sctx:int) -> int =
-  let lfd = gh_g64_le(sctx, 0) in
-  let mem = gh_g64_le(sctx, 8) in
-  let cfd = sys_accept(lfd, 0, 0) in
-  cfd < 0 ? acc : (
-    let _h = gh_handle_conn(cfd, mem) in
-    acc + 1 + ((_h + i) & 0)
-  );
+effect(mmap, proc) fn gh_ignore_sigpipe(act:int) -> int =
+  let a = (gh_p64_le(act, 0, 1) + gh_p64_le(act, 8, 0) + gh_p64_le(act, 16, 0) + gh_p64_le(act, 24, 0)) & 0 in
+  sys_rt_sigaction(13, act + a, 0, 8);
 
 effect(net_tcp, read, write, close, mmap)
+fn gh_accept_step(acc:int, i:int, sctx:int) -> int =
+  gh_g64_le(sctx, 16) != 0 ? acc : (
+    let lfd = gh_g64_le(sctx, 0) in
+    let mem = gh_g64_le(sctx, 8) in
+    let cfd = sys_accept(lfd, 0, 0) in
+    cfd == (0 - 4) ? (
+      let _d = gh_p64_le(sctx, 16, 1) in
+      acc + (_d & 0) + (i & 0)
+    ) :
+    cfd < 0 ? acc : (
+      let _h = gh_handle_conn(cfd, mem) in
+      acc + 1 + ((_h + i) & 0)
+    )
+  );
+
+effect(net_tcp, read, write, close, mmap, proc)
 fn gh_serve(mem:int, port:int, max_req:int) -> int =
   let sa = mem + 40960 in
   let sctx = mem + 41216 in
   let opt = mem + 41024 in
+  let _sig = gh_ignore_sigpipe(mem + 40832) in
   let _f = gh_p16_le(sa, 0, 2) in
   let _p = gh_p16_be(sa, 2, port) in
   let _i = gh_sb(sa, 4, 127) + gh_sb(sa, 5, 0) + gh_sb(sa, 6, 0) + gh_sb(sa, 7, 1) in
-  let lfd = sys_socket(2, 1, 0 + ((_f + _p + _i) & 0)) in
+  let lfd = sys_socket(2, 1, 0 + ((_sig + _f + _p + _i) & 0)) in
   let _o = gh_p32_le(opt, 0, 1) in
   let _so = lfd >= 0 ? sys_setsockopt(lfd, 1, 2, opt + (_o & 0), 4) : 0 in
   let br = lfd >= 0 ? sys_bind(lfd, sa, 16 + (_so & 0)) : (0 - 1) in
@@ -562,11 +573,12 @@ fn gh_serve(mem:int, port:int, max_req:int) -> int =
     let _w = sys_write(2, "GW_HTTP_BIND_FAIL\n", 18) in
     2 + (_w & 0)
   ) : (
-    let _s0 = gh_p64_le(sctx, 0, lfd) + gh_p64_le(sctx, 8, mem) in
+    let _s0 = gh_p64_le(sctx, 0, lfd) + gh_p64_le(sctx, 8, mem) + gh_p64_le(sctx, 16, 0) in
     let _wr = sys_write(1, "GW_HTTP_READY\n", 14) in
     let _ac = iterate(gh_accept_step, max_req, 0 + ((_s0 + _wr) & 0), sctx) in
     let _cl = sys_close(lfd) in
-    (_ac >= 0 && _cl == 0) ? 0 : 1
+    let _dw = gh_g64_le(sctx, 16) != 0 ? sys_write(1, "GW_HTTP_DRAIN_OK\n", 17) : 0 in
+    (_ac >= 0 && _cl == 0) ? (0 + (_dw & 0)) : 1
   );
 
 effect(mmap) fn gh_selftest(mem:int) -> int =
@@ -584,8 +596,12 @@ effect(mmap) fn gh_selftest(mem:int) -> int =
   let t4 = gh_check_framing(1, 0, 1, 20000000, 16777216) == 413 ? 1 : 0 in
   let t5 = gh_rid_char_ok(65) == 1 && gh_rid_char_ok(13) == 0 && gh_rid_char_ok(10) == 0 ? 1 : 0 in
   let t6 = gh_b64u_val(65) == 0 && gh_b64u_val(97) == 26 && gh_b64u_val(45) == 62 && gh_b64u_val(95) == 63 ? 1 : 0 in
-  let ok = t1 + t2 + t3 + t4 + t5 + t6 + (_h & 0) in
-  ok == 6 ? 0 : (10 + ok);
+  let _mu = gh_p64_le(mem + 41216, 40, 18096) + gh_p64_le(mem + 41216, 48, 18106) + gh_p64_le(mem + 41216, 56, 18107) + gh_p64_le(mem + 41216, 128, 18108) in
+  let t7 = (gh_route_upstream_port(1, mem + 41216) == 18096 && gh_route_upstream_port(15, mem + 41216) == 18106 && gh_route_upstream_port(20, mem + 41216) == 18107 && gh_route_upstream_port(25, mem + 41216) == 18108) ? 1 : 0 in
+  let _mz = gh_p64_le(mem + 41216, 128, 0) in
+  let t8 = gh_route_upstream_port(25, mem + 41216) == 18096 ? 1 : 0 in
+  let ok = t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 + ((_h + _mu + _mz) & 0) in
+  ok == 8 ? 0 : (10 + ok);
 
 effect(mmap) fn gh_cstr_len_s(acc:int, i:int, p:int) -> int =
   acc >= 0 ? acc : (gh_ub(p, i) == 0 ? i : (0 - 1));
@@ -601,7 +617,7 @@ effect(mmap) fn gh_is_selftest_arg(p:int) -> int =
 // Usage:
 //   slteshka_gateway_http.elf --selftest
 //   slteshka_gateway_http.elf <port> <max_req> <jwt_secret> [up0_default] [up1_fin] [up2_identity] [up3_notif]
-effect(net_tcp, openat, read, write, close, mmap, exit_group)
+effect(net_tcp, openat, read, write, close, mmap, exit_group, proc)
 fn main() -> int =
   let mem = sys_mmap_rw(131072) in
   let cfg = mem + 39680 in
@@ -610,7 +626,7 @@ fn main() -> int =
   let argc = cli_argc() in
   (argc >= 2 && gh_is_selftest_arg(cli_argv_ptr(1)) == 1) ? (
     let rc = gh_selftest(mem) in
-    let _w = sys_write(1, rc == 0 ? "GW_HTTP_SELFTEST_OK checks=6\n" : "GW_HTTP_SELFTEST_FAIL\n", rc == 0 ? 29 : 22) in
+    let _w = sys_write(1, rc == 0 ? "GW_HTTP_SELFTEST_OK checks=8\n" : "GW_HTTP_SELFTEST_FAIL\n", rc == 0 ? 29 : 22) in
     sys_exit(rc + (_w & 0))
   ) : (
     let port = argc >= 2 ? gh_parse_int(cli_argv_ptr(1), 6) : 18094 in
