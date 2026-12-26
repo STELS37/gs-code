@@ -2984,16 +2984,36 @@ fn v17_d(s:ints) -> ints =
     386, 2, 2, 12, 11, 52, 40, -1, 52, 11),
     387, 3, 2, 12, 11, 52, 60, 0, 60, 12),
     388, 3, 3, 13, 12, 60, 61, 0, 61, 13);
+// ---------------------------------------------------------------------------
+// MP-KV18: Landmark 400+ (HTTP/1.1 Host/Expect/Upgrade & KV CAS/TTL/Tombstone)
+// ---------------------------------------------------------------------------
+
+fn v18_up(s:ints, id:int, hh:int, h11:int, e100:int, hcl:int, upg:int, est:int) -> ints =
+  let st = (h11 == 1 && hh == 0) ? 400 :
+           (upg == 1 && (h11 == 0 || e100 == 1)) ? 400 :
+           (upg == 1) ? 101 :
+           (e100 == 1 && h11 == 0) ? 417 :
+           (e100 == 1 && hcl == 0) ? 411 :
+           (e100 == 1) ? 100 : 200 in
+  rec(s, id, st == est ? 1 : 0);
+
+fn v18_cas(s:ints, id:int, cv:int, ev:int, ttl:int, tomb:int, erc:int, evout:int) -> ints =
+  let rc = ttl <= 0 ? -2 :
+           (tomb == 1 && ev == 0) ? 0 :
+           (tomb == 1) ? -3 :
+           (cv == ev) ? 0 : -1 in
+  let vo = rc == 0 ? (cv + 1) : cv in
+  rec(s, id, (rc == erc && vo == evout) ? 1 : 0);
 
 fn finish(s:ints) -> ints =
   let s1 = iterate(sum_step, 32, he_wr(s, 1598, 0), 0, 1598) in
-  let s2 = iterate(sum_step, 356, he_wr(s1, 1597, 0), 32, 1597) in
+  let s2 = iterate(sum_step, 376, he_wr(s1, 1597, 0), 32, 1597) in
   let http_ok = he_rd(s2, 1598) == 32 ? 1 : 0 in
-  let kv_ok = he_rd(s2, 1597) == 356 ? 1 : 0 in
+  let kv_ok = he_rd(s2, 1597) == 376 ? 1 : 0 in
   let passed = he_rd(s2, 1598) + he_rd(s2, 1597) in
-  let ok = (passed == 388 && http_ok == 1 && kv_ok == 1) ? 1 : 0 in
+  let ok = (passed == 408 && http_ok == 1 && kv_ok == 1) ? 1 : 0 in
   he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(s2,
-    7936, ok), 7937, passed), 7938, 388), 7940, http_ok), 7941, kv_ok), 7942, 1), 7943, 1345467463);
+    7936, ok), 7937, passed), 7938, 408), 7940, http_ok), 7941, kv_ok), 7942, 1), 7943, 1345467463);
 
 fn main(s:ints) -> ints =
   let s0 = he_zero_range(s, 7936, 24) in
@@ -3017,4 +3037,28 @@ fn main(s:ints) -> ints =
   let s18 = run_v15_c(run_v15_b(run_v15_a(s17))) in
   let s19 = v16_d(v16_c(v16_b(v16_a(s18)))) in
   let s20 = v17_d(v17_c(v17_b(v17_a(s19)))) in
-  finish(s20);
+  let s21 = v18_up(v18_up(v18_up(v18_up(v18_up(s20,
+    389, 1, 1, 0, 0, 0, 200),
+    390, 0, 1, 0, 0, 0, 400),
+    391, 0, 0, 0, 0, 0, 200),
+    392, 1, 1, 1, 1, 0, 100),
+    393, 1, 1, 1, 0, 0, 411) in
+  let s22 = v18_up(v18_up(v18_up(v18_up(v18_up(s21,
+    394, 1, 0, 1, 1, 0, 417),
+    395, 1, 1, 0, 0, 1, 101),
+    396, 1, 0, 0, 0, 1, 400),
+    397, 1, 1, 1, 1, 1, 400),
+    398, 0, 1, 0, 0, 1, 400) in
+  let s23 = v18_cas(v18_cas(v18_cas(v18_cas(v18_cas(s22,
+    399, 5, 5, 10, 0, 0, 6),
+    400, 6, 5, 10, 0, -1, 6),
+    401, 5, 5, 0, 0, -2, 5),
+    402, 0, 0, 10, 0, 0, 1),
+    403, 2, 0, 10, 0, -1, 2) in
+  let s24 = v18_cas(v18_cas(v18_cas(v18_cas(v18_cas(s23,
+    404, 5, 5, 10, 1, -3, 5),
+    405, 5, 0, 10, 1, 0, 6),
+    406, 5, 5, -1, 0, -2, 5),
+    407, 99, 99, 60, 0, 0, 100),
+    408, 6, 5, 10, 0, -1, 6) in
+  finish(s24);
