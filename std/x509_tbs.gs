@@ -47,3 +47,9 @@ fn x509_tbs_check(ver:int, serial_len:int, not_before:int, not_after:int,
   let rc1 = x509_der_tlv_ok(tlv_tag, tlv_hdr, spki_len, tlv_avail) in
   rc1 != gs_hdr_ok() ? rc1 :
   x509_validate_tbs(ver, serial_len, not_before, not_after, spki_len, has_ext != 0);
+
+// RFC 6125 SAN hostname match decision contract (mirrors gs_dns_x509.c san_hostname_match).
+// Accepts exact equality OR validated leftmost wildcard with matching tail & label dot count.
+fn x509_san_host_match_ok(exact_eq:int, wildcard_ok:int, tail_eq:int, host_dots:int, pat_dots:int) -> int =
+  exact_eq == 1 ? 1 :
+  (wildcard_ok == 1 && tail_eq == 1 && host_dots >= 2 && host_dots == pat_dots) ? 1 : 0;

@@ -48,3 +48,17 @@ fn std_dns_rdata_bounds_ok(rtype:int, rclass:int, ttl:int, rdlen:int, avail:int)
   rtype == 16 ? ((rdlen >= 1 && rdlen <= 65535) ? gs_hdr_ok() : gs_hdr_err3()) :
   rtype == 15 ? (rdlen >= 3 ? gs_hdr_ok() : gs_hdr_err3()) :
   gs_hdr_ok();
+
+// Single-step RFC 1035 wire name skipper (mirrors gs_dns_x509.c dns_skip_name).
+// Returns next offset, 0 (done sentinel = cur_off + 1), or -1 on invalid/truncated label.
+fn std_dns_skip_name_step(label_byte:int, cur_off:int, pkt_len:int) -> int =
+  (cur_off < dns_header_bytes() || cur_off >= pkt_len) ? (0 - 1) :
+  label_byte == 0 ? (cur_off + 1) :
+  label_byte >= 192 ? ((cur_off + 2 <= pkt_len) ? (cur_off + 2) : (0 - 1)) :
+  (label_byte >= 1 && label_byte <= dns_max_label() && cur_off + 1 + label_byte <= pkt_len) ?
+    (cur_off + 1 + label_byte) : (0 - 1);
+
+// Bounded A-record answer match contract (mirrors gs_dns_x509.c dns_parse_a_response).
+// Reuses dnsrr_validate(); returns 1 iff valid IN/A record with rdlen==4 and 10B tail fitting avail.
+fn std_dns_a_rr_match(rtype:int, rclass:int, ttl:int, rdlen:int, avail:int) -> int =
+  (rtype == 1 && rclass == 1 && rdlen == 4 && dnsrr_validate(rtype, rclass, ttl, rdlen, avail) == gs_hdr_ok()) ? 1 : 0;
