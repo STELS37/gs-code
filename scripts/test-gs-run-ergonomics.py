@@ -348,7 +348,48 @@ def main():
         assert c6.returncode == 0 and "GS_VERIFY_RECEIPTS=PASS" in c6.stdout and "lines=3" in c6.stdout, (c6.returncode, c6.stdout, c6.stderr)
         passed += 1
 
-        print(f"GS_RUN_ERGONOMICS=PASS checks={passed}/16 diag_exact_4class=4/4 multi_file_p5=PASS pillar5_gs_run=7/7 pillar5_det_7of7=PASS adv_gs_err_4=PASS native_activate_chain=PASS gs_err_det=PASS deep_line_gt20=PASS task_a_calls=1/5_fields task_b_calls=1/3_fields")
+        # Check #17: Strict 7-ELF bootstrap-only guard (ELF_OUTSIDE_BOOTSTRAP=0, total_bytes < 1 MiB)
+        canon_elfs = sorted([
+            "bootstrap/gs-seed.x86_64.elf",
+            "bootstrap/stages/gs_launcher_p2.elf",
+            "bootstrap/stages/native-record-elf-linker-linux.elf",
+            "bootstrap/stages/native-record-emitter-linux.elf",
+            "bootstrap/stages/native-record-projector-linux.elf",
+            "bootstrap/stages/native-source-inventory-builder-linux.elf",
+            "bootstrap/stages/native-source-inventory-resolver-linux.elf",
+        ])
+        gl_res = subprocess.run(["git", "ls-files", "*.elf"], cwd=repo_root, capture_output=True, text=True)
+        assert gl_res.returncode == 0, (gl_res.returncode, gl_res.stderr)
+        tracked_elfs = sorted([x.strip() for x in gl_res.stdout.splitlines() if x.strip()])
+        assert tracked_elfs == canon_elfs, ("ELF_OUTSIDE_BOOTSTRAP", set(tracked_elfs) - set(canon_elfs), set(canon_elfs) - set(tracked_elfs))
+        total_elf_bytes = sum(os.path.getsize(os.path.join(repo_root, e)) for e in tracked_elfs)
+        assert total_elf_bytes < 1048576, total_elf_bytes
+        passed += 1
+
+        # Check #18: Multi-file Pillar-5 GS_ERR column/hint format & 2-run deterministic stderr parity
+        p5h_fp = os.path.join(tmp, "p5_err_helper.gs")
+        open(p5h_fp, "w").write("fn p5_h(x:int) -> int = x + 7;\n")
+        for mfn, mcode, mbody in [
+            ("p5_mf_syn.gs", "E_S1_PARSE", "import ./p5_err_helper.gs\nfn ok(x:int) -> int = p5_h(x);\nfn bad(x:int) -> int = (x + 1;\n"),
+            ("p5_mf_undef.gs", "E_UNDEFINED_SYMBOL", "import ./p5_err_helper.gs\nfn ok(x:int) -> int = p5_h(x);\nfn bad(x:int) -> int = nope_p5_mf_sym(x);\n"),
+        ]:
+            mfp = os.path.join(tmp, mfn)
+            open(mfp, "w").write(mbody)
+            errs = []
+            for ri in (1, 2):
+                mr = subprocess.run([DRIVER, "--det-compile", mfp, os.path.join(tmp, f"{mfn}.{ri}.elf"), "--no-isolate", "--regions", "0", "--scalars", "0"], env={"PATH": ""}, capture_output=True, text=True)
+                assert mr.returncode != 0, (mfn, ri, mr.returncode)
+                gline = [ln.strip() for ln in ((mr.stderr or "") + "\n" + (mr.stdout or "")).splitlines() if ln.strip().startswith("GS_ERR|")]
+                assert gline, (mfn, ri, mr.stderr, mr.stdout)
+                parts = gline[0].split("|")
+                assert len(parts) == 4 and parts[1] == mcode and parts[3], (mfn, gline[0])
+                loc_parts = parts[2].rsplit(":", 2)
+                assert len(loc_parts) == 3 and loc_parts[1].isdigit() and int(loc_parts[1]) >= 1 and loc_parts[2].isdigit() and int(loc_parts[2]) >= 1, (mfn, gline[0])
+                errs.append(gline[0])
+            assert errs[0] == errs[1], (mfn, errs)
+        passed += 1
+
+        print(f"GS_RUN_ERGONOMICS=PASS checks={passed}/18 diag_exact_4class=4/4 multi_file_p5=PASS pillar5_gs_run=7/7 pillar5_det_7of7=PASS adv_gs_err_4=PASS native_activate_chain=PASS gs_err_det=PASS deep_line_gt20=PASS elf7_guard=PASS p5_helper_err_fmt=PASS task_a_calls=1/5_fields task_b_calls=1/3_fields")
         return 0
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
