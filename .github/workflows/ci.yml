@@ -1226,6 +1226,75 @@ jobs:
           V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/wasm-section-pure-gs/wasm_section_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
           [ "$V" = "0 46 46 0 14 1 1463898957 1" ] && echo "WASM_SECTION_PURE_GS_GATE=PASS" || { echo "WASM_SECTION_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
 
+      - name: Verify bmp-dib-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/bmp-dib-pure-gs/bmp_dib_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 42 42 0 1 1 1 1112363076" ] && echo "BMP_DIB_PURE_GS_GATE=PASS" || { echo "BMP_DIB_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify canopen-sdo-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/canopen-sdo-pure-gs/canopen_sdo_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 44 44 0 1 1 1 1128353359" ] && echo "CANOPEN_SDO_PURE_GS_GATE=PASS" || { echo "CANOPEN_SDO_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify http3-qpack-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/http3-qpack-pure-gs/http3_qpack_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "0 48 48 0 15 1 1211322704 1" ] && echo "HTTP3_QPACK_PURE_GS_GATE=PASS" || { echo "HTTP3_QPACK_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify iso9660-pvd-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/iso9660-pvd-pure-gs/iso9660_pvd_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 42 42 0 1 1 1 1229934385" ] && echo "ISO9660_PVD_PURE_GS_GATE=PASS" || { echo "ISO9660_PVD_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify jpeg-marker-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/jpeg-marker-pure-gs/jpeg_marker_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 42 42 0 1 1 1 1246774599" ] && echo "JPEG_MARKER_PURE_GS_GATE=PASS" || { echo "JPEG_MARKER_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify lin-2x-frame-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/lin-2x-frame-pure-gs/lin_2x_frame_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 42 42 0 1 1 1 1279872562" ] && echo "LIN_2X_FRAME_PURE_GS_GATE=PASS" || { echo "LIN_2X_FRAME_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify macho-64-hdr-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/macho-64-hdr-pure-gs/macho_64_hdr_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 42 42 0 1 1 1 1296123958" ] && echo "MACHO_64_HDR_PURE_GS_GATE=PASS" || { echo "MACHO_64_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify netconf-framing-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/netconf-framing-pure-gs/netconf_framing_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 42 42 0 1 1 1 1313031751" ] && echo "NETCONF_FRAMING_PURE_GS_GATE=PASS" || { echo "NETCONF_FRAMING_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify ngap-s1ap-aper-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/ngap-s1ap-aper-pure-gs/ngap_s1ap_aper_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 42 42 0 1 1 1 1313292624" ] && echo "NGAP_S1AP_APER_PURE_GS_GATE=PASS" || { echo "NGAP_S1AP_APER_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify onc-rpc-xdr-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=8192 count=1 2>/dev/null; printf 'CPRO\143\000\000\000'; dd if=/dev/zero bs=8184 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/onc-rpc-xdr-pure-gs/onc_rpc_xdr_pure_gs_gate.elf | od -An -v -j 0 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1330794563 1 0 0 44 44 0 0" ] && echo "ONC_RPC_XDR_PURE_GS_GATE=PASS" || { echo "ONC_RPC_XDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify sccp-mtp3-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/sccp-mtp3-pure-gs/sccp_mtp3_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 42 42 0 1 1 1 1396917072" ] && echo "SCCP_MTP3_PURE_GS_GATE=PASS" || { echo "SCCP_MTP3_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify squashfs4-sb-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/squashfs4-sb-pure-gs/squashfs4_sb_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "0 48 48 0 15 1 1397835347 1" ] && echo "SQUASHFS4_SB_PURE_GS_GATE=PASS" || { echo "SQUASHFS4_SB_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify ssh-trans-kex-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/ssh-trans-kex-pure-gs/ssh_trans_kex_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 42 42 0 1 1 1 1262835762" ] && echo "SSH_TRANS_KEX_PURE_GS_GATE=PASS" || { echo "SSH_TRANS_KEX_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify tar-ustar-pax-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/tar-ustar-pax-pure-gs/tar_ustar_pax_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "316076070528a6201fd3aef6a00fa3ebf4469bca59c0124a5883ee2ac523bd7e" ] && echo "TAR_USTAR_PAX_PURE_GS_GATE=PASS" || { echo "TAR_USTAR_PAX_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify ttf-sfnt-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/ttf-sfnt-pure-gs/ttf_sfnt_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 42 42 0 1 1 1 1397116500" ] && echo "TTF_SFNT_PURE_GS_GATE=PASS" || { echo "TTF_SFNT_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify wav-riff-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/wav-riff-pure-gs/wav_riff_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "bb8de49ee3e95acb4ba9263c7051cecb8c7719504bef9d455fbad3388949818c" ] && echo "WAV_RIFF_PURE_GS_GATE=PASS" || { echo "WAV_RIFF_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify zip-cdh-eocd-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/zip-cdh-eocd-pure-gs/zip_cdh_eocd_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "16aed8ccba6cd19483228c32007ed47ea4507e0609423a4bb5033c99e0c72083" ] && echo "ZIP_CDH_EOCD_PURE_GS_GATE=PASS" || { echo "ZIP_CDH_EOCD_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+
   docs:
     name: Zero-Node Pure-GS Docs Sync
     needs: verify
