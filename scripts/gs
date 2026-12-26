@@ -13,7 +13,7 @@ Usage: scripts/gs <command> [args...]
 
 Commands:
   help         Show this help message
-  doctor       Run zero-libc project doctor & gates (scripts/gs-doctor.sh)
+  doctor       Run zero-libc project doctor & gates (scripts/pure-gs/gs_doctor.gs)
   ci-stats     CI catalog stats via pure-GS gs_ci_catalog ([--uses-py|--zero-py] [catalog.json])
   test         Run pure-GS test(s) (<file.gs|dir> [--json|--tap]) or self-test suite
   bench        Run zero-libc ELF64 benchmark suite (integration/native-bench-zero-libc/run.sh)
@@ -909,7 +909,12 @@ case "$CMD" in
       ensure_gs_canon
       exec env -i PATH="" "$_canon_bin" doctor "${1:-$ROOT}"
     fi
-    exec_target "$SCRIPTS_DIR/gs-doctor.sh" "$@"
+    _dr_elf="$ROOT/.gs-cache/bin/gs_doctor.elf"
+    if [ ! -x "$_dr_elf" ] || [ "$SCRIPTS_DIR/pure-gs/gs_doctor.gs" -nt "$_dr_elf" ]; then
+      mkdir -p "$ROOT/.gs-cache/bin"
+      env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$SCRIPTS_DIR/pure-gs/gs_doctor.gs" "$_dr_elf.tmp" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && mv -f "$_dr_elf.tmp" "$_dr_elf"
+    fi
+    exec env -i PATH="" "$_dr_elf" "${@:-$ROOT}"
     ;;
   lint|audit-tree|audit-tmp|exec-det)
     for _gs_la in "$@"; do

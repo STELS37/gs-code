@@ -30,4 +30,4 @@ gs-selfhost-compile.sh	1	scripts/gs-doctor.sh	FENCED_SCANNED	0	no	Directly scann
 gs-land.sh	0	fenced	FENCED_SCANNED	0	no	Fenced landing driver
 verify-pure-gs-revolution.sh	3	scripts/gs-land.sh,scripts/gs-doctor.sh,gs_verify_hooks_and_scripts.gs	FENCED_SCANNED	0	no	Directly scanned by gs-land.sh:430,466,481 & gs-doctor.sh:88 & gs_verify_hooks_and_scripts.gs:162
 gs-self-test.sh	3	scripts/gs-land.sh,scripts/gs-doctor.sh,gs_verify_hooks_and_scripts.gs	FENCED_SCANNED	0	no	Directly scanned by gs-land.sh:430,468,481 & gs-doctor.sh:88 & gs_verify_hooks_and_scripts.gs:165
-gs-doctor.sh	2	scripts/gs-land.sh,gs_verify_hooks_and_scripts.gs	FENCED_SCANNED	0	no	Directly scanned by gs-land.sh:430,481 & gs_verify_hooks_and_scripts.gs
+gs-doctor.sh	0	-	RETIRED_W5	0	no	Deleted W5; replaced by zero-libc scripts/pure-gs/gs_doctor.gs

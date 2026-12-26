@@ -12,7 +12,7 @@ on:
       - "scripts/gs-land.sh"
       - "scripts/gs-run.sh"
       - "scripts/gs-self-test.sh"
-      - "scripts/gs-doctor.sh"
+      - "scripts/pure-gs/gs_doctor.gs"
       - ".githooks/**"
       - ".github/workflows/pure-gs-revolution.yml"
   pull_request:
@@ -25,7 +25,7 @@ on:
       - "scripts/gs-land.sh"
       - "scripts/gs-run.sh"
       - "scripts/gs-self-test.sh"
-      - "scripts/gs-doctor.sh"
+      - "scripts/pure-gs/gs_doctor.gs"
       - ".githooks/**"
       - ".github/workflows/pure-gs-revolution.yml"
   workflow_dispatch:
@@ -53,4 +53,4 @@ jobs:
         run: sh scripts/gs-run.sh --smoke
 
       - name: Agent handoff doctor report
-        run: sh scripts/gs-doctor.sh
+        run: ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_doctor.gs /tmp/gs_doctor.elf --no-isolate --cli --regions 0 --scalars 0 >/dev/null && env -i PATH="" /tmp/gs_doctor.elf .

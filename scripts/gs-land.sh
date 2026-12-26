@@ -495,7 +495,7 @@ else
       CHANGED_BUNDLES="$CHANGED_BUNDLES $_tb"
     done
   else
-    for _cf in $(git status --porcelain -- selfhost-pure-gs apps/pure-gs scripts/verify-pure-gs-revolution.sh scripts/gs-land.sh scripts/gs-run.sh scripts/gs-self-test.sh scripts/gs-doctor.sh .githooks 2>/dev/null | cut -c4-); do
+    for _cf in $(git status --porcelain -- selfhost-pure-gs apps/pure-gs scripts/verify-pure-gs-revolution.sh scripts/gs-land.sh scripts/gs-run.sh scripts/gs-self-test.sh scripts/pure-gs/gs_doctor.gs .githooks 2>/dev/null | cut -c4-); do
       [ -n "$_cf" ] || continue
       CHANGED_TOTAL=$((CHANGED_TOTAL + 1))
       case "$_cf" in
@@ -539,7 +539,7 @@ echo "VERIFY_WALL_MS=$((t1-t0))"
 if [ "$DO_COMMIT" = "1" ]; then
   GS_TMP_INDEX="$ROOT/.git/gs-land.index.$$"
   GIT_INDEX_FILE="$GS_TMP_INDEX" git read-tree HEAD
-  GIT_INDEX_FILE="$GS_TMP_INDEX" git add -A AGENTS.md selfhost-pure-gs apps/pure-gs scripts/verify-pure-gs-revolution.sh scripts/gs-land.sh scripts/gs-run.sh scripts/gs-self-test.sh scripts/gs-doctor.sh .githooks .github/workflows/pure-gs-revolution.yml
+  GIT_INDEX_FILE="$GS_TMP_INDEX" git add -A AGENTS.md selfhost-pure-gs apps/pure-gs scripts/verify-pure-gs-revolution.sh scripts/gs-land.sh scripts/gs-run.sh scripts/gs-self-test.sh scripts/pure-gs/gs_doctor.gs .githooks .github/workflows/pure-gs-revolution.yml
   if GIT_INDEX_FILE="$GS_TMP_INDEX" git diff --cached --quiet; then
     echo "GS_LAND=NO_CHANGES"
     exit 0
