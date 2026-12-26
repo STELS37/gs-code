@@ -966,12 +966,33 @@ fn begin_named_block(b:int, k_end:int, le:int, fd:int, f_off:int, z_off:int, ext
     maybe_inline_block(b1, n_e, le, fd)
   );
 
+effect(mmap, write)
+fn is_p5_hdr(b:int, p0:int, klen:int) -> int =
+  is_kw_u(b, p0, klen, 7, 72057594037927935, 28550371649741165) == 1 ? 1 : (
+    (klen == 8 && (buf_u64(b, 8192 + p0) & 4294967295) == 1869639540 && (buf_u64(b, 8192 + p0 + 4) & 4294967295) == 2036821868) ? 1 : 0
+  );
+
+effect(mmap, write)
+fn emit_or_skip_p5(b:int, p0:int, k_end:int, le:int, fd:int) -> int =
+  let klen = k_end - p0 in
+  is_p5_hdr(b, p0, klen) == 1 ? (
+    let ob = find_byte(b, k_end, le, 123) in
+    let cb = ob >= 0 ? find_byte(b, ob + 1, le, 125) : -1 in
+    cb >= 0 ? b : b_wr64(b, 1008, 1)
+  ) : (
+    (is_kw_u(b, p0, klen, 4, 4294967295, 1701080942) == 1 && k_end < le && gb(b, 8192 + k_end) == 40) ? b : (
+      let b1 = emit_slice(b, p0, le - p0) in
+      sq(b1, sys_write(fd, "\n", 1))
+    )
+  );
+
 fn parse_line(b:int, ls:int, le:int) -> int =
   let fd = buf_u64(b, 192) in
   let p0 = skip_ws(b, ls, le) in
   p0 >= le ? b : (
     let c0 = gb(b, 8192 + p0) in
     (c0 == 47 && p0 + 1 < le && gb(b, 8192 + p0 + 1) == 47) ? b : (
+      buf_u64(b, 1008) == 1 ? (c0 == 125 ? b_wr64(b, 1008, 0) : b) : (
       (c0 == 125 && (buf_u64(b, 56) == 1 || buf_u64(b, 64) == 1 || buf_u64(b, 144) == 1 || buf_u64(b, 736) == 1 || buf_u64(b, 704) == 1 || buf_u64(b, 656) == 1 || buf_u64(b, 600) == 1)) ? close_block(b) : (
         (buf_u64(b, 56) == 1 || buf_u64(b, 64) == 1 || buf_u64(b, 144) == 1 || buf_u64(b, 736) == 1 || buf_u64(b, 704) == 1 || buf_u64(b, 656) == 1 || buf_u64(b, 600) == 1) ? parse_block_item(b, p0, le, fd) : (
               let k_end = scan_id(b, p0, le) in
@@ -1125,8 +1146,7 @@ fn parse_line(b:int, ls:int, le:int) -> int =
                             )
                           )
                         ) : (
-                          let b1 = emit_slice(b, p0, le - p0) in
-                          sq(b1, sys_write(fd, "\n", 1))
+                          emit_or_skip_p5(b, p0, k_end, le, fd)
                         )
                       )
                     )
@@ -1142,7 +1162,7 @@ fn parse_line(b:int, ls:int, le:int) -> int =
               )
   )
   )
-  ));
+  )));
 
 effect(mmap)
 fn imp_scan_step(b:int, i:int) -> int =
