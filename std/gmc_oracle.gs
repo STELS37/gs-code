@@ -849,9 +849,630 @@ let o = gmc_get(st, 13) in let l = gmc_get(st, 14) in
 fn gmo_is_gs_ext(p:int) -> int =
 let n = gmc_clen(p) in
 (n >= 3 && gmc_ub(p, n-3) == 46 && gmc_ub(p, n-2) == 103 && gmc_ub(p, n-1) == 115) ? 1 : 0;
+
+fn gmo_put_seed_rel(st:int, off:int) -> int =
+let p0 = gmc_wr_b(st, off+0, 98) in
+let p1 = gmc_wr_b(p0, off+1, 111) in
+let p2 = gmc_wr_b(p1, off+2, 111) in
+let p3 = gmc_wr_b(p2, off+3, 116) in
+let p4 = gmc_wr_b(p3, off+4, 115) in
+let p5 = gmc_wr_b(p4, off+5, 116) in
+let p6 = gmc_wr_b(p5, off+6, 114) in
+let p7 = gmc_wr_b(p6, off+7, 97) in
+let p8 = gmc_wr_b(p7, off+8, 112) in
+let p9 = gmc_wr_b(p8, off+9, 47) in
+let p10 = gmc_wr_b(p9, off+10, 103) in
+let p11 = gmc_wr_b(p10, off+11, 115) in
+let p12 = gmc_wr_b(p11, off+12, 45) in
+let p13 = gmc_wr_b(p12, off+13, 115) in
+let p14 = gmc_wr_b(p13, off+14, 101) in
+let p15 = gmc_wr_b(p14, off+15, 101) in
+let p16 = gmc_wr_b(p15, off+16, 100) in
+let p17 = gmc_wr_b(p16, off+17, 46) in
+let p18 = gmc_wr_b(p17, off+18, 120) in
+let p19 = gmc_wr_b(p18, off+19, 56) in
+let p20 = gmc_wr_b(p19, off+20, 54) in
+let p21 = gmc_wr_b(p20, off+21, 95) in
+let p22 = gmc_wr_b(p21, off+22, 54) in
+let p23 = gmc_wr_b(p22, off+23, 52) in
+let p24 = gmc_wr_b(p23, off+24, 46) in
+let p25 = gmc_wr_b(p24, off+25, 101) in
+let p26 = gmc_wr_b(p25, off+26, 108) in
+let p27 = gmc_wr_b(p26, off+27, 102) in
+gmc_wr_b(p27, off+28, 0);
+
+fn gmo_put_seed_up(st:int, off:int) -> int =
+let p0 = gmc_wr_b(st, off+0, 46) in
+let p1 = gmc_wr_b(p0, off+1, 46) in
+let p2 = gmc_wr_b(p1, off+2, 47) in
+let p3 = gmc_wr_b(p2, off+3, 98) in
+let p4 = gmc_wr_b(p3, off+4, 111) in
+let p5 = gmc_wr_b(p4, off+5, 111) in
+let p6 = gmc_wr_b(p5, off+6, 116) in
+let p7 = gmc_wr_b(p6, off+7, 115) in
+let p8 = gmc_wr_b(p7, off+8, 116) in
+let p9 = gmc_wr_b(p8, off+9, 114) in
+let p10 = gmc_wr_b(p9, off+10, 97) in
+let p11 = gmc_wr_b(p10, off+11, 112) in
+let p12 = gmc_wr_b(p11, off+12, 47) in
+let p13 = gmc_wr_b(p12, off+13, 103) in
+let p14 = gmc_wr_b(p13, off+14, 115) in
+let p15 = gmc_wr_b(p14, off+15, 45) in
+let p16 = gmc_wr_b(p15, off+16, 115) in
+let p17 = gmc_wr_b(p16, off+17, 101) in
+let p18 = gmc_wr_b(p17, off+18, 101) in
+let p19 = gmc_wr_b(p18, off+19, 100) in
+let p20 = gmc_wr_b(p19, off+20, 46) in
+let p21 = gmc_wr_b(p20, off+21, 120) in
+let p22 = gmc_wr_b(p21, off+22, 56) in
+let p23 = gmc_wr_b(p22, off+23, 54) in
+let p24 = gmc_wr_b(p23, off+24, 95) in
+let p25 = gmc_wr_b(p24, off+25, 54) in
+let p26 = gmc_wr_b(p25, off+26, 52) in
+let p27 = gmc_wr_b(p26, off+27, 46) in
+let p28 = gmc_wr_b(p27, off+28, 101) in
+let p29 = gmc_wr_b(p28, off+29, 108) in
+let p30 = gmc_wr_b(p29, off+30, 102) in
+gmc_wr_b(p30, off+31, 0);
+
+fn gmo_put_seed_abs(st:int, off:int) -> int =
+let p0 = gmc_wr_b(st, off+0, 47) in
+let p1 = gmc_wr_b(p0, off+1, 115) in
+let p2 = gmc_wr_b(p1, off+2, 114) in
+let p3 = gmc_wr_b(p2, off+3, 118) in
+let p4 = gmc_wr_b(p3, off+4, 47) in
+let p5 = gmc_wr_b(p4, off+5, 112) in
+let p6 = gmc_wr_b(p5, off+6, 114) in
+let p7 = gmc_wr_b(p6, off+7, 111) in
+let p8 = gmc_wr_b(p7, off+8, 106) in
+let p9 = gmc_wr_b(p8, off+9, 101) in
+let p10 = gmc_wr_b(p9, off+10, 99) in
+let p11 = gmc_wr_b(p10, off+11, 116) in
+let p12 = gmc_wr_b(p11, off+12, 115) in
+let p13 = gmc_wr_b(p12, off+13, 47) in
+let p14 = gmc_wr_b(p13, off+14, 103) in
+let p15 = gmc_wr_b(p14, off+15, 115) in
+let p16 = gmc_wr_b(p15, off+16, 45) in
+let p17 = gmc_wr_b(p16, off+17, 99) in
+let p18 = gmc_wr_b(p17, off+18, 111) in
+let p19 = gmc_wr_b(p18, off+19, 100) in
+let p20 = gmc_wr_b(p19, off+20, 101) in
+let p21 = gmc_wr_b(p20, off+21, 47) in
+let p22 = gmc_wr_b(p21, off+22, 98) in
+let p23 = gmc_wr_b(p22, off+23, 111) in
+let p24 = gmc_wr_b(p23, off+24, 111) in
+let p25 = gmc_wr_b(p24, off+25, 116) in
+let p26 = gmc_wr_b(p25, off+26, 115) in
+let p27 = gmc_wr_b(p26, off+27, 116) in
+let p28 = gmc_wr_b(p27, off+28, 114) in
+let p29 = gmc_wr_b(p28, off+29, 97) in
+let p30 = gmc_wr_b(p29, off+30, 112) in
+let p31 = gmc_wr_b(p30, off+31, 47) in
+let p32 = gmc_wr_b(p31, off+32, 103) in
+let p33 = gmc_wr_b(p32, off+33, 115) in
+let p34 = gmc_wr_b(p33, off+34, 45) in
+let p35 = gmc_wr_b(p34, off+35, 115) in
+let p36 = gmc_wr_b(p35, off+36, 101) in
+let p37 = gmc_wr_b(p36, off+37, 101) in
+let p38 = gmc_wr_b(p37, off+38, 100) in
+let p39 = gmc_wr_b(p38, off+39, 46) in
+let p40 = gmc_wr_b(p39, off+40, 120) in
+let p41 = gmc_wr_b(p40, off+41, 56) in
+let p42 = gmc_wr_b(p41, off+42, 54) in
+let p43 = gmc_wr_b(p42, off+43, 95) in
+let p44 = gmc_wr_b(p43, off+44, 54) in
+let p45 = gmc_wr_b(p44, off+45, 52) in
+let p46 = gmc_wr_b(p45, off+46, 46) in
+let p47 = gmc_wr_b(p46, off+47, 101) in
+let p48 = gmc_wr_b(p47, off+48, 108) in
+let p49 = gmc_wr_b(p48, off+49, 102) in
+gmc_wr_b(p49, off+50, 0);
+
+fn gmo_put_shc_rel(st:int, off:int) -> int =
+let p0 = gmc_wr_b(st, off+0, 115) in
+let p1 = gmc_wr_b(p0, off+1, 99) in
+let p2 = gmc_wr_b(p1, off+2, 114) in
+let p3 = gmc_wr_b(p2, off+3, 105) in
+let p4 = gmc_wr_b(p3, off+4, 112) in
+let p5 = gmc_wr_b(p4, off+5, 116) in
+let p6 = gmc_wr_b(p5, off+6, 115) in
+let p7 = gmc_wr_b(p6, off+7, 47) in
+let p8 = gmc_wr_b(p7, off+8, 103) in
+let p9 = gmc_wr_b(p8, off+9, 115) in
+let p10 = gmc_wr_b(p9, off+10, 45) in
+let p11 = gmc_wr_b(p10, off+11, 115) in
+let p12 = gmc_wr_b(p11, off+12, 101) in
+let p13 = gmc_wr_b(p12, off+13, 108) in
+let p14 = gmc_wr_b(p13, off+14, 102) in
+let p15 = gmc_wr_b(p14, off+15, 104) in
+let p16 = gmc_wr_b(p15, off+16, 111) in
+let p17 = gmc_wr_b(p16, off+17, 115) in
+let p18 = gmc_wr_b(p17, off+18, 116) in
+let p19 = gmc_wr_b(p18, off+19, 45) in
+let p20 = gmc_wr_b(p19, off+20, 99) in
+let p21 = gmc_wr_b(p20, off+21, 111) in
+let p22 = gmc_wr_b(p21, off+22, 109) in
+let p23 = gmc_wr_b(p22, off+23, 112) in
+let p24 = gmc_wr_b(p23, off+24, 105) in
+let p25 = gmc_wr_b(p24, off+25, 108) in
+let p26 = gmc_wr_b(p25, off+26, 101) in
+let p27 = gmc_wr_b(p26, off+27, 46) in
+let p28 = gmc_wr_b(p27, off+28, 115) in
+let p29 = gmc_wr_b(p28, off+29, 104) in
+gmc_wr_b(p29, off+30, 0);
+
+fn gmo_put_shc_up(st:int, off:int) -> int =
+let p0 = gmc_wr_b(st, off+0, 46) in
+let p1 = gmc_wr_b(p0, off+1, 46) in
+let p2 = gmc_wr_b(p1, off+2, 47) in
+let p3 = gmc_wr_b(p2, off+3, 115) in
+let p4 = gmc_wr_b(p3, off+4, 99) in
+let p5 = gmc_wr_b(p4, off+5, 114) in
+let p6 = gmc_wr_b(p5, off+6, 105) in
+let p7 = gmc_wr_b(p6, off+7, 112) in
+let p8 = gmc_wr_b(p7, off+8, 116) in
+let p9 = gmc_wr_b(p8, off+9, 115) in
+let p10 = gmc_wr_b(p9, off+10, 47) in
+let p11 = gmc_wr_b(p10, off+11, 103) in
+let p12 = gmc_wr_b(p11, off+12, 115) in
+let p13 = gmc_wr_b(p12, off+13, 45) in
+let p14 = gmc_wr_b(p13, off+14, 115) in
+let p15 = gmc_wr_b(p14, off+15, 101) in
+let p16 = gmc_wr_b(p15, off+16, 108) in
+let p17 = gmc_wr_b(p16, off+17, 102) in
+let p18 = gmc_wr_b(p17, off+18, 104) in
+let p19 = gmc_wr_b(p18, off+19, 111) in
+let p20 = gmc_wr_b(p19, off+20, 115) in
+let p21 = gmc_wr_b(p20, off+21, 116) in
+let p22 = gmc_wr_b(p21, off+22, 45) in
+let p23 = gmc_wr_b(p22, off+23, 99) in
+let p24 = gmc_wr_b(p23, off+24, 111) in
+let p25 = gmc_wr_b(p24, off+25, 109) in
+let p26 = gmc_wr_b(p25, off+26, 112) in
+let p27 = gmc_wr_b(p26, off+27, 105) in
+let p28 = gmc_wr_b(p27, off+28, 108) in
+let p29 = gmc_wr_b(p28, off+29, 101) in
+let p30 = gmc_wr_b(p29, off+30, 46) in
+let p31 = gmc_wr_b(p30, off+31, 115) in
+let p32 = gmc_wr_b(p31, off+32, 104) in
+gmc_wr_b(p32, off+33, 0);
+
+fn gmo_put_shc_abs(st:int, off:int) -> int =
+let p0 = gmc_wr_b(st, off+0, 47) in
+let p1 = gmc_wr_b(p0, off+1, 115) in
+let p2 = gmc_wr_b(p1, off+2, 114) in
+let p3 = gmc_wr_b(p2, off+3, 118) in
+let p4 = gmc_wr_b(p3, off+4, 47) in
+let p5 = gmc_wr_b(p4, off+5, 112) in
+let p6 = gmc_wr_b(p5, off+6, 114) in
+let p7 = gmc_wr_b(p6, off+7, 111) in
+let p8 = gmc_wr_b(p7, off+8, 106) in
+let p9 = gmc_wr_b(p8, off+9, 101) in
+let p10 = gmc_wr_b(p9, off+10, 99) in
+let p11 = gmc_wr_b(p10, off+11, 116) in
+let p12 = gmc_wr_b(p11, off+12, 115) in
+let p13 = gmc_wr_b(p12, off+13, 47) in
+let p14 = gmc_wr_b(p13, off+14, 103) in
+let p15 = gmc_wr_b(p14, off+15, 115) in
+let p16 = gmc_wr_b(p15, off+16, 45) in
+let p17 = gmc_wr_b(p16, off+17, 99) in
+let p18 = gmc_wr_b(p17, off+18, 111) in
+let p19 = gmc_wr_b(p18, off+19, 100) in
+let p20 = gmc_wr_b(p19, off+20, 101) in
+let p21 = gmc_wr_b(p20, off+21, 47) in
+let p22 = gmc_wr_b(p21, off+22, 115) in
+let p23 = gmc_wr_b(p22, off+23, 99) in
+let p24 = gmc_wr_b(p23, off+24, 114) in
+let p25 = gmc_wr_b(p24, off+25, 105) in
+let p26 = gmc_wr_b(p25, off+26, 112) in
+let p27 = gmc_wr_b(p26, off+27, 116) in
+let p28 = gmc_wr_b(p27, off+28, 115) in
+let p29 = gmc_wr_b(p28, off+29, 47) in
+let p30 = gmc_wr_b(p29, off+30, 103) in
+let p31 = gmc_wr_b(p30, off+31, 115) in
+let p32 = gmc_wr_b(p31, off+32, 45) in
+let p33 = gmc_wr_b(p32, off+33, 115) in
+let p34 = gmc_wr_b(p33, off+34, 101) in
+let p35 = gmc_wr_b(p34, off+35, 108) in
+let p36 = gmc_wr_b(p35, off+36, 102) in
+let p37 = gmc_wr_b(p36, off+37, 104) in
+let p38 = gmc_wr_b(p37, off+38, 111) in
+let p39 = gmc_wr_b(p38, off+39, 115) in
+let p40 = gmc_wr_b(p39, off+40, 116) in
+let p41 = gmc_wr_b(p40, off+41, 45) in
+let p42 = gmc_wr_b(p41, off+42, 99) in
+let p43 = gmc_wr_b(p42, off+43, 111) in
+let p44 = gmc_wr_b(p43, off+44, 109) in
+let p45 = gmc_wr_b(p44, off+45, 112) in
+let p46 = gmc_wr_b(p45, off+46, 105) in
+let p47 = gmc_wr_b(p46, off+47, 108) in
+let p48 = gmc_wr_b(p47, off+48, 101) in
+let p49 = gmc_wr_b(p48, off+49, 46) in
+let p50 = gmc_wr_b(p49, off+50, 115) in
+let p51 = gmc_wr_b(p50, off+51, 104) in
+gmc_wr_b(p51, off+52, 0);
+
+fn gmo_put_env_path(st:int, off:int) -> int =
+let p0 = gmc_wr_b(st, off+0, 80) in
+let p1 = gmc_wr_b(p0, off+1, 65) in
+let p2 = gmc_wr_b(p1, off+2, 84) in
+let p3 = gmc_wr_b(p2, off+3, 72) in
+let p4 = gmc_wr_b(p3, off+4, 61) in
+let p5 = gmc_wr_b(p4, off+5, 47) in
+let p6 = gmc_wr_b(p5, off+6, 117) in
+let p7 = gmc_wr_b(p6, off+7, 115) in
+let p8 = gmc_wr_b(p7, off+8, 114) in
+let p9 = gmc_wr_b(p8, off+9, 47) in
+let p10 = gmc_wr_b(p9, off+10, 108) in
+let p11 = gmc_wr_b(p10, off+11, 111) in
+let p12 = gmc_wr_b(p11, off+12, 99) in
+let p13 = gmc_wr_b(p12, off+13, 97) in
+let p14 = gmc_wr_b(p13, off+14, 108) in
+let p15 = gmc_wr_b(p14, off+15, 47) in
+let p16 = gmc_wr_b(p15, off+16, 98) in
+let p17 = gmc_wr_b(p16, off+17, 105) in
+let p18 = gmc_wr_b(p17, off+18, 110) in
+let p19 = gmc_wr_b(p18, off+19, 58) in
+let p20 = gmc_wr_b(p19, off+20, 47) in
+let p21 = gmc_wr_b(p20, off+21, 117) in
+let p22 = gmc_wr_b(p21, off+22, 115) in
+let p23 = gmc_wr_b(p22, off+23, 114) in
+let p24 = gmc_wr_b(p23, off+24, 47) in
+let p25 = gmc_wr_b(p24, off+25, 98) in
+let p26 = gmc_wr_b(p25, off+26, 105) in
+let p27 = gmc_wr_b(p26, off+27, 110) in
+let p28 = gmc_wr_b(p27, off+28, 58) in
+let p29 = gmc_wr_b(p28, off+29, 47) in
+let p30 = gmc_wr_b(p29, off+30, 98) in
+let p31 = gmc_wr_b(p30, off+31, 105) in
+let p32 = gmc_wr_b(p31, off+32, 110) in
+gmc_wr_b(p32, off+33, 0);
+
+fn gmo_put_harness_gs(st:int, off:int) -> int =
+let p0 = gmc_wr_b(st, off+0, 47) in
+let p1 = gmc_wr_b(p0, off+1, 116) in
+let p2 = gmc_wr_b(p1, off+2, 109) in
+let p3 = gmc_wr_b(p2, off+3, 112) in
+let p4 = gmc_wr_b(p3, off+4, 47) in
+let p5 = gmc_wr_b(p4, off+5, 103) in
+let p6 = gmc_wr_b(p5, off+6, 115) in
+let p7 = gmc_wr_b(p6, off+7, 95) in
+let p8 = gmc_wr_b(p7, off+8, 109) in
+let p9 = gmc_wr_b(p8, off+9, 99) in
+let p10 = gmc_wr_b(p9, off+10, 112) in
+let p11 = gmc_wr_b(p10, off+11, 95) in
+let p12 = gmc_wr_b(p11, off+12, 104) in
+let p13 = gmc_wr_b(p12, off+13, 97) in
+let p14 = gmc_wr_b(p13, off+14, 114) in
+let p15 = gmc_wr_b(p14, off+15, 110) in
+let p16 = gmc_wr_b(p15, off+16, 101) in
+let p17 = gmc_wr_b(p16, off+17, 115) in
+let p18 = gmc_wr_b(p17, off+18, 115) in
+let p19 = gmc_wr_b(p18, off+19, 46) in
+let p20 = gmc_wr_b(p19, off+20, 103) in
+let p21 = gmc_wr_b(p20, off+21, 115) in
+gmc_wr_b(p21, off+22, 0);
+
+fn gmo_put_harness_elf(st:int, off:int) -> int =
+let p0 = gmc_wr_b(st, off+0, 47) in
+let p1 = gmc_wr_b(p0, off+1, 116) in
+let p2 = gmc_wr_b(p1, off+2, 109) in
+let p3 = gmc_wr_b(p2, off+3, 112) in
+let p4 = gmc_wr_b(p3, off+4, 47) in
+let p5 = gmc_wr_b(p4, off+5, 103) in
+let p6 = gmc_wr_b(p5, off+6, 115) in
+let p7 = gmc_wr_b(p6, off+7, 95) in
+let p8 = gmc_wr_b(p7, off+8, 109) in
+let p9 = gmc_wr_b(p8, off+9, 99) in
+let p10 = gmc_wr_b(p9, off+10, 112) in
+let p11 = gmc_wr_b(p10, off+11, 95) in
+let p12 = gmc_wr_b(p11, off+12, 104) in
+let p13 = gmc_wr_b(p12, off+13, 97) in
+let p14 = gmc_wr_b(p13, off+14, 114) in
+let p15 = gmc_wr_b(p14, off+15, 110) in
+let p16 = gmc_wr_b(p15, off+16, 101) in
+let p17 = gmc_wr_b(p16, off+17, 115) in
+let p18 = gmc_wr_b(p17, off+18, 115) in
+let p19 = gmc_wr_b(p18, off+19, 46) in
+let p20 = gmc_wr_b(p19, off+20, 101) in
+let p21 = gmc_wr_b(p20, off+21, 108) in
+let p22 = gmc_wr_b(p21, off+22, 102) in
+gmc_wr_b(p22, off+23, 0);
+
+fn gmo_put_flag_cli(st:int, off:int) -> int =
+let p0 = gmc_wr_b(st, off+0, 45) in
+let p1 = gmc_wr_b(p0, off+1, 45) in
+let p2 = gmc_wr_b(p1, off+2, 99) in
+let p3 = gmc_wr_b(p2, off+3, 108) in
+let p4 = gmc_wr_b(p3, off+4, 105) in
+gmc_wr_b(p4, off+5, 0);
+
+fn gmo_put_flag_no_isolate(st:int, off:int) -> int =
+let p0 = gmc_wr_b(st, off+0, 45) in
+let p1 = gmc_wr_b(p0, off+1, 45) in
+let p2 = gmc_wr_b(p1, off+2, 110) in
+let p3 = gmc_wr_b(p2, off+3, 111) in
+let p4 = gmc_wr_b(p3, off+4, 45) in
+let p5 = gmc_wr_b(p4, off+5, 105) in
+let p6 = gmc_wr_b(p5, off+6, 115) in
+let p7 = gmc_wr_b(p6, off+7, 111) in
+let p8 = gmc_wr_b(p7, off+8, 108) in
+let p9 = gmc_wr_b(p8, off+9, 97) in
+let p10 = gmc_wr_b(p9, off+10, 116) in
+let p11 = gmc_wr_b(p10, off+11, 101) in
+gmc_wr_b(p11, off+12, 0);
+
+fn gmo_put_eval_pfx(st:int, off:int) -> int =
+let p0 = gmc_wr_b(st, off+0, 10) in
+let p1 = gmc_wr_b(p0, off+1, 101) in
+let p2 = gmc_wr_b(p1, off+2, 102) in
+let p3 = gmc_wr_b(p2, off+3, 102) in
+let p4 = gmc_wr_b(p3, off+4, 101) in
+let p5 = gmc_wr_b(p4, off+5, 99) in
+let p6 = gmc_wr_b(p5, off+6, 116) in
+let p7 = gmc_wr_b(p6, off+7, 40) in
+let p8 = gmc_wr_b(p7, off+8, 101) in
+let p9 = gmc_wr_b(p8, off+9, 120) in
+let p10 = gmc_wr_b(p9, off+10, 105) in
+let p11 = gmc_wr_b(p10, off+11, 116) in
+let p12 = gmc_wr_b(p11, off+12, 95) in
+let p13 = gmc_wr_b(p12, off+13, 103) in
+let p14 = gmc_wr_b(p13, off+14, 114) in
+let p15 = gmc_wr_b(p14, off+15, 111) in
+let p16 = gmc_wr_b(p15, off+16, 117) in
+let p17 = gmc_wr_b(p16, off+17, 112) in
+let p18 = gmc_wr_b(p17, off+18, 41) in
+let p19 = gmc_wr_b(p18, off+19, 32) in
+let p20 = gmc_wr_b(p19, off+20, 102) in
+let p21 = gmc_wr_b(p20, off+21, 110) in
+let p22 = gmc_wr_b(p21, off+22, 32) in
+let p23 = gmc_wr_b(p22, off+23, 103) in
+let p24 = gmc_wr_b(p23, off+24, 109) in
+let p25 = gmc_wr_b(p24, off+25, 99) in
+let p26 = gmc_wr_b(p25, off+26, 95) in
+let p27 = gmc_wr_b(p26, off+27, 101) in
+let p28 = gmc_wr_b(p27, off+28, 120) in
+let p29 = gmc_wr_b(p28, off+29, 40) in
+let p30 = gmc_wr_b(p29, off+30, 99) in
+let p31 = gmc_wr_b(p30, off+31, 58) in
+let p32 = gmc_wr_b(p31, off+32, 32) in
+let p33 = gmc_wr_b(p32, off+33, 105) in
+let p34 = gmc_wr_b(p33, off+34, 110) in
+let p35 = gmc_wr_b(p34, off+35, 116) in
+let p36 = gmc_wr_b(p35, off+36, 41) in
+let p37 = gmc_wr_b(p36, off+37, 32) in
+let p38 = gmc_wr_b(p37, off+38, 45) in
+let p39 = gmc_wr_b(p38, off+39, 62) in
+let p40 = gmc_wr_b(p39, off+40, 32) in
+let p41 = gmc_wr_b(p40, off+41, 105) in
+let p42 = gmc_wr_b(p41, off+42, 110) in
+let p43 = gmc_wr_b(p42, off+43, 116) in
+let p44 = gmc_wr_b(p43, off+44, 32) in
+let p45 = gmc_wr_b(p44, off+45, 61) in
+let p46 = gmc_wr_b(p45, off+46, 32) in
+let p47 = gmc_wr_b(p46, off+47, 115) in
+let p48 = gmc_wr_b(p47, off+48, 121) in
+let p49 = gmc_wr_b(p48, off+49, 115) in
+let p50 = gmc_wr_b(p49, off+50, 95) in
+let p51 = gmc_wr_b(p50, off+51, 101) in
+let p52 = gmc_wr_b(p51, off+52, 120) in
+let p53 = gmc_wr_b(p52, off+53, 105) in
+let p54 = gmc_wr_b(p53, off+54, 116) in
+let p55 = gmc_wr_b(p54, off+55, 40) in
+let p56 = gmc_wr_b(p55, off+56, 99) in
+let p57 = gmc_wr_b(p56, off+57, 41) in
+let p58 = gmc_wr_b(p57, off+58, 59) in
+let p59 = gmc_wr_b(p58, off+59, 10) in
+let p60 = gmc_wr_b(p59, off+60, 102) in
+let p61 = gmc_wr_b(p60, off+61, 110) in
+let p62 = gmc_wr_b(p61, off+62, 32) in
+let p63 = gmc_wr_b(p62, off+63, 109) in
+let p64 = gmc_wr_b(p63, off+64, 97) in
+let p65 = gmc_wr_b(p64, off+65, 105) in
+let p66 = gmc_wr_b(p65, off+66, 110) in
+let p67 = gmc_wr_b(p66, off+67, 40) in
+let p68 = gmc_wr_b(p67, off+68, 120) in
+let p69 = gmc_wr_b(p68, off+69, 58) in
+let p70 = gmc_wr_b(p69, off+70, 32) in
+let p71 = gmc_wr_b(p70, off+71, 105) in
+let p72 = gmc_wr_b(p71, off+72, 110) in
+let p73 = gmc_wr_b(p72, off+73, 116) in
+let p74 = gmc_wr_b(p73, off+74, 41) in
+let p75 = gmc_wr_b(p74, off+75, 32) in
+let p76 = gmc_wr_b(p75, off+76, 45) in
+let p77 = gmc_wr_b(p76, off+77, 62) in
+let p78 = gmc_wr_b(p77, off+78, 32) in
+let p79 = gmc_wr_b(p78, off+79, 105) in
+let p80 = gmc_wr_b(p79, off+80, 110) in
+let p81 = gmc_wr_b(p80, off+81, 116) in
+let p82 = gmc_wr_b(p81, off+82, 32) in
+let p83 = gmc_wr_b(p82, off+83, 61) in
+let p84 = gmc_wr_b(p83, off+84, 32) in
+let p85 = gmc_wr_b(p84, off+85, 103) in
+let p86 = gmc_wr_b(p85, off+86, 109) in
+let p87 = gmc_wr_b(p86, off+87, 99) in
+let p88 = gmc_wr_b(p87, off+88, 95) in
+let p89 = gmc_wr_b(p88, off+89, 101) in
+let p90 = gmc_wr_b(p89, off+90, 120) in
+let p91 = gmc_wr_b(p90, off+91, 40) in
+gmc_wr_b(p91, off+92, 0);
+
+fn gmo_put_eval_sfx(st:int, off:int) -> int =
+let p0 = gmc_wr_b(st, off+0, 41) in
+let p1 = gmc_wr_b(p0, off+1, 41) in
+let p2 = gmc_wr_b(p1, off+2, 59) in
+let p3 = gmc_wr_b(p2, off+3, 10) in
+gmc_wr_b(p3, off+4, 0);
+
+fn gmo_put_law_sfx(st:int, off:int) -> int =
+let p0 = gmc_wr_b(st, off+0, 41) in
+let p1 = gmc_wr_b(p0, off+1, 32) in
+let p2 = gmc_wr_b(p1, off+2, 61) in
+let p3 = gmc_wr_b(p2, off+3, 61) in
+let p4 = gmc_wr_b(p3, off+4, 32) in
+let p5 = gmc_wr_b(p4, off+5, 49) in
+let p6 = gmc_wr_b(p5, off+6, 32) in
+let p7 = gmc_wr_b(p6, off+7, 63) in
+let p8 = gmc_wr_b(p7, off+8, 32) in
+let p9 = gmc_wr_b(p8, off+9, 48) in
+let p10 = gmc_wr_b(p9, off+10, 32) in
+let p11 = gmc_wr_b(p10, off+11, 58) in
+let p12 = gmc_wr_b(p11, off+12, 32) in
+let p13 = gmc_wr_b(p12, off+13, 49) in
+let p14 = gmc_wr_b(p13, off+14, 41) in
+let p15 = gmc_wr_b(p14, off+15, 59) in
+let p16 = gmc_wr_b(p15, off+16, 10) in
+gmc_wr_b(p16, off+17, 0);
+
+fn gmo_put_zero_arg(st:int, off:int) -> int =
+let p0 = gmc_wr_b(st, off+0, 48) in
+gmc_wr_b(p0, off+1, 0);
+
+effect(openat, close, mmap)
+fn gmo_probe_file_ok(st:int, off:int) -> int =
+let fd = gmc_fx_openat(0 - 100, st + off, 0, 0) in
+fd < 0 ? 0 : (let c = gmc_fx_close(fd) in 1 + (c & 0));
+effect(openat, close, mmap)
+fn gmo_resolve_seed_path(st:int, off:int) -> int =
+let s1 = gmo_put_seed_rel(st, off) in
+gmo_probe_file_ok(s1, off) == 1 ? s1 :
+(let s2 = gmo_put_seed_up(s1, off) in
+gmo_probe_file_ok(s2, off) == 1 ? s2 :
+gmo_put_seed_abs(s2, off));
+effect(openat, close, mmap)
+fn gmo_resolve_shc_path(st:int, off:int) -> int =
+let s1 = gmo_put_shc_rel(st, off) in
+gmo_probe_file_ok(s1, off) == 1 ? s1 :
+(let s2 = gmo_put_shc_up(s1, off) in
+gmo_probe_file_ok(s2, off) == 1 ? s2 :
+gmo_put_shc_abs(s2, off));
+fn gmo_append_b(st:int, pos:int, b:int) -> int =
+pos >= 98000 ? pos : (let u = gmc_wr_b(st, 163840 + pos, b) in pos + 1 + (u & 0));
+fn gmo_append_cstr_step(pos:int, i:int, st:int) -> int =
+gmc_get(st, 40) != 0 ? pos :
+let src = gmc_get(st, 39) in
+let b = gmc_ub(src, i) in
+b == 0 ? (let d = gmc_set(st, 40, 1) in pos + (d & 0)) : gmo_append_b(st, pos, b);
+fn gmo_append_cstr(st:int, pos:int, src_ptr:int) -> int =
+let s0 = gmc_set(st, 39, src_ptr) in
+let s1 = gmc_set(s0, 40, 0) in
+iterate(gmo_append_cstr_step, 256, pos, s1);
+effect(write, mmap)
+fn gmo_write_harness_step(acc:int, i:int, st:int) -> int =
+let total = gmc_get(st, 32) in
+acc >= total ? acc :
+let fd = gmc_get(st, 38) in
+let n = gmc_fx_write(fd, st + 163840 + acc, total - acc) in
+n <= 0 ? total : (acc + n);
 effect(pipe2, fork, dup2, close, execve, exit_group, read, wait4, kill, nanosleep, time, mmap)
+fn gmo_capture_bin(st:int, bin_ptr:int, timeout_ms:int) -> int =
+let av0 = gmc_wr64(st, 140512, bin_ptr) in
+let av1 = gmc_wr64(av0, 140520, 0) in
+let ep0 = gmc_wr64(av1, 140608, 0) in
+let p_rc = gmc_fx_pipe2(ep0 + 140640, 0) in
+p_rc != 0 ? (let s1 = gmc_set(ep0, 15, 0) in let s2 = gmc_set(s1, 23, 0) in gmc_set(s2, 18, 125)) :
+let r_fd = gmc_rd32(ep0, 140640) & 4294967295 in
+let w_fd = gmc_rd32(ep0, 140644) & 4294967295 in
+let pid = gmc_fx_fork() in
+pid < 0 ?
+(let c1 = gmc_fx_close(r_fd) in let c2 = gmc_fx_close(w_fd + (c1 & 0)) in
+let s1 = gmc_set(ep0 + (c2 & 0), 15, 0) in let s2 = gmc_set(s1, 23, 0) in gmc_set(s2, 18, 126)) :
+pid == 0 ?
+(let d1 = gmc_fx_dup2(w_fd, 1) in let d2 = gmc_fx_dup2(w_fd, 2) in
+let c1 = gmc_fx_close(r_fd) in let c2 = gmc_fx_close(w_fd) in
+let ex = gmc_fx_execve(bin_ptr, ep0 + 140512, ep0 + 140608 + ((d1 + d2 + c1 + c2) & 0)) in
+gmc_fx_exit(127 + (ex & 0))) :
+(let cw = gmc_fx_close(w_fd) in
+let ticks = timeout_ms <= 0 ? 500 : (timeout_ms / 10) in
+let s0 = gmc_set(ep0 + (cw & 0), 23, 0) in
+let s1 = gmc_set(s0, 24, pid) in
+let s2 = gmc_set(s1, 25, 0) in
+let s3 = gmc_set(s2, 26, ticks < 1 ? 1 : ticks) in
+let s4 = iterate(gmc_watch_step, 500, s3, 0) in
+let s5 = gmc_set(s4, 16, gmc_get(s4, 23)) in
+let s6 = gmc_set(s5, 17, r_fd) in
+let clen = iterate(gmc_cap_drain_step, 32, 0, s6) in
+let cr = gmc_fx_close(r_fd) in
+let to = gmc_get(s6 + (cr & 0), 23) in
+let ws = gmc_rd32(s6, 140656) in
+let code = to == 1 ? 124 : ((ws & 127) == 0 ? ((ws >> 8) & 255) : (128 + (ws & 127))) in
+let s7 = gmc_set(s6, 15, clen) in
+gmc_set(s7, 18, code));
+effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, time, mmap)
+fn gmo_capture_compile_harness(st:int, src_ptr:int, out_ptr:int, timeout_ms:int) -> int =
+let d0 = gmo_resolve_shc_path(st, 140000) in
+let d1 = gmo_put_flag_cli(d0, 147664) in
+let d2 = gmo_put_flag_no_isolate(d1, 147672) in
+let d3 = gmo_put_env_path(d2, 148400) in
+let av0 = gmc_wr64(d3, 140512, d3 + 140000) in
+let av1 = gmc_wr64(av0, 140520, src_ptr) in
+let av2 = gmc_wr64(av1, 140528, out_ptr) in
+let av3 = gmc_wr64(av2, 140536, av2 + 147664) in
+let av4 = gmc_wr64(av3, 140544, av3 + 147672) in
+let av5 = gmc_wr64(av4, 140552, 0) in
+let ep0 = gmc_wr64(av5, 140608, av5 + 148400) in
+let ep1 = gmc_wr64(ep0, 140616, 0) in
+let p_rc = gmc_fx_pipe2(ep1 + 140640, 0) in
+p_rc != 0 ? (let s1 = gmc_set(ep1, 15, 0) in let s2 = gmc_set(s1, 23, 0) in gmc_set(s2, 18, 125)) :
+let r_fd = gmc_rd32(ep1, 140640) & 4294967295 in
+let w_fd = gmc_rd32(ep1, 140644) & 4294967295 in
+let pid = gmc_fx_fork() in
+pid < 0 ?
+(let c1 = gmc_fx_close(r_fd) in let c2 = gmc_fx_close(w_fd + (c1 & 0)) in
+let s1 = gmc_set(ep1 + (c2 & 0), 15, 0) in let s2 = gmc_set(s1, 23, 0) in gmc_set(s2, 18, 126)) :
+pid == 0 ?
+(let d_1 = gmc_fx_dup2(w_fd, 1) in let d_2 = gmc_fx_dup2(w_fd, 2) in
+let c1 = gmc_fx_close(r_fd) in let c2 = gmc_fx_close(w_fd) in
+let ex = gmc_fx_execve(ep1 + 140000, ep1 + 140512, ep1 + 140608 + ((d_1 + d_2 + c1 + c2) & 0)) in
+gmc_fx_exit(127 + (ex & 0))) :
+(let cw = gmc_fx_close(w_fd) in
+let ticks = timeout_ms <= 0 ? 500 : (timeout_ms / 10) in
+let s0 = gmc_set(ep1 + (cw & 0), 23, 0) in
+let s1 = gmc_set(s0, 24, pid) in
+let s2 = gmc_set(s1, 25, 0) in
+let s3 = gmc_set(s2, 26, ticks < 1 ? 1 : ticks) in
+let s4 = iterate(gmc_watch_step, 500, s3, 0) in
+let s5 = gmc_set(s4, 16, gmc_get(s4, 23)) in
+let s6 = gmc_set(s5, 17, r_fd) in
+let clen = iterate(gmc_cap_drain_step, 32, 0, s6) in
+let cr = gmc_fx_close(r_fd) in
+let to = gmc_get(s6 + (cr & 0), 23) in
+let ws = gmc_rd32(s6, 140656) in
+let code = to == 1 ? 124 : ((ws & 127) == 0 ? ((ws >> 8) & 255) : (128 + (ws & 127))) in
+let s7 = gmc_set(s6, 15, clen) in
+gmc_set(s7, 18, code));
+effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap)
+fn gmo_run_harness_mcp(st:int, path_ptr:int, has_sym:int, sym_ptr:int, has_args:int, args_ptr:int, is_law:int) -> int =
+let hgs = gmo_put_harness_gs(st, 148160) in
+let helf = gmo_put_harness_elf(hgs, 148200) in
+let s_pfx = gmo_put_eval_pfx(helf, 148240) in
+let s_sfx = is_law == 1 ? gmo_put_law_sfx(s_pfx, 148360) : gmo_put_eval_sfx(s_pfx, 148360) in
+let s_za = gmo_put_zero_arg(s_sfx, 148392) in
+let rfd = gmc_fx_openat(0 - 100, path_ptr, 0, 0) in
+rfd < 0 ? gmc_emit_cap_response(gmo_capture_compile_harness(s_za, path_ptr, s_za + 148200, 5000)) :
+let s0 = gmc_set(s_za, 32, rfd) in
+let s1 = gmc_set(s0, 33, 0) in
+let total0 = iterate(gmo_read_file_step, 32, 0, s1) in
+let rc0 = gmc_fx_close(rfd) in
+let t1 = has_sym == 1 ? gmo_append_cstr(s1 + (rc0 & 0), total0, s1 + 148240) : total0 in
+let t2 = has_sym == 1 ? gmo_append_cstr(s1, t1, sym_ptr) : t1 in
+let t3 = has_sym == 1 ? gmo_append_b(s1, t2, 40) : t2 in
+let aptr = has_args == 1 ? args_ptr : (s1 + 148392) in
+let t4 = has_sym == 1 ? gmo_append_cstr(s1, t3, aptr) : t3 in
+let t5 = has_sym == 1 ? gmo_append_cstr(s1, t4, s1 + 148360) : t4 in
+let wfd = gmc_fx_openat(0 - 100, s1 + 148160, 577, 420) in
+wfd < 0 ? (let s_err = gmc_set(s1, 15, 0) in let s_e2 = gmc_set(s_err, 23, 0) in gmc_emit_cap_response(gmc_set(s_e2, 18, 125))) :
+let s2 = gmc_set(s1, 32, t5) in
+let s3 = gmc_set(s2, 38, wfd) in
+let wn = iterate(gmo_write_harness_step, 16, 0, s3) in
+let wc = gmc_fx_close(wfd + (wn & 0)) in
+let cs = gmo_capture_compile_harness(s3 + (wc & 0), s3 + 148160, s3 + 148200, 5000) in
+gmc_get(cs, 18) != 0 ? gmc_emit_cap_response(cs) :
+gmc_emit_cap_response(gmo_capture_bin(cs, cs + 148200, 2000));
+
+effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, time, mmap)
 fn gmo_capture_v2(st:int, f1:int, a1:int, a2:int, f2:int, timeout_ms:int) -> int =
-let d = gmo_put_v2_driver_path(st, 140000) in
+let d = gmo_resolve_seed_path(st, 140000) in
 let av0 = gmc_wr64(d, 140512, st + 140000) in
 let av1 = gmc_wr64(av0, 140520, f1) in
 let av2 = gmc_wr64(av1, 140528, a1) in
@@ -888,13 +1509,13 @@ let ws = gmc_rd32(s6, 140656) in
 let code = to == 1 ? 124 : ((ws & 127) == 0 ? ((ws >> 8) & 255) : (128 + (ws & 127))) in
 let s7 = gmc_set(s6, 15, clen) in
 gmc_set(s7, 18, code));
-effect(pipe2, fork, dup2, close, execve, exit_group, read, wait4, kill, nanosleep, time, mmap)
+effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, time, mmap)
 fn gmo_run_check_json(st:int, path_ptr:int) -> int =
 let s0 = gmo_put_flag_compile(st, 147600) in
 let s1 = gmo_put_tmp_chk_elf(s0, 147616) in
 let s2 = gmo_put_flag_diag_json(s1, 147648) in
 gmo_capture_v2(s2, s2 + 147600, path_ptr, s2 + 147616, s2 + 147648, 5000);
-effect(pipe2, fork, dup2, close, execve, exit_group, read, wait4, kill, nanosleep, time, mmap)
+effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, time, mmap)
 fn gmo_run_normalize_json(st:int, path_ptr:int) -> int =
 let s0 = gmo_put_flag_normalize(st, 147600) in
 let s1 = gmo_put_flag_json(s0, 147616) in
@@ -970,19 +1591,19 @@ let s18 = iterate(gmo_emit_cap_esc_step, clen > 4096 ? 4096 : clen, s17, clen) i
 let s19 = gmo_o2(s18, 34, 125) in
 let s20 = gmc_set(s19, 34, 0) in
 is_mcp == 1 ? gmo_emit_ok_sfx(s20) : gmc_oc(s20, 10);
-effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, time, mmap)
-fn gmo_handle_verify_laws_mcp(st:int, path_ptr:int) -> int =
-gmo_emit_laws_json(gmo_handle_verify_laws_core(st, path_ptr), 1);
+effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap)
+fn gmo_handle_verify_laws_mcp(st:int, path_ptr:int, has_sym:int, sym_ptr:int, has_args:int, args_ptr:int) -> int =
+gmo_run_harness_mcp(st, path_ptr, has_sym, sym_ptr, has_args, args_ptr, 1);
 effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, time, mmap)
 fn gmo_handle_verify_laws_cli(st:int, path_ptr:int) -> int =
 gmo_emit_laws_json(gmo_handle_verify_laws_core(st, path_ptr), 0);
-effect(pipe2, fork, dup2, close, execve, exit_group, read, wait4, kill, nanosleep, time, mmap)
+effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, time, mmap)
 fn gmo_handle_normalize_mcp(st:int, path_ptr:int) -> int =
 gmc_emit_cap_response(gmo_run_normalize_json(st, path_ptr));
+effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap)
+fn gmo_handle_eval_mcp(st:int, path_ptr:int, has_sym:int, sym_ptr:int, has_args:int, args_ptr:int) -> int =
+gmo_run_harness_mcp(st, path_ptr, has_sym, sym_ptr, has_args, args_ptr, 0);
 effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, time, mmap)
-fn gmo_handle_eval_mcp(st:int, path_ptr:int) -> int =
-gmo_emit_laws_json(gmo_handle_verify_laws_core(st, path_ptr), 1);
-effect(pipe2, fork, dup2, close, execve, exit_group, read, wait4, kill, nanosleep, time, mmap)
 fn gmo_handle_check_auto_mcp(st:int, path_ptr:int) -> int =
 gmo_is_gs_ext(path_ptr) == 1 ? gmc_emit_cap_response(gmo_run_check_json(st, path_ptr)) :
 (let s0 = gmc_put_flag_check(st, 140128) in gmc_emit_cap_response(gmc_capture_driver3(s0, s0 + 140128, path_ptr, 0, 5000)));
