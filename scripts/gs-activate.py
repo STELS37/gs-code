@@ -456,12 +456,42 @@ def verify_landlock_least_privilege(repo_root: Path | None = None) -> dict:
     if p_neg.returncode == 0 or "stages_ok=0/5" not in p_neg.stdout:
         return {"status": "FAIL", "reason": "landlock_unpinned_not_denied", "rc": p_neg.returncode}
 
+    # 4. Negative EF_FS/EF_PROC symlink-escape & unauthorized-exec check (pure Python in tempdir)
+    with tempfile.TemporaryDirectory(prefix="gs_ll_fuzz_") as td:
+        tdir = Path(td)
+        allow_f = tdir / "allow.txt"
+        sib_f = tdir / "sibling.txt"
+        sym_f = tdir / "escape_link"
+        allow_f.write_text("ok", encoding="utf-8")
+        sib_f.write_text("no", encoding="utf-8")
+        sym_f.symlink_to(sib_f)
+        p_exec_deny = subprocess.run(
+            build_landlock_exec_cmd(seed, Path("/bin/true"), []),
+            env=clean_env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if p_exec_deny.returncode == 0:
+            return {"status": "FAIL", "reason": "landlock_unauthorized_exec_allowed", "rc": 0}
+        p_sym_deny = subprocess.run(
+            build_landlock_exec_cmd(seed, seed, [allow_f], ["sha256", str(sym_f)]),
+            env=clean_env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if p_sym_deny.returncode == 0:
+            return {"status": "FAIL", "reason": "landlock_symlink_escape_allowed", "rc": 0}
+
     return {
         "status": "PASS",
         "probe": p_probe.stdout.strip(),
         "pinned_ro_doctor_rc": p_pos.returncode,
         "unpinned_doctor_rc": p_neg.returncode,
         "unpinned_stages_denied": True,
+        "symlink_escape_denied": True,
+        "unauthorized_exec_denied": True,
         "deny_write_errno": 13,
     }
 
