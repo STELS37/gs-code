@@ -3243,12 +3243,85 @@ fn run_g37c(s:ints) -> ints =
   // 728: non-zero padding byte -> illegal_parameter (47)
   wr(c4, 8671, (p25al_rsl_pad_alert(0, 0, 0, 64, 1)==47 && p25al_rsl_pad_alert(1, 1024, 0, 16, 1)==47) ? 1 : 0);
 
+// p25am_psk_alert: RFC 8446 s4.2.9/s4.2.11 psk_key_exchange_modes + pre_shared_key invariants
+fn p25am_psk_alert(modes_len:int, mode0:int, id_cnt:int, binder_cnt:int, is_last_ext:int, binder_ok:int) -> int =
+  (modes_len < 1 || modes_len > 255) ? 50 :
+  (mode0 != 0 && mode0 != 1) ? 47 :
+  (id_cnt < 1 || id_cnt > 16) ? 47 :
+  (binder_cnt != id_cnt) ? 47 :
+  (is_last_ext == 0) ? 47 :
+  (binder_ok == 0) ? 51 : 0;
+
+// p25am_ed_alert: RFC 8446 s4.2.10/s4.6.1 early_data + max_early_data_size + ticket_age skew
+fn p25am_ed_alert(ed_present:int, psk_offered:int, max_ed:int, ed_len:int, age_skew_ms:int) -> int =
+  (ed_present != 0 && psk_offered == 0) ? 47 :
+  (ed_present != 0 && (max_ed < 0 || max_ed > 65536)) ? 47 :
+  (ed_present != 0 && ed_len > max_ed) ? 10 :
+  (age_skew_ms < 0 - 10000 || age_skew_ms > 10000) ? 47 : 0;
+
+// p25am_ph_alert: RFC 8446 s4.6.1/s4.6.3 post-handshake NewSessionTicket / KeyUpdate bounds
+fn p25am_ph_alert(hs_done:int, msg_type:int, lifetime:int, ku_req:int, has_early:int) -> int =
+  (hs_done == 0) ? 10 :
+  (msg_type == 4 && (lifetime < 0 || lifetime > 604800)) ? 47 :
+  (msg_type == 24 && (ku_req != 0 && ku_req != 1)) ? 47 :
+  (msg_type == 24 && has_early != 0) ? 10 :
+  (msg_type != 4 && msg_type != 24) ? 10 : 0;
+
+// g38a: checks 729..735 -> s[8672..8678] (PSK modes & pre_shared_key invariants)
+fn run_g38a(s:ints) -> ints =
+  // 729: valid psk_dhe_ke (mode=1) and psk_ke (mode=0)
+  let c0 = wr(s, 8672, (p25am_psk_alert(1, 1, 1, 1, 1, 1)==0 && p25am_psk_alert(2, 0, 2, 2, 1, 1)==0) ? 1 : 0) in
+  // 730: invalid modes_len (0, 256) -> decode_error (50)
+  let c1 = wr(c0, 8673, (p25am_psk_alert(0, 1, 1, 1, 1, 1)==50 && p25am_psk_alert(256, 1, 1, 1, 1, 1)==50) ? 1 : 0) in
+  // 731: unknown mode (2) -> illegal_parameter (47)
+  let c2 = wr(c1, 8674, (p25am_psk_alert(1, 2, 1, 1, 1, 1)==47) ? 1 : 0) in
+  // 732: id_cnt out of bounds (0, 17) -> illegal_parameter (47)
+  let c3 = wr(c2, 8675, (p25am_psk_alert(1, 1, 0, 0, 1, 1)==47 && p25am_psk_alert(1, 1, 17, 17, 1, 1)==47) ? 1 : 0) in
+  // 733: binder_cnt != id_cnt -> illegal_parameter (47)
+  let c4 = wr(c3, 8676, (p25am_psk_alert(1, 1, 2, 1, 1, 1)==47 && p25am_psk_alert(1, 1, 1, 2, 1, 1)==47) ? 1 : 0) in
+  // 734: pre_shared_key not last extension -> illegal_parameter (47)
+  let c5 = wr(c4, 8677, (p25am_psk_alert(1, 1, 1, 1, 0, 1)==47) ? 1 : 0) in
+  // 735: bad PSK binder MAC -> decrypt_error (51)
+  wr(c5, 8678, (p25am_psk_alert(1, 1, 1, 1, 1, 0)==51) ? 1 : 0);
+
+// g38b: checks 736..742 -> s[8679..8685] (early_data & anti-replay skew window)
+fn run_g38b(s:ints) -> ints =
+  // 736: valid no early_data
+  let c0 = wr(s, 8679, (p25am_ed_alert(0, 0, 0, 0, 0)==0) ? 1 : 0) in
+  // 737: valid early_data within max_early_data_size & skew bounds
+  let c1 = wr(c0, 8680, (p25am_ed_alert(1, 1, 16384, 16384, 10000)==0 && p25am_ed_alert(1, 1, 16384, 512, 0 - 10000)==0) ? 1 : 0) in
+  // 738: early_data without PSK offered -> illegal_parameter (47)
+  let c2 = wr(c1, 8681, (p25am_ed_alert(1, 0, 16384, 64, 0)==47) ? 1 : 0) in
+  // 739: max_early_data_size out of range -> illegal_parameter (47)
+  let c3 = wr(c2, 8682, (p25am_ed_alert(1, 1, 0 - 1, 0, 0)==47 && p25am_ed_alert(1, 1, 65537, 0, 0)==47) ? 1 : 0) in
+  // 740: early_data length exceeds max_early_data_size -> unexpected_message (10)
+  let c4 = wr(c3, 8683, (p25am_ed_alert(1, 1, 4096, 4097, 0)==10) ? 1 : 0) in
+  // 741: ticket age skew > +10000ms rejected -> illegal_parameter (47)
+  let c5 = wr(c4, 8684, (p25am_ed_alert(1, 1, 16384, 64, 10001)==47) ? 1 : 0) in
+  // 742: ticket age skew < -10000ms rejected -> illegal_parameter (47)
+  wr(c5, 8685, (p25am_ed_alert(1, 1, 16384, 64, 0 - 10001)==47) ? 1 : 0);
+
+// g38c: checks 743..748 -> s[8686..8691] (post-handshake NST / KeyUpdate bounds)
+fn run_g38c(s:ints) -> ints =
+  // 743: valid NewSessionTicket (type=4) lifetime 0 and 604800
+  let c0 = wr(s, 8686, (p25am_ph_alert(1, 4, 0, 0, 0)==0 && p25am_ph_alert(1, 4, 604800, 0, 0)==0) ? 1 : 0) in
+  // 744: valid KeyUpdate (type=24) request_update=0/1
+  let c1 = wr(c0, 8687, (p25am_ph_alert(1, 24, 0, 0, 0)==0 && p25am_ph_alert(1, 24, 0, 1, 0)==0) ? 1 : 0) in
+  // 745: post-handshake message before handshake done -> unexpected_message (10)
+  let c2 = wr(c1, 8688, (p25am_ph_alert(0, 4, 3600, 0, 0)==10 && p25am_ph_alert(0, 24, 0, 0, 0)==10) ? 1 : 0) in
+  // 746: NST lifetime out of bounds (<0 or >604800) -> illegal_parameter (47)
+  let c3 = wr(c2, 8689, (p25am_ph_alert(1, 4, 0 - 1, 0, 0)==47 && p25am_ph_alert(1, 4, 604801, 0, 0)==47) ? 1 : 0) in
+  // 747: KeyUpdate invalid request_update (2) or during early_data -> alerts 47 / 10
+  let c4 = wr(c3, 8690, (p25am_ph_alert(1, 24, 0, 2, 0)==47 && p25am_ph_alert(1, 24, 0, 0, 1)==10) ? 1 : 0) in
+  // 748: unexpected post-handshake msg_type (15) -> unexpected_message (10)
+  wr(c4, 8691, (p25am_ph_alert(1, 15, 0, 0, 0)==10) ? 1 : 0);
+
 fn finalize_summary(s:ints) -> ints =
-  let s1 = wr(wr(wr(s, 7937, 0), 7938, 728), 7939, 0) in
-  let s2 = iterate(sum_step, 728, s1) in
+  let s1 = wr(wr(wr(s, 7937, 0), 7938, 748), 7939, 0) in
+  let s2 = iterate(sum_step, 748, s1) in
   let passed = rd(s2, 7937) in
   let lf = rd(s2, 7939) in
-  let s3 = wr(s2, 7936, (passed == 728 && lf == 0) ? 1 : 0) in
+  let s3 = wr(s2, 7936, (passed == 748 && lf == 0) ? 1 : 0) in
   let s4 = group_all_ok_run(s3, 1, 16, 7940) in
   let s5 = group_all_ok_run(s4, 17, 16, 7941) in
   let s6 = group_all_ok_run(s5, 33, 16, 7942) in
@@ -3286,7 +3359,8 @@ fn finalize_summary(s:ints) -> ints =
   let s38 = group_all_ok_run(s37, 669, 20, 9247) in
   let s39 = group_all_ok_run(s38, 689, 20, 9248) in
   let s40 = group_all_ok_run(s39, 709, 20, 9249) in
-  wr(s40, 7943, 1412510567); // 0x54313367 "T13g"
+  let s41 = group_all_ok_run(s40, 729, 20, 9250) in
+  wr(s41, 7943, 1412510567); // 0x54313367 "T13g"
 
 fn main(s:ints) -> ints =
   let z = zero_range(s, 7936, 1344) in
@@ -3327,4 +3401,5 @@ fn main(s:ints) -> ints =
   let z15 = run_g35c(run_g35b(run_g35a(z14))) in
   let z16 = run_g36c(run_g36b(run_g36a(z15))) in
   let z17 = run_g37c(run_g37b(run_g37a(z16))) in
-  finalize_summary(z17);
+  let z18 = run_g38c(run_g38b(run_g38a(z17))) in
+  finalize_summary(z18);
