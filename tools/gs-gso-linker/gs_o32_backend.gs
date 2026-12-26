@@ -1777,17 +1777,57 @@ fn emit_fn_ordered_step(b:int, i:int) -> int =
   emit_fn_step(b, idx);
 
 effect(mmap, openat, read, close)
+effect(mmap)
+fn imp_is_top_dir(b:int, off:int, plen:int) -> int =
+  let rem = plen - off in
+  (rem >= 4 && gb(b, 5632 + off) == 115 && gb(b, 5632 + off + 1) == 116 && gb(b, 5632 + off + 2) == 100 && gb(b, 5632 + off + 3) == 47) ? 1 :
+  (rem >= 9 && gb(b, 5632 + off) == 101 && gb(b, 5632 + off + 1) == 120 && gb(b, 5632 + off + 2) == 97 && gb(b, 5632 + off + 3) == 109 && gb(b, 5632 + off + 4) == 112 && gb(b, 5632 + off + 5) == 108 && gb(b, 5632 + off + 6) == 101 && gb(b, 5632 + off + 7) == 115 && gb(b, 5632 + off + 8) == 47) ? 1 :
+  (rem >= 6 && gb(b, 5632 + off) == 116 && gb(b, 5632 + off + 1) == 111 && gb(b, 5632 + off + 2) == 111 && gb(b, 5632 + off + 3) == 108 && gb(b, 5632 + off + 4) == 115 && gb(b, 5632 + off + 5) == 47) ? 1 :
+  (rem >= 6 && gb(b, 5632 + off) == 116 && gb(b, 5632 + off + 1) == 101 && gb(b, 5632 + off + 2) == 115 && gb(b, 5632 + off + 3) == 116 && gb(b, 5632 + off + 4) == 115 && gb(b, 5632 + off + 5) == 47) ? 1 :
+  (rem >= 5 && gb(b, 5632 + off) == 97 && gb(b, 5632 + off + 1) == 112 && gb(b, 5632 + off + 2) == 112 && gb(b, 5632 + off + 3) == 115 && gb(b, 5632 + off + 4) == 47) ? 1 :
+  (rem >= 12 && gb(b, 5632 + off) == 105 && gb(b, 5632 + off + 1) == 110 && gb(b, 5632 + off + 2) == 116 && gb(b, 5632 + off + 3) == 101 && gb(b, 5632 + off + 4) == 103 && gb(b, 5632 + off + 5) == 114 && gb(b, 5632 + off + 6) == 97 && gb(b, 5632 + off + 7) == 116 && gb(b, 5632 + off + 8) == 105 && gb(b, 5632 + off + 9) == 111 && gb(b, 5632 + off + 10) == 110 && gb(b, 5632 + off + 11) == 47) ? 1 : 0;
+
+effect(mmap)
+fn imp_find_root_step(b:int, j:int) -> int =
+  let found = bslice_get_u64_le(b, 3802240) in
+  found > 0 ? b : (
+    let plen = bslice_get_u64_le(b, 3802232) in
+    j >= plen ? b : (
+      let at_seg = (j > 0 && gb(b, 5632 + j - 1) == 47) ? 1 : 0 in
+      (at_seg == 1 && imp_is_top_dir(b, j, plen) == 1) ? (
+        let bc = memcpy_buf(b, 3802248, 5632, j) in
+        b_wr64(bc, 3802240, j)
+      ) : b
+    )
+  );
+
+effect(mmap)
+fn imp_seed_root(b:int, plen:int) -> int =
+  let _s = bslice_put_u64_le(b, 3802232, plen) + bslice_put_u64_le(b, 3802240, 0) in
+  iterate(imp_find_root_step, plen > 460 ? 460 : plen, sq(b, _s));
+
+effect(mmap)
+fn imp_hash_mod_buf(b:int, off:int, n:int) -> int =
+  let _s = bslice_put_u64_le(b, 3669960, 1469598103934665603) + bslice_put_u64_le(b, 3669968, 2862933555777941757) in
+  let b1 = cas_hash_range(sq(b, _s), off, n) in
+  bslice_get_u64_le(b1, 3669960);
+
 fn load_mod_step(b:int, i:int) -> int =
   let err = bslice_get_u64_le(b, 72) in
   err != 0 ? b : (
     let b1 = copy_argv_z(b, 3 + i, 5632, 480) in
-    let cur = bslice_get_u64_le(b1, 56) in
+    let plen = cstrlen(b1, 5632, 480) in
+    let b1r = i == 0 ? imp_seed_root(b1, plen) : b1 in
+    let mh = imp_hash_mod_buf(b1r, 5632, plen) in
+    let n_seen = bslice_get_u64_le(b1r, 3801208) in
+    let _sh = n_seen < 128 ? (bslice_put_u64_le(b1r, 3801216 + n_seen * 8, mh) + bslice_put_u64_le(b1r, 3801208, n_seen + 1)) : 0 in
+    let cur = bslice_get_u64_le(b1r, 56) in
     let avail = 1048576 - cur in
-    avail <= 0 ? (err(b1, 49)) : (
-      let n = read_nofollow(b1, 5632, 2621440 + cur, avail) in
-      n <= 0 ? (err(b1, 50)) : (
+    avail <= 0 ? (err(b1r, 49)) : (
+      let n = read_nofollow(sq(b1r, _sh), 5632, 2621440 + cur, avail) in
+      n <= 0 ? (err(b1r, 50)) : (
         let end_off = cur + n + 1 in
-        sq(b1, sb(b1, 2621440 + cur + n, 10) + bslice_put_u64_le(b1, 56, end_off) + bslice_put_u64_le(b1, 720896 + i * 8, end_off))
+        sq(b1r, sb(b1r, 2621440 + cur + n, 10) + bslice_put_u64_le(b1r, 56, end_off) + bslice_put_u64_le(b1r, 720896 + i * 8, end_off))
       )
     )
   );
@@ -2060,7 +2100,13 @@ fn auto_imp_try_load(b:int, plen:int) -> int =
       let cur = bslice_get_u64_le(b1, 56) in
       let avail = 1048576 - cur in
       avail <= 16 ? b1 : (
-        let n = read_nofollow(b1, 5632, 2621440 + cur, avail) in
+        let n0 = read_nofollow(b1, 5632, 2621440 + cur, avail) in
+        let rlen = bslice_get_u64_le(b1, 3802240) in
+        let n = (n0 <= 0 && rlen > 0 && gb(b1, 5632) != 47 && (rlen + flen) < 478) ? (
+          let br = memcpy_buf(b1, 3802760, 3802248, rlen) in
+          let br2 = memcpy_buf(br, 3802760 + rlen, 5632, flen + 1) in
+          read_nofollow(br2, 3802760, 2621440 + cur, avail)
+        ) : n0 in
         n <= 0 ? b1 : (
           let end_off = cur + n + 1 in
           sq(b1,
@@ -2098,7 +2144,7 @@ fn auto_imp_line_step(b:int, i:int) -> int =
 
 effect(mmap, openat, read, close)
 fn auto_imp_resolve(b:int) -> int =
-  let _s = bslice_put_u64_le(b, 3801200, 0) + bslice_put_u64_le(b, 3801208, 0) in
+  let _s = bslice_put_u64_le(b, 3801200, 0) in
   iterate(auto_imp_line_step, 16384, sq(b, _s));
 
 effect(mmap, openat, mkdir, read, write, close, clock_gettime, exit)
@@ -2119,7 +2165,8 @@ fn cmd_emit(b:int, n_mods:int, is_lib:int) -> int =
     bslice_put_u64_le(b1, 80, 0) + bslice_put_u64_le(b1, 88, 0) + bslice_put_u64_le(b1, 96, cdir_len) +
     bslice_put_u64_le(b1, 104, sec_len) + bslice_put_u64_le(b1, 112, 0) + bslice_put_u64_le(b1, 208, -1) +
     bslice_put_u64_le(b1, 720000, n_mods) + bslice_put_u64_le(b1, 720008, -1) +
-    bslice_put_u64_le(b1, 720016, 0) + bslice_put_u64_le(b1, 720024, 0) + bslice_put_u64_le(b1, 720032, 0) in
+    bslice_put_u64_le(b1, 720016, 0) + bslice_put_u64_le(b1, 720024, 0) + bslice_put_u64_le(b1, 720032, 0) +
+    bslice_put_u64_le(b1, 3801208, 0) + bslice_put_u64_le(b1, 3802240, 0) in
   let b2l = (_mk1 + _mk2 + _in) != 999999999 ? iterate(load_mod_step, n_mods, b1) : b1 in
   let b2 = bslice_get_u64_le(b2l, 72) == 0 ? auto_imp_resolve(b2l) : b2l in
   bslice_get_u64_le(b2, 72) != 0 ? (
