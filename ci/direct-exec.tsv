@@ -22,6 +22,7 @@ devnull-nofollow-gate	default	19	.gs-cache/cas/devnull-nofollow-gate.elf
 doctor	default	0	.gs-cache/cas/gs_doctor.elf	.
 driver-p3	default	0	bootstrap/gs-seed.x86_64.elf	--verify-stack	--json
 effect-seccomp-daemon-gate	net-test	0	.gs-cache/cas/gs_effect_seccomp_daemon.elf
+effect_all7_lattices_e2e	default	42	.gs-cache/cas/effect_all7_lattices_e2e.elf
 fenced-wrapper-eof-fix-spec	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	std/fenced_wrapper_eof_fix_spec.gs	.gs-cache/cas/fenced-wrapper-eof-fix-spec.elf
 frame-abi-eof-strict-contract	default	0	.gs-cache/cas/frame_abi_eof_strict_contract.elf
 gs-activate-selftest	default	0	.gs-cache/cas/gs_local_activate.elf	--self-test
@@ -71,10 +72,12 @@ gsd-cutover-canary-cli	default	0	.gs-cache/cas/gsd_cutover_canary_cli.elf	1	1	50
 gsd-e2e-pipeline-gate	net-test	0	.gs-cache/cas/gsd_e2e_pipeline.elf
 gsd-gmc-slot50-e2e	net-test	0	.gs-cache/cas/gs_mcp_gmc_ci_gate.elf	slot50
 gsd-loop-server-gate	net-test	0	.gs-cache/cas/gsd_loop_server.elf
+gsd-mcp-crash-fallback-e2e	default	0	.gs-cache/cas/gsd_mcp_crash_fallback_e2e.elf
 gsd-rpc-batch-gate	net-test	0	.gs-cache/cas/gsd_rpc_batch.elf
 gsd-sock-burst-p99-e2e	net-test	0	.gs-cache/cas/gsd_sock_ci_gate.elf	burst
 gsd-sock-client-selftest	net-test	0	.gs-cache/cas/gsd_sock_ci_gate.elf	client
 gsd-sock-loopback-e2e	net-test	0	.gs-cache/cas/gsd_sock_ci_gate.elf	loopback
+gsd-two-proc-e2e	default	0	.gs-cache/cas/gsd_two_proc_e2e.elf
 gssr-lru-dispatch	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	--preflight-batch
 hygiene-no-bak-clutter	default	0	.gs-cache/cas/gs_test_all.elf	--dry-run
 integration-c-closure-gate	default	0	.gs-cache/cas/integration_c_closure_gate.elf	--selftest
@@ -177,6 +180,7 @@ test-gs-swarm-handoff-v2	default	0	.gs-cache/cas/gs_continuation_suite.elf
 test-gsd-admission-exporter-pure-gs	default	0	.gs-cache/cas/gsd_admission_exporter.elf
 test-gssr-worker-dispatch-pure-gs	default	0	.gs-cache/cas/gssr_worker_dispatch.elf
 test-multiarch-exec-slice	default	0	.gs-cache/cas/verify_target_emit_selftest.elf
+test-multiarch-gs-lower	default	0	.gs-cache/cas/verify_multiarch_gs_lower.elf
 test-multiarch-target-emit-caps	default	0	.gs-cache/cas/verify_multiarch_router_gates.elf
 test-native-symstore-parity	default	0	.gs-cache/cas/gs_symbol_store.elf	--selftest-native-parity
 test-office-2048-e2e	default	3	.gs-cache/cas/office_2048_contract.elf
@@ -236,7 +240,3 @@ verify_io_net_gate	default	0	.gs-cache/cas/verify_io_net_gate.elf
 verify_stdlib_p3_gate	default	0	.gs-cache/cas/verify_stdlib_p3_gate.elf
 verify_stdlib_p4_gate	default	0	.gs-cache/cas/verify_stdlib_p4_gate.elf
 vpn-chacha-quic-x509	default	0	.gs-cache/cas/vpn_chacha_quic_x509.elf
-test-multiarch-gs-lower	default	0	.gs-cache/cas/verify_multiarch_gs_lower.elf
-effect_all7_lattices_e2e	default	42	.gs-cache/cas/effect_all7_lattices_e2e.elf
-gsd-mcp-crash-fallback-e2e	default	0	.gs-cache/cas/gsd_mcp_crash_fallback_e2e.elf
-gsd-two-proc-e2e	default	0	.gs-cache/cas/gsd_two_proc_e2e.elf
