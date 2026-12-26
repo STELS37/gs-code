@@ -882,7 +882,7 @@ fn run_mv(b:int, full:int) -> int =
       let d1 = ofd >= 0 ? fx_dup2(ofd, 1) : 0 in
       let d2 = ofd >= 0 ? fx_dup2(ofd + (d1 & 0), 2) : 0 in
       let cl = ofd >= 0 ? fx_close(ofd + (d2 & 0)) : 0 in
-      let ch = fx_chdir(e1 + (cl & 0) + 224) in
+      let ch = (cl & 0) in
       let ex = fx_execve(e1 + (ch & 0) + 4400, e1 + 81920, e1 + 82000) in
       fx_exit(ex >= 0 ? 127 : 127)
     ) : (
@@ -975,9 +975,9 @@ fn init_cn_0(b:int) -> int =
   let k15 = bslice_put_u64_le_ret(k14, 700120, 3539896519596011552) in
   let k16 = bslice_put_u64_le_ret(k15, 700128, 2319389263590404914) in
   let k17 = bslice_put_u64_le_ret(k16, 700136, 58) in
-  let k18 = bslice_put_u64_le_ret(k17, 700144, 3186414556783469682) in
-  let k19 = bslice_put_u64_le_ret(k18, 700152, 2968495797499670816) in
-  let k20 = bslice_put_u64_le_ret(k19, 700160, 17768318899141920) in
+  let k18 = bslice_put_u64_le_ret(k17, 700144, 6860168010132645223) in
+  let k19 = bslice_put_u64_le_ret(k18, 700152, 3539877927940810092) in
+  let k20 = bslice_put_u64_le_ret(k19, 700160, 45295651206965) in
   k0 + k1 + k2 + k3 + k4 + k5 + k6 + k7 + k8 + k9 + k10 + k11 + k12 + k13 + k14 + k15 + k16 + k17 + k18 + k19 + k20;
 
 effect(mmap)
@@ -997,12 +997,12 @@ fn init_cn_1(b:int) -> int =
   let k12 = bslice_put_u64_le_ret(k11, 700264, 2340882384030809405) in
   let k13 = bslice_put_u64_le_ret(k12, 700272, 8026668457655235433) in
   let k14 = bslice_put_u64_le_ret(k13, 700280, 2317437497794961524) in
-  let k15 = bslice_put_u64_le_ret(k14, 700288, 8583924799694839871) in
-  let k16 = bslice_put_u64_le_ret(k15, 700296, 2318281209407616626) in
-  let k17 = bslice_put_u64_le_ret(k16, 700304, 2318283120802543921) in
-  let k18 = bslice_put_u64_le_ret(k17, 700312, 3184179249644201074) in
-  let k19 = bslice_put_u64_le_ret(k18, 700320, 2968495784631808288) in
-  let k20 = bslice_put_u64_le_ret(k19, 700328, 176917850912) in
+  let k15 = bslice_put_u64_le_ret(k14, 700288, 7070715324898353215) in
+  let k16 = bslice_put_u64_le_ret(k15, 700296, 8462368588893351027) in
+  let k17 = bslice_put_u64_le_ret(k16, 700304, 7308320973172072308) in
+  let k18 = bslice_put_u64_le_ret(k17, 700312, 3184179250721026655) in
+  let k19 = bslice_put_u64_le_ret(k18, 700320, 3184668566745592096) in
+  let k20 = bslice_put_u64_le_ret(k19, 700328, 0) in
   let k21 = bslice_put_u64_le_ret(k20, 700336, 2319389250709382756) in
   let k22 = bslice_put_u64_le_ret(k21, 700344, 3539878923383349311) in
   let k23 = bslice_put_u64_le_ret(k22, 700352, 3809321) in
@@ -1210,7 +1210,7 @@ fn scan_src_mask(b:int, path_off:int) -> int =
     let cl = fx_close(fd + (sz & 0)) in
     let b1 = b + (cl & 0) in
 
-    (buf_contains_big(b1, 131072, sz, 700000, 27) << 0) | (buf_contains_big(b1, 131072, sz, 700032, 37) << 1) | (buf_contains_big(b1, 131072, sz, 700072, 13) << 2) | (buf_contains_big(b1, 131072, sz, 700088, 49) << 3) | (buf_contains_big(b1, 131072, sz, 700144, 23) << 4) | (buf_contains_big(b1, 131072, sz, 700168, 12) << 5) | (buf_contains_big(b1, 131072, sz, 700184, 69) << 6) | (buf_contains_big(b1, 131072, sz, 700256, 77) << 7) | (buf_contains_big(b1, 131072, sz, 700336, 19) << 8) | (buf_contains_big(b1, 131072, sz, 700360, 57) << 9) | (buf_contains_big(b1, 131072, sz, 700424, 37) << 10) | (buf_contains_big(b1, 131072, sz, 700464, 55) << 11) | (buf_contains_big(b1, 131072, sz, 700520, 71) << 12) | (buf_contains_big(b1, 131072, sz, 700592, 74) << 13) | (buf_contains_big(b1, 131072, sz, 700672, 57) << 14) | (buf_contains_big(b1, 131072, sz, 700736, 84) << 15) | (buf_contains_big(b1, 131072, sz, 700824, 93) << 16) | (buf_contains_big(b1, 131072, sz, 700920, 78) << 17) | (buf_contains_big(b1, 131072, sz, 701000, 40) << 18) | (buf_contains_big(b1, 131072, sz, 701040, 66) << 19)
+    (buf_contains_big(b1, 131072, sz, 700000, 27) << 0) | (buf_contains_big(b1, 131072, sz, 700032, 37) << 1) | (buf_contains_big(b1, 131072, sz, 700072, 13) << 2) | (buf_contains_big(b1, 131072, sz, 700088, 49) << 3) | (buf_contains_big(b1, 131072, sz, 700144, 22) << 4) | (buf_contains_big(b1, 131072, sz, 700168, 12) << 5) | (buf_contains_big(b1, 131072, sz, 700184, 69) << 6) | (buf_contains_big(b1, 131072, sz, 700256, 72) << 7) | (buf_contains_big(b1, 131072, sz, 700336, 19) << 8) | (buf_contains_big(b1, 131072, sz, 700360, 57) << 9) | (buf_contains_big(b1, 131072, sz, 700424, 37) << 10) | (buf_contains_big(b1, 131072, sz, 700464, 55) << 11) | (buf_contains_big(b1, 131072, sz, 700520, 71) << 12) | (buf_contains_big(b1, 131072, sz, 700592, 74) << 13) | (buf_contains_big(b1, 131072, sz, 700672, 57) << 14) | (buf_contains_big(b1, 131072, sz, 700736, 84) << 15) | (buf_contains_big(b1, 131072, sz, 700824, 93) << 16) | (buf_contains_big(b1, 131072, sz, 700920, 78) << 17) | (buf_contains_big(b1, 131072, sz, 701000, 40) << 18) | (buf_contains_big(b1, 131072, sz, 701040, 66) << 19)
   );
 
 effect(mmap, openat, read, close)
@@ -1269,7 +1269,7 @@ fn run_mv_gs(b:int) -> int =
       let d1 = ofd >= 0 ? fx_dup2(ofd, 1) : 0 in
       let d2 = ofd >= 0 ? fx_dup2(ofd + (d1 & 0), 2) : 0 in
       let cl = ofd >= 0 ? fx_close(ofd + (d2 & 0)) : 0 in
-      let ch = fx_chdir(e1 + (cl & 0) + 224) in
+      let ch = (cl & 0) in
       let ex = fx_execve(e1 + (ch & 0) + 4400, e1 + 81920, e1 + 82000) in
       fx_exit(ex >= 0 ? 127 : 127)
     ) : (
