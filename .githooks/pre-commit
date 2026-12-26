@@ -104,29 +104,31 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^(CONTINUATION\.jsonl|gs\.projects\.j
   RB="$(gs_cached_bin "$ROOT/tools/gs-canon/gs_target_router.gs" "--cli --regions 0 --scalars 0")" && env -i PATH="" "$RB" --selftest >/dev/null && env -i PATH="" "$RB" check-projects "$ROOT/gs.projects.jsonl" >/dev/null || { echo "PRE-COMMIT FAIL (GS_TARGET_ROUTER)" >&2; exit 1; }
   IB="$(gs_cached_bin "$ROOT/tools/gs-canon/gs_impact.gs" "--cli --regions 0 --scalars 0")" && env -i PATH="" "$IB" --selftest >/dev/null || { echo "PRE-COMMIT FAIL (GS_IMPACT)" >&2; exit 1; }
 fi
-if printf '%s\n' "$STAGED_ALL" | grep -qE '^(ci/checks\.tsv|ci/mandatory-checks\.json|evolution/ci-mandatory-catalog\.json|tools/gs-canon/gs_ci_catalog\.gs)$' && [ -x "$SEED" ]; then
+if printf '%s\n' "$STAGED_ALL" | grep -qE '^(ci/checks\.tsv|tools/gs-canon/gs_ci_catalog\.gs)$' && [ -x "$SEED" ]; then
   CAT_BIN="$(gs_cached_bin "$ROOT/tools/gs-canon/gs_ci_catalog.gs" "--cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (GS_CI_CATALOG compile)" >&2; exit 1; }
   env -i PATH="" "$CAT_BIN" check-tsv "$ROOT/ci/checks.tsv" >/dev/null || { echo "PRE-COMMIT FAIL (ci/checks.tsv)" >&2; exit 1; }
-  if [ -f "$ROOT/ci/mandatory-checks.json" ]; then
-    env -i PATH="" "$CAT_BIN" check "$ROOT/ci/mandatory-checks.json" >/dev/null || { echo "PRE-COMMIT FAIL (ci/mandatory-checks.json)" >&2; exit 1; }
-  fi
-  if [ -f "$ROOT/evolution/ci-mandatory-catalog.json" ]; then
-    env -i PATH="" "$CAT_BIN" check "$ROOT/evolution/ci-mandatory-catalog.json" >/dev/null || { echo "PRE-COMMIT FAIL (evolution/ci-mandatory-catalog.json)" >&2; exit 1; }
-  fi
   if [ -n "$STAGED_ALL" ]; then
     _aff_args="$(printf '%s\n' "$STAGED_ALL" | head -n 64 | tr '\n' ' ')"
     env -i PATH="" "$CAT_BIN" --tsv-affected "$ROOT/ci/checks.tsv" $_aff_args >/dev/null || { echo "PRE-COMMIT FAIL (GS_CI_CATALOG --tsv-affected)" >&2; exit 1; }
   fi
 fi
-if printf '%s\n' "$STAGED_ALL" | grep -qE '^(ci/checks\.tsv|ci/mandatory-checks\.json|evolution/ci-mandatory-catalog\.json|tools/gs-canon/gs_catalog_gate\.gs)$' && [ -x "$SEED" ]; then
+if printf '%s\n' "$STAGED_ALL" | grep -qE '^(ci/checks\.tsv|apps/pure-gs/gs\.projects\.jsonl|tools/gs-canon/gs_catalog_gate\.gs)$' && [ -x "$SEED" ]; then
   CG_BIN="$(gs_cached_bin "$ROOT/tools/gs-canon/gs_catalog_gate.gs" "--cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (GS_CATALOG_GATE compile)" >&2; exit 1; }
   env -i PATH="" "$CG_BIN" --self-test >/dev/null || { echo "PRE-COMMIT FAIL (GS_CATALOG_GATE selftest)" >&2; exit 1; }
   (cd "$ROOT" && env -i PATH="" "$CG_BIN" ci/checks.tsv >/dev/null) || { echo "PRE-COMMIT FAIL (GS_CATALOG_GATE checks.tsv)" >&2; exit 1; }
-  if [ -f "$ROOT/ci/mandatory-checks.json" ]; then
-    (cd "$ROOT" && env -i PATH="" "$CG_BIN" ci/mandatory-checks.json >/dev/null) || { echo "PRE-COMMIT FAIL (GS_CATALOG_GATE ci)" >&2; exit 1; }
-  fi
-  if [ -f "$ROOT/evolution/ci-mandatory-catalog.json" ]; then
-    (cd "$ROOT" && env -i PATH="" "$CG_BIN" evolution/ci-mandatory-catalog.json >/dev/null) || { echo "PRE-COMMIT FAIL (GS_CATALOG_GATE evolution)" >&2; exit 1; }
+  (cd "$ROOT" && env -i PATH="" "$CG_BIN" --tsv-reconcile ci/checks.tsv apps/pure-gs/gs.projects.jsonl >/dev/null) || { echo "PRE-COMMIT FAIL (GS_CATALOG_GATE reconcile)" >&2; exit 1; }
+  if [ -n "$STAGED_ALL" ] && ! printf '%s\n' "$STAGED_ALL" | grep -qE '^(ci/checks\.tsv|tools/gs-canon/gs_catalog_gate\.gs)$'; then
+    _pc_cache="${XDG_CACHE_HOME:-/tmp}/gs-tsv-pass-cache"
+    mkdir -p "$_pc_cache"
+    _aff_args="$(printf '%s\n' "$STAGED_ALL" | head -n 64 | tr '\n' ' ')"
+    _plan="$(cd "$ROOT" && env -i PATH="" "$CG_BIN" --tsv-run-cached ci/checks.tsv "$_pc_cache" $_aff_args)" || { echo "PRE-COMMIT FAIL (GS_CATALOG_GATE tsv-run-cached)" >&2; exit 1; }
+    _misses="$(printf '%s\n' "$_plan" | grep '^MISS	' | head -n 16 || true)"
+    if [ -n "$_misses" ]; then
+      printf '%s\n' "$_misses" | while IFS="$(printf '\t')" read -r _tag _sha _cmd; do
+        (cd "$ROOT" && /usr/bin/timeout 10 /bin/sh -c "$_cmd") || { echo "PRE-COMMIT FAIL (affected check $_sha)" >&2; exit 1; }
+        : > "$_pc_cache/$_sha.ok"
+      done || exit 1
+    fi
   fi
 fi
 if printf '%s\n' "$STAGED_ALL" | grep -qE '^(tools/gs-arena-gate/gs_blind_arena_gate\.gs|benchmarks/agentic-arena/blind-v2/)' && [ -x "$SEED" ]; then
@@ -225,7 +227,7 @@ if [ -n "$_extra_sums" ]; then
   echo "SHA256SUMS_FREEZE_FAIL extra tracked SHA256SUMS file(s): $_extra_sums" >&2
   exit 1
 fi
-for _cat in "$ROOT/ci/checks.tsv" "$ROOT/ci/mandatory-checks.json" "$ROOT/evolution/ci-mandatory-catalog.json"; do
+for _cat in "$ROOT/ci/checks.tsv"; do
   if [ -f "$_cat" ] && grep -qF 'selfhost-pure-gs/runtime/gs_driver_p3.elf' "$_cat"; then
     echo "STALE_DRIVER_REF_FAIL selfhost-pure-gs/runtime/gs_driver_p3.elf found in $_cat" >&2
     exit 1

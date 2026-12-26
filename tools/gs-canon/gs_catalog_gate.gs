@@ -1,6 +1,6 @@
 // tools/gs-canon/gs_catalog_gate.gs
 // Pure-GS Zero-Libc Mandatory CI Catalog Validator (DET=2/2, zero_libc=1)
-// Validates ci/mandatory-checks.json:
+// Validates canonical ci/checks.tsv (and legacy ci/mandatory-checks.json):
 //   - Valid JSON object with non-empty "checks" array (rc=15)
 //   - All 13 required canonical fields on every check entry (rc=11)
 //   - Unique check id across catalog (rc=12)
@@ -16,8 +16,19 @@
 fn ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
 fn wr_b(p:int, off:int, v:int) -> int =
   let r = buf_set_byte(p, off, v & 255) in (r >= 0) ? p : p;
-fn sget(st:int, idx:int) -> int = bslice_get_u64_le(st, idx * 8);
-fn sset(st:int, idx:int, v:int) -> int = bslice_put_u64_le_ret(st, idx * 8, v);
+fn rd32(p:int, off:int) -> int =
+  ub(p, off) | (ub(p, off + 1) << 8) | (ub(p, off + 2) << 16) | (ub(p, off + 3) << 24);
+fn rd64(p:int, off:int) -> int =
+  (rd32(p, off) & 4294967295) | ((rd32(p, off + 4) & 4294967295) << 32);
+fn wr32(p:int, off:int, v:int) -> int =
+  let p1 = (buf_set_byte(p, off, v & 255) >= 0 ? p : p) in
+  let p2 = (buf_set_byte(p1, off + 1, (v >> 8) & 255) >= 0 ? p1 : p1) in
+  let p3 = (buf_set_byte(p2, off + 2, (v >> 16) & 255) >= 0 ? p2 : p2) in
+  (buf_set_byte(p3, off + 3, (v >> 24) & 255) >= 0 ? p3 : p3);
+fn wr64(p:int, off:int, v:int) -> int =
+  let p1 = wr32(p, off, v) in wr32(p1, off + 4, v >> 32);
+fn sget(st:int, idx:int) -> int = rd64(st, idx * 8);
+fn sset(st:int, idx:int, v:int) -> int = wr64(st, idx * 8, v);
 fn s_inc(st:int, idx:int) -> int = sset(st, idx, sget(st, idx) + 1);
 
 fn ob_put(st:int, b:int) -> int =
@@ -78,18 +89,18 @@ fn read_file(st:int, path:int) -> int =
   n + (s2 & 0);
 
 fn cstr_copy_step(acc:int, i:int, ctx:int) -> int =
-  bslice_get_u64_le(ctx, 16) != 0 ? acc :
-  let dst = bslice_get_u64_le(ctx, 0) in
-  let src = bslice_get_u64_le(ctx, 8) in
+  rd64(ctx, 16) != 0 ? acc :
+  let dst = rd64(ctx, 0) in
+  let src = rd64(ctx, 8) in
   let b = ub(src, i) in
-  b == 0 ? (let u = bslice_put_u64_le_ret(ctx, 16, 1) in acc + (u & 0)) :
+  b == 0 ? (let u = wr64(ctx, 16, 1) in acc + (u & 0)) :
   let u = wr_b(dst, acc, b) in
   (acc + 1) + (u & 0);
 
 fn set_root(st:int, root_ptr:int) -> int =
-  let s0 = bslice_put_u64_le_ret(st, 560, st + 1133000) in
-  let s1 = bslice_put_u64_le_ret(s0, 568, root_ptr) in
-  let s2 = bslice_put_u64_le_ret(s1, 576, 0) in
+  let s0 = wr64(st, 560, st + 1133000) in
+  let s1 = wr64(s0, 568, root_ptr) in
+  let s2 = wr64(s1, 576, 0) in
   let len = iterate(cstr_copy_step, 1000, 0, s2 + 560) in
   sset(s2, 20, len);
 
@@ -198,8 +209,8 @@ fn record_check_id(st:int, s:int, len:int) -> int =
   let idx = sget(st, 4) in
   idx >= 512 ? sset(st, 11, 1) :
   let off = 1048576 + idx * 24 in
-  let u1 = bslice_put_u64_le_ret(st, off, s) in
-  let u2 = bslice_put_u64_le_ret(u1, off + 8, len) in
+  let u1 = wr64(st, off, s) in
+  let u2 = wr64(u1, off + 8, len) in
   let s1 = sset(sset(u2, 14, idx), 4, idx + 1) in
   sset(s1, 31, 1);
 
@@ -207,17 +218,17 @@ fn record_dep(st:int, from_idx:int, s:int, len:int) -> int =
   let ne = sget(st, 15) in
   ne >= 2048 ? sset(st, 11, 1) :
   let off = 1065000 + ne * 24 in
-  let u1 = bslice_put_u64_le_ret(st, off, from_idx) in
-  let u2 = bslice_put_u64_le_ret(u1, off + 8, s) in
-  let u3 = bslice_put_u64_le_ret(u2, off + 16, len) in
+  let u1 = wr64(st, off, from_idx) in
+  let u2 = wr64(u1, off + 8, s) in
+  let u3 = wr64(u2, off + 16, len) in
   sset(u3, 15, ne + 1);
 
 fn record_src(st:int, s:int, len:int) -> int =
   let ns = sget(st, 46) in
   ns >= 1024 ? st :
   let off = 1200000 + ns * 16 in
-  let u1 = bslice_put_u64_le_ret(st, off, s) in
-  let u2 = bslice_put_u64_le_ret(u1, off + 8, len) in
+  let u1 = wr64(st, off, s) in
+  let u2 = wr64(u1, off + 8, len) in
   sset(u2, 46, ns + 1);
 
 effect(openat, read, close)
@@ -307,7 +318,7 @@ fn dup_inner_step(acc:int, j:int, st:int) -> int =
   j <= i ? acc :
   let oi = 1048576 + i * 24 in
   let oj = 1048576 + j * 24 in
-  slice_eq(st, bslice_get_u64_le(st, oi), bslice_get_u64_le(st, oi + 8), bslice_get_u64_le(st, oj), bslice_get_u64_le(st, oj + 8)) == 1 ?
+  slice_eq(st, rd64(st, oi), rd64(st, oi + 8), rd64(st, oj), rd64(st, oj + 8)) == 1 ?
     (acc + 1) : acc;
 
 fn dup_outer_step(acc:int, i:int, st:int) -> int =
@@ -319,37 +330,37 @@ fn dup_outer_step(acc:int, i:int, st:int) -> int =
 fn find_id_step(acc:int, j:int, st:int) -> int =
   acc >= 0 ? acc :
   let oj = 1048576 + j * 24 in
-  slice_eq(st, sget(st, 41), sget(st, 42), bslice_get_u64_le(st, oj), bslice_get_u64_le(st, oj + 8)) == 1 ? j : acc;
+  slice_eq(st, sget(st, 41), sget(st, 42), rd64(st, oj), rd64(st, oj + 8)) == 1 ? j : acc;
 
 fn resolve_dep_step(acc:int, e:int, st:int) -> int =
   let off = 1065000 + e * 24 in
-  let ds = bslice_get_u64_le(st, off + 8) in
-  let dl = bslice_get_u64_le(st, off + 16) in
+  let ds = rd64(st, off + 8) in
+  let dl = rd64(st, off + 16) in
   let s1 = sset(sset(st, 41, ds), 42, dl) in
   let idx = iterate(find_id_step, sget(s1, 4), 0 - 1, s1) in
-  let u = bslice_put_u32_le_ret(s1, 1115000 + e * 4, idx) in
+  let u = wr32(s1, 1115000 + e * 4, idx) in
   idx < 0 ? ((acc + 1) + (u & 0)) : (acc + (u & 0));
 
 fn init_node_step(acc:int, i:int, st:int) -> int =
-  let u = bslice_put_u64_le_ret(st, 1124000 + i * 8, 0) in
+  let u = wr64(st, 1124000 + i * 8, 0) in
   acc + (u & 0);
 
 fn zero_deg_step(acc:int, i:int, st:int) -> int =
-  let u = bslice_put_u64_le_ret(st, 1128100 + i * 8, 0) in
+  let u = wr64(st, 1128100 + i * 8, 0) in
   acc + (u & 0);
 
 fn edge_deg_step(acc:int, e:int, st:int) -> int =
-  let to = bslice_get_u32_le(st, 1115000 + e * 4) in
+  let to = rd32(st, 1115000 + e * 4) in
   to < 0 ? acc :
-  let from = bslice_get_u64_le(st, 1065000 + e * 24) in
-  (bslice_get_u64_le(st, 1124000 + from * 8) == 0 && bslice_get_u64_le(st, 1124000 + to * 8) == 0) ?
-    (let d = bslice_get_u64_le(st, 1128100 + from * 8) in
-     let u = bslice_put_u64_le_ret(st, 1128100 + from * 8, d + 1) in
+  let from = rd64(st, 1065000 + e * 24) in
+  (rd64(st, 1124000 + from * 8) == 0 && rd64(st, 1124000 + to * 8) == 0) ?
+    (let d = rd64(st, 1128100 + from * 8) in
+     let u = wr64(st, 1128100 + from * 8, d + 1) in
      acc + (u & 0)) : acc;
 
 fn remove_zero_step(acc:int, i:int, st:int) -> int =
-  (bslice_get_u64_le(st, 1124000 + i * 8) == 0 && bslice_get_u64_le(st, 1128100 + i * 8) == 0) ?
-    (let u = bslice_put_u64_le_ret(st, 1124000 + i * 8, 2) in (acc + 1) + (u & 0)) : acc;
+  (rd64(st, 1124000 + i * 8) == 0 && rd64(st, 1128100 + i * 8) == 0) ?
+    (let u = wr64(st, 1124000 + i * 8, 2) in (acc + 1) + (u & 0)) : acc;
 
 fn kahn_round_step(rem:int, r:int, st:int) -> int =
   rem == 0 ? 0 :
@@ -504,8 +515,8 @@ fn eq_scr_src_step(acc:int, i:int, st:int) -> int =
 fn match_src_step(acc:int, j:int, st:int) -> int =
   acc == 1 ? 1 :
   let off = 1200000 + j * 16 in
-  let s = bslice_get_u64_le(st, off) in
-  let sl = bslice_get_u64_le(st, off + 8) in
+  let s = rd64(st, off) in
+  let sl = rd64(st, off + 8) in
   let dlen = sget(st, 55) in
   let m1 = (sl == dlen) ?
     iterate(eq_scr_src_step, dlen, 1, sset(sset(st, 56, s), 57, 1310008)) : 0 in
@@ -565,9 +576,9 @@ fn cgt_eq_step(acc:int, i:int, st:int) -> int =
 
 fn cgt_dup_step(acc:int, k:int, st:int) -> int =
   acc != 0 ? 1 :
-  let l2 = bslice_get_u64_le(st, 1204096 + k * 8) in
+  let l2 = rd64(st, 1204096 + k * 8) in
   l2 != sget(st, 65) ? 0 :
-  let s0 = sset(sset(st, 67, sget(st, 64)), 68, bslice_get_u64_le(st, 1200000 + k * 8)) in
+  let s0 = sset(sset(st, 67, sget(st, 64)), 68, rd64(st, 1200000 + k * 8)) in
   iterate(cgt_eq_step, l2, 1, s0);
 
 fn cgt_finish_row(st:int, end_off:int) -> int =
@@ -581,8 +592,8 @@ fn cgt_finish_row(st:int, end_off:int) -> int =
         let s1 = sset(st, 65, id_len) in
         let dup = iterate(cgt_dup_step, cnt, 0, s1) in
         dup != 0 ? (let u = sset(s1, 66, 12) in u & 0) : (
-          let u1 = bslice_put_u64_le_ret(s1, 1200000 + cnt * 8, sget(s1, 64)) in
-          let u2 = bslice_put_u64_le_ret(u1, 1204096 + cnt * 8, id_len) in
+          let u1 = wr64(s1, 1200000 + cnt * 8, sget(s1, 64)) in
+          let u2 = wr64(u1, 1204096 + cnt * 8, id_len) in
           let u3 = sset(u2, 63, cnt + 1) in
           u3 & 0
         )
@@ -650,6 +661,533 @@ fn run_default(st:int) -> int =
   let fl = ob_flush(ob_put(ob_put4(ob_put4(sset(p, 0, 0), 85, 83, 65, 71), 69, 32, 33, 33), 10)) in
   2 + (fl & 0);
 
+
+// Phase 1->3: Self-contained SHA-256 + --tsv-reconcile + --tsv-run-cached
+fn c2_m32(x:int) -> int = x & 4294967295;
+fn c2_rotr32(x:int, n:int) -> int = c2_m32((c2_m32(x) >> n) | (c2_m32(x) << (32 - n)));
+fn c2_bswap32(x:int) -> int =
+  ((x & 255) << 24) | (((x >> 8) & 255) << 16) | (((x >> 16) & 255) << 8) | ((x >> 24) & 255);
+fn c2_hex_nib(v:int) -> int = (v & 15) < 10 ? 48 + (v & 15) : 87 + (v & 15);
+
+fn c2_get_u32(b:int, o:int) -> int =
+  (buf_byte(b, o) << 24) | (buf_byte(b, o + 1) << 16) | (buf_byte(b, o + 2) << 8) | buf_byte(b, o + 3);
+
+fn c2_set_u32(b:int, o:int, v:int) -> int =
+  let u = c2_m32(v) in
+  let _0 = buf_set_byte(b, o, (u >> 24) & 255) in
+  let _1 = buf_set_byte(b, o + 1, (u >> 16) & 255) in
+  let _2 = buf_set_byte(b, o + 2, (u >> 8) & 255) in
+  let _3 = buf_set_byte(b, o + 3, u & 255) in
+  (_0 + _1 + _2 + _3) & 0;
+
+
+
+fn c2_u64(b:int, o:int) -> int = buf_u64(b, o);
+
+
+// ---- Fast packed u32-pair helpers for K/W inside c ----
+fn c2_ld_w32(b:int, base:int, idx:int) -> int =
+  let q = buf_u64(b, base + ((idx >> 1) << 3)) in
+  ((idx & 1) == 0 ? q : (q >> 32)) & 4294967295;
+
+// ---- FIPS 180-4 SHA-256 ----
+fn c2_kval(i:int) -> int =
+  i == 0 ? 1116352408 :
+  i == 1 ? 1899447441 :
+  i == 2 ? 3049323471 :
+  i == 3 ? 3921009573 :
+  i == 4 ? 961987163 :
+  i == 5 ? 1508970993 :
+  i == 6 ? 2453635748 :
+  i == 7 ? 2870763221 :
+  i == 8 ? 3624381080 :
+  i == 9 ? 310598401 :
+  i == 10 ? 607225278 :
+  i == 11 ? 1426881987 :
+  i == 12 ? 1925078388 :
+  i == 13 ? 2162078206 :
+  i == 14 ? 2614888103 :
+  i == 15 ? 3248222580 :
+  i == 16 ? 3835390401 :
+  i == 17 ? 4022224774 :
+  i == 18 ? 264347078 :
+  i == 19 ? 604807628 :
+  i == 20 ? 770255983 :
+  i == 21 ? 1249150122 :
+  i == 22 ? 1555081692 :
+  i == 23 ? 1996064986 :
+  i == 24 ? 2554220882 :
+  i == 25 ? 2821834349 :
+  i == 26 ? 2952996808 :
+  i == 27 ? 3210313671 :
+  i == 28 ? 3336571891 :
+  i == 29 ? 3584528711 :
+  i == 30 ? 113926993 :
+  i == 31 ? 338241895 :
+  i == 32 ? 666307205 :
+  i == 33 ? 773529912 :
+  i == 34 ? 1294757372 :
+  i == 35 ? 1396182291 :
+  i == 36 ? 1695183700 :
+  i == 37 ? 1986661051 :
+  i == 38 ? 2177026350 :
+  i == 39 ? 2456956037 :
+  i == 40 ? 2730485921 :
+  i == 41 ? 2820302411 :
+  i == 42 ? 3259730800 :
+  i == 43 ? 3345764771 :
+  i == 44 ? 3516065817 :
+  i == 45 ? 3600352804 :
+  i == 46 ? 4094571909 :
+  i == 47 ? 275423344 :
+  i == 48 ? 430227734 :
+  i == 49 ? 506948616 :
+  i == 50 ? 659060556 :
+  i == 51 ? 883997877 :
+  i == 52 ? 958139571 :
+  i == 53 ? 1322822218 :
+  i == 54 ? 1537002063 :
+  i == 55 ? 1747873779 :
+  i == 56 ? 1955562222 :
+  i == 57 ? 2024104815 :
+  i == 58 ? 2227730452 :
+  i == 59 ? 2361852424 :
+  i == 60 ? 2428436474 :
+  i == 61 ? 2756734187 :
+  i == 62 ? 3204031479 : 3329325298;
+
+fn c2_init_k_step(st:int, i:int, c:int) -> int =
+  let k0 = c2_kval(i * 2) & 4294967295 in
+  let k1 = c2_kval(i * 2 + 1) & 4294967295 in
+  let u = buf_set_u64(c, 320 + i * 8, k0 | (k1 << 32)) in
+  st + (u & 0);
+
+fn c2_init(c:int) -> int =
+  let _k0 = iterate(c2_init_k_step, 32, 0, c) in
+  let _h0 = c2_set_u32(c, 0, 1779033703) in let _h1 = c2_set_u32(c, 4, 3144134277) in
+  let _h2 = c2_set_u32(c, 8, 1013904242) in let _h3 = c2_set_u32(c, 12, 2773480762) in
+  let _h4 = c2_set_u32(c, 16, 1359893119) in let _h5 = c2_set_u32(c, 20, 2600822924) in
+  let _h6 = c2_set_u32(c, 24, 528734635) in let _h7 = c2_set_u32(c, 28, 1541459225) in
+  let _tl = buf_set_u64(c, 96, 0) in
+  let _bl = buf_set_u64(c, 104, 0) in
+  (_k0+_h0+_h1+_h2+_h3+_h4+_h5+_h6+_h7+_tl+_bl) & 0;
+
+fn c2_exp_2x_s(acc:int, i:int, c:int) -> int =
+  let idx0 = 16 + i * 2 in
+  let idx1 = idx0 + 1 in
+  let w15a = c2_ld_w32(c, 640, idx0 - 15) in
+  let w2a = c2_ld_w32(c, 640, idx0 - 2) in
+  let s0a = (((w15a >> 7) | (w15a << 25)) ^ ((w15a >> 18) | (w15a << 14)) ^ (w15a >> 3)) & 4294967295 in
+  let s1a = (((w2a >> 17) | (w2a << 15)) ^ ((w2a >> 19) | (w2a << 13)) ^ (w2a >> 10)) & 4294967295 in
+  let w0 = (c2_ld_w32(c, 640, idx0 - 16) + s0a + c2_ld_w32(c, 640, idx0 - 7) + s1a) & 4294967295 in
+  let w15b = c2_ld_w32(c, 640, idx1 - 15) in
+  let w2b = (idx1 - 2 == idx0) ? w0 : c2_ld_w32(c, 640, idx1 - 2) in
+  let s0b = (((w15b >> 7) | (w15b << 25)) ^ ((w15b >> 18) | (w15b << 14)) ^ (w15b >> 3)) & 4294967295 in
+  let s1b = (((w2b >> 17) | (w2b << 15)) ^ ((w2b >> 19) | (w2b << 13)) ^ (w2b >> 10)) & 4294967295 in
+  let w1 = (c2_ld_w32(c, 640, idx1 - 16) + s0b + c2_ld_w32(c, 640, idx1 - 7) + s1b) & 4294967295 in
+  let _s = buf_set_u64(c, 640 + (idx0 >> 1) * 8, w0 | (w1 << 32)) in
+  acc + (_s & 0);
+
+fn c2_rnd_8x_s(acc:int, i:int, c:int) -> int =
+  let o = i * 32 in
+  let k01 = buf_u64(c, 320 + o) in let k23 = buf_u64(c, 328 + o) in
+  let k45 = buf_u64(c, 336 + o) in let k67 = buf_u64(c, 344 + o) in
+  let w01 = buf_u64(c, 640 + o) in let w23 = buf_u64(c, 648 + o) in
+  let w45 = buf_u64(c, 656 + o) in let w67 = buf_u64(c, 664 + o) in
+  let a0 = buf_u64(c, 128) in let b0 = buf_u64(c, 136) in
+  let c0 = buf_u64(c, 144) in let d0 = buf_u64(c, 152) in
+  let e0 = buf_u64(c, 160) in let f0 = buf_u64(c, 168) in
+  let g0 = buf_u64(c, 176) in let h0 = buf_u64(c, 184) in
+  let t1_0 = (h0 + (((e0 >> 6) | (e0 << 26)) ^ ((e0 >> 11) | (e0 << 21)) ^ ((e0 >> 25) | (e0 << 7))) + ((e0 & f0) ^ ((e0 ^ 4294967295) & g0)) + (k01 & 4294967295) + (w01 & 4294967295)) & 4294967295 in
+  let t2_0 = ((((a0 >> 2) | (a0 << 30)) ^ ((a0 >> 13) | (a0 << 19)) ^ ((a0 >> 22) | (a0 << 10))) + ((a0 & b0) ^ (a0 & c0) ^ (b0 & c0))) & 4294967295 in
+  let a1 = (t1_0 + t2_0) & 4294967295 in let e1 = (d0 + t1_0) & 4294967295 in
+  let t1_1 = (g0 + (((e1 >> 6) | (e1 << 26)) ^ ((e1 >> 11) | (e1 << 21)) ^ ((e1 >> 25) | (e1 << 7))) + ((e1 & e0) ^ ((e1 ^ 4294967295) & f0)) + ((k01 >> 32) & 4294967295) + ((w01 >> 32) & 4294967295)) & 4294967295 in
+  let t2_1 = ((((a1 >> 2) | (a1 << 30)) ^ ((a1 >> 13) | (a1 << 19)) ^ ((a1 >> 22) | (a1 << 10))) + ((a1 & a0) ^ (a1 & b0) ^ (a0 & b0))) & 4294967295 in
+  let a2 = (t1_1 + t2_1) & 4294967295 in let e2 = (c0 + t1_1) & 4294967295 in
+  let t1_2 = (f0 + (((e2 >> 6) | (e2 << 26)) ^ ((e2 >> 11) | (e2 << 21)) ^ ((e2 >> 25) | (e2 << 7))) + ((e2 & e1) ^ ((e2 ^ 4294967295) & e0)) + (k23 & 4294967295) + (w23 & 4294967295)) & 4294967295 in
+  let t2_2 = ((((a2 >> 2) | (a2 << 30)) ^ ((a2 >> 13) | (a2 << 19)) ^ ((a2 >> 22) | (a2 << 10))) + ((a2 & a1) ^ (a2 & a0) ^ (a1 & a0))) & 4294967295 in
+  let a3 = (t1_2 + t2_2) & 4294967295 in let e3 = (b0 + t1_2) & 4294967295 in
+  let t1_3 = (e0 + (((e3 >> 6) | (e3 << 26)) ^ ((e3 >> 11) | (e3 << 21)) ^ ((e3 >> 25) | (e3 << 7))) + ((e3 & e2) ^ ((e3 ^ 4294967295) & e1)) + ((k23 >> 32) & 4294967295) + ((w23 >> 32) & 4294967295)) & 4294967295 in
+  let t2_3 = ((((a3 >> 2) | (a3 << 30)) ^ ((a3 >> 13) | (a3 << 19)) ^ ((a3 >> 22) | (a3 << 10))) + ((a3 & a2) ^ (a3 & a1) ^ (a2 & a1))) & 4294967295 in
+  let a4 = (t1_3 + t2_3) & 4294967295 in let e4 = (a0 + t1_3) & 4294967295 in
+  let t1_4 = (e1 + (((e4 >> 6) | (e4 << 26)) ^ ((e4 >> 11) | (e4 << 21)) ^ ((e4 >> 25) | (e4 << 7))) + ((e4 & e3) ^ ((e4 ^ 4294967295) & e2)) + (k45 & 4294967295) + (w45 & 4294967295)) & 4294967295 in
+  let t2_4 = ((((a4 >> 2) | (a4 << 30)) ^ ((a4 >> 13) | (a4 << 19)) ^ ((a4 >> 22) | (a4 << 10))) + ((a4 & a3) ^ (a4 & a2) ^ (a3 & a2))) & 4294967295 in
+  let a5 = (t1_4 + t2_4) & 4294967295 in let e5 = (a1 + t1_4) & 4294967295 in
+  let t1_5 = (e2 + (((e5 >> 6) | (e5 << 26)) ^ ((e5 >> 11) | (e5 << 21)) ^ ((e5 >> 25) | (e5 << 7))) + ((e5 & e4) ^ ((e5 ^ 4294967295) & e3)) + ((k45 >> 32) & 4294967295) + ((w45 >> 32) & 4294967295)) & 4294967295 in
+  let t2_5 = ((((a5 >> 2) | (a5 << 30)) ^ ((a5 >> 13) | (a5 << 19)) ^ ((a5 >> 22) | (a5 << 10))) + ((a5 & a4) ^ (a5 & a3) ^ (a4 & a3))) & 4294967295 in
+  let a6 = (t1_5 + t2_5) & 4294967295 in let e6 = (a2 + t1_5) & 4294967295 in
+  let t1_6 = (e3 + (((e6 >> 6) | (e6 << 26)) ^ ((e6 >> 11) | (e6 << 21)) ^ ((e6 >> 25) | (e6 << 7))) + ((e6 & e5) ^ ((e6 ^ 4294967295) & e4)) + (k67 & 4294967295) + (w67 & 4294967295)) & 4294967295 in
+  let t2_6 = ((((a6 >> 2) | (a6 << 30)) ^ ((a6 >> 13) | (a6 << 19)) ^ ((a6 >> 22) | (a6 << 10))) + ((a6 & a5) ^ (a6 & a4) ^ (a5 & a4))) & 4294967295 in
+  let a7 = (t1_6 + t2_6) & 4294967295 in let e7 = (a3 + t1_6) & 4294967295 in
+  let t1_7 = (e4 + (((e7 >> 6) | (e7 << 26)) ^ ((e7 >> 11) | (e7 << 21)) ^ ((e7 >> 25) | (e7 << 7))) + ((e7 & e6) ^ ((e7 ^ 4294967295) & e5)) + ((k67 >> 32) & 4294967295) + ((w67 >> 32) & 4294967295)) & 4294967295 in
+  let t2_7 = ((((a7 >> 2) | (a7 << 30)) ^ ((a7 >> 13) | (a7 << 19)) ^ ((a7 >> 22) | (a7 << 10))) + ((a7 & a6) ^ (a7 & a5) ^ (a6 & a5))) & 4294967295 in
+  let a8 = (t1_7 + t2_7) & 4294967295 in let e8 = (a4 + t1_7) & 4294967295 in
+  let _w = buf_set_u64(c, 128, a8) + buf_set_u64(c, 136, a7) + buf_set_u64(c, 144, a6) +
+           buf_set_u64(c, 152, a5) + buf_set_u64(c, 160, e8) + buf_set_u64(c, 168, e7) +
+           buf_set_u64(c, 176, e6) + buf_set_u64(c, 184, e5) in
+  acc + (_w & 0);
+
+fn c2_compress_ptr(c:int, src:int) -> int =
+  let q0 = buf_u64(src, 0) in let q1 = buf_u64(src, 8) in
+  let q2 = buf_u64(src, 16) in let q3 = buf_u64(src, 24) in
+  let q4 = buf_u64(src, 32) in let q5 = buf_u64(src, 40) in
+  let q6 = buf_u64(src, 48) in let q7 = buf_u64(src, 56) in
+  let _l =
+    buf_set_u64(c, 640, c2_bswap32(q0 & 4294967295) | (c2_bswap32((q0 >> 32) & 4294967295) << 32)) +
+    buf_set_u64(c, 648, c2_bswap32(q1 & 4294967295) | (c2_bswap32((q1 >> 32) & 4294967295) << 32)) +
+    buf_set_u64(c, 656, c2_bswap32(q2 & 4294967295) | (c2_bswap32((q2 >> 32) & 4294967295) << 32)) +
+    buf_set_u64(c, 664, c2_bswap32(q3 & 4294967295) | (c2_bswap32((q3 >> 32) & 4294967295) << 32)) +
+    buf_set_u64(c, 672, c2_bswap32(q4 & 4294967295) | (c2_bswap32((q4 >> 32) & 4294967295) << 32)) +
+    buf_set_u64(c, 680, c2_bswap32(q5 & 4294967295) | (c2_bswap32((q5 >> 32) & 4294967295) << 32)) +
+    buf_set_u64(c, 688, c2_bswap32(q6 & 4294967295) | (c2_bswap32((q6 >> 32) & 4294967295) << 32)) +
+    buf_set_u64(c, 696, c2_bswap32(q7 & 4294967295) | (c2_bswap32((q7 >> 32) & 4294967295) << 32)) in
+  let _e = iterate(c2_exp_2x_s, 24, 0, c + (_l & 0)) in
+  let h0 = c2_get_u32(c, 0) in let h1 = c2_get_u32(c, 4) in
+  let h2 = c2_get_u32(c, 8) in let h3 = c2_get_u32(c, 12) in
+  let h4 = c2_get_u32(c, 16) in let h5 = c2_get_u32(c, 20) in
+  let h6 = c2_get_u32(c, 24) in let h7 = c2_get_u32(c, 28) in
+  let _cp =
+    buf_set_u64(c, 128, h0) + buf_set_u64(c, 136, h1) +
+    buf_set_u64(c, 144, h2) + buf_set_u64(c, 152, h3) +
+    buf_set_u64(c, 160, h4) + buf_set_u64(c, 168, h5) +
+    buf_set_u64(c, 176, h6) + buf_set_u64(c, 184, h7) in
+  let _r = iterate(c2_rnd_8x_s, 8, 0, c + ((_e + _cp) & 0)) in
+  let _ad =
+    c2_set_u32(c, 0, c2_m32(h0 + buf_u64(c, 128))) +
+    c2_set_u32(c, 4, c2_m32(h1 + buf_u64(c, 136))) +
+    c2_set_u32(c, 8, c2_m32(h2 + buf_u64(c, 144))) +
+    c2_set_u32(c, 12, c2_m32(h3 + buf_u64(c, 152))) +
+    c2_set_u32(c, 16, c2_m32(h4 + buf_u64(c, 160))) +
+    c2_set_u32(c, 20, c2_m32(h5 + buf_u64(c, 168))) +
+    c2_set_u32(c, 24, c2_m32(h6 + buf_u64(c, 176))) +
+    c2_set_u32(c, 28, c2_m32(h7 + buf_u64(c, 184))) in
+  (_r + _ad) & 0;
+
+fn c2_compress(c:int) -> int = c2_compress_ptr(c, c + 32);
+
+fn c2_blk_step(acc:int, i:int, c:int) -> int =
+  let src = acc & 281474976710655 in
+  let _cm = c2_compress_ptr(c, src + (i << 6)) in
+  src + (_cm & 0);
+
+fn c2_feed_step(acc:int, i:int, c:int) -> int =
+  let src = acc & 281474976710655 in
+  let bl = buf_u64(c, 104) in
+  let _b = buf_set_byte(c, 32 + bl, buf_byte(src, i)) in
+  let nbl = bl + 1 in
+  nbl == 64 ?
+    (let _cm = c2_compress(c + (_b & 0)) in
+     let _wb = buf_set_u64(c + (_cm & 0), 104, 0) in
+     src + (_wb & 0)) :
+    (let _wb = buf_set_u64(c + (_b & 0), 104, nbl) in
+     src + (_wb & 0));
+
+fn c2_update(c:int, src:int, n:int) -> int =
+  let tl = buf_u64(c, 96) + n * 8 in
+  let _wt = buf_set_u64(c, 96, tl) in
+  let bl = buf_u64(c, 104) in
+  (bl == 0 && n >= 64) ? (
+    let nblk = n >> 6 in
+    let _fb = iterate(c2_blk_step, nblk, src, c + (_wt & 0)) in
+    let off = nblk << 6 in
+    let rem = n - off in
+    let _fr = rem > 0 ? iterate(c2_feed_step, rem, src + off, c + (_fb & 0)) : 0 in
+    (_wt + _fb + _fr) & 0
+  ) : (
+    let _f = n > 0 ? iterate(c2_feed_step, n, src, c + (_wt & 0)) : 0 in
+    (_wt + _f) & 0
+  );
+
+fn c2_zero_pad_step(acc:int, i:int, c:int) -> int =
+  let bl = buf_u64(c, 104) in
+  let _b = buf_set_byte(c, 32 + bl + i, 0) in
+  acc + (_b & 0);
+
+fn c2_hex_step(acc:int, i:int, c:int) -> int =
+  let v = buf_byte(c, i) in
+  let _0 = buf_set_byte(c, 240 + i * 2, c2_hex_nib(v >> 4)) in
+  let _1 = buf_set_byte(c, 240 + i * 2 + 1, c2_hex_nib(v)) in
+  acc + ((_0 + _1) & 0);
+
+fn c2_final_hex(c:int) -> int =
+  let bits = buf_u64(c, 96) in
+  let bl0 = buf_u64(c, 104) in
+  let _p1 = buf_set_byte(c, 32 + bl0, 128) in
+  let bl1 = bl0 + 1 in
+  let c1 = c + (_p1 & 0) in
+  let _wb1 = buf_set_u64(c1, 104, bl1) in
+  let c2 = bl1 > 56 ?
+    (let _z = (64 - bl1) > 0 ? iterate(c2_zero_pad_step, 64 - bl1, 0, c1 + (_wb1 & 0)) : 0 in
+     let _cm = c2_compress(c1 + (_z & 0)) in
+     let _w0 = buf_set_u64(c1 + (_cm & 0), 104, 0) in
+     c1 + (_w0 & 0)) :
+    (c1 + (_wb1 & 0)) in
+  let bl2 = buf_u64(c2, 104) in
+  let _z2 = (56 - bl2) > 0 ? iterate(c2_zero_pad_step, 56 - bl2, 0, c2) : 0 in
+  let c3 = c2 + (_z2 & 0) in
+  let _t0 = c2_set_u32(c3, 88, (bits >> 32) & 4294967295) in
+  let _t1 = c2_set_u32(c3, 92, bits & 4294967295) in
+  let _cm = c2_compress(c3 + ((_t0 + _t1) & 0)) in
+  let _hx = iterate(c2_hex_step, 32, 0, c3 + (_cm & 0)) in
+  (_hx + _cm) & 0;
+
+
+fn p13_len_s(acc:int, i:int, p:int) -> int = acc != 0 ? acc : (ub(p, i) == 0 ? i + 1 : 0);
+fn p13_cp_s(acc:int, i:int, st:int) -> int =
+  let u = wr_b(sget(st, 71), i, ub(sget(st, 70), sget(st, 72) + i)) in acc + (u & 0);
+fn p13_eq_s(acc:int, i:int, st:int) -> int =
+  acc == 0 ? 0 : (ub(sget(st, 70), sget(st, 72) + i) == ub(sget(st, 71), sget(st, 73) + i) ? 1 : 0);
+
+effect(read)
+fn p13_r2_s(acc:int, i:int, st:int) -> int =
+  sget(st, 3) != 0 ? acc :
+  acc >= 524288 ? (let u = sset(st, 3, 1) in acc + (u & 0)) :
+  let rem = 524288 - acc in
+  let n = sys_read(sget(st, 2), st + 1048576 + acc, rem > 65536 ? 65536 : rem) in
+  n <= 0 ? (let u = sset(st, 3, 1) in acc + (u & 0)) : acc + n;
+
+effect(openat, read, close)
+fn p13_read2(st:int, path:int) -> int =
+  let fd = sys_openat(0 - 100, path, 0, 0) in
+  fd < 0 ? (0 - 1) :
+  let n = iterate(p13_r2_s, 16, 0, sset(sset(st, 2, fd), 3, 0)) in
+  n + (sys_close(fd + (n & 0)) & 0);
+
+effect(openat, close)
+fn p13_exists(st:int, buf:int, off:int, len:int) -> int =
+  len <= 0 || len >= 1020 ? 0 :
+  let r = iterate(p13_cp_s, len, 0, sset(sset(sset(st, 70, buf), 71, st + 1614000), 72, off)) in
+  let z = wr_b(st + 1614000, len, 0) in
+  let fd = sys_openat(0 - 100, st + 1614000 + ((r + z) & 0), 0, 0) in
+  fd < 0 ? 0 : 1 + (sys_close(fd) & 0);
+
+fn p13_aget(st:int, base:int, idx:int) -> int = buf_u64(st, base + idx * 8);
+fn p13_aset(st:int, base:int, idx:int, v:int) -> int =
+  let u = buf_set_u64(st, base + idx * 8, v) in st + (u & 0);
+
+effect(openat, close)
+fn p13_rec_col4(st:int, end_off:int) -> int =
+  let so = sget(st, 77) in
+  let sl = end_off - so in
+  let cnt = sget(st, 78) in
+  cnt >= 512 || sl <= 0 ? st :
+  let u2 = sset(p13_aset(p13_aset(st, 1604696, cnt, so), 1608792, cnt, sl), 78, cnt + 1) in
+  ((sl == 1 && ub(st + 65536, so) == 45) || (sl == 2 && ub(st + 65536, so) == 115 && ub(st + 65536, so + 1) == 104)) ? u2 :
+  p13_exists(u2, st + 65536, so, sl) == 1 ? u2 : sset(u2, 79, sget(u2, 79) + 1);
+
+effect(openat, close)
+fn p13_rec_tsv_s(acc:int, i:int, st:int) -> int =
+  let c = ub(st + 65536, i) in
+  c == 10 ? (
+    let s1 = (sget(st, 74) == 0 && sget(st, 75) == 0 && sget(st, 76) == 4) ? p13_rec_col4(st, i) : st in
+    acc + (sset(sset(s1, 74, 0), 75, 1) & 0)
+  ) :
+  sget(st, 75) != 0 ? (
+    c == 35 ? (acc + (sset(sset(st, 74, 1), 75, 0) & 0)) :
+    (acc + (sset(sset(sset(st, 75, 0), 76, 0), 77, i) & 0))
+  ) :
+  sget(st, 74) != 0 ? acc :
+  c == 9 ? (
+    let col = sget(st, 76) in
+    let s1 = col == 4 ? p13_rec_col4(st, i) : st in
+    acc + (sset(sset(s1, 76, col + 1), 77, i + 1) & 0)
+  ) : acc;
+
+fn p13_match_tsv_s(acc:int, k:int, st:int) -> int =
+  acc != 0 ? 1 :
+  let lb = p13_aget(st, 1608792, k) in
+  lb != sget(st, 73) ? 0 :
+  iterate(p13_eq_s, lb, 1, sset(sset(sset(st, 70, st + 1048576), 71, st + 65536), 73, p13_aget(st, 1604696, k)));
+
+effect(openat, close)
+fn p13_rec_pp_s(acc:int, i:int, st:int) -> int =
+  let b = st + 1048576 in
+  let c = ub(b, i) in
+  c == 10 ? (acc + (sset(sset(st, 82, 0), 83, 0) & 0)) :
+  sget(st, 83) != 0 ? (
+    i < sget(st, 84) ? acc :
+    c == 34 ? (
+      let off = sget(st, 84) in
+      let len = i - off in
+      let u1 = sset(st, 80, sget(st, 80) + 1) in
+      let u2 = p13_exists(u1, b, off, len) == 1 ? u1 : sset(u1, 81, sget(u1, 81) + 1) in
+      let u3 = sset(sset(u2, 72, off), 73, len) in
+      let m = iterate(p13_match_tsv_s, sget(u3, 78), 0, u3) in
+      let u4 = m != 0 ? sset(u3, 85, sget(u3, 85) + 1) : u3 in
+      acc + (sset(sset(u4, 83, 0), 82, 1) & 0)
+    ) : acc
+  ) :
+  sget(st, 82) != 0 ? acc :
+  (c == 34 && i + 8 < sget(st, 86) && ub(b, i + 1) == 112 && ub(b, i + 2) == 97
+   && ub(b, i + 3) == 116 && ub(b, i + 4) == 104 && ub(b, i + 5) == 34
+   && ub(b, i + 6) == 58 && ub(b, i + 7) == 34) ? (
+    acc + (sset(sset(st, 83, 1), 84, i + 8) & 0)
+  ) : acc;
+
+effect(openat, read, close, write)
+fn p13_reconcile(st:int, tsv_p:int, pp_p:int) -> int =
+  let n_tsv = read_file(st, tsv_p) in
+  n_tsv <= 0 ? 203 :
+  let vrc = validate_tsv_buf(st, n_tsv) in
+  vrc != 0 ? vrc :
+  let n_pp = p13_read2(st, pp_p) in
+  n_pp <= 0 ? 203 :
+  let s0 = sset(sset(sset(sset(sset(st, 74, 0), 75, 1), 76, 0), 77, 0), 78, 0) in
+  let s1 = sset(sset(sset(sset(sset(s0, 79, 0), 80, 0), 81, 0), 82, 0), 83, 0) in
+  let s2 = sset(sset(s1, 85, 0), 86, n_pp) in
+  let r1 = iterate(p13_rec_tsv_s, n_tsv, 0, s2) in
+  let r2 = iterate(p13_rec_pp_s, n_pp, 0, s2 + (r1 & 0)) in
+  let s3 = s2 + (r2 & 0) in
+  let drift = sget(s3, 79) + sget(s3, 81) in
+  let rc = drift == 0 ? 0 : 12 in
+  let o = sset(s3, 0, 0) in
+  let o = ob_put4(o, 84, 83, 86, 95) in
+  let o = ob_put4(o, 82, 69, 67, 79) in
+  let o = ob_put4(o, 78, 67, 73, 76) in
+  let o = rc == 0 ? ob_put4(o, 69, 95, 79, 75) : ob_put(ob_put(ob_put4(o, 69, 95, 70, 65), 73), 76) in
+  let o = ob_put4(o, 32, 116, 115, 118) in
+  let o = ob_put_int(ob_put(o, 61), sget(s3, 78)) in
+  let o = ob_put4(o, 32, 112, 112, 61) in
+  let o = ob_put_int(o, sget(s3, 80)) in
+  let o = ob_put4(o, 32, 109, 61, 0) in
+  let o = sset(o, 0, sget(o, 0) - 1) in
+  let o = ob_put_int(o, sget(s3, 85)) in
+  let o = ob_put4(o, 32, 109, 116, 61) in
+  let o = ob_put_int(o, sget(s3, 79)) in
+  let o = ob_put4(o, 32, 109, 112, 61) in
+  let o = ob_put_int(o, sget(s3, 81)) in
+  let o = ob_put4(o, 32, 100, 114, 105) in
+  let o = ob_put_int(ob_put(ob_put(ob_put(o, 102), 116), 61), drift) in
+  rc + (ob_flush(ob_put(o, 10)) & 0);
+
+effect(openat, read, close)
+fn p13_hash_file(st:int, off:int, len:int) -> int =
+  len <= 0 || len >= 1020 || ((len == 1 && ub(st + 65536, off) == 45) || (len == 2 && ub(st + 65536, off) == 115 && ub(st + 65536, off + 1) == 104)) ? 0 :
+  let r = iterate(p13_cp_s, len, 0, sset(sset(sset(st, 70, st + 65536), 71, st + 1614000), 72, off)) in
+  let z = wr_b(st + 1614000, len, 0) in
+  let fn2 = p13_read2(st + ((r + z) & 0), st + 1614000) in
+  fn2 < 0 ? 0 : (c2_update(st + 1572864, st + 1048576, fn2) & 0);
+
+effect(openat, read, close)
+fn p13_h_inp_s(acc:int, i:int, st:int) -> int =
+  let end_i = sget(st, 77) in
+  let ts = sget(st, 76) in
+  ub(st + 65536, i) == 44 ? (
+    let h = p13_hash_file(st, ts, i - ts) in acc + (sset(st + (h & 0), 76, i + 1) & 0)
+  ) : i == end_i - 1 ? (acc + (p13_hash_file(st, ts, end_i - ts) & 0)) : acc;
+
+effect(openat, read, close)
+fn p13_prep_s(acc:int, rel:int, st:int) -> int =
+  let i = sget(st, 74) + rel in
+  let col = sget(st, 75) in
+  ub(st + 65536, i) == 9 ? (
+    let cs = sget(st, 76) in
+    let h = col == 4 ? p13_hash_file(st, cs, i - cs) :
+            col == 5 ? (iterate(p13_h_inp_s, i - cs, cs, sset(st, 77, i)) & 0) : 0 in
+    acc + (sset(sset(st + (h & 0), 75, col + 1), 76, i + 1) & 0)
+  ) : acc;
+
+fn p13_ld_chg_s(acc:int, i:int, st:int) -> int =
+  let p = cli_argv_ptr(4 + i) in
+  let r = iterate(p13_len_s, 1024, 0, p) in
+  acc + (p13_aset(p13_aset(st, 1612888, i, p), 1613400, i, r > 0 ? r - 1 : 0) & 0);
+
+fn p13_match_chg_s(acc:int, k:int, st:int) -> int =
+  acc != 0 ? 1 :
+  let clen = p13_aget(st, 1613400, k) in
+  clen != sget(st, 73) ? 0 :
+  iterate(p13_eq_s, clen, 1, sset(sset(sset(st, 70, st + 65536), 71, p13_aget(st, 1612888, k)), 73, 0));
+
+fn p13_scan_s(acc:int, i:int, st:int) -> int =
+  let c = ub(st + 65536, i) in
+  c == 10 ? (
+    let rs = sget(st, 74) in
+    let rcnt = sget(st, 78) in
+    let s1 = (sget(st, 88) == 0 && sget(st, 89) == 1 && i > rs && rcnt < 512) ?
+      sset(p13_aset(p13_aset(st, 1596504, rcnt, rs), 1600600, rcnt, i), 78, rcnt + 1) : st in
+    acc + (sset(sset(sset(sset(sset(s1, 88, 0), 90, 1), 75, 0), 89, 0), 74, i + 1) & 0)
+  ) :
+  sget(st, 90) != 0 ? (
+    let s1 = sset(sset(st, 90, 0), 74, i) in
+    c == 35 ? (acc + (sset(s1, 88, 1) & 0)) : (acc + (sset(sset(s1, 75, 0), 76, i) & 0))
+  ) :
+  sget(st, 88) != 0 ? acc :
+  c == 9 ? (
+    let col = sget(st, 75) in
+    let ts = sget(st, 76) in
+    let h = (sget(st, 89) == 0 && (col == 4 || col == 5) && i > ts) ?
+      iterate(p13_match_chg_s, sget(st, 87), 0, sset(sset(st, 72, ts), 73, i - ts)) : sget(st, 89) in
+    acc + (sset(sset(sset(st, 75, col + 1), 76, i + 1), 89, h) & 0)
+  ) :
+  (c == 44 && sget(st, 75) == 5 && sget(st, 89) == 0) ? (
+    let ts = sget(st, 76) in
+    let h = i > ts ? iterate(p13_match_chg_s, sget(st, 87), 0, sset(sset(st, 72, ts), 73, i - ts)) : 0 in
+    acc + (sset(sset(st, 89, h), 76, i + 1) & 0)
+  ) : acc;
+
+
+effect(openat, read, close, write)
+fn p13_run1_s(acc:int, idx:int, st:int) -> int =
+  let rs = p13_aget(st, 1596504, idx) in
+  let re = p13_aget(st, 1600600, idx) in
+  let ci = c2_init(st + 1572864) in
+  let hu = c2_update(st + 1572864 + (ci & 0), st + 65536 + rs, re - rs) in
+  let s0 = sset(sset(sset(st + (hu & 0), 74, rs), 75, 0), 76, rs) in
+  let r0 = iterate(p13_prep_s, re - rs, 0, s0) in
+  let cmd_off = sget(s0 + (r0 & 0), 76) in
+  let cl0 = re - cmd_off in
+  let cl = cl0 > 16380 ? 16380 : (cl0 < 0 ? 0 : cl0) in
+  let cp = iterate(p13_cp_s, cl, 0, sset(sset(sset(s0, 70, st + 65536), 71, st + 1576024), 72, cmd_off)) in
+  let cz = wr_b(st + 1576024, cl, 0) in
+  let hx = c2_final_hex(st + 1572864 + ((cp + cz) & 0)) in
+  let dlen = sget(s0, 80) in
+  let c1 = iterate(p13_cp_s, dlen, 0, sset(sset(sset(s0 + (hx & 0), 70, sget(s0, 79)), 71, st + 1575000), 72, 0)) in
+  let sl = wr_b(st + 1575000 + (c1 & 0), dlen, 47) in
+  let c2 = iterate(p13_cp_s, 64, 0, sset(sset(sset(s0 + (sl & 0), 70, st + 1573104), 71, st + 1575000 + dlen + 1), 72, 0)) in
+  let e0 = wr_b(st + 1575000 + (c2 & 0), dlen + 65, 46) in
+  let e1 = wr_b(e0, dlen + 66, 111) in
+  let e2 = wr_b(e1, dlen + 67, 107) in
+  let e3 = wr_b(e2, dlen + 68, 0) in
+  let cfd = sys_openat(0 - 100, st + 1575000 + (e3 & 0), 0, 0) in
+  cfd >= 0 ? (
+    let cl2 = sys_close(cfd) in
+    acc + (sset(st, 81, sget(st, 81) + 1) & 0) + (cl2 & 0)
+  ) : (
+    let o = ob_put(ob_put4(sset(st, 0, 0), 77, 73, 83, 83), 9) in
+    let fl0 = ob_flush(o) in
+    let w1 = sys_write(1, st + 1573104 + (fl0 & 0), 64) in
+    let o2 = ob_flush(ob_put(sset(st + (w1 & 0), 0, 0), 9)) in
+    let w2 = sys_write(1, st + 1576024 + (o2 & 0), cl) in
+    let o3 = ob_flush(ob_put(sset(st + (w2 & 0), 0, 0), 10)) in
+    acc + (sset(st, 82, sget(st, 82) + 1) & 0) + (o3 & 0)
+  );
+
+effect(openat, read, close, write)
+fn p13_run_cached(st:int, argc:int) -> int =
+  let n = read_file(st, cli_argv_ptr(2)) in
+  n <= 0 ? 203 :
+  let vrc = validate_tsv_buf(st, n) in
+  vrc != 0 ? vrc :
+  let cdir = cli_argv_ptr(3) in
+  let dr = iterate(p13_len_s, 1024, 0, cdir) in
+  let dlen = dr > 0 ? dr - 1 : 0 in
+  let raw_chg = argc - 4 in
+  let n_chg = raw_chg > 64 ? 64 : (raw_chg < 0 ? 0 : raw_chg) in
+  let s0 = sset(sset(sset(sset(sset(st, 87, n_chg), 88, 0), 89, 0), 90, 1), 74, 0) in
+  let s1 = sset(sset(sset(sset(sset(s0, 75, 0), 76, 0), 78, 0), 79, cdir), 80, dlen) in
+  let s2 = sset(sset(sset(sset(s1, 81, 0), 82, 0), 83, 0), 84, 0) in
+  let r_chg = iterate(p13_ld_chg_s, n_chg, 0, s2) in
+  let sc = iterate(p13_scan_s, n, 0, s2 + (r_chg & 0)) in
+  let s3 = sset(s2 + (sc & 0), 78, sget(s2, 78)) in
+  let aff = sget(s3, 78) in
+  let rr = iterate(p13_run1_s, aff, 0, s3) in
+  let sf = s3 + (rr & 0) in
+  let o = ob_put4(ob_put4(ob_put4(sset(sf, 0, 0), 71, 83, 95, 84), 83, 86, 95, 67), 65, 67, 72, 69) in
+  let o = ob_put_int(ob_put(ob_put(ob_put4(ob_put4(o, 32, 97, 102, 102), 101, 99, 116, 101), 100), 61), aff) in
+  let o = ob_put_int(ob_put(ob_put(ob_put4(o, 32, 104, 105, 116), 115), 61), sget(sf, 81)) in
+  let o = ob_put_int(ob_put(ob_put(ob_put4(o, 32, 109, 105, 115), 115), 61), sget(sf, 82)) in
+  ob_flush(ob_put(o, 10)) & 0;
+
 effect(openat, read, close, write, mmap, getdents64, exit_group)
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
@@ -658,6 +1196,14 @@ fn main(argc_dummy:int) -> int =
   argc < 2 ? sys_exit(run_default(st)) :
   let a1 = cli_argv_ptr(1) in
   is_selftest(a1) == 1 ? sys_exit(run_selftest(st)) :
+  (ub(a1, 0) == 45 && ub(a1, 1) == 45 && ub(a1, 2) == 116 && ub(a1, 3) == 115 && ub(a1, 4) == 118
+   && ub(a1, 5) == 45 && ub(a1, 6) == 114 && ub(a1, 7) == 101 && ub(a1, 8) == 99 && ub(a1, 9) == 111
+   && ub(a1, 10) == 110 && ub(a1, 11) == 99 && ub(a1, 12) == 105 && ub(a1, 13) == 108 && ub(a1, 14) == 101
+   && ub(a1, 15) == 0) ? (argc < 4 ? sys_exit(201) : sys_exit(p13_reconcile(st, cli_argv_ptr(2), cli_argv_ptr(3)))) :
+  (ub(a1, 0) == 45 && ub(a1, 1) == 45 && ub(a1, 2) == 116 && ub(a1, 3) == 115 && ub(a1, 4) == 118
+   && ub(a1, 5) == 45 && ub(a1, 6) == 114 && ub(a1, 7) == 117 && ub(a1, 8) == 110 && ub(a1, 9) == 45
+   && ub(a1, 10) == 99 && ub(a1, 11) == 97 && ub(a1, 12) == 99 && ub(a1, 13) == 104 && ub(a1, 14) == 101
+   && ub(a1, 15) == 100 && ub(a1, 16) == 0) ? (argc < 4 ? sys_exit(201) : sys_exit(p13_run_cached(st, argc))) :
   argc < 3 ? sys_exit(run_check(set_root_dot(st), a1)) :
   let s1 = argc >= 4 ? set_root(st, cli_argv_ptr(3)) : set_root_dot(st) in
   sys_exit(run_check(s1, cli_argv_ptr(2)));

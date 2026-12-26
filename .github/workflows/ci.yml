@@ -163,7 +163,7 @@ jobs:
           fi
       - name: Guard against stale deleted driver refs in mandatory catalogs
         run: |
-          for _cat in ci/checks.tsv ci/mandatory-checks.json evolution/ci-mandatory-catalog.json; do
+          for _cat in ci/checks.tsv; do
             if [ -f "$_cat" ] && grep -qF 'selfhost-pure-gs/runtime/gs_driver_p3.elf' "$_cat"; then
               echo "STALE_DRIVER_REF_FAIL selfhost-pure-gs/runtime/gs_driver_p3.elf found in $_cat" >&2
               exit 1
@@ -183,12 +183,7 @@ jobs:
           chmod 755 "$_cg_tmp"
           env -i PATH="" "$_cg_tmp" --self-test
           env -i PATH="" "$_cg_tmp" ci/checks.tsv
-          if [ -f ci/mandatory-checks.json ]; then
-            env -i PATH="" "$_cg_tmp" ci/mandatory-checks.json
-          fi
-          if [ -f evolution/ci-mandatory-catalog.json ]; then
-            env -i PATH="" "$_cg_tmp" evolution/ci-mandatory-catalog.json
-          fi
+          env -i PATH="" "$_cg_tmp" --tsv-reconcile ci/checks.tsv apps/pure-gs/gs.projects.jsonl
       - name: Verify project passport integrity
         run: |
           _pi_tmp="$(mktemp /tmp/gs-pi-ci-XXXXXX.elf)"
