@@ -2424,6 +2424,233 @@ fn c268(s:ints) -> ints =
   let old_m = he_rd(s, 7800) in
   c268_done(v11_imp_chk(he_wr(s, 7800, 1051574014), 7800, 13, 1), old_m);
 
+
+// ===========================================================================
+// MP-KV12: Chunked Transfer, WAL Checkpoint & Idempotency Replay (269..288)
+// ===========================================================================
+
+// Group A: HTTP/1.1 Transfer-Encoding: chunked framing bounds (269..275)
+// Single-pass state machine (zero nested iterate):
+//   s[7890]=err (0 ok, -1 bad hex, -2 bad size CRLF, -3 bad body CRLF, -4 neg, -5 ovf)
+//   s[7891]=body_sum, s[7892]=state (0 hex, 1 sz_lf, 2 body, 3 body_cr, 4 body_lf, 5 done),
+//   s[7893]=cur_sz, s[7894]=got_dig, s[7895]=rem_body, s[7896]=last_chunk, s[7897]=done_all
+fn v12_hex(b:int) -> int =
+  (b >= 48 && b <= 57) ? (b - 48) :
+  (b >= 97 && b <= 102) ? (b - 87) :
+  (b >= 65 && b <= 70) ? (b - 55) : -1;
+
+fn v12_st_step(s:ints, i:int, base:int, max_sz:int) -> ints =
+  let err = he_rd(s, 7890) in
+  let st = he_rd(s, 7892) in
+  let act = (err == 0 && st < 5) ? 1 : 0 in
+  let b = act == 1 ? he_rd(s, base + i) : 0 in
+  let cur_sz = he_rd(s, 7893) in
+  let gd = he_rd(s, 7894) in
+  let rem = he_rd(s, 7895) in
+  let bsum = he_rd(s, 7891) in
+  let lc = he_rd(s, 7896) in
+  // st==0: reading chunk size hex
+  let s0_cr = (act == 1 && st == 0 && b == 13) ? 1 : 0 in
+  let s0_lf = (act == 1 && st == 0 && b == 10) ? 1 : 0 in
+  let s0_neg = (act == 1 && st == 0 && b == 45 && gd == 0) ? 1 : 0 in
+  let s0_dig_try = (act == 1 && st == 0 && b != 13 && b != 10 && s0_neg == 0) ? 1 : 0 in
+  let hv = s0_dig_try == 1 ? v12_hex(b) : 0 in
+  let s0_bad_hex = (s0_dig_try == 1 && hv < 0) ? 1 : 0 in
+  let nsz = cur_sz * 16 + (hv >= 0 ? hv : 0) in
+  let s0_ovf = (s0_dig_try == 1 && s0_bad_hex == 0 && nsz > max_sz) ? 1 : 0 in
+  let s0_ok_dig = (s0_dig_try == 1 && s0_bad_hex == 0 && s0_ovf == 0) ? 1 : 0 in
+  // st==1: expecting LF after size CR
+  let s1_ok = (act == 1 && st == 1 && b == 10) ? 1 : 0 in
+  let s1_bad = (act == 1 && st == 1 && b != 10) ? 1 : 0 in
+  let s1_nxt = cur_sz == 0 ? 3 : 2 in
+  // st==2: body byte
+  let s2_on = (act == 1 && st == 2) ? 1 : 0 in
+  let nrem = rem - 1 in
+  let s2_nxt = nrem == 0 ? 3 : 2 in
+  // st==3: expecting CR after body (or trailer CR for 0-chunk)
+  let s3_ok = (act == 1 && st == 3 && b == 13) ? 1 : 0 in
+  let s3_bad = (act == 1 && st == 3 && b != 13) ? 1 : 0 in
+  // st==4: expecting LF after body CR
+  let s4_ok = (act == 1 && st == 4 && b == 10) ? 1 : 0 in
+  let s4_bad = (act == 1 && st == 4 && b != 10) ? 1 : 0 in
+  let s4_nxt = lc == 1 ? 5 : 0 in
+  // Apply updates linearly via kw_cwr
+  let u1 = kw_cwr(s, 7890, -1, s0_bad_hex) in
+  let u2 = kw_cwr(u1, 7890, -2, (s0_lf == 1 || s1_bad == 1) ? 1 : 0) in
+  let u3 = kw_cwr(u2, 7890, -3, (s3_bad == 1 || s4_bad == 1) ? 1 : 0) in
+  let u4 = kw_cwr(u3, 7890, -4, s0_neg) in
+  let u5 = kw_cwr(u4, 7890, -5, s0_ovf) in
+  let u6 = kw_cwr(u5, 7893, nsz, s0_ok_dig) in
+  let u7 = kw_cwr(u6, 7894, 1, s0_ok_dig) in
+  let u8 = kw_cwr(u7, 7892, 1, s0_cr) in
+  let u9 = kw_cwr(u8, 7892, s1_nxt, s1_ok) in
+  let u10 = kw_cwr(u9, 7895, cur_sz, s1_ok) in
+  let u11 = kw_cwr(u10, 7891, bsum + cur_sz, s1_ok) in
+  let u12 = kw_cwr(u11, 7896, cur_sz == 0 ? 1 : 0, s1_ok) in
+  let u13 = kw_cwr(u12, 7895, nrem, s2_on) in
+  let u14 = kw_cwr(u13, 7892, s2_nxt, s2_on) in
+  let u15 = kw_cwr(u14, 7892, 4, s3_ok) in
+  let u16 = kw_cwr(u15, 7892, s4_nxt, s4_ok) in
+  let u17 = kw_cwr(u16, 7893, 0, s4_ok) in
+  let u18 = kw_cwr(u17, 7894, 0, s4_ok) in
+  kw_cwr(u18, 7897, 1, (s4_ok == 1 && lc == 1) ? 1 : 0);
+
+fn v12_chk_frame(s:ints, base:int, total:int, max_sz:int) -> ints =
+  let s0 = p4(p4(s, 7890, 0, 0, 0, 0), 7894, 0, 0, 0, 0) in
+  iterate(v12_st_step, total, s0, base, max_sz);
+
+// 269: Valid 2-chunk frame "3\r\nabc\r\n2\r\nde\r\n0\r\n\r\n" (20 B) -> err=0, body=5
+fn c269_done(a:ints) -> ints =
+  rec(a, 269, (he_rd(a, 7890) == 0 && he_rd(a, 7891) == 5 && he_rd(a, 7897) == 1) ? 1 : 0);
+fn c269(s:ints) -> ints =
+  let s0 = p4(p4(p4(p4(p4(s, 7820, 51, 13, 10, 97), 7824, 98, 99, 13, 10),
+    7828, 50, 13, 10, 100), 7832, 101, 13, 10, 48), 7836, 13, 10, 13, 10) in
+  c269_done(v12_chk_frame(s0, 7820, 20, 64));
+
+// 270: Valid uppercase hex "A\r\n0123456789\r\n0\r\n\r\n" (20 B) -> err=0, body=10
+fn c270_done(a:ints) -> ints =
+  rec(a, 270, (he_rd(a, 7890) == 0 && he_rd(a, 7891) == 10 && he_rd(a, 7897) == 1) ? 1 : 0);
+fn c270(s:ints) -> ints =
+  let s0 = p4(p4(p4(p4(p4(s, 7820, 65, 13, 10, 48), 7824, 49, 50, 51, 52),
+    7828, 53, 54, 55, 56), 7832, 57, 13, 10, 48), 7836, 13, 10, 13, 10) in
+  c270_done(v12_chk_frame(s0, 7820, 20, 64));
+
+// 271: Invalid hex length "G\r\n\r\n" -> err=-1
+fn c271_done(a:ints) -> ints = rec(a, 271, he_rd(a, 7890) == -1 ? 1 : 0);
+fn c271(s:ints) -> ints =
+  c271_done(v12_chk_frame(p4(s, 7820, 71, 13, 10, 13), 7820, 4, 64));
+
+// 272: Missing CRLF after size "3\nabc" -> err=-2
+fn c272_done(a:ints) -> ints = rec(a, 272, he_rd(a, 7890) == -2 ? 1 : 0);
+fn c272(s:ints) -> ints =
+  c272_done(v12_chk_frame(p4(s, 7820, 51, 10, 97, 98), 7820, 4, 64));
+
+// 273: Missing CRLF after chunk data "3\r\nabcXX" -> err=-3
+fn c273_done(a:ints) -> ints = rec(a, 273, he_rd(a, 7890) == -3 ? 1 : 0);
+fn c273(s:ints) -> ints =
+  let s0 = p4(p4(s, 7820, 51, 13, 10, 97), 7824, 98, 99, 88, 88) in
+  c273_done(v12_chk_frame(s0, 7820, 8, 64));
+
+// 274: Negative chunk size "-3\r\nabc" -> err=-4
+fn c274_done(a:ints) -> ints = rec(a, 274, he_rd(a, 7890) == -4 ? 1 : 0);
+fn c274(s:ints) -> ints =
+  c274_done(v12_chk_frame(p4(s, 7820, 45, 51, 13, 10), 7820, 4, 64));
+
+// 275: Overflow chunk size "1000\r\n" with max_sz=64 -> err=-5
+fn c275_done(a:ints) -> ints = rec(a, 275, he_rd(a, 7890) == -5 ? 1 : 0);
+fn c275(s:ints) -> ints =
+  let s0 = p4(he_wr(he_wr(s, 7824, 13), 7825, 10), 7820, 49, 48, 48, 48) in
+  c275_done(v12_chk_frame(s0, 7820, 6, 64));
+
+// Group B: KV WAL checkpoint compaction boundary (276..282)
+// s[7900]=ckpt_lsn, s[7901]=head_lsn, s[7902]=compacted_cnt, s[7903]=last_err
+// s[7904..7909]=6 WAL entry LSN slots
+fn v12_trunc_step(s:ints, i:int, ckpt:int) -> ints =
+  let lsn = he_rd(s, 7904 + i) in
+  let cnt = he_rd(s, 7902) in
+  let drop = (lsn > 0 && lsn <= ckpt) ? 1 : 0 in
+  let s1 = kw_cwr(s, 7904 + i, 0, drop) in
+  kw_cwr(s1, 7902, cnt + drop, drop);
+
+fn v12_ckpt_adv(s:ints, target:int) -> ints =
+  let cur = he_rd(s, 7900) in
+  let head = he_rd(s, 7901) in
+  (target < cur || target > head) ? he_wr(s, 7903, -1) :
+  let s0 = he_wr(he_wr(s, 7900, target), 7903, 0) in
+  iterate(v12_trunc_step, 6, s0, target);
+
+fn v12_rb_step(s:ints, i:int, target:int) -> ints =
+  let lsn = he_rd(s, 7904 + i) in
+  kw_cwr(s, 7904 + i, 0, lsn > target ? 1 : 0);
+
+fn v12_rollback(s:ints, target:int) -> ints =
+  let ckpt = he_rd(s, 7900) in
+  let head = he_rd(s, 7901) in
+  (target < ckpt || target > head) ? he_wr(s, 7903, -2) :
+  let s0 = he_wr(he_wr(s, 7901, target), 7903, 0) in
+  iterate(v12_rb_step, 6, s0, target);
+
+// 276: Seed WAL LSNs 1..6 (head=6, ckpt=0)
+fn c276(s:ints) -> ints =
+  let s0 = p4(s, 7900, 0, 6, 0, 0) in
+  let s1 = p4(he_wr(he_wr(s0, 7908, 5), 7909, 6), 7904, 1, 2, 3, 4) in
+  rec(s1, 276, (he_rd(s1, 7900) == 0 && he_rd(s1, 7901) == 6 && he_rd(s1, 7909) == 6) ? 1 : 0);
+
+// 277: Advance checkpoint LSN 0 -> 3 -> monotonic OK, entries 1..3 truncated
+fn c277_done(a:ints) -> ints =
+  rec(a, 277, (he_rd(a, 7903) == 0 && he_rd(a, 7900) == 3 && he_rd(a, 7904) == 0 && he_rd(a, 7906) == 0) ? 1 : 0);
+fn c277(s:ints) -> ints = c277_done(v12_ckpt_adv(s, 3));
+
+// 278: Reject backward checkpoint LSN 2 < ckpt=3 -> err=-1, ckpt unchanged
+fn c278_done(a:ints) -> ints =
+  rec(a, 278, (he_rd(a, 7903) == -1 && he_rd(a, 7900) == 3) ? 1 : 0);
+fn c278(s:ints) -> ints = c278_done(v12_ckpt_adv(s, 2));
+
+// 279: Compacted record count == 3
+fn c279(s:ints) -> ints = rec(s, 279, he_rd(s, 7902) == 3 ? 1 : 0);
+
+// 280: Uncommitted tail LSNs 4, 5, 6 preserved intact
+fn c280(s:ints) -> ints =
+  rec(s, 280, (he_rd(s, 7907) == 4 && he_rd(s, 7908) == 5 && he_rd(s, 7909) == 6) ? 1 : 0);
+
+// 281: Reject rollback to LSN 2 < ckpt=3 -> err=-2, head stays 6
+fn c281_done(a:ints) -> ints =
+  rec(a, 281, (he_rd(a, 7903) == -2 && he_rd(a, 7901) == 6) ? 1 : 0);
+fn c281(s:ints) -> ints = c281_done(v12_rollback(s, 2));
+
+// 282: Accept rollback to LSN 4 >= ckpt=3 -> err=0, head=4, tail 5..6 cleared
+fn c282_done(a:ints) -> ints =
+  rec(a, 282, (he_rd(a, 7903) == 0 && he_rd(a, 7901) == 4 && he_rd(a, 7907) == 4 && he_rd(a, 7908) == 0 && he_rd(a, 7909) == 0) ? 1 : 0);
+fn c282(s:ints) -> ints = c282_done(v12_rollback(s, 4));
+
+// Group C: Write idempotency-key replay defense (283..288)
+// s[7920]=active, s[7921]=key_id, s[7922]=digest, s[7923]=cached_status,
+// s[7924]=apply_cnt, s[7925]=last_status, s[7926]=conflict_cnt
+fn v12_idem_put(s:ints, key:int, dig:int) -> ints =
+  let act = he_rd(s, 7920) in
+  let ck = he_rd(s, 7921) in
+  let cd = he_rd(s, 7922) in
+  let cs = he_rd(s, 7923) in
+  let ap = he_rd(s, 7924) in
+  let cf = he_rd(s, 7926) in
+  (act == 1 && ck == key) ?
+    (cd == dig ?
+      he_wr(s, 7925, cs) :
+      he_wr(he_wr(s, 7925, 409), 7926, cf + 1)) :
+  he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(s, 7920, 1), 7921, key), 7922, dig), 7923, 200), 7924, ap + 1), 7925, 200);
+
+// 283: First write (key=101, dig=4242) -> 200, apply_cnt=1, conflict_cnt=0
+fn c283_done(a:ints) -> ints =
+  rec(a, 283, (he_rd(a, 7925) == 200 && he_rd(a, 7924) == 1 && he_rd(a, 7926) == 0) ? 1 : 0);
+fn c283(s:ints) -> ints =
+  let s0 = p4(p4(s, 7920, 0, 0, 0, 0), 7924, 0, 0, 0, 0) in
+  c283_done(v12_idem_put(s0, 101, 4242));
+
+// 284: Duplicate (key=101, dig=4242) -> replay 200, apply_cnt stays 1
+fn c284_done(a:ints) -> ints =
+  rec(a, 284, (he_rd(a, 7925) == 200 && he_rd(a, 7924) == 1 && he_rd(a, 7926) == 0) ? 1 : 0);
+fn c284(s:ints) -> ints = c284_done(v12_idem_put(s, 101, 4242));
+
+// 285: Conflicting payload (key=101, dig=9999) -> 409 Conflict, apply_cnt=1, conflict_cnt=1
+fn c285_done(a:ints) -> ints =
+  rec(a, 285, (he_rd(a, 7925) == 409 && he_rd(a, 7924) == 1 && he_rd(a, 7926) == 1) ? 1 : 0);
+fn c285(s:ints) -> ints = c285_done(v12_idem_put(s, 101, 9999));
+
+// 286: Distinct key (key=102, dig=7777) -> commits independently, 200, apply_cnt=2
+fn c286_done(a:ints) -> ints =
+  rec(a, 286, (he_rd(a, 7925) == 200 && he_rd(a, 7924) == 2 && he_rd(a, 7921) == 102) ? 1 : 0);
+fn c286(s:ints) -> ints = c286_done(v12_idem_put(s, 102, 7777));
+
+// 287: Evicted cache (active=0) re-accepts (key=101, dig=4242) -> 200, apply_cnt=3
+fn c287_done(a:ints) -> ints =
+  rec(a, 287, (he_rd(a, 7925) == 200 && he_rd(a, 7924) == 3 && he_rd(a, 7920) == 1) ? 1 : 0);
+fn c287(s:ints) -> ints = c287_done(v12_idem_put(he_wr(s, 7920, 0), 101, 4242));
+
+// 288: Conflicting retry (key=101, dig=1111) -> 409, conflict_cnt=2, apply_cnt stays 3
+fn c288_done(a:ints) -> ints =
+  rec(a, 288, (he_rd(a, 7925) == 409 && he_rd(a, 7924) == 3 && he_rd(a, 7926) == 2) ? 1 : 0);
+fn c288(s:ints) -> ints = c288_done(v12_idem_put(s, 101, 1111));
+
 // ---------------------------------------------------------------------------
 // Summary & Entry Point
 // ---------------------------------------------------------------------------
@@ -2472,16 +2699,19 @@ fn run_v10_c(s:ints) -> ints = c248(c247(c246(c245(c244(c243(s))))));
 fn run_v11_a(s:ints) -> ints = c255(c254(c253(c252(c251(c250(c249(s)))))));
 fn run_v11_b(s:ints) -> ints = c262(c261(c260(c259(c258(c257(c256(s)))))));
 fn run_v11_c(s:ints) -> ints = c268(c267(c266(c265(c264(c263(s))))));
+fn run_v12_a(s:ints) -> ints = c275(c274(c273(c272(c271(c270(c269(s)))))));
+fn run_v12_b(s:ints) -> ints = c282(c281(c280(c279(c278(c277(c276(s)))))));
+fn run_v12_c(s:ints) -> ints = c288(c287(c286(c285(c284(c283(s))))));
 
 fn finish(s:ints) -> ints =
   let s1 = iterate(sum_step, 32, he_wr(s, 1598, 0), 0, 1598) in
-  let s2 = iterate(sum_step, 236, he_wr(s1, 1597, 0), 32, 1597) in
+  let s2 = iterate(sum_step, 256, he_wr(s1, 1597, 0), 32, 1597) in
   let http_ok = he_rd(s2, 1598) == 32 ? 1 : 0 in
-  let kv_ok = he_rd(s2, 1597) == 236 ? 1 : 0 in
+  let kv_ok = he_rd(s2, 1597) == 256 ? 1 : 0 in
   let passed = he_rd(s2, 1598) + he_rd(s2, 1597) in
-  let ok = (passed == 268 && http_ok == 1 && kv_ok == 1) ? 1 : 0 in
+  let ok = (passed == 288 && http_ok == 1 && kv_ok == 1) ? 1 : 0 in
   he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(s2,
-    7936, ok), 7937, passed), 7938, 268), 7940, http_ok), 7941, kv_ok), 7942, 1), 7943, 1345467463);
+    7936, ok), 7937, passed), 7938, 288), 7940, http_ok), 7941, kv_ok), 7942, 1), 7943, 1345467463);
 
 fn main(s:ints) -> ints =
   let s0 = he_zero_range(s, 7936, 24) in
@@ -2499,4 +2729,5 @@ fn main(s:ints) -> ints =
   let s12 = run_v9_c(run_v9_b(run_v9_a(s11))) in
   let s13 = run_v10_c(run_v10_b(run_v10_a(s12))) in
   let s14 = run_v11_c(run_v11_b(run_v11_a(s13))) in
-  finish(s14);
+  let s15 = run_v12_c(run_v12_b(run_v12_a(s14))) in
+  finish(s15);
