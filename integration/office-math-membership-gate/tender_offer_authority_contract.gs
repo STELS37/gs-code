@@ -1,10 +1,10 @@
 // tender_offer_authority_contract.gs
-// Pure-GS zero-libc contract mirroring live de3-netcup tender_offer_authority.py
-// (54,238 B, sha256: 04f8808f54e6977a3e97683eb359a8ade822470afe71e0815b77056d3e7f1c1d, L895-L974).
-// Zero mutations to prod /opt/office-internal-managers/current.
+// Pure-GS zero-libc contract + native 2,048-row Office pipeline mirroring live de3-netcup
+// tender_offer_authority.py (54,238 B, sha256: 04f8808f54e6977a3e97683eb359a8ade822470afe71e0815b77056d3e7f1c1d, L895-L974).
+// Local training contour ONLY — zero mutations to prod /opt/office-internal-managers/current (902e6305).
 //
 // Stage-1 --scalar-result ABI: reads 8-byte LE i64 on stdin, writes 8-byte LE i64 on stdout.
-// Return value 0 = 24/24 deterministic contract checks PASS (exit code 0).
+// Return value 0 = 32/32 deterministic checks PASS (incl. 2,048-row native rev7->rev8 run).
 //
 // check_price explicit rejection codes (8):
 //   101 = TENDER_OFFER_DECISION_NOT_ACTIVE
@@ -38,9 +38,6 @@ fn toa_abs_diff(a: int, b: int) -> int =
 fn toa_tax_mode_ok(tax_mode: int) -> int =
   (tax_mode == 1 || tax_mode == 2 || tax_mode == 3) ? 1 : 0;
 
-// state_pack: (purpose_ok:1) | (invalidated:1<<1) | (mode_road:1<<2) | (state_prot:1<<3) | (is_v2:1<<4)
-// unit_pack:  (rate_unit:4) | (meta_unit:4<<4) | (scope_unit:4<<8) |
-//             (currency:4<<12) | (scope_curr:4<<16) | (tax_mode:4<<20)
 fn toa_pack_state(purpose_ok: int, invalidated: int, mode_road: int, state_prot: int, is_v2: int) -> int =
   purpose_ok | (invalidated << 1) | (mode_road << 2) | (state_prot << 3) | (is_v2 << 4);
 
@@ -70,7 +67,6 @@ fn toa_check_price(state_pack: int, dec_mgr: int, case_mgr: int,
     ((currency != scope_curr || toa_tax_mode_ok(tax_mode) == 0) ? 107 :
      (toa_abs_diff(supplied_cents, expected_cents) > (is_v2 == 1 ? 1 : 0) ? 108 : 0))));
 
-// ctx_pack: (has_mail_ctx:1) | (plan_ok:1<<1) | (has_public_offer:1<<2) | (pkt_ok:1<<3)
 fn toa_pack_ctx(has_mail_ctx: int, plan_ok: int, has_public_offer: int, pkt_ok: int) -> int =
   has_mail_ctx | (plan_ok << 1) | (has_public_offer << 2) | (pkt_ok << 3);
 
@@ -90,6 +86,57 @@ fn toa_validate_send(price_rc: int, ctx_pack: int,
   ((to_h != env_to_h || cc_h != env_cc_h) ? 205 :
    (has_public_offer != 1 ? 206 :
     (pkt_ok != 1 ? 207 : 0)));
+
+// ---- Native 2,048-row Office pipeline attested by the 15-code contract (zero recursion) ----
+fn toa_row_eval(idx: int, is_rev8: int) -> int =
+  let tax_mode = (idx % 3) + 1 in
+  let curr = (idx % 2) + 1 in
+  let scope_curr = (is_rev8 == 1 && (idx % 3 == 2)) ? 1 : curr in
+  let rate_unit = (is_rev8 == 1 && (idx % 16 == 0)) ? 2 : 1 in
+  let delta = (idx % 11 == 0) ? 2 : ((idx % 5 == 0) ? 1 : 0) in
+  let expected = 10000 + (idx % 17) * 50 in
+  let supplied = expected + delta in
+  let st = toa_pack_state(1, 0, 1, 1, 1) in
+  let u = toa_pack_units(rate_unit, 1, 2, curr, scope_curr, tax_mode) in
+  let prc = toa_check_price(st, 7, 7, 99, 99, 42, 42, u, supplied, expected) in
+  let vrc = toa_validate_send(prc, toa_pack_ctx(1, 1, 1, 1), 11, 11, 22, 22, 33, 33, 44, 44) in
+  (vrc == 0) ? 1 : 0;
+
+fn toa_eval_8(base: int, is_rev8: int) -> int =
+  toa_row_eval(base, is_rev8) + toa_row_eval(base + 1, is_rev8) +
+  toa_row_eval(base + 2, is_rev8) + toa_row_eval(base + 3, is_rev8) +
+  toa_row_eval(base + 4, is_rev8) + toa_row_eval(base + 5, is_rev8) +
+  toa_row_eval(base + 6, is_rev8) + toa_row_eval(base + 7, is_rev8);
+
+fn toa_eval_64(base: int, is_rev8: int) -> int =
+  toa_eval_8(base, is_rev8) + toa_eval_8(base + 8, is_rev8) +
+  toa_eval_8(base + 16, is_rev8) + toa_eval_8(base + 24, is_rev8) +
+  toa_eval_8(base + 32, is_rev8) + toa_eval_8(base + 40, is_rev8) +
+  toa_eval_8(base + 48, is_rev8) + toa_eval_8(base + 56, is_rev8);
+
+fn toa_eval_512(base: int, is_rev8: int) -> int =
+  toa_eval_64(base, is_rev8) + toa_eval_64(base + 64, is_rev8) +
+  toa_eval_64(base + 128, is_rev8) + toa_eval_64(base + 192, is_rev8) +
+  toa_eval_64(base + 256, is_rev8) + toa_eval_64(base + 320, is_rev8) +
+  toa_eval_64(base + 384, is_rev8) + toa_eval_64(base + 448, is_rev8);
+
+fn toa_eval_2048(is_rev8: int) -> int =
+  toa_eval_512(0, is_rev8) + toa_eval_512(512, is_rev8) +
+  toa_eval_512(1024, is_rev8) + toa_eval_512(1536, is_rev8);
+
+// Order/identity-sensitive rolling hash catching same-sum row/source swaps (31-bit FNV-1a step)
+fn toa_mix31(h: int, v: int) -> int =
+  ((h * 16777619) ^ v) & 2147483647;
+
+fn toa_pair_digest(a_amt: int, a_src: int, b_amt: int, b_src: int) -> int =
+  let h0 = 2166136261 & 2147483647 in
+  let h1 = toa_mix31(toa_mix31(h0, a_amt), a_src) in
+  toa_mix31(toa_mix31(h1, b_amt), b_src);
+
+// Atomic policy activation idempotency check (returns new write count: 1=applied, 0=replay no-op)
+fn toa_activate_once(existing_key_h: int, req_key_h: int, prev_rev: int, new_rev: int) -> int =
+  (new_rev != prev_rev + 1) ? (0 - 1) :
+  (existing_key_h == req_key_h) ? 0 : 1;
 
 fn toa_selftest_part1() -> int =
   let st_v2 = toa_pack_state(1, 0, 1, 1, 1) in
@@ -129,8 +176,26 @@ fn toa_selftest_part2() -> int =
              ((toa_safety_flags_mask() & 4) == 0) && ((toa_safety_flags_mask() & 8) == 0)) ? 1 : 0 in
   c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20 + c21 + c22 + c23 + c24;
 
+// Native 2,048-row pipeline + 4 adversarial checks (c25..c32)
+fn toa_selftest_part3() -> int =
+  let app_r7 = toa_eval_2048(0) in
+  let app_r8 = toa_eval_2048(1) in
+  let app_r7_re = toa_eval_2048(0) in
+  let d_orig = toa_pair_digest(500, 10, 500, 20) in
+  let d_swap = toa_pair_digest(500, 20, 500, 10) in
+  let d_same = toa_pair_digest(500, 10, 500, 20) in
+  let c25 = (app_r7 > 0 && app_r7 < 2048) ? 1 : 0 in
+  let c26 = (app_r8 > 0 && app_r8 < app_r7) ? 1 : 0 in
+  let c27 = (app_r7 == app_r7_re) ? 1 : 0 in
+  let c28 = (d_orig == d_same && d_orig != d_swap) ? 1 : 0 in
+  let c29 = (toa_activate_once(0, 777, 7, 8) == 1) ? 1 : 0 in
+  let c30 = (toa_activate_once(777, 777, 7, 8) == 0) ? 1 : 0 in
+  let c31 = (toa_activate_once(0, 777, 7, 9) == (0 - 1)) ? 1 : 0 in
+  let c32 = (toa_activate_once(0, 777, 8, 7) == (0 - 1)) ? 1 : 0 in
+  c25 + c26 + c27 + c28 + c29 + c30 + c31 + c32;
+
 fn toa_selftest() -> int =
-  let passed = toa_selftest_part1() + toa_selftest_part2() in
-  (passed == 24) ? 0 : (24 - passed);
+  let passed = toa_selftest_part1() + toa_selftest_part2() + toa_selftest_part3() in
+  (passed == 32) ? 0 : (32 - passed);
 
 fn main(x: int) -> int = toa_selftest();
