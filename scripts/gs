@@ -864,7 +864,7 @@ ensure_gs_cas_tool() {
   _ct_src="$2"
   shift 2
   _ct_seed="$ROOT/bootstrap/gs-seed.x86_64.elf"
-  _ct_bin="${GS_CAS_DIR:-$ROOT/.gs-cache/cas}/.elf"
+  _ct_bin="${GS_CAS_DIR:-$ROOT/.gs-cache/cas}/$_ct_name.elf"
   if [ ! -x "$_ct_bin" ] || [ "$_ct_src" -nt "$_ct_bin" ]; then
     mkdir -p "$(dirname "$_ct_bin")"
     _ct_tmp="$_ct_bin.tmp.$"
@@ -1269,12 +1269,20 @@ case "$CMD" in
     ensure_gs_cas_tool gs_arena "$ROOT/tools/gs-arena/gs_arena.gs"; exec env -i PATH="" "$_ct_bin" "$@"
     ;;
   dedup)
-    ensure_gs_cas_tool gs_std_dedup_gate_policy "$SCRIPTS_DIR/pure-gs/gs_std_dedup_gate_policy.gs"; exec env -i PATH="" "$_ct_bin" "$@"
+    _dd_src="${GS_CAS_DIR:-$ROOT/.gs-cache/cas}/gs_std_dedup.gs"
+    mkdir -p "$(dirname "$_dd_src")"
+    _dd_p1="$ROOT/tools/gs-std-dedup/dedup-parts/gs_std_dedup_p01.gs"
+    _dd_p2="$ROOT/tools/gs-std-dedup/dedup-parts/gs_std_dedup_p02.gs"
+    [ -f "$_dd_src" ] && [ ! "$_dd_p1" -nt "$_dd_src" ] && [ ! "$_dd_p2" -nt "$_dd_src" ] || cat "$_dd_p1" "$_dd_p2" > "$_dd_src"
+    ensure_gs_cas_tool gs_std_dedup "$_dd_src"; exec env -i PATH="" "$_ct_bin" "$@"
     ;;
   rebuild-kernels)
     exec_target "$SCRIPTS_DIR/pure-gs/gs_rebuild_kernels.elf" "$@"
     ;;
   init)
+    if [ "$#" -eq 0 ]; then
+      echo "GS_INIT=FAIL reason=missing_target_dir usage=scripts/gs init <target-dir> [name]" >&2; exit 2
+    fi
     ensure_gs_cas_tool gs_init "$SCRIPTS_DIR/pure-gs/gs_init.gs" --dep "$ROOT/std/arena.gs"; exec env -i PATH="" "$_ct_bin" "$@"
     ;;
   build)
@@ -1435,6 +1443,27 @@ case "$CMD" in
 
     ;;
   replay)
+    if [ "${1:-}" = "--selftest" ]; then
+      ensure_gs_cas_tool p5_deterministic_replay "$ROOT/pillar5/deterministic-replay/p5_deterministic_replay.gs"
+      _rp_dir="$ROOT/pillar5/deterministic-replay/fixtures"
+      _rp_g="$_rp_dir/golden_trace.tsv"
+      _rp_m="$_rp_dir/mutated_trace.tsv"
+      _rp_t="$_rp_dir/truncated_trace.tsv"
+      if [ ! -f "$_rp_g" ] || [ ! -f "$_rp_m" ] || [ ! -f "$_rp_t" ]; then
+        echo "GS_REPLAY_SELFTEST=FAIL missing_fixture dir=$_rp_dir" >&2; exit 1
+      fi
+      _rp_ok="$(env -i PATH="" "$_ct_bin" "$_rp_g" "$_rp_g")" || { echo "GS_REPLAY_SELFTEST=FAIL golden_mismatch" >&2; exit 1; }
+      printf '%s
+' "$_rp_ok" | grep -q 'P5_REPLAY=PASS' || { echo "GS_REPLAY_SELFTEST=FAIL $_rp_ok" >&2; exit 1; }
+      _rp_mrc=0; env -i PATH="" "$_ct_bin" "$_rp_g" "$_rp_m" >/dev/null || _rp_mrc=$?
+      _rp_trc=0; env -i PATH="" "$_ct_bin" "$_rp_g" "$_rp_t" >/dev/null || _rp_trc=$?
+      if [ "$_rp_mrc" -eq 0 ] || [ "$_rp_trc" -eq 0 ]; then
+        echo "GS_REPLAY_SELFTEST=FAIL negative_bypass mutated_rc=$_rp_mrc truncated_rc=$_rp_trc" >&2; exit 1
+      fi
+      printf 'GS_REPLAY_SELFTEST=PASS golden=PASS mutated_rc=%s truncated_rc=%s
+' "$_rp_mrc" "$_rp_trc"
+      exit 0
+    fi
     ensure_gs_cas_tool gs_replay_cli "$SCRIPTS_DIR/pure-gs/gs_replay_cli.gs" --dep "$ROOT/std/arena.gs"; exec env -i PATH="" "$_ct_bin" "$@"
     ;;
   effect-check)
