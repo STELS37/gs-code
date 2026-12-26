@@ -2,7 +2,8 @@
 // Shared CAS/DAG SHA-256, path, directory, and buffer helpers.
 
 fn ror32(x:int, n:int) -> int =
-  ((x >> n) | (x << (32 - n))) & 4294967295;
+  let u = x & 4294967295 in
+  ((u >> n) | (u << (32 - n))) & 4294967295;
 fn is_hex_ch(c:int) -> int =
   ((c >= 48 && c <= 57) || (c >= 97 && c <= 102)) ? 1 : 0;
 fn ends_with_at(b:int, s_off:int, suf_off:int) -> int =

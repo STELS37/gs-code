@@ -1,4 +1,5 @@
 import "std/slice.gs"
+import "gs_symstore_cas_common.gs"
 
 // Pure-GS zero-libc replacement for tools/gs-symbol-store/symbol_store_core.c
 // Migrated rd64/wr64/rd32/copy_bytes onto std/slice.gs (--dep std/slice.gs).
@@ -365,12 +366,7 @@ fn e_str(b:int, off:int) -> int =
   rc >= (0 - 1000000) ? b : b;
 
 // ---- FIPS 180-4 SHA-256 (outputs 64 lowercase hex + NUL at b+1664) ----
-fn ror32(x:int, n:int) -> int =
-  let u = x & 4294967295 in
-  ((u >> n) | (u << (32 - n))) & 4294967295;
 
-fn sha256_k(i:int) -> int =
-  (i <= 31 ? (i <= 15 ? (i <= 7 ? (i <= 3 ? (i <= 1 ? (i <= 0 ? 1116352408 : 1899447441) : (i <= 2 ? 3049323471 : 3921009573)) : (i <= 5 ? (i <= 4 ? 961987163 : 1508970993) : (i <= 6 ? 2453635748 : 2870763221))) : (i <= 11 ? (i <= 9 ? (i <= 8 ? 3624381080 : 310598401) : (i <= 10 ? 607225278 : 1426881987)) : (i <= 13 ? (i <= 12 ? 1925078388 : 2162078206) : (i <= 14 ? 2614888103 : 3248222580)))) : (i <= 23 ? (i <= 19 ? (i <= 17 ? (i <= 16 ? 3835390401 : 4022224774) : (i <= 18 ? 264347078 : 604807628)) : (i <= 21 ? (i <= 20 ? 770255983 : 1249150122) : (i <= 22 ? 1555081692 : 1996064986))) : (i <= 27 ? (i <= 25 ? (i <= 24 ? 2554220882 : 2821834349) : (i <= 26 ? 2952996808 : 3210313671)) : (i <= 29 ? (i <= 28 ? 3336571891 : 3584528711) : (i <= 30 ? 113926993 : 338241895))))) : (i <= 47 ? (i <= 39 ? (i <= 35 ? (i <= 33 ? (i <= 32 ? 666307205 : 773529912) : (i <= 34 ? 1294757372 : 1396182291)) : (i <= 37 ? (i <= 36 ? 1695183700 : 1986661051) : (i <= 38 ? 2177026350 : 2456956037))) : (i <= 43 ? (i <= 41 ? (i <= 40 ? 2730485921 : 2820302411) : (i <= 42 ? 3259730800 : 3345764771)) : (i <= 45 ? (i <= 44 ? 3516065817 : 3600352804) : (i <= 46 ? 4094571909 : 275423344)))) : (i <= 55 ? (i <= 51 ? (i <= 49 ? (i <= 48 ? 430227734 : 506948616) : (i <= 50 ? 659060556 : 883997877)) : (i <= 53 ? (i <= 52 ? 958139571 : 1322822218) : (i <= 54 ? 1537002063 : 1747873779))) : (i <= 59 ? (i <= 57 ? (i <= 56 ? 1955562222 : 2024104815) : (i <= 58 ? 2227730452 : 2361852424)) : (i <= 61 ? (i <= 60 ? 2428436474 : 2756734187) : (i <= 62 ? 3204031479 : 3329325298))))));
 
 effect(mmap)
 fn sha_load_w(b:int, i:int) -> int =
@@ -424,7 +420,7 @@ fn sha_zero_tail(b:int, i:int) -> int =
   b;
 
 effect(mmap)
-fn sha_full_blk_step(b:int, i:int) -> int =
+fn core_sha_full_blk_step(b:int, i:int) -> int =
   let src = bslice_get_u64_le(b, 176) in
   let nblk = bslice_get_u64_le(b, 184) / 64 in
   i < nblk ? sha_compress(b, src + i * 64) : b;
@@ -438,7 +434,6 @@ fn sha_tail_copy(b:int, i:int) -> int =
   let z = i < rem ? buf_set_byte(b, 1024 + i, buf_byte(b, src + base + i)) : 0 in
   b;
 
-fn hex_ch(v:int) -> int = v < 10 ? (48 + v) : (87 + v);
 
 effect(mmap)
 fn sha_emit_hex(b:int, i:int) -> int =
@@ -460,7 +455,7 @@ fn sha256_hex_at(b:int, src:int, slen:int, dst_hex:int) -> int =
            bslice_put_u64_le(b, 176, src) + bslice_put_u64_le(b, 184, slen) in
   let nblk = slen / 64 in
   let rem = slen - nblk * 64 in
-  let b1 = iterate(sha_full_blk_step, nblk, b) in
+  let b1 = iterate(core_sha_full_blk_step, nblk, b) in
   let b2 = iterate(sha_tail_copy, rem, b1) in
   let z1 = buf_set_byte(b2, 1024 + rem, 128) + bslice_put_u64_le(b2, 168, rem + 1) in
   let b3 = iterate(sha_zero_tail, 64, b2) in
@@ -910,30 +905,11 @@ fn is_keyword(b:int, off:int, len:int) -> int =
    kw_match(b, off, len, 16446, 4) != 0) ? 1 : 0;
 
 // ---- Line & signature scanners on g_fbuf (base = 2097152) or arbitrary base ----
-effect(mmap)
-fn find_nl_step(b:int, _k:int) -> int =
-  let p = bslice_get_u64_le(b, 224) in
-  let end = bslice_get_u64_le(b, 232) in
-  let z = (p < end && buf_byte(b, bslice_get_u64_le(b, 480) + p) != 10) ? bslice_put_u64_le(b, 224, p + 1) : 0 in
-  b;
 
-effect(mmap)
-fn find_nl_wstep(b:int, _k:int) -> int =
-  let p = bslice_get_u64_le(b, 224) in
-  let end = bslice_get_u64_le(b, 232) in
-  p + 8 > end ? b :
-  (let w = buf_u64(b, bslice_get_u64_le(b, 480) + p) in
-   let x = w ^ 723401728380766730 in
-   let m = (x - 72340172838076673) & (x ^ -1) & -9187201950435737472 in
-   m != 0 ? b : (b + (bslice_put_u64_le(b, 224, p + 8) & 0)));
 
 effect(mmap)
 fn find_nl_gen(b:int, base:int, start:int, end:int) -> int =
-  let z = bslice_put_u64_le(b, 480, base) + bslice_put_u64_le(b, 224, start) + bslice_put_u64_le(b, 232, end) in
-  let wsteps = end > start ? ((end - start) >> 3) : 0 in
-  let b0 = wsteps > 0 ? iterate(find_nl_wstep, wsteps, b + (z & 0)) : (b + (z & 0)) in
-  let b1 = (end > start) ? iterate(find_nl_step, 8, b0) : b0 in
-  bslice_get_u64_le(b1, 224);
+  find_nl_scr(b, 4400, base, start, end);
 
 effect(mmap)
 fn strip_comment_step(b:int, i:int) -> int =
@@ -960,32 +936,13 @@ fn line_ends_with_semi_at(b:int, base:int, ls:int, le:int) -> int =
   let eff = bslice_get_u64_le(b2, 208) in
   (eff > ls && buf_byte(b2, base + eff - 1) == 59) ? 1 : 0;
 
-effect(mmap)
-fn find_eq_step(b:int, _k:int) -> int =
-  let p = bslice_get_u64_le(b, 224) in
-  let end = bslice_get_u64_le(b, 232) in
-  let base = bslice_get_u64_le(b, 480) in
-  let z = (p < end && buf_byte(b, base + p) != 61) ? bslice_put_u64_le(b, 224, p + 1) : 0 in
-  b;
 
-effect(mmap)
-fn find_eq_wstep(b:int, _k:int) -> int =
-  let p = bslice_get_u64_le(b, 224) in
-  let end = bslice_get_u64_le(b, 232) in
-  p + 8 > end ? b :
-  (let w = buf_u64(b, bslice_get_u64_le(b, 480) + p) in
-   let x = w ^ 4412750543122677053 in
-   let m = (x - 72340172838076673) & (x ^ -1) & -9187201950435737472 in
-   m != 0 ? b : (b + (bslice_put_u64_le(b, 224, p + 8) & 0)));
 
 effect(mmap)
 fn find_sig_end_at(b:int, base:int, ls:int, le:int) -> int =
-  let z = bslice_put_u64_le(b, 480, base) + bslice_put_u64_le(b, 224, ls) + bslice_put_u64_le(b, 232, le) + bslice_put_u64_le(b, 192, ls) in
-  let wsteps = le > ls ? ((le - ls) >> 3) : 0 in
-  let b0 = wsteps > 0 ? iterate(find_eq_wstep, wsteps, b + (z & 0)) : (b + (z & 0)) in
-  let b1 = iterate(find_eq_step, 8, b0) in
-  let p = bslice_get_u64_le(b1, 224) in
-  let b2 = (let _w = bslice_put_u64_le(b1, 208, p) in iterate(trim_right_step, p - ls, b1)) in
+  let p = find_eq_scr(b, 4400, base, ls, le) in
+  let z = bslice_put_u64_le(b, 480, base) + bslice_put_u64_le(b, 192, ls) + bslice_put_u64_le(b, 208, p) in
+  let b2 = iterate(trim_right_step, p > ls ? (p - ls) : 0, b + (z & 0)) in
   bslice_get_u64_le(b2, 208);
 
 effect(mmap)
