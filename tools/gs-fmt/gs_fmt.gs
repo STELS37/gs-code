@@ -7,9 +7,9 @@ import "std/slice.gs"
 //   gs_fmt check <file.gs|->
 // Exit codes: 0 = OK, 11..16 = lint/balance/effect error, 201 = IO/usage error
 
-fn ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
+fn w27_fmt_ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
 
-fn wr_b(p:int, off:int, v:int) -> int =
+fn w27_fmt_wr_b(p:int, off:int, v:int) -> int =
   let r = buf_set_byte(p, off, v & 255) in (r >= 0) ? p : p;
 
 fn w22_gs_fmt_16aa5b_sget(st:int, slot:int) -> int = bslice_get_u64_le(st, slot * 8);
@@ -59,7 +59,7 @@ fn push_ident_char(st:int, c:int) -> int =
            (ilen < 6 ? w22_gs_fmt_16aa5b_sset(st, 22, (w22_gs_fmt_16aa5b_sget(st, 22) * 256) + c) : st) in
   w22_gs_fmt_16aa5b_sset(u0, 20, ilen + 1);
 
-fn set_err(st:int, code:int) -> int =
+fn w27_fmt_set_err(st:int, code:int) -> int =
   w22_gs_fmt_16aa5b_sget(st, 1) == 0 ? w22_gs_fmt_16aa5b_sset(st, 1, code) : st;
 
 fn lint_byte(st:int, c:int) -> int =
@@ -74,7 +74,7 @@ fn lint_byte(st:int, c:int) -> int =
     let s4 = w22_gs_fmt_16aa5b_sset(s3, 10, 0) in
     let s5 = w22_gs_fmt_16aa5b_sset(s4, 2, w22_gs_fmt_16aa5b_sget(s4, 2) + 1) in
     let s6 = w22_gs_fmt_16aa5b_sset(s5, 3, 0) in
-    let s7 = in_str == 1 ? set_err(s6, 11) : s6 in
+    let s7 = in_str == 1 ? w27_fmt_set_err(s6, 11) : s6 in
     let s8 = w22_gs_fmt_16aa5b_sset(s7, 7, 0) in
     let s9 = w22_gs_fmt_16aa5b_sset(s8, 8, 0) in
     w22_gs_fmt_16aa5b_sset(s9, 18, 1)
@@ -106,15 +106,15 @@ fn lint_byte(st:int, c:int) -> int =
   (gfw16_is_ident_char(c) == 1 && (w22_gs_fmt_16aa5b_sget(s6, 20) > 0 || w22_gs_fmt_16aa5b_is_ident_start(c) == 1)) ? push_ident_char(s6, c) :
   let s7 = flush_ident(s6) in
   c == 40 ? w22_gs_fmt_16aa5b_sset(s7, 4, w22_gs_fmt_16aa5b_sget(s7, 4) + 1) :
-  c == 41 ? (let d = w22_gs_fmt_16aa5b_sget(s7, 4) - 1 in let s8 = d < 0 ? set_err(s7, 12) : s7 in w22_gs_fmt_16aa5b_sset(s8, 4, d)) :
+  c == 41 ? (let d = w22_gs_fmt_16aa5b_sget(s7, 4) - 1 in let s8 = d < 0 ? w27_fmt_set_err(s7, 12) : s7 in w22_gs_fmt_16aa5b_sset(s8, 4, d)) :
   c == 91 ? w22_gs_fmt_16aa5b_sset(s7, 5, w22_gs_fmt_16aa5b_sget(s7, 5) + 1) :
-  c == 93 ? (let d = w22_gs_fmt_16aa5b_sget(s7, 5) - 1 in let s8 = d < 0 ? set_err(s7, 13) : s7 in w22_gs_fmt_16aa5b_sset(s8, 5, d)) :
+  c == 93 ? (let d = w22_gs_fmt_16aa5b_sget(s7, 5) - 1 in let s8 = d < 0 ? w27_fmt_set_err(s7, 13) : s7 in w22_gs_fmt_16aa5b_sset(s8, 5, d)) :
   c == 123 ? w22_gs_fmt_16aa5b_sset(s7, 6, w22_gs_fmt_16aa5b_sget(s7, 6) + 1) :
-  c == 125 ? (let d = w22_gs_fmt_16aa5b_sget(s7, 6) - 1 in let s8 = d < 0 ? set_err(s7, 14) : s7 in w22_gs_fmt_16aa5b_sset(s8, 6, d)) :
+  c == 125 ? (let d = w22_gs_fmt_16aa5b_sget(s7, 6) - 1 in let s8 = d < 0 ? w27_fmt_set_err(s7, 14) : s7 in w22_gs_fmt_16aa5b_sset(s8, 6, d)) :
   s7;
 
 fn lint_step(acc:int, idx:int, st:int) -> int =
-  let c = ub(st + 4096, idx) in
+  let c = w27_fmt_ub(st + 4096, idx) in
   let u = lint_byte(st, c) in acc + (u & 0);
 
 fn run_lint(st:int, n:int) -> int =
@@ -122,18 +122,18 @@ fn run_lint(st:int, n:int) -> int =
   let s1 = w22_gs_fmt_16aa5b_sset(s0, 0, n) in
   let lp = iterate(lint_step, n, 0, s1) in
   let s2 = flush_ident(s1 + (lp & 0)) in
-  let s3 = w22_gs_fmt_16aa5b_sget(s2, 7) != 0 ? set_err(s2, 11) : s2 in
-  let s4 = w22_gs_fmt_16aa5b_sget(s3, 4) != 0 ? set_err(s3, 12) : s3 in
-  let s5 = w22_gs_fmt_16aa5b_sget(s4, 5) != 0 ? set_err(s4, 13) : s4 in
-  let s6 = w22_gs_fmt_16aa5b_sget(s5, 6) != 0 ? set_err(s5, 14) : s5 in
-  let s7 = w22_gs_fmt_16aa5b_sget(s6, 13) > 0 ? set_err(s6, 15) : s6 in
-  let s8 = (w22_gs_fmt_16aa5b_sget(s7, 16) > 0 && w22_gs_fmt_16aa5b_sget(s7, 15) == 0) ? set_err(s7, 16) : s7 in
+  let s3 = w22_gs_fmt_16aa5b_sget(s2, 7) != 0 ? w27_fmt_set_err(s2, 11) : s2 in
+  let s4 = w22_gs_fmt_16aa5b_sget(s3, 4) != 0 ? w27_fmt_set_err(s3, 12) : s3 in
+  let s5 = w22_gs_fmt_16aa5b_sget(s4, 5) != 0 ? w27_fmt_set_err(s4, 13) : s4 in
+  let s6 = w22_gs_fmt_16aa5b_sget(s5, 6) != 0 ? w27_fmt_set_err(s5, 14) : s5 in
+  let s7 = w22_gs_fmt_16aa5b_sget(s6, 13) > 0 ? w27_fmt_set_err(s6, 15) : s6 in
+  let s8 = (w22_gs_fmt_16aa5b_sget(s7, 16) > 0 && w22_gs_fmt_16aa5b_sget(s7, 15) == 0) ? w27_fmt_set_err(s7, 16) : s7 in
   w22_gs_fmt_16aa5b_sget(s8, 1);
 
 // Output helpers
 fn w22_gs_fmt_16aa5b_ob_put(st:int, c:int) -> int =
   let p = w22_gs_fmt_16aa5b_sget(st, 25) in
-  let u = wr_b(st + 1024, p, c) in
+  let u = w27_fmt_wr_b(st + 1024, p, c) in
   w22_gs_fmt_16aa5b_sset(st + (u & 0), 25, p + 1);
 
 fn w22_gs_fmt_16aa5b_ob_put4(st:int, a:int, b:int, c:int, d:int) -> int =
@@ -142,14 +142,14 @@ fn w22_gs_fmt_16aa5b_ob_put4(st:int, a:int, b:int, c:int, d:int) -> int =
 fn w22_gs_fmt_16aa5b_rev_digit_step(acc:int, i:int, st:int) -> int =
   acc < 0 ? acc :
   let cnt = w22_gs_fmt_16aa5b_sget(st, 26) in
-  let u0 = wr_b(st + 1536, cnt, 48 + (acc % 10)) in
+  let u0 = w27_fmt_wr_b(st + 1536, cnt, 48 + (acc % 10)) in
   let u1 = w22_gs_fmt_16aa5b_sset(st + (u0 & 0), 26, cnt + 1) in
   let next = acc / 10 in
   next == 0 ? ((0 - 1) + (u1 & 0)) : (next + (u1 & 0));
 
 fn w22_gs_fmt_16aa5b_emit_rev_step(acc:int, i:int, st:int) -> int =
   let cnt = w22_gs_fmt_16aa5b_sget(st, 26) in
-  let ch = ub(st + 1536, cnt - 1 - i) in
+  let ch = w27_fmt_ub(st + 1536, cnt - 1 - i) in
   let u = w22_gs_fmt_16aa5b_ob_put(st, ch) in acc + (u & 0);
 
 fn w22_gs_fmt_16aa5b_ob_put_int(st:int, v:int) -> int =
@@ -194,16 +194,16 @@ fn w22_gs_fmt_16aa5b_emit_report(st:int, rc:int) -> int =
 
 // Selftest helpers
 fn buf_put4(buf:int, off:int, a:int, b:int, c:int, d:int) -> int =
-  let p0 = wr_b(buf, off, a) in
-  let p1 = wr_b(p0, off + 1, b) in
-  let p2 = wr_b(p1, off + 2, c) in
-  let p3 = wr_b(p2, off + 3, d) in off + 4 + (p3 & 0);
+  let p0 = w27_fmt_wr_b(buf, off, a) in
+  let p1 = w27_fmt_wr_b(p0, off + 1, b) in
+  let p2 = w27_fmt_wr_b(p1, off + 2, c) in
+  let p3 = w27_fmt_wr_b(p2, off + 3, d) in off + 4 + (p3 & 0);
 
 fn w22_gs_fmt_16aa5b_st_check(st:int, cond:int) -> int =
   cond == 1 ? w22_gs_fmt_16aa5b_sset(st, 32, w22_gs_fmt_16aa5b_sget(st, 32) + 1) : w22_gs_fmt_16aa5b_sset(st, 33, w22_gs_fmt_16aa5b_sget(st, 33) + 1);
 
 effect(write, mmap)
-fn run_selftest(st:int) -> int =
+fn w27_fmt_run_selftest(st:int) -> int =
   let s0 = w22_gs_fmt_16aa5b_sset(w22_gs_fmt_16aa5b_sset(st, 32, 0), 33, 0) in
   let b = s0 + 4096 in
   // T1: valid fn f(x)=x+1;
@@ -218,7 +218,7 @@ fn run_selftest(st:int) -> int =
   let p2 = buf_put4(b, p1, 102, 110, 32, 32) in
   let p3 = buf_put4(b, p2, 102, 40, 120, 41) in
   let p4 = buf_put4(b, p3, 61, 120, 43, 49) in
-  let p5 = wr_b(b, p4, 59) in
+  let p5 = w27_fmt_wr_b(b, p4, 59) in
   let r2 = run_lint(s1 + (p5 & 0), p4 + 1) in
   let s2 = w22_gs_fmt_16aa5b_st_check(s1, (r2 == 0 && w22_gs_fmt_16aa5b_sget(s1, 17) == h1) ? 1 : 0) in
   // T3: unbalanced '(' -> 12
@@ -248,7 +248,7 @@ fn run_selftest(st:int) -> int =
   let r9 = run_lint(s8, e3) in
   let s9 = w22_gs_fmt_16aa5b_st_check(s8, (r9 == 0 && w22_gs_fmt_16aa5b_sget(s8, 15) == 1 && w22_gs_fmt_16aa5b_sget(s8, 16) == 1) ? 1 : 0) in
   // T10: control byte 0x01 -> 15
-  let c0 = wr_b(b, 0, 1) in
+  let c0 = w27_fmt_wr_b(b, 0, 1) in
   let s10 = w22_gs_fmt_16aa5b_st_check(s9, run_lint(s9 + (c0 & 0), 1) == 15 ? 1 : 0) in
   let pass = w22_gs_fmt_16aa5b_sget(s10, 32) in
   let fail = w22_gs_fmt_16aa5b_sget(s10, 33) in
@@ -271,7 +271,7 @@ fn w22_gs_fmt_16aa5b_read_all_step(acc:int, i:int, st:int) -> int =
   n <= 0 ? (let u = w22_gs_fmt_16aa5b_sset(st, 24, 1) in acc + (u & 0)) : acc + n;
 
 fn w22_gs_fmt_16aa5b_is_selftest_arg(p:int) -> int =
-  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 115 && ub(p, 3) == 101) ? 1 : 0;
+  (w27_fmt_ub(p, 0) == 45 && w27_fmt_ub(p, 1) == 45 && w27_fmt_ub(p, 2) == 115 && w27_fmt_ub(p, 3) == 101) ? 1 : 0;
 
 effect(openat, read, close, write, mmap, exit_group)
 fn main(argc_dummy:int) -> int =
@@ -280,12 +280,12 @@ fn main(argc_dummy:int) -> int =
   let st = sys_mmap_rw(1048576) in
   st < 0 ? sys_exit(201) :
   w22_gs_fmt_16aa5b_is_selftest_arg(cli_argv_ptr(1)) == 1 ? (
-    let rc = run_selftest(st) in
+    let rc = w27_fmt_run_selftest(st) in
     sys_exit(rc)
   ) :
   argc < 3 ? sys_exit(201) :
   let path = cli_argv_ptr(2) in
-  let is_stdin = (ub(path, 0) == 45 && ub(path, 1) == 0) ? 1 : 0 in
+  let is_stdin = (w27_fmt_ub(path, 0) == 45 && w27_fmt_ub(path, 1) == 0) ? 1 : 0 in
   let fd = is_stdin == 1 ? 0 : sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? sys_exit(201) :
   let s0 = w22_gs_fmt_16aa5b_sset(w22_gs_fmt_16aa5b_sset(st, 23, fd), 24, 0) in

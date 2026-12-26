@@ -26,11 +26,11 @@ fn sh_b64_sextet(c:int) -> int =
 fn sh_b64_pad2_ok(s1:int) -> int = (s1 >= 0 && (s1 % 16) == 0) ? 1 : 0;
 fn sh_b64_pad1_ok(s2:int) -> int = (s2 >= 0 && (s2 % 4) == 0) ? 1 : 0;
 
-effect(openat) fn fx_open_ro(p:int) -> int = sys_openat(0 - 100, p, 0, 0);
-effect(read)   fn fx_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
-effect(write)  fn fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
-effect(close)  fn fx_close(fd:int) -> int = sys_close(fd);
-effect(mmap)   fn fx_mmap_rw(n:int) -> int = sys_mmap_rw(n);
+effect(openat) fn w27_subh_fx_open_ro(p:int) -> int = sys_openat(0 - 100, p, 0, 0);
+effect(read)   fn w27_subh_fx_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
+effect(write)  fn w27_subh_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
+effect(close)  fn w27_subh_fx_close(fd:int) -> int = sys_close(fd);
+effect(mmap)   fn w27_subh_fx_mmap_rw(n:int) -> int = sys_mmap_rw(n);
 
 effect(mmap) fn sh_cb(p:int, i:int) -> int = buf_byte(p, i) & 255;
 effect(mmap) fn sh_wb(p:int, i:int, v:int) -> int = let r = buf_set_byte(p, i, v & 255) in r & 0;
@@ -86,11 +86,11 @@ fn sh_rev_copy(i:int, k:int, dst:int, tmp:int, n:int) -> int =
 
 effect(write, mmap)
 fn sh_write_u64(fd:int, v:int, tmp:int, out:int) -> int =
-  v == 0 ? (let u = sh_wb(out, 0, 48) in fx_write(fd, out, 1) + u) :
+  v == 0 ? (let u = sh_wb(out, 0, 48) in w27_subh_fx_write(fd, out, 1) + u) :
   let acc = iterate(sh_fmt_rev, 24, v << 16, tmp) in
   let n = acc & 65535 in
   let u = iterate(sh_rev_copy, n + 1, 0, out, tmp, n) in
-  fx_write(fd, out, n) + (u & 0);
+  w27_subh_fx_write(fd, out, n) + (u & 0);
 
 effect(mmap)
 fn sh_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
@@ -253,16 +253,16 @@ fn sh_is_selftest_arg(p:int, n:int) -> int =
 
 effect(openat, read, write, close, mmap, exit_group)
 fn main() -> int =
-  let mem = fx_mmap_rw(1048576) in
+  let mem = w27_subh_fx_mmap_rw(1048576) in
   let argc = cli_argc() in
   argc < 2 ? (let u = sys_write(2, "Usage: gs_subs_health.elf [--selftest | <payload_file> [min_uris]]\n", 67) in 2 + (u & 0)) :
   let alen = sh_argv_copy(1, mem) in
   sh_is_selftest_arg(mem, alen) == 1 ? sh_selftest(mem) :
   let min_uris = argc >= 3 ? (let ml = sh_argv_copy(2, mem + 4096) in sh_parse_min_uris(mem + 4096, ml)) : 5 in
-  let fd = fx_open_ro(mem) in
+  let fd = w27_subh_fx_open_ro(mem) in
   fd < 0 ? (let u = sys_write(2, "status=fail code=410 reason=open_failed action=kept_old\n", 56) in 2 + (u & 0)) :
-  let n = fx_read(fd, mem + 8192, 262140) in
-  let uc = fx_close(fd) in
+  let n = w27_subh_fx_read(fd, mem + 8192, 262140) in
+  let uc = w27_subh_fx_close(fd) in
   let code = sh_eval_buf(mem, mem + 8192, n < 0 ? 0 : n, min_uris) in
   let got = sh_get(mem + 5120, 24) in
   let ue = sh_emit_diag(mem, code, got, min_uris) in

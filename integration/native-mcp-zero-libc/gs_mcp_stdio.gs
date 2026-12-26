@@ -2,23 +2,23 @@
 // Zero recursion, zero DCE, DET=true, INTERP=0 DYN_SEC=0 NEEDED=0.
 // pool_bytes=3643 chunks=152
 
-effect(openat)     fn fx_open_ro(p:int) -> int = sys_openat(0 - 100, p, 655360, 0);
-effect(openat)     fn fx_open_dir(p:int) -> int = sys_openat(0 - 100, p, 720896, 0);
-effect(read)       fn fx_read(fd:int, p:int, n:int) -> int = sys_read(fd, p, n);
+effect(openat)     fn w27_mcps_fx_open_ro(p:int) -> int = sys_openat(0 - 100, p, 655360, 0);
+effect(openat)     fn w27_mcps_fx_open_dir(p:int) -> int = sys_openat(0 - 100, p, 720896, 0);
+effect(read)       fn w27_mcps_fx_read(fd:int, p:int, n:int) -> int = sys_read(fd, p, n);
 effect(read)       fn fx_lseek_end(fd:int) -> int = sys_lseek(fd, 0, 2);
-effect(write)      fn fx_write(fd:int, p:int, n:int) -> int = sys_write(fd, p, n);
-effect(close)      fn fx_close(fd:int) -> int = sys_close(fd);
-effect(read)       fn fx_getdents64(fd:int, p:int, n:int) -> int = sys_getdents64(fd, p, n);
-effect(proc)       fn fx_pipe2(fds:int, fl:int) -> int = sys_pipe2(fds, fl);
-effect(proc)       fn fx_dup2(o:int, n:int) -> int = sys_dup2(o, n);
-effect(proc)       fn fx_fork() -> int = sys_fork();
-effect(proc)       fn fx_execve(p:int, av:int, ev:int) -> int = sys_execve(p, av, ev);
-effect(proc)       fn fx_wait4(pid:int, st:int) -> int = sys_wait4(pid, st, 0, 0);
-effect(exit_group) fn fx_exit(c:int) -> int = sys_exit(c);
+effect(write)      fn w27_mcps_fx_write(fd:int, p:int, n:int) -> int = sys_write(fd, p, n);
+effect(close)      fn w27_mcps_fx_close(fd:int) -> int = sys_close(fd);
+effect(read)       fn w27_mcps_fx_getdents64(fd:int, p:int, n:int) -> int = sys_getdents64(fd, p, n);
+effect(proc)       fn w27_mcps_fx_pipe2(fds:int, fl:int) -> int = sys_pipe2(fds, fl);
+effect(proc)       fn w27_mcps_fx_dup2(o:int, n:int) -> int = sys_dup2(o, n);
+effect(proc)       fn w27_mcps_fx_fork() -> int = sys_fork();
+effect(proc)       fn w27_mcps_fx_execve(p:int, av:int, ev:int) -> int = sys_execve(p, av, ev);
+effect(proc)       fn w27_mcps_fx_wait4(pid:int, st:int) -> int = sys_wait4(pid, st, 0, 0);
+effect(exit_group) fn w27_mcps_fx_exit(c:int) -> int = sys_exit(c);
 
 fn ld8(b:int, off:int) -> int = buf_byte(b, off);
 fn st8(b:int, off:int, v:int) -> int = buf_set_byte(b, off, v & 255);
-fn wr64_step(acc:int, i:int, b:int, off:int, v:int) -> int =
+fn w27_mcps_wr64_step(acc:int, i:int, b:int, off:int, v:int) -> int =
   acc + buf_set_byte(b, off + i, (v >> (i << 3)) & 255);
 
 fn ls(b:int, slot:int) -> int = bslice_get_u64_le(b, 8192 + slot * 8);
@@ -295,8 +295,8 @@ fn init_spec_pool(b:int) -> int = spg_0(b) + spg_1(b) + spg_2(b) + spg_3(b) + sp
 
 
 // Character classifiers
-fn is_ws(c:int) -> int = (c == 32 || c == 9 || c == 13 || c == 10) ? 1 : 0;
-fn is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
+fn w27_mcps_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 13 || c == 10) ? 1 : 0;
+fn w27_mcps_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 fn is_alnum_u(c:int) -> int = ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57) || c == 95) ? 1 : 0;
 
 // String helpers using slots 0..7
@@ -412,15 +412,15 @@ fn is_valid_qfile(b:int, off:int) -> int =
 effect(write) fn step_write_all(b:int, i:int) -> int =
   let off = ls(b, 10), rem = ls(b, 11) - off in
   let z = (rem <= 0 || ls(b, 12) != 0) ? 0 : (
-    let w = fx_write(1, b + ls(b, 13) + off, rem) in
+    let w = w27_mcps_fx_write(1, b + ls(b, 13) + off, rem) in
     w <= 0 ? ss(b, 12, 1) : ss(b, 10, off + w)
   ) in b;
-effect(write) fn write_all(b:int, off:int, ln:int) -> int =
+effect(write) fn w27_mcps_write_all(b:int, off:int, ln:int) -> int =
   ln <= 0 ? 0 :
   let z = ss(b, 10, 0) + ss(b, 11, ln) + ss(b, 12, 0) + ss(b, 13, off) in
   let z1 = z != 999999999 ? iterate(step_write_all, 64, b) : 0 in
   z1 != 999999999 ? ls(b, 10) : 0;
-effect(write) fn write_z(b:int, off:int, cap:int) -> int = write_all(b, off, slen(b, off, cap));
+effect(write) fn write_z(b:int, off:int, cap:int) -> int = w27_mcps_write_all(b, off, slen(b, off, cap));
 
 // json_escape (slots 14..16): src, src_len, out_pos
 fn step_jesc(b:int, i:int) -> int =
@@ -444,23 +444,23 @@ fn w23_gs_mcp_stdio_9e7764_json_escape(b:int, src:int, slen_v:int) -> int =
 
 // send helpers
 effect(write) fn send_error(b:int, has_id:int, code_off:int, code_len:int, msg_off:int, msg_len:int) -> int =
-  let w0 = fx_write(1, b + 0, 22) in
-  let w1 = w0 != 999999999 ? (has_id == 1 ? write_z(b, 10352, 128) : fx_write(1, b + 23, 4)) : 0 in
-  let w2 = w1 != 999999999 ? fx_write(1, b + 28, 17) : 0 in
-  let w3 = w2 != 999999999 ? fx_write(1, b + code_off, code_len) : 0 in
-  let w4 = w3 != 999999999 ? fx_write(1, b + 46, 12) : 0 in
-  let w5 = w4 != 999999999 ? fx_write(1, b + msg_off, msg_len) : 0 in
-  let w6 = w5 != 999999999 ? fx_write(1, b + 59, 4) : 0 in
+  let w0 = w27_mcps_fx_write(1, b + 0, 22) in
+  let w1 = w0 != 999999999 ? (has_id == 1 ? write_z(b, 10352, 128) : w27_mcps_fx_write(1, b + 23, 4)) : 0 in
+  let w2 = w1 != 999999999 ? w27_mcps_fx_write(1, b + 28, 17) : 0 in
+  let w3 = w2 != 999999999 ? w27_mcps_fx_write(1, b + code_off, code_len) : 0 in
+  let w4 = w3 != 999999999 ? w27_mcps_fx_write(1, b + 46, 12) : 0 in
+  let w5 = w4 != 999999999 ? w27_mcps_fx_write(1, b + msg_off, msg_len) : 0 in
+  let w6 = w5 != 999999999 ? w27_mcps_fx_write(1, b + 59, 4) : 0 in
   w6 != 999999999 ? 1 : 0;
 
 effect(write) fn send_tool_text(b:int, src:int, tlen:int, is_err:int) -> int =
   let elen = w23_gs_mcp_stdio_9e7764_json_escape(b, src, tlen) in
-  let w0 = fx_write(1, b + 0, 22) in
+  let w0 = w27_mcps_fx_write(1, b + 0, 22) in
   let w1 = w0 != 999999999 ? write_z(b, 10352, 128) : 0 in
-  let w2 = w1 != 999999999 ? fx_write(1, b + 64, 45) : 0 in
-  let w3 = w2 != 999999999 ? write_all(b, 278528, elen) : 0 in
-  let w4 = w3 != 999999999 ? fx_write(1, b + 110, 14) : 0 in
-  let w5 = w4 != 999999999 ? (is_err == 1 ? fx_write(1, b + 125, 7) : fx_write(1, b + 133, 8)) : 0 in
+  let w2 = w1 != 999999999 ? w27_mcps_fx_write(1, b + 64, 45) : 0 in
+  let w3 = w2 != 999999999 ? w27_mcps_write_all(b, 278528, elen) : 0 in
+  let w4 = w3 != 999999999 ? w27_mcps_fx_write(1, b + 110, 14) : 0 in
+  let w5 = w4 != 999999999 ? (is_err == 1 ? w27_mcps_fx_write(1, b + 125, 7) : w27_mcps_fx_write(1, b + 133, 8)) : 0 in
   w5 != 999999999 ? 1 : 0;
 
 // Buffered stdin read_line:
@@ -469,7 +469,7 @@ effect(read) fn step_rline(b:int, i:int) -> int =
   let z = ls(b, 23) != 0 ? 0 : (
     let ip = ls(b, 20), il = ls(b, 21) in
     ip >= il ? (
-      let r = fx_read(0, b + 49152, 65536) in
+      let r = w27_mcps_fx_read(0, b + 49152, 65536) in
       r <= 0 ? (
         let n = ls(b, 22) in
         n == 0 ? ss(b, 23, 2) : (st8(b, 114688 + n, 0) + ss(b, 23, 1))
@@ -483,7 +483,7 @@ effect(read) fn step_rline(b:int, i:int) -> int =
       ) : 0
     )
   ) in b;
-effect(read) fn read_line(b:int) -> int =
+effect(read) fn w27_mcps_read_line(b:int) -> int =
   let z = ss(b, 22, 0) + ss(b, 23, 0) in
   let z1 = z != 999999999 ? iterate(step_rline, 66000, b) : 0 in
   (z1 != 999999999 && ls(b, 23) == 1) ? ls(b, 22) : (0 - 1);
@@ -496,10 +496,10 @@ fn step_fkey(b:int, i:int) -> int =
   let z = (ls(b, 37) != 0 || i >= jlen) ? 0 : (
     let c = ld8(b, joff + i) in
     st == 4 ? (
-      is_ws(c) == 1 ? 0 : (ss(b, 38, joff + i) + ss(b, 37, 1))
+      w27_mcps_is_ws(c) == 1 ? 0 : (ss(b, 38, joff + i) + ss(b, 37, 1))
     ) :
     st == 3 ? (
-      is_ws(c) == 1 ? 0 : c == 58 ? ss(b, 34, 4) : ss(b, 34, 0)
+      w27_mcps_is_ws(c) == 1 ? 0 : c == 58 ? ss(b, 34, 4) : ss(b, 34, 0)
     ) :
     st == 2 ? (
       ls(b, 36) == 1 ? (ss(b, 36, 0) + ss(b, 40, 0)) :
@@ -570,7 +570,7 @@ fn step_rid_str(b:int, i:int) -> int =
 fn step_rid_num(b:int, i:int) -> int =
   let p = ls(b, 44), o = ls(b, 46) in
   let c = ld8(b, p) in
-  let z = (ls(b, 47) != 0 || is_digit(c) == 0 || o + 1 >= 128) ? ss(b, 47, 1) : (
+  let z = (ls(b, 47) != 0 || w27_mcps_is_digit(c) == 0 || o + 1 >= 128) ? ss(b, 47, 1) : (
     let w1 = st8(b, 10352 + o, c) in
     let w2 = w1 != 999999999 ? ss(b, 46, o + 1) : 0 in
     w2 != 999999999 ? ss(b, 44, p + 1) : 0
@@ -583,7 +583,7 @@ fn ext_raw_id(b:int, val_off:int) -> int =
     let z1 = z != 999999999 ? iterate(step_rid_str, 128, b) : 0 in
     (z1 != 999999999 && ls(b, 47) == 1) ? 1 : 0
   ) :
-  (c0 == 45 || is_digit(c0) == 1) ? (
+  (c0 == 45 || w27_mcps_is_digit(c0) == 1) ? (
     let d0 = c0 == 45 ? 1 : 0 in
     let z0 = c0 == 45 ? st8(b, 10352, 45) : 0 in
     let z1 = z0 != 999999999 ? ss(b, 44, val_off + d0) : 0 in
@@ -604,34 +604,34 @@ effect(read) fn step_cap_read(b:int, i:int) -> int =
   let tot = ls(b, 51), rfd = ls(b, 50) in
   let z = ls(b, 52) != 0 ? 0 : (
     tot + 1 >= 49152 ? (
-      let d = fx_read(rfd, b + 11520, 512) in
+      let d = w27_mcps_fx_read(rfd, b + 11520, 512) in
       d <= 0 ? ss(b, 52, 1) : 0
     ) : (
-      let r = fx_read(rfd, b + 180224 + tot, 49151 - tot) in
+      let r = w27_mcps_fx_read(rfd, b + 180224 + tot, 49151 - tot) in
       r <= 0 ? ss(b, 52, 1) : ss(b, 51, tot + r)
     )
   ) in b;
 effect(read, write, close, proc, exit_group) fn run_exec_argv(b:int, prog_off:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 10240, 0) + bslice_put_u64_le_ret(b, 10336, 0) in
-  let pr = z0 != 999999999 ? fx_pipe2(b + 10240, 524288) : (0 - 1) in
+  let pr = z0 != 999999999 ? w27_mcps_fx_pipe2(b + 10240, 524288) : (0 - 1) in
   pr < 0 ? (0 - 1) :
   let fd0 = bslice_get_u32_le(b, 10240), fd1 = bslice_get_u32_le(b, 10240 + 4) in
-  let pid = fx_fork() in
-  pid < 0 ? ((fx_close(fd0) + fx_close(fd1)) != 999999999 ? (0 - 1) : (0 - 1)) :
+  let pid = w27_mcps_fx_fork() in
+  pid < 0 ? ((w27_mcps_fx_close(fd0) + w27_mcps_fx_close(fd1)) != 999999999 ? (0 - 1) : (0 - 1)) :
   pid == 0 ? (
-    let c0 = fx_close(fd0) in
-    let d1 = c0 != 999999999 ? fx_dup2(fd1, 1) : 0 in
-    let d2 = d1 != 999999999 ? fx_dup2(fd1, 2) : 0 in
-    let c1 = d2 != 999999999 ? fx_close(fd1) : 0 in
-    let ex = c1 != 999999999 ? fx_execve(b + prog_off, b + 10272, b + 10336) : 0 in
-    ex != 999999999 ? fx_exit(127) : fx_exit(127)
+    let c0 = w27_mcps_fx_close(fd0) in
+    let d1 = c0 != 999999999 ? w27_mcps_fx_dup2(fd1, 1) : 0 in
+    let d2 = d1 != 999999999 ? w27_mcps_fx_dup2(fd1, 2) : 0 in
+    let c1 = d2 != 999999999 ? w27_mcps_fx_close(fd1) : 0 in
+    let ex = c1 != 999999999 ? w27_mcps_fx_execve(b + prog_off, b + 10272, b + 10336) : 0 in
+    ex != 999999999 ? w27_mcps_fx_exit(127) : w27_mcps_fx_exit(127)
   ) :
-  let cp = fx_close(fd1) in
+  let cp = w27_mcps_fx_close(fd1) in
   let s0 = cp != 999999999 ? (ss(b, 50, fd0) + ss(b, 51, 0) + ss(b, 52, 0)) : 0 in
   let s1 = s0 != 999999999 ? iterate(step_cap_read, 512, b) : 0 in
   let tot = ls(b, 51) in
-  let z1 = s1 != 999999999 ? (st8(b, 180224 + tot, 0) + fx_close(fd0) + bslice_put_u64_le_ret(b, 10256, 0)) : 0 in
-  let wr = z1 != 999999999 ? fx_wait4(pid, b + 10256) : (0 - 1) in
+  let z1 = s1 != 999999999 ? (st8(b, 180224 + tot, 0) + w27_mcps_fx_close(fd0) + bslice_put_u64_le_ret(b, 10256, 0)) : 0 in
+  let wr = z1 != 999999999 ? w27_mcps_fx_wait4(pid, b + 10256) : (0 - 1) in
   let st = bslice_get_u32_le(b, 10256) in
   let z2 = wr != 999999999 ? ss(b, 53, tot) : 0 in
   z2 != 999999999 ? ((st & 127) != 0 ? (128 + (st & 127)) : ((st >> 8) & 255)) : (0 - 1);
@@ -640,24 +640,24 @@ effect(read, write, close, proc, exit_group) fn run_exec_argv(b:int, prog_off:in
 effect(read) fn step_rf_read(b:int, i:int) -> int =
   let tot = ls(b, 54) in
   let z = (ls(b, 55) != 0 || tot + 1 >= 49152) ? 0 : (
-    let r = fx_read(ls(b, 56), b + 229376 + tot, 49151 - tot) in
+    let r = w27_mcps_fx_read(ls(b, 56), b + 229376 + tot, 49151 - tot) in
     r <= 0 ? ss(b, 55, 1) : ss(b, 54, tot + r)
   ) in b;
 effect(openat, read, close) fn read_file_rel(b:int, rel_off:int, alt_off:int) -> int =
-  let fd1 = fx_open_ro(b + rel_off) in
-  let fd = (fd1 < 0 && alt_off > 0) ? fx_open_ro(b + alt_off) : fd1 in
+  let fd1 = w27_mcps_fx_open_ro(b + rel_off) in
+  let fd = (fd1 < 0 && alt_off > 0) ? w27_mcps_fx_open_ro(b + alt_off) : fd1 in
   fd < 0 ? (0 - 1) :
   let z0 = ss(b, 56, fd) + ss(b, 54, 0) + ss(b, 55, 0) in
   let z1 = z0 != 999999999 ? iterate(step_rf_read, 512, b) : 0 in
-  let cl = z1 != 999999999 ? fx_close(fd) : 0 in
+  let cl = z1 != 999999999 ? w27_mcps_fx_close(fd) : 0 in
   let z2 = cl != 999999999 ? st8(b, 229376 + ls(b, 54), 0) : 0 in
   z2 != 999999999 ? 0 : (0 - 1);
 
 effect(openat, read, close) fn file_size_rel(b:int, rel_off:int) -> int =
-  let fd = fx_open_ro(b + rel_off) in
+  let fd = w27_mcps_fx_open_ro(b + rel_off) in
   fd < 0 ? (0 - 1) :
   let sz = fx_lseek_end(fd) in
-  let cl = sz != 999999999 ? fx_close(fd) : 0 in
+  let cl = sz != 999999999 ? w27_mcps_fx_close(fd) : 0 in
   cl != 999999999 ? sz : (0 - 1);
 
 // Non-recursive count_mjs_dir using explicit stack depth 0..6
@@ -674,9 +674,9 @@ effect(openat, read, close) fn step_dir_walk(b:int, i:int) -> int =
   let z = (ls(b, 63) != 0 || d < 0) ? 0 : (
     let fd = d_fd(b, d), pos = d_pos(b, d), nr = d_nr(b, d) in
     pos >= nr ? (
-      let r = fx_getdents64(fd, b + 19712 + d * 4096, 4096) in
+      let r = w27_mcps_fx_getdents64(fd, b + 19712 + d * 4096, 4096) in
       r <= 0 ? (
-        let cl = fx_close(fd) in
+        let cl = w27_mcps_fx_close(fd) in
         cl != 999999999 ? (ss(b, 60, d - 1) + (d == 0 ? ss(b, 63, 1) : 0)) : 0
       ) : (set_d_pos(b, d, 0) + set_d_nr(b, d, r))
     ) : (
@@ -691,7 +691,7 @@ effect(openat, read, close) fn step_dir_walk(b:int, i:int) -> int =
           let dst = 16128 + (d + 1) * 512 in
           let p0 = copy_str(b, dst, 16128 + d * 512, 510) in
           let p1 = p0 < 509 ? (st8(b, dst + p0, 47) + copy_str(b, dst + p0 + 1, nm, 510 - p0)) : 0 in
-          let sfd = p1 > 0 ? fx_open_dir(b + dst) : (0 - 1) in
+          let sfd = p1 > 0 ? w27_mcps_fx_open_dir(b + dst) : (0 - 1) in
           sfd >= 0 ? (set_d_fd(b, d + 1, sfd) + set_d_pos(b, d + 1, 0) + set_d_nr(b, d + 1, 0) + ss(b, 60, d + 1)) : 0
         ) : 0
       ) :
@@ -701,7 +701,7 @@ effect(openat, read, close) fn step_dir_walk(b:int, i:int) -> int =
 
 effect(openat, read, close) fn count_mjs_dir(b:int, path_off:int, rec:int) -> int =
   let c0 = copy_str(b, 16128, path_off, 510) in
-  let fd = c0 != 999999999 ? fx_open_dir(b + 16128) : (0 - 1) in
+  let fd = c0 != 999999999 ? w27_mcps_fx_open_dir(b + 16128) : (0 - 1) in
   fd < 0 ? 0 :
   let z0 = set_d_fd(b, 0, fd) + set_d_pos(b, 0, 0) + set_d_nr(b, 0, 0) + ss(b, 60, 0) + ss(b, 61, rec) + ss(b, 62, 0) + ss(b, 63, 0) in
   let z1 = z0 != 999999999 ? iterate(step_dir_walk, 10000, b) : 0 in
@@ -774,19 +774,19 @@ effect(openat, read, close) fn build_znode_summary(b:int) -> int =
   buf_app_u64(b, 12032, p6, 4096, tot);
 
 effect(write) fn write_tools_list(b:int) -> int =
-  let w0 = fx_write(1, b + 0, 22) in
+  let w0 = w27_mcps_fx_write(1, b + 0, 22) in
   let w1 = w0 != 999999999 ? write_z(b, 10352, 128) : 0 in
-  let t0 = w1 != 999999999 ? fx_write(1, b + 608, 20) : 0 in let t1 = t0 != 999999999 ? fx_write(1, b + 629, 153) : 0 in let t2 = t1 != 999999999 ? fx_write(1, b + 783, 163) : 0 in let t3 = t2 != 999999999 ? fx_write(1, b + 947, 173) : 0 in let t4 = t3 != 999999999 ? fx_write(1, b + 1121, 178) : 0 in let t5 = t4 != 999999999 ? fx_write(1, b + 1300, 182) : 0 in let t6 = t5 != 999999999 ? fx_write(1, b + 1483, 195) : 0 in let t7 = t6 != 999999999 ? fx_write(1, b + 1679, 275) : 0 in let t8 = t7 != 999999999 ? fx_write(1, b + 1955, 237) : 0 in let t9 = t8 != 999999999 ? fx_write(1, b + 2193, 218) : 0 in let tc = t9 != 999999999 ? fx_write(1, b + 393216, 1003) : 0 in let ts = tc != 999999999 ? fx_write(1, b + 395836, 222) : 0 in let tsp = ts != 999999999 ? fx_write(1, b + 396223, 173) : 0 in let t10 = tsp != 999999999 ? fx_write(1, b + 2412, 4) : 0 in
+  let t0 = w1 != 999999999 ? w27_mcps_fx_write(1, b + 608, 20) : 0 in let t1 = t0 != 999999999 ? w27_mcps_fx_write(1, b + 629, 153) : 0 in let t2 = t1 != 999999999 ? w27_mcps_fx_write(1, b + 783, 163) : 0 in let t3 = t2 != 999999999 ? w27_mcps_fx_write(1, b + 947, 173) : 0 in let t4 = t3 != 999999999 ? w27_mcps_fx_write(1, b + 1121, 178) : 0 in let t5 = t4 != 999999999 ? w27_mcps_fx_write(1, b + 1300, 182) : 0 in let t6 = t5 != 999999999 ? w27_mcps_fx_write(1, b + 1483, 195) : 0 in let t7 = t6 != 999999999 ? w27_mcps_fx_write(1, b + 1679, 275) : 0 in let t8 = t7 != 999999999 ? w27_mcps_fx_write(1, b + 1955, 237) : 0 in let t9 = t8 != 999999999 ? w27_mcps_fx_write(1, b + 2193, 218) : 0 in let tc = t9 != 999999999 ? w27_mcps_fx_write(1, b + 393216, 1003) : 0 in let ts = tc != 999999999 ? w27_mcps_fx_write(1, b + 395836, 222) : 0 in let tsp = ts != 999999999 ? w27_mcps_fx_write(1, b + 396223, 173) : 0 in let t10 = tsp != 999999999 ? w27_mcps_fx_write(1, b + 2412, 4) : 0 in
   t10 != 999999999 ? 1 : 0;
 
 // Trim whitespace helper slots 90..91
 fn step_trim_l(b:int, i:int) -> int =
   let s = ls(b, 90), ln = ls(b, 91) in
-  let z = (ln == 0 || is_ws(ld8(b, s)) == 0) ? 0 : (ss(b, 90, s + 1) + ss(b, 91, ln - 1)) in
+  let z = (ln == 0 || w27_mcps_is_ws(ld8(b, s)) == 0) ? 0 : (ss(b, 90, s + 1) + ss(b, 91, ln - 1)) in
   b;
 fn step_trim_r(b:int, i:int) -> int =
   let s = ls(b, 90), ln = ls(b, 91) in
-  let z = (ln == 0 || is_ws(ld8(b, s + ln - 1)) == 0) ? 0 : ss(b, 91, ln - 1) in
+  let z = (ln == 0 || w27_mcps_is_ws(ld8(b, s + ln - 1)) == 0) ? 0 : ss(b, 91, ln - 1) in
   b;
 
 effect(openat, read, write, close, proc, exit_group) fn run_impact_query(b:int, av:int, alen:int) -> int =
@@ -1043,15 +1043,15 @@ effect(openat, net_tcp, read, write, close, proc, exit_group) fn handle_line(b:i
   gmsw16_s_eq(b, 10480, 392) == 1 ? 0 :
   has_id == 0 ? 0 :
   gmsw16_s_eq(b, 10480, 418) == 1 ? (
-    let w0 = fx_write(1, b + 0, 22) in
+    let w0 = w27_mcps_fx_write(1, b + 0, 22) in
     let w1 = w0 != 999999999 ? write_z(b, 10352, 128) : 0 in
-    let w2 = w1 != 999999999 ? fx_write(1, b + 456, 136) : 0 in
+    let w2 = w1 != 999999999 ? w27_mcps_fx_write(1, b + 456, 136) : 0 in
     w2 != 999999999 ? 1 : 0
   ) :
   gmsw16_s_eq(b, 10480, 429) == 1 ? (
-    let w0 = fx_write(1, b + 0, 22) in
+    let w0 = w27_mcps_fx_write(1, b + 0, 22) in
     let w1 = w0 != 999999999 ? write_z(b, 10352, 128) : 0 in
-    let w2 = w1 != 999999999 ? fx_write(1, b + 593, 14) : 0 in
+    let w2 = w1 != 999999999 ? w27_mcps_fx_write(1, b + 593, 14) : 0 in
     w2 != 999999999 ? 1 : 0
   ) :
   gmsw16_s_eq(b, 10480, 434) == 1 ? write_tools_list(b) :
@@ -1061,7 +1061,7 @@ effect(openat, net_tcp, read, write, close, proc, exit_group) fn handle_line(b:i
 // Main loop: slot 95 = eof
 effect(openat, net_tcp, read, write, close, proc, exit_group) fn step_main_loop(b:int, i:int) -> int =
   let z = ls(b, 95) != 0 ? 0 : (
-    let n = read_line(b) in
+    let n = w27_mcps_read_line(b) in
     n < 0 ? ss(b, 95, 1) : handle_line(b, n)
   ) in b;
 
@@ -1074,4 +1074,4 @@ effect(openat, net_tcp, read, write, close, proc, exit_group) fn do_main(b:int) 
 effect(mmap, openat, net_tcp, read, write, close, proc, time, nanosleep, exit_group)
 fn main() -> int =
   let b = sys_mmap_rw(524288) in
-  b <= 0 ? fx_exit(127) : fx_exit(do_main(b));
+  b <= 0 ? w27_mcps_fx_exit(127) : w27_mcps_fx_exit(do_main(b));

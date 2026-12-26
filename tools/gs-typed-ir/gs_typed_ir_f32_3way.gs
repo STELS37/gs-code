@@ -40,18 +40,18 @@ import "std/slice.gs"
 //  -23 = E_STACK_OVERFLOW
 //  -24 = E_NO_RET
 
-fn ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
-fn put_b(b:int, o:int, v:int) -> int = b + (buf_set_byte(b, o, v & 255) & 0);
+fn w27_tf32_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+fn w27_tf32_put_b(b:int, o:int, v:int) -> int = b + (buf_set_byte(b, o, v & 255) & 0);
 
 fn put_b_pack8(b:int, off:int, w:int, n:int) -> int =
-  let z0 = put_b(b, off, w & 255) in
-  let z1 = n > 1 ? put_b(b, off + 1, (w >> 8) & 255) : z0 in
-  let z2 = n > 2 ? put_b(b, off + 2, (w >> 16) & 255) : z1 in
-  let z3 = n > 3 ? put_b(b, off + 3, (w >> 24) & 255) : z2 in
-  let z4 = n > 4 ? put_b(b, off + 4, (w >> 32) & 255) : z3 in
-  let z5 = n > 5 ? put_b(b, off + 5, (w >> 40) & 255) : z4 in
-  let z6 = n > 6 ? put_b(b, off + 6, (w >> 48) & 255) : z5 in
-  n > 7 ? put_b(b, off + 7, (w >> 56) & 255) : z6;
+  let z0 = w27_tf32_put_b(b, off, w & 255) in
+  let z1 = n > 1 ? w27_tf32_put_b(b, off + 1, (w >> 8) & 255) : z0 in
+  let z2 = n > 2 ? w27_tf32_put_b(b, off + 2, (w >> 16) & 255) : z1 in
+  let z3 = n > 3 ? w27_tf32_put_b(b, off + 3, (w >> 24) & 255) : z2 in
+  let z4 = n > 4 ? w27_tf32_put_b(b, off + 4, (w >> 32) & 255) : z3 in
+  let z5 = n > 5 ? w27_tf32_put_b(b, off + 5, (w >> 40) & 255) : z4 in
+  let z6 = n > 6 ? w27_tf32_put_b(b, off + 6, (w >> 48) & 255) : z5 in
+  n > 7 ? w27_tf32_put_b(b, off + 7, (w >> 56) & 255) : z6;
 
 
 fn ir_begin(ir:int, caps:int) -> int =
@@ -141,7 +141,7 @@ fn ir_verify(base:int, tgt:int) -> int =
 
 // ---- Shared ELF64 static zero-libc header (120 B: 64 B Ehdr + 56 B Phdr) ----
 fn emit_elf64_hdr(out:int, e_machine:int, filesz:int) -> int =
-  let p = put_b(out, 0, 127) in
+  let p = w27_tf32_put_b(out, 0, 127) in
   let p = put_b_pack8(p, 1, 1103844756549, 7) in
   let p = bslice_put_u32_le_ret(bslice_put_u32_le_ret(p, 8, 0), (8) + 4, 0) in
   let p = bslice_put_u16_le_ret(p, 16, 2) in
@@ -169,15 +169,15 @@ fn emit_elf64_hdr(out:int, e_machine:int, filesz:int) -> int =
 
 // ---- Backend 0: x86_64 Linux ELF64 (SSE2 f32 + ALU) ----
 fn x64_b1(c:int, p:int, a:int) -> int =
-  let u = put_b(c, p, a) in p + 1 + (u & 0);
+  let u = w27_tf32_put_b(c, p, a) in p + 1 + (u & 0);
 fn x64_b2(c:int, p:int, a:int, b:int) -> int =
-  let u1 = put_b(c, p, a) in
-  let u2 = put_b(u1, p + 1, b) in p + 2 + (u2 & 0);
+  let u1 = w27_tf32_put_b(c, p, a) in
+  let u2 = w27_tf32_put_b(u1, p + 1, b) in p + 2 + (u2 & 0);
 fn x64_b4(c:int, p:int, a:int, b:int, d:int, e:int) -> int =
-  let u1 = put_b(c, p, a) in
-  let u2 = put_b(u1, p + 1, b) in
-  let u3 = put_b(u2, p + 2, d) in
-  let u4 = put_b(u3, p + 3, e) in p + 4 + (u4 & 0);
+  let u1 = w27_tf32_put_b(c, p, a) in
+  let u2 = w27_tf32_put_b(u1, p + 1, b) in
+  let u3 = w27_tf32_put_b(u2, p + 2, d) in
+  let u4 = w27_tf32_put_b(u3, p + 3, e) in p + 4 + (u4 & 0);
 
 fn x64_emit_fop(c:int, p:int, sse_op:int) -> int =
   let p = x64_b2(c, p, 89, 88) in
@@ -330,17 +330,17 @@ fn compile_aarch64(base:int) -> int =
 // ---- Backend 2: WASM32 Binary Module (.wasm) ----
 fn wasm_sleb32(c:int, p:int, v:int) -> int =
   let sv = (v & 2147483648) != 0 ? (v | (0 - 4294967296)) : (v & 2147483647) in
-  let u0 = put_b(c, p, (sv & 127) | 128) in
-  let u1 = put_b(u0, p + 1, ((sv >> 7) & 127) | 128) in
-  let u2 = put_b(u1, p + 2, ((sv >> 14) & 127) | 128) in
-  let u3 = put_b(u2, p + 3, ((sv >> 21) & 127) | 128) in
-  let u4 = put_b(u3, p + 4, (sv >> 28) & 127) in
+  let u0 = w27_tf32_put_b(c, p, (sv & 127) | 128) in
+  let u1 = w27_tf32_put_b(u0, p + 1, ((sv >> 7) & 127) | 128) in
+  let u2 = w27_tf32_put_b(u1, p + 2, ((sv >> 14) & 127) | 128) in
+  let u3 = w27_tf32_put_b(u2, p + 3, ((sv >> 21) & 127) | 128) in
+  let u4 = w27_tf32_put_b(u3, p + 4, (sv >> 28) & 127) in
   p + 5 + (u4 & 0);
 
 fn wasm_uleb(c:int, p:int, v:int) -> int =
-  v < 128 ? (let u = put_b(c, p, v) in p + 1 + (u & 0)) :
-  let u1 = put_b(c, p, (v & 127) | 128) in
-  let u2 = put_b(u1, p + 1, (v >> 7) & 127) in
+  v < 128 ? (let u = w27_tf32_put_b(c, p, v) in p + 1 + (u & 0)) :
+  let u1 = w27_tf32_put_b(c, p, (v & 127) | 128) in
+  let u2 = w27_tf32_put_b(u1, p + 1, (v >> 7) & 127) in
   p + 2 + (u2 & 0);
 
 fn wasm_step(pos:int, i:int, base:int) -> int =
@@ -348,33 +348,33 @@ fn wasm_step(pos:int, i:int, base:int) -> int =
   let c = base + 24576 in
   let op = bslice_get_u32_le(ir, 16 + i * 8) in
   let imm = bslice_get_u32_le(ir, 16 + i * 8 + 4) in
-  op == 1 ? (let u = put_b(c, pos, 65) in wasm_sleb32(u, pos + 1, imm)) :
-  op == 2 ? (let u = put_b(c, pos, 67) in let u2 = bslice_put_u32_le_ret(u, pos + 1, imm) in pos + 5 + (u2 & 0)) :
-  op == 3 ? (let u = put_b(c, pos, 106) in pos + 1 + (u & 0)) :
-  op == 4 ? (let u = put_b(c, pos, 107) in pos + 1 + (u & 0)) :
-  op == 5 ? (let u = put_b(c, pos, 108) in pos + 1 + (u & 0)) :
-  op == 6 ? (let u = put_b(c, pos, 115) in pos + 1 + (u & 0)) :
-  op == 10 ? (let u = put_b(c, pos, 146) in pos + 1 + (u & 0)) :
-  op == 11 ? (let u = put_b(c, pos, 147) in pos + 1 + (u & 0)) :
-  op == 12 ? (let u = put_b(c, pos, 148) in pos + 1 + (u & 0)) :
-  op == 13 ? (let u = put_b(c, pos, 149) in pos + 1 + (u & 0)) :
-  op == 14 ? (let u = put_b(c, pos, 178) in pos + 1 + (u & 0)) :
-  op == 15 ? (let u = put_b(c, pos, 168) in pos + 1 + (u & 0)) :
-  op == 16 ? (let u = put_b(c, pos, 15) in pos + 1 + (u & 0)) : pos;
+  op == 1 ? (let u = w27_tf32_put_b(c, pos, 65) in wasm_sleb32(u, pos + 1, imm)) :
+  op == 2 ? (let u = w27_tf32_put_b(c, pos, 67) in let u2 = bslice_put_u32_le_ret(u, pos + 1, imm) in pos + 5 + (u2 & 0)) :
+  op == 3 ? (let u = w27_tf32_put_b(c, pos, 106) in pos + 1 + (u & 0)) :
+  op == 4 ? (let u = w27_tf32_put_b(c, pos, 107) in pos + 1 + (u & 0)) :
+  op == 5 ? (let u = w27_tf32_put_b(c, pos, 108) in pos + 1 + (u & 0)) :
+  op == 6 ? (let u = w27_tf32_put_b(c, pos, 115) in pos + 1 + (u & 0)) :
+  op == 10 ? (let u = w27_tf32_put_b(c, pos, 146) in pos + 1 + (u & 0)) :
+  op == 11 ? (let u = w27_tf32_put_b(c, pos, 147) in pos + 1 + (u & 0)) :
+  op == 12 ? (let u = w27_tf32_put_b(c, pos, 148) in pos + 1 + (u & 0)) :
+  op == 13 ? (let u = w27_tf32_put_b(c, pos, 149) in pos + 1 + (u & 0)) :
+  op == 14 ? (let u = w27_tf32_put_b(c, pos, 178) in pos + 1 + (u & 0)) :
+  op == 15 ? (let u = w27_tf32_put_b(c, pos, 168) in pos + 1 + (u & 0)) :
+  op == 16 ? (let u = w27_tf32_put_b(c, pos, 15) in pos + 1 + (u & 0)) : pos;
 
-fn copy_step(st:int, i:int, base:int) -> int =
+fn w27_tf32_copy_step(st:int, i:int, base:int) -> int =
   let src = base + 24576 in
   let dst = base + 8192 + st in
-  let u = put_b(dst, i, ub(src, i)) in
+  let u = w27_tf32_put_b(dst, i, w27_tf32_ub(src, i)) in
   st + (u & 0);
 
 fn wasm_hdr_emit(o:int) -> int =
-  let p = put_b(o, 0, 0) in
+  let p = w27_tf32_put_b(o, 0, 0) in
   let p_u0 = put_b_pack8(p, 1, 72057594061878113, 8) in
   let p_u1 = put_b_pack8(p, 9, 145099255283974405, 8) in
   let p_u2 = put_b_pack8(p, 17, 7020271796616626177, 8) in
   let p = put_b_pack8(p, 25, 28265, 3) in
-  put_b(p, 28, 0);
+  w27_tf32_put_b(p, 28, 0);
 
 fn compile_wasm32(base:int) -> int =
   let v = ir_verify(base, 2) in
@@ -385,15 +385,15 @@ fn compile_wasm32(base:int) -> int =
   let body_payload = 1 + blen + 1 in
   let body_uleb_sz = body_payload < 128 ? 1 : 2 in
   let sec_payload = 1 + body_uleb_sz + body_payload in
-  let o1 = put_b(o, 29, 10) in
+  let o1 = w27_tf32_put_b(o, 29, 10) in
   let p = wasm_uleb(o1, 30, sec_payload) in
-  let o2 = put_b(o1, p, 1) in
+  let o2 = w27_tf32_put_b(o1, p, 1) in
   let p = wasm_uleb(o2, p + 1, body_payload) in
-  let o3 = put_b(o2, p, 0) in
+  let o3 = w27_tf32_put_b(o2, p, 0) in
   let p = p + 1 + (o3 & 0) in
-  let ucp = iterate(copy_step, blen, p, base) in
+  let ucp = iterate(w27_tf32_copy_step, blen, p, base) in
   let p = p + blen + (ucp & 0) in
-  let o4 = put_b(o3, p, 11) in
+  let o4 = w27_tf32_put_b(o3, p, 11) in
   p + 1 + (o4 & 0);
 
 // ---- Built-in Canonical Typed IR Programs ----
@@ -465,19 +465,19 @@ fn build_prog_fdiv(ir:int) -> int =
 
 // ---- CLI helpers ----
 fn arg_eq4(p:int, a:int, b:int, c:int, d:int) -> int =
-  ub(p, 0) == a && ub(p, 1) == b && ub(p, 2) == c && ub(p, 3) == d && ub(p, 4) == 0 ? 1 : 0;
+  w27_tf32_ub(p, 0) == a && w27_tf32_ub(p, 1) == b && w27_tf32_ub(p, 2) == c && w27_tf32_ub(p, 3) == d && w27_tf32_ub(p, 4) == 0 ? 1 : 0;
 
 fn arg_eq6(p:int, a:int, b:int, c:int, d:int, e:int, f:int) -> int =
-  ub(p, 0) == a && ub(p, 1) == b && ub(p, 2) == c && ub(p, 3) == d && ub(p, 4) == e && ub(p, 5) == f && ub(p, 6) == 0 ? 1 : 0;
+  w27_tf32_ub(p, 0) == a && w27_tf32_ub(p, 1) == b && w27_tf32_ub(p, 2) == c && w27_tf32_ub(p, 3) == d && w27_tf32_ub(p, 4) == e && w27_tf32_ub(p, 5) == f && w27_tf32_ub(p, 6) == 0 ? 1 : 0;
 
 fn parse_target(p:int) -> int =
   arg_eq6(p, 120, 56, 54, 95, 54, 52) == 1 ? 0 :
-  (ub(p, 0) == 97 && ub(p, 1) == 97 && ub(p, 2) == 114 && ub(p, 3) == 99 && ub(p, 4) == 104 && ub(p, 5) == 54 && ub(p, 6) == 52 && ub(p, 7) == 0) ? 1 :
+  (w27_tf32_ub(p, 0) == 97 && w27_tf32_ub(p, 1) == 97 && w27_tf32_ub(p, 2) == 114 && w27_tf32_ub(p, 3) == 99 && w27_tf32_ub(p, 4) == 104 && w27_tf32_ub(p, 5) == 54 && w27_tf32_ub(p, 6) == 52 && w27_tf32_ub(p, 7) == 0) ? 1 :
   arg_eq6(p, 119, 97, 115, 109, 51, 50) == 1 ? 2 : (0 - 1);
 
 fn parse_prog(p:int) -> int =
-  (ub(p, 0) == 97 && ub(p, 1) == 114 && ub(p, 2) == 105 && ub(p, 3) == 116 && ub(p, 4) == 104 && ub(p, 5) == 0) ? 0 :
-  (ub(p, 0) == 112 && ub(p, 1) == 104 && ub(p, 2) == 121 && ub(p, 3) == 115 && ub(p, 4) == 105 && ub(p, 5) == 99 && ub(p, 6) == 115 && ub(p, 7) == 54 && ub(p, 8) == 48 && ub(p, 9) == 0) ? 1 :
+  (w27_tf32_ub(p, 0) == 97 && w27_tf32_ub(p, 1) == 114 && w27_tf32_ub(p, 2) == 105 && w27_tf32_ub(p, 3) == 116 && w27_tf32_ub(p, 4) == 104 && w27_tf32_ub(p, 5) == 0) ? 0 :
+  (w27_tf32_ub(p, 0) == 112 && w27_tf32_ub(p, 1) == 104 && w27_tf32_ub(p, 2) == 121 && w27_tf32_ub(p, 3) == 115 && w27_tf32_ub(p, 4) == 105 && w27_tf32_ub(p, 5) == 99 && w27_tf32_ub(p, 6) == 115 && w27_tf32_ub(p, 7) == 54 && w27_tf32_ub(p, 8) == 48 && w27_tf32_ub(p, 9) == 0) ? 1 :
   arg_eq4(p, 102, 100, 105, 118) == 1 ? 2 : (0 - 1);
 
 effect(fs_rw, write)
@@ -490,22 +490,22 @@ fn write_out_file(path:int, buf:int, n:int, mode:int) -> int =
 
 effect(write)
 fn emit_pass_msg(m:int) -> int =
-  let p = put_b(m, 0, 71) in
+  let p = w27_tf32_put_b(m, 0, 71) in
   let p_u0 = put_b_pack8(p, 1, 5495890588589446227, 8) in
   let p_u1 = put_b_pack8(p, 9, 4706366426381112390, 8) in
   let p = put_b_pack8(p, 17, 676691, 3) in
   sys_write(1, p, 20) == 20 ? 0 : 99;
 
 effect(write)
-fn run_selftest(base:int) -> int =
+fn w27_tf32_run_selftest(base:int) -> int =
   let ir = base + 1024 in
   let u0 = build_prog_arith(ir) in
   let s0 = compile_x86_64(base) in
-  (s0 <= 120 || ub(base + 8192, 0) != 127 || ub(base + 8192, 18) != 62) ? 11 :
+  (s0 <= 120 || w27_tf32_ub(base + 8192, 0) != 127 || w27_tf32_ub(base + 8192, 18) != 62) ? 11 :
   let s1 = compile_aarch64(base) in
-  (s1 <= 120 || ub(base + 8192, 0) != 127 || ub(base + 8192, 18) != 183) ? 12 :
+  (s1 <= 120 || w27_tf32_ub(base + 8192, 0) != 127 || w27_tf32_ub(base + 8192, 18) != 183) ? 12 :
   let s2 = compile_wasm32(base) in
-  (s2 <= 32 || ub(base + 8192, 0) != 0 || ub(base + 8192, 1) != 97) ? 13 :
+  (s2 <= 32 || w27_tf32_ub(base + 8192, 0) != 0 || w27_tf32_ub(base + 8192, 1) != 97) ? 13 :
   let u1 = build_prog_physics60(ir) in
   compile_x86_64(base) <= 120 ? 14 :
   compile_aarch64(base) <= 120 ? 15 :
@@ -535,7 +535,7 @@ fn main(unused:int) -> int =
   let argc = cli_argc() in
   let base = sys_mmap_rw(65536) in
   base <= 0 ? sys_exit(1) :
-  argc < 2 ? sys_exit(run_selftest(base)) :
+  argc < 2 ? sys_exit(w27_tf32_run_selftest(base)) :
   let a1 = cli_argv_ptr(1) in
   arg_eq4(a1, 101, 109, 105, 116) == 1 ? (
     argc < 5 ? sys_exit(2) :
@@ -551,4 +551,4 @@ fn main(unused:int) -> int =
     let wr = write_out_file(outp, base + 8192, sz, mode) in
     sys_exit(wr == 0 ? 0 : 5)
   ) :
-  sys_exit(run_selftest(base));
+  sys_exit(w27_tf32_run_selftest(base));

@@ -40,14 +40,14 @@ fn gsd18_rotr32(x:int, k:int) -> int =
   let u = x & 4294967295 in
   ((u >> k) | (u << (32 - k))) & 4294967295;
 
-effect(openat)   fn fx_open_ro(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
+effect(openat)   fn w27_sdd_fx_open_ro(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
 effect(openat)   fn fx_open_wf(p:int) -> int = sys_openat(0 - 100, p, 655937, 420);
-effect(read)     fn fx_read(fd:int, p:int, n:int) -> int = sys_read(fd, p, n);
-effect(write)    fn fx_write(fd:int, p:int, n:int) -> int = sys_write(fd, p, n);
-effect(close)    fn fx_close(fd:int) -> int = sys_close(fd);
+effect(read)     fn w27_sdd_fx_read(fd:int, p:int, n:int) -> int = sys_read(fd, p, n);
+effect(write)    fn w27_sdd_fx_write(fd:int, p:int, n:int) -> int = sys_write(fd, p, n);
+effect(close)    fn w27_sdd_fx_close(fd:int) -> int = sys_close(fd);
 effect(fsync)    fn fx_fsync(fd:int) -> int = sys_fsync(fd);
 effect(rename)   fn fx_rename(o:int, n:int) -> int = sys_rename(o, n);
-effect(unlinkat) fn fx_unlink(p:int) -> int = sys_unlinkat(0 - 100, p, 0);
+effect(unlinkat) fn w27_sdd_fx_unlink(p:int) -> int = sys_unlinkat(0 - 100, p, 0);
 
 // Basic memory ops
 effect(mmap) fn buf_byte(p:int, i:int) -> int = load_byte(p + i);
@@ -73,7 +73,7 @@ effect(mmap) fn cslen_step(st:int, i:int, p:int) -> int =
   (st >> 32) != 0 ? st :
   buf_byte(p, i) == 0 ? ((1 << 32) | i) : (i + 1);
 
-effect(mmap) fn cstrlen(p:int) -> int = p == 0 ? 0 : (iterate(cslen_step, 4096, 0, p) & 4294967295);
+effect(mmap) fn w27_sdd_cstrlen(p:int) -> int = p == 0 ? 0 : (iterate(cslen_step, 4096, 0, p) & 4294967295);
 
 // Char predicates
 fn gsd18_is_ident_start(c:int) -> int =
@@ -82,9 +82,9 @@ fn gsd18_is_ident_start(c:int) -> int =
 fn is_ident_char(c:int) -> int =
   (gsd18_is_ident_start(c) != 0 || (c >= 48 && c <= 57)) ? 1 : 0;
 
-fn is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
+fn w27_sdd_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 
-fn is_hex(c:int) -> int =
+fn w27_sdd_is_hex(c:int) -> int =
   ((c >= 48 && c <= 57) || (c >= 97 && c <= 102) || (c >= 65 && c <= 70)) ? 1 : 0;
 
 effect(mmap) fn lit_default_index(b:int) -> int = 32 + ((bslice_put_u64_le(b, 0, 8028075858443859557) + bslice_put_u64_le(b, 8, 7310236529626132334) + bslice_put_u64_le(b, 16, 7578823052510519661) + bslice_put_u64_le(b, 24, 8535293461734450286) + (buf_set_byte(b,32,0)) & 0) & 0);
@@ -190,14 +190,14 @@ effect(mmap) fn sha_init_k(a:int) -> int = iterate(sha_init_k_step, 64, 0, a) & 
 // IO helpers
 effect(write) fn gsd18_wr_all_step(st:int, i:int, fd:int, p:int, n:int) -> int =
   st < 0 || st >= n ? st :
-  let k = fx_write(fd, p + st, n - st) in
+  let k = w27_sdd_fx_write(fd, p + st, n - st) in
   k <= 0 ? (0 - 1) : (st + k);
 
 effect(write) fn gsd18_write_all(fd:int, p:int, n:int) -> int =
   n <= 0 ? 0 :
   (let r = iterate(gsd18_wr_all_step, 64, 0, fd, p, n) in r == n ? 0 : (0 - 1));
 
-effect(write, mmap) fn gsd18_write_cstr(fd:int, p:int) -> int = gsd18_write_all(fd, p, cstrlen(p));
+effect(write, mmap) fn gsd18_write_cstr(fd:int, p:int) -> int = gsd18_write_all(fd, p, w27_sdd_cstrlen(p));
 
 effect(mmap) fn gsdw16_u64_rev_step(st:int, i:int, b:int) -> int =
   let v = (st >> 8) in
@@ -248,16 +248,16 @@ effect(read) fn gsd18_rd_all_step(st:int, i:int, fd:int, buf:int, cap:int) -> in
   (st >> 60) != 0 ? st :
   let tot = st & 16777215 in
   tot >= cap ? ((2 << 60) | tot) :
-  let k = fx_read(fd, buf + tot, cap - tot) in
+  let k = w27_sdd_fx_read(fd, buf + tot, cap - tot) in
   k < 0 ? (3 << 60) :
   k == 0 ? ((1 << 60) | tot) :
   (tot + k);
 
 effect(openat, read, close, mmap) fn read_entire_file(path:int, buf:int, cap:int) -> int =
-  let fd = fx_open_ro(path) in
+  let fd = w27_sdd_fx_open_ro(path) in
   fd < 0 ? (0 - 1) :
   let r = iterate(gsd18_rd_all_step, 4096, 0, fd, buf, cap) in
-  let _cl = fx_close(fd) in
+  let _cl = w27_sdd_fx_close(fd) in
   let tag = (r >> 60) & 15 in
   let tot = r & 16777215 in
   tag == 1 ? (let _z = buf_set_byte(buf, tot, 0) in tot + (_z & 0) + (_cl & 0)) :
@@ -398,7 +398,7 @@ effect(mmap) fn find_body_eq_step(st:int, i:int, p:int, n:int) -> int =
   (prev == 61 || prev == 33 || prev == 60 || prev == 62 || next == 61) ? st :
   ((1 << 32) | i);
 
-effect(mmap) fn find_body_eq(p:int, n:int) -> int =
+effect(mmap) fn w27_sdd_find_body_eq(p:int, n:int) -> int =
   n <= 0 ? (0 - 1) :
   let r = iterate(find_body_eq_step, n, 0, p, n) in
   (r >> 32) != 0 ? (r & 4294967295) : (0 - 1);
@@ -414,7 +414,7 @@ effect(mmap) fn gsd18_trim_r_step(st:int, i:int, p:int, n:int) -> int =
   let idx = n - 1 - i in
   buf_byte(p, idx) == 32 ? idx : ((1 << 32) | (idx + 1));
 
-effect(mmap) fn trim_r(p:int, n:int) -> int = n <= 0 ? 0 : (iterate(gsd18_trim_r_step, n, n, p, n) & 4294967295);
+effect(mmap) fn w27_sdd_trim_r(p:int, n:int) -> int = n <= 0 ? 0 : (iterate(gsd18_trim_r_step, n, n, p, n) & 4294967295);
 
 // flatten_source: strip // comments and collapse whitespace
 effect(mmap) fn flat_step(st:int, i:int, src:int, dst:int, n:int) -> int =
@@ -557,7 +557,7 @@ effect(write, mmap) fn emit_stmt(a:int, stmt:int, slen:int, base:int, blen:int, 
   let b0 = rest + eq + 1 in
   let b_raw = rlen - eq - 1 in
   let bl0 = trim_l(b0, b_raw) in
-  let br0 = trim_r(b0 + bl0, b_raw - bl0) in
+  let br0 = w27_sdd_trim_r(b0 + bl0, b_raw - bl0) in
   (fn_len == 0 || rn == 0 || br0 == 0 || o4 + br0 >= max_sig()) ? 0 :
   let _bc = memcpy_b(sig + o4 + (_s2 & 0), b0 + bl0, br0) in
   let sig_len = o4 + br0 in
@@ -586,7 +586,7 @@ effect(write, mmap) fn emit_loop_step(st:int, i:int, a:int, fl:int, flen:int, ba
   let sc = gsd18_find_byte(fl + st, flen - st, 59) in
   let se = sc >= 0 ? (st + sc) : flen in
   let s0 = st + trim_l(fl + st, se - st) in
-  let sn = trim_r(fl + s0, se - s0) in
+  let sn = w27_sdd_trim_r(fl + s0, se - s0) in
   let _e = sn > 0 ? emit_stmt(a, fl + s0, sn, base, blen, stem_len) : 0 in
   (sc >= 0 ? (st + sc + 1) : flen) + (_e & 0);
 
@@ -596,9 +596,9 @@ effect(openat, read, write, close, mmap) fn emit_index_file(a:int, path:int) -> 
   sz < 0 ? (0 - 1) :
   let fl = a + a_flat_buf() in
   let flen = flatten_source(src, sz, fl) in
-  let plen = cstrlen(path) in
+  let plen = w27_sdd_cstrlen(path) in
   let base = path_basename(path, plen) in
-  let blen = cstrlen(base) in
+  let blen = w27_sdd_cstrlen(base) in
   let stem_len = (blen > 3 && buf_byte(base,blen-3)==46 && buf_byte(base,blen-2)==103 && buf_byte(base,blen-1)==115) ? (blen - 3) : blen in
   let _r = iterate(emit_loop_step, 16384, 0, a, fl, flen, base, blen, stem_len) in
   _r & 0;
@@ -634,7 +634,7 @@ effect(write, mmap) fn proc_stmt(a:int, stmt:int, slen:int, json_mode:int) -> in
   let b0 = rest + eq + 1 in
   let b_raw = rlen - eq - 1 in
   let bl0 = trim_l(b0, b_raw) in
-  let br0 = trim_r(b0 + bl0, b_raw - bl0) in
+  let br0 = w27_sdd_trim_r(b0 + bl0, b_raw - bl0) in
   (fn_len == 0 || rn == 0 || br0 == 0 || o4 + br0 >= max_sig()) ? 0 :
   let _bc = memcpy_b(sig + o4 + (_s2 & 0), b0 + bl0, br0) in
   let _ci = cinc(a + (_bc & 0), 24) in
@@ -681,7 +681,7 @@ effect(write, mmap) fn proc_loop_step(st:int, i:int, a:int, fl:int, flen:int, js
   let sc = gsd18_find_byte(fl + st, flen - st, 59) in
   let se = sc >= 0 ? (st + sc) : flen in
   let s0 = st + trim_l(fl + st, se - st) in
-  let sn = trim_r(fl + s0, se - s0) in
+  let sn = w27_sdd_trim_r(fl + s0, se - s0) in
   let _p = sn > 0 ? proc_stmt(a, fl + s0, sn, json_mode) : 0 in
   (sc >= 0 ? (st + sc + 1) : flen) + (_p & 0);
 
@@ -711,12 +711,12 @@ effect(mmap) fn is_const_unwrap_step(st:int, i:int, base:int) -> int =
   let w = iterate(wrap_depth_step, e - s - 1, (1 << 32), base + s) in
   (w >> 32) == 0 ? ((1 << 60) | st) :
   let s1 = s + 1 + trim_l(base + s + 1, e - s - 2) in
-  let e1 = s1 + trim_r(base + s1, (e - 1) - s1) in
+  let e1 = s1 + w27_sdd_trim_r(base + s1, (e - 1) - s1) in
   (s1 << 30) | e1;
 
-effect(mmap) fn all_digits_step(st:int, i:int, p:int) -> int = st == 0 ? 0 : is_digit(buf_byte(p, i));
+effect(mmap) fn all_digits_step(st:int, i:int, p:int) -> int = st == 0 ? 0 : w27_sdd_is_digit(buf_byte(p, i));
 
-effect(mmap) fn all_hex_step(st:int, i:int, p:int) -> int = st == 0 ? 0 : is_hex(buf_byte(p, i));
+effect(mmap) fn all_hex_step(st:int, i:int, p:int) -> int = st == 0 ? 0 : w27_sdd_is_hex(buf_byte(p, i));
 
 effect(mmap) fn all_bin_step(st:int, i:int, p:int) -> int = st == 0 ? 0 : ((buf_byte(p, i) == 48 || buf_byte(p, i) == 49) ? 1 : 0);
 
@@ -750,7 +750,7 @@ effect(mmap) fn ident_len_step(st:int, i:int, p:int) -> int =
 
 effect(mmap) fn digit_len_step(st:int, i:int, p:int) -> int =
   (st >> 32) != 0 ? st :
-  is_digit(buf_byte(p, i)) != 0 ? (i + 1) : ((1 << 32) | i);
+  w27_sdd_is_digit(buf_byte(p, i)) != 0 ? (i + 1) : ((1 << 32) | i);
 
 effect(mmap) fn ints_get_arg_step(st:int, i:int, p:int, e:int) -> int =
   let bad = (st >> 32) & 1 in
@@ -783,7 +783,7 @@ effect(mmap) fn is_trivial_scalar_fn(a:int, p:int, n:int) -> int =
   check_ints_get(a, p, n) != 0 ? 1 :
   iterate(has_call_step, n, 0, p) != 0 ? 0 :
   let hq = iterate(cnt_q_step, n, 0, p) in
-  let t = trim_r(p, n) in
+  let t = w27_sdd_trim_r(p, n) in
   let lb = a + a_scratch() + 9000 in
   (hq == 1 && n >= 5 && t >= 5 && (memeq_b(p + t - 5, lb, lit_t10_sp(lb)) != 0 || memeq_b(p + t - 5, lb, lit_t01_sp(lb)) != 0)) ? 1 :
   (hq == 1 && n >= 5 && t >= 3 && (memeq_b(p + t - 3, lb, lit_t10(lb)) != 0 || memeq_b(p + t - 3, lb, lit_t01(lb)) != 0)) ? 1 :
@@ -819,11 +819,11 @@ effect(mmap) fn alpha_param_step(st:int, i:int, a:int, lp1:int, plen:int, out:in
   let se_r = iterate(seg_end_step, plen - p0, 0, lp1 + p0) in
   let se_l = se_r & 4294967295 in
   let seg_p = lp1 + p0 in
-  let seg_e = trim_r(seg_p, se_l) in
+  let seg_e = w27_sdd_trim_r(seg_p, se_l) in
   let npos = (p0 + se_l < plen && buf_byte(lp1, p0 + se_l) == 44) ? (p0 + se_l + 1) : (p0 + se_l) in
   seg_e <= 0 ? ((npos << 32) | olen) :
   let col = gsd18_find_byte(seg_p, seg_e, 58) in
-  let nend = trim_r(seg_p, col >= 0 ? col : seg_e) in
+  let nend = w27_sdd_trim_r(seg_p, col >= 0 ? col : seg_e) in
   let np = cget(a, 136) in
   let o1 = (np > 0 && olen + 1 < cap) ? (let _c = buf_set_byte(out, olen, 44) in olen + 1 + (_c & 0)) : olen in
   let o2 = (np < max_alpha_p() && nend > 0 && gsd18_is_ident_start(buf_byte(seg_p, 0)) != 0) ? (
@@ -946,14 +946,14 @@ effect(write, mmap) fn alpha_stmt(a:int, stmt:int, slen:int, path:int, plen:int,
   let ar_rel = find_sub2(rest + rp + 1, rlen - rp - 1, 45, 62) in
   ar_rel < 0 ? 0 :
   let ar = rp + 1 + ar_rel in
-  let eq_rel = find_body_eq(rest + ar + 2, rlen - ar - 2) in
+  let eq_rel = w27_sdd_find_body_eq(rest + ar + 2, rlen - ar - 2) in
   eq_rel < 0 ? 0 :
   let eq = ar + 2 + eq_rel in
   let fnm = a + a_scratch() + 8192 in
   let fn_len = copy_nospace(rest, lp, fnm, 255) in
   let b0 = rest + eq + 1 in let braw = rlen - eq - 1 in
   let bl0 = trim_l(b0, braw) in
-  let br0 = trim_r(b0 + bl0, braw - bl0) in
+  let br0 = w27_sdd_trim_r(b0 + bl0, braw - bl0) in
   (fn_len == 0 || br0 == 0) ? 0 :
   let ic = sconst != 0 ? is_const_literal_fn(a, b0 + bl0, br0) : 0 in
   let it = (ic == 0 && striv != 0) ? is_trivial_scalar_fn(a, b0 + bl0, br0) : 0 in
@@ -991,7 +991,7 @@ effect(write, mmap) fn alpha_loop_step(st:int, i:int, a:int, fl:int, flen:int) -
   let sc = gsd18_find_byte(fl + st, flen - st, 59) in
   let se = sc >= 0 ? (st + sc) : flen in
   let s0 = st + trim_l(fl + st, se - st) in
-  let sn = trim_r(fl + s0, se - s0) in
+  let sn = w27_sdd_trim_r(fl + s0, se - s0) in
   let path = cget(a, 192) in
   let plen = cget(a, 200) in
   let qsc = cget(a, 208) in
@@ -1004,7 +1004,7 @@ effect(openat, read, write, close, mmap) fn alpha_check_file(a:int, path:int, qu
   sz < 0 ? (0 - 1) :
   let fl = a + a_flat_buf() in
   let flen = flatten_source(src, sz, fl) in
-  let plen = cstrlen(path) in
+  let plen = w27_sdd_cstrlen(path) in
   let qsc = (quiet & 1) | ((sconst & 1) << 1) | ((striv & 1) << 2) in
   let _c0 = gsd18_cset(a, 192, path) in
   let _c1 = gsd18_cset(a + (_c0 & 0), 200, plen) in
@@ -1084,7 +1084,7 @@ effect(mmap) fn extract_pnames(p:int, plen:int, out:int, cap:int) -> int =
   let _z = buf_set_byte(out, w, 0) in
   w + (_z & 0);
 
-effect(mmap) fn skip_hws_step(st:int, i:int, p:int) -> int =
+effect(mmap) fn w27_sdd_skip_hws_step(st:int, i:int, p:int) -> int =
   (st >> 32) != 0 ? st :
   let c = buf_byte(p, i) in
   (c == 32 || c == 9) ? (i + 1) : ((1 << 32) | i);
@@ -1093,11 +1093,11 @@ effect(mmap) fn has_import_step(st:int, i:int, buf:int, n:int, modp:int, modl:in
   let found = (st >> 32) & 1 in
   let pos = st & 4294967295 in
   (found != 0 || pos >= n) ? st :
-  let p1 = pos + (iterate(skip_hws_step, (n - pos) < 64 ? (n - pos) : 64, 0, buf + pos) & 4294967295) in
+  let p1 = pos + (iterate(w27_sdd_skip_hws_step, (n - pos) < 64 ? (n - pos) : 64, 0, buf + pos) & 4294967295) in
   let ok = (p1 + 7 + modl <= n && memeq_b(buf + p1, lb, 7) != 0) ? (
-    let p2 = p1 + 7 + (iterate(skip_hws_step, (n - p1 - 7) < 64 ? (n - p1 - 7) : 64, 0, buf + p1 + 7) & 4294967295) in
+    let p2 = p1 + 7 + (iterate(w27_sdd_skip_hws_step, (n - p1 - 7) < 64 ? (n - p1 - 7) : 64, 0, buf + p1 + 7) & 4294967295) in
     (p2 + modl <= n && memeq_b(buf + p2, modp, modl) != 0) ? (
-      let p3 = p2 + modl + (iterate(skip_hws_step, (n - p2 - modl) < 64 ? (n - p2 - modl) : 64, 0, buf + p2 + modl) & 4294967295) in
+      let p3 = p2 + modl + (iterate(w27_sdd_skip_hws_step, (n - p2 - modl) < 64 ? (n - p2 - modl) : 64, 0, buf + p2 + modl) & 4294967295) in
       (p3 < n && buf_byte(buf, p3) == 59) ? 1 : 0
     ) : 0
   ) : 0 in
@@ -1110,12 +1110,12 @@ effect(mmap) fn has_import_line(a:int, buf:int, n:int, modp:int, modl:int) -> in
   ((iterate(has_import_step, 4096, 0, buf, n, modp, modl, lb + (_il & 0)) >> 32) & 1);
 
 effect(mmap) fn path_matches_entry(path:int, efile:int, eflen:int) -> int =
-  let plen = cstrlen(path) in
+  let plen = w27_sdd_cstrlen(path) in
   (plen == eflen && memeq_b(path, efile, eflen) != 0) ? 1 :
   (plen > eflen && buf_byte(path, plen - eflen - 1) == 47 && memeq_b(path + plen - eflen, efile, eflen) != 0) ? 1 : 0;
 
 effect(openat, write, fsync, close, rename, unlinkat, mmap) fn write_file_atomic_af(a:int, path:int, data:int, len:int) -> int =
-  let plen = cstrlen(path) in
+  let plen = w27_sdd_cstrlen(path) in
   plen + 16 >= 1024 ? (0 - 1) :
   let tmp = a + a_tmp_path() in
   let lb = a + a_scratch() + 9400 in
@@ -1123,15 +1123,15 @@ effect(openat, write, fsync, close, rename, unlinkat, mmap) fn write_file_atomic
   let sl = lit_af_suf(lb) in
   let _c1 = memcpy_b(tmp + plen, lb, sl) in
   let _z0 = buf_set_byte(tmp, plen + sl, 0) in
-  let _u0 = fx_unlink(tmp + ((_c0 + _c1 + _z0) & 0)) in
+  let _u0 = w27_sdd_fx_unlink(tmp + ((_c0 + _c1 + _z0) & 0)) in
   let fd = fx_open_wf(tmp + (_u0 & 0)) in
   fd < 0 ? (0 - 1) :
   let w = gsd18_write_all(fd, data, len) in
   let _fs = w >= 0 ? fx_fsync(fd) : 0 in
-  let _cl = fx_close(fd) in
-  w < 0 ? (let _u1 = fx_unlink(tmp + ((_fs + _cl) & 0)) in (0 - 1) + (_u1 & 0)) :
+  let _cl = w27_sdd_fx_close(fd) in
+  w < 0 ? (let _u1 = w27_sdd_fx_unlink(tmp + ((_fs + _cl) & 0)) in (0 - 1) + (_u1 & 0)) :
   let rn = fx_rename(tmp + ((_fs + _cl) & 0), path) in
-  rn < 0 ? (let _u2 = fx_unlink(tmp) in (0 - 1) + (_u2 & 0)) : 0;
+  rn < 0 ? (let _u2 = w27_sdd_fx_unlink(tmp) in (0 - 1) + (_u2 & 0)) : 0;
 
 effect(mmap) fn find_stmt_semi_step(st:int, i:int, src:int, n:int) -> int =
   let done = (st >> 48) & 1 in
@@ -1152,8 +1152,8 @@ effect(write, mmap) fn af_handle_fn(a:int, src:int, n:int, fn_start:int, stmt_en
   let fl = a + a_flat_buf() in
   let raw_len = stmt_end + 1 - fn_start in
   let flen0 = flatten_source(src + fn_start, raw_len, fl) in
-  let flen = trim_r(fl, flen0) in
-  let flen2 = (flen > 0 && buf_byte(fl, flen - 1) == 59) ? trim_r(fl, flen - 1) : flen in
+  let flen = w27_sdd_trim_r(fl, flen0) in
+  let flen2 = (flen > 0 && buf_byte(fl, flen - 1) == 59) ? w27_sdd_trim_r(fl, flen - 1) : flen in
   let lb = a + a_scratch() + 9500 in
   (flen2 < 6 || memeq_b(fl, lb, lit_fn_pfx(lb)) == 0) ? 0 :
   let lp_r = gsd18_find_byte(fl + 3, flen2 - 3, 40) in
@@ -1165,16 +1165,16 @@ effect(write, mmap) fn af_handle_fn(a:int, src:int, n:int, fn_start:int, stmt_en
   let ar_r = find_sub2(fl + rp + 1, flen2 - rp - 1, 45, 62) in
   ar_r < 0 ? 0 :
   let ar = rp + 1 + ar_r in
-  let eq_r = find_body_eq(fl + ar + 2, flen2 - ar - 2) in
+  let eq_r = w27_sdd_find_body_eq(fl + ar + 2, flen2 - ar - 2) in
   eq_r < 0 ? 0 :
   let eq = ar + 2 + eq_r in
   let fn0 = 3 + trim_l(fl + 3, lp - 3) in
-  let fnl = trim_r(fl + fn0, lp - fn0) in
+  let fnl = w27_sdd_trim_r(fl + fn0, lp - fn0) in
   let p_start = fl + lp + 1 in let p_len = rp - lp - 1 in
   let r0 = ar + 2 + trim_l(fl + ar + 2, eq - ar - 2) in
-  let rl = trim_r(fl + r0, eq - r0) in
+  let rl = w27_sdd_trim_r(fl + r0, eq - r0) in
   let b0 = eq + 1 + trim_l(fl + eq + 1, flen2 - eq - 1) in
-  let bl = trim_r(fl + b0, flen2 - b0) in
+  let bl = w27_sdd_trim_r(fl + b0, flen2 - b0) in
   (fnl == 0 || rl == 0 || bl == 0) ? 0 :
   (sconst != 0 && is_const_literal_fn(a, fl + b0, bl) != 0) ? cinc(a, 112) :
   let _ac = cinc(a, 88) in
@@ -1305,11 +1305,11 @@ effect(mmap) fn gsd18_parse_u64_step(st:int, i:int, p:int) -> int =
   (st >> 60) != 0 ? st :
   let c = buf_byte(p, i) in
   c == 0 ? st :
-  is_digit(c) == 0 ? (1 << 60) :
+  w27_sdd_is_digit(c) == 0 ? (1 << 60) :
   (st * 10 + (c - 48));
 
 effect(mmap) fn parse_u64_arg(p:int) -> int =
-  let n = cstrlen(p) in
+  let n = w27_sdd_cstrlen(p) in
   n == 0 ? (0 - 1) :
   let r = iterate(gsd18_parse_u64_step, n, 0, p) in
   ((r >> 60) & 1) != 0 ? (0 - 1) : r;

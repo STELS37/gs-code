@@ -9,14 +9,14 @@
 //   8192..    : static NUL-terminated paths and messages
 
 import std/slice
-effect(openat) fn fx_open_ro(p:int) -> int = sys_openat(0 - 100, p, 0, 0);
-effect(read)   fn fx_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
-effect(write)  fn fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
-effect(close)  fn fx_close(fd:int) -> int = sys_close(fd);
-effect(proc)   fn fx_fork() -> int = sys_fork();
-effect(proc)   fn fx_execve(p:int, av:int, ep:int) -> int = sys_execve(p, av, ep);
-effect(proc)   fn fx_wait4(pid:int, st:int) -> int = sys_wait4(pid, st, 0, 0);
-effect(exit_group) fn fx_exit(c:int) -> int = sys_exit(c);
+effect(openat) fn w27_iccl_fx_open_ro(p:int) -> int = sys_openat(0 - 100, p, 0, 0);
+effect(read)   fn w27_iccl_fx_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
+effect(write)  fn w27_iccl_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
+effect(close)  fn w27_iccl_fx_close(fd:int) -> int = sys_close(fd);
+effect(proc)   fn w27_iccl_fx_fork() -> int = sys_fork();
+effect(proc)   fn w27_iccl_fx_execve(p:int, av:int, ep:int) -> int = sys_execve(p, av, ep);
+effect(proc)   fn w27_iccl_fx_wait4(pid:int, st:int) -> int = sys_wait4(pid, st, 0, 0);
+effect(exit_group) fn w27_iccl_fx_exit(c:int) -> int = sys_exit(c);
 
 fn w23_integration_c_closure_gate_d45e95_init_strings(b:int) -> int =
   let _s_selftest_ok = buf_set_byte(b, 8192, 73) + buf_set_byte(b, 8193, 78) + buf_set_byte(b, 8194, 84) + buf_set_byte(b, 8195, 69) + buf_set_byte(b, 8196, 71) + buf_set_byte(b, 8197, 82) + buf_set_byte(b, 8198, 65) + buf_set_byte(b, 8199, 84) + buf_set_byte(b, 8200, 73) + buf_set_byte(b, 8201, 79) + buf_set_byte(b, 8202, 78) + buf_set_byte(b, 8203, 95) + buf_set_byte(b, 8204, 67) + buf_set_byte(b, 8205, 95) + buf_set_byte(b, 8206, 67) + buf_set_byte(b, 8207, 76) + buf_set_byte(b, 8208, 79) + buf_set_byte(b, 8209, 83) + buf_set_byte(b, 8210, 85) + buf_set_byte(b, 8211, 82) + buf_set_byte(b, 8212, 69) + buf_set_byte(b, 8213, 95) + buf_set_byte(b, 8214, 71) + buf_set_byte(b, 8215, 65) + buf_set_byte(b, 8216, 84) + buf_set_byte(b, 8217, 69) + buf_set_byte(b, 8218, 95) + buf_set_byte(b, 8219, 83) + buf_set_byte(b, 8220, 69) + buf_set_byte(b, 8221, 76) + buf_set_byte(b, 8222, 70) + buf_set_byte(b, 8223, 84) + buf_set_byte(b, 8224, 69) + buf_set_byte(b, 8225, 83) + buf_set_byte(b, 8226, 84) + buf_set_byte(b, 8227, 61) + buf_set_byte(b, 8228, 80) + buf_set_byte(b, 8229, 65) + buf_set_byte(b, 8230, 83) + buf_set_byte(b, 8231, 83) + buf_set_byte(b, 8232, 10) in
@@ -45,10 +45,10 @@ fn mask_all_ok(c1:int, c2:int, c3:int, c4:int, c5:int, c6:int) -> int =
 
 effect(openat, read, close)
 fn check_elf_magic(b:int, path_off:int) -> int =
-  let fd = fx_open_ro(b + path_off) in
+  let fd = w27_iccl_fx_open_ro(b + path_off) in
   fd < 0 ? 0 : (
-    let nr = fx_read(fd, b + 1024, 4) in
-    let cl = fx_close(fd) in
+    let nr = w27_iccl_fx_read(fd, b + 1024, 4) in
+    let cl = w27_iccl_fx_close(fd) in
     (nr == 4 && cl == 0
      && buf_byte(b, 1024) == 127
      && buf_byte(b, 1025) == 69
@@ -58,10 +58,10 @@ fn check_elf_magic(b:int, path_off:int) -> int =
 
 effect(openat, read, close)
 fn check_manifest_nonempty(b:int, path_off:int) -> int =
-  let fd = fx_open_ro(b + path_off) in
+  let fd = w27_iccl_fx_open_ro(b + path_off) in
   fd < 0 ? 0 : (
-    let nr = fx_read(fd, b + 1024, 64) in
-    let cl = fx_close(fd) in
+    let nr = w27_iccl_fx_read(fd, b + 1024, 64) in
+    let cl = w27_iccl_fx_close(fd) in
     (nr >= 32 && cl == 0) ? 1 : 0
   );
 
@@ -72,16 +72,16 @@ fn spawn_selftest(b:int, path_off:int) -> int =
   let z2 = z1 != 999999999 ? bslice_put_u64_le_ret(b, 528, 0) : 0 in
   let z3 = z2 != 999999999 ? bslice_put_u64_le_ret(b, 560, 0) : 0 in
   let z4 = z3 != 999999999 ? bslice_put_u64_le_ret(b, 576, 0) : 0 in
-  let pid = z4 != 999999999 ? fx_fork() : (0 - 1) in
+  let pid = z4 != 999999999 ? w27_iccl_fx_fork() : (0 - 1) in
   pid < 0 ? 0 : (
     pid == 0 ? (
-      let d0 = fx_close(0) in
-      let d1 = d0 != 999999999 ? fx_close(1) : 0 in
-      let d2 = d1 != 999999999 ? fx_close(2) : 0 in
-      let ex = d2 != 999999999 ? fx_execve(b + path_off, b + 512, b + 560) : 0 in
-      ex != 999999999 ? fx_exit(127) : 127
+      let d0 = w27_iccl_fx_close(0) in
+      let d1 = d0 != 999999999 ? w27_iccl_fx_close(1) : 0 in
+      let d2 = d1 != 999999999 ? w27_iccl_fx_close(2) : 0 in
+      let ex = d2 != 999999999 ? w27_iccl_fx_execve(b + path_off, b + 512, b + 560) : 0 in
+      ex != 999999999 ? w27_iccl_fx_exit(127) : 127
     ) : (
-      let wr = fx_wait4(pid, b + 576) in
+      let wr = w27_iccl_fx_wait4(pid, b + 576) in
       let st = wr == pid ? (buf_byte(b, 576) | (buf_byte(b, 577) << 8)) : 255 in
       st == 0 ? 1 : 0
     )
@@ -99,7 +99,7 @@ fn w23_integration_c_closure_gate_d45e95_cmd_selftest(b:int) -> int =
   let t3 = mask_all_ok(0, 1, 1, 1, 1, 1) == 0 ? 1 : 0 in
   let ok = (t1 + t2 + t3) == 3 ? 1 : 0 in
   ok == 1 ? (
-    let _w = fx_write(1, b + 8192, 41) in
+    let _w = w27_iccl_fx_write(1, b + 8192, 41) in
     _w >= 0 ? 0 : 1
   ) : 1;
 
@@ -116,10 +116,10 @@ fn cmd_verify_all(b:int) -> int =
   let c6 = verify_one_core(b, 8880) in
   let ok = ((m1 + m2 + m3) == 3 && mask_all_ok(c1, c2, c3, c4, c5, c6) == 1) ? 1 : 0 in
   ok == 1 ? (
-    let _w = fx_write(1, b + 8240, 56) in
+    let _w = w27_iccl_fx_write(1, b + 8240, 56) in
     _w >= 0 ? 0 : 1
   ) : (
-    let _w = fx_write(2, b + 8304, 32) in
+    let _w = w27_iccl_fx_write(2, b + 8304, 32) in
     _w >= 0 ? 1 : 1
   );
 
@@ -127,16 +127,16 @@ effect(openat, read, write, close, proc, exit_group)
 fn cmd_tamper_test(b:int) -> int =
   let bad = check_elf_magic(b, 9136) in
   bad == 0 ? (
-    let _w = fx_write(1, b + 8336, 39) in
+    let _w = w27_iccl_fx_write(1, b + 8336, 39) in
     _w >= 0 ? 0 : 1
   ) : (
-    let _w = fx_write(2, b + 8384, 39) in
+    let _w = w27_iccl_fx_write(2, b + 8384, 39) in
     _w >= 0 ? 1 : 1
   );
 
 effect(write)
 fn wr_usage(b:int) -> int =
-  let _w = fx_write(2, b + 8432, 72) in
+  let _w = w27_iccl_fx_write(2, b + 8432, 72) in
   _w >= 0 ? 2 : 2;
 
 effect(openat, read, write, close, proc, exit_group, mmap)
