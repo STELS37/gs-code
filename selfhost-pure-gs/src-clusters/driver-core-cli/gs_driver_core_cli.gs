@@ -1663,6 +1663,7 @@ effect(mmap) fn lit_k_cas_dir(b:int) -> int = 11 + ((wr_u64_le(b, 0, 82442309539
 
 effect(mmap) fn lit_k_prev_rec(b:int) -> int = 23 + ((wr_u64_le(b, 0, 7310010107288514594) + wr_u64_le(b, 8, 7526464355973031267) + wr_u64_le(b, 16, 9634067820917345)) & 0);
 
+effect(mmap) fn lit_v_activate(b:int) -> int = 8 + ((wr_u64_le(b, 0, 7310575256332428129) + buf_set_byte(b, 8, 0)) & 0);
 
 effect(mmap) fn lit_v_none(b:int) -> int = 4 + ((wr_u64_le(b, 0, 1701736302)) & 0);
 
@@ -1784,8 +1785,11 @@ effect(mmap) fn lit_rl_p1(b:int) -> int = 31 + ((wr_u64_le(b, 0, 699922069047680
 
 effect(mmap) fn lit_rl_p2(b:int) -> int = 28 + ((wr_u64_le(b, 0, 7165919078633319458) + wr_u64_le(b, 8, 2482434898015167077) + wr_u64_le(b, 16, 7594299820813263404) + wr_u64_le(b, 24, 574235250)) & 0);
 
+effect(mmap) fn lit_rl_p3(b:int) -> int = 14 + ((wr_u64_le(b, 0, 8463229549442903074) + wr_u64_le(b, 8, 37633081369965)) & 0);
 
+effect(mmap) fn lit_rl_p4(b:int) -> int = 10 + ((wr_u64_le(b, 0, 2483283786723372066) + wr_u64_le(b, 8, 8762)) & 0);
 
+effect(mmap) fn lit_rl_p5(b:int) -> int = 9 + ((wr_u64_le(b, 0, 4189041880931118114) + wr_u64_le(b, 8, 34)) & 0);
 
 effect(mmap) fn lit_rl_p6(b:int) -> int = 21 + ((wr_u64_le(b, 0, 7306080452725582882) + wr_u64_le(b, 8, 3630297619368338286) + wr_u64_le(b, 16, 147004208693)) & 0);
 
@@ -2098,11 +2102,11 @@ effect(mmap, openat, read, write, close, fstat, mkdirat, symlink, readlink, rena
   let r1 = gdcc18_sbuf_cstr(jb, r0, rid) in
   let r2 = r1 + lit_rl_p2(jb + r1) in
   let r3 = gdcc18_sbuf_cstr(jb, r2, cas_dir) in
-  let r4 = r3 + lit_ja_cons(jb + r3) in
+  let r4 = r3 + lit_rl_p3(jb + r3) in
   let r5 = gdcc18_sbuf_cstr(jb, r4, cons_dir) in
-  let r6 = r5 + lit_ja_prev(jb + r5) in
+  let r6 = r5 + lit_rl_p4(jb + r5) in
   let r7 = gdcc18_sbuf_cstr(jb, r6, prev) in
-  let r8 = r7 + lit_ja_new(jb + r7) in
+  let r8 = r7 + lit_rl_p5(jb + r7) in
   let r9 = gdcc18_sbuf_cstr(jb, r8, cas_sha) in
   let r10 = r9 + lit_rl_p6(jb + r9) in
   let r11 = gdcc18_sbuf_cstr(jb, r10, ev_sha) in
@@ -2172,11 +2176,11 @@ effect(mmap, openat, read, write, close, fstat, symlink, readlink, rename, unlin
   let jb = o_v2_jb(m) in
   let r0 = lit_rr_p1(jb) in
   let r1 = gdcc18_sbuf_cstr(jb, r0, cd) in
-  let r2 = r1 + lit_ja_cons(jb + r1) in
+  let r2 = r1 + lit_rl_p3(jb + r1) in
   let r3 = gdcc18_sbuf_cstr(jb, r2, cons_dir) in
-  let r4 = r3 + lit_ja_prev(jb + r3) in
+  let r4 = r3 + lit_rl_p4(jb + r3) in
   let r5 = gdcc18_sbuf_cstr(jb, r4, cur_hash) in
-  let r6 = r5 + lit_ja_new(jb + r5) in
+  let r6 = r5 + lit_rl_p5(jb + r5) in
   let r7 = gdcc18_sbuf_cstr(jb, r6, prev_h) in
   let r8 = r7 + lit_rl_p7(jb + r7) in
   let r9 = gdcc18_sbuf_raw(jb, r8, o_v2_hex(m), 64) in

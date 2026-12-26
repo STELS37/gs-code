@@ -1900,9 +1900,10 @@ effect(mmap, fs_ro, read, close) fn gsd_cmdline_has_selftest(mem:int) -> int =
     )
   );
 
+effect(mmap) fn gsd_st_zero_step(acc:int, i:int, base:int) -> int = acc + (gsd_put_u64(base, i * 8, 0) & 0);
 
 effect(mmap) fn gsd_st_gsatls1(mem:int) -> int =
-  let hdr = mem + 61440 in let z = iterate(gsd_hist_reset_step, 16, 0, hdr) in let u0 = gsd_put_u64(hdr + (z & 0), 0, 13883861155009351) in let u1 = gsd_put_u64(hdr, 8, 4) in
+  let hdr = mem + 61440 in let z = iterate(gsd_st_zero_step, 16, 0, hdr) in let u0 = gsd_put_u64(hdr + (z & 0), 0, 13883861155009351) in let u1 = gsd_put_u64(hdr, 8, 4) in
   let u2 = gsd_put_u64(hdr, 16, 636446989) in let u3 = gsd_put_u64(hdr, 88, 10403664) in
   let us = gsd_put_u64(hdr, 104, 1111111) + gsd_put_u64(hdr, 112, 2222222) in
   let c0 = gsd_atlas_hdr_chk(hdr + ((u0 + u1 + u2 + u3 + us) & 0)) in let c1 = gsd_atlas_hdr_chk(hdr) in
@@ -1912,10 +1913,10 @@ effect(mmap) fn gsd_st_gsatls1(mem:int) -> int =
   (c0 != 0 && c0 == c1 && c2 != c0 && c3 != c0 && c4 != c0) ? 1 : 0;
 
 effect(mmap) fn gsd_st_shake256(mem:int) -> int =
-  let key = mem + 61600 in let ckp = mem + 62000 in let z0 = iterate(gsd_hist_reset_step, 4, 0, key) in let u0 = gsd_put_u64(key + (z0 & 0), 0, 11400714819323198485) in
+  let key = mem + 61600 in let ckp = mem + 62000 in let z0 = iterate(gsd_st_zero_step, 4, 0, key) in let u0 = gsd_put_u64(key + (z0 & 0), 0, 11400714819323198485) in
   let u1 = gsd_put_u64(key, 8, 14029467366897019727) in let u2 = gsd_put_u64(key, 16, 1609587929392839161) in
   let u3 = gsd_put_u64(key, 24, 9650029242287828579) in let m0 = gsd_wal_chk_k(mem + ((u0 + u1 + u2 + u3) & 0), key, 7, 42, 123456) in
-  let m1 = gsd_wal_chk_k(mem, key, 7, 42, 123456) in let m2 = gsd_wal_chk_k(mem, key, 7, 42, 123457) in let zc = iterate(gsd_hist_reset_step, 68, 0, ckp) in let uc = gsd_put_u64(ckp + (zc & 0), 0, 827345731) in
+  let m1 = gsd_wal_chk_k(mem, key, 7, 42, 123456) in let m2 = gsd_wal_chk_k(mem, key, 7, 42, 123457) in let zc = iterate(gsd_st_zero_step, 68, 0, ckp) in let uc = gsd_put_u64(ckp + (zc & 0), 0, 827345731) in
   let k0 = gsd_ckp_mac_k(mem + (uc & 0), key, ckp) in let k1 = gsd_ckp_mac_k(mem, key, ckp) in let u4 = gsd_put_u64(ckp, 16, 1) in let k2 = gsd_ckp_mac_k(mem + (u4 & 0), key, ckp) in
   let uk = gsd_put_u64(key, 0, gsd_get_u64(key, 0) ^ 1) in let m3 = gsd_wal_chk_k(mem + (uk & 0), key, 7, 42, 123456) in
   (m0 != 0 && m0 == m1 && m2 != m0 && m3 != m0 && k0 != 0 && k0 == k1 && k2 != k0) ? 1 : 0;
@@ -1937,7 +1938,7 @@ effect(mmap, clock_gettime) fn gsd_st_hist7(mem:int) -> int =
   (s1 == 28 && s2 == 0) ? 1 : 0;
 
 effect(mmap) fn gsd_st_dblbuf(mem:int) -> int =
-  let u0 = gsd_put_u64(mem, 1984, 0) in let u1 = iterate(gsd_hist_reset_step, 8, 0 + (u0 & 0), mem + 34603008) in let g1 = gsd_meta_publish(mem + (u1 & 0), 101, 202) in let b1 = gsd_meta_read_base(mem) in
+  let u0 = gsd_put_u64(mem, 1984, 0) in let u1 = iterate(gsd_st_zero_step, 8, 0 + (u0 & 0), mem + 34603008) in let g1 = gsd_meta_publish(mem + (u1 & 0), 101, 202) in let b1 = gsd_meta_read_base(mem) in
   let ok1 = (g1 == 2 && gsd_get_u64(b1, 0) == 2 && gsd_get_u64(b1, 8) == gsd_ver31(101, 202)) ? 1 : 0 in let g2 = gsd_meta_publish(mem, 303, 404) in let b2 = gsd_meta_read_base(mem) in
   let ok2 = (g2 == 4 && gsd_get_u64(b2, 0) == 4 && gsd_get_u64(b2, 8) == gsd_ver31(303, 404)) ? 1 : 0 in let g3 = gsd_meta_publish(mem, 505, 606) in let b3 = gsd_meta_read_base(mem) in
   let ok3 = (g3 == 6 && gsd_get_u64(b3, 0) == 6 && gsd_get_u64(b3, 8) == gsd_ver31(505, 606)) ? 1 : 0 in let u_odd = gsd_put_u64(mem, 1984, 7) in let b4 = gsd_meta_read_base(mem + (u_odd & 0)) in

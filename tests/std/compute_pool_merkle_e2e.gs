@@ -260,11 +260,11 @@ effect(mmap, openat, write, read, fsync, close, unlinkat)
 fn cpm_wal_cold_roundtrip(mem:int, wal:int, wal_r:int, sz:int) -> int =
   let ioctx = mem + 8400 in
   let _u0 = sys_unlinkat(0 - 100, "/tmp/gs_cp_pool_wal.log", 0) in
-  let fdw = sys_openat(0 - 100, "/tmp/gs_cp_pool_wal.log", 577, 420) in
+  let fdw = sys_openat(0 - 100, "/tmp/gs_cp_pool_wal.log", 131649, 420) in
   let wn = fdw >= 0 ? cpm_write_all(fdw, wal, sz, ioctx) : 0 in
   let fs = fdw >= 0 ? sys_fsync(fdw) : (0 - 1) in
   let cw = fdw >= 0 ? sys_close(fdw) : (0 - 1) in
-  let fdr = (wn == sz && fs == 0 && cw == 0) ? sys_openat(0 - 100, "/tmp/gs_cp_pool_wal.log", 0, 0) : (0 - 1) in
+  let fdr = (wn == sz && fs == 0 && cw == 0) ? sys_openat(0 - 100, "/tmp/gs_cp_pool_wal.log", 131072, 0) : (0 - 1) in
   let rn = fdr >= 0 ? cpm_read_exact(fdr, wal_r, sz, ioctx) : 0 in
   let cr = fdr >= 0 ? sys_close(fdr) : (0 - 1) in
   let _u1 = sys_unlinkat(0 - 100, "/tmp/gs_cp_pool_wal.log", 0) in
@@ -324,7 +324,7 @@ fn main(argc_dummy:int) -> int =
             neg_mac == 1 && neg_rep == 1 && neg_dlt == 1 &&
             rt == 1 && cnt == 2 && got_root == r2 && bcnt == 1 && brc != 0) ? 1 : 0 in
   ok == 1 ?
-    let _w = sys_write(1, "GS_CP_POOL=PASS pool_spread=2/2 lease_neg=OK mac_neg=OK replay_neg=OK cas_neg=OK wal_merkle=2/2 wal_mid_neg=OK zero_libc=1\n", 123) in
+    let _w = sys_write(1, "GS_CP_POOL=PASS pool_spread=2/2 lease_neg=OK mac_neg=OK replay_neg=OK cas_neg=OK wal_merkle=2/2 wal_mid_neg=OK zero_libc=1\n", 125) in
     0 + ((_w + _sc + _cb + _rb) & 0) :
   let _f = sys_write(1, "GS_CP_POOL=FAIL\n", 16) in
   1 + ((_f + _sc + _cb + _rb) & 0);

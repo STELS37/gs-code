@@ -23,11 +23,3 @@ fn a64_sub64_imm(rd:int, rn:int, imm:int) -> int = 3506438144 | ((imm & 4095) <<
 effect(openat,write,fsync,close) fn a64_write_file(path:int, buf:int, n:int) -> int =
   let fd = sys_openat(0 - 100, path,131649, 493) in
   (fd < 0) ? (0 - 1) : (let wr = sys_write(fd, buf, n) in let _fs = sys_fsync(fd) in let _cl = sys_close(fd) in ((wr == n) ? 0 : (0 - 2)) + ((_fs + _cl) & 0));
-
-effect(mmap,openat,write,fsync,close) fn a64_write_file_mode(path:int, buf:int, n:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131649, 493) in
-  (fd < 0) ? (0 - 1) :
-  let wr = sys_write(fd, buf, n) in
-  let _fs = sys_fsync(fd) in
-  let _cl = sys_close(fd) in
-  (wr == n && _fs == 0 && _cl == 0) ? 0 : (0 - 2);
