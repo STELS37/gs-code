@@ -1905,6 +1905,171 @@ fn ge_quorum_heartbeat_elect_selftest(mem:int) -> int =
   let _m = mem & 0 in
   (e0 == 16 && e1 == 16 && e2 == 33 && e3 == 0 && e4 == 48 && f1 == 94 && _m == 0) ? 1 : 0;
 
+
+// Autonomous mesh TCP heartbeat & deterministic leader re-election (mode 7=server, 8=client)
+effect(mmap, net_tcp, read, write, close, fs_rw)
+fn ge_mesh_hb_srv_step(done:int, i:int, hctx:int) -> int =
+  done != 0 ? done :
+  (let done_b = ge_get_u64_le(hctx, 72) in
+   let max_b = ge_get_u64_le(hctx, 80) in
+   done_b >= max_b ? 1 :
+   (let mem = ge_get_u64_le(hctx, 0) in
+    let lfd = ge_get_u64_le(hctx, 8) in
+    let ep = ge_get_u64_le(hctx, 16) in
+    let tmo_ms = ge_get_u64_le(hctx, 64) in
+    let ev = mem + 118200 in
+    let n = sys_epoll_wait(ep, ev, 1, tmo_ms) in
+    n <= 0 ? (let _e = ge_put_u64_le(hctx, 96, 95) in 2 + (_e & 0)) :
+    (let afd = sys_accept(lfd, 0, 0) in
+     afd < 0 ? 0 :
+     (let key = ge_get_u64_le(hctx, 24) in
+      let node_id = ge_get_u64_le(hctx, 32) in
+      let cur_term = ge_get_u64_le(hctx, 40) in
+      let cur_kep = ge_get_u64_le(hctx, 48) in
+      let alive_mask = ge_get_u64_le(hctx, 56) in
+      let req_f = mem + 118300 in
+      let ack_f = mem + 118340 in
+      let rr = ge_s02_read_exact_timed(afd, req_f, 32, tmo_ms, mem + 78600) in
+      rr != 32 ? (let _ca = sys_close(afd) in let _e = ge_put_u64_le(hctx, 96, 95) in 2 + ((_ca + _e) & 0)) :
+      (let magic = ge_get_u64_le(req_f, 0) in
+       let r_meta = ge_get_u64_le(req_f, 8) in
+       let r_term = ge_get_u64_le(req_f, 16) in
+       let r_tag = ge_get_u64_le(req_f, 24) in
+       let r_kep = (r_meta >> 16) & 65535 in
+       let r_alive = (r_meta >> 8) & 15 in
+       let exp_tag = ge_s02_auth_tag(key, r_term ^ r_kep, r_meta) in
+       (magic != 1212697415 || r_tag != exp_tag) ?
+         (let _ca = sys_close(afd) in let _e = ge_put_u64_le(hctx, 96, 97) in 2 + ((_ca + _e) & 0)) :
+       (let eff_alive = r_alive & alive_mask in
+        let qok = ge_qkr_accept(cur_term, cur_kep, r_term, r_kep, 1, ge_hb_count(eff_alive)) in
+        qok == 94 ? (let _ca = sys_close(afd) in let _e = ge_put_u64_le(hctx, 96, 94) in 2 + ((_ca + _e) & 0)) :
+        (let base_t = r_term >= cur_term ? r_term : cur_term in
+         let elect = ge_hb_elect(0, base_t, eff_alive) in
+         let e_term = elect >> 4 in
+         let e_ldr = elect & 15 in
+         let a_meta = (node_id & 15) | ((e_ldr & 15) << 8) | ((r_kep & 65535) << 16) in
+         let a_tag = ge_s02_auth_tag(key, e_term ^ r_kep, a_meta) in
+         let _a0 = ge_put_u64_le(ack_f, 0, 1212697415) in
+         let _a1 = ge_put_u64_le(ack_f, 8, a_meta) in
+         let _a2 = ge_put_u64_le(ack_f, 16, e_term) in
+         let _a3 = ge_put_u64_le(ack_f, 24, a_tag) in
+         let wa = ge_s02_write_all(afd, ack_f, 32, mem + 78500) in
+         let _ca = sys_close(afd) in
+         wa != 32 ? (let _e = ge_put_u64_le(hctx, 96, 96) in 2 + ((_ca + _e) & 0)) :
+         (let _s0 = ge_put_u64_le(hctx, 40, e_term >= cur_term ? e_term : cur_term) in
+          let _s1 = ge_put_u64_le(hctx, 48, r_kep >= cur_kep ? r_kep : cur_kep) in
+          let _s2 = ge_put_u64_le(hctx, 72, done_b + 1) in
+          let _s3 = ge_put_u64_le(hctx, 88, elect) in
+          let _s4 = ge_put_u64_le(hctx, 104, ge_get_u64_le(hctx, 104) + 64) in
+          0 + ((_a0 + _a1 + _a2 + _a3 + _ca + _s0 + _s1 + _s2 + _s3 + _s4) & 0)))))))));
+
+effect(mmap, net_tcp, read, write, close, exit_group, fs_rw)
+fn ge_xnode_mesh_hb_server(mem:int, req:int) -> int =
+  let kbuf = mem + 115200 in
+  let kok = ge_auth_load_key(mem, kbuf) in
+  kok != 1 ? sys_exit(93) :
+  (let key = ge_get_u64_le(kbuf, 0) in
+   let node_id = buf_byte(req, 1) & 15 in
+   let port = buf_byte(req, 2) | (buf_byte(req, 3) << 8) in
+   let a = buf_byte(req, 4) in
+   let b = buf_byte(req, 5) in
+   let c = buf_byte(req, 6) in
+   let d = buf_byte(req, 7) in
+   let mb_raw = ge_get_u64_le(req, 8) in
+   let max_b = mb_raw > 0 ? mb_raw : 1 in
+   let cur_term = ge_get_u64_le(req, 16) in
+   let cur_kep = ge_get_u64_le(req, 24) in
+   let am_raw = ge_get_u64_le(req, 32) in
+   let alive_mask = am_raw > 0 ? (am_raw & 15) : 7 in
+   let tmo_raw = ge_get_u64_le(req, 40) in
+   let tmo_ms = tmo_raw > 0 ? tmo_raw : 5000 in
+   let sa = mem + 118100 in
+   let _s = ge_s02_tcp_sa_ip(sa, a, b, c, d, port) in
+   let lfd = sys_socket(2, 1, 0) in
+   lfd < 0 ? sys_exit(91) :
+   (let one = mem + 118132 in
+    let _o = ge_put_u32_le(one, 0, 1) in
+    let _so = sys_setsockopt(lfd, 1, 2, one, 4) in
+    let br = sys_bind(lfd, sa, 16) in
+    let lr = br == 0 ? sys_listen(lfd, 8) : (0 - 1) in
+    lr != 0 ? (let _cl = sys_close(lfd) in sys_exit(92 + ((_s + _o + _so + _cl) & 0))) :
+    (let ep = sys_epoll_create1(0) in
+     ep < 0 ? (let _cl = sys_close(lfd) in sys_exit(92)) :
+     (let ev = mem + 118200 in
+      let _ev = ge_put_epoll_ev(ev, 1, lfd) in
+      let _ec = sys_epoll_ctl(ep, 1, lfd, ev) in
+      let hctx = mem + 118000 in
+      let _h0 = ge_put_u64_le(hctx, 0, mem) in
+      let _h1 = ge_put_u64_le(hctx, 8, lfd) in
+      let _h2 = ge_put_u64_le(hctx, 16, ep) in
+      let _h3 = ge_put_u64_le(hctx, 24, key) in
+      let _h4 = ge_put_u64_le(hctx, 32, node_id) in
+      let _h5 = ge_put_u64_le(hctx, 40, cur_term) in
+      let _h6 = ge_put_u64_le(hctx, 48, cur_kep) in
+      let _h7 = ge_put_u64_le(hctx, 56, alive_mask) in
+      let _h8 = ge_put_u64_le(hctx, 64, tmo_ms) in
+      let _h9 = ge_put_u64_le(hctx, 72, 0) in
+      let _ha = ge_put_u64_le(hctx, 80, max_b) in
+      let _hb = ge_put_u64_le(hctx, 88, 0) in
+      let _hc = ge_put_u64_le(hctx, 96, 0) in
+      let _hd = ge_put_u64_le(hctx, 104, 0) in
+      let st = iterate(ge_mesh_hb_srv_step, 16, 0, hctx + ((_ev + _ec + _h0 + _h1 + _h2 + _h3 + _h4 + _h5 + _h6 + _h7 + _h8 + _h9 + _ha + _hb + _hc + _hd) & 0)) in
+      let _ce = sys_close(ep) in
+      let _cl = sys_close(lfd) in
+      let err = ge_get_u64_le(hctx, 96) in
+      (st == 1 && err == 0) ?
+        (let el = ge_get_u64_le(hctx, 88) in
+         let em = ge_xnode_emit_ok(mem, el >> 4, el & 15, ge_get_u64_le(hctx, 104)) in
+         sys_exit(0 + ((_ce + _cl + em) & 0))) :
+        sys_exit(err != 0 ? err : 95)))));
+
+effect(mmap, net_tcp, read, write, close, exit_group, fs_rw)
+fn ge_xnode_mesh_hb_client(mem:int, req:int) -> int =
+  let kbuf = mem + 115200 in
+  let kok = ge_auth_load_key(mem, kbuf) in
+  kok != 1 ? sys_exit(93) :
+  (let key = ge_get_u64_le(kbuf, 0) in
+   let node_id = buf_byte(req, 1) & 15 in
+   let port = buf_byte(req, 2) | (buf_byte(req, 3) << 8) in
+   let a = buf_byte(req, 4) in
+   let b = buf_byte(req, 5) in
+   let c = buf_byte(req, 6) in
+   let d = buf_byte(req, 7) in
+   let cur_term = ge_get_u64_le(req, 16) in
+   let cur_kep = ge_get_u64_le(req, 24) in
+   let am_raw = ge_get_u64_le(req, 32) in
+   let alive_mask = am_raw > 0 ? (am_raw & 15) : 7 in
+   let tmo_raw = ge_get_u64_le(req, 40) in
+   let tmo_ms = tmo_raw > 0 ? tmo_raw : 5000 in
+   let sa = mem + 118100 in
+   let _s = ge_s02_tcp_sa_ip(sa, a, b, c, d, port) in
+   let cfd = sys_socket(2, 1, 0) in
+   cfd < 0 ? sys_exit(91) :
+   (let cr = sys_connect(cfd, sa, 16) in
+    cr != 0 ? (let _cc = sys_close(cfd) in sys_exit(92 + ((_s + _cc) & 0))) :
+    (let req_f = mem + 118300 in
+     let ack_f = mem + 118340 in
+     let meta = (node_id & 15) | ((alive_mask & 15) << 8) | ((cur_kep & 65535) << 16) in
+     let tag = ge_s02_auth_tag(key, cur_term ^ cur_kep, meta) in
+     let _r0 = ge_put_u64_le(req_f, 0, 1212697415) in
+     let _r1 = ge_put_u64_le(req_f, 8, meta) in
+     let _r2 = ge_put_u64_le(req_f, 16, cur_term) in
+     let _r3 = ge_put_u64_le(req_f, 24, tag) in
+     let wr = ge_s02_write_all(cfd, req_f, 32, mem + 78500) in
+     let ra = wr == 32 ? ge_s02_read_exact_timed(cfd, ack_f, 32, tmo_ms, mem + 78600) : (0 - 1) in
+     let _cc = sys_close(cfd) in
+     ra != 32 ? sys_exit(95 + ((_r0 + _r1 + _r2 + _r3 + _cc) & 0)) :
+     (let a_magic = ge_get_u64_le(ack_f, 0) in
+      let a_meta = ge_get_u64_le(ack_f, 8) in
+      let a_term = ge_get_u64_le(ack_f, 16) in
+      let a_tag = ge_get_u64_le(ack_f, 24) in
+      let a_kep = (a_meta >> 16) & 65535 in
+      let exp_tag = ge_s02_auth_tag(key, a_term ^ a_kep, a_meta) in
+      (a_magic != 1212697415 || a_tag != exp_tag) ? sys_exit(97) :
+      (a_term < cur_term ? sys_exit(94) :
+       (let em = ge_xnode_emit_ok(mem, a_term, (a_meta >> 8) & 15, 64) in
+        sys_exit(0 + (em & 0))))))));
+
 effect(mmap, net_tcp, read, write, close, exit_group, fs_rw)
 fn ge_xnode_maybe_run(mem:int) -> int =
   let pbuf = mem + 115000 in
@@ -1919,7 +2084,11 @@ fn ge_xnode_maybe_run(mem:int) -> int =
     mode == 1 ? ge_xnode_primary(mem, req) :
     (mode == 2 ? ge_xnode_replica(mem, req) :
      (mode == 3 ? ge_xnode_primary_stream(mem, req) :
-      (mode == 4 ? ge_xnode_replica_stream(mem, req) : (mode == 5 ? ge_xnode_auth_primary_stream(mem, req) : (mode == 6 ? ge_xnode_auth_replica_stream(mem, req) : sys_exit(90))))))));
+      (mode == 4 ? ge_xnode_replica_stream(mem, req) :
+       (mode == 5 ? ge_xnode_auth_primary_stream(mem, req) :
+        (mode == 6 ? ge_xnode_auth_replica_stream(mem, req) :
+         (mode == 7 ? ge_xnode_mesh_hb_server(mem, req) :
+          (mode == 8 ? ge_xnode_mesh_hb_client(mem, req) : sys_exit(90))))))))));
 
 
 // ============================================================
@@ -2344,7 +2513,9 @@ fn main() -> int =
                       ge_get_u64_le(mem, 1608) == 132) ? 1 : 0 in
             ok == 1 ? (
               let em = ge_emit_report(mem, p0_ok_n, bk_ok_n, bk_429_n) in
-              sys_exit(0 + ((cpr + cbr + sb_res + sp0 + sbk0 + sbk4 + cep + cl0 + cl1 + ic0 + ic1 + em) & 0))
+              let wp_u = ge_wal_write_path(mem + 56384) in
+              let ul_u = sys_unlinkat(0 - 100, mem + 56384, 0) in
+              sys_exit(0 + ((cpr + cbr + sb_res + sp0 + sbk0 + sbk4 + cep + cl0 + cl1 + ic0 + ic1 + em + wp_u + ul_u) & 0))
             ) : (
               sys_exit(th_eq == 0 ? 21 : (wal_ok != 1 ? wal_ok : 20))
             )
