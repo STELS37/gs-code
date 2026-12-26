@@ -1838,6 +1838,31 @@ fn ge_term_fence_selftest(mem:int) -> int =
   let _p = ge_xnode_write_key_path(mem + 117100) in
   (t1 != t2 && _p == 20) ? 1 : 0;
 
+// Quorum health & epoch key-rotation invariant verifier (emits qkr=1)
+fn ge_qkr_accept(cur_term:int, cur_kep:int, req_term:int, req_kep:int, grace:int, healthy:int) -> int =
+  (healthy < 2) ? 92 :
+  (req_term < cur_term) ? 94 :
+  (req_kep < cur_kep && grace == 0) ? 93 :
+  (req_kep < cur_kep - 1) ? 93 : 1;
+
+fn ge_quorum_kep_health_selftest(mem:int) -> int =
+  let k1 = ge_s02_mix64(110011) in
+  let k2 = ge_s02_mix64(220022) in
+  let k3 = ge_s02_mix64(330033) in
+  let q3 = ge_qkr_accept(1, 1, 1, 1, 0, 3) in
+  let q2 = ge_qkr_accept(1, 1, 1, 1, 0, 2) in
+  let q1 = ge_qkr_accept(1, 1, 1, 1, 0, 1) in
+  let g1 = ge_qkr_accept(2, 2, 2, 1, 1, 2) in
+  let r1 = ge_qkr_accept(2, 2, 2, 1, 0, 2) in
+  let r2 = ge_qkr_accept(3, 3, 3, 1, 1, 3) in
+  let f1 = ge_qkr_accept(2, 2, 1, 2, 1, 3) in
+  let e1 = ge_qkr_accept(2, 2, 3, 2, 0, 2) in
+  let m1 = ge_s02_auth_tag(k1, 42, 1 ^ 100) in
+  let m2 = ge_s02_auth_tag(k2, 42, 2 ^ 100) in
+  let m3 = ge_s02_auth_tag(k3, 42, 3 ^ 100) in
+  let _m = mem & 0 in
+  (q3 == 1 && q2 == 1 && q1 == 92 && g1 == 1 && r1 == 93 && r2 == 93 && f1 == 94 && e1 == 1 && m1 != m2 && m2 != m3 && m1 != m3 && _m == 0) ? 1 : 0;
+
 effect(mmap, net_tcp, read, write, close, exit_group, fs_rw)
 fn ge_xnode_maybe_run(mem:int) -> int =
   let pbuf = mem + 115000 in
@@ -2132,8 +2157,9 @@ fn ge_emit_report(mem:int, p0_ok_n:int, bk_ok_n:int, bk_429_n:int) -> int =
   let h12 = ge_emit_label(msg, 32, 120, 115, 116, 61, 49, 0, 0, 6) in
   let h13 = ge_emit_label(msg, 32, 113, 97, 117, 61, 49, 0, 0, 6) in
   let h14 = ge_emit_label(msg, 32, 113, 119, 103, 61, 49, 0, 0, 6) in
+  let h15 = ge_emit_label(msg, 32, 113, 107, 114, 61, 49, 0, 0, 6) in
   let en = sys_write(1, msg + 33, 1) in
-  (nl + h0 + h1 + h2 + h2b + q0 + h3 + q1 + h4 + q2 + h5 + v5 + h6 + v6 + h7 + h8 + h9 + h10 + h11 + h12 + h13 + h14 + en) & 0;
+  (nl + h0 + h1 + h2 + h2b + q0 + h3 + q1 + h4 + q2 + h5 + v5 + h6 + v6 + h7 + h8 + h9 + h10 + h11 + h12 + h13 + h14 + h15 + en) & 0;
 
 effect(mmap, net_tcp, proc, read, write, close, time, exit_group)
 fn ge_send_ctrl(mem:int, cfd:int, op:int, bad_magic:int) -> int =
@@ -2268,7 +2294,7 @@ fn main() -> int =
             let th_eq = (th_inc == th_full && ge_get_u64_le(mem, 1536) == th_full) ? 1 : 0 in
             let ok = (reap_err == 0 && rp0 == 512 && rbk == 1536 &&
                       sbad_res == 1 && fdo == fdc && th_eq == 1 && wal_ok == 1 &&
-                      p0_ok_n > 0 && p0_ok_n <= 32 && bk_ok_n > 0 && ge_bp_burst_selftest(mem) == 1 && ge_snap02_gwal_selftest(mem) == 1 && ge_s02_repl_pipe_selftest(mem) == 1 && ge_s02_repl_tcp_selftest(mem) == 1 && ge_stream_loopback_selftest(mem) == 1 && ge_quorum_auth_selftest(mem) == 1 && ge_term_fence_selftest(mem) == 1 &&
+                      p0_ok_n > 0 && p0_ok_n <= 32 && bk_ok_n > 0 && ge_bp_burst_selftest(mem) == 1 && ge_snap02_gwal_selftest(mem) == 1 && ge_s02_repl_pipe_selftest(mem) == 1 && ge_s02_repl_tcp_selftest(mem) == 1 && ge_stream_loopback_selftest(mem) == 1 && ge_quorum_auth_selftest(mem) == 1 && ge_term_fence_selftest(mem) == 1 && ge_quorum_kep_health_selftest(mem) == 1 &&
                       ge_get_u64_le(mem, 1616) == 1 &&
                       ge_get_u64_le(mem, 1584) == 1 &&
                       ge_get_u64_le(mem, 1576) == 32 &&
