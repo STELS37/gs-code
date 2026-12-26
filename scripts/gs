@@ -50,6 +50,7 @@ Commands:
   verify-receipts  Verify hash-chained receipts.jsonl via native gs-seed (0 Python)
   pins-list    List consumer pin-set entries via native gs-seed (0 Python)
   pins-prune   Prune unpinned CAS entries via native gs-seed (0 Python)
+  supply-chain-verify  Verify 7-file bootstrap ELF supply chain via native gs-seed (0 Python)
   impact       Bidirectional blast-radius: callers, callees, laws & effects (scripts/pure-gs/gs_impact_cli.elf)
   replay       Deterministic execution trace replay verifier (scripts/pure-gs/gs_replay_cli.elf)
   effect-check Static call-graph effect(...) verification (scripts/pure-gs/gs_effect_bpf_cli.elf --check)
@@ -541,7 +542,7 @@ case "$CMD" in
   office-math-gate)
     exec_office_math_gate "$@"
     ;;
-  activate|rollback|verify-receipts|pins-list|pins-prune)
+  activate|rollback|verify-receipts|pins-list|pins-prune|supply-chain-verify)
     exec_target "$ROOT/bootstrap/gs-seed.x86_64.elf" "$CMD" "$@"
     ;;
   map)

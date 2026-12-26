@@ -409,7 +409,13 @@ def main():
         assert int(scj.get("total_bytes", 9999999)) < 1048576 and scj.get("zero_libc") is True, scj
         passed += 1
 
-        print(f"GS_RUN_ERGONOMICS=PASS checks={passed}/20 diag_exact_4class=4/4 multi_file_p5=PASS pillar5_gs_run=7/7 pillar5_det_7of7=PASS adv_gs_err_4=PASS native_activate_chain=PASS gs_err_det=PASS deep_line_gt20=PASS elf7_guard=PASS p5_helper_err_fmt=PASS backend_caps_doc=PASS supply_chain_det=PASS task_a_calls=1/5_fields task_b_calls=1/3_fields")
+        # Check #21: sh scripts/gs supply-chain-verify --json matches native gs-seed byte-for-byte
+        gs_sc = subprocess.run(["sh", os.path.join(repo_root, "scripts", "gs"), "supply-chain-verify", "--json"], cwd=repo_root, env=sc_env, capture_output=True, text=True)
+        assert gs_sc.returncode == 0, (gs_sc.returncode, gs_sc.stderr, gs_sc.stdout)
+        assert gs_sc.stdout == sc1.stdout and gs_sc.stderr == sc1.stderr, (gs_sc.stdout, sc1.stdout, gs_sc.stderr, sc1.stderr)
+        passed += 1
+
+        print(f"GS_RUN_ERGONOMICS=PASS checks={passed}/21 diag_exact_4class=4/4 multi_file_p5=PASS pillar5_gs_run=7/7 pillar5_det_7of7=PASS adv_gs_err_4=PASS native_activate_chain=PASS gs_err_det=PASS deep_line_gt20=PASS elf7_guard=PASS p5_helper_err_fmt=PASS backend_caps_doc=PASS supply_chain_det=PASS gs_supply_chain_parity=PASS task_a_calls=1/5_fields task_b_calls=1/3_fields")
         return 0
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
