@@ -1433,6 +1433,152 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_sha256_verify(b:int, ac:int) -> int =
     )
   );
 
+effect(mmap) fn gu_is_manifest_check(p:int) -> int =
+  buf_byte(p, 0) == 109 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 110 && buf_byte(p, 3) == 105 &&
+  buf_byte(p, 4) == 102 && buf_byte(p, 5) == 101 && buf_byte(p, 6) == 115 && buf_byte(p, 7) == 116 &&
+  buf_byte(p, 8) == 45 && buf_byte(p, 9) == 99 && buf_byte(p, 10) == 104 && buf_byte(p, 11) == 101 &&
+  buf_byte(p, 12) == 99 && buf_byte(p, 13) == 107 && buf_byte(p, 14) == 0 ? 1 : 0;
+
+effect(mmap) fn gu_put_default_man(p:int, o:int) -> int =
+  let _0 = buf_set_byte(p, o + 0, 115) + buf_set_byte(p, o + 1, 116) + buf_set_byte(p, o + 2, 100) + buf_set_byte(p, o + 3, 47) in
+  let _1 = buf_set_byte(p, o + 4, 109) + buf_set_byte(p, o + 5, 97) + buf_set_byte(p, o + 6, 110) + buf_set_byte(p, o + 7, 105) in
+  let _2 = buf_set_byte(p, o + 8, 102) + buf_set_byte(p, o + 9, 101) + buf_set_byte(p, o + 10, 115) + buf_set_byte(p, o + 11, 116) in
+  let _3 = buf_set_byte(p, o + 12, 46) + buf_set_byte(p, o + 13, 116) + buf_set_byte(p, o + 14, 115) + buf_set_byte(p, o + 15, 118) in
+  buf_set_byte(p, o + 16, 0) + ((_0 + _1 + _2 + _3) & 0);
+
+effect(mmap) fn gu_mc_byte_step(acc:int, i:int, b:int) -> int =
+  let vctx = b + 3072 in
+  let rlen = rd_u64_le(vctx, 112) in
+  i >= rlen ? acc :
+  let err0 = rd_u64_le(vctx, 80) in
+  err0 != 0 ? acc :
+  let ch = buf_byte(b + 65536, i) in
+  let _tb = wr_u64_le(vctx, 40, rd_u64_le(vctx, 40) + 1) in
+  ch == 0 ? (let _e = wr_u64_le(vctx, 80, 1) in acc + ((_tb + _e) & 0)) :
+  ch == 13 ? (let _e = wr_u64_le(vctx, 80, 2) in acc + ((_tb + _e) & 0)) :
+  ch == 9 ? (
+    let _t = wr_u64_le(vctx, 16, rd_u64_le(vctx, 16) + 1) in
+    let _ll = wr_u64_le(vctx, 24, rd_u64_le(vctx, 24) + 1) in
+    acc + ((_tb + _t + _ll) & 0)
+  ) :
+  ch == 10 ? (
+    let llen = rd_u64_le(vctx, 24) in
+    let lnum = rd_u64_le(vctx, 8) + 1 in
+    let _ln = wr_u64_le(vctx, 8, lnum) in
+    let _rst = wr_u64_le(vctx, 16, 0) + wr_u64_le(vctx, 24, 0) in
+    llen == 0 ? acc + ((_tb + _ln + _rst) & 0) : (
+      let cur_t = rd_u64_le(vctx, 16) in
+      let rows = rd_u64_le(vctx, 32) in
+      let exp_t = rd_u64_le(vctx, 48) in
+      let _chk = rows == 0 ? (
+        wr_u64_le(vctx, 48, cur_t) + wr_u64_le(vctx, 32, 1)
+      ) : (
+        cur_t != exp_t ? (
+          wr_u64_le(vctx, 80, 3) + wr_u64_le(vctx, 56, lnum) + wr_u64_le(vctx, 64, cur_t)
+        ) : (
+          wr_u64_le(vctx, 32, rows + 1)
+        )
+      ) in
+      acc + ((_tb + _ln + _rst + _chk) & 0)
+    )
+  ) : (
+    let _ll = wr_u64_le(vctx, 24, rd_u64_le(vctx, 24) + 1) in
+    acc + ((_tb + _ll) & 0)
+  );
+
+effect(fs_ro, mmap) fn gu_mc_chunk_step(acc:int, i:int, b:int) -> int =
+  acc < 0 ? acc :
+  let vctx = b + 3072 in
+  let done = rd_u64_le(vctx, 120) in
+  done == 1 ? acc :
+  let err0 = rd_u64_le(vctx, 80) in
+  err0 != 0 ? acc :
+  let fd = rd_u64_le(vctx, 0) in
+  let n = sys_read(fd, b + 65536, 16384) in
+  n < 0 ? (0 - 1) :
+  n == 0 ? (let _d = wr_u64_le(vctx, 120, 1) in acc + (_d & 0)) : (
+    let _rl = wr_u64_le(vctx, 112, n) in
+    let _bs = iterate(gu_mc_byte_step, n + (_rl & 0), 0, b) in
+    acc + 1 + (_bs & 0)
+  );
+
+effect(fs_ro, fs_rw, mmap) fn gu_cmd_manifest_check(b:int, ac:int) -> int =
+  ac > 3 ? (
+    let _w = sys_write(2, "GS_UNIFIED_MANIFEST=FAIL reason=extra_arg\n", 42) in
+    sys_exit(2 + (_w & 0))
+  ) :
+  let bad_opt = (ac == 3 && buf_byte(cli_argv_ptr(2), 0) == 45) ? 1 : 0 in
+  bad_opt == 1 ? (
+    let _w = sys_write(2, "GS_UNIFIED_MANIFEST=FAIL reason=unknown_option\n", 47) in
+    sys_exit(2 + (_w & 0))
+  ) : (
+    let pbuf = b + 12288 in
+    let _dp = gu_put_default_man(pbuf, 0) in
+    let path_p = ac == 3 ? cli_argv_ptr(2) : pbuf in
+    let fd = sys_openat(0 - 100, path_p, 0, 0) in
+    fd < 0 ? (
+      let _w = sys_write(2, "GS_UNIFIED_MANIFEST=FAIL reason=open_failed\n", 44) in
+      sys_exit(1 + ((_w + _dp) & 0))
+    ) : (
+      let vctx = b + 3072 in
+      let _z0 = wr_u64_le(vctx, 0, fd) + wr_u64_le(vctx, 8, 0) + wr_u64_le(vctx, 16, 0) + wr_u64_le(vctx, 24, 0) in
+      let _z1 = wr_u64_le(vctx, 32, 0) + wr_u64_le(vctx, 40, 0) + wr_u64_le(vctx, 48, 0) + wr_u64_le(vctx, 56, 0) in
+      let _z2 = wr_u64_le(vctx, 64, 0) + wr_u64_le(vctx, 80, 0) + wr_u64_le(vctx, 112, 0) + wr_u64_le(vctx, 120, 0) in
+      let rc = iterate(gu_mc_chunk_step, 4096 + ((_z0 + _z1 + _z2 + _dp) & 0), 0, b) in
+      let _cl = sys_close(fd) in
+      rc < 0 ? (
+        let _w = sys_write(2, "GS_UNIFIED_MANIFEST=FAIL reason=read_failed\n", 44) in
+        sys_exit(1 + ((_w + _cl) & 0))
+      ) : (
+        let errc = rd_u64_le(vctx, 80) in
+        let llen = rd_u64_le(vctx, 24) in
+        let cur_t = rd_u64_le(vctx, 16) in
+        let exp_t = rd_u64_le(vctx, 48) in
+        let rows0 = rd_u64_le(vctx, 32) in
+        let total_b = rd_u64_le(vctx, 40) in
+        let _fin = (errc == 0 && llen > 0) ? (
+          rows0 == 0 ? (wr_u64_le(vctx, 48, cur_t) + wr_u64_le(vctx, 32, 1)) :
+          cur_t != exp_t ? (wr_u64_le(vctx, 80, 3) + wr_u64_le(vctx, 56, rd_u64_le(vctx, 8) + 1) + wr_u64_le(vctx, 64, cur_t)) :
+          wr_u64_le(vctx, 32, rows0 + 1)
+        ) : 0 in
+        let e2 = rd_u64_le(vctx, 80 + (_fin & 0)) in
+        let rows = rd_u64_le(vctx, 32) in
+        let exp_t2 = rd_u64_le(vctx, 48) in
+        e2 == 1 ? (
+          let _w = sys_write(2, "GS_UNIFIED_MANIFEST=FAIL reason=nul_byte\n", 41) in
+          sys_exit(1 + ((_w + _cl) & 0))
+        ) :
+        e2 == 2 ? (
+          let _w = sys_write(2, "GS_UNIFIED_MANIFEST=FAIL reason=cr_byte\n", 40) in
+          sys_exit(1 + ((_w + _cl) & 0))
+        ) :
+        e2 == 3 ? (
+          let _w0 = sys_write(2, "GS_UNIFIED_MANIFEST=FAIL reason=col_mismatch line=", 50) in
+          let _w1 = gu_emit_u64(2, b, rd_u64_le(vctx, 56)) in
+          let _w2 = sys_write(2, " got=", 5) in
+          let _w3 = gu_emit_u64(2, b, rd_u64_le(vctx, 64) + 1) in
+          let _w4 = sys_write(2, " exp=", 5) in
+          let _w5 = gu_emit_u64(2, b, exp_t2 + 1) in
+          let _w6 = sys_write(2, "\n", 1) in
+          sys_exit(1 + ((_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _cl) & 0))
+        ) :
+        total_b == 0 || rows == 0 ? (
+          let _w = sys_write(2, "GS_UNIFIED_MANIFEST=FAIL reason=empty\n", 38) in
+          sys_exit(1 + ((_w + _cl) & 0))
+        ) : (
+          let _w0 = sys_write(1, "GS_UNIFIED_MANIFEST=PASS rows=", 30) in
+          let _w1 = gu_emit_u64(1, b, rows) in
+          let _w2 = sys_write(1, " cols=", 6) in
+          let _w3 = gu_emit_u64(1, b, exp_t2 + 1) in
+          let _w4 = sys_write(1, " bytes=", 7) in
+          let _w5 = gu_emit_u64(1, b, total_b) in
+          let _w6 = sys_write(1, " shell_exec=0\n", 14) in
+          sys_exit(0 + ((_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _cl) & 0))
+        )
+      )
+    )
+  );
+
 effect(fs_rw, mmap) fn gu_cmd_route(ac:int) -> int =
   ac < 3 ? (
     let _w = sys_write(2, "GS_ROUTE=FAIL reason=missing_cmd\n", 33) in
@@ -1448,6 +1594,7 @@ effect(fs_rw, mmap) fn gu_cmd_route(ac:int) -> int =
     gu_is_passport_check(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=passport-check kind=native target=gs_unified.elf\n", 62) in sys_exit(0 + (_w & 0))) :
     gu_is_catalog_verify(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=catalog-verify kind=native target=gs_unified.elf\n", 62) in sys_exit(0 + (_w & 0))) :
     gu_is_sha256_verify(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=sha256-verify kind=native target=gs_unified.elf\n", 61) in sys_exit(0 + (_w & 0))) :
+    gu_is_manifest_check(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=manifest-check kind=native target=gs_unified.elf\n", 62) in sys_exit(0 + (_w & 0))) :
     gu_is_sha256(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=sha256 kind=native target=gs_unified.elf\n", 54) in sys_exit(0 + (_w & 0))) :
     gu_is_verify(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=verify-manifest kind=native target=gs_unified.elf\n", 63) in sys_exit(0 + (_w & 0))) :
     gu_is_help(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=help kind=native target=gs_unified.elf\n", 52) in sys_exit(0 + (_w & 0))) :
@@ -1496,6 +1643,7 @@ effect(fs_ro, fs_rw, mmap) fn main(x:int) -> int =
     gu_is_passport_check(cmd) == 1 ? gu_cmd_passport_check(b, ac) :
     gu_is_catalog_verify(cmd) == 1 ? gu_cmd_catalog_verify(b, ac) :
     gu_is_sha256_verify(cmd) == 1 ? gu_cmd_sha256_verify(b, ac) :
+    gu_is_manifest_check(cmd) == 1 ? gu_cmd_manifest_check(b, ac) :
     gu_is_route(cmd) == 1 ? gu_cmd_route(ac) :
     (
       let _w = sys_write(2, "GS_UNIFIED=FAIL reason=unknown_cmd\n", 35) in
