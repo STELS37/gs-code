@@ -989,6 +989,260 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_ci_stats(b:int, ac:int) -> int =
     )
   );
 
+
+// ==== Slice 6: streaming zero-libc passport-check ====
+effect(mmap) fn gu_is_passport_check(p:int) -> int =
+  gu_cstr_len(p) == 14 &&
+  buf_byte(p, 0) == 112 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 115 && buf_byte(p, 3) == 115 &&
+  buf_byte(p, 4) == 112 && buf_byte(p, 5) == 111 && buf_byte(p, 6) == 114 && buf_byte(p, 7) == 116 &&
+  buf_byte(p, 8) == 45 && buf_byte(p, 9) == 99 && buf_byte(p, 10) == 104 && buf_byte(p, 11) == 101 &&
+  buf_byte(p, 12) == 99 && buf_byte(p, 13) == 107 ? 1 : 0;
+
+effect(mmap) fn gu_put_default_passports(buf:int, off:int) -> int =
+  let _w =
+    buf_set_byte(buf, off + 0, 47) + buf_set_byte(buf, off + 1, 97) + buf_set_byte(buf, off + 2, 112) +
+    buf_set_byte(buf, off + 3, 112) + buf_set_byte(buf, off + 4, 115) + buf_set_byte(buf, off + 5, 47) +
+    buf_set_byte(buf, off + 6, 112) + buf_set_byte(buf, off + 7, 117) + buf_set_byte(buf, off + 8, 114) +
+    buf_set_byte(buf, off + 9, 101) + buf_set_byte(buf, off + 10, 45) + buf_set_byte(buf, off + 11, 103) +
+    buf_set_byte(buf, off + 12, 115) + buf_set_byte(buf, off + 13, 47) + buf_set_byte(buf, off + 14, 103) +
+    buf_set_byte(buf, off + 15, 115) + buf_set_byte(buf, off + 16, 46) + buf_set_byte(buf, off + 17, 112) +
+    buf_set_byte(buf, off + 18, 114) + buf_set_byte(buf, off + 19, 111) + buf_set_byte(buf, off + 20, 106) +
+    buf_set_byte(buf, off + 21, 101) + buf_set_byte(buf, off + 22, 99) + buf_set_byte(buf, off + 23, 116) +
+    buf_set_byte(buf, off + 24, 115) + buf_set_byte(buf, off + 25, 46) + buf_set_byte(buf, off + 26, 106) +
+    buf_set_byte(buf, off + 27, 115) + buf_set_byte(buf, off + 28, 111) + buf_set_byte(buf, off + 29, 110) +
+    buf_set_byte(buf, off + 30, 108) + buf_set_byte(buf, off + 31, 0) in
+  off + 31 + (_w & 0);
+
+effect(mmap) fn gu_pc_match_path_key(lb:int, pos:int, llen:int) -> int =
+  pos + 8 <= llen &&
+  buf_byte(lb, pos + 0) == 34 && buf_byte(lb, pos + 1) == 112 && buf_byte(lb, pos + 2) == 97 &&
+  buf_byte(lb, pos + 3) == 116 && buf_byte(lb, pos + 4) == 104 && buf_byte(lb, pos + 5) == 34 &&
+  buf_byte(lb, pos + 6) == 58 && buf_byte(lb, pos + 7) == 34 ? 1 : 0;
+
+effect(mmap) fn gu_pc_match_bytes_key(lb:int, pos:int, llen:int) -> int =
+  pos + 15 <= llen &&
+  buf_byte(lb, pos + 0) == 34 && buf_byte(lb, pos + 1) == 115 && buf_byte(lb, pos + 2) == 111 &&
+  buf_byte(lb, pos + 3) == 117 && buf_byte(lb, pos + 4) == 114 && buf_byte(lb, pos + 5) == 99 &&
+  buf_byte(lb, pos + 6) == 101 && buf_byte(lb, pos + 7) == 95 && buf_byte(lb, pos + 8) == 98 &&
+  buf_byte(lb, pos + 9) == 121 && buf_byte(lb, pos + 10) == 116 && buf_byte(lb, pos + 11) == 101 &&
+  buf_byte(lb, pos + 12) == 115 && buf_byte(lb, pos + 13) == 34 && buf_byte(lb, pos + 14) == 58 ? 1 : 0;
+
+effect(mmap) fn gu_pc_match_sha_key(lb:int, pos:int, llen:int) -> int =
+  pos + 17 <= llen &&
+  buf_byte(lb, pos + 0) == 34 && buf_byte(lb, pos + 1) == 115 && buf_byte(lb, pos + 2) == 111 &&
+  buf_byte(lb, pos + 3) == 117 && buf_byte(lb, pos + 4) == 114 && buf_byte(lb, pos + 5) == 99 &&
+  buf_byte(lb, pos + 6) == 101 && buf_byte(lb, pos + 7) == 95 && buf_byte(lb, pos + 8) == 115 &&
+  buf_byte(lb, pos + 9) == 104 && buf_byte(lb, pos + 10) == 97 && buf_byte(lb, pos + 11) == 50 &&
+  buf_byte(lb, pos + 12) == 53 && buf_byte(lb, pos + 13) == 54 && buf_byte(lb, pos + 14) == 34 &&
+  buf_byte(lb, pos + 15) == 58 && buf_byte(lb, pos + 16) == 34 ? 1 : 0;
+
+effect(mmap) fn gu_pc_u64_step(acc:int, i:int, b:int) -> int =
+  let pctx = b + 3072 in
+  let lb = b + 65536 in
+  let stop = rd_u64_le(pctx, 120) in
+  stop != 0 ? acc :
+  let cur = rd_u64_le(pctx, 128) in
+  let ch = buf_byte(lb, cur + i) in
+  (ch >= 48 && ch <= 57) ? (
+    let _v = wr_u64_le(pctx, 96, rd_u64_le(pctx, 96) * 10 + (ch - 48)) in
+    let _d = wr_u64_le(pctx, 136, rd_u64_le(pctx, 136) + 1) in
+    acc + ((_v + _d) & 0)
+  ) : (
+    let _s = wr_u64_le(pctx, 120, 1) in
+    acc + (_s & 0)
+  );
+
+effect(mmap) fn gu_pc_path_step(acc:int, i:int, b:int) -> int =
+  let pctx = b + 3072 in
+  let lb = b + 65536 in
+  let stop = rd_u64_le(pctx, 120) in
+  stop != 0 ? acc :
+  let cur = rd_u64_le(pctx, 128) in
+  let ch = buf_byte(lb, cur + i) in
+  ch == 34 ? (
+    let _s = wr_u64_le(pctx, 120, 1) in
+    acc + (_s & 0)
+  ) : (
+    let full = b + 16384 in
+    let dst = rd_u64_le(pctx, 112) in
+    dst >= 3800 ? (
+      let _s = wr_u64_le(pctx, 120, 2) in
+      acc + (_s & 0)
+    ) : (
+      let _w = buf_set_byte(full, dst, ch) in
+      let _n = wr_u64_le(pctx, 112, dst + 1) in
+      acc + ((_w + _n) & 0)
+    )
+  );
+
+effect(mmap) fn gu_pc_sha_cmp_step(acc:int, i:int, b:int) -> int =
+  let exp = b + 20480 in
+  let got = b + 1024 + 240 in
+  buf_byte(exp, i) == buf_byte(got, i) ? acc : (acc + 1);
+
+effect(mmap) fn gu_pc_scan_step(acc:int, i:int, b:int) -> int =
+  let pctx = b + 3072 in
+  let llen = rd_u64_le(pctx, 144) in
+  i >= llen ? acc :
+  let lb = b + 65536 in
+  let ch = buf_byte(lb, i) in
+  ch != 34 ? acc :
+  (rd_u64_le(pctx, 72) == 0 && gu_pc_match_path_key(lb, i, llen) == 1) ? (
+    let root = b + 12288 in
+    let full = b + 16384 in
+    let rlen = rd_u64_le(pctx, 104) in
+    let _cp = gu_copy(b, full, root, rlen) in
+    let _sl = buf_set_byte(full, rlen, 47) in
+    let _z = wr_u64_le(pctx, 112, rlen + 1) + wr_u64_le(pctx, 120, 0) + wr_u64_le(pctx, 128, i + 8) in
+    let _lp = iterate(gu_pc_path_step, 3800 + ((_cp + _sl + _z) & 0), 0, b) in
+    let st = rd_u64_le(pctx, 120) in
+    let plen = rd_u64_le(pctx, 112) in
+    let _nt = buf_set_byte(full, plen, 0) in
+    let _ok = (st == 1 && plen > rlen + 1) ? wr_u64_le(pctx, 72, 1) : 0 in
+    acc + ((_lp + _nt + _ok) & 0)
+  ) :
+  (rd_u64_le(pctx, 80) == 0 && gu_pc_match_bytes_key(lb, i, llen) == 1) ? (
+    let _z = wr_u64_le(pctx, 96, 0) + wr_u64_le(pctx, 120, 0) + wr_u64_le(pctx, 128, i + 15) + wr_u64_le(pctx, 136, 0) in
+    let _lp = iterate(gu_pc_u64_step, 24 + (_z & 0), 0, b) in
+    let digits = rd_u64_le(pctx, 136) in
+    let _ok = digits > 0 ? wr_u64_le(pctx, 80, 1) : 0 in
+    acc + ((_lp + _ok) & 0)
+  ) :
+  (rd_u64_le(pctx, 88) == 0 && gu_pc_match_sha_key(lb, i, llen) == 1 && i + 17 + 65 <= llen && buf_byte(lb, i + 17 + 64) == 34) ? (
+    let _cp = gu_copy(b, b + 20480, lb + i + 17, 64) in
+    let _ok = wr_u64_le(pctx, 88, 1) in
+    acc + ((_cp + _ok) & 0)
+  ) : acc;
+
+effect(fs_ro, mmap) fn gu_pc_process_line(b:int, llen:int) -> int =
+  llen == 0 ? 0 :
+  let pctx = b + 3072 in
+  let _t = wr_u64_le(pctx, 8, rd_u64_le(pctx, 8) + 1) in
+  let _z = wr_u64_le(pctx, 72, 0) + wr_u64_le(pctx, 80, 0) + wr_u64_le(pctx, 88, 0) +
+           wr_u64_le(pctx, 96, 0) + wr_u64_le(pctx, 144, llen) in
+  let _sc = iterate(gu_pc_scan_step, llen + ((_t + _z) & 0), 0, b) in
+  let hp = rd_u64_le(pctx, 72) in
+  let hb = rd_u64_le(pctx, 80) in
+  let hs = rd_u64_le(pctx, 88) in
+  (hp == 1 && hb == 1 && hs == 1) ? (
+    let full = b + 16384 in
+    let actual_sz = gu_sha256_file(b, full + (_sc & 0)) in
+    actual_sz < 0 ? wr_u64_le(pctx, 24, rd_u64_le(pctx, 24) + 1) : (
+      let exp_sz = rd_u64_le(pctx, 96) in
+      let diff = iterate(gu_pc_sha_cmp_step, 64, 0, b) in
+      (actual_sz == exp_sz && diff == 0) ?
+        wr_u64_le(pctx, 16, rd_u64_le(pctx, 16) + 1) :
+        wr_u64_le(pctx, 32, rd_u64_le(pctx, 32) + 1)
+    )
+  ) : wr_u64_le(pctx, 40, rd_u64_le(pctx, 40) + 1);
+
+effect(fs_ro, mmap) fn gu_pc_byte_step(acc:int, i:int, b:int) -> int =
+  let pctx = b + 3072 in
+  let rlen = rd_u64_le(pctx, 56) in
+  i >= rlen ? acc :
+  let cbuf = b + 98304 in
+  let lb = b + 65536 in
+  let ch = buf_byte(cbuf, i) in
+  ch == 10 ? (
+    let llen = rd_u64_le(pctx, 48) in
+    let _p = gu_pc_process_line(b, llen) in
+    let _r = wr_u64_le(pctx, 48, 0) in
+    acc + ((_p + _r) & 0)
+  ) :
+  ch == 13 ? acc : (
+    let lpos = rd_u64_le(pctx, 48) in
+    lpos >= 32700 ? (
+      let _bl = wr_u64_le(pctx, 40, rd_u64_le(pctx, 40) + 1) in
+      let _r = wr_u64_le(pctx, 48, 0) in
+      acc + ((_bl + _r) & 0)
+    ) : (
+      let _w = buf_set_byte(lb, lpos, ch) in
+      let _n = wr_u64_le(pctx, 48, lpos + 1) in
+      acc + ((_w + _n) & 0)
+    )
+  );
+
+effect(fs_ro, mmap) fn gu_pc_chunk_step(acc:int, i:int, b:int) -> int =
+  acc < 0 ? acc :
+  let pctx = b + 3072 in
+  let done = rd_u64_le(pctx, 64) in
+  done == 1 ? acc :
+  let fd = rd_u64_le(pctx, 0) in
+  let cbuf = b + 98304 in
+  let n = sys_read(fd, cbuf, 16384) in
+  n < 0 ? (0 - 1) :
+  n == 0 ? (
+    let _fl = gu_pc_process_line(b, rd_u64_le(pctx, 48)) in
+    let _d = wr_u64_le(pctx, 64, 1) + wr_u64_le(pctx, 48, 0) in
+    acc + ((_fl + _d) & 0)
+  ) : (
+    let _rl = wr_u64_le(pctx, 56, n) in
+    let _bs = iterate(gu_pc_byte_step, n + (_rl & 0), 0, b) in
+    acc + 1 + (_bs & 0)
+  );
+
+effect(fs_ro, fs_rw, mmap) fn gu_cmd_passport_check(b:int, ac:int) -> int =
+  let bad_opt = (ac >= 3 && buf_byte(cli_argv_ptr(2), 0) == 45) ? 1 : 0 in
+  bad_opt == 1 ? (
+    let _w = sys_write(2, "GS_UNIFIED_PASSPORT=FAIL reason=unknown_option\n", 47) in
+    sys_exit(2 + (_w & 0))
+  ) : (
+    let root = b + 12288 in
+    let jp = b + 24576 in
+    let rlen = ac >= 3 ? gu_append_cstr(b, root, 0, cli_argv_ptr(2)) : gu_put_dot(root, 0) in
+    let rlen_clean = (rlen > 1 && buf_byte(root, rlen - 1) == 47) ? (rlen - 1) : rlen in
+    let _rn = buf_set_byte(root, rlen_clean, 0) in
+    let jptr = ac >= 4 ? cli_argv_ptr(3) : (
+      let j0 = gu_copy(b, jp, root, rlen_clean) in
+      let _j1 = gu_put_default_passports(jp, rlen_clean + ((j0 + _rn) & 0)) in
+      jp + (_j1 & 0)
+    ) in
+    let fd = sys_openat(0 - 100, jptr, 0, 0) in
+    fd < 0 ? (
+      let _w = sys_write(2, "GS_UNIFIED_PASSPORT=FAIL reason=jsonl_unreadable\n", 49) in
+      sys_exit(1 + (_w & 0))
+    ) : (
+      let pctx = b + 3072 in
+      let _z = wr_u64_le(pctx, 0, fd) + wr_u64_le(pctx, 8, 0) + wr_u64_le(pctx, 16, 0) +
+               wr_u64_le(pctx, 24, 0) + wr_u64_le(pctx, 32, 0) + wr_u64_le(pctx, 40, 0) +
+               wr_u64_le(pctx, 48, 0) + wr_u64_le(pctx, 56, 0) + wr_u64_le(pctx, 64, 0) +
+               wr_u64_le(pctx, 104, rlen_clean) in
+      let rc = iterate(gu_pc_chunk_step, 4096 + (_z & 0), 0, b) in
+      let _cl = sys_close(fd) in
+      rc < 0 ? (
+        let _w = sys_write(2, "GS_UNIFIED_PASSPORT=FAIL reason=read_failed\n", 44) in
+        sys_exit(1 + (_w & 0))
+      ) : (
+        let total = rd_u64_le(pctx, 8) in
+        let ok = rd_u64_le(pctx, 16) in
+        let miss = rd_u64_le(pctx, 24) in
+        let drift = rd_u64_le(pctx, 32) in
+        let badl = rd_u64_le(pctx, 40) in
+        (total > 0 && miss == 0 && drift == 0 && badl == 0) ? (
+          let _w0 = sys_write(1, "GS_UNIFIED_PASSPORT=PASS total=", 31) in
+          let _w1 = gu_emit_u64(1, b, total) in
+          let _w2 = sys_write(1, " ok=", 4) in
+          let _w3 = gu_emit_u64(1, b, ok) in
+          let _w4 = sys_write(1, " missing=0 drift=0 shell_exec=0\n", 32) in
+          sys_exit(0 + ((_w0 + _w1 + _w2 + _w3 + _w4) & 0))
+        ) : (
+          let _w0 = sys_write(2, "GS_UNIFIED_PASSPORT=FAIL total=", 31) in
+          let _w1 = gu_emit_u64(2, b, total) in
+          let _w2 = sys_write(2, " ok=", 4) in
+          let _w3 = gu_emit_u64(2, b, ok) in
+          let _w4 = sys_write(2, " missing=", 9) in
+          let _w5 = gu_emit_u64(2, b, miss) in
+          let _w6 = sys_write(2, " drift=", 7) in
+          let _w7 = gu_emit_u64(2, b, drift) in
+          let _w8 = sys_write(2, " bad_line=", 10) in
+          let _w9 = gu_emit_u64(2, b, badl) in
+          let _wa = sys_write(2, "\n", 1) in
+          sys_exit(1 + ((_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7 + _w8 + _w9 + _wa) & 0))
+        )
+      )
+    )
+  );
+
 effect(fs_rw, mmap) fn gu_cmd_route(ac:int) -> int =
   ac < 3 ? (
     let _w = sys_write(2, "GS_ROUTE=FAIL reason=missing_cmd\n", 33) in
@@ -1001,6 +1255,7 @@ effect(fs_rw, mmap) fn gu_cmd_route(ac:int) -> int =
     gu_is_audit_tree(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=audit-tree kind=native target=gs_unified.elf\n", 59) in sys_exit(0 + (_w & 0))) :
     gu_is_target_route(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=target-route kind=native target=gs_unified.elf\n", 61) in sys_exit(0 + (_w & 0))) :
     gu_is_ci_stats(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=ci-stats kind=native target=gs_unified.elf\n", 57) in sys_exit(0 + (_w & 0))) :
+    gu_is_passport_check(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=passport-check kind=native target=gs_unified.elf\n", 62) in sys_exit(0 + (_w & 0))) :
     gu_is_sha256(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=sha256 kind=native target=gs_unified.elf\n", 54) in sys_exit(0 + (_w & 0))) :
     gu_is_verify(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=verify-manifest kind=native target=gs_unified.elf\n", 63) in sys_exit(0 + (_w & 0))) :
     gu_is_help(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=help kind=native target=gs_unified.elf\n", 52) in sys_exit(0 + (_w & 0))) :
@@ -1046,6 +1301,7 @@ effect(fs_ro, fs_rw, mmap) fn main(x:int) -> int =
     gu_is_audit_tree(cmd) == 1 ? gu_cmd_audit_tree(b, ac) :
     gu_is_target_route(cmd) == 1 ? gu_cmd_target_route(b, ac) :
     gu_is_ci_stats(cmd) == 1 ? gu_cmd_ci_stats(b, ac) :
+    gu_is_passport_check(cmd) == 1 ? gu_cmd_passport_check(b, ac) :
     gu_is_route(cmd) == 1 ? gu_cmd_route(ac) :
     (
       let _w = sys_write(2, "GS_UNIFIED=FAIL reason=unknown_cmd\n", 35) in

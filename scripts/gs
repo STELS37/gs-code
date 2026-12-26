@@ -1101,6 +1101,18 @@ case "$CMD" in
     ensure_gs_canon
     exec env -i PATH="" "$_canon_bin" "$CMD" "$@"
     ;;
+  passport-check)
+    _gu_src="$ROOT/scripts/pure-gs/gs_unified.gs"
+    _gu_bin="$ROOT/.gs-cache/cas/gs_unified.elf"
+    if [ ! -x "$_gu_bin" ] || [ "$_gu_src" -nt "$_gu_bin" ]; then
+      mkdir -p "$ROOT/.gs-cache/cas"
+      _gu_tmp="$_gu_bin.tmp.$"
+      env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_gu_src" "$_gu_tmp" --dep "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs" --dep "$ROOT/std/slice.gs" --cli --regions 0 --scalars 0 >/dev/null || { rm -f "$_gu_tmp"; echo "GS_UNIFIED=FAIL reason=COMPILE" >&2; exit 1; }
+      chmod 755 "$_gu_tmp"
+      mv -f "$_gu_tmp" "$_gu_bin"
+    fi
+    exec env -i PATH="" "$_gu_bin" passport-check "$@"
+    ;;
   ci-stats)
     _cs_mode="--stats"
     _cs_cat="$ROOT/ci/mandatory-checks.json"
@@ -1685,7 +1697,7 @@ case "$CMD" in
           init|new|new-service|build|compile|record-lower|semantic-lower|rebuild-kernels|semantic-export|bootstrap) _c8=build ;;
           run|run-sandboxed|trace-replay|replay|sym-replay) _c8=run ;;
           test|bench|apps|contracts|parity|office-math-gate|semantic-suite) _c8=test ;;
-          check|lint|audit-tree|audit-tmp|exec-det|verify|verify-all|verify-deps|release-check|canon|anticopy|dedup|topology-check|topology-prove|machine-prove|law-check|law-verify|proof-summary|semantic-audit|effect-check|effect-bpf|autofix|handoff|ci-stats|activate|rollback|verify-receipts|pins-list|pins-prune|supply-chain-verify|receipts-verify-all|cache-stats|cache-gc|seal) _c8=check ;;
+          check|lint|audit-tree|audit-tmp|exec-det|verify|verify-all|verify-deps|release-check|canon|anticopy|dedup|topology-check|topology-prove|machine-prove|law-check|law-verify|proof-summary|semantic-audit|effect-check|effect-bpf|autofix|handoff|ci-stats|passport-check|activate|rollback|verify-receipts|pins-list|pins-prune|supply-chain-verify|receipts-verify-all|cache-stats|cache-gc|seal) _c8=check ;;
           land|patch|sym-patch|evolve-apply) _c8=land ;;
           query|sym-query|map|xray|xray-impact|impact|graph|semantic-diff|evolve|cap|arena) _c8=query ;;
           doctor|help|-h|--help|target-route) _c8=doctor ;;
