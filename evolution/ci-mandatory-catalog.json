@@ -1488,7 +1488,8 @@
       ],
       "depends_on": [],
       "expected": {
-        "exit_code": 0
+        "exit_code": 0,
+        "description": "exit 0 (gs_symstore_dag OCC 8-way disjoint + 4-way race + txlog=9)"
       },
       "real_failures": [
         "test-symstore-snapshot-ci_regression"
@@ -1500,7 +1501,7 @@
       "command": [
         "sh",
         "-c",
-        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/gs_symstore_dag.elf; mkdir -p \"$(dirname \"$OUT\")\"; [ -x \"$OUT\" ] || env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-symbol-store/gs_symstore_dag.gs \"$OUT\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null; env -i PATH=\"\" \"$OUT\" --help >/dev/null"
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/gs_symstore_dag.elf; mkdir -p \"$(dirname \"$OUT\")\"; { [ -x \"$OUT\" ] && [ ! tools/gs-symbol-store/gs_symstore_dag.gs -nt \"$OUT\" ]; } || env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-symbol-store/gs_symstore_dag.gs \"$OUT\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null; env -i PATH=\"\" \"$OUT\" --help >/dev/null; T=$(mktemp -d /tmp/gs-occ-ci-XXXXXX); trap 'rm -rf \"$T\"' EXIT; env -i PATH=\"\" \"$OUT\" init \"$T/s\" >/dev/null; for s in s0 s1 s2 s3 s4 s5 s6 s7; do printf \"fn %s() -> i64 { return 1; }\\n\" \"$s\" > \"$T/$s.gs\"; done; for s in s0 s1 s2 s3 s4 s5 s6 s7; do env -i PATH=\"\" \"$OUT\" commit \"$T/s\" \"$s\" \"$T/$s.gs\" --base NONE > \"$T/$s.out\" 2>&1 & done; wait; OK=0; for s in s0 s1 s2 s3 s4 s5 s6 s7; do grep -q \"\\\"ok\\\":1\" \"$T/$s.out\" && OK=$((OK+1)); done; [ \"$OK\" = \"8\" ]; for r in r0 r1 r2 r3; do env -i PATH=\"\" \"$OUT\" commit \"$T/s\" sym_race \"$T/s0.gs\" --base NONE > \"$T/$r.out\" 2>&1 & done; wait; ROK=0; RCF=0; for r in r0 r1 r2 r3; do grep -q \"\\\"ok\\\":1\" \"$T/$r.out\" && ROK=$((ROK+1)) || { grep -q \"\\\"error\\\":\\\"CONFLICT\\\"\" \"$T/$r.out\" && RCF=$((RCF+1)); }; done; [ \"$ROK\" = \"1\" ] && [ \"$RCF\" = \"3\" ]; [ \"$(wc -l < \"$T/s/txlog/txlog.jsonl\")\" = \"9\" ]"
       ],
       "status": "active",
       "exec_required": false
