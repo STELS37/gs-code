@@ -282,3 +282,25 @@ fn std_dns_svcb_param_ok(rtype:int, svc_priority:int, key_id:int, param_len:int)
   ((rtype != 64 && rtype != 65) || svc_priority < 0 || svc_priority > 65535) ? 0 :
   (svc_priority == 0) ? (param_len == 0 ? 1 : 0) :
   (key_id < 0 || key_id > 65535 || param_len < 0 || param_len > 1024) ? 0 : 1;
+
+// Pure-GS UDP SOCK_DGRAM syscall wrapper contract for effect(net_udp) (EF_NET_UDP=512).
+// Compatible with Linux x86_64 socket(41): AF_INET(2)|AF_INET6(10), SOCK_DGRAM(2), proto 0|IPPROTO_UDP(17).
+fn std_dns_udp_sock_req_ok(nr:int, domain:int, sock_type:int, proto:int) -> int =
+  (nr != 41 || (domain != 2 && domain != 10)) ? 0 :
+  ((sock_type & 15) != 2 || (proto != 0 && proto != 17)) ? 0 : 1;
+
+// Pure-GS UDP I/O syscall wrapper contract for effect(net_udp): sendto(44), recvfrom(45), close(3).
+fn std_dns_udp_io_req_ok(nr:int, fd:int, buf_len:int) -> int =
+  (fd < 0) ? 0 :
+  (nr == 3) ? ((buf_len == 0) ? 1 : 0) :
+  ((nr == 44 || nr == 45) && buf_len >= 12 && buf_len <= 4096) ? 1 : 0;
+
+// RFC 1035/6891 DNS wire-format header/TXID/EDNS0 payload-size bounds check.
+fn std_dns_wire_txid_edns_ok(req_txid:int, resp_txid:int, qdcount:int, udp_payload:int) -> int =
+  (req_txid < 0 || req_txid > 65535 || req_txid != resp_txid) ? 0 :
+  (qdcount == 1 && udp_payload >= 512 && udp_payload <= 4096) ? 1 : 0;
+
+// RFC 4034 DNSSEC RRSIG inception/expiration window with bounded clock skew (<=300s).
+fn std_dns_rrsig_skew_window_ok(inception:int, expiration:int, now_ts:int, max_skew:int) -> int =
+  (inception >= expiration || max_skew < 0 || max_skew > 300) ? 0 :
+  ((now_ts + max_skew) >= inception && now_ts <= (expiration + max_skew)) ? 1 : 0;

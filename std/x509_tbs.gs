@@ -172,3 +172,13 @@ fn x509_eku_role_sep_ok(has_server_auth:int, has_client_auth:int, req_server:int
   (req_server == 0 && req_client == 0) ? 0 :
   (req_server != 0 && has_server_auth == 0) ? 0 :
   (req_client != 0 && has_client_auth == 0) ? 0 : 1;
+
+// RFC 5280 delta-CRL sequence ordering: delta CRLNumber > base CRLNumber and thisUpdate monotonic.
+fn x509_crl_delta_seq_ok(base_crl_num:int, delta_crl_num:int, base_this_update:int, delta_this_update:int) -> int =
+  (base_crl_num < 0 || delta_crl_num <= base_crl_num) ? 0 :
+  (delta_this_update >= base_this_update) ? 1 : 0;
+
+// RFC 5280 KeyUsage TLS leaf check: digitalSignature (128) required; RSA may also carry keyEncipherment (32).
+fn x509_ku_tls_leaf_ok(ku_bits:int, is_ecdsa:int) -> int =
+  ((ku_bits & 128) == 0) ? 0 :
+  (is_ecdsa != 0) ? (((ku_bits & 32) == 0) ? 1 : 0) : 1;
