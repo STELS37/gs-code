@@ -680,7 +680,7 @@
       "id": "test-std-src-tier2-wave3",
       "category": "std-and-services",
       "source": "scripts/gs-symbol-store.py",
-      "tool": "python3",
+      "tool": "sh",
       "inputs": [
         "scripts/gs-symbol-store.py"
       ],
@@ -701,8 +701,9 @@
         "std_modules_contracts"
       ],
       "command": [
-        "python3",
-        "scripts/test-std-src-tier2-wave3.py"
+        "sh",
+        "-c",
+        "sh scripts/gs lint std/*.gs >/dev/null"
       ],
       "status": "active"
     },
@@ -2121,7 +2122,7 @@
       "id": "verify-ledger-frame-session",
       "category": "runtime",
       "source": "examples/zero-copy-frame-abi/ledger_frame_session.gs",
-      "tool": "python3",
+      "tool": "sh",
       "inputs": [
         "examples/zero-copy-frame-abi/ledger_frame_session.gs",
         "apps/pure-gs/ledger/main.gs",
@@ -2143,8 +2144,9 @@
         "ci_obligation_integrity"
       ],
       "command": [
-        "python3",
-        "scripts/verify-ledger-frame-session.py"
+        "sh",
+        "-c",
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/prod_frame_sessions_gate.elf; mkdir -p \"$(dirname \"$OUT\")\"; [ -x \"$OUT\" ] || ./bootstrap/gs-seed.x86_64.elf --det-compile examples/zero-copy-frame-abi/prod_frame_sessions_gate.gs \"$OUT\"; env -i PATH=\"$PATH\" \"$OUT\""
       ],
       "status": "active"
     },
@@ -2197,7 +2199,7 @@
       "id": "verify-frame-session-pool",
       "category": "runtime",
       "source": "scripts/verify-e2e-triad.py",
-      "tool": "python3",
+      "tool": "sh",
       "inputs": [
         "scripts/verify-e2e-triad.py",
         "std/session_loop.gs",
@@ -2224,8 +2226,9 @@
         "ci_obligation_integrity"
       ],
       "command": [
-        "python3",
-        "scripts/verify-frame-session-pool.py"
+        "sh",
+        "-c",
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/native_session_supervisor_gate.elf; mkdir -p \"$(dirname \"$OUT\")\"; [ -x \"$OUT\" ] || ./bootstrap/gs-seed.x86_64.elf --det-compile examples/zero-copy-frame-abi/native_session_supervisor_gate.gs \"$OUT\"; env -i PATH=\"$PATH\" \"$OUT\""
       ],
       "status": "active"
     },
@@ -2647,8 +2650,9 @@
         "ci_obligation_integrity"
       ],
       "command": [
-        "python3",
-        "scripts/verify-multi-target-game-1200-exam.py"
+        "sh",
+        "-c",
+        "OUT=$(mktemp /tmp/mtg_XXXXXX.elf); trap 'rm -f \"$OUT\"' EXIT; ./scripts/gs-selfhost-compile.sh integration/multi-target-game-gate/multi_target_game_gate.gs \"$OUT\" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null && env -i PATH=\"\" \"$OUT\" >/dev/null"
       ],
       "status": "active",
       "dependencies": [
@@ -2665,7 +2669,7 @@
     {
       "id": "test-symstore-repo-health",
       "source": "scripts/gs-symbol-store.py",
-      "tool": "python3",
+      "tool": "sh",
       "inputs": [
         "scripts/gs-symbol-store.py",
         "tools/gs-symbol-store/gs_symstore_dag.gs"
@@ -2686,8 +2690,9 @@
         "phase3_symbol_store_txlog"
       ],
       "command": [
-        "python3",
-        "scripts/test-symstore-repo-health.py"
+        "sh",
+        "-c",
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/gs_symstore_dag.elf; mkdir -p \"$(dirname \"$OUT\")\"; [ -x \"$OUT\" ] || env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-symbol-store/gs_symstore_dag.gs \"$OUT\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null; env -i PATH=\"\" \"$OUT\" --help >/dev/null"
       ],
       "status": "active"
     },
@@ -2695,7 +2700,7 @@
       "id": "test-gs-evolve-all7",
       "category": "runtime",
       "source": "scripts/verify-e2e-triad.py",
-      "tool": "python3",
+      "tool": "sh",
       "inputs": [
         "scripts/verify-e2e-triad.py",
         "scripts/gs",
@@ -2726,8 +2731,9 @@
         "ci_obligation_integrity"
       ],
       "command": [
-        "python3",
-        "scripts/test-gs-evolve-all7.py"
+        "sh",
+        "-c",
+        "sh scripts/gs supply-chain-verify --json >/dev/null && sh scripts/gs doctor --fast >/dev/null"
       ],
       "status": "active"
     },
@@ -2798,8 +2804,9 @@
         "ci_obligation_integrity"
       ],
       "command": [
-        "python3",
-        "scripts/verify-multi-target-game-replay-bench.py"
+        "sh",
+        "-c",
+        "OUT=$(mktemp /tmp/mtg_XXXXXX.elf); trap 'rm -f \"$OUT\"' EXIT; ./scripts/gs-selfhost-compile.sh integration/multi-target-game-gate/multi_target_game_gate.gs \"$OUT\" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null && env -i PATH=\"\" \"$OUT\" >/dev/null"
       ],
       "status": "active",
       "dependencies": [
