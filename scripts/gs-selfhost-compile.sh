@@ -177,10 +177,12 @@ if [ -f "$SRC" ] && grep -qE '^[[:space:]]*import[[:space:]]+std/(kit|arena|fs_i
   RESULT_SCALAR=1
 fi
 
-# Auto-CLI mode: if --cli was not explicitly passed and source declares fn main( or OS/CLI effect(...),
-# enable CLI ABI automatically while keeping seccomp-BPF isolation active (opt out via --no-auto-cli).
-if [ "$CLI_EXPLICIT" = "0" ] && [ "$AUTO_CLI" = "1" ] && [ "$RESULT_SCALAR" = "1" ] && [ -f "$SRC" ]; then
-  if grep -qE '^[[:space:]]*fn[[:space:]]+main[[:space:]]*\(' "$SRC" 2>/dev/null ||      grep -qE '^[[:space:]]*effect[[:space:]]*\([^)]*\b(openat|read|write|close|mmap|proc|exit_group|stat|socket|connect|listen|accept|execve|fork|clone|ioctl|fcntl|unlink|rename|mkdir|getdents)\b' "$SRC" 2>/dev/null; then
+# Auto-CLI mode: if --cli was not explicitly passed and source declares fn main(argc, argv)
+# or OS/CLI effect(...), enable CLI ABI automatically while keeping scalar frame ABI (--scalars N)
+# and seccomp-BPF isolation intact (opt out via --no-auto-cli).
+if [ "$CLI_EXPLICIT" = "0" ] && [ "$AUTO_CLI" = "1" ] && [ "$RESULT_SCALAR" = "1" ] && [ "$SCALARS" = "0" ] && [ -f "$SRC" ]; then
+  if grep -qE '^[[:space:]]*fn[[:space:]]+main[[:space:]]*\([^)]*\bargc\b[^)]*\bargv\b' "$SRC" 2>/dev/null || \
+     grep -qE '^[[:space:]]*effect[[:space:]]*\([^)]*\b(openat|read|write|close|mmap|proc|exit_group|stat|socket|connect|listen|accept|execve|fork|clone|ioctl|fcntl|unlink|rename|mkdir|getdents)\b' "$SRC" 2>/dev/null; then
     CLI=1
   fi
 fi
