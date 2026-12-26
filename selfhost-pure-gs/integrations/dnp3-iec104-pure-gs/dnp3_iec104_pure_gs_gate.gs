@@ -51,7 +51,6 @@ fn di_chk_bytes_w(s:ints, off:int, len:int) -> ints =
   (len <= 0 || len > 512) ? ints_set(s1, 4002, 1) :
   iterate(di_chk_bytes_step, len, s1, off);
 
-// CRC-16/DNP3: poly 0xA6BC (42684) reflected, init 0x0000, xorout 0xFFFF
 fn dnp_crc_bit_step(s:ints, i:int, d:int) -> ints =
   let c = ints_get(s, 4010, 0) in
   let nc = u32_and(c, 1) == 1 ? u32_xor(u32_shr(c, 1), 42684) : u32_shr(c, 1) in
@@ -72,9 +71,6 @@ fn dnp_crc16_w(s:ints, off:int, len:int) -> ints =
   let crc = u32_and(u32_xor(ints_get(s4, 4010, 0), 65535), 65535) in
   ints_set(s4, 4003, crc);
 
-// Strict read-only IEEE 1815 DNP3 data-link control byte policy
-// PRM=1: allow FC=0 (FCV=0), FC=2 (FCV=1), FC=3 (FCV=1), FC=4 (FCV=0), FC=9 (FCV=0)
-// PRM=0: require RES(bit4)=0; allow FC=0 (ACK), FC=1 (NACK), FC=11 (LINK_STATUS), FC=15 (NOT_SUPPORTED)
 fn dnp_ctrl_ok(ctrl:int) -> int =
   let prm = u32_and(ctrl, 64) != 0 ? 1 : 0 in
   let fcv = u32_and(ctrl, 16) != 0 ? 1 : 0 in
@@ -138,7 +134,6 @@ fn dnp_verify_w(s:ints, off:int, len:int) -> ints =
   let s1 = di_chk_bytes_w(s, off, len) in
   ints_get(s1, 4002, 0) != 0 ? s1 : dnp_verify_hdr(s1, off, len);
 
-// IEC 60870-5-104 APCI verifier
 fn iec_u_allowed(c0:int) -> int =
   (c0 == 7 || c0 == 11 || c0 == 19 || c0 == 35 || c0 == 67 || c0 == 131) ? 1 : 0;
 
@@ -167,7 +162,6 @@ fn iec_verify_w(s:ints, off:int, len:int) -> ints =
   let s1 = di_chk_bytes_w(s, off, len) in
   ints_get(s1, 4002, 0) != 0 ? s1 : iec_verify_inner(s1, off, len);
 
-// Selftest helpers
 fn st_clr_step(s:ints, i:int, d:int) -> ints = ints_set(s, 2064 + i, 0);
 fn st_clr(s:ints) -> ints = iterate(st_clr_step, 48, s, 0);
 fn st_w(s:ints, idx:int, v:int) -> ints = ints_set(s, 2064 + idx, v);
