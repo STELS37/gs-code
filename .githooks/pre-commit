@@ -1568,6 +1568,26 @@ if [ -x "$ROOT/selfhost-pure-gs/integrations/xwd-hdr-pure-gs/xwd_hdr_pure_gs_gat
   H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/xwd-hdr-pure-gs/xwd_hdr_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
   [ "$H" = "4981ff802594652ca4ef8be1ee0e9374a1d14e3f827111629174a43f7dba8f50" ] && echo "XWD_HDR_PURE_GS_GATE=PASS" || { echo "XWD_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
 fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/chm-itsf-hdr-pure-gs/chm_itsf_hdr_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/chm-itsf-hdr-pure-gs/chm_itsf_hdr_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 42 42 0 1 1 1 1230263110" ] && echo "CHM_ITSF_HDR_PURE_GS_GATE=PASS" || { echo "CHM_ITSF_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/cpio-odc-hdr-pure-gs/cpio_odc_hdr_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\020\000\000\000\000\000\000\143\000\000\000'; dd if=/dev/zero bs=16380 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/cpio-odc-hdr-pure-gs/cpio_odc_hdr_pure_gs_gate.elf" | od -An -v -j 0 -N 20 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1129335119 1 0 58 58" ] && echo "CPIO_ODC_HDR_PURE_GS_GATE=PASS" || { echo "CPIO_ODC_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/emf-win-hdr-pure-gs/emf_win_hdr_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/emf-win-hdr-pure-gs/emf_win_hdr_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "6fb49863ac022d448816e7c8c9f430c610e606aae4953878753356f3be595e6b" ] && echo "EMF_WIN_HDR_PURE_GS_GATE=PASS" || { echo "EMF_WIN_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/ply-3d-hdr-pure-gs/ply_3d_hdr_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/ply-3d-hdr-pure-gs/ply_3d_hdr_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 42 42 0 1 1 1 1347176755" ] && echo "PLY_3D_HDR_PURE_GS_GATE=PASS" || { echo "PLY_3D_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/w64-wave64-hdr-pure-gs/w64_wave64_hdr_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/w64-wave64-hdr-pure-gs/w64_wave64_hdr_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "42 0 42 1 0 0 0 0" ] && echo "W64_WAVE64_HDR_PURE_GS_GATE=PASS" || { echo "W64_WAVE64_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
 if [ -x "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" ]; then
   env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" --selftest
 fi
