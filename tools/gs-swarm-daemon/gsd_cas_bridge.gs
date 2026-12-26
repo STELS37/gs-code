@@ -971,6 +971,144 @@ fn run_sync(mem:int, peers:int, port:int, cdir:int, key_path:int, keys_file:int)
     )
   );
 
+// ---- Mode 5: Safe 0600 keys refresh (--refresh-keys <cas_dir> <keys_file>) ----
+effect(mmap) fn is_rk_arg(a:int) -> int =
+  (ub(a, 0) == 45 && ub(a, 1) == 45 && ub(a, 2) == 114 && ub(a, 3) == 101 &&
+   ub(a, 4) == 102 && ub(a, 5) == 114 && ub(a, 6) == 101 && ub(a, 7) == 115 &&
+   ub(a, 8) == 104 && ub(a, 9) == 45 && ub(a, 10) == 107 && ub(a, 11) == 101 &&
+   ub(a, 12) == 121 && ub(a, 13) == 115 && ub(a, 14) == 0) ? 1 : 0;
+
+effect(mmap) fn rk_eq32_step(acc:int, i:int, ctx:int) -> int =
+  acc == 0 ? 0 : (ub(rd64(ctx, 0), i) == ub(rd64(ctx, 8), i) ? 1 : 0);
+
+effect(mmap) fn rk_has_key_step(found:int, i:int, ctx:int) -> int =
+  found != 0 ? 1 : (
+    let cnt = rd64(ctx, 16) in
+    i >= cnt ? 0 : (
+      let outb = rd64(ctx, 0) in
+      let kp = rd64(ctx, 8) in
+      let ec = rd64(ctx, 24) in
+      let _u = wr64(ec, 0, outb + (i * 33)) + wr64(ec, 8, kp) in
+      iterate(rk_eq32_step, 32, 1 + (_u & 0), ec)
+    )
+  );
+
+effect(mmap) fn rk_add_key(mem:int, rcfg:int, kp:int) -> int =
+  let outb = rd64(rcfg, 24) in
+  let cnt = rd64(rcfg, 32) in
+  cnt >= 256 ? 0 : (
+    let ec = mem + 1101248 in
+    let hc = mem + 1101280 in
+    let _u = wr64(hc, 0, outb) + wr64(hc, 8, kp) + wr64(hc, 16, cnt) + wr64(hc, 24, ec) in
+    let dup = iterate(rk_has_key_step, 256, 0 + (_u & 0), hc) in
+    dup != 0 ? 0 : (
+      let cctx = mem + 1101000 in
+      let dst = outb + (cnt * 33) in
+      let _cu = wr64(cctx, 0, dst) + wr64(cctx, 8, kp) in
+      let _cp = iterate(sync_copy_step, 32, 0 + (_cu & 0), cctx) in
+      let _nl = sb(dst, 32, 10) in
+      let _ic = wr64(rcfg, 32, cnt + 1) in
+      (_cp + _nl + _ic) & 0
+    )
+  );
+
+effect(mmap) fn rk_line_step(st:int, i:int, rcfg:int) -> int =
+  st != 0 ? st : (
+    let pos = rd64(rcfg, 8) in
+    let len = rd64(rcfg, 16) in
+    pos >= len ? 1 : (
+      let mem = rd64(rcfg, 0) in
+      let buf = rd64(rcfg, 48) in
+      let fctx = mem + 1101056 in
+      let _fu = wr64(fctx, 0, buf) + wr64(fctx, 8, pos) + wr64(fctx, 16, len) in
+      let nl = iterate(sync_find_nl_step, 128, 0 - 1 + (_fu & 0), fctx) in
+      let l_end = nl < 0 ? (pos + 128 < len ? pos + 128 : len) : nl in
+      let l_len = l_end - pos in
+      let _np = wr64(rcfg, 8, l_end + 1) in
+      l_len == 0 ? (0 + (_np & 0)) : (
+        l_len != 32 ? (let _ir = wr64(rcfg, 40, rd64(rcfg, 40) + 1) in _ir & 0) : (
+          let kbuf = mem + 1100512 in
+          let cctx = mem + 1101000 in
+          let _ku = wr64(cctx, 0, kbuf) + wr64(cctx, 8, buf + pos) in
+          let _kc = iterate(sync_copy_step, 32, 0 + (_ku & 0), cctx) + sb(kbuf, 32, 0) in
+          is_hex32(kbuf + ((_kc + _np) & 0)) != 1 ?
+            (let _ir = wr64(rcfg, 40, rd64(rcfg, 40) + 1) in _ir & 0) :
+            rk_add_key(mem, rcfg, kbuf)
+        )
+      )
+    )
+  );
+
+effect(mmap) fn rk_scan_buf_step(off:int, i:int, rcfg:int) -> int =
+  let dlen = rd64(rcfg, 64) in
+  off >= dlen ? off : (
+    let dbuf = rd64(rcfg, 56) in
+    let reclen = ub(dbuf + off, 16) | (ub(dbuf + off, 17) << 8) in
+    reclen <= 0 ? dlen : (
+      let np = dbuf + off + 19 in
+      let is_dot = (ub(np, 0) == 46 && (ub(np, 1) == 0 || (ub(np, 1) == 46 && ub(np, 2) == 0))) ? 1 : 0 in
+      let _u = is_dot == 1 ? 0 : (
+        gc_is_cas_elf_name(np) == 1 ?
+          rk_add_key(rd64(rcfg, 0), rcfg, np) :
+          (wr64(rcfg, 40, rd64(rcfg, 40) + 1) & 0)
+      ) in
+      off + reclen + ((_u + i) & 0)
+    )
+  );
+
+effect(mmap, fs_dir, getdents64)
+fn rk_loop_step(done:int, i:int, rcfg:int) -> int =
+  done != 0 ? 1 : (
+    let dfd = rd64(rcfg, 72) in
+    let dbuf = rd64(rcfg, 56) in
+    let n = sys_getdents64(dfd, dbuf, 65536) in
+    n <= 0 ? 1 : (
+      let _u = wr64(rcfg, 64, n) in
+      let _s = iterate(rk_scan_buf_step, 4096, 0 + (_u & 0), rcfg) in
+      0 + ((_s + i) & 0)
+    )
+  );
+
+effect(mmap, openat, unlinkat, fs_ro, fs_rw, fs_dir, getdents64, read, write, close)
+fn run_refresh_keys(mem:int, cdir:int, keys_file:int) -> int =
+  let inb = mem + 1064960 in
+  let outb = mem + 1081344 in
+  let rcfg = mem + 1101120 in
+  let raw_len = read_file_all(mem, keys_file, inb, 16384) in
+  let in_len = raw_len < 0 ? 0 : raw_len in
+  let _u0 = wr64(rcfg, 0, mem) + wr64(rcfg, 8, 0) + wr64(rcfg, 16, in_len) +
+            wr64(rcfg, 24, outb) + wr64(rcfg, 32, 0) + wr64(rcfg, 40, 0) +
+            wr64(rcfg, 48, inb) + wr64(rcfg, 56, mem + 163840) +
+            wr64(rcfg, 64, 0) + wr64(rcfg, 72, 0) in
+  let _lp1 = in_len > 0 ? iterate(rk_line_step, 256, 0 + (_u0 & 0), rcfg) : 0 in
+  let dfd = sys_openat(0 - 100, cdir, 0, 0) in
+  let _lp2 = dfd < 0 ? 0 : (
+    let _ud = wr64(rcfg, 72, dfd) in
+    let _l = iterate(rk_loop_step, 64, 0 + ((_lp1 + _ud) & 0), rcfg) in
+    let _cl = sys_close(dfd) in
+    (_l + _cl) & 0
+  ) in
+  let cnt = rd64(rcfg, 32) in
+  let rej = rd64(rcfg, 40) in
+  let _ul = sys_unlinkat(0 - 100, keys_file, 0) in
+  let wfd = sys_openat(0 - 100, keys_file + (_ul & 0), 577, 384) in
+  wfd < 0 ? 51 : (
+    let bytes = cnt * 33 in
+    let w = bytes > 0 ? sys_write(wfd, outb, bytes + (_lp2 & 0)) : 0 in
+    let cl = sys_close(wfd) in
+    w != bytes ? 52 : (
+      let o = mem + 1024 in
+      let _w1 = sys_write(1, "GSD_CAS_KEYS=OK count=", 22) in
+      let p1 = append_dec(mem, o, 0, cnt) in
+      let _w2 = sys_write(1, o, p1) in
+      let _w3 = sys_write(1, " rejected=", 10) in
+      let p2 = append_dec(mem, o, 0, rej) in
+      let _w4 = sys_write(1, o, p2) in
+      let _w5 = sys_write(1, "\n", 1) in
+      (cl + _w1 + _w2 + _w3 + _w4 + _w5) & 0
+    )
+  );
+
 effect(mmap) fn parse_tamper(a:int) -> int =
   (ub(a, 0) == 98 && ub(a, 1) == 97 && ub(a, 2) == 100 && ub(a, 3) == 45 && ub(a, 4) == 115) ? 1 :
   (ub(a, 0) == 98 && ub(a, 1) == 97 && ub(a, 2) == 100 && ub(a, 3) == 45 && ub(a, 4) == 104) ? 2 : 0;
@@ -980,6 +1118,7 @@ fn main(unused:int) -> int =
   let argc = cli_argc() in
   let mem = sys_mmap_rw(1114112) in
   mem <= 0 ? sys_exit(1) :
+  argc >= 4 && is_rk_arg(cli_argv_ptr(1)) == 1 ? sys_exit(run_refresh_keys(mem, cli_argv_ptr(2), cli_argv_ptr(3))) :
   argc >= 7 && is_sync_arg(cli_argv_ptr(1)) == 1 ? sys_exit(run_sync(mem, cli_argv_ptr(2), parse_u64(cli_argv_ptr(3)), cli_argv_ptr(4), cli_argv_ptr(5), cli_argv_ptr(6))) :
   argc >= 4 && is_gc_arg(cli_argv_ptr(1)) == 1 ? (
     let do_apply = argc >= 5 && is_apply_arg(cli_argv_ptr(4)) == 1 ? 1 : 0 in

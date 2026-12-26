@@ -3750,7 +3750,8 @@ fn ge_xnode_mesh_daemon(mem:int, req:int) -> int =
       let bcap_raw = buf_byte(req, 8) in
       let burst_cap = (bcap_raw >= 1 && bcap_raw <= 128) ? bcap_raw : 32 in
       let umode = buf_byte(req, 9) == 1 ? 384 : 432 in
-      let ufd = ge_unix_open_listen(mem, mem + 121000, umode) in
+      let _aw = gsa_get_amem(mem) in
+     let ufd = ge_unix_open_listen(mem, mem + 121000 + (_aw & 0), umode) in
       ufd < (0 - 1) ? (let _ce0 = sys_close(ep) in let _cl0 = sys_close(lfd) in sys_exit((0 - ufd) + ((_ce0 + _cl0) & 0))) :
       (let _ue = ufd >= 0 ? (let _uev = ge_put_epoll_ev(ev, 1, ufd) in sys_epoll_ctl(ep, 1, ufd, ev) + (_uev & 0)) : 0 in
       let _dc = ge_put_u64_le(dctx, 96, 0) in
@@ -3764,9 +3765,7 @@ fn ge_xnode_mesh_daemon(mem:int, req:int) -> int =
       (let _bz = iterate(ge_mesh_backoff_zero_step, 16, 0, mem + 120700) in
       let _tz = ge_put_u64_le(mem + 120980, 0, 0) in
       let _iz = ge_put_u64_le(mem + 120988, 0, 0) in
-      let _pp = ge_mesh_peers_autopoll(mem, dctx + ((_bz + _tz + _iz) & 0)) in
-      let _aw = gsa_get_amem(mem) in
-      let st = iterate(ge_mesh_d_epoch_step, 1000000000, 0, dctx + ((_pp + _aw) & 0)) in
+      let st = iterate(ge_mesh_d_epoch_step, 1000000000, 0, dctx + ((_bz + _tz + _iz) & 0)) in
       let _cu = ufd >= 0 ? (sys_close(ufd) + (sys_unlinkat(0 - 100, mem + 121000, 0) & 0)) : 0 in
       let _ce = sys_close(ep) in
       let _cl = sys_close(lfd) in
