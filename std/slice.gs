@@ -181,17 +181,9 @@ fn bslice_eq_u64_s(a:int, i:int, scr:int) -> int =
 effect(mmap)
 /// [slice] bslice eq n. Params: (a, aoff, b, boff, n, scr). Returns: int (1 equal, 0 unequal).
 fn bslice_eq_n(a:int, aoff:int, b:int, boff:int, n:int, scr:int) -> int =
-  let _0 = bslice_put_u32_le(scr, 0, 1) in
-  let _1 = bslice_put_u64_le(scr, 8, b + boff) in
-  let sc = scr + ((_0 + _1) & 0) in
+  let _sc = scr & 0 in
   n <= 0 ? 1 :
-  let ap = a + aoff in
-  let nw = n >> 3 in
-  let rem = n & 7 in
-  let _w = nw > 0 ? iterate(bslice_eq_u64_s, nw, ap, sc) : 0 in
-  let base = nw << 3 in
-  let _t = (rem > 0 && bslice_get_u32_le(sc, 0) != 0) ? iterate(bslice_eq_s, rem, ap + base, bslice_put_u64_le_ret(sc, 8, b + boff + base)) : 0 in
-  bslice_get_u32_le(sc, 0 + ((_w + _t) & 0));
+  ((bslice_cmp_n(a, aoff, b, boff, n) == 0 ? 1 : 0) + _sc);
 
 // FNV-1a 32-bit hash folded into unsigned u32 (offset=2166136261, prime=16777619)
 effect(mmap)
@@ -506,3 +498,82 @@ fn bslice_move_n(dst:int, doff:int, src:int, soff:int, n:int) -> int =
   (doff > soff && doff < soff + n) ?
     (let _z = iterate(bslice_copy_rev_s, n, dst + doff + n, src + soff + n) in dst + (_z & 0)) :
     (let _z = bslice_copy_n(dst, doff, src, soff, n) in dst + (_z & 0));
+
+// ---- Zero-copy 64-bit fast-path bounded C-string equality ----
+effect(mmap)
+/// [slice] bslice cstr eq bstep. Params: (acc, i, aptr, bptr). Returns: int (-1 keep going, 0 mismatch, 1 match at NUL).
+fn bslice_cstr_eq_bstep(acc:int, i:int, aptr:int, bptr:int) -> int =
+  acc >= 0 ? acc :
+  let ca = bslice_u8(aptr, i) in
+  let cb = bslice_u8(bptr, i) in
+  ca != cb ? 0 : ca == 0 ? 1 : (0 - 1);
+
+effect(mmap)
+/// [slice] bslice cstr eq u64 step. Params: (acc, i, aptr, bptr). Returns: int (-1 continue, -2 mismatch, >=0 NUL word offset).
+fn bslice_cstr_eq_u64_s(acc:int, i:int, aptr:int, bptr:int) -> int =
+  acc != (0 - 1) ? acc :
+  let o = i << 3 in
+  let wa = buf_u64(aptr, o) in
+  let wb = buf_u64(bptr, o) in
+  let lo = 72340172838076673 in
+  let hi = lo << 7 in
+  ((wa - lo) & (wa ^ (0 - 1)) & hi) != 0 ? o :
+  wa != wb ? (0 - 2) : (0 - 1);
+
+effect(mmap)
+/// [slice] bslice cstr eq. Params: (aptr, bptr, max_len). Returns: int (1 if equal up to NUL or max_len, 0 otherwise).
+fn bslice_cstr_eq(aptr:int, bptr:int, max_len:int) -> int =
+  (aptr <= 0 || bptr <= 0) ? 0 :
+  max_len <= 0 ? 1 :
+  let nw = max_len >> 3 in
+  let rem = max_len & 7 in
+  let wr = nw > 0 ? iterate(bslice_cstr_eq_u64_s, nw, 0 - 1, aptr, bptr) : (0 - 1) in
+  wr == (0 - 2) ? 0 :
+  wr >= 0 ?
+    (let br = iterate(bslice_cstr_eq_bstep, 8, 0 - 1, aptr + wr, bptr + wr) in br == 0 ? 0 : 1) :
+    (let base = nw << 3 in
+     rem > 0 ?
+       (let br = iterate(bslice_cstr_eq_bstep, rem, 0 - 1, aptr + base, bptr + base) in br == 0 ? 0 : 1) :
+       1);
+
+// ---- Zero-copy 64-bit fast-path in-place byte reversal ----
+/// [slice] bslice bswap64. Params: (x). Returns: int (byte-reversed 64-bit word).
+fn bslice_bswap64(x:int) -> int =
+  let m8 = 71777214294589695 in
+  let m16 = 281470681808895 in
+  let x1 = ((x & m8) << 8) | ((x >> 8) & m8) in
+  let x2 = ((x1 & m16) << 16) | ((x1 >> 16) & m16) in
+  (x2 << 32) | ((x2 >> 32) & 4294967295);
+
+effect(mmap)
+/// [slice] bslice rev u64 s. Params: (acc, i, ptr, n). Returns: int (acc).
+fn bslice_rev_u64_s(acc:int, i:int, ptr:int, n:int) -> int =
+  let lo = i << 3 in
+  let hi = n - 8 - lo in
+  let a = buf_u64(ptr, lo) in
+  let b = buf_u64(ptr, hi) in
+  let _w = buf_set_u64(ptr, lo, bslice_bswap64(b)) + buf_set_u64(ptr, hi, bslice_bswap64(a)) in
+  acc + (_w & 0);
+
+effect(mmap)
+/// [slice] bslice rev u8 s. Params: (acc, i, ptr, mlen). Returns: int (acc).
+fn bslice_rev_u8_s(acc:int, i:int, ptr:int, mlen:int) -> int =
+  let j = mlen - 1 - i in
+  let a = bslice_u8(ptr, i) in
+  let b = bslice_u8(ptr, j) in
+  let _w = bslice_set_u8(ptr, i, b) + bslice_set_u8(ptr, j, a) in
+  acc + (_w & 0);
+
+effect(mmap)
+/// [slice] bslice reverse n. In-place byte reversal with 64-bit word-swap fast-path.
+/// Params: (buf, off, n). Returns: int (buf pointer for chaining).
+fn bslice_reverse_n(buf:int, off:int, n:int) -> int =
+  n <= 1 ? buf :
+  let ptr = buf + off in
+  let pairs = n >> 4 in
+  let _w = pairs > 0 ? iterate(bslice_rev_u64_s, pairs, 0, ptr, n) : 0 in
+  let mid_off = pairs << 3 in
+  let mlen = n - (pairs << 4) in
+  let mpairs = mlen >> 1 in
+  let _b = mpairs > 0 ? iterate(bslice_rev_u8_s, mpairs, 0, ptr + mid_off, mlen) : 0 in
+  buf + ((_w & _b) & 0);
