@@ -2075,20 +2075,12 @@
     {
       "id": "verify-all-prod-frame-sessions",
       "category": "runtime",
-      "source": "scripts/verify-all-prod-frame-sessions.py",
-      "tool": "python3",
+      "source": "examples/zero-copy-frame-abi/prod_frame_sessions_gate.gs",
+      "tool": "gs-driver",
       "inputs": [
-        "scripts/verify-all-prod-frame-sessions.py",
-        "examples/zero-copy-frame-abi/greenchat_frame_session.gs",
-        "examples/zero-copy-frame-abi/slteshka_frame_session.gs",
-        "examples/zero-copy-frame-abi/tender_frame_session.gs",
-        "examples/zero-copy-frame-abi/office_managers_frame_session.gs",
-        "examples/zero-copy-frame-abi/myvpn_frame_session.gs",
-        "examples/zero-copy-frame-abi/myvpn_frame_parity.gs",
-        "apps/pure-gs/greenchat/main.gs",
-        "apps/pure-gs/slteshka/main.gs",
-        "apps/pure-gs/tender/main.gs",
-        "apps/pure-gs/office-managers-os/main.gs",
+        "examples/zero-copy-frame-abi/prod_frame_sessions_gate.gs",
+        "examples/zero-copy-frame-abi/session_pool_supervisor.gs",
+        "examples/zero-copy-frame-abi/native_session_supervisor_gate.gs",
         "std/session_loop.gs",
         "std/manifest.tsv"
       ],
@@ -2110,7 +2102,19 @@
         "python3",
         "scripts/verify-all-prod-frame-sessions.py"
       ],
-      "status": "active"
+      "status": "active",
+      "dependencies": [
+        "selfhost-pure-gs/runtime/gs_driver_p3.elf"
+      ],
+      "cmd": [
+        "selfhost-pure-gs/runtime/gs_driver_p3.elf",
+        "--det-compile",
+        "examples/zero-copy-frame-abi/prod_frame_sessions_gate.gs",
+        "/tmp/prod_frame_sessions_gate.elf",
+        "--cli",
+        "--no-isolate"
+      ],
+      "expected_result": "exit 0 det=1 zero_libc=1 and PROD_FRAME_GATE=PASS 5/5 against session worker"
     },
     {
       "id": "verify-frame-session-pool",
@@ -2277,15 +2281,14 @@
     {
       "id": "verify-native-session-pool-supervisor",
       "category": "runtime",
-      "source": "scripts/verify-all-prod-frame-sessions.py",
-      "tool": "python3",
+      "source": "examples/zero-copy-frame-abi/native_session_supervisor_gate.gs",
+      "tool": "gs-driver",
       "inputs": [
-        "scripts/verify-all-prod-frame-sessions.py",
+        "examples/zero-copy-frame-abi/native_session_supervisor_gate.gs",
         "examples/zero-copy-frame-abi/session_pool_supervisor.gs",
         "selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs",
         "std/session_loop.gs",
-        "std/manifest.tsv",
-        "scripts/frame_session_pool.py"
+        "std/manifest.tsv"
       ],
       "depends_on": [],
       "expected": {
@@ -2306,7 +2309,19 @@
         "scripts/verify-all-prod-frame-sessions.py",
         "--native-pool"
       ],
-      "status": "active"
+      "status": "active",
+      "dependencies": [
+        "selfhost-pure-gs/runtime/gs_driver_p3.elf"
+      ],
+      "cmd": [
+        "selfhost-pure-gs/runtime/gs_driver_p3.elf",
+        "--det-compile",
+        "examples/zero-copy-frame-abi/native_session_supervisor_gate.gs",
+        "/tmp/native_session_supervisor_gate.elf",
+        "--cli",
+        "--no-isolate"
+      ],
+      "expected_result": "exit 0 det=1 zero_libc=1 and NATIVE_SUP_GATE=PASS checks=8/8"
     },
     {
       "id": "gs-projects-passport-contract",

@@ -125,6 +125,21 @@ fn sup_fbuf_read_step(st:int, _i:int, fd:int, buf:int, sz:int) -> int =
   let got = sfx_read(fd, buf + st, chunk) in
   got < 0 ? got : (got == 0 ? st : st + got);
 
+// Fast 64-byte block SHA-256 feeder: skips per-byte bl load/store overhead (64x fewer calls).
+effect(mmap)
+fn sup_s256_blk_step(buf:int, blk_i:int, c:int) -> int =
+  let src = buf + (blk_i << 6) in
+  let _w0 = wr_u64_le(c, 32, rd_u64_le(src, 0)) in
+  let _w1 = wr_u64_le(c + (_w0 & 0), 40, rd_u64_le(src, 8)) in
+  let _w2 = wr_u64_le(c + (_w1 & 0), 48, rd_u64_le(src, 16)) in
+  let _w3 = wr_u64_le(c + (_w2 & 0), 56, rd_u64_le(src, 24)) in
+  let _w4 = wr_u64_le(c + (_w3 & 0), 64, rd_u64_le(src, 32)) in
+  let _w5 = wr_u64_le(c + (_w4 & 0), 72, rd_u64_le(src, 40)) in
+  let _w6 = wr_u64_le(c + (_w5 & 0), 80, rd_u64_le(src, 48)) in
+  let _w7 = wr_u64_le(c + (_w6 & 0), 88, rd_u64_le(src, 56)) in
+  let _cm = s256_compress(c + (_w7 & 0)) in
+  buf + (_cm & 0);
+
 effect(mmap, openat, fstat, read, close)
 fn sup_verify_sha256(m:int) -> int =
   let path = sloop_rd64(m, 80) in
@@ -136,14 +151,21 @@ fn sup_verify_sha256(m:int) -> int =
   sr < 0 ? (0 + (sfx_close(fd) & 0)) :
   let sz = sloop_rd64(st, 48) in
   (sz <= 0 || sz > sup_fbuf_cap()) ? (0 + (sfx_close(fd) & 0)) :
-  let got = iterate(sup_fbuf_read_step, 64, 0, fd, sup_o_fbuf(m), sz) in
+  let fbuf = sup_o_fbuf(m) in
+  let first = sfx_read(fd, fbuf, sz) in
+  let got = first == sz ? sz : (first < 0 ? first : iterate(sup_fbuf_read_step, 16, first, fd, fbuf, sz)) in
   let _cl = sfx_close(fd) in
   got != sz ? (0 + (_cl & 0)) :
   let c = sup_o_s256(m) in
   let _i = s256_init(c) in
-  let _u = s256_update(c, sup_o_fbuf(m), sz) in
-  let _f = s256_final_hex(c) in
-  sup_eq64(c + 240, exp_hex) + ((_cl + _i + _u + _f) & 0);
+  let nblk = sz >> 6 in
+  let _b = nblk > 0 ? iterate(sup_s256_blk_step, nblk, fbuf, c + (_i & 0)) : fbuf in
+  let _wt = wr_u64_le(c + (_b & 0), 96, nblk << 9) in
+  let _wb = wr_u64_le(c + (_wt & 0), 104, 0) in
+  let tail = sz & 63 in
+  let _u = tail > 0 ? s256_update(c + (_wb & 0), fbuf + (nblk << 6), tail) : 0 in
+  let _f = s256_final_hex(c + ((_wb + _u) & 0)) in
+  sup_eq64(c + 240, exp_hex) + ((_cl + _i + _b + _wt + _wb + _u + _f) & 0);
 
 // ---- Worker lifecycle ----
 effect(mmap, close, kill, wait4)
