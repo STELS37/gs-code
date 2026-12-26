@@ -3390,12 +3390,84 @@ fn run_g39c(s:ints) -> ints =
   // 768: HRR message_hash transcript replacement mismatch -> decrypt_error (51)
   wr(c4, 8711, (p25an_hrr_cookie_alert(1, 16, 1, 1, 0)==51) ? 1 : 0);
 
+// p25ao_cv_alert: RFC 8446 s4.4.3 CertificateVerify scheme, context & signature bounds
+fn p25ao_cv_alert(after_cert:int, scheme:int, offered:int, sig_len:int, sig_ok:int) -> int =
+  (after_cert == 0) ? 10 :
+  (scheme == 1025 || scheme == 513 || scheme == 257) ? 47 :
+  (offered == 0) ? 47 :
+  (sig_len < 1 || sig_len > 1024) ? 50 :
+  (sig_ok == 0) ? 51 : 0;
+
+// p25ao_fin_alert: RFC 8446 s4.4.4/s7.1 Finished verify_data length & MAC match
+fn p25ao_fin_alert(state_ok:int, hash_len:int, vd_len:int, mac_match:int, extra_hs:int) -> int =
+  (state_ok == 0) ? 10 :
+  (hash_len != 32 && hash_len != 48) ? 80 :
+  (vd_len != hash_len) ? 50 :
+  (mac_match == 0) ? 51 :
+  (extra_hs != 0) ? 10 : 0;
+
+// p25ao_close_alert: RFC 8446 s6.1/s6.2 alert framing & close_notify EOF truncation guard
+fn p25ao_close_alert(alert_len:int, level:int, desc:int, eof_seen:int, close_notify_seen:int) -> int =
+  (alert_len != 2) ? 50 :
+  (level != 1 && level != 2) ? 47 :
+  (desc == 0 && level == 2) ? 47 :
+  (eof_seen != 0 && close_notify_seen == 0) ? 47 : 0;
+
+// g40a: checks 769..775 -> s[8712..8718] (CertificateVerify RFC 8446 s4.4.3)
+fn run_g40a(s:ints) -> ints =
+  // 769: valid ecdsa_secp256r1_sha256 (1027) and Ed25519 (2055) signatures
+  let c0 = wr(s, 8712, (p25ao_cv_alert(1, 1027, 1, 72, 1)==0 && p25ao_cv_alert(1, 2055, 1, 64, 1)==0) ? 1 : 0) in
+  // 770: CertificateVerify before Certificate -> unexpected_message (10)
+  let c1 = wr(c0, 8713, (p25ao_cv_alert(0, 1027, 1, 72, 1)==10) ? 1 : 0) in
+  // 771: legacy PKCS1/SHA1/MD5 schemes (1025, 513, 257) rejected -> illegal_parameter (47)
+  let c2 = wr(c1, 8714, (p25ao_cv_alert(1, 1025, 1, 256, 1)==47 && p25ao_cv_alert(1, 513, 1, 256, 1)==47 && p25ao_cv_alert(1, 257, 1, 256, 1)==47) ? 1 : 0) in
+  // 772: scheme not offered in signature_algorithms -> illegal_parameter (47)
+  let c3 = wr(c2, 8715, (p25ao_cv_alert(1, 2052, 0, 256, 1)==47) ? 1 : 0) in
+  // 773: empty or negative sig_len -> decode_error (50)
+  let c4 = wr(c3, 8716, (p25ao_cv_alert(1, 2055, 1, 0, 1)==50 && p25ao_cv_alert(1, 2055, 1, 0 - 1, 1)==50) ? 1 : 0) in
+  // 774: oversized sig_len (>1024) -> decode_error (50)
+  let c5 = wr(c4, 8717, (p25ao_cv_alert(1, 2052, 1, 1025, 1)==50) ? 1 : 0) in
+  // 775: invalid signature verification -> decrypt_error (51)
+  wr(c5, 8718, (p25ao_cv_alert(1, 1027, 1, 72, 0)==51) ? 1 : 0);
+
+// g40b: checks 776..782 -> s[8719..8725] (Finished verify_data & key-schedule ordering)
+fn run_g40b(s:ints) -> ints =
+  // 776: valid SHA-256 (32) Finished
+  let c0 = wr(s, 8719, (p25ao_fin_alert(1, 32, 32, 1, 0)==0) ? 1 : 0) in
+  // 777: valid SHA-384 (48) Finished
+  let c1 = wr(c0, 8720, (p25ao_fin_alert(1, 48, 48, 1, 0)==0) ? 1 : 0) in
+  // 778: Finished out of state order -> unexpected_message (10)
+  let c2 = wr(c1, 8721, (p25ao_fin_alert(0, 32, 32, 1, 0)==10) ? 1 : 0) in
+  // 779: unsupported transcript hash length (20, 64) -> internal_error (80)
+  let c3 = wr(c2, 8722, (p25ao_fin_alert(1, 20, 20, 1, 0)==80 && p25ao_fin_alert(1, 64, 64, 1, 0)==80) ? 1 : 0) in
+  // 780: verify_data length mismatch (31, 48 vs 32) -> decode_error (50)
+  let c4 = wr(c3, 8723, (p25ao_fin_alert(1, 32, 31, 1, 0)==50 && p25ao_fin_alert(1, 32, 48, 1, 0)==50) ? 1 : 0) in
+  // 781: verify_data MAC mismatch -> decrypt_error (51)
+  let c5 = wr(c4, 8724, (p25ao_fin_alert(1, 32, 32, 0, 0)==51 && p25ao_fin_alert(1, 48, 48, 0, 0)==51) ? 1 : 0) in
+  // 782: unexpected trailing handshake bytes -> unexpected_message (10)
+  wr(c5, 8725, (p25ao_fin_alert(1, 32, 32, 1, 1)==10) ? 1 : 0);
+
+// g40c: checks 783..788 -> s[8726..8731] (Alert framing & close_notify truncation guard)
+fn run_g40c(s:ints) -> ints =
+  // 783: valid warning close_notify (level=1, desc=0) and fatal alert (level=2, desc=47)
+  let c0 = wr(s, 8726, (p25ao_close_alert(2, 1, 0, 1, 1)==0 && p25ao_close_alert(2, 2, 47, 0, 0)==0) ? 1 : 0) in
+  // 784: truncated/oversized alert record (len=1, len=3) -> decode_error (50)
+  let c1 = wr(c0, 8727, (p25ao_close_alert(1, 1, 0, 0, 0)==50 && p25ao_close_alert(3, 2, 47, 0, 0)==50) ? 1 : 0) in
+  // 785: invalid alert level (0, 3) -> illegal_parameter (47)
+  let c2 = wr(c1, 8728, (p25ao_close_alert(2, 0, 47, 0, 0)==47 && p25ao_close_alert(2, 3, 47, 0, 0)==47) ? 1 : 0) in
+  // 786: close_notify marked fatal (level=2, desc=0) -> illegal_parameter (47)
+  let c3 = wr(c2, 8729, (p25ao_close_alert(2, 2, 0, 1, 1)==47) ? 1 : 0) in
+  // 787: TCP EOF without close_notify (truncation attack) -> illegal_parameter (47)
+  let c4 = wr(c3, 8730, (p25ao_close_alert(2, 1, 0, 1, 0)==47) ? 1 : 0) in
+  // 788: clean non-EOF warning alert (level=1, desc=90 user_canceled)
+  wr(c4, 8731, (p25ao_close_alert(2, 1, 90, 0, 0)==0) ? 1 : 0);
+
 fn finalize_summary(s:ints) -> ints =
-  let s1 = wr(wr(wr(s, 7937, 0), 7938, 768), 7939, 0) in
-  let s2 = iterate(sum_step, 768, s1) in
+  let s1 = wr(wr(wr(s, 7937, 0), 7938, 788), 7939, 0) in
+  let s2 = iterate(sum_step, 788, s1) in
   let passed = rd(s2, 7937) in
   let lf = rd(s2, 7939) in
-  let s3 = wr(s2, 7936, (passed == 768 && lf == 0) ? 1 : 0) in
+  let s3 = wr(s2, 7936, (passed == 788 && lf == 0) ? 1 : 0) in
   let s4 = group_all_ok_run(s3, 1, 16, 7940) in
   let s5 = group_all_ok_run(s4, 17, 16, 7941) in
   let s6 = group_all_ok_run(s5, 33, 16, 7942) in
@@ -3435,7 +3507,8 @@ fn finalize_summary(s:ints) -> ints =
   let s40 = group_all_ok_run(s39, 709, 20, 9249) in
   let s41 = group_all_ok_run(s40, 729, 20, 9250) in
   let s42 = group_all_ok_run(s41, 749, 20, 9251) in
-  wr(s42, 7943, 1412510567); // 0x54313367 "T13g"
+  let s43 = group_all_ok_run(s42, 769, 20, 9252) in
+  wr(s43, 7943, 1412510567); // 0x54313367 "T13g"
 
 fn main(s:ints) -> ints =
   let z = zero_range(s, 7936, 1344) in
@@ -3478,4 +3551,5 @@ fn main(s:ints) -> ints =
   let z17 = run_g37c(run_g37b(run_g37a(z16))) in
   let z18 = run_g38c(run_g38b(run_g38a(z17))) in
   let z19 = run_g39c(run_g39b(run_g39a(z18))) in
-  finalize_summary(z19);
+  let z20 = run_g40c(run_g40b(run_g40a(z19))) in
+  finalize_summary(z20);
