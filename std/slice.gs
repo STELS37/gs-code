@@ -1,0 +1,169 @@
+// std/slice.gs — Canonical Contour 4 Byte-Slice {ptr, len} & Byte-Buffer helpers.
+// Pure-GS zero-libc; zero symbol collisions with std/arena.gs (all prefixed bslice_*).
+// Typed effects: effect(mmap) for byte-buffer memory access, pure arithmetic for bounds checks.
+//
+// Layout of a ByteSlice header (16 bytes):
+//   off+0: u64 ptr (base pointer)
+//   off+8: u64 len (byte length)
+//
+// Fail-closed error codes:
+//   0   = OK
+//   401 = negative offset or length
+//   402 = out-of-bounds access (off + len > cap)
+//   403 = invalid alignment or capacity
+
+// ---- Pure bounds & view math (no effects) ----
+fn bslice_hdr_size() -> int = 16;
+
+fn bslice_in_bounds(off:int, len:int, cap:int) -> int =
+  (off < 0 || len < 0 || cap < 0) ? 0 :
+  (off > cap) ? 0 :
+  (len > (cap - off)) ? 0 : 1;
+
+fn bslice_clamp_len(off:int, want:int, cap:int) -> int =
+  (off < 0 || want <= 0 || cap <= off) ? 0 :
+  let rem = cap - off in
+  (want <= rem) ? want : rem;
+
+fn bslice_check_range(off:int, len:int, cap:int) -> int =
+  (off < 0 || len < 0) ? 401 :
+  (off > cap || len > (cap - off)) ? 402 : 0;
+
+// ---- Typed-effect byte access ----
+effect(mmap) fn bslice_u8(buf:int, off:int) -> int = buf_byte(buf, off) & 255;
+effect(mmap) fn bslice_set_u8(buf:int, off:int, v:int) -> int = buf_set_byte(buf, off, v & 255);
+
+effect(mmap)
+fn bslice_get_u16_le(buf:int, off:int) -> int =
+  bslice_u8(buf, off) | (bslice_u8(buf, off + 1) << 8);
+
+effect(mmap)
+fn bslice_put_u16_le(buf:int, off:int, v:int) -> int =
+  let _0 = bslice_set_u8(buf, off, v & 255) in
+  let _1 = bslice_set_u8(buf, off + 1, (v >> 8) & 255) in
+  (_0 + _1) & 0;
+
+effect(mmap)
+fn bslice_get_u32_le(buf:int, off:int) -> int =
+  bslice_u8(buf, off) |
+  (bslice_u8(buf, off + 1) << 8) |
+  (bslice_u8(buf, off + 2) << 16) |
+  (bslice_u8(buf, off + 3) << 24);
+
+effect(mmap)
+fn bslice_put_u32_le(buf:int, off:int, v:int) -> int =
+  let _0 = bslice_put_u16_le(buf, off, v & 65535) in
+  let _1 = bslice_put_u16_le(buf, off + 2, (v >> 16) & 65535) in
+  (_0 + _1) & 0;
+
+effect(mmap)
+fn bslice_get_u64_le(buf:int, off:int) -> int =
+  bslice_get_u32_le(buf, off) | (bslice_get_u32_le(buf, off + 4) << 32);
+
+effect(mmap)
+fn bslice_put_u64_le(buf:int, off:int, v:int) -> int =
+  let _0 = bslice_put_u32_le(buf, off, v & 4294967295) in
+  let _1 = bslice_put_u32_le(buf, off + 4, (v >> 32) & 4294967295) in
+  (_0 + _1) & 0;
+
+effect(mmap)
+fn bslice_put_u16_be(buf:int, off:int, v:int) -> int =
+  let _0 = bslice_set_u8(buf, off, (v >> 8) & 255) in
+  let _1 = bslice_set_u8(buf, off + 1, v & 255) in
+  (_0 + _1) & 0;
+
+effect(mmap)
+fn bslice_put_u32_be(buf:int, off:int, v:int) -> int =
+  let _0 = bslice_put_u16_be(buf, off, (v >> 16) & 65535) in
+  let _1 = bslice_put_u16_be(buf, off + 2, v & 65535) in
+  (_0 + _1) & 0;
+
+// ---- ByteSlice header pack/unpack & zero-copy subslice ----
+effect(mmap)
+fn bslice_pack(hdr:int, ptr:int, len:int) -> int =
+  let _0 = bslice_put_u64_le(hdr, 0, ptr) in
+  let _1 = bslice_put_u64_le(hdr, 8, len) in
+  hdr + ((_0 + _1) & 0);
+
+effect(mmap) fn bslice_ptr(hdr:int) -> int = bslice_get_u64_le(hdr, 0);
+effect(mmap) fn bslice_len(hdr:int) -> int = bslice_get_u64_le(hdr, 8);
+
+effect(mmap)
+fn bslice_sub(out_hdr:int, ptr:int, total_len:int, off:int, sub_len:int) -> int =
+  let rc = bslice_check_range(off, sub_len, total_len) in
+  rc != 0 ? rc :
+  let _w = bslice_pack(out_hdr, ptr + off, sub_len) in
+  (_w & 0);
+
+// ---- Zero-libc bulk copy, fill, equality & FNV-1a parity hash ----
+effect(mmap)
+fn bslice_fill_s(dst:int, i:int, val:int) -> int =
+  let _w = bslice_set_u8(dst, i, val) in dst + (_w & 0);
+
+effect(mmap)
+fn bslice_fill(dst:int, off:int, n:int, val:int) -> int =
+  n <= 0 ? 0 : (iterate(bslice_fill_s, n, dst + off, val & 255) & 0);
+
+effect(mmap)
+fn bslice_copy_s(dst:int, i:int, src:int) -> int =
+  let _w = bslice_set_u8(dst, i, bslice_u8(src, i)) in dst + (_w & 0);
+
+effect(mmap)
+fn bslice_copy_n(dst:int, doff:int, src:int, soff:int, n:int) -> int =
+  n <= 0 ? 0 : (iterate(bslice_copy_s, n, dst + doff, src + soff) & 0);
+
+effect(mmap)
+fn bslice_eq_s(a:int, i:int, scr:int) -> int =
+  let b = bslice_get_u64_le(scr, 8) in
+  let _u = bslice_u8(a, i) != bslice_u8(b, i) ? bslice_put_u32_le(scr, 0, 0) : 0 in
+  a + (_u & 0);
+
+effect(mmap)
+fn bslice_eq_n(a:int, aoff:int, b:int, boff:int, n:int, scr:int) -> int =
+  let _0 = bslice_put_u32_le(scr, 0, 1) in
+  let _1 = bslice_put_u64_le(scr, 8, b + boff) in
+  let _it = n > 0 ? iterate(bslice_eq_s, n, a + aoff, scr + ((_0 + _1) & 0)) : 0 in
+  bslice_get_u32_le(scr, 0 + (_it & 0));
+
+// FNV-1a 32-bit hash folded into unsigned u32 (offset=2166136261, prime=16777619)
+effect(mmap)
+fn bslice_fnv1a_s(h:int, i:int, ptr:int) -> int =
+  ((h ^ bslice_u8(ptr, i)) * 16777619) & 4294967295;
+
+effect(mmap)
+fn bslice_fnv1a(buf:int, off:int, n:int) -> int =
+  n <= 0 ? 2166136261 : iterate(bslice_fnv1a_s, n, 2166136261, buf + off);
+
+// ---- Self-test (returns 0 on PASS, distinct fail-closed code on failure) ----
+effect(mmap)
+fn bslice_selftest(seed:int) -> int =
+  let _sd = seed & 0 in
+  let mem = sys_mmap_rw(4096) in
+  (mem <= 0) ? 499 :
+  let _z = bslice_fill(mem, 0, 256, 0) in
+  let _p1 = bslice_put_u16_le(mem + (_z & 0), 0, 4660) in
+  let _p2 = bslice_put_u32_le(mem + (_p1 & 0), 4, 305419896) in
+  let _p3 = bslice_put_u64_le(mem + (_p2 & 0), 16, 1311768467463790320) in
+  let _p4 = bslice_put_u16_be(mem + (_p3 & 0), 24, 4660) in
+  let _p5 = bslice_put_u32_be(mem + (_p4 & 0), 28, 305419896) in
+  let _c0 = (bslice_get_u16_le(mem + (_p5 & 0), 0) == 4660) ? 0 : 1 in
+  let _c1 = (bslice_get_u32_le(mem, 4) == 305419896) ? 0 : 2 in
+  let _c2 = (bslice_get_u64_le(mem, 16) == 1311768467463790320) ? 0 : 3 in
+  let _c3 = (bslice_u8(mem, 24) == 18 && bslice_u8(mem, 25) == 52) ? 0 : 4 in
+  let _c4 = (bslice_u8(mem, 28) == 18 && bslice_u8(mem, 29) == 52 &&
+             bslice_u8(mem, 30) == 86 && bslice_u8(mem, 31) == 120) ? 0 : 5 in
+  let _cp = bslice_copy_n(mem, 64, mem, 0, 32) in
+  let eq = bslice_eq_n(mem + (_cp & 0), 0, mem, 64, 32, mem + 128) in
+  let _c5 = (eq == 1) ? 0 : 6 in
+  let h1 = bslice_fnv1a(mem, 0, 32) in
+  let h2 = bslice_fnv1a(mem, 64, 32) in
+  let _c6 = (h1 == h2 && h1 != 0) ? 0 : 7 in
+  let rc_ok = bslice_sub(mem + 160, mem, 64, 16, 16) in
+  let rc_oob = bslice_sub(mem + 160, mem, 64, 48, 32) in
+  let rc_neg = bslice_check_range(0 - 1, 4, 64) in
+  let _c7 = (rc_ok == 0 && bslice_ptr(mem + 160) == (mem + 16) && bslice_len(mem + 160) == 16) ? 0 : 8 in
+  let _c8 = (rc_oob == 402 && rc_neg == 401 && bslice_clamp_len(50, 30, 64) == 14) ? 0 : 9 in
+  let _c9 = (bslice_in_bounds(0, 64, 64) == 1 && bslice_in_bounds(1, 64, 64) == 0) ? 0 : 10 in
+  (_c0 != 0) ? _c0 : (_c1 != 0) ? _c1 : (_c2 != 0) ? _c2 :
+  (_c3 != 0) ? _c3 : (_c4 != 0) ? _c4 : (_c5 != 0) ? _c5 :
+  (_c6 != 0) ? _c6 : (_c7 != 0) ? _c7 : (_c8 != 0) ? _c8 : _c9;
