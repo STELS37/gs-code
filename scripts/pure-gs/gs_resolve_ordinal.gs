@@ -157,7 +157,7 @@ fn w23_gs_resolve_ordinal_94bf74_dispatch(ac:int, b:int) -> int =
   ac != 3 ? w23_gs_resolve_ordinal_94bf74_bad_args(0) :
   let p1 = cli_argv_ptr(1) in
   let p2 = cli_argv_ptr(2) in
-  let is_chk = (buf_byte(p1, 0) == 45 && buf_byte(p1, 1) == 45 && buf_byte(p1, 2) == 99 && buf_byte(p1, 3) == 104 && buf_byte(p1, 4) == 101 && buf_byte(p1, 5) == 99 && buf_byte(p1, 6) == 107) ? 1 : 0 in
+  let is_chk = (buf_byte(p1, 0) == 45 && buf_byte(p1, 1) == 45 && buf_byte(p1, 2) == 99 && buf_byte(p1, 3) == 104 && buf_byte(p1, 4) == 101 && buf_byte(p1, 5) == 99 && buf_byte(p1, 6) == 107 && buf_byte(p1, 7) == 0) ? 1 : 0 in
   is_chk == 1 ? do_check_one(p2, b) :
   run_resolve(p1, p2, b);
 

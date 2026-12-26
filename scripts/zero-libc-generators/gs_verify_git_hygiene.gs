@@ -330,10 +330,10 @@ fn w22_gs_verify_git_hygiene_814b4a_run_root(b:int, root:int) -> int =
   emit_hygiene(b + ((_z0 + _z1 + _z2 + _z3 + _z4 + _s0 + _s1 + _s2 + _sc + p0 + p1 + p2 + _d + _c) & 0));
 
 fn w22_gs_verify_git_hygiene_814b4a_is_flag_r(p:int) -> int =
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 114 && buf_byte(p, 3) == 111) ? 1 : 0;
+  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 114 && buf_byte(p, 3) == 111 && buf_byte(p, 4) == 111 && buf_byte(p, 5) == 116 && buf_byte(p, 6) == 0) ? 1 : 0;
 
 fn w22_gs_verify_git_hygiene_814b4a_is_flag_c(p:int) -> int =
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 99) ? 1 : 0;
+  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 99 && buf_byte(p, 3) == 104 && buf_byte(p, 4) == 101 && buf_byte(p, 5) == 99 && buf_byte(p, 6) == 107 && buf_byte(p, 7) == 45 && buf_byte(p, 8) == 101 && buf_byte(p, 9) == 108 && buf_byte(p, 10) == 102 && buf_byte(p, 11) == 0) ? 1 : 0;
 
 effect(openat, getdents64, read, write, close, mmap, exit_group)
 fn w22_gs_verify_git_hygiene_814b4a_run_dot(b:int) -> int =

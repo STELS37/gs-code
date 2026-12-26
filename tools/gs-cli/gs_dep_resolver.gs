@@ -80,8 +80,7 @@ effect(mmap) fn dr_fnv64(b:int, len:int) -> int = iterate(dr_fnv_step, len, 2166
 effect(mmap) fn dr_fnv_slice_step(acc:int, i:int, b:int) -> int = (acc ^ dr_ub(b, i)) * 1099511628211;
 
 effect(mmap) fn dr_eq_st(p:int) -> int =
-  dr_ub(p, 0) == 45 && dr_ub(p, 1) == 45 && dr_ub(p, 2) == 115 &&
-  dr_ub(p, 3) == 101 && dr_ub(p, 4) == 108 && dr_ub(p, 5) == 102 ? 1 : 0;
+  (dr_ub(p, 0) == 45 && dr_ub(p, 1) == 45 && dr_ub(p, 2) == 115 && dr_ub(p, 3) == 101 && dr_ub(p, 4) == 108 && dr_ub(p, 5) == 102 && dr_ub(p, 6) == 116 && dr_ub(p, 7) == 101 && dr_ub(p, 8) == 115 && dr_ub(p, 9) == 116 && dr_ub(p, 10) == 0) ? 1 : 0;
 
 effect(mmap) fn dr_eq_idx_flag(p:int) -> int =
   dr_ub(p, 0) == 45 && dr_ub(p, 1) == 45 && dr_ub(p, 2) == 105 &&

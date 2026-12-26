@@ -314,13 +314,13 @@ fn run_docs(root_fd:int, check_only:int, b:int) -> int =
   w22_gs_generate_docs_2e5fd7_emit_ok(b, check_only, vlen, wrote);
 
 fn w22_gs_generate_docs_2e5fd7_is_flag_check(p:int) -> int =
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 99) ? 1 : 0;
+  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 99 && buf_byte(p, 3) == 104 && buf_byte(p, 4) == 101 && buf_byte(p, 5) == 99 && buf_byte(p, 6) == 107 && buf_byte(p, 7) == 0) ? 1 : 0;
 
 fn is_flag_root(p:int) -> int =
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 114) ? 1 : 0;
+  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 114 && buf_byte(p, 3) == 111 && buf_byte(p, 4) == 111 && buf_byte(p, 5) == 116 && buf_byte(p, 6) == 0) ? 1 : 0;
 
 fn is_flag_help(p:int) -> int =
-  (buf_byte(p, 0) == 45 && (buf_byte(p, 1) == 104 || (buf_byte(p, 1) == 45 && buf_byte(p, 2) == 104))) ? 1 : 0;
+  ((buf_byte(p, 0) == 45 && buf_byte(p, 1) == 104 && buf_byte(p, 2) == 0) || (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 104 && buf_byte(p, 3) == 101 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 112 && buf_byte(p, 6) == 0)) ? 1 : 0;
 
 effect(openat, read, write, close, mmap, exit_group)
 fn w22_gs_generate_docs_2e5fd7_dispatch_cli(ac:int, b:int) -> int =

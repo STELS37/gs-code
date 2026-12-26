@@ -1225,9 +1225,9 @@ effect(mmap, net_tcp, socket, connect, openat, unlinkat, rename, fs_ro, fs_rw, r
   );
 
 effect(mmap) fn parse_tamper(a:int) -> int =
-  (w28_casb_ub(a, 0) == 98 && w28_casb_ub(a, 1) == 97 && w28_casb_ub(a, 2) == 100 && w28_casb_ub(a, 3) == 45 && w28_casb_ub(a, 4) == 115) ? 1 :
-  (w28_casb_ub(a, 0) == 98 && w28_casb_ub(a, 1) == 97 && w28_casb_ub(a, 2) == 100 && w28_casb_ub(a, 3) == 45 && w28_casb_ub(a, 4) == 104) ? 2 :
-  (w28_casb_ub(a, 0) == 98 && w28_casb_ub(a, 1) == 97 && w28_casb_ub(a, 2) == 100 && w28_casb_ub(a, 3) == 45 && w28_casb_ub(a, 4) == 116) ? 2 : 0;
+  (w28_casb_ub(a, 0) == 98 && w28_casb_ub(a, 1) == 97 && w28_casb_ub(a, 2) == 100 && w28_casb_ub(a, 3) == 45 && w28_casb_ub(a, 4) == 115 && w28_casb_ub(a, 5) == 105 && w28_casb_ub(a, 6) == 103 && w28_casb_ub(a, 7) == 0) ? 1 :
+  (w28_casb_ub(a, 0) == 98 && w28_casb_ub(a, 1) == 97 && w28_casb_ub(a, 2) == 100 && w28_casb_ub(a, 3) == 45 && w28_casb_ub(a, 4) == 104 && w28_casb_ub(a, 5) == 97 && w28_casb_ub(a, 6) == 115 && w28_casb_ub(a, 7) == 104 && w28_casb_ub(a, 8) == 0) ? 2 :
+  (w28_casb_ub(a, 0) == 98 && w28_casb_ub(a, 1) == 97 && w28_casb_ub(a, 2) == 100 && w28_casb_ub(a, 3) == 45 && w28_casb_ub(a, 4) == 116 && w28_casb_ub(a, 5) == 114 && w28_casb_ub(a, 6) == 117 && w28_casb_ub(a, 7) == 110 && w28_casb_ub(a, 8) == 99 && w28_casb_ub(a, 9) == 0) ? 2 : 0;
 
 effect(mmap, proc) fn w28_casb_ignore_sigpipe(act:int) -> int =
   let z0 = w28_casb_wr64(act, 0, 1) in let z1 = w28_casb_wr64(act, 8, 0) in

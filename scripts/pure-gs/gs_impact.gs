@@ -635,7 +635,7 @@ effect(openat, read, write, close, mmap, exit_group)
 fn main(x:int) -> int =
   let ac = cli_argc() in
   (ac != 3 && ac != 4) ? sys_exit(2) :
-  let is_j = (ac == 4 && buf_byte(cli_argv_ptr(3), 0) == 45 && buf_byte(cli_argv_ptr(3), 1) == 45 && buf_byte(cli_argv_ptr(3), 2) == 106) ? 1 : 0 in
+  let is_j = (ac == 4 && (buf_byte(cli_argv_ptr(3), 0) == 45 && buf_byte(cli_argv_ptr(3), 1) == 45 && buf_byte(cli_argv_ptr(3), 2) == 106 && buf_byte(cli_argv_ptr(3), 3) == 115 && buf_byte(cli_argv_ptr(3), 4) == 111 && buf_byte(cli_argv_ptr(3), 5) == 110 && buf_byte(cli_argv_ptr(3), 6) == 0)) ? 1 : 0 in
   let b = sys_mmap_rw(340000) in
   b <= 0 ? sys_exit(1) :
   run_impact(cli_argv_ptr(1), cli_argv_ptr(2), is_j, b);

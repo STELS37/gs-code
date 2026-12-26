@@ -119,6 +119,6 @@ effect(fork, execve, wait4, openat, dup2, read, write, close, unlinkat, mmap, ex
   argc < 2 ? run_smoke(_is1, _is1 + 4128, _is1 + 4160) :
   argc == 3 ? run_smoke(_is1, cli_argv_ptr(1), cli_argv_ptr(2)) :
   let a1 = cli_argv_ptr(1) in
-  buf_byte(a1, 0) == 45 && buf_byte(a1, 1) == 45 && buf_byte(a1, 2) == 115 && buf_byte(a1, 3) == 101 && buf_byte(a1, 4) == 108 && buf_byte(a1, 5) == 102 ?
+  (buf_byte(a1, 0) == 45 && buf_byte(a1, 1) == 45 && buf_byte(a1, 2) == 115 && buf_byte(a1, 3) == 101 && buf_byte(a1, 4) == 108 && buf_byte(a1, 5) == 102 && buf_byte(a1, 6) == 116 && buf_byte(a1, 7) == 101 && buf_byte(a1, 8) == 115 && buf_byte(a1, 9) == 116 && buf_byte(a1, 10) == 0) ?
     (let _w = sys_write(1, _is1 + 4432, 26) in 0 + (_w & 0)) :
     2;

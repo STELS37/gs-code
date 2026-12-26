@@ -73,7 +73,7 @@ fn main() -> int =
   ws < 0 ? 1 :
   argc < 2 ? w31_m52_chaos__1_run_selftest(ws) :
   (let a1 = cli_argv_ptr(1) in
-   (w31_m52_chaos__1_ub(a1, 0) == 45 && w31_m52_chaos__1_ub(a1, 1) == 45 && w31_m52_chaos__1_ub(a1, 2) == 115) ? w31_m52_chaos__1_run_selftest(ws) :
+   (w31_m52_chaos__1_ub(a1, 0) == 45 && w31_m52_chaos__1_ub(a1, 1) == 45 && w31_m52_chaos__1_ub(a1, 2) == 115 && w31_m52_chaos__1_ub(a1, 3) == 101 && w31_m52_chaos__1_ub(a1, 4) == 108 && w31_m52_chaos__1_ub(a1, 5) == 102 && w31_m52_chaos__1_ub(a1, 6) == 116 && w31_m52_chaos__1_ub(a1, 7) == 101 && w31_m52_chaos__1_ub(a1, 8) == 115 && w31_m52_chaos__1_ub(a1, 9) == 116 && w31_m52_chaos__1_ub(a1, 10) == 0) ? w31_m52_chaos__1_run_selftest(ws) :
    (w31_m52_chaos__1_ub(a1, 0) == 45 && w31_m52_chaos__1_ub(a1, 1) == 45 && w31_m52_chaos__1_ub(a1, 2) == 99 && argc >= 8) ? (
      let p95_ms = parse_u4(cli_argv_ptr(2)) in
      let warm_ms = parse_u4(cli_argv_ptr(3)) in
