@@ -128,10 +128,36 @@ fn fmt_dec_rev(b:int, i:int) -> int =
 effect(mmap)
 fn append_dec(b:int, dst:int, v:int) -> int =
   let uv = v < 0 ? 0 : v in
-  let b1 = iterate(fmt_dec_step, 20, sq(b, bslice_put_u64_le(b, 272, uv) + bslice_put_u64_le(b, 280, 0) + bslice_put_u64_le(b, 24, dst))) in
-  let n = bslice_get_u64_le(b1, 280) in
-  let b2 = iterate(fmt_dec_rev, n, b1) in
-  b2 != 999999999 ? (dst + n) : (dst + n);
+  uv < 10 ? (
+    let _w = sb(b, dst, 48 + uv) in
+    _w != 999999999 ? (dst + 1) : (dst + 1)
+  ) : (
+  uv < 100 ? (
+    let q = uv / 10 in
+    let _w = sb(b, dst, 48 + q) + sb(b, dst + 1, 48 + (uv - q * 10)) in
+    _w != 999999999 ? (dst + 2) : (dst + 2)
+  ) : (
+  uv < 1000 ? (
+    let q1 = uv / 100 in
+    let r1 = uv - q1 * 100 in
+    let q2 = r1 / 10 in
+    let _w = sb(b, dst, 48 + q1) + sb(b, dst + 1, 48 + q2) + sb(b, dst + 2, 48 + (r1 - q2 * 10)) in
+    _w != 999999999 ? (dst + 3) : (dst + 3)
+  ) : (
+  uv < 10000 ? (
+    let q1 = uv / 1000 in
+    let r1 = uv - q1 * 1000 in
+    let q2 = r1 / 100 in
+    let r2 = r1 - q2 * 100 in
+    let q3 = r2 / 10 in
+    let _w = sb(b, dst, 48 + q1) + sb(b, dst + 1, 48 + q2) + sb(b, dst + 2, 48 + q3) + sb(b, dst + 3, 48 + (r2 - q3 * 10)) in
+    _w != 999999999 ? (dst + 4) : (dst + 4)
+  ) : (
+    let b1 = iterate(fmt_dec_step, 20, sq(b, bslice_put_u64_le(b, 272, uv) + bslice_put_u64_le(b, 280, 0) + bslice_put_u64_le(b, 24, dst))) in
+    let n = bslice_get_u64_le(b1, 280) in
+    let b2 = iterate(fmt_dec_rev, n, b1) in
+    b2 != 999999999 ? (dst + n) : (dst + n)
+  ))));
 
 effect(mmap)
 fn emit_u8(b:int, v:int) -> int =
@@ -154,18 +180,20 @@ fn emit_b3(b:int, v0:int, v1:int, v2:int) -> int =
 effect(mmap)
 fn emit_b4(b:int, v0:int, v1:int, v2:int, v3:int) -> int =
   let pos = bslice_get_u64_le(b, 128) in
-  let o = 262144 + pos in
-  sq(b, sb(b, o, v0) + sb(b, o + 1, v1) + sb(b, o + 2, v2) + sb(b, o + 3, v3) + bslice_put_u64_le(b, 128, pos + 4));
+  let w = (v0 & 255) | ((v1 & 255) << 8) | ((v2 & 255) << 16) | ((v3 & 255) << 24) in
+  sq(b, bslice_put_u32_le(b, 262144 + pos, w) + bslice_put_u64_le(b, 128, pos + 4));
 effect(mmap)
 fn emit_b5(b:int, v0:int, v1:int, v2:int, v3:int, v4:int) -> int =
   let pos = bslice_get_u64_le(b, 128) in
   let o = 262144 + pos in
-  sq(b, sb(b, o, v0) + sb(b, o + 1, v1) + sb(b, o + 2, v2) + sb(b, o + 3, v3) + sb(b, o + 4, v4) + bslice_put_u64_le(b, 128, pos + 5));
+  let w = (v0 & 255) | ((v1 & 255) << 8) | ((v2 & 255) << 16) | ((v3 & 255) << 24) in
+  sq(b, bslice_put_u32_le(b, o, w) + sb(b, o + 4, v4) + bslice_put_u64_le(b, 128, pos + 5));
 effect(mmap)
 fn emit_b6(b:int, v0:int, v1:int, v2:int, v3:int, v4:int, v5:int) -> int =
   let pos = bslice_get_u64_le(b, 128) in
   let o = 262144 + pos in
-  sq(b, sb(b, o, v0) + sb(b, o + 1, v1) + sb(b, o + 2, v2) + sb(b, o + 3, v3) + sb(b, o + 4, v4) + sb(b, o + 5, v5) + bslice_put_u64_le(b, 128, pos + 6));
+  let w = (v0 & 255) | ((v1 & 255) << 8) | ((v2 & 255) << 16) | ((v3 & 255) << 24) in
+  sq(b, bslice_put_u32_le(b, o, w) + sb(b, o + 4, v4) + sb(b, o + 5, v5) + bslice_put_u64_le(b, 128, pos + 6));
 
 effect(mmap)
 fn is_space(c:int) -> int = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
