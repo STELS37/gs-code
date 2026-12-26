@@ -3479,4 +3479,7 @@ h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=
 h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/tf-override-hcl-hdr-pure-gs/tf_override_hcl_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "54f055a8ad3631a3324c3a9a6f3aa437816d8b73c292bae16d2784d6ccda7a4c" ] || exit 1
 h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/victoriametrics-yaml-cfg-hdr-pure-gs/victoriametrics_yaml_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "a6e65fa7dbef5aac777a7c5a17174f254eeed891e507606807b7b5b9f77e5ec3" ] || exit 1
 
+h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/envoy-yaml-cfg-hdr-pure-gs/envoy_yaml_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "7f8c2daa383f79fc15088838a1845a95ccb5d1cf69a0df4742a3d4de10500819" ] || exit 1
+h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/playwright-json-cfg-hdr-pure-gs/playwright_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "7000c4965530a9a2a3d0707cec28090d8994e13fc1d994185afbfcfb3c3221ac" ] || exit 1
+
 exit 0
