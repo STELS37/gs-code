@@ -491,6 +491,44 @@
       "status": "active"
     },
     {
+      "id": "release-seal-pqc-level5",
+      "category": "integrity-seal",
+      "provenance": "ci/checks.tsv#release-seal-pqc-level5",
+      "source": "scripts/pure-gs/gs_release_seal.gs",
+      "tool": "sh",
+      "exec_required": true,
+      "empty_env": true,
+      "inputs": [
+        "scripts/pure-gs/gs_release_seal.gs",
+        "std/slice.gs",
+        "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs",
+        "std/hash_io.gs",
+        "bootstrap/gs-seed.x86_64.elf",
+        "tools/gs-canon/gs_mlkem1024_gate.gs",
+        "tools/gs-canon/gs_mldsa87_gate.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "pure-GS release seal verifies PQC-Only Level 5 (ML-KEM-1024 + ML-DSA-87) gate SHA-256 digests and fails closed on missing root"
+      },
+      "real_failures": [
+        "Missing or tampered ML-KEM-1024/ML-DSA-87 Level 5 gate source during release sealing"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_release_seal.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ scripts/pure-gs/gs_release_seal.gs -nt \"$CAS\" ] || [ std/slice.gs -nt \"$CAS\" ] || [ selfhost-pure-gs/src-clusters/shared_sha256_pure.gs -nt \"$CAS\" ] || [ std/hash_io.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_release_seal.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$CAS\"; fi; OUT=$(env -i PATH=\"\" \"$CAS\" --pqc-level5 .) && test \"$OUT\" = \"GS_RELEASE_PQC_L5=PASS MLKEM1024_SHA256=bfbdd5333626a6083ef593d39e193c135ca860d78dd68ac0a200af1d71db6baa MLDSA87_SHA256=10d2a113f86dc07dd76568e75cc5a23d860a9fb69487afcbcc14d267e135edf4\" && ! env -i PATH=\"\" \"$CAS\" --pqc-level5 /nonexistent >/dev/null 2>&1"
+      ],
+      "status": "active"
+    },
+    {
       "id": "all-trees-master-ci-gate",
       "category": "integrity-seal",
       "provenance": ".github/workflows/gs-verify-all.yml#all-trees-master-ci-gate",
