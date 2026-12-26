@@ -25,8 +25,7 @@ fn wr32(p:int, o:int, v:int) -> int =
   wr_b(p3, o + 3, v >> 24);
 
 effect(mmap)
-fn rd64(p:int, o:int) -> int =
-  (rd32(p, o) & 4294967295) | ((rd32(p, o + 4) & 4294967295) << 32);
+fn rd64(p:int, o:int) -> int = buf_u64(p, o);
 
 effect(mmap)
 fn wr64(p:int, o:int, v:int) -> int =
@@ -616,10 +615,11 @@ fn s_eq_step(c:int, _i:int) -> int =
 
 effect(mmap)
 fn s_eq(a:int, b:int, m:int) -> int =
+  (buf_byte(a, 0) != buf_byte(b, 0) || buf_byte(a, 1) != buf_byte(b, 1) || buf_byte(a, 2) != buf_byte(b, 2)) ? 0 :
   let c = o_ctx(m) in
   let c0 = wr64(wr64(wr64(wr64(wr64(c, 0, a), 8, b), 16, 0), 24, 0), 32, 0) in
-  let c1 = iterate(s_eq_step, 256, c0) in
-  rd64(c1, 32);
+  let c1 = iterate(s_eq_step, 32, c0) in
+  buf_u64(c1, 32);
 
 effect(mmap)
 fn s_prefix_step(c:int, _i:int) -> int =
@@ -635,10 +635,11 @@ fn s_prefix_step(c:int, _i:int) -> int =
 
 effect(mmap)
 fn s_prefix(s:int, p:int, m:int) -> int =
+  (buf_byte(s, 0) != buf_byte(p, 0) || buf_byte(s, 1) != buf_byte(p, 1) || buf_byte(s, 2) != buf_byte(p, 2)) ? 0 :
   let c = o_ctx(m) in
   let c0 = wr64(wr64(wr64(wr64(wr64(c, 0, s), 8, p), 16, 0), 24, 0), 32, 0) in
-  let c1 = iterate(s_prefix_step, 256, c0) in
-  rd64(c1, 32);
+  let c1 = iterate(s_prefix_step, 32, c0) in
+  buf_u64(c1, 32);
 
 effect(fs_rw, mmap, exit_group)
 fn die(msg:int, code:int, m:int) -> int =
@@ -1073,8 +1074,9 @@ fn find_gen_env_step(c:int, _i:int) -> int =
   let m = rd64(c, 16) in
   let s = rd64(ep, i * 8) in
   (s == 0) ? wr64(c, 24, 1) :
-  let _wg = (rd64(m, 96) == 0 && s_prefix(s, S_ENV_PFX(m), m) == 1) ? wr64(m, 96, s + 20) : m in
-  let _wn = (s_prefix(s, S_ENV_NOC(m), m) == 1) ? wr64(m, 384, 1) : m in
+  let is_g = ((buf_byte(s, 0) & 255) == 71) ? 1 : 0 in
+  let _wg = (is_g == 1 && buf_u64(m, 96) == 0 && s_prefix(s, S_ENV_PFX(m), m) == 1) ? wr64(m, 96, s + 20) : m in
+  let _wn = (is_g == 1 && s_prefix(s, S_ENV_NOC(m), m) == 1) ? wr64(m, 384, 1) : m in
   wr64(c, 8, i + 1 + ((_wg + _wn) & 0));
 
 effect(mmap)
