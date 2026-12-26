@@ -1,43 +1,43 @@
 #!/bin/sh
 set -eu
-# GS Code pre-commit hook (pure POSIX sh, Phase 0 <=45 L): moratorium, ZERO-FOREIGN-LANG FREEZE, schema, doctor, GS_CANON, Control Plane.
+# GS Code pre-commit hook (pure POSIX sh, <=45L): moratorium, FOREIGN-LANG FREEZE, schema, doctor, fixed-point, GS_CANON, Control Plane.
 ROOT="$(git rev-parse --show-toplevel)"; cd "$ROOT"
+SEED="$ROOT/bootstrap/gs-seed.x86_64.elf"
 STAGED_ADDED="$(git diff --cached --name-only --diff-filter=A)"
-# 1. Phase 0 moratorium on newly added files (blocks .elf, *-hdr-pure-gs, cores-bundle-*, etc.)
-if [ -n "$STAGED_ADDED" ] && [ -f "$ROOT/scripts/check-phase0-moratorium.sh" ]; then
-  printf '%s\n' "$STAGED_ADDED" | sh "$ROOT/scripts/check-phase0-moratorium.sh" --check-list
+STAGED_ALL="$(git diff --cached --name-only)"
+trap 'rm -f "${MOR_TMP:-}" "${VSS_BIN:-}" "${HYG_BIN:-}" "${CB:-}" "${RB:-}" "${IB:-}"' EXIT
+if [ -n "$STAGED_ADDED" ] && [ -f "$ROOT/scripts/pure-gs/gs_check_phase0_moratorium.gs" ]; then
+  MOR_BIN="${GS_CAS_DIR:-$ROOT/.gs-cache/cas}/gs_check_phase0_moratorium.elf"
+  [ -x "$MOR_BIN" ] || MOR_BIN="$ROOT/scripts/pure-gs/gs_check_phase0_moratorium.elf"
+  if [ ! -x "$MOR_BIN" ] && [ -x "$SEED" ]; then
+    MOR_TMP="/tmp/gs-pc-mor-$.elf"; MOR_BIN="$MOR_TMP"
+    env -i PATH="" "$SEED" --det-compile "$ROOT/scripts/pure-gs/gs_check_phase0_moratorium.gs" "$MOR_TMP" --no-isolate --cli --regions 0 --scalars 0 >/dev/null
+  fi
+  [ -x "$MOR_BIN" ] && printf '%s\n' "$STAGED_ADDED" | env -i PATH="" "$MOR_BIN" --check-list
 fi
-# 2. ZERO-FOREIGN-LANG FREEZE: block newly added .c/.py/.mjs/.js/.ts/.cjs/.sh and backup clutter
 if [ -n "$STAGED_ADDED" ]; then
   BAD_FILES=$(printf '%s\n' "$STAGED_ADDED" | grep -E '\.(c|py|mjs|js|ts|cjs|sh|bak|mcpbackup)$' || true)
-  if [ -n "$BAD_FILES" ]; then
-    echo "PRE-COMMIT FAIL (C-FREEZE / PY-FREEZE / SH-FREEZE — write pure .gs):" >&2; printf '%s\n' "$BAD_FILES" >&2
-    echo "Hint: Use 'import std/kit' + './scripts/gs test <file.gs>' (or './scripts/gs new kit-test <name>')." >&2; exit 1
-  fi
+  [ -z "$BAD_FILES" ] || { echo "PRE-COMMIT FAIL (FOREIGN-LANG FREEZE — write pure .gs):" >&2; printf '%s\n' "$BAD_FILES" >&2; exit 1; }
 fi
-# 3. Fast std/schema contract check (pure-GS golden vectors, zero python3) when schema or its verifier is staged
-STAGED_ALL="$(git diff --cached --name-only)"
 if printf '%s\n' "$STAGED_ALL" | grep -qE '^(std/schema\.gs|std/schema_core\.gs|tests/vectors/verify_std_schema\.gs|tests/vectors/std_schema_golden\.tsv)$' && [ -f "$ROOT/tests/vectors/verify_std_schema.gs" ]; then
-  VSS_BIN="/tmp/gs-precommit-vss-$$.elf"
-  "$ROOT/scripts/gs-selfhost-compile.sh" "$ROOT/tests/vectors/verify_std_schema.gs" "$VSS_BIN" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null && env -i PATH="" "$VSS_BIN" >/dev/null; VSS_RC=$?
-  rm -f "$VSS_BIN"; [ "$VSS_RC" -eq 0 ] || { echo "PRE-COMMIT FAIL (verify_std_schema)" >&2; exit 1; }
+  VSS_BIN="/tmp/gs-pc-vss-$.elf"
+  "$ROOT/scripts/gs-selfhost-compile.sh" "$ROOT/tests/vectors/verify_std_schema.gs" "$VSS_BIN" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null && env -i PATH="" "$VSS_BIN" >/dev/null || { echo "PRE-COMMIT FAIL (verify_std_schema)" >&2; exit 1; }
 fi
-# 4. Fast zero-libc doctor check when available
 [ -x "$ROOT/selfhost-pure-gs/bin/gs_doctor.elf" ] && env -i PATH="" "$ROOT/selfhost-pure-gs/bin/gs_doctor.elf" . >/dev/null
-# 5. Pure-GS zero-libc unified canonical control plane ratchet (elf<=7, eo=0, c<=8, py<=3, mjs<=2, sh<=138, md<=416, junk=0)
-if [ -x "$ROOT/bootstrap/gs-seed.x86_64.elf" ] && [ -f "$ROOT/tools/gs-canon/gs_canon.gs" ]; then
-  HYG_BIN="/tmp/gs-precommit-canon-$$.elf"; trap 'rm -f "$HYG_BIN"' EXIT
-  if env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$ROOT/tools/gs-canon/gs_canon.gs" "$HYG_BIN" --no-isolate --cli --regions 0 --scalars 0 >/dev/null 2>&1; then
+printf '%s\n' "$STAGED_ALL" | grep -qE '^(src/selfhost/|bootstrap/stages/)' && [ -x "$SEED" ] && { env -i PATH="" "$SEED" --fixed-point >/dev/null || { echo "PRE-COMMIT FAIL (SELFHOST_FIXED_POINT — re-converge bootstrap/stages/)" >&2; exit 1; }; }
+# 5. Pure-GS canonical control plane ratchet (elf<=7, eo=0, c<=8, py<=1, mjs<=2, sh<=137, md<=416, junk=0)
+if [ -x "$SEED" ] && [ -f "$ROOT/tools/gs-canon/gs_canon.gs" ]; then
+  HYG_BIN="/tmp/gs-pc-canon-$.elf"
+  if env -i PATH="" "$SEED" --det-compile "$ROOT/tools/gs-canon/gs_canon.gs" "$HYG_BIN" --no-isolate --cli --regions 0 --scalars 0 >/dev/null 2>&1; then
     env -i PATH="" "$HYG_BIN" doctor "$ROOT" >/dev/null || { echo "PRE-COMMIT FAIL (GS_CANON doctor)" >&2; exit 1; }
     env -i PATH="" "$HYG_BIN" lint "$ROOT"/std/*.gs >/dev/null || { echo "PRE-COMMIT FAIL (GS_CANON lint std/*.gs)" >&2; exit 1; }
-    HYG_OUT=$(git -C "$ROOT" ls-files | env -i PATH="" "$HYG_BIN" audit-tree 7 3 8 2 138 416) || { echo "PRE-COMMIT FAIL (GS_CANON ratchet): $HYG_OUT" >&2; exit 1; }
+    HYG_OUT=$(git -C "$ROOT" ls-files | env -i PATH="" "$HYG_BIN" audit-tree 7 1 8 2 137 416) || { echo "PRE-COMMIT FAIL (GS_CANON ratchet): $HYG_OUT" >&2; exit 1; }
   fi
 fi
-# 6. Pure-GS Control Plane check (continuation + passport + target router + impact) when staged
-if printf '%s\n' "$STAGED_ALL" | grep -qE '^(CONTINUATION\.jsonl|gs\.projects\.jsonl|tools/gs-canon/gs_(continuation|target_router|impact)\.gs)$' && [ -x "$ROOT/bootstrap/gs-seed.x86_64.elf" ]; then
-  CB="/tmp/gs-pc-cont-$$.elf"; RB="/tmp/gs-pc-rtr-$$.elf"; IB="/tmp/gs-pc-imp-$$.elf"; trap 'rm -f "${HYG_BIN:-}" "$CB" "$RB" "$IB"' EXIT
-  env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$ROOT/tools/gs-canon/gs_continuation.gs" "$CB" --cli --regions 0 --scalars 0 >/dev/null && env -i PATH="" "$CB" --selftest >/dev/null && env -i PATH="" "$CB" check "$ROOT/CONTINUATION.jsonl" >/dev/null && env -i PATH="" "$CB" projects "$ROOT/gs.projects.jsonl" >/dev/null || { echo "PRE-COMMIT FAIL (GS_CONTINUATION)" >&2; exit 1; }
-  env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$ROOT/tools/gs-canon/gs_target_router.gs" "$RB" --cli --regions 0 --scalars 0 >/dev/null && env -i PATH="" "$RB" --selftest >/dev/null && env -i PATH="" "$RB" check-projects "$ROOT/gs.projects.jsonl" >/dev/null || { echo "PRE-COMMIT FAIL (GS_TARGET_ROUTER)" >&2; exit 1; }
-  env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$ROOT/tools/gs-canon/gs_impact.gs" "$IB" --cli --regions 0 --scalars 0 >/dev/null && env -i PATH="" "$IB" --selftest >/dev/null || { echo "PRE-COMMIT FAIL (GS_IMPACT)" >&2; exit 1; }
+if printf '%s\n' "$STAGED_ALL" | grep -qE '^(CONTINUATION\.jsonl|gs\.projects\.jsonl|tools/gs-canon/gs_(continuation|target_router|impact)\.gs)$' && [ -x "$SEED" ]; then
+  CB="/tmp/gs-pc-cont-$.elf"; RB="/tmp/gs-pc-rtr-$.elf"; IB="/tmp/gs-pc-imp-$.elf"
+  env -i PATH="" "$SEED" --det-compile "$ROOT/tools/gs-canon/gs_continuation.gs" "$CB" --cli --regions 0 --scalars 0 >/dev/null && env -i PATH="" "$CB" --selftest >/dev/null && env -i PATH="" "$CB" check "$ROOT/CONTINUATION.jsonl" >/dev/null && env -i PATH="" "$CB" projects "$ROOT/gs.projects.jsonl" >/dev/null || { echo "PRE-COMMIT FAIL (GS_CONTINUATION)" >&2; exit 1; }
+  env -i PATH="" "$SEED" --det-compile "$ROOT/tools/gs-canon/gs_target_router.gs" "$RB" --cli --regions 0 --scalars 0 >/dev/null && env -i PATH="" "$RB" --selftest >/dev/null && env -i PATH="" "$RB" check-projects "$ROOT/gs.projects.jsonl" >/dev/null || { echo "PRE-COMMIT FAIL (GS_TARGET_ROUTER)" >&2; exit 1; }
+  env -i PATH="" "$SEED" --det-compile "$ROOT/tools/gs-canon/gs_impact.gs" "$IB" --cli --regions 0 --scalars 0 >/dev/null && env -i PATH="" "$IB" --selftest >/dev/null || { echo "PRE-COMMIT FAIL (GS_IMPACT)" >&2; exit 1; }
 fi
 exit 0
