@@ -500,3 +500,17 @@ fn std_dns_caa_8659_taglen_ok(flags:int, tag_len:int, val_len:int) -> int =
 fn std_dns_srv_2782_pwp_ok(priority:int, weight:int, port:int, target_len:int) -> int =
   (priority < 0 || priority > 65535 || weight < 0 || weight > 65535) ? 0 :
   (port >= 1 && port <= 65535 && target_len >= 1 && target_len <= 255) ? 1 : 0;
+
+// RFC 4034 DS key_tag [0, 65535], alg allowlist & SHA-256/384 digest length.
+fn std_dns_ds_4034_kt_alg_ok(key_tag:int, alg:int, dig_type:int, dig_len:int) -> int =
+  (key_tag < 0 || key_tag > 65535) ? 0 :
+  (alg != 8 && alg != 13 && alg != 14 && alg != 15 && alg != 16) ? 0 :
+  (dig_type == 2 && dig_len == 32) ? 1 :
+  (dig_type == 4 && dig_len == 48) ? 1 : 0;
+
+// RFC 6698 TLSA usage [0, 3], selector [0, 1], matching type 0/1/2 & assoc length.
+fn std_dns_tlsa_6698_usm_ok(usage:int, selector:int, mtype:int, assoc_len:int) -> int =
+  (usage < 0 || usage > 3 || selector < 0 || selector > 1) ? 0 :
+  (mtype == 0) ? ((assoc_len >= 1 && assoc_len <= 4096) ? 1 : 0) :
+  (mtype == 1) ? ((assoc_len == 32) ? 1 : 0) :
+  (mtype == 2) ? ((assoc_len == 48) ? 1 : 0) : 0;

@@ -378,3 +378,13 @@ fn x509_eku_sc_pair_ok(eku_mask:int, need_srv:int, need_cli:int, is_ca:int) -> i
   ((need_srv == 1 || need_cli == 1) && is_ca != 0) ? 0 :
   (need_srv == 1 && (eku_mask & 1) == 0) ? 0 :
   (need_cli == 1 && (eku_mask & 2) == 0) ? 0 : 1;
+
+// RFC 5280 AIA access method (1=OCSP, 2=caIssuers), non-critical & URI [1, 512].
+fn x509_aia_method_uri_5280_ok(method:int, uri_len:int, is_http:int, crit_flag:int) -> int =
+  (crit_flag != 0 || is_http != 1 || (method != 1 && method != 2)) ? 0 :
+  (uri_len >= 1 && uri_len <= 512) ? 1 : 0;
+
+// RFC 5280 CRLDP reason flags [0, 255], non-critical & URI [1, 1024].
+fn x509_crldp_reasons_5280_ok(reason_flags:int, uri_len:int, is_http:int, crit_flag:int) -> int =
+  (crit_flag != 0 || is_http != 1 || reason_flags < 0 || reason_flags > 255) ? 0 :
+  (uri_len >= 1 && uri_len <= 1024) ? 1 : 0;
