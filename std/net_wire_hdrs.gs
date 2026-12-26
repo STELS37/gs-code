@@ -5,7 +5,7 @@
 // std/ah_hdr.gs — RFC 4302 IPsec AH Header Contract (Pure-GS)
 // Validates reserved==0, SPI >= 256, payload_len >= 1, total bytes = (payload_len + 2) * 4 <= avail.
 
-import std/hdr_status
+import "std/hdr_status.gs"
 /// [net wire hdrs] ah total bytes. Params: (payload_len). Returns: int (negative/non-zero signals contract error).
 fn ah_total_bytes(payload_len: int) -> int =
   (payload_len + 2) * 4;
@@ -71,7 +71,7 @@ fn bgp_validate(marker_all_ff: int, msg_len: int, msg_type: int, avail: int) -> 
 // Common header is 12 B (non-zero verification tag except INIT type=1).
 // Chunk length >= 4 B and padded to 4-byte boundary within available bytes.
 
-import std/net_tunnel_vpn
+import "std/net_tunnel_vpn.gs"
 /// [net wire hdrs] sctp chunk padded. Params: (len). Returns: int (negative/non-zero signals contract error).
 fn sctp_chunk_padded(len: int) -> int = nl_align4(len);
 

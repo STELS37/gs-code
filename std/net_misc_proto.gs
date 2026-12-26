@@ -5,7 +5,7 @@
 // std/mpls_label.gs — RFC 3032 MPLS 32-Bit Shim Header Contract (Pure-GS)
 // Decodes label [31:12], TC [11:9], BoS [8], TTL [7:0]; rejects TTL==0 and reserved labels 4..15.
 
-import std/hdr_status
+import "std/hdr_status.gs"
 /// [net misc proto] mpls label. Params: (shim). Returns: int (negative/non-zero signals contract error).
 fn mpls_label(shim: int) -> int = (shim >> 12) & 1048575;
 /// [net misc proto] mpls ttl. Params: (shim). Returns: int (negative/non-zero signals contract error).

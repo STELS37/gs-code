@@ -1,8 +1,8 @@
 // std/io.gs — Canonical pure-GS zero-libc epoll event loop, non-blocking buffer & byte I/O helpers.
 // Reuses std/io_contract.gs (zero duplication) and aligns with src/selfhost/cap-io-policy.gs.
 
-import std/hdr_status;
-import std/io_contract;
+import "std/hdr_status.gs"
+import "std/io_contract.gs"
 
 // Linux x86_64 I/O & event-loop syscall numbers
 /// [io] std io sys clock gettime. Params: (none). Returns: int (negative/non-zero signals contract error).

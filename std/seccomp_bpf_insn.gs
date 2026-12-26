@@ -1,7 +1,7 @@
 // std/seccomp_bpf_insn.gs — Linux Classic BPF / Seccomp-BPF Instruction Contract (Pure-GS)
 // Validates seccomp_data offset bounds (0..64, 4B aligned), jump targets within filter, max_insns<=4096.
 
-import std/hdr_status
+import "std/hdr_status.gs"
 /// [seccomp bpf insn] scbpf validate filter len. Params: (n). Returns: int (negative/non-zero signals contract error).
 fn scbpf_validate_filter_len(n: int) -> int =
   n < 1 || n > gs_c_4096() ? gs_hdr_err1() : gs_hdr_ok();

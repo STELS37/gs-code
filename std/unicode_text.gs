@@ -80,8 +80,8 @@ fn std_unicode_is_bmp(c:int) -> int =
 //     s[2041]       : out_len (code points)
 //     s[2042]       : err_code (0=ok, -1=surrogate, -3=truncated, -4=bad_len, -5=bad_byte)
 //     s[2043]       : internal cursor (units consumed)
-import std/math
-import std/base64
+import "std/math.gs"
+import "std/codec_base.gs"
 /// [unicode text] utf16 high start. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn utf16_high_start() -> int = 55296;
 /// [unicode text] utf16 high end. Params: (none). Returns: int (negative/non-zero signals contract error).
@@ -196,7 +196,7 @@ fn utf16_decode_byte_stream(s:ints, byte_len:int, big_endian:int) -> ints =
 // Canonical GS Standard Library: std/utf8 (ABI v1)
 // Scalar contract facade matching src/selfhost/utf8.gs plus strict RFC 3629
 // sequence-length, continuation-byte, overlong, and surrogate rejection primitives.
-import std/hdr_status
+import "std/hdr_status.gs"
 
 /// [unicode text] std utf8 valid scalar. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn std_utf8_valid_scalar(c:int) -> int =

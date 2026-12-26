@@ -4,7 +4,7 @@
 // === begin std/datetime.gs ===
 // Canonical GS Standard Library: std/datetime (ABI v1)
 // Scalar contract facade matching src/stdlib/datetime.gs (no duplicated engine).
-import std/math
+import "std/math.gs"
 
 /// [time core] std dt seconds per day. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_dt_seconds_per_day() -> int = 86400;

@@ -1,5 +1,5 @@
 // Canonical GS Standard Library: std/schema_engine (Phase 2 Flagship)
-import std/json;
+import "std/codec_json.gs"
 // Unified zero-libc byte-stream config parser & declarative validator for:
 //   1 = INI  ([section], key=val, comments #/;, balanced quotes)
 //   2 = JSON (full nesting stack {}/[], escapes, trailing-comma & colon checks)

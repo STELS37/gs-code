@@ -4,7 +4,7 @@
 // === begin std/netstring.gs ===
 // Canonical GS Standard Library: std/netstring (ABI v1)
 // djb Netstrings canonical <len>:<bytes>, framing contracts (zero heap, strict bounds).
-import std/math
+import "std/math.gs"
 // === end std/netstring.gs ===
 
 // === begin std/tlv_ber.gs ===
@@ -26,8 +26,8 @@ fn ber_len_bytes_ok(n: int) -> int =
 // === begin std/varint.gs ===
 // Canonical GS Standard Library: std/varint (ABI v1)
 // Unsigned LEB128 + ZigZag signed varint encode/decode with strict overflow & non-canonical rejection.
-import std/hdr_status
-import std/bits
+import "std/hdr_status.gs"
+import "std/bits.gs"
 
 /// [codec varint] std varint zigzag encode i32. Params: (v). Returns: int (negative/non-zero signals contract error).
 fn std_varint_zigzag_encode_i32(v:int) -> int = (v << 1) ^ (v >> 31);
@@ -52,9 +52,9 @@ fn zigzag64_encode(n:int) -> int = (n << 1) ^ (n >> 63);
 // === begin std/uuid.gs ===
 // Canonical GS Standard Library: std/uuid (ABI v1)
 // RFC 4122/9562 strict UUID parse, version/variant validation & canonical lowercase format.
-import std/bencode_scan
+import "std/codec_base.gs"
 
-import std/quoted_printable
+import "std/unicode_text.gs"
 /// [codec varint] std uuid is dash pos. Params: (i). Returns: int (negative/non-zero signals contract error).
 fn std_uuid_is_dash_pos(i:int) -> int = (i == 8 || i == 13 || i == 18 || i == 23) ? 1 : 0;
 /// [codec varint] std uuid version valid. Params: (v). Returns: int (negative/non-zero signals contract error).

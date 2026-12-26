@@ -1,7 +1,7 @@
 // std/rate_limiter.gs — Deterministic Integer Token-Bucket Rate Limiter (Pure-GS)
 // Zero-float, monotonic clock guard, burst cap clamping, fail-closed on clock regression.
 
-import std/hdr_status
+import "std/hdr_status.gs"
 /// [rate limiter] rlim refill tokens. Params: (tokens, cap, rate_per_sec, elapsed_sec). Returns: int (negative/non-zero signals contract error).
 fn rlim_refill_tokens(tokens: int, cap: int, rate_per_sec: int, elapsed_sec: int) -> int =
   elapsed_sec < 0 ? -1 :

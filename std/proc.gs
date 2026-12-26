@@ -1,8 +1,8 @@
 // Canonical GS Standard Library: std/proc (ABI v1)
 // Zero-libc Linux x86-64 process lifecycle syscall constants, wait4 status
 // decoders, pipe2/dup2/kill flags, and argv/env validation primitives.
-import std/hdr_status
-import std/bits
+import "std/hdr_status.gs"
+import "std/bits.gs"
 
 // Linux x86-64 syscall numbers
 /// [proc] std sys dup2. Params: (none). Returns: int (negative/non-zero signals contract error).

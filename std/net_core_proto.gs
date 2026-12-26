@@ -4,7 +4,7 @@
 // === begin std/ip.gs ===
 // Canonical GS Standard Library: std/ip (ABI v1)
 // Strict IPv4/CIDR parse, canonical string format & subnet containment match contracts.
-import std/hdr_status
+import "std/hdr_status.gs"
 
 /// [net core proto] std ip cidr prefix ok. Params: (p). Returns: int (negative/non-zero signals contract error).
 fn std_ip_cidr_prefix_ok(p:int) -> int = (p >= 0 && p <= 32) ? 1 : 0;
@@ -20,7 +20,7 @@ fn std_ip_valid_v4(a:int, b:int, c:int, d:int) -> int =
 // === begin std/net-address.gs ===
 // Canonical GS Standard Library: std/net-address (ABI v1)
 // Scalar contract facade matching src/stdlib/net-address.gs (no duplicated engine).
-import std/math
+import "std/math.gs"
 
 /// [net core proto] std net is ipv4 octet. Params: (v). Returns: int (negative/non-zero signals contract error).
 fn std_net_is_ipv4_octet(v:int) -> int =
@@ -35,8 +35,8 @@ fn std_net_is_port(p:int) -> int =
 // std/net.gs — Pure-GS zero-libc TCP/UDP/Unix socket helpers & typed error results.
 // Reuses std/net_contract.gs (zero duplication) and aligns with src/selfhost/cap-io-policy.gs.
 
-import std/net_contract;
-import std/io;
+import "std/net_contract.gs"
+import "std/io.gs"
 
 // Linux x86_64 socket syscall numbers
 /// [net core proto] std net sys socket. Params: (none). Returns: int (negative/non-zero signals contract error).

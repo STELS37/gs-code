@@ -59,7 +59,7 @@ fn hamming74_code_ok(c: int) -> int =
 // std/luhn.gs — ISO/IEC 7812 Luhn mod-10 check digit contract (S1-native pure GS)
 // Strict ASCII digits ('0'..'9'), length 2..64.
 
-import std/quoted_printable
+import "std/unicode_text.gs"
 /// [hash noncrypto] luhn is digit. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn luhn_is_digit(c: int) -> int = std_cc_is_digit(c);
 
@@ -104,8 +104,8 @@ fn xxh64_rotl(x: int, r: int) -> int =
 // === begin std/bloom.gs ===
 // Canonical GS Standard Library: std/bloom (ABI v1)
 // Deterministic fixed-memory Bloom filter using double-hashing (zero heap, strict bounds).
-import std/hdr_status
-import std/bits
+import "std/hdr_status.gs"
+import "std/bits.gs"
 
 /// [hash noncrypto] std bloom params ok. Params: (bit_count, hash_count). Returns: int (negative/non-zero signals contract error).
 fn std_bloom_params_ok(bit_count:int, hash_count:int) -> int =

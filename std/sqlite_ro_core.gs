@@ -5,9 +5,9 @@
 // Canonical GS Standard Library: std/sqlite-ro (ABI v1)
 // Zero-libc read-only SQLite3 v3 header (100 bytes) & B-tree page validator.
 // No libsqlite3, no Python, no shell sqlite3 binary required for format/health checks.
-import std/bits
-import std/math
-import std/zigzag
+import "std/bits.gs"
+import "std/math.gs"
+import "std/codec_varint.gs"
 
 // "SQLite format 3\0" as 4 big-endian u32 words
 /// [sqlite ro core] std sqlite magic0. Params: (none). Returns: int (negative/non-zero signals contract error).
@@ -175,7 +175,7 @@ fn std_sqlite_is_index_page(ptype:int) -> int =
 // === end std/sqlite-ro.gs ===
 
 // === begin std/sqlite_ro_btree.gs ===
-import std/hdr_status
+import "std/hdr_status.gs"
 // std/sqlite_ro_btree.gs — SQLite3 Read-Only B-Tree Page Header Validator (Pure-GS)
 // Validates page type (0x02, 0x05, 0x0A, 0x0D), header size (8 vs 12), and cell-pointer bounds.
 

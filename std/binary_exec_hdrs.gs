@@ -1,6 +1,6 @@
 // std/binary_exec_hdrs.gs — Consolidated domain module (Stage 2 Wave 3: 6 modules merged)
-import std/elf
-import std/hdr_status
+import "std/elf_runtime.gs"
+import "std/hdr_status.gs"
 
 // ---- merged from std/elf64_shdr.gs ----
 // std/elf64_shdr.gs — ELF64 Section Header (64-Byte) Geometry & Bounds Contract (Pure-GS)

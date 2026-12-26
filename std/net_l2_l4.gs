@@ -1,5 +1,5 @@
 // std/net_l2_l4.gs — Consolidated domain module (Stage 2 Wave 3: 13 modules merged)
-import std/hdr_status
+import "std/hdr_status.gs"
 
 // ---- merged from std/eth_hdr.gs ----
 // std/eth_hdr.gs — IEEE 802.3 Ethernet II (14-Byte) Frame Header Contract (Pure-GS)

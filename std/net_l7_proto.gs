@@ -1,5 +1,5 @@
 // std/net_l7_proto.gs — Consolidated domain module (Stage 2 Wave 3: 15 modules merged)
-import std/hdr_status
+import "std/hdr_status.gs"
 
 // ---- merged from std/coap_hdr.gs ----
 // std/coap_hdr.gs — RFC 7252 CoAP 4-Byte Fixed Header Contract (Pure-GS)

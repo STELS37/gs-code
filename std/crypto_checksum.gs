@@ -4,7 +4,7 @@
 // === begin std/adler32.gs ===
 // Canonical GS Standard Library: std/adler32 (ABI v1)
 // RFC 1950 Adler-32 checksum contract (mod 65521, KAT "Wikipedia" -> 0x11E60398).
-import std/bits
+import "std/bits.gs"
 
 /// [crypto checksum] std adler32 mod. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_adler32_mod() -> int = 65521;
@@ -85,7 +85,7 @@ fn crc16_ccitt_len_ok(n: int) -> int =
 // === begin std/crc32_ieee.gs ===
 // std/crc32_ieee.gs — IEEE 802.3 CRC-32 checksum contract (Pure-GS, S1-native)
 // Reflected polynomial 0xEDB88320, init/xorout 0xFFFFFFFF, KAT 0xCBF43926.
-import std/math
+import "std/math.gs"
 
 /// [crypto checksum] crc32 ieee poly. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn crc32_ieee_poly() -> int = 3988292384;     // 0xEDB88320

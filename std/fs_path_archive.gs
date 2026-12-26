@@ -4,7 +4,7 @@
 // === begin std/compression.gs ===
 // Canonical GS Standard Library: std/compression (ABI v1)
 // Scalar contract facade matching src/stdlib/compression.gs (no duplicated engine).
-import std/wire
+import "std/wire.gs"
 
 /// [fs path archive] std compression workspace words. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_compression_workspace_words() -> int = 2048;
@@ -16,7 +16,7 @@ fn std_compression_fits(words:int) -> int =
 // === begin std/fs_archive_hdrs.gs ===
 // std/fs_archive_hdrs.gs — Consolidated domain module (Stage 2 Wave 3: 8 modules merged)
 import "std/crypto_checksum.gs"
-import std/hdr_status
+import "std/hdr_status.gs"
 
 // ---- merged from std/btrfs_sb_hdr.gs ----
 // std/btrfs_sb_hdr.gs — Btrfs Superblock (4096 B) Contract (Pure-GS)
@@ -166,7 +166,7 @@ fn pcap_validate_pkt(incl_len: int, orig_len: int, snaplen: int, ts_sub: int, is
 // === begin std/glob.gs ===
 // Canonical GS Standard Library: std/glob (ABI v1)
 // Linear-time O(n*m) POSIX glob matcher supporting *, ?, [a-z], [!a-z] (ReDoS-immune).
-import std/math
+import "std/math.gs"
 
 /// [fs path archive] std glob is meta. Params: (b). Returns: int (negative/non-zero signals contract error).
 fn std_glob_is_meta(b:int) -> int =
@@ -180,7 +180,7 @@ fn std_glob_in_range(c:int, lo:int, hi:int) -> int =
 // Canonical GS Standard Library: std/os-fs (ABI v1)
 // Zero-libc Linux x86-64 OS/FS syscall numbers, mode/immutable/flock/getdents64
 // contract primitives for replacing shell lsattr/stat/flock/find calls.
-import std/bits
+import "std/bits.gs"
 
 // Linux x86-64 syscall numbers
 /// [fs path archive] std sys flock. Params: (none). Returns: int (negative/non-zero signals contract error).

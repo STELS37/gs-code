@@ -11,7 +11,7 @@
 //   Output header:  [0]=magic, [1]=status(0=OK,1=MAGIC,2=VER,3=LEN,4=OP), [2]=out_len, [3]=checksum
 //   Output payload: [4 .. 4 + out_len - 1]
 
-import std/hdr_status
+import "std/hdr_status.gs"
 /// [frame-abi] fabi magic. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn fabi_magic() -> int = 1196639793;
 /// [frame-abi] fabi get magic. Params: (frame). Returns: int (negative/non-zero signals contract error).

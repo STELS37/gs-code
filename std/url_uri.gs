@@ -4,8 +4,8 @@
 // === begin std/uri.gs ===
 // Canonical GS Standard Library: std/uri (ABI v1)
 // RFC 3986 strict URI parser contracts (scheme/authority/host/port/path/query/fragment).
-import std/hdr_status
-import std/math
+import "std/hdr_status.gs"
+import "std/math.gs"
 
 /// [url uri] std uri byte safe. Params: (b). Returns: int (negative/non-zero signals contract error).
 fn std_uri_byte_safe(b:int) -> int = (b > 32 && b < 127 && b != 92) ? 1 : 0;
@@ -32,8 +32,8 @@ fn std_uri_byte_safe(b:int) -> int = (b > 32 && b < 127 && b != 92) ? 1 : 0;
 //   s[14] : frag_off      s[15] : frag_len
 //   s[16] : scheme_kind (0=other, 1=http, 2=https, 3=ws, 4=wss)
 //   s[17] : err_pos
-import std/quoted_printable
-import std/toml_key_scan
+import "std/unicode_text.gs"
+import "std/codec_config.gs"
 
 /// [url uri] std url is ctrl or crlf. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn std_url_is_ctrl_or_crlf(c:int) -> int =
@@ -244,7 +244,7 @@ fn std_url_parse_run(s:ints, off:int, len:int, allow_userinfo:int) -> ints =
 // std/url_query.gs — strict application/x-www-form-urlencoded query validator (S1-native pure GS)
 // Zero heap, bounded pairs & strict %XX.
 
-import std/bencode_scan
+import "std/codec_base.gs"
 /// [url uri] urlq hex val. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn urlq_hex_val(c: int) -> int = std_hex_nibble_val(c);
 

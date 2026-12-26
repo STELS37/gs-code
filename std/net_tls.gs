@@ -7,10 +7,10 @@
 // extension/key-share geometry, HKDF-Label key schedule, and record-layer
 // encrypt/decrypt contract primitives built on std/sha256, std/aes-gcm,
 // std/x25519, and std/sha256-protocol (no duplicated crypto engines).
-import std/hdr_status
-import std/sha256
-import std/sha1
-import std/sha256-protocol
+import "std/hdr_status.gs"
+import "std/sha256.gs"
+import "std/crypto_aead_hash.gs"
+import "std/sha256-protocol.gs"
 
 // Protocol versions and fixed framing sizes (RFC 8446 §4, §5)
 /// TLS 1.3 handshake/record framing: std tls13 legacy version. params: (none); returns `int` (pure/deterministic contract; check caller bounds).

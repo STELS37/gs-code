@@ -28,8 +28,8 @@ fn dotenv_key_char_ok(c: int) -> int =
 //   s[6] : comment_lines
 //   s[7] : blank_lines
 //   s[16..23] : parser state scratch
-import std/math
-import std/quoted_printable
+import "std/math.gs"
+import "std/unicode_text.gs"
 
 /// [codec config] std ini is comment. Params: (b). Returns: int (negative/non-zero signals contract error).
 fn std_ini_is_comment(b:int) -> int = (b == 35 || b == 59) ? 1 : 0;
@@ -123,7 +123,7 @@ fn std_ini_parse_run(s:ints, off:int, len:int) -> ints =
 // === end std/ini.gs ===
 
 // === begin std/toml_key_scan.gs ===
-import std/hdr_status
+import "std/hdr_status.gs"
 // std/toml_key_scan.gs — TOML v1.0 Bare-Key Character & Nesting Depth Contract (Pure-GS)
 // Validates bare key [A-Za-z0-9_-], non-empty key<=128B, dotted nesting depth<=16.
 

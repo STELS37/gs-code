@@ -1,5 +1,5 @@
-import std/hdr_status
-import std/frame_envelope_schema
+import "std/hdr_status.gs"
+import "std/frame_envelope_schema.gs"
 // std/stateful_cap_token.gs — Monotonic Capability Token Attenuation & Verify Core (Pure-GS)
 // Enforces child_cap subset of parent_cap, non-increasing expiry, and fail-closed tag check.
 

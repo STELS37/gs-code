@@ -17,14 +17,14 @@
 //   s[7]  : last_val_quoted (0=unquoted, 1=single, 2=double)
 //   s[16..143] : up to 64 recorded (key_off, key_len) pairs for exact dup-key detection
 //   s[144..152]: parser state scratch
-import std/math
+import "std/math.gs"
 /// KV write-ahead log (WAL) core: kv cc is ctrl. params: (b:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn kv_cc_is_ctrl(b:int) -> int = (b < 32 && b != 9) || b == 127 ? 1 : 0;
 /// KV write-ahead log (WAL) core: kv cc is ws. params: (b:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn kv_cc_is_ws(b:int) -> int = (b == 32 || b == 9) ? 1 : 0;
 /// KV write-ahead log (WAL) core: kv cc is bad ctrl. params: (b:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn kv_cc_is_bad_ctrl(b:int) -> int = (b == 0 || (b < 32 && b != 9 && b != 10 && b != 13) || b == 127) ? 1 : 0;
-import std/toml_key_scan
+import "std/codec_config.gs"
 
 /// KV write-ahead log (WAL) core: std kv is key char. params: (b:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn std_kv_is_key_char(b:int) -> int =
@@ -231,7 +231,7 @@ fn kvc_selftest(seed: int) -> int =
 // std/kv_wal.gs — Pure-GS zero-libc mmap-friendly WAL record format & crash-safe replay engine.
 // Reuses std/kv_contract.gs (zero duplication) with fail-closed checksum & bounds guards.
 
-import std/hdr_status;
+import "std/hdr_status.gs"
 
 // WAL geometry constants
 // Returns -1 on invalid op/bounds or overflow past max key+val+header.

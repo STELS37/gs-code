@@ -2,8 +2,8 @@
 // Members: std/service_descriptor.gs, std/service_dispatch.gs, std/service_error.gs, std/service_frame.gs
 
 // === begin std/service_descriptor.gs ===
-import std/hdr_status
-import std/frame_envelope_schema
+import "std/hdr_status.gs"
+import "std/frame_envelope_schema.gs"
 // std/service_descriptor.gs — Canonical GSE4 Service Descriptor Validator (Pure-GS, Zero-Libc)
 // Validates a complete service contract: service_id, ops table bounds, capability mask,
 // max req/resp bytes, timeout_ms, error code mask, and deterministic descriptor fingerprint.

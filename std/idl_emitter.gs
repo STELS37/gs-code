@@ -1,5 +1,5 @@
-import std/service_descriptor
-import std/bindgen_emit_ipc
+import "std/service_core.gs"
+import "std/bindgen.gs"
 // std/idl_emitter.gs — Deterministic Multi-Target Wire/IDL Emitter Contract (Pure-GS, Zero-Libc)
 // Composes `std/service_descriptor` and all 4 binding targets (HTTP/JSON, AF_UNIX, C-FFI, Wasm)
 // to emit canonical deterministic descriptor records with zero heap allocation.

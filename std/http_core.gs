@@ -1,6 +1,6 @@
-import std/hdr_status
-import std/quic_varint_pkt
-import std/binary
+import "std/hdr_status.gs"
+import "std/codec_bin_wire.gs"
+import "std/binary.gs"
 
 // --- merged from std/http_core.gs ---
 // Consolidated domain module: std/http_core.gs

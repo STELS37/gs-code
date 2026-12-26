@@ -1,5 +1,5 @@
-import std/hdr_status
-import std/frame-abi
+import "std/hdr_status.gs"
+import "std/frame-abi.gs"
 // std/frame-envelope.gs — Zero-Copy 4-Region Service Envelope ABI v1 (Pure-GS, Zero-Libc)
 // Composes `std/frame-abi` across `--regions 4 --scalars 0 --geo 64,16,64,16,0,0,0,0`.
 //

@@ -13,7 +13,7 @@
 //   s[2034] : b32_out_len (bytes/chars written to out_off)
 //   s[2035] : b32_pad_count ('=' count seen during decode)
 //   s[2036] : b32_last_bad_pos (index where error occurred, or -1)
-import std/binary
+import "std/binary.gs"
 
 /// [codec base] std base32 enc len. Params: (n). Returns: int (negative/non-zero signals contract error).
 fn std_base32_enc_len(n:int) -> int = n > 0 ? (((n + 4) / 5) * 8) : 0;
@@ -278,7 +278,7 @@ fn b58_len_ok(n: int) -> int =
 // === begin std/base64-url.gs ===
 // Canonical GS Standard Library: std/base64-url (ABI v1)
 // Scalar contract facade matching selfhost-pure-gs/subsystems/subsystems_bundle.gs (RFC 4648).
-import std/hdr_status
+import "std/hdr_status.gs"
 
 /// [codec base] std b64 encoded len. Params: (in_bytes, unpadded). Returns: int (negative/non-zero signals contract error).
 fn std_b64_encoded_len(in_bytes:int, unpadded:int) -> int =
@@ -499,7 +499,7 @@ fn b85_len_ok(n: int) -> int =
 // === begin std/bencode.gs ===
 // Canonical GS Standard Library: std/bencode (ABI v1)
 // Deterministic canonical Bencode contracts (int/bstr/list/dict, strict key-order & no leading/negative zero).
-import std/math
+import "std/math.gs"
 
 /// [codec base] std bencode is int tag. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn std_bencode_is_int_tag(c:int) -> int = (c == 105) ? 1 : 0;   // 'i'

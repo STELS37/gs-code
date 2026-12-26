@@ -1,4 +1,4 @@
-import std/slice
+import "std/slice.gs"
 // Consolidated pure-GS domain module: std/net_dns.gs
 // Members: std/dns.gs, std/dns_hdr_flags.gs, std/dns_rr_parse.gs, std/dns_wire.gs
 
@@ -7,8 +7,8 @@ import std/slice
 // Bounded RFC 1035 DNS header/question/label/pointer/RDATA validator reusing
 // std/dns_hdr_flags, std/dns_wire, and std/dns_rr_parse (zero duplication).
 
-import std/hdr_status;
-import std/binary;
+import "std/hdr_status.gs"
+import "std/binary.gs"
 
 // Preserved ABI v1 scalar facade
 /// DNS wire-format / resolver: std dns header words. params: (none); returns `int` (pure/deterministic contract; check caller bounds).

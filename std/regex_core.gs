@@ -7,9 +7,9 @@
 // primitives (zero ReDoS / exponential blowup) compatible with zero-libc
 // ELF64 compilation. Runtime bytecode/byte-stream execution lives in
 // integration/native-regex-zero-libc/gs_regex_engine.h.
-import std/quoted_printable
-import std/hdr_status
-import std/math
+import "std/unicode_text.gs"
+import "std/hdr_status.gs"
+import "std/math.gs"
 
 // Core limits (ABI v1 constants preserved)
 // Thompson NFA / PikeVM bytecode opcode constants

@@ -4,8 +4,8 @@
 // === begin std/cbor.gs ===
 // Canonical GS Standard Library: std/cbor (ABI v1)
 // RFC 8949 deterministic CBOR core contracts (uint/nint/bstr/tstr/array/map/bool/null).
-import std/hdr_status
-import std/bits
+import "std/hdr_status.gs"
+import "std/bits.gs"
 
 /// [codec bin wire] std cbor major. Params: (b). Returns: int (negative/non-zero signals contract error).
 fn std_cbor_major(b:int) -> int = (b >> 5) & 7;
@@ -55,7 +55,7 @@ fn std_lz4_offset_ok(offset:int, out_pos:int) -> int =
 // === begin std/msgpack.gs ===
 // Canonical GS Standard Library: std/msgpack (ABI v1)
 // MessagePack binary serialization core contracts (fixint/fixmap/fixarray/fixstr/nil/bool/uint/bin/str/array/map).
-import std/x509_tbs
+import "std/crypto_asn1_x509.gs"
 
 /// [codec bin wire] std msgpack is pos fixint. Params: (b). Returns: int (negative/non-zero signals contract error).
 fn std_msgpack_is_pos_fixint(b:int) -> int = std_asn1_der_len_is_short(b);
@@ -72,7 +72,7 @@ fn std_msgpack_is_never_used(b:int) -> int = (b == 193) ? 1 : 0;
 // === end std/msgpack.gs ===
 
 // === begin std/protobuf_wire.gs ===
-import std/zigzag
+import "std/codec_varint.gs"
 // std/protobuf_wire.gs — Canonical Protocol Buffers Wire Tag & Varint Contract (Pure-GS)
 // Validates field_num in [1..536870911] (excl reserved 19000..19999), wire_type in {0,1,2,5}, and varint len.
 

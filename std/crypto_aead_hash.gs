@@ -1,8 +1,8 @@
-import std/hdr_status
-import std/sha256
-import std/bits
-import std/base64
-import std/sha256-protocol
+import "std/hdr_status.gs"
+import "std/sha256.gs"
+import "std/bits.gs"
+import "std/codec_base.gs"
+import "std/sha256-protocol.gs"
 
 // --- merged from std/crypto_aead_hash.gs ---
 // Consolidated pure-GS domain module: std/crypto_aead_hash.gs

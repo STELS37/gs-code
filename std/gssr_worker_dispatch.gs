@@ -18,7 +18,7 @@
 //                         4=BUDGET_EXCEEDED, 5=TRUNCATED, 6=HASH_MISMATCH
 //   +12..15 task_hash     echoed on OK, 0 on reject
 
-import std/arena
+import "std/arena.gs"
 
 /// [gssr worker dispatch] gwd magic lo. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn gwd_magic_lo() -> int = 1381192519; // "GSSR" LE u32: 0x52535347

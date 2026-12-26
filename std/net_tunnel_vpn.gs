@@ -1,5 +1,5 @@
 // std/net_tunnel_vpn.gs — Consolidated domain module (Stage 2 Wave 3: 6 modules merged)
-import std/hdr_status
+import "std/hdr_status.gs"
 
 // ---- merged from std/esp_hdr.gs ----
 // std/esp_hdr.gs — RFC 4303 IPsec ESP 8-Byte Header Contract (Pure-GS)

@@ -41,7 +41,7 @@ fn std_elf_ws_frame_bytes(payload_bytes:int) -> int =
 // === begin std/elf.gs ===
 // Canonical GS Standard Library: std/elf (ABI v1)
 // Scalar contract facade matching src/selfhost/elf.gs (no duplicated engine).
-import std/binary
+import "std/binary.gs"
 
 /// [elf runtime] std elf64 phdr bytes. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_elf64_phdr_bytes() -> int = 56;

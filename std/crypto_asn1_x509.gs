@@ -4,8 +4,8 @@
 // === begin std/asn1_der.gs ===
 // Canonical GS Standard Library: std/asn1_der (ABI v1)
 // X.690 DER strict definite-length TLV parser/validator contracts (zero heap, depth<=16).
-import std/hdr_status
-import std/bits
+import "std/hdr_status.gs"
+import "std/bits.gs"
 
 /// ASN.1 DER / X.509 certificate: std asn1 der is constructed. params: (tag:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn std_asn1_der_is_constructed(tag:int) -> int = (tag & 32) != 0 ? 1 : 0;

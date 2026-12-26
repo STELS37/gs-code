@@ -7,7 +7,7 @@
 //   - Mode 3 (Client A): connect to ip:port, send CPK1+tail + trunc/corrupt negs
 //   - Mode 4 (Client B): connect to ip:port, send promote + delta seq 5..6 + rev/stale/mac negs
 //   - 16-byte stdin config: [magic=0x43504B57:u32][mode:u32][ip0:u8,ip1:u8,ip2:u8,ip3:u8][port_be:u16][pad:u16]
-import std/arena
+import "std/arena.gs"
 
 /// [compute pool cpk1 wire] cw fnv step. Params: (h, b). Returns: int (negative/non-zero signals contract error).
 fn cw_fnv_step(h:int, b:int) -> int = (((h ^ (b & 255)) * 16777619) & 4294967295);

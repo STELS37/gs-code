@@ -13,7 +13,7 @@ fn std_ordered_page_index(i:int, start:int, stride:int) -> int =
 // === begin std/row-page.gs ===
 // Canonical GS Standard Library: std/row-page (ABI v1)
 // Scalar contract facade matching src/selfhost/row-page.gs (no duplicated engine).
-import std/hdr_status
+import "std/hdr_status.gs"
 
 /// [storage pages] std row page count. Params: (rows). Returns: int (negative/non-zero signals contract error).
 fn std_row_page_count(rows:int) -> int =
@@ -53,7 +53,7 @@ fn std_avl_arena_words(node_count:int) -> int =
 // === begin std/storage.gs ===
 // Canonical GS Standard Library: std/storage (ABI v1)
 // Scalar contract facade matching src/selfhost/storage.gs (no duplicated engine).
-import std/binary
+import "std/binary.gs"
 
 /// [storage pages] std storage disjoint. Params: (a, n, b, m). Returns: int (negative/non-zero signals contract error).
 fn std_storage_disjoint(a:int, n:int, b:int, m:int) -> int =

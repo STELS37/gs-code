@@ -129,7 +129,7 @@ fn std_jquery_object_has_dup(tape:ints, input:ints, obj_node:int) -> int =
 // Zero-libc dynamic RFC 8259 JSON parser, validator, tape AST navigator,
 // and canonical serializer with compact agent-friendly line:col diagnostics.
 // Preserves all original scalar contract helpers for std/json-integer and std/json-query.
-import std/utf8
+import "std/unicode_text.gs"
 
 // ============================================================================
 // 1. Scalar Contract Constants & Helpers (ABI v1, backward-compatible)
@@ -972,8 +972,8 @@ fn std_json_pointer_valid_escape(next_ch:int) -> int =
 //   s[2] : value_lo (lower 32 bits of parsed u64)
 //   s[3] : value_hi (upper 32 bits of parsed u64)
 //   s[4] : pos (error byte offset or input len on ok)
-import std/math
-import std/kv
+import "std/math.gs"
+import "std/kv_wal_core.gs"
 
 /// [JSON codec] std val is hex any. Params: (ch). Returns: int (negative/non-zero signals contract error).
 fn std_val_is_hex_any(ch:int) -> int =

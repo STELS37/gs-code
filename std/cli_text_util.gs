@@ -116,8 +116,8 @@ fn arg_i64(tbl:int, end:int, argc:int, flag:int, default_val:int, scr:int) -> in
 // Canonical GS Standard Library: std/cli (ABI v1)
 // Zero-alloc deterministic CLI flag/option/argument parsing contract primitives:
 // --key=val, --flag, -- terminator, duplicate/unknown/overflow rejection.
-import std/hdr_status
-import std/math
+import "std/hdr_status.gs"
+import "std/math.gs"
 
 /// [cli text util] std cli is flag char. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn std_cli_is_flag_char(c:int) -> int =

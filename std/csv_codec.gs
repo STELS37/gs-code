@@ -4,8 +4,8 @@
 // === begin std/csv.gs ===
 // Canonical GS Standard Library: std/csv (ABI v1)
 // Zero-alloc RFC 4180 CSV field scanner contracts (quoted fields, escaped "", CRLF/LF).
-import std/hdr_status
-import std/math
+import "std/hdr_status.gs"
+import "std/math.gs"
 
 /// [csv codec] std csv is eol. Params: (b). Returns: int (negative/non-zero signals contract error).
 fn std_csv_is_eol(b:int) -> int = (b == 10 || b == 13) ? 1 : 0;

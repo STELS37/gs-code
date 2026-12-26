@@ -4,7 +4,7 @@
 // crash-safe WAL append/replay (std/kv_wal) strictly over std/arena Slice{ptr,len} & StrBuf.
 // Zero heap, zero libc, deterministic under env -i PATH="".
 
-import std/arena
+import "std/arena.gs"
 
 // === Inlined pure-arena/scalar leaf helpers (decoupled from consolidated std/* modules) ===
 /// [JSON codec] j key match s. Params: (bp, i, scr). Returns: int (negative/non-zero signals contract error).

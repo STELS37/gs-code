@@ -1,4 +1,4 @@
-import std/frame-envelope
+import "std/frame-envelope.gs"
 // std/frame_envelope_schema.gs — Canonical Machine-Readable Schema for GS Frame Envelope v1 (GSE4)
 // Extends (does NOT duplicate) `std/frame-envelope.gs` with field descriptors, capability bits,
 // region offsets, and cross-binding conformance contracts for HTTP/JSON, Unix sock, C FFI, and WASM.

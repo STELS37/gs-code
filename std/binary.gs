@@ -1,6 +1,6 @@
 // Canonical GS Standard Library: std/binary (ABI v1)
 // Scalar contract facade matching src/selfhost/binary.gs (no duplicated engine).
-import std/math
+import "std/math.gs"
 
 /// [binary] std binary block bytes. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_binary_block_bytes() -> int = 65536;

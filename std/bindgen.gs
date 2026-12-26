@@ -2,7 +2,7 @@
 // Members: std/bindgen_c_ffi.gs, std/bindgen_emit_http.gs, std/bindgen_emit_ipc.gs, std/bindgen_http_json.gs, std/bindgen_unix_sock.gs, std/bindgen_wasm.gs
 
 // === begin std/bindgen_c_ffi.gs ===
-import std/frame_envelope_schema
+import "std/frame_envelope_schema.gs"
 // std/bindgen_c_ffi.gs — Pure-GS zero-libc C/SysV64 FFI stub binding contract for GSE4 envelopes
 // Maps the 4-region ABI (resp, hdr, req, auth) to (ptr, cap) pairs with fail-closed negative errno.
 
@@ -32,7 +32,7 @@ fn bcffi_abi_ok(resp_cap: int, hdr_cap: int, req_cap: int, auth_cap: int) -> int
 // === end std/bindgen_c_ffi.gs ===
 
 // === begin std/bindgen_emit_http.gs ===
-import std/service_descriptor
+import "std/service_core.gs"
 // std/bindgen_emit_http.gs — Deterministic HTTP/JSON Client Stub Descriptor Emitter (Pure-GS)
 // Emits canonical route/method/budget/status-map descriptor words for a GSE4 service op.
 
@@ -148,7 +148,7 @@ fn bhttp_json_budget_bytes(req_len: int, auth_len: int) -> int =
 // === end std/bindgen_http_json.gs ===
 
 // === begin std/bindgen_unix_sock.gs ===
-import std/hdr_status
+import "std/hdr_status.gs"
 // std/bindgen_unix_sock.gs — Pure-GS Unix Domain Socket thin binding contract for GSE4 envelopes
 // Enforces AF_UNIX sun_path bound (<=107), O_NOFOLLOW=0400000, length-prefixed framing, and SO_PEERCRED.
 
