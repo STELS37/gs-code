@@ -19,14 +19,14 @@ Commands:
   doctor       Run zero-libc project doctor & gates (scripts/pure-gs/gs_doctor.gs)
   ci-stats     CI catalog stats via pure-GS gs_ci_catalog ([--uses-py|--zero-py] [catalog.json])
   test         Run pure-GS test(s) (<file.gs|dir> [--json|--tap]) or self-test suite
-  bench        Run zero-libc ELF64 benchmark suite (integration/native-bench-zero-libc/run.sh)
+  bench        Run zero-libc ELF64 benchmark kernel (integration/native-bench-zero-libc/bench_machine.gs)
   seal         Verify/emit runtime seal digest (scripts/pure-gs/gs_seal_native_runtime.elf)
   verify-deps  Audit zero external dependencies (scripts/pure-gs/gs_verify_zero_deps_cli.elf)
   bootstrap    Run 5/5 bit-exact fixpoint bootstrap (scripts/pure-gs/gs_selfhost_bootstrap.elf)
   compile      Compile .gs -> zero-libc ELF64 (bootstrap/gs-seed.x86_64.elf --det-compile)
   o32          Sub-10ms .o32 chunk cache & incremental ELF64 relinker (build|verify <cache_dir> <manifest> <out_elf>)
   autofix      Zero-libc authoring diagnostics & autofix (tools/gs-native-authoring/gs_autofix.elf)
-  parity       Run parity-3775 zero-libc suite (selfhost-pure-gs/gates/parity-3775/run_parity_3775.sh)
+  parity       Run parity-3775 zero-libc suite (selfhost-pure-gs/gates/parity-3775/parity_3775_runner_pure.gs)
   apps         Verify 6/6 canonical apps/pure-gs/* (scripts/verify-pure-gs-revolution.sh)
   init         Scaffold a pure-GS zero-libc project (pure-GS scripts/pure-gs/gs_init.gs)
   build        Build a pure-GS project with std/ & imports (scripts/pure-gs/gs_build.elf)
@@ -156,16 +156,14 @@ run_le64_elf() {
 }
 
 exec_symstore_dag() {
+  _dag_src="$ROOT/tools/gs-symbol-store/gs_symstore_dag.gs"
   _dag_bin="$ROOT/.gs-cache/cas/gs_symstore_dag.elf"
-  if [ ! -x "$_dag_bin" ]; then
+  if [ ! -x "$_dag_bin" ] || [ "$_dag_src" -nt "$_dag_bin" ]; then
     mkdir -p "$ROOT/.gs-cache/cas"
-    sh "$ROOT/tools/gs-symbol-store/build.sh" gs_symstore_dag >/dev/null || exit 1
-    if [ -f "$ROOT/tools/gs-symbol-store/gs_symstore_dag.elf" ] && [ ! -x "$_dag_bin" ]; then
-      cp -f "$ROOT/tools/gs-symbol-store/gs_symstore_dag.elf" "$_dag_bin"
-      chmod +x "$_dag_bin"
-    fi
+    env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_dag_src" "$_dag_bin" --cli --no-isolate >/dev/null || exit 1
+    chmod 0755 "$_dag_bin"
   fi
-  exec "$_dag_bin" "$@"
+  exec env -i PATH="" "$_dag_bin" "$@"
 }
 
 exec_office_math_gate() {
@@ -1151,7 +1149,16 @@ case "$CMD" in
     fi
     ;;
   bench)
-    exec_target "$ROOT/integration/native-bench-zero-libc/run.sh" "$@"
+    _b_src="$ROOT/integration/native-bench-zero-libc/bench_machine.gs"
+    _b_elf="$ROOT/.gs-cache/cas/bench_machine.elf"
+    if [ ! -x "$_b_elf" ] || [ "$_b_src" -nt "$_b_elf" ]; then
+      mkdir -p "$ROOT/.gs-cache/cas"
+      env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_b_src" "$_b_elf" --ordinal -1 --regions 0 --scalars 2 --scalar-result >/dev/null || exit 1
+      chmod 0755 "$_b_elf"
+    fi
+    _bi="${GS_BENCH_ITERS:-12}"; _bs="${GS_BENCH_SEED:-42}"
+    _bv="$(run_le64_elf "$_b_elf" "$_bi" "$_bs")" || exit 1
+    printf 'BENCH_MACHINE=PASS iters=%s seed=%s val=%s\n' "$_bi" "$_bs" "$_bv"
     ;;
   seal)
     exec_target "$SCRIPTS_DIR/pure-gs/gs_seal_native_runtime.elf" "$@"
@@ -1178,7 +1185,15 @@ case "$CMD" in
     exec_target "$ROOT/tools/gs-native-authoring/gs_autofix.elf" "$@"
     ;;
   parity)
-    exec_target "$ROOT/selfhost-pure-gs/gates/parity-3775/run_parity_3775.sh" "$@"
+    _p_dir="$ROOT/selfhost-pure-gs/gates/parity-3775"
+    _p_src="$_p_dir/parity_3775_runner_pure.gs"
+    _p_elf="$ROOT/.gs-cache/cas/parity_3775_runner.elf"
+    if [ ! -x "$_p_elf" ] || [ "$_p_src" -nt "$_p_elf" ]; then
+      mkdir -p "$ROOT/.gs-cache/cas"
+      env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_p_src" "$_p_elf" --cli --no-isolate --regions 0 --scalars 0 >/dev/null || exit 1
+      chmod 0755 "$_p_elf"
+    fi
+    exec env -i PATH="" "$_p_elf" --root "$ROOT" --manifest "$_p_dir/manifest_3775.tsv" --tmp-dir "$ROOT/.gs-cache" "$@"
     ;;
   apps)
     exec_target "$SCRIPTS_DIR/verify-pure-gs-revolution.sh" "$@"
