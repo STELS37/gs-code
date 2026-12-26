@@ -1734,6 +1734,8 @@
       "tool": "sh",
       "inputs": [
         "tools/gs-canon/gs_ci_catalog.gs",
+        "evolution/ci-mandatory-catalog.json",
+        "ci/mandatory-checks.json",
         "bootstrap/gs-seed.x86_64.elf"
       ],
       "depends_on": [],
@@ -1754,7 +1756,7 @@
       "command": [
         "sh",
         "-c",
-        "mkdir -p .gs-cache/cas && BIN=.gs-cache/cas/gs_ci_catalog.elf && { [ -x \"$BIN\" ] || ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_ci_catalog.gs \"$BIN\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null; } && env -i PATH=\"\" \"$BIN\" --selftest >/dev/null"
+        "mkdir -p .gs-cache/cas && BIN=.gs-cache/cas/gs_ci_catalog.elf && { [ -x \"$BIN\" ] || ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_ci_catalog.gs \"$BIN\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null; } && env -i PATH=\"\" \"$BIN\" --selftest >/dev/null && env -i PATH=\"\" \"$BIN\" check evolution/ci-mandatory-catalog.json >/dev/null && env -i PATH=\"\" \"$BIN\" check ci/mandatory-checks.json >/dev/null"
       ],
       "status": "active"
     },
