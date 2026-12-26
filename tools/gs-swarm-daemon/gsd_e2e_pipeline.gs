@@ -226,20 +226,33 @@ fn ge_gssr_dispatch(req_ptr:int, req_len:int, resp_ptr:int, max_tmo:int, max_mem
   sh != ah ? ge_gssr_write_resp(resp_ptr, 6, 0) :
   ge_gssr_write_resp(resp_ptr, 0, ah);
 
-// Full live TCP loopback accept -> recv GSD1 -> dispatch -> send TREE_HEAD -> close (127.0.0.1:19475)
+effect(mmap, net_tcp)
+fn ge_bind_retry_step(acc:int, i:int, mem:int) -> int =
+  acc >= 0 ? acc :
+  let srv = ge_get_u64_le(mem, 49264) in
+  let sa = mem + 49248 in
+  let port = 19475 + i in
+  let p0 = buf_set_byte(sa, 2, (port >> 8) & 255) in
+  let p1 = buf_set_byte(sa, 3, port & 255) in
+  let b = sys_bind(srv, sa + ((p0 + p1) & 0), 16) in
+  b == 0 ? port : (0 - 1);
+
+// Full live TCP loopback accept -> recv GSD1 -> dispatch -> send TREE_HEAD -> close (127.0.0.1:ephemeral 19475..19538)
 effect(mmap, net_tcp, write, read, close)
 fn ge_tcp_rpc_e2e(mem:int, tree_head:int) -> int =
   let sa = mem + 49248 in
   let z0 = ge_put_u64_le(sa, 0, 0) in
   let z1 = ge_put_u64_le(sa, 8, 0) in
   let f0 = buf_set_byte(sa, 0, 2) in
-  let p0 = buf_set_byte(sa, 2, 76) in
-  let p1 = buf_set_byte(sa, 3, 19) in
   let a0 = buf_set_byte(sa, 4, 127) in
   let a3 = buf_set_byte(sa, 7, 1) in
   let srv = sys_socket(2, 1, 0) in
   srv < 0 ? 0 :
-  let rb = sys_bind(srv, sa, 16) in
+  let sv = ge_put_u64_le(mem, 49264, srv) in
+  let r_port = iterate(ge_bind_retry_step, 64, 0 - 1, mem + (sv & 0)) in
+  let rb = r_port >= 0 ? 0 : (0 - 1) in
+  let p0 = r_port >= 0 ? buf_set_byte(sa, 2, (r_port >> 8) & 255) : 0 in
+  let p1 = r_port >= 0 ? buf_set_byte(sa, 3, r_port & 255) : 0 in
   let rl = rb == 0 ? sys_listen(srv, 4) : (0 - 1) in
   let cli = rl == 0 ? sys_socket(2, 1, 0) : (0 - 1) in
   let rc = cli >= 0 ? sys_connect(cli, sa, 16) : (0 - 1) in

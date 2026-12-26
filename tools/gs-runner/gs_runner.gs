@@ -292,7 +292,8 @@ fn scan_cmd_step(acc:int, i:int, st:int) -> int =
     (ub(buf, p1) == 34 && is_sh_tok(buf, p1 + 1) != 0) ? (
       let sk = sset(np, 13, sget(np, 13) + 1) in acc + (sk & 0)
     ) : (
-      let ex = exec_parsed_array(np, p0 + 1) in
+      let rc_idx = idx_record_offset(np, p0 + 1) in
+      let ex = exec_parsed_array(rc_idx, p0 + 1) in
       let np2 = sset(np, 15, sget(np, 21) > p0 ? sget(np, 21) : (p0 + 1)) in
       acc + (ex & 0) + (np2 & 0)
     )
@@ -342,6 +343,76 @@ fn ob_flush(st:int) -> int =
   let w = sys_write(1, st + 1024, n) in
   sset(st + (w & 0), 0, 0);
 
+
+// V16: Fail-closed parsed-index cache (header 40B: magic "GSIDX001", n, cat_fnv, key_fnv, count; then count*8B offsets)
+fn init_idx_cache_path(st:int) -> int =
+  let p = st + 106496 in
+  // ".gs-cache/cas/.gs_runner_idx.bin" (32 bytes + NUL)
+  let p = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(p, 0, 46), 1, 103), 2, 115), 3, 45), 4, 99), 5, 97), 6, 99), 7, 104) in
+  let p = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(p, 8, 101), 9, 47), 10, 99), 11, 97), 12, 115), 13, 47), 14, 46), 15, 103) in
+  let p = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(p, 16, 115), 17, 95), 18, 114), 19, 117), 20, 110), 21, 110), 22, 101), 23, 114) in
+  let p = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(p, 24, 95), 25, 105), 26, 100), 27, 120), 28, 46), 29, 98), 30, 105), 31, 110) in
+  let p = wr_b(p, 32, 0) in
+  st + 106496 + (p & 0);
+
+fn idx_magic_u64() -> int =
+  71 + (83 << 8) + (73 << 16) + (68 << 24) + (88 << 32) + (48 << 40) + (48 << 48) + (49 << 56);
+
+effect(mem)
+fn idx_record_offset(st:int, off:int) -> int =
+  let cnt = sget(st, 30) in
+  cnt >= 1024 ? st :
+  let base = st + 98304 + 40 + cnt * 8 in
+  let u0 = wr_b(base, 0, off & 255) in
+  let u1 = wr_b(base, 1, (off >> 8) & 255) in
+  let u2 = wr_b(base, 2, (off >> 16) & 255) in
+  let u3 = wr_b(base, 3, (off >> 24) & 255) in
+  let u4 = wr_b(base, 4, (off >> 32) & 255) in
+  let u5 = wr_b(base, 5, (off >> 40) & 255) in
+  let u6 = wr_b(base, 6, (off >> 48) & 255) in
+  let u7 = wr_b(base, 7, (off >> 56) & 255) in
+  sset(st + ((u0 + u1 + u2 + u3 + u4 + u5 + u6 + u7) & 0), 30, cnt + 1);
+
+effect(openat, read, close, mmap)
+fn try_load_idx_cache(st:int, n:int, cat_h:int, key_h:int) -> int =
+  let cp = init_idx_cache_path(st) in
+  let fd = sys_openat(0 - 100, cp, 0, 0) in
+  fd < 0 ? 0 :
+  let nr = sys_read(fd, st + 98304, 8232) in
+  let cl = sys_close(fd) in
+  nr < 40 ? (0 + (cl & 0)) :
+  let mg = bslice_get_u64_le(st, 98304) in
+  let cn = bslice_get_u64_le(st, 98312) in
+  let ch = bslice_get_u64_le(st, 98320) in
+  let kh = bslice_get_u64_le(st, 98328) in
+  let cnt = bslice_get_u64_le(st, 98336) in
+  (mg == idx_magic_u64() && cn == n && ch == cat_h && kh == key_h && cnt > 0 && cnt <= 1024 && nr == 40 + cnt * 8) ? (
+    cnt + (cl & 0)
+  ) : (0 + (cl & 0));
+
+effect(openat, write, close, mmap)
+fn save_idx_cache(st:int, n:int, cat_h:int, key_h:int, cnt:int) -> int =
+  (cnt <= 0 || cnt > 1024) ? 0 :
+  let cp = init_idx_cache_path(st) in
+  let u0 = bslice_put_u64_le_ret(st, 98304, idx_magic_u64()) in
+  let u1 = bslice_put_u64_le_ret(st + (u0 & 0), 98312, n) in
+  let u2 = bslice_put_u64_le_ret(st + (u1 & 0), 98320, cat_h) in
+  let u3 = bslice_put_u64_le_ret(st + (u2 & 0), 98328, key_h) in
+  let u4 = bslice_put_u64_le_ret(st + (u3 & 0), 98336, cnt) in
+  let total = 40 + cnt * 8 in
+  let fd = sys_openat(0 - 100, cp, 577, 420) in
+  fd < 0 ? (0 + (u4 & 0)) :
+  let nw = sys_write(fd, st + 98304, total) in
+  let cl = sys_close(fd) in
+  (nw == total ? 1 : 0) + (cl & 0);
+
+effect(fork, execve, wait4, exit_group, mmap)
+fn exec_cached_idx_step(acc:int, idx:int, st:int) -> int =
+  let off = bslice_get_u64_le(st, 98304 + 40 + idx * 8) in
+  let t0 = sset(st, 10, sget(st, 10) + 1) in
+  let ex = exec_parsed_array(t0, off) in
+  acc + (ex & 0);
+
 effect(openat, read, close, write, fork, execve, wait4, exit_group)
 effect(fs_ro, fs_rw, proc, mmap)
 fn run_catalog_cli(st:int, path:int, key_ptr:int) -> int =
@@ -356,10 +427,19 @@ fn run_catalog_cli(st:int, path:int, key_ptr:int) -> int =
   let n = sys_read(fd, buf, 900000) in
   let cl = sys_close(fd) in
   (n <= 0 || n >= 900000) ? (2 + (cl & 0)) :
+  let cat_h = fnv_buf(buf, n) in
+  let key_h = fnv_buf(sget(st, 24), sget(st, 25)) in
   let s0 = sset(sset(sset(sset(st, 10, 0), 11, 0), 12, 0), 13, 0) in
-  let s1 = sset(sset(sset(s0, 14, n), 15, 0), 16, 0) in
-  let chunks = (n + 4095) / 4096 in
-  let lp = iterate(scan_outer_step, chunks, 0, s1) in
+  let s1 = sset(sset(sset(sset(s0, 14, n), 15, 0), 16, 0), 30, 0) in
+  let cached_cnt = try_load_idx_cache(s1, n, cat_h, key_h) in
+  let lp = cached_cnt > 0 ? (
+    iterate(exec_cached_idx_step, cached_cnt, 0, s1)
+  ) : (
+    let chunks = (n + 4095) / 4096 in
+    let r = iterate(scan_outer_step, chunks, 0, s1) in
+    let sv = save_idx_cache(s1, n, cat_h, key_h, sget(s1 + (r & 0), 30)) in
+    r + (sv & 0)
+  ) in
   let tot = sget(s1 + (lp & 0), 10) in
   let okc = sget(s1, 11) in
   let flc = sget(s1, 12) in

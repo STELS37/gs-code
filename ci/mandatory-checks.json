@@ -4265,7 +4265,10 @@
       "status": "active",
       "tool": "gs-seed",
       "legacy_obligations": [],
-      "category": "runtime"
+      "category": "runtime",
+      "net_test_argv": [
+        ".gs-cache/cas/gsd_e2e_pipeline.elf"
+      ]
     },
     {
       "id": "test-swarm1000-chaos-pure-gs",
@@ -8732,6 +8735,13 @@
         "0"
       ],
       "checks_covered": 1
+    },
+    {
+      "out": ".gs-cache/cas/gsd_e2e_pipeline.elf",
+      "srcs": [
+        "std/slice.gs",
+        "tools/gs-swarm-daemon/gsd_e2e_pipeline.gs"
+      ]
     }
   ]
 }
