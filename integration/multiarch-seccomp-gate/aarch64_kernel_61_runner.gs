@@ -3,8 +3,8 @@
 // CLI:
 //   mode=0 (default): self-test 77/77 \r\n + \r\r\n parser (positive + negative tamper) -> A64_61_RUNNER_OK
 //   mode=1: read raw ttyAMA0 QEMU console from stdin, strip \r, verify P0..P76 statuses -> A64_61_RUNNER_OK
-//   mode=2: emit standalone 16384B static zero-libc AArch64 ELF64 init (13 cBPF profiles, 77 probes) to stdout
-//   mode=3: emit standalone 16896B newc cpio initramfs containing /init (zero external cpio CLI) to stdout
+//   mode=2: read 13 auto-BPF streams (2472B) from gs_auto_seccomp_elf_pipeline.gs stdin, emit 16384B AArch64 init ELF64
+//   mode=3: read 13 auto-BPF streams (2472B) from stdin, emit 16896B newc cpio initramfs (zero external cpio, zero manual BPF)
 
 fn r61_sb(b:int, off:int, v:int) -> int = buf_set_byte(b, off, v & 255);
 fn r61_gb(b:int, off:int) -> int = buf_byte(b, off) & 255;
@@ -144,8 +144,6 @@ fn r61_write_ok(b:int) -> int =
   17 + (_s & 0);
 
 fn r61_base() -> int = 4194304;
-fn r61_ret_allow() -> int = 2147418112;
-fn r61_arch_a64() -> int = 3221225655;
 
 fn r61_mz(rd:int, imm:int) -> int = 3531603968 | ((imm & 65535) << 5) | (rd & 31);
 fn r61_mk(rd:int, imm:int, hw:int) -> int = 4068474880 | ((hw & 3) << 21) | ((imm & 65535) << 5) | (rd & 31);
@@ -174,67 +172,23 @@ fn r61_mov32(b:int, off:int, rd:int, v:int) -> int =
   let hi = (v >> 16) & 65535 in
   hi == 0 ? o1 : r61_p32(b, o1, r61_mk(rd, hi, 1));
 
-fn r61_insn(b:int, off:int, code:int, jt:int, jf:int, k:int) -> int =
-  let _0 = r61_p16(b, off, code) in
-  let _1 = r61_sb(b, off + 2, jt) in
-  let _2 = r61_sb(b, off + 3, jf) in
-  let _3 = r61_p32(b, off + 4, k) in
-  off + 8 + ((_0 + _1 + _2 + _3) & 0);
+fn r61_prof_insns(p:int) -> int =
+  p == 0 ? 9 : p == 1 ? 23 : p == 2 ? 19 : p == 3 ? 17 : p == 4 ? 23 :
+  p == 5 ? 11 : p == 6 ? 15 : p == 7 ? 49 : p == 8 ? 19 : p == 9 ? 33 :
+  p == 10 ? 21 : p == 11 ? 25 : 45;
 
-fn r61_allow(b:int, off:int, nr:int) -> int =
-  let o1 = r61_insn(b, off, 21, 0, 1, nr) in
-  r61_insn(b, o1, 6, 0, 0, r61_ret_allow());
-
-fn r61_allow_arg_eq(b:int, off:int, nr:int, arg_off:int, mask_k:int, val_k:int) -> int =
-  let o1 = r61_insn(b, off, 21, 0, 4, nr) in
-  let o2 = r61_insn(b, o1, 32, 0, 0, arg_off) in
-  let o3 = r61_insn(b, o2, 84, 0, 0, mask_k) in
-  let o4 = r61_insn(b, o3, 21, 0, 1, val_k) in
-  let o5 = r61_insn(b, o4, 6, 0, 0, r61_ret_allow()) in
-  r61_insn(b, o5, 32, 0, 0, 0);
-
-fn r61_allow_arg_ne(b:int, off:int, nr:int, arg_off:int, mask_k:int, bad_k:int) -> int =
-  let o1 = r61_insn(b, off, 21, 0, 4, nr) in
-  let o2 = r61_insn(b, o1, 32, 0, 0, arg_off) in
-  let o3 = r61_insn(b, o2, 84, 0, 0, mask_k) in
-  let o4 = r61_insn(b, o3, 21, 1, 0, bad_k) in
-  let o5 = r61_insn(b, o4, 6, 0, 0, r61_ret_allow()) in
-  r61_insn(b, o5, 32, 0, 0, 0);
-
-fn r61_allow_wx(b:int, off:int, nr:int) -> int = r61_allow_arg_ne(b, off, nr, 32, 6, 6);
-
-fn r61_build_bpf(b:int, base:int, mask:int) -> int =
-  let o0 = r61_insn(b, base, 32, 0, 0, 4) in
-  let o1 = r61_insn(b, o0, 21, 1, 0, r61_arch_a64()) in
-  let o2 = r61_insn(b, o1, 6, 0, 0, 0) in
-  let o3 = r61_insn(b, o2, 32, 0, 0, 0) in
-  let o4 = (mask & 4) != 0 ? r61_allow(b, r61_allow(b, o3, 94), 93) : o3 in
-  let o4m = (mask & 8) != 0 ? r61_allow(b, r61_allow_wx(b, r61_allow_wx(b, o4, 222), 226), 215) : o4 in
-  let o5m = (mask & 1024) == 0 ? 4212291 : 4195907 in
-  let o5a = (mask & 16) != 0 && (mask & 32) == 0 ? r61_allow_arg_eq(b, o4m, 56, 32, o5m, 0) : ((mask & 16) != 0 ? r61_allow(b, o4m, 56) : o4m) in
-  let o5 = (mask & 16) != 0 ? r61_allow(b, r61_allow(b, o5a, 57), 80) : o4m in
-  let o6 = (mask & 32) != 0 ? r61_allow(b, o5, 82) : o5 in
-  let o7 = (mask & 64) != 0 ? r61_allow(b, r61_allow(b, r61_allow(b, r61_allow(b, r61_allow_arg_eq(b, o6, 198, 24, 15, 1), 200), 201), 242), 208) : o6 in
-  let o8 = (mask & 512) != 0 ? r61_allow(b, r61_allow(b, r61_allow_arg_eq(b, o7, 198, 24, 15, 2), 200), 208) : o7 in
-  let o9 = (mask & 128) != 0 ? r61_allow(b, o8, 113) : o8 in
-  let o10 = (mask & 256) != 0 ? r61_allow(b, r61_allow(b, r61_allow(b, o9, 20), 21), 22) : o9 in
-  let o11 = (mask & 1024) != 0 ? r61_allow(b, o10, 61) : o10 in
-  let o12a = (mask & 2048) != 0 ? r61_allow(b, r61_allow(b, r61_allow_arg_eq(b, o11, 220, 16, 2114068480, 0), 221), 260) : o11 in
-  let o12 = (mask & 2048) != 0 ? r61_allow_arg_eq(b, o12a, 59, 24, 4294440959, 0) : o11 in
-  r61_insn(b, o12, 6, 0, 0, 0);
-
-fn r61_prof_mask(p:int) -> int =
-  p == 0 ? 4 : p == 1 ? 12 : p == 2 ? 20 : p == 3 ? 52 : p == 4 ? 68 :
-  p == 5 ? 132 : p == 6 ? 260 : p == 7 ? 367 : p == 8 ? 516 : p == 9 ? 580 :
-  p == 10 ? 1044 : p == 11 ? 2052 : 3087;
+fn r61_copy_bpf_byte(acc:int, i:int, st:int) -> int =
+  let dst = r61_get64(st, 6) in
+  let src = r61_get64(st, 0) in
+  let _w = r61_sb(dst, i, r61_gb(src, i)) in
+  acc + (_w & 0);
 
 fn r61_emit_bpf_step(cur:int, p:int, b:int) -> int =
-  let end_off = r61_build_bpf(b, cur, r61_prof_mask(p)) in
-  let n_insns = (end_off - cur) / 8 in
+  let n_insns = r61_prof_insns(p) in
   let fp_off = 3328 + p * 16 in
   let _f0 = r61_p64(b, fp_off, n_insns) in
   let _f1 = r61_p64(b, fp_off + 8, r61_base() + cur) in
-  end_off + ((_f0 + _f1) & 0);
+  cur + n_insns * 8 + ((_f0 + _f1) & 0);
 
 fn r61_tbl_put(b:int, idx:int, prof:int, op:int, arg:int) -> int =
   let o = 2560 + idx * 8 in
@@ -561,7 +515,7 @@ fn r61_emit_tail(b:int, off:int) -> int =
 fn r61_zero_all(acc:int, i:int, b:int) -> int =
   let _w = r61_sb(b, i, 0) in acc + (_w & 0);
 
-fn r61_emit_init_elf(b:int) -> int =
+fn r61_emit_init_elf(b:int, st:int) -> int =
   let _z = iterate(r61_zero_all, 16384, 0, b) in
   let _eh = r61_sb(b, 0, 127) + r61_sb(b, 1, 69) + r61_sb(b, 2, 76) + r61_sb(b, 3, 70) +
             r61_sb(b, 4, 2) + r61_sb(b, 5, 1) + r61_sb(b, 6, 1) +
@@ -573,7 +527,9 @@ fn r61_emit_init_elf(b:int) -> int =
             r61_p64(b, 112, 4096) in
   let _st = r61_emit_str_hex(b) in
   let _tb = r61_tb0(b) + r61_tb1(b) + r61_tb2(b) + r61_tb3(b) + r61_tb4(b) in
-  let _bf = iterate(r61_emit_bpf_step, 13, 3584, b) in
+  let _s6 = r61_put64(st, 6, b + 3584) in
+  let _cp = iterate(r61_copy_bpf_byte, 2472, 0, st) in
+  let _bf = iterate(r61_emit_bpf_step, 13, 3584, b) + ((_s6 + _cp) & 0) in
   let h_end = r61_emit_code_head(b) in
   let op_end = iterate(r61_emit_op_step, 17, h_end, b) in
   let p_end = r61_emit_parent_and_exit(b, op_end) in
@@ -610,11 +566,11 @@ fn r61_put_cpio_hdr(b:int, off:int, ino:int, mode:int, fsz:int, nsz:int) -> int 
   let o12 = r61_put_hex8(b, o11, nsz) in
   r61_put_hex8(b, o12, 0) + (_m & 0);
 
-fn r61_emit_init_cpio(b:int) -> int =
+fn r61_emit_init_cpio(b:int, st:int) -> int =
   let h0 = r61_put_cpio_hdr(b, 0, 1, 33261, 16384, 5) in
   let _n0 = r61_sb(b, h0, 105) + r61_sb(b, h0 + 1, 110) + r61_sb(b, h0 + 2, 105) +
             r61_sb(b, h0 + 3, 116) + r61_sb(b, h0 + 4, 0) + r61_sb(b, h0 + 5, 0) in
-  let elf_sz = r61_emit_init_elf(b + 116) in
+  let elf_sz = r61_emit_init_elf(b + 116, st) in
   let h1 = r61_put_cpio_hdr(b, 16500, 0, 0, 0, 11) in
   let _n1 = r61_sb(b, h1, 84) + r61_sb(b, h1 + 1, 82) + r61_sb(b, h1 + 2, 65) +
             r61_sb(b, h1 + 3, 73) + r61_sb(b, h1 + 4, 76) + r61_sb(b, h1 + 5, 69) +
@@ -637,18 +593,24 @@ fn main(argc_dummy:int) -> int =
            r61_put64(st, 4, 999) + r61_put64(st, 5, 0) in
   let mode = r61_parse_mode() + ((argc_dummy - argc_dummy) + (_i & 0)) in
   mode == 3 ? (
-    let cpiob = mem + 139264 in
-    let sz = r61_emit_init_cpio(cpiob) in
-    sz == 16896 ? (
-      let _w = sys_write(1, cpiob, 16896) in 0
-    ) : 51
+    let n = iterate(r61_read_step, 8192, 0, st) in
+    n != 2472 ? 52 : (
+      let cpiob = mem + 139264 in
+      let sz = r61_emit_init_cpio(cpiob, st) in
+      sz == 16896 ? (
+        let _w = sys_write(1, cpiob, 16896) in 0
+      ) : 51
+    )
   ) :
   mode == 2 ? (
-    let elfb = mem + 139264 in
-    let sz = r61_emit_init_elf(elfb) in
-    sz == 16384 ? (
-      let _w = sys_write(1, elfb, 16384) in 0
-    ) : 50
+    let n = iterate(r61_read_step, 8192, 0, st) in
+    n != 2472 ? 52 : (
+      let elfb = mem + 139264 in
+      let sz = r61_emit_init_elf(elfb, st) in
+      sz == 16384 ? (
+        let _w = sys_write(1, elfb, 16384) in 0
+      ) : 50
+    )
   ) :
   mode == 1 ? (
     let n = iterate(r61_read_step, 8192, 0, st) in
