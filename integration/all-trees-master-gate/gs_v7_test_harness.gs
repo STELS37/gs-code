@@ -16,15 +16,11 @@ effect(proc)   fn fx_execve(p:int, av:int, ev:int) -> int = sys_execve(p, av, ev
 effect(proc)   fn fx_wait4(pid:int, st:int) -> int = sys_wait4(pid, st, 0, 0);
 effect(exit_group) fn fx_exit(c:int) -> int = sys_exit(c);
 
+fn wr64_step(acc:int, i:int, b:int, off:int, v:int) -> int =
+  acc + buf_set_byte(b, off + i, (v >> (i << 3)) & 255);
+
 fn wr64(b:int, off:int, v:int) -> int =
-  buf_set_byte(b, off, v & 255) +
-  buf_set_byte(b, off + 1, (v >> 8) & 255) +
-  buf_set_byte(b, off + 2, (v >> 16) & 255) +
-  buf_set_byte(b, off + 3, (v >> 24) & 255) +
-  buf_set_byte(b, off + 4, (v >> 32) & 255) +
-  buf_set_byte(b, off + 5, (v >> 40) & 255) +
-  buf_set_byte(b, off + 6, (v >> 48) & 255) +
-  buf_set_byte(b, off + 7, (v >> 56) & 255);
+  iterate(wr64_step, 8, 0, b, off, v);
 
 fn rd32(b:int, off:int) -> int =
   buf_byte(b, off) |
@@ -32,15 +28,11 @@ fn rd32(b:int, off:int) -> int =
   (buf_byte(b, off + 2) << 16) |
   (buf_byte(b, off + 3) << 24);
 
+fn rd64_step(acc:int, i:int, b:int, off:int) -> int =
+  acc | (buf_byte(b, off + i) << (i << 3));
+
 fn rd64(b:int, off:int) -> int =
-  buf_byte(b, off) |
-  (buf_byte(b, off + 1) << 8) |
-  (buf_byte(b, off + 2) << 16) |
-  (buf_byte(b, off + 3) << 24) |
-  (buf_byte(b, off + 4) << 32) |
-  (buf_byte(b, off + 5) << 40) |
-  (buf_byte(b, off + 6) << 48) |
-  (buf_byte(b, off + 7) << 56);
+  iterate(rd64_step, 8, 0, b, off);
 
 fn init_pool_0(b:int) -> int =
   let _w0 = wr64(b, 0, 4332526910753035093) in
@@ -113,13 +105,13 @@ let _sr = (
     let w2 = w1 != 999999999 ? wr64(b, 4328, cnt + 1) : 0 in
     w2 != 999999999 ? wr64(b, 4320, v / 10) : 0
   )
-) in _sr != 999999999 ? b : b;
+) in b;
 
 fn step_u64_rev(b:int, i:int) -> int =
 let _sr = (
   let cnt = rd64(b, 4328) in
   buf_set_byte(b, 32832 + i, buf_byte(b, 32768 + cnt - 1 - i))
-) in _sr != 999999999 ? b : b;
+) in b;
 
 effect(write)
 fn put_u64(b:int, fd:int, v:int) -> int =
@@ -141,7 +133,7 @@ let _sr = (
     let w = buf_set_byte(b, rd64(b, 4112) + i, c) in
     c == 0 ? (w + wr64(b, 4152, i) + wr64(b, 4136, 1)) : w
   )
-) in _sr != 999999999 ? b : b;
+) in b;
 
 fn copy_argv(b:int, idx:int, dst:int) -> int =
   let z = wr64(b, 4144, idx) + wr64(b, 4112, dst) + wr64(b, 4136, 0) + wr64(b, 4152, 0) in
@@ -160,7 +152,7 @@ let _sr = (
       )
     )
   )
-) in _sr != 999999999 ? b : b;
+) in b;
 
 fn join_path(b:int, dst:int, base_off:int, rel_off:int) -> int =
   let z0 = wr64(b, 4104, base_off) + wr64(b, 4112, dst) + wr64(b, 4120, 0) + wr64(b, 4128, 510) + wr64(b, 4136, 0) in
@@ -177,7 +169,7 @@ fn join_path(b:int, dst:int, base_off:int, rel_off:int) -> int =
 
 fn step_copy_mem(b:int, i:int) -> int =
 let _sr = buf_set_byte(b, rd64(b, 4112) + i, buf_byte(b, rd64(b, 4104) + i))
-in _sr != 999999999 ? b : b;
+in b;
 
 fn copy_mem(b:int, dst:int, src:int, n:int) -> int =
   n <= 0 ? 0 : (
@@ -188,14 +180,14 @@ fn copy_mem(b:int, dst:int, src:int, n:int) -> int =
 
 fn step_fill_x(b:int, i:int) -> int =
 let _sr = buf_set_byte(b, 327680 + i, 88)
-in _sr != 999999999 ? b : b;
+in b;
 
 fn step_contains_in(b:int, j:int) -> int =
 let _sr = (
   rd64(b, 4248) == 0 ? 0 : (
     buf_byte(b, rd64(b, 4208) + rd64(b, 4216) + j) != buf_byte(b, rd64(b, 4224) + j) ? wr64(b, 4248, 0) : 0
   )
-) in _sr != 999999999 ? b : b;
+) in b;
 
 fn step_contains_out(b:int, i:int) -> int =
 let _sr = (
@@ -207,7 +199,7 @@ let _sr = (
       (z1 != 999999999 && rd64(b, 4248) == 1) ? wr64(b, 4240, 1) : 0
     )
   )
-) in _sr != 999999999 ? b : b;
+) in b;
 
 fn buf_contains(b:int, hoff:int, hlen:int, noff:int, nlen:int) -> int =
   nlen == 0 ? 1 : (
@@ -229,7 +221,7 @@ let _sr = (
       r <= 0 ? wr64(b, 4184, 1) : wr64(b, 4168, got + r)
     )
   )
-) in _sr != 999999999 ? b : b;
+) in b;
 
 effect(openat, read, close)
 fn read_all_nofollow(b:int, path_off:int, buf_off:int, cap:int) -> int =
@@ -253,7 +245,7 @@ let _sr = (
       r <= 0 ? wr64(b, 4184, 2) : wr64(b, 4168, got + r)
     )
   )
-) in _sr != 999999999 ? b : b;
+) in b;
 
 effect(openat, write, close)
 fn write_all_nofollow(b:int, path_off:int, buf_off:int, length:int) -> int =

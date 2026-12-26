@@ -25,11 +25,11 @@ fn st8(b:int, off:int, v:int) -> int = buf_set_byte(b, off, v & 255);
 fn rd16(b:int, off:int) -> int = buf_byte(b, off) | (buf_byte(b, off + 1) << 8);
 fn rd32(b:int, off:int) -> int = buf_byte(b, off) | (buf_byte(b, off + 1) << 8) | (buf_byte(b, off + 2) << 16) | (buf_byte(b, off + 3) << 24);
 fn rd64(b:int, off:int) -> int = rd32(b, off) | (rd32(b, off + 4) << 32);
+fn wr64_step(acc:int, i:int, b:int, off:int, v:int) -> int =
+  acc + buf_set_byte(b, off + i, (v >> (i << 3)) & 255);
+
 fn wr64(b:int, off:int, v:int) -> int =
-  buf_set_byte(b, off, v & 255) + buf_set_byte(b, off + 1, (v >> 8) & 255) +
-  buf_set_byte(b, off + 2, (v >> 16) & 255) + buf_set_byte(b, off + 3, (v >> 24) & 255) +
-  buf_set_byte(b, off + 4, (v >> 32) & 255) + buf_set_byte(b, off + 5, (v >> 40) & 255) +
-  buf_set_byte(b, off + 6, (v >> 48) & 255) + buf_set_byte(b, off + 7, (v >> 56) & 255);
+  iterate(wr64_step, 8, 0, b, off, v);
 fn ls(b:int, slot:int) -> int = rd64(b, 30208 + slot * 8);
 fn ss(b:int, slot:int, v:int) -> int = wr64(b, 30208 + slot * 8, v);
 

@@ -1,25 +1,17 @@
 // Pure-GS zero-libc replacement for integration/http-zero-libc/batch14/gs_gc_batch14_validators.c
 // Commands: diag-sanitize, diag-mask, diag-redact, sha256-hex, backup-code-hash, reaction-policy-json
 
+fn rd64_step(acc:int, i:int, b:int, off:int) -> int =
+  acc | (buf_byte(b, off + i) << (i << 3));
+
 fn rd64(b:int, off:int) -> int =
-  buf_byte(b, off) |
-  (buf_byte(b, off + 1) << 8) |
-  (buf_byte(b, off + 2) << 16) |
-  (buf_byte(b, off + 3) << 24) |
-  (buf_byte(b, off + 4) << 32) |
-  (buf_byte(b, off + 5) << 40) |
-  (buf_byte(b, off + 6) << 48) |
-  (buf_byte(b, off + 7) << 56);
+  iterate(rd64_step, 8, 0, b, off);
+
+fn wr64_step(acc:int, i:int, b:int, off:int, v:int) -> int =
+  acc + buf_set_byte(b, off + i, (v >> (i << 3)) & 255);
 
 fn wr64(b:int, off:int, v:int) -> int =
-  buf_set_byte(b, off, v & 255) +
-  buf_set_byte(b, off + 1, (v >> 8) & 255) +
-  buf_set_byte(b, off + 2, (v >> 16) & 255) +
-  buf_set_byte(b, off + 3, (v >> 24) & 255) +
-  buf_set_byte(b, off + 4, (v >> 32) & 255) +
-  buf_set_byte(b, off + 5, (v >> 40) & 255) +
-  buf_set_byte(b, off + 6, (v >> 48) & 255) +
-  buf_set_byte(b, off + 7, (v >> 56) & 255);
+  iterate(wr64_step, 8, 0, b, off, v);
 
 
 fn u16_get(b:int, base:int, idx:int) -> int =
@@ -46,7 +38,7 @@ effect(write)
 fn write_all_step(b:int, i:int) -> int =
   let n = rd64(b, 24) in
   let z = i < n ? sys_write_byte(1, buf_byte(b, 393216 + i)) : 0 in
-  z != 999999999 ? b : b;
+  b;
 
 effect(write)
 fn write_err_step(b:int, i:int) -> int = 0;
@@ -100,12 +92,12 @@ fn read_stdin_step(b:int, i:int) -> int =
       (let r = sys_read(0, b + 1280, 1) in r > 0 ? wr64(b, 56, 2) : wr64(b, 56, 1)) :
       (let n = sys_read(0, b + 65536 + total, 65536 - total) in
        n < 0 ? wr64(b, 56, 2) : (n == 0 ? wr64(b, 56, 1) : wr64(b, 0, total + n)))) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap, read)
 fn read_all_stdin(b:int) -> int =
   let z = wr64(b, 0, 0) + wr64(b, 56, 0) in
-  let b1 = z != 999999999 ? iterate(read_stdin_step, 1024, b) : b in
+  let b1 = iterate(read_stdin_step, 1024, b) in
   rd64(b1, 56) == 1 ? rd64(b1, 0) : (0 - 1);
 
 // =====================================================================
@@ -143,13 +135,13 @@ fn utf8_to_u16_step(b:int, _k:int) -> int =
         (let v = cp - 65536 in
          u16_set(b, dbase, o, 55296 + (v >> 10)) + u16_set(b, dbase, o + 1, 56320 + (v & 1023)) +
          wr64(b, 40, o + 2) + wr64(b, 32, i + adv)))) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn utf8_to_u16_run(b:int, sbase:int, slen:int, dbase:int, dcap:int) -> int =
   let z = wr64(b, 56, 0) + wr64(b, 32, 0) + wr64(b, 40, 0) +
           wr64(b, 128, sbase) + wr64(b, 144, slen) + wr64(b, 136, dbase) + wr64(b, 152, dcap) in
-  let b1 = z != 999999999 ? iterate(utf8_to_u16_step, slen + 1, b) : b in
+  let b1 = iterate(utf8_to_u16_step, slen + 1, b) in
   rd64(b1, 56) == 2 ? (0 - 1) : rd64(b1, 40);
 
 effect(mmap)
@@ -181,13 +173,13 @@ fn u16_to_utf8_step(b:int, _k:int) -> int =
             (buf_set_byte(b, dbase + o, 240 | (u >> 18)) + buf_set_byte(b, dbase + o + 1, 128 | ((u >> 12) & 63)) +
              buf_set_byte(b, dbase + o + 2, 128 | ((u >> 6) & 63)) + buf_set_byte(b, dbase + o + 3, 128 | (u & 63)) +
              wr64(b, 40, o + 4) + wr64(b, 32, ni)))))) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn u16_to_utf8_run(b:int, sbase:int, slen:int, dbase:int, dcap:int) -> int =
   let z = wr64(b, 56, 0) + wr64(b, 32, 0) + wr64(b, 40, 0) +
           wr64(b, 128, sbase) + wr64(b, 144, slen) + wr64(b, 136, dbase) + wr64(b, 152, dcap) in
-  let b1 = z != 999999999 ? iterate(u16_to_utf8_step, slen + 1, b) : b in
+  let b1 = iterate(u16_to_utf8_step, slen + 1, b) in
   rd64(b1, 56) == 2 ? (0 - 1) : rd64(b1, 40);
 
 // =====================================================================
@@ -220,12 +212,12 @@ fn d_sanitize_step(b:int, i:int) -> int =
     (pend == 1 ?
       (w + 2 > 65536 ? wr64(b, 56, 2) : (u16_set(b, dbase, w, 32) + u16_set(b, dbase, w + 1, u) + wr64(b, 40, w + 2) + wr64(b, 48, 0))) :
       (w + 1 > 65536 ? wr64(b, 56, 2) : (u16_set(b, dbase, w, u) + wr64(b, 40, w + 1)))) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn d_sanitize(b:int, sbase:int, len:int, dbase:int) -> int =
   let z = wr64(b, 56, 0) + wr64(b, 40, 0) + wr64(b, 48, 0) + wr64(b, 128, sbase) + wr64(b, 136, dbase) in
-  let b1 = z != 999999999 ? iterate(d_sanitize_step, len, b) : b in
+  let b1 = iterate(d_sanitize_step, len, b) in
   rd64(b1, 56) == 2 ? (0 - 1) : rd64(b1, 40);
 
 effect(mmap)
@@ -248,7 +240,7 @@ effect(mmap)
 fn d_url_scan_step(b:int, _k:int) -> int =
   let j = rd64(b, 72) in let len = rd64(b, 144) in let sbase = rd64(b, 128) in
   let z = (rd64(b, 192) == 0 && j < len && d_is_url_char(u16_get(b, sbase, j)) == 1) ? wr64(b, 72, j + 1) : wr64(b, 192, 1) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn d_pass_url_step(b:int, _k:int) -> int =
@@ -259,18 +251,18 @@ fn d_pass_url_step(b:int, _k:int) -> int =
      let slen = prev_ok == 1 ? d_url_scheme_len(b, sbase, i, len) : 0 in
      (slen > 0 && i + slen < len && d_is_url_char(u16_get(b, sbase, i + slen)) == 1) ?
        (let z0 = wr64(b, 72, i + slen) + wr64(b, 192, 0) in
-        let b1 = z0 != 999999999 ? iterate(d_url_scan_step, len - i, b) : b in
+        let b1 = iterate(d_url_scan_step, len - i, b) in
         let j = rd64(b1, 72) in
         w + 5 > 65536 ? wr64(b1, 56, 2) :
         (u16_set(b1, dbase, w, 60)+u16_set(b1, dbase, w+1, 117)+u16_set(b1, dbase, w+2, 114)+
          u16_set(b1, dbase, w+3, 108)+u16_set(b1, dbase, w+4, 62)+wr64(b1, 40, w+5)+wr64(b1, 32, j))) :
        (w >= 65536 ? wr64(b, 56, 2) : (u16_set(b, dbase, w, u16_get(b, sbase, i)) + wr64(b, 40, w + 1) + wr64(b, 32, i + 1)))) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn d_pass_url(b:int, sbase:int, len:int, dbase:int) -> int =
   let z = wr64(b, 56, 0) + wr64(b, 32, 0) + wr64(b, 40, 0) + wr64(b, 128, sbase) + wr64(b, 144, len) + wr64(b, 136, dbase) in
-  let b1 = z != 999999999 ? iterate(d_pass_url_step, len + 1, b) : b in
+  let b1 = iterate(d_pass_url_step, len + 1, b) in
   rd64(b1, 56) == 2 ? (0 - 1) : rd64(b1, 40);
 
 // email scan helpers
@@ -278,13 +270,13 @@ effect(mmap)
 fn d_email_loc_step(b:int, _k:int) -> int =
   let j = rd64(b, 72) in let len = rd64(b, 144) in let sbase = rd64(b, 128) in
   let z = (rd64(b, 192) == 0 && j < len && d_is_email_local(u16_get(b, sbase, j)) == 1) ? wr64(b, 72, j + 1) : wr64(b, 192, 1) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn d_email_dom_step(b:int, _k:int) -> int =
   let j = rd64(b, 72) in let len = rd64(b, 144) in let sbase = rd64(b, 128) in
   let z = (rd64(b, 192) == 0 && j < len && d_is_email_domain(u16_get(b, sbase, j)) == 1) ? wr64(b, 72, j + 1) : wr64(b, 192, 1) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn d_email_tld_step(b:int, t:int) -> int =
@@ -296,23 +288,23 @@ fn d_email_tld_step(b:int, t:int) -> int =
   let z = found != 0 ? 0 :
     (d_is_alpha(c) == 1 ? wr64(b, 216, run + 1) :
      ((c == 46 && run >= 2 && idx > dstart) ? wr64(b, 224, idx + 1 + run) : wr64(b, 216, 0))) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn d_email_match_end(b:int, sbase:int, pos:int, len:int) -> int =
   d_is_email_local(u16_get(b, sbase, pos)) == 0 ? (0 - 1) :
   (let z0 = wr64(b, 72, pos) + wr64(b, 192, 0) in
-   let b1 = z0 != 999999999 ? iterate(d_email_loc_step, len - pos, b) : b in
+   let b1 = iterate(d_email_loc_step, len - pos, b) in
    let lend = rd64(b1, 72) in
    (lend >= len || u16_get(b1, sbase, lend) != 64) ? (0 - 1) :
    (let dstart = lend + 1 in
     dstart + 3 > len ? (0 - 1) :
     (let z1 = wr64(b1, 72, dstart) + wr64(b1, 192, 0) in
-     let b2 = z1 != 999999999 ? iterate(d_email_dom_step, len - dstart, b1) : b1 in
+     let b2 = iterate(d_email_dom_step, len - dstart, b1) in
      let dend = rd64(b2, 72) in
      dend - dstart < 4 ? (0 - 1) :
      (let z2 = wr64(b2, 200, dstart) + wr64(b2, 208, dend) + wr64(b2, 216, 0) + wr64(b2, 224, 0) in
-      let b3 = z2 != 999999999 ? iterate(d_email_tld_step, dend - dstart, b2) : b2 in
+      let b3 = iterate(d_email_tld_step, dend - dstart, b2) in
       rd64(b3, 224) > 0 ? rd64(b3, 224) : (0 - 1)))));
 
 effect(mmap)
@@ -327,12 +319,12 @@ fn d_pass_email_step(b:int, _k:int) -> int =
          u16_set(b,dbase,w+4,64)+u16_set(b,dbase,w+5,42)+u16_set(b,dbase,w+6,42)+u16_set(b,dbase,w+7,42)+
          wr64(b,40,w+8)+wr64(b,32,mend))) :
        (w >= 65536 ? wr64(b, 56, 2) : (u16_set(b, dbase, w, u16_get(b, sbase, i)) + wr64(b, 40, w + 1) + wr64(b, 32, i + 1)))) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn d_pass_email(b:int, sbase:int, len:int, dbase:int) -> int =
   let z = wr64(b, 56, 0) + wr64(b, 32, 0) + wr64(b, 40, 0) + wr64(b, 128, sbase) + wr64(b, 144, len) + wr64(b, 136, dbase) in
-  let b1 = z != 999999999 ? iterate(d_pass_email_step, len + 1, b) : b in
+  let b1 = iterate(d_pass_email_step, len + 1, b) in
   rd64(b1, 56) == 2 ? (0 - 1) : rd64(b1, 40);
 
 // blob pass
@@ -340,7 +332,7 @@ effect(mmap)
 fn d_blob_scan_step(b:int, _k:int) -> int =
   let j = rd64(b, 72) in let len = rd64(b, 144) in let sbase = rd64(b, 128) in
   let z = (rd64(b, 192) == 0 && j < len && d_is_blob_char(u16_get(b, sbase, j)) == 1) ? wr64(b, 72, j + 1) : wr64(b, 192, 1) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn d_pass_blob_step(b:int, _k:int) -> int =
@@ -350,7 +342,7 @@ fn d_pass_blob_step(b:int, _k:int) -> int =
     (d_is_blob_char(u16_get(b, sbase, i)) == 0 ?
       (w >= 65536 ? wr64(b, 56, 2) : (u16_set(b, dbase, w, u16_get(b, sbase, i)) + wr64(b, 40, w + 1) + wr64(b, 32, i + 1))) :
       (let z0 = wr64(b, 72, i) + wr64(b, 192, 0) in
-       let b1 = z0 != 999999999 ? iterate(d_blob_scan_step, len - i, b) : b in
+       let b1 = iterate(d_blob_scan_step, len - i, b) in
        let endp = rd64(b1, 72) in
        endp - i >= 25 ?
          (w + 6 > 65536 ? wr64(b1, 56, 2) :
@@ -358,12 +350,12 @@ fn d_pass_blob_step(b:int, _k:int) -> int =
            u16_set(b1,dbase,w+3,111)+u16_set(b1,dbase,w+4,98)+u16_set(b1,dbase,w+5,62)+
            wr64(b1,40,w+6)+wr64(b1,32,endp))) :
          (w >= 65536 ? wr64(b1, 56, 2) : (u16_set(b1, dbase, w, u16_get(b1, sbase, i)) + wr64(b1, 40, w + 1) + wr64(b1, 32, i + 1))))) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn d_pass_blob(b:int, sbase:int, len:int, dbase:int) -> int =
   let z = wr64(b, 56, 0) + wr64(b, 32, 0) + wr64(b, 40, 0) + wr64(b, 128, sbase) + wr64(b, 144, len) + wr64(b, 136, dbase) in
-  let b1 = z != 999999999 ? iterate(d_pass_blob_step, len + 1, b) : b in
+  let b1 = iterate(d_pass_blob_step, len + 1, b) in
   rd64(b1, 56) == 2 ? (0 - 1) : rd64(b1, 40);
 
 // phone pass
@@ -379,7 +371,7 @@ fn d_phone_scan_step(b:int, t:int) -> int =
         wr64(b, 216, digs) + ((digs >= 7 && digs <= 15 && next_ok == 1) ? wr64(b, 224, idx + 1) : 0) +
         (digs >= 15 ? wr64(b, 192, 1) : 0)) :
        (d_is_phone_sep(c) == 0 ? wr64(b, 192, 1) : 0)) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn d_phone_match_end(b:int, sbase:int, pos:int, len:int) -> int =
@@ -387,7 +379,7 @@ fn d_phone_match_end(b:int, sbase:int, pos:int, len:int) -> int =
   (let p1 = u16_get(b, sbase, pos) == 43 ? (pos + 1) : pos in
    (p1 >= len || d_is_digit(u16_get(b, sbase, p1)) == 0) ? (0 - 1) :
    (let z = wr64(b, 192, 0) + wr64(b, 200, p1) + wr64(b, 216, 0) + wr64(b, 224, 0) in
-    let b1 = z != 999999999 ? iterate(d_phone_scan_step, len - p1, b) : b in
+    let b1 = iterate(d_phone_scan_step, len - p1, b) in
     rd64(b1, 224) > 0 ? rd64(b1, 224) : (0 - 1)));
 
 effect(mmap)
@@ -402,12 +394,12 @@ fn d_pass_phone_step(b:int, _k:int) -> int =
          u16_set(b,dbase,w+4,35)+u16_set(b,dbase,w+5,35)+u16_set(b,dbase,w+6,35)+
          wr64(b,40,w+7)+wr64(b,32,mend))) :
        (w >= 65536 ? wr64(b, 56, 2) : (u16_set(b, dbase, w, u16_get(b, sbase, i)) + wr64(b, 40, w + 1) + wr64(b, 32, i + 1)))) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn d_pass_phone(b:int, sbase:int, len:int, dbase:int) -> int =
   let z = wr64(b, 56, 0) + wr64(b, 32, 0) + wr64(b, 40, 0) + wr64(b, 128, sbase) + wr64(b, 144, len) + wr64(b, 136, dbase) in
-  let b1 = z != 999999999 ? iterate(d_pass_phone_step, len + 1, b) : b in
+  let b1 = iterate(d_pass_phone_step, len + 1, b) in
   rd64(b1, 56) == 2 ? (0 - 1) : rd64(b1, 40);
 
 // digits pass
@@ -415,7 +407,7 @@ effect(mmap)
 fn d_dig_scan_step(b:int, _k:int) -> int =
   let j = rd64(b, 72) in let len = rd64(b, 144) in let sbase = rd64(b, 128) in
   let z = (rd64(b, 192) == 0 && j < len && d_is_digit(u16_get(b, sbase, j)) == 1) ? wr64(b, 72, j + 1) : wr64(b, 192, 1) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn d_pass_digits_step(b:int, _k:int) -> int =
@@ -425,7 +417,7 @@ fn d_pass_digits_step(b:int, _k:int) -> int =
     (d_is_digit(u16_get(b, sbase, i)) == 0 ?
       (w >= 65536 ? wr64(b, 56, 2) : (u16_set(b, dbase, w, u16_get(b, sbase, i)) + wr64(b, 40, w + 1) + wr64(b, 32, i + 1))) :
       (let z0 = wr64(b, 72, i) + wr64(b, 192, 0) in
-       let b1 = z0 != 999999999 ? iterate(d_dig_scan_step, len - i, b) : b in
+       let b1 = iterate(d_dig_scan_step, len - i, b) in
        let endp = rd64(b1, 72) in
        endp - i >= 7 ?
          (w + 7 > 65536 ? wr64(b1, 56, 2) :
@@ -433,12 +425,12 @@ fn d_pass_digits_step(b:int, _k:int) -> int =
            u16_set(b1,dbase,w+4,35)+u16_set(b1,dbase,w+5,35)+u16_set(b1,dbase,w+6,35)+
            wr64(b1,40,w+7)+wr64(b1,32,endp))) :
          (w >= 65536 ? wr64(b1, 56, 2) : (u16_set(b1, dbase, w, u16_get(b1, sbase, i)) + wr64(b1, 40, w + 1) + wr64(b1, 32, i + 1))))) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn d_pass_digits(b:int, sbase:int, len:int, dbase:int) -> int =
   let z = wr64(b, 56, 0) + wr64(b, 32, 0) + wr64(b, 40, 0) + wr64(b, 128, sbase) + wr64(b, 144, len) + wr64(b, 136, dbase) in
-  let b1 = z != 999999999 ? iterate(d_pass_digits_step, len + 1, b) : b in
+  let b1 = iterate(d_pass_digits_step, len + 1, b) in
   rd64(b1, 56) == 2 ? (0 - 1) : rd64(b1, 40);
 
 effect(mmap)
@@ -468,7 +460,7 @@ fn sha_load_w(b:int, i:int) -> int =
   let off = rd64(b, 400) + i * 4 in
   let w = (buf_byte(b, off) << 24) | (buf_byte(b, off + 1) << 16) | (buf_byte(b, off + 2) << 8) | buf_byte(b, off + 3) in
   let z = wr64(b, 512 + i * 8, w & 4294967295) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn sha_ext_w(b:int, j:int) -> int =
@@ -479,7 +471,7 @@ fn sha_ext_w(b:int, j:int) -> int =
   let s1 = (ror32(w2, 17) ^ ror32(w2, 19) ^ (w2 >> 10)) & 4294967295 in
   let w = (rd64(b, 512 + (i - 16) * 8) + s0 + rd64(b, 512 + (i - 7) * 8) + s1) & 4294967295 in
   let z = wr64(b, 512 + i * 8, w) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn sha_round(b:int, i:int) -> int =
@@ -493,22 +485,22 @@ fn sha_round(b:int, i:int) -> int =
   let t2 = (S0 + maj) & 4294967295 in
   let z = wr64(b, 376, g) + wr64(b, 368, f) + wr64(b, 360, e) + wr64(b, 352, (d + t1) & 4294967295) +
           wr64(b, 344, c) + wr64(b, 336, bb) + wr64(b, 328, a) + wr64(b, 320, (t1 + t2) & 4294967295) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn sha_add_h(b:int, i:int) -> int =
   let z = wr64(b, 256 + i * 8, (rd64(b, 256 + i * 8) + rd64(b, 320 + i * 8)) & 4294967295) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn sha_copy_h(b:int, i:int) -> int =
   let z = wr64(b, 320 + i * 8, rd64(b, 256 + i * 8)) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn sha_compress(b:int, blk_off:int) -> int =
   let z0 = wr64(b, 400, blk_off) in
-  let b1 = z0 != 999999999 ? iterate(sha_load_w, 16, b) : b in
+  let b1 = iterate(sha_load_w, 16, b) in
   let b2 = iterate(sha_ext_w, 48, b1) in
   let b3 = iterate(sha_copy_h, 8, b2) in
   let b4 = iterate(sha_round, 64, b3) in
@@ -522,7 +514,7 @@ fn sha_feed_byte(b:int, raw:int) -> int =
   (let v = (mode == 1 && raw >= 65 && raw <= 90) ? (raw + 32) : raw in
    let bp = rd64(b, 168) in
    let z = buf_set_byte(b, 1024 + bp, v) + wr64(b, 160, rd64(b, 160) + 1) + wr64(b, 168, bp + 1) in
-   let b1 = z != 999999999 ? b : b in
+   let b1 = b in
    bp + 1 == 64 ? (let b2 = sha_compress(b1, 1024) in (wr64(b2, 168, 0) != 999999999 ? b2 : b2)) : b1);
 
 effect(mmap)
@@ -538,14 +530,14 @@ fn sha_read_loop_step(b:int, _k:int) -> int =
   (n < 0 ? (wr64(b, 56, 2) != 999999999 ? b : b) :
    (n == 0 ? (wr64(b, 56, 1) != 999999999 ? b : b) :
     (let z = wr64(b, 0, n) in
-     let b1 = z != 999999999 ? b : b in
+     let b1 = b in
      iterate(sha_feed_chunk_step, n, b1))));
 
 effect(mmap)
 fn sha_zero_tail(b:int, i:int) -> int =
   let bp = rd64(b, 168) in
   let z = (bp + i < 64) ? buf_set_byte(b, 1024 + bp + i, 0) : 0 in
-  z != 999999999 ? b : b;
+  b;
 
 fn hex_ch(v:int) -> int = v < 10 ? (48 + v) : (87 + v);
 
@@ -557,7 +549,7 @@ fn sha_emit_hex_step(b:int, i:int) -> int =
     sys_write_byte(1, hex_ch((w >> 20) & 15)) + sys_write_byte(1, hex_ch((w >> 16) & 15)) +
     sys_write_byte(1, hex_ch((w >> 12) & 15)) + sys_write_byte(1, hex_ch((w >> 8) & 15)) +
     sys_write_byte(1, hex_ch((w >> 4) & 15)) + sys_write_byte(1, hex_ch(w & 15)) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap, read, write, exit_group)
 fn cmd_sha_stream(b:int, argc:int, mode:int) -> int =
@@ -567,18 +559,18 @@ fn cmd_sha_stream(b:int, argc:int, mode:int) -> int =
             wr64(b, 288, 1359893119) + wr64(b, 296, 2600822924) +
             wr64(b, 304, 528734635) + wr64(b, 312, 1541459225) +
             wr64(b, 160, 0) + wr64(b, 168, 0) + wr64(b, 176, mode) + wr64(b, 56, 0) in
-   let b1 = z0 != 999999999 ? iterate(sha_read_loop_step, 1024, b) : b in
+   let b1 = iterate(sha_read_loop_step, 1024, b) in
    rd64(b1, 56) != 1 ? (err_stdin(0) != 999999999 ? sys_exit(2) : sys_exit(2)) :
    (let total = rd64(b1, 160) in
     let bits = total * 8 in
     let bp0 = rd64(b1, 168) in
     let z1 = buf_set_byte(b1, 1024 + bp0, 128) + wr64(b1, 168, bp0 + 1) in
-    let b2 = z1 != 999999999 ? iterate(sha_zero_tail, 64, b1) : b1 in
+    let b2 = iterate(sha_zero_tail, 64, b1) in
     let bp1 = rd64(b2, 168) in
     let b3 = bp1 > 56 ?
       (let bc = sha_compress(b2, 1024) in
        let z2 = wr64(bc, 168, 0) in
-       z2 != 999999999 ? iterate(sha_zero_tail, 64, bc) : bc) : b2 in
+       iterate(sha_zero_tail, 64, bc)) : b2 in
     let z3 =
       buf_set_byte(b3, 1024 + 56, (bits >> 56) & 255) +
       buf_set_byte(b3, 1024 + 57, (bits >> 48) & 255) +
@@ -606,12 +598,12 @@ effect(mmap)
 fn jp_skip_ws_step(b:int, _k:int) -> int =
   let pos = rd64(b, 64) in let jlen = rd64(b, 0) in
   let z = (rd64(b, 192) == 0 && pos < jlen && jp_is_ws(buf_byte(b, 65536 + pos)) == 1) ? wr64(b, 64, pos + 1) : wr64(b, 192, 1) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn jp_skip_ws(b:int) -> int =
   let z = wr64(b, 192, 0) in
-  z != 999999999 ? iterate(jp_skip_ws_step, rd64(b, 0) + 1, b) : b;
+  iterate(jp_skip_ws_step, rd64(b, 0) + 1, b);
 
 effect(mmap)
 fn jp_str_step(b:int, _k:int) -> int =
@@ -660,14 +652,14 @@ fn jp_str_step(b:int, _k:int) -> int =
                 (let v = cp - 65536 in
                  u16_set(b, 16384, o, 55296 + (v >> 10)) + u16_set(b, 16384, o + 1, 56320 + (v & 1023)) +
                  wr64(b, 40, o + 2) + wr64(b, 64, pos + adv))))))))))) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn jp_parse_string(b:int, store:int) -> int =
   let pos = rd64(b, 64) in let jlen = rd64(b, 0) in
   (pos >= jlen || buf_byte(b, 65536 + pos) != 34) ? (0 - 1) :
   (let z = wr64(b, 64, pos + 1) + wr64(b, 56, 0) + wr64(b, 40, 0) + wr64(b, 136, store) in
-   let b1 = z != 999999999 ? iterate(jp_str_step, jlen - pos + 1, b) : b in
+   let b1 = iterate(jp_str_step, jlen - pos + 1, b) in
    rd64(b1, 56) == 1 ? rd64(b1, 40) : (0 - 1));
 
 effect(mmap)
@@ -676,7 +668,7 @@ fn jp_num_dig_step(b:int, _k:int) -> int =
   let c = pos < jlen ? buf_byte(b, 65536 + pos) : 0 in
   let z = (rd64(b, 192) == 0 && pos < jlen && c >= 48 && c <= 57) ?
     (wr64(b, 64, pos + 1) + (c >= 49 && rd64(b, 208) == 1 ? wr64(b, 200, 1) : 0)) : wr64(b, 192, 1) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn jp_parse_number(b:int) -> int =
@@ -689,14 +681,14 @@ fn jp_parse_number(b:int) -> int =
    let p2 = c0 == 48 ? (p1 + 1) :
      ((c0 >= 49 && c0 <= 57) ?
        (let z1 = wr64(b, 64, p1 + 1) + wr64(b, 192, 0) + wr64(b, 200, 1) in
-        let b1 = z1 != 999999999 ? iterate(jp_num_dig_step, jlen - p1, b) : b in
+        let b1 = iterate(jp_num_dig_step, jlen - p1, b) in
         rd64(b1, 64)) : (0 - 1)) in
    p2 < 0 ? 0 :
    (let has_dot = (p2 < jlen && buf_byte(b, 65536 + p2) == 46) ? 1 : 0 in
     let p3 = has_dot == 0 ? p2 :
       ((p2 + 1 >= jlen || buf_byte(b, 65536 + p2 + 1) < 48 || buf_byte(b, 65536 + p2 + 1) > 57) ? (0 - 1) :
        (let z2 = wr64(b, 64, p2 + 1) + wr64(b, 192, 0) in
-        let b2 = z2 != 999999999 ? iterate(jp_num_dig_step, jlen - p2, b) : b in
+        let b2 = iterate(jp_num_dig_step, jlen - p2, b) in
         rd64(b2, 64))) in
     p3 < 0 ? 0 :
     (let c_e = p3 < jlen ? buf_byte(b, 65536 + p3) : 0 in
@@ -704,7 +696,7 @@ fn jp_parse_number(b:int) -> int =
        (let pe1 = (p3 + 1 < jlen && (buf_byte(b, 65536 + p3 + 1) == 43 || buf_byte(b, 65536 + p3 + 1) == 45)) ? (p3 + 2) : (p3 + 1) in
         (pe1 >= jlen || buf_byte(b, 65536 + pe1) < 48 || buf_byte(b, 65536 + pe1) > 57) ? (0 - 1) :
         (let z3 = wr64(b, 64, pe1) + wr64(b, 192, 0) + wr64(b, 208, 0) in
-         let b3 = z3 != 999999999 ? iterate(jp_num_dig_step, jlen - pe1, b) : b in
+         let b3 = iterate(jp_num_dig_step, jlen - pe1, b) in
          rd64(b3, 64))) in
      p4 < 0 ? 0 : (wr64(b, 64, p4) != 999999999 ? 1 : 1))));
 
@@ -767,12 +759,12 @@ fn jp_skip_val_step(b:int, _k:int) -> int =
           (c == 110 ? (jp_match_null(b0) == 0 ? wr64(b0, 232, 2) : (d == 0 ? wr64(b0, 232, 1) : wr64(b0, 248, 3))) :
            ((c == 45 || (c >= 48 && c <= 57)) ? (jp_parse_number(b0) == 0 ? wr64(b0, 232, 2) : (d == 0 ? wr64(b0, 232, 1) : wr64(b0, 248, 3))) :
             wr64(b0, 232, 2))))))))))))) in
-  z != 999999999 ? b0 : b0;
+  b0;
 
 effect(mmap)
 fn jp_skip_value(b:int) -> int =
   let z = wr64(b, 232, 0) + wr64(b, 240, 0) + wr64(b, 248, 0) in
-  let b1 = z != 999999999 ? iterate(jp_skip_val_step, rd64(b, 0) * 2 + 4, b) : b in
+  let b1 = iterate(jp_skip_val_step, rd64(b, 0) * 2 + 4, b) in
   rd64(b1, 232) == 1 ? 1 : 0;
 
 fn jstr_is_disabled(b:int, klen:int) -> int =
@@ -786,13 +778,13 @@ fn jstr_is_allowed(b:int, klen:int) -> int =
 effect(mmap)
 fn jstr_eq_emoji_step(b:int, i:int) -> int =
   let z = u16_get(b, 16384, i) != u16_get(b, 8192, i) ? wr64(b, 192, 0) : 0 in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn jstr_eq_emoji(b:int, slen:int) -> int =
   slen != rd64(b, 80) ? 0 :
   (let z = wr64(b, 192, 1) in
-   let b1 = z != 999999999 ? iterate(jstr_eq_emoji_step, slen, b) : b in
+   let b1 = iterate(jstr_eq_emoji_step, slen, b) in
    rd64(b1, 192));
 
 // top-level allowed array loop: state 224 (0=run, 1=done, 2=err)
@@ -812,7 +804,7 @@ fn rp_arr_step(b:int, _k:int) -> int =
       p2 >= jlen ? wr64(b1, 224, 2) :
       (let c2 = buf_byte(b1, 65536 + p2) in
        c2 == 44 ? wr64(b1, 64, p2 + 1) : (c2 == 93 ? (wr64(b1, 64, p2 + 1) + wr64(b1, 224, 1)) : wr64(b1, 224, 2))))) in
-  z != 999999999 ? b0 : b0;
+  b0;
 
 // top-level object loop: state 216 (0=run, 1=done, 2=fail_open)
 effect(mmap)
@@ -840,7 +832,7 @@ fn rp_obj_step(b:int, _k:int) -> int =
               (p3 < jlen && buf_byte(b3, 65536 + p3) == 93) ?
                 (wr64(b3, 64, p3 + 1) != 999999999 ? 1 : 1) :
                 (let z3 = wr64(b3, 224, 0) in
-                 let b4 = z3 != 999999999 ? iterate(rp_arr_step, jlen + 1, b3) : b3 in
+                 let b4 = iterate(rp_arr_step, jlen + 1, b3) in
                  rd64(b4, 224) == 1 ? 1 : 0)) :
              (wr64(b2, 112, 0) != 999999999 ? jp_skip_value(b2) : 0)) :
           jp_skip_value(b2)) in
@@ -850,13 +842,13 @@ fn rp_obj_step(b:int, _k:int) -> int =
        p4 >= jlen ? wr64(b5, 216, 2) :
        (let c4 = buf_byte(b5, 65536 + p4) in
         c4 == 44 ? wr64(b5, 64, p4 + 1) : (c4 == 125 ? (wr64(b5, 64, p4 + 1) + wr64(b5, 216, 1)) : wr64(b5, 216, 2)))))) in
-  z != 999999999 ? b1 : b1;
+  b1;
 
 effect(mmap)
 fn copy_emoji_arg_step(b:int, i:int) -> int =
   let c = cli_argv_byte(2, i) in
   let z = rd64(b, 192) != 0 ? 0 : (c == 0 ? wr64(b, 192, 1) : (buf_set_byte(b, 393216 + i, c) + wr64(b, 72, i + 1))) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap, read, write, exit_group)
 fn cmd_reaction_policy(b:int, argc:int) -> int =
@@ -864,7 +856,7 @@ fn cmd_reaction_policy(b:int, argc:int) -> int =
   (let n = read_all_stdin(b) in
    n < 0 ? (err_stdin(0) != 999999999 ? sys_exit(2) : sys_exit(2)) :
    (let z0 = wr64(b, 192, 0) + wr64(b, 72, 0) in
-    let b1 = z0 != 999999999 ? iterate(copy_emoji_arg_step, 4096, b) : b in
+    let b1 = iterate(copy_emoji_arg_step, 4096, b) in
     let elen = utf8_to_u16_run(b1, 393216, rd64(b1, 72), 8192, 1024) in
     elen < 0 ? (err_emoji(0) != 999999999 ? sys_exit(2) : sys_exit(2)) :
     (let z1 = wr64(b1, 0, n) + wr64(b1, 64, 0) + wr64(b1, 80, elen) +
@@ -878,7 +870,7 @@ fn cmd_reaction_policy(b:int, argc:int) -> int =
         let b4 = (p1 < n && buf_byte(b3, 65536 + p1) == 125) ?
           (wr64(b3, 64, p1 + 1) + wr64(b3, 216, 1) != 999999999 ? b3 : b3) :
           (let z3 = wr64(b3, 216, 0) in
-           z3 != 999999999 ? iterate(rp_obj_step, n + 1, b3) : b3) in
+           iterate(rp_obj_step, n + 1, b3)) in
         rd64(b4, 216) != 1 ? 1 :
         (let b5 = jp_skip_ws(b4) in
          rd64(b5, 64) != n ? 1 :
@@ -898,7 +890,7 @@ fn parse_u32_step(b:int, i:int) -> int =
     (c == 0 ? (i == 0 ? wr64(b, 192, 2) : wr64(b, 192, 1)) :
      ((c < 48 || c > 57) ? wr64(b, 192, 2) :
       (let nv = v * 10 + (c - 48) in nv > 2147483647 ? wr64(b, 192, 2) : wr64(b, 184, nv)))) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap, read, write, exit_group)
 fn cmd_diag_sanitize(b:int, argc:int) -> int =
@@ -912,7 +904,7 @@ fn cmd_diag_sanitize(b:int, argc:int) -> int =
      (let blen = u16_to_utf8_run(b, 262144, olen, 393216, 262144) in
       blen < 0 ? (err_cap(0) != 999999999 ? sys_exit(2) : sys_exit(2)) :
       (let z = wr64(b, 24, blen) in
-       let b1 = z != 999999999 ? iterate(write_all_step, blen, b) : b in
+       let b1 = iterate(write_all_step, blen, b) in
        sys_exit(rd64(b1, 24) >= 0 ? 0 : 99))))));
 
 effect(mmap, read, write, exit_group)
@@ -927,14 +919,14 @@ fn cmd_diag_mask(b:int, argc:int) -> int =
      (let blen = u16_to_utf8_run(b, 262144, olen, 393216, 262144) in
       blen < 0 ? (err_cap(0) != 999999999 ? sys_exit(2) : sys_exit(2)) :
       (let z = wr64(b, 24, blen) in
-       let b1 = z != 999999999 ? iterate(write_all_step, blen, b) : b in
+       let b1 = iterate(write_all_step, blen, b) in
        sys_exit(rd64(b1, 24) >= 0 ? 0 : 99))))));
 
 effect(mmap, read, write, exit_group)
 fn cmd_diag_redact(b:int, argc:int) -> int =
   argc != 3 ? (err_argc(0) != 999999999 ? sys_exit(2) : sys_exit(2)) :
   (let z0 = wr64(b, 184, 0) + wr64(b, 192, 0) in
-   let bp = z0 != 999999999 ? iterate(parse_u32_step, 32, b) : b in
+   let bp = iterate(parse_u32_step, 32, b) in
    rd64(bp, 192) != 1 ? (err_max_chars(0) != 999999999 ? sys_exit(2) : sys_exit(2)) :
    (let maxc = rd64(bp, 184) in
     let n = read_all_stdin(bp) in
@@ -953,7 +945,7 @@ fn cmd_diag_redact(b:int, argc:int) -> int =
         let blen = u16_to_utf8_run(bp, 131072, olen, 393216, 262144) in
         blen < 0 ? (err_cap(0) != 999999999 ? sys_exit(2) : sys_exit(2)) :
         (let z = wr64(bp, 24, blen) in
-         let b1 = z != 999999999 ? iterate(write_all_step, blen, bp) : bp in
+         let b1 = iterate(write_all_step, blen, bp) in
          sys_exit(rd64(b1, 24) >= 0 ? 0 : 99))))))));
 
 effect(mmap, read, write, exit_group)
