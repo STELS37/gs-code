@@ -5113,6 +5113,45 @@
       ],
       "status": "active",
       "category": "mcp-v2-adapter"
+    },
+    {
+      "id": "test-compute-pool-wal-compact-e2e-pure-gs",
+      "source": "std/compute_pool_wal_compact_e2e.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "std/compute_pool_wal_compact_e2e.gs"
+      ],
+      "expected": {
+        "exit_code": 0,
+        "description": "GS_WAL_COMPACT=PASS raw=288B cmp=136B merkle_eq=OK key_rot=1->2 rev_neg=401 short_hdr=OK partial_tail=2/2 ckpt_crc=OK tail_crc=OK zero_libc=1"
+      },
+      "real_failures": [
+        "wal_compact_size_not_reduced",
+        "wal_compact_merkle_root_mismatch",
+        "wal_compact_revoked_key_accepted",
+        "wal_compact_short_hdr_accepted",
+        "wal_compact_partial_tail_corrupt_commit",
+        "wal_compact_ckpt_or_tail_crc_bypassed"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "sh",
+        "-c",
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/compute_pool_wal_compact_e2e.elf; mkdir -p \"$(dirname \"$OUT\")\"; { [ -x \"$OUT\" ] && [ ! std/compute_pool_wal_compact_e2e.gs -nt \"$OUT\" ]; } || ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_pool_wal_compact_e2e.gs \"$OUT\" --cli --regions 0 --scalars 0 >/dev/null; env -i PATH=\"\" \"$OUT\""
+      ],
+      "status": "active",
+      "exec_required": false,
+      "title": "Pure-GS zero-libc Phase 3 WAL compaction, partial-disk recovery & key rotation E2E",
+      "description": "Compacts 6-record WAL (288 B) into 40-byte CPK1 checkpoint + 2 tail records (136 B) with cold roundtrip, unified Merkle root parity, epoch 1->2 key rotation (revoked 401), short-header/partial-tail/CRC fail-closed checks under strict seccomp-BPF (DET=2/2)",
+      "failure_tags": [
+        "compute_pool_wal_compact_e2e_fail"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ]
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",

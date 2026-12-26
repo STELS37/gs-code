@@ -122,6 +122,10 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^std/compute_pool_cascade_wal_e2e\.gs
   CCW_BIN="$(gs_cached_bin "$ROOT/std/compute_pool_cascade_wal_e2e.gs" "--no-isolate --cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (compute_pool_cascade_wal_e2e compile)" >&2; exit 1; }
   env -i PATH="" "$CCW_BIN" >/dev/null || { echo "PRE-COMMIT FAIL (compute_pool_cascade_wal_e2e)" >&2; exit 1; }
 fi
+if printf '%s\n' "$STAGED_ALL" | grep -qE '^std/compute_pool_wal_compact_e2e\.gs$' && [ -x "$SEED" ]; then
+  WCC_BIN="$(gs_cached_bin "$ROOT/std/compute_pool_wal_compact_e2e.gs" "--cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (compute_pool_wal_compact_e2e compile)" >&2; exit 1; }
+  env -i PATH="" "$WCC_BIN" >/dev/null || { echo "PRE-COMMIT FAIL (compute_pool_wal_compact_e2e)" >&2; exit 1; }
+fi
 if printf '%s\n' "$STAGED_ALL" | grep -qE '^(scripts/pure-gs/gs_test_patch_replay_rollback\.gs|scripts/pure-gs/gs_release_seal\.gs|pillar5/deterministic-replay/p5_deterministic_replay\.gs)$' && [ -x "$SEED" ]; then
   _P5="$(gs_cached_bin "$ROOT/pillar5/deterministic-replay/p5_deterministic_replay.gs" "--cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (p5_deterministic_replay compile)" >&2; exit 1; }
   _SEAL="$(gs_cached_bin "$ROOT/scripts/pure-gs/gs_release_seal.gs" "--dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --dep std/hash_io.gs --dep std/slice.gs --cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (gs_release_seal compile)" >&2; exit 1; }
