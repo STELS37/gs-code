@@ -13,27 +13,10 @@
 //   914 = gs-typed-ir/v1 type_id validation regression
 //   915 = linear-memory OOB bounds guard regression
 
-fn u32(x: int) -> int = x & 4294967295;
-
-fn fnv1a_byte(h: int, b: int) -> int =
-  u32((u32(h) ^ (b & 255)) * 16777619);
-
-fn fnv1a_u32(h: int, v: int) -> int =
-  fnv1a_byte(
-    fnv1a_byte(
-      fnv1a_byte(
-        fnv1a_byte(h, v & 255),
-        (v >> 8) & 255
-      ),
-      (v >> 16) & 255
-    ),
-    (v >> 24) & 255
-  );
-
 // --- 1. GSF1/GSR1 frame contract (0, 5, 64, 256, 504 B + 4 bad cases) ---
 // GSF1 = 0x31465347 = 826692423, GSR1 = 0x31525347 = 827478855
-fn gsf1_frame_ok(magic: int, payload_len: int, total_len: int) -> int =
-  (magic == 826692423 && payload_len >= 0 && payload_len <= 504 && total_len == (8 + payload_len)) ? 1 : 0;
+
+import "integration/cross-platform-suite/cross_platform_common.gs";
 
 fn check_frames() -> int =
   (gsf1_frame_ok(826692423, 0, 8) == 1 &&
@@ -47,38 +30,6 @@ fn check_frames() -> int =
    gsf1_frame_ok(0, 0, 8) == 0) ? 1 : 0;
 
 // --- 2. FNV-1a-32 & KV core parity ---
-fn kv_bucket_step(state: int, key: int, val: int) -> int =
-  u32(fnv1a_u32(fnv1a_u32(state, key), val) + ((key ^ val) & 65535));
-
-fn cross_exam_run(seed: int, key: int, val: int) -> int =
-  kv_bucket_step(
-    kv_bucket_step(
-      kv_bucket_step(
-        fnv1a_u32(2166136261, seed),
-        key,
-        val
-      ),
-      key + 17,
-      val + 31
-    ),
-    key + 53,
-    (val * 3) + 7
-  );
-
-fn fnv1a_hello() -> int =
-  fnv1a_byte(
-    fnv1a_byte(
-      fnv1a_byte(
-        fnv1a_byte(
-          fnv1a_byte(2166136261, 104),
-          101
-        ),
-        108
-      ),
-      108
-    ),
-    111
-  );
 
 fn check_fnv_kv() -> int =
   (fnv1a_hello() == 1335831723 &&
