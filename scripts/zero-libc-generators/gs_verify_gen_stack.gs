@@ -120,7 +120,7 @@ fn close_and_run(cfd:int, run_fd:int, buf:int) -> int =
 
 effect(openat, read, write, close, mmap, exit_group)
 fn dispatch_sub(root_fd:int, buf:int) -> int =
-  let dfd = sys_openat(root_fd, "selfhost-pure-gs/gen\0", 65536, 0) in
+  let dfd = sys_openat(root_fd, "bootstrap/stages\0", 65536, 0) in
   root_fd >= 0 ? close_and_run(root_fd, dfd, buf) : run_verify_gen(dfd, buf);
 
 effect(openat, read, write, close, mmap, exit_group)

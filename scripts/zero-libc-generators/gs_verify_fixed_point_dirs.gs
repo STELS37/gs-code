@@ -149,7 +149,7 @@ fn run_pair(da:int, db:int, atlas_a:int, b:int) -> int =
 
 effect(openat, read, write, close, mmap, exit_group)
 fn run_root(rfd:int, b:int) -> int =
-  let gen_fd = rfd >= 0 ? sys_openat(rfd, "selfhost-pure-gs/gen\0", 65536, 0) : (0 - 1) in
+  let gen_fd = rfd >= 0 ? sys_openat(rfd, "bootstrap/stages\0", 65536, 0) : (0 - 1) in
   let seed_fd = rfd >= 0 ? sys_openat(rfd, "src/generated\0", 65536, 0) : (0 - 1) in
   let _c = rfd >= 0 ? sys_close(rfd) : 0 in
   (gen_fd < 0 || seed_fd < 0 || _c != 0) ? sys_exit(emit_fp(0, 0, 0, 6)) :
