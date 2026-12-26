@@ -25,37 +25,15 @@ fn rd64(b:int, off:int) -> int =
   | (buf_byte(b, off + 6) << 48)
   | (buf_byte(b, off + 7) << 56);
 
-effect(mmap)
-fn buf_zero_step(b:int, _k:int) -> int =
-  let i = rd64(b, 232) in
-  let n = rd64(b, 224) in
-  i >= n ? b : (
-    let _c = buf_set_byte(b, rd64(b, 216) + i, 0) in
-    let _n = wr64(b, 232, i + 1) in
-    (_c + _n) != 999999999 ? b : b
-  );
-
+// Migrated onto std/slice.gs zero-copy primitives (--dep std/slice.gs).
 effect(mmap)
 fn buf_zero(b:int, off:int, n:int) -> int =
-  let _z = wr64(b, 216, off) + wr64(b, 224, n) + wr64(b, 232, 0) in
-  let _b = _z != 999999999 ? iterate(buf_zero_step, n, b) : b in
-  (_b & 0);
-
-effect(mmap)
-fn set_bytes_step(b:int, _k:int) -> int =
-  let i = rd64(b, 232) in
-  let n = rd64(b, 224) in
-  i >= n ? b : (
-    let _c = buf_set_byte(b, rd64(b, 216) + i, rd64(b, 208)) in
-    let _n = wr64(b, 232, i + 1) in
-    (_c + _n) != 999999999 ? b : b
-  );
+  bslice_fill(b, off, n, 0);
 
 effect(mmap)
 fn set_bytes(b:int, off:int, n:int, val:int) -> int =
-  let _z = wr64(b, 208, val) + wr64(b, 216, off) + wr64(b, 224, n) + wr64(b, 232, 0) in
-  let _b = _z != 999999999 ? iterate(set_bytes_step, n, b) : b in
-  let _e = buf_set_byte(_b, off + n, 0) in
+  let _f = bslice_fill(b, off, n, val) in
+  let _e = buf_set_byte(b, off + n + (_f & 0), 0) in
   _e != 999999999 ? n : n;
 
 effect(mmap)
@@ -103,19 +81,9 @@ fn copy_argv(b:int, argi:int, dst:int, maxlen:int) -> int =
   rd64(_b, 8);
 
 effect(mmap)
-fn cstr_len_step(b:int, _k:int) -> int =
-  rd64(b, 0) != 0 ? b : (
-    let i = rd64(b, 8) in
-    buf_byte(b, rd64(b, 16) + i) == 0
-      ? (wr64(b, 0, 1) != 999999999 ? b : b)
-      : (wr64(b, 8, i + 1) != 999999999 ? b : b)
-  );
-
-effect(mmap)
 fn cstr_len(b:int, off:int) -> int =
-  let _z = wr64(b, 0, 0) + wr64(b, 8, 0) + wr64(b, 16, off) in
-  let _b = _z != 999999999 ? iterate(cstr_len_step, 512, b) : b in
-  rd64(_b, 8);
+  let idx = bslice_find_u8(b, off, 512, 0) in
+  idx < 0 ? 512 : idx;
 
 effect(mmap)
 fn has_ctl_step(b:int, _k:int) -> int =
@@ -899,22 +867,9 @@ fn set_i_badseq(b:int, off:int) -> int =
 
 
 effect(mmap)
-fn starts_with_step(b:int, _k:int) -> int =
-  rd64(b, 0) != 0 ? b : (
-    let i = rd64(b, 8) in
-    let p = buf_byte(b, rd64(b, 152) + i) in
-    p == 0 ? ((wr64(b, 136, 1) + wr64(b, 0, 1)) != 999999999 ? b : b) : (
-      buf_byte(b, rd64(b, 16) + i) == p
-        ? (wr64(b, 8, i + 1) != 999999999 ? b : b)
-        : ((wr64(b, 136, 0) + wr64(b, 0, 1)) != 999999999 ? b : b)
-    )
-  );
-
-effect(mmap)
 fn starts_with(b:int, off:int, pfx:int) -> int =
-  let _z = wr64(b, 0, 0) + wr64(b, 8, 0) + wr64(b, 16, off) + wr64(b, 152, pfx) + wr64(b, 136, 0) in
-  let _b = _z != 999999999 ? iterate(starts_with_step, 128, b) : b in
-  rd64(_b, 136);
+  let pl = cstr_len(b, pfx) in
+  pl == 0 ? 1 : bslice_eq_n(b, off, b, pfx, pl, b);
 
 effect(mmap)
 fn imap_parse_tagged(b:int, line:int, tag:int) -> int =
