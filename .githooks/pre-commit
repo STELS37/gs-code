@@ -299,8 +299,9 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^(tools/[^/]+/|apps/pure-gs/[^/]+/)[^
   done
 fi
 # COMMON_IMPORT_DUP_GUARD: reject duplicate fn names with imported *_common.gs
-if printf '%s\n' "$STAGED_ALL" | grep -qE '^(tools/gsd/|tools/gs-fleet-monitor/).*\.gs$'; then
-  for _gf in "$ROOT"/tools/gsd/*.gs "$ROOT"/tools/gs-fleet-monitor/*.gs; do
+if printf '%s\n' "$STAGED_ALL" | grep -qE '^(tools/[^/]+/|apps/pure-gs/[^/]+/)[^/]+\.gs$' && ! printf '%s\n' "$STAGED_ALL" | grep -qE '^tools/gs-canon/'; then
+  for _gf in "$ROOT"/tools/*/*.gs "$ROOT"/apps/pure-gs/*/*.gs; do
+    case "$_gf" in "$ROOT"/tools/gs-canon/*) continue ;; esac
     [ -f "$_gf" ] || continue
     _gdir="$(dirname "$_gf")"
     for _imp in $(awk '/^[[:space:]]*import[[:space:]]+".*_common\.gs"/ { sub(/^[^"]*"/, ""); sub(/".*$/, ""); print }' "$_gf"); do
