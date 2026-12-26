@@ -3586,6 +3586,43 @@ fn fill_selftest(m:int) -> int =
   41 + ((_0 + _1 + _2 + _3 + _4) & 0);
 
 effect(openat, read, write, close, mmap, exit_group)
+effect(mmap)
+/// Pack a validated str slice (ptr, len) into a 16-byte slot; fail-closed on empty ptr or len overflow.
+fn w28_sttb_str_pack(slot:int, ptr:int, len:int, cap:int) -> int =
+  (slot <= 0 || ptr <= 0 || cap <= 0 || len < 0 || len > cap) ? (0 - 1) : (
+    let _0 = w28_sttb_p64(slot, 0, ptr) in
+    let _1 = w28_sttb_p64(slot, 8, len) in
+    0 + ((_0 + _1) & 0)
+  );
+
+/// Return the base pointer of a packed str slice slot.
+fn w28_sttb_str_ptr(slot:int) -> int =
+  (slot <= 0) ? 0 : w28_sttb_g64(slot, 0);
+
+/// Return the byte length of a packed str slice slot.
+fn w28_sttb_str_len(slot:int) -> int =
+  (slot <= 0) ? (0 - 1) : w28_sttb_g64(slot, 8);
+
+/// Bounds-checked byte load from a packed str slice; returns -1 on empty or out-of-bounds index.
+fn w28_sttb_str_byte(slot:int, idx:int) -> int =
+  let ptr = w28_sttb_str_ptr(slot) in
+  let len = w28_sttb_str_len(slot) in
+  (ptr <= 0 || len <= 0 || idx < 0 || idx >= len) ? (0 - 1) : (buf_byte(ptr, idx) & 255);
+
+effect(mmap)
+/// Permanent regression guard for str slice pack, bounds-checked byte load, and empty/overflow fail-closed rejection.
+fn w28_sttb_str_selftest(m:int) -> int =
+  let slot = m + w28_sttb_o_st() + 8256 in
+  let data = m + w28_sttb_o_st() + 8288 in
+  let _w = w28_sttb_sb(data, 0, 71) + w28_sttb_sb(data, 1, 83) + w28_sttb_sb(data, 2, 0) in
+  (w28_sttb_str_pack(slot, data, 2, 3) != 0) ? 61 :
+  (w28_sttb_str_ptr(slot) != data || w28_sttb_str_len(slot) != 2) ? 62 :
+  (w28_sttb_str_byte(slot, 0) != 71 || w28_sttb_str_byte(slot, 1) != 83) ? 63 :
+  (w28_sttb_str_byte(slot, 2) != (0 - 1) || w28_sttb_str_byte(slot, 0 - 1) != (0 - 1)) ? 64 :
+  (w28_sttb_str_pack(slot, data, 0, 3) != 0 || w28_sttb_str_byte(slot, 0) != (0 - 1)) ? 65 :
+  (w28_sttb_str_pack(slot, data, 4, 3) != (0 - 1) || w28_sttb_str_pack(slot, data, 0 - 1, 3) != (0 - 1) || w28_sttb_str_pack(slot, 0, 1, 3) != (0 - 1)) ? 66 :
+  0 + (_w & 0);
+
 /// Surface-to-TIR bridge CLI entrypoint dispatching lowering, check, and selftest modes.
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
@@ -3596,7 +3633,8 @@ fn main(argc_dummy:int) -> int =
   (w28_sttb_is_flag_selftest(a1) != 0) ? (
     let slen = fill_selftest(m) in
     let rc = lower_buf(m, slen) in
-    sys_exit((rc == 0 && w28_sttb_st_g(m, 16) > 20) ? w28_sttb_emit_ok(m) : (rc != 0 ? rc : 32))
+    let src_rc = w28_sttb_str_selftest(m) in
+    sys_exit((rc == 0 && src_rc == 0 && w28_sttb_st_g(m, 16) > 20) ? w28_sttb_emit_ok(m) : (rc != 0 ? rc : (src_rc != 0 ? src_rc : 32)))
   ) :
   (w28_sttb_is_flag_check(a1) != 0 && argc >= 3) ? (
     let rc = compile_file_v4(m, cli_argv_ptr(2)) in
