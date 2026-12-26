@@ -170,6 +170,7 @@ fn emit_seal_line(outb:int, h32:int) -> int =
   sys_write(1, p6, 39);
 
 effect(write)
+effect(fs_ro, fs_rw)
 fn run_selftest(ws:int) -> int =
   let leaf = ws in
   let h1 = ws + 256 in

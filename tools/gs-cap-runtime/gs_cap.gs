@@ -171,6 +171,7 @@ fn fmt_u64(dst:int, off:int, v:int, tmp:int) -> int =
   off + n + ((w + z) & 0);
 
 // ---- Low-level I/O ----
+effect(fs_rw)
 fn wr_all_step(off:int, k:int, fd:int, buf:int, n:int) -> int =
   off >= n ? off :
   let r = sys_write(fd, buf + off, n - off) in
@@ -208,6 +209,7 @@ fn write_file(path:int, buf:int, n:int) -> int =
   w + (c & 0);
 
 // ---- Run gs_sha256.elf on a file path under empty env ----
+effect(proc, fs_ro, fs_rw)
 fn sha256_file(ctx:int, path:int, out_hex:int) -> int =
   let pfd = rd64(ctx, 16) in
   let stp = rd64(ctx, 24) in

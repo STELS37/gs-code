@@ -155,6 +155,7 @@ fn st_check(st:int, cond:int) -> int =
   cond == 1 ? sset(st, 7, sget(st, 7) + 1) : sset(st, 8, sget(st, 8) + 1);
 
 effect(write)
+effect(fs_ro, fs_rw, proc)
 fn run_selftest(st:int) -> int =
   let s0 = sset(sset(st, 7, 0), 8, 0) in
   let b = s0 + 4096 in
