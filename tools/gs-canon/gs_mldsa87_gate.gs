@@ -117,7 +117,7 @@ fn md_sp_abs_q_step(acc:int, i:int, b:int) -> int =
   acc + _x;
 
 effect(mmap)
-fn sp_abs_blk_step(acc:int, blk:int, b:int) -> int =
+fn md87_sp_abs_blk_step(acc:int, blk:int, b:int) -> int =
   let src = acc & 262143 in
   let words = (acc >> 18) & 31 in
   let off = src + blk * words * 8 in
@@ -132,7 +132,7 @@ fn sp_abs_slice(b:int, src_off:int, len:int) -> int =
   (pos == 0 && len >= rate && (rate & 7) == 0) ? (
     let full = len / rate in
     let rem = len - full * rate in
-    let _b = iterate(sp_abs_blk_step, full, src_off | ((rate >> 3) << 18), b) in
+    let _b = iterate(md87_sp_abs_blk_step, full, src_off | ((rate >> 3) << 18), b) in
     let roff = src_off + full * rate in
     let rq = rem >> 3 in
     let _q = rq > 0 ? iterate(md_sp_abs_q_step, rq, roff, b) : 0 in
@@ -227,7 +227,7 @@ fn md_copy_step(acc:int, i:int, b:int) -> int =
   acc + (_s & 0);
 
 effect(mmap)
-fn md_copy(b:int, src:int, dst:int, len:int) -> int =
+fn md87_md_copy(b:int, src:int, dst:int, len:int) -> int =
   let _0 = md_put32(b, 1800, src) in
   let _1 = md_put32(b, 1804, dst) in
   (len & 7) == 0 ? iterate(md_copy_q_step, len >> 3, (_0 + _1) & 0, b) :
@@ -240,7 +240,7 @@ fn md_eq_q_step(acc:int, i:int, b:int) -> int =
   acc | (buf_u64(b, src + i * 8) ^ buf_u64(b, dst + i * 8));
 
 effect(mmap)
-fn md_eq_step(acc:int, i:int, b:int) -> int =
+fn md87_md_eq_step(acc:int, i:int, b:int) -> int =
   let src = md_get32(b, 1800) in
   let dst = md_get32(b, 1804) in
   acc | (md_u8(b, src + i) ^ md_u8(b, dst + i));
@@ -250,7 +250,7 @@ fn md_eq(b:int, a_off:int, b_off:int, len:int) -> int =
   let _0 = md_put32(b, 1800, a_off) in
   let _1 = md_put32(b, 1804, b_off) in
   ((len & 7) == 0 ? iterate(md_eq_q_step, len >> 3, (_0 + _1) & 0, b) :
-   iterate(md_eq_step, len, (_0 + _1) & 0, b)) == 0 ? 1 : 0;
+   iterate(md87_md_eq_step, len, (_0 + _1) & 0, b)) == 0 ? 1 : 0;
 
 // ---- Field math mod q = 8380417 ----
 fn md_mod_q(x:int) -> int =
@@ -287,14 +287,14 @@ fn md_init_zetas_step(acc:int, i:int, b:int) -> int =
   acc + (_0 & 0);
 
 effect(mmap)
-fn md_init_zetas(b:int) -> int =
+fn md87_md_init_zetas(b:int) -> int =
   iterate(md_init_zetas_step, 256, 0, b);
 
 effect(mmap) fn pg(b:int, poff:int, i:int) -> int = md_get32(b, poff + i * 4);
 effect(mmap) fn ps(b:int, poff:int, i:int, v:int) -> int = md_put32(b, poff + i * 4, md_mod_q(v));
 
 // ---- Fast 3-fold Solinas / branch-free reduction mod q = 8380417 = 2^23 - 2^13 + 1 ----
-fn sol_q(x:int) -> int =
+fn md87_sol_q(x:int) -> int =
   let t1 = x >> 23 in
   let x1 = (x & 8388607) + (t1 << 13) - t1 in
   let t2 = x1 >> 23 in
@@ -318,8 +318,8 @@ fn md_ntt_bfly2_step(acc:int, p_off:int, b:int) -> int =
   let vw = buf_u64(b, o1) in
   let u0 = uw & 4294967295 in
   let u1 = (uw >> 32) & 4294967295 in
-  let t0 = sol_q(zeta * (vw & 4294967295)) in
-  let t1 = sol_q(zeta * ((vw >> 32) & 4294967295)) in
+  let t0 = md87_sol_q(zeta * (vw & 4294967295)) in
+  let t1 = md87_sol_q(zeta * ((vw >> 32) & 4294967295)) in
   let s0 = sub_q(u0 + t0) in
   let s1 = sub_q(u1 + t1) in
   let d0 = u0 < t0 ? u0 - t0 + 8380417 : u0 - t0 in
@@ -334,14 +334,14 @@ fn ntt_bfly1_step(acc:int, grp:int, b:int) -> int =
   let o = acc + grp * 8 in
   let w = buf_u64(b, o) in
   let u = w & 4294967295 in
-  let t = sol_q(zeta * ((w >> 32) & 4294967295)) in
+  let t = md87_sol_q(zeta * ((w >> 32) & 4294967295)) in
   let s = sub_q(u + t) in
   let d = u < t ? u - t + 8380417 : u - t in
   let _1 = buf_set_u64(b, o, s | (d << 32)) & 0 in
   acc + _1;
 
 effect(mmap)
-fn ntt_grp_step(acc:int, grp:int, b:int) -> int =
+fn md87_ntt_grp_step(acc:int, grp:int, b:int) -> int =
   let poff = acc & 262143 in
   let len = (acc >> 18) & 255 in
   let k0 = (acc >> 26) & 255 in
@@ -352,13 +352,13 @@ fn ntt_grp_step(acc:int, grp:int, b:int) -> int =
 
 effect(mmap)
 fn md_poly_ntt(b:int, poff:int) -> int =
-  let _0 = iterate(ntt_grp_step, 1,  poff | (128 << 18) | (1  << 26), b) in
-  let _1 = iterate(ntt_grp_step, 2,  poff | (64  << 18) | (2  << 26), b) in
-  let _2 = iterate(ntt_grp_step, 4,  poff | (32  << 18) | (4  << 26), b) in
-  let _3 = iterate(ntt_grp_step, 8,  poff | (16  << 18) | (8  << 26), b) in
-  let _4 = iterate(ntt_grp_step, 16, poff | (8   << 18) | (16 << 26), b) in
-  let _5 = iterate(ntt_grp_step, 32, poff | (4   << 18) | (32 << 26), b) in
-  let _6 = iterate(ntt_grp_step, 64, poff | (2   << 18) | (64 << 26), b) in
+  let _0 = iterate(md87_ntt_grp_step, 1,  poff | (128 << 18) | (1  << 26), b) in
+  let _1 = iterate(md87_ntt_grp_step, 2,  poff | (64  << 18) | (2  << 26), b) in
+  let _2 = iterate(md87_ntt_grp_step, 4,  poff | (32  << 18) | (4  << 26), b) in
+  let _3 = iterate(md87_ntt_grp_step, 8,  poff | (16  << 18) | (8  << 26), b) in
+  let _4 = iterate(md87_ntt_grp_step, 16, poff | (8   << 18) | (16 << 26), b) in
+  let _5 = iterate(md87_ntt_grp_step, 32, poff | (4   << 18) | (32 << 26), b) in
+  let _6 = iterate(md87_ntt_grp_step, 64, poff | (2   << 18) | (64 << 26), b) in
   let _7 = iterate(ntt_bfly1_step, 128, poff, b) in
   (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
 
@@ -378,8 +378,8 @@ fn md_inv_bfly2_step(acc:int, p_off:int, b:int) -> int =
   let v1 = (vw >> 32) & 4294967295 in
   let s0 = sub_q(t0 + v0) in
   let s1 = sub_q(t1 + v1) in
-  let d0 = sol_q(zeta * (t0 < v0 ? t0 - v0 + 8380417 : t0 - v0)) in
-  let d1 = sol_q(zeta * (t1 < v1 ? t1 - v1 + 8380417 : t1 - v1)) in
+  let d0 = md87_sol_q(zeta * (t0 < v0 ? t0 - v0 + 8380417 : t0 - v0)) in
+  let d1 = md87_sol_q(zeta * (t1 < v1 ? t1 - v1 + 8380417 : t1 - v1)) in
   let _0 = buf_set_u64(b, o0, s0 | (s1 << 32)) & 0 in
   let _1 = buf_set_u64(b, o1, d0 | (d1 << 32)) & 0 in
   acc + ((_0 + _1) & 0);
@@ -392,7 +392,7 @@ fn inv_bfly1_step(acc:int, grp:int, b:int) -> int =
   let t = w & 4294967295 in
   let v = (w >> 32) & 4294967295 in
   let s = sub_q(t + v) in
-  let d = sol_q(zeta * (t < v ? t - v + 8380417 : t - v)) in
+  let d = md87_sol_q(zeta * (t < v ? t - v + 8380417 : t - v)) in
   let _1 = buf_set_u64(b, o, s | (d << 32)) & 0 in
   acc + _1;
 
@@ -410,8 +410,8 @@ effect(mmap)
 fn md_inv_scale_step(acc:int, i:int, b:int) -> int =
   let o = acc + i * 8 in
   let w = buf_u64(b, o) in
-  let c0 = sol_q((w & 4294967295) * 8347681) in
-  let c1 = sol_q(((w >> 32) & 4294967295) * 8347681) in
+  let c0 = md87_sol_q((w & 4294967295) * 8347681) in
+  let c1 = md87_sol_q(((w >> 32) & 4294967295) * 8347681) in
   let _0 = buf_set_u64(b, o, c0 | (c1 << 32)) & 0 in
   acc + _0;
 
@@ -436,7 +436,7 @@ fn md_poly_zero(b:int, poff:int) -> int =
   iterate(md_poly_zero_step, 128, poff, b) & 0;
 
 effect(mmap)
-fn poly_copy(b:int, src:int, dst:int) -> int = md_copy(b, src, dst, 1024);
+fn poly_copy(b:int, src:int, dst:int) -> int = md87_md_copy(b, src, dst, 1024);
 
 effect(mmap)
 fn md_poly_mul_acc_step(acc:int, i:int, b:int) -> int =
@@ -445,8 +445,8 @@ fn md_poly_mul_acc_step(acc:int, i:int, b:int) -> int =
   let aw = buf_u64(b, a + o) in
   let cw = buf_u64(b, c + o) in
   let dw = buf_u64(b, d + o) in
-  let r0 = sub_q((dw & 4294967295) + sol_q((aw & 4294967295) * (cw & 4294967295))) in
-  let r1 = sub_q(((dw >> 32) & 4294967295) + sol_q(((aw >> 32) & 4294967295) * ((cw >> 32) & 4294967295))) in
+  let r0 = sub_q((dw & 4294967295) + md87_sol_q((aw & 4294967295) * (cw & 4294967295))) in
+  let r1 = sub_q(((dw >> 32) & 4294967295) + md87_sol_q(((aw >> 32) & 4294967295) * ((cw >> 32) & 4294967295))) in
   let _0 = buf_set_u64(b, d + o, r0 | (r1 << 32)) & 0 in
   acc + _0;
 
@@ -460,8 +460,8 @@ fn poly_mul_step(acc:int, i:int, b:int) -> int =
   let o = i * 8 in
   let aw = buf_u64(b, a + o) in
   let cw = buf_u64(b, c + o) in
-  let r0 = sol_q((aw & 4294967295) * (cw & 4294967295)) in
-  let r1 = sol_q(((aw >> 32) & 4294967295) * ((cw >> 32) & 4294967295)) in
+  let r0 = md87_sol_q((aw & 4294967295) * (cw & 4294967295)) in
+  let r1 = md87_sol_q(((aw >> 32) & 4294967295) * ((cw >> 32) & 4294967295)) in
   let _0 = buf_set_u64(b, d + o, r0 | (r1 << 32)) & 0 in
   acc + _0;
 
@@ -511,7 +511,7 @@ fn poly_inf_step(acc:int, i:int, b:int) -> int =
   v > acc ? v : acc;
 
 effect(mmap)
-fn poly_inf_norm(b:int, poff:int) -> int =
+fn md87_poly_inf_norm(b:int, poff:int) -> int =
   let _p = md_put32(b, 1824, poff) in iterate(poly_inf_step, 256, 0, b);
 
 // ---- Decompose / Power2Round / HighBits / LowBits / Hints (gamma2=261888) ----
@@ -538,7 +538,7 @@ fn use_hint(h:int, r:int) -> int =
 
 // ---- RejNTTPoly (SHAKE128(rho || s || r)) ----
 effect(mmap)
-fn rej_ntt_step(acc:int, tr:int, b:int) -> int =
+fn md87_rej_ntt_step(acc:int, tr:int, b:int) -> int =
   let poff = acc & 262143 in
   let cnt = (acc >> 18) & 511 in
   cnt >= 256 ? acc : (
@@ -551,14 +551,14 @@ fn rej_ntt_step(acc:int, tr:int, b:int) -> int =
   );
 
 effect(mmap)
-fn rej_ntt_poly(b:int, rho_off:int, s_byte:int, r_byte:int, poff:int) -> int =
+fn md87_rej_ntt_poly(b:int, rho_off:int, s_byte:int, r_byte:int, poff:int) -> int =
   let _0 = md_sp_reset(b, 168) in
   let _1 = sp_abs_slice(b, rho_off, 32) in
   let _2 = md_sp_abs_byte(b, s_byte) in
   let _3 = md_sp_abs_byte(b, r_byte) in
   let _4 = sp_fin(b, 31) in
   let _5 = sp_sq_slice(b, 28672, 1000) in
-  iterate(rej_ntt_step, 333, poff | ((_0+_1+_2+_3+_4+_5) & 0), b) & 0;
+  iterate(md87_rej_ntt_step, 333, poff | ((_0+_1+_2+_3+_4+_5) & 0), b) & 0;
 
 // ---- RejBoundedPoly (eta=2, SHAKE256(rho_p || nonce_le16)) ----
 effect(mmap)
@@ -579,7 +579,7 @@ fn rej_bnd_step(acc:int, i:int, b:int) -> int =
   rej_bnd_push_acc(b, a1, bv >> 4);
 
 effect(mmap)
-fn rej_bounded_poly(b:int, rhop_off:int, nonce:int, poff:int) -> int =
+fn md87_rej_bounded_poly(b:int, rhop_off:int, nonce:int, poff:int) -> int =
   let _0 = md_sp_reset(b, 136) in
   let _1 = sp_abs_slice(b, rhop_off, 64) in
   let _2 = md_sp_abs_byte(b, nonce & 255) in
@@ -820,7 +820,7 @@ fn sib_step(acc:int, step:int, b:int) -> int =
   acc + ((_l + _ci + _cj) & 0);
 
 effect(mmap)
-fn sample_in_ball(b:int, ctilde_off:int) -> int =
+fn md87_sample_in_ball(b:int, ctilde_off:int) -> int =
   let _0 = md_sp_reset(b, 136) in
   let _1 = sp_abs_slice(b, ctilde_off, 64) in
   let _2 = sp_fin(b, 31) in
@@ -919,26 +919,26 @@ fn hint_bit_unpack(b:int, src:int) -> int =
 
 // ---- ML-DSA-87 KeyGen_internal(xi_off, pk_dst, sk_dst) ----
 effect(mmap)
-fn kg_s1_step(acc:int, r:int, b:int) -> int =
-  let _0 = rej_bounded_poly(b, 1152, r, 32768 + r * 1024) in
+fn md87_kg_s1_step(acc:int, r:int, b:int) -> int =
+  let _0 = md87_rej_bounded_poly(b, 1152, r, 32768 + r * 1024) in
   let _1 = poly_copy(b, 32768 + r * 1024, 131072 + r * 1024) in
   let _2 = md_poly_ntt(b, 131072 + r * 1024) in
   acc + ((_0+_1+_2) & 0);
 
 effect(mmap)
-fn kg_s2_step(acc:int, r:int, b:int) -> int =
-  let _0 = rej_bounded_poly(b, 1152, 7 + r, 40960 + r * 1024) in
+fn md87_kg_s2_step(acc:int, r:int, b:int) -> int =
+  let _0 = md87_rej_bounded_poly(b, 1152, 7 + r, 40960 + r * 1024) in
   acc + (_0 & 0);
 
 effect(mmap)
 fn kg_aj_step(acc:int, j:int, b:int) -> int =
   let i = md_get32(b, 1836) in
-  let _a = rej_ntt_poly(b, 1120, j, i, 116736) in
+  let _a = md87_rej_ntt_poly(b, 1120, j, i, 116736) in
   let _m = md_poly_mul_acc(b, 116736, 131072 + j * 1024, 117760) in
   acc + ((_a+_m) & 0);
 
 effect(mmap)
-fn kg_p2r_step(acc:int, c:int, b:int) -> int =
+fn md87_kg_p2r_step(acc:int, c:int, b:int) -> int =
   let i = md_get32(b, 1836) in
   let v = pg(b, 117760, c) in
   let _1 = ps(b, 57344 + i * 1024, c, p2r_r1(v)) in
@@ -952,7 +952,7 @@ fn md_kg_row_step(acc:int, i:int, b:int) -> int =
   let _s = iterate(kg_aj_step, 7, (_i+_z) & 0, b) in
   let _inv = md_poly_inv_ntt(b, 117760) in
   let _add = md_poly_add_to(b, 117760, 40960 + i * 1024) in
-  let _pr = iterate(kg_p2r_step, 256, (_s+_inv+_add) & 0, b) in
+  let _pr = iterate(md87_kg_p2r_step, 256, (_s+_inv+_add) & 0, b) in
   let _pt1 = bit_pack_t1(b, 57344 + i * 1024, md_get32(b, 1884) + 32 + i * 320) in
   acc + ((_pr+_pt1) & 0);
 
@@ -977,22 +977,22 @@ fn mldsa87_keygen(b:int, xi_off:int, pk_dst:int, sk_dst:int) -> int =
   let _3 = md_sp_abs_byte(b, 7) in
   let _4 = sp_fin(b, 31) in
   let _5 = sp_sq_slice(b, 1600, 128) in
-  let _cr = md_copy(b, 1600, 1120, 32) in
-  let _crp = md_copy(b, 1632, 1152, 64) in
-  let _ck = md_copy(b, 1696, 1216, 32) in
-  let _s1 = iterate(kg_s1_step, 7, 0, b) in
-  let _s2 = iterate(kg_s2_step, 8, 0, b) in
+  let _cr = md87_md_copy(b, 1600, 1120, 32) in
+  let _crp = md87_md_copy(b, 1632, 1152, 64) in
+  let _ck = md87_md_copy(b, 1696, 1216, 32) in
+  let _s1 = iterate(md87_kg_s1_step, 7, 0, b) in
+  let _s2 = iterate(md87_kg_s2_step, 8, 0, b) in
   let _rows = iterate(md_kg_row_step, 8, 0, b) in
-  let _pkr = md_copy(b, 1120, pk_dst, 32) in
+  let _pkr = md87_md_copy(b, 1120, pk_dst, 32) in
   // tr = SHAKE256(pk, 64)
   let _t0 = md_sp_reset(b, 136) in
   let _t1 = sp_abs_slice(b, pk_dst, 2592) in
   let _t2 = sp_fin(b, 31) in
   let _t3 = sp_sq_slice(b, 1248, 64) in
   // sk = rho || key || tr || pack(s1) || pack(s2) || pack(t0)
-  let _sk0 = md_copy(b, 1120, sk_dst, 32) in
-  let _sk1 = md_copy(b, 1216, sk_dst + 32, 32) in
-  let _sk2 = md_copy(b, 1248, sk_dst + 64, 64) in
+  let _sk0 = md87_md_copy(b, 1120, sk_dst, 32) in
+  let _sk1 = md87_md_copy(b, 1216, sk_dst + 32, 32) in
+  let _sk2 = md87_md_copy(b, 1248, sk_dst + 64, 64) in
   let _skp = md_put32(b, 1908, sk_dst) in
   let _ps1 = iterate(kg_pack_s1_step, 7, 0, b) in
   let _skp2 = 0 in
@@ -1003,21 +1003,21 @@ fn mldsa87_keygen(b:int, xi_off:int, pk_dst:int, sk_dst:int) -> int =
 
 // ---- ML-DSA-87 Sign_internal(sk_off, msg_off, msg_len, sig_dst) ----
 effect(mmap)
-fn sg_unp_s1_step(acc:int, r:int, b:int) -> int =
+fn md87_sg_unp_s1_step(acc:int, r:int, b:int) -> int =
   let sk = md_get32(b, 1908) in
   let p = 131072 + r * 1024 in
   let _0 = bit_unpack_s(b, sk + 128 + r * 96, p) in
   let _1 = md_poly_ntt(b, p) in acc + ((_0+_1) & 0);
 
 effect(mmap)
-fn sg_unp_s2_step(acc:int, r:int, b:int) -> int =
+fn md87_sg_unp_s2_step(acc:int, r:int, b:int) -> int =
   let sk = md_get32(b, 1908) in
   let p = 139264 + r * 1024 in
   let _0 = bit_unpack_s(b, sk + 800 + r * 96, p) in
   let _1 = md_poly_ntt(b, p) in acc + ((_0+_1) & 0);
 
 effect(mmap)
-fn sg_unp_t0_step(acc:int, r:int, b:int) -> int =
+fn md87_sg_unp_t0_step(acc:int, r:int, b:int) -> int =
   let sk = md_get32(b, 1908) in
   let p = 147456 + r * 1024 in
   let _0 = bit_unpack_t0(b, sk + 1568 + r * 416, p) in
@@ -1040,12 +1040,12 @@ fn sg_exp_y_step(acc:int, r:int, b:int) -> int =
 effect(mmap)
 fn sg_wj_step(acc:int, j:int, b:int) -> int =
   let i = md_get32(b, 1836) in
-  let _a = rej_ntt_poly(b, 1120, j, i, 116736) in
+  let _a = md87_rej_ntt_poly(b, 1120, j, i, 116736) in
   let _m = md_poly_mul_acc(b, 116736, 73728 + j * 1024, 81920 + i * 1024) in
   acc + ((_a+_m) & 0);
 
 effect(mmap)
-fn sg_w_row_step(acc:int, i:int, b:int) -> int =
+fn md87_sg_w_row_step(acc:int, i:int, b:int) -> int =
   let _i = md_put32(b, 1836, i) in
   let w_off = 81920 + i * 1024 in
   let _z = md_poly_zero(b, w_off) in
@@ -1055,12 +1055,12 @@ fn sg_w_row_step(acc:int, i:int, b:int) -> int =
   acc + ((_s+_inv+_pw) & 0);
 
 effect(mmap)
-fn sg_z_step(acc:int, r:int, b:int) -> int =
+fn md87_sg_z_step(acc:int, r:int, b:int) -> int =
   let z_off = 90112 + r * 1024 in
   let _m = poly_mul_ntt(b, 115712, 131072 + r * 1024, z_off) in
   let _inv = md_poly_inv_ntt(b, z_off) in
   let _add = md_poly_add_to(b, z_off, 65536 + r * 1024) in
-  let nrm = poly_inf_norm(b, z_off) in
+  let nrm = md87_poly_inf_norm(b, z_off) in
   let _bf = nrm >= 524168 ? md_put32(b, 1856, 1) : 0 in
   acc + ((_m+_inv+_add+_bf) & 0);
 
@@ -1083,11 +1083,11 @@ fn sg_r0_chk_step(acc:int, c:int, b:int) -> int =
   ab >= 261768 ? 1 : acc;
 
 effect(mmap)
-fn sg_ct0_step(acc:int, i:int, b:int) -> int =
+fn md87_sg_ct0_step(acc:int, i:int, b:int) -> int =
   let ct0_off = 106496 + i * 1024 in
   let _m = poly_mul_ntt(b, 115712, 147456 + i * 1024, ct0_off) in
   let _inv = md_poly_inv_ntt(b, ct0_off) in
-  let _bf = poly_inf_norm(b, ct0_off) >= 261888 ? md_put32(b, 1856, 1) : 0 in
+  let _bf = md87_poly_inf_norm(b, ct0_off) >= 261888 ? md_put32(b, 1856, 1) : 0 in
   acc + ((_m+_inv+_bf) & 0);
 
 effect(mmap)
@@ -1113,27 +1113,27 @@ fn sg_loop_step(acc:int, iter:int, b:int) -> int =
   md_get32(b, 1848) != 0 ? acc : (
     let _y = iterate(sg_exp_y_step, 7, 0, b) in
     let _k = md_put32(b, 1844, md_get32(b, 1844) + 7) in
-    let _w = iterate(sg_w_row_step, 8, 0, b) in
+    let _w = iterate(md87_sg_w_row_step, 8, 0, b) in
     // c_tilde = SHAKE256(mu || w1_bytes, 64)
     let _c0 = md_sp_reset(b, 136) in
     let _c1 = sp_abs_slice(b, 1312, 64) in
     let _c2 = sp_abs_slice(b, 26624, 1024) in
     let _c3 = sp_fin(b, 31) in
     let _c4 = sp_sq_slice(b, 1472, 64) in
-    let _sb = sample_in_ball(b, 1472) in
+    let _sb = md87_sample_in_ball(b, 1472) in
     let _ch0 = poly_copy(b, 114688, 115712) in
     let _ch1 = md_poly_ntt(b, 115712) in
     let _bf0 = md_put32(b, 1856, 0) in
-    let _zs = iterate(sg_z_step, 7, 0, b) in
+    let _zs = iterate(md87_sg_z_step, 7, 0, b) in
     md_get32(b, 1856) != 0 ? acc : (
       let _r0s = iterate(sg_r0_step, 8, 0, b) in
       md_get32(b, 1856) != 0 ? acc : (
-        let _ct0s = iterate(sg_ct0_step, 8, 0, b) in
+        let _ct0s = iterate(md87_sg_ct0_step, 8, 0, b) in
         md_get32(b, 1856) != 0 ? acc : (
           let hcnt = iterate(sg_hint_i_step, 8, 0, b) in
           hcnt > 75 ? acc : (
             let sig = md_get32(b, 1896) in
-            let _sc = md_copy(b, 1472, sig, 64) in
+            let _sc = md87_md_copy(b, 1472, sig, 64) in
             let _pz = iterate(sg_pack_z_step, 7, 0, b) in
             let _ph = hint_bit_pack(b, sig + 4544) in
             let _dn = md_put32(b, 1848, 1) in
@@ -1147,13 +1147,13 @@ fn sg_loop_step(acc:int, iter:int, b:int) -> int =
 effect(mmap)
 fn mldsa87_sign(b:int, sk_off:int, msg_off:int, msg_len:int, sig_dst:int) -> int =
   let _sp = md_put32(b, 1896, sig_dst) in
-  let _cr = md_copy(b, sk_off, 1120, 32) in
-  let _ck = md_copy(b, sk_off + 32, 1216, 32) in
-  let _ct = md_copy(b, sk_off + 64, 1248, 64) in
+  let _cr = md87_md_copy(b, sk_off, 1120, 32) in
+  let _ck = md87_md_copy(b, sk_off + 32, 1216, 32) in
+  let _ct = md87_md_copy(b, sk_off + 64, 1248, 64) in
   let _skp = md_put32(b, 1908, sk_off) in
-  let _u1 = iterate(sg_unp_s1_step, 7, 0, b) in
-  let _u2 = iterate(sg_unp_s2_step, 8, 0, b) in
-  let _u3 = iterate(sg_unp_t0_step, 8, 0, b) in
+  let _u1 = iterate(md87_sg_unp_s1_step, 7, 0, b) in
+  let _u2 = iterate(md87_sg_unp_s2_step, 8, 0, b) in
+  let _u3 = iterate(md87_sg_unp_t0_step, 8, 0, b) in
   // mu = SHAKE256(tr || msg, 64)
   let _m0 = md_sp_reset(b, 136) in
   let _m1 = sp_abs_slice(b, 1248, 64) in
@@ -1174,23 +1174,23 @@ fn mldsa87_sign(b:int, sk_off:int, msg_off:int, msg_len:int, sig_dst:int) -> int
 
 // ---- ML-DSA-87 Verify_internal(pk_off, msg_off, msg_len, sig_off, sig_len) -> 1 valid / 0 fail ----
 effect(mmap)
-fn vf_unp_t1_step(acc:int, i:int, b:int) -> int =
+fn md87_vf_unp_t1_step(acc:int, i:int, b:int) -> int =
   let pk = md_get32(b, 1884) in
   acc + (bit_unpack_t1(b, pk + 32 + i * 320, 57344 + i * 1024) & 0);
 
 effect(mmap)
-fn vf_unp_z_step(acc:int, r:int, b:int) -> int =
+fn md87_vf_unp_z_step(acc:int, r:int, b:int) -> int =
   let sig = md_get32(b, 1896) in
   let p = 90112 + r * 1024 in
   let _0 = bit_unpack_z(b, sig + 64 + r * 640, p) in
-  let _bf = poly_inf_norm(b, p) >= 524168 ? md_put32(b, 1856, 1) : 0 in
+  let _bf = md87_poly_inf_norm(b, p) >= 524168 ? md_put32(b, 1856, 1) : 0 in
   let _nt = md_poly_ntt(b, p) in
   acc + ((_0+_bf+_nt) & 0);
 
 effect(mmap)
 fn vf_aj_step(acc:int, j:int, b:int) -> int =
   let i = md_get32(b, 1836) in
-  let _a = rej_ntt_poly(b, 1120, j, i, 116736) in
+  let _a = md87_rej_ntt_poly(b, 1120, j, i, 116736) in
   let _m = md_poly_mul_acc(b, 116736, 90112 + j * 1024, 117760) in
   acc + ((_a+_m) & 0);
 
@@ -1209,7 +1209,7 @@ fn vf_uh_step(acc:int, c:int, b:int) -> int =
   acc + (_0 & 0);
 
 effect(mmap)
-fn vf_row_step(acc:int, i:int, b:int) -> int =
+fn md87_vf_row_step(acc:int, i:int, b:int) -> int =
   let _i = md_put32(b, 1836, i) in
   let _z = md_poly_zero(b, 117760) in
   let _s = iterate(vf_aj_step, 7, (_i+_z) & 0, b) in
@@ -1229,10 +1229,10 @@ fn mldsa87_verify(b:int, pk_off:int, msg_off:int, msg_len:int, sig_off:int, sig_
     let _bf0 = md_put32(b, 1856, 0) in
     let hbad = hint_bit_unpack(b, sig_off + 4544) in
     hbad != 0 ? 0 : (
-      let _zs = iterate(vf_unp_z_step, 7, 0, b) in
+      let _zs = iterate(md87_vf_unp_z_step, 7, 0, b) in
       md_get32(b, 1856) != 0 ? 0 : (
-        let _cr = md_copy(b, pk_off, 1120, 32) in
-        let _t1 = iterate(vf_unp_t1_step, 8, 0, b) in
+        let _cr = md87_md_copy(b, pk_off, 1120, 32) in
+        let _t1 = iterate(md87_vf_unp_t1_step, 8, 0, b) in
         // tr = SHAKE256(pk, 64)
         let _tr0 = md_sp_reset(b, 136) in
         let _tr1 = sp_abs_slice(b, pk_off, 2592) in
@@ -1244,10 +1244,10 @@ fn mldsa87_verify(b:int, pk_off:int, msg_off:int, msg_len:int, sig_off:int, sig_
         let _m2 = sp_abs_slice(b, msg_off, msg_len) in
         let _m3 = sp_fin(b, 31) in
         let _m4 = sp_sq_slice(b, 1312, 64) in
-        let _sb = sample_in_ball(b, sig_off) in
+        let _sb = md87_sample_in_ball(b, sig_off) in
         let _ch0 = poly_copy(b, 114688, 115712) in
         let _ch1 = md_poly_ntt(b, 115712) in
-        let _rows = iterate(vf_row_step, 8, 0, b) in
+        let _rows = iterate(md87_vf_row_step, 8, 0, b) in
         // c_tilde' = SHAKE256(mu || w1_bytes, 64)
         let _c0 = md_sp_reset(b, 136) in
         let _c1 = sp_abs_slice(b, 1312, 64) in
@@ -1261,7 +1261,7 @@ fn mldsa87_verify(b:int, pk_off:int, msg_off:int, msg_len:int, sig_off:int, sig_
 
 // ---- Test vectors & entry point ----
 effect(mmap)
-fn md_e8(b:int, o:int, v0:int, v1:int, v2:int, v3:int, v4:int, v5:int, v6:int, v7:int) -> int =
+fn md87_md_e8(b:int, o:int, v0:int, v1:int, v2:int, v3:int, v4:int, v5:int, v6:int, v7:int) -> int =
   let _0 = md_sb(b, o, v0) in let _1 = md_sb(b, o + 1, v1) in
   let _2 = md_sb(b, o + 2, v2) in let _3 = md_sb(b, o + 3, v3) in
   let _4 = md_sb(b, o + 4, v4) in let _5 = md_sb(b, o + 5, v5) in
@@ -1275,36 +1275,36 @@ fn md_init_xi_step(acc:int, i:int, b:int) -> int =
 effect(mmap)
 fn md_init_msgs(b:int) -> int =
   // "GS-CODE-PQC-ONLY-MLDSA87-LEVEL5" (31 bytes)
-  let o = md_e8(b, 1056, 71, 83, 45, 67, 79, 68, 69, 45) in
-  let o = md_e8(b, o,    80, 81, 67, 45, 79, 78, 76, 89) in
-  let o = md_e8(b, o,    45, 77, 76, 68, 83, 65, 56, 55) in
-  let o = md_e8(b, o,    45, 76, 69, 86, 69, 76, 53, 0) in
-  let _c = md_copy(b, 1056, 1088, 31) in
+  let o = md87_md_e8(b, 1056, 71, 83, 45, 67, 79, 68, 69, 45) in
+  let o = md87_md_e8(b, o,    80, 81, 67, 45, 79, 78, 76, 89) in
+  let o = md87_md_e8(b, o,    45, 77, 76, 68, 83, 65, 56, 55) in
+  let o = md87_md_e8(b, o,    45, 76, 69, 86, 69, 76, 53, 0) in
+  let _c = md87_md_copy(b, 1056, 1088, 31) in
   let _b = md_sb(b, 1088 + 30, 52) in // "LEVEL4"
   // Expected CTILDE = f9cb6f1abf6e5b027b253a151c0233e0f80592f2ee22aba0be705d7e79748f237102a2c879688711a5877cfcd2b74adeba4324438ff152f2b558610a46147c4f
-  let e = md_e8(b, 1536, 249, 203, 111, 26, 191, 110, 91, 2) in
-  let e = md_e8(b, e,    123, 37, 58, 21, 28, 2, 51, 224) in
-  let e = md_e8(b, e,    248, 5, 146, 242, 238, 34, 171, 160) in
-  let e = md_e8(b, e,    190, 112, 93, 126, 121, 116, 143, 35) in
-  let e = md_e8(b, e,    113, 2, 162, 200, 121, 104, 135, 17) in
-  let e = md_e8(b, e,    165, 135, 124, 252, 210, 183, 74, 222) in
-  let e = md_e8(b, e,    186, 67, 36, 67, 143, 241, 82, 242) in
-  let _e = md_e8(b, e,   181, 88, 97, 10, 70, 20, 124, 79) in
+  let e = md87_md_e8(b, 1536, 249, 203, 111, 26, 191, 110, 91, 2) in
+  let e = md87_md_e8(b, e,    123, 37, 58, 21, 28, 2, 51, 224) in
+  let e = md87_md_e8(b, e,    248, 5, 146, 242, 238, 34, 171, 160) in
+  let e = md87_md_e8(b, e,    190, 112, 93, 126, 121, 116, 143, 35) in
+  let e = md87_md_e8(b, e,    113, 2, 162, 200, 121, 104, 135, 17) in
+  let e = md87_md_e8(b, e,    165, 135, 124, 252, 210, 183, 74, 222) in
+  let e = md87_md_e8(b, e,    186, 67, 36, 67, 143, 241, 82, 242) in
+  let _e = md87_md_e8(b, e,   181, 88, 97, 10, 70, 20, 124, 79) in
   (o+_c+_b+_e) & 0;
 
 effect(mmap, write)
 fn md_emit_pass(b:int) -> int =
-  let o = md_e8(b, 30720, 77, 76, 68, 83, 65, 56, 55, 95) in // MLDSA87_
-  let o = md_e8(b, o,     70, 73, 80, 83, 50, 48, 52, 61) in // FIPS204=
-  let o = md_e8(b, o,     80, 65, 83, 83, 32, 68, 69, 84) in // PASS DET
-  let o = md_e8(b, o,     95, 86, 69, 67, 61, 49, 32, 78) in // _VEC=1 N
-  let o = md_e8(b, o,     69, 71, 61, 52, 47, 52, 10, 0) in  // EG=4/4\n
+  let o = md87_md_e8(b, 30720, 77, 76, 68, 83, 65, 56, 55, 95) in // MLDSA87_
+  let o = md87_md_e8(b, o,     70, 73, 80, 83, 50, 48, 52, 61) in // FIPS204=
+  let o = md87_md_e8(b, o,     80, 65, 83, 83, 32, 68, 69, 84) in // PASS DET
+  let o = md87_md_e8(b, o,     95, 86, 69, 67, 61, 49, 32, 78) in // _VEC=1 N
+  let o = md87_md_e8(b, o,     69, 71, 61, 52, 47, 52, 10, 0) in  // EG=4/4\n
   sys_write(1, b + 30720, 39);
 
 effect(mmap, write)
 fn md_run_all(b:int) -> int =
   let _rc = pk_init_rc(b) in
-  let _zt = md_init_zetas(b) in
+  let _zt = md87_md_init_zetas(b) in
   let _xi = iterate(md_init_xi_step, 32, 0, b) in
   let _ms = md_init_msgs(b) in
   // 1) KeyGen
@@ -1318,7 +1318,7 @@ fn md_run_all(b:int) -> int =
   // 5) Neg 1: tampered message
   let n1 = mldsa87_verify(b, 4096, 1088, 31, 16384, 4627) == 0 ? 1 : 0 in
   // 6) Neg 2: tampered sig
-  let _cp = md_copy(b, 16384, 21504, 4627) in
+  let _cp = md87_md_copy(b, 16384, 21504, 4627) in
   let _fl = md_sb(b, 21504, md_u8(b, 21504) ^ 1) in
   let n2 = mldsa87_verify(b, 4096, 1056, 31, 21504, 4627) == 0 ? 1 : 0 in
   // 7) Neg 3: wrong pk

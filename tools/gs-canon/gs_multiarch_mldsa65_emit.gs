@@ -3719,7 +3719,7 @@ fn gc_fill_w32(b:int) -> int =
   (_g0 + _g1) & 0;
 
 effect(mmap)
-fn gc_patch_mode(b:int, m:int, foff:int, loff:int, toff:int) -> int =
+fn m65_gc_patch_mode(b:int, m:int, foff:int, loff:int, toff:int) -> int =
   (m == 1) ? gc_sb(b, toff, 1) :
   (m == 2) ? gc_put32le(b, loff, 40) :
   (m == 3) ? gc_sb(b, foff + 5, 250) :
@@ -3727,19 +3727,19 @@ fn gc_patch_mode(b:int, m:int, foff:int, loff:int, toff:int) -> int =
   (m == 5) ? gc_sb(b, foff + 4, 1) : 0;
 
 effect(mmap)
-fn gc_build_x64(b:int, m:int) -> int =
+fn m65_gc_build_x64(b:int, m:int) -> int =
   let _f = gc_fill_x64(b) in
-  let _p = gc_patch_mode(b, m, 8717, 8713, 8712) in
+  let _p = m65_gc_patch_mode(b, m, 8717, 8713, 8712) in
   8787 + ((_f + _p) & 0);
 
 effect(mmap)
-fn gc_build_a64(b:int, m:int) -> int =
+fn m65_gc_build_a64(b:int, m:int) -> int =
   let _f = gc_fill_a64(b) in
-  let _p = gc_patch_mode(b, m, 7780, 7776, 7772) in
+  let _p = m65_gc_patch_mode(b, m, 7780, 7776, 7772) in
   7850 + ((_f + _p) & 0);
 
 effect(mmap)
-fn gc_build_w32(b:int) -> int =
+fn m65_gc_build_w32(b:int) -> int =
   let _f = gc_fill_w32(b) in
   7581 + (_f & 0);
 
@@ -3835,14 +3835,14 @@ fn gc_path_w32(p:int) -> int =
   p + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _b13 + _b14 + _b15 + _b16 + _b17 + _b18 + _b19 + _b20 + _b21 + _b22 + _b23 + _b24) & 0);
 
 effect(mmap)
-fn gc_path(p:int, arch:int, m:int) -> int =
+fn m65_gc_path(p:int, arch:int, m:int) -> int =
   (arch == 2) ? gc_path_w32(p) :
   let _q = (arch == 0) ? gc_path_x64(p) : gc_path_a64(p) in
   let _m = gc_sb(p, 21, 48 + m) in
   _q + (_m & 0);
 
 effect(mmap)
-fn gc_ok_msg(p:int) -> int =
+fn m65_gc_ok_msg(p:int) -> int =
   let _b0 = gc_sb(p, 0, 71) in
   let _b1 = gc_sb(p, 1, 83) in
   let _b2 = gc_sb(p, 2, 69) in
@@ -3866,39 +3866,39 @@ fn gc_ok_msg(p:int) -> int =
 
 
 effect(mmap,write)
-fn gc_print_ok(p:int) -> int =
-  let msg = gc_ok_msg(p) in
+fn m65_gc_print_ok(p:int) -> int =
+  let msg = m65_gc_ok_msg(p) in
   let nw = sys_write(1, msg, 18) in
   (nw == 18) ? 0 : (0 - 1);
 
 effect(mmap,openat,write,fsync,close)
-fn gc_emit_arch_modes(buf:int, pbuf:int, arch:int, m:int) -> int =
-  let len = (arch == 0) ? gc_build_x64(buf, m) : gc_build_a64(buf, m) in
+fn m65_gc_emit_arch_modes(buf:int, pbuf:int, arch:int, m:int) -> int =
+  let len = (arch == 0) ? m65_gc_build_x64(buf, m) : m65_gc_build_a64(buf, m) in
   let exp_m = (arch == 0) ? 62 : 183 in
   let exp_sz = (arch == 0) ? 8787 : 7850 in
   (len != exp_sz || gc_verify_elf64(buf, exp_m, exp_sz) != 1) ? (0 - 1) :
-  gc_write_file(gc_path(pbuf, arch, m), buf, len);
+  gc_write_file(m65_gc_path(pbuf, arch, m), buf, len);
 
 effect(mmap,openat,write,fsync,close)
 fn main(argc:int) -> int =
   let mem = sys_mmap_rw(262144) in
   (mem < 0) ? sys_exit(10) :
-  let _x0 = gc_emit_arch_modes(mem + 0,      mem + 229376, 0, 0) in
-  let _x1 = gc_emit_arch_modes(mem + 16384,  mem + 229376, 0, 1) in
-  let _x2 = gc_emit_arch_modes(mem + 32768,  mem + 229376, 0, 2) in
-  let _x3 = gc_emit_arch_modes(mem + 49152,  mem + 229376, 0, 3) in
-  let _x4 = gc_emit_arch_modes(mem + 65536,  mem + 229376, 0, 4) in
-  let _x5 = gc_emit_arch_modes(mem + 81920,  mem + 229376, 0, 5) in
-  let _a0 = gc_emit_arch_modes(mem + 98304,  mem + 229376, 1, 0) in
-  let _a1 = gc_emit_arch_modes(mem + 114688, mem + 229376, 1, 1) in
-  let _a2 = gc_emit_arch_modes(mem + 131072, mem + 229376, 1, 2) in
-  let _a3 = gc_emit_arch_modes(mem + 147456, mem + 229376, 1, 3) in
-  let _a4 = gc_emit_arch_modes(mem + 163840, mem + 229376, 1, 4) in
-  let _a5 = gc_emit_arch_modes(mem + 180224, mem + 229376, 1, 5) in
-  let lw = gc_build_w32(mem + 196608) in
+  let _x0 = m65_gc_emit_arch_modes(mem + 0,      mem + 229376, 0, 0) in
+  let _x1 = m65_gc_emit_arch_modes(mem + 16384,  mem + 229376, 0, 1) in
+  let _x2 = m65_gc_emit_arch_modes(mem + 32768,  mem + 229376, 0, 2) in
+  let _x3 = m65_gc_emit_arch_modes(mem + 49152,  mem + 229376, 0, 3) in
+  let _x4 = m65_gc_emit_arch_modes(mem + 65536,  mem + 229376, 0, 4) in
+  let _x5 = m65_gc_emit_arch_modes(mem + 81920,  mem + 229376, 0, 5) in
+  let _a0 = m65_gc_emit_arch_modes(mem + 98304,  mem + 229376, 1, 0) in
+  let _a1 = m65_gc_emit_arch_modes(mem + 114688, mem + 229376, 1, 1) in
+  let _a2 = m65_gc_emit_arch_modes(mem + 131072, mem + 229376, 1, 2) in
+  let _a3 = m65_gc_emit_arch_modes(mem + 147456, mem + 229376, 1, 3) in
+  let _a4 = m65_gc_emit_arch_modes(mem + 163840, mem + 229376, 1, 4) in
+  let _a5 = m65_gc_emit_arch_modes(mem + 180224, mem + 229376, 1, 5) in
+  let lw = m65_gc_build_w32(mem + 196608) in
   ((_x0 | _x1 | _x2 | _x3 | _x4 | _x5 | _a0 | _a1 | _a2 | _a3 | _a4 | _a5) != 0) ? sys_exit(62) :
   (lw != 7581 || gc_u8(mem + 196608, 0) != 0 || gc_u8(mem + 196608, 1) != 97 ||
    gc_u8(mem + 196608, 2) != 115 || gc_u8(mem + 196608, 3) != 109 || gc_get32le(mem + 196608, 4) != 1) ? sys_exit(64) :
-  let _ww = gc_write_file(gc_path(mem + 229376, 2, 0), mem + 196608, lw) in
+  let _ww = gc_write_file(m65_gc_path(mem + 229376, 2, 0), mem + 196608, lw) in
   (_ww != 0) ? sys_exit(65) :
-  (gc_print_ok(mem + 245760) == 0) ? 0 : sys_exit(66);
+  (m65_gc_print_ok(mem + 245760) == 0) ? 0 : sys_exit(66);

@@ -124,7 +124,7 @@ fn mk_sp_reset(b:int, rate:int) -> int =
   (z0 + _r + _p) & 0;
 
 effect(mmap)
-fn sp_absorb_byte(b:int, v:int) -> int =
+fn mk_sp_absorb_byte(b:int, v:int) -> int =
   let rate = km_get32(b, 1360) in
   let pos = km_get32(b, 1364) in
   let _x = km_sb(b, pos, km_u8(b, pos) ^ (v & 255)) in
@@ -132,9 +132,9 @@ fn sp_absorb_byte(b:int, v:int) -> int =
   np == rate ? (let _f = keccak_f1600(b) in km_put32(b, 1364, 0)) : km_put32(b, 1364, np);
 
 effect(mmap)
-fn sp_absorb_step(acc:int, i:int, b:int) -> int =
+fn mk_sp_absorb_step(acc:int, i:int, b:int) -> int =
   let src = km_get32(b, 1368) in
-  let _a = sp_absorb_byte(b, km_u8(b, src + i)) in
+  let _a = mk_sp_absorb_byte(b, km_u8(b, src + i)) in
   acc + (_a & 0);
 
 effect(mmap)
@@ -196,18 +196,18 @@ fn sp_absorb_slice(b:int, src_off:int, len:int) -> int =
       let rem = len - full * 72 in
       let _bf = iterate(km_xor_blk72_step, full, _s & 0, b) in
       let _s2 = km_put32(b, 1368, src_off + full * 72) in
-      rem > 0 ? iterate(sp_absorb_step, rem, (_bf + _s2) & 0, b) : ((_bf + _s2) & 0)
+      rem > 0 ? iterate(mk_sp_absorb_step, rem, (_bf + _s2) & 0, b) : ((_bf + _s2) & 0)
     ) : (pos == 0 && len >= 136 && rate == 136) ? (
       let full = len / 136 in
       let rem = len - full * 136 in
       let _bf = iterate(km_xor_blk136_step, full, _s & 0, b) in
       let _s2 = km_put32(b, 1368, src_off + full * 136) in
-      rem > 0 ? iterate(sp_absorb_step, rem, (_bf + _s2) & 0, b) : ((_bf + _s2) & 0)
-    ) : iterate(sp_absorb_step, len, _s & 0, b)
+      rem > 0 ? iterate(mk_sp_absorb_step, rem, (_bf + _s2) & 0, b) : ((_bf + _s2) & 0)
+    ) : iterate(mk_sp_absorb_step, len, _s & 0, b)
   );
 
 effect(mmap)
-fn sp_finalize(b:int, suffix:int) -> int =
+fn mk_sp_finalize(b:int, suffix:int) -> int =
   let rate = km_get32(b, 1360) in
   let pos = km_get32(b, 1364) in
   let _p0 = km_sb(b, pos, km_u8(b, pos) ^ suffix) in
@@ -226,7 +226,7 @@ fn sp_squeeze_byte(b:int) -> int =
   (v + (_u & 0)) & 255;
 
 effect(mmap)
-fn sp_squeeze_step(acc:int, i:int, b:int) -> int =
+fn mk_sp_squeeze_step(acc:int, i:int, b:int) -> int =
   let dst = km_get32(b, 1372) in
   let _s = km_sb(b, dst + i, sp_squeeze_byte(b)) in
   acc + (_s & 0);
@@ -261,7 +261,7 @@ fn sp_squeeze_slice(b:int, dst_off:int, len:int) -> int =
     let _p = km_put32(b, 1364, rq * 8) in
     let _d = km_put32(b, 1372, roff + rq * 8) in
     let rt = rem - rq * 8 in
-    let _t = rt > 0 ? iterate(sp_squeeze_step, rt, (_p + _d) & 0, b) : 0 in
+    let _t = rt > 0 ? iterate(mk_sp_squeeze_step, rt, (_p + _d) & 0, b) : 0 in
     (_b + _q + _p + _d + _t) & 0
   ) : (
     ((pos & 7) == 0 && (len & 7) == 0 && pos + len < rate) ? (
@@ -269,7 +269,7 @@ fn sp_squeeze_slice(b:int, dst_off:int, len:int) -> int =
       km_put32(b, 1364, pos + len) + (_r & 0)
     ) : (
       let _d = km_put32(b, 1372, dst_off) in
-      iterate(sp_squeeze_step, len, _d & 0, b)
+      iterate(mk_sp_squeeze_step, len, _d & 0, b)
     )
   );
 
@@ -278,7 +278,7 @@ effect(mmap)
 fn sha3_256_slice(b:int, src_off:int, len:int, dst_off:int) -> int =
   let _0 = mk_sp_reset(b, 136) in
   let _1 = sp_absorb_slice(b, src_off, len) in
-  let _2 = sp_finalize(b, 6) in
+  let _2 = mk_sp_finalize(b, 6) in
   sp_squeeze_slice(b, dst_off, 32);
 
 // SHA3-512(src_off[0..len]) -> dst_off[0..64]
@@ -286,7 +286,7 @@ effect(mmap)
 fn sha3_512_slice(b:int, src_off:int, len:int, dst_off:int) -> int =
   let _0 = mk_sp_reset(b, 72) in
   let _1 = sp_absorb_slice(b, src_off, len) in
-  let _2 = sp_finalize(b, 6) in
+  let _2 = mk_sp_finalize(b, 6) in
   sp_squeeze_slice(b, dst_off, 64);
 
 // SHA3-512(a[0..len_a] || b[0..len_b]) -> dst_off[0..64]
@@ -295,7 +295,7 @@ fn sha3_512_two(b:int, a_off:int, a_len:int, b_off:int, b_len:int, dst_off:int) 
   let _0 = mk_sp_reset(b, 72) in
   let _1 = sp_absorb_slice(b, a_off, a_len) in
   let _2 = sp_absorb_slice(b, b_off, b_len) in
-  let _3 = sp_finalize(b, 6) in
+  let _3 = mk_sp_finalize(b, 6) in
   sp_squeeze_slice(b, dst_off, 64);
 
 // SHAKE256(a[0..a_len] || b[0..b_len]) -> dst_off[0..32]
@@ -304,7 +304,7 @@ fn shake256_two_32(b:int, a_off:int, a_len:int, b_off:int, b_len:int, dst_off:in
   let _0 = mk_sp_reset(b, 136) in
   let _1 = sp_absorb_slice(b, a_off, a_len) in
   let _2 = sp_absorb_slice(b, b_off, b_len) in
-  let _3 = sp_finalize(b, 31) in
+  let _3 = mk_sp_finalize(b, 31) in
   sp_squeeze_slice(b, dst_off, 32);
 
 // ---- Helper byte copy / eq / mod q=3329 ----
@@ -645,9 +645,9 @@ effect(mmap)
 fn sample_ntt(b:int, rho_off:int, j_byte:int, i_byte:int, poff:int) -> int =
   let _0 = mk_sp_reset(b, 168) in
   let _1 = sp_absorb_slice(b, rho_off, 32) in
-  let _2 = sp_absorb_byte(b, j_byte) in
-  let _3 = sp_absorb_byte(b, i_byte) in
-  let _4 = sp_finalize(b, 31) in
+  let _2 = mk_sp_absorb_byte(b, j_byte) in
+  let _3 = mk_sp_absorb_byte(b, i_byte) in
+  let _4 = mk_sp_finalize(b, 31) in
   iterate(sample_ntt_outer, 6, poff | ((_0 + _1 + _2 + _3 + _4) & 0), b) & 0;
 
 // ---- SamplePolyCBD_2 (FIPS 203 Algorithm 8, eta=2) ----
@@ -669,8 +669,8 @@ effect(mmap)
 fn sample_cbd2(b:int, sigma_off:int, n_byte:int, poff:int) -> int =
   let _0 = mk_sp_reset(b, 136) in
   let _1 = sp_absorb_slice(b, sigma_off, 32) in
-  let _2 = sp_absorb_byte(b, n_byte) in
-  let _3 = sp_finalize(b, 31) in
+  let _2 = mk_sp_absorb_byte(b, n_byte) in
+  let _3 = mk_sp_finalize(b, 31) in
   let _4 = sp_squeeze_slice(b, 28672, 128) in
   iterate(cbd2_step, 128, poff + ((_0 + _1 + _2 + _3 + _4) & 0), b) & 0;
 
@@ -906,8 +906,8 @@ effect(mmap)
 fn mlkem1024_keygen(b:int) -> int =
   let _g0 = mk_sp_reset(b, 72) in
   let _g1 = sp_absorb_slice(b, 840, 32) in
-  let _g2 = sp_absorb_byte(b, 4) in
-  let _g3 = sp_finalize(b, 6) in
+  let _g2 = mk_sp_absorb_byte(b, 4) in
+  let _g3 = mk_sp_finalize(b, 6) in
   let _g4 = sp_squeeze_slice(b, 1032, 64) in
   let _cr = km_copy(b, 1032, 936, 32) in
   let _cs = km_copy(b, 1064, 968, 32) in
