@@ -37,7 +37,41 @@ def run_engine(args: list[str]) -> subprocess.CompletedProcess:
     )
 
 
+def verify_std_sha256sums() -> int:
+    """Guard against silent truncation or drift in std/SHA256SUMS."""
+    std_dir = ROOT / "std"
+    sums_path = std_dir / "SHA256SUMS"
+    assert sums_path.is_file(), f"missing {sums_path}"
+    entries: dict[str, str] = {}
+    for lineno, raw in enumerate(sums_path.read_text().splitlines(), 1):
+        line = raw.strip()
+        if not line:
+            continue
+        parts = line.split()
+        assert len(parts) == 2 and len(parts[0]) == 64, (
+            f"malformed std/SHA256SUMS line {lineno}: {raw!r}"
+        )
+        digest, name = parts
+        assert name not in entries, f"duplicate std/SHA256SUMS entry: {name}"
+        entries[name] = digest
+    assert len(entries) >= 265, (
+        f"std/SHA256SUMS truncated: {len(entries)} entries (< 265)"
+    )
+    on_disk = sorted(p.name for p in std_dir.glob("*.gs"))
+    missing = [name for name in on_disk if name not in entries]
+    assert not missing, f"std/SHA256SUMS missing {len(missing)} .gs file(s): {missing[:5]}"
+    for name, expected in entries.items():
+        target = std_dir / name
+        assert target.is_file(), f"std/SHA256SUMS references missing file: {name}"
+        actual = hashlib.sha256(target.read_bytes()).hexdigest()
+        assert actual == expected, (
+            f"std/SHA256SUMS mismatch for {name}: expected {expected}, got {actual}"
+        )
+    return len(entries)
+
+
 def main() -> None:
+    sums_count = verify_std_sha256sums()
     compile_engine()
     st = run_engine(["--selftest"])
     assert st.returncode == 0, f"selftest rc={st.returncode} out={st.stdout!r} err={st.stderr!r}"
@@ -62,7 +96,7 @@ def main() -> None:
                 assert b"SCHEMA_OK" in res.stdout, f"{fmt} missing SCHEMA_OK: {res.stdout!r}"
             else:
                 assert res.returncode != 0, f"{fmt} negative unexpectedly passed: {body!r}"
-    print(f"TEST_STD_SCHEMA_ENGINE=PASS selftest=20/20 vectors={len(vectors)}/{len(vectors)} sha256={hashlib.sha256(ELF_PATH.read_bytes()).hexdigest()[:16]}")
+    print(f"TEST_STD_SCHEMA_ENGINE=PASS sums={sums_count} selftest=20/20 vectors={len(vectors)}/{len(vectors)} sha256={hashlib.sha256(ELF_PATH.read_bytes()).hexdigest()[:16]}")
 
 
 if __name__ == "__main__":
