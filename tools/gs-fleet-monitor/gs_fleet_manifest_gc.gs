@@ -2207,8 +2207,142 @@ fn fg_do_so_audit(mem:int) -> int =
     )
   );
 
+// --- Native pure-GS zero-libc --project-namespace-audit (server-storage-gc-project-namespace) ---
+effect(mmap) fn fg_eq_pn_audit(p:int) -> int =
+  fg_ub(p,0)==45 && fg_ub(p,1)==45 && fg_ub(p,2)==112 && fg_ub(p,3)==114 &&
+  fg_ub(p,4)==111 && fg_ub(p,5)==106 && fg_ub(p,6)==101 && fg_ub(p,7)==99 &&
+  fg_ub(p,8)==116 && fg_ub(p,9)==45 && fg_ub(p,10)==110 && fg_ub(p,11)==97 &&
+  fg_ub(p,12)==109 && fg_ub(p,13)==101 && fg_ub(p,14)==115 && fg_ub(p,15)==112 &&
+  fg_ub(p,16)==97 && fg_ub(p,17)==99 && fg_ub(p,18)==101 && fg_ub(p,19)==45 &&
+  fg_ub(p,20)==97 && fg_ub(p,21)==117 && fg_ub(p,22)==100 && fg_ub(p,23)==105 &&
+  fg_ub(p,24)==116 && fg_ub(p,25)==0 ? 1 : 0;
+
+effect(mmap) fn fg_eq_pn_chk(p:int) -> int =
+  fg_ub(p,0)==45 && fg_ub(p,1)==45 && fg_ub(p,2)==112 && fg_ub(p,3)==114 &&
+  fg_ub(p,4)==111 && fg_ub(p,5)==106 && fg_ub(p,6)==101 && fg_ub(p,7)==99 &&
+  fg_ub(p,8)==116 && fg_ub(p,9)==45 && fg_ub(p,10)==110 && fg_ub(p,11)==97 &&
+  fg_ub(p,12)==109 && fg_ub(p,13)==101 && fg_ub(p,14)==115 && fg_ub(p,15)==112 &&
+  fg_ub(p,16)==97 && fg_ub(p,17)==99 && fg_ub(p,18)==101 && fg_ub(p,19)==45 &&
+  fg_ub(p,20)==99 && fg_ub(p,21)==104 && fg_ub(p,22)==101 && fg_ub(p,23)==99 &&
+  fg_ub(p,24)==107 && fg_ub(p,25)==45 && fg_ub(p,26)==112 && fg_ub(p,27)==97 &&
+  fg_ub(p,28)==116 && fg_ub(p,29)==104 && fg_ub(p,30)==0 ? 1 : 0;
+
+effect(mmap) fn fg_put_pn_root(b:int) -> int =
+  // "/srv/projects\0" (13 bytes + NUL)
+  let _a = fg_sb(b,0,47)+fg_sb(b,1,115)+fg_sb(b,2,114)+fg_sb(b,3,118)+fg_sb(b,4,47)+
+           fg_sb(b,5,112)+fg_sb(b,6,114)+fg_sb(b,7,111)+fg_sb(b,8,106)+fg_sb(b,9,101)+
+           fg_sb(b,10,99)+fg_sb(b,11,116)+fg_sb(b,12,115)+fg_sb(b,13,0) in
+  13 + (_a & 0);
+
+effect(mmap) fn fg_pn_is_allowed_file(np:int, nl:int) -> int =
+  let a1 = nl == 9 && fg_ub(np,0)==65 && fg_ub(np,1)==71 && fg_ub(np,2)==69 &&
+           fg_ub(np,3)==78 && fg_ub(np,4)==84 && fg_ub(np,5)==83 && fg_ub(np,6)==46 &&
+           fg_ub(np,7)==109 && fg_ub(np,8)==100 ? 1 : 0 in
+  let a2 = nl == 16 && fg_ub(np,0)==65 && fg_ub(np,1)==71 && fg_ub(np,2)==69 &&
+           fg_ub(np,3)==78 && fg_ub(np,4)==84 && fg_ub(np,5)==95 && fg_ub(np,6)==66 &&
+           fg_ub(np,7)==65 && fg_ub(np,8)==67 && fg_ub(np,9)==75 && fg_ub(np,10)==76 &&
+           fg_ub(np,11)==79 && fg_ub(np,12)==71 && fg_ub(np,13)==46 && fg_ub(np,14)==109 &&
+           fg_ub(np,15)==100 ? 1 : 0 in
+  a1 == 1 || a2 == 1 ? 1 : 0;
+
+effect(mmap, fs_ro, fs_rw, openat, read, close, getdents64, time)
+fn fg_pn_check_path(path:int, mem:int) -> int =
+  let ref = mem + 350000 in let _r = fg_put_pn_root(ref) in
+  fg_cstr_eq(path, ref + (_r & 0), mem + 350128) == 0 ? (
+    let w = sys_write(1, "PN_CHECK=BLOCKED_ALLOWLIST\n", 27) in 78 + (w & 0)
+  ) : (
+    let sb = mem + 350256 in let lr = sys_lstat(path, sb) in
+    lr == 0 && fg_s_is_lnk(sb) == 1 ? (
+      let w = sys_write(1, "PN_CHECK=BLOCKED_SYMLINK\n", 25) in 79 + (w & 0)
+    ) : (
+      let w = sys_write(1, "PN_CHECK=SAFE\n", 14) in 0 + (w & 0)
+    )
+  );
+
+effect(mmap, fs_ro, fs_rw, openat, read, close, getdents64, time)
+fn fg_pn_entry_step(off:int, i:int, cfg:int) -> int =
+  let nb = buf_u64(cfg, 8) in
+  off + 19 >= nb ? nb : (
+    let db = buf_u64(cfg, 0) in
+    let rl = fg_u16(db, off + 16) in
+    rl < 20 || off + rl > nb ? nb : (
+      let np = db + off + 19 in let nl = fg_cstr_len(np) in
+      let z = fg_ub(np, 0) == 46 ? 0 : (
+        let mem = buf_u64(cfg, 16) in
+        let fp = mem + 350512 in let sb = mem + 350256 in
+        let _j = fg_join2(fp, mem + 350000, 13, np, nl, mem + 350128) in
+        let lr = sys_lstat(fp + (_j & 0), sb) in
+        lr != 0 ? 0 : (
+          let is_l = fg_s_is_lnk(sb) in
+          let is_d = is_l == 0 ? fg_s_is_dir(sb) : 0 in
+          let is_r = is_l == 0 && is_d == 0 ? fg_tm_s_is_reg(sb) : 0 in
+          is_l == 1 || is_d == 1 ? buf_set_u64(mem, 351000, buf_u64(mem, 351000) + 1) : (
+            is_r == 1 ? (
+              let alw = fg_pn_is_allowed_file(np, nl) in
+              let now = buf_u64(cfg, 24) in let mt = buf_u64(sb, 88) in
+              let age = now > mt ? now - mt : 0 in
+              alw == 1 || age < 600 ? buf_set_u64(mem, 351000, buf_u64(mem, 351000) + 1) : (
+                let ob = mem + 351200 in
+                let _p0 = sys_write(1, "QUARANTINE_CANDIDATE file=", 26) in
+                let _p1 = sys_write(1, np, nl) in
+                let _p2 = sys_write(1, " age=", 5) in
+                let l1 = fg_wr_dec_f(ob, 0, age, mem + 350128) in
+                let _nl = fg_sb(ob, l1, 115) + fg_sb(ob, l1 + 1, 10) in
+                let _p3 = sys_write(1, ob + ((_p0 + _p1 + _p2 + _nl) & 0), l1 + 2) in
+                buf_set_u64(mem, 351008, buf_u64(mem, 351008) + 1) + (_p3 & 0)
+              )
+            ) : 0
+          )
+        )
+      ) in
+      off + rl + (z & 0)
+    )
+  );
+
+effect(mmap, fs_ro, fs_rw, openat, read, close, getdents64, time)
+fn fg_pn_batch_step(acc:int, i:int, cfg:int) -> int =
+  let dfd = buf_u64(cfg, 32) in let db = buf_u64(cfg, 0) in
+  let nb = sys_getdents64(dfd, db, 16384) in
+  nb <= 0 ? acc : (
+    let _z = buf_set_u64(cfg, 8, nb) in
+    let _s = iterate(fg_pn_entry_step, 512, 0, cfg + (_z & 0)) in
+    acc + 1 + (_s & 0)
+  );
+
+effect(mmap, fs_ro, fs_rw, openat, read, close, getdents64, time)
+fn fg_do_pn_audit(mem:int) -> int =
+  let root = mem + 350000 in let dsb = mem + 350256 in
+  let _pr = fg_put_pn_root(root) in
+  let lr = sys_lstat(root + (_pr & 0), dsb) in
+  lr < 0 || fg_s_is_lnk(dsb) == 1 ? (
+    let w = sys_write(2, "PROJECT_NAMESPACE_BLOCKED\n", 26) in 79 + (w & 0)
+  ) : (
+    let dfd = sys_openat(0 - 100, root, 196608, 0) in
+    dfd < 0 ? (let w = sys_write(2, "PROJECT_NAMESPACE_OPEN_FAILED\n", 30) in 79 + (w & 0)) : (
+      let ts = mem + 350400 in let _ct = sys_clock_gettime(0, ts) in
+      let _z = buf_set_u64(mem, 351000, 0) + buf_set_u64(mem, 351008, 0) in
+      let cfg = mem + 350160 in
+      let _c = buf_set_u64(cfg,0,mem+352000)+buf_set_u64(cfg,8,0)+buf_set_u64(cfg,16,mem)+buf_set_u64(cfg,24,buf_u64(ts,0))+buf_set_u64(cfg,32,dfd) in
+      let _bs = iterate(fg_pn_batch_step, 16, 0, cfg + ((_ct + _z + _c) & 0)) in
+      let _cl = sys_close(dfd) in
+      let ob = mem + 351200 in
+      let _p0 = sys_write(1, "PROJECT_NAMESPACE_GS_AUDIT=OK root=/srv/projects keep=", 54) in
+      let l1 = fg_wr_dec_f(ob, 0, buf_u64(mem, 351000), mem + 350128) in
+      let _p1 = sys_write(1, ob + ((_bs + _cl + _p0) & 0), l1) in
+      let _p2 = sys_write(1, " quarantine_candidates=", 23) in
+      let l2 = fg_wr_dec_f(ob, 0, buf_u64(mem, 351008), mem + 350128) in
+      let _p3 = sys_write(1, ob + ((_p1 + _p2) & 0), l2) in
+      let w = sys_write(1, " wt_move=0 review=0\n", 20 + (_p3 & 0)) in
+      w == 20 ? 0 : 1
+    )
+  );
+
 effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time, fork, execve, wait4, exit_group)
 fn fg_run_default_or_fsgc(argc:int, mem:int) -> int =
+  let is_pc = argc >= 3 ? fg_eq_pn_chk(cli_argv_ptr(1)) : 0 in
+  is_pc == 1 ? sys_exit(fg_pn_check_path(cli_argv_ptr(2), mem)) : (
+  let is_pa = argc >= 2 ? fg_eq_pn_audit(cli_argv_ptr(1)) : 0 in
+  is_pa == 1 ? sys_exit(fg_do_pn_audit(mem)) : (
   let is_sc = argc >= 3 ? fg_eq_so_chk(cli_argv_ptr(1)) : 0 in
   is_sc == 1 ? sys_exit(fg_so_check_path(cli_argv_ptr(2), mem)) : (
   let is_sa = argc >= 2 ? fg_eq_so_audit(cli_argv_ptr(1)) : 0 in
@@ -2242,6 +2376,8 @@ fn fg_run_default_or_fsgc(argc:int, mem:int) -> int =
       let w = sys_write(1, ob + ((u0 + u1 + cl) & 0), ml) in
       sys_exit(w == ml ? 0 : 1)
     )
+  )
+  )
   )
   )
   )
