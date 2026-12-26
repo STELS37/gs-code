@@ -52,14 +52,21 @@ Meanwhile, the compiled computation body itself (`0x4f3: 48 01 0c 24`, `add QWOR
 
 ## 3. Verification (`scripts/test-frame-abi-signed-i64-proto.py`)
 
+Registered in `ci/mandatory-checks.json` as `test-frame-abi-signed-i64-proto` (runnable via `python3 scripts/verify-mandatory-catalog.py --run-check test-frame-abi-signed-i64-proto`, read-only against live `selfhost-pure-gs/bin/gs_driver_p3.elf`).
+
 Run:
 
 ```sh
 python3 scripts/test-frame-abi-signed-i64-proto.py
 ```
 
-The test verifies:
-- `2/2` deterministic rebuild of the default Frame-ABI v1 `add2.elf` (`1,859 B`)
-- Non-negative fail-closed compatibility (`0`, `2+3`, `UINT32_MAX`, `UINT32_MAX+1`, `UINT32_MAX+UINT32_MAX`, and `rc=3` on `-1`, `-5`, `4294967296`, `INT64_MAX`, `INT64_MIN`)
-- `2/2` deterministic rebuild of the isolated signed-`i64` proto ELF64 (with zero mutation of live `gs_driver_p3.elf`)
-- Signed `i64` regression vectors: `0`, `-1`, `-5`, `add2(-5, 3) == -2`, `add2(-5, -3) == -8`, `INT64_MAX`, `INT64_MIN`, `INT64_MAX - 1`, `INT64_MIN + 1`, `4294967296`
+The test verifies (`GS-FRAME-ABI-SIGNED-I64-OPTIN-AND-CI`):
+- Exact pinning of the 17-byte `U32_SCALAR2_GUARD` decimal sequence in `src/selfhost/record-instruction-atlas.gs:58`
+- 2-context rule from `ci/platform-capabilities.json` (`min_independent_contexts == 2`) across two independent contexts in `universality_matrix`:
+  - **`servers_and_db`**: `fn db_ledger_apply(balance: int, delta: int) -> int = balance + delta;` (`bytes=1859`, `dsha=865edfebb52e`, `psha=7edae5fa229f`)
+  - **`games`**: `fn game_hp_step(hp: int, dmg: int) -> int = hp - dmg;` (`bytes=1859`, `dsha=411e6207b9bb`, `psha=a5cefa658be5`)
+- Per context:
+  - `2/2` deterministic rebuild of the default Frame-ABI v1 ELF64 (`1,859 B`)
+  - Default unsigned `u32` compatibility: `5/5` non-negative cases `rc=0` and `6/6` negative / `> UINT32_MAX` cases fail-closed with `rc=3` and empty stdout
+  - `2/2` deterministic rebuild of the isolated signed-`i64` proto ELF64 (with zero mutation of live `gs_driver_p3.elf`)
+  - `15/15` signed `i64` boundary & two's complement wraparound vectors per context (`30/30` total): `0`, `-1`, `UINT32_MAX`, `UINT32_MAX + 1`, `INT64_MAX`, `INT64_MIN`, `INT64_MAX - 1`, `INT64_MIN + 1`, overflow/underflow wraparound (`INT64_MAX + 1 == INT64_MIN`, `INT64_MIN - 1 == INT64_MAX`, `INT64_MIN + INT64_MIN == 0`, `INT64_MAX + INT64_MAX == -2`, `0 - INT64_MIN == INT64_MIN`, `-1 - INT64_MAX == INT64_MIN`)
