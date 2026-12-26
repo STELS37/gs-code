@@ -255,8 +255,7 @@ fn sol_q(x:int) -> int =
   let x2 = (x1 & 8388607) + (t2 << 13) - t2 in
   let t3 = x2 >> 23 in
   let x3 = (x2 & 8388607) + (t3 << 13) - t3 in
-  let x4 = x3 >= 8380417 ? x3 - 8380417 : (x3 < 0 ? x3 + 8380417 : x3) in
-  x4 >= 8380417 ? x4 - 8380417 : (x4 < 0 ? x4 + 8380417 : x4);
+  x3 >= 8380417 ? x3 - 8380417 : x3;
 
 fn sub_q(x:int) -> int = x >= 8380417 ? x - 8380417 : x;
 
@@ -285,18 +284,15 @@ fn ntt_bfly2_step(acc:int, p_off:int, b:int) -> int =
 
 effect(mmap)
 fn ntt_bfly1_step(acc:int, grp:int, b:int) -> int =
-  let poff = md_get32(b, 1824) in
-  let k = md_get32(b, 1816) + 1 in
-  let _0 = md_put32(b, 1816, k) in
-  let zeta = md_get32(b, 2048 + k * 4) in
-  let o = poff + grp * 8 in
+  let zeta = md_get32(b, 2560 + grp * 4) in
+  let o = acc + grp * 8 in
   let w = buf_u64(b, o) in
   let u = w & 4294967295 in
   let t = sol_q(zeta * ((w >> 32) & 4294967295)) in
   let s = sub_q(u + t) in
   let d = u < t ? u - t + 8380417 : u - t in
   let _1 = buf_set_u64(b, o, s | (d << 32)) & 0 in
-  acc + ((_0 + _1) & 0);
+  acc + _1;
 
 effect(mmap)
 fn ntt_grp_step(acc:int, grp:int, b:int) -> int =
@@ -325,7 +321,7 @@ fn poly_ntt(b:int, poff:int) -> int =
   let _4 = ntt_stage(b, 8, 16) in
   let _5 = ntt_stage(b, 4, 32) in
   let _6 = ntt_stage(b, 2, 64) in
-  let _7 = iterate(ntt_bfly1_step, 128, 0, b) in
+  let _7 = iterate(ntt_bfly1_step, 128, poff, b) in
   (_p+_k+_0+_1+_2+_3+_4+_5+_6+_7) & 0;
 
 effect(mmap)
@@ -352,18 +348,15 @@ fn inv_bfly2_step(acc:int, p_off:int, b:int) -> int =
 
 effect(mmap)
 fn inv_bfly1_step(acc:int, grp:int, b:int) -> int =
-  let poff = md_get32(b, 1824) in
-  let k = md_get32(b, 1816) - 1 in
-  let _0 = md_put32(b, 1816, k) in
-  let zeta = 8380417 - md_get32(b, 2048 + k * 4) in
-  let o = poff + grp * 8 in
+  let zeta = 8380417 - md_get32(b, 3068 - grp * 4) in
+  let o = acc + grp * 8 in
   let w = buf_u64(b, o) in
   let t = w & 4294967295 in
   let v = (w >> 32) & 4294967295 in
   let s = sub_q(t + v) in
   let d = sol_q(zeta * (t < v ? t - v + 8380417 : t - v)) in
   let _1 = buf_set_u64(b, o, s | (d << 32)) & 0 in
-  acc + ((_0 + _1) & 0);
+  acc + _1;
 
 effect(mmap)
 fn inv_grp_step(acc:int, grp:int, b:int) -> int =
@@ -393,8 +386,8 @@ fn inv_scale_step(acc:int, i:int, b:int) -> int =
 effect(mmap)
 fn poly_inv_ntt(b:int, poff:int) -> int =
   let _p = md_put32(b, 1824, poff) in
-  let _k = md_put32(b, 1816, 256) in
-  let _0 = iterate(inv_bfly1_step, 128, 0, b) in
+  let _k = md_put32(b, 1816, 128) in
+  let _0 = iterate(inv_bfly1_step, 128, poff, b) in
   let _1 = inv_stage(b, 2, 64) in
   let _2 = inv_stage(b, 4, 32) in
   let _3 = inv_stage(b, 8, 16) in
@@ -417,7 +410,7 @@ fn poly_copy(b:int, src:int, dst:int) -> int = md_copy(b, src, dst, 1024);
 
 effect(mmap)
 fn poly_mul_acc_step(acc:int, i:int, b:int) -> int =
-  let a = md_get32(b, 1800) in let c = md_get32(b, 1804) in let d = md_get32(b, 1824) in
+  let a = acc & 262143 in let c = (acc >> 18) & 262143 in let d = (acc >> 36) & 262143 in
   let o = i * 8 in
   let aw = buf_u64(b, a + o) in
   let cw = buf_u64(b, c + o) in
@@ -429,12 +422,11 @@ fn poly_mul_acc_step(acc:int, i:int, b:int) -> int =
 
 effect(mmap)
 fn poly_mul_acc(b:int, a:int, c:int, d:int) -> int =
-  let _0 = md_put32(b, 1800, a) in let _1 = md_put32(b, 1804, c) in let _2 = md_put32(b, 1824, d) in
-  iterate(poly_mul_acc_step, 128, (_0+_1+_2) & 0, b);
+  iterate(poly_mul_acc_step, 128, a | (c << 18) | (d << 36), b);
 
 effect(mmap)
 fn poly_mul_step(acc:int, i:int, b:int) -> int =
-  let a = md_get32(b, 1800) in let c = md_get32(b, 1804) in let d = md_get32(b, 1824) in
+  let a = acc & 262143 in let c = (acc >> 18) & 262143 in let d = (acc >> 36) & 262143 in
   let o = i * 8 in
   let aw = buf_u64(b, a + o) in
   let cw = buf_u64(b, c + o) in
@@ -445,12 +437,11 @@ fn poly_mul_step(acc:int, i:int, b:int) -> int =
 
 effect(mmap)
 fn poly_mul_ntt(b:int, a:int, c:int, d:int) -> int =
-  let _0 = md_put32(b, 1800, a) in let _1 = md_put32(b, 1804, c) in let _2 = md_put32(b, 1824, d) in
-  iterate(poly_mul_step, 128, (_0+_1+_2) & 0, b);
+  iterate(poly_mul_step, 128, a | (c << 18) | (d << 36), b);
 
 effect(mmap)
 fn poly_add_step(acc:int, i:int, b:int) -> int =
-  let a = md_get32(b, 1800) in let d = md_get32(b, 1824) in
+  let a = acc & 262143 in let d = (acc >> 18) & 262143 in
   let o = i * 8 in
   let aw = buf_u64(b, a + o) in
   let dw = buf_u64(b, d + o) in
@@ -461,8 +452,7 @@ fn poly_add_step(acc:int, i:int, b:int) -> int =
 
 effect(mmap)
 fn poly_add_to(b:int, d:int, a:int) -> int =
-  let _0 = md_put32(b, 1800, a) in let _1 = md_put32(b, 1824, d) in
-  iterate(poly_add_step, 128, (_0+_1) & 0, b);
+  iterate(poly_add_step, 128, a | (d << 18), b);
 
 effect(mmap)
 fn poly_sub_step(acc:int, i:int, b:int) -> int =

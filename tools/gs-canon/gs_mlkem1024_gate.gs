@@ -323,7 +323,7 @@ fn poly_set(b:int, poff:int, idx:int, val:int) -> int = km_put16(b, poff + idx *
 // ---- Fast Barrett / branch-free reduction mod q = 3329 ----
 fn barrett_km(x:int) -> int =
   let r = x - ((x * 20159) >> 26) * 3329 in
-  r >= 3329 ? r - 3329 : (r < 0 ? r + 3329 : r);
+  r < 0 ? r + 3329 : r;
 
 fn sub_q_km(x:int) -> int = x >= 3329 ? x - 3329 : x;
 
@@ -351,6 +351,36 @@ fn ntt_bfly2_step(acc:int, p_off:int, b:int) -> int =
   acc + ((_0 + _1) & 0);
 
 effect(mmap)
+fn ntt_bfly4_step(acc:int, p_off:int, b:int) -> int =
+  let poff = acc & 131071 in
+  let start = (acc >> 17) & 255 in
+  let len = (acc >> 25) & 255 in
+  let zeta = (acc >> 33) & 4095 in
+  let o0 = poff + (start + p_off * 4) * 2 in
+  let o1 = o0 + len * 2 in
+  let uw = buf_u64(b, o0) in
+  let vw = buf_u64(b, o1) in
+  let u0 = uw & 65535 in
+  let u1 = (uw >> 16) & 65535 in
+  let u2 = (uw >> 32) & 65535 in
+  let u3 = (uw >> 48) & 65535 in
+  let t0 = barrett_km(zeta * (vw & 65535)) in
+  let t1 = barrett_km(zeta * ((vw >> 16) & 65535)) in
+  let t2 = barrett_km(zeta * ((vw >> 32) & 65535)) in
+  let t3 = barrett_km(zeta * ((vw >> 48) & 65535)) in
+  let s0 = sub_q_km(u0 + t0) in
+  let s1 = sub_q_km(u1 + t1) in
+  let s2 = sub_q_km(u2 + t2) in
+  let s3 = sub_q_km(u3 + t3) in
+  let d0 = u0 < t0 ? u0 - t0 + 3329 : u0 - t0 in
+  let d1 = u1 < t1 ? u1 - t1 + 3329 : u1 - t1 in
+  let d2 = u2 < t2 ? u2 - t2 + 3329 : u2 - t2 in
+  let d3 = u3 < t3 ? u3 - t3 + 3329 : u3 - t3 in
+  let _0 = buf_set_u64(b, o0, s0 | (s1 << 16) | (s2 << 32) | (s3 << 48)) & 0 in
+  let _1 = buf_set_u64(b, o1, d0 | (d1 << 16) | (d2 << 32) | (d3 << 48)) & 0 in
+  acc + ((_0 + _1) & 0);
+
+effect(mmap)
 fn ntt_start_step(acc:int, grp:int, b:int) -> int =
   let poff = km_get32(b, 1392) in
   let len = km_get32(b, 1376) in
@@ -359,7 +389,7 @@ fn ntt_start_step(acc:int, grp:int, b:int) -> int =
   let zeta = km_get32(b, 1600 + k * 4) in
   let _2 = km_put32(b, 1384, k + 1) in
   let meta = poff | (start << 17) | (len << 25) | (zeta << 33) in
-  let _r = iterate(ntt_bfly2_step, len >> 1, meta, b) in
+  let _r = len >= 4 ? iterate(ntt_bfly4_step, len >> 2, meta, b) : iterate(ntt_bfly2_step, len >> 1, meta, b) in
   acc + ((_2 + _r) & 0);
 
 effect(mmap)
@@ -404,6 +434,36 @@ fn inv_bfly2_step(acc:int, p_off:int, b:int) -> int =
   acc + ((_0 + _1) & 0);
 
 effect(mmap)
+fn inv_bfly4_step(acc:int, p_off:int, b:int) -> int =
+  let poff = acc & 131071 in
+  let start = (acc >> 17) & 255 in
+  let len = (acc >> 25) & 255 in
+  let zeta = (acc >> 33) & 4095 in
+  let o0 = poff + (start + p_off * 4) * 2 in
+  let o1 = o0 + len * 2 in
+  let tw = buf_u64(b, o0) in
+  let vw = buf_u64(b, o1) in
+  let t0 = tw & 65535 in
+  let t1 = (tw >> 16) & 65535 in
+  let t2 = (tw >> 32) & 65535 in
+  let t3 = (tw >> 48) & 65535 in
+  let v0 = vw & 65535 in
+  let v1 = (vw >> 16) & 65535 in
+  let v2 = (vw >> 32) & 65535 in
+  let v3 = (vw >> 48) & 65535 in
+  let s0 = sub_q_km(t0 + v0) in
+  let s1 = sub_q_km(t1 + v1) in
+  let s2 = sub_q_km(t2 + v2) in
+  let s3 = sub_q_km(t3 + v3) in
+  let d0 = barrett_km(zeta * (v0 < t0 ? v0 - t0 + 3329 : v0 - t0)) in
+  let d1 = barrett_km(zeta * (v1 < t1 ? v1 - t1 + 3329 : v1 - t1)) in
+  let d2 = barrett_km(zeta * (v2 < t2 ? v2 - t2 + 3329 : v2 - t2)) in
+  let d3 = barrett_km(zeta * (v3 < t3 ? v3 - t3 + 3329 : v3 - t3)) in
+  let _0 = buf_set_u64(b, o0, s0 | (s1 << 16) | (s2 << 32) | (s3 << 48)) & 0 in
+  let _1 = buf_set_u64(b, o1, d0 | (d1 << 16) | (d2 << 32) | (d3 << 48)) & 0 in
+  acc + ((_0 + _1) & 0);
+
+effect(mmap)
 fn inv_start_step(acc:int, grp:int, b:int) -> int =
   let poff = km_get32(b, 1392) in
   let len = km_get32(b, 1376) in
@@ -412,7 +472,7 @@ fn inv_start_step(acc:int, grp:int, b:int) -> int =
   let zeta = km_get32(b, 1600 + k * 4) in
   let _2 = km_put32(b, 1384, k - 1) in
   let meta = poff | (start << 17) | (len << 25) | (zeta << 33) in
-  let _r = iterate(inv_bfly2_step, len >> 1, meta, b) in
+  let _r = len >= 4 ? iterate(inv_bfly4_step, len >> 2, meta, b) : iterate(inv_bfly2_step, len >> 1, meta, b) in
   acc + ((_2 + _r) & 0);
 
 effect(mmap)
@@ -456,57 +516,73 @@ fn poly_zero(b:int, poff:int) -> int =
 
 effect(mmap)
 fn poly_mul_acc_step(acc:int, i:int, b:int) -> int =
-  let a_off = km_get32(b, 1368) in
-  let b_off = km_get32(b, 1372) in
-  let d_off = km_get32(b, 1392) in
-  let o = i * 4 in
+  let a_off = acc & 131071 in
+  let b_off = (acc >> 17) & 131071 in
+  let d_off = (acc >> 34) & 131071 in
+  let o = i * 8 in
   let aw = buf_u64(b, a_off + o) in
   let bw = buf_u64(b, b_off + o) in
   let dw = buf_u64(b, d_off + o) in
   let a0 = aw & 65535 in
   let a1 = (aw >> 16) & 65535 in
+  let a2 = (aw >> 32) & 65535 in
+  let a3 = (aw >> 48) & 65535 in
   let b0 = bw & 65535 in
   let b1 = (bw >> 16) & 65535 in
-  let g = km_get32(b, 2112 + o) in
-  let c0 = barrett_km(a0 * b0 + barrett_km(a1 * b1) * g) in
+  let b2 = (bw >> 32) & 65535 in
+  let b3 = (bw >> 48) & 65535 in
+  let g0 = km_get32(b, 2112 + o) in
+  let g1 = km_get32(b, 2116 + o) in
+  let c0 = barrett_km(a0 * b0 + barrett_km(a1 * b1) * g0) in
   let c1 = barrett_km(a0 * b1 + a1 * b0) in
+  let c2 = barrett_km(a2 * b2 + barrett_km(a3 * b3) * g1) in
+  let c3 = barrett_km(a2 * b3 + a3 * b2) in
   let r0 = sub_q_km((dw & 65535) + c0) in
   let r1 = sub_q_km(((dw >> 16) & 65535) + c1) in
-  let _0 = buf_set_u64(b, d_off + o, (dw & -4294967296) | r0 | (r1 << 16)) & 0 in
+  let r2 = sub_q_km(((dw >> 32) & 65535) + c2) in
+  let r3 = sub_q_km(((dw >> 48) & 65535) + c3) in
+  let _0 = buf_set_u64(b, d_off + o, r0 | (r1 << 16) | (r2 << 32) | (r3 << 48)) & 0 in
   acc + _0;
 
 effect(mmap)
 fn poly_mul_acc(b:int, a_off:int, b_off:int, d_off:int) -> int =
-  let _0 = km_put32(b, 1368, a_off) in
-  let _1 = km_put32(b, 1372, b_off) in
-  let _2 = km_put32(b, 1392, d_off) in
-  iterate(poly_mul_acc_step, 128, (_0 + _1 + _2) & 0, b);
+  iterate(poly_mul_acc_step, 64, a_off | (b_off << 17) | (d_off << 34), b);
 
 effect(mmap)
 fn poly_add_step(acc:int, i:int, b:int) -> int =
-  let a_off = km_get32(b, 1368) in
-  let d_off = km_get32(b, 1392) in
-  let _0 = poly_set(b, d_off, i, poly_get(b, d_off, i) + poly_get(b, a_off, i)) in
-  acc + (_0 & 0);
+  let a_off = acc & 131071 in
+  let d_off = (acc >> 17) & 131071 in
+  let o = i * 8 in
+  let aw = buf_u64(b, a_off + o) in
+  let dw = buf_u64(b, d_off + o) in
+  let r0 = sub_q_km((dw & 65535) + (aw & 65535)) in
+  let r1 = sub_q_km(((dw >> 16) & 65535) + ((aw >> 16) & 65535)) in
+  let r2 = sub_q_km(((dw >> 32) & 65535) + ((aw >> 32) & 65535)) in
+  let r3 = sub_q_km(((dw >> 48) & 65535) + ((aw >> 48) & 65535)) in
+  let _0 = buf_set_u64(b, d_off + o, r0 | (r1 << 16) | (r2 << 32) | (r3 << 48)) & 0 in
+  acc + _0;
 
 effect(mmap)
 fn poly_add_to(b:int, d_off:int, a_off:int) -> int =
-  let _0 = km_put32(b, 1368, a_off) in
-  let _1 = km_put32(b, 1392, d_off) in
-  iterate(poly_add_step, 256, (_0 + _1) & 0, b);
+  iterate(poly_add_step, 64, a_off | (d_off << 17), b);
 
 effect(mmap)
 fn poly_sub_step(acc:int, i:int, b:int) -> int =
-  let a_off = km_get32(b, 1368) in
-  let d_off = km_get32(b, 1392) in
-  let _0 = poly_set(b, d_off, i, poly_get(b, d_off, i) - poly_get(b, a_off, i) + 3329) in
-  acc + (_0 & 0);
+  let a_off = acc & 131071 in
+  let d_off = (acc >> 17) & 131071 in
+  let o = i * 8 in
+  let aw = buf_u64(b, a_off + o) in
+  let dw = buf_u64(b, d_off + o) in
+  let r0 = sub_q_km((dw & 65535) - (aw & 65535) + 3329) in
+  let r1 = sub_q_km(((dw >> 16) & 65535) - ((aw >> 16) & 65535) + 3329) in
+  let r2 = sub_q_km(((dw >> 32) & 65535) - ((aw >> 32) & 65535) + 3329) in
+  let r3 = sub_q_km(((dw >> 48) & 65535) - ((aw >> 48) & 65535) + 3329) in
+  let _0 = buf_set_u64(b, d_off + o, r0 | (r1 << 16) | (r2 << 32) | (r3 << 48)) & 0 in
+  acc + _0;
 
 effect(mmap)
 fn poly_sub_from(b:int, d_off:int, a_off:int) -> int =
-  let _0 = km_put32(b, 1368, a_off) in
-  let _1 = km_put32(b, 1392, d_off) in
-  iterate(poly_sub_step, 256, (_0 + _1) & 0, b);
+  iterate(poly_sub_step, 64, a_off | (d_off << 17), b);
 
 // ---- SampleNTT (FIPS 203 Algorithm 7) ----
 effect(mmap)
