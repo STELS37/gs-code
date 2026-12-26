@@ -5061,11 +5061,11 @@ effect(mmap, write) fn gm_sr_scan_step(pos:int, _i:int, ctx:int) -> int =
       let is_open = (h1 == 1 && st_l == 4 &&
                      (buf_u64(buf + st_s, 0) & 4294967295) == 1313165391) ? 1 : 0 in
       is_open == 0 ? nxt : (
-        let h6 = gm_sr_get_col(buf, pos, le, 6, ctx + 160, out) in
-        let lk_ok = h6 == 0 ? 1 : gm_sr_is_empty(buf + buf_u64(out, 0), buf_u64(out, 8)) in
+        let h9 = gm_sr_get_col(buf, pos, le, 9, ctx + 160, out) in
+        let lk_ok = h9 == 0 ? 1 : gm_sr_is_empty(buf + buf_u64(out, 0), buf_u64(out, 8)) in
         lk_ok == 0 ? nxt : (
-          let h7 = gm_sr_get_col(buf, pos, le, 7, ctx + 160, out) in
-          let dp_ok = h7 == 0 ? 1 :
+          let h8 = gm_sr_get_col(buf, pos, le, 8, ctx + 160, out) in
+          let dp_ok = h8 == 0 ? 1 :
                       gm_sr_deps_ok(buf, n, buf_u64(out, 0), buf_u64(out, 8), ctx + 512) in
           dp_ok == 0 ? nxt : (
             let _w = sys_write(1, buf + pos, le - pos) + gm_o_nl() in
@@ -5110,6 +5110,117 @@ effect(mmap, fs_rw, read, write, close, exit_group) fn gm_do_brief_swarm(mem:int
     )
   );
 
+/// Match exact NUL-terminated "--status" CLI flag.
+effect(mmap) fn gm_brief_is_status(p:int) -> int =
+  (buf_u64(p, 0) == 8319683848551214381 && buf_byte(p, 8) == 0) ? 1 : 0;
+
+/// Return 1..5 if slice [p..p+l) matches DONE, IN_PROGRESS, REVIEW, BLOCKED, or OPEN, else 0.
+effect(mmap) fn gm_st_kind(p:int, l:int) -> int =
+  (l == 4 && (buf_u64(p, 0) & 4294967295) == 1162760004) ? 1 :
+  (l == 11 && buf_u64(p, 0) == 5928794649410883145 && (buf_u64(p, 8) & 16777215) == 5460805) ? 2 :
+  (l == 6 && (buf_u64(p, 0) & 281474976710655) == 95955094750546) ? 3 :
+  (l == 7 && (buf_u64(p, 0) & 72057594037927935) == 19216487970458690) ? 4 :
+  (l == 4 && (buf_u64(p, 0) & 4294967295) == 1313165391) ? 5 : 0;
+
+/// Scan one roadmap row and accumulate DONE/IN_PROGRESS/REVIEW/BLOCKED/OPEN/SWARM_READY counters.
+effect(mmap) fn gm_st_scan_step(pos:int, _i:int, ctx:int) -> int =
+  let buf = buf_u64(ctx, 0) in
+  let n = buf_u64(ctx, 8) in
+  pos >= n ? n : (
+    let le = gm_sr_find_ch(buf, pos, n, 10, ctx + 64) in
+    let nxt = le < n ? le + 1 : n in
+    (le > pos && buf_byte(buf, pos) != 35) ? (
+      let out = ctx + 128 in
+      let h1 = gm_sr_get_col(buf, pos, le, 1, ctx + 160, out) in
+      let k = h1 == 1 ? gm_st_kind(buf + buf_u64(out, 0), buf_u64(out, 8)) : 0 in
+      let _inc = k > 0 ? buf_set_u64(ctx, 8 + k * 8, buf_u64(ctx, 8 + k * 8) + 1) : 0 in
+      let _sr = k == 5 ? (
+        let h9 = gm_sr_get_col(buf, pos, le, 9, ctx + 160, out) in
+        let lk_ok = h9 == 0 ? 1 : gm_sr_is_empty(buf + buf_u64(out, 0), buf_u64(out, 8)) in
+        let h8 = gm_sr_get_col(buf, pos, le, 8, ctx + 160, out) in
+        let dp_ok = (lk_ok == 1 && h8 == 0) ? 1 :
+                    lk_ok == 1 ? gm_sr_deps_ok(buf, n, buf_u64(out, 0), buf_u64(out, 8), ctx + 512) : 0 in
+        dp_ok == 1 ? buf_set_u64(ctx, 56, buf_u64(ctx, 56) + 1) : 0
+      ) : 0 in
+      nxt + ((_inc + _sr) & 0)
+    ) : nxt
+  );
+
+/// Print the first line in atlas-boot.txt containing "symbols=", or "unavailable".
+effect(mmap, write) fn gm_st_doc_cov_step(pos:int, _i:int, ctx:int) -> int =
+  let buf = buf_u64(ctx, 0) in
+  let n = buf_u64(ctx, 8) in
+  let found = buf_u64(ctx, 16) in
+  (found == 1 || pos >= n) ? n : (
+    let le = gm_sr_find_ch(buf, pos, n, 10, ctx + 64) in
+    let nxt = le < n ? le + 1 : n in
+    let p_s = (pos + 10 <= le && buf_u64(buf + pos + 2, 0) == 4428002084283840883) ? pos + 2 :
+              (pos + 8 <= le && buf_u64(buf + pos, 0) == 4428002084283840883) ? pos : (0 - 1) in
+    p_s >= 0 ? (
+      let _w = sys_write(1, buf + p_s, le - p_s) + gm_o_nl() in
+      let _f = buf_set_u64(ctx, 16, 1) in
+      n + ((_w + _f) & 0)
+    ) : nxt
+  );
+
+/// Probe one AF_UNIX socket path via lstat and emit "up" or "down".
+effect(mmap, fs_rw, write) fn gm_st_emit_sock(pbuf:int, stbuf:int, is_ipc:int) -> int =
+  let _sp = is_ipc == 0 ? gm_write_sock(pbuf) :
+            gm_w3(pbuf, 7238242479528833583, 7165342650826188591, 461229749038) in
+  let ok = sys_lstat(pbuf + (_sp & 0), stbuf) >= 0 ? 1 : 0 in
+  ok == 1 ? sys_write(1, "up", 2) : sys_write(1, "down", 4);
+
+/// Handle "gs brief --status": print roadmap counts, SWARM_READY, socket status, and doc_cov.
+effect(mmap, fs_rw, read, write, close, exit_group) fn gm_do_brief_status(mem:int, argc:int, base:int, root_ptr:int) -> int =
+  argc > base + 1 ? (
+    let bad = cli_argv_ptr(base + 1) in
+    let _w = gm_err_unk_opt_brief(bad, gm_cstr_len(bad)) in
+    sys_exit(2 + (_w & 0))
+  ) : (
+    let pbuf = mem + 1024 in
+    let tbuf = mem + 4096 in
+    let sctx = mem + 2048 in
+    let rl = gm_copy_cstr_n(sctx, pbuf, root_ptr, 200) in
+    let _ap = gm_w4(pbuf + rl, 7598827579867817263, 8314045634205150831, 8097873882887713325, 1987277870) in
+    let fd = sys_openat(0 - 100, pbuf + (_ap & 0), 131072, 0) in
+    fd < 0 ? (
+      let _w = sys_write(2, "WHAT: missing evolution/atlas-roadmap.tsv\nWHY: --status requires live roadmap via O_NOFOLLOW (Invariant #2/#9)\nFIX: gs brief --root <repo_root> --status | gs-atlas sync\n", 169) in
+      sys_exit(2 + (_w & 0))
+    ) : (
+      let nr = sys_read(fd, tbuf, 58000) in
+      let _cl = sys_close(fd) in
+      nr <= 0 ? (
+        let _w = sys_write(2, "WHAT: unreadable evolution/atlas-roadmap.tsv\nWHY: --status requires non-empty roadmap TSV (Invariant #2/#9)\nFIX: gs brief --root <repo_root> --status | gs-atlas sync\n", 166) in
+        sys_exit(2 + ((_cl + _w) & 0))
+      ) : (
+        let _z0 = gm_w5(sctx, tbuf, nr, 0, 0, 0) in
+        let _z1 = gm_w3(sctx + 40, 0, 0, 0) in
+        let _sc = iterate(gm_st_scan_step, nr, 0 + ((_cl + _z0 + _z1) & 0), sctx) in
+        let tc = sctx + 192 in
+        let _o = sys_write(1, "=== GS BRIEF --STATUS ===\nROADMAP: DONE=", 40) + gu_emit_u64(1, tc, buf_u64(sctx, 16)) +
+                 sys_write(1, " IN_PROGRESS=", 13) + gu_emit_u64(1, tc, buf_u64(sctx, 24)) +
+                 sys_write(1, " REVIEW=", 8) + gu_emit_u64(1, tc, buf_u64(sctx, 32)) +
+                 sys_write(1, " BLOCKED=", 9) + gu_emit_u64(1, tc, buf_u64(sctx, 40)) +
+                 sys_write(1, " OPEN=", 6) + gu_emit_u64(1, tc, buf_u64(sctx, 48)) +
+                 sys_write(1, " SWARM_READY=", 13) + gu_emit_u64(1, tc, buf_u64(sctx, 56)) + gm_o_nl() +
+                 sys_write(1, "SOCKETS: gsd.sock=", 18) + gm_st_emit_sock(pbuf + 256, mem + 1536, 0) +
+                 sys_write(1, " gsd-ipc.sock=", 14) + gm_st_emit_sock(pbuf + 256, mem + 1536, 1) + gm_o_nl() in
+        let _bp = gm_w4(pbuf + rl, 7598827579867817263, 8314045634205150831, 8679613459470443053, 116) in
+        let bfd = sys_openat(0 - 100, pbuf + (_bp & 0), 131072, 0) in
+        let _dc = sys_write(1, "DOC_COV: ", 9) + (
+          bfd < 0 ? sys_write(1, "unavailable\n", 12) : (
+            let bnr = sys_read(bfd, tbuf, 4096) in
+            let _bcl = sys_close(bfd) in
+            let _bu = gm_w3(sctx, tbuf, bnr > 0 ? bnr : 0, 0) in
+            let _ds = bnr > 0 ? iterate(gm_st_doc_cov_step, bnr, 0 + ((_bcl + _bu) & 0), sctx) : 0 in
+            buf_u64(sctx, 16) == 1 ? (_ds & 0) : sys_write(1, "unavailable\n", 12)
+          )
+        ) in
+        sys_exit(0 + ((_sc + _o + _dc) & 0))
+      )
+    )
+  );
+
 effect(mmap, fs_rw, net_tcp, read, write, close, exit_group) fn gm_do_brief(mem:int, argc:int, base:int, root_ptr:int) -> int =
   argc <= base ? (
     let _w = sys_write(2, "WHAT: missing target for 'gs brief'\nWHY: brief requires a symbol name or file path (Invariant #9)\nFIX: gs brief <symbol_or_file>  (e.g. gs brief ga_do_check)\n", 158) in
@@ -5118,10 +5229,11 @@ effect(mmap, fs_rw, net_tcp, read, write, close, exit_group) fn gm_do_brief(mem:
     let q = cli_argv_ptr(base) in
     let ql = gm_cstr_len(q) in
     gm_brief_is_help(q) == 1 ? (
-      let _w = sys_write(1, "Usage: gs brief <symbol_or_file> | --swarm-ready\nReturns invariants, live RAM atlas matches/callers, protected zones, and one verify command.\n", 142) in
+      let _w = sys_write(1, "Usage: gs brief <symbol_or_file> | --swarm-ready | --status\nReturns invariants, live RAM atlas matches/callers, protected zones, and one verify command.\n", 153) in
       sys_exit(0 + (_w & 0))
     ) :
     gm_brief_is_swarm(q) == 1 ? gm_do_brief_swarm(mem, argc, base, root_ptr) :
+    gm_brief_is_status(q) == 1 ? gm_do_brief_status(mem, argc, base, root_ptr) :
     buf_byte(q, 0) == 45 ? (
       let _w = gm_err_unk_opt_brief(q, ql) in
       sys_exit(2 + (_w & 0))
