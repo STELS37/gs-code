@@ -103,7 +103,15 @@ if [ "$GEN_DIR_ARG" = "__LEGACY__" ]; then
 elif [ -n "$GEN_DIR_ARG" ]; then
   GEN_DIR="$GEN_DIR_ARG"
 else
-  GEN_DIR="${GS_SELFHOST_GEN_DIR:-$SCRIPT_DIR/../selfhost-pure-gs/gen}"
+  if [ -n "${GS_SELFHOST_GEN_DIR:-}" ]; then
+    GEN_DIR="$GS_SELFHOST_GEN_DIR"
+  elif [ -f "$SCRIPT_DIR/../.gs-cache/cas/native-source-inventory-builder-linux.elf" ]; then
+    GEN_DIR="$SCRIPT_DIR/../.gs-cache/cas"
+  elif [ -f "$SCRIPT_DIR/../bootstrap/stages/native-source-inventory-builder-linux.elf" ]; then
+    GEN_DIR="$SCRIPT_DIR/../bootstrap/stages"
+  else
+    GEN_DIR="$SCRIPT_DIR/../selfhost-pure-gs/gen"
+  fi
 fi
 
 SEMANTIC_LOWER="$SCRIPT_DIR/pure-gs/gs_semantic_lower_cli.elf"
@@ -170,13 +178,23 @@ PROJECTOR="$GEN_DIR/native-record-projector-linux.elf"
 EMITTER="$GEN_DIR/native-record-emitter-linux.elf"
 LINKER="$GEN_DIR/native-record-elf-linker-linux.elf"
 ATLAS="$GEN_DIR/native-record-instruction-atlas.s32"
-U8_TO_I32=$(_gs_res_elf gs_u8_to_i32le.elf)
-U32_TO_U8=$(_gs_res_elf gs_u32le_to_u8.elf)
-OD_READ=$(_gs_res_elf gs_od_read.elf)
-PACK_LE=$(_gs_res_elf gs_pack_le.elf)
-ENV_EXEC=$(_gs_res_elf gs_env_exec.elf)
+_gs_res_helper() {
+  _h="$1"
+  for _hc in "$SCRIPT_DIR/../.gs-cache/cas/$_h" "$SCRIPT_DIR/../selfhost-pure-gs/bin/$_h"; do
+    if [ -x "$_hc" ]; then
+      printf '%s\n' "$_hc"
+      return 0
+    fi
+  done
+  printf '\n'
+}
+U8_TO_I32="$(_gs_res_helper gs_u8_to_i32le.elf)"
+U32_TO_U8="$(_gs_res_helper gs_u32le_to_u8.elf)"
+OD_READ="$(_gs_res_helper gs_od_read.elf)"
+PACK_LE="$(_gs_res_helper gs_pack_le.elf)"
+ENV_EXEC="$(_gs_res_helper gs_env_exec.elf)"
 
-for f in "$BUILDER" "$RESOLVER" "$PROJECTOR" "$EMITTER" "$LINKER" "$ATLAS" "$U8_TO_I32" "$U32_TO_U8" "$OD_READ" "$PACK_LE" "$ENV_EXEC" "$SRC"; do
+for f in "$BUILDER" "$RESOLVER" "$PROJECTOR" "$EMITTER" "$LINKER" "$ATLAS" "$SRC"; do
   if [ ! -f "$f" ]; then
     echo "GS_ERR|E_MISSING_FILE|$f|check_path_or_run_bootstrap" >&2
     echo "Missing required file: $f" >&2
@@ -198,25 +216,65 @@ if [ -n "$DEPS" ]; then
   IFS="$old_ifs"
 fi
 
-FS_OPS=$(_gs_res_elf gs_fs_ops.elf)
-MKTEMP=$(_gs_res_elf gs_mktemp.elf)
-CORE_UTIL=$(_gs_res_elf gs_core_util.elf)
-WORK="$("$MKTEMP" -d "${TMPDIR:-/tmp}/gs-selfhost-XXXXXX")"
-trap '"$FS_OPS" rm -rf "$WORK"' EXIT
+FS_OPS="$(_gs_res_helper gs_fs_ops.elf)"
+MKTEMP="$(_gs_res_helper gs_mktemp.elf)"
+CORE_UTIL="$(_gs_res_helper gs_core_util.elf)"
+gs_rm_rf() { if [ -n "$FS_OPS" ]; then "$FS_OPS" rm -rf "$@"; else rm -rf "$@"; fi; }
+gs_mktemp_d() { if [ -n "$MKTEMP" ]; then "$MKTEMP" -d "$@"; else mktemp -d "$@"; fi; }
+gs_env_exec() { if [ -n "$ENV_EXEC" ]; then gs_env_exec "$@"; else env -i PATH="" "$@"; fi; }
+gs_cat() { if [ -n "$CORE_UTIL" ]; then gs_cat "$@"; else cat "$@"; fi; }
+gs_dd() { if [ -n "$CORE_UTIL" ]; then gs_dd "$@"; else dd "$@"; fi; }
+gs_u8_to_i32() {
+  if [ -n "$U8_TO_I32" ]; then
+    gs_env_exec "$U8_TO_I32"
+  else
+    python3 -c 'import sys,struct; d=sys.stdin.buffer.read(); sys.stdout.buffer.write(struct.pack("<%di"%len(d),*d))'
+  fi
+}
+gs_u32_to_u8() {
+  if [ -n "$U32_TO_U8" ]; then
+    gs_env_exec "$U32_TO_U8"
+  else
+    python3 -c 'import sys,struct; d=sys.stdin.buffer.read(); n=len(d)//4; sys.stdout.buffer.write(bytes(struct.unpack("<%di"%n,d[:n*4])))'
+  fi
+}
+WORK="$(gs_mktemp_d "${TMPDIR:-/tmp}/gs-selfhost-XXXXXX")"
+trap 'gs_rm_rf "$WORK"' EXIT
 
-u64le() { "$PACK_LE" u64 "$1"; }
+u64le() {
+  if [ -n "$PACK_LE" ]; then
+    "$PACK_LE" u64 "$1"
+  else
+    python3 -c 'import sys,struct; sys.stdout.buffer.write(struct.pack("<q", int(sys.argv[1])))' "$1"
+  fi
+}
 
-i32le() { "$PACK_LE" i32 "$1"; }
+i32le() {
+  if [ -n "$PACK_LE" ]; then
+    "$PACK_LE" i32 "$1"
+  else
+    python3 -c 'import sys,struct; sys.stdout.buffer.write(struct.pack("<i", int(sys.argv[1])))' "$1"
+  fi
+}
 
 file_size() {
-  printf "%s\n" "$("$CORE_UTIL" size "$1")"
+  if [ -n "$CORE_UTIL" ]; then
+    printf "%s\n" "$("$CORE_UTIL" size "$1")"
+  else
+    wc -c < "$1" | tr -d ' \n'
+    printf '\n'
+  fi
 }
 
 read_i32() {
   file="$1"
   word_idx="$2"
-  set -- $("$OD_READ" i32 "$file" "$(( word_idx * 4 ))")
-  printf '%s' "$1"
+  if [ -n "$OD_READ" ]; then
+    set -- $("$OD_READ" i32 "$file" "$(( word_idx * 4 ))")
+    printf '%s' "$1"
+  else
+    od -An -v -td4 -j "$(( word_idx * 4 ))" -N 4 "$file" | tr -d ' \n'
+  fi
 }
 
 # Stage 1: native-source-inventory-builder-linux.elf
@@ -227,11 +285,11 @@ if [ -n "$DEPS" ]; then
   old_ifs="$IFS"
   IFS="$NL"
   for dep in $DEPS; do
-    "$CORE_UTIL" cat "$dep" >> "$S1_SRC"
+    gs_cat "$dep" >> "$S1_SRC"
     printf '\n' >> "$S1_SRC"
   done
   IFS="$old_ifs"
-  "$CORE_UTIL" cat "$SRC" >> "$S1_SRC"
+  gs_cat "$SRC" >> "$S1_SRC"
 fi
 SRC_LEN="$(file_size "$S1_SRC")"
 {
@@ -239,10 +297,10 @@ SRC_LEN="$(file_size "$S1_SRC")"
   u64le "$SRC_LEN"
   u64le "$SRC_LEN"
   u64le "$ORDINAL"
-  "$ENV_EXEC" "$U8_TO_I32" < "$S1_SRC"
+  gs_u8_to_i32 < "$S1_SRC"
 } > "$WORK/s1.in"
 
-"$ENV_EXEC" "$BUILDER" < "$WORK/s1.in" > "$WORK/s1.out"
+gs_env_exec "$BUILDER" < "$WORK/s1.in" > "$WORK/s1.out"
 S1_STATUS="$(read_i32 "$WORK/s1.out" 0)"
 S1_LEN="$(read_i32 "$WORK/s1.out" 1)"
 if [ "$S1_STATUS" != "1" ] || [ "$S1_LEN" -le 0 ]; then
@@ -250,7 +308,7 @@ if [ "$S1_STATUS" != "1" ] || [ "$S1_LEN" -le 0 ]; then
   echo "Stage 1 (builder) failed: status=$S1_STATUS len=$S1_LEN" >&2
   exit 1
 fi
-"$CORE_UTIL" dd if="$WORK/s1.out" of="$WORK/inv.s32" bs=4 skip=2048 count="$S1_LEN" status=none
+gs_dd if="$WORK/s1.out" of="$WORK/inv.s32" bs=4 skip=2048 count="$S1_LEN" status=none
 
 # Stage 2: native-source-inventory-resolver-linux.elf
 {
@@ -264,10 +322,10 @@ fi
   u64le "$GEO5"
   u64le "$GEO6"
   u64le "$GEO7"
-  "$CORE_UTIL" cat "$WORK/inv.s32"
+  gs_cat "$WORK/inv.s32"
 } > "$WORK/s2.in"
 
-"$ENV_EXEC" "$RESOLVER" < "$WORK/s2.in" > "$WORK/s2.out"
+gs_env_exec "$RESOLVER" < "$WORK/s2.in" > "$WORK/s2.out"
 S2_STATUS="$(read_i32 "$WORK/s2.out" 0)"
 S2_LEN="$(read_i32 "$WORK/s2.out" 1)"
 if [ "$S2_STATUS" != "1" ] || [ "$S2_LEN" -le 0 ] || [ "$S2_LEN" -gt 760000 ]; then
@@ -280,11 +338,11 @@ fi
 {
   u64le 1048576
   u64le 760000
-  "$CORE_UTIL" dd if="$WORK/s2.out" bs=4 skip=2048 count="$S2_LEN" status=none
-  "$CORE_UTIL" dd if=/dev/zero bs=4 count=$(( 760000 - S2_LEN )) status=none
+  gs_dd if="$WORK/s2.out" bs=4 skip=2048 count="$S2_LEN" status=none
+  gs_dd if=/dev/zero bs=4 count=$(( 760000 - S2_LEN )) status=none
 } > "$WORK/s3.in"
 
-"$ENV_EXEC" "$PROJECTOR" < "$WORK/s3.in" > "$WORK/s3.out"
+gs_env_exec "$PROJECTOR" < "$WORK/s3.in" > "$WORK/s3.out"
 S3_MAGIC="$(read_i32 "$WORK/s3.out" 11004)"
 S3_N="$(read_i32 "$WORK/s3.out" 11005)"
 S3_EFF=$(( $(read_i32 "$WORK/s3.out" 11007) >> 12 ))
@@ -294,7 +352,7 @@ if [ "$S3_MAGIC" != "91001" ] || [ "$S3_N" -le 0 ]; then
   exit 1
 fi
 IR_WORDS=$(( 4 + 5 * S3_N ))
-"$CORE_UTIL" dd if="$WORK/s3.out" of="$WORK/ir.s32" bs=4 skip=11004 count="$IR_WORDS" status=none
+gs_dd if="$WORK/s3.out" of="$WORK/ir.s32" bs=4 skip=11004 count="$IR_WORDS" status=none
 
 # Stage 4: native-record-emitter-linux.elf
 S2_N="$(read_i32 "$WORK/s2.out" 2049)"
@@ -307,20 +365,20 @@ fi
 S2_LN=$(( 9 + 26 * S2_N + 44 * S2_F + S2_EXT ))
 S2_PL=$(( S2_LEN - S2_LN ))
 if [ "$S2_PL" -gt 0 ]; then
-  "$CORE_UTIL" dd if="$WORK/s2.out" of="$WORK/pool.s32" bs=4 skip=$(( 2048 + S2_LN )) count="$S2_PL" status=none
-  "$CORE_UTIL" cat "$WORK/ir.s32" "$ATLAS" "$WORK/pool.s32" > "$WORK/loan.s32"
+  gs_dd if="$WORK/s2.out" of="$WORK/pool.s32" bs=4 skip=$(( 2048 + S2_LN )) count="$S2_PL" status=none
+  gs_cat "$WORK/ir.s32" "$ATLAS" "$WORK/pool.s32" > "$WORK/loan.s32"
 else
-  "$CORE_UTIL" cat "$WORK/ir.s32" "$ATLAS" > "$WORK/loan.s32"
+  gs_cat "$WORK/ir.s32" "$ATLAS" > "$WORK/loan.s32"
 fi
 LOAN_BYTES="$(file_size "$WORK/loan.s32")"
 LOAN_WORDS=$(( LOAN_BYTES / 4 ))
 {
   u64le 2097152
   u64le "$LOAN_WORDS"
-  "$CORE_UTIL" cat "$WORK/loan.s32"
+  gs_cat "$WORK/loan.s32"
 } > "$WORK/s4.in"
 
-"$ENV_EXEC" "$EMITTER" < "$WORK/s4.in" > "$WORK/s4.out"
+gs_env_exec "$EMITTER" < "$WORK/s4.in" > "$WORK/s4.out"
 S4_STATUS="$(read_i32 "$WORK/s4.out" 0)"
 S4_LEN="$(read_i32 "$WORK/s4.out" 1)"
 S4_OFF="$(read_i32 "$WORK/s4.out" 2)"
@@ -330,7 +388,7 @@ if [ "$S4_STATUS" != "1" ] || [ "$S4_OK" != "1" ] || [ "$S4_LEN" -le 0 ]; then
   echo "Stage 4 (emitter) failed: status=$S4_STATUS ok=$S4_OK len=$S4_LEN" >&2
   exit 1
 fi
-"$CORE_UTIL" dd if="$WORK/s4.out" of="$WORK/machine.s32" bs=4 skip=262144 count="$S4_LEN" status=none
+gs_dd if="$WORK/s4.out" of="$WORK/machine.s32" bs=4 skip=262144 count="$S4_LEN" status=none
 
 # Stage 5: native-record-elf-linker-linux.elf
 FLAGS=$(( (ZERO_OWNED * 1) + (RESULT_SCALAR * 2) + (ISOLATE * 4) + (CLI * 256) ))
@@ -346,10 +404,10 @@ PAYLOAD_WORDS=$(( 8 + S4_LEN ))
   i32le "$BOOL_MASK"
   i32le "$FLAGS"
   i32le "${S3_EFF:-0}"
-  "$CORE_UTIL" cat "$WORK/machine.s32"
+  gs_cat "$WORK/machine.s32"
 } > "$WORK/s5.in"
 
-"$ENV_EXEC" "$LINKER" < "$WORK/s5.in" > "$WORK/s5.out"
+gs_env_exec "$LINKER" < "$WORK/s5.in" > "$WORK/s5.out"
 S5_STATUS="$(read_i32 "$WORK/s5.out" 0)"
 S5_ELFLEN="$(read_i32 "$WORK/s5.out" 1)"
 if [ "$S5_STATUS" != "1" ] || [ "$S5_ELFLEN" -le 176 ]; then
@@ -358,12 +416,12 @@ if [ "$S5_STATUS" != "1" ] || [ "$S5_ELFLEN" -le 176 ]; then
   exit 1
 fi
 
-"$CORE_UTIL" dd if="$WORK/s5.out" bs=1 skip=256 count=$(( S5_ELFLEN * 4 )) status=none \
-  | "$ENV_EXEC" "$U32_TO_U8" > "$OUT"
+gs_dd if="$WORK/s5.out" bs=1 skip=256 count=$(( S5_ELFLEN * 4 )) status=none \
+  | gs_u32_to_u8 > "$OUT"
 # S5 may omit trailing zero words; zero-pad to declared S5_ELFLEN to match gs_launcher_p2.elf and ph[0].p_filesz.
 _OUT_BYTES="$(file_size "$OUT")"
 if [ "$_OUT_BYTES" -lt "$S5_ELFLEN" ]; then
-  "$CORE_UTIL" dd if=/dev/zero bs=1 count=$(( S5_ELFLEN - _OUT_BYTES )) status=none >> "$OUT"
+  gs_dd if=/dev/zero bs=1 count=$(( S5_ELFLEN - _OUT_BYTES )) status=none >> "$OUT"
 elif [ "$_OUT_BYTES" -gt "$S5_ELFLEN" ]; then
   echo "GS_ERR|E_S5_LINK|$SRC:1:1|s5_output_length_exceeds_declared_elflen" >&2
   echo "Stage 5 (linker) output overflow: got=$_OUT_BYTES expected=$S5_ELFLEN" >&2
