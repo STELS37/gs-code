@@ -773,7 +773,8 @@ static int gs_src_has_cli_trigger(const u8 *buf, u64 len);
 static const char *ef_apply_to_det_bundle(const char *src, const char *compile_src,
                                           char *bundle_path, u64 bundle_cap,
                                           int *has_temp, i32 *out_ef_mask,
-                                          int *out_has_fs, int *out_saw_getdents64);
+                                          int *out_has_fs, int *out_saw_getdents64,
+                                          int cli_entry);
 
 static void cmd_det_compile(int argc, char **argv, char **envp) {
     if (argc < 4) {
@@ -816,12 +817,18 @@ static void cmd_det_compile(int argc, char **argv, char **envp) {
     const char *compile_src = bundle_stage_source(src, deps, dep_cnt, resolve_imports,
                                                   gen_dir, envp, bundle_path,
                                                   sizeof(bundle_path), &has_temp, -1);
+    int det_cli_entry = 0;
+    for (int i = 4; i < argc; i++) {
+        if (str_eq(argv[i], "--cli")) det_cli_entry = 1;
+        else if (str_eq(argv[i], "--no-cli")) det_cli_entry = 0;
+    }
     i32 det_ef_mask = 0;
     int det_has_fs = 0;
     int det_saw_getdents64 = 0;
     compile_src = ef_apply_to_det_bundle(src, compile_src, bundle_path,
                                          sizeof(bundle_path), &has_temp,
-                                         &det_ef_mask, &det_has_fs, &det_saw_getdents64);
+                                         &det_ef_mask, &det_has_fs, &det_saw_getdents64,
+                                         det_cli_entry);
     int det_sys_fs_dir = 0;
     int det_has_effect_mask_arg = 0;
     for (int i = 4; i < argc; i++) {
@@ -3993,6 +4000,26 @@ static void ef_emit_bpf_info(i32 mask) {
  *   0 if no `effect(...)` annotations found (and no violations)
  *   1 if `effect(...)` annotations were stripped into g_rv_out_buf (*out_len set)
  */
+static void ef_append_canonical_header(Arena *ha, i32 header_mask) {
+    gs_arena_append_cstr(ha, "effect(");
+    int wrote = 0;
+    int has_rw = (header_mask & EF_FS_RW) != 0;
+    int has_ro = (header_mask & EF_FS_RO) != 0;
+    int has_tcp = (header_mask & EF_NET_TCP) != 0;
+    int has_udp = (header_mask & EF_NET_UDP) != 0;
+    if (header_mask & EF_TIME) { if (wrote) gs_arena_append_cstr(ha, ", "); gs_arena_append_cstr(ha, "clock_gettime"); wrote = 1; }
+    if (has_ro || has_rw)      { if (wrote) gs_arena_append_cstr(ha, ", "); gs_arena_append_cstr(ha, "openat"); wrote = 1; }
+    if (has_ro || has_rw || has_tcp) { if (wrote) gs_arena_append_cstr(ha, ", "); gs_arena_append_cstr(ha, "read"); wrote = 1; }
+    if (has_rw || has_tcp)     { if (wrote) gs_arena_append_cstr(ha, ", "); gs_arena_append_cstr(ha, "write"); wrote = 1; }
+    if (has_tcp || has_udp)    { if (wrote) gs_arena_append_cstr(ha, ", "); gs_arena_append_cstr(ha, "socket, sendto, recvfrom"); wrote = 1; }
+    if (has_tcp)               { if (wrote) gs_arena_append_cstr(ha, ", "); gs_arena_append_cstr(ha, "setsockopt, bind, listen, accept4, connect, epoll_create1, epoll_ctl, epoll_wait, poll"); wrote = 1; }
+    if (has_ro || has_rw || has_tcp || has_udp) { if (wrote) gs_arena_append_cstr(ha, ", "); gs_arena_append_cstr(ha, "close"); wrote = 1; }
+    if (header_mask & EF_MEM)  { if (wrote) gs_arena_append_cstr(ha, ", "); gs_arena_append_cstr(ha, "mmap"); wrote = 1; }
+    if (header_mask & EF_PROC) { if (wrote) gs_arena_append_cstr(ha, ", "); gs_arena_append_cstr(ha, "pipe2, vfork, execve, wait4"); wrote = 1; }
+    if (wrote) gs_arena_append_cstr(ha, ", ");
+    gs_arena_append_cstr(ha, "exit_group)");
+}
+
 static int ef_check_and_lower_source(const u8 *in, u64 in_len, u64 *out_len,
                                      const char *src_path, i32 *out_mask) {
     g_ef_fn_cnt = 0;
@@ -4001,6 +4028,7 @@ static int ef_check_and_lower_source(const u8 *in, u64 in_len, u64 *out_len,
 
     u64 opos = 0;
     int stripped_any = 0;
+    int saw_leading_header = 0;
     i32 pending_mask = 0;
     u32 line = 1;
     u64 i = 0;
@@ -4078,23 +4106,14 @@ static int ef_check_and_lower_source(const u8 *in, u64 in_len, u64 *out_len,
                     Arena ha;
                     char hdr[320];
                     gs_arena_init(&ha, (u8 *)hdr, sizeof(hdr) - 1);
-                    gs_arena_append_cstr(&ha, "effect(");
-                    int wrote = 0;
-                    if (header_mask & EF_TIME)    { if (wrote) gs_arena_append_cstr(&ha, ", "); gs_arena_append_cstr(&ha, "clock_gettime"); wrote = 1; }
-                    if (header_mask & EF_FS_RO)   { if (wrote) gs_arena_append_cstr(&ha, ", "); gs_arena_append_cstr(&ha, "openat, read, close"); wrote = 1; }
-                    if (header_mask & EF_FS_RW)   { if (wrote) gs_arena_append_cstr(&ha, ", "); gs_arena_append_cstr(&ha, (header_mask & EF_FS_RO) ? "write" : "openat, read, write, close"); wrote = 1; }
-                    if (header_mask & EF_NET_TCP) { if (wrote) gs_arena_append_cstr(&ha, ", "); gs_arena_append_cstr(&ha, "socket, setsockopt, bind, listen, accept4, connect, epoll_create1, epoll_ctl, epoll_wait, poll, sendto, recvfrom, read, write, close"); wrote = 1; }
-                    if (header_mask & EF_MEM)     { if (wrote) gs_arena_append_cstr(&ha, ", "); gs_arena_append_cstr(&ha, "mmap"); wrote = 1; }
-                    if (header_mask & EF_PROC)    { if (wrote) gs_arena_append_cstr(&ha, ", "); gs_arena_append_cstr(&ha, "pipe2, vfork, execve, wait4"); wrote = 1; }
-                    if (header_mask & EF_NET_UDP) { if (wrote) gs_arena_append_cstr(&ha, ", "); gs_arena_append_cstr(&ha, "socket, sendto, recvfrom, close"); wrote = 1; }
-                    if (wrote) gs_arena_append_cstr(&ha, ", ");
-                    gs_arena_append_cstr(&ha, "exit_group)");
+                    ef_append_canonical_header(&ha, header_mask);
                     for (u64 k = 0; k < ha.pos && opos < IMP_BUNDLE_CAP; k++) g_rv_out_buf[opos++] = (u8)hdr[k];
                     for (u32 nl = 0; nl < header_newlines && opos < IMP_BUNDLE_CAP; nl++) g_rv_out_buf[opos++] = '\n';
                     if (header_newlines == 0 && opos < IMP_BUNDLE_CAP) g_rv_out_buf[opos++] = ' ';
                 }
                 i = j;
                 stripped_any = 1;
+                saw_leading_header = 1;
                 continue;
             }
         }
@@ -4133,8 +4152,7 @@ static int ef_check_and_lower_source(const u8 *in, u64 in_len, u64 *out_len,
             /* Skip whitespace before optional `effect(...)` */
             u64 ws_start = i;
             while (i < in_len && (in[i] == ' ' || in[i] == '\t')) i++;
-            i32 decl_mask = pending_mask;
-            pending_mask = 0;
+            i32 decl_mask = pending_mask; /* preserve file-level leading effect(...) across helper fns */
             if (i + 6 < in_len && ef_span_eq(in, i, 6, "effect")) {
                 u64 j = i + 6;
                 while (j < in_len && (in[j] == ' ' || in[j] == '\t')) j++;
@@ -4293,6 +4311,18 @@ static int ef_check_and_lower_source(const u8 *in, u64 in_len, u64 *out_len,
 
     *out_mask = total_mask;
     if (stripped_any) {
+        if (!saw_leading_header) {
+            Arena ha;
+            char hdr[320];
+            gs_arena_init(&ha, (u8 *)hdr, sizeof(hdr) - 1);
+            ef_append_canonical_header(&ha, total_mask);
+            gs_arena_append_u8(&ha, '\n');
+            if (opos + ha.pos <= IMP_BUNDLE_CAP) {
+                for (u64 k = opos; k > 0; k--) g_rv_out_buf[k + ha.pos - 1] = g_rv_out_buf[k - 1];
+                for (u64 k = 0; k < ha.pos; k++) g_rv_out_buf[k] = (u8)hdr[k];
+                opos += ha.pos;
+            }
+        }
         *out_len = opos;
         return 1;
     }
@@ -4541,7 +4571,8 @@ static int gs_src_has_cli_trigger(const u8 *buf, u64 len) {
 static const char *ef_apply_to_det_bundle(const char *src, const char *compile_src,
                                           char *bundle_path, u64 bundle_cap,
                                           int *has_temp, i32 *out_ef_mask,
-                                          int *out_has_fs, int *out_saw_getdents64) {
+                                          int *out_has_fs, int *out_saw_getdents64,
+                                          int cli_entry) {
     const u8 *ef_in = 0;
     u64 ef_in_len = 0;
     if (*has_temp) {
@@ -4559,6 +4590,16 @@ static const char *ef_apply_to_det_bundle(const char *src, const char *compile_s
     if (ef_rc < 0) {
         if (*has_temp) gs_sys_unlink(bundle_path);
         gs_sys_exit_group(1);
+    }
+    if (ef_rc == 0 && cli_entry) {
+        static const char pure_hdr[] = "effect(exit_group)\n";
+        u64 hlen = sizeof(pure_hdr) - 1;
+        if (ef_in_len + hlen <= IMP_BUNDLE_CAP) {
+            gs_mem_copy(g_rv_out_buf, pure_hdr, hlen);
+            gs_mem_copy(g_rv_out_buf + hlen, ef_in, ef_in_len);
+            ef_out_len = hlen + ef_in_len;
+            ef_rc = 1;
+        }
     }
     if (out_ef_mask) *out_ef_mask = ef_mask;
     if (out_has_fs) *out_has_fs = (ef_mask & (EF_FS_RO | EF_FS_RW)) ? 1 : 0;
@@ -4756,6 +4797,16 @@ static void cmd_compile(int argc, char **argv, char **envp) {
             if (ef_rc < 0) {
                 if (has_temp) gs_sys_unlink(bundle_path);
                 gs_sys_exit_group(1);
+            }
+            if (ef_rc == 0 && cli_entry) {
+                static const char pure_hdr[] = "effect(exit_group)\n";
+                u64 hlen = sizeof(pure_hdr) - 1;
+                if (ef_in_len + hlen <= IMP_BUNDLE_CAP) {
+                    gs_mem_copy(g_rv_out_buf, pure_hdr, hlen);
+                    gs_mem_copy(g_rv_out_buf + hlen, ef_in, ef_in_len);
+                    ef_out_len = hlen + ef_in_len;
+                    ef_rc = 1;
+                }
             }
             if (ef_rc == 1) {
                 if (!has_temp) {
