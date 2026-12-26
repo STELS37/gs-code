@@ -135,7 +135,8 @@
 .gs-cache/cas/aarch64_kernel_61_runner_gate.elf	default	0	@GS_SEED@	--det-compile	integration/multiarch-seccomp-gate/aarch64_kernel_61_runner.gs	.gs-cache/cas/aarch64_kernel_61_runner_gate.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/aarch64_kernel_sigsys_harness.elf	default	0	@GS_SEED@	--det-compile	integration/multiarch-seccomp-gate/aarch64_kernel_sigsys_harness.gs	.gs-cache/cas/aarch64_kernel_sigsys_harness.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/devnull-nofollow-gate.elf	default	0	@GS_SEED@	--det-compile	tools/gs-auto-seccomp/gs_devnull_nofollow_gate.gs	.gs-cache/cas/devnull-nofollow-gate.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_blind_arena_gate.elf	default	0	@GS_SEED@	--bundle	tests/tests-archive.gsbundle	tests/blind_arena_ci_runner.gs	.gs-cache/cas/gs_blind_arena_gate.elf
+.gs-cache/cas/.src_blind_arena_ci_runner.gs	default	0	@GS_SEED@	--bundle	tests/tests-archive.gsbundle	tests/blind_arena_ci_runner.gs	.gs-cache/cas/.src_blind_arena_ci_runner.gs
+.gs-cache/cas/gs_blind_arena_gate.elf	default	0	@GS_SEED@	--det-compile	tools/gs-arena-gate/gs_blind_arena_gate.gs	.gs-cache/cas/gs_blind_arena_gate.elf	--regions	0	--scalars	0
 .gs-cache/cas/gs_continuation_suite.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_continuation_suite.gs	.gs-cache/cas/gs_continuation_suite.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_doctor.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_doctor.gs	.gs-cache/cas/gs_doctor.elf	--dep	std/slice.gs	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_test_all.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_all.gs	.gs-cache/cas/gs_test_all.elf	--cli	--regions	0	--scalars	0
