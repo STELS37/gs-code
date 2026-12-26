@@ -36,3 +36,36 @@ fn gs_u_dispatch(subcmd:int, a:int, b:int, c:int, d:int, diag_json:int) -> int
   (subcmd == 5) ? gs_u_diag_code(gs_u_ints_lower_eval(a, b, c, d), diag_json) :
   (subcmd == 6) ? gs_u_diag_code(gs_u_status_eval(a, b, c, d), diag_json) :
   gs_u_diag_code(99, diag_json);
+
+effect(mmap)
+fn gs_u_c_ub(p:int, i:int) -> int =
+  buf_byte(p, i) & 255;
+
+effect(mmap)
+fn gs_u_parse_u32_step(acc:int, i:int, p:int) -> int =
+  let st = acc >> 32 in
+  st != 0 ? acc :
+  let b = gs_u_c_ub(p, i) in
+  b == 0 ? ((1 << 32) | (acc & 4294967295)) :
+  (b >= 48 && b <= 57) ? (((acc & 4294967295) * 10) + (b - 48)) :
+  (2 << 32);
+
+effect(mmap)
+fn gs_u_parse_u32(p:int) -> int =
+  p == 0 ? (0 - 1) :
+  gs_u_c_ub(p, 0) == 0 ? (0 - 1) :
+  let r = iterate(gs_u_parse_u32_step, 12, 0, p) in
+  (r >> 32) == 1 ? (r & 4294967295) : (0 - 1);
+
+effect(mmap)
+fn main(argc_dummy:int) -> int =
+  let argc = cli_argc() + (argc_dummy & 0) in
+  argc != 7 ? 255 :
+  let s = gs_u_parse_u32(cli_argv_ptr(1)) in
+  let a = gs_u_parse_u32(cli_argv_ptr(2)) in
+  let b = gs_u_parse_u32(cli_argv_ptr(3)) in
+  let c = gs_u_parse_u32(cli_argv_ptr(4)) in
+  let d = gs_u_parse_u32(cli_argv_ptr(5)) in
+  let j = gs_u_parse_u32(cli_argv_ptr(6)) in
+  (s < 0 || a < 0 || b < 0 || c < 0 || d < 0 || j < 0) ? 254 :
+  gs_u_dispatch(s, a, b, c, d, j);

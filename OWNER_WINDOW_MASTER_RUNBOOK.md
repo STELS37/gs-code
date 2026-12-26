@@ -24,6 +24,8 @@ Pure-VPN 4.4 (`vpn_transport_proto.gs` + `vpn_chacha_quic_x509.gs`, zero-libc, s
 ## `gsd` Socket Activation & `gssr_lru_dispatch` Readiness
 
 - `std/gsd_sock.gs`, `tools/gs-swarm-daemon/gsd_sock_status.gs`, and `tools/gs-swarm-daemon/gsd_cutover_canary_cli.gs` track `LISTEN_FDS=1` socket activation readiness in `origin/main`.
+- `tools/gs-cli/gs_unified_cli.gs` exposes permanent `main()` CLI entrypoint for subcommand `6=status(gsd)` (`gs_unified_cli 6 <sock_live> <wal_ok> <compactions_ok> <fd_delta> <diag_json>`, exit codes `0/31/32/33/34`, `255` bad argc, `254` invalid arg).
+- Verified isolated `de2` (`6.12.121+deb13-amd64`, `LISTEN_FDS=1` inherited fd 3, zero-libc) 10-client soak: `15,000/15,000` unique TX, 3 compactions (`OK:COMPACT:5000` `33.8 ms`, `10000` `62.9 ms`, `15000` `112.9 ms`), forced `SIGTERM(-15)` with socket inode preserved, restart on same fd 3 with `DUP` `4/4` (`1, 5000, 10000, 15000`), `p50=0.605 ms`, `p95=1.335 ms`, `p99=2.314 ms`, peak RSS `148/152 KiB` (`<256 KiB`), WAL `153,894 B`, settled `FD_DELTA=0` (`6->6`), post-restart `6=status(gsd)=0`, `QUIT=0`.
 - `std/gssr_worker_dispatch.gs`, `tools/gs-compute-worker/gssr_lru_dispatch.gs`, and `tools/gs-compute-worker/systemd/gssr-worker.service` track the 4-worker LRU fanout dispatcher in `origin/main`.
 
 ## Unified Dependency-Ordered Owner-Window Execution Checklist (`de3`, `de2`, `ru-spaceweb`)
