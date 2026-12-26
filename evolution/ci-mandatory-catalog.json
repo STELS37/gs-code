@@ -3081,6 +3081,38 @@
       "tool": "gs-seed",
       "legacy_obligations": [],
       "category": "runtime"
+    },
+    {
+      "id": "gs-sha256sums-moratorium-guard",
+      "source": "bootstrap/stages/SHA256SUMS",
+      "tool": "sh",
+      "inputs": [
+        "bootstrap/stages/SHA256SUMS"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "Master Plan v2.0 moratorium: exactly 1 SHA256SUMS file (bootstrap/stages/SHA256SUMS)"
+      },
+      "real_failures": [
+        "new_sha256sums_manifest_added"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "sh",
+        "-c",
+        "S=$(git ls-tree -r --name-only HEAD | grep -E '(^|/)SHA256SUMS$' || true); SC=$(printf '%s\\n' \"$S\" | grep -c . || true); echo \"SHA256SUMS_COUNT=$SC\"; test \"$SC\" -eq 1 && test \"$S\" = \"bootstrap/stages/SHA256SUMS\""
+      ],
+      "status": "active",
+      "exec_required": false,
+      "title": "Master Plan v2.0 SHA256SUMS moratorium guard (==1)",
+      "description": "Flags any SHA256SUMS file added beyond fenced bootstrap/stages/SHA256SUMS",
+      "failure_tags": [
+        "sha256sums_moratorium_violation"
+      ]
     }
   ]
 }
