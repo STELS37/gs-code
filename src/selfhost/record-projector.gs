@@ -808,7 +808,7 @@ ensures ints_len(result)==ints_len(s)
 = ints_get(s, 0, 0)!=1 || ints_get(s, 1, 0)==0 ? s : iterate(tf_tick,64,s,g);
 fn tf_body(s:ints,g:ints,f:int,root:int,np:int,pub:bool,own:bool,forced:bool) -> ints ensures ints_len(result)==ints_len(s) =
  let ok=ints_get(s, 5, 0)==1,cnt=ints_get(s, 7, 0) in
- (forced && !ok ? ints_set(s, 0, 0) :
+ ((forced && !ok) || (!own && ok && np+cnt>1024) ? ints_set(s, 0, 0) :
  tf_done((forced || (!own && ok && np+cnt<=1024)) ? tp_root(tf_prologue(s,g,f,np,cnt,pub),g,root,np) : iterate(tf_tick_blk,8192,tf_node(tf_prologue(s,g,f,np,20,pub),root),g),own,tf_f(g,f,3)==5,f));
 fn tf_prep(s:ints,g:ints,f:int,root:int,np:int,pub:bool,own:bool,forced:bool) -> ints
 ensures ints_len(result)==ints_len(s)
