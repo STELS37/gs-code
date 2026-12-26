@@ -151,3 +151,13 @@ fn x509_aia_cdp_uri_ok(scheme_id:int, uri_len:int, has_ctrl:int) -> int =
 fn x509_policy_map_ok(hops:int, max_hops:int, seen_cycle:int) -> int =
   (max_hops <= 0 || max_hops > 8 || seen_cycle != 0) ? 0 :
   (hops >= 0 && hops < max_hops) ? 1 : 0;
+
+// RFC 6962 Certificate Transparency SCT timestamp & quorum bounds guard.
+fn x509_sct_quorum_ok(sct_ts:int, not_before:int, now_ts:int, valid_scts:int, min_quorum:int) -> int =
+  (min_quorum < 2 || valid_scts < min_quorum) ? 0 :
+  (sct_ts >= not_before && sct_ts <= now_ts) ? 1 : 0;
+
+// RFC 5280 basicConstraints CA/leaf role mismatch fail-closed matrix.
+fn x509_basic_constraints_ok(is_ca_cert:int, has_ca_flag:int, is_leaf_role:int, has_keycertsign:int) -> int =
+  (is_leaf_role != 0) ? ((is_ca_cert == 0 && has_ca_flag == 0) ? 1 : 0) :
+  (is_ca_cert != 0 && has_ca_flag != 0 && has_keycertsign != 0) ? 1 : 0;

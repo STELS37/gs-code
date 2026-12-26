@@ -260,3 +260,14 @@ fn std_dns_soa_timers_ok(rtype:int, refresh:int, retry:int, expire:int, min_ttl:
 fn std_dns_ds_digest_ok(digest_type:int, digest_len:int) -> int =
   (digest_type == 2 && digest_len == 32) ? 1 :
   (digest_type == 4 && digest_len == 48) ? 1 : 0;
+
+// RFC 6698 TLSA (DANE, rtype=52): usage 0..3, selector 0..1, matching 1 (SHA-256, 32B) or 2 (SHA-384, 48B).
+fn std_dns_tlsa_rdata_ok(rtype:int, usage:int, selector:int, matching:int, rdlen:int) -> int =
+  (rtype != 52 || usage < 0 || usage > 3 || selector < 0 || selector > 1) ? 0 :
+  (matching == 1 && rdlen == 35) ? 1 :
+  (matching == 2 && rdlen == 51) ? 1 : 0;
+
+// RFC 5155 / RFC 9276 NSEC3 (rtype=50) hash-iteration cap (<=150) rejecting DoS iteration counts fail-closed.
+fn std_dns_nsec3_iter_ok(rtype:int, alg:int, iterations:int, salt_len:int, hash_len:int) -> int =
+  (rtype != 50 || alg != 1 || hash_len != 20) ? 0 :
+  (iterations < 0 || iterations > 150 || salt_len < 0 || salt_len > 255) ? 0 : 1;
