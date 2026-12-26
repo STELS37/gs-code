@@ -2155,6 +2155,40 @@
       ],
       "status": "active",
       "exec_required": false
+    },
+    {
+      "id": "gs-spec-drift-gate",
+      "source": "tools/gs-spec-gen/gs_spec_gen.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "tools/gs-spec-gen/gs_spec_gen.gs",
+        "std/arena.gs",
+        "std/manifest.tsv",
+        "selfhost-pure-gs/runtime/gs_driver_p3.c",
+        "bootstrap/gs-seed.x86_64.elf"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 (GS_SPEC=PASS, live std/manifest + EF_* + E_* parity, <2000 tokens, DET zero-libc)"
+      },
+      "real_failures": [
+        "spec_missing_ef_effect_bit",
+        "spec_missing_diagnostic_code",
+        "spec_token_budget_exceeded",
+        "spec_iterate_dce_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "sh",
+        "-c",
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/gs_spec_gen.elf; mkdir -p \"$(dirname \"$OUT\")\"; SRC=tools/gs-spec-gen/gs_spec_gen.gs; DEP=std/arena.gs; if [ ! -x \"$OUT\" ] || [ \"$SRC\" -nt \"$OUT\" ] || [ \"$DEP\" -nt \"$OUT\" ]; then env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile \"$SRC\" \"$OUT\" --dep \"$DEP\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$OUT\"; fi; env -i PATH=\"\" \"$OUT\" --check && env -i PATH=\"\" \"$OUT\" --json >/dev/null"
+      ],
+      "status": "active",
+      "exec_required": false
     }
   ]
 }

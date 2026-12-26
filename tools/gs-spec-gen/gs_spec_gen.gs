@@ -1,5 +1,6 @@
 // Pure-GS zero-libc live-extracted <2K-token GS spec generator (Mission 3.3).
 // Reads std/manifest.tsv and selfhost-pure-gs/runtime/gs_driver_p3.c directly.
+// Extracts live std/ module counts, EF_* effect lattice, and E_* diagnostic codes.
 // Usage: gs_spec_gen.elf [--check|--json]
 
 effect(mmap) fn emit_b(out:int, pos:int, c:int) -> int =
@@ -54,7 +55,7 @@ fn is_ef_def_at(b:int, i:int) -> int =
 fn is_ef_max_at(b:int, i:int) -> int =
   (buf_byte(b, i + 11) == 77 && buf_byte(b, i + 12) == 65 && buf_byte(b, i + 13) == 88) ? 1 : 0;
 
-// State offsets in st: 64=ef_lstart 72=ef_mode(0=scan,1=name,2=gap,3=val) 80=ef_count 88=ef_emitted 96=ef_pos 104=ef_buf_ptr
+// State offsets in st: 64=ef_lstart 72=ef_mode 80=ef_count 88=ef_emitted 96=ef_pos 104=ef_buf_ptr 112=ef_skip
 effect(mmap) fn ef_put(st:int, ch:int) -> int =
   let pos = k_get_u64_le(st, 96) in
   pos >= 500 ? 0 :
@@ -67,38 +68,102 @@ effect(mmap) fn scan_ef_step(st:int, i:int, src:int) -> int =
   let mode = k_get_u64_le(st, 72) in
   let ls = k_get_u64_le(st, 64) in
   let u_ls = k_put_u64_le(st, 64, c == 10 ? 1 : 0) in
+  let _hit = (ls == 1 && c == 35) ? k_put_u64_le(st, 280, k_get_u64_le(st, 280) + 1) : 0 in
   mode == 0 ? (
-    (ls == 1 && is_ef_def_at(src, i) == 1 && is_ef_max_at(src, i) == 0) ? (
+    ((i == 0 || ls == 1) && is_ef_def_at(src, i) == 1 && is_ef_max_at(src, i) == 0) ? (
       let cnt = k_get_u64_le(st, 80) in
       let u_sep = cnt > 0 ? (ef_put(st, 44) + ef_put(st, 32)) : 0 in
       let u_cnt = k_put_u64_le(st, 80, cnt + 1) in
-      let u_em = k_put_u64_le(st, 96, k_get_u64_le(st, 96)) in
       let u_f = (k_get_u64_le(st, 96) < 490) ? k_put_u64_le(st, 88, k_get_u64_le(st, 88) + 1) : 0 in
       let u_w = ef_put(st, 69) in
       let u_m = k_put_u64_le(st, 72, 1) in
       let u_skip = k_put_u64_le(st, 112, i + 8) in
-      st + (u_ls + u_sep + u_cnt + u_em + u_f + u_w + u_m + u_skip) * 0
-    ) : st + u_ls * 0
+      st + (_hit + u_ls + u_sep + u_cnt + u_f + u_w + u_m + u_skip) * 0
+    ) : st + (_hit + u_ls) * 0
   ) :
   let sk = k_get_u64_le(st, 112) in
-  i <= sk ? st + u_ls * 0 :
+  i <= sk ? st + (_hit + u_ls) * 0 :
   mode == 1 ? (
     (c == 32 || c == 9) ? (
       let u_eq = ef_put(st, 61) in
       let u_m = k_put_u64_le(st, 72, 2) in
-      st + (u_ls + u_eq + u_m) * 0
+      st + (_hit + u_ls + u_eq + u_m) * 0
     ) : (
       let u_w = ef_put(st, c) in
-      st + (u_ls + u_w) * 0
+      st + (_hit + u_ls + u_w) * 0
     )
   ) :
   mode == 2 ? (
-    (c == 32 || c == 9) ? st + u_ls * 0 :
-    (c == 10 || c == 13) ? (let u_m = k_put_u64_le(st, 72, 0) in st + (u_ls + u_m) * 0) :
-    (let u_w = ef_put(st, c) in let u_m = k_put_u64_le(st, 72, 3) in st + (u_ls + u_w + u_m) * 0)
+    (c == 32 || c == 9) ? st + (_hit + u_ls) * 0 :
+    (c == 10 || c == 13) ? (let u_m = k_put_u64_le(st, 72, 0) in st + (_hit + u_ls + u_m) * 0) :
+    (let u_w = ef_put(st, c) in let u_m = k_put_u64_le(st, 72, 3) in st + (_hit + u_ls + u_w + u_m) * 0)
   ) : (
-    (c >= 48 && c <= 57) ? (let u_w = ef_put(st, c) in st + (u_ls + u_w) * 0) :
-    (let u_m = k_put_u64_le(st, 72, 0) in st + (u_ls + u_m) * 0)
+    (c >= 48 && c <= 57) ? (let u_w = ef_put(st, c) in st + (_hit + u_ls + u_w) * 0) :
+    (let u_m = k_put_u64_le(st, 72, 0) in st + (_hit + u_ls + u_m) * 0)
+  );
+
+// Live E_* diagnostic code scanner & deduplicator.
+// State offsets in st:
+//   200=d_count 208=d_pos 216=dbuf_ptr 224=d_mode 232=d_hash_ptr
+//   240=d_start 248=d_hash 256=d_len 264=d_emitted 272=d_seen
+fn is_e_ch(c:int) -> int =
+  ((c >= 65 && c <= 90) || (c >= 48 && c <= 57) || c == 95) ? 1 : 0;
+
+effect(mmap) fn d_put(st:int, ch:int) -> int =
+  let pos = k_get_u64_le(st, 208) in
+  pos >= 2000 ? 0 :
+  let db = k_get_u64_le(st, 216) in
+  let w = buf_set_byte(db, pos, ch) in
+  k_put_u64_le(st, 208, pos + 1 + w * 0);
+
+effect(mmap) fn d_seen_step(st:int, k:int, ctx:int) -> int =
+  let ht = k_get_u64_le(st, 232) in
+  let h = k_get_u64_le(st, 248) in
+  k_get_u64_le(ht, k * 8) == h ? (let u = k_put_u64_le(st, 272, 1) in st + (u + ctx) * 0) : st + ctx * 0;
+
+effect(mmap) fn d_copy_step(st:int, k:int, src:int) -> int =
+  let ds = k_get_u64_le(st, 240) in
+  let u = d_put(st, buf_byte(src, ds + k)) in
+  st + u * 0;
+
+effect(mmap) fn d_commit(st:int, src:int) -> int =
+  let cnt = k_get_u64_le(st, 200) in
+  let dlen = k_get_u64_le(st, 256) in
+  let u0 = k_put_u64_le(st, 272, 0) in
+  let s1 = iterate(d_seen_step, cnt + u0 * 0, st, 0) in
+  let seen = k_get_u64_le(s1, 272) in
+  (seen == 1 || cnt >= 128) ? s1 :
+  let ht = k_get_u64_le(s1, 232) in
+  let h = k_get_u64_le(s1, 248) in
+  let uh = k_put_u64_le(ht, cnt * 8, h) in
+  let usep = cnt > 0 ? (d_put(s1, 44) + d_put(s1, 32)) : 0 in
+  let s2 = iterate(d_copy_step, dlen + (uh + usep) * 0, s1, src) in
+  let uc = k_put_u64_le(s2, 200, cnt + 1) in
+  let ue = k_get_u64_le(s2, 208) < 1990 ? k_put_u64_le(s2, 264, k_get_u64_le(s2, 264) + 1) : 0 in
+  s2 + (uc + ue) * 0;
+
+effect(mmap) fn scan_diag_step(st:int, i:int, src:int) -> int =
+  let c = buf_byte(src, i) in
+  let dm = k_get_u64_le(st, 224) in
+  dm == 0 ? (
+    (c == 34 && buf_byte(src, i + 1) == 69 && buf_byte(src, i + 2) == 95 && is_e_ch(buf_byte(src, i + 3)) == 1) ? (
+      let u1 = k_put_u64_le(st, 224, 1) in
+      let u2 = k_put_u64_le(st, 240, i + 1) in
+      let u3 = k_put_u64_le(st, 248, 5381) in
+      let u4 = k_put_u64_le(st, 256, 0) in
+      st + (u1 + u2 + u3 + u4) * 0
+    ) : st
+  ) : (
+    (is_e_ch(c) == 1 && k_get_u64_le(st, 256) < 40) ? (
+      let nh = ((k_get_u64_le(st, 248) * 33) + c) & 281474976710655 in
+      let u1 = k_put_u64_le(st, 248, nh) in
+      let u2 = k_put_u64_le(st, 256, k_get_u64_le(st, 256) + 1) in
+      st + (u1 + u2) * 0
+    ) : (
+      let s1 = (c == 34 && k_get_u64_le(st, 256) >= 4) ? d_commit(st, src) : st in
+      let ur = k_put_u64_le(s1, 224, 0) in
+      s1 + ur * 0
+    )
   );
 
 effect(read, mmap) fn read_all_step(st:int, k:int, ctx:int) -> int =
@@ -122,15 +187,20 @@ effect(write, mmap) fn wr_summary(st:int, mode:int, nhead:int, nmid:int, ntail:i
   let efe = k_get_u64_le(st, 88) in
   let efl = k_get_u64_le(st, 96) in
   let eb = k_get_u64_le(st, 104) in
+  let dc = k_get_u64_le(st, 200) in
+  let dl = k_get_u64_le(st, 208) in
+  let db = k_get_u64_le(st, 216) in
+  let de = k_get_u64_le(st, 264) in
   let b = sys_mmap_rw(256) in
   let p0 = emit_u(b, 0, tot) in
   let p1 = emit_u(b, 16, t0) - 16 in
   let p2 = emit_u(b, 32, t1) - 32 in
   let p3 = emit_u(b, 48, t2) - 48 in
   let p4 = emit_u(b, 64, efc) - 64 in
-  let tot_bytes = nhead + efl + nmid + ntail + 37 + p0 + p1 + p2 + p3 in
+  let p7 = emit_u(b, 112, dc) - 112 in
+  let tot_bytes = nhead + efl + nmid + 47 + p0 + p1 + p2 + p3 + ntail + dl + 1 in
   let tok_est = (tot_bytes + 3) / 4 in
-  let ok = (tot > 0 && efc > 0 && efe == efc && tok_est < 2000) ? 1 : 0 in
+  let ok = (tot > 0 && efc > 0 && efe == efc && dc > 0 && de == dc && tok_est < 2000) ? 1 : 0 in
   mode == 1 ? (
     ok == 0 ? (
       let w = sys_write(2, "GS_SPEC=FAIL reason=completeness_or_budget\n", 43) in
@@ -146,6 +216,8 @@ effect(write, mmap) fn wr_summary(st:int, mode:int, nhead:int, nmid:int, ntail:i
       let w7 = sys_write(1, b + 48, p3) in
       let w8 = sys_write(1, " effects=", 9) in
       let w9 = sys_write(1, b + 64, p4) in
+      let w9b = sys_write(1, " diags=", 7) in
+      let w9c = sys_write(1, b + 112, p7) in
       let w10 = sys_write(1, " tokens_est=", 12) in
       let p5 = emit_u(b, 80, tok_est) - 80 in
       let w11 = sys_write(1, b + 80, p5) in
@@ -153,7 +225,7 @@ effect(write, mmap) fn wr_summary(st:int, mode:int, nhead:int, nmid:int, ntail:i
       let p6 = emit_u(b, 96, tot_bytes) - 96 in
       let w13 = sys_write(1, b + 96, p6) in
       let w14 = sys_write(1, " zero_libc=1\n", 13) in
-      (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) * 0
+      (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w9b + w9c + w10 + w11 + w12 + w13 + w14) * 0
     )
   ) :
   mode == 2 ? (
@@ -171,14 +243,18 @@ effect(write, mmap) fn wr_summary(st:int, mode:int, nhead:int, nmid:int, ntail:i
     let w9 = sys_write(1, b + 48, p3) in
     let w10 = sys_write(1, ",\"effects\":", 11) in
     let w11 = sys_write(1, b + 64, p4) in
+    let w11b = sys_write(1, ",\"diags\":", 9) in
+    let w11c = sys_write(1, b + 112, p7) in
     let w12 = sys_write(1, ",\"tokens_est\":", 14) in
     let w13 = sys_write(1, b + 80, p5) in
     let w14 = sys_write(1, ",\"bytes\":", 9) in
     let w15 = sys_write(1, b + 96, p6) in
     let w16 = sys_write(1, ",\"effect_list\":\"", 16) in
     let w17 = sys_write(1, eb, efl) in
+    let w17b = sys_write(1, "\",\"diag_list\":\"", 15) in
+    let w17c = sys_write(1, db, dl) in
     let w18 = sys_write(1, "\",\"zero_libc\":1}\n", 17) in
-    (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18) * 0 + (ok == 1 ? 0 : 1)
+    (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w11b + w11c + w12 + w13 + w14 + w15 + w16 + w17 + w17b + w17c + w18) * 0 + (ok == 1 ? 0 : 1)
   ) : (
     let w0 = sys_write(1, "# GS Canonical Language Spec (<2K tokens, live-extracted)\nPure-functional, zero-libc, deterministic ELF64 language.\nGenerated live from `std/manifest.tsv` and `gs_driver_p3.c`.\n\n## 1. Core Syntax & Types\n- Functions: `fn name(a:int, b:int) -> int = expr;` (immutable, expression-oriented).\n- Bindings: `let x = e1 in e2` (single-assignment, no mutable globals or loops).\n- Branching: `cond ? then_e : else_e` (ternary; chain with `let ... in`).\n- Types: `int` (64-bit signed), buffer pointers (`sys_mmap_rw(n)`), slices `(ptr, len)`.\n- Iteration: `iterate(step_fn, count, init_acc, ctx)` calls `step_fn(acc, i, ctx)`.\n\n## 2. ADTs: `record`, `enum`, `match`\n- `record Point { x:int, y:int }` — immutable product type.\n- `enum State { Idle, Running, Done(int) }` — tagged sum type.\n- `match s { Idle => 0, Running => 1, Done(v) => v }` — exhaustive match.\n\n## 3. Live Compiler Effect Lattice & `law` Contracts\n- Impure fns declare `effect(cap1, cap2) fn ...`; pure fns omit `effect(...)`.\n- Live `EF_*` bits (extracted from compiler): ", 1039) in
     let w1 = sys_write(1, eb, efl) in
@@ -191,8 +267,10 @@ effect(write, mmap) fn wr_summary(st:int, mode:int, nhead:int, nmid:int, ntail:i
     let w8 = sys_write(1, b + 32, p2) in
     let w9 = sys_write(1, " | tier2: ", 10) in
     let w10 = sys_write(1, b + 48, p3) in
-    let w11 = sys_write(1, "\n- core_tier0: std/math, std/checksum, std/binary, std/utf8, std/base64, std/cli, std/path, std/arena\n\n## 8. Canonical std/kit Idioms\n- Stream state: keep accumulators in `st` (`k_get_u64_le`/`k_put_u64_le` + `iterate(step, n, st, buf)`) — no manual bit-packing.\n- Cross-mod: `import \"std/kit\"` auto-enables `--cli --regions 0 --scalars 0 --no-isolate --scalar-result`; add `--dep mod.gs` for shared fns.\n- Pure entry: `fn main() -> int = expr;` needs explicit `--cli --regions 0 --scalars 0` (or `import \"std/kit\"`).\n", 520) in
-    (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11) * 0 + (ok == 1 ? 0 : 1)
+    let w11 = sys_write(1, "\n- core_tier0: std/math, std/checksum, std/binary, std/utf8, std/base64, std/cli, std/path, std/arena\n\n## 8. Canonical std/kit Idioms\n- Stream state: keep accumulators in `st` (`k_get_u64_le`/`k_put_u64_le` + `iterate(step, n, st, buf)`) — no manual bit-packing.\n- Cross-mod: `import \"std/kit\"` auto-enables `--cli --regions 0 --scalars 0 --no-isolate --scalar-result`; add `--dep mod.gs` for shared fns.\n- Pure entry: `fn main() -> int = expr;` needs explicit `--cli --regions 0 --scalars 0` (or `import \"std/kit\"`).\n\n## 9. Live Diagnostics & Seccomp Flags\n- Error line: `GS_ERR|<code>|<file>:<line>:<col>|<hint>`.\n- Isolation flags: `--isolate`, `--no-isolate`, `--sys-fs-dir`, `--effect-mask`.\n- Live `E_*` codes (extracted from compiler): ", 745) in
+    let w12 = sys_write(1, db, dl) in
+    let w13 = sys_write(1, "\n", 1) in
+    (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13) * 0 + (ok == 1 ? 0 : 1)
   );
 
 effect(openat, read, write, close, mmap, exit_group)
@@ -202,6 +280,8 @@ fn main(x:int) -> int =
   let mbuf = sys_mmap_rw(65536) in
   let cbuf = sys_mmap_rw(524288) in
   let eb = sys_mmap_rw(1024) in
+  let db = sys_mmap_rw(2048) in
+  let dht = sys_mmap_rw(2048) in
   let pm_1024_0 = k_put_u64_le(st, 1024, 7597116742995047539) in
   let pm_1024_1 = k_put_u64_le(st, 1032, 8535293461668259174) in
   let pm_1024_2 = buf_set_byte(st, 1040, 0) in
@@ -211,23 +291,30 @@ fn main(x:int) -> int =
   let cl1 = sys_close(fd1) in
   nr1 <= 0 ? (let e = sys_write(2, "GS_SPEC=FAIL reason=empty_std_manifest\n", 39) in sys_exit(1 + (e + cl1) * 0)) :
   let um0 = k_put_u64_le(st, 32, 1) in
-  let sr1 = iterate(scan_manifest, nr1 + um0 * 0, st, mbuf) in
-  let pm_1152_0 = k_put_u64_le(st, 1152, 8391173024907027827) in
-  let pm_1152_1 = k_put_u64_le(st, 1160, 8315665150698156077) in
-  let pm_1152_2 = k_put_u64_le(st, 1168, 7308613719082496559) in
-  let pm_1152_3 = k_put_u64_le(st, 1176, 8532476744453809967) in
-  let pm_1152_4 = k_put_u64_le(st, 1184, 27916821157868133) in
-  let fd2 = sys_openat(0 - 100, st + 1152 + (pm_1152_0 + pm_1152_1 + pm_1152_2 + pm_1152_3 + pm_1152_4) * 0, 0, 0) in
+  let sr1 = iterate(scan_manifest, nr1, st + um0 * 0, mbuf) in
+  let pm_1152_0 = k_put_u64_le(sr1, 1152, 8391173024907027827) in
+  let pm_1152_1 = k_put_u64_le(sr1, 1160, 8315665150698156077) in
+  let pm_1152_2 = k_put_u64_le(sr1, 1168, 7308613719082496559) in
+  let pm_1152_3 = k_put_u64_le(sr1, 1176, 8532476744453809967) in
+  let pm_1152_4 = k_put_u64_le(sr1, 1184, 27916821157868133) in
+  let fd2 = sys_openat(0 - 100, sr1 + 1152 + (pm_1152_0 + pm_1152_1 + pm_1152_2 + pm_1152_3 + pm_1152_4) * 0, 0, 0) in
   fd2 < 0 ? (let e = sys_write(2, "GS_SPEC=FAIL reason=missing_compiler_src\n", 41) in sys_exit(1 + (e + sr1) * 0)) :
-  let uc0 = k_put_u64_le(st, 120, fd2) in
-  let uc1 = k_put_u64_le(st, 128, 0) in
-  let uc2 = k_put_u64_le(st, 136, 0) in
-  let rr = iterate(read_all_step, 16 + (uc0 + uc1 + uc2) * 0, st, cbuf) in
-  let nr2 = k_get_u64_le(st, 136) + rr * 0 in
+  let uc0 = k_put_u64_le(sr1, 120, fd2) in
+  let uc1 = k_put_u64_le(sr1, 128, 0) in
+  let uc2 = k_put_u64_le(sr1, 136, 0) in
+  let rr = iterate(read_all_step, 16, sr1 + (uc0 + uc1 + uc2) * 0, cbuf) in
+  let nr2 = k_get_u64_le(rr, 136) in
   let cl2 = sys_close(fd2) in
-  let ue0 = k_put_u64_le(st, 64, 1) in
-  let ue1 = k_put_u64_le(st, 72, 0) in
-  let ue2 = k_put_u64_le(st, 104, eb) in
-  let sr2 = iterate(scan_ef_step, nr2 + (cl2 + ue0 + ue1 + ue2) * 0, st, cbuf) in
-  let rc = wr_summary(st, mode, 1039, 1772, 520) + sr2 * 0 in
+  let ue0 = k_put_u64_le(rr, 64, 1) in
+  let ue1 = k_put_u64_le(rr, 72, 0) in
+  let ue2 = k_put_u64_le(rr, 104, eb) in
+  let sr2 = iterate(scan_ef_step, nr2, rr + (cl2 + ue0 + ue1 + ue2) * 0, cbuf) in
+  let ud0 = k_put_u64_le(sr2, 200, 0) in
+  let ud1 = k_put_u64_le(sr2, 208, 0) in
+  let ud2 = k_put_u64_le(sr2, 216, db) in
+  let ud3 = k_put_u64_le(sr2, 224, 0) in
+  let ud4 = k_put_u64_le(sr2, 232, dht) in
+  let ud5 = k_put_u64_le(sr2, 264, 0) in
+  let sr3 = iterate(scan_diag_step, nr2, sr2 + (ud0 + ud1 + ud2 + ud3 + ud4 + ud5) * 0, cbuf) in
+  let rc = wr_summary(sr3, mode, 1039, 1772, 745) in
   sys_exit(rc);
