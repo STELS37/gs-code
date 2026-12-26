@@ -37,7 +37,10 @@
         "test-std-service-stack",
         "test-std-services",
         "test-std-src-tier2-wave2",
-        "test-std-src-tier2-wave3"
+        "test-std-src-tier2-wave3",
+        "test-native-symstore-parity",
+        "test-office-2048-e2e",
+        "test-std-office-exact-contract"
       ]
     },
     "phase1_ir_cli": {
@@ -80,6 +83,26 @@
     "legacy_missing_derived_elf_gates": {
       "status": "retired_by_moratorium",
       "reason": "Derived .elf binaries evicted from git; bootstrap/ keeps strictly 7 minimal ELFs and suites compile into /tmp/ or .gs-cache/cas/."
+    },
+    "office_math_invariants": {
+      "status": "covered",
+      "covered_by": [
+        "office-math-gate"
+      ]
+    },
+    "network_http_dns_tls_gates": {
+      "status": "covered",
+      "covered_by": [
+        "verify_io_net_gate",
+        "verify_http_kv_gate",
+        "verify_dns_tls_gate"
+      ]
+    },
+    "proof_summary_gate": {
+      "status": "covered",
+      "covered_by": [
+        "gs-proof-summary"
+      ]
     }
   },
   "checks": [
@@ -729,6 +752,263 @@
       "command": [
         "python3",
         "scripts/test-std-src-tier2-wave3.py"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "office-math-gate",
+      "source": "integration/office-math-membership-gate/office_membership_dep_gate.gs",
+      "tool": "sh",
+      "inputs": [
+        "integration/office-math-membership-gate/office_membership_dep_gate.gs",
+        "scripts/gs"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "row_swap_same_sum",
+        "duplicate_row_id",
+        "stale_revision_rev7_vs_rev8",
+        "partial_wal_write",
+        "dag_backedge"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "office_math_invariants"
+      ],
+      "command": [
+        "sh",
+        "scripts/gs",
+        "office-math-gate"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "verify_io_net_gate",
+      "source": "std/verify_io_net_gate.gs",
+      "tool": "python3",
+      "inputs": [
+        "std/verify_io_net_gate.gs",
+        "scripts/gs-ci-catalog.py",
+        "scripts/gs-selfhost-compile.sh"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "io_net_contract_regression",
+        "non_deterministic_elf",
+        "dynamic_libc_leak"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "network_http_dns_tls_gates"
+      ],
+      "command": [
+        "python3",
+        "scripts/gs-ci-catalog.py",
+        "--run-gs-gate",
+        "std/verify_io_net_gate.gs"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "verify_http_kv_gate",
+      "source": "std/verify_http_kv_gate.gs",
+      "tool": "python3",
+      "inputs": [
+        "std/verify_http_kv_gate.gs",
+        "scripts/gs-ci-catalog.py",
+        "scripts/gs-selfhost-compile.sh"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "http_status_mapping_regression",
+        "kv_wal_crc_mismatch",
+        "dynamic_libc_leak"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "network_http_dns_tls_gates"
+      ],
+      "command": [
+        "python3",
+        "scripts/gs-ci-catalog.py",
+        "--run-gs-gate",
+        "std/verify_http_kv_gate.gs"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "verify_dns_tls_gate",
+      "source": "std/verify_dns_tls_gate.gs",
+      "tool": "python3",
+      "inputs": [
+        "std/verify_dns_tls_gate.gs",
+        "scripts/gs-ci-catalog.py",
+        "scripts/gs-selfhost-compile.sh"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "dns_rr_match_regression",
+        "x509_san_bypass",
+        "dynamic_libc_leak"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "network_http_dns_tls_gates"
+      ],
+      "command": [
+        "python3",
+        "scripts/gs-ci-catalog.py",
+        "--run-gs-gate",
+        "std/verify_dns_tls_gate.gs"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "gs-proof-summary",
+      "source": "integration/phase42-proof-receipt-deadlock/gs_xray_map_proof_summary.gs",
+      "tool": "sh",
+      "inputs": [
+        "integration/phase42-proof-receipt-deadlock/gs_xray_map_proof_summary.gs",
+        "scripts/gs"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "missing_symbol_hash",
+        "missing_law_hash",
+        "bpf_digest_mismatch",
+        "fsm_deadlock_rc"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "proof_summary_gate"
+      ],
+      "command": [
+        "sh",
+        "scripts/gs",
+        "map",
+        "--proof"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "test-native-symstore-parity",
+      "source": "scripts/test-native-symstore-parity.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-native-symstore-parity.py"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "script_nonzero_exit",
+        "contract_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "std_modules_contracts"
+      ],
+      "command": [
+        "python3",
+        "scripts/test-native-symstore-parity.py"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "test-office-2048-e2e",
+      "source": "scripts/test-office-2048-e2e.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-office-2048-e2e.py"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "script_nonzero_exit",
+        "contract_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "std_modules_contracts"
+      ],
+      "command": [
+        "python3",
+        "scripts/test-office-2048-e2e.py"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "test-std-office-exact-contract",
+      "source": "scripts/test-std-office-exact-contract.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-std-office-exact-contract.py"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "script_nonzero_exit",
+        "contract_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "std_modules_contracts"
+      ],
+      "command": [
+        "python3",
+        "scripts/test-std-office-exact-contract.py"
       ],
       "status": "active"
     }

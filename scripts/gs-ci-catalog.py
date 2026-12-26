@@ -349,6 +349,43 @@ def self_test() -> int:
     return RC_OK
 
 
+
+def run_gs_gate(repo_root: Path, src_rel: str) -> int:
+    """Compile a pure-GS gate into a temp dir, execute under env={}, assert rc==0."""
+    src_path = repo_root / src_rel
+    if not src_path.is_file():
+        print(f"FAIL: MISSING_GS_GATE: {src_rel}", file=sys.stderr)
+        return RC_MISSING_PATH
+    compiler = repo_root / "scripts" / "gs-selfhost-compile.sh"
+    if not compiler.is_file():
+        print(f"FAIL: MISSING_COMPILER: {compiler}", file=sys.stderr)
+        return RC_MISSING_PATH
+    with tempfile.TemporaryDirectory(prefix="gs_cat_gate_") as td:
+        out_elf = Path(td) / (src_path.stem + ".elf")
+        comp = subprocess.run(
+            ["bash", str(compiler), str(src_path), str(out_elf), "--no-isolate", "--regions", "0", "--scalars", "0"],
+            cwd=repo_root,
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        if comp.returncode != 0:
+            print(f"FAIL: COMPILE_FAILED {src_rel} rc={comp.returncode}: {(comp.stdout + comp.stderr).strip()}", file=sys.stderr)
+            return RC_RUN_FAIL
+        run = subprocess.run(
+            [str(out_elf)],
+            input=b"\x00" * 8,
+            env={},
+            capture_output=True,
+            timeout=30,
+        )
+        if run.returncode != 0:
+            print(f"FAIL: GS_GATE_FAILED {src_rel} rc={run.returncode}", file=sys.stderr)
+            return RC_RUN_FAIL
+        print(f"PASS: gs-gate {src_rel} (rc=0, env={{}}, elf_bytes={out_elf.stat().st_size})")
+    return RC_OK
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", default=str(Path(__file__).resolve().parent.parent))
@@ -359,6 +396,7 @@ def main() -> int:
     ap.add_argument("--self-test", action="store_true")
     ap.add_argument("--require-id", action="append", default=[])
     ap.add_argument("--only", action="append", default=[])
+    ap.add_argument("--run-gs-gate", default=None)
     args = ap.parse_args()
 
     if args.self_test:
@@ -389,6 +427,9 @@ def main() -> int:
             for c in checks:
                 print(f"  - {c['id']} ({c['source']}) mandatory={c['mandatory']} status={c['status']}")
         return RC_OK
+
+    if args.run_gs_gate:
+        return run_gs_gate(repo_root, args.run_gs_gate)
 
     if args.run:
         return run_catalog(repo_root, cat_path, only_ids=args.only or None)

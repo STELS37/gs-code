@@ -14,6 +14,7 @@ JOBS="auto"
 while [ $# -gt 0 ]; do
   case "$1" in
     --dry-run) DRY_RUN=1 ;;
+    --all|--fast) ;;
     --jobs) shift; JOBS="${1:-auto}" ;;
     --jobs=*) JOBS="${1#--jobs=}" ;;
     *) echo "Unknown arg: $1" >&2; exit 2 ;;
