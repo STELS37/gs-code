@@ -3133,7 +3133,7 @@
     {
       "id": "gs-vector-runner-sha256",
       "source": "tests/vectors/gs_vector_runner.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "tests/vectors/gs_vector_runner.gs",
         "tests/vectors/sha256_nist.tsv",
@@ -3156,7 +3156,7 @@
       "command": [
         "sh",
         "-c",
-        "OUT=$(mktemp /tmp/gvrun_XXXXXX.elf); trap 'rm -f \"$OUT\"' EXIT; ./bootstrap/gs-seed.x86_64.elf --det-compile tests/vectors/gs_vector_runner.gs \"$OUT\" --cli >/dev/null && \"$OUT\" tests/vectors/sha256_nist.tsv >/dev/null"
+        "SRC=$(mktemp /tmp/gvsrc_XXXXXX.gs); OUT=$(mktemp /tmp/gvrun_XXXXXX.elf); trap 'rm -f \"$SRC\" \"$OUT\"' EXIT; tail -n +2 tests/vectors/gs_vector_runner.gs > \"$SRC\" && ./bootstrap/gs-seed.x86_64.elf --det-compile \"$SRC\" \"$OUT\" --dep std/schema_core.gs --cli >/dev/null && env -i PATH=\"\" \"$OUT\" tests/vectors/sha256_nist.tsv >/dev/null"
       ],
       "status": "active",
       "category": "std-and-services"
