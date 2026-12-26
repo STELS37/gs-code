@@ -913,7 +913,7 @@ ensure_gs_o32() {
     fi
     mkdir -p "$ROOT/.gs-cache/cas"
     _o32_tmp="$_o32_bin.tmp.$"
-    (cd "$ROOT" && nice -n 10 env -i PATH="" "$_o32_drv" --det-compile "$_o32_src" "$_o32_tmp" --no-isolate --cli >/dev/null) || {
+    (cd "$ROOT" && nice -n 10 env -i PATH="" "$_o32_drv" --compile "$_o32_src" "$_o32_tmp" --no-isolate --cli >/dev/null) || {
       rm -f "$_o32_tmp"
       echo "O32_CACHE_ERR=COMPILE_ERROR" >&2
       exit 1
