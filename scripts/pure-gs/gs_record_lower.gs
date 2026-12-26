@@ -2,9 +2,11 @@
 // CLI: gs_record_lower.elf <0=lower|1=check> <in_file> [schema1 schema2 ...]
 // Zero recursion, explicit sys_exit, deterministic.
 
+/// Reads a little-endian 32-bit unsigned integer from buffer b at offset off.
 fn w21_4eb0f8_rd_u32(b:int, off:int) -> int =
   buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
 
+/// Writes a little-endian 32-bit unsigned integer into buffer b at offset off.
 fn w21_4eb0f8_wr_u32(b:int, off:int, v:int) -> int =
   let w0 = buf_set_byte(b, off, v % 256) in
   let w1 = buf_set_byte(b, off + 1, (v / 256) % 256) in
@@ -12,30 +14,39 @@ fn w21_4eb0f8_wr_u32(b:int, off:int, v:int) -> int =
   let w3 = buf_set_byte(b, off + 3, (v / 16777216) % 256) in
   w0 + w1 + w2 + w3;
 
+/// Returns 1 if byte c is ASCII whitespace including CR/LF.
 fn w29_record_low_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 13 || c == 10) ? 1 : 0;
+/// Returns 1 if byte c is horizontal whitespace (space or tab).
 fn w22_gs_record_lower_4eb0f8_is_hws(c:int) -> int = (c == 32 || c == 9) ? 1 : 0;
+/// Returns 1 if byte c is an ASCII letter or underscore.
 fn w29_record_low_is_alpha(c:int) -> int = ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95) ? 1 : 0;
+/// Returns 1 if byte c is an ASCII decimal digit.
 fn w29_record_low_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
+/// Returns 1 if byte c is an ASCII letter, digit, or underscore.
 fn w21_4eb0f8_is_alnum(c:int) -> int = (w29_record_low_is_alpha(c) == 1 || w29_record_low_is_digit(c) == 1) ? 1 : 0;
 
 
 
+/// Copies one byte within buffer b during a bounded intra-buffer copy.
 fn w21_4eb0f8_copy_bb_step(acc:int, k:int, b:int) -> int =
   let dst = w21_4eb0f8_rd_u32(b, 44) in
   let src = w21_4eb0f8_rd_u32(b, 40) in
   buf_set_byte(b, dst + k, buf_byte(b, src + k));
 
+/// Copies len bytes within buffer b from offset src to dst.
 fn w21_4eb0f8_copy_bb(b:int, dst:int, src:int, len:int) -> int =
   let u0 = w21_4eb0f8_wr_u32(b, 44, dst) in
   let u1 = w21_4eb0f8_wr_u32(b, 40, src) in
   iterate(w21_4eb0f8_copy_bb_step, len + (u0 + u1) * 0, 0, b);
 
+/// Compares one byte pair in buffer b and clears match flag on mismatch.
 fn w21_4eb0f8_eq_bb_step(acc:int, k:int, b:int) -> int =
   acc == 0 ? 0 :
   let a = w21_4eb0f8_rd_u32(b, 40) in
   let c = w21_4eb0f8_rd_u32(b, 44) in
   buf_byte(b, a + k) == buf_byte(b, c + k) ? 1 : 0;
 
+/// Returns 1 if slices [a, alen) and [c, clen) in buffer b are equal.
 fn w21_4eb0f8_eq_bb(b:int, a:int, alen:int, c:int, clen:int) -> int =
   alen != clen ? 0 :
   alen == 0 ? 1 :
@@ -43,6 +54,7 @@ fn w21_4eb0f8_eq_bb(b:int, a:int, alen:int, c:int, clen:int) -> int =
   let u1 = w21_4eb0f8_wr_u32(b, 44, c) in
   iterate(w21_4eb0f8_eq_bb_step, alen + (u0 + u1) * 0, 1, b);
 
+/// Appends len bytes from src into the string pool in buffer b and returns offset.
 fn w21_4eb0f8_pool_intern(b:int, src:int, len:int) -> int =
   let off = w21_4eb0f8_rd_u32(b, 16) in
   let base = 1048576 in
@@ -52,6 +64,7 @@ fn w21_4eb0f8_pool_intern(b:int, src:int, len:int) -> int =
   let u = w21_4eb0f8_wr_u32(b, 16, off + len + 1 + (c + z) * 0) in
   (base + off) + u * 0;
 
+/// Extracts one decimal digit while formatting an unsigned integer.
 fn w21_4eb0f8_fmt_u_step(acc:int, k:int, b:int) -> int =
   let v = w21_4eb0f8_rd_u32(b, 88) in
   v == 0 ? acc :
@@ -60,6 +73,7 @@ fn w21_4eb0f8_fmt_u_step(acc:int, k:int, b:int) -> int =
   let w1 = w21_4eb0f8_wr_u32(b, 88, v / 10) in
   acc + 1 + (w0 + w1) * 0;
 
+/// Reverses one formatted digit byte into left-to-right order.
 fn w21_4eb0f8_fmt_u_rev_step(acc:int, k:int, b:int) -> int =
   let n = w21_4eb0f8_rd_u32(b, 92) in
   let t = buf_byte(b, 2048 + k) in
@@ -67,6 +81,7 @@ fn w21_4eb0f8_fmt_u_rev_step(acc:int, k:int, b:int) -> int =
   let w1 = buf_set_byte(b, 2048 + n - 1 - k, t) in
   acc + (w0 + w1) * 0;
 
+/// Formats unsigned integer v as decimal ASCII in buffer b and returns length.
 fn w21_4eb0f8_fmt_u(b:int, v:int) -> int =
   v == 0 ? (let w = buf_set_byte(b, 2048, 48) in 1 + w * 0) :
   let u0 = w21_4eb0f8_wr_u32(b, 88, v) in
@@ -75,21 +90,25 @@ fn w21_4eb0f8_fmt_u(b:int, v:int) -> int =
   let rv = iterate(w21_4eb0f8_fmt_u_rev_step, (n / 2) + u1 * 0, 0, b) in
   n + rv * 0;
 
+/// Appends formatted unsigned integer v to output stream dp at base.
 fn dp_put_u(b:int, base:int, dp:int, v:int) -> int =
   let n = w21_4eb0f8_fmt_u(b, v) in
   let c = w21_4eb0f8_copy_bb(b, base + dp, 2048, n) in
   dp + n + c * 0;
 
+/// Appends single byte c to output stream dp at base.
 fn dp_put_b(b:int, base:int, dp:int, c:int) -> int =
   let w = buf_set_byte(b, base + dp, c) in
   dp + 1 + w * 0;
 
+/// Appends len bytes from src to output stream dp at base.
 fn dp_put_mem(b:int, base:int, dp:int, src:int, len:int) -> int =
   len <= 0 ? dp :
   let c = w21_4eb0f8_copy_bb(b, base + dp, src, len) in
   dp + len + c * 0;
 
 // Tiny byte emitters for fixed snippets (avoids string literals outside sys_write)
+/// Emits the lowered integer-array getter prefix to output stream dp.
 fn dp_ints_get(b:int, base:int, dp:int) -> int =
   let w0 = buf_set_byte(b, base+dp, 105) in let w1 = buf_set_byte(b, base+dp+1, 110) in
   let w2 = buf_set_byte(b, base+dp+2, 116) in let w3 = buf_set_byte(b, base+dp+3, 115) in
@@ -98,6 +117,7 @@ fn dp_ints_get(b:int, base:int, dp:int) -> int =
   let w8 = buf_set_byte(b, base+dp+8, 40) in
   dp + 9 + (w0+w1+w2+w3+w4+w5+w6+w7+w8)*0;
 
+/// Emits the lowered integer-array setter prefix to output stream dp.
 fn dp_ints_set(b:int, base:int, dp:int) -> int =
   let w0 = buf_set_byte(b, base+dp, 105) in let w1 = buf_set_byte(b, base+dp+1, 110) in
   let w2 = buf_set_byte(b, base+dp+2, 116) in let w3 = buf_set_byte(b, base+dp+3, 115) in
@@ -106,50 +126,60 @@ fn dp_ints_set(b:int, base:int, dp:int) -> int =
   let w8 = buf_set_byte(b, base+dp+8, 40) in
   dp + 9 + (w0+w1+w2+w3+w4+w5+w6+w7+w8)*0;
 
+/// Emits a comma-space separator to output stream dp.
 fn dp_cs(b:int, base:int, dp:int) -> int =
   let w0 = buf_set_byte(b, base+dp, 44) in let w1 = buf_set_byte(b, base+dp+1, 32) in
   dp + 2 + (w0+w1)*0;
 
+/// Emits a constant-zero parameter token to output stream dp.
 fn dp_c0p(b:int, base:int, dp:int) -> int =
   let w0 = buf_set_byte(b, base+dp, 44) in let w1 = buf_set_byte(b, base+dp+1, 32) in
   let w2 = buf_set_byte(b, base+dp+2, 48) in let w3 = buf_set_byte(b, base+dp+3, 41) in
   dp + 4 + (w0+w1+w2+w3)*0;
 
+/// Emits a comma-space and left-parenthesis token to output stream dp.
 fn dp_cs_lp(b:int, base:int, dp:int) -> int =
   let w0 = buf_set_byte(b, base+dp, 44) in let w1 = buf_set_byte(b, base+dp+1, 32) in
   let w2 = buf_set_byte(b, base+dp+2, 40) in
   dp + 3 + (w0+w1+w2)*0;
 
+/// Emits a right-parenthesis and plus token to output stream dp.
 fn dp_rp_plus(b:int, base:int, dp:int) -> int =
   let w0 = buf_set_byte(b, base+dp, 41) in let w1 = buf_set_byte(b, base+dp+1, 32) in
   let w2 = buf_set_byte(b, base+dp+2, 43) in let w3 = buf_set_byte(b, base+dp+3, 32) in
   dp + 4 + (w0+w1+w2+w3)*0;
 
+/// Emits a plus and left-parenthesis token to output stream dp.
 fn dp_plus_lp(b:int, base:int, dp:int) -> int =
   let w0 = buf_set_byte(b, base+dp, 32) in let w1 = buf_set_byte(b, base+dp+1, 43) in
   let w2 = buf_set_byte(b, base+dp+2, 32) in let w3 = buf_set_byte(b, base+dp+3, 40) in
   dp + 4 + (w0+w1+w2+w3)*0;
 
+/// Emits a bitwise AND operator token to output stream dp.
 fn dp_and(b:int, base:int, dp:int) -> int =
   let w0 = buf_set_byte(b, base+dp, 32) in let w1 = buf_set_byte(b, base+dp+1, 38) in
   let w2 = buf_set_byte(b, base+dp+2, 32) in
   dp + 3 + (w0+w1+w2)*0;
 
+/// Emits a right-shift operator token to output stream dp.
 fn dp_shr(b:int, base:int, dp:int) -> int =
   let w0 = buf_set_byte(b, base+dp, 32) in let w1 = buf_set_byte(b, base+dp+1, 62) in
   let w2 = buf_set_byte(b, base+dp+2, 62) in let w3 = buf_set_byte(b, base+dp+3, 32) in
   dp + 4 + (w0+w1+w2+w3)*0;
 
+/// Emits a left-shift operator token to output stream dp.
 fn dp_shl(b:int, base:int, dp:int) -> int =
   let w0 = buf_set_byte(b, base+dp, 32) in let w1 = buf_set_byte(b, base+dp+1, 60) in
   let w2 = buf_set_byte(b, base+dp+2, 60) in let w3 = buf_set_byte(b, base+dp+3, 32) in
   dp + 4 + (w0+w1+w2+w3)*0;
 
+/// Emits a bitwise XOR and left-parenthesis token to output stream dp.
 fn dp_xor_lp(b:int, base:int, dp:int) -> int =
   let w0 = buf_set_byte(b, base+dp, 32) in let w1 = buf_set_byte(b, base+dp+1, 94) in
   let w2 = buf_set_byte(b, base+dp+2, 32) in let w3 = buf_set_byte(b, base+dp+3, 40) in
   dp + 4 + (w0+w1+w2+w3)*0;
 
+/// Emits a bitwise OR and left-parenthesis token to output stream dp.
 fn dp_or_lp(b:int, base:int, dp:int) -> int =
   let w0 = buf_set_byte(b, base+dp, 41) in let w1 = buf_set_byte(b, base+dp+1, 41) in
   let w2 = buf_set_byte(b, base+dp+2, 32) in let w3 = buf_set_byte(b, base+dp+3, 124) in
@@ -157,11 +187,13 @@ fn dp_or_lp(b:int, base:int, dp:int) -> int =
   dp + 6 + (w0+w1+w2+w3+w4+w5)*0;
 
 effect(write, mmap)
+/// Formats and writes unsigned integer v to stdout.
 fn w21_4eb0f8_wr_u(b:int, v:int) -> int =
   let n = w21_4eb0f8_fmt_u(b, v) in
   sys_write(1, b + 2048, n);
 
 effect(write, exit_group)
+/// Writes a short fatal error marker and exits with code msg_code.
 fn die_simple(msg_code:int) -> int =
   let w = sys_write(2, "GS_RECORD_ERROR: ", 17) in
   let m = msg_code == 1 ? sys_write(2, "missing input file\n", 19) :
@@ -182,7 +214,9 @@ fn die_simple(msg_code:int) -> int =
           sys_write(2, "unknown projection\n", 19) in
   sys_exit(1 + (w + m) * 0);
 
+/// Doubles accumulator value for one step of integer power-of-two calculation.
 fn w22_gs_record_lower_4eb0f8_pow2_step(acc:int, k:int, d:int) -> int = acc * 2;
+/// Computes 2 raised to integer exponent n via iteration.
 fn pow2_i(n:int) -> int = iterate(w22_gs_record_lower_4eb0f8_pow2_step, n, 1, 0);
 
 effect(mmap) fn trim_s_step(acc:int, k:int, b:int) -> int =
@@ -191,30 +225,36 @@ effect(mmap) fn trim_s_step(acc:int, k:int, b:int) -> int =
   done == 1 ? acc :
   w29_record_low_is_ws(buf_byte(b, w21_4eb0f8_rd_u32(b, 52) + i)) == 1 ? (i + 1) : (65536 + i);
 
+/// Trims trailing whitespace from slice [p, l) in buffer b.
 fn w22_gs_record_lower_4eb0f8_trim_s(b:int, p:int, l:int) -> int =
   let u = w21_4eb0f8_wr_u32(b, 52, p) in
   (iterate(trim_s_step, l + u * 0, 0, b)) % 65536;
 
+/// Advances start offset past one leading whitespace byte.
 fn w21_4eb0f8_trim_l_step(acc:int, k:int, b:int) -> int =
   let done = acc / 65536 in
   let l = acc % 65536 in
   (done == 1 || l == 0) ? acc :
   w29_record_low_is_ws(buf_byte(b, w21_4eb0f8_rd_u32(b, 52) + l - 1)) == 1 ? (l - 1) : (65536 + l);
 
+/// Trims leading whitespace from slice [p, l) in buffer b.
 fn w22_gs_record_lower_4eb0f8_trim_l(b:int, p:int, l:int) -> int =
   let u = w21_4eb0f8_wr_u32(b, 52, p) in
   (iterate(w21_4eb0f8_trim_l_step, l + u * 0, l, b)) % 65536;
 
+/// Validates one character inside a candidate identifier slice.
 fn is_ident_step(acc:int, k:int, b:int) -> int =
   acc == 0 ? 0 :
   w21_4eb0f8_is_alnum(buf_byte(b, w21_4eb0f8_rd_u32(b, 52) + 1 + k)) == 1 ? 1 : 0;
 
+/// Returns 1 if slice [p, l) in buffer b is a valid identifier.
 fn w21_4eb0f8_is_ident(b:int, p:int, l:int) -> int =
   (l <= 0 || w29_record_low_is_alpha(buf_byte(b, p)) == 0) ? 0 :
   l == 1 ? 1 :
   let u = w21_4eb0f8_wr_u32(b, 52, p) in
   iterate(is_ident_step, l - 1 + u * 0, 1, b);
 
+/// Returns 1 if slice [p, l) matches a supported scalar field type.
 fn is_scalar_type(b:int, p:int, l:int) -> int =
   l != 3 ? 0 :
   let c0 = buf_byte(b, p) in let c1 = buf_byte(b, p+1) in let c2 = buf_byte(b, p+2) in
@@ -223,32 +263,38 @@ fn is_scalar_type(b:int, p:int, l:int) -> int =
    (c0==105 && c1==54 && c2==52) ||
    (c0==117 && c1==51 && c2==50)) ? 1 : 0;
 
+/// Accumulates one decimal digit in unsigned integer parsing.
 fn w22_gs_record_lower_4eb0f8_parse_uint_step(acc:int, k:int, b:int) -> int =
   acc < 0 ? acc :
   let c = buf_byte(b, w21_4eb0f8_rd_u32(b, 52) + k) in
   w29_record_low_is_digit(c) == 1 ? (acc * 10 + (c - 48)) : (0 - 1);
 
+/// Parses an unsigned decimal integer from slice [p, l) in buffer b.
 fn parse_uint_r(b:int, p:int, l:int) -> int =
   l <= 0 ? (0 - 1) :
   let u = w21_4eb0f8_wr_u32(b, 52, p) in
   iterate(w22_gs_record_lower_4eb0f8_parse_uint_step, l + u * 0, 0, b);
 
+/// Scans one byte toward delimiter ch inside the current slice.
 fn w21_4eb0f8_find_char_step(acc:int, k:int, b:int) -> int =
   acc != 4294967295 ? acc :
   buf_byte(b, w21_4eb0f8_rd_u32(b, 52) + k) == w21_4eb0f8_rd_u32(b, 56) ? k : acc;
 
+/// Returns index of first occurrence of byte ch in [p, l), or -1.
 fn w21_4eb0f8_find_char(b:int, p:int, l:int, ch:int) -> int =
   let u0 = w21_4eb0f8_wr_u32(b, 52, p) in
   let u1 = w21_4eb0f8_wr_u32(b, 56, ch) in
   let r = iterate(w21_4eb0f8_find_char_step, l + (u0 + u1) * 0, 4294967295, b) in
   r == 4294967295 ? (0 - 1) : r;
 
+/// Scans one byte toward top-level delimiter ch tracking nesting depth.
 fn find_dchar_step(acc:int, k:int, b:int) -> int =
   acc != 4294967295 ? acc :
   let p = w21_4eb0f8_rd_u32(b, 52) in
   let ch = w21_4eb0f8_rd_u32(b, 56) in
   (buf_byte(b, p + k) == ch && buf_byte(b, p + k + 1) == ch) ? k : acc;
 
+/// Returns index of delimiter ch at nesting depth zero in [p, l), or -1.
 fn find_dchar(b:int, p:int, l:int, ch:int) -> int =
   l < 2 ? (0 - 1) :
   let u0 = w21_4eb0f8_wr_u32(b, 52, p) in
@@ -257,17 +303,20 @@ fn find_dchar(b:int, p:int, l:int, ch:int) -> int =
   r == 4294967295 ? (0 - 1) : r;
 
 // Record lookup
+/// Compares candidate record name against record table entry i.
 fn find_rec_step(acc:int, i:int, b:int) -> int =
   acc != 4294967295 ? acc :
   let re = 8192 + i * 32 in
   w21_4eb0f8_eq_bb(b, w21_4eb0f8_rd_u32(b, re), w21_4eb0f8_rd_u32(b, re + 4), w21_4eb0f8_rd_u32(b, 60), w21_4eb0f8_rd_u32(b, 64)) == 1 ? i : acc;
 
+/// Returns record table index for name [np, nl), or -1 if absent.
 fn find_rec(b:int, np:int, nl:int) -> int =
   let u0 = w21_4eb0f8_wr_u32(b, 60, np) in
   let u1 = w21_4eb0f8_wr_u32(b, 64, nl) in
   let r = iterate(find_rec_step, w21_4eb0f8_rd_u32(b, 4) + (u0 + u1) * 0, 4294967295, b) in
   r == 4294967295 ? (0 - 1) : r;
 
+/// Registers a new record schema entry [np, nl) in buffer b and returns its index.
 fn add_rec(b:int, np:int, nl:int) -> int =
   let rcnt = w21_4eb0f8_rd_u32(b, 4) in
   let off = w21_4eb0f8_pool_intern(b, np, nl) in
@@ -281,6 +330,7 @@ fn add_rec(b:int, np:int, nl:int) -> int =
   rcnt + (w0+w1+w2+w3+w4+w5) * 0;
 
 // Field lookup in record ridx
+/// Compares candidate field name against record field entry k.
 fn find_fld_step(acc:int, k:int, b:int) -> int =
   let fi = acc / 65536 in
   let res = acc % 65536 in
@@ -291,6 +341,7 @@ fn find_fld_step(acc:int, k:int, b:int) -> int =
   let nxt = w21_4eb0f8_rd_u32(b, fe + 24) in
   (nxt == 4294967295 ? 65535 : nxt) * 65536 + 65535;
 
+/// Returns field index for name [np, nl) in record ridx, or -1 if absent.
 fn find_fld(b:int, ridx:int, np:int, nl:int) -> int =
   let u0 = w21_4eb0f8_wr_u32(b, 60, np) in
   let u1 = w21_4eb0f8_wr_u32(b, 64, nl) in
@@ -299,6 +350,7 @@ fn find_fld(b:int, ridx:int, np:int, nl:int) -> int =
   let r = (iterate(find_fld_step, 4096 + (u0 + u1) * 0, head * 65536 + 65535, b)) % 65536 in
   r == 65535 ? (0 - 1) : r;
 
+/// Registers a lowered field descriptor for record ridx with word offset and bit specs.
 fn add_fld(b:int, ridx:int, np:int, nl:int, kind:int, woff:int, a1:int, a2:int) -> int =
   let fcnt = w21_4eb0f8_rd_u32(b, 8) in
   let off = w21_4eb0f8_pool_intern(b, np, nl) in
@@ -318,6 +370,7 @@ fn add_fld(b:int, ridx:int, np:int, nl:int, kind:int, woff:int, a1:int, a2:int) 
   let wu = w21_4eb0f8_wr_u32(b, 8, fcnt + 1) in
   fcnt + (w0+w1+w2+w3+w4+w5+w6+wl+wu) * 0;
 
+/// Appends source line slice [lp, ll) into the lowering line table.
 fn add_line(b:int, lp:int, ll:int) -> int =
   let lcnt = w21_4eb0f8_rd_u32(b, 12) in
   let off = w21_4eb0f8_pool_intern(b, lp, ll) in
@@ -328,6 +381,7 @@ fn add_line(b:int, lp:int, ll:int) -> int =
   (w0+w1+w2) * 0;
 
 effect(write, exit_group, mmap)
+/// Parses a single record field statement into field descriptor metadata.
 fn parse_one_stmt(b:int, ridx:int, sp:int, sl:int) -> int =
   let ts = w22_gs_record_lower_4eb0f8_trim_s(b, sp, sl) in
   let p = sp + ts in
@@ -384,6 +438,7 @@ fn parse_one_stmt(b:int, ridx:int, sp:int, sl:int) -> int =
   ) : die_simple(8);
 
 effect(write, exit_group, mmap)
+/// Splits and parses one field declaration inside a record block.
 fn parse_fields_step(acc:int, k:int, b:int) -> int =
   let p = w21_4eb0f8_rd_u32(b, 172) in
   let l = w21_4eb0f8_rd_u32(b, 176) in
@@ -394,37 +449,44 @@ fn parse_fields_step(acc:int, k:int, b:int) -> int =
   (sc < 0 ? l : (acc + sc + 1)) + ps * 0;
 
 effect(write, exit_group, mmap)
+/// Parses all field declarations within record body slice [p, l).
 fn parse_rec_fields(b:int, ridx:int, p:int, l:int) -> int =
   let u0 = w21_4eb0f8_wr_u32(b, 68, ridx) in
   let u1 = w21_4eb0f8_wr_u32(b, 172, p) in
   let u2 = w21_4eb0f8_wr_u32(b, 176, l) in
   iterate(parse_fields_step, 128 + (u0+u1+u2)*0, 0, b);
 
+/// Returns keyword length if slice [p, l) begins with a record declaration.
 fn rec_kw_len(b:int, p:int, l:int) -> int =
   (l >= 6 && buf_byte(b,p)==114 && buf_byte(b,p+1)==101 && buf_byte(b,p+2)==99 && buf_byte(b,p+3)==111 && buf_byte(b,p+4)==114 && buf_byte(b,p+5)==100) ? 6 :
   (l >= 4 && buf_byte(b,p)==118 && buf_byte(b,p+1)==105 && buf_byte(b,p+2)==101 && buf_byte(b,p+3)==119) ? 4 : 0;
 
+/// Advances cursor past one horizontal whitespace byte if present.
 fn skip_hws_step(acc:int, k:int, b:int) -> int =
   let done = acc / 65536 in
   let i = acc % 65536 in
   done == 1 ? acc :
   w22_gs_record_lower_4eb0f8_is_hws(buf_byte(b, w21_4eb0f8_rd_u32(b, 52) + i)) == 1 ? (i + 1) : (65536 + i);
 
+/// Skips horizontal whitespace starting at index i in [p, l).
 fn skip_hws(b:int, p:int, l:int, i:int) -> int =
   let u = w21_4eb0f8_wr_u32(b, 52, p) in
   (iterate(skip_hws_step, (l - i) + u * 0, i, b)) % 65536;
 
+/// Advances cursor past one alphanumeric identifier byte if present.
 fn w22_gs_record_lower_4eb0f8_skip_alnum_step(acc:int, k:int, b:int) -> int =
   let done = acc / 65536 in
   let i = acc % 65536 in
   done == 1 ? acc :
   w21_4eb0f8_is_alnum(buf_byte(b, w21_4eb0f8_rd_u32(b, 52) + i)) == 1 ? (i + 1) : (65536 + i);
 
+/// Skips identifier characters starting at index i in [p, l).
 fn w22_gs_record_lower_4eb0f8_skip_alnum(b:int, p:int, l:int, i:int) -> int =
   let u = w21_4eb0f8_wr_u32(b, 52, p) in
   (iterate(w22_gs_record_lower_4eb0f8_skip_alnum_step, (l - i) + u * 0, i, b)) % 65536;
 
 effect(write, exit_group, mmap)
+/// Emits the lowered record helper header comment for record [np, nl).
 fn emit_lowered_hdr(b:int, np:int, nl:int) -> int =
   let tb = 5373952 in
   // "// [lowered record <name>]"
@@ -443,6 +505,7 @@ fn emit_lowered_hdr(b:int, np:int, nl:int) -> int =
   add_line(b, tb, 20 + nl + (w0+w1+w2+w3+w4+w5+w6+w7+w8+w9+w10+w11+w12+w13+w14+w15+w16+w17+w18+c+z)*0);
 
 effect(write, exit_group, mmap)
+/// Processes one input source line while scanning record schemas.
 fn parse_line_in_file(b:int, lp:int, rlen:int) -> int =
   let cmt = find_dchar(b, lp, rlen, 47) in
   let clen = cmt < 0 ? rlen : cmt in
@@ -480,6 +543,7 @@ fn parse_line_in_file(b:int, lp:int, rlen:int) -> int =
   );
 
 effect(write, exit_group, mmap)
+/// Reads and splits one line from the current input file buffer.
 fn w22_gs_record_lower_4eb0f8_parse_file_step(acc:int, k:int, b:int) -> int =
   let flen = w21_4eb0f8_rd_u32(b, 32) in
   let pos = w21_4eb0f8_rd_u32(b, 36) in
@@ -493,6 +557,7 @@ fn w22_gs_record_lower_4eb0f8_parse_file_step(acc:int, k:int, b:int) -> int =
   acc + (up + pl) * 0;
 
 effect(openat, read, write, close, exit_group, mmap)
+/// Loads and parses input file fp for record schemas and rewrite lines.
 fn w21_4eb0f8_parse_file(b:int, fp:int, is_prim:int) -> int =
   let fd = sys_openat(0 - 100, fp, 131072, 0) in
   fd < 0 ? die_simple(1) :
@@ -507,6 +572,7 @@ fn w21_4eb0f8_parse_file(b:int, fp:int, is_prim:int) -> int =
   w21_4eb0f8_rd_u32(b, 20) == 1 ? die_simple(3) : it * 0;
 
 // Find matching ')' starting at '(' at cur_p + open_pos
+/// Tracks parenthesis depth while searching for a matching closing parenthesis.
 fn fcp_step(acc:int, k:int, b:int) -> int =
   let done = acc / 16777216 in
   done == 1 ? acc :
@@ -516,12 +582,14 @@ fn fcp_step(acc:int, k:int, b:int) -> int =
   let nd = c == 40 ? (d + 1) : (c == 41 ? (d - 1) : d) in
   nd == 0 ? (16777216 + pos) : (nd * 65536 + pos + 1);
 
+/// Returns offset of matching ')' for '(' at op within [base, base+l).
 fn find_close_paren(b:int, base:int, l:int, op:int) -> int =
   let u = w21_4eb0f8_wr_u32(b, 96, base) in
   let r = iterate(fcp_step, (l - op) + u * 0, op, b) in
   (r / 16777216) == 1 ? (r % 65536) : (0 - 1);
 
 // Split args into 4096+i*4 (offs) and 4224+i*4 (lens), returns argc
+/// Splits one argument token at top-level comma depth.
 fn sa_step(acc:int, k:int, b:int) -> int =
   let n = acc / 16777216 in
   let d = (acc / 65536) % 256 in
@@ -538,6 +606,7 @@ fn sa_step(acc:int, k:int, b:int) -> int =
     (n + 1) * 16777216 + (k + 1) + (w0+w1)*0
   ) : acc;
 
+/// Splits call argument list [ap, al) into indexed argument slices.
 fn split_args(b:int, ap:int, al:int) -> int =
   let u = w21_4eb0f8_wr_u32(b, 132, ap) in
   let r = iterate(sa_step, al + u * 0, 0, b) in
@@ -552,6 +621,7 @@ fn split_args(b:int, ap:int, al:int) -> int =
   ) : n;
 
 // Find next Ident::Ident in cur_buf[p..cur_l]
+/// Scans one token inside a record projection expression.
 fn ftok_step(acc:int, k:int, b:int) -> int =
   w21_4eb0f8_rd_u32(b, 112) != 4294967295 ? acc :
   let cur_p = w21_4eb0f8_rd_u32(b, 96) in
@@ -573,6 +643,7 @@ fn ftok_step(acc:int, k:int, b:int) -> int =
   ) : (s + 1);
 
 effect(write, exit_group, fs_ro, mmap)
+/// Emits lowered arithmetic projection for a record method call expression.
 fn emit_call_proj(b:int, ridx:int, mp:int, ml:int, ap:int, al:int) -> int =
   let argc = split_args(b, ap, al) in
   let nxt = w21_4eb0f8_rd_u32(b, 100) in
@@ -704,6 +775,7 @@ fn emit_call_proj(b:int, ridx:int, mp:int, ml:int, ap:int, al:int) -> int =
   ) : die_simple(16);
 
 effect(write, exit_group, mmap)
+/// Emits lowered constant offset projection for a record attribute expression.
 fn emit_const_proj(b:int, ridx:int, mp:int, ml:int) -> int =
   let nxt = w21_4eb0f8_rd_u32(b, 100) in
   let dp = w21_4eb0f8_rd_u32(b, 104) in
@@ -733,6 +805,7 @@ fn emit_const_proj(b:int, ridx:int, mp:int, ml:int) -> int =
   ) : die_simple(16);
 
 effect(write, exit_group, mmap, fs_ro)
+/// Scans one line for record projection calls to lower.
 fn expand_scan_step(acc:int, k:int, b:int) -> int =
   let cur_p = w21_4eb0f8_rd_u32(b, 96) in
   let cur_l = w21_4eb0f8_rd_u32(b, 84) in
@@ -785,6 +858,7 @@ fn expand_scan_step(acc:int, k:int, b:int) -> int =
   );
 
 effect(write, exit_group, mmap)
+/// Runs one lowering rewrite pass across all buffered source lines.
 fn expand_pass_step(acc:int, k:int, b:int) -> int =
   w21_4eb0f8_rd_u32(b, 80) == 0 ? acc :
   let u0 = w21_4eb0f8_wr_u32(b, 80, 0) in
@@ -800,6 +874,7 @@ fn expand_pass_step(acc:int, k:int, b:int) -> int =
   acc + (sc + u3 + u4 + u5) * 0;
 
 effect(write, exit_group, mmap)
+/// Validates lowered output invariants for line index li.
 fn emit_line_check_step(acc:int, li:int, b:int) -> int =
   let le = 262144 + li * 16 in
   let lp = w21_4eb0f8_rd_u32(b, le) in
@@ -815,6 +890,7 @@ fn emit_line_check_step(acc:int, li:int, b:int) -> int =
   acc + ex * 0;
 
 effect(write, exit_group, mmap)
+/// Writes lowered source line li to stdout.
 fn emit_line_step(acc:int, li:int, b:int) -> int =
   let le = 262144 + li * 16 in
   let lp = w21_4eb0f8_rd_u32(b, le) in
@@ -835,6 +911,7 @@ fn emit_line_step(acc:int, li:int, b:int) -> int =
   acc + (ex + w1 + w2 + w3) * 0;
 
 effect(write, mmap)
+/// Prints schema summary for one field entry of a record.
 fn print_fld_step(acc:int, k:int, b:int) -> int =
   let fi = w21_4eb0f8_rd_u32(b, 144) in
   fi == 4294967295 ? acc :
@@ -846,6 +923,7 @@ fn print_fld_step(acc:int, k:int, b:int) -> int =
   acc + (f0 + f1 + u) * 0;
 
 effect(write, mmap)
+/// Prints schema summary for record table entry i.
 fn print_rec_step(acc:int, i:int, b:int) -> int =
   let re = 8192 + i * 32 in
   let w0 = sys_write(1, "RECORD ", 7) in
@@ -860,10 +938,12 @@ fn print_rec_step(acc:int, i:int, b:int) -> int =
   acc + (pf + w5) * 0;
 
 effect(openat, read, write, close, exit_group, mmap)
+/// Parses schema input file argument idx during lowering initialization.
 fn w22_gs_record_lower_4eb0f8_parse_schemas_step(acc:int, idx:int, b:int) -> int =
   w21_4eb0f8_parse_file(b, cli_argv_ptr(3 + idx), 0) + acc;
 
 effect(openat, read, write, close, mmap, exit_group)
+/// Runs schema collection, projection lowering, and output emission for mode.
 fn run_lower(ac:int, mode:int, b:int) -> int =
   let u0 = w21_4eb0f8_wr_u32(b, 0, mode) in
   let u1 = w21_4eb0f8_wr_u32(b, 4, 0) in
@@ -887,6 +967,7 @@ fn run_lower(ac:int, mode:int, b:int) -> int =
   sys_exit(0 + res * 0);
 
 effect(openat, read, write, close, mmap, exit_group)
+/// Entrypoint dispatching record schema inspection and lowering over CLI args.
 fn main(x:int) -> int =
   let ac = cli_argc() in
   ac < 3 ? sys_exit(2) :
