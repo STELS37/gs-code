@@ -272,12 +272,28 @@ fn om_selftest_mp2g() -> int
      ((om_mp2g_guard(1000, 10, 10, 0, 500, 600, 1100, 1, 3, 12345, lh) != 66) ? 10 :
      ((om_mp2g_guard(1000, 10, 10, 0, 500, 600, 1100, 1, 2, 12345, lh + 1) != 67) ? 10 : 0))))));
 
+fn om_fee_expected(gross:int, fee_bps:int) -> int
+  = (gross * fee_bps + 5000) / 10000;
+
+fn om_mp2h_guard(gross:int, fee_bps:int, fee_paid:int, net_amt:int, curr:int, prev_ep:int, cur_ep:int, prev_n:int, cur_n:int, h_a:int, h_b:int) -> int
+  = (gross <= 0 || gross > 1073741823 || fee_bps < 0 || fee_bps > 2000 || curr < 1 || curr > 3 || fee_paid != om_fee_expected(gross, fee_bps) || net_amt < 0 || net_amt != (gross - fee_paid)) ? 68 :
+    ((prev_ep <= 0 || cur_ep < prev_ep || (cur_ep == prev_ep && cur_n <= prev_n) || (cur_ep > prev_ep && cur_n <= 0)) ? 69 :
+    ((h_a <= 0 || h_b <= 0 || h_a == h_b) ? 70 : 0));
+
+fn om_selftest_mp2h() -> int
+  = ((om_mp2h_guard(10000, 250, 250, 9750, 1, 7, 8, 99, 1, 11111, 22222) != 0) ? 10 :
+     ((om_mp2h_guard(10000, 250, 249, 9751, 1, 7, 8, 99, 1, 11111, 22222) != 68) ? 10 :
+     ((om_mp2h_guard(10000, 250, 250, 9750, 1, 8, 7, 99, 1, 11111, 22222) != 69) ? 10 :
+     ((om_mp2h_guard(10000, 250, 250, 9750, 1, 8, 8, 50, 50, 11111, 22222) != 69) ? 10 :
+     ((om_mp2h_guard(10000, 250, 250, 9750, 1, 7, 8, 99, 1, 11111, 11111) != 70) ? 10 : 0)))));
+
 fn om_selftest() -> int
   = (om_selftest_fixed() != 0) ? 10 :
     ((om_selftest_stream() != 0) ? 10 :
     ((om_selftest_mp2d() != 0) ? 10 :
     ((om_selftest_mp2e() != 0) ? 10 :
-    ((om_selftest_mp2f() != 0) ? 10 : om_selftest_mp2g()))));
+    ((om_selftest_mp2f() != 0) ? 10 :
+    ((om_selftest_mp2g() != 0) ? 10 : om_selftest_mp2h())))));
 
 fn office_math_gate_eval(mode:int, r0:int, r1:int, r2:int, r3:int, decl_total:int, exp_row_h:int, cur_unit:int, order_cfg:int, rev_atom:int, src_mask:int, expect_tag:int) -> int
   = (mode == 0) ? om_selftest() :
@@ -291,4 +307,5 @@ fn office_math_gate_eval(mode:int, r0:int, r1:int, r2:int, r3:int, decl_total:in
     ((mode == 8) ? om_fx_rounding_check(r0, r1, r2, r3, decl_total, exp_row_h) :
     ((mode == 9) ? om_adversarial_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
     ((mode == 10) ? om_mp2f_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
-    ((mode == 11) ? om_mp2g_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) : 11)))))))))));
+    ((mode == 11) ? om_mp2g_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
+    ((mode == 12) ? om_mp2h_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) : 11))))))))))));
