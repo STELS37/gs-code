@@ -2040,10 +2040,10 @@ fn bg_emit_line_step(b:int, i:int) -> int =
       idfs_kw_is_import(b1, p0, k_end - p0) == 1 ? b1 : (
         let llen = le - p in
         let wp = buf_u64(b1, 882048) in
-        (wp + llen + 1 >= 262000) ? b1 : (
-          let b2 = iterate(bg_copy_bytes_step, 512,
-            sq(b1, buf_set_u64(b1, 882056, 890000 + wp) + buf_set_u64(b1, 882064, p) + buf_set_u64(b1, 882072, llen))) in
-          sq(b2, sb(b2, 890000 + wp + llen, 10) + buf_set_u64(b2, 882048, wp + llen + 1))
+        (wp + llen + 1 >= 262000 || llen > 8192) ? b_wr64(b1, 24, 27) : (
+          let b2 = iterate(bg_copy_bytes_step, 8192,
+            sq(b1, buf_set_u64(b1, 882056, 3670016 + wp) + buf_set_u64(b1, 882064, p) + buf_set_u64(b1, 882072, llen))) in
+          sq(b2, sb(b2, 3670016 + wp + llen, 10) + buf_set_u64(b2, 882048, wp + llen + 1))
         )
       )
     )
@@ -2052,13 +2052,16 @@ fn bg_emit_line_step(b:int, i:int) -> int =
 effect(mmap, openat, write, close)
 fn bg_write_cache_file(b:int, buf_off:int, total:int) -> int =
   let b1 = sq(b, buf_set_u64(b, 104200, buf_off) + buf_set_u64(b, 104208, buf_off + total) + buf_set_u64(b, 882048, 0)) in
-  let b2 = iterate(bg_emit_line_step, 512, b1) in
-  let out_len = buf_u64(b2, 882048) in
-  let fd = sys_openat(-100, b2 + 882700, 577, 420) in
-  fd < 0 ? b2 : (
-    let _w = sys_write(fd, b2 + 890000, out_len) in
-    let _c = sys_close(fd) in
-    sq(b2, _w + _c)
+  let b2 = iterate(bg_emit_line_step, 8192, b1) in
+  (buf_u64(b2, 24) == 0 && buf_u64(b2, 104200) < buf_u64(b2, 104208)) ? b_wr64(b2, 24, 27) :
+  buf_u64(b2, 24) != 0 ? b2 : (
+    let out_len = buf_u64(b2, 882048) in
+    let fd = sys_openat(-100, b2 + 882700, 577, 420) in
+    fd < 0 ? b2 : (
+      let _w = sys_write(fd, b2 + 3670016, out_len) in
+      let _c = sys_close(fd) in
+      sq(b2, _w + _c)
+    )
   );
 
 effect(mmap)
