@@ -1,3 +1,4 @@
+import std/slice
 import "gs_ob_common.gs"
 // tools/gs-canon/gs_canon.gs
 // Unified Pure-GS Zero-Libc Canonical Control Plane & Developer Engine (DET=1, zero_libc=1)
@@ -13,19 +14,8 @@ import "gs_ob_common.gs"
 //   verify <src.gs> [seed]                          (1-cmd lint + 2x det build + zero-libc + selftest + cleanup)
 //   verify-lock <repo_root> [--mode=fast|full]      (single-call CI/pre-commit lock verifier)
 
-fn rd32(p:int, off:int) -> int =
-  ub(p, off) | (ub(p, off + 1) << 8) | (ub(p, off + 2) << 16) | (ub(p, off + 3) << 24);
-fn rd64(p:int, off:int) -> int =
-  (rd32(p, off) & 4294967295) | ((rd32(p, off + 4) & 4294967295) << 32);
-fn wr32(p:int, off:int, v:int) -> int =
-  let p1 = wr_b(p, off, v) in
-  let p2 = wr_b(p1, off + 1, v >> 8) in
-  let p3 = wr_b(p2, off + 2, v >> 16) in
-  wr_b(p3, off + 3, v >> 24);
-fn wr64(p:int, off:int, v:int) -> int =
-  let p1 = wr32(p, off, v) in wr32(p1, off + 4, v >> 32);
-fn sget(st:int, idx:int) -> int = rd64(st, idx * 8);
-fn sset(st:int, idx:int, v:int) -> int = wr64(st, idx * 8, v);
+fn sget(st:int, idx:int) -> int = bslice_get_u64_le(st, idx * 8);
+fn sset(st:int, idx:int, v:int) -> int = bslice_put_u64_le_ret(st, idx * 8, v);
 fn s_inc(st:int, idx:int) -> int = sset(st, idx, sget(st, idx) + 1);
 
 fn cstrlen_step(acc:int, i:int, p:int) -> int =
@@ -367,13 +357,13 @@ fn hash_buf_step(acc:int, i:int, st:int) -> int =
 effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group)
 fn run_once_hash(st:int, bin:int) -> int =
   // argv at st+768: [bin, 0], envp at st+784: [0], pipefds at st+800, wstatus at st+816
-  let u0 = wr64(st, 768, bin) in
-  let u1 = wr64(u0, 776, 0) in
-  let u2 = wr64(u1, 784, 0) in
+  let u0 = bslice_put_u64_le_ret(st, 768, bin) in
+  let u1 = bslice_put_u64_le_ret(u0, 776, 0) in
+  let u2 = bslice_put_u64_le_ret(u1, 784, 0) in
   let pr = sys_pipe2(st + 800 + (u2 & 0), 0) in
   pr < 0 ? (0 - 1) :
-  let rfd = rd32(st, 800) in
-  let wfd = rd32(st, 804) in
+  let rfd = bslice_get_u32_le(st, 800) in
+  let wfd = bslice_get_u32_le(st, 804) in
   let pid = sys_fork() + (pr & 0) in
   pid < 0 ? (
     let c0 = sys_close(rfd) in
@@ -393,7 +383,7 @@ fn run_once_hash(st:int, bin:int) -> int =
     let n = iterate(read_fd_step, 64, 0, s0) in
     let cr = sys_close(rfd + (n & 0)) in
     let wt = sys_wait4(pid + (cr & 0), st + 816, 0, 0) in
-    let wst = rd32(st + (wt & 0), 816) in
+    let wst = bslice_get_u32_le(st + (wt & 0), 816) in
     let code = (wst >> 8) & 255 in
     let sig = wst & 127 in
     (sig != 0 || code != 0) ? (0 - 1) :
@@ -414,23 +404,22 @@ fn exec_det_step(acc:int, i:int, st:int) -> int =
 // ============================================================
 // SUBSYSTEM 6: IN-PROCESS ELF64 ZERO-LIBC & DET VERIFIER
 // ============================================================
-fn rd16(p:int, off:int) -> int = ub(p, off) | (ub(p, off + 1) << 8);
 
 fn elf64_ph_step(acc:int, i:int, st:int) -> int =
   acc == 0 ? 0 :
   let base = sget(st, 30) in
   let phoff = sget(st, 31) in
   let phent = sget(st, 32) in
-  let ptype = rd32(base, phoff + i * phent) in
+  let ptype = bslice_get_u32_le(base, phoff + i * phent) in
   (ptype == 2 || ptype == 3) ? 0 : 1;
 
 fn elf64_verify_zero_libc(st:int, buf:int, n:int) -> int =
   n < 64 ? 0 :
   (ub(buf, 0) != 127 || ub(buf, 1) != 69 || ub(buf, 2) != 76 || ub(buf, 3) != 70) ? 0 :
   ub(buf, 4) != 2 ? 0 :
-  let phoff = rd64(buf, 32) in
-  let phent = rd16(buf, 54) in
-  let phnum = rd16(buf, 56) in
+  let phoff = bslice_get_u64_le(buf, 32) in
+  let phent = bslice_get_u16_le(buf, 54) in
+  let phnum = bslice_get_u16_le(buf, 56) in
   (phent < 56 || phnum < 1 || phnum > 64 || phoff < 64 || phoff + phnum * phent > n) ? 0 :
   let s0 = sset(sset(sset(st, 30, buf), 31, phoff), 32, phent) in
   iterate(elf64_ph_step, phnum, 1, s0);
@@ -620,11 +609,11 @@ fn init_build_strs(st:int) -> int =
 effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group)
 fn spawn_argv_rc(st:int, bin:int) -> int =
   // argv at st+768, envp at st+896 ([0]), pipefds at st+912, wstatus at st+920
-  let u0 = wr64(st, 896, 0) in
+  let u0 = bslice_put_u64_le_ret(st, 896, 0) in
   let pr = sys_pipe2(st + 912 + (u0 & 0), 0) in
   pr < 0 ? (0 - 1) :
-  let rfd = rd32(st, 912) in
-  let wfd = rd32(st, 916) in
+  let rfd = bslice_get_u32_le(st, 912) in
+  let wfd = bslice_get_u32_le(st, 916) in
   let pid = sys_fork() + (pr & 0) in
   pid < 0 ? (
     let c0 = sys_close(rfd) in
@@ -644,7 +633,7 @@ fn spawn_argv_rc(st:int, bin:int) -> int =
     let n = iterate(read_fd_step, 64, 0, s0) in
     let cr = sys_close(rfd + (n & 0)) in
     let wt = sys_wait4(pid + (cr & 0), st + 920, 0, 0) in
-    let wst = rd32(st + (wt & 0), 920) in
+    let wst = bslice_get_u32_le(st + (wt & 0), 920) in
     let sig = wst & 127 in
     sig != 0 ? (0 - 1) : ((wst >> 8) & 255)
   );
@@ -653,16 +642,16 @@ effect(openat, read, close, pipe2, fork, dup2, execve, wait4, exit_group)
 fn run_build(st:int, seed:int, src:int, out_elf:int) -> int =
   let s0 = init_build_strs(st) in
   let p = s0 + 2097152 in
-  let u0 = wr64(s0, 768, seed) in
-  let u1 = wr64(u0, 776, p + 0) in     // --det-compile
-  let u2 = wr64(u1, 784, src) in
-  let u3 = wr64(u2, 792, out_elf) in
-  let u4 = wr64(u3, 800, p + 16) in    // --cli
-  let u5 = wr64(u4, 808, p + 24) in    // --regions
-  let u6 = wr64(u5, 816, p + 36) in    // 0
-  let u7 = wr64(u6, 824, p + 40) in    // --scalars
-  let u8 = wr64(u7, 832, p + 36) in    // 0
-  let u9 = wr64(u8, 840, 0) in
+  let u0 = bslice_put_u64_le_ret(s0, 768, seed) in
+  let u1 = bslice_put_u64_le_ret(u0, 776, p + 0) in     // --det-compile
+  let u2 = bslice_put_u64_le_ret(u1, 784, src) in
+  let u3 = bslice_put_u64_le_ret(u2, 792, out_elf) in
+  let u4 = bslice_put_u64_le_ret(u3, 800, p + 16) in    // --cli
+  let u5 = bslice_put_u64_le_ret(u4, 808, p + 24) in    // --regions
+  let u6 = bslice_put_u64_le_ret(u5, 816, p + 36) in    // 0
+  let u7 = bslice_put_u64_le_ret(u6, 824, p + 40) in    // --scalars
+  let u8 = bslice_put_u64_le_ret(u7, 832, p + 36) in    // 0
+  let u9 = bslice_put_u64_le_ret(u8, 840, 0) in
   let rc = spawn_argv_rc(u9, seed) in
   rc != 0 ? (0 - 1) :
   let n = read_file_to(s0, out_elf, s0 + 4096) in
@@ -698,9 +687,9 @@ fn run_verify(st:int, seed:int, src:int) -> int =
   let r1 = read_file_to(s0, p1, s0 + 4096) in
   let r2 = read_file_to(s0, p2, s0 + 2101248) in
   let det_ok = (r1 == n1 && r2 == n1 && buf_eq(s0, s0 + 4096, s0 + 2101248, n1) == 1) ? 1 : 0 in
-  let u3 = wr64(s0, 768, p1) in
-  let u4 = wr64(u3, 776, s0 + 2097152 + 52) in // --selftest
-  let u5 = wr64(u4, 784, 0) in
+  let u3 = bslice_put_u64_le_ret(s0, 768, p1) in
+  let u4 = bslice_put_u64_le_ret(u3, 776, s0 + 2097152 + 52) in // --selftest
+  let u5 = bslice_put_u64_le_ret(u4, 784, 0) in
   let st_rc = det_ok == 1 ? spawn_argv_rc(u5, p1) : (0 - 1) in
   let ul1 = sys_unlink(p1 + (st_rc & 0)) in
   let ul2 = sys_unlink(p2 + (ul1 & 0)) in
@@ -782,16 +771,16 @@ fn run_selftest(st:int) -> int =
   let u6 = wr_b(e + (u5 & 0), 2, 76) in
   let u7 = wr_b(e + (u6 & 0), 3, 70) in
   let u8 = wr_b(e + (u7 & 0), 4, 2) in
-  let u9 = wr64(e + (u8 & 0), 32, 64) in
+  let u9 = bslice_put_u64_le_ret(e + (u8 & 0), 32, 64) in
   let u10 = wr_b(e + (u9 & 0), 54, 56) in
   let u11 = wr_b(e + (u10 & 0), 55, 0) in
   let u12 = wr_b(e + (u11 & 0), 56, 1) in
   let u13 = wr_b(e + (u12 & 0), 57, 0) in
-  let u14 = wr32(e + (u13 & 0), 64, 1) in // PT_LOAD
+  let u14 = bslice_put_u32_le_ret(e + (u13 & 0), 64, 1) in // PT_LOAD
   let s = st_check(s, elf64_verify_zero_libc(s, e + (u14 & 0), 128) == 1 ? 1 : 0) in
-  let u15 = wr32(e, 64, 3) in // PT_INTERP -> reject
+  let u15 = bslice_put_u32_le_ret(e, 64, 3) in // PT_INTERP -> reject
   let s = st_check(s, elf64_verify_zero_libc(s, e + (u15 & 0), 128) == 0 ? 1 : 0) in
-  let u16 = wr32(e, 64, 2) in // PT_DYNAMIC -> reject
+  let u16 = bslice_put_u32_le_ret(e, 64, 2) in // PT_DYNAMIC -> reject
   let s = st_check(s, elf64_verify_zero_libc(s, e + (u16 & 0), 128) == 0 ? 1 : 0) in
   let u17 = wr_b(e, 0, 0) in  // bad magic -> reject
   let s = st_check(s, elf64_verify_zero_libc(s, e + (u17 & 0), 128) == 0 ? 1 : 0) in

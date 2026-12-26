@@ -179,7 +179,7 @@ jobs:
         run: |
           _cg_tmp="$(mktemp /tmp/gs-cg-ci-XXXXXX.elf)"
           trap 'rm -f "$_cg_tmp"' EXIT
-          ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_catalog_gate.gs "$_cg_tmp" --cli --regions 0 --scalars 0 >/dev/null
+          ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_catalog_gate.gs "$_cg_tmp" --dep std/slice.gs --cli --regions 0 --scalars 0 >/dev/null
           chmod 755 "$_cg_tmp"
           env -i PATH="" "$_cg_tmp" --self-test
           env -i PATH="" "$_cg_tmp" ci/checks.tsv

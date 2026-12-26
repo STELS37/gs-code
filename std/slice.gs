@@ -161,24 +161,6 @@ fn bslice_copy_n(dst:int, doff:int, src:int, soff:int, n:int) -> int =
   (_w + _t) & 0;
 
 effect(mmap)
-/// [slice] bslice eq s. Params: (a, i, scr). Returns: int (negative/non-zero signals contract error).
-fn bslice_eq_s(a:int, i:int, scr:int) -> int =
-  let b = bslice_get_u64_le(scr, 8) in
-  let _u = bslice_u8(a, i) != bslice_u8(b, i) ? bslice_put_u32_le(scr, 0, 0) : 0 in
-  a + (_u & 0);
-
-effect(mmap)
-/// [slice] bslice eq n. Params: (a, aoff, b, boff, n, scr). Returns: int (negative/non-zero signals contract error).
-effect(mmap)
-/// [slice] bslice eq u64 s. Params: (a, i, scr). Returns: int (a pointer for chaining).
-fn bslice_eq_u64_s(a:int, i:int, scr:int) -> int =
-  bslice_get_u32_le(scr, 0) == 0 ? a :
-  let b = bslice_get_u64_le(scr, 8) in
-  let o = i << 3 in
-  let _u = buf_u64(a, o) != buf_u64(b, o) ? bslice_put_u32_le(scr, 0, 0) : 0 in
-  a + (_u & 0);
-
-effect(mmap)
 /// [slice] bslice eq n. Params: (a, aoff, b, boff, n, scr). Returns: int (1 equal, 0 unequal).
 fn bslice_eq_n(a:int, aoff:int, b:int, boff:int, n:int, scr:int) -> int =
   let _sc = scr & 0 in

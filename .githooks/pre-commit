@@ -79,7 +79,7 @@ fi
 printf '%s\n' "$STAGED_ALL" | grep -qE '^(src/selfhost/|bootstrap/stages/)' && [ -x "$SEED" ] && { env -i PATH="" "$SEED" --fixed-point >/dev/null || { echo "PRE-COMMIT FAIL (SELFHOST_FIXED_POINT — re-converge bootstrap/stages/)" >&2; exit 1; }; }
 # 5. Pure-GS canonical control plane ratchet (cached by content SHA-256; lint std/*.gs scoped to staged std/ changes)
 if [ -x "$SEED" ] && [ -f "$ROOT/tools/gs-canon/gs_canon.gs" ]; then
-  HYG_BIN="$(gs_cached_bin "$ROOT/tools/gs-canon/gs_canon.gs" "--cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (GS_CANON compile)" >&2; exit 1; }
+  HYG_BIN="$(gs_cached_bin "$ROOT/tools/gs-canon/gs_canon.gs" "--dep std/slice.gs --cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (GS_CANON compile)" >&2; exit 1; }
   env -i PATH="" "$HYG_BIN" doctor "$ROOT" >/dev/null || { echo "PRE-COMMIT FAIL (GS_CANON doctor)" >&2; exit 1; }
   if printf '%s\n' "$STAGED_ALL" | grep -qE '^std/.*\.gs$'; then
     env -i PATH="" "$HYG_BIN" lint "$ROOT"/std/*.gs >/dev/null || { echo "PRE-COMMIT FAIL (GS_CANON lint std/*.gs)" >&2; exit 1; }
@@ -113,7 +113,7 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^(ci/checks\.tsv|tools/gs-canon/gs_ci
   fi
 fi
 if printf '%s\n' "$STAGED_ALL" | grep -qE '^(ci/checks\.tsv|apps/pure-gs/gs\.projects\.jsonl|tools/gs-canon/gs_catalog_gate\.gs)$' && [ -x "$SEED" ]; then
-  CG_BIN="$(gs_cached_bin "$ROOT/tools/gs-canon/gs_catalog_gate.gs" "--cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (GS_CATALOG_GATE compile)" >&2; exit 1; }
+  CG_BIN="$(gs_cached_bin "$ROOT/tools/gs-canon/gs_catalog_gate.gs" "--dep std/slice.gs --cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (GS_CATALOG_GATE compile)" >&2; exit 1; }
   env -i PATH="" "$CG_BIN" --self-test >/dev/null || { echo "PRE-COMMIT FAIL (GS_CATALOG_GATE selftest)" >&2; exit 1; }
   (cd "$ROOT" && env -i PATH="" "$CG_BIN" ci/checks.tsv >/dev/null) || { echo "PRE-COMMIT FAIL (GS_CATALOG_GATE checks.tsv)" >&2; exit 1; }
   (cd "$ROOT" && env -i PATH="" "$CG_BIN" --tsv-reconcile ci/checks.tsv apps/pure-gs/gs.projects.jsonl >/dev/null) || { echo "PRE-COMMIT FAIL (GS_CATALOG_GATE reconcile)" >&2; exit 1; }

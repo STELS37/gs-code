@@ -415,7 +415,7 @@ _gs_o32_drv_pick() {
   else echo "$ROOT/bootstrap/gs-seed.x86_64.elf"; fi
 }
 
-ensure_gs_canon() { _canon_src="$ROOT/tools/gs-canon/gs_canon.gs"; _canon_bin="$ROOT/.gs-cache/cas/gs_canon_v2.elf"; _ensure_cas_bin "$_canon_bin" "$_canon_src" GS_CANON 1 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile --no-isolate --cli --regions 0 --scalars 0; }
+ensure_gs_canon() { _canon_src="$ROOT/tools/gs-canon/gs_canon.gs"; _canon_bin="$ROOT/.gs-cache/cas/gs_canon_v2.elf"; _ensure_cas_bin "$_canon_bin" "$_canon_src" GS_CANON 1 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile --no-isolate --dep std/slice.gs --cli --regions 0 --scalars 0; }
 ensure_gs_land() { _land_src="$ROOT/tools/gs-symbol-store/gs_land.gs"; _land_bin="$ROOT/.gs-cache/cas/gs_land.elf"; _ensure_cas_bin "$_land_bin" "$_land_src" GS_LAND 1 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile --no-isolate --dep "$ROOT/std/slice.gs" --cli --regions 0 --scalars 0; }
 ensure_gs_cas_tool() { _ct_name="$1"; _ct_src="$2"; shift 2; _ct_bin="${GS_CAS_DIR:-$ROOT/.gs-cache/cas}/$_ct_name.elf"; _ensure_cas_bin "$_ct_bin" "$_ct_src" GS_UNIFIED_CLI 0 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile --no-isolate --cli --regions 0 --scalars 0 "$@"; }
 ensure_gs_sym_impact() { _simp_src="$ROOT/scripts/pure-gs/gs_impact.gs"; _simp_bin="${GS_CAS_DIR:-$ROOT/.gs-cache/cas}/gs_sym_impact.elf"; _ensure_cas_bin "$_simp_bin" "$_simp_src" GS_IMPACT 1 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile --no-isolate --cli --regions 0 --scalars 0; }
