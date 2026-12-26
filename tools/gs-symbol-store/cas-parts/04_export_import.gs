@@ -10,10 +10,10 @@ fn exp_flag_step(b:int, i:int) -> int =
    (let b1 = copy_argv(b, idx, 12672) in
     (seq_at(b1, 12672, 18361, 16) != 0 && idx + 1 < cli_argc()) ?
       (let b2 = copy_argv(b1, idx + 1, 8960) in
-       wr64(b2, 2584, 1) + ((wr64(b2, 2472, 1) & 0) + b2)) :
+       (wr64(b2, 2584, 1) & 0) + ((wr64(b2, 2472, 1) & 0) + b2)) :
     ((seq_at(b1, 12672, 18373, 16) != 0 && idx + 1 < cli_argc()) ?
       (let b2 = copy_argv(b1, idx + 1, 9472) in
-       wr64(b2, 2592, 1) + ((wr64(b2, 2472, 1) & 0) + b2)) :
+       (wr64(b2, 2592, 1) & 0) + ((wr64(b2, 2472, 1) & 0) + b2)) :
      (seq_at(b1, 12672, 16887, 16) != 0 ?
        ((wr64(b1, 2448, 1) & 0) + b1) :
        (let e = emit_err(b1, 17936, 12672, 18384) in
@@ -42,7 +42,7 @@ fn exp_obj_inner_entry(b:int, _k:int) -> int =
          (bundle_append_rec(b2, 79, 14096, 64, 262144, bsz) != 0 ?
            (let e = emit_err(b2, 18451, 8704, 18465) in
             ((wr64(e, 2640, 1) & 0) + e)) :
-           (wr64(b2, 2608, rd64(b2, 2608) + 1) + ((wr64(b2, 2600, rd64(b2, 2600) + 1) & 0) + b2))))) : b);
+           ((wr64(b2, 2608, rd64(b2, 2608) + 1) & 0) + ((wr64(b2, 2600, rd64(b2, 2600) + 1) & 0) + b2))))) : b);
 
 effect(mmap, openat, fstat, getdents64, read, write, close)
 fn exp_obj_inner_loop(b:int, _k:int) -> int =
@@ -99,7 +99,7 @@ fn exp_ref_inner_entry(b:int, _k:int) -> int =
       (bundle_append_rec(b2, 82, 14096, 64, 14352, rsz) != 0 ?
         (let e = emit_err(b2, 18451, 8704, 18465) in
          ((wr64(e, 2640, 1) & 0) + e)) :
-        (wr64(b2, 2624, rd64(b2, 2624) + 1) + ((wr64(b2, 2600, rd64(b2, 2600) + 1) & 0) + b2)))) : b);
+        ((wr64(b2, 2624, rd64(b2, 2624) + 1) & 0) + ((wr64(b2, 2600, rd64(b2, 2600) + 1) & 0) + b2)))) : b);
 
 effect(mmap, openat, fstat, getdents64, read, write, close)
 fn exp_ref_inner_loop(b:int, _k:int) -> int =
@@ -156,7 +156,7 @@ fn exp_snap_entry(b:int, _k:int) -> int =
       (bundle_append_rec(b2, 83, 14096, 64, 1310720, ssz) != 0 ?
         (let e = emit_err(b2, 18451, 8704, 18465) in
          ((wr64(e, 2640, 1) & 0) + e)) :
-        (wr64(b2, 2632, rd64(b2, 2632) + 1) + ((wr64(b2, 2600, rd64(b2, 2600) + 1) & 0) + b2)))) : b);
+        ((wr64(b2, 2632, rd64(b2, 2632) + 1) & 0) + ((wr64(b2, 2600, rd64(b2, 2600) + 1) & 0) + b2)))) : b);
 
 effect(mmap, openat, fstat, getdents64, read, write, close)
 fn exp_snap_loop(b:int, _k:int) -> int =
@@ -219,7 +219,7 @@ fn cmd_export(b:int) -> int =
             (bundle_append_rec(by, 83, 9472, 64, 1310720, ssz) != 0 ?
               (let e = emit_err(by, 18451, 8704, 18465) in
                ((wr64(e, 2640, 1) & 0) + e)) :
-              (wr64(by, 2632, rd64(by, 2632) + 1) + ((wr64(by, 2600, rd64(by, 2600) + 1) & 0) + by))))) :
+              ((wr64(by, 2632, rd64(by, 2632) + 1) & 0) + ((wr64(by, 2600, rd64(by, 2600) + 1) & 0) + by))))) :
           (let dfd = sys_openat(-100, bs1 + 11648, 720896, 0) in
            dfd >= 0 ?
              (let zz = wr64(bs1, 2400, dfd) in

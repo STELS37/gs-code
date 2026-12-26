@@ -50,7 +50,7 @@ fn cref_inner_entry(b:int, _k:int) -> int =
    let z0 = wr64(b, 2248, pos2 + reclen) in
    (buf_byte(b, name_off) != 46 && ends_with_at(b, name_off, 16551) != 0) ?
      (let cnt = rd64(b, 2176) in
-      cnt >= 4096 ? (wr64(b, 2272, -2) + ((wr64(b, 2264, 1) & 0) + b)) :
+      cnt >= 4096 ? ((wr64(b, 2272, -2) & 0) + ((wr64(b, 2264, 1) & 0) + b)) :
       (let b1 = build_path4(b, 10112, 11136, name_off, 0, 0) in
        let ent = 6553600 + cnt * 320 in
        let rc = read_ref_record(b1, 10112, ent, ent + 144, ent + 72) in

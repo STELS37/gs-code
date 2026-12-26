@@ -23,13 +23,13 @@ fn rd64_step(acc:int, i:int, b:int, off:int) -> int =
   acc | (buf_byte(b, off + i) << (i << 3));
 
 fn rd64(b:int, off:int) -> int =
-  iterate(rd64_step, 8, 0, b, off);
+  buf_u64(b, off);
 
 fn wr64_step(acc:int, i:int, b:int, off:int, v:int) -> int =
   acc + buf_set_byte(b, off + i, (v >> (i << 3)) & 255);
 
 fn wr64(b:int, off:int, v:int) -> int =
-  iterate(wr64_step, 8, 0, b, off, v);
+  buf_set_u64(b, off, v) & 0;
 
 fn rd16(b:int, off:int) -> int =
   buf_byte(b, off) | (buf_byte(b, off + 1) << 8);
@@ -69,8 +69,11 @@ fn copy_bytes_step(b:int, i:int) -> int =
 
 effect(mmap)
 fn copy_bytes(b:int, dst:int, src:int, n:int) -> int =
-  let z = wr64(b, 96, dst) + wr64(b, 88, src) in
-  (z & 0) + ((n > 0) ? (iterate(copy_bytes_step, n, b)) : (b));
+  n <= 0 ? b :
+  (dst > src && dst < src + n) ?
+    (let z = wr64(b, 96, dst) + wr64(b, 88, src) in
+     (z & 0) + iterate(copy_bytes_step, n, b)) :
+    (buf_copy(b + dst, b + src, n) != 0 ? b : b);
 
 effect(mmap)
 fn scopy_step(b:int, i:int) -> int =
