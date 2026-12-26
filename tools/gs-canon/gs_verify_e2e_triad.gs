@@ -30,29 +30,17 @@ fn frame_stride() -> int = 14;
 
 // --- Low-level byte/word memory helpers ---
 effect(mmap)
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
 // --- Syscall helpers using built-in pure-GS intrinsics ---
 effect(openat)
 
 // --- Pool builder ---
-effect(mmap)
-effect(mmap)
-effect(mmap)
-effect(mmap)
-effect(mmap)
 fn bp_put_cstr_step(acc:int, i:int, b:int) -> int =
   acc != 0 ? acc :
   let s = rd_u64_le(b, 64) in
@@ -68,13 +56,9 @@ fn bp_put_cstr(b:int, s:int) -> int =
 
 effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 fn pool_begin(st:int) -> int =
   let cur = rd_u64_le(st, 0) in
   let cur2 = cur < 4096 ? 4096 : cur in
@@ -87,20 +71,14 @@ effect(mmap)
 
 effect(write)
 
-effect(write)
 
 effect(read)
 
-effect(read)
 
-effect(write, mmap)
-effect(write, mmap)
 effect(write, mmap)
 
 // --- Static string builders ---
-effect(mmap)
 
-effect(mmap)
 fn s_verifier_gs(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 105, 110, 116, 101) in
@@ -203,15 +181,10 @@ fn s_tmp_elf(st:int, pid:int, idx:int) -> int =
 
 effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 fn s_geo_val(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 54, 52, 44, 48) in
@@ -229,7 +202,6 @@ fn s_flag_rr(st:int) -> int =
   let p = bp_put4(p, 117, 108, 116, 0) in
   pool_end(p);
 
-effect(mmap)
 effect(mmap)
 fn s_1(st:int) -> int = pool_end(bp_put(pool_begin(st), 49));
 effect(mmap)
@@ -302,12 +274,9 @@ effect(openat, read, close)
 
 effect(mmap)
 
-effect(mmap)
 
 // --- Zero-libc ELF64 header validator ---
-effect(mmap)
 
-effect(mmap)
 
 // --- Compile verifier twice for DET=2/2 ---
 effect(fork, execve, wait4, exit_group, mmap)
@@ -348,14 +317,12 @@ effect(pure, mmap) fn mix64(x:int) -> int =
 
 // Frame buffer word access at st + 70000 + 8 (skipping 8-byte u64 header)
 effect(mmap)
-effect(mmap)
 fn fw_get(st:int, idx:int) -> int = rd_i32_le(st + 70008, idx * 4);
 effect(mmap)
 fn out_get(st:int, idx:int) -> int = rd_i32_le(st + 71000, idx * 4);
 
 effect(mmap)
 
-effect(mmap)
 fn build_op1_base(st:int, magic:int) -> int =
   let h = wr_u64_le(st, 70000, frame_geo()) in
   let z = iterate(zero_frame_it, frame_geo(), 0, st + (h & 0)) in

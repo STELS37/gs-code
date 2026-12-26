@@ -26,61 +26,38 @@ fn mask30() -> int = 1073741823;
 
 // --- Low-level byte/word memory helpers ---
 effect(mmap)
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
 // --- Syscall helpers ---
 effect(openat)
 
 // --- String pool ---
-effect(mmap)
-effect(mmap)
-effect(mmap)
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
 
 
 effect(write)
 
-effect(write)
 
 effect(read)
 
-effect(read)
 
-effect(write, mmap)
-effect(write, mmap)
 effect(write, mmap)
 
 effect(openat, read, close)
 
 // --- Strings ---
-effect(mmap)
 
-effect(mmap)
 fn s_slt_sec(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 105, 110, 116, 101) in
@@ -158,15 +135,10 @@ fn s_c_o2048(st:int) -> int =
 
 effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 fn s_flag_rr(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 45, 45, 114, 101) in
@@ -179,9 +151,7 @@ fn s_flag_rr(st:int) -> int =
 
 effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 fn s_1(st:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put(p, 49) in
@@ -497,7 +467,6 @@ fn s_kv_v2(st:int) -> int =
 
 effect(mmap)
 
-effect(mmap)
 fn s_tmp_elf(st:int, pid:int, tag:int, idx:int) -> int =
   let p = pool_begin(st) in
   let p = bp_put4(p, 47, 116, 109, 112) in
@@ -540,18 +509,12 @@ effect(write, mmap)
 // --- Byte comparisons & substring search ---
 effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
 // Find substring in [hay, hay+hlen). Returns offset >= 0 or -1.
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 fn count_sub_it(acc:int, i:int, st:int) -> int =
   let hay = rd_u64_le(st, 136) in
   let pat = rd_u64_le(st, 144) in
@@ -587,10 +550,8 @@ fn find_fn_body_end(st:int, start_ptr:int, rem:int) -> int =
 // --- Zero-libc ELF64 header validator ---
 effect(mmap)
 
-effect(mmap)
 
 // --- Gate 1: sec_guard on integration/slteshka/slteshka_security_engine_v102.gs ---
-effect(mmap)
 fn sec_guard_check_ver(st:int, src:int, slen:int, ver:int) -> int =
   let pfn = s_sg_ver_pat(st, ver, 0) in
   let fn_off = find_sub(st, src, slen, pfn, bslice_cstr_len(pfn + 0, 65536)) in
@@ -774,7 +735,6 @@ fn mix64(x:int) -> int =
   let b = (a ^ (a >> 13)) * 2654435761 in
   (b ^ (b >> 16)) & mask31();
 
-effect(mmap)
 effect(mmap)
 fn out_get(st:int, idx:int) -> int = rd_i32_le(st + 112000, idx * 4);
 effect(mmap)

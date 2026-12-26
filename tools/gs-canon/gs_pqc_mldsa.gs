@@ -10,9 +10,7 @@ import "tools/gs-canon/gs_pqc_mldsa_common.gs";
 
 effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
 // Control register helpers (base 1024)
 
@@ -61,7 +59,6 @@ fn md_init_rc(b:int) -> int =
 
 effect(mmap)
 
-effect(mmap)
 fn md_round_step(acc:int, r:int, kb:int) -> int =
   // Theta: C[x] = A[x,0] ^ A[x,1] ^ A[x,2] ^ A[x,3] ^ A[x,4]
   let c0 = buf_u64(kb, 0) ^ buf_u64(kb, 40) ^ buf_u64(kb, 80) ^ buf_u64(kb, 120) ^ buf_u64(kb, 160) in
@@ -150,83 +147,47 @@ fn keccak_f1600(b:int) -> int = iterate(md_round_4x, 6, 0, b);
 // 12=sp_rate, 13=sp_pos, 14=sp_src, 15=sp_dst, 16=sp_len, 17=sp_suffix
 effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
 // ---- ZETAS[0..255] initialization (zeta = 1753 mod 8380417, bitrev8) ----
 
 
-effect(mmap)
 
-effect(mmap)
 
 // ---- Polynomial arithmetic (each poly is 256 x 4B = 1024 B LE, u64 paired + Solinas) ----
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
 // NTT forward (Cooley-Tukey, 8 stages, packed meta + 2x u64 butterflies)
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
 // NTT inverse (Gentleman-Sande, 8 stages, packed meta + 2x u64 butterflies + N_INV=8347681)
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
 // ---- Rounding / Decomposition / Hints (gamma2 = 261888 for ML-DSA-65/87) ----
 
@@ -237,106 +198,60 @@ effect(mmap)
 
 // ---- Bit packing / unpacking (LSB-first, arbitrary bit width) ----
 // ctrl: 35=pack_bits, 36=pack_bound, 37=pack_src, 38=pack_dst
-effect(mmap)
 
-effect(mmap)
 
 // mode: 0=raw unsigned, 1=eta-center, 2=4096-center, 3=524288-center
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
 // ---- Samplers ----
 // ctrl: 25=rej_count, 26=rej_idx, 27=rej_done
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
 // SampleInBall(c_tilde) -> poly_c at 22528
 // ctrl: 44=sign_lo, 45=sign_hi, 46=ball_i, 47=ball_done
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
 // ---- Parameter setup ----
-effect(mmap)
 
 // ---- ExpandA (k x l matrix at 114688) ----
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
 // ---- KeyGen_internal (xi at 3072 -> pk at 6144, sk at 9216) ----
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
 // ---- Sign_internal (sk at 9216, rnd at 3104, msg_p[5] at 3136 -> sig at 14336) ----
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 fn mldsa_sign(b:int) -> int =
   let k = md_rc(b, 1) in
   let l = md_rc(b, 2) in
@@ -365,25 +280,15 @@ fn mldsa_sign(b:int) -> int =
 // ---- Verify_internal (pk at 6144, msg_p[5] at 3136, sig at 14336) ----
 effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 
-effect(mmap)
 fn mldsa_verify(b:int) -> int =
   let k = md_rc(b, 1) in
   let l = md_rc(b, 2) in
