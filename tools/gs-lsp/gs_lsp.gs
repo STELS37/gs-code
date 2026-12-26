@@ -134,9 +134,9 @@ effect(mmap, write) fn lsp_send_hdr(hdr:int, blen:int, sc:int) -> int =
   ((_h0 + _h1 + _h2) & 0) + hl + 20;
 
 effect(mmap, write) fn lsp_send_init(hdr:int, sc:int) -> int =
-  let blen = 434 in
+  let blen = 490 in
   let _hd = lsp_send_hdr(hdr, blen, sc) in
-  let _b0 = sys_write(1, "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"capabilities\":{\"hoverProvider\":true,\"definitionProvider\":true,\"documentSymbolProvider\":true,\"workspaceSymbolProvider\":true,\"referencesProvider\":true,\"renameProvider\":{\"prepareProvider\":true},\"codeActionProvider\":true,\"semanticTokensProvider\":{\"legend\":{\"tokenTypes\":[\"type\",\"enum\",\"function\"],\"tokenModifiers\":[]},\"full\":true},\"completionProvider\":{\"triggerCharacters\":[\".\"]},\"textDocumentSync\":1}}}", 434) in
+  let _b0 = sys_write(1, "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"capabilities\":{\"hoverProvider\":true,\"definitionProvider\":true,\"documentSymbolProvider\":true,\"workspaceSymbolProvider\":true,\"referencesProvider\":true,\"renameProvider\":{\"prepareProvider\":true},\"codeActionProvider\":true,\"signatureHelpProvider\":{\"triggerCharacters\":[\"(\",\",\"]},\"semanticTokensProvider\":{\"legend\":{\"tokenTypes\":[\"type\",\"enum\",\"function\"],\"tokenModifiers\":[]},\"full\":true},\"completionProvider\":{\"triggerCharacters\":[\".\"]},\"textDocumentSync\":2}}}", 490) in
   ((_hd + _b0) & 0) + 1;
 
 effect(mmap, write) fn lsp_send_null(hdr:int, sc:int) -> int =
@@ -358,10 +358,7 @@ effect(mmap) fn lsp_scan_doc_syms(doc:int, ulen:int, cfg:int, mem:int) -> int =
   buf_u64(mem, 24696) + ((_r + _c + _s) & 0);
 
 /// Rebuild unified alias/import index, scan documentSymbol table, and keep PQC cache on body-only didChange.
-effect(mmap) fn lsp_index_doc(src:int, slen:int, cfg:int, mem:int) -> int =
-  let doc = mem + 196608 in
-  let _u0 = lsp_p2(cfg, 0, src, doc) + buf_set_u64(cfg, 16, slen) in
-  let ulen = (iterate(lsp_unesc_step, slen, 0, cfg) + (_u0 & 0)) >> 1 in
+effect(mmap) fn lsp_index_doc_raw(doc:int, ulen:int, cfg:int, mem:int) -> int =
   let _s0 = buf_set_u64(mem, 26608, ulen) + buf_set_u64(mem, 20472, 0) in
   let _s2 = lsp_p2(cfg, 32, doc, ulen) + buf_set_u64(cfg, 48, mem) in
   let nimp = iterate(lsp_idx_step, ulen, 0, cfg) + ((_s0 + _s2) & 0) in
@@ -375,6 +372,12 @@ effect(mmap) fn lsp_index_doc(src:int, slen:int, cfg:int, mem:int) -> int =
   ) in
   let _ds = lsp_scan_doc_syms(doc, ulen, cfg, mem) in
   nimp + ((_cc + _ds) & 0);
+
+effect(mmap) fn lsp_index_doc(src:int, slen:int, cfg:int, mem:int) -> int =
+  let doc = mem + 196608 in
+  let _u0 = lsp_p2(cfg, 0, src, doc) + buf_set_u64(cfg, 16, slen) in
+  let ulen = (iterate(lsp_unesc_step, slen, 0, cfg) + (_u0 & 0)) >> 1 in
+  lsp_index_doc_raw(doc, ulen, cfg, mem);
 
 /// Load imported module file from disk (using path at ent+80, len at ent+8) into mem+32768 and scan symbols.
 /// Find symbol matching mem+24584 (len mem+24648) inside scanned table mem+49152.
@@ -727,6 +730,46 @@ effect(mmap, openat, read, close) fn lsp_preload_all_imps(cfg:int, mem:int) -> i
   let _c = buf_set_u64(cfg, 48, mem) in
   ic > 0 ? (iterate(lsp_preload_imp_step, ic, 0, cfg) + (_c & 0)) : (_c & 0);
 
+// --- gs_lsp 4.3: incremental textDocument/didChange range splice (mem+462848 repl, mem+466944 tail) ---
+effect(mmap) fn lsp_pos_off(doc:int, ulen:int, ln:int, ch:int, cfg:int) -> int =
+  let _c = lsp_p4(cfg, 0, doc, 0, ulen, ln) in
+  let off0 = (iterate(lsp_line_off_step, ulen + 1, 0, cfg) >> 17) + (_c & 0) in
+  let off1 = off0 + ch in
+  off1 > ulen ? ulen : (off1 < 0 ? 0 : off1);
+
+effect(mmap) fn lsp_apply_range_edit(buf:int, n:int, kr:int, kt:int, tlen:int, cfg:int, mem:int) -> int =
+  let doc = mem + 196608 in
+  let ulen = buf_u64(mem, 26608) in
+  let p_st = mem + 1440 in
+  let p_en = mem + 1448 in
+  let p_ln = mem + 1456 in
+  let p_ch = mem + 1464 in
+  let _pk = lsp_p4(p_st, 0, 4189038638018097954, 63919388255522, 16363367688662050, 8386654074982392610) + buf_set_u64(p_ch, 8, 975336037) in
+  let sub = buf + kr in
+  let sn = n - kr in
+  let ks = lsp_find_key(sub, sn, p_st, 8, cfg) + (_pk & 0) in
+  let ke = lsp_find_key(sub, sn, p_en, 6, cfg) in
+  (ks < 0 || ke < 0) ? 0 : (
+    let l0 = lsp_parse_u_after(sub + ks, ke - ks, lsp_find_key(sub + ks, ke - ks, p_ln, 7, cfg), 0, cfg) in
+    let c0 = lsp_parse_u_after(sub + ks, ke - ks, lsp_find_key(sub + ks, ke - ks, p_ch, 12, cfg), 0, cfg) in
+    let l1 = lsp_parse_u_after(sub + ke, sn - ke, lsp_find_key(sub + ke, sn - ke, p_ln, 7, cfg), 0, cfg) in
+    let c1 = lsp_parse_u_after(sub + ke, sn - ke, lsp_find_key(sub + ke, sn - ke, p_ch, 12, cfg), 0, cfg) in
+    let o0 = lsp_pos_off(doc, ulen, l0, c0, cfg) in
+    let o1b = lsp_pos_off(doc, ulen, l1, c1, cfg) in
+    let o1 = o1b < o0 ? o0 : o1b in
+    let rbuf = mem + 462848 in
+    let tbuf = mem + 466944 in
+    let _u0 = lsp_p2(cfg, 0, buf + kt, rbuf) + buf_set_u64(cfg, 16, tlen > 4000 ? 4000 : tlen) in
+    let rlen = tlen > 0 ? ((iterate(lsp_unesc_step, tlen > 4000 ? 4000 : tlen, 0, cfg) + (_u0 & 0)) >> 1) : 0 in
+    let tail_l = ulen > o1 ? (ulen - o1) : 0 in
+    let _ct = tail_l > 0 ? lsp_copy_bytes(tbuf, doc + o1, tail_l, cfg) : 0 in
+    let _cr = rlen > 0 ? lsp_copy_bytes(doc + o0, rbuf, rlen, cfg) : 0 in
+    let new_l0 = o0 + rlen + tail_l in
+    let new_l = new_l0 > 65535 ? 65535 : new_l0 in
+    let _cb = tail_l > 0 ? lsp_copy_bytes(doc + o0 + rlen, tbuf, tail_l, cfg) : 0 in
+    lsp_index_doc_raw(doc, new_l, cfg, mem) + ((_ct + _cr + _cb) & 0) + 1
+  );
+
 effect(mmap, openat, read, close, write) fn lsp_handle_doc_notif(buf:int, n:int, cfg:int, mem:int) -> int =
   let p_uri = mem + 1280 in
   let p_txt = mem + 1296 in
@@ -736,9 +779,15 @@ effect(mmap, openat, read, close, write) fn lsp_handle_doc_notif(buf:int, n:int,
   let ulen = lsp_str_len_q(buf, n, ku, cfg) in
   let kt = lsp_find_key(buf, n, p_txt, 8, cfg) in
   let tlen = lsp_str_len_esc(buf, n, kt, cfg) in
-  let _idx = (kt >= 0 && tlen > 0) ? lsp_index_doc(buf + kt, tlen, cfg, mem) : 0 in
+  let p_rng = mem + 1312 in
+  let _pr = buf_set_u64(p_rng, 0, 4189022098315899426) in
+  let kr = lsp_find_key(buf, n, p_rng, 8, cfg) + (_pr & 0) in
+  let _rng_ok = (kr >= 0 && kt >= 0 && buf_u64(mem, 26608) > 0) ? lsp_apply_range_edit(buf, n, kr, kt, tlen, cfg, mem) : 0 in
+  let _idx = _rng_ok > 0 ? 0 : ((kt >= 0 && tlen > 0) ? lsp_index_doc(buf + kt, tlen, cfg, mem) : 0) in
   let _pl = (kt >= 0 && tlen > 0) ? lsp_preload_all_imps(cfg, mem) : 0 in
-  let diag = (kt >= 0 && tlen > 0) ? lsp_diagnose(buf + kt, tlen) : 0 in
+  let d_ptr = _rng_ok > 0 ? (mem + 196608) : (buf + kt) in
+  let d_len = _rng_ok > 0 ? buf_u64(mem, 26608) : tlen in
+  let diag = d_len > 0 ? lsp_diagnose(d_ptr, d_len) : 0 in
   let mb = mem + 1360 in
   let _m0 = (diag & 2) != 0 ? (buf_set_u64(mb,0,7306074899287797606) + lsp_p2(mb, 0 + 8, 8101799204226277486, 7812726531950145125)) : ((diag & 1) != 0 ? (buf_set_u64(mb,0,7164771175311240821) + buf_set_u64(mb,0+8,7305790164425532517)+buf_set_byte(mb,0+16,115)) : 0) in
   let dcode = (diag & 2) != 0 ? 102 : ((diag & 1) != 0 ? 101 : 0) in
@@ -1353,6 +1402,29 @@ effect(mmap, openat, read, close, write) fn lsp_handle_completion(buf:int, n:int
 
 // lcfg layout: +0: buf, +8: hdr, +16: body, +24: pat_init, +32: pat_shut, +40: cfg, +48: sc, +56: mem
 // Exact LSP method comparator (length + masked u64 words; zero writes, zero prefix collisions).
+// --- gs_lsp 4.3: textDocument/signatureHelp from cached RAM-atlas DEF (0 TSV scans) ---
+effect(mmap, openat, read, close, write, net_tcp) fn lsp_handle_sig_help(buf:int, n:int, mem:int) -> int =
+  let cfg = mem + 256 in
+  let sc = mem + 384 in
+  let req_id = lsp_req_id(buf, n, cfg, mem) in
+  let id_len = lsp_dec_len(req_id, sc) in
+  let _ra = lsp_resolve_at(buf, n, cfg, mem) in
+  let sym_len = buf_u64(mem, 24648) + (_ra & 0) in
+  let aver = sym_len > 0 ? lsp_atlas_ver_get(mem, cfg) : 0 in
+  let c_hv = sym_len > 0 ? lsp_cache_find(mem, cfg, 7, mem + 24584, sym_len, aver) : -1 in
+  let _ch_ld = c_hv >= 0 ? (let sl = mem + 327680 + c_hv * 4096 in let dl = buf_u64(sl, 24) in buf_set_u64(mem, 127680, dl) + lsp_copy_bytes(mem + 127700, sl + 128, dl, cfg)) : 0 in
+  let hv_hit = sym_len > 0 ? (c_hv >= 0 ? 1 : (let r = lsp_ipc_query_atlas(mem, cfg, mem + 24584, sym_len, 7) in let _st = r == 1 ? lsp_cache_put(mem, cfg, 7, mem + 24584, sym_len, aver, mem + 127700, buf_u64(mem, 127680)) : 0 in r + (_st & 0))) : 0 in
+  let hv_len = hv_hit == 1 ? buf_u64(mem, 127680) : 0 in
+  let blen = hv_hit == 1 ? (118 + id_len + hv_len) : (37 + id_len) in
+  let _h = lsp_send_rpc_hdr(mem, req_id, blen) in
+  let _b = hv_hit == 0 ? sys_write(1, ",\"result\":null}", 15) : (
+    let _s0 = sys_write(1, ",\"result\":{\"signatures\":[{\"label\":\"", 35) in
+    let _s1 = sys_write(1, mem + 127700, hv_len) in
+    let _s2 = sys_write(1, "\",\"parameters\":[]}],\"activeSignature\":0,\"activeParameter\":0}}", 61) in
+    (_s0 + _s1 + _s2) & 0
+  ) in
+  ((_h + _b + _ch_ld) & 0) + 1;
+
 effect(mmap) fn lsp_m_w(p:int, off:int, tl:int, w:int) -> int =
   let rem = tl - off in
   rem <= 0 ? 1 : (
@@ -1422,6 +1494,7 @@ fn lsp_stdio_step(done:int, i:int, lcfg:int) -> int =
       let hic = lsp_m_eq(mp, ml, 27, 8243110452749164899, 7955942415215587937, 7008559169031466851, 7564396) in
       let hpch = (lsp_m_eq(mp, ml, 33, 8458726864934430068, 7310028494294902125, 7812726395673665904, 7521981565495503176) == 1 && lsp_ub(mp, 32) == 121) ? 1 : 0 in
       let hoc = lsp_m_eq(mp, ml, 27, 8243110452749164899, 8462034423341347425, 7008559169031595892, 7564396) in
+      let hsh = lsp_m_eq(mp, ml, 26, 8458726864934430068, 7451613706115245421, 7298194738425127278, 28780) in
       let u1 = hi == 1 ? lsp_send_init(hdr, sc) : 0 in
       let u2 = (ho == 1 || hv == 1 || hc == 1) ? lsp_handle_doc_notif(fb, n, cfg, mem) : 0 in
       let u3 = hd == 1 ? lsp_handle_query(fb, n, 0, mem) : 0 in
@@ -1437,8 +1510,9 @@ fn lsp_stdio_step(done:int, i:int, lcfg:int) -> int =
       let u5i = hic == 1 ? lsp_handle_ws_or_ref(fb, n, 2, mem) : 0 in
       let u5pc = hpch == 1 ? lsp_handle_ws_or_ref(fb, n, 3, mem) : 0 in
       let u5oc = hoc == 1 ? lsp_handle_ws_or_ref(fb, n, 4, mem) : 0 in
+      let u5sh = hsh == 1 ? lsp_handle_sig_help(fb, n, mem) : 0 in
       let u6 = hs == 1 ? lsp_send_null(hdr, sc) : 0 in
-      (hs == 1 ? 1 : 0) + ((u1+u2+u3+u4+u5+u5b+u5c+u5d+u5p+u5e+u5f+u5s+u5i+u5pc+u5oc+u6+_pl+_sc+i) & 0)
+      (hs == 1 ? 1 : 0) + ((u1+u2+u3+u4+u5+u5b+u5c+u5d+u5p+u5e+u5f+u5s+u5i+u5pc+u5oc+u5sh+u6+_pl+_sc+i) & 0)
     )
   );
 
