@@ -559,6 +559,8 @@ fn gmc_put_driver_path(st:int, off:int) -> int =
 
 // Syscall wrappers (namespaced gmc_* to keep STD_DUPLICATE_FNS=0)
 effect(read) fn gmc_fx_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
+effect(write) fn gmc_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
+effect(openat) fn gmc_fx_openat(dirfd:int, p:int, flags:int, mode:int) -> int = sys_openat(dirfd, p, flags, mode);
 effect(close) fn gmc_fx_close(fd:int) -> int = sys_close(fd);
 effect(dup2) fn gmc_fx_dup2(o:int, n:int) -> int = sys_dup2(o, n);
 effect(fork) fn gmc_fx_fork() -> int = sys_fork();
@@ -566,6 +568,8 @@ effect(execve) fn gmc_fx_execve(p:int, av:int, ep:int) -> int = sys_execve(p, av
 effect(exit_group) fn gmc_fx_exit(c:int) -> int = sys_exit(c);
 effect(wait4) fn gmc_fx_wait4(pid:int, st:int, opt:int, ru:int) -> int = sys_wait4(pid, st, opt, ru);
 effect(pipe2) fn gmc_fx_pipe2(fds:int, fl:int) -> int = sys_pipe2(fds, fl);
+effect(kill) fn gmc_fx_kill(pid:int, sig:int) -> int = sys_kill(pid, sig);
+effect(nanosleep) fn gmc_fx_nanosleep(req:int, rem:int) -> int = sys_nanosleep(req, rem);
 
 // JSON-escape one byte from capture buffer (st+141024) into output buffer
 fn gmc_emit_esc_byte(st:int, b:int) -> int =
@@ -593,9 +597,29 @@ fn gmc_cap_drain_step(acc:int, i:int, st:int) -> int =
   r <= 0 ? (let u = gmc_set(st, 16, 1) in acc + (u & 0)) :
   acc + r;
 
-// Fork + pipe2 + dup2 + execve gs_driver_p3.elf, capturing stdout+stderr into st+141024
-effect(pipe2, fork, dup2, close, execve, exit_group, read, wait4, mmap)
-fn gmc_capture_driver3(st:int, flag_ptr:int, a1:int, a2:int) -> int =
+// Bounded wait4(WNOHANG) + nanosleep(10ms) + kill(SIGKILL) watchdog (reusing std/exec.gs pattern)
+// slots: 23=timed_out, 24=child_pid, 25=done(0/1/2), 26=max_ticks
+effect(wait4, kill, nanosleep, mmap)
+fn gmc_watch_step(st:int, i:int, unused:int) -> int =
+  let done = gmc_get(st, 25) in
+  done != 0 ? st :
+  let pid = gmc_get(st, 24) in
+  let w = gmc_fx_wait4(pid, st + 140656, 1, 0) in
+  (w == pid || w < 0) ? gmc_set(st, 25, 1) :
+  let mx = gmc_get(st, 26) in
+  i + 1 >= mx ?
+    (let k = gmc_fx_kill(pid, 9) in
+     let w2 = gmc_fx_wait4(pid, st + 140656 + (k & 0), 0, 0) in
+     let s1 = gmc_set(st + (w2 & 0), 25, 2) in
+     gmc_set(s1, 23, 1)) :
+    (let t0 = gmc_wr64(st, 140672, 0) in
+     let t1 = gmc_wr64(t0, 140680, 10000000) in
+     let sl = gmc_fx_nanosleep(t1 + 140672, 0) in
+     t1 + (sl & 0));
+
+// Fork + pipe2 + dup2 + execve gs_driver_p3.elf with bounded timeout_ms
+effect(pipe2, fork, dup2, close, execve, exit_group, read, wait4, kill, nanosleep, mmap)
+fn gmc_capture_driver3(st:int, flag_ptr:int, a1:int, a2:int, timeout_ms:int) -> int =
   let d = gmc_put_driver_path(st, 140000) in
   let av0 = gmc_wr64(d, 140512, st + 140000) in
   let av1 = gmc_wr64(av0, 140520, flag_ptr) in
@@ -604,7 +628,7 @@ fn gmc_capture_driver3(st:int, flag_ptr:int, a1:int, a2:int) -> int =
   let av4 = gmc_wr64(av3, 140544, 0) in
   let ep0 = gmc_wr64(av4, 140608, 0) in
   let p_rc = gmc_fx_pipe2(ep0 + 140640, 0) in
-  p_rc != 0 ? (let s1 = gmc_set(ep0, 15, 0) in gmc_set(s1, 18, 125)) :
+  p_rc != 0 ? (let s1 = gmc_set(ep0, 15, 0) in let s2 = gmc_set(s1, 23, 0) in gmc_set(s2, 18, 125)) :
   let r_fd = gmc_rd32(ep0, 140640) & 4294967295 in
   let w_fd = gmc_rd32(ep0, 140644) & 4294967295 in
   let pid = gmc_fx_fork() in
@@ -612,7 +636,8 @@ fn gmc_capture_driver3(st:int, flag_ptr:int, a1:int, a2:int) -> int =
     (let c1 = gmc_fx_close(r_fd) in
      let c2 = gmc_fx_close(w_fd + (c1 & 0)) in
      let s1 = gmc_set(ep0 + (c2 & 0), 15, 0) in
-     gmc_set(s1, 18, 126)) :
+     let s2 = gmc_set(s1, 23, 0) in
+     gmc_set(s2, 18, 126)) :
   pid == 0 ?
     (let d1 = gmc_fx_dup2(w_fd, 1) in
      let d2 = gmc_fx_dup2(w_fd, 2) in
@@ -621,15 +646,21 @@ fn gmc_capture_driver3(st:int, flag_ptr:int, a1:int, a2:int) -> int =
      let ex = gmc_fx_execve(ep0 + 140000, ep0 + 140512, ep0 + 140608 + ((d1 + d2 + c1 + c2) & 0)) in
      gmc_fx_exit(127 + (ex & 0))) :
     (let cw = gmc_fx_close(w_fd) in
-     let s0 = gmc_set(ep0 + (cw & 0), 16, 0) in
-     let s1 = gmc_set(s0, 17, r_fd) in
-     let clen = iterate(gmc_cap_drain_step, 32, 0, s1) in
+     let ticks = timeout_ms <= 0 ? 500 : (timeout_ms / 10) in
+     let s0 = gmc_set(ep0 + (cw & 0), 23, 0) in
+     let s1 = gmc_set(s0, 24, pid) in
+     let s2 = gmc_set(s1, 25, 0) in
+     let s3 = gmc_set(s2, 26, ticks < 1 ? 1 : ticks) in
+     let s4 = iterate(gmc_watch_step, 500, s3, 0) in
+     let s5 = gmc_set(s4, 16, gmc_get(s4, 23)) in
+     let s6 = gmc_set(s5, 17, r_fd) in
+     let clen = iterate(gmc_cap_drain_step, 32, 0, s6) in
      let cr = gmc_fx_close(r_fd) in
-     let wr = gmc_fx_wait4(pid, s1 + 140656 + (cr & 0), 0, 0) in
-     let ws = gmc_rd32(s1 + (wr & 0), 140656) in
-     let code = (ws & 127) == 0 ? ((ws >> 8) & 255) : (128 + (ws & 127)) in
-     let s2 = gmc_set(s1, 15, clen) in
-     gmc_set(s2, 18, code));
+     let to = gmc_get(s6 + (cr & 0), 23) in
+     let ws = gmc_rd32(s6, 140656) in
+     let code = to == 1 ? 124 : ((ws & 127) == 0 ? ((ws >> 8) & 255) : (128 + (ws & 127))) in
+     let s7 = gmc_set(s6, 15, clen) in
+     gmc_set(s7, 18, code));
 
 // Helper string writers into scratch area (140160..140480)
 fn gmc_put_repo_path(st:int, off:int) -> int =
@@ -758,41 +789,120 @@ fn gmc_put_flag_doctor(st:int, off:int) -> int =
   let p6 = gmc_wr_b(p5, off+6, 111) in let p7 = gmc_wr_b(p6, off+7, 114) in
   gmc_wr_b(p7, off+8, 0);
 
+// Dynamic JSON argument string extractors ("path", "symbol", "out")
+// Copies matched value (up to 192 B) + NUL into st+dst_off using slot 11=src_start, 27=dst_off
+fn gmc_copy_qstr_step(acc:int, i:int, st:int) -> int =
+  acc < 0 ? acc :
+  let src = gmc_get(st, 11) in
+  let dst = gmc_get(st, 27) in
+  let ch = gmc_b(st, src + i) in
+  (ch == 34 || ch == 0 || i >= 191) ?
+    (let u = gmc_wr_b(st, dst + i, 0) in (0 - 1 - i) + (u & 0)) :
+    (let u = gmc_wr_b(st, dst + i, ch) in i + 1 + (u & 0));
+
+fn gmc_match_path_key(st:int, p:int, endp:int) -> int =
+  p + 7 > endp ? 0 :
+  (gmc_b(st, p) == 34 && gmc_b(st, p+1) == 112 && gmc_b(st, p+2) == 97 &&
+   gmc_b(st, p+3) == 116 && gmc_b(st, p+4) == 104 && gmc_b(st, p+5) == 34 &&
+   gmc_b(st, p+6) == 58) ?
+    (let q = (p + 7 < endp && gmc_b(st, p+7) == 32) ? (p + 8) : (p + 7) in
+     (q < endp && gmc_b(st, q) == 34) ? (q + 1) : 0) : 0;
+
+fn gmc_match_symbol_key(st:int, p:int, endp:int) -> int =
+  p + 9 > endp ? 0 :
+  (gmc_b(st, p) == 34 && gmc_b(st, p+1) == 115 && gmc_b(st, p+2) == 121 &&
+   gmc_b(st, p+3) == 109 && gmc_b(st, p+4) == 98 && gmc_b(st, p+5) == 111 &&
+   gmc_b(st, p+6) == 108 && gmc_b(st, p+7) == 34 && gmc_b(st, p+8) == 58) ?
+    (let q = (p + 9 < endp && gmc_b(st, p+9) == 32) ? (p + 10) : (p + 9) in
+     (q < endp && gmc_b(st, q) == 34) ? (q + 1) : 0) : 0;
+
+fn gmc_match_out_key(st:int, p:int, endp:int) -> int =
+  p + 6 > endp ? 0 :
+  (gmc_b(st, p) == 34 && gmc_b(st, p+1) == 111 && gmc_b(st, p+2) == 117 &&
+   gmc_b(st, p+3) == 116 && gmc_b(st, p+4) == 34 && gmc_b(st, p+5) == 58) ?
+    (let q = (p + 6 < endp && gmc_b(st, p+6) == 32) ? (p + 7) : (p + 6) in
+     (q < endp && gmc_b(st, q) == 34) ? (q + 1) : 0) : 0;
+
+fn gmc_find_path_step(found:int, i:int, st:int) -> int =
+  found != 0 ? found :
+  let loff = gmc_get(st, 3) in let llen = gmc_get(st, 4) in
+  let v = gmc_match_path_key(st, loff + i, loff + llen) in
+  v == 0 ? 0 :
+  let s0 = gmc_set(st, 11, v) in
+  let s1 = gmc_set(s0, 27, 145120) in
+  let c = iterate(gmc_copy_qstr_step, 192, 0, s1) in
+  1 + (c & 0);
+
+fn gmc_find_symbol_step(found:int, i:int, st:int) -> int =
+  found != 0 ? found :
+  let loff = gmc_get(st, 3) in let llen = gmc_get(st, 4) in
+  let v = gmc_match_symbol_key(st, loff + i, loff + llen) in
+  v == 0 ? 0 :
+  let s0 = gmc_set(st, 11, v) in
+  let s1 = gmc_set(s0, 27, 145376) in
+  let c = iterate(gmc_copy_qstr_step, 192, 0, s1) in
+  1 + (c & 0);
+
+fn gmc_find_out_step(found:int, i:int, st:int) -> int =
+  found != 0 ? found :
+  let loff = gmc_get(st, 3) in let llen = gmc_get(st, 4) in
+  let v = gmc_match_out_key(st, loff + i, loff + llen) in
+  v == 0 ? 0 :
+  let s0 = gmc_set(st, 11, v) in
+  let s1 = gmc_set(s0, 27, 145632) in
+  let c = iterate(gmc_copy_qstr_step, 192, 0, s1) in
+  1 + (c & 0);
+
 fn gmc_emit_cap_response(st:int) -> int =
   let clen = gmc_get(st, 15) in
+  let to = gmc_get(st, 23) in
   let s0 = gmc_emit_tool_ok_pfx(st) in
-  let s1 = iterate(gmc_emit_cap_step, clen, s0, clen) in
-  gmc_emit_tool_ok_sfx(s1);
+  let s1 = to == 1 ?
+    (let t1 = gmc_o4(s0, 84, 73, 77, 69) in
+     let t2 = gmc_o4(t1, 79, 85, 84, 95) in
+     let t3 = gmc_o4(t2, 50, 48, 48, 48) in
+     gmc_o3(t3, 77, 83, 32)) : s0 in
+  let s2 = iterate(gmc_emit_cap_step, clen, s1, clen) in
+  gmc_emit_tool_ok_sfx(s2);
 
-effect(pipe2, fork, dup2, close, execve, exit_group, read, wait4, mmap)
+effect(pipe2, fork, dup2, close, execve, exit_group, read, wait4, kill, nanosleep, mmap)
 fn gmc_handle_tools_call(st:int, tlen:int) -> int =
   let has_name = iterate(gmc_find_name_step, tlen, 0, st) in
   has_name == 0 ? gmc_emit_err_params(st) :
+  let has_path = iterate(gmc_find_path_step, tlen, 0, st) in
+  let has_sym = iterate(gmc_find_symbol_step, tlen, 0, st) in
+  let has_out = iterate(gmc_find_out_step, tlen, 0, st) in
   gmc_tool_eq_doctor(st) == 1 ?
     (let s0 = gmc_put_flag_doctor(st, 140128) in
-     let s1 = gmc_put_repo_path(s0, 140160) in
-     let s2 = gmc_capture_driver3(s1, s1 + 140128, s1 + 140160, 0) in
+     let s1 = has_path == 1 ? s0 : gmc_put_repo_path(s0, 140160) in
+     let p_arg = has_path == 1 ? (s1 + 145120) : (s1 + 140160) in
+     let s2 = gmc_capture_driver3(s1, s1 + 140128, p_arg, 0, 2000) in
      gmc_emit_cap_response(s2)) :
   gmc_tool_eq_check(st) == 1 ?
     (let s0 = gmc_put_flag_check(st, 140128) in
-     let s1 = gmc_put_seed_path(s0, 140160) in
-     let s2 = gmc_capture_driver3(s1, s1 + 140128, s1 + 140160, 0) in
+     let s1 = has_path == 1 ? s0 : gmc_put_seed_path(s0, 140160) in
+     let p_arg = has_path == 1 ? (s1 + 145120) : (s1 + 140160) in
+     let s2 = gmc_capture_driver3(s1, s1 + 140128, p_arg, 0, 5000) in
      gmc_emit_cap_response(s2)) :
   gmc_tool_eq_sym(st) == 1 ?
     (let s0 = gmc_put_flag_query(st, 140128) in
-     let s1 = gmc_put_io_contract_path(s0, 140160) in
-     let s2 = gmc_put_sym_name(s1, 140224) in
-     let s3 = gmc_capture_driver3(s2, s2 + 140128, s2 + 140160, s2 + 140224) in
+     let s1 = has_path == 1 ? s0 : gmc_put_io_contract_path(s0, 140160) in
+     let s2 = has_sym == 1 ? s1 : gmc_put_sym_name(s1, 140224) in
+     let p_arg = has_path == 1 ? (s2 + 145120) : (s2 + 140160) in
+     let sym_arg = has_sym == 1 ? (s2 + 145376) : (s2 + 140224) in
+     let s3 = gmc_capture_driver3(s2, s2 + 140128, p_arg, sym_arg, 5000) in
      gmc_emit_cap_response(s3)) :
   gmc_tool_eq_build(st) == 1 ?
     (let s0 = gmc_put_flag_build(st, 140128) in
-     let s1 = gmc_put_io_contract_path(s0, 140160) in
-     let s2 = gmc_put_tmp_out_elf(s1, 140224) in
-     let s3 = gmc_capture_driver3(s2, s2 + 140128, s2 + 140160, s2 + 140224) in
+     let s1 = has_path == 1 ? s0 : gmc_put_io_contract_path(s0, 140160) in
+     let s2 = has_out == 1 ? s1 : gmc_put_tmp_out_elf(s1, 140224) in
+     let p_arg = has_path == 1 ? (s2 + 145120) : (s2 + 140160) in
+     let out_arg = has_out == 1 ? (s2 + 145632) : (s2 + 140224) in
+     let s3 = gmc_capture_driver3(s2, s2 + 140128, p_arg, out_arg, 5000) in
      gmc_emit_cap_response(s3)) :
   gmc_emit_err_params(st);
 
-effect(pipe2, fork, dup2, close, execve, exit_group, read, wait4, mmap)
+effect(pipe2, fork, dup2, close, execve, exit_group, read, wait4, kill, nanosleep, mmap)
 fn gmc_handle_line(st:int, loff:int, llen:int) -> int =
   let s0 = gmc_set(st, 3, loff) in
   let s1 = gmc_set(s0, 4, llen) in
@@ -841,7 +951,7 @@ fn gmc_find_nl_step(found:int, i:int, st:int) -> int =
   pos + i >= total ? (pos + i) :
   gmc_b(st, pos + i) == 10 ? (pos + i) : (0 - 1);
 
-effect(pipe2, fork, dup2, close, execve, exit_group, read, wait4, mmap)
+effect(pipe2, fork, dup2, close, execve, exit_group, read, wait4, kill, nanosleep, mmap)
 fn gmc_line_loop_step(acc:int, i:int, st:int) -> int =
   let pos = gmc_get(st, 2) in
   let total = gmc_get(st, 1) in
@@ -993,7 +1103,117 @@ fn gmc_emit_cas_ok(st:int, sub_ptr:int) -> int =
   let s22 = gmc_o4(s21, 108, 105, 98, 99) in
   gmc_o3(s22, 34, 125, 10);
 
-effect(pipe2, fork, dup2, close, execve, exit_group, read, write, wait4, mmap)
+fn gmc_put_cas_dir(st:int, off:int) -> int =
+  // "/srv/projects/gs-code/.gs-cache/cas/" (36 bytes, no NUL)
+  let p0 = gmc_put_repo_path(st, off) in
+  let p1 = gmc_wr_b(p0, off+21, 47) in let p2 = gmc_wr_b(p1, off+22, 46) in
+  let p3 = gmc_wr_b(p2, off+23, 103) in let p4 = gmc_wr_b(p3, off+24, 115) in
+  let p5 = gmc_wr_b(p4, off+25, 45) in let p6 = gmc_wr_b(p5, off+26, 99) in
+  let p7 = gmc_wr_b(p6, off+27, 97) in let p8 = gmc_wr_b(p7, off+28, 99) in
+  let p9 = gmc_wr_b(p8, off+29, 104) in let p10 = gmc_wr_b(p9, off+30, 101) in
+  let p11 = gmc_wr_b(p10, off+31, 47) in let p12 = gmc_wr_b(p11, off+32, 99) in
+  let p13 = gmc_wr_b(p12, off+33, 97) in let p14 = gmc_wr_b(p13, off+34, 115) in
+  gmc_wr_b(p14, off+35, 47);
+
+fn gmc_put_symstore_path(st:int, off:int) -> int =
+  // "/srv/projects/gs-code/.gs-cache/cas/gs_symstore_occ.elf\0"
+  let p0 = gmc_put_cas_dir(st, off) in
+  let p1 = gmc_wr_b(p0, off+36, 103) in let p2 = gmc_wr_b(p1, off+37, 115) in
+  let p3 = gmc_wr_b(p2, off+38, 95) in let p4 = gmc_wr_b(p3, off+39, 115) in
+  let p5 = gmc_wr_b(p4, off+40, 121) in let p6 = gmc_wr_b(p5, off+41, 109) in
+  let p7 = gmc_wr_b(p6, off+42, 115) in let p8 = gmc_wr_b(p7, off+43, 116) in
+  let p9 = gmc_wr_b(p8, off+44, 111) in let p10 = gmc_wr_b(p9, off+45, 114) in
+  let p11 = gmc_wr_b(p10, off+46, 101) in let p12 = gmc_wr_b(p11, off+47, 95) in
+  let p13 = gmc_wr_b(p12, off+48, 111) in let p14 = gmc_wr_b(p13, off+49, 99) in
+  let p15 = gmc_wr_b(p14, off+50, 99) in let p16 = gmc_wr_b(p15, off+51, 46) in
+  let p17 = gmc_wr_b(p16, off+52, 101) in let p18 = gmc_wr_b(p17, off+53, 108) in
+  let p19 = gmc_wr_b(p18, off+54, 102) in gmc_wr_b(p19, off+55, 0);
+
+fn gmc_copy_cstr_step(acc:int, i:int, st:int) -> int =
+  acc < 0 ? acc :
+  let src = gmc_get(st, 11) in
+  let dst = gmc_get(st, 27) in
+  let ch = gmc_ub(src, i) in
+  (ch == 0 || i >= 127) ? (let u = gmc_wr_b(st, dst + i, 0) in (0 - 1 - i) + (u & 0)) :
+  (let u = gmc_wr_b(st, dst + i, ch) in i + 1 + (u & 0));
+
+fn gmc_is_sym_query(p:int) -> int =
+  (gmc_ub(p, 0) == 113 && gmc_ub(p, 1) == 117 && gmc_ub(p, 2) == 101 &&
+   gmc_ub(p, 3) == 114 && gmc_ub(p, 4) == 121 && gmc_ub(p, 5) == 0) ? 1 : 0;
+
+effect(execve, exit_group)
+fn gmc_exec_symstore(st:int, sub_ptr:int, a1:int, a2:int, a3:int) -> int =
+  let d = gmc_put_symstore_path(st, 140000) in
+  let av0 = gmc_wr64(d, 140512, st + 140000) in
+  let av1 = gmc_wr64(av0, 140520, sub_ptr) in
+  let av2 = gmc_wr64(av1, 140528, a1) in
+  let av3 = gmc_wr64(av2, 140536, a2) in
+  let av4 = gmc_wr64(av3, 140544, a3) in
+  let av5 = gmc_wr64(av4, 140552, 0) in
+  let ep0 = gmc_wr64(av5, 140608, 0) in
+  let rc = gmc_fx_execve(ep0 + 140000, ep0 + 140512, ep0 + 140608) in
+  gmc_fx_exit(rc < 0 ? 127 : 0);
+
+// Real .gs-cache/cas/<obj> openat existence check
+effect(openat, close, mmap)
+fn gmc_cas_lookup(st:int, name_ptr:int) -> int =
+  let s0 = gmc_put_cas_dir(st, 146000) in
+  let s1 = gmc_set(s0, 11, name_ptr) in
+  let s2 = gmc_set(s1, 27, 146036) in
+  let c = iterate(gmc_copy_cstr_step, 128, 0, s2) in
+  let fd = gmc_fx_openat(0 - 100, s2 + 146000 + (c & 0), 0, 0) in
+  let cl = fd >= 0 ? gmc_fx_close(fd) : 0 in
+  let ok = fd >= 0 ? 1 : 0 in
+  let e1 = gmc_o4(s2 + (cl & 0), 123, 34, 111, 107) in
+  let e2 = gmc_o4(e1, 34, 58, 116, 114) in
+  let e3 = gmc_o4(e2, 117, 101, 44, 34) in
+  let e4 = gmc_o4(e3, 99, 109, 100, 34) in
+  let e5 = gmc_o4(e4, 58, 34, 99, 97) in
+  let e6 = gmc_o4(e5, 115, 34, 44, 34) in
+  let e7 = gmc_o4(e6, 115, 108, 111, 116) in
+  let e8 = gmc_o4(e7, 34, 58, 55, 44) in
+  let e9 = gmc_o4(e8, 34, 101, 120, 105) in
+  let e10 = gmc_o4(e9, 115, 116, 115, 34) in
+  let e11 = gmc_oc(e10, 58) in
+  let e12 = gmc_emit_u(e11, ok) in
+  let e13 = gmc_o4(e12, 44, 34, 111, 98) in
+  let e14 = gmc_o4(e13, 106, 34, 58, 34) in
+  let e15 = gmc_emit_cstr(e14, name_ptr) in
+  let e16 = gmc_o3(e15, 34, 125, 10) in
+  gmc_set(e16, 28, ok == 1 ? 0 : 1);
+
+// Real file creation via sys_openat/sys_write/sys_close for `gs new <kind> <name>`
+effect(openat, write, close, mmap)
+fn gmc_new_write_file(st:int, kind_ptr:int, name_ptr:int) -> int =
+  // "// gs new\nfn main(x:int) -> int = x & 0;\n" (40 bytes)
+  let t0 = gmc_wr_b(st, 146500, 47) in let t1 = gmc_wr_b(t0, 146501, 47) in
+  let t2 = gmc_wr_b(t1, 146502, 32) in let t3 = gmc_wr_b(t2, 146503, 103) in
+  let t4 = gmc_wr_b(t3, 146504, 115) in let t5 = gmc_wr_b(t4, 146505, 32) in
+  let t6 = gmc_wr_b(t5, 146506, 110) in let t7 = gmc_wr_b(t6, 146507, 101) in
+  let t8 = gmc_wr_b(t7, 146508, 119) in let t9 = gmc_wr_b(t8, 146509, 10) in
+  let t10 = gmc_wr_b(t9, 146510, 102) in let t11 = gmc_wr_b(t10, 146511, 110) in
+  let t12 = gmc_wr_b(t11, 146512, 32) in let t13 = gmc_wr_b(t12, 146513, 109) in
+  let t14 = gmc_wr_b(t13, 146514, 97) in let t15 = gmc_wr_b(t14, 146515, 105) in
+  let t16 = gmc_wr_b(t15, 146516, 110) in let t17 = gmc_wr_b(t16, 146517, 40) in
+  let t18 = gmc_wr_b(t17, 146518, 120) in let t19 = gmc_wr_b(t18, 146519, 58) in
+  let t20 = gmc_wr_b(t19, 146520, 105) in let t21 = gmc_wr_b(t20, 146521, 110) in
+  let t22 = gmc_wr_b(t21, 146522, 116) in let t23 = gmc_wr_b(t22, 146523, 41) in
+  let t24 = gmc_wr_b(t23, 146524, 32) in let t25 = gmc_wr_b(t24, 146525, 45) in
+  let t26 = gmc_wr_b(t25, 146526, 62) in let t27 = gmc_wr_b(t26, 146527, 32) in
+  let t28 = gmc_wr_b(t27, 146528, 105) in let t29 = gmc_wr_b(t28, 146529, 110) in
+  let t30 = gmc_wr_b(t29, 146530, 116) in let t31 = gmc_wr_b(t30, 146531, 32) in
+  let t32 = gmc_wr_b(t31, 146532, 61) in let t33 = gmc_wr_b(t32, 146533, 32) in
+  let t34 = gmc_wr_b(t33, 146534, 120) in let t35 = gmc_wr_b(t34, 146535, 32) in
+  let t36 = gmc_wr_b(t35, 146536, 38) in let t37 = gmc_wr_b(t36, 146537, 32) in
+  let t38 = gmc_wr_b(t37, 146538, 48) in let t39 = gmc_wr_b(t38, 146539, 59) in
+  let t40 = gmc_wr_b(t39, 146540, 10) in
+  let fd = gmc_fx_openat(0 - 100, name_ptr, 577, 420) in
+  let wr = fd >= 0 ? gmc_fx_write(fd, t40 + 146500, 41) : 0 in
+  let cl = fd >= 0 ? gmc_fx_close(fd) : 0 in
+  let s1 = gmc_emit_new_ok(t40 + ((wr + cl) & 0), kind_ptr, name_ptr) in
+  gmc_set(s1, 28, (fd >= 0 && wr == 41) ? 0 : 1);
+
+effect(pipe2, fork, dup2, close, execve, exit_group, read, write, wait4, kill, nanosleep, mmap)
 fn gmc_run_mcp(st:int) -> int =
   let total = iterate(gmc_read_step, 16, 0, st) in
   let s1 = gmc_set(st, 1, total) in
@@ -1001,7 +1221,7 @@ fn gmc_run_mcp(st:int) -> int =
   let processed = iterate(gmc_line_loop_step, 512, 0, s2) in
   gmc_finish(s2 + (processed & 0), 1, 0);
 
-effect(pipe2, fork, dup2, close, execve, exit_group, read, write, wait4, mmap)
+effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, mmap)
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() + (argc_dummy & 0) in
   let st = sys_mmap_rw(262144) in
@@ -1011,15 +1231,16 @@ fn main(argc_dummy:int) -> int =
   slot == 90 ? (let s1 = gmc_emit_help(st) in gmc_finish(s1, 1, 0)) :
   slot == 91 ? (let s1 = gmc_emit_version(st) in gmc_finish(s1, 1, 0)) :
   slot == 9 ? gmc_run_mcp(st) :
-  (slot == 1 && argc >= 4) ? (let s1 = gmc_emit_new_ok(st, cli_argv_ptr(2), cli_argv_ptr(3)) in gmc_finish(s1, 1, 0)) :
+  (slot == 1 && argc >= 4) ? (let s1 = gmc_new_write_file(st, cli_argv_ptr(2), cli_argv_ptr(3)) in gmc_finish(s1, 1, gmc_get(s1, 28))) :
   (slot == 1 && argc == 3 && gmc_ub(cli_argv_ptr(2), 0) == 45 && gmc_ub(cli_argv_ptr(2), 1) == 104) ? (let s1 = gmc_emit_new_usage(st) in gmc_finish(s1, 1, 0)) :
   (slot == 1 && argc < 4) ? (let s1 = gmc_emit_new_usage(st) in gmc_finish(s1, 2, 2)) :
   (slot == 2 && argc >= 4) ? (let s1 = gmc_put_flag_build(st, 140128) in gmc_exec_driver3(s1, s1 + 140128, cli_argv_ptr(2), cli_argv_ptr(3))) :
   (slot == 3 && argc >= 3) ? gmc_exec_direct(st, cli_argv_ptr(2), argc >= 4 ? cli_argv_ptr(3) : 0) :
   (slot == 4 && argc >= 3) ? (let s1 = gmc_put_flag_check(st, 140128) in gmc_exec_driver3(s1, s1 + 140128, cli_argv_ptr(2), 0)) :
   (slot == 5 && argc >= 3) ? (let s1 = gmc_put_flag_check(st, 140128) in gmc_exec_driver3(s1, s1 + 140128, cli_argv_ptr(2), 0)) :
-  (slot == 6 && argc >= 5) ? (let s1 = gmc_put_flag_query(st, 140128) in gmc_exec_driver3(s1, s1 + 140128, cli_argv_ptr(3), cli_argv_ptr(4))) :
-  (slot == 7 && argc >= 3) ? (let s1 = gmc_emit_cas_ok(st, cli_argv_ptr(2)) in gmc_finish(s1, 1, 0)) :
+  (slot == 6 && argc >= 5 && gmc_is_sym_query(cli_argv_ptr(2)) == 1) ? (let s1 = gmc_put_flag_query(st, 140128) in gmc_exec_driver3(s1, s1 + 140128, cli_argv_ptr(3), cli_argv_ptr(4))) :
+  (slot == 6 && argc >= 3) ? gmc_exec_symstore(st, cli_argv_ptr(2), argc >= 4 ? cli_argv_ptr(3) : 0, argc >= 5 ? cli_argv_ptr(4) : 0, argc >= 6 ? cli_argv_ptr(5) : 0) :
+  (slot == 7 && argc >= 3) ? (let s1 = gmc_cas_lookup(st, cli_argv_ptr(2)) in gmc_finish(s1, 1, gmc_get(s1, 28))) :
   (slot == 8 && argc >= 3) ? (let s1 = gmc_put_flag_doctor(st, 140128) in gmc_exec_driver3(s1, s1 + 140128, cli_argv_ptr(2), 0)) :
   (slot == 10 && argc >= 3) ? (let s1 = gmc_put_flag_check(st, 140128) in let s2 = gmc_put_seed_path(s1, 140160) in gmc_exec_driver3(s2, s2 + 140128, s2 + 140160, 0)) :
   slot >= 1 && slot <= 10 ? (let s1 = gmc_emit_cmd_ok(st, cmd_ptr, slot) in gmc_finish(s1, 1, 0)) :
