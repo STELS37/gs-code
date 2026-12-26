@@ -323,3 +323,6 @@
 .gs-cache/cas/slteshka_notification_daemon.elf	default	0	@GS_SEED@	--det-compile	tools/slteshka-notification/slteshka_notification_daemon.gs	.gs-cache/cas/slteshka_notification_daemon.elf	--cli
 .gs-cache/cas/slteshka_ta_core.elf	default	0	@GS_SEED@	--det-compile	tools/slteshka-transport-accounting/slteshka_ta_core.gs	.gs-cache/cas/slteshka_ta_core.elf	--cli
 .gs-cache/cas/slteshka_ta_daemon.elf	default	0	@GS_SEED@	--det-compile	tools/slteshka-transport-accounting/slteshka_ta_daemon.gs	.gs-cache/cas/slteshka_ta_daemon.elf	--cli
+.gs-cache/cas/gs_symstore_dag.elf	default	0	@GS_SEED@	--det-compile	tools/gs-symbol-store/gs_symstore_dag.gs	.gs-cache/cas/gs_symstore_dag.elf	--dep	std/slice.gs	--cli	--regions	0	--scalars	0
+.gs-cache/cas/gsd_pack_bridge.elf	default	0	@GS_SEED@	--det-compile	tools/gs-swarm-daemon/gsd_pack_bridge.gs	.gs-cache/cas/gsd_pack_bridge.elf	--dep	std/slice.gs	--cli	--regions	0	--scalars	0
+.gs-cache/cas/gsd_resident.elf	default	0	@GS_SEED@	--det-compile	tools/gs-swarm-daemon/gsd_resident.gs	.gs-cache/cas/gsd_resident.elf	--cli	--regions	0	--scalars	0

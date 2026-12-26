@@ -295,3 +295,4 @@ slteshka-mesh-probe-selftest	default	0	.gs-cache/cas/gs_runner.elf	--expect-exec
 repo-openat-nofollow-guard	default	0	.gs-cache/cas/gs_runner.elf	--scan-gs	.gs-cache/cas/gs_hygiene.elf	scan-openat-nofollow	tools	scripts/pure-gs
 syswrite-socket-write-all-gate	default	0	.gs-cache/cas/gs_runner.elf	--scan-gs	.gs-cache/cas/gs_hygiene.elf	scan-syswrite-all	tools
 repo-net-timeout-guard	default	0	.gs-cache/cas/gs_runner.elf	--scan-gs	.gs-cache/cas/gs_hygiene.elf	scan-net-timeout	tools
+test-symstore-gsd-pack-bridge-e2e	default	0	.gs-cache/cas/gs_runner.elf	--pack-bridge-e2e	.gs-cache/cas/gs_symstore_dag.elf	.gs-cache/cas/gsd_pack_bridge.elf	.gs-cache/cas/gs_land.elf	.gs-cache/cas/gsd_resident.elf	.gs-cache/cas/.gs-pb-e2e-ci

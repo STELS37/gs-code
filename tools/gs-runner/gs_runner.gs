@@ -490,6 +490,341 @@ fn run_scan_gs_cli(argc:int) -> int =
   err2 != 0 ? err2 :
   (bslice_get_u32_le(u7, 28) <= 0 ? 203 : 0);
 
+
+/// [gs-runner] Writes NUL-terminated --selftest argument.
+fn pb_lit_selftest(d:int) -> int =
+  wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(d, 0, 45), 1, 45), 2, 115), 3, 101), 4, 108), 5, 102), 6, 116), 7, 101), 8, 115), 9, 116), 10, 0);
+
+/// [gs-runner] Writes NUL-terminated bogus argument.
+fn pb_lit_bogus(d:int) -> int =
+  wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(d, 0, 98), 1, 111), 2, 103), 3, 117), 4, 115), 5, 0);
+
+/// [gs-runner] Writes NUL-terminated verify-pack argument.
+fn pb_lit_vpack(d:int) -> int =
+  wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(d, 0, 118), 1, 101), 2, 114), 3, 105), 4, 102), 5, 121), 6, 45), 7, 112), 8, 97), 9, 99), 10, 107), 11, 0);
+
+/// [gs-runner] Writes NUL-terminated init argument.
+fn pb_lit_init(d:int) -> int =
+  wr_b(wr_b(wr_b(wr_b(wr_b(d, 0, 105), 1, 110), 2, 105), 3, 116), 4, 0);
+
+/// [gs-runner] Writes NUL-terminated commit-pack argument.
+fn pb_lit_cpack(d:int) -> int =
+  wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(d, 0, 99), 1, 111), 2, 109), 3, 109), 4, 105), 5, 116), 6, 45), 7, 112), 8, 97), 9, 99), 10, 107), 11, 0);
+
+/// [gs-runner] Writes NUL-terminated --txlog argument.
+fn pb_lit_txlog(d:int) -> int =
+  wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(d, 0, 45), 1, 45), 2, 116), 3, 120), 4, 108), 5, 111), 6, 103), 7, 0);
+
+/// [gs-runner] Writes NUL-terminated sym_bad argument.
+fn pb_lit_sym_bad(d:int) -> int =
+  wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(d, 0, 115), 1, 121), 2, 109), 3, 95), 4, 98), 5, 97), 6, 100), 7, 0);
+
+/// [gs-runner] Writes NUL-terminated sym_c1 argument.
+fn pb_lit_sym_c1(d:int) -> int =
+  wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(d, 0, 115), 1, 121), 2, 109), 3, 95), 4, 99), 5, 49), 6, 0);
+
+/// [gs-runner] Writes NUL-terminated sym_c2 argument.
+fn pb_lit_sym_c2(d:int) -> int =
+  wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(d, 0, 115), 1, 121), 2, 109), 3, 95), 4, 99), 5, 50), 6, 0);
+
+/// [gs-runner] Writes NUL-terminated NONE argument.
+fn pb_lit_none(d:int) -> int =
+  wr_b(wr_b(wr_b(wr_b(wr_b(d, 0, 78), 1, 79), 2, 78), 3, 69), 4, 0);
+
+/// [gs-runner] Writes /missing relative suffix.
+fn pb_lit_suf_miss(d:int) -> int =
+  wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(d, 0, 47), 1, 109), 2, 105), 3, 115), 4, 115), 5, 105), 6, 110), 7, 103), 8, 0);
+
+/// [gs-runner] Writes /s relative suffix.
+fn pb_lit_suf_s(d:int) -> int =
+  wr_b(wr_b(wr_b(d, 0, 47), 1, 115), 2, 0);
+
+/// [gs-runner] Writes /s1.gs relative suffix.
+fn pb_lit_suf_s1(d:int) -> int =
+  wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(d, 0, 47), 1, 115), 2, 49), 3, 46), 4, 103), 5, 115), 6, 0);
+
+/// [gs-runner] Writes /s2.gs relative suffix.
+fn pb_lit_suf_s2(d:int) -> int =
+  wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(d, 0, 47), 1, 115), 2, 50), 3, 46), 4, 103), 5, 115), 6, 0);
+
+/// [gs-runner] Writes /s/txlog/txlog.jsonl relative suffix.
+fn pb_lit_suf_tx(d:int) -> int =
+  wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(d, 0, 47), 1, 115), 2, 47), 3, 116), 4, 120), 5, 108), 6, 111), 7, 103), 8, 47), 9, 116), 10, 120), 11, 108), 12, 111), 13, 103), 14, 46), 15, 106), 16, 115), 17, 111), 18, 110), 19, 108), 20, 0);
+
+/// [gs-runner] Writes minimal s1.gs fixture.
+fn pb_lit_src1(d:int) -> int =
+  wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(d, 0, 102), 1, 110), 2, 32), 3, 115), 4, 49), 5, 40), 6, 41), 7, 32), 8, 45), 9, 62), 10, 32), 11, 105), 12, 110), 13, 116), 14, 32), 15, 61), 16, 32), 17, 49), 18, 49), 19, 59), 20, 10), 21, 0);
+
+/// [gs-runner] Writes minimal s2.gs fixture.
+fn pb_lit_src2(d:int) -> int =
+  wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(d, 0, 102), 1, 110), 2, 32), 3, 115), 4, 50), 5, 40), 6, 41), 7, 32), 8, 45), 9, 62), 10, 32), 11, 105), 12, 110), 13, 116), 14, 32), 15, 61), 16, 32), 17, 50), 18, 50), 19, 59), 20, 10), 21, 0);
+
+/// [gs-runner] Writes expected resident selftest marker.
+fn pb_lit_m_res(d:int) -> int =
+  wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(d, 0, 83), 1, 69), 2, 76), 3, 70), 4, 84), 5, 69), 6, 83), 7, 84), 8, 32), 9, 79), 10, 75), 11, 32), 12, 103), 13, 115), 14, 97), 15, 116), 16, 108), 17, 115), 18, 49), 19, 61), 20, 49), 21, 32), 22, 115), 23, 104), 24, 97), 25, 107), 26, 101), 27, 50), 28, 53), 29, 54), 30, 61), 31, 49), 32, 32), 33, 99), 34, 108), 35, 111), 36, 99), 37, 107), 38, 61), 39, 49), 40, 32), 41, 104), 42, 105), 43, 115), 44, 116), 45, 55), 46, 61), 47, 49), 48, 32), 49, 100), 50, 98), 51, 108), 52, 98), 53, 117), 54, 102), 55, 61), 56, 49), 57, 32), 58, 97), 59, 114), 60, 101), 61, 110), 62, 97), 63, 61), 64, 49), 65, 0);
+
+/// [gs-runner] Writes expected fail:1 JSON marker.
+fn pb_lit_m_fail(d:int) -> int =
+  wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(d, 0, 34), 1, 102), 2, 97), 3, 105), 4, 108), 5, 34), 6, 58), 7, 49), 8, 0);
+
+/// [gs-runner] Writes expected ok:2,fail:0 JSON marker.
+fn pb_lit_m_ok2(d:int) -> int =
+  wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(d, 0, 34), 1, 111), 2, 107), 3, 34), 4, 58), 5, 50), 6, 44), 7, 34), 8, 102), 9, 97), 10, 105), 11, 108), 12, 34), 13, 58), 14, 48), 15, 0);
+
+/// [gs-runner] Writes expected verify-pack JSON marker.
+fn pb_lit_m_ver(d:int) -> int =
+  wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(d, 0, 34), 1, 112), 2, 97), 3, 99), 4, 107), 5, 95), 6, 114), 7, 101), 8, 99), 9, 115), 10, 34), 11, 58), 12, 50), 13, 44), 14, 34), 15, 116), 16, 120), 17, 95), 18, 108), 19, 105), 20, 110), 21, 101), 22, 115), 23, 34), 24, 58), 25, 50), 26, 44), 27, 34), 28, 98), 29, 121), 30, 116), 31, 101), 32, 115), 33, 34), 34, 58), 35, 52), 36, 56), 37, 54), 38, 44), 39, 34), 40, 112), 41, 97), 42, 114), 43, 105), 44, 116), 45, 121), 46, 34), 47, 58), 48, 49), 49, 0);
+
+/// [gs-runner] Writes expected first gs_land JSON marker.
+fn pb_lit_m_l1(d:int) -> int =
+  wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(d, 0, 34), 1, 97), 2, 112), 3, 112), 4, 108), 5, 105), 6, 101), 7, 100), 8, 34), 9, 58), 10, 50), 11, 44), 12, 34), 13, 115), 14, 107), 15, 105), 16, 112), 17, 112), 18, 101), 19, 100), 20, 34), 21, 58), 22, 48), 23, 44), 24, 34), 25, 108), 26, 111), 27, 99), 28, 107), 29, 95), 30, 98), 31, 117), 32, 115), 33, 121), 34, 34), 35, 58), 36, 102), 37, 97), 38, 108), 39, 115), 40, 101), 41, 44), 42, 34), 43, 104), 44, 97), 45, 115), 46, 104), 47, 95), 48, 109), 49, 105), 50, 115), 51, 109), 52, 97), 53, 116), 54, 99), 55, 104), 56, 34), 57, 58), 58, 102), 59, 97), 60, 108), 61, 115), 62, 101), 63, 0);
+
+/// [gs-runner] Writes expected second gs_land JSON marker.
+fn pb_lit_m_l2(d:int) -> int =
+  wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(d, 0, 34), 1, 97), 2, 112), 3, 112), 4, 108), 5, 105), 6, 101), 7, 100), 8, 34), 9, 58), 10, 48), 11, 44), 12, 34), 13, 115), 14, 107), 15, 105), 16, 112), 17, 112), 18, 101), 19, 100), 20, 34), 21, 58), 22, 50), 23, 44), 24, 34), 25, 108), 26, 111), 27, 99), 28, 107), 29, 95), 30, 98), 31, 117), 32, 115), 33, 121), 34, 34), 35, 58), 36, 102), 37, 97), 38, 108), 39, 115), 40, 101), 41, 44), 42, 34), 43, 104), 44, 97), 45, 115), 46, 104), 47, 95), 48, 109), 49, 105), 50, 115), 51, 109), 52, 97), 53, 116), 54, 99), 55, 104), 56, 34), 57, 58), 58, 102), 59, 97), 60, 108), 61, 115), 62, 101), 63, 0);
+
+/// [gs-runner] Matches exact NUL-terminated --pack-bridge-e2e CLI flag.
+fn is_pack_bridge_e2e_arg(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 112 && ub(p, 3) == 97 &&
+   ub(p, 4) == 99 && ub(p, 5) == 107 && ub(p, 6) == 45 && ub(p, 7) == 98 &&
+   ub(p, 8) == 114 && ub(p, 9) == 105 && ub(p, 10) == 100 && ub(p, 11) == 103 &&
+   ub(p, 12) == 101 && ub(p, 13) == 45 && ub(p, 14) == 101 && ub(p, 15) == 50 &&
+   ub(p, 16) == 101 && ub(p, 17) == 0) ? 1 : 0;
+
+/// [gs-runner] Joins base directory and relative suffix into dst (max 255 bytes), returning length or -1.
+fn pb_join_path(ar:int, dst:int, base:int, blen:int, suf:int, slen:int) -> int =
+  (blen <= 0 || slen <= 0 || blen + slen >= 256) ? (0 - 1) :
+  let c0 = sg_copy_bytes(ar, dst, base, blen) in
+  let c1 = sg_copy_bytes(ar, dst + blen + (c0 & 0), suf, slen) in
+  let c2 = wr_b(dst, blen + slen + (c1 & 0), 0) in
+  (blen + slen) + (c2 & 0);
+
+effect(openat, write, close)
+/// [gs-runner] Writes a small file payload with O_CREAT|O_TRUNC|O_NOFOLLOW|O_CLOEXEC.
+fn pb_write_file(path:int, data:int, dlen:int) -> int =
+  let fd = sys_openat(0 - 100, path, 655937, 420) in
+  fd < 0 ? fd :
+  let nw = sys_write(fd, data, dlen) in
+  let cl = sys_close(fd + (nw & 0)) in
+  (nw == dlen ? 0 : (0 - 1)) + (cl & 0);
+
+effect(openat, getdents64, unlinkat, close)
+/// [gs-runner] Removes one directory entry during BFS temp cleanup, deferring subdirs to stack.
+fn pb_rm_dent_step(pos:int, idx:int, ar:int) -> int =
+  let nread = bslice_get_u32_le(ar, 40) in
+  pos >= nread ? pos :
+  let dbuf = ar + 262144 in
+  let reclen = (ub(dbuf + pos, 16) + ub(dbuf + pos, 17) * 256) in
+  reclen <= 19 || pos + reclen > nread ? nread :
+  let dtype = ub(dbuf + pos, 18) in
+  let name = dbuf + pos + 19 in
+  let nlen = cstr_len_bounded(name, reclen - 19) in
+  (nlen <= 0 || sg_is_dot_or_dotdot(name, nlen) == 1) ? (pos + reclen) :
+  let pdir = bslice_get_u64_le(ar, 48) in
+  let dlen = bslice_get_u32_le(ar, 56) in
+  let child = ar + 2048 in
+  let need = dlen + 1 + nlen + 1 in
+  need > 256 ? (pos + reclen) :
+  let c0 = sg_copy_bytes(ar, child, pdir, dlen) in
+  let c1 = wr_b(child, dlen, 47 + (c0 & 0)) in
+  let c2 = sg_copy_bytes(ar, child + dlen + 1, name, nlen) in
+  let c3 = wr_b(child, dlen + 1 + nlen, 0 + (c2 & 0)) in
+  let qtail = bslice_get_u32_le(ar, 36) in
+  let act = dtype == 4 ? (
+    qtail >= 512 ? 0 :
+    let dst = ar + 65536 + qtail * 256 in
+    let k0 = sg_copy_bytes(ar, dst, child + (c1 & 0) + (c3 & 0), dlen + 1 + nlen + 1) in
+    let u0 = bslice_put_u32_le_ret(ar, 36, qtail + 1 + (k0 & 0)) in
+    (u0 & 0)
+  ) : sys_unlinkat(0 - 100, child + (c1 & 0) + (c3 & 0), 0) in
+  (pos + reclen) + (act & 0);
+
+effect(openat, getdents64, unlinkat, close)
+/// [gs-runner] Reads one directory chunk during recursive temp-tree cleanup.
+fn pb_rm_read_step(done:int, idx:int, ar:int) -> int =
+  done != 0 ? done :
+  let fd = bslice_get_u32_le(ar, 44) in
+  let n = sys_getdents64(fd, ar + 262144, 65536) in
+  n <= 0 ? 1 :
+  let u0 = bslice_put_u32_le_ret(ar, 40, n) in
+  let p = iterate(pb_rm_dent_step, 4096, 0, u0) in
+  (p & 0);
+
+effect(openat, getdents64, unlinkat, close)
+/// [gs-runner] Visits one directory in BFS queue to unlink regular files and queue child dirs.
+fn pb_rm_walk_step(acc:int, idx:int, ar:int) -> int =
+  let qhead = bslice_get_u32_le(ar, 32) in
+  let qtail = bslice_get_u32_le(ar, 36) in
+  qhead >= qtail ? acc :
+  let pdir = ar + 65536 + qhead * 256 in
+  let dlen = cstr_len_bounded(pdir, 256) in
+  let u0 = bslice_put_u32_le_ret(ar, 32, qhead + 1) in
+  let fd = sys_openat(0 - 100, pdir, 720896, 0) in
+  fd < 0 ? acc :
+  let u1 = bslice_put_u32_le_ret(u0, 44, fd) in
+  let u2 = bslice_put_u64_le_ret(u1, 48, pdir) in
+  let u3 = bslice_put_u32_le_ret(u2, 56, dlen) in
+  let r = iterate(pb_rm_read_step, 64, 0, u3) in
+  let cl = sys_close(fd + (r & 0)) in
+  acc + (cl & 0);
+
+effect(unlinkat)
+/// [gs-runner] Removes queued directories in reverse BFS order (deepest first).
+fn pb_rm_rmdir_step(acc:int, idx:int, ar:int) -> int =
+  let qtail = bslice_get_u32_le(ar, 36) in
+  idx >= qtail ? acc :
+  let ridx = qtail - 1 - idx in
+  let pdir = ar + 65536 + ridx * 256 in
+  let rc = sys_unlinkat(0 - 100, pdir, 512) in
+  acc + (rc & 0);
+
+effect(openat, getdents64, unlinkat, close)
+/// [gs-runner] Recursively removes a temporary directory tree with bounded BFS queue (zero /bin/sh).
+fn pb_rm_tree(ar:int, root:int) -> int =
+  let rlen = cstr_len_bounded(root, 256) in
+  (rlen <= 1 || rlen >= 256) ? (0 - 1) :
+  let u0 = bslice_put_u32_le_ret(ar, 32, 0) in
+  let u1 = bslice_put_u32_le_ret(u0, 36, 1) in
+  let c0 = sg_copy_bytes(ar, ar + 65536, root, rlen) in
+  let c1 = wr_b(ar + 65536, rlen, 0 + (c0 & 0)) in
+  let r1 = iterate(pb_rm_walk_step, 512, 0, u1 + (c1 & 0)) in
+  let r2 = iterate(pb_rm_rmdir_step, 512, 0, u1 + (r1 & 0)) in
+  (r2 & 0);
+
+effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group, mmap)
+/// [gs-runner] Executes bin with argv and empty envp, checks exit code and optional substring marker.
+fn pb_exec_check(st:int, bin:int, argv:int, exp_rc:int, marker:int, mlen:int) -> int =
+  let z1 = bslice_put_u64_le_ret(st, 576, 0) in
+  let pout = z1 + 512 in
+  let p0 = sys_pipe2(pout, 0) in
+  p0 < 0 ? 255 :
+  let out_r = bslice_get_u32_le(pout, 0) in
+  let out_w = bslice_get_u32_le(pout, 4) in
+  let pid = sys_fork() in
+  pid < 0 ? (
+    let c0 = sys_close(out_r) in
+    let c1 = sys_close(out_w + (c0 & 0)) in
+    254 + (c1 & 0)
+  ) :
+  pid == 0 ? (
+    let c0 = sys_close(out_r) in
+    let d1 = sys_dup2(out_w + (c0 & 0), 1) in
+    let d2 = sys_dup2(out_w + (d1 & 0), 2) in
+    let c1 = sys_close(out_w + (d2 & 0)) in
+    let ex = sys_execve(bin + (c1 & 0), argv, z1 + 576) in
+    sys_exit(127 + (ex & 0))
+  ) :
+  let c0 = sys_close(out_w) in
+  let ctx = z1 + 1048000 + (c0 & 0) in
+  let u0 = bslice_put_u32_le_ret(ctx, 40, 0) in
+  let u1 = bslice_put_u32_le_ret(u0, 44, out_r) in
+  let u2 = bslice_put_u64_le_ret(u1, 48, z1 + 131072) in
+  let got = iterate(read_all_64k_step, 1024, 0, u2) in
+  let c1 = sys_close(out_r + (got & 0)) in
+  let zw = bslice_put_u64_le_ret(z1 + (c1 & 0), 528, 0) in
+  let wp = sys_wait4(pid + (zw & 0), z1 + 528, 0, 0) in
+  let rc = wp < 0 ? 253 : w_exit_norm(bslice_get_u32_le(z1, 528)) in
+  rc != exp_rc ? 1 :
+  mlen <= 0 ? 0 :
+  (expect_substr(z1, z1 + 131072, got, marker, mlen) == 1 ? 0 : 1);
+
+/// [gs-runner] Helper to set one argv pointer slot inside pb_argv buffer.
+fn pb_set_arg(av:int, idx:int, ptr:int) -> int =
+  bslice_put_u64_le_ret(av, idx * 8, ptr);
+
+effect(openat, read, write, close, mkdirat, getdents64, unlinkat, pipe2, dup2, fork, execve, wait4, mmap, exit_group)
+/// [gs-runner] Runs full zero-shell symstore-gsd-pack-bridge E2E suite in temp dir with guaranteed cleanup.
+fn run_pack_bridge_e2e_cli(st:int, argc:int) -> int =
+  argc != 7 ? 201 :
+  let dag = cli_argv_ptr(2) in
+  let pack = cli_argv_ptr(3) in
+  let land = cli_argv_ptr(4) in
+  let res = cli_argv_ptr(5) in
+  let tdir = cli_argv_ptr(6) in
+  let ld = cstr_len_bounded(dag, 200) in
+  let lp = cstr_len_bounded(pack, 200) in
+  let ll = cstr_len_bounded(land, 200) in
+  let lr = cstr_len_bounded(res, 200) in
+  let lt = cstr_len_bounded(tdir, 200) in
+  (ld <= 0 || ld >= 200 || lp <= 0 || lp >= 200 || ll <= 0 || ll >= 200 ||
+   lr <= 0 || lr >= 200 || lt <= 1 || lt >= 200 ||
+   has_shell_meta(dag, ld) != 0 || has_shell_meta(pack, lp) != 0 ||
+   has_shell_meta(land, ll) != 0 || has_shell_meta(res, lr) != 0 ||
+   has_shell_meta(tdir, lt) != 0) ? 201 :
+  let ar = sys_mmap_rw(524288) in
+  ar < 0 ? 202 :
+  let _rm0 = pb_rm_tree(ar, tdir) in
+  let mk = sys_mkdirat(0 - 100, tdir + (_rm0 & 0), 493) in
+  mk < 0 ? 203 :
+  let lb = ar + 12288 in
+  let l_st = pb_lit_selftest(lb) in
+  let l_bg = pb_lit_bogus(lb + 64) in
+  let l_vp = pb_lit_vpack(lb + 128) in
+  let l_in = pb_lit_init(lb + 192) in
+  let l_cp = pb_lit_cpack(lb + 256) in
+  let l_tx = pb_lit_txlog(lb + 320) in
+  let l_sb = pb_lit_sym_bad(lb + 384) in
+  let l_c1 = pb_lit_sym_c1(lb + 448) in
+  let l_c2 = pb_lit_sym_c2(lb + 512) in
+  let l_no = pb_lit_none(lb + 576) in
+  let s_ms = pb_lit_suf_miss(lb + 640) in
+  let s_s  = pb_lit_suf_s(lb + 704) in
+  let s_s1 = pb_lit_suf_s1(lb + 768) in
+  let s_s2 = pb_lit_suf_s2(lb + 832) in
+  let s_tx = pb_lit_suf_tx(lb + 896) in
+  let d_s1 = pb_lit_src1(lb + 960) in
+  let d_s2 = pb_lit_src2(lb + 1024) in
+  let m_rs = pb_lit_m_res(lb + 1088) in
+  let m_fl = pb_lit_m_fail(lb + 1216) in
+  let m_o2 = pb_lit_m_ok2(lb + 1280) in
+  let m_vr = pb_lit_m_ver(lb + 1344) in
+  let m_l1 = pb_lit_m_l1(lb + 1472) in
+  let m_l2 = pb_lit_m_l2(lb + 1600) in
+  let p_miss = ar + 4096 in
+  let p_s = ar + 4352 in
+  let p_s1 = ar + 4608 in
+  let p_s2 = ar + 4864 in
+  let p_tx = ar + 5120 in
+  let _j0 = pb_join_path(ar, p_miss, tdir, lt, s_ms, 8) in
+  let _j1 = pb_join_path(ar, p_s, tdir, lt, s_s, 2) in
+  let _j2 = pb_join_path(ar, p_s1, tdir, lt, s_s1, 6) in
+  let _j3 = pb_join_path(ar, p_s2, tdir, lt, s_s2, 6) in
+  let _j4 = pb_join_path(ar, p_tx, tdir, lt, s_tx, 20) in
+  let _jf = (_j0 + _j1 + _j2 + _j3 + _j4) & 0 in
+  let av = ar + 8192 + _jf in
+  let e1 = pb_exec_check(st, res, pb_set_arg(pb_set_arg(pb_set_arg(av, 0, res), 1, l_st), 2, 0), 0, m_rs, 65) in
+  let e2 = e1 != 0 ? 11 : pb_exec_check(st, pack, pb_set_arg(pb_set_arg(av, 0, pack), 1, 0), 2, 0, 0) in
+  let e3 = e2 != 0 ? 12 : pb_exec_check(st, pack, pb_set_arg(pb_set_arg(pb_set_arg(av, 0, pack), 1, l_bg), 2, 0), 2, 0, 0) in
+  let e4 = e3 != 0 ? 13 : pb_exec_check(st, pack, pb_set_arg(pb_set_arg(pb_set_arg(pb_set_arg(av, 0, pack), 1, l_vp), 2, p_miss), 3, 0), 1, 0, 0) in
+  let e5 = e4 != 0 ? 14 : pb_exec_check(st, dag, pb_set_arg(pb_set_arg(pb_set_arg(pb_set_arg(av, 0, dag), 1, l_in), 2, p_s), 3, 0), 0, 0, 0) in
+  let e6 = e5 != 0 ? 15 : pb_exec_check(st, pack, pb_set_arg(pb_set_arg(pb_set_arg(pb_set_arg(av, 0, pack), 1, l_vp), 2, p_s), 3, 0), 1, 0, 0) in
+  let w1 = e6 != 0 ? 0 : pb_write_file(p_s1, d_s1, 21) in
+  let w2 = e6 != 0 ? 0 : pb_write_file(p_s2, d_s2, 21) in
+  let e7 = e6 != 0 ? e6 : ((w1 != 0 || w2 != 0) ? 16 :
+    pb_exec_check(st, pack,
+      pb_set_arg(pb_set_arg(pb_set_arg(pb_set_arg(pb_set_arg(pb_set_arg(pb_set_arg(pb_set_arg(av,
+        0, pack), 1, l_cp), 2, dag), 3, p_s), 4, l_sb), 5, l_no), 6, p_s1), 7, 0),
+      1, m_fl, 8)) in
+  let e8 = e7 != 0 ? (e7 > 10 ? e7 : 17) :
+    pb_exec_check(st, pack,
+      pb_set_arg(pb_set_arg(pb_set_arg(pb_set_arg(pb_set_arg(pb_set_arg(pb_set_arg(pb_set_arg(pb_set_arg(pb_set_arg(pb_set_arg(av,
+        0, pack), 1, l_cp), 2, dag), 3, p_s), 4, l_c1), 5, p_s1), 6, l_no), 7, l_c2), 8, p_s2), 9, l_no), 10, 0),
+      0, m_o2, 15) in
+  let e9 = e8 != 0 ? (e8 > 10 ? e8 : 18) :
+    pb_exec_check(st, pack,
+      pb_set_arg(pb_set_arg(pb_set_arg(pb_set_arg(av, 0, pack), 1, l_vp), 2, p_s), 3, 0),
+      0, m_vr, 49) in
+  let e10 = e9 != 0 ? (e9 > 10 ? e9 : 19) :
+    pb_exec_check(st, land,
+      pb_set_arg(pb_set_arg(pb_set_arg(pb_set_arg(av, 0, land), 1, l_tx), 2, p_tx), 3, 0),
+      0, m_l1, 63) in
+  let e11 = e10 != 0 ? (e10 > 10 ? e10 : 20) :
+    pb_exec_check(st, land,
+      pb_set_arg(pb_set_arg(pb_set_arg(pb_set_arg(av, 0, land), 1, l_tx), 2, p_tx), 3, 0),
+      0, m_l2, 63) in
+  let _rm1 = pb_rm_tree(ar, tdir) in
+  e11 + (_rm1 & 0);
+
 fn run_selftest(st:int) -> int =
   let s0 = w34_rob_sset(w34_rob_sset(st, 7, 0), 8, 0) in
   let b = s0 + 4096 in
@@ -541,8 +876,18 @@ fn run_selftest(st:int) -> int =
   let s24 = w24_rob_st_check(s23, sg_is_dot_or_dotdot(gd, 2) == 1 ? 1 : 0) in
   let gd2 = wr_b(wr_b(b + 144, 0, 45), 1, 0) in
   let s25 = w24_rob_st_check(s24, is_dash_arg(gd2) == 1 ? 1 : 0) in
-  let pass = w24_rob_sget(s25, 7) in
-  let fail = w24_rob_sget(s25, 8) in
+  let pb1 = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(s25 + 262144, 0, 45), 1, 45), 2, 112), 3, 97), 4, 99), 5, 107), 6, 45), 7, 98), 8, 114), 9, 105), 10, 100), 11, 103), 12, 101), 13, 45), 14, 101), 15, 50), 16, 101), 17, 0) in
+  let s26 = w24_rob_st_check(s25, is_pack_bridge_e2e_arg(pb1) == 1 ? 1 : 0) in
+  let pb2 = wr_b(pb1, 16, 120) in
+  let s27 = w24_rob_st_check(s26, is_pack_bridge_e2e_arg(pb2) == 0 ? 1 : 0) in
+  let jb = wr_b(wr_b(wr_b(wr_b(wr_b(s27 + 262208, 0, 47), 1, 116), 2, 109), 3, 112), 4, 0) in
+  let js = wr_b(wr_b(wr_b(s27 + 262224, 0, 47), 1, 115), 2, 0) in
+  let jl = pb_join_path(s27 + 262400, s27 + 266400, jb, 4, js, 2) in
+  let s28 = w24_rob_st_check(s27, (jl == 6 && ub(s27 + 266400, 4) == 47 && ub(s27 + 266400, 6) == 0) ? 1 : 0) in
+  let emp = wr_b(s28 + 262240, 0, 0) in
+  let s29 = w24_rob_st_check(s28, pb_rm_tree(s28 + 262400, emp) == (0 - 1) ? 1 : 0) in
+  let pass = w24_rob_sget(s29, 7) in
+  let fail = w24_rob_sget(s29, 8) in
   let o0 = w24_rob_ob_put4(w34_rob_sset(s17, 0, 0), 71, 83, 95, 82) in
   let o1 = w24_rob_ob_put4(o0, 85, 78, 95, 84) in
   let o2 = w24_rob_ob_put4(o1, 69, 83, 84, 32) in
@@ -554,7 +899,7 @@ fn run_selftest(st:int) -> int =
 
 
 
-effect(openat, getdents64, read, write, close, pipe2, dup2, fork, execve, wait4, mmap, exit_group)
+effect(openat, getdents64, read, write, close, mkdirat, unlinkat, pipe2, dup2, fork, execve, wait4, mmap, exit_group)
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :
@@ -587,6 +932,10 @@ fn main(argc_dummy:int) -> int =
   ) :
   is_scan_gs_arg(cli_argv_ptr(1)) == 1 ? (
     let rc = run_scan_gs_cli(argc) in
+    sys_exit(rc)
+  ) :
+  is_pack_bridge_e2e_arg(cli_argv_ptr(1)) == 1 ? (
+    let rc = run_pack_bridge_e2e_cli(st, argc) in
     sys_exit(rc)
   ) :
   is_run_tsv_arg(cli_argv_ptr(1)) == 1 ? (
