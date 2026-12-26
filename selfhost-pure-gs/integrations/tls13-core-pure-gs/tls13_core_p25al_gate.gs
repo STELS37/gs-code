@@ -3535,12 +3535,85 @@ fn run_g41c(s:ints) -> ints =
   // 808: invalid inner_ctype (0, 20) inside TLSCiphertext -> unexpected_message (10)
   wr(c4, 8751, (p25ap_rec_alert(23, 771, 64, 0, 0)==10 && p25ap_rec_alert(23, 771, 64, 0, 20)==10) ? 1 : 0);
 
+// p25aq_ocsp_alert: RFC 6066 s8 / RFC 8446 s4.4.2.1 status_request OCSP stapling bounds
+fn p25aq_ocsp_alert(status_type:int, resp_len:int, in_sh:int, offered:int, status_code:int) -> int =
+  (in_sh != 0) ? 110 :
+  (offered == 0) ? 110 :
+  (status_type != 1) ? 47 :
+  (resp_len < 1 || resp_len > 65535) ? 50 :
+  (status_code != 0) ? 115 : 0;
+
+// p25aq_sct_alert: RFC 6962 s3.3.1 signed_certificate_timestamp list & entry framing
+fn p25aq_sct_alert(list_len:int, entry_len:int, sct_ver:int, offered:int, in_ch_nonempty:int) -> int =
+  (in_ch_nonempty != 0) ? 47 :
+  (offered == 0) ? 110 :
+  (list_len < 2 || list_len > 65535) ? 50 :
+  (entry_len < 1 || entry_len > list_len) ? 50 :
+  (sct_ver != 0) ? 47 : 0;
+
+// p25aq_cc_alert: RFC 8879 compress_certificate algorithm & decompression bomb guard
+fn p25aq_cc_alert(alg:int, offered:int, comp_len:int, uncomp_len:int, max_uncomp:int) -> int =
+  (alg != 1 && alg != 2 && alg != 3) ? 47 :
+  (offered == 0) ? 110 :
+  (comp_len < 1 || comp_len > 65535) ? 50 :
+  (uncomp_len < 1 || uncomp_len > max_uncomp) ? 47 :
+  (uncomp_len > comp_len * 16 && comp_len < 256) ? 47 : 0;
+
+// g42a: checks 809..815 -> s[8752..8758] (status_request OCSP stapling)
+fn run_g42a(s:ints) -> ints =
+  // 809: valid OCSP response (status_type=1, resp_len=512, status_code=0 good)
+  let c0 = wr(s, 8752, (p25aq_ocsp_alert(1, 512, 0, 1, 0)==0) ? 1 : 0) in
+  // 810: status_request in ServerHello (forbidden in TLS 1.3) -> unsupported_extension (110)
+  let c1 = wr(c0, 8753, (p25aq_ocsp_alert(1, 512, 1, 1, 0)==110) ? 1 : 0) in
+  // 811: unoffered status_request -> unsupported_extension (110)
+  let c2 = wr(c1, 8754, (p25aq_ocsp_alert(1, 512, 0, 0, 0)==110) ? 1 : 0) in
+  // 812: unknown status_type (2) -> illegal_parameter (47)
+  let c3 = wr(c2, 8755, (p25aq_ocsp_alert(2, 512, 0, 1, 0)==47) ? 1 : 0) in
+  // 813: empty or oversized OCSP resp_len (0, 65536) -> decode_error (50)
+  let c4 = wr(c3, 8756, (p25aq_ocsp_alert(1, 0, 0, 1, 0)==50 && p25aq_ocsp_alert(1, 65536, 0, 1, 0)==50) ? 1 : 0) in
+  // 814: non-zero OCSP response status (malformed/revoked/tryLater) -> bad_certificate_status_response (115)
+  let c5 = wr(c4, 8757, (p25aq_ocsp_alert(1, 256, 0, 1, 2)==115) ? 1 : 0) in
+  // 815: valid boundary resp_len=1 and resp_len=65535
+  wr(c5, 8758, (p25aq_ocsp_alert(1, 1, 0, 1, 0)==0 && p25aq_ocsp_alert(1, 65535, 0, 1, 0)==0) ? 1 : 0);
+
+// g42b: checks 816..822 -> s[8759..8765] (signed_certificate_timestamp RFC 6962)
+fn run_g42b(s:ints) -> ints =
+  // 816: valid SCT v1 list (list_len=120, entry_len=118, sct_ver=0)
+  let c0 = wr(s, 8759, (p25aq_sct_alert(120, 118, 0, 1, 0)==0) ? 1 : 0) in
+  // 817: non-empty SCT extension in ClientHello -> illegal_parameter (47)
+  let c1 = wr(c0, 8760, (p25aq_sct_alert(120, 118, 0, 1, 1)==47) ? 1 : 0) in
+  // 818: unoffered SCT extension -> unsupported_extension (110)
+  let c2 = wr(c1, 8761, (p25aq_sct_alert(120, 118, 0, 0, 0)==110) ? 1 : 0) in
+  // 819: invalid list_len (1, 65536) -> decode_error (50)
+  let c3 = wr(c2, 8762, (p25aq_sct_alert(1, 1, 0, 1, 0)==50 && p25aq_sct_alert(65536, 128, 0, 1, 0)==50) ? 1 : 0) in
+  // 820: invalid entry_len (0, >list_len) -> decode_error (50)
+  let c4 = wr(c3, 8763, (p25aq_sct_alert(64, 0, 0, 1, 0)==50 && p25aq_sct_alert(64, 65, 0, 1, 0)==50) ? 1 : 0) in
+  // 821: unsupported SCT version (1) -> illegal_parameter (47)
+  let c5 = wr(c4, 8764, (p25aq_sct_alert(120, 118, 1, 1, 0)==47) ? 1 : 0) in
+  // 822: valid max list_len=65535
+  wr(c5, 8765, (p25aq_sct_alert(65535, 120, 0, 1, 0)==0) ? 1 : 0);
+
+// g42c: checks 823..828 -> s[8766..8771] (compress_certificate RFC 8879)
+fn run_g42c(s:ints) -> ints =
+  // 823: valid zlib(1), brotli(2), zstd(3) compressed Certificate
+  let c0 = wr(s, 8766, (p25aq_cc_alert(1, 1, 1024, 2048, 65536)==0 && p25aq_cc_alert(2, 1, 900, 2048, 65536)==0 && p25aq_cc_alert(3, 1, 800, 2048, 65536)==0) ? 1 : 0) in
+  // 824: unknown compression algorithm (0, 4) -> illegal_parameter (47)
+  let c1 = wr(c0, 8767, (p25aq_cc_alert(0, 1, 1024, 2048, 65536)==47 && p25aq_cc_alert(4, 1, 1024, 2048, 65536)==47) ? 1 : 0) in
+  // 825: unoffered compression algorithm -> unsupported_extension (110)
+  let c2 = wr(c1, 8768, (p25aq_cc_alert(2, 0, 1024, 2048, 65536)==110) ? 1 : 0) in
+  // 826: invalid comp_len (0, 65536) -> decode_error (50)
+  let c3 = wr(c2, 8769, (p25aq_cc_alert(2, 1, 0, 1024, 65536)==50 && p25aq_cc_alert(2, 1, 65536, 1024, 65536)==50) ? 1 : 0) in
+  // 827: uncompressed length exceeds max_uncomp or is 0 -> illegal_parameter (47)
+  let c4 = wr(c3, 8770, (p25aq_cc_alert(2, 1, 512, 0, 65536)==47 && p25aq_cc_alert(2, 1, 512, 65537, 65536)==47) ? 1 : 0) in
+  // 828: extreme small-payload expansion ratio (>16x with comp_len<256) -> illegal_parameter (47)
+  wr(c4, 8771, (p25aq_cc_alert(2, 1, 100, 2000, 65536)==47) ? 1 : 0);
+
 fn finalize_summary(s:ints) -> ints =
-  let s1 = wr(wr(wr(s, 7937, 0), 7938, 808), 7939, 0) in
-  let s2 = iterate(sum_step, 808, s1) in
+  let s1 = wr(wr(wr(s, 7937, 0), 7938, 828), 7939, 0) in
+  let s2 = iterate(sum_step, 828, s1) in
   let passed = rd(s2, 7937) in
   let lf = rd(s2, 7939) in
-  let s3 = wr(s2, 7936, (passed == 808 && lf == 0) ? 1 : 0) in
+  let s3 = wr(s2, 7936, (passed == 828 && lf == 0) ? 1 : 0) in
   let s4 = group_all_ok_run(s3, 1, 16, 7940) in
   let s5 = group_all_ok_run(s4, 17, 16, 7941) in
   let s6 = group_all_ok_run(s5, 33, 16, 7942) in
@@ -3582,7 +3655,8 @@ fn finalize_summary(s:ints) -> ints =
   let s42 = group_all_ok_run(s41, 749, 20, 9251) in
   let s43 = group_all_ok_run(s42, 769, 20, 9252) in
   let s44 = group_all_ok_run(s43, 789, 20, 9253) in
-  wr(s44, 7943, 1412510567); // 0x54313367 "T13g"
+  let s45 = group_all_ok_run(s44, 809, 20, 9254) in
+  wr(s45, 7943, 1412510567); // 0x54313367 "T13g"
 
 fn main(s:ints) -> ints =
   let z = zero_range(s, 7936, 1344) in
@@ -3627,4 +3701,5 @@ fn main(s:ints) -> ints =
   let z19 = run_g39c(run_g39b(run_g39a(z18))) in
   let z20 = run_g40c(run_g40b(run_g40a(z19))) in
   let z21 = run_g41c(run_g41b(run_g41a(z20))) in
-  finalize_summary(z21);
+  let z22 = run_g42c(run_g42b(run_g42a(z21))) in
+  finalize_summary(z22);
