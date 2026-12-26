@@ -2,14 +2,23 @@
 
 // Pure-GS zero-libc replacement for integration/pkg-cli-gs/gs_pkg_cli.c (B29)
 
+/// Helper function for fx open nf.
 effect(openat) fn fx_open_nf(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
+/// Helper function for fx open dir.
 effect(openat) fn fx_open_dir(p:int) -> int = sys_openat(0 - 100, p, 196608, 0);
+/// Helper function for fx getdents64.
 effect(openat) fn fx_getdents64(fd:int, buf:int, n:int) -> int = sys_getdents64(fd, buf, n);
+/// Helper function for fx fstat.
 effect(fstat) fn fx_fstat(fd:int, st:int) -> int = sys_fstat(fd, st);
+/// Helper function for fx read.
 effect(read) fn fx_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
+/// Helper function for fx write.
 effect(write) fn fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
+/// Helper function for fx close.
 effect(close) fn fx_close(fd:int) -> int = sys_close(fd);
+/// Helper function for fx execve.
 effect(proc) fn fx_execve(p:int, av:int, ep:int) -> int = sys_execve(p, av, ep);
+/// Helper function for fx exit.
 effect(exit_group) fn fx_exit(c:int) -> int = sys_exit(c);
 
 // Shared pure-GS zero-libc FIPS 180-4 SHA-256 helper (extracted from scripts/pure-gs/gs_release_seal.gs).
@@ -24,15 +33,20 @@ effect(exit_group) fn fx_exit(c:int) -> int = sys_exit(c);
 //   c + 320 .. 575 : K[0..63]
 //   c + 640 .. 895 : W[0..63]
 
+/// SHA-256 helper: m32.
 fn w30_pkg_work_4_s256_m32(x:int) -> int = x & 4294967295;
+/// SHA-256 helper: rotr32.
 fn w30_pkg_work_4_s256_rotr32(x:int, n:int) -> int = w30_pkg_work_4_s256_m32((w30_pkg_work_4_s256_m32(x) >> n) | (w30_pkg_work_4_s256_m32(x) << (32 - n)));
+/// SHA-256 helper: hex nib.
 fn w30_pkg_work_4_s256_hex_nib(v:int) -> int = (v & 15) < 10 ? 48 + (v & 15) : 87 + (v & 15);
 
 effect(mmap)
+/// SHA-256 helper: get u32.
 fn w30_pkg_work_4_s256_get_u32(b:int, o:int) -> int =
   (buf_byte(b, o) << 24) | (buf_byte(b, o + 1) << 16) | (buf_byte(b, o + 2) << 8) | buf_byte(b, o + 3);
 
 effect(mmap)
+/// SHA-256 helper: set u32.
 fn w30_pkg_work_4_s256_set_u32(b:int, o:int, v:int) -> int =
   let u = w30_pkg_work_4_s256_m32(v) in
   let _0 = buf_set_byte(b, o, (u >> 24) & 255) in
@@ -42,16 +56,20 @@ fn w30_pkg_work_4_s256_set_u32(b:int, o:int, v:int) -> int =
   (_0 + _1 + _2 + _3) & 0;
 
 effect(mmap)
+/// Helper function for rd u16 le.
 fn w30_pkg_work_4_rd_u16_le(b:int, o:int) -> int = buf_byte(b, o) | (buf_byte(b, o + 1) << 8);
 
 effect(mmap)
+/// Helper function for rd u32 le.
 fn w30_pkg_work_4_rd_u32_le(b:int, o:int) -> int =
   buf_byte(b, o) | (buf_byte(b, o + 1) << 8) | (buf_byte(b, o + 2) << 16) | (buf_byte(b, o + 3) << 24);
 
 effect(mmap)
+/// Helper function for rd u64 le.
 fn w30_pkg_work_4_rd_u64_le(b:int, o:int) -> int = w30_pkg_work_4_rd_u32_le(b, o) | (w30_pkg_work_4_rd_u32_le(b, o + 4) << 32);
 
 effect(mmap)
+/// Helper function for wr u64 le.
 fn w30_pkg_work_4_wr_u64_le(b:int, o:int, v:int) -> int =
   let _0 = buf_set_byte(b, o, v & 255) in
   let _1 = buf_set_byte(b, o + 1, (v >> 8) & 255) in
@@ -65,6 +83,7 @@ fn w30_pkg_work_4_wr_u64_le(b:int, o:int, v:int) -> int =
 
 // ---- FIPS 180-4 SHA-256 ----
 effect(mmap)
+/// Initialize SHA-256 round constant group 0.
 fn w30_pkg_work_4_s256_init_k0(c:int) -> int =
   let _0 = w30_pkg_work_4_s256_set_u32(c, 320, 1116352408) in let _1 = w30_pkg_work_4_s256_set_u32(c, 324, 1899447441) in
   let _2 = w30_pkg_work_4_s256_set_u32(c, 328, 3049323471) in let _3 = w30_pkg_work_4_s256_set_u32(c, 332, 3921009573) in
@@ -73,6 +92,7 @@ fn w30_pkg_work_4_s256_init_k0(c:int) -> int =
   (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
 
 effect(mmap)
+/// Initialize SHA-256 round constant group 1.
 fn w30_pkg_work_4_s256_init_k1(c:int) -> int =
   let _0 = w30_pkg_work_4_s256_set_u32(c, 352, 3624381080) in let _1 = w30_pkg_work_4_s256_set_u32(c, 356, 310598401) in
   let _2 = w30_pkg_work_4_s256_set_u32(c, 360, 607225278) in let _3 = w30_pkg_work_4_s256_set_u32(c, 364, 1426881987) in
@@ -81,6 +101,7 @@ fn w30_pkg_work_4_s256_init_k1(c:int) -> int =
   (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
 
 effect(mmap)
+/// Initialize SHA-256 round constant group 2.
 fn w30_pkg_work_4_s256_init_k2(c:int) -> int =
   let _0 = w30_pkg_work_4_s256_set_u32(c, 384, 3835390401) in let _1 = w30_pkg_work_4_s256_set_u32(c, 388, 4022224774) in
   let _2 = w30_pkg_work_4_s256_set_u32(c, 392, 264347078) in let _3 = w30_pkg_work_4_s256_set_u32(c, 396, 604807628) in
@@ -89,6 +110,7 @@ fn w30_pkg_work_4_s256_init_k2(c:int) -> int =
   (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
 
 effect(mmap)
+/// Initialize SHA-256 round constant group 3.
 fn w30_pkg_work_4_s256_init_k3(c:int) -> int =
   let _0 = w30_pkg_work_4_s256_set_u32(c, 416, 2554220882) in let _1 = w30_pkg_work_4_s256_set_u32(c, 420, 2821834349) in
   let _2 = w30_pkg_work_4_s256_set_u32(c, 424, 2952996808) in let _3 = w30_pkg_work_4_s256_set_u32(c, 428, 3210313671) in
@@ -97,6 +119,7 @@ fn w30_pkg_work_4_s256_init_k3(c:int) -> int =
   (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
 
 effect(mmap)
+/// Initialize SHA-256 round constant group 4.
 fn w30_pkg_work_4_s256_init_k4(c:int) -> int =
   let _0 = w30_pkg_work_4_s256_set_u32(c, 448, 666307205) in let _1 = w30_pkg_work_4_s256_set_u32(c, 452, 773529912) in
   let _2 = w30_pkg_work_4_s256_set_u32(c, 456, 1294757372) in let _3 = w30_pkg_work_4_s256_set_u32(c, 460, 1396182291) in
@@ -105,6 +128,7 @@ fn w30_pkg_work_4_s256_init_k4(c:int) -> int =
   (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
 
 effect(mmap)
+/// Initialize SHA-256 round constant group 5.
 fn w30_pkg_work_4_s256_init_k5(c:int) -> int =
   let _0 = w30_pkg_work_4_s256_set_u32(c, 480, 2730485921) in let _1 = w30_pkg_work_4_s256_set_u32(c, 484, 2820302411) in
   let _2 = w30_pkg_work_4_s256_set_u32(c, 488, 3259730800) in let _3 = w30_pkg_work_4_s256_set_u32(c, 492, 3345764771) in
@@ -113,6 +137,7 @@ fn w30_pkg_work_4_s256_init_k5(c:int) -> int =
   (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
 
 effect(mmap)
+/// Initialize SHA-256 round constant group 6.
 fn w30_pkg_work_4_s256_init_k6(c:int) -> int =
   let _0 = w30_pkg_work_4_s256_set_u32(c, 512, 430227734) in let _1 = w30_pkg_work_4_s256_set_u32(c, 516, 506948616) in
   let _2 = w30_pkg_work_4_s256_set_u32(c, 520, 659060556) in let _3 = w30_pkg_work_4_s256_set_u32(c, 524, 883997877) in
@@ -121,6 +146,7 @@ fn w30_pkg_work_4_s256_init_k6(c:int) -> int =
   (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
 
 effect(mmap)
+/// Initialize SHA-256 round constant group 7.
 fn w30_pkg_work_4_s256_init_k7(c:int) -> int =
   let _0 = w30_pkg_work_4_s256_set_u32(c, 544, 1955562222) in let _1 = w30_pkg_work_4_s256_set_u32(c, 548, 2024104815) in
   let _2 = w30_pkg_work_4_s256_set_u32(c, 552, 2227730452) in let _3 = w30_pkg_work_4_s256_set_u32(c, 556, 2361852424) in
@@ -129,6 +155,7 @@ fn w30_pkg_work_4_s256_init_k7(c:int) -> int =
   (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
 
 effect(mmap)
+/// SHA-256 helper: init.
 fn w30_pkg_work_4_s256_init(c:int) -> int =
   let _k0 = w30_pkg_work_4_s256_init_k0(c) in let _k1 = w30_pkg_work_4_s256_init_k1(c) in
   let _k2 = w30_pkg_work_4_s256_init_k2(c) in let _k3 = w30_pkg_work_4_s256_init_k3(c) in
@@ -143,12 +170,14 @@ fn w30_pkg_work_4_s256_init(c:int) -> int =
   (_k0+_k1+_k2+_k3+_k4+_k5+_k6+_k7+_h0+_h1+_h2+_h3+_h4+_h5+_h6+_h7+_tl+_bl) & 0;
 
 effect(mmap)
+/// SHA-256 helper: load w step.
 fn w30_pkg_work_4_s256_load_w_step(acc:int, i:int, c:int) -> int =
   let w = w30_pkg_work_4_s256_get_u32(c, 32 + i * 4) in
   let _s = w30_pkg_work_4_s256_set_u32(c, 640 + i * 4, w) in
   acc + (_s & 0);
 
 effect(mmap)
+/// SHA-256 helper: exp w step.
 fn w30_pkg_work_4_s256_exp_w_step(acc:int, i:int, c:int) -> int =
   let idx = i + 16 in
   let w15 = w30_pkg_work_4_s256_get_u32(c, 640 + (idx - 15) * 4) in
@@ -161,6 +190,7 @@ fn w30_pkg_work_4_s256_exp_w_step(acc:int, i:int, c:int) -> int =
   acc + (_s & 0);
 
 effect(mmap)
+/// SHA-256 helper: round step.
 fn w30_pkg_work_4_s256_round_step(acc:int, i:int, c:int) -> int =
   let a = w30_pkg_work_4_s256_get_u32(c, 128) in let b = w30_pkg_work_4_s256_get_u32(c, 132) in
   let cv = w30_pkg_work_4_s256_get_u32(c, 136) in let d = w30_pkg_work_4_s256_get_u32(c, 140) in
@@ -180,6 +210,7 @@ fn w30_pkg_work_4_s256_round_step(acc:int, i:int, c:int) -> int =
 
 effect(mmap)
 effect(mmap)
+/// Load SHA-256 message schedule word batch 0.
 fn s256_ldw0(c:int, src:int) -> int =
   let _w0 = w30_pkg_work_4_s256_set_u32(c, 640, (((buf_byte(src, 0) << 24) | (buf_byte(src, 1) << 16) | (buf_byte(src, 2) << 8) | buf_byte(src, 3)) & 4294967295)) in
   let _w1 = w30_pkg_work_4_s256_set_u32((c + (_w0 & 0)), 644, (((buf_byte(src, 4) << 24) | (buf_byte(src, 5) << 16) | (buf_byte(src, 6) << 8) | buf_byte(src, 7)) & 4294967295)) in
@@ -191,6 +222,7 @@ fn s256_ldw0(c:int, src:int) -> int =
   let _w7 = w30_pkg_work_4_s256_set_u32((c + (_w6 & 0)), 668, (((buf_byte(src, 28) << 24) | (buf_byte(src, 29) << 16) | (buf_byte(src, 30) << 8) | buf_byte(src, 31)) & 4294967295)) in
   ((c + (_w7 & 0))) & 0;
 effect(mmap)
+/// Load SHA-256 message schedule word batch 1.
 fn s256_ldw1(c:int, src:int) -> int =
   let _w0 = w30_pkg_work_4_s256_set_u32(c, 672, (((buf_byte(src, 32) << 24) | (buf_byte(src, 33) << 16) | (buf_byte(src, 34) << 8) | buf_byte(src, 35)) & 4294967295)) in
   let _w1 = w30_pkg_work_4_s256_set_u32((c + (_w0 & 0)), 676, (((buf_byte(src, 36) << 24) | (buf_byte(src, 37) << 16) | (buf_byte(src, 38) << 8) | buf_byte(src, 39)) & 4294967295)) in
@@ -202,6 +234,7 @@ fn s256_ldw1(c:int, src:int) -> int =
   let _w7 = w30_pkg_work_4_s256_set_u32((c + (_w6 & 0)), 700, (((buf_byte(src, 60) << 24) | (buf_byte(src, 61) << 16) | (buf_byte(src, 62) << 8) | buf_byte(src, 63)) & 4294967295)) in
   ((c + (_w7 & 0))) & 0;
 effect(mmap)
+/// Expand SHA-256 message schedule word batch 0.
 fn s256_exp0(c:int) -> int =
   let x15_0 = w30_pkg_work_4_s256_get_u32(c, 644) in
   let x2_0 = w30_pkg_work_4_s256_get_u32(c, 696) in
@@ -245,6 +278,7 @@ fn s256_exp0(c:int) -> int =
   let _w7 = w30_pkg_work_4_s256_set_u32((c + (_w6 & 0)), 732, (w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 668) + s0_7 + w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 704) + s1_7) & 4294967295) in
   ((c + (_w7 & 0))) & 0;
 effect(mmap)
+/// Expand SHA-256 message schedule word batch 1.
 fn s256_exp1(c:int) -> int =
   let x15_0 = w30_pkg_work_4_s256_get_u32(c, 676) in
   let x2_0 = w30_pkg_work_4_s256_get_u32(c, 728) in
@@ -288,6 +322,7 @@ fn s256_exp1(c:int) -> int =
   let _w7 = w30_pkg_work_4_s256_set_u32((c + (_w6 & 0)), 764, (w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 700) + s0_7 + w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 736) + s1_7) & 4294967295) in
   ((c + (_w7 & 0))) & 0;
 effect(mmap)
+/// Expand SHA-256 message schedule word batch 2.
 fn s256_exp2(c:int) -> int =
   let x15_0 = w30_pkg_work_4_s256_get_u32(c, 708) in
   let x2_0 = w30_pkg_work_4_s256_get_u32(c, 760) in
@@ -331,6 +366,7 @@ fn s256_exp2(c:int) -> int =
   let _w7 = w30_pkg_work_4_s256_set_u32((c + (_w6 & 0)), 796, (w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 732) + s0_7 + w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 768) + s1_7) & 4294967295) in
   ((c + (_w7 & 0))) & 0;
 effect(mmap)
+/// Expand SHA-256 message schedule word batch 3.
 fn s256_exp3(c:int) -> int =
   let x15_0 = w30_pkg_work_4_s256_get_u32(c, 740) in
   let x2_0 = w30_pkg_work_4_s256_get_u32(c, 792) in
@@ -374,6 +410,7 @@ fn s256_exp3(c:int) -> int =
   let _w7 = w30_pkg_work_4_s256_set_u32((c + (_w6 & 0)), 828, (w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 764) + s0_7 + w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 800) + s1_7) & 4294967295) in
   ((c + (_w7 & 0))) & 0;
 effect(mmap)
+/// Expand SHA-256 message schedule word batch 4.
 fn s256_exp4(c:int) -> int =
   let x15_0 = w30_pkg_work_4_s256_get_u32(c, 772) in
   let x2_0 = w30_pkg_work_4_s256_get_u32(c, 824) in
@@ -417,6 +454,7 @@ fn s256_exp4(c:int) -> int =
   let _w7 = w30_pkg_work_4_s256_set_u32((c + (_w6 & 0)), 860, (w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 796) + s0_7 + w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 832) + s1_7) & 4294967295) in
   ((c + (_w7 & 0))) & 0;
 effect(mmap)
+/// Expand SHA-256 message schedule word batch 5.
 fn s256_exp5(c:int) -> int =
   let x15_0 = w30_pkg_work_4_s256_get_u32(c, 804) in
   let x2_0 = w30_pkg_work_4_s256_get_u32(c, 856) in
@@ -460,6 +498,7 @@ fn s256_exp5(c:int) -> int =
   let _w7 = w30_pkg_work_4_s256_set_u32((c + (_w6 & 0)), 892, (w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 828) + s0_7 + w30_pkg_work_4_s256_get_u32((c + (_w6 & 0)), 864) + s1_7) & 4294967295) in
   ((c + (_w7 & 0))) & 0;
 effect(mmap)
+/// Execute SHA-256 compression round batch 0.
 fn s256_rnd0(c:int) -> int =
   let h0 = w30_pkg_work_4_s256_get_u32(c, 128) in let h1 = w30_pkg_work_4_s256_get_u32(c, 132) in
   let h2 = w30_pkg_work_4_s256_get_u32(c, 136) in let h3 = w30_pkg_work_4_s256_get_u32(c, 140) in
@@ -495,6 +534,7 @@ fn s256_rnd0(c:int) -> int =
   let _6 = w30_pkg_work_4_s256_set_u32(c + (_5 & 0), 152, e5) in let _7 = w30_pkg_work_4_s256_set_u32(c + (_6 & 0), 156, e4) in
   _7 & 0;
 effect(mmap)
+/// Execute SHA-256 compression round batch 1.
 fn s256_rnd1(c:int) -> int =
   let h0 = w30_pkg_work_4_s256_get_u32(c, 128) in let h1 = w30_pkg_work_4_s256_get_u32(c, 132) in
   let h2 = w30_pkg_work_4_s256_get_u32(c, 136) in let h3 = w30_pkg_work_4_s256_get_u32(c, 140) in
@@ -530,6 +570,7 @@ fn s256_rnd1(c:int) -> int =
   let _6 = w30_pkg_work_4_s256_set_u32(c + (_5 & 0), 152, e5) in let _7 = w30_pkg_work_4_s256_set_u32(c + (_6 & 0), 156, e4) in
   _7 & 0;
 effect(mmap)
+/// Execute SHA-256 compression round batch 2.
 fn s256_rnd2(c:int) -> int =
   let h0 = w30_pkg_work_4_s256_get_u32(c, 128) in let h1 = w30_pkg_work_4_s256_get_u32(c, 132) in
   let h2 = w30_pkg_work_4_s256_get_u32(c, 136) in let h3 = w30_pkg_work_4_s256_get_u32(c, 140) in
@@ -565,6 +606,7 @@ fn s256_rnd2(c:int) -> int =
   let _6 = w30_pkg_work_4_s256_set_u32(c + (_5 & 0), 152, e5) in let _7 = w30_pkg_work_4_s256_set_u32(c + (_6 & 0), 156, e4) in
   _7 & 0;
 effect(mmap)
+/// Execute SHA-256 compression round batch 3.
 fn s256_rnd3(c:int) -> int =
   let h0 = w30_pkg_work_4_s256_get_u32(c, 128) in let h1 = w30_pkg_work_4_s256_get_u32(c, 132) in
   let h2 = w30_pkg_work_4_s256_get_u32(c, 136) in let h3 = w30_pkg_work_4_s256_get_u32(c, 140) in
@@ -600,6 +642,7 @@ fn s256_rnd3(c:int) -> int =
   let _6 = w30_pkg_work_4_s256_set_u32(c + (_5 & 0), 152, e5) in let _7 = w30_pkg_work_4_s256_set_u32(c + (_6 & 0), 156, e4) in
   _7 & 0;
 effect(mmap)
+/// Execute SHA-256 compression round batch 4.
 fn s256_rnd4(c:int) -> int =
   let h0 = w30_pkg_work_4_s256_get_u32(c, 128) in let h1 = w30_pkg_work_4_s256_get_u32(c, 132) in
   let h2 = w30_pkg_work_4_s256_get_u32(c, 136) in let h3 = w30_pkg_work_4_s256_get_u32(c, 140) in
@@ -636,6 +679,7 @@ fn s256_rnd4(c:int) -> int =
   let _6 = w30_pkg_work_4_s256_set_u32(c + (_5 & 0), 152, e5) in let _7 = w30_pkg_work_4_s256_set_u32(c + (_6 & 0), 156, e4) in
   _7 & 0;
 effect(mmap)
+/// Execute SHA-256 compression round batch 5.
 fn s256_rnd5(c:int) -> int =
   let h0 = w30_pkg_work_4_s256_get_u32(c, 128) in let h1 = w30_pkg_work_4_s256_get_u32(c, 132) in
   let h2 = w30_pkg_work_4_s256_get_u32(c, 136) in let h3 = w30_pkg_work_4_s256_get_u32(c, 140) in
@@ -671,6 +715,7 @@ fn s256_rnd5(c:int) -> int =
   let _6 = w30_pkg_work_4_s256_set_u32(c + (_5 & 0), 152, e5) in let _7 = w30_pkg_work_4_s256_set_u32(c + (_6 & 0), 156, e4) in
   _7 & 0;
 effect(mmap)
+/// Execute SHA-256 compression round batch 6.
 fn s256_rnd6(c:int) -> int =
   let h0 = w30_pkg_work_4_s256_get_u32(c, 128) in let h1 = w30_pkg_work_4_s256_get_u32(c, 132) in
   let h2 = w30_pkg_work_4_s256_get_u32(c, 136) in let h3 = w30_pkg_work_4_s256_get_u32(c, 140) in
@@ -706,6 +751,7 @@ fn s256_rnd6(c:int) -> int =
   let _6 = w30_pkg_work_4_s256_set_u32(c + (_5 & 0), 152, e5) in let _7 = w30_pkg_work_4_s256_set_u32(c + (_6 & 0), 156, e4) in
   _7 & 0;
 effect(mmap)
+/// Execute SHA-256 compression round batch 7.
 fn s256_rnd7(c:int) -> int =
   let h0 = w30_pkg_work_4_s256_get_u32(c, 128) in let h1 = w30_pkg_work_4_s256_get_u32(c, 132) in
   let h2 = w30_pkg_work_4_s256_get_u32(c, 136) in let h3 = w30_pkg_work_4_s256_get_u32(c, 140) in
@@ -741,6 +787,7 @@ fn s256_rnd7(c:int) -> int =
   let _6 = w30_pkg_work_4_s256_set_u32(c + (_5 & 0), 152, e5) in let _7 = w30_pkg_work_4_s256_set_u32(c + (_6 & 0), 156, e4) in
   _7 & 0;
 effect(mmap)
+/// SHA-256 helper: compress ptr.
 fn w30_pkg_work_4_s256_compress_ptr(c:int, src:int) -> int =
   let _l0 = s256_ldw0(c, src) in let _l1 = s256_ldw1(c + (_l0 & 0), src) in
   let _e0 = s256_exp0(c + (_l1 & 0)) in let _e1 = s256_exp1(c + (_e0 & 0)) in
@@ -772,9 +819,11 @@ fn w30_pkg_work_4_s256_compress_ptr(c:int, src:int) -> int =
   _a7 & 0;
 
 effect(mmap)
+/// SHA-256 helper: compress.
 fn w30_pkg_work_4_s256_compress(c:int) -> int = w30_pkg_work_4_s256_compress_ptr(c, c + 32);
 
 effect(mmap)
+/// SHA-256 helper: feed step.
 fn w30_pkg_work_4_s256_feed_step(acc:int, i:int, c:int) -> int =
   let src = acc & 281474976710655 in
   let bl = w30_pkg_work_4_rd_u64_le(c, 104) in
@@ -788,6 +837,7 @@ fn w30_pkg_work_4_s256_feed_step(acc:int, i:int, c:int) -> int =
      src + (_wb & 0));
 
 effect(mmap)
+/// SHA-256 helper: update.
 fn w30_pkg_work_4_s256_update(c:int, src:int, n:int) -> int =
   let tl = w30_pkg_work_4_rd_u64_le(c, 96) + n * 8 in
   let _wt = w30_pkg_work_4_wr_u64_le(c, 96, tl) in
@@ -795,12 +845,14 @@ fn w30_pkg_work_4_s256_update(c:int, src:int, n:int) -> int =
   (_wt + _f) & 0;
 
 effect(mmap)
+/// SHA-256 helper: zero pad step.
 fn w30_pkg_work_4_s256_zero_pad_step(acc:int, i:int, c:int) -> int =
   let bl = w30_pkg_work_4_rd_u64_le(c, 104) in
   let _b = buf_set_byte(c, 32 + bl + i, 0) in
   acc + (_b & 0);
 
 effect(mmap)
+/// SHA-256 helper: hex step.
 fn w30_pkg_work_4_s256_hex_step(acc:int, i:int, c:int) -> int =
   let v = buf_byte(c, i) in
   let _0 = buf_set_byte(c, 240 + i * 2, w30_pkg_work_4_s256_hex_nib(v >> 4)) in
@@ -808,6 +860,7 @@ fn w30_pkg_work_4_s256_hex_step(acc:int, i:int, c:int) -> int =
   acc + ((_0 + _1) & 0);
 
 effect(mmap)
+/// SHA-256 helper: final hex.
 fn w30_pkg_work_4_s256_final_hex(c:int) -> int =
   let bits = w30_pkg_work_4_rd_u64_le(c, 96) in
   let bl0 = w30_pkg_work_4_rd_u64_le(c, 104) in
@@ -832,6 +885,7 @@ fn w30_pkg_work_4_s256_final_hex(c:int) -> int =
 
 
 effect(mmap)
+/// Read a little-endian 64-bit integer from memory at offset.
 fn rd64(b:int, off:int) -> int =
   buf_byte(b, off) |
   (buf_byte(b, off + 1) << 8) |
@@ -843,6 +897,7 @@ fn rd64(b:int, off:int) -> int =
   (buf_byte(b, off + 7) << 56);
 
 effect(mmap)
+/// Read a little-endian 32-bit integer from memory at offset.
 fn rd32(b:int, off:int) -> int =
   buf_byte(b, off) |
   (buf_byte(b, off + 1) << 8) |
@@ -850,10 +905,12 @@ fn rd32(b:int, off:int) -> int =
   (buf_byte(b, off + 3) << 24);
 
 effect(mmap)
+/// Read a little-endian 16-bit integer from memory at offset.
 fn rd16(b:int, off:int) -> int =
   buf_byte(b, off) | (buf_byte(b, off + 1) << 8);
 
 effect(mmap)
+/// Write a little-endian 64-bit integer into memory at offset.
 fn wr64(b:int, off:int, v:int) -> int =
   let z =
     buf_set_byte(b, off, v & 255) +
@@ -866,37 +923,44 @@ fn wr64(b:int, off:int, v:int) -> int =
     buf_set_byte(b, off + 7, (v >> 56) & 255) in
   z != 999999999 ? b : b;
 
+/// Helper function for is ws.
 fn w30_pkg_work_4_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
 
 effect(write)
+/// Helper function for put s.
 fn w30_pkg_work_4_put_s(b:int, off:int, n:int) -> int =
   let w = fx_write(1, b + off, n) in
   w != 999999999 ? 0 : 1;
 
 effect(write)
+/// Helper function for put e.
 fn w30_pkg_work_4_put_e(b:int, off:int, n:int) -> int =
   let w = fx_write(2, b + off, n) in
   w != 999999999 ? 0 : 1;
 
 // zero_mem
 effect(mmap)
+/// Execute one loop step for zero.
 fn w30_pkg_work_4_step_zero(b:int, i:int) -> int =
   let z = buf_set_byte(b, rd64(b, 157216) + i, 0) in
   z != 999999999 ? b : b;
 
 effect(mmap)
+/// Helper function for zero mem.
 fn w30_pkg_work_4_zero_mem(b:int, dst:int, n:int) -> int =
   let z = wr64(b, 157216, dst) in
   iterate(w30_pkg_work_4_step_zero, n, z);
 
 // copy_mem
 effect(mmap)
+/// Execute one loop step for copy.
 fn w30_pkg_work_4_step_copy(b:int, i:int) -> int =
   let c = buf_byte(b, rd64(b, 157224) + i) in
   let z = buf_set_byte(b, rd64(b, 157216) + i, c) in
   z != 999999999 ? b : b;
 
 effect(mmap)
+/// Helper function for copy mem.
 fn w30_pkg_work_4_copy_mem(b:int, dst:int, src:int, n:int) -> int =
   let z1 = wr64(b, 157216, dst) in
   let z2 = wr64(z1, 157224, src) in
@@ -904,6 +968,7 @@ fn w30_pkg_work_4_copy_mem(b:int, dst:int, src:int, n:int) -> int =
 
 // copy_cstr (cap <= 1024)
 effect(mmap)
+/// Execute one loop step for copy cstr.
 fn w30_pkg_work_4_step_copy_cstr(b:int, i:int) -> int =
   rd64(b, 157264) != 0 ? b : (
     let c = buf_byte(b, rd64(b, 157224) + i) in
@@ -912,6 +977,7 @@ fn w30_pkg_work_4_step_copy_cstr(b:int, i:int) -> int =
   );
 
 effect(mmap)
+/// Helper function for copy cstr.
 fn w30_pkg_work_4_copy_cstr(b:int, dst:int, src:int, cap:int) -> int =
   let z0 = wr64(b, 157216, dst) in
   let z1 = wr64(z0, 157224, src) in
@@ -922,6 +988,7 @@ fn w30_pkg_work_4_copy_cstr(b:int, dst:int, src:int, cap:int) -> int =
 
 // load_argv (cap <= 1024)
 effect(mmap)
+/// Execute one loop step for load argv.
 fn w30_pkg_work_4_step_load_argv(b:int, i:int) -> int =
   rd64(b, 157264) != 0 ? b : (
     let c = cli_argv_byte(rd64(b, 157240), i) in
@@ -930,6 +997,7 @@ fn w30_pkg_work_4_step_load_argv(b:int, i:int) -> int =
   );
 
 effect(mmap)
+/// Helper function for load argv.
 fn w30_pkg_work_4_load_argv(b:int, idx:int, dst:int, cap:int) -> int =
   let z0 = wr64(b, 157240, idx) in
   let z1 = wr64(z0, 157216, dst) in
@@ -940,12 +1008,14 @@ fn w30_pkg_work_4_load_argv(b:int, idx:int, dst:int, cap:int) -> int =
 
 // st_len (bounded 1024)
 effect(mmap)
+/// Execute one loop step for st len.
 fn w30_pkg_work_4_step_st_len(b:int, i:int) -> int =
   rd64(b, 157264) != 0 ? b : (
     buf_byte(b, rd64(b, 157224) + i) == 0 ? wr64(b, 157264, 1) : wr64(b, 157256, i + 1)
   );
 
 effect(mmap)
+/// Helper function for st len.
 fn w30_pkg_work_4_st_len(b:int, off:int) -> int =
   let z0 = wr64(b, 157224, off) in
   let z1 = wr64(z0, 157264, 0) in
@@ -954,11 +1024,13 @@ fn w30_pkg_work_4_st_len(b:int, off:int) -> int =
   rd64(z3, 157256);
 
 effect(mmap, write)
+/// Helper function for put cstr.
 fn w30_pkg_work_4_put_cstr(b:int, off:int) -> int =
   w30_pkg_work_4_put_s(b, off, w30_pkg_work_4_st_len(b, off));
 
 // st_eq
 effect(mmap)
+/// Execute one loop step for st eq.
 fn w30_pkg_work_4_step_st_eq(b:int, i:int) -> int =
   rd64(b, 157264) != 0 ? b : (
     let ba = buf_byte(b, rd64(b, 157272) + i) in
@@ -969,6 +1041,7 @@ fn w30_pkg_work_4_step_st_eq(b:int, i:int) -> int =
   );
 
 effect(mmap)
+/// Helper function for st eq.
 fn w30_pkg_work_4_st_eq(b:int, a:int, c:int) -> int =
   let z0 = wr64(b, 157272, a) in
   let z1 = wr64(z0, 157280, c) in
@@ -979,6 +1052,7 @@ fn w30_pkg_work_4_st_eq(b:int, a:int, c:int) -> int =
 
 // st_starts
 effect(mmap)
+/// Execute one loop step for st starts.
 fn w30_pkg_work_4_step_st_starts(b:int, i:int) -> int =
   rd64(b, 157264) != 0 ? b : (
     let bp = buf_byte(b, rd64(b, 157280) + i) in
@@ -988,6 +1062,7 @@ fn w30_pkg_work_4_step_st_starts(b:int, i:int) -> int =
   );
 
 effect(mmap)
+/// Helper function for st starts.
 fn w30_pkg_work_4_st_starts(b:int, s:int, pfx:int) -> int =
   let z0 = wr64(b, 157272, s) in
   let z1 = wr64(z0, 157280, pfx) in
@@ -998,6 +1073,7 @@ fn w30_pkg_work_4_st_starts(b:int, s:int, pfx:int) -> int =
 
 // find_sub
 effect(mmap)
+/// Execute one loop step for fsub in.
 fn w30_pkg_work_4_step_fsub_in(b:int, j:int) -> int =
   rd64(b, 157740) == 0 ? b : (
     let bc = buf_byte(b, rd64(b, 157700) + rd64(b, 157748) + j) in
@@ -1006,6 +1082,7 @@ fn w30_pkg_work_4_step_fsub_in(b:int, j:int) -> int =
   );
 
 effect(mmap)
+/// Execute one loop step for fsub out.
 fn w30_pkg_work_4_step_fsub_out(b:int, i:int) -> int =
   rd64(b, 157732) != 0 ? b : (
     let z0 = wr64(b, 157748, i) in
@@ -1015,6 +1092,7 @@ fn w30_pkg_work_4_step_fsub_out(b:int, i:int) -> int =
   );
 
 effect(mmap)
+/// Helper function for find sub.
 fn w30_pkg_work_4_find_sub(b:int, hay:int, hlen:int, need:int, nlen:int) -> int =
   nlen == 0 ? 1 : (
     hlen < nlen ? 0 : (
@@ -1030,6 +1108,7 @@ fn w30_pkg_work_4_find_sub(b:int, hay:int, hlen:int, need:int, nlen:int) -> int 
 
 // put_u64
 effect(mmap)
+/// Execute one loop step for digits.
 fn w30_pkg_work_4_step_digits(b:int, k:int) -> int =
   let x = rd64(b, 157760) in
   x <= 0 ? b : (
@@ -1041,6 +1120,7 @@ fn w30_pkg_work_4_step_digits(b:int, k:int) -> int =
   );
 
 effect(mmap)
+/// Execute one loop step for rev digits.
 fn w30_pkg_work_4_step_rev_digits(b:int, j:int) -> int =
   let ln = rd64(b, 157768) in
   let c = buf_byte(b, 156880 + (ln - 1 - j)) in
@@ -1048,6 +1128,7 @@ fn w30_pkg_work_4_step_rev_digits(b:int, j:int) -> int =
   z != 999999999 ? b : b;
 
 effect(mmap, write)
+/// Helper function for put u64.
 fn w30_pkg_work_4_put_u64(b:int, v:int) -> int =
   v == 0 ? (
     let z = buf_set_byte(b, 156880, 48) in
@@ -1063,6 +1144,7 @@ fn w30_pkg_work_4_put_u64(b:int, v:int) -> int =
 
 // put_hex64
 effect(mmap)
+/// Execute one loop step for hex.
 fn w30_pkg_work_4_step_hex(b:int, i:int) -> int =
   let v = rd64(b, 157248) in
   let nib = (v >> ((15 - i) * 4)) & 15 in
@@ -1071,6 +1153,7 @@ fn w30_pkg_work_4_step_hex(b:int, i:int) -> int =
   z != 999999999 ? b : b;
 
 effect(mmap, write)
+/// Helper function for put hex64.
 fn w30_pkg_work_4_put_hex64(b:int, v:int) -> int =
   let z0 = wr64(b, 157248, v) in
   let z1 = iterate(w30_pkg_work_4_step_hex, 16, z0) in
@@ -1078,12 +1161,14 @@ fn w30_pkg_work_4_put_hex64(b:int, v:int) -> int =
 
 // fnv1a_64
 effect(mmap)
+/// Execute one loop step for fnv.
 fn w30_pkg_work_4_step_fnv(b:int, i:int) -> int =
   let c = buf_byte(b, rd64(b, 157224) + i) in
   let h = (rd64(b, 157256) ^ c) * 1099511628211 in
   wr64(b, 157256, h);
 
 effect(mmap)
+/// Helper function for fnv1a 64.
 fn w30_pkg_work_4_fnv1a_64(b:int, off:int, n:int) -> int =
   let z0 = wr64(b, 157224, off) in
   let z1 = wr64(z0, 157256, 0 - 3750763034362895579) in
@@ -1092,6 +1177,7 @@ fn w30_pkg_work_4_fnv1a_64(b:int, off:int, n:int) -> int =
 
 // parse_u64
 effect(mmap)
+/// Execute one loop step for parse u64.
 fn w30_pkg_work_4_step_parse_u64(b:int, i:int) -> int =
   rd64(b, 157264) != 0 ? b : (
     let c = buf_byte(b, rd64(b, 157224) + i) in
@@ -1105,6 +1191,7 @@ fn w30_pkg_work_4_step_parse_u64(b:int, i:int) -> int =
   );
 
 effect(mmap)
+/// Helper function for parse u64.
 fn w30_pkg_work_4_parse_u64(b:int, off:int) -> int =
   buf_byte(b, off) == 0 ? (0 - 1) : (
     let z0 = wr64(b, 157224, off) in
@@ -1116,6 +1203,7 @@ fn w30_pkg_work_4_parse_u64(b:int, off:int) -> int =
 
 // has_dotdot
 effect(mmap)
+/// Execute one loop step for dd.
 fn w30_pkg_work_4_step_dd(b:int, i:int) -> int =
   rd64(b, 157256) != 0 ? b : (
     let off = rd64(b, 157224) in
@@ -1130,6 +1218,7 @@ fn w30_pkg_work_4_step_dd(b:int, i:int) -> int =
   );
 
 effect(mmap)
+/// Helper function for has dotdot.
 fn w30_pkg_work_4_has_dotdot(b:int, off:int) -> int =
   buf_byte(b, off) == 0 ? 1 : (
     let n = w30_pkg_work_4_st_len(b, off) in
@@ -1142,6 +1231,7 @@ fn w30_pkg_work_4_has_dotdot(b:int, off:int) -> int =
 
 // join_path
 effect(mmap)
+/// Helper function for join path.
 fn w30_pkg_work_4_join_path(b:int, dst:int, a:int, c:int) -> int =
   let la = w30_pkg_work_4_st_len(b, a) in
   let lb = w30_pkg_work_4_st_len(b, c) in
@@ -1157,6 +1247,7 @@ fn w30_pkg_work_4_join_path(b:int, dst:int, a:int, c:int) -> int =
 
 // read_file_nofollow
 effect(mmap, read)
+/// Execute one loop step for read file.
 fn w30_pkg_work_4_step_read_file(b:int, k:int) -> int =
   rd64(b, 157540) != 0 ? b : (
     let tot = rd64(b, 157524) in
@@ -1170,6 +1261,7 @@ fn w30_pkg_work_4_step_read_file(b:int, k:int) -> int =
   );
 
 effect(mmap, openat, read, close)
+/// Helper function for read file nofollow.
 fn w30_pkg_work_4_read_file_nofollow(b:int, path:int, dst:int, cap:int) -> int =
   w30_pkg_work_4_has_dotdot(b, path) != 0 ? (0 - 22) : (
     let fd = fx_open_nf(b + path) in
@@ -1191,12 +1283,14 @@ fn w30_pkg_work_4_read_file_nofollow(b:int, path:int, dst:int, cap:int) -> int =
 
 // validate_json_object
 effect(mmap)
+/// Execute one loop step for skip ws jpos.
 fn w30_pkg_work_4_step_skip_ws_jpos(b:int, step:int) -> int =
   let p = rd64(b, 157316) in
   let ln = rd64(b, 157308) in
   (p < ln && w30_pkg_work_4_is_ws(buf_byte(b, rd64(b, 157300) + p)) == 1) ? wr64(b, 157316, p + 1) : b;
 
 effect(mmap)
+/// Execute one loop step for key scan.
 fn w30_pkg_work_4_step_key_scan(b:int, step:int) -> int =
   rd64(b, 157404) != 0 ? b : (
     let kp = rd64(b, 157388) in
@@ -1212,12 +1306,14 @@ fn w30_pkg_work_4_step_key_scan(b:int, step:int) -> int =
   );
 
 effect(mmap)
+/// Execute one loop step for key ws.
 fn w30_pkg_work_4_step_key_ws(b:int, step:int) -> int =
   let kp = rd64(b, 157388) in
   let ln = rd64(b, 157308) in
   (kp < ln && w30_pkg_work_4_is_ws(buf_byte(b, rd64(b, 157300) + kp)) == 1) ? wr64(b, 157388, kp + 1) : b;
 
 effect(mmap)
+/// Execute one loop step for json.
 fn w30_pkg_work_4_step_json(b:int, step:int) -> int =
   rd64(b, 157380) != 0 ? b : (
     let p = rd64(b, 157316) in
@@ -1293,6 +1389,7 @@ fn w30_pkg_work_4_step_json(b:int, step:int) -> int =
   );
 
 effect(mmap)
+/// Helper function for validate json object.
 fn w30_pkg_work_4_validate_json_object(b:int, buf:int, blen:int) -> int =
   let z0 = wr64(b, 157300, buf) in
   let z1 = wr64(z0, 157308, blen) in
@@ -1318,6 +1415,7 @@ fn w30_pkg_work_4_validate_json_object(b:int, buf:int, blen:int) -> int =
 
 // valid_doc_name
 effect(mmap)
+/// Execute one loop step for docname.
 fn w30_pkg_work_4_step_docname(b:int, i:int) -> int =
   rd64(b, 157264) != 0 ? b : (
     let c = buf_byte(b, rd64(b, 157224) + i) in
@@ -1327,6 +1425,7 @@ fn w30_pkg_work_4_step_docname(b:int, i:int) -> int =
   );
 
 effect(mmap)
+/// Helper function for valid doc name.
 fn w30_pkg_work_4_valid_doc_name(b:int, off:int) -> int =
   buf_byte(b, off) == 0 ? 0 : (
     (w30_pkg_work_4_st_eq(b, off, 160154) == 1 || w30_pkg_work_4_st_eq(b, off, 160160) == 1) ? 0 : (
@@ -1340,12 +1439,14 @@ fn w30_pkg_work_4_valid_doc_name(b:int, off:int) -> int =
 
 // cmd_list
 effect(write)
+/// Execute CLI subcommand: list.
 fn w30_pkg_work_4_cmd_list(b:int) -> int =
   let a = w30_pkg_work_4_put_s(b, 160281, 54) + w30_pkg_work_4_put_s(b, 160336, 46) + w30_pkg_work_4_put_s(b, 160383, 57) + w30_pkg_work_4_put_s(b, 160441, 59) + w30_pkg_work_4_put_s(b, 160501, 57) + w30_pkg_work_4_put_s(b, 160559, 69) + w30_pkg_work_4_put_s(b, 160629, 57) + w30_pkg_work_4_put_s(b, 160687, 67) + w30_pkg_work_4_put_s(b, 160755, 73) in
   a != 999999999 ? 0 : 1;
 
 // cmd_docs
 effect(mmap, openat, read, close)
+/// Execute one loop step for docs inner.
 fn w30_pkg_work_4_step_docs_inner(b:int, step:int) -> int =
   let pos = rd64(b, 157484) in
   let nread = rd64(b, 157476) in
@@ -1373,6 +1474,7 @@ fn w30_pkg_work_4_step_docs_inner(b:int, step:int) -> int =
   );
 
 effect(mmap, openat, read, close)
+/// Execute one loop step for docs outer.
 fn w30_pkg_work_4_step_docs_outer(b:int, outer:int) -> int =
   rd64(b, 157468) != 0 ? b : (
     let nread = fx_getdents64(rd64(b, 157428), b + 131072, 16384) in
@@ -1386,6 +1488,7 @@ fn w30_pkg_work_4_step_docs_outer(b:int, outer:int) -> int =
   );
 
 effect(mmap, openat, read, write, close)
+/// Execute CLI subcommand: docs.
 fn w30_pkg_work_4_cmd_docs(b:int, dir_off:int) -> int =
   w30_pkg_work_4_has_dotdot(b, dir_off) != 0 ? (w30_pkg_work_4_put_e(b, 160829, 19) != 999999999 ? 3 : 1) : (
     let dfd = fx_open_dir(b + dir_off) in
@@ -1411,6 +1514,7 @@ fn w30_pkg_work_4_cmd_docs(b:int, dir_off:int) -> int =
 
 // cmd_analyze
 effect(mmap, openat, read, write, close)
+/// Execute CLI subcommand: analyze.
 fn w30_pkg_work_4_cmd_analyze(b:int, path_off:int) -> int =
   let sz = w30_pkg_work_4_read_file_nofollow(b, path_off, 0, 65536) in
   sz < 0 ? (w30_pkg_work_4_put_e(b, 160940, 18) != 999999999 ? 3 : 1) : (
@@ -1434,6 +1538,7 @@ fn w30_pkg_work_4_cmd_analyze(b:int, path_off:int) -> int =
 
 // cmd_impact
 effect(mmap, openat, read, close)
+/// Execute one loop step for impact.
 fn w30_pkg_work_4_step_impact(b:int, k:int) -> int =
   rd64(b, 157592) != 0 ? b : (
     let i = 3 + k in
@@ -1453,6 +1558,7 @@ fn w30_pkg_work_4_step_impact(b:int, k:int) -> int =
   );
 
 effect(mmap, openat, read, write, close)
+/// Execute CLI subcommand: impact.
 fn w30_pkg_work_4_cmd_impact(b:int, argc:int) -> int =
   argc < 4 ? (w30_pkg_work_4_put_e(b, 161132, 16) != 999999999 ? 2 : 1) : (
     let lm = w30_pkg_work_4_load_argv(b, 2, 149504, 1024) in
@@ -1483,6 +1589,7 @@ fn w30_pkg_work_4_cmd_impact(b:int, argc:int) -> int =
 
 // cmd_demo
 effect(mmap, openat, read, write, close)
+/// Execute CLI subcommand: demo.
 fn w30_pkg_work_4_cmd_demo(b:int, path_off:int) -> int =
   let sz = w30_pkg_work_4_read_file_nofollow(b, path_off, 0, 65536) in
   sz < 0 ? (w30_pkg_work_4_put_e(b, 161251, 16) != 999999999 ? 3 : 1) : (
@@ -1494,6 +1601,7 @@ fn w30_pkg_work_4_cmd_demo(b:int, path_off:int) -> int =
 
 // cmd_test_http
 effect(mmap, openat, read, write, close)
+/// Execute CLI subcommand: test http.
 fn w30_pkg_work_4_cmd_test_http(b:int, dir_off:int) -> int =
   w30_pkg_work_4_join_path(b, 148480, dir_off, 160141) != 1 ? (w30_pkg_work_4_put_e(b, 161451, 9) != 999999999 ? 3 : 1) : (
     let sz = w30_pkg_work_4_read_file_nofollow(b, 148480, 0, 65536) in
@@ -1510,6 +1618,7 @@ fn w30_pkg_work_4_cmd_test_http(b:int, dir_off:int) -> int =
 
 // cmd_bootstrap
 effect(mmap)
+/// Execute one loop step for bootstrap.
 fn w30_pkg_work_4_step_bootstrap(b:int, k:int) -> int =
   rd64(b, 157648) != 0 ? b : (
     let i = 2 + k * 2 in
@@ -1543,6 +1652,7 @@ fn w30_pkg_work_4_step_bootstrap(b:int, k:int) -> int =
   );
 
 effect(mmap, write)
+/// Execute CLI subcommand: bootstrap.
 fn w30_pkg_work_4_cmd_bootstrap(b:int, is_build:int, argc:int) -> int =
   let z0 = wr64(b, 157600, argc) in
   let z1 = wr64(z0, 157608, 0) in
@@ -1571,6 +1681,7 @@ fn w30_pkg_work_4_cmd_bootstrap(b:int, is_build:int, argc:int) -> int =
 
 // cmd_test
 effect(mmap)
+/// Execute one loop step for test args.
 fn w30_pkg_work_4_step_test_args(b:int, k:int) -> int =
   rd64(b, 157676) != 0 ? b : (
     let i = 2 + k in
@@ -1588,6 +1699,7 @@ fn w30_pkg_work_4_step_test_args(b:int, k:int) -> int =
   );
 
 effect(mmap, proc, openat, fstat, read, write, close)
+/// Execute CLI subcommand: test.
 fn w30_pkg_work_4_cmd_test(b:int, argc:int) -> int =
   argc < 3 ? (w30_pkg_work_4_put_e(b, 164496, 6961) != 999999999 ? 1 : 1) : (
   let cp0 = w30_pkg_work_4_copy_cstr(b, 155648, 160084, 1024) in
@@ -1631,6 +1743,7 @@ fn w30_pkg_work_4_cmd_test(b:int, argc:int) -> int =
 
 // cmd_selftest
 effect(mmap, write)
+/// Execute CLI subcommand: selftest.
 fn w30_pkg_work_4_cmd_selftest(b:int) -> int =
   (w30_pkg_work_4_validate_json_object(b, 160184, 26) == 0 || rd64(b, 157200) != 3) ? (
     w30_pkg_work_4_put_e(b, 161900, 24) != 999999999 ? 1 : 1
@@ -1662,6 +1775,7 @@ fn w30_pkg_work_4_cmd_selftest(b:int) -> int =
   );
 
 effect(mmap)
+/// Initialize static pool string chunk 0.
 fn w30_pkg_work_4_init_pool_0(b:int) -> int =
   let w0 = wr64(b, 160000, 3978425819141910832) in
   let w1 = wr64(b, 160008, 7378413942531504440) in
@@ -1698,6 +1812,7 @@ fn w30_pkg_work_4_init_pool_0(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize static pool string chunk 1.
 fn w30_pkg_work_4_init_pool_1(b:int) -> int =
   let w0 = wr64(b, 160256, 8315615668463694689) in
   let w1 = wr64(b, 160264, 7308626840223228416) in
@@ -1734,6 +1849,7 @@ fn w30_pkg_work_4_init_pool_1(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize static pool string chunk 2.
 fn w30_pkg_work_4_init_pool_2(b:int) -> int =
   let w0 = wr64(b, 160512, 7863396499913468268) in
   let w1 = wr64(b, 160520, 2338620985859206753) in
@@ -1771,6 +1887,7 @@ fn w30_pkg_work_4_init_pool_2(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize static pool string chunk 3.
 fn w30_pkg_work_4_init_pool_3(b:int) -> int =
   let w0 = wr64(b, 160768, 7810775823490966888) in
   let w1 = wr64(b, 160776, 7022836344799126373) in
@@ -1807,6 +1924,7 @@ fn w30_pkg_work_4_init_pool_3(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize static pool string chunk 4.
 fn w30_pkg_work_4_init_pool_4(b:int) -> int =
   let w0 = wr64(b, 161024, 2482461295575328118) in
   let w1 = wr64(b, 161032, 7598263559170818106) in
@@ -1843,6 +1961,7 @@ fn w30_pkg_work_4_init_pool_4(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize static pool string chunk 5.
 fn w30_pkg_work_4_init_pool_5(b:int) -> int =
   let w0 = wr64(b, 161280, 5281982727917753409) in
   let w1 = wr64(b, 161288, 2894203780681043) in
@@ -1879,6 +1998,7 @@ fn w30_pkg_work_4_init_pool_5(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize static pool string chunk 6.
 fn w30_pkg_work_4_init_pool_6(b:int) -> int =
   let w0 = wr64(b, 161536, 4424051534693425506) in
   let w1 = wr64(b, 161544, 7306643368257069056) in
@@ -1915,6 +2035,7 @@ fn w30_pkg_work_4_init_pool_6(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize static pool string chunk 7.
 fn w30_pkg_work_4_init_pool_7(b:int) -> int =
   let w0 = wr64(b, 161792, 5207098233667668292) in
   let w1 = wr64(b, 161800, 4702425768100429834) in
@@ -1951,6 +2072,7 @@ fn w30_pkg_work_4_init_pool_7(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize static pool string chunk 8.
 fn w30_pkg_work_4_init_pool_8(b:int) -> int =
   let w0 = wr64(b, 162048, 5791440362443916876) in
   let w1 = wr64(b, 162056, 8391736016634073921) in
@@ -1987,6 +2109,7 @@ fn w30_pkg_work_4_init_pool_8(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize static pool string chunk 9.
 fn w30_pkg_work_4_init_pool_9(b:int) -> int =
   let w0 = wr64(b, 162304, 7021802808247545698) in
   let w1 = wr64(b, 162312, 2336070118915914352) in
@@ -2023,6 +2146,7 @@ fn w30_pkg_work_4_init_pool_9(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize static pool string chunk 10.
 fn w30_pkg_work_4_init_pool_10(b:int) -> int =
   let w0 = wr64(b, 162560, 7809630981555057268) in
   let w1 = wr64(b, 162568, 6998643438096969313) in
@@ -2030,6 +2154,7 @@ fn w30_pkg_work_4_init_pool_10(b:int) -> int =
   (w0 + w1 + w2) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize static ext pool string chunk 0.
 fn w30_pkg_work_4_init_ext_pool_0(b:int) -> int =
   let w0 = wr64(b, 163840, 8028074745930329389) in
   let w1 = wr64(b, 163848, 110) in
@@ -2065,6 +2190,7 @@ fn w30_pkg_work_4_init_ext_pool_0(b:int) -> int =
   let w31 = wr64(b, 164088, 687394) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static ext pool string chunk 1.
 fn w30_pkg_work_4_init_ext_pool_1(b:int) -> int =
   let w0 = wr64(b, 164096, 7018360988809241211) in
   let w1 = wr64(b, 164104, 8246765065116939116) in
@@ -2100,6 +2226,7 @@ fn w30_pkg_work_4_init_ext_pool_1(b:int) -> int =
   let w31 = wr64(b, 164344, 7306588341169174323) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static ext pool string chunk 2.
 fn w30_pkg_work_4_init_ext_pool_2(b:int) -> int =
   let w0 = wr64(b, 164352, 7017227486722734385) in
   let w1 = wr64(b, 164360, 3762812688514115125) in
@@ -2135,6 +2262,7 @@ fn w30_pkg_work_4_init_ext_pool_2(b:int) -> int =
   let w31 = wr64(b, 164600, 8386105185662167405) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static ext pool string chunk 3.
 fn w30_pkg_work_4_init_ext_pool_3(b:int) -> int =
   let w0 = wr64(b, 164608, 7310021024155006569) in
   let w1 = wr64(b, 164616, 4332531532862288995) in
@@ -2170,6 +2298,7 @@ fn w30_pkg_work_4_init_ext_pool_3(b:int) -> int =
   let w31 = wr64(b, 164856, 8103229620333409897) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static ext pool string chunk 4.
 fn w30_pkg_work_4_init_ext_pool_4(b:int) -> int =
   let w0 = wr64(b, 164864, 4332595287289326637) in
   let w1 = wr64(b, 164872, 3346848989305528680) in
@@ -2205,6 +2334,7 @@ fn w30_pkg_work_4_init_ext_pool_4(b:int) -> int =
   let w31 = wr64(b, 165112, 8388357179213627001) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static ext pool string chunk 5.
 fn w30_pkg_work_4_init_ext_pool_5(b:int) -> int =
   let w0 = wr64(b, 165120, 7957705966469538153) in
   let w1 = wr64(b, 165128, 7598805596900171838) in
@@ -2240,6 +2370,7 @@ fn w30_pkg_work_4_init_ext_pool_5(b:int) -> int =
   let w31 = wr64(b, 165368, 7021724729969028453) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static ext pool string chunk 6.
 fn w30_pkg_work_4_init_ext_pool_6(b:int) -> int =
   let w0 = wr64(b, 165376, 8029139820727334003) in
   let w1 = wr64(b, 165384, 8011186199159661924) in
@@ -2275,6 +2406,7 @@ fn w30_pkg_work_4_init_ext_pool_6(b:int) -> int =
   let w31 = wr64(b, 165624, 8316510739580155249) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static ext pool string chunk 7.
 fn w30_pkg_work_4_init_ext_pool_7(b:int) -> int =
   let w0 = wr64(b, 165632, 7020584586606177903) in
   let w1 = wr64(b, 165640, 8102082577243203956) in
@@ -2310,6 +2442,7 @@ fn w30_pkg_work_4_init_ext_pool_7(b:int) -> int =
   let w31 = wr64(b, 165880, 6566350985603803694) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static ext pool string chunk 8.
 fn w30_pkg_work_4_init_ext_pool_8(b:int) -> int =
   let w0 = wr64(b, 165888, 3271148666268888365) in
   let w1 = wr64(b, 165896, 2334111888757186914) in
@@ -2345,6 +2478,7 @@ fn w30_pkg_work_4_init_ext_pool_8(b:int) -> int =
   let w31 = wr64(b, 166136, 7022364421053640303) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static ext pool string chunk 9.
 fn w30_pkg_work_4_init_ext_pool_9(b:int) -> int =
   let w0 = wr64(b, 166144, 4498655619283051892) in
   let w1 = wr64(b, 166152, 8386109761144175648) in
@@ -2380,6 +2514,7 @@ fn w30_pkg_work_4_init_ext_pool_9(b:int) -> int =
   let w31 = wr64(b, 166392, 6734963271388197488) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static ext pool string chunk 10.
 fn w30_pkg_work_4_init_ext_pool_10(b:int) -> int =
   let w0 = wr64(b, 166400, 8247620833068800800) in
   let w1 = wr64(b, 166408, 7310575247905613155) in
@@ -2415,6 +2550,7 @@ fn w30_pkg_work_4_init_ext_pool_10(b:int) -> int =
   let w31 = wr64(b, 166648, 7022364357790427508) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static ext pool string chunk 11.
 fn w30_pkg_work_4_init_ext_pool_11(b:int) -> int =
   let w0 = wr64(b, 166656, 7738140083767567732) in
   let w1 = wr64(b, 166664, 7871201933177483120) in
@@ -2450,6 +2586,7 @@ fn w30_pkg_work_4_init_ext_pool_11(b:int) -> int =
   let w31 = wr64(b, 166904, 8245859416414252133) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static ext pool string chunk 12.
 fn w30_pkg_work_4_init_ext_pool_12(b:int) -> int =
   let w0 = wr64(b, 166912, 4332531485567576621) in
   let w1 = wr64(b, 166920, 7310293695322153316) in
@@ -2485,6 +2622,7 @@ fn w30_pkg_work_4_init_ext_pool_12(b:int) -> int =
   let w31 = wr64(b, 167160, 7594244785455068257) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static ext pool string chunk 13.
 fn w30_pkg_work_4_init_ext_pool_13(b:int) -> int =
   let w0 = wr64(b, 167168, 4501755125553128818) in
   let w1 = wr64(b, 167176, 7522819410548829472) in
@@ -2520,6 +2658,7 @@ fn w30_pkg_work_4_init_ext_pool_13(b:int) -> int =
   let w31 = wr64(b, 167416, 4332589785218839341) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static ext pool string chunk 14.
 fn w30_pkg_work_4_init_ext_pool_14(b:int) -> int =
   let w0 = wr64(b, 167424, 7310293695322153316) in
   let w1 = wr64(b, 167432, 7598805596900171838) in
@@ -2555,6 +2694,7 @@ fn w30_pkg_work_4_init_ext_pool_14(b:int) -> int =
   let w31 = wr64(b, 167672, 3275075138255810408) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static ext pool string chunk 15.
 fn w30_pkg_work_4_init_ext_pool_15(b:int) -> int =
   let w0 = wr64(b, 167680, 2340781491966140791) in
   let w1 = wr64(b, 167688, 8227343653525545326) in
@@ -2590,6 +2730,7 @@ fn w30_pkg_work_4_init_ext_pool_15(b:int) -> int =
   let w31 = wr64(b, 167928, 8458670634316293934) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static ext pool string chunk 16.
 fn w30_pkg_work_4_init_ext_pool_16(b:int) -> int =
   let w0 = wr64(b, 167936, 8246140895806976626) in
   let w1 = wr64(b, 167944, 8316510675038463599) in
@@ -2625,6 +2766,7 @@ fn w30_pkg_work_4_init_ext_pool_16(b:int) -> int =
   let w31 = wr64(b, 168184, 8083228465449689454) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static ext pool string chunk 17.
 fn w30_pkg_work_4_init_ext_pool_17(b:int) -> int =
   let w0 = wr64(b, 168192, 3273098108790339944) in
   let w1 = wr64(b, 168200, 7521905729007280482) in
@@ -2660,6 +2802,7 @@ fn w30_pkg_work_4_init_ext_pool_17(b:int) -> int =
   let w31 = wr64(b, 168440, 7020303100123508069) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static ext pool string chunk 18.
 fn w30_pkg_work_4_init_ext_pool_18(b:int) -> int =
   let w0 = wr64(b, 168448, 2332141607004548720) in
   let w1 = wr64(b, 168456, 7311146993654308988) in
@@ -2695,6 +2838,7 @@ fn w30_pkg_work_4_init_ext_pool_18(b:int) -> int =
   let w31 = wr64(b, 168696, 7957705966470067045) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static ext pool string chunk 19.
 fn w30_pkg_work_4_init_ext_pool_19(b:int) -> int =
   let w0 = wr64(b, 168704, 7882826763583823934) in
   let w1 = wr64(b, 168712, 3346281644460438127) in
@@ -2730,6 +2874,7 @@ fn w30_pkg_work_4_init_ext_pool_19(b:int) -> int =
   let w31 = wr64(b, 168952, 8030604424891801662) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static ext pool string chunk 20.
 fn w30_pkg_work_4_init_ext_pool_20(b:int) -> int =
   let w0 = wr64(b, 168960, 7307199665335527023) in
   let w1 = wr64(b, 168968, 7310575256332300320) in
@@ -2765,6 +2910,7 @@ fn w30_pkg_work_4_init_ext_pool_20(b:int) -> int =
   let w31 = wr64(b, 169208, 8461816663214749289) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static ext pool string chunk 21.
 fn w30_pkg_work_4_init_ext_pool_21(b:int) -> int =
   let w0 = wr64(b, 169216, 7165919078635020408) in
   let w1 = wr64(b, 169224, 7366798543067491941) in
@@ -2801,6 +2947,7 @@ fn w30_pkg_work_4_init_ext_pool_21(b:int) -> int =
   let w31 = wr64(b, 169464, 8249580167961667956) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static ext pool string chunk 22.
 fn w30_pkg_work_4_init_ext_pool_22(b:int) -> int =
   let w0 = wr64(b, 169472, 8249594397540180837) in
   let w1 = wr64(b, 169480, 7795012310152471397) in
@@ -2836,6 +2983,7 @@ fn w30_pkg_work_4_init_ext_pool_22(b:int) -> int =
   let w31 = wr64(b, 169720, 7089075335985461349) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static ext pool string chunk 23.
 fn w30_pkg_work_4_init_ext_pool_23(b:int) -> int =
   let w0 = wr64(b, 169728, 7866993993492358508) in
   let w1 = wr64(b, 169736, 3255394880711910511) in
@@ -2871,6 +3019,7 @@ fn w30_pkg_work_4_init_ext_pool_23(b:int) -> int =
   let w31 = wr64(b, 169976, 3268241407099888174) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static ext pool string chunk 24.
 fn w30_pkg_work_4_init_ext_pool_24(b:int) -> int =
   let w0 = wr64(b, 169984, 8675390235374613549) in
   let w1 = wr64(b, 169992, 8083166775608177769) in
@@ -2906,6 +3055,7 @@ fn w30_pkg_work_4_init_ext_pool_24(b:int) -> int =
   let w31 = wr64(b, 170232, 2332070957925036903) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static ext pool string chunk 25.
 fn w30_pkg_work_4_init_ext_pool_25(b:int) -> int =
   let w0 = wr64(b, 170240, 7311146993654308988) in
   let w1 = wr64(b, 170248, 7578831822581687085) in
@@ -2941,6 +3091,7 @@ fn w30_pkg_work_4_init_ext_pool_25(b:int) -> int =
   let w31 = wr64(b, 170488, 8531274741948898622) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static ext pool string chunk 26.
 fn w30_pkg_work_4_init_ext_pool_26(b:int) -> int =
   let w0 = wr64(b, 170496, 3273676477861031023) in
   let w1 = wr64(b, 170504, 7222683522479125619) in
@@ -2976,6 +3127,7 @@ fn w30_pkg_work_4_init_ext_pool_26(b:int) -> int =
   let w31 = wr64(b, 170744, 7953758521923170156) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static ext pool string chunk 27.
 fn w30_pkg_work_4_init_ext_pool_27(b:int) -> int =
   let w0 = wr64(b, 170752, 8245859420914148969) in
   let w1 = wr64(b, 170760, 7594879246295856173) in
@@ -3011,6 +3163,7 @@ fn w30_pkg_work_4_init_ext_pool_27(b:int) -> int =
   let w31 = wr64(b, 171000, 3343763759628050787) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static ext pool string chunk 28.
 fn w30_pkg_work_4_init_ext_pool_28(b:int) -> int =
   let w0 = wr64(b, 171008, 2340781491982660458) in
   let w1 = wr64(b, 171016, 8026325070892854384) in
@@ -3046,6 +3199,7 @@ fn w30_pkg_work_4_init_ext_pool_28(b:int) -> int =
   let w31 = wr64(b, 171256, 8387498266891021935) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static ext pool string chunk 29.
 fn w30_pkg_work_4_init_ext_pool_29(b:int) -> int =
   let w0 = wr64(b, 171264, 4498655619283055205) in
   let w1 = wr64(b, 171272, 7021802786688023584) in
@@ -3075,6 +3229,7 @@ fn w30_pkg_work_4_init_ext_pool_29(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize all static ext pool string pool chunks.
 fn w30_pkg_work_4_init_ext_pool(b:int) -> int =
   let _ep0 = w30_pkg_work_4_init_ext_pool_0(b) in
   let _ep1 = w30_pkg_work_4_init_ext_pool_1(b) in
@@ -3109,10 +3264,12 @@ fn w30_pkg_work_4_init_ext_pool(b:int) -> int =
   (_ep0 + _ep1 + _ep2 + _ep3 + _ep4 + _ep5 + _ep6 + _ep7 + _ep8 + _ep9 + _ep10 + _ep11 + _ep12 + _ep13 + _ep14 + _ep15 + _ep16 + _ep17 + _ep18 + _ep19 + _ep20 + _ep21 + _ep22 + _ep23 + _ep24 + _ep25 + _ep26 + _ep27 + _ep28 + _ep29) != 999999999 ? b : b;
 
 effect(mmap, write)
+/// Helper function for put ecstr.
 fn w30_pkg_work_4_put_ecstr(b:int, off:int) -> int =
   w30_pkg_work_4_put_e(b, off, w30_pkg_work_4_st_len(b, off));
 
 effect(mmap)
+/// Initialize static ext2 pool string chunk 0.
 fn w30_pkg_work_4_init_ext2_pool_0(b:int) -> int =
   let w0 = wr64(b, 172032, 125822818283105) in
   let w1 = wr64(b, 172040, 126948300911731) in
@@ -3149,6 +3306,7 @@ fn w30_pkg_work_4_init_ext2_pool_0(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize static ext2 pool string chunk 1.
 fn w30_pkg_work_4_init_ext2_pool_1(b:int) -> int =
   let w0 = wr64(b, 172288, 8246765065116939116) in
   let w1 = wr64(b, 172296, 5931055038786073199) in
@@ -3185,6 +3343,7 @@ fn w30_pkg_work_4_init_ext2_pool_1(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize static ext2 pool string chunk 2.
 fn w30_pkg_work_4_init_ext2_pool_2(b:int) -> int =
   let w0 = wr64(b, 172544, 8316510739580155249) in
   let w1 = wr64(b, 172552, 7955925934215687791) in
@@ -3221,6 +3380,7 @@ fn w30_pkg_work_4_init_ext2_pool_2(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize static ext2 pool string chunk 3.
 fn w30_pkg_work_4_init_ext2_pool_3(b:int) -> int =
   let w0 = wr64(b, 172800, 7957705966470067045) in
   let w1 = wr64(b, 172808, 2338605600113172542) in
@@ -3257,6 +3417,7 @@ fn w30_pkg_work_4_init_ext2_pool_3(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize static ext2 pool string chunk 4.
 fn w30_pkg_work_4_init_ext2_pool_4(b:int) -> int =
   let w0 = wr64(b, 173056, 7308347615793065261) in
   let w1 = wr64(b, 173064, 3255358300222744420) in
@@ -3293,6 +3454,7 @@ fn w30_pkg_work_4_init_ext2_pool_4(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize static ext2 pool string chunk 5.
 fn w30_pkg_work_4_init_ext2_pool_5(b:int) -> int =
   let w0 = wr64(b, 173312, 8246765065116939116) in
   let w1 = wr64(b, 173320, 5932736192064942703) in
@@ -3329,6 +3491,7 @@ fn w30_pkg_work_4_init_ext2_pool_5(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize static ext2 pool string chunk 6.
 fn w30_pkg_work_4_init_ext2_pool_6(b:int) -> int =
   let w0 = wr64(b, 173568, 8028075772644649325) in
   let w1 = wr64(b, 173576, 111516299177326) in
@@ -3365,6 +3528,7 @@ fn w30_pkg_work_4_init_ext2_pool_6(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize static ext2 pool string chunk 7.
 fn w30_pkg_work_4_init_ext2_pool_7(b:int) -> int =
   let w0 = wr64(b, 173824, 7146478586603925097) in
   let w1 = wr64(b, 173832, 1801676136) in
@@ -3401,6 +3565,7 @@ fn w30_pkg_work_4_init_ext2_pool_7(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize static ext2 pool string chunk 8.
 fn w30_pkg_work_4_init_ext2_pool_8(b:int) -> int =
   let w0 = wr64(b, 174080, 107) in
   let w1 = wr64(b, 174088, 8390891583333559395) in
@@ -3409,6 +3574,7 @@ fn w30_pkg_work_4_init_ext2_pool_8(b:int) -> int =
 
 effect(mmap)
 effect(mmap)
+/// Initialize static help tail string chunk 0.
 fn w30_pkg_work_4_init_help_tail_0(b:int) -> int =
   let w0 = wr64(b, 174104, 7575089895587192864) in
   let w1 = wr64(b, 174112, 8030604489099864430) in
@@ -3445,6 +3611,7 @@ fn w30_pkg_work_4_init_help_tail_0(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize static help tail string chunk 1.
 fn w30_pkg_work_4_init_help_tail_1(b:int) -> int =
   let w0 = wr64(b, 174360, 8031718175276364584) in
   let w1 = wr64(b, 174368, 3251720355751163244) in
@@ -3481,6 +3648,7 @@ fn w30_pkg_work_4_init_help_tail_1(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize static help tail string chunk 2.
 fn w30_pkg_work_4_init_help_tail_2(b:int) -> int =
   let w0 = wr64(b, 174616, 8171062701498200935) in
   let w1 = wr64(b, 174624, 8030879308286485877) in
@@ -3517,6 +3685,7 @@ fn w30_pkg_work_4_init_help_tail_2(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize static help tail string chunk 3.
 fn w30_pkg_work_4_init_help_tail_3(b:int) -> int =
   let w0 = wr64(b, 174872, 7957705966470001781) in
   let w1 = wr64(b, 174880, 7161112828669796414) in
@@ -3553,6 +3722,7 @@ fn w30_pkg_work_4_init_help_tail_3(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize static help tail string chunk 4.
 fn w30_pkg_work_4_init_help_tail_4(b:int) -> int =
   let w0 = wr64(b, 175128, 2314885530453372527) in
   let w1 = wr64(b, 175136, 8532478930838364192) in
@@ -3589,6 +3759,7 @@ fn w30_pkg_work_4_init_help_tail_4(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize static help tail string chunk 5.
 fn w30_pkg_work_4_init_help_tail_5(b:int) -> int =
   let w0 = wr64(b, 175384, 2323407112201776748) in
   let w1 = wr64(b, 175392, 8030883942551596379) in
@@ -3625,6 +3796,7 @@ fn w30_pkg_work_4_init_help_tail_5(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize static help tail string chunk 6.
 fn w30_pkg_work_4_init_help_tail_6(b:int) -> int =
   let w0 = wr64(b, 175640, 7310028825007714152) in
   let w1 = wr64(b, 175648, 7309955054397710704) in
@@ -3661,6 +3833,7 @@ fn w30_pkg_work_4_init_help_tail_6(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25 + w26 + w27 + w28 + w29 + w30 + w31) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize static help tail string chunk 7.
 fn w30_pkg_work_4_init_help_tail_7(b:int) -> int =
   let w0 = wr64(b, 175896, 8030828670705101170) in
   let w1 = wr64(b, 175904, 8967639025643123317) in
@@ -3675,6 +3848,7 @@ fn w30_pkg_work_4_init_help_tail_7(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize all static ext2 pool string pool chunks.
 fn w30_pkg_work_4_init_ext2_pool(b:int) -> int =
   let _q0 = w30_pkg_work_4_init_ext2_pool_0(b) in
   let _q1 = w30_pkg_work_4_init_ext2_pool_1(b) in
@@ -3697,6 +3871,7 @@ fn w30_pkg_work_4_init_ext2_pool(b:int) -> int =
 
 // --- Core runtime link helpers (zero-libc pure-GS) ---
 effect(mmap)
+/// Initialize static stateful pool string chunk 0.
 fn w30_pkg_work_4_init_stateful_pool_0(b:int) -> int =
   let w0 = wr64(b, 200000, 2336936577129475669) in
   let w1 = wr64(b, 200008, 2338620986111386994) in
@@ -3724,6 +3899,7 @@ fn w30_pkg_work_4_init_stateful_pool_0(b:int) -> int =
   let w23 = wr64(b, 200184, 734122173319245673) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static stateful pool string chunk 1.
 fn w30_pkg_work_4_init_stateful_pool_1(b:int) -> int =
   let w0 = wr64(b, 200192, 2685) in
   let w1 = wr64(b, 200200, 7521982393043913339) in
@@ -3751,6 +3927,7 @@ fn w30_pkg_work_4_init_stateful_pool_1(b:int) -> int =
   let w23 = wr64(b, 200376, 3184080370609120627) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static stateful pool string chunk 2.
 fn w30_pkg_work_4_init_stateful_pool_2(b:int) -> int =
   let w0 = wr64(b, 200384, 7022360263556866058) in
   let w1 = wr64(b, 200392, 2308706344191533676) in
@@ -3778,6 +3955,7 @@ fn w30_pkg_work_4_init_stateful_pool_2(b:int) -> int =
   let w23 = wr64(b, 200568, 8245844818041988454) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static stateful pool string chunk 3.
 fn w30_pkg_work_4_init_stateful_pool_3(b:int) -> int =
   let w0 = wr64(b, 200576, 7164775539133539616) in
   let w1 = wr64(b, 200584, 6998721782646841445) in
@@ -3805,6 +3983,7 @@ fn w30_pkg_work_4_init_stateful_pool_3(b:int) -> int =
   let w23 = wr64(b, 200760, 7293691953783529782) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static stateful pool string chunk 4.
 fn w30_pkg_work_4_init_stateful_pool_4(b:int) -> int =
   let w0 = wr64(b, 200768, 732998455638177848) in
   let w1 = wr64(b, 200776, 8316308364994945056) in
@@ -3832,6 +4011,7 @@ fn w30_pkg_work_4_init_stateful_pool_4(b:int) -> int =
   let w23 = wr64(b, 200952, 7306080452725466213) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static stateful pool string chunk 5.
 fn w30_pkg_work_4_init_stateful_pool_5(b:int) -> int =
   let w0 = wr64(b, 200960, 8097879392239575918) in
   let w1 = wr64(b, 200968, 2336086654250397288) in
@@ -3859,6 +4039,7 @@ fn w30_pkg_work_4_init_stateful_pool_5(b:int) -> int =
   let w23 = wr64(b, 201144, 8386113089492641058) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static stateful pool string chunk 6.
 fn w30_pkg_work_4_init_stateful_pool_6(b:int) -> int =
   let w0 = wr64(b, 201152, 3473720209395839599) in
   let w1 = wr64(b, 201160, 3558180398380169317) in
@@ -3887,6 +4068,7 @@ fn w30_pkg_work_4_init_stateful_pool_6(b:int) -> int =
   let w23 = wr64(b, 201336, 7599372962078418294) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static stateful pool string chunk 7.
 fn w30_pkg_work_4_init_stateful_pool_7(b:int) -> int =
   let w0 = wr64(b, 201344, 8245933070941714277) in
   let w1 = wr64(b, 201352, 8315168235715458420) in
@@ -3914,6 +4096,7 @@ fn w30_pkg_work_4_init_stateful_pool_7(b:int) -> int =
   let w23 = wr64(b, 201528, 7306080083414051180) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static stateful pool string chunk 8.
 fn w30_pkg_work_4_init_stateful_pool_8(b:int) -> int =
   let w0 = wr64(b, 201536, 8079576897038152814) in
   let w1 = wr64(b, 201544, 2336349386297276776) in
@@ -3941,6 +4124,7 @@ fn w30_pkg_work_4_init_stateful_pool_8(b:int) -> int =
   let w23 = wr64(b, 201720, 4189032028197579126) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static stateful pool string chunk 9.
 fn w30_pkg_work_4_init_stateful_pool_9(b:int) -> int =
   let w0 = wr64(b, 201728, 45047492640) in
   let w1 = wr64(b, 201736, 7018360988809241211) in
@@ -3968,6 +4152,7 @@ fn w30_pkg_work_4_init_stateful_pool_9(b:int) -> int =
   let w23 = wr64(b, 201912, 0) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static stateful pool string chunk 10.
 fn w30_pkg_work_4_init_stateful_pool_10(b:int) -> int =
   let w0 = wr64(b, 201920, 107083976763233) in
   let w1 = wr64(b, 201928, 34186468320703857) in
@@ -3995,6 +4180,7 @@ fn w30_pkg_work_4_init_stateful_pool_10(b:int) -> int =
   let w23 = wr64(b, 202104, 104) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static stateful pool string chunk 11.
 fn w30_pkg_work_4_init_stateful_pool_11(b:int) -> int =
   let w0 = wr64(b, 202112, 3271706165590122851) in
   let w1 = wr64(b, 202120, 461229090915) in
@@ -4022,6 +4208,7 @@ fn w30_pkg_work_4_init_stateful_pool_11(b:int) -> int =
   let w23 = wr64(b, 202296, 7018360988809241211) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static stateful pool string chunk 12.
 fn w30_pkg_work_4_init_stateful_pool_12(b:int) -> int =
   let w0 = wr64(b, 202304, 8246765065116939116) in
   let w1 = wr64(b, 202312, 6218988546798285423) in
@@ -4049,6 +4236,7 @@ fn w30_pkg_work_4_init_stateful_pool_12(b:int) -> int =
   let w23 = wr64(b, 202488, 7366798543168745061) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static stateful pool string chunk 13.
 fn w30_pkg_work_4_init_stateful_pool_13(b:int) -> int =
   let w0 = wr64(b, 202496, 4498655576504626805) in
   let w1 = wr64(b, 202504, 3347130494295948320) in
@@ -4076,6 +4264,7 @@ fn w30_pkg_work_4_init_stateful_pool_13(b:int) -> int =
   let w23 = wr64(b, 202680, 0) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static stateful pool string chunk 14.
 fn w30_pkg_work_4_init_stateful_pool_14(b:int) -> int =
   let w0 = wr64(b, 202688, 8391088052093201442) in
   let w1 = wr64(b, 202696, 2459029316184667233) in
@@ -4103,6 +4292,7 @@ fn w30_pkg_work_4_init_stateful_pool_14(b:int) -> int =
   let w23 = wr64(b, 202872, 2459029316184667233) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static stateful pool string chunk 15.
 fn w30_pkg_work_4_init_stateful_pool_15(b:int) -> int =
   let w0 = wr64(b, 202880, 7310577382458617449) in
   let w1 = wr64(b, 202888, 45047489124) in
@@ -4130,6 +4320,7 @@ fn w30_pkg_work_4_init_stateful_pool_15(b:int) -> int =
   let w23 = wr64(b, 203064, 8314035385321654828) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static stateful pool string chunk 16.
 fn w30_pkg_work_4_init_stateful_pool_16(b:int) -> int =
   let w0 = wr64(b, 203072, 2482439370536285029) in
   let w1 = wr64(b, 203080, 8250) in
@@ -4157,11 +4348,13 @@ fn w30_pkg_work_4_init_stateful_pool_16(b:int) -> int =
   let w23 = wr64(b, 203256, 4992879356982083923) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static stateful pool string chunk 17.
 fn w30_pkg_work_4_init_stateful_pool_17(b:int) -> int =
   let w0 = wr64(b, 203264, 2952335894860867) in
   (w0) != 999999999 ? b : b;
 
 effect(mmap)
+/// Initialize all static stateful all string pool chunks.
 fn w30_pkg_work_4_init_stateful_all(b:int) -> int =
   let _s0 = w30_pkg_work_4_init_stateful_pool_0(b) in
   let _s1 = w30_pkg_work_4_init_stateful_pool_1(b) in
@@ -4184,11 +4377,13 @@ fn w30_pkg_work_4_init_stateful_all(b:int) -> int =
   (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14 + _s15 + _s16 + _s17) != 999999999 ? b : b;
 
 effect(mmap)
+/// Work request helper: wr8.
 fn wrk_wr8(b:int, off:int, v:int) -> int =
   let z = buf_set_byte(b, off, v & 255) in
   z != 999999999 ? b : b;
 // (WRK_BASE=425984) ---
 effect(mmap)
+/// Initialize static wrk pool string chunk 0.
 fn w30_pkg_work_4_init_wrk_pool_0(b:int) -> int =
   let w0 = wr64(b, 425984, 7310238724270485551) in
   let w1 = wr64(b, 425992, 8244250809394488940) in
@@ -4217,6 +4412,7 @@ fn w30_pkg_work_4_init_wrk_pool_0(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23;
 
 effect(mmap)
+/// Initialize static wrk pool string chunk 1.
 fn w30_pkg_work_4_init_wrk_pool_1(b:int) -> int =
   let w0 = wr64(b, 426176, 8028075772644520047) in
   let w1 = wr64(b, 426184, 29550) in
@@ -4245,6 +4441,7 @@ fn w30_pkg_work_4_init_wrk_pool_1(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23;
 
 effect(mmap)
+/// Initialize static wrk pool string chunk 2.
 fn w30_pkg_work_4_init_wrk_pool_2(b:int) -> int =
   let w0 = wr64(b, 426368, 7237112173068492908) in
   let w1 = wr64(b, 426376, 7811898643973353061) in
@@ -4273,6 +4470,7 @@ fn w30_pkg_work_4_init_wrk_pool_2(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23;
 
 effect(mmap)
+/// Initialize static wrk pool string chunk 3.
 fn w30_pkg_work_4_init_wrk_pool_3(b:int) -> int =
   let w0 = wr64(b, 426560, 7142837004523299104) in
   let w1 = wr64(b, 426568, 8245845127095741807) in
@@ -4301,6 +4499,7 @@ fn w30_pkg_work_4_init_wrk_pool_3(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23;
 
 effect(mmap)
+/// Initialize static wrk pool string chunk 4.
 fn w30_pkg_work_4_init_wrk_pool_4(b:int) -> int =
   let w0 = wr64(b, 426752, 7598814420070130793) in
   let w1 = wr64(b, 426760, 8223684461508719461) in
@@ -4329,6 +4528,7 @@ fn w30_pkg_work_4_init_wrk_pool_4(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23;
 
 effect(mmap)
+/// Initialize static wrk pool string chunk 5.
 fn w30_pkg_work_4_init_wrk_pool_5(b:int) -> int =
   let w0 = wr64(b, 426944, 5931038688183148363) in
   let w1 = wr64(b, 426952, 6864687921572696159) in
@@ -4348,6 +4548,7 @@ fn w30_pkg_work_4_init_wrk_pool_5(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14;
 
 effect(mmap)
+/// Initialize all static wrk pool string pool chunks.
 fn w30_pkg_work_4_init_wrk_pool(b:int) -> int =
   let p0 = w30_pkg_work_4_init_wrk_pool_0(b) in
   let p1 = w30_pkg_work_4_init_wrk_pool_1(b) in
@@ -4359,10 +4560,12 @@ fn w30_pkg_work_4_init_wrk_pool(b:int) -> int =
 
 
 effect(mmap)
+/// Work request helper: is lhex.
 fn wrk_is_lhex(c:int) -> int =
   ((c >= 48 && c <= 57) || (c >= 97 && c <= 102)) ? 1 : 0;
 
 effect(mmap)
+/// Work request helper: bytes eq.
 fn wrk_bytes_eq(b:int, a:int, c:int, n:int) -> int =
   let z0 = wr64(b, 514048, 1) in
   let z1 = wr64(z0, 514056, a) in
@@ -4371,12 +4574,14 @@ fn wrk_bytes_eq(b:int, a:int, c:int, n:int) -> int =
   rd64(z3, 514048);
 
 effect(mmap)
+/// Execute one loop step for wrk bytes eq.
 fn step_wrk_bytes_eq(b:int, i:int) -> int =
   rd64(b, 514048) == 0 ? b : (
     buf_byte(b, rd64(b, 514056) + i) == buf_byte(b, rd64(b, 514064) + i) ? b : wr64(b, 514048, 0)
   );
 
 effect(mmap)
+/// Execute one loop step for wrk copy cstr.
 fn step_wrk_copy_cstr(b:int, i:int) -> int =
   rd64(b, 514048) != 0 ? b : (
     let c = buf_byte(b, rd64(b, 514056) + i) in
@@ -4385,6 +4590,7 @@ fn step_wrk_copy_cstr(b:int, i:int) -> int =
   );
 
 effect(mmap)
+/// Work request helper: copy cstr.
 fn wrk_copy_cstr(b:int, src:int, dst:int, cap:int) -> int =
   let z0 = wr64(b, 514048, 0) in
   let z1 = wr64(z0, 514056, src) in
@@ -4395,12 +4601,14 @@ fn wrk_copy_cstr(b:int, src:int, dst:int, cap:int) -> int =
 
 // Check if buf[off..off+n] is a 64-char lowercase hex string
 effect(mmap)
+/// Execute one loop step for wrk check hex64.
 fn step_wrk_check_hex64(b:int, i:int) -> int =
   rd64(b, 514048) == 0 ? b : (
     wrk_is_lhex(buf_byte(b, rd64(b, 514056) + i)) == 1 ? b : wr64(b, 514048, 0)
   );
 
 effect(mmap)
+/// Work request helper: is hex64.
 fn wrk_is_hex64(b:int, off:int, ln:int) -> int =
   ln != 64 ? 0 : (
     let z0 = wr64(b, 514048, 1) in
@@ -4411,6 +4619,7 @@ fn wrk_is_hex64(b:int, off:int, ln:int) -> int =
 
 // Scan /proc/self/environ (448512, len at 514072) for GS_CODE_COMPILER_STORE= -> store_env_path (434176)
 effect(mmap)
+/// Execute one loop step for wrk copy env val.
 fn step_wrk_copy_env_val(b:int, i:int) -> int =
   rd64(b, 514104) != 0 ? b : (
     let pos = rd64(b, 514096) + i in
@@ -4423,6 +4632,7 @@ fn step_wrk_copy_env_val(b:int, i:int) -> int =
   );
 
 effect(mmap)
+/// Execute one loop step for wrk scan env.
 fn step_wrk_scan_env(b:int, i:int) -> int =
   let ln = rd64(b, 514072) in
   (rd64(b, 514088) != 0 || i >= ln) ? b : (
@@ -4436,6 +4646,7 @@ fn step_wrk_scan_env(b:int, i:int) -> int =
   );
 
 effect(mmap, openat, fstat, read, close)
+/// Work request helper: load env store.
 fn wrk_load_env_store(b:int) -> int =
   let z0 = wrk_wr8(b, 434176, 0) in
   let fd = fx_open_nf(z0 + 425984) in
@@ -4453,12 +4664,14 @@ fn wrk_load_env_store(b:int) -> int =
 
 // Parse .git/config (481280, len at 514072) for [gs-code] -> compilerStore = ... -> 435200
 effect(mmap)
+/// Execute one loop step for wrk skip cfg ws.
 fn step_wrk_skip_cfg_ws(b:int, i:int) -> int =
   let p = rd64(b, 514128) in
   let ln = rd64(b, 514072) in
   (p < ln && (buf_byte(b, 481280 + p) == 32 || buf_byte(b, 481280 + p) == 9)) ? wr64(b, 514128, p + 1) : b;
 
 effect(mmap)
+/// Execute one loop step for wrk copy cfg val.
 fn step_wrk_copy_cfg_val(b:int, i:int) -> int =
   rd64(b, 514104) != 0 ? b : (
     let pos = rd64(b, 514128) + i in
@@ -4473,6 +4686,7 @@ fn step_wrk_copy_cfg_val(b:int, i:int) -> int =
 
 // State: 514112 = in_gs_sec, 514120 = found_git_store, 514128 = cursor
 effect(mmap)
+/// Execute one loop step for wrk next line stop.
 fn step_wrk_next_line_stop(b:int, i:int) -> int =
   rd64(b, 514136) != 0 ? b : (
     let p = rd64(b, 514128) in
@@ -4486,11 +4700,13 @@ fn step_wrk_next_line_stop(b:int, i:int) -> int =
 
 // Better line scanner using 514136 stop flag
 effect(mmap)
+/// Work request helper: advance line.
 fn wrk_advance_line(b:int) -> int =
   let z0 = wr64(b, 514136, 0) in
   iterate(step_wrk_next_line_stop, 512, z0);
 
 effect(mmap)
+/// Execute one loop step for wrk scan gitcfg v2.
 fn step_wrk_scan_gitcfg_v2(b:int, i:int) -> int =
   let ln = rd64(b, 514072) in
   let p = rd64(b, 514128) in
@@ -4519,6 +4735,7 @@ fn step_wrk_scan_gitcfg_v2(b:int, i:int) -> int =
   );
 
 effect(mmap, openat, fstat, read, close)
+/// Work request helper: load git store.
 fn wrk_load_git_store(b:int) -> int =
   let z0 = wrk_wr8(b, 435200, 0) in
   let n = w30_pkg_work_4_read_file_nofollow(z0, 426008, 481280, 16376) in
@@ -4538,6 +4755,7 @@ fn wrk_load_git_store(b:int) -> int =
 //  -2 = env and git stores disagree
 //  -3 = store path contains .. traversal
 effect(mmap, openat, fstat, read, close)
+/// Work request helper: resolve store.
 fn wrk_resolve_store(b:int) -> int =
   let he = wrk_load_env_store(b) in
   let hg = wrk_load_git_store(b) in
@@ -4579,15 +4797,18 @@ fn wrk_resolve_store(b:int) -> int =
 //  514320 = ops_is_arr (1 if operations value starts with [)
 //  514328 = scratch depth, 514336 = in_str, 514344 = esc
 effect(mmap)
+/// Execute one loop step for wrk skip jws.
 fn step_wrk_skip_jws(b:int, i:int) -> int =
   let p = rd64(b, 514216) in
   let ln = rd64(b, 514208) in
   (p < ln && w30_pkg_work_4_is_ws(buf_byte(b, rd64(b, 514200) + p)) == 1) ? wr64(b, 514216, p + 1) : b;
 
 effect(mmap)
+/// Work request helper: skip jws.
 fn wrk_skip_jws(b:int) -> int = iterate(step_wrk_skip_jws, 4096, b);
 
 effect(mmap)
+/// Execute one loop step for wrk read jkey.
 fn step_wrk_read_jkey(b:int, i:int) -> int =
   rd64(b, 514352) != 0 ? b : (
     let p = rd64(b, 514216) in
@@ -4610,6 +4831,7 @@ fn step_wrk_read_jkey(b:int, i:int) -> int =
 
 // Skip one JSON value starting at 514216, recording [val_start, val_end) at 514256, 514264
 effect(mmap)
+/// Execute one loop step for wrk skip jval.
 fn step_wrk_skip_jval(b:int, i:int) -> int =
   rd64(b, 514352) != 0 ? b : (
     let p = rd64(b, 514216) in
@@ -4647,6 +4869,7 @@ fn step_wrk_skip_jval(b:int, i:int) -> int =
   );
 
 effect(mmap)
+/// Work request helper: key bit.
 fn wrk_key_bit(b:int) -> int =
   w30_pkg_work_4_st_eq(b, 439296, 426120) == 1 ? 0 : (
     w30_pkg_work_4_st_eq(b, 439296, 426152) == 1 ? 1 : (
@@ -4667,6 +4890,7 @@ fn wrk_key_bit(b:int) -> int =
   );
 
 effect(mmap)
+/// Work request helper: key allowed.
 fn wrk_key_allowed(act:int, bit:int) -> int =
   bit < 0 ? 0 : (
     act == 1 ? (bit == 0 ? 1 : 0) : (
@@ -4682,6 +4906,7 @@ fn wrk_key_allowed(act:int, bit:int) -> int =
 
 // Check if JSON string value at [vs, ve) (trimmed) is a 64-char lowercase hex string, copying into dst (438272) if copy==1
 effect(mmap)
+/// Work request helper: val is hex64.
 fn wrk_val_is_hex64(b:int, base:int, vs:int, ve:int, copy_dst:int) -> int =
   let c0 = buf_byte(b, base + vs) in
   c0 != 34 ? 0 : (
@@ -4702,11 +4927,13 @@ fn wrk_val_is_hex64(b:int, base:int, vs:int, ve:int, copy_dst:int) -> int =
   );
 
 effect(mmap)
+/// Execute one loop step for wrk copy64.
 fn step_wrk_copy64(b:int, i:int) -> int =
   wrk_wr8(b, rd64(b, 514064) + i, buf_byte(b, rd64(b, 514056) + i));
 
 // Validate handoffIds array at [vs, ve): must start with '[', contain >=1 hex64 strings, no non-hex elements
 effect(mmap)
+/// Execute one loop step for wrk scan ids.
 fn step_wrk_scan_ids(b:int, i:int) -> int =
   rd64(b, 514368) != 0 ? b : (
     let p0 = rd64(b, 514360) in
@@ -4738,6 +4965,7 @@ fn step_wrk_scan_ids(b:int, i:int) -> int =
   );
 
 effect(mmap)
+/// Work request helper: val is hex64 arr.
 fn wrk_val_is_hex64_arr(b:int, base:int, vs:int, ve:int) -> int =
   buf_byte(b, base + vs) != 91 ? 0 : (
     let z0 = wr64(b, 514360, vs + 1) in
@@ -4751,6 +4979,7 @@ fn wrk_val_is_hex64_arr(b:int, base:int, vs:int, ve:int) -> int =
 
 // Check anchor object at [vs, ve) contains all 4 required keys: revision, semanticHash, recordHash, genesis
 effect(mmap)
+/// Work request helper: val is anchor obj.
 fn wrk_val_is_anchor_obj(b:int, base:int, vs:int, ve:int) -> int =
   buf_byte(b, base + vs) != 123 ? 0 : (
     let ln = ve - vs in
@@ -4761,6 +4990,7 @@ fn wrk_val_is_anchor_obj(b:int, base:int, vs:int, ve:int) -> int =
   );
 
 effect(mmap)
+/// Work request helper: record val.
 fn wrk_record_val(b:int, bit:int, vs:int, ve:int) -> int =
   let base = rd64(b, 514200) in
   bit == 0 ? wr64(b, 514280, wrk_val_is_hex64(b, base, vs, ve, 438272)) : (
@@ -4776,6 +5006,7 @@ fn wrk_record_val(b:int, bit:int, vs:int, ve:int) -> int =
   );
 
 effect(mmap)
+/// Execute one loop step for wrk parse obj.
 fn step_wrk_parse_obj(b:int, i:int) -> int =
   rd64(b, 514224) != 0 ? b : (
     let z0 = wrk_skip_jws(b) in
@@ -4824,6 +5055,7 @@ fn step_wrk_parse_obj(b:int, i:int) -> int =
 
 // Returns: 1=ok, 2=malformed, 3=unknown top-level key
 effect(mmap)
+/// Work request helper: parse req.
 fn wrk_parse_req(b:int, off:int, ln:int, act:int) -> int =
   let z0 = wr64(b, 514200, off) in
   let z1 = wr64(z0, 514208, ln) in
@@ -4846,6 +5078,7 @@ fn wrk_parse_req(b:int, off:int, ln:int, act:int) -> int =
   );
 
 effect(mmap, openat, fstat, read, write, close)
+/// Work request helper: emit store err.
 fn wrk_emit_store_err(b:int, sr:int) -> int =
   sr == (0 - 2) ? (w30_pkg_work_4_put_e(b, 426416, 54) != 999999999 ? 1 : 1) : (
     sr == (0 - 3) ? (w30_pkg_work_4_put_e(b, 426864, 48) != 999999999 ? 1 : 1) : (
@@ -4863,6 +5096,7 @@ fn wrk_emit_store_err(b:int, sr:int) -> int =
 // io_buf(64K): 524288, meta_buf(128K): 589824, out_buf(32K): 720896
 
 effect(mmap)
+/// Initialize static gso pool string chunk 0.
 fn w30_pkg_work_4_init_gso_pool_0(b:int) -> int =
   let w0 = wr64(b, 428032, 7022364309382498939) in
   let w1 = wr64(b, 428040, 6999192204945356148) in
@@ -4887,6 +5121,7 @@ fn w30_pkg_work_4_init_gso_pool_0(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
+/// Initialize static gso pool string chunk 1.
 fn w30_pkg_work_4_init_gso_pool_1(b:int) -> int =
   let w0 = wr64(b, 428192, 7575652957248779636) in
   let w1 = wr64(b, 428200, 7234316346693022574) in
@@ -4911,6 +5146,7 @@ fn w30_pkg_work_4_init_gso_pool_1(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
+/// Initialize static gso pool string chunk 2.
 fn w30_pkg_work_4_init_gso_pool_2(b:int) -> int =
   let w0 = wr64(b, 428352, 8243124581911497260) in
   let w1 = wr64(b, 428360, 2322206372456392297) in
@@ -4935,6 +5171,7 @@ fn w30_pkg_work_4_init_gso_pool_2(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
+/// Initialize static gso pool string chunk 3.
 fn w30_pkg_work_4_init_gso_pool_3(b:int) -> int =
   let w0 = wr64(b, 428512, 7309955058905397860) in
   let w1 = wr64(b, 428520, 7142820508308890721) in
@@ -4957,6 +5194,7 @@ fn w30_pkg_work_4_init_gso_pool_3(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17;
 
 effect(mmap)
+/// Initialize all static gso pool string pool chunks.
 fn w30_pkg_work_4_init_gso_pool(b:int) -> int =
   let p0 = w30_pkg_work_4_init_gso_pool_0(b) in
   let p1 = w30_pkg_work_4_init_gso_pool_1(b) in
@@ -4965,9 +5203,11 @@ fn w30_pkg_work_4_init_gso_pool(b:int) -> int =
   p0 + p1 + p2 + p3;
 
 effect(mmap)
+/// GSO commit/anchor helper: wr reset.
 fn gso_wr_reset(b:int) -> int = wr64(b, 515288, 0);
 
 effect(mmap)
+/// GSO commit/anchor helper: wr byte.
 fn gso_wr_byte(b:int, c:int) -> int =
   let p = rd64(b, 515288) in
   p >= 32700 ? b : (
@@ -4976,16 +5216,19 @@ fn gso_wr_byte(b:int, c:int) -> int =
   );
 
 effect(mmap)
+/// Execute one loop step for gso wr bytes.
 fn step_gso_wr_bytes(b:int, i:int) -> int =
   let src = rd64(b, 515296) in
   gso_wr_byte(b, buf_byte(b, src + i));
 
 effect(mmap)
+/// GSO commit/anchor helper: wr bytes.
 fn gso_wr_bytes(b:int, src:int, n:int) -> int =
   let z = wr64(b, 515296, src) in
   iterate(step_gso_wr_bytes, n, z);
 
 effect(mmap)
+/// Execute one loop step for gso wr u64 rev.
 fn step_gso_wr_u64_rev(b:int, i:int) -> int =
   let v = rd64(b, 515304) in
   v == 0 && i > 0 ? b : (
@@ -4997,11 +5240,13 @@ fn step_gso_wr_u64_rev(b:int, i:int) -> int =
   );
 
 effect(mmap)
+/// Execute one loop step for gso wr u64 emit.
 fn step_gso_wr_u64_emit(b:int, i:int) -> int =
   let n = rd64(b, 515312) in
   i >= n ? b : gso_wr_byte(b, buf_byte(b, 515520 + (n - 1 - i)));
 
 effect(mmap)
+/// GSO commit/anchor helper: wr u64.
 fn gso_wr_u64(b:int, v:int) -> int =
   v == 0 ? gso_wr_byte(b, 48) : (
     let z0 = wr64(b, 515304, v) in
@@ -5012,11 +5257,13 @@ fn gso_wr_u64(b:int, v:int) -> int =
 
 // Check if byte sequence at b+off matches b+lit (len n)
 effect(mmap)
+/// GSO commit/anchor helper: eq.
 fn gso_eq(b:int, off:int, lit:int, n:int) -> int =
   wrk_bytes_eq(b, off, lit, n);
 
 // Parse 16-digit filename ending in ".json\0" at b+off. Returns rev >= 0 or -1.
 effect(mmap)
+/// Execute one loop step for gso parse rev16.
 fn step_gso_parse_rev16(b:int, i:int) -> int =
   let acc = rd64(b, 515240) in
   acc < 0 ? b : (
@@ -5025,6 +5272,7 @@ fn step_gso_parse_rev16(b:int, i:int) -> int =
   );
 
 effect(mmap)
+/// GSO commit/anchor helper: parse commit name.
 fn gso_parse_commit_name(b:int, off:int) -> int =
   (buf_byte(b, off + 16) == 46 &&
    buf_byte(b, off + 17) == 106 &&
@@ -5039,6 +5287,7 @@ fn gso_parse_commit_name(b:int, off:int) -> int =
   ) : (0 - 1);
 
 effect(mmap)
+/// Execute one loop step for gso dir inner.
 fn step_gso_dir_inner(b:int, i:int) -> int =
   let pos = rd64(b, 515104) in
   let nread = rd64(b, 515112) in
@@ -5057,6 +5306,7 @@ fn step_gso_dir_inner(b:int, i:int) -> int =
   );
 
 effect(mmap, openat)
+/// Execute one loop step for gso dir outer.
 fn step_gso_dir_outer(b:int, k:int) -> int =
   rd64(b, 515120) != 0 ? b : (
     let fd = rd64(b, 515096) in
@@ -5070,6 +5320,7 @@ fn step_gso_dir_outer(b:int, k:int) -> int =
 
 // Scan <store>/commits for highest valid 16-digit revision. Returns head_rev >= 0 or -1.
 effect(mmap, openat, close)
+/// GSO commit/anchor helper: scan head rev.
 fn gso_scan_head_rev(b:int) -> int =
   let pl = w30_pkg_work_4_evj_build_commits_dir(b, 436224, 517000) in
   let fd = fx_open_dir(b + 517000 + (pl & 0)) in
@@ -5085,6 +5336,7 @@ fn gso_scan_head_rev(b:int) -> int =
 
 // Skip bytes from fd using io_buf at 524288
 effect(mmap, read)
+/// Execute one loop step for gso skip.
 fn step_gso_skip(b:int, i:int) -> int =
   let rem = rd64(b, 515072) in
   (rem <= 0 || rd64(b, 515080) != 0) ? b : (
@@ -5094,6 +5346,7 @@ fn step_gso_skip(b:int, i:int) -> int =
   );
 
 effect(mmap, read)
+/// GSO commit/anchor helper: skip bytes.
 fn gso_skip_bytes(b:int, fd:int, count:int) -> int =
   count <= 0 ? 1 : (
     let z0 = wr64(b, 515008, fd) in
@@ -5105,6 +5358,7 @@ fn gso_skip_bytes(b:int, fd:int, count:int) -> int =
 
 // Read exact bytes from fd into b+dst
 effect(mmap, read)
+/// Execute one loop step for gso read exact.
 fn step_gso_read_exact(b:int, i:int) -> int =
   let rem = rd64(b, 515072) in
   (rem <= 0 || rd64(b, 515080) != 0) ? b : (
@@ -5117,6 +5371,7 @@ fn step_gso_read_exact(b:int, i:int) -> int =
   );
 
 effect(mmap, read)
+/// GSO commit/anchor helper: read exact.
 fn gso_read_exact(b:int, fd:int, dst:int, count:int) -> int =
   let z0 = wr64(b, 515008, fd) in
   let z1 = wr64(z0, 515296, dst) in
@@ -5127,15 +5382,18 @@ fn gso_read_exact(b:int, fd:int, dst:int, count:int) -> int =
 
 // JSON anchor metadata helpers
 effect(mmap)
+/// Execute one loop step for gso skip ws.
 fn step_gso_skip_ws(b:int, i:int) -> int =
   let p = rd64(b, 515136) in
   let ln = rd64(b, 515144) in
   p >= ln ? b : (w30_pkg_work_4_is_ws(buf_byte(b, rd64(b, 515296) + p)) == 1 ? wr64(b, 515136, p + 1) : b);
 
 effect(mmap)
+/// GSO commit/anchor helper: skip ws.
 fn gso_skip_ws(b:int) -> int = iterate(step_gso_skip_ws, 64, b);
 
 effect(mmap)
+/// Execute one loop step for gso parse dec.
 fn step_gso_parse_dec(b:int, i:int) -> int =
   let p = rd64(b, 515136) in
   let ln = rd64(b, 515144) in
@@ -5149,6 +5407,7 @@ fn step_gso_parse_dec(b:int, i:int) -> int =
   );
 
 effect(mmap)
+/// Execute one loop step for gso copy hex64.
 fn step_gso_copy_hex64(b:int, i:int) -> int =
   rd64(b, 515240) != 0 ? b : (
     let c = buf_byte(b, rd64(b, 515304) + i) in
@@ -5160,6 +5419,7 @@ fn step_gso_copy_hex64(b:int, i:int) -> int =
 
 // Reads ": "<hex64>"" starting at pos; copies 64 bytes to dst if valid. Returns 1/0.
 effect(mmap)
+/// GSO commit/anchor helper: try hex64 val.
 fn gso_try_hex64_val(b:int, base:int, ln:int, pos:int, dst:int) -> int =
   let z0 = wr64(b, 515296, base) in
   let z1 = wr64(z0, 515144, ln) in
@@ -5182,6 +5442,7 @@ fn gso_try_hex64_val(b:int, base:int, ln:int, pos:int, dst:int) -> int =
 // Single scan over buffer b+515296 (len 515144) tracking JSON string & brace depth.
 // Extracts kind=="program-objects", depth-1 revision, depth-1 recordHash, depth-2 semanticHash.
 effect(mmap)
+/// Execute one loop step for gso scan meta.
 fn step_gso_scan_meta(b:int, i:int) -> int =
   let p = rd64(b, 515136) in
   let ln = rd64(b, 515144) in
@@ -5248,6 +5509,7 @@ fn step_gso_scan_meta(b:int, i:int) -> int =
 
 // Streaming scan fallback for plain JSON commits > 128 KiB (matches key tokens inside 64 KiB chunks)
 effect(mmap)
+/// Execute one loop step for gso stream scan.
 fn step_gso_stream_scan(b:int, i:int) -> int =
   let p = rd64(b, 515136) in
   let ln = rd64(b, 515144) in
@@ -5291,6 +5553,7 @@ fn step_gso_stream_scan(b:int, i:int) -> int =
   );
 
 effect(mmap, read)
+/// Execute one loop step for gso stream chunks.
 fn step_gso_stream_chunks(b:int, k:int) -> int =
   rd64(b, 515080) != 0 ? b : (
     let nr = fx_read(rd64(b, 515008), b + 524288 + 256, 65280) in
@@ -5309,6 +5572,7 @@ fn step_gso_stream_chunks(b:int, k:int) -> int =
 // Stores metadata summary in 515248(is_gsjobj), 515256(obj_count), 515264(page_size), 515272(meta_len).
 // Returns 1 on success, -1 open/stat err, -2 invalid GSJOBJ01 header, -3 invalid metadata.
 effect(mmap, openat, fstat, read, close)
+/// GSO commit/anchor helper: read commit.
 fn gso_read_commit(b:int, rev:int, rh_dst:int, sh_dst:int) -> int =
   let pl = w30_pkg_work_4_evj_build_commit_path(b, 436224, rev, 515920) in
   w30_pkg_work_4_has_dotdot(b, 515920 + (pl & 0)) != 0 ? (0 - 1) : (
@@ -5413,6 +5677,7 @@ fn gso_read_commit(b:int, rev:int, rh_dst:int, sh_dst:int) -> int =
 // Parse request JSON "anchor" fields (revision, semanticHash, recordHash, genesis)
 // Uses 518280(rev), 518040(sh), 518120(rh), 518200(gen), and flags 515160, 515184, 515176, 515152.
 effect(mmap)
+/// Execute one loop step for gso parse req anc.
 fn step_gso_parse_req_anc(b:int, i:int) -> int =
   let p = rd64(b, 515136) in
   let ln = rd64(b, 515144) in
@@ -5449,6 +5714,7 @@ fn step_gso_parse_req_anc(b:int, i:int) -> int =
   );
 
 effect(mmap)
+/// GSO commit/anchor helper: verify req anchor.
 fn gso_verify_req_anchor(b:int, req_len:int, head_rev:int) -> int =
   let z0 = wr64(b, 515152, 0) in
   let z1 = wr64(z0, 515160, 0) in
@@ -5469,6 +5735,7 @@ fn gso_verify_req_anchor(b:int, req_len:int, head_rev:int) -> int =
 // Loads genesis (rev 0) and head (max_rev) anchors into 515760(gen_rh), 515680(head_rh), 515600(head_sh).
 // Returns head_rev >= 0 on success, -1 empty commits, -2/-3 corrupt record.
 effect(mmap, openat, fstat, read, close)
+/// GSO commit/anchor helper: load live anchor.
 fn gso_load_live_anchor(b:int) -> int =
   let head_rev = gso_scan_head_rev(b) in
   head_rev < 0 ? (0 - 1) : (
@@ -5486,6 +5753,7 @@ fn gso_load_live_anchor(b:int) -> int =
   );
 
 effect(mmap, write)
+/// GSO commit/anchor helper: emit anchored.
 fn gso_emit_anchored(b:int, head_rev:int) -> int =
   let z0 = gso_wr_reset(b) in
   let z1 = gso_wr_bytes(z0, 428032, 56) in
@@ -5500,6 +5768,7 @@ fn gso_emit_anchored(b:int, head_rev:int) -> int =
   w30_pkg_work_4_put_s(z9, 720896, rd64(z9, 515288));
 
 effect(mmap, write)
+/// GSO commit/anchor helper: emit inspected.
 fn gso_emit_inspected(b:int, head_rev:int) -> int =
   let is_p = rd64(b, 515248) in
   let z0 = gso_wr_reset(b) in
@@ -5523,6 +5792,7 @@ fn gso_emit_inspected(b:int, head_rev:int) -> int =
   w30_pkg_work_4_put_s(zh, 720896, rd64(zh, 515288));
 
 effect(mmap, openat, fstat, read, write, close)
+/// Run pkg-work subcommand handler: inspect live.
 fn wrk_cmd_inspect_live(b:int, req_len:int) -> int =
   let head_rev = gso_load_live_anchor(b) in
   head_rev < 0 ? (
@@ -5549,11 +5819,13 @@ fn wrk_cmd_inspect_live(b:int, req_len:int) -> int =
 //   c + 640 .. 895 : W[0..63]
 
 effect(mmap)
+/// SHA-256 helper: blk s.
 fn w30_pkg_work_4_s256_blk_s(buf:int, blk_i:int, c:int) -> int =
   let _cm = w30_pkg_work_4_s256_compress_ptr(c, buf + (blk_i << 6)) in
   buf + (_cm & 0);
 
 effect(mmap)
+/// SHA-256 helper: feed fast.
 fn w30_pkg_work_4_sha256_feed_fast(ctx:int, ptr:int, n:int) -> int =
   n <= 0 ? 0 :
   (w30_pkg_work_4_rd_u64_le(ctx, 104) == 0 && n >= 64) ?
@@ -5565,6 +5837,7 @@ fn w30_pkg_work_4_sha256_feed_fast(ctx:int, ptr:int, n:int) -> int =
     w30_pkg_work_4_s256_update(ctx, ptr, n);
 
 effect(mmap)
+/// Initialize static prp pool string chunk 0.
 fn w30_pkg_work_4_init_prp_pool_0(b:int) -> int =
   let w0 = wr64(b, 429056, 7022078772697526319) in
   let w1 = wr64(w0, 429064, 29548) in
@@ -5589,6 +5862,7 @@ fn w30_pkg_work_4_init_prp_pool_0(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
+/// Initialize static prp pool string chunk 1.
 fn w30_pkg_work_4_init_prp_pool_1(b:int) -> int =
   let w0 = wr64(b, 429216, 975336563) in
   let w1 = wr64(w0, 429224, 2685) in
@@ -5613,6 +5887,7 @@ fn w30_pkg_work_4_init_prp_pool_1(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
+/// Initialize static prp pool string chunk 2.
 fn w30_pkg_work_4_init_prp_pool_2(b:int) -> int =
   let w0 = wr64(b, 429376, 7307502048463840366) in
   let w1 = wr64(w0, 429384, 751654054884614263) in
@@ -5634,6 +5909,7 @@ fn w30_pkg_work_4_init_prp_pool_2(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16;
 
 effect(mmap)
+/// Initialize all static prp pool string pool chunks.
 fn w30_pkg_work_4_init_prp_pool(b:int) -> int =
   let p0 = w30_pkg_work_4_init_prp_pool_0(b) in
   let p1 = w30_pkg_work_4_init_prp_pool_1(b) in
@@ -5649,12 +5925,14 @@ fn w30_pkg_work_4_init_prp_pool(b:int) -> int =
 //   757312 = fnv seed/acc scratch, 757320 = src_off, 757328 = write_rem, 757336 = write_pos, 757344 = write_err, 757352 = write_fd, 757360 = path_dst, 757368 = path_pos
 
 effect(mmap)
+/// Copy one 64-byte block into the SHA-256 working buffer.
 fn w30_pkg_work_4_step_s256_cp64(b:int, i:int) -> int =
   let v = buf_byte(b, rd64(b, 772112) + i) in
   let _w = buf_set_byte(b, rd64(b, 772120) + i, v) in
   _w != 999999999 ? b : b;
 
 effect(mmap)
+/// Review/receipt verification helper: sha256 domain to.
 fn rvc_sha256_domain_to(b:int, tag_le64:int, head_rev:int, req_len:int, dst_off:int) -> int =
   let c = b + 771072 in
   let _h0 = wr64(b, 772096, tag_le64) in
@@ -5668,15 +5946,18 @@ fn rvc_sha256_domain_to(b:int, tag_le64:int, head_rev:int, req_len:int, dst_off:
   iterate(w30_pkg_work_4_step_s256_cp64, 64, _s1);
 
 effect(mmap)
+/// Proposal persistence helper: compute handoff id.
 fn prp_compute_handoff_id(b:int, req_len:int, head_rev:int) -> int =
   rvc_sha256_domain_to(b, 4210988188890395495, head_rev, req_len, 753664);
 
 effect(mmap)
+/// Proposal persistence helper: p reset.
 fn prp_p_reset(b:int, dst:int) -> int =
   let z0 = wr64(b, 757360, dst) in
   wr64(z0, 757368, 0);
 
 effect(mmap)
+/// Proposal persistence helper: p byte.
 fn prp_p_byte(b:int, c:int) -> int =
   let p = rd64(b, 757368) in
   p >= 1200 ? b : (
@@ -5685,20 +5966,24 @@ fn prp_p_byte(b:int, c:int) -> int =
   );
 
 effect(mmap)
+/// Execute one loop step for prp p bytes.
 fn step_prp_p_bytes(b:int, i:int) -> int =
   prp_p_byte(b, buf_byte(b, rd64(b, 757320) + i));
 
 effect(mmap)
+/// Proposal persistence helper: p bytes.
 fn prp_p_bytes(b:int, src:int, n:int) -> int =
   let z0 = wr64(b, 757320, src) in
   iterate(step_prp_p_bytes, n, z0);
 
 effect(mmap)
+/// Proposal persistence helper: p cstr.
 fn prp_p_cstr(b:int, src:int) -> int =
   let n = w30_pkg_work_4_st_len(b, src) in
   prp_p_bytes(b, src, n);
 
 effect(mmap)
+/// Proposal persistence helper: build paths.
 fn prp_build_paths(b:int) -> int =
   // proposals_dir = <store>/proposals
   let a0 = prp_p_reset(b, 753728) in
@@ -5721,6 +6006,7 @@ fn prp_build_paths(b:int) -> int =
   prp_p_byte(f4, 0);
 
 effect(mmap, write)
+/// Execute one loop step for prp write all.
 fn step_prp_write_all(b:int, i:int) -> int =
   let rem = rd64(b, 757328) in
   (rem <= 0 || rd64(b, 757344) != 0) ? b : (
@@ -5733,6 +6019,7 @@ fn step_prp_write_all(b:int, i:int) -> int =
   );
 
 effect(mmap, write)
+/// Proposal persistence helper: write all.
 fn prp_write_all(b:int, fd:int, src:int, len:int) -> int =
   let z0 = wr64(b, 757352, fd) in
   let z1 = wr64(z0, 757336, src) in
@@ -5744,6 +6031,7 @@ fn prp_write_all(b:int, fd:int, src:int, len:int) -> int =
 // Atomically persist proposal record:
 //   mkdirat(0700) -> openat(O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW, 0600) -> write_all -> fsync -> close -> rename -> dir fsync
 effect(mmap, openat, mkdirat, write, fsync, rename, unlinkat, close)
+/// Proposal persistence helper: persist atomic.
 fn prp_persist_atomic(b:int, req_len:int, head_rev:int) -> int =
   let z0 = prp_build_paths(b) in
   (w30_pkg_work_4_has_dotdot(z0, 753728) != 0 || w30_pkg_work_4_has_dotdot(z0, 754752) != 0 || w30_pkg_work_4_has_dotdot(z0, 756032) != 0) ? 0 : (
@@ -5800,6 +6088,7 @@ fn prp_persist_atomic(b:int, req_len:int, head_rev:int) -> int =
   );
 
 effect(mmap, write)
+/// Proposal persistence helper: emit proposed.
 fn prp_emit_proposed(b:int, head_rev:int) -> int =
   let z0 = gso_wr_reset(b) in
   let z1 = gso_wr_bytes(z0, 429232, 56) in
@@ -5817,6 +6106,7 @@ fn prp_emit_proposed(b:int, head_rev:int) -> int =
   w30_pkg_work_4_put_s(zb, 720896, rd64(zb, 515288));
 
 effect(mmap, openat, mkdirat, fstat, read, write, fsync, rename, unlinkat, close)
+/// Run pkg-work subcommand handler: propose live.
 fn wrk_cmd_propose_live(b:int, req_len:int) -> int =
   let head_rev = gso_load_live_anchor(b) in
   head_rev < 0 ? (
@@ -5837,6 +6127,7 @@ fn wrk_cmd_propose_live(b:int, req_len:int) -> int =
 
 
 effect(mmap)
+/// Initialize static rvc pool string chunk 0.
 fn w30_pkg_work_4_init_rvc_pool_0(b:int) -> int =
   let w0 = wr64(b, 429568, 8320230340222612015) in
   let w1 = wr64(w0, 429576, 0) in
@@ -5861,6 +6152,7 @@ fn w30_pkg_work_4_init_rvc_pool_0(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
+/// Initialize static rvc pool string chunk 1.
 fn w30_pkg_work_4_init_rvc_pool_1(b:int) -> int =
   let w0 = wr64(b, 429728, 8316308364994948130) in
   let w1 = wr64(w0, 429736, 249685765993) in
@@ -5885,6 +6177,7 @@ fn w30_pkg_work_4_init_rvc_pool_1(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
+/// Initialize static rvc pool string chunk 2.
 fn w30_pkg_work_4_init_rvc_pool_2(b:int) -> int =
   let w0 = wr64(b, 429888, 8098988783378250274) in
   let w1 = wr64(w0, 429896, 7309942718126646644) in
@@ -5909,6 +6202,7 @@ fn w30_pkg_work_4_init_rvc_pool_2(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
+/// Initialize static rvc pool string chunk 3.
 fn w30_pkg_work_4_init_rvc_pool_3(b:int) -> int =
   let w0 = wr64(b, 430048, 8804) in
   let w1 = wr64(w0, 430056, 7598819836007117602) in
@@ -5933,6 +6227,7 @@ fn w30_pkg_work_4_init_rvc_pool_3(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
+/// Initialize static rvc pool string chunk 4.
 fn w30_pkg_work_4_init_rvc_pool_4(b:int) -> int =
   let w0 = wr64(b, 430208, 7309462460549853807) in
   let w1 = wr64(w0, 430216, 174351730) in
@@ -5957,6 +6252,7 @@ fn w30_pkg_work_4_init_rvc_pool_4(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
+/// Initialize static rvc pool string chunk 5.
 fn w30_pkg_work_4_init_rvc_pool_5(b:int) -> int =
   let w0 = wr64(b, 430368, 7020677651336489059) in
   let w1 = wr64(w0, 430376, 7308324465885667702) in
@@ -5964,6 +6260,7 @@ fn w30_pkg_work_4_init_rvc_pool_5(b:int) -> int =
   w0 + w1 + w2;
 
 effect(mmap)
+/// Initialize all static rvc pool string pool chunks.
 fn w30_pkg_work_4_init_rvc_pool(b:int) -> int =
   let p0 = w30_pkg_work_4_init_rvc_pool_0(b) in
   let p1 = w30_pkg_work_4_init_rvc_pool_1(b) in
@@ -5985,11 +6282,13 @@ fn w30_pkg_work_4_init_rvc_pool(b:int) -> int =
 //   770560 = reviewId parse found flag/offset, 770568 = req_len
 
 effect(mmap)
+/// Review/receipt verification helper: compute ids.
 fn rvc_compute_ids(b:int, req_len:int, head_rev:int) -> int =
   let z0 = rvc_sha256_domain_to(b, 4209025504833794919, head_rev, req_len, 757376) in
   rvc_sha256_domain_to(z0, 4208734134269211495, head_rev, req_len, 757440);
 
 effect(mmap)
+/// Review/receipt verification helper: build paths.
 fn rvc_build_paths(b:int, dir_off:int, dir_len:int, pfx_off:int, pfx_len:int, tmp_off:int, tmp_len:int) -> int =
   let a0 = prp_p_reset(b, 757504) in
   let a1 = prp_p_cstr(a0, 436224) in
@@ -6009,6 +6308,7 @@ fn rvc_build_paths(b:int, dir_off:int, dir_len:int, pfx_off:int, pfx_len:int, tm
   prp_p_byte(f4, 0);
 
 effect(mmap)
+/// Review/receipt verification helper: build review path.
 fn rvc_build_review_path(b:int) -> int =
   let f0 = prp_p_reset(b, 761088) in
   let f1 = prp_p_cstr(f0, 436224) in
@@ -6018,6 +6318,7 @@ fn rvc_build_review_path(b:int) -> int =
   prp_p_byte(f4, 0);
 
 effect(mmap)
+/// Review/receipt verification helper: is hex lower.
 fn rvc_is_hex_lower(c:int) -> int =
   ((c >= 48 && c <= 57) || (c >= 97 && c <= 102)) ? 1 : 0;
 
@@ -6027,11 +6328,13 @@ fn rvc_is_hex_lower(c:int) -> int =
 //   770608 = scan lim, 770616 = scan lit_off, 770624 = scan lit_len, 770632 = scan dst_off, 770640 = scan found, 770648 = scan pos
 
 effect(mmap)
+/// Execute one loop step for rvc check hex64.
 fn step_rvc_check_hex64(b:int, i:int) -> int =
   let c = buf_byte(b, rd64(b, 770560) + i) in
   rvc_is_hex_lower(c) == 1 ? b : wr64(b, 770576, 0);
 
 effect(mmap)
+/// Review/receipt verification helper: check hex64.
 fn rvc_check_hex64(b:int, off:int) -> int =
   let z0 = wr64(b, 770560, off) in
   let z1 = wr64(z0, 770576, 1) in
@@ -6039,18 +6342,21 @@ fn rvc_check_hex64(b:int, off:int) -> int =
   rd64(z2, 770576);
 
 effect(mmap)
+/// Execute one loop step for rvc copy64.
 fn step_rvc_copy64(b:int, i:int) -> int =
   let v = buf_byte(b, rd64(b, 770560) + i) in
   let _w = buf_set_byte(b, rd64(b, 770568) + i, v) in
   _w != 999999999 ? b : b;
 
 effect(mmap)
+/// Review/receipt verification helper: copy64.
 fn rvc_copy64(b:int, dst:int, src:int) -> int =
   let z0 = wr64(b, 770568, dst) in
   let z1 = wr64(z0, 770560, src) in
   iterate(step_rvc_copy64, 64, z1);
 
 effect(mmap)
+/// Execute one loop step for rvc skip ws.
 fn step_rvc_skip_ws(b:int, i:int) -> int =
   rd64(b, 770600) != 0 ? b : (
     let pos = rd64(b, 770584) in
@@ -6062,6 +6368,7 @@ fn step_rvc_skip_ws(b:int, i:int) -> int =
   );
 
 effect(mmap)
+/// Review/receipt verification helper: skip ws.
 fn rvc_skip_ws(b:int, pos:int, lim:int) -> int =
   let z0 = wr64(b, 770584, pos) in
   let z1 = wr64(z0, 770592, lim) in
@@ -6070,6 +6377,7 @@ fn rvc_skip_ws(b:int, pos:int, lim:int) -> int =
   rd64(z3, 770584);
 
 effect(mmap)
+/// Execute one loop step for rvc extract hex64.
 fn step_rvc_extract_hex64(b:int, i:int) -> int =
   rd64(b, 770640) != 0 ? b : (
     let pos = rd64(b, 770648) in
@@ -6094,6 +6402,7 @@ fn step_rvc_extract_hex64(b:int, i:int) -> int =
 // Scan [start_pos, req_len) for key literal (lit_off, lit_len) followed by ws ':' ws '"' <64 lowercase hex> '"'
 // Writes extracted 64 hex bytes to dst_off and returns 1 on success, else 0.
 effect(mmap)
+/// Review/receipt verification helper: extract hex64 key.
 fn rvc_extract_hex64_key(b:int, req_len:int, lit_off:int, lit_len:int, dst_off:int, start_pos:int) -> int =
   let z0 = wr64(b, 770608, req_len) in
   let z1 = wr64(z0, 770616, lit_off) in
@@ -6105,6 +6414,7 @@ fn rvc_extract_hex64_key(b:int, req_len:int, lit_off:int, lit_len:int, dst_off:i
   rd64(z6, 770640);
 
 effect(mmap, openat, mkdirat, write, fsync, rename, unlinkat, close)
+/// Review/receipt verification helper: persist buf atomic.
 fn rvc_persist_buf_atomic(b:int, jlen:int) -> int =
   (w30_pkg_work_4_has_dotdot(b, 757504) != 0 || w30_pkg_work_4_has_dotdot(b, 758528) != 0 || w30_pkg_work_4_has_dotdot(b, 759808) != 0) ? 0 : (
     let mk = fx_evj_mkdirat(b + 757504, 448) in
@@ -6141,6 +6451,7 @@ fn rvc_persist_buf_atomic(b:int, jlen:int) -> int =
   );
 
 effect(mmap, openat, mkdirat, write, fsync, rename, unlinkat, close)
+/// Review/receipt verification helper: persist review.
 fn rvc_persist_review(b:int, req_len:int, head_rev:int) -> int =
   let z0 = rvc_build_paths(b, 429568, 8, 429584, 9, 429600, 14) in
   let j0 = gso_wr_reset(z0) in
@@ -6165,6 +6476,7 @@ fn rvc_persist_review(b:int, req_len:int, head_rev:int) -> int =
   rvc_persist_buf_atomic(ji, rd64(ji, 515288));
 
 effect(mmap, write)
+/// Review/receipt verification helper: emit reviewed.
 fn rvc_emit_reviewed(b:int, head_rev:int) -> int =
   let z0 = gso_wr_reset(b) in
   let z1 = gso_wr_bytes(z0, 429768, 42) in
@@ -6184,6 +6496,7 @@ fn rvc_emit_reviewed(b:int, head_rev:int) -> int =
   w30_pkg_work_4_put_s(zd, 720896, rd64(zd, 515288));
 
 effect(mmap, openat, mkdirat, fstat, read, write, fsync, rename, unlinkat, close)
+/// Run pkg-work subcommand handler: review live.
 fn wrk_cmd_review_live(b:int, req_len:int) -> int =
   let head_rev = gso_load_live_anchor(b) in
   head_rev < 0 ? (
@@ -6203,6 +6516,7 @@ fn wrk_cmd_review_live(b:int, req_len:int) -> int =
   );
 
 effect(mmap, openat, mkdirat, write, fsync, rename, unlinkat, close)
+/// Review/receipt verification helper: persist receipt.
 fn rvc_persist_receipt(b:int, req_len:int, head_rev:int) -> int =
   let z0 = rvc_build_paths(b, 429616, 9, 429632, 10, 429648, 15) in
   let j0 = gso_wr_reset(z0) in
@@ -6227,6 +6541,7 @@ fn rvc_persist_receipt(b:int, req_len:int, head_rev:int) -> int =
   rvc_persist_buf_atomic(ji, rd64(ji, 515288));
 
 effect(mmap, write)
+/// Review/receipt verification helper: emit accepted.
 fn rvc_emit_accepted(b:int, head_rev:int) -> int =
   let z0 = gso_wr_reset(b) in
   let z1 = gso_wr_bytes(z0, 429920, 32) in
@@ -6239,6 +6554,7 @@ fn rvc_emit_accepted(b:int, head_rev:int) -> int =
   w30_pkg_work_4_put_s(z7, 720896, rd64(z7, 515288));
 
 effect(mmap, openat, mkdirat, fstat, read, write, fsync, rename, unlinkat, close)
+/// Run pkg-work subcommand handler: compose live.
 fn wrk_cmd_compose_live(b:int, req_len:int) -> int =
   let head_rev = gso_load_live_anchor(b) in
   head_rev < 0 ? (
@@ -6275,6 +6591,7 @@ fn wrk_cmd_compose_live(b:int, req_len:int) -> int =
   );
 
 effect(mmap, openat, fstat, read, write, close)
+/// Run pkg-work subcommand handler: anchor.
 fn wrk_cmd_anchor(b:int, argc:int) -> int =
   argc != 3 ? (w30_pkg_work_4_put_e(b, 172080, 67) != 999999999 ? 1 : 1) : (
     let sr = wrk_resolve_store(b) in
@@ -6290,6 +6607,7 @@ fn wrk_cmd_anchor(b:int, argc:int) -> int =
   );
 
 effect(mmap, openat, mkdirat, fstat, read, write, fsync, rename, unlinkat, close)
+/// Run pkg-work subcommand handler: with req.
 fn wrk_cmd_with_req(b:int, argc:int, act:int) -> int =
   argc != 4 ? (w30_pkg_work_4_put_e(b, 172080, 67) != 999999999 ? 1 : 1) : (
     let l3 = w30_pkg_work_4_load_argv(b, 3, 151552, 1024) in
@@ -6336,6 +6654,7 @@ fn wrk_cmd_with_req(b:int, argc:int, act:int) -> int =
   );
 
 effect(mmap, openat, mkdirat, fstat, read, write, fsync, rename, unlinkat, close)
+/// Dispatch package work subcommands (inspect, propose, review, compose, anchor).
 fn cmd_work(b:int, argc:int) -> int =
   argc < 3 ? (w30_pkg_work_4_put_s(b, 164168, 322) != 999999999 ? 0 : 0) : (
     let l2 = w30_pkg_work_4_load_argv(b, 2, 150528, 1024) in
@@ -6357,19 +6676,26 @@ fn cmd_work(b:int, argc:int) -> int =
   );
 
 // --- Pure-GS zero-libc Evolution Store Journal Engine (EVJ_BASE_STR=327680) ---
+/// Open or create a journal file for read-write access.
 effect(openat) fn fx_evj_open_rw(p:int, fl:int, m:int) -> int = sys_openat(0 - 100, p, fl, m);
+/// Create a directory relative to a base directory descriptor.
 effect(mkdirat) fn fx_evj_mkdirat(p:int, m:int) -> int = sys_mkdirat(0 - 100, p, m);
+/// Flush file descriptor data and metadata to durable storage.
 effect(fsync) fn fx_evj_fsync(fd:int) -> int = sys_fsync(fd);
+/// Atomically rename a journal file to its destination path.
 effect(rename) fn fx_evj_rename(oldp:int, newp:int) -> int = sys_rename(oldp, newp);
+/// Remove a journal file or temporary entry relative to a descriptor.
 effect(unlinkat) fn fx_evj_unlinkat(p:int) -> int = sys_unlinkat(0 - 100, p, 0);
 
 effect(mmap)
+/// Evolution journal writer helper: wr reset.
 fn w30_pkg_work_4_evj_wr_reset(b:int, dst:int) -> int =
   let z0 = wr64(b, 342016, dst) in
   let z1 = wr64(z0, 342024, 0) in
   rd64(z1, 342024);
 
 effect(mmap)
+/// Evolution journal writer helper: wr byte.
 fn w30_pkg_work_4_evj_wr_byte(b:int, c:int) -> int =
   let pos = rd64(b, 342024) in
   let z0 = buf_set_byte(b, rd64(b, 342016) + pos, c & 255) in
@@ -6377,6 +6703,7 @@ fn w30_pkg_work_4_evj_wr_byte(b:int, c:int) -> int =
   rd64(z1, 342024);
 
 effect(mmap)
+/// Execute one loop step for evj wr bytes.
 fn w30_pkg_work_4_step_evj_wr_bytes(b:int, i:int) -> int =
   let pos = rd64(b, 342024) in
   let c = buf_byte(b, rd64(b, 342032) + i) in
@@ -6384,6 +6711,7 @@ fn w30_pkg_work_4_step_evj_wr_bytes(b:int, i:int) -> int =
   z0 != 999999999 ? wr64(b, 342024, pos + 1) : b;
 
 effect(mmap)
+/// Evolution journal writer helper: wr bytes.
 fn w30_pkg_work_4_evj_wr_bytes(b:int, src:int, n:int) -> int =
   n <= 0 ? rd64(b, 342024) : (
     let z0 = wr64(b, 342032, src) in
@@ -6392,6 +6720,7 @@ fn w30_pkg_work_4_evj_wr_bytes(b:int, src:int, n:int) -> int =
   );
 
 effect(mmap)
+/// Execute one loop step for evj wr cstr.
 fn w30_pkg_work_4_step_evj_wr_cstr(b:int, i:int) -> int =
   rd64(b, 342040) != 0 ? b : (
     let c = buf_byte(b, rd64(b, 342032) + i) in
@@ -6403,6 +6732,7 @@ fn w30_pkg_work_4_step_evj_wr_cstr(b:int, i:int) -> int =
   );
 
 effect(mmap)
+/// Evolution journal writer helper: wr cstr.
 fn w30_pkg_work_4_evj_wr_cstr(b:int, src:int) -> int =
   let z0 = wr64(b, 342032, src) in
   let z1 = wr64(z0, 342040, 0) in
@@ -6410,6 +6740,7 @@ fn w30_pkg_work_4_evj_wr_cstr(b:int, src:int) -> int =
   rd64(z2, 342024);
 
 effect(mmap)
+/// Execute one loop step for evj wr pad16.
 fn w30_pkg_work_4_step_evj_wr_pad16(b:int, i:int) -> int =
   let v = rd64(b, 342136) in
   let d = v % 10 in
@@ -6418,6 +6749,7 @@ fn w30_pkg_work_4_step_evj_wr_pad16(b:int, i:int) -> int =
   z0 != 999999999 ? wr64(b, 342136, v / 10) : b;
 
 effect(mmap)
+/// Evolution journal writer helper: wr pad16.
 fn w30_pkg_work_4_evj_wr_pad16(b:int, v:int) -> int =
   let z0 = wr64(b, 342136, v) in
   let z1 = iterate(w30_pkg_work_4_step_evj_wr_pad16, 16, z0) in
@@ -6425,6 +6757,7 @@ fn w30_pkg_work_4_evj_wr_pad16(b:int, v:int) -> int =
   rd64(z2, 342024);
 
 effect(mmap)
+/// Evolution journal writer helper: build commits dir.
 fn w30_pkg_work_4_evj_build_commits_dir(b:int, store_off:int, dst:int) -> int =
   let _0 = w30_pkg_work_4_evj_wr_reset(b, dst) in
   let _1 = _0 != 999999999 ? w30_pkg_work_4_evj_wr_cstr(b, store_off) : 0 in
@@ -6433,6 +6766,7 @@ fn w30_pkg_work_4_evj_build_commits_dir(b:int, store_off:int, dst:int) -> int =
   _3;
 
 effect(mmap)
+/// Evolution journal writer helper: build commit path.
 fn w30_pkg_work_4_evj_build_commit_path(b:int, store_off:int, rev:int, dst:int) -> int =
   let _0 = w30_pkg_work_4_evj_wr_reset(b, dst) in
   let _1 = _0 != 999999999 ? w30_pkg_work_4_evj_wr_cstr(b, store_off) : 0 in
@@ -6443,6 +6777,7 @@ fn w30_pkg_work_4_evj_build_commit_path(b:int, store_off:int, rev:int, dst:int) 
   _5;
 
 effect(openat, close)
+/// Evolution journal writer helper: is dir nofollow.
 fn w30_pkg_work_4_evj_is_dir_nofollow(b:int, path_off:int) -> int =
   let fd = fx_open_dir(b + path_off) in
   fd < 0 ? 0 : (let _c = fx_close(fd) in _c != 999999999 ? 1 : 1);
@@ -6450,6 +6785,7 @@ fn w30_pkg_work_4_evj_is_dir_nofollow(b:int, path_off:int) -> int =
 
 
 effect(mmap)
+/// Initialize static evj pool string chunk 0.
 fn w30_pkg_work_4_init_evj_pool_0(b:int) -> int =
   let w0 = wr64(b, 327680, 8319390330368516911) in
   let w1 = wr64(b, 327688, 0) in
@@ -6477,6 +6813,7 @@ fn w30_pkg_work_4_init_evj_pool_0(b:int) -> int =
   let w23 = wr64(b, 327864, 3617579292817516084) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static evj pool string chunk 1.
 fn w30_pkg_work_4_init_evj_pool_1(b:int) -> int =
   let w0 = wr64(b, 327872, 3761130432169587043) in
   let w1 = wr64(b, 327880, 7365746459787223858) in
@@ -6504,6 +6841,7 @@ fn w30_pkg_work_4_init_evj_pool_1(b:int) -> int =
   let w23 = wr64(b, 328056, 7004050939358556982) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static evj pool string chunk 2.
 fn w30_pkg_work_4_init_evj_pool_2(b:int) -> int =
   let w0 = wr64(b, 328064, 7309942718126581048) in
   let w1 = wr64(b, 328072, 4189032028197579126) in
@@ -6531,6 +6869,7 @@ fn w30_pkg_work_4_init_evj_pool_2(b:int) -> int =
   let w23 = wr64(b, 328248, 8246765065116939116) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static evj pool string chunk 3.
 fn w30_pkg_work_4_init_evj_pool_3(b:int) -> int =
   let w0 = wr64(b, 328256, 6218988546798285423) in
   let w1 = wr64(b, 328264, 5856177459586223169) in
@@ -6558,6 +6897,7 @@ fn w30_pkg_work_4_init_evj_pool_3(b:int) -> int =
   let w23 = wr64(b, 328440, 3918467535517131308) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static evj pool string chunk 4.
 fn w30_pkg_work_4_init_evj_pool_4(b:int) -> int =
   let w0 = wr64(b, 328448, 574235188) in
   let w1 = wr64(b, 328456, 32034) in
@@ -6586,6 +6926,7 @@ fn w30_pkg_work_4_init_evj_pool_4(b:int) -> int =
   let w23 = wr64(b, 328632, 7365416614821705828) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static evj pool string chunk 5.
 fn w30_pkg_work_4_init_evj_pool_5(b:int) -> int =
   let w0 = wr64(b, 328640, 7076898162278031922) in
   let w1 = wr64(b, 328648, 4122027539569074483) in
@@ -6613,6 +6954,7 @@ fn w30_pkg_work_4_init_evj_pool_5(b:int) -> int =
   let w23 = wr64(b, 328824, 7165064418548872818) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static evj pool string chunk 6.
 fn w30_pkg_work_4_init_evj_pool_6(b:int) -> int =
   let w0 = wr64(b, 328832, 7956003940567379041) in
   let w1 = wr64(b, 328840, 8295744237529621861) in
@@ -6640,6 +6982,7 @@ fn w30_pkg_work_4_init_evj_pool_6(b:int) -> int =
   let w23 = wr64(b, 329016, 7147042615700172147) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static evj pool string chunk 7.
 fn w30_pkg_work_4_init_evj_pool_7(b:int) -> int =
   let w0 = wr64(b, 329024, 8751735899025141103) in
   let w1 = wr64(b, 329032, 3270005229758144813) in
@@ -6667,6 +7010,7 @@ fn w30_pkg_work_4_init_evj_pool_7(b:int) -> int =
   let w23 = wr64(b, 329208, 8007998409399893371) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static evj pool string chunk 8.
 fn w30_pkg_work_4_init_evj_pool_8(b:int) -> int =
   let w0 = wr64(b, 329216, 2322206441176524390) in
   let w1 = wr64(b, 329224, 7309942666547571760) in
@@ -6694,6 +7038,7 @@ fn w30_pkg_work_4_init_evj_pool_8(b:int) -> int =
   let w23 = wr64(b, 329400, 8079585753440463987) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static evj pool string chunk 9.
 fn w30_pkg_work_4_init_evj_pool_9(b:int) -> int =
   let w0 = wr64(b, 329408, 2334675641786396530) in
   let w1 = wr64(b, 329416, 2338340601787213156) in
@@ -6721,6 +7066,7 @@ fn w30_pkg_work_4_init_evj_pool_9(b:int) -> int =
   let w23 = wr64(b, 329592, 9071118810835315) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static evj pool string chunk 10.
 fn w30_pkg_work_4_init_evj_pool_10(b:int) -> int =
   let w0 = wr64(b, 329600, 8390052320731204140) in
   let w1 = wr64(b, 329608, 733013754326969441) in
@@ -6748,6 +7094,7 @@ fn w30_pkg_work_4_init_evj_pool_10(b:int) -> int =
   let w23 = wr64(b, 329784, 2318354852128318819) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static evj pool string chunk 11.
 fn w30_pkg_work_4_init_evj_pool_11(b:int) -> int =
   let w0 = wr64(b, 329792, 8030029676445724257) in
   let w1 = wr64(b, 329800, 7018135580217537650) in
@@ -6775,6 +7122,7 @@ fn w30_pkg_work_4_init_evj_pool_11(b:int) -> int =
   let w23 = wr64(b, 329976, 5629550607522031988) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static evj pool string chunk 12.
 fn w30_pkg_work_4_init_evj_pool_12(b:int) -> int =
   let w0 = wr64(b, 329984, 8603398620390236271) in
   let w1 = wr64(b, 329992, 7598539525067465760) in
@@ -6802,6 +7150,7 @@ fn w30_pkg_work_4_init_evj_pool_12(b:int) -> int =
   let w23 = wr64(b, 330168, 2466321577946466404) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static evj pool string chunk 13.
 fn w30_pkg_work_4_init_evj_pool_13(b:int) -> int =
   let w0 = wr64(b, 330176, 0) in
   let w1 = wr64(b, 330184, 8316308364994948130) in
@@ -6829,6 +7178,7 @@ fn w30_pkg_work_4_init_evj_pool_13(b:int) -> int =
   let w23 = wr64(b, 330360, 687394) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static evj pool string chunk 14.
 fn w30_pkg_work_4_init_evj_pool_14(b:int) -> int =
   let w0 = wr64(b, 330368, 7020378893159965307) in
   let w1 = wr64(b, 330376, 8026308934579141154) in
@@ -6856,6 +7206,7 @@ fn w30_pkg_work_4_init_evj_pool_14(b:int) -> int =
   let w23 = wr64(b, 330552, 29806) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize static evj pool string chunk 15.
 fn w30_pkg_work_4_init_evj_pool_15(b:int) -> int =
   let w0 = wr64(b, 330560, 28559206348186223) in
   let w1 = wr64(b, 330568, 128017497353833) in
@@ -6866,6 +7217,7 @@ fn w30_pkg_work_4_init_evj_pool_15(b:int) -> int =
   let w6 = wr64(b, 330608, 0) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6) != 999999999 ? b : b;
 effect(mmap)
+/// Initialize all static evj pool string pool chunks.
 fn w30_pkg_work_4_init_evj_pool(b:int) -> int =
   let p0 = w30_pkg_work_4_init_evj_pool_0(b) in
   let p1 = w30_pkg_work_4_init_evj_pool_1(b) in
@@ -6887,6 +7239,7 @@ fn w30_pkg_work_4_init_evj_pool(b:int) -> int =
 
 
 effect(mmap, proc, fs_ro, fs_rw, openat, mkdirat, fstat, read, write, fsync, rename, unlinkat, close, exit_group)
+/// Entry point allocating the runtime buffer and dispatching CLI commands.
 fn main() -> int =
   let b = sys_mmap_rw(786432) in
   b <= 0 ? fx_exit(127) : (
