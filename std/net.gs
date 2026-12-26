@@ -76,13 +76,13 @@ fn std_net_cap_hard_denied(nr:int) -> int =
 fn std_net_tcp_cap_allows(nr:int, domain:int, sock_type:int) -> int =
   std_net_cap_hard_denied(nr) == 1 ? 0 :
   nr == 41 ? (((domain == 2 || domain == 10) && std_net_base_sock_type(sock_type) == 1) ? 1 : 0) :
-  (nr == 49 || nr == 50 || nr == 288 || nr == 42 || nr == 54 || nr == 51 || nr == 52 || nr == 44 || nr == 45 || nr == 48 || nr == 3) ? 1 : 0;
+  (nr == 49 || nr == 50 || nr == 288 || nr == 42 || nr == 54 || nr == 55 || nr == 51 || nr == 52 || nr == 44 || nr == 45 || nr == 48 || nr == 3) ? 1 : 0;
 
 // Fail-closed capability guard for UDP datagrams (socket() requires AF_INET/AF_INET6 + SOCK_DGRAM).
 fn std_net_udp_cap_allows(nr:int, domain:int, sock_type:int) -> int =
   std_net_cap_hard_denied(nr) == 1 ? 0 :
   nr == 41 ? (((domain == 2 || domain == 10) && std_net_base_sock_type(sock_type) == 2) ? 1 : 0) :
-  (nr == 49 || nr == 42 || nr == 54 || nr == 51 || nr == 52 || nr == 44 || nr == 45 || nr == 3) ? 1 : 0;
+  (nr == 49 || nr == 42 || nr == 54 || nr == 55 || nr == 51 || nr == 52 || nr == 44 || nr == 45 || nr == 3) ? 1 : 0;
 
 // Fail-closed capability guard for cap:net-unix (socket() requires AF_UNIX + STREAM/DGRAM).
 fn std_net_unix_cap_allows(nr:int, domain:int, sock_type:int) -> int =
