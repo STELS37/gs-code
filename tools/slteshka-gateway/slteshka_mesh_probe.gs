@@ -208,14 +208,7 @@ fn mp_case_mode(cid:int) -> int =
   (cid >= 12 && (cid & 1) == 0) ? 0 : 2;
 
 fn mp_case_port(cid:int, gw_port:int) -> int =
-  cid < 12 ? gw_port :
-  cid < 14 ? 18888 :
-  cid < 16 ? 18889 :
-  cid < 18 ? 18890 :
-  cid < 20 ? 18891 :
-  cid < 22 ? 18892 :
-  cid < 24 ? 18895 :
-  18896;
+  cid < 12 ? gw_port : (18888 + ((cid - 12) / 2));
 
 effect(mmap) fn mp_sort_inner_s(acc:int, j:int, arr:int) -> int =
   let a = buf_u64(arr, j * 8) in
@@ -237,7 +230,7 @@ effect(net_tcp, read, write, close, clock_gettime, mmap) fn mp_run_one_s(passed:
   let port = buf_u64(ctx, 8) in
   let jwt = buf_u64(ctx, 16) in
   let jlen = buf_u64(ctx, 24) in
-  let total_cases = 26 in
+  let total_cases = 32 in
   let cid = idx - (idx / total_cases) * total_cases in
   let tport = mp_case_port(cid, port) in
   let rbuf = mem + 4096 in
@@ -284,8 +277,8 @@ effect(mmap) fn mp_selftest(mem:int) -> int =
   let _a = buf_set_u64(arr, 0, 50) + buf_set_u64(arr, 8, 10) + buf_set_u64(arr, 16, 30) + buf_set_u64(arr, 24, 20) in
   let _so = mp_sort(arr + (_a & 0), 4, cfg) in
   let t6 = (buf_u64(arr, 0) == 10 && buf_u64(arr, 3 * 8) == 50 + (_so & 0)) ? 1 : 0 in
-  let t7 = (mp_case_port(0, 18094) == 18094 && mp_case_port(12, 18094) == 18888 && mp_case_port(14, 18094) == 18889 && mp_case_port(16, 18094) == 18890 && mp_case_port(18, 18094) == 18891 && mp_case_port(20, 18094) == 18892 && mp_case_port(22, 18094) == 18895 && mp_case_port(25, 18094) == 18896) ? 1 : 0 in
-  let t8 = (mp_case_mode(12) == 0 && mp_case_mode(13) == 2 && mp_case_mode(22) == 0 && mp_case_mode(25) == 2) ? 1 : 0 in
+  let t7 = (mp_case_port(0, 18094) == 18094 && mp_case_port(12, 18094) == 18888 && mp_case_port(14, 18094) == 18889 && mp_case_port(16, 18094) == 18890 && mp_case_port(18, 18094) == 18891 && mp_case_port(20, 18094) == 18892 && mp_case_port(22, 18094) == 18893 && mp_case_port(24, 18094) == 18894 && mp_case_port(26, 18094) == 18895 && mp_case_port(28, 18094) == 18896 && mp_case_port(31, 18094) == 18897) ? 1 : 0 in
+  let t8 = (mp_case_mode(12) == 0 && mp_case_mode(13) == 2 && mp_case_mode(30) == 0 && mp_case_mode(31) == 2) ? 1 : 0 in
   let sum = t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 in
   sum == 8 ? 0 : (10 + sum);
 
@@ -308,8 +301,8 @@ fn main() -> int =
       let jwt = cli_argv_ptr(2) in
       let jlen = mp_cstr_len(jwt) in
       let rounds = argc >= 4 ? mp_parse_int(cli_argv_ptr(3), 4) : 1 in
-      let nr = rounds < 1 ? 1 : (rounds > 39 ? 39 : rounds) in
-      let total = nr * 26 in
+      let nr = rounds < 1 ? 1 : (rounds > 32 ? 32 : rounds) in
+      let total = nr * 32 in
       let ctx = mem + 17280 in
       let _u = buf_set_u64(ctx, 0, mem) + buf_set_u64(ctx, 8, port) + buf_set_u64(ctx, 16, jwt) + buf_set_u64(ctx, 24, jlen) in
       let passed = iterate(mp_run_one_s, total, 0 + (_u & 0), ctx) in
