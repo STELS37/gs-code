@@ -66,6 +66,17 @@ git -C /srv/projects/gs-code merge --ff-only origin/main
 (cd /srv/projects/gs-code/bootstrap/stages && sha256sum -c SHA256SUMS)
 ```
 
+### Planned Seed Swap Dry-Run Receipt & Promotion Checklist (`gs-code`, verified 2026-12-26)
+
+- **Candidate (`stage2 == stage3` fixed-point)**: `S1–S4` updated (`s1_s5_bytes=454 363 B`: S1 `159 535 B`, S2 `41 135 B`, S3 `110 383 B` 2048 slots/fn, S4 `89 071 B` 1 MiB / 16 chunks; S5 and `gs_launcher_p2.elf` unchanged).
+- **Dry-run timing (isolated `/tmp`, live checkout & frozen seed untouched)**: mock atomic promote `3.54 ms`, atomic rollback `2.30 ms` (`<1 мин`, byte-exact).
+- **Post-promotion gates (all green)**: `SHA256SUMS` `6/6 OK`, `--verify-stack --json` `PASS` (`3.3 ms`, 5/5 zero-libc), `--fixed-point --json` `PASS` (`5/5`, `3 757.1 ms`, 5/5 zero-libc), `rodata_dedup` 1 MiB (`DET=2/2`, `ok_rc=0`, `ovf_rc=3`), `slot_limit_gate` 2048 (`pos_rc=0`, `neg_rc=1`), `FD_DELTA=0`.
+- **Owner-window promotion checklist**:
+  1. Back up current `bootstrap/stages/` (all 6 files + `SHA256SUMS`) to `/var/backups/gs-stages-$TS/`.
+  2. Atomically install candidate `S1–S4` (`install -m 0755` + `mv -T`) and update only existing `bootstrap/stages/SHA256SUMS`.
+  3. Run `sha256sum -c bootstrap/stages/SHA256SUMS` (`6/6 OK`), `./bootstrap/gs-seed.x86_64.elf --verify-stack --json` (`PASS`), `./bootstrap/gs-seed.x86_64.elf --fixed-point --json` (`5/5 PASS`), `rodata_dedup` 1 MiB sentinel (`ovf_rc=3`), and `slot_limit_gate` (`pos=0`, `neg=1`).
+  4. **Rollback (`<1 мин`, dry-run `2.30 ms`)**: restore all 6 files + `SHA256SUMS` from `/var/backups/gs-stages-$TS/` via `mv -T`, re-verify `6/6 OK` and `--verify-stack --json PASS`.
+
 ### Universal `<1 min` Rollback Rule
 
 1. Stop only the newly flipped unit(s) (never bulk-stop unrelated production services).
