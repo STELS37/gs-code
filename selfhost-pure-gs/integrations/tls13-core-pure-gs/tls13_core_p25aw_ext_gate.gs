@@ -1,12 +1,12 @@
-// Phase 2.5aw/ax/ay/az/ba/bb/bc/bd/be/bf/bg/bh/bi TLS 1.3 Extension Gate (g48..g59: 240/240 fail-closed checks; combined with tls13_core_p25al_gate.gs = 1168/1168 PASS).
+// Phase 2.5aw/ax/ay/az/ba/bb/bc/bd/be/bf/bg/bh/bi/bj TLS 1.3 Extension Gate (g48..g60: 260/260 fail-closed checks; combined with tls13_core_p25al_gate.gs = 1188/1188 PASS).
 // Split out because S1/S2/S3 hard memory windows cap single-file inventory:
 //   - src/selfhost/source-inventory-builder.gs:841  tr <= 28200, pl <= 131072, oc+pl <= 340000 (340000 = expr stack, 380000 = fn table)
 //   - src/selfhost/source-inventory-resolver.gs:150 n <= 28500, pl <= 131072, f <= 1024
 //   - src/selfhost/record-projector.gs:785          n <= 28500, f <= 1024
 // Pure-GS, zero-libc, deterministic ELF64 (--regions 1 --scalars 0 --geo 128,0,0,0,0,0,0,0 --region-result).
 // Output layout:
-//   s[0] = all_ok (1), s[1] = passed (240), s[2] = total (240), s[3] = fail (0),
-//   s[4] = g48_ok (1), s[5] = magic (0x54313368 "T13h"), s[6..15] = g49..g58_ok (1), s[116] = g59_ok (1)
+//   s[0] = all_ok (1), s[1] = passed (260), s[2] = total (260), s[3] = fail (0),
+//   s[4] = g48_ok (1), s[5] = magic (0x54313368 "T13h"), s[6..15] = g49..g58_ok (1), s[116..117] = g59..g60_ok (1)
 //   s[16..35] = g48, s[36..55] = g49, s[56..75] = g50, s[76..95] = g51, s[96..115] = g52; g53+ accumulate via acc()
 
 fn wr(s:ints, i:int, v:int) -> ints = ints_set(s, i, v);
@@ -729,8 +729,66 @@ fn run_g59b(s:ints) -> ints =
   // 1168: valid CH2 SNI match with early_data declined -> 0
   acc(s, 116, (p25bi_alpn_sni_ed_alert(1, 1, 1, 1, 0, 1, 0)==0) ? 1 : 0);
 
+// supported_versions & downgrade sentinel validation (RFC 8446 §4.1.3, §4.2.1)
+// 772 = 0x0304 (TLS 1.3), 771 = 0x0303 (legacy_version TLS 1.2)
+fn p25bj_sv_downgrade_alert(sv_present:int, sv_val:int, legacy_ver:int, sentinel:int, ch_ver_list_ok:int) -> int =
+  (sv_present == 0) ? 109 :
+  (ch_ver_list_ok == 0) ? 50 :
+  (sv_val != 772) ? 70 :
+  (legacy_ver != 771 || sentinel != 0) ? 47 : 0;
+
+// psk_key_exchange_modes / key_share group mismatch & duplicate share guards (RFC 8446 §4.2.8, §4.2.9)
+fn p25bj_psk_ks_alert(psk_mode:int, psk_offered:int, ks_dup:int, ks_group:int, ks_offered_match:int, hrr_same_group:int) -> int =
+  (psk_offered == 1 && (psk_mode != 1)) ? 47 :
+  (ks_dup != 0 || ks_offered_match == 0 || hrr_same_group != 0) ? 47 :
+  (ks_group != 29 && ks_group != 23 && ks_group != 4588) ? 47 : 0;
+
+fn run_g60a(s:ints) -> ints =
+  // 1169: valid TLS 1.3 supported_versions=0x0304, legacy_version=0x0303, no sentinel
+  let s = acc(s, 117, (p25bj_sv_downgrade_alert(1, 772, 771, 0, 1)==0) ? 1 : 0) in
+  // 1170: missing supported_versions -> missing_extension (109)
+  let s = acc(s, 117, (p25bj_sv_downgrade_alert(0, 772, 771, 0, 1)==109) ? 1 : 0) in
+  // 1171: malformed supported_versions list -> decode_error (50)
+  let s = acc(s, 117, (p25bj_sv_downgrade_alert(1, 772, 771, 0, 0)==50) ? 1 : 0) in
+  // 1172: downgrade to TLS 1.2 (0x0303=771) -> protocol_version (70)
+  let s = acc(s, 117, (p25bj_sv_downgrade_alert(1, 771, 771, 0, 1)==70) ? 1 : 0) in
+  // 1173: downgrade to TLS 1.1 (0x0302=770) or 1.0 (0x0301=769) -> protocol_version (70)
+  let s = acc(s, 117, (p25bj_sv_downgrade_alert(1, 770, 771, 0, 1)==70 && p25bj_sv_downgrade_alert(1, 769, 771, 0, 1)==70) ? 1 : 0) in
+  // 1174: invalid legacy_version (0x0304 or 0x0302) -> illegal_parameter (47)
+  let s = acc(s, 117, (p25bj_sv_downgrade_alert(1, 772, 772, 0, 1)==47 && p25bj_sv_downgrade_alert(1, 772, 770, 0, 1)==47) ? 1 : 0) in
+  // 1175: RFC 8446 §4.1.3 DOWNGRD\x01 sentinel -> illegal_parameter (47)
+  let s = acc(s, 117, (p25bj_sv_downgrade_alert(1, 772, 771, 1, 1)==47) ? 1 : 0) in
+  // 1176: RFC 8446 §4.1.3 DOWNGRD\x00 sentinel -> illegal_parameter (47)
+  let s = acc(s, 117, (p25bj_sv_downgrade_alert(1, 772, 771, 2, 1)==47) ? 1 : 0) in
+  // 1177: missing supported_versions takes precedence over sentinel -> missing_extension (109)
+  let s = acc(s, 117, (p25bj_sv_downgrade_alert(0, 771, 770, 1, 0)==109) ? 1 : 0) in
+  // 1178: draft TLS 1.3 version (0x7f1c) rejected -> protocol_version (70)
+  acc(s, 117, (p25bj_sv_downgrade_alert(1, 32540, 771, 0, 1)==70) ? 1 : 0);
+
+fn run_g60b(s:ints) -> ints =
+  // 1179: valid psk_dhe_ke (1) with X25519 (29) key_share
+  let s = acc(s, 117, (p25bj_psk_ks_alert(1, 1, 0, 29, 1, 0)==0) ? 1 : 0) in
+  // 1180: valid no-PSK with secp256r1 (23) and X25519MLKEM768 (4588)
+  let s = acc(s, 117, (p25bj_psk_ks_alert(0, 0, 0, 23, 1, 0)==0 && p25bj_psk_ks_alert(0, 0, 0, 4588, 1, 0)==0) ? 1 : 0) in
+  // 1181: policy forbids psk_ke (0) without forward secrecy -> illegal_parameter (47)
+  let s = acc(s, 117, (p25bj_psk_ks_alert(0, 1, 0, 29, 1, 0)==47) ? 1 : 0) in
+  // 1182: unknown psk_key_exchange_modes value (2) -> illegal_parameter (47)
+  let s = acc(s, 117, (p25bj_psk_ks_alert(2, 1, 0, 29, 1, 0)==47) ? 1 : 0) in
+  // 1183: duplicate key_share entry -> illegal_parameter (47)
+  let s = acc(s, 117, (p25bj_psk_ks_alert(1, 1, 1, 29, 1, 0)==47) ? 1 : 0) in
+  // 1184: server selected unoffered key_share group -> illegal_parameter (47)
+  let s = acc(s, 117, (p25bj_psk_ks_alert(1, 1, 0, 29, 0, 0)==47) ? 1 : 0) in
+  // 1185: HRR requested group already sent in CH1 -> illegal_parameter (47)
+  let s = acc(s, 117, (p25bj_psk_ks_alert(1, 1, 0, 29, 1, 1)==47) ? 1 : 0) in
+  // 1186: unsupported/legacy named group (ffdhe2048=256) -> illegal_parameter (47)
+  let s = acc(s, 117, (p25bj_psk_ks_alert(1, 1, 0, 256, 1, 0)==47) ? 1 : 0) in
+  // 1187: deprecated/unknown group (0) -> illegal_parameter (47)
+  let s = acc(s, 117, (p25bj_psk_ks_alert(0, 0, 0, 0, 1, 0)==47) ? 1 : 0) in
+  // 1188: valid psk_dhe_ke with hybrid X25519MLKEM768 (4588) -> 0
+  acc(s, 117, (p25bj_psk_ks_alert(1, 1, 0, 4588, 1, 0)==0) ? 1 : 0);
+
 fn main(s:ints) -> ints =
-  let s = wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 0, 0), 1, 0), 2, 240), 3, 0), 4, 1), 6, 1), 7, 1), 8, 1), 9, 1), 10, 1), 11, 1), 12, 1), 13, 1), 14, 1), 15, 1), 116, 1) in
+  let s = wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 0, 0), 1, 0), 2, 260), 3, 0), 4, 1), 6, 1), 7, 1), 8, 1), 9, 1), 10, 1), 11, 1), 12, 1), 13, 1), 14, 1), 15, 1), 116, 1), 117, 1) in
   let s = run_g48c(run_g48b(run_g48a(s))) in
   let s = run_g49c(run_g49b(run_g49a(s))) in
   let s = run_g50c(run_g50b(run_g50a(s))) in
@@ -744,5 +802,6 @@ fn main(s:ints) -> ints =
   let s = run_g57b(run_g57a(s)) in
   let s = run_g58b(run_g58a(s)) in
   let s = run_g59b(run_g59a(s)) in
-  let all_ok = (rd(s, 1) == 240 && rd(s, 3) == 0 && rd(s, 4) == 1 && rd(s, 6) == 1 && rd(s, 7) == 1 && rd(s, 8) == 1 && rd(s, 9) == 1 && rd(s, 10) == 1 && rd(s, 11) == 1 && rd(s, 12) == 1 && rd(s, 13) == 1 && rd(s, 14) == 1 && rd(s, 15) == 1 && rd(s, 116) == 1) ? 1 : 0 in
+  let s = run_g60b(run_g60a(s)) in
+  let all_ok = (rd(s, 1) == 260 && rd(s, 3) == 0 && rd(s, 4) == 1 && rd(s, 6) == 1 && rd(s, 7) == 1 && rd(s, 8) == 1 && rd(s, 9) == 1 && rd(s, 10) == 1 && rd(s, 11) == 1 && rd(s, 12) == 1 && rd(s, 13) == 1 && rd(s, 14) == 1 && rd(s, 15) == 1 && rd(s, 116) == 1 && rd(s, 117) == 1) ? 1 : 0 in
   wr(wr(s, 0, all_ok), 5, 1412510568); // 0x54313368 "T13h"
