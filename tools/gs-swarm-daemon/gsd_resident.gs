@@ -634,7 +634,7 @@ effect(mmap) fn gsd_cmp_copy_to_scratch8_step(acc:int, k:int, mem:int) -> int =
   let scr = mem + 9437184 in
   let base_s = gsd_get_u64(mem, 720) + (k << 3) in
   let base_d = gsd_get_u64(mem, 728) + (k << 3) in
-  let u0 = gsd_put_u64(scr, base_d, buf_u64(syms, base_s)) in
+  let u0 = buf_set_u64(scr, base_d, buf_u64(syms, base_s)) in
   acc + (u0 & 0);
 
 effect(mmap) fn gsd_cmp_slot_step(dst_off:int, i:int, mem:int) -> int =
@@ -671,10 +671,10 @@ effect(mmap) fn gsd_cmp_copy_back32_step(acc:int, k:int, mem:int) -> int =
   let syms = mem + 262144 in
   let scr = mem + 9437184 in
   let b = k << 5 in
-  let u0 = gsd_put_u64(syms, b, buf_u64(scr, b)) in
-  let u1 = gsd_put_u64(syms, b + 8, buf_u64(scr, b + 8)) in
-  let u2 = gsd_put_u64(syms, b + 16, buf_u64(scr, b + 16)) in
-  let u3 = gsd_put_u64(syms, b + 24, buf_u64(scr, b + 24)) in
+  let u0 = buf_set_u64(syms, b, buf_u64(scr, b)) in
+  let u1 = buf_set_u64(syms, b + 8, buf_u64(scr, b + 8)) in
+  let u2 = buf_set_u64(syms, b + 16, buf_u64(scr, b + 16)) in
+  let u3 = buf_set_u64(syms, b + 24, buf_u64(scr, b + 24)) in
   acc + ((u0 + u1 + u2 + u3) & 0);
 
 /// Deterministic SWAR 64-bit word live-only compaction of syms_buf using arena scratch [9437184..16737184].
