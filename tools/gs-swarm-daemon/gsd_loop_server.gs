@@ -1369,19 +1369,13 @@ effect(mmap) fn gsa_put_u32(b:int, off:int, v:int) -> int =
   let a = buf_set_byte(b, off, v & 255) in let c = buf_set_byte(b, off + 1, (v >> 8) & 255) in let d = buf_set_byte(b, off + 2, (v >> 16) & 255) in let e = buf_set_byte(b, off + 3, (v >> 24) & 255) in
   (a + c + d + e) & 0;
 
-effect(mmap) fn gsa_get_u32(b:int, off:int) -> int =
-  (buf_byte(b, off) & 255) |
-  ((buf_byte(b, off + 1) & 255) << 8) |
-  ((buf_byte(b, off + 2) & 255) << 16) |
-  ((buf_byte(b, off + 3) & 255) << 24);
-
 effect(mmap) fn gsa_put_u64(b:int, off:int, v:int) -> int =
   let lo = gsa_put_u32(b, off, v & 4294967295) in let hi = gsa_put_u32(b, off + 4, (v >> 32) & 4294967295) in
   (lo + hi) & 0;
 
 effect(mmap) fn gsa_get_u64(b:int, off:int) -> int =
-  (gsa_get_u32(b, off) & 4294967295) |
-  ((gsa_get_u32(b, off + 4) & 4294967295) << 32);
+  (ge_get_u32_le(b, off) & 4294967295) |
+  ((ge_get_u32_le(b, off + 4) & 4294967295) << 32);
 
 effect(mmap) fn gsa_mix62(h:int, v:int) -> int =
   let x = ((h ^ (v & 4611686018427387903)) * 1099511628211) & 4611686018427387903 in
