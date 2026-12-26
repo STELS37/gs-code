@@ -55,7 +55,7 @@ fn std_bin_bswap32(x:int) -> int =
 effect(mmap)
 /// [binary] std bin get u32 be. Params: (b, o). Returns: int (unsigned 32-bit BE value).
 fn std_bin_get_u32_be(b:int, o:int) -> int =
-  std_bin_bswap32(buf_u64(b, o));
+  std_bin_bswap32(std_bin_get_u32_le(b, o));
 
 effect(mmap)
 /// [binary] std bin put u32 be. Params: (b, o, v). Returns: int (0).
@@ -65,7 +65,7 @@ fn std_bin_put_u32_be(b:int, o:int, v:int) -> int =
 effect(mmap)
 /// [binary] std bin get u16 be. Params: (b, o). Returns: int (unsigned 16-bit BE value).
 fn std_bin_get_u16_be(b:int, o:int) -> int =
-  let w = buf_u64(b, o) in
+  let w = std_bin_get_u16_le(b, o) in
   ((w & 255) << 8) | ((w >> 8) & 255);
 
 effect(mmap)
