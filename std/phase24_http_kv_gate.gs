@@ -3004,16 +3004,30 @@ fn v18_cas(s:ints, id:int, cv:int, ev:int, ttl:int, tomb:int, erc:int, evout:int
            (cv == ev) ? 0 : -1 in
   let vo = rc == 0 ? (cv + 1) : cv in
   rec(s, id, (rc == erc && vo == evout) ? 1 : 0);
+// ---------------------------------------------------------------------------
+// MP-KV19: HTTP/1.1 Range/If-Match (RFC 9110) & KV Quorum/Fsync/Lease Fence
+// ---------------------------------------------------------------------------
+
+fn v19_rng(s:ints, id:int, lo:int, hi:int, sz:int, im:int, eq:int, est:int) -> ints =
+  let st = (im == 1 && eq == 0) ? 412 :
+           (sz <= 0 || lo < 0 || hi < lo || hi >= sz) ? 416 : 206 in
+  rec(s, id, st == est ? 1 : 0);
+
+fn v19_q(s:ints, id:int, acks:int, q:int, fs:int, lep:int, cep:int, erc:int) -> ints =
+  let rc = lep != cep ? -3 :
+           fs == 0 ? -2 :
+           (q <= 0 || acks < q) ? -1 : 0 in
+  rec(s, id, rc == erc ? 1 : 0);
 
 fn finish(s:ints) -> ints =
   let s1 = iterate(sum_step, 32, he_wr(s, 1598, 0), 0, 1598) in
-  let s2 = iterate(sum_step, 376, he_wr(s1, 1597, 0), 32, 1597) in
+  let s2 = iterate(sum_step, 396, he_wr(s1, 1597, 0), 32, 1597) in
   let http_ok = he_rd(s2, 1598) == 32 ? 1 : 0 in
-  let kv_ok = he_rd(s2, 1597) == 376 ? 1 : 0 in
+  let kv_ok = he_rd(s2, 1597) == 396 ? 1 : 0 in
   let passed = he_rd(s2, 1598) + he_rd(s2, 1597) in
-  let ok = (passed == 408 && http_ok == 1 && kv_ok == 1) ? 1 : 0 in
+  let ok = (passed == 428 && http_ok == 1 && kv_ok == 1) ? 1 : 0 in
   he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(s2,
-    7936, ok), 7937, passed), 7938, 408), 7940, http_ok), 7941, kv_ok), 7942, 1), 7943, 1345467463);
+    7936, ok), 7937, passed), 7938, 428), 7940, http_ok), 7941, kv_ok), 7942, 1), 7943, 1345467463);
 
 fn main(s:ints) -> ints =
   let s0 = he_zero_range(s, 7936, 24) in
@@ -3061,4 +3075,28 @@ fn main(s:ints) -> ints =
     406, 5, 5, -1, 0, -2, 5),
     407, 99, 99, 60, 0, 0, 100),
     408, 6, 5, 10, 0, -1, 6) in
-  finish(s24);
+  let s25 = v19_rng(v19_rng(v19_rng(v19_rng(v19_rng(s24,
+    409, 0, 99, 100, 0, 0, 206),
+    410, 50, 99, 100, 0, 0, 206),
+    411, 0, 100, 100, 0, 0, 416),
+    412, 60, 50, 100, 0, 0, 416),
+    413, -1, 10, 100, 0, 0, 416) in
+  let s26 = v19_rng(v19_rng(v19_rng(v19_rng(v19_rng(s25,
+    414, 0, 0, 0, 0, 0, 416),
+    415, 0, 9, 100, 1, 0, 412),
+    416, 0, 9, 100, 1, 1, 206),
+    417, 0, 100, 100, 1, 0, 412),
+    418, 99, 99, 100, 0, 0, 206) in
+  let s27 = v19_q(v19_q(v19_q(v19_q(v19_q(s26,
+    419, 2, 2, 1, 7, 7, 0),
+    420, 1, 2, 1, 7, 7, -1),
+    421, 2, 2, 0, 7, 7, -2),
+    422, 2, 2, 1, 6, 7, -3),
+    423, 2, 2, 1, 8, 7, -3) in
+  let s28 = v19_q(v19_q(v19_q(v19_q(v19_q(s27,
+    424, 1, 2, 1, 6, 7, -3),
+    425, 3, 2, 1, 7, 7, 0),
+    426, 1, 2, 0, 7, 7, -2),
+    427, 0, 0, 1, 7, 7, -1),
+    428, 3, 3, 1, 10, 10, 0) in
+  finish(s28);
