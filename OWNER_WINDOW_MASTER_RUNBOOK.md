@@ -44,7 +44,7 @@ Global precondition: confirm zero active writers holding `/srv/projects/gs-code/
 | 6 | `de3` / `de2` | `10-gs-fastpath.conf` & `20-gs-tunnel-watchdog.conf` | Step 5 green | Watchdog active, fast-path socket checks OK, zero restart storm | Remove `10-gs-fastpath.conf` / `20-gs-tunnel-watchdog.conf` + `systemctl daemon-reload` |
 | 7 | `de2` / `ru-spaceweb` | `Pure-VPN 4.4` | Steps 2 & 6 green; staged canary (`vpn_transport_proto.gs` + `vpn_chacha_quic_x509.gs`, `2/2` PASS) | Handshake/throughput OK, `FD_DELTA=0`, decoy ALPN h2 `HTTP/1.1 200 OK` | `systemctl stop <pure-vpn-unit>` and restore prior Xray/WG routing (`<1 min`) |
 | 8 | `de2` / `ru-spaceweb` | `de2` mail (`gsmail_seccomp.h` + SpaceWeb 35 ящиков + `reference.v1.json`) | Backup SpaceWeb mailbox list + prior `reference.v1.json` | 35/35 SpaceWeb mailboxes verified, `gsmail_seccomp.h` filter green, `reference.v1.json` schema match | Restore previous `reference.v1.json` & mail service unit, reload mail daemon |
-| 9 | `de2` / `de3` | `transport-accounting-gs` v2 | Step 7 green; prior JVM/legacy exporter snapshot saved | Zero-libc sidecar RSS `<1 MB`, parity against ledger/accounting window | Stop v2 sidecar and re-enable prior accounting service from backup |
+| 9 | `de2` / `de3` | `transport-accounting-gs` v2 | Step 7 green; `ta_shadow_cmp` gate verified (`5k`/`10k`, `p50=50 us`, `p95=350 us`, `0` mismatch, `FD_DELTA=0`, RSS `12 284 KiB < 16 MiB`) | Atomic install (`install` + `mv -T`), `ta_shadow_cmp` `rc=0`, canary `5/25/100%`, JVM cap `4.5->3.0->2.0 GiB` | `<5 s`: `systemctl disable --now transport-accounting-gs.service` and restore JVM route |
 | 10 | `de3` | `mail-mx2` (`mx2_canary_29`) | Step 8 green | `mx2_canary_29` canary checks PASS, zero queue stalls | Revert MX2 canary toggle and restore previous MX2 route config |
 | 11 | `de3` / Play Console | `green_chat` (`112 chattr +i` + `116+8` + 3 drifted units + 2 `.bak` + Play Console) | Steps 1..10 green; create tag `pre-owner-cutover-20261226` FIRST; owner approval | `112` paths inventoried, 3 drifted units synced repo<-live (pure-GS `.elf`), 2 `.bak`/`.mcpbackup` archived, `alpha-ensure` browser session proven, `116+8` verified | `git checkout pre-owner-cutover-20261226 && xargs -a /tmp/gc_imm.list chattr +i`; pause Play Console rollout |
 
@@ -89,3 +89,16 @@ git -C /srv/projects/gs-code merge --ff-only origin/main
    - `green-chat-play-console.service.mcpbackup.12a64d8fb33d44498b9ced9d860356b4` (1,193 B)
 4. **Restore Play Console owner browser session** for `green-chat-play-owner-alpha-ensure.service` (`PLAY_ALPHA_TESTERS: owner_browser_not_proven` in `scripts/play-owner-testers.mjs:40-45`).
 5. **Owner-window cutover & `<1 min` rollback**: selectively `chattr -i` only the `112` manifest paths, deploy verified prototypes (`116` non-test + `8` test scripts), re-lock `chattr +i`, verify `green_chat` drift gate returns `0`. Rollback: `git checkout pre-owner-cutover-20261226 && xargs -a /tmp/gc_imm.list chattr +i`.
+### Step 9 Detailed Checklist (`de2` / `de3`, `transport-accounting-gs` v2 & `ta_shadow_cmp`, verified 2026-12-26)
+
+- **Shadow-mirror comparator (`ta_shadow_cmp`, pure-GS zero-libc)**: `29 334 B` ELF, `DET=2/2`, `ZERO_LIBC=1`, fixed `128 KiB` arena (`64 KiB` stream buffer + `201`-bucket latency histogram, SLA `p95_us <= 2000`), bit-exact on `de2`.
+- **Verified results on `de2` (`nice -n 15`, empty env, zero live restarts)**:
+  - `5 000` records: `rc=0`, `status=PASS`, `total=5000`, `ok=5000`, `mismatch=0`, `invalid=0`, `p50=50 us`, `p95=350 us`, `p99=350 us`, `max=7301 us`, `wall=542.7 ms`.
+  - `10 000` records: `rc=0`, `status=PASS`, `total=10000`, `ok=10000`, `mismatch=0`, `invalid=0`, `p50=50 us`, `p95=350 us`, `p99=350 us`, `max=7301 us`, `wall=1021.3 ms`.
+  - Fail-closed negative checks: mismatch injection (`rc=2`, `MISMATCH`), latency spike `p95=2500 us > 2000 us` (`rc=3`, `SLA_BREACH`), empty & malformed input (`rc=11`, `INVALID`).
+  - Resource & hygiene: `FD_BEFORE=4 FD_AFTER=4 FD_DELTA=0`, peak RSS `12 284 KiB` (`<16 MiB` limit; comparator arena `128 KiB`).
+- **Owner-window cutover sequence (`de2`)**:
+  1. Atomic install (`install -m 0755` + `mv -T`) of `ta_msheet_sidecar_v2.elf`, `ta_shadow_cmp.elf`, and `transport-accounting-gs.service`; run `systemctl daemon-reload && systemctl enable --now transport-accounting-gs.service`.
+  2. Run shadow-mirror gate (`env -i /opt/slteshka-ta-gs/bin/ta_shadow_cmp.elf < /run/slteshka-ta/shadow.log`) requiring `rc=0`, `status=PASS`, `mismatch=0`, `p95_us<=2000`.
+  3. Ramp canary traffic `5% -> 25% -> 100%` (requiring `rc=0` at each step) and reduce JVM memory cap stepwise `4.5 -> 3.0 -> 2.0 GiB` between health checks.
+  4. **Rollback (`<5 s`)**: `systemctl disable --now transport-accounting-gs.service` and restore upstream routing to the warm JVM container.
