@@ -310,6 +310,14 @@ fn sha256_k(i:int) -> int =
   (i <= 31 ? (i <= 15 ? (i <= 7 ? (i <= 3 ? (i <= 1 ? (i <= 0 ? 1116352408 : 1899447441) : (i <= 2 ? 3049323471 : 3921009573)) : (i <= 5 ? (i <= 4 ? 961987163 : 1508970993) : (i <= 6 ? 2453635748 : 2870763221))) : (i <= 11 ? (i <= 9 ? (i <= 8 ? 3624381080 : 310598401) : (i <= 10 ? 607225278 : 1426881987)) : (i <= 13 ? (i <= 12 ? 1925078388 : 2162078206) : (i <= 14 ? 2614888103 : 3248222580)))) : (i <= 23 ? (i <= 19 ? (i <= 17 ? (i <= 16 ? 3835390401 : 4022224774) : (i <= 18 ? 264347078 : 604807628)) : (i <= 21 ? (i <= 20 ? 770255983 : 1249150122) : (i <= 22 ? 1555081692 : 1996064986))) : (i <= 27 ? (i <= 25 ? (i <= 24 ? 2554220882 : 2821834349) : (i <= 26 ? 2952996808 : 3210313671)) : (i <= 29 ? (i <= 28 ? 3336571891 : 3584528711) : (i <= 30 ? 113926993 : 338241895))))) : (i <= 47 ? (i <= 39 ? (i <= 35 ? (i <= 33 ? (i <= 32 ? 666307205 : 773529912) : (i <= 34 ? 1294757372 : 1396182291)) : (i <= 37 ? (i <= 36 ? 1695183700 : 1986661051) : (i <= 38 ? 2177026350 : 2456956037))) : (i <= 43 ? (i <= 41 ? (i <= 40 ? 2730485921 : 2820302411) : (i <= 42 ? 3259730800 : 3345764771)) : (i <= 45 ? (i <= 44 ? 3516065817 : 3600352804) : (i <= 46 ? 4094571909 : 275423344)))) : (i <= 55 ? (i <= 51 ? (i <= 49 ? (i <= 48 ? 430227734 : 506948616) : (i <= 50 ? 659060556 : 883997877)) : (i <= 53 ? (i <= 52 ? 958139571 : 1322822218) : (i <= 54 ? 1537002063 : 1747873779))) : (i <= 59 ? (i <= 57 ? (i <= 56 ? 1955562222 : 2024104815) : (i <= 58 ? 2227730452 : 2361852424)) : (i <= 61 ? (i <= 60 ? 2428436474 : 2756734187) : (i <= 62 ? 3204031479 : 3329325298))))));
 
 effect(mmap)
+fn sha_k_init_step(b:int, i:int) -> int =
+  wr64(b, 19000 + i * 8, sha256_k(i)) != 999999999 ? b : b;
+
+effect(mmap)
+fn init_sha256_k(b:int) -> int =
+  iterate(sha_k_init_step, 64, b);
+
+effect(mmap)
 fn sha_load_w(b:int, i:int) -> int =
   let off = rd64(b, 400) + i * 4 in
   let w = (buf_byte(b, off) << 24) | (buf_byte(b, off + 1) << 16) | (buf_byte(b, off + 2) << 8) | buf_byte(b, off + 3) in
@@ -320,8 +328,8 @@ fn sha_ext_w(b:int, j:int) -> int =
   let i = j + 16 in
   let w15 = rd64(b, 512 + (i - 15) * 8) in
   let w2 = rd64(b, 512 + (i - 2) * 8) in
-  let s0 = (ror32(w15, 7) ^ ror32(w15, 18) ^ (w15 >> 3)) & 4294967295 in
-  let s1 = (ror32(w2, 17) ^ ror32(w2, 19) ^ (w2 >> 10)) & 4294967295 in
+  let s0 = (((w15 >> 7) | (w15 << 25)) ^ ((w15 >> 18) | (w15 << 14)) ^ (w15 >> 3)) & 4294967295 in
+  let s1 = (((w2 >> 17) | (w2 << 15)) ^ ((w2 >> 19) | (w2 << 13)) ^ (w2 >> 10)) & 4294967295 in
   let w = (rd64(b, 512 + (i - 16) * 8) + s0 + rd64(b, 512 + (i - 7) * 8) + s1) & 4294967295 in
   wr64(b, 512 + i * 8, w) != 999999999 ? b : b;
 
@@ -329,10 +337,10 @@ effect(mmap)
 fn sha_round(b:int, i:int) -> int =
   let a = rd64(b, 320) in let bb = rd64(b, 328) in let c = rd64(b, 336) in let d = rd64(b, 344) in
   let e = rd64(b, 352) in let f = rd64(b, 360) in let g = rd64(b, 368) in let h = rd64(b, 376) in
-  let S1 = (ror32(e, 6) ^ ror32(e, 11) ^ ror32(e, 25)) & 4294967295 in
+  let S1 = (((e >> 6) | (e << 26)) ^ ((e >> 11) | (e << 21)) ^ ((e >> 25) | (e << 7))) & 4294967295 in
   let ch = ((e & f) ^ ((e ^ 4294967295) & g)) & 4294967295 in
-  let t1 = (h + S1 + ch + sha256_k(i) + rd64(b, 512 + i * 8)) & 4294967295 in
-  let S0 = (ror32(a, 2) ^ ror32(a, 13) ^ ror32(a, 22)) & 4294967295 in
+  let t1 = (h + S1 + ch + rd64(b, 19000 + i * 8) + rd64(b, 512 + i * 8)) & 4294967295 in
+  let S0 = (((a >> 2) | (a << 30)) ^ ((a >> 13) | (a << 19)) ^ ((a >> 22) | (a << 10))) & 4294967295 in
   let maj = ((a & bb) ^ (a & c) ^ (bb & c)) & 4294967295 in
   let t2 = (S0 + maj) & 4294967295 in
   let z = wr64(b, 376, g) + wr64(b, 368, f) + wr64(b, 360, e) + wr64(b, 352, (d + t1) & 4294967295) +
@@ -850,8 +858,7 @@ fn cref_inner_entry(b:int, _k:int) -> int =
 
 effect(mmap, openat, fstat, getdents64, read, close)
 fn cref_inner_loop(b:int, _k:int) -> int =
-  let err = rd64(b, 2272) in
-  err != 0 ? b :
+  (rd64(b, 2272) != 0 || rd64(b, 2264) != 0) ? b :
   (let n2 = sys_getdents64(rd64(b, 2232), b + 49152, 16384) in
    n2 <= 0 ? (wr64(b, 2264, 1) != 999999999 ? b : b) :
    (let z = wr64(b, 2240, n2) + wr64(b, 2248, 0) + wr64(b, 2264, 0) in
@@ -1330,15 +1337,43 @@ fn cmd_diff(b:int) -> int =
 
 // Emit sorted G_REFS into G_SNAP (1310720)
 // Scalar 2504 = snap_pos
+// Phase 3.4: fast 8-byte SHA64 append + adaptive short-cap cstr append
+effect(mmap)
+fn buf_app_sha64_fast(b:int, dst:int, pos:int, src:int, cap:int) -> int =
+  pos + 64 > cap ? buf_app_bytes(b, dst, pos, src, 64, cap) :
+  (let d = dst + pos in
+   let z0 = wr64(b, d, rd64(b, src)) in
+   let z1 = z0 != 999999999 ? wr64(b, d + 8, rd64(b, src + 8)) : 0 in
+   let z2 = z1 != 999999999 ? wr64(b, d + 16, rd64(b, src + 16)) : 0 in
+   let z3 = z2 != 999999999 ? wr64(b, d + 24, rd64(b, src + 24)) : 0 in
+   let z4 = z3 != 999999999 ? wr64(b, d + 32, rd64(b, src + 32)) : 0 in
+   let z5 = z4 != 999999999 ? wr64(b, d + 40, rd64(b, src + 40)) : 0 in
+   let z6 = z5 != 999999999 ? wr64(b, d + 48, rd64(b, src + 48)) : 0 in
+   let z7 = z6 != 999999999 ? wr64(b, d + 56, rd64(b, src + 56)) : 0 in
+   let z8 = z7 != 999999999 ? buf_set_byte(b, d + 64, 0) : 0 in
+   z8 != 999999999 ? (pos + 64) : (pos + 64));
+
+effect(mmap)
+fn slen_fast(b:int, src:int) -> int =
+  let b15 = buf_byte(b, src + 15) in
+  b15 == 0 ? slen_at(b, src, 16) :
+  (buf_byte(b, src + 31) == 0 ? slen_at(b, src, 32) :
+   (buf_byte(b, src + 63) == 0 ? slen_at(b, src, 64) : slen_at(b, src, 512)));
+
+effect(mmap)
+fn buf_app_cstr_fast(b:int, dst:int, pos:int, src:int, cap:int) -> int =
+  let len = slen_fast(b, src) in
+  buf_app_bytes(b, dst, pos, src, len, cap);
+
 effect(mmap)
 fn snap_emit_row(b:int, i:int) -> int =
   let pos = rd64(b, 2504) in
   let ent = 6553600 + i * 320 in
-  let p1 = buf_app_cstr(b, 1310720, pos, ent + 144, 1048000) in
+  let p1 = buf_app_cstr_fast(b, 1310720, pos, ent + 144, 1048000) in
   let p2 = buf_app_u8(b, 1310720, p1, 9, 1048000) in
-  let p3 = buf_app_bytes(b, 1310720, p2, ent, 64, 1048000) in
+  let p3 = buf_app_sha64_fast(b, 1310720, p2, ent, 1048000) in
   let p4 = buf_app_u8(b, 1310720, p3, 9, 1048000) in
-  let p5 = buf_app_bytes(b, 1310720, p4, ent + 72, 64, 1048000) in
+  let p5 = buf_app_sha64_fast(b, 1310720, p4, ent + 72, 1048000) in
   let p6 = buf_app_u8(b, 1310720, p5, 10, 1048570) in
   wr64(b, 2504, p6) != 999999999 ? b : b;
 
@@ -1348,9 +1383,10 @@ effect(mmap)
 fn sums_emit_row(b:int, i:int) -> int =
   let pos = rd64(b, 2504) in
   let ent = 6553600 + i * 320 in
-  let p1 = buf_app_bytes(b, 1310720, pos, ent, 64, 1048000) in
-  let p2 = buf_app_cstr(b, 1310720, p1, 17879, 1048000) in
-  let p3 = buf_app_cstr(b, 1310720, p2, ent + 144, 1048000) in
+  let p1 = buf_app_sha64_fast(b, 1310720, pos, ent, 1048000) in
+  let p2a = buf_app_u8(b, 1310720, p1, 32, 1048000) in
+  let p2 = buf_app_u8(b, 1310720, p2a, 32, 1048000) in
+  let p3 = buf_app_cstr_fast(b, 1310720, p2, ent + 144, 1048000) in
   let p4 = buf_app_u8(b, 1310720, p3, 10, 1048570) in
   wr64(b, 2504, p4) != 999999999 ? b : b;
 
@@ -1367,7 +1403,7 @@ fn idx_emit_row(b:int, i:int) -> int =
   let pos = rd64(b, 2512) in
   let ent = 6553600 + i * 320 in
   let sym_off = ent + 144 in
-  let symlen = slen_at(b, sym_off, 160) in
+  let symlen = slen_fast(b, sym_off) in
   let z0 = wr64(b, 2680, sym_off) + wr64(b, 2688, -1) in
   let b1 = (z0 != 999999999 && symlen > 0) ? iterate(mod_split_step, symlen, b) : b in
   let dot = rd64(b1, 2688) in
@@ -1378,14 +1414,14 @@ fn idx_emit_row(b:int, i:int) -> int =
   let fd = openat_ro_nf(b4, 8704) in
   let sz = fd >= 0 ? (let s = fstat_size(b4, fd) in let c0 = sys_close(fd) in (c0 >= -999999999 ? s : 0)) : 0 in
   let sz_ok = sz >= 0 ? sz : 0 in
-  let p1 = buf_app_cstr(b4, 3407872, pos, sym_off, 1048000) in
+  let p1 = buf_app_bytes(b4, 3407872, pos, sym_off, symlen, 1048000) in
   let p2 = buf_app_u8(b4, 3407872, p1, 9, 1048000) in
   let p3 = dot > 0 ? buf_app_bytes(b4, 3407872, p2, sym_off, dot, 1048000) :
-                     buf_app_cstr(b4, 3407872, p2, 17882, 1048000) in
+                     buf_app_cstr_fast(b4, 3407872, p2, 17882, 1048000) in
   let p4 = buf_app_u8(b4, 3407872, p3, 9, 1048000) in
-  let p5 = buf_app_bytes(b4, 3407872, p4, ent, 64, 1048000) in
+  let p5 = buf_app_sha64_fast(b4, 3407872, p4, ent, 1048000) in
   let p6 = buf_app_u8(b4, 3407872, p5, 9, 1048000) in
-  let p7 = buf_app_bytes(b4, 3407872, p6, ent + 72, 64, 1048000) in
+  let p7 = buf_app_sha64_fast(b4, 3407872, p6, ent + 72, 1048000) in
   let p8 = buf_app_u8(b4, 3407872, p7, 9, 1048000) in
   let p9 = buf_append_i64(b4, 3407872, p8, sz_ok) in
   let p10 = buf_app_u8(b4, 3407872, p9, 10, 1048570) in
@@ -1608,6 +1644,193 @@ fn p33_put_s_cmds(b:int) -> int =
   (z6 != 999999999 && buf_set_byte(b7, 18090, 0) != 999999999) ? b7 : b7;
 
 effect(mmap)
+fn p34_put_401a(b:int) -> int =
+  let z0 = buf_set_byte(b, 18800, 116) in
+  let z1 = z0 != 999999999 ? buf_set_byte(b, 18801, 111) : 0 in
+  let z2 = z1 != 999999999 ? buf_set_byte(b, 18802, 97) : 0 in
+  let z3 = z2 != 999999999 ? buf_set_byte(b, 18803, 95) : 0 in
+  let z4 = z3 != 999999999 ? buf_set_byte(b, 18804, 116) : 0 in
+  let z5 = z4 != 999999999 ? buf_set_byte(b, 18805, 120) : 0 in
+  let z6 = z5 != 999999999 ? buf_set_byte(b, 18806, 95) : 0 in
+  let z7 = z6 != 999999999 ? buf_set_byte(b, 18807, 108) : 0 in
+  let z8 = z7 != 999999999 ? buf_set_byte(b, 18808, 111) : 0 in
+  let z9 = z8 != 999999999 ? buf_set_byte(b, 18809, 99) : 0 in
+  let z10 = z9 != 999999999 ? buf_set_byte(b, 18810, 107) : 0 in
+  let z11 = z10 != 999999999 ? buf_set_byte(b, 18811, 95) : 0 in
+  let z12 = z11 != 999999999 ? buf_set_byte(b, 18812, 111) : 0 in
+  let z13 = z12 != 999999999 ? buf_set_byte(b, 18813, 107) : 0 in
+  let z14 = z13 != 999999999 ? buf_set_byte(b, 18814, 0) : 0 in
+  z14 != 999999999 ? b : b;
+
+effect(mmap)
+fn p34_put_401b(b:int) -> int =
+  let z0 = buf_set_byte(b, 18824, 108) in
+  let z1 = z0 != 999999999 ? buf_set_byte(b, 18825, 111) : 0 in
+  let z2 = z1 != 999999999 ? buf_set_byte(b, 18826, 99) : 0 in
+  let z3 = z2 != 999999999 ? buf_set_byte(b, 18827, 107) : 0 in
+  let z4 = z3 != 999999999 ? buf_set_byte(b, 18828, 95) : 0 in
+  let z5 = z4 != 999999999 ? buf_set_byte(b, 18829, 101) : 0 in
+  let z6 = z5 != 999999999 ? buf_set_byte(b, 18830, 112) : 0 in
+  let z7 = z6 != 999999999 ? buf_set_byte(b, 18831, 111) : 0 in
+  let z8 = z7 != 999999999 ? buf_set_byte(b, 18832, 99) : 0 in
+  let z9 = z8 != 999999999 ? buf_set_byte(b, 18833, 104) : 0 in
+  let z10 = z9 != 999999999 ? buf_set_byte(b, 18834, 0) : 0 in
+  z10 != 999999999 ? b : b;
+
+effect(mmap)
+fn p34_put_501a(b:int) -> int =
+  let z0 = buf_set_byte(b, 18840, 116) in
+  let z1 = z0 != 999999999 ? buf_set_byte(b, 18841, 111) : 0 in
+  let z2 = z1 != 999999999 ? buf_set_byte(b, 18842, 97) : 0 in
+  let z3 = z2 != 999999999 ? buf_set_byte(b, 18843, 95) : 0 in
+  let z4 = z3 != 999999999 ? buf_set_byte(b, 18844, 112) : 0 in
+  let z5 = z4 != 999999999 ? buf_set_byte(b, 18845, 100) : 0 in
+  let z6 = z5 != 999999999 ? buf_set_byte(b, 18846, 102) : 0 in
+  let z7 = z6 != 999999999 ? buf_set_byte(b, 18847, 95) : 0 in
+  let z8 = z7 != 999999999 ? buf_set_byte(b, 18848, 98) : 0 in
+  let z9 = z8 != 999999999 ? buf_set_byte(b, 18849, 105) : 0 in
+  let z10 = z9 != 999999999 ? buf_set_byte(b, 18850, 110) : 0 in
+  let z11 = z10 != 999999999 ? buf_set_byte(b, 18851, 100) : 0 in
+  let z12 = z11 != 999999999 ? buf_set_byte(b, 18852, 105) : 0 in
+  let z13 = z12 != 999999999 ? buf_set_byte(b, 18853, 110) : 0 in
+  let z14 = z13 != 999999999 ? buf_set_byte(b, 18854, 103) : 0 in
+  let z15 = z14 != 999999999 ? buf_set_byte(b, 18855, 95) : 0 in
+  let z16 = z15 != 999999999 ? buf_set_byte(b, 18856, 111) : 0 in
+  let z17 = z16 != 999999999 ? buf_set_byte(b, 18857, 107) : 0 in
+  let z18 = z17 != 999999999 ? buf_set_byte(b, 18858, 0) : 0 in
+  z18 != 999999999 ? b : b;
+
+effect(mmap)
+fn p34_put_501b(b:int) -> int =
+  let z0 = buf_set_byte(b, 18864, 120) in
+  let z1 = z0 != 999999999 ? buf_set_byte(b, 18865, 114) : 0 in
+  let z2 = z1 != 999999999 ? buf_set_byte(b, 18866, 101) : 0 in
+  let z3 = z2 != 999999999 ? buf_set_byte(b, 18867, 102) : 0 in
+  let z4 = z3 != 999999999 ? buf_set_byte(b, 18868, 95) : 0 in
+  let z5 = z4 != 999999999 ? buf_set_byte(b, 18869, 104) : 0 in
+  let z6 = z5 != 999999999 ? buf_set_byte(b, 18870, 97) : 0 in
+  let z7 = z6 != 999999999 ? buf_set_byte(b, 18871, 115) : 0 in
+  let z8 = z7 != 999999999 ? buf_set_byte(b, 18872, 104) : 0 in
+  let z9 = z8 != 999999999 ? buf_set_byte(b, 18873, 0) : 0 in
+  z9 != 999999999 ? b : b;
+
+effect(mmap)
+fn p34_put_601a(b:int) -> int =
+  let z0 = buf_set_byte(b, 18880, 116) in
+  let z1 = z0 != 999999999 ? buf_set_byte(b, 18881, 111) : 0 in
+  let z2 = z1 != 999999999 ? buf_set_byte(b, 18882, 97) : 0 in
+  let z3 = z2 != 999999999 ? buf_set_byte(b, 18883, 95) : 0 in
+  let z4 = z3 != 999999999 ? buf_set_byte(b, 18884, 115) : 0 in
+  let z5 = z4 != 999999999 ? buf_set_byte(b, 18885, 109) : 0 in
+  let z6 = z5 != 999999999 ? buf_set_byte(b, 18886, 116) : 0 in
+  let z7 = z6 != 999999999 ? buf_set_byte(b, 18887, 112) : 0 in
+  let z8 = z7 != 999999999 ? buf_set_byte(b, 18888, 95) : 0 in
+  let z9 = z8 != 999999999 ? buf_set_byte(b, 18889, 105) : 0 in
+  let z10 = z9 != 999999999 ? buf_set_byte(b, 18890, 109) : 0 in
+  let z11 = z10 != 999999999 ? buf_set_byte(b, 18891, 97) : 0 in
+  let z12 = z11 != 999999999 ? buf_set_byte(b, 18892, 112) : 0 in
+  let z13 = z12 != 999999999 ? buf_set_byte(b, 18893, 95) : 0 in
+  let z14 = z13 != 999999999 ? buf_set_byte(b, 18894, 111) : 0 in
+  let z15 = z14 != 999999999 ? buf_set_byte(b, 18895, 107) : 0 in
+  let z16 = z15 != 999999999 ? buf_set_byte(b, 18896, 0) : 0 in
+  z16 != 999999999 ? b : b;
+
+effect(mmap)
+fn p34_put_601b(b:int) -> int =
+  let z0 = buf_set_byte(b, 18904, 73) in
+  let z1 = z0 != 999999999 ? buf_set_byte(b, 18905, 110) : 0 in
+  let z2 = z1 != 999999999 ? buf_set_byte(b, 18906, 45) : 0 in
+  let z3 = z2 != 999999999 ? buf_set_byte(b, 18907, 82) : 0 in
+  let z4 = z3 != 999999999 ? buf_set_byte(b, 18908, 101) : 0 in
+  let z5 = z4 != 999999999 ? buf_set_byte(b, 18909, 112) : 0 in
+  let z6 = z5 != 999999999 ? buf_set_byte(b, 18910, 108) : 0 in
+  let z7 = z6 != 999999999 ? buf_set_byte(b, 18911, 121) : 0 in
+  let z8 = z7 != 999999999 ? buf_set_byte(b, 18912, 45) : 0 in
+  let z9 = z8 != 999999999 ? buf_set_byte(b, 18913, 84) : 0 in
+  let z10 = z9 != 999999999 ? buf_set_byte(b, 18914, 111) : 0 in
+  let z11 = z10 != 999999999 ? buf_set_byte(b, 18915, 0) : 0 in
+  z11 != 999999999 ? b : b;
+
+effect(mmap)
+fn p34_put_all(b:int) -> int =
+  let b1 = p34_put_401a(b) in
+  let b2 = p34_put_401b(b1) in
+  let b3 = p34_put_501a(b2) in
+  let b4 = p34_put_501b(b3) in
+  let b5 = p34_put_601a(b4) in
+  p34_put_601b(b5);
+
+effect(mmap)
+fn p34_lit_inv_tx(b:int) -> int =
+  let o0 = p33_out_u8(b, 116) in
+  let o1 = p33_out_u8(o0, 120) in
+  let o2 = p33_out_u8(o1, 95) in
+  let o3 = p33_out_u8(o2, 119) in
+  let o4 = p33_out_u8(o3, 97) in
+  let o5 = p33_out_u8(o4, 108) in
+  let o6 = p33_out_u8(o5, 95) in
+  let o7 = p33_out_u8(o6, 108) in
+  let o8 = p33_out_u8(o7, 111) in
+  let o9 = p33_out_u8(o8, 99) in
+  let o10 = p33_out_u8(o9, 107) in
+  let o11 = p33_out_u8(o10, 95) in
+  let o12 = p33_out_u8(o11, 52) in
+  let o13 = p33_out_u8(o12, 48) in
+  let o14 = p33_out_u8(o13, 49) in
+  let o15 = p33_out_u8(o14, 95) in
+  let o16 = p33_out_u8(o15, 52) in
+  let o17 = p33_out_u8(o16, 48) in
+  let o18 = p33_out_u8(o17, 51) in
+  o18;
+
+effect(mmap)
+fn p34_lit_inv_pdf(b:int) -> int =
+  let o0 = p33_out_u8(b, 112) in
+  let o1 = p33_out_u8(o0, 100) in
+  let o2 = p33_out_u8(o1, 102) in
+  let o3 = p33_out_u8(o2, 95) in
+  let o4 = p33_out_u8(o3, 49) in
+  let o5 = p33_out_u8(o4, 52) in
+  let o6 = p33_out_u8(o5, 95) in
+  let o7 = p33_out_u8(o6, 98) in
+  let o8 = p33_out_u8(o7, 105) in
+  let o9 = p33_out_u8(o8, 110) in
+  let o10 = p33_out_u8(o9, 100) in
+  let o11 = p33_out_u8(o10, 105) in
+  let o12 = p33_out_u8(o11, 110) in
+  let o13 = p33_out_u8(o12, 103) in
+  let o14 = p33_out_u8(o13, 95) in
+  let o15 = p33_out_u8(o14, 53) in
+  let o16 = p33_out_u8(o15, 48) in
+  let o17 = p33_out_u8(o16, 49) in
+  let o18 = p33_out_u8(o17, 95) in
+  let o19 = p33_out_u8(o18, 53) in
+  let o20 = p33_out_u8(o19, 48) in
+  let o21 = p33_out_u8(o20, 52) in
+  o21;
+
+effect(mmap)
+fn p34_lit_inv_smtp(b:int) -> int =
+  let o0 = p33_out_u8(b, 115) in
+  let o1 = p33_out_u8(o0, 109) in
+  let o2 = p33_out_u8(o1, 116) in
+  let o3 = p33_out_u8(o2, 112) in
+  let o4 = p33_out_u8(o3, 95) in
+  let o5 = p33_out_u8(o4, 105) in
+  let o6 = p33_out_u8(o5, 109) in
+  let o7 = p33_out_u8(o6, 97) in
+  let o8 = p33_out_u8(o7, 112) in
+  let o9 = p33_out_u8(o8, 95) in
+  let o10 = p33_out_u8(o9, 54) in
+  let o11 = p33_out_u8(o10, 48) in
+  let o12 = p33_out_u8(o11, 49) in
+  let o13 = p33_out_u8(o12, 95) in
+  let o14 = p33_out_u8(o13, 54) in
+  let o15 = p33_out_u8(o14, 48) in
+  let o16 = p33_out_u8(o15, 52) in
+  o16;
+
+effect(mmap)
 fn p33_put_s_tags(b:int) -> int =
   let b1 = p33_put_str(b, 18704, 116, 111, 97, 95) in
   let b2 = buf_set_byte(b1, 18708, 0) != 999999999 ? b1 : b1 in
@@ -1641,7 +1864,8 @@ fn init_p33_strs(b:int) -> int =
   let b3 = p33_put_s_tol(b2) in
   let b4 = p33_put_s_toa(b3) in
   let b5 = p33_put_s_cmds(b4) in
-  let b6 = p33_put_s_tags(b5) in
+  let b6a = p33_put_s_tags(b5) in
+  let b6 = p34_put_all(b6a) in
   b6;
 
 // Substring match at exact offset: does buf[off .. off+plen) == buf[pat .. pat+plen)?
@@ -1763,7 +1987,13 @@ fn check_business_invariants(b:int, act_len:int, prop_len:int) -> int =
    (p33_check_one_inv(b, act_len, prop_len, 18012, 9) != 0 ? 2 :
     (p33_check_one_inv(b, act_len, prop_len, 18024, 4) != 0 ? 3 :
      (p33_check_one_inv(b, act_len, prop_len, 18048, 9) != 0 ? 3 :
-      (p33_check_one_inv(b, act_len, prop_len, 18032, 13) != 0 ? 4 : 0)))));
+      (p33_check_one_inv(b, act_len, prop_len, 18032, 13) != 0 ? 4 :
+       (p33_check_one_inv(b, act_len, prop_len, 18800, 14) != 0 ? 5 :
+        (p33_check_one_inv(b, act_len, prop_len, 18824, 10) != 0 ? 5 :
+         (p33_check_one_inv(b, act_len, prop_len, 18840, 18) != 0 ? 6 :
+          (p33_check_one_inv(b, act_len, prop_len, 18864, 9) != 0 ? 6 :
+           (p33_check_one_inv(b, act_len, prop_len, 18880, 16) != 0 ? 7 :
+            (p33_check_one_inv(b, act_len, prop_len, 18904, 11) != 0 ? 7 : 0)))))))))));
 
 
 
@@ -2341,26 +2571,93 @@ fn p33_lit_imp_invs_on(b:int) -> int =
   let o82 = p33_out_u8(o81, 49) in
   let o83 = p33_out_u8(o82, 53) in
   let o84 = p33_out_u8(o83, 34) in
-  let o85 = p33_out_u8(o84, 93) in
-  let o86 = p33_out_u8(o85, 44) in
-  let o87 = p33_out_u8(o86, 34) in
-  let o88 = p33_out_u8(o87, 102) in
-  let o89 = p33_out_u8(o88, 97) in
-  let o90 = p33_out_u8(o89, 105) in
-  let o91 = p33_out_u8(o90, 108) in
-  let o92 = p33_out_u8(o91, 95) in
-  let o93 = p33_out_u8(o92, 99) in
+  let o85 = p33_out_u8(o84, 44) in
+  let o86 = p33_out_u8(o85, 34) in
+  let o87 = p33_out_u8(o86, 116) in
+  let o88 = p33_out_u8(o87, 120) in
+  let o89 = p33_out_u8(o88, 95) in
+  let o90 = p33_out_u8(o89, 119) in
+  let o91 = p33_out_u8(o90, 97) in
+  let o92 = p33_out_u8(o91, 108) in
+  let o93 = p33_out_u8(o92, 95) in
   let o94 = p33_out_u8(o93, 108) in
   let o95 = p33_out_u8(o94, 111) in
-  let o96 = p33_out_u8(o95, 115) in
-  let o97 = p33_out_u8(o96, 101) in
-  let o98 = p33_out_u8(o97, 100) in
-  let o99 = p33_out_u8(o98, 34) in
-  let o100 = p33_out_u8(o99, 58) in
+  let o96 = p33_out_u8(o95, 99) in
+  let o97 = p33_out_u8(o96, 107) in
+  let o98 = p33_out_u8(o97, 95) in
+  let o99 = p33_out_u8(o98, 52) in
+  let o100 = p33_out_u8(o99, 48) in
   let o101 = p33_out_u8(o100, 49) in
-  let o102 = p33_out_u8(o101, 125) in
-  let o103 = p33_out_u8(o102, 10) in
-  o103;
+  let o102 = p33_out_u8(o101, 95) in
+  let o103 = p33_out_u8(o102, 52) in
+  let o104 = p33_out_u8(o103, 48) in
+  let o105 = p33_out_u8(o104, 51) in
+  let o106 = p33_out_u8(o105, 34) in
+  let o107 = p33_out_u8(o106, 44) in
+  let o108 = p33_out_u8(o107, 34) in
+  let o109 = p33_out_u8(o108, 112) in
+  let o110 = p33_out_u8(o109, 100) in
+  let o111 = p33_out_u8(o110, 102) in
+  let o112 = p33_out_u8(o111, 95) in
+  let o113 = p33_out_u8(o112, 49) in
+  let o114 = p33_out_u8(o113, 52) in
+  let o115 = p33_out_u8(o114, 95) in
+  let o116 = p33_out_u8(o115, 98) in
+  let o117 = p33_out_u8(o116, 105) in
+  let o118 = p33_out_u8(o117, 110) in
+  let o119 = p33_out_u8(o118, 100) in
+  let o120 = p33_out_u8(o119, 105) in
+  let o121 = p33_out_u8(o120, 110) in
+  let o122 = p33_out_u8(o121, 103) in
+  let o123 = p33_out_u8(o122, 95) in
+  let o124 = p33_out_u8(o123, 53) in
+  let o125 = p33_out_u8(o124, 48) in
+  let o126 = p33_out_u8(o125, 49) in
+  let o127 = p33_out_u8(o126, 95) in
+  let o128 = p33_out_u8(o127, 53) in
+  let o129 = p33_out_u8(o128, 48) in
+  let o130 = p33_out_u8(o129, 52) in
+  let o131 = p33_out_u8(o130, 34) in
+  let o132 = p33_out_u8(o131, 44) in
+  let o133 = p33_out_u8(o132, 34) in
+  let o134 = p33_out_u8(o133, 115) in
+  let o135 = p33_out_u8(o134, 109) in
+  let o136 = p33_out_u8(o135, 116) in
+  let o137 = p33_out_u8(o136, 112) in
+  let o138 = p33_out_u8(o137, 95) in
+  let o139 = p33_out_u8(o138, 105) in
+  let o140 = p33_out_u8(o139, 109) in
+  let o141 = p33_out_u8(o140, 97) in
+  let o142 = p33_out_u8(o141, 112) in
+  let o143 = p33_out_u8(o142, 95) in
+  let o144 = p33_out_u8(o143, 54) in
+  let o145 = p33_out_u8(o144, 48) in
+  let o146 = p33_out_u8(o145, 49) in
+  let o147 = p33_out_u8(o146, 95) in
+  let o148 = p33_out_u8(o147, 54) in
+  let o149 = p33_out_u8(o148, 48) in
+  let o150 = p33_out_u8(o149, 52) in
+  let o151 = p33_out_u8(o150, 34) in
+  let o152 = p33_out_u8(o151, 93) in
+  let o153 = p33_out_u8(o152, 44) in
+  let o154 = p33_out_u8(o153, 34) in
+  let o155 = p33_out_u8(o154, 102) in
+  let o156 = p33_out_u8(o155, 97) in
+  let o157 = p33_out_u8(o156, 105) in
+  let o158 = p33_out_u8(o157, 108) in
+  let o159 = p33_out_u8(o158, 95) in
+  let o160 = p33_out_u8(o159, 99) in
+  let o161 = p33_out_u8(o160, 108) in
+  let o162 = p33_out_u8(o161, 111) in
+  let o163 = p33_out_u8(o162, 115) in
+  let o164 = p33_out_u8(o163, 101) in
+  let o165 = p33_out_u8(o164, 100) in
+  let o166 = p33_out_u8(o165, 34) in
+  let o167 = p33_out_u8(o166, 58) in
+  let o168 = p33_out_u8(o167, 49) in
+  let o169 = p33_out_u8(o168, 125) in
+  let o170 = p33_out_u8(o169, 10) in
+  o170;
 
 effect(mmap)
 fn p33_lit_imp_invs_off(b:int) -> int =
@@ -2416,7 +2713,10 @@ fn emit_invariant_conflict(b:int, inv_id:int) -> int =
   let bo3 = p33_lit_inv_m1(bo2) in
   let bo4 = inv_id == 1 ? p33_lit_inv_tax(bo3) :
             (inv_id == 2 ? p33_lit_inv_rate(bo3) :
-             (inv_id == 3 ? p33_lit_inv_tol(bo3) : p33_lit_inv_toa(bo3))) in
+             (inv_id == 3 ? p33_lit_inv_tol(bo3) :
+              (inv_id == 4 ? p33_lit_inv_toa(bo3) :
+               (inv_id == 5 ? p34_lit_inv_tx(bo3) :
+                (inv_id == 6 ? p34_lit_inv_pdf(bo3) : p34_lit_inv_smtp(bo3)))))) in
   let bo5 = p33_lit_inv_m2(bo4) in
   let bo6 = out_cstr(bo5, 13184) in
   let bo7 = p33_lit_inv_m3(bo6) in
@@ -2677,7 +2977,7 @@ fn cmd_serve(b:int) -> int =
 
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
 fn dispatch_main(b:int) -> int =
-  let b0 = init_p33_strs(init_serve_strs(init_pool(b))) in
+  let b0 = init_sha256_k(init_p33_strs(init_serve_strs(init_pool(b)))) in
   let argc = cli_argc() in
   argc < 2 ?
     (let rc = write_all(b0, 1, 16894, 299) in rc >= -999999999 ? 0 : 0) :
