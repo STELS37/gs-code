@@ -1,3 +1,4 @@
+import std/arena
 // Minimal deterministic zero-libc ints_get / ints_set / ints_len lowering contract
 // Backed by std/arena.gs k_get_u64_le / k_put_u64_le (8-byte word stride, bounds-checked).
 // Region layout: word 0 = len (>=0), word 1+i = element i.

@@ -6,8 +6,6 @@
 // Reuses std/{hkdf,hmac,sha256,chacha20,poly1305,tls_record,x509_tbs} read-only.
 // 88 deterministic checks, zero libc, MAGIC=0x54313347 ("T13G"), geo=10240,0,0,0,0,0,0,0.
 
-import std/hkdf
-import std/chacha20
 import std/poly1305
 import std/tls_record
 import std/x509_tbs
