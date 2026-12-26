@@ -4,6 +4,7 @@
 // Zero direct recursion (iterate-only), O_NOFOLLOW=0x20000, zero libc, static ELF64 output.
 
 import std/sha256
+import std/slice
 
 fn ror32(x:int, n:int) -> int =
   let u = x & 4294967295 in
