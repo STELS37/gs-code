@@ -4176,7 +4176,7 @@
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "Pure-GS zero-libc ARM64 kernel SIGSYS harness validates fixed a64_cbz(0,7) fail-closed prologue and 7 lattice cBPF filters (exit/fs_ro/fs_rw/net_tcp/time/net_udp/tcp+udp) matching 16/16 live ARM64 Linux 6.12.107 SIGSYS proofs (25/25 total with mem+fs_dir+proc)"
+        "description": "Pure-GS zero-libc ARM64 kernel SIGSYS harness validates fixed a64_cbz(0,7) fail-closed prologue and 8 lattice cBPF filters (exit/fs_ro openat O_RDONLY-only/fs_rw/net_tcp/time/net_udp/tcp+udp/epoll) matching pipeline mask&0x643 and &15 BPF-arg checks"
       },
       "real_failures": [
         "a64_cbz_branch_regression",

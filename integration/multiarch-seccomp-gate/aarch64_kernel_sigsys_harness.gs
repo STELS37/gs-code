@@ -59,12 +59,13 @@ effect(mmap) fn kh_allow(b:int, off:int, nr:int) -> int =
   let o1 = kh_insn(b, off, 21, 0, 1, nr) in
   kh_insn(b, o1, 6, 0, 0, kh_ret_allow());
 
-effect(mmap) fn kh_allow_socktype(b:int, off:int, nr:int, stype:int) -> int =
+effect(mmap) fn kh_allow_socktype(b:int, off:int, nr:int, arg_off:int, mask_k:int, val_k:int) -> int =
   let o1 = kh_insn(b, off, 21, 0, 4, nr) in
-  let o2 = kh_insn(b, o1, 32, 0, 0, 24) in
-  let o3 = kh_insn(b, o2, 21, 0, 1, stype) in
-  let o4 = kh_insn(b, o3, 6, 0, 0, kh_ret_allow()) in
-  kh_insn(b, o4, 32, 0, 0, 0);
+  let o2 = kh_insn(b, o1, 32, 0, 0, arg_off) in
+  let o3 = kh_insn(b, o2, 84, 0, 0, mask_k) in
+  let o4 = kh_insn(b, o3, 21, 0, 1, val_k) in
+  let o5 = kh_insn(b, o4, 6, 0, 0, kh_ret_allow()) in
+  kh_insn(b, o5, 32, 0, 0, 0);
 
 effect(mmap) fn kh_build_bpf(b:int, base:int, mask:int) -> int =
   let o0 = kh_insn(b, base, 32, 0, 0, 4) in
@@ -72,12 +73,14 @@ effect(mmap) fn kh_build_bpf(b:int, base:int, mask:int) -> int =
   let o2 = kh_insn(b, o1, 6, 0, 0, kh_ret_kill()) in
   let o3 = kh_insn(b, o2, 32, 0, 0, 0) in
   let o4 = (mask & 4) != 0 ? kh_allow(b, kh_allow(b, o3, 94), 93) : o3 in
-  let o5 = (mask & 16) != 0 ? kh_allow(b, kh_allow(b, kh_allow(b, o4, 56), 57), 80) : o4 in
+  let o5a = (mask & 16) != 0 && (mask & 32) == 0 ? kh_allow_socktype(b, o4, 56, 32, 1603, 0) : ((mask & 16) != 0 ? kh_allow(b, o4, 56) : o4) in
+  let o5 = (mask & 16) != 0 ? kh_allow(b, kh_allow(b, o5a, 57), 80) : o4 in
   let o6 = (mask & 32) != 0 ? kh_allow(b, o5, 82) : o5 in
-  let o7 = (mask & 64) != 0 ? kh_allow(b, kh_allow(b, kh_allow(b, kh_allow(b, kh_allow_socktype(b, o6, 198, 1), 200), 201), 242), 208) : o6 in
-  let o8 = (mask & 512) != 0 ? kh_allow(b, kh_allow(b, kh_allow_socktype(b, o7, 198, 2), 200), 208) : o7 in
+  let o7 = (mask & 64) != 0 ? kh_allow(b, kh_allow(b, kh_allow(b, kh_allow(b, kh_allow_socktype(b, o6, 198, 24, 15, 1), 200), 201), 242), 208) : o6 in
+  let o8 = (mask & 512) != 0 ? kh_allow(b, kh_allow(b, kh_allow_socktype(b, o7, 198, 24, 15, 2), 200), 208) : o7 in
   let o9 = (mask & 128) != 0 ? kh_allow(b, o8, 113) : o8 in
-  kh_insn(b, o9, 6, 0, 0, kh_ret_kill());
+  let o10 = (mask & 256) != 0 ? kh_allow(b, kh_allow(b, kh_allow(b, o9, 20), 21), 22) : o9 in
+  kh_insn(b, o10, 6, 0, 0, kh_ret_kill());
 
 effect(mmap) fn kh_emit_prologue(b:int, off:int, fprog_va:int) -> int =
   let o0 = kh_p32(b, off, kh_mz(8, 167)) in
@@ -156,14 +159,15 @@ fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(4096) in
   let outb = mem + 2048 in
   let c0 = kh_emit_and_check_mask(mem, 4, 9) in     // exit only
-  let c1 = kh_emit_and_check_mask(mem, 20, 15) in   // fs_ro
-  let c2 = kh_emit_and_check_mask(mem, 52, 17) in   // fs_rw
-  let c3 = kh_emit_and_check_mask(mem, 68, 22) in   // net_tcp (SOCK_STREAM)
+  let c1 = kh_emit_and_check_mask(mem, 20, 19) in   // fs_ro (openat O_RDONLY only)
+  let c2 = kh_emit_and_check_mask(mem, 52, 17) in   // fs_rw (openat all flags)
+  let c3 = kh_emit_and_check_mask(mem, 68, 23) in   // net_tcp (SOCK_STREAM)
   let c4 = kh_emit_and_check_mask(mem, 132, 11) in  // time
-  let c5 = kh_emit_and_check_mask(mem, 516, 18) in  // net_udp (SOCK_DGRAM)
-  let c6 = kh_emit_and_check_mask(mem, 580, 31) in  // net_tcp | net_udp
-  let score = c0 + c1 + c2 + c3 + c4 + c5 + c6 in
-  (score == 7 && argc_dummy >= 0) ? (
+  let c5 = kh_emit_and_check_mask(mem, 516, 19) in  // net_udp (SOCK_DGRAM)
+  let c6 = kh_emit_and_check_mask(mem, 580, 33) in  // net_tcp | net_udp
+  let c7 = kh_emit_and_check_mask(mem, 260, 15) in  // epoll
+  let score = c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 in
+  (score == 8 && argc_dummy >= 0) ? (
     let olen = kh_write_ok(outb) in
     let _w = sys_write(1, outb, olen) in
     0
