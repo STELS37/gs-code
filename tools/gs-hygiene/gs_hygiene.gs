@@ -925,7 +925,262 @@ fn is_scan_net_timeout(p:int) -> int =
 
 fn w34_rob_is_all_prof(p:int, n:int) -> int = 0;
 
-effect(openat, read, getdents64, close, write, mmap, exit_group) fn main(argc_dummy:int) -> int =
+
+// ============================================================================
+// --state-orphan-gc: pure-GS zero-libc replacement for state-orphan-gc-gs.sh
+// Scans <dir> for .*.tmp / .*.tmp.* regular root-owned files with age >= min_age
+// Fixes live script bug where literal "age=s" was emitted instead of age=<n>s.
+// Scratch region inside 4 MiB st buffer (offset 3145728 = 3 MiB):
+//   +0     (16 B):   timespec for clock_gettime(CLOCK_REALTIME)
+//   +16    (256 B):  struct stat for lstat
+//   +272   (512 B):  dir_buf (NUL-terminated, max 511 B)
+//   +784   (1024 B): full_path (<dir>/<name> NUL-terminated)
+//   +1808  (4096 B): getdents64 buffer
+//   +5904  (128 B):  u64 slots:
+//     0:dir_len 8:min_age 16:dry_run 24:now 32:cand 40:skip 48:removed
+//     56:fd 64:pos 72:nread 80:parse_err 88:expect_arg 96:done
+// ============================================================================
+
+/// Exact NUL-terminated match for --state-orphan-gc flag.
+fn is_state_orphan_gc(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 115 && ub(p, 3) == 116 &&
+   ub(p, 4) == 97 && ub(p, 5) == 116 && ub(p, 6) == 101 && ub(p, 7) == 45 &&
+   ub(p, 8) == 111 && ub(p, 9) == 114 && ub(p, 10) == 112 && ub(p, 11) == 104 &&
+   ub(p, 12) == 97 && ub(p, 13) == 110 && ub(p, 14) == 45 && ub(p, 15) == 103 &&
+   ub(p, 16) == 99 && ub(p, 17) == 0) ? 1 : 0;
+
+/// Exact NUL-terminated match for --dry-run flag.
+fn sogc_is_dry_run(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 100 && ub(p, 3) == 114 &&
+   ub(p, 4) == 121 && ub(p, 5) == 45 && ub(p, 6) == 114 && ub(p, 7) == 117 &&
+   ub(p, 8) == 110 && ub(p, 9) == 0) ? 1 : 0;
+
+/// Exact NUL-terminated match for --apply flag.
+fn sogc_is_apply(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 97 && ub(p, 3) == 112 &&
+   ub(p, 4) == 112 && ub(p, 5) == 108 && ub(p, 6) == 121 && ub(p, 7) == 0) ? 1 : 0;
+
+/// Exact NUL-terminated match for --dir flag.
+fn sogc_is_dir(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 100 && ub(p, 3) == 105 &&
+   ub(p, 4) == 114 && ub(p, 5) == 0) ? 1 : 0;
+
+/// Exact NUL-terminated match for --min-age flag.
+fn sogc_is_min_age(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 109 && ub(p, 3) == 105 &&
+   ub(p, 4) == 110 && ub(p, 5) == 45 && ub(p, 6) == 97 && ub(p, 7) == 103 &&
+   ub(p, 8) == 101 && ub(p, 9) == 0) ? 1 : 0;
+
+/// Copy one byte from source pointer encoded in state slot into destination buffer.
+effect(mmap) fn sogc_cp_step(acc:int, i:int, sc:int) -> int =
+  let dst = buf_u64(sc, 0) in
+  let src = buf_u64(sc, 8) in
+  let _w = buf_set_byte(dst, i, ub(src, i)) in
+  acc + (_w & 0);
+
+/// Copy len bytes from src into dst and append a NUL terminator.
+effect(mmap) fn sogc_copy_cstr(dst:int, src:int, len:int, sc:int) -> int =
+  let _c = buf_set_u64(sc, 0, dst) + buf_set_u64(sc, 8, src) in
+  let _l = len > 0 ? iterate(sogc_cp_step, len, 0, sc) : 0 in
+  let _z = buf_set_byte(dst, len, 0) in
+  len + ((_c + _l + _z) & 0);
+
+/// Strict decimal unsigned integer step returning -1 on any non-digit byte.
+effect(mmap) fn sogc_uint_step(acc:int, i:int, p:int) -> int =
+  acc < 0 ? acc : (
+    let c = ub(p, i) in
+    (c >= 48 && c <= 57) ? (acc * 10 + (c - 48)) : (0 - 1)
+  );
+
+/// Parse a NUL-terminated non-negative integer strictly (1..18 ASCII digits), or -1.
+effect(mmap) fn sogc_parse_uint_strict(p:int) -> int =
+  let l = bslice_cstr_len(p, 32) in
+  (l <= 0 || l > 18) ? (0 - 1) : iterate(sogc_uint_step, l, 0, p);
+
+/// Check whether basename[0..nlen-1] matches .*.tmp or .*.tmp.* at index i.
+effect(mmap) fn sogc_tmp_scan_step(found:int, i:int, cfg:int) -> int =
+  found != 0 ? 1 : (
+    let p = buf_u64(cfg, 0) in
+    let nlen = buf_u64(cfg, 8) in
+    let pos = i + 1 in
+    (pos + 4 <= nlen &&
+     ub(p, pos) == 46 && ub(p, pos + 1) == 116 && ub(p, pos + 2) == 109 && ub(p, pos + 3) == 112 &&
+     (pos + 4 == nlen || ub(p, pos + 4) == 46)) ? 1 : 0
+  );
+
+/// Returns 1 if basename matches .*.tmp or .*.tmp.* pattern, else 0.
+effect(mmap) fn sogc_is_orphan_name(p:int, nlen:int, cfg:int) -> int =
+  (nlen < 5 || ub(p, 0) != 46) ? 0 : (
+    let _c = buf_set_u64(cfg, 0, p) + buf_set_u64(cfg, 8, nlen) in
+    iterate(sogc_tmp_scan_step, nlen - 4, 0, cfg) + (_c & 0)
+  );
+
+/// Write default "/var/lib/server-storage-gc" directory path into dst and return length 26.
+effect(mmap) fn sogc_put_default_dir(dst:int) -> int =
+  let _0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 118) + buf_set_byte(dst, 2, 97) + buf_set_byte(dst, 3, 114) in
+  let _1 = buf_set_byte(dst, 4, 47) + buf_set_byte(dst, 5, 108) + buf_set_byte(dst, 6, 105) + buf_set_byte(dst, 7, 98) in
+  let _2 = buf_set_byte(dst, 8, 47) + buf_set_byte(dst, 9, 115) + buf_set_byte(dst, 10, 101) + buf_set_byte(dst, 11, 114) in
+  let _3 = buf_set_byte(dst, 12, 118) + buf_set_byte(dst, 13, 101) + buf_set_byte(dst, 14, 114) + buf_set_byte(dst, 15, 45) in
+  let _4 = buf_set_byte(dst, 16, 115) + buf_set_byte(dst, 17, 116) + buf_set_byte(dst, 18, 111) + buf_set_byte(dst, 19, 114) in
+  let _5 = buf_set_byte(dst, 20, 97) + buf_set_byte(dst, 21, 103) + buf_set_byte(dst, 22, 101) + buf_set_byte(dst, 23, 45) in
+  let _6 = buf_set_byte(dst, 24, 103) + buf_set_byte(dst, 25, 99) + buf_set_byte(dst, 26, 0) in
+  26 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0);
+
+/// Parse one CLI argument at index (i + 2) for --state-orphan-gc mode.
+effect(mmap) fn sogc_parse_arg_step(acc:int, i:int, base:int) -> int =
+  let slots = base + 5904 in
+  buf_u64(slots, 80) != 0 ? acc : (
+    let p = cli_argv_ptr(i + 2) in
+    let exp = buf_u64(slots, 88) in
+    exp == 1 ? (
+      let dl = bslice_cstr_len(p, 512) in
+      (dl <= 0 || dl >= 512) ? (acc + (buf_set_u64(slots, 80, 1) & 0)) : (
+        let _cp = sogc_copy_cstr(base + 272, p, dl, base + 6032) in
+        acc + ((buf_set_u64(slots, 0, dl) + buf_set_u64(slots, 88, 0) + _cp) & 0)
+      )
+    ) :
+    exp == 2 ? (
+      let v = sogc_parse_uint_strict(p) in
+      v < 0 ? (acc + (buf_set_u64(slots, 80, 1) & 0)) :
+      (acc + ((buf_set_u64(slots, 8, v) + buf_set_u64(slots, 88, 0)) & 0))
+    ) :
+    sogc_is_dry_run(p) == 1 ? (acc + (buf_set_u64(slots, 16, 1) & 0)) :
+    sogc_is_apply(p) == 1 ? (acc + (buf_set_u64(slots, 16, 0) & 0)) :
+    sogc_is_dir(p) == 1 ? (acc + (buf_set_u64(slots, 88, 1) & 0)) :
+    sogc_is_min_age(p) == 1 ? (acc + (buf_set_u64(slots, 88, 2) & 0)) :
+    (acc + (buf_set_u64(slots, 80, 1) & 0))
+  );
+
+/// Emit one directory entry candidate line and optional unlink when dry_run == 0.
+effect(mmap, write, lstat, unlinkat) fn sogc_handle_entry(base:int, st:int, np:int, nl:int) -> int =
+  let slots = base + 5904 in
+  let dirp = base + 272 in
+  let dl = buf_u64(slots, 0) in
+  let fp = base + 784 in
+  let sc = base + 6032 in
+  (dl + 1 + nl >= 1024) ? 0 : (
+    let _c0 = sogc_copy_cstr(fp, dirp, dl, sc) in
+    let _sl = buf_set_byte(fp, dl, 47) in
+    let _c1 = sogc_copy_cstr(fp + dl + 1, np, nl, sc) in
+    let sb = base + 16 in
+    let lr = sys_lstat(fp + ((_c0 + _sl + _c1) & 0), sb) in
+    lr != 0 ? 0 : (
+      let mode = buf_u64(sb, 24) & 61440 in
+      let is_sym = mode == 40960 ? 1 : 0 in
+      let is_reg = mode == 32768 ? 1 : 0 in
+      let uid = buf_u64(sb, 28) & 4294967295 in
+      let mt = buf_u64(sb, 88) in
+      let now = buf_u64(slots, 24) in
+      let age = now > mt ? (now - mt) : 0 in
+      let min_age = buf_u64(slots, 8) in
+      let dec = (is_sym == 0 && is_reg == 1 && uid == 0 && age >= min_age) ? 1 : 0 in
+      dec == 1 ? (
+        let _cc = buf_set_u64(slots, 32, buf_u64(slots, 32) + 1) in
+        let dry = buf_u64(slots, 16) in
+        let fd = buf_u64(slots, 56) in
+        let ur = dry == 0 ? sys_unlinkat(fd, np, 0) : 1 in
+        let _rm = ur == 0 ? buf_set_u64(slots, 48, buf_u64(slots, 48) + 1) : 0 in
+        let _w0 = sys_write(1, "ORPHAN_CANDIDATE name=", 22) in
+        let _w1 = sys_write(1, np, nl) in
+        let _w2 = sys_write(1, " age=", 5) in
+        let o0 = w24_rob_ob_put(w24_rob_ob_put_int(w34_rob_sset(st, 0, 0), age), 115) in
+        let o1 = w24_rob_ob_put(o0, 10) in
+        let _fl = w24_rob_ob_flush(o1) in
+        (_cc + _rm + _w0 + _w1 + _w2 + _fl) & 0
+      ) : (
+        let _sk = buf_set_u64(slots, 40, buf_u64(slots, 40) + 1) in
+        _sk & 0
+      )
+    )
+  );
+
+/// Process one linux_dirent64 record inside the current getdents64 batch.
+effect(mmap, write, lstat, unlinkat) fn sogc_walk_batch_step(acc:int, i:int, st:int) -> int =
+  let base = st + 3145728 in
+  let slots = base + 5904 in
+  let pos = buf_u64(slots, 64) in
+  let nr = buf_u64(slots, 72) in
+  pos >= nr ? acc : (
+    let db = base + 1808 in
+    let reclen = ub(db, pos + 16) | (ub(db, pos + 17) << 8) in
+    reclen <= 0 ? (acc + (buf_set_u64(slots, 64, nr) & 0)) : (
+      let np = db + pos + 19 in
+      let nl = bslice_cstr_len(np, 256) in
+      let _h = (nl >= 5 && nl < 256 && sogc_is_orphan_name(np, nl, base + 6032) == 1)
+        ? sogc_handle_entry(base, st, np, nl) : 0 in
+      let _np = buf_set_u64(slots, 64, pos + reclen) in
+      acc + ((_h + _np) & 0)
+    )
+  );
+
+/// Read and process one getdents64 batch from the open directory fd.
+effect(getdents64, mmap, write, lstat, unlinkat) fn sogc_read_dir_step(acc:int, i:int, st:int) -> int =
+  let base = st + 3145728 in
+  let slots = base + 5904 in
+  buf_u64(slots, 96) != 0 ? acc : (
+    let fd = buf_u64(slots, 56) in
+    let nr = sys_getdents64(fd, base + 1808, 4096) in
+    nr <= 0 ? (acc + (buf_set_u64(slots, 96, 1) & 0)) : (
+      let _z = buf_set_u64(slots, 64, 0) + buf_set_u64(slots, 72, nr) in
+      let _w = iterate(sogc_walk_batch_step, 512, 0, st) in
+      acc + ((_z + _w) & 0)
+    )
+  );
+
+/// Entry point for --state-orphan-gc mode returning process exit code (0 or 64).
+effect(openat, close, getdents64, lstat, clock_gettime, unlinkat, write, mmap) fn sogc_run(st:int, argc:int) -> int =
+  let base = st + 3145728 in
+  let slots = base + 5904 in
+  let d0 = sogc_put_default_dir(base + 272) in
+  let _i0 = buf_set_u64(slots, 0, d0) + buf_set_u64(slots, 8, 21600) + buf_set_u64(slots, 16, 1) in
+  let _i1 = buf_set_u64(slots, 32, 0) + buf_set_u64(slots, 40, 0) + buf_set_u64(slots, 48, 0) in
+  let _i2 = buf_set_u64(slots, 80, 0) + buf_set_u64(slots, 88, 0) + buf_set_u64(slots, 96, 0) in
+  let _pa = argc > 2 ? iterate(sogc_parse_arg_step, argc - 2, 0, base) : 0 in
+  let perr = buf_u64(slots, 80) + buf_u64(slots, 88) + ((_i0 + _i1 + _i2 + _pa) & 0) in
+  perr != 0 ? (
+    let _e = sys_write(2, "FAIL[state-orphan-gc]: invalid or incomplete arguments | WHY: strict parser rejected CLI flags | FIX: use --state-orphan-gc [--dry-run|--apply] [--dir <path>] [--min-age <sec>]\n", 177) in
+    64 + (_e & 0)
+  ) : (
+    let dirp = base + 272 in
+    let dl = buf_u64(slots, 0) in
+    let sb = base + 16 in
+    let lr = sys_lstat(dirp, sb) in
+    lr != 0 ? (
+      let _w0 = sys_write(1, "STATE_ORPHAN_GS_AUDIT=OK root_missing=", 38) in
+      let _w1 = sys_write(1, dirp, dl) in
+      let _w2 = sys_write(1, "\n", 1) in
+      (_w0 + _w1 + _w2) & 0
+    ) : (
+      let fd = sys_openat(0 - 100, dirp, 720896, 0) in
+      fd < 0 ? (
+        let _e = sys_write(2, "FAIL[state-orphan-gc]: cannot open target directory | WHY: openat(O_DIRECTORY|O_NOFOLLOW) failed | FIX: verify --dir is a real readable directory\n", 145) in
+        64 + (_e & 0)
+      ) : (
+        let ts = base in
+        let _ct = sys_clock_gettime(0, ts) in
+        let now = buf_u64(ts, 0) + (_ct & 0) in
+        let _s = buf_set_u64(slots, 24, now) + buf_set_u64(slots, 56, fd) in
+        let _rd = iterate(sogc_read_dir_step, 512, 0, st) in
+        let _cl = sys_close(fd + ((_s + _rd) & 0)) in
+        let dry = buf_u64(slots, 16) in
+        let _w0 = sys_write(1, "STATE_ORPHAN_GS_AUDIT=OK root=", 30) in
+        let _w1 = sys_write(1, dirp, dl) in
+        let o0 = w24_rob_ob_put4(w34_rob_sset(st, 0, 0), 32, 99, 97, 110) in
+        let o1 = w24_rob_ob_put4(o0, 100, 105, 100, 97) in
+        let o2 = w24_rob_ob_put4(o1, 116, 101, 115, 61) in
+        let o3 = w24_rob_ob_put_int(o2, buf_u64(slots, 32)) in
+        let o4 = w24_rob_ob_put4(o3, 32, 115, 107, 105) in
+        let o5 = w24_rob_ob_put4(o4, 112, 112, 101, 100) in
+        let o6 = w24_rob_ob_put_int(w24_rob_ob_put(o5, 61), buf_u64(slots, 40)) in
+        let o7 = dry == 0 ? w24_rob_ob_put_int(w24_rob_ob_put(w24_rob_ob_put4(w24_rob_ob_put4(o6, 32, 114, 101, 109), 111, 118, 101, 100), 61), buf_u64(slots, 48)) : o6 in
+        let o8 = w24_rob_ob_put(o7, 10) in
+        let _fl = w24_rob_ob_flush(o8) in
+        (_cl + _w0 + _w1 + _fl) & 0
+      )
+    )
+  );
+
+effect(openat, read, getdents64, close, write, mmap, exit_group, lstat, clock_gettime, unlinkat) fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :
   let st = sys_mmap_rw(4194304) in
@@ -933,6 +1188,10 @@ effect(openat, read, getdents64, close, write, mmap, exit_group) fn main(argc_du
   let a1 = cli_argv_ptr(1) in
   w24_rob_is_selftest_arg(a1) == 1 ? (
     let rc = run_selftest(st) in
+    sys_exit(rc)
+  ) :
+  is_state_orphan_gc(a1) == 1 ? (
+    let rc = sogc_run(st, argc) in
     sys_exit(rc)
   ) :
   is_scan_pqc_only(a1) == 1 ? (
