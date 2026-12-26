@@ -1,6 +1,6 @@
 // integration/native-mcp-zero-libc/gs_mcp_v2_sock_client.gs
 // Pure-GS zero-libc persistent AF_UNIX SOCK_STREAM client adapter for gs mcp v2.
-// Contract matches std/bindgen_unix_sock.gs (AF_UNIX=1, SOCK_STREAM=1, sun_path<=107).
+// Contract matches std/bindgen.gs (AF_UNIX=1, SOCK_STREAM=1, sun_path<=107).
 // Single socket connection per session: zero fork+exec per request.
 // Supports all 5 gs mcp v2 operations: context, ?hole, eval, verify_laws, land.
 // Measures per-request CLOCK_MONOTONIC latency (p50/p99/max us) via sys_clock_gettime.
@@ -27,7 +27,7 @@ fn sc_put64(b:int, o:int, v:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0;
 
 // Write NUL-terminated path into sockaddr_un (sun_family=1 at offset 0, path at offset 2).
-// Enforces std/bindgen_unix_sock.gs sun_path <= 107 contract.
+// Enforces std/bindgen.gs sun_path <= 107 contract.
 effect(mmap)
 fn sc_copy_path_step(acc:int, i:int, src:int) -> int =
   let sa = acc & 281474976710655 in

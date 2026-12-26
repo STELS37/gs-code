@@ -12,7 +12,7 @@ std/url	std/url.gs	net	1	std/math	Strict RFC 3986 URL parsing, character classes
 std/json-integer	std/json-integer.gs	data	1	std/json	Exact integer handling for JSON	tier2
 std/json-query	std/json-query.gs	data	1	std/json	JSON path query helpers	tier2
 std/path	std/path.gs	core	1	std/math	Path crossing contract facade (backing: src/selfhost/path.gs) and strict POSIX path safety contracts (rejects NUL and '..' traversal)	tier0
-std/csv	std/csv.gs	data	1	std/math	Zero-alloc RFC 4180 CSV field scanner contracts (quoted fields, escaped "", CRLF/LF)	tier2
+std/csv	std/csv_codec.gs	data	1	std/math	Zero-alloc RFC 4180 CSV field scanner contracts (quoted fields, escaped "", CRLF/LF)	tier2
 std/hex	std/codec_base.gs	encoding	1	std/math	Constant-time lower/upper hex encode/decode contracts with strict rejection	tier0
 std/time	std/time.gs	time	1	std/datetime	RFC 3339 civil/epoch integer math contracts (leap-year aware, zero libc)	tier0
 std/sha256	std/sha256.gs	crypto	1	std/binary	FIPS 180-4 SHA-256 scalar facade + full multi-block byte-stream digest engine	tier1
@@ -28,7 +28,7 @@ std/elf	std/elf.gs	compiler	1	std/binary	ELF64 header/geometry facade (backing: 
 std/elf-http	std/elf-http.gs	http	1	std/elf	Zero-libc Linux HTTP daemon helpers	tier2
 std/elf-stream	std/elf-stream.gs	net	1	std/elf	Zero-libc Linux stream transport helpers	tier2
 std/elf-websocket	std/elf-websocket.gs	net	1	std/elf-stream	Zero-libc WebSocket frame helpers	tier2
-std/dns	std/dns.gs	net	1	std/hdr_status,std/binary,std/dns_hdr_flags,std/dns_wire,std/dns_rr_parse	RFC 1035 DNS header/question/pointer-loop/RDATA bounds validator reusing dns_* modules	tier1
+std/dns	std/net_dns.gs	net	1	std/hdr_status,std/binary,std/dns_hdr_flags,std/dns_wire,std/dns_rr_parse	RFC 1035 DNS header/question/pointer-loop/RDATA bounds validator reusing dns_* modules	tier1
 std/net-address	std/net-address.gs	net	1	std/math	IPv4/IPv6 address contract facade (backing: src/stdlib/net-address.gs)	tier1
 std/http	std/http.gs	http	1	std/utf8	HTTP/1 framing contract facade (backing: src/stdlib/http.gs)	tier1
 std/http1	std/http1.gs	http	1	std/http	HTTP/1.1 wire codec	tier1
@@ -57,7 +57,7 @@ std/bits	std/bits.gs	core	1	-	Safe pure scalar bit-field extraction and mask pri
 std/fmt	std/fmt.gs	encoding	1	std/math	Deterministic integer/hex/base/padding/escaping format primitives	tier0
 std/char-class	std/char-class.gs	core	1	-	ASCII/UTF-8 character classification helpers	tier0
 std/regex	std/regex.gs	core	1	std/math	Non-backtracking Thompson NFA linear-time regex and glob contract primitives	tier0
-std/tls13	std/tls13.gs	crypto	1	std/sha256,std/aes-gcm,std/x25519,std/sha256-protocol	TLS 1.3 (RFC 8446/8448) record framing, HKDF-Label geometry, and key-schedule primitives	tier1
+std/tls13	std/net_tls.gs	crypto	1	std/sha256,std/aes-gcm,std/x25519,std/sha256-protocol	TLS 1.3 (RFC 8446/8448) record framing, HKDF-Label geometry, and key-schedule primitives	tier1
 std/validate	std/validate.gs	core	1	std/math	Zero-libc SHA-256 hex, hex32 prefix, strict u64 decimal, positive int, and enum validation primitives (C header: selfhost-pure-gs/runtime/gs_validate.h)	tier0
 std/os-fs	std/os-fs.gs	os	1	std/bits	Zero-libc Linux x86-64 OS/FS syscall, mode, immutable, flock & getdents64 contract primitives	tier0
 std/sqlite-ro	std/sqlite-ro.gs	data	1	std/bits,std/math	Zero-libc read-only SQLite3 v3 header, page-size, integrity & B-tree page primitives	tier1
@@ -99,7 +99,7 @@ std/siphash24	std/siphash24.gs	crypto	1	-	SipHash-2-4 pseudorandom function cont
 std/blake2s	std/crypto_checksum.gs	crypto	1	-	RFC 7693 BLAKE2s-256 cryptographic hash contract (block=64, digest=32, 10 rounds)	tier2
 std/base32_crockford	std/codec_base.gs	encoding	1	-	Crockford Base32 encoding with O/o->0, I/i/L/l->1 normalization and U/u rejection	tier2
 std/url_query	std/url_query.gs	net	1	-	strict application/x-www-form-urlencoded parser & percent-decode validator	tier2
-std/dns_wire	std/dns_wire.gs	net	1	-	RFC 1035 DNS wire-format label/name decoder & compression-pointer loop guard	tier2
+std/dns_wire	std/net_dns.gs	net	1	-	RFC 1035 DNS wire-format label/name decoder & compression-pointer loop guard	tier2
 std/json_patch	std/json_patch.gs	data	1	-	RFC 6902 JSON Patch operation validator contract (zero heap, strict op codes)	tier2
 std/crc32_ieee	std/crypto_checksum.gs	encoding	1	std/math	IEEE 802.3 CRC-32 checksum contract (poly 0xEDB88320, KAT 0xCBF43926)	tier2
 std/fnv1a	std/fnv1a.gs	crypto	1	-	FNV-1a 32-bit & 64-bit non-crypto hash contracts (RFC 9923 KATs)	tier2
@@ -120,22 +120,22 @@ std/quoted_printable	std/quoted_printable.gs	encoding	1	-	RFC 2045 Quoted-Printa
 std/ulid	std/ulid.gs	core	1	-	ULID 128-bit sortable identifier contract (26-char Crockford Base32, overflow guard)	tier2
 std/dotenv_strict	std/dotenv_strict.gs	data	1	-	Strict .env key=value line parser/validator (POSIX keys, rejects control/unclosed quotes)	tier2
 std/frame_envelope_schema	std/frame_envelope_schema.gs	encoding	1	std/frame-envelope	Canonical machine-readable GSE4 schema descriptor, capability bits & wire-size contracts	tier2
-std/bindgen_http_json	std/bindgen_http_json.gs	net	1	std/frame_envelope_schema	Pure-GS HTTP/JSON thin binding contract for GSE4 envelopes (status map, Content-Length bounds)	tier2
-std/bindgen_unix_sock	std/bindgen_unix_sock.gs	net	1	std/frame_envelope_schema	Pure-GS AF_UNIX stream socket thin binding contract (sun_path<=107, O_NOFOLLOW=0400000)	tier2
-std/bindgen_c_ffi	std/bindgen_c_ffi.gs	core	1	std/frame_envelope_schema	Pure-GS zero-libc SysV64 C FFI thin binding contract (4x(ptr,cap), negative POSIX errno map)	tier2
-std/bindgen_wasm	std/bindgen_wasm.gs	core	1	std/frame_envelope_schema	Pure-GS WebAssembly linear-memory ABI binding contract (64KiB page-bounded GSE4 offsets)	tier2
+std/bindgen_http_json	std/bindgen.gs	net	1	std/frame_envelope_schema	Pure-GS HTTP/JSON thin binding contract for GSE4 envelopes (status map, Content-Length bounds)	tier2
+std/bindgen_unix_sock	std/bindgen.gs	net	1	std/frame_envelope_schema	Pure-GS AF_UNIX stream socket thin binding contract (sun_path<=107, O_NOFOLLOW=0400000)	tier2
+std/bindgen_c_ffi	std/bindgen.gs	core	1	std/frame_envelope_schema	Pure-GS zero-libc SysV64 C FFI thin binding contract (4x(ptr,cap), negative POSIX errno map)	tier2
+std/bindgen_wasm	std/bindgen.gs	core	1	std/frame_envelope_schema	Pure-GS WebAssembly linear-memory ABI binding contract (64KiB page-bounded GSE4 offsets)	tier2
 std/service_descriptor	std/service_descriptor.gs	encoding	1	std/frame_envelope_schema	Canonical GSE4 service descriptor validator, op bounds & deterministic fingerprint	tier2
 std/idl_emitter	std/idl_emitter.gs	encoding	1	std/service_descriptor,std/bindgen_http_json,std/bindgen_unix_sock,std/bindgen_c_ffi,std/bindgen_wasm	Deterministic multi-target wire/IDL descriptor emitter for HTTP/JSON, AF_UNIX, C-FFI & Wasm	tier2
-std/bindgen_emit_http	std/bindgen_emit_http.gs	net	1	std/service_descriptor,std/bindgen_http_json	Pure-GS deterministic HTTP/JSON client stub descriptor & status-table emitter	tier2
-std/bindgen_emit_ipc	std/bindgen_emit_ipc.gs	net	1	std/service_descriptor,std/bindgen_unix_sock,std/bindgen_c_ffi,std/bindgen_wasm	Pure-GS deterministic AF_UNIX, C-FFI errno-table & Wasm layout descriptor emitter	tier2
+std/bindgen_emit_http	std/bindgen.gs	net	1	std/service_descriptor,std/bindgen_http_json	Pure-GS deterministic HTTP/JSON client stub descriptor & status-table emitter	tier2
+std/bindgen_emit_ipc	std/bindgen.gs	net	1	std/service_descriptor,std/bindgen_unix_sock,std/bindgen_c_ffi,std/bindgen_wasm	Pure-GS deterministic AF_UNIX, C-FFI errno-table & Wasm layout descriptor emitter	tier2
 std/regex_nfa	std/regex_nfa.gs	text	1	std/regex	Bounded backtracking-free Thompson NFA matcher contract (O(n*m), zero ReDoS)	tier2
 std/sqlite_ro_header	std/sqlite_ro_header.gs	storage	1	std/sqlite-ro	SQLite3 100-byte read-only database header validator (magic, pow2 page size, format, encoding)	tier2
 std/sqlite_ro_btree	std/sqlite_ro_btree.gs	storage	1	std/sqlite_ro_header	SQLite3 read-only B-tree page header & cell-pointer bounds validator	tier2
-std/tls13_key_schedule	std/tls13_key_schedule.gs	crypto	1	std/hkdf	RFC 8446 TLS 1.3 HkdfLabel wire layout & bounds contract over std/hkdf	tier1
+std/tls13_key_schedule	std/net_tls.gs	crypto	1	std/hkdf	RFC 8446 TLS 1.3 HkdfLabel wire layout & bounds contract over std/hkdf	tier1
 std/stateful_cap_token	std/stateful_cap_token.gs	security	1	std/frame_envelope_schema	Monotonic capability token attenuation & fail-closed verification core	tier2
 std/rate_limiter	std/rate_limiter.gs	core	1	-	Deterministic integer token-bucket rate limiter with monotonic clock guard	tier2
 std/wal_frame	std/wal_frame.gs	storage	1	-	Write-Ahead Log frame header contract (WAL1 magic, monotonic seq/epoch, CRC check)	tier2
-std/tls13_record_framing	std/tls13_record_framing.gs	crypto	1	std/hdr_status	RFC 8446 TLS 1.3 record layer framing, legacy version & inner plaintext length validator	tier1
+std/tls13_record_framing	std/net_tls.gs	crypto	1	std/hdr_status	RFC 8446 TLS 1.3 record layer framing, legacy version & inner plaintext length validator	tier1
 std/http2_frame	std/http2_frame.gs	net	1	-	RFC 9113 HTTP/2 9-byte frame header, reserved bit & stream-ID semantics validator	tier1
 std/http2_hpack_static	std/http2_hpack_static.gs	net	1	-	RFC 7541 HPACK static table index (1..61) & dynamic-table entry size contract	tier2
 std/websocket_frame	std/websocket_frame.gs	net	1	std/websocket	RFC 6455 WebSocket frame header, RSV, opcode, control-frame & masking validator	tier2
@@ -155,7 +155,7 @@ std/elf64_shdr	std/elf64_shdr.gs	compiler	1	std/elf	ELF64 64-byte section header
 std/tar_ustar_hdr	std/tar_ustar_hdr.gs	storage	1	std/tar	POSIX ustar 512-byte header typeflag, path-escape & checksum validator	tier2
 std/gzip_header	std/gzip_header.gs	encoding	1	std/crc32_ieee	RFC 1952 gzip 10-byte member header magic, DEFLATE method & reserved flags validator	tier2
 std/zip_lfh_hdr	std/zip_lfh_hdr.gs	storage	1	std/crc32_ieee	PKZIP local file header (30-byte) signature, method & zip-slip path validator	tier2
-std/csv_field_scan	std/csv_field_scan.gs	data	1	std/csv	RFC 4180 bounded CSV record length, quote-balance & column-count parity validator	tier2
+std/csv_field_scan	std/csv_codec.gs	data	1	std/csv	RFC 4180 bounded CSV record length, quote-balance & column-count parity validator	tier2
 std/redis_resp2	std/redis_resp2.gs	net	1	-	Redis RESP2 wire type prefix (+ - : $ *), bulk-string & array arity validator	tier2
 std/wireguard_msg_hdr	std/wireguard_msg_hdr.gs	security	1	-	WireGuard message type (1..4), reserved==0, size & replay-window counter validator	tier2
 std/cidr_v6_match	std/cidr_v6_match.gs	net	1	std/ip	IPv6 CIDR prefix bounds (0..128) & split hi/lo 64-bit subnet containment matcher	tier2
@@ -167,15 +167,15 @@ std/smtp_line_parse	std/smtp_line_parse.gs	net	1	-	RFC 5321 SMTP line bounds, re
 std/imap_tag_parse	std/imap_tag_parse.gs	net	1	-	RFC 9051 IMAP4rev2 command tag syntax & literal-size bounds validator	tier2
 std/toml_key_scan	std/toml_key_scan.gs	data	1	std/toml_lite	TOML v1.0 bare-key character class, length & dotted nesting depth validator	tier2
 std/pe_coff_hdr	std/pe_coff_hdr.gs	compiler	1	-	PE/COFF MZ+PE header magic, e_lfanew bounds, machine & section-count validator	tier2
-std/dns_rr_parse	std/dns_rr_parse.gs	net	1	std/dns_wire,std/hdr_status	RFC 1035 DNS resource-record fixed-tail class/TTL/rdlength validator	tier2
+std/dns_rr_parse	std/net_dns.gs	net	1	std/dns_wire,std/hdr_status	RFC 1035 DNS resource-record fixed-tail class/TTL/rdlength validator	tier2
 std/ipv4_hdr	std/ipv4_hdr.gs	net	1	std/ip	RFC 791 IPv4 header version, IHL (5..15) & total-length bounds validator	tier2
-std/tcp_hdr	std/tcp_hdr.gs	net	1	-	RFC 9293 TCP header port, data-offset & illegal flag-combination validator	tier2
-std/udp_hdr	std/udp_hdr.gs	net	1	-	RFC 768 UDP 8-byte header port, length & truncation validator	tier2
+std/tcp_hdr	std/net_wire_hdrs.gs	net	1	-	RFC 9293 TCP header port, data-offset & illegal flag-combination validator	tier2
+std/udp_hdr	std/net_wire_hdrs.gs	net	1	-	RFC 768 UDP 8-byte header port, length & truncation validator	tier2
 std/icmpv4_hdr	std/icmpv4_hdr.gs	net	1	-	RFC 792 ICMPv4 header min-length, echo code & frag-needed MTU validator	tier2
 std/ext4_superblock	std/ext4_superblock.gs	storage	1	-	Linux ext4 superblock magic (0xEF53), block-size & inode-size validator	tier2
 std/zstd_frame_hdr	std/zstd_frame_hdr.gs	encoding	1	-	RFC 8878 Zstandard frame magic, skippable range & window-log validator	tier2
 std/hmac_tag_cmp	std/hmac_tag_cmp.gs	crypto	1	std/sha256-protocol	Constant-time MAC tag comparison & standard tag-length (16..64B) validator	tier2
-std/arp_hdr	std/arp_hdr.gs	net	1	-	RFC 826 ARP Ethernet/IPv4 28-byte packet header & opcode validator	tier2
+std/arp_hdr	std/net_wire_hdrs.gs	net	1	-	RFC 826 ARP Ethernet/IPv4 28-byte packet header & opcode validator	tier2
 std/vlan_8021q_hdr	std/vlan_8021q_hdr.gs	net	1	-	IEEE 802.1Q/802.1ad VLAN tag TPID, TCI & VID (1..4094) validator	tier2
 std/eth_hdr	std/eth_hdr.gs	net	1	-	IEEE 802.3 Ethernet II 14-byte header EtherType & multicast-source validator	tier2
 std/mpls_label	std/mpls_label.gs	net	1	-	RFC 3032 MPLS 32-bit shim header label/TTL/BoS decoder & reserved-label guard	tier2
@@ -185,22 +185,22 @@ std/json_rpc2_hdr	std/json_rpc2_hdr.gs	encoding	1	-	JSON-RPC 2.0 request/respons
 std/bencode_scan	std/codec_base.gs	encoding	1	std/bencode	Strict canonical Bencode depth, integer representation & dict-order validator	tier2
 std/igmp_hdr	std/igmp_hdr.gs	net	1	-	RFC 2236/3376 IGMPv2/v3 header message type, max-resp & length validator	tier2
 std/gre_hdr	std/gre_hdr.gs	net	1	-	RFC 2784/2890 GRE header version, reserved bits & optional C/K/S length calculator	tier2
-std/sctp_chunk_hdr	std/sctp_chunk_hdr.gs	net	1	-	RFC 4960/9260 SCTP common header vtag, ports & 4-byte padded chunk validator	tier2
+std/sctp_chunk_hdr	std/net_wire_hdrs.gs	net	1	-	RFC 4960/9260 SCTP common header vtag, ports & 4-byte padded chunk validator	tier2
 std/vxlan_hdr	std/vxlan_hdr.gs	net	1	-	RFC 7348 VXLAN 8-byte header I-flag, reserved bits & 24-bit VNI validator	tier2
 std/gtpv1_hdr	std/gtpv1_hdr.gs	net	1	-	3GPP TS 29.281 GTPv1-U 8/12-byte header version, PT, ext flags & length validator	tier2
 std/geneve_hdr	std/geneve_hdr.gs	net	1	-	RFC 8926 Geneve header version, option length, reserved bits & 24-bit VNI validator	tier2
 std/ospf_hdr	std/ospf_hdr.gs	net	1	-	RFC 2328 OSPFv2 24-byte common header version, type (1..5), length & AuType validator	tier2
-std/bgp_msg_hdr	std/bgp_msg_hdr.gs	net	1	-	RFC 4271 BGP-4 19-byte marker, length (19..4096) & message type (1..4) validator	tier2
+std/bgp_msg_hdr	std/net_wire_hdrs.gs	net	1	-	RFC 4271 BGP-4 19-byte marker, length (19..4096) & message type (1..4) validator	tier2
 std/ntp_pkt_hdr	std/ntp_pkt_hdr.gs	net	1	-	RFC 5905 NTPv3/v4 48-byte packet header version, mode & stratum validator	tier2
 std/gzip_hdr_parse	std/gzip_hdr_parse.gs	encoding	1	-	RFC 1952 GZIP 10-byte member header magic, deflate method & reserved-flag validator	tier2
 std/rtp_hdr	std/rtp_hdr.gs	net	1	-	RFC 3550 RTP 12-byte fixed header version, PT (0..127) & CSRC-list bounds validator	tier2
 std/rtcp_hdr	std/rtcp_hdr.gs	net	1	-	RFC 3550 RTCP common header version, PT (200..204) & word-length bounds validator	tier2
 std/coap_hdr	std/coap_hdr.gs	net	1	-	RFC 7252 CoAP 4-byte fixed header version, TKL (<=8) & code bounds validator	tier2
-std/amqp_frame_hdr	std/amqp_frame_hdr.gs	net	1	std/hdr_status	AMQP 0-9-1 7-byte frame header type, heartbeat rule & 0xCE frame-end validator	tier2
+std/amqp_frame_hdr	std/net_wire_hdrs.gs	net	1	std/hdr_status	AMQP 0-9-1 7-byte frame header type, heartbeat rule & 0xCE frame-end validator	tier2
 std/kafka_api_hdr	std/kafka_api_hdr.gs	net	1	-	Apache Kafka request frame header size (8..100MiB), API key & version validator	tier2
 std/grpc_frame_hdr	std/grpc_frame_hdr.gs	net	1	std/grpc_length_prefix	gRPC 5-byte length-prefixed frame compression flag & 4MiB bounds validator	tier2
 std/quic_short_hdr	std/quic_short_hdr.gs	net	1	-	RFC 9000 QUIC 1-RTT short header form/fixed bits, DCID & packet-number validator	tier2
-std/tls_record_hdr	std/tls_record_hdr.gs	crypto	1	-	RFC 5246/8446 TLS 5-byte record header content type, version & length validator	tier2
+std/tls_record_hdr	std/net_tls.gs	crypto	1	-	RFC 5246/8446 TLS 5-byte record header content type, version & length validator	tier2
 std/asn1_tlv_scan	std/crypto_asn1_x509.gs	encoding	1	-	ITU-T X.690 ASN.1 DER TLV tag, definite-length & bounds validator	tier2
 std/protobuf_varint_hdr	std/protobuf_varint_hdr.gs	encoding	1	-	Protobuf LEB128 varint tag wire type, field number (excl. 19000..19999) & length guard	tier2
 std/radius_hdr	std/radius_hdr.gs	net	1	-	RFC 2865 RADIUS 20-byte packet header code & length (20..4096) validator	tier2
@@ -211,13 +211,13 @@ std/sip_req_line	std/sip_req_line.gs	net	1	-	RFC 3261 SIP/2.0 request-line metho
 std/rtsp_status	std/rtsp_status.gs	net	1	-	RFC 2326/7826 RTSP status-line version, status code (100..599) & CSeq validator	tier2
 std/smb2_hdr	std/smb2_hdr.gs	io	1	-	MS-SMB2 64-byte header magic (0xFE534D42), struct-size & command (0..18) validator	tier2
 std/nfs_rpc_hdr	std/nfs_rpc_hdr.gs	io	1	-	RFC 5531 ONC-RPC record header CALL/REPLY type, version & minimum-length validator	tier2
-std/dns_hdr_flags	std/dns_hdr_flags.gs	net	1	-	RFC 1035/6891 DNS 12-byte header opcode, Z-reserved bits & RCODE validator	tier2
+std/dns_hdr_flags	std/net_dns.gs	net	1	-	RFC 1035/6891 DNS 12-byte header opcode, Z-reserved bits & RCODE validator	tier2
 std/pptp_ctl_hdr	std/pptp_ctl_hdr.gs	net	1	-	RFC 2637 PPTP 12-byte control header magic-cookie (0x1A2B3C4D) & type validator	tier2
 std/l2tp_hdr	std/l2tp_hdr.gs	net	1	-	RFC 2661 L2TPv2 header version, reserved bits & L/S/O minimum-length calculator	tier2
 std/esp_hdr	std/esp_hdr.gs	crypto	1	-	RFC 4303 IPsec ESP 8-byte header SPI (>=256), IV & ICV length validator	tier2
-std/ah_hdr	std/ah_hdr.gs	crypto	1	-	RFC 4302 IPsec AH header reserved-zero, SPI (>=256) & payload-len validator	tier2
+std/ah_hdr	std/net_wire_hdrs.gs	crypto	1	-	RFC 4302 IPsec AH header reserved-zero, SPI (>=256) & payload-len validator	tier2
 std/ikev2_hdr	std/ikev2_hdr.gs	crypto	1	-	RFC 7296 IKEv2 28-byte header version (0x20), exchange type (34..37) & length guard	tier2
-std/sctp_common_hdr	std/sctp_common_hdr.gs	net	1	-	RFC 9260 SCTP 12-byte common header port range, CRC32C flag & length validator	tier2
+std/sctp_common_hdr	std/net_wire_hdrs.gs	net	1	-	RFC 9260 SCTP 12-byte common header port range, CRC32C flag & length validator	tier2
 std/dccp_hdr	std/dccp_hdr.gs	net	1	-	RFC 4340 DCCP header port range, data offset (>=3), packet type (0..9) & bounds guard	tier2
 std/nvme_sqe_hdr	std/nvme_sqe_hdr.gs	io	1	-	NVMe Base Spec 64-byte SQE opcode, fuse (0..2), psdt (0..2) & cid validator	tier2
 std/scsi_cdb_hdr	std/scsi_cdb_hdr.gs	io	1	-	SPC-5 SCSI CDB group-code length calculator (6/10/12/16 B) & availability guard	tier2
@@ -244,7 +244,7 @@ std/kv_wal	std/kv_wal.gs	data	1	std/hdr_status,std/kv_contract	Pure-GS zero-libc
 std/gs_cli_router	std/gs_cli_router.gs	core	1	-	Unified gs multicall CLI router contract (Phase 1)	tier0
 std/ir_core	std/ir_core.gs	compiler	1	-	Unified AST + SSA/Region IR core contract (Phase 1)	tier0
 std/symbol_store	std/symbol_store.gs	storage	1	-	Content-addressed Merkle-DAG symbol store contract (Phase 3)	tier1
-std/tls_record	std/tls_record.gs	net	1	std/hdr_status,std/tls13_record_framing,std/tls_record_hdr	RFC 8446 TLS 1.3 record framing, epoch/seq nonce overflow guard & alert mapping	tier1
+std/tls_record	std/net_tls.gs	net	1	std/hdr_status,std/tls13_record_framing,std/tls_record_hdr	RFC 8446 TLS 1.3 record framing, epoch/seq nonce overflow guard & alert mapping	tier1
 std/x509_tbs	std/crypto_asn1_x509.gs	crypto	1	std/hdr_status,std/asn1_der,std/x509_tbs_layout	RFC 5280 X.509 TBSCertificate, DER TLV, Gregorian time & SAN wildcard validator reusing x509_tbs_layout	tier1
 std/http_engine	std/http_engine.gs	net	1	std/http1,std/websocket_frame,std/http2_frame	Pure-GS zero-libc byte-stream engines for RFC 9112 HTTP/1.1 framing, RFC 6455 WebSocket codec, and RFC 9113 HTTP/2 9-byte header codec	tier1
 std/kv_wal_engine	std/kv_wal_engine.gs	data	1	std/crc32c,std/wal_frame	Pure-GS zero-libc WAL engine (split-16 CRC-32C/FNV-1a, idempotent receipts, rev7/rev8 snapshot isolation, fail-closed migration rollback)	tier1

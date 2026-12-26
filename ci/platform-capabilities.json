@@ -178,9 +178,9 @@
       "backing_refs": [
         "std/http1.gs",
         "std/websocket.gs",
-        "std/dns.gs",
+        "std/net_dns.gs",
         "std/net-address.gs",
-        "std/tls13.gs",
+        "std/net_tls.gs",
         "src/selfhost/elf-http.gs"
       ],
       "effect_tokens": [

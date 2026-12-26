@@ -1,3 +1,7 @@
+// Consolidated pure-GS domain module: std/net_dns.gs
+// Members: std/dns.gs, std/dns_hdr_flags.gs, std/dns_rr_parse.gs, std/dns_wire.gs
+
+// === begin std/dns.gs ===
 // Canonical GS Standard Library: std/dns (ABI v1)
 // Bounded RFC 1035 DNS header/question/label/pointer/RDATA validator reusing
 // std/dns_hdr_flags, std/dns_wire, and std/dns_rr_parse (zero duplication).
@@ -585,3 +589,54 @@ fn std_dns_qname_bounds_check(ptr:int, len:int, off:int) -> int =
   err != 0 ? (0 - err) :
   done != 1 ? (0 - 70) :
   (endp - off > 255) ? (0 - 72) : endp;
+// === end std/dns.gs ===
+
+// === begin std/dns_hdr_flags.gs ===
+// std/dns_hdr_flags.gs — RFC 1035/6891 DNS 12-Byte Header Flags Contract (Pure-GS)
+// Validates avail >= 12, opcode in {0,1,2,4,5}, Z reserved bits (bits 6..4) == 0,
+// and rcode in 0..15.
+
+import std/hdr_status
+fn dns_flags_validate(flags: int, avail: int) -> int =
+  let opcode = (flags >> 11) & 15 in
+  let z = (flags >> 4) & 7 in
+  let rcode = flags & 15 in
+  avail < gs_c_12() ? gs_hdr_err1() :
+  ((opcode != 0 && opcode != 1 && opcode != 2 && opcode != 4 && opcode != 5) ? gs_hdr_err2() :
+  (z != 0 ? gs_hdr_err3() :
+  ((rcode < 0 || rcode > 15) ? gs_hdr_err4() : gs_hdr_ok())));
+// === end std/dns_hdr_flags.gs ===
+
+// === begin std/dns_rr_parse.gs ===
+import std/hdr_status
+import std/dns_wire
+// std/dns_rr_parse.gs — RFC 1035 DNS Resource Record Fixed-Tail Contract (Pure-GS)
+// Validates class IN(1)/CH(3)/ANY(255), TTL in [0..604800], A rdlen==4, AAAA rdlen==16, fits avail.
+
+fn dnsrr_validate(rtype: int, rclass: int, ttl: int, rdlen: int, avail: int) -> int =
+  rclass != 1 && rclass != 3 && rclass != 255 ? gs_hdr_err1() :
+  (ttl < 0 || ttl > 604800 ? gs_hdr_err2() :
+  (rdlen < 0 || avail < 10 + rdlen ? gs_hdr_err4() :
+  (rtype == 1 && rdlen != 4 ? gs_hdr_err3() :
+  (rtype == 28 && rdlen != 16 ? gs_hdr_err3() : gs_hdr_ok()))));
+// === end std/dns_rr_parse.gs ===
+
+// === begin std/dns_wire.gs ===
+// std/dns_wire.gs — RFC 1035 DNS wire-format label/name & pointer loop guard (S1-native pure GS)
+// zero heap, label<=63, name<=255, rejects forward/cyclic pointers, max_jumps=16.
+
+fn dns_max_label() -> int = 63;
+fn dns_max_name() -> int = 255;
+
+fn dns_label_len_ok(n: int) -> int =
+  (n >= 1 && n <= dns_max_label()) ? 1 : 0;
+
+fn dns_name_len_ok(n: int) -> int =
+  (n >= 0 && n <= dns_max_name()) ? 1 : 0;
+
+fn dns_ptr_is_backward(cur_off: int, target_off: int) -> int =
+  (target_off >= 0 && target_off < cur_off) ? 1 : 0;
+
+fn dns_jump_count_ok(jumps: int) -> int =
+  (jumps >= 0 && jumps <= 16) ? 1 : 0;
+// === end std/dns_wire.gs ===

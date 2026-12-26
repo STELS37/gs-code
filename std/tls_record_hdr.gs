@@ -1,9 +1,0 @@
-// std/tls_record_hdr.gs — RFC 5246/8446 TLS 5-Byte Record Header Contract (Pure-GS)
-// Validates content_type in 20..23 (CCS/Alert/Handshake/AppData),
-// legacy_ver in {0x0301, 0x0302, 0x0303}, length <= 16384 (18432 for AEAD ciphertext), avail >= 5 + len.
-
-import std/hdr_status
-fn tls_record_validate(ctype: int, legacy_ver: int, rec_len: int, avail: int) -> int =
-  (ctype < 20 || ctype > 23) ? gs_hdr_err1() :
-  ((legacy_ver < 769 || legacy_ver > 771) ? gs_hdr_err2() :
-  ((rec_len < 0 || rec_len > 16640 || avail < 5 + rec_len) ? gs_hdr_err3() : gs_hdr_ok()));

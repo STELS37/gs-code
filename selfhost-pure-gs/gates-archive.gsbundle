@@ -3887,7 +3887,7 @@ record FrameHdr {
 };
 
 selfhost-pure-gs/gates/agent-loop-e2e/service_loop.bpf	80	1bd1142478ea4c589e535178f30c564314d09aa72e1242747a74068748860039
-         >  À      €                     <     ç         €     ÿ
+         >  ï¿½      ï¿½                     <     ï¿½         ï¿½     ï¿½
 selfhost-pure-gs/gates/agent-loop-e2e/service_loop.gs	931	46a6f59e0b427632ccab5e53fc365e53ade1ace0dc4fc6f4de5b7bd60b4e2118
 // Pillar 1 + Pillar 2 Agent Loop E2E Service Kernel.
 // Combines cross-module record/view/bitfield projections, static effect(...)
@@ -6136,7 +6136,7 @@ fn effect_isolation_matrix(buf: ints) -> ints =
   : pack_out(buf, -501, 0, 0)));
 
 selfhost-pure-gs/gates/effect-seccomp/effect_kernel.bpf	80	1bd1142478ea4c589e535178f30c564314d09aa72e1242747a74068748860039
-         >  À      €                     <     ç         €     ÿ
+         >  ï¿½      ï¿½                     <     ï¿½         ï¿½     ï¿½
 selfhost-pure-gs/gates/effect-seccomp/effect_kernel.gs	818	a1aec06dff55d7702d6c9e1f1e9df0b91e207cf97d5c45b5a9316e16303af8c9
 // Pillar 1A + 1B combined pure-GS kernel:
 // Uses zero-cost `record` + `bits(...)` AND static `effect(...)` call-graph annotations.
@@ -6165,7 +6165,7 @@ effect(stdin, stdout) fn effect_main(buf: ints) -> ints =
 
 selfhost-pure-gs/gates/effect-seccomp/effect_seccomp_plan.gs	2299	cd4d03a860a33ae71571e12afd63536d8edd75bbfc8d68b6f53340d2adc21bc4
 // Pure-GS Unified 4f712df7 Effect -> seccomp-BPF Planner (C-FREEZE: zero C).
-// Synced with std/proc.gs, std/os-fs.gs, std/tcp_hdr.gs, gs_driver_p3.c, effect_isolation_matrix.gs:
+// Synced with std/proc.gs, std/os-fs.gs, std/net_wire_hdrs.gs, gs_driver_p3.c, effect_isolation_matrix.gs:
 //   EF_TIME=8, EF_FS_RO=16, EF_FS_RW=32, EF_NET_TCP=64, EF_MEM=128, EF_PROC=256 (valid subset of 504).
 // Error codes:
 //   -101: undeclared syscall requested
@@ -6388,7 +6388,7 @@ fn proc_e2e(x:int) effect(proc) -> int =
 
 selfhost-pure-gs/gates/effect-seccomp/seccomp_bpf_emit.gs	5068	a4bb91ea1079bc5e5c87e0b70f888872cdb26a036a3594e5c61217129843458d
 // Pure-GS Unified 4f712df7 Classic seccomp-BPF Bytecode Emitter (C-FREEZE: zero C).
-// Synced with std/proc.gs, std/os-fs.gs, std/tcp_hdr.gs, gs_driver_p3.c, effect_isolation_matrix.gs:
+// Synced with std/proc.gs, std/os-fs.gs, std/net_wire_hdrs.gs, gs_driver_p3.c, effect_isolation_matrix.gs:
 //   - Closed effect lattice mask subset of 504 (EF_TIME=8, EF_FS_RO=16, EF_FS_RW=32,
 //     EF_NET_TCP=64, EF_MEM=128, EF_PROC=256)
 //   - openat(257): mandatory O_NOFOLLOW (0x20000); fs_ro-only requires (flags & 0x20643) == 0x20000
