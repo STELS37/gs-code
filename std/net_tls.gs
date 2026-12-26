@@ -6,7 +6,7 @@
 // Pure-GS TLS 1.3 (RFC 8446 / RFC 8448) ClientHello/ServerHello framing,
 // extension/key-share geometry, HKDF-Label key schedule, and record-layer
 // encrypt/decrypt contract primitives built on std/sha256, std/aes-gcm,
-// std/x25519, and std/sha256-protocol (no duplicated crypto engines).
+// std/crypto_pqc (PQC-only ML-KEM-768/ML-DSA-65) and std/sha256-protocol (no duplicated crypto engines).
 import "std/hdr_status.gs"
 import "std/sha256.gs"
 import "std/crypto_aead_hash.gs"
@@ -57,7 +57,7 @@ fn std_tls13_cipher_suite_valid(suite:int) -> int =
 fn std_tls13_key_len_for_suite(suite:int) -> int =
   suite == 4865 ? 16 : (suite == 4866 || suite == 4867 ? 32 : 0);
 
-// KeyShareEntry layout delegating key size to std/x25519
+// KeyShareEntry framing layout (RFC 8446 wire-size helper; PQC-only policy forbids classical ECDH)
 /// TLS 1.3 handshake/record framing: std tls13 key share entry bytes. params: (key_len:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn std_tls13_key_share_entry_bytes(key_len:int) -> int =
   4 + std_max(0, key_len);

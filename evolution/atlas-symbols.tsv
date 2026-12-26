@@ -16126,10 +16126,6 @@ tools/gs-cli/gs_ints_lower.gs:5	gs_ints_get	(base:int, i:int, def:int) -> int	-	
 tools/gs-cli/gs_ints_lower.gs:9	gs_ints_set	(base:int, i:int, val:int) -> int	-	-
 tools/gs-cli/gs_ints_lower.gs:13	gs_ints_len	(base:int) -> int	-	-
 tools/gs-cli/gs_precommit_hook_spec.gs:2	gs_precommit_spec_entry	(fenced:int, bad_ext:int, extra_sums:int, std_gate:int, integ_ok:int) -> int	-	Pure-GS pre-commit hook replacement spec (replaces 188-line /bin/sh .githooks/pre-commit).
-tools/gs-cli/gs_monolithic_cli.gs:3	gs_cli_hook_state	(fenced:int, bad_ext:int, policy:int, integ:int) -> int	-	diag_json: 0=plain exit code, 1=emit structured JSON diagnostic line on error/status.
-tools/gs-cli/gs_monolithic_cli.gs:5	gs_cli_doctor_state	(bs_ok:int, sock_live:int) -> int	-	-
-tools/gs-cli/gs_monolithic_cli.gs:7	gs_cli_diag_wrap	(rc:int, diag_json:int) -> int	-	-
-tools/gs-cli/gs_monolithic_cli.gs:9	gs_cli_dispatch_entry	(subcmd:int, a:int, b:int, c:int, d:int, diag_json:int) -> int	-	-
 tools/gs-law-witness/law_witness_kernel.gs:1	query_attach_verdict	(fn_found: int, law_count: int, witness_count: int, json_mode: int, raw_mode: int, deps_only: int) -> int	-	-
 tools/gs-law-witness/law_witness_kernel.gs:6	patch_law_gate_verdict	(has_law_flag: int, law_rc: int, has_manifest_flag: int, manifest_rc: int, snap_sha_ok: int, restore_verified: int) -> int	-	-
 tools/gs-law-witness/law_witness_kernel.gs:11	rollback_integrity_ok	(pre_len: int, post_len: int, pre_hash_eq_post: int, tmp_cleaned: int, violation_printed: int) -> int	-	-
