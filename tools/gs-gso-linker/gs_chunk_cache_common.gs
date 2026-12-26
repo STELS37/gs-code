@@ -1,4 +1,4 @@
-fn ror32(x:int, n:int) -> int =
+fn w24_chc_ror32(x:int, n:int) -> int =
   let u = x & 4294967295 in
   ((u >> n) | (u << (32 - n))) & 4294967295;
 
@@ -32,7 +32,7 @@ fn ct_eq(b:int, a:int, c:int, n:int) -> int =
   diff == 0 ? 1 : 0;
 
 effect(mmap)
-fn fnv_step(b:int, i:int) -> int =
+fn w24_chc_fnv_step(b:int, i:int) -> int =
   let off = bslice_get_u64_le(b, 0) in
   let h = bslice_get_u64_le(b, 16) in
   let h2 = (h ^ gb(b, off + i)) * 1099511628211 in
@@ -41,7 +41,7 @@ fn fnv_step(b:int, i:int) -> int =
 effect(mmap)
 fn fnv64_buf(b:int, off:int, len:int) -> int =
   let _p = bslice_put_u64_le_ret(b, 0, off) + bslice_put_u64_le_ret(b, 16, -3750763034362895579) in
-  let b1 = _p != 999999999 ? iterate(fnv_step, len, b) : b in
+  let b1 = _p != 999999999 ? iterate(w24_chc_fnv_step, len, b) : b in
   bslice_get_u64_le(b1, 16);
 
 effect(mmap)
@@ -55,8 +55,8 @@ fn sha_ext_w(b:int, j:int) -> int =
   let i = j + 16 in
   let w15 = bslice_get_u64_le(b, 512 + (i - 15) * 8) in
   let w2 = bslice_get_u64_le(b, 512 + (i - 2) * 8) in
-  let s0 = (ror32(w15, 7) ^ ror32(w15, 18) ^ (w15 >> 3)) & 4294967295 in
-  let s1 = (ror32(w2, 17) ^ ror32(w2, 19) ^ (w2 >> 10)) & 4294967295 in
+  let s0 = (w24_chc_ror32(w15, 7) ^ w24_chc_ror32(w15, 18) ^ (w15 >> 3)) & 4294967295 in
+  let s1 = (w24_chc_ror32(w2, 17) ^ w24_chc_ror32(w2, 19) ^ (w2 >> 10)) & 4294967295 in
   let w = (bslice_get_u64_le(b, 512 + (i - 16) * 8) + s0 + bslice_get_u64_le(b, 512 + (i - 7) * 8) + s1) & 4294967295 in
   bslice_put_u64_le_ret(b, 512 + i * 8, w) != 999999999 ? b : b;
 
@@ -64,10 +64,10 @@ effect(mmap)
 fn sha_round(b:int, i:int) -> int =
   let a = bslice_get_u64_le(b, 320) in let bb = bslice_get_u64_le(b, 328) in let c = bslice_get_u64_le(b, 336) in let d = bslice_get_u64_le(b, 344) in
   let e = bslice_get_u64_le(b, 352) in let f = bslice_get_u64_le(b, 360) in let g = bslice_get_u64_le(b, 368) in let h = bslice_get_u64_le(b, 376) in
-  let S1 = (ror32(e, 6) ^ ror32(e, 11) ^ ror32(e, 25)) & 4294967295 in
+  let S1 = (w24_chc_ror32(e, 6) ^ w24_chc_ror32(e, 11) ^ w24_chc_ror32(e, 25)) & 4294967295 in
   let ch = ((e & f) ^ ((e ^ 4294967295) & g)) & 4294967295 in
   let t1 = (h + S1 + ch + std_sha256_k(i) + bslice_get_u64_le(b, 512 + i * 8)) & 4294967295 in
-  let S0 = (ror32(a, 2) ^ ror32(a, 13) ^ ror32(a, 22)) & 4294967295 in
+  let S0 = (w24_chc_ror32(a, 2) ^ w24_chc_ror32(a, 13) ^ w24_chc_ror32(a, 22)) & 4294967295 in
   let maj = ((a & bb) ^ (a & c) ^ (bb & c)) & 4294967295 in
   let t2 = (S0 + maj) & 4294967295 in
   let z = bslice_put_u64_le_ret(b, 376, g) + bslice_put_u64_le_ret(b, 368, f) + bslice_put_u64_le_ret(b, 360, e) + bslice_put_u64_le_ret(b, 352, (d + t1) & 4294967295) +
@@ -169,7 +169,7 @@ fn write_u64_dec(b:int, v:int) -> int =
   );
 
 effect(mmap, clock_gettime)
-fn now_us(b:int) -> int =
+fn w24_chc_now_us(b:int) -> int =
   let _rc = sys_clock_gettime(1, b + 2240) in
   let sec = bslice_get_u64_le(b, 2240 + (_rc & 0)) in
   let nsec = bslice_get_u64_le(b, 2248) in
@@ -210,7 +210,7 @@ fn stat_nofollow(b:int, path_off:int) -> int =
 
 effect(mmap, write, clock_gettime)
 fn print_summary(b:int, hits:int, misses:int, tot:int, fast:int, sha_off:int, t0:int) -> int =
-  let t1 = now_us(b) in
+  let t1 = w24_chc_now_us(b) in
   let dt = t1 > t0 ? (t1 - t0) : 0 in
   let _w0 = sys_write(1, "O32_CACHE_BUILD hits=", 21) in
   let _w1 = _w0 != 999999999 ? write_u64_dec(b, hits) : 0 in
@@ -300,7 +300,7 @@ fn patch_reloc_step(b:int, i:int) -> int =
 effect(mmap, write, clock_gettime)
 fn print_link_summary(b:int, hits:int, misses:int, tot:int, relocs:int, fast:int, sha_off:int, t0:int) -> int =
   bslice_get_u64_le(b, 3400192) != 0 ? 0 :
-  let t1 = now_us(b) in
+  let t1 = w24_chc_now_us(b) in
   let dt = t1 - t0 in
   let _w0 = sys_write(1, "O32_LINK hits=", 14) in
   let _w1 = _w0 != 999999999 ? write_u64_dec(b, hits) : 0 in
@@ -467,7 +467,7 @@ fn fnv64_fast_buf(b:int, off:int, len:int) -> int =
   let h2 = (_pw != 999999999 && nw > 0) ? iterate(fnv_w8_acc, nw, h1, b) : h1 in
   rem == 0 ? h2 : (
     let _pt = bslice_put_u64_le_ret(b, 0, off + (nb << 6) + (nw << 3)) + bslice_put_u64_le_ret(b, 16, h2) in
-    let b2 = _pt != 999999999 ? iterate(fnv_step, rem, b) : b in
+    let b2 = _pt != 999999999 ? iterate(w24_chc_fnv_step, rem, b) : b in
     bslice_get_u64_le(b2, 16)
   );
 

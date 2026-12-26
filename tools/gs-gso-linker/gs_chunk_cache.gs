@@ -138,7 +138,7 @@ effect(mmap) fn emit_elf64_header(b:int, total_sz:int) -> int =
 
 
 effect(mmap, openat, fstat, mkdir, read, write, close, clock_gettime, exit) fn cmd_build(b:int, force_verify:int) -> int =
-  let t0 = now_us(b) in
+  let t0 = w24_chc_now_us(b) in
   let bt = t0 != 999999999 ? b : b in
   let _st0 = bslice_put_u64_le_ret(bt, 160, t0) + bslice_put_u64_le_ret(bt, 136, force_verify) in
   let b0 = _st0 != 999999999 ? bt : bt in
@@ -454,7 +454,7 @@ effect(mmap, openat, fstat, read, close) fn gcc_hash_sec_line_step(b:int, _i:int
 
 
 effect(mmap, openat, fstat, mkdir, read, write, close, clock_gettime, exit) fn gcc_cmd_link(b:int, force_verify:int) -> int =
-  let t0 = now_us(b) in
+  let t0 = w24_chc_now_us(b) in
   let bt = t0 != 999999999 ? b : b in
   let _st0 = bslice_put_u64_le_ret(bt, 160, t0) + bslice_put_u64_le_ret(bt, 136, force_verify) in
   let b0 = _st0 != 999999999 ? bt : bt in
@@ -629,7 +629,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clo
     (nr <= 0 || gb(b, 3400064) == 81 || gb(b, 3400064) == 113) ? (
       bslice_put_u64_le_ret(b, 3400048, 1) != 999999999 ? b : b
     ) : (
-      let t0 = now_us(b) in
+      let t0 = w24_chc_now_us(b) in
       let _st0 = bslice_put_u64_le_ret(b, 160, t0) + bslice_put_u64_le_ret(b, 136, 0) in
       let b0 = _st0 != 999999999 ? b : b in
       let cdir_len = cstrlen(b0, 4096, 480) in
@@ -737,14 +737,14 @@ effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clo
             let _rc = bslice_put_u64_le_ret(b, 3400056, 0) in
             (_a + _rc) != 999999999 ? b : b
           ) : (
-            let t0 = now_us(b) in
+            let t0 = w24_chc_now_us(b) in
             let _st0 = bslice_put_u64_le_ret(b, 160, t0) + bslice_put_u64_le_ret(b, 136, op == 2 ? 1 : 0) in
             let b0 = _st0 != 999999999 ? b : b in
             let cdir_len = cstrlen(b0, 4096, 480) in
             let obj_len = cdir_len + 4 in
             let mlen = read_nofollow(b0, 5120, 3407872, 262000) in
             mlen <= 0 ? (
-              let _a = gcc_emit_ipc_ack(b0, 2, seq, 0, 0, 0, now_us(b0) - t0) in
+              let _a = gcc_emit_ipc_ack(b0, 2, seq, 0, 0, 0, w24_chc_now_us(b0) - t0) in
               let _rc = bslice_put_u64_le_ret(b0, 3400056, 2) in
               (_a + _rc) != 999999999 ? b0 : b0
             ) : (
@@ -766,7 +766,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clo
                 let elf_off = 2752512 + 96 + tot * 88 in
                 let osz = stat_nofollow(b2s, 5632) in
                 let wrc = osz == total_sz ? total_sz : write_nofollow(b2s, 5632, elf_off, total_sz, 493) in
-                let dt = now_us(b2s) - t0 in
+                let dt = w24_chc_now_us(b2s) - t0 in
                 wrc < 0 ? (
                   let _a = gcc_emit_ipc_ack(b2s, 3, seq, 0, tot, reloc_cnt, dt) in
                   let _rc = bslice_put_u64_le_ret(b2s, 3400056, 3) in
@@ -782,7 +782,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clo
                 let _qm = bslice_put_u64_le_ret(b2s, 3400192, 1) in
                 let rc = _qm != 999999999 ? gcc_cmd_link(b2s, op == 2 ? 1 : 0) : 2 in
                 let _qc = bslice_put_u64_le_ret(b2s, 3400192, 0) in
-                let dt = now_us(b2s) - t0 in
+                let dt = w24_chc_now_us(b2s) - t0 in
                 let ok = (rc == 0 &&
                           gb(b2s, 2752512) == 71 && gb(b2s, 2752512 + 1) == 82 &&
                           gb(b2s, 2752512 + 2) == 51 && gb(b2s, 2752512 + 3) == 50 &&

@@ -146,18 +146,18 @@ fn run_tsv_cli(st:int, path:int, prof_ptr:int) -> int =
   let s0 = sset(sset(sset(sset(st, 10, 0), 11, 0), 12, 0), 13, 0) in
   let s1 = sset(sset(sset(sset(s0, 14, n), 31, prof_ptr), 32, pl), 38, 0) in
   let lp = iterate(tsv_line_step, 4096, 0, s1) in
-  let tot = sget(s1 + (lp & 0), 10) in
-  let okc = sget(s1, 11) in
-  let flc = sget(s1, 12) in
-  let skc = sget(s1, 13) in
-  let o0 = ob_put4(sset(s1, 0, 0), 71, 83, 95, 82) in
-  let o1 = ob_put4(o0, 85, 78, 95, 84) in
-  let o2 = ob_put4(o1, 83, 86, 32, 116) in
-  let o3 = ob_put_int(ob_put(ob_put(ob_put(o2, 111), 116), 61), tot) in
-  let o4 = ob_put_int(ob_put4(o3, 32, 111, 107, 61), okc) in
-  let o5 = ob_put_int(ob_put4(o4, 32, 102, 108, 61), flc) in
-  let o6 = ob_put(ob_put_int(ob_put4(o5, 32, 115, 107, 61), skc), 10) in
-  let fl = ob_flush(o6) in
+  let tot = w24_rob_sget(s1 + (lp & 0), 10) in
+  let okc = w24_rob_sget(s1, 11) in
+  let flc = w24_rob_sget(s1, 12) in
+  let skc = w24_rob_sget(s1, 13) in
+  let o0 = w24_rob_ob_put4(sset(s1, 0, 0), 71, 83, 95, 82) in
+  let o1 = w24_rob_ob_put4(o0, 85, 78, 95, 84) in
+  let o2 = w24_rob_ob_put4(o1, 83, 86, 32, 116) in
+  let o3 = w24_rob_ob_put_int(w24_rob_ob_put(w24_rob_ob_put(w24_rob_ob_put(o2, 111), 116), 61), tot) in
+  let o4 = w24_rob_ob_put_int(w24_rob_ob_put4(o3, 32, 111, 107, 61), okc) in
+  let o5 = w24_rob_ob_put_int(w24_rob_ob_put4(o4, 32, 102, 108, 61), flc) in
+  let o6 = w24_rob_ob_put(w24_rob_ob_put_int(w24_rob_ob_put4(o5, 32, 115, 107, 61), skc), 10) in
+  let fl = w24_rob_ob_flush(o6) in
   (tot == 0 ? 2 : (flc == 0 ? 0 : 1)) + (fl & 0) + (cl & 0);
 
 // V3: Pure-GS CAS prebuild & verify helpers (zero sh -c, FD_DELTA=0)
@@ -194,42 +194,42 @@ fn run_selftest(st:int) -> int =
   let h2 = fnv_buf(u0, 3) in
   let u1 = wr_b(u0, 2, 68) in
   let h3 = fnv_buf(u1, 3) in
-  let s1 = st_check(s0, (h1 == h2 && h1 != h3) ? 1 : 0) in
-  let s2 = st_check(s1, w_exit_norm(0) == 0 ? 1 : 0) in
-  let s3 = st_check(s2, w_exit_norm(42 * 256) == 42 ? 1 : 0) in
-  let s4 = st_check(s3, w_exit_norm(9) == 137 ? 1 : 0) in
-  let s5 = st_check(s4, w_exit_norm(11) == 139 ? 1 : 0) in
+  let s1 = w24_rob_st_check(s0, (h1 == h2 && h1 != h3) ? 1 : 0) in
+  let s2 = w24_rob_st_check(s1, w_exit_norm(0) == 0 ? 1 : 0) in
+  let s3 = w24_rob_st_check(s2, w_exit_norm(42 * 256) == 42 ? 1 : 0) in
+  let s4 = w24_rob_st_check(s3, w_exit_norm(9) == 137 ? 1 : 0) in
+  let s5 = w24_rob_st_check(s4, w_exit_norm(11) == 139 ? 1 : 0) in
   let s6 = init_selftest_str(s5) in
-  let s7 = st_check(s6, (ub(s6 + 600, 0) == 45 && ub(s6 + 600, 9) == 116 && ub(s6 + 600, 10) == 0) ? 1 : 0) in
+  let s7 = w24_rob_st_check(s6, (ub(s6 + 600, 0) == 45 && ub(s6 + 600, 9) == 116 && ub(s6 + 600, 10) == 0) ? 1 : 0) in
   let m0 = wr_b(wr_b(wr_b(wr_b(b + 16, 0, 47), 1, 97), 2, 98), 3, 0) in
-  let s8 = st_check(s7, has_shell_meta(m0, 8) == 0 ? 1 : 0) in
+  let s8 = w24_rob_st_check(s7, has_shell_meta(m0, 8) == 0 ? 1 : 0) in
   let m1 = wr_b(m0, 2, 38) in
-  let s9 = st_check(s8, has_shell_meta(m1, 8) == 1 ? 1 : 0) in
+  let s9 = w24_rob_st_check(s8, has_shell_meta(m1, 8) == 1 ? 1 : 0) in
   let m2 = wr_b(m0, 2, 36) in
-  let s10 = st_check(s9, has_shell_meta(m2, 8) == 1 ? 1 : 0) in
+  let s10 = w24_rob_st_check(s9, has_shell_meta(m2, 8) == 1 ? 1 : 0) in
   let m3 = wr_b(wr_b(wr_b(b + 32, 0, 115), 1, 104), 2, 0) in
-  let s11 = st_check(s10, is_sh_tok_cstr(m3) == 1 ? 1 : 0) in
+  let s11 = w24_rob_st_check(s10, is_sh_tok_cstr(m3) == 1 ? 1 : 0) in
   let e0 = wr_b(wr_b(wr_b(wr_b(b + 48, 0, 127), 1, 69), 2, 76), 3, 70) in
-  let s12 = st_check(s11, is_elf_magic(e0) == 1 ? 1 : 0) in
+  let s12 = w24_rob_st_check(s11, is_elf_magic(e0) == 1 ? 1 : 0) in
   let e1 = wr_b(e0, 0, 65) in
-  let s13 = st_check(s12, is_elf_magic(e1) == 0 ? 1 : 0) in
+  let s13 = w24_rob_st_check(s12, is_elf_magic(e1) == 0 ? 1 : 0) in
   let tb = s13 + 131072 in
   let tb = wr_b(wr_b(wr_b(tb, 0, 50), 1, 53), 2, 53) in
-  let s14 = st_check(s13, tsv_parse_u8(s13, tb, 3) == 255 ? 1 : 0) in
+  let s14 = w24_rob_st_check(s13, tsv_parse_u8(s13, tb, 3) == 255 ? 1 : 0) in
   let tb2 = wr_b(tb, 2, 54) in
-  let s15 = st_check(s14, tsv_parse_u8(s14, tb2, 3) == (0 - 1) ? 1 : 0) in
+  let s15 = w24_rob_st_check(s14, tsv_parse_u8(s14, tb2, 3) == (0 - 1) ? 1 : 0) in
   let tb3 = wr_b(wr_b(wr_b(b + 64, 0, 97), 1, 108), 2, 108) in
-  let s16 = st_check(s15, is_all_prof(tb3, 3) == 1 ? 1 : 0) in
+  let s16 = w24_rob_st_check(s15, is_all_prof(tb3, 3) == 1 ? 1 : 0) in
   let tb4 = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(b + 80, 0, 100), 1, 101), 2, 102), 3, 97), 4, 117), 5, 108), 6, 116) in
-  let s17 = st_check(s16, is_default_prof_tok(tb4, 7) == 1 ? 1 : 0) in
-  let pass = sget(s17, 7) in
-  let fail = sget(s17, 8) in
-  let o0 = ob_put4(sset(s17, 0, 0), 71, 83, 95, 82) in
-  let o1 = ob_put4(o0, 85, 78, 95, 84) in
-  let o2 = ob_put4(o1, 69, 83, 84, 32) in
-  let o3 = ob_put(ob_put_int(o2, pass), 47) in
-  let o4 = ob_put(ob_put_int(o3, pass + fail), 10) in
-  let fl = ob_flush(o4) in
+  let s17 = w24_rob_st_check(s16, is_default_prof_tok(tb4, 7) == 1 ? 1 : 0) in
+  let pass = w24_rob_sget(s17, 7) in
+  let fail = w24_rob_sget(s17, 8) in
+  let o0 = w24_rob_ob_put4(sset(s17, 0, 0), 71, 83, 95, 82) in
+  let o1 = w24_rob_ob_put4(o0, 85, 78, 95, 84) in
+  let o2 = w24_rob_ob_put4(o1, 69, 83, 84, 32) in
+  let o3 = w24_rob_ob_put(w24_rob_ob_put_int(o2, pass), 47) in
+  let o4 = w24_rob_ob_put(w24_rob_ob_put_int(o3, pass + fail), 10) in
+  let fl = w24_rob_ob_flush(o4) in
   (fail == 0 ? 0 : 1) + (fl & 0);
 
 
@@ -254,7 +254,7 @@ fn main(argc_dummy:int) -> int =
     ) :
     sys_exit(201)
   ) :
-  is_selftest_arg(cli_argv_ptr(1)) == 1 ? (
+  w24_rob_is_selftest_arg(cli_argv_ptr(1)) == 1 ? (
     let rc = run_selftest(st) in
     sys_exit(rc)
   ) :
@@ -282,13 +282,13 @@ fn main(argc_dummy:int) -> int =
   let s1 = sset(sset(sset(sset(s0, 1, 0), 2, 0), 3, 0), 4, 0) in
   let cnt = argc - 2 in
   let lp = iterate(verify_arg_step, cnt, 0, s1) in
-  let fail = sget(s1 + (lp & 0), 3) in
-  let o0 = ob_put4(sset(s1, 0, 0), 71, 83, 95, 82) in
-  let o1 = ob_put4(o0, 85, 78, 95, fail == 0 ? 80 : 70) in
-  let o2 = fail == 0 ? ob_put4(o1, 65, 83, 83, 32) : ob_put4(o1, 65, 73, 76, 32) in
-  let o3 = ob_put_int(ob_put4(o2, 116, 111, 116, 61), sget(s1, 1)) in
-  let o4 = ob_put_int(ob_put4(o3, 32, 111, 107, 61), sget(s1, 2)) in
-  let o5 = ob_put_int(ob_put4(o4, 32, 102, 108, 61), fail) in
-  let o6 = ob_put(ob_put_int(ob_put4(o5, 32, 100, 109, 61), sget(s1, 4)), 10) in
-  let fl = ob_flush(o6) in
+  let fail = w24_rob_sget(s1 + (lp & 0), 3) in
+  let o0 = w24_rob_ob_put4(sset(s1, 0, 0), 71, 83, 95, 82) in
+  let o1 = w24_rob_ob_put4(o0, 85, 78, 95, fail == 0 ? 80 : 70) in
+  let o2 = fail == 0 ? w24_rob_ob_put4(o1, 65, 83, 83, 32) : w24_rob_ob_put4(o1, 65, 73, 76, 32) in
+  let o3 = w24_rob_ob_put_int(w24_rob_ob_put4(o2, 116, 111, 116, 61), w24_rob_sget(s1, 1)) in
+  let o4 = w24_rob_ob_put_int(w24_rob_ob_put4(o3, 32, 111, 107, 61), w24_rob_sget(s1, 2)) in
+  let o5 = w24_rob_ob_put_int(w24_rob_ob_put4(o4, 32, 102, 108, 61), fail) in
+  let o6 = w24_rob_ob_put(w24_rob_ob_put_int(w24_rob_ob_put4(o5, 32, 100, 109, 61), w24_rob_sget(s1, 4)), 10) in
+  let fl = w24_rob_ob_flush(o6) in
   sys_exit((fail == 0 ? 0 : 1) + (fl & 0));

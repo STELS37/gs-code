@@ -18,7 +18,7 @@ fn sset(st:int, slot:int, v:int) -> int = (st + (bslice_put_u64_le(st, slot * 8,
 // 12: burst_ch, 13: burst_base
 
 fn rng_next(st:int) -> int =
-  let x0 = sget(st, 0) in
+  let x0 = w24_rob_sget(st, 0) in
   let x1 = x0 ^ (x0 >> 12) in
   let x2 = x1 ^ ((x1 << 25) & 4611686018427387903) in
   let x3 = x2 ^ (x2 >> 27) in
@@ -78,17 +78,17 @@ fn load_seed(st:int, idx:int) -> int =
   );
 
 fn burst_step(acc:int, i:int, st:int) -> int =
-  let base = sget(st, 13) in
-  let ch = sget(st, 12) in
+  let base = w24_rob_sget(st, 13) in
+  let ch = w24_rob_sget(st, 12) in
   let u = wr_b(st + 4096, base + i, ch) in acc + (u & 0);
 
 fn dup_step(acc:int, i:int, st:int) -> int =
-  let base = sget(st, 13) in
+  let base = w24_rob_sget(st, 13) in
   let u = wr_b(st + 4096, base + i, ub(st + 4096, i)) in acc + (u & 0);
 
 fn mutate_once(st:int) -> int =
   let b = st + 4096 in
-  let n = sget(st, 6) in
+  let n = w24_rob_sget(st, 6) in
   n <= 0 ? st :
   let r = rng_next(st) in
   let strat = r % 6 in
@@ -131,7 +131,7 @@ fn gen_mutant(st:int, iter:int) -> int =
   let s0 = load_seed(st, iter) in
   let steps = (rng_next(s0) & 3) + 1 in
   let lp = iterate(mutate_step, steps, 0, s0) in
-  sget(s0 + (lp & 0), 6);
+  w24_rob_sget(s0 + (lp & 0), 6);
 
 fn w_termsig(ws:int) -> int = ws & 127;
 fn w_signaled(ws:int) -> int =
@@ -185,23 +185,23 @@ effect(pipe2, fork, dup2, close, write, read, execve, wait4, exit_group, mmap) f
   wp < 0 ? (0 - 3) : bslice_get_u32_le(st, 544);
 
 effect(pipe2, fork, dup2, close, write, read, execve, wait4, exit_group, mmap) fn fuzz_iter_step(acc:int, i:int, st:int) -> int =
-  let target = sget(st, 10) in
-  let fmt_arg = sget(st, 11) in
+  let target = w24_rob_sget(st, 10) in
+  let fmt_arg = w24_rob_sget(st, 11) in
   let n = gen_mutant(st, i) in
   let ws = exec_mutant(st, target, fmt_arg, n) in
-  let s0 = sset(st, 2, sget(st, 2) + 1) in
+  let s0 = sset(st, 2, w24_rob_sget(st, 2) + 1) in
   (ws < 0 || w_signaled(ws) == 1 || w_exitcode(ws) == 127) ? (
-    let s1 = sset(s0, 5, sget(s0, 5) + 1) in acc + (s1 & 0)
+    let s1 = sset(s0, 5, w24_rob_sget(s0, 5) + 1) in acc + (s1 & 0)
   ) :
   w_exitcode(ws) == 0 ? (
-    let s1 = sset(s0, 3, sget(s0, 3) + 1) in acc + (s1 & 0)
+    let s1 = sset(s0, 3, w24_rob_sget(s0, 3) + 1) in acc + (s1 & 0)
   ) : (
-    let s1 = sset(s0, 4, sget(s0, 4) + 1) in acc + (s1 & 0)
+    let s1 = sset(s0, 4, w24_rob_sget(s0, 4) + 1) in acc + (s1 & 0)
   );
 
 // Output helpers
 fn ob1_put(st:int, c:int) -> int =
-  let p = sget(st, 1) in
+  let p = w24_rob_sget(st, 1) in
   let u = wr_b(st + 1024, p, c) in
   sset(st + (u & 0), 1, p + 1);
 
@@ -209,20 +209,20 @@ fn ob1_put(st:int, c:int) -> int =
 
 
 effect(write, mmap) fn ob1_flush(st:int) -> int =
-  let n = sget(st, 1) in
+  let n = w24_rob_sget(st, 1) in
   let w = sys_write(1, st + 1024, n) in
   sset(st + (w & 0), 1, 0);
 fn ob1_put4(st:int, a:int, b:int, c:int, d:int) -> int = ob1_put(ob1_put(ob1_put(ob1_put(st, a), b), c), d);
 fn ob1_emit_rev_step(acc:int, i:int, st:int) -> int =
-  let cnt = sget(st, 9) in
+  let cnt = w24_rob_sget(st, 9) in
   let ch = ub(st + 1536, cnt - 1 - i) in
   let u = ob1_put(st, ch) in acc + (u & 0);
 fn ob1_put_int(st:int, v:int) -> int =
   let s0 = v < 0 ? ob1_put(st, 45) : st in
   let av = v < 0 ? (0 - v) : v in
   let s1 = sset(s0, 9, 0) in
-  let r0 = iterate(rev_digit_step, 22, av, s1) in
-  let cnt = sget(s1 + (r0 & 0), 9) in
+  let r0 = iterate(w24_rob_rev_digit_step, 22, av, s1) in
+  let cnt = w24_rob_sget(s1 + (r0 & 0), 9) in
   let r1 = iterate(ob1_emit_rev_step, cnt, 0, s1) in
   s1 + (r1 & 0);
 
@@ -233,20 +233,20 @@ effect(fs_ro, fs_rw, proc, mmap) fn run_selftest(st:int) -> int =
   let r1 = rng_next(sset(s0, 0, 123456789)) in
   let r2 = rng_next(s0) in
   let r1b = rng_next(sset(s0, 0, 123456789)) in
-  let s1 = st_check(s0, (r1 == r1b && r1 != r2) ? 1 : 0) in
-  let s2 = st_check(s1, (r1 > 0 && r2 > 0) ? 1 : 0) in
-  let s3 = st_check(s2, gen_mutant(s2, 0) > 0 ? 1 : 0) in
-  let s4 = st_check(s3, gen_mutant(s3, 1) > 0 ? 1 : 0) in
-  let s5 = st_check(s4, gen_mutant(s4, 2) > 0 ? 1 : 0) in
-  let s6 = st_check(s5, gen_mutant(s5, 3) > 0 ? 1 : 0) in
-  let s7 = st_check(s6, gen_mutant(s6, 4) > 0 ? 1 : 0) in
-  let s8 = st_check(s7, (w_signaled(0) == 0 && w_exitcode(0) == 0) ? 1 : 0) in
-  let s9 = st_check(s8, (w_signaled(105 * 256) == 0 && w_exitcode(105 * 256) == 105) ? 1 : 0) in
-  let s10 = st_check(s9, (w_signaled(11) == 1 && w_termsig(11) == 11) ? 1 : 0) in
-  let s11 = st_check(s10, (w_signaled(31) == 1 && w_termsig(31) == 31) ? 1 : 0) in
-  let s12 = st_check(s11, (magic_byte(0) == 0 && magic_byte(15) == 255) ? 1 : 0) in
-  let pass = sget(s12, 7) in
-  let fail = sget(s12, 8) in
+  let s1 = w24_rob_st_check(s0, (r1 == r1b && r1 != r2) ? 1 : 0) in
+  let s2 = w24_rob_st_check(s1, (r1 > 0 && r2 > 0) ? 1 : 0) in
+  let s3 = w24_rob_st_check(s2, gen_mutant(s2, 0) > 0 ? 1 : 0) in
+  let s4 = w24_rob_st_check(s3, gen_mutant(s3, 1) > 0 ? 1 : 0) in
+  let s5 = w24_rob_st_check(s4, gen_mutant(s4, 2) > 0 ? 1 : 0) in
+  let s6 = w24_rob_st_check(s5, gen_mutant(s5, 3) > 0 ? 1 : 0) in
+  let s7 = w24_rob_st_check(s6, gen_mutant(s6, 4) > 0 ? 1 : 0) in
+  let s8 = w24_rob_st_check(s7, (w_signaled(0) == 0 && w_exitcode(0) == 0) ? 1 : 0) in
+  let s9 = w24_rob_st_check(s8, (w_signaled(105 * 256) == 0 && w_exitcode(105 * 256) == 105) ? 1 : 0) in
+  let s10 = w24_rob_st_check(s9, (w_signaled(11) == 1 && w_termsig(11) == 11) ? 1 : 0) in
+  let s11 = w24_rob_st_check(s10, (w_signaled(31) == 1 && w_termsig(31) == 31) ? 1 : 0) in
+  let s12 = w24_rob_st_check(s11, (magic_byte(0) == 0 && magic_byte(15) == 255) ? 1 : 0) in
+  let pass = w24_rob_sget(s12, 7) in
+  let fail = w24_rob_sget(s12, 8) in
   let o0 = ob1_put4(sset(s12, 1, 0), 71, 83, 95, 70) in
   let o1 = ob1_put4(o0, 85, 90, 90, 95) in
   let o2 = ob1_put(ob1_put4(o1, 84, 69, 83, 84), 32) in
@@ -261,25 +261,25 @@ effect(openat, read, write, close, pipe2, dup2, fork, execve, wait4, mmap, exit_
   argc < 2 ? sys_exit(201) :
   let st = sys_mmap_rw(1048576) in
   st < 0 ? sys_exit(201) :
-  is_selftest_arg(cli_argv_ptr(1)) == 1 ? (
+  w24_rob_is_selftest_arg(cli_argv_ptr(1)) == 1 ? (
     let rc = run_selftest(st) in
     sys_exit(rc)
   ) :
   argc < 5 ? sys_exit(201) :
   let target = cli_argv_ptr(2) in
   let fmt_arg = cli_argv_ptr(3) in
-  let iters_raw = parse_uint(cli_argv_ptr(4)) in
+  let iters_raw = w24_rob_parse_uint(cli_argv_ptr(4)) in
   let iters = iters_raw > 0 ? (iters_raw > 5000 ? 5000 : iters_raw) : 50 in
   let s0 = sset(sset(sset(sset(sset(sset(st, 0, 987654321012345), 2, 0), 3, 0), 4, 0), 5, 0), 10, target) in
   let s1 = sset(s0, 11, fmt_arg) in
   let lp = iterate(fuzz_iter_step, iters, 0, s1) in
-  let crashes = sget(s1 + (lp & 0), 5) in
+  let crashes = w24_rob_sget(s1 + (lp & 0), 5) in
   let o0 = ob1_put4(sset(s1, 1, 0), 71, 83, 95, 70) in
   let o1 = ob1_put4(o0, 85, 90, 90, 95) in
   let o2 = crashes == 0 ? ob1_put4(o1, 80, 65, 83, 83) : ob1_put4(o1, 70, 65, 73, 76) in
-  let o3 = ob1_put_int(ob1_put4(o2, 32, 105, 116, 61), sget(s1, 2)) in
-  let o4 = ob1_put_int(ob1_put4(o3, 32, 111, 107, 61), sget(s1, 3)) in
-  let o5 = ob1_put_int(ob1_put4(o4, 32, 101, 114, 61), sget(s1, 4)) in
+  let o3 = ob1_put_int(ob1_put4(o2, 32, 105, 116, 61), w24_rob_sget(s1, 2)) in
+  let o4 = ob1_put_int(ob1_put4(o3, 32, 111, 107, 61), w24_rob_sget(s1, 3)) in
+  let o5 = ob1_put_int(ob1_put4(o4, 32, 101, 114, 61), w24_rob_sget(s1, 4)) in
   let o6 = ob1_put(ob1_put_int(ob1_put4(o5, 32, 99, 114, 61), crashes), 10) in
   let fl = ob1_flush(o6) in
   sys_exit((crashes == 0 ? 0 : 1) + (fl & 0));

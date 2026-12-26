@@ -18,22 +18,22 @@ import "cap_token_common.gs"
 fn cstrlen(p:int) -> int = iterate(cstrlen_step, 4096, 0, p);
 
 fn cpy_step(i:int, k:int, dst:int, src:int, n:int) -> int =
-  i >= n ? i : (let w = wb(dst, i, c_b(src, i)) in (i + 1) + (w & 0));
+  i >= n ? i : (let w = w24_fio_wb(dst, i, c_b(src, i)) in (i + 1) + (w & 0));
 
 fn gcap_cat_c(dst:int, off:int, src:int) -> int =
   let n = cstrlen(src) in
   let w = cpy(dst + off, src, n) in
-  let z = wb(dst, off + n, 0) in
+  let z = w24_fio_wb(dst, off + n, 0) in
   off + n + ((w + z) & 0);
 
 fn gcap_cat_n(dst:int, off:int, src:int, n:int) -> int =
   let w = cpy(dst + off, src, n) in
-  let z = wb(dst, off + n, 0) in
+  let z = w24_fio_wb(dst, off + n, 0) in
   off + n + ((w + z) & 0);
 
 fn cat_ch(dst:int, off:int, ch:int) -> int =
-  let w = wb(dst, off, ch) in
-  let z = wb(dst, off + 1, 0) in
+  let w = w24_fio_wb(dst, off, ch) in
+  let z = w24_fio_wb(dst, off + 1, 0) in
   off + 1 + ((w + z) & 0);
 
 fn gcap_cstreq_step(st:int, k:int, a:int, b:int) -> int =
@@ -99,16 +99,16 @@ fn gcap_fmt_rev_step(st:int, k:int, buf:int) -> int =
   let v = st >> 16 in
   let i = st & 65535 in
   v == 0 ? st :
-  let w = wb(buf, i, 48 + (v % 10)) in
+  let w = w24_fio_wb(buf, i, 48 + (v % 10)) in
   (((v / 10) << 16) | (i + 1)) + (w & 0);
 fn fmt_cp_step(i:int, k:int, dst:int, tmp:int, n:int) -> int =
-  i >= n ? i : (let w = wb(dst, i, c_b(tmp, n - 1 - i)) in (i + 1) + (w & 0));
+  i >= n ? i : (let w = w24_fio_wb(dst, i, c_b(tmp, n - 1 - i)) in (i + 1) + (w & 0));
 fn fmt_u64(dst:int, off:int, v:int, tmp:int) -> int =
   v == 0 ? cat_ch(dst, off, 48) :
   let st = iterate(gcap_fmt_rev_step, 24, (v << 16), tmp) in
   let n = st & 65535 in
   let w = iterate(fmt_cp_step, n, 0, dst + off, tmp, n) in
-  let z = wb(dst, off + n, 0) in
+  let z = w24_fio_wb(dst, off + n, 0) in
   off + n + ((w + z) & 0);
 
 // ---- Low-level I/O ----
@@ -149,20 +149,20 @@ fn sha256_file(ctx:int, path:int, out_hex:int) -> int =
   let w_ok = (wt > 0 && load_i32(stp) == 0 && n >= 64) ? 1 : 0 in
   w_ok == 0 ? (0 - 1) :
   let cp = cpy(out_hex, ob, 64) in
-  let z = wb(out_hex, 64, 0) in
+  let z = w24_fio_wb(out_hex, 64, 0) in
   64 + ((cp + z) & 0);
 
 fn sha256_str(ctx:int, buf:int, len:int, out_hex:int) -> int =
   let tmp = bslice_get_u64_le(ctx, 64) in
-  let w = write_file(tmp, buf, len) in
+  let w = w24_fio_write_file(tmp, buf, len) in
   let r = sha256_file(ctx + (w & 0), tmp, out_hex) in
   let u = sys_unlinkat(0 - 100, tmp + (r & 0), 0) in
   r + (u & 0);
 
 // ---- String constants stored in arena at base s ----
-fn put_b(s:int, off:int, b:int) -> int = wb(s, off, b);
+fn put_b(s:int, off:int, b:int) -> int = w24_fio_wb(s, off, b);
 fn w23_gs_cap_7d383d_put_s(s:int, off:int, c0:int, c1:int, c2:int, c3:int) -> int =
-  wb(s, off, c0) + wb(s, off + 1, c1) + wb(s, off + 2, c2) + wb(s, off + 3, c3);
+  w24_fio_wb(s, off, c0) + w24_fio_wb(s, off + 1, c1) + w24_fio_wb(s, off + 2, c2) + w24_fio_wb(s, off + 3, c3);
 
 fn gcap_O_nl() -> int = 0;
 fn O_tab() -> int = 2;
@@ -252,7 +252,7 @@ fn O_p_afu() -> int = 2032;
 fn O_p_uxl() -> int = 2048;
 fn O_p_uxc() -> int = 2064;
 
-fn wr_str_bytes(buf:int, off:int, a:int) -> int = wb(buf, off, a);
+fn wr_str_bytes(buf:int, off:int, a:int) -> int = w24_fio_wb(buf, off, a);
 
 // Helper: copy ASCII string using packed byte writer via python-generated init below
 fn gcap_init_strs(s:int) -> int =
@@ -263,21 +263,21 @@ fn gcap_init_strs(s:int) -> int =
   (a + b + c + d) & 0;
 
 fn w8(s:int, o:int, b0:int, b1:int, b2:int, b3:int, b4:int, b5:int, b6:int, b7:int) -> int =
-  wb(s, o, b0) + wb(s, o+1, b1) + wb(s, o+2, b2) + wb(s, o+3, b3) +
-  wb(s, o+4, b4) + wb(s, o+5, b5) + wb(s, o+6, b6) + wb(s, o+7, b7);
+  w24_fio_wb(s, o, b0) + w24_fio_wb(s, o+1, b1) + w24_fio_wb(s, o+2, b2) + w24_fio_wb(s, o+3, b3) +
+  w24_fio_wb(s, o+4, b4) + w24_fio_wb(s, o+5, b5) + w24_fio_wb(s, o+6, b6) + w24_fio_wb(s, o+7, b7);
 
 fn gcap_w4(s:int, o:int, b0:int, b1:int, b2:int, b3:int) -> int =
-  wb(s, o, b0) + wb(s, o+1, b1) + wb(s, o+2, b2) + wb(s, o+3, b3);
+  w24_fio_wb(s, o, b0) + w24_fio_wb(s, o+1, b1) + w24_fio_wb(s, o+2, b2) + w24_fio_wb(s, o+3, b3);
 
-fn w1(s:int, o:int, b0:int) -> int = wb(s, o, b0);
+fn w1(s:int, o:int, b0:int) -> int = w24_fio_wb(s, o, b0);
 
 fn gcap_init_s1(s:int) -> int =
-  wb(s, gcap_O_nl(), 10) + wb(s, gcap_O_nl()+1, 0) +
-  wb(s, O_tab(), 9) + wb(s, O_tab()+1, 0) +
-  wb(s, gcap_O_dot(), 46) + wb(s, gcap_O_dot()+1, 0) +
-  wb(s, gcap_O_slash(), 47) + wb(s, gcap_O_slash()+1, 0) +
-  wb(s, O_comma(), 44) + wb(s, O_comma()+1, 0) +
-  wb(s, O_pipe(), 124) + wb(s, O_pipe()+1, 0) +
+  w24_fio_wb(s, gcap_O_nl(), 10) + w24_fio_wb(s, gcap_O_nl()+1, 0) +
+  w24_fio_wb(s, O_tab(), 9) + w24_fio_wb(s, O_tab()+1, 0) +
+  w24_fio_wb(s, gcap_O_dot(), 46) + w24_fio_wb(s, gcap_O_dot()+1, 0) +
+  w24_fio_wb(s, gcap_O_slash(), 47) + w24_fio_wb(s, gcap_O_slash()+1, 0) +
+  w24_fio_wb(s, O_comma(), 44) + w24_fio_wb(s, O_comma()+1, 0) +
+  w24_fio_wb(s, O_pipe(), 124) + w24_fio_wb(s, O_pipe()+1, 0) +
   // /selfhost-pure-gs/bin/gs_sha256.elf
   w8(s, gcap_O_sha_rel(), 47,115,101,108,102,104,111,115) +
   w8(s, gcap_O_sha_rel()+8, 116,45,112,117,114,101,45,103) +
@@ -619,7 +619,7 @@ fn check_manifest_schema(ctx:int, mf:int) -> int =
     sys_exit(1 + (w & 0))
   ) :
   let b = bslice_get_u64_le(ctx, 8) in
-  let blen = read_file(mf, b, 262144) in
+  let blen = w24_fio_read_file(mf, b, 262144) in
   let f1 = check_manifest_field(ctx, b, blen, O_k_name(), mf) in
   let f2 = check_manifest_field(ctx + (f1 & 0), b, blen, O_k_ver(), mf) in
   let f3 = check_manifest_field(ctx + (f2 & 0), b, blen, O_k_entry(), mf) in
@@ -658,7 +658,7 @@ fn gcap_cmd_verify(ctx:int, ac:int) -> int =
           hd_pair_check(ctx, mask, 425, 0) + hd_pair_check(ctx, mask, 9, 7) in
   let h1 = bslice_get_u64_le(ctx, 104) in
   let sr = sha256_file(ctx + (h & 0), mf, h1) in
-  let z = wb(h1 + (sr & 0), 12, 0) in
+  let z = w24_fio_wb(h1 + (sr & 0), 12, 0) in
   let sc = bslice_get_u64_le(ctx, 96) in
   let w = emit_c(1, s + O_m_ver_ok()) + emit_u64(1, mask, sc) +
           emit_c(1, s + O_m_caps_eq()) + emit_c(1, bslice_get_u64_le(ctx, 72)) +
@@ -707,7 +707,7 @@ fn cmd_check_effect(ctx:int, ac:int) -> int =
   let cm = check_manifest_schema(ctx, mf) in
   let granted = bslice_get_u64_le(ctx + (cm & 0), 80) in
   let b = bslice_get_u64_le(ctx, 8) in
-  let blen = read_file(src, b, 262144) in
+  let blen = w24_fio_read_file(src, b, 262144) in
   let req = scan_eff_mask(s, b, blen) in
   let omask = req & (granted ^ 255) in
   let sc = bslice_get_u64_le(ctx, 96) in
@@ -798,8 +798,8 @@ fn cmd_mint_token(ctx:int, ac:int) -> int =
   let tsv = sc + 2048 in
   let tl = build_tok_tsv(s, tsv, req_m, scope, ttl_v, h1, h2 + (r2 & 0), sc) in
   out_p != 0 ? (
-    let wf = write_file(out_p, tsv, tl) in
-    let z2 = wb(h2 + (wf & 0), 12, 0) in
+    let wf = w24_fio_write_file(out_p, tsv, tl) in
+    let z2 = w24_fio_wb(h2 + (wf & 0), 12, 0) in
     let w = emit_c(1, s + O_m_tok_mint()) + emit_c(1, out_p) +
             emit_c(1, s + O_m_cm_eq()) + emit_u64(1, req_m, sc) +
             emit_c(1, s + O_m_sm_eq()) + emit_u64(1, scope, sc) +
@@ -807,12 +807,12 @@ fn cmd_mint_token(ctx:int, ac:int) -> int =
             emit_c(1, s + O_m_tsha_eq()) + emit_c(1, h2 + (z2 & 0)) + emit_c(1, s + gcap_O_nl()) in
     w & 0
   ) :
-  (wr_all(1, tsv, tl) & 0);
+  (w24_fio_wr_all(1, tsv, tl) & 0);
 
 // ---- verify-token ----
 fn get_tsv_val(b:int, blen:int, key:int, out:int) -> int =
   let p = w23_gs_cap_7d383d_find_sub(b, 0, blen, key) in
-  p < 0 ? wb(out, 0, 0) :
+  p < 0 ? w24_fio_wb(out, 0, 0) :
   let vs = p + cstrlen(key) in
   let ve = find_ch(b, vs, blen, 10) in
   gcap_cat_n(out, 0, b + vs, ve - vs);
@@ -828,7 +828,7 @@ fn cmd_verify_token(ctx:int, ac:int) -> int =
     sys_exit(1 + (w & 0))
   ) :
   let b = bslice_get_u64_le(ctx, 8) in
-  let blen = read_file(tok_p, b, 65536) in
+  let blen = w24_fio_read_file(tok_p, b, 65536) in
   let sc = bslice_get_u64_le(ctx, 96) in
   let cm_s = sc + 256 in
   let sm_s = sc + 320 in

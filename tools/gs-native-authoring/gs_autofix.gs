@@ -19,12 +19,12 @@ fn w22_gs_autofix_283134_cstreq(a:int, b:int) -> int =
   let r = iterate(w22_gs_autofix_283134_cstreq_step, 4096, 0, a, b) in r == (0 - 2) ? 1 : 0;
 
 fn cpy_step(i:int, k:int, dst:int, src:int, n:int) -> int =
-  i >= n ? i : (let u = wb(dst, i, c_b(src, i)) in i + 1 + (u & 0));
+  i >= n ? i : (let u = w24_fio_wb(dst, i, c_b(src, i)) in i + 1 + (u & 0));
 
 fn w22_gs_autofix_283134_ccat_step(i:int, k:int, dst:int, off:int, src:int) -> int =
   i < 0 ? i :
   let c = c_b(src, i) in
-  let u = wb(dst, off + i, c) in
+  let u = w24_fio_wb(dst, off + i, c) in
   c == 0 ? (0 - 1 - i) : i + 1 + (u & 0);
 fn w22_gs_autofix_283134_cappend(dst:int, off:int, src:int) -> int =
   let r = iterate(w22_gs_autofix_283134_ccat_step, 4096, 0, dst, off, src) in
@@ -43,23 +43,23 @@ fn w22_gs_autofix_283134_fmt_u64_rev(st:int, k:int, buf:int) -> int =
   let len = st & 65535 in
   (cur == 0 && len > 0) ? st :
   let d = cur % 10 in
-  let u = wb(buf, len, 48 + d) in
+  let u = w24_fio_wb(buf, len, 48 + d) in
   (((cur / 10) << 16) | (len + 1)) + (u & 0);
 
 fn w22_gs_autofix_283134_cpy_rev_step(i:int, k:int, dst:int, tmp:int, len:int) -> int =
-  i >= len ? i : (let u = wb(dst, i, c_b(tmp, len - 1 - i)) in i + 1 + (u & 0));
+  i >= len ? i : (let u = w24_fio_wb(dst, i, c_b(tmp, len - 1 - i)) in i + 1 + (u & 0));
 
 fn fmt_u64(dst:int, off:int, v:int, tmp:int) -> int =
-  v == 0 ? (let u = wb(dst, off, 48) in off + 1 + (u & 0)) :
+  v == 0 ? (let u = w24_fio_wb(dst, off, 48) in off + 1 + (u & 0)) :
   let st = iterate(w22_gs_autofix_283134_fmt_u64_rev, 24, (v << 16), tmp) in
   let len = st & 65535 in
   let u = iterate(w22_gs_autofix_283134_cpy_rev_step, len, 0, dst + off, tmp, len) in
-  let z = wb(dst, off + len, 0) in
+  let z = w24_fio_wb(dst, off + len, 0) in
   off + len + ((u + z) & 0);
 
 fn fmt_i64(dst:int, off:int, v:int, tmp:int) -> int =
   v < 0 ?
-    (let u = wb(dst, off, 45) in
+    (let u = w24_fio_wb(dst, off, 45) in
      fmt_u64(dst, off + 1 + (u & 0), 0 - v, tmp)) :
     fmt_u64(dst, off, v, tmp);
 
@@ -70,12 +70,12 @@ fn rd_all(fd:int, buf:int, cap:int) -> int =
   cap <= 0 ? 0 : iterate(rd_all_step, 65536, 0, fd, buf, cap);
 
 fn w22_gs_autofix_283134_emit_i64(fd:int, v:int, sc:int) -> int =
-  let n = fmt_i64(sc, 0, v, sc + 64) in wr_all(fd, sc, n);
+  let n = fmt_i64(sc, 0, v, sc + 64) in w24_fio_wr_all(fd, sc, n);
 
 
 fn files_equal(p1:int, p2:int, b1:int, b2:int, cap:int) -> int =
-  let n1 = read_file(p1, b1, cap) in
-  let n2 = read_file(p2, b2, cap) in
+  let n1 = w24_fio_read_file(p1, b1, cap) in
+  let n2 = w24_fio_read_file(p2, b2, cap) in
   (n1 < 0 || n2 < 0 || n1 != n2) ? 0 : memeq(b1, b2, n1);
 
 fn w22_gs_autofix_283134_wait_rc(stp:int) -> int =
@@ -140,16 +140,16 @@ fn w22_gs_autofix_283134_find_last_slash_step(st:int, k:int, p:int) -> int =
 fn w22_gs_autofix_283134_dirname_of(dst:int, src:int) -> int =
   let st = iterate(w22_gs_autofix_283134_find_last_slash_step, 4096, 0, src) in
   let best = (st & 65535) - 1 in
-  best < 0 ? (let u = wb(dst, 0, 46) in let z = wb(dst, 1, 0) in dst + ((u + z) & 0)) :
-  best == 0 ? (let u = wb(dst, 0, 47) in let z = wb(dst, 1, 0) in dst + ((u + z) & 0)) :
+  best < 0 ? (let u = w24_fio_wb(dst, 0, 46) in let z = w24_fio_wb(dst, 1, 0) in dst + ((u + z) & 0)) :
+  best == 0 ? (let u = w24_fio_wb(dst, 0, 47) in let z = w24_fio_wb(dst, 1, 0) in dst + ((u + z) & 0)) :
   let c = cpy(dst, src, best) in
-  let z = wb(dst, best, 0) in
+  let z = w24_fio_wb(dst, best, 0) in
   dst + ((c + z) & 0);
 
 // ---- String table writer helpers ----
-fn w22_gs_autofix_283134_ps1(s:int, off:int, c0:int) -> int = wb(s, off, c0);
+fn w22_gs_autofix_283134_ps1(s:int, off:int, c0:int) -> int = w24_fio_wb(s, off, c0);
 fn w22_gs_autofix_283134_ps4(s:int, off:int, c0:int, c1:int, c2:int, c3:int) -> int =
-  wb(s, off, c0) + wb(s, off + 1, c1) + wb(s, off + 2, c2) + wb(s, off + 3, c3);
+  w24_fio_wb(s, off, c0) + w24_fio_wb(s, off + 1, c1) + w24_fio_wb(s, off + 2, c2) + w24_fio_wb(s, off + 3, c3);
 fn w22_gs_autofix_283134_ps8(s:int, off:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int =
   w22_gs_autofix_283134_ps4(s, off, c0, c1, c2, c3) + w22_gs_autofix_283134_ps4(s, off + 4, c4, c5, c6, c7);
 
@@ -592,8 +592,8 @@ fn run_cleanup(ctx:int) -> int =
   (u1 + u2 + u3 + u4 + u5 + u6) & 0;
 
 fn emit_file(path:int, buf:int, cap:int) -> int =
-  let n = read_file(path, buf, cap) in
-  n <= 0 ? 0 : wr_all(1, buf, n);
+  let n = w24_fio_read_file(path, buf, cap) in
+  n <= 0 ? 0 : w24_fio_wr_all(1, buf, n);
 
 fn afx_run_build(ctx:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
@@ -652,10 +652,10 @@ fn run_classify(ctx:int, in_len:int) -> int =
   let p_kout = bslice_get_u64_le(ctx, 112) in
   let h = bslice_put_u64_le_ret(buf_k, 0, k_len) in
   let pk = k_len > 0 ? iterate(pack_k_step, k_len, 0, buf_k, buf_in, k_len) : 0 in
-  let wk = write_file(p_kin + ((h + pk) & 0), buf_k, 8 + k_len * 4) in
+  let wk = w24_fio_write_file(p_kin + ((h + pk) & 0), buf_k, 8 + k_len * 4) in
   let u = bslice_put_u64_le_ret(av, 0, kelf + (wk & 0)) + bslice_put_u64_le_ret(av, 8, 0) in
   let rc = spawn_quiet_err(kelf + (u & 0), av, ev, stp, p_kin, p_kout, s + w22_gs_autofix_283134_O_devnull()) in
-  let nb = rc == 0 ? read_file(p_kout, sc + 128, 16) : 0 in
+  let nb = rc == 0 ? w24_fio_read_file(p_kout, sc + 128, 16) : 0 in
   let sig = nb >= 8 ? bslice_get_u64_le(sc + 128, 0) : 0 in
   let e1 = emit_c(1, s + O_m_ksig()) in
   let e2 = w22_gs_autofix_283134_emit_i64(1, sig, sc + (e1 & 0)) in
@@ -744,13 +744,13 @@ fn run_main_work(ctx:int) -> int =
     let e = emit_c(2, s + O_m_misse()) + emit_c(2, acore) + emit_c(2, s + w22_gs_autofix_283134_O_nl()) in 1 + (e & 0)
   ) :
   let in_len = w22_gs_autofix_283134_cstreq(tgt, s + O_dash()) == 1 ? rd_all(0, buf_in, 1048576) : (
-    file_exists(tgt) == 0 ? (0 - 2) : read_file(tgt, buf_in, 1048576)
+    file_exists(tgt) == 0 ? (0 - 2) : w24_fio_read_file(tgt, buf_in, 1048576)
   ) in
   in_len == (0 - 2) ? (
     let e = emit_c(2, s + O_m_missi()) + emit_c(2, tgt) + emit_c(2, s + w22_gs_autofix_283134_O_nl()) in 1 + (e & 0)
   ) :
   in_len < 0 ? 1 :
-  let w = write_file(p_in, buf_in, in_len) in
+  let w = w24_fio_write_file(p_in, buf_in, in_len) in
   let rc = cls_m == 1 ? run_classify(ctx + (w & 0), in_len) :
            rep_m == 1 ? run_repair(ctx + (w & 0)) :
            afx_run_autofix(ctx + (w & 0)) in
