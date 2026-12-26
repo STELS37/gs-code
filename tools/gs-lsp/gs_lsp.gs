@@ -1181,7 +1181,7 @@ fn lsp_stdio_step(done:int, i:int, lcfg:int) -> int =
       let u5b = hds == 1 ? lsp_handle_doc_sym(fb, n, mem) : 0 in
       let u5c = hws == 1 ? lsp_handle_ws_or_ref(fb, n, 0, mem) : 0 in
       let u5d = hrf == 1 ? lsp_handle_ws_or_ref(fb, n, 1, mem) : 0 in
-      let u5p = hpr == 1 ? lsp_handle_rename_or_ca(fb, n, 2, mem) : 0 in
+      let u5p = (hpr == 1 && hpch == 0) ? lsp_handle_rename_or_ca(fb, n, 2, mem) : 0 in
       let u5e = hrn == 1 ? lsp_handle_rename_or_ca(fb, n, 0, mem) : 0 in
       let u5f = hca == 1 ? lsp_handle_rename_or_ca(fb, n, 1, mem) : 0 in
       let u5s = hst == 1 ? lsp_handle_semtok(fb, n, mem) : 0 in
@@ -1245,15 +1245,15 @@ effect(mmap) fn lsp_str_len_q(src:int, slen:int, pos:int, cfg:int) -> int =
 effect(mmap, write) fn lsp_emit_diag_from_lower_json(src:int, slen:int, mem:int) -> int =
   let cfg = mem + 256 in
   let p_code = mem + 1024 in
-  let p_line = mem + 1040 in
-  let p_col = mem + 1096 in
-  let p_file = mem + 1056 in
+  let p_line = mem + 1032 in
+  let p_col = mem + 1040 in
+  let p_file = mem + 1048 in
+  let p_msg = mem + 1056 in
   let p_err = mem + 1072 in
-  let p_msg = mem + 1112 in
-  let _k0 = buf_set_u64(p_code,0,16363367521280802) in
-  let _k1 = buf_set_u64(p_line,0,16363367688662050) in
-  let _k1c = buf_set_u64(p_col,0,63919522538274) in
-  let _k2 = buf_set_u64(p_file,0,2466321564944655906) in
+  let _k0 = lsp_p4(p_code, 0, 16363367521280802, 16363367688662050, 63919522538274, 2466321564944655906) in
+  let _k1 = 0 in
+  let _k1c = 0 in
+  let _k2 = 0 in
   let _k3 = buf_set_u64(p_err,0,4189036426395018530)+buf_set_byte(p_err,8,34) in
   let _k4 = lsp_p2(p_msg, 0, 7306916068917079330, 2243106) in
   let kc = lsp_find_key(src, slen, p_code, 7, cfg) in
@@ -1270,8 +1270,7 @@ effect(mmap, write) fn lsp_emit_diag_from_lower_json(src:int, slen:int, mem:int)
   let flen = lsp_str_len_q(src, slen, kf, cfg) in
   let elen = lsp_str_len_q(src, slen, ke, cfg) in
   let _keep = ((_k0 + _k1 + _k1c + _k2 + _k3 + _k4) & 0) +
-    buf_set_u64(mem, 1216, src + kf) + lsp_p4(mem, 1224, flen, code, line0, col0) + buf_set_u64(mem, 1256, src + ke) +
-    lsp_p2(mem, 1264, elen, 1) in
+    lsp_p4(mem, 1216, src + kf, flen, code, line0) + lsp_p4(mem, 1248, col0, src + ke, elen, 1) in
   lsp_emit_diag_frame(mem) + (_keep & 0);
 
 effect(mmap, read) fn lsp_read_all_step(off:int, i:int, buf:int) -> int =
