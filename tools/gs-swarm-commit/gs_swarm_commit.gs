@@ -1,3 +1,4 @@
+import "std/swarm_epoch.gs"
 // tools/gs-swarm-commit/gs_swarm_commit.gs — Pure-GS zero-libc 256-shard 1,000+ agent Group-Commit Epoch Engine
 // Minimal capability surface: effect(mmap, write, clock_gettime, exit_group) — zero fork/exec/openat.
 // Compile: ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-swarm-commit/gs_swarm_commit.gs <out.elf> --dep std/swarm_epoch.gs --cli --no-isolate
