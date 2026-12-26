@@ -261,7 +261,7 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^(tools/gsd/|tools/gs-fleet-monitor/)
   for _gf in "$ROOT"/tools/gsd/*.gs "$ROOT"/tools/gs-fleet-monitor/*.gs; do
     [ -f "$_gf" ] || continue
     _gdir="$(dirname "$_gf")"
-    for _imp in $(awk '/^[[:space:]]*import[[:space:]]+".*_common\.gs"/ { gsub(/^.*"|".*$/, ""); print }' "$_gf"); do
+    for _imp in $(awk '/^[[:space:]]*import[[:space:]]+".*_common\.gs"/ { sub(/^[^"]*"/, ""); sub(/".*$/, ""); print }' "$_gf"); do
       _cf="$_gdir/$_imp"
       [ -f "$_cf" ] || continue
       _dups="$(awk '
@@ -286,7 +286,7 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^(tools/gsd/|tools/gs-fleet-monitor/)
   for _gf in "$ROOT"/tools/gsd/*.gs "$ROOT"/tools/gs-fleet-monitor/*.gs; do
     [ -f "$_gf" ] || continue
     _gdir="$(dirname "$_gf")"
-    for _imp in $(awk '/^[[:space:]]*import[[:space:]]+".*_common\.gs"/ { gsub(/^.*"|".*$/, ""); print }' "$_gf"); do
+    for _imp in $(awk '/^[[:space:]]*import[[:space:]]+".*_common\.gs"/ { sub(/^[^"]*"/, ""); sub(/".*$/, ""); print }' "$_gf"); do
       _cf="$_gdir/$_imp"
       [ -f "$_cf" ] || continue
       _dups="$(awk '
