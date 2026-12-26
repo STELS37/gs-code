@@ -3,7 +3,7 @@ import std/tls_record
 import std/x509_tbs
 
 // std/verify_dns_tls_gate.gs — Deterministic pure-GS zero-libc gate for
-// std/dns, std/tls_record & std/x509_tbs (110 checks, let-in pure-GS canon).
+// std/dns, std/tls_record & std/x509_tbs (126 checks, let-in pure-GS canon).
 // Contract: exits 0 iff all 94 checks pass; returns (94 - ok) otherwise.
 
 effect(exit_group)
@@ -142,7 +142,26 @@ fn chk_dns_wire_status() -> int =
            (std_dns_aaaa_rdata_ok(28, 1, 300, 15, 26) == 0 ? 1 : 0) in
   c1 + c2 + c3 + c4;
 
+fn chk_dns_tcp_edns_cname() -> int =
+  let c1 = (std_dns_tcp_frame_ok(12, 14) == 1 ? 1 : 0) +
+           (std_dns_tcp_frame_ok(512, 514) == 1 ? 1 : 0) +
+           (std_dns_tcp_frame_ok(11, 14) == 0 ? 1 : 0) +
+           (std_dns_tcp_frame_ok(512, 513) == 0 ? 1 : 0) in
+  let c2 = (std_dns_tcp_frame_ok(65536, 70000) == 0 ? 1 : 0) +
+           (std_dns_cname_chain_ok(0, 8, 0) == 1 ? 1 : 0) +
+           (std_dns_cname_chain_ok(7, 8, 0) == 1 ? 1 : 0) +
+           (std_dns_cname_chain_ok(8, 8, 0) == 0 ? 1 : 0) in
+  let c3 = (std_dns_cname_chain_ok(2, 8, 1) == 0 ? 1 : 0) +
+           (std_dns_cname_chain_ok(0, 9, 0) == 0 ? 1 : 0) +
+           (std_dns_edns0_opt_ok(41, 4096, 0, 0, 10) == 1 ? 1 : 0) +
+           (std_dns_edns0_opt_ok(41, 511, 0, 0, 10) == 0 ? 1 : 0) in
+  let c4 = (std_dns_edns0_opt_ok(41, 4096, 65536, 0, 10) == 0 ? 1 : 0) +
+           (std_dns_edns0_opt_ok(1, 4096, 0, 0, 10) == 0 ? 1 : 0) +
+           (std_dns_edns0_opt_ok(41, 4096, 0, 8, 17) == 0 ? 1 : 0) +
+           (std_dns_tcp_fallback_needed(33280) == 1 && std_dns_tcp_fallback_needed(33152) == 0 ? 1 : 0) in
+  c1 + c2 + c3 + c4;
+
 fn main_dns_tls_gate(x:int) -> int =
-  let total = chk_dns_a() + chk_dns_b() + chk_dns_c() + chk_dns_query_rdata() + chk_dns_wire_status() + chk_tls() + chk_x509() + chk_x509_c_parity() in
-  let expected = 110 in
+  let total = chk_dns_a() + chk_dns_b() + chk_dns_c() + chk_dns_query_rdata() + chk_dns_wire_status() + chk_dns_tcp_edns_cname() + chk_tls() + chk_x509() + chk_x509_c_parity() in
+  let expected = 126 in
   sys_exit(total == expected ? 0 : (expected - total));

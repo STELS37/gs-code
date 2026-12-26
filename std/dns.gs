@@ -109,6 +109,7 @@ fn std_dns_ptr_decode_backward(b0:int, b1:int, cur_off:int, pkt_len:int) -> int 
   (cur_off < 12 || cur_off + 2 > pkt_len) ? (0 - 1) :
   let target = ((b0 & 63) << 8) | b1 in
   (target < cur_off && target < pkt_len) ? target : (0 - 1);
+
 // Strict RFC 1035 response status classifier (extends gs_dns_x509.c dns_parse_a_response).
 // Returns:
 //   0 = valid NOERROR response (QR=1, TC=0, RCODE=0, txid match, ancount>=1)
@@ -119,26 +120,50 @@ fn std_dns_ptr_decode_backward(b0:int, b1:int, cur_off:int, pkt_len:int) -> int 
 //   5 = QR=0 (not a response) or header < 12 bytes
 //   6 = other non-zero RCODE or ancount < 1
 fn std_dns_resp_status_classify(pkt_len:int, txid:int, expect_txid:int, flags:int, ancount:int) -> int =
-  pkt_len < dns_header_bytes() ? 5 :
+  (pkt_len < 12) ? 5 :
   ((flags & 32768) == 0) ? 5 :
-  txid != expect_txid ? 4 :
+  (txid != expect_txid) ? 4 :
   ((flags & 512) != 0) ? 1 :
   ((flags & 15) == 2) ? 2 :
   ((flags & 15) == 3) ? 3 :
   ((flags & 15) != 0) ? 6 :
-  ancount < 1 ? 6 : 0;
+  (ancount < 1) ? 6 : 0;
 
 // Fail-closed wrapper around std_dns_resp_status_classify (rejects TC=1, NXDOMAIN, SERVFAIL, TXID mismatch).
 fn std_dns_resp_hdr_strict_ok(pkt_len:int, txid:int, expect_txid:int, flags:int, ancount:int) -> int =
-  std_dns_resp_status_classify(pkt_len, txid, expect_txid, flags, ancount) == 0 ? 1 : 0;
+  (std_dns_resp_status_classify(pkt_len, txid, expect_txid, flags, ancount) == 0) ? 1 : 0;
 
 // Explicit RFC 1035 compression-pointer loop guard (mirrors gs_dns_x509.c hops<=32 + backward-only).
 // Returns 1 iff hop budget remains, pointer fits packet, and target is strictly backward and in-bounds.
 fn std_dns_ptr_loop_guard(cur_off:int, target_off:int, hops:int, max_hops:int, pkt_len:int) -> int =
   (hops < 0 || hops >= max_hops || max_hops <= 0) ? 0 :
-  (cur_off < dns_header_bytes() || cur_off + 2 > pkt_len) ? 0 :
+  (cur_off < 12 || cur_off + 2 > pkt_len) ? 0 :
   (target_off >= 0 && target_off < cur_off && target_off < pkt_len) ? 1 : 0;
 
 // Exact IN/AAAA IPv6 RDATA validator (rtype=28, rclass=1, rdlen==16, 10B tail + 16B = 26B avail).
 fn std_dns_aaaa_rdata_ok(rtype:int, rclass:int, ttl:int, rdlen:int, avail:int) -> int =
   (rtype == 28 && rclass == 1 && rdlen == 16 && dnsrr_validate(rtype, rclass, ttl, rdlen, avail) == gs_hdr_ok()) ? 1 : 0;
+
+// RFC 1035 §4.2.2 TCP 2-byte length-prefix framing guard.
+// Returns 1 iff declared message length is in [12..65535] and fits pkt_avail (including 2B prefix).
+fn std_dns_tcp_frame_ok(prefix_len:int, pkt_avail:int) -> int =
+  (prefix_len < 12 || prefix_len > 65535) ? 0 :
+  (pkt_avail >= (2 + prefix_len)) ? 1 : 0;
+
+// RFC 1035 TCP fallback trigger predicate: returns 1 iff TC=1 (0x0200).
+fn std_dns_tcp_fallback_needed(flags:int) -> int =
+  ((flags & 512) != 0) ? 1 : 0;
+
+// Bounded multi-hop CNAME chain guard (max_hops in 1..8, fail-closed on cycle or hop exhaustion).
+fn std_dns_cname_chain_ok(hops:int, max_hops:int, seen_cycle:int) -> int =
+  (max_hops <= 0 || max_hops > 8) ? 0 :
+  (seen_cycle != 0) ? 0 :
+  (hops >= 0 && hops < max_hops) ? 1 : 0;
+
+// RFC 6891 EDNS0 OPT pseudo-RR (rtype=41) size/version/bounds validator.
+// ext_rcode_ver_flags carries TTL-field bits: version is byte 1 ((x >> 16) & 0xFF) and must be 0.
+fn std_dns_edns0_opt_ok(rtype:int, udp_payload_size:int, ext_rcode_ver_flags:int, rdlen:int, avail:int) -> int =
+  (rtype != 41) ? 0 :
+  (udp_payload_size < 512 || udp_payload_size > 65535) ? 0 :
+  (((ext_rcode_ver_flags >> 16) & 255) != 0) ? 0 :
+  (rdlen < 0 || avail < (10 + rdlen)) ? 0 : 1;

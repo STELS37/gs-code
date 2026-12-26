@@ -203,6 +203,7 @@ static int dns_parse_a_response(const uint8_t *pkt, size_t len, uint16_t expect_
   if (get_u16(pkt + 0) != expect_txid) return 0;
   uint16_t flags = get_u16(pkt + 2);
   if ((flags & 0x8000) == 0) return 0; /* must be QR=1 response */
+  if ((flags & 0x0200) != 0) return 0; /* reject truncated TC=1 response (require TCP fallback) */
   if ((flags & 0x000f) != 0) return 0; /* RCODE must be NOERROR(0) */
   uint16_t qd = get_u16(pkt + 4);
   uint16_t an = get_u16(pkt + 6);
