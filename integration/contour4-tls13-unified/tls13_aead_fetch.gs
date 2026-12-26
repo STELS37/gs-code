@@ -12,15 +12,17 @@
 //   7. TLSInnerPlaintext unpadding + decrypted HTTP 200 verification
 //
 // Exit codes (fail-closed):
-//   0  = valid encrypted TLS 1.3 HTTP 200 decrypted & authenticated
-//   2  = invalid CLI arguments / bad port
+//   0  = valid TLS 1.3 Finished + optional SPKI pin + encrypted HTTP GET + HTTP 200
+//   2  = invalid CLI arguments / bad port / bad SPKI hex pin
 //   6  = TCP socket / connect failure
-//   7  = HTTP CONNECT failure / non-200
+//   7  = HTTP CONNECT failure / non-200 / TX write failure
 //   8  = TLS alert / invalid ServerHello
 //   9  = unsupported cipher suite / truncated record
 //   10 = X25519 low-order / all-zero shared secret
 //   11 = AES-256-GCM authentication tag mismatch / tampered ciphertext
 //   12 = malformed TLSInnerPlaintext / decrypted HTTP not 200
+//   13 = TLS 1.3 Finished HMAC mismatch / missing Certificate or Finished
+//   14 = Certificate / SPKI SHA-256 pin mismatch
 //
 // Arena layout (sys_mmap_rw(65536)):
 //   0..127      : scalars (port, parse_st, fd, rx totals, cs, rec_off, rec_len, seq)
@@ -665,7 +667,20 @@ fn tls13_derive_hs_keys(b:int, ch_body_off:int, ch_body_len:int, sh_body_off:int
   let b13 = hkdf_expand_label(b12, 1248, 1408, 3, 1344, 0, 1280, 32) in
   // label "iv" (2B) -> s_iv (12B)
   let b14 = wr8(wr8(b13, 1408, 105), 1409, 118) in
-  hkdf_expand_label(b14, 1248, 1408, 2, 1344, 0, 1312, 12);
+  let b15 = hkdf_expand_label(b14, 1248, 1408, 2, 1344, 0, 1312, 12) in
+  // label "finished" (8B) -> finished_key (32B at 2128)
+  let b16 = wr8(wr8(wr8(wr8(wr8(wr8(wr8(wr8(b15, 1408, 102), 1409, 105), 1410, 110), 1411, 105), 1412, 115), 1413, 104), 1414, 101), 1415, 100) in
+  let b17 = hkdf_expand_label(b16, 1248, 1408, 8, 1344, 0, 2128, 32) in
+  // label "c hs traffic" (12B) -> c_hs_traffic (32B at 2048)
+  let b18 = wr8(wr8(wr8(wr8(wr8(wr8(b17, 1408, 99), 1409, 32), 1410, 104), 1411, 115), 1412, 32), 1413, 116) in
+  let b19 = wr8(wr8(wr8(wr8(wr8(wr8(b18, 1414, 114), 1415, 97), 1416, 102), 1417, 102), 1418, 105), 1419, 99) in
+  let b20 = hkdf_expand_label(b19, 1216, 1408, 12, 1120, 32, 2048, 32) in
+  // label "key" (3B) -> c_key (32B at 2080)
+  let b21 = wr8(wr8(wr8(b20, 1408, 107), 1409, 101), 1410, 121) in
+  let b22 = hkdf_expand_label(b21, 2048, 1408, 3, 1344, 0, 2080, 32) in
+  // label "iv" (2B) -> c_iv (12B at 2112)
+  let b23 = wr8(wr8(b22, 1408, 105), 1409, 118) in
+  hkdf_expand_label(b23, 2048, 1408, 2, 1344, 0, 2112, 12);
 
 // ---- Constant-Time Composite-Field AES-256 + GHASH (AES-256-GCM, 0x1302) ----
 // Exact algebraic GF(16)[T] S-box from src/selfhost/aes-gcm.gs (zero secret lookup tables).
@@ -946,16 +961,62 @@ fn aes256_gcm_open(b:int, key_off:int, nonce_off:int, aad_off:int, ct_off:int, c
     1 + b8 * 0
   );
 
+// Encrypt & authenticate plaintext into TLS 1.3 TLSCiphertext record at out_rec_off (5B hdr + pt_len CT + 16B tag)
+effect(mmap)
+fn aes256_gcm_seal(b:int, key_off:int, nonce_off:int, pt_off:int, pt_len:int, out_rec_off:int) -> int =
+  let b0 = wr8(wr8(wr8(wr16be(b, out_rec_off + 3, pt_len + 16), out_rec_off, 23), out_rec_off + 1, 3), out_rec_off + 2, 3) in
+  let b1 = gcm_init_from_key_nonce(b0, key_off, nonce_off) in
+  let nblk = (pt_len + 15) >> 4 in
+  let b2 = nblk == 0 ? b1 : iterate(gcm_ctr_dec_step, nblk, wr64(wr64(wr64(b1, 96, pt_off), 104, pt_len), 72, out_rec_off + 5)) in
+  let b3 = gcm_ghash_padded(b2, out_rec_off, 5) in
+  let b4 = nblk == 0 ? b3 : iterate(gcm_ct_hash_step, nblk, wr64(wr64(b3, 96, out_rec_off + 5), 104, pt_len)) in
+  let b5 = zero_bytes(b4, 1536 + 84 * 4, 16) in
+  let b6 = gw_set(gw_set(b5, 85, 40), 87, pt_len * 8) in
+  let b7 = iterate(gcm_tag_xor_step, 4, gcm_hash_block(b6)) in
+  copy_bytes(b7, 1920, out_rec_off + 5 + pt_len, 16);
+
 // ---- TLS 1.3 Nonce derivation: nonce = iv XOR padded_be64(seq) ----
 effect(mmap)
 fn make_tls13_nonce_step(b:int, i:int) -> int =
   let seq = rd64(b, 80) in
+  let iv_off = rd64(b, 2296) in
   let sb = i < 4 ? 0 : ((seq >> ((11 - i) * 8)) & 255) in
-  wr8(b, 1328 + i, rd8(b, 1312 + i) ^ sb);
+  wr8(b, 1328 + i, rd8(b, iv_off + i) ^ sb);
+
+effect(mmap)
+fn make_tls13_nonce_from(b:int, iv_off:int, seq:int) -> int =
+  iterate(make_tls13_nonce_step, 12, wr64(wr64(b, 2296, iv_off), 80, seq));
 
 effect(mmap)
 fn make_tls13_nonce(b:int, seq:int) -> int =
-  iterate(make_tls13_nonce_step, 12, wr64(b, 80, seq));
+  make_tls13_nonce_from(b, 1312, seq);
+
+fn hex_nib(ch:int) -> int =
+  (ch >= 48 && ch <= 57) ? (ch - 48) : (
+    (ch >= 97 && ch <= 102) ? (ch - 87) : (
+      (ch >= 65 && ch <= 70) ? (ch - 55) : -1
+    )
+  );
+
+effect(mmap)
+fn parse_spki_pin_step(b:int, i:int) -> int =
+  rd64(b, 2288) != 1 ? b : (
+    let hi = hex_nib(cli_argv_byte(2, i * 2)) in
+    let lo = hex_nib(cli_argv_byte(2, i * 2 + 1)) in
+    (hi < 0 || lo < 0) ? wr64(b, 2288, 2) : wr8(b, 2224 + i, (hi << 4) | lo)
+  );
+
+// Encrypted HTTP/1.1 GET inner plaintext (56B HTTP + 1B inner_ct=23 = 57B at o)
+effect(mmap)
+fn build_http_get_inner(b:int, o:int) -> int =
+  let b1 = wr8(wr8(wr8(wr8(wr8(wr8(wr8(wr8(b, o+0, 71), o+1, 69), o+2, 84), o+3, 32), o+4, 47), o+5, 32), o+6, 72), o+7, 84) in
+  let b2 = wr8(wr8(wr8(wr8(wr8(wr8(wr8(wr8(b1, o+8, 84), o+9, 80), o+10, 47), o+11, 49), o+12, 46), o+13, 49), o+14, 13), o+15, 10) in
+  let b3 = wr8(wr8(wr8(wr8(wr8(wr8(wr8(wr8(b2, o+16, 72), o+17, 111), o+18, 115), o+19, 116), o+20, 58), o+21, 32), o+22, 49), o+23, 50) in
+  let b4 = wr8(wr8(wr8(wr8(wr8(wr8(wr8(wr8(b3, o+24, 55), o+25, 46), o+26, 48), o+27, 46), o+28, 48), o+29, 46), o+30, 49), o+31, 13) in
+  let b5 = wr8(wr8(wr8(wr8(wr8(wr8(wr8(wr8(b4, o+32, 10), o+33, 67), o+34, 111), o+35, 110), o+36, 110), o+37, 101), o+38, 99), o+39, 116) in
+  let b6 = wr8(wr8(wr8(wr8(wr8(wr8(wr8(wr8(b5, o+40, 105), o+41, 111), o+42, 110), o+43, 58), o+44, 32), o+45, 99), o+46, 108), o+47, 111) in
+  let b7 = wr8(wr8(wr8(wr8(wr8(wr8(wr8(wr8(b6, o+48, 115), o+49, 101), o+50, 13), o+51, 10), o+52, 13), o+53, 10), o+54, 23), o+55, 0) in
+  b7;
 
 // ---- HTTP CONNECT & TLS 1.3 Handshake Framing ----
 effect(mmap)
@@ -1041,7 +1102,20 @@ fn recv_tls_step(b:int, step_i:int) -> int =
     let rem = 4096 - tot in
     rem <= 0 ? wr64(b, 48, 1) : (
       let n = sys_read(fd, b + 20480 + tot, rem) in
-      n <= 0 ? wr64(b, 48, 1) : wr64(b, 40, tot + n)
+      n <= 0 ? wr64(b, 48, 1) : (
+        let nt = tot + n in
+        let b1 = wr64(b, 40, nt) in
+        nt < 5 ? b1 : (
+          let r1_type = rd8(b1, 20480) in
+          let r1_end = 5 + rd16be(b1, 20483) in
+          (r1_type == 21 && nt >= r1_end) ? wr64(b1, 48, 1) : (
+            nt < r1_end + 5 ? b1 : (
+              let r2_end = r1_end + 5 + rd16be(b1, 20480 + r1_end + 3) in
+              nt >= r2_end ? wr64(b1, 48, 1) : b1
+            )
+          )
+        )
+      )
     )
   );
 
@@ -1070,8 +1144,26 @@ fn find_ks_step(b:int, _i:int) -> int =
     )
   );
 
-// Validate ServerHello (record 22) + extract cipher suite & X25519 key_share + locate TLSCiphertext (record 23)
-// Returns: 0=OK, 8=alert/not-SH, 9=bad-cs/truncated, 10=x25519-zero, 11=gcm-tag-fail, 12=bad-inner-http
+effect(net_tcp, read, mmap)
+fn recv_tls_http_step(b:int, step_i:int) -> int =
+  rd64(b, 48) != 0 ? b : (
+    let fd = rd64(b, 16) in
+    let tot = rd64(b, 40) in
+    let rem = 4096 - tot in
+    rem <= 0 ? wr64(b, 48, 1) : (
+      let n = sys_read(fd, b + 24576 + tot, rem) in
+      n <= 0 ? wr64(b, 48, 1) : (
+        let nt = tot + n in
+        let b1 = wr64(b, 40, nt) in
+        nt < 5 ? b1 : (
+          let r_end = 5 + rd16be(b1, 24579) in
+          nt >= r_end ? wr64(b1, 48, 1) : b1
+        )
+      )
+    )
+  );
+
+// Verify Certificate/SPKI pin (optional argv[2]) + TLS 1.3 Finished HMAC, send encrypted GET, verify encrypted HTTP 200
 effect(net_tcp, read, write, close, mmap)
 fn process_tls_response(b:int, total:int) -> int =
   total < 5 ? 9 : (
@@ -1088,9 +1180,7 @@ fn process_tls_response(b:int, total:int) -> int =
             let cs_off = o + 44 + sid_len in
             cs_off + 3 > o + sh_end ? 9 : (
               let cs = rd16be(b, cs_off) in
-              // Require TLS_AES_256_GCM_SHA384/SHA256 unified suite (0x1302) for AEAD fetch
               (cs != 4866) ? 9 : (
-                // Parse extensions in ServerHello to locate key_share (0x0033, group 0x001d, len 32)
                 let ext_len_off = cs_off + 3 in
                 ext_len_off + 2 > o + sh_end ? 9 : (
                   let ext_len = rd16be(b, ext_len_off) in
@@ -1099,14 +1189,10 @@ fn process_tls_response(b:int, total:int) -> int =
                     let ks_off = rd64(bs, 72) in
                     (ks_off == 0 || ks_off + 40 > ext_len_off + 2 + ext_len || rd16be(bs, ks_off + 4) != 29 || rd16be(bs, ks_off + 6) != 32) ? 9 : (
                       let b0 = copy_bytes(bs, ks_off + 8, 1024, 32) in
-                      // Reject all-zero peer key before ladder
                       is_all_zero32(b0, 1024) == 1 ? 10 : (
-                      // Compute real RFC 7748 X25519 shared_secret = X25519(client_priv, server_pub)
                       let b1 = x25519_scalarmult(b0, 1056, 960, 1024) in
                       is_all_zero32(b1, 1056) == 1 ? 10 : (
-                        // Derive TLS 1.3 handshake traffic key (AES-256) & IV via SHA-256/HKDF
                         let b2 = tls13_derive_hs_keys(b1, 12293, 100, o + 5, sh_rec_len) in
-                        // Parse following TLSCiphertext application_data record (type 23)
                         let app_off = o + sh_end in
                         app_off + 5 > o + total ? 9 : (
                           let app_type = rd8(b2, app_off) in
@@ -1118,10 +1204,55 @@ fn process_tls_response(b:int, total:int) -> int =
                                 let b3 = make_tls13_nonce(b2, 0) in
                                 let dec_ok = aes256_gcm_open(b3, 1280, 1328, app_off, app_off + 5, ct_len, 32768) in
                                 dec_ok != 1 ? 11 : (
-                                  // TLSInnerPlaintext: last non-zero byte must be 23 (application_data)
                                   let inner_ct = rd8(b3, 32768 + ct_len - 1) in
-                                  inner_ct != 23 ? 12 : (
-                                    is_http_200_at(b3, 32768, ct_len - 1) == 1 ? 0 : 12
+                                  inner_ct != 22 ? 12 : (
+                                    let hs_len = ct_len - 1 in
+                                    (hs_len < 40 || rd8(b3, 32768) != 11) ? 13 : (
+                                      let clen = (rd8(b3, 32769) << 16) | (rd8(b3, 32770) << 8) | rd8(b3, 32771) in
+                                      let fin_off = 32768 + 4 + clen in
+                                      (4 + clen + 36 > hs_len || rd8(b3, fin_off) != 20 || rd8(b3, fin_off + 1) != 0 || rd8(b3, fin_off + 2) != 0 || rd8(b3, fin_off + 3) != 32) ? 13 : (
+                                        let b4 = rd64(b3, 2288) == 1 ? sha256_digest(b3, 32772, clen, 2192) : b3 in
+                                        (rd64(b4, 2288) == 1 && ct_eq(b4, 2192, 2224, 32) != 1) ? 14 : (
+                                          // th_pre_fin = SHA-256(CH_body || SH_body || cert_hs)
+                                          let b5 = copy_bytes(b4, 12293, 14336, 100) in
+                                          let b6 = copy_bytes(b5, o + 5, 14436, sh_rec_len) in
+                                          let b7 = copy_bytes(b6, 32768, 14436 + sh_rec_len, 4 + clen) in
+                                          let b8 = sha256_digest(b7, 14336, 100 + sh_rec_len + 4 + clen, 2256) in
+                                          let b9 = hmac_sha256(b8, 2128, 32, 2256, 32, 2160) in
+                                          ct_eq(b9, 2160, fin_off + 4, 32) != 1 ? 13 : (
+                                            // Encrypt & send client HTTP/1.1 GET (55B inner -> 76B TLSCiphertext)
+                                            let b10 = build_http_get_inner(b9, 16512) in
+                                            let b11 = make_tls13_nonce_from(b10, 2112, 0) in
+                                            let b12 = aes256_gcm_seal(b11, 2080, 1328, 16512, 55, 16384) in
+                                            let fd = rd64(b12, 16) in
+                                            let sw = sys_write(fd, b12 + 16384, 76) in
+                                            sw != 76 ? 7 : (
+                                              let b13 = iterate(recv_tls_http_step, 32, wr64(wr64(b12, 40, 0), 48, 0)) in
+                                              let rtot = rd64(b13, 40) in
+                                              let ro = 24576 in
+                                              rtot < 22 ? 9 : (
+                                                let rtype = rd8(b13, ro) in
+                                                rtype == 21 ? 8 : (
+                                                  rtype != 23 ? 9 : (
+                                                    let rlen = rd16be(b13, ro + 3) in
+                                                    (rlen < 17 || 5 + rlen > rtot) ? 9 : (
+                                                      let rct_len = rlen - 16 in
+                                                      let b14 = make_tls13_nonce(b13, 1) in
+                                                      let rok = aes256_gcm_open(b14, 1280, 1328, ro, ro + 5, rct_len, 32768) in
+                                                      rok != 1 ? 11 : (
+                                                        rd8(b14, 32768 + rct_len - 1) != 23 ? 12 : (
+                                                          is_http_200_at(b14, 32768, rct_len - 1) == 1 ? 0 : 12
+                                                        )
+                                                      )
+                                                    )
+                                                  )
+                                                )
+                                              )
+                                            )
+                                          )
+                                        )
+                                      )
+                                    )
                                   )
                                 )
                               )
@@ -1162,8 +1293,9 @@ fn run_tls13_aead_fetch(b:int, port:int) -> int =
             let b6 = wr64(wr64(b5, 40, 0), 48, 0) in
             let b7 = iterate(recv_tls_step, 32, b6) in
             let ttot = rd64(b7, 40) in
+            let res = process_tls_response(b7, ttot) in
             let c = sys_close(fd) in
-            process_tls_response(b7, ttot) + c * 0
+            res + c * 0
           )
         )
       )
@@ -1171,15 +1303,25 @@ fn run_tls13_aead_fetch(b:int, port:int) -> int =
   );
 
 effect(net_tcp, read, write, close, mmap, exit_group)
+fn main_with_pin(b:int, port:int) -> int =
+  cli_argv_byte(2, 64) != 0 ? 2 : (
+    let b2 = iterate(parse_spki_pin_step, 32, wr64(b, 2288, 1)) in
+    rd64(b2, 2288) != 1 ? 2 : run_tls13_aead_fetch(b2, port)
+  );
+
+effect(net_tcp, read, write, close, mmap, exit_group)
 fn main(argc_dummy:int) -> int =
   let b = sys_mmap_rw(65536) in
   let ac = cli_argc() in
-  ac != 2 ? 2 : (
+  let ok_ac = (ac == 2 ? 1 : (ac == 3 ? 1 : 0)) in
+  ok_ac == 0 ? 2 : (
     cli_argv_byte(1, 0) == 0 ? 2 : (
-      let b0 = wr64(wr64(b, 0, 0), 8, 0) in
+      let b0 = wr64(wr64(wr64(b, 0, 0), 8, 0), 2288, 0) in
       let b1 = iterate(parse_port_step, 16, b0) in
       let st = rd64(b1, 8) in
       let port = rd64(b1, 0) in
-      (st == 2 || port < 1 || port > 65535) ? 2 : run_tls13_aead_fetch(b1, port)
+      (st == 2 || port < 1 || port > 65535) ? 2 : (
+        ac == 2 ? run_tls13_aead_fetch(b1, port) : main_with_pin(b1, port)
+      )
     )
   );
