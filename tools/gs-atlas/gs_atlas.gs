@@ -218,7 +218,7 @@ effect(mmap, fs_ro, fs_rw) fn ga_check_step(st:int, i:int, buf:int) -> int =
   let fd = do_chk == 1 ? sys_openat(0 - 100, tbuf, 131072, 0) : 0 in let bad = (do_chk == 1 && fd < 0) ? 1 : 0 in
   let u_cl = (do_chk == 1 && fd >= 0) ? sys_close(fd) : 0 in
   let u_err = bad == 1 ? (
-    let e0 = sys_write(2, "E_ATLAS_DANGLING_REF\n  WHAT: Missing roadmap target path ", 58) in
+    let e0 = sys_write(2, "E_ATLAS_DANGLING_REF\n  WHAT: Missing roadmap target path ", 57) in
     let e1 = sys_write(2, tbuf, ntlen) in
     let e2 = sys_write(2, "\n  WHY:  Code-bound roadmap targets must exist on disk (Invariant #2/#3).\n  FIX:  Create/restore the path or update evolution/atlas-roadmap.tsv.\n", 145) in
     (e0 + e1 + e2) & 0
@@ -2627,7 +2627,7 @@ effect(mmap, fs_rw) fn ga_check_callers_guard(wctx:int, fctx:int, sc:int) -> int
   (syms >= 1000 && callers < 1000) ? (
     let m = sys_write(2, "ERR GS_ATLAS_EMPTY_CALLERS WHAT: callers=", 41) + ga_write_u64(2, callers, sc) +
             sys_write(2, " with symbols=", 14) + ga_write_u64(2, syms, sc) +
-            sys_write(2, " | WHY: non-trivial GS repo (>=1000 symbols) must emit >=1000 call edges (Invariant #3/#4, guards rst/raw_rec_cnt overlap) | FIX: inspect ga_do_sync_mode ctx offsets and re-run gs-atlas sync --full\n", 193) in
+            sys_write(2, " | WHY: non-trivial GS repo (>=1000 symbols) must emit >=1000 call edges (Invariant #3/#4, guards rst/raw_rec_cnt overlap) | FIX: inspect ga_do_sync_mode ctx offsets and re-run gs-atlas sync --full\n", 198) in
     1 + (m & 0)
   ) : 0;
 
