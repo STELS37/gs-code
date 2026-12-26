@@ -92,10 +92,10 @@ fn cc_diag_severity_code(sev:int) -> int
 
 fn cc_computed_prefix(s:ints,raw:int,len:int,arity:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = xc_put(iterate(cc_arg_access,arity,xc_put4(
+  = xc_put(iterate(cc_arg_access_ext,arity,xc_put4(
       iterate(cc_copy_word,len-1,
-        iterate(cc_arg_access,arity,xc_put4(s,72,131,236,cc_guard_frame(arity)),false),raw),
-      72,131,248,0),true),72);
+        iterate(cc_arg_access_ext,arity,xc_put4(s,72,131,236,cc_guard_frame(arity)),arity,false),raw),
+      72,131,248,0),arity,true),72);
 
 fn cc_computed(s:ints,raw:int,len:int,arity:int) -> ints
   ensures ints_len(result)==ints_len(s)

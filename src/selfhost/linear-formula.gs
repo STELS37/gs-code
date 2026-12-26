@@ -304,3 +304,22 @@ fn linear_formula_refutation(s:ints,input:ints)->ints
 fn linear_formula_refutation_reply(s:ints,input:ints)->ints
   ensures ints_len(result)==ints_len(s)
   = lr_reply_finish(linear_formula_refutation(s,input));
+
+// Stage 2.2: Overflow-safe expression-inside-comparison (interval-bound / linear-sum rewrite).
+fn lf_i64_max() -> int = 9223372036854775807;
+fn lf_i64_min() -> int = 0 - 9223372036854775807 - 1;
+fn lf_i64_add_safe(a:int,b:int) -> bool
+  = (b>0 && a>lf_i64_max()-b) ? false :
+    (b<0 && a<lf_i64_min()-b) ? false : true;
+fn lf_i64_sub_safe(a:int,b:int) -> bool
+  = (b<0 && a>lf_i64_max()+b) ? false :
+    (b>0 && a<lf_i64_min()+b) ? false : true;
+fn lf_rewrite_add_gt_mode(a:int,b:int,c:int) -> int
+  = lf_i64_add_safe(a,b) ? 1 :
+    lf_i64_sub_safe(c,a) ? 2 :
+    lf_i64_sub_safe(c,b) ? 3 : 0;
+fn lf_cmp_add_gt(a:int,b:int,c:int) -> int
+  = let m=lf_rewrite_add_gt_mode(a,b,c) in
+    m==1 ? (a+b>c ? 1 : 0) :
+    m==2 ? (b>c-a ? 1 : 0) :
+    m==3 ? (a>c-b ? 1 : 0) : 2;
