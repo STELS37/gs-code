@@ -1488,12 +1488,27 @@
     },
     {
       "id": "test-multiarch-exec-slice",
-      "kind": "python",
-      "script": "scripts/test-multiarch-exec-slice.py",
-      "command": "python3 scripts/test-multiarch-exec-slice.py",
+      "source": "scripts/test-multiarch-exec-slice.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-multiarch-exec-slice.py"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "test-multiarch-target-emit-caps_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
       "mandatory": true,
-      "domain": "multiarch",
-      "timeout_s": 60
+      "legacy_obligations": [],
+      "command": [
+        "python3",
+        "scripts/test-multiarch-exec-slice.py"
+      ],
+      "status": "active"
     }
   ]
 }
