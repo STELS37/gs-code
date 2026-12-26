@@ -560,6 +560,8 @@ fn emit_binop(b:int, ch:int) -> int =
   ch == 76 ? emit_cmp(b, 158) : (      // <= setle (0x9E)
   ch == 62 ? emit_cmp(b, 159) : (      // >  setg (0x9F)
   ch == 71 ? emit_cmp(b, 157) : (      // >= setge (0x9D)
+  ch == 83 ? emit_b6(b, 89, 88, 72, 211, 224, 80) : ( // << shl rax, cl
+  ch == 82 ? emit_b6(b, 89, 88, 72, 211, 248, 80) : ( // >> sar rax, cl
     let b1 = emit_b2(b, 91, 88) in
     let b2 =
       ch == 43 ? emit_b3(b1, 72, 1, 216) : (          // add rax, rbx
@@ -576,7 +578,7 @@ fn emit_binop(b:int, ch:int) -> int =
     (ch == 65 || ch == 79) ? emit_b4(emit_b6(emit_b6(emit_b6(b1, 72, 133, 192, 15, 149, 192), 15, 182, 192, 72, 133, 219), 15, 149, 195, 15, 182, 219), ch == 65 ? 33 : 9, 216, 80, 144) :
     emit_u8(b2, 80)
     ))
-  ))))));
+  ))))))));
 
 effect(mmap)
 fn emit_neg(b:int) -> int =
@@ -821,7 +823,7 @@ effect(mmap)
 fn op_prec(ch:int) -> int =
   (ch == 126 || ch == 78) ? 8 : (
   (ch == 42 || ch == 47 || ch == 37) ? 7 : (
-  (ch == 43 || ch == 45) ? 6 : (
+  (ch == 43 || ch == 45 || ch == 83 || ch == 82) ? 6 : (
   (ch == 61 || ch == 33 || ch == 60 || ch == 76 || ch == 62 || ch == 71) ? 5 : (
   ch == 38 ? 4 : (
   ch == 94 ? 3 : (
@@ -1067,6 +1069,8 @@ fn compile_expr_step(b:int, i:int) -> int =
                 // Two-char comparisons: == != <= >=
                 (c == 61 && c1 == 61) ? push_binop(b, 5, 61, p1 + 2) : (
                 (c == 33 && c1 == 61) ? push_binop(b, 5, 33, p1 + 2) : (
+                (c == 60 && c1 == 60) ? push_binop(b, 6, 83, p1 + 2) : (
+                (c == 62 && c1 == 62) ? push_binop(b, 6, 82, p1 + 2) : (
                 (c == 60 && c1 == 61) ? push_binop(b, 5, 76, p1 + 2) : (
                 (c == 62 && c1 == 61) ? push_binop(b, 5, 71, p1 + 2) : (
                 (c == 38 && c1 == 38) ? push_binop(b, 1, 65, p1 + 2) : (
@@ -1104,7 +1108,7 @@ fn compile_expr_step(b:int, i:int) -> int =
                   ) : (
                     push_binop(b, op_prec(c), c, p1 + 1)
                   )
-                ) : (err(b, 47)))))))))))
+                ) : (err(b, 47)))))))))))))
               )
             )
           )
@@ -1290,6 +1294,30 @@ fn build_manifest_path(b:int) -> int =
   sq(b1, _t);
 
 effect(mmap)
+fn zero_stdin_slot_step(b:int, i:int) -> int =
+  // mov qword ptr [rbp - 256 + i*8], 0  (48 C7 85 <disp32> 00 00 00 00)
+  emit_u32(emit_u32(emit_b3(b, 72, 199, 133), (0 - 256) + i * 8), 0);
+
+effect(mmap)
+fn copy_stdin_param_step(b:int, i:int) -> int =
+  // mov rax, [rbp - 256 + i*8] (48 8B 85 <disp32>); mov [rbp - (i+1)*8], rax (48 89 85 <disp32>)
+  let b1 = emit_u32(emit_b3(b, 72, 139, 133), (0 - 256) + i * 8) in
+  emit_u32(emit_b3(b1, 72, 137, 133), 0 - (i + 1) * 8);
+
+effect(mmap)
+fn emit_stdin_frame_abi(b:int, nparams:int) -> int =
+  let b0 = iterate(zero_stdin_slot_step, nparams, b) in
+  // lea rsi, [rbp - 256] (48 8D B5 00 FF FF FF)
+  let b1 = emit_u32(emit_b3(b0, 72, 141, 181), 0 - 256) in
+  // mov edx, nparams * 8 (BA <imm32>)
+  let b2 = emit_u32(emit_u8(b1, 186), nparams * 8) in
+  // .loop: xor eax,eax (31 C0); xor edi,edi (31 FF); syscall (0F 05); test rax,rax (48 85 C0); jle +8 (7E 08)
+  let b3 = emit_b5(emit_b6(b2, 49, 192, 49, 255, 15, 5), 72, 133, 192, 126, 8) in
+  // add rsi,rax (48 01 C6); sub rdx,rax (48 29 C2); jg -19 (7F ED)
+  let b4 = emit_b4(emit_b4(b3, 72, 1, 198, 72), 41, 194, 127, 237) in
+  iterate(copy_stdin_param_step, nparams, b4);
+
+effect(mmap)
 fn save_param_step(b:int, i:int) -> int =
   let disp = (256 - (i + 1) * 8) & 255 in
   let d32 = 0 - (i + 1) * 8 in
@@ -1417,7 +1445,7 @@ fn emit_fn_step(b:int, fn_idx:int) -> int =
     let bv = iterate(init_param_var_step, nparams, sq(b, _rst)) in
     // Prologue: push rbp; mov rbp, rsp; sub rsp, 128 (16 local/param slots, 16-byte aligned)
     let b1 = emit_u32(emit_b3(emit_b4(bv, 85, 72, 137, 229), 72, 129, 236), 1024) in
-    let b2 = iterate(save_param_step, nparams, b1) in
+    let b2 = (sid == 0 && nparams > 0 && nparams <= 16) ? emit_stdin_frame_abi(b1, nparams) : iterate(save_param_step, nparams, b1) in
     let b5 = is_blk == 1 ? (
       let b3 = iterate(compile_stmt_step, body_len + 4, sq(b2, wr64(b2, 240, body_off) + wr64(b2, 248, body_off + body_len))) in
       // Fallback epilogue (return 0 if control reaches end without explicit return)
