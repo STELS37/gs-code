@@ -1403,6 +1403,303 @@ effect(mmap) fn phs_derive_dir_key(tb:int, ss:int, dir:int) -> int =
 
 // Fragment sender (<=1024 B chunks, 24 B header, mtype=20)
 effect(mmap, net_udp, write)
+// === Anti-DPI / TSPU Unified Outer Framing Core (QUIC/TLS-like envelope, silent drop) ===
+// Wire format: [hdr:16 B][masked_inner + prng_pad:plen B][mac64:8 B]
+//   hdr[0]    = (is_hs ? 0xC0 : 0x40) | (pkt_id & 0x0F)
+//   hdr[1..4] = is_hs ? 0x00000001 (QUIC v1) : masked pkt_id bytes
+//   hdr[5..12]= pkt_id (64-bit LE)
+//   hdr[13..15]= (ilen:12b | is_hs:1b | ver:3b(1) | tag8:8b) ^ mask24(pid)
+// Valid buckets: 128 / 256 / 512 / 1200 / 1372 / 1440 B (max wire 1464 B <= 1500 MTU)
+// Fail-closed: any invalid hdr/bucket/len/ver/tag/mac returns -1 -> silent drop (0 B sent).
+fn adpi_key() -> int = w28_pvpn_mix64(4702975553775939873);
+
+fn adpi_bucket_len(ilen:int) -> int =
+  ilen <= 0 ? (0 - 1) :
+  ilen <= 128 ? 128 :
+  ilen <= 256 ? 256 :
+  ilen <= 512 ? 512 :
+  ilen <= 1200 ? 1200 :
+  ilen <= 1372 ? 1372 :
+  ilen <= 1440 ? 1440 :
+  (0 - 1);
+
+fn adpi_valid_bucket(plen:int) -> int =
+  (plen == 128 || plen == 256 || plen == 512 || plen == 1200 || plen == 1372 || plen == 1440) ? 1 : 0;
+
+fn adpi_ks64(pid:int, idx:int) -> int =
+  w28_pvpn_mix64(adpi_key() ^ pid ^ (idx * 7046029254386353131));
+
+fn adpi_mac_s(acc:int, idx:int, buf:int) -> int =
+  w28_pvpn_mix64(acc ^ buf_u64(buf, idx * 8) ^ (idx * 2654435761));
+
+fn adpi_mac64(buf:int, plen:int) -> int =
+  let nwords = (16 + plen) / 8 in
+  let seed = w28_pvpn_mix64(adpi_key() ^ plen ^ 1447380033) in
+  w28_pvpn_mix64(iterate(adpi_mac_s, nwords, seed, buf) ^ plen);
+
+fn adpi_pack_body_s(ctx:int, idx:int, obuf:int) -> int =
+  let src = buf_u64(ctx, 0) in
+  let ilen = buf_u64(ctx, 8) in
+  let pid = buf_u64(ctx, 16) in
+  let off = idx * 8 in
+  let ks = adpi_ks64(pid, idx) in
+  let w = (off + 8 <= ilen) ? buf_u64(src, off) :
+          (off >= ilen) ? 0 :
+          (let rem = ilen - off in
+           (w28_pvpn_ub(src, off)) |
+           (rem > 1 ? (w28_pvpn_ub(src, off + 1) << 8) : 0) |
+           (rem > 2 ? (w28_pvpn_ub(src, off + 2) << 16) : 0) |
+           (rem > 3 ? (w28_pvpn_ub(src, off + 3) << 24) : 0) |
+           (rem > 4 ? (w28_pvpn_ub(src, off + 4) << 32) : 0) |
+           (rem > 5 ? (w28_pvpn_ub(src, off + 5) << 40) : 0) |
+           (rem > 6 ? (w28_pvpn_ub(src, off + 6) << 48) : 0)) in
+  let _s = buf_set_u64(obuf, 16 + off, w ^ ks) & 0 in
+  ctx + _s;
+
+fn adpi_pack(obuf:int, scratch:int, src:int, ilen:int, is_hs:int, pid:int) -> int =
+  let plen = adpi_bucket_len(ilen) in
+  plen < 0 ? (0 - 1) :
+  let hs_b = is_hs != 0 ? 1 : 0 in
+  let f0 = (hs_b != 0 ? 192 : 64) | (pid & 15) in
+  let ver_w = hs_b != 0 ? 16777216 : (w28_pvpn_mix64(pid ^ 1094996041) & 4294967295) in
+  let mask24 = w28_pvpn_mix64(adpi_key() ^ pid ^ 305419896) & 16777215 in
+  let tag8 = (w28_pvpn_mix64(adpi_key() ^ pid ^ 2271560481) >> 8) & 255 in
+  let desc = ((ilen & 4095) | (hs_b << 12) | 8192 | (tag8 << 16)) ^ mask24 in
+  let _h = (w28_pvpn_sb(obuf, 0, f0) +
+            w28_pvpn_wr32(obuf, 1, ver_w) +
+            w28_pvpn_sb(obuf, 5, pid & 255) +
+            w28_pvpn_sb(obuf, 6, (pid >> 8) & 255) +
+            w28_pvpn_sb(obuf, 7, (pid >> 16) & 255) +
+            w28_pvpn_sb(obuf, 8, (pid >> 24) & 255) +
+            w28_pvpn_sb(obuf, 9, (pid >> 32) & 255) +
+            w28_pvpn_sb(obuf, 10, (pid >> 40) & 255) +
+            w28_pvpn_sb(obuf, 11, (pid >> 48) & 255) +
+            w28_pvpn_sb(obuf, 12, (pid >> 56) & 255) +
+            w28_pvpn_sb(obuf, 13, desc & 255) +
+            w28_pvpn_sb(obuf, 14, (desc >> 8) & 255) +
+            w28_pvpn_sb(obuf, 15, (desc >> 16) & 255) +
+            buf_set_u64(scratch, 0, src) +
+            buf_set_u64(scratch, 8, ilen) +
+            buf_set_u64(scratch, 16, pid)) & 0 in
+  let _pb = iterate(adpi_pack_body_s, plen / 8, scratch + _h, obuf) in
+  let mac = adpi_mac64(obuf + (_pb & 0), plen) in
+  let _wm = buf_set_u64(obuf, 16 + plen, mac) & 0 in
+  24 + plen + _wm;
+
+fn adpi_unpack_body_s(ctx:int, idx:int, ibuf:int) -> int =
+  let dst = buf_u64(ctx, 0) in
+  let ilen = buf_u64(ctx, 8) in
+  let pid = buf_u64(ctx, 16) in
+  let off = idx * 8 in
+  let ks = adpi_ks64(pid, idx) in
+  let w = buf_u64(ibuf, 16 + off) ^ ks in
+  let _s = (off + 8 <= ilen) ? (buf_set_u64(dst, off, w) & 0) :
+           (off >= ilen) ? 0 :
+           (let rem = ilen - off in
+            (w28_pvpn_sb(dst, off, w & 255) +
+             (rem > 1 ? w28_pvpn_sb(dst, off + 1, (w >> 8) & 255) : 0) +
+             (rem > 2 ? w28_pvpn_sb(dst, off + 2, (w >> 16) & 255) : 0) +
+             (rem > 3 ? w28_pvpn_sb(dst, off + 3, (w >> 24) & 255) : 0) +
+             (rem > 4 ? w28_pvpn_sb(dst, off + 4, (w >> 32) & 255) : 0) +
+             (rem > 5 ? w28_pvpn_sb(dst, off + 5, (w >> 40) & 255) : 0) +
+             (rem > 6 ? w28_pvpn_sb(dst, off + 6, (w >> 48) & 255) : 0)) & 0) in
+  ctx + _s;
+
+fn adpi_unpack(dst:int, scratch:int, ibuf:int, wire_len:int) -> int =
+  (wire_len < 152 || wire_len > 1464) ? (0 - 1) :
+  let plen = wire_len - 24 in
+  adpi_valid_bucket(plen) != 1 ? (0 - 1) :
+  let mac_rx = buf_u64(ibuf, 16 + plen) in
+  let mac_ok = adpi_mac64(ibuf, plen) in
+  mac_rx != mac_ok ? (0 - 1) :
+  let f0 = w28_pvpn_ub(ibuf, 0) in
+  let hs_hdr = (f0 & 192) == 192 ? 1 : ((f0 & 192) == 64 ? 0 : (0 - 1)) in
+  hs_hdr < 0 ? (0 - 1) :
+  let pid = w28_pvpn_ub(ibuf, 5) |
+            (w28_pvpn_ub(ibuf, 6) << 8) |
+            (w28_pvpn_ub(ibuf, 7) << 16) |
+            (w28_pvpn_ub(ibuf, 8) << 24) |
+            (w28_pvpn_ub(ibuf, 9) << 32) |
+            (w28_pvpn_ub(ibuf, 10) << 40) |
+            (w28_pvpn_ub(ibuf, 11) << 48) |
+            (w28_pvpn_ub(ibuf, 12) << 56) in
+  (f0 & 15) != (pid & 15) ? (0 - 1) :
+  let ver_w = w28_pvpn_rd32(ibuf, 1) & 4294967295 in
+  let exp_ver = hs_hdr != 0 ? 16777216 : (w28_pvpn_mix64(pid ^ 1094996041) & 4294967295) in
+  ver_w != exp_ver ? (0 - 1) :
+  let desc_raw = w28_pvpn_ub(ibuf, 13) | (w28_pvpn_ub(ibuf, 14) << 8) | (w28_pvpn_ub(ibuf, 15) << 16) in
+  let mask24 = w28_pvpn_mix64(adpi_key() ^ pid ^ 305419896) & 16777215 in
+  let desc = desc_raw ^ mask24 in
+  let ilen = desc & 4095 in
+  let hs_d = (desc >> 12) & 1 in
+  let dver = (desc >> 13) & 7 in
+  let tag8 = (desc >> 16) & 255 in
+  let exp_tag = (w28_pvpn_mix64(adpi_key() ^ pid ^ 2271560481) >> 8) & 255 in
+  (hs_d != hs_hdr || dver != 1 || tag8 != exp_tag || ilen < 24 || ilen > plen) ? (0 - 1) :
+  let _sc = (buf_set_u64(scratch, 0, dst) + buf_set_u64(scratch, 8, ilen) + buf_set_u64(scratch, 16, pid)) & 0 in
+  let nwords = (ilen + 7) / 8 in
+  let _ub = iterate(adpi_unpack_body_s, nwords, scratch + _sc, ibuf) in
+  ilen + (_ub & 0);
+
+// Handshake framed send/recv helpers (uses tb + 9216 obuf, tb + 11264 scratch)
+effect(mmap, net_udp, write)
+fn adpi_send_hs(fd:int, tb:int, src:int, ilen:int) -> int =
+  let cnt = buf_u64(tb + 6400, 176) + 1 in
+  let _uc = buf_set_u64(tb + 6400, 176, cnt) & 0 in
+  let pid = w28_pvpn_mix64(cnt ^ 202612271 ^ (buf_u64(tb + 6400, 40) & 281474976710655)) in
+  let obuf = tb + 9216 in
+  let scr = tb + 11264 in
+  let olen = adpi_pack(obuf, scr, src + _uc, ilen, 1, pid) in
+  olen < 0 ? (0 - 1) :
+  let wn = sys_write(fd, obuf, olen) in
+  wn == olen ? ilen : (0 - 1);
+
+effect(mmap, net_udp, read)
+fn adpi_recv_hs(fd:int, tb:int, dst:int) -> int =
+  let obuf = tb + 9216 in
+  let scr = tb + 11264 in
+  let nr = sys_read(fd, obuf, 1464) in
+  nr == (0 - 111) ? (0 - 111) :
+  nr < 152 ? (0 - 1) :
+  adpi_unpack(dst, scr, obuf, nr);
+
+// Exact null-terminated CLI flag comparison (fail-closed against trailing garbage)
+fn uv_is_flag_adpi_e2e(a:int) -> int =
+  (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 112 && buf_byte(a, 3) == 113 &&
+   buf_byte(a, 4) == 99 && buf_byte(a, 5) == 45 && buf_byte(a, 6) == 97 && buf_byte(a, 7) == 100 &&
+   buf_byte(a, 8) == 112 && buf_byte(a, 9) == 105 && buf_byte(a, 10) == 45 && buf_byte(a, 11) == 101 &&
+   buf_byte(a, 12) == 50 && buf_byte(a, 13) == 101 && buf_byte(a, 14) == 0) ? 1 : 0;
+
+fn uv_is_flag_wan_e2e(a:int) -> int =
+  (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 112 && buf_byte(a, 3) == 113 &&
+   buf_byte(a, 4) == 99 && buf_byte(a, 5) == 45 && buf_byte(a, 6) == 119 && buf_byte(a, 7) == 97 &&
+   buf_byte(a, 8) == 110 && buf_byte(a, 9) == 45 && buf_byte(a, 10) == 101 && buf_byte(a, 11) == 50 &&
+   buf_byte(a, 12) == 101 && buf_byte(a, 13) == 0) ? 1 : 0;
+
+fn uv_is_flag_hs_e2e(a:int) -> int =
+  (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 112 && buf_byte(a, 3) == 113 &&
+   buf_byte(a, 4) == 99 && buf_byte(a, 5) == 45 && buf_byte(a, 6) == 104 && buf_byte(a, 7) == 115 &&
+   buf_byte(a, 8) == 45 && buf_byte(a, 9) == 101 && buf_byte(a, 10) == 50 && buf_byte(a, 11) == 101 &&
+   buf_byte(a, 12) == 0) ? 1 : 0;
+
+fn uv_is_flag_fd_bridge(a:int) -> int =
+  (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 112 && buf_byte(a, 3) == 113 &&
+   buf_byte(a, 4) == 99 && buf_byte(a, 5) == 45 && buf_byte(a, 6) == 102 && buf_byte(a, 7) == 100 &&
+   buf_byte(a, 8) == 45 && buf_byte(a, 9) == 98 && buf_byte(a, 10) == 114 && buf_byte(a, 11) == 105 &&
+   buf_byte(a, 12) == 100 && buf_byte(a, 13) == 103 && buf_byte(a, 14) == 101 && buf_byte(a, 15) == 0) ? 1 : 0;
+
+// Active-probing / fuzzing negative regression guard (--pqc-adpi-e2e)
+fn adpi_magic_scan_s(found:int, idx:int, obuf:int) -> int =
+  found != 0 ? 1 : ((w28_pvpn_rd32(obuf, idx) & 4294967295) == 1448104775 ? 1 : 0);
+
+fn adpi_probe_srv_s(acc:int, idx:int, mem:int) -> int =
+  let fd = w28_pvpn_rd64(mem, 8000) in
+  let obuf = mem + 10240 in
+  let dst = mem + 12288 in
+  let scr = mem + 14336 in
+  let pfd = mem + 8608 in
+  let _pf = (w28_pvpn_wr32(pfd, 0, fd) + w28_pvpn_sb(pfd, 4, 1) + w28_pvpn_sb(pfd, 5, 0) + w28_pvpn_sb(pfd, 6, 0) + w28_pvpn_sb(pfd, 7, 0)) & 0 in
+  let pr = sys_poll(pfd + _pf, 1, 50) in
+  pr <= 0 ? acc :
+  let nr = sys_read(fd, obuf, 1500) in
+  let rc = adpi_unpack(dst, scr, obuf, nr) in
+  rc <= 0 ? (acc + 1) : (let _w = sys_write(fd, obuf, nr) in acc + 100000 + (_w & 0));
+
+fn adpi_probe_fill_s(acc:int, idx:int, buf:int) -> int =
+  let _w = buf_set_u64(buf, idx * 8, w28_pvpn_mix64(acc ^ idx ^ 987654321)) & 0 in
+  acc + 1 + _w;
+
+fn adpi_probe_cli_s(replies:int, idx:int, mem:int) -> int =
+  let fd = w28_pvpn_rd64(mem, 8008) in
+  let buf = mem + 10240 in
+  let _f = iterate(adpi_probe_fill_s, 188, idx * 131 + 17, buf) in
+  let kind = idx & 7 in
+  let plen = kind == 0 ? 12 :
+             kind == 1 ? 23 :
+             kind == 2 ? 137 :
+             kind == 3 ? 300 :
+             kind == 4 ? 152 :
+             kind == 5 ? 999 :
+             kind == 6 ? 1480 : 1224 in
+  let _m = (kind == 4) ? (w28_pvpn_wr32(buf, 0, 1448104775) & 0) :
+           (kind == 7) ? (let pl = adpi_pack(buf, mem + 14336, mem + 12288, 1048, 1, 555000 + idx) in
+                          w28_pvpn_sb(buf, pl - 1, w28_pvpn_ub(buf, pl - 1) ^ 1) & 0) : 0 in
+  let _w = sys_write(fd, buf + ((_f + _m) & 0), plen) in
+  let pfd = mem + 8608 in
+  let _pf = (w28_pvpn_wr32(pfd, 0, fd) + w28_pvpn_sb(pfd, 4, 1) + w28_pvpn_sb(pfd, 5, 0) + w28_pvpn_sb(pfd, 6, 0) + w28_pvpn_sb(pfd, 7, 0)) & 0 in
+  let pr = sys_poll(pfd + _pf, 1, 8) in
+  pr <= 0 ? (replies + (_w & 0)) : (let rn = sys_read(fd, mem + 12288, 1500) in replies + (rn > 0 ? rn : 1));
+
+effect(mmap, net_udp, socket, bind, connect, read, write, close, fork, wait4, exit_group)
+fn uv_run_pqc_adpi_e2e(mem:int) -> int =
+  (adpi_bucket_len(0) != (0 - 1) || adpi_bucket_len(1) != 128 || adpi_bucket_len(128) != 128 ||
+   adpi_bucket_len(129) != 256 || adpi_bucket_len(256) != 256 || adpi_bucket_len(257) != 512 ||
+   adpi_bucket_len(512) != 512 || adpi_bucket_len(513) != 1200 || adpi_bucket_len(1200) != 1200 ||
+   adpi_bucket_len(1201) != 1372 || adpi_bucket_len(1372) != 1372 || adpi_bucket_len(1373) != 1440 ||
+   adpi_bucket_len(1440) != 1440 || adpi_bucket_len(1441) != (0 - 1)) ? sys_exit(181) :
+  let src = mem + 10240 in
+  let obuf = mem + 12288 in
+  let dst = mem + 14336 in
+  let scr = mem + 8192 in
+  let _fill = (w28_pvpn_wr32(src, 0, 1448104775) + buf_set_u64(src, 8, 123456789012345678) + buf_set_u64(src, 88, 999888777666)) & 0 in
+  let ol1 = adpi_pack(obuf, scr, src + _fill, 96, 0, 424242) in
+  ol1 != 152 ? sys_exit(182) :
+  let leak1 = iterate(adpi_magic_scan_s, ol1 - 4, 0, obuf) in
+  leak1 != 0 ? sys_exit(183) :
+  let ul1 = adpi_unpack(dst, scr, obuf, ol1) in
+  (ul1 != 96 || (w28_pvpn_rd32(dst, 0) & 4294967295) != 1448104775 || buf_u64(dst, 88) != 999888777666) ? sys_exit(184) :
+  let ol2 = adpi_pack(obuf, scr, src, 1048, 1, 987654) in
+  (ol2 != 1224 || (w28_pvpn_ub(obuf, 0) & 192) != 192) ? sys_exit(185) :
+  let ul2 = adpi_unpack(dst, scr, obuf, ol2) in
+  ul2 != 1048 ? sys_exit(186) :
+  let fd_a = sys_socket(2, 2, 0) in
+  let fd_b = sys_socket(2, 2, 0) in
+  (fd_a < 0 || fd_b < 0) ? sys_exit(187) :
+  let sa_a = mem + 128 in
+  let sa_b = mem + 160 in
+  let _ua = mk_sockaddr_lo(sa_a, 44751) in
+  let _ub = mk_sockaddr_lo(sa_b, 44752) in
+  (sys_bind(fd_a, sa_a + (_ua & 0), 16) != 0 || sys_bind(fd_b, sa_b + (_ub & 0), 16) != 0 ||
+   sys_connect(fd_a, sa_b, 16) != 0 || sys_connect(fd_b, sa_a, 16) != 0) ? sys_exit(188) :
+  let _sf = (w28_pvpn_wr64(mem, 8000, fd_b) + w28_pvpn_wr64(mem, 8008, fd_a)) & 0 in
+  let pid = sys_fork() in
+  pid < 0 ? sys_exit(189 + _sf) :
+  pid == 0 ? (
+    let _ca = sys_close(fd_a) in
+    let sc = iterate(adpi_probe_srv_s, 64, _ca & 0, mem) in
+    let _cb = sys_close(fd_b) in
+    sys_exit((sc >= 100000 ? 41 : 0) + (_cb & 0))
+  ) : (
+    let _cb = sys_close(fd_b) in
+    let rb = iterate(adpi_probe_cli_s, 64, _cb & 0, mem) in
+    let _wt = sys_wait4(pid, mem + 300, 0, 0) in
+    let _ca = sys_close(fd_a) in
+    let wst = w28_pvpn_rd32(mem + 300, 0) in
+    (rb != 0 || wst != 0) ? sys_exit(190 + ((_wt + _ca) & 0)) :
+    let o = mem + 2048 in
+    // "ADPI_E2E_OK buckets=6 magic_leak=0 probes_sent=64 reply_bytes=0 rc=0\n"
+    let _h = (w28_pvpn_sb(o, 0, 65) + w28_pvpn_sb(o, 1, 68) + w28_pvpn_sb(o, 2, 80) + w28_pvpn_sb(o, 3, 73) +
+              w28_pvpn_sb(o, 4, 95) + w28_pvpn_sb(o, 5, 69) + w28_pvpn_sb(o, 6, 50) + w28_pvpn_sb(o, 7, 69) +
+              w28_pvpn_sb(o, 8, 95) + w28_pvpn_sb(o, 9, 79) + w28_pvpn_sb(o, 10, 75) + w28_pvpn_sb(o, 11, 32) +
+              w28_pvpn_sb(o, 12, 98) + w28_pvpn_sb(o, 13, 117) + w28_pvpn_sb(o, 14, 99) + w28_pvpn_sb(o, 15, 107) +
+              w28_pvpn_sb(o, 16, 101) + w28_pvpn_sb(o, 17, 116) + w28_pvpn_sb(o, 18, 115) + w28_pvpn_sb(o, 19, 61) +
+              w28_pvpn_sb(o, 20, 54) + w28_pvpn_sb(o, 21, 32) + w28_pvpn_sb(o, 22, 109) + w28_pvpn_sb(o, 23, 97) +
+              w28_pvpn_sb(o, 24, 103) + w28_pvpn_sb(o, 25, 105) + w28_pvpn_sb(o, 26, 99) + w28_pvpn_sb(o, 27, 95) +
+              w28_pvpn_sb(o, 28, 108) + w28_pvpn_sb(o, 29, 101) + w28_pvpn_sb(o, 30, 97) + w28_pvpn_sb(o, 31, 107) +
+              w28_pvpn_sb(o, 32, 61) + w28_pvpn_sb(o, 33, 48) + w28_pvpn_sb(o, 34, 32) + w28_pvpn_sb(o, 35, 112) +
+              w28_pvpn_sb(o, 36, 114) + w28_pvpn_sb(o, 37, 111) + w28_pvpn_sb(o, 38, 98) + w28_pvpn_sb(o, 39, 101) +
+              w28_pvpn_sb(o, 40, 115) + w28_pvpn_sb(o, 41, 95) + w28_pvpn_sb(o, 42, 115) + w28_pvpn_sb(o, 43, 101) +
+              w28_pvpn_sb(o, 44, 110) + w28_pvpn_sb(o, 45, 116) + w28_pvpn_sb(o, 46, 61) + w28_pvpn_sb(o, 47, 54) +
+              w28_pvpn_sb(o, 48, 52) + w28_pvpn_sb(o, 49, 32) + w28_pvpn_sb(o, 50, 114) + w28_pvpn_sb(o, 51, 101) +
+              w28_pvpn_sb(o, 52, 112) + w28_pvpn_sb(o, 53, 108) + w28_pvpn_sb(o, 54, 121) + w28_pvpn_sb(o, 55, 95) +
+              w28_pvpn_sb(o, 56, 98) + w28_pvpn_sb(o, 57, 121) + w28_pvpn_sb(o, 58, 116) + w28_pvpn_sb(o, 59, 101) +
+              w28_pvpn_sb(o, 60, 115) + w28_pvpn_sb(o, 61, 61) + w28_pvpn_sb(o, 62, 48) + w28_pvpn_sb(o, 63, 32) +
+              w28_pvpn_sb(o, 64, 114) + w28_pvpn_sb(o, 65, 99) + w28_pvpn_sb(o, 66, 61) + w28_pvpn_sb(o, 67, 48) +
+              w28_pvpn_sb(o, 68, 10)) & 0 in
+    let wn = sys_write(1, o + _h, 69) in
+    sys_exit(wn == 69 ? 0 : 191)
+  );
+
 fn phs_sf_s(err:int, idx:int, tb:int) -> int =
   err != 0 ? err : (
     let ctx = tb + 6400 in
@@ -1420,7 +1717,7 @@ fn phs_sf_s(err:int, idx:int, tb:int) -> int =
                buf_set_u64(fb, 16, (flen & 65535) | ((hs_id & 281474976710655) << 16))) & 0 in
     let _cp = phs_copy(tb, fb + 24 + _wh, src + off, flen) in
     let wlen = 24 + flen in
-    let wn = sys_write(fd, fb + _cp, wlen) in
+    let wn = adpi_send_hs(fd, tb, fb + _cp, wlen) in
     wn == wlen ? 0 : (0 - 201)
   );
 
@@ -1449,7 +1746,7 @@ fn phs_rf_s(got:int, idx:int, tb:int) -> int =
     let _pf = (w28_pvpn_wr32(pfd, 0, fd) + w28_pvpn_sb(pfd, 4, 1) + w28_pvpn_sb(pfd, 5, 0) + w28_pvpn_sb(pfd, 6, 0) + w28_pvpn_sb(pfd, 7, 0)) & 0 in
     let pr = sys_poll(pfd + _pf, 1, 5000) in
     pr <= 0 ? (0 - 202) :
-    let n = sys_read(fd, fb, 1048) in
+    let n = adpi_recv_hs(fd, tb, fb) in
     n < 25 ? (0 - 203) :
     let h0 = buf_u64(fb, 0) in
     ((h0 & 4294967295) != 1448104775 || ((h0 >> 32) & 4294967295) != 20) ? (0 - 204) :
@@ -1486,7 +1783,7 @@ fn phs_send_ctrl(tb:int, fd:int, mtype:int, kind:int, tlen:int, mask_or_ep:int, 
   let _wh = (buf_set_u64(fb, 0, 1448104775 | ((mtype & 255) << 32)) +
              buf_set_u64(fb, 8, (kind & 4294967295) | ((tlen & 65535) << 32) | ((mask_or_ep & 65535) << 48)) +
              buf_set_u64(fb, 16, (hs_id & 281474976710655) << 16)) & 0 in
-  sys_write(fd, fb + _wh, 24) == 24 ? 0 : (0 - 220);
+  adpi_send_hs(fd, tb, fb + _wh, 24) == 24 ? 0 : (0 - 220);
 
 effect(mmap, net_udp, write)
 fn phs_sf_mask_s(err:int, idx:int, tb:int) -> int =
@@ -1554,9 +1851,9 @@ fn phs_rfn_s(st:int, idx:int, tb:int) -> int =
         )
       )
     ) : (
-      let n = sys_read(fd, fb, 1048) in
+      let n = adpi_recv_hs(fd, tb, fb) in
       n == (0 - 111) ? 0 :
-      n < 24 ? (0 - 203) :
+      n < 24 ? 0 :
       let h0 = buf_u64(fb, 0) in
       let mg = h0 & 4294967295 in
       let mt = (h0 >> 32) & 4294967295 in
@@ -1615,7 +1912,7 @@ fn phs_wd_s(st:int, idx:int, tb:int) -> int =
     let _pf = (w28_pvpn_wr32(pfd, 0, fd) + w28_pvpn_sb(pfd, 4, 1) + w28_pvpn_sb(pfd, 5, 0) + w28_pvpn_sb(pfd, 6, 0) + w28_pvpn_sb(pfd, 7, 0)) & 0 in
     let pr = sys_poll(pfd + _pf, 1, 150) in
     pr <= 0 ? (0 + (pr & 0)) : (
-      let n = sys_read(fd, fb, 1048) in
+      let n = adpi_recv_hs(fd, tb, fb) in
       n < 24 ? 0 :
       let h0 = buf_u64(fb, 0) in
       let mg = h0 & 4294967295 in
@@ -2337,8 +2634,14 @@ fn uv_pqc_br_step(done_flag:int, i:int, mem:int) -> int =
     let cur_ep = w28_pvpn_rd64(st, 88) in
     let wlen = seal_frame_v2(mem, txb + (_sn & 0), 14, 2, cur_ep, nc, n, w28_pvpn_rd64(st, 16)) in
     wlen != (40 + n) ? 0 :
-    let wn = sys_write(udp_fd, txb, wlen) in
-    wn != wlen ? 0 : (
+    let otx = w28_pvpn_rd64(st, 296) in
+    let tcnt = w28_pvpn_rd64(st, 304) + 1 in
+    let _utx = w28_pvpn_wr64(st, 304, tcnt) & 0 in
+    let tpid = w28_pvpn_mix64(tcnt ^ (w28_pvpn_rd64(st, 128) << 48) ^ 1347502913) in
+    let owlen = adpi_pack(otx + _utx, otx + 2048, txb, wlen, 0, tpid) in
+    owlen < 0 ? 0 :
+    let wn = sys_write(udp_fd, otx, owlen) in
+    wn != owlen ? 0 : (
       let _ut = w28_pvpn_wr64(st, 56, w28_pvpn_rd64(st, 56) + 1) & 0 in
       let sr = w28_pvpn_rd64(st, 120) + 1 in
       (w28_pvpn_rd64(st, 128) == 1 && w28_pvpn_rd64(st, 160) == 0 && sr >= 20 && w28_pvpn_rd64(st, 216) == 1 && w28_pvpn_rd64(st, 224) == (2026122602 + cur_ep)) ?
@@ -2348,8 +2651,10 @@ fn uv_pqc_br_step(done_flag:int, i:int, mem:int) -> int =
   ) in
   let _rx = ev_udp == 0 ? 0 : (
     let rxb = mem + 12288 in
-    let n = sys_read(udp_fd, rxb, 1440) in
-    n == (0 - 111) ? 0 :
+    let orx = w28_pvpn_rd64(st, 296) in
+    let nr = sys_read(udp_fd, orx, 1464) in
+    nr == (0 - 111) ? 0 :
+    let n = adpi_unpack(rxb, orx + 2048, orx, nr) in
     n < 24 ? (w28_pvpn_wr64(st, 72, w28_pvpn_rd64(st, 72) + 1) & 0) :
     let h0 = buf_u64(rxb, 0) in
     let mg = h0 & 4294967295 in
@@ -2446,7 +2751,7 @@ fn uv_run_pqc_fd_bridge(mem:int, loc_s:int, rem_s:int, path:int, iters:int, dir:
              w28_pvpn_wr64(st, 216, 0) + w28_pvpn_wr64(st, 224, 0) + w28_pvpn_wr64(st, 232, 0) +
              w28_pvpn_wr64(st, 240, 0) + w28_pvpn_wr64(st, 248, 0) + w28_pvpn_wr64(st, 256, 0) +
              w28_pvpn_wr64(st, 264, req_wr) + w28_pvpn_wr64(st, 272, res_rd) + w28_pvpn_wr64(st, 280, 0) + w28_pvpn_wr64(st, 288, 0) +
-             w28_pvpn_wr64(st, 296, wbuf)) & 0 in
+             w28_pvpn_wr64(st, 296, wbuf) + w28_pvpn_wr64(st, 304, 0)) & 0 in
   let pid = sys_fork() in
   pid < 0 ? sys_exit(197 + _si) :
   pid == 0 ? (
@@ -2519,9 +2824,11 @@ fn main(unused:int) -> int =
       ((mode_ch == 76 || (mode_ch == 104 && (buf_byte(a1, 5) & 255) == 108)) && argc >= 5) ? uv_run_xh(mem + ((_dk + _wi) & 0), key1, 5, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), argc >= 6 ? uv_parse_dec_arg(cli_argv_ptr(5), 16) : 16, argc >= 7 ? uv_parse_dec_arg(cli_argv_ptr(6), 0) : 0) :
       ((mode_ch == 80 || (mode_ch == 104 && (buf_byte(a1, 5) & 255) == 112)) && argc >= 5) ? uv_run_xh(mem + ((_dk + _wi) & 0), key1, 4, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), argc >= 6 ? uv_parse_dec_arg(cli_argv_ptr(5), 16) : 16, argc >= 7 ? uv_parse_dec_arg(cli_argv_ptr(6), 0) : 0) :
       ((mode_ch == 66 || (mode_ch == 104 && (buf_byte(a1, 5) & 255) == 98)) && argc >= 5) ? uv_run_hs_badsig(mem + ((_dk + _wi) & 0), key1, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4)) :
-      (c0 == 45 && mode_ch == 112 && (buf_byte(a1, 3) & 255) == 113 && (buf_byte(a1, 6) & 255) == 119) ? uv_run_pqc_wan_e2e(mem + ((_dk + _wi) & 0)) :
-      (c0 == 45 && mode_ch == 112 && (buf_byte(a1, 3) & 255) == 113 && (buf_byte(a1, 6) & 255) == 104) ? uv_run_pqc_hs_e2e(mem + ((_dk + _wi) & 0)) :
-      (c0 == 45 && mode_ch == 112 && (buf_byte(a1, 3) & 255) == 113 && (buf_byte(a1, 6) & 255) == 102 && argc >= 7) ? uv_run_pqc_fd_bridge(mem + ((_dk + _wi) & 0), cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), uv_parse_dec_arg(cli_argv_ptr(5), 120), uv_parse_dec_arg(cli_argv_ptr(6), 1)) :
+      (uv_is_flag_adpi_e2e(a1) == 1) ? uv_run_pqc_adpi_e2e(mem + ((_dk + _wi) & 0)) :
+      (uv_is_flag_wan_e2e(a1) == 1) ? uv_run_pqc_wan_e2e(mem + ((_dk + _wi) & 0)) :
+      (uv_is_flag_hs_e2e(a1) == 1) ? uv_run_pqc_hs_e2e(mem + ((_dk + _wi) & 0)) :
+      (uv_is_flag_fd_bridge(a1) == 1 && argc >= 7) ? uv_run_pqc_fd_bridge(mem + ((_dk + _wi) & 0), cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), uv_parse_dec_arg(cli_argv_ptr(5), 120), uv_parse_dec_arg(cli_argv_ptr(6), 1)) :
+      (c0 == 45 && mode_ch == 112 && (buf_byte(a1, 3) & 255) == 113) ? sys_exit(199) :
       (c0 == 45 && mode_ch == 118 && (buf_byte(a1, 3) & 255) == 50) ? uv_run_v2_e2e(mem + ((_dk + _wi) & 0), key1) :
       (mode_ch == 84 || mode_ch == 116) ? uv_run_tun_e2e(mem + ((_dk + _wi) & 0), key1) :
       ((mode_ch == 77 || mode_ch == 109 || (c0 == 45 && mode_ch == 102 && (buf_byte(a1, 3) & 255) == 100)) && argc >= 7) ? uv_run_fd_bridge(mem + ((_dk + _wi) & 0), key1, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), uv_parse_dec_arg(cli_argv_ptr(5), 20), uv_parse_dec_arg(cli_argv_ptr(6), 1)) :
