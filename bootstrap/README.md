@@ -31,3 +31,8 @@ Derived `.elf` artifacts are built on demand into `.gs-cache/cas/<sha256>` and n
 ## Doctor & Manifest Audit (MP-Activation-18)
 - `cmd_doctor` delegates supply-chain verification to `cmd_supply_chain_verify`, which checks `bootstrap/gs-seed.x86_64.elf.sha256` (1/1) and `bootstrap/stages/SHA256SUMS` (6/6) plus the `<1 MiB` total bundle cap.
 - `selfhost-pure-gs/runtime/SHA256SUMS` (39/39 OK) is not yet checked by `doctor` / `supply-chain-verify`; planned as an optional/strict manifest check in a future `gs multicall v24`.
+
+## `--verify-runtime` Tamper Audit (MP-Activation-20)
+- Verified `sc_verify_runtime_sums()` has no bug: the earlier `runtime_fail=16` in `/tmp` occurred because the test copy omitted `selfhost-pure-gs/src/` (15 `../src/gs_rt_p*_selftest.gs` manifest entries + 1 tampered `build_and_test.sh`).
+- With both `selfhost-pure-gs/runtime/` and `selfhost-pure-gs/src/` present, a 1-file tamper yields exact `rc=1`, `code="RUNTIME_SUMS_FAIL"`, `runtime_ok=38`, `runtime_fail=1`.
+- All 27/27 `--json` control-plane checks (including `--verify-runtime` pos/neg) pass strict JSON validation under `env -i PATH=""`.
