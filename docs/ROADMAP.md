@@ -21,3 +21,4 @@ Synced 1:1 with `evolution/atlas-roadmap.tsv` (verified fail-closed by `gs-atlas
 | `GS-V3-WAVE3` | DONE | `tools/gs-spec-gen/gs_zero_foreign_guard.gs` | `gs-atlas debt` | Wave 3: Retired final 2 foreign files (`src/native-tensor-cpu.c`, `tools/common/gs_tool_rt.h`) to pure-GS zero-libc | `foreign_files=0` |
 | `GS-V3-WAVE4` | OPEN | `std/target_emit.gs` | `gs-atlas check` | Wave 4: Live execution verification for `aarch64`/`wasm32` backends and resident `gsd` RAM atlas queries | `live exec PASS, p95<5ms` |
 | `GS-V3-WAVE5` | OPEN | `docs/LLM_SPEC.md` | `gs-spec --check` | Wave 5: Pure-GS VPN transport live prototype + honest Blind Agent Arena CI gate | `CI green, de3<->client live` |
+| `GS-SUGAR-1` | DONE | `tools/gs-sugar/gs_sugar.gs` | `gs-sugar` | Wave 2 GS Surface v1: pure-GS @cstr and @wstr compile-time macro transpiler (escape decode) | `zero_libc=1, DET=2/2` |
