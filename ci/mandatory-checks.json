@@ -4858,6 +4858,39 @@
       "failure_tags": [
         "patch_replay_rollback_fail"
       ]
+    },
+    {
+      "id": "gs-mcp-v2-adapter-gate",
+      "source": "integration/native-mcp-zero-libc/gs_mcp_v2_adapter_gate.gs",
+      "tool": "sh",
+      "inputs": [
+        "integration/native-mcp-zero-libc/gs_mcp_v2_adapter_gate.gs",
+        "selfhost-pure-gs/runtime/gs_driver_p3.elf"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "mcp_v2_frame_corrupt_accepted",
+        "mcp_v2_truncated_payload_accepted",
+        "mcp_v2_reconnect_failed",
+        "mcp_v2_fd_leak",
+        "mcp_v2_p99_over_5ms"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "mcp_v2_persistent_socket_client"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "T=$(mktemp -d) && trap 'rm -rf \"$T\"' EXIT && env -i PATH=\"\" ./selfhost-pure-gs/runtime/gs_driver_p3.elf --compile integration/native-mcp-zero-libc/gs_mcp_v2_adapter_gate.gs \"$T/a1.elf\" --no-isolate && env -i PATH=\"\" ./selfhost-pure-gs/runtime/gs_driver_p3.elf --compile integration/native-mcp-zero-libc/gs_mcp_v2_adapter_gate.gs \"$T/a2.elf\" --no-isolate && cmp -s \"$T/a1.elf\" \"$T/a2.elf\" && printf '\\0\\0\\0\\0\\0\\0\\0\\0' | env -i PATH=\"\" \"$T/a1.elf\" | grep -q '^MCP_V2_ADAPTER=PASS ok=200/200 .* rec=1 neg=4 fdl=0$'"
+      ],
+      "status": "active",
+      "category": "mcp-v2-adapter"
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",
