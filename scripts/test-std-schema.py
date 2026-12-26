@@ -364,8 +364,24 @@ def main() -> None:
         ("ini-inline-comment-ok", "ini", b"[s]\nk = v # note\n", None),
         ("json-surrogate-escape-ok", "json", rb'{"s":"\uD83D\uDE00"}' + b"\n", None),
         ("json-del-ctrl-check", "json", b'{"a":"\x1f"}\n', 106),
+        ("evt-office-receipt-ok", "json", b'{"kind":"office.receipt","seq":17,"prev_sha":"a1b2c3d4","ts_ms":1766739183000,"ok":true}\n', None),
+        ("evt-game-replay-frame-ok", "json", b'{"kind":"game.frame","tick":4096,"dt_ms":16,"inputs":[1,0,2],"rng":987654321}\n', None),
+        ("evt-server-wal-entry-ok", "toml", b'[wal]\nkind = "kv.put"\nseq = 9001\ncrc32 = 123456\npayload_bytes = 64\n', None),
+        ("evt-envelope-oversize-env", "env", b"K=" + (b"a" * 65540) + b"\n", 102),
+        ("evt-wal-missing-val-toml", "toml", b'[wal]\nseq = \n', 105),
+        ("evt-receipt-ctrl-tab-str", "json", b'{"kind":"office.receipt","msg":"bad\x07bell"}\n', 106),
+        ("evt-replay-corrupt-brace", "json", b'{"kind":"game.frame","tick":12,"inputs":[0,1}\n', 105),
+        ("evt-stream-nul-hdr", "toml", b'[wal]\nkind = "kv\x00put"\n', 106),
+        ("ff-linux-ok", "json", b'{"os":"linux","arch":"x86_64","sandbox":"landlock_abi6","seccomp":true,"fs":"ro"}\n', None),
+        ("ff-windows-ok", "toml", b'[platform]\nos = "windows"\narch = "x86_64"\nsandbox = "appcontainer"\nfail_closed = true\n', None),
+        ("ff-macos-ok", "json", b'{"os":"macos","arch":"arm64","sandbox":"seatbelt","fail_closed":true,"net":false}\n', None),
+        ("ff-wasm32-ok", "toml", b'[platform]\nos = "wasm32"\nsandbox = "wasi_pure"\nmem_pages = 32\nfail_closed = true\n', None),
+        ("ff-json-bad-unicode-esc", "json", rb'{"os":"linux","bad":"\u12G4"}' + b"\n", 105),
+        ("ff-json-missing-colon", "json", b'{"mem_pages" 32}\n', 105),
+        ("ff-json-trailing-comma-obj", "json", b'{"seq":123,}\n', 105),
+        ("ff-json-unclosed-arr-esc", "json", b'{"flags":["a","b\n', 106),
     ]
-    assert len(vectors) >= 132, f"expected >=132 vectors, got {len(vectors)}"
+    assert len(vectors) >= 148, f"expected >=148 vectors, got {len(vectors)}"
     with tempfile.TemporaryDirectory(prefix="gs_schema_engine_") as td:
         for idx, (label, fmt, body, expect_code) in enumerate(vectors):
             p = Path(td) / f"v{idx}_{label}.dat"
