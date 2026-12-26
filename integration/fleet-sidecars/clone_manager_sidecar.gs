@@ -1,3 +1,7 @@
+/// Blue/green cutover contract (markdown retired):
+/// - MemoryMax=32M, atomic rollback <1s on watchdog rc>=10
+/// - clone-manager (de2): 154.4 MB -> <=16 MB target; gs-mail-mx2 (de3): 238 MB -> <=16 MB target
+/// - Pre-flight: tools/gs-fleet-watchdog/fleet_cutover_preflight.gs (0/1 ready, 20..23 abort)
 // Pure zero-libc clone-manager sync/backup guard sidecar.
 fn solve(repo_sync_ok:int, backup_ok:int, disk_ok:int, lock_free:int, retry_cnt:int, fenced_clear:int) -> int =
   fenced_clear == 0 ? 10 :

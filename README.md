@@ -21,7 +21,6 @@ gsd-ctl status         # resident zero-libc daemon (/run/gsd/gsd.sock)
 ## Canonical Documents (Single Source of Truth)
 
 - [AGENTS.md](AGENTS.md) — compact agent entry point & non-negotiable rules (`CLAUDE.md` / `GEMINI.md` symlink here)
-- [docs/LLM_SPEC.md](docs/LLM_SPEC.md) — compact language grammar, register ABI, and live CLI surface
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — live Pure-GS Zero-Libc Core v2 architecture
 - [docs/ROADMAP.md](docs/ROADMAP.md) — live code-bound roadmap (`evolution/atlas-roadmap.tsv`)
 - [docs/vision.json](docs/vision.json) — engineering constitution & long-term vision
