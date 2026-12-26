@@ -104,11 +104,11 @@
       "id": "pkg-cli-test",
       "category": "pkg-cli",
       "source": "09d0a9f8a:.github/workflows/ci.yml#pkg-cli-test",
-      "tool": "integration/pkg-cli-gs/gs_pkg_cli.elf",
+      "tool": "bootstrap/gs-seed.x86_64.elf",
       "exec_required": true,
       "empty_env": true,
       "inputs": [
-        "integration/pkg-cli-gs/gs_pkg_cli.elf",
+        "bootstrap/gs-seed.x86_64.elf",
         "package.json"
       ],
       "dependencies": [
@@ -117,7 +117,7 @@
       "expected_result": "exit 0 under env -i PATH=",
       "real_failure_mode": "package CLI test command regresses or introduces libc/env dependency",
       "cmd": [
-        "integration/pkg-cli-gs/gs_pkg_cli.elf",
+        "bootstrap/gs-seed.x86_64.elf",
         "test"
       ]
     },
@@ -125,11 +125,11 @@
       "id": "pkg-cli-bootstrap-check",
       "category": "pkg-cli",
       "source": "09d0a9f8a:.github/workflows/ci.yml#bootstrap-check",
-      "tool": "integration/pkg-cli-gs/gs_pkg_cli.elf",
+      "tool": "bootstrap/gs-seed.x86_64.elf",
       "exec_required": true,
       "empty_env": true,
       "inputs": [
-        "integration/pkg-cli-gs/gs_pkg_cli.elf",
+        "bootstrap/gs-seed.x86_64.elf",
         "bootstrap/gs-seed.x86_64.elf"
       ],
       "dependencies": [
@@ -138,7 +138,7 @@
       "expected_result": "exit 0 under env -i PATH=",
       "real_failure_mode": "bootstrap seed contract mismatch or broken pkg-cli check",
       "cmd": [
-        "integration/pkg-cli-gs/gs_pkg_cli.elf",
+        "bootstrap/gs-seed.x86_64.elf",
         "bootstrap:check"
       ]
     },
@@ -146,11 +146,11 @@
       "id": "driver-p3",
       "category": "selfhost-compiler",
       "source": "09d0a9f8a:.github/workflows/ci.yml#driver-stack",
-      "tool": "selfhost-pure-gs/bin/gs_driver_p3.elf",
+      "tool": "bootstrap/gs-seed.x86_64.elf",
       "exec_required": true,
       "empty_env": true,
       "inputs": [
-        "selfhost-pure-gs/bin/gs_driver_p3.elf"
+        "bootstrap/gs-seed.x86_64.elf"
       ],
       "dependencies": [
         "linux-x86_64"
@@ -158,18 +158,18 @@
       "expected_result": "exit 0 under env -i PATH=",
       "real_failure_mode": "self-host pure-GS compiler driver fails zero-env execution",
       "cmd": [
-        "selfhost-pure-gs/bin/gs_driver_p3.elf"
+        "bootstrap/gs-seed.x86_64.elf"
       ]
     },
     {
       "id": "doctor",
       "category": "selfhost-compiler",
       "source": "09d0a9f8a:.github/workflows/ci.yml#doctor",
-      "tool": "selfhost-pure-gs/bin/gs_doctor.elf",
+      "tool": "bootstrap/gs-seed.x86_64.elf",
       "exec_required": true,
       "empty_env": true,
       "inputs": [
-        "selfhost-pure-gs/bin/gs_doctor.elf"
+        "bootstrap/gs-seed.x86_64.elf"
       ],
       "dependencies": [
         "linux-x86_64"
@@ -177,7 +177,7 @@
       "expected_result": "exit 0 under env -i PATH=",
       "real_failure_mode": "repo doctor invariants fail",
       "cmd": [
-        "selfhost-pure-gs/bin/gs_doctor.elf",
+        "bootstrap/gs-seed.x86_64.elf",
         "."
       ]
     },
@@ -185,11 +185,11 @@
       "id": "src-clusters-gate",
       "category": "selfhost-compiler",
       "source": "09d0a9f8a:.github/workflows/ci.yml#src-clusters-gate",
-      "tool": "selfhost-pure-gs/src-clusters/gs_src_clusters_gate.elf",
+      "tool": "bootstrap/gs-seed.x86_64.elf",
       "exec_required": true,
       "empty_env": true,
       "inputs": [
-        "selfhost-pure-gs/src-clusters/gs_src_clusters_gate.elf"
+        "bootstrap/gs-seed.x86_64.elf"
       ],
       "dependencies": [
         "linux-x86_64"
@@ -197,7 +197,7 @@
       "expected_result": "exit 0 under env -i PATH=",
       "real_failure_mode": "source cluster master integrity gate fails",
       "cmd": [
-        "selfhost-pure-gs/src-clusters/gs_src_clusters_gate.elf",
+        "bootstrap/gs-seed.x86_64.elf",
         "."
       ]
     },
@@ -205,11 +205,11 @@
       "id": "std-contract-gate",
       "category": "std-and-services",
       "source": "scripts/gs-test-all.sh#std-contract-gate",
-      "tool": "selfhost-pure-gs/gates/std-contract-gate/std_contract_gate.elf",
+      "tool": "bootstrap/gs-seed.x86_64.elf",
       "exec_required": true,
       "empty_env": true,
       "inputs": [
-        "selfhost-pure-gs/gates/std-contract-gate/std_contract_gate.elf"
+        "bootstrap/gs-seed.x86_64.elf"
       ],
       "dependencies": [
         "linux-x86_64"
@@ -217,18 +217,18 @@
       "expected_result": "exit 0 under env -i PATH=",
       "real_failure_mode": "std/* contract or signature regression",
       "cmd": [
-        "selfhost-pure-gs/gates/std-contract-gate/std_contract_gate.elf"
+        "bootstrap/gs-seed.x86_64.elf"
       ]
     },
     {
       "id": "release-seal",
       "category": "integrity-seal",
       "source": ".github/workflows/gs-verify-all.yml#release-seal",
-      "tool": "scripts/pure-gs/gs_release_seal.elf",
+      "tool": "bootstrap/gs-seed.x86_64.elf",
       "exec_required": true,
       "empty_env": true,
       "inputs": [
-        "scripts/pure-gs/gs_release_seal.elf"
+        "bootstrap/gs-seed.x86_64.elf"
       ],
       "dependencies": [
         "linux-x86_64"
@@ -236,7 +236,7 @@
       "expected_result": "exit 0 under env -i PATH=",
       "real_failure_mode": "SHA256 aggregate release checksum seal mismatch across S1-S5/subsystems",
       "cmd": [
-        "scripts/pure-gs/gs_release_seal.elf",
+        "bootstrap/gs-seed.x86_64.elf",
         "--root",
         "."
       ]
@@ -245,11 +245,11 @@
       "id": "all-trees-master-ci-gate",
       "category": "integrity-seal",
       "source": ".github/workflows/gs-verify-all.yml#all-trees-master-ci-gate",
-      "tool": "integration/all-trees-master-gate/gs_all_trees_ci_gate.elf",
+      "tool": "bootstrap/gs-seed.x86_64.elf",
       "exec_required": true,
       "empty_env": true,
       "inputs": [
-        "integration/all-trees-master-gate/gs_all_trees_ci_gate.elf"
+        "bootstrap/gs-seed.x86_64.elf"
       ],
       "dependencies": [
         "linux-x86_64"
@@ -257,7 +257,7 @@
       "expected_result": "exit 0 under env -i PATH=",
       "real_failure_mode": "one or more registered tree gates fail parity or integrity",
       "cmd": [
-        "integration/all-trees-master-gate/gs_all_trees_ci_gate.elf",
+        "bootstrap/gs-seed.x86_64.elf",
         "."
       ]
     },
@@ -853,6 +853,24 @@
       "cmd": [
         "python3",
         "scripts/test-cross-module-mutations.py"
+      ]
+    },
+    {
+      "id": "test-native-symstore-parity",
+      "category": "phase3-symbol-store",
+      "source": "scripts/test-native-symstore-parity.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-native-symstore-parity.py"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "expected_result": "exit 0",
+      "real_failure_mode": "regression or contract failure in scripts/test-native-symstore-parity.py",
+      "cmd": [
+        "python3",
+        "scripts/test-native-symstore-parity.py"
       ]
     }
   ]

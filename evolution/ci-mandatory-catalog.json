@@ -1074,6 +1074,93 @@
         "scripts/test-gs-run-ergonomics.py"
       ],
       "status": "active"
+    },
+    {
+      "id": "test-cross-module-mutations",
+      "source": "scripts/test-cross-module-mutations.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-cross-module-mutations.py"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "script_nonzero_exit",
+        "contract_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "std_modules_contracts"
+      ],
+      "command": [
+        "python3",
+        "scripts/test-cross-module-mutations.py"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "test-greenchat-e2e",
+      "source": "scripts/test-greenchat-e2e.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-greenchat-e2e.py"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "script_nonzero_exit",
+        "contract_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "std_modules_contracts"
+      ],
+      "command": [
+        "python3",
+        "scripts/test-greenchat-e2e.py"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "test-slteshka-e2e",
+      "source": "scripts/test-slteshka-e2e.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-slteshka-e2e.py"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "script_nonzero_exit",
+        "contract_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "std_modules_contracts"
+      ],
+      "command": [
+        "python3",
+        "scripts/test-slteshka-e2e.py"
+      ],
+      "status": "active"
     }
   ]
 }
