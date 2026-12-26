@@ -3,7 +3,7 @@
 
 effect(mmap)
 fn wb(b:int, off:int, v:int) -> int =
-  let r = buf_set_byte(b, off, v & 255) in r >= -999999999 ? b : b;
+  let r = buf_set_byte(b, off, v & 255) in b;
 
 effect(mmap)
 fn rb(b:int, off:int) -> int = buf_byte(b, off) & 255;
@@ -713,7 +713,7 @@ fn init_pool(b:int) -> int =
 effect(mmap)
 fn cstr_len(b:int, off:int, cap:int) -> int =
   let z0 = wr64(b, 4128, 0) + wr64(b, 4136, 0) in
-  let b1 = z0 != 999999999 ? iterate(cstr_len_step, cap, wr64(b, 4144, off)) : b in
+  let b1 = iterate(cstr_len_step, cap, wr64(b, 4144, off)) in
   rd64(b1, 4128);
 
 effect(mmap)
@@ -731,7 +731,7 @@ fn seq_step(b:int, i:int) -> int =
 effect(mmap)
 fn seq_at(b:int, a:int, c:int, cap:int) -> int =
   let z0 = wr64(b, 4136, 0) + wr64(b, 4144, a) + wr64(b, 4152, c) in
-  let b1 = z0 != 999999999 ? iterate(seq_step, cap, b) : b in
+  let b1 = iterate(seq_step, cap, b) in
   rd64(b1, 4136) == 2 ? 1 : 0;
 
 effect(mmap)
@@ -745,12 +745,12 @@ fn copy_arg_step(b:int, i:int) -> int =
 effect(mmap)
 fn copy_argv(b:int, idx:int, dst:int) -> int =
   let z0 = wr64(b, 4136, 0) + wr64(b, 4144, idx) + wr64(b, 4152, dst) in
-  let b1 = z0 != 999999999 ? iterate(copy_arg_step, 255, b) : b in
+  let b1 = iterate(copy_arg_step, 255, b) in
   wb(b1, dst + 255, 0);
 
 effect(mmap)
 fn buf_app_u8(b:int, dst:int, pos:int, ch:int, cap:int) -> int =
-  pos >= cap ? pos : (let r = wb(b, dst + pos, ch) in r >= -999999999 ? pos + 1 : pos + 1);
+  pos >= cap ? pos : (let r = wb(b, dst + pos, ch) in pos + 1);
 
 effect(mmap)
 fn app_cstr_step(b:int, i:int) -> int =
@@ -764,7 +764,7 @@ fn app_cstr_step(b:int, i:int) -> int =
 effect(mmap)
 fn buf_app_cstr(b:int, dst:int, pos:int, src:int, cap:int) -> int =
   let z0 = wr64(b, 4120, dst) + wr64(b, 4128, pos) + wr64(b, 4136, 0) + wr64(b, 4144, src) + wr64(b, 4152, cap) in
-  let b1 = z0 != 999999999 ? iterate(app_cstr_step, cap, b) : b in
+  let b1 = iterate(app_cstr_step, cap, b) in
   rd64(b1, 4128);
 
 effect(mmap)
@@ -790,10 +790,10 @@ fn buf_app_u64(b:int, dst:int, pos:int, val:int, cap:int) -> int =
   pos >= cap ? pos :
   (val == 0 ? buf_app_u8(b, dst, pos, 48, cap) :
    (let z0 = wr64(b, 4120, dst + pos) + wr64(b, 4128, 0) + wr64(b, 4144, val) in
-    let b1 = z0 != 999999999 ? iterate(dig_step, 20, b) : b in
+    let b1 = iterate(dig_step, 20, b) in
     let n = rd64(b1, 4128) in
     let b2 = iterate(rev_step, 10, b1) in
-    b2 >= -999999999 ? pos + n : pos + n));
+    pos + n));
 
 effect(mmap, write)
 fn write_str(b:int, fd:int, off:int, len:int) -> int =
@@ -817,7 +817,7 @@ fn parse_u64_step(b:int, i:int) -> int =
 effect(mmap)
 fn parse_pos_int(b:int, off:int) -> int =
   let z0 = wr64(b, 4128, 0) + wr64(b, 4136, 0) + wr64(b, 4144, off) in
-  let b1 = z0 != 999999999 ? iterate(parse_u64_step, 16, b) : b in
+  let b1 = iterate(parse_u64_step, 16, b) in
   rd64(b1, 4136) == 1 ? rd64(b1, 4128) : -1;
 
 // Exact parity with tools/gs-native-authoring/authoring_kernel.gs
@@ -862,8 +862,8 @@ fn read_input_file(b:int, path_off:int) -> int =
   (let fd = sys_openat(-100, b + path_off, 0, 0) in
    fd < 0 ? -1 :
    (let n = sys_read(fd, b + 16384, 65536) in
-    let cl = n >= -999999999 ? sys_close(fd) : -1 in
-    cl >= -999999999 ? (n < 0 ? -1 : n) : -1));
+    let cl = sys_close(fd) in
+    (n < 0 ? -1 : n)));
 
 // Built-in 24-check selftest matrix covering policy_eval, mode precedence, and classify_buf
 effect(mmap)
@@ -934,26 +934,26 @@ fn dispatch(b:int) -> int =
   let err = rd64(b, 4112) in
   let flags = rd64(b, 4096) in
   let mp = rd64(b, 4104) in
-  err == 1 ? (let w = write_str(b, 1, 0, 159) in w >= -999999999 ? 0 : 0) :
-  err == 2 ? (let w = write_str(b, 2, 160, 31) in w >= -999999999 ? 2 : 2) :
-  err == 3 ? (let w = write_str(b, 2, 192, 31) in w >= -999999999 ? 2 : 2) :
+  err == 1 ? (let w = write_str(b, 1, 0, 159) in 0) :
+  err == 2 ? (let w = write_str(b, 2, 160, 31) in 2) :
+  err == 3 ? (let w = write_str(b, 2, 192, 31) in 2) :
   err == 4 ?
     (let w1 = write_str(b, 2, 224, 16) in
-     let w2 = w1 >= -999999999 ? write_cstr(b, 2, 8192) : 0 in
-     let w3 = w2 >= -999999999 ? write_str(b, 2, 272, 1) : 0 in
-     w3 >= -999999999 ? 2 : 2) :
+     let w2 = write_cstr(b, 2, 8192) in
+     let w3 = write_str(b, 2, 272, 1) in
+     2) :
   (flags & 64) != 0 ?
     (let n = read_input_file(b, 8704) in
      n < 0 ?
        (let w1 = write_str(b, 2, 248, 20) in
-        let w2 = w1 >= -999999999 ? write_cstr(b, 2, 8704) : 0 in
-        let w3 = w2 >= -999999999 ? write_str(b, 2, 272, 1) : 0 in
-        w3 >= -999999999 ? 1 : 1) :
+        let w2 = write_cstr(b, 2, 8704) in
+        let w3 = write_str(b, 2, 272, 1) in
+        1) :
      (let sig = classify_buf(b, 16384, n) in
       let p0 = buf_app_cstr(b, 9216, 0, 280, 256) in
       let p1 = buf_app_u64(b, 9216, p0, sig, 256) in
       let p2 = buf_app_u8(b, 9216, p1, 10, 256) in
-      let w = write_str(b, 1, 9216, p2) in w >= -999999999 ? 0 : 0)) :
+      let w = write_str(b, 1, 9216, p2) in 0)) :
   (flags & 32) != 0 ?
     (let passed = run_selftest(b) in
      passed == 24 ?
@@ -965,17 +965,17 @@ fn dispatch(b:int) -> int =
           let p4 = buf_app_cstr(b, 9216, p3, 664, 256) in
           let p5 = buf_app_u64(b, 9216, p4, flags, 256) in
           let p6 = buf_app_cstr(b, 9216, p5, 680, 256) in
-          let w = write_str(b, 1, 9216, p6) in w >= -999999999 ? 0 : 0) :
+          let w = write_str(b, 1, 9216, p6) in 0) :
          (let p0 = buf_app_cstr(b, 9216, 0, 424, 256) in
           let p1 = buf_app_cstr(b, 9216, p0, 584, 256) in
           let p2 = buf_app_cstr(b, 9216, p1, 456, 256) in
           let p3 = buf_app_u64(b, 9216, p2, mp, 256) in
           let p4 = buf_app_cstr(b, 9216, p3, 472, 256) in
-          let w = write_str(b, 1, 9216, p4) in w >= -999999999 ? 0 : 0)) :
+          let w = write_str(b, 1, 9216, p4) in 0)) :
        (let p0 = buf_app_cstr(b, 9216, 0, 504, 256) in
         let p1 = buf_app_u64(b, 9216, p0, passed, 256) in
         let p2 = buf_app_cstr(b, 9216, p1, 544, 256) in
-        let w = write_str(b, 2, 9216, p2) in w >= -999999999 ? 1 : 1)) :
+        let w = write_str(b, 2, 9216, p2) in 1)) :
   (let mo = mode_name_off(flags) in
    (flags & 1) != 0 ?
      (let p0 = buf_app_cstr(b, 9216, 0, 616, 256) in
@@ -985,19 +985,19 @@ fn dispatch(b:int) -> int =
       let p4 = buf_app_cstr(b, 9216, p3, 664, 256) in
       let p5 = buf_app_u64(b, 9216, p4, flags, 256) in
       let p6 = buf_app_cstr(b, 9216, p5, 680, 256) in
-      let w = write_str(b, 1, 9216, p6) in w >= -999999999 ? 0 : 0) :
+      let w = write_str(b, 1, 9216, p6) in 0) :
      (let p0 = buf_app_cstr(b, 9216, 0, 424, 256) in
       let p1 = buf_app_cstr(b, 9216, p0, mo, 256) in
       let p2 = buf_app_cstr(b, 9216, p1, 456, 256) in
       let p3 = buf_app_u64(b, 9216, p2, mp, 256) in
       let p4 = buf_app_cstr(b, 9216, p3, 472, 256) in
-      let w = write_str(b, 1, 9216, p4) in w >= -999999999 ? 0 : 0));
+      let w = write_str(b, 1, 9216, p4) in 0));
 
 effect(mmap, openat, read, write, close)
 fn main() -> int =
   let b = sys_mmap_rw(131072) in
   let b1 = init_pool(b) in
   let z0 = wr64(b1, 4096, 0) + wr64(b1, 4104, 40) + wr64(b1, 4112, 0) + wr64(b1, 4160, 1) in
-  let b2 = z0 != 999999999 ? wb(b1, 8704, 0) : b1 in
+  let b2 = wb(b1, 8704, 0) in
   let b3 = iterate(parse_step, 64, b2) in
   dispatch(b3);
