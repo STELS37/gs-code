@@ -7418,6 +7418,59 @@
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_multiarch_siphash24_emit.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_multiarch_siphash24_emit.gs -nt \"$CAS\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-canon/gs_multiarch_siphash24_emit.gs \"$CAS\" --cli >/dev/null && chmod +x \"$CAS\"; fi; trap 'rm -f /tmp/gs_sip_*' EXIT; \"$CAS\" | grep -q \"GSE4_SIPHASH24=PASS\"; chmod +x /tmp/gs_sip_x64_m*.elf /tmp/gs_sip_a64_m*.elf; hx=$(/tmp/gs_sip_x64_m0.elf | od -tx1 -An | tr -d \" \\n\"); ha=$(qemu-aarch64 /tmp/gs_sip_a64_m0.elf | od -tx1 -An | tr -d \" \\n\"); test \"$hx\" = \"e545be4961ca29a1\" && test \"$ha\" = \"e545be4961ca29a1\"; for m in 1 2 3 4 5; do exp=$((40 + m)); rx=0; /tmp/gs_sip_x64_m$m.elf >/dev/null || rx=$?; ra=0; qemu-aarch64 /tmp/gs_sip_a64_m$m.elf >/dev/null || ra=$?; test \"$rx\" -eq \"$exp\" && test \"$ra\" -eq \"$exp\"; done; node -e 'const fs=require(\"fs\"),b=fs.readFileSync(\"/tmp/gs_sip_w32.wasm\");if(!WebAssembly.validate(b))process.exit(2);const {memory,siphash24_raw,siphash24_frame_verify}=new WebAssembly.Instance(new WebAssembly.Module(b),{}).exports;const u=new Uint8Array(memory.buffer);const key=Array.from({length:16},(_,i)=>i),msg=Array.from({length:15},(_,i)=>i);const tag=[0xe5,0x45,0xbe,0x49,0x61,0xca,0x29,0xa1];const hex=(o)=>[...u.slice(o,o+8)].map(x=>x.toString(16).padStart(2,\"0\")).join(\"\");u.fill(0,0,1040);u.set(key,0);u.set(msg,64);siphash24_raw(0,64,15,1024);if(hex(1024)!==\"e545be4961ca29a1\")process.exit(1);const mk=()=>[71,83,69,52,0,15,...msg,...tag];u.set(mk(),128);const r0=siphash24_frame_verify(128,29,0,0,1024),h0=hex(1024);const f1=mk();f1[13]^=1;u.set(f1,128);const r1=siphash24_frame_verify(128,29,0,0,1024);u.set(mk(),128);const r2=siphash24_frame_verify(128,20,0,0,1024);const f3=mk();f3[5]=250;u.set(f3,128);const r3=siphash24_frame_verify(128,29,0,0,1024);const f4=mk();f4[0]=88;u.set(f4,128);const r4=siphash24_frame_verify(128,29,0,0,1024);const f5=mk();f5[4]=1;u.set(f5,128);const r5=siphash24_frame_verify(128,29,0,0,1024);let t=false;try{siphash24_frame_verify(65536,29,0,0,100000)}catch(e){t=e instanceof WebAssembly.RuntimeError;}if(r0!==0||h0!==\"e545be4961ca29a1\"||r1!==41||r2!==42||r3!==43||r4!==44||r5!==45||!t)process.exit(1);'"
       ]
+    },
+    {
+      "id": "multiarch-chacha20-parity",
+      "source": "tools/gs-canon/gs_multiarch_chacha20_emit.gs",
+      "tool": "sh",
+      "inputs": [
+        "tools/gs-canon/gs_multiarch_chacha20_emit.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0: bit-exact 3-way ChaCha20 (RFC 8439 §2.3.2 key=00..1f ctr=1 nonce=000000090000004a00000000) GSE4 packet parity (x86_64 native == qemu-aarch64 == wasm32 Node v22: rc 0/41/42/43/44/45, wasm32 linear-memory OOB trap)"
+      },
+      "real_failures": [
+        "multiarch_chacha20_bitflip_trunc_overflow_or_parity_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "status": "active",
+      "command": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_multiarch_chacha20_emit.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_multiarch_chacha20_emit.gs -nt \"$CAS\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-canon/gs_multiarch_chacha20_emit.gs \"$CAS\" --cli >/dev/null && chmod +x \"$CAS\"; fi; trap 'rm -f /tmp/gs_chacha_*' EXIT; \"$CAS\" | grep -q \"GSE4_CHACHA20=PASS\"; chmod +x /tmp/gs_chacha_x64_m*.elf /tmp/gs_chacha_a64_m*.elf; hx=$(/tmp/gs_chacha_x64_m0.elf | od -tx1 -An | tr -d \" \\n\"); ha=$(qemu-aarch64 /tmp/gs_chacha_a64_m0.elf | od -tx1 -An | tr -d \" \\n\"); test \"$hx\" = \"10f1e7e4d13b5915500fdd1fa32071c4c7d1f4c733c068030422aa9ac3d46c4ed2826446079faa0914c2d705d98b02a2b5129cd1de164eb9cbd083e8a2503c4e\" && test \"$ha\" = \"10f1e7e4d13b5915500fdd1fa32071c4c7d1f4c733c068030422aa9ac3d46c4ed2826446079faa0914c2d705d98b02a2b5129cd1de164eb9cbd083e8a2503c4e\"; for m in 1 2 3 4 5; do exp=$((40 + m)); rx=0; /tmp/gs_chacha_x64_m$m.elf >/dev/null || rx=$?; ra=0; qemu-aarch64 /tmp/gs_chacha_a64_m$m.elf >/dev/null || ra=$?; test \"$rx\" -eq \"$exp\" && test \"$ra\" -eq \"$exp\"; done; node -e 'const fs=require(\"fs\"),b=fs.readFileSync(\"/tmp/gs_chacha_w32.wasm\");if(!WebAssembly.validate(b))process.exit(2);const {memory,chacha20_block,chacha20_frame_verify}=new WebAssembly.Instance(new WebAssembly.Module(b),{}).exports;const u=new Uint8Array(memory.buffer);const key=Array.from({length:32},(_,i)=>i),nonce=[0,0,0,9,0,0,0,0x4a,0,0,0,0];const expHex=\"10f1e7e4d13b5915500fdd1fa32071c4c7d1f4c733c068030422aa9ac3d46c4ed2826446079faa0914c2d705d98b02a2b5129cd1de164eb9cbd083e8a2503c4e\",exp=Buffer.from(expHex,\"hex\");const hex=(o)=>[...u.slice(o,o+64)].map(x=>x.toString(16).padStart(2,\"0\")).join(\"\");u.fill(0,0,1200);u.set(key,0);u.set(nonce,64);chacha20_block(0,1,64,1024);if(hex(1024)!==expHex)process.exit(10);const mk=()=>[71,83,69,52,0,12,...nonce,...exp];u.set(mk(),128);const r0=chacha20_frame_verify(128,82,0,1,0,1024),h0=hex(1024);const f1=mk();f1[10]^=1;u.set(f1,128);const r1=chacha20_frame_verify(128,82,0,1,0,1024);u.set(mk(),128);const r2=chacha20_frame_verify(128,70,0,1,0,1024);const f3=mk();f3[5]=250;u.set(f3,128);const r3=chacha20_frame_verify(128,82,0,1,0,1024);const f4=mk();f4[0]=88;u.set(f4,128);const r4=chacha20_frame_verify(128,82,0,1,0,1024);const f5=mk();f5[4]=1;u.set(f5,128);const r5=chacha20_frame_verify(128,82,0,1,0,1024);let t=false;try{chacha20_frame_verify(65536,82,0,1,0,1024)}catch(e){t=e instanceof WebAssembly.RuntimeError;}if(r0!==0||h0!==expHex||r1!==41||r2!==42||r3!==43||r4!==44||r5!==45||!t)process.exit(1);'"
+      ]
+    },
+    {
+      "id": "std-docs-100pct-coverage",
+      "source": "tools/gs-atlas/gs_atlas.gs",
+      "tool": "sh",
+      "inputs": [
+        "tools/gs-atlas/gs_atlas.gs",
+        "std/manifest.tsv"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0: enforce 100.0% ///-doc coverage across all std/*.gs top-level functions (2665/2665, zero undocumented)"
+      },
+      "real_failures": [
+        "undocumented_std_function_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "status": "active",
+      "command": [
+        "sh",
+        "-c",
+        "env -i PATH=\"\" /usr/local/bin/gs-atlas check >/dev/null"
+      ]
     }
   ]
 }
