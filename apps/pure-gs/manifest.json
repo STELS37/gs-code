@@ -79,14 +79,10 @@
       "version": "v141",
       "entry_fn": "ts_engine_v28",
       "scalars": 6,
-      "source": "tender/main-parts/main_p01.gs",
+      "source": "tender/main.gs",
       "source_bytes": 107001,
       "source_sha256": "3d5c7c74e9bc382ff8a5510b1cd7985905bc88ba874aef608838331153887c7f",
-      "scope": "Extended-category tender validation engine (auto-ABI raw i64, Pillar 5 Zero-MD)",
-      "parts": [
-        "tender/main-parts/main_p01.gs",
-        "tender/main-parts/main_p02.gs"
-      ]
+      "scope": "Extended-category tender validation engine (auto-ABI raw i64, Pillar 5 Zero-MD)"
     }
   ]
 }
