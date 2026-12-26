@@ -304,3 +304,31 @@ fn k_write_all_fd(fd:int, buf:int, off:int, n:int, scr:int) -> int =
 
 effect(write,mmap)
 fn k_print_buf(buf:int, len:int, scr:int) -> int = k_write_all_fd(1, buf, 0, len, scr);
+
+// --- Ergonomic ASCII & path builders (zero-libc) ---
+effect(mmap)
+fn k_p2(b:int, o:int, c0:int, c1:int) -> int =
+  let _0 = ksb(b, o, c0) in
+  let _1 = ksb(b + (_0 & 0), o + 1, c1) in
+  o + 2 + (_1 & 0);
+
+effect(mmap)
+fn k_p4(b:int, o:int, c0:int, c1:int, c2:int, c3:int) -> int =
+  k_p2(b, k_p2(b, o, c0, c1), c2, c3);
+
+effect(mmap)
+fn k_p8(b:int, o:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int =
+  k_p4(b, k_p4(b, o, c0, c1, c2, c3), c4, c5, c6, c7);
+
+effect(mmap)
+fn k_pz(b:int, o:int) -> int =
+  let _0 = ksb(b, o, 0) in
+  o + 1 + (_0 & 0);
+
+effect(mmap)
+fn k_path_join(dst:int, dir:int, suf:int, scr:int) -> int =
+  let o1 = k_put_cstr(dst, 0, dir, 0, scr) in
+  let _s = ksb(dst, o1, 47) in
+  let o2 = k_put_cstr(dst + (_s & 0), o1 + 1, suf, 0, scr) in
+  let _z = ksb(dst, o2, 0) in
+  o2 + (_z & 0);

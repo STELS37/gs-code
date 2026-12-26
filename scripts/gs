@@ -570,11 +570,8 @@ _dx_new_template() {
       "  let st = arena_alloc(a, 64) in" \
       "  let out = arena_alloc(a, 1024) in" \
       "  let nm = arena_alloc(a, 16) in" \
-      "  let _n0 = ksb(nm, 0, 97) in" \
-      "  let _n1 = ksb(nm + (_n0 & 0), 1, 100) in" \
-      "  let _n2 = ksb(nm + (_n1 & 0), 2, 100) in" \
-      "  let _n3 = ksb(nm + (_n2 & 0), 3, 0) in" \
-      "  let _i = test_init(st + (_n3 & 0)) in" \
+      "  let _n = k_pz(nm, k_p4(nm, 0, 97, 100, 100, 49)) in" \
+      "  let _i = test_init(st + (_n & 0)) in" \
       "  let _a1 = assert_eq(st + (_i & 0), out, sample_add(20, 22), 42, nm) in" \
       "  test_finish(st + (_a1 & 0), out);" \
       > "$dx_out"
@@ -586,10 +583,9 @@ _dx_new_template() {
       "effect(mmap, write)" \
       "fn main() -> int =" \
       "  let mem = k_fx_mmap(4096) in" \
-      "  let _0 = ksb(mem, 0, 79) in" \
-      "  let _1 = ksb(mem + (_0 & 0), 1, 75) in" \
-      "  let _2 = ksb(mem + (_1 & 0), 2, 10) in" \
-      "  let _w = k_print_buf(mem + (_2 & 0), 3, mem + 64) in" \
+      "  let _0 = k_p2(mem, 0, 79, 75) in" \
+      "  let _1 = ksb(mem + (_0 & 0), 2, 10) in" \
+      "  let _w = k_print_buf(mem + (_1 & 0), 3, mem + 64) in" \
       "  0 + (_w & 0);" \
       > "$dx_out"
   elif [ "$1" = "test" ]; then
