@@ -35,16 +35,10 @@ fn rd16(b:int, off:int) -> int =
   buf_byte(b, off) | (buf_byte(b, off + 1) << 8);
 
 fn rd32(b:int, off:int) -> int =
-  buf_byte(b, off) |
-  (buf_byte(b, off + 1) << 8) |
-  (buf_byte(b, off + 2) << 16) |
-  (buf_byte(b, off + 3) << 24);
+  buf_u64(b, off) & 4294967295;
 
 fn wr32(b:int, off:int, v:int) -> int =
-  buf_set_byte(b, off, v & 255) +
-  buf_set_byte(b, off + 1, (v >> 8) & 255) +
-  buf_set_byte(b, off + 2, (v >> 16) & 255) +
-  buf_set_byte(b, off + 3, (v >> 24) & 255);
+  buf_set_u64(b, off, (buf_u64(b, off) & -4294967296) | (v & 4294967295)) & 0;
 
 fn ror32(x:int, n:int) -> int =
   ((x >> n) | (x << (32 - n))) & 4294967295;
@@ -57,10 +51,29 @@ fn slen_step(b:int, i:int) -> int =
   b + (z & 0);
 
 effect(mmap)
+fn slen_q_step(b:int, i:int) -> int =
+  rd64(b, 72) != 0 ? b :
+  (let w = buf_u64(b, rd64(b, 88) + (i << 3)) in
+   let m = (w - 72340172838076673) & (w ^ -1) & -9187201950435737472 in
+   m != 0 ? (b + ((wr64(b, 72, 1) + wr64(b, 112, i << 3)) & 0)) :
+            (b + (wr64(b, 112, (i + 1) << 3) & 0)));
+
+effect(mmap)
 fn slen_at(b:int, off:int, cap:int) -> int =
-  let z = wr64(b, 72, 0) + wr64(b, 88, off) + wr64(b, 112, 0) in
-  let b1 = iterate(slen_step, cap, b) + (z & 0) in
-  rd64(b1, 112);
+  let nq = cap >> 3 in
+  nq > 0 ?
+    (let z0 = wr64(b, 72, 0) + wr64(b, 88, off) + wr64(b, 112, 0) in
+     let b1 = iterate(slen_q_step, nq, b) + (z0 & 0) in
+     let base = rd64(b1, 112) in
+     let rem = cap - base in
+     rem <= 0 ? base :
+     (let t = rem < 8 ? rem : 8 in
+      let z1 = wr64(b1, 72, 0) + wr64(b1, 88, off + base) + wr64(b1, 112, 0) in
+      let b2 = iterate(slen_step, t, b1) + (z1 & 0) in
+      base + rd64(b2, 112))) :
+    (let z1 = wr64(b, 72, 0) + wr64(b, 88, off) + wr64(b, 112, 0) in
+     let b1 = (cap > 0 ? iterate(slen_step, cap, b) : b) + (z1 & 0) in
+     rd64(b1, 112));
 
 effect(mmap)
 fn copy_bytes_step(b:int, i:int) -> int =
@@ -114,10 +127,22 @@ fn memeq_step(b:int, i:int) -> int =
   b + (z & 0);
 
 effect(mmap)
+fn memeq_q_step(b:int, q:int) -> int =
+  rd64(b, 104) == 0 ? b :
+  (buf_u64(b, rd64(b, 88) + (q << 3)) != buf_u64(b, rd64(b, 96) + (q << 3)) ?
+    ((wr64(b, 104, 0) & 0) + b) : b);
+
+effect(mmap)
 fn memeq_at(b:int, a:int, bb:int, n:int) -> int =
+  let q = n >> 3 in
+  let rem = n & 7 in
   let z = wr64(b, 88, a) + wr64(b, 96, bb) + wr64(b, 104, 1) in
-  let b1 = (z & 0) + ((n > 0) ? (iterate(memeq_step, n, b)) : (b)) in
-  rd64(b1, 104);
+  let b1 = (z & 0) + (q > 0 ? iterate(memeq_q_step, q, b) : b) in
+  let ok = rd64(b1, 104) in
+  (ok == 0 || rem <= 0) ? ok :
+  (let z2 = wr64(b1, 88, a + (q << 3)) + wr64(b1, 96, bb + (q << 3)) in
+   let b2 = iterate(memeq_step, rem, b1) + (z2 & 0) in
+   rd64(b2, 104));
 
 effect(mmap)
 fn scmp_step(b:int, i:int) -> int =
@@ -162,9 +187,19 @@ fn zero_step(b:int, i:int) -> int =
   (buf_set_byte(b, rd64(b, 96) + i, 0) & 0) + (b);
 
 effect(mmap)
+fn zero_q_step(b:int, i:int) -> int =
+  (buf_set_u64(b, rd64(b, 96) + (i << 3), 0) & 0) + b;
+
+effect(mmap)
 fn zero_bytes(b:int, dst:int, n:int) -> int =
-  let z = wr64(b, 96, dst) in
-  (z & 0) + ((n > 0) ? (iterate(zero_step, n, b)) : (b));
+  n <= 0 ? b :
+  (let nq = n >> 3 in
+   let rem = n & 7 in
+   let z = wr64(b, 96, dst) in
+   let b1 = (z & 0) + (nq > 0 ? iterate(zero_q_step, nq, b) : b) in
+   rem > 0 ?
+     (let z2 = wr64(b1, 96, dst + (nq << 3)) in
+      (z2 & 0) + iterate(zero_step, rem, b1)) : b1);
 
 // ---- CLI argv helper ----
 effect(mmap)
@@ -303,51 +338,105 @@ fn sha256_k(i:int) -> int =
   (i <= 31 ? (i <= 15 ? (i <= 7 ? (i <= 3 ? (i <= 1 ? (i <= 0 ? 1116352408 : 1899447441) : (i <= 2 ? 3049323471 : 3921009573)) : (i <= 5 ? (i <= 4 ? 961987163 : 1508970993) : (i <= 6 ? 2453635748 : 2870763221))) : (i <= 11 ? (i <= 9 ? (i <= 8 ? 3624381080 : 310598401) : (i <= 10 ? 607225278 : 1426881987)) : (i <= 13 ? (i <= 12 ? 1925078388 : 2162078206) : (i <= 14 ? 2614888103 : 3248222580)))) : (i <= 23 ? (i <= 19 ? (i <= 17 ? (i <= 16 ? 3835390401 : 4022224774) : (i <= 18 ? 264347078 : 604807628)) : (i <= 21 ? (i <= 20 ? 770255983 : 1249150122) : (i <= 22 ? 1555081692 : 1996064986))) : (i <= 27 ? (i <= 25 ? (i <= 24 ? 2554220882 : 2821834349) : (i <= 26 ? 2952996808 : 3210313671)) : (i <= 29 ? (i <= 28 ? 3336571891 : 3584528711) : (i <= 30 ? 113926993 : 338241895))))) : (i <= 47 ? (i <= 39 ? (i <= 35 ? (i <= 33 ? (i <= 32 ? 666307205 : 773529912) : (i <= 34 ? 1294757372 : 1396182291)) : (i <= 37 ? (i <= 36 ? 1695183700 : 1986661051) : (i <= 38 ? 2177026350 : 2456956037))) : (i <= 43 ? (i <= 41 ? (i <= 40 ? 2730485921 : 2820302411) : (i <= 42 ? 3259730800 : 3345764771)) : (i <= 45 ? (i <= 44 ? 3516065817 : 3600352804) : (i <= 46 ? 4094571909 : 275423344)))) : (i <= 55 ? (i <= 51 ? (i <= 49 ? (i <= 48 ? 430227734 : 506948616) : (i <= 50 ? 659060556 : 883997877)) : (i <= 53 ? (i <= 52 ? 958139571 : 1322822218) : (i <= 54 ? 1537002063 : 1747873779))) : (i <= 59 ? (i <= 57 ? (i <= 56 ? 1955562222 : 2024104815) : (i <= 58 ? 2227730452 : 2361852424)) : (i <= 61 ? (i <= 60 ? 2428436474 : 2756734187) : (i <= 62 ? 3204031479 : 3329325298))))));
 
 effect(mmap)
-fn sha_load_w(b:int, i:int) -> int =
-  let off = rd64(b, 400) + i * 4 in
-  let w = (buf_byte(b, off) << 24) | (buf_byte(b, off + 1) << 16) | (buf_byte(b, off + 2) << 8) | buf_byte(b, off + 3) in
-  (wr64(b, 512 + i * 8, w & 4294967295) & 0) + (b);
+fn sha_k_init_step(b:int, i:int) -> int =
+  (wr64(b, 8519680 + (i << 3), sha256_k(i)) & 0) + b;
 
 effect(mmap)
-fn sha_ext_w(b:int, j:int) -> int =
-  let i = j + 16 in
-  let w15 = rd64(b, 512 + (i - 15) * 8) in
-  let w2 = rd64(b, 512 + (i - 2) * 8) in
-  let s0 = (ror32(w15, 7) ^ ror32(w15, 18) ^ (w15 >> 3)) & 4294967295 in
-  let s1 = (ror32(w2, 17) ^ ror32(w2, 19) ^ (w2 >> 10)) & 4294967295 in
-  let w = (rd64(b, 512 + (i - 16) * 8) + s0 + rd64(b, 512 + (i - 7) * 8) + s1) & 4294967295 in
-  (wr64(b, 512 + i * 8, w) & 0) + (b);
+fn sha_ensure_k(b:int) -> int =
+  rd64(b, 8520192) != 0 ? b :
+  (let b1 = iterate(sha_k_init_step, 64, b) in
+   (wr64(b1, 8520192, 1) & 0) + b1);
 
 effect(mmap)
-fn sha_round(b:int, i:int) -> int =
-  let a = rd64(b, 320) in let bb = rd64(b, 328) in let c = rd64(b, 336) in let d = rd64(b, 344) in
-  let e = rd64(b, 352) in let f = rd64(b, 360) in let g = rd64(b, 368) in let h = rd64(b, 376) in
-  let S1 = (ror32(e, 6) ^ ror32(e, 11) ^ ror32(e, 25)) & 4294967295 in
-  let ch = ((e & f) ^ ((e ^ 4294967295) & g)) & 4294967295 in
-  let t1 = (h + S1 + ch + sha256_k(i) + rd64(b, 512 + i * 8)) & 4294967295 in
-  let S0 = (ror32(a, 2) ^ ror32(a, 13) ^ ror32(a, 22)) & 4294967295 in
-  let maj = ((a & bb) ^ (a & c) ^ (bb & c)) & 4294967295 in
-  let t2 = (S0 + maj) & 4294967295 in
-  let z = wr64(b, 376, g) + wr64(b, 368, f) + wr64(b, 360, e) + wr64(b, 352, (d + t1) & 4294967295) +
-          wr64(b, 344, c) + wr64(b, 336, bb) + wr64(b, 328, a) + wr64(b, 320, (t1 + t2) & 4294967295) in
+fn sha_load_w4(b:int, g:int) -> int =
+  let base = rd64(b, 400) + (g << 4) in
+  let q0 = buf_u64(b, base) in
+  let q1 = buf_u64(b, base + 8) in
+  let w0 = (((q0 & 255) << 24) | (((q0 >> 8) & 255) << 16) | (((q0 >> 16) & 255) << 8) | ((q0 >> 24) & 255)) & 4294967295 in
+  let w1 = ((((q0 >> 32) & 255) << 24) | (((q0 >> 40) & 255) << 16) | (((q0 >> 48) & 255) << 8) | ((q0 >> 56) & 255)) & 4294967295 in
+  let w2 = (((q1 & 255) << 24) | (((q1 >> 8) & 255) << 16) | (((q1 >> 16) & 255) << 8) | ((q1 >> 24) & 255)) & 4294967295 in
+  let w3 = ((((q1 >> 32) & 255) << 24) | (((q1 >> 40) & 255) << 16) | (((q1 >> 48) & 255) << 8) | ((q1 >> 56) & 255)) & 4294967295 in
+  let wo = 512 + (g << 5) in
+  let z = wr64(b, wo, w0) + wr64(b, wo + 8, w1) + wr64(b, wo + 16, w2) + wr64(b, wo + 24, w3) in
   b + (z & 0);
 
 effect(mmap)
-fn sha_add_h(b:int, i:int) -> int =
-  (wr64(b, 256 + i * 8, (rd64(b, 256 + i * 8) + rd64(b, 320 + i * 8)) & 4294967295) & 0) + (b);
+fn sha_ext_w4(b:int, g:int) -> int =
+  let i = 16 + (g << 2) in
+  let wo = 512 + (i << 3) in
+  let w15_0 = rd64(b, wo - 120) in let w2_0 = rd64(b, wo - 16) in
+  let s0_0 = (((w15_0 >> 7) | (w15_0 << 25)) ^ ((w15_0 >> 18) | (w15_0 << 14)) ^ (w15_0 >> 3)) & 4294967295 in
+  let s1_0 = (((w2_0 >> 17) | (w2_0 << 15)) ^ ((w2_0 >> 19) | (w2_0 << 13)) ^ (w2_0 >> 10)) & 4294967295 in
+  let r0 = (rd64(b, wo - 128) + s0_0 + rd64(b, wo - 56) + s1_0) & 4294967295 in
+  let w15_1 = rd64(b, wo - 112) in let w2_1 = rd64(b, wo - 8) in
+  let s0_1 = (((w15_1 >> 7) | (w15_1 << 25)) ^ ((w15_1 >> 18) | (w15_1 << 14)) ^ (w15_1 >> 3)) & 4294967295 in
+  let s1_1 = (((w2_1 >> 17) | (w2_1 << 15)) ^ ((w2_1 >> 19) | (w2_1 << 13)) ^ (w2_1 >> 10)) & 4294967295 in
+  let r1 = (rd64(b, wo - 120) + s0_1 + rd64(b, wo - 48) + s1_1) & 4294967295 in
+  let w15_2 = rd64(b, wo - 104) in
+  let s0_2 = (((w15_2 >> 7) | (w15_2 << 25)) ^ ((w15_2 >> 18) | (w15_2 << 14)) ^ (w15_2 >> 3)) & 4294967295 in
+  let s1_2 = (((r0 >> 17) | (r0 << 15)) ^ ((r0 >> 19) | (r0 << 13)) ^ (r0 >> 10)) & 4294967295 in
+  let r2 = (rd64(b, wo - 112) + s0_2 + rd64(b, wo - 40) + s1_2) & 4294967295 in
+  let w15_3 = rd64(b, wo - 96) in
+  let s0_3 = (((w15_3 >> 7) | (w15_3 << 25)) ^ ((w15_3 >> 18) | (w15_3 << 14)) ^ (w15_3 >> 3)) & 4294967295 in
+  let s1_3 = (((r1 >> 17) | (r1 << 15)) ^ ((r1 >> 19) | (r1 << 13)) ^ (r1 >> 10)) & 4294967295 in
+  let r3 = (rd64(b, wo - 104) + s0_3 + rd64(b, wo - 32) + s1_3) & 4294967295 in
+  let z = wr64(b, wo, r0) + wr64(b, wo + 8, r1) + wr64(b, wo + 16, r2) + wr64(b, wo + 24, r3) in
+  b + (z & 0);
 
 effect(mmap)
-fn sha_copy_h(b:int, i:int) -> int =
-  (wr64(b, 320 + i * 8, rd64(b, 256 + i * 8)) & 0) + (b);
+fn sha_round8(b:int, g:int) -> int =
+  let i0 = g << 3 in
+  let ko = 8519680 + (i0 << 3) in
+  let wo = 512 + (i0 << 3) in
+  let a0 = rd64(b, 320) in let b0 = rd64(b, 328) in let c0 = rd64(b, 336) in let d0 = rd64(b, 344) in
+  let e0 = rd64(b, 352) in let f0 = rd64(b, 360) in let g0 = rd64(b, 368) in let h0 = rd64(b, 376) in
+  let t1_0 = (h0 + ((((e0 >> 6) | (e0 << 26)) ^ ((e0 >> 11) | (e0 << 21)) ^ ((e0 >> 25) | (e0 << 7))) & 4294967295) + (((e0 & f0) ^ ((e0 ^ 4294967295) & g0)) & 4294967295) + rd64(b, ko) + rd64(b, wo)) & 4294967295 in
+  let a1 = (t1_0 + ((((a0 >> 2) | (a0 << 30)) ^ ((a0 >> 13) | (a0 << 19)) ^ ((a0 >> 22) | (a0 << 10))) & 4294967295) + (((a0 & b0) ^ (a0 & c0) ^ (b0 & c0)) & 4294967295)) & 4294967295 in
+  let e1 = (d0 + t1_0) & 4294967295 in
+  let t1_1 = (g0 + ((((e1 >> 6) | (e1 << 26)) ^ ((e1 >> 11) | (e1 << 21)) ^ ((e1 >> 25) | (e1 << 7))) & 4294967295) + (((e1 & e0) ^ ((e1 ^ 4294967295) & f0)) & 4294967295) + rd64(b, ko + 8) + rd64(b, wo + 8)) & 4294967295 in
+  let a2 = (t1_1 + ((((a1 >> 2) | (a1 << 30)) ^ ((a1 >> 13) | (a1 << 19)) ^ ((a1 >> 22) | (a1 << 10))) & 4294967295) + (((a1 & a0) ^ (a1 & b0) ^ (a0 & b0)) & 4294967295)) & 4294967295 in
+  let e2 = (c0 + t1_1) & 4294967295 in
+  let t1_2 = (f0 + ((((e2 >> 6) | (e2 << 26)) ^ ((e2 >> 11) | (e2 << 21)) ^ ((e2 >> 25) | (e2 << 7))) & 4294967295) + (((e2 & e1) ^ ((e2 ^ 4294967295) & e0)) & 4294967295) + rd64(b, ko + 16) + rd64(b, wo + 16)) & 4294967295 in
+  let a3 = (t1_2 + ((((a2 >> 2) | (a2 << 30)) ^ ((a2 >> 13) | (a2 << 19)) ^ ((a2 >> 22) | (a2 << 10))) & 4294967295) + (((a2 & a1) ^ (a2 & a0) ^ (a1 & a0)) & 4294967295)) & 4294967295 in
+  let e3 = (b0 + t1_2) & 4294967295 in
+  let t1_3 = (e0 + ((((e3 >> 6) | (e3 << 26)) ^ ((e3 >> 11) | (e3 << 21)) ^ ((e3 >> 25) | (e3 << 7))) & 4294967295) + (((e3 & e2) ^ ((e3 ^ 4294967295) & e1)) & 4294967295) + rd64(b, ko + 24) + rd64(b, wo + 24)) & 4294967295 in
+  let a4 = (t1_3 + ((((a3 >> 2) | (a3 << 30)) ^ ((a3 >> 13) | (a3 << 19)) ^ ((a3 >> 22) | (a3 << 10))) & 4294967295) + (((a3 & a2) ^ (a3 & a1) ^ (a2 & a1)) & 4294967295)) & 4294967295 in
+  let e4 = (a0 + t1_3) & 4294967295 in
+  let t1_4 = (e1 + ((((e4 >> 6) | (e4 << 26)) ^ ((e4 >> 11) | (e4 << 21)) ^ ((e4 >> 25) | (e4 << 7))) & 4294967295) + (((e4 & e3) ^ ((e4 ^ 4294967295) & e2)) & 4294967295) + rd64(b, ko + 32) + rd64(b, wo + 32)) & 4294967295 in
+  let a5 = (t1_4 + ((((a4 >> 2) | (a4 << 30)) ^ ((a4 >> 13) | (a4 << 19)) ^ ((a4 >> 22) | (a4 << 10))) & 4294967295) + (((a4 & a3) ^ (a4 & a2) ^ (a3 & a2)) & 4294967295)) & 4294967295 in
+  let e5 = (a1 + t1_4) & 4294967295 in
+  let t1_5 = (e2 + ((((e5 >> 6) | (e5 << 26)) ^ ((e5 >> 11) | (e5 << 21)) ^ ((e5 >> 25) | (e5 << 7))) & 4294967295) + (((e5 & e4) ^ ((e5 ^ 4294967295) & e3)) & 4294967295) + rd64(b, ko + 40) + rd64(b, wo + 40)) & 4294967295 in
+  let a6 = (t1_5 + ((((a5 >> 2) | (a5 << 30)) ^ ((a5 >> 13) | (a5 << 19)) ^ ((a5 >> 22) | (a5 << 10))) & 4294967295) + (((a5 & a4) ^ (a5 & a3) ^ (a4 & a3)) & 4294967295)) & 4294967295 in
+  let e6 = (a2 + t1_5) & 4294967295 in
+  let t1_6 = (e3 + ((((e6 >> 6) | (e6 << 26)) ^ ((e6 >> 11) | (e6 << 21)) ^ ((e6 >> 25) | (e6 << 7))) & 4294967295) + (((e6 & e5) ^ ((e6 ^ 4294967295) & e4)) & 4294967295) + rd64(b, ko + 48) + rd64(b, wo + 48)) & 4294967295 in
+  let a7 = (t1_6 + ((((a6 >> 2) | (a6 << 30)) ^ ((a6 >> 13) | (a6 << 19)) ^ ((a6 >> 22) | (a6 << 10))) & 4294967295) + (((a6 & a5) ^ (a6 & a4) ^ (a5 & a4)) & 4294967295)) & 4294967295 in
+  let e7 = (a3 + t1_6) & 4294967295 in
+  let t1_7 = (e4 + ((((e7 >> 6) | (e7 << 26)) ^ ((e7 >> 11) | (e7 << 21)) ^ ((e7 >> 25) | (e7 << 7))) & 4294967295) + (((e7 & e6) ^ ((e7 ^ 4294967295) & e5)) & 4294967295) + rd64(b, ko + 56) + rd64(b, wo + 56)) & 4294967295 in
+  let a8 = (t1_7 + ((((a7 >> 2) | (a7 << 30)) ^ ((a7 >> 13) | (a7 << 19)) ^ ((a7 >> 22) | (a7 << 10))) & 4294967295) + (((a7 & a6) ^ (a7 & a5) ^ (a6 & a5)) & 4294967295)) & 4294967295 in
+  let e8 = (a4 + t1_7) & 4294967295 in
+  let z = wr64(b, 376, e5) + wr64(b, 368, e6) + wr64(b, 360, e7) + wr64(b, 352, e8) +
+          wr64(b, 344, a5) + wr64(b, 336, a6) + wr64(b, 328, a7) + wr64(b, 320, a8) in
+  b + (z & 0);
 
 effect(mmap)
 fn sha_compress(b:int, blk_off:int) -> int =
   let z0 = wr64(b, 400, blk_off) in
-  let b1 = iterate(sha_load_w, 16, b) + (z0 & 0) in
-  let b2 = iterate(sha_ext_w, 48, b1) in
-  let b3 = iterate(sha_copy_h, 8, b2) in
-  let b4 = iterate(sha_round, 64, b3) in
-  iterate(sha_add_h, 8, b4);
+  let b1 = iterate(sha_load_w4, 4, b) + (z0 & 0) in
+  let b2 = iterate(sha_ext_w4, 12, b1) in
+  let h0 = rd64(b2, 256) in let h1 = rd64(b2, 264) in let h2 = rd64(b2, 272) in let h3 = rd64(b2, 280) in
+  let h4 = rd64(b2, 288) in let h5 = rd64(b2, 296) in let h6 = rd64(b2, 304) in let h7 = rd64(b2, 312) in
+  let zc = wr64(b2, 320, h0) + wr64(b2, 328, h1) + wr64(b2, 336, h2) + wr64(b2, 344, h3) +
+           wr64(b2, 352, h4) + wr64(b2, 360, h5) + wr64(b2, 368, h6) + wr64(b2, 376, h7) in
+  let b4 = iterate(sha_round8, 8, b2) + (zc & 0) in
+  let za = wr64(b4, 256, (h0 + rd64(b4, 320)) & 4294967295) +
+           wr64(b4, 264, (h1 + rd64(b4, 328)) & 4294967295) +
+           wr64(b4, 272, (h2 + rd64(b4, 336)) & 4294967295) +
+           wr64(b4, 280, (h3 + rd64(b4, 344)) & 4294967295) +
+           wr64(b4, 288, (h4 + rd64(b4, 352)) & 4294967295) +
+           wr64(b4, 296, (h5 + rd64(b4, 360)) & 4294967295) +
+           wr64(b4, 304, (h6 + rd64(b4, 368)) & 4294967295) +
+           wr64(b4, 312, (h7 + rd64(b4, 376)) & 4294967295) in
+  b4 + (za & 0);
 
 effect(mmap)
 fn sha_zero_tail(b:int, i:int) -> int =
@@ -396,6 +485,7 @@ fn sha_emit_raw(b:int, i:int) -> int =
 
 effect(mmap)
 fn sha256_core_at(b:int, src:int, slen:int) -> int =
+  let b = sha_ensure_k(b) in
   let z0 = wr64(b, 256, 1779033703) + wr64(b, 264, 3144134277) +
            wr64(b, 272, 1013904242) + wr64(b, 280, 2773480762) +
            wr64(b, 288, 1359893119) + wr64(b, 296, 2600822924) +
