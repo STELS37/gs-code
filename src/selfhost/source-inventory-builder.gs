@@ -818,8 +818,8 @@ fn ib_parse_iter(s:ints,src:ints,ti:int,ck:int) -> ints =
 
 fn ib_parse_ident_go(s:ints,src:ints,ti:int,tp:int,tl:int) -> ints =
   let nextk=ti+1<ints_get(s,12,-1) ? ints_get(s,520000+(0)+3*(ti+1),-1) : 0 in
-  nextk==61 ? (let si=ib_find_struct(s,src,tp,tl) in
-    si<0||(ints_get(s,915010,-1)&64)==0 ? ints_set(s,0,0) :
+  nextk==61&&ib_find_struct(s,src,tp,tl)>=0 ? (let si=ib_find_struct(s,src,tp,tl) in
+    (ints_get(s,915010,-1)&64)==0 ? ints_set(s,0,0) :
     let r4=ints_get(s,17,-1)+1,rp=r4+1 in
     ib_adv(ib_opush(ib_vpop1(ib_row_alloc(ib_vpop1(ib_emit_c64(s,4096)),73,r4,0,0,0)),22,si,rp,0),ti+2,0)) :
   nextk==20 ? (let ck=ib_builtin(src,tp,tl) in
