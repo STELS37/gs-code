@@ -121,6 +121,9 @@ fi
 if [ -f "$ROOT/scripts/test-phase5-arena-scorer.py" ]; then
   run_step "test-phase5-arena-scorer.py" python3 "$ROOT/scripts/test-phase5-arena-scorer.py"
 fi
+if [ -f "$ROOT/scripts/gs-arena-runner.py" ]; then
+  run_step "gs-arena-runner-selftest" python3 "$ROOT/scripts/gs-arena-runner.py" --self-test
+fi
 
 # 5. Dynamic std_contract_gate check if present
 if [ -x "$ROOT/selfhost-pure-gs/gates/std-contract-gate/std_contract_gate.elf" ]; then
