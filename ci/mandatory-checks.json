@@ -104,172 +104,162 @@
       "id": "pkg-cli-test",
       "category": "pkg-cli",
       "source": "09d0a9f8a:.github/workflows/ci.yml#pkg-cli-test",
-      "tool": "bootstrap/gs-seed.x86_64.elf",
+      "tool": "integration/pkg-cli-gs/gs_pkg_cli.elf",
       "exec_required": true,
       "empty_env": true,
       "inputs": [
-        "bootstrap/gs-seed.x86_64.elf",
+        "integration/pkg-cli-gs/gs_pkg_cli.elf",
         "package.json"
       ],
       "dependencies": [
         "linux-x86_64"
       ],
-      "expected_result": "exit 0 via bootstrap/gs-seed.x86_64.elf (evicted derived .elf under ELF_COUNT=7)",
+      "expected_result": "exit 0 under env -i PATH=",
       "real_failure_mode": "package CLI test command regresses or introduces libc/env dependency",
       "cmd": [
-        "bootstrap/gs-seed.x86_64.elf",
+        "integration/pkg-cli-gs/gs_pkg_cli.elf",
         "test"
-      ],
-      "legacy_evicted_tool": "integration/pkg-cli-gs/gs_pkg_cli.elf"
+      ]
     },
     {
       "id": "pkg-cli-bootstrap-check",
       "category": "pkg-cli",
       "source": "09d0a9f8a:.github/workflows/ci.yml#bootstrap-check",
-      "tool": "bootstrap/gs-seed.x86_64.elf",
+      "tool": "integration/pkg-cli-gs/gs_pkg_cli.elf",
       "exec_required": true,
       "empty_env": true,
       "inputs": [
-        "bootstrap/gs-seed.x86_64.elf",
+        "integration/pkg-cli-gs/gs_pkg_cli.elf",
         "bootstrap/gs-seed.x86_64.elf"
       ],
       "dependencies": [
         "linux-x86_64"
       ],
-      "expected_result": "exit 0 via bootstrap/gs-seed.x86_64.elf (evicted derived .elf under ELF_COUNT=7)",
+      "expected_result": "exit 0 under env -i PATH=",
       "real_failure_mode": "bootstrap seed contract mismatch or broken pkg-cli check",
       "cmd": [
-        "bootstrap/gs-seed.x86_64.elf",
-        "test"
-      ],
-      "legacy_evicted_tool": "integration/pkg-cli-gs/gs_pkg_cli.elf"
+        "integration/pkg-cli-gs/gs_pkg_cli.elf",
+        "bootstrap:check"
+      ]
     },
     {
       "id": "driver-p3",
       "category": "selfhost-compiler",
       "source": "09d0a9f8a:.github/workflows/ci.yml#driver-stack",
-      "tool": "bootstrap/gs-seed.x86_64.elf",
+      "tool": "selfhost-pure-gs/bin/gs_driver_p3.elf",
       "exec_required": true,
       "empty_env": true,
       "inputs": [
-        "bootstrap/gs-seed.x86_64.elf"
+        "selfhost-pure-gs/bin/gs_driver_p3.elf"
       ],
       "dependencies": [
         "linux-x86_64"
       ],
-      "expected_result": "exit 0 via bootstrap/gs-seed.x86_64.elf selftest",
+      "expected_result": "exit 0 under env -i PATH=",
       "real_failure_mode": "self-host pure-GS compiler driver fails zero-env execution",
       "cmd": [
-        "bootstrap/gs-seed.x86_64.elf",
-        "selftest"
-      ],
-      "legacy_evicted_tool": "selfhost-pure-gs/bin/gs_driver_p3.elf"
+        "selfhost-pure-gs/bin/gs_driver_p3.elf"
+      ]
     },
     {
       "id": "doctor",
       "category": "selfhost-compiler",
       "source": "09d0a9f8a:.github/workflows/ci.yml#doctor",
-      "tool": "bootstrap/gs-seed.x86_64.elf",
+      "tool": "selfhost-pure-gs/bin/gs_doctor.elf",
       "exec_required": true,
       "empty_env": true,
       "inputs": [
-        "bootstrap/gs-seed.x86_64.elf"
+        "selfhost-pure-gs/bin/gs_doctor.elf"
       ],
       "dependencies": [
         "linux-x86_64"
       ],
-      "expected_result": "exit 0 via bootstrap/gs-seed.x86_64.elf doctor",
+      "expected_result": "exit 0 under env -i PATH=",
       "real_failure_mode": "repo doctor invariants fail",
       "cmd": [
-        "bootstrap/gs-seed.x86_64.elf",
-        "doctor",
+        "selfhost-pure-gs/bin/gs_doctor.elf",
         "."
-      ],
-      "legacy_evicted_tool": "selfhost-pure-gs/bin/gs_doctor.elf"
+      ]
     },
     {
       "id": "src-clusters-gate",
       "category": "selfhost-compiler",
       "source": "09d0a9f8a:.github/workflows/ci.yml#src-clusters-gate",
-      "tool": "bootstrap/gs-seed.x86_64.elf",
+      "tool": "selfhost-pure-gs/src-clusters/gs_src_clusters_gate.elf",
       "exec_required": true,
       "empty_env": true,
       "inputs": [
-        "bootstrap/gs-seed.x86_64.elf"
+        "selfhost-pure-gs/src-clusters/gs_src_clusters_gate.elf"
       ],
       "dependencies": [
         "linux-x86_64"
       ],
-      "expected_result": "exit 0 via bootstrap/gs-seed.x86_64.elf (evicted derived .elf under ELF_COUNT=7)",
+      "expected_result": "exit 0 under env -i PATH=",
       "real_failure_mode": "source cluster master integrity gate fails",
       "cmd": [
-        "bootstrap/gs-seed.x86_64.elf",
-        "test"
-      ],
-      "legacy_evicted_tool": "selfhost-pure-gs/src-clusters/gs_src_clusters_gate.elf"
+        "selfhost-pure-gs/src-clusters/gs_src_clusters_gate.elf",
+        "."
+      ]
     },
     {
       "id": "std-contract-gate",
       "category": "std-and-services",
       "source": "scripts/gs-test-all.sh#std-contract-gate",
-      "tool": "bootstrap/gs-seed.x86_64.elf",
+      "tool": "selfhost-pure-gs/gates/std-contract-gate/std_contract_gate.elf",
       "exec_required": true,
       "empty_env": true,
       "inputs": [
-        "bootstrap/gs-seed.x86_64.elf"
+        "selfhost-pure-gs/gates/std-contract-gate/std_contract_gate.elf"
       ],
       "dependencies": [
         "linux-x86_64"
       ],
-      "expected_result": "exit 0 via bootstrap/gs-seed.x86_64.elf (evicted derived .elf under ELF_COUNT=7)",
+      "expected_result": "exit 0 under env -i PATH=",
       "real_failure_mode": "std/* contract or signature regression",
       "cmd": [
-        "bootstrap/gs-seed.x86_64.elf",
-        "test"
-      ],
-      "legacy_evicted_tool": "selfhost-pure-gs/gates/std-contract-gate/std_contract_gate.elf"
+        "selfhost-pure-gs/gates/std-contract-gate/std_contract_gate.elf"
+      ]
     },
     {
       "id": "release-seal",
       "category": "integrity-seal",
       "source": ".github/workflows/gs-verify-all.yml#release-seal",
-      "tool": "bootstrap/gs-seed.x86_64.elf",
+      "tool": "scripts/pure-gs/gs_release_seal.elf",
       "exec_required": true,
       "empty_env": true,
       "inputs": [
-        "bootstrap/gs-seed.x86_64.elf"
+        "scripts/pure-gs/gs_release_seal.elf"
       ],
       "dependencies": [
         "linux-x86_64"
       ],
-      "expected_result": "exit 0 via bootstrap/gs-seed.x86_64.elf (evicted derived .elf under ELF_COUNT=7)",
+      "expected_result": "exit 0 under env -i PATH=",
       "real_failure_mode": "SHA256 aggregate release checksum seal mismatch across S1-S5/subsystems",
       "cmd": [
-        "bootstrap/gs-seed.x86_64.elf",
-        "test"
-      ],
-      "legacy_evicted_tool": "scripts/pure-gs/gs_release_seal.elf"
+        "scripts/pure-gs/gs_release_seal.elf",
+        "--root",
+        "."
+      ]
     },
     {
       "id": "all-trees-master-ci-gate",
       "category": "integrity-seal",
       "source": ".github/workflows/gs-verify-all.yml#all-trees-master-ci-gate",
-      "tool": "bootstrap/gs-seed.x86_64.elf",
+      "tool": "integration/all-trees-master-gate/gs_all_trees_ci_gate.elf",
       "exec_required": true,
       "empty_env": true,
       "inputs": [
-        "bootstrap/gs-seed.x86_64.elf"
+        "integration/all-trees-master-gate/gs_all_trees_ci_gate.elf"
       ],
       "dependencies": [
         "linux-x86_64"
       ],
-      "expected_result": "exit 0 via bootstrap/gs-seed.x86_64.elf (evicted derived .elf under ELF_COUNT=7)",
+      "expected_result": "exit 0 under env -i PATH=",
       "real_failure_mode": "one or more registered tree gates fail parity or integrity",
       "cmd": [
-        "bootstrap/gs-seed.x86_64.elf",
-        "test"
-      ],
-      "legacy_evicted_tool": "integration/all-trees-master-gate/gs_all_trees_ci_gate.elf"
+        "integration/all-trees-master-gate/gs_all_trees_ci_gate.elf",
+        "."
+      ]
     },
     {
       "id": "test-std-integration-tier2",
@@ -765,7 +755,7 @@
     },
     {
       "id": "test-gs-run-ergonomics",
-      "category": "std-and-services",
+      "category": "ergonomics",
       "source": "scripts/test-gs-run-ergonomics.py",
       "tool": "python3",
       "inputs": [
@@ -774,29 +764,33 @@
       "dependencies": [
         "python3"
       ],
-      "expected_result": "exit 0",
-      "real_failure_mode": "regression in scripts/test-gs-run-ergonomics.py",
+      "expected_result": "exit 0 and GS_RUN_ERGONOMICS=PASS",
+      "real_failure_mode": "gs-run.sh JSON/field-selection ergonomics or error hint regression",
       "cmd": [
         "python3",
         "scripts/test-gs-run-ergonomics.py"
       ]
     },
     {
-      "id": "test-native-symstore-parity",
-      "category": "std-and-services",
-      "source": "scripts/test-native-symstore-parity.py",
+      "id": "bench-collective-tx-20",
+      "category": "phase3-symbol-store",
+      "source": "scripts/bench-collective-tx-20.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-native-symstore-parity.py"
+        "scripts/bench-collective-tx-20.py",
+        "scripts/gs-symbol-store.py",
+        "scripts/gs-proof-receipt.py",
+        "std/proof_receipt.gs",
+        "docs/COLLECTIVE_TX_BENCH_20_REPORT.md"
       ],
       "dependencies": [
         "python3"
       ],
-      "expected_result": "exit 0",
-      "real_failure_mode": "regression in scripts/test-native-symstore-parity.py",
+      "expected_result": "exit 0 with 100.0% conflict detection, PRC1 rc=0, replay==rebuild root, rollback ok",
+      "real_failure_mode": "collective 6->20 tx conflict detection, proof-carry preservation, impact caller tracking, or atomic rollback regression",
       "cmd": [
         "python3",
-        "scripts/test-native-symstore-parity.py"
+        "scripts/bench-collective-tx-20.py"
       ]
     }
   ]
