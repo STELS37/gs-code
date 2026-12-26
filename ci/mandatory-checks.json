@@ -352,7 +352,12 @@
         "--verify-stack",
         "--json"
       ],
-      "status": "active"
+      "status": "active",
+      "direct_argv": [
+        "bootstrap/gs-seed.x86_64.elf",
+        "--verify-stack",
+        "--json"
+      ]
     },
     {
       "id": "doctor",
@@ -386,7 +391,11 @@
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_doctor.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ scripts/pure-gs/gs_doctor.gs -nt \"$CAS\" ] || [ std/slice.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile scripts/pure-gs/gs_doctor.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" ."
       ],
-      "status": "active"
+      "status": "active",
+      "direct_argv": [
+        ".gs-cache/cas/gs_doctor.elf",
+        "."
+      ]
     },
     {
       "id": "src-clusters-gate",
@@ -420,7 +429,11 @@
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_doctor.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ scripts/pure-gs/gs_doctor.gs -nt \"$CAS\" ] || [ std/slice.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile scripts/pure-gs/gs_doctor.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" ."
       ],
-      "status": "active"
+      "status": "active",
+      "direct_argv": [
+        ".gs-cache/cas/gs_doctor.elf",
+        "."
+      ]
     },
     {
       "id": "std-contract-gate",
@@ -452,7 +465,12 @@
         "--doctor",
         "--json"
       ],
-      "status": "active"
+      "status": "active",
+      "direct_argv": [
+        "bootstrap/gs-seed.x86_64.elf",
+        "--doctor",
+        "--json"
+      ]
     },
     {
       "id": "release-seal",
@@ -1447,7 +1465,14 @@
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_auto_seccomp_elf_pipeline.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; test \"$(env -i PATH=\"\" \"$CAS\" 2 367 0 0 | od -An -tu8 | tr -d \" \")\" = 1 && test \"$(env -i PATH=\"\" \"$CAS\" 2 367 1 0 | od -An -tu8 | tr -d \" \")\" = 1"
       ],
-      "status": "active"
+      "status": "active",
+      "direct_argv": [
+        ".gs-cache/cas/gs_auto_seccomp_elf_pipeline.elf",
+        "2",
+        "367",
+        "1",
+        "0"
+      ]
     },
     {
       "id": "test-gs-std-dedup",
@@ -1964,7 +1989,10 @@
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}\"; mkdir -p \"$CAS\"; CLI=\"$CAS/gs_pkg_cli.elf\"; OUT=\"$CAS/gs_pkg_cli_work_gate.elf\"; rm_p=\"\"; rm_g=\"\"; rm_gs=\"\"; exb() { f=\"$1\"; awk -v tgt=\"$f\" '{ if (index($0, tgt \"\\t\") == 1) { split($0, a, \"\\t\"); printf \"%d %d\\n\", off + length($0) + 1, a[2] + 0; exit } off += length($0) + 1 }' integration/suite-packs.gsbundle | while read -r s l; do dd if=integration/suite-packs.gsbundle of=\"$f\" bs=1 skip=\"$s\" count=\"$l\" status=none; done; }; if [ ! -f integration/pkg-cli-gs/providers.json ]; then exb integration/pkg-cli-gs/providers.json; rm_p=1; fi; if [ ! -f integration/pkg-cli-gs/guide.json ]; then exb integration/pkg-cli-gs/guide.json; rm_g=1; fi; if [ ! -f integration/pkg-cli-gs/guide_selfhost.json ]; then exb integration/pkg-cli-gs/guide_selfhost.json; rm_gs=1; fi; trap 'rm -f /tmp/gs_pwg_cli.elf; [ -n \"$rm_p\" ] && rm -f integration/pkg-cli-gs/providers.json; [ -n \"$rm_g\" ] && rm -f integration/pkg-cli-gs/guide.json; [ -n \"$rm_gs\" ] && rm -f integration/pkg-cli-gs/guide_selfhost.json' EXIT; if [ ! -x \"$CLI\" ] || [ integration/pkg-cli-gs/gs_pkg_cli.gs -nt \"$CLI\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/pkg-cli-gs/gs_pkg_cli.gs \"$CLI\" --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$CLI\"; fi; if [ ! -x \"$OUT\" ] || [ integration/pkg-cli-gs/gs_pkg_cli_work_gate.gs -nt \"$OUT\" ] || [ selfhost-pure-gs/src-clusters/shared_sha256_pure.gs -nt \"$OUT\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/pkg-cli-gs/gs_pkg_cli_work_gate.gs \"$OUT\" --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$OUT\"; fi; cp -f \"$CLI\" /tmp/gs_pwg_cli.elf && chmod 755 /tmp/gs_pwg_cli.elf; env -i PATH=\"$PATH\" \"$OUT\""
       ],
-      "empty_env": true
+      "empty_env": true,
+      "direct_argv": [
+        ".gs-cache/cas/gs_pkg_cli.elf"
+      ]
     },
     {
       "id": "test-slteshka-sec-guard",
@@ -2648,7 +2676,12 @@
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_target_router.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_target_router.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_target_router.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --selftest >/dev/null && env -i PATH=\"\" \"$CAS\" check-projects gs.projects.jsonl >/dev/null"
       ],
-      "status": "active"
+      "status": "active",
+      "direct_argv": [
+        ".gs-cache/cas/gs_target_router.elf",
+        "check-projects",
+        "gs.projects.jsonl"
+      ]
     },
     {
       "id": "test-unified-typed-ir-bridge",
@@ -2796,7 +2829,10 @@
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_evolve_contract.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ integration/evolution-core/gs_evolve_contract.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/evolution-core/gs_evolve_contract.gs \"$CAS\" --regions 0 --scalars 0 >/dev/null && chmod 755 \"$CAS\"; fi; rc=0; env -i PATH=\"\" \"$CAS\" >/dev/null 2>&1 || rc=$?; test \"$rc\" -eq 3"
       ],
-      "status": "active"
+      "status": "active",
+      "direct_argv": [
+        ".gs-cache/cas/gs_evolve_contract.elf"
+      ]
     },
     {
       "id": "verify-multi-target-game-1200-exam",
@@ -3040,7 +3076,10 @@
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}\"; mkdir -p \"$CAS\"; CLI=\"$CAS/gs_pkg_cli.elf\"; OUT=\"$CAS/gs_pkg_cli_work_gate.elf\"; rm_p=\"\"; rm_g=\"\"; rm_gs=\"\"; exb() { f=\"$1\"; awk -v tgt=\"$f\" '{ if (index($0, tgt \"\\t\") == 1) { split($0, a, \"\\t\"); printf \"%d %d\\n\", off + length($0) + 1, a[2] + 0; exit } off += length($0) + 1 }' integration/suite-packs.gsbundle | while read -r s l; do dd if=integration/suite-packs.gsbundle of=\"$f\" bs=1 skip=\"$s\" count=\"$l\" status=none; done; }; if [ ! -f integration/pkg-cli-gs/providers.json ]; then exb integration/pkg-cli-gs/providers.json; rm_p=1; fi; if [ ! -f integration/pkg-cli-gs/guide.json ]; then exb integration/pkg-cli-gs/guide.json; rm_g=1; fi; if [ ! -f integration/pkg-cli-gs/guide_selfhost.json ]; then exb integration/pkg-cli-gs/guide_selfhost.json; rm_gs=1; fi; trap 'rm -f /tmp/gs_pwg_cli.elf; [ -n \"$rm_p\" ] && rm -f integration/pkg-cli-gs/providers.json; [ -n \"$rm_g\" ] && rm -f integration/pkg-cli-gs/guide.json; [ -n \"$rm_gs\" ] && rm -f integration/pkg-cli-gs/guide_selfhost.json' EXIT; if [ ! -x \"$CLI\" ] || [ integration/pkg-cli-gs/gs_pkg_cli.gs -nt \"$CLI\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/pkg-cli-gs/gs_pkg_cli.gs \"$CLI\" --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$CLI\"; fi; if [ ! -x \"$OUT\" ] || [ integration/pkg-cli-gs/gs_pkg_cli_work_gate.gs -nt \"$OUT\" ] || [ selfhost-pure-gs/src-clusters/shared_sha256_pure.gs -nt \"$OUT\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/pkg-cli-gs/gs_pkg_cli_work_gate.gs \"$OUT\" --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$OUT\"; fi; cp -f \"$CLI\" /tmp/gs_pwg_cli.elf && chmod 755 /tmp/gs_pwg_cli.elf; env -i PATH=\"$PATH\" \"$OUT\""
       ],
-      "status": "active"
+      "status": "active",
+      "direct_argv": [
+        ".gs-cache/cas/gs_pkg_cli.elf"
+      ]
     },
     {
       "id": "verify-cross-platform-suite",
@@ -3396,7 +3435,11 @@
         "mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; SRC=${GS_CAS_DIR:-.gs-cache/cas}/.gvsrc_$$.gs; OUT=${GS_CAS_DIR:-.gs-cache/cas}/.gvrun_$$.elf; trap 'rm -f \"$SRC\" \"$OUT\"' EXIT; tail -n +2 tests/vectors/gs_vector_runner.gs > \"$SRC\" && ./bootstrap/gs-seed.x86_64.elf --det-compile \"$SRC\" \"$OUT\" --cli >/dev/null && env -i PATH=\"\" \"$OUT\" tests/vectors/sha256_nist.tsv >/dev/null"
       ],
       "status": "active",
-      "category": "std-and-services"
+      "category": "std-and-services",
+      "direct_argv": [
+        ".gs-cache/cas/gs_vector_runner_sha256.elf",
+        "tests/vectors/sha256_nist.tsv"
+      ]
     },
     {
       "id": "gs-ci-catalog-pure-gs",
@@ -4053,7 +4096,10 @@
         "gcra_priority_starvation",
         "gcra_clock_regression_missed"
       ],
-      "category": "runtime"
+      "category": "runtime",
+      "direct_argv": [
+        ".gs-cache/cas/gcra_admission.elf"
+      ]
     },
     {
       "id": "test-gsd-admission-exporter-pure-gs",
@@ -4093,7 +4139,10 @@
       "failure_tags": [
         "gsd_admission_exporter_fail"
       ],
-      "category": "runtime"
+      "category": "runtime",
+      "direct_argv": [
+        ".gs-cache/cas/gsd_admission_exporter.elf"
+      ]
     },
     {
       "id": "gsd-rpc-batch-gate",
@@ -6093,7 +6142,10 @@
       "tool": "gs-seed",
       "legacy_obligations": [],
       "category": "runtime",
-      "source": "tools/gs-native-authoring/gs_autofix_policy_gate.gs"
+      "source": "tools/gs-native-authoring/gs_autofix_policy_gate.gs",
+      "direct_argv": [
+        ".gs-cache/cas/gs_autofix_policy_gate.elf"
+      ]
     },
     {
       "id": "gs-diag-oracle-gate",
@@ -6123,7 +6175,10 @@
       "tool": "gs-seed",
       "legacy_obligations": [],
       "category": "runtime",
-      "source": "tools/gs-native-authoring/gs_diag_oracle_gate.gs"
+      "source": "tools/gs-native-authoring/gs_diag_oracle_gate.gs",
+      "direct_argv": [
+        ".gs-cache/cas/gs_diag_oracle_gate.elf"
+      ]
     },
     {
       "id": "p5-suite-gate",
@@ -8105,6 +8160,10 @@
         "sh",
         "-c",
         "mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\" && TMPB=\"${GS_CAS_DIR:-.gs-cache/cas}/.gs_atlas_doc_$$.elf\"; trap 'rm -f \"$TMPB\"' EXIT; ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-atlas/gs_atlas.gs \"$TMPB\" --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$TMPB\" && env -i PATH=\"\" \"$TMPB\" check"
+      ],
+      "direct_argv": [
+        "/usr/local/bin/gs-atlas",
+        "check"
       ]
     },
     {
@@ -8318,6 +8377,9 @@
         "sh",
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_mlkem1024_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_mlkem1024_gate.gs -nt \"$CAS\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-canon/gs_mlkem1024_gate.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" | grep -q \"MLKEM1024_FIPS203=PASS DET_VEC=1 REJ=1 NEG=2/2\""
+      ],
+      "direct_argv": [
+        ".gs-cache/cas/gs_mlkem1024_gate.elf"
       ]
     },
     {
@@ -8344,6 +8406,9 @@
         "sh",
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_mldsa87_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_mldsa87_gate.gs -nt \"$CAS\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-canon/gs_mldsa87_gate.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" | grep -q \"MLDSA87_FIPS204=PASS DET_VEC=1 NEG=4/4\""
+      ],
+      "direct_argv": [
+        ".gs-cache/cas/gs_mldsa87_gate.elf"
       ]
     },
     {
@@ -9690,6 +9755,121 @@
         "--bool-mask",
         "0",
         "--scalar-result"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "gs_doctor.elf",
+      "out": ".gs-cache/cas/gs_doctor.elf",
+      "sources": [
+        "scripts/pure-gs/gs_doctor.gs",
+        "std/slice.gs"
+      ],
+      "flags": [
+        "--det-compile"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "gs_evolve_contract.elf",
+      "out": ".gs-cache/cas/gs_evolve_contract.elf",
+      "sources": [
+        "integration/evolution-core/gs_evolve_contract.gs"
+      ],
+      "flags": [
+        "--det-compile"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "gs_vector_runner_sha256.elf",
+      "out": ".gs-cache/cas/gs_vector_runner_sha256.elf",
+      "sources": [
+        "std/slice.gs",
+        "tests/vectors/gs_vector_runner.gs"
+      ],
+      "flags": [
+        "--det-compile"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "gcra_admission.elf",
+      "out": ".gs-cache/cas/gcra_admission.elf",
+      "sources": [
+        "std/slice.gs",
+        "std/gcra_admission.gs"
+      ],
+      "flags": [
+        "--det-compile"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "gsd_admission_exporter.elf",
+      "out": ".gs-cache/cas/gsd_admission_exporter.elf",
+      "sources": [
+        "std/slice.gs",
+        "std/gsd_admission_exporter.gs"
+      ],
+      "flags": [
+        "--det-compile"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "gs_autofix_policy_gate.elf",
+      "out": ".gs-cache/cas/gs_autofix_policy_gate.elf",
+      "sources": [
+        "std/slice.gs",
+        "tools/gs-native-authoring/gs_autofix_policy_gate.gs"
+      ],
+      "flags": [
+        "--det-compile"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "gs_diag_oracle_gate.elf",
+      "out": ".gs-cache/cas/gs_diag_oracle_gate.elf",
+      "sources": [
+        "tools/gs-native-authoring/gs_diag_oracle_gate.gs"
+      ],
+      "flags": [
+        "--det-compile"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "gs_mlkem1024_gate.elf",
+      "out": ".gs-cache/cas/gs_mlkem1024_gate.elf",
+      "sources": [
+        "tools/gs-canon/gs_mlkem1024_gate.gs"
+      ],
+      "flags": [
+        "--det-compile"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "gs_mldsa87_gate.elf",
+      "out": ".gs-cache/cas/gs_mldsa87_gate.elf",
+      "sources": [
+        "tools/gs-canon/gs_mldsa87_gate.gs"
+      ],
+      "flags": [
+        "--det-compile"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "gs_auto_seccomp_elf_pipeline.elf",
+      "out": ".gs-cache/cas/gs_auto_seccomp_elf_pipeline.elf",
+      "sources": [
+        "tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs"
+      ],
+      "flags": [
+        "--det-compile"
       ],
       "checks_covered": 1
     }
