@@ -1474,7 +1474,7 @@ effect(mmap, openat, write, close)
 fn bundle_append_rec(b:int, rtype:int, id_off:int, id_len:int, data_off:int, data_len:int) -> int =
   let pos0 = rd64(b, 2440) in
   let need = 12 + id_len + data_len + 32 in
-  let sp = pos0 + need > 4194272 ? ((wr64(b, 2576, 1) & 0) + (buf_set_byte(b, 2359296 + 7, 50) & 0) + bundle_spill_v2(b, pos0)) : 0 in
+  let sp = pos0 + need > 4194272 ? ((wr64(b, 2576, 1) & 0) + bundle_spill_v2(b, pos0)) : 0 in
   sp != 0 ? -1 :
   (let pos = rd64(b, 2440) in
    let dst = 2359296 + pos in
@@ -2049,10 +2049,11 @@ fn canon_push(b:int, sha_off:int, rk:int, src:int, dlen:int, poff:int) -> int =
 
 effect(mmap)
 fn canon_be64(b:int, off:int) -> int =
-  (buf_byte(b, off) << 56) | (buf_byte(b, off + 1) << 48) |
-  (buf_byte(b, off + 2) << 40) | (buf_byte(b, off + 3) << 32) |
-  (buf_byte(b, off + 4) << 24) | (buf_byte(b, off + 5) << 16) |
-  (buf_byte(b, off + 6) << 8) | buf_byte(b, off + 7);
+  let w = buf_u64(b, off) in
+  ((w & 255) << 56) | (((w >> 8) & 255) << 48) |
+  (((w >> 16) & 255) << 40) | (((w >> 24) & 255) << 32) |
+  (((w >> 32) & 255) << 24) | (((w >> 40) & 255) << 16) |
+  (((w >> 48) & 255) << 8) | ((w >> 56) & 255);
 
 // Returns 1 if a < b in canonical order: (rk asc, sha64 asc, src asc)
 effect(mmap)
@@ -2373,7 +2374,7 @@ effect(mmap, read, write)
 fn exp_v2_fin_step(b:int, _k:int) -> int =
   let rem = buf_u64(b, 2648) in
   (rem <= 0 || buf_u64(b, 2640) != 0) ? b :
-  (let ch = rem > 262144 ? 262144 : rem in
+  (let ch = rem > 4194304 ? 4194304 : rem in
    let g = read_all(b, buf_u64(b, 2680), 2359296, ch) in
    g < ch ? ((buf_set_u64(b, 2640, 1) & 0) + b) :
    (let b1 = sha_st_blk(b, 2359296, g) in
@@ -2679,7 +2680,7 @@ effect(mmap,read,write)
 fn imp_v2_st_step(b:int,_k:int)->int=
 let rem=buf_u64(b,2648) in
 (rem<=0||buf_u64(b,2656)!=0)?b:
-(let ch=rem>262144?262144:rem in
+(let ch=rem>4194304?4194304:rem in
 let md=buf_u64(b,2672) in
 let g=read_all(b,buf_u64(b,2640),2359296,ch) in
 g<ch?((buf_set_u64(b,2656,3)&0)+b):
