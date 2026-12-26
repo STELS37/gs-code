@@ -2258,6 +2258,42 @@ case "$CMD" in
       printf 'GS_VERIFY_STATIC=PASS lint=OK effect=OK passport=OK mask=%s\n' "$_vs_mask"
       exit 0
     fi
+    if [ "${1:-}" = "--two-phase" ]; then
+      shift
+      if [ "$#" -lt 1 ]; then
+        echo "usage: scripts/gs verify --two-phase <file1.gs> [file2.gs ...]" >&2
+        exit 2
+      fi
+      _vs_mask="${GS_SANDBOX_MASK:-3103}"
+      # Phase 1: static verification strictly inside sandbox mask (no gs-seed spawned when cached)
+      GS_SANDBOX_MASK="$_vs_mask" "$0" verify --static "$@" || exit $?
+      # Phase 2: isolated deterministic build worker (does not open memfd_create/seccomp/prctl/chmod in general profile)
+      _vp_dir=$(mktemp -d /tmp/gs_verify_p2.XXXXXX)
+      trap 'rm -rf "$_vp_dir"' EXIT INT TERM
+      _vp_n=0
+      for _vp_f in "$@"; do
+        _vp_out="$_vp_dir/out_${_vp_n}.elf"
+        _vp_res=$(env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_vp_f" "$_vp_out" --cli --regions 0 --scalars 0 2>&1) || {
+          echo "GS_VERIFY_TWO_PHASE=FAIL phase=2 file=$_vp_f reason=compile_error" >&2
+          echo "$_vp_res" >&2
+          exit 1
+        }
+        case "$_vp_res" in
+          *'"status":"PASS"'*'"det":1'*'"zero_libc":1'*) ;;
+          *)
+            echo "GS_VERIFY_TWO_PHASE=FAIL phase=2 file=$_vp_f reason=det_or_libc_check" >&2
+            echo "$_vp_res" >&2
+            exit 1
+            ;;
+        esac
+        rm -f "$_vp_out"
+        _vp_n=$((_vp_n + 1))
+      done
+      rm -rf "$_vp_dir"
+      trap - EXIT INT TERM
+      printf 'GS_VERIFY_TWO_PHASE=PASS phase1=OK phase2=OK files=%d mask=%s\n' "$_vp_n" "$_vs_mask"
+      exit 0
+    fi
     case "${1:-}" in
       *.gs)
         ensure_gs_canon
