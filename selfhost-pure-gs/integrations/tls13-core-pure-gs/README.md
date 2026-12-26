@@ -706,3 +706,17 @@ Extends `tls13_core_p25ae_gate.gs` (`588/588 PASS`, `96a27916`) with `tls13_core
 - **CAS ELF64** (untracked, zero `.elf` committed): `491,594` B, SHA-256 `e88a9b699622b8bc8460143e449790e8ce0ed2e5dab7d4c9786a486965cf377f`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`.
 - **Runtime** (`env -i PATH=""`, 8B LE stdin `<ii (10240, 0)` + 40,960 zero bytes): `RUN0=0.439s`, `RUN1=0.451s`, 2-run stdout SHA-256 parity `745d7df3546f7ac83d3db30dab64dfaee89616766a35374e15faa8912d4ab72f`.
 - **Region Result ABI (`s[7936..8579]`)**: `ok=1`, `passed=608/608`, `last_fail=0`, `g1..g31=1`, `magic=0x54313361` (`"T13a"`).
+
+## Phase 2.5ag — `cert_status` OCSP Age, `transcript_hash` Binding & `max_fragment_length` (`628/628 PASS`)
+
+Extends `tls13_core_p25af_gate.gs` (`608/608 PASS`, `0653d309`) with `tls13_core_p25ag_gate.gs` (`628/628 PASS`, `magic=0x54313362` `"T13b"`):
+
+- **Checks 609–615 (`g32a` — `cert_status` OCSP Freshness, RFC 6960)**: enforces `thisUpdate <= now <= nextUpdate` and max age `<= 604800`, rejects revoked status with `certificate_revoked` (`44`), and rejects unknown/stale/inverted windows with `bad_certificate_status_response` (`113`).
+- **Checks 616–622 (`g32b` — `transcript_hash` Binding, RFC 8446 §4.4.1)**: accepts SHA-256 (`32 B`) and SHA-384 (`48 B`) transcripts, rejects altered handshake message order with alert `10`, and rejects mismatched lengths, zero hashes, or failed matches with `decrypt_error` (`51`).
+- **Checks 623–628 (`g32c` — `max_fragment_length` vs `record_size_limit`, RFC 6066 / RFC 8449)**: enforces mutual exclusion between `max_fragment_length` (`1..4`) and `record_size_limit` (`64..16385`), rejecting conflicting simultaneous negotiation or invalid values with `illegal_parameter` (`47`).
+
+### Build & Verification
+
+- **CAS ELF64** (untracked, zero `.elf` committed): `496,314` B, SHA-256 `def73b6a446eabbbd76d7292b9c7cc9c9630fe8d5ee37424d99ffdef4ce6e5b0`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`.
+- **Runtime** (`env -i PATH=""`, 8B LE stdin `<ii (10240, 0)` + 40,960 zero bytes): `RUN0=0.591s`, `RUN1=0.464s`, 2-run stdout SHA-256 parity `5fddf948c9db2e94a82b1da8778521eb43cdeeabe6b0b4d0a339946f9afd9ea0`.
+- **Region Result ABI (`s[7936..8600]`)**: `ok=1`, `passed=628/628`, `last_fail=0`, `g1..g32=1`, `magic=0x54313362` (`"T13b"`).
