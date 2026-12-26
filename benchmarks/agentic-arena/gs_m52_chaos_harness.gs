@@ -1,19 +1,19 @@
 // benchmarks/agentic-arena/gs_m52_chaos_harness.gs
 // Pure-GS Zero-Libc Mission 5.2 Blind Agent Arena & 1,000-Agent Chaos Harness Gate
 // (DET=2/2, zero_libc=1)
-fn ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
-fn wr_b(p:int, off:int, v:int) -> int =
+fn w31_m52_chaos__1_ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
+fn w31_m52_chaos__1_wr_b(p:int, off:int, v:int) -> int =
   let r = buf_set_byte(p, off, v & 255) in (r >= 0) ? p : p;
 
 fn d_is(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 fn parse_u4(p:int) -> int =
-  let c0 = ub(p, 0) in d_is(c0) == 0 ? 0 :
+  let c0 = w31_m52_chaos__1_ub(p, 0) in d_is(c0) == 0 ? 0 :
   let v0 = c0 - 48 in
-  let c1 = ub(p, 1) in d_is(c1) == 0 ? v0 :
+  let c1 = w31_m52_chaos__1_ub(p, 1) in d_is(c1) == 0 ? v0 :
   let v1 = v0 * 10 + (c1 - 48) in
-  let c2 = ub(p, 2) in d_is(c2) == 0 ? v1 :
+  let c2 = w31_m52_chaos__1_ub(p, 2) in d_is(c2) == 0 ? v1 :
   let v2 = v1 * 10 + (c2 - 48) in
-  let c3 = ub(p, 3) in d_is(c3) == 0 ? v2 :
+  let c3 = w31_m52_chaos__1_ub(p, 3) in d_is(c3) == 0 ? v2 :
   v2 * 10 + (c3 - 48);
 
 fn eval_lat(p95_ms:int, warm_ms:int, cpu_ms:int) -> int =
@@ -36,28 +36,28 @@ fn eval_all(p95_ms:int, warm_ms:int, cpu_ms:int, packed_q:int) -> int =
 
 effect(write)
 fn w23_gs_m52_chaos_harness_5c2a20_emit_ok(outb:int) -> int =
-  let p0 = wr_b(outb, 0, 71) in let p1 = wr_b(p0, 1, 83) in
-  let p2 = wr_b(p1, 2, 95) in let p3 = wr_b(p2, 3, 77) in
-  let p4 = wr_b(p3, 4, 53) in let p5 = wr_b(p4, 5, 50) in
-  let p6 = wr_b(p5, 6, 95) in let p7 = wr_b(p6, 7, 79) in
-  let p8 = wr_b(p7, 8, 75) in let p9 = wr_b(p8, 9, 10) in
+  let p0 = w31_m52_chaos__1_wr_b(outb, 0, 71) in let p1 = w31_m52_chaos__1_wr_b(p0, 1, 83) in
+  let p2 = w31_m52_chaos__1_wr_b(p1, 2, 95) in let p3 = w31_m52_chaos__1_wr_b(p2, 3, 77) in
+  let p4 = w31_m52_chaos__1_wr_b(p3, 4, 53) in let p5 = w31_m52_chaos__1_wr_b(p4, 5, 50) in
+  let p6 = w31_m52_chaos__1_wr_b(p5, 6, 95) in let p7 = w31_m52_chaos__1_wr_b(p6, 7, 79) in
+  let p8 = w31_m52_chaos__1_wr_b(p7, 8, 75) in let p9 = w31_m52_chaos__1_wr_b(p8, 9, 10) in
   sys_write(1, p9, 10);
 
 effect(write)
 fn w23_gs_m52_chaos_harness_5c2a20_emit_st_ok(outb:int) -> int =
-  let p0 = wr_b(outb, 0, 71) in let p1 = wr_b(p0, 1, 83) in
-  let p2 = wr_b(p1, 2, 95) in let p3 = wr_b(p2, 3, 77) in
-  let p4 = wr_b(p3, 4, 53) in let p5 = wr_b(p4, 5, 50) in
-  let p6 = wr_b(p5, 6, 95) in let p7 = wr_b(p6, 7, 83) in
-  let p8 = wr_b(p7, 8, 84) in let p9 = wr_b(p8, 9, 32) in
-  let pa = wr_b(p9, 10, 54) in let pb = wr_b(pa, 11, 47) in
-  let pc = wr_b(pb, 12, 54) in let pd = wr_b(pc, 13, 32) in
-  let pe = wr_b(pd, 14, 79) in let pf = wr_b(pe, 15, 75) in
-  let pg = wr_b(pf, 16, 10) in
+  let p0 = w31_m52_chaos__1_wr_b(outb, 0, 71) in let p1 = w31_m52_chaos__1_wr_b(p0, 1, 83) in
+  let p2 = w31_m52_chaos__1_wr_b(p1, 2, 95) in let p3 = w31_m52_chaos__1_wr_b(p2, 3, 77) in
+  let p4 = w31_m52_chaos__1_wr_b(p3, 4, 53) in let p5 = w31_m52_chaos__1_wr_b(p4, 5, 50) in
+  let p6 = w31_m52_chaos__1_wr_b(p5, 6, 95) in let p7 = w31_m52_chaos__1_wr_b(p6, 7, 83) in
+  let p8 = w31_m52_chaos__1_wr_b(p7, 8, 84) in let p9 = w31_m52_chaos__1_wr_b(p8, 9, 32) in
+  let pa = w31_m52_chaos__1_wr_b(p9, 10, 54) in let pb = w31_m52_chaos__1_wr_b(pa, 11, 47) in
+  let pc = w31_m52_chaos__1_wr_b(pb, 12, 54) in let pd = w31_m52_chaos__1_wr_b(pc, 13, 32) in
+  let pe = w31_m52_chaos__1_wr_b(pd, 14, 79) in let pf = w31_m52_chaos__1_wr_b(pe, 15, 75) in
+  let pg = w31_m52_chaos__1_wr_b(pf, 16, 10) in
   sys_write(1, pg, 17);
 
 effect(write)
-fn run_selftest(ws:int) -> int =
+fn w31_m52_chaos__1_run_selftest(ws:int) -> int =
   eval_all(180, 24, 9, pack_q(120, 0, 1450)) != 0 ? 21 :
   eval_all(180, 24, 9, pack_q(120, 0, 2000)) != 16 ? 22 :
   eval_all(180, 24, 9, pack_q(120, 1, 1450)) != 15 ? 23 :
@@ -71,10 +71,10 @@ fn main() -> int =
   let ws = sys_mmap_rw(4096) in
   let argc = cli_argc() in
   ws < 0 ? 1 :
-  argc < 2 ? run_selftest(ws) :
+  argc < 2 ? w31_m52_chaos__1_run_selftest(ws) :
   (let a1 = cli_argv_ptr(1) in
-   (ub(a1, 0) == 45 && ub(a1, 1) == 45 && ub(a1, 2) == 115) ? run_selftest(ws) :
-   (ub(a1, 0) == 45 && ub(a1, 1) == 45 && ub(a1, 2) == 99 && argc >= 8) ? (
+   (w31_m52_chaos__1_ub(a1, 0) == 45 && w31_m52_chaos__1_ub(a1, 1) == 45 && w31_m52_chaos__1_ub(a1, 2) == 115) ? w31_m52_chaos__1_run_selftest(ws) :
+   (w31_m52_chaos__1_ub(a1, 0) == 45 && w31_m52_chaos__1_ub(a1, 1) == 45 && w31_m52_chaos__1_ub(a1, 2) == 99 && argc >= 8) ? (
      let p95_ms = parse_u4(cli_argv_ptr(2)) in
      let warm_ms = parse_u4(cli_argv_ptr(3)) in
      let cpu_ms = parse_u4(cli_argv_ptr(4)) in

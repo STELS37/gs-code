@@ -51,22 +51,22 @@ fn chk_dns_c() -> int =
   c1 + c2;
 
 effect(mem) fn chk_tls() -> int =
-  let c1 = (std_tls_epoch_transition_ok(0, 2) == 1 ? 1 : 0) +
-           (std_tls_epoch_transition_ok(1, 2) == 1 ? 1 : 0) +
-           (std_tls_epoch_transition_ok(2, 3) == 1 ? 1 : 0) +
-           (std_tls_epoch_transition_ok(3, 2) == 0 ? 1 : 0) in
-  let c2 = (std_tls_seq_can_advance(0) == 1 ? 1 : 0) +
-           (std_tls_seq_next(41) == 42 ? 1 : 0) +
-           (std_tls_seq_can_advance(std_tls_rec_max_seq()) == 0 ? 1 : 0) +
-           (std_tls_seq_next(std_tls_rec_max_seq()) == (0 - 1) ? 1 : 0) in
-  let c3 = (std_tls_alert_class(1, 0) == 0 ? 1 : 0) +
-           (std_tls_alert_class(2, 20) == 2 ? 1 : 0) +
-           (std_tls_alert_class(2, 22) == 3 ? 1 : 0) +
-           (std_tls_alert_class(2, 45) == 4 ? 1 : 0) +
-           (std_tls_alert_class(2, 40) == 5 ? 1 : 0) +
-           (std_tls_alert_class(2, 50) == 6 ? 1 : 0) in
-  let c4 = (std_tls_frame_check(23, 771, 64, 69, 3, 10) == 0 ? 1 : 0) +
-           (std_tls_frame_check(23, 771, 16641, 16646, 3, 10) != 0 ? 1 : 0) in
+  let c1 = (w31_verify_dns_0_std_tls_epoch_transition_ok(0, 2) == 1 ? 1 : 0) +
+           (w31_verify_dns_0_std_tls_epoch_transition_ok(1, 2) == 1 ? 1 : 0) +
+           (w31_verify_dns_0_std_tls_epoch_transition_ok(2, 3) == 1 ? 1 : 0) +
+           (w31_verify_dns_0_std_tls_epoch_transition_ok(3, 2) == 0 ? 1 : 0) in
+  let c2 = (w31_verify_dns_0_std_tls_seq_can_advance(0) == 1 ? 1 : 0) +
+           (w31_verify_dns_0_std_tls_seq_next(41) == 42 ? 1 : 0) +
+           (w31_verify_dns_0_std_tls_seq_can_advance(w31_verify_dns_0_std_tls_rec_max_seq()) == 0 ? 1 : 0) +
+           (w31_verify_dns_0_std_tls_seq_next(w31_verify_dns_0_std_tls_rec_max_seq()) == (0 - 1) ? 1 : 0) in
+  let c3 = (w31_verify_dns_0_std_tls_alert_class(1, 0) == 0 ? 1 : 0) +
+           (w31_verify_dns_0_std_tls_alert_class(2, 20) == 2 ? 1 : 0) +
+           (w31_verify_dns_0_std_tls_alert_class(2, 22) == 3 ? 1 : 0) +
+           (w31_verify_dns_0_std_tls_alert_class(2, 45) == 4 ? 1 : 0) +
+           (w31_verify_dns_0_std_tls_alert_class(2, 40) == 5 ? 1 : 0) +
+           (w31_verify_dns_0_std_tls_alert_class(2, 50) == 6 ? 1 : 0) in
+  let c4 = (w31_verify_dns_0_std_tls_frame_check(23, 771, 64, 69, 3, 10) == 0 ? 1 : 0) +
+           (w31_verify_dns_0_std_tls_frame_check(23, 771, 16641, 16646, 3, 10) != 0 ? 1 : 0) in
   c1 + c2 + c3 + c4;
 
 fn chk_x509() -> int =
@@ -732,26 +732,26 @@ fn chk_dns_naptr_sshfp_x509_iap_sda() -> int =
 
 
 // Inlined pure-leaf helpers from std/net_tls.gs (decoupled from transitive ints_* bloat)
-fn tls13rf_valid_type(ct: int) -> bool =
+fn w31_verify_dns_0_tls13rf_valid_type(ct: int) -> bool =
   ct == 20 || ct == 21 || ct == 22 || ct == 23;
-fn tls13rf_validate_record(ct: int, legacy_ver: int, enc_len: int) -> int =
-  !tls13rf_valid_type(ct) ? gs_hdr_err1() :
+fn w31_verify_dns_0_tls13rf_validate_record(ct: int, legacy_ver: int, enc_len: int) -> int =
+  !w31_verify_dns_0_tls13rf_valid_type(ct) ? gs_hdr_err1() :
   (legacy_ver != 771 ? gs_hdr_err2() :
   (enc_len < 0 || enc_len > 16640 ? gs_hdr_err3() :
   (ct == 23 && enc_len < gs_c_16() + 1 ? gs_hdr_err3() : gs_hdr_ok())));
-fn std_tls_rec_max_seq() -> int = 281474976710655;
-fn std_tls_epoch_valid(epoch:int) -> int =
+fn w31_verify_dns_0_std_tls_rec_max_seq() -> int = 281474976710655;
+fn w31_verify_dns_0_std_tls_epoch_valid(epoch:int) -> int =
   (epoch >= 0 && epoch <= 3) ? 1 : 0;
-fn std_tls_epoch_transition_ok(from_ep:int, to_ep:int) -> int =
-  (std_tls_epoch_valid(from_ep) == 0 || std_tls_epoch_valid(to_ep) == 0) ? 0 :
+fn w31_verify_dns_0_std_tls_epoch_transition_ok(from_ep:int, to_ep:int) -> int =
+  (w31_verify_dns_0_std_tls_epoch_valid(from_ep) == 0 || w31_verify_dns_0_std_tls_epoch_valid(to_ep) == 0) ? 0 :
   from_ep == 0 ? ((to_ep == 1 || to_ep == 2) ? 1 : 0) :
   from_ep == 1 ? (to_ep == 2 ? 1 : 0) :
   from_ep == 2 ? (to_ep == 3 ? 1 : 0) : 0;
-fn std_tls_seq_can_advance(seq:int) -> int =
-  (seq >= 0 && seq < std_tls_rec_max_seq()) ? 1 : 0;
-fn std_tls_seq_next(seq:int) -> int =
-  std_tls_seq_can_advance(seq) == 1 ? (seq + 1) : (0 - 1);
-fn std_tls_alert_class(level:int, desc:int) -> int =
+fn w31_verify_dns_0_std_tls_seq_can_advance(seq:int) -> int =
+  (seq >= 0 && seq < w31_verify_dns_0_std_tls_rec_max_seq()) ? 1 : 0;
+fn w31_verify_dns_0_std_tls_seq_next(seq:int) -> int =
+  w31_verify_dns_0_std_tls_seq_can_advance(seq) == 1 ? (seq + 1) : (0 - 1);
+fn w31_verify_dns_0_std_tls_alert_class(level:int, desc:int) -> int =
   desc == 0 ? 0 :
   (level != 1 && level != 2) ? (0 - 1) :
   desc == 20 ? 2 :
@@ -760,13 +760,13 @@ fn std_tls_alert_class(level:int, desc:int) -> int =
   (desc == 40 || desc == 70 || desc == 109 || desc == 120) ? 5 :
   (desc == 10 || desc == 47 || desc == 50) ? 6 :
   level == 1 ? 1 : (0 - 1);
-fn std_tls_frame_check(ctype:int, legacy_ver:int, rec_len:int, avail:int, epoch:int, seq:int) -> int =
-  std_tls_epoch_valid(epoch) == 0 ? gs_hdr_err4() :
-  std_tls_seq_can_advance(seq) == 0 ? gs_hdr_err4() :
-  let r1 = tls13rf_validate_record(ctype, legacy_ver, rec_len) in
+fn w31_verify_dns_0_std_tls_frame_check(ctype:int, legacy_ver:int, rec_len:int, avail:int, epoch:int, seq:int) -> int =
+  w31_verify_dns_0_std_tls_epoch_valid(epoch) == 0 ? gs_hdr_err4() :
+  w31_verify_dns_0_std_tls_seq_can_advance(seq) == 0 ? gs_hdr_err4() :
+  let r1 = w31_verify_dns_0_tls13rf_validate_record(ctype, legacy_ver, rec_len) in
   r1 != gs_hdr_ok() ? r1 :
-  tls_record_validate(ctype, legacy_ver, rec_len, avail);
-fn tls_record_validate(ctype: int, legacy_ver: int, rec_len: int, avail: int) -> int =
+  w31_verify_dns_0_tls_record_validate(ctype, legacy_ver, rec_len, avail);
+fn w31_verify_dns_0_tls_record_validate(ctype: int, legacy_ver: int, rec_len: int, avail: int) -> int =
   (ctype < 20 || ctype > 23) ? gs_hdr_err1() :
   ((legacy_ver < 769 || legacy_ver > 771) ? gs_hdr_err2() :
   ((rec_len < 0 || rec_len > 16640 || avail < 5 + rec_len) ? gs_hdr_err3() : gs_hdr_ok()));
