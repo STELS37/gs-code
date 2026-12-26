@@ -755,6 +755,34 @@ effect(mmap) fn ga_tok_back_step(st:int, k:int, buf:int) -> int =
     )
   );
 
+/// Helper: check if hash h is already in current bundle hit slice (dedup for compact cache).
+effect(mmap) fn ga_bc_has_hash_step(found:int, i:int, ctx:int) -> int =
+  found == 1 ? 1 : (
+    let mem = ga_get64(ctx, 144) in
+    let bcs = mem + 48062144 in
+    let pool = mem + 47931072 + 3104 in
+    let start = ga_get64(bcs, 40) in
+    let h = ga_get64(ctx, 240) in
+    ga_get64(pool, (start + i) * 8) == h ? 1 : 0
+  );
+
+effect(mmap) fn ga_bc_record_hit(ctx:int, h:int) -> int =
+  let mem = ga_get64(ctx, 144) in
+  let bcs = mem + 48062144 in
+  ga_get64(bcs, 32) == 0 ? 0 : (
+    let cnt = ga_get64(bcs, 48) in
+    let used = ga_get64(bcs, 24) in
+    used >= 16000 ? 0 : (
+      let u0 = ga_put64(ctx, 240, h) in
+      let dup = cnt > 0 ? iterate(ga_bc_has_hash_step, cnt, 0, ctx + (u0 & 0)) : 0 in
+      dup == 1 ? 0 : (
+        let pool = mem + 47931072 + 3104 in
+        let u1 = ga_put64(pool, used * 8, h) + ga_put64(bcs, 24, used + 1) + ga_put64(bcs, 48, cnt + 1) in
+        u1 & 0
+      )
+    )
+  );
+
 /// Helper: credit base_ht entries matching hash h (if slot is occupied).
 effect(mmap) fn ga_hit_base_ht(ctx:int, h:int) -> int =
   let ht = ga_get64(ctx, 144) + 40589824 in
@@ -762,7 +790,8 @@ effect(mmap) fn ga_hit_base_ht(ctx:int, h:int) -> int =
     let excl = ga_get64(ctx, 376) in
     let u0 = ga_put64(ctx, 240, h) + ga_put64(ctx, 248, excl) in
     let r = iterate(ga_base_ht_hit_step, 64, 0, ctx + (u0 & 0)) in
-    1 + (r & 0)
+    let ur = ga_bc_record_hit(ctx, h) in
+    1 + ((r + ur) & 0)
   );
 
 /// Hash stem[0..slen) with ".gs" suffix appended (zero-copy).
@@ -851,8 +880,105 @@ effect(mmap, fs_ro, fs_rw) fn ga_ref_chunk_step(st:int, ci:int, rbuf:int) -> int
     )
   );
 
-/// Scan a text file (including multi-MB .gsbundle) at relpath for .gs basename mentions.
-effect(mmap, fs_ro, fs_rw) fn ga_scan_ref_file(ctx:int, relpath:int) -> int =
+/// Write ".gs-cache/gs-atlas-bundle.cache\0" into p and return p (works in git worktrees too).
+effect(mmap) fn ga_bc_path(p:int) -> int =
+  let u0 = ga_sb(p, 0, 46) + ga_sb(p, 1, 103) + ga_sb(p, 2, 115) + ga_sb(p, 3, 45) +
+           ga_sb(p, 4, 99) + ga_sb(p, 5, 97) + ga_sb(p, 6, 99) + ga_sb(p, 7, 104) in
+  let u1 = ga_sb(p, 8, 101) + ga_sb(p, 9, 47) + ga_sb(p, 10, 103) + ga_sb(p, 11, 115) +
+           ga_sb(p, 12, 45) + ga_sb(p, 13, 97) + ga_sb(p, 14, 116) + ga_sb(p, 15, 108) in
+  let u2 = ga_sb(p, 16, 97) + ga_sb(p, 17, 115) + ga_sb(p, 18, 45) + ga_sb(p, 19, 98) +
+           ga_sb(p, 20, 117) + ga_sb(p, 21, 110) + ga_sb(p, 22, 100) + ga_sb(p, 23, 108) in
+  let u3 = ga_sb(p, 24, 101) + ga_sb(p, 25, 46) + ga_sb(p, 26, 99) + ga_sb(p, 27, 97) +
+           ga_sb(p, 28, 99) + ga_sb(p, 29, 104) + ga_sb(p, 30, 101) + ga_sb(p, 31, 0) in
+  p + ((u0 + u1 + u2 + u3) & 0);
+
+/// Check if relpath[0..rlen) ends with ".gsbundle".
+effect(mmap) fn ga_is_gsbundle(p:int, n:int) -> int =
+  (n >= 10 && ga_ub(p, n - 9) == 46 && ga_ub(p, n - 8) == 103 && ga_ub(p, n - 7) == 115 &&
+   ga_ub(p, n - 6) == 98 && ga_ub(p, n - 5) == 117 && ga_ub(p, n - 4) == 110 &&
+   ga_ub(p, n - 3) == 100 && ga_ub(p, n - 2) == 108 && ga_ub(p, n - 1) == 101) ? 1 : 0;
+
+/// Compute names_fp over all sorted .gs relpaths (independent of file mtimes).
+effect(mmap) fn ga_bc_names_fp_step(h:int, i:int, mem:int) -> int =
+  let p = mem + 40000000 + (i * 256) in
+  let fm = mem + 40524288 + (i * 32) in
+  let plen = ga_get64(fm, 16) in
+  ga_mix62(ga_mix62(h, plen), ga_hash_slice(p, plen));
+
+/// Initialize fail-closed .git/gs-atlas-bundle.cache state before ref walk.
+effect(mmap, fs_ro) fn ga_bc_init(ctx:int) -> int =
+  let mem = ga_get64(ctx, 144) in
+  let fcnt = ga_get64(ctx, 264) in
+  let bcs = mem + 48062144 in
+  let bc_old = mem + 47800000 in
+  let bc_new = mem + 47931072 in
+  let nfp = fcnt > 0 ? iterate(ga_bc_names_fp_step, fcnt, 1469598103934665603 ^ fcnt, mem) : 1469598103934665603 in
+  let u0 = ga_put64(bcs, 0, 0) + ga_put64(bcs, 8, 0) + ga_put64(bcs, 16, 0) + ga_put64(bcs, 24, 0) +
+           ga_put64(bcs, 32, 0) + ga_put64(bcs, 40, 0) + ga_put64(bcs, 48, 0) +
+           ga_put64(bcs, 56, nfp) + ga_put64(bcs, 64, 0) in
+  let u1 = ga_put64(bc_new, 0, 5139525221647025714) + ga_put64(bc_new, 8, nfp) +
+           ga_put64(bc_new, 16, 0) + ga_put64(bc_new, 24, 0) in
+  let fd = sys_openat(0 - 100, ga_bc_path(bcs + 224), 0, 0) in
+  fd < 0 ? ((u0 + u1) & 0) : (
+    let n = sys_read(fd, bc_old, 131072) in
+    let cl = sys_close(fd) in
+    let magic = n >= 3104 ? ga_get64(bc_old, 0) : 0 in
+    let ofp = n >= 3104 ? ga_get64(bc_old, 8) : 0 in
+    let ocnt = n >= 3104 ? ga_get64(bc_old, 16) : 999 in
+    let opool = n >= 3104 ? ga_get64(bc_old, 24) : 99999 in
+    let ok = (magic == 5139525221647025714 && ofp == nfp && ocnt <= 64 && opool <= 16000 &&
+              n == 3104 + (opool * 8)) ? 1 : 0 in
+    let u2 = ok == 1 ? (ga_put64(bcs, 0, 1) + ga_put64(bcs, 8, ocnt)) : 0 in
+    (u0 + u1 + cl + u2) & 0
+  );
+
+/// Lookup (path_hash, size, mtime_sec, mtime_nsec) in BC_OLD; returns entry index or -1.
+effect(mmap) fn ga_bc_find_step(found:int, i:int, bcs:int) -> int =
+  found >= 0 ? found : (
+    let bc_old = bcs - 262144 in
+    let e = bc_old + 32 + (i * 48) in
+    let st = bcs + 80 in
+    (ga_get64(e, 0) == ga_get64(bcs, 72) &&
+     ga_get64(e, 8) == ga_get64(st, 48) &&
+     ga_get64(e, 16) == ga_get64(st, 88) &&
+     ga_get64(e, 24) == ga_get64(st, 96)) ? i : (0 - 1)
+  );
+
+/// Replay hit hashes from BC_OLD entry into base_ht and copy them into BC_NEW.
+effect(mmap) fn ga_bc_replay_step(ctx:int, i:int, off:int) -> int =
+  let mem = ga_get64(ctx, 144) in
+  let bcs = mem + 48062144 in
+  let old_pool = mem + 47800000 + 3104 in
+  let new_pool = mem + 47931072 + 3104 in
+  let h = ga_get64(old_pool, (off + i) * 8) in
+  let used = ga_get64(bcs, 24) in
+  let u0 = ga_hit_base_ht(ctx, h) in
+  let u1 = used < 16000 ? (ga_put64(new_pool, used * 8, h) + ga_put64(bcs, 24, used + 1)) : 0 in
+  ctx + ((u0 + u1) & 0);
+
+/// Save .git/gs-atlas-bundle.cache if any bundle missed or count changed.
+effect(mmap, fs_rw) fn ga_bc_save(ctx:int) -> int =
+  let mem = ga_get64(ctx, 144) in
+  let bcs = mem + 48062144 in
+  let bc_new = mem + 47931072 in
+  let need = (ga_get64(bcs, 64) == 1 || ga_get64(bcs, 0) == 0 ||
+              ga_get64(bcs, 16) != ga_get64(bcs, 8)) ? 1 : 0 in
+  need == 0 ? 0 : (
+    let ncnt = ga_get64(bcs, 16) in
+    let npool = ga_get64(bcs, 24) in
+    let u0 = ga_put64(bc_new, 16, ncnt) + ga_put64(bc_new, 24, npool) in
+    let bp = ga_bc_path(bcs + 224) in
+    let umk = ga_sb(bp, 9, 0) + sys_mkdirat(0 - 100, bp, 493) + ga_sb(bp, 9, 47) in
+    let fd = sys_openat(0 - 100, bp + (umk & 0), 577, 420) in
+    fd < 0 ? (u0 & 0) : (
+      let w = sys_write(fd, bc_new, 3104 + (npool * 8)) in
+      let cl = sys_close(fd) in
+      (u0 + w + cl) & 0
+    )
+  );
+
+/// Raw streaming scan of a text file (including multi-MB .gsbundle) at relpath.
+effect(mmap, fs_ro, fs_rw) fn ga_scan_ref_file_raw(ctx:int, relpath:int) -> int =
   let mem = ga_get64(ctx, 144) in
   let rbuf = mem + 44784128 in
   let fd = sys_openat(0 - 100, relpath, 0, 0) in
@@ -862,6 +988,53 @@ effect(mmap, fs_ro, fs_rw) fn ga_scan_ref_file(ctx:int, relpath:int) -> int =
     let r = iterate(ga_ref_chunk_step, 32, st + (u0 & 0), rbuf) in
     let cl = sys_close(fd) in
     (r + cl) & 0
+  );
+
+/// Scan a text file at relpath; .gsbundle files use fail-closed (size, mtime) hit cache.
+effect(mmap, fs_ro, fs_rw) fn ga_scan_ref_file(ctx:int, relpath:int, rlen:int) -> int =
+  ga_is_gsbundle(relpath, rlen) == 0 ? ga_scan_ref_file_raw(ctx, relpath) : (
+    let mem = ga_get64(ctx, 144) in
+    let bcs = mem + 48062144 in
+    let bc_old = mem + 47800000 in
+    let bc_new = mem + 47931072 in
+    let st = bcs + 80 in
+    let src = sys_stat(relpath, st) in
+    src != 0 ? ga_scan_ref_file_raw(ctx, relpath) : (
+      let ph = ga_hash_slice(relpath, rlen) in
+      let uph = ga_put64(bcs, 72, ph) in
+      let ov = ga_get64(bcs, 0) in
+      let ocnt = ga_get64(bcs, 8) in
+      let idx = (ov == 1 && ocnt > 0) ? iterate(ga_bc_find_step, ocnt, 0 - 1, bcs + (uph & 0)) : (0 - 1) in
+      let ncnt = ga_get64(bcs, 16) in
+      idx >= 0 ? (
+        let oe = bc_old + 32 + (idx * 48) in
+        let off = ga_get64(oe, 32) in
+        let hcnt = ga_get64(oe, 40) in
+        let nstart = ga_get64(bcs, 24) in
+        let ur = hcnt > 0 ? iterate(ga_bc_replay_step, hcnt, ctx, off) : ctx in
+        let ue = ncnt < 64 ? (
+          let ne = bc_new + 32 + (ncnt * 48) in
+          ga_put64(ne, 0, ph) + ga_put64(ne, 8, ga_get64(st, 48)) +
+          ga_put64(ne, 16, ga_get64(st, 88)) + ga_put64(ne, 24, ga_get64(st, 96)) +
+          ga_put64(ne, 32, nstart) + ga_put64(ne, 40, hcnt) + ga_put64(bcs, 16, ncnt + 1)
+        ) : 0 in
+        (ur + ue) & 0
+      ) : (
+        let nstart = ga_get64(bcs, 24) in
+        let u0 = ga_put64(bcs, 64, 1) + ga_put64(bcs, 32, 1) +
+                 ga_put64(bcs, 40, nstart) + ga_put64(bcs, 48, 0) in
+        let us = ga_scan_ref_file_raw(ctx + (u0 & 0), relpath) in
+        let hcnt = ga_get64(bcs, 48) in
+        let u1 = ga_put64(bcs, 32, 0) in
+        let ue = ncnt < 64 ? (
+          let ne = bc_new + 32 + (ncnt * 48) in
+          ga_put64(ne, 0, ph) + ga_put64(ne, 8, ga_get64(st, 48)) +
+          ga_put64(ne, 16, ga_get64(st, 88)) + ga_put64(ne, 24, ga_get64(st, 96)) +
+          ga_put64(ne, 32, nstart) + ga_put64(ne, 40, hcnt) + ga_put64(bcs, 16, ncnt + 1)
+        ) : 0 in
+        (us + u1 + ue) & 0
+      )
+    )
   );
 
 /// Check if haystack[0..hlen) contains needle[0..nlen) (case-sensitive).
@@ -1213,7 +1386,7 @@ effect(mmap, fs_ro, fs_rw) fn ga_ref_dent_step(ctx:int, i:int, dbuf:int) -> int 
             ga_is_ref_text_file(dir_p, dlen, name_p, nlen) == 1 ? (
               let cpath = sc + 256 in
               let clen = (dlen + 1 + nlen < 250) ? ga_join_path(cpath, dir_p, dlen, name_p, nlen) : 0 in
-              clen > 0 ? ga_scan_ref_file(ctx, cpath) : 0
+              clen > 0 ? ga_scan_ref_file(ctx, cpath, clen) : 0
             ) : 0
           ) : 0
         ) in
@@ -1258,9 +1431,11 @@ effect(mmap, fs_ro, fs_rw) fn ga_scan_all_ref_files(ctx:int, rm_buf:int, rn:int)
   let mem = ga_get64(ctx, 144) in
   let u0 = rn > 0 ? ga_scan_mentions(ctx, rm_buf, rn, 0 - 1) : 0 in
   let iq = ga_sb(mem + 4096, 0, 46) + ga_sb(mem + 4096, 1, 0) in
+  let ubc0 = ga_bc_init(ctx) in
   let uq = ga_put64(ctx, 0, 0) + ga_put64(ctx, 8, 1) in
-  let rw = iterate(ga_ref_walk_step, 4096, ctx + ((u0 + iq + uq) & 0), mem + 1118208) in
-  rw & 0;
+  let rw = iterate(ga_ref_walk_step, 4096, ctx + ((u0 + iq + ubc0 + uq) & 0), mem + 1118208) in
+  let ubc1 = ga_bc_save(ctx) in
+  (rw + ubc1) & 0;
 
 /// Process one file for unused detection & optional grace-period auto-GC.
 effect(mmap, fs_ro, fs_rw, read, write, close, proc, unlinkat, exit_group) fn ga_unused_file_step(ctx:int, i:int, out_buf:int) -> int =
