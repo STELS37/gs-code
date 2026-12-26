@@ -3,7 +3,7 @@ import std/tls_record
 import std/x509_tbs
 
 // std/verify_dns_tls_gate.gs — Deterministic pure-GS zero-libc gate for
-// std/dns, std/tls_record & std/x509_tbs (94 checks, let-in pure-GS canon).
+// std/dns, std/tls_record & std/x509_tbs (110 checks, let-in pure-GS canon).
 // Contract: exits 0 iff all 94 checks pass; returns (94 - ok) otherwise.
 
 effect(exit_group)
@@ -123,7 +123,26 @@ fn chk_dns_query_rdata() -> int =
            (std_dns_ptr_decode_backward(64, 12, 40, 64) == (0 - 1) ? 1 : 0) in
   c1 + c2 + c3 + c4;
 
+fn chk_dns_wire_status() -> int =
+  let c1 = (std_dns_resp_status_classify(64, 4660, 4660, 33152, 1) == 0 ? 1 : 0) +
+           (std_dns_resp_status_classify(64, 4660, 4660, 33155, 0) == 3 ? 1 : 0) +
+           (std_dns_resp_status_classify(64, 4660, 4660, 33154, 0) == 2 ? 1 : 0) +
+           (std_dns_resp_status_classify(64, 4660, 4660, 33664, 1) == 1 ? 1 : 0) in
+  let c2 = (std_dns_resp_status_classify(64, 4661, 4660, 33152, 1) == 4 ? 1 : 0) +
+           (std_dns_resp_status_classify(11, 4660, 4660, 33152, 1) == 5 ? 1 : 0) +
+           (std_dns_resp_status_classify(64, 4660, 4660, 256, 1) == 5 ? 1 : 0) +
+           (std_dns_resp_status_classify(64, 4660, 4660, 33152, 0) == 6 ? 1 : 0) in
+  let c3 = (std_dns_resp_hdr_strict_ok(64, 4660, 4660, 33152, 1) == 1 ? 1 : 0) +
+           (std_dns_resp_hdr_strict_ok(64, 4660, 4660, 33664, 1) == 0 ? 1 : 0) +
+           (std_dns_ptr_loop_guard(40, 12, 0, 32, 64) == 1 ? 1 : 0) +
+           (std_dns_ptr_loop_guard(40, 40, 0, 32, 64) == 0 ? 1 : 0) in
+  let c4 = (std_dns_ptr_loop_guard(40, 12, 32, 32, 64) == 0 ? 1 : 0) +
+           (std_dns_aaaa_rdata_ok(28, 1, 300, 16, 26) == 1 ? 1 : 0) +
+           (std_dns_aaaa_rdata_ok(28, 1, 300, 16, 25) == 0 ? 1 : 0) +
+           (std_dns_aaaa_rdata_ok(28, 1, 300, 15, 26) == 0 ? 1 : 0) in
+  c1 + c2 + c3 + c4;
+
 fn main_dns_tls_gate(x:int) -> int =
-  let total = chk_dns_a() + chk_dns_b() + chk_dns_c() + chk_dns_query_rdata() + chk_tls() + chk_x509() + chk_x509_c_parity() in
-  let expected = 94 in
+  let total = chk_dns_a() + chk_dns_b() + chk_dns_c() + chk_dns_query_rdata() + chk_dns_wire_status() + chk_tls() + chk_x509() + chk_x509_c_parity() in
+  let expected = 110 in
   sys_exit(total == expected ? 0 : (expected - total));

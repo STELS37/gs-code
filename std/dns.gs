@@ -109,3 +109,36 @@ fn std_dns_ptr_decode_backward(b0:int, b1:int, cur_off:int, pkt_len:int) -> int 
   (cur_off < dns_header_bytes() || cur_off + 2 > pkt_len) ? (0 - 1) :
   let target = ((b0 & 63) << 8) | b1 in
   (target < cur_off && target < pkt_len) ? target : (0 - 1);
+// Strict RFC 1035 response status classifier (extends gs_dns_x509.c dns_parse_a_response).
+// Returns:
+//   0 = valid NOERROR response (QR=1, TC=0, RCODE=0, txid match, ancount>=1)
+//   1 = TC=1 truncated response (flag 0x0200 = 512)
+//   2 = SERVFAIL (RCODE=2)
+//   3 = NXDOMAIN (RCODE=3)
+//   4 = TXID mismatch
+//   5 = QR=0 (not a response) or header < 12 bytes
+//   6 = other non-zero RCODE or ancount < 1
+fn std_dns_resp_status_classify(pkt_len:int, txid:int, expect_txid:int, flags:int, ancount:int) -> int =
+  pkt_len < dns_header_bytes() ? 5 :
+  ((flags & 32768) == 0) ? 5 :
+  txid != expect_txid ? 4 :
+  ((flags & 512) != 0) ? 1 :
+  ((flags & 15) == 2) ? 2 :
+  ((flags & 15) == 3) ? 3 :
+  ((flags & 15) != 0) ? 6 :
+  ancount < 1 ? 6 : 0;
+
+// Fail-closed wrapper around std_dns_resp_status_classify (rejects TC=1, NXDOMAIN, SERVFAIL, TXID mismatch).
+fn std_dns_resp_hdr_strict_ok(pkt_len:int, txid:int, expect_txid:int, flags:int, ancount:int) -> int =
+  std_dns_resp_status_classify(pkt_len, txid, expect_txid, flags, ancount) == 0 ? 1 : 0;
+
+// Explicit RFC 1035 compression-pointer loop guard (mirrors gs_dns_x509.c hops<=32 + backward-only).
+// Returns 1 iff hop budget remains, pointer fits packet, and target is strictly backward and in-bounds.
+fn std_dns_ptr_loop_guard(cur_off:int, target_off:int, hops:int, max_hops:int, pkt_len:int) -> int =
+  (hops < 0 || hops >= max_hops || max_hops <= 0) ? 0 :
+  (cur_off < dns_header_bytes() || cur_off + 2 > pkt_len) ? 0 :
+  (target_off >= 0 && target_off < cur_off && target_off < pkt_len) ? 1 : 0;
+
+// Exact IN/AAAA IPv6 RDATA validator (rtype=28, rclass=1, rdlen==16, 10B tail + 16B = 26B avail).
+fn std_dns_aaaa_rdata_ok(rtype:int, rclass:int, ttl:int, rdlen:int, avail:int) -> int =
+  (rtype == 28 && rclass == 1 && rdlen == 16 && dnsrr_validate(rtype, rclass, ttl, rdlen, avail) == gs_hdr_ok()) ? 1 : 0;
