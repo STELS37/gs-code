@@ -283,7 +283,7 @@ fn gc_x64_c12(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_x64_c13(b:int) -> int =
+fn mc20p_gc_x64_c13(b:int) -> int =
   let _0 = gc_put64le(b, 1664, 797525189, 552452425) in
   let _1 = gc_put64le(b, 1672, 1292125835, 21622273) in
   let _2 = gc_put64le(b, 1680, 2005484742, 4005644548) in
@@ -303,7 +303,7 @@ fn gc_x64_c13(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_x64_c14(b:int) -> int =
+fn mc20p_gc_x64_c14(b:int) -> int =
   let _0 = gc_put64le(b, 1792, 41, 717167851) in
   let _1 = gc_put64le(b, 1800, 3942645760, 2866965) in
   let _2 = gc_put64le(b, 1808, 250281984, 11455) in
@@ -323,7 +323,7 @@ fn gc_x64_c14(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_x64_c15(b:int) -> int =
+fn mc20p_gc_x64_c15(b:int) -> int =
   let _0 = gc_put64le(b, 1920, 1094713344, 1162101570) in
   let _1 = gc_put64le(b, 1928, 1364215622, 3250606930) in
   let _2 = gc_put64le(b, 1936, 3318006722, 450086854) in
@@ -343,7 +343,7 @@ fn gc_x64_c15(b:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0;
 
 effect(mmap)
-fn gc_x64_c16(b:int) -> int =
+fn mc20p_gc_x64_c16(b:int) -> int =
   let _0 = gc_put64le(b, 2048, 3464914386, 375475142) in
   let _1 = gc_put64le(b, 2056, 1493950746, 1793198415) in
   let _2 = gc_put64le(b, 2064, 3408826494, 2433114320) in
@@ -364,10 +364,10 @@ fn gc_build_x64(b:int, m:int) -> int =
   let _c10 = gc_x64_c10(b) in
   let _c11 = gc_x64_c11(b) in
   let _c12 = gc_x64_c12(b) in
-  let _c13 = gc_x64_c13(b) in
-  let _c14 = gc_x64_c14(b) in
-  let _c15 = gc_x64_c15(b) in
-  let _c16 = gc_x64_c16(b) in
+  let _c13 = mc20p_gc_x64_c13(b) in
+  let _c14 = mc20p_gc_x64_c14(b) in
+  let _c15 = mc20p_gc_x64_c15(b) in
+  let _c16 = mc20p_gc_x64_c16(b) in
   let _pm = gc_patch_mode(b, 1912, 1872, m) in
   2072 + ((_c0 + _c1 + _c2 + _c3 + _c4 + _c5 + _c6 + _c7 + _c8 + _c9 + _c10 + _c11 + _c12 + _c13 + _c14 + _c15 + _c16 + _pm) & 0);
 

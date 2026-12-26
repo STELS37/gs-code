@@ -32,7 +32,7 @@ fn slen_step(b:int, i:int) -> int =
   b + (z & 0);
 
 effect(mmap)
-fn slen_q_step(b:int, i:int) -> int =
+fn ssd_slen_q_step(b:int, i:int) -> int =
   buf_u64(b, 72) != 0 ? b :
   (let w = buf_u64(b, buf_u64(b, 88) + (i << 3)) in
    let m = (w - 72340172838076673) & (w ^ -1) & -9187201950435737472 in
@@ -44,7 +44,7 @@ fn slen_at(b:int, off:int, cap:int) -> int =
   let nq = cap >> 3 in
   nq > 0 ?
     (let z0 = buf_set_u64(b, 72, 0) + buf_set_u64(b, 88, off) + buf_set_u64(b, 112, 0) in
-     let b1 = iterate(slen_q_step, nq, b) + (z0 & 0) in
+     let b1 = iterate(ssd_slen_q_step, nq, b) + (z0 & 0) in
      let base = buf_u64(b1, 112) in
      let rem = cap - base in
      rem <= 0 ? base :
@@ -68,7 +68,7 @@ fn copy_bytes_4(b:int, i:int) -> int =
   b + (z & 0);
 
 effect(mmap)
-fn copy_bytes_step(b:int, i:int) -> int =
+fn ssd_copy_bytes_step(b:int, i:int) -> int =
   let z = buf_set_byte(b, buf_u64(b, 96) + i, buf_byte(b, buf_u64(b, 88) + i)) in
   b + (z & 0);
 
@@ -137,7 +137,7 @@ fn memeq_step(b:int, i:int) -> int =
   b + (z & 0);
 
 effect(mmap)
-fn memeq_q_step(b:int, q:int) -> int =
+fn ssd_memeq_q_step(b:int, q:int) -> int =
   buf_u64(b, 104) == 0 ? b :
   (buf_u64(b, buf_u64(b, 88) + (q << 3)) != buf_u64(b, buf_u64(b, 96) + (q << 3)) ?
     (((buf_set_u64(b, 104, 0) & 0) & 0) + b) : b);
@@ -147,7 +147,7 @@ fn memeq_at(b:int, a:int, bb:int, n:int) -> int =
   let q = n >> 3 in
   let rem = n & 7 in
   let z = buf_set_u64(b, 88, a) + buf_set_u64(b, 96, bb) + buf_set_u64(b, 104, 1) in
-  let b1 = (z & 0) + (q > 0 ? iterate(memeq_q_step, q, b) : b) in
+  let b1 = (z & 0) + (q > 0 ? iterate(ssd_memeq_q_step, q, b) : b) in
   let ok = buf_u64(b1, 104) in
   (ok == 0 || rem <= 0) ? ok :
   (let z2 = buf_set_u64(b1, 88, a + (q << 3)) + buf_set_u64(b1, 96, bb + (q << 3)) in
@@ -176,7 +176,7 @@ fn is_hex64_step(b:int, i:int) -> int =
   b + (z & 0);
 
 effect(mmap)
-fn is_hex64_at(b:int, off:int, len:int) -> int =
+fn ssd_is_hex64_at(b:int, off:int, len:int) -> int =
   len != 64 ? 0 :
   (let z = (buf_set_u64(b, 88, off) & 0) + (buf_set_u64(b, 104, 1) & 0) in
    let b1 = iterate(is_hex64_step, 64, b) + (z & 0) in
@@ -251,7 +251,7 @@ fn out_bytes(b:int, src:int, len:int) -> int =
 
 effect(mmap)
 
-fn out_u64_rev(b:int, i:int) -> int =
+fn ssd_out_u64_rev(b:int, i:int) -> int =
   let v = buf_u64(b, 480) in
   let z = (v == 0 && i > 0) ? 0 :
     (let d = v - (v / 10) * 10 in
@@ -260,7 +260,7 @@ fn out_u64_rev(b:int, i:int) -> int =
   b + (z & 0);
 
 effect(mmap)
-fn out_u64_emit(b:int, i:int) -> int =
+fn ssd_out_u64_emit(b:int, i:int) -> int =
   let cnt = buf_u64(b, 488) in
   i < cnt ? out_byte(b, buf_byte(b, 15888 + cnt - 1 - i)) : b;
 
@@ -269,9 +269,9 @@ fn out_i64(b:int, val:int) -> int =
   let b0 = val < 0 ? out_byte(b, 45) : b in
   let av = val < 0 ? (0 - val) : val in
   let z = (buf_set_u64(b0, 480, av) & 0) + (buf_set_u64(b0, 488, 0) & 0) in
-  let b1 = iterate(out_u64_rev, 22, b0) + (z & 0) in
+  let b1 = iterate(ssd_out_u64_rev, 22, b0) + (z & 0) in
   let cnt = buf_u64(b1, 488) in
-  iterate(out_u64_emit, cnt, b1);
+  iterate(ssd_out_u64_emit, cnt, b1);
 
 // Append decimal i64 into arbitrary buffer at dst (NUL-terminated), returns new pos
 effect(mmap)
@@ -286,7 +286,7 @@ fn buf_append_i64(b:int, dst:int, pos:int, val:int) -> int =
   let p0 = val < 0 ? (let _b = buf_set_byte(b, dst + pos, 45) in pos + 1) : pos in
   let av = val < 0 ? (0 - val) : val in
   let z = (buf_set_u64(b, 480, av) & 0) + (buf_set_u64(b, 488, 0) & 0) + (buf_set_u64(b, 496, dst + p0) & 0) in
-  let b1 = iterate(out_u64_rev, 22, b) + (z & 0) in
+  let b1 = iterate(ssd_out_u64_rev, 22, b) + (z & 0) in
   let cnt = buf_u64(b1, 488) in
   let b2 = iterate(buf_i64_emit, cnt, b1) in
   let z1 = buf_set_byte(b2, dst + p0 + cnt, 0) in
@@ -443,7 +443,7 @@ effect(mmap)
 // 4x unrolled SHA-256 message schedule extension (12 iterations instead of 48)
 
 // 8x unrolled register-resident SHA-256 round (8 iterations instead of 16; cuts a..h memory traffic by 87.5%)
-fn sha_round8(b:int, g:int) -> int =
+fn ssd_sha_round8(b:int, g:int) -> int =
   let i0 = g * 8 in
   let ko = 19000 + i0 * 8 in
   let wo = 512 + i0 * 8 in
@@ -498,10 +498,10 @@ fn sha_compress(b:int, blk_off:int) -> int =
   let h4 = buf_u64(b2, 288) in let h5 = buf_u64(b2, 296) in let h6 = buf_u64(b2, 304) in let h7 = buf_u64(b2, 312) in
   let zc = buf_set_u64(b2, 320, h0) + buf_set_u64(b2, 328, h1) + buf_set_u64(b2, 336, h2) + buf_set_u64(b2, 344, h3) +
            buf_set_u64(b2, 352, h4) + buf_set_u64(b2, 360, h5) + buf_set_u64(b2, 368, h6) + buf_set_u64(b2, 376, h7) in
-  let r0 = sha_round8(b2 + (zc & 0), 0) in let r1 = sha_round8(r0, 1) in
-  let r2 = sha_round8(r1, 2) in let r3 = sha_round8(r2, 3) in
-  let r4 = sha_round8(r3, 4) in let r5 = sha_round8(r4, 5) in
-  let r6 = sha_round8(r5, 6) in let b4 = sha_round8(r6, 7) in
+  let r0 = ssd_sha_round8(b2 + (zc & 0), 0) in let r1 = ssd_sha_round8(r0, 1) in
+  let r2 = ssd_sha_round8(r1, 2) in let r3 = ssd_sha_round8(r2, 3) in
+  let r4 = ssd_sha_round8(r3, 4) in let r5 = ssd_sha_round8(r4, 5) in
+  let r6 = ssd_sha_round8(r5, 6) in let b4 = ssd_sha_round8(r6, 7) in
   let za = buf_set_u64(b4, 256, (h0 + buf_u64(b4, 320)) & 4294967295) +
            buf_set_u64(b4, 264, (h1 + buf_u64(b4, 328)) & 4294967295) +
            buf_set_u64(b4, 272, (h2 + buf_u64(b4, 336)) & 4294967295) +
@@ -583,13 +583,13 @@ fn sha256_hex_at(b:int, src:int, slen:int, dst_hex:int) -> int =
   (buf_set_byte(b2, dst_hex + 64, 0) & 0) + (b2);
 
 effect(mmap)
-fn sha256_raw_at(b:int, src:int, slen:int, dst_raw:int) -> int =
+fn ssd_sha256_raw_at(b:int, src:int, slen:int, dst_raw:int) -> int =
   let b1 = sha256_core_at(b, src, slen) in
   let b2 = iterate(sha_emit_raw, 8, b1) in
   bslice_move_n(b2, dst_raw, b2, 1728, 32);
 
 effect(mmap)
-fn hex_encode32_step(b:int, i:int) -> int =
+fn ssd_hex_encode32_step(b:int, i:int) -> int =
   let src = buf_u64(b, 88) in
   let dst = buf_u64(b, 96) in
   let v = buf_byte(b, src + i) in
@@ -598,9 +598,9 @@ fn hex_encode32_step(b:int, i:int) -> int =
   b + (z & 0);
 
 effect(mmap)
-fn hex_encode32(b:int, src_raw:int, dst_hex:int) -> int =
+fn ssd_hex_encode32(b:int, src_raw:int, dst_hex:int) -> int =
   let z = (buf_set_u64(b, 88, src_raw) & 0) + (buf_set_u64(b, 96, dst_hex) & 0) in
-  let b1 = iterate(hex_encode32_step, 32, b) + (z & 0) in
+  let b1 = iterate(ssd_hex_encode32_step, 32, b) + (z & 0) in
   (buf_set_byte(b1, dst_hex + 64, 0) & 0) + (b1);
 
 // ---- Time & sleep helpers (P_TS at 13968) ----
@@ -611,7 +611,7 @@ fn now_ms(b:int) -> int =
   rc < 0 ? 0 : (buf_u64(b, 13968) * 1000 + buf_u64(b, 13976) / 1000000);
 
 effect(mmap, clock_gettime, nanosleep)
-fn nanosleep_us(b:int, usec:int) -> int =
+fn ssd_nanosleep_us(b:int, usec:int) -> int =
   let sec = usec / 1000000 in
   let nsec = (usec - sec * 1000000) * 1000 in
   let z0 = (buf_set_u64(b, 13968, sec) & 0) + (buf_set_u64(b, 13976, nsec) & 0) in
@@ -673,7 +673,7 @@ effect(mmap, openat)
 
 // fstat_size(b, fd) -> size >= 0 or -1 on error (uses P_STAT at 13712)
 effect(mmap, fstat, getdents64)
-fn fstat_size(b:int, fd:int) -> int =
+fn ssd_fstat_size(b:int, fd:int) -> int =
   let rc = sys_fstat(fd, b + 13712) in
   rc < 0 ? -1 : buf_u64(b, 13712 + 48);
 
@@ -737,7 +737,7 @@ fn write_file_atomic_fast(b:int, dir_off:int, final_off:int, data_off:int, len:i
 // read_small_file(b, path_off, dst_off, cap) -> returns size >= 0 on success, -1 IO/missing
 // Flat openat -> read -> stash -> close (no fstat, no nested ternary close before read_all)
 effect(mmap, openat, read, close)
-fn read_small_file(b:int, path_off:int, dst_off:int, cap:int) -> int =
+fn ssd_read_small_file(b:int, path_off:int, dst_off:int, cap:int) -> int =
   let fd = openat_ro_nf(b, path_off) in
   fd < 0 ? -1 :
   (let nr = sys_read(fd, b + dst_off, cap) in
@@ -778,7 +778,7 @@ fn parse_dec_at(b:int, base:int, pos:int, end:int) -> int =
 // read_ref_record(b, ref_path_off, sha_out, name_out, sig_out) -> 0 ok, -1 err
 // Uses P_REF_IN at 14352 (cap 1023)
 effect(mmap, openat, fstat, getdents64, read, close)
-fn read_ref_record(b:int, ref_path:int, sha_out:int, name_out:int, sig_out:int) -> int =
+fn ssd_read_ref_record(b:int, ref_path:int, sha_out:int, name_out:int, sig_out:int) -> int =
   let z0 = buf_set_byte(b, sha_out, 0) + buf_set_byte(b, name_out, 0) + buf_set_byte(b, sig_out, 0) in
   let sz = read_ref_fast(b, ref_path, 14352, 1022) in
   (sz <= 0) ? -1 :
@@ -823,11 +823,11 @@ fn lease_step(b:int, attempt:int) -> int =
         let c = sys_close(fd) in
         (buf_set_u64(b, 2096, 1) & 0)) :
      (fd != -17 ? (buf_set_u64(b, 2096, -1) & 0) :
-       (let b1 = nanosleep_us(b, 200 + attempt * 50) in (b1 >= 0 ? 0 : 0)))) in
+       (let b1 = ssd_nanosleep_us(b, 200 + attempt * 50) in (b1 >= 0 ? 0 : 0)))) in
   b + (z & 0);
 
 effect(mmap, openat, write, close, clock_gettime, nanosleep, getpid)
-fn acquire_lease(b:int, lease_path:int) -> int =
+fn ssd_acquire_lease(b:int, lease_path:int) -> int =
   let cpid = buf_u64(b, 3600) in
   let pid = cpid > 0 ? cpid : sys_getpid() in
   let pl0 = buf_append_i64(b, 15888, 0, pid) in
@@ -867,7 +867,7 @@ fn trim_r_step(b:int, i:int) -> int =
   b + (z & 0);
 
 effect(mmap)
-fn sig_scan_step(b:int, _k:int) -> int =
+fn ssd_sig_scan_step(b:int, _k:int) -> int =
   let found = buf_u64(b, 2120) in
   let pos = buf_u64(b, 2112) in
   let blen = buf_u64(b, 2136) in
@@ -894,35 +894,35 @@ fn sig_scan_step(b:int, _k:int) -> int =
   b3 + (z2 & 0);
 
 effect(mmap)
-fn compute_sig_sha(b:int, body_off:int, body_len:int, sig_out:int) -> int =
+fn ssd_compute_sig_sha(b:int, body_off:int, body_len:int, sig_out:int) -> int =
   let z0 = buf_set_u64(b, 2112, 0) + buf_set_u64(b, 2120, 0) + buf_set_u64(b, 2128, body_off) + buf_set_u64(b, 2136, body_len) + buf_set_u64(b, 2144, sig_out) + buf_set_u64(b, 2168, 0) in
-  let b1 = sig_scan_step(b + (z0 & 0), 0) in
+  let b1 = ssd_sig_scan_step(b + (z0 & 0), 0) in
   (buf_u64(b1, 2120) != 0 || buf_u64(b1, 2112) >= body_len) ?
     (buf_u64(b1, 2120) != 0 ? b1 : sha256_hex_at(b1, body_off, body_len, sig_out)) :
-    (let b2 = iterate(sig_scan_step, 7, b1) in
+    (let b2 = iterate(ssd_sig_scan_step, 7, b1) in
      (buf_u64(b2, 2120) != 0 || buf_u64(b2, 2112) >= body_len) ?
        (buf_u64(b2, 2120) != 0 ? b2 : sha256_hex_at(b2, body_off, body_len, sig_out)) :
-       (let b3 = iterate(sig_scan_step, 4088, b2) in
+       (let b3 = iterate(ssd_sig_scan_step, 4088, b2) in
         buf_u64(b3, 2120) != 0 ? b3 : sha256_hex_at(b3, body_off, body_len, sig_out)));
 
 effect(mmap)
 fn compute_sig_sha_reuse(b:int, body_off:int, body_len:int, body_sha_off:int, sig_out:int) -> int =
   let z0 = buf_set_u64(b, 2112, 0) + buf_set_u64(b, 2120, 0) + buf_set_u64(b, 2128, body_off) + buf_set_u64(b, 2136, body_len) + buf_set_u64(b, 2144, sig_out) + buf_set_u64(b, 2168, body_sha_off) in
-  let b1 = sig_scan_step(b + (z0 & 0), 0) in
+  let b1 = ssd_sig_scan_step(b + (z0 & 0), 0) in
   (buf_u64(b1, 2120) != 0 || buf_u64(b1, 2112) >= body_len) ?
     (buf_u64(b1, 2120) != 0 ? b1 : bslice_move_n(b1, sig_out, b1, body_sha_off, 65)) :
-    (let b1b = sig_scan_step(b1, 1) in
+    (let b1b = ssd_sig_scan_step(b1, 1) in
      (buf_u64(b1b, 2120) != 0 || buf_u64(b1b, 2112) >= body_len) ?
        (buf_u64(b1b, 2120) != 0 ? b1b : bslice_move_n(b1b, sig_out, b1b, body_sha_off, 65)) :
-       (let b2 = iterate(sig_scan_step, 6, b1b) in
+       (let b2 = iterate(ssd_sig_scan_step, 6, b1b) in
         (buf_u64(b2, 2120) != 0 || buf_u64(b2, 2112) >= body_len) ?
           (buf_u64(b2, 2120) != 0 ? b2 : bslice_move_n(b2, sig_out, b2, body_sha_off, 65)) :
-          (let b3 = iterate(sig_scan_step, 4088, b2) in
+          (let b3 = iterate(ssd_sig_scan_step, 4088, b2) in
            buf_u64(b3, 2120) != 0 ? b3 : bslice_move_n(b3, sig_out, b3, body_sha_off, 65))));
 
 // make_shard2(b, dst, sha_off) -> writes sha[0..1], 0
 effect(mmap)
-fn make_shard2(b:int, dst:int, sha_off:int) -> int =
+fn ssd_make_shard2(b:int, dst:int, sha_off:int) -> int =
   let z = buf_set_byte(b, dst, buf_byte(b, sha_off)) +
           buf_set_byte(b, dst + 1, buf_byte(b, sha_off + 1)) +
           buf_set_byte(b, dst + 2, 0) in
@@ -940,7 +940,7 @@ effect(mmap)
 //       P_PATH_A(9600)=lease_path, P_PATH_B(10112)=ref_path/obj_path
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep)
 
-fn lsha_find_step(b:int, i:int) -> int =
+fn ssd_lsha_find_step(b:int, i:int) -> int =
   let found = buf_u64(b, 2200) in
   let z = found != 0 ? 0 :
     (let t = buf_u64(b, 2192) in
@@ -949,18 +949,18 @@ fn lsha_find_step(b:int, i:int) -> int =
   b + (z & 0);
 
 effect(mmap)
-fn live_sha_contains(b:int, sha_off:int) -> int =
+fn ssd_live_sha_contains(b:int, sha_off:int) -> int =
   let cnt = buf_u64(b, 2184) in
   cnt <= 0 ? 0 :
   (let z = (buf_set_u64(b, 2192, sha_off) & 0) + (buf_set_u64(b, 2200, 0) & 0) in
-   let b1 = iterate(lsha_find_step, cnt, b) + (z & 0) in
+   let b1 = iterate(ssd_lsha_find_step, cnt, b) + (z & 0) in
    buf_u64(b1, 2200));
 
 // live_sha_add(b, sha_off) -> 1 added, 0 dup/invalid, -1 overflow
 effect(mmap)
-fn live_sha_add(b:int, sha_off:int) -> int =
-  is_hex64_at(b, sha_off, 64) == 0 ? 0 :
-  (live_sha_contains(b, sha_off) != 0 ? 0 :
+fn ssd_live_sha_add(b:int, sha_off:int) -> int =
+  ssd_is_hex64_at(b, sha_off, 64) == 0 ? 0 :
+  (ssd_live_sha_contains(b, sha_off) != 0 ? 0 :
    (let cnt = buf_u64(b, 2184) in
     cnt >= 8192 ? -1 :
     (let dst = 7864320 + cnt * 72 in
@@ -974,7 +974,7 @@ fn live_sha_add(b:int, sha_off:int) -> int =
 // collect_refs(b, store_off) -> 0 ok, -1 open err, -2 overflow
 // Scalar slots: 2208=rfd, 2216=n1, 2224=pos1, 2232=sfd, 2240=n2, 2248=pos2, 2256=stop1, 2264=stop2, 2272=err
 effect(mmap, openat, fstat, getdents64, read, close)
-fn cref_inner_entry(b:int, _k:int) -> int =
+fn ssd_cref_inner_entry(b:int, _k:int) -> int =
   let stop2 = buf_u64(b, 2264) in
   let pos2 = buf_u64(b, 2248) in
   let n2 = buf_u64(b, 2240) in
@@ -987,24 +987,24 @@ fn cref_inner_entry(b:int, _k:int) -> int =
       cnt >= 4096 ? (buf_set_u64(b, 2272, -2) + ((buf_set_u64(b, 2264, 1) & 0) + b)) :
       (let b1 = build_path4(b, 10112, 11136, name_off, 0, 0) in
        let ent = 6553600 + cnt * 320 in
-       let rc = read_ref_record(b1, 10112, ent, ent + 144, ent + 72) in
+       let rc = ssd_read_ref_record(b1, 10112, ent, ent + 144, ent + 72) in
        let z_sz = rc == 0 ? buf_set_u64(b1, ent + 304, buf_u64(b1, 3040)) : 0 in
        let z1 = rc == 0 ? buf_set_u64(b1, 2176, cnt + 1) : 0 in
        b1)) : b);
 
 effect(mmap, openat, fstat, getdents64, read, close)
-fn cref_inner_loop(b:int, _k:int) -> int =
+fn ssd_cref_inner_loop(b:int, _k:int) -> int =
   (buf_u64(b, 2272) != 0 || buf_u64(b, 2264) != 0) ? b :
   (let n2 = sys_getdents64(buf_u64(b, 2232), b + 49152, 16384) in
    n2 <= 0 ? ((buf_set_u64(b, 2264, 1) & 0) + b) :
    (let z0 = buf_set_u64(b, 2240, n2) in
     let z1 = buf_set_u64(b, 2248, 0) in
     let z2 = buf_set_u64(b, 2264, 0) in
-    let b1 = (z0 >= 0 && z1 >= 0 && z2 >= 0) ? iterate(cref_inner_entry, 512, b) : b in
+    let b1 = (z0 >= 0 && z1 >= 0 && z2 >= 0) ? iterate(ssd_cref_inner_entry, 512, b) : b in
     b1));
 
 effect(mmap, openat, fstat, getdents64, read, close)
-fn cref_outer_entry(b:int, _k:int) -> int =
+fn ssd_cref_outer_entry(b:int, _k:int) -> int =
   let stop1 = buf_u64(b, 2256) in
   let pos1 = buf_u64(b, 2224) in
   let n1 = buf_u64(b, 2216) in
@@ -1017,29 +1017,29 @@ fn cref_outer_entry(b:int, _k:int) -> int =
       let sfd = sys_openat(-100, b1 + 11136, 720896, 0) in
       sfd < 0 ? b1 :
       (let z1 = buf_set_u64(b1, 2232, sfd) + buf_set_u64(b1, 2264, 0) in
-       let b2 = iterate(cref_inner_loop, 64, b1) + (z1 & 0) in
+       let b2 = iterate(ssd_cref_inner_loop, 64, b1) + (z1 & 0) in
        let cl = sys_close(sfd) in
        b2)) : b);
 
 effect(mmap, openat, fstat, getdents64, read, close)
-fn cref_outer_loop(b:int, _k:int) -> int =
+fn ssd_cref_outer_loop(b:int, _k:int) -> int =
   (buf_u64(b, 2272) != 0) ? b :
   (let n1 = sys_getdents64(buf_u64(b, 2208), b + 32768, 16384) in
    n1 <= 0 ? b :
    (let z0 = (buf_set_u64(b, 2216, n1) & 0) in
     let z1 = (buf_set_u64(b, 2224, 0) & 0) in
     let z2 = (buf_set_u64(b, 2256, 0) & 0) in
-    let b1 = (z0 >= 0 && z1 >= 0 && z2 >= 0) ? iterate(cref_outer_entry, 512, b) : b in
+    let b1 = (z0 >= 0 && z1 >= 0 && z2 >= 0) ? iterate(ssd_cref_outer_entry, 512, b) : b in
     b1));
 
 effect(mmap, openat, fstat, getdents64, read, close)
-fn collect_refs(b:int, store:int) -> int =
+fn ssd_collect_refs(b:int, store:int) -> int =
   let z0 = (buf_set_u64(b, 2176, 0) & 0) + (buf_set_u64(b, 2272, 0) & 0) in
   let b1 = (z0 & 0) + (build_path4(b, 10624, store, 16406, 0, 0)) in
   let rfd = sys_openat(-100, b1 + 10624, 720896, 0) in
   rfd < 0 ? -1 :
   (let z1 = (buf_set_u64(b1, 2208, rfd) & 0) in
-   let b2 = iterate(cref_outer_loop, 64, b1) + (z1 & 0) in
+   let b2 = iterate(ssd_cref_outer_loop, 64, b1) + (z1 & 0) in
    let cl = sys_close(rfd) in
    buf_u64(b2, 2272));
 
@@ -1111,7 +1111,7 @@ fn cs_copy_back(b:int, k:int) -> int =
   copy320_fast(b, 6553600 + k * 320, 4784128 + k * 320);
 
 effect(mmap)
-fn sort_refs_by_name(b:int) -> int =
+fn ssd_sort_refs_by_name(b:int) -> int =
   let cnt = buf_u64(b, 2176) in
   cnt <= 1 ? b :
   (let b0 = iterate(cs_init_step, cnt, b) in
@@ -1181,47 +1181,47 @@ fn init_pool_10(b:int) -> int =
   b + (z & 0);
 
 effect(mmap)
-fn init_pool_11(b:int) -> int =
+fn ssd_init_pool_11(b:int) -> int =
   let z = buf_set_byte(b, 17298, 101) + buf_set_byte(b, 17299, 100) + buf_set_byte(b, 17300, 34) + buf_set_byte(b, 17301, 58) + (buf_set_u64(b, 17303, 7521960708865597996) & 0) + buf_set_byte(b, 17311, 97) + buf_set_byte(b, 17312, 110) + buf_set_byte(b, 17313, 103) + buf_set_byte(b, 17314, 101) + buf_set_byte(b, 17315, 100) + buf_set_byte(b, 17316, 34) + buf_set_byte(b, 17317, 58) + (buf_set_u64(b, 17319, 7160557803799718946) & 0) + (buf_set_u64(b, 17327, 4189020990097744232) & 0) + buf_set_byte(b, 17336, 125) + buf_set_byte(b, 17337, 10) + (buf_set_u64(b, 17339, 8319683848551211643) & 0) + (buf_set_u64(b, 17347, 5999150255095036450) & 0) + (buf_set_u64(b, 17355, 4848490338686288735) & 0) + buf_set_byte(b, 17363, 84) + buf_set_byte(b, 17364, 34) + buf_set_byte(b, 17365, 44) in
   b + (z & 0);
 
 effect(mmap)
-fn init_pool_12(b:int) -> int =
+fn ssd_init_pool_12(b:int) -> int =
   let z = (buf_set_u64(b, 17366, 2480479963308454690) & 0) + buf_set_byte(b, 17374, 58) + buf_set_byte(b, 17375, 34) + (buf_set_u64(b, 17377, 7162254444797766690) & 0) + (buf_set_u64(b, 17385, 3630297619368273268) & 0) + buf_set_byte(b, 17393, 53) + buf_set_byte(b, 17394, 54) + buf_set_byte(b, 17395, 34) + buf_set_byte(b, 17396, 58) + buf_set_byte(b, 17397, 34) + (buf_set_u64(b, 17399, 7022647164134370338) & 0) + (buf_set_u64(b, 17407, 3906083645759381356) & 0) + buf_set_byte(b, 17415, 34) + buf_set_byte(b, 17416, 58) + buf_set_byte(b, 17417, 34) + (buf_set_u64(b, 17419, 8030040672899836962) & 0) + buf_set_byte(b, 17427, 115) + buf_set_byte(b, 17428, 101) + buf_set_byte(b, 17429, 100) + buf_set_byte(b, 17430, 95) + buf_set_byte(b, 17431, 115) + buf_set_byte(b, 17432, 104) in
   b + (z & 0);
 
 effect(mmap)
-fn init_pool_13(b:int) -> int =
+fn ssd_init_pool_13(b:int) -> int =
   let z = buf_set_byte(b, 17433, 97) + buf_set_byte(b, 17434, 50) + buf_set_byte(b, 17435, 53) + buf_set_byte(b, 17436, 54) + buf_set_byte(b, 17437, 34) + buf_set_byte(b, 17438, 58) + buf_set_byte(b, 17439, 34) + (buf_set_u64(b, 17441, 7022647164134370338) & 0) + (buf_set_u64(b, 17449, 7526464300021669740) & 0) + buf_set_byte(b, 17457, 97) + buf_set_byte(b, 17458, 50) + buf_set_byte(b, 17459, 53) + buf_set_byte(b, 17460, 54) + buf_set_byte(b, 17461, 34) + buf_set_byte(b, 17462, 58) + buf_set_byte(b, 17463, 34) + (buf_set_u64(b, 17465, 8030040672899836962) & 0) + (buf_set_u64(b, 17473, 6874579300446922099) & 0) + (buf_set_u64(b, 17481, 4188970205514393715) & 0) + buf_set_byte(b, 17489, 34) + (buf_set_u64(b, 17491, 2482445941771608620) & 0) + buf_set_byte(b, 17499, 58) in
   b + (z & 0);
 
 effect(mmap)
-fn init_pool_14(b:int) -> int =
+fn ssd_init_pool_14(b:int) -> int =
   let z = buf_set_byte(b, 17500, 91) + buf_set_byte(b, 17502, 93) + buf_set_byte(b, 17503, 125) + buf_set_byte(b, 17504, 10) + (buf_set_u64(b, 17506, 8319683848551211643) & 0) + (buf_set_u64(b, 17514, 2469738726148946466) & 0) + (buf_set_u64(b, 17522, 7813572100839645740) & 0) + buf_set_byte(b, 17530, 34) + buf_set_byte(b, 17531, 58) + buf_set_byte(b, 17532, 34) + (buf_set_u64(b, 17534, 4189022128297484923) & 0) + (buf_set_u64(b, 17543, 7863911818931937836) & 0) + (buf_set_u64(b, 17551, 8386653730491229295) & 0) + buf_set_byte(b, 17559, 117) + buf_set_byte(b, 17560, 97) + buf_set_byte(b, 17561, 108) + buf_set_byte(b, 17562, 34) + buf_set_byte(b, 17563, 58) + buf_set_byte(b, 17564, 34) + buf_set_byte(b, 17566, 44) + buf_set_byte(b, 17567, 34) + buf_set_byte(b, 17568, 111) in
   b + (z & 0);
 
 effect(mmap)
-fn init_pool_15(b:int) -> int =
+fn ssd_init_pool_15(b:int) -> int =
   let z = (buf_set_u64(b, 17569, 2478216063309455984) & 0) + (buf_set_u64(b, 17577, 7809652371581116972) & 0) + buf_set_byte(b, 17585, 34) + buf_set_byte(b, 17586, 58) + buf_set_byte(b, 17587, 34) + (buf_set_u64(b, 17589, 7215393472590586412) & 0) + (buf_set_u64(b, 17597, 8386653730491231333) & 0) + buf_set_byte(b, 17605, 117) + buf_set_byte(b, 17606, 97) + buf_set_byte(b, 17607, 108) + buf_set_byte(b, 17608, 34) + buf_set_byte(b, 17609, 58) + buf_set_byte(b, 17610, 34) + (buf_set_u64(b, 17612, 8030040672899836962) & 0) + buf_set_byte(b, 17620, 115) + buf_set_byte(b, 17621, 101) + buf_set_byte(b, 17622, 100) + buf_set_byte(b, 17623, 34) + buf_set_byte(b, 17624, 58) + buf_set_byte(b, 17625, 34) + buf_set_byte(b, 17627, 34) + buf_set_byte(b, 17628, 125) + buf_set_byte(b, 17630, 123) + buf_set_byte(b, 17631, 34) + buf_set_byte(b, 17632, 115) + buf_set_byte(b, 17633, 116) + buf_set_byte(b, 17634, 97) + buf_set_byte(b, 17635, 116) + buf_set_byte(b, 17636, 117) in
   b + (z & 0);
 
 effect(mmap)
-fn init_pool_16(b:int) -> int =
+fn ssd_init_pool_16(b:int) -> int =
   let z = (buf_set_u64(b, 17637, 6865527917837427315) & 0) + (buf_set_u64(b, 17645, 3180196960683249475) & 0) + (buf_set_u64(b, 17653, 2482725213296354082) & 0) + buf_set_byte(b, 17661, 58) + buf_set_byte(b, 17662, 34) + (buf_set_u64(b, 17664, 7954890079638531106) & 0) + buf_set_byte(b, 17672, 116) + buf_set_byte(b, 17673, 34) + buf_set_byte(b, 17674, 58) + buf_set_byte(b, 17675, 34) + (buf_set_u64(b, 17677, 6874011948500003874) & 0) + buf_set_byte(b, 17685, 114) + buf_set_byte(b, 17686, 111) + buf_set_byte(b, 17687, 111) + buf_set_byte(b, 17688, 116) + buf_set_byte(b, 17689, 34) + buf_set_byte(b, 17690, 58) + buf_set_byte(b, 17691, 34) + (buf_set_u64(b, 17693, 8026097854317734946) & 0) + buf_set_byte(b, 17701, 108) + buf_set_byte(b, 17702, 115) + buf_set_byte(b, 17703, 34) in
   b + (z & 0);
 
 effect(mmap)
-fn init_pool_17(b:int) -> int =
+fn ssd_init_pool_17(b:int) -> int =
   let z = buf_set_byte(b, 17704, 58) + (buf_set_u64(b, 17706, 8319683848551211643) & 0) + (buf_set_u64(b, 17714, 5928237123946822178) & 0) + (buf_set_u64(b, 17722, 2469174749784981833) & 0) + (buf_set_u64(b, 17730, 7813572100839645740) & 0) + buf_set_byte(b, 17738, 115) + buf_set_byte(b, 17739, 34) + buf_set_byte(b, 17740, 58) + (buf_set_u64(b, 17742, 8241417329497612844) & 0) + buf_set_byte(b, 17750, 111) + buf_set_byte(b, 17751, 111) + buf_set_byte(b, 17752, 116) + buf_set_byte(b, 17753, 34) + buf_set_byte(b, 17754, 58) + buf_set_byte(b, 17755, 34) + (buf_set_u64(b, 17757, 3833233334081825826) & 0) + buf_set_byte(b, 17765, 54) + buf_set_byte(b, 17766, 115) + buf_set_byte(b, 17767, 117) + buf_set_byte(b, 17768, 109) + buf_set_byte(b, 17769, 115) + buf_set_byte(b, 17770, 95) in
   b + (z & 0);
 
 effect(mmap)
-fn init_pool_18(b:int) -> int =
+fn ssd_init_pool_18(b:int) -> int =
   let z = (buf_set_u64(b, 17771, 4188970205514393715) & 0) + buf_set_byte(b, 17779, 34) + (buf_set_u64(b, 17781, 7953758699403750434) & 0) + (buf_set_u64(b, 17789, 7306085894352759156) & 0) + (buf_set_u64(b, 17797, 3906083645759381368) & 0) + buf_set_byte(b, 17805, 34) + buf_set_byte(b, 17806, 58) + buf_set_byte(b, 17807, 34) + buf_set_byte(b, 17809, 34) + buf_set_byte(b, 17810, 125) + buf_set_byte(b, 17811, 10) + buf_set_byte(b, 17813, 112) + buf_set_byte(b, 17814, 97) + buf_set_byte(b, 17815, 114) + buf_set_byte(b, 17816, 101) + buf_set_byte(b, 17817, 110) + buf_set_byte(b, 17818, 116) + buf_set_byte(b, 17819, 58) + buf_set_byte(b, 17821, 10) + buf_set_byte(b, 17822, 116) + buf_set_byte(b, 17823, 114) + buf_set_byte(b, 17824, 101) + buf_set_byte(b, 17825, 101) + buf_set_byte(b, 17826, 58) + (buf_set_u64(b, 17828, 8317145080380617482) & 0) + buf_set_byte(b, 17836, 58) + buf_set_byte(b, 17838, 10) + buf_set_byte(b, 17840, 115) + buf_set_byte(b, 17841, 121) in
   b + (z & 0);
 
 effect(mmap)
-fn init_pool_19(b:int) -> int =
+fn ssd_init_pool_19(b:int) -> int =
   let z = (buf_set_u64(b, 17842, 7237123013449048685) & 0) + (buf_set_u64(b, 17850, 3630297617925500021) & 0) + (buf_set_u64(b, 17858, 8313477139748435509) & 0) + (buf_set_u64(b, 17866, 8746563554732302696) & 0) + buf_set_byte(b, 17874, 116) + buf_set_byte(b, 17875, 101) + buf_set_byte(b, 17876, 115) + buf_set_byte(b, 17877, 10) + buf_set_byte(b, 17879, 32) + buf_set_byte(b, 17880, 32) + buf_set_byte(b, 17882, 114) + buf_set_byte(b, 17883, 111) + buf_set_byte(b, 17884, 111) + buf_set_byte(b, 17885, 116) in
   b + (z & 0);
 
@@ -1238,15 +1238,15 @@ fn init_pool(b:int) -> int =
   let p8 = init_pool_8(p7) in
   let p9 = init_pool_9(p8) in
   let p10 = init_pool_10(p9) in
-  let p11 = init_pool_11(p10) in
-  let p12 = init_pool_12(p11) in
-  let p13 = init_pool_13(p12) in
-  let p14 = init_pool_14(p13) in
-  let p15 = init_pool_15(p14) in
-  let p16 = init_pool_16(p15) in
-  let p17 = init_pool_17(p16) in
-  let p18 = init_pool_18(p17) in
-  let p19 = init_pool_19(p18) in
+  let p11 = ssd_init_pool_11(p10) in
+  let p12 = ssd_init_pool_12(p11) in
+  let p13 = ssd_init_pool_13(p12) in
+  let p14 = ssd_init_pool_14(p13) in
+  let p15 = ssd_init_pool_15(p14) in
+  let p16 = ssd_init_pool_16(p15) in
+  let p17 = ssd_init_pool_17(p16) in
+  let p18 = ssd_init_pool_18(p17) in
+  let p19 = ssd_init_pool_19(p18) in
   p19;
 
 // ---- Phase 3.1: Merkle-DAG, Structured Conflict Diff, Manifest Materialization ----
@@ -1324,7 +1324,7 @@ effect(mmap, openat, fstat, read, close)
 fn read_file_into(b:int, path_off:int, dst_off:int, cap:int) -> int =
   let fd = openat_ro_nf(b, path_off) in
   fd < 0 ? -1 :
-  (let sz = fstat_size(b, fd) in
+  (let sz = ssd_fstat_size(b, fd) in
    (sz < 0 || sz > cap) ? (let c0 = sys_close(fd) in -1) :
    (let nr = sz > 0 ? read_all(b, fd, dst_off, sz) : 0 in
     let c0 = sys_close(fd) in
@@ -1333,7 +1333,7 @@ fn read_file_into(b:int, path_off:int, dst_off:int, cap:int) -> int =
 // Read current object bytes into G_ACT (2359296) given act_sha_hex at 13184
 effect(mmap, openat, fstat, read, close)
 fn load_actual_obj(b:int, store:int) -> int =
-  let b1 = make_shard2(b, 13704, 13184) in
+  let b1 = ssd_make_shard2(b, 13704, 13184) in
   let b2 = make_sha_file(b1, 12672, 13184, 16697) in
   let b3 = build_path4(b2, 8704, store, 16398, 13704, 12672) in
   read_file_into(b3, 8704, 2359296, 1048576);
@@ -1358,9 +1358,9 @@ fn cmd_cas_put(b:int) -> int =
     (let symlen = slen_at(b5, 8500000, 256) in
      let b6 = sha256_hex_at(b5, 8500000, symlen, 12800) in
      let b7 = sha256_hex_at(b6, 262144, prop_len, 12928) in
-     let b8 = compute_sig_sha(b7, 262144, prop_len, 13056) in
-     let b9 = make_shard2(b8, 13696, 12800) in
-     let b10 = make_shard2(b9, 13704, 12928) in
+     let b8 = ssd_compute_sig_sha(b7, 262144, prop_len, 13056) in
+     let b9 = ssd_make_shard2(b8, 13696, 12800) in
+     let b10 = ssd_make_shard2(b9, 13704, 12928) in
      let b11 = build_path4(b10, 10624, 8192, 16398, 13704, 0) in
      let b12 = build_path4(b11, 11136, 8192, 16406, 13696, 0) in
      let b13 = build_path4(b12, 11648, 8192, 16411, 13696, 0) in
@@ -1368,11 +1368,11 @@ fn cmd_cas_put(b:int) -> int =
        (let e = emit_err(b13, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) :
      (let b14 = make_sha_file(b13, 12672, 12800, 16702) in
       let b15 = build_path4(b14, 9600, 8192, 16411, 13696, 12672) in
-      acquire_lease(b15, 9600) != 0 ?
+      ssd_acquire_lease(b15, 9600) != 0 ?
         (let e = emit_err(b15, 16770, 8500000, 16844) in (e >= 0 ? 3 : 3)) :
       (let b16 = make_sha_file(b15, 12672, 12800, 16551) in
        let b17 = build_path4(b16, 10112, 8192, 16406, 13696, 12672) in
-       let has_prev = read_ref_record(b17, 10112, 13184, 13440, 13312) == 0 ? 1 : 0 in
+       let has_prev = ssd_read_ref_record(b17, 10112, 13184, 13440, 13312) == 0 ? 1 : 0 in
        let prev_str = has_prev != 0 ? 13184 : 16683 in
        seq_at(b17, 15104, prev_str, 128) == 0 ?
          // SAME-SYMBOL COLLISION -> emit deterministic structured conflict diff JSON!
@@ -1454,11 +1454,11 @@ fn cmd_diff(b:int) -> int =
    (let symlen = slen_at(b3, 8500000, 256) in
     let b4 = sha256_hex_at(b3, 8500000, symlen, 12800) in
     let b5 = sha256_hex_at(b4, 262144, prop_len, 12928) in
-    let b6 = compute_sig_sha(b5, 262144, prop_len, 13056) in
-    let b7 = make_shard2(b6, 13696, 12800) in
+    let b6 = ssd_compute_sig_sha(b5, 262144, prop_len, 13056) in
+    let b7 = ssd_make_shard2(b6, 13696, 12800) in
     let b8 = make_sha_file(b7, 12672, 12800, 16551) in
     let b9 = build_path4(b8, 10112, 8192, 16406, 13696, 12672) in
-    let has_prev = read_ref_record(b9, 10112, 13184, 13440, 13312) == 0 ? 1 : 0 in
+    let has_prev = ssd_read_ref_record(b9, 10112, 13184, 13440, 13312) == 0 ? 1 : 0 in
     let act_len = has_prev != 0 ? load_actual_obj(b9, 8192) : 0 in
     let al_ok = act_len >= 0 ? act_len : 0 in
     let abi_ch = (has_prev == 0 || seq_at(b9, 13312, 13056, 65) == 0) ? 1 : 0 in
@@ -1556,12 +1556,12 @@ fn idx_emit_row(b:int, i:int) -> int =
   // Phase 3.9: use cached object size from ref record (ent+304); fallback to openat+fstat+close for legacy 3-col refs
   let c_sz = buf_u64(b1, ent + 304) in
   let b4 = c_sz >= 0 ? b1 :
-    (let b2 = make_shard2(b1, 13704, ent) in
+    (let b2 = ssd_make_shard2(b1, 13704, ent) in
      let b3 = make_sha_file(b2, 12672, ent, 16697) in
      build_path4(b3, 8704, 8192, 16398, 13704, 12672)) in
   let sz = c_sz >= 0 ? c_sz :
     (let fd = openat_ro_nf(b4, 8704) in
-     fd >= 0 ? (let s = fstat_size(b4, fd) in let c0 = sys_close(fd) in s) : 0) in
+     fd >= 0 ? (let s = ssd_fstat_size(b4, fd) in let c0 = sys_close(fd) in s) : 0) in
   let sz_ok = sz >= 0 ? sz : 0 in
   let p1 = buf_app_bytes(b4, 3407872, pos, sym_off, symlen, 1048000) in
   let p2 = buf_app_u8(b4, 3407872, p1, 9, 1048000) in
@@ -1655,16 +1655,16 @@ fn cmd_dag_commit(b:int) -> int =
      (let e = emit_err(b1, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) :
    // Resolve parent (default: read HEAD if exists else NONE)
    (let b_hd = build_path4(b1, 10112, 8192, 16688, 0, 0) in
-    let hlen = read_small_file(b_hd, 10112, 13840, 80) in
+    let hlen = ssd_read_small_file(b_hd, 10112, 13840, 80) in
     let b_p0 = (hlen >= 64) ?
       (let z = buf_set_byte(b_hd, 13840 + 64, 0) in b_hd + (z & 0)) :
       (let p0 = buf_app_cstr(b_hd, 13840, 0, 16683, 64) in
        let z = buf_set_byte(b_hd, 13840 + p0, 0) in b_hd + (z & 0)) in
     let b_p = (argc >= 5 && (let bx = copy_argv(b_p0, 3, 12672) in seq_at(bx, 12672, 16674, 16) != 0)) ?
       copy_argv(b_p0, 4, 13840) : b_p0 in
-    collect_refs(b_p, 8192) != 0 ?
+    ssd_collect_refs(b_p, 8192) != 0 ?
       (let e = emit_err(b_p, 16783, 8192, 16820) in (e >= 0 ? 1 : 1)) :
-    (let b2 = sort_refs_by_name(b_p) in
+    (let b2 = ssd_sort_refs_by_name(b_p) in
      let cnt = buf_u64(b2, 2176) in
      let z0 = (buf_set_u64(b2, 2504, 0) & 0) in
      let b3 = (z0 & 0) + ((cnt > 0) ? (iterate(snap_emit_row, cnt, b2)) : (b2)) in
@@ -1730,7 +1730,7 @@ fn cmd_dag_commit(b:int) -> int =
 
 // materialize <store> <out_dir> [--json]
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
-fn cmd_materialize(b:int) -> int =
+fn ssd_cmd_materialize(b:int) -> int =
   let argc = cli_argc() in
   argc < 4 ? (let e = emit_err(b, 16788, 16629, 16854) in (e >= 0 ? 2 : 2)) :
   (let b1 = copy_argv(b, 2, 8192) in
@@ -1754,10 +1754,10 @@ fn cmd_materialize(b:int) -> int =
        ((buf_set_u64(b_rt, 3096, rhit) & 0) + b_rt)) :
       ((buf_set_u64(b2, 3096, 0) & 0) + b2) in
     let fast_ok = buf_u64(b_ri, 3096) in
-    let fb_err = fast_ok == 1 ? 0 : collect_refs(b_ri, 8192) in
+    let fb_err = fast_ok == 1 ? 0 : ssd_collect_refs(b_ri, 8192) in
     fb_err != 0 ?
       (let e = emit_err(b_ri, 16783, 8192, 16820) in (e >= 0 ? 1 : 1)) :
-    (let b3 = fast_ok == 1 ? b_ri : sort_refs_by_name(b_ri) in
+    (let b3 = fast_ok == 1 ? b_ri : ssd_sort_refs_by_name(b_ri) in
      let cnt = buf_u64(b3, 2176) in
      // 1. Canonical snapshot merkle root (skip redundant SHA-256 when byte-identical to TREE_HEAD snapshot)
      let z0 = fast_ok == 1 ? 0 : buf_set_u64(b3, 2504, 0) in
@@ -1780,7 +1780,7 @@ fn cmd_materialize(b:int) -> int =
     (let z_nul = buf_set_byte(b6, 13968 + 64, 0) in
      let b_mc = (z_nul & 0) + (make_sha_file(b6, 12672, 13968, 19564)) in
      let b_mp = build_path4(b_mc, 11648, 8192, 16693, 12672, 0) in
-     let mc_len = snap_hit == 1 ? read_small_file(b_mp, 11648, 14480, 160) : -1 in
+     let mc_len = snap_hit == 1 ? ssd_read_small_file(b_mp, 11648, 14480, 160) : -1 in
      let mc_hit = mc_len == 130 ? 1 : 0 in
      let b_c1 = mc_hit == 1 ? bslice_move_n(b_mp, 14224, b_mp, 14480, 64) : b_mp in
      let b_c2 = mc_hit == 1 ? bslice_move_n(b_c1, 14352, b_c1, 14480 + 65, 64) : b_c1 in
@@ -1788,7 +1788,7 @@ fn cmd_materialize(b:int) -> int =
      // Check pre-computed SHA256SUMS digest (.scache, 82 B with integrity tag) from dag-commit when cold
      let b_sc = (z_c & 0) + ((snap_hit == 1 && mc_hit == 0) ? (make_sha_file(b_c2, 12672, 13968, 19576)) : (b_c2)) in
      let b_sp2 = (snap_hit == 1 && mc_hit == 0) ? build_path4(b_sc, 10624, 8192, 16693, 12672, 0) : b_sc in
-     let sc_len = (snap_hit == 1 && mc_hit == 0) ? read_small_file(b_sp2, 10624, 14480, 100) : -1 in
+     let sc_len = (snap_hit == 1 && mc_hit == 0) ? ssd_read_small_file(b_sp2, 10624, 14480, 100) : -1 in
      let sc_fmt = (sc_len == 82 && buf_byte(b_sp2, 14480 + 64) == 10 && buf_byte(b_sp2, 14480 + 81) == 10) ? 1 : 0 in
      let b_stg = sc_fmt == 1 ? scache_compute_tag(b_sp2, 13968, 14480, 14600) : b_sp2 in
      let sc_ok = (sc_fmt == 1 && memeq_fast(b_stg, 14480 + 65, 14600, 16) == 1) ? 1 : 0 in
@@ -2447,10 +2447,10 @@ effect(mmap, openat, fstat, getdents64, read, write, close)
 fn serve_query_sym(b:int) -> int =
   let symlen = slen_at(b, 8500000, 256) in
   let b6 = sha256_hex_at(b, 8500000, symlen, 12800) in
-  let b9 = make_shard2(b6, 13696, 12800) in
+  let b9 = ssd_make_shard2(b6, 13696, 12800) in
   let b16 = make_sha_file(b9, 12672, 12800, 16551) in
   let b17 = build_path4(b16, 10112, 8192, 16406, 13696, 12672) in
-  let has = read_ref_record(b17, 10112, 13184, 13440, 13312) == 0 ? 1 : 0 in
+  let has = ssd_read_ref_record(b17, 10112, 13184, 13440, 13312) == 0 ? 1 : 0 in
   let bo = out_reset(b17) in
   has == 0 ?
     (let bo1 = p33_lit_q_miss(bo) in
@@ -2560,9 +2560,9 @@ fn serve_cas_put(b:int) -> int =
   (let symlen = slen_at(b, 8500000, 256) in
    let b6 = sha256_hex_at(b, 8500000, symlen, 12800) in
    let b7 = sha256_hex_at(b6, 262144, prop_len, 12928) in
-   let b8 = compute_sig_sha(b7, 262144, prop_len, 13056) in
-   let b9 = make_shard2(b8, 13696, 12800) in
-   let b10 = make_shard2(b9, 13704, 12928) in
+   let b8 = ssd_compute_sig_sha(b7, 262144, prop_len, 13056) in
+   let b9 = ssd_make_shard2(b8, 13696, 12800) in
+   let b10 = ssd_make_shard2(b9, 13704, 12928) in
    let b11 = build_path4(b10, 10624, 8192, 16398, 13704, 0) in
    let b12 = build_path4(b11, 11136, 8192, 16406, 13696, 0) in
    let b13 = build_path4(b12, 11648, 8192, 16411, 13696, 0) in
@@ -2570,11 +2570,11 @@ fn serve_cas_put(b:int) -> int =
      (let e = emit_err(b13, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) :
    (let b14 = make_sha_file(b13, 12672, 12800, 16702) in
     let b15 = build_path4(b14, 9600, 8192, 16411, 13696, 12672) in
-    acquire_lease(b15, 9600) != 0 ?
+    ssd_acquire_lease(b15, 9600) != 0 ?
       (let e = emit_err(b15, 16770, 8500000, 16844) in (e >= 0 ? 3 : 3)) :
     (let b16 = make_sha_file(b15, 12672, 12800, 16551) in
      let b17 = build_path4(b16, 10112, 8192, 16406, 13696, 12672) in
-     let has_prev = read_ref_record(b17, 10112, 13184, 13440, 13312) == 0 ? 1 : 0 in
+     let has_prev = ssd_read_ref_record(b17, 10112, 13184, 13440, 13312) == 0 ? 1 : 0 in
      let prev_str = has_prev != 0 ? 13184 : 16683 in
      seq_at(b17, 15104, prev_str, 128) == 0 ?
        (let ul = sys_unlink(b17 + 9600) in
@@ -2651,7 +2651,7 @@ fn serve_cas_put(b:int) -> int =
         0)))))));
 
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
-fn serve_one_step(b:int, iter_i:int) -> int =
+fn ssd_serve_one_step(b:int, iter_i:int) -> int =
   buf_u64(b, 2756) != 0 ? b :
   (let n = serve_read_line(b) in
    n < 0 ? (let z = (buf_set_u64(b, 2756, 1) & 0) in b + (z & 0)) :
@@ -3165,9 +3165,9 @@ fn a3_load_store_refs(b:int, store:int) -> int =
   load_refs_index(b, store) == 0 ?
     (let _w = (buf_set_u64(b, 3200, 1) & 0) in buf_u64(b, 2176)) :
     (let z0 = (buf_set_u64(b, 3200, 0) & 0) in
-     let cr = collect_refs(b, store) in
+     let cr = ssd_collect_refs(b, store) in
      cr != 0 ? -1 :
-       (let b2 = sort_refs_by_name(b) in
+       (let b2 = ssd_sort_refs_by_name(b) in
         let cnt = buf_u64(b2, 2176) in
         let rb = cnt > 0 ? a3_rebuild_refs_index(b2, store, cnt) : 0 in
         cnt));
@@ -3579,7 +3579,7 @@ fn cmd_serve(b:int) -> int =
    let z = (buf_set_u64(b1, 2748, do_sync) & 0) + (buf_set_u64(b1, 2756, 0) & 0) in
    ensure_dag_dirs(b1, 8192) != 0 ?
      (let e = emit_err(b1, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) :
-     (let b2 = iterate(serve_one_step, 100000, b1) in b2 >= 0 ? 0 : 0));
+     (let b2 = iterate(ssd_serve_one_step, 100000, b1) in b2 >= 0 ? 0 : 0));
 
 // ===========================================================================
 // CONTOUR 1: Transactional OCC Write Engine (lease|commit|batch-commit|gc)
@@ -3629,14 +3629,14 @@ fn append_file_sync(b:int, path_off:int, data_off:int, len:int, do_sync:int) -> 
 //   3432=paren, 3440=brace, 3448=brack, 3456=in_str, 3464=in_cmt, 3472=esc,
 //   3480=err, 3488=src_off, 3496=fn_cnt, 3504=arrow_cnt, 3512=in_eff, 3520=src_len, 3528=eff_chars
 effect(mmap)
-fn is_id_ch(c:int) -> int =
+fn ssd_is_id_ch(c:int) -> int =
   ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57) || c == 95) ? 1 : 0;
 
-fn is_eff_ch(c:int) -> int =
-  (is_id_ch(c) != 0 || c == 44 || c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
+fn ssd_is_eff_ch(c:int) -> int =
+  (ssd_is_id_ch(c) != 0 || c == 44 || c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
 
 effect(mmap)
-fn ver_step(b:int, i:int) -> int =
+fn ssd_ver_step(b:int, i:int) -> int =
   let err = buf_u64(b, 3480) in
   err != 0 ? b :
   (let off = buf_u64(b, 3488) in
@@ -3652,7 +3652,7 @@ fn ver_step(b:int, i:int) -> int =
    let esc = buf_u64(b, 3472) in
    let in_eff = buf_u64(b, 3512) in
    let z_tok = (in_cmt != 0 || in_str != 0 || in_eff != 0) ? 0 :
-    (let prev_ok = (i == 0 || is_id_ch(buf_byte(b, off + i - 1)) == 0) ? 1 : 0 in
+    (let prev_ok = (i == 0 || ssd_is_id_ch(buf_byte(b, off + i - 1)) == 0) ? 1 : 0 in
      let z_fn = (prev_ok == 1 && i + 2 < slen && c == 102 &&
                  buf_byte(b, off + i + 1) == 110 &&
                  (buf_byte(b, off + i + 2) == 32 || buf_byte(b, off + i + 2) == 9)) ?
@@ -3676,8 +3676,8 @@ fn ver_step(b:int, i:int) -> int =
             ((buf_u64(b, 3528) <= 0 ? buf_set_u64(b, 3480, 6) : 0) +
              buf_set_u64(b, 3512, 0) + buf_set_u64(b, 3528, 0) +
              (buf_u64(b, 3432) <= 0 ? buf_set_u64(b, 3480, 2) : buf_set_u64(b, 3432, buf_u64(b, 3432) - 1))) :
-           (is_eff_ch(c) == 0 ? buf_set_u64(b, 3480, 5) :
-            (is_id_ch(c) != 0 ? buf_set_u64(b, 3528, buf_u64(b, 3528) + 1) : 0))) :
+           (ssd_is_eff_ch(c) == 0 ? buf_set_u64(b, 3480, 5) :
+            (ssd_is_id_ch(c) != 0 ? buf_set_u64(b, 3528, buf_u64(b, 3528) + 1) : 0))) :
          (in_eff == 1 && c == 40 ?
             (buf_set_u64(b, 3512, 2) + buf_set_u64(b, 3528, 0) + buf_set_u64(b, 3432, buf_u64(b, 3432) + 1)) :
           (c == 47 && i + 1 < slen && buf_byte(b, off + i + 1) == 47 ? buf_set_u64(b, 3464, 1) :
@@ -3734,10 +3734,10 @@ fn ver_step8(b:int, g:int) -> int =
        (let x1 = q ^ 723401728380766730 in
         ((((q - 72340172838076673) & (q ^ -1)) | ((x1 - 72340172838076673) & (x1 ^ -1))) & -9187201950435737472) != 0 ? 1 : 0) : 1) in
    sp == 0 ? b :
-   ver_step(ver_step(ver_step(ver_step(ver_step(ver_step(ver_step(ver_step(b, i), i + 1), i + 2), i + 3), i + 4), i + 5), i + 6), i + 7));
+   ssd_ver_step(ssd_ver_step(ssd_ver_step(ssd_ver_step(ssd_ver_step(ssd_ver_step(ssd_ver_step(ssd_ver_step(b, i), i + 1), i + 2), i + 3), i + 4), i + 5), i + 6), i + 7));
 
 effect(mmap)
-fn verify_gs_source(b:int, src_off:int, len:int) -> int =
+fn ssd_verify_gs_source(b:int, src_off:int, len:int) -> int =
   len <= 0 ? -1 :
   (let z = buf_set_u64(b, 3432, 0) + buf_set_u64(b, 3440, 0) + buf_set_u64(b, 3448, 0) +
            buf_set_u64(b, 3456, 0) + buf_set_u64(b, 3464, 0) + buf_set_u64(b, 3472, 0) +
@@ -3749,18 +3749,18 @@ fn verify_gs_source(b:int, src_off:int, len:int) -> int =
    let base = n8 << 3 in
    let rem = len & 7 in
    let b1 = rem > 0 ?
-     (let b_a = ver_step(b0, base) in
+     (let b_a = ssd_ver_step(b0, base) in
       rem == 1 ? b_a :
-      (let b_b = ver_step(b_a, base + 1) in
+      (let b_b = ssd_ver_step(b_a, base + 1) in
        rem == 2 ? b_b :
-       (let b_c = ver_step(b_b, base + 2) in
+       (let b_c = ssd_ver_step(b_b, base + 2) in
         rem == 3 ? b_c :
-        (let b_d = ver_step(b_c, base + 3) in
+        (let b_d = ssd_ver_step(b_c, base + 3) in
          rem == 4 ? b_d :
-         (let b_e = ver_step(b_d, base + 4) in
+         (let b_e = ssd_ver_step(b_d, base + 4) in
           rem == 5 ? b_e :
-          (let b_f = ver_step(b_e, base + 5) in
-           rem == 6 ? b_f : ver_step(b_f, base + 6))))))) : b0 in
+          (let b_f = ssd_ver_step(b_e, base + 5) in
+           rem == 6 ? b_f : ssd_ver_step(b_f, base + 6))))))) : b0 in
    (buf_u64(b1, 3480) == 0 && buf_u64(b1, 3456) == 0 && buf_u64(b1, 3512) == 0 &&
     buf_u64(b1, 3432) == 0 && buf_u64(b1, 3440) == 0 && buf_u64(b1, 3448) == 0 &&
     buf_u64(b1, 3504) >= buf_u64(b1, 3496)) ? 0 : -1);
@@ -3806,7 +3806,7 @@ fn occ_commit_core(b:int, emit_json:int, do_sync:int, prechecked:int) -> int =
   let prop_len = is_c != 0 ? buf_u64(b, meta + 16) : read_file_into(b, 14480, 262144, 1048576) in
   prop_len <= 0 ?
     (emit_json != 0 ? (let e = emit_err(b, 16783, 14480, 16820) in (e >= 0 ? 1 : 1)) : 1) :
-  ((prechecked == 0 && verify_gs_source(b, data_off, prop_len) != 0) ?
+  ((prechecked == 0 && ssd_verify_gs_source(b, data_off, prop_len) != 0) ?
     (emit_json != 0 ? (let e = emit_err(b, 21240, 14480, 21260) in (e >= 0 ? 4 : 4)) : 4) :
   ((prechecked == 0 && ensure_dag_dirs(b, 8192) != 0) ?
     (emit_json != 0 ? (let e = emit_err(b, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) : 1) :
@@ -3820,20 +3820,20 @@ fn occ_commit_core(b:int, emit_json:int, do_sync:int, prechecked:int) -> int =
       (let symlen = slen_at(b_txd, 8500000, 256) in
        let b6 = sha256_hex_at(b_txd, 8500000, symlen, 12800) in
        let b7 = sha256_hex_at(b6, data_off, prop_len, 12928) in
-       compute_sig_sha(b7, data_off, prop_len, 13056)) in
-    let b9 = make_shard2(b8, 13696, 12800) in
-    let b10 = make_shard2(b9, 13704, 12928) in
+       ssd_compute_sig_sha(b7, data_off, prop_len, 13056)) in
+    let b9 = ssd_make_shard2(b8, 13696, 12800) in
+    let b10 = ssd_make_shard2(b9, 13704, 12928) in
     let b11 = build_store_dir(b10, 10624, 16398, 7, 13704) in
     let b12 = build_store_dir(b11, 11136, 16406, 4, 13696) in
     let b13 = buf_u64(b12, 3608) != 0 ? b12 : build_store_dir(b12, 11648, 16411, 6, 13696) in
     (prechecked == 0 && ensure_shard_dirs_fast(b13, 0) != 0) ?
       (emit_json != 0 ? (let e = emit_err(b13, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) : 1) :
     (let b15 = buf_u64(b13, 3608) != 0 ? b13 : build_store_file(b13, 9600, 16411, 6, 13696, 12800, 16702, 6) in
-     (buf_u64(b13, 3608) == 0 && acquire_lease(b15, 9600) != 0) ?
+     (buf_u64(b13, 3608) == 0 && ssd_acquire_lease(b15, 9600) != 0) ?
        (emit_json != 0 ? (let e = emit_err(b15, 16770, 8500000, 16844) in (e >= 0 ? 3 : 3)) : 3) :
      (let b17 = build_store_file(b15, 10112, 16406, 4, 13696, 12800, 16551, 4) in
       let exp_none = (prechecked != 0 && seq_at(b17, 15104, 16683, 8) != 0) ? 1 : 0 in
-      let has_prev = exp_none != 0 ? 0 : (read_ref_record(b17, 10112, 13184, 13440, 13312) == 0 ? 1 : 0) in
+      let has_prev = exp_none != 0 ? 0 : (ssd_read_ref_record(b17, 10112, 13184, 13440, 13312) == 0 ? 1 : 0) in
       let prev_str = has_prev != 0 ? 13184 : 16683 in
       seq_at(b17, 15104, prev_str, 128) == 0 ?
         (let ul = buf_u64(b17, 3608) != 0 ? 0 : sys_unlink(b17 + 9600) in
@@ -3896,7 +3896,7 @@ fn occ_commit_core(b:int, emit_json:int, do_sync:int, prechecked:int) -> int =
             0) : 0))))))))));
 
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
-fn cmd_lease(b:int) -> int =
+fn ssd_cmd_lease(b:int) -> int =
   let argc = cli_argc() in
   argc < 4 ? (let e = emit_err(b, 16788, 20736, 16854) in (e >= 0 ? 2 : 2)) :
   (let b1 = copy_argv(b, 2, 8192) in
@@ -3905,18 +3905,18 @@ fn cmd_lease(b:int) -> int =
      (let e = emit_err(b2, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) :
    (let symlen = slen_at(b2, 8500000, 256) in
     let b3 = sha256_hex_at(b2, 8500000, symlen, 12800) in
-    let b4 = make_shard2(b3, 13696, 12800) in
+    let b4 = ssd_make_shard2(b3, 13696, 12800) in
     let b5 = build_path4(b4, 11136, 8192, 16406, 13696, 0) in
     let b6 = build_path4(b5, 11648, 8192, 16411, 13696, 0) in
     (mkdir_ok(b6, 11136) != 0 || mkdir_ok(b6, 11648) != 0) ?
       (let e = emit_err(b6, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) :
     (let b7 = make_sha_file(b6, 12672, 12800, 16702) in
      let b8 = build_path4(b7, 9600, 8192, 16411, 13696, 12672) in
-     acquire_lease(b8, 9600) != 0 ?
+     ssd_acquire_lease(b8, 9600) != 0 ?
        (let e = emit_err(b8, 16770, 8500000, 16844) in (e >= 0 ? 3 : 3)) :
      (let b9 = make_sha_file(b8, 12672, 12800, 16551) in
       let b10 = build_path4(b9, 10112, 8192, 16406, 13696, 12672) in
-      let has_prev = read_ref_record(b10, 10112, 13184, 13440, 13312) == 0 ? 1 : 0 in
+      let has_prev = ssd_read_ref_record(b10, 10112, 13184, 13440, 13312) == 0 ? 1 : 0 in
       let prev_str = has_prev != 0 ? 13184 : 16683 in
       let ul = sys_unlink(b10 + 9600) in
       let bo = out_reset(b10) in
@@ -3940,7 +3940,7 @@ fn cmd_occ_commit(b:int) -> int =
 
 // Pass 1: fail-closed validation of source parse/effect invariants + OCC base for ALL entries
 effect(mmap, openat, fstat, read, close)
-fn batch_val_step(b:int, i:int) -> int =
+fn ssd_batch_val_step(b:int, i:int) -> int =
   let err = buf_u64(b, 3424) in
   let argc = buf_u64(b, 3400) in
   let idx = 3 + i * 3 in
@@ -3952,9 +3952,9 @@ fn batch_val_step(b:int, i:int) -> int =
    let use_c = (i < 512 && avail >= 1048576) ? 1 : 0 in
    let dst_off = use_c != 0 ? cur : 262144 in
    let cap = 1048576 in
-   let pl0 = read_small_file(b3, 14480, dst_off, cap) in let prop_len = (pl0 >= 0 && pl0 < cap) ? pl0 : read_file_into(b3, 14480, dst_off, cap) in
+   let pl0 = ssd_read_small_file(b3, 14480, dst_off, cap) in let prop_len = (pl0 >= 0 && pl0 < cap) ? pl0 : read_file_into(b3, 14480, dst_off, cap) in
    prop_len <= 0 ? (b3 + (buf_set_u64(b3, 3424, 1) & 0)) :
-   (verify_gs_source(b3, dst_off, prop_len) != 0 ? (b3 + (buf_set_u64(b3, 3424, 4) & 0)) :
+   (ssd_verify_gs_source(b3, dst_off, prop_len) != 0 ? (b3 + (buf_set_u64(b3, 3424, 4) & 0)) :
     (let symlen = slen_at(b3, 8500000, 256) in
      let b4 = sha256_hex_at(b3, 8500000, symlen, 12800) in
      (use_c == 0 ? b4 :
@@ -3980,13 +3980,13 @@ fn batch_commit_step(b:int, i:int) -> int =
    b3 + (z & 0));
 
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
-fn cmd_batch_commit(b:int) -> int =
+fn ssd_cmd_batch_commit(b:int) -> int =
   let argc = cli_argc() in
   (argc < 6 || (((argc - 3) / 3) * 3) != (argc - 3)) ? (let e = emit_err(b, 16788, 20752, 16854) in (e >= 0 ? 2 : 2)) :
   (let b1_s = copy_argv(b, 2, 8192) in let z_sl = buf_set_u64(b1_s, 3592, slen_at(b1_s, 8192, 512)) + buf_set_u64(b1_s, 3600, sys_getpid()) in let b1 = b1_s + (z_sl & 0) in
    let n = (argc - 3) / 3 in
    let z = buf_set_u64(b1, 3400, argc) + buf_set_u64(b1, 3416, 0) + buf_set_u64(b1, 3424, 0) + buf_set_u64(b1, 3560, 9393216) + buf_set_u64(b1, 3584, 0) in
-   let bv = (z & 0) + (n > 0 ? iterate(batch_val_step, n, b1) : b1) in
+   let bv = (z & 0) + (n > 0 ? iterate(ssd_batch_val_step, n, b1) : b1) in
    let val_err = buf_u64(bv, 3424) in
    val_err != 0 ?
      (let bo = out_reset(bv) in
@@ -3997,7 +3997,7 @@ fn cmd_batch_commit(b:int) -> int =
      ((ensure_dag_dirs(bv, 8192) != 0 || mkdir_ok(build_path4(bv, 12160, 8192, 20784, 0, 0), 12160) != 0) ?
         (let e = emit_err(bv, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) :
       (let b_lp = n > 0 ? build_path4(bv, 9600, 8192, 16411, 16702, 0) : bv in
-       let bl_rc = n > 0 ? acquire_lease(b_lp, 9600) : 0 in
+       let bl_rc = n > 0 ? ssd_acquire_lease(b_lp, 9600) : 0 in
        bl_rc != 0 ?
          (let e = emit_err(b_lp, 16770, 8192, 16844) in (e >= 0 ? 3 : 3)) :
        (let z_bl = buf_set_u64(b_lp, 3608, 1) in
@@ -4156,7 +4156,7 @@ fn pack_commit_step(b:int, i:int) -> int =
    let is_c = (i < 512 && buf_u64(b3, meta) == 1) ? 1 : 0 in
    is_c == 0 ?
      (let b4 = copy_argv(b3, idx + 1, 14480) in
-      let pl0 = read_small_file(b4, 14480, 262144, 1048576) in
+      let pl0 = ssd_read_small_file(b4, 14480, 262144, 1048576) in
       let prop_len = (pl0 >= 0 && pl0 < 1048576) ? pl0 : read_file_into(b4, 14480, 262144, 1048576) in
       prop_len <= 0 ? (b4 + (buf_set_u64(b4, 3424, buf_u64(b4, 3424) + 1) & 0)) :
       (let symlen = slen_at(b4, 8500000, 256) in
@@ -4166,9 +4166,9 @@ fn pack_commit_step(b:int, i:int) -> int =
        let in_ht = pack_ht_get(b8, 12800, 13184) in
        let exp_none = seq_at(b8, 15104, 16683, 8) != 0 ? 1 : 0 in
        let has_prev = in_ht != 0 ? 1 : (exp_none != 0 ? 0 :
-         (let bs = make_shard2(b8, 13696, 12800) in
+         (let bs = ssd_make_shard2(b8, 13696, 12800) in
           let br = build_store_file(bs, 10112, 16406, 4, 13696, 12800, 16551, 4) in
-          read_ref_record(br, 10112, 13184, 13440, 13312) == 0 ? 1 : 0)) in
+          ssd_read_ref_record(br, 10112, 13184, 13440, 13312) == 0 ? 1 : 0)) in
        let prev_str = has_prev != 0 ? 13184 : 16683 in
        pack_commit_emit(b8, 262144, prop_len, prev_str))) :
    (let data_off = buf_u64(b3, meta + 8) in
@@ -4179,9 +4179,9 @@ fn pack_commit_step(b:int, i:int) -> int =
     let in_ht = pack_ht_get(b8, 12800, 13184) in
     let exp_none = seq_at(b8, 15104, 16683, 8) != 0 ? 1 : 0 in
     let has_prev = in_ht != 0 ? 1 : (exp_none != 0 ? 0 :
-      (let bs = make_shard2(b8, 13696, 12800) in
+      (let bs = ssd_make_shard2(b8, 13696, 12800) in
        let br = build_store_file(bs, 10112, 16406, 4, 13696, 12800, 16551, 4) in
-       read_ref_record(br, 10112, 13184, 13440, 13312) == 0 ? 1 : 0)) in
+       ssd_read_ref_record(br, 10112, 13184, 13440, 13312) == 0 ? 1 : 0)) in
     let prev_str = has_prev != 0 ? 13184 : 16683 in
     pack_commit_emit(b8, data_off, prop_len, prev_str)));
 
@@ -4216,7 +4216,7 @@ fn cmd_batch_commit_pack(b:int) -> int =
   (let b1_s = copy_argv(b, 2, 8192) in let z_sl = buf_set_u64(b1_s, 3592, slen_at(b1_s, 8192, 512)) + buf_set_u64(b1_s, 3600, sys_getpid()) in let b1 = b1_s + (z_sl & 0) in
    let n = (argc - 3) / 3 in
    let z = buf_set_u64(b1, 3400, argc) + buf_set_u64(b1, 3416, 0) + buf_set_u64(b1, 3424, 0) + buf_set_u64(b1, 3560, 9393216) + buf_set_u64(b1, 3584, 0) + buf_set_u64(b1, 3616, 0) in
-   let bv = (z & 0) + (n > 0 ? iterate(batch_val_step, n, b1) : b1) in
+   let bv = (z & 0) + (n > 0 ? iterate(ssd_batch_val_step, n, b1) : b1) in
    let val_err = buf_u64(bv, 3424) in
    val_err != 0 ?
      (let bo = out_reset(bv) in let bo1 = out_cstr(bo, 21148) in let bo2 = out_i64(bo1, 0) in
@@ -4228,9 +4228,9 @@ fn cmd_batch_commit_pack(b:int) -> int =
     (ensure_dag_dirs(b_pkp, 8192) != 0 || mkdir_ok(b_pkp, 12160) != 0) ?
       (let e = emit_err(b_pkp, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) :
     (let b_lp = n > 0 ? build_path4(b_pkp, 9600, 8192, 16411, 16702, 0) : b_pkp in
-     let bl_rc = n > 0 ? acquire_lease(b_lp, 9600) : 0 in
+     let bl_rc = n > 0 ? ssd_acquire_lease(b_lp, 9600) : 0 in
      bl_rc != 0 ? (let e = emit_err(b_lp, 16770, 8192, 16844) in (e >= 0 ? 3 : 3)) :
-     (let plen = read_small_file(b_lp, 11136, 25040000, 8000000) in
+     (let plen = ssd_read_small_file(b_lp, 11136, 25040000, 8000000) in
       let lrc = plen > 0 ? pack_load_rec(b_lp, 25040000, 25040000 + plen) : 0 in
       lrc != 0 ? (let ul = sys_unlink(b_lp + 9600) in 1) :
       (cmd_batch_commit_pack_tail(b_lp, n))))));
@@ -4249,7 +4249,7 @@ fn mat_pack_s(b:int, _i:int) -> int =
       let c2 = bslice_move_n(c1 + (z1 & 0), 12928, c1 + (z1 & 0), pos + 88, 64) in let z2 = buf_set_byte(c2, 12992, 0) in
       let c3 = bslice_move_n(c2 + (z2 & 0), 13056, c2 + (z2 & 0), pos + 152, 64) in let z3 = buf_set_byte(c3, 13120, 0) in
       let c4 = bslice_move_n(c3 + (z3 & 0), 8500000, c3 + (z3 & 0), pos + 216, sl) in let z4 = buf_set_byte(c4, 8500000 + sl, 0) in
-      let b13 = build_store_file(build_store_dir(build_store_dir(make_shard2(make_shard2(c4 + (z4 & 0), 13696, 12800), 13704, 12928), 10624, 16398, 7, 13704), 11136, 16406, 4, 13696), 8704, 16398, 7, 13704, 12928, 16697, 3) in
+      let b13 = build_store_file(build_store_dir(build_store_dir(ssd_make_shard2(ssd_make_shard2(c4 + (z4 & 0), 13696, 12800), 13704, 12928), 10624, 16398, 7, 13704), 11136, 16406, 4, 13696), 8704, 16398, 7, 13704, 12928, 16697, 3) in
       let ow = write_obj_excl_lazy(b13, 10624, 8704, pos + 216 + sl, bl, 0, 1, 8999256) in
       let b14 = build_store_file(b13, 10112, 16406, 4, 13696, 12800, 16551, 4) in
       let p5 = buf_app_u8(b14, 15376, buf_append_i64(b14, 15376, buf_app_u8(b14, 15376, buf_app_bytes(b14, 15376, buf_app_u8(b14, 15376, buf_app_cstr(b14, 15376, buf_app_u8(b14, 15376, buf_app_bytes(b14, 15376, 0, 12928, 64, 508), 9, 508), 8500000, 508), 9, 508), 13056, 64, 508), 9, 508), bl), 10, 510) in
@@ -4266,7 +4266,7 @@ fn cmd_materialize_pack(b:int) -> int =
    let z_sl = buf_set_u64(b1, 3592, slen_at(b1, 8192, 512)) + buf_set_u64(b1, 3600, sys_getpid()) + buf_set_u64(b1, 3648, 0) + buf_set_u64(b1, 3656, 0) + buf_set_u64(b1, 3696, 0) in
    let bp = build_path4(b1 + (z_sl & 0), 12160, 8192, 20784, 21300, 0) in
    ensure_dag_dirs(bp, 8192) != 0 ? (let e = emit_err(bp, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) :
-   (let plen = read_small_file(bp, 12160, 25040000, 8000000) in
+   (let plen = ssd_read_small_file(bp, 12160, 25040000, 8000000) in
     let z2 = buf_set_u64(bp, 3632, 25040000) + buf_set_u64(bp, 3640, 25040000 + (plen > 0 ? plen : 0)) in
     let b2 = plen > 0 ? iterate(mat_pack_s, 20000, bp + (z2 & 0)) : bp in
     buf_u64(b2, 3696) < 0 ? 1 :
@@ -4293,14 +4293,14 @@ fn dispatch_main(b:int) -> int =
    (seq_at(b1, 12672, 16605, 16) != 0 ? cmd_cas_put(b1) :
    (seq_at(b1, 12672, 16613, 16) != 0 ? cmd_diff(b1) :
    (seq_at(b1, 12672, 16618, 16) != 0 ? cmd_dag_commit(b1) :
-   (seq_at(b1, 12672, 16629, 16) != 0 ? cmd_materialize(b1) :
+   (seq_at(b1, 12672, 16629, 16) != 0 ? ssd_cmd_materialize(b1) :
   (seq_at(b1, 12672, 17900, 16) != 0 ? cmd_serve(b1) :
   (seq_at(b1, 12672, 18084, 16) != 0 ? cmd_impact_v2(b1) :
   (seq_at(b1, 12672, 20500, 16) != 0 ? cmd_query(b1) :
   (seq_at(b1, 12672, 20512, 16) != 0 ? cmd_graph(b1) :
-  (seq_at(b1, 12672, 20736, 16) != 0 ? cmd_lease(b1) :
+  (seq_at(b1, 12672, 20736, 16) != 0 ? ssd_cmd_lease(b1) :
   (seq_at(b1, 12672, 20744, 16) != 0 ? cmd_occ_commit(b1) :
-  (seq_at(b1, 12672, 20752, 16) != 0 ? cmd_batch_commit(b1) :
+  (seq_at(b1, 12672, 20752, 16) != 0 ? ssd_cmd_batch_commit(b1) :
   (seq_at(b1, 12672, 20768, 16) != 0 ? cmd_gc(b1) :
   (seq_at(b1, 12672, 21316, 20) != 0 ? cmd_batch_commit_pack(b1) :
   (seq_at(b1, 12672, 21340, 20) != 0 ? cmd_materialize_pack(b1) :
