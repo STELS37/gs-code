@@ -1,0 +1,177 @@
+// integration/native-mcp-zero-libc/gs_mcp_v2_wal_sched_gate.gs
+// Pure-GS zero-libc gs mcp v2 unified bus handler bound to:
+//   1) Durable GWAL append-only WAL journal (32B LE records + checksum + crash/replay)
+//   2) Idempotent request-ID dedup ring (256 slots, flags=3 replay, no double-append)
+//   3) Bounded 4-worker scheduler (per-worker q_depth cap=4, fail-closed backpressure)
+// Single sys_mmap_rw(65536) arena, zero dynamic alloc, zero external libs.
+
+fn g1(b:int,o:int)->int=buf_byte(b,o)&255;
+fn s1(b:int,o:int,v:int)->int=buf_set_byte(b,o,v&255);
+fn p16(b:int,o:int,v:int)->int=(s1(b,o,v)+s1(b,o+1,v>>8))&0;
+fn g16(b:int,o:int)->int=g1(b,o)|(g1(b,o+1)<<8);
+fn p32(b:int,o:int,v:int)->int=(p16(b,o,v)+p16(b,o+2,v>>16))&0;
+fn g32(b:int,o:int)->int=g16(b,o)|(g16(b,o+2)<<16);
+fn p64(b:int,o:int,v:int)->int=(p32(b,o,v)+p32(b,o+4,v>>32))&0;
+fn g64(b:int,o:int)->int=g32(b,o)|(g32(b,o+4)<<32);
+
+fn bsa(sa:int,tag:int)->int=
+  15+((p16(sa,0,1)+s1(sa,2,0)+s1(sa,3,103)+s1(sa,4,115)+s1(sa,5,95)+s1(sa,6,109)+s1(sa,7,99)+s1(sa,8,112)+s1(sa,9,95)+s1(sa,10,118)+s1(sa,11,50)+s1(sa,12,95)+s1(sa,13,119)+s1(sa,14,tag))&0);
+
+fn vhdr(b:int,n:int,mx:int)->int=
+  n<16?(0-1):(let m=g32(b,0) in let o=g16(b,4) in let l=g16(b,6) in let w=g16(b,14) in
+  (m!=844123463||o<1||o>5||l>mx||w<1||w>16)?(0-1):l);
+
+fn enc(b:int,op:int,pl:int,cid:int,fl:int,wn:int)->int=
+  16+pl+((p32(b,0,844123463)+p16(b,4,op)+p16(b,6,pl)+p32(b,8,cid)+p16(b,12,fl)+p16(b,14,wn))&0);
+
+fn disp(op:int,a:int)->int=
+  op==1?(a+17):(op==2?(a*5+7):(op==3?(a*3+1):(op==4?(a+1009):(a*7+13))));
+
+fn wchk(sq:int,cid:int,op:int,wid:int,res:int)->int=
+  sq*131+cid*37+op*17+wid*13+res*7+1279170375;
+
+fn wapp(wal:int,sq:int,cid:int,op:int,wid:int,res:int)->int=
+  let o=(sq-1)*32 in let c=wchk(sq,cid,op,wid,res) in
+  (p32(wal,o,1279350599)+p32(wal,o+4,sq)+p32(wal,o+8,cid)+p16(wal,o+12,op)+p16(wal,o+14,wid)+p64(wal,o+16,res)+p64(wal,o+24,c))&0;
+
+fn wrpl(ri_r:int,acc:int,ctx:int)->int=
+  let wal=g64(ctx,80) in let hs=g64(ctx,64) in let ri=g64(ctx,104) in
+  let _n=p64(ctx,104,ri+1) in let o=ri*32+((_n+ri_r+acc)&0) in
+  let mg=g32(wal,o) in let sq=g32(wal,o+4) in let cid=g32(wal,o+8) in
+  let op=g16(wal,o+12) in let wid=g16(wal,o+14) in let res=g64(wal,o+16) in let ck=g64(wal,o+24) in
+  let ok=(mg==1279350599&&sq==ri+1&&op>=1&&op<=5&&wid<4&&ck==wchk(sq,cid,op,wid,res))?1:0 in
+  let _s=ok==1?(p64(hs,0,sq)+p64(hs,op*8,g64(hs,op*8)+1)+p64(hs,48,g64(hs,48)*31+res+sq)):0 in
+  let pk=g64(ctx,112) in let _k=p64(ctx,112,pk+ok+(_s&0)) in pk+ok+(_k&0);
+
+fn senq(sc:int,wid:int)->int=
+  let o=wid*32 in let q=g64(sc,o) in
+  q>=4?((0-2)+(p64(sc,o+24,g64(sc,o+24)+1)&0)):(let nq=q+1 in nq+((p64(sc,o,nq)+(nq>g64(sc,o+16)?p64(sc,o+16,nq):0))&0));
+
+fn sdone(sc:int,wid:int)->int=
+  let o=wid*32 in let q=g64(sc,o) in let d=g64(sc,o+8) in
+  d+1+(((q>0?p64(sc,o,q-1):0)+p64(sc,o+8,d+1))&0);
+
+fn dlkp(dd:int,cid:int)->int=let o=(cid&255)*24 in g64(dd,o)==cid?g64(dd,o+8):0;
+fn dsto(dd:int,cid:int,sq:int,res:int)->int=let o=(cid&255)*24 in (p64(dd,o,cid)+p64(dd,o+8,sq)+p64(dd,o+16,res))&0;
+
+effect(write) fn wall(fd:int,b:int,t:int)->int=let w=sys_write(fd,b,t) in w==t?t:(0-1);
+effect(read) fn rfrm(fd:int,b:int,mx:int)->int=let n=sys_read(fd,b,16+mx) in let l=vhdr(b,n,mx) in (l<0||n!=16+l)?(0-1):n;
+
+fn cres(b:int,n:int,eop:int,ecid:int)->int=
+  n!=32?(0-1):(let fl=g16(b,12) in (g16(b,4)==eop&&g16(b,6)==16&&g32(b,8)==ecid&&(fl==1||fl==3))?1:(0-1));
+
+effect(time) fn nowu(ts:int)->int=let _r=sys_clock_gettime(1,ts) in g64(ts,0)*1000000+(g64(ts,8)/1000)+(_r&0);
+
+fn bubi(j:int,acc:int,arr:int)->int=
+  let a=g64(arr,j*8) in let b=g64(arr,(j+1)*8) in
+  a>b?(acc+1+((p64(arr,j*8,b)+p64(arr,(j+1)*8,a))&0)):acc;
+fn sstp(i:int,acc:int,arr:int)->int=acc+(iterate(bubi,127,0,arr)&0);
+fn slat(arr:int,n:int)->int=arr+(iterate(sstp,n,0,arr)&0);
+
+effect(write) fn snd1(cfd:int,tx:int,cid:int)->int=
+  let op=(cid%5)+1 in let _p=p64(tx,16,cid+500) in
+  let fl=enc(tx+(_p&0),op,8,cid,0,8) in wall(cfd,tx,fl)==fl?1:0;
+
+effect(read,write) fn srv1(sfd:int,rx:int,hs:int,wal:int,dd:int,sc:int)->int=
+  let n=rfrm(sfd,rx,256) in n!=24?0:
+  (let op=g16(rx,4) in let cid=g32(rx,8) in let arg=g64(rx,16) in
+   let ds=dlkp(dd,cid) in
+   ds>0?(let dr=g64(dd,(cid&255)*24+16) in let _p=p64(rx,16,dr)+p64(rx,24,ds) in
+         let fl=enc(rx+(_p&0),op,16,cid,3,8) in wall(sfd,rx,fl)==fl?1:0):
+   (let sq=g64(hs,0)+1 in let wid=(sq-1)&3 in let eq=senq(sc,wid) in eq<0?0:
+    (let res=disp(op,arg) in
+     let _u=wapp(wal,sq,cid,op,wid,res)+dsto(dd,cid,sq,res)+p64(hs,0,sq)+p64(hs,op*8,g64(hs,op*8)+1)+p64(hs,48,g64(hs,48)*31+res+sq)+sdone(sc,wid) in
+     let _p=p64(rx+(_u&0),16,res)+p64(rx,24,sq) in
+     let fl=enc(rx+(_p&0),op,16,cid,1,8) in wall(sfd,rx,fl)==fl?1:0)));
+
+effect(read) fn rcv1(cfd:int,tx:int,cid:int)->int=
+  let op=(cid%5)+1 in let n=rfrm(cfd,tx,256) in
+  (cres(tx,n,op,cid)==1&&g64(tx,16)==disp(op,cid+500)&&g64(tx,24)==cid)?1:0;
+
+effect(read,write,time) fn bstep(bi_r:int,acc:int,ctx:int)->int=
+  let cfd=g64(ctx,0) in let sfd=g64(ctx,8) in let tx=g64(ctx,16) in let rx=g64(ctx,24) in
+  let ts=g64(ctx,32) in let lats=g64(ctx,40) in let bi=g64(ctx,48) in let pok=g64(ctx,56) in
+  let hs=g64(ctx,64) in let wal=g64(ctx,80) in let dd=g64(ctx,88) in let sc=g64(ctx,96) in
+  let _nb=p64(ctx,48,bi+1) in let bc=bi*4+1+((_nb+bi_r+acc)&0) in
+  let t0=nowu(ts) in
+  let s0=snd1(cfd,tx,bc) in let s1=snd1(cfd,tx+(s0&0),bc+1) in
+  let s2=snd1(cfd,tx+(s1&0),bc+2) in let s3=snd1(cfd,tx+(s2&0),bc+3) in
+  let d0=srv1(sfd,rx+(s3&0),hs,wal,dd,sc) in let d1=srv1(sfd,rx+(d0&0),hs,wal,dd,sc) in
+  let d2=srv1(sfd,rx+(d1&0),hs,wal,dd,sc) in let d3=srv1(sfd,rx+(d2&0),hs,wal,dd,sc) in
+  let r0=rcv1(cfd,tx+(d3&0),bc) in let r1=rcv1(cfd,tx+(r0&0),bc+1) in
+  let r2=rcv1(cfd,tx+(r1&0),bc+2) in let r3=rcv1(cfd,tx+(r2&0),bc+3) in
+  let ok4=((s0+s1+s2+s3)==4&&(d0+d1+d2+d3)==4)?(r0+r1+r2+r3):0 in
+  let dt=nowu(ts+(ok4&0))-t0 in
+  let _u=p64(lats,(bi&127)*8,dt>=0?dt:0)+p64(ctx,56,pok+ok4) in
+  pok+ok4+(_u&0);
+
+fn ddg(v:int,dv:int)->int=48+((v/dv)%10);
+fn dec(b:int,o:int,v:int)->int=
+  v<10?(o+1+(s1(b,o,ddg(v,1))&0)):
+  (v<100?(o+2+((s1(b,o,ddg(v,10))+s1(b,o+1,ddg(v,1)))&0)):
+  (v<1000?(o+3+((s1(b,o,ddg(v,100))+s1(b,o+1,ddg(v,10))+s1(b,o+2,ddg(v,1)))&0)):
+  (v<10000?(o+4+((s1(b,o,ddg(v,1000))+s1(b,o+1,ddg(v,100))+s1(b,o+2,ddg(v,10))+s1(b,o+3,ddg(v,1)))&0)):
+  (v<100000?(o+5+((s1(b,o,ddg(v,10000))+s1(b,o+1,ddg(v,1000))+s1(b,o+2,ddg(v,100))+s1(b,o+3,ddg(v,10))+s1(b,o+4,ddg(v,1)))&0)):
+  (o+6+((s1(b,o,ddg(v,100000))+s1(b,o+1,ddg(v,10000))+s1(b,o+2,ddg(v,1000))+s1(b,o+3,ddg(v,100))+s1(b,o+4,ddg(v,10))+s1(b,o+5,ddg(v,1)))&0))))));
+
+effect(write) fn emit(out:int,okc:int,seq:int,rpl:int,p50:int,p95:int,p99:int,mx:int,dup:int,neg:int,fdl:int,ps:int)->int=
+  let _0=s1(out,0,77)+s1(out,1,67)+s1(out,2,80)+s1(out,3,95)+s1(out,4,86)+s1(out,5,50)+s1(out,6,95)+s1(out,7,87)+s1(out,8,65)+s1(out,9,76)+s1(out,10,61) in
+  let _s=ps==1?(s1(out,11,80)+s1(out,12,65)+s1(out,13,83)+s1(out,14,83)):(s1(out,11,70)+s1(out,12,65)+s1(out,13,73)+s1(out,14,76)) in
+  let o1=dec(out,19+((_0+_s+s1(out,15,32)+s1(out,16,111)+s1(out,17,107)+s1(out,18,61))&0),okc) in
+  let o2=dec(out,o1+1+(s1(out,o1,47)&0),1024) in
+  let o3=dec(out,o2+5+((s1(out,o2,32)+s1(out,o2+1,115)+s1(out,o2+2,101)+s1(out,o2+3,113)+s1(out,o2+4,61))&0),seq) in
+  let o4=dec(out,o3+5+((s1(out,o3,32)+s1(out,o3+1,114)+s1(out,o3+2,112)+s1(out,o3+3,108)+s1(out,o3+4,61))&0),rpl) in
+  let o5=dec(out,o4+5+((s1(out,o4,32)+s1(out,o4+1,112)+s1(out,o4+2,53)+s1(out,o4+3,48)+s1(out,o4+4,61))&0),p50) in
+  let o6=dec(out,o5+5+((s1(out,o5,32)+s1(out,o5+1,112)+s1(out,o5+2,57)+s1(out,o5+3,53)+s1(out,o5+4,61))&0),p95) in
+  let o7=dec(out,o6+5+((s1(out,o6,32)+s1(out,o6+1,112)+s1(out,o6+2,57)+s1(out,o6+3,57)+s1(out,o6+4,61))&0),p99) in
+  let o8=dec(out,o7+5+((s1(out,o7,32)+s1(out,o7+1,109)+s1(out,o7+2,97)+s1(out,o7+3,120)+s1(out,o7+4,61))&0),mx) in
+  let o9=dec(out,o8+5+((s1(out,o8,32)+s1(out,o8+1,100)+s1(out,o8+2,117)+s1(out,o8+3,112)+s1(out,o8+4,61))&0),dup) in
+  let o10=dec(out,o9+5+((s1(out,o9,32)+s1(out,o9+1,110)+s1(out,o9+2,101)+s1(out,o9+3,103)+s1(out,o9+4,61))&0),neg) in
+  let o11=dec(out,o10+5+((s1(out,o10,32)+s1(out,o10+1,102)+s1(out,o10+2,100)+s1(out,o10+3,108)+s1(out,o10+4,61))&0),fdl) in
+  sys_write(1,out,o11+1+(s1(out,o11,10)&0));
+
+fn crpl(ctx:int,hs:int,sb:int,db:int)->int=
+  let _w=p64(hs,0,0)+p64(hs,8,0)+p64(hs,16,0)+p64(hs,24,0)+p64(hs,32,0)+p64(hs,40,0)+p64(hs,48,0)+p64(ctx,104,0)+p64(ctx,112,0) in
+  let _i=iterate(wrpl,512,0,ctx+(_w&0)) in
+  (g64(ctx+(_i&0),112)==512&&g64(hs+(_i&0),0)==sb&&g64(hs+(_i&0),48)==db&&db!=0)?1:0;
+
+effect(read,write) fn negs(nb:int,sc:int,wal:int,ctx:int,csb:int)->int=
+  let cb=g64(ctx,0) in let sv=g64(ctx,8) in let rx=g64(ctx,24) in
+  let n1=vhdr(nb,12,256)==(0-1)?1:0 in
+  let n2=vhdr(nb+((p32(nb,0,3735928559)+p16(nb,4,1)+p16(nb,6,8)+p16(nb,14,1))&0),16,256)==(0-1)?1:0 in
+  let n3=vhdr(nb+((p32(nb,0,844123463)+p16(nb,4,9))&0),16,256)==(0-1)?1:0 in
+  let n4=vhdr(nb+((p16(nb,4,2)+p16(nb,6,300))&0),16,256)==(0-1)?1:0 in
+  let n5=senq(sc+(p64(sc,0,4)&0),0)==(0-2)?1:0 in
+  let _t=p64(wal,24,g64(wal,24)+1)+p64(ctx,104,0)+p64(ctx,112,0) in
+  let n6=g64(ctx+(wrpl(0,0,ctx+(_t&0))&0),112)==0?1:0 in
+  let f7=enc(nb,3,8,43,1,1) in let w7=csb==0?wall(cb,nb,f7):(0-1) in let r7=w7==f7?rfrm(sv,rx,256):(0-1) in
+  let n7=(r7==f7&&cres(rx,r7,3,42)==(0-1))?1:0 in
+  n1+n2+n3+n4+n5+n6+n7;
+
+effect(net_tcp,read,write,close,time,mmap,exit_group) fn main(x:int)->int=
+  let m=sys_mmap_rw(65536) in
+  let al=bsa(m,115) in let _a=bsa(m+128,97)+bsa(m+256,98) in
+  let sv=sys_socket(1,2,0) in let bs=sv>=0?sys_bind(sv,m,al):(0-1) in
+  let ca=bs==0?sys_socket(1,2,0):(0-1) in let ba=ca>=0?sys_bind(ca,m+128,al+(_a&0)):(0-1) in
+  let cca=ba==0?sys_connect(ca,m,al):(0-1) in
+  let cb=cca==0?sys_socket(1,2,0):(0-1) in let bb=cb>=0?sys_bind(cb,m+256,al):(0-1) in
+  let ccb=bb==0?sys_connect(cb,m,al):(0-1) in let csa=ccb==0?sys_connect(sv,m+128,al):(0-1) in
+  let ctx=m+2752 in let hs=m+3072 in let tx=m+384 in let rx=m+1152 in
+  let _ic=p64(ctx,0,ca)+p64(ctx,8,sv)+p64(ctx,16,tx)+p64(ctx,24,rx)+p64(ctx,32,m+2688)+p64(ctx,40,m+4096)+p64(ctx,48,0)+p64(ctx,56,0)+p64(ctx,64,hs)+p64(ctx,80,m+16384)+p64(ctx,88,m+6144)+p64(ctx,96,m+5120) in
+  let _iA=csa==0?iterate(bstep,128,0,ctx+(_ic&0)):0 in
+  let rpl=crpl(ctx,hs,g64(hs+(_iA&0),0),g64(hs+(_iA&0),48)) in
+  let csb=csa==0?sys_connect(sv,m+256,al+(rpl&0)):(0-1) in
+  let _iB=csb==0?iterate(bstep,128,0,ctx+(p64(ctx,0,cb)&0)):0 in
+  let okc=g64(ctx+(_iB&0),56) in let sl=okc>0?slat(m+4096,128):m+4096 in
+  let p50=okc>0?g64(sl,64*8):0 in let p95=okc>0?g64(sl,121*8):0 in
+  let p99=okc>0?g64(sl,126*8):0 in let mx0=okc>0?g64(sl,127*8):0 in let mx=mx0>=p99?mx0:p99 in
+  let fld=enc(tx+(p64(tx,16,1524)&0),5,8,1024,0,8) in
+  let wd=csb==0?wall(cb,tx,fld):(0-1) in let dd=wd==fld?srv1(sv,rx,hs,m+16384,m+6144,m+5120):0 in
+  let rd=dd==1?rfrm(cb,tx,256):(0-1) in let sqf=g64(hs+(dd&0),0) in
+  let dup=(cres(tx,rd,5,1024)==1&&g16(tx,12)==3&&g64(tx,24)==1024&&sqf==1024)?1:0 in
+  let ng=negs(m+1920,m+5120,m+16384,ctx+(dup&0),csb) in
+  let _cl=sys_close(sv+(sys_close(ca+(sys_close(cb+(ng&0))&0))&0)) in
+  let pr=sys_socket(1+(_cl&0),2,0) in let fdl=pr==sv?0:1 in let _cp=sys_close(pr) in
+  let ps=(okc==1024&&sqf==1024&&rpl==1&&dup==1&&p99<5000&&ng==7&&fdl==0)?1:0 in
+  let _e=emit(m+3584,okc,sqf,rpl,p50,p95,p99,mx,dup,ng,fdl,ps) in
+  sys_exit((ps==1?0:1)+((_e+_cp+x)&0));

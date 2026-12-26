@@ -5400,6 +5400,17 @@
       "verified_at": "2026-12-26",
       "max_age_days": 30,
       "legacy_obligations": []
+    },
+    {
+      "id": "gs-mcp-v2-wal-sched-gate",
+      "source": "integration/native-mcp-zero-libc/gs_mcp_v2_wal_sched_gate.gs",
+      "class": "contour1_mcp_v2",
+      "flags": [
+        "--no-isolate"
+      ],
+      "det": 2,
+      "zero_libc": true,
+      "required": true
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",

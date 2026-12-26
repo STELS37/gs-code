@@ -3999,6 +3999,13 @@
       "verified_at": "2026-12-26",
       "max_age_days": 30,
       "legacy_obligations": []
+    },
+    {
+      "id": "gs-mcp-v2-wal-sched-gate",
+      "source": "integration/native-mcp-zero-libc/gs_mcp_v2_wal_sched_gate.gs",
+      "mode": "det2_no_isolate_zero_libc",
+      "timeout_s": 30,
+      "enabled": true
     }
   ]
 }
