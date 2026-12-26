@@ -188,10 +188,6 @@ effect(mmap)
 fn fe_set(b:int, base:int, k:int, v:int) -> int =
   wr64(b, base + k * 8, v);
 effect(mmap)
-fn fe_zero_step(b:int, k:int) -> int =
-  let base = rd64(b, 112) in
-  fe_set(b, base, k, 0);
-effect(mmap)
 fn fe_zero(b:int, base:int) -> int =
   let _z0 = buf_set_u64(b, base + 0, 0) in
   let _z1 = buf_set_u64(b, base + 8, 0) in
@@ -213,11 +209,6 @@ fn fe_zero(b:int, base:int) -> int =
 effect(mmap)
 fn fe_one(b:int, base:int) -> int =
   fe_set(fe_zero(b, base), base, 0, 1);
-effect(mmap)
-fn fe_copy_step(b:int, k:int) -> int =
-  let src = rd64(b, 112) in
-  let dst = rd64(b, 120) in
-  fe_set(b, dst, k, fe_get(b, src, k));
 effect(mmap)
 fn fe_copy(b:int, dst:int, src:int) -> int =
   let _c0 = buf_set_u64(b, dst + 0, buf_u64(b, src + 0)) in
@@ -244,11 +235,6 @@ effect(mmap)
 fn fe_wr16(b:int, base:int, k:int, v:int) -> int =
   let _z = buf_set_u64(b, base + (k << 3), v & 65535) in
   b + (_z & 0);
-effect(mmap)
-fn fe_carry_step(b:int, k:int, base:int) -> int =
-  let c = rd64(b, 39296) in
-  let v = fe_get(b, base, k) + c in
-  wr64(fe_wr16(b, base, k, v & 65535), 39296, v >> 16);
 effect(mmap)
 fn fe_carry_pass(b:int, _iter:int, base:int) -> int =
   let v0 = buf_u64(b, base + 0) + 0 in
@@ -308,7 +294,7 @@ fn fe_carry_pass(b:int, _iter:int, base:int) -> int =
   );
 effect(mmap)
 fn fe_carry(b:int, base:int) -> int =
-  iterate(fe_carry_pass, 3, wr64(b, 112, base), base);
+  fe_carry_pass(fe_carry_pass(b, 0, base), 1, base);
 effect(mmap)
 fn fe_carry_signed_step(b:int, k:int) -> int =
   let base = rd64(b, 112) in
@@ -317,13 +303,6 @@ fn fe_carry_signed_step(b:int, k:int) -> int =
   let lo = v & 65535 in
   let hi = (v - lo) / 65536 in
   wr64(fe_set(b, base, k, lo), 39296, hi);
-effect(mmap)
-fn fe_sub_step(b:int, k:int, dst:int, a:int, c:int) -> int =
-  let bias = k == 0 ? 130996 : 131070 in
-  fe_set(b, dst, k, fe_rd16(b, a, k) + bias - fe_rd16(b, c, k));
-effect(mmap)
-fn fe_add_step(b:int, k:int, dst:int, a:int, c:int) -> int =
-  fe_set(b, dst, k, fe_rd16(b, a, k) + fe_rd16(b, c, k));
 effect(mmap)
 fn fe_add(b:int, dst:int, a:int, c:int) -> int =
   let _a0 = buf_set_u64(b, dst + 0, (buf_u64(b, a + 0) & 65535) + (buf_u64(b, c + 0) & 65535)) in
@@ -362,13 +341,6 @@ fn fe_sub(b:int, dst:int, a:int, c:int) -> int =
   let _s14 = buf_set_u64(b, dst + 112, (buf_u64(b, a + 112) & 65535) + 131070 - (buf_u64(b, c + 112) & 65535)) in
   let _s15 = buf_set_u64(b, dst + 120, (buf_u64(b, a + 120) & 65535) + 131070 - (buf_u64(b, c + 120) & 65535)) in
   fe_carry(b + ((_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14 + _s15) & 0), dst);
-effect(mmap)
-fn fe_mul_inner(b:int, j:int, a_i:int, c:int, i:int) -> int =
-  let prod = a_i * fe_rd16(b, c, j) in
-  let idx = i + j in
-  idx < 16
-    ? fe_set(b, 38656, idx, fe_get(b, 38656, idx) + prod)
-    : fe_set(b, 38656, idx - 16, fe_get(b, 38656, idx - 16) + prod * 38);
 effect(mmap)
 fn fe_mul_outer(b:int, i:int, a:int, c:int) -> int =
   let a_i = buf_u64(b, a + (i << 3)) & 65535 in
@@ -460,12 +432,6 @@ fn fe_mul(b:int, dst:int, a:int, c:int) -> int =
   let b1 = iterate(fe_mul_outer, 16, b0, a, c) in
   let b2 = fe_carry(b1, t) in
   fe_copy(b2, dst, t);
-effect(mmap)
-fn fe_cswap_step(b:int, k:int, p:int, q:int, mask:int) -> int =
-  let x = fe_rd16(b, p, k) in
-  let y = fe_rd16(b, q, k) in
-  let t = mask & (x ^ y) in
-  fe_wr16(fe_wr16(b, p, k, x ^ t), q, k, y ^ t);
 effect(mmap)
 fn fe_cswap(b:int, swap:int, p:int, q:int) -> int =
   let mask = swap != 0 ? 65535 : 0 in
@@ -1208,54 +1174,6 @@ fn cc_wr32le(b:int, o:int, v:int) -> int =
 effect(mmap)
 fn cc_wr64le(b:int, o:int, v:int) -> int =
   let _z = buf_set_u64(b, o, v) in
-  b + (_z & 0);
-
-effect(mmap)
-fn cc20_qr(b:int, ai:int, bi:int, ci:int, di:int) -> int =
-  let ao = 525056 + (ai << 3) in
-  let bo = 525056 + (bi << 3) in
-  let co = 525056 + (ci << 3) in
-  let do = 525056 + (di << 3) in
-  let a0 = buf_u64(b, ao) in
-  let b0 = buf_u64(b, bo) in
-  let c0 = buf_u64(b, co) in
-  let d0 = buf_u64(b, do) in
-  let a1 = (a0 + b0) & 4294967295 in
-  let d1 = u32_rotl(u32_xor(d0, a1), 16) in
-  let c1 = (c0 + d1) & 4294967295 in
-  let b1 = u32_rotl(u32_xor(b0, c1), 12) in
-  let a2 = (a1 + b1) & 4294967295 in
-  let d2 = u32_rotl(u32_xor(d1, a2), 8) in
-  let c2 = (c1 + d2) & 4294967295 in
-  let b2 = u32_rotl(u32_xor(b1, c2), 7) in
-  let _za = buf_set_u64(b, ao, a2) in
-  let _zb = buf_set_u64(b, bo, b2) in
-  let _zc = buf_set_u64(b, co, c2) in
-  let _zd = buf_set_u64(b, do, d2) in
-  b + ((_za + _zb + _zc + _zd) & 0);
-
-effect(mmap)
-fn cc20_dbl_round(b:int, _r:int) -> int =
-  let b0 = cc20_qr(b, 0, 4, 8, 12) in
-  let b1 = cc20_qr(b0, 1, 5, 9, 13) in
-  let b2 = cc20_qr(b1, 2, 6, 10, 14) in
-  let b3 = cc20_qr(b2, 3, 7, 11, 15) in
-  let b4 = cc20_qr(b3, 0, 5, 10, 15) in
-  let b5 = cc20_qr(b4, 1, 6, 11, 12) in
-  let b6 = cc20_qr(b5, 2, 7, 8, 13) in
-  cc20_qr(b6, 3, 4, 9, 14);
-
-effect(mmap)
-fn cc20_finish_pair_step(b:int, p:int) -> int =
-  let i = p << 1 in
-  let lo = (buf_u64(b, 525056 + (i << 3)) + buf_u64(b, 525184 + (i << 3))) & 4294967295 in
-  let hi = (buf_u64(b, 525056 + ((i + 1) << 3)) + buf_u64(b, 525184 + ((i + 1) << 3))) & 4294967295 in
-  let _z = buf_set_u64(b, 524416 + (p << 3), lo | (hi << 32)) in
-  b + (_z & 0);
-
-effect(mmap)
-fn cc20_unpack_u32_step(b:int, i:int) -> int =
-  let _z = buf_set_u64(b, 525184 + (i << 3), buf_u64(b, 524288 + (i << 2)) & 4294967295) in
   b + (_z & 0);
 
 effect(mmap)
