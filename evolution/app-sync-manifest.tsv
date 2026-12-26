@@ -1,0 +1,7 @@
+# app_name	pack_glob	src_glob	enabled
+greenchat	gc-release-pack-v*	greenchat_unified_core_v*.gs	1
+office-managers-os	om-gs-migration-v*	om_gs_governance_v*.gs	1
+myvpn	myvpn-gs-migration-v*	mvpn_unified_migration_v*.gs	1
+slteshka	slteshka-gs-migration-v*	slteshka_security_engine_v*.gs	1
+ledger	ledger-v*	ledger_gs_verifier_v*.gs	1
+tender	tender-gs-engine-v*	tender_validation_engine_v*.gs	1

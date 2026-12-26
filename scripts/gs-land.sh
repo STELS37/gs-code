@@ -387,12 +387,21 @@ $_ld_best"
       return 0
     done
   }
-  sync_app greenchat "gc-release-pack-v*" "greenchat_unified_core_v*.gs"
-  sync_app office-managers-os "om-gs-migration-v*" "om_gs_governance_v*.gs"
-  sync_app myvpn "myvpn-gs-migration-v*" "mvpn_unified_migration_v*.gs"
-  sync_app slteshka "slteshka-gs-migration-v*" "slteshka_security_engine_v*.gs"
-  sync_app ledger "ledger-v*" "ledger_gs_verifier_v*.gs"
-  sync_app tender "tender-gs-engine-v*" "tender_validation_engine_v*.gs"
+  SYNC_MANIFEST="$ROOT/evolution/app-sync-manifest.tsv"
+  [ -f "$SYNC_MANIFEST" ] || { echo "GS_LAND=FAIL missing_manifest=$SYNC_MANIFEST" >&2; exit 1; }
+  _tab=$(printf '\t')
+  while IFS="$_tab" read -r _sa_name _sa_dpat _sa_fpat _sa_en _sa_extra || [ -n "${_sa_name:-}" ]; do
+    case "${_sa_name:-}" in ''|'#'*) continue ;; esac
+    if [ -n "${_sa_extra:-}" ] || [ -z "${_sa_dpat:-}" ] || [ -z "${_sa_fpat:-}" ]; then
+      echo "GS_LAND=FAIL malformed_app_sync_row=$_sa_name" >&2
+      exit 1
+    fi
+    case "${_sa_en:-}" in
+      1) sync_app "$_sa_name" "$_sa_dpat" "$_sa_fpat" ;;
+      0) ;;
+      *) echo "GS_LAND=FAIL invalid_enabled_flag=$_sa_en row=$_sa_name" >&2; exit 1 ;;
+    esac
+  done < "$SYNC_MANIFEST"
 fi
 
 VERIFY_ARGS=""
