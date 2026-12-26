@@ -1878,6 +1878,31 @@ case "$CMD" in
           echo "GS_RUN_SANDBOXED=FAIL writable_dir=$_sb_dir perm=$_sb_perm" >&2
           exit 52
         fi
+        _sb_fperm=$(ls -l "$_sb_target" | awk '{print $1}')
+        _sb_fgw=$(printf '%s' "$_sb_fperm" | cut -c6)
+        _sb_fow=$(printf '%s' "$_sb_fperm" | cut -c9)
+        if [ "$_sb_fgw" = "w" ] || [ "$_sb_fow" = "w" ]; then
+          echo "GS_RUN_SANDBOXED=FAIL writable_file=$_sb_target perm=$_sb_fperm" >&2
+          exit 52
+        fi
+        _sb_me=$(id -u)
+        _sb_duid=$(ls -ldn "$_sb_dir" | awk '{print $3}')
+        _sb_fuid=$(ls -ln "$_sb_target" | awk '{print $3}')
+        if [ "$_sb_me" -ne 0 ]; then
+          if [ "$_sb_duid" != "0" ] && [ "$_sb_duid" = "$_sb_me" ]; then
+            echo "GS_RUN_SANDBOXED=FAIL dir_same_uid=$_sb_dir uid=$_sb_duid" >&2
+            exit 52
+          fi
+          if [ "$_sb_fuid" != "0" ] && [ "$_sb_fuid" = "$_sb_me" ]; then
+            echo "GS_RUN_SANDBOXED=FAIL file_same_uid=$_sb_target uid=$_sb_fuid" >&2
+            exit 52
+          fi
+        else
+          if [ "$_sb_duid" != "0" ] || [ "$_sb_fuid" != "0" ]; then
+            echo "GS_RUN_SANDBOXED=FAIL untrusted_owner dir_uid=$_sb_duid file_uid=$_sb_fuid" >&2
+            exit 52
+          fi
+        fi
       fi
       _sb_arch=0
       case "$(uname -m)" in

@@ -373,74 +373,110 @@ effect(mmap) fn ga_p32be(b:int, o:int, v:int) -> int =
   let vm = ga_sb(b, o, (v >> 24) & 255) + ga_sb(b, o+1, (v >> 16) & 255) +
            ga_sb(b, o+2, (v >> 8) & 255) + ga_sb(b, o+3, v & 255) in o + 4 + (vm & 0);
 
-effect(mmap) fn ga_sha_load_s(w:int, i:int, blk:int) -> int =
-  let vw = ga_p32be(w, i * 4, ga_g32be(blk, i * 4)) in w + (vw & 0);
+effect(mmap) fn ga_bswap32(x:int) -> int =
+  ((x & 255) << 24) | (((x >> 8) & 255) << 16) | (((x >> 16) & 255) << 8) | ((x >> 24) & 255);
 
-effect(mmap) fn ga_sha_exp_s(w:int, i:int, u:int) -> int =
-  let j = i + 16 in
-  let v = ga_u32(ga_g32be(w, (j-16)*4) + ga_ss0(ga_g32be(w, (j-15)*4)) +
-                 ga_g32be(w, (j-7)*4) + ga_ss1(ga_g32be(w, (j-2)*4))) in
-  let vw = ga_p32be(w, j * 4, v) in w + ((vw + u) & 0);
+effect(mmap) fn ga_init_kbuf_s(kbuf:int, i:int, u:int) -> int =
+  let vw = buf_set_u64(kbuf, i << 3, ga_k32(i)) in kbuf + ((vw + u) & 0);
 
-effect(mmap) fn ga_sha_rnd_s(ctx:int, i:int, w:int) -> int =
-  let a = ga_g32be(ctx, 32) in let b = ga_g32be(ctx, 36) in
-  let c = ga_g32be(ctx, 40) in let d = ga_g32be(ctx, 44) in
-  let e = ga_g32be(ctx, 48) in let f = ga_g32be(ctx, 52) in
-  let g = ga_g32be(ctx, 56) in let h = ga_g32be(ctx, 60) in
-  let t1 = ga_u32(h + ga_bs1(e) + ga_ch(e, f, g) + ga_k32(i) + ga_g32be(w, i*4)) in
+effect(mmap) fn ga_init_kbuf() -> int =
+  let kbuf = sys_mmap_rw(512) in
+  let vi = iterate(ga_init_kbuf_s, 64, kbuf, 0) in
+  kbuf + (vi & 0);
+
+effect(mmap) fn ga_sha_load_fast_s(w:int, i:int, blk:int) -> int =
+  let q = buf_u64(blk, i << 3) in
+  let v0 = ga_bswap32(q & 4294967295) in
+  let v1 = ga_bswap32((q >> 32) & 4294967295) in
+  let vw = buf_set_u64(w, i << 4, v0) + buf_set_u64(w, (i << 4) + 8, v1) in
+  w + (vw & 0);
+
+effect(mmap) fn ga_sha_exp_fast_s(w:int, i:int, u:int) -> int =
+  let o = (i + 16) << 3 in
+  let v = ga_u32(buf_u64(w, o - 128) + ga_ss0(buf_u64(w, o - 120)) +
+                 buf_u64(w, o - 56) + ga_ss1(buf_u64(w, o - 16))) in
+  let vw = buf_set_u64(w, o, v) in w + ((vw + u) & 0);
+
+effect(mmap) fn ga_sha_rnd_fast_s(ctx:int, i:int, wk:int) -> int =
+  let w = buf_u64(wk, 0) in
+  let k = buf_u64(wk, 8) in
+  let o = i << 3 in
+  let a = buf_u64(ctx, 64) in let b = buf_u64(ctx, 72) in
+  let c = buf_u64(ctx, 80) in let d = buf_u64(ctx, 88) in
+  let e = buf_u64(ctx, 96) in let f = buf_u64(ctx, 104) in
+  let g = buf_u64(ctx, 112) in let h = buf_u64(ctx, 120) in
+  let t1 = ga_u32(h + ga_bs1(e) + ga_ch(e, f, g) + buf_u64(k, o) + buf_u64(w, o)) in
   let t2 = ga_u32(ga_bs0(a) + ga_maj(a, b, c)) in
-  let vw = ga_p32be(ctx, 60, g) + ga_p32be(ctx, 56, f) + ga_p32be(ctx, 52, e) +
-           ga_p32be(ctx, 48, ga_u32(d + t1)) + ga_p32be(ctx, 44, c) +
-           ga_p32be(ctx, 40, b) + ga_p32be(ctx, 36, a) + ga_p32be(ctx, 32, ga_u32(t1 + t2)) in
+  let vw = buf_set_u64(ctx, 120, g) + buf_set_u64(ctx, 112, f) + buf_set_u64(ctx, 104, e) +
+           buf_set_u64(ctx, 96, ga_u32(d + t1)) + buf_set_u64(ctx, 88, c) +
+           buf_set_u64(ctx, 80, b) + buf_set_u64(ctx, 72, a) + buf_set_u64(ctx, 64, ga_u32(t1 + t2)) in
   ctx + (vw & 0);
 
-effect(mmap) fn ga_sha_acc_s(ctx:int, i:int, u:int) -> int =
-  let o = i * 4 in
-  let vw = ga_p32be(ctx, o, ga_u32(ga_g32be(ctx, o) + ga_g32be(ctx, 32 + o))) in
-  ctx + ((vw + u) & 0);
+effect(mmap) fn ga_sha_compress_fast(ctx:int, wk:int, blk:int) -> int =
+  let w = buf_u64(wk, 0) in
+  let v1 = iterate(ga_sha_load_fast_s, 8, w, blk) in
+  let v2 = iterate(ga_sha_exp_fast_s, 48, w, 0) in
+  let vc = buf_set_u64(ctx, 64, buf_u64(ctx, 0)) + buf_set_u64(ctx, 72, buf_u64(ctx, 8)) +
+           buf_set_u64(ctx, 80, buf_u64(ctx, 16)) + buf_set_u64(ctx, 88, buf_u64(ctx, 24)) +
+           buf_set_u64(ctx, 96, buf_u64(ctx, 32)) + buf_set_u64(ctx, 104, buf_u64(ctx, 40)) +
+           buf_set_u64(ctx, 112, buf_u64(ctx, 48)) + buf_set_u64(ctx, 120, buf_u64(ctx, 56)) in
+  let v4 = iterate(ga_sha_rnd_fast_s, 64, ctx, wk) in
+  let va = buf_set_u64(ctx, 0, ga_u32(buf_u64(ctx, 0) + buf_u64(ctx, 64))) +
+           buf_set_u64(ctx, 8, ga_u32(buf_u64(ctx, 8) + buf_u64(ctx, 72))) +
+           buf_set_u64(ctx, 16, ga_u32(buf_u64(ctx, 16) + buf_u64(ctx, 80))) +
+           buf_set_u64(ctx, 24, ga_u32(buf_u64(ctx, 24) + buf_u64(ctx, 88))) +
+           buf_set_u64(ctx, 32, ga_u32(buf_u64(ctx, 32) + buf_u64(ctx, 96))) +
+           buf_set_u64(ctx, 40, ga_u32(buf_u64(ctx, 40) + buf_u64(ctx, 104))) +
+           buf_set_u64(ctx, 48, ga_u32(buf_u64(ctx, 48) + buf_u64(ctx, 112))) +
+           buf_set_u64(ctx, 56, ga_u32(buf_u64(ctx, 56) + buf_u64(ctx, 120))) in
+  0 + ((v1 + v2 + vc + v4 + va) & 0);
 
-effect(mmap) fn ga_sha_copy_wv_s(ctx:int, i:int, u:int) -> int =
-  let o = i * 4 in
-  let vw = ga_p32be(ctx, 32 + o, ga_g32be(ctx, o)) in ctx + ((vw + u) & 0);
+effect(mmap) fn ga_sha_blk_fast_s(ctx:int, i:int, wk:int) -> int =
+  ga_sha_compress_fast(ctx, wk, buf_u64(ctx, 128) + (i << 6)) + ctx;
 
-effect(mmap) fn ga_sha_compress(ctx:int, w:int, blk:int) -> int =
-  let v1 = iterate(ga_sha_load_s, 16, w, blk) in
-  let v2 = iterate(ga_sha_exp_s, 48, w, 0) in
-  let v3 = iterate(ga_sha_copy_wv_s, 8, ctx, 0) in
-  let v4 = iterate(ga_sha_rnd_s, 64, ctx, w) in
-  let v5 = iterate(ga_sha_acc_s, 8, ctx, 0) in
-  0 + ((v1 + v2 + v3 + v4 + v5) & 0);
+effect(mmap) fn ga_sha_out_be_s(out32:int, i:int, ctx:int) -> int =
+  let vw = ga_p32be(out32, i << 2, buf_u64(ctx, i << 3)) in out32 + (vw & 0);
 
-effect(mmap) fn ga_sha_copy_tail_s(blk:int, i:int, base:int) -> int =
-  let vw = ga_sb(blk, i, ga_ub(base, i)) in blk + (vw & 0);
+effect(mmap) fn ga_sha256_init_h(ctx:int) -> int =
+  buf_set_u64(ctx, 0, 1779033703) + buf_set_u64(ctx, 8, 3144134277) +
+  buf_set_u64(ctx, 16, 1013904242) + buf_set_u64(ctx, 24, 2773480762) +
+  buf_set_u64(ctx, 32, 1359893119) + buf_set_u64(ctx, 40, 2600822924) +
+  buf_set_u64(ctx, 48, 528734635) + buf_set_u64(ctx, 56, 1541459225);
 
-effect(mmap) fn ga_sha_blk_loop_s(ctx:int, i:int, args:int) -> int =
-  let w = args in
-  let data = ga_g32(ctx, 64) | (ga_g32(ctx, 68) << 32) in
-  ga_sha_compress(ctx, w, data + i * 64) + ctx;
+effect(mmap) fn ga_memcopy_u64_s(dst:int, i:int, src:int) -> int =
+  let o = i << 3 in
+  let vw = buf_set_u64(dst, o, buf_u64(src, o)) in dst + (vw & 0);
+
+effect(mmap) fn ga_memcopy_s(dst:int, i:int, src:int) -> int =
+  let vw = ga_sb(dst, i, ga_ub(src, i)) in dst + (vw & 0);
+
+effect(mmap) fn ga_memcopy(dst:int, src:int, n:int) -> int =
+  let nq = n >> 3 in
+  let vq = (nq > 0) ? (iterate(ga_memcopy_u64_s, nq, dst, src) & 0) : 0 in
+  let pos = nq << 3 in
+  let rem = n - pos in
+  let vr = (rem > 0) ? (iterate(ga_memcopy_s, rem, dst + pos, src + pos) & 0) : 0 in
+  0 + ((vq + vr) & 0);
 
 effect(mmap) fn ga_sha256_buf(data:int, len:int, out32:int) -> int =
-  let ctx = sys_mmap_rw(80) in
-  let w = sys_mmap_rw(256) in
+  let ctx = sys_mmap_rw(160) in
+  let w = sys_mmap_rw(512) in
+  let k = ga_init_kbuf() in
+  let wk = sys_mmap_rw(16) in
   let blk = sys_mmap_rw(64) in
-  let vi = ga_p32be(ctx, 0, 1779033703) + ga_p32be(ctx, 4, 3144134277) +
-           ga_p32be(ctx, 8, 1013904242) + ga_p32be(ctx, 12, 2773480762) +
-           ga_p32be(ctx, 16, 1359893119) + ga_p32be(ctx, 20, 2600822924) +
-           ga_p32be(ctx, 24, 528734635) + ga_p32be(ctx, 28, 1541459225) +
-           ga_p64(ctx, 64, data) in
-  let nblk = len / 64 in
-  let vb = (nblk > 0) ? (iterate(ga_sha_blk_loop_s, nblk, ctx, w) & 0) : 0 in
-  let rem = len - nblk * 64 in
+  let vi = ga_sha256_init_h(ctx) + buf_set_u64(wk, 0, w) + buf_set_u64(wk, 8, k) + buf_set_u64(ctx, 128, data) in
+  let nblk = len >> 6 in
+  let vb = (nblk > 0) ? (iterate(ga_sha_blk_fast_s, nblk, ctx, wk) & 0) : 0 in
+  let rem = len - (nblk << 6) in
   let vz1 = ga_zero(blk, 64) in
-  let vt1 = (rem > 0) ? (iterate(ga_sha_copy_tail_s, rem, blk, data + nblk * 64) & 0) : 0 in
+  let vt1 = (rem > 0) ? ga_memcopy(blk, data + (nblk << 6), rem) : 0 in
   let vt2 = ga_sb(blk, rem, 128) in
-  let vov = (rem >= 56) ? (ga_sha_compress(ctx, w, blk) + ga_zero(blk, 64)) : 0 in
-  let bits = len * 8 in
+  let vov = (rem >= 56) ? (ga_sha_compress_fast(ctx, wk, blk) + ga_zero(blk, 64)) : 0 in
+  let bits = len << 3 in
   let vl = ga_p32be(blk, 56, (bits >> 32) & 4294967295) + ga_p32be(blk, 60, bits & 4294967295) in
-  let vf = ga_sha_compress(ctx, w, blk) in
-  let vo = iterate(ga_zero_s, 32, out32, 0) in
-  let vc = iterate(ga_copy_sha_out_s, 32, out32, ctx) in
-  0 + ((vi + vb + vz1 + vt1 + vt2 + vov + vl + vf + vo + vc) & 0);
+  let vf = ga_sha_compress_fast(ctx, wk, blk) in
+  let vc = iterate(ga_sha_out_be_s, 8, out32, ctx) in
+  0 + ((vi + vb + vz1 + vt1 + vt2 + vov + vl + vf + vc) & 0);
 
 effect(mmap) fn ga_copy_sha_out_s(out32:int, i:int, ctx:int) -> int =
   let vw = ga_sb(out32, i, ga_ub(ctx, i)) in out32 + (vw & 0);
@@ -470,76 +506,69 @@ effect(mmap) fn ga_eq32(a:int, b:int) -> int =
   let vp = ga_p64(p, 0, a) + ga_p64(p, 8, b) in
   (iterate(ga_eq32_s, 32, 1, p) == 1 && (vp & 0) == 0) ? 1 : 0;
 
-effect(mmap) fn ga_memcopy_s(dst:int, i:int, src:int) -> int =
-  let vw = ga_sb(dst, i, ga_ub(src, i)) in dst + (vw & 0);
-
-effect(mmap) fn ga_memcopy(dst:int, src:int, n:int) -> int =
-  (n <= 0) ? 0 : (iterate(ga_memcopy_s, n, dst, src) & 0);
-
-effect(mmap) fn ga_sha_feed_chunk(ctx:int, w:int, blk:int, cbuf:int, n:int, ehdr:int) -> int =
-  let egot = ga_g32(ctx, 84) in
+effect(mmap) fn ga_sha_feed_chunk(ctx:int, wk:int, blk:int, cbuf:int, n:int, ehdr:int) -> int =
+  let egot = buf_u64(ctx, 152) in
   let etake = (egot < 20) ? (((20 - egot) < n) ? (20 - egot) : n) : 0 in
   let ve = (etake > 0) ? ga_memcopy(ehdr + egot, cbuf, etake) : 0 in
-  let veg = ga_p32(ctx, 84, egot + etake) in
-  let tot = (ga_g32(ctx, 72) | (ga_g32(ctx, 76) << 32)) + n in
-  let vt = ga_p64(ctx, 72, tot) in
-  let verr = (tot > 67108864) ? ga_p32(ctx, 92, 1) : 0 in
-  let rem = ga_g32(ctx, 80) in
+  let veg = buf_set_u64(ctx, 152, egot + etake) in
+  let tot = buf_u64(ctx, 136) + n in
+  let vt = buf_set_u64(ctx, 136, tot) in
+  let verr = (tot > 67108864) ? buf_set_u64(ctx, 160, 1) : 0 in
+  let rem = buf_u64(ctx, 144) in
   let need = 64 - rem in
   let take = (rem > 0) ? ((n < need) ? n : need) : 0 in
   let vc1 = (take > 0) ? ga_memcopy(blk + rem, cbuf, take) : 0 in
   let rem2 = rem + take in
-  let vf1 = (rem2 == 64) ? ga_sha_compress(ctx, w, blk) : 0 in
+  let vf1 = (rem2 == 64) ? ga_sha_compress_fast(ctx, wk, blk) : 0 in
   let rem3 = (rem2 == 64) ? 0 : rem2 in
   let pos = take in
   let left = n - take in
-  let nblk = left / 64 in
-  let vp = (nblk > 0) ? ga_p64(ctx, 64, cbuf + pos) : 0 in
-  let vb = (nblk > 0) ? (iterate(ga_sha_blk_loop_s, nblk, ctx, w) & 0) : 0 in
-  let pos2 = pos + nblk * 64 in
-  let left2 = left - nblk * 64 in
+  let nblk = left >> 6 in
+  let vp = (nblk > 0) ? buf_set_u64(ctx, 128, cbuf + pos) : 0 in
+  let vb = (nblk > 0) ? (iterate(ga_sha_blk_fast_s, nblk, ctx, wk) & 0) : 0 in
+  let pos2 = pos + (nblk << 6) in
+  let left2 = left - (nblk << 6) in
   let vc2 = (left2 > 0) ? ga_memcopy(blk + rem3, cbuf + pos2, left2) : 0 in
-  let vr = ga_p32(ctx, 80, rem3 + left2) in
+  let vr = buf_set_u64(ctx, 144, rem3 + left2) in
   0 + ((ve + veg + vt + verr + vc1 + vf1 + vp + vb + vc2 + vr) & 0);
 
 effect(mmap, fs_ro) fn ga_stream_read_s(done_flag:int, i:int, st:int) -> int =
   (done_flag != 0) ? done_flag : (
-    let fd = ga_g32(st, 0) in
-    let ctx = ga_g32(st, 8) | (ga_g32(st, 12) << 32) in
-    let w = ga_g32(st, 16) | (ga_g32(st, 20) << 32) in
-    let blk = ga_g32(st, 24) | (ga_g32(st, 28) << 32) in
-    let cbuf = ga_g32(st, 32) | (ga_g32(st, 36) << 32) in
-    let ehdr = ga_g32(st, 40) | (ga_g32(st, 44) << 32) in
+    let fd = buf_u64(st, 0) in
+    let ctx = buf_u64(st, 8) in
+    let wk = buf_u64(st, 16) in
+    let blk = buf_u64(st, 24) in
+    let cbuf = buf_u64(st, 32) in
+    let ehdr = buf_u64(st, 40) in
     let n = sys_read(fd, cbuf, 65536) in
-    (n == 0) ? (let ve = ga_p32(ctx, 88, 1) in 1 + ((ve + i) & 0)) :
-    (n < 0) ? (let ve = ga_p32(ctx, 92, 1) in 1 + ((ve + i) & 0)) :
+    (n == 0) ? (let ve = buf_set_u64(ctx, 168, 1) in 1 + ((ve + i) & 0)) :
+    (n < 0) ? (let ve = buf_set_u64(ctx, 160, 1) in 1 + ((ve + i) & 0)) :
     (
-      let vf = ga_sha_feed_chunk(ctx, w, blk, cbuf, n, ehdr) in
-      (ga_g32(ctx, 92) != 0) ? 1 : (0 + ((vf + i) & 0))
+      let vf = ga_sha_feed_chunk(ctx, wk, blk, cbuf, n, ehdr) in
+      (buf_u64(ctx, 160) != 0) ? 1 : (0 + ((vf + i) & 0))
     )
   );
 
 effect(mmap, fs_ro) fn ga_verify_target_sha(pbuf:int, arch:int, exp32:int) -> int =
   let fd = sys_openat(-100, pbuf, 655360, 0) in
   (fd < 0) ? 0 : (
-    let ctx = sys_mmap_rw(96) in
-    let w = sys_mmap_rw(256) in
+    let ctx = sys_mmap_rw(184) in
+    let w = sys_mmap_rw(512) in
+    let k = ga_init_kbuf() in
+    let wk = sys_mmap_rw(16) in
     let blk = sys_mmap_rw(64) in
     let cbuf = sys_mmap_rw(65536) in
     let ehdr = sys_mmap_rw(32) in
     let st = sys_mmap_rw(48) in
-    let vz = ga_zero(ctx, 96) + ga_zero(blk, 64) + ga_zero(ehdr, 32) in
-    let vi = ga_p32be(ctx, 0, 1779033703) + ga_p32be(ctx, 4, 3144134277) +
-             ga_p32be(ctx, 8, 1013904242) + ga_p32be(ctx, 12, 2773480762) +
-             ga_p32be(ctx, 16, 1359893119) + ga_p32be(ctx, 20, 2600822924) +
-             ga_p32be(ctx, 24, 528734635) + ga_p32be(ctx, 28, 1541459225) in
-    let vs = ga_p32(st, 0, fd) + ga_p64(st, 8, ctx) + ga_p64(st, 16, w) +
-             ga_p64(st, 24, blk) + ga_p64(st, 32, cbuf) + ga_p64(st, 40, ehdr) in
-    let vd = iterate(ga_stream_read_s, 1025, 0, st) in
+    let vz = ga_zero(ctx, 184) + ga_zero(blk, 64) + ga_zero(ehdr, 32) in
+    let vi = ga_sha256_init_h(ctx) + buf_set_u64(wk, 0, w) + buf_set_u64(wk, 8, k) in
+    let vs = buf_set_u64(st, 0, fd) + buf_set_u64(st, 8, ctx) + buf_set_u64(st, 16, wk) +
+             buf_set_u64(st, 24, blk) + buf_set_u64(st, 32, cbuf) + buf_set_u64(st, 40, ehdr) in
+    let vd = iterate(ga_stream_read_s, 1025, 0, st + ((vz + vi + vs) & 0)) in
     let vc = sys_close(fd) in
-    let eof = ga_g32(ctx, 88) in
-    let err = ga_g32(ctx, 92) in
-    let tot = ga_g32(ctx, 72) | (ga_g32(ctx, 76) << 32) in
+    let eof = buf_u64(ctx, 168) in
+    let err = buf_u64(ctx, 160) in
+    let tot = buf_u64(ctx, 136) in
     let want_mach = (arch == 0) ? 62 : 183 in
     let et = ga_u16(ehdr, 16) in
     let elf_ok = (eof == 1 && err == 0 && tot >= 20 && tot <= 67108864 &&
@@ -548,14 +577,16 @@ effect(mmap, fs_ro) fn ga_verify_target_sha(pbuf:int, arch:int, exp32:int) -> in
                   ga_ub(ehdr, 4) == 2 && ga_ub(ehdr, 5) == 1 &&
                   (et == 2 || et == 3) && ga_u16(ehdr, 18) == want_mach) ? 1 : 0 in
     (elf_ok == 0) ? 0 : (
-      let rem = ga_g32(ctx, 80) in
+      let rem = buf_u64(ctx, 144) in
       let vt2 = ga_sb(blk, rem, 128) in
       let vz_tail = (rem < 63) ? ga_zero(blk + rem + 1, 63 - rem) : 0 in
-      let vov = (rem >= 56) ? (ga_sha_compress(ctx, w, blk) + ga_zero(blk, 64)) : 0 in
-      let bits = tot * 8 in
+      let vov = (rem >= 56) ? (ga_sha_compress_fast(ctx, wk, blk) + ga_zero(blk, 64)) : 0 in
+      let bits = tot << 3 in
       let vl = ga_p32be(blk, 56, (bits >> 32) & 4294967295) + ga_p32be(blk, 60, bits & 4294967295) in
-      let vf = ga_sha_compress(ctx, w, blk) in
-      (ga_eq32(ctx, exp32) == 1 && ((vt2 + vz_tail + vov + vl + vf) & 0) == 0) ? 1 : 0
+      let vf = ga_sha_compress_fast(ctx, wk, blk) in
+      let got32 = sys_mmap_rw(32) in
+      let vout = iterate(ga_sha_out_be_s, 8, got32, ctx) in
+      (ga_eq32(got32, exp32) == 1 && ((vt2 + vz_tail + vov + vl + vf + vout) & 0) == 0) ? 1 : 0
     )
   );
 
