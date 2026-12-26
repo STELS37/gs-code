@@ -11,7 +11,7 @@ if [ -n "$STAGED_ADDED" ] && [ -f "$ROOT/scripts/pure-gs/gs_check_phase0_morator
   [ -x "$MOR_BIN" ] || MOR_BIN="$ROOT/scripts/pure-gs/gs_check_phase0_moratorium.elf"
   if [ ! -x "$MOR_BIN" ] && [ -x "$SEED" ]; then
     MOR_TMP="/tmp/gs-pc-mor-$$.elf"; MOR_BIN="$MOR_TMP"
-    env -i PATH="" "$SEED" --det-compile "$ROOT/scripts/pure-gs/gs_check_phase0_moratorium.gs" "$MOR_TMP" --no-isolate --cli --regions 0 --scalars 0 >/dev/null
+    env -i PATH="" "$SEED" --det-compile "$ROOT/scripts/pure-gs/gs_check_phase0_moratorium.gs" "$MOR_TMP" --dep "$ROOT/std/slice.gs" --no-isolate --cli --regions 0 --scalars 0 >/dev/null
   fi
   [ -x "$MOR_BIN" ] && printf '%s\n' "$STAGED_ADDED" | env -i PATH="" "$MOR_BIN" --check-list
 fi

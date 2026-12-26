@@ -1318,6 +1318,16 @@ case "$CMD" in
           ;;
       esac
     fi
+    case "${1:-}" in
+      --help|-h|--list|--verify-toolchain|--smoke|--bench)
+        _rcli_bin="$ROOT/.gs-cache/cas/gs_run_cli.elf"
+        if [ ! -x "$_rcli_bin" ]; then
+          mkdir -p "$ROOT/.gs-cache/cas"
+          "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$SCRIPTS_DIR/pure-gs/gs_run_cli.gs" "$_rcli_bin" --dep "$ROOT/std/arena.gs" --dep "$ROOT/std/args.gs" --cli --no-isolate --regions 0 --scalars 0 >/dev/null && chmod 755 "$_rcli_bin" || exit 1
+        fi
+        exec env -i PATH="" "$_rcli_bin" "$@"
+        ;;
+    esac
     exec_target "$SCRIPTS_DIR/gs-run.sh" "$@"
     ;;
   new)
