@@ -13,7 +13,6 @@
 //   s[2034] : b32_out_len (bytes/chars written to out_off)
 //   s[2035] : b32_pad_count ('=' count seen during decode)
 //   s[2036] : b32_last_bad_pos (index where error occurred, or -1)
-import "std/binary.gs"
 
 /// [codec base] std base32 enc len. Params: (n). Returns: int (negative/non-zero signals contract error).
 fn std_base32_enc_len(n:int) -> int = n > 0 ? (((n + 4) / 5) * 8) : 0;

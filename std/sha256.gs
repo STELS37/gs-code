@@ -13,7 +13,6 @@
 //   s[193]       : err_code (0=ok, 1=bad_len, 2=bad_byte, 3=bad_region)
 //   s[194]       : out_len (32 on success)
 //   s[256..1791] : input message bytes (up to 1536 bytes, each 0..255)
-import "std/binary.gs"
 import "std/bits.gs"
 
 /// [sha256] std sha256 padded bytes. Params: (msg_bytes). Returns: int (negative/non-zero signals contract error).

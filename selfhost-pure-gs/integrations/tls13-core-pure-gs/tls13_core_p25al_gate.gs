@@ -950,7 +950,7 @@ fn run_g8c(s:ints) -> ints =
   // 146: RFC 8446 §4.1.3 TLS 1.2 downgrade sentinel DOWNGRD rejected
   let c3 = write_downgrd_sentinel(c2, 6210, 1) in
   let c4 = w22_tls13_core_p25al_gate_8f31bc_wr(c3, 8089, (is_downgrd_sentinel(c3, 6210)==1 && ep_downgrd_http(1)==421) ? 1 : 0) in
-  // 147: RFC 8446 §4.1.3 TLS 1.1 downgrade sentinel DOWNGRD  rejected
+  // 147: RFC 8446 §4.1.3 TLS 1.1 downgrade sentinel DOWNGRD\0 rejected
   let c5 = write_downgrd_sentinel(c4, 6220, 0) in
   let c6 = w22_tls13_core_p25al_gate_8f31bc_wr(c5, 8090, (is_downgrd_sentinel(c5, 6220)==1 && ep_downgrd_http(1)==421) ? 1 : 0) in
   // 148: clean TLS 1.3 ServerHello.random[24..31] (non-sentinel byte 2) accepted -> HTTP 200
