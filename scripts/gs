@@ -840,6 +840,23 @@ ensure_gs_canon() {
   fi
 }
 
+# GS_SUBCMD_HELP_INTERCEPT: universal side-effect-free <cmd> --help/-h
+if [ "$#" -ge 1 ]; then
+  case "$CMD" in
+    ""|help|--help|-h|run|new) ;;
+    *)
+      case "$1" in
+        --help|-h)
+          echo "Usage: scripts/gs $CMD [options]"
+          _gs_hl="$(usage | grep -E "^  $CMD[[:space:]]" | head -n 1 || true)"
+          [ -n "$_gs_hl" ] && echo "$_gs_hl"
+          exit 0
+          ;;
+      esac
+      ;;
+  esac
+fi
+
 case "$CMD" in
   help|-h|--help)
     usage
