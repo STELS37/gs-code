@@ -816,31 +816,6 @@ fn read_ref_record(b:int, ref_path:int, sha_out:int, name_out:int, sig_out:int) 
     let z5 = (buf_set_u64(b3, 3040, csz) & 0) in
     0));
 
-// Find index >= pos and < end where b[base+i] is '\t' (9) or '\n' (10)
-// Chunked scan for newline (fast even on 1 MiB buffers)
-effect(mmap)
-fn find_nl_chunk(b:int, k:int) -> int =
-  let stop = buf_u64(b, 2064) in
-  let cur = buf_u64(b, 2072) in
-  let end = buf_u64(b, 2056) in
-  let base = buf_u64(b, 2048) in
-  let z = (stop != 0 || cur >= end) ? (buf_set_u64(b, 2064, 1) & 0) :
-    (let c = buf_byte(b, base + cur) in
-     c == 10 ? (buf_set_u64(b, 2064, 1) & 0) : (buf_set_u64(b, 2072, cur + 1) & 0)) in
-  b + (z & 0);
-
-effect(mmap)
-fn find_nl(b:int, base:int, pos:int, end:int) -> int =
-  let e1 = (pos + 64) < end ? (pos + 64) : end in
-  let r1 = find_ch(b, base, pos, e1, 10) in
-  (r1 < e1 || e1 >= end) ? r1 :
-  (let e2 = (pos + 256) < end ? (pos + 256) : end in
-   let r2 = find_ch(b, base, e1, e2, 10) in
-   (r2 < e2 || e2 >= end) ? r2 :
-   (let e3 = (pos + 1024) < end ? (pos + 1024) : end in
-    let r3 = find_ch(b, base, e2, e3, 10) in
-    (r3 < e3 || e3 >= end) ? r3 :
-    find_ch(b, base, e3, end, 10)));
 
 // ensure_store_dirs(b, store_off) -> 0 ok, -1 err (uses P_PATH_A at 9600)
 effect(mmap, fsync, mkdir, unlink, rename, getpid)

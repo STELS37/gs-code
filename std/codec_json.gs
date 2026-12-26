@@ -793,6 +793,33 @@ fn std_json_bslice_validate_depth(ptr:int, len:int, max_depth:int) -> int =
   let err = st & 15 in
   err != 0 ? (0 - err) :
   (((st >> 16) & 65535) != 0 || ((st >> 8) & 1) != 0) ? (0 - 3) : 0;
+
+effect(mmap)
+/// [JSON codec] std json skip ws8 step. Params: (st, _i, ptr, len). Returns: int (packed stop<<32 | pos).
+fn std_json_skip_ws8_step(st:int, _i:int, ptr:int, len:int) -> int =
+  let stop = st >> 32 in
+  let pos = st & 4294967295 in
+  (stop != 0 || pos >= len) ? (pos | (1 << 32)) :
+  (pos + 8 <= len && buf_u64(ptr, pos) == 2314885530818453536 ? (pos + 8) :
+   (std_json_ws(buf_byte(ptr, pos)) == 1 ? (pos + 1) : (pos | (1 << 32))));
+
+effect(mmap)
+/// [JSON codec] std json skip ws tail step. Params: (st, _i, ptr, len). Returns: int (packed stop<<32 | pos).
+fn std_json_skip_ws_tail_step(st:int, _i:int, ptr:int, len:int) -> int =
+  let stop = st >> 32 in
+  let pos = st & 4294967295 in
+  (stop != 0 || pos >= len) ? (pos | (1 << 32)) :
+  (std_json_ws(buf_byte(ptr, pos)) == 1 ? (pos + 1) : (pos | (1 << 32)));
+
+effect(mmap)
+/// [JSON codec] std json skip ws u64. Params: (ptr, len, pos). Returns: int (first non-ws offset or len).
+fn std_json_skip_ws_u64(ptr:int, len:int, pos:int) -> int =
+  (ptr <= 0 || pos >= len) ? len :
+  let start = pos < 0 ? 0 : pos in
+  let wsteps = (len - start) >> 3 in
+  let st1 = wsteps > 0 ? iterate(std_json_skip_ws8_step, wsteps, start, ptr, len) : start in
+  let p1 = st1 & 4294967295 in
+  iterate(std_json_skip_ws_tail_step, 8, p1, ptr, len) & 4294967295;
 // === end std/json.gs ===
 
 // === begin std/json_io.gs ===

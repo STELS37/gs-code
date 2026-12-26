@@ -871,22 +871,6 @@ fn read_ref_record(b:int, ref_path:int, sha_out:int, name_out:int, sig_out:int) 
     let z4 = buf_set_byte(b3, sig_out + 64, 0) in
     0));
 
-// Find index >= pos and < end where b[base+i] is '\t' (9) or '\n' (10)
-// Chunked scan for newline (fast even on 1 MiB buffers)
-effect(mmap)
-fn find_nl_chunk(b:int, k:int) -> int =
-  let stop = bslice_get_u64_le(b, 2064) in
-  let cur = bslice_get_u64_le(b, 2072) in
-  let end = bslice_get_u64_le(b, 2056) in
-  let base = bslice_get_u64_le(b, 2048) in
-  let z = (stop != 0 || cur >= end) ? bslice_put_u64_le_ret(b, 2064, 1) :
-    (let c = buf_byte(b, base + cur) in
-     c == 10 ? bslice_put_u64_le_ret(b, 2064, 1) : bslice_put_u64_le_ret(b, 2072, cur + 1)) in
-  b + (z & 0);
-
-effect(mmap)
-fn find_nl(b:int, base:int, pos:int, end:int) -> int =
-  find_ch(b, base, pos, end, 10);
 
 // ensure_store_dirs(b, store_off) -> 0 ok, -1 err (uses P_PATH_A at 9600)
 effect(mmap, fsync, mkdir, unlink, rename, getpid)

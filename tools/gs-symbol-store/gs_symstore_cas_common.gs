@@ -204,3 +204,69 @@ fn find_ch(b:int, base:int, pos:int, end:int, ch:int) -> int =
    let r0 = find_ch_range(b, base, pos, lim, ch) in
    (r0 < lim || lim == end) ? r0 : find_ch_range(b, base, lim, end, ch));
 
+
+// Shared tiered 64-bit SWAR newline/equals/whitespace scanners (Wave 22)
+effect(mmap)
+fn find_nl(b:int, base:int, pos:int, end:int) -> int =
+  let e1 = (pos + 64) < end ? (pos + 64) : end in
+  let r1 = find_ch(b, base, pos, e1, 10) in
+  (r1 < e1 || e1 >= end) ? r1 :
+  (let e2 = (pos + 256) < end ? (pos + 256) : end in
+   let r2 = find_ch(b, base, e1, e2, 10) in
+   (r2 < e2 || e2 >= end) ? r2 :
+   (let e3 = (pos + 1024) < end ? (pos + 1024) : end in
+    let r3 = find_ch(b, base, e2, e3, 10) in
+    (r3 < e3 || e3 >= end) ? r3 :
+    find_ch(b, base, e3, end, 10)));
+
+effect(mmap)
+fn find_eq(b:int, base:int, pos:int, end:int) -> int =
+  find_ch(b, base, pos, end, 61);
+
+effect(mmap)
+fn find_ws_wstep(b:int, _i:int) -> int =
+  buf_u64(b, 2064) != 0 ? b :
+  (let cur = buf_u64(b, 2072) in
+   let end = buf_u64(b, 2056) in
+   cur >= end ? ((buf_set_u64(b, 2064, 1) & 0) + b) :
+   (let base = buf_u64(b, 2048) in
+    cur + 8 <= end ?
+      (let w = buf_u64(b, base + cur) in
+       let x0 = w ^ 2314885530818453536 in
+       let m0 = (x0 - 72340172838076673) & (x0 ^ -1) & -9187201950435737472 in
+       let x1 = w ^ 651061555542690057 in
+       let m1 = (x1 - 72340172838076673) & (x1 ^ -1) & -9187201950435737472 in
+       let x2 = w ^ 723401728380766730 in
+       let m2 = (x2 - 72340172838076673) & (x2 ^ -1) & -9187201950435737472 in
+       let x3 = w ^ 940422246894996749 in
+       let m3 = (x3 - 72340172838076673) & (x3 ^ -1) & -9187201950435737472 in
+       (m0 | m1 | m2 | m3) != 0 ?
+         ((buf_set_u64(b, 2064, 1) & 0) + b) :
+         ((buf_set_u64(b, 2072, cur + 8) & 0) + b)) :
+      ((buf_set_u64(b, 2064, 1) & 0) + b)));
+
+effect(mmap)
+fn find_ws_tail(b:int, _i:int) -> int =
+  buf_u64(b, 2064) != 0 ? b :
+  (let cur = buf_u64(b, 2072) in
+   let end = buf_u64(b, 2056) in
+   cur >= end ? ((buf_set_u64(b, 2064, 1) & 0) + b) :
+   (let c = buf_byte(b, buf_u64(b, 2048) + cur) in
+    (c == 32 || c == 9 || c == 10 || c == 13) ?
+      ((buf_set_u64(b, 2064, 1) & 0) + b) :
+      ((buf_set_u64(b, 2072, cur + 1) & 0) + b)));
+
+effect(mmap)
+fn find_ws(b:int, base:int, pos:int, end:int) -> int =
+  pos >= end ? end :
+  (let steps = ((end - pos) >> 3) + 2 in
+   let z = (buf_set_u64(b, 2048, base) & 0) +
+           (buf_set_u64(b, 2056, end) & 0) +
+           (buf_set_u64(b, 2064, 0) & 0) +
+           (buf_set_u64(b, 2072, pos) & 0) in
+   let b1 = iterate(find_ws_wstep, steps, b) + (z & 0) in
+   let p1 = buf_u64(b1, 2072) in
+   let z2 = buf_set_u64(b1, 2064, 0) & 0 in
+   let b2 = iterate(find_ws_tail, 8, b1) + z2 in
+   let r = buf_u64(b2, 2072) in
+   r >= end ? end : r);
