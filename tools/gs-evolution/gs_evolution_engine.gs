@@ -1,4 +1,5 @@
 import "std/slice.gs"
+import "std/arena.gs"
 
 // Pure-GS Zero-Libc Collective Function Evolution Engine (Phase 2)
 // Content-addressed function registry + bit-exact equivalence gate + live benchmark + automatic caller upgrade.
@@ -130,15 +131,10 @@ fn w23_gs_evolution_engine_35a86d_fmt_u64(b:int, dst:int, v:int) -> int =
   let w2 = iterate(fmt_u64_copy_step, n, 0, b) in
   n + (wv + w0 + w1 + w2) * 0;
 
-fn parse_u64_step(acc:int, k:int, b:int) -> int =
-  let base = bslice_get_u64_le(b, 0) in
-  let c = buf_byte(b, base + k) in
-  (c >= 48 && c <= 57) ? (acc * 10 + (c - 48)) : acc;
-
+/// [gs_evolution] Parse non-negative ASCII decimal u64 via canonical std/arena.gs k_parse_i64 (fail-closed on <=0 or '-').
+effect(mmap)
 fn w23_gs_evolution_engine_35a86d_parse_u64(b:int, off:int, n:int) -> int =
-  n <= 0 ? 0 :
-  let w0 = bslice_put_u64_le_ret(b, 0, off) in
-  iterate(parse_u64_step, n, 0, b) + w0 * 0;
+  (n <= 0 || buf_byte(b, off) == 45) ? 0 : k_parse_i64(b, off, n, b);
 
 // --- Low-level file I/O ---
 
