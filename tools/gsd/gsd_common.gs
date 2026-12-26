@@ -31,6 +31,17 @@ effect(mmap) fn reset_shards_step(acc:int, sh:int, b:int) -> int =
 effect(mmap) fn wr_c(b:int, off:int, c:int) -> int =
   let w = buf_set_byte(b, off, c & 255) in
   off + 1 + (w & 0);
+
+effect(mmap)
+fn wr_c_pack8(out:int, pos:int, w:int, n:int) -> int =
+  let p1 = wr_c(out, pos, w & 255) in
+  let p2 = n > 1 ? wr_c(out, p1, (w >> 8) & 255) : p1 in
+  let p3 = n > 2 ? wr_c(out, p2, (w >> 16) & 255) : p2 in
+  let p4 = n > 3 ? wr_c(out, p3, (w >> 24) & 255) : p3 in
+  let p5 = n > 4 ? wr_c(out, p4, (w >> 32) & 255) : p4 in
+  let p6 = n > 5 ? wr_c(out, p5, (w >> 40) & 255) : p5 in
+  let p7 = n > 6 ? wr_c(out, p6, (w >> 48) & 255) : p6 in
+  n > 7 ? wr_c(out, p7, (w >> 56) & 255) : p7;
 effect(mmap) fn wr_u32(b:int, off:int, v:int) -> int =
   let w0 = buf_set_byte(b, off, v & 255) in
   let w1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in

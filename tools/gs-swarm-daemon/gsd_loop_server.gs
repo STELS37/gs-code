@@ -2385,131 +2385,54 @@ effect(mmap) fn gsa_mix62(h:int, v:int) -> int =
 effect(mmap) fn gsa_emit_b(out:int, pos:int, c:int) -> int =
   let u = buf_set_byte(out, pos, c & 255) in pos + 1 + (u & 0);
 
+effect(mmap)
+fn gsa_emit_pack8(out:int, pos:int, w:int, n:int) -> int =
+  let p1 = gsa_emit_b(out, pos, w & 255) in
+  let p2 = n > 1 ? gsa_emit_b(out, p1, (w >> 8) & 255) : p1 in
+  let p3 = n > 2 ? gsa_emit_b(out, p2, (w >> 16) & 255) : p2 in
+  let p4 = n > 3 ? gsa_emit_b(out, p3, (w >> 24) & 255) : p3 in
+  let p5 = n > 4 ? gsa_emit_b(out, p4, (w >> 32) & 255) : p4 in
+  let p6 = n > 5 ? gsa_emit_b(out, p5, (w >> 40) & 255) : p5 in
+  let p7 = n > 6 ? gsa_emit_b(out, p6, (w >> 48) & 255) : p6 in
+  n > 7 ? gsa_emit_b(out, p7, (w >> 56) & 255) : p7;
+
 
 effect(mmap) fn gsa_write_atlas_prefix(dst:int) -> int =
   // "/srv/projects/gs-code/evolution/atlas-" (38 bytes)
-  let p = gsa_emit_b(dst, 0, 47) in
-  let p = gsa_emit_b(dst, p, 115) in
-  let p = gsa_emit_b(dst, p, 114) in
-  let p = gsa_emit_b(dst, p, 118) in
-  let p = gsa_emit_b(dst, p, 47) in
-  let p = gsa_emit_b(dst, p, 112) in
-  let p = gsa_emit_b(dst, p, 114) in
-  let p = gsa_emit_b(dst, p, 111) in
-  let p = gsa_emit_b(dst, p, 106) in
-  let p = gsa_emit_b(dst, p, 101) in
-  let p = gsa_emit_b(dst, p, 99) in
-  let p = gsa_emit_b(dst, p, 116) in
-  let p = gsa_emit_b(dst, p, 115) in
-  let p = gsa_emit_b(dst, p, 47) in
-  let p = gsa_emit_b(dst, p, 103) in
-  let p = gsa_emit_b(dst, p, 115) in
-  let p = gsa_emit_b(dst, p, 45) in
-  let p = gsa_emit_b(dst, p, 99) in
-  let p = gsa_emit_b(dst, p, 111) in
-  let p = gsa_emit_b(dst, p, 100) in
-  let p = gsa_emit_b(dst, p, 101) in
-  let p = gsa_emit_b(dst, p, 47) in
-  let p = gsa_emit_b(dst, p, 101) in
-  let p = gsa_emit_b(dst, p, 118) in
-  let p = gsa_emit_b(dst, p, 111) in
-  let p = gsa_emit_b(dst, p, 108) in
-  let p = gsa_emit_b(dst, p, 117) in
-  let p = gsa_emit_b(dst, p, 116) in
-  let p = gsa_emit_b(dst, p, 105) in
-  let p = gsa_emit_b(dst, p, 111) in
-  let p = gsa_emit_b(dst, p, 110) in
-  let p = gsa_emit_b(dst, p, 47) in
-  let p = gsa_emit_b(dst, p, 97) in
-  let p = gsa_emit_b(dst, p, 116) in
-  let p = gsa_emit_b(dst, p, 108) in
-  let p = gsa_emit_b(dst, p, 97) in
-  let p = gsa_emit_b(dst, p, 115) in
+  let p = gsa_emit_pack8(dst, 0, 8030604434708001583, 8) in
+  let p = gsa_emit_pack8(dst, p, 8315667409883325802, 8) in
+  let p = gsa_emit_pack8(dst, p, 8531277181646496557, 8) in
+  let p = gsa_emit_pack8(dst, p, 3417791665936886895, 8) in
+  let p = gsa_emit_pack8(dst, p, 495555736673, 5) in
   gsa_emit_b(dst, p, 45);
 
 effect(mmap) fn gsa_write_atlas_prefix_primary(dst:int) -> int =
   // "/var/lib/gsd/atlas-" (19 bytes, primary; falls back to legacy /srv/projects/gs-code/evolution/atlas-)
-  let p = gsa_emit_b(dst, 0, 47) in
-  let p = gsa_emit_b(dst, p, 118) in
-  let p = gsa_emit_b(dst, p, 97) in
-  let p = gsa_emit_b(dst, p, 114) in
-  let p = gsa_emit_b(dst, p, 47) in
-  let p = gsa_emit_b(dst, p, 108) in
-  let p = gsa_emit_b(dst, p, 105) in
-  let p = gsa_emit_b(dst, p, 98) in
-  let p = gsa_emit_b(dst, p, 47) in
-  let p = gsa_emit_b(dst, p, 103) in
-  let p = gsa_emit_b(dst, p, 115) in
-  let p = gsa_emit_b(dst, p, 100) in
-  let p = gsa_emit_b(dst, p, 47) in
-  let p = gsa_emit_b(dst, p, 97) in
-  let p = gsa_emit_b(dst, p, 116) in
-  let p = gsa_emit_b(dst, p, 108) in
-  let p = gsa_emit_b(dst, p, 97) in
-  let p = gsa_emit_b(dst, p, 115) in
+  let p = gsa_emit_pack8(dst, 0, 7091318039309809199, 8) in
+  let p = gsa_emit_pack8(dst, p, 7814978109571295023, 8) in
+  let p = gsa_emit_pack8(dst, p, 29537, 2) in
   gsa_emit_b(dst, p, 45);
 
 effect(mmap) fn gsa_write_atlas_suffix(dst:int, p:int, kind:int) -> int =
   kind == 0 ? (
-    let p = gsa_emit_b(dst, p, 98) in
-    let p = gsa_emit_b(dst, p, 111) in
-    let p = gsa_emit_b(dst, p, 111) in
-    let p = gsa_emit_b(dst, p, 116) in
-    let p = gsa_emit_b(dst, p, 46) in
-    let p = gsa_emit_b(dst, p, 116) in
-    let p = gsa_emit_b(dst, p, 120) in
-    let p = gsa_emit_b(dst, p, 116) in
+    let p = gsa_emit_pack8(dst, p, 8392585648475696994, 8) in
     gsa_emit_b(dst, p, 0) & 0
   ) :
   kind == 1 ? (
-    let p = gsa_emit_b(dst, p, 114) in
-    let p = gsa_emit_b(dst, p, 111) in
-    let p = gsa_emit_b(dst, p, 97) in
-    let p = gsa_emit_b(dst, p, 100) in
-    let p = gsa_emit_b(dst, p, 109) in
-    let p = gsa_emit_b(dst, p, 97) in
-    let p = gsa_emit_b(dst, p, 112) in
-    let p = gsa_emit_b(dst, p, 46) in
-    let p = gsa_emit_b(dst, p, 116) in
-    let p = gsa_emit_b(dst, p, 115) in
-    let p = gsa_emit_b(dst, p, 118) in
+    let p = gsa_emit_pack8(dst, p, 3346281645599715186, 8) in
+    let p = gsa_emit_pack8(dst, p, 7762804, 3) in
     gsa_emit_b(dst, p, 0) & 0
   ) :
   kind == 2 ? (
-    let p = gsa_emit_b(dst, p, 100) in
-    let p = gsa_emit_b(dst, p, 101) in
-    let p = gsa_emit_b(dst, p, 98) in
-    let p = gsa_emit_b(dst, p, 116) in
-    let p = gsa_emit_b(dst, p, 46) in
-    let p = gsa_emit_b(dst, p, 116) in
-    let p = gsa_emit_b(dst, p, 115) in
-    let p = gsa_emit_b(dst, p, 118) in
+    let p = gsa_emit_pack8(dst, p, 8535293461667145060, 8) in
     gsa_emit_b(dst, p, 0) & 0
   ) : kind == 4 ? (
-    let p = gsa_emit_b(dst, p, 99) in
-    let p = gsa_emit_b(dst, p, 97) in
-    let p = gsa_emit_b(dst, p, 108) in
-    let p = gsa_emit_b(dst, p, 108) in
-    let p = gsa_emit_b(dst, p, 101) in
-    let p = gsa_emit_b(dst, p, 114) in
-    let p = gsa_emit_b(dst, p, 115) in
-    let p = gsa_emit_b(dst, p, 46) in
-    let p = gsa_emit_b(dst, p, 116) in
-    let p = gsa_emit_b(dst, p, 115) in
-    let p = gsa_emit_b(dst, p, 118) in
+    let p = gsa_emit_pack8(dst, p, 3347144728002716003, 8) in
+    let p = gsa_emit_pack8(dst, p, 7762804, 3) in
     gsa_emit_b(dst, p, 0) & 0
   ) : (
-    let p = gsa_emit_b(dst, p, 115) in
-    let p = gsa_emit_b(dst, p, 121) in
-    let p = gsa_emit_b(dst, p, 109) in
-    let p = gsa_emit_b(dst, p, 98) in
-    let p = gsa_emit_b(dst, p, 111) in
-    let p = gsa_emit_b(dst, p, 108) in
-    let p = gsa_emit_b(dst, p, 115) in
-    let p = gsa_emit_b(dst, p, 46) in
-    let p = gsa_emit_b(dst, p, 116) in
-    let p = gsa_emit_b(dst, p, 115) in
-    let p = gsa_emit_b(dst, p, 118) in
+    let p = gsa_emit_pack8(dst, p, 3347138173714921843, 8) in
+    let p = gsa_emit_pack8(dst, p, 7762804, 3) in
     gsa_emit_b(dst, p, 0) & 0
   );
 
@@ -2706,32 +2629,13 @@ effect(mmap) fn gsa_build_ht(mem:int) -> int =
 
 effect(mmap) fn gsa_format_atlas_stats(mem:int, out:int) -> int =
   // "OK syms=<S> dead=<D> ht=<H> cap=8126000\n"
-  let p = gsa_emit_b(out, 0, 79) in
-  let p = gsa_emit_b(out, p, 75) in
-  let p = gsa_emit_b(out, p, 32) in
-  let p = gsa_emit_b(out, p, 115) in
-  let p = gsa_emit_b(out, p, 121) in
-  let p = gsa_emit_b(out, p, 109) in
-  let p = gsa_emit_b(out, p, 115) in
-  let p = gsa_emit_b(out, p, 61) in
+  let p = gsa_emit_pack8(out, 0, 4428003227025296207, 8) in
   let p = gsa_emit_u64_dec(mem, out, p, gsa_get_u64(mem, 584)) in
-  let p = gsa_emit_b(out, p, 32) in
-  let p = gsa_emit_b(out, p, 100) in
-  let p = gsa_emit_b(out, p, 101) in
-  let p = gsa_emit_b(out, p, 97) in
-  let p = gsa_emit_b(out, p, 100) in
-  let p = gsa_emit_b(out, p, 61) in
+  let p = gsa_emit_pack8(out, p, 67501340058656, 6) in
   let p = gsa_emit_u64_dec(mem, out, p, gsa_get_u64(mem, 592)) in
-  let p = gsa_emit_b(out, p, 32) in
-  let p = gsa_emit_b(out, p, 104) in
-  let p = gsa_emit_b(out, p, 116) in
-  let p = gsa_emit_b(out, p, 61) in
+  let p = gsa_emit_pack8(out, p, 1031039008, 4) in
   let p = gsa_emit_u64_dec(mem, out, p, gsa_get_u64(mem, 552)) in
-  let p = gsa_emit_b(out, p, 32) in
-  let p = gsa_emit_b(out, p, 99) in
-  let p = gsa_emit_b(out, p, 97) in
-  let p = gsa_emit_b(out, p, 112) in
-  let p = gsa_emit_b(out, p, 61) in
+  let p = gsa_emit_pack8(out, p, 263878435616, 5) in
   let p = gsa_emit_u64_dec(mem, out, p, 8126000) in
   gsa_emit_b(out, p, 10);
 
@@ -2835,23 +2739,9 @@ effect(mmap) fn gsa_validate_tsv(mem:int, buf:int, len:int) -> int =
 
 effect(mmap) fn gsa_format_reload_err(out:int) -> int =
   // "ERR reload_failed\n"
-  let p = gsa_emit_b(out, 0, 69) in
-  let p = gsa_emit_b(out, p, 82) in
-  let p = gsa_emit_b(out, p, 82) in
-  let p = gsa_emit_b(out, p, 32) in
-  let p = gsa_emit_b(out, p, 114) in
-  let p = gsa_emit_b(out, p, 101) in
-  let p = gsa_emit_b(out, p, 108) in
-  let p = gsa_emit_b(out, p, 111) in
-  let p = gsa_emit_b(out, p, 97) in
-  let p = gsa_emit_b(out, p, 100) in
-  let p = gsa_emit_b(out, p, 95) in
-  let p = gsa_emit_b(out, p, 102) in
-  let p = gsa_emit_b(out, p, 97) in
-  let p = gsa_emit_b(out, p, 105) in
-  let p = gsa_emit_b(out, p, 108) in
-  let p = gsa_emit_b(out, p, 101) in
-  let p = gsa_emit_b(out, p, 100) in
+  let p = gsa_emit_pack8(out, 0, 8028903776537694789, 8) in
+  let p = gsa_emit_pack8(out, p, 7308332162365744225, 8) in
+  let p = gsa_emit_pack8(out, p, 100, 1) in
   gsa_emit_b(out, p, 10);
 
 /// Stage & validate symbols + callers before touching live RAM buffers (returns 1 on commit, 0 on fail-closed reject).
@@ -2907,17 +2797,8 @@ effect(mmap) fn gsa_emit_u64_dec(mem:int, out:int, pos:int, val:int) -> int =
 
 effect(mmap) fn gsa_format_err(out:int) -> int =
   // "ERR bad_cmd\n"
-  let p = gsa_emit_b(out, 0, 69) in
-  let p = gsa_emit_b(out, p, 82) in
-  let p = gsa_emit_b(out, p, 82) in
-  let p = gsa_emit_b(out, p, 32) in
-  let p = gsa_emit_b(out, p, 98) in
-  let p = gsa_emit_b(out, p, 97) in
-  let p = gsa_emit_b(out, p, 100) in
-  let p = gsa_emit_b(out, p, 95) in
-  let p = gsa_emit_b(out, p, 99) in
-  let p = gsa_emit_b(out, p, 109) in
-  let p = gsa_emit_b(out, p, 100) in
+  let p = gsa_emit_pack8(out, 0, 6873726005351174725, 8) in
+  let p = gsa_emit_pack8(out, p, 6581603, 3) in
   gsa_emit_b(out, p, 10);
 
 
@@ -2981,10 +2862,7 @@ effect(mmap) fn gsa_q_ht_probe_step(done:int, k:int, mem:int) -> int =
               let op = gsa_get_u64(mem, 744) in
               (op + 4 + llen > 900) ? 1 : (
                 let tx = mem + 4096 in
-                let p0 = gsa_emit_b(tx, op, 68) in
-                let p1 = gsa_emit_b(tx, p0, 69) in
-                let p2 = gsa_emit_b(tx, p1, 70) in
-                let p3 = gsa_emit_b(tx, p2, 32) in
+                let p3 = gsa_emit_pack8(tx, op, 541476164, 4) in
                 let op2 = iterate(gsa_q_copy_def_step, llen, p3, mem) in
                 let u2 = gsa_put_u64(mem, 744, op2) in
                 let u3 = gsa_put_u64(mem, 752, gsa_get_u64(mem, 752) + 1) in
@@ -3049,19 +2927,8 @@ effect(mmap) fn gsa_q_cht_probe_step(done:int, k:int, mem:int) -> int =
 
 effect(mmap) fn gsa_format_not_found(out:int) -> int =
   // "ERR not_found\n" (14 bytes)
-  let p = gsa_emit_b(out, 0, 69) in
-  let p = gsa_emit_b(out, p, 82) in
-  let p = gsa_emit_b(out, p, 82) in
-  let p = gsa_emit_b(out, p, 32) in
-  let p = gsa_emit_b(out, p, 110) in
-  let p = gsa_emit_b(out, p, 111) in
-  let p = gsa_emit_b(out, p, 116) in
-  let p = gsa_emit_b(out, p, 95) in
-  let p = gsa_emit_b(out, p, 102) in
-  let p = gsa_emit_b(out, p, 111) in
-  let p = gsa_emit_b(out, p, 117) in
-  let p = gsa_emit_b(out, p, 110) in
-  let p = gsa_emit_b(out, p, 100) in
+  let p = gsa_emit_pack8(out, 0, 6878245049680941637, 8) in
+  let p = gsa_emit_pack8(out, p, 431349919590, 5) in
   gsa_emit_b(out, p, 10);
 
 effect(mmap) fn gsa_q_shift_step(acc:int, i:int, mem:int) -> int =
@@ -3088,14 +2955,7 @@ effect(mmap) fn gsa_atlas_query(mem:int, q_start:int, q_len:int) -> int =
     let ndef = gsa_get_u64(mem, 752) in
     // Reserve header "CALLERS=X total=Y\n" after defs
     let ch_off = op_def in
-    let p_hdr = gsa_emit_b(tx, ch_off, 67) in
-    let p_hdr = gsa_emit_b(tx, p_hdr, 65) in
-    let p_hdr = gsa_emit_b(tx, p_hdr, 76) in
-    let p_hdr = gsa_emit_b(tx, p_hdr, 76) in
-    let p_hdr = gsa_emit_b(tx, p_hdr, 69) in
-    let p_hdr = gsa_emit_b(tx, p_hdr, 82) in
-    let p_hdr = gsa_emit_b(tx, p_hdr, 83) in
-    let p_hdr = gsa_emit_b(tx, p_hdr, 61) in
+    let p_hdr = gsa_emit_pack8(tx, ch_off, 4418966116966875459, 8) in
     // Fixed 32-byte header slot? Emit callers after scanning so counts are exact!
     let c_body_start = p_hdr + 28 in
     let uc = gsa_put_u64(mem, 744, c_body_start) in
@@ -3105,13 +2965,7 @@ effect(mmap) fn gsa_atlas_query(mem:int, q_start:int, q_len:int) -> int =
     let c_shown = gsa_get_u64(mem, 816) in
     (ndef == 0 && c_tot == 0) ? 0 : (
       let p1 = gsa_emit_u64_dec(mem, tx, p_hdr, c_shown) in
-      let p1 = gsa_emit_b(tx, p1, 32) in
-      let p1 = gsa_emit_b(tx, p1, 116) in
-      let p1 = gsa_emit_b(tx, p1, 111) in
-      let p1 = gsa_emit_b(tx, p1, 116) in
-      let p1 = gsa_emit_b(tx, p1, 97) in
-      let p1 = gsa_emit_b(tx, p1, 108) in
-      let p1 = gsa_emit_b(tx, p1, 61) in
+      let p1 = gsa_emit_pack8(tx, p1, 17289139400438816, 7) in
       let p1 = gsa_emit_u64_dec(mem, tx, p1, c_tot) in
       let p1 = gsa_emit_b(tx, p1, 10) in
       // Compact gap between p1 and c_body_start if any callers were emitted
@@ -3362,32 +3216,10 @@ effect(mmap) fn gsc_eq_l2_magic(p:int) -> int =
    gsc_ub(p, 4) == 83 && gsc_ub(p, 5) == 76 && gsc_ub(p, 6) == 50 && gsc_ub(p, 7) == 0) ? 1 : 0;
 
 effect(mmap) fn gsc_put_keys_path(dst:int) -> int =
-  let p = gsa_emit_b(dst, 0, 47) in
-  let p = gsa_emit_b(dst, p, 118) in
-  let p = gsa_emit_b(dst, p, 97) in
-  let p = gsa_emit_b(dst, p, 114) in
-  let p = gsa_emit_b(dst, p, 47) in
-  let p = gsa_emit_b(dst, p, 108) in
-  let p = gsa_emit_b(dst, p, 105) in
-  let p = gsa_emit_b(dst, p, 98) in
-  let p = gsa_emit_b(dst, p, 47) in
-  let p = gsa_emit_b(dst, p, 103) in
-  let p = gsa_emit_b(dst, p, 115) in
-  let p = gsa_emit_b(dst, p, 100) in
-  let p = gsa_emit_b(dst, p, 47) in
-  let p = gsa_emit_b(dst, p, 99) in
-  let p = gsa_emit_b(dst, p, 97) in
-  let p = gsa_emit_b(dst, p, 115) in
-  let p = gsa_emit_b(dst, p, 45) in
-  let p = gsa_emit_b(dst, p, 115) in
-  let p = gsa_emit_b(dst, p, 121) in
-  let p = gsa_emit_b(dst, p, 110) in
-  let p = gsa_emit_b(dst, p, 99) in
-  let p = gsa_emit_b(dst, p, 46) in
-  let p = gsa_emit_b(dst, p, 107) in
-  let p = gsa_emit_b(dst, p, 101) in
-  let p = gsa_emit_b(dst, p, 121) in
-  let p = gsa_emit_b(dst, p, 115) in
+  let p = gsa_emit_pack8(dst, 0, 7091318039309809199, 8) in
+  let p = gsa_emit_pack8(dst, p, 8314035442302543663, 8) in
+  let p = gsa_emit_pack8(dst, p, 7307985824928854829, 8) in
+  let p = gsa_emit_pack8(dst, p, 29561, 2) in
   gsa_emit_b(dst, p, 0) & 0;
 
 effect(mmap, fs_ro, read, write, close)
@@ -3472,23 +3304,9 @@ fn gsc_read_file_all(cm:int, path:int, dst:int, cap:int) -> int =
   );
 
 effect(mmap) fn gsc_put_cas_path(dst:int, key_hex:int, cp:int) -> int =
-  let p = gsa_emit_b(dst, 0, 47) in
-  let p = gsa_emit_b(dst, p, 118) in
-  let p = gsa_emit_b(dst, p, 97) in
-  let p = gsa_emit_b(dst, p, 114) in
-  let p = gsa_emit_b(dst, p, 47) in
-  let p = gsa_emit_b(dst, p, 108) in
-  let p = gsa_emit_b(dst, p, 105) in
-  let p = gsa_emit_b(dst, p, 98) in
-  let p = gsa_emit_b(dst, p, 47) in
-  let p = gsa_emit_b(dst, p, 103) in
-  let p = gsa_emit_b(dst, p, 115) in
-  let p = gsa_emit_b(dst, p, 100) in
-  let p = gsa_emit_b(dst, p, 47) in
-  let p = gsa_emit_b(dst, p, 99) in
-  let p = gsa_emit_b(dst, p, 97) in
-  let p = gsa_emit_b(dst, p, 115) in
-  let p = gsa_emit_b(dst, p, 47) in
+  let p = gsa_emit_pack8(dst, 0, 7091318039309809199, 8) in
+  let p = gsa_emit_pack8(dst, p, 8314035442302543663, 8) in
+  let p = gsa_emit_pack8(dst, p, 47, 1) in
   let _k = gsc_copy_b(cp, dst + p, key_hex, 32) in
   let p2 = p + 32 in
   let _e = gsc_sb(dst, p2, 46) + gsc_sb(dst, p2 + 1, 101) +
@@ -3496,37 +3314,13 @@ effect(mmap) fn gsc_put_cas_path(dst:int, key_hex:int, cp:int) -> int =
   (_k + _e) & 0;
 
 effect(mmap) fn gsc_put_key_path(dst:int, use_auth:int) -> int =
-  let p = gsa_emit_b(dst, 0, 47) in
-  let p = gsa_emit_b(dst, p, 118) in
-  let p = gsa_emit_b(dst, p, 97) in
-  let p = gsa_emit_b(dst, p, 114) in
-  let p = gsa_emit_b(dst, p, 47) in
-  let p = gsa_emit_b(dst, p, 108) in
-  let p = gsa_emit_b(dst, p, 105) in
-  let p = gsa_emit_b(dst, p, 98) in
-  let p = gsa_emit_b(dst, p, 47) in
-  let p = gsa_emit_b(dst, p, 103) in
-  let p = gsa_emit_b(dst, p, 115) in
-  let p = gsa_emit_b(dst, p, 100) in
-  let p = gsa_emit_b(dst, p, 47) in
+  let p = gsa_emit_pack8(dst, 0, 7091318039309809199, 8) in
+  let p = gsa_emit_pack8(dst, p, 203548747567, 5) in
   use_auth == 0 ? (
-    let p = gsa_emit_b(dst, p, 99) in
-    let p = gsa_emit_b(dst, p, 97) in
-    let p = gsa_emit_b(dst, p, 115) in
-    let p = gsa_emit_b(dst, p, 46) in
-    let p = gsa_emit_b(dst, p, 107) in
-    let p = gsa_emit_b(dst, p, 101) in
-    let p = gsa_emit_b(dst, p, 121) in
+    let p = gsa_emit_pack8(dst, p, 34169983197208931, 7) in
     gsc_sb(dst, p, 0)
   ) : (
-    let p = gsa_emit_b(dst, p, 97) in
-    let p = gsa_emit_b(dst, p, 117) in
-    let p = gsa_emit_b(dst, p, 116) in
-    let p = gsa_emit_b(dst, p, 104) in
-    let p = gsa_emit_b(dst, p, 46) in
-    let p = gsa_emit_b(dst, p, 107) in
-    let p = gsa_emit_b(dst, p, 101) in
-    let p = gsa_emit_b(dst, p, 121) in
+    let p = gsa_emit_pack8(dst, p, 8747515698302186849, 8) in
     gsc_sb(dst, p, 0)
   );
 
