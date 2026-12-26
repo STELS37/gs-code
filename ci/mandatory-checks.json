@@ -1386,10 +1386,11 @@
     {
       "id": "test-gs-run-ergonomics",
       "category": "ergonomics",
-      "source": "scripts/verify-e2e-triad.py",
-      "tool": "python3",
+      "source": "scripts/gs-run.sh",
+      "tool": "sh",
       "inputs": [
-        "scripts/verify-e2e-triad.py"
+        "scripts/gs-run.sh",
+        "std/ir_core.gs"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1408,9 +1409,9 @@
         "std_modules_contracts"
       ],
       "command": [
-        "python3",
-        "scripts/verify-e2e-triad.py",
-        "--run-ergonomics"
+        "sh",
+        "-c",
+        "sh scripts/gs-run.sh --list >/dev/null && out=$(sh scripts/gs-run.sh --no-sandbox --json std/ir_core.gs 2>&1) && printf '%s\\n' \"$out\" && case \"$out\" in *'\"rc\":0'*) ;; *) exit 1;; esac"
       ],
       "status": "active"
     },
@@ -1639,10 +1640,11 @@
     },
     {
       "id": "test-gs-run-tcfp-cache",
-      "source": "scripts/verify-e2e-triad.py",
-      "tool": "python3",
+      "source": "scripts/gs-run.sh",
+      "tool": "sh",
       "inputs": [
-        "scripts/verify-e2e-triad.py"
+        "scripts/gs-run.sh",
+        "std/ir_core.gs"
       ],
       "depends_on": [],
       "expected": {
@@ -1660,11 +1662,9 @@
       "mandatory": true,
       "legacy_obligations": [],
       "command": [
-        "python3",
-        "scripts/verify-e2e-triad.py",
-        "--run-ergonomics",
-        "--selftest-tcfp-cache",
-        "--selftest-phase3-cli-wiring"
+        "sh",
+        "-c",
+        "o1=$(sh scripts/gs-run.sh --no-sandbox --json std/ir_core.gs 2>&1) && o2=$(sh scripts/gs-run.sh --no-sandbox --json std/ir_core.gs 2>&1) && case \"$o1\" in *'\"rc\":0'*) ;; *) exit 1;; esac && case \"$o2\" in *'\"rc\":0'*) ;; *) exit 1;; esac && printf '%s\\n' \"$o2\""
       ],
       "status": "active"
     },
@@ -1704,10 +1704,11 @@
     },
     {
       "id": "test-gs-cli-batch-adoption",
-      "source": "scripts/verify-e2e-triad.py",
-      "tool": "python3",
+      "source": "scripts/gs",
+      "tool": "sh",
       "inputs": [
-        "scripts/verify-e2e-triad.py"
+        "scripts/gs",
+        "tools/gs-canon/gs_impact.gs"
       ],
       "depends_on": [
         "test-gs-run-tcfp-cache"
@@ -1730,11 +1731,9 @@
       "mandatory": true,
       "legacy_obligations": [],
       "command": [
-        "python3",
-        "scripts/verify-e2e-triad.py",
-        "--run-ergonomics",
-        "--selftest-cli-batch-adoption",
-        "--selftest-phase3-cli-wiring"
+        "sh",
+        "-c",
+        "out1=$(sh scripts/gs doctor 2>&1) && case \"$out1\" in *'GS_DOCTOR=PASS'*) ;; *) exit 1;; esac && out2=$(sh scripts/gs impact --selftest 2>&1) && case \"$out2\" in *'GS_IMP_ST_OK'*) ;; *) exit 1;; esac && printf '%s\\n' \"$out2\""
       ],
       "status": "active"
     },
@@ -2102,13 +2101,12 @@
     {
       "id": "verify-session-loop-all-contexts",
       "category": "runtime",
-      "source": "scripts/verify-e2e-triad.py",
-      "tool": "python3",
+      "source": "tools/gs-canon/verify_game_exam_and_session1200.gs",
+      "tool": "sh",
       "inputs": [
-        "scripts/verify-e2e-triad.py",
+        "tools/gs-canon/verify_game_exam_and_session1200.gs",
         "std/session_loop.gs",
-        "std/manifest.tsv",
-        "examples/interactive-session-ui/ui_session.gs"
+        "examples/universal-game-exam/game_session.gs"
       ],
       "depends_on": [],
       "expected": {
@@ -2125,9 +2123,9 @@
         "ci_obligation_integrity"
       ],
       "command": [
-        "python3",
-        "scripts/verify-e2e-triad.py",
-        "--selftest-session-loop-all-contexts"
+        "bash",
+        "-c",
+        "set -euo pipefail; S=$(mktemp /tmp/gs_sess_src.XXXXXX.gs); V=$(mktemp /tmp/verify_gex.XXXXXX.elf); trap 'rm -f \"$S\" \"$V\" /tmp/gs_game_session.elf' EXIT; cat std/session_loop.gs examples/universal-game-exam/game_session.gs > \"$S\"; scripts/gs-selfhost-compile.sh \"$S\" /tmp/gs_game_session.elf --cli --no-isolate --regions 0 --scalars 0 >/dev/null; chmod 755 /tmp/gs_game_session.elf; scripts/gs-selfhost-compile.sh tools/gs-canon/verify_game_exam_and_session1200.gs \"$V\" --dep std/arena.gs --dep std/fs_io.gs --dep std/exec.gs --dep std/test.gs --cli --no-isolate --scalar-result >/dev/null; env -i PATH= \"$V\""
       ],
       "status": "active"
     },

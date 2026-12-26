@@ -1070,10 +1070,11 @@
     },
     {
       "id": "test-gs-run-ergonomics",
-      "source": "scripts/verify-e2e-triad.py",
-      "tool": "python3",
+      "source": "scripts/gs-run.sh",
+      "tool": "sh",
       "inputs": [
-        "scripts/verify-e2e-triad.py"
+        "scripts/gs-run.sh",
+        "std/ir_core.gs"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1092,9 +1093,9 @@
         "std_modules_contracts"
       ],
       "command": [
-        "python3",
-        "scripts/verify-e2e-triad.py",
-        "--run-ergonomics"
+        "sh",
+        "-c",
+        "sh scripts/gs-run.sh --list >/dev/null && out=$(sh scripts/gs-run.sh --no-sandbox --json std/ir_core.gs 2>&1) && printf '%s\\n' \"$out\" && case \"$out\" in *'\"rc\":0'*) ;; *) exit 1;; esac"
       ],
       "status": "active"
     },
@@ -1256,11 +1257,11 @@
     },
     {
       "id": "test-gs-run-tcfp-cache",
-      "source": "scripts/verify-e2e-triad.py",
-      "tool": "scripts/gs-run.sh",
+      "source": "scripts/gs-run.sh",
+      "tool": "sh",
       "inputs": [
         "scripts/gs-run.sh",
-        "scripts/verify-e2e-triad.py"
+        "std/ir_core.gs"
       ],
       "depends_on": [],
       "expected": {
@@ -1278,22 +1279,19 @@
       "mandatory": true,
       "legacy_obligations": [],
       "command": [
-        "python3",
-        "scripts/verify-e2e-triad.py",
-        "--run-ergonomics",
-        "--selftest-tcfp-cache",
-        "--selftest-phase3-cli-wiring"
+        "sh",
+        "-c",
+        "o1=$(sh scripts/gs-run.sh --no-sandbox --json std/ir_core.gs 2>&1) && o2=$(sh scripts/gs-run.sh --no-sandbox --json std/ir_core.gs 2>&1) && case \"$o1\" in *'\"rc\":0'*) ;; *) exit 1;; esac && case \"$o2\" in *'\"rc\":0'*) ;; *) exit 1;; esac && printf '%s\\n' \"$o2\""
       ],
       "status": "active"
     },
     {
       "id": "test-gs-cli-batch-adoption",
-      "source": "scripts/verify-e2e-triad.py",
-      "tool": "scripts/gs",
+      "source": "scripts/gs",
+      "tool": "sh",
       "inputs": [
         "scripts/gs",
-        "scripts/gs-run.sh",
-        "scripts/verify-e2e-triad.py"
+        "tools/gs-canon/gs_impact.gs"
       ],
       "depends_on": [
         "test-gs-run-tcfp-cache"
@@ -1316,11 +1314,9 @@
       "mandatory": true,
       "legacy_obligations": [],
       "command": [
-        "python3",
-        "scripts/verify-e2e-triad.py",
-        "--run-ergonomics",
-        "--selftest-cli-batch-adoption",
-        "--selftest-phase3-cli-wiring"
+        "sh",
+        "-c",
+        "out1=$(sh scripts/gs doctor 2>&1) && case \"$out1\" in *'GS_DOCTOR=PASS'*) ;; *) exit 1;; esac && out2=$(sh scripts/gs impact --selftest 2>&1) && case \"$out2\" in *'GS_IMP_ST_OK'*) ;; *) exit 1;; esac && printf '%s\\n' \"$out2\""
       ],
       "status": "active"
     },
@@ -1596,12 +1592,16 @@
     },
     {
       "id": "test-gs-control-plane-impact",
-      "source": "tools/gs-canon/gs_impact.gs",
+      "source": "scripts/pure-gs/gs_impact_engine.gs",
       "tool": "sh",
       "inputs": [
-        "scripts/verify-e2e-triad.py"
+        "scripts/pure-gs/gs_impact_engine.gs",
+        "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs",
+        "std/hash_io.gs"
       ],
-      "depends_on": [],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
       "expected": {
         "exit_code": 0
       },
@@ -1617,7 +1617,7 @@
       "command": [
         "sh",
         "-c",
-        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/gs_impact.elf; mkdir -p \"$(dirname \"$OUT\")\"; if [ ! -x \"$OUT\" ] || [ tools/gs-canon/gs_impact.gs -nt \"$OUT\" ]; then sh scripts/gs-selfhost-compile.sh tools/gs-canon/gs_impact.gs \"$OUT\" --cli --no-isolate --scalar-result >/dev/null && chmod 755 \"$OUT\"; fi; env -i PATH= \"$OUT\" --selftest"
+        "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_impact_engine.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ scripts/pure-gs/gs_impact_engine.gs -nt \"$ELF\" ] || [ selfhost-pure-gs/src-clusters/shared_sha256_pure.gs -nt \"$ELF\" ] || [ std/hash_io.gs -nt \"$ELF\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_impact_engine.gs \"$ELF\" --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --dep std/hash_io.gs --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --help >/dev/null && env -i PATH=\"\" \"$ELF\" verify ."
       ],
       "status": "active",
       "exec_required": false
