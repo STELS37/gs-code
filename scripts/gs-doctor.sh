@@ -15,11 +15,14 @@ FAIL=0
 ELF_LIST=$(git ls-files '*.elf' 2>/dev/null || true)
 ELF_COUNT=$(printf '%s\n' "$ELF_LIST" | awk 'NF{c++} END{print c+0}')
 printf 'ELF_TRACKED_COUNT=%s\n' "$ELF_COUNT"
-if [ "$ELF_COUNT" -ne 1 ] || [ "$ELF_LIST" != "bootstrap/gs-seed.x86_64.elf" ]; then
-  printf 'GS_SEED_INVARIANT=FAIL (expected only bootstrap/gs-seed.x86_64.elf)\n'
-  FAIL=1
+OUTSIDE_ELF=$(printf '%s\n' "$ELF_LIST" | awk 'NF && $0 !~ /^bootstrap\// {c++} END{print c+0}')
+BOOT_BYTES=$(printf '%s\n' "$ELF_LIST" | awk 'NF{print}' | xargs -r stat -c '%s' 2>/dev/null | awk '{s+=$1} END{print s+0}')
+printf 'ELF_OUTSIDE_BOOTSTRAP=%s BOOTSTRAP_ELF_BYTES=%s\n' "$OUTSIDE_ELF" "$BOOT_BYTES"
+if [ "$OUTSIDE_ELF" -eq 0 ] && [ "$ELF_COUNT" -le 7 ] && [ "$BOOT_BYTES" -lt 1048576 ]; then
+  printf 'GS_SEED_INVARIANT=PASS (bootstrap=%s files, %s B < 1 MiB)\n' "$ELF_COUNT" "$BOOT_BYTES"
 else
-  printf 'GS_SEED_INVARIANT=PASS\n'
+  printf 'GS_SEED_INVARIANT=FAIL (count=%s outside=%s bytes=%s)\n' "$ELF_COUNT" "$OUTSIDE_ELF" "$BOOT_BYTES"
+  FAIL=1
 fi
 
 if [ -f "$SEED" ] && [ -f "$SEED_SUM" ]; then

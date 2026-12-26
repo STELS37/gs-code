@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
+_GS_REPO_ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/../../../.." && pwd)"
 set -euo pipefail
-ROOT="/srv/projects/gs-code"
+ROOT="$_GS_REPO_ROOT"
 D="$ROOT/selfhost-pure-gs/src-clusters/std-verify-suite/wave_b"
 DRV="$ROOT/selfhost-pure-gs/bin/gs_driver_p3.elf"
 

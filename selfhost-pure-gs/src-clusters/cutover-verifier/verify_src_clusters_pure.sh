@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
+_GS_REPO_ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/../../.." && pwd)"
 set -euo pipefail
 
-REPO_ROOT="${1:-/srv/projects/gs-code}"
+REPO_ROOT="${1:-$_GS_REPO_ROOT}"
 CV="$REPO_ROOT/selfhost-pure-gs/src-clusters/cutover-verifier"
 SC="$REPO_ROOT/selfhost-pure-gs/src-clusters"
 ELFS=(

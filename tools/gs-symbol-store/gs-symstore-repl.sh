@@ -1,4 +1,5 @@
 #!/bin/sh
+_GS_REPO_ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)"
 # Pure-POSIX dispatcher for zero-libc delta-sync replication of gs_symstore_cas stores
 # across nodes (de2/de3/ru1/ru2) by SHA-256 without git branches or worktrees.
 set -eu
@@ -30,7 +31,7 @@ case "$sub" in
   sync-ssh)
     [ $# -ge 3 ] || { echo "Usage: gs-symstore-repl.sh sync-ssh <src_store> <remote_host> <remote_store> [remote_cas_elf]" >&2; exit 2; }
     SRC="$1"; RHOST="$2"; RSTORE="$3"
-    RCAS="${4:-/srv/projects/gs-code/tools/gs-symbol-store/gs_symstore_cas.elf}"
+    RCAS="${4:-$_GS_REPO_ROOT/tools/gs-symbol-store/gs_symstore_cas.elf}"
     TMPD="$(mktemp -d "${TMPDIR:-/tmp}/gs-symstore-ssh.XXXXXX")"
     trap 'rm -rf "$TMPD"' EXIT HUP INT TERM
     ssh -o BatchMode=yes "$RHOST" "env -i PATH='' '$RCAS' objects '$RSTORE'" > "$TMPD/have.txt"

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
+_GS_REPO_ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)"
 set -euo pipefail
 
-ROOT="${GS_CODE_ROOT:-/srv/projects/gs-code}"
+ROOT="${GS_CODE_ROOT:-$_GS_REPO_ROOT}"
 cd "$ROOT"
 
 GATE_ELF="$ROOT/pillar5/gate/p5_suite_gate.elf"
@@ -74,7 +75,7 @@ enum_ok = 1 if (rc == 0 and v == 0) else 0
 # law-witness smoke check (executable present, non-empty, zero-libc verified above)
 # deterministic replay checked directly below
 replay_p = subprocess.run(
-    ["bash", "/srv/projects/gs-code/pillar5/deterministic-replay/run_p5_deterministic_replay_gate.sh"],
+    ["bash", "$_GS_REPO_ROOT/pillar5/deterministic-replay/run_p5_deterministic_replay_gate.sh"],
     stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
 )
 replay_ok = 1 if (replay_p.returncode == 0 and "P5_DETERMINISTIC_REPLAY_GATE=PASS" in replay_p.stdout) else 0

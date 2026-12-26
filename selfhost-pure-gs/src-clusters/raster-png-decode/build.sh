@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
+_GS_REPO_ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/../../.." && pwd)"
 set -euo pipefail
 cd "$(dirname "$0")"
 
-RT="${GS_RT_DIR:-/srv/projects/gs-code/selfhost-pure-gs/runtime}"
+RT="${GS_RT_DIR:-$_GS_REPO_ROOT/selfhost-pure-gs/runtime}"
 CFLAGS="-O2 -Wall -Wextra -Werror -ffreestanding -fno-builtin -fno-stack-protector -fno-pie -fno-asynchronous-unwind-tables -fno-ident -I$RT"
 LDFLAGS="-static -nostdlib -z max-page-size=4096 --build-id=none -Ttext=0x400000"
 

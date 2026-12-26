@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
+_GS_REPO_ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/../../.." && pwd)"
 set -euo pipefail
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
-COMPILER="/srv/projects/gs-code/selfhost-pure-gs/bin/gs_driver_p3.elf"
+COMPILER="$_GS_REPO_ROOT/selfhost-pure-gs/bin/gs_driver_p3.elf"
 NAME="greenchat_mjs_suite_gate"
 BUILD_DIR="$(mktemp -d)"
 trap 'rm -rf "$BUILD_DIR"' EXIT

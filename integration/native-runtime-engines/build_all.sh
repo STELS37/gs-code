@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
+_GS_REPO_ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)"
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
-RT_DIR="/srv/projects/gs-code/selfhost-pure-gs/runtime"
+RT_DIR="$_GS_REPO_ROOT/selfhost-pure-gs/runtime"
 BUILD_DIR="$(mktemp -d)"
 trap 'rm -rf "$BUILD_DIR"' EXIT
 CFLAGS=(-O2 -Wall -Wextra -Werror -fno-pie -no-pie -fno-stack-protector -fno-asynchronous-unwind-tables -ffreestanding -nostdlib -nostartfiles)
@@ -21,11 +22,11 @@ for SPEC in \
   DIR="$ROOT/$SUB"
   if [[ ! -f "$DIR/$NAME.c" && -f "$DIR/$NAME.gs" ]]; then
     if grep -q "effect(write, exit_group)" "$DIR/$NAME.gs"; then
-      bash /srv/projects/gs-code/scripts/gs-selfhost-compile.sh "$DIR/$NAME.gs" "$DIR/$NAME.elf" --cli --regions 0 --scalars 1 --scalar-result >/dev/null
-      bash /srv/projects/gs-code/scripts/gs-selfhost-compile.sh "$DIR/$NAME.gs" "$BUILD_DIR/${NAME}_repro.elf" --cli --regions 0 --scalars 1 --scalar-result >/dev/null
+      bash $_GS_REPO_ROOT/scripts/gs-selfhost-compile.sh "$DIR/$NAME.gs" "$DIR/$NAME.elf" --cli --regions 0 --scalars 1 --scalar-result >/dev/null
+      bash $_GS_REPO_ROOT/scripts/gs-selfhost-compile.sh "$DIR/$NAME.gs" "$BUILD_DIR/${NAME}_repro.elf" --cli --regions 0 --scalars 1 --scalar-result >/dev/null
     else
-      bash /srv/projects/gs-code/scripts/gs-build.sh "$DIR/$NAME.gs" "$DIR/$NAME.elf" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null
-      bash /srv/projects/gs-code/scripts/gs-build.sh "$DIR/$NAME.gs" "$BUILD_DIR/${NAME}_repro.elf" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null
+      bash $_GS_REPO_ROOT/scripts/gs-build.sh "$DIR/$NAME.gs" "$DIR/$NAME.elf" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null
+      bash $_GS_REPO_ROOT/scripts/gs-build.sh "$DIR/$NAME.gs" "$BUILD_DIR/${NAME}_repro.elf" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null
     fi
   else
     gcc "${CFLAGS[@]}" -c "$DIR/$NAME.c" -o "$BUILD_DIR/$NAME.o"

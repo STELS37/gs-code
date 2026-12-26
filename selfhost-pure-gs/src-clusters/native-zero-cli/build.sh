@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
+_GS_REPO_ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/../../.." && pwd)"
 set -euo pipefail
 cd "$(dirname "$0")"
 
-DRV="/srv/projects/gs-code/selfhost-pure-gs/src-clusters/driver-compile-main/gs_driver_compile_main.elf"
+DRV="$_GS_REPO_ROOT/selfhost-pure-gs/src-clusters/driver-compile-main/gs_driver_compile_main.elf"
 OUT="gs_native_zero_cli.elf"
 RELINK="gs_native_zero_cli.elf.relink"
 
