@@ -420,7 +420,7 @@ Live repository counts verified against `origin/main` `ca1efb32fde3866a3b36212e6
 | `std/*.gs` / `std/` files | **233 / 242** | `std/manifest.tsv` `234` data rows (`235` lines incl. header); `std/SHA256SUMS` `OK(233/233)`; `gs_std_manifest_gate.elf` `RC=0`; `evolution/std-semantic-index.tsv` `1479` lines |
 | `benchmarks/agentic-arena/tasks-v2.tsv` | **1000 tasks** | Header-excluded count |
 | `*.c` / `*.py` / `*.sh` (repo-wide) | **189 / 16 / 678** | Live counts on `ca1efb32` |
-| `.github/workflows/ci.yml` (`verify` / `docs` jobs) | **838 / 5 steps** | `verify`: `837` named + `actions/checkout`; `docs`: `4` named + `actions/checkout` |
+| `.github/workflows/ci.yml` (`verify` / `docs` jobs) | **845 / 5 steps** | `verify`: `844` named + `actions/checkout`; `docs`: `4` named + `actions/checkout` |
 | `selfhost-pure-gs/integrations/` | **58 dirs / 271 files** | Pure-GS zero-libc integration subsystems |
 | `selfhost-pure-gs/gates/` | **49 dirs / 379 files** | `151` `.gs`, `103` `.elf` |
 | `selfhost-pure-gs/gen/*.elf` (`S1–S5`) | **5 ELFs / 563,931 B** | `SELFHOST_FIXED_POINT=5/5_PASS` (`zero_libc=5/5`) on `ca1efb32` |

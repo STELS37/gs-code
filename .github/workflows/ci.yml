@@ -3390,6 +3390,27 @@ jobs:
       - name: Verify pure-GS spdx-tagvalue-sbom-hdr-pure-gs gate (nw=8192, 34ms)
         run: |
           test -x selfhost-pure-gs/integrations/spdx-tagvalue-sbom-hdr-pure-gs/spdx_tagvalue_sbom_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/spdx-tagvalue-sbom-hdr-pure-gs/spdx_tagvalue_sbom_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "fce27153aa423dab4e7256c234ae2b7475d872f9d086af6ff801c0bd3c4652cf"  # spdx-tagvalue-sbom-hdr-pure-gs (nw=8192, 34ms)
+      - name: Verify pure-GS arrow-ipc-file-hdr-pure-gs gate (nw=8192, 8ms)
+        run: |
+          test -x selfhost-pure-gs/integrations/arrow-ipc-file-hdr-pure-gs/arrow_ipc_file_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/arrow-ipc-file-hdr-pure-gs/arrow_ipc_file_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "06f086aa1fb28d78d4f738cbb3d2593a81553e54338c0d10af9c3f48f252312b"  # arrow-ipc-file-hdr-pure-gs (nw=8192, 8ms)
+      - name: Verify pure-GS bufr-wmo-obs-hdr-pure-gs gate (nw=8192, 2ms)
+        run: |
+          test -x selfhost-pure-gs/integrations/bufr-wmo-obs-hdr-pure-gs/bufr_wmo_obs_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/bufr-wmo-obs-hdr-pure-gs/bufr_wmo_obs_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "0114a3ac405dc37c9fd7b7a10f40ebee9b703c7fbce1aa93ee04c88163bde954"  # bufr-wmo-obs-hdr-pure-gs (nw=8192, 2ms)
+      - name: Verify pure-GS cyclonedx-json-sbom-hdr-pure-gs gate (nw=8192, 9ms)
+        run: |
+          test -x selfhost-pure-gs/integrations/cyclonedx-json-sbom-hdr-pure-gs/cyclonedx_json_sbom_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/cyclonedx-json-sbom-hdr-pure-gs/cyclonedx_json_sbom_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "66105e3bec0667ec5dfc92e9f3e940220e980df7fbcabae45ea344bc539928de"  # cyclonedx-json-sbom-hdr-pure-gs (nw=8192, 9ms)
+      - name: Verify pure-GS geotiff-gtif-key-hdr-pure-gs gate (nw=8192, 27ms)
+        run: |
+          test -x selfhost-pure-gs/integrations/geotiff-gtif-key-hdr-pure-gs/geotiff_gtif_key_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/geotiff-gtif-key-hdr-pure-gs/geotiff_gtif_key_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "99f047173991f2c61768b33db6b504769c9a530a550edddf5a77f1f1987ec9bf"  # geotiff-gtif-key-hdr-pure-gs (nw=8192, 27ms)
+      - name: Verify pure-GS gpx-xml-track-hdr-pure-gs gate (nw=4096, 3578ms)
+        run: |
+          test -x selfhost-pure-gs/integrations/gpx-xml-track-hdr-pure-gs/gpx_xml_track_hdr_pure_gs_gate.elf && H=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/gpx-xml-track-hdr-pure-gs/gpx_xml_track_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "74c0214a6d1219a3b3182e6c3831b13cc2b9fbdf5988a4509d8ca5bb6a222002"  # gpx-xml-track-hdr-pure-gs (nw=4096, 3578ms)
+      - name: Verify pure-GS graphql-sdl-schema-hdr-pure-gs gate (nw=8192, 54ms)
+        run: |
+          test -x selfhost-pure-gs/integrations/graphql-sdl-schema-hdr-pure-gs/graphql_sdl_schema_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/graphql-sdl-schema-hdr-pure-gs/graphql_sdl_schema_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "8a7aa0cf42cea392f538f208e17d772a47c607e693ce5a2bd03487d0ac541f64"  # graphql-sdl-schema-hdr-pure-gs (nw=8192, 54ms)
+      - name: Verify pure-GS iges-cad-ascii-hdr-pure-gs gate (nw=8192, 4ms)
+        run: |
+          test -x selfhost-pure-gs/integrations/iges-cad-ascii-hdr-pure-gs/iges_cad_ascii_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/iges-cad-ascii-hdr-pure-gs/iges_cad_ascii_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "f921e696d3317aa77e7203a41136d94579baa3a7bb0d546752207fb7dd291732"  # iges-cad-ascii-hdr-pure-gs (nw=8192, 4ms)
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
