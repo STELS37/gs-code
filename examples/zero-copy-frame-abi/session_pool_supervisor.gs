@@ -284,11 +284,26 @@ fn sup_loop_step(m:int, _i:int) -> int =
      rc == 0 ? sloop_wr64(mc, 136, 1) :
      rc == 2 ? sloop_wr64(mc, 96, 5) : sloop_wr64(mc, 96, 6)) :
     (let m0 = sloop_wr64(m, 136, 0) in
-     iterate(sup_dispatch_retry_step, 34, m0)) in
+     let mr = sup_dispatch_retry_step(m0, 0) in
+     (sloop_rd64(mr, 96) != 0 || sloop_rd64(mr, 136) == 1) ? mr :
+     iterate(sup_dispatch_retry_step, 33, mr)) in
   sloop_rd64(m_done, 96) != 0 ? m_done :
   let wrc = sloop_write_exact(sup_o_ctx(m_done), 1, sup_o_resp(m_done), 8) in
   wrc != 0 ? sloop_wr64(m_done, 96, 4) :
   sloop_wr64(m_done, 128, sloop_rd64(m_done, 128) + 1);
+
+// Hierarchical bounded loop (16^4 = 65,536 max frames, ~50 wasted checks on EOF instead of 65,436)
+effect(mmap, openat, fstat, read, write, close, pipe2, dup2, fork, execve, exit_group, kill, wait4, clock_gettime, poll)
+fn sup_run_16(m:int, _i:int) -> int =
+  sloop_rd64(m, 96) != 0 ? m : iterate(sup_loop_step, 16, m);
+
+effect(mmap, openat, fstat, read, write, close, pipe2, dup2, fork, execve, exit_group, kill, wait4, clock_gettime, poll)
+fn sup_run_256(m:int, _i:int) -> int =
+  sloop_rd64(m, 96) != 0 ? m : iterate(sup_run_16, 16, m);
+
+effect(mmap, openat, fstat, read, write, close, pipe2, dup2, fork, execve, exit_group, kill, wait4, clock_gettime, poll)
+fn sup_run_4096(m:int, _i:int) -> int =
+  sloop_rd64(m, 96) != 0 ? m : iterate(sup_run_256, 16, m);
 
 effect(mmap, openat, fstat, read, write, close, pipe2, dup2, fork, execve, exit_group, kill, wait4, clock_gettime, poll)
 fn main(argc_dummy:int) -> int =
@@ -318,7 +333,7 @@ fn main(argc_dummy:int) -> int =
   sha_ok != 1 ? sfx_exit(10) :
   // Cache verified status for the initial spawn only; every restart re-hashes
   let m12 = sloop_wr64(m11, 144, 1) in
-  let mf = iterate(sup_loop_step, 65536, m12) in
+  let mf = iterate(sup_run_4096, 16, m12) in
   let _cl = sup_stop_worker(mf, 0) in
   let stop = sloop_rd64(mf, 96) in
   sfx_exit(stop == 1 ? 0 : stop) + ((argc_dummy + _cl) & 0);
