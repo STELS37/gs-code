@@ -2278,6 +2278,344 @@ fn occ_run_cross_epoch_gc_selftest(b:int) -> int =
   ((occ_get_state(b, s3, 803) != 1 || occ_get_epoch(b, sc, 8001) != 1 || occ_get_blast_deps(b, sc, 8001) != 14) ? 83 :
   (occ_eq_bytes(b, th_before, th_after, 64) != 1 ? 84 : 0)));
 
+
+// =========================================================================
+// 0013: Incremental Delta-Snapshot (GSSNAP02) + Adaptive Backpressure (429)
+// =========================================================================
+effect(mmap)
+fn occ_is_delta_export(p:int) -> int =
+  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 &&
+   buf_byte(p, 2) == 100 && buf_byte(p, 3) == 101 && buf_byte(p, 4) == 108 &&
+   buf_byte(p, 5) == 116 && buf_byte(p, 6) == 97 && buf_byte(p, 7) == 45 &&
+   buf_byte(p, 8) == 101 && buf_byte(p, 9) == 120 && buf_byte(p, 10) == 112 &&
+   buf_byte(p, 11) == 111 && buf_byte(p, 12) == 114 && buf_byte(p, 13) == 116 &&
+   buf_byte(p, 14) == 0) ? 1 : 0;
+
+effect(mmap)
+fn occ_is_delta_import(p:int) -> int =
+  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 &&
+   buf_byte(p, 2) == 100 && buf_byte(p, 3) == 101 && buf_byte(p, 4) == 108 &&
+   buf_byte(p, 5) == 116 && buf_byte(p, 6) == 97 && buf_byte(p, 7) == 45 &&
+   buf_byte(p, 8) == 105 && buf_byte(p, 9) == 109 && buf_byte(p, 10) == 112 &&
+   buf_byte(p, 11) == 111 && buf_byte(p, 12) == 114 && buf_byte(p, 13) == 116 &&
+   buf_byte(p, 14) == 0) ? 1 : 0;
+
+effect(mmap)
+fn occ_is_snapshot_full_delta(p:int) -> int =
+  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 &&
+   buf_byte(p, 2) == 115 && buf_byte(p, 3) == 110 && buf_byte(p, 4) == 97 &&
+   buf_byte(p, 5) == 112 && buf_byte(p, 6) == 115 && buf_byte(p, 7) == 104 &&
+   buf_byte(p, 8) == 111 && buf_byte(p, 9) == 116 && buf_byte(p, 10) == 45 &&
+   buf_byte(p, 11) == 102 && buf_byte(p, 12) == 117 && buf_byte(p, 13) == 108 &&
+   buf_byte(p, 14) == 108 && buf_byte(p, 15) == 45 && buf_byte(p, 16) == 112 &&
+   buf_byte(p, 17) == 108 && buf_byte(p, 18) == 117 && buf_byte(p, 19) == 115 &&
+   buf_byte(p, 20) == 45 && buf_byte(p, 21) == 100 && buf_byte(p, 22) == 101 &&
+   buf_byte(p, 23) == 108 && buf_byte(p, 24) == 116 && buf_byte(p, 25) == 97 &&
+   buf_byte(p, 26) == 0) ? 1 : 0;
+
+effect(mmap)
+fn occ_is_backpressure_selftest(p:int) -> int =
+  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 &&
+   buf_byte(p, 2) == 98 && buf_byte(p, 3) == 97 && buf_byte(p, 4) == 99 &&
+   buf_byte(p, 5) == 107 && buf_byte(p, 6) == 112 && buf_byte(p, 7) == 114 &&
+   buf_byte(p, 8) == 101 && buf_byte(p, 9) == 115 && buf_byte(p, 10) == 115 &&
+   buf_byte(p, 11) == 117 && buf_byte(p, 12) == 114 && buf_byte(p, 13) == 101 &&
+   buf_byte(p, 14) == 45 && buf_byte(p, 15) == 115 && buf_byte(p, 16) == 101 &&
+   buf_byte(p, 17) == 108 && buf_byte(p, 18) == 102 && buf_byte(p, 19) == 116 &&
+   buf_byte(p, 20) == 101 && buf_byte(p, 21) == 115 && buf_byte(p, 22) == 116 &&
+   buf_byte(p, 23) == 0) ? 1 : 0;
+
+effect(mmap)
+fn occ_delta_write_magic(hdr:int) -> int =
+  let w0 = buf_set_byte(hdr, 0, 71) in
+  let w1 = buf_set_byte(hdr, 1, 83) in
+  let w2 = buf_set_byte(hdr, 2, 83) in
+  let w3 = buf_set_byte(hdr, 3, 78) in
+  let w4 = buf_set_byte(hdr, 4, 65) in
+  let w5 = buf_set_byte(hdr, 5, 80) in
+  let w6 = buf_set_byte(hdr, 6, 48) in
+  let w7 = buf_set_byte(hdr, 7, 50) in
+  (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7) & 0;
+
+effect(mmap)
+fn occ_delta_magic_ok(hdr:int) -> int =
+  (buf_byte(hdr, 0) == 71 && buf_byte(hdr, 1) == 83 &&
+   buf_byte(hdr, 2) == 83 && buf_byte(hdr, 3) == 78 &&
+   buf_byte(hdr, 4) == 65 && buf_byte(hdr, 5) == 80 &&
+   buf_byte(hdr, 6) == 48 && buf_byte(hdr, 7) == 50) ? 1 : 0;
+
+effect(mmap, fs_rw, fs_ro)
+fn occ_run_snapshot_full_plus_delta(b:int, path_ptr:int) -> int =
+  let ih = occ_init_shard_heads(b) in
+  let base_ptr = b + 3472 in
+  let f0 = occ_fill_byte(b + (ih & 0), base_ptr, 48, 64) in
+  let pay = b + 3700 in
+  let p0 = occ_init_payload(pay, 91) in
+  let sha = b + 3720 in
+  let hs = occ_sha256_hex(b + ((f0 + p0) & 0), pay, 4, sha) in
+  let wb = b + 17825792 in
+  let l1 = occ_append_wal_line(b + (hs & 0), wb + 80, 0, 101, base_ptr, sha) in
+  let l2 = occ_append_wal_line(b, wb + 80, l1, 102, base_ptr, sha) in
+  let meta1 = b + 240336 in
+  let m1 = occ_encode_bump_meta64(b, meta1, 3, 21) in
+  let l3 = occ_append_wal_line(b + (m1 & 0), wb + 80, l2, 2147488649, meta1, sha) in
+  let l4 = occ_append_wal_line(b, wb + 80, l3, 103, base_ptr, sha) in
+  let meta2 = b + 240400 in
+  let m2 = occ_encode_bump_meta64(b, meta2, 4, 9) in
+  let l5 = occ_append_wal_line(b + (m2 & 0), wb + 80, l4, 2147488650, meta2, sha) in
+  let _a1 = occ_apply_data_line(b, wb + 80, 101) in
+  let _a2 = occ_apply_data_line(b, wb + 80 + 176, 102) in
+  let _a3 = occ_apply_data_line(b, wb + 80 + 352, 2147488649) in
+  let _a4 = occ_apply_data_line(b, wb + 80 + 528, 103) in
+  let _a5 = occ_apply_data_line(b, wb + 80 + 704, 2147488650) in
+  let hm = occ_snap_write_magic(wb) in
+  let hc = occ_wr_u64(wb + (hm & 0), 8, 5) in
+  let ctx = b + 2320 in
+  let i0 = s256_init(ctx) in
+  let u0 = s256_update(ctx + (i0 & 0), wb + 80, l5) in
+  let fn0 = s256_final_hex(ctx + (u0 & 0)) in
+  let cs = occ_copy_bytes(b + ((hc + fn0) & 0), wb + 16, ctx + 240, 64) in
+  let wrc = occ_wal_write_atomic(b + (cs & 0), path_ptr, wb, 80 + l5) in
+  wrc != 0 ? wrc : occ_emit_tree_head(b, 1);
+
+effect(mmap, fs_rw, fs_ro)
+fn occ_run_delta_export(b:int, base_path:int, delta_path:int) -> int =
+  let ih = occ_init_shard_heads(b) in
+  let base_ptr = b + 3472 in
+  let f0 = occ_fill_byte(b + (ih & 0), base_ptr, 48, 64) in
+  let pay = b + 3700 in
+  let p0 = occ_init_payload(pay, 91) in
+  let sha = b + 3720 in
+  let hs = occ_sha256_hex(b + ((f0 + p0) & 0), pay, 4, sha) in
+  let wb = b + 17825792 in
+  let l1 = occ_append_wal_line(b + (hs & 0), wb + 80, 0, 101, base_ptr, sha) in
+  let l2 = occ_append_wal_line(b, wb + 80, l1, 102, base_ptr, sha) in
+  let meta1 = b + 240336 in
+  let m1 = occ_encode_bump_meta64(b, meta1, 3, 21) in
+  let l3 = occ_append_wal_line(b + (m1 & 0), wb + 80, l2, 2147488649, meta1, sha) in
+  let _a1 = occ_apply_data_line(b, wb + 80, 101) in
+  let _a2 = occ_apply_data_line(b, wb + 80 + 176, 102) in
+  let _a3 = occ_apply_data_line(b, wb + 80 + 352, 2147488649) in
+  let hm = occ_snap_write_magic(wb) in
+  let hc = occ_wr_u64(wb + (hm & 0), 8, 3) in
+  let ctx = b + 2320 in
+  let i0 = s256_init(ctx) in
+  let u0 = s256_update(ctx + (i0 & 0), wb + 80, l3) in
+  let fn0 = s256_final_hex(ctx + (u0 & 0)) in
+  let cs = occ_copy_bytes(b + ((hc + fn0) & 0), wb + 16, ctx + 240, 64) in
+  let wrc1 = occ_wal_write_atomic(b + (cs & 0), base_path, wb, 80 + l3) in
+  wrc1 != 0 ? wrc1 :
+  (let slb = iterate(occ_pack_shard_head_step, 64, 0, b) in
+   let base_th = b + 251024 in
+   let _bth = occ_compute_tree_head_hex(b + (slb & 0), base_th) in
+   let db = b + 18874368 in
+   let d1 = occ_append_wal_line(b, db + 160, 0, 103, base_ptr, sha) in
+   let meta2 = b + 240400 in
+   let m2 = occ_encode_bump_meta64(b, meta2, 4, 9) in
+   let d2 = occ_append_wal_line(b + (m2 & 0), db + 160, d1, 2147488650, meta2, sha) in
+   let _a4 = occ_apply_data_line(b, db + 160, 103) in
+   let _a5 = occ_apply_data_line(b, db + 160 + 176, 2147488650) in
+   let dm = occ_delta_write_magic(db) in
+   let dbs = occ_wr_u64(db + (dm & 0), 8, 3) in
+   let dns = occ_wr_u64(db + (dbs & 0), 16, 5) in
+   let drc = occ_wr_u64(db + (dns & 0), 24, 2) in
+   let cth = occ_copy_bytes(b + (drc & 0), db + 32, base_th, 64) in
+   let di0 = s256_init(ctx + (cth & 0)) in
+   let du0 = s256_update(ctx + (di0 & 0), db + 160, d2) in
+   let dfn = s256_final_hex(ctx + (du0 & 0)) in
+   let csh = occ_copy_bytes(b + (dfn & 0), db + 96, ctx + 240, 64) in
+   let wrc2 = occ_wal_write_atomic(b + (csh & 0), delta_path, db, 160 + d2) in
+   wrc2 != 0 ? wrc2 : occ_emit_tree_head(b, 1));
+
+effect(mmap, fs_rw, fs_ro)
+fn occ_run_delta_import(b:int, base_path:int, delta_path:int) -> int =
+  let ih = occ_init_shard_heads(b) in
+  let fd1 = sys_openat(0 - 100, base_path, 524288, 0) in
+  fd1 < 0 ? 6 :
+  (let rbuf = b + 17825792 in
+   let nr1 = sys_read(fd1, rbuf, 1048576) in
+   let cl1 = sys_close(fd1) in
+   (cl1 < 0 || nr1 < 80 || occ_snap_magic_ok(rbuf + (ih & 0)) == 0) ? 6 :
+   (let base_cnt = occ_rd_u64(rbuf, 8) in
+    let base_exp = 80 + (base_cnt * 176) in
+    (base_cnt == 0 || base_cnt > 4096 || nr1 != base_exp) ? 6 :
+    (let ctx = b + 2320 in
+     let i0 = s256_init(ctx) in
+     let u0 = s256_update(ctx + (i0 & 0), rbuf + 80, base_cnt * 176) in
+     let fn0 = s256_final_hex(ctx + (u0 & 0)) in
+     occ_eq_bytes(b + (fn0 & 0), rbuf + 16, ctx + 240, 64) == 0 ? 8 :
+     (let rctx = b + 2160 in
+      let w0 = occ_wr_u64(rctx, 0, b) in
+      let w1 = occ_wr_u64(rctx, 8, rbuf + 80) in
+      let w2 = occ_wr_u64(rctx, 16, base_cnt) in
+      let rc1 = iterate(occ_replay_step, base_cnt, 0, rctx + ((w0 + w1 + w2) & 0)) in
+      rc1 != 0 ? rc1 :
+      (let slb = iterate(occ_pack_shard_head_step, 64, 0, b) in
+       let actual_base_th = b + 251024 in
+       let _ath = occ_compute_tree_head_hex(b + (slb & 0), actual_base_th) in
+       let fd2 = sys_openat(0 - 100, delta_path, 524288, 0) in
+       fd2 < 0 ? 6 :
+       (let db = b + 18874368 in
+        let nr2 = sys_read(fd2, db, 1048576) in
+        let cl2 = sys_close(fd2) in
+        (cl2 < 0 || nr2 < 160 || occ_delta_magic_ok(db) == 0) ? 6 :
+        (let d_base_seq = occ_rd_u64(db, 8) in
+         let d_new_seq = occ_rd_u64(db, 16) in
+         let d_cnt = occ_rd_u64(db, 24) in
+         let d_exp = 160 + (d_cnt * 176) in
+         (d_cnt == 0 || d_cnt > 4096 || nr2 != d_exp || d_new_seq < d_base_seq || (d_base_seq + d_cnt) != d_new_seq) ? 6 :
+         ((d_base_seq != base_cnt || occ_eq_bytes(b, db + 32, actual_base_th, 64) == 0) ? 7 :
+          (let di0 = s256_init(ctx) in
+           let du0 = s256_update(ctx + (di0 & 0), db + 160, d_cnt * 176) in
+           let dfn = s256_final_hex(ctx + (du0 & 0)) in
+           occ_eq_bytes(b + (dfn & 0), db + 96, ctx + 240, 64) == 0 ? 8 :
+           (let dw0 = occ_wr_u64(rctx, 0, b) in
+            let dw1 = occ_wr_u64(rctx, 8, db + 160) in
+            let dw2 = occ_wr_u64(rctx, 16, d_cnt) in
+            let rc2 = iterate(occ_replay_step, d_cnt, 0, rctx + ((dw0 + dw1 + dw2) & 0)) in
+            rc2 != 0 ? rc2 :
+            (let sc1 = occ_shard_id(5001, 63) in
+             let sc2 = occ_shard_id(5002, 63) in
+             (occ_get_tier(b, sc1, 5001) != 2 || occ_get_epoch(b, sc1, 5001) != 3 ||
+              occ_get_tier(b, sc2, 5002) != 2 || occ_get_epoch(b, sc2, 5002) != 4 ||
+              occ_get_blast_deps(b, sc2, 5002) != 9) ? 10 :
+             occ_emit_tree_head(b, 1))))))))))));
+
+effect(mmap)
+fn occ_bp_reset(b:int) -> int =
+  occ_fill_byte(b, b + 250000, 0, 1024);
+
+effect(mmap)
+fn occ_bp_get_ewma(b:int, sh:int) -> int =
+  occ_rd_u64(b + 250000, (sh & 63) * 8);
+
+effect(mmap)
+fn occ_bp_get_shed(b:int, sh:int) -> int =
+  occ_rd_u64(b + 250512, (sh & 63) * 8);
+
+effect(mmap)
+fn occ_bp_update(b:int, sh:int, contended:int) -> int =
+  let o = (sh & 63) * 8 in
+  let old = occ_rd_u64(b + 250000, o) in
+  let sample = contended != 0 ? 1000 : 0 in
+  let next = ((old * 3) + sample) / 4 in
+  let _w = occ_wr_u64(b + 250000, o, next) in
+  next;
+
+effect(mmap)
+fn occ_bp_admit(b:int, sh:int, thresh:int) -> int =
+  let ew = occ_bp_get_ewma(b, sh) in
+  ew >= thresh ?
+    (let o = (sh & 63) * 8 in
+     let sc = occ_rd_u64(b + 250512, o) in
+     let _w = occ_wr_u64(b + 250512, o, sc + 1) in
+     429) :
+    0;
+
+effect(mmap)
+fn occ_bp_hot_burst_step(acc:int, _i:int, b:int) -> int =
+  occ_bp_update(b, 57, 1) + (acc & 0);
+
+effect(mmap)
+fn occ_bp_hot_shed_step(shed:int, _i:int, b:int) -> int =
+  occ_bp_admit(b, 57, 650) == 429 ? (shed + 1) : shed;
+
+effect(mmap)
+fn occ_bp_cold_admit_step(adm:int, _i:int, b:int) -> int =
+  let _u = occ_bp_update(b, 12, 0) in
+  occ_bp_admit(b, 12, 650) == 0 ? (adm + 1) : adm;
+
+effect(mmap)
+fn occ_bp_calm_step(acc:int, _i:int, b:int) -> int =
+  occ_bp_update(b, 57, 0) + (acc & 0);
+
+effect(mmap, fs_rw)
+fn occ_run_backpressure_selftest(b:int) -> int =
+  let _rz = occ_bp_reset(b) in
+  let ew_peak = iterate(occ_bp_hot_burst_step, 12, 0, b) in
+  let shed_429 = iterate(occ_bp_hot_shed_step, 8, 0, b) in
+  let cold_adm = iterate(occ_bp_cold_admit_step, 4, 0, b) in
+  let ew_after = iterate(occ_bp_calm_step, 16, 0, b) in
+  let rec_adm = occ_bp_admit(b, 57, 650) in
+  (ew_peak < 650) ? 91 :
+  ((shed_429 != 8 || occ_bp_get_shed(b, 57) != 8) ? 92 :
+  ((cold_adm != 4 || occ_bp_get_ewma(b, 12) != 0) ? 93 :
+  ((ew_after >= 650 || rec_adm != 0) ? 94 :
+   (let j = b + 252000 in
+    let p0 = occ_put_byte(j, 0, 123) in
+    let p1 = occ_put_byte(j, p0, 34) in
+    let p2 = occ_put_byte(j, p1, 111) in
+    let p3 = occ_put_byte(j, p2, 107) in
+    let p4 = occ_put_byte(j, p3, 34) in
+    let p5 = occ_put_byte(j, p4, 58) in
+    let p6 = occ_put_byte(j, p5, 116) in
+    let p7 = occ_put_byte(j, p6, 114) in
+    let p8 = occ_put_byte(j, p7, 117) in
+    let p9 = occ_put_byte(j, p8, 101) in
+    let p10 = occ_put_byte(j, p9, 44) in
+    let p11 = occ_put_byte(j, p10, 34) in
+    let p12 = occ_put_byte(j, p11, 99) in
+    let p13 = occ_put_byte(j, p12, 109) in
+    let p14 = occ_put_byte(j, p13, 100) in
+    let p15 = occ_put_byte(j, p14, 34) in
+    let p16 = occ_put_byte(j, p15, 58) in
+    let p17 = occ_put_byte(j, p16, 34) in
+    let p18 = occ_put_byte(j, p17, 98) in
+    let p19 = occ_put_byte(j, p18, 112) in
+    let p20 = occ_put_byte(j, p19, 34) in
+    let p21 = occ_put_byte(j, p20, 44) in
+    let p22 = occ_put_byte(j, p21, 34) in
+    let p23 = occ_put_byte(j, p22, 104) in
+    let p24 = occ_put_byte(j, p23, 115) in
+    let p25 = occ_put_byte(j, p24, 34) in
+    let p26 = occ_put_byte(j, p25, 58) in
+    let p27 = occ_put_u64_dec(b, j, p26, 57) in
+    let p28 = occ_put_byte(j, p27, 44) in
+    let p29 = occ_put_byte(j, p28, 34) in
+    let p30 = occ_put_byte(j, p29, 101) in
+    let p31 = occ_put_byte(j, p30, 112) in
+    let p32 = occ_put_byte(j, p31, 34) in
+    let p33 = occ_put_byte(j, p32, 58) in
+    let p34 = occ_put_u64_dec(b, j, p33, ew_peak) in
+    let p35 = occ_put_byte(j, p34, 44) in
+    let p36 = occ_put_byte(j, p35, 34) in
+    let p37 = occ_put_byte(j, p36, 101) in
+    let p38 = occ_put_byte(j, p37, 97) in
+    let p39 = occ_put_byte(j, p38, 34) in
+    let p40 = occ_put_byte(j, p39, 58) in
+    let p41 = occ_put_u64_dec(b, j, p40, ew_after) in
+    let p42 = occ_put_byte(j, p41, 44) in
+    let p43 = occ_put_byte(j, p42, 34) in
+    let p44 = occ_put_byte(j, p43, 115) in
+    let p45 = occ_put_byte(j, p44, 52) in
+    let p46 = occ_put_byte(j, p45, 50) in
+    let p47 = occ_put_byte(j, p46, 57) in
+    let p48 = occ_put_byte(j, p47, 34) in
+    let p49 = occ_put_byte(j, p48, 58) in
+    let p50 = occ_put_u64_dec(b, j, p49, shed_429) in
+    let p51 = occ_put_byte(j, p50, 44) in
+    let p52 = occ_put_byte(j, p51, 34) in
+    let p53 = occ_put_byte(j, p52, 99) in
+    let p54 = occ_put_byte(j, p53, 97) in
+    let p55 = occ_put_byte(j, p54, 34) in
+    let p56 = occ_put_byte(j, p55, 58) in
+    let p57 = occ_put_u64_dec(b, j, p56, cold_adm) in
+    let p58 = occ_put_byte(j, p57, 44) in
+    let p59 = occ_put_byte(j, p58, 34) in
+    let p60 = occ_put_byte(j, p59, 114) in
+    let p61 = occ_put_byte(j, p60, 101) in
+    let p62 = occ_put_byte(j, p61, 99) in
+    let p63 = occ_put_byte(j, p62, 34) in
+    let p64 = occ_put_byte(j, p63, 58) in
+    let p65 = occ_put_byte(j, p64, 116) in
+    let p66 = occ_put_byte(j, p65, 114) in
+    let p67 = occ_put_byte(j, p66, 117) in
+    let p68 = occ_put_byte(j, p67, 101) in
+    let p69 = occ_put_byte(j, p68, 125) in
+    let p70 = occ_put_byte(j, p69, 10) in
+    let wr = sys_write(1, j, p70) in
+    wr == p70 ? 0 : 6))));
+
 effect(mmap, fs_rw, fs_ro, getdents64, clock_gettime, exit_group)
 fn main(x:int) -> int =
   let b = sys_mmap_rw(33554432) in
@@ -2291,7 +2629,8 @@ fn main(x:int) -> int =
       (occ_is_lease_reap_selftest(a1) == 1 ? sys_exit(occ_run_lease_reap_selftest(b)) :
       (occ_is_telemetry_selftest(a1) == 1 ? sys_exit(occ_run_telemetry_selftest(b)) :
       (occ_is_swarm1000_bench(a1) == 1 ? sys_exit(occ_run_swarm1000_bench(b)) :
-      (occ_is_cross_epoch_gc_selftest(a1) == 1 ? sys_exit(occ_run_cross_epoch_gc_selftest(b)) : sys_exit(1)))))))) :
+      (occ_is_cross_epoch_gc_selftest(a1) == 1 ? sys_exit(occ_run_cross_epoch_gc_selftest(b)) :
+      (occ_is_backpressure_selftest(a1) == 1 ? sys_exit(occ_run_backpressure_selftest(b)) : sys_exit(1))))))))) :
    (argc == 3 ?
      (let a1 = cli_argv_ptr(1) in
       let a2 = cli_argv_ptr(2) in
@@ -2306,7 +2645,8 @@ fn main(x:int) -> int =
       (occ_is_wal_compact(a1) == 1 ? sys_exit(occ_run_wal_compact(b, a2)) :
       (occ_is_daemon_cycle_selftest(a1) == 1 ? sys_exit(occ_run_daemon_cycle_selftest(b, a2)) :
       (occ_is_snapshot_export(a1) == 1 ? sys_exit(occ_run_snapshot_export(b, a2)) :
-      (occ_is_snapshot_import(a1) == 1 ? sys_exit(occ_run_snapshot_import(b, a2)) : sys_exit(1))))))))))))) :
+      (occ_is_snapshot_import(a1) == 1 ? sys_exit(occ_run_snapshot_import(b, a2)) :
+      (occ_is_snapshot_full_delta(a1) == 1 ? sys_exit(occ_run_snapshot_full_plus_delta(b, a2)) : sys_exit(1)))))))))))))) :
    (argc == 4 ?
      (let a1 = cli_argv_ptr(1) in
       let a2 = cli_argv_ptr(2) in
@@ -2314,5 +2654,7 @@ fn main(x:int) -> int =
       occ_is_wal_write_segs_n(a1) == 1 ? sys_exit(occ_run_wal_write_segs_n(b, a2, n)) :
       (occ_is_wal_replay_segs_n(a1) == 1 ? sys_exit(occ_run_wal_replay_segs_n(b, a2, n, 35200)) :
       (occ_is_wal_replay_segs_short(a1) == 1 ? sys_exit(occ_run_wal_replay_segs_n(b, a2, n, 333)) :
-      (occ_is_wal_auto_compact(a1) == 1 ? sys_exit(occ_run_wal_auto_compact(b, a2, n)) : sys_exit(1))))) :
+      (occ_is_wal_auto_compact(a1) == 1 ? sys_exit(occ_run_wal_auto_compact(b, a2, n)) :
+      (occ_is_delta_export(a1) == 1 ? sys_exit(occ_run_delta_export(b, a2, cli_argv_ptr(3))) :
+      (occ_is_delta_import(a1) == 1 ? sys_exit(occ_run_delta_import(b, a2, cli_argv_ptr(3))) : sys_exit(1))))))) :
     sys_exit(1))));

@@ -5,6 +5,7 @@
 //   - Per-tick partition into p0_queue / bk_queue, full P0 drain, BULK_TICK_CAP=2
 //   - Incremental O(1) dirty-shard TREE_HEAD update (verified bit-exact vs full 64-shard recompute)
 //   - Split CLOCK_MONOTONIC latency telemetry: accepted commits (status=0) vs GCRA rejections (status=429)
+//   - Adaptive 429 shedding bridge contract: matches gs_swarm_occ_lease.gs bp_ewma[64]/bp_shed_cnt[64] (0..1000, thresh=650)
 
 effect(mmap)
 fn ge_put_u16_be(b:int, off:int, v:int) -> int =
