@@ -1713,6 +1713,68 @@
         "OUT=$(mktemp /tmp/gvrun_XXXXXX.elf); trap 'rm -f \"$OUT\"' EXIT; ./bootstrap/gs-seed.x86_64.elf --det-compile tests/vectors/gs_vector_runner.gs \"$OUT\" --cli >/dev/null && \"$OUT\" tests/vectors/sha256_nist.tsv >/dev/null"
       ],
       "status": "active"
+    },
+    {
+      "id": "gs-ci-catalog-pure-gs",
+      "source": "tools/gs-canon/gs_ci_catalog.gs",
+      "tool": "sh",
+      "inputs": [
+        "tools/gs-canon/gs_ci_catalog.gs",
+        "bootstrap/gs-seed.x86_64.elf"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "ci_catalog_schema_invalid",
+        "ci_catalog_duplicate_id",
+        "ci_catalog_dep_cycle"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_catalog_integrity"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "mkdir -p .gs-cache/cas && BIN=.gs-cache/cas/gs_ci_catalog.elf && { [ -x \"$BIN\" ] || ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_ci_catalog.gs \"$BIN\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null; } && env -i PATH=\"\" \"$BIN\" --selftest >/dev/null"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "gs-schema-gate-pure-gs",
+      "source": "tools/gs-canon/gs_schema_gate.gs",
+      "tool": "sh",
+      "inputs": [
+        "tools/gs-canon/gs_schema_gate.gs",
+        "std/manifest.tsv",
+        "std/SHA256SUMS",
+        "bootstrap/gs-seed.x86_64.elf"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "std_manifest_schema_invalid",
+        "std_sha256sums_malformed",
+        "std_duplicate_id_or_path"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "std_modules_contracts"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "mkdir -p .gs-cache/cas && BIN=.gs-cache/cas/gs_schema_gate.elf && { [ -x \"$BIN\" ] || ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_schema_gate.gs \"$BIN\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null; } && env -i PATH=\"\" \"$BIN\" std/manifest.tsv std/SHA256SUMS >/dev/null"
+      ],
+      "status": "active"
     }
   ]
 }
