@@ -293,6 +293,20 @@ effect(mmap) fn put_fetch_flag(p:int) -> int =
   (sb(p, 0, 45) + sb(p, 1, 45) + sb(p, 2, 102) + sb(p, 3, 101) +
    sb(p, 4, 116) + sb(p, 5, 99) + sb(p, 6, 104) + sb(p, 7, 0)) & 0;
 
+// Static writers for embedded gsd.service defaults: port "39418" and "/var/lib/gsd/auth.key"
+effect(mmap) fn put_default_port(p:int) -> int =
+  (sb(p, 0, 51) + sb(p, 1, 57) + sb(p, 2, 52) + sb(p, 3, 49) +
+   sb(p, 4, 56) + sb(p, 5, 0)) & 0;
+
+effect(mmap) fn put_default_key_path(p:int) -> int =
+  let a = sb(p, 0, 47) + sb(p, 1, 118) + sb(p, 2, 97) + sb(p, 3, 114) +
+          sb(p, 4, 47) + sb(p, 5, 108) + sb(p, 6, 105) + sb(p, 7, 98) +
+          sb(p, 8, 47) + sb(p, 9, 103) + sb(p, 10, 115) + sb(p, 11, 100) in
+  let b = sb(p, 12, 47) + sb(p, 13, 97) + sb(p, 14, 117) + sb(p, 15, 116) +
+          sb(p, 16, 104) + sb(p, 17, 46) + sb(p, 18, 107) + sb(p, 19, 101) +
+          sb(p, 20, 121) + sb(p, 21, 0) in
+  (a + b) & 0;
+
 // Spawn zero-shell PQC-Only SHAKE256 CAS fetch from peer(s)
 // Note: net_tcp/socket/connect must be in effect() so inherited seccomp-BPF allows AF_INET in child.
 effect(mmap, net_tcp, socket, connect, proc, fork, execve, wait4, exit_group)
@@ -379,8 +393,13 @@ fn main(unused:int) -> int =
     sys_exit(print_result(base, 1, t1 - t0, hit_sz, key_ptr))
   ) : (
     let mk = sys_mkdir(cdir_path, 493) in
-    let has_peer = (argc >= 8 && is_peer_flag(cli_argv_ptr(4)) == 1) ? 1 : 0 in
-    let prc = has_peer == 1 ? spawn_peer_fetch(base + (mk & 0), cli_argv_ptr(5), cli_argv_ptr(6), key_ptr, cpath, cli_argv_ptr(7)) : (0 - 1) in
+    let has_peer = (argc >= 6 && is_peer_flag(cli_argv_ptr(4)) == 1) ? 1 : 0 in
+    let dport = base + 3360 in
+    let dkfile = base + 3392 in
+    let udp = put_default_port(dport) + put_default_key_path(dkfile) in
+    let peer_port = argc >= 8 ? cli_argv_ptr(6) : (dport + (udp & 0)) in
+    let peer_kfile = argc >= 8 ? cli_argv_ptr(7) : (argc == 7 ? cli_argv_ptr(6) : (dkfile + (udp & 0))) in
+    let prc = has_peer == 1 ? spawn_peer_fetch(base + (mk & 0), cli_argv_ptr(5), peer_port, key_ptr, cpath, peer_kfile) : (0 - 1) in
     (prc == 24 || prc == 25) ? sys_exit(prc) :
     let rsz = prc == 0 ? read_file_all(base, cpath, elf_buf, 1048576) : 0 in
     is_valid_elf64(elf_buf, rsz) == 1 ? (
