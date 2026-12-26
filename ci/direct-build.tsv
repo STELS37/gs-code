@@ -382,3 +382,11 @@
 .gs-cache/cas/p5_deterministic_replay.elf	default	0	@GS_SEED@	--det-compile	pillar5/deterministic-replay/p5_deterministic_replay.gs	.gs-cache/cas/p5_deterministic_replay.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_surface_to_tir_bridge.elf	default	0	@GS_SEED@	--det-compile	tools/gs-typed-ir/gs_surface_to_tir_bridge.gs	.gs-cache/cas/gs_surface_to_tir_bridge.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/arena_metric.elf	default	0	@GS_SEED@	--det-compile	benchmarks/agentic-arena/arena_metric.gs	.gs-cache/cas/arena_metric.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/.src_bootstrap_abi_6arg_guard.gs	default	0	@GS_SEED@	--bundle	tests/tests-archive.gsbundle	tests/std/bootstrap_abi_6arg_guard.gs	.gs-cache/cas/.src_bootstrap_abi_6arg_guard.gs
+.gs-cache/cas/bootstrap_abi_6arg_guard.elf	default	0	@GS_SEED@	--det-compile	.gs-cache/cas/.src_bootstrap_abi_6arg_guard.gs	.gs-cache/cas/bootstrap_abi_6arg_guard.elf	--cli
+.gs-cache/cas/fenced-wrapper-eof-fix-spec.elf	default	0	@GS_SEED@	--det-compile	std/fenced_wrapper_eof_fix_spec.gs	.gs-cache/cas/fenced-wrapper-eof-fix-spec.elf	--cli
+.gs-cache/cas/multiarch-emit-matrix-gate.elf	default	0	@GS_SEED@	--det-compile	integration/multiarch-matrix-gate/multiarch_emit_matrix_gate.gs	.gs-cache/cas/multiarch-emit-matrix-gate.elf	--cli
+.gs-cache/cas/multiarch-struct-align-gate.elf	default	0	@GS_SEED@	--det-compile	integration/multiarch-matrix-gate/multiarch_struct_align_gate.gs	.gs-cache/cas/multiarch-struct-align-gate.elf	--cli
+.gs-cache/cas/riscv64-branch-loop-elf.elf	default	0	@GS_SEED@	--det-compile	src/selfhost/riscv64-branch-loop-elf.gs	.gs-cache/cas/riscv64-branch-loop-elf.elf	--cli
+.gs-cache/cas/riscv64-rec-abi-elf.elf	default	0	@GS_SEED@	--det-compile	src/selfhost/riscv64-rec-abi-elf.gs	.gs-cache/cas/riscv64-rec-abi-elf.elf	--cli
+.gs-cache/cas/riscv64-stack-mem-elf.elf	default	0	@GS_SEED@	--det-compile	src/selfhost/riscv64-stack-mem-elf.gs	.gs-cache/cas/riscv64-stack-mem-elf.elf	--cli

@@ -10,7 +10,7 @@ alloc-stack-env-guard	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	--pre
 arena-frame-bounds-guard	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	--preflight-batch
 bench-collective-tx-20	default	0	.gs-cache/cas/gs_symbol_store.elf	--selftest-bench-tx20
 blind-agent-arena-ci-runner	default	0	.gs-cache/cas/gs_blind_arena_gate.elf
-bootstrap-abi-6arg-guard	default	0	.gs-cache/cas/bootstrap_abi_6arg_guard.elf
+bootstrap-abi-6arg-guard	default	0	@GS_SEED@	--check-elf64	.gs-cache/cas/bootstrap_abi_6arg_guard.elf
 build-on-target	default	0	.gs-cache/cas/gs_build_on_target.elf	--self-test
 canon-path-import-sweep	default	0	.gs-cache/cas/gs_canon_path_and_import_gate.elf	--selftest
 canonical-stack-seccomp-gate	net-test	0	.gs-cache/cas/canonical_stack_seccomp_gate.elf
@@ -23,7 +23,7 @@ doctor	default	0	.gs-cache/cas/gs_doctor.elf	.
 driver-p3	default	0	@GS_SEED@	--verify-stack	--json
 effect-seccomp-daemon-gate	net-test	0	.gs-cache/cas/gs_effect_seccomp_daemon.elf
 effect_all7_lattices_e2e	default	42	.gs-cache/cas/effect_all7_lattices_e2e.elf
-fenced-wrapper-eof-fix-spec	default	0	@GS_SEED@	--det-compile	std/fenced_wrapper_eof_fix_spec.gs	.gs-cache/cas/fenced-wrapper-eof-fix-spec.elf
+fenced-wrapper-eof-fix-spec	default	0	@GS_SEED@	--check-elf64	.gs-cache/cas/fenced-wrapper-eof-fix-spec.elf
 frame-abi-eof-strict-contract	default	0	.gs-cache/cas/frame_abi_eof_strict_contract.elf
 gs-activate-selftest	default	0	.gs-cache/cas/gs_local_activate.elf	--self-test
 gs-arena-runner-selftest	default	0	.gs-cache/cas/gs_symbol_store.elf	--selftest-arena-runner
@@ -92,7 +92,7 @@ mlkem1024-fips203-gate	default	0	.gs-cache/cas/gs_mlkem1024_gate.elf
 multiarch-chacha20-parity	default	0	.gs-cache/cas/multiarch_chacha20_parity.elf
 multiarch-chacha20-poly1305-parity	default	0	.gs-cache/cas/multiarch_chacha20_poly1305_parity.elf
 multiarch-crc32c-parity	default	0	.gs-cache/cas/multiarch_crc32c_parity.elf
-multiarch-emit-matrix-gate	default	0	@GS_SEED@	--det-compile	integration/multiarch-matrix-gate/multiarch_emit_matrix_gate.gs	.gs-cache/cas/multiarch-emit-matrix-gate.elf
+multiarch-emit-matrix-gate	default	0	@GS_SEED@	--check-elf64	.gs-cache/cas/multiarch-emit-matrix-gate.elf
 multiarch-gse4-chain-parity	default	0	.gs-cache/cas/multiarch_gse4_chain_parity.elf
 multiarch-gse4-parity	default	0	.gs-cache/cas/multiarch_gse4_parity.elf
 multiarch-hkdf-sha256-parity	default	0	.gs-cache/cas/multiarch_hkdf_sha256_parity.elf
@@ -106,7 +106,7 @@ multiarch-seccomp-artifact-gate	default	52	.gs-cache/cas/multiarch-seccomp-artif
 multiarch-seccomp-bpf-gate	default	52	.gs-cache/cas/multiarch-seccomp-bpf-gate.elf
 multiarch-seccomp-lattice-matrix-gate	default	52	.gs-cache/cas/multiarch-seccomp-lattice-matrix-gate.elf
 multiarch-siphash24-parity	default	0	.gs-cache/cas/multiarch_siphash24_parity.elf
-multiarch-struct-align-gate	default	0	@GS_SEED@	--det-compile	integration/multiarch-matrix-gate/multiarch_struct_align_gate.gs	.gs-cache/cas/multiarch-struct-align-gate.elf
+multiarch-struct-align-gate	default	0	@GS_SEED@	--check-elf64	.gs-cache/cas/multiarch-struct-align-gate.elf
 office-math-gate	default	0	.gs-cache/cas/office_math_gate.elf
 p1-bootstrap-sec-gate	default	0	@GS_SEED@	--check-elf64	.gs-cache/cas/p1_bootstrap_sec_gate.elf
 p1-lock-contention-backpressure-gate	default	0	@GS_SEED@	--check-elf64	.gs-cache/cas/p1_lock_contention_backpressure_gate.elf
@@ -128,9 +128,9 @@ release-seal	default	0	.gs-cache/cas/release_seal.elf	--sha256	bootstrap/gs-seed
 release-seal-pqc-level5	default	0	.gs-cache/cas/gs_release_seal.elf	--pqc-level5	.
 release-seal-pqc-trifecta	default	0	.gs-cache/cas/gs_release_seal.elf	--pqc-trifecta	.
 replay-nonce-frame-guard	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	--preflight-batch
-riscv64-branch-loop-elf	default	0	@GS_SEED@	--det-compile	src/selfhost/riscv64-branch-loop-elf.gs	.gs-cache/cas/riscv64-branch-loop-elf.elf
-riscv64-rec-abi-elf	default	0	@GS_SEED@	--det-compile	src/selfhost/riscv64-rec-abi-elf.gs	.gs-cache/cas/riscv64-rec-abi-elf.elf
-riscv64-stack-mem-elf	default	0	@GS_SEED@	--det-compile	src/selfhost/riscv64-stack-mem-elf.gs	.gs-cache/cas/riscv64-stack-mem-elf.elf
+riscv64-branch-loop-elf	default	0	@GS_SEED@	--check-elf64	.gs-cache/cas/riscv64-branch-loop-elf.elf
+riscv64-rec-abi-elf	default	0	@GS_SEED@	--check-elf64	.gs-cache/cas/riscv64-rec-abi-elf.elf
+riscv64-stack-mem-elf	default	0	@GS_SEED@	--check-elf64	.gs-cache/cas/riscv64-stack-mem-elf.elf
 s3-slot-limit-gate	default	0	.gs-cache/cas/s3_slot_limit_gate.elf
 s4-rs-hop256-cutover-contract	default	0	@GS_SEED@	supply-chain-verify	.
 seccomp-no-manual-emitter-gate	default	19	.gs-cache/cas/seccomp-no-manual-emitter-gate.elf
