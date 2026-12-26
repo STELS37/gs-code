@@ -14,7 +14,7 @@ import std/net_contract;
 import std/http_contract;
 import std/http_service;
 import std/kv_wal;
-import std/schema;
+// std/schema removed in Phase 0.4f; scalar envelope checks aligned with std/schema_engine.gs limits below.
 import std/dns;
 import std/tls_record;
 import std/x509_tbs;
@@ -65,14 +65,49 @@ fn ep_check_frame_envelope(magic: int, ver: int, frame_len: int, avail: int, fla
   ((frame_len <= 0) || (frame_len > avail) || (frame_len > ep_max_frame_bytes())) ? 513 :
   (flags != 0) ? 514 : 0;
 
-// ---- Edge-proxy config validation via std/schema ----
+// ---- Edge-proxy config validation aligned with std/schema_engine.gs limits ----
 // fmt: 1=INI, 2=JSON, 3=YAML, 4=TOML, 5=ENV
+fn ep_schema_max_bytes(fmt: int) -> int =
+  (fmt == 1) ? 65536 :
+  (fmt == 2) ? 1048576 :
+  (fmt == 3) ? 262144 :
+  (fmt == 4) ? 262144 :
+  (fmt == 5) ? 65536 : 0;
+
+fn ep_schema_max_depth(fmt: int) -> int =
+  (fmt == 1) ? 2 :
+  (fmt == 2) ? 32 :
+  (fmt == 3) ? 16 :
+  (fmt == 4) ? 8 :
+  (fmt == 5) ? 1 : 0;
+
+fn ep_schema_max_keys(fmt: int) -> int =
+  (fmt == 1) ? 4096 :
+  (fmt == 2) ? 16384 :
+  (fmt == 3) ? 8192 :
+  (fmt == 4) ? 4096 :
+  (fmt == 5) ? 1024 : 0;
+
+fn ep_schema_check_range(v: int, lo: int, hi: int) -> int =
+  (v < lo || v > hi) ? 107 : 0;
+
+fn ep_schema_check_keys(keys: int, lo: int, hi: int) -> int =
+  (keys < lo || keys > hi) ? 103 : 0;
+
+fn ep_schema_validate(fmt: int, nbytes: int, avail: int, keys: int, depth: int, flags_and_err: int) -> int =
+  let max_b = ep_schema_max_bytes(fmt) in
+  (max_b == 0) ? 101 :
+  (nbytes < 0 || avail < 0 || nbytes > avail || nbytes > max_b) ? 102 :
+  (keys < 0 || keys > ep_schema_max_keys(fmt)) ? 103 :
+  (depth < 0 || depth > ep_schema_max_depth(fmt)) ? 104 :
+  (flags_and_err != 0) ? 105 : 0;
+
 fn ep_validate_config(fmt: int, nbytes: int, avail: int, keys: int, depth: int, flags_and_err: int) -> int =
-  let se = std_schema_validate(fmt, nbytes, avail, keys, depth, flags_and_err) in
+  let se = ep_schema_validate(fmt, nbytes, avail, keys, depth, flags_and_err) in
   (se != 0) ? se :
-  let ke = std_schema_check_keys(keys, 1, ep_max_cfg_keys()) in
+  let ke = ep_schema_check_keys(keys, 1, ep_max_cfg_keys()) in
   (ke != 0) ? ke :
-  std_schema_check_range(depth, 0, ep_max_cfg_depth());
+  ep_schema_check_range(depth, 0, ep_max_cfg_depth());
 
 // ---- Full HTTP ingress admission gate composing std/http_contract + std/net_contract ----
 fn ep_check_http_ingress(route_id: int, method_id: int, ver: int, target_len: int, hdr_count: int, hdr_bytes: int) -> int =
