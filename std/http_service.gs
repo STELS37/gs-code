@@ -40,7 +40,10 @@ fn std_http_svc_error_status(err:int) -> int =
   err == 203 ? 414 :
   err == 204 ? 431 :
   err == 205 ? 400 :
-  err == 206 ? 413 : 400;
+  (err == 206 || err == 407) ? 413 :
+  err == 402 ? 505 :
+  err == 403 ? 414 :
+  err == 404 ? 431 : 400;
 
 // Full fail-closed request validation composing std/http_contract.gs helpers.
 // Returns 0 on valid request, otherwise typed HTTP status code (400/413/414/431/505).
