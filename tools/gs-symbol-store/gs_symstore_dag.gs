@@ -5785,7 +5785,7 @@ fn init_pack_strs(b:int) -> int =
 effect(mmap)
 fn pack_ht_put_s(b:int, i:int) -> int =
   buf_u64(b, 3688) != 0 ? b :
-  (let sl = 33554432 + (((buf_u64(b, 3664) + i) & 8191) << 7) in
+  (let sl = 33554432 + (((buf_u64(b, 3664) + i) & 16383) << 7) in
    let so = buf_u64(b, 3672) in
    (buf_u64(b, sl) == 0 || memeq_at(b, sl, so, 64) != 0) ?
      (let c1 = copy_bytes(b, sl, so, 64) in
@@ -5794,14 +5794,14 @@ fn pack_ht_put_s(b:int, i:int) -> int =
 
 effect(mmap)
 fn pack_ht_put(b:int, sym_off:int, body_off:int) -> int =
-  let z = buf_set_u64(b, 3664, buf_u64(b, sym_off) & 8191) + buf_set_u64(b, 3672, sym_off) + buf_set_u64(b, 3680, body_off) + buf_set_u64(b, 3688, 0) in
+  let z = buf_set_u64(b, 3664, buf_u64(b, sym_off) & 16383) + buf_set_u64(b, 3672, sym_off) + buf_set_u64(b, 3680, body_off) + buf_set_u64(b, 3688, 0) in
   let b1 = pack_ht_put_s(b + (z & 0), 0) in
   buf_u64(b1, 3688) != 0 ? b1 : iterate(pack_ht_put_s, 255, b1);
 
 effect(mmap)
 fn pack_ht_get_s(b:int, i:int) -> int =
   buf_u64(b, 3688) != 0 ? b :
-  (let sl = 33554432 + (((buf_u64(b, 3664) + i) & 8191) << 7) in
+  (let sl = 33554432 + (((buf_u64(b, 3664) + i) & 16383) << 7) in
    buf_u64(b, sl) == 0 ? (b + ((buf_set_u64(b, 3688, 2) & 0) & 0)) :
    (memeq_at(b, sl, buf_u64(b, 3672), 64) != 0 ?
      (let oo = buf_u64(b, 3680) in
@@ -5811,7 +5811,7 @@ fn pack_ht_get_s(b:int, i:int) -> int =
 
 effect(mmap)
 fn pack_ht_get(b:int, sym_off:int, out_off:int) -> int =
-  let z = buf_set_u64(b, 3664, buf_u64(b, sym_off) & 8191) + buf_set_u64(b, 3672, sym_off) + buf_set_u64(b, 3680, out_off) + buf_set_u64(b, 3688, 0) in
+  let z = buf_set_u64(b, 3664, buf_u64(b, sym_off) & 16383) + buf_set_u64(b, 3672, sym_off) + buf_set_u64(b, 3680, out_off) + buf_set_u64(b, 3688, 0) in
   let b0 = pack_ht_get_s(b + (z & 0), 0) in
   let b1 = buf_u64(b0, 3688) != 0 ? b0 : iterate(pack_ht_get_s, 255, b0) in
   buf_u64(b1, 3688) == 1 ? 1 : 0;
@@ -6041,5 +6041,5 @@ fn dispatch_main(b:int) -> int =
 
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
 fn main() -> int =
-  let b = sys_mmap_rw(35651584) in
+  let b = sys_mmap_rw(37748736) in
   dispatch_main(b);
