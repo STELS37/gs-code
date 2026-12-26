@@ -123,3 +123,13 @@ The underlying `gs-seed` CAS + hash-chained `receipts.jsonl` + idempotent `reque
   - `--dry-run`: `GS_CACHE_GC=OK scanned=5 kept=4 pins_consumers=3 pinned_kept=4 bytes_freed=33 dry_run=1`.
   - Live GC: `GS_CACHE_GC=OK scanned=5 kept=4 pins_consumers=3 pinned_kept=4 bytes_freed=33 dry_run=0` (`PINNED_BLOBS_INTACT=1`).
   - Post-GC `pins-list`: `GS_PINS_LIST=OK total=3 live=3 missing=0`; `receipts-verify-all --json "$CAS"`: `status=PASS total=3 pass=3 fail=0`.
+
+### MP-6v `mp2m=0` (`372/372`) & `cache-stats --json` Triple-Domain Re-Attestation
+- **Verified at**: `fcc42e581de64e336ac99af19f57b4cb26cb0e6e` (`ELF_COUNT_TRACKED=7`, `WASM_COUNT=0`, `CI_LINES=33`, `PRECOMMIT_LINES=34`; live prod `/opt/office-internal-managers/current` strictly untouched).
+- **`sh scripts/gs office-math-gate`**: `OFFICE_MATH_GATE=PASS` (`selftest=0`, `mig78=0`, `fx_v2=0`, `adv=0`, `mp2f=0`, `mp2g=0`, `mp2h=0`, `mp2i=0`, `mp2j=0`, `mp2k=0`, `mp2l=0`, `mp2m=0`, `om_gov_failclosed=-1`, `om_gov_emerg=9001`, `tender_offer=0`).
+- **Triple-domain shared CAS under `env -i PATH=""`** (Office + Game + Server, zero cross-talk):
+  - `supply-chain-verify --json`: `status=PASS`, `elf_ok=7/7`, `total_bytes=851392`, `cap_bytes=1048576`, `headroom_bytes=197184`, `zero_libc=true`.
+  - `pins-list`: `GS_PINS_LIST=OK total=3 live=3 missing=0`.
+  - `receipts-verify-all --json "$CAS"`: `status=PASS`, `total=3`, `pass=3`, `fail=0`.
+  - `cache-stats --json "$CAS"`: `rc=0`, `status=OK`, `files=4`, `valid=4`, `corrupt=0`, `non_cas=0`, `total_bytes=60` (valid JSON).
+- **Pre-commit hygiene note**: `sh .githooks/pre-commit` returned `rc=1` at `fcc42e58` (`GS_HYG_FAIL gs=3930 ef=7 eo=0 cc=9 py=66 mj=2 sh=142 md=426 jk=0` — `py=66` vs baseline `63` from concurrent upstream commits; `.githooks/pre-commit` not modified).
