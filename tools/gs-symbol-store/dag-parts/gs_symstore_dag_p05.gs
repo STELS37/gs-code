@@ -535,8 +535,11 @@ fn ver_step(b:int, i:int) -> int =
   err != 0 ? b :
   (let off = rd64(b, 3488) in
    let c = buf_byte(b, off + i) in
-   let is_sp = c < 64 ? ((179237575196673 >> c) & 1) : (c < 128 ? ((2882304174505066496 >> (c - 64)) & 1) : 0) in
-   (is_sp == 0 && rd64(b, 3536) == 0) ? b :
+   let md = rd64(b, 3536) in
+   (md != 0 && rd64(b, 3464) != 0) ?
+     (c == 10 ? (b + ((wr64(b, 3464, 0) + wr64(b, 3536, 0)) & 0)) : (c == 0 ? (b + (wr64(b, 3480, 1) & 0)) : b)) :
+   (let is_sp = c < 64 ? ((179237575196673 >> c) & 1) : (c < 128 ? ((2882304174505066496 >> (c - 64)) & 1) : 0) in
+   (is_sp == 0 && md == 0) ? b :
   (let slen = rd64(b, 3520) in
    let in_cmt = rd64(b, 3464) in
    let in_str = rd64(b, 3456) in
@@ -580,7 +583,7 @@ fn ver_step(b:int, i:int) -> int =
                 (c == 91 ? wr64(b, 3448, rd64(b, 3448) + 1) :
                  (c == 93 ? (rd64(b, 3448) <= 0 ? wr64(b, 3480, 4) : wr64(b, 3448, rd64(b, 3448) - 1)) : 0))))))))))))) in
    let zm = wr64(b, 3536, rd64(b, 3464) | rd64(b, 3456) | rd64(b, 3512)) in
-   b + ((z_tok + z + zm) & 0)));
+   b + ((z_tok + z + zm) & 0))));
 
 effect(mmap)
 fn verify_gs_source(b:int, src_off:int, len:int) -> int =
@@ -938,8 +941,9 @@ fn pack_commit_emit(b:int, data_off:int, prop_len:int, prev_str:int) -> int =
   (let symlen = slen_at(b, 8500000, 256) in
    let pb = rd64(b, 3616) in
    let need = 216 + symlen + prop_len in
-   let pf_rc = (pb + need) > 7990000 ? append_file_sync(b, 11136, 17040000, pb, 0) : 0 in
+   let pf_rc = (pb > 0 && (pb + need) > 7990000) ? append_file_sync(b, 11136, 17040000, pb, 0) : 0 in
    let pbase = (pb + need) > 7990000 ? 0 : pb in
+   let is_huge = need > 7990000 ? 1 : 0 in
    pf_rc != 0 ? (b + (wr64(b, 3424, rd64(b, 3424) + 1) & 0)) :
    (let hdr = 17040000 + pbase in
     let zh = wr64(b, hdr, 3544415658971255623) + wr64(b, hdr + 8, prop_len) + wr64(b, hdr + 16, symlen) in
@@ -947,9 +951,13 @@ fn pack_commit_emit(b:int, data_off:int, prop_len:int, prev_str:int) -> int =
     let c2 = copy_bytes(c1, hdr + 88, 12928, 64) in
     let c3 = copy_bytes(c2, hdr + 152, 13056, 64) in
     let c4 = copy_bytes(c3, hdr + 216, 8500000, symlen) in
-    let c5 = copy_bytes(c4, hdr + 216 + symlen, data_off, prop_len) in
+    let c5 = is_huge != 0 ?
+      (let hf = append_file_sync(c4, 11136, 17040000, 216 + symlen, 0) in
+       let bf = hf == 0 ? append_file_sync(c4, 11136, data_off, prop_len, 0) : -1 in
+       c4 + ((hf | bf) & 0)) :
+      copy_bytes(c4, hdr + 216 + symlen, data_off, prop_len) in
     let c6 = pack_ht_put(c5, 12800, 12928) in
-    let z_pb = wr64(c6, 3616, pbase + need) in
+    let z_pb = wr64(c6, 3616, is_huge != 0 ? 0 : (pbase + need)) in
     let z_ok = wr64(c6 + (z_pb & 0), 15376, 8247280737127965307) + wr64(c6, 15384, 2909557) in
     let t0 = buf_app_cstr(c6 + (z_ok & 0), 15376, 11, 21061, 500) in
     let t1 = buf_app_cstr(c6, 15376, t0, 8500000, 500) in
