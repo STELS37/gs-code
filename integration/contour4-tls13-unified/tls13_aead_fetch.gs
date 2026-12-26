@@ -1690,9 +1690,37 @@ fn ev_handle_fairness_audit(b:int, sid:int, seq:int, flags:int) -> int =
   let r3 = wr16be(r2, 3854, rd64(r2, 4072) & 65535) in
   mux_send_frame(r3, 20, sid, seq, 8, 3848);
 
+// ---- Mission 4.4 Anti-Amplification Guard & Key-Epoch Rollback Rejection (ftype=21) ----
+//   4200 = amp_rx_bytes             (unauthenticated RX budget basis)
+//   4208 = amp_tx_bytes             (unauthenticated TX bytes; <= 3 * amp_rx_bytes)
+//   4216 = amp_block_cnt            (blocked amplification attempts)
+//   4224 = epoch_hwm                (key-epoch high-water mark)
+//   4232 = epoch_rollback_reject_cnt (rejected key-epoch rollback attempts)
+effect(net_tcp, read, write, close, mmap)
+fn ev_handle_amp_epoch(b:int, sid:int, seq:int, flags:int, plen:int) -> int =
+  let b0 = (flags & 1) != 0 ? wr64(b, 4200, rd64(b, 4200) + (plen == 0 ? 64 : plen)) : b in
+  let b1 = (flags & 2) != 0 ? (
+    let lim = rd64(b0, 4200) * 3 in
+    let tx = rd64(b0, 4208) in
+    tx + 256 > lim ? wr64(b0, 4216, rd64(b0, 4216) + 1) : wr64(b0, 4208, tx + 256)
+  ) : b0 in
+  let is_rb = ((flags & 4) != 0 && plen < rd64(b1, 4224)) ? 1 : 0 in
+  let b2 = (flags & 4) != 0 ? (
+    is_rb == 1 ? wr64(b1, 4232, rd64(b1, 4232) + 1) : wr64(b1, 4224, plen)
+  ) : b1 in
+  let b3 = (flags & 8) != 0 ? wr64(wr64(b2, 4200, 0), 4208, 0) : b2 in
+  is_rb == 1 ? mux_send_frame(b3, 8, sid, seq, 0, 32780) : (
+    let r0 = wr16be(b3, 3848, rd64(b3, 4208) & 65535) in
+    let r1 = wr16be(r0, 3850, rd64(r0, 4216) & 65535) in
+    let r2 = wr16be(r1, 3852, rd64(r1, 4224) & 65535) in
+    let r3 = wr16be(r2, 3854, rd64(r2, 4232) & 65535) in
+    mux_send_frame(r3, 21, sid, seq, 8, 3848)
+  );
+
 effect(net_tcp, read, write, close, mmap)
 fn ev_dispatch_ready(b:int, ftype:int, sid:int, seq:int, flags:int, plen:int) -> int =
   let b_ev = wr64(wr64(wr64(b, 3816, rd64(b, 3816) + 1), 3808, rd64(b, 3808) | (1 << sid)), 3840, 1) in
+  ftype == 21 ? ev_handle_amp_epoch(b_ev, sid, seq, flags, plen) : (
   ftype == 20 ? ev_handle_fairness_audit(b_ev, sid, seq, flags) : (
   ftype == 19 ? ev_handle_mtu_reap(b_ev, sid, seq, flags) : (
   ftype == 18 ? ev_handle_policy_matrix(b_ev, sid, seq, flags) : (
@@ -1738,7 +1766,7 @@ fn ev_dispatch_ready(b:int, ftype:int, sid:int, seq:int, flags:int, plen:int) ->
         ftype == 5 ? wr64(br, 3840, 3) : br
       )
     )
-  )))));
+  ))))));
 
 effect(net_tcp, read, write, close, mmap)
 fn mux_process_one(b:int, rct_len:int) -> int =
