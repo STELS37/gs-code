@@ -10,7 +10,8 @@ fn check_source_contracts(b:int) -> int =
   let ce = init_cn_extra(b + (c3 & 0)) in
   let cs = init_cn_split(b + (ce & 0)) in
   let b0 = b + ((c0 + c1 + c2 + c3 + ce + cs) & 0) in
-  (scan_src_mask(b0, 705000) | scan_src_mask(b0, 706000) | scan_src_mask(b0, 706064)) == 1048575 ? 1 : 0;
+  (scan_src_mask(b0, 707000) | scan_src_mask(b0, 707064) | scan_src_mask(b0, 707128) |
+   scan_src_mask(b0, 707192) | scan_src_mask(b0, 707256) | scan_src_mask(b0, 707320)) == 1048575 ? 1 : 0;
 
 
 effect(mmap, openat, close, proc, exit_group)
@@ -286,7 +287,7 @@ fn init_banner21(b:int) -> int =
   let b6 = wr64(b5, 4312, 11206596638002) in
   b0 + b1 + b2 + b3 + b4 + b5 + b6;
 
-effect(mmap, openat, mkdirat, unlinkat, read, write, close, proc, exit_group)
+effect(mmap, proc, fs_ro, fs_rw, openat, mkdirat, fstat, read, write, fsync, rename, unlinkat, close, exit_group)
 fn main() -> int =
   let b = fx_mmap() in
   b <= 0 ? fx_exit(127) : (
