@@ -12,8 +12,13 @@
 //   s[2048..3071] : WAL append-only mmap-like byte buffer
 //   s[3072..3200] : WAL key/value source scratch
 //   s[7936..7943] : Summary (overall_ok, passed, total, last_fail, http_ok, kv_ok, abi_ver, magic)
-//   s[7944..8011] : Per-check PASS(1)/FAIL(0) flags for checks 1..68
+//   s[7944..8031] : Per-check PASS(1)/FAIL(0) flags for checks 1..88
+//   s[5000..5015] : MP-KV2 E2E HTTP->KV->WAL router response state
 //   magic = 0x50323447 ("P24G") = 1345467463, abi_ver = 1
+//
+// Pure-GS linear-branchless canon (avoids bootstrap/stages eager ternary eval):
+//   - Gate writes with kw_cwr / kw_cwr_from / kw_cadd instead of mutating `? :` branches
+//   - Pass mutating call results once to a single-use `*_done(a)` helper
 import std/http_engine
 import std/kv_wal_engine
 
@@ -545,6 +550,373 @@ fn c68(s:ints) -> ints =
   c68_done(kv_snap_read_active(kv_migrate_activate(kv_mig_set_manifest(s, 7, c0, c1, f0, f1), 1, 8, 3140, 7), 640));
 
 // ---------------------------------------------------------------------------
+// MP-KV2: End-to-End HTTP/1.1 -> KV -> WAL & Pinned Snapshot Router (69..88)
+//
+// Routes parsed after http1_parse(s, req_off, req_len) succeeds (s[1024] == 1):
+//   1 = PUT /kv       (requires X-Req-Id: <pos int>; idempotent WAL + receipt)
+//   2 = GET /v/rev7   (pinned snapshot read for rev7)
+//   3 = GET /v/rev8   (pinned snapshot read for rev8)
+//   4 = GET /v/active (reads current active snapshot rev)
+//   5 = POST /mig/rev8 (verified CRC-32C + FNV-1a migration; 409 rollback on mismatch)
+//   0 = unknown route / HTTP framing error
+//
+// Response state block at s[5000..5015]:
+//   5000: http_status, 5001: route_id, 5002: req_id_parsed, 5003: idemp_dup,
+//   5004: wal_seq,     5005: snap_rev, 5006: snap_len,      5007: snap_crc_lo,
+//   5008: snap_crc_hi, 5009: active_rev_after, 5010: mig_err,
+//   5011: mig_rollbacks, 5012: mig_commits, 5013: wal_written, 5014: dup_replays,
+//   5015: rcpt_count
+// ---------------------------------------------------------------------------
+fn hkr_eq(s:ints, off:int, b0:int, b1:int, b2:int, b3:int) -> int =
+  (he_rb(s, off) == b0 && he_rb(s, off + 1) == b1 && he_rb(s, off + 2) == b2 && he_rb(s, off + 3) == b3) ? 1 : 0;
+
+// Detect route from request line at s[req_off..].
+fn hkr_match_route(s:ints, req_off:int) -> int =
+  // "PUT /kv " (80,85,84,32,47,107,118,32)
+  let r1 = (hkr_eq(s, req_off, 80, 85, 84, 32) == 1 && hkr_eq(s, req_off + 4, 47, 107, 118, 32) == 1) ? 1 : 0 in
+  // "GET /v/rev7 "
+  let r2 = (hkr_eq(s, req_off, 71, 69, 84, 32) == 1 && hkr_eq(s, req_off + 4, 47, 118, 47, 114) == 1 &&
+            hkr_eq(s, req_off + 8, 101, 118, 55, 32) == 1) ? 1 : 0 in
+  // "GET /v/rev8 "
+  let r3 = (hkr_eq(s, req_off, 71, 69, 84, 32) == 1 && hkr_eq(s, req_off + 4, 47, 118, 47, 114) == 1 &&
+            hkr_eq(s, req_off + 8, 101, 118, 56, 32) == 1) ? 1 : 0 in
+  // "GET /v/active "
+  let r4 = (hkr_eq(s, req_off, 71, 69, 84, 32) == 1 && hkr_eq(s, req_off + 4, 47, 118, 47, 97) == 1 &&
+            hkr_eq(s, req_off + 8, 99, 116, 105, 118) == 1 && he_rb(s, req_off + 12) == 101 && he_rb(s, req_off + 13) == 32) ? 1 : 0 in
+  // "POST /mig/rev8 "
+  let r5 = (hkr_eq(s, req_off, 80, 79, 83, 84) == 1 && hkr_eq(s, req_off + 4, 32, 47, 109, 105) == 1 &&
+            hkr_eq(s, req_off + 8, 103, 47, 114, 101) == 1 && he_rb(s, req_off + 12) == 118 &&
+            he_rb(s, req_off + 13) == 56 && he_rb(s, req_off + 14) == 32) ? 1 : 0 in
+  r1 != 0 ? 1 : r2 != 0 ? 2 : r3 != 0 ? 3 : r4 != 0 ? 4 : r5 != 0 ? 5 : 0;
+
+// Scan request headers for "X-Req-Id: " (88,45,82,101,113,45,73,100,58,32) and parse decimal digits.
+// Uses scratch s[5020] (found), s[5021] (acc), s[5022] (digit_done).
+fn hkr_parse_digit_step(s:ints, i:int, start:int, end_off:int) -> ints =
+  let done = he_rd(s, 5022) in
+  let pos = start + i in
+  let in_bounds = (done == 0 && pos < end_off) ? 1 : 0 in
+  let b = in_bounds != 0 ? he_rb(s, pos) : 0 in
+  let is_d = (in_bounds != 0 && b >= 48 && b <= 57) ? 1 : 0 in
+  let acc = he_rd(s, 5021) in
+  let s1 = kw_cwr(s, 5021, acc * 10 + (b - 48), is_d) in
+  let s2 = kw_cwr(s1, 5020, 1, is_d) in
+  kw_cwr(s2, 5022, 1, (in_bounds != 0 && is_d == 0) ? 1 : 0);
+
+fn hkr_find_req_id_step(s:ints, i:int, req_off:int, req_len:int) -> ints =
+  let found = he_rd(s, 5020) in
+  let pos = req_off + i in
+  let avail = (found == 0 && (i + 11) <= req_len) ? 1 : 0 in
+  let m = (avail != 0 &&
+           hkr_eq(s, pos, 88, 45, 82, 101) == 1 &&
+           hkr_eq(s, pos + 4, 113, 45, 73, 100) == 1 &&
+           he_rb(s, pos + 8) == 58 && he_rb(s, pos + 9) == 32) ? 1 : 0 in
+  let s1 = kw_cwr(s, 5021, 0, m) in
+  let s2 = kw_cwr(s1, 5022, 0, m) in
+  m != 0 ? iterate(hkr_parse_digit_step, 10, s2, pos + 10, req_off + req_len) : s2;
+
+fn hkr_parse_req_id(s:ints, req_off:int, req_len:int) -> ints =
+  let s0 = he_wr(he_wr(he_wr(s, 5020, 0), 5021, -1), 5022, 0) in
+  iterate(hkr_find_req_id_step, req_len, s0, req_off, req_len);
+
+// Branchless router tail: writes summary fields into s[5000..5015].
+// Reads s[5023] internally so callers pass s7 strictly once (linear SSA).
+fn hkr_finish_resp(s:ints, route:int, req_id:int) -> ints =
+  let s1 = kw_cwr_from(he_wr(he_wr(s, 5001, route), 5002, req_id), 5000, 5023, 1) in
+  let s2 = kw_cwr_from(s1, 5003, 4258, 1) in
+  let s3 = kw_cwr_from(s2, 5004, 4259, 1) in
+  let s4 = kw_cwr_from(s3, 5005, 4376, 1) in
+  let s5 = kw_cwr_from(s4, 5006, 4377, 1) in
+  let s6 = kw_cwr_from(s5, 5007, 4378, 1) in
+  let s7 = kw_cwr_from(s6, 5008, 4379, 1) in
+  let s8 = kw_cwr_from(s7, 5009, 4364, 1) in
+  let s9 = kw_cwr_from(s8, 5010, 4920, 1) in
+  let s10 = kw_cwr_from(s9, 5011, 4922, 1) in
+  let s11 = kw_cwr_from(s10, 5012, 4923, 1) in
+  let s12 = kw_cwr_from(s11, 5013, 4266, 1) in
+  let s13 = kw_cwr_from(s12, 5014, 4270, 1) in
+  kw_cwr_from(s13, 5015, 4256, 1);
+
+// Strictly linear conditional execution via iterate(step, 0|1, s, ...):
+// - Skips mutation completely when en==0 (avoids eager ternary eval).
+// - Writes HTTP status into s[5023] inside each step so no mutating call
+//   result is ever referenced more than once by its caller.
+fn hkr_put_status(s:ints) -> ints =
+  let st = he_rd(s, 4257) in
+  let http_st = (st == 0 || st == 1) ? 200 : st == -2 ? 507 : st == -1 ? 400 : 500 in
+  he_wr(s, 5023, http_st);
+
+fn hkr_snap_status(s:ints) -> ints =
+  he_wr(s, 5023, he_rd(s, 4375) == 0 ? 200 : 404);
+
+fn hkr_mig_status(s:ints) -> ints =
+  he_wr(s, 5023, he_rd(s, 4920) == 0 ? 200 : 409);
+
+fn hkr_put_step(s:ints, i:int, req_id:int) -> ints =
+  hkr_put_status(kv_idemp_put(s, 2700, req_id, 1, he_rd(s, 4364)));
+
+fn hkr_snap_step(s:ints, i:int, rev:int, dst_off:int) -> ints =
+  hkr_snap_status(kv_snap_read(s, rev, dst_off));
+
+fn hkr_active_step(s:ints, i:int, dst_off:int) -> ints =
+  hkr_snap_status(kv_snap_read_active(s, dst_off));
+
+fn hkr_mig_step(s:ints, i:int, src:int, len:int) -> ints =
+  hkr_mig_status(kv_migrate_activate(s, 1, 8, src, len));
+
+fn hkr_exec_put_if(s:ints, en:int, req_id:int) -> ints =
+  let bad = (en != 0 && req_id <= 0) ? 1 : 0 in
+  let do_put = (en != 0 && req_id > 0) ? 1 : 0 in
+  iterate(hkr_put_step, do_put, kw_cwr(s, 5023, 400, bad), req_id);
+
+fn hkr_exec_snap_if(s:ints, en:int, rev:int, dst_off:int) -> ints =
+  iterate(hkr_snap_step, en, s, rev, dst_off);
+
+fn hkr_exec_active_if(s:ints, en:int, dst_off:int) -> ints =
+  iterate(hkr_active_step, en, s, dst_off);
+
+fn hkr_exec_mig_if(s:ints, en:int, src:int, len:int) -> ints =
+  iterate(hkr_mig_step, en, s, src, len);
+
+fn hkr_dispatch_parsed(s:ints, h_ok:int, route:int, req_id:int) -> ints =
+  let is_bad = h_ok == 0 ? 1 : 0 in
+  let is_put = (h_ok != 0 && route == 1) ? 1 : 0 in
+  let is_r7 = (h_ok != 0 && route == 2) ? 1 : 0 in
+  let is_r8 = (h_ok != 0 && route == 3) ? 1 : 0 in
+  let is_act = (h_ok != 0 && route == 4) ? 1 : 0 in
+  let is_mig = (h_ok != 0 && route == 5) ? 1 : 0 in
+  let is_404 = (h_ok != 0 && route == 0) ? 1 : 0 in
+  let s0 = he_wr(s, 5023, 0) in
+  let s1 = kw_cwr(s0, 5023, 400, is_bad) in
+  let s2 = kw_cwr(s1, 5023, 404, is_404) in
+  let s3 = hkr_exec_put_if(s2, is_put, req_id) in
+  let s4 = hkr_exec_snap_if(s3, is_r7, 7, 700) in
+  let s5 = hkr_exec_snap_if(s4, is_r8, 8, 720) in
+  let s6 = hkr_exec_active_if(s5, is_act, 740) in
+  let s7 = hkr_exec_mig_if(s6, is_mig, 3170, 8) in
+  hkr_finish_resp(s7, h_ok != 0 ? route : 0, req_id);
+
+fn hkr_after_parse(s:ints, req_off:int, req_len:int) -> ints =
+  let h_ok = he_rd(s, 1024) in
+  let route = h_ok != 0 ? hkr_match_route(s, req_off) : 0 in
+  let s1 = (h_ok != 0 && route == 1) ? hkr_parse_req_id(s, req_off, req_len) : he_wr(s, 5021, -1) in
+  let req_id = he_rd(s1, 5021) in
+  hkr_dispatch_parsed(s1, h_ok, route, req_id);
+
+fn http_kv_dispatch(s:ints, req_off:int, req_len:int) -> ints =
+  hkr_after_parse(http1_parse(s, req_off, req_len), req_off, req_len);
+
+// Helpers to write HTTP request strings into s[0..]
+fn seed_e2e_bufs(s:ints) -> ints =
+  // "REV7IMM" (7B) at s[3150..3156]
+  let s1 = p4(s, 3150, 82, 69, 86, 55) in
+  let s2 = he_wr(he_wr(he_wr(s1, 3154, 73), 3155, 77), 3156, 77) in
+  // "REV8LIVE" (8B) at s[3170..3177]
+  let s3 = p4(p4(s2, 3170, 82, 69, 86, 56), 3174, 76, 73, 86, 69) in
+  // key "ek" (2B) at 3180, val "vA" (2B) at 3182, val "vB" (2B) at 3184
+  let s4 = p4(s3, 3180, 101, 107, 118, 65) in
+  he_wr(he_wr(s4, 3184, 118), 3185, 66);
+
+// PUT /kv HTTP/1.1 with Host: x and X-Req-Id: DDD (44B)
+
+fn put_kv_req(s:ints, d0:int, d1:int, d2:int) -> ints =
+  let s1 = p4(p4(p4(s, 0, 80, 85, 84, 32), 4, 47, 107, 118, 32), 8, 72, 84, 84, 80) in
+  let s2 = p4(p4(p4(s1, 12, 47, 49, 46, 49), 16, 13, 10, 72, 111), 20, 115, 116, 58, 32) in
+  let s3 = p4(p4(p4(s2, 24, 120, 13, 10, 88), 28, 45, 82, 101, 113), 32, 45, 73, 100, 58) in
+  let s4 = p4(p4(s3, 36, 32, d0, d1, d2), 40, 13, 10, 13, 10) in
+  s4;
+
+// 69: Init clean E2E HTTP->KV->WAL state (rev7="REV7IMM", active_rev=7, wal_cap=512)
+fn c69_done(a:ints) -> ints =
+  let ok = (he_rd(a, 4364) == 7 && he_rd(a, 4266) == 0 && he_rd(a, 4922) == 0 && he_rd(a, 4923) == 0) ? 1 : 0 in
+  rec(a, 69, ok);
+fn c69(s:ints) -> ints =
+  let s0 = kv_idemp_set_kv(kv_idemp_init(seed_e2e_bufs(s), 512), 3180, 2, 3182, 2) in
+  let s1 = kv_snap_set_active(kv_snap_store_slot(kv_snap_init(s0), 0, 7, 3150, 7), 7) in
+  let s2 = wal_crc32c(s1, 3170, 8, 4944, 4945) in
+  c69_done(wal_fnv1a(s2, 3170, 8, 4946, 4947));
+
+// Shared multi-callsite checkers (prevents single-callsite inlining from
+// re-evaluating the mutating http_kv_dispatch argument across he_rd(a, ...)).
+fn hkr_chk_put(a:ints, id:int, exp_req:int, exp_dup:int, exp_seq:int, exp_wal:int, exp_dupc:int, exp_arev:int) -> ints =
+  let ok = (he_rd(a, 5000) == 200 && he_rd(a, 5001) == 1 && he_rd(a, 5002) == exp_req &&
+            he_rd(a, 5003) == exp_dup && he_rd(a, 5004) == exp_seq &&
+            he_rd(a, 5013) == exp_wal && he_rd(a, 5014) == exp_dupc &&
+            (exp_arev == 0 || he_rd(a, 5009) == exp_arev)) ? 1 : 0 in
+  rec(a, id, ok);
+
+fn hkr_chk_mig(a:ints, id:int, exp_st:int, exp_err:int, exp_arev:int, exp_rb:int, exp_cm:int) -> ints =
+  let ok = (he_rd(a, 5000) == exp_st && he_rd(a, 5001) == 5 && he_rd(a, 5010) == exp_err &&
+            he_rd(a, 5009) == exp_arev && he_rd(a, 5011) == exp_rb && he_rd(a, 5012) == exp_cm) ? 1 : 0 in
+  rec(a, id, ok);
+
+// 70: PUT /kv X-Req-Id: 701 -> 200, dup=0, seq=1, wal_written=1
+fn c70(s:ints) -> ints =
+  hkr_chk_put(http_kv_dispatch(put_kv_req(s, 55, 48, 49), 0, 44), 70, 701, 0, 1, 1, 0, 0);
+
+// 71: Replay PUT /kv X-Req-Id: 701 -> 200, dup=1, seq=1, wal_written still 1
+fn c71(s:ints) -> ints =
+  hkr_chk_put(http_kv_dispatch(put_kv_req(s, 55, 48, 49), 0, 44), 71, 701, 1, 1, 1, 1, 0);
+
+// 72: Second PUT /kv X-Req-Id: 702 body="vB" -> 200, dup=0, seq=2, wal_written=2
+fn c72(s:ints) -> ints =
+  hkr_chk_put(http_kv_dispatch(put_kv_req(kv_idemp_set_kv(s, 3180, 2, 3184, 2), 55, 48, 50), 0, 44), 72, 702, 0, 2, 2, 1, 0);
+
+// 73: WAL recovery scanner confirms exactly 2 unique records at s[2700..]
+fn c73_done(a:ints, wlen:int) -> ints =
+  let ok = (he_rd(a, 1120) == 1 && he_rd(a, 1121) == 0 && he_rd(a, 1122) == 2 && he_rd(a, 1123) == wlen) ? 1 : 0 in
+  rec(a, 73, ok);
+fn c73(s:ints) -> ints =
+  let wlen = he_rd(s, 4264) in
+  c73_done(wal_recover_scan(s, 2700, wlen, 8), wlen);
+
+// 74: PUT /kv missing X-Req-Id -> 400, wal_written still 2
+fn c74_done(a:ints) -> ints =
+  let ok = (he_rd(a, 5000) == 400 && he_rd(a, 5001) == 1 && he_rd(a, 5013) == 2) ? 1 : 0 in
+  rec(a, 74, ok);
+fn c74(s:ints) -> ints =
+  // PUT /kv HTTP/1.1 Host: x (29B)
+  let s1 = p4(p4(p4(s, 0, 80, 85, 84, 32), 4, 47, 107, 118, 32), 8, 72, 84, 84, 80) in
+  let s2 = p4(p4(p4(s1, 12, 47, 49, 46, 49), 16, 13, 10, 72, 111), 20, 115, 116, 58, 32) in
+  let s3 = p4(he_wr(s2, 24, 120), 25, 13, 10, 13, 10) in
+  c74_done(http_kv_dispatch(s3, 0, 29));
+
+// 75: PUT /kv X-Req-Id: 000 -> 400, wal_written still 2
+fn c75_done(a:ints) -> ints =
+  let ok = (he_rd(a, 5000) == 400 && he_rd(a, 5001) == 1 && he_rd(a, 5013) == 2) ? 1 : 0 in
+  rec(a, 75, ok);
+fn c75(s:ints) -> ints =
+  c75_done(http_kv_dispatch(put_kv_req(s, 48, 48, 48), 0, 44));
+
+// 76: Smuggled HTTP/1.1 CL + TE: chunked -> 400, route=0, wal_written still 2
+fn c76_done(a:ints) -> ints =
+  let ok = (he_rd(a, 5000) == 400 && he_rd(a, 5001) == 0 && he_rd(a, 5013) == 2) ? 1 : 0 in
+  rec(a, 76, ok);
+fn c76(s:ints) -> ints =
+  let s1 = p4(p4(p4(s, 0, 80, 85, 84, 32), 4, 47, 107, 118, 32), 8, 72, 84, 84, 80) in
+  let s2 = p4(p4(p4(s1, 12, 47, 49, 46, 49), 16, 13, 10, 67, 111), 20, 110, 116, 101, 110) in
+  let s3 = p4(p4(p4(s2, 24, 116, 45, 76, 101), 28, 110, 103, 116, 104), 32, 58, 32, 50, 13) in
+  let s4 = p4(p4(p4(s3, 36, 10, 84, 114, 97), 40, 110, 115, 102, 101), 44, 114, 45, 69, 110) in
+  let s5 = p4(p4(p4(s4, 48, 99, 111, 100, 105), 52, 110, 103, 58, 32), 56, 99, 104, 117, 110) in
+  let s6 = p4(p4(s5, 60, 107, 101, 100, 13), 64, 10, 13, 10, 0) in
+  c76_done(http_kv_dispatch(s6, 0, 67));
+
+// GET /v/rev7 HTTP/1.1 Host: x (33B)
+fn get_rev_req(s:ints, b10:int) -> ints =
+  let s1 = p4(p4(p4(s, 0, 71, 69, 84, 32), 4, 47, 118, 47, 114), 8, 101, 118, b10, 32) in
+  let s2 = p4(p4(p4(s1, 12, 72, 84, 84, 80), 16, 47, 49, 46, 49), 20, 13, 10, 72, 111) in
+  let s3 = p4(p4(s2, 24, 115, 116, 58, 32), 28, 120, 13, 10, 13) in
+  he_wr(s3, 32, 10);
+
+// 77: Pin open reader on rev7 + GET /v/rev7 -> 200, rev=7, "REV7IMM"
+fn c77_done(a:ints) -> ints =
+  let ok = (he_rd(a, 5000) == 200 && he_rd(a, 5001) == 2 && he_rd(a, 5005) == 7 &&
+            he_rd(a, 5006) == 7 && he_rd(a, 4369) == 1 && he_rb(a, 703) == 55 && he_rb(a, 704) == 73) ? 1 : 0 in
+  rec(a, 77, ok);
+fn c77(s:ints) -> ints =
+  c77_done(http_kv_dispatch(get_rev_req(kv_snap_pin(s, 7), 55), 0, 33));
+
+// GET /v/active HTTP/1.1 Host: x (35B)
+fn get_active_req(s:ints) -> ints =
+  let s1 = p4(p4(p4(s, 0, 71, 69, 84, 32), 4, 47, 118, 47, 97), 8, 99, 116, 105, 118) in
+  let s2 = p4(p4(p4(s1, 12, 101, 32, 72, 84), 16, 84, 80, 47, 49), 20, 46, 49, 13, 10) in
+  let s3 = p4(p4(s2, 24, 72, 111, 115, 116), 28, 58, 32, 120, 13) in
+  he_wr(he_wr(he_wr(s3, 32, 10), 33, 13), 34, 10);
+
+// 78: GET /v/active before migration -> 200, rev=7
+fn c78_done(a:ints) -> ints =
+  let ok = (he_rd(a, 5000) == 200 && he_rd(a, 5001) == 4 && he_rd(a, 5005) == 7 && he_rd(a, 5006) == 7) ? 1 : 0 in
+  rec(a, 78, ok);
+fn c78(s:ints) -> ints =
+  c78_done(http_kv_dispatch(get_active_req(s), 0, 35));
+
+// 79: GET /v/rev8 before migration exists -> 404 fail-closed
+fn c79_done(a:ints) -> ints =
+  let ok = (he_rd(a, 5000) == 404 && he_rd(a, 5001) == 3) ? 1 : 0 in
+  rec(a, 79, ok);
+fn c79(s:ints) -> ints =
+  c79_done(http_kv_dispatch(get_rev_req(s, 56), 0, 33));
+
+// POST /mig/rev8 HTTP/1.1 Host: x (36B)
+fn post_mig_req(s:ints) -> ints =
+  let s1 = p4(p4(p4(s, 0, 80, 79, 83, 84), 4, 32, 47, 109, 105), 8, 103, 47, 114, 101) in
+  let s2 = p4(p4(p4(s1, 12, 118, 56, 32, 72), 16, 84, 84, 80, 47), 20, 49, 46, 49, 13) in
+  let s3 = p4(p4(p4(s2, 24, 10, 72, 111, 115), 28, 116, 58, 32, 120), 32, 13, 10, 13, 10) in
+  s3;
+
+// 80: POST /mig/rev8 with tampered CRC-32C -> 409 rollback, active stays 7
+fn c80(s:ints) -> ints =
+  let c0 = he_rd(s, 4944) ^ 1 in
+  let c1 = he_rd(s, 4945) in
+  let f0 = he_rd(s, 4946) in
+  let f1 = he_rd(s, 4947) in
+  hkr_chk_mig(http_kv_dispatch(post_mig_req(kv_mig_set_manifest(s, 8, c0, c1, f0, f1)), 0, 36), 80, 409, -1, 7, 1, 0);
+
+// 81: POST /mig/rev8 with tampered FNV-1a -> 409 rollback, active stays 7
+fn c81(s:ints) -> ints =
+  let c0 = he_rd(s, 4944) in
+  let c1 = he_rd(s, 4945) in
+  let f0 = he_rd(s, 4946) in
+  let f1 = he_rd(s, 4947) ^ 1 in
+  hkr_chk_mig(http_kv_dispatch(post_mig_req(kv_mig_set_manifest(s, 8, c0, c1, f0, f1)), 0, 36), 81, 409, -2, 7, 2, 0);
+
+// 82: POST /mig/rev8 with length mismatch -> 409 rollback, active stays 7
+fn c82(s:ints) -> ints =
+  let c0 = he_rd(s, 4944) in
+  let c1 = he_rd(s, 4945) in
+  let f0 = he_rd(s, 4946) in
+  let f1 = he_rd(s, 4947) in
+  hkr_chk_mig(http_kv_dispatch(post_mig_req(kv_mig_set_manifest(s, 9, c0, c1, f0, f1)), 0, 36), 82, 409, -3, 7, 3, 0);
+
+// 83: POST /mig/rev8 valid CRC-32C + FNV-1a + len -> 200 commit, active=8
+fn c83(s:ints) -> ints =
+  let c0 = he_rd(s, 4944) in
+  let c1 = he_rd(s, 4945) in
+  let f0 = he_rd(s, 4946) in
+  let f1 = he_rd(s, 4947) in
+  hkr_chk_mig(http_kv_dispatch(post_mig_req(kv_mig_set_manifest(s, 8, c0, c1, f0, f1)), 0, 36), 83, 200, 0, 8, 3, 1);
+
+// 84: Pinned GET /v/rev7 AFTER rev8 activated -> still reads immutable "REV7IMM"
+fn c84_done(a:ints) -> ints =
+  let ok = (he_rd(a, 5000) == 200 && he_rd(a, 5001) == 2 && he_rd(a, 5005) == 7 &&
+            he_rd(a, 5006) == 7 && he_rd(a, 4369) == 1 && he_rb(a, 703) == 55 &&
+            he_rb(a, 704) == 73 && he_rd(a, 5007) == he_rd(a, 4367) &&
+            he_rd(a, 5008) == he_rd(a, 4368)) ? 1 : 0 in
+  rec(a, 84, ok);
+fn c84(s:ints) -> ints =
+  c84_done(http_kv_dispatch(get_rev_req(s, 55), 0, 33));
+
+// 85: New GET /v/active AFTER rev8 activated -> reads "REV8LIVE"
+fn c85_done(a:ints) -> ints =
+  let ok = (he_rd(a, 5000) == 200 && he_rd(a, 5001) == 4 && he_rd(a, 5005) == 8 &&
+            he_rd(a, 5006) == 8 && he_rb(a, 743) == 56 && he_rb(a, 744) == 76) ? 1 : 0 in
+  rec(a, 85, ok);
+fn c85(s:ints) -> ints =
+  c85_done(http_kv_dispatch(get_active_req(s), 0, 35));
+
+// 86: Explicit GET /v/rev8 -> 200, rev=8, distinct CRC from rev7
+fn c86_done(a:ints) -> ints =
+  let diff = (he_rd(a, 4367) != he_rd(a, 4372) || he_rd(a, 4368) != he_rd(a, 4373)) ? 1 : 0 in
+  let ok = (he_rd(a, 5000) == 200 && he_rd(a, 5001) == 3 && he_rd(a, 5005) == 8 &&
+            he_rd(a, 5006) == 8 && diff == 1) ? 1 : 0 in
+  rec(a, 86, ok);
+fn c86(s:ints) -> ints =
+  c86_done(http_kv_dispatch(get_rev_req(s, 56), 0, 33));
+
+// 87: Unknown route GET /nope -> 404, route=0
+fn c87_done(a:ints) -> ints =
+  let ok = (he_rd(a, 5000) == 404 && he_rd(a, 5001) == 0) ? 1 : 0 in
+  rec(a, 87, ok);
+fn c87(s:ints) -> ints =
+  let s1 = p4(p4(p4(s, 0, 71, 69, 84, 32), 4, 47, 110, 111, 112), 8, 101, 32, 72, 84) in
+  let s2 = p4(p4(p4(s1, 12, 84, 80, 47, 49), 16, 46, 49, 13, 10), 20, 72, 111, 115, 116) in
+  let s3 = p4(p4(s2, 24, 58, 32, 120, 13), 28, 10, 13, 10, 0) in
+  c87_done(http_kv_dispatch(s3, 0, 31));
+
+// 88: Replay PUT /kv X-Req-Id: 701 AFTER migration to rev8 -> still returns dup=1, seq=1, wal_written=2
+fn c88(s:ints) -> ints =
+  hkr_chk_put(http_kv_dispatch(put_kv_req(s, 55, 48, 49), 0, 44), 88, 701, 1, 1, 2, 2, 8);
+
+// ---------------------------------------------------------------------------
 // Summary & Entry Point
 // ---------------------------------------------------------------------------
 fn sum_step(s:ints, i:int, base:int, dst:int) -> ints =
@@ -558,16 +930,25 @@ fn run_wal(s:ints) -> ints  = c44(c43(c42(c41(c40(c39(c38(c34_37(c33(s)))))))));
 fn run_idemp(s:ints) -> ints = c52(c51(c50(c49(c48(c47(c46(c45(s))))))));
 fn run_snap(s:ints) -> ints  = c60(c59(c58(c57(c56(c55(c54(c53(s))))))));
 fn run_mig(s:ints) -> ints   = c68(c67(c66(c65(c64(c63(c62(c61(s))))))));
+fn run_e2e_a(s:ints) -> ints = c76(c75(c74(c73(c72(c71(c70(c69(s))))))));
+fn run_e2e_b(s:ints) -> ints = c84(c83(c82(c81(c80(c79(c78(c77(s))))))));
+fn run_e2e_c(s:ints) -> ints = c88(c87(c86(c85(s))));
 
 fn finish(s:ints) -> ints =
   let s1 = iterate(sum_step, 32, he_wr(s, 1598, 0), 7944, 1598) in
-  let s2 = iterate(sum_step, 36, he_wr(s1, 1597, 0), 7976, 1597) in
+  let s2 = iterate(sum_step, 56, he_wr(s1, 1597, 0), 7976, 1597) in
   let http_ok = he_rd(s2, 1598) == 32 ? 1 : 0 in
-  let kv_ok = he_rd(s2, 1597) == 36 ? 1 : 0 in
+  let kv_ok = he_rd(s2, 1597) == 56 ? 1 : 0 in
   let passed = he_rd(s2, 1598) + he_rd(s2, 1597) in
-  let ok = (passed == 68 && http_ok == 1 && kv_ok == 1) ? 1 : 0 in
+  let ok = (passed == 88 && http_ok == 1 && kv_ok == 1) ? 1 : 0 in
   he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(s2,
-    7936, ok), 7937, passed), 7938, 68), 7940, http_ok), 7941, kv_ok), 7942, 1), 7943, 1345467463);
+    7936, ok), 7937, passed), 7938, 88), 7940, http_ok), 7941, kv_ok), 7942, 1), 7943, 1345467463);
 
 fn main(s:ints) -> ints =
-  finish(run_mig(run_snap(run_idemp(run_wal(run_h2(run_ws(run_h1_b(run_h1_a(he_zero_range(s, 7936, 80))))))))));
+  let s0 = he_zero_range(s, 7936, 96) in
+  let s1 = run_h1_b(run_h1_a(s0)) in
+  let s2 = run_h2(run_ws(s1)) in
+  let s3 = run_idemp(run_wal(s2)) in
+  let s4 = run_mig(run_snap(s3)) in
+  let s5 = run_e2e_c(run_e2e_b(run_e2e_a(s4))) in
+  finish(s5);
