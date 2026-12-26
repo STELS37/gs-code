@@ -54,42 +54,42 @@ jobs:
       - name: WAL cold-restart & mid-journal corruption gate (zero-libc)
         run: |
           mkdir -p .gs-cache/cas
-          ./bootstrap/gs-seed.x86_64.elf --det-compile std/wal_cold_restart_gate.gs .gs-cache/cas/wal_cold_restart_gate.elf --no-isolate --cli --regions 0 --scalars 0
+          ./bootstrap/gs-seed.x86_64.elf --det-compile std/wal_cold_restart_gate.gs .gs-cache/cas/wal_cold_restart_gate.elf --cli --regions 0 --scalars 0
           env -i PATH="" .gs-cache/cas/wal_cold_restart_gate.elf
       - name: GSSR0001 stateless compute-worker framing & dispatch gate (zero-libc)
         run: |
           mkdir -p .gs-cache/cas
-          ./bootstrap/gs-seed.x86_64.elf --det-compile std/gssr_worker_dispatch.gs .gs-cache/cas/gssr_worker_dispatch.elf --no-isolate --cli --regions 0 --scalars 0
+          ./bootstrap/gs-seed.x86_64.elf --det-compile std/gssr_worker_dispatch.gs .gs-cache/cas/gssr_worker_dispatch.elf --cli --regions 0 --scalars 0
           env -i PATH="" .gs-cache/cas/gssr_worker_dispatch.elf
       - name: Phase 3 Compute Plane E2E (GCRA + GSSR0001 + CAS-delta, zero-libc)
         run: |
           mkdir -p .gs-cache/cas
-          ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_plane_e2e.gs .gs-cache/cas/compute_plane_e2e.elf --no-isolate --cli --regions 0 --scalars 0
+          ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_plane_e2e.gs .gs-cache/cas/compute_plane_e2e.elf --cli --regions 0 --scalars 0
           env -i PATH="" .gs-cache/cas/compute_plane_e2e.elf
       - name: Phase 3 Compute Plane priority queue & burst gate (zero-libc)
         run: |
           mkdir -p .gs-cache/cas
-          ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_plane_queue_gate.gs .gs-cache/cas/compute_plane_queue_gate.elf --no-isolate --cli --regions 0 --scalars 0
+          ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_plane_queue_gate.gs .gs-cache/cas/compute_plane_queue_gate.elf --cli --regions 0 --scalars 0
           env -i PATH="" .gs-cache/cas/compute_plane_queue_gate.elf
       - name: Phase 3 networked compute-worker daemon E2E (TCP + GCRA + GSSR0001 + WAL, zero-libc)
         run: |
           mkdir -p .gs-cache/cas
-          ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_worker_daemon_e2e.gs .gs-cache/cas/compute_worker_daemon_e2e.elf --no-isolate --cli --regions 0 --scalars 0
+          ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_worker_daemon_e2e.gs .gs-cache/cas/compute_worker_daemon_e2e.elf --cli --regions 0 --scalars 0
           env -i PATH="" .gs-cache/cas/compute_worker_daemon_e2e.elf
       - name: Phase 3 multi-worker pool & Merkle receipt handoff E2E (zero-libc)
         run: |
           mkdir -p .gs-cache/cas
-          ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_pool_merkle_e2e.gs .gs-cache/cas/compute_pool_merkle_e2e.elf --no-isolate --cli --regions 0 --scalars 0
+          ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_pool_merkle_e2e.gs .gs-cache/cas/compute_pool_merkle_e2e.elf --cli --regions 0 --scalars 0
           env -i PATH="" .gs-cache/cas/compute_pool_merkle_e2e.elf
       - name: Verify Phase 3 multi-process worker pool (drain/restart + key rotation)
         run: |
           mkdir -p .gs-cache/cas
-          ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_pool_multiproc_e2e.gs .gs-cache/cas/compute_pool_multiproc_e2e.elf --no-isolate --cli --regions 0 --scalars 0
+          ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_pool_multiproc_e2e.gs .gs-cache/cas/compute_pool_multiproc_e2e.elf --cli --regions 0 --scalars 0
           env -i PATH="" .gs-cache/cas/compute_pool_multiproc_e2e.elf
       - name: Verify Phase 3 worker pool crash recovery (SIGKILL + lease reassign + idempotency)
         run: |
           mkdir -p .gs-cache/cas
-          ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_pool_crash_recovery_e2e.gs .gs-cache/cas/compute_pool_crash_recovery_e2e.elf --no-isolate --cli --regions 0 --scalars 0
+          ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_pool_crash_recovery_e2e.gs .gs-cache/cas/compute_pool_crash_recovery_e2e.elf --cli --regions 0 --scalars 0
           env -i PATH="" .gs-cache/cas/compute_pool_crash_recovery_e2e.elf
       - name: Guard S3/S4 regression contract (op 395..404, k==148, <1MiB)
         run: |
