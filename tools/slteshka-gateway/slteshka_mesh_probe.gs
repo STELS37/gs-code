@@ -182,8 +182,14 @@ effect(net_tcp, write, mmap) fn mp_send_req(fd:int, case_id:int, jwt:int, jlen:i
   case_id == 10 ? (
     sys_write(fd, "GET /api/onec/status HTTP/1.1\r\nHost: 127.0.0.1\r\nX-Request-Id: mp-o401\r\nConnection: close\r\n\r\n", 92) == 92 ? 1 : 0
   ) :
-  (
+  case_id == 11 ? (
     mp_send_jwt_req(fd, 11, jwt, jlen, rbuf, wctx, cfg)
+  ) :
+  (case_id >= 12 && (case_id & 1) == 0) ? (
+    sys_write(fd, "GET /actuator/health HTTP/1.1\r\nHost: 127.0.0.1\r\nX-Request-Id: mp-dact\r\nConnection: close\r\n\r\n", 92) == 92 ? 1 : 0
+  ) :
+  (
+    sys_write(fd, "GET /health HTTP/1.1\r\nHost: 127.0.0.1\r\nX-Request-Id: mp-dhlt\r\nConnection: close\r\n\r\n", 83) == 83 ? 1 : 0
   );
 
 fn mp_case_mode(cid:int) -> int =
@@ -197,7 +203,19 @@ fn mp_case_mode(cid:int) -> int =
   cid == 7 ? 4 :
   cid == 8 ? 3 :
   cid == 9 ? 4 :
-  cid == 10 ? 3 : 0;
+  cid == 10 ? 3 :
+  cid == 11 ? 0 :
+  (cid >= 12 && (cid & 1) == 0) ? 0 : 2;
+
+fn mp_case_port(cid:int, gw_port:int) -> int =
+  cid < 12 ? gw_port :
+  cid < 14 ? 18888 :
+  cid < 16 ? 18889 :
+  cid < 18 ? 18890 :
+  cid < 20 ? 18891 :
+  cid < 22 ? 18892 :
+  cid < 24 ? 18895 :
+  18896;
 
 effect(mmap) fn mp_sort_inner_s(acc:int, j:int, arr:int) -> int =
   let a = buf_u64(arr, j * 8) in
@@ -219,8 +237,9 @@ effect(net_tcp, read, write, close, clock_gettime, mmap) fn mp_run_one_s(passed:
   let port = buf_u64(ctx, 8) in
   let jwt = buf_u64(ctx, 16) in
   let jlen = buf_u64(ctx, 24) in
-  let total_cases = 12 in
+  let total_cases = 26 in
   let cid = idx - (idx / total_cases) * total_cases in
+  let tport = mp_case_port(cid, port) in
   let rbuf = mem + 4096 in
   let resp = mem + 8192 in
   let cfg = mem + 16384 in
@@ -230,7 +249,7 @@ effect(net_tcp, read, write, close, clock_gettime, mmap) fn mp_run_one_s(passed:
   let ts = mem + 17024 in
   let lats = mem + 32768 in
   let t0 = mp_now_us(ts) in
-  let fd = mp_sock_connect(port, addr, tv) in
+  let fd = mp_sock_connect(tport, addr, tv) in
   fd < 0 ? passed : (
     let wr = mp_send_req(fd, cid, jwt, jlen, rbuf, wctx, cfg) in
     let nr = wr > 0 ? sys_read(fd, resp, 4096) : 0 in
@@ -265,8 +284,10 @@ effect(mmap) fn mp_selftest(mem:int) -> int =
   let _a = buf_set_u64(arr, 0, 50) + buf_set_u64(arr, 8, 10) + buf_set_u64(arr, 16, 30) + buf_set_u64(arr, 24, 20) in
   let _so = mp_sort(arr + (_a & 0), 4, cfg) in
   let t6 = (buf_u64(arr, 0) == 10 && buf_u64(arr, 3 * 8) == 50 + (_so & 0)) ? 1 : 0 in
-  let sum = t1 + t2 + t3 + t4 + t5 + t6 in
-  sum == 6 ? 0 : (10 + sum);
+  let t7 = (mp_case_port(0, 18094) == 18094 && mp_case_port(12, 18094) == 18888 && mp_case_port(14, 18094) == 18889 && mp_case_port(16, 18094) == 18890 && mp_case_port(18, 18094) == 18891 && mp_case_port(20, 18094) == 18892 && mp_case_port(22, 18094) == 18895 && mp_case_port(25, 18094) == 18896) ? 1 : 0 in
+  let t8 = (mp_case_mode(12) == 0 && mp_case_mode(13) == 2 && mp_case_mode(22) == 0 && mp_case_mode(25) == 2) ? 1 : 0 in
+  let sum = t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 in
+  sum == 8 ? 0 : (10 + sum);
 
 effect(net_tcp, read, write, close, clock_gettime, mmap, exit_group, proc)
 fn main() -> int =
@@ -276,7 +297,7 @@ fn main() -> int =
   let argc = cli_argc() in
   (argc >= 2 && mp_ub(cli_argv_ptr(1), 0) == 45 && mp_ub(cli_argv_ptr(1), 1) == 45 && mp_ub(cli_argv_ptr(1), 2) == 115 && mp_ub(cli_argv_ptr(1), 3) == 101 && mp_ub(cli_argv_ptr(1), 4) == 108 && mp_ub(cli_argv_ptr(1), 5) == 102 && mp_ub(cli_argv_ptr(1), 10) == 0) ? (
     let rc = mp_selftest(mem) in
-    let _w = sys_write(1, rc == 0 ? "MESH_PROBE_SELFTEST_OK checks=6\n" : "MESH_PROBE_SELFTEST_FAIL\n", rc == 0 ? 32 : 25) in
+    let _w = sys_write(1, rc == 0 ? "MESH_PROBE_SELFTEST_OK checks=8\n" : "MESH_PROBE_SELFTEST_FAIL\n", rc == 0 ? 32 : 25) in
     sys_exit(rc + ((_sp + _w) & 0))
   ) : (
     argc < 3 ? (
@@ -287,8 +308,8 @@ fn main() -> int =
       let jwt = cli_argv_ptr(2) in
       let jlen = mp_cstr_len(jwt) in
       let rounds = argc >= 4 ? mp_parse_int(cli_argv_ptr(3), 4) : 1 in
-      let nr = rounds < 1 ? 1 : (rounds > 80 ? 80 : rounds) in
-      let total = nr * 12 in
+      let nr = rounds < 1 ? 1 : (rounds > 39 ? 39 : rounds) in
+      let total = nr * 26 in
       let ctx = mem + 17280 in
       let _u = buf_set_u64(ctx, 0, mem) + buf_set_u64(ctx, 8, port) + buf_set_u64(ctx, 16, jwt) + buf_set_u64(ctx, 24, jlen) in
       let passed = iterate(mp_run_one_s, total, 0 + (_u & 0), ctx) in
