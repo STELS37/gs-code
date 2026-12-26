@@ -902,10 +902,21 @@ effect(mmap) fn gsd_validate_tsv(mem:int, buf:int, len:int) -> int =
     )
   );
 
+/// Format fail-closed 3-part error for failed ATLAS_RELOAD.
 effect(mmap) fn gsd_format_reload_err(out:int) -> int =
-  // "ERR reload_failed\n"
-  let p = gsd_emit_pack8(out, 0, 8028903776537694789, 8) in let p = gsd_emit_pack8(out, p, 7308332162365744225, 8) in let p = gsd_emit_pack8(out, p, 100, 1) in
-  gsd_emit_b(out, p, 10);
+  let p = 0 in
+  let p = gsd_emit_pack8(out, p, 8386098841993237061, 8) in
+  let p = gsd_emit_pack8(out, p, 6873726062462071357, 8) in
+  let p = gsd_emit_pack8(out, p, 8583971276541485414, 8) in
+  let p = gsd_emit_pack8(out, p, 7809653445421267304, 8) in
+  let p = gsd_emit_pack8(out, p, 8314045634208293993, 8) in
+  let p = gsd_emit_pack8(out, p, 8027793262296068959, 8) in
+  let p = gsd_emit_pack8(out, p, 8462894237156253812, 8) in
+  let p = gsd_emit_pack8(out, p, 7814978101232214126, 8) in
+  let p = gsd_emit_pack8(out, p, 2333830499809653601, 8) in
+  let p = gsd_emit_pack8(out, p, 8247328358466350689, 8) in
+  let p = gsd_emit_pack8(out, p, 2681, 2) in
+  p;
 
 // --- Exact single-line mid-file in-place delta patch (Knuth backward-shift HT delete, zero tombstones) ---
 // ctx at mem + 880: [0] old_buf, [8] new_buf, [16] len_or_base
@@ -1303,10 +1314,22 @@ effect(mmap) fn gsd_format_pong(out:int) -> int =
   let p = gsd_emit_pack8(out, 0, 7238242414447447888, 8) in let p = gsd_emit_pack8(out, p, 3307053, 3) in
   gsd_emit_b(out, p, 10);
 
+/// Format fail-closed 3-part error for unknown or malformed command.
 effect(mmap) fn gsd_format_err(out:int) -> int =
-  // "ERR bad_cmd\n"
-  let p = gsd_emit_pack8(out, 0, 6873726005351174725, 8) in let p = gsd_emit_pack8(out, p, 6581603, 3) in
-  gsd_emit_b(out, p, 10);
+  let p = 0 in
+  let p = gsd_emit_pack8(out, p, 8386098841993237061, 8) in
+  let p = gsd_emit_pack8(out, p, 7236549437611401789, 8) in
+  let p = gsd_emit_pack8(out, p, 7741253716386805536, 8) in
+  let p = gsd_emit_pack8(out, p, 6877682036614066030, 8) in
+  let p = gsd_emit_pack8(out, p, 7308623593077498221, 8) in
+  let p = gsd_emit_pack8(out, p, 7953758733700652900, 8) in
+  let p = gsd_emit_pack8(out, p, 8319623474010529892, 8) in
+  let p = gsd_emit_pack8(out, p, 6868905652757012581, 8) in
+  let p = gsd_emit_pack8(out, p, 8245844928920900162, 8) in
+  let p = gsd_emit_pack8(out, p, 6007611967854100768, 8) in
+  let p = gsd_emit_pack8(out, p, 4703255955130958167, 8) in
+  let p = gsd_emit_pack8(out, p, 678212, 3) in
+  p;
 
 effect(mmap) fn gsd_parse_u64_step(acc:int, i:int, mem:int) -> int =
   let rx = mem + 2048 in let pos = gsd_get_u64(mem, 672) in let lim = gsd_get_u64(mem, 680) in let done = gsd_get_u64(mem, 688) in let idx = pos + i in
@@ -1852,10 +1875,19 @@ effect(mmap) fn gsd_atlas_brief(mem:int, n:int) -> int =
     )
   );
 
+/// Format fail-closed 3-part error when symbol is absent from atlas index.
 effect(mmap) fn gsd_format_not_found(out:int) -> int =
-  // "ERR not_found\n" (14 bytes)
-  let p = gsd_emit_pack8(out, 0, 6878245049680941637, 8) in let p = gsd_emit_pack8(out, p, 431349919590, 5) in
-  gsd_emit_b(out, p, 10);
+  let p = 0 in
+  let p = gsd_emit_pack8(out, p, 8386098841993237061, 8) in
+  let p = gsd_emit_pack8(out, p, 8462094785013837373, 8) in
+  let p = gsd_emit_pack8(out, p, 8303926777523233902, 8) in
+  let p = gsd_emit_pack8(out, p, 8029460104978001273, 8) in
+  let p = gsd_emit_pack8(out, p, 7814978315896840052, 8) in
+  let p = gsd_emit_pack8(out, p, 8231868087983436641, 8) in
+  let p = gsd_emit_pack8(out, p, 5999160103387819637, 8) in
+  let p = gsd_emit_pack8(out, p, 8159432102631786079, 8) in
+  let p = gsd_emit_pack8(out, p, 11263441790325, 6) in
+  p;
 
 effect(mmap) fn gsd_atlas_query(mem:int, q_start:int, q_len:int) -> int =
   let tx = mem + 4096 in
@@ -1998,6 +2030,269 @@ effect(mmap, write) fn gsd_write_all(wctx:int, fd:int, buf:int, total:int) -> in
     (err == 0 && off == total) ? (off + (_n & 0)) : (0 - 1)
   );
 
+/// Format fail-closed 3-part error when atlas buffer is not loaded.
+effect(mmap) fn gsd_format_atlas_empty_err(out:int) -> int =
+  let p = 0 in
+  let p = gsd_emit_pack8(out, p, 8386098841993237061, 8) in
+  let p = gsd_emit_pack8(out, p, 8457605487493669181, 8) in
+  let p = gsd_emit_pack8(out, p, 7089066488320385390, 8) in
+  let p = gsd_emit_pack8(out, p, 7078947678878459244, 8) in
+  let p = gsd_emit_pack8(out, p, 7882811667714041461, 8) in
+  let p = gsd_emit_pack8(out, p, 4429406120871294064, 8) in
+  let p = gsd_emit_pack8(out, p, 4705228349389043058, 8) in
+  let p = gsd_emit_pack8(out, p, 4918299457064427347, 8) in
+  let p = gsd_emit_pack8(out, p, 10, 1) in
+  p;
+/// Exact delimiter check for ATLAS_ROADMAP command.
+effect(mmap) fn gsd_is_roadmap_cmd(rx:int, n:int) -> int =
+  (n >= 13 && (buf_byte(rx, 0) & 255) == 65 && (buf_byte(rx, 1) & 255) == 84 && (buf_byte(rx, 2) & 255) == 76 && (buf_byte(rx, 3) & 255) == 65 && (buf_byte(rx, 4) & 255) == 83 && (buf_byte(rx, 5) & 255) == 95 && (buf_byte(rx, 6) & 255) == 82 && (buf_byte(rx, 7) & 255) == 79 && (buf_byte(rx, 8) & 255) == 65 && (buf_byte(rx, 9) & 255) == 68 && (buf_byte(rx, 10) & 255) == 77 && (buf_byte(rx, 11) & 255) == 65 && (buf_byte(rx, 12) & 255) == 80 && (n == 13 || (buf_byte(rx, 13) & 255) == 10 || (buf_byte(rx, 13) & 255) == 13 || (buf_byte(rx, 13) & 255) == 0)) ? 1 : 0;
+
+/// Exact delimiter check for ATLAS_DEBT command.
+effect(mmap) fn gsd_is_debt_cmd(rx:int, n:int) -> int =
+  (n >= 10 && (buf_byte(rx, 0) & 255) == 65 && (buf_byte(rx, 1) & 255) == 84 && (buf_byte(rx, 2) & 255) == 76 && (buf_byte(rx, 3) & 255) == 65 && (buf_byte(rx, 4) & 255) == 83 && (buf_byte(rx, 5) & 255) == 95 && (buf_byte(rx, 6) & 255) == 68 && (buf_byte(rx, 7) & 255) == 69 && (buf_byte(rx, 8) & 255) == 66 && (buf_byte(rx, 9) & 255) == 84 && (n == 10 || (buf_byte(rx, 10) & 255) == 10 || (buf_byte(rx, 10) & 255) == 13 || (buf_byte(rx, 10) & 255) == 0)) ? 1 : 0;
+
+/// Exact delimiter check for ATLAS_VERSION command.
+effect(mmap) fn gsd_is_ver_cmd(rx:int, n:int) -> int =
+  (n >= 13 && (buf_byte(rx, 0) & 255) == 65 && (buf_byte(rx, 1) & 255) == 84 && (buf_byte(rx, 2) & 255) == 76 && (buf_byte(rx, 3) & 255) == 65 && (buf_byte(rx, 4) & 255) == 83 && (buf_byte(rx, 5) & 255) == 95 && (buf_byte(rx, 6) & 255) == 86 && (buf_byte(rx, 7) & 255) == 69 && (buf_byte(rx, 8) & 255) == 82 && (buf_byte(rx, 9) & 255) == 83 && (buf_byte(rx, 10) & 255) == 73 && (buf_byte(rx, 11) & 255) == 79 && (buf_byte(rx, 12) & 255) == 78 && (n == 13 || (buf_byte(rx, 13) & 255) == 10 || (buf_byte(rx, 13) & 255) == 13 || (buf_byte(rx, 13) & 255) == 0)) ? 1 : 0;
+
+/// Exact delimiter check for ATLAS_RELOAD command.
+effect(mmap) fn gsd_is_reload_cmd(rx:int, n:int) -> int =
+  (n >= 12 && (buf_byte(rx, 0) & 255) == 65 && (buf_byte(rx, 1) & 255) == 84 && (buf_byte(rx, 2) & 255) == 76 && (buf_byte(rx, 3) & 255) == 65 && (buf_byte(rx, 4) & 255) == 83 && (buf_byte(rx, 5) & 255) == 95 && (buf_byte(rx, 6) & 255) == 82 && (buf_byte(rx, 7) & 255) == 69 && (buf_byte(rx, 8) & 255) == 76 && (buf_byte(rx, 9) & 255) == 79 && (buf_byte(rx, 10) & 255) == 65 && (buf_byte(rx, 11) & 255) == 68 && (n == 12 || (buf_byte(rx, 12) & 255) == 10 || (buf_byte(rx, 12) & 255) == 13 || (buf_byte(rx, 12) & 255) == 0)) ? 1 : 0;
+
+/// Exact delimiter check for ATLAS_STATS RESET command.
+effect(mmap) fn gsd_is_stats_reset_cmd(rx:int, n:int) -> int =
+  (n >= 17 && (buf_byte(rx, 0) & 255) == 65 && (buf_byte(rx, 1) & 255) == 84 && (buf_byte(rx, 2) & 255) == 76 && (buf_byte(rx, 3) & 255) == 65 && (buf_byte(rx, 4) & 255) == 83 && (buf_byte(rx, 5) & 255) == 95 && (buf_byte(rx, 6) & 255) == 83 && (buf_byte(rx, 7) & 255) == 84 && (buf_byte(rx, 8) & 255) == 65 && (buf_byte(rx, 9) & 255) == 84 && (buf_byte(rx, 10) & 255) == 83 && (buf_byte(rx, 11) & 255) == 32 && (buf_byte(rx, 12) & 255) == 82 && (buf_byte(rx, 13) & 255) == 69 && (buf_byte(rx, 14) & 255) == 83 && (buf_byte(rx, 15) & 255) == 69 && (buf_byte(rx, 16) & 255) == 84 && (n == 17 || (buf_byte(rx, 17) & 255) == 10 || (buf_byte(rx, 17) & 255) == 13 || (buf_byte(rx, 17) & 255) == 0)) ? 1 : 0;
+
+/// Exact delimiter check for ATLAS_STATS command.
+effect(mmap) fn gsd_is_stats_cmd(rx:int, n:int) -> int =
+  (n >= 11 && (buf_byte(rx, 0) & 255) == 65 && (buf_byte(rx, 1) & 255) == 84 && (buf_byte(rx, 2) & 255) == 76 && (buf_byte(rx, 3) & 255) == 65 && (buf_byte(rx, 4) & 255) == 83 && (buf_byte(rx, 5) & 255) == 95 && (buf_byte(rx, 6) & 255) == 83 && (buf_byte(rx, 7) & 255) == 84 && (buf_byte(rx, 8) & 255) == 65 && (buf_byte(rx, 9) & 255) == 84 && (buf_byte(rx, 10) & 255) == 83 && (n == 11 || (buf_byte(rx, 11) & 255) == 10 || (buf_byte(rx, 11) & 255) == 13 || (buf_byte(rx, 11) & 255) == 0)) ? 1 : 0;
+
+/// Exact delimiter check for ATLAS_COMPACT command.
+effect(mmap) fn gsd_is_compact_cmd(rx:int, n:int) -> int =
+  (n >= 13 && (buf_byte(rx, 0) & 255) == 65 && (buf_byte(rx, 1) & 255) == 84 && (buf_byte(rx, 2) & 255) == 76 && (buf_byte(rx, 3) & 255) == 65 && (buf_byte(rx, 4) & 255) == 83 && (buf_byte(rx, 5) & 255) == 95 && (buf_byte(rx, 6) & 255) == 67 && (buf_byte(rx, 7) & 255) == 79 && (buf_byte(rx, 8) & 255) == 77 && (buf_byte(rx, 9) & 255) == 80 && (buf_byte(rx, 10) & 255) == 65 && (buf_byte(rx, 11) & 255) == 67 && (buf_byte(rx, 12) & 255) == 84 && (n == 13 || (buf_byte(rx, 13) & 255) == 10 || (buf_byte(rx, 13) & 255) == 13 || (buf_byte(rx, 13) & 255) == 0)) ? 1 : 0;
+
+/// Exact delimiter check for ATLAS_SWARM_READY command.
+effect(mmap) fn gsd_is_swarm_ready_cmd(rx:int, n:int) -> int =
+  (n >= 17 && (buf_byte(rx, 0) & 255) == 65 && (buf_byte(rx, 1) & 255) == 84 && (buf_byte(rx, 2) & 255) == 76 && (buf_byte(rx, 3) & 255) == 65 && (buf_byte(rx, 4) & 255) == 83 && (buf_byte(rx, 5) & 255) == 95 && (buf_byte(rx, 6) & 255) == 83 && (buf_byte(rx, 7) & 255) == 87 && (buf_byte(rx, 8) & 255) == 65 && (buf_byte(rx, 9) & 255) == 82 && (buf_byte(rx, 10) & 255) == 77 && (buf_byte(rx, 11) & 255) == 95 && (buf_byte(rx, 12) & 255) == 82 && (buf_byte(rx, 13) & 255) == 69 && (buf_byte(rx, 14) & 255) == 65 && (buf_byte(rx, 15) & 255) == 68 && (buf_byte(rx, 16) & 255) == 89 && (n == 17 || (buf_byte(rx, 17) & 255) == 10 || (buf_byte(rx, 17) & 255) == 13 || (buf_byte(rx, 17) & 255) == 0)) ? 1 : 0;
+
+/// Exact prefix+space check for ATLAS_PATCH command.
+effect(mmap) fn gsd_is_patch_cmd(rx:int, n:int) -> int =
+  (n >= 13 && (buf_byte(rx, 0) & 255) == 65 && (buf_byte(rx, 1) & 255) == 84 && (buf_byte(rx, 2) & 255) == 76 && (buf_byte(rx, 3) & 255) == 65 && (buf_byte(rx, 4) & 255) == 83 && (buf_byte(rx, 5) & 255) == 95 && (buf_byte(rx, 6) & 255) == 80 && (buf_byte(rx, 7) & 255) == 65 && (buf_byte(rx, 8) & 255) == 84 && (buf_byte(rx, 9) & 255) == 67 && (buf_byte(rx, 10) & 255) == 72 && (buf_byte(rx, 11) & 255) == 32) ? 1 : 0;
+
+/// Exact prefix+space check for ATLAS_QUERY command.
+effect(mmap) fn gsd_is_query_cmd(rx:int, n:int) -> int =
+  (n >= 13 && (buf_byte(rx, 0) & 255) == 65 && (buf_byte(rx, 1) & 255) == 84 && (buf_byte(rx, 2) & 255) == 76 && (buf_byte(rx, 3) & 255) == 65 && (buf_byte(rx, 4) & 255) == 83 && (buf_byte(rx, 5) & 255) == 95 && (buf_byte(rx, 6) & 255) == 81 && (buf_byte(rx, 7) & 255) == 85 && (buf_byte(rx, 8) & 255) == 69 && (buf_byte(rx, 9) & 255) == 82 && (buf_byte(rx, 10) & 255) == 89 && (buf_byte(rx, 11) & 255) == 32) ? 1 : 0;
+
+/// Exact prefix+space check for ATLAS_HOVER command.
+effect(mmap) fn gsd_is_hover_cmd(rx:int, n:int) -> int =
+  (n >= 13 && (buf_byte(rx, 0) & 255) == 65 && (buf_byte(rx, 1) & 255) == 84 && (buf_byte(rx, 2) & 255) == 76 && (buf_byte(rx, 3) & 255) == 65 && (buf_byte(rx, 4) & 255) == 83 && (buf_byte(rx, 5) & 255) == 95 && (buf_byte(rx, 6) & 255) == 72 && (buf_byte(rx, 7) & 255) == 79 && (buf_byte(rx, 8) & 255) == 86 && (buf_byte(rx, 9) & 255) == 69 && (buf_byte(rx, 10) & 255) == 82 && (buf_byte(rx, 11) & 255) == 32) ? 1 : 0;
+
+/// Exact prefix+space check for ATLAS_OUTGOING command.
+effect(mmap) fn gsd_is_outgoing_cmd(rx:int, n:int) -> int =
+  (n >= 16 && (buf_byte(rx, 0) & 255) == 65 && (buf_byte(rx, 1) & 255) == 84 && (buf_byte(rx, 2) & 255) == 76 && (buf_byte(rx, 3) & 255) == 65 && (buf_byte(rx, 4) & 255) == 83 && (buf_byte(rx, 5) & 255) == 95 && (buf_byte(rx, 6) & 255) == 79 && (buf_byte(rx, 7) & 255) == 85 && (buf_byte(rx, 8) & 255) == 84 && (buf_byte(rx, 9) & 255) == 71 && (buf_byte(rx, 10) & 255) == 79 && (buf_byte(rx, 11) & 255) == 73 && (buf_byte(rx, 12) & 255) == 78 && (buf_byte(rx, 13) & 255) == 71 && (buf_byte(rx, 14) & 255) == 32) ? 1 : 0;
+
+/// Exact prefix+space check for ATLAS_FIND command.
+effect(mmap) fn gsd_is_find_cmd(rx:int, n:int) -> int =
+  (n >= 12 && (buf_byte(rx, 0) & 255) == 65 && (buf_byte(rx, 1) & 255) == 84 && (buf_byte(rx, 2) & 255) == 76 && (buf_byte(rx, 3) & 255) == 65 && (buf_byte(rx, 4) & 255) == 83 && (buf_byte(rx, 5) & 255) == 95 && (buf_byte(rx, 6) & 255) == 70 && (buf_byte(rx, 7) & 255) == 73 && (buf_byte(rx, 8) & 255) == 78 && (buf_byte(rx, 9) & 255) == 68 && (buf_byte(rx, 10) & 255) == 32) ? 1 : 0;
+
+
+/// Count tab characters in a single line range [s, s+llen) of roadmap_buf.
+effect(mmap) fn gsd_sr_tab_step(acc:int, i:int, mem:int) -> int =
+  let rb = mem + 131072 in let s = gsd_get_u64(mem, 896) in
+  (buf_byte(rb, s + i) & 255) == 9 ? (acc + 1) : acc;
+
+/// Find end offset (length including LF) starting from s in roadmap_buf.
+effect(mmap) fn gsd_sr_eol_step(found:int, i:int, mem:int) -> int =
+  found != 0 ? found : (
+    let rb = mem + 131072 in let p = gsd_get_u64(mem, 896) + i in
+    (buf_byte(rb, p) & 255) == 10 ? (i + 1) : 0
+  );
+
+/// Return start offset (relative to line start s) of column target (0-based), packed with seen tab count.
+effect(mmap) fn gsd_sr_col_start_step(state:int, i:int, mem:int) -> int =
+  let rb = mem + 131072 in let s = gsd_get_u64(mem, 896) in let target = gsd_get_u64(mem, 904) in
+  let seen = state >> 32 in let res = state & 4294967295 in
+  res != 0 ? state : (
+    seen == target ? ((seen << 32) | (i + 1)) : (
+      (buf_byte(rb, s + i) & 255) == 9 ? (((seen + 1) << 32) | 0) : state
+    )
+  );
+
+/// Measure column length up to next TAB, CR, LF, or NUL in roadmap_buf.
+effect(mmap) fn gsd_sr_col_len_step(acc:int, i:int, mem:int) -> int =
+  let rb = mem + 131072 in let cs = gsd_get_u64(mem, 912) in
+  let c = buf_byte(rb, cs + i) & 255 in
+  (acc == i && c != 9 && c != 10 && c != 13 && c != 0) ? (acc + 1) : acc;
+
+/// Return 1 if slice [cs, cs+cl) in roadmap_buf equals exact "OPEN".
+effect(mmap) fn gsd_sr_is_open_at(rb:int, cs:int, cl:int) -> int =
+  (cl == 4 && (buf_byte(rb, cs) & 255) == 79 && (buf_byte(rb, cs + 1) & 255) == 80 &&
+   (buf_byte(rb, cs + 2) & 255) == 69 && (buf_byte(rb, cs + 3) & 255) == 78) ? 1 : 0;
+
+/// Return 1 if roadmap status [cs, cs+cl) is OPEN or IN_PROGRESS (blocking dependency).
+effect(mmap) fn gsd_sr_is_blocking_status(rb:int, cs:int, cl:int) -> int =
+  (gsd_sr_is_open_at(rb, cs, cl) == 1 ||
+   (cl == 11 && (buf_byte(rb, cs) & 255) == 73 && (buf_byte(rb, cs + 1) & 255) == 78 &&
+    (buf_byte(rb, cs + 2) & 255) == 95 && (buf_byte(rb, cs + 3) & 255) == 80)) ? 1 : 0;
+
+/// Compare two byte slices in roadmap_buf for exact equality.
+effect(mmap) fn gsd_sr_eq_step(ok:int, i:int, mem:int) -> int =
+  ok == 0 ? 0 : (
+    let rb = mem + 131072 in
+    let a = gsd_get_u64(mem, 920) in let b = gsd_get_u64(mem, 928) in
+    (buf_byte(rb, a + i) & 255) == (buf_byte(rb, b + i) & 255) ? 1 : 0
+  );
+
+/// Return 1 if slice [cs, cs+cl) is empty or single "-".
+effect(mmap) fn gsd_sr_is_empty_or_dash(rb:int, cs:int, cl:int) -> int =
+  (cl == 0 || (cl == 1 && (buf_byte(rb, cs) & 255) == 45)) ? 1 : 0;
+
+/// Resolve column col_idx in line [s, s+llen); stores start offset in mem[912] and returns len (-1 if absent).
+effect(mmap) fn gsd_sr_get_col(mem:int, s:int, llen:int, col_idx:int) -> int =
+  let u0 = gsd_put_u64(mem, 896, s) + gsd_put_u64(mem, 904, col_idx) in
+  let st = iterate(gsd_sr_col_start_step, llen, 0 + (u0 & 0), mem) in
+  let res = st & 4294967295 in
+  res == 0 ? (0 - 1) : (
+    let cs = s + res - 1 in let rem = llen - (res - 1) in
+    let u1 = gsd_put_u64(mem, 912, cs) in
+    rem <= 0 ? (0 + (u1 & 0)) : iterate(gsd_sr_col_len_step, rem, 0 + (u1 & 0), mem)
+  );
+
+/// Scan roadmap_buf to check whether dependency id in mem[920]/mem[928] is OPEN or IN_PROGRESS.
+effect(mmap) fn gsd_sr_dep_blocked_step(state:int, i:int, mem:int) -> int =
+  let blocked = state & 1 in let pos = state >> 1 in let rl = gsd_get_u64(mem, 936) in
+  (blocked == 1 || pos >= rl) ? state : (
+    let rb = mem + 131072 in let rem = rl - pos in
+    let u0 = gsd_put_u64(mem, 896, pos) in
+    let e0 = iterate(gsd_sr_eol_step, rem, 0 + (u0 & 0), mem) in
+    let llen = e0 > 0 ? e0 : rem in
+    let next_pos = pos + llen in
+    let c0 = buf_byte(rb, pos) & 255 in
+    (llen <= 1 || c0 == 35 || c0 == 10 || c0 == 13) ? ((next_pos << 1) | 0) : (
+      let id_len = gsd_sr_get_col(mem, pos, llen, 0) in
+      let id_s = gsd_get_u64(mem, 912) in
+      let dep_s = gsd_get_u64(mem, 920) in let dep_l = gsd_get_u64(mem, 928) in
+      let id_eq = (id_len == dep_l && dep_l > 0) ? (
+        let u_cmp = gsd_put_u64(mem, 920, id_s) + gsd_put_u64(mem, 928, dep_s) in
+        let eq = iterate(gsd_sr_eq_step, dep_l, 1 + (u_cmp & 0), mem) in
+        let u_res = gsd_put_u64(mem, 920, dep_s) + gsd_put_u64(mem, 928, dep_l) in
+        eq + (u_res & 0)
+      ) : 0 in
+      let blk = id_eq == 1 ? (
+        let st_len = gsd_sr_get_col(mem, pos, llen, 1) in
+        let st_s = gsd_get_u64(mem, 912) in
+        st_len > 0 ? gsd_sr_is_blocking_status(rb, st_s, st_len) : 0
+      ) : 0 in
+      (next_pos << 1) | blk
+    )
+  );
+
+/// Check each comma/space-separated token inside depends_on column [mem[960], mem[960]+mem[968]).
+effect(mmap) fn gsd_sr_deps_check_step(state:int, i:int, mem:int) -> int =
+  let blk = state & 1 in let tok_s = (state >> 1) & 65535 in let tok_l = (state >> 17) & 65535 in
+  blk == 1 ? state : (
+    let rb = mem + 131072 in let ds = gsd_get_u64(mem, 960) in let dl = gsd_get_u64(mem, 968) in
+    let is_end = (i == dl) ? 1 : 0 in
+    let c = is_end == 1 ? 44 : (buf_byte(rb, ds + i) & 255) in
+    (c == 44 || c == 32) ? (
+      tok_l <= 0 ? (0 | ((i + 1) << 1) | 0) : (
+        let u_d = gsd_put_u64(mem, 920, ds + tok_s) + gsd_put_u64(mem, 928, tok_l) in
+        let b_res = iterate(gsd_sr_dep_blocked_step, 256, 0 + (u_d & 0), mem) & 1 in
+        b_res | ((i + 1) << 1) | 0
+      )
+    ) : (
+      let next_s = tok_l == 0 ? i : tok_s in
+      0 | (next_s << 1) | ((tok_l + 1) << 17)
+    )
+  );
+
+/// Return 1 if depends_on slice [ds, ds+dl) contains any OPEN or IN_PROGRESS dependency id.
+effect(mmap) fn gsd_sr_deps_blocked(mem:int, rl:int, ds:int, dl:int) -> int =
+  let rb = mem + 131072 in
+  gsd_sr_is_empty_or_dash(rb, ds, dl) == 1 ? 0 : (
+    let u0 = gsd_put_u64(mem, 936, rl) + gsd_put_u64(mem, 960, ds) + gsd_put_u64(mem, 968, dl) in
+    iterate(gsd_sr_deps_check_step, dl + 1, 0 + (u0 & 0), mem) & 1
+  );
+
+/// Detect 8-column roadmap format (any non-comment line with >= 7 tabs).
+effect(mmap) fn gsd_sr_detect_8col_step(state:int, i:int, mem:int) -> int =
+  let found = state & 1 in let pos = state >> 1 in let rl = gsd_get_u64(mem, 936) in
+  (found == 1 || pos >= rl) ? state : (
+    let rb = mem + 131072 in let rem = rl - pos in
+    let u0 = gsd_put_u64(mem, 896, pos) in
+    let e0 = iterate(gsd_sr_eol_step, rem, 0 + (u0 & 0), mem) in
+    let llen = e0 > 0 ? e0 : rem in
+    let c0 = buf_byte(rb, pos) & 255 in
+    let is_8 = (llen > 1 && c0 != 35 && c0 != 10 && c0 != 13) ? (
+      let nt = iterate(gsd_sr_tab_step, llen, 0, mem) in
+      nt >= 7 ? 1 : 0
+    ) : 0 in
+    ((pos + llen) << 1) | is_8
+  );
+
+/// Copy one roadmap line [mem[976], mem[976]+llen) into tx, capped at 3840 B.
+effect(mmap) fn gsd_sr_emit_line_step(op:int, i:int, mem:int) -> int =
+  let rb = mem + 131072 in let tx = mem + 4096 in let s = gsd_get_u64(mem, 976) in
+  op >= 3840 ? op : gsd_emit_b(tx, op, buf_byte(rb, s + i) & 255);
+
+/// Scan roadmap_buf rows and emit every ready OPEN task line into tx.
+effect(mmap) fn gsd_sr_scan_step(done:int, i:int, mem:int) -> int =
+  done == 1 ? 1 : (
+    let pos = gsd_get_u64(mem, 992) in let rl = gsd_get_u64(mem, 936) in
+    pos >= rl ? 1 : (
+      let rb = mem + 131072 in let rem = rl - pos in
+      let u0 = gsd_put_u64(mem, 896, pos) in
+      let e0 = iterate(gsd_sr_eol_step, rem, 0 + (u0 & 0), mem) in
+      let llen = e0 > 0 ? e0 : rem in
+      let u_next = gsd_put_u64(mem, 992, pos + llen) in
+      let c0 = buf_byte(rb, pos) & 255 in
+      (llen <= 1 || c0 == 35 || c0 == 10 || c0 == 13) ? (0 + (u_next & 0)) : (
+        let st_len = gsd_sr_get_col(mem, pos, llen, 1) in
+        let st_s = gsd_get_u64(mem, 912) in
+        let is_open = st_len > 0 ? gsd_sr_is_open_at(rb, st_s, st_len) : 0 in
+        is_open == 0 ? (0 + (u_next & 0)) : (
+          let lock_len = gsd_sr_get_col(mem, pos, llen, 6) in
+          let lock_s = gsd_get_u64(mem, 912) in
+          let lock_ok = lock_len < 0 ? 1 : gsd_sr_is_empty_or_dash(rb, lock_s, lock_len) in
+          let dep_len = gsd_sr_get_col(mem, pos, llen, 7) in
+          let dep_s = gsd_get_u64(mem, 912) in
+          let dep_blk = (lock_ok == 1 && dep_len >= 0) ? gsd_sr_deps_blocked(mem, rl, dep_s, dep_len) : 0 in
+          (lock_ok == 1 && dep_blk == 0) ? (
+            let op = gsd_get_u64(mem, 1000) in
+            let u_s = gsd_put_u64(mem, 976, pos) in
+            let op2 = iterate(gsd_sr_emit_line_step, llen, op + (u_s & 0), mem) in
+            let op3 = (op2 > op && (buf_byte(mem + 4096, op2 - 1) & 255) == 10) ? op2 : gsd_emit_b(mem + 4096, op2, 10) in
+            let u_o = gsd_put_u64(mem, 1000, op3) + gsd_put_u64(mem, 1008, gsd_get_u64(mem, 1008) + 1) in
+            0 + ((u_next + u_o) & 0)
+          ) : (0 + (u_next & 0))
+        )
+      )
+    )
+  );
+
+/// Handle read-only ATLAS_SWARM_READY over roadmap_buf with 8-col and 6-col fallback.
+effect(mmap) fn gsd_atlas_swarm_ready(mem:int) -> int =
+  let tx = mem + 4096 in let rl = gsd_get_u64(mem, 568) in
+  rl <= 0 ? gsd_format_atlas_empty_err(tx) : (
+    let u0 = gsd_put_u64(mem, 936, rl) + gsd_put_u64(mem, 992, 0) + gsd_put_u64(mem, 1008, 0) in
+    let is_8 = iterate(gsd_sr_detect_8col_step, 256, 0 + (u0 & 0), mem) & 1 in
+    let p = 0 in
+  let p = gsd_emit_pack8(tx, p, 4995159722404435795, 8) in
+  let p = gsd_emit_pack8(tx, p, 4428284619008853057, 8) in
+    let p = is_8 == 1 ? gsd_emit_pack8(tx, p, 1819239224, 4) : gsd_emit_pack8(tx, p, 1819239222, 4) in
+    let p = gsd_emit_b(tx, p, 10) in
+    let u1 = gsd_put_u64(mem, 1000, p) in
+    let _sc = iterate(gsd_sr_scan_step, 256, 0 + (u1 & 0), mem) in
+    let p = gsd_get_u64(mem, 1000) + (_sc & 0) in
+    let cnt = gsd_get_u64(mem, 1008) in
+  let p = gsd_emit_pack8(tx, p, 5711513589437777234, 8) in
+  let p = gsd_emit_pack8(tx, p, 1028935253, 4) in
+    let p = gsd_emit_u64_dec(mem, tx, p, cnt) in
+  let p = gsd_emit_pack8(tx, p, 263407355424, 5) in
+    let p = is_8 == 1 ? gsd_emit_pack8(tx, p, 1819239224, 4) : gsd_emit_pack8(tx, p, 1819239222, 4) in
+    gsd_emit_b(tx, p, 10)
+  );
+
 effect(mmap, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_dispatch_one(mem:int, cfd:int) -> int =
   let rx = mem + 2048 in let tx = mem + 4096 in let n = gsd_read_frame(mem, cfd) in
   n <= 0 ? (0 - 1) :
@@ -2008,27 +2303,31 @@ effect(mmap, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_dispatch_on
     let b0 = buf_byte(rx, 0) & 255 in let b1 = buf_byte(rx, 1) & 255 in
     (n >= 10 && b0 == 65 && b1 == 84 && (buf_byte(rx, 2) & 255) == 76 && (buf_byte(rx, 5) & 255) == 95) ? (
       let _rq = gsd_inc_u64(mem, 1936) in let b6 = buf_byte(rx, 6) & 255 in
+      gsd_is_swarm_ready_cmd(rx, n) == 1 ? (
+        let l = gsd_atlas_swarm_ready(mem) in
+        gsd_write_all(mem + 75497000, cfd, tx, l)
+      ) :
       gsd_is_brief_cmd(rx, n) == 1 ? (
         let l = gsd_atlas_brief(mem, n) in
         gsd_write_all(mem + 75497000, cfd, tx, l)
       ) :
       gsd_is_boot_cmd(rx, n) == 1 ? (
         let bl = gsd_get_u64(mem, 560) in
-        bl > 0 ? gsd_write_all(mem + 75497000, cfd, mem + 65536, bl) : gsd_write_all(mem + 75497000, cfd, tx, gsd_format_err(tx))
+        bl > 0 ? gsd_write_all(mem + 75497000, cfd, mem + 65536, bl) : gsd_write_all(mem + 75497000, cfd, tx, gsd_format_atlas_empty_err(tx))
       ) :
-      (b6 == 82 && (buf_byte(rx, 7) & 255) == 79) ? (
+      gsd_is_roadmap_cmd(rx, n) == 1 ? (
         let rl = gsd_get_u64(mem, 568) in
-        rl > 0 ? gsd_write_all(mem + 75497000, cfd, mem + 131072, rl) : gsd_write_all(mem + 75497000, cfd, tx, gsd_format_err(tx))
+        rl > 0 ? gsd_write_all(mem + 75497000, cfd, mem + 131072, rl) : gsd_write_all(mem + 75497000, cfd, tx, gsd_format_atlas_empty_err(tx))
       ) :
-      b6 == 68 ? (
+      gsd_is_debt_cmd(rx, n) == 1 ? (
         let dl = gsd_get_u64(mem, 576) in
-        dl > 0 ? gsd_write_all(mem + 75497000, cfd, mem + 196608, dl) : gsd_write_all(mem + 75497000, cfd, tx, gsd_format_err(tx))
+        dl > 0 ? gsd_write_all(mem + 75497000, cfd, mem + 196608, dl) : gsd_write_all(mem + 75497000, cfd, tx, gsd_format_atlas_empty_err(tx))
       ) :
-      (b6 == 86 && n >= 13 && (buf_byte(rx, 7) & 255) == 69 && (buf_byte(rx, 8) & 255) == 82) ? (
+      gsd_is_ver_cmd(rx, n) == 1 ? (
         let l = gsd_format_atlas_ver(mem, tx) in
         gsd_write_all(mem + 75497000, cfd, tx, l)
       ) :
-      (b6 == 82 && (buf_byte(rx, 7) & 255) == 69) ? (
+      gsd_is_reload_cmd(rx, n) == 1 ? (
         let _tr0 = gsd_now_ns(mem, 34603072) in let a5fp = gsd_atlas5_fp(mem) in let apfp = gsd_apl_fp(mem) in let rok = gsd_get_u64(mem, 984) in let l5 = gsd_get_u64(mem, 1728) in let la = gsd_get_u64(mem, 1752) in
         let skip = (rok == 1 && a5fp == l5 && apfp == la) ? 1 : 0 in let try_delta = (skip == 0 && rok == 1 && a5fp == l5) ? 1 : 0 in
         let dok = try_delta == 1 ? gsd_apl_delta_replay(mem) : 0 in let full = (skip == 0 && dok == 0) ? 1 : 0 in
@@ -2039,22 +2338,19 @@ effect(mmap, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_dispatch_on
         let l = ok == 1 ? gsd_format_status(mem + ((up + _hr) & 0), tx) : gsd_format_reload_err(tx) in
         gsd_write_all(mem + 75497000, cfd, tx, l)
       ) :
-      (b6 == 83 && n >= 17 && (buf_byte(rx, 11) & 255) == 32 &&
-       (buf_byte(rx, 12) & 255) == 82 && (buf_byte(rx, 13) & 255) == 69 &&
-       (buf_byte(rx, 14) & 255) == 83 && (buf_byte(rx, 15) & 255) == 69 &&
-       (buf_byte(rx, 16) & 255) == 84) ? (
+      gsd_is_stats_reset_cmd(rx, n) == 1 ? (
         let l = gsd_format_atlas_stats(mem, tx) in let _zr = gsd_hist_reset_all(mem + (l & 0)) in
         gsd_write_all(mem + 75497000, cfd, tx, l + (_zr & 0))
       ) :
-      (b6 == 83 && n >= 11) ? (
+      gsd_is_stats_cmd(rx, n) == 1 ? (
         let l = gsd_format_atlas_stats(mem, tx) in
         gsd_write_all(mem + 75497000, cfd, tx, l)
       ) :
-      (b6 == 67 && n >= 13) ? (
+      gsd_is_compact_cmd(rx, n) == 1 ? (
         let u = gsd_atlas_compact(mem) in let mp = gsd_meta_publish(mem + (u & 0), gsd_get_u64(mem, 1728), gsd_get_u64(mem, 1752)) in let l = gsd_format_atlas_stats(mem + (mp & 0), tx) in
         gsd_write_all(mem + 75497000, cfd, tx, l)
       ) :
-      (b6 == 80 && n >= 15) ? (
+      gsd_is_patch_cmd(rx, n) == 1 ? (
         let _tp0 = gsd_now_ns(mem, 34603072) in let ok = gsd_atlas_patch(mem, n) in let ap = ok == 1 ? gsd_apl_append(mem, n) : 0 in let h_p1 = (ok == 1 && ap == n) ? gsd_apl_hbuf(gsd_get_u64(mem, 1744), mem + 1552, 16) : 0 in
         let h_p2 = (ok == 1 && ap == n) ? gsd_apl_hbuf(h_p1, mem + 2048, n) : 0 in let u_po = (ok == 1 && ap == n) ? gsd_put_u64(mem, 1736, gsd_get_u64(mem, 1736) + 16 + n) : 0 in
         let u_ph = (ok == 1 && ap == n) ? gsd_put_u64(mem, 1744, h_p2 + (u_po & 0)) : 0 in let rfp = ok == 1 ? gsd_put_u64(mem, 1752, gsd_apl_fp(mem + ((ap + u_ph) & 0))) : 0 in
@@ -2062,22 +2358,22 @@ effect(mmap, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_dispatch_on
         let l = ok == 1 ? gsd_format_status(mem + (_hp & 0), tx) : gsd_format_err(tx) in
         gsd_write_all(mem + 75497000, cfd, tx, l)
       ) :
-      (b6 == 81 && n >= 13 && (buf_byte(rx, 11) & 255) == 32) ? (
+      gsd_is_query_cmd(rx, n) == 1 ? (
         let _tq0 = gsd_now_ns(mem, 34603072) in let maxq = (n - 12) > 128 ? 128 : (n - 12) in let ql = iterate(gsd_trim_qlen12_step, maxq, 0, mem) in let qlen = gsd_atlas_query(mem, 12, ql) in
         let _hq = gsd_hist_rec(mem + (qlen & 0), 34603200, _tq0) in
         qlen > 0 ? gsd_write_all(mem + 75497000, cfd, tx + (_hq & 0), qlen) : gsd_write_all(mem + 75497000, cfd, tx + (_hq & 0), gsd_format_not_found(tx))
       ) :
-      (b6 == 72 && n >= 13 && (buf_byte(rx, 11) & 255) == 32) ? (
+      gsd_is_hover_cmd(rx, n) == 1 ? (
         let _th0 = gsd_now_ns(mem, 34603072) in let maxq = (n - 12) > 128 ? 128 : (n - 12) in let ql = iterate(gsd_trim_qlen12_step, maxq, 0, mem) in let hlen = gsd_atlas_hover(mem, 12, ql) in
         let _hh = gsd_hist_rec(mem + (hlen & 0), 34603104, _th0) in
         hlen > 0 ? gsd_write_all(mem + 75497000, cfd, tx + (_hh & 0), hlen) : gsd_write_all(mem + 75497000, cfd, tx + (_hh & 0), gsd_format_not_found(tx))
       ) :
-      (b6 == 79 && n >= 16 && (buf_byte(rx, 14) & 255) == 32) ? (
+      gsd_is_outgoing_cmd(rx, n) == 1 ? (
         let _to0 = gsd_now_ns(mem, 34603072) in let maxq = (n - 15) > 128 ? 128 : (n - 15) in let ql = iterate(gsd_trim_qlen15_step, maxq, 0, mem) in let olen = gsd_atlas_outgoing(mem, 15, ql) in
         let _ho = gsd_hist_rec(mem + (olen & 0), 34603136, _to0) in
         olen > 0 ? gsd_write_all(mem + 75497000, cfd, tx + (_ho & 0), olen) : gsd_write_all(mem + 75497000, cfd, tx + (_ho & 0), gsd_format_err(tx))
       ) :
-      (b6 == 70 && n >= 12) ? (
+      gsd_is_find_cmd(rx, n) == 1 ? (
         let maxq = (n - 11) > 128 ? 128 : (n - 11) in let ql = iterate(gsd_trim_qlen_step, maxq, 0, mem) in let flen = gsd_atlas_find(mem, 11, ql) in
         flen > 0 ? gsd_write_all(mem + 75497000, cfd, tx, flen) : gsd_write_all(mem + 75497000, cfd, tx, gsd_emit_b(tx, 0, 10))
       ) : (
@@ -2571,9 +2867,70 @@ effect(mmap) fn gsd_st_brief(mem:int) -> int =
   let ur = gsd_put_u64(mem, 560, sav_bl) + gsd_put_u64(mem, 600, sav_cl) in
   (ok_exact1 == 1 && ok_exact0 == 1 && ok_boot_x == 1 && ok_boot0 == 1 && ok_boot1 == 1 && ok_empty == 1 && ok_long == 1 && ok_val == 1 ? 1 : 0) + (ur & 0);
 
+
+/// Selftest guard for strict ATLAS_* delimiters, 3-part errors, and ATLAS_SWARM_READY (6-col & 8-col).
+effect(mmap) fn gsd_st_swarm_ready(mem:int) -> int =
+  let rx = mem + 2048 in let rb = mem + 131072 in let tx = mem + 4096 in
+  let sav_rl = gsd_get_u64(mem, 568) in
+  let pr = 0 in
+  let pr = gsd_emit_pack8(rx, pr, 5715735688269026369, 8) in
+  let pr = gsd_emit_pack8(rx, pr, 344692966465, 5) in
+  let ok_rm1 = gsd_is_roadmap_cmd(rx, 13) in
+  let u_rmx = buf_set_byte(rx, 13, 88) in
+  let ok_rm0 = gsd_is_roadmap_cmd(rx + (u_rmx & 0), 14) == 0 ? 1 : 0 in
+  let pv = 0 in
+  let pv = gsd_emit_pack8(rx, pv, 4996285647796589633, 8) in
+  let pv = gsd_emit_pack8(rx, pv, 336337654610, 5) in
+  let ok_v1 = gsd_is_ver_cmd(rx, 13) in
+  let u_vx = buf_set_byte(rx, 13, 88) in
+  let ok_v0 = gsd_is_ver_cmd(rx + (u_vx & 0), 14) == 0 ? 1 : 0 in
+  let ps = 0 in
+  let ps = gsd_emit_pack8(rx, ps, 6292477915549160513, 8) in
+  let ps = gsd_emit_pack8(rx, ps, 4918288488153829953, 8) in
+  let ps = gsd_emit_pack8(rx, ps, 89, 1) in
+  let ok_sr1 = gsd_is_swarm_ready_cmd(rx, 17) in
+  let u_srx = buf_set_byte(rx, 17, 88) in
+  let ok_sr0 = gsd_is_swarm_ready_cmd(rx + (u_srx & 0), 18) == 0 ? 1 : 0 in
+  let le = gsd_format_err(tx) in
+  let ok_err = (le > 20 && gsd_st_has4(mem, le, 119, 104, 97, 116) == 1 && gsd_st_has4(mem, le, 119, 104, 121, 61) == 1 && gsd_st_has4(mem, le, 102, 105, 120, 61) == 1) ? 1 : 0 in
+  let p6 = 0 in
+  let p6 = gsd_emit_pack8(rb, p6, 7022364203153956899, 8) in
+  let p6 = gsd_emit_pack8(rb, p6, 677520645742097780, 8) in
+  let p6 = gsd_emit_pack8(rb, p6, 4902503906391427444, 8) in
+  let p6 = gsd_emit_pack8(rb, p6, 676113206431010383, 8) in
+  let p6 = gsd_emit_pack8(rb, p6, 5695138540319672675, 8) in
+  let p6 = gsd_emit_pack8(rb, p6, 676113206431597904, 8) in
+  let p6 = gsd_emit_pack8(rb, p6, 174328163, 4) in
+  let u6 = gsd_put_u64(mem, 568, p6) in
+  let l6 = gsd_atlas_swarm_ready(mem + (u6 & 0)) in
+  let ok_6col = (l6 > 20 && gsd_st_has4(mem, l6, 84, 50, 9, 79) == 1 && gsd_st_has4(mem, l6, 84, 49, 9, 68) == 0 && gsd_st_has4(mem, l6, 54, 99, 111, 108) == 1) ? 1 : 0 in
+  let p8 = 0 in
+  let p8 = gsd_emit_pack8(rb, p8, 8073060009677949249, 8) in
+  let p8 = gsd_emit_pack8(rb, p8, 3245244893866059529, 8) in
+  let p8 = gsd_emit_pack8(rb, p8, 6867506785898081545, 8) in
+  let p8 = gsd_emit_pack8(rb, p8, 6004218947901018704, 8) in
+  let p8 = gsd_emit_pack8(rb, p8, 7856938608656740361, 8) in
+  let p8 = gsd_emit_pack8(rb, p8, 5695156914771012873, 8) in
+  let p8 = gsd_emit_pack8(rb, p8, 677520645739660624, 8) in
+  let p8 = gsd_emit_pack8(rb, p8, 662424286667802996, 8) in
+  let p8 = gsd_emit_pack8(rb, p8, 5640002408739506733, 8) in
+  let p8 = gsd_emit_pack8(rb, p8, 7856938608656740361, 8) in
+  let p8 = gsd_emit_pack8(rb, p8, 5695159114146589961, 8) in
+  let p8 = gsd_emit_pack8(rb, p8, 677520645739660624, 8) in
+  let p8 = gsd_emit_pack8(rb, p8, 738881902901791092, 8) in
+  let u8 = gsd_put_u64(mem, 568, p8) in
+  let l8 = gsd_atlas_swarm_ready(mem + (u8 & 0)) in
+  let ok_8col = (l8 > 20 &&
+                 gsd_st_has4(mem, l8, 69, 9, 79, 80) == 1 &&
+                 gsd_st_has4(mem, l8, 67, 9, 79, 80) == 0 &&
+                 gsd_st_has4(mem, l8, 68, 9, 79, 80) == 0 &&
+                 gsd_st_has4(mem, l8, 56, 99, 111, 108) == 1) ? 1 : 0 in
+  let ur = gsd_put_u64(mem, 568, sav_rl) in
+  (ok_rm1 == 1 && ok_rm0 == 1 && ok_v1 == 1 && ok_v0 == 1 && ok_sr1 == 1 && ok_sr0 == 1 && ok_err == 1 && ok_6col == 1 && ok_8col == 1 ? 1 : 0) + (ur & 0);
+
 effect(mmap, clock_gettime, write, exit_group) fn gsd_selftest_mode(mem:int) -> int =
-  let c1 = gsd_st_gsatls1(mem) in let c2 = gsd_st_shake256(mem) in let c3 = gsd_st_clock(mem) in let c4 = gsd_st_hist7(mem) in let c5 = gsd_st_dblbuf(mem) in let c6 = gsd_st_arena_guard(mem) in let c7 = gsd_st_stat_cache(mem) in let c8 = gsd_st_sym_delta(mem) in let c9 = gsd_st_sock_contract(mem) in let c10 = gsd_st_tri_chunk(mem) in let c11 = gsd_st_brief(mem) in
-  let ok = (c1 == 1 && c2 == 1 && c3 == 1 && c4 == 1 && c5 == 1 && c6 == 1 && c7 == 1 && c8 == 1 && c9 == 1 && c10 == 1 && c11 == 1) ? 1 : 0 in let out = mem + 61440 in
+  let c1 = gsd_st_gsatls1(mem) in let c2 = gsd_st_shake256(mem) in let c3 = gsd_st_clock(mem) in let c4 = gsd_st_hist7(mem) in let c5 = gsd_st_dblbuf(mem) in let c6 = gsd_st_arena_guard(mem) in let c7 = gsd_st_stat_cache(mem) in let c8 = gsd_st_sym_delta(mem) in let c9 = gsd_st_sock_contract(mem) in let c10 = gsd_st_tri_chunk(mem) in let c11 = gsd_st_brief(mem) in let c12 = gsd_st_swarm_ready(mem) in
+  let ok = (c1 == 1 && c2 == 1 && c3 == 1 && c4 == 1 && c5 == 1 && c6 == 1 && c7 == 1 && c8 == 1 && c9 == 1 && c10 == 1 && c11 == 1 && c12 == 1) ? 1 : 0 in let out = mem + 61440 in
   let p = gsd_emit_pack8(out, 0, 6076276550511904083, 8) in // "SELFTEST"
   let p = ok == 1 ? gsd_emit_pack8(out, p, 541806368, 4) : gsd_emit_pack8(out, p, 138820076832, 5) in // " OK " / " ERR "
   let p = gsd_emit_pack8(out, p, 4409432419818632039, 8) in // "gsatls1="
