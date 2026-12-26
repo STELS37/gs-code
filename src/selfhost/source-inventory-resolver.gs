@@ -41,7 +41,7 @@ fn dc_bytes(g:ints,p:int) -> bool = dc_byte(ints_get(g, p, -1))&&dc_byte(ints_ge
 fn dc_td(s:ints,i:int) -> int = dc_typeof(s,ints_get(s, i, -1));
 fn dc_arg_go(s:ints,g:ints,k:int,loc:int,op:int,callee:int,out:int,ix:int) -> ints =
  let n=ints_get(s, 880000+ix, -1),ty=dc_typeof(s,n),call=op>=3&&op<=4||op==46,
- wanted=call?(op==3?dc_form(g,callee,k):k==0?(op==4?1:3):dc_form(g,callee,k==1?0:op==4?k:k+1)):(op==5 ? (k==0?2:0) : op>=6&&op<=8 ? (k==0?3:1) : op==28||op==44 ? 5 : op==29||op==45 ? (k==0?5:1) : op==30||op==13||op==14 ? 0 : op==36 ? 6 : op==37 ? (k==0?6:k==1?1:0) : op==38 ? 0 : op>=53&&op<=142 ? (((op==57||op==58||op==59||op==68||op==69||op==70)&&k==1)||(op==70&&k==3) ? 0 : 1) : op>=19&&op<=21 ? 2 : 1) in
+ wanted=call?(op==3?dc_form(g,callee,k):k==0?(op==4?1:3):dc_form(g,callee,k==1?0:op==4?k:k+1)):(op==5 ? (k==0?2:0) : op>=6&&op<=8 ? (k==0?3:1) : op==28||op==44 ? 5 : op==29||op==45 ? (k==0?5:1) : op==30||op==13||op==14 ? 0 : op==36 ? 6 : op==37 ? (k==0?6:k==1?1:0) : op==38 ? 0 : op>=53&&op<=147 ? (((op==57||op==58||op==59||op==68||op==69||op==70)&&k==1)||(op==70&&k==3) ? 0 : 1) : op>=19&&op<=21 ? 2 : 1) in
  ix<1||ix>=loc||n==0||ty==0||(wanted!=0&&ty!=wanted)||(op==5&&k==2&&ty!=dc_td(s,out+7))||(op>=13&&op<=14&&k==1&&ty!=dc_td(s,out+6)) ? dc_bad(s):ints_set(s,out+6+k,n);
 
 fn dc_arg(s:ints,k:int,g:ints,row:int,loc:int) -> ints = ints_get(s, 5, -1)!=1 ? s :
@@ -106,7 +106,7 @@ fn dc_row_go(s:ints,g:ints,p:int,row:int,loc:int,t:int,op:int,n:int) -> ints =
 
 fn dc_row(s:ints,j:int,g:ints,p:int) -> ints = ints_get(s, 5, -1)!=1?s:
  let row=p+15+11*j,t=ints_get(g, row, -1) in
- dc_row_go(s,g,p,row,j+1,t,(t==1 ? 1 : t==2||t==17||t==18||t==40 ? 2 : t==19 ? 3 : t==61 ? 4 : t==16 ? 5 : t==25 ? 6 : t==26 ? 7 : t==23 ? 8 : t==27 ? 22 : t>=47&&t<=48 ? t-24 : t>=49&&t<=53 ? t-1 : t>=62&&t<=151 ? t-9 : t==160 ? 38 : (t>=28&&t<=30)||t==41||(t>=44&&t<=46) ? t : t==31||t==32 ? t+5 : t>=35&&t<=39 ? t-4 : t==42||t==43 ? 42 : t>=3&&t<=6||t>=13&&t<=15 ? t+6 : t>=7&&t<=10 ? t+8 : t>=11&&t<=12 ? t+2 : 0),ints_get(s, 4, -1)+1);
+ dc_row_go(s,g,p,row,j+1,t,(t==1 ? 1 : t==2||t==17||t==18||t==40 ? 2 : t==19 ? 3 : t==61 ? 4 : t==16 ? 5 : t==25 ? 6 : t==26 ? 7 : t==23 ? 8 : t==27 ? 22 : t>=47&&t<=48 ? t-24 : t>=49&&t<=53 ? t-1 : t>=62&&t<=156 ? t-9 : t==160 ? 38 : (t>=28&&t<=30)||t==41||(t>=44&&t<=46) ? t : t==31||t==32 ? t+5 : t>=35&&t<=39 ? t-4 : t==42||t==43 ? 42 : t>=3&&t<=6||t>=13&&t<=15 ? t+6 : t>=7&&t<=10 ? t+8 : t>=11&&t<=12 ? t+2 : 0),ints_get(s, 4, -1)+1);
 fn dc_signature(s:ints,k:int,g:ints,p:int,at:int) -> ints = ints_get(s, 5, -1)!=1?s:let id=(k+1),ty=dc_form(g,p,k) in
  id<1||id>20||ty==0?dc_bad(s):ints_set(ints_set(s, at+4+k, id), at+24+k, ty);
 fn dc_close(s:ints,q:int,p:int,g:ints) -> ints = ints_get(s, 5, -1)!=1?s:
