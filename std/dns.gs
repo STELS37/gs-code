@@ -110,7 +110,7 @@ fn std_dns_ptr_decode_backward(b0:int, b1:int, cur_off:int, pkt_len:int) -> int 
   let target = ((b0 & 63) << 8) | b1 in
   (target < cur_off && target < pkt_len) ? target : (0 - 1);
 
-// Strict RFC 1035 response status classifier (extends gs_dns_x509.c dns_parse_a_response).
+// Strict RFC 1035 response status classifier (pure-GS superset of legacy dns_parse_a_response).
 // Returns:
 //   0 = valid NOERROR response (QR=1, TC=0, RCODE=0, txid match, ancount>=1)
 //   1 = TC=1 truncated response (flag 0x0200 = 512)
@@ -133,7 +133,7 @@ fn std_dns_resp_status_classify(pkt_len:int, txid:int, expect_txid:int, flags:in
 fn std_dns_resp_hdr_strict_ok(pkt_len:int, txid:int, expect_txid:int, flags:int, ancount:int) -> int =
   (std_dns_resp_status_classify(pkt_len, txid, expect_txid, flags, ancount) == 0) ? 1 : 0;
 
-// Explicit RFC 1035 compression-pointer loop guard (mirrors gs_dns_x509.c hops<=32 + backward-only).
+// Explicit RFC 1035 compression-pointer loop guard (hops<=32 + backward-only).
 // Returns 1 iff hop budget remains, pointer fits packet, and target is strictly backward and in-bounds.
 fn std_dns_ptr_loop_guard(cur_off:int, target_off:int, hops:int, max_hops:int, pkt_len:int) -> int =
   (hops < 0 || hops >= max_hops || max_hops <= 0) ? 0 :
@@ -187,11 +187,11 @@ fn std_dns_edns0_strict_ok(rtype:int, udp_payload_size:int, ext_rcode_ver_flags:
 fn std_dns_tcp_fallback_txid_pair_ok(udp_txid:int, tcp_txid:int, udp_flags:int, tcp_prefix_len:int, tcp_avail:int, tcp_flags:int, tcp_ancount:int) -> int =
   (udp_txid != tcp_txid) ? 0 :
   std_dns_tcp_fallback_pair_ok(udp_flags, tcp_prefix_len, tcp_avail, tcp_flags, tcp_ancount);
-// Prerequisite for retiring integration/native-https-client-zero-libc/gs_dns_x509.c:
-//   Add dedicated effect(net_udp) seccomp-BPF allowlist permitting:
-//   - socket(AF_INET|AF_INET6, SOCK_DGRAM, 0)  [currently blocked: net_tcp allows SOCK_STREAM only]
-//   - sendto(44), recvfrom(45), close(3)
-//   Then prove live pure-GS UDP loopback parity across all 7 cases before removing .c.
+// EF_NET_UDP=512 status (Phase 2.2w 1c398883 + Phase 2.2y):
+//   Live in src/selfhost/record-elf-linker.gs (AF_INET|AF_INET6 SOCK_DGRAM, sendto/recvfrom/bind/getsockname/setsockopt).
+//   Multi-type loopback parity verified 5/5 (A, AAAA, TXT, MX_NXD=3, TXID_MIS=4; TCP_DENY SIGSYS=-31).
+//   Remaining blocker to retire gs_dns_x509.c: switch integration/native-https-client-zero-libc/run.sh:9,30,60
+//   to a pure-GS runner covering both live UDP DNS A-record and DER/X.509 SAN/expiry --selftest.
 
 // Adversarial RFC 1035 compression-pointer guard: rejects forward, self-loop, 2-node cycle,
 // out-of-bounds target, truncated pointer bytes, and hop exhaustion.
