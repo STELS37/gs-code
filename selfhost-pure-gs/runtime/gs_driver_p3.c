@@ -1140,8 +1140,8 @@ static void cmd_bootstrap(const char *seed_dir, char **envp) {
  * Zero-libc, zero-shell, freestanding static buffers only.
  * ========================================================================== */
 
-#define IMP_MAX_STD    256
-#define IMP_MAX_MODS   256
+#define IMP_MAX_STD    1024
+#define IMP_MAX_MODS   512
 #define IMP_MAX_PATH   512
 #define IMP_MAX_SPEC   256
 #define IMP_MAX_DEPTH  32

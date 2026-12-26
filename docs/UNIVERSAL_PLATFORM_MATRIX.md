@@ -404,3 +404,16 @@ All 6 relocated single-context modules (`office_2048_contract.gs`, `greenchat_e2
     `GS_ERR|E_IMPORT_UNKNOWN|std/schema_engine.gs:4:1|check_std_manifest_tsv`.
   - Root cause: `gs-seed` rejects the newly added `std/schema_core` import inside `check_std_manifest_tsv` until the bootstrap seed reads `std/manifest.tsv` dynamically (or is rebuilt with the new module).
   - Canonical follow-up: make `check_std_manifest_tsv` accept valid rows directly from `std/manifest.tsv`, then land the 1-step `std/schema_core.gs` extraction with zero regressions. Kept `std/schema_engine.gs` intact so `test-std-schema.py` stays green (`402/402`).
+
+## Step 13: `IMP_MAX_STD=256` Root-Cause Fix & `BOOTSTRAP_ELF_BYTES` Audit (ARCH-4b)
+
+- **Root cause of `E_IMPORT_UNKNOWN|check_std_manifest_tsv` (`selfhost-pure-gs/runtime/gs_driver_p3.c:1143-1144`)**:
+  - `IMP_MAX_STD` was hardcoded to **`256`** and `IMP_MAX_MODS` to **`256`**.
+  - Because `std/manifest.tsv` now has **`259`** rows (`>256`), `load_std_manifest()` (`while (i < mlen && g_std_cnt < IMP_MAX_STD)`) silently dropped every entry beyond row `256` — triggering `GS_ERR|E_IMPORT_UNKNOWN|...|check_std_manifest_tsv` for any newly appended module such as `std/schema_core`.
+  - **Source fix applied**: bumped `IMP_MAX_STD 256 -> 1024` and `IMP_MAX_MODS 256 -> 512` in `selfhost-pure-gs/runtime/gs_driver_p3.c`.
+  - **Bootstrap seed note**: `bootstrap/gs-seed.x86_64.elf` was **not** rebuilt in this commit to preserve the pinned `GS_SEED_SHA256` trust anchor across concurrent streams. Once the next coordinated seed rebuild lands (compiling `selfhost-pure-gs/runtime/gs_driver_p3.c` and updating `bootstrap/gs-seed.x86_64.elf.sha256`), the `std/schema_core.gs` (`1..751`) extraction from `std/schema_engine.gs` unblocks cleanly with zero regressions.
+- **`BOOTSTRAP_ELF_BYTES` `+116,032 B` jump (`711,976 -> 828,008 B`) audit**:
+  - Caused by commit **`16d1a5c`** (*"fix(bootstrap): sync bootstrap/stages SHA256SUMS (7/7) & S1-S3/S5 to 5/5 fixed-point + add atlas/SHA256SUMS preflight"*).
+  - Exact delta: `bootstrap/stages/native-record-elf-linker-linux.elf` **`171,039 -> 290,095 B` (`+119,056 B`)**, partially offset by `projector` (`-1,376 B`), `builder` (`-1,568 B`), and `resolver` (`-80 B`).
+  - Remaining `<1 MiB` budget headroom: **`220,568 B`** (`215.4 KiB`).
+- **Live counters**: `std/*.gs` = `258`, `std/manifest.tsv` rows = `259`, `.github/workflows/ci.yml` = `71 L`, `.githooks/pre-commit` = `42 L`.
