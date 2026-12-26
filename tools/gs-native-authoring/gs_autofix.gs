@@ -1,14 +1,11 @@
+import "tools/gs-arena/gs_file_io_common.gs";
+
 import "std/slice.gs"
 
 // Pure-GS zero-libc Authoring Kernel v2 CLI (tools/gs-native-authoring/gs_autofix.elf).
 // Replaces tools/gs-native-authoring/gs-autofix.sh with standalone deterministic ELF64 (0 libc, 0 sh).
 // Usage:
 //   scripts/gs autofix [--json] [--check] [--repair] [--deterministic] [--max-passes N] [--build] [--selftest] [--classify] <file.gs|->
-
-fn c_b(p:int, i:int) -> int = buf_byte(p, i) & 255;
-fn wb(p:int, i:int, v:int) -> int =
-  let rc = buf_set_byte(p, i, v & 255) in (rc >= 0) ? p : p;
-fn load_i32(p:int) -> int = bslice_get_u32_le(p, 0);
 
 // ---- Basic C-string and buffer helpers ----
 fn cstrlen_step(i:int, k:int, p:int) -> int = c_b(p, i) == 0 ? i : i + 1;
@@ -86,14 +83,8 @@ fn rd_all(fd:int, buf:int, cap:int) -> int =
   cap <= 0 ? 0 : iterate(rd_all_step, 65536, 0, fd, buf, cap);
 
 effect(mmap, fs_rw) fn emit_c(fd:int, p:int) -> int = wr_all(fd, p, cstrlen(p));
-fn emit_u64(fd:int, v:int, sc:int) -> int =
-  let n = fmt_u64(sc, 0, v, sc + 64) in wr_all(fd, sc, n);
 fn emit_i64(fd:int, v:int, sc:int) -> int =
   let n = fmt_i64(sc, 0, v, sc + 64) in wr_all(fd, sc, n);
-
-fn file_exists(path:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
-  fd < 0 ? 0 : (let c = sys_close(fd) in 1 + (c & 0));
 
 fn read_file(path:int, buf:int, cap:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
@@ -101,13 +92,6 @@ fn read_file(path:int, buf:int, cap:int) -> int =
   let n = rd_all(fd, buf, cap) in
   let c = sys_close(fd + (n & 0)) in
   n + (c & 0);
-
-fn write_file(path:int, buf:int, n:int) -> int =
-  let fd = sys_openat(0 - 100, path, 577, 420) in
-  fd < 0 ? (0 - 1) :
-  let w = wr_all(fd, buf, n) in
-  let c = sys_close(fd + (w & 0)) in
-  w + (c & 0);
 
 fn files_equal(p1:int, p2:int, b1:int, b2:int, cap:int) -> int =
   let n1 = read_file(p1, b1, cap) in

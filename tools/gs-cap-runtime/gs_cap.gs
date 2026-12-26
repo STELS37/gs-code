@@ -1,3 +1,5 @@
+import "tools/gs-arena/gs_file_io_common.gs";
+
 import "std/slice.gs"
 import "cap_token_common.gs"
 
@@ -9,24 +11,11 @@ import "cap_token_common.gs"
 //   mint-token <manifest.json> [--caps <mask>] [--ttl <seconds>] [--out <token.tsv>]
 //   verify-token <token.tsv> <syscall_nr> [arg_flags]
 
-fn c_b(p:int, i:int) -> int = buf_byte(p, i) & 255;
-fn wb(p:int, i:int, v:int) -> int =
-  let rc = buf_set_byte(p, i, v & 255) in (rc >= 0) ? p : p;
-fn load_i32(p:int) -> int = bslice_get_u32_le(p, 0);
-
 // ---- Inlined cap_token_kernel.gs ----
-
-
-
 
 fn ct_pure_syscall(nr:int, arg_flags:int) -> int =
   nr == 0 ? 1 : nr == 1 ? 1 : nr == 9 ? ct_mmap_safe(arg_flags) :
   nr == 12 ? 1 : nr == 60 ? 1 : nr == 231 ? 1 : 0;
-
-
-
-
-
 
 // ---- Total iterate-based byte helpers ----
 fn cstrlen_step(i:int, k:int, p:int) -> int = c_b(p, i) == 0 ? i : i + 1;
@@ -145,12 +134,6 @@ fn rd_all(fd:int, buf:int, cap:int) -> int =
   cap <= 0 ? 0 : iterate(rd_all_step, 4096, 0, fd, buf, cap);
 
 effect(mmap, fs_rw) fn emit_c(fd:int, p:int) -> int = wr_all(fd, p, cstrlen(p));
-fn emit_u64(fd:int, v:int, sc:int) -> int =
-  let n = fmt_u64(sc, 0, v, sc + 64) in wr_all(fd, sc, n);
-
-fn file_exists(path:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
-  fd < 0 ? 0 : (let c = sys_close(fd) in 1 + (c & 0));
 
 fn read_file(path:int, buf:int, cap:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
@@ -158,13 +141,6 @@ fn read_file(path:int, buf:int, cap:int) -> int =
   let n = rd_all(fd, buf, cap) in
   let c = sys_close(fd + (n & 0)) in
   n + (c & 0);
-
-fn write_file(path:int, buf:int, n:int) -> int =
-  let fd = sys_openat(0 - 100, path, 577, 420) in
-  fd < 0 ? (0 - 1) :
-  let w = wr_all(fd, buf, n) in
-  let c = sys_close(fd + (w & 0)) in
-  w + (c & 0);
 
 // ---- Run gs_sha256.elf on a file path under empty env ----
 effect(proc, fs_ro, fs_rw, mmap)

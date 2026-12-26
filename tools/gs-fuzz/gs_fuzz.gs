@@ -1,3 +1,5 @@
+import "tools/gs-runner/gs_runner_ob_common.gs";
+
 import "std/slice.gs"
 
 // tools/gs-fuzz/gs_fuzz.gs — Pure-GS Zero-Libc Deterministic Mutation Fuzzer (EF_PROC)
@@ -8,12 +10,6 @@ import "std/slice.gs"
 // Feeds deterministically mutated inputs (xorshift64* + 6 mutators) to <target_elf> <fmt_arg> -
 // via sys_pipe2 + sys_fork + sys_dup2 + sys_execve + sys_wait4 (empty envp).
 
-fn ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
-
-fn wr_b(p:int, off:int, v:int) -> int =
-  let r = buf_set_byte(p, off, v & 255) in (r >= 0) ? p : p;
-
-fn sget(st:int, slot:int) -> int = bslice_get_u64_le(st, slot * 8);
 fn sset(st:int, slot:int, v:int) -> int = (st + (bslice_put_u64_le(st, slot * 8, v) & 0));
 
 // Slots:
@@ -211,9 +207,6 @@ fn ob_put(st:int, c:int) -> int =
   let u = wr_b(st + 1024, p, c) in
   sset(st + (u & 0), 1, p + 1);
 
-fn ob_put4(st:int, a:int, b:int, c:int, d:int) -> int =
-  ob_put(ob_put(ob_put(ob_put(st, a), b), c), d);
-
 fn rev_digit_step(acc:int, i:int, st:int) -> int =
   acc < 0 ? acc :
   let cnt = sget(st, 9) in
@@ -241,15 +234,6 @@ fn ob_flush(st:int) -> int =
   let n = sget(st, 1) in
   let w = sys_write(1, st + 1024, n) in
   sset(st + (w & 0), 1, 0);
-
-fn parse_uint_step(acc:int, i:int, p:int) -> int =
-  acc < 0 ? acc :
-  let c = ub(p, i) in
-  (c >= 48 && c <= 57) ? (acc * 10 + (c - 48)) : (0 - acc - 1);
-
-fn parse_uint(p:int) -> int =
-  let r = iterate(parse_uint_step, 10, 0, p) in
-  r < 0 ? (0 - r - 1) : r;
 
 fn st_check(st:int, cond:int) -> int =
   cond == 1 ? sset(st, 7, sget(st, 7) + 1) : sset(st, 8, sget(st, 8) + 1);

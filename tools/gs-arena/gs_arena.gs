@@ -1,11 +1,11 @@
+import "gs_file_io_common.gs";
+
 import "std/slice.gs"
 
 // Pure-GS zero-libc CLI replacement for tools/gs-arena/gs-arena.sh
 // Compiled with: selfhost-pure-gs/bin/gs_driver_p3.elf --det-compile tools/gs-arena/gs_arena.gs tools/gs-arena/gs_arena.elf --cli --no-isolate --regions 0 --scalars 0
 
 fn ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
-fn wb(p:int, i:int, v:int) -> int =
-  let rc = buf_set_byte(p, i, v & 255) in (rc >= 0) ? p : p;
 
 fn O_sh_path() -> int = 0;
 fn L_sh_path() -> int = 7;
@@ -864,17 +864,8 @@ fn read_file(path:int, buf:int, cap:int) -> int =
   n + (c & 0);
 
 effect(fs_ro, fs_rw)
-fn write_file(path:int, buf:int, n:int) -> int =
-  let fd = sys_openat(0 - 100, path, 577, 420) in
-  fd < 0 ? (0 - 1) :
-  let w = wr_all(fd, buf, n) in
-  let c = sys_close(fd + (w & 0)) in
-  w + (c & 0);
 
 effect(fs_ro)
-fn file_exists(path:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
-  fd < 0 ? 0 : (let c = sys_close(fd) in 1 + (c & 0));
 
 effect(fs_ro, mmap)
 fn file_size(path:int, st:int) -> int =

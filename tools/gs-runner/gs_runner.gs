@@ -7,13 +7,10 @@
 // Executes declarative direct-argv TSV rows directly via sys_fork+sys_execve+sys_wait4 (empty envp, zero sh -c).
 // Fails closed on malformed rows, empty fields, invalid expected_rc, sh/-c, shell metacharacters, or rc mismatch.
 
+import "gs_runner_ob_common.gs";
+
 import "std/slice.gs"
-fn ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
 
-fn wr_b(p:int, off:int, v:int) -> int =
-  let r = buf_set_byte(p, off, v & 255) in (r >= 0) ? p : p;
-
-fn sget(st:int, slot:int) -> int = bslice_get_u64_le(st, slot * 8);
 fn sset(st:int, slot:int, v:int) -> int = bslice_put_u64_le_ret(st, slot * 8, v);
 
 // Slots:
@@ -141,9 +138,6 @@ fn ob_put(st:int, c:int) -> int =
   let u = wr_b(st + 1024, p, c) in
   sset(st + (u & 0), 0, p + 1);
 
-fn ob_put4(st:int, a:int, b:int, c:int, d:int) -> int =
-  ob_put(ob_put(ob_put(ob_put(st, a), b), c), d);
-
 fn rev_digit_step(acc:int, i:int, st:int) -> int =
   acc < 0 ? acc :
   let cnt = sget(st, 9) in
@@ -171,7 +165,6 @@ fn ob_flush(st:int) -> int =
   let n = sget(st, 0) in
   let w = sys_write(1, st + 1024, n) in
   sset(st + (w & 0), 0, 0);
-
 
 // V16: Fail-closed parsed-index cache (header 40B: magic "GSIDX002", n, cat_fnv, key_fnv, count; then count*8B offsets)
 // V28: Native --run-tsv <ci/direct-exec.tsv> [default|net-test|all]
@@ -348,7 +341,6 @@ fn run_tsv_cli(st:int, path:int, prof_ptr:int) -> int =
   let o6 = ob_put(ob_put_int(ob_put4(o5, 32, 115, 107, 61), skc), 10) in
   let fl = ob_flush(o6) in
   (tot == 0 ? 2 : (flc == 0 ? 0 : 1)) + (fl & 0) + (cl & 0);
-
 
 // V3: Pure-GS CAS prebuild & verify helpers (zero sh -c, FD_DELTA=0)
 fn is_elf_magic(p:int) -> int =
