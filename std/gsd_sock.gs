@@ -383,17 +383,10 @@ effect(mmap) fn gl_rd32_le(p:int, off:int) -> int =
   gl_ub(p, off) | (gl_ub(p, off + 1) << 8) | (gl_ub(p, off + 2) << 16) | (gl_ub(p, off + 3) << 24);
 
 effect(mmap) fn gl_rd64_le(p:int, off:int) -> int =
-  (gl_rd32_le(p, off) & 4294967295) | ((gl_rd32_le(p, off + 4) & 4294967295) << 32);
+  buf_u64(p, off);
 
 effect(mmap) fn gl_put_u64_le(buf:int, off:int, v:int) -> int =
-  let a0 = gl_wb(buf, off, v & 255) in
-  let a1 = gl_wb(a0, off + 1, (v >> 8) & 255) in
-  let a2 = gl_wb(a1, off + 2, (v >> 16) & 255) in
-  let a3 = gl_wb(a2, off + 3, (v >> 24) & 255) in
-  let a4 = gl_wb(a3, off + 4, (v >> 32) & 255) in
-  let a5 = gl_wb(a4, off + 5, (v >> 40) & 255) in
-  let a6 = gl_wb(a5, off + 6, (v >> 48) & 255) in
-  gl_wb(a6, off + 7, (v >> 56) & 255);
+  let z0 = buf_set_u64(buf, off, v) in buf + (z0 & 0);
 
 effect(mmap) fn gl_zero_step(p:int, i:int, n:int) -> int =
   i >= n ? p : gl_wb(p, i, 0);
