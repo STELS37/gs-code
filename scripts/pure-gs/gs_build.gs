@@ -2,7 +2,8 @@
 // Supports single-file AND multi-module local `import` projects with composite SHA-256 key
 // matching scripts/gs: sha256("<h_entry>  <entry>\n<h_d1>  <d1>\n...")|<d1> <d2>...|
 // Requires: --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --cli --regions 0 --scalars 0
-// Usage: gs_build.elf <entry.gs> <out.elf> <cas_dir_shared> <gs_chunk_cache.elf>
+// Usage: gs_build.elf <entry.gs> <out.elf> <cas_dir_shared> [gs_chunk_cache.elf]
+// Resolves O_NOFOLLOW-safe CAS linker: arg4 -> .gs-cache/cas/gs_chunk_cache.elf -> /usr/local/libexec/gs/gs_chunk_cache.elf
 // Returns 200 on miss/ineligible (safe fallback to scripts/gs); otherwise execve's gs_chunk_cache.elf link.
 //
 // Arena layout from mem = sys_mmap_rw(524288):
@@ -238,14 +239,34 @@ fn gb_parse_line_step(pos:int, _i:int, st:int) -> int =
   let eol = iterate(gb_eol_step, 1024, pos, st + (_p & 0)) in
   eol < elen ? eol + 1 : elen;
 
+
+effect(openat, close) fn gb_exists_nofollow(p:int) -> int =
+  p == 0 ? 0 :
+  let fd = sys_openat(0 - 100, p, 131072, 0) in
+  fd >= 0 ? (let _c = sys_close(fd) in 1 + (_c & 0)) : 0;
+
+effect(mmap) fn gb_w_repo_cc(d:int) -> int =
+  let _q = (buf_set_u64(d, 0, 7521962881231054638) + buf_set_u64(d, 8, 8315667409564544869) + buf_set_u64(d, 16, 7160560054702728031) + buf_set_u64(d, 24, 7380385139297641313) + buf_set_byte(d, 32, 0)) & 0 in
+  33 + _q;
+effect(mmap) fn gb_w_sys_cc(d:int) -> int =
+  let _q = (buf_set_u64(d, 0, 7165064483209180463) + buf_set_u64(d, 8, 8675448462125263969) + buf_set_u64(d, 16, 8315667409661813605) + buf_set_u64(d, 24, 7160560054702728031) + buf_set_u64(d, 32, 7380385139297641313) + buf_set_byte(d, 40, 0)) & 0 in
+  41 + _q;
+
+effect(mmap, openat, close) fn gb_resolve_cc(mem:int, cc_arg:int) -> int =
+  (cc_arg != 0 && gb_exists_nofollow(cc_arg) == 1) ? cc_arg :
+  let _a = gb_w_repo_cc(mem + 34048) in
+  let _b = gb_w_sys_cc(mem + 34304) in
+  gb_exists_nofollow(mem + 34048 + ((_a + _b) & 0)) == 1 ? (mem + 34048) :
+  gb_exists_nofollow(mem + 34304) == 1 ? (mem + 34304) : 0;
+
 effect(openat, read, close, mmap, proc, exit_group)
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
-  argc != 5 ? sys_exit(200) :
+  (argc != 4 && argc != 5) ? sys_exit(200) :
   let entry_p = cli_argv_ptr(1) in
   let out_p = cli_argv_ptr(2) in
   let cdir_p = cli_argv_ptr(3) in
-  let cc_p = cli_argv_ptr(4) in
+  let cc_arg = argc == 5 ? cli_argv_ptr(4) : 0 in
   let cdir_len = gb_cstr_len(cdir_p) in
   let entry_len = gb_cstr_len(entry_p) in
   (cdir_len <= 0 || cdir_len >= 480 || entry_len <= 0 || entry_len >= 480) ? sys_exit(200) :
@@ -309,10 +330,12 @@ fn main(argc_dummy:int) -> int =
     buf_set_byte(lstr, 4, 0) in
   let av = mem + 33312 in
   let ep = mem + 33376 in
+  let cc_p = gb_resolve_cc(mem + (_cm & 0), cc_arg) in
+  cc_p == 0 ? sys_exit(200) :
   let _a =
     buf_set_u64(av, 0, cc_p) + buf_set_u64(av, 8, lstr) +
     buf_set_u64(av, 16, cdir_p) + buf_set_u64(av, 24, mpath) +
     buf_set_u64(av, 32, out_p) + buf_set_u64(av, 40, 0) +
     buf_set_u64(ep, 0, 0) in
-  let _ex = sys_execve(cc_p + ((_cm + _l + _a) & 0), av, ep) in
+  let _ex = sys_execve(cc_p + ((_l + _a) & 0), av, ep) in
   sys_exit(200 + (_ex & 0));
