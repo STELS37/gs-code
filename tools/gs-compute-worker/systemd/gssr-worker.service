@@ -5,7 +5,7 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-ExecStart=/usr/local/libexec/gs/gssr-worker/gssr_lru_dispatch
+ExecStart=/usr/local/libexec/gs/gssr-worker/gssr_lru_dispatch --listen
 Nice=10
 Restart=on-failure
 RestartSec=200ms
