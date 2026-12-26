@@ -299,7 +299,7 @@ fn scan_cmd_step(acc:int, i:int, st:int) -> int =
     let sk = sset(np, 13, sget(np, 13) + 1) in acc + (sk & 0)
   );
 
-effect(fork, execve, wait4, exit_group)
+effect(fork, execve, wait4, exit_group, mmap)
 fn scan_outer_step(acc:int, i:int, st:int) -> int =
   sget(st, 16) != 0 ? acc :
   iterate(scan_cmd_step, 4096, acc, st);

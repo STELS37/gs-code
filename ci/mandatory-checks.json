@@ -7994,6 +7994,7 @@
       "name": "gs_symbol_store.elf",
       "out": ".gs-cache/cas/gs_symbol_store.elf",
       "sources": [
+        "std/slice.gs",
         "tools/gs-canon/gs_symbol_store.gs"
       ],
       "flags": [
