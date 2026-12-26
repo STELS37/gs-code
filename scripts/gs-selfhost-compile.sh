@@ -149,13 +149,10 @@ if [ -f "$SRC" ] && grep -qE '^[[:space:]]*import[[:space:]]+std/(kit|arena|fs_i
   if [ -n "$DEPS" ]; then
     _oi="$IFS"; IFS="$NL"
     for _ed in $DEPS; do
-      _ep="_ed#./}"
-      case "$_ep" in
-        /*) _en="$_ep" ;;
-        *)  _en="$_gs_abs_root/$_ep" ;;
-      esac
+      case "$_ed" in ./*) _ep="$(printf "%s" "$_ed" | sed "s|^\./||")" ;; *) _ep="$_ed" ;; esac
+      case "$_ep" in /*) _en="$_ep" ;; *) _en="$_gs_abs_root/$_ep" ;; esac
       [ -f "$_ep" ] && _en="$(cd "$(dirname "$_ep")" && pwd)/$(basename "$_ep")"
-      _gs_norm_deps="_gs_norm_deps}NL}_en}"
+      _gs_norm_deps="$_gs_norm_deps$NL$_en"
     done
     IFS="$_oi"
   fi
@@ -169,8 +166,8 @@ if [ -f "$SRC" ] && grep -qE '^[[:space:]]*import[[:space:]]+std/(kit|arena|fs_i
     "std/args.gs" \
     "std/test.gs"; do
     _kd="$_gs_abs_root/$_kd_rel"
-    case "_gs_norm_deps}NL}" in
-      *"NL}_kd}NL}"*) ;;
+    case "$_gs_norm_deps$NL" in
+      *"$NL$_kd$NL"*) ;;
       *)
         if [ -n "$_kit_deps" ]; then
           _kit_deps="${_kit_deps}${NL}${_kd}"
