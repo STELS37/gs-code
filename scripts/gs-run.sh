@@ -105,8 +105,8 @@ sha256_file() {
   if [ -x "$SHA256_ELF" ]; then
     set -- $("$SHA256_ELF" "$1")
     printf '%s\n' "$1"
-  elif [ -x "$SEED_BIN" ]; then
-    set -- $("$SEED_BIN" --sha256 "$1")
+  elif [ -x "$SEED_BIN" ] && _sh_out=$("$SEED_BIN" --sha256 "$1" 2>/dev/null) && [ -n "$_sh_out" ]; then
+    set -- $_sh_out
     printf '%s\n' "$1"
   else
     set -- $(sha256sum "$1")
@@ -567,6 +567,10 @@ done
 if [ $# -lt 1 ]; then
   echo "ERR: missing target app/file. $USAGE_LINE" >&2
   exit 2
+fi
+if [ "$SANDBOX_MODE" = "1" ]; then
+  if [ ! -x "$SEED_BIN" ]; then echo "ERR: Landlock sandbox is enabled by default, but $SEED_BIN is missing or not executable (sync bootstrap/gs-seed.x86_64.elf from origin/main, or pass --no-sandbox to opt out explicitly)" >&2; exit 2; fi
+  if "$SEED_BIN" --sandbox-landlock 2>&1 | grep -q "unknown flag: --sandbox-landlock"; then echo "ERR: $SEED_BIN does not support --sandbox-landlock (stale/pre-Landlock binary; sync bootstrap/gs-seed.x86_64.elf from origin/main, or pass --no-sandbox to opt out explicitly)" >&2; exit 2; fi
 fi
 
 APP="$1"
