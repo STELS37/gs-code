@@ -2,13 +2,17 @@
 // Monolithic Zero-Libc Pure-GS Multicall CLI Router (Phase A + B)
 // Direct sys_execve dispatch (zero fork, zero libc, env -i PATH="")
 
+/// Reads an unsigned byte (0..255) from buffer b at offset o.
 effect(mmap) fn mc_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// Writes the low 8 bits of v into buffer b at offset o.
 effect(mmap) fn mc_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
+/// Reads a little-endian 64-bit unsigned integer from buffer b at offset o.
 effect(mmap) fn mc_u64(b:int, o:int) -> int =
   mc_ub(b, o) | (mc_ub(b, o + 1) << 8) | (mc_ub(b, o + 2) << 16) | (mc_ub(b, o + 3) << 24) |
   (mc_ub(b, o + 4) << 32) | (mc_ub(b, o + 5) << 40) | (mc_ub(b, o + 6) << 48) | (mc_ub(b, o + 7) << 56);
 
+/// Writes a little-endian 64-bit integer v into buffer b at offset o.
 effect(mmap) fn mc_put64(b:int, o:int, v:int) -> int =
   let a = mc_sb(b, o, v & 255) + mc_sb(b, o + 1, (v >> 8) & 255) +
           mc_sb(b, o + 2, (v >> 16) & 255) + mc_sb(b, o + 3, (v >> 24) & 255) in
@@ -16,21 +20,28 @@ effect(mmap) fn mc_put64(b:int, o:int, v:int) -> int =
           mc_sb(b, o + 6, (v >> 48) & 255) + mc_sb(b, o + 7, (v >> 56) & 255) in
   (a + c) & 0;
 
+/// Checks whether NUL-terminated string p equals 2 ASCII bytes (a, b).
 effect(mmap) fn mc_eq2(p:int, a:int, b:int) -> int = mc_ub(p, 0) == a && mc_ub(p, 1) == b && mc_ub(p, 2) == 0 ? 1 : 0;
 
+/// Checks whether NUL-terminated string p equals 3 ASCII bytes (a..c).
 effect(mmap) fn mc_eq3(p:int, a:int, b:int, c:int) -> int = mc_ub(p, 0) == a && mc_ub(p, 1) == b && mc_ub(p, 2) == c && mc_ub(p, 3) == 0 ? 1 : 0;
 
+/// Checks whether NUL-terminated string p equals 4 ASCII bytes (a..d).
 effect(mmap) fn mc_eq4(p:int, a:int, b:int, c:int, d:int) -> int = mc_ub(p, 0) == a && mc_ub(p, 1) == b && mc_ub(p, 2) == c && mc_ub(p, 3) == d && mc_ub(p, 4) == 0 ? 1 : 0;
 
+/// Checks whether NUL-terminated string p equals 5 ASCII bytes (a..e).
 effect(mmap) fn mc_eq5(p:int, a:int, b:int, c:int, d:int, e:int) -> int =
   mc_ub(p, 0) == a && mc_ub(p, 1) == b && mc_ub(p, 2) == c && mc_ub(p, 3) == d && mc_ub(p, 4) == e && mc_ub(p, 5) == 0 ? 1 : 0;
 
+/// Checks whether NUL-terminated string p equals 6 ASCII bytes (a..f).
 effect(mmap) fn mc_eq6(p:int, a:int, b:int, c:int, d:int, e:int, f:int) -> int =
   mc_ub(p, 0) == a && mc_ub(p, 1) == b && mc_ub(p, 2) == c && mc_ub(p, 3) == d && mc_ub(p, 4) == e && mc_ub(p, 5) == f && mc_ub(p, 6) == 0 ? 1 : 0;
 
+/// Checks whether NUL-terminated string p equals 7 ASCII bytes (a..g).
 effect(mmap) fn mc_eq7(p:int, a:int, b:int, c:int, d:int, e:int, f:int, g:int) -> int =
   mc_ub(p, 0) == a && mc_ub(p, 1) == b && mc_ub(p, 2) == c && mc_ub(p, 3) == d && mc_ub(p, 4) == e && mc_ub(p, 5) == f && mc_ub(p, 6) == g && mc_ub(p, 7) == 0 ? 1 : 0;
 
+/// Writes path /usr/local/libexec/gs/gs_gsd_ctl.elf into dst and returns length.
 effect(mmap) fn mc_p_ctl(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 117) + mc_sb(dst, 2, 115) + mc_sb(dst, 3, 114) in
   let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 108) + mc_sb(dst, 6, 111) + mc_sb(dst, 7, 99) in
@@ -44,6 +55,7 @@ effect(mmap) fn mc_p_ctl(dst:int) -> int =
   let c9 = mc_sb(dst, 36, 0) in
   36 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9) & 0);
 
+/// Writes path /usr/local/libexec/gs/gs_pre_commit.elf into dst and returns length.
 effect(mmap) fn mc_p_hook(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 117) + mc_sb(dst, 2, 115) + mc_sb(dst, 3, 114) in
   let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 108) + mc_sb(dst, 6, 111) + mc_sb(dst, 7, 99) in
@@ -57,6 +69,7 @@ effect(mmap) fn mc_p_hook(dst:int) -> int =
   let c9 = mc_sb(dst, 36, 101) + mc_sb(dst, 37, 108) + mc_sb(dst, 38, 102) + mc_sb(dst, 39, 0) in
   39 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9) & 0);
 
+/// Writes path /usr/local/libexec/gs/gs_o32_backend.elf into dst and returns length.
 effect(mmap) fn mc_p_emit(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 117) + mc_sb(dst, 2, 115) + mc_sb(dst, 3, 114) in
   let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 108) + mc_sb(dst, 6, 111) + mc_sb(dst, 7, 99) in
@@ -71,6 +84,7 @@ effect(mmap) fn mc_p_emit(dst:int) -> int =
   let c10 = mc_sb(dst, 40, 0) in
   40 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10) & 0);
 
+/// Writes path /usr/local/libexec/gs/gs_chunk_cache.elf into dst and returns length.
 effect(mmap) fn mc_p_link(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 117) + mc_sb(dst, 2, 115) + mc_sb(dst, 3, 114) in
   let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 108) + mc_sb(dst, 6, 111) + mc_sb(dst, 7, 99) in
@@ -85,6 +99,7 @@ effect(mmap) fn mc_p_link(dst:int) -> int =
   let c10 = mc_sb(dst, 40, 0) in
   40 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10) & 0);
 
+/// Writes path /usr/local/libexec/gs/gs_atlas.elf into dst and returns length.
 effect(mmap) fn mc_p_atlas(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 117) + mc_sb(dst, 2, 115) + mc_sb(dst, 3, 114) in
   let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 108) + mc_sb(dst, 6, 111) + mc_sb(dst, 7, 99) in
@@ -97,6 +112,7 @@ effect(mmap) fn mc_p_atlas(dst:int) -> int =
   let c8 = mc_sb(dst, 32, 108) + mc_sb(dst, 33, 102) + mc_sb(dst, 34, 0) in
   34 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8) & 0);
 
+/// Writes path /usr/local/libexec/gs/gs_auto_seccomp.elf into dst and returns length.
 effect(mmap) fn mc_p_seccomp(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 117) + mc_sb(dst, 2, 115) + mc_sb(dst, 3, 114) in
   let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 108) + mc_sb(dst, 6, 111) + mc_sb(dst, 7, 99) in
@@ -111,6 +127,7 @@ effect(mmap) fn mc_p_seccomp(dst:int) -> int =
   let c10 = mc_sb(dst, 40, 102) + mc_sb(dst, 41, 0) in
   41 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10) & 0);
 
+/// Writes path /usr/local/libexec/gs/gs_vpn_44_verify.elf into dst and returns length.
 effect(mmap) fn mc_p_vpn(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 117) + mc_sb(dst, 2, 115) + mc_sb(dst, 3, 114) in
   let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 108) + mc_sb(dst, 6, 111) + mc_sb(dst, 7, 99) in
@@ -125,6 +142,7 @@ effect(mmap) fn mc_p_vpn(dst:int) -> int =
   let c10 = mc_sb(dst, 40, 108) + mc_sb(dst, 41, 102) + mc_sb(dst, 42, 0) in
   42 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10) & 0);
 
+/// Writes path /usr/local/libexec/gs/gs_blind_arena_gate.elf into dst and returns length.
 effect(mmap) fn mc_p_arena(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 117) + mc_sb(dst, 2, 115) + mc_sb(dst, 3, 114) in
   let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 108) + mc_sb(dst, 6, 111) + mc_sb(dst, 7, 99) in
@@ -140,6 +158,7 @@ effect(mmap) fn mc_p_arena(dst:int) -> int =
   let c11 = mc_sb(dst, 44, 102) + mc_sb(dst, 45, 0) in
   45 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11) & 0);
 
+/// Writes path /usr/local/libexec/gs/gsd_chaos_1000.elf into dst and returns length.
 effect(mmap) fn mc_p_chaos(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 117) + mc_sb(dst, 2, 115) + mc_sb(dst, 3, 114) in
   let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 108) + mc_sb(dst, 6, 111) + mc_sb(dst, 7, 99) in
@@ -154,6 +173,7 @@ effect(mmap) fn mc_p_chaos(dst:int) -> int =
   let c10 = mc_sb(dst, 40, 0) in
   40 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10) & 0);
 
+/// Writes path /usr/local/libexec/gs/gs_o32_cas_build.elf into dst and returns length.
 effect(mmap) fn mc_p_build(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 117) + mc_sb(dst, 2, 115) + mc_sb(dst, 3, 114) in
   let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 108) + mc_sb(dst, 6, 111) + mc_sb(dst, 7, 99) in
@@ -168,6 +188,7 @@ effect(mmap) fn mc_p_build(dst:int) -> int =
   let c10 = mc_sb(dst, 40, 108) + mc_sb(dst, 41, 102) + mc_sb(dst, 42, 0) in
   42 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10) & 0);
 
+/// Writes path /usr/local/libexec/gs/gs_typed_ir_f32_3way.elf into dst and returns length.
 effect(mmap) fn mc_p_f32ir(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 117) + mc_sb(dst, 2, 115) + mc_sb(dst, 3, 114) in
   let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 108) + mc_sb(dst, 6, 111) + mc_sb(dst, 7, 99) in
@@ -183,6 +204,7 @@ effect(mmap) fn mc_p_f32ir(dst:int) -> int =
   let c11 = mc_sb(dst, 44, 108) + mc_sb(dst, 45, 102) + mc_sb(dst, 46, 0) in
   46 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11) & 0);
 
+/// Writes path /usr/local/libexec/gs/gsd_cas_bridge.elf into dst and returns length.
 effect(mmap) fn mc_p_bridge(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 117) + mc_sb(dst, 2, 115) + mc_sb(dst, 3, 114) in
   let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 108) + mc_sb(dst, 6, 111) + mc_sb(dst, 7, 99) in
@@ -197,6 +219,7 @@ effect(mmap) fn mc_p_bridge(dst:int) -> int =
   let c10 = mc_sb(dst, 40, 0) in
   40 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10) & 0);
 
+/// Writes path /usr/local/libexec/gs/pqc_vpn_udp_live.elf into dst and returns length.
 effect(mmap) fn mc_p_vpnlive(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 117) + mc_sb(dst, 2, 115) + mc_sb(dst, 3, 114) in
   let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 108) + mc_sb(dst, 6, 111) + mc_sb(dst, 7, 99) in
@@ -211,6 +234,7 @@ effect(mmap) fn mc_p_vpnlive(dst:int) -> int =
   let c10 = mc_sb(dst, 40, 108) + mc_sb(dst, 41, 102) + mc_sb(dst, 42, 0) in
   42 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10) & 0);
 
+/// Writes path /usr/local/libexec/gs/gs_game_60fps_exam.elf into dst and returns length.
 effect(mmap) fn mc_p_game60(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 117) + mc_sb(dst, 2, 115) + mc_sb(dst, 3, 114) in
   let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 108) + mc_sb(dst, 6, 111) + mc_sb(dst, 7, 99) in
@@ -226,6 +250,7 @@ effect(mmap) fn mc_p_game60(dst:int) -> int =
   let c11 = mc_sb(dst, 44, 0) in
   44 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11) & 0);
 
+/// Writes path /usr/local/libexec/gs/gs_evolution_engine.elf into dst and returns length.
 effect(mmap) fn mc_p_evolve(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 117) + mc_sb(dst, 2, 115) + mc_sb(dst, 3, 114) in
   let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 108) + mc_sb(dst, 6, 111) + mc_sb(dst, 7, 99) in
@@ -241,6 +266,7 @@ effect(mmap) fn mc_p_evolve(dst:int) -> int =
   let c11 = mc_sb(dst, 44, 102) + mc_sb(dst, 45, 0) in
   45 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11) & 0);
 
+/// Writes path /usr/local/libexec/gs/gs_fleet_manifest_gc.elf into dst and returns length.
 effect(mmap) fn mc_p_gc(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 117) + mc_sb(dst, 2, 115) + mc_sb(dst, 3, 114) in
   let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 108) + mc_sb(dst, 6, 111) + mc_sb(dst, 7, 99) in
@@ -256,6 +282,7 @@ effect(mmap) fn mc_p_gc(dst:int) -> int =
   let c11 = mc_sb(dst, 44, 108) + mc_sb(dst, 45, 102) + mc_sb(dst, 46, 0) in
   46 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11) & 0);
 
+/// Writes path /usr/local/libexec/gs/gs_dep_resolver.elf into dst and returns length.
 effect(mmap) fn mc_p_deps(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 117) + mc_sb(dst, 2, 115) + mc_sb(dst, 3, 114) in
   let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 108) + mc_sb(dst, 6, 111) + mc_sb(dst, 7, 99) in
@@ -270,6 +297,7 @@ effect(mmap) fn mc_p_deps(dst:int) -> int =
   let c10 = mc_sb(dst, 40, 102) + mc_sb(dst, 41, 0) in
   41 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10) & 0);
 
+/// Writes path /usr/local/libexec/gs/pqc_vpn_tun_probe.elf into dst and returns length.
 effect(mmap) fn mc_p_tun(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 117) + mc_sb(dst, 2, 115) + mc_sb(dst, 3, 114) in
   let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 108) + mc_sb(dst, 6, 111) + mc_sb(dst, 7, 99) in
@@ -284,6 +312,7 @@ effect(mmap) fn mc_p_tun(dst:int) -> int =
   let c10 = mc_sb(dst, 40, 101) + mc_sb(dst, 41, 108) + mc_sb(dst, 42, 102) + mc_sb(dst, 43, 0) in
   43 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10) & 0);
 
+/// Writes path /usr/local/libexec/gs/gs_lsp.elf into dst and returns length.
 effect(mmap) fn mc_p_lsp(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 117) + mc_sb(dst, 2, 115) + mc_sb(dst, 3, 114) in
   let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 108) + mc_sb(dst, 6, 111) + mc_sb(dst, 7, 99) in
@@ -296,6 +325,7 @@ effect(mmap) fn mc_p_lsp(dst:int) -> int =
   let c8 = mc_sb(dst, 32, 0) in
   32 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8) & 0);
 
+/// Writes path /usr/local/libexec/gs/bootstrap/gs-seed.x86_64.elf into dst and returns length.
 effect(mmap) fn mc_p_seed(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 117) + mc_sb(dst, 2, 115) + mc_sb(dst, 3, 114) in
   let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 108) + mc_sb(dst, 6, 111) + mc_sb(dst, 7, 99) in
@@ -312,6 +342,7 @@ effect(mmap) fn mc_p_seed(dst:int) -> int =
   let c12 = mc_sb(dst, 48, 108) + mc_sb(dst, 49, 102) + mc_sb(dst, 50, 0) in
   50 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12) & 0);
 
+/// Writes the GS_MONOLITHIC_CLI v2.1 doctor status banner into dst.
 effect(mmap) fn mc_doctor_msg(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 71) + mc_sb(dst, 1, 83) + mc_sb(dst, 2, 95) + mc_sb(dst, 3, 77) in
   let c1 = mc_sb(dst, 4, 79) + mc_sb(dst, 5, 78) + mc_sb(dst, 6, 79) + mc_sb(dst, 7, 76) in
@@ -363,6 +394,7 @@ effect(mmap) fn mc_doctor_msg(dst:int) -> int =
   let c47 = mc_sb(dst, 188, 41) + mc_sb(dst, 189, 10) in
   190 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20 + c21 + c22 + c23 + c24 + c25 + c26 + c27 + c28 + c29 + c30 + c31 + c32 + c33 + c34 + c35 + c36 + c37 + c38 + c39 + c40 + c41 + c42 + c43 + c44 + c45 + c46 + c47) & 0);
 
+/// Checks whether NUL-terminated string p equals 13 ASCII bytes (a..m).
 effect(mmap) fn mc_eq13(p:int, a:int, b:int, c:int, d:int, e:int, f:int, g:int, h:int, i:int, j:int, k:int, l:int, m:int) -> int =
   (buf_byte(p, 0) & 255) == a && (buf_byte(p, 1) & 255) == b && (buf_byte(p, 2) & 255) == c &&
   (buf_byte(p, 3) & 255) == d && (buf_byte(p, 4) & 255) == e && (buf_byte(p, 5) & 255) == f &&
@@ -370,6 +402,7 @@ effect(mmap) fn mc_eq13(p:int, a:int, b:int, c:int, d:int, e:int, f:int, g:int, 
   (buf_byte(p, 9) & 255) == j && (buf_byte(p, 10) & 255) == k && (buf_byte(p, 11) & 255) == l &&
   (buf_byte(p, 12) & 255) == m && (buf_byte(p, 13) & 255) == 0 ? 1 : 0;
 
+/// Writes the numbered list of supported multicall CLI routes into dst.
 effect(mmap) fn mc_routes_msg(dst:int) -> int =
   let r0 = mc_sb(dst, 0, 49) + mc_sb(dst, 1, 32) + mc_sb(dst, 2, 100) + mc_sb(dst, 3, 111) in
   let r1 = mc_sb(dst, 4, 99) + mc_sb(dst, 5, 116) + mc_sb(dst, 6, 111) + mc_sb(dst, 7, 114) in
@@ -417,21 +450,27 @@ effect(mmap) fn mc_routes_msg(dst:int) -> int =
 
 
 // === RU-INGRESS STAGE 1: MODES[], gs_find_mode, stamp I/O, --ingress-selftest ===
+/// Checks whether NUL-terminated flag p equals --mode.
 effect(mmap) fn mc_eq_flag_mode(p:int) -> int =
   mc_ub(p, 0) == 45 && mc_ub(p, 1) == 45 && mc_ub(p, 2) == 109 && mc_ub(p, 3) == 111 && mc_ub(p, 4) == 100 && mc_ub(p, 5) == 101 && mc_ub(p, 6) == 0 ? 1 : 0;
 
+/// Checks whether NUL-terminated flag p equals --dry-run.
 effect(mmap) fn mc_eq_flag_dryrun(p:int) -> int =
   mc_ub(p, 0) == 45 && mc_ub(p, 1) == 45 && mc_ub(p, 2) == 100 && mc_ub(p, 3) == 114 && mc_ub(p, 4) == 121 && mc_ub(p, 5) == 45 && mc_ub(p, 6) == 114 && mc_ub(p, 7) == 117 && mc_ub(p, 8) == 110 && mc_ub(p, 9) == 0 ? 1 : 0;
 
+/// Checks whether NUL-terminated flag p equals --ingress-selftest.
 effect(mmap) fn mc_eq_flag_iselftest(p:int) -> int =
   mc_ub(p, 0) == 45 && mc_ub(p, 1) == 45 && mc_ub(p, 2) == 105 && mc_ub(p, 3) == 110 && mc_ub(p, 4) == 103 && mc_ub(p, 5) == 114 && mc_ub(p, 6) == 101 && mc_ub(p, 7) == 115 && mc_ub(p, 8) == 115 && mc_ub(p, 9) == 45 && mc_ub(p, 10) == 115 && mc_ub(p, 11) == 101 && mc_ub(p, 12) == 108 && mc_ub(p, 13) == 102 && mc_ub(p, 14) == 116 && mc_ub(p, 15) == 101 && mc_ub(p, 16) == 115 && mc_ub(p, 17) == 116 && mc_ub(p, 18) == 0 ? 1 : 0;
 
+/// Checks whether NUL-terminated flag p equals --ingress-list.
 effect(mmap) fn mc_eq_flag_ilist(p:int) -> int =
   mc_ub(p, 0) == 45 && mc_ub(p, 1) == 45 && mc_ub(p, 2) == 105 && mc_ub(p, 3) == 110 && mc_ub(p, 4) == 103 && mc_ub(p, 5) == 114 && mc_ub(p, 6) == 101 && mc_ub(p, 7) == 115 && mc_ub(p, 8) == 115 && mc_ub(p, 9) == 45 && mc_ub(p, 10) == 108 && mc_ub(p, 11) == 105 && mc_ub(p, 12) == 115 && mc_ub(p, 13) == 116 && mc_ub(p, 14) == 0 ? 1 : 0;
 
+/// Checks whether NUL-terminated mode string p matches ru-ingress mode #1.
 effect(mmap) fn mc_eq_im_1(p:int) -> int =
   mc_ub(p, 0) == 99 && mc_ub(p, 1) == 97 && mc_ub(p, 2) == 110 && mc_ub(p, 3) == 111 && mc_ub(p, 4) == 110 && mc_ub(p, 5) == 105 && mc_ub(p, 6) == 99 && mc_ub(p, 7) == 97 && mc_ub(p, 8) == 108 && mc_ub(p, 9) == 45 && mc_ub(p, 10) == 112 && mc_ub(p, 11) == 117 && mc_ub(p, 12) == 98 && mc_ub(p, 13) == 108 && mc_ub(p, 14) == 105 && mc_ub(p, 15) == 99 && mc_ub(p, 16) == 45 && mc_ub(p, 17) == 104 && mc_ub(p, 18) == 101 && mc_ub(p, 19) == 97 && mc_ub(p, 20) == 108 && mc_ub(p, 21) == 116 && mc_ub(p, 22) == 104 && mc_ub(p, 23) == 0 ? 1 : 0;
 
+/// Writes the canonical name of ru-ingress mode #1 into dst.
 effect(mmap) fn mc_im_name_1(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 99) + mc_sb(dst, 1, 97) + mc_sb(dst, 2, 110) + mc_sb(dst, 3, 111) in
   let c1 = mc_sb(dst, 4, 110) + mc_sb(dst, 5, 105) + mc_sb(dst, 6, 99) + mc_sb(dst, 7, 97) in
@@ -441,6 +480,7 @@ effect(mmap) fn mc_im_name_1(dst:int) -> int =
   let c5 = mc_sb(dst, 20, 108) + mc_sb(dst, 21, 116) + mc_sb(dst, 22, 104) + mc_sb(dst, 23, 0) in
   23 + ((c0 + c1 + c2 + c3 + c4 + c5) & 0);
 
+/// Writes the stamp file path of ru-ingress mode #1 into dst.
 effect(mmap) fn mc_im_stamp_1(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 114) + mc_sb(dst, 2, 117) + mc_sb(dst, 3, 110) in
   let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 114) + mc_sb(dst, 6, 117) + mc_sb(dst, 7, 45) in
@@ -457,9 +497,11 @@ effect(mmap) fn mc_im_stamp_1(dst:int) -> int =
   let c12 = mc_sb(dst, 48, 0) in
   48 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12) & 0);
 
+/// Checks whether NUL-terminated mode string p matches ru-ingress mode #2.
 effect(mmap) fn mc_eq_im_2(p:int) -> int =
   mc_ub(p, 0) == 114 && mc_ub(p, 1) == 101 && mc_ub(p, 2) == 97 && mc_ub(p, 3) == 108 && mc_ub(p, 4) == 105 && mc_ub(p, 5) == 116 && mc_ub(p, 6) == 121 && mc_ub(p, 7) == 45 && mc_ub(p, 8) == 117 && mc_ub(p, 9) == 117 && mc_ub(p, 10) == 105 && mc_ub(p, 11) == 100 && mc_ub(p, 12) == 45 && mc_ub(p, 13) == 111 && mc_ub(p, 14) == 98 && mc_ub(p, 15) == 115 && mc_ub(p, 16) == 101 && mc_ub(p, 17) == 114 && mc_ub(p, 18) == 118 && mc_ub(p, 19) == 101 && mc_ub(p, 20) == 0 ? 1 : 0;
 
+/// Writes the canonical name of ru-ingress mode #2 into dst.
 effect(mmap) fn mc_im_name_2(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 114) + mc_sb(dst, 1, 101) + mc_sb(dst, 2, 97) + mc_sb(dst, 3, 108) in
   let c1 = mc_sb(dst, 4, 105) + mc_sb(dst, 5, 116) + mc_sb(dst, 6, 121) + mc_sb(dst, 7, 45) in
@@ -469,6 +511,7 @@ effect(mmap) fn mc_im_name_2(dst:int) -> int =
   let c5 = mc_sb(dst, 20, 0) in
   20 + ((c0 + c1 + c2 + c3 + c4 + c5) & 0);
 
+/// Writes the stamp file path of ru-ingress mode #2 into dst.
 effect(mmap) fn mc_im_stamp_2(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 114) + mc_sb(dst, 2, 117) + mc_sb(dst, 3, 110) in
   let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 114) + mc_sb(dst, 6, 117) + mc_sb(dst, 7, 45) in
@@ -484,9 +527,11 @@ effect(mmap) fn mc_im_stamp_2(dst:int) -> int =
   let c11 = mc_sb(dst, 44, 112) + mc_sb(dst, 45, 0) in
   45 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11) & 0);
 
+/// Checks whether NUL-terminated mode string p matches ru-ingress mode #3.
 effect(mmap) fn mc_eq_im_3(p:int) -> int =
   mc_ub(p, 0) == 120 && mc_ub(p, 1) == 114 && mc_ub(p, 2) == 97 && mc_ub(p, 3) == 121 && mc_ub(p, 4) == 45 && mc_ub(p, 5) == 103 && mc_ub(p, 6) == 101 && mc_ub(p, 7) == 111 && mc_ub(p, 8) == 100 && mc_ub(p, 9) == 97 && mc_ub(p, 10) == 116 && mc_ub(p, 11) == 97 && mc_ub(p, 12) == 45 && mc_ub(p, 13) == 114 && mc_ub(p, 14) == 101 && mc_ub(p, 15) == 102 && mc_ub(p, 16) == 114 && mc_ub(p, 17) == 101 && mc_ub(p, 18) == 115 && mc_ub(p, 19) == 104 && mc_ub(p, 20) == 0 ? 1 : 0;
 
+/// Writes the canonical name of ru-ingress mode #3 into dst.
 effect(mmap) fn mc_im_name_3(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 120) + mc_sb(dst, 1, 114) + mc_sb(dst, 2, 97) + mc_sb(dst, 3, 121) in
   let c1 = mc_sb(dst, 4, 45) + mc_sb(dst, 5, 103) + mc_sb(dst, 6, 101) + mc_sb(dst, 7, 111) in
@@ -496,6 +541,7 @@ effect(mmap) fn mc_im_name_3(dst:int) -> int =
   let c5 = mc_sb(dst, 20, 0) in
   20 + ((c0 + c1 + c2 + c3 + c4 + c5) & 0);
 
+/// Writes the stamp file path of ru-ingress mode #3 into dst.
 effect(mmap) fn mc_im_stamp_3(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 114) + mc_sb(dst, 2, 117) + mc_sb(dst, 3, 110) in
   let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 114) + mc_sb(dst, 6, 117) + mc_sb(dst, 7, 45) in
@@ -511,9 +557,11 @@ effect(mmap) fn mc_im_stamp_3(dst:int) -> int =
   let c11 = mc_sb(dst, 44, 112) + mc_sb(dst, 45, 0) in
   45 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11) & 0);
 
+/// Checks whether NUL-terminated mode string p matches ru-ingress mode #4.
 effect(mmap) fn mc_eq_im_4(p:int) -> int =
   mc_ub(p, 0) == 99 && mc_ub(p, 1) == 108 && mc_ub(p, 2) == 105 && mc_ub(p, 3) == 101 && mc_ub(p, 4) == 110 && mc_ub(p, 5) == 116 && mc_ub(p, 6) == 45 && mc_ub(p, 7) == 112 && mc_ub(p, 8) == 101 && mc_ub(p, 9) == 101 && mc_ub(p, 10) == 114 && mc_ub(p, 11) == 45 && mc_ub(p, 12) == 120 && mc_ub(p, 13) == 114 && mc_ub(p, 14) == 97 && mc_ub(p, 15) == 121 && mc_ub(p, 16) == 45 && mc_ub(p, 17) == 112 && mc_ub(p, 18) == 111 && mc_ub(p, 19) == 108 && mc_ub(p, 20) == 105 && mc_ub(p, 21) == 99 && mc_ub(p, 22) == 121 && mc_ub(p, 23) == 0 ? 1 : 0;
 
+/// Writes the canonical name of ru-ingress mode #4 into dst.
 effect(mmap) fn mc_im_name_4(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 99) + mc_sb(dst, 1, 108) + mc_sb(dst, 2, 105) + mc_sb(dst, 3, 101) in
   let c1 = mc_sb(dst, 4, 110) + mc_sb(dst, 5, 116) + mc_sb(dst, 6, 45) + mc_sb(dst, 7, 112) in
@@ -523,6 +571,7 @@ effect(mmap) fn mc_im_name_4(dst:int) -> int =
   let c5 = mc_sb(dst, 20, 105) + mc_sb(dst, 21, 99) + mc_sb(dst, 22, 121) + mc_sb(dst, 23, 0) in
   23 + ((c0 + c1 + c2 + c3 + c4 + c5) & 0);
 
+/// Writes the stamp file path of ru-ingress mode #4 into dst.
 effect(mmap) fn mc_im_stamp_4(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 114) + mc_sb(dst, 2, 117) + mc_sb(dst, 3, 110) in
   let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 114) + mc_sb(dst, 6, 117) + mc_sb(dst, 7, 45) in
@@ -539,9 +588,11 @@ effect(mmap) fn mc_im_stamp_4(dst:int) -> int =
   let c12 = mc_sb(dst, 48, 0) in
   48 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12) & 0);
 
+/// Checks whether NUL-terminated mode string p matches ru-ingress mode #5.
 effect(mmap) fn mc_eq_im_5(p:int) -> int =
   mc_ub(p, 0) == 103 && mc_ub(p, 1) == 115 && mc_ub(p, 2) == 45 && mc_ub(p, 3) == 99 && mc_ub(p, 4) == 108 && mc_ub(p, 5) == 117 && mc_ub(p, 6) == 115 && mc_ub(p, 7) == 116 && mc_ub(p, 8) == 101 && mc_ub(p, 9) == 114 && mc_ub(p, 10) == 45 && mc_ub(p, 11) == 103 && mc_ub(p, 12) == 117 && mc_ub(p, 13) == 97 && mc_ub(p, 14) == 114 && mc_ub(p, 15) == 100 && mc_ub(p, 16) == 0 ? 1 : 0;
 
+/// Writes the canonical name of ru-ingress mode #5 into dst.
 effect(mmap) fn mc_im_name_5(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 103) + mc_sb(dst, 1, 115) + mc_sb(dst, 2, 45) + mc_sb(dst, 3, 99) in
   let c1 = mc_sb(dst, 4, 108) + mc_sb(dst, 5, 117) + mc_sb(dst, 6, 115) + mc_sb(dst, 7, 116) in
@@ -550,6 +601,7 @@ effect(mmap) fn mc_im_name_5(dst:int) -> int =
   let c4 = mc_sb(dst, 16, 0) in
   16 + ((c0 + c1 + c2 + c3 + c4) & 0);
 
+/// Writes the stamp file path of ru-ingress mode #5 into dst.
 effect(mmap) fn mc_im_stamp_5(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 114) + mc_sb(dst, 2, 117) + mc_sb(dst, 3, 110) in
   let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 114) + mc_sb(dst, 6, 117) + mc_sb(dst, 7, 45) in
@@ -564,9 +616,11 @@ effect(mmap) fn mc_im_stamp_5(dst:int) -> int =
   let c10 = mc_sb(dst, 40, 112) + mc_sb(dst, 41, 0) in
   41 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10) & 0);
 
+/// Checks whether NUL-terminated mode string p matches ru-ingress mode #6.
 effect(mmap) fn mc_eq_im_6(p:int) -> int =
   mc_ub(p, 0) == 99 && mc_ub(p, 1) == 111 && mc_ub(p, 2) == 110 && mc_ub(p, 3) == 116 && mc_ub(p, 4) == 97 && mc_ub(p, 5) == 105 && mc_ub(p, 6) == 110 && mc_ub(p, 7) == 101 && mc_ub(p, 8) == 114 && mc_ub(p, 9) == 45 && mc_ub(p, 10) == 115 && mc_ub(p, 11) == 99 && mc_ub(p, 12) == 97 && mc_ub(p, 13) == 110 && mc_ub(p, 14) == 0 ? 1 : 0;
 
+/// Writes the canonical name of ru-ingress mode #6 into dst.
 effect(mmap) fn mc_im_name_6(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 99) + mc_sb(dst, 1, 111) + mc_sb(dst, 2, 110) + mc_sb(dst, 3, 116) in
   let c1 = mc_sb(dst, 4, 97) + mc_sb(dst, 5, 105) + mc_sb(dst, 6, 110) + mc_sb(dst, 7, 101) in
@@ -574,6 +628,7 @@ effect(mmap) fn mc_im_name_6(dst:int) -> int =
   let c3 = mc_sb(dst, 12, 97) + mc_sb(dst, 13, 110) + mc_sb(dst, 14, 0) in
   14 + ((c0 + c1 + c2 + c3) & 0);
 
+/// Writes the stamp file path of ru-ingress mode #6 into dst.
 effect(mmap) fn mc_im_stamp_6(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 114) + mc_sb(dst, 2, 117) + mc_sb(dst, 3, 110) in
   let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 114) + mc_sb(dst, 6, 117) + mc_sb(dst, 7, 45) in
@@ -587,9 +642,11 @@ effect(mmap) fn mc_im_stamp_6(dst:int) -> int =
   let c9 = mc_sb(dst, 36, 97) + mc_sb(dst, 37, 109) + mc_sb(dst, 38, 112) + mc_sb(dst, 39, 0) in
   39 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9) & 0);
 
+/// Checks whether NUL-terminated mode string p matches ru-ingress mode #7.
 effect(mmap) fn mc_eq_im_7(p:int) -> int =
   mc_ub(p, 0) == 115 && mc_ub(p, 1) == 97 && mc_ub(p, 2) == 102 && mc_ub(p, 3) == 101 && mc_ub(p, 4) == 45 && mc_ub(p, 5) == 99 && mc_ub(p, 6) == 108 && mc_ub(p, 7) == 101 && mc_ub(p, 8) == 97 && mc_ub(p, 9) == 110 && mc_ub(p, 10) == 117 && mc_ub(p, 11) == 112 && mc_ub(p, 12) == 0 ? 1 : 0;
 
+/// Writes the canonical name of ru-ingress mode #7 into dst.
 effect(mmap) fn mc_im_name_7(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 115) + mc_sb(dst, 1, 97) + mc_sb(dst, 2, 102) + mc_sb(dst, 3, 101) in
   let c1 = mc_sb(dst, 4, 45) + mc_sb(dst, 5, 99) + mc_sb(dst, 6, 108) + mc_sb(dst, 7, 101) in
@@ -597,6 +654,7 @@ effect(mmap) fn mc_im_name_7(dst:int) -> int =
   let c3 = mc_sb(dst, 12, 0) in
   12 + ((c0 + c1 + c2 + c3) & 0);
 
+/// Writes the stamp file path of ru-ingress mode #7 into dst.
 effect(mmap) fn mc_im_stamp_7(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 114) + mc_sb(dst, 2, 117) + mc_sb(dst, 3, 110) in
   let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 114) + mc_sb(dst, 6, 117) + mc_sb(dst, 7, 45) in
@@ -610,9 +668,11 @@ effect(mmap) fn mc_im_stamp_7(dst:int) -> int =
   let c9 = mc_sb(dst, 36, 112) + mc_sb(dst, 37, 0) in
   37 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9) & 0);
 
+/// Checks whether NUL-terminated mode string p matches ru-ingress mode #8.
 effect(mmap) fn mc_eq_im_8(p:int) -> int =
   mc_ub(p, 0) == 97 && mc_ub(p, 1) == 117 && mc_ub(p, 2) == 116 && mc_ub(p, 3) == 104 && mc_ub(p, 4) == 45 && mc_ub(p, 5) == 104 && mc_ub(p, 6) == 97 && mc_ub(p, 7) == 45 && mc_ub(p, 8) == 98 && mc_ub(p, 9) == 97 && mc_ub(p, 10) == 99 && mc_ub(p, 11) == 107 && mc_ub(p, 12) == 117 && mc_ub(p, 13) == 112 && mc_ub(p, 14) == 0 ? 1 : 0;
 
+/// Writes the canonical name of ru-ingress mode #8 into dst.
 effect(mmap) fn mc_im_name_8(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 97) + mc_sb(dst, 1, 117) + mc_sb(dst, 2, 116) + mc_sb(dst, 3, 104) in
   let c1 = mc_sb(dst, 4, 45) + mc_sb(dst, 5, 104) + mc_sb(dst, 6, 97) + mc_sb(dst, 7, 45) in
@@ -620,6 +680,7 @@ effect(mmap) fn mc_im_name_8(dst:int) -> int =
   let c3 = mc_sb(dst, 12, 117) + mc_sb(dst, 13, 112) + mc_sb(dst, 14, 0) in
   14 + ((c0 + c1 + c2 + c3) & 0);
 
+/// Writes the stamp file path of ru-ingress mode #8 into dst.
 effect(mmap) fn mc_im_stamp_8(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 114) + mc_sb(dst, 2, 117) + mc_sb(dst, 3, 110) in
   let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 114) + mc_sb(dst, 6, 117) + mc_sb(dst, 7, 45) in
@@ -633,9 +694,11 @@ effect(mmap) fn mc_im_stamp_8(dst:int) -> int =
   let c9 = mc_sb(dst, 36, 97) + mc_sb(dst, 37, 109) + mc_sb(dst, 38, 112) + mc_sb(dst, 39, 0) in
   39 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9) & 0);
 
+/// Checks whether NUL-terminated mode string p matches ru-ingress mode #9.
 effect(mmap) fn mc_eq_im_9(p:int) -> int =
   mc_ub(p, 0) == 102 && mc_ub(p, 1) == 108 && mc_ub(p, 2) == 101 && mc_ub(p, 3) == 101 && mc_ub(p, 4) == 116 && mc_ub(p, 5) == 45 && mc_ub(p, 6) == 100 && mc_ub(p, 7) == 105 && mc_ub(p, 8) == 114 && mc_ub(p, 9) == 101 && mc_ub(p, 10) == 99 && mc_ub(p, 11) == 116 && mc_ub(p, 12) == 45 && mc_ub(p, 13) == 115 && mc_ub(p, 14) == 121 && mc_ub(p, 15) == 110 && mc_ub(p, 16) == 99 && mc_ub(p, 17) == 0 ? 1 : 0;
 
+/// Writes the canonical name of ru-ingress mode #9 into dst.
 effect(mmap) fn mc_im_name_9(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 102) + mc_sb(dst, 1, 108) + mc_sb(dst, 2, 101) + mc_sb(dst, 3, 101) in
   let c1 = mc_sb(dst, 4, 116) + mc_sb(dst, 5, 45) + mc_sb(dst, 6, 100) + mc_sb(dst, 7, 105) in
@@ -644,6 +707,7 @@ effect(mmap) fn mc_im_name_9(dst:int) -> int =
   let c4 = mc_sb(dst, 16, 99) + mc_sb(dst, 17, 0) in
   17 + ((c0 + c1 + c2 + c3 + c4) & 0);
 
+/// Writes the stamp file path of ru-ingress mode #9 into dst.
 effect(mmap) fn mc_im_stamp_9(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 114) + mc_sb(dst, 2, 117) + mc_sb(dst, 3, 110) in
   let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 114) + mc_sb(dst, 6, 117) + mc_sb(dst, 7, 45) in
@@ -658,9 +722,11 @@ effect(mmap) fn mc_im_stamp_9(dst:int) -> int =
   let c10 = mc_sb(dst, 40, 109) + mc_sb(dst, 41, 112) + mc_sb(dst, 42, 0) in
   42 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10) & 0);
 
+/// Checks whether NUL-terminated mode string p matches ru-ingress mode #10.
 effect(mmap) fn mc_eq_im_10(p:int) -> int =
   mc_ub(p, 0) == 112 && mc_ub(p, 1) == 117 && mc_ub(p, 2) == 98 && mc_ub(p, 3) == 108 && mc_ub(p, 4) == 105 && mc_ub(p, 5) == 99 && mc_ub(p, 6) == 45 && mc_ub(p, 7) == 111 && mc_ub(p, 8) == 114 && mc_ub(p, 9) == 105 && mc_ub(p, 10) == 103 && mc_ub(p, 11) == 105 && mc_ub(p, 12) == 110 && mc_ub(p, 13) == 45 && mc_ub(p, 14) == 99 && mc_ub(p, 15) == 101 && mc_ub(p, 16) == 114 && mc_ub(p, 17) == 116 && mc_ub(p, 18) == 45 && mc_ub(p, 19) == 115 && mc_ub(p, 20) == 121 && mc_ub(p, 21) == 110 && mc_ub(p, 22) == 99 && mc_ub(p, 23) == 0 ? 1 : 0;
 
+/// Writes the canonical name of ru-ingress mode #10 into dst.
 effect(mmap) fn mc_im_name_10(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 112) + mc_sb(dst, 1, 117) + mc_sb(dst, 2, 98) + mc_sb(dst, 3, 108) in
   let c1 = mc_sb(dst, 4, 105) + mc_sb(dst, 5, 99) + mc_sb(dst, 6, 45) + mc_sb(dst, 7, 111) in
@@ -670,6 +736,7 @@ effect(mmap) fn mc_im_name_10(dst:int) -> int =
   let c5 = mc_sb(dst, 20, 121) + mc_sb(dst, 21, 110) + mc_sb(dst, 22, 99) + mc_sb(dst, 23, 0) in
   23 + ((c0 + c1 + c2 + c3 + c4 + c5) & 0);
 
+/// Writes the stamp file path of ru-ingress mode #10 into dst.
 effect(mmap) fn mc_im_stamp_10(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 114) + mc_sb(dst, 2, 117) + mc_sb(dst, 3, 110) in
   let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 114) + mc_sb(dst, 6, 117) + mc_sb(dst, 7, 45) in
@@ -686,9 +753,11 @@ effect(mmap) fn mc_im_stamp_10(dst:int) -> int =
   let c12 = mc_sb(dst, 48, 0) in
   48 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12) & 0);
 
+/// Checks whether NUL-terminated mode string p matches ru-ingress mode #11.
 effect(mmap) fn mc_eq_im_11(p:int) -> int =
   mc_ub(p, 0) == 114 && mc_ub(p, 1) == 117 && mc_ub(p, 2) == 45 && mc_ub(p, 3) == 114 && mc_ub(p, 4) == 101 && mc_ub(p, 5) == 115 && mc_ub(p, 6) == 111 && mc_ub(p, 7) == 117 && mc_ub(p, 8) == 114 && mc_ub(p, 9) == 99 && mc_ub(p, 10) == 101 && mc_ub(p, 11) == 45 && mc_ub(p, 12) == 112 && mc_ub(p, 13) == 111 && mc_ub(p, 14) == 108 && mc_ub(p, 15) == 105 && mc_ub(p, 16) == 99 && mc_ub(p, 17) == 121 && mc_ub(p, 18) == 45 && mc_ub(p, 19) == 103 && mc_ub(p, 20) == 117 && mc_ub(p, 21) == 97 && mc_ub(p, 22) == 114 && mc_ub(p, 23) == 100 && mc_ub(p, 24) == 0 ? 1 : 0;
 
+/// Writes the canonical name of ru-ingress mode #11 into dst.
 effect(mmap) fn mc_im_name_11(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 114) + mc_sb(dst, 1, 117) + mc_sb(dst, 2, 45) + mc_sb(dst, 3, 114) in
   let c1 = mc_sb(dst, 4, 101) + mc_sb(dst, 5, 115) + mc_sb(dst, 6, 111) + mc_sb(dst, 7, 117) in
@@ -699,6 +768,7 @@ effect(mmap) fn mc_im_name_11(dst:int) -> int =
   let c6 = mc_sb(dst, 24, 0) in
   24 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6) & 0);
 
+/// Writes the stamp file path of ru-ingress mode #11 into dst.
 effect(mmap) fn mc_im_stamp_11(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 114) + mc_sb(dst, 2, 117) + mc_sb(dst, 3, 110) in
   let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 114) + mc_sb(dst, 6, 117) + mc_sb(dst, 7, 45) in
@@ -715,9 +785,11 @@ effect(mmap) fn mc_im_stamp_11(dst:int) -> int =
   let c12 = mc_sb(dst, 48, 112) + mc_sb(dst, 49, 0) in
   49 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12) & 0);
 
+/// Checks whether NUL-terminated mode string p matches ru-ingress mode #12.
 effect(mmap) fn mc_eq_im_12(p:int) -> int =
   mc_ub(p, 0) == 118 && mc_ub(p, 1) == 112 && mc_ub(p, 2) == 110 && mc_ub(p, 3) == 45 && mc_ub(p, 4) == 100 && mc_ub(p, 5) == 111 && mc_ub(p, 6) == 109 && mc_ub(p, 7) == 97 && mc_ub(p, 8) == 105 && mc_ub(p, 9) == 110 && mc_ub(p, 10) == 45 && mc_ub(p, 11) == 116 && mc_ub(p, 12) == 108 && mc_ub(p, 13) == 115 && mc_ub(p, 14) == 0 ? 1 : 0;
 
+/// Writes the canonical name of ru-ingress mode #12 into dst.
 effect(mmap) fn mc_im_name_12(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 118) + mc_sb(dst, 1, 112) + mc_sb(dst, 2, 110) + mc_sb(dst, 3, 45) in
   let c1 = mc_sb(dst, 4, 100) + mc_sb(dst, 5, 111) + mc_sb(dst, 6, 109) + mc_sb(dst, 7, 97) in
@@ -725,6 +797,7 @@ effect(mmap) fn mc_im_name_12(dst:int) -> int =
   let c3 = mc_sb(dst, 12, 108) + mc_sb(dst, 13, 115) + mc_sb(dst, 14, 0) in
   14 + ((c0 + c1 + c2 + c3) & 0);
 
+/// Writes the stamp file path of ru-ingress mode #12 into dst.
 effect(mmap) fn mc_im_stamp_12(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 114) + mc_sb(dst, 2, 117) + mc_sb(dst, 3, 110) in
   let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 114) + mc_sb(dst, 6, 117) + mc_sb(dst, 7, 45) in
@@ -738,6 +811,7 @@ effect(mmap) fn mc_im_stamp_12(dst:int) -> int =
   let c9 = mc_sb(dst, 36, 97) + mc_sb(dst, 37, 109) + mc_sb(dst, 38, 112) + mc_sb(dst, 39, 0) in
   39 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9) & 0);
 
+/// Writes the unknown ru-ingress mode error line into dst.
 effect(mmap) fn mc_im_err_unknown(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 69) + mc_sb(dst, 1, 82) + mc_sb(dst, 2, 82) + mc_sb(dst, 3, 32) in
   let c1 = mc_sb(dst, 4, 117) + mc_sb(dst, 5, 110) + mc_sb(dst, 6, 107) + mc_sb(dst, 7, 110) in
@@ -746,6 +820,7 @@ effect(mmap) fn mc_im_err_unknown(dst:int) -> int =
   let c4 = mc_sb(dst, 16, 10) + mc_sb(dst, 17, 0) in
   17 + ((c0 + c1 + c2 + c3 + c4) & 0);
 
+/// Writes the Stage 1 ru-ingress selftest success banner into dst.
 effect(mmap) fn mc_im_selftest_ok(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 83) + mc_sb(dst, 1, 69) + mc_sb(dst, 2, 76) + mc_sb(dst, 3, 70) in
   let c1 = mc_sb(dst, 4, 84) + mc_sb(dst, 5, 69) + mc_sb(dst, 6, 83) + mc_sb(dst, 7, 84) in
@@ -764,6 +839,7 @@ effect(mmap) fn mc_im_selftest_ok(dst:int) -> int =
   let c14 = mc_sb(dst, 56, 49) + mc_sb(dst, 57, 50) + mc_sb(dst, 58, 10) + mc_sb(dst, 59, 0) in
   59 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14) & 0);
 
+/// Writes the Stage 1 ru-ingress dry-run success line into dst.
 effect(mmap) fn mc_im_dryrun_ok(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 68) + mc_sb(dst, 1, 82) + mc_sb(dst, 2, 89) + mc_sb(dst, 3, 82) in
   let c1 = mc_sb(dst, 4, 85) + mc_sb(dst, 5, 78) + mc_sb(dst, 6, 95) + mc_sb(dst, 7, 79) in
@@ -775,6 +851,7 @@ effect(mmap) fn mc_im_dryrun_ok(dst:int) -> int =
   let c7 = mc_sb(dst, 28, 0) in
   28 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) & 0);
 
+/// Writes the newline-separated list of Stage 1 ru-ingress modes into dst.
 effect(mmap) fn mc_im_list_msg(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 99) + mc_sb(dst, 1, 97) + mc_sb(dst, 2, 110) + mc_sb(dst, 3, 111) in
   let c1 = mc_sb(dst, 4, 110) + mc_sb(dst, 5, 105) + mc_sb(dst, 6, 99) + mc_sb(dst, 7, 97) in
@@ -837,6 +914,7 @@ effect(mmap) fn mc_im_list_msg(dst:int) -> int =
   let c58 = mc_sb(dst, 232, 0) in
   232 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20 + c21 + c22 + c23 + c24 + c25 + c26 + c27 + c28 + c29 + c30 + c31 + c32 + c33 + c34 + c35 + c36 + c37 + c38 + c39 + c40 + c41 + c42 + c43 + c44 + c45 + c46 + c47 + c48 + c49 + c50 + c51 + c52 + c53 + c54 + c55 + c56 + c57 + c58) & 0);
 
+/// Writes invalid-mode prefix test fixture canonical-public-health-x into dst.
 effect(mmap) fn mc_im_bad_prefix(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 99) + mc_sb(dst, 1, 97) + mc_sb(dst, 2, 110) + mc_sb(dst, 3, 111) in
   let c1 = mc_sb(dst, 4, 110) + mc_sb(dst, 5, 105) + mc_sb(dst, 6, 99) + mc_sb(dst, 7, 97) in
@@ -847,6 +925,7 @@ effect(mmap) fn mc_im_bad_prefix(dst:int) -> int =
   let c6 = mc_sb(dst, 24, 120) + mc_sb(dst, 25, 0) in
   25 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6) & 0);
 
+/// Writes unknown-mode test fixture nonexistent-mode into dst.
 effect(mmap) fn mc_im_bad_unknown(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 110) + mc_sb(dst, 1, 111) + mc_sb(dst, 2, 110) + mc_sb(dst, 3, 101) in
   let c1 = mc_sb(dst, 4, 120) + mc_sb(dst, 5, 105) + mc_sb(dst, 6, 115) + mc_sb(dst, 7, 116) in
@@ -855,12 +934,14 @@ effect(mmap) fn mc_im_bad_unknown(dst:int) -> int =
   let c4 = mc_sb(dst, 16, 0) in
   16 + ((c0 + c1 + c2 + c3 + c4) & 0);
 
+/// Writes malformed-digits test fixture 123abc into dst.
 effect(mmap) fn mc_im_bad_digits(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 49) + mc_sb(dst, 1, 50) + mc_sb(dst, 2, 51) + mc_sb(dst, 3, 97) in
   let c1 = mc_sb(dst, 4, 98) + mc_sb(dst, 5, 99) + mc_sb(dst, 6, 0) in
   6 + ((c0 + c1) & 0);
 
 
+/// Maps a NUL-terminated ru-ingress mode name to its numeric id (1..12 or 0).
 effect(mmap) fn mc_ingress_mode_id(p:int) -> int =
   mc_eq_im_1(p) == 1 ? 1 :
   mc_eq_im_2(p) == 1 ? 2 :
@@ -875,11 +956,13 @@ effect(mmap) fn mc_ingress_mode_id(p:int) -> int =
   mc_eq_im_11(p) == 1 ? 11 :
   mc_eq_im_12(p) == 1 ? 12 : 0;
 
+/// Returns the minimum stamp TTL in seconds for ru-ingress mode id.
 effect(mmap) fn mc_ingress_ttl(mid:int) -> int =
   mid == 1 ? 300 : mid == 2 ? 300 : mid == 3 ? 1800 : mid == 4 ? 300 :
   mid == 5 ? 300 : mid == 6 ? 1800 : mid == 7 ? 1800 : mid == 8 ? 82800 :
   mid == 9 ? 1800 : mid == 10 ? 1800 : mid == 11 ? 300 : mid == 12 ? 82800 : 0;
 
+/// Writes the /run/ru-ingress-gs/*.stamp path for mode id into dst.
 effect(mmap) fn mc_im_fill_stamp(dst:int, mid:int) -> int =
   mid == 1 ? mc_im_stamp_1(dst) : mid == 2 ? mc_im_stamp_2(dst) :
   mid == 3 ? mc_im_stamp_3(dst) : mid == 4 ? mc_im_stamp_4(dst) :
@@ -888,6 +971,7 @@ effect(mmap) fn mc_im_fill_stamp(dst:int, mid:int) -> int =
   mid == 9 ? mc_im_stamp_9(dst) : mid == 10 ? mc_im_stamp_10(dst) :
   mid == 11 ? mc_im_stamp_11(dst) : mid == 12 ? mc_im_stamp_12(dst) : 0;
 
+/// Emits one reversed base-10 digit during unsigned 64-bit integer formatting.
 effect(mmap) fn mc_fmt_u64_step(acc:int, i:int, cfg:int) -> int =
   let pos = acc & 63 in
   let v = acc >> 6 in
@@ -898,12 +982,14 @@ effect(mmap) fn mc_fmt_u64_step(acc:int, i:int, cfg:int) -> int =
     ((q << 6) | (pos + 1 + (u & 0)))
   );
 
+/// Swaps one byte pair while reversing formatted digits in place.
 effect(mmap) fn mc_rev_step(acc:int, i:int, cfg:int) -> int =
   let src = cfg in
   let dst = cfg + 256 in
   let u = mc_sb(dst, i, mc_ub(src, acc - 1 - i)) in
   acc + (u & 0);
 
+/// Formats unsigned 64-bit integer v as decimal ASCII into dst.
 effect(mmap) fn mc_fmt_u64(v:int, tmp:int, dst:int) -> int =
   let vv = v < 0 ? 0 : v in
   let st = iterate(mc_fmt_u64_step, 20, vv << 6, tmp) in
@@ -912,6 +998,7 @@ effect(mmap) fn mc_fmt_u64(v:int, tmp:int, dst:int) -> int =
   let z = mc_sb(dst, n, 0) in
   n + ((u + z) & 0);
 
+/// Accumulates one decimal digit while parsing an unsigned 64-bit integer.
 effect(mmap) fn mc_parse_u64_step(acc:int, i:int, cfg:int) -> int =
   acc < 0 ? acc : (
     let c = mc_ub(cfg, i) in
@@ -920,6 +1007,7 @@ effect(mmap) fn mc_parse_u64_step(acc:int, i:int, cfg:int) -> int =
     acc * 10 + (c - 48)
   );
 
+/// Parses a decimal ASCII unsigned 64-bit integer of length n from buf.
 effect(mmap) fn mc_parse_u64(b:int, n:int) -> int =
   n <= 0 ? (0 - 1) : (
     let c0 = mc_ub(b, 0) in
@@ -930,6 +1018,7 @@ effect(mmap) fn mc_parse_u64(b:int, n:int) -> int =
     )
   );
 
+/// Reads the persisted timestamp from the mode stamp file, returning 0 on miss.
 effect(mmap, openat, read, close, fs_ro) fn mc_read_stamp(path_ptr:int, buf:int) -> int =
   let fd = sys_openat(0 - 100, path_ptr, 131072, 0) in
   fd < 0 ? (0 - 1) : (
@@ -938,6 +1027,7 @@ effect(mmap, openat, read, close, fs_ro) fn mc_read_stamp(path_ptr:int, buf:int)
     n <= 0 ? (0 - 1) : mc_parse_u64(buf, n)
   );
 
+/// Persists the current timestamp into the mode stamp file.
 effect(mmap, openat, write, close, fs_rw) fn mc_write_stamp(path_ptr:int, ts:int, tmp:int, dst:int) -> int =
   let n = mc_fmt_u64(ts, tmp, tmp + 256) in
   let u = mc_sb(dst, n, 10) in
@@ -948,18 +1038,23 @@ effect(mmap, openat, write, close, fs_rw) fn mc_write_stamp(path_ptr:int, ts:int
     w == n + 1 ? 0 : (0 - 1)
   );
 
+/// Checks a single ru-ingress mode id match in selftest.
 effect(mmap) fn mc_chk_im(b:int, mid:int, nlen:int) -> int =
   mc_ingress_mode_id(b) == mid && mc_ingress_ttl(mid) > 0 && nlen > 0 ? 0 : 1;
 
+/// Checks whether mode string p equals tcpmss-clamp.
 effect(mmap) fn mc_eq_s2_tcpmss(p:int) -> int =
   mc_ub(p, 0) == 116 && mc_ub(p, 1) == 99 && mc_ub(p, 2) == 112 && mc_ub(p, 3) == 109 && mc_ub(p, 4) == 115 && mc_ub(p, 5) == 115 && mc_ub(p, 6) == 45 && mc_ub(p, 7) == 99 && mc_ub(p, 8) == 108 && mc_ub(p, 9) == 97 && mc_ub(p, 10) == 109 && mc_ub(p, 11) == 112 && mc_ub(p, 12) == 0 ? 1 : 0;
 
+/// Checks whether mode string p equals wg-guard.
 effect(mmap) fn mc_eq_s2_wgguard(p:int) -> int =
   mc_ub(p, 0) == 119 && mc_ub(p, 1) == 103 && mc_ub(p, 2) == 45 && mc_ub(p, 3) == 103 && mc_ub(p, 4) == 117 && mc_ub(p, 5) == 97 && mc_ub(p, 6) == 114 && mc_ub(p, 7) == 100 && mc_ub(p, 8) == 0 ? 1 : 0;
 
+/// Checks whether mode string p equals telephony-nat.
 effect(mmap) fn mc_eq_s2_telnat(p:int) -> int =
   mc_ub(p, 0) == 116 && mc_ub(p, 1) == 101 && mc_ub(p, 2) == 108 && mc_ub(p, 3) == 101 && mc_ub(p, 4) == 112 && mc_ub(p, 5) == 104 && mc_ub(p, 6) == 111 && mc_ub(p, 7) == 110 && mc_ub(p, 8) == 121 && mc_ub(p, 9) == 45 && mc_ub(p, 10) == 110 && mc_ub(p, 11) == 97 && mc_ub(p, 12) == 116 && mc_ub(p, 13) == 0 ? 1 : 0;
 
+/// Writes the Stage 2 DRY_RUN output line for tcpmss-clamp into dst.
 effect(mmap) fn mc_s2_out_tcpmss(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 68) + mc_sb(dst, 1, 82) + mc_sb(dst, 2, 89) + mc_sb(dst, 3, 95) in
   let c1 = mc_sb(dst, 4, 82) + mc_sb(dst, 5, 85) + mc_sb(dst, 6, 78) + mc_sb(dst, 7, 32) in
@@ -976,6 +1071,7 @@ effect(mmap) fn mc_s2_out_tcpmss(dst:int) -> int =
   let c12 = mc_sb(dst, 47, 0) in
   47 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12) & 0);
 
+/// Writes the Stage 2 DRY_RUN output line for wg-guard into dst.
 effect(mmap) fn mc_s2_out_wgguard(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 68) + mc_sb(dst, 1, 82) + mc_sb(dst, 2, 89) + mc_sb(dst, 3, 95) in
   let c1 = mc_sb(dst, 4, 82) + mc_sb(dst, 5, 85) + mc_sb(dst, 6, 78) + mc_sb(dst, 7, 32) in
@@ -998,6 +1094,7 @@ effect(mmap) fn mc_s2_out_wgguard(dst:int) -> int =
   let c18 = mc_sb(dst, 69, 0) in
   69 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18) & 0);
 
+/// Writes the Stage 2 DRY_RUN output line for telephony-nat into dst.
 effect(mmap) fn mc_s2_out_telnat(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 68) + mc_sb(dst, 1, 82) + mc_sb(dst, 2, 89) + mc_sb(dst, 3, 95) in
   let c1 = mc_sb(dst, 4, 82) + mc_sb(dst, 5, 85) + mc_sb(dst, 6, 78) + mc_sb(dst, 7, 32) in
@@ -1022,6 +1119,7 @@ effect(mmap) fn mc_s2_out_telnat(dst:int) -> int =
   let c20 = mc_sb(dst, 80, 0) in
   80 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20) & 0);
 
+/// Writes the Stage 2 wg-guard JSON test fixture into dst.
 effect(mmap) fn mc_s2_fix_wg(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 123) + mc_sb(dst, 1, 34) + mc_sb(dst, 2, 116) + mc_sb(dst, 3, 114) in
   let c1 = mc_sb(dst, 4, 97) + mc_sb(dst, 5, 110) + mc_sb(dst, 6, 115) + mc_sb(dst, 7, 105) in
@@ -1044,6 +1142,7 @@ effect(mmap) fn mc_s2_fix_wg(dst:int) -> int =
   let c18 = mc_sb(dst, 69, 0) in
   69 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18) & 0);
 
+/// Writes the Stage 2 key-value config test fixture into dst.
 effect(mmap) fn mc_s2_fix_kv(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 35) + mc_sb(dst, 1, 32) + mc_sb(dst, 2, 99) + mc_sb(dst, 3, 111) in
   let c1 = mc_sb(dst, 4, 109) + mc_sb(dst, 5, 109) + mc_sb(dst, 6, 101) + mc_sb(dst, 7, 110) in
@@ -1062,6 +1161,7 @@ effect(mmap) fn mc_s2_fix_kv(dst:int) -> int =
   let c14 = mc_sb(dst, 53, 0) in
   53 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14) & 0);
 
+/// Writes the Stage 2 ip-route device test fixture into dst.
 effect(mmap) fn mc_s2_fix_dev(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 100) + mc_sb(dst, 1, 101) + mc_sb(dst, 2, 102) + mc_sb(dst, 3, 97) in
   let c1 = mc_sb(dst, 4, 117) + mc_sb(dst, 5, 108) + mc_sb(dst, 6, 116) + mc_sb(dst, 7, 32) in
@@ -1077,6 +1177,7 @@ effect(mmap) fn mc_s2_fix_dev(dst:int) -> int =
   let c11 = mc_sb(dst, 42, 0) in
   42 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11) & 0);
 
+/// Writes the Stage 2 nftables handle test fixture into dst.
 effect(mmap) fn mc_s2_fix_nft(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 117) + mc_sb(dst, 1, 100) + mc_sb(dst, 2, 112) + mc_sb(dst, 3, 32) in
   let c1 = mc_sb(dst, 4, 100) + mc_sb(dst, 5, 112) + mc_sb(dst, 6, 111) + mc_sb(dst, 7, 114) in
@@ -1101,6 +1202,7 @@ effect(mmap) fn mc_s2_fix_nft(dst:int) -> int =
   let c20 = mc_sb(dst, 77, 0) in
   77 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20) & 0);
 
+/// Writes JSON key transit_port into dst.
 effect(mmap) fn mc_s2_key_tport(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 116) + mc_sb(dst, 1, 114) + mc_sb(dst, 2, 97) + mc_sb(dst, 3, 110) in
   let c1 = mc_sb(dst, 4, 115) + mc_sb(dst, 5, 105) + mc_sb(dst, 6, 116) + mc_sb(dst, 7, 95) in
@@ -1108,6 +1210,7 @@ effect(mmap) fn mc_s2_key_tport(dst:int) -> int =
   let c3 = mc_sb(dst, 12, 0) in
   12 + ((c0 + c1 + c2 + c3) & 0);
 
+/// Writes JSON key stale_exits into dst.
 effect(mmap) fn mc_s2_key_sexits(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 115) + mc_sb(dst, 1, 116) + mc_sb(dst, 2, 97) + mc_sb(dst, 3, 108) in
   let c1 = mc_sb(dst, 4, 101) + mc_sb(dst, 5, 95) + mc_sb(dst, 6, 101) + mc_sb(dst, 7, 120) in
@@ -1115,6 +1218,7 @@ effect(mmap) fn mc_s2_key_sexits(dst:int) -> int =
   let c3 = mc_sb(dst, 11, 0) in
   11 + ((c0 + c1 + c2 + c3) & 0);
 
+/// Writes KV key TEL_TARGET into dst.
 effect(mmap) fn mc_s2_key_telt(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 84) + mc_sb(dst, 1, 69) + mc_sb(dst, 2, 76) + mc_sb(dst, 3, 95) in
   let c1 = mc_sb(dst, 4, 84) + mc_sb(dst, 5, 65) + mc_sb(dst, 6, 82) + mc_sb(dst, 7, 71) in
@@ -1122,22 +1226,26 @@ effect(mmap) fn mc_s2_key_telt(dst:int) -> int =
   let c3 = mc_sb(dst, 10, 0) in
   10 + ((c0 + c1 + c2 + c3) & 0);
 
+/// Writes route delimiter ' dev ' into dst.
 effect(mmap) fn mc_s2_key_dev(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 32) + mc_sb(dst, 1, 100) + mc_sb(dst, 2, 101) + mc_sb(dst, 3, 118) in
   let c1 = mc_sb(dst, 4, 32) in
   let c2 = mc_sb(dst, 5, 0) in
   5 + ((c0 + c1 + c2) & 0);
 
+/// Writes nftables keyword dnat into dst.
 effect(mmap) fn mc_s2_key_dnat(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 100) + mc_sb(dst, 1, 110) + mc_sb(dst, 2, 97) + mc_sb(dst, 3, 116) in
   let c1 = mc_sb(dst, 4, 0) in
   4 + ((c0 + c1) & 0);
 
+/// Writes port literal 5060 into dst.
 effect(mmap) fn mc_s2_key_5060(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 53) + mc_sb(dst, 1, 48) + mc_sb(dst, 2, 54) + mc_sb(dst, 3, 48) in
   let c1 = mc_sb(dst, 4, 0) in
   4 + ((c0 + c1) & 0);
 
+/// Writes nftables handle prefix '# handle ' into dst.
 effect(mmap) fn mc_s2_key_hdl(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 35) + mc_sb(dst, 1, 32) + mc_sb(dst, 2, 104) + mc_sb(dst, 3, 97) in
   let c1 = mc_sb(dst, 4, 110) + mc_sb(dst, 5, 100) + mc_sb(dst, 6, 108) + mc_sb(dst, 7, 101) in
@@ -1145,12 +1253,14 @@ effect(mmap) fn mc_s2_key_hdl(dst:int) -> int =
   let c3 = mc_sb(dst, 9, 0) in
   9 + ((c0 + c1 + c2 + c3) & 0);
 
+/// Writes expected wg-guard port fixture 51820 into dst.
 effect(mmap) fn mc_s2_exp_51820(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 53) + mc_sb(dst, 1, 49) + mc_sb(dst, 2, 56) + mc_sb(dst, 3, 50) in
   let c1 = mc_sb(dst, 4, 48) in
   let c2 = mc_sb(dst, 5, 0) in
   5 + ((c0 + c1 + c2) & 0);
 
+/// Writes expected TEL_TARGET fixture 10.66.0.20 into dst.
 effect(mmap) fn mc_s2_exp_telt(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 49) + mc_sb(dst, 1, 48) + mc_sb(dst, 2, 46) + mc_sb(dst, 3, 54) in
   let c1 = mc_sb(dst, 4, 54) + mc_sb(dst, 5, 46) + mc_sb(dst, 6, 48) + mc_sb(dst, 7, 46) in
@@ -1158,16 +1268,19 @@ effect(mmap) fn mc_s2_exp_telt(dst:int) -> int =
   let c3 = mc_sb(dst, 10, 0) in
   10 + ((c0 + c1 + c2 + c3) & 0);
 
+/// Writes expected route device fixture ens3 into dst.
 effect(mmap) fn mc_s2_exp_ens3(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 101) + mc_sb(dst, 1, 110) + mc_sb(dst, 2, 115) + mc_sb(dst, 3, 51) in
   let c1 = mc_sb(dst, 4, 0) in
   4 + ((c0 + c1) & 0);
 
+/// Writes expected nftables handle fixture 42 into dst.
 effect(mmap) fn mc_s2_exp_42(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 52) + mc_sb(dst, 1, 50) in
   let c1 = mc_sb(dst, 2, 0) in
   2 + ((c0 + c1) & 0);
 
+/// Writes the Stage 2 ru-ingress selftest success banner into dst.
 effect(mmap) fn mc_s2_st_ok(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 83) + mc_sb(dst, 1, 69) + mc_sb(dst, 2, 76) + mc_sb(dst, 3, 70) in
   let c1 = mc_sb(dst, 4, 84) + mc_sb(dst, 5, 69) + mc_sb(dst, 6, 83) + mc_sb(dst, 7, 84) in
@@ -1191,6 +1304,7 @@ effect(mmap) fn mc_s2_st_ok(dst:int) -> int =
   let c19 = mc_sb(dst, 74, 0) in
   74 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19) & 0);
 
+/// Compares one byte pair of two NUL-terminated strings in an iterate step.
 effect(mmap) fn mc_cstr_eq_step(acc:int, i:int, cfg:int) -> int =
   acc != 0 ? acc : (
     let a = mc_u64(cfg, 0) in
@@ -1200,14 +1314,17 @@ effect(mmap) fn mc_cstr_eq_step(acc:int, i:int, cfg:int) -> int =
     ca != cb ? (0 - 1) : ca == 0 ? 1 : 0
   );
 
+/// Compares two NUL-terminated C strings for exact equality.
 effect(mmap) fn mc_cstr_eq(a:int, b:int, cfg:int) -> int =
   let u0 = mc_put64(cfg, 0, a) in
   let u1 = mc_put64(cfg, 8, b) in
   let r = iterate(mc_cstr_eq_step, 128, (u0 + u1) & 0, cfg) in
   r == 1 ? 1 : 0;
 
+/// Returns 1 if ASCII byte c is a decimal digit ('0'..'9'), else 0.
 effect(mmap) fn mc_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 
+/// Advances IPv4 dotted-quad validation by one character.
 effect(mmap) fn mc_ipv4_step(acc:int, i:int, p:int) -> int =
   acc < 0 ? acc : (
     let oct = acc & 7 in
@@ -1222,6 +1339,7 @@ effect(mmap) fn mc_ipv4_step(acc:int, i:int, p:int) -> int =
     ) : (0 - 1)
   );
 
+/// Validates that len bytes at p form a syntactically valid dotted-quad IPv4 address.
 effect(mmap) fn mc_is_valid_ipv4(p:int, len:int) -> int =
   (len < 7 || len > 15) ? 0 : (
     let r = iterate(mc_ipv4_step, len, 0, p) in
@@ -1229,6 +1347,7 @@ effect(mmap) fn mc_is_valid_ipv4(p:int, len:int) -> int =
     r == (0 - 1) ? 0 : ((st & 7) == 3 && ((st >> 3) & 7) > 0 && (st >> 6) <= 255) ? 1 : 0
   );
 
+/// Compares one byte during fixed-position substring matching.
 effect(mmap) fn mc_match_at_step(acc:int, i:int, cfg:int) -> int =
   acc != 1 ? acc : (
     let hay = mc_u64(cfg, 0) in
@@ -1236,11 +1355,13 @@ effect(mmap) fn mc_match_at_step(acc:int, i:int, cfg:int) -> int =
     mc_ub(hay, i) == mc_ub(ndl, i) ? 1 : 0
   );
 
+/// Checks whether ndl of length nlen matches at the start of hay.
 effect(mmap) fn mc_match_at(hay:int, ndl:int, nlen:int, cfg:int) -> int =
   let u0 = mc_put64(cfg, 0, hay) in
   let u1 = mc_put64(cfg, 8, ndl) in
   iterate(mc_match_at_step, nlen, 1 + ((u0 + u1) & 0), cfg);
 
+/// Advances substring search by one offset in hay.
 effect(mmap) fn mc_find_sub_step(acc:int, i:int, cfg:int) -> int =
   acc >= 0 ? acc : (
     let hay = mc_u64(cfg, 16) in
@@ -1249,6 +1370,7 @@ effect(mmap) fn mc_find_sub_step(acc:int, i:int, cfg:int) -> int =
     mc_match_at(hay + i, ndl, nlen, cfg) == 1 ? i : (0 - 1)
   );
 
+/// Finds the first occurrence of ndl (nlen) inside hay (hlen), or -1.
 effect(mmap) fn mc_find_sub(hay:int, hlen:int, ndl:int, nlen:int, cfg:int) -> int =
   (nlen <= 0 || hlen < nlen) ? (0 - 1) : (
     let u0 = mc_put64(cfg, 16, hay) in
@@ -1258,6 +1380,7 @@ effect(mmap) fn mc_find_sub(hay:int, hlen:int, ndl:int, nlen:int, cfg:int) -> in
     iterate(mc_find_sub_step, lim > 256 ? 256 : lim, (0 - 1) + ((u0 + u1 + u2) & 0), cfg)
   );
 
+/// Copies one contiguous ASCII digit byte into dst.
 effect(mmap) fn mc_copy_digits_step(acc:int, i:int, cfg:int) -> int =
   acc < 0 ? acc : (
     let src = mc_u64(cfg, 0) in
@@ -1266,6 +1389,7 @@ effect(mmap) fn mc_copy_digits_step(acc:int, i:int, cfg:int) -> int =
     mc_is_digit(c) == 1 ? (let u = mc_sb(dst, acc, c) in acc + 1 + (u & 0)) : (0 - 2 - acc)
   );
 
+/// Copies up to maxn leading decimal digits from src to dst and NUL-terminates.
 effect(mmap) fn mc_copy_digits(src:int, dst:int, maxn:int, cfg:int) -> int =
   let u0 = mc_put64(cfg, 0, src) in
   let u1 = mc_put64(cfg, 8, dst) in
@@ -1274,16 +1398,19 @@ effect(mmap) fn mc_copy_digits(src:int, dst:int, maxn:int, cfg:int) -> int =
   let z = mc_sb(dst, n, 0) in
   n + (z & 0);
 
+/// Skips one JSON/KV separator byte (space, tab, colon, or quote).
 effect(mmap) fn mc_skip_sep_step(acc:int, i:int, src:int) -> int =
   acc < 0 ? acc : (
     let c = mc_ub(src, i) in
     (c == 32 || c == 9 || c == 10 || c == 13 || c == 58 || c == 34) ? (acc + 1) : (0 - 2 - acc)
   );
 
+/// Returns the offset of the first non-separator byte within maxn bytes of src.
 effect(mmap) fn mc_skip_sep(src:int, maxn:int) -> int =
   let r = iterate(mc_skip_sep_step, maxn, 0, src) in
   r < (0 - 1) ? (0 - 2 - r) : r;
 
+/// Copies one token byte until whitespace or delimiter.
 effect(mmap) fn mc_copy_tok_step(acc:int, i:int, cfg:int) -> int =
   acc < 0 ? acc : (
     let src = mc_u64(cfg, 0) in
@@ -1293,6 +1420,7 @@ effect(mmap) fn mc_copy_tok_step(acc:int, i:int, cfg:int) -> int =
     (let u = mc_sb(dst, acc, c) in acc + 1 + (u & 0))
   );
 
+/// Copies up to maxn token bytes from src to dst and NUL-terminates.
 effect(mmap) fn mc_copy_tok(src:int, dst:int, maxn:int, cfg:int) -> int =
   let u0 = mc_put64(cfg, 0, src) in
   let u1 = mc_put64(cfg, 8, dst) in
@@ -1301,6 +1429,7 @@ effect(mmap) fn mc_copy_tok(src:int, dst:int, maxn:int, cfg:int) -> int =
   let z = mc_sb(dst, n, 0) in
   n + (z & 0);
 
+/// Scans one byte while counting valid IPv4 entries in stale_exits.
 effect(mmap) fn mc_wg_count_step(acc:int, i:int, cfg:int) -> int =
   let st = acc & 3 in
   let pos = (acc >> 2) & 63 in
@@ -1324,6 +1453,7 @@ effect(mmap) fn mc_wg_count_step(acc:int, i:int, cfg:int) -> int =
     )
   );
 
+/// Parses transit_port and valid stale_exits count from a wg-guard JSON payload.
 effect(mmap) fn mc_parse_wg_guard_json(json:int, jlen:int, key_p:int, key_e:int, port_out:int, tmp:int, cfg:int) -> int =
   let tp = mc_find_sub(json, jlen, key_p, 12, cfg) in
   let pskip = tp >= 0 ? mc_skip_sep(json + tp + 13, 16) : 0 in
@@ -1334,14 +1464,17 @@ effect(mmap) fn mc_parse_wg_guard_json(json:int, jlen:int, key_p:int, key_e:int,
   let r = se >= 0 ? iterate(mc_wg_count_step, 128, (u0 + u1) & 0, cfg) : 0 in
   (r >> 8) + (pn & 0);
 
+/// Extracts the trimmed value for key from a line-oriented key-value config.
 effect(mmap) fn mc_parse_kv_val(txt:int, tlen:int, key:int, klen:int, out:int, cfg:int) -> int =
   let pos = mc_find_sub(txt, tlen, key, klen, cfg) in
   pos < 0 ? 0 : mc_copy_tok(txt + pos + klen + 1, out, 63, cfg);
 
+/// Extracts the network interface name following ' dev ' from an ip-route line.
 effect(mmap) fn mc_extract_dev_gs(line:int, llen:int, key_d:int, out:int, cfg:int) -> int =
   let pos = mc_find_sub(line, llen, key_d, 5, cfg) in
   pos < 0 ? 0 : mc_copy_tok(line + pos + 5, out, 31, cfg);
 
+/// Extracts the nftables rule handle matching dnat and port 5060.
 effect(mmap) fn mc_extract_nft_h1(txt:int, tlen:int, key_dnat:int, key_5060:int, key_hdl:int, out:int, cfg:int) -> int =
   let pd = mc_find_sub(txt, tlen, key_dnat, 4, cfg) in
   let p5 = mc_find_sub(txt, tlen, key_5060, 4, cfg) in
@@ -1351,18 +1484,23 @@ effect(mmap) fn mc_extract_nft_h1(txt:int, tlen:int, key_dnat:int, key_5060:int,
     n > 0 ? 1 : 0
   );
 
+/// Checks whether mode string p equals telegram-routes.
 effect(mmap) fn mc_eq_s3_tg(p:int) -> int =
   mc_ub(p, 0) == 116 && mc_ub(p, 1) == 101 && mc_ub(p, 2) == 108 && mc_ub(p, 3) == 101 && mc_ub(p, 4) == 103 && mc_ub(p, 5) == 114 && mc_ub(p, 6) == 97 && mc_ub(p, 7) == 109 && mc_ub(p, 8) == 45 && mc_ub(p, 9) == 114 && mc_ub(p, 10) == 111 && mc_ub(p, 11) == 117 && mc_ub(p, 12) == 116 && mc_ub(p, 13) == 101 && mc_ub(p, 14) == 115 && mc_ub(p, 15) == 0 ? 1 : 0;
 
+/// Checks whether mode string p equals reality-forward-ru2.
 effect(mmap) fn mc_eq_s3_rf(p:int) -> int =
   mc_ub(p, 0) == 114 && mc_ub(p, 1) == 101 && mc_ub(p, 2) == 97 && mc_ub(p, 3) == 108 && mc_ub(p, 4) == 105 && mc_ub(p, 5) == 116 && mc_ub(p, 6) == 121 && mc_ub(p, 7) == 45 && mc_ub(p, 8) == 102 && mc_ub(p, 9) == 111 && mc_ub(p, 10) == 114 && mc_ub(p, 11) == 119 && mc_ub(p, 12) == 97 && mc_ub(p, 13) == 114 && mc_ub(p, 14) == 100 && mc_ub(p, 15) == 45 && mc_ub(p, 16) == 114 && mc_ub(p, 17) == 117 && mc_ub(p, 18) == 50 && mc_ub(p, 19) == 0 ? 1 : 0;
 
+/// Checks whether mode string p equals health-monitor.
 effect(mmap) fn mc_eq_s3_hm(p:int) -> int =
   mc_ub(p, 0) == 104 && mc_ub(p, 1) == 101 && mc_ub(p, 2) == 97 && mc_ub(p, 3) == 108 && mc_ub(p, 4) == 116 && mc_ub(p, 5) == 104 && mc_ub(p, 6) == 45 && mc_ub(p, 7) == 109 && mc_ub(p, 8) == 111 && mc_ub(p, 9) == 110 && mc_ub(p, 10) == 105 && mc_ub(p, 11) == 116 && mc_ub(p, 12) == 111 && mc_ub(p, 13) == 114 && mc_ub(p, 14) == 0 ? 1 : 0;
 
+/// Checks whether NUL-terminated flag p equals --cfg.
 effect(mmap) fn mc_eq_flag_cfg(p:int) -> int =
   mc_ub(p, 0) == 45 && mc_ub(p, 1) == 45 && mc_ub(p, 2) == 99 && mc_ub(p, 3) == 102 && mc_ub(p, 4) == 103 && mc_ub(p, 5) == 0 ? 1 : 0;
 
+/// Writes the Stage 3 DRY_RUN output line for telegram-routes into dst.
 effect(mmap) fn mc_s3_out_tg(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 68) + mc_sb(dst, 1, 82) + mc_sb(dst, 2, 89) + mc_sb(dst, 3, 95) in
   let c1 = mc_sb(dst, 4, 82) + mc_sb(dst, 5, 85) + mc_sb(dst, 6, 78) + mc_sb(dst, 7, 32) in
@@ -1386,6 +1524,7 @@ effect(mmap) fn mc_s3_out_tg(dst:int) -> int =
   let c19 = mc_sb(dst, 75, 0) in
   75 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19) & 0);
 
+/// Writes the Stage 3 DRY_RUN output line for reality-forward-ru2 into dst.
 effect(mmap) fn mc_s3_out_rf(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 68) + mc_sb(dst, 1, 82) + mc_sb(dst, 2, 89) + mc_sb(dst, 3, 95) in
   let c1 = mc_sb(dst, 4, 82) + mc_sb(dst, 5, 85) + mc_sb(dst, 6, 78) + mc_sb(dst, 7, 32) in
@@ -1413,6 +1552,7 @@ effect(mmap) fn mc_s3_out_rf(dst:int) -> int =
   let c23 = mc_sb(dst, 92, 0) in
   92 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20 + c21 + c22 + c23) & 0);
 
+/// Writes the Stage 3 DRY_RUN output line for health-monitor into dst.
 effect(mmap) fn mc_s3_out_hm(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 68) + mc_sb(dst, 1, 82) + mc_sb(dst, 2, 89) + mc_sb(dst, 3, 95) in
   let c1 = mc_sb(dst, 4, 82) + mc_sb(dst, 5, 85) + mc_sb(dst, 6, 78) + mc_sb(dst, 7, 32) in
@@ -1429,6 +1569,7 @@ effect(mmap) fn mc_s3_out_hm(dst:int) -> int =
   let c12 = mc_sb(dst, 45, 0) in
   45 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12) & 0);
 
+/// Writes the fail-closed WHAT/WHY/FIX error for missing wg-guard --cfg into dst.
 effect(mmap) fn mc_s3_err_cfg(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 69) + mc_sb(dst, 1, 82) + mc_sb(dst, 2, 82) + mc_sb(dst, 3, 32) in
   let c1 = mc_sb(dst, 4, 119) + mc_sb(dst, 5, 103) + mc_sb(dst, 6, 45) + mc_sb(dst, 7, 103) in
@@ -1455,6 +1596,7 @@ effect(mmap) fn mc_s3_err_cfg(dst:int) -> int =
   let c22 = mc_sb(dst, 85, 0) in
   85 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20 + c21 + c22) & 0);
 
+/// Writes the fail-closed WHAT/WHY/FIX error for invalid ru-ingress --mode into dst.
 effect(mmap) fn mc_s3_err_mode(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 69) + mc_sb(dst, 1, 82) + mc_sb(dst, 2, 82) + mc_sb(dst, 3, 32) in
   let c1 = mc_sb(dst, 4, 114) + mc_sb(dst, 5, 117) + mc_sb(dst, 6, 45) + mc_sb(dst, 7, 105) in
@@ -1482,6 +1624,7 @@ effect(mmap) fn mc_s3_err_mode(dst:int) -> int =
   let c23 = mc_sb(dst, 91, 0) in
   91 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20 + c21 + c22 + c23) & 0);
 
+/// Writes the Stage 3 ip-rule test fixture into dst.
 effect(mmap) fn mc_s3_fix_rule(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 48) + mc_sb(dst, 1, 58) + mc_sb(dst, 2, 9) + mc_sb(dst, 3, 102) in
   let c1 = mc_sb(dst, 4, 114) + mc_sb(dst, 5, 111) + mc_sb(dst, 6, 109) + mc_sb(dst, 7, 32) in
@@ -1504,11 +1647,13 @@ effect(mmap) fn mc_s3_fix_rule(dst:int) -> int =
   let c18 = mc_sb(dst, 71, 0) in
   71 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18) & 0);
 
+/// Writes the ip-rule preference prefix '250:' into dst.
 effect(mmap) fn mc_s3_key_pref(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 50) + mc_sb(dst, 1, 53) + mc_sb(dst, 2, 48) + mc_sb(dst, 3, 58) in
   let c1 = mc_sb(dst, 4, 0) in
   4 + ((c0 + c1) & 0);
 
+/// Writes the expected Stage 3 ip-rule body fixture into dst.
 effect(mmap) fn mc_s3_exp_rule(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 102) + mc_sb(dst, 1, 114) + mc_sb(dst, 2, 111) + mc_sb(dst, 3, 109) in
   let c1 = mc_sb(dst, 4, 32) + mc_sb(dst, 5, 97) + mc_sb(dst, 6, 108) + mc_sb(dst, 7, 108) in
@@ -1523,6 +1668,7 @@ effect(mmap) fn mc_s3_exp_rule(dst:int) -> int =
   let c10 = mc_sb(dst, 39, 0) in
   39 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10) & 0);
 
+/// Writes the Stage 3 ping summary test fixture into dst.
 effect(mmap) fn mc_s3_fix_ping(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 51) + mc_sb(dst, 1, 32) + mc_sb(dst, 2, 112) + mc_sb(dst, 3, 97) in
   let c1 = mc_sb(dst, 4, 99) + mc_sb(dst, 5, 107) + mc_sb(dst, 6, 101) + mc_sb(dst, 7, 116) in
@@ -1554,6 +1700,7 @@ effect(mmap) fn mc_s3_fix_ping(dst:int) -> int =
   let c27 = mc_sb(dst, 108, 0) in
   108 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20 + c21 + c22 + c23 + c24 + c25 + c26 + c27) & 0);
 
+/// Writes ping loss delimiter '% packet loss' into dst.
 effect(mmap) fn mc_s3_key_pct(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 37) + mc_sb(dst, 1, 32) + mc_sb(dst, 2, 112) + mc_sb(dst, 3, 97) in
   let c1 = mc_sb(dst, 4, 99) + mc_sb(dst, 5, 107) + mc_sb(dst, 6, 101) + mc_sb(dst, 7, 116) in
@@ -1562,21 +1709,25 @@ effect(mmap) fn mc_s3_key_pct(dst:int) -> int =
   let c4 = mc_sb(dst, 13, 0) in
   13 + ((c0 + c1 + c2 + c3 + c4) & 0);
 
+/// Writes ping RTT delimiter ' = ' into dst.
 effect(mmap) fn mc_s3_key_eq(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 32) + mc_sb(dst, 1, 61) + mc_sb(dst, 2, 32) in
   let c1 = mc_sb(dst, 3, 0) in
   3 + ((c0 + c1) & 0);
 
+/// Writes expected ping packet loss fixture '0' into dst.
 effect(mmap) fn mc_s3_exp_loss(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 48) in
   let c1 = mc_sb(dst, 1, 0) in
   1 + ((c0 + c1) & 0);
 
+/// Writes expected ping RTT fixture '12.3' into dst.
 effect(mmap) fn mc_s3_exp_rtt(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 49) + mc_sb(dst, 1, 50) + mc_sb(dst, 2, 46) + mc_sb(dst, 3, 51) in
   let c1 = mc_sb(dst, 4, 0) in
   4 + ((c0 + c1) & 0);
 
+/// Writes the Stage 3 HTTP/2 status line test fixture into dst.
 effect(mmap) fn mc_s3_fix_http(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 72) + mc_sb(dst, 1, 84) + mc_sb(dst, 2, 84) + mc_sb(dst, 3, 80) in
   let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 50) + mc_sb(dst, 6, 32) + mc_sb(dst, 7, 50) in
@@ -1585,17 +1736,20 @@ effect(mmap) fn mc_s3_fix_http(dst:int) -> int =
   let c4 = mc_sb(dst, 13, 0) in
   13 + ((c0 + c1 + c2 + c3 + c4) & 0);
 
+/// Writes HTTP status line prefix 'HTTP/' into dst.
 effect(mmap) fn mc_s3_key_http(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 72) + mc_sb(dst, 1, 84) + mc_sb(dst, 2, 84) + mc_sb(dst, 3, 80) in
   let c1 = mc_sb(dst, 4, 47) in
   let c2 = mc_sb(dst, 5, 0) in
   5 + ((c0 + c1 + c2) & 0);
 
+/// Writes expected HTTP status code fixture '204' into dst.
 effect(mmap) fn mc_s3_exp_http(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 50) + mc_sb(dst, 1, 48) + mc_sb(dst, 2, 52) in
   let c1 = mc_sb(dst, 3, 0) in
   3 + ((c0 + c1) & 0);
 
+/// Writes wg-guard live output prefix 'DRY_RUN wg-guard cfg=' into dst.
 effect(mmap) fn mc_s3_pfx_wg(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 68) + mc_sb(dst, 1, 82) + mc_sb(dst, 2, 89) + mc_sb(dst, 3, 95) in
   let c1 = mc_sb(dst, 4, 82) + mc_sb(dst, 5, 85) + mc_sb(dst, 6, 78) + mc_sb(dst, 7, 32) in
@@ -1606,12 +1760,14 @@ effect(mmap) fn mc_s3_pfx_wg(dst:int) -> int =
   let c6 = mc_sb(dst, 21, 0) in
   21 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6) & 0);
 
+/// Writes wg-guard live output separator ' port=' into dst.
 effect(mmap) fn mc_s3_mid_port(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 32) + mc_sb(dst, 1, 112) + mc_sb(dst, 2, 111) + mc_sb(dst, 3, 114) in
   let c1 = mc_sb(dst, 4, 116) + mc_sb(dst, 5, 61) in
   let c2 = mc_sb(dst, 6, 0) in
   6 + ((c0 + c1 + c2) & 0);
 
+/// Writes wg-guard live output separator ' stale_exits=' into dst.
 effect(mmap) fn mc_s3_mid_ex(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 32) + mc_sb(dst, 1, 115) + mc_sb(dst, 2, 116) + mc_sb(dst, 3, 97) in
   let c1 = mc_sb(dst, 4, 108) + mc_sb(dst, 5, 101) + mc_sb(dst, 6, 95) + mc_sb(dst, 7, 101) in
@@ -1620,6 +1776,7 @@ effect(mmap) fn mc_s3_mid_ex(dst:int) -> int =
   let c4 = mc_sb(dst, 13, 0) in
   13 + ((c0 + c1 + c2 + c3 + c4) & 0);
 
+/// Writes the Stage 3 ru-ingress selftest success banner into dst.
 effect(mmap) fn mc_s3_st_ok(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 83) + mc_sb(dst, 1, 69) + mc_sb(dst, 2, 76) + mc_sb(dst, 3, 70) in
   let c1 = mc_sb(dst, 4, 84) + mc_sb(dst, 5, 69) + mc_sb(dst, 6, 83) + mc_sb(dst, 7, 84) in
@@ -1644,12 +1801,14 @@ effect(mmap) fn mc_s3_st_ok(dst:int) -> int =
   let c20 = mc_sb(dst, 79, 0) in
   79 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20) & 0);
 
+/// Skips one leading space or tab character.
 effect(mmap) fn mc_trim_lead_step(acc:int, i:int, src:int) -> int =
   acc < 0 ? acc : (
     let c = mc_ub(src, i) in
     (c == 32 || c == 9) ? (acc + 1) : (0 - 2 - acc)
   );
 
+/// Copies one character of a trimmed line up to newline or NUL.
 effect(mmap) fn mc_copy_line_trim_step(acc:int, i:int, cfg:int) -> int =
   acc < 0 ? acc : (
     let src = mc_u64(cfg, 0) in
@@ -1659,12 +1818,14 @@ effect(mmap) fn mc_copy_line_trim_step(acc:int, i:int, cfg:int) -> int =
     (let u = mc_sb(dst, acc, c) in acc + 1 + (u & 0))
   );
 
+/// Strips one trailing whitespace byte from dst.
 effect(mmap) fn mc_rtrim_step(acc:int, i:int, dst:int) -> int =
   acc <= 0 ? 0 : (
     let c = mc_ub(dst, acc - 1) in
     (c == 32 || c == 9) ? (acc - 1) : acc
   );
 
+/// Finds an ip-rule line matching prefix key_p and writes its trimmed body.
 effect(mmap) fn mc_find_rule_pref_gs(txt:int, tlen:int, key_p:int, plen:int, out:int, cfg:int) -> int =
   let pos = mc_find_sub(txt, tlen, key_p, plen, cfg) in
   pos < 0 ? 0 : (
@@ -1679,6 +1840,7 @@ effect(mmap) fn mc_find_rule_pref_gs(txt:int, tlen:int, key_p:int, plen:int, out
     n1 + (z & 0)
   );
 
+/// Extracts the integer packet-loss percentage before '% packet loss'.
 effect(mmap) fn mc_parse_ping_loss_gs(txt:int, tlen:int, key_pct:int, out:int, cfg:int) -> int =
   let pos = mc_find_sub(txt, tlen, key_pct, 13, cfg) in
   pos <= 0 ? 0 : (
@@ -1689,6 +1851,7 @@ effect(mmap) fn mc_parse_ping_loss_gs(txt:int, tlen:int, key_pct:int, out:int, c
     n
   );
 
+/// Copies one digit or decimal point while parsing ping RTT.
 effect(mmap) fn mc_copy_rtt_step(acc:int, i:int, cfg:int) -> int =
   acc < 0 ? acc : (
     let src = mc_u64(cfg, 0) in
@@ -1698,9 +1861,11 @@ effect(mmap) fn mc_copy_rtt_step(acc:int, i:int, cfg:int) -> int =
     (let u = mc_sb(dst, acc, c) in acc + 1 + (u & 0))
   );
 
+/// Scans one byte looking for '/' in a ping RTT summary.
 effect(mmap) fn mc_find_slash_step(acc:int, i:int, src:int) -> int =
   acc >= 0 ? acc : (mc_ub(src, i) == 47 ? i : (0 - 1));
 
+/// Extracts the average RTT value from a ping rtt min/avg/max summary line.
 effect(mmap) fn mc_parse_ping_rtt_gs(txt:int, tlen:int, key_eq:int, out:int, cfg:int) -> int =
   let pos = mc_find_sub(txt, tlen, key_eq, 3, cfg) in
   pos < 0 ? 0 : (
@@ -1715,9 +1880,11 @@ effect(mmap) fn mc_parse_ping_rtt_gs(txt:int, tlen:int, key_eq:int, out:int, cfg
     )
   );
 
+/// Scans one byte looking for ASCII space.
 effect(mmap) fn mc_find_sp_step(acc:int, i:int, src:int) -> int =
   acc >= 0 ? acc : (mc_ub(src, i) == 32 ? i : (0 - 1));
 
+/// Extracts the 3-digit HTTP status code following 'HTTP/<ver> '.
 effect(mmap) fn mc_parse_http_code_gs(txt:int, tlen:int, key_h:int, out:int, cfg:int) -> int =
   mc_match_at(txt, key_h, 5, cfg) != 1 ? 0 : (
     let sp = iterate(mc_find_sp_step, 16, 0 - 1, txt) in
@@ -1727,13 +1894,16 @@ effect(mmap) fn mc_parse_http_code_gs(txt:int, tlen:int, key_h:int, out:int, cfg
     )
   );
 
+/// Advances one byte while computing the length of a NUL-terminated string.
 effect(mmap) fn mc_cstrlen_step(acc:int, i:int, src:int) -> int =
   acc < 0 ? acc : (mc_ub(src, i) == 0 ? (0 - 2 - acc) : (acc + 1));
 
+/// Returns the byte length of NUL-terminated string src (bounded).
 effect(mmap) fn mc_cstrlen(src:int) -> int =
   let r = iterate(mc_cstrlen_step, 128, 0, src) in
   r < (0 - 1) ? (0 - 2 - r) : r;
 
+/// Reads and parses a wg-guard JSON config file via O_RDONLY|O_NOFOLLOW and prints DRY_RUN summary.
 effect(mmap, openat, read, write, close, fs_ro, exit_group) fn mc_run_wgguard_cfg(mem:int, cfg_path:int) -> int =
   let fd = sys_openat(0 - 100, cfg_path, 131072, 0) in
   fd < 0 ? (
@@ -3301,6 +3471,7 @@ effect(mmap) fn mc_s5_fc_guard(mem:int) -> int =
   let r5 = mc_s5_flag_ok(buf + (l5 & 0)) == 0 ? 0 : 1 in
   r0 + r1 + r2 + r3 + r4 + r5;
 
+/// Runs the embedded Stage 1/2/3 ru-ingress routing and parser selftests.
 effect(mmap, write, exit_group) fn mc_ingress_selftest(mem:int) -> int =
   let b = mem + 3072 in
   let t = mem + 3328 in
@@ -3424,6 +3595,7 @@ effect(mmap, write, exit_group) fn mc_ingress_selftest(mem:int) -> int =
     )
   );
 
+/// Resolves argv[1] to a numeric multicall route id.
 effect(mmap) fn mc_route(argc:int) -> int =
   argc < 2 ? 0 : (
     let p = cli_argv_ptr(1) in
@@ -3453,6 +3625,7 @@ effect(mmap) fn mc_route(argc:int) -> int =
     mc_eq_flag_ilist(p) == 1 ? 24 : 0
   );
 
+/// Writes the target binary path for numeric route id rt into dst.
 effect(mmap) fn mc_fill_path(dst:int, rt:int) -> int =
   rt == 2 ? mc_p_ctl(dst) :
   rt == 3 ? mc_p_hook(dst) :
@@ -3475,10 +3648,12 @@ effect(mmap) fn mc_fill_path(dst:int, rt:int) -> int =
   rt == 20 ? mc_p_lsp(dst) :
   mc_p_seed(dst);
 
+/// Copies one forwarded argv pointer into the execve vector.
 effect(mmap) fn mc_fill_argv_step(acc:int, i:int, cfg:int) -> int =
   let u = mc_put64(cfg, (i + 1) * 8, cli_argv_ptr(acc + i)) in
   acc + (u & 0);
 
+/// Executes the selected multicall target binary directly via sys_execve.
 effect(mmap, read, write, openat, close, fstat, fsync, getdents64, mkdirat, unlinkat, rename, flock, net_tcp, net_udp, net_unix, socket, connect, bind, listen, accept4, poll, epoll_wait, time, clock_gettime, nanosleep, getpid, fork, execve, wait4, pipe2, dup2, kill, proc, fs_ro, fs_rw, exit_group) fn mc_dispatch(mem:int, rt:int, argc:int, shift:int) -> int =
   let bp = mem + 256 in
   let plen = mc_fill_path(bp, rt) in
@@ -3494,6 +3669,7 @@ effect(mmap, read, write, openat, close, fstat, fsync, getdents64, mkdirat, unli
   let ex = sys_execve(bp + ((plen + u0 + u1 + u2 + u3 + ug) & 0), av, ev) in
   sys_exit(ex != 0 ? 127 : 0);
 
+/// Entry point for the zero-libc pure-GS multicall CLI router.
 effect(mmap, read, write, openat, close, fstat, fsync, getdents64, mkdirat, unlinkat, rename, flock, net_tcp, net_udp, net_unix, socket, connect, bind, listen, accept4, poll, epoll_wait, time, clock_gettime, nanosleep, getpid, fork, execve, wait4, pipe2, dup2, kill, proc, fs_ro, fs_rw, exit_group) fn main() -> int =
   let mem = sys_mmap_rw(8192) in
   let argc = cli_argc() in
