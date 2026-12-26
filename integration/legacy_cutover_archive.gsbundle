@@ -130,25 +130,11 @@ fn wr32be(b:int, o:int, v:int) -> int =
   b + (z0 + z1 + z2 + z3) * 0;
 effect(mmap)
 fn rd64(b:int, o:int) -> int =
-  (buf_byte(b, o) & 255) |
-  ((buf_byte(b, o + 1) & 255) << 8) |
-  ((buf_byte(b, o + 2) & 255) << 16) |
-  ((buf_byte(b, o + 3) & 255) << 24) |
-  ((buf_byte(b, o + 4) & 255) << 32) |
-  ((buf_byte(b, o + 5) & 255) << 40) |
-  ((buf_byte(b, o + 6) & 255) << 48) |
-  ((buf_byte(b, o + 7) & 255) << 56);
+  buf_u64(b, o);
 effect(mmap)
 fn wr64(b:int, o:int, v:int) -> int =
-  let z0 = buf_set_byte(b, o, v & 255) in
-  let z1 = buf_set_byte(b, o + 1, (v >> 8) & 255) in
-  let z2 = buf_set_byte(b, o + 2, (v >> 16) & 255) in
-  let z3 = buf_set_byte(b, o + 3, (v >> 24) & 255) in
-  let z4 = buf_set_byte(b, o + 4, (v >> 32) & 255) in
-  let z5 = buf_set_byte(b, o + 5, (v >> 40) & 255) in
-  let z6 = buf_set_byte(b, o + 6, (v >> 48) & 255) in
-  let z7 = buf_set_byte(b, o + 7, (v >> 56) & 255) in
-  b + (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7) * 0;
+  let _z = buf_set_u64(b, o, v) in
+  b + (_z & 0);
 effect(mmap)
 fn gw_get(b:int, i:int) -> int =
   rd32be(b, 1536 + i * 4);
@@ -156,20 +142,35 @@ effect(mmap)
 fn gw_set(b:int, i:int, v:int) -> int =
   wr32be(b, 1536 + i * 4, v);
 effect(mmap)
-fn zero_bytes_step(b:int, i:int) -> int =
-  let dst = rd64(b, 112) in
+fn zero_u64_step(b:int, i:int, dst:int) -> int =
+  let _z = buf_set_u64(b, dst + (i << 3), 0) in b + (_z & 0);
+effect(mmap)
+fn zero_bytes_step(b:int, i:int, dst:int) -> int =
   wr8(b, dst + i, 0);
 effect(mmap)
 fn zero_bytes(b:int, dst:int, n:int) -> int =
-  n <= 0 ? b : iterate(zero_bytes_step, n, wr64(b, 112, dst));
+  n <= 0 ? b : (
+    let q = n >> 3 in
+    let r = n & 7 in
+    let b0 = q > 0 ? iterate(zero_u64_step, q, b, dst) : b in
+    r > 0 ? iterate(zero_bytes_step, r, b0, dst + (q << 3)) : b0
+  );
 effect(mmap)
-fn copy_bytes_step(b:int, i:int) -> int =
-  let src = rd64(b, 112) in
-  let dst = rd64(b, 120) in
+fn copy_u64_step(b:int, i:int, src:int, dst:int) -> int =
+  let off = i << 3 in
+  let _z = buf_set_u64(b, dst + off, buf_u64(b, src + off)) in b + (_z & 0);
+effect(mmap)
+fn copy_bytes_step(b:int, i:int, src:int, dst:int) -> int =
   wr8(b, dst + i, rd8(b, src + i));
 effect(mmap)
 fn copy_bytes(b:int, src:int, dst:int, n:int) -> int =
-  n <= 0 ? b : iterate(copy_bytes_step, n, wr64(wr64(b, 112, src), 120, dst));
+  n <= 0 ? b : (
+    let q = n >> 3 in
+    let r = n & 7 in
+    let b0 = q > 0 ? iterate(copy_u64_step, q, b, src, dst) : b in
+    let off = q << 3 in
+    r > 0 ? iterate(copy_bytes_step, r, b0, src + off, dst + off) : b0
+  );
 effect(mmap)
 fn ct_eq_step(b:int, i:int) -> int =
   let a = rd64(b, 112) in
@@ -206,20 +207,11 @@ fn fe_copy(b:int, dst:int, src:int) -> int =
   iterate(fe_copy_step, 16, wr64(wr64(b, 112, src), 120, dst));
 effect(mmap)
 fn fe_rd16(b:int, base:int, k:int) -> int =
-  let o = base + k * 8 in
-  (buf_byte(b, o) & 255) | ((buf_byte(b, o + 1) & 255) << 8);
+  buf_u64(b, base + (k << 3)) & 65535;
 effect(mmap)
 fn fe_wr16(b:int, base:int, k:int, v:int) -> int =
-  let o = base + k * 8 in
-  let z0 = buf_set_byte(b, o, v & 255) in
-  let z1 = buf_set_byte(b, o + 1, (v >> 8) & 255) in
-  let z2 = buf_set_byte(b, o + 2, 0) in
-  let z3 = buf_set_byte(b, o + 3, 0) in
-  let z4 = buf_set_byte(b, o + 4, 0) in
-  let z5 = buf_set_byte(b, o + 5, 0) in
-  let z6 = buf_set_byte(b, o + 6, 0) in
-  let z7 = buf_set_byte(b, o + 7, 0) in
-  b + (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7) * 0;
+  let _z = buf_set_u64(b, base + (k << 3), v & 65535) in
+  b + (_z & 0);
 effect(mmap)
 fn fe_carry_step(b:int, k:int, base:int) -> int =
   let c = rd64(b, 39296) in
@@ -934,7 +926,7 @@ fn gsvt_derive_keys(b:int, ss_off:int, tr_off:int, tr_len:int) -> int =
 //   524720..524759 (40 B): loop params: 0=src, 8=dst, 16=len, 24=ctr, 32=blk_take
 effect(mmap)
 fn cc_rd32le(b:int, o:int) -> int =
-  rd8(b, o) | (rd8(b, o + 1) << 8) | (rd8(b, o + 2) << 16) | (rd8(b, o + 3) << 24);
+  buf_u64(b, o) & 4294967295;
 
 effect(mmap)
 fn cc_wr32le(b:int, o:int, v:int) -> int =
@@ -948,14 +940,14 @@ fn cc_wr64le(b:int, o:int, v:int) -> int =
 
 effect(mmap)
 fn cc20_qr(b:int, ai:int, bi:int, ci:int, di:int) -> int =
-  let ao = 524352 + ai * 4 in
-  let bo = 524352 + bi * 4 in
-  let co = 524352 + ci * 4 in
-  let do = 524352 + di * 4 in
-  let a0 = cc_rd32le(b, ao) in
-  let b0 = cc_rd32le(b, bo) in
-  let c0 = cc_rd32le(b, co) in
-  let d0 = cc_rd32le(b, do) in
+  let ao = 525056 + (ai << 3) in
+  let bo = 525056 + (bi << 3) in
+  let co = 525056 + (ci << 3) in
+  let do = 525056 + (di << 3) in
+  let a0 = buf_u64(b, ao) in
+  let b0 = buf_u64(b, bo) in
+  let c0 = buf_u64(b, co) in
+  let d0 = buf_u64(b, do) in
   let a1 = (a0 + b0) & 4294967295 in
   let d1 = u32_rotl(u32_xor(d0, a1), 16) in
   let c1 = (c0 + d1) & 4294967295 in
@@ -964,7 +956,11 @@ fn cc20_qr(b:int, ai:int, bi:int, ci:int, di:int) -> int =
   let d2 = u32_rotl(u32_xor(d1, a2), 8) in
   let c2 = (c1 + d2) & 4294967295 in
   let b2 = u32_rotl(u32_xor(b1, c2), 7) in
-  cc_wr32le(cc_wr32le(cc_wr32le(cc_wr32le(b, ao, a2), bo, b2), co, c2), do, d2);
+  let _za = buf_set_u64(b, ao, a2) in
+  let _zb = buf_set_u64(b, bo, b2) in
+  let _zc = buf_set_u64(b, co, c2) in
+  let _zd = buf_set_u64(b, do, d2) in
+  b + ((_za + _zb + _zc + _zd) & 0);
 
 effect(mmap)
 fn cc20_dbl_round(b:int, _r:int) -> int =
@@ -978,28 +974,38 @@ fn cc20_dbl_round(b:int, _r:int) -> int =
   cc20_qr(b6, 3, 4, 9, 14);
 
 effect(mmap)
-fn cc20_finish_step(b:int, i:int) -> int =
-  let v = (cc_rd32le(b, 524352 + i * 4) + cc_rd32le(b, 524288 + i * 4)) & 4294967295 in
-  cc_wr32le(b, 524416 + i * 4, v);
+fn cc20_finish_pair_step(b:int, p:int) -> int =
+  let i = p << 1 in
+  let lo = (buf_u64(b, 525056 + (i << 3)) + buf_u64(b, 525184 + (i << 3))) & 4294967295 in
+  let hi = (buf_u64(b, 525056 + ((i + 1) << 3)) + buf_u64(b, 525184 + ((i + 1) << 3))) & 4294967295 in
+  let _z = buf_set_u64(b, 524416 + (p << 3), lo | (hi << 32)) in
+  b + (_z & 0);
+
+effect(mmap)
+fn cc20_unpack_u32_step(b:int, i:int) -> int =
+  let _z = buf_set_u64(b, 525184 + (i << 3), buf_u64(b, 524288 + (i << 2)) & 4294967295) in
+  b + (_z & 0);
 
 effect(mmap)
 fn cc20_init_state(b:int, key_off:int, nonce_off:int) -> int =
   let b0 = cc_wr32le(cc_wr32le(cc_wr32le(cc_wr32le(b, 524288, 1634760805), 524292, 857760878), 524296, 2036477234), 524300, 1797285236) in
   let b1 = copy_bytes(b0, key_off, 524304, 32) in
   let b2 = cc_wr32le(b1, 524336, 0) in
-  copy_bytes(b2, nonce_off, 524340, 12);
+  let b3 = copy_bytes(b2, nonce_off, 524340, 12) in
+  iterate(cc20_unpack_u32_step, 16, b3);
 
 effect(mmap)
 fn cc20_gen_block(b:int, ctr:int) -> int =
-  let b0 = cc_wr32le(b, 524336, ctr) in
-  let b1 = copy_bytes(b0, 524288, 524352, 64) in
+  let _zc = buf_set_u64(b, 525184 + 96, ctr & 4294967295) in
+  let b1 = copy_bytes(b + (_zc & 0), 525184, 525056, 128) in
   let b2 = iterate(cc20_dbl_round, 10, b1) in
-  iterate(cc20_finish_step, 16, b2);
+  iterate(cc20_finish_pair_step, 8, b2);
 
 effect(mmap)
-fn cc20_xor_word_step(b:int, wi:int, src:int, dst:int) -> int =
-  let off = wi * 4 in
-  cc_wr32le(b, dst + off, cc_rd32le(b, src + off) ^ cc_rd32le(b, 524416 + off));
+fn cc20_xor_u64_step(b:int, wi:int, src:int, dst:int) -> int =
+  let off = wi << 3 in
+  let _z = buf_set_u64(b, dst + off, buf_u64(b, src + off) ^ buf_u64(b, 524416 + off)) in
+  b + (_z & 0);
 
 effect(mmap)
 fn cc20_xor_byte_step(b:int, i:int, src:int, dst:int, base_i:int) -> int =
@@ -1007,16 +1013,16 @@ fn cc20_xor_byte_step(b:int, i:int, src:int, dst:int, base_i:int) -> int =
 
 effect(mmap)
 fn cc20_xor_blk_step(b:int, blk:int, total:int, base_ctr:int, src_base:int, dst_base:int) -> int =
-  let base = blk * 64 in
+  let base = blk << 6 in
   let rem = total - base in
   let take = rem < 64 ? rem : 64 in
   let b0 = cc20_gen_block(b, base_ctr + blk) in
-  let n_words = take >> 2 in
-  let tail_off = n_words << 2 in
+  let n_q = take >> 3 in
+  let tail_off = n_q << 3 in
   let tail_n = take - tail_off in
   let src0 = src_base + base in
   let dst0 = dst_base + base in
-  let b1 = n_words > 0 ? iterate(cc20_xor_word_step, n_words, b0, src0, dst0) : b0 in
+  let b1 = n_q > 0 ? iterate(cc20_xor_u64_step, n_q, b0, src0, dst0) : b0 in
   tail_n > 0 ? iterate(cc20_xor_byte_step, tail_n, b1, src0, dst0, tail_off) : b1;
 
 effect(mmap)
