@@ -912,6 +912,14 @@ case "$CMD" in
     exec_target "$SCRIPTS_DIR/gs-doctor.sh" "$@"
     ;;
   lint|audit-tree|audit-tmp|exec-det)
+    for _gs_la in "$@"; do
+      case "$_gs_la" in
+        -*)
+          echo "ERR: unknown $CMD option '$_gs_la'" >&2
+          exit 2
+          ;;
+      esac
+    done
     ensure_gs_canon
     exec env -i PATH="" "$_canon_bin" "$CMD" "$@"
     ;;
@@ -966,6 +974,14 @@ case "$CMD" in
     exec env -i PATH="" "$_canon_bin" "$@"
     ;;
   target-route)
+    case "$1" in
+      ""|--selftest|matrix|route)
+        ;;
+      -*)
+        echo "ERR: unknown target-route option '$1'" >&2
+        exit 2
+        ;;
+    esac
     _tcr_src="$ROOT/std/target_cap_router.gs"
     _tcr_elf="$ROOT/.gs-cache/cas/target_cap_router.elf"
     _tcr_seed="$ROOT/bootstrap/gs-seed.x86_64.elf"
