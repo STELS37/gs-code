@@ -65,7 +65,7 @@ effect(mmap) fn gc_copy_cstr(mem:int, dst:int, pos:int, src:int) -> int =
   let u0 = gc_put64(ctx, 0, dst) in
   let u1 = gc_put64(ctx, 8, src) in
   let u2 = gc_sb(ctx, 16, 0) in
-  iterate(gc_copy_cstr_step, 128, pos + ((u0 + u1 + u2) & 0), ctx);
+  iterate(gc_copy_cstr_step, 500, pos + ((u0 + u1 + u2) & 0), ctx);
 
 effect(mmap) fn gc_emit_atlas_pfx(req:int) -> int =
   // "ATLAS_"
@@ -76,21 +76,87 @@ effect(mmap) fn gc_emit_atlas_pfx(req:int) -> int =
   let p = gc_em(req, p, 83) in
   gc_em(req, p, 95);
 
+effect(mmap) fn gc_emit_cmd_word(req:int, kind:int) -> int =
+  // kind: 1=STATS, 2=COMPACT, 3=BOOT, 4=DEBT, 5=ROADMAP, 6=RELOAD
+  let p = gc_emit_atlas_pfx(req) in
+  kind == 1 ? (
+    let p = gc_em(req, p, 83) in let p = gc_em(req, p, 84) in let p = gc_em(req, p, 65) in
+    let p = gc_em(req, p, 84) in let p = gc_em(req, p, 83) in gc_em(req, p, 10)
+  ) :
+  kind == 2 ? (
+    let p = gc_em(req, p, 67) in let p = gc_em(req, p, 79) in let p = gc_em(req, p, 77) in
+    let p = gc_em(req, p, 80) in let p = gc_em(req, p, 65) in let p = gc_em(req, p, 67) in
+    let p = gc_em(req, p, 84) in gc_em(req, p, 10)
+  ) :
+  kind == 3 ? (
+    let p = gc_em(req, p, 66) in let p = gc_em(req, p, 79) in let p = gc_em(req, p, 79) in
+    let p = gc_em(req, p, 84) in gc_em(req, p, 10)
+  ) :
+  kind == 4 ? (
+    let p = gc_em(req, p, 68) in let p = gc_em(req, p, 69) in let p = gc_em(req, p, 66) in
+    let p = gc_em(req, p, 84) in gc_em(req, p, 10)
+  ) :
+  kind == 5 ? (
+    let p = gc_em(req, p, 82) in let p = gc_em(req, p, 79) in let p = gc_em(req, p, 65) in
+    let p = gc_em(req, p, 68) in let p = gc_em(req, p, 77) in let p = gc_em(req, p, 65) in
+    let p = gc_em(req, p, 80) in gc_em(req, p, 10)
+  ) : (
+    let p = gc_em(req, p, 82) in let p = gc_em(req, p, 69) in let p = gc_em(req, p, 76) in
+    let p = gc_em(req, p, 79) in let p = gc_em(req, p, 65) in let p = gc_em(req, p, 68) in
+    gc_em(req, p, 10)
+  );
+
 effect(mmap, read) fn gc_build_cmd(mem:int, req:int) -> int =
   let ac = cli_argc() in
   ac < 2 ? 0 : (
     let a1 = cli_argv_ptr(1) in
     let c0 = gc_ub(a1, 0) in
     let c1 = gc_ub(a1, 1) in
+    // "atlas-*" / "atlas_*" aliases for full daemon parity
+    (c0 == 97 && c1 == 116 && gc_ub(a1, 2) == 108 && gc_ub(a1, 3) == 97 && gc_ub(a1, 4) == 115 && (gc_ub(a1, 5) == 45 || gc_ub(a1, 5) == 95)) ? (
+      let c6 = gc_ub(a1, 6) in
+      c6 == 115 ? gc_emit_cmd_word(req, 1) :
+      c6 == 99 ? gc_emit_cmd_word(req, 2) :
+      c6 == 98 ? gc_emit_cmd_word(req, 3) :
+      c6 == 100 ? gc_emit_cmd_word(req, 4) :
+      (c6 == 114 && gc_ub(a1, 7) == 111) ? gc_emit_cmd_word(req, 5) :
+      (c6 == 114 && gc_ub(a1, 7) == 101) ? gc_emit_cmd_word(req, 6) :
+      (c6 == 102 && ac >= 3) ? (
+        let p = gc_emit_atlas_pfx(req) in
+        let p = gc_em(req, p, 70) in let p = gc_em(req, p, 73) in let p = gc_em(req, p, 78) in
+        let p = gc_em(req, p, 68) in let p = gc_em(req, p, 32) in
+        let p = gc_copy_cstr(mem, req, p, cli_argv_ptr(2)) in
+        gc_em(req, p, 10)
+      ) :
+      (c6 == 112 && ac >= 3) ? (
+        let p = gc_emit_atlas_pfx(req) in
+        let p = gc_em(req, p, 80) in let p = gc_em(req, p, 65) in let p = gc_em(req, p, 84) in
+        let p = gc_em(req, p, 67) in let p = gc_em(req, p, 72) in let p = gc_em(req, p, 32) in
+        let p = gc_copy_cstr(mem, req, p, cli_argv_ptr(2)) in
+        gc_em(req, p, 10)
+      ) : 0
+    ) :
+    // "patch" (p, a) + arg2 -> ATLAS_PATCH <tsv>\n (before "ping")
+    (c0 == 112 && c1 == 97 && ac >= 3) ? (
+      let p = gc_emit_atlas_pfx(req) in
+      let p = gc_em(req, p, 80) in let p = gc_em(req, p, 65) in let p = gc_em(req, p, 84) in
+      let p = gc_em(req, p, 67) in let p = gc_em(req, p, 72) in let p = gc_em(req, p, 32) in
+      let p = gc_copy_cstr(mem, req, p, cli_argv_ptr(2)) in
+      gc_em(req, p, 10)
+    ) :
     // "ping"
     c0 == 112 ? (
       let p = gc_em(req, 0, 80) in let p = gc_em(req, p, 73) in let p = gc_em(req, p, 78) in let p = gc_em(req, p, 71) in gc_em(req, p, 10)
     ) :
+    // "stats" (s, t, a, t, s) -> ATLAS_STATS\n (before "status")
+    (c0 == 115 && c1 == 116 && gc_ub(a1, 2) == 97 && gc_ub(a1, 3) == 116 && gc_ub(a1, 4) == 115) ? gc_emit_cmd_word(req, 1) :
     // "status"
     c0 == 115 ? (
       let p = gc_em(req, 0, 83) in let p = gc_em(req, p, 84) in let p = gc_em(req, p, 65) in let p = gc_em(req, p, 84) in
       let p = gc_em(req, p, 85) in let p = gc_em(req, p, 83) in gc_em(req, p, 10)
     ) :
+    // "compact" (c) -> ATLAS_COMPACT\n
+    c0 == 99 ? gc_emit_cmd_word(req, 2) :
     // "flush" (f, l)
     (c0 == 102 && c1 == 108) ? (
       let p = gc_em(req, 0, 70) in let p = gc_em(req, p, 76) in let p = gc_em(req, p, 85) in let p = gc_em(req, p, 83) in
@@ -104,27 +170,13 @@ effect(mmap, read) fn gc_build_cmd(mem:int, req:int) -> int =
       gc_em(req, p, 10)
     ) :
     // "boot" (b) -> ATLAS_BOOT\n
-    c0 == 98 ? (
-      let p = gc_emit_atlas_pfx(req) in
-      let p = gc_em(req, p, 66) in let p = gc_em(req, p, 79) in let p = gc_em(req, p, 79) in let p = gc_em(req, p, 84) in gc_em(req, p, 10)
-    ) :
+    c0 == 98 ? gc_emit_cmd_word(req, 3) :
     // "debt" (d) -> ATLAS_DEBT\n
-    c0 == 100 ? (
-      let p = gc_emit_atlas_pfx(req) in
-      let p = gc_em(req, p, 68) in let p = gc_em(req, p, 69) in let p = gc_em(req, p, 66) in let p = gc_em(req, p, 84) in gc_em(req, p, 10)
-    ) :
+    c0 == 100 ? gc_emit_cmd_word(req, 4) :
     // "roadmap" (r, o) -> ATLAS_ROADMAP\n
-    (c0 == 114 && c1 == 111) ? (
-      let p = gc_emit_atlas_pfx(req) in
-      let p = gc_em(req, p, 82) in let p = gc_em(req, p, 79) in let p = gc_em(req, p, 65) in let p = gc_em(req, p, 68) in
-      let p = gc_em(req, p, 77) in let p = gc_em(req, p, 65) in let p = gc_em(req, p, 80) in gc_em(req, p, 10)
-    ) :
+    (c0 == 114 && c1 == 111) ? gc_emit_cmd_word(req, 5) :
     // "reload" (r, e) -> ATLAS_RELOAD\n
-    (c0 == 114 && c1 == 101) ? (
-      let p = gc_emit_atlas_pfx(req) in
-      let p = gc_em(req, p, 82) in let p = gc_em(req, p, 69) in let p = gc_em(req, p, 76) in let p = gc_em(req, p, 79) in
-      let p = gc_em(req, p, 65) in let p = gc_em(req, p, 68) in gc_em(req, p, 10)
-    ) :
+    (c0 == 114 && c1 == 101) ? gc_emit_cmd_word(req, 6) :
     // "tx" (t)
     (c0 == 116 && ac >= 4) ? (
       let u0 = gc_sb(req, 0, 84) + gc_sb(req, 1, 88) + gc_sb(req, 2, 32) in
