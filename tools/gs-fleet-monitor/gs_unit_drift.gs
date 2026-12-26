@@ -25,7 +25,7 @@
 //   gs_unit_drift.elf --selftest
 //   gs_unit_drift.elf <declared_kv_file> <live_kv_file>
 
-effect(openat) fn ud_open_ro(p:int) -> int = sys_openat(0 - 100, p, 0, 0);
+effect(openat) fn ud_open_ro(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
 effect(read)   fn ud_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
 effect(write)  fn ud_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 effect(close)  fn ud_close(fd:int) -> int = sys_close(fd);

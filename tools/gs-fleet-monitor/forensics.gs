@@ -183,7 +183,7 @@ effect(mmap, openat, read, close) fn fr_read_file(b:int, path_off:int, dst_off:i
     n < 0 ? (0 - 1) + (c & 0) : (let z = fr_sb(b, dst_off + n, 0) in n + ((c + z) & 0)));
 
 effect(mmap, openat, write, close) fn fr_write_atomic(b:int, dst_off:int, tmp_off:int, data_off:int, data_len:int) -> int =
-  let u0 = sys_unlinkat(0 - 100, b + tmp_off, 0) in let fd = sys_openat(0 - 100, b + tmp_off, 1 | 64 | 128 | 524288, 384) in
+  let u0 = sys_unlinkat(0 - 100, b + tmp_off, 0) in let fd = sys_openat(0 - 100, b + tmp_off, 1 | 64 | 128 | 524288 | 131072, 384) in
   fd < 0 ? (0 - 1) + (u0 & 0) : (
     let w = sys_write(fd, b + data_off, data_len) in let fm = w == data_len ? sys_fchmod(fd, 384) : (0 - 1) in let fs = fm == 0 ? sys_fsync(fd) : (0 - 1) in let cl = sys_close(fd + ((w + fm + fs) & 0)) in
     fs != 0 ? (let u1 = sys_unlinkat(0 - 100, b + tmp_off, 0) in (0 - 1) + ((cl + u1) & 0)) : (

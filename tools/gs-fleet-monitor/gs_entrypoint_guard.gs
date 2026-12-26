@@ -177,7 +177,7 @@ effect(mmap) fn eg_scan_buf(buf:int, blen:int, ndl:int, nlen:int, cmdlit:int, cf
     iterate(eg_scan_buf_step, blen, 0, cfg) + (z & 0));
 
 effect(mmap, fs_ro, openat, read, close) fn eg_scan_file(path:int, buf:int, ndl:int, nlen:int, cmdlit:int, cfg:int, sc:int, lcfg:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? 0 : (
     let nr = sys_read(fd, buf, 32767) in
     let cl = sys_close(fd) in
@@ -242,7 +242,7 @@ effect(mmap) fn eg_scan_plain_buf(buf:int, blen:int, ndl:int, nlen:int, cfg:int,
     iterate(eg_scan_plain_step, blen, 0, cfg) + (z & 0));
 
 effect(mmap, fs_ro, openat, read, close) fn eg_scan_plain_file(path:int, buf:int, ndl:int, nlen:int, cfg:int, sc:int, lcfg:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? 0 : (
     let nr = sys_read(fd, buf, 32767) in
     let cl = sys_close(fd) in
@@ -251,7 +251,7 @@ effect(mmap, fs_ro, openat, read, close) fn eg_scan_plain_file(path:int, buf:int
       eg_scan_plain_buf(buf, nr, ndl, nlen, cfg, sc, lcfg) + ((cl + z) & 0)));
 
 effect(mmap, fs_ro, openat, read, close) fn eg_scan_elf_file(path:int, buf:int, ndl:int, nlen:int, lcfg:int, sc:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? 0 : (
     let nr = sys_read(fd, buf, 524288) in
     let cl = sys_close(fd) in
@@ -559,7 +559,7 @@ effect(mmap, fs_ro, openat, read, close) fn eg_read_all_step(acc:int, i:int, rct
       n <= 0 ? (eg_wr64(rctx, 24, n < 0 ? 2 : 1) & 0) + acc : acc + n));
 
 effect(mmap, fs_ro, openat, read, close) fn eg_read_all(path:int, buf:int, cap:int, rctx:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) : (
     let z = eg_wr64(rctx, 0, fd) + eg_wr64(rctx, 8, buf) + eg_wr64(rctx, 16, cap) + eg_wr64(rctx, 24, 0) in
     let tot = iterate(eg_read_all_step, 1024, 0, rctx) in
@@ -675,7 +675,7 @@ effect(mmap) fn eg_emit_sorted_step(pos:int, i:int, sctx:int) -> int =
   pos + llen + (z & 0);
 
 effect(mmap, fs_rw, openat, read, write, close) fn eg_write_all(path:int, buf:int, len:int) -> int =
-  let fd = sys_openat(0 - 100, path, 577, 384) in
+  let fd = sys_openat(0 - 100, path, 131649, 384) in
   fd < 0 ? (0 - 1) : (
     let w = sys_write(fd, buf, len) in
     let zc = sys_close(fd) in

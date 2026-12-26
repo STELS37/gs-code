@@ -192,7 +192,7 @@ effect(mmap) fn tr_eval_oneshot(buf:int, blen:int, pat:int, sc:int) -> int =
 
 effect(mmap, fs_ro, openat, read, close) fn tr_read_append(path:int, dst:int, off:int, max_len:int) -> int =
   off >= max_len ? off : (
-    let fd = sys_openat(0 - 100, path, 0, 0) in
+    let fd = sys_openat(0 - 100, path, 131072, 0) in
     fd < 0 ? off : (
       let n = sys_read(fd, dst + off, max_len - off) in
       let cl = sys_close(fd) in

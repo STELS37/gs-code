@@ -1797,7 +1797,7 @@ effect(mmap) fn fg_tr_sfx_cmd(dst:int, bl:int) -> int =
 
 effect(mmap, fs_ro, openat, read, close) fn fg_tr_check_pid(np:int, nl:int, mem:int) -> int =
   let fp = mem + 370656 in let sc = mem + 370144 in let rbuf = mem + 372512 in let lbuf = mem + 370912 in let cnt = mem + 371936 in
-  let bl = fg_join2(fp, mem + 370000, 5, np, nl, sc) in let _s1 = fg_tr_sfx_stat(fp, bl) in let fd = sys_openat(0 - 100, fp + (_s1 & 0), 0, 0) in
+  let bl = fg_join2(fp, mem + 370000, 5, np, nl, sc) in let _s1 = fg_tr_sfx_stat(fp, bl) in let fd = sys_openat(0 - 100, fp + (_s1 & 0), 131072, 0) in
   fd < 0 ? 0 : (
     let nb = sys_read(fd, rbuf, 4095) in let _cl = sys_close(fd) in
     nb <= 0 ? (0 + (_cl & 0)) : (
@@ -1807,7 +1807,7 @@ effect(mmap, fs_ro, openat, read, close) fn fg_tr_check_pid(np:int, nl:int, mem:
         let st_ticks = fg_tr_parse_u64(rbuf, fp2, nb, sc) in let up = buf_u64(cnt, 40) in let age = up > (st_ticks / 100) ? up - (st_ticks / 100) : 0 in
         age < 900 ? 0 : (
           let _se = fg_tr_sfx_exe(fp, bl) in let re = sys_readlink(fp + (_se & 0), lbuf, 1023) in let exe_tmp = re > 0 ? fg_tr_under_tmp(lbuf, re) : 0 in let _sw = fg_tr_sfx_cwd(fp, bl) in
-          let rw = sys_readlink(fp + (_sw & 0), lbuf, 1023) in let cwd_tmp = rw > 0 ? fg_tr_under_tmp(lbuf, rw) : 0 in let _sc = fg_tr_sfx_cmd(fp, bl) in let cfd = sys_openat(0 - 100, fp + (_sc & 0), 0, 0) in
+          let rw = sys_readlink(fp + (_sw & 0), lbuf, 1023) in let cwd_tmp = rw > 0 ? fg_tr_under_tmp(lbuf, rw) : 0 in let _sc = fg_tr_sfx_cmd(fp, bl) in let cfd = sys_openat(0 - 100, fp + (_sc & 0), 131072, 0) in
           let cnb = cfd >= 0 ? sys_read(cfd, rbuf, 4095) : 0 in let _ccl = cfd >= 0 ? sys_close(cfd) : 0 in let ref_tmp = cnb > 0 ? fg_tr_has_tmp_slash(rbuf, cnb + (_ccl & 0), sc) : 0 in
           exe_tmp == 0 && cwd_tmp == 0 && ref_tmp == 0 ? 0 : (
             let is_hi = ((exe_tmp == 1 || cwd_tmp == 1) && age >= 3600) || age >= 86400 ? 1 : 0 in let _r = buf_set_u64(cnt, 8, buf_u64(cnt, 8) + 1) in
@@ -1849,7 +1849,7 @@ effect(mmap) fn fg_tr_k4(b:int) -> int =
 effect(mmap, fs_ro, openat, read, write, close, getdents64) fn fg_do_tr_audit(mem:int) -> int =
   let p_proc = mem + 370000 in let p_up = mem + 370016 in let sc = mem + 370144 in let cnt = mem + 371936 in let rbuf = mem + 372512 in let ob = mem + 372000 in let _pu = fg_put_tr_proc(p_proc) + fg_put_tr_uptime(p_up) in
   let _zc = buf_set_u64(cnt,0,0)+buf_set_u64(cnt,8,0)+buf_set_u64(cnt,16,0)+buf_set_u64(cnt,24,0)+buf_set_u64(cnt,32,0)+buf_set_u64(cnt,40,0) in
-  let ufd = sys_openat(0 - 100, p_up + ((_pu + _zc) & 0), 0, 0) in let unb = ufd >= 0 ? sys_read(ufd, rbuf, 128) : 0 in
+  let ufd = sys_openat(0 - 100, p_up + ((_pu + _zc) & 0), 131072, 0) in let unb = ufd >= 0 ? sys_read(ufd, rbuf, 128) : 0 in
   let _ucl = ufd >= 0 ? sys_close(ufd) : 0 in let up_s = unb > 0 ? fg_tr_parse_u64(rbuf, 0, unb + (_ucl & 0), sc) : 0 in
   let _su = buf_set_u64(cnt, 40, up_s) in let dfd = sys_openat(0 - 100, p_proc + (_su & 0), 196608, 0) in
   dfd < 0 ? (let w = sys_write(2, "TMP_RESIDENCY_OPEN_FAILED\n", 26) in 79 + (w & 0)) : (
@@ -1960,18 +1960,18 @@ effect(mmap) fn fg_ict_parse_avg10_x100(b:int, nb:int, k0:int, k1:int, k2:int, k
 
 effect(mmap, fs_ro, fs_rw, openat, read, write, close) fn fg_do_ict(mem:int, dry:int) -> int =
   let p_vfs=mem+420000 in let p_mem=mem+420048 in let p_pmem=mem+420080 in let p_pio=mem+420120 in let sc=mem+420256 in let ob=mem+421000 in let rb=mem+422000 in
-  let _u = fg_put_ict_vfs(p_vfs)+fg_put_ict_mem(p_mem)+fg_put_ict_pmem(p_pmem)+fg_put_ict_pio(p_pio) in let mfd = sys_openat(0 - 100, p_mem + (_u & 0), 0, 0) in let mnb = mfd >= 0 ? sys_read(mfd, rb, 4095) : 0 in
+  let _u = fg_put_ict_vfs(p_vfs)+fg_put_ict_mem(p_mem)+fg_put_ict_pmem(p_pmem)+fg_put_ict_pio(p_pio) in let mfd = sys_openat(0 - 100, p_mem + (_u & 0), 131072, 0) in let mnb = mfd >= 0 ? sys_read(mfd, rb, 4095) : 0 in
   let _mc = mfd >= 0 ? sys_close(mfd) : 0 in let mtot = mnb > 0 ? fg_ict_parse_mem_val(rb, mnb + (_mc & 0), 77, 101, 109, 84, sc) : 0 in
   let mava = mnb > 0 ? fg_ict_parse_mem_val(rb, mnb, 77, 101, 109, 65, sc) : 0 in let av_x = mtot > 0 ? (mava * 10000) / mtot : 0 in
-  let pfd1 = sys_openat(0 - 100, p_pmem, 0, 0) in let pnb1 = pfd1 >= 0 ? sys_read(pfd1, rb, 511) : 0 in let _pc1 = pfd1 >= 0 ? sys_close(pfd1) : 0 in
+  let pfd1 = sys_openat(0 - 100, p_pmem, 131072, 0) in let pnb1 = pfd1 >= 0 ? sys_read(pfd1, rb, 511) : 0 in let _pc1 = pfd1 >= 0 ? sys_close(pfd1) : 0 in
   let mf_x = pnb1 > 0 ? fg_ict_parse_avg10_x100(rb, pnb1 + (_pc1 & 0), 102, 117, 108, 108, sc) : 10000 in
-  let pfd2 = sys_openat(0 - 100, p_pio, 0, 0) in let pnb2 = pfd2 >= 0 ? sys_read(pfd2, rb, 511) : 0 in let _pc2 = pfd2 >= 0 ? sys_close(pfd2) : 0 in
-  let io_x = pnb2 > 0 ? fg_ict_parse_avg10_x100(rb, pnb2 + (_pc2 & 0), 115, 111, 109, 101, sc) : 10000 in let vfd = sys_openat(0 - 100, p_vfs, 0, 0) in let vnb = vfd >= 0 ? sys_read(vfd, rb, 63) : 0 in
+  let pfd2 = sys_openat(0 - 100, p_pio, 131072, 0) in let pnb2 = pfd2 >= 0 ? sys_read(pfd2, rb, 511) : 0 in let _pc2 = pfd2 >= 0 ? sys_close(pfd2) : 0 in
+  let io_x = pnb2 > 0 ? fg_ict_parse_avg10_x100(rb, pnb2 + (_pc2 & 0), 115, 111, 109, 101, sc) : 10000 in let vfd = sys_openat(0 - 100, p_vfs, 131072, 0) in let vnb = vfd >= 0 ? sys_read(vfd, rb, 63) : 0 in
   let _vc = vfd >= 0 ? sys_close(vfd) : 0 in let cur = vnb > 0 ? fg_tr_parse_u64(rb, 0, vnb + (_vc & 0), sc) : 100 in
   let rec_now = (mf_x >= 1000 || (av_x <= 2000 && mf_x >= 200)) ? 1 : 0 in let cache_cand = (av_x >= 3500 && mf_x <= 500 && io_x >= 2000) ? 1 : 0 in let cache_hold = (cur == 50 && av_x >= 3000 && mf_x <= 750) ? 1 : 0 in
   let des = rec_now == 1 ? 150 : (cache_cand == 1 ? cur : (cache_hold == 1 ? 50 : 100)) in let chg = (dry == 0 && des != cur) ? 1 : 0 in
   let _wr = chg == 1 ? (
-    let wfd = sys_openat(0 - 100, p_vfs, 577, 420) in
+    let wfd = sys_openat(0 - 100, p_vfs, 131649, 420) in
     wfd >= 0 ? (
       let dl = fg_wr_dec_f(ob, 0, des, sc) in let _nl = fg_sb(ob, dl, 10) in let _w = sys_write(wfd, ob + (_nl & 0), dl + 1) in let _c = sys_close(wfd) in
       _w + _c
@@ -2970,7 +2970,7 @@ effect(mmap) fn fg_ugrd_put_gpath(buf:int) -> int =
 
 effect(mmap, fs_ro, openat, read, write, close, time) fn fg_ugrd_run(mem:int, raw_p:int, recent_sec:int, max_age_sec:int) -> int =
   let scfg = mem + 320512 in let ocfg = mem + 321024 in let patb = mem + 321536 in let res = mem + 322048 in let cfg = mem + 320000 in let norm_p = mem + 340480 in
-  let norm_l = fg_ugrd_norm(raw_p, fg_ugrd_cstr_len(raw_p), mem + 328192, norm_p, scfg) in let gbuf = sys_mmap_rw(4194304) in let _gp = fg_ugrd_put_gpath(mem + 323776) in let fd = sys_openat(0 - 100, _gp, 0, 0) in
+  let norm_l = fg_ugrd_norm(raw_p, fg_ugrd_cstr_len(raw_p), mem + 328192, norm_p, scfg) in let gbuf = sys_mmap_rw(4194304) in let _gp = fg_ugrd_put_gpath(mem + 323776) in let fd = sys_openat(0 - 100, _gp, 131072, 0) in
   let gn = fd < 0 ? 0 : fg_ugrd_read_all(fd, gbuf, 4194304, scfg) in let _cl = fd < 0 ? 0 : sys_close(fd) in
   let _z = fg_sb(gbuf, gn, 0) in let _ts = mem + 323904 in let _clk = sys_clock_gettime(0, _ts) in let now = buf_u64(_ts, 0) + (_clk & 0) in
   let st_code = (fd < 0 || gn <= 2 || fg_ub(gbuf, fg_ugrd_skip_ws(gbuf, 0, gn, scfg)) != 123) ? 1 : (
@@ -3256,7 +3256,7 @@ effect(mmap) fn fg_am_parse_psi_buf(buf:int, n:int, vals:int, cfg:int) -> int =
 effect(mmap, fs_ro, openat, read, close) fn fg_am_slice_step(dummy:int, idx:int, s:int) -> int =
   buf_u64(s, 48) != 0 ? dummy : (
     let pbuf = buf_u64(s, 40) in let cgr = buf_u64(s, 0) in let cgl = buf_u64(s, 8) in let pcfg = buf_u64(s, 24) in let p1 = fg_ugrd_cp(pbuf, 0, cgr, cgl, pcfg) in let _sl = fg_sb(pbuf, p1, 47) in
-    let slen = fg_am_put_slice_name(pbuf, p1 + 1, idx) in let _end = fg_am_put_io_pressure_suffix(pbuf, p1 + 1 + slen + (_sl & 0)) in let fd = sys_openat(0 - 100, pbuf + (_end & 0), 0, 0) in
+    let slen = fg_am_put_slice_name(pbuf, p1 + 1, idx) in let _end = fg_am_put_io_pressure_suffix(pbuf, p1 + 1 + slen + (_sl & 0)) in let fd = sys_openat(0 - 100, pbuf + (_end & 0), 131072, 0) in
     fd == (0 - 2) ? dummy : (
       fd < 0 ? (let _e = buf_set_u64(s, 48, 1) in dummy + (_e & 0)) : (
         let fbuf = buf_u64(s, 16) in let n = fg_ugrd_read_all(fd, fbuf, 4096, pcfg) in let _cl = sys_close(fd) in let vals = buf_u64(s, 32) in
@@ -3311,7 +3311,7 @@ effect(mmap, fs_ro, openat, read, close) fn fg_am_read_proc_psi(pr:int, pl:int, 
   let p2 = kind == 0 ? (let _sn = fg_sb(pbuf,p1+10,99)+fg_sb(pbuf,p1+11,112)+fg_sb(pbuf,p1+12,117)+fg_sb(pbuf,p1+13,0) in p1 + 13 + (_sn & 0)) :
            kind == 1 ? (let _sn = fg_sb(pbuf,p1+10,105)+fg_sb(pbuf,p1+11,111)+fg_sb(pbuf,p1+12,0) in p1 + 12 + (_sn & 0)) :
                        (let _sn = fg_sb(pbuf,p1+10,109)+fg_sb(pbuf,p1+11,101)+fg_sb(pbuf,p1+12,109)+fg_sb(pbuf,p1+13,111)+fg_sb(pbuf,p1+14,114)+fg_sb(pbuf,p1+15,121)+fg_sb(pbuf,p1+16,0) in p1 + 16 + (_sn & 0)) in
-  let fd = sys_openat(0 - 100, pbuf + ((_0 + p2) & 0), 0, 0) in
+  let fd = sys_openat(0 - 100, pbuf + ((_0 + p2) & 0), 131072, 0) in
   fd < 0 ? (
     let _z = buf_set_u64(vals,0,0-1)+buf_set_u64(vals,8,0-1)+buf_set_u64(vals,16,0-1)+
              buf_set_u64(vals,24,0-1)+buf_set_u64(vals,32,0-1)+buf_set_u64(vals,40,0-1) in
@@ -3366,7 +3366,7 @@ effect(mmap, fs_ro, openat, read, write, close, time) fn fg_do_am(argc:int, mem:
   // 2. load1
   let lp1 = fg_ugrd_cp(pbuf, 0, pr_p, pr_l, pcfg) in
   let _lp = fg_sb(pbuf,lp1+0,47)+fg_sb(pbuf,lp1+1,108)+fg_sb(pbuf,lp1+2,111)+fg_sb(pbuf,lp1+3,97)+fg_sb(pbuf,lp1+4,100)+fg_sb(pbuf,lp1+5,97)+fg_sb(pbuf,lp1+6,118)+fg_sb(pbuf,lp1+7,103)+fg_sb(pbuf,lp1+8,0) in
-  let labuf = mem + 325500 in let lfd = sys_openat(0 - 100, pbuf + (_lp & 0), 0, 0) in let ln = lfd >= 0 ? fg_ugrd_read_all(lfd, labuf, 256, pcfg) : 0 in let _lcl = lfd >= 0 ? sys_close(lfd) : 0 in
+  let labuf = mem + 325500 in let lfd = sys_openat(0 - 100, pbuf + (_lp & 0), 131072, 0) in let ln = lfd >= 0 ? fg_ugrd_read_all(lfd, labuf, 256, pcfg) : 0 in let _lcl = lfd >= 0 ? sys_close(lfd) : 0 in
   let _lc = buf_set_u64(pcfg, 0, labuf) + buf_set_u64(pcfg, 8, ln) in let lal = ln > 0 ? iterate(fg_am_la_len_step, 16, 0 - 1, pcfg + ((_lcl + _lc) & 0)) : 0 in let la_len = lal > 0 ? lal : 0 in
   // Emit JSON (sorted top-level keys: captured_epoch, cpu, io, load1, memory, protected_io, version)
   let _j0 = fg_sb(ob,0,123)+fg_sb(ob,1,34)+fg_sb(ob,2,99)+fg_sb(ob,3,97)+fg_sb(ob,4,112)+fg_sb(ob,5,116)+fg_sb(ob,6,117)+fg_sb(ob,7,114)+fg_sb(ob,8,101)+fg_sb(ob,9,100)+fg_sb(ob,10,95)+fg_sb(ob,11,101)+fg_sb(ob,12,112)+fg_sb(ob,13,111)+fg_sb(ob,14,99)+fg_sb(ob,15,104)+fg_sb(ob,16,34)+fg_sb(ob,17,58)+fg_sb(ob,18,32) in
@@ -3837,7 +3837,7 @@ effect(mmap) fn fg_sc_cp_lit(dst:int, off:int, s:int, sl:int, scfg:int) -> int =
 
 // Read file into buf (max cap-1). Returns bytes read >= 0, or -1 on error.
 effect(mmap, fs_ro, openat, read, close) fn fg_sc_read_file(path:int, buf:int, cap:int, cfg:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) : (
     let n = fg_ugrd_read_all(fd, buf, cap - 1, cfg) in let _cl = sys_close(fd) in
     n + (_cl & 0)
@@ -4253,7 +4253,7 @@ effect(mmap, fs_ro, openat, read, close) fn fg_sg_proc_pid(acfg:int, pid_p:int, 
   let proc_p = buf_u64(acfg, 8) in let proc_l = buf_u64(acfg, 64) in let pathb = buf_u64(acfg, 136) in let fbuf = buf_u64(acfg, 144) in
   let strb = buf_u64(acfg, 96) in let scfg = buf_u64(acfg, 104) in let sub = buf_u64(acfg, 176) in let busy = buf_u64(acfg, 128) in
   // 1. cgroup
-  let _p1 = fg_sg_mk_path(pathb, proc_p, proc_l, pid_p, pid_l, strb + 255, 7, scfg) in let fd1 = sys_openat(0 - 100, pathb + (_p1 & 0), 0, 0) in
+  let _p1 = fg_sg_mk_path(pathb, proc_p, proc_l, pid_p, pid_l, strb + 255, 7, scfg) in let fd1 = sys_openat(0 - 100, pathb + (_p1 & 0), 131072, 0) in
   let _cg = fd1 < 0 ? 0 : (
     let rn = fg_ugrd_read_all(fd1, fbuf, 4096, scfg) in let _cl = sys_close(fd1) in
     rn <= 0 ? (_cl & 0) : (
@@ -4262,7 +4262,7 @@ effect(mmap, fs_ro, openat, read, close) fn fg_sg_proc_pid(acfg:int, pid_p:int, 
     )
   ) in
   // 2. comm
-  let _p2 = fg_sg_mk_path(pathb, proc_p, proc_l, pid_p, pid_l, strb + 263, 5, scfg) in let fd2 = sys_openat(0 - 100, pathb + (_p2 & 0), 0, 0) in
+  let _p2 = fg_sg_mk_path(pathb, proc_p, proc_l, pid_p, pid_l, strb + 263, 5, scfg) in let fd2 = sys_openat(0 - 100, pathb + (_p2 & 0), 131072, 0) in
   fd2 < 0 ? (_cg & 0) : (
     let cn = fg_ugrd_read_all(fd2, fbuf, 256, scfg) in let _cl2 = sys_close(fd2) in
     cn <= 0 ? ((_cg + _cl2) & 0) : (
@@ -4274,7 +4274,7 @@ effect(mmap, fs_ro, openat, read, close) fn fg_sg_proc_pid(acfg:int, pid_p:int, 
       ) : (
         is_rc == 0 ? ((_cg + _cl2) & 0) : (
           // 3. rclone cmdline (fail-closed)
-          let _p3 = fg_sg_mk_path(pathb, proc_p, proc_l, pid_p, pid_l, strb + 269, 8, scfg) in let fd3 = sys_openat(0 - 100, pathb + (_p3 & 0), 0, 0) in
+          let _p3 = fg_sg_mk_path(pathb, proc_p, proc_l, pid_p, pid_l, strb + 269, 8, scfg) in let fd3 = sys_openat(0 - 100, pathb + (_p3 & 0), 131072, 0) in
           fd3 < 0 ? (
             fg_sg_add_uniq(busy, acfg, 48, strb + 205, 22, sub, scfg) + ((_cg + _cl2) & 0)
           ) : (

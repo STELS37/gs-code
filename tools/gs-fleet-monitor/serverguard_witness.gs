@@ -521,7 +521,7 @@ effect(mmap, openat, write, close) fn sw_save_state(b:int) -> int =
   let p4 = sw_append_state_node(b, p3, 1, f0 == 0 ? 1 : 0) in let f2 = (f1 != 0 || sw_rd64(b, 26944) != 0) ? 1 : 0 in let p5 = sw_append_state_node(b, p4, 2, f1 == 0 ? 1 : 0) in
   let p6 = sw_append_state_node(b, p5, 3, f2 == 0 ? 1 : 0) in let p7 = sw_put_str_byte(b, 21504, p6, 125) in let p8 = sw_put_str_byte(b, 21504, p7, 44) in
   let p9 = sw_app_mem(b, 21504, p8, 29776, 18) in // "\"schema_version\":1"
-  let p10 = sw_put_str_byte(b, 21504, p9, 125) in let plen = sw_put_str_byte(b, 21504, p10, 10) in let u0 = sys_unlinkat(0 - 100, b + 29440, 0) in let fd = sys_openat(0 - 100, b + 29440, 1 | 64 | 128 | 524288, 384) in
+  let p10 = sw_put_str_byte(b, 21504, p9, 125) in let plen = sw_put_str_byte(b, 21504, p10, 10) in let u0 = sys_unlinkat(0 - 100, b + 29440, 0) in let fd = sys_openat(0 - 100, b + 29440, 1 | 64 | 128 | 524288 | 131072, 384) in
   fd < 0 ? ((0 - 1) + (u0 & 0)) : (
     let w = sys_write(fd, b + 21504, plen) in let fm = w == plen ? sys_fchmod(fd, 384) : (0 - 1) in let fs = fm == 0 ? sys_fsync(fd) : (0 - 1) in let cl = sys_close(fd + ((w + fm + fs) & 0)) in
     fs != 0 ? (let u1 = sys_unlinkat(0 - 100, b + 29440, 0) in (0 - 1) + ((cl + u1) & 0)) : (
@@ -792,7 +792,7 @@ effect(mmap, openat, read, write, close, time, proc) fn sw_do_heartbeat(b:int, i
     let w = sys_write(1, "{\"schema_version\":1,\"error\":\"heartbeat_source_mismatch\"}\n", 57) in
     sys_exit(77 + (w & 0))
   ) : (
-    let lfd = sys_openat(0 - 100, b + 29376, 2 | 64 | 524288, 384) in
+    let lfd = sys_openat(0 - 100, b + 29376, 2 | 64 | 524288 | 131072, 384) in
     lfd < 0 ? (
       let w = sys_write(1, "{\"schema_version\":1,\"error\":\"witness_state_invalid\"}\n", 53) in
       sys_exit(70 + (w & 0))
@@ -817,7 +817,7 @@ effect(mmap, openat, read, write, close, time, proc) fn sw_do_heartbeat(b:int, i
 effect(mmap, openat, read, write, close, time, proc, net_tcp) fn sw_do_probe(b:int, idx:int) -> int =
   let ip_off = sw_node_pub_off(idx) in let a1_22 = sw_probe_tcp22(b, ip_off) in let a1_80 = sw_probe_http80(b, ip_off) in let a1_443 = sw_probe_tls443(b, ip_off) in let _sl = sys_poll(0, 0, 1000) in
   let a2_22 = sw_probe_tcp22(b, ip_off + (_sl & 0)) in let a2_80 = sw_probe_http80(b, ip_off) in let a2_443 = sw_probe_tls443(b, ip_off) in let any_r = (a1_22 + a1_80 + a1_443 + a2_22 + a2_80 + a2_443) > 0 ? 1 : 0 in
-  let ports_hd = any_r == 0 ? 1 : 0 in let lfd = sys_openat(0 - 100, b + 29376, 2 | 64 | 524288, 384) in
+  let ports_hd = any_r == 0 ? 1 : 0 in let lfd = sys_openat(0 - 100, b + 29376, 2 | 64 | 524288 | 131072, 384) in
   lfd < 0 ? (
     let w = sys_write(1, "{\"schema_version\":1,\"error\":\"witness_state_invalid\"}\n", 53) in
     sys_exit(70 + (w & 0))
