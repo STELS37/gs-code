@@ -268,3 +268,10 @@ std/game_loop_contract	std/game_loop_contract.gs	core	1	-	Deterministic pure-GS 
 std/session_loop	std/session_loop.gs	core	1	-	Reusable zero-libc Frame ABI v1 persistent session/batch loop (fast-path sys_read/sys_write + bounded iterate fallback, fail-closed header/truncation guards) for games, interactive_apps, and servers_and_db	tier2
 std/kit	std/kit.gs	core	1	std/arena,std/args,std/fs_io,std/json_io,std/hash_io,std/exec,std/test	Umbrella pure-GS zero-libc kit primitives	tier1
 std/zero_copy_io_selftest	std/zero_copy_io_selftest.gs	core	1	std/slice,std/io,std/net	Contour 4 unified zero-copy byte-buffer I/O selftest (BE/LE, find, split, trim, typed effect wrappers)	tier2
+std/arena	std/arena.gs	core	1	-	std/kit Layer 2 core: syscalls, bump allocator, Slice{ptr,len}, StrBuf	tier1
+std/args	std/args.gs	core	1	std/arena	std/kit Layer 2 CLI argument parser over Slice{ptr,len}	tier1
+std/fs_io	std/fs_io.gs	core	1	std/arena	std/kit Layer 2 filesystem: fs_read_all, fs_write_atomic (O_NOFOLLOW)	tier1
+std/json_io	std/json_io.gs	core	1	std/arena	std/kit Layer 2 JSON: json_get_str / json_get_i64 over Slice{ptr,len}	tier1
+std/hash_io	std/hash_io.gs	core	1	std/arena	std/kit Layer 2 SHA-256 wrapper reusing shared_sha256_pure.gs	tier1
+std/exec	std/exec.gs	core	1	std/arena	std/kit Layer 2 subprocess: exec_capture(argv, timeout_ms)	tier1
+std/test	std/test.gs	core	1	std/arena	std/kit Layer 2 testing: assert_eq, assert_str_eq, assert_rc	tier1

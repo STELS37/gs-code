@@ -102,20 +102,11 @@ fn copy_argv(b:int, argi:int, dst:int, maxlen:int) -> int =
   let _b = _z != 999999999 ? iterate(copy_argv_step, maxlen + 1, b) : b in
   rd64(_b, 8);
 
-effect(mmap)
-fn cstr_len_step(b:int, _k:int) -> int =
-  rd64(b, 0) != 0 ? b : (
-    let i = rd64(b, 8) in
-    buf_byte(b, rd64(b, 16) + i) == 0
-      ? (wr64(b, 0, 1) != 999999999 ? b : b)
-      : (wr64(b, 8, i + 1) != 999999999 ? b : b)
-  );
-
+// Migrated onto std/slice.gs zero-copy primitive (--dep std/slice.gs).
 effect(mmap)
 fn cstr_len(b:int, off:int) -> int =
-  let _z = wr64(b, 0, 0) + wr64(b, 8, 0) + wr64(b, 16, off) in
-  let _b = _z != 999999999 ? iterate(cstr_len_step, 512, b) : b in
-  rd64(_b, 8);
+  let idx = bslice_find_u8(b, off, 512, 0) in
+  idx < 0 ? 512 : idx;
 
 effect(mmap)
 fn has_ctl_step(b:int, _k:int) -> int =
