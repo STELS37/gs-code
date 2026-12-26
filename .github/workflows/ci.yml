@@ -5509,6 +5509,22 @@ jobs:
         run: |
           { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/watchfrr-conf-hdr-pure-gs/watchfrr_conf_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: watchfrr-conf-hdr-pure-gs' >&2; exit 1; }
 
+      - name: Verify openrc-init-conf-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/openrc-init-conf-hdr-pure-gs/openrc_init_conf_hdr_pure.elf >/dev/null || { echo 'FAIL: openrc-init-conf-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify pim6d-conf-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/pim6d-conf-hdr-pure-gs/pim6d_conf_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: pim6d-conf-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify privoxy-conf-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/privoxy-conf-hdr-pure-gs/privoxy_conf_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: privoxy-conf-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify systemd-networkd-hfsc-hdr-pure-gs
+        run: |
+          { printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-hfsc-hdr-pure-gs/systemd_networkd_hfsc_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: systemd-networkd-hfsc-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify vault-seal-hcl-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/vault-seal-hcl-hdr-pure-gs/vault_seal_hcl_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: vault-seal-hcl-hdr-pure-gs' >&2; exit 1; }
+
   docs:
     name: Zero-Node Pure-GS Docs Sync
     needs: verify
