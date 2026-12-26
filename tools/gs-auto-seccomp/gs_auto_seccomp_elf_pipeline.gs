@@ -374,10 +374,15 @@ fn emit_manifest(b:int, mask:int, arch:int, deny:int) -> int =
   (((_0 + _1 + _2 + _3 + _4 + _5) & 0) == 0 && fx_write(1, b, total) == total) ? 0 : 1;
 
 
-fn bundle_mask(p:int) -> int =
-  p == 0 ? 4 : p == 1 ? 12 : p == 2 ? 20 : p == 3 ? 52 : p == 4 ? 68 :
-  p == 5 ? 132 : p == 6 ? 260 : p == 7 ? 367 : p == 8 ? 516 : p == 9 ? 580 :
-  p == 10 ? 1044 : p == 11 ? 2052 : 3087;
+fn bundle_mask(v:int, p:int) -> int =
+  v == 1 ? (
+    p == 0 ? 7 : p == 1 ? 135 : p == 2 ? 23 : p == 3 ? 39 : p == 4 ? 71 :
+    p == 5 ? 519 : p == 6 ? 15 : p == 7 ? 1031 : p == 8 ? 2055 : 3839
+  ) : (
+    p == 0 ? 4 : p == 1 ? 12 : p == 2 ? 20 : p == 3 ? 52 : p == 4 ? 68 :
+    p == 5 ? 132 : p == 6 ? 260 : p == 7 ? 367 : p == 8 ? 516 : p == 9 ? 580 :
+    p == 10 ? 1044 : p == 11 ? 2052 : 3087
+  );
 
 fn bundle_p16(b:int, off:int, v:int) -> int =
   let _0 = pb(b, off, v) in
@@ -395,19 +400,21 @@ fn bundle_zero_hdr(acc:int, i:int, b:int) -> int =
 fn bundle_emit_step(cur:int, p:int, b:int) -> int =
   let arch = buf_byte(b, 7680) in
   let deny = buf_byte(b, 7681) in
-  let m = bundle_mask(p) in
+  let var = buf_byte(b, 7682) in
+  let m = bundle_mask(var, p) in
   let ni = bpf_insn_count(m, arch) in
   let _h = bundle_p16(b, 16 + p * 2, ni) in
   let end_off = build_bpf(b, cur, m, arch, deny) in
   end_off == cur + ni * 8 ? (end_off + (_h & 0)) : (0 - 1);
 
 effect(write)
-fn emit_bpf_bundle(b:int, arch:int, deny:int) -> int =
+fn emit_bpf_bundle(b:int, var:int, arch:int, deny:int) -> int =
+  let nprof = var == 1 ? 10 : 13 in
   let _z = iterate(bundle_zero_hdr, 64, 0, b) in
   let _m = pb(b, 0, 71) + pb(b, 1, 83) + pb(b, 2, 66) + pb(b, 3, 70) in
-  let _v = bundle_p16(b, 4, 1) + bundle_p16(b, 6, 13) + bundle_p32(b, 8, arch) in
-  let _cfg = pb(b, 7680, arch) + pb(b, 7681, deny) in
-  let end_off = iterate(bundle_emit_step, 13, 64, b) in
+  let _v = bundle_p16(b, 4, 1) + bundle_p16(b, 6, nprof) + bundle_p32(b, 8, arch) in
+  let _cfg = pb(b, 7680, arch) + pb(b, 7681, deny) + pb(b, 7682, var) in
+  let end_off = iterate(bundle_emit_step, nprof, 64, b) in
   let total_bpf = end_off - 64 in
   let _t = bundle_p32(b, 12, total_bpf) in
   (end_off > 64 && end_off <= 7600 && ((_z + _m + _v + _cfg + _t) & 0) == 0) ?
@@ -430,5 +437,5 @@ fn main(argc_dummy:int) -> int =
     mode == 3 ? (arch == 2 ? 2 : emit_raw_bpf(b, mask, arch, deny)) :
     mode == 4 ? emit_a64_failclosed_elf(b, mask, deny, probe) :
     mode == 5 ? emit_manifest(b, mask, arch, deny) :
-    mode == 6 ? (arch == 2 ? 2 : emit_bpf_bundle(b, arch, deny)) : 2
+    mode == 6 ? ((arch == 2 || (mask != 0 && mask != 1)) ? 2 : emit_bpf_bundle(b, mask, arch, deny)) : 2
   );

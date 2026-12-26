@@ -73,20 +73,47 @@ effect(mmap) fn kh_emit_prologue(b:int, off:int, fprog_va:int) -> int =
   let o21 = kh_p32(b, o20, kh_mz(0, 31)) in
   kh_p32(b, o21, kh_svc());
 
-effect(fs_ro, mmap) fn kh_read_auto_bpf(b:int, off:int, exp_bytes:int) -> int =
-  let n = sys_read(0, b + off, exp_bytes) in
-  n == exp_bytes ? (n / 8) : (0 - 1);
+effect(fs_ro, mmap) fn kh_read_step(acc:int, i:int, st:int) -> int =
+  kh_g64(st, 8) != 0 ? acc :
+  acc >= 8191 ? (let _e = kh_p64(st, 8, 1) in acc + (_e & 0)) :
+  let n = sys_read(0, kh_g64(st, 0) + acc, 8191 - acc) in
+  n <= 0 ? (let _e = kh_p64(st, 8, 1) in acc + (_e & 0)) : (acc + n + (i & 0));
 
-effect(fs_ro, mmap) fn kh_emit_and_check_mask(b:int, mask:int, exp_insns:int) -> int =
+effect(mmap) fn kh_sum_insns_s(acc:int, p:int, src:int) -> int =
+  acc < 0 ? acc : (
+    let ni = kh_g16(src, 16 + p * 2) in
+    (ni >= 5 && ni <= 512) ? (acc + ni) : (0 - 1)
+  );
+
+effect(mmap) fn kh_rsv_s(acc:int, i:int, src:int) -> int =
+  acc + (kh_ub(src, 42 + i) == 0 ? 0 : 1);
+
+effect(mmap) fn kh_validate_gsbf(src:int, n:int) -> int =
+  n < 64 ? 0 :
+  (kh_ub(src, 0) != 71 || kh_ub(src, 1) != 83 || kh_ub(src, 2) != 66 || kh_ub(src, 3) != 70) ? 0 :
+  (kh_g16(src, 4) != 1 || kh_g16(src, 6) != 13 || kh_g32(src, 8) != 1) ? 0 :
+  let tot = kh_g32(src, 12) in
+  let rsv_bad = iterate(kh_rsv_s, 22, 0, src) in
+  let si = iterate(kh_sum_insns_s, 13, 0, src) in
+  (rsv_bad == 0 && si > 0 && tot == si * 8 && tot <= 8000 && n == 64 + tot) ? tot : 0;
+
+effect(mmap) fn kh_copy_s(acc:int, i:int, st:int) -> int =
+  let _w = kh_sb(kh_g64(st, 16) + i, 0, kh_ub(kh_g64(st, 24), i)) in
+  acc + (_w & 0);
+
+effect(mmap) fn kh_prof_off_s(acc:int, p:int, src:int) -> int =
+  acc + kh_g16(src, 16 + p * 2) * 8;
+
+effect(mmap) fn kh_check_prof(b:int, src:int, st:int, p:int) -> int =
   let _z = kh_zero(b, 1024) in
   let fprog_va = kh_base_va() + kh_fprog_off() in
   let filt_va = kh_base_va() + kh_filt_off() in
   let p_end = kh_emit_prologue(b, kh_prologue_off(), fprog_va) in
-  let _m_ok = (mask >= 0 && mask <= 4095) ? 1 : 0 in
-  let n_insns = _m_ok == 1 ? kh_read_auto_bpf(b, kh_filt_off(), exp_insns * 8) : (0 - 1) in
-  (n_insns != exp_insns) ? 0 :
-  let b_end = kh_filt_off() + n_insns * 8 in
-  let total = b_end in
+  let n_insns = kh_g16(src, 16 + p * 2) in
+  let boff = iterate(kh_prof_off_s, p, 64, src) in
+  let _s = kh_p64(st, 16, b + kh_filt_off()) + kh_p64(st, 24, src + boff) in
+  let _cp = iterate(kh_copy_s, n_insns * 8, 0, st) in
+  let total = kh_filt_off() + n_insns * 8 in
   let _eh = kh_sb(b, 0, 127) + kh_sb(b, 1, 69) + kh_sb(b, 2, 76) + kh_sb(b, 3, 70) +
             kh_sb(b, 4, 2) + kh_sb(b, 5, 1) + kh_sb(b, 6, 1) +
             kh_p16(b, 16, 2) + kh_p16(b, 18, 183) + kh_p32(b, 20, 1) +
@@ -101,49 +128,44 @@ effect(fs_ro, mmap) fn kh_emit_and_check_mask(b:int, mask:int, exp_insns:int) ->
                 kh_g32(b, 128 + 16 * 4) == kh_cbz(0, 7) &&
                 kh_g32(b, 128 + 18 * 4) == kh_mz(0, 32) &&
                 kh_g32(b, 128 + 21 * 4) == kh_mz(0, 31)) ? 1 : 0 in
-  let ok_fp = (kh_g64(b, kh_fprog_off()) == exp_insns && kh_g64(b, kh_fprog_off() + 8) == filt_va) ? 1 : 0 in
-  let ok_bpf = (n_insns == exp_insns && kh_g32(b, kh_filt_off() + 12) == kh_arch_a64() &&
+  let ok_fp = (kh_g64(b, kh_fprog_off()) == n_insns && kh_g64(b, kh_fprog_off() + 8) == filt_va) ? 1 : 0 in
+  let ok_bpf = (kh_g32(b, kh_filt_off() + 12) == kh_arch_a64() &&
                 kh_g32(b, kh_filt_off() + 20) == kh_ret_kill() &&
                 kh_g32(b, kh_filt_off() + (n_insns - 1) * 8 + 4) == kh_ret_kill()) ? 1 : 0 in
-  ((_eh + _ph + _fp) & 0) + (ok_elf & ok_pro & ok_fp & ok_bpf);
+  ((_z + _s + _cp + _eh + _ph + _fp) & 0) + (ok_elf & ok_pro & ok_fp & ok_bpf);
 
 effect(mmap) fn kh_write_ok(b:int) -> int =
-  let _0  = kh_sb(b, 0,  65) in  // A
-  let _1  = kh_sb(b, 1,  54) in  // 6
-  let _2  = kh_sb(b, 2,  52) in  // 4
-  let _3  = kh_sb(b, 3,  95) in  // _
-  let _4  = kh_sb(b, 4,  75) in  // K
-  let _5  = kh_sb(b, 5,  72) in  // H
-  let _6  = kh_sb(b, 6,  65) in  // A
-  let _7  = kh_sb(b, 7,  82) in  // R
-  let _8  = kh_sb(b, 8,  78) in  // N
-  let _9  = kh_sb(b, 9,  69) in  // E
-  let _10 = kh_sb(b, 10, 83) in  // S
-  let _11 = kh_sb(b, 11, 83) in  // S
-  let _12 = kh_sb(b, 12, 95) in  // _
-  let _13 = kh_sb(b, 13, 79) in  // O
-  let _14 = kh_sb(b, 14, 75) in  // K
-  let _15 = kh_sb(b, 15, 10) in  // newline
-  16 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0);
+  let _0 = kh_sb(b, 0, 65) + kh_sb(b, 1, 54) + kh_sb(b, 2, 52) + kh_sb(b, 3, 95) in
+  let _1 = kh_sb(b, 4, 75) + kh_sb(b, 5, 72) + kh_sb(b, 6, 65) + kh_sb(b, 7, 82) in
+  let _2 = kh_sb(b, 8, 78) + kh_sb(b, 9, 69) + kh_sb(b, 10, 83) + kh_sb(b, 11, 83) in
+  let _3 = kh_sb(b, 12, 95) + kh_sb(b, 13, 79) + kh_sb(b, 14, 75) + kh_sb(b, 15, 10) in
+  16 + ((_0 + _1 + _2 + _3) & 0);
 
-effect(fs_ro, read, write, mmap, exit_group)
+effect(fs_ro, write, mmap, exit_group)
 fn main(argc_dummy:int) -> int =
-  let mem = sys_mmap_rw(4096) in
-  let outb = mem + 2048 in
-  let c0 = kh_emit_and_check_mask(mem, 4, 9) in     // exit only
-  let c1 = kh_emit_and_check_mask(mem, 20, 19) in   // fs_ro (openat O_RDONLY only)
-  let c2 = kh_emit_and_check_mask(mem, 52, 17) in   // fs_rw (openat all flags)
-  let c3 = kh_emit_and_check_mask(mem, 68, 23) in   // net_tcp (SOCK_STREAM)
-  let c4 = kh_emit_and_check_mask(mem, 132, 11) in  // time
-  let c5 = kh_emit_and_check_mask(mem, 516, 19) in  // net_udp (SOCK_DGRAM)
-  let c6 = kh_emit_and_check_mask(mem, 580, 33) in  // net_tcp | net_udp
-  let c7 = kh_emit_and_check_mask(mem, 260, 15) in  // epoll
-  let c8 = kh_emit_and_check_mask(mem, 12, 23) in   // mem W^X (mmap/mprotect block PROT_WRITE|PROT_EXEC)
-  let c9 = kh_emit_and_check_mask(mem, 1044, 21) in // fs_ro | fs_dir (openat O_DIRECTORY allowed)
-  let c10 = kh_emit_and_check_mask(mem, 2052, 25) in // proc (pipe2 & ~0x80800)
-  let score = c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 in
-  (score == 11 && argc_dummy >= 0) ? (
-    let olen = kh_write_ok(outb) in
-    let _w = sys_write(1, outb, olen) in
-    0
-  ) : (20 + (score & 15));
+  let mem = sys_mmap_rw(16384) in
+  let src = mem in
+  let b = mem + 8192 in
+  let outb = mem + 12288 in
+  let st = mem + 12416 in
+  let _i = kh_p64(st, 0, src) + kh_p64(st, 8, 0) in
+  let n = iterate(kh_read_step, 1024, 0, st) in
+  kh_validate_gsbf(src, n) == 0 ? 52 : (
+    let c0 = kh_check_prof(b, src, st, 0) in
+    let c1 = kh_check_prof(b, src, st, 2) in
+    let c2 = kh_check_prof(b, src, st, 3) in
+    let c3 = kh_check_prof(b, src, st, 4) in
+    let c4 = kh_check_prof(b, src, st, 5) in
+    let c5 = kh_check_prof(b, src, st, 8) in
+    let c6 = kh_check_prof(b, src, st, 9) in
+    let c7 = kh_check_prof(b, src, st, 6) in
+    let c8 = kh_check_prof(b, src, st, 1) in
+    let c9 = kh_check_prof(b, src, st, 10) in
+    let c10 = kh_check_prof(b, src, st, 11) in
+    let score = c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 in
+    (score == 11 && ((_i + argc_dummy) & 0) >= 0) ? (
+      let olen = kh_write_ok(outb) in
+      let _w = sys_write(1, outb, olen) in
+      0
+    ) : (20 + (score & 15))
+  );

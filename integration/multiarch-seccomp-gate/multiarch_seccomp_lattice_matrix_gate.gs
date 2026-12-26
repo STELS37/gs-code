@@ -207,28 +207,65 @@ effect(mmap) fn ma_write_lattice_ok(outb:int) -> int =
   let c13 = ma_sb(outb, 13, 10) in // \n
   14 + ((c0+c1+c2+c3+c4+c5+c6+c7+c8+c9+c10+c11+c12+c13) & 0);
 
+fn ma_g64(b:int, o:int) -> int =
+  (ma_g32(b, o) & 4294967295) | ((ma_g32(b, o + 4) & 4294967295) << 32);
+
 effect(read, fs_ro, mmap)
-fn ma_test_profile(mem:int, exp_bytes:int, e_time:int, e_ro:int, e_rw:int, e_tcp:int, e_udp:int, e_mem:int, e_dir:int, e_proc:int) -> int =
-  let ex1 = mem in
-  let ea1 = mem + 1024 in
-  let ex2 = mem + 2048 in
-  let ea2 = mem + 3072 in
-  let st  = mem + 4096 in
-  let ctx = mem + 4160 in
-  let _zx = ma_zero(ex1, 1024) in
-  let _za = ma_zero(ea1, 1024) in
-  let _zx2 = ma_zero(ex2, 1024) in
-  let _za2 = ma_zero(ea2, 1024) in
-  let rx = ma_read_exact(ex1 + 136, exp_bytes, st, ctx) in
-  let ra = (rx == exp_bytes) ? ma_read_exact(ea1 + 136, exp_bytes, st, ctx) : (0 - 1) in
-  (rx != exp_bytes || ra != exp_bytes) ? 19 : (
+fn ma_read_all_step(acc:int, i:int, st:int) -> int =
+  (ma_g32(st, 0) != 0) ? acc :
+  (acc >= 16383) ? (let _e = ma_p32(st, 0, 1) in acc + (_e & 0)) :
+  let dst = ma_g64(st, 8) in
+  let n = sys_read(0, dst + acc, 16383 - acc) in
+  (n <= 0) ? (let _e = ma_p32(st, 0, 1) in acc + (_e & 0)) : (acc + n + (i & 0));
+
+fn ma_sum_insns_s(acc:int, p:int, src:int) -> int =
+  (acc < 0) ? acc : (
+    let ni = ma_g16(src, 16 + p * 2) in
+    (ni >= 5 && ni <= 512) ? (acc + ni) : (0 - 1)
+  );
+
+fn ma_rsv_s(acc:int, i:int, src:int) -> int =
+  acc + ((ma_ub(src, 42 + i) == 0) ? 0 : 1);
+
+fn ma_validate_gsbf_hdr(src:int, avail:int, exp_arch:int) -> int =
+  (avail < 64) ? 0 :
+  (ma_ub(src, 0) != 71 || ma_ub(src, 1) != 83 || ma_ub(src, 2) != 66 || ma_ub(src, 3) != 70) ? 0 :
+  (ma_g16(src, 4) != 1 || ma_g16(src, 6) != 10 || ma_g32(src, 8) != exp_arch) ? 0 :
+  let tot = ma_g32(src, 12) in
+  let rsv_bad = iterate(ma_rsv_s, 22, 0, src) in
+  let si = iterate(ma_sum_insns_s, 10, 0, src) in
+  (rsv_bad == 0 && si > 0 && tot == si * 8 && tot <= 7000 && avail >= 64 + tot) ? tot : 0;
+
+fn ma_prof_off_s(acc:int, p:int, src:int) -> int =
+  acc + ma_g16(src, 16 + p * 2) * 8;
+
+effect(mmap)
+fn ma_test_gsbf_profile(mem:int, bx:int, ba:int, p:int, e_time:int, e_ro:int, e_rw:int, e_tcp:int, e_udp:int, e_mem:int, e_dir:int, e_proc:int) -> int =
+  let nx = ma_g16(bx, 16 + p * 2) in
+  let na = ma_g16(ba, 16 + p * 2) in
+  (nx != na || nx < 5 || nx > 512) ? 19 : (
+    let exp_bytes = nx * 8 in
+    let ox = iterate(ma_prof_off_s, p, 64, bx) in
+    let oa = iterate(ma_prof_off_s, p, 64, ba) in
+    let ex1 = mem in
+    let ea1 = mem + 1024 in
+    let ex2 = mem + 2048 in
+    let ea2 = mem + 3072 in
+    let st  = mem + 4096 in
+    let ctx = mem + 4160 in
+    let _zx = ma_zero(ex1, 1024) in
+    let _za = ma_zero(ea1, 1024) in
+    let _zx2 = ma_zero(ex2, 1024) in
+    let _za2 = ma_zero(ea2, 1024) in
+    let _cx0 = ma_copy(ex1 + 136, bx + ox, exp_bytes) in
+    let _ca0 = ma_copy(ea1 + 136, ba + oa, exp_bytes) in
     let _cx = ma_copy(ex2 + 136, ex1 + 136, exp_bytes) in
     let _ca = ma_copy(ea2 + 136, ea1 + 136, exp_bytes) in
-    let sx1 = ma_wrap_elf64(ex1, 0, rx) in
-    let sa1 = ma_wrap_elf64(ea1, 1, ra) in
-    let sx2 = ma_wrap_elf64(ex2, 0, rx) in
-    let sa2 = ma_wrap_elf64(ea2, 1, ra) in
-    let nins = rx / 8 in
+    let sx1 = ma_wrap_elf64(ex1, 0, exp_bytes) in
+    let sa1 = ma_wrap_elf64(ea1, 1, exp_bytes) in
+    let sx2 = ma_wrap_elf64(ex2, 0, exp_bytes) in
+    let sa2 = ma_wrap_elf64(ea2, 1, exp_bytes) in
+    let nins = nx in
     let e_net = (e_tcp != 0 || e_udp != 0) ? 1 : 0 in
     let hdr_err = ((sx1 != sa1) || (sx1 != sx2) || (sa1 != sa2)
                 || (ma_g32(ex1, 0) != 1179403647) || (ma_g32(ea1, 0) != 1179403647)
@@ -282,29 +319,40 @@ fn ma_test_profile(mem:int, exp_bytes:int, e_time:int, e_ro:int, e_rw:int, e_tcp
       + ma_chk(ex1, ea1, nins, 308, 268, 0,      st, ctx)
       + ma_chk(ex1, ea1, nins, 165, 40,  0,      st, ctx)
       + ma_chk(ex1, ea1, nins, 155, 41,  0,      st, ctx)
-      + ma_chk(ex1, ea1, nins, 169, 142, 0,      st, ctx) in
-    hdr_err + det_err + sp_err + base_err + lat_err + ((_zx + _za + _zx2 + _za2 + _cx + _ca) & 0)
+      + ma_chk(ex1, ea1, nins, 169, 142, 0,      st, ctx)
+      + ma_chk(ex1, ea1, nins, 435, 435, 0,      st, ctx)
+      + ma_chk(ex1, ea1, nins, 304, 265, 0,      st, ctx)
+      + ma_chk(ex1, ea1, nins, 317, 277, 0,      st, ctx) in
+    hdr_err + det_err + sp_err + base_err + lat_err + ((_zx + _za + _zx2 + _za2 + _cx0 + _ca0 + _cx + _ca) & 0)
   );
 
 effect(read, fs_ro, write, mmap, exit_group)
 fn main(argc_dummy:int) -> int =
-  let mem = sys_mmap_rw(16384) in
+  let mem = sys_mmap_rw(32768) in
   (mem < 0) ? 10 : (
     let outb = mem + 4224 in
-    // 10 auto-BPF profiles (x86_64 + aarch64 each) from gs_auto_seccomp_elf_pipeline.gs mode=3
-    let e0 = ma_test_profile(mem, 104, 0, 0, 0, 0, 0, 0, 0, 0) in // mask=7
-    let e1 = (e0 != 0) ? e0 : ma_test_profile(mem, 120, 1, 0, 0, 0, 0, 0, 0, 0) in // mask=135
-    let e2 = (e1 != 0) ? e1 : ma_test_profile(mem, 184, 0, 1, 0, 0, 0, 0, 0, 0) in // mask=23
-    let e3 = (e2 != 0) ? e2 : ma_test_profile(mem, 120, 0, 0, 1, 0, 0, 0, 0, 0) in // mask=39
-    let e4 = (e3 != 0) ? e3 : ma_test_profile(mem, 216, 0, 0, 0, 1, 0, 0, 0, 0) in // mask=71
-    let e5 = (e4 != 0) ? e4 : ma_test_profile(mem, 184, 0, 0, 0, 0, 1, 0, 0, 0) in // mask=519
-    let e6 = (e5 != 0) ? e5 : ma_test_profile(mem, 216, 0, 0, 0, 0, 0, 1, 0, 0) in // mask=15
-    let e7 = (e6 != 0) ? e6 : ma_test_profile(mem, 120, 0, 0, 0, 0, 0, 0, 1, 0) in // mask=1031
-    let e8 = (e7 != 0) ? e7 : ma_test_profile(mem, 232, 0, 0, 0, 0, 0, 0, 0, 1) in // mask=2055
-    let e9 = (e8 != 0) ? e8 : ma_test_profile(mem, 632, 1, 1, 1, 1, 1, 1, 1, 1) in // mask=3839
-    (e9 != 0) ? (30 + (e9 & 63)) : (
-      let olen = ma_write_lattice_ok(outb) in
-      let w0 = sys_write(1, outb, olen) in
-      (w0 == olen) ? 0 : 1
+    let rbuf = mem + 8192 in
+    let rst  = mem + 24576 in
+    let _ri = ma_p32(rst, 0, 0) + ma_p64(rst, 8, rbuf) in
+    let n = iterate(ma_read_all_step, 1024, 0, rst) in
+    let tot_x = ma_validate_gsbf_hdr(rbuf, n, 0) in
+    let ba = rbuf + 64 + tot_x in
+    let tot_a = (tot_x == 0) ? 0 : ma_validate_gsbf_hdr(ba, n - (64 + tot_x), 1) in
+    ((tot_x == 0 || tot_a == 0 || n != (128 + tot_x + tot_a)) && (argc_dummy - argc_dummy) == 0 && (_ri & 0) == 0) ? 52 : (
+      let e0 = ma_test_gsbf_profile(mem, rbuf, ba, 0, 0, 0, 0, 0, 0, 0, 0, 0) in
+      let e1 = (e0 != 0) ? e0 : ma_test_gsbf_profile(mem, rbuf, ba, 1, 1, 0, 0, 0, 0, 0, 0, 0) in
+      let e2 = (e1 != 0) ? e1 : ma_test_gsbf_profile(mem, rbuf, ba, 2, 0, 1, 0, 0, 0, 0, 0, 0) in
+      let e3 = (e2 != 0) ? e2 : ma_test_gsbf_profile(mem, rbuf, ba, 3, 0, 0, 1, 0, 0, 0, 0, 0) in
+      let e4 = (e3 != 0) ? e3 : ma_test_gsbf_profile(mem, rbuf, ba, 4, 0, 0, 0, 1, 0, 0, 0, 0) in
+      let e5 = (e4 != 0) ? e4 : ma_test_gsbf_profile(mem, rbuf, ba, 5, 0, 0, 0, 0, 1, 0, 0, 0) in
+      let e6 = (e5 != 0) ? e5 : ma_test_gsbf_profile(mem, rbuf, ba, 6, 0, 0, 0, 0, 0, 1, 0, 0) in
+      let e7 = (e6 != 0) ? e6 : ma_test_gsbf_profile(mem, rbuf, ba, 7, 0, 0, 0, 0, 0, 0, 1, 0) in
+      let e8 = (e7 != 0) ? e7 : ma_test_gsbf_profile(mem, rbuf, ba, 8, 0, 0, 0, 0, 0, 0, 0, 1) in
+      let e9 = (e8 != 0) ? e8 : ma_test_gsbf_profile(mem, rbuf, ba, 9, 1, 1, 1, 1, 1, 1, 1, 1) in
+      (e9 != 0) ? (30 + (e9 & 63)) : (
+        let olen = ma_write_lattice_ok(outb) in
+        let w0 = sys_write(1, outb, olen) in
+        (w0 == olen) ? 0 : 1
+      )
     )
   );

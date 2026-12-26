@@ -1,8 +1,8 @@
 // integration/multiarch-seccomp-gate/aarch64_kernel_61_runner.gs
-// Pure-GS Zero-Libc ARM64 Linux 6.12.107 Kernel SIGSYS 80/80 Verifier, init ELF64 & newc cpio Generator
+// Pure-GS Zero-Libc ARM64 Linux 6.12.107 Kernel SIGSYS 83/83 Verifier, init ELF64 & newc cpio Generator
 // CLI:
-//   mode=0 (default): self-test 80/80 \r\n + \r\r\n parser (positive + negative tamper) -> A64_61_RUNNER_OK
-//   mode=1: read raw ttyAMA0 QEMU console from stdin, strip \r, verify P0..P79 statuses -> A64_61_RUNNER_OK
+//   mode=0 (default): self-test 83/83 \r\n + \r\r\n parser (positive + negative tamper) -> A64_61_RUNNER_OK
+//   mode=1: read raw ttyAMA0 QEMU console from stdin, strip \r, verify P0..P82 statuses -> A64_61_RUNNER_OK
 //   mode=2: read framed GSBF auto-BPF bundle (mode=6) from gs_auto_seccomp_elf_pipeline.gs stdin, emit 16384B AArch64 init ELF64
 //   mode=3: read framed GSBF auto-BPF bundle (mode=6) from stdin, emit 16896B newc cpio initramfs (zero external cpio, zero manual BPF)
 
@@ -41,7 +41,7 @@ fn r61_exp_status(idx:int) -> int =
   (idx == 10 || idx == 11 || idx == 13 || idx == 14 || idx == 16 || idx == 19 || idx == 21 || idx == 23) ? 31 :
   (idx == 26 || idx == 28 || idx == 30 || idx == 32 || idx == 34 || idx == 36 || idx == 38) ? 31 :
   (idx == 41 || idx == 43 || idx == 45 || idx == 47 || idx == 49 || idx == 51 || idx == 52) ? 31 :
-  (idx == 55 || idx == 56 || idx == 59 || idx == 60 || (idx >= 62 && idx <= 79)) ? 31 : 0;
+  (idx == 55 || idx == 56 || idx == 59 || idx == 60 || (idx >= 62 && idx <= 82)) ? 31 : 0;
 
 fn r61_hex_val(c:int) -> int =
   (c >= 48 && c <= 57) ? (c - 48) :
@@ -71,7 +71,7 @@ fn r61_check_line(b:int, off:int, len:int) -> int =
     let d1 = r61_gb(b, off + 2) - 48 in
     let idx = d0 * 10 + d1 in
     let st = r61_parse_u32_hex(b, off + 4) in
-    (d0 >= 0 && d0 <= 9 && d1 >= 0 && d1 <= 9 && idx >= 0 && idx < 80 && st >= 0) ?
+    (d0 >= 0 && d0 <= 9 && d1 >= 0 && d1 <= 9 && idx >= 0 && idx < 83 && st >= 0) ?
       (idx * 2 + (st == r61_exp_status(idx) ? 1 : 0)) : (0 - 1)
   ) : (0 - 1);
 
@@ -97,11 +97,11 @@ fn r61_count_step(acc:int, i:int, st:int) -> int =
   acc + (r61_gb(r61_get64(st, 2), i) == 1 ? 1 : 0);
 
 fn r61_verify_buf(st:int, rlen:int) -> int =
-  let _z = iterate(r61_zero_step, 80, 0, st) in
+  let _z = iterate(r61_zero_step, 83, 0, st) in
   let clen = iterate(r61_strip_cr_step, rlen, 0, st) in
   let _sc = r61_put64(st, 3, clen) in
   let _s = iterate(r61_scan_step, clen + 1, 0, st) in
-  iterate(r61_count_step, 80, 0, st) + ((_z + _sc + _s) & 0);
+  iterate(r61_count_step, 83, 0, st) + ((_z + _sc + _s) & 0);
 
 fn r61_put_hex_digit(b:int, off:int, v:int) -> int =
   let d = v & 15 in
@@ -252,7 +252,9 @@ fn r61_tb4(b:int) -> int =
   r61_tbl_put(b, 73, 12, 16, 97) + r61_tbl_put(b, 74, 12, 16, 268) + r61_tbl_put(b, 75, 12, 16, 40) +
   r61_tbl_put(b, 76, 12, 16, 41) +
   r61_tbl_put(b, 77, 12, 16, 282) + r61_tbl_put(b, 78, 12, 16, 241) +
-  r61_tbl_put(b, 79, 12, 16, 217);
+  r61_tbl_put(b, 79, 12, 16, 217) +
+  r61_tbl_put(b, 80, 12, 16, 435) + r61_tbl_put(b, 81, 12, 16, 265) +
+  r61_tbl_put(b, 82, 12, 16, 277);
 
 fn r61_patch_b(b:int, src:int, dst:int) -> int =
   r61_p32(b, src, r61_b((dst - src) / 4));
@@ -420,7 +422,7 @@ fn r61_emit_code_head(b:int) -> int =
   let o4 = r61_p32(b, o3, r61_svc()) in
   let o5 = r61_p32(b, o4, r61_mz(19, 0)) in
   let loop_head = o5 in
-  let o6 = r61_p32(b, o5, r61_cmp_xi(19, 80)) in
+  let o6 = r61_p32(b, o5, r61_cmp_xi(19, 83)) in
   let _j_end = r61_p32(b, 2496, o6) in
   let o7 = o6 + 4 in
   let o8 = r61_mov32(b, o7, 20, r61_base() + 2560) in
@@ -639,18 +641,18 @@ fn main(argc_dummy:int) -> int =
   mode == 1 ? (
     let n = iterate(r61_read_step, 8192, 0, st) in
     let pass = r61_verify_buf(st, n) in
-    pass == 80 ? (
+    pass == 83 ? (
       let olen = r61_write_ok(outb) in
       let _w = sys_write(1, outb, olen) in 0
     ) : (20 + (pass & 63))
   ) : (
     let _t0 = r61_put64(st, 4, 999) in
-    let n_pos = iterate(r61_synth_step, 80, 0, st) in
+    let n_pos = iterate(r61_synth_step, 83, 0, st) in
     let p_pos = r61_verify_buf(st, n_pos) in
     let _t1 = r61_put64(st, 4, 55) in
-    let n_neg = iterate(r61_synth_step, 80, 0, st) in
+    let n_neg = iterate(r61_synth_step, 83, 0, st) in
     let p_neg = r61_verify_buf(st, n_neg) in
-    (p_pos == 80 && p_neg == 79 && ((_t0 + _t1) & 0) == 0) ? (
+    (p_pos == 83 && p_neg == 82 && ((_t0 + _t1) & 0) == 0) ? (
       let olen = r61_write_ok(outb) in
       let _w = sys_write(1, outb, olen) in 0
     ) : 41
