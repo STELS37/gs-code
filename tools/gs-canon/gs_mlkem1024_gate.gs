@@ -58,11 +58,23 @@ effect(mmap) fn km_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
 effect(mmap)
 fn km_get16(b:int, o:int) -> int =
-  buf_u64(b, o) & 65535;
+  let r = o & 7 in
+  r <= 6 ? ((buf_u64(b, o & -8) >> (r << 3)) & 65535) :
+  ((km_u8(b, o)) | (km_u8(b, o + 1) << 8));
 
 effect(mmap)
 fn km_put16(b:int, o:int, v:int) -> int =
-  buf_set_u64(b, o, (buf_u64(b, o) & -65536) | (v & 65535)) & 0;
+  let r = o & 7 in
+  r <= 6 ? (
+    let a = o & -8 in
+    let sh = r << 3 in
+    let mask = 65535 << sh in
+    buf_set_u64(b, a, (buf_u64(b, a) & (mask ^ -1)) | ((v & 65535) << sh)) & 0
+  ) : (
+    let _0 = km_sb(b, o, v & 255) in
+    let _1 = km_sb(b, o + 1, (v >> 8) & 255) in
+    (_0 + _1) & 0
+  );
 
 effect(mmap)
 fn km_get32(b:int, o:int) -> int =

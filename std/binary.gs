@@ -19,19 +19,34 @@ fn std_binary_physical_bytes(n:int) -> int =
 effect(mmap)
 /// [binary] std bin get u16 le. Params: (b, o). Returns: int (unsigned 16-bit LE value).
 fn std_bin_get_u16_le(b:int, o:int) -> int =
-  buf_u64(b, o) & 65535;
+  let r = o & 7 in
+  r <= 6 ? ((buf_u64(b, o & -8) >> (r << 3)) & 65535) :
+  ((buf_byte(b, o) & 255) | ((buf_byte(b, o + 1) & 255) << 8));
 
 effect(mmap)
 /// [binary] std bin get u32 le. Params: (b, o). Returns: int (unsigned 32-bit LE value).
 fn std_bin_get_u32_le(b:int, o:int) -> int =
-  buf_u64(b, o) & 4294967295;
+  let r = o & 7 in
+  r <= 4 ? ((buf_u64(b, o & -8) >> (r << 3)) & 4294967295) :
+  ((buf_byte(b, o) & 255) | ((buf_byte(b, o + 1) & 255) << 8) |
+   ((buf_byte(b, o + 2) & 255) << 16) | ((buf_byte(b, o + 3) & 255) << 24));
 
 effect(mmap)
 /// [binary] std bin put u32 le. Params: (b, o, v). Returns: int (0).
 fn std_bin_put_u32_le(b:int, o:int, v:int) -> int =
-  let w = buf_u64(b, o) in
-  let nw = (w & -4294967296) | (v & 4294967295) in
-  buf_set_u64(b, o, nw) & 0;
+  let r = o & 7 in
+  r <= 4 ? (
+    let a = o & -8 in
+    let sh = r << 3 in
+    let mask = 4294967295 << sh in
+    buf_set_u64(b, a, (buf_u64(b, a) & (mask ^ -1)) | ((v & 4294967295) << sh)) & 0
+  ) : (
+    let _0 = buf_set_byte(b, o, v & 255) in
+    let _1 = buf_set_byte(b, o + 1, (v >> 8) & 255) in
+    let _2 = buf_set_byte(b, o + 2, (v >> 16) & 255) in
+    let _3 = buf_set_byte(b, o + 3, (v >> 24) & 255) in
+    (_0 + _1 + _2 + _3) & 0
+  );
 
 /// [binary] std bin bswap32. Params: (x). Returns: int (byte-swapped unsigned 32-bit value, constant-time).
 fn std_bin_bswap32(x:int) -> int =
@@ -56,9 +71,17 @@ fn std_bin_get_u16_be(b:int, o:int) -> int =
 effect(mmap)
 /// [binary] std bin put u16 le. Params: (b, o, v). Returns: int (0).
 fn std_bin_put_u16_le(b:int, o:int, v:int) -> int =
-  let w = buf_u64(b, o) in
-  let nw = (w & -65536) | (v & 65535) in
-  buf_set_u64(b, o, nw) & 0;
+  let r = o & 7 in
+  r <= 6 ? (
+    let a = o & -8 in
+    let sh = r << 3 in
+    let mask = 65535 << sh in
+    buf_set_u64(b, a, (buf_u64(b, a) & (mask ^ -1)) | ((v & 65535) << sh)) & 0
+  ) : (
+    let _0 = buf_set_byte(b, o, v & 255) in
+    let _1 = buf_set_byte(b, o + 1, (v >> 8) & 255) in
+    (_0 + _1) & 0
+  );
 
 effect(mmap)
 /// [binary] std bin put u16 be. Params: (b, o, v). Returns: int (0).
