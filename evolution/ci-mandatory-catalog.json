@@ -4673,6 +4673,15 @@
       "status": "active",
       "exec_required": false,
       "category": "runtime"
+    },
+    {
+      "id": "unified-security-acceptance-gate",
+      "name": "unified-security-acceptance-gate",
+      "category": "security",
+      "status": "green",
+      "verified_at": "2026-12-26T14:44:46Z",
+      "command": "test -s std/unified_security_acceptance_gate.gs && test -s std/arena_frame_bounds_guard.gs && test -s std/parser_stream_fuzz_guard.gs && test -s std/ipc_error_boundary_guard.gs && test -s std/cli_stdio_path_guard.gs",
+      "run": "test -s std/unified_security_acceptance_gate.gs && test -s std/arena_frame_bounds_guard.gs && test -s std/parser_stream_fuzz_guard.gs && test -s std/ipc_error_boundary_guard.gs && test -s std/cli_stdio_path_guard.gs"
     }
   ]
 }
