@@ -1421,7 +1421,7 @@
     {
       "id": "test-pkg-cli-contracts",
       "source": "integration/pkg-cli-gs/gs_pkg_cli_work_gate.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "integration/pkg-cli-gs/gs_pkg_cli_work_gate.gs",
         "integration/pkg-cli-gs/pkg-cli-parts/gs_pkg_cli_p01.gs",
@@ -1445,7 +1445,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=${GS_CAS_DIR:-.gs-cache/cas}; CLI=$CAS/gs_pkg_cli.elf; OUT=$CAS/gs_pkg_cli_work_gate.elf; mkdir -p \"$CAS\"; LNK=\"$CAS/gs_symstore_link.elf\"; if [ ! -x \"$LNK\" ] || [ tools/gs-symbol-store/gs_symstore_link.gs -nt \"$LNK\" ]; then nice -n 10 ./scripts/gs-selfhost-compile.sh tools/gs-symbol-store/gs_symstore_link.gs \"$LNK\" --cli --no-isolate --scalar-result >/dev/null && chmod 755 \"$LNK\"; fi; TCLI=$(mktemp /tmp/gs_pkg_cli_XXXXXX.gs); trap 'rm -f \"$TCLI\"' EXIT; \"$LNK\" link-dir integration/pkg-cli-gs/pkg-cli-parts \"$TCLI\" >/dev/null; if [ ! -x \"$CLI\" ] || [ integration/pkg-cli-gs/pkg-cli-parts/gs_pkg_cli_p01.gs -nt \"$CLI\" ] || [ integration/pkg-cli-gs/pkg-cli-parts/gs_pkg_cli_p02.gs -nt \"$CLI\" ] || [ integration/pkg-cli-gs/pkg-cli-parts/gs_pkg_cli_p03.gs -nt \"$CLI\" ] || [ integration/pkg-cli-gs/pkg-cli-parts/gs_pkg_cli_p04.gs -nt \"$CLI\" ] || [ integration/pkg-cli-gs/pkg-cli-parts/gs_pkg_cli_p05.gs -nt \"$CLI\" ]; then sh scripts/gs-selfhost-compile.sh \"$TCLI\" \"$CLI\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$CLI\"; fi; if [ ! -x \"$OUT\" ] || [ integration/pkg-cli-gs/gs_pkg_cli_work_gate.gs -nt \"$OUT\" ]; then sh scripts/gs-selfhost-compile.sh integration/pkg-cli-gs/gs_pkg_cli_work_gate.gs \"$OUT\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$OUT\"; fi; cp -f \"$CLI\" /tmp/gs_pwg_cli.elf && chmod 755 /tmp/gs_pwg_cli.elf; trap 'rm -f /tmp/gs_pwg_cli.elf' EXIT; env -i PATH=\"$PATH\" \"$OUT\""
+        "CAS=${GS_CAS_DIR:-.gs-cache/cas}; CLI=$CAS/gs_pkg_cli.elf; OUT=$CAS/gs_pkg_cli_work_gate.elf; mkdir -p \"$CAS\"; ./bootstrap/gs-seed.x86_64.elf --det-compile integration/pkg-cli-gs/gs_pkg_cli.gs \"$CLI\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$CLI\"; ./bootstrap/gs-seed.x86_64.elf --det-compile integration/pkg-cli-gs/gs_pkg_cli_work_gate.gs \"$OUT\" --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$OUT\"; cp -f \"$CLI\" /tmp/gs_pwg_cli.elf && chmod 755 /tmp/gs_pwg_cli.elf; trap \"rm -f /tmp/gs_pwg_cli.elf\" EXIT; env -i PATH=\"$PATH\" \"$OUT\""
       ],
       "status": "active",
       "exec_required": false
