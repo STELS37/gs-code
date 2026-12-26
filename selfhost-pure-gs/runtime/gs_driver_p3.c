@@ -2615,34 +2615,25 @@ static void report_launcher_err(const char *src_path, const u8 *src_buf, u64 src
 
     const char *rep_file = src_path;
     u64 rep_line = 1, rep_col = 1, ln = 1;
-    int found_loc = 0;
     if (is_s1 && src_buf && src_len > 0) {
         u64 co = 1;
         const char *sh = hint;
         if (is_s1 == 1 && scan_first_syntax_issue(src_buf, src_len, &ln, &co, &sh)) {
-            found_loc = 1;
+            /* syntax issue found */
         } else {
             const char *sc = code;
-            if (scan_first_semantic_s1_issue(src_buf, src_len, &ln, &co, &sc, &sh)) {
-                code = sc;
-                found_loc = 1;
-            }
+            if (scan_first_semantic_s1_issue(src_buf, src_len, &ln, &co, &sc, &sh)) code = sc;
         }
         hint = sh;
         if (is_bundled) {
-            if (found_loc) {
-                map_bundle_line(ln, &rep_file, &rep_line, src_path);
-            } else {
-                rep_file = src_path;
-                rep_line = 1;
-            }
+            map_bundle_line(ln, &rep_file, &rep_line, src_path);
         } else {
             rep_line = ln;
         }
         rep_col = co;
     }
     emit_gs_err(code, rep_file, rep_line, rep_col, hint);
-    if (!g_diag_json && is_s1 && src_buf && src_len > 0 && (!is_bundled || found_loc)) {
+    if (!g_diag_json && is_s1 && src_buf && src_len > 0) {
         u64 cur_ln = 1, lstart = 0;
         for (u64 k = 0; k < src_len && cur_ln < ln; k++) {
             if (src_buf[k] == '\n') { cur_ln++; lstart = k + 1; }
@@ -3656,7 +3647,7 @@ static i32 ef_name_to_bit(const u8 *buf, u64 pos, u64 len) {
     if (ef_span_eq(buf, pos, len, "fs_ro") || ef_span_eq(buf, pos, len, "fs_read") || ef_span_eq(buf, pos, len, "stdin") || ef_span_eq(buf, pos, len, "read") || ef_span_eq(buf, pos, len, "close") || ef_span_eq(buf, pos, len, "fstat") || ef_span_eq(buf, pos, len, "lstat") || ef_span_eq(buf, pos, len, "newfstatat") || ef_span_eq(buf, pos, len, "lseek") || ef_span_eq(buf, pos, len, "flock") || ef_span_eq(buf, pos, len, "readlink") || ef_span_eq(buf, pos, len, "readlinkat") || ef_span_eq(buf, pos, len, "getcwd") || ef_span_eq(buf, pos, len, "fcntl") || ef_span_eq(buf, pos, len, "statx") || ef_span_eq(buf, pos, len, "openat2") || ef_span_eq(buf, pos, len, "pread64") || ef_span_eq(buf, pos, len, "fstatfs") || ef_span_eq(buf, pos, len, "getdents64") || ef_span_eq(buf, pos, len, "stat") || ef_span_eq(buf, pos, len, "access")) return EF_FS_RO;
     if (ef_span_eq(buf, pos, len, "fs_rw") || ef_span_eq(buf, pos, len, "fs_write") || ef_span_eq(buf, pos, len, "openat") || ef_span_eq(buf, pos, len, "write") || ef_span_eq(buf, pos, len, "pwrite64") || ef_span_eq(buf, pos, len, "stdout") || ef_span_eq(buf, pos, len, "fsync") || ef_span_eq(buf, pos, len, "fdatasync") || ef_span_eq(buf, pos, len, "mkdir") || ef_span_eq(buf, pos, len, "unlink") || ef_span_eq(buf, pos, len, "rename") || ef_span_eq(buf, pos, len, "chmod") || ef_span_eq(buf, pos, len, "fchmod") || ef_span_eq(buf, pos, len, "fchmodat") || ef_span_eq(buf, pos, len, "chown") || ef_span_eq(buf, pos, len, "fchown") || ef_span_eq(buf, pos, len, "utimensat") || ef_span_eq(buf, pos, len, "ftruncate") || ef_span_eq(buf, pos, len, "symlink") || ef_span_eq(buf, pos, len, "mkdirat") || ef_span_eq(buf, pos, len, "unlinkat") || ef_span_eq(buf, pos, len, "renameat2") || ef_span_eq(buf, pos, len, "memfd_create") || ef_span_eq(buf, pos, len, "rmdir") || ef_span_eq(buf, pos, len, "truncate") || ef_span_eq(buf, pos, len, "lchown") || ef_span_eq(buf, pos, len, "fallocate") || ef_span_eq(buf, pos, len, "umask") || ef_span_eq(buf, pos, len, "symlinkat") || ef_span_eq(buf, pos, len, "syncfs") || ef_span_eq(buf, pos, len, "statfs") || ef_span_eq(buf, pos, len, "ioctl")) return EF_FS_RW;
     if (ef_span_eq(buf, pos, len, "net_udp")) return EF_NET_UDP;
-    if (ef_span_eq(buf, pos, len, "net_tcp") || ef_span_eq(buf, pos, len, "net_unix") || ef_span_eq(buf, pos, len, "socket") || ef_span_eq(buf, pos, len, "connect") || ef_span_eq(buf, pos, len, "bind") || ef_span_eq(buf, pos, len, "listen") || ef_span_eq(buf, pos, len, "accept4") || ef_span_eq(buf, pos, len, "setsockopt") || ef_span_eq(buf, pos, len, "getsockname") || ef_span_eq(buf, pos, len, "getsockopt") || ef_span_eq(buf, pos, len, "poll") || ef_span_eq(buf, pos, len, "accept") || ef_span_eq(buf, pos, len, "fcntl") || ef_span_eq(buf, pos, len, "epoll_ctl") || ef_span_eq(buf, pos, len, "epoll_create1") || ef_span_eq(buf, pos, len, "sendto") || ef_span_eq(buf, pos, len, "recvfrom")) return EF_NET_TCP;
+    if (ef_span_eq(buf, pos, len, "net_tcp") || ef_span_eq(buf, pos, len, "net_unix") || ef_span_eq(buf, pos, len, "socket") || ef_span_eq(buf, pos, len, "connect") || ef_span_eq(buf, pos, len, "bind") || ef_span_eq(buf, pos, len, "listen") || ef_span_eq(buf, pos, len, "accept4") || ef_span_eq(buf, pos, len, "setsockopt") || ef_span_eq(buf, pos, len, "getsockname") || ef_span_eq(buf, pos, len, "getsockopt") || ef_span_eq(buf, pos, len, "poll") || ef_span_eq(buf, pos, len, "accept") || ef_span_eq(buf, pos, len, "fcntl") || ef_span_eq(buf, pos, len, "epoll_ctl") || ef_span_eq(buf, pos, len, "epoll_create1") || ef_span_eq(buf, pos, len, "epoll_wait") || ef_span_eq(buf, pos, len, "sendto") || ef_span_eq(buf, pos, len, "recvfrom")) return EF_NET_TCP;
     if (ef_span_eq(buf, pos, len, "mem") || ef_span_eq(buf, pos, len, "mmap") || ef_span_eq(buf, pos, len, "munmap") || ef_span_eq(buf, pos, len, "brk")) return EF_MEM;
     if (ef_span_eq(buf, pos, len, "proc") || ef_span_eq(buf, pos, len, "pipe") || ef_span_eq(buf, pos, len, "pipe2") || ef_span_eq(buf, pos, len, "fork") || ef_span_eq(buf, pos, len, "vfork") || ef_span_eq(buf, pos, len, "clone") || ef_span_eq(buf, pos, len, "execve") || ef_span_eq(buf, pos, len, "wait4") || ef_span_eq(buf, pos, len, "waitid") || ef_span_eq(buf, pos, len, "kill") || ef_span_eq(buf, pos, len, "getpid") || ef_span_eq(buf, pos, len, "getuid") || ef_span_eq(buf, pos, len, "geteuid") || ef_span_eq(buf, pos, len, "dup2") || ef_span_eq(buf, pos, len, "poll") || ef_span_eq(buf, pos, len, "chdir") || ef_span_eq(buf, pos, len, "rt_sigaction")) return EF_PROC;
     if (ef_span_eq(buf, pos, len, "pure") || ef_span_eq(buf, pos, len, "exit") || ef_span_eq(buf, pos, len, "exit_group")) return 0;
@@ -4077,14 +4068,14 @@ static int ef_check_and_lower_source(const u8 *in, u64 in_len, u64 *out_len,
                     for (u64 k = i; k < j; k++) if (opos < IMP_BUNDLE_CAP) g_rv_out_buf[opos++] = in[k];
                 } else {
                     Arena ha;
-                    char hdr[192];
+                    char hdr[320];
                     gs_arena_init(&ha, (u8 *)hdr, sizeof(hdr) - 1);
                     gs_arena_append_cstr(&ha, "effect(");
                     int wrote = 0;
                     if (header_mask & EF_TIME)    { if (wrote) gs_arena_append_cstr(&ha, ", "); gs_arena_append_cstr(&ha, "clock_gettime"); wrote = 1; }
                     if (header_mask & EF_FS_RO)   { if (wrote) gs_arena_append_cstr(&ha, ", "); gs_arena_append_cstr(&ha, "openat, read, close"); wrote = 1; }
                     if (header_mask & EF_FS_RW)   { if (wrote) gs_arena_append_cstr(&ha, ", "); gs_arena_append_cstr(&ha, (header_mask & EF_FS_RO) ? "write" : "openat, read, write, close"); wrote = 1; }
-                    if (header_mask & EF_NET_TCP) { if (wrote) gs_arena_append_cstr(&ha, ", "); gs_arena_append_cstr(&ha, "socket"); wrote = 1; }
+                    if (header_mask & EF_NET_TCP) { if (wrote) gs_arena_append_cstr(&ha, ", "); gs_arena_append_cstr(&ha, "socket, setsockopt, bind, listen, accept4, connect, epoll_create1, epoll_ctl, epoll_wait, poll, sendto, recvfrom, read, write, close"); wrote = 1; }
                     if (header_mask & EF_MEM)     { if (wrote) gs_arena_append_cstr(&ha, ", "); gs_arena_append_cstr(&ha, "mmap"); wrote = 1; }
                     if (header_mask & EF_PROC)    { if (wrote) gs_arena_append_cstr(&ha, ", "); gs_arena_append_cstr(&ha, "pipe2, vfork, execve, wait4"); wrote = 1; }
                     if (header_mask & EF_NET_UDP) { if (wrote) gs_arena_append_cstr(&ha, ", "); gs_arena_append_cstr(&ha, "socket, sendto, recvfrom, close"); wrote = 1; }
