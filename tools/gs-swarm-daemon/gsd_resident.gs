@@ -786,17 +786,83 @@ effect(mmap) fn gsd_atlas_patch(mem:int, n:int) -> int =
     )
   );
 
+// --- Zero-I/O Observability & Double-Buffered Generation Meta State ---
+// Counters: [1936] atlas_reqs, [1944] reload_ok, [1952] reload_err,
+//           [1960] ka_active, [1968] ka_max, [1976] ka_reqs_max, [2024] ka_cur_reqs
+// Meta barrier: [1984] meta_gen_seq (even=committed stable, odd=update in progress)
+// Slot A [34603008..34603039]: (gen, ver31, syms_len, callers_len)
+// Slot B [34603040..34603071]: (gen, ver31, syms_len, callers_len)
+effect(mmap) fn gsd_inc_u64(mem:int, off:int) -> int =
+  gsd_put_u64(mem, off, gsd_get_u64(mem, off) + 1);
+
+effect(mmap) fn gsd_max_u64(mem:int, off:int, v:int) -> int =
+  v > gsd_get_u64(mem, off) ? gsd_put_u64(mem, off, v) : 0;
+
+effect(mmap) fn gsd_ver31(a5fp:int, apfp:int) -> int =
+  (gsd_mix62(a5fp, apfp) & 2147483647) | 1;
+
+effect(mmap) fn gsd_meta_slot_base(mem:int, slot:int) -> int =
+  slot == 0 ? (mem + 34603008) : (mem + 34603040);
+
+effect(mmap) fn gsd_meta_publish(mem:int, a5fp:int, apfp:int) -> int =
+  let cur = gsd_get_u64(mem, 1984) in
+  let base = (cur & 1) == 0 ? cur : (cur + 1) in
+  let nxt = base + 2 in
+  let sb = gsd_meta_slot_base(mem, (nxt >> 1) & 1) in
+  let v31 = gsd_ver31(a5fp, apfp) in
+  let sy = gsd_get_u64(mem, 584) in
+  let cl = gsd_get_u64(mem, 600) in
+  let u0 = gsd_put_u64(mem, 1984, base + 1) in
+  let w0 = gsd_put_u64(sb, 0, nxt + (u0 & 0)) in
+  let w1 = gsd_put_u64(sb, 8, v31 + (w0 & 0)) in
+  let w2 = gsd_put_u64(sb, 16, sy + (w1 & 0)) in
+  let w3 = gsd_put_u64(sb, 24, cl + (w2 & 0)) in
+  let u1 = gsd_put_u64(mem, 1984, nxt + (w3 & 0)) in
+  nxt + (u1 & 0);
+
+effect(mmap) fn gsd_meta_read_base(mem:int) -> int =
+  let g = gsd_get_u64(mem, 1984) in
+  let ev = (g & 1) == 0 ? g : (g > 0 ? (g - 1) : 0) in
+  let sl = (ev >> 1) & 1 in
+  let sb = gsd_meta_slot_base(mem, sl) in
+  gsd_get_u64(sb, 0) == ev ? sb : gsd_meta_slot_base(mem, sl ^ 1);
+
 // --- ATLAS_STATS & ATLAS_COMPACT (GS-V3-WAVE3-GSD-ATLAS-COMPACT-AND-500-STRESS) ---
 effect(mmap) fn gsd_format_atlas_stats(mem:int, out:int) -> int =
-  // "OK syms=<S> dead=<D> ht=<H> cap=8126000\n"
+  // "OK syms=<S> dead=<D> ht=<H> cap=8126000 ver=<V> gen=<G> callers=<C> reqs=<Q> rok=<R1> rerr=<R2> ka=<A> ka_max=<M> ka_rmax=<K>\n"
+  let sb = gsd_meta_read_base(mem) in
+  let gen = gsd_get_u64(sb, 0) in
+  let v31 = gen > 0 ? gsd_get_u64(sb, 8) : gsd_ver31(gsd_get_u64(mem, 1728), gsd_get_u64(mem, 1752)) in
+  let sy = gen > 0 ? gsd_get_u64(sb, 16) : gsd_get_u64(mem, 584) in
+  let cl = gen > 0 ? gsd_get_u64(sb, 24) : gsd_get_u64(mem, 600) in
   let p = gsd_emit_pack8(out, 0, 4428003227025296207, 8) in
-  let p = gsd_emit_u64_dec(mem, out, p, gsd_get_u64(mem, 584)) in
+  let p = gsd_emit_u64_dec(mem, out, p, sy) in
   let p = gsd_emit_pack8(out, p, 67501340058656, 6) in
   let p = gsd_emit_u64_dec(mem, out, p, gsd_get_u64(mem, 592)) in
   let p = gsd_emit_pack8(out, p, 1031039008, 4) in
   let p = gsd_emit_u64_dec(mem, out, p, gsd_get_u64(mem, 552)) in
   let p = gsd_emit_pack8(out, p, 263878435616, 5) in
   let p = gsd_emit_u64_dec(mem, out, p, 8126000) in
+  let p = gsd_emit_pack8(out, p, 263912257056, 5) in
+  let p = gsd_emit_u64_dec(mem, out, p, v31) in
+  let p = gsd_emit_pack8(out, p, 263845144352, 5) in
+  let p = gsd_emit_u64_dec(mem, out, p, gen) in
+  let p = gsd_emit_pack8(out, p, 8318822978055922464, 8) in
+  let p = gsd_emit_pack8(out, p, 61, 1) in
+  let p = gsd_emit_u64_dec(mem, out, p, cl) in
+  let p = gsd_emit_pack8(out, p, 67566033007136, 6) in
+  let p = gsd_emit_u64_dec(mem, out, p, gsd_get_u64(mem, 1936)) in
+  let p = gsd_emit_pack8(out, p, 263795470880, 5) in
+  let p = gsd_emit_u64_dec(mem, out, p, gsd_get_u64(mem, 1944)) in
+  let p = gsd_emit_pack8(out, p, 67561754817056, 6) in
+  let p = gsd_emit_u64_dec(mem, out, p, gsd_get_u64(mem, 1952)) in
+  let p = gsd_emit_pack8(out, p, 1029794592, 4) in
+  let p = gsd_emit_u64_dec(mem, out, p, gsd_get_u64(mem, 1960)) in
+  let p = gsd_emit_pack8(out, p, 4429397355898432288, 8) in
+  let p = gsd_emit_u64_dec(mem, out, p, gsd_get_u64(mem, 1968)) in
+  let p = gsd_emit_pack8(out, p, 8674334695286205216, 8) in
+  let p = gsd_emit_pack8(out, p, 61, 1) in
+  let p = gsd_emit_u64_dec(mem, out, p, gsd_get_u64(mem, 1976)) in
   gsd_emit_b(out, p, 10);
 
 effect(mmap) fn gsd_cmp_copy_to_scratch_step(acc:int, j:int, mem:int) -> int =
@@ -2004,9 +2070,9 @@ effect(mmap, read) fn gsd_read_frame(mem:int, cfd:int) -> int =
   iterate(gsd_read_frame_step, 512, 0, mem + ((u0 + u1) & 0));
 
 effect(mmap) fn gsd_format_atlas_ver(mem:int, out:int) -> int =
-  // "VER <u31_dec>\n" derived from (a5fp, apfp)
-  let fp_mix = gsd_mix62(gsd_get_u64(mem, 1728), gsd_get_u64(mem, 1752)) in
-  let ver31 = (fp_mix & 2147483647) | 1 in
+  // "VER <u31_dec>\n" from active double-buffered generation slot
+  let sb = gsd_meta_read_base(mem) in
+  let ver31 = gsd_get_u64(sb, 0) > 0 ? gsd_get_u64(sb, 8) : gsd_ver31(gsd_get_u64(mem, 1728), gsd_get_u64(mem, 1752)) in
   let p = gsd_emit_pack8(out, 0, 542262614, 4) in
   let p = gsd_emit_u64_dec(mem, out, p, ver31) in
   gsd_emit_b(out, p, 10);
@@ -2024,6 +2090,7 @@ effect(mmap, fs_ro, fs_rw, read, write, close) fn gsd_dispatch_one(mem:int, cfd:
     let b0 = buf_byte(rx, 0) & 255 in
     let b1 = buf_byte(rx, 1) & 255 in
     (n >= 10 && b0 == 65 && b1 == 84 && (buf_byte(rx, 2) & 255) == 76 && (buf_byte(rx, 5) & 255) == 95) ? (
+      let _rq = gsd_inc_u64(mem, 1936) in
       let b6 = buf_byte(rx, 6) & 255 in
       b6 == 66 ? (
         let bl = gsd_get_u64(mem, 560) in
@@ -2057,8 +2124,9 @@ effect(mmap, fs_ro, fs_rw, read, write, close) fn gsd_dispatch_one(mem:int, cfd:
         let sf0 = (full == 1 && ok == 1) ? gsd_put_u64(mem, 1728, a5fp + (up & 0)) : 0 in
         let sf1 = ((full == 1 || dok == 1) && ok == 1) ? gsd_put_u64(mem, 1752, apfp + (sf0 & 0)) : 0 in
         let sf2 = (full == 1 && ok == 1) ? gsd_put_u64(mem, 984, 1 + (sf1 & 0)) : 0 in
-        let _sf = sf2 & 0 in
-        let l = ok == 1 ? gsd_format_status(mem + (up & 0), tx) : gsd_format_reload_err(tx) in
+        let sf3 = ((full == 1 || dok == 1) && ok == 1) ? gsd_meta_publish(mem + (sf2 & 0), a5fp, apfp) : 0 in
+        let _st = ok == 1 ? gsd_inc_u64(mem + (sf3 & 0), 1944) : gsd_inc_u64(mem + (sf3 & 0), 1952) in
+        let l = ok == 1 ? gsd_format_status(mem + ((up + _st) & 0), tx) : gsd_format_reload_err(tx) in
         sys_write(cfd, tx, l)
       ) :
       (b6 == 83 && n >= 11) ? (
@@ -2067,7 +2135,8 @@ effect(mmap, fs_ro, fs_rw, read, write, close) fn gsd_dispatch_one(mem:int, cfd:
       ) :
       (b6 == 67 && n >= 13) ? (
         let u = gsd_atlas_compact(mem) in
-        let l = gsd_format_atlas_stats(mem + (u & 0), tx) in
+        let mp = gsd_meta_publish(mem + (u & 0), gsd_get_u64(mem, 1728), gsd_get_u64(mem, 1752)) in
+        let l = gsd_format_atlas_stats(mem + (mp & 0), tx) in
         sys_write(cfd, tx, l)
       ) :
       (b6 == 80 && n >= 15) ? (
@@ -2078,7 +2147,8 @@ effect(mmap, fs_ro, fs_rw, read, write, close) fn gsd_dispatch_one(mem:int, cfd:
         let u_po = (ok == 1 && ap == n) ? gsd_put_u64(mem, 1736, gsd_get_u64(mem, 1736) + 16 + n) : 0 in
         let u_ph = (ok == 1 && ap == n) ? gsd_put_u64(mem, 1744, h_p2 + (u_po & 0)) : 0 in
         let rfp = ok == 1 ? gsd_put_u64(mem, 1752, gsd_apl_fp(mem + ((ap + u_ph) & 0))) : 0 in
-        let l = ok == 1 ? gsd_format_status(mem + (rfp & 0), tx) : gsd_format_err(tx) in
+        let mp = ok == 1 ? gsd_meta_publish(mem + (rfp & 0), gsd_get_u64(mem, 1728), gsd_get_u64(mem, 1752)) : 0 in
+        let l = ok == 1 ? gsd_format_status(mem + (mp & 0), tx) : gsd_format_err(tx) in
         sys_write(cfd, tx, l)
       ) :
       (b6 == 81 && n >= 13 && (buf_byte(rx, 11) & 255) == 32) ? (
@@ -2140,19 +2210,26 @@ effect(mmap, fs_ro, fs_rw, read, write, close) fn gsd_client_req_step(done:int, 
   done != 0 ? done : (
     let cfd = gsd_get_u64(mem, 1816) in
     let w = gsd_dispatch_one(mem, cfd) in
-    w <= 0 ? (1 + (i & 0)) : (0 + (i & 0))
+    w <= 0 ? (1 + (i & 0)) : (let _kr = gsd_inc_u64(mem, 2024) in 0 + ((i + _kr) & 0))
   );
 
 effect(mmap, net_tcp, fs_ro, fs_rw, read, write, close) fn gsd_handle_client(mem:int, cfd:int) -> int =
   // Keep-alive: 250ms SO_RCVTIMEO (SOL_SOCKET=1, SO_RCVTIMEO=20), max 256 reqs/conn.
+  let ka_n = gsd_get_u64(mem, 1960) + 1 in
+  let uk0 = gsd_put_u64(mem, 1960, ka_n) in
+  let uk1 = gsd_max_u64(mem + (uk0 & 0), 1968, ka_n) in
+  let uk2 = gsd_put_u64(mem + (uk1 & 0), 2024, 0) in
   let tv = mem + 1920 in
   let ut0 = gsd_put_u64(tv, 0, 0) in
   let ut1 = gsd_put_u64(tv, 8, 250000) in
-  let _so = sys_setsockopt(cfd, 1, 20, tv + ((ut0 + ut1) & 0), 16) in
+  let _so = sys_setsockopt(cfd, 1, 20, tv + ((uk2 + ut0 + ut1) & 0), 16) in
   let ufd = gsd_put_u64(mem, 1816, cfd + (_so & 0)) in
   let r = iterate(gsd_client_req_step, 256, 0 + (ufd & 0), mem) in
+  let um = gsd_max_u64(mem + (r & 0), 1976, gsd_get_u64(mem, 2024)) in
+  let ka_d = gsd_get_u64(mem + (um & 0), 1960) in
+  let ud = gsd_put_u64(mem, 1960, ka_d > 0 ? (ka_d - 1) : 0) in
   let cl = sys_close(cfd) in
-  (r + cl) & 0;
+  (r + ud + cl) & 0;
 
 effect(mmap, net_tcp, fs_ro, fs_rw, read, write, close) fn gsd_accept_step(acc:int, i:int, mem:int) -> int =
   let srv = gsd_get_u64(mem, 544) in
@@ -2516,7 +2593,8 @@ effect(mmap, net_tcp, proc, read, write, close, fs_ro, fs_rw, exit_group) fn mai
   let sfp0 = gsd_put_u64(mem, 1728, a5_0) in
   let sfpa = gsd_put_u64(mem, 1752, ap_0 + (sfp0 & 0)) in
   let sfp1 = gsd_put_u64(mem, 984, (a0 == 1 ? 1 : 0) + (sfpa & 0)) in
-  let wfd = sys_openat(0 - 100, mem + 1344 + (sfp1 & 0), 1089, 384) in
+  let _mp0 = gsd_meta_publish(mem + (sfp1 & 0), a5_0, ap_0) in
+  let wfd = sys_openat(0 - 100, mem + 1344 + ((sfp1 + _mp0) & 0), 1089, 384) in
   let u_wfd = gsd_put_u64(mem, 536, wfd) in
   let afd = sys_openat(0 - 100, mem + 1600, 1089, 384) in
   let u_afd = gsd_put_u64(mem, 960, afd) in
