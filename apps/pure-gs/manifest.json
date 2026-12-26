@@ -12,8 +12,8 @@
       "entry_fn": "gc26_unified_core_step",
       "scalars": 16,
       "source": "greenchat/main.gs",
-      "source_bytes": 65248,
-      "source_sha256": "18543c371457b53d7e0b5712d928a399aca81943c9971857242e59137f885181",
+      "source_bytes": 65047,
+      "source_sha256": "dac37150bec1755dacd0cd90affebbcb2ffc9dbcddbd9abfbdf39f28e6faedd3",
       "scope": "Unified messaging & governance core (auto-ABI raw i64, Pillar 5 Zero-MD)"
     },
     {
