@@ -2932,15 +2932,68 @@ fn v16_d(s:ints) -> ints =
   let b4 = v16_wf(s4, 102, 200, 1, 0, 0, 1) in
   rec(b4, 368, (he_rd(b4, 7827) == 0 && he_rd(b4, 7828) == 200) ? 1 : 0);
 
+// ---------------------------------------------------------------------------
+// MP-KV17: HTTP/1.1 Connection/Pipeline/Header Cap & Multi-Seg WAL Replay/Dedup
+// Scratch: s[7830..7834]
+// Capabilities (gs.projects.jsonl): compute, clock, net_tcp, storage_cas
+// ---------------------------------------------------------------------------
+
+fn v17_pl(s:ints, id:int, cc:int, kr:int, km:int, hc:int, hm:int, pd:int, ec:int, ek:int) -> ints =
+  let bad = (kr > km || hc > hm || pd > 8 || (cc == 1 && pd > 1)) ? 1 : 0 in
+  let ka = (bad == 0 && cc == 0 && kr < km) ? 1 : 0 in
+  let st = bad == 1 ? 431 : 200 in
+  rec(s, id, (st == ec && ka == ek) ? 1 : 0);
+
+fn v17_wr(s:ints, id:int, seg:int, cseg:int, txn:int, ltxn:int, clsn:int, flsn:int, erc:int, elsn:int, etxn:int) -> ints =
+  let sb = (seg < cseg || seg > cseg + 1) ? 1 : 0 in
+  let dt = txn <= ltxn ? 1 : 0 in
+  let lb = flsn <= clsn ? 1 : 0 in
+  let rc = sb == 1 ? -3 : (dt == 1 ? -2 : (lb == 1 ? -1 : 0)) in
+  let nl = rc == 0 ? flsn : clsn in
+  let nt = rc == 0 ? txn : ltxn in
+  rec(s, id, (rc == erc && nl == elsn && nt == etxn) ? 1 : 0);
+
+fn v17_a(s:ints) -> ints =
+  v17_pl(v17_pl(v17_pl(v17_pl(v17_pl(s,
+    369, 0, 1, 100, 12, 64, 1, 200, 1),
+    370, 0, 100, 100, 12, 64, 1, 200, 0),
+    371, 0, 101, 100, 12, 64, 1, 431, 0),
+    372, 1, 1, 100, 8, 64, 1, 200, 0),
+    373, 1, 1, 100, 8, 64, 2, 431, 0);
+
+fn v17_b(s:ints) -> ints =
+  v17_pl(v17_pl(v17_pl(v17_pl(v17_pl(s,
+    374, 0, 5, 100, 64, 64, 4, 200, 1),
+    375, 0, 5, 100, 65, 64, 1, 431, 0),
+    376, 0, 5, 100, 10, 64, 8, 200, 1),
+    377, 0, 5, 100, 10, 64, 9, 431, 0),
+    378, 1, 100, 100, 64, 64, 1, 200, 0);
+
+fn v17_c(s:ints) -> ints =
+  v17_wr(v17_wr(v17_wr(v17_wr(v17_wr(s,
+    379, 2, 2, 10, 9, 50, 51, 0, 51, 10),
+    380, 3, 2, 11, 10, 51, 52, 0, 52, 11),
+    381, 1, 2, 12, 11, 52, 53, -3, 52, 11),
+    382, 4, 2, 12, 11, 52, 53, -3, 52, 11),
+    383, 2, 2, 11, 11, 52, 53, -2, 52, 11);
+
+fn v17_d(s:ints) -> ints =
+  v17_wr(v17_wr(v17_wr(v17_wr(v17_wr(s,
+    384, 2, 2, 5, 11, 52, 53, -2, 52, 11),
+    385, 2, 2, 12, 11, 52, 52, -1, 52, 11),
+    386, 2, 2, 12, 11, 52, 40, -1, 52, 11),
+    387, 3, 2, 12, 11, 52, 60, 0, 60, 12),
+    388, 3, 3, 13, 12, 60, 61, 0, 61, 13);
+
 fn finish(s:ints) -> ints =
   let s1 = iterate(sum_step, 32, he_wr(s, 1598, 0), 0, 1598) in
-  let s2 = iterate(sum_step, 336, he_wr(s1, 1597, 0), 32, 1597) in
+  let s2 = iterate(sum_step, 356, he_wr(s1, 1597, 0), 32, 1597) in
   let http_ok = he_rd(s2, 1598) == 32 ? 1 : 0 in
-  let kv_ok = he_rd(s2, 1597) == 336 ? 1 : 0 in
+  let kv_ok = he_rd(s2, 1597) == 356 ? 1 : 0 in
   let passed = he_rd(s2, 1598) + he_rd(s2, 1597) in
-  let ok = (passed == 368 && http_ok == 1 && kv_ok == 1) ? 1 : 0 in
+  let ok = (passed == 388 && http_ok == 1 && kv_ok == 1) ? 1 : 0 in
   he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(s2,
-    7936, ok), 7937, passed), 7938, 368), 7940, http_ok), 7941, kv_ok), 7942, 1), 7943, 1345467463);
+    7936, ok), 7937, passed), 7938, 388), 7940, http_ok), 7941, kv_ok), 7942, 1), 7943, 1345467463);
 
 fn main(s:ints) -> ints =
   let s0 = he_zero_range(s, 7936, 24) in
@@ -2963,4 +3016,5 @@ fn main(s:ints) -> ints =
   let s17 = run_v14_c(v14_b2(v14_b1(v14_a2(v14_a1(s16))))) in
   let s18 = run_v15_c(run_v15_b(run_v15_a(s17))) in
   let s19 = v16_d(v16_c(v16_b(v16_a(s18)))) in
-  finish(s19);
+  let s20 = v17_d(v17_c(v17_b(v17_a(s19)))) in
+  finish(s20);
