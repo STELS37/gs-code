@@ -226,3 +226,10 @@ GS_PINS_LIST=OK pins_dir=/tmp/mp6aa_cas2.RTfykK/pins total=4 live=4 missing=0`
 - **Moratorium & Drift Check**:
   - `ELF_COUNT=9`, `WASM_COUNT=0`, `PY_COUNT=68`, `CI_LINES=33`, `PRECOMMIT_LINES=35`.
   - Stray ELFs seen at verification base: `examples/servers-session-worker/kv_core.elf examples/servers-session-worker/kv_session.elf ` (left untouched).
+
+### MP-2t Universal Determinism Guards (`mode=24`, `>=564/564` Mutations)
+- Added `mode=24` (`om_mp2t_guard`, `om_lamport_next`) and wired it into `scripts/gs exec_office_math_gate()`:
+  - Positive baseline: `(24, 10, 11, 4096, 8192, 1000, 3, 10, 300, 42, 50, 51)` -> `0`.
+  - Guard `103`: snapshot monotonic epoch & delta cap (`new_epoch > base_epoch`, `0 <= delta_bytes <= max_delta`).
+  - Guard `104`: fair-share weighted allocation bound (`share == total * weight / sum_weights`, `sum_weights > 0`, `weight <= sum_weights`).
+  - Guard `105`: Lamport logical clock merge (`next_ts == max(local_ts, remote_ts) + 1`).
