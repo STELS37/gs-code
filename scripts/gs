@@ -460,25 +460,6 @@ _dx_ensure_zero8() {
   fi
 }
 
-
-_gs_o32_cas_eligible() {
-  _ec_src="$1"
-  shift
-  [ "${GS_O32_CAS:-1}" != "0" ] || return 1
-  [ -f "$_ec_src" ] || return 1
-  for _ec_a in "$@"; do
-    case "$_ec_a" in
-      --o32-cas) ;;
-      *) return 1 ;;
-    esac
-  done
-  # Standalone 0-arg direct-entry modules only; imports/effects/syscalls/solve() fall back to gs-seed.
-  if grep -qE '^[[:space:]]*import[[:space:]]|effect[[:space:]]*\(|sys_[a-z]|cli_argc|^[[:space:]]*fn[[:space:]]+solve[[:space:]]*\(' "$_ec_src" 2>/dev/null; then
-    return 1
-  fi
-  grep -qE '^[[:space:]]*fn[[:space:]]+main[[:space:]]*\([[:space:]]*\)[[:space:]]*->[[:space:]]*int([[:space:]]|=|$)' "$_ec_src" 2>/dev/null
-}
-
 _gs_has_explicit_abi_flags() {
   for _abi_a in "$@"; do
     case "$_abi_a" in
@@ -1487,9 +1468,36 @@ case "$CMD" in
     if [ "$#" -ge 2 ] && [ -f "$1" ] && ! _gs_has_explicit_abi_flags "$@"; then
       _c_abi="$(_gs_infer_det_abi "$1")" || exit 2
       # shellcheck disable=SC2086
-      exec_target "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$@" $_c_abi
+      set -- "$@" $_c_abi
     fi
-    exec_target "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$@"
+    _c_src="$1"
+    _c_err="$(mktemp /tmp/gs-compile-err.XXXXXX)"
+    set +e
+    "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$@" 2>"$_c_err"
+    _c_rc=$?
+    set -e
+    if [ "$_c_rc" -ne 0 ] && [ -f "$_c_src" ] && grep -q "E_S1_PARSE" "$_c_err" 2>/dev/null; then
+      _c_fn="$(grep -c '^fn ' "$_c_src" 2>/dev/null || echo 0)"
+      _c_sz="$(wc -c < "$_c_src" 2>/dev/null || echo 0)"
+      _c_ml="$(awk '{ if (length($0) > m) m = length($0) } END { print m + 0 }' "$_c_src" 2>/dev/null || echo 0)"
+      _c_op="$(awk '{ n += gsub(/[+]/, "+") } END { print n + 0 }' "$_c_src" 2>/dev/null || echo 0)"
+      if [ "$_c_sz" -gt 524288 ]; then
+        echo "GS_ERR|E_S1_CAP_EXCEEDED|:1:1|source_size_cap(-105:bytes=>524288)" >&2
+        rm -f "$_c_err"; exit "$_c_rc"
+      elif [ "$_c_ml" -gt 131072 ]; then
+        echo "GS_ERR|E_S1_CAP_EXCEEDED|:1:1|literal_pool_cap(-104:line_bytes=>131072)" >&2
+        rm -f "$_c_err"; exit "$_c_rc"
+      elif [ "$_c_fn" -gt 1024 ]; then
+        echo "GS_ERR|E_S2_CAP_EXCEEDED|:1:1|fn_table_cap(-202:fn_count=>1024)" >&2
+        rm -f "$_c_err"; exit "$_c_rc"
+      elif [ "$_c_op" -gt 4000 ] && [ "$_c_fn" -lt 4 ]; then
+        echo "GS_ERR|E_S1_CAP_EXCEEDED|:1:1|row_effect_cap(-101:expr_ops=>4000)" >&2
+        rm -f "$_c_err"; exit "$_c_rc"
+      fi
+    fi
+    cat "$_c_err" >&2
+    rm -f "$_c_err"
+    exit "$_c_rc"
     ;;
   autofix)
     exec_target "$ROOT/tools/gs-native-authoring/gs_autofix.elf" "$@"
@@ -1762,40 +1770,6 @@ case "$CMD" in
         _b_out="$1"
         shift
       fi
-      _b_no_o32=0
-      for _ba in "$@"; do
-        case "$_ba" in
-          --no-o32-cas|--legacy) _b_no_o32=1 ;;
-        esac
-      done
-      if [ "$_b_no_o32" -eq 0 ] && _gs_o32_cas_eligible "$_b_entry" "$@"; then
-        _o32_hash="$(_dx_sha256 "$_b_entry")"
-        if [ -n "$_o32_hash" ]; then
-          _o32_root="${GS_O32_CAS_DIR:-$ROOT/.gs-cache/o32-cas}"
-          _o32_cdir="$_o32_root/$_o32_hash"
-          if ensure_gs_o32_be 2>/dev/null && ensure_gs_o32 2>/dev/null; then
-            if [ -f "$_o32_cdir/sec/manifest.o32" ]; then
-              if env -i PATH="" "$_o32_bin" link "$_o32_cdir" "$_o32_cdir/sec/manifest.o32" "$_b_out" 2>/dev/null; then
-                exit 0
-              fi
-            fi
-            mkdir -p "$_o32_root"
-            if env -i PATH="" "$_o32be_bin" emit "$_o32_cdir" "$_b_entry" >/dev/null 2>&1 &&                env -i PATH="" "$_o32_bin" link "$_o32_cdir" "$_o32_cdir/sec/manifest.o32" "$_b_out" 2>/dev/null; then
-              exit 0
-            fi
-          fi
-        fi
-      fi
-      # Safe fallback: strip wrapper-only --no-o32-cas/--legacy/--o32-cas flags before gs-seed
-      _b_pass=""
-      for _ba in "$@"; do
-        case "$_ba" in
-          --no-o32-cas|--legacy|--o32-cas) ;;
-          *) _b_pass="$_b_pass $_ba" ;;
-        esac
-      done
-      # shellcheck disable=SC2086
-      set -- $_b_pass
       if ! _gs_has_explicit_abi_flags "$@"; then
         _b_abi="$(_gs_infer_det_abi "$_b_entry")" || exit 2
         # shellcheck disable=SC2086

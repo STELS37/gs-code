@@ -1162,7 +1162,8 @@ effect(mmap)
 fn b_is_law_open(p:int, n:int) -> int =
   (n >= 5 && buf_byte(p, 0) == 108 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 119 && buf_byte(p, 3) == 32) ? 1 :
   (n >= 6 && buf_byte(p, 0) == 101 && buf_byte(p, 1) == 110 && buf_byte(p, 2) == 117 && buf_byte(p, 3) == 109 && buf_byte(p, 4) == 32) ? 1 :
-  (n >= 10 && buf_byte(p, 0) == 116 && buf_byte(p, 1) == 111 && buf_byte(p, 2) == 112 && buf_byte(p, 3) == 111 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 111 && buf_byte(p, 6) == 103 && buf_byte(p, 7) == 121 && buf_byte(p, 8) == 32) ? 1 : 0;
+  (n >= 10 && buf_byte(p, 0) == 116 && buf_byte(p, 1) == 111 && buf_byte(p, 2) == 112 && buf_byte(p, 3) == 111 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 111 && buf_byte(p, 6) == 103 && buf_byte(p, 7) == 121 && buf_byte(p, 8) == 32) ? 1 :
+  (n >= 9 && buf_byte(p, 0) == 109 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 99 && buf_byte(p, 3) == 104 && buf_byte(p, 4) == 105 && buf_byte(p, 5) == 110 && buf_byte(p, 6) == 101 && buf_byte(p, 7) == 32) ? 1 : 0;
 
 effect(mmap)
 fn b_is_contract_line(p:int, n:int) -> int =
