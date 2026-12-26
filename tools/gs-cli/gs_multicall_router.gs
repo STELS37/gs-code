@@ -2473,6 +2473,122 @@ effect(mmap, openat, close, write, fs_ro, exit_group) fn mc_run_ihc_probe(mem:in
   let wr = sys_write(1, mb, ml) in
   sys_exit(wr == ml ? 0 : 1);
 
+/// Exact NUL-terminated match for --dry-run flag
+effect(mmap) fn mc_eq_flag_dryrun(p:int) -> int =
+  (mc_ub(p, 0) == 45 && mc_ub(p, 1) == 45 && mc_ub(p, 2) == 100 && mc_ub(p, 3) == 114 && mc_ub(p, 4) == 121 && mc_ub(p, 5) == 45 && mc_ub(p, 6) == 114 && mc_ub(p, 7) == 117 && mc_ub(p, 8) == 110 && mc_ub(p, 9) == 0) ? 1 : 0;
+
+/// Returns 1 if Stage 5 mode pointer matches any of the 7 Stage 5 modes
+effect(mmap) fn mc_s5_mode_is(p:int) -> int =
+  (mc_eq_s5_cs(p) == 1 || mc_eq_s5_sc(p) == 1 || mc_eq_s5_ahb(p) == 1 || mc_eq_s5_fds(p) == 1 || mc_eq_s5_pocs(p) == 1 || mc_eq_s5_rrpg(p) == 1 || mc_eq_s5_vdt(p) == 1) ? 1 : 0;
+
+/// Fail-closed check for a single extra CLI flag in Stage 5 modes (only --dry-run allowed)
+effect(mmap) fn mc_s5_flag_ok(p:int) -> int =
+  mc_eq_flag_dryrun(p) == 1 ? 1 : 0;
+
+/// Iterator step validating each extra CLI argument for Stage 5 modes
+effect(mmap) fn mc_s5_args_check_step(acc:int, i:int, cfg:int) -> int =
+  (acc == 1 && mc_s5_flag_ok(cli_argv_ptr(3 + i)) == 1) ? 1 : 0;
+
+/// Validates all extra CLI arguments (index >= 3) for Stage 5 modes; returns 0 on any unknown or incomplete flag
+effect(mmap) fn mc_s5_args_ok(argc:int) -> int =
+  argc <= 3 ? 1 : iterate(mc_s5_args_check_step, argc - 3, 1, 0);
+
+/// 3-part fail-closed WHAT/WHY/FIX error for unknown or incomplete Stage 5 CLI flag
+effect(mmap) fn mc_s5_err_flag(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 87) + mc_sb(dst, 1, 72) + mc_sb(dst, 2, 65) + mc_sb(dst, 3, 84) in
+  let c1 = mc_sb(dst, 4, 58) + mc_sb(dst, 5, 32) + mc_sb(dst, 6, 115) + mc_sb(dst, 7, 116) in
+  let c2 = mc_sb(dst, 8, 97) + mc_sb(dst, 9, 103) + mc_sb(dst, 10, 101) + mc_sb(dst, 11, 53) in
+  let c3 = mc_sb(dst, 12, 32) + mc_sb(dst, 13, 101) + mc_sb(dst, 14, 120) + mc_sb(dst, 15, 116) in
+  let c4 = mc_sb(dst, 16, 114) + mc_sb(dst, 17, 97) + mc_sb(dst, 18, 32) + mc_sb(dst, 19, 102) in
+  let c5 = mc_sb(dst, 20, 108) + mc_sb(dst, 21, 97) + mc_sb(dst, 22, 103) + mc_sb(dst, 23, 32) in
+  let c6 = mc_sb(dst, 24, 114) + mc_sb(dst, 25, 101) + mc_sb(dst, 26, 106) + mc_sb(dst, 27, 101) in
+  let c7 = mc_sb(dst, 28, 99) + mc_sb(dst, 29, 116) + mc_sb(dst, 30, 101) + mc_sb(dst, 31, 100) in
+  let c8 = mc_sb(dst, 32, 59) + mc_sb(dst, 33, 32) + mc_sb(dst, 34, 87) + mc_sb(dst, 35, 72) in
+  let c9 = mc_sb(dst, 36, 89) + mc_sb(dst, 37, 58) + mc_sb(dst, 38, 32) + mc_sb(dst, 39, 117) in
+  let c10 = mc_sb(dst, 40, 110) + mc_sb(dst, 41, 107) + mc_sb(dst, 42, 110) + mc_sb(dst, 43, 111) in
+  let c11 = mc_sb(dst, 44, 119) + mc_sb(dst, 45, 110) + mc_sb(dst, 46, 32) + mc_sb(dst, 47, 111) in
+  let c12 = mc_sb(dst, 48, 114) + mc_sb(dst, 49, 32) + mc_sb(dst, 50, 105) + mc_sb(dst, 51, 110) in
+  let c13 = mc_sb(dst, 52, 99) + mc_sb(dst, 53, 111) + mc_sb(dst, 54, 109) + mc_sb(dst, 55, 112) in
+  let c14 = mc_sb(dst, 56, 108) + mc_sb(dst, 57, 101) + mc_sb(dst, 58, 116) + mc_sb(dst, 59, 101) in
+  let c15 = mc_sb(dst, 60, 32) + mc_sb(dst, 61, 67) + mc_sb(dst, 62, 76) + mc_sb(dst, 63, 73) in
+  let c16 = mc_sb(dst, 64, 32) + mc_sb(dst, 65, 102) + mc_sb(dst, 66, 108) + mc_sb(dst, 67, 97) in
+  let c17 = mc_sb(dst, 68, 103) + mc_sb(dst, 69, 59) + mc_sb(dst, 70, 32) + mc_sb(dst, 71, 70) in
+  let c18 = mc_sb(dst, 72, 73) + mc_sb(dst, 73, 88) + mc_sb(dst, 74, 58) + mc_sb(dst, 75, 32) in
+  let c19 = mc_sb(dst, 76, 112) + mc_sb(dst, 77, 97) + mc_sb(dst, 78, 115) + mc_sb(dst, 79, 115) in
+  let c20 = mc_sb(dst, 80, 32) + mc_sb(dst, 81, 111) + mc_sb(dst, 82, 110) + mc_sb(dst, 83, 108) in
+  let c21 = mc_sb(dst, 84, 121) + mc_sb(dst, 85, 32) + mc_sb(dst, 86, 45) + mc_sb(dst, 87, 45) in
+  let c22 = mc_sb(dst, 88, 100) + mc_sb(dst, 89, 114) + mc_sb(dst, 90, 121) + mc_sb(dst, 91, 45) in
+  let c23 = mc_sb(dst, 92, 114) + mc_sb(dst, 93, 117) + mc_sb(dst, 94, 110) + mc_sb(dst, 95, 10) in
+  let c24 = mc_sb(dst, 96, 0) in
+  96 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20 + c21 + c22 + c23 + c24) & 0);
+
+/// Writes Stage 5 fail-closed 3-part error to stderr and exits with RC=64
+effect(mmap, write, exit_group) fn mc_s5_fail_flag(mem:int) -> int =
+  let mb = mem + 256 in
+  let ml = mc_s5_err_flag(mb) in
+  let wr = sys_write(2, mb, ml) in
+  sys_exit((wr & 0) + 64);
+
+/// Stage 5 fail-closed fixture: --unknown-flag
+effect(mmap) fn mc_s5_fix_bad_unk(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 45) + mc_sb(dst, 1, 45) + mc_sb(dst, 2, 117) + mc_sb(dst, 3, 110) in
+  let c1 = mc_sb(dst, 4, 107) + mc_sb(dst, 5, 110) + mc_sb(dst, 6, 111) + mc_sb(dst, 7, 119) in
+  let c2 = mc_sb(dst, 8, 110) + mc_sb(dst, 9, 45) + mc_sb(dst, 10, 102) + mc_sb(dst, 11, 108) in
+  let c3 = mc_sb(dst, 12, 97) + mc_sb(dst, 13, 103) + mc_sb(dst, 14, 0) in
+  14 + ((c0 + c1 + c2 + c3) & 0);
+
+/// Stage 5 fail-closed fixture: --bogus-flag-x
+effect(mmap) fn mc_s5_fix_bad_bog(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 45) + mc_sb(dst, 1, 45) + mc_sb(dst, 2, 98) + mc_sb(dst, 3, 111) in
+  let c1 = mc_sb(dst, 4, 103) + mc_sb(dst, 5, 117) + mc_sb(dst, 6, 115) + mc_sb(dst, 7, 45) in
+  let c2 = mc_sb(dst, 8, 102) + mc_sb(dst, 9, 108) + mc_sb(dst, 10, 97) + mc_sb(dst, 11, 103) in
+  let c3 = mc_sb(dst, 12, 45) + mc_sb(dst, 13, 120) + mc_sb(dst, 14, 0) in
+  14 + ((c0 + c1 + c2 + c3) & 0);
+
+/// Stage 5 fail-closed fixture: --ttl
+effect(mmap) fn mc_s5_fix_bad_ttl(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 45) + mc_sb(dst, 1, 45) + mc_sb(dst, 2, 116) + mc_sb(dst, 3, 116) in
+  let c1 = mc_sb(dst, 4, 108) + mc_sb(dst, 5, 0) in
+  5 + ((c0 + c1) & 0);
+
+/// Stage 5 fail-closed fixture: --stamp
+effect(mmap) fn mc_s5_fix_bad_stp(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 45) + mc_sb(dst, 1, 45) + mc_sb(dst, 2, 115) + mc_sb(dst, 3, 116) in
+  let c1 = mc_sb(dst, 4, 97) + mc_sb(dst, 5, 109) + mc_sb(dst, 6, 112) + mc_sb(dst, 7, 0) in
+  7 + ((c0 + c1) & 0);
+
+/// Stage 5 fail-closed fixture: --dry-run-extra
+effect(mmap) fn mc_s5_fix_bad_pfx(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 45) + mc_sb(dst, 1, 45) + mc_sb(dst, 2, 100) + mc_sb(dst, 3, 114) in
+  let c1 = mc_sb(dst, 4, 121) + mc_sb(dst, 5, 45) + mc_sb(dst, 6, 114) + mc_sb(dst, 7, 117) in
+  let c2 = mc_sb(dst, 8, 110) + mc_sb(dst, 9, 45) + mc_sb(dst, 10, 101) + mc_sb(dst, 11, 120) in
+  let c3 = mc_sb(dst, 12, 116) + mc_sb(dst, 13, 114) + mc_sb(dst, 14, 97) + mc_sb(dst, 15, 0) in
+  15 + ((c0 + c1 + c2 + c3) & 0);
+
+/// Stage 5 fail-closed fixture: --dry-run
+effect(mmap) fn mc_s5_fix_ok_dr(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 45) + mc_sb(dst, 1, 45) + mc_sb(dst, 2, 100) + mc_sb(dst, 3, 114) in
+  let c1 = mc_sb(dst, 4, 121) + mc_sb(dst, 5, 45) + mc_sb(dst, 6, 114) + mc_sb(dst, 7, 117) in
+  let c2 = mc_sb(dst, 8, 110) + mc_sb(dst, 9, 0) in
+  9 + ((c0 + c1 + c2) & 0);
+
+/// Permanent regression guard for Stage 5 extra-flag fail-closed validation
+effect(mmap) fn mc_s5_fc_guard(mem:int) -> int =
+  let buf = mem + 5632 in
+  let l0 = mc_s5_fix_ok_dr(buf) in
+  let r0 = mc_s5_flag_ok(buf + (l0 & 0)) == 1 ? 0 : 1 in
+  let l1 = mc_s5_fix_bad_unk(buf) in
+  let r1 = mc_s5_flag_ok(buf + (l1 & 0)) == 0 ? 0 : 1 in
+  let l2 = mc_s5_fix_bad_bog(buf) in
+  let r2 = mc_s5_flag_ok(buf + (l2 & 0)) == 0 ? 0 : 1 in
+  let l3 = mc_s5_fix_bad_ttl(buf) in
+  let r3 = mc_s5_flag_ok(buf + (l3 & 0)) == 0 ? 0 : 1 in
+  let l4 = mc_s5_fix_bad_stp(buf) in
+  let r4 = mc_s5_flag_ok(buf + (l4 & 0)) == 0 ? 0 : 1 in
+  let l5 = mc_s5_fix_bad_pfx(buf) in
+  let r5 = mc_s5_flag_ok(buf + (l5 & 0)) == 0 ? 0 : 1 in
+  r0 + r1 + r2 + r3 + r4 + r5;
+
 effect(mmap, write, exit_group) fn mc_ingress_selftest(mem:int) -> int =
   let b = mem + 3072 in
   let t = mem + 3328 in
@@ -2570,9 +2686,11 @@ effect(mmap, write, exit_group) fn mc_ingress_selftest(mem:int) -> int =
             let il_ms = mc_io_ihc_miss(s2b) in
             let f_io = (il_ok > 0 && il_ms == il_ok + 5) ? 0 : 1 in
             f_io != 0 ? sys_exit(9) : (
-              let ml = mc_io_st_ok(b) in
-              let w = sys_write(1, b, ml) in
-              sys_exit(w == ml ? 0 : 1)
+              mc_s5_fc_guard(mem) != 0 ? sys_exit(10) : (
+                let ml = mc_io_st_ok(b) in
+                let w = sys_write(1, b, ml) in
+                sys_exit(w == ml ? 0 : 1)
+              )
             )
           )
         )
@@ -2764,6 +2882,7 @@ effect(mmap, read, write, openat, close, fstat, fsync, getdents64, mkdirat, unli
         let wr = sys_write(1, mb, ml) in
         sys_exit(wr == ml ? 0 : 1)
       ) :
+      (mc_s5_mode_is(mp) == 1 && mc_s5_args_ok(argc) == 0) ? mc_s5_fail_flag(mem) :
       mc_eq_s5_cs(mp) == 1 ? (
         let mb = mem + 256 in
         let ml = mc_s5_out_cs(mb) in
