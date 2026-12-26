@@ -786,10 +786,82 @@ fn std_json_bs_step(st:int, i:int, ptr:int, len:int, max_depth:int) -> int =
   );
 
 effect(mmap)
+/// [JSON codec] std json bs fast step. Params: (st, _i, ptr, len, max_depth). Returns: int (packed pos<<32 | depth<<16 | flags).
+fn std_json_bs_fast_step(st:int, _i:int, ptr:int, len:int, max_depth:int) -> int =
+  let err = st & 15 in
+  err != 0 ? st :
+  let pos = st >> 32 in
+  pos >= len ? st :
+  let depth = (st >> 16) & 65535 in
+  let in_str = (st >> 8) & 1 in
+  let esc = (st >> 4) & 1 in
+  in_str == 1 ? (
+    esc == 1 ?
+      (let p1 = pos + 1 in
+       (p1 << 32) | (depth << 16) | 256) :
+      (let np = std_json_skip_str_u64(ptr, len, pos) in
+       np >= len ? ((np << 32) | (depth << 16) | 256) :
+       let c = buf_byte(ptr, np) in
+       c == 92 ? (((np + 1) << 32) | (depth << 16) | 256 | 16) :
+       c == 34 ? (((np + 1) << 32) | (depth << 16)) : 4)
+  ) : (
+    let np = std_json_skip_ws_u64(ptr, len, pos) in
+    np >= len ? ((np << 32) | (depth << 16)) :
+    let c = buf_byte(ptr, np) in
+    c == 34 ? (((np + 1) << 32) | (depth << 16) | 256) :
+    (c == 123 || c == 91) ? (depth + 1 > max_depth ? 1 : (((np + 1) << 32) | ((depth + 1) << 16))) :
+    (c == 125 || c == 93) ? (depth == 0 ? 2 : (((np + 1) << 32) | ((depth - 1) << 16))) :
+    (((np + 1) << 32) | (depth << 16))
+  );
+
+effect(mmap)
+/// [JSON codec] std json bs run4. Params: (st, ptr, len, max_depth). Returns: int.
+fn std_json_bs_run4(st:int, ptr:int, len:int, max_depth:int) -> int =
+  ((st & 15) != 0 || (st >> 32) >= len) ? st :
+  let s1 = std_json_bs_fast_step(st, 0, ptr, len, max_depth) in
+  ((s1 & 15) != 0 || (s1 >> 32) >= len) ? s1 :
+  let s2 = std_json_bs_fast_step(s1, 0, ptr, len, max_depth) in
+  ((s2 & 15) != 0 || (s2 >> 32) >= len) ? s2 :
+  let s3 = std_json_bs_fast_step(s2, 0, ptr, len, max_depth) in
+  ((s3 & 15) != 0 || (s3 >> 32) >= len) ? s3 :
+  std_json_bs_fast_step(s3, 0, ptr, len, max_depth);
+
+effect(mmap)
+/// [JSON codec] std json bs run16. Params: (st, ptr, len, max_depth). Returns: int.
+fn std_json_bs_run16(st:int, ptr:int, len:int, max_depth:int) -> int =
+  ((st & 15) != 0 || (st >> 32) >= len) ? st :
+  let s1 = std_json_bs_run4(st, ptr, len, max_depth) in
+  ((s1 & 15) != 0 || (s1 >> 32) >= len) ? s1 :
+  let s2 = std_json_bs_run4(s1, ptr, len, max_depth) in
+  ((s2 & 15) != 0 || (s2 >> 32) >= len) ? s2 :
+  let s3 = std_json_bs_run4(s2, ptr, len, max_depth) in
+  ((s3 & 15) != 0 || (s3 >> 32) >= len) ? s3 :
+  std_json_bs_run4(s3, ptr, len, max_depth);
+
+effect(mmap)
+/// [JSON codec] std json bs run64. Params: (st, ptr, len, max_depth). Returns: int.
+fn std_json_bs_run64(st:int, ptr:int, len:int, max_depth:int) -> int =
+  ((st & 15) != 0 || (st >> 32) >= len) ? st :
+  let s1 = std_json_bs_run16(st, ptr, len, max_depth) in
+  ((s1 & 15) != 0 || (s1 >> 32) >= len) ? s1 :
+  let s2 = std_json_bs_run16(s1, ptr, len, max_depth) in
+  ((s2 & 15) != 0 || (s2 >> 32) >= len) ? s2 :
+  let s3 = std_json_bs_run16(s2, ptr, len, max_depth) in
+  ((s3 & 15) != 0 || (s3 >> 32) >= len) ? s3 :
+  std_json_bs_run16(s3, ptr, len, max_depth);
+
+effect(mmap)
+/// [JSON codec] std json bs chunk64. Params: (st, _i, ptr, len, max_depth). Returns: int.
+fn std_json_bs_chunk64(st:int, _i:int, ptr:int, len:int, max_depth:int) -> int =
+  ((st & 15) != 0 || (st >> 32) >= len) ? st :
+  std_json_bs_run64(st, ptr, len, max_depth);
+
+effect(mmap)
 /// [JSON codec] std json bslice validate depth. Params: (ptr, len, max_depth). Returns: int (negative/non-zero signals contract error).
 fn std_json_bslice_validate_depth(ptr:int, len:int, max_depth:int) -> int =
   (ptr <= 0 || len <= 0 || max_depth <= 0 || max_depth > 1024) ? (0 - 4) :
-  let st = iterate(std_json_bs_step, len, 0, ptr, len, max_depth) in
+  let chunks = (len + 63) >> 6 in
+  let st = iterate(std_json_bs_chunk64, chunks, 0, ptr, len, max_depth) in
   let err = st & 15 in
   err != 0 ? (0 - err) :
   (((st >> 16) & 65535) != 0 || ((st >> 8) & 1) != 0) ? (0 - 3) : 0;

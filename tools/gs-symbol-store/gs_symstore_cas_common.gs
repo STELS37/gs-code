@@ -270,3 +270,52 @@ fn find_ws(b:int, base:int, pos:int, end:int) -> int =
    let b2 = iterate(find_ws_tail, 8, b1) + z2 in
    let r = buf_u64(b2, 2072) in
    r >= end ? end : r);
+
+// Parameterized scratch-offset 64-bit SWAR scanners (Wave 24)
+// Layout at scr_off: +0=base, +8=end, +16=stop, +24=res, +32=ch (avoids 2048..2080 collisions)
+effect(mmap)
+fn find_ch_scr_wstep(b:int, _i:int, scr:int) -> int =
+  buf_u64(b, scr + 16) != 0 ? b :
+  (let cur = buf_u64(b, scr + 24) in
+   let end = buf_u64(b, scr + 8) in
+   cur >= end ? ((buf_set_u64(b, scr + 16, 1) & 0) + b) :
+   (let base = buf_u64(b, scr) in
+    let ch = buf_u64(b, scr + 32) in
+    cur + 8 <= end ?
+      (let x = buf_u64(b, base + cur) ^ (ch * 72340172838076673) in
+       let m = (x - 72340172838076673) & (x ^ -1) & -9187201950435737472 in
+       m != 0 ?
+         ((buf_set_u64(b, scr + 24, cur + find_ch_match8(b, base + cur, ch)) & 0) +
+          (buf_set_u64(b, scr + 16, 1) & 0) + b) :
+         ((buf_set_u64(b, scr + 24, cur + 8) & 0) + b)) :
+      (buf_byte(b, base + cur) == ch ?
+         ((buf_set_u64(b, scr + 16, 1) & 0) + b) :
+         ((buf_set_u64(b, scr + 24, cur + 1) & 0) + b))));
+
+effect(mmap)
+fn find_ch_scr_range(b:int, scr:int, base:int, pos:int, end:int, ch:int) -> int =
+  pos >= end ? end :
+  (let steps = ((end - pos) >> 3) + 8 in
+   let z = (buf_set_u64(b, scr, base) & 0) +
+           (buf_set_u64(b, scr + 8, end) & 0) +
+           (buf_set_u64(b, scr + 16, 0) & 0) +
+           (buf_set_u64(b, scr + 24, pos) & 0) +
+           (buf_set_u64(b, scr + 32, ch & 255) & 0) in
+   let b1 = iterate(find_ch_scr_wstep, steps, b, scr) + (z & 0) in
+   let r = buf_u64(b1, scr + 24) in
+   r >= end ? end : r);
+
+effect(mmap)
+fn find_ch_scr(b:int, scr:int, base:int, pos:int, end:int, ch:int) -> int =
+  pos >= end ? end :
+  (let lim = pos + 256 < end ? pos + 256 : end in
+   let r0 = find_ch_scr_range(b, scr, base, pos, lim, ch) in
+   (r0 < lim || lim == end) ? r0 : find_ch_scr_range(b, scr, base, lim, end, ch));
+
+effect(mmap)
+fn find_nl_scr(b:int, scr:int, base:int, pos:int, end:int) -> int =
+  find_ch_scr(b, scr, base, pos, end, 10);
+
+effect(mmap)
+fn find_eq_scr(b:int, scr:int, base:int, pos:int, end:int) -> int =
+  find_ch_scr(b, scr, base, pos, end, 61);
