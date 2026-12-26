@@ -109,20 +109,7 @@ fn fabi_validate_myvpn(frame:ints) -> int =
   (plen < 14 || plen > 60 ? 3 :
   (op != 1 ? 4 : 0)));
 
-fn mvpn_v326_pick(
-rtt_a:int,
-load_a:int,
-rtt_b:int,
-load_b:int,
-quota_a:int,
-quota_b:int,
-relay_mask:int,
-drain_a:int,
-drain_b:int,
-cb_a_open:int,
-cb_b_open:int,
-flap_count:int
-) -> int =
+fn mvpn_v326_pick(rtt_a:int, load_a:int, rtt_b:int, load_b:int, quota_a:int, quota_b:int, relay_mask:int, drain_a:int, drain_b:int, cb_a_open:int, cb_b_open:int, flap_count:int) -> int =
 let a_ok = (relay_mask == 1 || relay_mask == 3) && quota_a < 100 && cb_a_open == 0 ? 1 : 0 in
 let b_ok = relay_mask >= 2 && quota_b < 100 && cb_b_open == 0 ? 1 : 0 in
 let sa = rtt_a + load_a + (quota_a >= 85 ? 25 : 0) in
