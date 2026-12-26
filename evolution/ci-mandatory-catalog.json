@@ -2078,6 +2078,45 @@
       ],
       "status": "active",
       "tool": "gs-seed"
+    },
+    {
+      "id": "test-symstore-sole-write-path-e2e",
+      "source": "tools/gs-symbol-store/dag-parts/gs_symstore_dag_p01.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "tools/gs-symbol-store/dag-parts/gs_symstore_dag_p01.gs",
+        "tools/gs-symbol-store/dag-parts/gs_symstore_dag_p02.gs",
+        "tools/gs-symbol-store/dag-parts/gs_symstore_dag_p03.gs",
+        "tools/gs-symbol-store/dag-parts/gs_symstore_dag_p04.gs",
+        "tools/gs-symbol-store/dag-parts/gs_symstore_dag_p05.gs",
+        "tools/gs-symbol-store/gs_symstore_link.gs",
+        "tools/gs-symbol-store/gs_land.gs",
+        "bootstrap/gs-seed.x86_64.elf"
+      ],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 (4x10 batch-commit + 4-way race + materialize=41 + gs_land apply/replay/stale-lock + tamper hash_mismatch reject)"
+      },
+      "real_failures": [
+        "symstore_batch_commit_regression",
+        "symstore_occ_conflict_lost",
+        "symstore_materialize_count_mismatch",
+        "gs_land_replay_not_idempotent",
+        "gs_land_stale_lock_stuck",
+        "gs_land_chain_tamper_accepted"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "sh",
+        "-c",
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/gs_symstore_dag.elf; LAND=${GS_CAS_DIR:-.gs-cache/cas}/gs_land.elf; LNK=${GS_CAS_DIR:-.gs-cache/cas}/gs_symstore_link.elf; mkdir -p \"$(dirname \"$OUT\")\"; if [ ! -x \"$LNK\" ] || [ tools/gs-symbol-store/gs_symstore_link.gs -nt \"$LNK\" ]; then env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --compile tools/gs-symbol-store/gs_symstore_link.gs \"$LNK\" --cli --no-isolate --scalar-result >/dev/null && chmod 755 \"$LNK\"; fi; TDAG=$(mktemp /tmp/gs_symstore_e2e_XXXXXX.gs); T=$(mktemp -d /tmp/gs-symstore-e2e-XXXXXX); trap 'rm -rf \"$T\" \"$TDAG\"' EXIT; \"$LNK\" link-dir tools/gs-symbol-store/dag-parts \"$TDAG\" >/dev/null; { [ -x \"$OUT\" ] && [ ! tools/gs-symbol-store/dag-parts/gs_symstore_dag_p01.gs -nt \"$OUT\" ] && [ ! tools/gs-symbol-store/dag-parts/gs_symstore_dag_p02.gs -nt \"$OUT\" ] && [ ! tools/gs-symbol-store/dag-parts/gs_symstore_dag_p03.gs -nt \"$OUT\" ] && [ ! tools/gs-symbol-store/dag-parts/gs_symstore_dag_p04.gs -nt \"$OUT\" ] && [ ! tools/gs-symbol-store/dag-parts/gs_symstore_dag_p05.gs -nt \"$OUT\" ]; } || env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile \"$TDAG\" \"$OUT\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null; { [ -x \"$LAND\" ] && [ ! tools/gs-symbol-store/gs_land.gs -nt \"$LAND\" ]; } || env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-symbol-store/gs_land.gs \"$LAND\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null; env -i PATH=\"\" \"$OUT\" init \"$T/s\" >/dev/null; for b in 0 1 2 3; do args=\"\"; for i in 0 1 2 3 4 5 6 7 8 9; do sym=\"bs\"; printf \"fn %s() -> i64 { return %s; }\\n\" \"$sym\" \"$i\" > \"$T/$sym.gs\"; args=\"$args $sym $T/$sym.gs NONE\"; done; env -i PATH=\"\" \"$OUT\" batch-commit \"$T/s\" $args > \"$T/b$b.out\" 2>&1 & done; wait; BOK=0; for b in 0 1 2 3; do grep -q '\"ok\":10' \"$T/b$b.out\" && BOK=$((BOK+1)); done; [ \"$BOK\" = \"4\" ]; for r in 0 1 2 3; do env -i PATH=\"\" \"$OUT\" commit \"$T/s\" sym_race \"$T/b0s0.gs\" --base NONE > \"$T/r$r.out\" 2>&1 & done; wait; ROK=0; RCF=0; for r in 0 1 2 3; do grep -q '\"ok\":1' \"$T/r$r.out\" && ROK=$((ROK+1)) || { grep -q '\"error\":\"CONFLICT\"' \"$T/r$r.out\" && RCF=$((RCF+1)); }; done; [ \"$ROK\" = \"1\" ] && [ \"$RCF\" = \"3\" ]; [ \"$(wc -l < \"$T/s/txlog/txlog.jsonl\")\" = \"41\" ]; env -i PATH=\"\" \"$OUT\" materialize \"$T/s\" \"$T/mat\" >/dev/null; [ \"$(wc -l < \"$T/mat/SHA256SUMS\")\" = \"41\" ]; env -i PATH=\"\" \"$LAND\" --selftest >/dev/null; L1=$(env -i PATH=\"\" \"$LAND\" --txlog \"$T/s/txlog/txlog.jsonl\"); printf \"%s\\n\" \"$L1\" | grep -q '\"applied\":41,\"skipped\":0,\"lock_busy\":false,\"hash_mismatch\":false'; L2=$(env -i PATH=\"\" \"$LAND\" --txlog \"$T/s/txlog/txlog.jsonl\"); printf \"%s\\n\" \"$L2\" | grep -q '\"applied\":0,\"skipped\":41,\"lock_busy\":false,\"hash_mismatch\":false'; printf \"999999\\n\" > \"$T/s/txlog/txlog.jsonl.lock\"; L3=$(env -i PATH=\"\" \"$LAND\" --txlog \"$T/s/txlog/txlog.jsonl\"); printf \"%s\\n\" \"$L3\" | grep -q '\"applied\":0,\"skipped\":41,\"lock_busy\":false,\"hash_mismatch\":false'; Z=0000000000000000000000000000000000000000000000000000000000000000; O=1111111111111111111111111111111111111111111111111111111111111111; F=ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff; printf '{\"seq\":1,\"sym\":\"mod.s0\",\"sha\":\"%s\",\"base_sha\":\"NONE\"}\\n{\"seq\":2,\"sym\":\"mod.s0\",\"sha\":\"%s\",\"base_sha\":\"%s\"}\\n' \"$Z\" \"$O\" \"$F\" > \"$T/tamper.jsonl\"; if env -i PATH=\"\" \"$LAND\" --txlog \"$T/tamper.jsonl\" > \"$T/l4.out\" 2>&1; then exit 1; fi; grep -q '\"hash_mismatch\":true' \"$T/l4.out\""
+      ],
+      "status": "active",
+      "exec_required": false,
+      "depends_on": []
     }
   ]
 }
