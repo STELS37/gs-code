@@ -838,7 +838,7 @@ static void cmd_det_compile(int argc, char **argv, char **envp) {
     av1[n] = r1;                    av2[n] = r2;                    n++;
     int det_exp_cli = 0, det_exp_regions = 0, det_exp_iso = 0, det_exp_res = 0;
     for (int i = 4; i < argc && n < 25; i++) {
-        if (str_eq(argv[i], "--no-imports") || str_eq(argv[i], "--legacy-gen")) continue;
+        if (str_eq(argv[i], "--no-imports") || str_eq(argv[i], "--legacy-gen") || str_eq(argv[i], "--json") || str_eq(argv[i], "--diag-json")) continue;
         if ((str_eq(argv[i], "--gen-dir") || str_eq(argv[i], "--dep")) && i + 1 < argc) { i++; continue; }
         if (str_eq(argv[i], "--cli") || str_eq(argv[i], "--no-cli")) det_exp_cli = 1;
         else if (str_eq(argv[i], "--regions")) det_exp_regions = 1;
@@ -2512,7 +2512,7 @@ static void report_launcher_err(const char *src_path, const u8 *src_buf, u64 src
     if (cstr_contains_s1((const char *)g_stage_err, "ERR S1") || g_stage_err_len == 0) {
         code = "E_S1_PARSE"; hint = "check_syntax_or_function_signature"; is_s1 = 1;
     } else if (cstr_starts_with((const char *)g_stage_err, "ERR S2")) {
-        code = "E_S2_RESOLVE"; hint = "check_undefined_symbols_or_geo_args";
+        code = "E_S2_RESOLVE"; hint = "check_undefined_symbols_or_geo_args"; is_s1 = 2;
     } else if (cstr_starts_with((const char *)g_stage_err, "ERR S3")) {
         code = "E_S3_PROJECT"; hint = "check_ast_span_or_ir_capacity";
     } else if (cstr_starts_with((const char *)g_stage_err, "ERR S4")) {
@@ -2528,7 +2528,9 @@ static void report_launcher_err(const char *src_path, const u8 *src_buf, u64 src
     if (is_s1 && src_buf && src_len > 0) {
         u64 co = 1;
         const char *sh = hint;
-        if (!scan_first_syntax_issue(src_buf, src_len, &ln, &co, &sh)) {
+        if (is_s1 == 1 && scan_first_syntax_issue(src_buf, src_len, &ln, &co, &sh)) {
+            /* syntax issue found */
+        } else {
             const char *sc = code;
             if (scan_first_semantic_s1_issue(src_buf, src_len, &ln, &co, &sc, &sh)) code = sc;
         }
