@@ -3951,6 +3951,18 @@ jobs:
       - name: Verify yamllint-yaml-cfg-hdr-pure-gs (pure GS zero-libc, nw=8192)
         run: |
           h=$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/yamllint-yaml-cfg-hdr-pure-gs/yamllint_yaml_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 ) && [ "$h" = "f743085a42dd31ce397fb8c9732fd9eeb664f9898193a6842506eb9dccb61628" ]
+      - name: Verify dracut-conf-hdr-pure-gs (pure GS zero-libc, nw=8192)
+        run: |
+          h=$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/dracut-conf-hdr-pure-gs/dracut_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 ) && [ "$h" = "91f3ca6d0b01570daae8c62184299ba81552f4f74fd9061478ca707945f8a71c" ]
+      - name: Verify esbuild-json-cfg-hdr-pure-gs (pure GS zero-libc, nw=8192)
+        run: |
+          h=$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/esbuild-json-cfg-hdr-pure-gs/esbuild_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 ) && [ "$h" = "66b3116dea15d8c0fdd4fa2cc4e0e10dba42f8711aeb2c2d6c8b501be48f4776" ]
+      - name: Verify iproute2-rt-protos-hdr-pure-gs (pure GS zero-libc, nw=8192)
+        run: |
+          h=$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/iproute2-rt-protos-hdr-pure-gs/iproute2_rt_protos_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 ) && [ "$h" = "7e6e1d11496f9cea8a1eae3cf196bc79f13089045210c0d5321114b0f979b010" ]
+      - name: Verify postfix-main-cf-hdr-pure-gs (pure GS zero-libc, nw=8192)
+        run: |
+          h=$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/postfix-main-cf-hdr-pure-gs/postfix_main_cf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 ) && [ "$h" = "69040b136a28fc225f7d10943fec20cf0cdec7c40f013ad9bbc8c5ad924a52e7" ]
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
