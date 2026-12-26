@@ -779,6 +779,26 @@ jobs:
           set -eu
           V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/tunnel-encap-pure-gs/tunnel_encap_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
           [ "$V" = "1 42 42 0 1 1 1 1414415687" ] && echo "TUNNEL_ENCAP_PURE_GS_GATE=PASS" || { echo "TUNNEL_ENCAP_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Run zero-libc pure-GS OpenPGP ASCII Armor & CRC-24 guard gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/openpgp-armor-pure-gs/openpgp_armor_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 40 40 0 1 1 1 1346850896" ] && echo "OPENPGP_ARMOR_PURE_GS_GATE=PASS" || { echo "OPENPGP_ARMOR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Run zero-libc pure-GS Redis Cluster CRC16 slot router & redirect guard gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/redis-cluster-pure-gs/redis_cluster_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 40 40 0 1 1 1 1380142163" ] && echo "REDIS_CLUSTER_PURE_GS_GATE=PASS" || { echo "REDIS_CLUSTER_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Run zero-libc pure-GS SNMPv3 USM framing & security guard gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/snmpv3-usm-pure-gs/snmpv3_usm_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 42 42 0 1 1 1 1397640531" ] && echo "SNMPV3_USM_PURE_GS_GATE=PASS" || { echo "SNMPV3_USM_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Run zero-libc pure-GS STOMP 1.2 wire framing & guard gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/stomp12-wire-pure-gs/stomp12_wire_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 42 42 0 1 1 1 1398034253" ] && echo "STOMP12_WIRE_PURE_GS_GATE=PASS" || { echo "STOMP12_WIRE_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Run zero-libc pure-GS XMPP RFC 6120 & SASL RFC 4422 guard gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/xmpp-sasl-pure-gs/xmpp_sasl_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "0 44 44 0 29 1 1481461840 1" ] && echo "XMPP_SASL_PURE_GS_GATE=PASS" || { echo "XMPP_SASL_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
       - name: Run zero-Node pure-GS all-trees CI gate
         run: env -i PATH="" ./integration/all-trees-master-gate/gs_all_trees_ci_gate.elf .
   docs:
