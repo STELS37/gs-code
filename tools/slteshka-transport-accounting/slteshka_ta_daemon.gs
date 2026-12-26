@@ -98,8 +98,8 @@ effect(mmap) fn ta_find_hdr_end(buf:int, rlen:int, ctx:int) -> int =
   let _s = ta_p64_le(ctx, 0, buf) + ta_p64_le(ctx, 8, rlen) in
   iterate(ta_find_hdr_end_s, rlen > 4096 ? 4096 : rlen, (0 - 1) + (_s & 0), ctx);
 effect(mmap) fn ta_p_health(b:int, o:int, n:int) -> int =
-  (n == 7 &&
-   ta_ub(b, o + 0) == 47 && ta_ub(b, o + 1) == 104 && ta_ub(b, o + 2) == 101 && ta_ub(b, o + 3) == 97 && ta_ub(b, o + 4) == 108 && ta_ub(b, o + 5) == 116 && ta_ub(b, o + 6) == 104) ? 1 : 0;
+  (n == 16 &&
+   ta_ub(b, o + 0) == 47 && ta_ub(b, o + 1) == 97 && ta_ub(b, o + 2) == 99 && ta_ub(b, o + 3) == 116 && ta_ub(b, o + 4) == 117 && ta_ub(b, o + 5) == 97 && ta_ub(b, o + 6) == 116 && ta_ub(b, o + 7) == 111 && ta_ub(b, o + 8) == 114 && ta_ub(b, o + 9) == 47 && ta_ub(b, o + 10) == 104 && ta_ub(b, o + 11) == 101 && ta_ub(b, o + 12) == 97 && ta_ub(b, o + 13) == 108 && ta_ub(b, o + 14) == 116 && ta_ub(b, o + 15) == 104) ? 1 : 0;
 effect(mmap) fn ta_p_list_months(b:int, o:int, n:int) -> int =
   (n == 45 &&
    ta_ub(b, o + 0) == 47 && ta_ub(b, o + 1) == 97 && ta_ub(b, o + 2) == 112 && ta_ub(b, o + 3) == 105 && ta_ub(b, o + 4) == 47 && ta_ub(b, o + 5) == 119 && ta_ub(b, o + 6) == 111 && ta_ub(b, o + 7) == 114 && ta_ub(b, o + 8) == 107 && ta_ub(b, o + 9) == 84 && ta_ub(b, o + 10) == 97 && ta_ub(b, o + 11) == 98 && ta_ub(b, o + 12) == 108 && ta_ub(b, o + 13) == 101 && ta_ub(b, o + 14) == 47 && ta_ub(b, o + 15) == 116 && ta_ub(b, o + 16) == 114 && ta_ub(b, o + 17) == 97 && ta_ub(b, o + 18) == 110 && ta_ub(b, o + 19) == 115 && ta_ub(b, o + 20) == 112 && ta_ub(b, o + 21) == 111 && ta_ub(b, o + 22) == 114 && ta_ub(b, o + 23) == 116 && ta_ub(b, o + 24) == 65 && ta_ub(b, o + 25) == 99 && ta_ub(b, o + 26) == 99 && ta_ub(b, o + 27) == 111 && ta_ub(b, o + 28) == 117 && ta_ub(b, o + 29) == 110 && ta_ub(b, o + 30) == 116 && ta_ub(b, o + 31) == 105 && ta_ub(b, o + 32) == 110 && ta_ub(b, o + 33) == 103 && ta_ub(b, o + 34) == 47 && ta_ub(b, o + 35) == 108 && ta_ub(b, o + 36) == 105 && ta_ub(b, o + 37) == 115 && ta_ub(b, o + 38) == 116 && ta_ub(b, o + 39) == 77 && ta_ub(b, o + 40) == 111 && ta_ub(b, o + 41) == 110 && ta_ub(b, o + 42) == 116 && ta_ub(b, o + 43) == 104 && ta_ub(b, o + 44) == 115) ? 1 : 0;
@@ -256,9 +256,9 @@ effect(mmap, proc) fn ta_ignore_sigpipe(act:int) -> int =
 // --- HTTP Response writer (exact Content-Length & sys_write lengths) ---
 effect(net_tcp, write) fn ta_send_resp(cfd:int, code:int) -> int =
   code == 2001 ? (
-  let w1 = sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 93\r\n\r\n", 104) in
-  let w2 = sys_write(cfd, "{\"service\":\"transport-accounting-service\",\"engine\":\"gs-zero-libc\",\"status\":\"up\",\"routes\":12}\n", 93) in
-  (w1 == 104 && w2 == 93) ? 0 : 1
+  let w1 = sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/vnd.spring-boot.actuator.v3+json\r\nConnection: close\r\nContent-Length: 49\r\n\r\n", 118) in
+  let w2 = sys_write(cfd, "{\"status\":\"UP\",\"groups\":[\"liveness\",\"readiness\"]}", 49) in
+  (w1 == 118 && w2 == 49) ? 0 : 1
   ) :
   code == 200 ? (
   let w1 = sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 40\r\n\r\n", 104) in
