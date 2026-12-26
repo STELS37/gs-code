@@ -952,14 +952,14 @@ fn init_p27(b:int) -> int =
 
 effect(mmap)
 fn init_p28(b:int) -> int =
-  let w0 = wr64(b, 4400, 6877954509372224559) in
-  let w1 = wr64(w0, 4408, 3344323372357482352) in
-  let w2 = wr64(w1, 4416, 6712421) in
-  let w3 = wr64(w2, 4424, 0) in
-  let w4 = wr64(w3, 4432, 0) in
-  let w5 = wr64(w4, 4440, 0) in
-  let w6 = wr64(w5, 4448, 0) in
-  let w7 = wr64(w6, 4456, 0) in
+  let w0 = wr64(b, 4400, 8030604434708001583) in
+  let w1 = wr64(w0, 4408, 8315667409883325802) in
+  let w2 = wr64(w1, 4416, 7955942329249915693) in
+  let w3 = wr64(w2, 4424, 8028075772644648308) in
+  let w4 = wr64(w3, 4432, 7810136100997967726) in
+  let w5 = wr64(w4, 4440, 6877954509422144873) in
+  let w6 = wr64(w5, 4448, 3344323372357479280) in
+  let w7 = wr64(w6, 4456, 6712421) in
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7;
 
 effect(mmap)
@@ -1373,14 +1373,14 @@ fn init_cn_3(b:int) -> int =
 
 effect(mmap)
 fn init_cn_extra(b:int) -> int =
-  let k0 = wr64(b, 705000, 8386109769549901417) in
-  let k1 = wr64(k0, 705008, 3271701783884230505) in
-  let k2 = wr64(k1, 705016, 7435288396792687715) in
-  let k3 = wr64(k2, 705024, 7810191076579368819) in
-  let k4 = wr64(k3, 705032, 1936141929) in
-  let k5 = wr64(k4, 705040, 0) in
-  let k6 = wr64(k5, 705048, 0) in
-  let k7 = wr64(k6, 705056, 0) in
+  let k0 = wr64(b, 705000, 8030604434708001583) in
+  let k1 = wr64(k0, 705008, 8315667409883325802) in
+  let k2 = wr64(k1, 705016, 7955942329249915693) in
+  let k3 = wr64(k2, 705024, 8028075772644648308) in
+  let k4 = wr64(k3, 705032, 7810136100997967726) in
+  let k5 = wr64(k4, 705040, 6877954509422144873) in
+  let k6 = wr64(k5, 705048, 3344323372357479280) in
+  let k7 = wr64(k6, 705056, 29543) in
   let k8 = wr64(k7, 705080, 495890952034) in
   let k9 = wr64(k8, 705096, 8028075858443859557) in
   let k10 = wr64(k9, 705104, 110) in
@@ -1451,7 +1451,7 @@ fn run_argv3(b:int, a1_off:int, a2_off:int, a3_off:int) -> int =
       let d1 = ofd >= 0 ? fx_dup2(ofd, 1) : 0 in
       let d2 = ofd >= 0 ? fx_dup2(ofd + (d1 & 0), 2) : 0 in
       let cl = ofd >= 0 ? fx_close(ofd + (d2 & 0)) : 0 in
-      let ch = (cl & 0) in
+      let ch = fx_chdir(e1 + (cl & 0) + 224) in
       let ex = fx_execve(e1 + (ch & 0) + 4400, e1 + 81920, e1 + 82000) in
       fx_exit(ex >= 0 ? 127 : 127)
     ) : (
@@ -1478,7 +1478,7 @@ fn run_mv_gs(b:int) -> int =
       let d1 = ofd >= 0 ? fx_dup2(ofd, 1) : 0 in
       let d2 = ofd >= 0 ? fx_dup2(ofd + (d1 & 0), 2) : 0 in
       let cl = ofd >= 0 ? fx_close(ofd + (d2 & 0)) : 0 in
-      let ch = (cl & 0) in
+      let ch = fx_chdir(e1 + (cl & 0) + 224) in
       let ex = fx_execve(e1 + (ch & 0) + 4400, e1 + 81920, e1 + 82000) in
       fx_exit(ex >= 0 ? 127 : 127)
     ) : (
@@ -1617,8 +1617,16 @@ fn run_all(b:int) -> int =
                                               // 23. bare test (rc==1)
                                               let rc23 = run_argv3(p10b, 705616, 0, 0) in
                                               rc23 != 1 ? fail_step(p10b, 23) : (
-                                                let ok = fx_write(1, p10b + 4264, 54) in
-                                                fx_exit(ok >= 0 ? 0 : 1)
+                                                // 24. providers --help (rc==1)
+                                                let rc24 = run_argv3(p10b, 705360, 705424, 0) in
+                                                rc24 != 1 ? fail_step(p10b, 24) : (
+                                                  // 25. guide --help (rc==1)
+                                                  let rc25 = run_argv3(p10b, 705376, 705424, 0) in
+                                                  rc25 != 1 ? fail_step(p10b, 25) : (
+                                                    let ok = fx_write(1, p10b + 4264, 54) in
+                                                    fx_exit(ok >= 0 ? 0 : 1)
+                                                  )
+                                                )
                                               )
                                             )
                                           )
@@ -1679,7 +1687,7 @@ fn init_banner21(b:int) -> int =
   let b0 = wr64(b, 4264, 6866102959148059472) in
   let b1 = wr64(b0, 4272, 6071212247283289943) in
   let b2 = wr64(b1, 4280, 7142800626052783941) in
-  let b3 = wr64(b2, 4288, 3689078610702067048) in
+  let b3 = wr64(b2, 4288, 3833193798777922920) in
   let b4 = wr64(b3, 4296, 7596551603732445728) in
   let b5 = wr64(b4, 4304, 7018986601359172450) in
   let b6 = wr64(b5, 4312, 11206596638002) in

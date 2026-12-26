@@ -197,3 +197,18 @@ python3 scripts/gs-local-activate.py \
   - Cutover: `PREV=$(readlink -f /usr/local/bin/gs-code) && ln -sfn /srv/projects/gs-code/integration/pkg-cli-gs/gs_pkg_cli.elf /usr/local/bin/gs-code && test "$(/usr/local/bin/gs-code --version)" = "0.5.0" || ln -sfn "$PREV" /usr/local/bin/gs-code`
   - Instant rollback: `ln -sfn /srv/releases/gs-code-hosted/6570f6488c5897286506f6eca025e615beeb6f4c8145ee5f634970aae67b700c/source/src/cli.mjs /usr/local/bin/gs-code`
 - **Live status**: `/usr/local/bin/gs-code` remains on Node `v0.5.0` (owner-gated). `REPO_ELF_COUNT=7`, `NEW_PY=0 NEW_SH=0 NEW_MJS=0 NEW_C=0 NEW_BAK=0`.
+
+## Deep Subcommand Parity & `scripts/gs` Overlap Audit (`2026-12-26`)
+
+Deep parity matrix across 22 argumented subcommands (`/usr/local/bin/gs-code` Node `v0.5.0` vs pure-GS `gs_pkg_cli.elf`, regular-file stdout):
+
+- **Fixed in `gs_pkg_cli.gs`**:
+  - `providers --help` (extra args): guarded `cmd_providers` with `argc == 2` so extra args return `rc=1` and the exact `6,961 B` usage (`1fac0f32a942`).
+  - `guide --help` (unknown guide topic): emits `rc=1` and exact `23 B` `"Unknown GS guide topic\n"` (`65cf7445f8e5`).
+- **Intentional pure-GS divergences (not regressions)**:
+  - `test <file>` (`test /tmp/empty`, `test hello.gs`): `gs_pkg_cli.elf` exposes a pure-GS ELF self-test runner (`rc=3` `ERR_TEST_FLAG`), whereas Node `v0.5.0` has no `test` command (`rc=1`, `6,961 B` usage). Bare `test` matches Node (`rc=1`, `6,961 B` usage).
+  - `evolution status` (no store arg): `gs_pkg_cli.elf` keeps the delegation hook to `exec_pure_gs_elf` (returning `EVOLUTION_OP_PENDING_STORE_RUNTIME` when the optional helper ELF is absent); with a store dir argument (`evolution status <dir>`), parity is `EXACT` (`rc=1`, `761 B`).
+  - `guide`: Node `v0.5.0` truncates piped stdout at `65,536 B`; pure-GS outputs the full `75,237 B` (`80cf955e03af`).
+- **`scripts/gs` (`41,421 B`, 1,172 lines) vs `gs_pkg_cli.elf` overlap**:
+  - Only **4** subcommand names overlap between the 24-command POSIX wrapper `scripts/gs` and Node-parity `gs_pkg_cli.elf`: `help`, `test`, `run`, `new` (4 names, different semantics: `scripts/gs` drives repo-local build/bootstrap/self-test/doctor/contract pipelines, while `gs_pkg_cli.elf` implements the packaged CLI contract for `work`, `evolution`, `providers`, `guide`, `migration-verify`).
+  - Zero safe duplicate read-only wrapper code requires deleting from `scripts/gs` right now; `work`, `evolution`, `providers`, and `guide` exist solely in `gs_pkg_cli.elf`.
