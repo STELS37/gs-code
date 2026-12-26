@@ -3246,6 +3246,19 @@ jobs:
         run: >-
           test -x selfhost-pure-gs/integrations/win32-res-hdr-pure-gs/win32_res_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/win32-res-hdr-pure-gs/win32_res_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "4b6ac4ddf16548cc677304f007727f3a9bc95e1919e08fee1573dd3cccf9feed"
 
+      - name: Verify acorn-riscos-drawfile-pure-gs pure-GS gate (nw=4096, 41ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/acorn-riscos-drawfile-pure-gs/acorn_riscos_drawfile_pure_gs_gate.elf && H=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/acorn-riscos-drawfile-pure-gs/acorn_riscos_drawfile_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "dba80aa72db8e68ed1ebd4267d485b70111269c0adc76e696aab74f14811a16b"
+      - name: Verify apple-quickdraw-pict-pure-gs pure-GS gate (nw=8192, 222ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/apple-quickdraw-pict-pure-gs/apple_quickdraw_pict_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/apple-quickdraw-pict-pure-gs/apple_quickdraw_pict_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "38a4aae337eb4b35a78215909f33fe6e18592d67ff3561397e97a8ca9c78807a"
+      - name: Verify dec-std144-bad-tbl-pure-gs pure-GS gate (nw=8192, 31ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/dec-std144-bad-tbl-pure-gs/dec_std144_bad_tbl_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/dec-std144-bad-tbl-pure-gs/dec_std144_bad_tbl_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "bfe324eb22b0e380fd9e00cc49d3913c2c5823c1947b368d5c52fe1ad4da5a7f"
+      - name: Verify ibm-tape-vol1-hdr1-pure-gs pure-GS gate (nw=8192, 183ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/ibm-tape-vol1-hdr1-pure-gs/ibm_tape_vol1_hdr1_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/ibm-tape-vol1-hdr1-pure-gs/ibm_tape_vol1_hdr1_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "e5d3f02de20fb0b7a5a5e59941972493211263049ad5f233358a609e8fda5702"
+
   docs:
     name: Zero-Node Pure-GS Docs Sync
     needs: verify
