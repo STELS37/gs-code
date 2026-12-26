@@ -174,6 +174,7 @@ fn classify_key(b:int, s:int, len:int) -> int =
   (len == 11 && eq_lit4(b, s, 118, 101, 114, 105) == 1 && eq_lit4(b, s + 4, 102, 105, 101, 100) == 1 && eq_lit3(b, s + 8, 95, 97, 116) == 1) ? 7 :
   (len == 12 && eq_lit4(b, s, 109, 97, 120, 95) == 1 && eq_lit4(b, s + 4, 97, 103, 101, 95) == 1 && eq_lit4(b, s + 8, 100, 97, 121, 115) == 1) ? 8 :
   (len == 13 && eq_lit4(b, s, 114, 101, 97, 108) == 1 && eq_lit4(b, s + 4, 95, 102, 97, 105) == 1 && eq_lit4(b, s + 8, 108, 117, 114, 101) == 1 && ub(b, s + 12) == 115) ? 6 :
+  (len == 14 && eq_lit4(b, s, 101, 120, 101, 109) == 1 && eq_lit4(b, s + 4, 112, 116, 95, 115) == 1 && eq_lit4(b, s + 8, 99, 114, 105, 112) == 1 && eq_lit2(b, s + 12, 116, 115) == 1) ? 21 :
   (len == 18 && eq_lit4(b, s, 108, 101, 103, 97) == 1 && eq_lit4(b, s + 4, 99, 121, 95, 111) == 1 && eq_lit4(b, s + 8, 98, 108, 105, 103) == 1 && eq_lit4(b, s + 12, 97, 116, 105, 111) == 1 && eq_lit2(b, s + 16, 110, 115) == 1) ? 10 :
   (0 - 1);
 
@@ -216,6 +217,14 @@ fn record_dep(st:int, from_idx:int, s:int, len:int) -> int =
   let u3 = wr64(u2, off + 16, len) in
   sset(u3, 15, ne + 1);
 
+fn record_src(st:int, s:int, len:int) -> int =
+  let ns = sget(st, 46) in
+  ns >= 1024 ? st :
+  let off = 1200000 + ns * 16 in
+  let u1 = wr64(st, off, s) in
+  let u2 = wr64(u1, off + 8, len) in
+  sset(u2, 46, ns + 1);
+
 fn on_str_token(st:int, s:int, len:int) -> int =
   let base = sget(st, 22) in
   let in_ch = sget(st, 16) in
@@ -223,7 +232,9 @@ fn on_str_token(st:int, s:int, len:int) -> int =
   let ad = sget(st, 18) in
   let exp = sget(st, 23) in
   let kind = classify_key(base, s, len) in
+  (od == 1 && ad == 0 && exp == 0 && kind == 21) ? sset(st, 19, 21) :
   (in_ch == 0 && od == 1 && ad == 0 && exp == 0 && kind == 20) ? sset(st, 19, 20) :
+  (sget(st, 47) == 1 && od == 1 && ad == 1) ? record_src(st, s, len) :
   (in_ch == 1 && od == 2 && ad == 1 && exp == 0) ?
     ((kind >= 0 && kind <= 12) ?
       let m = sget(st, 13) | (1 << kind) in
@@ -233,7 +244,8 @@ fn on_str_token(st:int, s:int, len:int) -> int =
     let k = sget(st, 19) in
     let s1 = sset(st, 23, 0) in
     (k == 0 ? record_check_id(s1, s, len) :
-     (k == 2 ? ((sget(s1, 21) == 0 && is_builtin_tool(base, s, len) == 0 && path_exists(s1, s, len) == 0) ? s_inc(s1, 10) : s1) : s1)) :
+     (k == 1 ? record_src(s1, s, len) :
+     (k == 2 ? ((sget(s1, 21) == 0 && is_builtin_tool(base, s, len) == 0 && path_exists(s1, s, len) == 0) ? s_inc(s1, 10) : s1) : s1))) :
   (in_ch == 1 && od == 2 && ad == 2) ?
     let k = sget(st, 19) in
     (k == 4 ? record_dep(st, sget(st, 14), s, len) :
@@ -262,14 +274,16 @@ fn scan_step(pos:int, i:int, st:int) -> int =
   c == 91 ?
     (let ad = sget(st, 18) in
      let in_ch = sget(st, 16) in
-     let s1 = (in_ch == 0 && sget(st, 17) == 1 && ad == 0 && sget(st, 19) == 20) ?
-       sset(sset(st, 16, 1), 18, 1) :
-       sset(st, 18, ad + 1) in
+     let s0 = (sget(st, 17) == 1 && ad == 0 && sget(st, 19) == 21) ? sset(st, 47, 1) : st in
+     let s1 = (in_ch == 0 && sget(s0, 17) == 1 && ad == 0 && sget(s0, 19) == 20) ?
+       sset(sset(s0, 16, 1), 18, 1) :
+       sset(s0, 18, ad + 1) in
      let s2 = (sget(s1, 16) == 1 && sget(s1, 17) == 2 && sget(s1, 18) == 2) ? sset(s1, 23, 0) : s1 in
      (pos + 1) + (s2 & 0)) :
   c == 93 ?
     (let ad = sget(st, 18) in
      let s1 = ad <= 0 ? sset(st, 11, 1) :
+       (sget(st, 47) == 1 && sget(st, 17) == 1 && ad == 1) ? sset(sset(st, 47, 0), 18, 0) :
        (sget(st, 16) == 1 && sget(st, 17) == 1 && ad == 1) ? sset(sset(st, 16, 2), 18, 0) :
        sset(st, 18, ad - 1) in
      (pos + 1) + (s1 & 0)) :
@@ -353,7 +367,8 @@ fn validate_buf(st:int, base:int, len:int, skip_fs:int) -> int =
   let s0 = sset(sset(sset(sset(sset(st, 3, len), 4, 0), 5, 0), 6, 0), 7, 0) in
   let s1 = sset(sset(sset(sset(sset(s0, 8, 0), 9, 0), 10, 0), 11, 0), 12, 0) in
   let s2 = sset(sset(sset(sset(sset(s1, 13, 0), 14, 0), 15, 0), 16, 0), 17, 0) in
-  let s3 = sset(sset(sset(sset(sset(s2, 18, 0), 19, 0 - 1), 21, skip_fs), 22, base), 23, 0) in
+  let s2b = sset(sset(s2, 46, 0), 47, 0) in
+  let s3 = sset(sset(sset(sset(sset(s2b, 18, 0), 19, 0 - 1), 21, skip_fs), 22, base), 23, 0) in
   let end_pos = iterate(scan_step, len + 8, 0, s3) in
   let pe = sget(s3 + (end_pos & 0), 11) in
   let nc = sget(s3, 4) in
@@ -465,14 +480,94 @@ fn run_selftest(st:int) -> int =
 fn is_selftest(a1:int) -> int =
   (ub(a1, 0) == 45 && ub(a1, 1) == 45 && ub(a1, 2) == 115 && ub(a1, 3) == 101 && ub(a1, 4) == 108 && ub(a1, 5) == 102) ? 1 : 0;
 
+fn rd16(p:int, off:int) -> int =
+  ub(p, off) | (ub(p, off + 1) << 8);
+
+fn cstr_len_step(acc:int, i:int, p:int) -> int =
+  acc >= 0 ? acc : (ub(p, i) == 0 ? i : acc);
+
+fn d_name_is_test_script(p:int, len:int) -> int =
+  len < 9 ? 0 :
+  (ub(p, 0) == 116 && ub(p, 1) == 101 && ub(p, 2) == 115 && ub(p, 3) == 116 && ub(p, 4) == 45) ?
+    ((ub(p, len - 3) == 46 && ((ub(p, len - 2) == 112 && ub(p, len - 1) == 121) || (ub(p, len - 2) == 115 && ub(p, len - 1) == 104))) ? 1 : 0) :
+    0;
+
+fn copy_dname_step(acc:int, i:int, st:int) -> int =
+  let u = wr_b(st, 1310000 + 8 + i, ub(sget(st, 54), i)) in
+  acc + (u & 0);
+
+fn eq_scr_src_step(acc:int, i:int, st:int) -> int =
+  acc == 0 ? 0 :
+  let base = sget(st, 22) in
+  let off_s = sget(st, 56) in
+  let off_scr = sget(st, 57) in
+  ub(base, off_s + i) == ub(st, off_scr + i) ? 1 : 0;
+
+fn match_src_step(acc:int, j:int, st:int) -> int =
+  acc == 1 ? 1 :
+  let off = 1200000 + j * 16 in
+  let s = rd64(st, off) in
+  let sl = rd64(st, off + 8) in
+  let dlen = sget(st, 55) in
+  let m1 = (sl == dlen) ?
+    iterate(eq_scr_src_step, dlen, 1, sset(sset(st, 56, s), 57, 1310008)) : 0 in
+  let m2 = (m1 == 0 && sl == (dlen + 8)) ?
+    iterate(eq_scr_src_step, dlen + 8, 1, sset(sset(st, 56, s), 57, 1310000)) : 0 in
+  (m1 == 1 || m2 == 1) ? 1 : 0;
+
+fn check_dirent_name(st:int, name_ptr:int) -> int =
+  let nlen_raw = iterate(cstr_len_step, 256, 0 - 1, name_ptr) in
+  let nlen = nlen_raw < 0 ? 0 : nlen_raw in
+  d_name_is_test_script(name_ptr, nlen) == 0 ? st :
+  let p0 = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(st, 1310000, 115), 1310001, 99), 1310002, 114), 1310003, 105), 1310004, 112), 1310005, 116), 1310006, 115), 1310007, 47) in
+  let s1 = sset(sset(p0, 54, name_ptr), 55, nlen) in
+  let cp = iterate(copy_dname_step, nlen, 0, s1) in
+  let s2 = s_inc(s1 + (cp & 0), 50) in
+  let found = iterate(match_src_step, sget(s2, 46), 0, s2) in
+  found == 1 ? s2 : s_inc(s2, 49);
+
+fn walk_dirents_step(acc:int, i:int, st:int) -> int =
+  let pos = sget(st, 52) in
+  let nread = sget(st, 53) in
+  pos >= nread ? acc :
+  let rec_ptr = st + 1240000 + pos in
+  let reclen = rd16(rec_ptr, 16) in
+  reclen <= 0 ? (let u = sset(st, 52, nread) in acc + (u & 0)) :
+  let u1 = check_dirent_name(st, rec_ptr + 19) in
+  let u2 = sset(u1, 52, pos + reclen) in
+  acc + (u2 & 0);
+
+effect(getdents64)
+fn getdents_loop_step(acc:int, i:int, st:int) -> int =
+  sget(st, 51) != 0 ? acc :
+  let nr = sys_getdents64(sget(st, 48), st + 1240000, 65536) in
+  nr <= 0 ? (let u = sset(st, 51, 1) in acc + (u & 0)) :
+  let s1 = sset(sset(st, 52, 0), 53, nr) in
+  let w = iterate(walk_dirents_step, 4096, 0, s1) in
+  acc + (w & 0);
+
+effect(openat, getdents64, close)
+fn run_discovery(st:int) -> int =
+  let rlen = sget(st, 20) in
+  let r1 = iterate(copy_root_step, rlen, 0, st) in
+  let u1 = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(st + (r1 & 0), 1136000 + rlen, 47), 1136001 + rlen, 115), 1136002 + rlen, 99), 1136003 + rlen, 114), 1136004 + rlen, 105), 1136005 + rlen, 112), 1136006 + rlen, 116), 1136007 + rlen, 115), 1136008 + rlen, 0) in
+  let fd = sys_openat(0 - 100, st + 1136000 + (u1 & 0), 65536, 0) in
+  fd < 0 ? 0 :
+  let s1 = sset(sset(sset(sset(st, 48, fd), 49, 0), 50, 0), 51, 0) in
+  let lp = iterate(getdents_loop_step, 16, 0, s1) in
+  let cl = sys_close(fd + (lp & 0)) in
+  sget(s1 + (cl & 0), 49) > 0 ? 18 : 0;
+
+effect(openat, read, close, write, mmap, getdents64)
 fn run_check(st:int, cat_path:int) -> int =
   let n = read_file(st, cat_path) in
   n <= 0 ? (let fl = ob_flush(ob_put(ob_put4(ob_put4(sset(st, 0, 0), 78, 79, 70, 73), 76, 69, 32, 33), 10)) in 2 + (fl & 0)) :
-  let rc = validate_buf(st, st + 65536, n, 0) in
+  let rc0 = validate_buf(st, st + 65536, n, 0) in
+  let rc = rc0 != 0 ? rc0 : run_discovery(st) in
   let o1 = ob_put4(ob_put4(ob_put4(sset(st, 0, 0), 71, 83, 95, 67), 65, 84, 65, 76), 79, 71, 95, 71) in
   let o2 = ob_put4(o1, 65, 84, 69, 61) in
   let o3 = rc == 0 ?
-    ob_put_int(ob_put4(ob_put4(ob_put4(o2, 79, 75, 32, 99), 104, 101, 99, 107), 115, 61, 32, 32), sget(st, 4)) :
+    ob_put_int(ob_put(ob_put(ob_put4(ob_put_int(ob_put4(ob_put4(ob_put4(o2, 79, 75, 32, 99), 104, 101, 99, 107), 115, 61, 32, 32), sget(st, 4)), 32, 100, 105, 115), 99), 61), sget(st, 50)) :
     ob_put_int(ob_put4(ob_put4(o2, 70, 65, 73, 76), 32, 114, 99, 61), rc) in
   let fl = ob_flush(ob_put(o3, 10)) in
   rc + (fl & 0);
@@ -482,7 +577,7 @@ fn run_default(st:int) -> int =
   let fl = ob_flush(ob_put(ob_put4(ob_put4(sset(p, 0, 0), 85, 83, 65, 71), 69, 32, 33, 33), 10)) in
   2 + (fl & 0);
 
-effect(openat, read, close, write, mmap, exit_group)
+effect(openat, read, close, write, mmap, getdents64, exit_group)
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   let st = sys_mmap_rw(2097152) in
