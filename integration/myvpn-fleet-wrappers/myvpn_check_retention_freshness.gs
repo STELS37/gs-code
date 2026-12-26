@@ -1,3 +1,6 @@
+import "std/arena.gs"
+import "std/codec_json.gs"
+
 // MYVPN-FLEET-BRIDGE-AND-WRAPPER-ZERO-LIBC-CUTOVER (salts=134821..134840)
 // Pure-GS zero-libc replacement for de2:/usr/local/sbin/myvpn-check-retention-freshness.py
 // Called as ExecStartPost of myvpn-release-retention-publish.service.
@@ -165,87 +168,51 @@ effect(mmap) fn s_st_fail(b:int) -> int =
   let _36=rf_sb(b,36,65) in let _37=rf_sb(b,37,73) in let _38=rf_sb(b,38,76) in let _39=rf_sb(b,39,10) in
   40 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17+_18+_19+_20+_21+_22+_23+_24+_25+_26+_27+_28+_29+_30+_31+_32+_33+_34+_35+_36+_37+_38+_39)&0);
 
-// JSON search helpers (match key at top-level or anywhere with exact key token + ':')
-effect(mmap) fn rf_match_at_step(ctx:int, i:int) -> int =
-  rf_r64(ctx, 24) == 0 ? ctx :
-  (let buf = rf_r64(ctx, 0) in let pos = rf_r64(ctx, 8) in let key = rf_r64(ctx, 16) in
-   rf_ub(buf, pos + i) == rf_ub(key, i) ? ctx : (let _z = rf_w64(ctx, 24, 0) in ctx + (_z & 0)));
+/// [retention freshness] Copy unquoted key bytes from quoted key+1 into dst.
+effect(mmap) fn rf_strip_key_step(dst:int, i:int, src:int) -> int =
+  let _w = rf_sb(dst, i, rf_ub(src, i + 1)) in
+  dst + (_w & 0);
 
-effect(mmap) fn rf_match_at(buf:int, pos:int, key:int, klen:int) -> int =
-  let ctx = rf_mmap_rw(32) in
-  let _0 = rf_w64(ctx, 0, buf) in let _1 = rf_w64(ctx, 8, pos) in
-  let _2 = rf_w64(ctx, 16, key) in let _3 = rf_w64(ctx, 24, 1) in
-  let c1 = iterate(rf_match_at_step, klen, ctx + ((_0+_1+_2+_3)&0)) in
-  rf_r64(c1, 24);
-
-// Find key at brace/bracket depth == 1, returning index right after ':' (or -1)
-// ctx: 0=buf, 8=len, 16=key, 24=klen, 32=depth, 40=in_str, 48=esc, 56=found_pos
-effect(mmap) fn rf_find_key_step(ctx:int, i:int) -> int =
-  rf_r64(ctx, 56) >= 0 ? ctx :
-  (let buf = rf_r64(ctx, 0) in
-   let len = rf_r64(ctx, 8) in
-   let klen = rf_r64(ctx, 24) in
-   let depth = rf_r64(ctx, 32) in
-   let in_str = rf_r64(ctx, 40) in
-   let esc = rf_r64(ctx, 48) in
-   let c = rf_ub(buf, i) in
-   esc == 1 ? (let _z = rf_w64(ctx, 48, 0) in ctx + (_z & 0)) :
-   (in_str == 1 ?
-     (c == 92 ? (let _z = rf_w64(ctx, 48, 1) in ctx + (_z & 0)) :
-      c == 34 ? (let _z = rf_w64(ctx, 40, 0) in ctx + (_z & 0)) : ctx) :
-     (c == 34 ?
-       ((depth == 1 && i + klen < len && rf_match_at(buf, i, rf_r64(ctx, 16), klen) == 1) ?
-          (let _z = rf_w64(ctx, 56, i + klen) in ctx + (_z & 0)) :
-          (let _z = rf_w64(ctx, 40, 1) in ctx + (_z & 0))) :
-      (c == 123 || c == 91) ? (let _z = rf_w64(ctx, 32, depth + 1) in ctx + (_z & 0)) :
-      (c == 125 || c == 93) ? (let _z = rf_w64(ctx, 32, depth > 0 ? depth - 1 : 0) in ctx + (_z & 0)) :
-      ctx)));
-
-effect(mmap) fn rf_skip_ws_colon_step(ctx:int, _i:int) -> int =
-  let p = rf_r64(ctx, 8) in
-  let len = rf_r64(ctx, 16) in
-  (rf_r64(ctx, 24) != 0 || p >= len) ? ctx :
-  (let c = rf_ub(rf_r64(ctx, 0), p) in
-   (c == 32 || c == 9 || c == 10 || c == 13 || c == 58) ?
-     (let _z = rf_w64(ctx, 8, p + 1) in ctx + (_z & 0)) :
-     (let _z = rf_w64(ctx, 24, 1) in ctx + (_z & 0)));
-
+/// [retention freshness] Find top-level JSON value offset via canonical std/codec_json.gs (fail-closed -1).
 effect(mmap) fn rf_find_val(buf:int, len:int, key:int, klen:int) -> int =
-  let ctx = rf_mmap_rw(64) in
-  let _0=rf_w64(ctx,0,buf) in let _1=rf_w64(ctx,8,len) in let _2=rf_w64(ctx,16,key) in
-  let _3=rf_w64(ctx,24,klen) in let _4=rf_w64(ctx,32,0) in let _5=rf_w64(ctx,40,0) in
-  let _6=rf_w64(ctx,48,0) in let _7=rf_w64(ctx,56,0-1) in
-  let c1 = iterate(rf_find_key_step, len, ctx + ((_0+_1+_2+_3+_4+_5+_6+_7)&0)) in
-  let fp = rf_r64(c1, 56) in
-  fp < 0 ? (0 - 1) :
-  (let wctx = rf_mmap_rw(32) in
-   let _a=rf_w64(wctx,0,buf) in let _b=rf_w64(wctx,8,fp) in
-   let _c=rf_w64(wctx,16,len) in let _d=rf_w64(wctx,24,0) in
-   let c2 = iterate(rf_skip_ws_colon_step, 32, wctx + ((_a+_b+_c+_d)&0)) in
-   rf_r64(c2, 8));
+  (len <= 0 || klen < 3 || klen > 66 || rf_ub(key, 0) != 34 || rf_ub(key, klen - 1) != 34) ? (0 - 1) :
+  (let mem = rf_mmap_rw(256) in
+   let uk = mem + 0 in
+   let sl = mem + 128 in
+   let scr = mem + 160 in
+   let n = klen - 2 in
+   let _c = iterate(rf_strip_key_step, n, uk, key) in
+   let _z = rf_sb(uk, n, 0) in
+   let slp = slice_make(sl, buf, len) in
+   let voff0 = json_find_val_off(slp, uk + ((_c + _z) & 0), scr) in
+   voff0 < 0 ? (0 - 1) : j_skip_ws_at(buf, voff0, len, scr));
 
-// Parse non-negative integer prefix at buf+pos
-effect(mmap) fn rf_parse_int_step(ctx:int, _i:int) -> int =
-  rf_r64(ctx, 24) != 0 ? ctx :
-  (let p = rf_r64(ctx, 8) in
-   let len = rf_r64(ctx, 16) in
-   p >= len ? (let _z = rf_w64(ctx, 24, 1) in ctx + (_z & 0)) :
-   (let c = rf_ub(rf_r64(ctx, 0), p) in
-    (c >= 48 && c <= 57) ?
-      (let v = rf_r64(ctx, 32) in
-       let _1 = rf_w64(ctx, 32, v * 10 + (c - 48)) in
-       let _2 = rf_w64(ctx, 8, p + 1) in
-       let _3 = rf_w64(ctx, 40, 1) in
-       ctx + ((_1+_2+_3)&0)) :
-      (let _z = rf_w64(ctx, 24, 1) in ctx + (_z & 0))));
-
+/// [retention freshness] Parse non-negative integer at buf+pos via canonical std/codec_json.gs (fail-closed -1).
 effect(mmap) fn rf_parse_int(buf:int, len:int, pos:int) -> int =
-  pos < 0 ? (0 - 1) :
-  (let ctx = rf_mmap_rw(64) in
-   let _0=rf_w64(ctx,0,buf) in let _1=rf_w64(ctx,8,pos) in let _2=rf_w64(ctx,16,len) in
-   let _3=rf_w64(ctx,24,0) in let _4=rf_w64(ctx,32,0) in let _5=rf_w64(ctx,40,0) in
-   let c1 = iterate(rf_parse_int_step, 32, ctx + ((_0+_1+_2+_3+_4+_5)&0)) in
-   rf_r64(c1, 40) == 1 ? rf_r64(c1, 32) : (0 - 1));
+  (pos < 0 || pos >= len) ? (0 - 1) :
+  (let scr = rf_mmap_rw(64) in
+   let v = k_parse_i64(buf, pos, len - pos, scr) in
+   (k_get_u32_le(scr, 8) == 1 && v >= 0) ? v : (0 - 1));
+
+/// [retention freshness] Build escaped-quote regression JSON: {"a":"x\"y","expires_at":777} (28 bytes).
+effect(mmap) fn rf_build_esc_json(b:int) -> int =
+  let _0=rf_sb(b,0,123) in let _1=rf_sb(b,1,34) in let _2=rf_sb(b,2,97) in let _3=rf_sb(b,3,34) in
+  let _4=rf_sb(b,4,58) in let _5=rf_sb(b,5,34) in let _6=rf_sb(b,6,120) in let _7=rf_sb(b,7,92) in
+  let _8=rf_sb(b,8,34) in let _9=rf_sb(b,9,121) in let _10=rf_sb(b,10,34) in let _11=rf_sb(b,11,44) in
+  let _12=s_k_exp(b+12) in let _13=rf_sb(b,24,58) in
+  let _14=rf_sb(b,25,55) in let _15=rf_sb(b,26,55) in let _16=rf_sb(b,27,55) in let _17=rf_sb(b,28,125) in
+  29 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17)&0);
+
+/// [retention freshness] Build nested-object regression JSON: {"n":{"expires_at":999},"expires_at":1234} (42 bytes).
+effect(mmap) fn rf_build_nest_json(b:int) -> int =
+  let _0=rf_sb(b,0,123) in let _1=rf_sb(b,1,34) in let _2=rf_sb(b,2,110) in let _3=rf_sb(b,3,34) in
+  let _4=rf_sb(b,4,58) in let _5=rf_sb(b,5,123) in
+  let _6=s_k_exp(b+6) in let _7=rf_sb(b,18,58) in
+  let _8=rf_sb(b,19,57) in let _9=rf_sb(b,20,57) in let _10=rf_sb(b,21,57) in
+  let _11=rf_sb(b,22,125) in let _12=rf_sb(b,23,44) in
+  let _13=s_k_exp(b+24) in let _14=rf_sb(b,36,58) in
+  let _15=rf_sb(b,37,49) in let _16=rf_sb(b,38,50) in let _17=rf_sb(b,39,51) in let _18=rf_sb(b,40,52) in let _19=rf_sb(b,41,125) in
+  42 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17+_18+_19)&0);
 
 // Extract JSON string starting at '"' into out (max 63 chars)
 effect(mmap) fn rf_parse_str_step(ctx:int, i:int) -> int =
@@ -420,8 +387,12 @@ effect(mmap, write) fn rf_selftest() -> int =
   let t6 = rf_count_arr(b, l6, rf_find_val(b, l6, kb, kr)) == 2 ? 1 : 0 in
   let t7 = fw_retention_freshness_salt() == 134822 ? 1 : 0 in
   let t8 = rf_parse_int(b, l6, rf_find_val(b, l6, kb, s_k_exp(kb))) == 13600 ? 1 : 0 in
-  let sum = t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 + ((_p+_pz)&0) in
-  sum == 8 ?
+  let l9 = rf_build_esc_json(b) in
+  let t9 = rf_parse_int(b, l9, rf_find_val(b, l9, kb, s_k_exp(kb))) == 777 ? 1 : 0 in
+  let l10 = rf_build_nest_json(b) in
+  let t10 = rf_parse_int(b, l10, rf_find_val(b, l10, kb, s_k_exp(kb))) == 1234 ? 1 : 0 in
+  let sum = t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 + t9 + t10 + ((_p+_pz)&0) in
+  sum == 10 ?
     (let _w = rf_write(1, ob, s_st_ok(ob)) in 0 + (_w & 0)) :
     (let _w = rf_write(2, ob, s_st_fail(ob)) in 1 + (_w & 0));
 

@@ -1,3 +1,6 @@
+import "std/arena.gs"
+import "std/codec_json.gs"
+
 // MYVPN-FLEET-WRAPPERS-B2-ZERO-LIBC-CUTOVER (salts=135401..135420)
 // Pure-GS zero-libc replacement for `de2:/usr/local/libexec/xray-socks-pool.py verify`
 // Opens /run/xray-socks-pool/manifest.json and shard-{0..7}.json with O_RDONLY|O_NOFOLLOW,
@@ -135,53 +138,42 @@ effect(mmap) fn xsv_streq(a:int, b:int, maxn:int) -> int =
   let c1 = iterate(xsv_streq_step, maxn, ctx + ((_0 + _1 + _2) & 0)) in
   xsv_r64(c1, 16) == 2 ? 1 : 0;
 
-effect(mmap) fn xsv_match_at_step(ctx:int, i:int) -> int =
-  xsv_r64(ctx, 24) != 0 ? ctx :
-  (xsv_ub(xsv_r64(ctx, 0), xsv_r64(ctx, 16) + i) != xsv_ub(xsv_r64(ctx, 8), i) ?
-     (let _ = xsv_w64(ctx, 24, 1) in ctx) : ctx);
+/// [xray socks pool verify] Copy unquoted key bytes from quoted "key": into dst.
+effect(mmap) fn xsv_strip_key_step(dst:int, i:int, src:int) -> int =
+  let _w = xsv_sb(dst, i, xsv_ub(src, i + 1)) in
+  dst + (_w & 0);
 
-effect(mmap) fn xsv_find_key_step(ctx:int, i:int) -> int =
-  xsv_r64(ctx, 32) >= 0 ? ctx :
-  (let h = xsv_r64(ctx, 0) in
-   let k = xsv_r64(ctx, 8) in
-   let kl = xsv_r64(ctx, 16) in
-   let hl = xsv_r64(ctx, 24) in
-   i + kl > hl ? ctx :
-   (let mc = xsv_mmap_rw(32) in
-    let _0 = xsv_w64(mc, 0, h) in
-    let _1 = xsv_w64(mc, 8, k) in
-    let _2 = xsv_w64(mc, 16, i) in
-    let _3 = xsv_w64(mc, 24, 0) in
-    let m1 = iterate(xsv_match_at_step, kl, mc + ((_0 + _1 + _2 + _3) & 0)) in
-    xsv_r64(m1, 24) == 0 ? (let _f = xsv_w64(ctx, 32, i + kl) in ctx + (_f & 0)) : ctx));
-
-effect(mmap) fn xsv_parse_digits_step(ctx:int, i:int) -> int =
-  xsv_r64(ctx, 24) != 0 ? ctx :
-  (let b = xsv_ub(xsv_r64(ctx, 0), xsv_r64(ctx, 8) + i) in
-   (b >= 48 && b <= 57) ?
-     (let _v = xsv_w64(ctx, 16, xsv_r64(ctx, 16) * 10 + (b - 48)) in
-      let _d = xsv_w64(ctx, 32, xsv_r64(ctx, 32) + 1) in ctx + ((_v + _d) & 0)) :
-   (let _s = xsv_w64(ctx, 24, 1) in ctx + (_s & 0)));
-
+/// [xray socks pool verify] Read top-level non-negative JSON integer via canonical std/codec_json.gs (fail-closed -1).
 effect(mmap) fn xsv_json_uint(buf:int, blen:int, key:int, klen:int) -> int =
-  let ctx = xsv_mmap_rw(48) in
-  let _0 = xsv_w64(ctx, 0, buf) in
-  let _1 = xsv_w64(ctx, 8, key) in
-  let _2 = xsv_w64(ctx, 16, klen) in
-  let _3 = xsv_w64(ctx, 24, blen) in
-  let _4 = xsv_w64(ctx, 32, 0 - 1) in
-  let c1 = iterate(xsv_find_key_step, blen, ctx + ((_0 + _1 + _2 + _3 + _4) & 0)) in
-  let pos = xsv_r64(c1, 32) in
-  pos < 0 ? (0 - 1) :
-  (let p2 = (xsv_ub(buf, pos) == 32) ? pos + 1 : pos in
-   let dc = xsv_mmap_rw(48) in
-   let _a = xsv_w64(dc, 0, buf) in
-   let _b = xsv_w64(dc, 8, p2) in
-   let _c = xsv_w64(dc, 16, 0) in
-   let _d = xsv_w64(dc, 24, 0) in
-   let _e = xsv_w64(dc, 32, 0) in
-   let d1 = iterate(xsv_parse_digits_step, 12, dc + ((_a + _b + _c + _d + _e) & 0)) in
-   xsv_r64(d1, 32) == 0 ? (0 - 1) : xsv_r64(d1, 16));
+  (blen <= 0 || klen < 4 || klen > 66 || xsv_ub(key, 0) != 34 || xsv_ub(key, klen - 2) != 34 || xsv_ub(key, klen - 1) != 58) ? (0 - 1) :
+  (let mem = xsv_mmap_rw(256) in
+   let uk = mem + 0 in
+   let sl = mem + 128 in
+   let scr = mem + 160 in
+   let n = klen - 3 in
+   let _c = iterate(xsv_strip_key_step, n, uk, key) in
+   let _z = xsv_sb(uk, n, 0) in
+   let slp = slice_make(sl, buf, blen) in
+   let v = json_get_i64(slp, uk + ((_c + _z) & 0), scr) in
+   (k_get_u32_le(scr, 28) == 1 && v >= 0) ? v : (0 - 1));
+
+/// [xray socks pool verify] Build escaped-quote regression JSON: {"a":"x\"y","count":777} (24 bytes).
+effect(mmap) fn xsv_sample_esc(p:int) -> int =
+  let _0=xsv_sb(p,0,123) in let _1=xsv_sb(p,1,34) in let _2=xsv_sb(p,2,97) in let _3=xsv_sb(p,3,34) in
+  let _4=xsv_sb(p,4,58) in let _5=xsv_sb(p,5,34) in let _6=xsv_sb(p,6,120) in let _7=xsv_sb(p,7,92) in
+  let _8=xsv_sb(p,8,34) in let _9=xsv_sb(p,9,121) in let _10=xsv_sb(p,10,34) in let _11=xsv_sb(p,11,44) in
+  let _12=s_k_count(p+12) in let _13=xsv_sb(p,20,55) in let _14=xsv_sb(p,21,55) in let _15=xsv_sb(p,22,55) in
+  let _16=xsv_sb(p,23,125) in
+  24 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16)&0);
+
+/// [xray socks pool verify] Build nested-object regression JSON: {"n":{"count":999},"count":42} (30 bytes).
+effect(mmap) fn xsv_sample_nest(p:int) -> int =
+  let _0=xsv_sb(p,0,123) in let _1=xsv_sb(p,1,34) in let _2=xsv_sb(p,2,110) in let _3=xsv_sb(p,3,34) in
+  let _4=xsv_sb(p,4,58) in let _5=xsv_sb(p,5,123) in let _6=s_k_count(p+6) in
+  let _7=xsv_sb(p,14,57) in let _8=xsv_sb(p,15,57) in let _9=xsv_sb(p,16,57) in
+  let _10=xsv_sb(p,17,125) in let _11=xsv_sb(p,18,44) in let _12=s_k_count(p+19) in
+  let _13=xsv_sb(p,27,52) in let _14=xsv_sb(p,28,50) in let _15=xsv_sb(p,29,125) in
+  30 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15)&0);
 
 effect(mmap) fn xsv_uint_step(ctx:int, i:int) -> int =
   xsv_r64(ctx, 24) != 0 ? ctx :
@@ -319,8 +311,12 @@ effect(openat, fstat, read, write, close, mmap) fn xsv_selftest() -> int =
   let t5 = xsv_check_reg_nonempty(mp) == 0 ? 1 : 0 in
   let sp = xsv_mmap_rw(96) in let sl = xsv_build_shard_path(sp, 7) in
   let t6 = (sl == 33 && xsv_ub(sp, 27) == 55 && xsv_ub(sp, 28) == 46) ? 1 : 0 in
-  let ok = t1 + t2 + t3 + t4 + t5 + t6 in
-  ok == 6 ? (let _ = say_pass(1) in 0) : (let _ = say_fail(2) in 1);
+  let eb = xsv_mmap_rw(64) in let el = xsv_sample_esc(eb) in
+  let t7 = xsv_json_uint(eb, el, kc, 8) == 777 ? 1 : 0 in
+  let nb = xsv_mmap_rw(64) in let nl = xsv_sample_nest(nb) in
+  let t8 = xsv_json_uint(nb, nl, kc, 8) == 42 ? 1 : 0 in
+  let ok = t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 in
+  ok == 8 ? (let _ = say_pass(1) in 0) : (let _ = say_fail(2) in 1);
 
 effect(openat, fstat, proc, read, write, close, mmap) fn main() -> int =
   let ac = cli_argc() in
