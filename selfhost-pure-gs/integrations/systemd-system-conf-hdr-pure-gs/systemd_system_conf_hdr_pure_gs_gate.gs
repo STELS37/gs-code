@@ -1,30 +1,5 @@
 // systemd_system_conf_hdr_pure_gs_gate.gs
 // systemd-system.conf(5) /etc/systemd/system.conf INI validator in pure GS zero-libc ELF64.
-//
-// Slot map:
-//   0: magic 0x53595343 ("SYSC") = 1398362947
-//   1: PASS count
-//   2: FAIL count
-//   3: TOTAL count
-//   4: ALL_OK (1 iff FAIL==0 && PASS==TOTAL && TOTAL>=44)
-//   100: ok (1=valid, 0=error)
-//   101: err (0=OK, 1=empty, 2=ctrl, 3=oversized, 4=bad_section, 5=bad_key,
-//             6=dup_key, 7=empty_val, 8=bad_loglevel, 9=bad_logtarget,
-//             10=bad_duration, 11=bad_nofile, 12=bad_bool)
-//   102: saw_manager (0/1)
-//   103: key_count
-//   104: line_mode (0=start, 1=comment, 2=section, 3=key, 4=val, 5=saw_cr)
-//   105: tok_len
-//   106: cur_key (1=LogLevel, 2=LogTarget, 3=DefaultTimeoutStartSec,
-//                 4=DefaultTimeoutStopSec, 5=DefaultRestartSec, 6=RuntimeWatchdogSec,
-//                 7=DefaultLimitNOFILE, 8=DumpCore, 9=CrashShell, 10=ShowStatus)
-//   107: val_items
-//   108: in_tok
-//   109..118: seen flag for key 1..10
-//   200..263: token buffer (max 64 bytes)
-//   300..345: per-vector pass flag (1=PASS, 0=FAIL)
-//   400..445: per-vector actual err_code
-//   500..755: input byte buffer (max 256 bytes)
 
 fn gi(s: ints, idx: int) -> int = ints_get(s, idx, 0);
 fn si(s: ints, idx: int, v: int) -> ints = ints_set(s, idx, v);
