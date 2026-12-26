@@ -112,10 +112,10 @@ p1-bootstrap-sec-gate	default	0	@GS_SEED@	--check-elf64	.gs-cache/cas/p1_bootstr
 p1-lock-contention-backpressure-gate	default	0	@GS_SEED@	--check-elf64	.gs-cache/cas/p1_lock_contention_backpressure_gate.elf
 p1-parallel-cache-lock-gate	default	0	@GS_SEED@	--check-elf64	.gs-cache/cas/p1_parallel_cache_lock_gate.elf
 p5-suite-gate	default	0	.gs-cache/cas/p5_suite_gate.elf
-p5_law_effect_sandbox_gate	default	0	.gs-cache/cas/p5_law_effect_sandbox_gate.elf
-p5_rpc_effect_binder	default	0	.gs-cache/cas/p5_rpc_effect_binder.elf
+p5_law_effect_sandbox_gate	default	0	.gs-cache/cas/gs_law_effect_sandbox_gate.elf
+p5_rpc_effect_binder	default	0	.gs-cache/cas/gs_rpc_effect_binder.elf
 p5_rpc_sandbox_ipc_stress	net-test	0	.gs-cache/cas/p5_rpc_sandbox_ipc_stress.elf
-p5_unified_rpc_sandbox_gate	default	0	.gs-cache/cas/p5_unified_rpc_sandbox_gate.elf
+p5_unified_rpc_sandbox_gate	default	0	.gs-cache/cas/gs_unified_rpc_sandbox_gate.elf
 parser-stream-fuzz-guard	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	--preflight-batch
 path-toctou-overflow-guard	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	--preflight-batch
 phase0-moratorium-selftest	default	0	.gs-cache/cas/gs_check_phase0_moratorium.elf	--self-test

@@ -63,7 +63,7 @@
 .gs-cache/cas/gs_target_router_pure_gs.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_target_router.gs	.gs-cache/cas/gs_target_router_pure_gs.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_test_gsd_epoll_sig_loopback.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_gsd_epoll_sig_loopback.gs	.gs-cache/cas/gs_test_gsd_epoll_sig_loopback.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_test_gsd_loopback_sig_poll.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_gsd_loopback_sig_poll.gs	.gs-cache/cas/gs_test_gsd_loopback_sig_poll.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_test_patch_replay_rollback.elf	default	0	@GS_SEED@	--det-compile	pillar5/deterministic-replay/p5_deterministic_replay.gs	.gs-cache/cas/gs_test_patch_replay_rollback.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/gs_test_patch_replay_rollback.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_patch_replay_rollback.gs	.gs-cache/cas/gs_test_patch_replay_rollback.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_test_sigaction_e2e.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_sigaction_e2e.gs	.gs-cache/cas/gs_test_sigaction_e2e.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_topology_guard_pure_gs.elf	default	0	@GS_SEED@	--det-compile	tools/gs-arena-gate/gs_topology_guard.gs	.gs-cache/cas/gs_topology_guard_pure_gs.elf	--regions	0	--scalars	0
 .gs-cache/cas/gs_vector_runner_sha256.elf	default	0	@GS_SEED@	--det-compile	tests/vectors/gs_vector_runner.gs	.gs-cache/cas/gs_vector_runner_sha256.elf	--cli
@@ -379,3 +379,6 @@
 .gs-cache/cas/gs_xray_map.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_xray_map.gs	.gs-cache/cas/gs_xray_map.elf	--cli
 .gs-cache/cas/scripts_policy_master_gate.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/scripts_policy_master_gate.gs	.gs-cache/cas/scripts_policy_master_gate.elf	--cli
 .gs-cache/cas/gs_subs_health.elf	default	0	@GS_SEED@	--det-compile	tools/gs-fleet-monitor/gs_subs_health.gs	.gs-cache/cas/gs_subs_health.elf	--dep	std/policy-eval.gs	--cli	--regions	0	--scalars	0
+.gs-cache/cas/p5_deterministic_replay.elf	default	0	@GS_SEED@	--det-compile	pillar5/deterministic-replay/p5_deterministic_replay.gs	.gs-cache/cas/p5_deterministic_replay.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/gs_surface_to_tir_bridge.elf	default	0	@GS_SEED@	--det-compile	tools/gs-typed-ir/gs_surface_to_tir_bridge.gs	.gs-cache/cas/gs_surface_to_tir_bridge.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/arena_metric.elf	default	0	@GS_SEED@	--det-compile	benchmarks/agentic-arena/arena_metric.gs	.gs-cache/cas/arena_metric.elf	--cli	--regions	0	--scalars	0
