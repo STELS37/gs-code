@@ -262,3 +262,9 @@ std/schema_core	std/schema_core.gs	core	1	-	Pure compute core of schema engine (
 std/target_cap_router	std/target_cap_router.gs	compiler	1	-	Pure-GS zero-libc unified multi-target capability router (x86_64-linux/aarch64-linux/wasm32, 7-bit capability mask, fail-closed pre-codegen validation, 16/16 selftest)	tier1
 std/arena	std/arena.gs	core	1	-	Pure-GS zero-libc bump-arena runtime prelude (arena_init, arena_alloc, arena_reset, arena_used, arena_hwm, arena_copy; OOM fail-closed)	tier1
 std/verify_layer1_compiler_gate	std/verify_layer1_compiler_gate.gs	core	1	std/arena	Pure-GS zero-libc Layer-1 compiler gate (.rodata strings, arena_alloc, arithmetic/bitwise ops, 0-arg fn, Auto-CLI with seccomp-BPF, DET=2/2)	tier2
+std/fs_io	std/fs_io.gs	core	1	std/arena	Pure-GS zero-libc safe fs_io (fs_read_all, fs_write_atomic, O_NOFOLLOW, mkdtemp, rm_rf, list_dir, flock)	tier1
+std/exec	std/exec.gs	core	1	std/arena	Pure-GS zero-libc exec_capture (pipe2+fork/execve+wait4+SIGKILL, env={})	tier1
+std/hash_io	std/hash_io.gs	core	1	std/arena	Pure-GS zero-libc SHA-256 wrapper reusing shared_sha256_pure.gs	tier1
+std/json_io	std/json_io.gs	core	1	std/arena	Pure-GS zero-libc json_get_str/i64 and streaming JsonWriter	tier1
+std/args	std/args.gs	core	1	std/arena	Pure-GS zero-libc CLI parser (arg_has, arg_str, arg_i64)	tier1
+std/test	std/test.gs	core	1	std/arena	Pure-GS zero-libc test harness (assert_eq/str_eq/rc/sha256, bench_ns)	tier1

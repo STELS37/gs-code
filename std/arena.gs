@@ -51,24 +51,41 @@ effect(mmap)
 fn k_get_u64_le(b:int, o:int) -> int =
   k_get_u32_le(b, o) | (k_get_u32_le(b, o + 4) << 32);
 
-// --- Bump allocator (header 16 B: a+0=cap, a+8=cur) ---
+// --- Bump allocator (header 32 B: a+0=cap, a+8=cur, a+16=alloc_count, a+24=hwm) ---
 effect(mmap)
 fn arena_init(base:int, cap:int) -> int =
   let _0 = k_put_u64_le(base, 0, cap) in
-  let _1 = k_put_u64_le(base, 8, 16) in
-  base + ((_0 + _1) & 0);
+  let _1 = k_put_u64_le(base, 8, 32) in
+  let _2 = k_put_u64_le(base, 16, 0) in
+  let _3 = k_put_u64_le(base, 24, 32) in
+  base + ((_0 + _1 + _2 + _3) & 0);
+
+effect(mmap) fn arena_cap(a:int) -> int = a <= 0 ? 0 : k_get_u64_le(a, 0);
+effect(mmap) fn arena_used(a:int) -> int = a <= 0 ? 0 : k_get_u64_le(a, 8);
+effect(mmap) fn arena_allocs(a:int) -> int = a <= 0 ? 0 : k_get_u64_le(a, 16);
+effect(mmap) fn arena_hwm(a:int) -> int = a <= 0 ? 0 : k_get_u64_le(a, 24);
 
 effect(mmap)
 fn arena_alloc(a:int, sz:int) -> int =
+  a <= 0 || sz <= 0 ? 0 :
   let cap = k_get_u64_le(a, 0) in
   let cur = k_get_u64_le(a, 8) in
   let aligned = (sz + 7) & (0 - 8) in
-  cur + aligned > cap ? 0 :
-  let _u = k_put_u64_le(a, 8, cur + aligned) in
-  a + cur + (_u & 0);
+  let next = cur + aligned in
+  next > cap || next < cur ? 0 :
+  let _u = k_put_u64_le(a, 8, next) in
+  let cnt = k_get_u64_le(a, 16) in
+  let _c = k_put_u64_le(a, 16, cnt + 1 + (_u & 0)) in
+  let hwm = k_get_u64_le(a, 24) in
+  let _h = next > hwm ? k_put_u64_le(a, 24, next + (_c & 0)) : (_c & 0) in
+  a + cur + (_h & 0);
 
 effect(mmap)
-fn arena_reset(a:int) -> int = k_put_u64_le(a, 8, 16);
+fn arena_reset(a:int) -> int = a <= 0 ? 0 : k_put_u64_le(a, 8, 32);
+
+effect(mmap)
+fn arena_copy(dst:int, src:int, n:int) -> int =
+  n <= 0 ? 0 : n + k_memcpy(dst, 0, src, 0, n);
 
 // --- Slice{ptr, len} (16 B: s+0=ptr, s+8=len) ---
 effect(mmap)

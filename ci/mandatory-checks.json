@@ -2560,7 +2560,7 @@
         "scripts/test-gs-run-ergonomics.py",
         "scripts/gs-evolve.py",
         "tools/gs-canon/gs_local_activate.gs",
-        "scripts/verify-universal-game-session.py",
+        "scripts/verify_universal_game_session_gate.gs",
         "examples/universal-game-exam/game_session.gs",
         "apps/pure-gs/office-managers-os/main.gs",
         "apps/pure-gs/manifest.json"
