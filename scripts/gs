@@ -460,6 +460,53 @@ _dx_ensure_zero8() {
   fi
 }
 
+_gs_o32_file_pure() {
+  ! grep -qE 'effect[[:space:]]*\(|sys_[a-z]|cli_argc|\bints\b|"|\bmatch\b|\brequires\b' "$1" 2>/dev/null
+}
+
+_gs_o32_resolve_deps() {
+  _rd_src="$1"
+  _rd_dir="${_rd_src%/*}"
+  [ "$_rd_dir" = "$_rd_src" ] && _rd_dir="."
+  _rd_deps=""
+  while IFS= read -r _rd_line || [ -n "$_rd_line" ]; do
+    case "$_rd_line" in
+      import\ *|import\t*)
+        _rd_mod="${_rd_line#import}"
+        while :; do
+          case "$_rd_mod" in
+            " "*|"	"*) _rd_mod="${_rd_mod#?}" ;;
+            *) break ;;
+          esac
+        done
+        _rd_mod="${_rd_mod%%;*}"
+        _rd_mod="${_rd_mod%% *}"
+        _rd_mod="${_rd_mod%%	*}"
+        case "$_rd_mod" in
+          ""|*..*) return 1 ;;
+          *.gs) _rd_rel="$_rd_mod" ;;
+          *) _rd_rel="${_rd_mod}.gs" ;;
+        esac
+        if [ -f "$_rd_dir/$_rd_rel" ]; then
+          _rd_path="$_rd_dir/$_rd_rel"
+        elif [ -f "$ROOT/$_rd_rel" ]; then
+          _rd_path="$ROOT/$_rd_rel"
+        else
+          return 1
+        fi
+        if grep -qE '^[[:space:]]*import[[:space:]]|effect[[:space:]]*\(|sys_[a-z]|cli_argc|\bints\b|"|\bmatch\b|\brequires\b' "$_rd_path" 2>/dev/null; then
+          return 1
+        fi
+        case " $_rd_deps " in
+          *" $_rd_path "*) ;;
+          *) _rd_deps="${_rd_deps:+$_rd_deps }$_rd_path" ;;
+        esac
+        ;;
+    esac
+  done < "$_rd_src"
+  printf '%s' "$_rd_deps"
+}
+
 _gs_o32_cas_eligible() {
   _ec_src="$1"
   shift
@@ -471,12 +518,12 @@ _gs_o32_cas_eligible() {
       *) return 1 ;;
     esac
   done
-  # Allow multi-function pure modules, pure fn solve(...) helpers, ternary ? :, and let ... in when fn main() -> int is present;
-  # fail closed to gs-seed for imports, effects, syscalls, ints/strings/match/requires or no main().
-  if grep -qE '^[[:space:]]*import[[:space:]]|effect[[:space:]]*\(|sys_[a-z]|cli_argc|\bints\b|"|\bmatch\b|\brequires\b' "$_ec_src" 2>/dev/null; then
-    return 1
-  fi
-  grep -qE '^[[:space:]]*fn[[:space:]]+main[[:space:]]*\([[:space:]]*\)[[:space:]]*->[[:space:]]*int([[:space:]]|=|$)' "$_ec_src" 2>/dev/null
+  # Allow multi-function pure modules, local/repo non-nested pure imports, ternary ? :, and let ... in when fn main() -> int is present;
+  # fail closed to gs-seed for effects, syscalls, ints/strings/match/requires or no main().
+  _gs_o32_file_pure "$_ec_src" || return 1
+  grep -qE '^[[:space:]]*fn[[:space:]]+main[[:space:]]*\([[:space:]]*\)[[:space:]]*->[[:space:]]*int([[:space:]]|=|$)' "$_ec_src" 2>/dev/null || return 1
+  _GS_O32_DEPS="$(_gs_o32_resolve_deps "$_ec_src")" || return 1
+  return 0
 }
 
 _gs_has_explicit_abi_flags() {
@@ -1819,14 +1866,21 @@ case "$CMD" in
           --no-o32-cas|--legacy) _b_no_o32=1 ;;
         esac
       done
+      _GS_O32_DEPS=""
       if [ "$_b_no_o32" -eq 0 ] && _gs_o32_cas_eligible "$_b_entry" "$@"; then
-        _o32_hash="$(_dx_sha256 "$_b_entry")"
+        if [ -n "$_GS_O32_DEPS" ]; then
+          # Single sha256sum call for entry + resolved deps (composite key)
+          # shellcheck disable=SC2086
+          _o32_hash="$(sha256sum "$_b_entry" $_GS_O32_DEPS 2>/dev/null | sha256sum | cut -d' ' -f1)"
+        else
+          _o32_hash="$(_dx_sha256 "$_b_entry")"
+        fi
         if [ -n "$_o32_hash" ]; then
           _o32_root="${GS_O32_CAS_DIR:-$ROOT/.gs-cache/o32-cas}"
           _o32_cdir="$_o32_root/shared"
           _o32_key_file="$_o32_cdir/.last_key"
           if ensure_gs_o32_be 2>/dev/null && ensure_gs_o32 2>/dev/null; then
-            _o32_key="${_o32_hash}|$*"
+            _o32_key="${_o32_hash}|${_GS_O32_DEPS}|$*"
             _o32_hit=0
             if [ -f "$_o32_cdir/sec/manifest.o32" ] && [ -f "$_o32_key_file" ] && \
                [ ! "$_o32be_bin" -nt "$_o32_key_file" ] && [ ! "$_o32_bin" -nt "$_o32_key_file" ]; then
@@ -1844,7 +1898,8 @@ case "$CMD" in
               fi
             fi
             mkdir -p "$_o32_root"
-            if env -i PATH="" "$_o32be_bin" emit "$_o32_cdir" "$_b_entry" >/dev/null 2>&1; then
+            # shellcheck disable=SC2086
+            if env -i PATH="" "$_o32be_bin" emit "$_o32_cdir" $_GS_O32_DEPS "$_b_entry" >/dev/null 2>&1; then
               env -i PATH="" "$_o32_bin" link "$_o32_cdir" "$_o32_cdir/sec/manifest.o32" "$_b_out"
               _o32_rc=$?
               if [ "$_o32_rc" -eq 0 ]; then
