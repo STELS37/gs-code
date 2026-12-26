@@ -744,7 +744,7 @@ effect(mmap, openat, read, close, write) fn lsp_handle_doc_notif(buf:int, n:int,
   let dcode = (diag & 2) != 0 ? 102 : ((diag & 1) != 0 ? 101 : 0) in
   let dmlen = (diag & 2) != 0 ? 24 : ((diag & 1) != 0 ? 17 : 0) in
   let _keep = ((_u0 + _u1 + _m0 + _idx + _pl) & 0) +
-    buf_set_u64(mem, 1216, buf + ku) + lsp_p4(mem, 1224, ulen, dcode, 0, 0) + lsp_p2(mem, 1256, mb, dmlen) + buf_set_u64(mem, 1272, 0) in
+    buf_set_u64(mem, 1216, buf + ku) + lsp_p4(mem, 1224, ulen, dcode, 0, 0) + lsp_p2(mem, 1256, mb, dmlen) + buf_set_u64(mem, 1272, 0) + buf_set_u64(mem, 458760, 0) in
   lsp_emit_diag_frame(mem) + (_keep & 0);
 
 effect(mmap) fn lsp_line_off_step(st:int, i:int, cfg:int) -> int =
@@ -901,7 +901,7 @@ effect(mmap) fn lsp_wr_ch_item(dst:int, p0:int, sym_ptr:int, slen:int, uri_ptr:i
     let _k4 = buf_set_byte(dst, pd, 125) in
     pd + 1 + (_k4 & 0)
   ) : (
-    let _k4 = lsp_p2(dst, pd, 5939526020702022781, 6573604485118520929) in
+    let _k4 = lsp_p2(dst, pd, 5939526020702022781, 6574587525118520929) in
     let pe = lsp_wr_range(dst, pd + 16, l0, 0, slen, sc) in
     let _k5 = buf_set_u64(dst, pe, 32093) in
     pe + 2 + ((_k4 + _k5) & 0)
@@ -1089,6 +1089,66 @@ effect(mmap, net_tcp, read, write, close) fn lsp_ipc_xchg(mem:int, cmd:int, clen
     )
   );
 
+// --- gs_lsp 4.2: ATLAS_VERSION client cache (32 slots x 1024 B @ mem+327680, meta @ mem+458752) ---
+effect(mmap) fn lsp_cache_clear_step(acc:int, i:int, mem:int) -> int =
+  acc + (buf_set_u64(mem + 327680 + i * 4096, 0, 0) & 0);
+
+effect(mmap) fn lsp_cache_eq_step(ok:int, i:int, cfg:int) -> int =
+  ok == 0 ? 0 : (lsp_ub(buf_u64(cfg, 0), i) == lsp_ub(buf_u64(cfg, 8), i) ? 1 : 0);
+
+effect(mmap) fn lsp_cache_find_step(found:int, i:int, cfg:int) -> int =
+  found >= 0 ? found : (
+    let mem = buf_u64(cfg, 16) in
+    let slot = mem + 327680 + i * 4096 in
+    let tag = buf_u64(cfg, 24) in
+    let ver = buf_u64(cfg, 32) in
+    let slen = buf_u64(cfg, 40) in
+    (buf_u64(slot, 0) == tag && buf_u64(slot, 8) == ver && buf_u64(slot, 16) == slen) ? (
+      let _u = lsp_p2(cfg, 0, slot + 32, buf_u64(cfg, 48)) in
+      (iterate(lsp_cache_eq_step, slen, 1, cfg) + (_u & 0)) == 1 ? i : -1
+    ) : -1
+  );
+
+effect(mmap) fn lsp_cache_find(mem:int, cfg:int, lmode:int, sym:int, slen:int, ver:int) -> int =
+  (slen <= 0 || slen > 95 || ver <= 0) ? -1 : (
+    let _c = lsp_p4(cfg, 16, mem, lmode + 1, ver, slen) + buf_set_u64(cfg, 48, sym) in
+    iterate(lsp_cache_find_step, 32, -1, cfg) + (_c & 0)
+  );
+
+effect(mmap) fn lsp_cache_put(mem:int, cfg:int, lmode:int, sym:int, slen:int, ver:int, data:int, dlen:int) -> int =
+  (slen <= 0 || slen > 95 || ver <= 0 || dlen <= 0 || dlen > 3968) ? 0 : (
+    let ex = lsp_cache_find(mem, cfg, lmode, sym, slen, ver) in
+    let idx = ex >= 0 ? ex : (buf_u64(mem, 458784) & 31) in
+    let _nx = ex >= 0 ? 0 : buf_set_u64(mem, 458784, (idx + 1) & 31) in
+    let slot = mem + 327680 + idx * 4096 in
+    let _h = lsp_p4(slot, 0, lmode + 1, ver, slen, dlen) in
+    let _cs = lsp_copy_bytes(slot + 32, sym, slen, cfg) in
+    let _cd = lsp_copy_bytes(slot + 128, data, dlen, cfg) in
+    (_nx + _h + _cs + _cd) & 0
+  );
+
+effect(mmap) fn lsp_ver_parse_step(st:int, i:int, buf:int) -> int =
+  let c = lsp_ub(buf, i) in
+  (c >= 48 && c <= 57) ? (((st & 4294967295) * 10 + (c - 48)) | 4294967296) : (
+    (st & 4294967296) != 0 ? st : st
+  );
+
+effect(mmap, net_tcp, read, write, close) fn lsp_atlas_ver_get(mem:int, cfg:int) -> int =
+  buf_u64(mem, 458760) == 1 ? buf_u64(mem, 458752) : (
+    let cmd = mem + 127536 in
+    let _p = lsp_p2(cmd, 0, 4996285647796589633, 11331453932370) in
+    let abuf = mem + 262144 in
+    let rn = lsp_ipc_xchg(mem, cmd + (_p & 0), 14, abuf) in
+    let is_err = (rn <= 0 || (rn >= 4 && lsp_ub(abuf, 0) == 69 && lsp_ub(abuf, 1) == 82 && lsp_ub(abuf, 2) == 82)) ? 1 : 0 in
+    let lim = rn > 32 ? 32 : (rn > 0 ? rn : 0) in
+    let pv = is_err == 1 ? 0 : (iterate(lsp_ver_parse_step, lim, 0, abuf) & 4294967295) in
+    let ver = pv > 0 ? pv : 1 in
+    let old = buf_u64(mem, 458752) in
+    let _cl = (old != 0 && old != ver) ? iterate(lsp_cache_clear_step, 32, 0, mem) : 0 in
+    let _sv = lsp_p2(mem, 458752, ver, 1) in
+    ver + ((_cl + _sv) & 0)
+  );
+
 // Parse one CALLERS line: "<caller_path>:<line1>\t<caller_fn>"
 effect(mmap) fn lsp_ipc_caller_line(buf:int, ls:int, le:int, cfg:int, mem:int) -> int =
   let q = buf_u64(cfg, 48) in
@@ -1156,14 +1216,16 @@ effect(mmap) fn lsp_ipc_scan_step(st:int, i:int, cfg:int) -> int =
 
 // Query RAM atlas via /run/gsd/gsd-ipc.sock. Returns 0 on miss/unavailable (caller falls back to TSV).
 effect(mmap, openat, read, close, write, net_tcp) fn lsp_ipc_query_atlas(mem:int, cfg:int, q:int, qlen:int, lmode:int) -> int =
-  (lmode == 6 || (lmode != 1 && qlen <= 0) || qlen > 95) ? 0 : (
-    let kind = (lmode == 3 || lmode == 4) ? 1 : 0 in
+  ((lmode != 1 && qlen <= 0) || qlen > 95) ? 0 : (
+    let kind = (lmode == 3 || lmode == 4 || lmode == 6) ? 1 : 0 in
     lsp_atlas_has_local(mem, kind) == 1 ? 0 : (
       let cmd = mem + 127536 in
-      let plen = lmode == 1 ? 11 : 12 in
+      let plen = lmode == 1 ? 11 : (lmode == 6 ? 15 : 12) in
       let _p0 = lmode == 1
         ? lsp_p2(cmd, 0, 5280012424320930881, 2114638)
-        : lsp_p2(cmd, 0, 6147799777519883329, 542724677) in
+        : (lmode == 6
+          ? lsp_p2(cmd, 0, 6147236827566462017, 9085600817694548)
+          : lsp_p2(cmd, 0, 6147799777519883329, 542724677)) in
       let _cp = qlen > 0 ? lsp_copy_bytes(cmd + plen, q, qlen, cfg) : 0 in
       let _nl = buf_set_byte(cmd, plen + qlen, 10) in
       let clen = plen + qlen + 1 in
@@ -1205,9 +1267,16 @@ effect(mmap, openat, read, close, write, net_tcp) fn lsp_handle_query(buf:int, n
   let sym_len = buf_u64(mem, 24648) in
   let _ld = (ok == 1 && sym_len > 0) ? lsp_load_trans_syms(ent, cfg, mem) : 0 in
   let si = (ok == 1 && sym_len > 0) ? lsp_find_trans_sym(mem + 24584, sym_len, cfg, mem) : -1 in
-  let at_hit = (mode == 0 && (ok == 0 || si < 0) && sym_len > 0) ? lsp_atlas_scan(mem, cfg, mem + 24584, sym_len, 0) : 0 in
-  let hv_hit = (mode == 1 && (ok == 0 || si < 0) && sym_len > 0) ? lsp_ipc_query_atlas(mem, cfg, mem + 24584, sym_len, 7) : 0 in
+  let need_at = ((ok == 0 || si < 0) && sym_len > 0) ? 1 : 0 in
+  let aver = need_at == 1 ? lsp_atlas_ver_get(mem, cfg) : 0 in
+  let c_def = (mode == 0 && need_at == 1) ? lsp_cache_find(mem, cfg, 0, mem + 24584, sym_len, aver) : -1 in
+  let _cd_ld = c_def >= 0 ? (let sl = mem + 327680 + c_def * 4096 in let pl = buf_u64(sl, 136) in lsp_p2(mem, 127088, pl, buf_u64(sl, 128)) + lsp_copy_bytes(mem + 127104, sl + 144, pl, cfg)) : 0 in
+  let at_hit = (mode == 0 && need_at == 1) ? (c_def >= 0 ? 1 : (let r = lsp_atlas_scan(mem, cfg, mem + 24584, sym_len, 0) in let _st = r == 1 ? (let pl = buf_u64(mem, 127088) in let tmp = mem + 110592 in let _pk = lsp_p2(tmp, 0, buf_u64(mem, 127096), pl) + lsp_copy_bytes(tmp + 16, mem + 127104, pl, cfg) in lsp_cache_put(mem, cfg, 0, mem + 24584, sym_len, aver, tmp + (_pk & 0), pl + 16)) : 0 in r + (_st & 0))) : 0 in
+  let c_hv = (mode == 1 && need_at == 1) ? lsp_cache_find(mem, cfg, 7, mem + 24584, sym_len, aver) : -1 in
+  let _ch_ld = c_hv >= 0 ? (let sl = mem + 327680 + c_hv * 4096 in let dl = buf_u64(sl, 24) in buf_set_u64(mem, 127680, dl) + lsp_copy_bytes(mem + 127700, sl + 128, dl, cfg)) : 0 in
+  let hv_hit = (mode == 1 && need_at == 1) ? (c_hv >= 0 ? 1 : (let r = lsp_ipc_query_atlas(mem, cfg, mem + 24584, sym_len, 7) in let _st = r == 1 ? lsp_cache_put(mem, cfg, 7, mem + 24584, sym_len, aver, mem + 127700, buf_u64(mem, 127680)) : 0 in r + (_st & 0))) : 0 in
   let hv_len = hv_hit == 1 ? buf_u64(mem, 127680) : 0 in
+  let _cck = (_cd_ld + _ch_ld) & 0 in
   let ok2 = (ok == 1 || at_hit == 1 || hv_hit == 1) ? 1 : 0 in
   let te = si >= 0 ? (mem + 77824 + si * 256) : mem in
   let uri_ptr = at_hit == 1 ? (mem + 127104) : (si >= 0 ? (te + 128) : (ent + 80)) in
@@ -1244,7 +1313,7 @@ effect(mmap, openat, read, close, write, net_tcp) fn lsp_handle_query(buf:int, n
       (_v0 + _v1 + _v2 + _v3 + _v4) & 0
     )
   ) in
-  ((_h+_b2+_ld) & 0) + 1;
+  ((_h+_b2+_ld+_cck) & 0) + 1;
 
 /// Append completion items JSON from transitive table mem+77824 into mem+110592 (16 KiB).
 effect(mmap) fn lsp_comp_item_step(pos:int, i:int, cfg:int) -> int =
@@ -1660,7 +1729,16 @@ effect(mmap, openat, read, close, write, net_tcp) fn lsp_handle_ws_or_ref(buf:in
   let aidx = is_pos == 1 ? lsp_resolve_at(buf, n, cfg, mem) : -1 in
   let slen = is_pos == 1 ? buf_u64(mem, 24648) : 0 in
   let items_len = (mode == 2 || mode == 4) ? (
-    qlen > 0 ? lsp_atlas_scan(mem, cfg, buf + kq, qlen, mode == 2 ? 4 : 6) : 0
+    qlen <= 0 ? 0 : (
+      mode == 4 ? lsp_atlas_scan(mem, cfg, buf + kq, qlen, 6) : (
+        let aver = lsp_atlas_ver_get(mem, cfg) in
+        let ci = lsp_cache_find(mem, cfg, 4, buf + kq, qlen, aver) in
+        ci >= 0 ? (let sl = mem + 327680 + ci * 4096 in let dl = buf_u64(sl, 24) in dl + (lsp_copy_bytes(mem + 110592, sl + 128, dl, cfg) & 0)) : (
+          let r = lsp_atlas_scan(mem, cfg, buf + kq, qlen, 4) in
+          r + (r > 0 ? lsp_cache_put(mem, cfg, 4, buf + kq, qlen, aver, mem + 110592, r) : 0)
+        )
+      )
+    )
   ) : (
     mode == 3 ? (
       slen <= 0 ? 0 : (
@@ -1677,8 +1755,13 @@ effect(mmap, openat, read, close, write, net_tcp) fn lsp_handle_ws_or_ref(buf:in
       items0 > 0 ? (items0 + (_c0 & 0)) : (
         mode == 0 ? lsp_atlas_scan(mem, cfg, buf + (kq >= 0 ? kq : 0), qlen, 1) : (
           slen > 0 ? (
-            let cl = lsp_atlas_scan(mem, cfg, mem + 24584, slen, 3) in
-            cl > 0 ? cl : lsp_atlas_scan(mem, cfg, mem + 24584, slen, 2)
+            let aver = lsp_atlas_ver_get(mem, cfg) in
+            let ci = lsp_cache_find(mem, cfg, 3, mem + 24584, slen, aver) in
+            ci >= 0 ? (let sl = mem + 327680 + ci * 4096 in let dl = buf_u64(sl, 24) in dl + (lsp_copy_bytes(mem + 110592, sl + 128, dl, cfg) & 0)) : (
+              let cl = lsp_atlas_scan(mem, cfg, mem + 24584, slen, 3) in
+              let r = cl > 0 ? cl : lsp_atlas_scan(mem, cfg, mem + 24584, slen, 2) in
+              r + (r > 0 ? lsp_cache_put(mem, cfg, 3, mem + 24584, slen, aver, mem + 110592, r) : 0)
+            )
           ) : 0
         )
       ) + (_c0 & 0)
@@ -1757,7 +1840,7 @@ fn lsp_open_imp_safe(path:int) -> int =
 
 effect(mmap, openat, read, close, write, net_tcp, proc, exit_group)
 fn main() -> int =
-  let mem = sys_mmap_rw(327680) in
+  let mem = sys_mmap_rw(524288) in
   let argc = cli_argc() in
   let is_st = argc >= 2 ? lsp_arg_eq(cli_argv_ptr(1), 112615744548141, 0) : 0 in
   let is_e2e = argc >= 2 ? lsp_arg_eq(cli_argv_ptr(1), 7290595987527249197, 50) : 0 in
@@ -1789,7 +1872,7 @@ fn main() -> int =
     let us = buf_set_u64(ps,0,7959953343641905267) in
     let _sp = lsp_p4(mem + 127648, 0, 1, 0, 0, 0) in
     let _sg = sys_rt_sigaction(13, mem + 127648 + (_sp & 0), 0, 8) in
-    let ul = lsp_p4(lcfg, 0, mem + 131072, mem + 2048, mem + 2560, pi) + lsp_p4(lcfg, 32, ps, cfg, sc, mem) + lsp_p2(lcfg, 64, 0, 0) + buf_set_u64(lcfg, 80, 0) + buf_set_u64(mem, 127688, -1) + (_sg & 0) in
+    let ul = lsp_p4(lcfg, 0, mem + 131072, mem + 2048, mem + 2560, pi) + lsp_p4(lcfg, 32, ps, cfg, sc, mem) + lsp_p2(lcfg, 64, 0, 0) + buf_set_u64(lcfg, 80, 0) + buf_set_u64(mem, 127688, -1) + lsp_p4(mem, 458752, 0, 0, 0, 0) + buf_set_u64(mem, 458784, 0) + (_sg & 0) in
     let r = iterate(lsp_stdio_step, 512, 0, lcfg) in
     let ifd = buf_u64(mem, 127688) in
     let _ic = ifd >= 0 ? sys_close(ifd) : 0 in
