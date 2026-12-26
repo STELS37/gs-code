@@ -3370,6 +3370,20 @@
       "failure_tags": [
         "p5_law_effect_sandbox_fail"
       ]
+    },
+    {
+      "id": "p5_rpc_effect_binder",
+      "cmd": [
+        "sh",
+        "-c",
+        "TMPD=$(mktemp -d /tmp/gs_rpc_bind_ci_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gsd/gs_rpc_effect_binder.gs \"$TMPD/b1.elf\" --cli --no-isolate --scalar-result >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gsd/gs_rpc_effect_binder.gs \"$TMPD/b2.elf\" --cli --no-isolate --scalar-result >/dev/null && cmp -s \"$TMPD/b1.elf\" \"$TMPD/b2.elf\" && chmod 755 \"$TMPD/b1.elf\" && test \"$(env -i PATH=\"\" \"$TMPD/b1.elf\")\" = 'RPC_BINDER=PASS' && test \"$(env -i PATH=\"\" \"$TMPD/b1.elf\" --self)\" = 'RPC_BINDER=PASS' && (env -i PATH=\"\" \"$TMPD/b1.elf\" --escalate >/dev/null 2>&1; test $? -eq 3) && (env -i PATH=\"\" \"$TMPD/b1.elf\" --corrupt >/dev/null 2>&1; test $? -eq 4) && (env -i PATH=\"\" \"$TMPD/b1.elf\" --bad-flag >/dev/null 2>&1; test $? -eq 2) && echo 'RPC_EFFECT_BINDER_CI_PASS'"
+      ],
+      "status": "active",
+      "title": "Principle 5 per-call RPC effect policy & auto-seccomp profile binder",
+      "description": "Maps 5 agent RPC method classes (read-only query, body-shard edit, contract-bump, snapshot export, compute offload) to minimal declared effect bitmasks and mix64-verified seccomp-BPF allowlist descriptors with escalation/unknown/corrupt fail-closed rejects (DET=2/2, zero-libc).",
+      "failure_tags": [
+        "p5_rpc_effect_binder_fail"
+      ]
     }
   ]
 }
