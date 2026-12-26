@@ -1,7 +1,7 @@
-// Linux aarch64 (ARM64) static ELF64 backend design and lowering primitives.
+// Linux aarch64 (ARM64) static ELF64 backend design and IR-to-A64 lowering pass.
 // Zero-libc, little-endian, AAPCS64 register/ABI definitions, asm-generic Linux
-// syscall numbers, arithmetic/comparison/branch/frame/syscall encoders, and
-// deterministic static ELF64 emitters.
+// syscall numbers, local stack slots (16-byte aligned SP), loops, function calls,
+// read/write/exit_group lowering, and optional seccomp-BPF prologue emitter.
 //
 // AAPCS64 integer register map:
 //   x0..x7   : arguments / return value (x0 = primary return, x0..x5 = syscall args)
@@ -16,6 +16,7 @@
 //   xzr      : zero register (encoding 31)
 
 fn a64_em_aarch64() -> int ensures result == 183 = 183;
+fn a64_audit_arch_aarch64() -> int ensures result == 3221225655 = 3221225655;  // 0xC00000B7
 fn a64_elf_class64() -> int ensures result == 2 = 2;
 fn a64_elf_data2lsb() -> int ensures result == 1 = 1;
 fn a64_elf_et_exec() -> int ensures result == 2 = 2;
@@ -49,6 +50,26 @@ fn a64_sys_mmap() -> int ensures result == 222 = 222;
 fn a64_sys_wait4() -> int ensures result == 260 = 260;
 fn a64_sys_seccomp() -> int ensures result == 277 = 277;
 
+// Seccomp-BPF constants
+fn a64_pr_set_no_new_privs() -> int ensures result == 38 = 38;
+fn a64_seccomp_set_mode_filter() -> int ensures result == 1 = 1;
+fn a64_seccomp_ret_allow() -> int ensures result == 2147418112 = 2147418112;        // 0x7FFF0000
+fn a64_seccomp_ret_kill_process() -> int ensures result == 2147483648 = 2147483648; // 0x80000000
+
+// IR-to-A64 opcode IDs
+fn a64_ir_mov_imm() -> int ensures result == 1 = 1;
+fn a64_ir_add() -> int ensures result == 2 = 2;
+fn a64_ir_sub() -> int ensures result == 3 = 3;
+fn a64_ir_mul() -> int ensures result == 4 = 4;
+fn a64_ir_cmp_imm() -> int ensures result == 5 = 5;
+fn a64_ir_load_local() -> int ensures result == 6 = 6;
+fn a64_ir_store_local() -> int ensures result == 7 = 7;
+fn a64_ir_write_stdout() -> int ensures result == 8 = 8;
+fn a64_ir_read_stdin() -> int ensures result == 9 = 9;
+fn a64_ir_exit_group() -> int ensures result == 10 = 10;
+fn a64_ir_call() -> int ensures result == 11 = 11;
+fn a64_ir_ret() -> int ensures result == 12 = 12;
+
 // AAPCS64 condition codes for b.cond
 fn a64_cond_eq() -> int ensures result == 0 = 0;
 fn a64_cond_ne() -> int ensures result == 1 = 1;
@@ -68,12 +89,14 @@ fn a64_is_reserved_reg(r:int) -> bool ensures result == (r == 18 || r == 29 || r
 // Fixed-width (32-bit LE) A64 instruction encoders
 // -----------------------------------------------------------------------------
 
-// Data-processing immediate: MOVZ Xd, #imm16, LSL #0
 fn a64_movz_x(rd:int, imm16:int) -> int
   requires rd >= 0 && rd <= 31 && imm16 >= 0 && imm16 <= 65535
   = 3531603968 + imm16 * 32 + rd;  // 0xD2800000
 
-// Integer arithmetic (64-bit)
+fn a64_mov_x_reg(rd:int, rm:int) -> int
+  requires rd >= 0 && rd <= 31 && rm >= 0 && rm <= 31
+  = 2852127712 + rm * 65536 + rd;  // 0xAA0003E0: ORR Xd, XZR, Xm
+
 fn a64_add_x(rd:int, rn:int, rm:int) -> int
   requires rd >= 0 && rd <= 31 && rn >= 0 && rn <= 31 && rm >= 0 && rm <= 31
   = 2332033024 + rm * 65536 + rn * 32 + rd;  // 0x8B000000
@@ -90,12 +113,10 @@ fn a64_sub_x_imm(rd:int, rn:int, imm12:int) -> int
   requires rd >= 0 && rd <= 31 && rn >= 0 && rn <= 31 && imm12 >= 0 && imm12 <= 4095
   = 3506438144 + imm12 * 1024 + rn * 32 + rd;  // 0xD1000000
 
-// MUL Xd, Xn, Xm (alias of MADD Xd, Xn, Xm, XZR)
 fn a64_mul_x(rd:int, rn:int, rm:int) -> int
   requires rd >= 0 && rd <= 31 && rn >= 0 && rn <= 31 && rm >= 0 && rm <= 31
   = 2600499200 + rm * 65536 + rn * 32 + rd;  // 0x9B007C00
 
-// Comparisons (alias of SUBS XZR, Xn, ...)
 fn a64_cmp_x(rn:int, rm:int) -> int
   requires rn >= 0 && rn <= 31 && rm >= 0 && rm <= 31
   = 3942645791 + rm * 65536 + rn * 32;  // 0xEB00001F
@@ -104,24 +125,40 @@ fn a64_cmp_x_imm(rn:int, imm12:int) -> int
   requires rn >= 0 && rn <= 31 && imm12 >= 0 && imm12 <= 4095
   = 4043309087 + imm12 * 1024 + rn * 32;  // 0xF100001F
 
-// Control flow / branches (word-scaled PC-relative offsets)
-fn a64_b_cond(cond:int, imm19_words:int) -> int
-  requires cond >= 0 && cond <= 15 && imm19_words >= 0 && imm19_words <= 524287
-  = 1409286144 + imm19_words * 32 + cond;  // 0x54000000
+// Stack frame allocation & 64-bit unsigned-offset local slots (SP = reg 31)
+fn a64_sub_sp_imm(bytes:int) -> int
+  requires bytes >= 0 && bytes <= 4095 && bytes % 16 == 0
+  = a64_sub_x_imm(31, 31, bytes);
 
-fn a64_b(imm26_words:int) -> int
-  requires imm26_words >= 0 && imm26_words <= 67108863
-  = 335544320 + imm26_words;  // 0x14000000
+fn a64_add_sp_imm(bytes:int) -> int
+  requires bytes >= 0 && bytes <= 4095 && bytes % 16 == 0
+  = a64_add_x_imm(31, 31, bytes);
+
+fn a64_str_x_uoff(rt:int, rn:int, offset_bytes:int) -> int
+  requires rt >= 0 && rt <= 31 && rn >= 0 && rn <= 31 && offset_bytes >= 0 && offset_bytes % 8 == 0
+  = 4177526784 + (offset_bytes / 8) * 1024 + rn * 32 + rt;  // 0xF9000000
+
+fn a64_ldr_x_uoff(rt:int, rn:int, offset_bytes:int) -> int
+  requires rt >= 0 && rt <= 31 && rn >= 0 && rn <= 31 && offset_bytes >= 0 && offset_bytes % 8 == 0
+  = 4181721088 + (offset_bytes / 8) * 1024 + rn * 32 + rt;  // 0xF9400000
+
+// Control flow / branches (word-scaled, supports negative back-edge via 2's complement)
+fn a64_b_cond_rel(cond:int, signed_words:int) -> int
+  requires cond >= 0 && cond <= 15
+  = 1409286144 + ((signed_words & 524287) * 32) + cond;  // 0x54000000
+
+fn a64_b_rel(signed_words:int) -> int
+  = 335544320 + (signed_words & 67108863);  // 0x14000000
 
 fn a64_bl(imm26_words:int) -> int
   requires imm26_words >= 0 && imm26_words <= 67108863
   = 2483027968 + imm26_words;  // 0x94000000
 
 // Function prologue / epilogue (AAPCS64 16-byte stack frame)
-fn a64_stp_fp_lr_pre() -> int ensures result == 2847898621 = 2847898621;   // 0xA9BF7BFD: stp x29, x30, [sp, #-16]!
-fn a64_mov_fp_sp() -> int ensures result == 2432697341 = 2432697341;       // 0x910003FD: add x29, sp, #0
-fn a64_ldp_fp_lr_post() -> int ensures result == 2831252477 = 2831252477;  // 0xA8C17BFD: ldp x29, x30, [sp], #16
-fn a64_ret() -> int ensures result == 3596551104 = 3596551104;             // 0xD65F03C0: ret
+fn a64_stp_fp_lr_pre() -> int ensures result == 2847898621 = 2847898621;   // 0xA9BF7BFD
+fn a64_mov_fp_sp() -> int ensures result == 2432697341 = 2432697341;       // 0x910003FD
+fn a64_ldp_fp_lr_post() -> int ensures result == 2831252477 = 2831252477;  // 0xA8C17BFD
+fn a64_ret() -> int ensures result == 3596551104 = 3596551104;             // 0xD65F03C0
 
 // System / barrier
 fn a64_svc0() -> int ensures result == 3556769793 = 3556769793;  // 0xD4000001
