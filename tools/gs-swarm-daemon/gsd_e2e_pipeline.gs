@@ -226,9 +226,9 @@ fn ge_gssr_dispatch(req_ptr:int, req_len:int, resp_ptr:int, max_tmo:int, max_mem
   sh != ah ? ge_gssr_write_resp(resp_ptr, 6, 0) :
   ge_gssr_write_resp(resp_ptr, 0, ah);
 
-// Real TCP loopback handshake on 127.0.0.1:19475 (port bytes: 76, 19)
-effect(mmap, net_tcp, close)
-fn ge_tcp_handshake(mem:int) -> int =
+// Full live TCP loopback accept -> recv GSD1 -> dispatch -> send TREE_HEAD -> close (127.0.0.1:19475)
+effect(mmap, net_tcp, write, read, close)
+fn ge_tcp_rpc_e2e(mem:int, tree_head:int) -> int =
   let sa = mem + 49248 in
   let z0 = ge_put_u64_le(sa, 0, 0) in
   let z1 = ge_put_u64_le(sa, 8, 0) in
@@ -243,9 +243,25 @@ fn ge_tcp_handshake(mem:int) -> int =
   let rl = rb == 0 ? sys_listen(srv, 4) : (0 - 1) in
   let cli = rl == 0 ? sys_socket(2, 1, 0) : (0 - 1) in
   let rc = cli >= 0 ? sys_connect(cli, sa, 16) : (0 - 1) in
+  let acc = rc == 0 ? sys_accept(srv, 0, 0) : (0 - 1) in
+  let cli_tx = mem + 102400 in
+  let srv_rx = mem + 102464 in
+  let srv_tx = mem + 102528 in
+  let cli_rx = mem + 102592 in
+  let pay = mem + 102656 in
+  let f_len = ge_gsd1_encode(cli_tx, 7, pay, 0) in
+  let nw = (acc >= 0 && f_len == 8) ? sys_write(cli, cli_tx, 8) : 0 in
+  let nr = nw == 8 ? sys_read(acc, srv_rx, 8) : 0 in
+  let m_ok = (nr == 8 && (buf_byte(srv_rx, 0) & 255) == 71 && (buf_byte(srv_rx, 1) & 255) == 83 && (buf_byte(srv_rx, 2) & 255) == 68 && (buf_byte(srv_rx, 3) & 255) == 49 && (buf_byte(srv_rx, 4) & 255) == 7 && (buf_byte(srv_rx, 7) & 255) == 0) ? 1 : 0 in
+  let wp = ge_put_u64_le(pay, 0, tree_head) in
+  let r_len = m_ok == 1 ? ge_gsd1_encode(srv_tx, 7, pay + (wp & 0), 8) : 0 in
+  let sw = r_len == 16 ? sys_write(acc, srv_tx, 16) : 0 in
+  let cr = sw == 16 ? sys_read(cli, cli_rx, 16) : 0 in
+  let rx_ok = (cr == 16 && (buf_byte(cli_rx, 0) & 255) == 71 && (buf_byte(cli_rx, 3) & 255) == 49 && (buf_byte(cli_rx, 4) & 255) == 7 && (buf_byte(cli_rx, 7) & 255) == 8 && ge_get_u64_le(cli_rx, 8) == tree_head) ? 1 : 0 in
+  let cl0 = acc >= 0 ? sys_close(acc) : 0 in
   let cl1 = cli >= 0 ? sys_close(cli) : 0 in
   let cl2 = sys_close(srv) in
-  (rc == 0 ? 1 : 0) + ((z0 + z1 + f0 + p0 + p1 + a0 + a3 + cl1 + cl2) & 0);
+  rx_ok + ((z0 + z1 + f0 + p0 + p1 + a0 + a3 + cl0 + cl1 + cl2) & 0);
 
 effect(mmap, write)
 fn ge_emit_ok(mem:int) -> int =
@@ -260,7 +276,7 @@ fn ge_emit_ok(mem:int) -> int =
   let w = sys_write(1, buf, 7) in
   (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w) & 0;
 
-effect(mmap, write, net_tcp, close, exit_group)
+effect(mmap, write, read, net_tcp, close, exit_group)
 fn main(argc:int) -> int =
   let mem = sys_mmap_rw(262144) in
   // 1. GCRA admission: burst=10ms, emission=10ms -> 2 bulk ok, 3rd throttled (429 + retry_after>0), P0 bypasses!
@@ -307,7 +323,7 @@ fn main(argc:int) -> int =
   let gs_bg = ge_gssr_dispatch(greq, ob, gresp, 5000, 65536, gctx) in
   let gssr_ok = (gs_ok == 0 && gs_echo == 1 && gs_hm == 6 && gs_mg == 1 && gs_bg == 4) ? 1 : 0 in
   // 5. Real TCP loopback handshake (127.0.0.1:19475)
-  let tcp = ge_tcp_handshake(mem) in
+  let tcp = ge_tcp_rpc_e2e(mem, th1) in
   let all_ok = (gcra_ok == 1 && gsd_ok == 1 && rbk_ok == 1 && gssr_ok == 1 && tcp == 1) ? 1 : 0 in
   let eo = all_ok == 1 ? ge_emit_ok(mem) : 0 in
   sys_exit((all_ok == 1 ? 0 : 1) + ((bb1 + bb2 + rbk + tm + rs_b + bm + rs_m + eo) & 0));
