@@ -5261,7 +5261,33 @@
       ],
       "det": 2,
       "zero_libc": true,
-      "required": true
+      "required": true,
+      "command": [
+        "sh",
+        "-c",
+        "TMPD=$(mktemp -d); trap 'rm -rf \"$TMPD\"' EXIT; env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile integration/native-mcp-zero-libc/gs_mcp_v2_bus_handler_gate.gs \"$TMPD/t.elf\" --cli --regions 0 --scalars 0 >/dev/null && env -i PATH=\"\" \"$TMPD/t.elf\""
+      ],
+      "mandatory": true,
+      "status": "active",
+      "tool": "sh",
+      "depends_on": [],
+      "legacy_obligations": [],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "real_failures": [
+        "check_failed"
+      ],
+      "expected": {
+        "exit_code": 0,
+        "description": "gs-mcp-v2-bus-handler-gate passes"
+      },
+      "inputs": [
+        "integration/native-mcp-zero-libc/gs_mcp_v2_bus_handler_gate.gs"
+      ],
+      "exec_required": false,
+      "failure_tags": [
+        "gs-mcp-v2-bus-handler-gate_fail"
+      ]
     },
     {
       "id": "p5_rpc_sandbox_ipc_stress",
