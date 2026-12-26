@@ -49,16 +49,16 @@ build_one() {
 build_one gs_audit_zero_deps
 build_one gs_verify_zero_deps
 "$REPO_ROOT/scripts/gs-selfhost-compile.sh" "$DIR/gs_verify_release_gate.gs" "$WORK/gs_verify_release_gate.elf" --cli --regions 0 --scalars 1 --scalar-result
-"$REPO_ROOT/scripts/gs-selfhost-compile.sh" "$DIR/gs_verify_selfhost_smoke.gs" "$WORK/gs_verify_selfhost_smoke.elf" --cli --regions 0 --scalars 1 --scalar-result
+build_one gs_verify_selfhost_smoke
 "$REPO_ROOT/scripts/gs-selfhost-compile.sh" "$DIR/gs_verify_unicode_nfc.gs" "$WORK/gs_verify_unicode_nfc.elf" --cli --regions 0 --scalars 1 --scalar-result
-"$REPO_ROOT/scripts/gs-selfhost-compile.sh" "$DIR/gs_pure_compile.gs" "$WORK/gs_pure_compile.elf" --cli --regions 0 --scalars 1 --scalar-result
+build_one gs_pure_compile
 build_one gs_audit_all_bins
 build_one gs_verify_all_sha256sums
 build_one gs_verify_git_hygiene
 build_one gs_verify_examples_manifests
 "$REPO_ROOT/scripts/gs-selfhost-compile.sh" "$DIR/gs_verify_pkg_agent_sync.gs" "$WORK/gs_verify_pkg_agent_sync.elf" --cli --regions 0 --scalars 1 --scalar-result
 build_one gs_verify_fixed_point_dirs
-"$REPO_ROOT/scripts/gs-selfhost-compile.sh" "$DIR/gs_verify_selfhost_src_parity.gs" "$WORK/gs_verify_selfhost_src_parity.elf" --cli --regions 0 --scalars 1 --scalar-result
+build_one gs_verify_selfhost_src_parity
 build_one gs_verify_apps_manifest
 build_one gs_verify_runtime_integrity
 "$REPO_ROOT/scripts/gs-selfhost-compile.sh" "$DIR/gs_verify_hooks_and_scripts.gs" "$WORK/gs_verify_hooks_and_scripts.elf" --cli --regions 0 --scalars 1 --scalar-result

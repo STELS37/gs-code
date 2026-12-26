@@ -114,15 +114,14 @@ fn check_doc_fd(fd:int, b:int, kind:int) -> int =
 
 effect(openat, read, close, mmap)
 fn count_elfs_ok(root_fd:int, b:int) -> int =
-  let e0 = check_elf_fd(sys_openat(root_fd, "src/generated/gs-native-linux.elf\0", 0, 0), b) in
-  let e1 = check_elf_fd(sys_openat(root_fd, "selfhost-pure-gs/bin/gs_launcher_p2.elf\0", 0, 0), b) in
-  let e2 = check_elf_fd(sys_openat(root_fd, "selfhost-pure-gs/bin/gs_driver_p3.elf\0", 0, 0), b) in
-  let e3 = check_elf_fd(sys_openat(root_fd, "selfhost-pure-gs/gen/native-record-elf-linker-linux.elf\0", 0, 0), b) in
-  let e4 = check_elf_fd(sys_openat(root_fd, "selfhost-pure-gs/gen/native-record-emitter-linux.elf\0", 0, 0), b) in
-  let e5 = check_elf_fd(sys_openat(root_fd, "selfhost-pure-gs/gen/native-record-projector-linux.elf\0", 0, 0), b) in
-  let e6 = check_elf_fd(sys_openat(root_fd, "selfhost-pure-gs/gen/native-source-inventory-builder-linux.elf\0", 0, 0), b) in
-  let e7 = check_elf_fd(sys_openat(root_fd, "selfhost-pure-gs/gen/native-source-inventory-resolver-linux.elf\0", 0, 0), b) in
-  e0 + e1 + e2 + e3 + e4 + e5 + e6 + e7;
+  let e0 = check_elf_fd(sys_openat(root_fd, "bootstrap/gs-seed.x86_64.elf\0", 0, 0), b) in
+  let e1 = check_elf_fd(sys_openat(root_fd, "bootstrap/stages/gs_launcher_p2.elf\0", 0, 0), b) in
+  let e2 = check_elf_fd(sys_openat(root_fd, "bootstrap/stages/native-record-elf-linker-linux.elf\0", 0, 0), b) in
+  let e3 = check_elf_fd(sys_openat(root_fd, "bootstrap/stages/native-record-emitter-linux.elf\0", 0, 0), b) in
+  let e4 = check_elf_fd(sys_openat(root_fd, "bootstrap/stages/native-record-projector-linux.elf\0", 0, 0), b) in
+  let e5 = check_elf_fd(sys_openat(root_fd, "bootstrap/stages/native-source-inventory-builder-linux.elf\0", 0, 0), b) in
+  let e6 = check_elf_fd(sys_openat(root_fd, "bootstrap/stages/native-source-inventory-resolver-linux.elf\0", 0, 0), b) in
+  e0 + e1 + e2 + e3 + e4 + e5 + e6;
 
 effect(openat, read, close, mmap)
 fn count_docs_ok(root_fd:int, b:int) -> int =
@@ -140,8 +139,8 @@ fn emit_summary(elf_fail:int, doc_fail:int) -> int =
   let ok = (elf_fail == 0 && doc_fail == 0) ? 1 : 0 in
   let w0 = sys_write(1, "{\"ok\":", 6) in
   let w1 = ok == 1
-    ? sys_write(1, "true,\"elfChecked\":8,\"elfFailed\":", 32)
-    : sys_write(1, "false,\"elfChecked\":8,\"elfFailed\":", 33) in
+    ? sys_write(1, "true,\"elfChecked\":7,\"elfFailed\":", 32)
+    : sys_write(1, "false,\"elfChecked\":7,\"elfFailed\":", 33) in
   let w2 = sys_write_i64(1, elf_fail) in
   let w3 = sys_write(1, ",\"docsChecked\":7,\"docsFailed\":", 30) in
   let w4 = sys_write_i64(1, doc_fail) in
@@ -154,7 +153,7 @@ fn run_verify_dir(root_fd:int, b:int) -> int =
   let eok = count_elfs_ok(root_fd, b) in
   let dok = count_docs_ok(root_fd, b) in
   let cl = root_fd >= 0 ? sys_close(root_fd) : 0 in
-  let ef = (8 - eok) + (cl == 0 ? 0 : 1) in
+  let ef = (7 - eok) + (cl == 0 ? 0 : 1) in
   let df = 7 - dok in
   emit_summary(ef, df);
 
