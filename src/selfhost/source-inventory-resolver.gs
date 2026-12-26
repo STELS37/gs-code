@@ -130,7 +130,8 @@ fn dc_ready(s:ints,q:int,p:int,g:ints,n:int) -> ints = ints_get(s, 7, -1)!=1?s:
  dc_close(iterate(dc_row,n,ints_set(s,7,0),g,p),q,p,g);
 fn dc_one(s:ints,q:int,g:ints) -> ints = ints_get(s, 5, -1)!=1||ints_get(s, dc_qf(s)+q, -1)==1?s:
  let p=ints_get(s, dc_q(s)+q, -1),n=ints_get(g, p+5, -1) in dc_ready(iterate(dc_dep_owned,n,ints_set(s,7,1),g,p),q,p,g,n);
-fn dc_pass(s:ints,k:int,g:ints) -> ints = let n=ints_get(g, 2, -1) in ints_get(s, 5, -1)!=1||ints_get(s, 3, -1)==n?s:iterate(dc_one,n,s,g);
+fn dc_one_rev(s:ints,i:int,g:ints) -> ints = dc_one(s,ints_get(g, 2, -1)-1-i,g);
+fn dc_pass(s:ints,k:int,g:ints) -> ints = let n=ints_get(g, 2, -1) in ints_get(s, 5, -1)!=1||ints_get(s, 3, -1)==n?s:((k&1)==0 ? iterate(dc_one,n,s,g) : iterate(dc_one_rev,n,s,g));
 fn dc_copy(s:ints,i:int,to:int) -> ints = ints_set(s,to+i,ints_get(s, dc_fn(s)+i, -1));
 fn dc_region_count(acc:int,k:int,g:ints,p:int) -> int = let t=dc_form(g,p,k) in t==3 ? (acc<8?acc+1:9) : t!=0?acc:9;
 fn dc_reg_mask(a:int,k:int,g:ints,p:int) -> int = dc_form(g,p,k)==3 ? a+(1<<k) : a;
