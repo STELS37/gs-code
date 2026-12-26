@@ -3193,6 +3193,37 @@ jobs:
         run: >-
           test -x selfhost-pure-gs/integrations/sinclair-zx81-p-hdr-pure-gs/sinclair_zx81_p_hdr_pure_gs_gate.elf && H=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/sinclair-zx81-p-hdr-pure-gs/sinclair_zx81_p_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "cec72466134077a5d84908c8d8ba3404180e51701e0d43e8c1bf26e3b5b892ce"
 
+      - name: Verify apollo-domain-coff-pure-gs pure-GS gate (nw=8192, 0ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/apollo-domain-coff-pure-gs/apollo_domain_coff_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/apollo-domain-coff-pure-gs/apollo_domain_coff_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "822984e74d8e2bb43e1f5e6eb02decec9fbbd51c3cf749cda6dc2f662f3f9364"
+      - name: Verify atari-st-neo-img-pure-gs pure-GS gate (nw=8192, 1ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/atari-st-neo-img-pure-gs/atari_st_neo_img_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/atari-st-neo-img-pure-gs/atari_st_neo_img_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "a2e20f603cdc58967ffb31f9444f2b76bb7aaf23722fd5fc1fbe9f2788f7f115"
+      - name: Verify creative-cmf-music-pure-gs pure-GS gate (nw=8192, 0ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/creative-cmf-music-pure-gs/creative_cmf_music_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/creative-cmf-music-pure-gs/creative_cmf_music_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "e955f27efbead59ad1c5ed1bd1b4c90e4317f7811207a856176b2fab43d37b47"
+      - name: Verify dec-vms-obj-hdr-pure-gs pure-GS gate (nw=8192, 2ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/dec-vms-obj-hdr-pure-gs/dec_vms_obj_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/dec-vms-obj-hdr-pure-gs/dec_vms_obj_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "b6f9b3ff0a0e012b7632bdc519a09d896ec950f3cdcd4fc3f3c889adef6b1aab"
+      - name: Verify hp-lif-dir-hdr-pure-gs pure-GS gate (nw=8192, 8ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/hp-lif-dir-hdr-pure-gs/hp_lif_dir_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/hp-lif-dir-hdr-pure-gs/hp_lif_dir_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "852e9acbbea7f394caf885ecb1a6e841f51bc753985e9ebc8e8183664dd57da1"
+      - name: Verify hp-ux-som-hdr-pure-gs pure-GS gate (nw=8192, 9ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/hp-ux-som-hdr-pure-gs/hp_ux_som_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/hp-ux-som-hdr-pure-gs/hp_ux_som_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "b078a9835b714324649260e463b852f62105e7410b771e018997ea1707161a25"
+      - name: Verify ibm-aix-xcoff32-hdr-pure-gs pure-GS gate (nw=8192, 211ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/ibm-aix-xcoff32-hdr-pure-gs/ibm_aix_xcoff32_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/ibm-aix-xcoff32-hdr-pure-gs/ibm_aix_xcoff32_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "558091a77ed9b63ba30ef8595fae2f21733b223fe65e978d8e392a32b6959835"
+      - name: Verify ibm-os2-ico-ptr-pure-gs pure-GS gate (nw=8192, 0ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/ibm-os2-ico-ptr-pure-gs/ibm_os2_ico_ptr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/ibm-os2-ico-ptr-pure-gs/ibm_os2_ico_ptr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "8f3c91bbe20c34616039de98b71229ad8666138aa5aac68ecb3d4fea5b5cb64a"
+      - name: Verify sgi-irix-snoop-cap-pure-gs pure-GS gate (nw=8192, 28ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/sgi-irix-snoop-cap-pure-gs/sgi_irix_snoop_cap_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/sgi-irix-snoop-cap-pure-gs/sgi_irix_snoop_cap_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "97d88b5cae84998dc6d2c7ba56656dc3a8535a9d4fa0268cc53cc6a0b077f38c"
+      - name: Verify trs80-cmd-load-hdr-pure-gs pure-GS gate (nw=8192, 9ms)
+        run: >-
+          test -x selfhost-pure-gs/integrations/trs80-cmd-load-hdr-pure-gs/trs80_cmd_load_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/trs80-cmd-load-hdr-pure-gs/trs80_cmd_load_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "9b6036f714a399ad855fd82e5028fc09f35fe5d15c31f01694e3e0fa3464f517"
+
   docs:
     name: Zero-Node Pure-GS Docs Sync
     needs: verify
