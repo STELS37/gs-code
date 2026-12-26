@@ -13,7 +13,9 @@ effect(mmap) fn lsp_p4(b:int, o:int, w0:int, w1:int, w2:int, w3:int) -> int =
   let u = buf_set_u64(b, o, w0) + buf_set_u64(b, o + 8, w1) + buf_set_u64(b, o + 16, w2) + buf_set_u64(b, o + 24, w3) in u;
 
 effect(mmap) fn lsp_arg_eq(p:int, w0:int, b8:int) -> int =
-  ((buf_u64(p, 0) & (b8 == 0 ? 72057594037927935 : -1)) == w0 && (b8 == 0 || (lsp_ub(p, 8) == b8 && lsp_ub(p, 9) == 101))) ? 1 : 0;
+  (b8 == 0)
+    ? ((buf_u64(p, 0) & 72057594037927935) == w0 ? 1 : 0)
+    : ((buf_u64(p, 0) == w0 && lsp_ub(p, 8) == b8 && lsp_ub(p, 9) == 101 && lsp_ub(p, 10) == 0) ? 1 : 0);
 /// Match "--self-e2e" CLI flag.
 
 /// Match "--diag" CLI flag.
@@ -134,9 +136,9 @@ effect(mmap, write) fn lsp_send_hdr(hdr:int, blen:int, sc:int) -> int =
   ((_h0 + _h1 + _h2) & 0) + hl + 20;
 
 effect(mmap, write) fn lsp_send_init(hdr:int, sc:int) -> int =
-  let blen = 490 in
+  let blen = 500 in
   let _hd = lsp_send_hdr(hdr, blen, sc) in
-  let _b0 = sys_write(1, "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"capabilities\":{\"hoverProvider\":true,\"definitionProvider\":true,\"documentSymbolProvider\":true,\"workspaceSymbolProvider\":true,\"referencesProvider\":true,\"renameProvider\":{\"prepareProvider\":true},\"codeActionProvider\":true,\"signatureHelpProvider\":{\"triggerCharacters\":[\"(\",\",\"]},\"semanticTokensProvider\":{\"legend\":{\"tokenTypes\":[\"type\",\"enum\",\"function\"],\"tokenModifiers\":[]},\"full\":true},\"completionProvider\":{\"triggerCharacters\":[\".\"]},\"textDocumentSync\":2}}}", 490) in
+  let _b0 = sys_write(1, "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"capabilities\":{\"hoverProvider\":true,\"definitionProvider\":true,\"documentSymbolProvider\":true,\"workspaceSymbolProvider\":true,\"referencesProvider\":true,\"renameProvider\":{\"prepareProvider\":true},\"codeActionProvider\":true,\"signatureHelpProvider\":{\"triggerCharacters\":[\"(\",\",\"]},\"semanticTokensProvider\":{\"legend\":{\"tokenTypes\":[\"type\",\"enum\",\"function\"],\"tokenModifiers\":[]},\"full\":{\"delta\":true}},\"completionProvider\":{\"triggerCharacters\":[\".\"]},\"textDocumentSync\":2}}}", 500) in
   ((_hd + _b0) & 0) + 1;
 
 effect(mmap, write) fn lsp_send_null(hdr:int, sc:int) -> int =
@@ -731,10 +733,130 @@ effect(mmap) fn lsp_build_semtok(mem:int, cfg:int) -> int =
   let _ke = buf_set_u64(dst, p1, 32093) in
   p1 + 2 + ((_k0 + _k1 + _c0 + _ke) & 0);
 
-effect(mmap, write) fn lsp_handle_semtok(buf:int, n:int, mem:int) -> int =
+// --- gs_lsp 5.0: incremental semanticTokens/full/delta + resultId cache (mem+884736) ---
+// meta@884736: +0 next_id, +8 cur_id, +16 cur_cnt, +24 last_start, +32 last_del, +40 last_ins, +48 last_mode(0=full,1=delta)
+// prev_data@884800 (u64[256]), cur_data@888896 (u64[256]), scratch@892992
+effect(mmap) fn lsp_st_fill_step(acc:int, i:int, cfg:int) -> int =
+  let mem = buf_u64(cfg, 48) in
+  let cnt = buf_u64(mem, 24696) in
+  let c = cnt > 32 ? 32 : cnt in
+  i >= c ? acc : (
+    let ent = mem + 73728 + i * 128 in
+    let kind = buf_u64(ent, 0) in
+    let line = buf_u64(ent, 8) in
+    let col = buf_u64(ent, 16) in
+    let nlen = buf_u64(ent, 24) in
+    let pl = buf_u64(cfg, 56) in
+    let pc = buf_u64(cfg, 64) in
+    let dl = line - pl in
+    let dc = dl == 0 ? (col - pc) : col in
+    let tt = kind == 23 ? 0 : (kind == 13 ? 1 : 2) in
+    let o = mem + 888896 + i * 40 in
+    let _w0 = lsp_p4(o, 0, dl, dc, nlen, tt) + buf_set_u64(o, 32, 0) in
+    let _sv = lsp_p2(cfg, 56, line, col) in
+    (acc + 5) + ((_w0 + _sv) & 0)
+  );
+
+effect(mmap) fn lsp_st_fill_cur(mem:int, cfg:int) -> int =
+  let cnt0 = buf_u64(mem, 24696) in
+  let cnt = cnt0 > 32 ? 32 : cnt0 in
+  let _c0 = lsp_p2(cfg, 48, mem, 0) + buf_set_u64(cfg, 64, 0) in
+  cnt > 0 ? (iterate(lsp_st_fill_step, cnt, 0, cfg) + (_c0 & 0)) : 0;
+
+effect(mmap) fn lsp_st_pref_step(acc:int, i:int, mem:int) -> int =
+  (acc & 1) != 0 ? acc : (
+    buf_u64(mem + 884800, i * 8) == buf_u64(mem + 888896, i * 8)
+      ? ((i + 1) << 1)
+      : ((i << 1) | 1)
+  );
+
+effect(mmap) fn lsp_st_suff_step(acc:int, i:int, st:int) -> int =
+  (acc & 1) != 0 ? acc : (
+    let mem = buf_u64(st, 0) in
+    let pc = buf_u64(st, 8) in
+    let cc = buf_u64(st, 16) in
+    buf_u64(mem + 884800, (pc - 1 - i) * 8) == buf_u64(mem + 888896, (cc - 1 - i) * 8)
+      ? ((i + 1) << 1)
+      : ((i << 1) | 1)
+  );
+
+effect(mmap) fn lsp_st_wr_arr_step(pos:int, i:int, st:int) -> int =
+  let dst = buf_u64(st, 0) in
+  let arr = buf_u64(st, 8) in
+  let off = buf_u64(st, 16) in
+  let sc = buf_u64(st, 24) in
+  pos > 15200 ? pos : (
+    let p0 = i > 0 ? (buf_set_byte(dst, pos, 44) & 0) + pos + 1 : pos in
+    lsp_wr_dec(dst, p0, buf_u64(arr, (off + i) * 8), sc)
+  );
+
+effect(mmap) fn lsp_st_commit_prev(mem:int, cfg:int, rid:int, ccnt:int) -> int =
+  let _cp = ccnt > 0 ? lsp_copy_bytes(mem + 884800, mem + 888896, ccnt * 8, cfg) : 0 in
+  lsp_p2(mem, 884736, rid, rid) + buf_set_u64(mem, 884752, ccnt) + (_cp & 0);
+
+effect(mmap) fn lsp_build_semtok_full_id(mem:int, cfg:int) -> int =
+  let dst = mem + 110592 in
+  let sc = mem + 384 in
+  let ccnt = lsp_st_fill_cur(mem, cfg) in
+  let rid = buf_u64(mem, 884736) + 1 in
+  let _h = lsp_p2(dst, 0, 8389209344368059003, 147004220489) in
+  let p1 = lsp_wr_dec(dst, 13, rid, sc) in
+  let _d = buf_set_u64(dst, p1, 2477389231671094306) + buf_set_u64(dst, p1 + 8, 23354) in
+  let st = mem + 892992 in
+  let _s = lsp_p4(st, 0, dst, mem + 888896, 0, sc) in
+  let p2 = ccnt > 0 ? iterate(lsp_st_wr_arr_step, ccnt, p1 + 10 + ((_h + _d + _s) & 0), st) : (p1 + 10 + ((_h + _d + _s) & 0)) in
+  let _t = buf_set_u64(dst, p2, 32093) in
+  let _cm = lsp_st_commit_prev(mem, cfg, rid, ccnt) + lsp_p4(mem, 884760, 0, 0, ccnt, 0) in
+  (p2 + 2) + ((_t + _cm) & 0);
+
+effect(mmap) fn lsp_build_semtok_delta_id(mem:int, cfg:int, prev_rid:int) -> int =
+  let cur_id = buf_u64(mem, 884744) in
+  (prev_rid <= 0 || cur_id <= 0 || prev_rid != cur_id) ? lsp_build_semtok_full_id(mem, cfg) : (
+    let dst = mem + 110592 in
+    let sc = mem + 384 in
+    let pcnt = buf_u64(mem, 884752) in
+    let ccnt = lsp_st_fill_cur(mem, cfg) in
+    let min_c = pcnt < ccnt ? pcnt : ccnt in
+    let pref = min_c > 0 ? (iterate(lsp_st_pref_step, min_c, 0, mem) >> 1) : 0 in
+    let rem_min = (pcnt - pref) < (ccnt - pref) ? (pcnt - pref) : (ccnt - pref) in
+    let sst = mem + 892992 in
+    let _ss = lsp_p4(sst, 0, mem, pcnt, ccnt, 0) in
+    let suff = rem_min > 0 ? ((iterate(lsp_st_suff_step, rem_min, 0, sst) + (_ss & 0)) >> 1) : 0 in
+    let del_c = pcnt - pref - suff in
+    let ins_c = ccnt - pref - suff in
+    let rid = buf_u64(mem, 884736) + 1 in
+    let _h = lsp_p2(dst, 0, 8389209344368059003, 147004220489) in
+    let p1 = lsp_wr_dec(dst, 13, rid, sc) in
+    let _e = buf_set_u64(dst, p1, 8319390291574533154) + buf_set_u64(dst, p1 + 8, 5978658) in
+    let p_end = (del_c == 0 && ins_c == 0) ? (p1 + 11) : (
+      let _sh = buf_set_u64(dst, p1 + 11, 2482735057479082619) + buf_set_byte(dst, p1 + 19, 58) in
+      let q1 = lsp_wr_dec(dst, p1 + 20, pref, sc) + (_sh & 0) in
+      let _dc = lsp_p2(dst, q1, 7310579611361092140, 16363432113958723) in
+      let q2 = lsp_wr_dec(dst, q1 + 15, del_c, sc) + (_dc & 0) in
+      let _da = buf_set_u64(dst, q2, 4189017755886035500) + buf_set_byte(dst, q2 + 8, 91) in
+      let _as = lsp_p4(sst, 0, dst, mem + 888896, pref, sc) in
+      let q3 = ins_c > 0 ? iterate(lsp_st_wr_arr_step, ins_c, q2 + 9 + ((_da + _as) & 0), sst) : (q2 + 9 + ((_da + _as) & 0)) in
+      let _ec = buf_set_u64(dst, q3, 32093) in
+      (q3 + 2) + (_ec & 0)
+    ) in
+    let _t = buf_set_u64(dst, p_end, 32093) in
+    let _cm = lsp_st_commit_prev(mem, cfg, rid, ccnt) + lsp_p4(mem, 884760, pref, del_c, ins_c, 1) in
+    (p_end + 2) + ((_h + _e + _t + _cm) & 0)
+  );
+
+effect(mmap) fn lsp_parse_prev_rid(buf:int, n:int, cfg:int, mem:int) -> int =
+  let pk = mem + 1472 in
+  let _kp = lsp_p2(pk, 0, 8462098182081507362, 5292974713770168947) + buf_set_u64(pk, 16, 8804) in
+  let kp0 = lsp_find_key(buf, n, pk, 18, cfg) + (_kp & 0) in
+  let kp1 = (kp0 >= 0 && kp0 < n) ? lsp_skip_ws(buf, kp0, n, cfg) : -1 in
+  let kp2 = (kp1 >= 0 && kp1 < n && lsp_ub(buf, kp1) == 58) ? lsp_skip_ws(buf, kp1 + 1, n, cfg) : -1 in
+  let kp = (kp2 >= 0 && kp2 < n && lsp_ub(buf, kp2) == 34) ? (kp2 + 1) : kp2 in
+  kp >= 0 ? lsp_parse_u_after(buf, n, kp, 0, cfg) : -1;
+
+effect(mmap, write) fn lsp_handle_semtok(buf:int, n:int, delta_mode:int, mem:int) -> int =
   let cfg = mem + 256 in
   let req_id = lsp_req_id(buf, n, cfg, mem) in
-  let blen = lsp_build_semtok(mem, cfg) in
+  let blen = delta_mode == 1 ? lsp_build_semtok_delta_id(mem, cfg, lsp_parse_prev_rid(buf, n, cfg, mem)) : lsp_build_semtok_full_id(mem, cfg) in
   (lsp_emit_json_resp(mem, req_id, blen, 0) & 0) + 1;
 
 /// Handle textDocument/didOpen, textDocument/didSave, or textDocument/didChange notification on stdio.
@@ -1736,7 +1858,8 @@ fn lsp_stdio_step(done:int, i:int, lcfg:int) -> int =
       let hoc = lsp_m_eq(mp, ml, 27, 8243110452749164899, 8462034423341347425, 7008559169031595892, 7564396) in
       let hsh = lsp_m_eq(mp, ml, 26, 8458726864934430068, 7451613706115245421, 7298194738425127278, 28780) in
       let hcl = lsp_m_eq(mp, ml, 21, 8458726864934430068, 7235424431327044973, 435728378947, 0) in
-      let need_uri = (ho == 1 || hv == 1 || hc == 1 || hcl == 1 || hd == 1 || hh == 1 || hcp == 1 || hds == 1 || hpr == 1 || hrn == 1 || hca == 1 || hst == 1 || hsh == 1) ? 1 : 0 in
+      let hstd = (lsp_m_eq(mp, ml, 38, 8458726864934430068, 7882833370435970413, 7741499070420905569, 7812748535324175973) == 1 && lsp_ub(mp, 32) == 47 && lsp_ub(mp, 33) == 100 && lsp_ub(mp, 34) == 101 && lsp_ub(mp, 35) == 108 && lsp_ub(mp, 36) == 116 && lsp_ub(mp, 37) == 97) ? 1 : 0 in
+      let need_uri = (ho == 1 || hv == 1 || hc == 1 || hcl == 1 || hd == 1 || hh == 1 || hcp == 1 || hds == 1 || hpr == 1 || hrn == 1 || hca == 1 || hst == 1 || hstd == 1 || hsh == 1) ? 1 : 0 in
       let _uk = buf_set_u64(t, 0, 9634068680570146) in
       let lku = need_uri == 1 ? (lsp_find_key(fb, n, t, 7, cfg) + (_uk & 0)) : -1 in
       let lulen = lku >= 0 ? lsp_str_len_q(fb, n, lku, cfg) : 0 in
@@ -1752,7 +1875,7 @@ fn lsp_stdio_step(done:int, i:int, lcfg:int) -> int =
       let u5p = hpr == 1 ? lsp_handle_rename_or_ca(fb, n, 2, mem) : 0 in
       let u5e = hrn == 1 ? lsp_handle_rename_or_ca(fb, n, 0, mem) : 0 in
       let u5f = hca == 1 ? lsp_handle_rename_or_ca(fb, n, 1, mem) : 0 in
-      let u5s = hst == 1 ? lsp_handle_semtok(fb, n, mem) : 0 in
+      let u5s = hst == 1 ? lsp_handle_semtok(fb, n, 0, mem) : (hstd == 1 ? lsp_handle_semtok(fb, n, 1, mem) : 0) in
       let u5i = hic == 1 ? lsp_handle_ws_or_ref(fb, n, 2, mem) : 0 in
       let u5pc = hpch == 1 ? lsp_handle_ws_or_ref(fb, n, 3, mem) : 0 in
       let u5oc = hoc == 1 ? lsp_handle_ws_or_ref(fb, n, 4, mem) : 0 in
@@ -2047,9 +2170,26 @@ effect(mmap, openat, read, close, write) fn lsp_run_self_e2e(mem:int) -> int =
   let _xc_m = lsp_p4(mem + 57360, 0, 1, 0, 16, 0) + lsp_p2(mem + 57360, 24, 7953180124313908271, 6872326332772212591) in
   let xc_neg = lsp_xf_resolve_one_col(mem, cfg, mem + 57360, mem + 57340, 3) + (_xc_m & 0) in
   let xcol_ok = (xc_col == 4 && xc_neg == 0) ? 1 : 0 in
-  let ok = (lru_sh_ok == 1 && lru_si_ok == 1 && xcol_ok == 1 && lru_sw_ok == 1 && lru_ev_ok == 1 && lru_cl_ok == 1 && xfg_ok == 1 && xfd_ok == 1 && xfc_ok == 1 && rlu_ok == 1 && rmo_ok == 1 && vtp_ok == 1 && prl_ok == 1 && rnl_ok == 1 && ver_ok == 1 && dcr_ok == 1 && sh_miss == 1 && cm_ok == 1 && apl == 0 && nidx == 1 && nb == 2 && nc == 2 && ncyc == 0 && vcnt == 2 && tcnt == 4 && aidx == 0 && slen == 7 && si == 3 && s_line == 2 && s_col == 3 && s_plen == 5 && clen > 80 && dsc == 2 && dslen > 180 && hits == 1 && d_bad == 2 && d_ok == 0 && neg_cl == -1 && neg_dp == 0 && neg_mi == -28 && wslen > 100 && rflen > 40 && prlen > 70 && rn_ok == 0 && rn_kw == 2 && rn_cf == 3 && rnlen > 80 && calen == 70 && id42 == 42 && id123 == 123 && he0 == 4 && stlen > 12 && sp_part == -1 && sp_full == 21 && big_cl == 20480 && st_kind == 1 && st_tt_ok == 1 && d64_ok == 1 && at_ok == 1 && at_l0 == 11 && at_pl == 12 && at_ws == 1 && at_ws_len > 60 && at_rf == 1 && at_rf_len > 40 && cr_ok == 1 && cr_len > 40 && ch_ok == 1 && ch_len > 120 && cn_ok == 1 && pc_ok == 1 && pc_len > 90 && oc_ok == 1 && oc_len > 120 && oc_neg == 0) ? 1 : 0 in
-  let _w = ok == 1 ? sys_write(1, "GS_LSP_SELF_E2E=PASS steps=53 (init,didOpen,auto_preload,transitive_def,hover,completion,documentSymbol,didChange_cache,didSave,cycle_guard,trunc_cl,deep_cycle,missing_imp,workspace_symbol,references,prepareRename,rename,rename_guard,codeAction,req_id_echo,semanticTokens,semtok_kind,split_cl,big_frame_20k,doc_64k,atlas_tsv,atlas_ws,atlas_refs,callers_refs,callers_hier,callers_neg,prep_ch,out_ch,out_ch_neg,didChange_range,sig_help_miss,cache_exact_match,prep_rn_local,rn_local_ok,ver_parse_u31,rn_live_uri,rn_multi_occ,ver_ttl_poll,rn_xfile_group,rn_xfile_uri_dedup,rn_xfile_conflict,doc_lru_switch,doc_lru_evict,doc_did_close,doc_lru_sym_hit,doc_lru_sym_inval,rn_xfile_exact_col,shutdown)
-", 693) : 0 in
+  // gs_lsp 5.0: step 54 semtok_delta_noop, step 55 semtok_delta_edit, step 56 cli_arg_nul_strict
+  let _st0 = lsp_p4(mem, 884736, 0, 0, 0, 0) + lsp_p4(mem + 73728, 0, 3, 0, 3, 4) + buf_set_u64(mem, 24696, 1) in
+  let _sf1 = lsp_build_semtok_full_id(mem, cfg) + (_st0 & 0) in
+  let rid1 = buf_u64(mem, 884744) in
+  let _sdn = lsp_build_semtok_delta_id(mem, cfg, rid1) in
+  let st_noop_ok = (_sf1 > 20 && buf_u64(mem, 884784) == 1 && buf_u64(mem, 884768) == 0 && buf_u64(mem, 884776) == 0 && _sdn > 20) ? 1 : 0 in
+  let rid2 = buf_u64(mem, 884744) in
+  let _mut = buf_set_u64(mem + 73728, 24, 9) in
+  let _sde = lsp_build_semtok_delta_id(mem, cfg, rid2) + (_mut & 0) in
+  let st_ed_ok = (buf_u64(mem, 884784) == 1 && buf_u64(mem, 884760) == 2 && buf_u64(mem, 884768) == 1 && buf_u64(mem, 884776) == 1 && _sde > 40) ? 1 : 0 in
+  let _sdf = lsp_build_semtok_delta_id(mem, cfg, 99999) in
+  let _pj = lsp_p4(mem + 57536, 0, 8462098182081507362, 5292974713770168947, 9625348702085732, 0) in
+  let _pj_r = lsp_parse_prev_rid(mem + 57536, 23, cfg, mem) + (_pj & 0) in
+  let st_fb_ok = (buf_u64(mem, 884784) == 0 && _sdf > 20 && _pj_r == 42) ? 1 : 0 in
+  let _a1 = lsp_p2(mem + 57500, 0, 7290595987527249197, 25906) in
+  let _a2 = lsp_p2(mem + 57516, 0, 7290595987527249197, 7955762) in
+  let cli_nul_ok = (lsp_arg_eq(mem + 57500, 7290595987527249197, 50) == 1 && lsp_arg_eq(mem + 57516, 7290595987527249197, 50) == 0 && ((_a1 + _a2) & 0) == 0) ? 1 : 0 in
+  let ok = (st_noop_ok == 1 && st_ed_ok == 1 && st_fb_ok == 1 && cli_nul_ok == 1 && lru_sh_ok == 1 && lru_si_ok == 1 && xcol_ok == 1 && lru_sw_ok == 1 && lru_ev_ok == 1 && lru_cl_ok == 1 && xfg_ok == 1 && xfd_ok == 1 && xfc_ok == 1 && rlu_ok == 1 && rmo_ok == 1 && vtp_ok == 1 && prl_ok == 1 && rnl_ok == 1 && ver_ok == 1 && dcr_ok == 1 && sh_miss == 1 && cm_ok == 1 && apl == 0 && nidx == 1 && nb == 2 && nc == 2 && ncyc == 0 && vcnt == 2 && tcnt == 4 && aidx == 0 && slen == 7 && si == 3 && s_line == 2 && s_col == 3 && s_plen == 5 && clen > 80 && dsc == 2 && dslen > 180 && hits == 1 && d_bad == 2 && d_ok == 0 && neg_cl == -1 && neg_dp == 0 && neg_mi == -28 && wslen > 100 && rflen > 40 && prlen > 70 && rn_ok == 0 && rn_kw == 2 && rn_cf == 3 && rnlen > 80 && calen == 70 && id42 == 42 && id123 == 123 && he0 == 4 && stlen > 12 && sp_part == -1 && sp_full == 21 && big_cl == 20480 && st_kind == 1 && st_tt_ok == 1 && d64_ok == 1 && at_ok == 1 && at_l0 == 11 && at_pl == 12 && at_ws == 1 && at_ws_len > 60 && at_rf == 1 && at_rf_len > 40 && cr_ok == 1 && cr_len > 40 && ch_ok == 1 && ch_len > 120 && cn_ok == 1 && pc_ok == 1 && pc_len > 90 && oc_ok == 1 && oc_len > 120 && oc_neg == 0) ? 1 : 0 in
+  let _w = ok == 1 ? sys_write(1, "GS_LSP_SELF_E2E=PASS steps=56 (init,didOpen,auto_preload,transitive_def,hover,completion,documentSymbol,didChange_cache,didSave,cycle_guard,trunc_cl,deep_cycle,missing_imp,workspace_symbol,references,prepareRename,rename,rename_guard,codeAction,req_id_echo,semanticTokens,semtok_kind,split_cl,big_frame_20k,doc_64k,atlas_tsv,atlas_ws,atlas_refs,callers_refs,callers_hier,callers_neg,prep_ch,out_ch,out_ch_neg,didChange_range,sig_help_miss,cache_exact_match,prep_rn_local,rn_local_ok,ver_parse_u31,rn_live_uri,rn_multi_occ,ver_ttl_poll,rn_xfile_group,rn_xfile_uri_dedup,rn_xfile_conflict,doc_lru_switch,doc_lru_evict,doc_did_close,doc_lru_sym_hit,doc_lru_sym_inval,rn_xfile_exact_col,semtok_delta_noop,semtok_delta_edit,cli_arg_nul_strict,shutdown)
+", 748) : 0 in
   ok + ((_r0 + _clw + _sv + _c0 + _c1 + _c2 + _c3 + _re + _t0 + _t1 + _mp + _nn + _kw + _fp + _fi + _al + _w) & 0);
 
 
@@ -2453,9 +2593,9 @@ effect(mmap, openat, read, close, write, net_tcp, proc, exit_group)
 fn main() -> int =
   let mem = sys_mmap_rw(1048576) in
   let argc = cli_argc() in
-  let is_st = argc >= 2 ? lsp_arg_eq(cli_argv_ptr(1), 112615744548141, 0) : 0 in
-  let is_e2e = argc >= 2 ? lsp_arg_eq(cli_argv_ptr(1), 7290595987527249197, 50) : 0 in
-  let is_dg = argc >= 2 ? lsp_arg_eq(cli_argv_ptr(1), 113668077661485, 0) : 0 in
+  let is_st = argc == 2 ? lsp_arg_eq(cli_argv_ptr(1), 112615744548141, 0) : 0 in
+  let is_e2e = argc == 2 ? lsp_arg_eq(cli_argv_ptr(1), 7290595987527249197, 50) : 0 in
+  let is_dg = argc == 2 ? lsp_arg_eq(cli_argv_ptr(1), 113668077661485, 0) : 0 in
   is_dg == 1 ? (
     let inb = mem + 4096 in
     let n = iterate(lsp_read_all_step, 128, 0, inb) in
@@ -2473,6 +2613,8 @@ fn main() -> int =
     let ok = d1 == 2 && d2 == 1 ? 1 : 0 in
     let w = ok == 1 ? sys_write(1, "GS_LSP_SELFTEST_PASS\n", 21) : 0 in
     sys_exit(ok == 1 && w == 21 ? 0 : ((u0 + u1) & 0) + 1)
+  ) : argc > 1 ? (
+    sys_exit(2)
   ) : (
     let pi = mem + 128 in
     let ps = mem + 160 in
