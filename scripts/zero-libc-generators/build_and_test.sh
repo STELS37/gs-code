@@ -722,7 +722,7 @@ cp -f "$REPO_ROOT/selfhost-pure-gs/gates/bundles-110/"* "$WORK/neg_b110/selfhost
 env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_b110/selfhost-pure-gs/gates/bundles-110" > "$WORK/neg_b110_ok.out"
 printf '// tamper\n' >> "$WORK/neg_b110/selfhost-pure-gs/gates/bundles-110/bundles_110_suite_gate.c"
 if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_b110/selfhost-pure-gs/gates/bundles-110" > "$WORK/neg_b110_tamper.out"; then
-  echo "ERR: gs_verify_bundles_110 expected exit 1 on tampered .c" >&2; exit 1
+  echo "ERR: gs_verify_bundles_110 expected exit 1 on tampered .gs" >&2; exit 1
 fi
 cp -f "$REPO_ROOT/selfhost-pure-gs/gates/bundles-110/bundles_110_suite_gate.c" "$WORK/neg_b110/selfhost-pure-gs/gates/bundles-110/bundles_110_suite_gate.c"
 chmod 0644 "$WORK/neg_b110/selfhost-pure-gs/gates/bundles-110/bundles_110_suite_gate.elf"
@@ -1227,7 +1227,7 @@ if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_hwl/int
   echo "ERR: gs_verify_http_wallet expected exit 1 on non-exec elf" >&2; exit 1
 fi
 chmod 0755 "$WORK/neg_hwl/integration/http/zero-libc/gs_http_wallet_client.elf"
-printf '/* tamper */\n' >> "$WORK/neg_hwl/integration/http/zero-libc/gs_http_wallet_client.c"
+printf '// tamper\n' >> "$WORK/neg_hwl/integration/http/zero-libc/gs_http_wallet_client.gs"
 if env -i PATH="" "$DIR/gs_verify_all_trees_master.elf" --dir "$WORK/neg_hwl/integration/http/zero-libc" > "$WORK/neg_hwl_tamper.out"; then
   echo "ERR: gs_verify_http_wallet expected exit 1 on tampered .c" >&2; exit 1
 fi
