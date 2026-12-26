@@ -6125,6 +6125,39 @@ jobs:
       - name: Verify terraform-cloud-hcl-hdr-pure-gs
         run: |
           { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/terraform-cloud-hcl-hdr-pure-gs/terraform_cloud_hcl_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: terraform-cloud-hcl-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify apischema-toml-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/apischema-toml-hdr-pure-gs/apischema_toml_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: apischema-toml-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify brook-json-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/brook-json-cfg-hdr-pure-gs/brook_json_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: brook-json-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify deadwood-dwood3rc-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/deadwood-dwood3rc-hdr-pure-gs/deadwood_dwood3rc_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: deadwood-dwood3rc-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify default-cpufrequtils-etc-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/default-cpufrequtils-etc-hdr-pure-gs/default_cpufrequtils_etc_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: default-cpufrequtils-etc-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify emissary-ingress-yaml-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/emissary-ingress-yaml-cfg-hdr-pure-gs/emissary_ingress_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: emissary-ingress-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify fresh-yaml-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/fresh-yaml-cfg-hdr-pure-gs/fresh_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: fresh-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify mimir-exporter-yaml-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\004\000\000\000\000\000\000'; dd if=/dev/zero bs=4096 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/mimir-exporter-yaml-cfg-hdr-pure-gs/_gate.elf >/dev/null || { echo 'FAIL: mimir-exporter-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify pam-listfile-conf-etc-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/pam-listfile-conf-etc-hdr-pure-gs/pam_listfile_conf_etc_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: pam-listfile-conf-etc-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify pinot-json-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/pinot-json-cfg-hdr-pure-gs/pinot_json_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: pinot-json-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify runit-log-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/runit-log-hdr-pure-gs/runit_log_hdr_pure.elf >/dev/null || { echo 'FAIL: runit-log-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify systemd-networkd-act-pedit-hdr-pure-gs
+        run: |
+          { printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-act-pedit-hdr-pure-gs/systemd_networkd_act_pedit_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: systemd-networkd-act-pedit-hdr-pure-gs' >&2; exit 1; }
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
