@@ -3618,6 +3618,21 @@ jobs:
       - name: Verify fail2ban-jail-ini-hdr-pure-gs (CI+pre-commit)
         run: |
           test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/fail2ban-jail-ini-hdr-pure-gs/fail2ban_jail_ini_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "61982669eda482a17e0b34829ad6bf559f0dda85fb11558b58708048d3691a2a"
+      - name: Verify auditd-rules-hdr-pure-gs (CI+pre-commit)
+        run: |
+          test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/auditd-rules-hdr-pure-gs/auditd_rules_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "e02ca65127b24b63a1f35cafd9c6e3b33c4713fd8f848ddc550e2e2d8f659554"
+      - name: Verify gitignore-pattern-hdr-pure-gs (CI+pre-commit)
+        run: |
+          test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/gitignore-pattern-hdr-pure-gs/gitignore_pattern_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "a0c24af966ce98680d44b94492cec62718c2c4e713979fd72d1321f1452261f4"
+      - name: Verify limits-conf-pam-hdr-pure-gs (CI+pre-commit)
+        run: |
+          test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/limits-conf-pam-hdr-pure-gs/limits_conf_pam_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "fb265b03f338ad7459770fbf69eb6f8b8167f72a15805598667b8dbc2515f4c8"
+      - name: Verify modprobe-conf-hdr-pure-gs (CI+pre-commit)
+        run: |
+          test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/modprobe-conf-hdr-pure-gs/modprobe_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "75e535bf54d28757a3b936631cfecd294787fafcc65fe52a50399c793cd3385c"
+      - name: Verify sudoers-policy-hdr-pure-gs (CI+pre-commit)
+        run: |
+          test "$( (printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/sudoers-policy-hdr-pure-gs/sudoers_policy_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "13f4b637ed0a16ca23c5c8cc65f4cc5b1e9a51a5a51fff371feba1d8f4161d08"
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
