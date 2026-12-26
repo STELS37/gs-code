@@ -22,7 +22,7 @@ gsd-ctl status         # resident zero-libc daemon (/run/gsd/gsd.sock)
 
 - [AGENTS.md](AGENTS.md) — compact agent entry point & non-negotiable rules (`CLAUDE.md` / `GEMINI.md` symlink here)
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — live Pure-GS Zero-Libc Core v2 architecture
-- [docs/ROADMAP.md](docs/ROADMAP.md) — live code-bound roadmap (`evolution/atlas-roadmap.tsv`)
+- [evolution/atlas-roadmap.tsv](evolution/atlas-roadmap.tsv) — live code-bound roadmap (canonical atlas)
 - [docs/vision.json](docs/vision.json) — engineering constitution & long-term vision
 
 ## Build & Verify
