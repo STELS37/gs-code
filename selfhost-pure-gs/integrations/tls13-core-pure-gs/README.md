@@ -636,3 +636,17 @@ Extends `tls13_core_p25z_gate.gs` (`488/488 PASS`, `578bd962`) with `tls13_core_
 - **CAS ELF64** (untracked, zero `.elf` committed): `465,962` B, SHA-256 `95547fd3689a3772ed60bbac5b78e86cfcab0ea70f73d402fe6c45838778857c`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`.
 - **Runtime** (`env -i PATH=""`, 8B LE stdin `<ii (10240, 0)` + 40,960 zero bytes): `RUN0=0.627s`, `RUN1=0.643s`, 2-run stdout SHA-256 parity `608e5f66f01bb7321c862d67468e8bca492cd51a3dae8cf4e78a28ad2b996173`.
 - **Region Result ABI (`s[7936..8474]`)**: `ok=1`, `passed=508/508`, `last_fail=0`, `g1..g26=1`, `magic=0x5431335c` (`"T13\"`).
+
+## Phase 2.5ab — `supported_groups`, `CertificateVerify` Binding & Extension Order Fence (`528/528 PASS`)
+
+Extends `tls13_core_p25aa_gate.gs` (`508/508 PASS`, `40e879e1`) with `tls13_core_p25ab_gate.gs` (`528/528 PASS`, `magic=0x5431335d` `"T13]"`):
+
+- **Checks 509–515 (`g27a` — `supported_groups`, RFC 8446 §4.2.7)**: accepts `x25519` (`29`), `secp256r1` (`23`), and `secp384r1` (`24`) when offered, rejects non-offered/empty/duplicate groups with alert `47`, and rejects weak/unknown/negative group IDs with `handshake_failure` alert `40`.
+- **Checks 516–522 (`g27b` — `CertificateVerify` Transcript Binding, RFC 8446 §4.4.3)**: enforces server/client role context match, signature scheme vs certificate key-type compatibility (`ed25519`/`ecdsa_p256`/`rsa_pss_256`), and rejects empty/truncated/invalid signatures with `decrypt_error` alert `51`.
+- **Checks 523–528 (`g27c` — Extension Duplicate & Order Fence, RFC 8446 §4.2)**: rejects duplicate extensions in `ClientHello`/`ServerHello` with alert `47`, and enforces `pre_shared_key` as strictly the final extension in `ClientHello`.
+
+### Build & Verification
+
+- **CAS ELF64** (untracked, zero `.elf` committed): `472,074` B, SHA-256 `7fe527a536518cbc3297cb592c7b1fc27b477df4a2e75a940ba7d634ea57405d`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`.
+- **Runtime** (`env -i PATH=""`, 8B LE stdin `<ii (10240, 0)` + 40,960 zero bytes): `RUN0=0.538s`, `RUN1=0.432s`, 2-run stdout SHA-256 parity `c69aded928353f6244bf1868a29e3af7b337d9d5faf70fa56557cd3ba352b829`.
+- **Region Result ABI (`s[7936..8495]`)**: `ok=1`, `passed=528/528`, `last_fail=0`, `g1..g27=1`, `magic=0x5431335d` (`"T13]"`).
