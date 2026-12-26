@@ -232,7 +232,11 @@ fn sup_exchange_once(m:int) -> int =
   let m1 = sloop_wr64(m, 104, 0) in
   let m2 = sloop_wr64(m1, 112, 0) in
   let m3 = sloop_wr64(m2, 120, dl) in
-  let mf = iterate(sup_wd_read_step, 65536, m3) in
+  // Zero-spin fast-path: direct read (or single poll+read) handles atomic 8-byte PIPE_BUF reply
+  // without spinning 65,536 no-op iterate callbacks per frame.
+  let m4 = sup_wd_read_step(m3, 0) in
+  let m5 = (sloop_rd64(m4, 104) >= 8 || sloop_rd64(m4, 112) != 0) ? m4 : sup_wd_read_step(m4, 1) in
+  let mf = (sloop_rd64(m5, 104) >= 8 || sloop_rd64(m5, 112) != 0) ? m5 : iterate(sup_wd_read_step, 16, m5) in
   let err = sloop_rd64(mf, 112) in
   let got = sloop_rd64(mf, 104) in
   err == 2 ? 2 : (got == 8 ? 0 : 1);
