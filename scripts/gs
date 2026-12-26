@@ -936,6 +936,14 @@ case "$CMD" in
       ensure_gs_canon
       exec sh -c 'git -C "$1" ls-files | env -i PATH="" "$2" audit-tree 7 3 8 2 138 416' _ "$ROOT" "$_canon_bin"
     fi
+    case "$1" in
+      --selftest)
+        ;;
+      -*)
+        echo "ERR: unknown canon option '$1'" >&2
+        exit 2
+        ;;
+    esac
     ensure_gs_canon
     exec env -i PATH="" "$_canon_bin" "$@"
     ;;
@@ -1239,6 +1247,14 @@ case "$CMD" in
         exec env -i PATH="" "$_canon_bin" verify "$1" "${2:-$ROOT/bootstrap/gs-seed.x86_64.elf}"
         ;;
     esac
+    case "$1" in
+      --list-domains|--dry-run|plan|scan|--selftest|"")
+        ;;
+      -*)
+        echo "ERR: unknown verify option '$1'" >&2
+        exit 2
+        ;;
+    esac
     ensure_gs_impact; exec env -i PATH="" "$_imp_bin" "$@"
     ;;
   evolve)
@@ -1262,6 +1278,14 @@ case "$CMD" in
     exec_target "$SCRIPTS_DIR/verify-e2e-triad.py" --evolve-cli "$@"
     ;;
   handoff)
+    for _gs_ha in "$@"; do
+      case "$_gs_ha" in
+        -*)
+          echo "ERR: unknown handoff option '$_gs_ha'" >&2
+          exit 2
+          ;;
+      esac
+    done
     ensure_gs_impact; exec env -i PATH="" "$_imp_bin" --list-domains "$@"
     ;;
   run-sandboxed)
